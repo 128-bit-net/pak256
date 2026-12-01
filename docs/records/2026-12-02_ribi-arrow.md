@@ -17,11 +17,11 @@ pak128 の同じ絵（`misc.RibiArrow.pak` を `tools/pakimage.py` で取り出�
 - 矢印 1 つは、道の面に寝かせた形（軸と矢じり）。タイルの中心から辺の中点までを 1 として、0.20〜0.76 の所に描く。4 向きは同じ形の置き換え。
 - 塗りは黄 (255,208,0)、縁取りは濃い色 3px。白の路面表示と紛れず、雪の道の明るい縁の上でも形が残る色にした。
 - 番号 r の絵は r の向きの矢印の重ね。0 は空。
-- 検査 `tools/test_gui.py` の `test_ribi_arrows`: 重ねの一致、向きどうしが 2px より離れること、菱形の 0.9 倍の内側に収まること、向きの側にあること。
+- 検査 `tools/test_gui.py` の `test_ribi_arrows`: 重ねの一致、向きどうしが 2px より離れること、菱形の 0.9 倍の内側に収まること、矢じりが先の側にあること、向きの側にあること。
 
 ## ゲームでの確認
 
-OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA256 の頭 `d2f1c2114088`）、右側通行、1600x900・拡大 3。保存データは `flat_512_left_v64` の写し。道路は AMI の `ami_road_local`。雪の地面は、この時点の main（`083ca82`）の絵。
+OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA256 の頭 `d2f1c2114088`）、右側通行、1600x900・拡大 3。保存データは `flat_512_left_v64` の写し。道路は AMI の `ami_road_local`。地面は、main の `dd40313`（雪の坂の白飛びの直し [#266](https://github.com/128-bit-net/pak256/pull/266) の後）の絵。
 
 撮影は [shoot.py](2026-12-02_ribi-arrow-screens/shoot.py)、並べるのは [montage.py](2026-12-02_ribi-arrow-screens/montage.py)。直す前の画面は、元の `ribi_arrow.png` で組んだ `gui.pak` に差し替えて撮った。実機のマウスの位置のカーソルが写った画面は、撮り直した物と差し替えた（[#265](https://github.com/128-bit-net/pak256/issues/265)）。
 
