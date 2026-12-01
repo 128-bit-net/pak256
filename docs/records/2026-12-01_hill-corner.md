@@ -41,6 +41,14 @@
 | 1 段・2 段の凹み（温帯・雪） | `compare_pits_temp`・`compare_pits_snow` | 前と同じ |
 | 平らな地面 | 上の各画像の周り | 前と同じ。隙間・重なりは見えない |
 
+撮影の出力（設定と坂の番号）は [shoot_log.txt](2026-12-01_hill-corner-screens/shoot_log.txt)。サイトの丘と台地の画像は、直した後の画面から [site_images.py](2026-12-01_hill-corner-screens/site_images.py) で作り直した。検査は `tools/test_ground.py` の `HillCornerLightTest`（4 枚の左右の明るさと、コミットした絵と `lightmap()` の一致）。
+
+## 組んだサイトの画面
+
+手元の `vitepress preview` を Edge の画面なしの撮影（幅 1280px）で撮り、半分に縮めた（ゲームの画面ではない）。
+
+![地面](2026-12-01_hill-corner-screens/page_ground.png)
+
 ## 確かめていないこと
 
 - 本家 125.0.1。
