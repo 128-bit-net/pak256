@@ -46,7 +46,7 @@ class TempRepo(unittest.TestCase):
 
     def git(self, *args):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false",
-                        *args], cwd=self.root, check=True, capture_output=True)
+                        "-c", "commit.gpgsign=false", *args], cwd=self.root, check=True, capture_output=True)
 
     def commit(self):
         self.git("add", "-A")

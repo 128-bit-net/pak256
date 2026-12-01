@@ -1,9 +1,9 @@
 """描くスクリプトと make_sounds.py を全部流し直し、コミット済みの絵・表・dat・音と差が無いかを確かめる。
 
-使い方（リポジトリのどこからでも。Pillow が要る。1 分ほど）:
+使い方（リポジトリのどこからでも。Pillow が要る。2 分ほど）:
     python -X utf8 tools/redraw_check.py
 
-- 全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
+-全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
 - 差（変わった・増えた・消えたファイル）があれば全部挙げて、終了コード 1。絵と音は、中身（画素・音の列）まで
   違うのか、ファイルのバイトだけが違うのかも出す。書き直されたファイルはそのまま残す（git diff で見る）。
 - スクリプトが失敗しても、残りは流してから終了コード 1。
@@ -76,7 +76,8 @@ def unlisted(root, scripts=SCRIPTS, libraries=LIBRARIES):
 def git(root, *args):
     r = subprocess.run(["git", *args], cwd=root, capture_output=True)
     if r.returncode != 0:
-        sys.exit(f"[redraw] git {args[0]} が失敗した: {r.stderr.decode('utf-8', 'replace').strip()}")
+        print(f"[redraw] git {args[0]} が失敗した: {r.stderr.decode('utf-8', 'replace').strip()}")
+        sys.exit(2)
     return r.stdout
 
 
