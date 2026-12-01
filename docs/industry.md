@@ -43,7 +43,7 @@ pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerp
 
 ## 発電所の名前の約束
 
-決まりはサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「本体の動きの注意」。表の `electricity_producer` で指定でき、書かなければ名前が `kraftwerk` か `Power Plant` で終わる物が発電所になる（[#208 の記録](records/2026-12-01_spec-buildings.md) で確かめた）。pak256 は表にキーを書かず名前で決めているので、`pak256_coal_kraftwerk` の名前を変えない。名前を変えると発電所でなくなり、保存データの互換も壊れる。`tools/test_industry.py` が、この約束を検査する。
+決まりはサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「本体の動きの注意」。表の `electricity_producer` で指定でき、書かなければ名前が `kraftwerk` か `Power Plant` で終わる物が発電所になる（[#208 の記録](records/2026-12-01_spec-buildings.md) で確かめた）。pak256 は表にキーを書かず名前で決めているので、`pak256_coal_kraftwerk` の名前を変えない。名前を変えると発電所でなくなり、保存データの互換も壊れる。`tools/test_industry.py` が、この約束を検査する。名前で決める発電所は、検査の中の名前の表（`POWER_PLANTS_BY_NAME`）に書く。表に無い物が `kraftwerk`・`Power Plant` で終わる名前で、`electricity_producer` も書いていないと落ちる（店などがうっかり発電所になるのを防ぐ）。入力だけで出力の無い産業（店など）は、発電所でなくてよい。
 
 ## 地図に出る数
 

@@ -1,16 +1,30 @@
-"""産業の表の検査（docs/industry.md）。
+"""産業の表の検査（docs/industry.md、サイトの「産業」）。
 
-本体は、名前が「kraftwerk」か「Power Plant」で終わる産業を発電所と見なす（descriptor/reader/factory_reader.cc）。
-dat のキーでは示せないので、名前の約束をここで確かめる。
+発電所: 本体は、表の `electricity_producer` が無ければ、名前が「kraftwerk」か「Power Plant」で終わる産業を
+発電所と見なす（descriptor/reader/factory_reader.cc）。pak256 の発電所は名前で決めるので、
+名前の表（POWER_PLANTS_BY_NAME）にある物が残っていることと、キーの無い産業の名前の語尾が表と合うことを見る。
+絵: 向き・タイル・季節がそろっていること（makeobj は足りないタイルも範囲外のキーも黙って通す）と、
+引く行・列と `cell_size` からシートの大きさが合うことを見る。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import copy
 import glob
 import os
+import re
+import tempfile
 import unittest
 
 import yaml
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 名前で発電所にしている物。名前を変えると発電所でなくなり、保存データの互換も壊れる。
+# 名前で決める発電所を足すときは、ここにも足す。
+POWER_PLANTS_BY_NAME = {"pak256_coal_kraftwerk"}
+
+CELL_SIZES = (256, 512)
+REF = re.compile(r"(?:>\s*)?(?P<stem>[^.,\s][^.,]*)\.(?P<row>\d+)\.(?P<col>\d+)(?P<offset>,-?\d+,-?\d+)?")
 
 
 def factories():
@@ -22,39 +36,297 @@ def factories():
                 yield p, d
 
 
+def name_is_power_plant(name):
+    """本体の名前の判定（factory_reader.cc。前に 1 文字以上要る）。"""
+    return (len(name) >= 10 and name.endswith("kraftwerk")) or (len(name) >= 12 and name.endswith("Power Plant"))
+
+
+def power_problems(tables, required=POWER_PLANTS_BY_NAME):
+    """tables は (パス, 表) の並び。発電所の指定の崩れを文字列の一覧で返す。"""
+    problems = []
+    names = set()
+    for p, d in tables:
+        name = str(d["name"])
+        names.add(name)
+        if "electricity_producer" in d:
+            value = d["electricity_producer"]
+            if value not in (0, 1):  # True・False も 1・0 になる
+                problems.append(f"{p}: electricity_producer が {value!r}（0 か 1）")
+            elif name in required and not value:
+                problems.append(f"{p}: {name} は発電所なのに electricity_producer が 0")
+        elif name in required and not name_is_power_plant(name):
+            problems.append(f"{p}: {name} の語尾では本体が発電所と見なさない")
+        elif name not in required and name_is_power_plant(name):
+            problems.append(f"{p}: {name} は語尾で発電所になる。発電所なら POWER_PLANTS_BY_NAME に足すか "
+                            "electricity_producer を書き、違うなら名前を変える")
+    for name in sorted(set(required) - names):
+        problems.append(f"発電所 {name} の表が無い（名前を変えると発電所でなくなり、保存データの互換も壊れる）")
+    return problems
+
+
+def _indexed(node, where, problems):
+    """添字の dict のキーを int にそろえる。dict でないか数でなければ problems に足して空を返す。"""
+    if not isinstance(node, dict) or not node:
+        problems.append(f"{where}: 添字の入れ子でない")
+        return {}
+    try:
+        return {int(k): v for k, v in node.items()}
+    except (TypeError, ValueError):
+        problems.append(f"{where}: 添字が数でない: {list(node)}")
+        return {}
+
+
+def _consecutive(node, where, problems):
+    """添字が 0 からの続き番号の dict を返す（makeobj は抜けた所で読むのをやめる）。"""
+    got = _indexed(node, where, problems)
+    if got and sorted(got) != list(range(len(got))):
+        problems.append(f"{where}: 添字が 0 からの続き番号でない: {sorted(got)}")
+    return got
+
+
+def image_refs(d, problems):
+    """表の backimage・frontimage を読み、[((層, 向き, 高さ, コマ, 季節), (y, x), 参照の文字)] を返す。"""
+    try:
+        dims = [int(v) for v in str(d["dims"]).split(",")]
+        w, h = dims[0], dims[1]
+        layouts = dims[2] if len(dims) > 2 else (1 if w == h else 2)
+    except (KeyError, ValueError, IndexError):
+        problems.append(f"dims が読めない: {d.get('dims')!r}")
+        return []
+    if w < 1 or h < 1 or layouts not in (1, 2, 4):
+        problems.append(f"dims がおかしい: {d['dims']!r}")
+        return []
+
+    out = []
+    season_counts = set()
+    covered = set()  # 一番下の絵がある (向き, y, x)
+    for layer in ("backimage", "frontimage"):
+        if layer not in d:
+            continue
+        for l, rows in _indexed(d[layer], layer, problems).items():
+            if not 0 <= l < layouts:
+                problems.append(f"{layer}[{l}]: 向きは {layouts} 通り")
+                continue
+            # 奇数の向きは、タイルの幅と高さが入れ替わる（building_writer.cc）
+            size_y, size_x = (w, h) if l & 1 else (h, w)
+            for y, cols in _indexed(rows, f"{layer}[{l}]", problems).items():
+                for x, heights in _indexed(cols, f"{layer}[{l}][{y}]", problems).items():
+                    where = f"{layer}[{l}][{y}][{x}]"
+                    if not (0 <= y < size_y and 0 <= x < size_x):
+                        problems.append(f"{where}: タイルの外（y は {size_y} 未満、x は {size_x} 未満）")
+                        continue
+                    for z, phases in _consecutive(heights, where, problems).items():
+                        for phase, leaf in _consecutive(phases, f"{where}[{z}]", problems).items():
+                            at = f"{where}[{z}][{phase}]"
+                            if isinstance(leaf, dict):
+                                seasons = _consecutive(leaf, at, problems)
+                            else:
+                                seasons = {0: leaf}
+                            season_counts.add(len(seasons))
+                            for s, ref in seasons.items():
+                                ref = str(ref).strip()
+                                out.append(((layer, l, z, phase, s), (y, x), ref))
+                                if z == 0 and phase == 0 and s == 0 and ref != "-":
+                                    covered.add((l, y, x))
+    for l in range(layouts):
+        size_y, size_x = (w, h) if l & 1 else (h, w)
+        missing = [(y, x) for y in range(size_y) for x in range(size_x) if (l, y, x) not in covered]
+        if missing:
+            problems.append(f"向き {l}: 絵の無いタイル (y, x) = {missing}")
+    if len(season_counts) > 1:
+        problems.append(f"季節の枚数がそろっていない: {sorted(season_counts)}")
+    return out
+
+
+def image_problems(tables):
+    """tables は (パス, 表) の並び。絵の参照とシートの崩れを文字列の一覧で返す。"""
+    problems = []
+    sheets = {}  # PNG のパス → {(セルの大きさ): [最大の行, 最大の列]}
+    for p, d in tables:
+        found = []
+        cell = d.get("cell_size", 256)
+        if cell not in CELL_SIZES:
+            problems.append(f"{p}: cell_size が {cell!r}（{CELL_SIZES} のどれか）")
+            continue
+        # 大きいセルは、足元を 256 のタイルに合わせる位置合わせが要る（サイトの「タイルとセル」）
+        shift = (cell - 256) // 2
+        offsets = {f",{-shift},{-shift}"} if shift else {None, ",0,0"}
+        used = {}  # (層, 向き, 高さ, コマ, 季節) と参照 → タイル
+        for key, tile, ref in image_refs(d, found):
+            if ref == "-":
+                continue
+            m = REF.fullmatch(ref)
+            if not m:
+                found.append(f"絵の参照が <名前>.<行>.<列> の形でない: {ref!r}")
+                continue
+            if m["offset"] not in offsets:
+                found.append(f"{ref}: cell_size {cell} の位置合わせは {f',{-shift},{-shift}' if shift else '無し'}")
+            png = os.path.normpath(os.path.join(os.path.dirname(p), m["stem"] + ".png"))
+            row, col = int(m["row"]), int(m["col"])
+            other = used.setdefault((key, png, row, col), tile)
+            if other != tile:
+                found.append(f"{ref}: タイル {other} と {tile} が同じ絵を指す")
+            last = sheets.setdefault(png, {}).setdefault(cell, [0, 0])
+            last[0], last[1] = max(last[0], row), max(last[1], col)
+        problems += [f"{p}（{d.get('name')}）: {m}" for m in found]
+
+    for png, by_cell in sorted(sheets.items()):
+        if len(by_cell) > 1:
+            problems.append(f"{png}: 違う cell_size の産業が同じシートを引く: {sorted(by_cell)}")
+            continue
+        (cell, (row, col)), = by_cell.items()
+        if not os.path.exists(png):
+            problems.append(f"{png}: PNG が無い")
+            continue
+        with Image.open(png) as img:
+            size = img.size
+        want = (cell * (col + 1), cell * (row + 1))
+        if size != want:
+            problems.append(f"{png}: シートの大きさが {size}（表が引く行・列と cell_size では {want}）")
+    return problems
+
+
 class IndustryTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(factories()), "産業の表が見つからない")
 
-    def test_power_plant_name(self):
-        """石炭などを受けて電気を作る産業（入力があり、出力が無い）は、名前が kraftwerk か Power Plant で終わる。"""
-        for p, d in factories():
-            if d.get("inputgood") and not d.get("outputgood"):
-                self.assertTrue(str(d["name"]).endswith(("kraftwerk", "Power Plant")),
-                                f"{p}: 発電所の名前が kraftwerk / Power Plant で終わらない（本体が発電所と見なさない）")
+    def test_power_plants(self):
+        self.assertEqual(power_problems(list(factories())), [])
 
-    def test_images_exist(self):
-        """表が引く絵（<名前>.<行>.<列>）の PNG があり、シートの大きさに収まる。"""
-        from PIL import Image
-        for p, d in factories():
-            w, h = (int(v) for v in str(d["dims"]).split(",")[:2])
-            names = set()
+    def test_images(self):
+        self.assertEqual(image_problems(list(factories())), [])
 
-            def walk(o):
-                if isinstance(o, dict):
-                    for v in o.values():
-                        walk(v)
-                else:
-                    names.add(str(o))
-            walk(d["backimage"])
-            self.assertEqual(len(names), w * h, f"{p}: 絵の数が dims と合わない")
-            for n in names:
-                base, row, col = n.rsplit(".", 2)
-                png = os.path.join(os.path.dirname(p), base + ".png")
-                self.assertTrue(os.path.exists(png), png)
-                sz = Image.open(png).size
-                self.assertEqual(sz, (256 * w, 256 * h), f"{png}: シートの大きさが dims と合わない")
-                self.assertTrue(int(row) < h and int(col) < w)
+
+def made_up(name, w=1, h=1, layouts=None, seasons=1, cell=256, stem="a", **keys):
+    """作り物の産業の表。絵は、行が (季節, 向き)、列がタイルの順に並ぶシート。返すのは (表, 行数, 列数)。"""
+    n = layouts or (1 if w == h else 2)
+    offset = "" if cell == 256 else f",{-(cell - 256) // 2},{-(cell - 256) // 2}"
+    backimage = {}
+    for l in range(n):
+        size_y, size_x = (w, h) if l & 1 else (h, w)
+        backimage[l] = {}
+        for y in range(size_y):
+            backimage[l][y] = {}
+            for x in range(size_x):
+                refs = {s: f"{stem}.{s * n + l}.{y * size_x + x}{offset}" for s in range(seasons)}
+                backimage[l][y][x] = {0: {0: refs if seasons > 1 else refs[0]}}
+    d = {"obj": "factory", "name": name, "dims": f"{w},{h}" + (f",{layouts}" if layouts else ""),
+         "backimage": backimage, **keys}
+    if cell != 256:
+        d["cell_size"] = cell
+    return d, seasons * n, w * h
+
+
+class CheckerSelfTest(unittest.TestCase):
+    """検査そのものが、正しい作り物で通り、壊した作り物で落ちることの確かめ。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = tmp.name
+
+    def sheet(self, stem, width, height):
+        Image.new("RGB", (width, height)).save(os.path.join(self.dir, stem + ".png"))
+
+    def table(self, name, **kw):
+        """作り物の表と、それに合う大きさの PNG を作って (パス, 表) を返す。"""
+        d, rows, cols = made_up(name, **kw)
+        cell = kw.get("cell", 256)
+        self.sheet(kw.get("stem", "a"), cell * cols, cell * rows)
+        return os.path.join(self.dir, name + ".yaml"), d
+
+    def coal(self):
+        return [(p, copy.deepcopy(d)) for p, d in factories()]
+
+    def wood_chain(self):
+        """木材と家具の連鎖（#248）の形。終わりの家具店は発電所でなく、街の中に建つ。"""
+        return [
+            self.table("pak256_plantation", w=3, h=3, stem="p", outputgood=["Holz"]),
+            self.table("pak256_sawmill", w=2, h=2, stem="s", inputgood=["Holz"], outputgood=["Bretter"]),
+            self.table("pak256_furniture_factory", w=3, h=2, stem="f", inputgood=["Bretter"],
+                       outputgood=["Moebel"]),
+            self.table("pak256_furniture_store", stem="t", inputgood=["Moebel"], location="City"),
+        ]
+
+    def test_furniture_chain_passes(self):
+        tables = self.coal() + self.wood_chain()
+        self.assertEqual(power_problems(tables), [])
+        self.assertEqual(image_problems(tables), [])
+
+    def test_seasons_layouts_and_big_cell_pass(self):
+        tables = [self.table("pak256_a", w=2, h=2, seasons=2, stem="a"),
+                  self.table("pak256_b", w=3, h=2, layouts=4, stem="b"),
+                  self.table("pak256_c", w=2, h=1, cell=512, seasons=4, stem="c")]
+        self.assertEqual(image_problems(tables), [])
+
+    def test_renamed_power_plant_fails(self):
+        for new in ("pak256_coal_plant", "pak256_coal2_kraftwerk"):
+            tables = self.coal()
+            for _, d in tables:
+                if d["name"] == "pak256_coal_kraftwerk":
+                    d["name"] = new
+            self.assertTrue(any("pak256_coal_kraftwerk" in m for m in power_problems(tables)), new)
+
+    def test_power_plant_marks(self):
+        def problems(name, **keys):
+            return power_problems([("x.yaml", {"name": name, **keys})], required=set())
+
+        self.assertTrue(problems("pak256_store_kraftwerk"))  # うっかり発電所になる名前
+        self.assertTrue(problems("pak256 Store Power Plant"))
+        self.assertTrue(problems("pak256_gas", electricity_producer=2))
+        self.assertEqual(problems("pak256_gas", electricity_producer=1), [])
+        self.assertEqual(problems("pak256_old_kraftwerk", electricity_producer=0), [])
+        self.assertTrue(power_problems([("x.yaml", {"name": "pak256_coal_kraftwerk", "electricity_producer": 0})]))
+
+    def fails(self, expected, change, **kw):
+        """作り物を change で壊すと、expected を含む問題が出る。壊す前は問題が無いことも見る。"""
+        p, d = self.table("pak256_x", **{"w": 2, "h": 2, **kw})
+        self.assertEqual(image_problems([(p, d)]), [])
+        change(d)
+        found = image_problems([(p, d)])
+        self.assertTrue(any(expected in m for m in found), (expected, found))
+
+    @staticmethod
+    def put(y, x, ref):
+        """向き 0 のタイル (y, x) の一番下の絵を ref にする。"""
+        return lambda d: d["backimage"][0][y][x][0].update({0: ref})
+
+    def test_missing_tile_fails(self):
+        self.fails("絵の無いタイル", lambda d: d["backimage"][0][1].pop(1))
+        self.fails("絵の無いタイル", self.put(1, 1, "-"))
+        self.fails("向き 1: 絵の無いタイル", lambda d: d["backimage"].pop(1), w=2, h=1)
+
+    def test_key_out_of_range_fails(self):
+        def add(l, y, x):
+            def change(d):
+                d["backimage"].setdefault(l, {}).setdefault(y, {})[x] = {0: {0: "a.0.0"}}
+            return change
+
+        self.fails("タイルの外", add(0, 0, 2))
+        self.fails("向きは 1 通り", add(1, 0, 0))
+        self.fails("続き番号でない", lambda d: d["backimage"][0][0][0].update({2: {0: "a.0.0"}}))
+        self.fails("続き番号でない", lambda d: d["backimage"][0][0][0][0].update({2: "a.0.0"}))
+
+    def test_same_picture_for_two_tiles_fails(self):
+        self.fails("同じ絵を指す", self.put(0, 1, "a.0.0"))
+
+    def test_uneven_seasons_fail(self):
+        self.fails("季節の枚数", self.put(0, 0, "a.0.0"), seasons=2)
+        self.fails("続き番号でない", lambda d: d["backimage"][0][0][0][0][0].pop(0), seasons=2)
+
+    def test_wrong_sheet_size_fails(self):
+        for size in ((256, 512), (512, 768), (768, 512), (1024, 1024)):
+            self.fails("シートの大きさ", lambda d: self.sheet("a", *size))
+
+    def test_missing_png_fails(self):
+        self.fails("PNG が無い", self.put(0, 0, "none.0.0"))
+
+    def test_bad_cell_and_offset_fail(self):
+        self.fails("cell_size が 384", lambda d: d.update(cell_size=384))
+        self.fails("シートの大きさ", lambda d: d.update(cell_size=512))
+        self.fails("位置合わせは 無し", self.put(0, 0, "a.0.0,-128,-128"))
+        self.fails("位置合わせは ,-128,-128", self.put(0, 0, "a.0.0"), cell=512)
+        self.fails("の形でない", self.put(0, 0, "a.0"))
 
 
 if __name__ == "__main__":
