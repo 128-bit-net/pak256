@@ -5,6 +5,7 @@
   u は右下（東）、v は左下（南）。北の辺は v = 0（右上）、西の辺は u = 0（左上）。
 - 滑走路・誘導路の絵は、画素の中心がタイルの中（0 <= u < 1, 0 <= v < 1）にある画素だけを塗る。隣のタイルと隙間も重なりも出ない。
 - 駅・格納庫は誘導路の行き止まりに置く（向き 4 通り。本体の並びは 0 = 南につながる、1 = 東、2 = 北、3 = 西）。
+- 道のカーソルは、置く絵（南北の直線）を 16px 上げて描く。本体は道具のカーソルを地面の菱形より 16px 下げて描く（site/spec/gui.md）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/airport/draw_airport.py
@@ -35,6 +36,7 @@ CLEAR = db.CLEAR
 COPYRIGHT = "pak256.LongScale チーム"
 ICON_BG = (96, 112, 128)
 WAY_ICON_BG = (92, 150, 80)  # 道の道具の絵の地は草の色（灰色の舗装が見分けられるように）
+CURSOR_RAISE = 16  # 道のカーソルを上げる量（px。上の説明）
 
 # ---- 滑走路・誘導路 ----
 
@@ -159,7 +161,16 @@ def way_sheet(key):
         out.paste(ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
     straight = ground_cell(lambda u, v: way_colour(key, N | S, u, v))
     out.paste(rail.tool_icon(straight, WAY_ICON_BG), (0, CELL * 4))
-    out.paste(straight, (CELL, CELL * 4))
+    out.paste(raised(straight), (CELL, CELL * 4))
+    return out
+
+
+def raised(art):
+    """セルの絵を CURSOR_RAISE だけ上げる。上の端の行に絵があれば、切れるので止める。"""
+    top = art.crop((0, 0, CELL, CURSOR_RAISE))
+    assert top.getcolors() == [(CELL * CURSOR_RAISE, CLEAR)], "カーソルを上げると絵が切れる"
+    out = Image.new("RGB", (CELL, CELL), CLEAR)
+    out.paste(art.crop((0, CURSOR_RAISE, CELL, CELL)), (0, 0))
     return out
 
 

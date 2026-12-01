@@ -83,7 +83,7 @@ pak256 の物と同じ道でつながるように、幅と中心を合わせま�
 | `system_type` | 道。`1` が滑走路、`0` が誘導路 |
 | `topspeed`・`max_weight`・`cost`・`maintenance` | 道の速さの上限・重さの上限・費用。値の目安は**未定** |
 | `image[向き]` | 道の絵（上の 16 通り） |
-| `icon`・`cursor` | 道具の絵と、置くときのカーソル |
+| `icon`・`cursor` | 道具の絵と、置くときのカーソル。道のカーソルは地面の菱形より 16px 下に描かれるので（[GUI の絵](./gui.md)）、`cursor` の絵は直線の絵を 16px 上げて描きます |
 | `length`・`cell_size` | 飛行機。上の「飛行機」 |
 | `constraint[prev][0]`・`constraint[next][0]` | 1 機で飛ぶ飛行機は `none` |
 | `emptyimage[向き]` | 飛行機の絵 |
@@ -127,7 +127,7 @@ emptyimage[nw]=plane.0.7,-128,-128
 
 ### 例: 誘導路
 
-画像 `taxiway.png` の 4 列 × 4 行に向きの 16 通りを並べ、4 行目に道具の絵とカーソルを置いた形です。滑走路は `system_type=1` にします。
+画像 `taxiway.png` の 4 列 × 4 行に向きの 16 通りを並べ、その下の行に道具の絵とカーソル（直線の絵を 16px 上げた物）を置いた形です。滑走路は `system_type=1` にします。
 
 ```
 obj=way
