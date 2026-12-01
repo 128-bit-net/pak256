@@ -91,4 +91,11 @@ sheet("citycar_turns.png", "街の車の曲がりと十字路（出る車は起�
       [(n, n) for n in pick("citycar2_") if "_pass_" not in n], box=MID)
 sheet("citycar_pass.png", "停まって積載を待つ石炭トラックと街の車（出る車は起動ごとに違うので、左右は対応しない）",
       [(n, n) for n in pick("citycar2_pass_") if n.split("_")[2] in "2345"], box=(48, 40, 464, 300))
-sheet("pedestrian.png", "歩行者（街の道。出る人と場所は起動ごとに違うので、左右は対応しない）", [(n, n) for n in pick("pedestrian_")])
+PILLAR = (130, 70, 390, 250)  # 出入り口の前の道路
+sheet("depot_pillar.png", "車庫の柱が車両に掛かる瞬間（拡大）",
+      [("北の脇・戻る", "depot_north_to1_in"), ("北の脇・出る", "depot_north_to0_out1"),
+       ("西の脇・出る 1", "depot_west_to0_out3"), ("西の脇・出る 2", "depot_west_to1_out2")], box=PILLAR, scale=2)
+if "return_w_2" in BOTH:  # --scenes return で撮ったとき
+    sheet("overtake_return.png", "追い越しの後、車線に戻った直後（西向き）", [("戻った直後", "return_w_2")],
+          box=(110, 80, 330, 220), scale=3)
+sheet("pedestrian.png","歩行者（街の道。出る人と場所は起動ごとに違うので、左右は対応しない）", [(n, n) for n in pick("pedestrian_")])

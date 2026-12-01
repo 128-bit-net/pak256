@@ -20,7 +20,7 @@ ap.add_argument("env")
 ap.add_argument("port", type=int)
 ap.add_argument("out")
 ap.add_argument("state", choices=("d0", "d1"))
-ap.add_argument("--scenes", default="stops,overtake,depot,cross,citycar,loop,tram,pedestrian")
+ap.add_argument("--scenes", default="stops,overtake,depot,cross,citycar,loop,tram,pedestrian,meet,citycar2")
 args = ap.parse_args()
 OUT = os.path.join(args.out, args.state)
 os.makedirs(OUT, exist_ok=True)
@@ -230,6 +230,31 @@ def scene_overtake(g):
         cid = convoy(g, side[0], side[1], "pak256_bus", [(b[0], b[1], 0), (a[0], a[1], 0)])
         targets = {f"overtake_{tag}_{k}": (cid, [(stop[0] + ux * k, stop[1] + uy * k)], stop) for k in (-1, 0, 1)}
         watch(g, targets, 90)
+
+
+def scene_return(g):
+    """追い越した後、車線に戻る瞬間。西向き（y=96 の形）と東向き（y=90 の形）を、追い越される車を抜いた直後に続けて撮る。"""
+    for tag, y, a, b in (("w", 196, 90, 52), ("e", 204, 52, 90)):
+        u = 1 if b > a else -1
+        road(g, a, y, b, y)
+        stop, start = a + u * 16, a + u * 2
+        station(g, stop, y, "pak256_truck_stop")
+        depot(g, start, y, start, y + 1)
+        g.settle(20)
+        convoy(g, start, y + 1, "pak256_coal_truck", [(stop, y, 100), (a, y, 0)])
+        g.settle(30)
+        g.sq("debug.set_game_speed(1); return 1")
+        cid = convoy(g, start, y + 1, "pak256_bus", [(b, y, 0), (a, y, 0)])
+        t0, n = time.time(), 0
+        while time.time() - t0 < 90 and n < 10:
+            p = positions(g).get(cid)
+            if p and p[1] == y and 0 <= (p[0] - stop) * u <= 2:
+                shot(g, f"return_{tag}_{n}", stop, y)
+                log("  ", positions(g).get(cid))
+                n += 1
+                time.sleep(0.2)
+            time.sleep(0.05)
+        log("[return]", tag, n)
 
 
 def scene_depot(g):
@@ -455,7 +480,7 @@ def scene_citycar2(g):
             shot(g, f"citycar2_pass_{k}_{j}", 206, 150, wait=1.0)
 
 
-SCENES = {"meet": scene_meet, "citycar2": scene_citycar2, "stops": scene_stops,"overtake": scene_overtake, "depot": scene_depot, "cross": scene_cross,
+SCENES = {"return": scene_return, "meet": scene_meet,"citycar2": scene_citycar2, "stops": scene_stops,"overtake": scene_overtake, "depot": scene_depot, "cross": scene_cross,
           "citycar": scene_citycar, "loop": scene_loop, "tram": scene_tram, "pedestrian": scene_pedestrian}
 
 work = os.path.join("work", "game", str(args.port))
