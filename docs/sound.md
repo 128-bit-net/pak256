@@ -25,6 +25,8 @@
 | `pak256_coal_mine.wav` | `pak256_coal_mine` | 巻上げ機の唸りと炭車の金物の音 |
 | `pak256_power_plant.wav` | `pak256_coal_kraftwerk` | タービンの唸りと蒸気 |
 
+植林地・製材所・家具工場・家具店は、合う音がまだ無いので音を付けていない（`tools/test_sounds.py` の `NO_SOUND_FACTORIES`）。
+
 ## 音を直す・足す
 
 1. `tools/make_sounds.py` の音の関数を直すか足し、`python -X utf8 tools/make_sounds.py` で `sound/` を書き直す。乱数の種は固定なので、直していない音は変わらない（計算機が違うと、末尾の桁の丸めで数バイト違うことはある）。

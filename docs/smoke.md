@@ -10,7 +10,7 @@
 
 | 名前 | 使う物 | 色 | コマ | 粒の半径（最初 → 最後） | 粒の中心（セル） |
 |---|---|---|---|---|---|
-| `pak256_smoke_chimney` | 石炭火力の発電所 | 明るめの灰色 | 6 | 13 → 37px | (128, 128) |
+| `pak256_smoke_chimney` | 石炭火力の発電所・製材所 | 明るめの灰色 | 6 | 13 → 37px | (128, 128) |
 | `pak256_smoke_diesel` | 気動車（`pak256_railcar`。動力車だけ） | 濃い灰色 | 5 | 8 → 22px | (128, 192) |
 | `pak256_smoke_ship` | 旅客船・貨物船 | 濃い灰色 | 5 | 10 → 28px | (128, 180) |
 
@@ -18,7 +18,7 @@
 
 ## 工場の煙の値
 
-発電所の dat のキー（[industry.md](industry.md)）は `smoke`・`smoketile[0]`・`smokeoffset[0]`・`smokeuplift`・`smokelifetime`。位置は、煙突の口の画面の座標から `draw_industry.py` の `smoke_place()` が出す（煙の粒の中心 (128, 128) を、口の 10px 上に合わせる）。煙突を動かしたら流し直す。炭鉱には煙突が無いので付けていない。街の建物には煙のキーが無いので、街の工場 `pak256_factory` の煙突からは出せない。
+発電所と製材所の dat のキー（[industry.md](industry.md)）は `smoke`・`smoketile[0]`・`smokeoffset[0]`・`smokeuplift`・`smokelifetime`。位置は、煙突の口の画面の座標から `objects/industry/industry_art.py` の `smoke_place()` が出す（煙の粒の中心 (128, 128) を、口の 10px 上に合わせる）。煙突を動かしたら流し直す。炭鉱には煙突が無いので付けていない。街の建物には煙のキーが無いので、街の工場 `pak256_factory` の煙突からは出せない。
 
 ## 出る位置を確かめる印
 

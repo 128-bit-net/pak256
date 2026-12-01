@@ -39,6 +39,14 @@ pak256_coal_mine
 Coal Mine
 pak256_coal_kraftwerk
 Coal Power Plant
+pak256_forest_plantation
+Forest Plantation
+pak256_sawmill
+Sawmill
+pak256_furniture_factory
+Furniture Factory
+pak256_furniture_store
+Furniture Store
 pak256_pedestrian_man
 Pedestrian (man)
 pak256_pedestrian_woman
@@ -113,6 +121,12 @@ Post
 Mail
 Kohle
 Coal
+Holz
+Wood
+Bretter
+Planks
+Moebel
+Furniture
 CATEGORY_01
 Piece goods
 CATEGORY_02

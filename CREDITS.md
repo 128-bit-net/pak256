@@ -15,6 +15,8 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/ground/temperate`（地面一式。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ground.py` は MIT） |
 | `objects/gui`（GUI の絵一式。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_gui.py`・`gui_icons.py`・`logo.py` は MIT） |
 | `objects/industry/coal_chain`（炭鉱と石炭火力の発電所。絵は仮。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_industry.py` は MIT） |
+| `objects/industry/wood_chain`（植林地・製材所・家具工場・家具店。絵は仮。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_wood_chain.py` は MIT） |
+| `objects/industry/industry_art.py`（産業を描く部品） | pak256.LongScale チーム | | | MIT |
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
 | `objects/river`（川 3 段。絵は仮。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
 | `objects/scenery/sample_marker`（見本。#9 で消す） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
@@ -33,7 +35,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/road/bus`・`objects/vehicle/road/mail_truck`・`objects/vehicle/road/coal_truck`（バス・郵便のトラック・石炭のトラック。絵は仮。値は pak128 を目安にした。石炭のトラックは pak128 の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/tram`（路面電車。絵は仮。値は pak128 の路面電車の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` は MIT） |
 | `objects/vehicle/water/ferry`・`objects/vehicle/water/cargo_ship`（旅客船と貨物船。絵は仮。値は pak128 の船の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` は MIT） |
-| `objects/goods`（貨物 4 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/goods`（貨物 7 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `AMI（vendor/ami）`（同梱する AMI の pak。256 版） | 128na | `128na/simutrans-addon-dev` | | CC BY 4.0 |
 | `vendor/ami/text`（AMI の物の名前の訳。配布物では `text/` の `*.ami.tab`。AMI の写し） | 128na | `128na/simutrans-addon-dev` | ファイル名だけ変えた | CC BY 4.0 |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

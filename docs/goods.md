@@ -10,16 +10,22 @@
 | `Post` | 郵便 / Mail | 0（専用） | `sack` | 16 | 15 | 50 |
 | `None` | （出ない） | 0 | なし | 0 | | 1 |
 | `Kohle` | 石炭 / Coal | 2（ばら積み） | `tonnen` | 32 | 0 | 1000 |
+| `Holz` | 木材 / Wood | 6（長尺） | `tonnen` | 50 | 0 | 1000 |
+| `Bretter` | 板 / Planks | 6（長尺） | `tonnen` | 40 | 2 | 1000 |
+| `Moebel` | 家具 / Furniture | 1（小口） | `paletten` | 50 | 12 | 300 |
 
 - 必ず求める 3 つの名前、dat のキー、画面の名前の書き方はサイトの [貨物](https://128-bit-net.github.io/pak256/spec/goods)。
-- `Kohle` は pak128 と同じ綴りにした（移行する人が貨物名で探せるように）。名前の画面表示は `text/ja.tab`・`en.tab`。
-- 貨物の窓の色の線は、dat に `mapcolor` を書かないので本体が貨物の並びから自動で決める（貨物を足すと色が変わりうる）。
+- `Kohle`・`Holz`・`Bretter`・`Moebel` は pak128 と同じ綴りにした（移行する人が貨物名で探せるように）。名前の画面表示は `text/ja.tab`・`en.tab`。
+- 貨物の窓の色の線は、dat に `mapcolor` を書かないので本体が貨物の並びから自動で決める（貨物を足すと色が変わりうる。木材・板・家具を足したときに、石炭の線は黄色から緑に変わった。[記録](records/2026-12-02_wood-chain.md)）。
+- 単位（`metric`）の訳は本体の翻訳にある物（`tonnen`・`paletten`）を使い、`text/` には書かない。
 - 別の物として、`Passagiere`・`Post`・`Waren` の記号の絵は GUI にある（[gui.md](gui.md)）。貨物の dat に絵は持たせない。
 - 分類の名前（`CATEGORY_01`〜`07`）の訳も `text/` に足した（貨物の窓に出る）。pak128 の分類 7 つの分け方を使う（[concept.md](concept.md) の「2.3」）。
 
-## 最初の産業の連鎖（仮）
+## 産業の連鎖（仮）
 
 **炭鉱 → 発電所**。炭鉱が `Kohle` を出し、発電所が `Kohle` を受けて電気を出す（電気は貨物ではないので、貨物の dat は `Kohle` 1 つで足りる）。roadmap の「産業 1 本の連鎖（例: 炭鉱 → 発電所）」のとおり。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/coal_chain/` にある（[industry.md](industry.md)）。
+
+**植林地 → 製材所 → 家具工場 → 家具店**。植林地が `Holz` を出し、製材所が `Bretter`、家具工場が `Moebel` にして、家具店が受ける。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/wood_chain/` にある。`Holz`・`Bretter` を運ぶ車両と `Moebel` を運ぶ車両は、まだ無い（[#249](https://github.com/128-bit-net/pak256/issues/249)）。
 
 - 値の釣り合い（`value`・`speed_bonus`）は、産業と車両がそろってから見直す（roadmap の段階 4）。
 - 足す貨物・変える名前は、産業の組み方を決めるときに決める（concept の E）。それまでは pak128 のまま。
