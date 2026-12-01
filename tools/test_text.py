@@ -86,10 +86,11 @@ class TextTest(unittest.TestCase):
         for lang in LANGS[1:]:
             self.assertEqual(order, pairs(lang)[1], f"{lang}.tab の並びが {LANGS[0]}.tab と違う")
         categories = [n for n in order if n.startswith("CATEGORY_")]
+        self.assertTrue(categories, "CATEGORY_* が無い")
         self.assertEqual(order[-len(categories):], categories, "CATEGORY_* はファイルの終わりに置く")
         names = order[:-len(categories)]
         unknown = [n for n in names if n not in kinds]
-        self.assertFalse(unknown, f"objects/ の表に無い名前: {unknown}")
+        self.assertFalse(unknown, f"objects/ の表（.yaml）に無く、種類が決まらない名前: {unknown}")
         self.assertEqual(names, sorted(names, key=lambda n: kind_order(kinds[n])),
                          "訳は同じ種類の行の最後に足す（docs/layout.md）")
 
