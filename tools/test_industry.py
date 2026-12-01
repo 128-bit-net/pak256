@@ -4,7 +4,8 @@
 発電所と見なす（descriptor/reader/factory_reader.cc）。pak256 の発電所は名前で決めるので、
 名前の表（POWER_PLANTS_BY_NAME）にある物が残っていることと、キーの無い産業の名前の語尾が表と合うことを見る。
 絵: 向き・タイル・季節がそろっていること（makeobj は足りないタイルも範囲外のキーも黙って通す）と、
-引く行・列と `cell_size` からシートの大きさが合うことを見る。
+引く行・列と `cell_size` からシートの大きさが合い、どこからも引かれないセルに絵が無いことを見る。
+同じ絵を何枚かのタイルで使い回すのはよい。タイルを空（`-`）にするのは認めない。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import copy
@@ -24,6 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POWER_PLANTS_BY_NAME = {"pak256_coal_kraftwerk"}
 
 CELL_SIZES = (256, 512)
+CLEAR = (0xE7, 0xFF, 0xFF)  # 透明色
 REF = re.compile(r"(?:>\s*)?(?P<stem>[^.,\s][^.,]*)\.(?P<row>\d+)\.(?P<col>\d+)(?P<offset>,-?\d+,-?\d+)?")
 
 
@@ -85,11 +87,12 @@ def _consecutive(node, where, problems):
 
 
 def image_refs(d, problems):
-    """表の backimage・frontimage を読み、[((層, 向き, 高さ, コマ, 季節), (y, x), 参照の文字)] を返す。"""
+    """表の backimage・frontimage を読み、絵の参照の文字の並びを返す。崩れは problems に足す。"""
     try:
         dims = [int(v) for v in str(d["dims"]).split(",")]
         w, h = dims[0], dims[1]
-        layouts = dims[2] if len(dims) > 2 else (1 if w == h else 2)
+        # 向きの数を省くか 0 にすると、正方形は 1、長方形は 2（building_writer.cc）
+        layouts = (dims[2] if len(dims) > 2 else 0) or (1 if w == h else 2)
     except (KeyError, ValueError, IndexError):
         problems.append(f"dims が読めない: {d.get('dims')!r}")
         return []
@@ -125,23 +128,28 @@ def image_refs(d, problems):
                             season_counts.add(len(seasons))
                             for s, ref in seasons.items():
                                 ref = str(ref).strip()
-                                out.append(((layer, l, z, phase, s), (y, x), ref))
+                                out.append(ref)
                                 if z == 0 and phase == 0 and s == 0 and ref != "-":
                                     covered.add((l, y, x))
     for l in range(layouts):
         size_y, size_x = (w, h) if l & 1 else (h, w)
         missing = [(y, x) for y in range(size_y) for x in range(size_x) if (l, y, x) not in covered]
         if missing:
-            problems.append(f"向き {l}: 絵の無いタイル (y, x) = {missing}")
+            problems.append(f"向き {l}: 絵の無いタイル (y, x) = {missing}（一番下の絵は - にできない）")
     if len(season_counts) > 1:
         problems.append(f"季節の枚数がそろっていない: {sorted(season_counts)}")
     return out
 
 
+def drawn(img):
+    """RGBA の絵に、透明でない点があるか。"""
+    return any(a and (r, g, b) != CLEAR for _, (r, g, b, a) in img.getcolors(img.width * img.height))
+
+
 def image_problems(tables):
     """tables は (パス, 表) の並び。絵の参照とシートの崩れを文字列の一覧で返す。"""
     problems = []
-    sheets = {}  # PNG のパス → {(セルの大きさ): [最大の行, 最大の列]}
+    sheets = {}  # PNG のパス → {セルの大きさ: 引かれる (行, 列) の集まり}
     for p, d in tables:
         found = []
         cell = d.get("cell_size", 256)
@@ -151,8 +159,7 @@ def image_problems(tables):
         # 大きいセルは、足元を 256 のタイルに合わせる位置合わせが要る（サイトの「タイルとセル」）
         shift = (cell - 256) // 2
         offsets = {f",{-shift},{-shift}"} if shift else {None, ",0,0"}
-        used = {}  # (層, 向き, 高さ, コマ, 季節) と参照 → タイル
-        for key, tile, ref in image_refs(d, found):
+        for ref in image_refs(d, found):
             if ref == "-":
                 continue
             m = REF.fullmatch(ref)
@@ -162,27 +169,29 @@ def image_problems(tables):
             if m["offset"] not in offsets:
                 found.append(f"{ref}: cell_size {cell} の位置合わせは {f',{-shift},{-shift}' if shift else '無し'}")
             png = os.path.normpath(os.path.join(os.path.dirname(p), m["stem"] + ".png"))
-            row, col = int(m["row"]), int(m["col"])
-            other = used.setdefault((key, png, row, col), tile)
-            if other != tile:
-                found.append(f"{ref}: タイル {other} と {tile} が同じ絵を指す")
-            last = sheets.setdefault(png, {}).setdefault(cell, [0, 0])
-            last[0], last[1] = max(last[0], row), max(last[1], col)
+            sheets.setdefault(png, {}).setdefault(cell, set()).add((int(m["row"]), int(m["col"])))
         problems += [f"{p}（{d.get('name')}）: {m}" for m in found]
 
     for png, by_cell in sorted(sheets.items()):
         if len(by_cell) > 1:
             problems.append(f"{png}: 違う cell_size の産業が同じシートを引く: {sorted(by_cell)}")
             continue
-        (cell, (row, col)), = by_cell.items()
+        (cell, used), = by_cell.items()
         if not os.path.exists(png):
             problems.append(f"{png}: PNG が無い")
             continue
+        rows, cols = max(r for r, _ in used) + 1, max(c for _, c in used) + 1
+        want = (cell * cols, cell * rows)
         with Image.open(png) as img:
-            size = img.size
-        want = (cell * (col + 1), cell * (row + 1))
-        if size != want:
-            problems.append(f"{png}: シートの大きさが {size}（表が引く行・列と cell_size では {want}）")
+            if img.size != want:
+                problems.append(f"{png}: シートの大きさが {img.size}（表が引く行・列と cell_size では {want}）")
+                continue
+            rgba = img.convert("RGBA")
+        # 引き忘れ（タイルの参照の書き間違いなど）は、絵があるのに引かれないセルになる
+        unused = [(r, c) for r in range(rows) for c in range(cols)
+                  if (r, c) not in used and drawn(rgba.crop((c * cell, r * cell, (c + 1) * cell, (r + 1) * cell)))]
+        if unused:
+            problems.append(f"{png}: どこからも引かれていないのに絵があるセル (行, 列) = {unused}")
     return problems
 
 
@@ -275,6 +284,7 @@ class CheckerSelfTest(unittest.TestCase):
         self.assertTrue(problems("pak256 Store Power Plant"))
         self.assertTrue(problems("pak256_gas", electricity_producer=2))
         self.assertEqual(problems("pak256_gas", electricity_producer=1), [])
+        self.assertTrue(power_problems([("x.yaml", {"name": "pak256_coal_plant"})], required={"pak256_coal_plant"}))
         self.assertEqual(problems("pak256_old_kraftwerk", electricity_producer=0), [])
         self.assertTrue(power_problems([("x.yaml", {"name": "pak256_coal_kraftwerk", "electricity_producer": 0})]))
 
@@ -307,8 +317,19 @@ class CheckerSelfTest(unittest.TestCase):
         self.fails("続き番号でない", lambda d: d["backimage"][0][0][0].update({2: {0: "a.0.0"}}))
         self.fails("続き番号でない", lambda d: d["backimage"][0][0][0][0].update({2: "a.0.0"}))
 
-    def test_same_picture_for_two_tiles_fails(self):
-        self.fails("同じ絵を指す", self.put(0, 1, "a.0.0"))
+    def test_unused_picture_fails(self):
+        self.fails("引かれていないのに絵がある", self.put(0, 1, "a.0.0"))  # 別のタイルの絵を書き間違えた
+
+    def test_reused_picture_passes(self):
+        """植林地のように、同じ絵を何枚かのタイルに使うのはよい。シートの使わないセルは透明にする。"""
+        p, d = self.table("pak256_x", w=2, h=2)
+        for y, x, ref in ((0, 1, "a.0.0"), (1, 0, "a.0.2"), (1, 1, "a.0.0")):
+            self.put(y, x, ref)(d)
+        img = Image.new("RGB", (768, 256), CLEAR)  # 列 1 はどのタイルも引かない
+        img.paste((10, 10, 10), (0, 0, 256, 256))
+        img.paste((10, 10, 10), (512, 0, 768, 256))
+        img.save(os.path.join(self.dir, "a.png"))
+        self.assertEqual(image_problems([(p, d)]), [])
 
     def test_uneven_seasons_fail(self):
         self.fails("季節の枚数", self.put(0, 0, "a.0.0"), seasons=2)
