@@ -56,6 +56,14 @@ OTRP は fork の作業ツリー（ブランチ `feature/script-save`）を読�
 
 森の本数は、14×14 の区画 1 つの数。
 
+## 組んだサイトの画面
+
+手元の `vitepress preview` を Edge の画面なしの撮影（幅 1280px）で撮り、縮めた（ゲームの画面ではない）。
+
+![木](2026-12-01_spec-tree-ground-screens/1_tree.png)
+
+![地面](2026-12-01_spec-tree-ground-screens/2_ground.png)
+
 ## 地面の確かめ（これまで）
 
 `docs/ground.md` の「確かめたこと」にあった内容。
