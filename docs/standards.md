@@ -20,13 +20,13 @@
 
 ## 4. 車両
 
-出典: [vehicles.md](vehicles.md)（道路の車両は #40、線路の車両は #46）。大きさは #104。計算は `tools/vehicles.py` に置き、`tools/test_vehicles.py` が検査する。
+出典: [vehicles.md](vehicles.md)（道路の車両は #40、線路の車両は #46）。大きさは #104。計算は `tools/vehicles.py` に置き、`tools/test_vehicle_rules.py` と種類ごとの `tools/test_vehicle_*.py` が検査する。
 
 道路と線路の車両の決まりは、サイトの [車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)・[線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)・[道路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-road)・[街の車](https://128-bit-net.github.io/pak256/spec/citycar)（元は [site/spec/](../site/spec/index.md)）が本体。ここには検査が読む表と、移していない決まりを残す。
 
 ### 大きさ（道路と線路の車両。2026-11-26、ユーザーの決定）
 
-サイトの [車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)の「画面の大きさ」。次の表は `tools/test_vehicles.py` が読み、サイトの同じページが取り込んで出すので、表を直すときは region の印を残し、表の中に相対リンクを書かない。手本の測り方の道具は `docs/records/2026-11-26_scale-check-screens/vehicle_sizes.py`（手本の絵はこのリポジトリに置かない）。
+サイトの [車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)の「画面の大きさ」。次の表は `tools/test_vehicle_*.py`（読むのは `tools/vehicle_testlib.py` の `standards_rows`）が読み、サイトの同じページが取り込んで出すので、表を直すときは region の印を残し、表の中に相対リンクを書かない。手本の測り方の道具は `docs/records/2026-11-26_scale-check-screens/vehicle_sizes.py`（手本の絵はこのリポジトリに置かない）。
 
 <!-- #region vehicle-size-table -->
 | 車両 | 手本（元の px。長さ・幅・高さ） | 目標 px（256 の 1 タイル） | `length` | 実寸に直した大きさ（長さ・幅・高さ） | 実物に掛けた倍率（幅・高さ） |

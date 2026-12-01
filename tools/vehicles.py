@@ -1,6 +1,6 @@
 """車両の長さと描画位置の決まり（docs/standards.md の 4 章）を計算にした物。MIT License。
 
-車両を描くスクリプト（objects/vehicle/ の draw_*.py）と検査（tools/test_vehicles.py）が使う。
+車両を描くスクリプト（objects/vehicle/ の draw_*.py）と検査（tools/test_vehicle_*.py）が使う。
 数はすべて docs/standards.md の決まりと同じにする。決まりを変えるときは、両方を一緒に直す。
 
 座標: 地面はタイルの単位（1 タイル = 1）。x は東（画面の右下）、y は南（画面の左下）、原点はタイルの中心。

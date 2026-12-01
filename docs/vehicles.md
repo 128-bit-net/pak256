@@ -2,7 +2,7 @@
 
 pak256 の車両の値の表と、描くスクリプト・試験の手順。道路の車両（バス・トラック）の分は [#40](https://github.com/128-bit-net/pak256/issues/40)、線路の車両の分は [#46](https://github.com/128-bit-net/pak256/issues/46) で作った（concept の D）。背景は [concept.md](concept.md) の C・D。
 
-決まりの計算は `tools/vehicles.py`（MIT）に置いてある。描くスクリプトはそれを読み、`tools/test_vehicles.py` が絵と表を検査する。決まりを変えるときは、サイトの仕様（`site/spec/`）か [standards.md](standards.md) と、この文書の表・`vehicles.py` を一緒に直す。
+決まりの計算は `tools/vehicles.py`（MIT）に置いてある。描くスクリプトはそれを読み、`tools/test_vehicle_*.py`（種類ごと。共通の部品は `tools/vehicle_testlib.py`）が絵と表を検査する。決まりを変えるときは、サイトの仕様（`site/spec/`）か [standards.md](standards.md) と、この文書の表・`vehicles.py` を一緒に直す。
 
 ## 長さ・描画位置
 
@@ -29,7 +29,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 道路の車両
 
-[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`）。描く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、絵（PNG）と表（`.yaml`）を車両ごとに書き出す。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し、この表に 1 行足す。検査は `tools/test_vehicles.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
+[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`）。描く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、絵（PNG）と表（`.yaml`）を車両ごとに書き出す。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し、この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -65,7 +65,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 線路の車両
 
-[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は AMI の 256 版の `ami_rail_ballast`。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`）。描く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、道路の車両の道具（`draw_vehicles.py`）の箱を組む関数・色の決まりを読んで使う。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し、この表に 1 行足す。検査は `tools/test_vehicles.py` の `TestRailVehicles`。
+[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は AMI の 256 版の `ami_rail_ballast`。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`）。描く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、道路の車両の道具（`draw_vehicles.py`）の箱を組む関数・色の決まりを読んで使う。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し、この表に 1 行足す。検査は `tools/test_vehicle_rail.py` の `TestRailVehicles`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -79,7 +79,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 路面電車
 
-[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は AMI の 256 版の `ami_tram`・`ami_tram_depot`（`ami_tram.pak`。`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、描く道具は `objects/vehicle/tram/draw_tram.py`（MIT。道路の車両の道具の面の決まりを読んで使う）。直すときは `SPEC` を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。検査は `tools/test_vehicles.py` の `TestTram`。
+[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は AMI の 256 版の `ami_tram`・`ami_tram_depot`（`ami_tram.pak`。`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、描く道具は `objects/vehicle/tram/draw_tram.py`（MIT。道路の車両の道具の面の決まりを読んで使う）。直すときは `SPEC` を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。検査は `tools/test_vehicle_tram.py` の `TestTram`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -94,7 +94,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 船
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（多角形を押し出した物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`）。描く道具は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`。Pillow だけで動く）。直すときはスクリプトの表（`VEHICLES`）を直して流し直す。検査は `tools/test_vehicles.py` の `TestShips`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（多角形を押し出した物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`）。描く道具は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`。Pillow だけで動く）。直すときはスクリプトの表（`VEHICLES`）を直して流し直す。検査は `tools/test_vehicle_ship.py` の `TestShips`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅 | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -109,7 +109,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## モノレールの車両
 
-[#156](https://github.com/128-bit-net/pak256/issues/156)。軌道は AMI の 256 版の跨座式の桁（`ami_monorail_straddle`・高架 `ami_monorail_straddle_elev_*`・トンネル `ami_monorail_straddle_tunnel`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/monorail/monorail/`、描く道具は `objects/vehicle/monorail/draw_monorail.py`（MIT。`python -X utf8 objects/vehicle/monorail/draw_monorail.py`。Pillow だけで動く）。検査は `tools/test_vehicles.py` の `TestMonorail`。
+[#156](https://github.com/128-bit-net/pak256/issues/156)。軌道は AMI の 256 版の跨座式の桁（`ami_monorail_straddle`・高架 `ami_monorail_straddle_elev_*`・トンネル `ami_monorail_straddle_tunnel`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/monorail/monorail/`、描く道具は `objects/vehicle/monorail/draw_monorail.py`（MIT。`python -X utf8 objects/vehicle/monorail/draw_monorail.py`。Pillow だけで動く）。検査は `tools/test_vehicle_monorail.py` の `TestMonorail`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
