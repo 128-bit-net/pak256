@@ -188,6 +188,26 @@ def bbox(img):
     return min(xs), min(ys), max(xs) + 1, max(ys) + 1
 
 
+def drop_orphans(img):
+    """幹から離れた画素の塊を消す。細い小枝は、縮めて半透明を切ると途中で切れて、先だけが宙に浮く。
+    いちばん大きい塊（幹と枝。斜めに接する画素もつながりに数える）だけを残す。"""
+    px = img.load()
+    left = {(x, y) for y in range(CELL) for x in range(CELL) if px[x, y] != CLEAR}
+    parts = []
+    while left:
+        part = [left.pop()]
+        for x, y in part:  # 見つけた画素を後ろに足しながら、周りの 8 画素をたどる
+            for p in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                if p in left:
+                    left.remove(p)
+                    part.append(p)
+        parts.append(part)
+    parts.sort(key=len, reverse=True)
+    for part in parts[1:]:
+        for p in part:
+            px[p] = CLEAR
+
+
 def snowify(img, amount, rng):
     """上を向いた縁（上が透明な画素）を白くする。細い枝や葉の上に雪が積もった見た目。"""
     if amount <= 0:
@@ -246,7 +266,9 @@ def bare_crown(cv, rng, origins, box, color, k):
         for _ in range(3):  # 小枝
             ang = rng.uniform(0, math.tau)
             ln = rng.uniform(0.10, 0.2) * max(rx, ry)
-            mx, my = (ox + tx) / 2 + (tx - ox) * rng.uniform(0, 0.45), (oy + ty) / 2 + (ty - oy) * rng.uniform(0, 0.45)
+            # 小枝の付け根は枝の上（x と y に同じ割合を使う）。2 つ目の乱数は使わないが、後の絵を変えないように引く
+            u, _ = rng.uniform(0, 0.45), rng.uniform(0, 0.45)
+            mx, my = (ox + tx) / 2 + (tx - ox) * u, (oy + ty) / 2 + (ty - oy) * u
             ex = min(max(mx + math.cos(ang) * ln, x0 + h), x1 - h)
             ey = min(max(my + math.sin(ang) * ln, y0 + h), y1 - h)
             cv.line((mx, my), (ex, ey), max(1.0, w * 0.6), color)
@@ -335,8 +357,8 @@ def umbrella(cv, k, rng, pal, species, crown_m, crown_h, trunk_frac, trunk_w, le
     ry = crown_h / 2 * k * PX_H
     cz = H - ry  # 樹冠の上の端が高さ H
     tx = x + lean * k * PX_W
-    # 幹: 根元から樹冠の下まで、少し傾ける（折れ線）
-    pts = [(x, y), (x + (tx - x) * 0.4, y - (H - 2 * ry) * 0.5), (tx, y - (H - 2 * ry) * 0.95)]
+    # 幹: 根元から樹冠の中まで、少し傾ける（折れ線）。上の端は後から描く樹冠に隠れる
+    pts = [(x, y), (x + (tx - x) * 0.4, y - (H - 2 * ry) * 0.5), (tx, y - (cz - ry * 0.4))]
     bw = max(3, trunk_w * PX_W * k * 1.2)
     for p, q, f in ((pts[0], pts[1], 1.0), (pts[1], pts[2], 0.7)):
         cv.line(p, q, bw * f, dark_b)
@@ -362,11 +384,12 @@ def draw_kapok(cv, k, rng, pal, box=None):
     """パンヤ（熱帯の高木）。太い幹の上に、広い暗い樹冠。幅 12m。"""
     H = hpx("kapok", k)
     dark_b, light_b = BARK["kapok"]
-    trunk(cv, H * 0.55, max(3, 1.4 * PX_W * k * 1.1), dark_b, light_b, taper=0.55)
     x, y = BASE
     cr = 5.1 * k * PX_W
     ry = cr * 0.70
     cz = H - ry
+    # 幹の上の端は樹冠の中まで伸ばす（後から描く樹冠に隠れる）
+    trunk(cv, cz - ry * 0.4, max(3, 1.4 * PX_W * k * 1.1), dark_b, light_b, taper=0.55)
     blobs = [(0.0, 0.0, 1.0), (-0.55, 0.15, 0.62), (0.55, 0.15, 0.62), (-0.25, -0.3, 0.6), (0.3, -0.3, 0.56), (0.0, 0.3, 0.55)]
     blobs.sort(key=lambda b: b[1] * -1)
     for bx, by, br in blobs:
@@ -445,6 +468,8 @@ def render_cell(species, look, age, summer_box=None):
         pal = snow_palette(pal, ld["snow"])
         DRAW[species](cv, k, rng, pal, None)
     cell = cv.finish()
+    if bare:
+        drop_orphans(cell)
     if ld["snow"] > 0:
         cell = snowify(cell, ld["snow"], random.Random(f"snow-{species}-{look}-{age}"))
     return cell
