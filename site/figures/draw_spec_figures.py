@@ -735,7 +735,11 @@ def gui_icon_scale():
     menu = Image.open(os.path.join(ROOT, "objects", "gui", "menu_bar.png")).convert("RGBA").crop((0, 0, 128, 128))
     stop = Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", "train_station.png")).convert("RGBA")
     stop = stop.crop((0, 512, 192, 704))
-    stop.putdata([(0, 0, 0, 0) if p[:3] == (231, 255, 255) else p for p in stop.get_flattened_data()])  # makeobj の透明の色
+    px = stop.load()
+    for y in range(stop.height):
+        for x in range(stop.width):
+            if px[x, y][:3] == (231, 255, 255):  # makeobj の透明の色
+                px[x, y] = (0, 0, 0, 0)
     full = Image.new("RGBA", (256, 256), (84, 104, 134, 255))
     img = Image.new("RGB", (960, 420), BG)
     d = ImageDraw.Draw(img)

@@ -65,8 +65,8 @@ row([labelled(load(n, BOX), t) for n, t in
       ("cursor_marked", "Marked"), ("cursor_signal", "信号の cursor="))], "gui-screen-cursor.png")
 
 # 建てた直後と、建物を隠した所
-row([labelled(load("construction", (250, 200, 1150, 700)), "建てた直後（0 番）"),
-     labelled(load("hide_city", (0, 100, 900, 600)), "街の建物を隠した所（7〜9 番）")], "gui-screen-construction.png")
+row([labelled(load("construction", (100, 58, 1450, 870)), "建てた直後（0 番）"),
+     labelled(load("hide_city", (100, 58, 1450, 870)), "街の建物を隠した所（7〜9 番）")], "gui-screen-construction.png")
 
 # 歩道の地面（夏と雪の気候、同じ形の道）
 row([labelled(load("sidewalk", (0, 110, 560, 700)), "夏（番号 + 0）"),
@@ -81,7 +81,7 @@ top = row([labelled(load("halt_list", (0, 140, 465, 300)), "駅の一覧（駅�
            labelled(load("color", (0, 58, 352, 130)), "プレイヤーの色（ColorOptions）")])
 mid = row([labelled(load("msgoptions", (320, 200, 554, 330)), "MessageOptions"),
            labelled(load("message", (0, 58, 163, 192)), "Message"),
-           labelled(zoom(load("depot", (880, 80, 936, 104))), "車庫の Electricity（4 倍）")]
+           labelled(zoom(load("depot", (880, 80, 936, 104))), "Electricity（4 倍。欄に一部隠れる）")]
           + [labelled(zoom(load("season_" + s, (0, 880, 40, 898))), f"{t}（4 倍）")
              for s, t in (("summer", "夏"), ("autumn", "秋"), ("winter", "冬"), ("spring", "春"))])
 column([top, mid], "gui-screen-symbols.png")

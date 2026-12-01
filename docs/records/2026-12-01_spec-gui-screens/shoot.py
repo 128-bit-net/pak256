@@ -133,13 +133,18 @@ def display_tab(x):
 
 
 def hidden():
-    # 透明度設定: シルエットを外して、建物の表示を 1 つ進める（街の建物を隠す）。撮った後で戻す
+    # 透明度設定: シルエットを外して、建物の表示を進める（街の建物を隠す → すべて隠す）。撮った後で戻す
     display_tab(157)
     click(15, 120)
     click(637, 166)
     jump(185, 130)
     cap("hide_city")
     display_tab(157)
+    click(637, 166)  # もう 1 つ進める（建物をすべて隠す。役場は 5 番）
+    jump(185, 130)
+    cap("hide_all")
+    display_tab(157)
+    click(15, 166)
     click(15, 166)
     click(15, 120)
     close()
