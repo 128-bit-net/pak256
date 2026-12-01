@@ -39,7 +39,7 @@
 
 ### 描き直しの結果
 
-24 本とも成功し、コミット済みの物と差が無かった（Windows・Python 3.14.6・Pillow 13.0.0）。長いのは `draw_ground.py` 25 秒、`draw_river.py` 16 秒、ほかは 4 秒以内で、全部で 1 分ほど。つまり描く道具の整理は「絵・表・音が 1 バイトも変わらない」を安く確かめられる。CI（Linux・Python 3.12）で全部が同じになるかは **未確認**（一部は検査が既に見ている）。
+24 本とも成功し、コミット済みの物と差が無かった。`objects/`・`sound/` の絵・表・dat・音のうち、上書きされなかったのは手書きの `goods.yaml`・`sound.tab` だけ（Windows・Python 3.14.6・Pillow 13.0.0）。長いのは `draw_ground.py` 25 秒、`draw_river.py` 16 秒、ほかは 4 秒以内で、全部で 1 分ほど。つまり描く道具の整理は「絵・表・音が 1 バイトも変わらない」を安く確かめられる。CI（Linux・Python 3.12）で全部が同じになるかは **未確認**（一部は検査が既に見ている）。
 
 ## 分け方
 
@@ -132,6 +132,9 @@
 | C10 | 検査の小さな写しと、閉じない画像 | 表を読む `tables`・`factories` の類、`has_art`、仮のファイルを置く `put` が、検査ごとにある。`unittest` で画像を閉じない `ResourceWarning` が多数出て（例 `tools/test_industry.py:55`）、本当の警告が埋もれる | 小 | 変わらない | 検査 | 後で |
 | C11 | 作業フォルダの式を 1 つに | `tools/game.py:944` の `default_work` と、`Game.__init__`（`tools/game.py:681`）に同じ式がある | 小 | 変わらない | `test_game.py` | 後で（C8 と一緒） |
 | C12 | 縮尺の数を `tools/vehicles.py` から取る | `PX_Z = 5.94`・`TILE_M = 26.4` が `objects/city/town_buildings/draw_buildings.py:20-21` と `site/figures/draw_spec_figures.py:21` にある。`vehicles.py` の値は計算した約 5.94 なので、置き換えると絵が少し変わるおそれがある | 小 | **変わるおそれ** | A1 で差を見る | 直さない寄り（`TILE_M` だけなら後で） |
+| C13 | `cmpobjs.py` を `tools/` に | 下の節 | 小 | 変わらない | 下の節 | 先に移さない（#242 の結果しだい） |
+
+順番: C2・C3・C4 は 1 つにまとめる（C1 はその前でも後でもよい）。C6・C7 は #245 の後。C8・C11 は #244・#245 の後。C13 は #242 の結果が出てから。ほかは独立。
 
 ## 見比べの道具 `cmpobjs.py`（C13）
 
