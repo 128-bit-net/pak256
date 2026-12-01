@@ -52,6 +52,21 @@ pak256 に無い物（記念物・観光名所・本社・拡張の建物の作�
 
 3 ページの例 5 つを、仮の形の画像を使って makeobj 60.12 で組み、`Warning` と `ERROR` の行が無いことを確かめた（[組むスクリプト](2026-12-01_spec-buildings-screens/page_dat.py)）。ゲームでは試していない。例を直したら流し直す。貨物の翻訳の 2 行の例は組んでいない。
 
+## 図と画面
+
+- 図: `site/figures/draw_spec_figures.py`（足元の座標、2×2 の産業のシート、季節の絵の番号）。
+- 画面: [shoot.py](2026-12-01_spec-buildings-screens/shoot.py)（OTRP v64、`flat_512_left_v64` の写し、`tools/build.py` で組んだ今の物と同梱の AMI、MCP のポート 47901）で撮り、[crop.py](2026-12-01_spec-buildings-screens/crop.py) で切り出した。地図は左側通行なので、設定の窓で `drive_left=0`・`signals_on_left=0` に切り替え、開き直したチェックと `settings.get_drive_on_left` で確かめてから撮った。街の画面は縮小（拡大 4）、産業の画面は等倍。街の建物の道具は、街の道や街が建てた建物の升では置けないので、置けた升を使う（撮るたびに並びが変わる）。
+
+## 組んだサイトの画面
+
+手元の `vitepress preview` を Edge の画面なしの撮影（幅 1280px）で撮った（ゲームの画面ではない）。長いページは上の方だけ。
+
+![建物](2026-12-01_spec-buildings-screens/1_building.png)
+
+![産業](2026-12-01_spec-buildings-screens/2_industry.png)
+
+![貨物](2026-12-01_spec-buildings-screens/3_goods.png)
+
 ## 確かめていないこと
 
 - 本家 125.0.1。
