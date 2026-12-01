@@ -730,8 +730,58 @@ def ground_transitions():
     img.save(os.path.join(OUT, "ground-transitions.png"), optimize=True)
 
 
+def gui_icon_scale():
+    """128px と 192px の見えている絵が、どちらも 48px になる。256px いっぱいの絵は 32px。"""
+    menu = Image.open(os.path.join(ROOT, "objects", "gui", "menu_bar.png")).convert("RGBA").crop((0, 0, 128, 128))
+    stop = Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", "train_station.png")).convert("RGBA")
+    stop = stop.crop((0, 512, 192, 704))
+    px = stop.load()
+    for y in range(stop.height):
+        for x in range(stop.width):
+            if px[x, y][:3] == (231, 255, 255):  # makeobj の透明の色
+                px[x, y] = (0, 0, 0, 0)
+    full = Image.new("RGBA", (256, 256), (84, 104, 134, 255))
+    img = Image.new("RGB", (960, 420), BG)
+    d = ImageDraw.Draw(img)
+    for ox, art, label, factor, size in ((20, menu, "128px の絵", "3/8 倍", 48), (330, stop, "192px の絵", "1/4 倍", 48),
+                                         (640, full, "256px いっぱいの絵", "1/8 倍", 32)):
+        text(d, (ox, 12), label, 18)
+        d.rectangle([ox, 44, ox + 256, 300], fill=(255, 255, 255), outline=CELL, width=2)
+        img.paste(art, (ox, 44), art)
+        text(d, (ox, 314), "↓ " + factor, 18, DIM)
+        small = art.resize((size, size), Image.LANCZOS)
+        d.rectangle([ox, 348, ox + 47, 395], fill=(200, 200, 200))
+        img.paste(small, (ox, 348), small)
+        text(d, (ox + 60, 360), "画面で %dpx（枠は 48px）" % size, 16)
+    text(d, (20, 400), "白い枠は 256px のセル。見えている範囲は、セルの左上の角から置く", 14, DIM)
+    img.save(os.path.join(OUT, "gui-icon-scale.png"), optimize=True)
+
+
+def gui_cursor_position():
+    """道具のカーソルは 16px 下に描かれる。絵を 16px 上に描くと、タイルに重なる。Builder・Marked は地面と同じ位置。"""
+    img = Image.new("RGB", (900, 400), BG)
+    d = ImageDraw.Draw(img)
+    for ox, title, dy, note in ((30, "道具のカーソル・物の cursor=", -16, "絵は 16px 上に描く → 画面でタイルに重なる"),
+                                (480, "Builder・Marked", 0, "絵は地面の菱形と同じ位置に描く")):
+        text(d, (ox, 10), title, 18)
+        oy = 48
+        d.rectangle([ox, oy, ox + 256, oy + 256], fill=(255, 255, 255), outline=CELL, width=2)
+        tile = [(ox + x, oy + y) for x, y in ((128, 128), (256, 192), (128, 256), (0, 192))]
+        d.polygon(tile, fill=GROUND, outline=INK)
+        art = [(x, y + dy) for x, y in tile]
+        d.line(art + [art[0]], fill=MARK, width=4)
+        if dy:
+            dim_line(d, (ox + 272, oy + 128 + dy), (ox + 272, oy + 128))
+            text(d, (ox + 282, oy + 118), "16px", 16, DIM, "lm")
+        text(d, (ox, 318), note, 16)
+    text(d, (30, 356), "緑は地面の菱形（256 のセルの行 128〜256）、赤は PNG に描く線の位置", 15, DIM)
+    img.save(os.path.join(OUT, "gui-cursor-position.png"), optimize=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    gui_icon_scale()
+    gui_cursor_position()
     tree_species()
     tree_ages()
     tree_seasons()

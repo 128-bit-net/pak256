@@ -49,7 +49,7 @@ export default defineConfig({
           { text: '貨物', link: '/spec/goods' },
           { text: '木', link: '/spec/tree' },
           { text: '地面', link: '/spec/ground' },
-          { text: 'GUI の絵' },
+          { text: 'GUI の絵', link: '/spec/gui' },
           { text: '煙と音' },
         ],
       },
