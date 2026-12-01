@@ -267,7 +267,7 @@ def bare_crown(cv, rng, origins, box, color, k):
             ang = rng.uniform(0, math.tau)
             ln = rng.uniform(0.10, 0.2) * max(rx, ry)
             # 小枝の付け根は枝の上（x と y に同じ割合を使う）。2 つ目の乱数は使わないが、後の絵を変えないように引く
-            u, _ = rng.uniform(0, 0.45), rng.uniform(0, 0.45)
+            u, _unused = rng.uniform(0, 0.45), rng.uniform(0, 0.45)
             mx, my = (ox + tx) / 2 + (tx - ox) * u, (oy + ty) / 2 + (ty - oy) * u
             ex = min(max(mx + math.cos(ang) * ln, x0 + h), x1 - h)
             ey = min(max(my + math.sin(ang) * ln, y0 + h), y1 - h)
