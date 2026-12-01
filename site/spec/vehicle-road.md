@@ -12,7 +12,7 @@
 | 郵便（`Post`） | 郵便のトラック |
 | 貨物 | 石炭のトラック |
 
-道路と車庫は、pak256 に同梱の AMI（CC BY 4.0、作者 128na）の 256 版を使います。この説明は 2026-11-27 の AMI `ami-256-alpha.9` に合わせています。
+道路と車庫は、pak256 に同梱の AMI（CC BY 4.0、作者 128na）の 256 版を使います。この説明は 2026-11-27 の時点で pak256 に同梱している AMI に合わせています。
 
 ## 大きさと基準点
 
@@ -144,7 +144,7 @@ freightimage[nw]=truck.1.7
 費用・性能・定員などは仮の値で、参考です（合わせる必要はありません）。
 
 - [バス・郵便のトラック・石炭のトラック](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E9%81%93%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)
-- 停留所は [docs/stations.md](https://github.com/128-bit-net/pak256/blob/main/docs/stations.md)（種類ごとのページを足すまで）
+- 停留所は [駅・停留所](./station.md)
 
 ## 確かめていないこと
 

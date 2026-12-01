@@ -25,6 +25,10 @@ pak128 の値を参考にしたが、文は写さず、本体のコード（OTRP
 | `station_coverage` | 2（同じ） | 停留所が拾うタイル数。タイルの絵が 2 倍でも、1 タイルが指す広さは変えない。 |
 | `bits_per_month` | 19（同じ） | 1 か月の長さ。本体は 1 タイル当たりの速さの換算が固定で、pak が変えられるのは月の長さだけ。車両を実物の長さに比例させても換算は変わらない（下の「速さと距離」）ので、pak128 と同じにする。 |
 
+### 通行と信号の側
+
+pak256 は右側通行にそろえ、`drive_left = 0` と `signals_on_left = 0`（信号は進む向きの右）を書く。信号の絵との関係は [signals.md](signals.md)。
+
 ### 道路（街が建てる道路・街どうしをつなぐ道路）
 
 AMI の生活道路・一般道・高速の名前（`ami_road_local`・`ami_road_general`・`ami_road_expressway`、`addons/ami/src/*.dat`）を使う。
@@ -94,9 +98,7 @@ AMI の 256 版は、`ami-256-alpha.1` では `ami_road_local`（生活道路・
 | 1 | `pak256_river_20` | 川 | 0.54 | 20km/h |
 | 2 | `pak256_river_10` | 小川 | 0.40 | 10km/h |
 
-- 本体（OTRP の `way_builder_t::build_river`）は、新しい川をいちばん下（最後の番号）の物で引き、合流のたびに下流の升を 1 段太くする。合流の無い川は小川のままになる。
-- 船は、速さの上限が 0 より大きい水の道だけを通れる（`water_vehicle_t::check_next_tile`）。合流の無い川でも船が通れるように、小川にも 10km/h を付けた。
-- `river_type[]` に並べる名前は全部 pak にある川にする。本体が確かめるのは最後の名前だけで、合流で太らせるときは確かめずに使う（`tools/test_river.py` が見る）。
+- 太さの変わり方・船が通れる条件・`river_type[]` の注意は、サイトの [川](https://128-bit-net.github.io/pak256/spec/river)（元は [site/spec/river.md](../site/spec/river.md)）。根拠は [記録](records/2026-11-27_spec-ship-air.md)。`river_type[]` の名前が全部 pak にあることは `tools/test_river.py` が見る。
 - 川の数と長さは、新しい地図の窓の設定。`river_min_length`（8）だけを pak で指定している。
 - 費用と維持費は 0（pak128 と同じ）。ツールバーとアイコンは作らない（プレイヤーは川を敷かない）。
 - AMI の運河（`ami_canal`）は川に使わない。`system_type=0` の石の岸の運河で、AMI の 256 版に川の物は無い。
