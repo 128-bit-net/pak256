@@ -12,7 +12,7 @@
 
 - **雪の模様の坂の面**（`docs/ground.md` は「坂の明るい面が白く飛ばない明るさに抑えた」だった）: 高さで決まる雪線の台地を撮ると、光の当たる面は (248, 248, 248) の白になった（下の画面の `snowline`）。文書とサイトを「白く飛ぶ」に直した。絵は直していない（#209 の範囲外）。
 - **`ClimateTexture` の幅が `Outside` と違うと止まる**（`docs/ground.md`）: 本体は `assert` で見ている（`descriptor/ground_desc.cc`）。公開版で止まるかは確かめていないので、サイトには「同じ幅にする」と書いた。
-- **`climates` を省いた木**（`site/spec/dat.md` は「どの気候も無い扱い」）: makeobj 60.12 で組むと気候のビットが 0 になった。本体の writer のソース（タグ `125.0`）は `WARNING` を出して北極以外の全部にする形だが、組んだ物では `WARNING` が出ず 0 だった。記述はそのままにした。
+- **`climates` を省いた木**（`site/spec/dat.md` は「どの気候も無い扱い」）: makeobj 60.12 で組むと気候のビットが 0 になった。本体の writer のソース（タグ `125.0`）は `WARNING` を出して北極以外の全部にする形だが、組んだ物では `WARNING` が出ず 0 だった。キーが無いと `tabfileobj_t::get`（`dataobj/tabfile.cc`）が空の文字列を返すので、writer の `else`（`WARNING`）には入らないため。記述はそのままにした。
 
 ## 本体・makeobj で確かめた事
 
@@ -51,7 +51,7 @@ OTRP は fork の作業ツリー（ブランチ `feature/script-save`）を読�
 | 7 気候の平地と境 | `ground-screen-climates` | 隙間・継ぎ目のずれなし |
 | 1 段・2 段の坂 | `ground-screen-slopes` | 同上 |
 | 水と海岸（温帯・砂漠の湖） | `ground-screen-coast` | 同上 |
-| 高さで決まる雪線 | `ground-screen-snowline` | 14 段の台地。草地、高さで決まる気候の帯、雪の順になった |
+| 高さで決まる雪線 | `ground-screen-snowline` | 14 段の台地。草地、高さで決まる気候の帯、雪の順になった。台地の北と南の角には三角の段が並ぶ（地形の形か本体の描き方かは確かめていない） |
 | 壁と柵 | `ground-screen-walls` | 継ぎ目のずれなし |
 
 森の本数は、14×14 の区画 1 つの数。
