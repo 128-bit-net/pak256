@@ -97,7 +97,10 @@ for side, jp in (("east", "東"), ("west", "西"), ("south", "南"), ("north", "
     # 車庫の札は、撮った配置の向き（車庫から軌道が伸びる向き）。出る 6 コマのうち後の 3 つと、戻る 3 コマ
     frames = [n for n in pick(f"tramdepot_{side}_") if n.split("_")[2] not in ("out0", "out1", "out2")]
     sheet(f"tramdepot_{side}.png", f"路面電車の車庫の出入り（配置 {jp}）", [(n.split("_", 2)[2], n) for n in frames], box=MID)
-# 歩行者の拡大（右側通行の 3 人。座標は pedestrian_*.png の中の人の位置）
+if "citycar2_pass_4_1" in BOTH:
+    sheet("citycar_return.png", "停まっている石炭トラックを抜いて戻った街の車（左右は対応しない）",
+          [("右側通行で重なったコマ", "citycar2_pass_4_1")], box=(140, 90, 382, 270), scale=3)
+# 歩行者の拡大（右側通行の 3 人。座標は今回の撮影の pedestrian_*.png の中の人の位置で、撮り直すと変わる）
 spots = [("pedestrian_0", (165, 189)), ("pedestrian_4", (180, 160)), ("pedestrian_1", (245, 128))]
 if all(n in names("d0") for n, _ in spots):
     big = Image.new("RGB", (3 * 328, 348), (255, 255, 255))
@@ -106,6 +109,8 @@ if all(n in names("d0") for n, _ in spots):
         a = Image.open(os.path.join(src, "d0", n + ".png")).convert("RGB").crop((x - 40, y - 40, x + 40, y + 40))
         big.paste(a.resize((320, 320), Image.NEAREST), (i * 328, 28))
     big.save(os.path.join(dst, "pedestrian_zoom.png"), optimize=True)
+else:
+    print("歩行者の画像が足りないので pedestrian_zoom.png は書かない")
 PILLAR = (130, 70, 390, 250)  # 出入り口の前の道路
 sheet("depot_pillar.png", "車庫の柱が車両に掛かる瞬間（拡大）",
       [("北の脇・戻る", "depot_north_to1_in"), ("北の脇・出る", "depot_north_to0_out1"),
