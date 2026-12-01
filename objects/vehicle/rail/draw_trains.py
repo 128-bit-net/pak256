@@ -43,20 +43,27 @@ WIDTH_M = 2.8
 HEIGHT_M = 3.6
 FLOOR_M = 0.9  # 床の下面（台車の上）
 BOGIE_WIDTH_M = 2.2
-TARGET_PX = (132, 28, 24)  # yoshi_kiha35_m（66,14,12）の 2 倍
 
 # 車両の表。値は pak128 の気動車（Haru_VT98 とその付随車）の機能上の数値に合わせた（docs/vehicles.md の表）。
+# 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
+# - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
+# - engine_type / sound / smoke: 動力のある車両だけに書く（無ければ dat にも書かない）。音と煙の名前は objects/smoke/・sound/ にあるもの。
+# - constraint_prev: 連結の指定（dat の constraint[prev]）の物の名前。先頭にならない車両だけに書く（無ければ先頭にもなれる）。
+# - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目に描いて表に書く（無ければ空の絵の 1 行だけ）。
+# - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
 VEHICLES = [
     {
         "name": "pak256_railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
-        "real_length_m": 20.0, "powered": True,
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 80, "power": 220, "speed": 90, "gear": 100, "weight": 21,
         "cost": 8959000, "runningcost": 221, "intro_year": 1930,
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
     },
     {
         "name": "pak256_railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
-        "real_length_m": 20.0, "powered": False,
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer"],
         "payload": 80, "power": 0, "speed": 90, "gear": 100, "weight": 17,
         "cost": 1894000, "runningcost": 28, "intro_year": 1930,
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
@@ -100,8 +107,10 @@ class Canvas:
         return img
 
 
-def draw_cell(spec, direction, marker):
-    """1 方向のセル（512x512、RGBA）を描く。前後が同じ形なので、逆向きに走っても崩れない。"""
+def draw_cell(spec, direction, marker, loaded=False):
+    """1 方向のセル（512x512、RGBA）を描く。前後が同じ形なので、逆向きに走っても崩れない。
+    loaded は積んだ絵の行（freight_image の車両の 2 行目）。今は旅客車だけなので空の絵と同じ。
+    貨物・郵便の車体を足す PR が、ここで荷を描き足す。"""
     length = length_of(spec)
     whole = V.footprint(direction, length, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS, centered=True)
     bogie = V.footprint(direction, length - 3, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1.5, centered=True)
@@ -148,13 +157,15 @@ def yaml_lines(spec):
         "copyright: pak256.LongScale チーム",
         "waytype: track",
         "cell_size: 512",
-        "freight: Passagiere",
+        f"freight: {spec['freight']}",
         f"payload: {spec['payload']}",
     ]
-    if spec["powered"]:
-        lines.append("engine_type: diesel")
-        lines.append("sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）")
-        lines.append("smoke: pak256_smoke_diesel  # 加速中に出る（objects/smoke/。docs/smoke.md）")
+    if "engine_type" in spec:
+        lines.append(f"engine_type: {spec['engine_type']}")
+    if "sound" in spec:
+        lines.append(f"sound: {spec['sound']}  # 停留所から発車するときの音（docs/sound.md）")
+    if "smoke" in spec:
+        lines.append(f"smoke: {spec['smoke']}  # 加速中に出る（objects/smoke/。docs/smoke.md）")
     lines += [
         f"power: {spec['power']}",
         f"speed: {spec['speed']}",
@@ -165,20 +176,30 @@ def yaml_lines(spec):
         f"weight: {spec['weight']}",
         f"length: {length}",
     ]
-    if not spec["powered"]:  # 付随車は先頭にならない（気動車か付随車の後ろ）
-        lines += ["constraint:", "  prev:", "    0: pak256_railcar", "    1: pak256_railcar_trailer"]
+    if "constraint_prev" in spec:  # 先頭にならない車両（連結の指定した物の後ろだけにつながる）
+        lines += ["constraint:", "  prev:"]
+        lines += [f"    {i}: {name}" for i, name in enumerate(spec["constraint_prev"])]
     lines += [
         "emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）",
     ]
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: \"{stem}.0.{i},{-PAD},{-PAD}\"")
+    if spec.get("freight_image"):
+        lines.append("freightimage:     # 積み荷を積んだ絵（シートの 2 行目）")
+        for i, direction in enumerate(V.DIRECTIONS):
+            lines.append(f"  {direction}: \"{stem}.1.{i},{-PAD},{-PAD}\"")
     return "\n".join(lines) + "\n"
 
 
+def sheet_rows(spec):
+    return 2 if spec.get("freight_image") else 1
+
+
 def draw_sheet(spec, marker=False):
-    sheet = Image.new("RGBA", (CELL * len(V.DIRECTIONS), CELL), (0, 0, 0, 0))
-    for i, direction in enumerate(V.DIRECTIONS):
-        sheet.paste(draw_cell(spec, direction, marker), (i * CELL, 0))
+    sheet = Image.new("RGBA", (CELL * len(V.DIRECTIONS), CELL * sheet_rows(spec)), (0, 0, 0, 0))
+    for row in range(sheet_rows(spec)):
+        for i, direction in enumerate(V.DIRECTIONS):
+            sheet.paste(draw_cell(spec, direction, marker, loaded=bool(row)), (i * CELL, row * CELL))
     return sheet
 
 

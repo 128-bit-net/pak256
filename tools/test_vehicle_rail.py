@@ -1,7 +1,12 @@
-"""線路の車両の検査（気動車・付随車。docs/vehicles.md の「線路の車両」。#46）。
+"""線路の車両の検査（気動車・付随車。docs/vehicles.md の「線路の車両」。#46・#259）。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 Pillow と PyYAML が要る（tools/requirements.txt）。
+
+期待値は、描くスクリプトの車両の辞書（`VEHICLES`）の項目（積む物・動力・音・煙・連結・積んだ絵の有無・docs/standards.md の行）から出す。
+名前・長さ・積む物を検査に決め打ちしない。郵便・貨物の車両は、辞書に 1 件足せば同じ検査に載る。
+辞書で検査が書けることは、作り物の辞書（郵便車・貨車・機関車。表には載せない）で確かめる（TestRailChecksOnSyntheticSpecs）。
 """
+import copy
 import os
 import sys
 import unittest
@@ -11,14 +16,81 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
+    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module,
     screen_size, standards_rows,
 )
 
 RAIL_DIR = os.path.join(VEHICLE_DIR, "rail")
+CELL = 512
 
 
-class TestRailVehicles(unittest.TestCase):
+class RailChecks(unittest.TestCase):
+    """辞書 1 件ぶんの検査（表と絵）。本物の表と、作り物の辞書の両方に使う。"""
+
+    mod = None
+
+    def check_table(self, spec, table, known):
+        """dat の表が、辞書から出した期待値と合う。known は連結の指定に書いてよい名前の集合。"""
+        name = spec["name"]
+        self.assertEqual(table["name"], name)
+        self.assertEqual(table["waytype"], "track", name)
+        self.assertEqual(table["cell_size"], CELL, name)
+        self.assertEqual(table["length"], V.length_units(spec["real_length_m"]), name)
+        self.assertEqual(table["freight"], spec["freight"], name)
+        self.assertEqual(table["payload"], spec["payload"], name)
+        # 動力・音・煙は、辞書に書いた車両だけが表に持つ（動力のある車両だけが engine_type を持つ）
+        for key in ("engine_type", "sound", "smoke"):
+            self.assertEqual(key in table, key in spec, f"{name} {key}")
+            if key in spec:
+                self.assertEqual(table[key], spec[key], f"{name} {key}")
+        self.assertEqual(table["power"] > 0, "engine_type" in spec, name)
+        self.assertEqual(table["power"], spec["power"], name)
+        # 連結: 先頭にならない車両だけが constraint[prev] を持ち、書いた名前は並べた順で、知っている車両だけ
+        self.assertEqual("constraint" in table, "constraint_prev" in spec, name)
+        if "constraint_prev" in spec:
+            self.assertEqual(table["constraint"], {"prev": dict(enumerate(spec["constraint_prev"]))}, name)
+            for prev in spec["constraint_prev"]:
+                self.assertIn(prev, known, f"{name} の連結の指定: {prev}")
+        # 向きごとの絵と、積んだ絵（freight_image の車両だけ。シートの 2 行目）
+        self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS), name)
+        for i, d in enumerate(V.DIRECTIONS):
+            self.assertEqual(table["emptyimage"][d], f"{spec['stem']}.0.{i},-128,-128", name)
+        self.assertEqual("freightimage" in table, bool(spec.get("freight_image")), name)
+        if spec.get("freight_image"):
+            self.assertEqual(list(table["freightimage"]), list(V.DIRECTIONS), name)
+            for i, d in enumerate(V.DIRECTIONS):
+                self.assertEqual(table["freightimage"][d], f"{spec['stem']}.1.{i},-128,-128", name)
+
+    def check_sheet(self, spec, img):
+        """シートの行数（空の絵 + 積んだ絵）・特別な色・半透明・どの絵も空でない・線路の中心の位置。"""
+        name = spec["name"]
+        rows = 2 if spec.get("freight_image") else 1
+        self.assertEqual(img.size, (CELL * len(V.DIRECTIONS), CELL * rows), name)
+        assert_clean(self, img, name)
+        length = V.length_units(spec["real_length_m"])
+        for row in range(rows):
+            for i, d in enumerate(V.DIRECTIONS):
+                box = img.crop((i * CELL, row * CELL, (i + 1) * CELL, (row + 1) * CELL)).getchannel("A").getbbox()
+                self.assertIsNotNone(box, f"{name} 行 {row} {d}: 絵が空")
+                self.assertTrue(box[0] > 0 and box[1] > 0 and box[2] < CELL and box[3] < CELL, f"{name} {d}: セルからはみ出す {box}")
+                if row:  # 積んだ絵の形（荷の高さなど）は車体を足す PR が決める。ここでは空でないことだけ
+                    continue
+                kw, kh = V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE
+                whole = V.footprint(d, length, self.mod.WIDTH_M * kw, V.FRONT_UNITS, centered=True)
+                bogie = V.footprint(d, length - 3, self.mod.BOGIE_WIDTH_M * kw, V.FRONT_UNITS - 1.5, centered=True)
+                pts = []
+                # 車体（床 〜 屋根）と、その下の台車（地面 〜 床。車体より狭い）
+                for corners, zs in ((whole, (self.mod.FLOOR_M, self.mod.HEIGHT_M)), (bogie, (0.0,))):
+                    for (x, y) in corners:
+                        for z in zs:
+                            sx, sy = V.to_screen(x, y, z * kh)
+                            pts.append((sx + self.mod.PAD, sy + self.mod.PAD + V.RAIL_WHEEL_DROP_PX))
+                ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+                for g, e, side in zip(box, ex, ("left", "top", "right", "bottom")):
+                    self.assertLessEqual(abs(g - e), TOL, f"{name} {d} {side}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+
+
+class TestRailVehicles(RailChecks):
     """線路の車両（気動車・付随車。#46）。表・512 のセル・線路の中心に描く位置・特別な色・docs の表。"""
 
     @classmethod
@@ -30,7 +102,8 @@ class TestRailVehicles(unittest.TestCase):
             d = os.path.join(RAIL_DIR, spec["dir"])
             with open(os.path.join(d, spec["stem"] + ".yaml"), encoding="utf-8", newline="") as f:
                 raw = f.read()
-            img = Image.open(os.path.join(d, spec["stem"] + ".png")).convert("RGBA")
+            with Image.open(os.path.join(d, spec["stem"] + ".png")) as im:
+                img = im.convert("RGBA")
             yield spec, raw, yaml.safe_load(raw), img
 
     def test_centered_footprint_has_no_lane_offset(self):
@@ -44,58 +117,125 @@ class TestRailVehicles(unittest.TestCase):
             self.assertAlmostEqual(mx, -hx * 6 / V.UNITS_PER_TILE, 6, d)
             self.assertAlmostEqual(my, -hy * 6 / V.UNITS_PER_TILE, 6, d)
 
-    def test_tables(self):
+    def test_names_match_docs(self):
         self.assertEqual({s["name"] for s in self.mod.VEHICLES}, docs_names("線路の車両"))
+
+    def test_tables(self):
+        known = {s["name"] for s in self.mod.VEHICLES}
         for spec, raw, table, _ in self.each():
             self.assertEqual(raw, self.mod.yaml_lines(spec), spec["name"])  # yaml は道具が書く物と同じ
-            self.assertEqual(table["length"], V.length_units(spec["real_length_m"]))
-            self.assertEqual(table["length"], 12)  # 20m
-            self.assertEqual(table["waytype"], "track")
-            self.assertEqual(table["freight"], "Passagiere")
-            self.assertEqual(table["cell_size"], 512)
-            self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
-            for i, d in enumerate(V.DIRECTIONS):
-                self.assertEqual(table["emptyimage"][d], f"{spec['stem']}.0.{i},-128,-128")
-            self.assertEqual(table.get("engine_type") == "diesel", spec["powered"])
-            self.assertEqual(table["power"] > 0, spec["powered"])
+            self.check_table(spec, table, known)
 
-    def test_cells_at_rule_position(self):
-        for spec, _, _, img in self.each():
-            self.assertEqual(img.size, (512 * len(V.DIRECTIONS), 512))
-            length = V.length_units(spec["real_length_m"])
-            for i, d in enumerate(V.DIRECTIONS):
-                kw, kh = V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE
-                whole = V.footprint(d, length, self.mod.WIDTH_M * kw, V.FRONT_UNITS, centered=True)
-                bogie = V.footprint(d, length - 3, self.mod.BOGIE_WIDTH_M * kw, V.FRONT_UNITS - 1.5, centered=True)
-                pts = []
-                # 車体（床 〜 屋根）と、その下の台車（地面 〜 床。車体より狭い）
-                for corners, zs in ((whole, (self.mod.FLOOR_M, self.mod.HEIGHT_M)), (bogie, (0.0,))):
-                    for (x, y) in corners:
-                        for z in zs:
-                            sx, sy = V.to_screen(x, y, z * kh)
-                            pts.append((sx + self.mod.PAD, sy + self.mod.PAD + V.RAIL_WHEEL_DROP_PX))
-                ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
-                box = img.crop((i * 512, 0, (i + 1) * 512, 512)).getchannel("A").getbbox()
-                self.assertIsNotNone(box, d)
-                for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
-                    self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+    def test_freight_matches_docs(self):
+        # 積む物は docs/vehicles.md の表の freight と同じ（表と辞書とドキュメントの 3 つが同じ）
+        for spec in self.mod.VEHICLES:
+            self.assertEqual(spec["freight"], doc_of(spec["name"])["freight"].strip("`"), spec["name"])
 
-    def test_no_special_colors_and_binary_alpha(self):
+    def test_sheets(self):
         for spec, _, _, img in self.each():
-            assert_clean(self, img, spec["name"])
+            self.check_sheet(spec, img)
 
     def test_screen_size_is_twice_the_reference(self):
         # pak128.Japan の手本の 2 倍（長さは実物の換算のままで ±5px、幅・高さは ±2px）
-        # 目標 px と length は docs/standards.md の 4 章「大きさ」の表と同じ
-        self.assertEqual(standards_rows()["気動車・付随車"], (self.mod.TARGET_PX, 12))
-        for spec, _, _, img in self.each():
-            for got, want, tol, key in zip(screen_size(img, 512), self.mod.TARGET_PX, (5, TOL, TOL), ("長さ", "幅", "高さ")):
+        # 目標 px と length は docs/standards.md の 4 章「大きさ」の表の、辞書の standards の行から引く
+        for spec, _, table, img in self.each():
+            want_px, want_length = standards_rows()[spec["standards"]]
+            self.assertEqual(table["length"], want_length, spec["name"])
+            for got, want, tol, key in zip(screen_size(img, CELL), want_px, (5, TOL, TOL), ("長さ", "幅", "高さ")):
                 self.assertLessEqual(abs(got - want), tol, f"{spec['name']} {key}: {got} 目標 {want}")
 
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:
             assert_docs_values(self, spec["name"], spec, V.length_units(spec["real_length_m"]))
         assert_translated(self, [spec["name"] for spec in self.mod.VEHICLES])
+
+
+class TestRailChecksOnSyntheticSpecs(RailChecks):
+    """郵便・貨物が辞書で書けること。作り物の辞書（表には載せない）で、書いた表・絵が検査を通り、壊すと検査が落ちる。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_module("draw_trains", "vehicle", "rail", "draw_trains.py")
+        real = {s["name"]: s for s in cls.mod.VEHICLES}
+        loco = copy.deepcopy(real["pak256_railcar"])
+        loco.update(name="pak256_test_loco", dir="test_loco", stem="test_loco", freight="None", payload=0, power=1800)
+        mail = copy.deepcopy(real["pak256_railcar_trailer"])
+        mail.update(name="pak256_test_mail", dir="test_mail", stem="test_mail", freight="Post", payload=24, freight_image=True,
+                    constraint_prev=["pak256_test_loco", "pak256_test_mail", "pak256_test_coal"])
+        coal = copy.deepcopy(real["pak256_railcar_trailer"])
+        coal.update(name="pak256_test_coal", dir="test_coal", stem="test_coal", freight="Kohle", payload=60, freight_image=True,
+                    constraint_prev=["pak256_test_loco", "pak256_test_coal"])
+        cls.specs = {s["name"]: s for s in (loco, mail, coal)}
+        cls.known = set(real) | set(cls.specs)
+        cls.tables = {n: yaml.safe_load(cls.mod.yaml_lines(s)) for n, s in cls.specs.items()}
+        cls.sheets = {n: cls.mod.draw_sheet(s) for n, s in cls.specs.items()}
+
+    def test_synthetic_vehicles_pass(self):
+        for name, spec in self.specs.items():
+            self.check_table(spec, self.tables[name], self.known)
+            self.check_sheet(spec, self.sheets[name])
+
+    def test_synthetic_tables_follow_the_dict(self):
+        loco, mail, coal = (self.tables[n] for n in ("pak256_test_loco", "pak256_test_mail", "pak256_test_coal"))
+        self.assertEqual((mail["freight"], coal["freight"], loco["freight"]), ("Post", "Kohle", "None"))
+        self.assertEqual(mail["constraint"]["prev"], {0: "pak256_test_loco", 1: "pak256_test_mail", 2: "pak256_test_coal"})
+        self.assertNotIn("constraint", loco)
+        self.assertIn("sound", loco)
+        for t in (mail, coal):
+            self.assertNotIn("engine_type", t)
+            self.assertNotIn("sound", t)
+            self.assertNotIn("smoke", t)
+            self.assertIn("freightimage", t)
+        self.assertNotIn("freightimage", loco)
+        self.assertEqual(self.sheets["pak256_test_mail"].size, (CELL * 8, CELL * 2))
+        self.assertEqual(self.sheets["pak256_test_loco"].size, (CELL * 8, CELL))
+
+    def broken(self, name, edit):
+        table = copy.deepcopy(self.tables[name])
+        edit(table)
+        with self.assertRaises(AssertionError):
+            self.check_table(self.specs[name], table, self.known)
+
+    def test_wrong_freight_fails(self):
+        self.broken("pak256_test_mail", lambda t: t.update(freight="Passagiere"))
+        self.broken("pak256_test_coal", lambda t: t.update(freight="Post"))
+
+    def test_wrong_constraint_fails(self):
+        self.broken("pak256_test_mail", lambda t: t.pop("constraint"))
+        self.broken("pak256_test_mail", lambda t: t["constraint"]["prev"].pop(2))
+        self.broken("pak256_test_loco", lambda t: t.update(constraint={"prev": {0: "pak256_railcar"}}))
+        with self.assertRaises(AssertionError):  # 知らない車両への連結
+            self.check_table(self.specs["pak256_test_mail"], self.tables["pak256_test_mail"], self.known - {"pak256_test_coal"})
+
+    def test_wrong_engine_sound_smoke_fails(self):
+        self.broken("pak256_test_loco", lambda t: t.pop("sound"))
+        self.broken("pak256_test_loco", lambda t: t.pop("smoke"))
+        self.broken("pak256_test_loco", lambda t: t.pop("engine_type"))
+        self.broken("pak256_test_loco", lambda t: t.update(power=0))
+        self.broken("pak256_test_mail", lambda t: t.update(engine_type="diesel"))
+        self.broken("pak256_test_mail", lambda t: t.update(sound="pak256_railcar.wav"))
+
+    def test_missing_or_extra_freightimage_fails(self):
+        self.broken("pak256_test_mail", lambda t: t.pop("freightimage"))
+        self.broken("pak256_test_mail", lambda t: t["freightimage"].pop("sw"))
+        self.broken("pak256_test_mail", lambda t: t["freightimage"].update(sw="test_mail.0.0,-128,-128"))
+        self.broken("pak256_test_loco", lambda t: t.update(freightimage=copy.deepcopy(self.tables["pak256_test_mail"]["freightimage"])))
+
+    def test_broken_sheet_fails(self):
+        mail = self.specs["pak256_test_mail"]
+        sheet = self.sheets["pak256_test_mail"]
+        one_row = sheet.crop((0, 0, sheet.width, CELL))  # 積んだ絵の行が抜けた
+        blank = sheet.copy()  # 積んだ絵の行が空
+        blank.paste((0, 0, 0, 0), (0, CELL, sheet.width, 2 * CELL))
+        hole = sheet.copy()  # 1 方向の積んだ絵だけ空
+        hole.paste((0, 0, 0, 0), (3 * CELL, CELL, 4 * CELL, 2 * CELL))
+        special = sheet.copy()  # 特別な色
+        special.putpixel(next((x, y) for y in range(CELL) for x in range(CELL) if sheet.getpixel((x, y))[3]), (0x24, 0x4B, 0x67, 255))
+        for bad in (one_row, blank, hole, special):
+            with self.assertRaises(AssertionError):
+                self.check_sheet(mail, bad)
+        with self.assertRaises(AssertionError):  # 積んだ絵の無い車両に 2 行目がある
+            self.check_sheet(self.specs["pak256_test_loco"], sheet)
 
 
 if __name__ == "__main__":
