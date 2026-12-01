@@ -57,7 +57,7 @@ python -X utf8 docs/records/2026-12-01_right-hand-screens/compose.py <出力> do
 
 - `ami_road_depot` の絵を `tools/pakimage.py` で書き出して調べた。4 向きの手前と奥の絵は、どれも車庫のタイルの菱形の下の辺より下に画素が無い。絵がタイルからはみ出して道に掛かっているのではない。
 - 車両がタイルの境をまたぐときに、本体の描く順で柱が後から描かれると見ているが、本体のコードは追っていない。
-- 直すかどうかと直し方は、[#226](https://github.com/128-bit-net/pak256/issues/226) でユーザーが決める。
+- ユーザーの決定で直さない（記録だけ。2026-12-01、[#226](https://github.com/128-bit-net/pak256/issues/226)）。下の追い越しの戻り際も同じ。
 
 ![車庫の柱（拡大）](2026-12-01_right-hand-screens/depot_pillar.png)
 
