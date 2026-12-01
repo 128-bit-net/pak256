@@ -19,7 +19,7 @@ import os
 import re
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -284,32 +284,42 @@ def build_ground_like(outdir, fname, name, base, line, note):
     write_dat(outdir, fname + ".dat", "misc", name, image_lines(sheet, {i: True for i in range(27)}, False), TILE, note)
 
 
-def arrow(d, c, vec, color, size=70):
-    dx, dy = vec
-    n = math.hypot(dx, dy)
-    ux, uy = dx / n, dy / n
-    # 菱形の上なので縦は半分に潰す
-    def p(a, b):
-        return (c[0] + a * ux - b * uy * 1, c[1] + (a * uy + b * ux) / 2)
-    d.line([p(0, 0), p(size * 0.2 - 10, 0)], fill=color, width=6)
-    d.polygon([p(size * 0.2 + 14, 0), p(size * 0.2 - 18, -20), p(size * 0.2 - 18, 20)], fill=color)
+# 矢印の向き（ribi の 1 ビット）ごとの、地面の上の「前」と「横」の 1 単位が画面で何 px か。
+# 1 単位 = タイルの中心から辺の中点まで。画面では北が右上、東が右下、南が左下、西が左上
+RIBI_AXES = {1: ((64, -32), (64, 32)), 2: ((64, 32), (-64, 32)), 4: ((-64, 32), (-64, -32)), 8: ((-64, -32), (64, -32))}
+# 矢印の形（前, 横）。中心と辺の間を空けるので、向きどうしも、隣のタイルの矢印とも離れる
+RIBI_SHAPE = [(0.20, -0.07), (0.48, -0.07), (0.48, -0.22), (0.76, 0), (0.48, 0.22), (0.48, 0.07), (0.20, 0.07)]
+RIBI_FILL, RIBI_LINE = (255, 208, 0), (24, 24, 24)
+RIBI_OUTLINE = 3    # 縁取りの幅（px）。暗い道でも雪でも形が読めるように
+
+
+def arrow_image(bit):
+    """1 方向の矢印。道の面に寝かせた形（中心 (128, 192) のまわりの回転で 4 向き）に濃い縁取り。"""
+    (fx, fy), (sx, sy) = RIBI_AXES[bit]
+    mask = Image.new("L", (TILE, TILE), 0)
+    ImageDraw.Draw(mask).polygon([(128 + u * fx + v * sx, 192 + u * fy + v * sy) for u, v in RIBI_SHAPE], fill=255)
+    im = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
+    im.paste(special_safe((*RIBI_LINE, 255)), mask=mask.filter(ImageFilter.MaxFilter(2 * RIBI_OUTLINE + 1)))
+    im.paste(special_safe((*RIBI_FILL, 255)), mask=mask)
+    return im
+
+
+def ribi_image(r):
+    """番号 r（北 1・東 2・南 4・西 8 の和）の絵。通れる向きの矢印を重ねる。0 は空。"""
+    im = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
+    for bit in RIBI_AXES:
+        if r & bit:
+            im.alpha_composite(arrow_image(bit))
+    return im
 
 
 def build_ribi_arrow(outdir):
-    # ribi: 北 1・東 2・南 4・西 8。画面上は北が右上、東が右下、南が左下、西が左上（タイルの菱形の辺の向き）
-    vec = {1: (2, -1), 2: (2, 1), 4: (-2, 1), 8: (-2, -1)}
     sheet = Sheet("ribi_arrow", 16, TILE, cols=4)
-    col = special_safe((255, 255, 255, 255))
     for r in range(16):
-        im = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        for bit, v in vec.items():
-            if r & bit:
-                arrow(d, (128, 192), v, col, 90)
-        sheet.put(r, im)
+        sheet.put(r, ribi_image(r))
     sheet.save(outdir)
     write_dat(outdir, "ribi_arrow.dat", "misc", "RibiArrow", image_lines(sheet, {i: True for i in range(16)}, False), TILE,
-              "一方通行などの向き。番号 = ribi（北 1・東 2・南 4・西 8）。道を通れる向きに矢印を出す")
+              "一方通行などの向き。番号 = ribi（北 1・東 2・南 4・西 8 の和）。中心から通れる向きへ寄せた矢印。0 は空")
 
 
 def build_power(outdir):

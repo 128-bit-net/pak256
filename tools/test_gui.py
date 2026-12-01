@@ -85,6 +85,30 @@ class GuiTest(unittest.TestCase):
             self.assertGreater(sum(snow.convert("L").tobytes()), sum(summer.convert("L").tobytes()), f"番号 {i + 1} が雪の色でない")
             self.assertEqual(refs[i + 2], "-", f"番号 {i + 2}（雪線のすぐ下）")
 
+    def test_ribi_arrows(self):
+        """RibiArrow（#237）: 番号は向きの矢印の重ね。向きどうしは離れ、隣のタイルに届かないよう菱形の内側に収まる。"""
+        with Image.open(os.path.join(GUI, "ribi_arrow.png")) as f:
+            sheet = f.convert("RGBA")
+        cells = [sheet.crop((r % 4 * 256, r // 4 * 256, r % 4 * 256 + 256, r // 4 * 256 + 256)) for r in range(16)]
+        pixels = [{(x, y) for y in range(256) for x in range(256) if c.getpixel((x, y))[3]} for c in cells]
+        self.assertEqual(pixels[0], set())
+        for r in range(1, 16):
+            bits = [b for b in (1, 2, 4, 8) if r & b]
+            self.assertEqual(pixels[r], set().union(*(pixels[b] for b in bits)), f"番号 {r}")
+        # 向きごとの矢印は、互いに 2px より離れる
+        for a in (1, 2, 4, 8):
+            self.assertGreater(len(pixels[a]), 300, f"番号 {a} が小さい")
+            near = {(x + dx, y + dy) for x, y in pixels[a] for dx in range(-2, 3) for dy in range(-2, 3)}
+            for b in (1, 2, 4, 8):
+                if b > a:
+                    self.assertFalse(near & pixels[b], f"向き {a} と {b} が接する")
+        # タイルの菱形（中心 (128, 192)、横 ±128・縦 ±64）の 0.9 倍の内側
+        for x, y in pixels[15]:
+            self.assertLessEqual(abs(x - 128) / 128 + abs(y - 192) / 64, 0.9, f"({x}, {y}) が辺に近い")
+        # 矢印の先は通れる向きの側にある（北 右上・東 右下・南 左下・西 左上）
+        for bit, (sx, sy) in {1: (1, -1), 2: (1, 1), 4: (-1, 1), 8: (-1, -1)}.items():
+            self.assertTrue(all((x - 128) * sx > -8 and (y - 192) * sy > -8 for x, y in pixels[bit]), f"向き {bit}")
+
     def test_menuconf_icons_fit(self):
         found = read_dats()
         for kind, nums in draw_gui.used_icons().items():
