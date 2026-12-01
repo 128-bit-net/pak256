@@ -170,7 +170,8 @@ frontimage[7][0][0][0][0]=station.1.7
 
 ## 確かめていないこと
 
-- 本家の Simutrans、右側通行。
+- 本家の Simutrans。
+- 線路の駅・モノレールの駅・港の、右側通行の地図での確かめ（道路の停留所と路面電車の停留所は確かめました。[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-01_right-hand.md)）。
 - 上の dat の例をゲームで動かすこと。
 - 16 通りの向き、坂に建てられないこと、`type=extension` の建物。
 - 2 通りの停留所を行き止まりに建てることと、容量の大きい物への置き換え。
