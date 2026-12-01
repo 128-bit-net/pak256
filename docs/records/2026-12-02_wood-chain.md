@@ -36,6 +36,7 @@ python -X utf8 docs/records/2026-12-02_wood-chain-screens/shoot.py <検証環境
 | ![走行](2026-12-02_wood-chain-screens/trucks.png) | 植林地と製材所の間を走る確かめ専用の車両 |
 | ![煙](2026-12-02_wood-chain-screens/smoke.png) | 製材所の煙突の煙 |
 | ![貨物の窓](2026-12-02_wood-chain-screens/goods.png) | 左が変更前、右が変更後 |
+| ![サイトのページ](2026-12-02_wood-chain-screens/page_industry.jpg) | サイトの「産業」の画像の所（手元で組んだサイト） |
 
 ## 確かめていないこと
 
