@@ -6,11 +6,15 @@ Water は菱形で、ずらした先が隣のタイルに当たって重なら�
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import os
+import sys
 import unittest
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
+import draw_ground  # noqa: E402
+
 PNG = os.path.join(ROOT, "objects", "ground", "temperate", "texture-climate.png")
 CELL = 256
 CLIMATES = 8
@@ -63,6 +67,16 @@ class HillCornerLightTest(unittest.TestCase):
             with self.subTest(number=corner):
                 self.assertEqual(self.greys(sheet, corner, 0, 128), self.greys(sheet, left, 0, CELL))
                 self.assertEqual(self.greys(sheet, corner, 128, CELL), self.greys(sheet, right, 0, CELL))
+
+
+    def test_committed_sheet_matches_the_drawing_code(self):
+        with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
+            sheet = f.convert("RGBA")
+        for number in (3, 27, 6, 54):
+            with self.subTest(number=number):
+                x, y = number % 9 * CELL, number // 9 * CELL
+                drawn = draw_ground.lightmap(number % 3, number // 3 % 3, number // 9 % 3, number // 27)
+                self.assertEqual(sheet.crop((x, y, x + CELL, y + CELL)).tobytes(), drawn.tobytes())
 
 
 class CheckerSelfTest(unittest.TestCase):

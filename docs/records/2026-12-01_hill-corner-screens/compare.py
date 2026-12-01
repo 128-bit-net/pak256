@@ -1,6 +1,6 @@
 """#232: shoot.py の前後の画面を、同じ切り方で左（前）右（後）に並べる。MIT License。
 
-リポジトリの直下で（Pillow が要る）:
+リポジトリの直下で（Pillow が要る。フォントを指定するので Windows 用）:
     python -X utf8 docs/records/2026-12-01_hill-corner-screens/compare.py <前の出力> <後の出力>
 出力はこのフォルダの compare_*.png。画面の上の道具の帯と下の帯は切る。
 """
