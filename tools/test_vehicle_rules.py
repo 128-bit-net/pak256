@@ -2,9 +2,11 @@
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import os
+import sys
 import unittest
 
-from vehicle_testlib import ROOT, V  # noqa: E402（vehicle_testlib が tools/ を検索の場所に足す）
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vehicle_testlib import ROOT, V  # noqa: E402
 
 
 class TestRules(unittest.TestCase):

@@ -3,13 +3,15 @@
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
 import os
+import sys
 import unittest
 
 import yaml
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, load_module,
+    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
 )
 
 MONORAIL_DIR = os.path.join(VEHICLE_DIR, "monorail")
@@ -31,6 +33,7 @@ class TestMonorail(unittest.TestCase):
             yield spec, raw, yaml.safe_load(raw), img
 
     def test_tables(self):
+        self.assertEqual({s["name"] for s in self.mod.VEHICLES}, docs_names("モノレールの車両"))
         for spec, raw, table, img in self.each():
             self.assertEqual(raw.replace("\r\n", "\n"), self.mod.yaml_lines(spec), spec["name"])
             self.assertEqual(table["waytype"], "monorail_track")

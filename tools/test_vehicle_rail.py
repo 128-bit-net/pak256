@@ -3,11 +3,13 @@
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
 import os
+import sys
 import unittest
 
 import yaml
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
     TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
     screen_size, standards_rows,

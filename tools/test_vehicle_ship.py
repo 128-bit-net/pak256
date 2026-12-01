@@ -3,11 +3,13 @@
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
 import os
+import sys
 import unittest
 
 import yaml
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
     TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module,
 )
@@ -63,6 +65,11 @@ class TestShips(unittest.TestCase):
             self.assertEqual(table["freight"], doc_of(spec["name"])["freight"].strip("`"), spec["name"])
             # 積んだ絵（freightimage）は、描くスクリプトの表の freight_image の船だけが持つ
             self.assertEqual("freightimage" in table, bool(spec.get("freight_image")), spec["name"])
+            # 描くスクリプトの表と一緒に消しても落ちるように、今の貨物船と旅客の船は決めておく
+            if spec["name"] == "pak256_cargo_ship":
+                self.assertIn("freightimage", table, spec["name"])
+            if table["freight"] == "Passagiere":
+                self.assertNotIn("freightimage", table, spec["name"])
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
