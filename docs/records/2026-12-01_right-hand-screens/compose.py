@@ -65,7 +65,8 @@ for d in ("e", "w", "s", "n"):
     sheet(f"overtake_{d}.png", f"停留所で待つ石炭トラックをバスが追い越す（向き {d}）",
           [(f"追い越し {n.split('_')[2]}", n) for n in pick(f"overtake_{d}_")])
 for side in ("north", "south", "west", "east"):
-    sheet(f"depot_{side}.png", f"車庫（道の{side}の脇）の出入り",
+    jp = {"north": "北", "south": "南", "west": "西", "east": "東"}[side]
+    sheet(f"depot_{side}.png", f"車庫（道の{jp}の脇）の出入り",
           [(n.split("_", 2)[2], n) for n in pick(f"depot_{side}_")], box=MID)
 sheet("cross.png", "十字路（200,60）", [(n[6:], n) for n in pick("cross_")], box=MID)
 sheet("citycar.png", "街の車（直線と曲がり）", [(n, n) for n in pick("citycar_")])
@@ -91,6 +92,20 @@ sheet("citycar_turns.png", "街の車の曲がりと十字路（出る車は起�
       [(n, n) for n in pick("citycar2_") if "_pass_" not in n], box=MID)
 sheet("citycar_pass.png", "停まって積載を待つ石炭トラックと街の車（出る車は起動ごとに違うので、左右は対応しない）",
       [(n, n) for n in pick("citycar2_pass_") if n.split("_")[2] in "2345"], box=(48, 40, 464, 300))
+sheet("tram_4dirs.png", "路面電車の 4 方向（道路の上と専用の軌道の直線、停留所）", [(n[6:], n) for n in pick("tram4_")], box=MID)
+for side, jp in (("east", "東"), ("west", "西"), ("south", "南"), ("north", "北")):
+    # 車庫の札は、撮った配置の向き（車庫から軌道が伸びる向き）。出る 6 コマのうち後の 3 つと、戻る 3 コマ
+    frames = [n for n in pick(f"tramdepot_{side}_") if n.split("_")[2] not in ("out0", "out1", "out2")]
+    sheet(f"tramdepot_{side}.png", f"路面電車の車庫の出入り（配置 {jp}）", [(n.split("_", 2)[2], n) for n in frames], box=MID)
+# 歩行者の拡大（右側通行の 3 人。座標は pedestrian_*.png の中の人の位置）
+spots = [("pedestrian_0", (165, 189)), ("pedestrian_4", (180, 160)), ("pedestrian_1", (245, 128))]
+if all(n in names("d0") for n, _ in spots):
+    big = Image.new("RGB", (3 * 328, 348), (255, 255, 255))
+    ImageDraw.Draw(big).text((6, 2), "歩行者の拡大（右側通行、4 倍）", font=FONT, fill=(0, 0, 0))
+    for i, (n, (x, y)) in enumerate(spots):
+        a = Image.open(os.path.join(src, "d0", n + ".png")).convert("RGB").crop((x - 40, y - 40, x + 40, y + 40))
+        big.paste(a.resize((320, 320), Image.NEAREST), (i * 328, 28))
+    big.save(os.path.join(dst, "pedestrian_zoom.png"), optimize=True)
 PILLAR = (130, 70, 390, 250)  # 出入り口の前の道路
 sheet("depot_pillar.png", "車庫の柱が車両に掛かる瞬間（拡大）",
       [("北の脇・戻る", "depot_north_to1_in"), ("北の脇・出る", "depot_north_to0_out1"),

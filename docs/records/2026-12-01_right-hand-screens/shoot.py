@@ -20,7 +20,7 @@ ap.add_argument("env")
 ap.add_argument("port", type=int)
 ap.add_argument("out")
 ap.add_argument("state", choices=("d0", "d1"))
-ap.add_argument("--scenes", default="stops,overtake,depot,cross,citycar,loop,tram,pedestrian,meet,citycar2")
+ap.add_argument("--scenes", default="stops,overtake,depot,cross,citycar,loop,tram,pedestrian,meet,citycar2,tram4,tramdepot")
 args = ap.parse_args()
 OUT = os.path.join(args.out, args.state)
 os.makedirs(OUT, exist_ok=True)
@@ -378,6 +378,88 @@ def scene_tram(g):
         watch(g, {f"tram_{n}_{rnd}": (cid, [p], p) for n, p in places.items()}, 150)
 
 
+def watch_headings(g, cid, places, seconds, prefix):
+    """編成が places のタイルに来るたびに、場所と向きの組ごとに 1 回撮る。"""
+    prev, heading, got, t0 = None, "", set(), time.time()
+    while time.time() - t0 < seconds:
+        p = positions(g).get(cid)
+        if p is None:
+            break
+        x, y, _ = p
+        if prev and prev != (x, y):
+            heading = ("s" if y > prev[1] else "n" if y < prev[1] else "") + ("e" if x > prev[0] else "w" if x < prev[0] else "")
+        prev = (x, y)
+        for name, tile in places.items():
+            if tile == (x, y) and heading and (name, heading) not in got:
+                got.add((name, heading))
+                shot(g, f"{prefix}_{name}_{heading}", *tile)
+                log("  撮った後", positions(g).get(cid))
+        time.sleep(0.1)
+    log(f"[{prefix}] 撮った組", sorted(got))
+
+
+def scene_tram4(g):
+    """路面電車の 4 方向（道路の上と専用の軌道の、東西・南北の直線と停留所）。tram.nut のコースを往復させる。"""
+    ox, oy = 100, 210
+    with open("tools/vehicle_check/tram.nut", encoding="utf-8") as f:
+        nut = f.read()
+    before = set(positions(g))
+    res = g.sq(f"OX <- {ox}; OY <- {oy}; CARS <- 2; CATENARY <- 1;\n" + nut, timeout=90)
+    log("[tram4]", res)
+    if not res.rstrip().endswith("ok"):
+        raise RuntimeError(res)
+    cid = sorted(set(positions(g)) - before)[0]
+    g.settle(25)
+    g.sq("debug.set_game_speed(1); return 1")
+    mid, low, cx, ex = oy + 8, oy + 14, ox + 16, ox + 36
+    watch_headings(g, cid, {"road_ew": (ox + 12, oy), "road_ns": (cx, oy + 4), "road_stop": (ox + 4, oy),
+                            "own_ew": (ox + 22, low), "own_ns": (cx, oy + 11), "own_stop": (ex, mid + 1)}, 360, "tram4")
+
+
+def scene_tramdepot(g):
+    """路面電車の車庫の出入り（車庫の戸が東・西・南・北を向く 4 本の短い軌道）。"""
+    way = "ami_tram"
+    lines = [("east", (60, 232), (72, 232)), ("west", (92, 232), (80, 232)),
+             ("south", (100, 228), (100, 240)), ("north", (108, 240), (108, 228))]  # 札（戸の向き）, 車庫, 反対の端
+    for tag, d, far in lines:
+        ux, uy = (far[0] > d[0]) - (far[0] < d[0]), (far[1] > d[1]) - (far[1] < d[1])
+        road(g, d[0], d[1], far[0], far[1], way)
+        code = ('local dd=null; foreach (b in building_desc_x.get_building_list(building_desc_x.depot)) '
+                f'if (b.get_name()=="ami_tram_depot") dd=b; local e=command_x.build_depot(player_x(0), {c(*d)}, dd); '
+                'return e==null ? "ok" : e')
+        must(f"tram depot {tag}", g.sq(code))
+        g.sq(f'command_x.build_wayobj(player_x(0), {c(*d)}, {c(*far)}, wayobj_desc_x("ami_tram_catenary")); return 1')
+    g.settle(25)
+    g.sq("debug.set_game_speed(1); return 1")
+    for tag, d, far in lines:
+        ux, uy = (far[0] > d[0]) - (far[0] < d[0]), (far[1] > d[1]) - (far[1] < d[1])
+        near = (d[0] + ux, d[1] + uy)
+        code = (f"local pl=player_x(0); local depot=depot_x({d[0]},{d[1]},0); local v=null; "
+                'foreach (x in vehicle_desc_x.get_available_vehicles(wt_tram)) if (x.get_name()=="pak256_tram") v=x; '
+                "depot.append_vehicle(pl, convoy_x(0), v); local l=depot.get_convoy_list(); local cnv=l[l.len()-1]; "
+                f"cnv.change_schedule(pl, schedule_x(wt_tram, [schedule_entry_x({c(*far)},0,0), schedule_entry_x({c(*d)},0,0)])); "
+                "depot.start_convoy(pl, cnv); gui.close_all_windows(); return cnv.id")
+        cid = int(g.sq(code, timeout=60))
+        for i in range(6):
+            shot(g, f"tramdepot_{tag}_out{i}", *near)
+            log("  ", positions(g).get(cid))
+            time.sleep(0.4)
+        went, k, t0 = False, 0, time.time()
+        while time.time() - t0 < 120 and k < 3:
+            p = positions(g).get(cid)
+            if p is None:
+                break
+            dist = abs(p[0] - near[0]) + abs(p[1] - near[1])
+            went = went or dist >= 5
+            if went and p[:2] in (near, (d[0] + 2 * ux, d[1] + 2 * uy)):
+                shot(g, f"tramdepot_{tag}_in{k}", *near)
+                log("  ", positions(g).get(cid))
+                k += 1
+                time.sleep(0.3)
+            time.sleep(0.1)
+        log("[tramdepot]", tag, "入る側", k)
+
+
 def scene_pedestrian(g):
     """街 2 つと道とバス停（tools/vehicle_check/road_stop_bus.nut を y=180 にずらす）。歩行者と、停まるバス・郵便。"""
     with open("tools/vehicle_check/road_stop_bus.nut", encoding="utf-8") as f:
@@ -480,7 +562,7 @@ def scene_citycar2(g):
             shot(g, f"citycar2_pass_{k}_{j}", 206, 150, wait=1.0)
 
 
-SCENES = {"return": scene_return, "meet": scene_meet,"citycar2": scene_citycar2, "stops": scene_stops,"overtake": scene_overtake, "depot": scene_depot, "cross": scene_cross,
+SCENES = {"tram4": scene_tram4, "tramdepot": scene_tramdepot, "return": scene_return,"meet": scene_meet,"citycar2": scene_citycar2, "stops": scene_stops,"overtake": scene_overtake, "depot": scene_depot, "cross": scene_cross,
           "citycar": scene_citycar, "loop": scene_loop, "tram": scene_tram, "pedestrian": scene_pedestrian}
 
 work = os.path.join("work", "game", str(args.port))
