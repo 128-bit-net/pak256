@@ -22,7 +22,7 @@ build: vendor/ami/build.env の AMI_COMMIT（--ref で一度だけ別のコミ�
 text: vendor/ami/ami.env の AMI_COMMIT の訳（addons/ami/release/text/*.tab）を gh で取り、vendor/ami/text/ に写して、
     元のコミットとファイルの blob の SHA を vendor/ami/text.env に書く（AMI を上げたら流す。docs/layout.md の「AMI の物の名前の訳」）。
 compare: 2 つの zip の pak の名前・大きさ・物（makeobj list）を比べる。
-upload: dist/ami-256-<版>.zip を pak256 の非公開の Release（タグ vendor-ami-256-<版>、プレリリース）に上げ、vendor/ami/ami.env を書き換える。
+upload: dist/ami-256-<版>.zip を pak256 の Release（タグ vendor-ami-256-<版>、プレリリース。公開だが配布物ではない）に上げ、vendor/ami/ami.env を書き換える。
 
 使い方（リポジトリのどこからでも）:
     python -X utf8 tools/build_ami256.py build --version alpha.4

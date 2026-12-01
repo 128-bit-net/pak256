@@ -5,7 +5,7 @@
    手元で組んだ pak を試すときに使う（ami.env より優先）。
 2. vendor/ami/ami.env の AMI_ZIP_URL: Release の zip。AMI_ZIP_SHA256 と合うときだけ使う。
    GitHub の Release の URL（https://github.com/<owner>/<repo>/releases/download/<タグ>/<ファイル>）は
-   gh で取る（pak256 の非公開の Release に置いた zip も取れる。CI は GH_TOKEN に GITHUB_TOKEN、手元は gh のログイン）。
+   gh で取る（pak256 の Release に置いた zip もこれで取る。CI は GH_TOKEN に GITHUB_TOKEN、手元は gh のログイン）。
    それ以外の URL は urllib で取る。
 
 どちらも無いときは何もしない（AMI 抜きで組む）。
