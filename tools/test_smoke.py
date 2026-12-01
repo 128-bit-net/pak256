@@ -51,6 +51,7 @@ class SmokeTest(unittest.TestCase):
         got = {os.path.basename(p)[: -len(".yaml")]: n for p, n in references().items()}
         self.assertEqual(got, {
             "coal_power_plant": "pak256_smoke_chimney",
+            "sawmill": "pak256_smoke_chimney",
             "railcar": "pak256_smoke_diesel",
             "ferry": "pak256_smoke_ship",
             "cargo_ship": "pak256_smoke_ship",
@@ -62,12 +63,15 @@ class SmokeTest(unittest.TestCase):
 
     def test_chimney_smoke_place(self):
         # 表の位置が、今の煙突の寸法から出した値と同じこと（煙突を動かして流し直し忘れたら落ちる）
-        folder = os.path.join(ROOT, "objects", "industry", "coal_chain")
-        di = load("draw_industry", os.path.join(folder, "draw_industry.py"))
-        tile, offset = di.smoke_place(di.CHIMNEY)
-        table = read(os.path.join(folder, "coal_power_plant.yaml"))
-        self.assertIn(f'smoketile: {{0: "{tile}"}}', table)
-        self.assertIn(f'smokeoffset: {{0: "{offset}"}}', table)
+        art = load("industry_art", os.path.join(ROOT, "objects", "industry", "industry_art.py"))
+        for chain, script, chimney, key in (("coal_chain", "draw_industry", "CHIMNEY", "coal_power_plant"),
+                                            ("wood_chain", "draw_wood_chain", "SAW_CHIMNEY", "sawmill")):
+            folder = os.path.join(ROOT, "objects", "industry", chain)
+            module = load(script, os.path.join(folder, script + ".py"))
+            tile, offset = art.smoke_place(getattr(module, chimney))
+            table = read(os.path.join(folder, key + ".yaml"))
+            self.assertIn(f'smoketile: {{0: "{tile}"}}', table, key)
+            self.assertIn(f'smokeoffset: {{0: "{offset}"}}', table, key)
 
     def test_png_frames_match_dat(self):
         # 絵の幅がコマ数と合うこと（image[N] の分だけ 256px のセルが並ぶ）

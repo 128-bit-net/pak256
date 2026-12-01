@@ -1,0 +1,35 @@
+# 産業（絵は仮）。この表と PNG は draw_wood_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_sawmill
+copyright: pak256.LongScale チーム
+# 製材所。丸太置き場・製材の建屋・乾燥の上屋・ボイラーの煙突（16m）。2x2 タイル。値は pak128 の Saegewerk を目安にした
+location: Land
+mapcolor: 190
+distributionweight: 1
+productivity: 100
+range: 160
+electricity_amount: 50
+electricity_boost: 1000
+mail_demand: 5
+mail_boost: 200
+passenger_demand: 20
+passenger_boost: 500
+inputgood: [Holz]
+inputcapacity: [3000]
+inputsupplier: [0]
+inputfactor: [125]
+outputgood: [Bretter]
+outputcapacity: [500]
+needs_ground: 1
+intro_year: 1780
+smoke: pak256_smoke_chimney
+smoketile: {0: "1,0"}
+smokeoffset: {0: "15,-10"}
+smokeuplift: 14
+smokelifetime: 6000
+dims: 2,2
+backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は draw_wood_chain.py が描く
+  0:
+    0: {0: {0: {0: {0: sawmill.0.0, 1: sawmill.2.0}}}, 1: {0: {0: {0: sawmill.0.1, 1: sawmill.2.1}}}}
+    1: {0: {0: {0: {0: sawmill.1.0, 1: sawmill.3.0}}}, 1: {0: {0: {0: sawmill.1.1, 1: sawmill.3.1}}}}

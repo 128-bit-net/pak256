@@ -31,6 +31,7 @@ SCRIPTS = (
     "objects/ground/temperate/draw_ground.py",
     "objects/gui/draw_gui.py",
     "objects/industry/coal_chain/draw_industry.py",
+    "objects/industry/wood_chain/draw_wood_chain.py",
     "objects/pedestrian/walkers/draw_pedestrians.py",
     "objects/river/draw_river.py",
     "objects/scenery/trees/draw_trees.py",
@@ -54,6 +55,7 @@ SCRIPTS = (
 LIBRARIES = (
     "objects/gui/gui_icons.py",
     "objects/gui/logo.py",
+    "objects/industry/industry_art.py",
 )
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")

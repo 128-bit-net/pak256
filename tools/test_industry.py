@@ -10,8 +10,10 @@
 """
 import copy
 import glob
+import importlib.util
 import os
 import re
+import sys
 import tempfile
 import unittest
 
@@ -195,6 +197,40 @@ def image_problems(tables):
     return problems
 
 
+def draw_scripts():
+    """産業の表と PNG を書き出すスクリプト（連鎖のフォルダの draw_*.py）。"""
+    return sorted(glob.glob(os.path.join(ROOT, "objects", "industry", "*", "draw_*.py")))
+
+
+def load_script(path):
+    name = os.path.splitext(os.path.basename(path))[0]
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class ScriptTest(unittest.TestCase):
+    """コミットした表と PNG が、スクリプトの出す物と同じこと（PNG は画素で比べる。バイトは環境で変わる）。"""
+
+    def test_outputs_match_scripts(self):
+        keys = set()
+        for path in draw_scripts():
+            module = load_script(path)
+            folder = os.path.dirname(path)
+            for o in module.OBJECTS:
+                key = o["key"]
+                keys.add(os.path.join(folder, key + ".yaml"))
+                with open(os.path.join(folder, key + ".yaml"), encoding="utf-8") as f:
+                    self.assertEqual(f.read(), module.art.table(o, os.path.basename(path)), key)
+                want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
+                with Image.open(os.path.join(folder, key + ".png")) as got:
+                    self.assertEqual(got.size, want.size, key)
+                    self.assertEqual(got.convert("RGB").tobytes(), want.tobytes(), key)
+        self.assertEqual({p for p, _ in factories()}, keys, "スクリプトが書き出さない産業の表がある")
+
+
 class IndustryTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(factories()), "産業の表が見つからない")
@@ -244,21 +280,22 @@ class CheckerSelfTest(unittest.TestCase):
         self.sheet(kw.get("stem", "a"), cell * cols, cell * rows)
         return os.path.join(self.dir, name + ".yaml"), d
 
-    def coal(self):
+    def real(self):
+        """コミットしてある産業の表の写し。"""
         return [(p, copy.deepcopy(d)) for p, d in factories()]
 
     def wood_chain(self):
-        """木材と家具の連鎖（#248）の形。終わりの家具店は発電所でなく、街の中に建つ。"""
+        """作り物の、木材と家具の連鎖（#248）の形。終わりの家具店は発電所でなく、街の中に建つ。"""
         return [
-            self.table("pak256_plantation", w=3, h=3, stem="p", outputgood=["Holz"]),
-            self.table("pak256_sawmill", w=2, h=2, stem="s", inputgood=["Holz"], outputgood=["Bretter"]),
-            self.table("pak256_furniture_factory", w=3, h=2, stem="f", inputgood=["Bretter"],
+            self.table("pak256_plantation_made_up", w=3, h=3, stem="p", outputgood=["Holz"]),
+            self.table("pak256_sawmill_made_up", w=2, h=2, stem="s", inputgood=["Holz"], outputgood=["Bretter"]),
+            self.table("pak256_furniture_factory_made_up", w=3, h=2, stem="f", inputgood=["Bretter"],
                        outputgood=["Moebel"]),
-            self.table("pak256_furniture_store", stem="t", inputgood=["Moebel"], location="City"),
+            self.table("pak256_furniture_store_made_up", stem="t", inputgood=["Moebel"], location="City"),
         ]
 
     def test_furniture_chain_passes(self):
-        tables = self.coal() + self.wood_chain()
+        tables = self.real() + self.wood_chain()
         self.assertEqual(power_problems(tables), [])
         self.assertEqual(image_problems(tables), [])
 
@@ -270,7 +307,7 @@ class CheckerSelfTest(unittest.TestCase):
 
     def test_renamed_power_plant_fails(self):
         for new in ("pak256_coal_plant", "pak256_coal2_kraftwerk"):
-            tables = self.coal()
+            tables = self.real()
             for _, d in tables:
                 if d["name"] == "pak256_coal_kraftwerk":
                     d["name"] = new

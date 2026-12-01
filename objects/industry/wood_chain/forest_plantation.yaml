@@ -1,0 +1,27 @@
+# 産業（絵は仮）。この表と PNG は draw_wood_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_forest_plantation
+copyright: pak256.LongScale チーム
+# 植林地。区画ごとに育ちの違う針葉樹・作業小屋・伐った丸太。3x3 タイル。値は pak128 の ForestPlantation を目安にした（畑は付けない）
+location: Land
+mapcolor: 87
+distributionweight: 1
+outputgood: [Holz]
+outputcapacity: [300]
+productivity: 40
+range: 30
+electricity_amount: 0
+electricity_boost: 0
+mail_demand: 0
+mail_boost: 0
+passenger_demand: 2
+passenger_boost: 500
+needs_ground: 1
+intro_year: 1600
+dims: 3,3
+backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は draw_wood_chain.py が描く
+  0:
+    0: {0: {0: {0: {0: forest_plantation.0.0, 1: forest_plantation.3.0}}}, 1: {0: {0: {0: forest_plantation.0.1, 1: forest_plantation.3.1}}}, 2: {0: {0: {0: forest_plantation.0.2, 1: forest_plantation.3.2}}}}
+    1: {0: {0: {0: {0: forest_plantation.1.0, 1: forest_plantation.4.0}}}, 1: {0: {0: {0: forest_plantation.1.1, 1: forest_plantation.4.1}}}, 2: {0: {0: {0: forest_plantation.1.2, 1: forest_plantation.4.2}}}}
+    2: {0: {0: {0: {0: forest_plantation.2.0, 1: forest_plantation.5.0}}}, 1: {0: {0: {0: forest_plantation.2.1, 1: forest_plantation.5.1}}}, 2: {0: {0: {0: forest_plantation.2.2, 1: forest_plantation.5.2}}}}

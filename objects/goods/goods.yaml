@@ -1,4 +1,4 @@
-# 貨物 4 つ（本体が必ず求める 3 つ + 最初の産業の連鎖の石炭）。docs/goods.md
+# 貨物 7 つ（本体が必ず求める 3 つ + 産業の連鎖の石炭・木材・板・家具）。docs/goods.md
 # 値は pak128 に寄せた（concept の E）。絵は無い（記号は gui の sym_*）。
 - obj: good
   name: Passagiere
@@ -29,3 +29,27 @@
   value: 32
   speed_bonus: 0
   weight_per_unit: 1000
+- obj: good
+  name: Holz
+  copyright: pak256.LongScale チーム
+  metric: tonnen
+  catg: 6
+  value: 50
+  speed_bonus: 0
+  weight_per_unit: 1000
+- obj: good
+  name: Bretter
+  copyright: pak256.LongScale チーム
+  metric: tonnen
+  catg: 6
+  value: 40
+  speed_bonus: 2
+  weight_per_unit: 1000
+- obj: good
+  name: Moebel
+  copyright: pak256.LongScale チーム
+  metric: paletten
+  catg: 1
+  value: 50
+  speed_bonus: 12
+  weight_per_unit: 300

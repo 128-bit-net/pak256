@@ -1,0 +1,30 @@
+# 産業（絵は仮）。この表と PNG は draw_wood_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_furniture_factory
+copyright: pak256.LongScale チーム
+# 家具工場。天窓の並ぶ工場の棟・2 階建ての事務所・積み出し場。2x2 タイル。値は pak128 の Moebelfabrik を目安にした
+location: City
+mapcolor: 186
+distributionweight: 1
+productivity: 180
+range: 300
+electricity_amount: 30
+electricity_boost: 1000
+mail_demand: 10
+mail_boost: 200
+passenger_demand: 20
+passenger_boost: 500
+inputgood: [Bretter]
+inputcapacity: [800]
+inputsupplier: [0]
+inputfactor: [110]
+outputgood: [Moebel]
+outputcapacity: [200]
+needs_ground: 1
+intro_year: 1836
+dims: 2,2
+backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は draw_wood_chain.py が描く
+  0:
+    0: {0: {0: {0: {0: furniture_factory.0.0, 1: furniture_factory.2.0}}}, 1: {0: {0: {0: furniture_factory.0.1, 1: furniture_factory.2.1}}}}
+    1: {0: {0: {0: {0: furniture_factory.1.0, 1: furniture_factory.3.0}}}, 1: {0: {0: {0: furniture_factory.1.1, 1: furniture_factory.3.1}}}}

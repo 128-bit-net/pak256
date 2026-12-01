@@ -1,8 +1,13 @@
-# 産業（炭鉱と発電所）
+# 産業
 
-最初の産業の連鎖（炭鉱 → 発電所。[goods.md](goods.md) の「最初の産業の連鎖」）の dat と絵の決め事。[#43](https://github.com/128-bit-net/pak256/issues/43) で足した。絵は仮（箱を数式で描いた物）で、見た目は後から描き直す。pak128 の絵は使っていない。ゲームでの確かめは [記録](records/2026-11-25_coal-industry.md)。
+産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵はどれも仮（箱を数式で描いた物）で、見た目は後から描き直す。pak128 の絵は使っていない。
 
-置き場は `objects/industry/coal_chain/`。`draw_industry.py`（MIT）が PNG と表（`.yaml`）を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`。Pillow が要る）。
+| 連鎖 | 置き場 | 足した issue | ゲームでの確かめ |
+|---|---|---|---|
+| 炭鉱 → 発電所 | `objects/industry/coal_chain/` | [#43](https://github.com/128-bit-net/pak256/issues/43) | [記録](records/2026-11-25_coal-industry.md) |
+| 植林地 → 製材所 → 家具工場 → 家具店 | `objects/industry/wood_chain/` | [#248](https://github.com/128-bit-net/pak256/issues/248) | [記録](records/2026-12-02_wood-chain.md) |
+
+各連鎖の `draw_*.py`（MIT）が PNG と表（`.yaml`）を書き出す。描く部品と表を書く部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表と絵がスクリプトの出す物と同じことを見る。
 
 ## 種類
 
@@ -10,13 +15,20 @@
 |---|---|---|---|---|
 | `pak256_coal_mine` | 炭鉱 / Coal Mine | 2x2 タイル（52.8m 四方） | 立坑の櫓・巻上げ小屋・積込み小屋・石炭の山 | 櫓の上まで 17m |
 | `pak256_coal_kraftwerk`（名前の約束は下） | 石炭火力発電所 / Coal Power Plant | 3x3 タイル（79.2m 四方） | ボイラー棟・タービン棟・煙突・石炭の搬入棟・開閉所・石炭置き場 | 煙突 28m、ボイラー棟 20m |
+| `pak256_forest_plantation` | 植林地 / Forest Plantation | 3x3 タイル | 育ちの違う針葉樹の区画・作業の道・作業小屋・伐った丸太 | 木 11m |
+| `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突 | 煙突 16m |
+| `pak256_furniture_factory` | 家具工場 / Furniture Factory | 2x2 タイル | 天窓の並ぶ工場の棟・事務所・積み出し場・板の束 | 天窓の上まで 9.6m |
+| `pak256_furniture_store` | 家具店 / Furniture Store | 2x2 タイル | 看板の帯のある大きな店・駐車場 | 屋上の設備まで 10.4m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
-- 高さはセルに収まる範囲にした（`draw_industry.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした。高い物は大きいセル（`cell_size`。[layout.md](layout.md)）に描き直す。
-- 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。炭鉱は煙突が無いので煙も無い。畑（`fields`）・夜の灯りは付けていない。生産の音は [sound.md](sound.md)。
+- 高さはセルに収まる範囲にした（`industry_art.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした。高い物は大きいセル（`cell_size`。[layout.md](layout.md)）に描き直す。
+- 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）・夜の灯りは付けていない。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
+- 季節の絵は、木材と家具の連鎖だけが持つ（夏と雪の 2 枚。雪の気候と雪線より上で雪の絵になる）。炭鉱と発電所は 1 枚だけ。2 枚にしたのは、雪で屋根と地面が白くなるのが主な違いで、仮の絵に秋と春の差を描かないため。ゲームで撮ったのは雪の気候だけで、雪線より上は撮っていない（切り替えは本体の `obj/gebaeude.cc` の読み）。
 
 ## 値
+
+### 炭鉱と発電所
 
 pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerplant_kraftwerk`）の dat の値（機能上の数値）を、同じにした。dat の文・コメント・絵は写していない。concept の E（pak128 に寄せる）に沿う。値の釣り合いは、車両がそろってから見直す（roadmap の段階 4）。
 
@@ -41,6 +53,32 @@ pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerp
 - 気候（`climates`）は書かない。pak128 の発電所は温帯・ツンドラ・岩山・地中海に限るが、地面の種類が少ない今は、全気候（水を除く）にした。
 - 炭鉱は 2x2（大・小で 2 種ある pak128 の `shaft_coal_mine` に合わせた）。pak128 の露天掘り（`open_coal_mine`）と小さな炭鉱（`shaft_coal_mine_small`）は足していない。
 
+### 木材と家具の連鎖
+
+pak128 の `ForestPlantation`・`Saegewerk`・`Moebelfabrik`・`Moebelhaus` の dat の値（機能上の数値）を目安にした。dat の文・コメント・絵は写していない。
+
+| キー | 植林地 | 製材所 | 家具工場 | 家具店 |
+|---|---|---|---|---|
+| `location` | `Land` | `Land` | `City` | `City` |
+| `distributionweight` | 1 | 1 | 1 | 1 |
+| `productivity` / `range` | 40 / 30 | 100 / 160 | 180 / 300 | 420 / 120 |
+| `inputgood` | | `Holz` | `Bretter` | `Moebel` |
+| `inputcapacity` / `inputfactor` | | 3000 / 125 | 800 / 110 | 800 / 100 |
+| `outputgood` / `outputcapacity` | `Holz` / 300 | `Bretter` / 500 | `Moebel` / 200 | |
+| `electricity_amount` / `electricity_boost` | 0 / 0 | 50 / 1000 | 30 / 1000 | 0 / 0 |
+| `passenger_demand` / `passenger_boost` | 2 / 500 | 20 / 500 | 20 / 500 | 70 / 1200 |
+| `mail_demand` / `mail_boost` | 0 / 0 | 5 / 200 | 10 / 200 | 20 / 500 |
+| `mapcolor` | 87 | 190 | 186 | 137 |
+| `intro_year` | 1600 | 1780 | 1836 | 1940 |
+
+- pak128 と違う所:
+  - 植林地に畑（`fields`）を付けていない。pak128 は畑 1 枚ごとに生産量が 2 増え、最低 10 枚を持つ。畑には畑の物（`obj=field`）の絵が夏と雪の分要り、仮の絵の段階では見合わないので、生産量を 20 から 40 にして最低の 10 枚の分を足した。pak128 は畑が増えて生産がさらに伸びるが、pak256 の植林地は伸びない。
+  - 家具店は家具だけを受ける（pak128 は本と肥料も受ける）。
+  - 家具店の大きさは 2×2（pak128 は 3×4 で向きが 4 通り）。1 タイル 26.4m では 3×4 は 79m × 106m になるので、街の大きな店の大きさの 52.8m 四方にした。植林地・製材所・家具工場は pak128 と同じタイル数。
+  - 気候（`climates`）は書かない（炭鉱と発電所と同じ理由）。
+- 家具工場の `location` は pak128 と同じ `City`（街の中に建つ）。
+- 大きさは 1 タイル 26.4m で、植林地は 79.2m 四方、ほかは 52.8m 四方。足跡が正方形なので、向きは 1 通り。
+
 ## 発電所の名前の約束
 
 決まりはサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「本体の動きの注意」。表の `electricity_producer` で指定でき、書かなければ名前が `kraftwerk` か `Power Plant` で終わる物が発電所になる（[#208 の記録](records/2026-12-01_spec-buildings.md) で確かめた）。pak256 は表にキーを書かず名前で決めているので、`pak256_coal_kraftwerk` の名前を変えない。名前を変えると発電所でなくなり、保存データの互換も壊れる。`tools/test_industry.py` が、この約束を検査する。名前で決める発電所は、検査の中の名前の表（`POWER_PLANTS_BY_NAME`）に書く。表に無い物が `kraftwerk`・`Power Plant` で終わる名前で、`electricity_producer` も書いていないと落ちる（店などがうっかり発電所になるのを防ぐ）。入力だけで出力の無い産業（店など）は、発電所でなくてよい。
@@ -49,4 +87,4 @@ pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerp
 
 ## 地図に出る数
 
-炭鉱の数は、地図を作るとき発電所の消費量から決まる（上の `inputsupplier`）。実際に地図の作成画面でどう出るかは確かめていない（起動画面の間は MCP が答えないため）。炭鉱と発電所のつながりは、本体が地図を作るときに付ける。ゲームでの確かめは、つなぎを `tool_link_factory` で手で付けた。
+供給する産業の数は、地図を作るとき受ける側の消費量から決まる（`inputsupplier` が 0 のとき）。実際に地図の作成画面でどう出るかは、どちらの連鎖も確かめていない（起動画面の間は MCP が答えないため）。つながりは、本体が地図を作るときに付ける。ゲームでの確かめは、つなぎを `tool_link_factory` で手で付けた。

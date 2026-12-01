@@ -15,6 +15,9 @@ ROOT = make_sounds.ROOT
 SOUND = make_sounds.SOUND_DIR
 # 停留所から発車しない車両（先頭にならない付随車・街の車・歩行者）には音を付けない
 NO_SOUND_VEHICLES = {"pak256_railcar_trailer"}
+# 合う音がまだ無く、音を付けていない産業（docs/sound.md）
+NO_SOUND_FACTORIES = {"pak256_forest_plantation", "pak256_sawmill", "pak256_furniture_factory",
+                      "pak256_furniture_store"}
 
 
 def tables():
@@ -58,7 +61,8 @@ class TableTest(unittest.TestCase):
         used = set()
         for path, obj in tables():
             kind, name = obj.get("obj"), obj.get("name")
-            if kind == "factory" or (kind == "vehicle" and name not in NO_SOUND_VEHICLES):
+            if ((kind == "factory" and name not in NO_SOUND_FACTORIES)
+                    or (kind == "vehicle" and name not in NO_SOUND_VEHICLES)):
                 self.assertIn("sound", obj, f"{path}: {name}")
             if "sound" in obj:
                 self.assertIn(obj["sound"], make_sounds.SOUNDS, f"{path}: {name}")

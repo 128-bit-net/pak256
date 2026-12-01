@@ -39,6 +39,14 @@ pak256_coal_mine
 炭鉱
 pak256_coal_kraftwerk
 石炭火力発電所
+pak256_forest_plantation
+植林地
+pak256_sawmill
+製材所
+pak256_furniture_factory
+家具工場
+pak256_furniture_store
+家具店
 pak256_pedestrian_man
 男性の歩行者
 pak256_pedestrian_woman
@@ -113,6 +121,12 @@ Post
 郵便
 Kohle
 石炭
+Holz
+木材
+Bretter
+板
+Moebel
+家具
 CATEGORY_01
 小口貨物
 CATEGORY_02
