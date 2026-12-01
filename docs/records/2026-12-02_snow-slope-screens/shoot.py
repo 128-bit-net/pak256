@@ -18,6 +18,8 @@ sys.path.insert(0, "tools")
 from game import Game  # noqa: E402
 
 env, port, pak, out = sys.argv[1], int(sys.argv[2]), os.path.abspath(sys.argv[3]), os.path.abspath(sys.argv[4])
+OTHERS_ONLY = sys.argv[5:] == ["climates"]  # ほかの気候の 1 段・2 段の丘だけを撮る
+OTHERS = (("desert", 1), ("tropic", 2), ("mediterran", 3), ("tundra", 5), ("rocky", 6))
 os.makedirs(out, exist_ok=True)
 BOXES = {"drive_left": 135, "signals_on_left": 157}  # チェックの、窓の上端からの y（x は左端から 14）
 ON, OFF = (96, 144, 184), (248, 248, 248)  # チェックの中心の画素
@@ -114,10 +116,27 @@ def slopes(g, x1, y1, x2, y2):
                 '{ local t = square_x(x, y).get_ground_tile(); r += t.get_slope() + "@" + t.z + " " } r += "/ " } return r')
 
 
+def other_climates(g):
+    for i, (name, climate) in enumerate(OTHERS):
+        y = 260 + 24 * i
+        raise_area(g, 200, y, 203, y + 3, 1)
+        raise_area(g, 214, y, 217, y + 3, 2)
+        log("気候", name, "->", g.climate(190, y - 8, 230, y + 11, climate, timeout=120))
+    time.sleep(3)
+    for i, (name, _) in enumerate(OTHERS):
+        y = 260 + 24 * i
+        shot(g, 202, y + 2, f"{name}_hill1")
+        shot(g, 217, y + 2, f"{name}_hill2")
+
+
 with Game(env, "flat_512_left_v64", port, work=os.path.join(out, "_w"), pak_dir=pak,
           simuconf_extra=["show_names = 0"]) as g:
     g.wait_month(6)
     right_hand(g)
+    if OTHERS_ONLY:
+        other_climates(g)
+        log("done")
+        sys.exit(0)
     for band, y in BANDS:
         raise_area(g, 200, y, 203, y + 3, 1)       # 1 段の坂の丘
         raise_area(g, 214, y, 217, y + 3, 2)       # 2 段の坂の丘

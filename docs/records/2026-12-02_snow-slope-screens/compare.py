@@ -3,8 +3,9 @@
 リポジトリの直下で（Pillow が要る。フォントを指定するので Windows 用）:
     python -X utf8 docs/records/2026-12-02_snow-slope-screens/compare.py <前> <後> <雪だけの案> <光だけの案>
 各引数は shoot.py の出力フォルダ。出力はこのフォルダの compare_*.png と count.txt。画面の上の道具の帯と下の帯は切る。
+第 5・第 6 引数に shoot.py の climates の出力（前・後）を渡すと、ほかの気候の丘も並べる（compare_climates.png）。
 数えるのは、等倍の画面の、丘と凹みの光の当たる面（と平らな面・陰の面）の多角形の中の画素。
-真っ白 = (248, 248, 248)（本体の 5bit の上限）。
+真っ白 = (248, 248, 248)（本体の 5bit の上限）。「1 色でも上限」は、赤・緑・青のどれかが 248 の画素。
 """
 import os
 import sys
@@ -41,7 +42,8 @@ def count():
             got = [px[x, y] for y in range(900) for x in range(1600) if inner[x, y]]
             white = sum(1 for p in got if p == (248, 248, 248)) / len(got)
             mean = [round(sum(p[c] for p in got) / len(got)) for c in range(3)]
-            lines.append(f"{label}\t{who}\t真っ白 {white:.1%}\t色の数 {len(set(got))}\t平均 {mean}")
+            clipped = sum(1 for p in got if 248 in p) / len(got)
+            lines.append(f"{label}\t{who}\t真っ白 {white:.1%}\t1 色でも上限 {clipped:.1%}\t色の数 {len(set(got))}\t平均 {mean}")
     with open(os.path.join(HERE, "count.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
@@ -78,4 +80,9 @@ sheet("compare_plateau.png", [("plateau", "14 段の台地（縮小表示）(43,
 sheet("options_snow.png", [("snow_hill1", "雪・1 段の丘"), ("snow_hill2", "雪・2 段の丘"), ("forest1", "雪の林")],
       cols=(0, 2, 3, 1), scale=0.3)
 sheet("options_temp.png", [("temp_hill1", "温帯・1 段の丘"), ("temp_hill2", "温帯・2 段の丘")], cols=(0, 2, 3, 1), scale=0.3)
+if len(sys.argv) > 6:
+    FOLDERS[:] = [os.path.abspath(a) for a in sys.argv[5:7]]
+    names = (("desert", "砂漠"), ("tropic", "熱帯"), ("mediterran", "地中海"), ("tundra", "ツンドラ"), ("rocky", "岩"))
+    sheet("compare_climates.png", [(f"{n}_hill{k}", f"{jp}・{k} 段の丘") for n, jp in names for k in (1, 2)], scale=0.3)
+    FOLDERS[:] = [os.path.abspath(a) for a in sys.argv[1:5]]
 count()
