@@ -105,7 +105,14 @@ class GuiTest(unittest.TestCase):
         # タイルの菱形（中心 (128, 192)、横 ±128・縦 ±64）の 0.9 倍の内側
         for x, y in pixels[15]:
             self.assertLessEqual(abs(x - 128) / 128 + abs(y - 192) / 64, 0.9, f"({x}, {y}) が辺に近い")
-        # 矢印の先は通れる向きの側にある（北 右上・東 右下・南 左下・西 左上）
+        # 矢じりは先の側にある: 地面の上の座標（前 u、横 v）で、軸（u 0.25〜0.40）は細く、矢じりの付け根（u 0.50〜0.54）は広い
+        for bit, ((fx, fy), (sx, sy)) in draw_gui.RIBI_AXES.items():
+            det = fx * sy - sx * fy
+            uv = [(((x - 128) * sy - (y - 192) * sx) / det, ((y - 192) * fx - (x - 128) * fy) / det) for x, y in pixels[bit]]
+            width = lambda lo, hi: max(abs(v) for u, v in uv if lo <= u <= hi)
+            self.assertLess(width(0.25, 0.40), 0.15, f"向き {bit} の軸")
+            self.assertGreater(width(0.50, 0.54), 0.18, f"向き {bit} の矢じり")
+        # 矢印は通れる向きの側にある（北 右上・東 右下・南 左下・西 左上）
         for bit, (sx, sy) in {1: (1, -1), 2: (1, 1), 4: (-1, 1), 8: (-1, -1)}.items():
             self.assertTrue(all((x - 128) * sx > -8 and (y - 192) * sy > -8 for x, y in pixels[bit]), f"向き {bit}")
 

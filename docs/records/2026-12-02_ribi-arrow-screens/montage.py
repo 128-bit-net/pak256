@@ -2,7 +2,7 @@
 
 リポジトリの直下で（Pillow が要る）:
     python -X utf8 docs/records/2026-12-02_ribi-arrow-screens/montage.py <直す前の出力> <直した後の出力>
-出力はこのフォルダの PNG と、サイトの site/public/spec/gui-screen-arrow.png。
+出力はこのフォルダの PNG と、サイトの site/public/spec/gui-screen-arrow.png。見出しの文字は Windows のメイリオ。
 """
 import os
 import sys
