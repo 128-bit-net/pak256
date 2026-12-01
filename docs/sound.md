@@ -1,30 +1,15 @@
 # 音
 
-車両と産業の効果音の付け方（[#175](https://github.com/128-bit-net/pak256/issues/175)）。音はどれも `tools/make_sounds.py` で合成した自作の物で、録音や他人の素材は使っていない（[../CREDITS.md](../CREDITS.md)）。
+車両と産業の効果音の pak256 の物（[#175](https://github.com/128-bit-net/pak256/issues/175)）。音はどれも `tools/make_sounds.py` で合成した自作の物で、録音や他人の素材は使っていない（[../CREDITS.md](../CREDITS.md)）。
 
-## 置き場と形
+作り方の決まり（置き場・dat のキー・鳴る条件）は、サイトの [音](https://128-bit-net.github.io/pak256/spec/sound)（元は [site/spec/sound.md](../site/spec/sound.md)）。この文書には pak256 の値と道具の手順を残す。
 
-- `sound/` に WAV と `sound.tab` を置く。配布の zip の `pak256/sound/` に入り、本体が pak のフォルダの `sound/` から読む（`descriptor/sound_desc.cc`）。
-- WAV は PCM 16bit・モノラル・22050Hz で、チャンクは `fmt `（16 バイト）と `data` だけにする。本体の Windows 版（`sound/win32_sound_xa.cc`）の読み方が簡単なため。`test_sounds.py` が形を検査する。
-- ファイル名は `pak256_` で始め、英字の小文字と `_` にする。同じ名前の音は先に読んだ物が使われるので、アドオンと重ならない名前にする。数字で始まる名前は、makeobj が昔の音の番号と読む。
+## pak256 の形
 
-## dat のキー
-
-| 物 | キー | 値 |
-|---|---|---|
-| 車両（`obj: vehicle`） | `sound` | `sound/` の WAV のファイル名 |
-| 産業（`obj: factory`） | `sound` | 同上 |
-| 産業 | `sound_interval` | 次に鳴るまで空ける時間（ミリ秒）。必ず書く（省くと本体の既定値の足し算があふれて、間隔が効かない。`simfab.cc`） |
-
-pak を組むときに WAV は要らない（名前だけを持ち、ゲームが読み込むときに `sound/` を見る）。名前の誤りは makeobj の警告に出ないので、`test_sounds.py` が検査する。
-
-## 鳴る条件（本体の動き）
-
-- 車両: 停留所から発車するとき、編成の先頭の車両の音が鳴る（`simconvoi.cc`）。付随車には付けない。
-- 産業: 生産したとき、`sound_interval` より間が空いていれば鳴る（`simfab.cc` の `smoke()`）。材料が無くて生産していない産業は鳴らない。
-- どちらも、マウスのカーソルがある場所に近いほど大きく、縦と横のタイル数の和が 16 を超える遠さでは鳴らない（`karte_t::play_sound_area_clipped`）。車両の音は早送りの間は鳴らない。
-- 本体は、起動の引数に `-sound` が無いと消音で始まる（`simmain.cc`）。鳴らすには `-sound` を付けて起動するか、音の設定の窓で消音を外す。`-mute` を付けると音を読み込まない。`tools/install_local.py` が作る `play.bat` は `-sound` を付ける。
-- GDI 版の再生は `sound/win32_sound_xa.cc`（XAudio2）。
+- `sound/` に WAV と `sound.tab` を置く。配布の zip の `pak256/sound/` に入る。
+- WAV は PCM 16bit・モノラル・22050Hz で、チャンクは `fmt `（16 バイト）と `data` だけにする。`test_sounds.py` が形と、dat の `sound=` が指すファイルがあることを検査する。
+- ファイル名は `pak256_` で始め、英字の小文字と `_` にする。
+- 本体は、起動の引数に `-sound` が無いと消音で始まる。`tools/install_local.py` が作る `play.bat` は `-sound` を付ける。
 
 ## 今の音
 

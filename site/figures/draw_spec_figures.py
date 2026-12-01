@@ -778,8 +778,79 @@ def gui_cursor_position():
     img.save(os.path.join(OUT, "gui-cursor-position.png"), optimize=True)
 
 
+SMOKE_DIR = os.path.join(ROOT, "objects", "smoke")
+
+
+def smoke_position():
+    """車両の煙は基準点の 32px 上。産業の煙は、タイルのセルの左上から smokeoffset × 4px ずらして置く。"""
+    img = Image.new("RGB", (940, 520), BG)
+    d = ImageDraw.Draw(img)
+
+    def tile(ox, oy):
+        d.polygon([(ox + x, oy + y) for x, y in ((128, 128), (256, 192), (128, 256), (0, 192))], fill=GROUND, outline=INK)
+
+    def grain(x, y, r=20):
+        d.ellipse([x - r, y - r, x + r, y + r], outline=MARK, width=3)
+
+    # 車両
+    ox, oy = 40, 160
+    text(d, (ox, 12), "車両の煙", 18)
+    d.rectangle([ox, oy, ox + 256, oy + 256], fill=(255, 255, 255), outline=CELL, width=2)
+    tile(ox, oy)
+    cross(d, (ox + 128, oy + 192), INK, 8)
+    grain(ox + 128, oy + 160)
+    dim_line(d, (ox + 168, oy + 160), (ox + 168, oy + 192))
+    text(d, (ox + 178, oy + 176), "32px", 16, DIM, "lm")
+    text(d, (ox + 12, oy + 262), "＋ は基準点。赤い丸は、粒を (128, 192) に", 15)
+    text(d, (ox + 12, oy + 284), "描いたときに煙が出る所", 15)
+    # 産業
+    ox, oy = 600, 160
+    text(d, (ox - 110, 12), "産業の煙（smokeoffset=2,-26 の例）", 18)
+    dx, dy = 2 * 4, -26 * 4
+    d.rectangle([ox, oy, ox + 256, oy + 256], outline=CELL, width=2)
+    tile(ox, oy)
+    sx, sy = ox + dx, oy + dy
+    for a in range(0, 256, 12):  # ずらした煙のセル（破線）
+        for p, q in (((sx + a, sy), (sx + a + 6, sy)), ((sx + a, sy + 256), (sx + a + 6, sy + 256)),
+                     ((sx, sy + a), (sx, sy + a + 6)), ((sx + 256, sy + a), (sx + 256, sy + a + 6))):
+            d.line([p, q], fill=DIM, width=2)
+    grain(sx + 128, sy + 128)
+    d.line([(ox, oy), (sx, sy)], fill=MARK, width=3)
+    cross(d, (ox, oy), INK, 8)
+    cross(d, (sx, sy), MARK, 8)
+    text(d, (ox - 12, oy), "タイルの\nセルの左上", 14, INK, "rm")
+    text(d, (sx - 12, sy + 16), "煙のセルの左上\n(+8px, -104px)", 14, DIM, "rm")
+    text(d, (ox - 110, oy + 262), "実線の枠がタイル、破線の枠が煙の絵。", 15)
+    text(d, (ox - 110, oy + 284), "赤い丸は煙の粒（煙の絵の (128, 128)）", 15)
+    img.save(os.path.join(OUT, "smoke-position.png"), optimize=True)
+
+
+def smoke_frames():
+    """pak256 の煙の 3 つの絵。地面の色の上に、コマの順に並べる。"""
+    rows = (("chimney.png", "pak256_smoke_chimney", 6), ("diesel.png", "pak256_smoke_diesel", 5),
+            ("ship.png", "pak256_smoke_ship", 5))
+    img = Image.new("RGB", (128 * 6 + 20, 3 * 160), BG)
+    d = ImageDraw.Draw(img)
+    for r, (name, label, n) in enumerate(rows):
+        sheet = Image.open(os.path.join(SMOKE_DIR, name)).convert("RGBA")
+        oy = r * 160
+        text(d, (10, oy + 6), label, 16)
+        for i in range(n):
+            frame = sheet.crop((i * 256, 0, i * 256 + 256, 256))
+            cy = (128, 192, 180)[r]  # 粒の中心の行
+            part = frame.crop((64, cy - 64, 192, cy + 64))
+            ground = Image.new("RGBA", (128, 128), GROUND + (255,))
+            ground.alpha_composite(part)
+            img.paste(ground, (10 + i * 128, oy + 28))
+            d.rectangle([10 + i * 128, oy + 28, 10 + i * 128 + 127, oy + 155], outline=CELL)
+            text(d, (14 + i * 128, oy + 32), "image[%d]" % i, 13)
+    img.save(os.path.join(OUT, "smoke-frames.png"), optimize=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    smoke_position()
+    smoke_frames()
     gui_icon_scale()
     gui_cursor_position()
     tree_species()
