@@ -11,6 +11,7 @@
   6 で横 48px・縦 24px 動き、線路の反対の脇（c = 0.30 と 0.68 の入れ替え）に移る。本体はこのとき手前と奥の順も替える。
 - シートは 8 列 × 2 行。0 行 = 信号の絵（列 = 状態 × 4 + 向き）、1 行 = 道具の絵（0 列）とカーソル（1 列）。
   セルの名前は <名前>.<行>.<列>。
+- カーソルは、置く絵を 16px 上げて描く。本体は道具のカーソルを地面の菱形より 16px 下げて描く（site/spec/gui.md）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/signal/rail_signal/draw_signal.py
@@ -57,6 +58,7 @@ DIRS = [
 ]
 STATES = 2  # 0 = 赤、1 = 青
 OFFSET_LEFT = 6  # 信号を左に立てる設定の地図で、反対の脇へ移す量（上の説明）
+CURSOR_RAISE = 16  # カーソルを上げる量（px。上の説明）
 
 
 def box(cv, axis, a0, a1, c0, c1, z0, z1, wall, roof):
@@ -91,7 +93,16 @@ def sheet():
     # 道具の絵とカーソル: 南へ進む青の信号（1 列 = 5）
     art = out.crop((5 * CELL, 0, 6 * CELL, CELL))
     out.paste(stops.tool_icon(art, (84, 104, 134)), (0, CELL))
-    out.paste(art, (CELL, CELL))
+    out.paste(raised(art), (CELL, CELL))
+    return out
+
+
+def raised(art):
+    """セルの絵を CURSOR_RAISE だけ上げる。上の端の行に絵があれば、切れるので止める。"""
+    top = art.crop((0, 0, CELL, CURSOR_RAISE))
+    assert top.getcolors() == [(CELL * CURSOR_RAISE, CLEAR)], "カーソルを上げると絵が切れる"
+    out = Image.new("RGB", (CELL, CELL), CLEAR)
+    out.paste(art.crop((0, CURSOR_RAISE, CELL, CELL)), (0, 0))
     return out
 
 
