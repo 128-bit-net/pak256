@@ -56,7 +56,7 @@
 | `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。値の目安は**未定** |
 | `intro_year`・`retire_year` | 登場と引退 |
 | `constraint[prev][N]`・`constraint[next][N]` | 前・後ろにつなげる車両の名前。`none` は「車両が無い」（先頭・末尾になれる） |
-| `smoke`・`sound` | 煙と発車の音（物があるとき） |
+| `smoke`・`sound` | [煙](./smoke.md) と発車の [音](./sound.md)（物があるとき） |
 
 添字 `N` は 0 から続けて書きます（makeobj は、抜けた番号の所で読むのをやめます）。`constraint[prev]` を 1 つも書かなければ、どの車両の後ろにもつながり、先頭にもなれます。何か書くと、書いた物だけになります。先頭にさせるには `none` も並べます（`next` も同じ）。
 

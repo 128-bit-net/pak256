@@ -42,7 +42,7 @@
 
 ### 煙
 
-産業の煙突から煙を出せます。`smoke` に煙の物の `name` を書き、`smoketile[0]`（煙を出すタイル）・`smokeoffset[0]`（セルの左上からのずれ。単位はタイル幅の 1/64、256 のタイルで 4px）・`smokeuplift`（昇る速さ）・`smokelifetime`（寿命のミリ秒）を足します。添字の無い `smoketile`・`smokeoffset` は古い形なので使わないでください。煙の物の作り方は、煙と音のページを足すまで [煙の文書](https://github.com/128-bit-net/pak256/blob/main/docs/smoke.md) にあります。街の建物に煙は付けられません。
+産業の煙突から煙を出せます。`smoke` に煙の物の `name` を書き、`smoketile[0]`（煙を出すタイル）・`smokeoffset[0]`（セルの左上からのずれ。単位はタイル幅の 1/64、256 のタイルで 4px）・`smokeuplift`（昇る速さ）・`smokelifetime`（寿命のミリ秒）を足します。添字の無い `smoketile`・`smokeoffset` は古い形なので使わないでください。煙の物の作り方と、出る位置は [煙](./smoke.md) です。街の建物に煙は付けられません。
 
 ## dat のキー
 
@@ -67,7 +67,7 @@
 | `electricity_producer` | `1` は発電所、`0` は発電所でない | 名前で決まる（下の「本体の動きの注意」） |
 | `passenger_demand`・`mail_demand` | 旅客・郵便の需要 | 本体の既定 |
 | `passenger_boost`・`mail_boost` | 旅客・郵便が着いたときの生産の増え（1000 分の 1） | 0 |
-| `sound`・`sound_interval` | 生産の音と、次に鳴るまでの時間（ミリ秒）。`sound` を書くときは `sound_interval` も書く（[音の文書](https://github.com/128-bit-net/pak256/blob/main/docs/sound.md)） | 無音 |
+| `sound`・`sound_interval` | 生産の音と、次に鳴るまでの時間（ミリ秒）。`sound` を書くときは `sound_interval` も書く（[音](./sound.md)） | 無音 |
 
 数の目安は**未定**です。pak256 の今の値は、pak128 の炭鉱と発電所の値に寄せた仮の物です。
 

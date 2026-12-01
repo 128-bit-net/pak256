@@ -31,7 +31,7 @@ export default defineConfig({
         ],
       },
       {
-        // 物の種類ごとのページ。書いたら link を足す（#177 の構成の順）。
+        // 物の種類ごとのページ（#177 の構成の順）。
         text: '種類ごと',
         items: [
           { text: '車両の大きさ', link: '/spec/vehicle-size' },
@@ -50,7 +50,8 @@ export default defineConfig({
           { text: '木', link: '/spec/tree' },
           { text: '地面', link: '/spec/ground' },
           { text: 'GUI の絵', link: '/spec/gui' },
-          { text: '煙と音' },
+          { text: '煙', link: '/spec/smoke' },
+          { text: '音', link: '/spec/sound' },
         ],
       },
     ],

@@ -45,4 +45,4 @@ npx --yes -p "github:128na/docs-lint#v1.1.0" docs-lint
 
 ## 規格
 
-アドオン作者向けの仕様は [公開のサイト](https://128-bit-net.github.io/pak256/spec/)（元は `site/spec/`）にあります。木の大きさなど、サイトへ移していない決まりは [docs/standards.md](docs/standards.md) にまとめています。決めた背景は [docs/concept.md](docs/concept.md)、pak256 の貨物の値は [docs/goods.md](docs/goods.md) です。
+アドオン作者向けの仕様は [公開のサイト](https://128-bit-net.github.io/pak256/spec/)（元は `site/spec/`）にあります。大きさの決まりの行き先と、検査が読む表は [docs/standards.md](docs/standards.md) にまとめています。決めた背景は [docs/concept.md](docs/concept.md)、pak256 の貨物の値は [docs/goods.md](docs/goods.md) です。

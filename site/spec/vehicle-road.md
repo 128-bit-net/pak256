@@ -69,7 +69,7 @@
 | `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。値の目安は**未定** |
 | `intro_year`・`retire_year` | 登場と引退 |
 | `constraint[prev][N]`・`constraint[next][N]` | 連結できる車両。書き方は [線路の車両](./vehicle-rail.md) の「dat のキー」と同じ |
-| `smoke`・`sound` | 煙と発車の音（物があるとき） |
+| `smoke`・`sound` | [煙](./smoke.md) と発車の [音](./sound.md)（物があるとき） |
 
 ### 例: バス
 
