@@ -67,7 +67,7 @@
 | `electricity_producer` | `1` は発電所、`0` は発電所でない | 名前で決まる（下の「本体の動きの注意」） |
 | `passenger_demand`・`mail_demand` | 旅客・郵便の需要 | 本体の既定 |
 | `passenger_boost`・`mail_boost` | 旅客・郵便が着いたときの生産の増え（1000 分の 1） | 0 |
-| `sound`・`sound_interval` | 生産の音と、次に鳴るまでの時間（ミリ秒）。`sound` を書くときは `sound_interval` も書く | 無音 |
+| `sound`・`sound_interval` | 生産の音と、次に鳴るまでの時間（ミリ秒）。`sound` を書くときは `sound_interval` も書く（[音の文書](https://github.com/128-bit-net/pak256/blob/main/docs/sound.md)） | 無音 |
 
 数の目安は**未定**です。pak256 の今の値は、pak128 の炭鉱と発電所の値に寄せた仮の物です。
 
