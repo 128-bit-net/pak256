@@ -30,7 +30,7 @@ class SignalTest(unittest.TestCase):
             self.assertEqual(d["obj"], "roadsign", p)
             self.assertEqual(d["waytype"], "track", p)
             self.assertEqual(int(d["is_signal"]), 1, p)
-            self.assertEqual(int(d["offset_left"]), 0, f"{p}: offset_left は 0（絵は最初から左に描いてある）")
+            self.assertEqual(int(d["offset_left"]), 6, f"{p}: offset_left は 6（絵は右に描き、信号を左に立てる地図で反対の脇へ移す）")
             self.assertEqual(sorted(d["image"]), list(range(STATES * DIRS)), f"{p}: 絵が 状態 × 向き の数にならない")
             sheet = os.path.join(os.path.dirname(p), key + ".png")
             with Image.open(sheet) as im:
@@ -77,6 +77,37 @@ class SignalTest(unittest.TestCase):
                 for state in range(STATES):
                     cells = [im.crop(((state * DIRS + i) * 256, 0, (state * DIRS + i) * 256 + 256, 256)).tobytes() for i in range(DIRS)]
                     self.assertEqual(len(set(cells)), DIRS, f"{key}: 状態 {state} の向き 4 つの絵が重なる")
+
+    def test_stands_on_the_right(self):
+        """絵は進む向きの右の、出口の側の端に立つ。本体が n・e を車両の手前に描く順に合わせる（#221）。
+
+        PNG の一番下の画素（土台の手前の角）から、タイルの中の位置を逆に求める。タイルの座標 (u, v) は画面で
+        x = 128 + (u - v) × 128、y = 128 + (u + v) × 64。土台の角は中心から u・v とも +0.07。
+        NS の線路は軸に沿う位置 a = v・直交する位置 c = u、EW は a = u・c = v。
+        """
+        from PIL import Image
+        # 向き: (軸, a, c)。n・e は手前の側（c = 0.68）、s・w は奥の側（c = 0.30）
+        want = (("n", "NS", 0.14, 0.68), ("s", "NS", 0.86, 0.30), ("w", "EW", 0.14, 0.30), ("e", "EW", 0.86, 0.68))
+        for p, _ in signals():
+            with Image.open(p[:-5] + ".png") as im:
+                im = im.convert("RGB")
+                for i in range(STATES * DIRS):
+                    name, axis, a, c = want[i % DIRS]
+                    px = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
+                    ys = [y for y in range(256) if any(px[x, y] != (231, 255, 255) for x in range(256))]
+                    xs = [x for x in range(256) if px[x, ys[-1]] != (231, 255, 255)]
+                    dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
+                    u, v = (dy + dx) / 2 - 0.07, (dy - dx) / 2 - 0.07
+                    got_a, got_c = (v, u) if axis == "NS" else (u, v)
+                    self.assertAlmostEqual(got_a, a, delta=0.04, msg=f"image[{i}]（{name}）の軸に沿う位置")
+                    self.assertAlmostEqual(got_c, c, delta=0.04, msg=f"image[{i}]（{name}）の立つ側")
+
+    def test_traffic_side_defaults(self):
+        """pak の既定は右側通行で、信号も右（#221）。行が無いと、本体や利用者の値のままになる。"""
+        with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
+            text = f.read()
+        for key in ("drive_left", "signals_on_left"):
+            self.assertEqual(re.findall(r"(?m)^\s*%s\s*=\s*(\d+)" % key, text), ["0"], key)
 
     def test_menuconf_removal_tool(self):
         """信号の撤去（general_tool[46]）の定義と、線路のツールバーの並びがある。"""
