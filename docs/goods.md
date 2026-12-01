@@ -11,8 +11,8 @@
 | `None` | （出ない） | 0 | なし | 0 | | 1 |
 | `Kohle` | 石炭 / Coal | 2（ばら積み） | `tonnen` | 32 | 0 | 1000 |
 
-- `Passagiere`・`Post`・`None` は、本体が必ず求める（`bauer/goods_manager.cc`）。
-- `name` は本体の名前に合わせる必要がある物（上の 3 つ）と、pak128 と同じ綴りの `Kohle`。移行する人が貨物名で探せるようにした。名前の画面表示は `text/ja.tab`・`en.tab`。
+- 必ず求める 3 つの名前、dat のキー、画面の名前の書き方はサイトの [貨物](https://128-bit-net.github.io/pak256/spec/goods)。
+- `Kohle` は pak128 と同じ綴りにした（移行する人が貨物名で探せるように）。名前の画面表示は `text/ja.tab`・`en.tab`。
 - 貨物の窓の色の線は、dat に `mapcolor` を書かないので本体が貨物の並びから自動で決める（貨物を足すと色が変わりうる）。
 - 別の物として、`Passagiere`・`Post`・`Waren` の記号の絵は GUI にある（[gui.md](gui.md)）。貨物の dat に絵は持たせない。
 - 分類の名前（`CATEGORY_01`〜`07`）の訳も `text/` に足した（貨物の窓に出る）。pak128 の分類 7 つの分け方を使う（[concept.md](concept.md) の「2.3」）。

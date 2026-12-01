@@ -540,8 +540,84 @@ def river_widths():
     img.save(os.path.join(OUT, "river-widths.png"), optimize=True)
 
 
+def building_position():
+    """256 のセルの中の、タイルの (u, v) と画面の座標の対応。9m × 7m、高さ 6m の箱を例にする。"""
+    img = Image.new("RGB", (900, 560), BG)
+    d = ImageDraw.Draw(img)
+    k = 1.8
+    ox, oy = 210, 20  # 256 のセルの左上
+
+    def p(u, v, h=0.0):
+        return (ox + (128 + (u - v) * 128) * k, oy + (128 + (u + v) * 64 - h * HEIGHT_PX_PER_M) * k)
+
+    d.rectangle([ox, oy, ox + 256 * k, oy + 256 * k], outline=CELL, width=2)
+    d.polygon([p(0, 0), p(1, 0), p(1, 1), p(0, 1)], fill=GROUND, outline=INK)
+    u0, v0, h = 0.3, 0.35, 6.0
+    u1, v1 = u0 + 9 / TILE_M, v0 + 7 / TILE_M
+    d.polygon([p(u0, v1), p(u1, v1), p(u1, v1, h), p(u0, v1, h)], fill=(225, 215, 200), outline=INK)
+    d.polygon([p(u1, v0), p(u1, v1), p(u1, v1, h), p(u1, v0, h)], fill=(185, 175, 162), outline=INK)
+    d.polygon([p(u0, v0, h), p(u1, v0, h), p(u1, v1, h), p(u0, v1, h)], fill=(160, 90, 70), outline=INK)
+    for (u, v), label, anchor, dx, dy in (
+        ((0, 0), "(0, 0) = 画面 (128, 128)", "md", 0, -8),
+        ((1, 0), "(1, 0) = (256, 192)", "lm", 10, 0),
+        ((0, 1), "(0, 1) = (0, 192)", "rm", -10, 0),
+        ((1, 1), "(1, 1) = (128, 256)", "ma", 0, 10),
+    ):
+        x, y = p(u, v)
+        text(d, (x + dx, y + dy), label, 16, INK, anchor)
+    for (u, v), label in (((0.55, 0.0), "u（右下の向き）"), ((0.0, 0.55), "v（左下の向き）")):
+        x, y = p(u, v)
+        text(d, (x + (14 if v == 0 else -14), y - 14), label, 16, DIM, "ls" if v == 0 else "rs")
+    text(d, (20, 500), "画面の x = 128 + (u − v) × 128", 18)
+    text(d, (20, 528), "画面の y = 128 + (u + v) × 64 − 高さ（m）× 5.94", 18)
+    text(d, (560, 500), "箱の例: 9m × 7m、高さ 6m", 16, CELL)
+    img.save(os.path.join(OUT, "building-position.png"), optimize=True)
+
+
+def industry_sheet():
+    """2×2 の産業のタイルの位置 (x, y) と、PNG の列と行。"""
+    img = Image.new("RGB", (1060, 430), BG)
+    d = ImageDraw.Draw(img)
+    colours = {(0, 0): (214, 196, 150), (1, 0): (170, 200, 220), (0, 1): (200, 170, 200), (1, 1): (190, 215, 160)}
+    cx, top = 330, 70
+
+    def p(x, y):
+        return (cx + (x - y) * 100, top + (x + y) * 50)
+
+    text(d, (20, 16), "地図の上（画面で見た形）", 20)
+    for (x, y), fill in colours.items():
+        d.polygon([p(x, y), p(x + 1, y), p(x + 1, y + 1), p(x, y + 1)], fill=fill, outline=INK)
+        text(d, p(x + 0.5, y + 0.5), "(x=%d, y=%d)" % (x, y), 16, INK, "mm")
+    text(d, (p(2, 0)[0] + 4, p(2, 0)[1] - 2), "x: 右下の向き", 16, DIM, "la")
+    text(d, (p(0, 2)[0] - 4, p(0, 2)[1] - 2), "y: 左下の向き", 16, DIM, "ra")
+    text(d, (660, 16), "PNG（列 = x、行 = y）", 20)
+    size, ox, oy = 150, 690, 70
+    for (x, y), fill in colours.items():
+        a = (ox + x * size, oy + y * size)
+        d.rectangle([a, (a[0] + size, a[1] + size)], fill=fill, outline=INK)
+        text(d, (a[0] + size / 2, a[1] + size / 2), "mine.%d.%d\nx=%d, y=%d" % (y, x, x, y), 16, INK, "mm")
+    text(d, (660, 412), "画像の名前は <名前>.<行>.<列>", 16, CELL, "ls")
+    img.save(os.path.join(OUT, "industry-sheet.png"), optimize=True)
+
+
+def building_season():
+    """pak256 の仮の商店の PNG の 2 枚（夏・冬）と、backimage の末尾の季節の番号。"""
+    path = os.path.join(ROOT, "objects", "city", "town_buildings", "shop.png")
+    img = Image.new("RGB", (256 * 4, 220 + 40), BG)
+    d = ImageDraw.Draw(img)
+    for i, (label, col) in enumerate((("0 = 夏（左の絵）", 0), ("1 = 秋（左の絵）", 0), ("2 = 冬（右の絵）", 1), ("3 = 春（左の絵）", 0))):
+        ox, top = ground_frame(img, d, i, 4, label)
+        art = cell_art(path, 0, col)
+        img.paste(art, (ox, top), art)
+    text(d, (10, 234), "番号は backimage の最後の添字。雪の気候と雪線の上は 2（冬）", 16, CELL)
+    img.save(os.path.join(OUT, "building-season.png"), optimize=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    building_position()
+    industry_sheet()
+    building_season()
     ship_directions()
     air_directions()
     port_layouts()

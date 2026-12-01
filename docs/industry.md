@@ -12,7 +12,7 @@
 | `pak256_coal_kraftwerk`（名前の約束は下） | 石炭火力発電所 / Coal Power Plant | 3x3 タイル（79.2m 四方） | ボイラー棟・タービン棟・煙突・石炭の搬入棟・開閉所・石炭置き場 | 煙突 28m、ボイラー棟 20m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
-- 絵は 256x256 のセルを、タイルごとに 1 枚。シートは（列 = x のタイル、行 = y のタイル）の並びで、セルの名前は `<名前>.<行>.<列>`。物はメートルの座標で並べ、タイルごとに、そのタイルの上に立つ部分だけを描く（壁は壁の端があるタイル、屋根はタイルの範囲で切る）。屋根の継ぎ目に薄い線が見える（仮の絵なので直さない）。
+- 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`draw_industry.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした。高い物は大きいセル（`cell_size`。[layout.md](layout.md)）に描き直す。
 - 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。炭鉱は煙突が無いので煙も無い。畑（`fields`）・夜の灯りは付けていない。生産の音は [sound.md](sound.md)。
 
@@ -29,7 +29,7 @@ pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerp
 | `range` | 50 | 40 | 生産量に足す乱数の幅（0 から `range`−1。本体の `simfab.cc`） |
 | `outputgood` / `outputcapacity` | `Kohle` / 300 | | 炭鉱が出す貨物と、蓄えられる量 |
 | `inputgood` / `inputcapacity` | | `Kohle` / 8000 | 発電所が受ける貨物と、蓄えられる量 |
-| `inputfactor` | | 50 | 入力の割合（pak128 と同じ値。本体での意味は確かめていない） |
+| `inputfactor` | | 50 | 生産量に対して使う割合（%）。pak128 と同じ値（ゲームでは確かめていない） |
 | `electricity_amount` | 150 | 800 | 電気（炭鉱は使う量、発電所は作る量） |
 | `electricity_boost` | 800 | 0 | 電気が来たときの生産の増え |
 | `passenger_demand` / `passenger_boost` | 20 / 500 | 20 / 800 | 旅客が着いたときの生産の増え |
@@ -43,7 +43,7 @@ pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerp
 
 ## 発電所の名前の約束
 
-本体は、dat のキーでなく、**名前が `kraftwerk` か `Power Plant` で終わる**ことで発電所（電気を作る側）と見なす（OTRP の fork の `descriptor/reader/factory_reader.cc`。pak128 の `old_powerplant_kraftwerk` はこれで動く）。このため発電所は `pak256_coal_kraftwerk` と付けた。名前を変えると発電所でなくなり、電気の収支・変電所の置き方が変わる。名前を後から変えると保存データの互換も壊れる。`tools/test_industry.py` が、この約束を検査する。
+決まりはサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「本体の動きの注意」。表の `electricity_producer` で指定でき、書かなければ名前が `kraftwerk` か `Power Plant` で終わる物が発電所になる（[#208 の記録](records/2026-12-01_spec-buildings.md) で確かめた）。pak256 は表にキーを書かず名前で決めているので、`pak256_coal_kraftwerk` の名前を変えない。名前を変えると発電所でなくなり、保存データの互換も壊れる。`tools/test_industry.py` が、この約束を検査する。
 
 ## 地図に出る数
 
