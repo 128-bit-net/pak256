@@ -12,7 +12,8 @@
     misc    RibiArrow / PowerSource / PowerDest / Construction / Sidewalk / TunnelTexture
 
 アイコンの番号は config/menuconf.tab が使う番号。menuconf.tab を読んで、使われる番号だけ描く。
-アイコンの表示の大きさ（menuconf.tab の icon_width）は、本体が絵を表示幅へ縮めるので、元の絵（128px）とは別に決められる。
+アイコンの表示の大きさは menuconf.tab の icon_height で決まる（幅も同じ値になり、icon_width は読まれない）。
+本体が絵をその大きさへ縮める（小さい絵は最大 2 倍に拡大する）ので、元の絵（128px）とは別に決められる。
 """
 import math
 import os
@@ -216,7 +217,8 @@ def stripes_diamond(c1, c2, period=40):
 
 
 def build_construction(outdir):
-    # 0 基礎の穴・1 観光地(街)・2 観光地(田舎)・3 記念物・4 工場・5 役場・6 その他・7 住宅・8 商業・9 工業
+    # 0 建てた直後の地面・1〜5 建物をすべて隠したときの地面（1 観光地(街)・2 観光地(田舎)・3 記念物・4 産業・5 役場）・
+    # 6 本体が使う場面は見つかっていない・7〜9 街の建物を隠したときの地面（7 住宅・8 商業・9 工業）
     tints = [(200, 150, 40), (170, 120, 200), (120, 170, 90), (190, 190, 190), (150, 150, 160),
              (200, 90, 90), (140, 110, 80), (80, 170, 80), (80, 130, 200), (190, 150, 60)]
     sheet = Sheet("construction", 10, TILE, cols=5)
@@ -225,7 +227,8 @@ def build_construction(outdir):
     sheet.save(outdir)
     write_dat(outdir, "construction.dat", "misc", "Construction",
               image_lines(sheet, {i: True for i in range(10)}, False), TILE,
-              "工事中の地面。0 基礎の穴・1 観光地(街)・2 観光地(田舎)・3 記念物・4 工場・5 役場・6 その他・7 住宅・8 商業・9 工業")
+              "建てた直後の地面と、建物を隠したときの地面。0 建てた直後・1 観光地(街)・2 観光地(田舎)・3 記念物・4 産業・5 役場"
+              "（1〜5 は建物をすべて隠したとき）・6 本体が使う場面は見つかっていない・7 住宅・8 商業・9 工業（7〜9 は街の建物を隠したとき）")
 
 
 SINGLE_SLOPES = [0, 1, 3, 4, 9, 10, 12, 13, 27, 28, 30, 31, 36, 37, 39]   # 本体の slopetable の順（単段の坂 15 通り）
