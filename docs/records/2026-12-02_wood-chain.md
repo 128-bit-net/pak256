@@ -6,7 +6,7 @@
 
 ## 手順
 
-- `python -X utf8 tools/build.py` で組む（makeobj のログに `Warning`・`ERROR` は無い。`industry.wood_chain.pak` ができる）。
+- `python -X utf8 tools/build.py` で組む（makeobj のログに `Warning`・`ERROR` は無い。`industry.wood_chain.pak` ができる）。画像は main の `083ca82` を元に組んだ pak で撮った（後から main に入った地面の直し（#266）は含まない）。
 - [shoot.py](2026-12-02_wood-chain-screens/shoot.py) が、`flat_512_left_v64` を右側通行に切り替え（`get_drive_on_left()` が false になることを見る）、夏の区画（x=100〜122・y=120〜124）と雪の区画（x=300〜322）に同じ配置を置いて撮る。名札は消す。
 - 産業は `tool_build_factory`（引数の先頭 4 文字は `0050`。生産量を小さく固定するので、表の `productivity` は使われない）、つなぎは `tool_link_factory` で手で付けた。
 - 木材・板・家具を運ぶ車両はまだ無い（[#249](https://github.com/128-bit-net/pak256/issues/249)）。石炭のトラックの絵と値で運ぶ貨物だけを替えた、確かめ専用の車両を組んで足した（pak にもリポジトリにも入れていない）。画面のトラックが石炭のトラックの形なのはそのため。
