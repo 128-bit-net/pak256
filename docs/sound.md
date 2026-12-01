@@ -9,7 +9,7 @@
 - `sound/` に WAV と `sound.tab` を置く。配布の zip の `pak256/sound/` に入る。
 - WAV は PCM 16bit・モノラル・22050Hz で、チャンクは `fmt `（16 バイト）と `data` だけにする。`test_sounds.py` が形と、dat の `sound=` が指すファイルがあることを検査する。
 - ファイル名は `pak256_` で始め、英字の小文字と `_` にする。
-- 本体は、起動の引数に `-sound` が無いと消音で始まる。`tools/install_local.py` が作る `play.bat` は `-sound` を付ける。
+- 本体は、起動の引数に `-sound` が無いと消音で始まる。`-mute` を付けると音を読み込まない。`tools/install_local.py` が作る `play.bat` は `-sound` を付ける。
 
 ## 今の音
 
