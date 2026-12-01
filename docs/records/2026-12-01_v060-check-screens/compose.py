@@ -39,6 +39,7 @@ save("title.png", Image.open(f"{V}/title.png").convert("RGB"))
 save("demo_loaded.png", Image.open(f"{V}/demo_loaded.png").convert("RGB").resize((1200, 675), Image.LANCZOS))
 sheet("town.png", 2, (640, 400), [
     ("街の車 3 種（右側通行）", "ci_citycars0", 896, 575, 640, 400),
+    ("少し後（右下へ 2 台、左上へ 1 台）", "ci_citycars2", 896, 575, 640, 400),
     ("歩行者（道の端の小さな人）とバス", "ci_land_v2", 896, 520, 640, 400),
 ])
 sheet("smoke.png", 3, (480, 300), [
