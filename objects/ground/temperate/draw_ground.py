@@ -138,6 +138,10 @@ def lightmap(sw, se, ne, nw):
     def h(u, v):
         return nw * (1 - u) * (1 - v) + ne * u * (1 - v) + sw * (1 - u) * v + se * u * v
 
+    # 丘の奥の角（南東だけ上げた 3・6）と手前の角（北西だけ上げた 27・54）。南西-北東で分けると 2 枚とも
+    # 平らと同じ明るさになり、左右の斜面の間に三角が段ごとに並ぶので、北西-南東（画面の中央の縦の線）で分ける（#232）
+    hill_corner = sw == ne == 0 and (se == 0) != (nw == 0)
+
     pix = [(0, 0, 0, 0)] * (CELL * CELL)
     for y in range(40, CELL):
         for x in range(CELL):
@@ -146,12 +150,18 @@ def lightmap(sw, se, ne, nw):
             if sw == se == ne == nw:
                 b = 134.0
             else:
-                u, v = solve_uv(x, y, h)
-                # 面は 2 枚の三角形（南西-北東の線で分ける）。三角形ごとに平らな陰にする（5bit の縞が出ないように）
-                if u + v < 1:
-                    gu, gv = ne - nw, sw - nw
-                else:
-                    gu, gv = se - sw, se - ne
+                # 面は 2 枚の三角形。三角形ごとに平らな陰にする（5bit の縞が出ないように）
+                if hill_corner:
+                    if x < 128:   # 北西・南西・南東の側（左の斜面と同じ明るさ）
+                        gu, gv = se - sw, sw - nw
+                    else:         # 北西・北東・南東の側（右の斜面と同じ明るさ）
+                        gu, gv = ne - nw, se - ne
+                else:             # 南西-北東の線で分ける
+                    u, v = solve_uv(x, y, h)
+                    if u + v < 1:
+                        gu, gv = ne - nw, sw - nw
+                    else:
+                        gu, gv = se - sw, se - ne
                 b = 134.0 + 26.0 * (gu - gv)
             b = max(90, min(205, b))
             pix[y * CELL + x] = rgba(b, b, b)

@@ -44,6 +44,27 @@ class ClimateTextureTest(unittest.TestCase):
                 self.assertEqual(period_problems(sheet.crop((i * CELL, 0, (i + 1) * CELL, CELL))), [])
 
 
+class HillCornerLightTest(unittest.TestCase):
+    """丘の奥と手前の角（LightTexture の 3・27・6・54）は、左半分が左の角、右半分が右の角と同じ明るさ（#232）。
+
+    平らと同じ明るさ（134）が混ざると、左右の斜面の間に三角が段ごとに並んで見える。
+    """
+
+    @staticmethod
+    def greys(sheet, number, x0, x1):
+        x, y = number % 9 * CELL, number // 9 * CELL
+        return {p[0] for p in (sheet.getpixel((x + i, y + j)) for i in range(x0, x1) for j in range(CELL)) if p[3]}
+
+    def test_back_and_front_corners_continue_the_side_faces(self):
+        with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
+            sheet = f.convert("RGBA")
+        # (角の番号, 左の角の番号, 右の角の番号)。左右の角は升の全部が 1 つの明るさ
+        for corner, left, right in ((3, 9, 1), (27, 9, 1), (6, 18, 2), (54, 18, 2)):
+            with self.subTest(number=corner):
+                self.assertEqual(self.greys(sheet, corner, 0, 128), self.greys(sheet, left, 0, CELL))
+                self.assertEqual(self.greys(sheet, corner, 128, CELL), self.greys(sheet, right, 0, CELL))
+
+
 class CheckerSelfTest(unittest.TestCase):
     """検査そのものが、誤った入力で失敗することの確かめ。"""
 
