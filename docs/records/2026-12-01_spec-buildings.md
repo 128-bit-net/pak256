@@ -23,7 +23,7 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA256 の頭 `D2F1C2114088`）、`flat_
 | `kraftwerk` でない | 無し | 使う側 |
 | `kraftwerk` | 無し | 発電の側 |
 
-発電量・送電は見ていない。
+発電量・送電は見ていない。流し方は [power_plant.py](2026-12-01_spec-buildings-screens/power_plant.py)。
 
 ## `needs_ground` の対象（`docs/buildings.md` の「下の地面」にあった内容）
 
@@ -59,7 +59,7 @@ pak256 に無い物（記念物・観光名所・本社・拡張の建物の作�
 
 ## 組んだサイトの画面
 
-手元の `vitepress preview` を Edge の画面なしの撮影（幅 1280px）で撮った（ゲームの画面ではない）。長いページは上の方だけ。
+手元の `vitepress preview` を Edge の画面なしの撮影（幅 1280px）で撮った（ゲームの画面ではない）。
 
 ![建物](2026-12-01_spec-buildings-screens/1_building.png)
 
