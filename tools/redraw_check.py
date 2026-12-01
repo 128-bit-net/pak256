@@ -1,0 +1,183 @@
+"""描くスクリプトと make_sounds.py を全部流し直し、コミット済みの絵・表・dat・音と差が無いかを確かめる。
+
+使い方（リポジトリのどこからでも。Pillow が要る。1 分ほど）:
+    python -X utf8 tools/redraw_check.py
+
+- 全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
+- 差（変わった・増えた・消えたファイル）があれば全部挙げて、終了コード 1。絵と音は、中身（画素・音の列）まで
+  違うのか、ファイルのバイトだけが違うのかも出す。書き直されたファイルはそのまま残す（git diff で見る）。
+- スクリプトが失敗しても、残りは流してから終了コード 1。
+- 流す前から objects/・sound/ の .py 以外に変更があれば、何も流さずに終了コード 2。
+  描き方の直し（.py の変更）は、コミットしていなくても流せる。
+- objects/ の .py は、全部が下の SCRIPTS（流す）か LIBRARIES（読み込まれるだけ）に載っていること。
+  載っていないものがあれば、何も流さずに終了コード 2。
+
+site/figures/draw_spec_figures.py は流さない（出力はサイトの図で pak に入らず、文字の画素が書体で変わる）。
+"""
+import io
+import os
+import subprocess
+import sys
+import time
+import wave
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 流すスクリプト。描くスクリプトを足したら、ここに足す
+SCRIPTS = (
+    "objects/airport/draw_airport.py",
+    "objects/city/town_buildings/draw_buildings.py",
+    "objects/citycar/citycars/draw_citycars.py",
+    "objects/ground/temperate/draw_ground.py",
+    "objects/gui/draw_gui.py",
+    "objects/industry/coal_chain/draw_industry.py",
+    "objects/pedestrian/walkers/draw_pedestrians.py",
+    "objects/river/draw_river.py",
+    "objects/scenery/trees/draw_trees.py",
+    "objects/signal/rail_signal/draw_signal.py",
+    "objects/smoke/draw_smoke.py",
+    "objects/station/monorail_stops/draw_stops.py",
+    "objects/station/ports/draw_ports.py",
+    "objects/station/rail_stops/draw_stops.py",
+    "objects/station/road_stops/draw_stops.py",
+    "objects/station/tram_stops/draw_stops.py",
+    "objects/vehicle/air/draw_aircraft.py",
+    "objects/vehicle/monorail/draw_monorail.py",
+    "objects/vehicle/rail/draw_trains.py",
+    "objects/vehicle/road/draw_vehicles.py",
+    "objects/vehicle/road/sample_bus/draw_bus.py",
+    "objects/vehicle/tram/draw_tram.py",
+    "objects/vehicle/water/draw_ships.py",
+    "tools/make_sounds.py",
+)
+# ほかのスクリプトに読み込まれるだけで、単独では何も書かないもの
+LIBRARIES = (
+    "objects/gui/gui_icons.py",
+    "objects/gui/logo.py",
+)
+# スクリプトが書く場所
+OUTPUT_DIRS = ("objects", "sound")
+TIMEOUT = 600
+
+
+def unlisted(root, scripts=SCRIPTS, libraries=LIBRARIES):
+    """（一覧に無い objects/ の .py、一覧にあって実物が無いもの）。"""
+    found = set()
+    for dirpath, dirnames, filenames in os.walk(os.path.join(root, "objects")):
+        dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+        for name in filenames:
+            if name.endswith(".py"):
+                found.add(os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/"))
+    listed = set(scripts) | set(libraries)
+    missing = [p for p in listed if not os.path.isfile(os.path.join(root, p))]
+    return sorted(found - listed), sorted(missing)
+
+
+def git(root, *args):
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True)
+    if r.returncode != 0:
+        sys.exit(f"[redraw] git {args[0]} が失敗した: {r.stderr.decode('utf-8', 'replace').strip()}")
+    return r.stdout
+
+
+def changes(root):
+    """OUTPUT_DIRS の .py 以外の、コミットと違うファイル。[(状態 2 文字, パス), ...]"""
+    # --no-renames: 名前の変更は「消えた」と「増えた」に分けて出す
+    out = git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames", "--", *OUTPUT_DIRS)
+    found = []
+    for entry in out.decode("utf-8", "surrogateescape").split("\0"):
+        if entry and not entry.endswith(".py"):
+            found.append((entry[:2], entry[3:]))
+    return found
+
+
+def content(name, data):
+    """絵は画素、音は形式と音の列。ほかは None。"""
+    low = name.lower()
+    if low.endswith(".png"):
+        from PIL import Image
+        with Image.open(io.BytesIO(data)) as im:
+            return im.mode, im.size, im.convert("RGBA").tobytes()
+    if low.endswith(".wav"):
+        with wave.open(io.BytesIO(data), "rb") as w:
+            return w.getparams()[:3], w.readframes(w.getnframes())
+    return None
+
+
+def describe(root, status, path):
+    """差の 1 行。"""
+    if status == "??":
+        return f"増えた: {path}"
+    full = os.path.join(root, path)
+    if not os.path.exists(full):
+        return f"消えた: {path}"
+    note = ""
+    try:
+        with open(full, "rb") as f:
+            new = content(path, f.read())
+        if new is not None:
+            old = content(path, git(root, "show", f"HEAD:{path}"))
+            note = "（中身は同じで、バイトだけが違う）" if old == new else "（中身が違う）"
+    except (OSError, EOFError, SyntaxError, ValueError, wave.Error) as e:
+        note = f"（中身を読めない: {e}）"
+    return f"変わった: {path}{note}"
+
+
+def run_script(root, script):
+    """スクリプトを引数なしで流し、失敗したら出力を返す（成功は None）。"""
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    try:
+        r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, script)], cwd=root, env=env,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return f"{TIMEOUT} 秒で終わらない"
+    if r.returncode != 0:
+        return f"終了コード {r.returncode}\n{(r.stdout + r.stderr).rstrip()}"
+    return None
+
+
+def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES):
+    """終了コードを返す: 0 = 差が無い、1 = 差かスクリプトの失敗がある、2 = 流せない。"""
+    extra, missing = unlisted(root, scripts, libraries)
+    if extra or missing:
+        for p in extra:
+            print(f"[redraw] 一覧に無いスクリプト: {p}（tools/redraw_check.py の SCRIPTS か LIBRARIES に足す）")
+        for p in missing:
+            print(f"[redraw] 一覧にあるのに無い: {p}（tools/redraw_check.py の一覧から消すか直す）")
+        return 2
+    before = changes(root)
+    if before:
+        print("[redraw] 流す前から変更のあるファイルがあるので止めた。コミットするか戻してから流す:")
+        for status, path in before:
+            print(f"    {status} {path}")
+        return 2
+
+    failed = []
+    start = time.monotonic()
+    for script in scripts:
+        t = time.monotonic()
+        error = run_script(root, script)
+        print(f"[redraw] {script}: {'失敗' if error else '成功'}（{time.monotonic() - t:.1f} 秒）", flush=True)
+        if error:
+            failed.append(script)
+            print("\n".join("    " + ln for ln in error.splitlines()))
+    after = changes(root)
+    print(f"[redraw] {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
+
+    if after:
+        print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
+        for status, path in after:
+            print("    " + describe(root, status, path))
+    if failed:
+        print(f"[redraw] 失敗したスクリプトがある: {'・'.join(failed)}")
+    if after or failed:
+        return 1
+    print("[redraw] 差は無い")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        print(__doc__)
+        sys.exit(0 if sys.argv[1] in ("-h", "--help") else 2)
+    sys.exit(check())

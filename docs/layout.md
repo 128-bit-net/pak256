@@ -142,6 +142,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_game.py` | `game.py` の検査（ゲームは起動しない） |
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
+| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」） |
+| `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。`objects/` の `.py` が全部一覧に載っていることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `lint_config.py` | `config/` の設定ファイルの書き方の検査（本体が黙って捨てる誤りを見つける。検査は `test_lint_config.py`） |
 | `test_goods.py` | 本体が必ず求める貨物が表にあることの検査（[goods.md](goods.md)） |
@@ -154,6 +156,19 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `poc_upscale_pak128.py` | pak128 を 2 倍にする試し（concept の 4 章）。組む道具ではない |
 
 物をまたいで使う描画の道具は `tools/blender/` に置く（まだ無い）。
+
+## 全部を描き直して差を確かめる
+
+```
+python -X utf8 tools/redraw_check.py
+```
+
+描く道具を整理するときなど、「絵・表・音が 1 バイトも変わらない」ことを確かめる道具（[#255](https://github.com/128-bit-net/pak256/issues/255)）。2 分ほどかかる。
+
+- 描くスクリプトと `make_sounds.py` を引数なしで流し、`objects/`・`sound/` の `.py` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて失敗する。絵と音は、中身（画素・音の列）が違うのか、バイトだけが違うのかも出す。書き直されたファイルは残るので、`git diff` で見て、戻すときは `git restore` と、増えたファイルの削除で戻す。
+- 流す前から `objects/`・`sound/` の `.py` 以外に変更があれば、何も流さずに止まる。スクリプトの直しは、コミット前でも流せる。
+- **描くスクリプトを足したら、`redraw_check.py` の `SCRIPTS` に足す**（読み込まれるだけの物は `LIBRARIES`）。`objects/` の `.py` がどちらにも無いと、道具も `unittest`（CI）も失敗する。
+- サイトの図（`site/figures/draw_spec_figures.py`）は流さない（pak に入らず、文字の画素が環境の書体で変わる）。
 
 ## 組み方
 

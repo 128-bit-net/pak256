@@ -1,0 +1,155 @@
+"""redraw_check.py の検査。仮のリポジトリと小さいスクリプトで確かめる（本物の絵は描かない）。"""
+import contextlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import redraw_check as R  # noqa: E402
+
+# 引数なしで流すと、隣の a.yaml に TEXT を書くスクリプト
+WRITER = """import os
+TEXT = {text!r}
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), {name!r}), "w", newline="\\n") as f:
+    f.write(TEXT)
+"""
+SCRIPT = "objects/a/draw_a.py"
+SECOND = "objects/b/draw_b.py"
+
+
+class RealListTest(unittest.TestCase):
+    def test_every_script_is_listed(self):
+        # 描くスクリプトを足して一覧に足し忘れると、ここで落ちる
+        self.assertEqual(R.unlisted(R.ROOT), ([], []))
+
+    def test_sound_script_is_listed(self):
+        self.assertIn("tools/make_sounds.py", R.SCRIPTS)
+
+
+class TempRepo(unittest.TestCase):
+    """2 本のスクリプトと、その出力をコミットした仮のリポジトリ。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        self.git("init", "-q")
+        self.put(SCRIPT, WRITER.format(text="one\n", name="a.yaml"))
+        self.put("objects/a/a.yaml", "one\n")
+        self.put(SECOND, WRITER.format(text="two\n", name="b.yaml"))
+        self.put("objects/b/b.yaml", "two\n")
+        self.commit()
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false",
+                        *args], cwd=self.root, check=True, capture_output=True)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+
+    def put(self, rel, text):
+        path = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+
+
+class CheckTest(TempRepo):
+    def check(self, scripts=(SCRIPT, SECOND), libraries=()):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check(self.root, scripts, libraries)
+        return code, out.getvalue()
+
+    def test_same_output_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("差は無い", out)
+
+    def test_all_differences_are_listed(self):
+        # 変わった（コミットしていない .py の直しでも流せる）・増えた
+        self.put(SCRIPT, WRITER.format(text="changed\n", name="a.yaml"))
+        self.put(SECOND, WRITER.format(text="new\n", name="new.yaml"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/a/a.yaml", out)
+        self.assertIn("増えた: objects/b/new.yaml", out)
+
+    def test_deleted_output_is_listed(self):
+        self.put(SCRIPT, "import os\nos.remove(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'a.yaml'))\n")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("消えた: objects/a/a.yaml", out)
+
+    def test_dirty_before_stops_without_running(self):
+        self.put("objects/a/a.yaml", "edited by hand\n")
+        with mock.patch.object(R, "run_script") as run:
+            code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("流す前から変更のあるファイル", out)
+        self.assertIn("objects/a/a.yaml", out)
+        run.assert_not_called()
+
+    def test_untracked_before_stops(self):
+        self.put("sound/new.wav", "x")
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("sound/new.wav", out)
+
+    def test_unlisted_script_stops(self):
+        self.put("objects/c/anything.py", "")
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("一覧に無いスクリプト: objects/c/anything.py", out)
+
+    def test_library_is_not_run(self):
+        self.put("objects/c/lib.py", "raise SystemExit(1)\n")
+        self.commit()
+        code, out = self.check(libraries=("objects/c/lib.py",))
+        self.assertEqual(code, 0, out)
+
+    def test_listed_but_missing_stops(self):
+        code, out = self.check(scripts=(SCRIPT, SECOND, "objects/gone/draw_gone.py"))
+        self.assertEqual(code, 2, out)
+        self.assertIn("一覧にあるのに無い: objects/gone/draw_gone.py", out)
+
+    def test_failing_script_fails_and_the_rest_runs(self):
+        self.put(SCRIPT, "raise SystemExit('boom')\n")
+        self.put(SECOND, WRITER.format(text="changed\n", name="b.yaml"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("boom", out)
+        self.assertIn(f"失敗したスクリプトがある: {SCRIPT}", out)
+        self.assertIn("変わった: objects/b/b.yaml", out)
+
+
+class PictureTest(TempRepo):
+    """絵は、バイトだけの違いと画素の違いを分けて出す。"""
+
+    def png(self, color, level):
+        from PIL import Image
+        path = os.path.join(self.root, "objects/a/a.png")
+        Image.new("RGB", (8, 8), color).save(path, compress_level=level)
+
+    def describe(self, color, level):
+        self.png((1, 2, 3), 9)
+        self.commit()
+        self.png(color, level)
+        found = R.changes(self.root)
+        self.assertEqual([p for _, p in found], ["objects/a/a.png"])
+        return R.describe(self.root, *found[0])
+
+    def test_bytes_only(self):
+        self.assertIn("バイトだけが違う", self.describe((1, 2, 3), 0))
+
+    def test_pixels(self):
+        self.assertIn("中身が違う", self.describe((9, 2, 3), 9))
+
+
+if __name__ == "__main__":
+    unittest.main()
