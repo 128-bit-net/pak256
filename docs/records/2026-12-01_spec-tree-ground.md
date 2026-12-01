@@ -31,7 +31,7 @@ OTRP は fork の作業ツリー（ブランチ `feature/script-save`）を読�
 
 ## ゲームの画面
 
-- 本体: `sim-WinGDI64-OTRPv64.exe`（SHA256 の頭 `d2f1c2114088`）。`flat_512_left_v64` の写し、pak は `tools/build.py` で組んだ物と同梱の AMI。MCP のポートは 47900〜47902。
+- 本体: `sim-WinGDI64-OTRPv64.exe`（SHA256 の頭 `d2f1c2114088`）。`flat_512_left_v64` の写し、pak は `tools/build.py` で組んだ物と同梱の AMI。MCP のポートは 47900〜47903。
 - 地図は左側通行なので、設定の窓で `drive_left=0` に切り替え、開き直したチェックと `settings.get_drive_on_left`（`false`）で確かめてから撮った。
 - 撮影は [shoot.py](2026-12-01_spec-tree-ground-screens/shoot.py)、切り出しは [crop.py](2026-12-01_spec-tree-ground-screens/crop.py)。名札は `show_names = 0` で消した。
 - 11-27 までの画像とは比べていない。
@@ -46,13 +46,17 @@ OTRP は fork の作業ツリー（ブランチ `feature/script-save`）を読�
 | 北極の森（トウヒ） | 同上 | 233 本。7 月でも雪の絵 |
 | 岩の気候 | （画像なし） | 森の道具で 0 本 |
 | 水の気候 | （画像なし） | 撮っていない |
+| ツンドラの冬（トウヒ） | （画像なし。撮って見た） | 雪の載った絵 |
+| 地中海・熱帯・砂漠の冬 | （画像なし。撮って見た） | 夏と同じ絵（`seasons=2`） |
 | 雪線の上の温帯の台地 | `tree-screen-snow` | 7 月でも雪の絵 |
 | 育ちの段 | `tree-screen-grow` | 樹齢 12・72・144・204 か月で `age` 0・1・2・3 の絵。`age` 4（48 年〜）は撮っていない |
 | 7 気候の平地と境 | `ground-screen-climates` | 隙間・継ぎ目のずれなし |
-| 1 段・2 段の坂 | `ground-screen-slopes` | 同上 |
+| 1 段の坂 | `ground-screen-slopes` の左 | 同上 |
+| 2 段の坂（1 升で 2 段） | `ground-screen-slopes` の右、雪線の台地 | 坂の番号が 24・56（2 段）。同上 |
 | 水と海岸（温帯・砂漠の湖） | `ground-screen-coast` | 同上 |
 | 高さで決まる雪線 | `ground-screen-snowline` | 14 段の台地。草地、高さで決まる気候の帯、雪の順になった。台地の北と南の角には三角の段が並ぶ（地形の形か本体の描き方かは確かめていない） |
 | 壁と柵 | `ground-screen-walls` | 継ぎ目のずれなし |
+| 地図の端（`Outside`）・水の動き・`Basement`・`Marker`・`Borders` | （画像なし） | 撮っていない |
 
 森の本数は、14×14 の区画 1 つの数。
 
@@ -81,4 +85,4 @@ OTRP は fork の作業ツリー（ブランチ `feature/script-save`）を読�
 - ページの dat の例をゲームで動かすこと。
 - 地面をアドオンで差し替えること。
 - `age` 4、若木が増えること、枯れること、雪線の 1 段下の木、512 のセルの木。
-- `Basement`・`Marker`・`Borders` の今の版の画面。
+- `Basement`・`Marker`・`Borders`・地図の端の今の版の画面と、水の動き。

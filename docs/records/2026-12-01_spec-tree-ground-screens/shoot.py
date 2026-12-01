@@ -9,7 +9,9 @@ MCP のクライアントは環境変数 MCP_CLIENT（docs/game-check.md）。�
 
 trees: 気候ごとの区画に森を作り、区画ごとの木の名前と本数を数え、4 季節を撮る。1 升に 1 本ずつ植えた木の
        並びを、樹齢が 0・6・12・17 年の夏に撮る（育ちの段の切り替わり）。
-ground: 2026-11-26 の気候の地面の地形（terrain.nut）に、雪線を超える台地と壁を足して撮る。
+ground: 2026-11-26 の気候の地面の地形（terrain.nut）に、雪線を超える台地と壁を足して撮る。terrain.nut の丘は 1 段の坂だけ
+        （「2 段の丘」は 1 段の坂の輪が 2 重）。
+double: 1 升で 2 段上がる坂の丘を作り、坂の番号を読んで撮る。雪線の台地の坂の番号も読む。
 出力の log.txt に、設定の値・区画ごとの木の数・樹齢を書く。
 """
 import os
@@ -194,10 +196,27 @@ def ground(g):
     shot(g, 62, 102, "walls")
 
 
+def slopes_on_row(g, x1, x2, y):
+    """y の行の x1..x2 の升の坂の番号（南西 + 3×南東 + 9×北東 + 27×北西）。平らでない物だけ返す。"""
+    return g.sq(f'local r = ""; for (local x = {x1}; x <= {x2}; x++) {{ local s = square_x(x, {y}).get_ground_tile().get_slope(); '
+                'if (s) r += x + ":" + s + " " } return r')
+
+
+def double(g):
+    """1 升で 2 段上がる坂: 同じ矩形を 2 回持ち上げる（2026-11-25 の terrain_all.nut の丘 2 と同じ）。上は砂漠に塗る。"""
+    g.wait_month(6)
+    raise_plateau(g, 200, 140, 207, 147, 2)
+    g.climate(200, 140, 206, 146, 1, z=2, timeout=120)
+    log("2 段の丘の坂 y=143:", slopes_on_row(g, 194, 214, 143))
+    shot(g, 200, 143, "slope_double", z=1)
+    raise_plateau(g, 40, 140, 56, 156, 14)
+    log("雪線の台地の坂 y=148:", slopes_on_row(g, 20, 76, 148))
+
+
 with Game(env, "flat_512_left_v64", port, work=os.path.join(out, "_w"), simuconf_extra=["show_names = 0"]) as g:
     g.wait_month(6)
     right_hand(g)
-    {"trees": trees, "ground": ground}[mode](g)
+    {"trees": trees, "ground": ground, "double": double}[mode](g)
     log("done")
     if g.left_over:
         sys.exit(1)
