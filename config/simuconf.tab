@@ -55,6 +55,9 @@ no_routing_over_overcrowded = 0
 
 drive_left = 0
 
+# 信号は進む向きの右に立てる（道路の右側通行にそろえる。docs/signals.md）。1 にすると線路の信号が左に移る。
+signals_on_left = 0
+
 # 初めの街どうしをつなぐ道路の最大の長さ。
 intercity_road_length = 6000
 

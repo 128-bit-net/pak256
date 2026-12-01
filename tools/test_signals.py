@@ -2,6 +2,7 @@
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import glob
+import importlib.util
 import os
 import re
 import unittest
@@ -30,7 +31,7 @@ class SignalTest(unittest.TestCase):
             self.assertEqual(d["obj"], "roadsign", p)
             self.assertEqual(d["waytype"], "track", p)
             self.assertEqual(int(d["is_signal"]), 1, p)
-            self.assertEqual(int(d["offset_left"]), 0, f"{p}: offset_left は 0（絵は最初から左に描いてある）")
+            self.assertEqual(int(d["offset_left"]), 6, f"{p}: offset_left は 6（絵は右に描き、信号を左に立てる地図で反対の脇へ移す）")
             self.assertEqual(sorted(d["image"]), list(range(STATES * DIRS)), f"{p}: 絵が 状態 × 向き の数にならない")
             sheet = os.path.join(os.path.dirname(p), key + ".png")
             with Image.open(sheet) as im:
@@ -77,6 +78,21 @@ class SignalTest(unittest.TestCase):
                 for state in range(STATES):
                     cells = [im.crop(((state * DIRS + i) * 256, 0, (state * DIRS + i) * 256 + 256, 256)).tobytes() for i in range(DIRS)]
                     self.assertEqual(len(set(cells)), DIRS, f"{key}: 状態 {state} の向き 4 つの絵が重なる")
+
+    def test_stands_on_the_right(self):
+        """絵は進む向きの右（n・e は手前の側、s・w は奥の側）。本体が n・e を車両の手前に描く順に合わせる（#221）。"""
+        path = os.path.join(ROOT, "objects", "signal", "rail_signal", "draw_signal.py")
+        spec = importlib.util.spec_from_file_location("draw_signal_under_test", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual({d[0]: d[3] for d in mod.DIRS}, {"n": True, "s": False, "w": False, "e": True})
+
+    def test_traffic_side_defaults(self):
+        """pak の既定は右側通行で、信号も右（#221）。行が無いと、本体や利用者の値のままになる。"""
+        with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
+            text = f.read()
+        for key in ("drive_left", "signals_on_left"):
+            self.assertEqual(re.findall(r"(?m)^\s*%s\s*=\s*(\d+)" % key, text), ["0"], key)
 
     def test_menuconf_removal_tool(self):
         """信号の撤去（general_tool[46]）の定義と、線路のツールバーの並びがある。"""
