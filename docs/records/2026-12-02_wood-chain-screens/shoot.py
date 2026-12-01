@@ -160,7 +160,7 @@ def close_ups(g, ox, name):
         if size == 3:
             jump(g, ox + x + 1, OY + y + 1, 3)
             g.capture(f)
-            crop(f, (496, 250, 1296, 756))
+            crop(f, (496, 274, 1296, 780))
         else:
             # 2x2 の足跡の中心は、原点のタイルの中心から 64px 下
             jump(g, ox + x, OY + y, 3)
@@ -181,6 +181,57 @@ def windows(g):
         crop(f, window_box(g))
         files.append(f)
     join(files, path("windows"), 4)
+    g.sq("gui.close_all_windows(); return 1")
+
+
+def windows_open(g):
+    """開いている窓の (左, 上, 幅, 高さ) の並び。"""
+    got = g.sq('local r=""; foreach (w in gui.get_windows()) r+=w.bounds.x+","+w.bounds.y+","+w.bounds.w+","+w.bounds.h+";"; return r')
+    return [tuple(int(v) for v in item.split(",")) for item in got.split(";") if item]
+
+
+def open_factory(g, x, y, number):
+    """(x, y) の産業を、開いている窓に隠れない位置に出して押す。押した後に窓が number 個になったことを見る。"""
+    boxes = windows_open(g)
+    for shift in (0, 2, -2, 3):  # 飛ぶ先を斜めにずらすと、産業は画面の横に 256px ずつ動く
+        px = 896 - shift * 256
+        if not any(wx - 20 <= px <= wx + w + 20 and wy - 20 <= 575 <= wy + h + 20 for wx, wy, w, h in boxes):
+            break
+    else:
+        raise RuntimeError(f"窓に隠れない位置が無い: {boxes}")
+    g.sq(f"gui.jump({at(x + shift, y - shift)}); return 1")
+    time.sleep(1.5)
+    g.sq(f"gui.click({px},575); return 1")
+    time.sleep(1.5)
+    if len(windows_open(g)) != number:
+        raise RuntimeError(f"({x},{y}) の窓が開かない: {windows_open(g)}")
+
+
+def link_lines(g):
+    """地図の窓に、つながりの線を出して撮る。本体は、開いている産業の窓の供給元（赤）と需要先（白）の線を引く。
+
+    名札が線を隠さないように、この画像用の連鎖は斜めに離して置く。
+    """
+    spots = [(60, 200), (76, 216), (92, 232), (108, 248)]
+    code = ['local pl=player_x(0); local s="";']
+    for (name, _, _, _, _), (x, y) in zip(FACTORIES, spots):
+        code.append(f's+=command_x(tool_build_factory).work(pl, {at(x, y)}, "0050,{name}")+" ";')
+    for a, b in zip(spots, spots[1:]):
+        code.append(f's+=command_x(tool_link_factory).work(pl, {at(*a)}, {at(*b)}, "")+" ";')
+    print("far:", g.sq(" ".join(code) + " return s", timeout=60))
+    g.settle(30)
+    # 製材所の窓と家具工場の窓で、3 本の線がそろう
+    g.sq("gui.set_zoom(3); gui.close_all_windows(); return 1")
+    for number, (x, y) in enumerate((spots[1], spots[2]), 1):
+        open_factory(g, x, y, number)
+    g.sq("gui.open_dialog_tool(2); return 1")
+    time.sleep(2)
+    x, y, right, _ = window_box(g)
+    for _ in range(4):  # 拡大の右向きの矢印。1:1 から 5:1 にする（4 つが窓に収まる）
+        g.sq(f"gui.click({x + 92},{y + 67}); return 1")
+        time.sleep(1)
+    g.capture(path("links"))
+    crop(path("links"), (x, y, right, y + 442))
     g.sq("gui.close_all_windows(); return 1")
 
 
@@ -273,6 +324,7 @@ with Game(args.env, SAVE, args.port, extra_paks=[test_pak()], simuconf_extra=["s
     close_ups(g, SUMMER, "closeup_summer")
     close_ups(g, SNOW, "closeup_snow")
     windows(g)
+    link_lines(g)
     trucks(g)
     run_chain(g)
     running(g)
