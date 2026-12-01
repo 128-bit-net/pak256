@@ -1,7 +1,7 @@
 """AMI の物の名前の訳が日本語と英語で出ることを確かめる（#219）。MIT License。
 
 使い方（リポジトリの直下で）:
-    python -X utf8 docs/records/2026-11-27_ami219-screens/names.py <本体の検証環境> <MCP のポート> <配布の zip を展開した pak256/> <出力のフォルダ> <ja|en>
+    python -X utf8 docs/records/2026-12-01_ami219-screens/names.py <本体の検証環境> <MCP のポート> <配布の zip を展開した pak256/> <出力のフォルダ> <ja|en>
 pak256/text/ の *.ami.tab の名前の全部を translate() で引き、訳が返ることを確かめる。道路の情報窓と名所の窓も撮る。
 標識の情報窓は本体が「道路標識」とだけ出すので、標識の名前は translate() の結果（出力）で見る。
 言語は起動の -lang を差し替える（game.py は ja に固定。検証環境の font/ には英語の選択に要る Prop-Latin1.bdf が無く、言語の窓では選べない）。

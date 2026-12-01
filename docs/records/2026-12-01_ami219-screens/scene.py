@@ -1,8 +1,8 @@
-"""#219 の直し（AMI #393 路面軌道の架線の曲がりの柱・#394 リニアの行き止まりと車庫の側壁）の場面を敷き、拡大 3 で撮る。MIT License。
+"""#219 の場面（AMI #393 路面軌道の架線の曲がりの柱と、#413 で戻したリニアの行き止まりと車庫）を敷き、拡大 3 で撮る。MIT License。
 
 使い方（リポジトリの直下で）:
-    python -X utf8 docs/records/2026-11-27_ami219-screens/scene.py <本体の検証環境> <MCP のポート> <build のフォルダ> <出力のフォルダ>
-<build のフォルダ> は pak/ を持つフォルダ。前（alpha.9）と後（alpha.10）で同じ場所を撮る。
+    python -X utf8 docs/records/2026-12-01_ami219-screens/scene.py <本体の検証環境> <MCP のポート> <build のフォルダ> <出力のフォルダ>
+<build のフォルダ> は pak/ を持つフォルダ。前（alpha.9）と後（alpha.11）で同じ場所を撮る。
 """
 import os
 import sys

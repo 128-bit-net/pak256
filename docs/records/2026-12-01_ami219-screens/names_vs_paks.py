@@ -1,5 +1,5 @@
 """AMI の zip の pak の中の物の名前と、写した訳の名前を突き合わせる（#219）。MIT License。
-使い方（リポジトリの直下で。makeobj は PATH のもの）: python -X utf8 docs/records/2026-11-27_ami219-screens/names_vs_paks.py <AMI の 256 版の zip>"""
+使い方（リポジトリの直下で。makeobj は PATH のもの）: python -X utf8 docs/records/2026-12-01_ami219-screens/names_vs_paks.py <AMI の 256 版の zip>"""
 import os
 import sys
 
