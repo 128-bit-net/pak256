@@ -31,8 +31,10 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 | symbol | `BigLogo` | `sym_biglogo` | 192px × 4 | 読み込み中の大きなロゴ。意匠は `logo.py`（#78、記録は [records/2026-11-25_logo-screens.md](records/2026-11-25_logo-screens.md)）。文字は Pillow が同梱するフォントで描いて、絵に焼き込んである |
 | misc | `Construction` | `construction` | 256px | 縞の菱形 10 枚（色で番号を分ける） |
 | misc | `Sidewalk`・`TunnelTexture` | `sidewalk`・`tunnel_texture` | 256px | 坂ごとの地面（下の「坂の番号」） |
-| misc | `RibiArrow` | `ribi_arrow` | 256px | 矢印（番号 = 向き） |
+| misc | `RibiArrow` | `ribi_arrow` | 256px | 通れる向きごとの矢印（黄に濃い縁取り）。番号 = 向きの和、0 は空 |
 | misc | `PowerSource`・`PowerDest` | `power_source`・`power_dest` | 256px | 送電網の印の円。0 止まっている・1 動いている。冬の絵（2・3 番）は無い |
+
+通れる向きの矢印（`RibiArrow`）は、道の面に寝かせた形を、タイルの中心から辺の中点までの 0.20〜0.76 の所に向きごとに描き、番号の向きの分を重ねる（`draw_gui.py` の `RIBI_SHAPE`。[#237](https://github.com/128-bit-net/pak256/issues/237)、[記録](records/2026-12-02_ribi-arrow.md)）。検査は `test_gui.py` の `test_ribi_arrows`。
 
 本体が無くても動く物（`Mouse`・`ToolsBackground`・コンパス・`Happy` など）は、まだ描いていない。
 
