@@ -1,0 +1,147 @@
+# 産業
+
+炭鉱や発電所のような、貨物を作ったり使ったりする産業の作り方です。貨物は [貨物](./goods.md)、街の建物は [建物](./building.md) です。
+
+## 何が作れるか
+
+`obj=factory` の物です。建物の絵に、貨物の出し入れや電気の値を足した形です。
+
+| 例 | 出す物・受ける物 | pak256 の今の物 |
+|---|---|---|
+| 原料を出す産業 | 貨物を出す | 炭鉱（石炭を出す） |
+| 受ける産業・発電所 | 貨物を受ける。発電所は電気を作る | 石炭火力発電所（石炭を受ける） |
+
+![pak256 の炭鉱と石炭火力発電所](/spec/industry-chain.png)
+
+画面は OTRP の最新版、等倍です（2026-12-01）。絵はどれも仮です。
+
+## 大きさと基準点
+
+- 産業は **N × M タイル**で、26.4m の倍数の枠に収めます。pak256 の炭鉱は 2×2（52.8m 四方）、発電所は 3×3（79.2m 四方）で、産業ごとに 2×2〜3×3 を基本にします。
+- 街の建物のような 3×3 の上限はありません。4×4 と 6×6 の産業を道具で置けることを確かめています。地図を作るときの自動の配置では確かめていません。
+- 寸法は [縮尺と大きさ](./scale.md) で px にします。足元の位置の式は [建物](./building.md) の「足元の位置」と同じです。
+- **高い物（煙突・高炉・サイロなど）があるときは 512 のセルに描きます**（決定: 2026-11-25）。足跡は変えません。pak256 の発電所の煙突 28m は 256 のセルに収めた仮の高さで、実物は 100m 前後です。
+- **1 つの産業のセルの大きさは 1 つです。** 512 にするときは `cell_size=512` を書き、全部のタイルを 512 のセルのシートに並べて、全部の画像に位置合わせ `,-128,-128` を付けます。低いタイルは、256 の絵を 512 のセルの真ん中に置けば、256 で組んだ物と同じ pak になります（[タイルとセル](./tile-and-cell.md)）。
+
+## 絵
+
+### 大きい物の絵
+
+2 タイル以上の産業は、**タイルごとに 1 枚**のセルを描きます。タイル (x, y) は、x が右下の向き、y が左下の向きで、(0, 0) が一番上（奥）です。pak256 は、PNG の**列を x、行を y** にします。
+
+![2×2 の産業のタイルの位置と、PNG の行と列](/spec/industry-sheet.png)
+
+- 1 つの物は、メートルの座標で並べてから、タイルごとに**そのタイルの上に立つ部分だけ**を描きます。壁は壁の端があるタイル、屋根はタイルの範囲で切ります。タイルの継ぎ目に薄い線が見えることがあります。
+- 向きは **1 通り**（`backimage[0]` だけ）でかまいません。足跡が正方形なら、回しても足跡は変わりません。向きが複数の産業は**未定**です。
+
+### 層・地面・季節
+
+- `backimage` は車両の奥、`frontimage` は手前です。pak256 の産業は `backimage` だけです。
+- 地面を含めない絵には、**`needs_ground=1` を書きます**。書かないと、下の地面が描かれません。
+- 冬の絵の持ち方は [建物](./building.md) の「季節」と同じです。pak256 の今の産業は冬の絵を持ちません。
+
+### 煙
+
+産業の煙突から煙を出せます。`smoke` に煙の物の `name` を書き、`smoketile[0]`（煙を出すタイル）・`smokeoffset[0]`（セルの左上からのずれ。単位はタイル幅の 1/64、256 のタイルで 4px）・`smokeuplift`（昇る速さ）・`smokelifetime`（寿命のミリ秒）を足します。添字の無い `smoketile`・`smokeoffset` は古い形なので使わないでください。煙の物の作り方は、煙と音のページを足すまで [煙の文書](https://github.com/128-bit-net/pak256/blob/main/docs/smoke.md) にあります。街の建物に煙は付けられません。
+
+## dat のキー
+
+建物と共通のキー（`dims`・`backimage`・`needs_ground`・`intro_year` など）は [建物](./building.md) を見てください。産業で足すキー:
+
+| キー | 内容 | 省いたとき |
+|---|---|---|
+| `location` | 置く場所。`land`（陸）・`water`・`city`・`shore`・`river`・`forest` | `land` |
+| `mapcolor` | 地図の窓の色（パレットの番号） | **省けません**（makeobj が止まります） |
+| `distributionweight` | 同じ役の産業どうしの選ばれやすさ | 1 |
+| `productivity` | 基本の生産量 | 10 |
+| `range` | 生産量に足す乱数の幅（0 から `range`−1） | 10 |
+| `outputgood[番号]` | 出す貨物の `name` | 出さない |
+| `outputcapacity[番号]` | 蓄えられる量。**11 以上**（足りないと makeobj が誤りを出します） | |
+| `outputfactor[番号]` | 出す割合（%） | 100 |
+| `inputgood[番号]` | 受ける貨物の `name` | 受けない |
+| `inputcapacity[番号]` | 蓄えられる量 | |
+| `inputsupplier[番号]` | 地図を作るときの供給元の数。0 は消費量から決まる | 0 |
+| `inputfactor[番号]` | 生産量に対して使う割合（%） | 100 |
+| `electricity_amount` | 使う電気の量（発電所では作る量） | 本体の既定 |
+| `electricity_boost` | 電気が来たときの生産の増え（1000 分の 1） | 1000 |
+| `electricity_producer` | `1` は発電所、`0` は発電所でない | 名前で決まる（下の「本体の動きの注意」） |
+| `passenger_demand`・`mail_demand` | 旅客・郵便の需要 | 本体の既定 |
+| `passenger_boost`・`mail_boost` | 旅客・郵便が着いたときの生産の増え（1000 分の 1） | 0 |
+| `sound`・`sound_interval` | 生産の音と、次に鳴るまでの時間（ミリ秒）。`sound` を書くときは `sound_interval` も書く（[音の文書](https://github.com/128-bit-net/pak256/blob/main/docs/sound.md)） | 無音 |
+
+数の目安は**未定**です。pak256 の今の値は、pak128 の炭鉱と発電所の値に寄せた仮の物です。
+
+### 例: 炭鉱（2×2）
+
+画像 `mine.png` が 2 列 × 2 行の形です。
+
+```
+obj=factory
+name=example_coal_mine
+copyright=あなたの名前
+location=land
+mapcolor=176
+distributionweight=1
+outputgood[0]=Kohle
+outputcapacity[0]=300
+productivity=80
+range=50
+electricity_amount=150
+electricity_boost=800
+passenger_demand=20
+passenger_boost=500
+mail_demand=0
+mail_boost=0
+needs_ground=1
+intro_year=1900
+dims=2,2
+backimage[0][0][0][0][0]=mine.0.0
+backimage[0][0][1][0][0]=mine.0.1
+backimage[0][1][0][0][0]=mine.1.0
+backimage[0][1][1][0][0]=mine.1.1
+```
+
+### 例: 発電所（1×1）
+
+```
+obj=factory
+name=example_power_station
+copyright=あなたの名前
+location=land
+mapcolor=131
+distributionweight=2
+inputgood[0]=Kohle
+inputcapacity[0]=8000
+inputsupplier[0]=0
+inputfactor[0]=50
+productivity=600
+range=40
+electricity_producer=1
+electricity_amount=800
+needs_ground=1
+intro_year=1900
+dims=1,1
+backimage[0][0][0][0][0]=station.0.0
+```
+
+## 本体の動きの注意
+
+- **発電所の指定**: `electricity_producer=1` の産業は発電所になり、`0` はなりません。キーを書かないと、**名前が `kraftwerk` か `Power Plant` で終わる**ものが発電所と見なされます。pak256 の発電所（`pak256_coal_kraftwerk`）は、キーを書かず名前で決めています。
+- **名前と保存データ**: 保存データは産業を `name` で指します。配った後は変えないでください。名前で発電所を決めている物は、名前を変えると発電所でなくなります。
+- **煙と音は生産があるときだけ**出ます。材料が届かない産業は出しません。
+- **貨物**: `outputgood`・`inputgood` の貨物は、ゲームに読み込まれる物の中に無ければなりません（アドオンの産業は pak256 の `Kohle` を指せます）。
+
+## この pak の値の例
+
+仮の値で、参考です（合わせる必要はありません）。
+
+- [炭鉱と発電所の値](https://github.com/128-bit-net/pak256/blob/main/docs/industry.md#%E5%80%A4)
+
+## 確かめていないこと
+
+- 本家の Simutrans。
+- 上の dat の例をゲームで動かすこと。
+- `location` が `land` でない産業、畑（`fields`）、向きが複数の産業。
+- 地図を作るときの自動の配置と、炭鉱の数。
+- 512 のセルの産業を置いた画面。
+- 産業の冬の絵。

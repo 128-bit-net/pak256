@@ -4,16 +4,7 @@
 
 ## 本体が街を作るのに要る建物（OTRP の fork のコードで確かめた）
 
-| 種類 | dat の `type` | 要るか | 理由（本体のコード） |
-|---|---|---|---|
-| 役場 | `tow` | **要る** | 無いと地図に街を置けない。`stadt_t::random_place` は、役場を建てられる気候（`hausbauer_t::get_special(0, townhall, …)`）にだけ街を置く。街の最初の役場は住民 0 のときの物（`build_time=0`。本体は `get_extra() == 住民数` の物を探す。`build_time` が `get_extra()` になる）。 |
-| 住宅 | `res` | **要る** | 家の規則（`cityrules.tab`）が置く先は、`hausbauer_t::get_residential`。 |
-| 商業 | `com` | 要らない（無いと街は住宅だけになる） | 無くても街は建つ。#103 で 3 種を足した。 |
-| 工業 | `ind` | 要らない（同上） | 同上。#103 で 3 種を足した。 |
-| 記念物 | `mon` | 要らない | 無くても動く（`check_bau_spezial` が見つからなければ何もしない）。 |
-| 本社 | `hq` | 要らない | プレイヤーの本社の物。#8 の範囲外。 |
-
-建物の大きさは、街の建物（`res`・`com`・`ind`）が最大 3x3 まで（`hausbauer_t::successfully_loaded`）。役場は大きさの制限が無い。
+サイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「何が作れるか」と「本体の動きの注意」。本体のコードの読みは [記録](records/2026-12-01_spec-buildings.md)。pak256 は記念物（`mon`）と本社（`hq`）を持たない。
 
 ## 種類
 
@@ -37,17 +28,15 @@
 
 ## 街の成長との合わせ（商業・工業）
 
-`cityrules.tab` は置く場所の形だけを決め、住宅・商業・工業のどれを建てるかは本体が `level` と周りの建物（`res_near_*` など）で選ぶ。`cityrules.tab` は変えずに、`com`・`ind` の建物を足しただけで街に建つ。種類ごとの数は [記録 #103](records/2026-11-26_town-commerce.md)。
+`cityrules.tab` は変えずに、`com`・`ind` の建物を足しただけで街に建つ（本体の選び方はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「本体の動きの注意」）。種類ごとの数は [記録 #103](records/2026-11-26_town-commerce.md)。
 
 ## 下の地面（`needs_ground`）
 
-**街の建物の表には `needs_ground: 1` を書く**（[#126](https://github.com/128-bit-net/pak256/issues/126)）。本体は、`needs_ground` の無い建物の下の地面を描かない（`gebaeude_t::calc_image` が、建物の基礎の升の地面の絵を空にする）。絵に地面を含める作りの pak のための決まりで、pak256 の建物の絵は地面を持たないので、忘れると升に何も描かれず、スクロールすると前の画面が残る。本体に描かせる地面は、気候と雪に合わせて変わる。
-
-要るのは、本体が基礎の升（`fundament_t`）に作り替えて建てる物。本体の `hausbauer_t::build` を通る物で、街の建物・役場・産業・記念物などと、道から離して置く停留所の拡張の建物（`type: extension`。`tool_station_building_aux`）が当たる。港（表の `type` が `habour`・`dock`。本体の `dock`・`flat_dock`）と水の升に置く物は、`hausbauer_t::build` でも今ある升に載せるだけなので当たらない（検査も除く。[#154](https://github.com/128-bit-net/pak256/issues/154) の桟橋・岸壁で、下の地面が描かれることを画面で見た）。道の上に建てる停留所・駅・車庫は、今ある道の升に載せるだけ（`build_station_extension_depot_with_complete_layout_bits`）で基礎の升にならないので、地面は道の升の物がそのまま描かれ、要らない（コードを読んだ判断。AMI の車庫と操車場は `needs_ground=1` を持つ）。`tools/test_needs_ground.py` が表を検査する（[記録](records/2026-11-26_building-ground.md)）。
+**街の建物の表には `needs_ground: 1` を書く**（[#126](https://github.com/128-bit-net/pak256/issues/126)）。決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「下の地面」。`tools/test_needs_ground.py` が表を検査する。どの物が対象か（港と水の升の物を除くなど）の本体のコードの読みは [記録](records/2026-11-26_building-ground.md) と [#208 の記録](records/2026-12-01_spec-buildings.md)。
 
 ## 季節の絵（冬）
 
-本体は、建物の絵が 4 枚のとき、月で夏・秋・冬・春（`backimage[…][季節]` の添字 0〜3）を選び、雪線の上と雪の気候では 2（冬）を使う（`gebaeude_t::calc_image` の `effective_season`）。絵が **2 枚だと月の冬には使われず**、雪線の上・雪の気候だけで使われる。冬の月に雪の絵を出すため 4 枚にし、秋と春は夏と同じ絵を指す（PNG は夏と冬の 2 枚並びで、dat の添字 0・1・3 が左、2 が右）。冬の絵は屋根を雪の色にした物で、`draw_buildings.py` が `SNOW` を立てて同じ絵を描き直す。壁と窓はそのまま。添字の並びは `tools/test_town_buildings.py` が検査する。
+決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「季節」。PNG は夏と冬の 2 枚並びで、dat の添字 0・1・3 が左、2 が右。冬の絵は屋根を雪の色にした物で、`draw_buildings.py` が `SNOW` を立てて同じ絵を描き直す。壁と窓はそのまま。添字の並びは `tools/test_town_buildings.py` が検査する。
 
 ## 縮尺
 
@@ -55,7 +44,7 @@
 
 ## 絵の形
 
-- 256px のセル 2 枚（夏・冬。512×256 の 1 行、セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式は [standards.md](standards.md) の 5 章（`draw_buildings.py` の `P()`）。
+- 256px のセル 2 枚（夏・冬。512×256 の 1 行、セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「足元の位置」（`draw_buildings.py` の `P()`）。
 - `draw_buildings.py`（MIT）が PNG と表（`.yaml`）を書き出す。書き出した物もコミットしてある。作り直すとき: `python -X utf8 objects/city/town_buildings/draw_buildings.py`（Pillow だけで動く）。
 - 光は左上から。左下を向く面を明るく、右下を向く面を暗くした。色は makeobj が別の意味に読む色を避ける（`draw_trees.py` と同じ表）。
 - 影は描いていない。

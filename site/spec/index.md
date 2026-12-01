@@ -30,8 +30,11 @@ pak256.LongScale は α 版で、仕様は変わることがあります。
 - [船・港](./ship.md): 船・桟橋・岸壁・運河の船着き場
 - [飛行機・空港](./air.md): 飛行機・滑走路・誘導路・空港の駅・格納庫
 - [川](./river.md): 地図の地形になる川
+- [建物](./building.md): 住宅・商業・工業と役場
+- [産業](./industry.md): 炭鉱・発電所のような産業
+- [貨物](./goods.md): 産業と車両が扱う貨物
 
-ほかの種類（建物・産業など）のページは順に足します。まだ無い種類は、[大きさの規格](https://github.com/128-bit-net/pak256/blob/main/docs/standards.md) と [docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書を見てください。
+ほかの種類（木など）のページは順に足します。まだ無い種類は、[大きさの規格](https://github.com/128-bit-net/pak256/blob/main/docs/standards.md) と [docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書を見てください。
 
 ## 決まりと手本の値
 
