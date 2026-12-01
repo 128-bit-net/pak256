@@ -89,7 +89,7 @@ image[nw]=walker.0.7
 
 ## 確かめていないこと
 
-- 本家の Simutrans、右側通行の地図。
+- 本家の Simutrans。
 - 上の dat の例をゲームで動かすこと。
 - 動きの付いた歩行者。
 - `ami_road_local` 以外の道路の種類の路肩。

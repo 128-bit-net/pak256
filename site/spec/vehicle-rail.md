@@ -168,7 +168,8 @@ emptyimage[nw]=tramcar.0.7
 
 ## 確かめていないこと
 
-- 本家の Simutrans、右側通行。
+- 本家の Simutrans。
+- 右側通行の地図の、気動車とモノレールの車両の見え方（路面電車は直線の 4 方向などを確かめました。車庫の出入りは一部だけです。[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-01_right-hand.md)）。
 - 上の dat の例をゲームで動かすこと。
 - 4 方向だけの絵の車両の見え方と、前後で形が違う車両が終点で折り返した見え方。
 - 画面で縦向きの斜めと、分岐のタイルで斜めになる瞬間の見え方（直線・90° の曲がり・横向きの斜め・分岐・1 段と 2 段の坂は、主に列車で撮りました。[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-11-27_standards-8-2.md)）。
