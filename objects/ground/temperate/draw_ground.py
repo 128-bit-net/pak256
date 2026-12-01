@@ -118,6 +118,11 @@ def from_pixels(pix):
 
 # ---------------------------------------------------------------- 光の絵（LightTexture）
 
+FLAT_LIGHT = 134    # 平らな地面の明るさ（本体の掛け算で、模様の色がそのまま出る）
+SHADE_STEP = 26     # 陰の面が、傾き 1 ごとに暗くなる量（108・90）
+LIT_STEP = 13       # 光の当たる面が、傾き 1 ごとに明るくなる量（147・160）。陰と同じ 26 だと雪が真っ白になる（#233）
+
+
 def solve_uv(x, y, hfunc):
     """画素 (x, y) の地面の点 (u, v)（u は北西→北東、v は北西→南西、0..1）を求める。"""
     d = (x + 0.5 - 128) / 128.0
@@ -138,9 +143,10 @@ def lightmap(sw, se, ne, nw):
     def h(u, v):
         return nw * (1 - u) * (1 - v) + ne * u * (1 - v) + sw * (1 - u) * v + se * u * v
 
-    # 丘の奥の角（南東だけ上げた 3・6）と手前の角（北西だけ上げた 27・54）。南西-北東で分けると 2 枚とも
-    # 平らと同じ明るさになり、左右の斜面の間に三角が段ごとに並ぶので、北西-南東（画面の中央の縦の線）で分ける（#232）
-    hill_corner = sw == ne == 0 and (se == 0) != (nw == 0)
+    # 丘と凹みの、奥と手前の角。南西と北東が同じ高さで、南東か北西の片方だけが違う形: 丘は 3・6・27・54（1 隅だけ
+    # 上げた形。#232）、凹みは 13・26・37・74（1 隅だけ下げた形。#233）。南西-北東で分けると 2 面とも平らと同じ
+    # 明るさになり、左右の斜面の間に三角が段ごとに並ぶので、北西-南東（画面の中央の縦の線）で分ける
+    corner = sw == ne and (se == sw) != (nw == sw)
 
     pix = [(0, 0, 0, 0)] * (CELL * CELL)
     for y in range(40, CELL):
@@ -148,10 +154,10 @@ def lightmap(sw, se, ne, nw):
             if not covered(spans, x, y):
                 continue
             if sw == se == ne == nw:
-                b = 134.0
+                b = FLAT_LIGHT
             else:
                 # 面は 2 枚の三角形。三角形ごとに平らな陰にする（5bit の縞が出ないように）
-                if hill_corner:
+                if corner:
                     if x < 128:   # 北西・南西・南東の側（左の斜面と同じ明るさ）
                         gu, gv = se - sw, sw - nw
                     else:         # 北西・北東・南東の側（右の斜面と同じ明るさ）
@@ -162,7 +168,8 @@ def lightmap(sw, se, ne, nw):
                         gu, gv = ne - nw, sw - nw
                     else:
                         gu, gv = se - sw, se - ne
-                b = 134.0 + 26.0 * (gu - gv)
+                tilt = gu - gv      # 正は光の当たる面、負は陰の面
+                b = FLAT_LIGHT + (LIT_STEP if tilt > 0 else SHADE_STEP) * tilt
             b = max(90, min(205, b))
             pix[y * CELL + x] = rgba(b, b, b)
     return from_pixels(pix)
@@ -297,18 +304,22 @@ def tex_rocky(x, y, seed):
     return [c * grain(x, y, seed, 0.08) for c in col]
 
 
+SNOW_LEVEL = 0.92   # 雪の模様全体の明るさ。光の当たる坂の面（LIT_STEP）で真っ白にならない上限に抑える（#233）
+
+
 def tex_arctic(x, y, seed):
     """雪原。ゆるい吹きだまりの青い影と、きらめく粒。"""
     a, b = warp(*lattice(x, y), seed)
     n = fbm(a, b, seed, ((2, 0.5), (4, 0.3), (8, 0.2)))
-    # 明るさに余裕を残す（坂の明るい面は光の絵で明るくなるので、白く飛ばない上限にする）
     col = mix((190, 204, 226), (228, 236, 248), (n - 0.25) * 1.9)
     r = 0.5 + 0.5 * math.sin(2 * math.pi * (3 * (a - b) + 3 * n))
     col = mix(col, (172, 190, 218), 0.25 * r)
     f = _hash((x + 2 * y) % 256, (x - 2 * y) % 256, seed + 9)
     if f > 0.985:
-        return (240, 244, 252)
-    return [c * (0.97 + 0.06 * f) for c in col]
+        col, shine = (240, 244, 252), 1.0
+    else:
+        shine = 0.97 + 0.06 * f
+    return [c * shine * SNOW_LEVEL for c in col]
 
 
 def tex_water_base(x, y, seed):
