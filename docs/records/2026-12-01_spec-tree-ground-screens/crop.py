@@ -1,7 +1,7 @@
 """#209: shoot.py の画面から、サイトに載せる画像を切り出して並べる。MIT License。
 
 リポジトリの直下で（Pillow が要る）:
-    python -X utf8 docs/records/2026-12-01_spec-tree-ground-screens/crop.py <trees の出力> <ground の出力> <double の出力>
+    python -X utf8 docs/records/2026-12-01_spec-tree-ground-screens/crop.py <trees の出力> <ground の出力> <hills の出力>
 出力は site/public/spec/ の tree-screen-*.png と ground-screen-*.png。画面の上の道具の帯（y < 60）と下の帯は切る。
 """
 import os
@@ -9,7 +9,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-trees, ground, double = (os.path.abspath(a) for a in sys.argv[1:4])
+trees, ground, hills = (os.path.abspath(a) for a in sys.argv[1:4])
 OUT = os.path.join("site", "public", "spec")
 FONT = ImageFont.truetype("C:/Windows/Fonts/meiryo.ttc", 18)
 CENTER = (800, 470)
@@ -23,6 +23,13 @@ def crop(folder, name, w, h, center=CENTER, label=None):
         d = ImageDraw.Draw(im)
         d.rectangle([0, 0, d.textlength(label, font=FONT) + 14, 28], fill=(0, 0, 0))
         d.text((7, 2), label, font=FONT, fill=(255, 255, 255))
+    return im
+
+
+def labelled(im, label):
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, d.textlength(label, font=FONT) + 14, 28], fill=(0, 0, 0))
+    d.text((7, 2), label, font=FONT, fill=(255, 255, 255))
     return im
 
 
@@ -52,10 +59,10 @@ grid("ground-screen-climates.png",
      [crop(ground, f"flat_{n}", 320, 240, center=(896, 575), label=t) for n, t in flats]
      + [crop(ground, "flat_border", 320, 240, center=(260, 250), label="気候の境")], 4)
 grid("ground-screen-slopes.png",
-     [crop(ground, "slope1_desert", 790, 600, center=(420, 520), label="1 段の丘（上は砂漠）"),
-      crop(double, "slope_double", 790, 600, center=(700, 560), label="2 段の坂（上は砂漠）")], 2)
+     [labelled(crop(hills, n, 1320, 680, center=(896, 510)).resize((792, 408), Image.LANCZOS), t)
+      for n, t in (("hill_single", "1 段の坂"), ("hill_double", "2 段の坂"))], 2)
 grid("ground-screen-coast.png",
      [crop(ground, "coast_temperate", 790, 600, label="温帯の湖"), crop(ground, "coast_desert", 790, 600, label="砂漠の湖")], 2)
-grid("ground-screen-snowline.png", [crop(ground, "snowline", 1600, 810)], 1)
+grid("ground-screen-snowline.png", [crop(hills, "snow_zoom8", 1100, 520, center=(800, 618))], 1)
 grid("ground-screen-walls.png", [crop(ground, "walls", 1120, 640, center=(896, 480))], 1)
 print("OK")

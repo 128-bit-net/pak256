@@ -11,7 +11,8 @@ trees: 気候ごとの区画に森を作り、区画ごとの木の名前と本�
        並びを、樹齢が 0・6・12・17 年の夏に撮る（育ちの段の切り替わり）。
 ground: 2026-11-26 の気候の地面の地形（terrain.nut）に、雪線を超える台地と壁を足して撮る。terrain.nut の丘は 1 段の坂だけ
         （「2 段の丘」は 1 段の坂の輪が 2 重）。
-double: 1 升で 2 段上がる坂の丘を作り、坂の番号を読んで撮る。雪線の台地の坂の番号も読む。
+hills: 上が平らな 3×3 升の丘を 1 段の坂と 2 段の坂で作って同じ見方で撮り、雪線を超える台地の全体を撮る。
+       丘と、台地の角の対角の升の、坂の番号と底の高さを log.txt に書く。
 出力の log.txt に、設定の値・区画ごとの木の数・樹齢を書く。
 """
 import os
@@ -196,27 +197,35 @@ def ground(g):
     shot(g, 62, 102, "walls")
 
 
-def slopes_on_row(g, x1, x2, y):
-    """y の行の x1..x2 の升の坂の番号（南西 + 3×南東 + 9×北東 + 27×北西）。平らでない物だけ返す。"""
-    return g.sq(f'local r = ""; for (local x = {x1}; x <= {x2}; x++) {{ local s = square_x(x, {y}).get_ground_tile().get_slope(); '
-                'if (s) r += x + ":" + s + " " } return r')
+def tiles_info(g, tiles):
+    """升ごとの「座標:坂の番号@底の高さ」。"""
+    items = ", ".join(f"[{x},{y}]" for x, y in tiles)
+    return g.sq(f'local r = ""; foreach (p in [{items}]) {{ local t = square_x(p[0], p[1]).get_ground_tile(); '
+                'r += p[0] + "," + p[1] + ":" + t.get_slope() + "@" + t.z + " " } return r')
 
 
-def double(g):
-    """1 升で 2 段上がる坂: 同じ矩形を 2 回持ち上げる（2026-11-25 の terrain_all.nut の丘 2 と同じ）。上は砂漠に塗る。"""
+def hills(g):
+    """比べやすい小さい丘（上は平らな 3×3 升）を、1 段の坂と 2 段の坂で作って同じ見方で撮る。
+    雪線を超える台地（上は 2×2 升）の全体と、台地の角の升の坂の番号も取る。"""
     g.wait_month(6)
-    raise_plateau(g, 200, 140, 207, 147, 2)
-    g.climate(200, 140, 206, 146, 1, z=2, timeout=120)
-    log("2 段の丘の坂 y=143:", slopes_on_row(g, 194, 214, 143))
-    shot(g, 200, 143, "slope_double", z=1)
-    raise_plateau(g, 40, 140, 56, 156, 14)
-    log("雪線の台地の坂 y=148:", slopes_on_row(g, 20, 76, 148))
+    for name, x0, lift in (("hill_single", 200, 1), ("hill_double", 214, 2)):
+        raise_plateau(g, x0, 160, x0 + 3, 163, lift)
+        log(name, "坂:", tiles_info(g, [(x0 - 1, 159), (x0 + 1, 159), (x0 + 3, 159), (x0 + 3, 161), (x0 + 3, 163),
+                                       (x0 + 1, 163), (x0 - 1, 163), (x0 - 1, 161), (x0 + 1, 161)]))
+        shot(g, x0 + 2, 162, name)
+    raise_plateau(g, 40, 150, 42, 152, 14)
+    log("台地の北の角の対角:", tiles_info(g, [(40 - k, 150 - k) for k in range(1, 8)]))
+    log("台地の南の角の対角:", tiles_info(g, [(41 + k, 151 + k) for k in range(1, 8)]))
+    log("台地の西の角の対角:", tiles_info(g, [(40 - k, 151 + k) for k in range(1, 8)]))
+    log("台地の東の角の対角:", tiles_info(g, [(41 + k, 150 - k) for k in range(1, 8)]))
+    for zoom in (6, 7, 8, 9):
+        shot(g, 41, 151, f"snow_zoom{zoom}", zoom=zoom, z=7)
 
 
 with Game(env, "flat_512_left_v64", port, work=os.path.join(out, "_w"), simuconf_extra=["show_names = 0"]) as g:
     g.wait_month(6)
     right_hand(g)
-    {"trees": trees, "ground": ground, "double": double}[mode](g)
+    {"trees": trees, "ground": ground, "hills": hills}[mode](g)
     log("done")
     if g.left_over:
         sys.exit(1)

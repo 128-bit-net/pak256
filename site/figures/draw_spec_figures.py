@@ -709,7 +709,7 @@ from draw_ground import SLOPE_TRANS_CORNERS  # noqa: E402
 
 
 def ground_transitions():
-    """SlopeTrans の 15 枚と、絵の四隅がどの角か。"""
+    """SlopeTrans の 15 枚と、絵の四隅がどの角か。数は、その隅に重ねる絵が出る段。"""
     path = os.path.join(ROOT, "objects", "ground", "temperate", "texture-slope.png")
     sheet = Image.open(path).convert("RGB")
     w, h = 340, 300
@@ -722,10 +722,11 @@ def ground_transitions():
         text(d, (ox + 8, oy + 4), "Image[%d][0]" % i, 15)
         for (px, py), name, v, anchor in (((x, y), "南西", sw, "rm"), ((x + 256, y), "北西", nw, "lm"),
                                           ((x, y + 256), "南東", se, "rm"), ((x + 256, y + 256), "北東", ne, "lm")):
-            text(d, (px + (-4 if anchor == "rm" else 4), py + (10 if py == y else -10)), "%s\n%d" % (name, v), 13, DIM, anchor)
+            label = "全" if i == 14 else str(v)  # 14 は段でなく「四隅すべて」
+            text(d, (px + (-4 if anchor == "rm" else 4), py + (10 if py == y else -10)), "%s\n%s" % (name, label), 13, DIM, anchor)
         d.rectangle([ox, oy, ox + w - 1, oy + h - 1], outline=CELL)
     ox, oy = 3 * w, 3 * h
-    text(d, (ox + 16, oy + 40), "数は、その角の高さの段。\n黒い所は重ねる絵が出ない。\n緑と青の所に出る", 17, INK)
+    text(d, (ox + 16, oy + 40), "数は、その角に重ねる絵が\n出る段（0 は出ない）。\n黒い所には出ない。\n緑（緑の値だけ）と水色\n（緑と青の値）の所に出る。\n14（全）は四隅すべてに重ねる", 17, INK)
     img.save(os.path.join(OUT, "ground-transitions.png"), optimize=True)
 
 
