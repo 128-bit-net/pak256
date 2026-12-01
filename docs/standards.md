@@ -136,8 +136,7 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 物の大きさの基準になる、地面と GUI の寸法。作り方は [ground.md](ground.md)・[gui.md](gui.md)。
 
 - 地面: サイトの [地面](https://128-bit-net.github.io/pak256/spec/ground)（元は [site/spec/ground.md](../site/spec/ground.md)）の「大きさと基準点」。
-- アイコンは 128px の元を 512px で描いて縮める。本体は `menuconf.tab` の `icon_height`（48）に収まる倍率で縮める。道具の絵は 192px の角丸の四角（[stations.md](stations.md)）。
-- カーソルは 256px。`GeneralTools` のカーソルだけ、地面の菱形から 16px 上（本体が 16px 下げて描くため）。`Builder`・`Marked` は地面と同じ位置。
+- アイコンとカーソル: サイトの [GUI の絵](https://128-bit-net.github.io/pak256/spec/gui)（元は [site/spec/gui.md](../site/spec/gui.md)）の「大きさと基準点」。
 
 ## 8. 決めていないこと・確かめること
 

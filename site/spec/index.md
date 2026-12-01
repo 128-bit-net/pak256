@@ -35,8 +35,9 @@ pak256.LongScale は α 版で、仕様は変わることがあります。
 - [貨物](./goods.md): 産業と車両が扱う貨物
 - [木](./tree.md): 地図に生える木
 - [地面](./ground.md): 地面・水・坂・壁
+- [GUI の絵](./gui.md): ツールバーのアイコン・カーソル・画面の記号
 
-ほかの種類（GUI の絵・煙と音）のページは順に足します。まだ無い種類は、[大きさの規格](https://github.com/128-bit-net/pak256/blob/main/docs/standards.md) と [docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書を見てください。
+ほかの種類（煙と音）のページは順に足します。まだ無い種類は、[大きさの規格](https://github.com/128-bit-net/pak256/blob/main/docs/standards.md) と [docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書を見てください。
 
 ## 決まりと手本の値
 

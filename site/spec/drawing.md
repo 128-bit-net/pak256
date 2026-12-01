@@ -57,4 +57,4 @@ pak256 の物が会社の色や夜の灯りの色を使うかどうかは**未�
 
 ## アイコンとカーソル
 
-ツールバーのアイコンとカーソルの大きさは、GUI のページを足すまで [大きさの規格の 7 章](https://github.com/128-bit-net/pak256/blob/main/docs/standards.md) と [GUI の絵](https://github.com/128-bit-net/pak256/blob/main/docs/gui.md) にあります。
+ツールバーのアイコンとカーソルの大きさと位置は [GUI の絵](./gui.md) の「大きさと基準点」にあります。
