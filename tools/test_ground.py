@@ -6,11 +6,15 @@ Water は菱形で、ずらした先が隣のタイルに当たって重なら�
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import os
+import sys
 import unittest
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
+import draw_ground  # noqa: E402
+
 PNG = os.path.join(ROOT, "objects", "ground", "temperate", "texture-climate.png")
 CELL = 256
 CLIMATES = 8
@@ -42,6 +46,37 @@ class ClimateTextureTest(unittest.TestCase):
         for i in range(CLIMATES):
             with self.subTest(climate=i):
                 self.assertEqual(period_problems(sheet.crop((i * CELL, 0, (i + 1) * CELL, CELL))), [])
+
+
+class HillCornerLightTest(unittest.TestCase):
+    """丘の奥と手前の角（LightTexture の 3・27・6・54）は、左半分が左の角、右半分が右の角と同じ明るさ（#232）。
+
+    平らと同じ明るさ（134）が混ざると、左右の斜面の間に三角が段ごとに並んで見える。
+    """
+
+    @staticmethod
+    def greys(sheet, number, x0, x1):
+        x, y = number % 9 * CELL, number // 9 * CELL
+        return {p[0] for p in (sheet.getpixel((x + i, y + j)) for i in range(x0, x1) for j in range(CELL)) if p[3]}
+
+    def test_back_and_front_corners_continue_the_side_faces(self):
+        with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
+            sheet = f.convert("RGBA")
+        # (角の番号, 左の角の番号, 右の角の番号)。左右の角は升の全部が 1 つの明るさ
+        for corner, left, right in ((3, 9, 1), (27, 9, 1), (6, 18, 2), (54, 18, 2)):
+            with self.subTest(number=corner):
+                self.assertEqual(self.greys(sheet, corner, 0, 128), self.greys(sheet, left, 0, CELL))
+                self.assertEqual(self.greys(sheet, corner, 128, CELL), self.greys(sheet, right, 0, CELL))
+
+
+    def test_committed_sheet_matches_the_drawing_code(self):
+        with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
+            sheet = f.convert("RGBA")
+        for number in (3, 27, 6, 54):
+            with self.subTest(number=number):
+                x, y = number % 9 * CELL, number // 9 * CELL
+                drawn = draw_ground.lightmap(number % 3, number // 3 % 3, number // 9 % 3, number // 27)
+                self.assertEqual(sheet.crop((x, y, x + CELL, y + CELL)).tobytes(), drawn.tobytes())
 
 
 class CheckerSelfTest(unittest.TestCase):
