@@ -25,6 +25,10 @@ pak128 の値を参考にしたが、文は写さず、本体のコード（OTRP
 | `station_coverage` | 2（同じ） | 停留所が拾うタイル数。タイルの絵が 2 倍でも、1 タイルが指す広さは変えない。 |
 | `bits_per_month` | 19（同じ） | 1 か月の長さ。本体は 1 タイル当たりの速さの換算が固定で、pak が変えられるのは月の長さだけ。車両を実物の長さに比例させても換算は変わらない（下の「速さと距離」）ので、pak128 と同じにする。 |
 
+### 通行と信号の側
+
+pak256 は右側通行にそろえ、`drive_left = 0` と `signals_on_left = 0`（信号は進む向きの右）を書く。信号の絵との関係は [signals.md](signals.md)。
+
 ### 道路（街が建てる道路・街どうしをつなぐ道路）
 
 AMI の生活道路・一般道・高速の名前（`ami_road_local`・`ami_road_general`・`ami_road_expressway`、`addons/ami/src/*.dat`）を使う。

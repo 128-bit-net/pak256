@@ -50,7 +50,7 @@
 - 手で確かめるときは、pak256 で起動して新しい地図を作り、設定の窓（高度な設定の「全般」）の `drive_left` と `signals_on_left` を見る。
 - 代わりにならないが参考として、読み込んだ地図の設定の窓の「Simuconf.tab」を押すと、`drive_left=0`・`signals_on_left=1` になった。このとき `signals_on_left = 1` の行は本体と pak の両方の `simuconf.tab` に足していて、`drive_left = 0` は両方に元からあるので、pak の指定だけが効いたかは分からない。
 - コード（手元の OTRP の `simmain.cc`）では、新しい地図の元になる設定を、利用者の `settings.xml`、本体の `simuconf.tab`、利用者の `simuconf.tab`、pak の `simuconf.tab`、利用者の `simuconf.tab` の順に読む（アドオンを使うときは、その後にも読む）。`signals_on_left` は、行があるファイルの値に置き換わる。このため、pak に行を書けば `settings.xml` の前の値より後に効き、利用者の `simuconf.tab` に行があればそちらが勝つ。pak に行が無い今は、本体（`0`）や利用者の側の値になる。ゲームでは確かめていない。
-- pak の今の指定は `drive_left = 0` だけで、`signals_on_left` の行は無い。
+- この記録の時点の pak の指定は `drive_left = 0` だけで、`signals_on_left` の行は無い（この後、[右に立て直した変更](2026-12-01_signal-right-side.md)で行を足した）。
 - 同梱の `demo/demo.sve`（写しを読み込んだ）は `drive_left=0`・`signals_on_left=0`・`signal_reverse_front_back=0`。地表の信号は 2 つ。
 
 ## 撮影で詰まった所
