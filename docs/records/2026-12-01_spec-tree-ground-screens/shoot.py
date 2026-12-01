@@ -3,6 +3,7 @@
 リポジトリの直下で、先に tools/build.py を流してから:
     python -X utf8 docs/records/2026-12-01_spec-tree-ground-screens/shoot.py trees  <検証環境> <ポート> <出力フォルダ>
     python -X utf8 docs/records/2026-12-01_spec-tree-ground-screens/shoot.py ground <検証環境> <ポート> <出力フォルダ>
+    python -X utf8 docs/records/2026-12-01_spec-tree-ground-screens/shoot.py hills  <検証環境> <ポート> <出力フォルダ>
 MCP のクライアントは環境変数 MCP_CLIENT（docs/game-check.md）。保存データは flat_512_left_v64 の写し。
 検証用の地図は左側通行なので、設定の窓で右側通行に切り替えて確かめてから撮る（切り替え方は
 2026-12-01_signal-right-side-screens/shoot.py と同じ）。

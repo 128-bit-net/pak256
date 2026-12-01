@@ -52,7 +52,7 @@ OTRP は fork の作業ツリー（ブランチ `feature/script-save`）を読�
 | 育ちの段 | `tree-screen-grow` | 樹齢 12・72・144・204 か月で `age` 0・1・2・3 の絵。`age` 4（48 年〜）は撮っていない |
 | 7 気候の平地と境 | `ground-screen-climates` | 隙間・継ぎ目のずれなし |
 | 1 段の坂（丘。上は平らな 3×3 升） | `ground-screen-slopes` の左 | 隙間・重なりなし。奥と手前の角の升の坂の番号は 3 と 27 |
-| 2 段の坂（1 升で 2 段。同じ大きさの丘） | `ground-screen-slopes` の右 | 同上。奥と手前の角の升の坂の番号は 6 と 54、左右の辺は 24 と 56 |
+| 2 段の坂（1 升で 2 段。同じ大きさの丘） | `ground-screen-slopes` の右 | 同上。奥と手前の角の升の坂の番号は 6 と 54、画面の左上の辺は 24、右下の辺は 56 |
 | 水と海岸（温帯・砂漠の湖） | `ground-screen-coast` | 同上 |
 | 高さで決まる雪線 | `ground-screen-snowline` | 14 段の台地の全体。草地、高さで決まる気候の帯、雪の順になった。奥と手前の角に三角の段が並ぶ（下の「台地の角の三角の段」） |
 | 壁と柵 | `ground-screen-walls` | 継ぎ目のずれなし |
@@ -71,11 +71,13 @@ OTRP は fork の作業ツリー（ブランチ `feature/script-save`）を読�
 | 西（左） | 18 | 北東だけ 2 段 | 12・10・…・0 | 全部 186 |
 | 東（右） | 2 | 南西だけ 2 段 | 12・10・…・0 | 全部 90 |
 
+坂の番号と高さは [hills_log.txt](2026-12-01_spec-tree-ground-screens/hills_log.txt)、画素の値は [lightmap.py](2026-12-01_spec-tree-ground-screens/lightmap.py) の出力。
+
 地形はどの角も規則どおりで、乱れた升は無い。左右の角の升は隣の斜面と同じ側の明るさになる。奥と手前の角の升は、`draw_ground.py` の `lightmap`（明るさ = 134 + 26 × (gu − gv)）で平らと同じ 134 になるので、左の明るい斜面と右の暗い斜面の間に、平らな明るさの三角が並んで見える。絵は直していない。
 
 ## `SlopeTrans` の読み方
 
-- 本体は、気候の境と雪の重ねで、絵の緑の値と青の値を足した濃さを使う（`display/simgraph16.cc` の `pix_alpha_15`、呼ぶ側は `boden/grund.cc` の `ALPHA_GREEN | ALPHA_BLUE`）。雪線が升の底より 2 段上のときは青だけ（`ALPHA_BLUE`）。
+- 本体は、気候の境と雪の重ねで、絵の緑の値と青の値を足した濃さを使う（`display/simgraph16.cc` の `pix_alpha_15`、呼ぶ側は `boden/grund.cc` の `ALPHA_GREEN | ALPHA_BLUE`）。雪線が升の底より 2 段上のときは、2 段の坂の升だけに青だけ（`ALPHA_BLUE`）で重ねる。
 - pak256 の絵は、高い所の値が緑 248・青 248 で、画面では水色に見える。前の版のサイトの「青」はこの水色のことだった。
 - 番号 14 は、四隅すべてに重ねるときの絵（`descriptor/ground_desc.cc` の `init_ground_textures`。`corners == 15` が 80、80 の case が 14 を引く）。図の「2・2・2・2」はこの番号の引き方で、表は正しい。
 
