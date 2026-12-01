@@ -613,8 +613,130 @@ def building_season():
     img.save(os.path.join(OUT, "building-season.png"), optimize=True)
 
 
+TREES = os.path.join(ROOT, "objects", "scenery", "trees")
+GRASS_SPECIES = (("zelkova", "ケヤキ", 18), ("cedar", "スギ", 24), ("birch", "シラカバ", 14), ("pine", "カサマツ", 16),
+                 ("palm", "ヤシ", 14), ("kapok", "パンヤ", 22), ("acacia", "アカシア", 8), ("spruce", "トウヒ", 12))
+
+
+def tree_frame(img, d, ox, oy, art, label, height_m=None):
+    """256 × 270 の枠に、地面の菱形、セル（根元 (128, 192)）、根元の十字を描く。高さを渡すと寸法線も描く。"""
+    d.rectangle([ox, oy, ox + 255, oy + 269], outline=CELL)
+    bx, by = ox + 128, oy + 200
+    d.polygon([(bx, by - 64), (bx + 127, by), (bx, by + 64), (bx - 128, by)], fill=GROUND)
+    img.paste(art, (ox, by - 192), art)
+    cross(d, (bx, by), MARK, 7)
+    text(d, (ox + 8, oy + 6), label, 16)
+    if height_m:
+        top = by - height_m * HEIGHT_PX_PER_M
+        dim_line(d, (ox + 28, by), (ox + 28, top))
+        text(d, (ox + 36, top), "%gm" % height_m, 14, DIM, "lm")
+
+
+def tree_species():
+    """pak256 の 8 種の成木（夏）。高さの寸法線は根元から。"""
+    img = Image.new("RGB", (256 * 4, 270 * 2 + 30), BG)
+    d = ImageDraw.Draw(img)
+    for i, (name, title, height) in enumerate(GRASS_SPECIES):
+        art = cell_art(os.path.join(TREES, name + ".png"), 0, 4)
+        tree_frame(img, d, (i % 4) * 256, (i // 4) * 270, art, title, height)
+    text(d, (10, 546), "緑の菱形が 1 タイル（26.4m 四方）。赤い十字がセルの根元の点 (128, 192)", 16, CELL)
+    img.save(os.path.join(OUT, "tree-species.png"), optimize=True)
+
+
+def tree_ages():
+    """ケヤキの育ちの 5 段（age 0〜4）と、本体がその段を引く樹齢。"""
+    img = Image.new("RGB", (256 * 5, 270 + 30), BG)
+    d = ImageDraw.Draw(img)
+    spans = ("0〜5年3か月", "5年4か月〜", "10年8か月〜", "16年〜", "48年〜58年8か月")
+    for age in range(5):
+        art = cell_art(os.path.join(TREES, "zelkova.png"), 0, age)
+        tree_frame(img, d, age * 256, 0, art, "age %d: %s" % (age, spans[age]), 18 * (age + 1) / 5)
+    text(d, (10, 276), "pak256 のケヤキ。高さは成木の 0.2・0.4・0.6・0.8・1.0 倍（手本の値）", 16, CELL)
+    img.save(os.path.join(OUT, "tree-ages.png"), optimize=True)
+
+
+def tree_seasons():
+    """season の番号と、pak256 のケヤキ（seasons=5）・カサマツ（seasons=2）の絵。"""
+    img = Image.new("RGB", (256 * 5, 270 * 2), BG)
+    d = ImageDraw.Draw(img)
+    labels = ("0 夏", "1 秋", "2 冬", "3 春", "4 雪")
+    for i, label in enumerate(labels):
+        tree_frame(img, d, i * 256, 0, cell_art(os.path.join(TREES, "zelkova.png"), i, 4), "seasons=5: " + label)
+    for i, label in enumerate(("0 ふだん", "1 雪")):
+        tree_frame(img, d, i * 256, 270, cell_art(os.path.join(TREES, "pine.png"), i, 4), "seasons=2: " + label)
+    img.save(os.path.join(OUT, "tree-seasons.png"), optimize=True)
+
+
+def ground_corners():
+    """平らなタイルと、角を上げたタイルの、4 隅の画面の座標（256 のセル）。"""
+    img = Image.new("RGB", (1360, 460), BG)
+    d = ImageDraw.Draw(img)
+    k = 1.2
+    for ox, title, heights in ((190, "平らなタイル", (0, 0, 0, 0)), (870, "北西の角だけ 1 段上げた例", (0, 0, 0, 1))):
+        oy = 40
+        d.rectangle([ox, oy, ox + 256 * k, oy + 256 * k], fill=(255, 255, 255), outline=CELL, width=2)
+        sw, se, ne, nw = heights
+        pts = [(0, 192 - 32 * sw), (128, 256 - 32 * se), (256, 192 - 32 * ne), (128, 128 - 32 * nw)]
+        d.polygon([(ox + x * k, oy + y * k) for x, y in pts], fill=GROUND, outline=INK)
+        for (x, y), label, anchor, dx, dy in zip(
+                pts,
+                ("南西 (0, 192−32h)", "南東 (128, 256−32h)", "北東 (256, 192−32h)", "北西 (128, 128−32h)"),
+                ("rm", "ma", "lm", "md"), (-6, 0, 6, 0), (0, 8, 0, -8)):
+            text(d, (ox + x * k + dx, oy + y * k + dy), label, 15, INK, anchor)
+        text(d, (ox, 12), title, 18)
+    text(d, (190, 400), "h は、その角の高さの段（0〜2）。1 段は 32px", 17, DIM)
+    img.save(os.path.join(OUT, "ground-corners.png"), optimize=True)
+
+
+def ground_climates():
+    """pak256 の ClimateTexture の 8 枚と番号。"""
+    path = os.path.join(ROOT, "objects", "ground", "temperate", "texture-climate.png")
+    names = ("0 水", "1 砂漠", "2 熱帯", "3 地中海", "4 温帯", "5 ツンドラ", "6 岩", "7 雪")
+    sheet = Image.open(path).convert("RGBA")
+    img = Image.new("RGB", (256 * 4, 286 * 2), BG)
+    d = ImageDraw.Draw(img)
+    for i, name in enumerate(names):
+        ox, oy = (i % 4) * 256, (i // 4) * 286
+        img.paste(sheet.crop((i * 256, 0, i * 256 + 256, 256)), (ox, oy + 28))
+        d.rectangle([ox, oy, ox + 255, oy + 285], outline=CELL)
+        text(d, (ox + 8, oy + 4), "Image[%s][0]（%s）" % tuple(name.split(" ")), 16)
+    img.save(os.path.join(OUT, "ground-climates.png"), optimize=True)
+
+
+# SlopeTrans の番号ごとの四隅の高さ（南西, 南東, 北東, 北西）。objects/ground/temperate/draw_ground.py と同じ
+sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
+from draw_ground import SLOPE_TRANS_CORNERS  # noqa: E402
+
+
+def ground_transitions():
+    """SlopeTrans の 15 枚と、絵の四隅がどの角か。"""
+    path = os.path.join(ROOT, "objects", "ground", "temperate", "texture-slope.png")
+    sheet = Image.open(path).convert("RGB")
+    w, h = 340, 300
+    img = Image.new("RGB", (w * 4, h * 4), BG)
+    d = ImageDraw.Draw(img)
+    for i, (sw, se, ne, nw) in enumerate(SLOPE_TRANS_CORNERS):
+        ox, oy = (i % 4) * w, (i // 4) * h
+        x, y = ox + 42, oy + 26
+        img.paste(sheet.crop(((i % 4) * 256, (i // 4) * 256, (i % 4) * 256 + 256, (i // 4) * 256 + 256)), (x, y))
+        text(d, (ox + 8, oy + 4), "Image[%d][0]" % i, 15)
+        for (px, py), name, v, anchor in (((x, y), "南西", sw, "rm"), ((x + 256, y), "北西", nw, "lm"),
+                                          ((x, y + 256), "南東", se, "rm"), ((x + 256, y + 256), "北東", ne, "lm")):
+            text(d, (px + (-4 if anchor == "rm" else 4), py + (10 if py == y else -10)), "%s\n%d" % (name, v), 13, DIM, anchor)
+        d.rectangle([ox, oy, ox + w - 1, oy + h - 1], outline=CELL)
+    ox, oy = 3 * w, 3 * h
+    text(d, (ox + 16, oy + 40), "数は、その角の高さの段。\n黒い所は重ねる絵が出ない。\n緑と青の所に出る", 17, INK)
+    img.save(os.path.join(OUT, "ground-transitions.png"), optimize=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    tree_species()
+    tree_ages()
+    tree_seasons()
+    ground_corners()
+    ground_climates()
+    ground_transitions()
     building_position()
     industry_sheet()
     building_season()
