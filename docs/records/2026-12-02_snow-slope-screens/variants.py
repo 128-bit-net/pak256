@@ -6,7 +6,8 @@
 案ごとに <出力>/pak_<案> に pak_before の全部を写し、ground.temperate.pak だけを差し替える。
   snowonly   雪だけの案: 雪の模様を 0.82 倍。光の絵は直す前の値（光の当たる面 160・186）
   lightonly  光だけの案: 光の当たる面を 144・152。雪の模様は直す前の明るさ
-  mix        採った案: 雪 0.92 倍、光の当たる面 147・160（コミットした絵と同じ）
+  147        初めに採った案: 雪 0.92 倍、光の当たる面 147・160
+  152        採った案（判断 39）: 雪 0.92 倍、光の当たる面 152・160（コミットした絵と同じ）
 どの案にも、凹みの角の分け方の直しが入る。
 """
 import os
@@ -18,20 +19,11 @@ OUT = os.path.abspath(sys.argv[1])
 sys.path.insert(0, "objects/ground/temperate")
 import draw_ground as dg  # noqa: E402
 
-draw = dg.lightmap
-
-
-def light_only(sw, se, ne, nw):
-    """直す前の値で描いてから、光の当たる面の 160・186 を 144・152 に置き換える。"""
-    im = draw(sw, se, ne, nw)
-    im.putdata([({160: 144, 186: 152}.get(p[0], p[0]),) * 3 + (p[3],) for p in im.getdata()])
-    return im
-
-
-# 案: (雪の明るさ, 光の当たる面の傾き 1 ごとの量, 光の絵の描き方)
-for name, (snow, lit, lightmap) in {"snowonly": (0.82, 26, draw), "lightonly": (1.0, 26, light_only),
-                                    "mix": (0.92, 13, draw)}.items():
-    dg.SNOW_LEVEL, dg.LIT_STEP, dg.lightmap = snow, lit, lightmap
+# 案: (雪の明るさ, 光の当たる面の明るさ {傾き: 値})
+VARIANTS = {"snowonly": (0.82, {1: 160, 2: 186}), "lightonly": (1.0, {1: 144, 2: 152}),
+            "147": (0.92, {1: 147, 2: 160}), "152": (0.92, {1: 152, 2: 160})}
+for name, (snow, lit) in VARIANTS.items():
+    dg.SNOW_LEVEL, dg.LIT = snow, lit
     dats = os.path.join(OUT, "dat_" + name, "temperate")
     dg.build_all(dats)
     pak = os.path.join(OUT, "pak_" + name)

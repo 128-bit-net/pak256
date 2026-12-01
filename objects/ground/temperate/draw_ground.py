@@ -120,7 +120,7 @@ def from_pixels(pix):
 
 FLAT_LIGHT = 134    # 平らな地面の明るさ（本体の掛け算で、模様の色がそのまま出る）
 SHADE_STEP = 26     # 陰の面が、傾き 1 ごとに暗くなる量（108・90）
-LIT_STEP = 13       # 光の当たる面が、傾き 1 ごとに明るくなる量（147・160）。陰と同じ 26 だと雪が真っ白になる（#233）
+LIT = {1: 152, 2: 160}  # 光の当たる面の明るさ（傾き 1・2）。陰と同じ幅（160・186）だと雪が真っ白になる（#233）
 
 
 def solve_uv(x, y, hfunc):
@@ -169,7 +169,7 @@ def lightmap(sw, se, ne, nw):
                     else:
                         gu, gv = se - sw, se - ne
                 tilt = gu - gv      # 正は光の当たる面、負は陰の面
-                b = FLAT_LIGHT + (LIT_STEP if tilt > 0 else SHADE_STEP) * tilt
+                b = LIT[tilt] if tilt > 0 else FLAT_LIGHT + SHADE_STEP * tilt
             b = max(90, min(205, b))
             pix[y * CELL + x] = rgba(b, b, b)
     return from_pixels(pix)
@@ -304,7 +304,7 @@ def tex_rocky(x, y, seed):
     return [c * grain(x, y, seed, 0.08) for c in col]
 
 
-SNOW_LEVEL = 0.92   # 雪の模様全体の明るさ。光の当たる坂の面（LIT_STEP）で真っ白にならない上限に抑える（#233）
+SNOW_LEVEL = 0.92   # 雪の模様全体の明るさ。光の当たる坂の面（LIT）で真っ白にならない上限に抑える（#233）
 
 
 def tex_arctic(x, y, seed):

@@ -104,9 +104,9 @@ class SnowLightTest(unittest.TestCase):
         with Image.open(os.path.join(ground, "texture-lightmap.png")) as f:
             sheet = f.convert("RGBA")
         # 番号 9（1 段）と 18（2 段）は、全部の画素が光の当たる面の 1 つの明るさ
-        # 上限は、模様の全画素の割合（0%・12.9%）に余裕を足した値。雪を暗くするだけの直し（#233 の比べた案）の
+        # 上限は、模様の全画素の割合（1.4%・12.9%）に余裕を足した値。雪を暗くするだけの直し（#233 の比べた案）の
         # 2 段の 18% ほどに戻っても落ちる
-        for number, limit in ((9, 0.01), (18, 0.15)):
+        for number, limit in ((9, 0.03), (18, 0.15)):
             with self.subTest(number=number):
                 light = max(CornerLightTest.greys(sheet, number, 0, CELL))
                 self.assertGreater(light, 134)

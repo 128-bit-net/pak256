@@ -30,7 +30,7 @@
 | Name | pak256 の絵 |
 |---|---|
 | `ClimateTexture` | 7 気候を気候ごとの式で描き分けた（[#101](https://github.com/128-bit-net/pak256/issues/101)）: 砂漠は砂丘のさざ波と小石、熱帯は濃い茂みと若葉、地中海は乾いた草と赤茶の土・石灰岩、温帯は草、ツンドラはこけと地衣類・湿った土・残雪、岩は割れ目のある岩盤、雪は吹きだまりの青い影（模様全体の明るさは `SNOW_LEVEL` = 0.92。光の当たる坂の面が真っ白にならないように抑えた。[#233](https://github.com/128-bit-net/pak256/issues/233)） |
-| `LightTexture` | 平らが 134。光の当たる面は 1 段 147・2 段 160（`LIT_STEP`）、陰の面は 108・90（`SHADE_STEP`）。斜面は升を南西-北東の線で 2 面に分けて塗る。丘と凹みの奥と手前の角（3・27・6・54・13・37・26・74）だけは中央の縦の線で左右に分ける（[#232](https://github.com/128-bit-net/pak256/issues/232)・[#233](https://github.com/128-bit-net/pak256/issues/233)）。角の分け方と雪の面が真っ白にならないことは `tools/test_ground.py` が確かめる。特別な色（`0x6B6B6B` など）に当たる値は 1 ずらす |
+| `LightTexture` | 平らが 134。光の当たる面は 1 段 152・2 段 160（`LIT`）、陰の面は 108・90（`SHADE_STEP`）。斜面は升を南西-北東の線で 2 面に分けて塗る。丘と凹みの奥と手前の角（3・27・6・54・13・37・26・74）だけは中央の縦の線で左右に分ける（[#232](https://github.com/128-bit-net/pak256/issues/232)・[#233](https://github.com/128-bit-net/pak256/issues/233)）。角の分け方と雪の面が真っ白にならないことは `tools/test_ground.py` が確かめる。特別な色（`0x6B6B6B` など）に当たる値は 1 ずらす |
 | `SlopeTrans` | 回転 0 の絵の四隅は `draw_ground.py` の `SLOPE_TRANS_CORNERS` |
 | `Water` | 深さ 0〜5 の行に 8 コマ |
 | `Slopes`・`Basement` | 128・64 の周期の模様 |
