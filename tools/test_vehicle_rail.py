@@ -126,6 +126,23 @@ class TestRailVehicles(RailChecks):
             self.assertEqual(raw, self.mod.yaml_lines(spec), spec["name"])  # yaml は道具が書く物と同じ
             self.check_table(spec, table, known)
 
+    def test_current_vehicles_keep_engine_sound_smoke_and_coupling(self):
+        # 辞書と一緒に消しても落ちるように、今の 2 両は決めておく（船の検査と同じ。docs/vehicles.md の「線路の車両」）
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        railcar, trailer = by_name["pak256_railcar"], by_name["pak256_railcar_trailer"]
+        for key, value in (("engine_type", "diesel"), ("sound", "pak256_railcar.wav"), ("smoke", "pak256_smoke_diesel")):
+            self.assertEqual(railcar.get(key), value, key)
+            self.assertNotIn(key, trailer, key)
+        self.assertNotIn("constraint_prev", railcar)
+        self.assertEqual(trailer.get("constraint_prev"), ["pak256_railcar", "pak256_railcar_trailer"])
+        for spec in (railcar, trailer):
+            self.assertNotIn("freight_image", spec)  # 旅客車は空の絵だけ
+        # 音と煙の名前が、置き場に実在する
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertTrue(os.path.isfile(os.path.join(root, "sound", railcar["sound"])))
+        with open(os.path.join(root, "objects", "smoke", "smoke.dat"), encoding="utf-8") as f:
+            self.assertIn(f"name={railcar['smoke']}", f.read().replace(" ", ""))
+
     def test_freight_matches_docs(self):
         # 積む物は docs/vehicles.md の表の freight と同じ（表と辞書とドキュメントの 3 つが同じ）
         for spec in self.mod.VEHICLES:
