@@ -44,7 +44,7 @@ SEASONS = (("summer", "夏（7 月）"), ("autumn", "秋（10 月）"), ("winter
 # PR と記録の比較。育ちの並びは、同じ升に同じ月に植えるので、木の位置が前後でそろう
 for n, t in GROW:  # カサマツ・ヤシ・パンヤが入る範囲（サイトの切り出しより右下。道具の枠が出る所は避ける）
     grid(os.path.join(HERE, f"pair_{n}.png"),
-         [crop(f, n, 480, 610, center=(1260, 535), label=f"{s} {t}") for f, s in ((before, "前"), (after, "後"))], 2)
+         [crop(f, n, 480, 650, center=(1268, 520), label=f"{s} {t}") for f, s in ((before, "前"), (after, "後"))], 2)
 # パンヤとカサマツの 1 本を最近傍で 3 倍に拡大（17 年、age 3）
 for n, center in (("kapok", (1436, 644)), ("pine", (1158, 273))):
     cells = []
@@ -60,6 +60,14 @@ for n, t in CLIMATES[:3]:
 for n, season, t in (("temperate", "winter", "温帯の冬"), ("temperate_high", "summer", "雪線の上の温帯")):
     grid(os.path.join(HERE, f"pair_{n}_{season}.png"),
          [crop(f, f"{n}_{season}", 640, 480, label=f"{s} {t}") for f, s in ((before, "前"), (after, "後"))], 2)
+
+# アカシアの age 4（樹冠の幅が約 69px の木）を 3 倍に拡大。森は並びが起動ごとに違うので、前後で別の木
+cells = []
+for f, s, center in ((before, "前", (645, 578)), (after, "後", (720, 368))):
+    im = crop(f, "desert_summer", 100, 80, center=center).resize((300, 240), Image.NEAREST)
+    ImageDraw.Draw(im).text((6, 2), s, font=FONT, fill=(0, 0, 0))
+    cells.append(im)
+grid(os.path.join(HERE, "zoom_acacia_age4.png"), cells, 2)
 
 # サイトの画面（切り出し方は 2026-12-01_spec-tree-ground-screens/crop.py と同じ）
 grid(os.path.join(SITE, "tree-screen-climates.png"), [crop(after, f"{n}_summer", 480, 360, label=t) for n, t in CLIMATES], 3)
