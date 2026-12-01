@@ -56,6 +56,13 @@ jobs:
       - name: 初期マップの物が pak にあるか検査する
         run: python -X utf8 tools/check_demo.py
 
+      # 一時: Linux で描き直しが一致するかを 1 度だけ確かめる（#255。マージ前に消す）
+      - name: 一時 描き直して差を確かめる
+        continue-on-error: true
+        run: |
+          python -c "import PIL.features as f, sys; print(sys.version); f.pilinfo(supported_formats=False)"
+          python -X utf8 tools/redraw_check.py
+
       - name: 配布の zip を作る
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then v="$GITHUB_REF_NAME"; else v="dev-${GITHUB_SHA::7}"; fi
