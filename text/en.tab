@@ -1,40 +1,12 @@
 §# pak256.LongScale object names (English). The leading § marks UTF-8; lines starting with # are ignored. After that, name and translation lines alternate.
-pak256_zelkova
-Zelkova
-pak256_cedar
-Cedar
-pak256_birch
-Birch
-pak256_pine
-Stone pine
-pak256_palm
-Palm
-pak256_kapok
-Kapok
-pak256_acacia
-Acacia
-pak256_spruce
-Spruce
-Passagiere
-Passengers
-Post
-Mail
-Kohle
-Coal
-CATEGORY_01
-Piece goods
-CATEGORY_02
-Bulk goods
-CATEGORY_03
-Petroleum
-CATEGORY_04
-Refrigerated goods
-CATEGORY_05
-Liquid food
-CATEGORY_06
-Long goods
-CATEGORY_07
-Farm produce
+pak256_runway
+Runway
+pak256_taxiway
+Taxiway
+pak256_airport
+Airport
+pak256_hangar
+Hangar
 pak256_townhall
 Town Hall
 pak256_house_small
@@ -57,12 +29,46 @@ pak256_warehouse
 Warehouse
 pak256_factory
 Factory
+pak256_citycar_small
+Small Car
+pak256_citycar_sedan
+Sedan
+pak256_citycar_large
+Large Car
 pak256_coal_mine
 Coal Mine
 pak256_coal_kraftwerk
 Coal Power Plant
-pak256_sample_bus
-Sample Bus
+pak256_pedestrian_man
+Pedestrian (man)
+pak256_pedestrian_woman
+Pedestrian (woman)
+pak256_pedestrian_child
+Pedestrian (child)
+pak256_river_30
+Large River
+pak256_river_20
+River
+pak256_river_10
+Stream
+pak256_zelkova
+Zelkova
+pak256_cedar
+Cedar
+pak256_birch
+Birch
+pak256_pine
+Stone pine
+pak256_palm
+Palm
+pak256_kapok
+Kapok
+pak256_acacia
+Acacia
+pak256_spruce
+Spruce
+pak256_rail_signal
+Signal
 pak256_bus_stop
 Bus Stop
 pak256_truck_stop
@@ -71,59 +77,53 @@ pak256_tram_stop
 Tram Stop
 pak256_train_station
 Train Station
-pak256_rail_signal
-Signal
-pak256_bus
-Bus
-pak256_mail_truck
-Mail Truck
-pak256_coal_truck
-Coal Truck
-pak256_citycar_small
-Small Car
-pak256_citycar_sedan
-Sedan
-pak256_citycar_large
-Large Car
-pak256_railcar
-Railcar
-pak256_railcar_trailer
-Railcar Trailer
-pak256_tram
-Tram
-pak256_ferry
-Passenger Ship
-pak256_cargo_ship
-Cargo Ship
 pak256_pier
 Pier
 pak256_quay
 Quay
 pak256_canal_wharf
 Canal Wharf
-pak256_runway
-Runway
-pak256_taxiway
-Taxiway
-pak256_airport
-Airport
-pak256_hangar
-Hangar
-pak256_airliner
-Airliner
-pak256_river_30
-Large River
-pak256_river_20
-River
-pak256_river_10
-Stream
 pak256_monorail_station
 Monorail Station
+pak256_airliner
+Airliner
 pak256_monorail
 Monorail
-pak256_pedestrian_man
-Pedestrian (man)
-pak256_pedestrian_woman
-Pedestrian (woman)
-pak256_pedestrian_child
-Pedestrian (child)
+pak256_railcar
+Railcar
+pak256_railcar_trailer
+Railcar Trailer
+pak256_sample_bus
+Sample Bus
+pak256_bus
+Bus
+pak256_mail_truck
+Mail Truck
+pak256_coal_truck
+Coal Truck
+pak256_tram
+Tram
+pak256_ferry
+Passenger Ship
+pak256_cargo_ship
+Cargo Ship
+Passagiere
+Passengers
+Post
+Mail
+Kohle
+Coal
+CATEGORY_01
+Piece goods
+CATEGORY_02
+Bulk goods
+CATEGORY_03
+Petroleum
+CATEGORY_04
+Refrigerated goods
+CATEGORY_05
+Liquid food
+CATEGORY_06
+Long goods
+CATEGORY_07
+Farm produce

@@ -34,12 +34,31 @@ def pairs(lang):
     return dict(zip(lines[0::2], lines[1::2])), lines[0::2]
 
 
-def object_names():
-    names = set()
-    for p in glob.glob(os.path.join(ROOT, "objects", "**", "*.yaml"), recursive=True):
+def kind_of(folder):
+    """objects/ からの相対パスの種類。直下のフォルダで、vehicle だけはその下のフォルダまで。"""
+    parts = folder.split("/")
+    return "/".join(parts[:2]) if parts[0] == "vehicle" else parts[0]
+
+
+def kind_order(kind):
+    """種類の並び。名前順で、goods だけは最後（docs/layout.md の「物の名前の訳と街の名前」）。"""
+    return (kind == "goods", kind)
+
+
+def object_kinds():
+    """{物の名前: 種類}。"""
+    objects = os.path.join(ROOT, "objects")
+    kinds = {}
+    for p in glob.glob(os.path.join(objects, "**", "*.yaml"), recursive=True):
+        kind = kind_of(os.path.relpath(p, objects).replace(os.sep, "/"))
         with open(p, encoding="utf-8") as f:
-            names.update(re.findall(r"^\s*(?:- )?name:\s*(\S+)\s*$", f.read(), re.M))
-    return names
+            for name in re.findall(r"^\s*(?:- )?name:\s*(\S+)\s*(?:#.*)?$", f.read(), re.M):
+                kinds[name] = kind
+    return kinds
+
+
+def object_names():
+    return set(object_kinds())
 
 
 class TextTest(unittest.TestCase):
@@ -60,6 +79,29 @@ class TextTest(unittest.TestCase):
         for lang in LANGS:
             missing = object_names() - UNTRANSLATED - set(pairs(lang)[0])
             self.assertFalse(missing, f"{lang}.tab に無い物の名前: {sorted(missing)}")
+
+    def test_order_by_kind(self):
+        kinds = object_kinds()
+        order = pairs(LANGS[0])[1]
+        for lang in LANGS[1:]:
+            self.assertEqual(order, pairs(lang)[1], f"{lang}.tab の並びが {LANGS[0]}.tab と違う")
+        categories = [n for n in order if n.startswith("CATEGORY_")]
+        self.assertTrue(categories, "CATEGORY_* が無い")
+        self.assertEqual(order[-len(categories):], categories, "CATEGORY_* はファイルの終わりに置く")
+        names = order[:-len(categories)]
+        unknown = [n for n in names if n not in kinds]
+        self.assertFalse(unknown, f"objects/ の表（.yaml）に無く、種類が決まらない名前: {unknown}")
+        self.assertEqual(names, sorted(names, key=lambda n: kind_order(kinds[n])),
+                         "訳は同じ種類の行の最後に足す（docs/layout.md）")
+
+    def test_credits_order_by_kind(self):
+        with open(os.path.join(ROOT, "CREDITS.md"), encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        first = [ln.split("|")[1].strip() for ln in lines if ln.startswith("|")][2:]  # 見出しと区切りを除く
+        found = [re.match(r"`objects/([^`]+)`", c) for c in first]
+        keys = [(0, kind_order(kind_of(m.group(1)))) if m else (1,) for m in found]
+        self.assertEqual(keys, sorted(keys), "CREDITS.md の行は同じ種類の行の最後に足す（docs/layout.md）")
+        self.assertTrue(first[-1].startswith("`demo`"), "CREDITS.md の表は demo の行を最後にする")
 
     def test_citylist(self):
         counts = []
