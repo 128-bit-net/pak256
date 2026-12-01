@@ -27,7 +27,7 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA256 の頭 `D2F1C2114088`）、`flat_
 
 ## `needs_ground` の対象（`docs/buildings.md` の「下の地面」にあった内容）
 
-要るのは、本体が基礎の升（`fundament_t`）に作り替えて建てる物（`hausbauer_t::build` を通る街の建物・役場・産業・記念物などと、道から離して置く `type: extension`。`tool_station_building_aux`）。港（`habour`・`dock`。本体の `dock`・`flat_dock`）と水の升に置く物は、`hausbauer_t::build` でも今ある升に載せるだけなので要らない（`tools/test_needs_ground.py` も除く。[#154](https://github.com/128-bit-net/pak256/issues/154) の桟橋・岸壁で、下の地面が描かれることを画面で見た）。道の上の停留所・駅・車庫は、道の升に載せるだけ（`build_station_extension_depot_with_complete_layout_bits`）で要らない（コードを読んだ判断。AMI の車庫と操車場は `needs_ground=1` を持つ）。表にしてサイトの「建物」に移した。
+要るのは、本体が基礎の升（`fundament_t`）に作り替えて建てる物（`hausbauer_t::build` を通る街の建物・役場・産業・記念物などと、道から離して置く `type: extension`。`tool_station_building_aux`）。港（`habour`・`dock`。本体の `dock`・`flat_dock`）と水の升に置く物は、`hausbauer_t::build` でも今ある升に載せるだけなので要らない（`tools/test_needs_ground.py` が除くのは港の型と、道や水路の上の停留所・車庫（`waytype` のある `stop`・`depot`）。[#154](https://github.com/128-bit-net/pak256/issues/154) の桟橋・岸壁で、下の地面が描かれることを画面で見た）。道の上の停留所・駅・車庫は、道の升に載せるだけ（`build_station_extension_depot_with_complete_layout_bits`）で要らない（コードを読んだ判断。AMI の車庫と操車場は `needs_ground=1` を持つ）。表にしてサイトの「建物」に移した。
 
 ## 記念物と本社
 
