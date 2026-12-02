@@ -277,7 +277,7 @@ def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=Fals
         if license:
             sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_license(root, build)]
     if clean:
-        clean_pak(dest, license)
+        clean_pak(dest, license and pak_dir is None)  # pak_dir は許諾の文を入れないので、古い物も消さない
     placed = []
     if members is not None:
         with zipfile.ZipFile(zip_path) as z:
