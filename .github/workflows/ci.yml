@@ -67,6 +67,32 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  # 描くスクリプトを直したのに絵・表・dat・音を描き直し忘れた PR を止める。build とは別のジョブ
+  # （落ちたときにどのファイルが違うかをログで見る。zip を作る流れには関わらない）。
+  # PNG は圧縮が環境で違うので、--content で画素が同じバイトだけの違いを通す
+  redraw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 道具の版を読む
+        run: |
+          grep -E '^[A-Z0-9_]+=' ci.env >> "$GITHUB_ENV"
+          grep -qE '^PYTHON_VERSION=.+' ci.env
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - run: pip install -r tools/requirements.txt
+
+      - name: 全部描き直して、コミット済みの物と差が無いか確かめる
+        run: python -X utf8 tools/redraw_check.py --content
+
   release:
     if: github.ref_type == 'tag'
     needs: build

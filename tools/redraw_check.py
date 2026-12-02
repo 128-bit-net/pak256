@@ -2,7 +2,10 @@
 
 使い方（リポジトリのどこからでも。Pillow が要る。2 分ほど）:
     python -X utf8 tools/redraw_check.py
+    python -X utf8 tools/redraw_check.py --content
 
+- --content: PNG のバイトだけの違い（画素・モード・大きさは同じ。圧縮の違い）を差に数えない。
+  画素・大きさ・表・dat・音の違いは通さない。CI（Linux）はこの形で流す。
 -全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
 - 差（変わった・増えた・消えたファイル）があれば全部挙げて、終了コード 1。絵と音は、中身（画素・音の列）まで
   違うのか、ファイルのバイトだけが違うのかも出す。書き直されたファイルはそのまま残す（git diff で見る）。
@@ -107,23 +110,35 @@ def content(name, data):
     return None
 
 
+def compare(root, status, path):
+    """変わったファイルの中身の比べ。(同じか, 注記)。絵・音以外は同じか分からないので (None, "")。"""
+    if status == "??" or not os.path.exists(os.path.join(root, path)):
+        return None, ""
+    try:
+        with open(os.path.join(root, path), "rb") as f:
+            new = content(path, f.read())
+        if new is None:
+            return None, ""
+        old = content(path, git(root, "show", f"HEAD:{path}"))
+    except (OSError, EOFError, SyntaxError, ValueError, wave.Error) as e:
+        return None, f"（中身を読めない: {e}）"
+    if old == new:
+        return True, "（中身は同じで、バイトだけが違う）"
+    return False, "（中身が違う）"
+
+
 def describe(root, status, path):
     """差の 1 行。"""
     if status == "??":
         return f"増えた: {path}"
-    full = os.path.join(root, path)
-    if not os.path.exists(full):
+    if not os.path.exists(os.path.join(root, path)):
         return f"消えた: {path}"
-    note = ""
-    try:
-        with open(full, "rb") as f:
-            new = content(path, f.read())
-        if new is not None:
-            old = content(path, git(root, "show", f"HEAD:{path}"))
-            note = "（中身は同じで、バイトだけが違う）" if old == new else "（中身が違う）"
-    except (OSError, EOFError, SyntaxError, ValueError, wave.Error) as e:
-        note = f"（中身を読めない: {e}）"
-    return f"変わった: {path}{note}"
+    return f"変わった: {path}{compare(root, status, path)[1]}"
+
+
+def png_bytes_only(root, status, path):
+    """PNG で、画素・モード・大きさが同じでバイトだけが違う（圧縮の違い）。"""
+    return path.lower().endswith(".png") and compare(root, status, path)[0] is True
 
 
 def run_script(root, script):
@@ -139,8 +154,10 @@ def run_script(root, script):
     return None
 
 
-def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES):
-    """終了コードを返す: 0 = 差が無い、1 = 差かスクリプトの失敗がある、2 = 流せない。"""
+def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False):
+    """終了コードを返す: 0 = 差が無い、1 = 差かスクリプトの失敗がある、2 = 流せない。
+
+    content_only: PNG のバイトだけの違い（画素・モード・大きさは同じ）を差に数えない。"""
     extra, missing = unlisted(root, scripts, libraries)
     if extra or missing:
         for p in extra:
@@ -166,6 +183,10 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES):
             print("\n".join("    " + ln for ln in error.splitlines()))
     after = changes(root)
     print(f"[redraw] {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
+    if content_only:
+        passed = [(s, p) for s, p in after if png_bytes_only(root, s, p)]
+        after = [d for d in after if d not in passed]
+        print(f"[redraw] --content: PNG のバイトだけの違い {len(passed)} 枚は差に数えない")
 
     if after:
         print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
@@ -180,7 +201,8 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
+    args = sys.argv[1:]
+    if args not in ([], ["--content"]):
         print(__doc__)
-        sys.exit(0 if sys.argv[1] in ("-h", "--help") else 2)
-    sys.exit(check())
+        sys.exit(0 if args in (["-h"], ["--help"]) else 2)
+    sys.exit(check(content_only=bool(args)))

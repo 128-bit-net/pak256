@@ -48,9 +48,9 @@ class TempRepo(unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false",
                         "-c", "commit.gpgsign=false", *args], cwd=self.root, check=True, capture_output=True)
 
-    def commit(self):
+    def commit(self, allow_empty=False):
         self.git("add", "-A")
-        self.git("commit", "-q", "-m", "x")
+        self.git("commit", "-q", "-m", "x", *(["--allow-empty"] if allow_empty else []))
 
     def put(self, rel, text):
         path = os.path.join(self.root, rel)
@@ -149,6 +149,101 @@ class PictureTest(TempRepo):
 
     def test_pixels(self):
         self.assertIn("中身が違う", self.describe((9, 2, 3), 9))
+
+
+PNG_WRITER = """import os
+from PIL import Image
+Image.new({mode!r}, {size!r}, {color!r}).save(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "a.png"), compress_level={level})
+"""
+
+
+class ContentModeTest(TempRepo):
+    """--content（content_only）: PNG のバイトだけの違いだけを通す。"""
+
+    def setUp(self):
+        super().setUp()
+        self.draw(level=9)
+        self.commit()
+
+    def draw(self, mode="RGB", size=(8, 8), color=(1, 2, 3), level=9):
+        self.put(SCRIPT, PNG_WRITER.format(mode=mode, size=size, color=color, level=level))
+
+    def run_check(self, **kw):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check(self.root, (SCRIPT,), (SECOND,), **kw)
+        return code, out.getvalue()
+
+    def committed(self):
+        # 描いたものをコミットしておく（流す前の変更を無くす）
+        self.run_check()
+        self.commit(allow_empty=True)
+
+    def test_bytes_only_fails_without_content_and_passes_with_it(self):
+        self.committed()
+        self.draw(level=0)  # 圧縮だけが違う
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("バイトだけが違う", out)
+        self.commit(allow_empty=True)
+        self.draw(level=9)
+        code, out = self.run_check(content_only=True)
+        self.assertEqual(code, 0, out)
+        self.assertIn("差は無い", out)
+
+    def test_pixel_size_and_mode_differences_fail_with_content(self):
+        for kw in ({"color": (9, 2, 3)}, {"size": (9, 8)}, {"mode": "RGBA", "color": (1, 2, 3, 255)}):
+            with self.subTest(kw):
+                self.draw(level=9)
+                self.committed()
+                self.draw(level=0, **kw)
+                code, out = self.run_check(content_only=True)
+                self.assertEqual(code, 1, out)
+                self.assertIn("変わった: objects/a/a.png", out)
+                self.assertIn("中身が違う", out)
+                self.git("checkout", "--", "objects")
+
+    def test_other_files_still_fail_with_content(self):
+        self.committed()
+        self.put(SECOND, WRITER.format(text="changed\n", name="b.yaml"))
+        code, out = self.check_both()
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/b/b.yaml", out)
+
+    def test_bytes_only_png_does_not_hide_other_differences(self):
+        self.committed()
+        self.draw(level=0)  # PNG はバイトだけが違う
+        self.put(SECOND, WRITER.format(text="changed\n", name="b.yaml"))
+        code, out = self.check_both()
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/b/b.yaml", out)
+        self.assertNotIn("変わった: objects/a/a.png", out)
+
+    def test_wav_and_tab_differences_fail_with_content(self):
+        # PNG 以外は、音のバイトだけの違いも表の違いも通さない
+        wav = ("import os, wave\n"
+               "d = os.path.dirname(os.path.abspath(__file__))\n"
+               "w = wave.open(os.path.join(d, 'a.wav'), 'wb')\n"
+               "w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)\n"
+               "w.writeframes(bytes({n}))\nw.close()\n")
+        self.put(SCRIPT, wav.format(n=4))
+        self.put(SECOND, WRITER.format(text="a\tb\n", name="b.tab"))
+        self.commit()
+        self.check_both()
+        self.commit(allow_empty=True)
+        self.put(SCRIPT, wav.format(n=6))
+        self.put(SECOND, WRITER.format(text="a\tc\n", name="b.tab"))
+        code, out = self.check_both()
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/a/a.wav", out)
+        self.assertIn("変わった: objects/b/b.tab", out)
+
+    def check_both(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check(self.root, (SCRIPT, SECOND), (), content_only=True)
+        return code, out.getvalue()
 
 
 if __name__ == "__main__":
