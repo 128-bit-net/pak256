@@ -97,6 +97,32 @@ class StepTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.icons("Traceback (most recent call last):\nRuntimeError: x\nBlender quit\n")
 
+    MISSING_LOG = (
+        "[icon] ok\n"
+        "[icon] 読むシートが無いので 2 物を飛ばした（アイコン・カーソルを書いていない）。要るなら描いてから流し直す\n"
+        "[icon] 無いシート（2 枚）: sheet_a sheet_b\n"
+        "[icon] 飛ばした物: obj_x obj_y\n"
+        "Blender quit\n")
+
+    def test_icons_missing_sheets_with_exit_0(self):
+        with self.assertRaises(SystemExit), mock.patch("builtins.print"):
+            self.icons(self.MISSING_LOG)
+
+    def test_icons_missing_message_names(self):
+        with self.assertRaises(SystemExit), mock.patch.object(B, "die", side_effect=SystemExit) as die:
+            self.icons(self.MISSING_LOG)
+        msg = die.call_args[0][0]
+        self.assertIn("無いシート: sheet_a sheet_b", msg)
+        self.assertIn("飛ばした物: obj_x obj_y", msg)
+
+    def test_parse_icons_missing(self):
+        self.assertEqual(B.parse_icons_missing(self.MISSING_LOG), (["sheet_a", "sheet_b"], ["obj_x", "obj_y"]))
+        self.assertIsNone(B.parse_icons_missing("[icon] ok\n[icon] removed a.png\n"))
+        # 言い回しが変わっても「シートが無い」の行があれば止める（名前は読めなくてよい）
+        self.assertEqual(B.parse_icons_missing("[icon] シートが無いので飛ばした\n"), ([], []))
+        # [icon] の行でない文では反応しない
+        self.assertIsNone(B.parse_icons_missing("note: シートが無い\n"))
+
     def test_icons_exit_code(self):
         with self.assertRaises(SystemExit):
             self.icons("", code=1)
