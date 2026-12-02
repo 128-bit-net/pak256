@@ -278,6 +278,35 @@ def step_icons(ami, env, blender):
         text = f.read()
     if r.returncode != 0 or "Traceback" in text:
         die(f"icons.py が失敗（ログ {path}）")
+    missing = parse_icons_missing(text)
+    if missing is not None:
+        sheets, names = missing
+        die("icons.py が、読むシートが無い物を飛ばした（アイコン・カーソルが欠ける。ログ " + path + "）\n"
+            f"  無いシート: {' '.join(sheets) or '（行を読み取れない。ログを見る）'}\n"
+            f"  飛ばした物: {' '.join(names) or '（行を読み取れない。ログを見る）'}")
+
+
+# AMI の blender/icons.py は、読むシートが無い物を飛ばすと終了コード 0 のまま次の 3 行を出す（#409）。
+#   [icon] 読むシートが無いので N 物を飛ばした（…）
+#   [icon] 無いシート（N 枚）: a b c
+#   [icon] 飛ばした物: x y z
+# 見分け方: 文言の全体ではなく「[icon] で始まり『シートが無い』を含む行」を欠けの合図とする。
+# 先頭の行の言い回しが少し変わっても拾い、黙って通らない。詳細の行（無いシート・飛ばした物）が
+# 読み取れなくても、合図の行があれば止める（名前は空で出す）。AMI が合図を丸ごと別の文言にしたときは
+# 拾えない（CI は AMI を持たない）。AMI_COMMIT を上げるとき、AMI の icons.py の「読むシートが無い」の行が
+# 変わっていないか見る。unittest は AMI 実物の行の写しで、この読み取りを確かめる。
+ICON_MISSING_RE = re.compile(r"^\[icon\].*シートが無い", re.M)
+ICON_SHEETS_RE = re.compile(r"^\[icon\] 無いシート[^:：\n]*[:：]\s*(.*)$", re.M)
+ICON_NAMES_RE = re.compile(r"^\[icon\] 飛ばした物[:：]\s*(.*)$", re.M)
+
+
+def parse_icons_missing(text):
+    """icons.py のログに欠けの合図があれば (無いシートの名前, 飛ばした物の名前) を返す。無ければ None。"""
+    if not ICON_MISSING_RE.search(text):
+        return None
+    sheets = ICON_SHEETS_RE.search(text)
+    names = ICON_NAMES_RE.search(text)
+    return (sheets.group(1).split() if sheets else [], names.group(1).split() if names else [])
 
 
 def find_dat_linter():
