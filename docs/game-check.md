@@ -471,6 +471,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 ```
 
 7. **zip を取り違えない。** タグを打った後、下書きの Release の zip と、確かめた zip の中身の SHA-256 を比べる。
+   - 同じコミットの zip で SHA-256 が違うのは、物の並び順の違いのことがある（#242 より前の版。物ごとのバイト列が全部同じで、並びだけが違った）。`tools/build.py` が `.dat` を名前の順に渡すようになったので、#242 の後に組んだ zip どうしは並びも同じになる。#242 より前の zip と比べるときは、ファイルの SHA-256 が違っても、物ごとのバイト列が同じなら、並びだけの違いとして通してよい。見分けは `python -X utf8 docs/records/2026-12-01_v060-check-screens/cmpobjs.py <zip A> <zip B>`（pak ごとに、物のバイト列を並べ替えて比べ、並びは見ない）。
 
 ## 検査
 

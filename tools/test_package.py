@@ -2,6 +2,7 @@
 import contextlib
 import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,7 @@ class WarningTest(unittest.TestCase):
     def run_makeobj(self, stdout, stderr):
         done = subprocess.CompletedProcess([], 0, stdout, stderr)  # makeobj は警告だけなら終了コード 0
         with mock.patch.object(build.subprocess, "run", return_value=done), \
+                mock.patch.object(build, "dat_files", return_value=["a.dat"]), \
                 contextlib.redirect_stdout(io.StringIO()):
             build.makeobj("a", os.path.join(build.DAT_OUT, "a"))
 
@@ -90,6 +92,36 @@ class WarningTest(unittest.TestCase):
 
     def test_clean_output_passes(self):
         self.run_makeobj("   packing vehicle.pak256_bus\n", "")
+
+
+class DatOrderTest(unittest.TestCase):
+    """makeobj は、フォルダを渡すと Linux で readdir の順に読む。.dat を名前の順に渡して pak の中の並びを固定する。"""
+
+    def setUp(self):
+        os.makedirs(build.BUILD, exist_ok=True)
+        self.dir = tempfile.mkdtemp(dir=build.BUILD)  # makeobj() が ROOT からの相対にするので、別のドライブに置かない
+        self.addCleanup(shutil.rmtree, self.dir)
+        # 作る順をわざと名前の順から外す（フォルダの読み出し順に頼らないことを確かめる）
+        for name in ("c.dat", "a.dat", "b.DAT", "z.png", "notes.txt"):
+            put(os.path.join(self.dir, name))
+        os.mkdir(os.path.join(self.dir, "sub.dat"))  # .dat で終わるフォルダは入れない
+
+    # listdir の順は NTFS では名前順になるので、読み出し順をわざと崩して、sorted が効いていることを確かめる
+    SCRAMBLED = ["c.dat", "a.dat", "b.DAT", "z.png", "notes.txt", "sub.dat"]
+
+    def test_dat_files_sorted_and_only_dat(self):
+        with mock.patch.object(build.os, "listdir", return_value=self.SCRAMBLED):
+            self.assertEqual(build.dat_files(self.dir), ["a.dat", "b.DAT", "c.dat"])
+
+    def test_makeobj_gets_files_in_name_order(self):
+        done = subprocess.CompletedProcess([], 0, "   packing x\n", "")
+        with mock.patch.object(build.os, "listdir", return_value=self.SCRAMBLED), \
+                mock.patch.object(build.subprocess, "run", return_value=done) as run, \
+                contextlib.redirect_stdout(io.StringIO()):
+            build.makeobj("a", self.dir)
+        args = run.call_args[0][0]
+        self.assertEqual([os.path.basename(a) for a in args[3:]], ["a.dat", "b.DAT", "c.dat"])
+        self.assertFalse(any(a.endswith("/") for a in args[3:]))  # フォルダでなくファイルを渡す
 
 
 if __name__ == "__main__":

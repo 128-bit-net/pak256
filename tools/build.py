@@ -2,7 +2,8 @@
 
 物のフォルダ（objects/ の下で、.yaml か .dat を直に持つフォルダ）ごとに:
 1. build/dat/<物のフォルダ>/ に、PNG を写し、.yaml を dat にし（tools/datgen.py）、手で書いた .dat を写す。
-2. `makeobj pak256 build/pak/<種類>.<物>.pak build/dat/<物のフォルダ>/` で組む。
+2. `makeobj pak256 build/pak/<種類>.<物>.pak build/dat/<物のフォルダ>/<名前>.dat ...` で組む
+   （.dat を名前の順に並べて渡す。フォルダを渡すと Linux では読み出し順になり、pak の中の物の並びが組むたびに変わる）。
    256 より大きいセルに描いた物は、表に cell_size を書く（makeobj が物ごとに読む）。
 3. makeobj が警告（Warning）か誤り（ERROR）を出したら、止める。
 
@@ -74,10 +75,23 @@ def bad_lines(out):
     return [ln for ln in out.splitlines() if ln.startswith(("Warning", "ERROR"))]
 
 
+def dat_files(dat_dir):
+    """物のフォルダ直下の .dat を、名前の順に並べる。
+
+    makeobj にフォルダを渡すと、Linux ではフォルダの読み出し順（readdir）で .dat を読み、並べ替えない。
+    順は組むたびに変わり、pak の中の物の並びが変わる。ファイルを名前の順に渡して固定する。
+    """
+    return sorted(n for n in os.listdir(dat_dir) if n.lower().endswith(".dat") and os.path.isfile(os.path.join(dat_dir, n)))
+
+
 def makeobj(rel, dat_dir):
     pak = os.path.join(PAK_OUT, rel.replace(os.sep, ".").replace("/", ".") + ".pak")
     # 相対のパスで渡す（makeobj の出力に手元の絶対パスを出さないため）
-    args = [MAKEOBJ, f"pak{CELL}", os.path.relpath(pak, ROOT), os.path.relpath(dat_dir, ROOT).replace(os.sep, "/") + "/"]
+    rel_dir = os.path.relpath(dat_dir, ROOT).replace(os.sep, "/")
+    dats = dat_files(dat_dir)
+    if not dats:
+        sys.exit(f"[build] .dat が無い（makeobj がフォルダを探し回る）: {rel}")
+    args = [MAKEOBJ, f"pak{CELL}", os.path.relpath(pak, ROOT)] + [f"{rel_dir}/{n}" for n in dats]
     r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, errors="replace")
     # 警告は標準エラーに出る。標準出力が改行で終わらないと行頭から外れて見落とすので、改行を挟んでつなぐ
     out = "\n".join(s.strip("\n") for s in (r.stdout, r.stderr) if s).rstrip()
