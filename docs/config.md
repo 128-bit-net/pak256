@@ -143,7 +143,7 @@ AMI の 256 版は、`ami-256-alpha.1` では `ami_road_local`（生活道路・
 | `simple_tool` | 0〜35 | 36〜 | 36 地図の移動・37 全ウィンドウの巻き上げ・38 色変え・39 工場の在庫表示・40 操作の切り替え… 45 停留所の権限（計 46） | 36 道路標識の変更・37 ribi の表示・38 通知の切り替え・39 地図の移動・40 全ウィンドウの巻き上げ… 55（計 56） |
 | `dialog_tool` | 0〜35 | 36〜 | 36 チャット・37 ランキング・38 道の建設窓（計 39） | 36 経路探索・37 道の編集…（計 41） |
 
-- 出典: 本家は GitHub の `simutrans/simutrans` のタグ `125.0.1` の `src/simutrans/tool/simmenu.h`、OTRP は `128na/simutrans` の `OTRP-KUTAv6` の `simmenu.h`。列挙の番号を機械で比べた。aburch のミラーには 125.0.1 のタグが無い（master は 124.5.1 の開発版で、道具の列挙は 125.0.1 と同じ）。
+- 出典: 本家は GitHub の `simutrans/simutrans` のタグ `125.0.1` の src/simutrans/tool/simmenu.h、OTRP は `128na/simutrans` の `OTRP-KUTAv6` の `simmenu.h`。列挙の番号を機械で比べた。aburch のミラーには 125.0.1 のタグが無い（master は 124.5.1 の開発版で、道具の列挙は 125.0.1 と同じ）。
 - 影響: ピペット（`general_tool` 本家 48・OTRP 51）、チャット・ランキング、「全ウィンドウの巻き上げ」（`simple_tool` 本家 37・OTRP 40）などは入れられない。`toolbar` の行（`BarTools`）の番号は、この表と別（アイコンの番号）なので影響しない。
 - 以前入っていた `simple_tool[40]`（OTRP では「全ウィンドウの巻き上げ」、本家では「操作の切り替え」）は、この方針で外した。
 - 検査: `tools/lint_config.py` が、違う範囲の番号が `menuconf.tab` に出るとエラーにする（`TOOL_ID_LIMITS`）。本体のバージョンが変わったら、この表と `TOOL_ID_LIMITS` を見直す。
