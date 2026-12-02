@@ -2,6 +2,7 @@
 - 見本のバス（objects/vehicle/road/sample_bus/）の表の length が決まりどおりで、絵の 8 方向が決まりの位置に描かれていること
   （車体の外接枠が、決まりから計算した枠と ±2px で合う）。特別な色が混じらないこと。
 - 石炭のトラックの表（length・貨物・freightimage）と、空・積んだ 2 行の絵が決まりの位置に描かれていること。
+- 長物用・混載用のトラック（TestBoxTrucks）の表（積み荷ごとの絵の貨物と分類）・各行の絵の位置・積み荷が荷台に収まること。
 - バス・郵便のトラックの表の length・貨物・絵の位置（部分ごとの高さを含む）・特別な色・訳・docs の表。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 Pillow と PyYAML が要る（tools/requirements.txt）。
@@ -143,6 +144,131 @@ class TestCoalTruck(unittest.TestCase):
         assert_binary_alpha(self, self.img)
 
 
+class TestBoxTrucks(unittest.TestCase):
+    """長物用のトラック（積み荷ごとの絵が 2 つ）と混載用のトラック（積んだ絵が 1 つ）（#249）。"""
+
+    # name: (フォルダ, 積み荷ごとの絵の貨物。無ければ None, 分類を決める貨物)
+    TRUCKS = {
+        "pak256_log_truck": ("log_truck", ("Holz", "Bretter"), "Holz"),
+        "pak256_furniture_truck": ("furniture_truck", None, "Moebel"),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_draw_vehicles()
+
+    def each(self):
+        for name, (stem, types, freight) in self.TRUCKS.items():
+            spec = next(v for v in self.mod.VEHICLES if v["name"] == name)
+            d = os.path.join(ROAD_DIR, stem)
+            with open(os.path.join(d, stem + ".yaml"), encoding="utf-8") as f:
+                table = yaml.safe_load(f)
+            img = Image.open(os.path.join(d, stem + ".png")).convert("RGBA")
+            yield spec, table, img, stem, types, freight
+
+    def test_tables(self):
+        for spec, t, _, stem, types, freight in self.each():
+            n = spec["name"]
+            self.assertEqual(t["length"], spec["length"], n)
+            self.assertEqual(t["length"], V.length_from_px(spec["target_px"][0]), n)
+            self.assertEqual(t["name"], n)
+            self.assertEqual(t["waytype"], "road")
+            self.assertEqual(t["freight"], freight, n)
+            self.assertEqual(list(t["emptyimage"]), list(V.DIRECTIONS))
+            for i, d in enumerate(V.DIRECTIONS):
+                self.assertEqual(t["emptyimage"][d], f"{stem}.0.{i}")
+            if types:
+                # 積み荷ごとの絵: freightimage[番号][向き] と freightimagetype[番号]（番号は 1 行目から）
+                self.assertEqual(list(t["freightimagetype"].values()), list(types), n)
+                self.assertEqual(len(t["freightimage"]), len(types), n)
+                for k in range(len(types)):
+                    self.assertEqual(list(t["freightimage"][k]), list(V.DIRECTIONS))
+                    for i, d in enumerate(V.DIRECTIONS):
+                        self.assertEqual(t["freightimage"][k][d], f"{stem}.{k + 1}.{i}")
+            else:
+                self.assertNotIn("freightimagetype", t)
+                for i, d in enumerate(V.DIRECTIONS):
+                    self.assertEqual(t["freightimage"][d], f"{stem}.1.{i}")
+            for key in VALUE_KEYS:
+                self.assertEqual(t[key], spec[key], f"{n} {key}")
+
+    def test_goods_categories(self):
+        # 長物用は木材と板（どちらも分類 6）、混載用は家具（分類 1）。本体は分類で積み荷を受けるので、積み荷ごとの絵の貨物も同じ分類
+        with open(os.path.join(os.path.dirname(ROAD_DIR), "..", "goods", "goods.yaml"), encoding="utf-8") as f:
+            catg = {g["name"]: g["catg"] for g in yaml.safe_load(f)}
+        for spec, t, _, _, types, freight in self.each():
+            for goods in types or ():
+                self.assertEqual(catg[goods], catg[freight], f"{spec['name']} {goods}")
+
+    def test_yaml_is_what_the_script_writes(self):
+        for spec, _, _, stem, _, _ in self.each():
+            with open(os.path.join(ROAD_DIR, stem, stem + ".yaml"), encoding="utf-8", newline="") as f:
+                self.assertEqual(f.read(), self.mod.yaml_lines(spec), spec["name"])
+
+    def test_values_match_docs_table(self):
+        for spec, t, _, _, _, _ in self.each():
+            doc = doc_of(spec["name"])
+            for k in VALUE_KEYS:
+                self.assertEqual(str(t[k]), doc[k], f"{spec['name']} {k}")
+            self.assertEqual(doc["name"].strip("`"), t["name"])
+            self.assertEqual(doc["freight"].strip("`"), t["freight"])
+            self.assertEqual(int(doc["length"]), t["length"])
+
+    def test_body_and_loads_fit(self):
+        # 車体の長さは length × 1.65m。前の端は基準点（0）で、運転席と荷台の間にすき間も重なりも無い。積み荷は荷台の中に収まる
+        for spec, t, *_ in self.each():
+            n = spec["name"]
+            length_m = t["length"] * V.M_PER_UNIT
+            for parts in spec["boxes_rows"]:
+                kinds = {p[6]: p for p in parts if p[6] not in self.mod.LOAD_KINDS}
+                cab, deck = kinds["cab"], kinds["deck"]
+                self.assertAlmostEqual(cab[0], 0.0, msg=n)
+                self.assertAlmostEqual(deck[1], -length_m, places=6, msg=n)
+                self.assertAlmostEqual(cab[1], deck[0], msg=n)
+                for p in parts:
+                    if p[6] in self.mod.LOAD_KINDS:
+                        self.assertLessEqual(p[0], deck[0] + 1e-9, n)
+                        self.assertGreaterEqual(p[1], deck[1] - 1e-9, n)
+                        self.assertLessEqual(p[2], deck[2], n)
+                        self.assertGreaterEqual(p[3], deck[4] - 1e-9, n)  # 荷台の上に載る
+                        self.assertLessEqual(p[4], cab[4], n)  # 運転席より高くしない（見通しと外接枠）
+
+    def test_sheet_size_and_rows(self):
+        for spec, _, img, _, types, _ in self.each():
+            rows = 1 + (len(types) if types else 1)
+            self.assertEqual(len(spec["boxes_rows"]), rows, spec["name"])
+            self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows), spec["name"])
+
+    def test_cells_at_rule_position(self):
+        for spec, _, img, *_ in self.each():
+            kh = spec["scale"][1]
+            for row, parts in enumerate(spec["boxes_rows"]):
+                for i, d in enumerate(V.DIRECTIONS):
+                    pts = []
+                    for part in parts:
+                        pts += [V.to_screen(x, y, z * kh) for (x, y) in self.mod.corners(d, part) for z in (part[3], part[4])]
+                    ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+                    box = img.crop((i * V.CELL, row * V.CELL, (i + 1) * V.CELL, (row + 1) * V.CELL)).getchannel("A").getbbox()
+                    self.assertIsNotNone(box, (spec["name"], row, d))
+                    for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
+                        self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} 行{row} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+
+    def test_rows_differ(self):
+        # どの積んだ絵も空の絵と違い、積み荷ごとの絵どうしも違う（8 方向のうち 6 方向以上）
+        for spec, _, img, *_ in self.each():
+            def cell(row, i):
+                return img.crop((i * V.CELL, row * V.CELL, (i + 1) * V.CELL, (row + 1) * V.CELL)).tobytes()
+            rows = len(spec["boxes_rows"])
+            for a in range(rows):
+                for b in range(a + 1, rows):
+                    diff = sum(cell(a, i) != cell(b, i) for i in range(len(V.DIRECTIONS)))
+                    self.assertGreaterEqual(diff, 6, f"{spec['name']} 行{a}と行{b}")
+
+    def test_no_special_colors_and_binary_alpha(self):
+        for spec, _, img, *_ in self.each():
+            assert_clean(self, img, spec["name"])
+
+
 def painted_over(cell):
     """車輪の暗い帯より下にある車体の赤の画素の数。"""
     px = cell.load()
@@ -189,9 +315,9 @@ class TestRoadVehicles(unittest.TestCase):
             self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
             for key in VALUE_KEYS:
                 self.assertEqual(table[key], spec[key], f"{spec['name']} {key}")
-        # panel でない形は、この検査の絵の位置・色を通らないので、専用の検査（TestCoalTruck）が要る
+        # panel でない形は、この検査の絵の位置・色を通らないので、専用の検査（TestCoalTruck・TestBoxTrucks）が要る
         others = {s["name"] for s in self.mod.VEHICLES if s["style"] != "panel"}
-        self.assertEqual(others, {TestCoalTruck.NAME})
+        self.assertEqual(others, {TestCoalTruck.NAME} | set(TestBoxTrucks.TRUCKS))
         self.assertEqual(names | others, docs_names("道路の車両"))
 
     def test_all_vehicles_are_in_one_table(self):
@@ -241,7 +367,8 @@ class TestRoadVehicles(unittest.TestCase):
     def test_standards_table_matches_specs(self):
         # docs/standards.md の 4 章「大きさ」の表の目標 px と length が、描くスクリプトの値と同じ
         rows = standards_rows()
-        labels = {"pak256_bus": "バス", "pak256_mail_truck": "郵便のトラック", "pak256_coal_truck": "石炭のトラック"}
+        labels = {"pak256_bus": "バス", "pak256_mail_truck": "郵便のトラック", "pak256_coal_truck": "石炭のトラック",
+                  "pak256_log_truck": "長物用のトラック", "pak256_furniture_truck": "混載用のトラック"}
         for spec in self.mod.VEHICLES:
             row = labels[spec["name"]]
             self.assertEqual(rows[row], (spec["target_px"], spec["length"]), row)

@@ -139,7 +139,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |
 | `test_vehicle_rules.py` | `vehicles.py` の換算と車線の位置が、文書とサイトの数と合うことの検査 |
-| `test_vehicle_road.py` | 道路の車両（見本のバス・バス・郵便と石炭のトラック）の表の `length`・絵の位置（±2px）・特別な色・訳の検査（Pillow・PyYAML が要る） |
+| `test_vehicle_road.py` | 道路の車両（見本のバス・バス・郵便と石炭と長物用と混載用のトラック）の表の `length`・絵の位置（±2px）・特別な色・訳の検査（Pillow・PyYAML が要る） |
 | `test_vehicle_rail.py` | 線路の車両（#46）の検査: 辞書から期待値を出す表（積む物・動力・音・煙・連結・積んだ絵）・512 のセル・位置合わせ・車線のずれ無しの位置・特別な色・docs の表と訳・作り物の辞書（郵便・貨物）で書けることと壊すと落ちること（Pillow・PyYAML が要る） |
 | `test_vehicle_monorail.py`・`test_vehicle_tram.py`・`test_vehicle_ship.py` | モノレール・路面電車・船の表・絵の位置・特別な色・docs の表と訳の検査（Pillow・PyYAML が要る） |
 | `game.py` | ゲームの起動と後片付け（作業フォルダの写し・pak の導入・昼夜を止める・MCP・PID で閉じる）。[game-check.md](game-check.md) |

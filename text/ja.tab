@@ -109,6 +109,10 @@ pak256_mail_truck
 郵便のトラック
 pak256_coal_truck
 石炭トラック
+pak256_log_truck
+長物用のトラック
+pak256_furniture_truck
+混載用のトラック
 pak256_tram
 路面電車
 pak256_ferry

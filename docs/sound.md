@@ -16,7 +16,7 @@
 | ファイル | 使う物 | 中身 |
 |---|---|---|
 | `pak256_bus.wav` | `pak256_bus`・`pak256_sample_bus` | 空気ブレーキを抜く音とディーゼルの発車 |
-| `pak256_truck.wav` | `pak256_mail_truck`・`pak256_coal_truck` | 低いディーゼルの発車 |
+| `pak256_truck.wav` | `pak256_mail_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck` | 低いディーゼルの発車 |
 | `pak256_railcar.wav` | `pak256_railcar` | 短い汽笛と機関の音 |
 | `pak256_tram.wav` | `pak256_tram` | 鐘を 2 回 |
 | `pak256_monorail.wav` | `pak256_monorail` | 上がっていくモーターの唸り |
