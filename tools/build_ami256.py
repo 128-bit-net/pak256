@@ -12,7 +12,7 @@ build: vendor/ami/build.env の AMI_COMMIT（--ref で一度だけ別のコミ�
               跨座式のトンネル）は、2 回目にまとめて描く（AMI README の「pak の大きさ」の描く順序）
     4. icons  blender/icons.py を全部のシートに（render.py は描いたシートの分しか書かない。試しでは飛ばす）
     5. check  AMI の check.sh の 256 の検査（check_scaled・check_icons・check_cells・check_crossing・check_depot・check_embankment・
-              check_snow_edge・check_curve_join・dat_lint_extra・dat_linter の src256）と、pak256 の check_way_edges.py（道の縁の段。#111）
+              check_snow_edge・check_curve_join・dat_lint_extra・dat_linter の src256・check_texts。#299）と、pak256 の check_way_edges.py（道の縁の段。#111）
     6. build  build.py（dist256/ に pak。makeobj の警告で止まる）
     7. release release.py --version <版> --paks <PAKS>（work/release/ami-256-<版>.zip）
     8. dist/ami-256-<版>.zip と、組んだ元を書いた dist/ami-256-<版>.json に写す
@@ -73,8 +73,11 @@ CHECKS_FULL = (
     ("check_snow_edge.py", "--self-test"), ("check_snow_edge.py",),
     ("check_curve_join.py", "--self-test"), ("check_curve_join.py",),
     ("../../tools/dat_lint_extra/dat_lint_extra.py", "--self-test"), ("../../tools/dat_lint_extra/dat_lint_extra.py", "src256"),
+    # 名前の訳（ja・en）と dat の name= の突き合わせ（AMI の check.sh と同じ。#299）。絵に関わらないので、試しの組みでも流す
+    ("check_texts.py", "--self-test"), ("check_texts.py",),
 )
-CHECKS_PARTIAL = (("check_icons.py",), ("check_cells.py",), ("check_snow_edge.py",), ("check_curve_join.py",))
+CHECKS_PARTIAL = (("check_icons.py",), ("check_cells.py",), ("check_snow_edge.py",), ("check_curve_join.py",),
+                  ("check_texts.py", "--self-test"), ("check_texts.py",))
 # dat_linter（AMI の check.sh が ci.env の版を TOOLS_DIR に取る）の場所。環境変数 DAT_LINTER_BIN → PATH → check.sh の既定の置き場
 DAT_LINTER_CACHE = os.path.join(os.path.expanduser("~"), ".cache", "simutrans-addon-dev", "ci-tools", "dat_linter")
 VERSION_RE = re.compile(r"^[a-z0-9][a-z0-9.\-]*$")
