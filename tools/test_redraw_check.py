@@ -211,6 +211,34 @@ class ContentModeTest(TempRepo):
         self.assertEqual(code, 1, out)
         self.assertIn("変わった: objects/b/b.yaml", out)
 
+    def test_bytes_only_png_does_not_hide_other_differences(self):
+        self.committed()
+        self.draw(level=0)  # PNG はバイトだけが違う
+        self.put(SECOND, WRITER.format(text="changed\n", name="b.yaml"))
+        code, out = self.check_both()
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/b/b.yaml", out)
+        self.assertNotIn("変わった: objects/a/a.png", out)
+
+    def test_wav_and_tab_differences_fail_with_content(self):
+        # PNG 以外は、音のバイトだけの違いも表の違いも通さない
+        wav = ("import os, wave\n"
+               "d = os.path.dirname(os.path.abspath(__file__))\n"
+               "w = wave.open(os.path.join(d, 'a.wav'), 'wb')\n"
+               "w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)\n"
+               "w.writeframes(bytes({n}))\nw.close()\n")
+        self.put(SCRIPT, wav.format(n=4))
+        self.put(SECOND, WRITER.format(text="a\tb\n", name="b.tab"))
+        self.commit()
+        self.check_both()
+        self.commit(allow_empty=True)
+        self.put(SCRIPT, wav.format(n=6))
+        self.put(SECOND, WRITER.format(text="a\tc\n", name="b.tab"))
+        code, out = self.check_both()
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/a/a.wav", out)
+        self.assertIn("変わった: objects/b/b.tab", out)
+
     def check_both(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

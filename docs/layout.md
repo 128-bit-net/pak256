@@ -174,8 +174,8 @@ python -X utf8 tools/redraw_check.py --content
 - 流す前から `objects/`・`sound/` の `.py` 以外に変更があれば、何も流さずに止まる。スクリプトの直しは、コミット前でも流せる。
 - **描くスクリプトを足したら、`redraw_check.py` の `SCRIPTS` に足す**（読み込まれるだけの物は `LIBRARIES`）。`objects/` の `.py` がどちらにも無いと、道具も `unittest`（CI）も失敗する。
 - 見るのは「流した後に差があるか」だけで、スクリプトが書かなくなったファイル（出力の名前や書き先を変えて残った古い物）は、差にならない。書き先を変えたときは、古いファイルが残っていないかを見る。`objects/` の外に描くスクリプトを足すときは、`SCRIPTS` に手で足す（一覧に無いことを見つけるのは `objects/` だけ）。
-- **`--content`: PNG のバイトだけの違いを差に数えない。** 画素・モード・大きさが同じで圧縮だけが違う PNG を通し、画素・大きさ・表・dat・音の違いは通さない。コミットした絵を描いた環境（Windows）と CI の Linux では PNG の圧縮が違い、全部が「中身は同じで、バイトだけが違う」になるため（2026-12-01、[#255](https://github.com/128-bit-net/pak256/issues/255)）。`--content` なしの流し方は、描いた環境で「1 バイトも変わらない」ことを確かめるときに使う。
-- **CI の `redraw` ジョブで `--content` 付きで流す**（[#262](https://github.com/128-bit-net/pak256/issues/262)）。`build` とは別のジョブで、zip を作る流れ・Release には関わらない。落ちたら、ログの「変わった・増えた・消えた」の行が違うファイル。描くスクリプトを直したなら、手元で `python -X utf8 tools/redraw_check.py` を流して絵・表・dat・音を描き直し、コミットする。
+- **`--content`: PNG のバイトだけの違いを差に数えない。** 画素・モード・大きさが同じで圧縮だけが違う PNG を通し、画素・大きさ・表・dat・音の違いは通さない。コミットした絵を描いた環境（Windows）と CI の Linux では PNG の圧縮が違い、全部が「中身は同じで、バイトだけが違う」になるため（2026-12-01、[#255](https://github.com/128-bit-net/pak256/issues/255)）。`--content` なしの流し方は、描いた環境で「1 バイトも変わらない」ことを確かめるときに使う。`--content` で通った PNG も、ファイルは書き直されて残る（Windows 以外で流すと約 100 枚が変更に出る）。コミットする前に `git restore` で戻す。
+- **CI の `redraw` ジョブで `--content` 付きで流す**（[#262](https://github.com/128-bit-net/pak256/issues/262)）。`build` とは別のジョブで、zip を作る流れには関わらない（`release` は `build` だけを待つので、`redraw` が落ちても Release の下書きは作られる）。落ちたら、ログの「変わった・増えた・消えた」の行が違うファイル。描くスクリプトを直したなら、手元で `python -X utf8 tools/redraw_check.py` を流して絵・表・dat・音を描き直し、コミットする。
 - サイトの図（`site/figures/draw_spec_figures.py`）は流さない（pak に入らず、文字の画素が環境の書体で変わる）。
 
 ## 組み方
