@@ -1,0 +1,32 @@
+[coal] place: None
+factories: None {'pak256_coal_mine': (105, 147), 'pak256_coal_kraftwerk': (135, 146)}
+[coal] haltA land stop 1 駅 fab=[炭鉱 ] | haltB land stop 2 駅 fab=[石炭火力発電所 ]
+[coal] train: len=3;
+20s (1) ディーゼル機関車 pos=126,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=8
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+40s (1) ディーゼル機関車 pos=123,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=8
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+61s (1) ディーゼル機関車 pos=107,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=9
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+81s (1) ディーゼル機関車 pos=135,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=9
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+101s (1) ディーゼル機関車 pos=119,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=10
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+122s (1) ディーゼル機関車 pos=108,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=11
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+143s (1) ディーゼル機関車 pos=133,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=11
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+163s (1) ディーゼル機関車 pos=120,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=0
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+184s (1) ディーゼル機関車 pos=110,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=1
+  factory 105 147 炭鉱: out_Kohle=94
+  factory 135 146 石炭火力発電所: in_Kohle=0
+final: (1) ディーゼル機関車 pos=117,150 load=0 goods(今月,先月)=0,0 rev=0,0 month=1;;

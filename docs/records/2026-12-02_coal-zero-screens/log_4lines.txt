@@ -1,0 +1,72 @@
+[coal] place: None
+[holz] place: None
+[bretter] place: None
+[moebel] place: None
+factories: None {'pak256_coal_mine': (105, 147), 'pak256_coal_kraftwerk': (135, 146), 'pak256_forest_plantation': (105, 132), 'pak256_sawmill': (135, 133), 'pak256_furniture_factory': (165, 128), 'pak256_furniture_store': (195, 123)}
+link pak256_coal_mine pak256_coal_kraftwerk None
+link pak256_forest_plantation pak256_sawmill None
+link pak256_sawmill pak256_furniture_factory None
+link pak256_furniture_factory pak256_furniture_store None
+[coal] haltA land stop 1 駅 fab=[炭鉱 ] | haltB land stop 2 駅 fab=[石炭火力発電所 ]
+[holz] haltA land stop 3 駅 fab=[植林地 ] | haltB land stop 4 駅 fab=[製材所 ]
+[bretter] haltA land stop 5 駅 fab=[製材所 ] | haltB land stop 6 駅 fab=[家具工場 ]
+[moebel] haltA land stop 7 駅 fab=[家具工場 ] | haltB land stop 8 駅 fab=[家具店 ]
+[coal] train: len=3;
+[holz] train: len=3;
+[bretter] train: len=2;
+[moebel] train: len=3;
+20s (1) ディーゼル機関車 pos=132,150 load=0 goods(今月,先月)=10,50 rev=34,171 month=8
+  factory 105 147 炭鉱: out_Kohle=7
+  factory 135 146 石炭火力発電所: in_Kohle=166
+40s (1) ディーゼル機関車 pos=109,150 load=0 goods(今月,先月)=40,50 rev=137,171 month=8
+  factory 105 147 炭鉱: out_Kohle=8
+  factory 135 146 石炭火力発電所: in_Kohle=180
+61s (1) ディーゼル機関車 pos=120,150 load=21 goods(今月,先月)=10,50 rev=34,171 month=9
+  factory 105 147 炭鉱: out_Kohle=9
+  factory 135 146 石炭火力発電所: in_Kohle=184
+81s (1) ディーゼル機関車 pos=135,150 load=0 goods(今月,先月)=50,50 rev=171,171 month=9
+  factory 105 147 炭鉱: out_Kohle=1
+  factory 135 146 石炭火力発電所: in_Kohle=209
+102s (1) ディーゼル機関車 pos=113,150 load=0 goods(今月,先月)=30,50 rev=102,171 month=10
+  factory 105 147 炭鉱: out_Kohle=2
+  factory 135 146 石炭火力発電所: in_Kohle=223
+122s (1) ディーゼル機関車 pos=113,150 load=21 goods(今月,先月)=10,50 rev=34,171 month=11
+  factory 105 147 炭鉱: out_Kohle=3
+  factory 135 146 石炭火力発電所: in_Kohle=237
+142s (1) ディーゼル機関車 pos=135,150 load=21 goods(今月,先月)=40,50 rev=137,171 month=11
+  factory 105 147 炭鉱: out_Kohle=4
+  factory 135 146 石炭火力発電所: in_Kohle=262
+163s (1) ディーゼル機関車 pos=118,150 load=0 goods(今月,先月)=20,50 rev=68,171 month=0
+  factory 105 147 炭鉱: out_Kohle=6
+  factory 135 146 石炭火力発電所: in_Kohle=266
+184s (1) ディーゼル機関車 pos=109,150 load=21 goods(今月,先月)=0,50 rev=0,171 month=1
+  factory 105 147 炭鉱: out_Kohle=7
+  factory 135 146 石炭火力発電所: in_Kohle=281
+204s (1) ディーゼル機関車 pos=129,150 load=21 goods(今月,先月)=30,50 rev=102,171 month=1
+  factory 105 147 炭鉱: out_Kohle=8
+  factory 135 146 石炭火力発電所: in_Kohle=295
+224s (1) ディーゼル機関車 pos=124,150 load=0 goods(今月,先月)=20,50 rev=68,171 month=2
+  factory 105 147 炭鉱: out_Kohle=9
+  factory 135 146 石炭火力発電所: in_Kohle=319
+245s (1) ディーゼル機関車 pos=104,150 load=0 goods(今月,先月)=50,50 rev=171,171 month=2
+  factory 105 147 炭鉱: out_Kohle=11
+  factory 135 146 石炭火力発電所: in_Kohle=334
+265s (1) ディーゼル機関車 pos=126,150 load=0 goods(今月,先月)=20,50 rev=68,171 month=3
+  factory 105 147 炭鉱: out_Kohle=22
+  factory 135 146 石炭火力発電所: in_Kohle=338
+286s (1) ディーゼル機関車 pos=129,150 load=0 goods(今月,先月)=0,50 rev=0,170 month=4
+  factory 105 147 炭鉱: out_Kohle=20
+  factory 135 146 石炭火力発電所: in_Kohle=352
+306s (1) ディーゼル機関車 pos=104,150 load=0 goods(今月,先月)=0,50 rev=0,170 month=4
+  factory 105 147 炭鉱: out_Kohle=41
+  factory 135 146 石炭火力発電所: in_Kohle=336
+328s (1) ディーゼル機関車 pos=129,150 load=0 goods(今月,先月)=40,0 rev=135,0 month=5
+  factory 105 147 炭鉱: out_Kohle=27
+  factory 135 146 石炭火力発電所: in_Kohle=361
+348s (1) ディーゼル機関車 pos=125,150 load=0 goods(今月,先月)=0,40 rev=0,135 month=6
+  factory 105 147 炭鉱: out_Kohle=46
+  factory 135 146 石炭火力発電所: in_Kohle=345
+369s (1) ディーゼル機関車 pos=104,150 load=65 goods(今月,先月)=20,40 rev=68,135 month=6
+  factory 105 147 炭鉱: out_Kohle=14
+  factory 135 146 石炭火力発電所: in_Kohle=349
+final: (1) ディーゼル機関車 pos=108,150 load=65 goods(今月,先月)=20,40 rev=68,135 month=6;;(2) ディーゼル機関車 pos=106,136 load=41 goods(今月,先月)=40,50 rev=213,267 month=6;;(3) ディーゼル機関車 pos=155,131 load=83 goods(今月,先月)=40,50 rev=158,197 month=6;;(4) ディーゼル機関車 pos=181,126 load=15 goods(今月,先月)=36,48 rev=220,293 month=6;;

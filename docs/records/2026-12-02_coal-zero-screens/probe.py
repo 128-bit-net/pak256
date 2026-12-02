@@ -2,11 +2,11 @@
 
 リポジトリの直下で、先に tools/build.py を流してから:
     python -X utf8 docs/records/2026-12-02_coal-zero-screens/probe.py <検証環境> <ポート> <出力フォルダ> --lines 1 --minutes 5
-    python -X utf8 docs/records/2026-12-02_coal-zero-screens/probe.py <検証環境> <ポート> <出力フォルダ> --lines 4 --minutes 5
+    python -X utf8 docs/records/2026-12-02_coal-zero-screens/probe.py <検証環境> <ポート> <出力フォルダ> --lines 4 --minutes 6
 
 --lines 1: 石炭の 1 本だけ。--lines 4: #250 と同じ 4 本（石炭・丸太・板・家具）を一度に置く。
 駅は貨物の駅 pak256_freight_station（#282）。20 秒ごとに、編成の読み（積載・運んだ量・収入）、
-駅がつないだ産業（get_factory_list）、産業の入出力の貯まり、駅に貯まった貨物を出す。
+駅がつないだ産業（get_factory_list。最初の 1 回）、炭鉱の出力・発電所の入力の貯まりを出す。
 --prod: 産業の生産量（4 桁の先頭 2 桁を除いた値。既定 50）。--wait: 積む駅で積む割合（既定 0）。
 """
 import argparse
@@ -81,7 +81,7 @@ def place_line(g, name, x0, y):
 def stats(g):
     return g.sq('local s=""; foreach (c in world.get_convoy_list()) { local p=c.get_pos(); s += c.get_name()+" pos="+p.x+","+p.y; '
                 'try { s += " load="+c.get_loading_level(); } catch (e) { s += " load=ERR"; } '
-                'try { local t=c.get_transported_goods(); s += " goods(今月,先月)="+t[0]+","+t[1]; } catch (e) { s += " goods=ERR"; } '
+                'try { local t=c.get_transported_goods(); s += " goods(this,prev)="+t[0]+","+t[1]; } catch (e) { s += " goods=ERR"; } '
                 'try { local t=c.get_revenue(); s += " rev="+t[0]+","+t[1]; } catch (e) { s += " rev=ERR"; } '
                 's += " month="+world.get_time().month+";"; '
                 's += ";"; } return s')
