@@ -200,7 +200,7 @@ def season_rows(name, t):
 
 
 def cell_pixels(img, row, age):
-    return list(img.convert("RGB").crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).getdata())
+    return list(img.convert("RGB").crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).get_flattened_data())
 
 
 def differing_pixels(img, row_a, row_b, age):

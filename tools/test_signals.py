@@ -39,7 +39,7 @@ class SignalTest(unittest.TestCase):
 
                 def has_art(row, col):
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
-                    return len(set(cell.getdata())) > 1
+                    return len(set(cell.get_flattened_data())) > 1
 
                 for i in range(STATES * DIRS):
                     self.assertEqual(str(d["image"][i]), f"{key}.0.{i}", f"{p}: image[{i}]")
@@ -63,7 +63,7 @@ class SignalTest(unittest.TestCase):
             with Image.open(os.path.join(os.path.dirname(p), key + ".png")) as im:
                 im = im.convert("RGB")
                 def colors(col):
-                    return set(im.crop((col * 256, 0, col * 256 + 256, 256)).getdata())
+                    return set(im.crop((col * 256, 0, col * 256 + 256, 256)).get_flattened_data())
 
                 def has_hue(col, pred):
                     return any(pred(r, g, b) for r, g, b in colors(col))

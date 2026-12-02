@@ -1,0 +1,28 @@
+# 依存の版の更新（https://docs.github.com/ja/code-security/dependabot）。
+# PR が増えすぎないように、月に 1 回、依存の種類ごとに 1 本にまとめる。
+# ci.env の版は見ない（見る人と時は docs/layout.md の「配布の zip と CI」）。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /tools
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    groups:
+      site:
+        patterns: ["*"]

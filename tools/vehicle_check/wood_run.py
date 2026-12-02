@@ -136,7 +136,7 @@ def place_of(rx, ry, speed):
 
 def bad_crop(img_path):
     """切り抜きに、画面の外の黒・下の状態バーの青が入っているか（入っていれば撮り直す。升の印は Game.capture が消す）。"""
-    px = list(Image.open(img_path).convert("RGB").getdata())
+    px = list(Image.open(img_path).convert("RGB").get_flattened_data())
     n = len(px)
     black = sum(1 for r, gr, b in px if r < 8 and gr < 8 and b < 8)
     bar = sum(1 for r, gr, b in px if abs(r - 112) < 12 and abs(gr - 176) < 12 and abs(b - 224) < 12)

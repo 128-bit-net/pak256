@@ -62,7 +62,7 @@ class StationTest(unittest.TestCase):
 
                 def has_art(row, col):
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
-                    return len(set(cell.getdata())) > 1  # 透明色だけでない
+                    return len(set(cell.get_flattened_data())) > 1  # 透明色だけでない
 
                 # 道具の絵は、192px の四角を左上の角から隙間なく置く（隙間があると、本体が見える範囲だけを縮めて置き、枠がずれて灰色に見える。#71）
                 icon = im.crop((0, 512, 256, 768))
@@ -226,7 +226,7 @@ class PortTest(unittest.TestCase):
                 im = im.convert("RGB")
                 for i in range(layouts):
                     cell = im.crop((i * 256, 0, i * 256 + 256, 256))
-                    self.assertGreater(len(set(cell.getdata())), 1, f"{key}: 向き {i} が空")
+                    self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} が空")
 
     def test_documented(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:

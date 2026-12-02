@@ -29,7 +29,7 @@ def period_problems(cell):
     rgba = cell.convert("RGBA")
     if rgba.getchannel("A").getextrema()[0] != 255:
         problems.append("透明な画素がある")
-    px = list(rgba.getdata())
+    px = list(rgba.get_flattened_data())
     for dx, dy in SHIFTS:
         bad = sum(1 for y in range(CELL) for x in range(CELL)
                   if px[y * CELL + x] != px[((y + dy) % CELL) * CELL + (x + dx) % CELL])
@@ -90,7 +90,7 @@ def white_share(snow, light):
     光 × 模様 // 16 を 31 で頭打ちにする。
     """
     g = light >> 3
-    pixels = list(snow.convert("RGB").getdata())
+    pixels = list(snow.convert("RGB").get_flattened_data())
     return sum(1 for p in pixels if all(g * (c >> 3) // 16 >= 31 for c in p)) / len(pixels)
 
 
