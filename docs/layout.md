@@ -219,7 +219,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
-- どのジョブも 15 分で打ち切る（`timeout-minutes`）。
+- どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
