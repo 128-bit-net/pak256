@@ -1,0 +1,8 @@
+月（0 = 1 月）: 0
+drive_on_left: false
+気候 arctic -> None
+industry (300, 300) null null null null null null null 
+industry (60, 300) null null null null null null null 
+月（0 = 1 月）: 1
+drive_on_left: false
+done
