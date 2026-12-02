@@ -17,7 +17,7 @@ art = importlib.util.module_from_spec(_spec)
 sys.modules["industry_art"] = art
 _spec.loader.exec_module(art)
 
-SNOW = (232, 237, 244)
+SNOW = (213, 218, 224)  # 暗くした雪の地面（#233）になじむ明るさ。前は (232, 237, 244) で、地面より +34 浮いた（#267・#281）
 SOIL = (132, 112, 78)
 GRAVEL = (162, 152, 132)
 CONCRETE = (166, 164, 158)
