@@ -9,7 +9,7 @@
 ## 条件
 
 - OTRP v64（`F:\Simutrans\addon_check` の `sim-WinGDI64-OTRPv64.exe`。SHA256 の頭 `d2f1c2114088`）、保存データ `flat_512_left_v64` を写し、設定の窓で右側通行（`get_drive_on_left()` が `false`）に切り替えた。夏（春から夏）、昼。ポートは 47900〜47912。
-- 組んだ pak: 変更の前は main の `f2d697d`（pak 49 個のうち 44。まとめた SHA256 の頭 16 桁 `22c331aa08f19998`）、後はこの PR（49 個。`1809a1f4946fbffe`）。変わった pak は、増えた 5 つ（`vehicle.rail.{diesel_loco,mail_van,coal_wagon,log_wagon,mixed_wagon}.pak`）と `station.rail_stops.pak`（貨物・郵便）・`vehicle.rail.railcar_trailer.pak`（連結の指定）だけ。makeobj の警告は 0。
+- 組んだ pak: 変更の前は main の `f2d697d`（この PR の基点より前。その後 main が進んだ分の差は入っていない）（pak 49 個のうち 44。まとめた SHA256 の頭 16 桁 `22c331aa08f19998`）、後はこの PR（49 個。`1809a1f4946fbffe`）。変わった pak は、増えた 5 つ（`vehicle.rail.{diesel_loco,mail_van,coal_wagon,log_wagon,mixed_wagon}.pak`）と `station.rail_stops.pak`（貨物・郵便）・`vehicle.rail.railcar_trailer.pak`（連結の指定）だけ。makeobj の警告は 0。
 - 手順は [shoot.py](2026-12-02_loco-wagons-screens/shoot.py)（4 つの段）。画像の組み立ては [crops.py](2026-12-02_loco-wagons-screens/crops.py)・[sprites.py](2026-12-02_loco-wagons-screens/sprites.py)。
 
 ```
@@ -46,7 +46,8 @@ python -X utf8 docs/records/2026-12-02_loco-wagons-screens/shoot.py <検証環�
 
 - 車両の間に隙間も重なりも見えない（本体が `length` で並べる）。曲がりの角では、機関車の車体（13.2m）が線路の幅からはみ出して見える（[standards.md](../standards.md) の「曲がりでのはみ出し」の受け入れの範囲）。
 - 丘の上りでも、5 両とも線路に乗って見えた。
-- 8 方向の絵は [sprites.jpg](2026-12-02_loco-wagons-screens/sprites.jpg)（行ごとに空・積んだ。512 のセルの基準点のまわりを 2 倍）。8 方向のうち、ゲームで編成を見たのは、線路が北東・南西・南東・北西に走る向きの曲がり・坂・駅の前後（斜めの 4 方向）。南北・東西の向きは、絵の検査（`tools/test_vehicle_rail.py`）と絵のシートで見た（ゲームでは確かめていない）。
+- 8 方向の絵は [sprites.jpg](2026-12-02_loco-wagons-screens/sprites.jpg)（行ごとに空・積んだ。512 のセルの基準点のまわりを 2 倍）。
+- **ゲームで見た方向**: 縦横の線路の直線では、絵の向きは斜めの 4 つ（`sw`・`se`・`ne`・`nw`）になる。残りの 4 つ（`s`・`n`・`w`・`e`）は、曲がりの角の途中で切り替わる（[corners.jpg](2026-12-02_loco-wagons-screens/corners.jpg)。北東の角で縦向き、南東の角で横向きの絵の機関車を撮った）。角では前の車両から順に切り替わり、編成が折れ曲がって見えるが、隙間・重なりは見えなかった。**`s`・`n`・`w`・`e` の 4 方向それぞれを、5 両全部で撮ったわけではない**（角の途中を撮れた枚数だけ）。絵のシートの位置は検査（`tools/test_vehicle_rail.py` の `check_sheet`）で見ている。
 
 ### 貨物と郵便を運べた
 

@@ -1,4 +1,4 @@
-"""線路の車両の検査（気動車・付随車。docs/vehicles.md の「線路の車両」。#46・#259）。
+"""線路の車両の検査（気動車・付随車・機関車・郵便車・貨車。docs/vehicles.md の「線路の車両」。#46・#259・#250）。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 Pillow と PyYAML が要る（tools/requirements.txt）。
 
