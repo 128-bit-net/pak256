@@ -160,7 +160,7 @@ class AirlinerTest(unittest.TestCase):
         self.assertAlmostEqual(width("se"), span, delta=span * 0.08)
 
     def test_no_special_colors_and_binary_alpha(self):
-        for r, g, b, a in self.img.getdata():
+        for r, g, b, a in self.img.get_flattened_data():
             self.assertIn(a, (0, 255))
             if a:
                 self.assertNotIn(r << 16 | g << 8 | b, aircraft.SPECIAL)
