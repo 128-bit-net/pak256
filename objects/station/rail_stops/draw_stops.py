@@ -83,8 +83,8 @@ def station_front(cv, axis, s, n):
 STOPS = {
     "train_station": dict(
         name="pak256_train_station", back=station_back, front=station_front,
-        dat={"waytype": "track", "enables_pax": 1, "level": 2, "intro_year": 1900},
-        note="駅（旅客）。線路の脇の高さ 0.9m のホームに、屋根つきの待合",
+        dat={"waytype": "track", "enables_pax": 1, "enables_post": 1, "enables_ware": 1, "level": 2, "intro_year": 1900},
+        note="駅（旅客・郵便・貨物）。線路の脇の高さ 0.9m のホームに、屋根つきの待合",
     ),
 }
 

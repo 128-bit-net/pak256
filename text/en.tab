@@ -101,6 +101,16 @@ pak256_railcar
 Railcar
 pak256_railcar_trailer
 Railcar Trailer
+pak256_diesel_loco
+Diesel Locomotive
+pak256_mail_van
+Mail Van
+pak256_coal_wagon
+Coal Wagon
+pak256_log_wagon
+Log Wagon
+pak256_mixed_wagon
+Mixed Goods Wagon
 pak256_sample_bus
 Sample Bus
 pak256_bus

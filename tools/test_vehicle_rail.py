@@ -56,7 +56,17 @@ class RailChecks(unittest.TestCase):
         for i, d in enumerate(V.DIRECTIONS):
             self.assertEqual(table["emptyimage"][d], f"{spec['stem']}.0.{i},-128,-128", name)
         self.assertEqual("freightimage" in table, bool(spec.get("freight_image")), name)
-        if spec.get("freight_image"):
+        types = spec.get("freight_types")
+        self.assertEqual("freightimagetype" in table, bool(types), name)
+        if types:  # 積み荷ごとの絵: freightimage[番号][向き]（番号 n の絵はシートの n + 1 行目）と freightimagetype[番号]
+            self.assertTrue(spec.get("freight_image"), name)
+            self.assertEqual(list(table["freightimage"]), list(range(len(types))), name)
+            self.assertEqual(table["freightimagetype"], dict(enumerate(types)), name)
+            for n in range(len(types)):
+                self.assertEqual(list(table["freightimage"][n]), list(V.DIRECTIONS), name)
+                for i, d in enumerate(V.DIRECTIONS):
+                    self.assertEqual(table["freightimage"][n][d], f"{spec['stem']}.{n + 1}.{i},-128,-128", name)
+        elif spec.get("freight_image"):
             self.assertEqual(list(table["freightimage"]), list(V.DIRECTIONS), name)
             for i, d in enumerate(V.DIRECTIONS):
                 self.assertEqual(table["freightimage"][d], f"{spec['stem']}.1.{i},-128,-128", name)
@@ -64,7 +74,9 @@ class RailChecks(unittest.TestCase):
     def check_sheet(self, spec, img):
         """シートの行数（空の絵 + 積んだ絵）・特別な色・半透明・どの絵も空でない・線路の中心の位置。"""
         name = spec["name"]
-        rows = 2 if spec.get("freight_image") else 1
+        rows = self.mod.rows_of(spec)
+        if spec.get("freight_types"):  # 空の絵 + 積み荷ごとの絵
+            self.assertEqual(rows, 1 + len(spec["freight_types"]), name)
         self.assertEqual(img.size, (CELL * len(V.DIRECTIONS), CELL * rows), name)
         assert_clean(self, img, name)
         length = V.length_units(spec["real_length_m"])
@@ -76,11 +88,12 @@ class RailChecks(unittest.TestCase):
                 if row:  # 積んだ絵の形（荷の高さなど）は車体を足す PR が決める。ここでは空でないことだけ
                     continue
                 kw, kh = V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE
-                whole = V.footprint(d, length, self.mod.WIDTH_M * kw, V.FRONT_UNITS, centered=True)
-                bogie = V.footprint(d, length - 3, self.mod.BOGIE_WIDTH_M * kw, V.FRONT_UNITS - 1.5, centered=True)
+                width_m, height_m, floor_m, bogie_width_m = self.mod.dims(spec)  # 車体の大きさは辞書の項目（無ければ気動車の値）
+                whole = V.footprint(d, length, width_m * kw, V.FRONT_UNITS, centered=True)
+                bogie = V.footprint(d, length - 3, bogie_width_m * kw, V.FRONT_UNITS - 1.5, centered=True)
                 pts = []
                 # 車体（床 〜 屋根）と、その下の台車（地面 〜 床。車体より狭い）
-                for corners, zs in ((whole, (self.mod.FLOOR_M, self.mod.HEIGHT_M)), (bogie, (0.0,))):
+                for corners, zs in ((whole, (floor_m, height_m)), (bogie, (0.0,))):
                     for (x, y) in corners:
                         for z in zs:
                             sx, sy = V.to_screen(x, y, z * kh)
@@ -134,7 +147,9 @@ class TestRailVehicles(RailChecks):
             self.assertEqual(railcar.get(key), value, key)
             self.assertNotIn(key, trailer, key)
         self.assertNotIn("constraint_prev", railcar)
-        self.assertEqual(trailer.get("constraint_prev"), ["pak256_railcar", "pak256_railcar_trailer"])
+        # 付随車は、気動車・付随車・機関車・郵便車の後ろにつながる（機関車でけん引する旅客の編成。#250。先頭にはならない）
+        self.assertEqual(trailer.get("constraint_prev"),
+                         ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van"])
         for spec in (railcar, trailer):
             self.assertNotIn("freight_image", spec)  # 旅客車は空の絵だけ
         # 音と煙の名前が、置き場に実在する
@@ -142,6 +157,45 @@ class TestRailVehicles(RailChecks):
         self.assertTrue(os.path.isfile(os.path.join(root, "sound", railcar["sound"])))
         with open(os.path.join(root, "objects", "smoke", "smoke.dat"), encoding="utf-8") as f:
             self.assertIn(f"name={railcar['smoke']}", f.read().replace(" ", ""))
+
+    def test_loco_mail_van_and_wagons(self):
+        # 機関車・郵便車・貨車（#250）。機関車だけが動力・音・煙を持って先頭になり、郵便車・貨車は機関車（などの後ろ）にしかつながらない。
+        # docs/vehicles.md の「線路の車両」の「連結」と同じ
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        loco = by_name["pak256_diesel_loco"]
+        self.assertEqual((loco["freight"], loco["payload"], loco["engine_type"], loco["smoke"]), ("None", 0, "diesel", "pak256_smoke_diesel"))
+        self.assertNotIn("constraint_prev", loco)  # 先頭になれる
+        self.assertNotIn("freight_image", loco)
+        wagons = ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon")
+        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons
+        mail = by_name["pak256_mail_van"]
+        self.assertEqual(mail["freight"], "Post")
+        self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van"])
+        self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
+        for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
+            spec = by_name[name]
+            self.assertEqual(spec["freight"], freight, name)
+            self.assertEqual(spec["constraint_prev"], list(pulled), name)  # 気動車・付随車の後ろにはつながない
+        for name in wagons + ("pak256_mail_van",):
+            for key in ("engine_type", "sound", "smoke"):
+                self.assertNotIn(key, by_name[name], f"{name} {key}")
+            self.assertEqual(by_name[name]["power"], 0, name)
+        # 貨車は空の絵と、積んだ絵を持つ。長物用は積み荷ごと（Holz と Bretter）、ほかは 1 つ
+        self.assertEqual({n: self.mod.rows_of(by_name[n]) for n in wagons},
+                         {"pak256_coal_wagon": 2, "pak256_log_wagon": 3, "pak256_mixed_wagon": 2})
+        self.assertEqual(by_name["pak256_log_wagon"]["freight_types"], ("Holz", "Bretter"))
+
+    def test_loaded_rows_differ_from_empty_and_from_each_other(self):
+        # 積んだ絵が空の絵と同じ（荷が描かれていない）でも、検査が通ってしまわないように
+        for spec, _, _, img in self.each():
+            rows = self.mod.rows_of(spec)
+            if rows == 1:
+                continue
+            cells = [[img.crop((i * CELL, r * CELL, (i + 1) * CELL, (r + 1) * CELL)).tobytes() for i in range(8)] for r in range(rows)]
+            for a in range(rows):
+                for b in range(a + 1, rows):
+                    for i, d in enumerate(V.DIRECTIONS):
+                        self.assertNotEqual(cells[a][i], cells[b][i], f"{spec['name']} 行 {a} と {b} の {d}")
 
     def test_freight_matches_docs(self):
         # 積む物は docs/vehicles.md の表の freight と同じ（表と辞書とドキュメントの 3 つが同じ）

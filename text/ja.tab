@@ -101,6 +101,16 @@ pak256_railcar
 気動車
 pak256_railcar_trailer
 気動車の付随車
+pak256_diesel_loco
+ディーゼル機関車
+pak256_mail_van
+郵便車
+pak256_coal_wagon
+石炭の貨車
+pak256_log_wagon
+長物用の貨車
+pak256_mixed_wagon
+混載用の貨車
 pak256_sample_bus
 見本のバス
 pak256_bus
