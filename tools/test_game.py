@@ -1425,6 +1425,24 @@ class CursorMarkTest(unittest.TestCase):
         g.sq, g._capture_once = sq, once
         return g
 
+    def setUp(self):
+        p = mock.patch.object(game.time, "sleep", lambda s: None)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_capture_rejects_zero_tries(self):
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaises(ValueError):
+                self.fake([False]).capture(os.path.join(t, "a.png"), tries=0)
+
+    def test_big_yellow_field_does_not_hide_a_mark_elsewhere(self):
+        from PIL import Image, ImageDraw
+        im = Image.new("RGB", (1600, 900), (60, 130, 50))
+        ImageDraw.Draw(im).rectangle((0, 100, 300, 500), fill=self.MARK)  # MARK_MAX_PIXELS を超える
+        self.diamond(im, 900, 450, 256)
+        self.assertTrue(self.find(im))
+        self.assertFalse(self.find(Image.new("RGB", (1600, 900), self.MARK)))  # 全面が黄でも落ちずに終わる
+
     def test_capture_clears_the_mark_before_each_shot(self):
         with tempfile.TemporaryDirectory() as t:
             g = self.fake([False])

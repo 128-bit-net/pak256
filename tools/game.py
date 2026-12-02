@@ -113,7 +113,8 @@ FATAL_MARKS = (b"FATAL ERROR", b"dr_fatal_notify: ERROR:")
 # マウスの升の印（#265）。本体の siminteraction.cc の move_cursor が、マウスの動き・離す操作（gui.click も）の位置の升を印の位置にし、
 # simview.cc の main_view_t::display が黄の枠と数字の「0」を描く。実機のマウスが窓の上で動くと出る。
 # 世界の外を指す gui.click を送ると、move_cursor が印の位置を無効にして消える（CURSOR_OFF は世界の外の画面の座標）
-CURSOR_OFF = (-30000, -30000)
+CURSOR_OFF = (-10_000_000, -10_000_000)  # 本体は画面の座標を線形に升へ直すので、大きな地図の端でも外れる値にする
+CURSOR_WAIT = 0.3  # クリックが本体のイベントの列から処理されて印が消えるのを待つ秒
 CURSOR_TRIES = 3  # 印が写ったときの撮り直しの回数の上限（これを超えたら失敗）
 # 印の枠の色。本体の描画で 15 ビット色に丸められて (248, 224, 0) になる（記録の (255, 230, 0) も含めて受ける範囲）
 MARK_R, MARK_G, MARK_B = (240, 255), (215, 238), (0, 14)
@@ -565,9 +566,9 @@ def _mark_components(mask):
                     p = (x + dx, y + dy)
                     if p in todo:
                         todo.discard(p)
+                        stack.append(p)  # 大きな塊も最後まで消費する（残りが別の塊として評価されないように）
                         if not big:
                             comp.add(p)
-                            stack.append(p)
                             big = len(comp) > MARK_MAX_PIXELS
         if big:
             continue
@@ -1002,11 +1003,16 @@ class Game:
         """
         if keep_mark:
             return self._capture_once(path, timeout)
+        if tries < 1:
+            raise ValueError(f"tries は 1 以上: {tries!r}")
         for attempt in range(tries):
             self.sq(f"gui.click({CURSOR_OFF[0]}, {CURSOR_OFF[1]}); return 1")
+            time.sleep(CURSOR_WAIT)
             self._capture_once(path, timeout)
             try:
                 if not find_cursor_mark(path):
+                    if attempt:
+                        print(f"[game] 印が写ったので撮り直した（{attempt} 回）: {path}", file=sys.stderr, flush=True)
                     return
             except ImportError:
                 return
