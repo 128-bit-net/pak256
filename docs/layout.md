@@ -148,7 +148,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」） |
-| `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。`objects/` の `.py` が全部一覧に載っていることも。絵の比べは Pillow が要る） |
+| `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `page_shot.py` | 組んだサイトのページ全体を PNG にする道具（Edge の headless。[「サイトのページ全体を撮る」](#サイトのページ全体を撮る)。Windows だけ） |
 | `test_page_shot.py` | `page_shot.py` の検査（ブラウザは起動しない） |
@@ -172,10 +172,10 @@ python -X utf8 tools/redraw_check.py --content
 python -X utf8 tools/redraw_check.py --content --jobs 1
 ```
 
-描く道具を整理するときなど、「絵・表・音が 1 バイトも変わらない」ことを確かめる道具（[#255](https://github.com/128-bit-net/pak256/issues/255)）。1 分ほどかかる。
+描く道具を整理するときなど、「絵・表・音が 1 バイトも変わらない」ことを確かめる道具（[#255](https://github.com/128-bit-net/pak256/issues/255)）。時間は CPU の数による（24 の手元の Windows で、並べて約 25 秒、`--jobs 1` で約 65 秒。2026-12-03）。
 
 - 描くスクリプトと `make_sounds.py` を引数なしで流し、`objects/`・`sound/` の `.py` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて失敗する。絵と音は、中身（画素・音の列）が違うのか、バイトだけが違うのかも出す。書き直されたファイルは残るので、`git diff` で見て、戻すときは `git restore` と、増えたファイルの削除で戻す。
-- スクリプトは並べて流す（[#312](https://github.com/128-bit-net/pak256/issues/312)）。`--jobs N` で同時に流す数を指定する（既定は CPU の数。`--jobs 1` は 1 本ずつ順）。並べられるのは、どのスクリプトもほかのスクリプトが書くファイルに書かず、読みもしないため（2026-12-03 に、25 本を 1 本ずつ流して開いたファイルを記録して確かめた。ほかのフォルダから読むのは、読み込む `.py` と `config/menuconf.tab` だけ）。ほかのスクリプトの出力を読むスクリプトを足すときは、順に流す組に分ける（`redraw_check.py` を直す）。
+- スクリプトは並べて流す（[#312](https://github.com/128-bit-net/pak256/issues/312)）。`--jobs N` で同時に流す数を指定する（既定は CPU の数。`--jobs 1` は 1 本ずつ順）。並べられるのは、どのスクリプトもほかのスクリプトが書くファイルに書かず、読みもしないため（2026-12-03 に、25 本を 1 本ずつ流して開いたファイルを記録して確かめた。ほかのフォルダから読むのは、読み込む `.py` と `config/menuconf.tab` だけ）。ほかのスクリプトの出力を読むスクリプトや、同じファイルに書くスクリプトを足すときは、順に流す組に分ける（`redraw_check.py` を直す）。これを見つける検査は無いので、足すときに読み書きするファイルを確かめる。
 - 流す前から `objects/`・`sound/` の `.py` 以外に変更があれば、何も流さずに止まる。スクリプトの直しは、コミット前でも流せる。
 - **描くスクリプトを足したら、`redraw_check.py` の `SCRIPTS` に足す**（読み込まれるだけの物は `LIBRARIES`）。`objects/` の `.py` がどちらにも無いと、道具も `unittest`（CI）も失敗する。
 - 見るのは「流した後に差があるか」だけで、スクリプトが書かなくなったファイル（出力の名前や書き先を変えて残った古い物）は、差にならない。書き先を変えたときは、古いファイルが残っていないかを見る。`objects/` の外に描くスクリプトを足すときは、`SCRIPTS` に手で足す（一覧に無いことを見つけるのは `objects/` だけ）。
@@ -218,7 +218,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
   - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py`。zip は artifact `pak256-zip` に置く。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
-- `test` が落ちても、`build` は zip を artifact に置く（PR はマージの前に全部のジョブの成功を確かめるので、止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
+- `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
 - どのジョブも 15 分で打ち切る（`timeout-minutes`）。
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。

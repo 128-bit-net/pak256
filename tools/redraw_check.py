@@ -1,6 +1,6 @@
 """描くスクリプトと make_sounds.py を全部流し直し、コミット済みの絵・表・dat・音と差が無いかを確かめる。
 
-使い方（リポジトリのどこからでも。Pillow が要る。1 分ほど）:
+使い方（リポジトリのどこからでも。Pillow が要る。時間は CPU の数による）:
     python -X utf8 tools/redraw_check.py
     python -X utf8 tools/redraw_check.py --content
     python -X utf8 tools/redraw_check.py --content --jobs 1
