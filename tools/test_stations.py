@@ -167,6 +167,23 @@ class StationTest(unittest.TestCase):
             self.assertTrue(cs, f"{sheet}: {col} 列に歩道が無い")
             self.assertTrue(0.005 <= min(cs) < 0.018, f"{sheet}: {col} 列の歩道の奥の端 c = {min(cs):.4f}")
 
+    def test_rail_station_roles(self):
+        """線路の駅は 2 つ（#282）。旅客の駅は旅客・郵便（貨物は扱わない）、貨物の駅は貨物だけ。絵は旅客の駅と違う。"""
+        from PIL import Image
+        base = os.path.join(ROOT, "objects", "station", "rail_stops")
+        tables = {}
+        for key in ("train_station", "freight_station"):
+            with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
+                tables[key] = yaml.safe_load(f)
+        pax, freight = tables["train_station"], tables["freight_station"]
+        self.assertTrue(pax.get("enables_pax") and pax.get("enables_post") and not pax.get("enables_ware"))
+        self.assertTrue(freight.get("enables_ware") and not freight.get("enables_pax") and not freight.get("enables_post"))
+        with Image.open(os.path.join(base, "train_station.png")) as a, Image.open(os.path.join(base, "freight_station.png")) as b:
+            a, b = a.convert("RGB"), b.convert("RGB")
+            for col in range(LAYOUTS):
+                box = (col * 256, 256, col * 256 + 256, 512)  # 前の絵（屋根・倉庫）
+                self.assertNotEqual(a.crop(box).tobytes(), b.crop(box).tobytes(), f"貨物の駅の前の絵が旅客の駅と同じ（{col} 列）")
+
     def test_listed_in_docs(self):
         """docs/stations.md の駅の表に、全部の停留所が、扱う貨物とともに載っている。"""
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
