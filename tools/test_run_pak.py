@@ -14,7 +14,8 @@ from test_game import Base, put  # noqa: E402
 
 CHECK = os.path.join(HERE, "vehicle_check")
 # ゲームを起動する道具。river_run.py は起動せず、game.py --interactive で開いたゲームへ流すだけ
-LAUNCHERS = ("run", "rail_run", "rail_curve_run", "air_run", "monorail_run", "tram_run")
+LAUNCHERS = ("run", "rail_run", "rail_curve_run", "air_run", "monorail_run", "tram_run", "freight_run", "wood_run")
+RIGHT_BY_DEFAULT = ("freight_run", "wood_run")  # 記録の場面と同じ右側通行が既定（--drive left で左に戻せる）
 NO_LAUNCH = ("river_run",)
 SCENES = ("sound_run",)  # --save・--out を受けず、--scene を受ける
 
@@ -49,6 +50,14 @@ class RunScriptArgumentTest(Base):
             with self.subTest(name):
                 self.assertIsNone(self.game_kwargs(name)["pak_dir"])
                 self.assertEqual(self.game_kwargs(name, "--pak", "some/pak256")["pak_dir"], "some/pak256")
+
+    def test_drive_default_and_given_side_are_passed(self):
+        for name in LAUNCHERS:
+            with self.subTest(name):
+                want = "right" if name in RIGHT_BY_DEFAULT else None
+                self.assertEqual(self.game_kwargs(name)["drive"], want)
+                self.assertEqual(self.game_kwargs(name, "--drive", "left")["drive"], "left")
+                self.assertEqual(self.game_kwargs(name, "--lang", "en")["lang"], "en")
 
     def test_sound_run_passes_pak_and_sound_mode(self):
         module = load("sound_run")
