@@ -19,7 +19,6 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/industry/industry_art.py`（産業を描く部品） | pak256.LongScale チーム | | | MIT |
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
 | `objects/river`（川 3 段。絵は仮。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
-| `objects/scenery/sample_marker`（見本。#9 で消す） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/scenery/trees`（木 8 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trees.py` は MIT） |
 | `objects/signal/rail_signal`（線路の閉塞信号。絵は簡単な物。`draw_signal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/smoke`（煙 3 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_smoke.py` は MIT） |
