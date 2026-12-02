@@ -1276,6 +1276,45 @@ class DriveLangTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 game.launch_command("W", "map", 47880, lang=bad)
 
+    def enter(self, drive, set_drive_error=None):
+        """偽の本体で Game を with に入れる。set_drive・stop の呼びを返す。"""
+        calls = []
+        fake_proc = mock.Mock(pid=1, **{"poll.return_value": None})
+        with tempfile.TemporaryDirectory() as t:
+            g = game.Game("e", "m", 47880, work=os.path.join(t, "w"), client=__file__, drive=drive)
+            os.makedirs(g.work)
+
+            def set_drive(side, *a, **k):
+                calls.append(("set_drive", side))
+                if set_drive_error:
+                    raise set_drive_error
+            with mock.patch.object(game, "prepare_workdir"), mock.patch.object(game, "check_work"), \
+                    mock.patch.object(game, "port_in_use", lambda p: False), \
+                    mock.patch.object(game, "JobObject", side_effect=OSError("no job")), \
+                    mock.patch.object(game.subprocess, "Popen", return_value=fake_proc), \
+                    mock.patch.object(game.Game, "alive_mcp", lambda self_: False), \
+                    mock.patch.object(game.Game, "check_fatal", lambda self_: None), \
+                    mock.patch.object(game.Game, "sq", lambda self_, *a, **k: "1"), \
+                    mock.patch.object(game.Game, "set_drive", lambda self_, side, *a, **k: set_drive(side)), \
+                    mock.patch.object(game.Game, "stop", lambda self_: calls.append(("stop",))):
+                try:
+                    with g:
+                        pass
+                except RuntimeError as e:
+                    calls.append(("error", str(e)))
+        return calls
+
+    def test_start_switches_drive_after_mcp_answers(self):
+        self.assertEqual(self.enter("right"), [("set_drive", "right"), ("stop",)])
+        self.assertEqual(self.enter("left"), [("set_drive", "left"), ("stop",)])
+        self.assertEqual(self.enter(None), [("stop",)])  # 省けば切り替えない（今と同じ）
+
+    def test_start_closes_game_when_switch_fails(self):
+        calls = self.enter("right", RuntimeError("通行の向きが right に切り替わらなかった"))
+        self.assertEqual(calls[0], ("set_drive", "right"))
+        self.assertEqual(calls.count(("stop",)), 1)  # 失敗でも閉じる
+        self.assertIn(("error", "通行の向きが right に切り替わらなかった"), calls)  # 起動中の無応答として待ち直さない
+
     def test_arguments(self):
         import argparse
         ap = argparse.ArgumentParser()

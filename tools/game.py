@@ -94,7 +94,7 @@ DIALOGS = {
 DEFAULT_LANG = "ja"  # 起動の言語（-lang。無いと言語選びの画面で止まる）
 DRIVE_SIDES = ("left", "right")  # 通行の向き。None は保存データのまま
 SETTINGS_DIALOG = 27  # 設定の窓（gui.open_dialog_tool の番号。「全般」のタブに drive_left・signals_on_left のチェックがある）
-# 設定の窓の上端から、チェックの y（x は左端から 14）。1600x900 の画面で測った値（#245 の前から作業者のスクリプトが使っていた）
+# 設定の窓の上端から、チェックの y（x は左端から 14）。1600x900 の画面で測った値（docs/records/ の撮影スクリプトと同じ）
 DRIVE_BOXES = {"drive_left": 135, "signals_on_left": 157}
 BOX_X = 14
 BOX_ON, BOX_OFF = (96, 144, 184), (248, 248, 248)  # チェックが付いた・付いていない画素
