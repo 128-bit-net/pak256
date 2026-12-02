@@ -43,7 +43,7 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 - 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、橙の屋根の倉庫と木箱を置き、青い屋根の旅客の駅と見分ける。
 - 値: `level` 2（容量 64。仮）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
 - ホームの位置と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。
-- 確かめは [気動車の停車](records/2026-11-25_rail-train.md)・[信号と周回](records/2026-11-26_rail-signal.md)の記録。
+- 確かめは [気動車の停車](records/2026-11-25_rail-train.md)・[信号と周回](records/2026-11-26_rail-signal.md)・[貨物の駅](records/2026-12-02_freight-station.md)の記録。
 
 ## モノレールの駅
 
