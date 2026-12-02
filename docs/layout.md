@@ -12,7 +12,7 @@ sound/                車両と産業の効果音と sound.tab（sound.md。#175
 demo/                 初期マップ demo.sve（下の「初期マップ」。#79）
 vendor/ami/           同梱する AMI の版の指定・組む元と許諾の文（下の「AMI の 256 版を同梱する」）
 tools/                道具（下の「道具」）
-docs/                 文書
+docs/                 文書（README に載せる画像は docs/images/）
 site/                 公開する説明書のサイトの元（下の「公開のサイト」。#200）
 build/                作った dat・pak（git に入れない）
 dist/                 作った配布の zip（git に入れない）

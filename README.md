@@ -3,6 +3,8 @@
 256px のタイルの Simutrans 用 pak セット（略称 256LS）。線路の車両の長さは実物の長さに比例させます（ほかの乗り物を含む規格は [docs/standards.md](docs/standards.md)）。
 開発中の α 版で、絵は仮の物です。
 
+![pak256.LongScale の起動画面。線路の駅と列車、道路とバス、工場のある街の上に、pak のロゴが出た起動の窓](docs/images/title.png)
+
 ## リンク
 
 - [ドキュメントサイト](https://128-bit-net.github.io/pak256/)
