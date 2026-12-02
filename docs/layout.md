@@ -86,7 +86,7 @@ ci.env                CI の道具の版（makeobj など）
 - 256 のシートは pak128 の 4 倍の画素なので、リポジトリが太る。大きくなりすぎたら Git LFS を考える（今は入れない）。
 - 描く元は物のフォルダに置く。物をまたいで使う描画の道具は tools/blender/ に置く（MIT。まだ無い）。
 - PNG は物のフォルダの下のフォルダ（`img/` など）に置いてもよい。dat からは `img/a.0.0` のように引く。表と dat は物のフォルダの直下に置く。
-- 描いた PNG と元がずれていないかの検査は、まだ無い。
+- 描いた PNG と元がずれていないかは、CI の `redraw` ジョブが検査する（下の「全部を描き直して差を確かめる」）。
 
 ### セルの大きさ
 
@@ -169,16 +169,18 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 ```
 python -X utf8 tools/redraw_check.py
 python -X utf8 tools/redraw_check.py --content
+python -X utf8 tools/redraw_check.py --content --jobs 1
 ```
 
-描く道具を整理するときなど、「絵・表・音が 1 バイトも変わらない」ことを確かめる道具（[#255](https://github.com/128-bit-net/pak256/issues/255)）。2 分ほどかかる。
+描く道具を整理するときなど、「絵・表・音が 1 バイトも変わらない」ことを確かめる道具（[#255](https://github.com/128-bit-net/pak256/issues/255)）。1 分ほどかかる。
 
 - 描くスクリプトと `make_sounds.py` を引数なしで流し、`objects/`・`sound/` の `.py` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて失敗する。絵と音は、中身（画素・音の列）が違うのか、バイトだけが違うのかも出す。書き直されたファイルは残るので、`git diff` で見て、戻すときは `git restore` と、増えたファイルの削除で戻す。
+- スクリプトは並べて流す（[#312](https://github.com/128-bit-net/pak256/issues/312)）。`--jobs N` で同時に流す数を指定する（既定は CPU の数。`--jobs 1` は 1 本ずつ順）。並べられるのは、どのスクリプトもほかのスクリプトが書くファイルに書かず、読みもしないため（2026-12-03 に、25 本を 1 本ずつ流して開いたファイルを記録して確かめた。ほかのフォルダから読むのは、読み込む `.py` と `config/menuconf.tab` だけ）。ほかのスクリプトの出力を読むスクリプトを足すときは、順に流す組に分ける（`redraw_check.py` を直す）。
 - 流す前から `objects/`・`sound/` の `.py` 以外に変更があれば、何も流さずに止まる。スクリプトの直しは、コミット前でも流せる。
 - **描くスクリプトを足したら、`redraw_check.py` の `SCRIPTS` に足す**（読み込まれるだけの物は `LIBRARIES`）。`objects/` の `.py` がどちらにも無いと、道具も `unittest`（CI）も失敗する。
 - 見るのは「流した後に差があるか」だけで、スクリプトが書かなくなったファイル（出力の名前や書き先を変えて残った古い物）は、差にならない。書き先を変えたときは、古いファイルが残っていないかを見る。`objects/` の外に描くスクリプトを足すときは、`SCRIPTS` に手で足す（一覧に無いことを見つけるのは `objects/` だけ）。
 - **`--content`: PNG のバイトだけの違いを差に数えない。** 画素・モード・大きさが同じで圧縮だけが違う PNG を通し、画素・大きさ・表・dat・音の違いは通さない。コミットした絵を描いた環境（Windows）と CI の Linux では PNG の圧縮が違い、全部が「中身は同じで、バイトだけが違う」になるため（2026-12-01、[#255](https://github.com/128-bit-net/pak256/issues/255)）。`--content` なしの流し方は、描いた環境で「1 バイトも変わらない」ことを確かめるときに使う。`--content` で通った PNG も、ファイルは書き直されて残る（Windows 以外で流すと約 100 枚が変更に出る）。コミットする前に `git restore` で戻す。
-- **CI の `redraw` ジョブで `--content` 付きで流す**（[#262](https://github.com/128-bit-net/pak256/issues/262)）。`build` とは別のジョブで、zip を作る流れには関わらない（`release` は `build` だけを待つので、`redraw` が落ちても Release の下書きは作られる）。落ちたら、ログの「変わった・増えた・消えた」の行が違うファイル。描くスクリプトを直したなら、手元で `python -X utf8 tools/redraw_check.py` を流して絵・表・dat・音を描き直し、コミットする。
+- **CI の `redraw` ジョブで `--content` 付きで流す**（[#262](https://github.com/128-bit-net/pak256/issues/262)）。`build` とは別のジョブで、zip を作る流れには関わらない（`release` は `build` と `test` だけを待つので、`redraw` が落ちても Release の下書きは作られる）。落ちたら、ログの「変わった・増えた・消えた」の行が違うファイル。描くスクリプトを直したなら、手元で `python -X utf8 tools/redraw_check.py` を流して絵・表・dat・音を描き直し、コミットする。
 - サイトの図（`site/figures/draw_spec_figures.py`）は流さない（pak に入らず、文字の画素が環境の書体で変わる）。
 
 ## 組み方
@@ -212,8 +214,12 @@ pak256/ami_license.txt  AMI の pak を入れたときだけ
 
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
-- PR と main への push: `tools/test_*.py` の検査（`test_datgen.py` など）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/package.py`。zip は artifact `pak256-zip` に置く。
-- `build` と別のジョブ `redraw` が、`tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
+- PR と main への push では、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
+  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py`。zip は artifact `pak256-zip` に置く。
+  - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）。
+  - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
+- `test` が落ちても、`build` は zip を artifact に置く（PR はマージの前に全部のジョブの成功を確かめるので、止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
+- どのジョブも 15 分で打ち切る（`timeout-minutes`）。
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
@@ -286,7 +292,7 @@ python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけ�
 - 地図は読み直し・保存し直しをしないので、2 つの値のほか（地図・画面の位置・車両の位置）は変わらない。
 - 場所は本体の `dataobj/settings.cc` の `settings_t::rdwr` の並びから出す。確かめたのは保存の版 0.122.0.64 で、版の行が `Simutrans 0.122.` で始まらない保存データは書き換えずに止まる。本体の版を上げて地図を作り直したら、並びを確かめ直す。
 - 地図の上を走っている街の車は、残りの寿命を車ごとに持つので、この道具では変わらない。
-- CI は 2 つの値の一致を検査していない。
+- 2 つの値の一致は、CI の `build` ジョブがこの道具を引数なしで流して検査する。
 
 ### 物を消す・名前を変えるとき
 

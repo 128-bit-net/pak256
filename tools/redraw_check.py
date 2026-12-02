@@ -1,12 +1,17 @@
 """描くスクリプトと make_sounds.py を全部流し直し、コミット済みの絵・表・dat・音と差が無いかを確かめる。
 
-使い方（リポジトリのどこからでも。Pillow が要る。2 分ほど）:
+使い方（リポジトリのどこからでも。Pillow が要る。1 分ほど）:
     python -X utf8 tools/redraw_check.py
     python -X utf8 tools/redraw_check.py --content
+    python -X utf8 tools/redraw_check.py --content --jobs 1
 
 - --content: PNG のバイトだけの違い（画素・モード・大きさは同じ。圧縮の違い）を差に数えない。
   画素・大きさ・表・dat・音の違いは通さない。CI（Linux）はこの形で流す。
 - 全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
+- スクリプトは並べて流す（--jobs N。既定は CPU の数。--jobs 1 は 1 本ずつ順に流す）。
+  並べて流せるのは、どのスクリプトも、ほかのスクリプトが書くファイルに書かず、読みもしないため
+  （読み込むのは .py と config/menuconf.tab だけ）。これが崩れるスクリプトを足すときは、順に流す組に分ける。
+  結果の行は SCRIPTS の順に出す。
 - 差（変わった・増えた・消えたファイル）があれば全部挙げて、終了コード 1。絵と音は、中身（画素・音の列）まで
   違うのか、ファイルのバイトだけが違うのかも出す。書き直されたファイルはそのまま残す（git diff で見る）。
 - スクリプトが失敗しても、残りは流してから終了コード 1。
@@ -23,6 +28,7 @@ import subprocess
 import sys
 import time
 import wave
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -155,10 +161,18 @@ def run_script(root, script):
     return None
 
 
-def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False):
+def timed(root, script):
+    """（run_script の戻り値, かかった秒）。"""
+    t = time.monotonic()
+    error = run_script(root, script)
+    return error, time.monotonic() - t
+
+
+def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, jobs=None):
     """終了コードを返す: 0 = 差が無い、1 = 差かスクリプトの失敗がある、2 = 流せない。
 
-    content_only: PNG のバイトだけの違い（画素・モード・大きさは同じ）を差に数えない。"""
+    content_only: PNG のバイトだけの違い（画素・モード・大きさは同じ）を差に数えない。
+    jobs: 同時に流すスクリプトの数（None は CPU の数）。"""
     extra, missing = unlisted(root, scripts, libraries)
     if extra or missing:
         for p in extra:
@@ -173,15 +187,18 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False):
             print(f"    {status} {path}")
         return 2
 
+    cpus = os.cpu_count() or 1
+    jobs = jobs or cpus
+    print(f"[redraw] CPU {cpus}・同時に {jobs} 本で流す", flush=True)
     failed = []
     start = time.monotonic()
-    for script in scripts:
-        t = time.monotonic()
-        error = run_script(root, script)
-        print(f"[redraw] {script}: {'失敗' if error else '成功'}（{time.monotonic() - t:.1f} 秒）", flush=True)
-        if error:
-            failed.append(script)
-            print("\n".join("    " + ln for ln in error.splitlines()))
+    # 中身は子プロセスなので、スレッドで足りる。map は scripts の順に結果を返す
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for script, (error, seconds) in zip(scripts, pool.map(lambda s: timed(root, s), scripts)):
+            print(f"[redraw] {script}: {'失敗' if error else '成功'}（{seconds:.1f} 秒）", flush=True)
+            if error:
+                failed.append(script)
+                print("\n".join("    " + ln for ln in error.splitlines()))
     after = changes(root)
     print(f"[redraw] {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
     if content_only:
@@ -201,9 +218,25 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False):
     return 0
 
 
+def parse_args(args):
+    """check に渡す引数。読めない引数があれば None。"""
+    options = {"content_only": False, "jobs": None}
+    rest = list(args)
+    while rest:
+        arg = rest.pop(0)
+        if arg == "--content":
+            options["content_only"] = True
+        elif arg == "--jobs" and rest and rest[0].isdecimal() and int(rest[0]) > 0:
+            options["jobs"] = int(rest.pop(0))
+        else:
+            return None
+    return options
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args not in ([], ["--content"]):
+    options = parse_args(args)
+    if options is None:
         print(__doc__)
         sys.exit(0 if args in (["-h"], ["--help"]) else 2)
-    sys.exit(check(content_only=bool(args)))
+    sys.exit(check(**options))
