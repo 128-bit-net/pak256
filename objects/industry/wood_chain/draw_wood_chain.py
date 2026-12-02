@@ -180,6 +180,7 @@ def scene_sawmill(t, snow):
 
 SAWMILL = dict(
     key="sawmill", name="pak256_sawmill", w=2, h=2, seasons=2, scene=scene_sawmill,
+    chimney=SAW_CHIMNEY,  # 煙突を持つ物は寸法を持つ。tools/test_smoke.py が、表の煙の位置と合うかを見る
     dat={
         "location": "Land", "mapcolor": 190, "distributionweight": 1,
         "productivity": 100, "range": 160,

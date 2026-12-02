@@ -1,6 +1,7 @@
 """音の検査: sound/ の WAV の形式と、dat の sound= が指すファイルがあること。MIT License。"""
 import glob
 import os
+import re
 import struct
 import sys
 import unittest
@@ -13,11 +14,15 @@ import make_sounds  # noqa: E402
 
 ROOT = make_sounds.ROOT
 SOUND = make_sounds.SOUND_DIR
-# 停留所から発車しない車両（先頭にならない付随車・郵便車・貨車・街の車・歩行者）には音を付けない
-NO_SOUND_VEHICLES = {"pak256_railcar_trailer", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"}
-# 合う音がまだ無く、音を付けていない産業（docs/sound.md）
-NO_SOUND_FACTORIES = {"pak256_forest_plantation", "pak256_sawmill", "pak256_furniture_factory",
-                      "pak256_furniture_store"}
+
+
+def no_sound_factories():
+    """合う音がまだ無く、音を付けていない産業の名前。docs/sound.md の印の間の一覧から読む。"""
+    with open(os.path.join(ROOT, "docs", "sound.md"), encoding="utf-8") as f:
+        text = f.read()
+    m = re.search(r"<!-- no-sound-factories -->(.*?)<!-- /no-sound-factories -->", text, re.S)
+    assert m, "docs/sound.md に no-sound-factories の印が無い"
+    return set(re.findall(r"^- `(\S+?)`", m.group(1), re.M))
 
 
 def tables():
@@ -59,10 +64,12 @@ class WavTest(unittest.TestCase):
 class TableTest(unittest.TestCase):
     def test_vehicles_and_factories_have_existing_sounds(self):
         used = set()
+        silent = no_sound_factories()
         for path, obj in tables():
             kind, name = obj.get("obj"), obj.get("name")
-            if ((kind == "factory" and name not in NO_SOUND_FACTORIES)
-                    or (kind == "vehicle" and name not in NO_SOUND_VEHICLES)):
+            # 停留所から発車しない車両（動力が無い付随車・郵便車・貨車）には音を付けない。動力の欄が無い車両は音が要る
+            exempt = (kind == "vehicle" and obj.get("power") == 0) or (kind == "factory" and name in silent)
+            if kind in ("factory", "vehicle") and not exempt:
                 self.assertIn("sound", obj, f"{path}: {name}")
             if "sound" in obj:
                 self.assertIn(obj["sound"], make_sounds.SOUNDS, f"{path}: {name}")
@@ -70,6 +77,11 @@ class TableTest(unittest.TestCase):
                 if kind == "factory":  # 省くと間隔が効かない（docs/sound.md）
                     self.assertGreater(obj.get("sound_interval", 0), 0, f"{path}: {name}")
         self.assertEqual(used, set(make_sounds.SOUNDS))  # 使われない音を残さない
+
+    def test_silent_factories_match_docs(self):
+        # docs/sound.md の「音を付けていない産業」の一覧は、音の無い産業と同じ（音を足したら一覧から外す）
+        factories = {obj["name"]: obj for _, obj in tables() if obj.get("obj") == "factory"}
+        self.assertEqual({n for n, o in factories.items() if "sound" not in o}, no_sound_factories())
 
 
 if __name__ == "__main__":
