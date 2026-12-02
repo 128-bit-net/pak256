@@ -110,6 +110,17 @@ MONTH_SPEED = 64  # 月を進めるときの速さ
 # 本体が止まるときに出す文の印。"FATAL ERROR: …"（log.cc の fatal）と "FATAL ERROR during reading of …"（loadsave.cc）、
 # FATAL ERROR を出さずに通知の窓で止まる "dr_fatal_notify: ERROR: …"（simsys.cc の dr_fatal_notify。pak やフォントが無いときなど。#142）
 FATAL_MARKS = (b"FATAL ERROR", b"dr_fatal_notify: ERROR:")
+# マウスの升の印（#265）。本体の siminteraction.cc の move_cursor が、マウスの動き・離す操作（gui.click も）の位置の升を印の位置にし、
+# simview.cc の main_view_t::display が黄の枠と数字の「0」を描く。実機のマウスが窓の上で動くと出る。
+# 世界の外を指す gui.click を送ると、move_cursor が印の位置を無効にして消える（CURSOR_OFF は世界の外の画面の座標）
+CURSOR_OFF = (-10_000_000, -10_000_000)  # 本体は画面の座標を線形に升へ直すので、大きな地図の端でも外れる値にする
+CURSOR_WAIT = 0.3  # クリックが本体のイベントの列から処理されて印が消えるのを待つ秒
+CURSOR_TRIES = 3  # 印が写ったときの撮り直しの回数の上限（これを超えたら失敗）
+# 印の枠の色。本体の描画で 15 ビット色に丸められて (248, 224, 0) になる（記録の (255, 230, 0) も含めて受ける範囲）
+MARK_R, MARK_G, MARK_B = (240, 255), (215, 238), (0, 14)
+MARK_MIN_WIDTH = 24  # 印の枠の幅の下限（画素）。拡大 3 で約 256
+MARK_MAX_FILL = 0.35  # 外接の長方形のうち色の付いた割合の上限（枠だけで中は空。塗った菱形は 0.5）
+MARK_MAX_PIXELS = 40000  # 1 つの塊がこれを超えたら印ではない（黄色い野原・看板など）
 PUBLIC_PLAYER = 1  # 公共のプレーヤーの player_nr（歩道つきの街の道路などはこのプレーヤーで敷く）
 FATAL_CHARS = 1500  # エラーの文として持つ長さ（印から後ろ）
 FATAL_FLUSH = 0.3  # 印を見つけてから、文の残りが書かれるのを待つ秒
@@ -540,6 +551,61 @@ def read_boxes(im, wx, wy):
     return out
 
 
+def _mark_components(mask):
+    """マスク（255 が対象）の 8 近傍の塊を (画素の集合, 外接の枠) で返す。MARK_MAX_PIXELS を超えた塊は数えずに捨てる。"""
+    w, h = mask.size
+    data = mask.tobytes()
+    todo = {(i % w, i // w) for i, v in enumerate(data) if v}
+    while todo:
+        seed = todo.pop()
+        comp, stack, big = {seed}, [seed], False
+        while stack:
+            x, y = stack.pop()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    p = (x + dx, y + dy)
+                    if p in todo:
+                        todo.discard(p)
+                        stack.append(p)  # 大きな塊も最後まで消費する（残りが別の塊として評価されないように）
+                        if not big:
+                            comp.add(p)
+                            big = len(comp) > MARK_MAX_PIXELS
+        if big:
+            continue
+        xs, ys = [p[0] for p in comp], [p[1] for p in comp]
+        yield comp, (min(xs), min(ys), max(xs), max(ys))
+
+
+def _is_mark(comp, box):
+    """塊が、升の印（幅が高さの 2 倍の菱形の枠）か。四つの頂点の近くに色が付き、中は空であること。"""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0 + 1, y1 - y0 + 1
+    if w < MARK_MIN_WIDTH or abs(w - 2 * h) > max(6, w // 10) or len(comp) / (w * h) > MARK_MAX_FILL:
+        return False
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    def near(px, py):
+        return any((px + dx, py + dy) in comp for dx in range(-3, 4) for dy in range(-3, 4))
+    # 菱形なら外接の長方形の四隅は空（長方形の枠・塗った長方形と区別する）
+    return all(near(px, py) for px, py in ((cx, y0), (cx, y1), (x0, cy), (x1, cy))) and \
+        not any(near(px, py) for px, py in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)))
+
+
+def find_cursor_mark(path):
+    """画面の PNG にマウスの升の印（黄の菱形の枠）が写っているかを返す。
+
+    黄 (248, 224, 0) の画素の塊のうち、幅が高さの約 2 倍・枠だけ（中が空）・四つの頂点がそろう物だけを印とみなす。
+    明るい草・産業・看板などの黄は、塊の形が違うので取り違えない。印を写したい撮影は capture(keep_mark=True) で切る。
+    """
+    from PIL import Image, ImageChops  # 道具の他の部分は Pillow が無くても動く
+    with Image.open(path) as im:
+        r, g, b = im.convert("RGB").split()
+    masks = [c.point(lambda v, lo=lo, hi=hi: 255 if lo <= v <= hi else 0) for c, (lo, hi) in zip((r, g, b), (MARK_R, MARK_G, MARK_B))]
+    mask = ImageChops.multiply(ImageChops.multiply(masks[0], masks[1]), masks[2])
+    if mask.getbbox() is None:
+        return False
+    return any(_is_mark(comp, box) for comp, box in _mark_components(mask))
+
+
 def launch_command(work, save, port, exe=EXE, screensize=SCREENSIZE, sound=None, extra_args=(), lang=DEFAULT_LANG):
     """起動のコマンド。-singleuser が無いと本体が作業フォルダでなく別の場所を見る。-lang が無いと言語選びの画面で止まる（既定は ja）。
 
@@ -822,7 +888,7 @@ class Game:
             wx, wy, wh = (int(v) for v in box.split(","))
             if wh < SETTINGS_MIN_H:
                 continue
-            self.capture(shot)
+            self.capture(shot, keep_mark=True)  # 窓のチェックを読むだけ（世界の外へのクリックを送らない）
             with Image.open(shot) as im:
                 state = read_boxes(im.convert("RGB"), wx, wy)
             if state is not None:
@@ -928,8 +994,32 @@ class Game:
         with open(path, encoding="utf-8") as f:
             return self.sq(head + f.read(), timeout=timeout, player_nr=player_nr)
 
-    def capture(self, path, timeout=30):
-        """画面を PNG に撮る（capture_screen）。"""
+    def capture(self, path, timeout=30, keep_mark=False, tries=CURSOR_TRIES):
+        """画面を PNG に撮る（capture_screen）。
+
+        マウスの升の印（黄の枠と「0」。#265）が写らないようにする。撮る前に世界の外を指す gui.click で印を消し、撮った後に
+        find_cursor_mark で見る。写っていたら消して撮り直し、tries 回で消えなければ RuntimeError。
+        印を写したい撮影（カーソルを見る撮影）と、窓だけを撮る内部の撮影は keep_mark=True。Pillow が無いときは見ない。
+        """
+        if keep_mark:
+            return self._capture_once(path, timeout)
+        if tries < 1:
+            raise ValueError(f"tries は 1 以上: {tries!r}")
+        for attempt in range(tries):
+            self.sq(f"gui.click({CURSOR_OFF[0]}, {CURSOR_OFF[1]}); return 1")
+            time.sleep(CURSOR_WAIT)
+            self._capture_once(path, timeout)
+            try:
+                if not find_cursor_mark(path):
+                    if attempt:
+                        print(f"[game] 印が写ったので撮り直した（{attempt} 回）: {path}", file=sys.stderr, flush=True)
+                    return
+            except ImportError:
+                return
+        os.remove(path)  # 印の写った画像を残して使われないようにする
+        raise RuntimeError(f"マウスの升の印が {tries} 回とも写った（{path}）。実機のマウスを窓の外へ動かす。印を写したいなら keep_mark=True")
+
+    def _capture_once(self, path, timeout=30):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         if os.path.isfile(path):
             os.remove(path)  # 古い物で成功と見誤らない
