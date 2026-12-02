@@ -31,6 +31,8 @@ SKIP = {".gitkeep"}
 SETTING_DIRS = ("config", "text", "sound")  # build/pak/ の pak と一緒に入れるフォルダ
 AMI_PREFIX = "ami_"  # AMI の pak の名前の頭
 AMI_TEXT = ("vendor", "ami", "text")  # AMI の物の名前の訳の置き場（docs/layout.md の「AMI の物の名前の訳」）
+LICENSE_FILES = ("LICENSE.md", "CREDITS.md", "ami_license.txt")  # 配布の zip の pak256/ 直下に入る許諾の文
+LICENSE_DIR = "LICENSES"  # 許諾の本文（LICENSE.md が相対リンクで引く）
 DEMO = "demo.sve"  # 本体が pak のフォルダから読む初期マップの名前。元はリポジトリの demo/demo.sve
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)  # 同じ中身なら同じ zip になるように
 
@@ -77,6 +79,26 @@ def collect_ami_text(root, paks):
         return []
     tabs = sorted(glob.glob(os.path.join(root, *AMI_TEXT, "*.tab")))
     return [(f"{TOP}/text/{os.path.basename(p)}", p) for p in tabs]
+
+
+def collect_license(root=ROOT, build=BUILD):
+    """(zip の中の名前, 元のファイル) のうち、許諾の文（LICENSE.md・CREDITS.md・LICENSES/・ami_license.txt）。有る物だけで、検査はしない。
+
+    ゲームに入れる道具（install_local.py。#244）が使う。配布の zip（collect）は検査つきで自分で集める。
+    """
+    files = []
+    for name in ("LICENSE.md", "CREDITS.md"):
+        if os.path.isfile(os.path.join(root, name)):
+            files.append((f"{TOP}/{name}", os.path.join(root, name)))
+    lic_dir = os.path.join(root, LICENSE_DIR)
+    if os.path.isdir(lic_dir):
+        for name in sorted(os.listdir(lic_dir)):
+            if os.path.isfile(os.path.join(lic_dir, name)):
+                files.append((f"{TOP}/{LICENSE_DIR}/{name}", os.path.join(lic_dir, name)))
+    lic = os.path.join(build, "ami_license.txt")
+    if os.path.isfile(lic):
+        files.append((f"{TOP}/ami_license.txt", lic))
+    return files
 
 
 def collect(root=ROOT, build=BUILD):

@@ -170,10 +170,50 @@ class InstallLocalTest(unittest.TestCase):
         z = self.make_zip(["pak256/a.pak", "pak256/config/simuconf.tab", "pak256/text/ja.tab",
                            "pak256/LICENSE.md", "pak256/LICENSES/A.txt", "pak256/ami_license.txt", "pak256/sub/b.pak"])
         placed = self.install(zip_path=z)
-        self.assertEqual(sorted(placed), ["VERSION", "a.pak", "config/simuconf.tab", "text/ja.tab"])
+        self.assertEqual(sorted(placed), ["LICENSE.md", "LICENSES/A.txt", "VERSION", "a.pak", "ami_license.txt",
+                                          "config/simuconf.tab", "text/ja.tab"])
         self.assertEqual(self.read("pak256", "a.pak"), "z:pak256/a.pak")
-        self.assertFalse(self.exists("pak256", "LICENSE.md"))
+        self.assertEqual(self.read("pak256", "LICENSE.md"), "z:pak256/LICENSE.md")  # 許諾の文も zip の物を入れる
+        self.assertEqual(self.read("pak256", "LICENSES", "A.txt"), "z:pak256/LICENSES/A.txt")
+        self.assertEqual(self.read("pak256", "ami_license.txt"), "z:pak256/ami_license.txt")
+        self.assertFalse(self.exists("pak256", "sub"))
         self.assertFalse(self.exists("pak256", "own.one.pak"))  # 手元の build の物は入れない
+
+    def test_zip_replaces_license_and_drops_stale(self):
+        for rel, text in (("LICENSE.md", "old"), ("CREDITS.md", "old"), ("ami_license.txt", "old"),
+                          ("LICENSES/OLD.txt", "old"), ("memo.txt", "残す"), ("mine/LICENSE.md", "残す")):
+            put(os.path.join(self.dest, "pak256", *rel.split("/")), text)
+        # 許諾の文の無い古い zip: 古い物は残さない
+        self.install(zip_path=self.make_zip(["pak256/a.pak"]))
+        for rel in (("LICENSE.md",), ("CREDITS.md",), ("ami_license.txt",), ("LICENSES",)):
+            self.assertFalse(self.exists("pak256", *rel), rel)
+        self.assertEqual(self.read("pak256", "memo.txt"), "残す")
+        self.assertEqual(self.read("pak256", "mine", "LICENSE.md"), "残す")
+        # 新しい zip: 入れ替わる
+        self.install(zip_path=self.make_zip(["pak256/a.pak", "pak256/LICENSE.md", "pak256/CREDITS.md", "pak256/LICENSES/B.txt"]))
+        self.assertEqual(self.read("pak256", "CREDITS.md"), "z:pak256/CREDITS.md")
+        self.assertTrue(self.exists("pak256", "LICENSES", "B.txt"))
+        self.assertFalse(self.exists("pak256", "LICENSES", "OLD.txt"))
+        self.assertEqual(self.read("save", "a.sve"), "save")
+
+    def test_build_installs_license_files_that_exist(self):
+        put(os.path.join(self.root, "LICENSE.md"), "ライセンス")
+        put(os.path.join(self.root, "CREDITS.md"), "表")
+        put(os.path.join(self.root, "LICENSES", "A.txt"), "本文")
+        put(os.path.join(self.build, "ami_license.txt"), "AMI")
+        put(os.path.join(self.dest, "pak256", "LICENSE.md"), "old")
+        put(os.path.join(self.dest, "pak256", "LICENSES", "OLD.txt"), "old")
+        placed = self.install()
+        self.assertEqual(sorted(placed), ["CREDITS.md", "LICENSE.md", "LICENSES/A.txt", "VERSION", "ami_license.txt",
+                                          "config/simuconf.tab", "demo.sve", "own.one.pak", "sound/a.wav", "text/ja.tab"])
+        self.assertEqual(self.read("pak256", "LICENSE.md"), "ライセンス")
+        self.assertEqual(self.read("pak256", "ami_license.txt"), "AMI")
+        self.assertFalse(self.exists("pak256", "LICENSES", "OLD.txt"))
+        # AMI を組み込まない build に替えると、古い ami_license.txt は残らない
+        os.remove(os.path.join(self.build, "ami_license.txt"))
+        self.install()
+        self.assertFalse(self.exists("pak256", "ami_license.txt"))
+        self.assertEqual(self.read("pak256", "CREDITS.md"), "表")
 
     def test_zip_without_top_folder(self):
         z = self.make_zip(["VERSION", "a.pak", "config/simuconf.tab"])
@@ -227,7 +267,8 @@ class InstallLocalTest(unittest.TestCase):
         self.assertIn("pak256/LICENSE.md", names)
         z = self.make_zip(names)
         self.assertEqual(sorted(self.install(zip_path=z)),
-                         ["VERSION", "config/simuconf.tab", "demo.sve", "own.one.pak", "sound/a.wav", "text/ja.tab"])
+                         ["CREDITS.md", "LICENSE.md", "LICENSES/A.txt", "VERSION", "config/simuconf.tab", "demo.sve",
+                          "own.one.pak", "sound/a.wav", "text/ja.tab"])
 
     def test_install_pak_extra_still_works(self):
         src = os.path.join(self.tmp.name, "b", "road.pak")
@@ -235,6 +276,13 @@ class InstallLocalTest(unittest.TestCase):
         out = os.path.join(self.tmp.name, "out")
         placed = game.install_pak(out, root=self.root, build=self.build, extra=[src])
         self.assertIn("road.pak", placed)
+
+    def test_install_pak_default_has_no_license(self):
+        # ゲームの作業フォルダ（Game）は、許諾の文を入れない
+        put(os.path.join(self.root, "LICENSE.md"), "x")
+        out = os.path.join(self.tmp.name, "out")
+        placed = game.install_pak(out, root=self.root, build=self.build)
+        self.assertNotIn("LICENSE.md", placed)
 
 
 if __name__ == "__main__":
