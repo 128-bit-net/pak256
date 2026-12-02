@@ -1196,7 +1196,8 @@ class DriveLangTest(unittest.TestCase):
                         state[name] = not state[name]
             return "1"
 
-        def capture(path, timeout=30):
+        def capture(path, timeout=30, keep_mark=False):
+            self.assertTrue(keep_mark)  # 窓のチェックを読む撮影は、世界の外へのクリックを送らない
             im = Image.new("RGB", (400, 900), (30, 30, 30) if not readable else game.BOX_OFF)
             for name, by in game.DRIVE_BOXES.items():
                 if readable:
@@ -1334,6 +1335,131 @@ class DriveLangTest(unittest.TestCase):
             self.assertIn("**game_options(args)", text, name)
         with open(os.path.join(d, "run.py"), encoding="utf-8") as f:
             self.assertNotIn("スクリプトからは変えられない", f.read())
+
+
+class CursorMarkTest(unittest.TestCase):
+    """マウスの升の印を見つけて、写らないように撮る（#265）。"""
+
+    MARK = (248, 224, 0)
+
+    def diamond(self, im, cx, cy, w, color=None, fill=False, thick=3):
+        from PIL import ImageDraw
+        color = color or self.MARK
+        h = w // 2
+        pts = [(cx, cy - h // 2), (cx + w // 2, cy), (cx, cy + h // 2), (cx - w // 2, cy)]
+        d = ImageDraw.Draw(im)
+        if fill:
+            d.polygon(pts, fill=color)
+        else:
+            d.polygon(pts, outline=color)
+            d.line(pts + [pts[0]], fill=color, width=thick)
+
+    def find(self, im):
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "a.png")
+            im.save(p)
+            return game.find_cursor_mark(p)
+
+    def test_finds_the_mark_in_both_recorded_colors(self):
+        from PIL import Image
+        for color in ((248, 224, 0), (255, 230, 0)):
+            im = Image.new("RGB", (1600, 900), (60, 130, 50))
+            self.diamond(im, 900, 450, 256, color)
+            self.assertTrue(self.find(im), color)
+
+    def test_finds_the_mark_at_other_zooms(self):
+        from PIL import Image
+        for w in (64, 128, 512):
+            im = Image.new("RGB", (1600, 900), (60, 130, 50))
+            self.diamond(im, 800, 450, w)
+            self.assertTrue(self.find(im), w)
+
+    def test_no_mark_on_plain_screens(self):
+        from PIL import Image
+        self.assertFalse(self.find(Image.new("RGB", (1600, 900), (60, 130, 50))))
+
+    def test_yellow_art_is_not_the_mark(self):
+        from PIL import Image, ImageDraw
+        base = lambda: Image.new("RGB", (1600, 900), (60, 130, 50))  # noqa: E731
+        im = base()  # 黄の野原
+        ImageDraw.Draw(im).rectangle((100, 100, 900, 700), fill=self.MARK)
+        self.assertFalse(self.find(im))
+        im = base()  # 黄の菱形（中まで塗った看板・屋根）
+        self.diamond(im, 900, 450, 256, fill=True)
+        self.assertFalse(self.find(im))
+        im = base()  # 黄の細い線・小さな物
+        ImageDraw.Draw(im).rectangle((300, 300, 320, 310), fill=self.MARK)
+        ImageDraw.Draw(im).line((100, 800, 700, 800), fill=self.MARK, width=2)
+        self.assertFalse(self.find(im))
+        im = base()  # 黄の長方形の枠（菱形でない）
+        ImageDraw.Draw(im).rectangle((600, 300, 856, 428), outline=self.MARK, width=3)
+        self.assertFalse(self.find(im))
+        im = base()  # 菱形の枠の形でも、色が違う（赤）
+        self.diamond(im, 900, 450, 256, (200, 40, 40))
+        self.assertFalse(self.find(im))
+
+    def test_mark_next_to_a_big_yellow_field(self):
+        from PIL import Image, ImageDraw
+        im = Image.new("RGB", (1600, 900), (60, 130, 50))
+        ImageDraw.Draw(im).rectangle((0, 100, 300, 500), fill=self.MARK)
+        self.diamond(im, 900, 450, 256)
+        self.assertTrue(self.find(im))
+
+    def fake(self, marks):
+        """撮るたびに marks の先頭から印の有無を返す偽の Game。"""
+        g = game.Game("e", "m", 47880)
+        g.log, g.shots = [], 0
+        marks = list(marks)
+
+        def sq(code, timeout=30, player_nr=0):
+            g.log.append(code)
+            return "1"
+
+        def once(path, timeout=30):
+            from PIL import Image
+            g.shots += 1
+            im = Image.new("RGB", (1600, 900), (60, 130, 50))
+            if marks.pop(0):
+                self.diamond(im, 900, 450, 256)
+            im.save(path)
+        g.sq, g._capture_once = sq, once
+        return g
+
+    def test_capture_clears_the_mark_before_each_shot(self):
+        with tempfile.TemporaryDirectory() as t:
+            g = self.fake([False])
+            g.capture(os.path.join(t, "a.png"))
+            self.assertEqual(g.log, [f"gui.click({game.CURSOR_OFF[0]}, {game.CURSOR_OFF[1]}); return 1"])
+            self.assertEqual(g.shots, 1)
+            self.assertTrue(os.path.isfile(os.path.join(t, "a.png")))
+
+    def test_capture_retakes_until_the_mark_is_gone(self):
+        with tempfile.TemporaryDirectory() as t:
+            g = self.fake([True, True, False])
+            g.capture(os.path.join(t, "a.png"))
+            self.assertEqual(g.shots, 3)
+            self.assertEqual(len(g.log), 3)  # 撮り直すたびに消す
+
+    def test_capture_fails_when_the_mark_stays(self):
+        with tempfile.TemporaryDirectory() as t:
+            g = self.fake([True] * game.CURSOR_TRIES)
+            p = os.path.join(t, "a.png")
+            with self.assertRaises(RuntimeError) as cm:
+                g.capture(p)
+            self.assertIn("印", str(cm.exception))
+            self.assertEqual(g.shots, game.CURSOR_TRIES)
+            self.assertFalse(os.path.isfile(p))  # 印の写った画像は残さない
+
+    def test_keep_mark_leaves_the_mark_and_sends_no_click(self):
+        with tempfile.TemporaryDirectory() as t:
+            g = self.fake([True])
+            p = os.path.join(t, "a.png")
+            g.capture(p, keep_mark=True)
+            self.assertEqual((g.log, g.shots), ([], 1))
+            self.assertTrue(game.find_cursor_mark(p))
+
+    def test_off_click_passes_the_squirrel_check(self):
+        game.check_squirrel(f"gui.click({game.CURSOR_OFF[0]}, {game.CURSOR_OFF[1]}); return 1")
 
 
 if __name__ == "__main__":
