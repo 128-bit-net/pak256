@@ -44,6 +44,11 @@ class SettingsTest(unittest.TestCase):
             self.assertIn((name,), B.CHECKS_PARTIAL)
         self.assertNotIn("ami_rail_old", B.PAKS)
 
+    def test_checks_include_texts(self):
+        for checks in (B.CHECKS_FULL, B.CHECKS_PARTIAL):
+            self.assertIn(("check_texts.py",), checks)
+            self.assertIn(("check_texts.py", "--self-test"), checks)
+
     def test_child_env_scrubs(self):
         names = ("BUILD_SKIP_MISSING", "CHECK_SKIP_MISSING", "CHECK_256_FULL", "SHEET_LAYOUT", "SHEET_ONLY",
                  "AMI_ROUND", "AMI_FAMILY", "AMI_SURFACE")
