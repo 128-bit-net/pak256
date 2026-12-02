@@ -1,4 +1,4 @@
-"""道路の車両（バス・郵便のトラック・石炭のトラック）の絵と表を書き出す（docs/vehicles.md・#41・#42・#59）。MIT License。
+"""道路の車両（バス・郵便・石炭・長物用・混載用のトラック）の絵と表を書き出す（docs/vehicles.md・#41・#42・#59・#249）。MIT License。
 絵は仮（箱を組んだ物）で、見た目は後から描き直す。
 
 長さと描画位置は tools/vehicles.py の決まりで決める。画面の大きさは pak128 の同じ種類の手本の 2 倍（`target_px`。長さ・幅・高さ。
@@ -7,7 +7,10 @@ docs/standards.md の 4 章「大きさ」）。`length` はその長さから�
 2 行目に積んだ絵を足した 2048x512）を車両ごとに `<種類>/<名前>.png` に、表を `<名前>.yaml` に書く。値（登場年・速さ・定員・費用）は
 docs/vehicles.md の表。車両を足すときは `VEHICLES` に 1 件足す（絵の組み方は 2 通り）:
 - `style: panel`: 車体の長さを前から割った部分（`parts`）を、全幅の箱として組む（バス・郵便のトラック）。
-- `style: boxes`: 前後の端と幅・高さを持つ箱（`boxes`）を重ねる（石炭のトラック。積んだ絵の箱は `loaded: True`）。
+- `style: boxes`: 前後の端と幅・高さを持つ箱（`boxes`）を重ねる（石炭・長物用・混載用のトラック）。
+  `boxes_rows` に、シートの行ごとの箱の並びを書く（0 行 = 空、1 行から積んだ絵）。積み荷の箱（kind が `coal`・`load`）は荷台
+  （kind が `bed`・`deck`）の上に載せる。積み荷の貨物ごとに絵を分けるときは `freight_types` に貨物の名前を並べる（1 行目から。表に
+  `freightimagetype` が出る）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/vehicle/road/draw_vehicles.py
@@ -59,6 +62,50 @@ COAL = (-CAB_M - 0.25, -_L + 0.2, COAL_DRAW_WIDTH_M - 0.4, 2.2, 2.55, (30, 30, 3
 PARTS_EMPTY = (CHASSIS, CAB, BED)
 PARTS_LOADED = (CHASSIS, CAB, BED, COAL)
 
+# --- 長物用のトラックと混載用のトラック（#249）の箱 ---
+# 平らな荷台（kind "deck"）に、積み荷の箱（kind "load"）を載せる。端と高さの意味は石炭のトラックと同じ。
+# 積み荷の箱は荷台の内側（運転席の後ろ〜車体の後ろの端）に収め、車体全体の外接枠は運転席・荷台が決める。
+LOG_REAL_LENGTH_M = 7.0
+LOG_LENGTH = 8  # 手本（pak128 の Planck_Truck_0、43px）の 2 倍 86px から
+LOG_SCALE = (1.30, 1.87)  # (幅, 高さ) の倍率
+LOG_DRAW_WIDTH_M = 2.5 * LOG_SCALE[0]
+LOG_CHASSIS = (0.0, -_L, 2.1 * LOG_SCALE[0], 0.0, 0.6, (40, 40, 44), "chassis")
+LOG_CAB = (0.0, -CAB_M, LOG_DRAW_WIDTH_M, 0.6, 2.7, (62, 112, 72), "cab")  # 運転席（緑）
+LOG_DECK = (-CAB_M, -_L, LOG_DRAW_WIDTH_M, 0.6, 1.0, (104, 90, 72), "deck")  # 平らな荷台
+# 木材: 丸太を 2 段に積む（下は幅いっぱい、上は幅の半分ほど）
+LOG_LOGS = (
+    (-CAB_M - 0.25, -_L + 0.15, LOG_DRAW_WIDTH_M - 0.3, 1.0, 1.8, (92, 62, 38), "load"),
+    (-CAB_M - 0.45, -_L + 0.35, LOG_DRAW_WIDTH_M * 0.55, 1.8, 2.5, (116, 80, 48), "load"),
+)
+# 板: 淡い色の板の束を、幅を絞って高く積む
+LOG_PLANKS = ((-CAB_M - 0.25, -_L + 0.15, LOG_DRAW_WIDTH_M - 0.7, 1.0, 2.3, (216, 182, 116), "load"),)
+LOG_ROWS = (
+    (LOG_CHASSIS, LOG_CAB, LOG_DECK),  # 0 行 = 空
+    (LOG_CHASSIS, LOG_CAB, LOG_DECK) + LOG_LOGS,  # 1 行 = Holz
+    (LOG_CHASSIS, LOG_CAB, LOG_DECK) + LOG_PLANKS,  # 2 行 = Bretter
+)
+
+MIX_REAL_LENGTH_M = 7.0
+MIX_LENGTH = 8  # 手本（pak128 の Goods_Truck_0、47px）の 2 倍 94px から
+MIX_SCALE = (1.30, 1.75)
+MIX_DRAW_WIDTH_M = 2.5 * MIX_SCALE[0]
+MIX_CHASSIS = (0.0, -_L, 2.1 * MIX_SCALE[0], 0.0, 0.6, (40, 40, 44), "chassis")
+MIX_CAB = (0.0, -CAB_M, MIX_DRAW_WIDTH_M, 0.6, 2.7, (52, 86, 152), "cab")  # 運転席（青）
+MIX_DECK = (-CAB_M, -_L, MIX_DRAW_WIDTH_M, 0.6, 1.0, (104, 96, 88), "deck")
+# 家具などの箱を 3 つ、前から順に並べる（色も高さも違う）
+_MB = -CAB_M
+MIX_LOAD = (
+    (_MB - 0.2, _MB - 3.5, MIX_DRAW_WIDTH_M - 0.3, 1.0, 2.5, (176, 130, 80), "load"),
+    (_MB - 3.7, _MB - 7.0, MIX_DRAW_WIDTH_M - 0.5, 1.0, 2.0, (96, 132, 100), "load"),
+    (_MB - 7.2, -_L + 0.15, MIX_DRAW_WIDTH_M - 0.3, 1.0, 2.6, (178, 100, 84), "load"),
+)
+MIX_ROWS = (
+    (MIX_CHASSIS, MIX_CAB, MIX_DECK),
+    (MIX_CHASSIS, MIX_CAB, MIX_DECK) + MIX_LOAD,
+)
+LOAD_KINDS = ("coal", "load")
+BED_KINDS = ("bed", "deck")
+
 # 車両の表。値は pak128 の同じ種類を目安にした（docs/vehicles.md の表に理由）。
 # panel の parts: 車体の部分。(前からの位置の始め, 終わり, 高さ m, 車体の色, 帯の色 or None, 窓の種類)。位置は車体の長さの 0〜1。
 VEHICLES = [
@@ -91,8 +138,28 @@ VEHICLES = [
         "freight": "Kohle", "payload": 12, "power": 95, "speed": 55, "gear": 90,
         "weight": 8, "sound": "pak256_truck.wav", "cost": 384000, "runningcost": 24, "intro_year": 1930,
         "note": "値は pak128 の石炭のトラック（Bulk_Truck_2）に合わせた（docs/vehicles.md の表）。登場年だけ見本のバスと同じ 1930。",
-        "freight_image": True,  # 2 行目に積んだ絵（freightimage）。0 行 = 空、1 行 = 積んだ
-        "boxes_empty": PARTS_EMPTY, "boxes_loaded": PARTS_LOADED,
+        "boxes_rows": (PARTS_EMPTY, PARTS_LOADED),  # 0 行 = 空、1 行 = 積んだ（freightimage）
+    },
+    {
+        "name": "pak256_log_truck", "dir": "log_truck", "stem": "log_truck", "title": "長物用のトラック", "style": "boxes",
+        "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5,
+        # 手本は pak128 の Planck_Truck_0（43,12,…）の 2 倍
+        "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
+        "freight": "Holz", "payload": 18, "power": 169, "speed": 60, "gear": 80,
+        "weight": 6, "sound": "pak256_truck.wav", "cost": 1051000, "runningcost": 46, "intro_year": 1930,
+        "note": "値は pak128 の Planck_Truck_0 に合わせた（速さと登場年だけ郵便のトラックと同じ。docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
+        "boxes_rows": LOG_ROWS,
+        "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
+    },
+    {
+        "name": "pak256_furniture_truck", "dir": "furniture_truck", "stem": "furniture_truck", "title": "混載用のトラック", "style": "boxes",
+        "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5,
+        # 手本は pak128 の Goods_Truck_0（47,15,16）の 2 倍（幅は郵便のトラックと同じ 24px に絞った）
+        "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": MIX_SCALE,
+        "freight": "Moebel", "payload": 18, "power": 200, "speed": 60, "gear": 50,
+        "weight": 7, "sound": "pak256_truck.wav", "cost": 1651000, "runningcost": 58, "intro_year": 1930,
+        "note": "値は pak128 の Goods_Truck_0 に合わせた（速さと登場年だけ郵便のトラックと同じ。docs/vehicles.md の表）。",
+        "boxes_rows": MIX_ROWS,
     },
 ]
 
@@ -206,10 +273,17 @@ def draw_panel(c, spec, direction, whole):
 
 
 def draw_boxes(c, spec, direction, loaded):
-    """boxes: 前後の端・幅・高さを持つ箱を奥から重ねる。石炭の山は荷台の上に載るので、荷台と同じ奥行きとして荷台の後に描く。"""
-    parts = spec["boxes_loaded"] if loaded else spec["boxes_empty"]
-    bed = next(p for p in parts if p[6] == "bed")
-    for part in sorted(parts, key=lambda p: (depth(direction, bed if p[6] == "coal" else p), p[6] == "coal")):
+    """boxes: 前後の端・幅・高さを持つ箱を奥から重ねる。積み荷（石炭の山・木材・板・箱）は荷台の上に載るので、
+    荷台と同じ奥行きとして荷台の後に、低い物から順に描く。loaded は行の番号（0 = 空。True は 1）。"""
+    parts = spec["boxes_rows"][int(loaded)]
+    bed = next(p for p in parts if p[6] in BED_KINDS)
+
+    def order(p):
+        if p[6] in LOAD_KINDS:
+            return (depth(direction, bed), 1, p[3], depth(direction, p))
+        return (depth(direction, p), 0, 0, 0)
+
+    for part in sorted(parts, key=order):
         box = corners(direction, part)
         fr, fl, bl, br = box
         _, _, _, z0, z1, color, kind = part
@@ -223,6 +297,10 @@ def draw_boxes(c, spec, direction, loaded):
             c.top(box, z1, INSIDE)
         elif kind == "coal":
             c.top(box, z1, shade(color, 1.35))
+        elif kind == "load":
+            c.top(box, z1, shade(color, 1.3))
+        elif kind == "deck":
+            c.top(box, z1, shade(color, 1.15))
         elif kind == "cab":
             c.top(box, z1, shade(color, 1.25))
         elif kind == "bed":
@@ -260,8 +338,8 @@ def draw_cell(spec, direction, marker, emulate_right=False, loaded=False):
 
 
 def sheet_rows(spec):
-    """シートの行数（積んだ絵があれば 2）。"""
-    return 2 if spec.get("freight_image") else 1
+    """シートの行数（0 行 = 空。積んだ絵の行が続く。石炭 2・混載 2・長物用 3）。"""
+    return len(spec["boxes_rows"]) if spec.get("boxes_rows") else 1
 
 
 def yaml_lines(spec, name=None):
@@ -291,11 +369,22 @@ def yaml_lines(spec, name=None):
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",
         f"length: {length}",
-        "emptyimage:       # 向きごとの絵" + ("（0 行 = 空）" if spec.get("freight_image") else ""),
+        "emptyimage:       # 向きごとの絵" + ("（0 行 = 空）" if sheet_rows(spec) > 1 else ""),
     ]
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: {stem}.0.{i}")
-    if spec.get("freight_image"):
+    types = spec.get("freight_types")
+    if types:
+        # 積み荷ごとの絵。freightimage[<番号>][<向き>] と freightimagetype[<番号>]（番号は積み荷の並びの順で、シートの 1 行目から）
+        lines.append("freightimage:     # 積み荷ごとの絵（番号は下の freightimagetype の順。シートの 1 行目から）")
+        for n in range(len(types)):
+            lines.append(f"  {n}:")
+            for i, direction in enumerate(V.DIRECTIONS):
+                lines.append(f"    {direction}: {stem}.{n + 1}.{i}")
+        lines.append("freightimagetype: # どの積み荷にどの絵を使うか（貨物の名前）")
+        for n, goods in enumerate(types):
+            lines.append(f"  {n}: {goods}")
+    elif sheet_rows(spec) > 1:
         lines.append("freightimage:     # 積み荷を積んだ絵（1 行）")
         for i, direction in enumerate(V.DIRECTIONS):
             lines.append(f"  {direction}: {stem}.1.{i}")
@@ -307,7 +396,7 @@ def draw_sheet(spec, marker=False, emulate_right=False):
     sheet = Image.new("RGBA", (V.CELL * len(V.DIRECTIONS), V.CELL * sheet_rows(spec)), (0, 0, 0, 0))
     for row in range(sheet_rows(spec)):
         for i, direction in enumerate(V.DIRECTIONS):
-            sheet.paste(draw_cell(spec, direction, marker, emulate_right, loaded=bool(row)), (i * V.CELL, row * V.CELL))
+            sheet.paste(draw_cell(spec, direction, marker, emulate_right, loaded=row), (i * V.CELL, row * V.CELL))
     return sheet
 
 
