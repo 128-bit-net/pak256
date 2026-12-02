@@ -5,8 +5,9 @@
 - overview_<場面>.png: 前（左）と後（右）を半分の大きさで並べた全体
 - zoom_<場面>.png: 見てほしい所を最近傍で拡大した切り抜き（上が前、下が後）
 - stats.txt: 雪の地面と、雪の付いた絵の色と明るさ（明るさは 0.299R + 0.587G + 0.114B）
-  絵の色は、前後で変わらない固定色（歩道 224,224,232・産業の敷地 232,232,240・雪の屋根 232,240,248。切り抜きの画素で確かめた）。
-  川の岸だけは、地面と同じく模様があるので、明るさの上位 2% の画素の平均を取る。
+  絵の色は、前後で変わらない 1 色の絵（路肩の雪 224,224,232・産業の敷地 232,232,240・雪の屋根 232,240,248）。
+  切り抜きの中でその色の画素を数え、「画素数」の列に出す（少なければ、切り抜きがずれているので止まる）。
+  川の岸は、地面と同じく模様があって 1 色ではないので、数値は出さず画像で見る。
 撮った画面の上端（ツールバー）と下端（状態の帯）は切る。
 """
 import collections
@@ -21,8 +22,8 @@ TOP, BOTTOM = 60, 878
 FONT = ImageFont.truetype("C:/Windows/Fonts/YuGothM.ttc", 15)
 # (場面の画像, 見出し, 地面の箱, 絵の種類, 拡大する範囲)。箱と範囲は切った画面の座標 (左, 上, 右, 下)
 SPOTS = (
-    ("river", "川の岸（直線）", (1000, 10, 1300, 120), "top", (640, 500, 960, 700)),
-    ("river_bend", "川の岸（曲がり）", (200, 100, 500, 250), "top", (200, 600, 520, 820)),
+    ("river", "川の岸（直線）", (1000, 10, 1300, 120), None, (640, 500, 960, 700)),
+    ("river_bend", "川の岸（曲がり）", (200, 100, 500, 250), None, (200, 600, 520, 820)),
     ("roads3", "AMI 一般道の路肩の雪", (300, 700, 600, 800), (224, 224, 232), (700, 400, 1020, 600)),
     ("roads2", "AMI 生活道路の路肩の雪", (300, 600, 700, 780), (224, 224, 232), (900, 450, 1220, 650)),
     ("roads", "街の家の屋根", (1000, 100, 1300, 200), None, (560, 180, 720, 310)),
@@ -56,12 +57,12 @@ def mean(px):
     return tuple(sum(p[i] for p in px) / n for i in range(3))
 
 
-def feature(im, box, kind, ground_px):
-    if kind == "top":
-        px = pixels(im, box)
-        px = sorted(px, key=lum)[-max(1, len(px) // 50):]
-        return mean(px), None
-    return kind, None  # 絵の固定色（絵は前後で同じ。歩道 224,224,232・敷地 232,232,240・雪の屋根 232,240,248）
+def count_colour(im, box, colour):
+    """切り抜きの中で、その色の画素の数。少なければ、切り抜きが絵からずれている。"""
+    n = sum(1 for p in pixels(im, box) if p == colour)
+    if n < 200:
+        raise SystemExit(f"{colour} の画素が {n} しか無い（切り抜き {box} が絵からずれている）")
+    return n
 
 
 def titled(im, text):
@@ -93,14 +94,13 @@ for name, label, ground_box, kind, zoom_box in SPOTS:
     stack.paste(crops[0], (0, 0))
     stack.paste(crops[1], (0, crops[0].height + 8))
     stack.save(os.path.join(out, f"zoom_{name}.png"))
-    if kind is None:  # 雪の付いていない絵（灰色の屋根）は画像だけ
+    if kind is None:  # 数値を出さない絵（川の岸・灰色の屋根・雪の付かない敷地・全体）は画像だけ
         continue
     for tag, im in (("前", before), ("後", after)):
-        gpx = pixels(im, ground_box)
-        g = mean(gpx)
-        f, share = feature(im, zoom_box, kind, gpx)
-        f = tuple(round(v) for v in f)
-        lines.append(f"| {label} | {tag} | {g[0]:.0f},{g[1]:.0f},{g[2]:.0f}（{lum(g):.1f}） | {f[0]},{f[1]},{f[2]}（{lum(f):.1f}） | {lum(f) - lum(g):+.1f} |")
+        g = mean(pixels(im, ground_box))
+        n = count_colour(im, zoom_box, kind)
+        f = kind
+        lines.append(f"| {label} | {tag} | {g[0]:.0f},{g[1]:.0f},{g[2]:.0f}（{lum(g):.1f}） | {f[0]},{f[1]},{f[2]}（{lum(f):.1f}、{n} 画素） | {lum(f) - lum(g):+.1f} |")
 with open(os.path.join(out, "stats.txt"), "w", encoding="utf-8") as fh:
     fh.write("\n".join(lines) + "\n")
 print("\n".join(lines))
