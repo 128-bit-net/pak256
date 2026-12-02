@@ -6,7 +6,7 @@
 
 | 種類 | `waytype` | pak256 の今の物 |
 |---|---|---|
-| 列車（気動車・電車・客車・貨車） | `track` | 気動車とその付随車 |
+| 列車（気動車・電車・客車・貨車） | `track` | 気動車とその付随車、ディーゼル機関車、郵便車、貨車（石炭・長物用・混載用） |
 | 路面電車 | `tram_track` | 路面電車 1 種 |
 | モノレール（跨座式） | `monorail_track` | モノレール 1 種 |
 | リニア・狭軌 | `maglev_track`・`narrowgauge_track` | 車両は無い。大きさの目標は**未定** |
@@ -62,7 +62,7 @@
 
 ### 例: 気動車と付随車
 
-512 のセルの 8 方向を、1 枚の画像 `railcar.png` の 1 行に並べた形です。付随車は気動車か付随車の後ろだけにつながります。性能は例の値です。
+512 のセルの 8 方向を、1 枚の画像 `railcar.png` の 1 行に並べた形です。付随車は気動車か付随車の後ろだけにつながります（この pak の実際の付随車は、機関車・郵便車の後ろにもつなげます）。性能は例の値です。
 
 ```
 obj=vehicle
@@ -161,7 +161,7 @@ emptyimage[nw]=tramcar.0.7
 
 費用・性能・定員などは仮の値で、参考です（合わせる必要はありません）。
 
-- [気動車と付随車](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E7%B7%9A%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)
+- [気動車・付随車・機関車・郵便車・貨車](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E7%B7%9A%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)
 - [路面電車](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E8%B7%AF%E9%9D%A2%E9%9B%BB%E8%BB%8A)
 - [モノレール](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E3%83%A2%E3%83%8E%E3%83%AC%E3%83%BC%E3%83%AB%E3%81%AE%E8%BB%8A%E4%B8%A1)
 - 駅は [駅・停留所](./station.md)、信号は [信号](./signal.md)

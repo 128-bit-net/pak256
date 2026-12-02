@@ -13,8 +13,8 @@ import make_sounds  # noqa: E402
 
 ROOT = make_sounds.ROOT
 SOUND = make_sounds.SOUND_DIR
-# 停留所から発車しない車両（先頭にならない付随車・街の車・歩行者）には音を付けない
-NO_SOUND_VEHICLES = {"pak256_railcar_trailer"}
+# 停留所から発車しない車両（先頭にならない付随車・郵便車・貨車・街の車・歩行者）には音を付けない
+NO_SOUND_VEHICLES = {"pak256_railcar_trailer", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"}
 # 合う音がまだ無く、音を付けていない産業（docs/sound.md）
 NO_SOUND_FACTORIES = {"pak256_forest_plantation", "pak256_sawmill", "pak256_furniture_factory",
                       "pak256_furniture_store"}

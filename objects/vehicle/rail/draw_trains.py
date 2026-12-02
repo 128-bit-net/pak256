@@ -44,13 +44,75 @@ HEIGHT_M = 3.6
 FLOOR_M = 0.9  # 床の下面（台車の上）
 BOGIE_WIDTH_M = 2.2
 
+# --- 貨車の箱（#250）。色は道路のトラックの荷台・積み荷と同じ（draw_vehicles.py の定数を読む。箱の並びと積んだ絵の色をそろえる） ---
+_SLAB = 0.15  # 床の厚み（m）
+_RAIL = 0.45  # 柱の間の低い側板の高さ（床の上。m）
+
+
+def _floor(z, color):
+    return (0.0, 1.0, 0.0, 1.0, z, z + _SLAB, color, "floor")
+
+
+def _posts(z, top, color):
+    """四隅の柱（長物用・混載用の貨車の枠）。外側の角が車体の四隅に来る。"""
+    return tuple((t0, t1, s0, s1, z, top, color, "wall")
+                 for t0, t1 in ((0.0, 0.04), (0.96, 1.0)) for s0, s1 in ((0.0, 0.08), (0.92, 1.0)))
+
+
+def _sides(z, color):
+    """柱の間の低い側板（前後の板と、左右の板）。"""
+    return ((0.0, 0.04, 0.0, 1.0, z, z + _RAIL, color, "wall"), (0.96, 1.0, 0.0, 1.0, z, z + _RAIL, color, "wall"),
+            (0.0, 1.0, 0.0, 0.08, z, z + _RAIL, color, "wall"), (0.0, 1.0, 0.92, 1.0, z, z + _RAIL, color, "wall"))
+
+
+# 石炭の貨車: 上の開いた箱（灰色の鉄。荷台と同じ色）。空は底（INSIDE）が見え、積むと石炭の山が壁より少し高く盛る
+COAL_BODY = dv.BED[5]
+_CZ = 0.7  # 床の下面
+COAL_TOP = 2.1  # 壁の上
+COAL_EMPTY = (
+    _floor(_CZ, dv.INSIDE),
+    (0.0, 0.06, 0.0, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"), (0.94, 1.0, 0.0, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"),
+    (0.06, 0.94, 0.0, 0.06, _CZ, COAL_TOP, COAL_BODY, "wall"), (0.06, 0.94, 0.94, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"),
+)
+COAL_ROWS = (COAL_EMPTY, COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, dv.COAL[5], "load"),))
+
+# 長物用の貨車: 平らな床と四隅の柱。木材は丸太を 2 段に、板は淡い色の束を高く積む（トラックと同じ色）
+LOG_DECK, LOG_Z, LOG_TOP = dv.LOG_DECK[5], 0.8, 2.4
+_LZ = LOG_Z + _SLAB
+LOG_FRAME = (_floor(LOG_Z, LOG_DECK),) + _posts(_LZ, LOG_TOP, LOG_DECK) + _sides(_LZ, LOG_DECK)
+LOG_ROWS = (
+    LOG_FRAME,
+    LOG_FRAME + ((0.06, 0.94, 0.12, 0.88, _LZ, _LZ + 0.75, dv.LOG_LOGS[0][5], "load"),
+                 (0.10, 0.90, 0.26, 0.74, _LZ + 0.75, _LZ + 1.3, dv.LOG_LOGS[1][5], "load")),
+    LOG_FRAME + ((0.06, 0.94, 0.16, 0.84, _LZ, _LZ + 1.25, dv.LOG_PLANKS[0][5], "load"),),
+)
+
+# 混載用の貨車: 長物用と同じ枠で、色の違う箱を 3 つ並べる
+MIX_DECK, MIX_Z, MIX_TOP = dv.MIX_DECK[5], 0.8, 2.4
+_MZ = MIX_Z + _SLAB
+MIX_FRAME = (_floor(MIX_Z, MIX_DECK),) + _posts(_MZ, MIX_TOP, MIX_DECK) + _sides(_MZ, MIX_DECK)
+MIX_ROWS = (
+    MIX_FRAME,
+    MIX_FRAME + ((0.06, 0.34, 0.14, 0.86, _MZ, _MZ + 1.0, dv.MIX_LOAD[0][5], "load"),
+                 (0.37, 0.64, 0.17, 0.83, _MZ, _MZ + 0.7, dv.MIX_LOAD[1][5], "load"),
+                 (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.1, dv.MIX_LOAD[2][5], "load")),
+)
+
 # 車両の表。値は pak128 の気動車（Haru_VT98 とその付随車）の機能上の数値に合わせた（docs/vehicles.md の表）。
 # 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
 # - engine_type / sound / smoke: 動力のある車両だけに書く（無ければ dat にも書かない）。音と煙の名前は objects/smoke/・sound/ にあるもの。
 # - constraint_prev: 連結の指定（dat の constraint[prev]）の物の名前。先頭にならない車両だけに書く（無ければ先頭にもなれる）。
-# - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目に描いて表に書く（無ければ空の絵の 1 行だけ）。
+# - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
+# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）。
+# - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
+#   （気動車の値）。検査は `dims(spec)` で同じ値を読む。
+# - boxes_rows（wagon）: シートの行ごとの箱の並び（0 行 = 空、1 行から積んだ絵）。箱は
+#   (前からの位置の始め, 終わり, 横の位置の始め, 終わり, 下の高さ m, 上の高さ m, 色, 種類)。位置は車体の長さ・幅の 0〜1。
+#   種類は floor（床。上の面も描く）・wall（壁・柱）・load（積み荷）。
+# - freight_types（wagon）: 積み荷ごとに絵を分けるときの貨物の名前（1 行目から。表に freightimagetype が出る）。
+# - glass_z（loco）: 前面ガラスの下端・上端の高さ m（無ければ気動車と同じ 1.9〜3.1）。
 VEHICLES = [
     {
         "name": "pak256_railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
@@ -63,16 +125,75 @@ VEHICLES = [
     {
         "name": "pak256_railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer"],
+        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van"],
         "payload": 80, "power": 0, "speed": 90, "gear": 100, "weight": 17,
         "cost": 1894000, "runningcost": 28, "intro_year": 1930,
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
+    },
+    # 以下は #250。値は pak128 の同じ種類の手本（docs/vehicles.md の表）の機能上の数値。手本の大きさは docs/standards.md の 4 章。
+    {
+        "name": "pak256_diesel_loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "ディーゼル機関車", "style": "loco",
+        "real_length_m": 13.2, "standards": "ディーゼル機関車",
+        "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 2060, "speed": 120, "gear": 100, "weight": 80,
+        "cost": 52555000, "runningcost": 264, "intro_year": 1930,
+        "body": (64, 88, 120), "band": (44, 44, 52), "cab": True,
+    },
+    {
+        "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
+        "real_length_m": 13.2, "standards": "郵便車",
+        "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
+        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van"],
+        "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
+        "cost": 5294000, "runningcost": 64, "intro_year": 1930,
+        "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
+    },
+    {
+        "name": "pak256_coal_wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "石炭の貨車", "style": "wagon",
+        "real_length_m": 8.25, "standards": "石炭の貨車",
+        "width_m": 2.6, "height_m": COAL_TOP, "floor_m": _CZ, "bogie_width_m": 2.0,
+        "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS,
+        "constraint_prev": ["pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"],
+        "payload": 23, "power": 0, "speed": 75, "gear": 100, "weight": 14,
+        "cost": 522000, "runningcost": 9, "intro_year": 1930,
+    },
+    {
+        "name": "pak256_log_wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "長物用の貨車", "style": "wagon",
+        "real_length_m": 13.2, "standards": "長物用の貨車",
+        "width_m": 2.2, "height_m": LOG_TOP, "floor_m": LOG_Z, "bogie_width_m": 1.8,
+        "freight": "Holz", "freight_image": True, "boxes_rows": LOG_ROWS, "freight_types": ("Holz", "Bretter"),
+        "constraint_prev": ["pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"],
+        "payload": 12, "power": 0, "speed": 50, "gear": 100, "weight": 4,
+        "cost": 258000, "runningcost": 7, "intro_year": 1930,
+    },
+    {
+        "name": "pak256_mixed_wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "混載用の貨車", "style": "wagon",
+        "real_length_m": 13.2, "standards": "混載用の貨車",
+        "width_m": 2.2, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.8,
+        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
+        "constraint_prev": ["pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"],
+        "payload": 20, "power": 0, "speed": 90, "gear": 100, "weight": 16,
+        "cost": 999000, "runningcost": 15, "intro_year": 1930,
     },
 ]
 
 
 def length_of(spec):
     return V.length_units(spec["real_length_m"])
+
+
+def dims(spec):
+    """車体の (幅, 屋根の高さ, 床の下面, 台車の幅)（実物の m）。辞書に書かなければ気動車の値。検査も同じ値を読む。"""
+    return (spec.get("width_m", WIDTH_M), spec.get("height_m", HEIGHT_M), spec.get("floor_m", FLOOR_M),
+            spec.get("bogie_width_m", BOGIE_WIDTH_M))
+
+
+def rows_of(spec):
+    """シートの行数（空の絵 + 積んだ絵）。boxes_rows のある貨車はその数、それ以外は積んだ絵の有無で 1 か 2。"""
+    if "boxes_rows" in spec:
+        return len(spec["boxes_rows"])
+    return 2 if spec.get("freight_image") else 1
 
 
 class Canvas:
@@ -107,33 +228,83 @@ class Canvas:
         return img
 
 
-def draw_cell(spec, direction, marker, loaded=False):
+def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
+    """客車（coach）・機関車（loco）・郵便車（mailvan）の車体。床から屋根まで車体の長さいっぱいの箱で、端と横の飾りだけが違う。
+    coach の描き方は気動車・付随車の絵（git に入っている物）と同じに保つ。"""
+    glass_lo, glass_hi = spec.get("glass_z", (1.9, 3.1))
+    band_top = 1.5 if style == "coach" else 1.3
+    for a, b, k, is_front in dv.visible_faces(whole, cx, cy):
+        rear = a is whole[2]
+        c.quad(a, b, floor_m, band_top, dv.shade(spec["band"], k))  # 下の帯
+        c.quad(a, b, band_top, height_m, dv.shade(spec["body"], k))
+        if is_front or rear:  # 車体の端
+            if spec["cab"]:
+                c.quad(dv.lerp(a, b, 0.1), dv.lerp(a, b, 0.9), glass_lo, glass_hi, dv.shade(GLASS, k))  # 運転席の前面ガラス
+            else:
+                c.quad(dv.lerp(a, b, 0.35), dv.lerp(a, b, 0.65), 1.7, 3.0, dv.shade(GLASS, k))  # 貫通扉の窓
+        elif style == "loco":  # 横: 機関室の通風口（暗い）と、運転室の小さな窓
+            for t0, t1 in ((0.28, 0.40), (0.44, 0.56), (0.60, 0.72)):
+                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), 1.6, 2.7, dv.shade(spec["band"], k))
+            for t0, t1 in ((0.05, 0.14), (0.86, 0.95)):
+                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), glass_lo, glass_hi, dv.shade(GLASS, k))
+        elif style == "mailvan":  # 横: 引き戸（暗い）と、端の小さな窓
+            c.quad(dv.lerp(a, b, 0.40), dv.lerp(a, b, 0.60), 1.3, 2.7, dv.shade(spec["body"], k * 0.7))
+            for t0, t1 in ((0.10, 0.18), (0.82, 0.90)):
+                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), 2.0, 2.7, dv.shade(GLASS, k))
+        else:  # 横の窓
+            for i in range(SIDE_WINDOWS):
+                t0 = 0.08 + i * 0.84 / SIDE_WINDOWS
+                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t0 + 0.84 / SIDE_WINDOWS * 0.7), 1.9, 3.0, dv.shade(GLASS, k))
+    c.top(whole, height_m, dv.shade(spec["body"], 1.1))  # 屋根
+    if style == "loco":  # 屋根の真ん中の冷却ファン（屋根と同じ高さの暗い面）
+        c.top(box_corners(whole, 0.28, 0.72, 0.25, 0.75), height_m, dv.shade(spec["band"], 1.2))
+
+
+def box_corners(whole, t0, t1, s0, s1):
+    """車体の地面の四隅（前の右・前の左・後の左・後の右）から、前から t0〜t1・右から s0〜s1 の箱の四隅を出す（同じ並び）。"""
+    fr, fl, bl, br = whole
+
+    def point(t, s):
+        return dv.lerp(dv.lerp(fr, br, t), dv.lerp(fl, bl, t), s)
+
+    return (point(t0, s0), point(t0, s1), point(t1, s1), point(t1, s0))
+
+
+def draw_wagon_parts(c, whole, direction, parts):
+    """貨車の箱を奥から重ねる。奥の壁 → 床 → 積み荷 → 手前の壁の順になるよう、中心の奥行き（x + y）、同じなら下の高さの順に描く。"""
+    def depth(p):
+        box = box_corners(whole, *p[:4])
+        return sum(q[0] + q[1] for q in box) / 4
+
+    for part in sorted(parts, key=lambda p: (depth(p), p[4])):
+        t0, t1, s0, s1, z0, z1, color, kind = part
+        box = box_corners(whole, t0, t1, s0, s1)
+        cx = (box[0][0] + box[2][0]) / 2
+        cy = (box[0][1] + box[2][1]) / 2
+        for a, b, k, _ in dv.visible_faces(box, cx, cy):
+            c.quad(a, b, z0, z1, dv.shade(color, k))
+        c.top(box, z1, dv.shade(color, 1.0 if kind == "floor" else 1.3 if kind == "load" else 1.15))
+
+
+def draw_cell(spec, direction, marker, loaded=0):
     """1 方向のセル（512x512、RGBA）を描く。前後が同じ形なので、逆向きに走っても崩れない。
-    loaded は積んだ絵の行（freight_image の車両の 2 行目）。今は旅客車だけなので空の絵と同じ。
-    貨物・郵便の車体を足す PR が、ここで荷を描き足す。"""
+    loaded は行の番号（0 = 空の絵、1 から積んだ絵）。貨車（style: wagon）だけが行ごとに荷を描き分け、
+    客車・機関車・郵便車は空の絵と同じ（積んだ絵を持たない）。"""
     length = length_of(spec)
-    whole = V.footprint(direction, length, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS, centered=True)
-    bogie = V.footprint(direction, length - 3, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1.5, centered=True)
+    width_m, height_m, floor_m, bogie_width_m = dims(spec)
+    style = spec.get("style", "coach")
+    whole = V.footprint(direction, length, width_m * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS, centered=True)
+    bogie = V.footprint(direction, length - 3, bogie_width_m * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1.5, centered=True)
     cx = (whole[0][0] + whole[2][0]) / 2
     cy = (whole[0][1] + whole[2][1]) / 2
     c = Canvas()
     # 台車のあたり（暗い帯）。車体より狭く、車体の下に隠れる
     for a, b, k, _ in dv.visible_faces(bogie, cx, cy):
-        c.quad(a, b, 0.0, FLOOR_M, dv.shade(CHASSIS, k))
-    for a, b, k, is_front in dv.visible_faces(whole, cx, cy):
-        rear = a is whole[2]
-        c.quad(a, b, FLOOR_M, 1.5, dv.shade(spec["band"], k))  # 下の帯
-        c.quad(a, b, 1.5, HEIGHT_M, dv.shade(spec["body"], k))
-        if is_front or rear:  # 車体の端
-            if spec["cab"]:
-                c.quad(dv.lerp(a, b, 0.1), dv.lerp(a, b, 0.9), 1.9, 3.1, dv.shade(GLASS, k))  # 運転席の前面ガラス
-            else:
-                c.quad(dv.lerp(a, b, 0.35), dv.lerp(a, b, 0.65), 1.7, 3.0, dv.shade(GLASS, k))  # 貫通扉の窓
-        else:  # 横の窓
-            for i in range(SIDE_WINDOWS):
-                t0 = 0.08 + i * 0.84 / SIDE_WINDOWS
-                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t0 + 0.84 / SIDE_WINDOWS * 0.7), 1.9, 3.0, dv.shade(GLASS, k))
-    c.top(whole, HEIGHT_M, dv.shade(spec["body"], 1.1))  # 屋根
+        c.quad(a, b, 0.0, floor_m, dv.shade(CHASSIS, k))
+    if style == "wagon":
+        draw_wagon_parts(c, whole, direction, spec["boxes_rows"][int(loaded)])
+    else:
+        draw_body(c, spec, whole, cx, cy, style, floor_m, height_m)
     if marker:
         fr, fl, bl, br = whole
         pts = [c.scr(p, 0.0) for p in whole]
@@ -151,7 +322,9 @@ def yaml_lines(spec):
     lines = [
         f"# {spec['title']}（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。",
         f"# 実物 {spec['real_length_m']:g}m ÷ 1.65 = {spec['real_length_m'] / V.M_PER_UNIT:.2f} → length {length}（docs/vehicles.md）。",
-        "# 20m の車体は 256 のセルに収まらないので 512 のセルに描く（cell_size と、各絵の位置合わせ）。",
+        ("# 20m の車体は 256 のセルに収まらないので 512 のセルに描く（cell_size と、各絵の位置合わせ）。"
+         if spec.get("style", "coach") == "coach" else
+         "# 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。"),
         "obj: vehicle",
         f"name: {spec['name']}",
         "copyright: pak256.LongScale チーム",
@@ -184,22 +357,30 @@ def yaml_lines(spec):
     ]
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: \"{stem}.0.{i},{-PAD},{-PAD}\"")
-    if spec.get("freight_image"):
+    types = spec.get("freight_types")
+    if types:
+        # 積み荷ごとの絵。freightimage[<番号>][<向き>] と freightimagetype[<番号>]（番号は積み荷の並びの順で、シートの 1 行目から）
+        lines.append("freightimage:     # 積み荷ごとの絵（番号は下の freightimagetype の順。シートの 1 行目から）")
+        for n in range(len(types)):
+            lines.append(f"  {n}:")
+            for i, direction in enumerate(V.DIRECTIONS):
+                lines.append(f"    {direction}: \"{stem}.{n + 1}.{i},{-PAD},{-PAD}\"")
+        lines.append("freightimagetype: # どの積み荷にどの絵を使うか（貨物の名前）")
+        for n, goods in enumerate(types):
+            lines.append(f"  {n}: {goods}")
+    elif spec.get("freight_image"):
         lines.append("freightimage:     # 積み荷を積んだ絵（シートの 2 行目）")
         for i, direction in enumerate(V.DIRECTIONS):
             lines.append(f"  {direction}: \"{stem}.1.{i},{-PAD},{-PAD}\"")
     return "\n".join(lines) + "\n"
 
 
-def sheet_rows(spec):
-    return 2 if spec.get("freight_image") else 1
-
-
 def draw_sheet(spec, marker=False):
-    sheet = Image.new("RGBA", (CELL * len(V.DIRECTIONS), CELL * sheet_rows(spec)), (0, 0, 0, 0))
-    for row in range(sheet_rows(spec)):
+    rows = rows_of(spec)
+    sheet = Image.new("RGBA", (CELL * len(V.DIRECTIONS), CELL * rows), (0, 0, 0, 0))
+    for row in range(rows):
         for i, direction in enumerate(V.DIRECTIONS):
-            sheet.paste(draw_cell(spec, direction, marker, loaded=bool(row)), (i * CELL, row * CELL))
+            sheet.paste(draw_cell(spec, direction, marker, loaded=row), (i * CELL, row * CELL))
     return sheet
 
 

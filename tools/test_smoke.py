@@ -53,6 +53,7 @@ class SmokeTest(unittest.TestCase):
             "coal_power_plant": "pak256_smoke_chimney",
             "sawmill": "pak256_smoke_chimney",
             "railcar": "pak256_smoke_diesel",
+            "diesel_loco": "pak256_smoke_diesel",
             "ferry": "pak256_smoke_ship",
             "cargo_ship": "pak256_smoke_ship",
         })

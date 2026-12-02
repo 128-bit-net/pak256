@@ -1,0 +1,30 @@
+# ディーゼル機関車（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 13.2m ÷ 1.65 = 8.00 → length 8（docs/vehicles.md）。
+# 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_diesel_loco
+copyright: pak256.LongScale チーム
+waytype: track
+cell_size: 512
+freight: None
+payload: 0
+engine_type: diesel
+sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）
+smoke: pak256_smoke_diesel  # 加速中に出る（objects/smoke/。docs/smoke.md）
+power: 2060
+speed: 120
+gear: 100
+intro_year: 1930
+cost: 52555000
+runningcost: 264
+weight: 80
+length: 8
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "diesel_loco.0.0,-128,-128"
+  w: "diesel_loco.0.1,-128,-128"
+  sw: "diesel_loco.0.2,-128,-128"
+  se: "diesel_loco.0.3,-128,-128"
+  n: "diesel_loco.0.4,-128,-128"
+  e: "diesel_loco.0.5,-128,-128"
+  ne: "diesel_loco.0.6,-128,-128"
+  nw: "diesel_loco.0.7,-128,-128"

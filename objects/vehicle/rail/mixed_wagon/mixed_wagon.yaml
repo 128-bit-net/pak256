@@ -1,0 +1,43 @@
+# 混載用の貨車（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 13.2m ÷ 1.65 = 8.00 → length 8（docs/vehicles.md）。
+# 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_mixed_wagon
+copyright: pak256.LongScale チーム
+waytype: track
+cell_size: 512
+freight: Moebel
+payload: 20
+power: 0
+speed: 90
+gear: 100
+intro_year: 1930
+cost: 999000
+runningcost: 15
+weight: 16
+length: 8
+constraint:
+  prev:
+    0: pak256_diesel_loco
+    1: pak256_mail_van
+    2: pak256_coal_wagon
+    3: pak256_log_wagon
+    4: pak256_mixed_wagon
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "mixed_wagon.0.0,-128,-128"
+  w: "mixed_wagon.0.1,-128,-128"
+  sw: "mixed_wagon.0.2,-128,-128"
+  se: "mixed_wagon.0.3,-128,-128"
+  n: "mixed_wagon.0.4,-128,-128"
+  e: "mixed_wagon.0.5,-128,-128"
+  ne: "mixed_wagon.0.6,-128,-128"
+  nw: "mixed_wagon.0.7,-128,-128"
+freightimage:     # 積み荷を積んだ絵（シートの 2 行目）
+  s: "mixed_wagon.1.0,-128,-128"
+  w: "mixed_wagon.1.1,-128,-128"
+  sw: "mixed_wagon.1.2,-128,-128"
+  se: "mixed_wagon.1.3,-128,-128"
+  n: "mixed_wagon.1.4,-128,-128"
+  e: "mixed_wagon.1.5,-128,-128"
+  ne: "mixed_wagon.1.6,-128,-128"
+  nw: "mixed_wagon.1.7,-128,-128"
