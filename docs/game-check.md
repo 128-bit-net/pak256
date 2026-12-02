@@ -112,6 +112,46 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 `ami_road.pak` だけを足しても読めた。AMI の路面表示の way は路面軌道（`tram_track`）なので、それが線路の種類の way になっていると見ている（本体の処理は追っていない）。道路の way を 1 つだけ抜き出して足した場合は、`No rail way available!` で止まった。`ami_rail.pak` だけでは、道路が無いので止まった。
 
+## スクリプトで使う道具と定数の名前（#247）
+
+出典は OTRP v64 の本体の `script/api/api_const.cc`（`tool_ids`・`way_types`・`overtaking_modes`・`street_flags`・`map_objects`）。道具は `command_x(<道具>).work(pl, …)` で呼ぶ。この表は作業で使う物で、全部ではない（`tool_set_marker`・`tool_step_year`・`dialog_*` などは省いた）。引数の形は道具ごとに違う。本体では `tool_fill_trees` が `SIMPLE_TOOL`（ほかは `GENERAL_TOOL`）で、呼び方は流して確かめていない。名前を探し直すときは、そのファイルの `enum_slot(vm, "<名前>"` を引く。引数の形は物の節（下の「癖」）と、本体の自動テストの `.nut`（`test_powerline.nut`・`test_remove_house.nut` など）が例になる。
+
+| やりたいこと | 道具 | 補足 |
+|---|---|---|
+| 道路・線路・水路の way を敷く | `tool_build_way` | 2 点と way の name。追い越しの制限などは name の後ろに `,` で足す（下の「癖」） |
+| 歩道つきの街の道路 | `tool_build_cityroad` | 公共のプレーヤーで |
+| way を消す | `tool_remove_way` | |
+| 停留所 | `tool_build_station` | 名前は物の `name` だけ |
+| 車庫 | `tool_build_depot` | |
+| 信号・道路標識 | `tool_build_roadsign`（消すのは `tool_remove_signal`） | |
+| 架線 | `tool_build_wayobj`（消すのは `tool_remove_wayobj`） | |
+| 橋・トンネル | `tool_build_bridge`・`tool_build_tunnel` | |
+| 変圧器 | `tool_build_transformer` | 発電所の側は `mo_transformer_s`、工場の側は `mo_transformer_c` が置かれる |
+| 街を足す・育てる | `tool_add_city`・`tool_change_city_size` | |
+| 街の建物 | `tool_build_house` | 近くに街が無いと置けない（下の「癖」） |
+| 街の車 | `tool_add_citycar` | |
+| 産業を置く | `tool_build_factory`（つなぐ産業の連鎖は `tool_land_chain`・`tool_city_chain`、つなぎ直しは `tool_link_factory`） | |
+| 木・森 | `tool_plant_tree`・`tool_forest` | 公共のプレーヤーで |
+| 地形 | `tool_raise_land`・`tool_lower_land`・`tool_setslope`・`tool_restoreslope` | 地形を作った手は `command_x.grid_raise`・`grid_lower`（下の「癖」） |
+| 水位・気候 | `tool_change_water_height`・`tool_set_climate` | |
+| 消す（物・建物） | `tool_remover`・`tool_remove_house` | |
+| 停留所を公共にする・つなぐ・消す | `tool_make_stop_public`・`tool_merge_stop`・`tool_remove_halt` | |
+
+| 種類 | 名前 | 使い方 |
+|---|---|---|
+| way の種類（`way_types`） | `wt_road`・`wt_rail`（線路）・`wt_water`・`wt_monorail`・`wt_maglev`・`wt_tram`・`wt_narrowgauge`・`wt_air`・`wt_power` | `get_way(wt_road)`・`get_way_dirs(wt_road)` |
+| way の系統（`way_system_types`） | `st_flat`・`st_elevated`・`st_runway`・`st_tram` | |
+| 追い越し（`overtaking_modes`） | `halt_mode`・`oneway_mode`・`twoway_mode`・`loading_only_mode`・`prohibited_mode`・`inverted_mode`・`exclusive_area_mode`・`passing_lane_stop_only_mode` | `tool_build_way` の name の後ろ |
+| 道の旗（`street_flags`） | `road_avoid_cityroad`・`road_citycar_no_entry`・`road_no_building`・`road_allow_branch_cityroad`・`road_pedestrian_no_entry` | 歩行者の立ち入り禁止は `road_pedestrian_no_entry` |
+| タイルの上の物（`map_objects`） | `mo_tree`・`mo_building`・`mo_way`・`mo_signal`・`mo_roadsign`・`mo_wayobj`・`mo_bridge`・`mo_tunnel`・`mo_pillar`・`mo_field`・`mo_groundobj`・`mo_label`・`mo_crossing` | `tile.find_object(mo_…)` |
+| 動く物 | `mo_pedestrian`・`mo_city_car`（街の車）・`mo_car`（プレーヤーの道路の車両）・`mo_train`・`mo_monorail`・`mo_maglev`・`mo_narrowgauge`・`mo_ship`・`mo_airplane`・`mo_moving_object` | |
+| 車庫と変圧器 | `mo_depot_road`・`mo_depot_rail`・`mo_depot_water`・`mo_depot_air`・`mo_depot_monorail`・`mo_depot_tram`・`mo_depot_maglev`・`mo_depot_narrowgauge`・`mo_powerline`・`mo_transformer_s`・`mo_transformer_c` | |
+| プレーヤー | `player_all`（公共以外の全員。ツールの許可・禁止の設定用） | 公共のプレーヤーで流すのは `player_nr=1`（下の「癖」） |
+
+- 変圧器は、`mo_transformer_s` が発電所の側（`obj_t::pumpe`）、`mo_transformer_c` が工場の側（`obj_t::senke`）。
+- 道具の名前は小文字の `tool_…`（本体の C++ の `TOOL_*` ではない）。存在しない名前（大文字の `TOOL_BUILD_WAY` を含む）を使うと、`run_squirrel` は `Call function failed` で失敗する。
+- この表の名前は全部、起動したゲーム（OTRP v64）で数値として読めた（`return <名前>+0`。2026-12-02、#247）。
+
 ## スクリプトで物を置くときの癖
 
 - 保存データ `flat_512_left_v64` は x が 256 以上が雪の気候。温帯の物は x<256 に置く（2026-11-25、#11）。
@@ -129,6 +169,11 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - **`run_squirrel` に渡すコードの日本語の文字列リテラルは、本体に化けて届く**（窓の題 `マップの拡張` が 18 バイトなのに、同じ字のリテラルは 30 バイトで一致しなかった）。画面の日本語と比べず、英字の文字列（部品の `text` が `enlarge map` など）か位置・並びで見分ける（2026-11-27、#158、OTRP v64）。
 - **`grid_lower` で地下水位まで掘っても水にならない。** 掘った後に `command_x(tool_change_water_height).work(pl, coord3d, "1")` で水を入れ、`is_water()` で確かめる。海が無い地図では川も引かれない（2026-11-27、#158）。
 - **窓の位置は開くたびに違うことがあるので、`gui.click` の座標を決め打ちしない。** `gui.get_windows()` と `gui.get_window_components(id)` の `screen_bounds` から部品を探して押す（2026-11-27、#158）。地図の拡大の窓（`gui.open_dialog_tool(24)`）はこの形で操作でき、拡大で川を引かせられる（例は `tools/vehicle_check/river_enlarge.nut`・`river_run.py`）。
+- **窓の位置は起動ごとに違う。窓の枠を読んで、左上からの差で押す。** `gui.get_windows()` の `w.bounds`（`x`・`y`・`w`・`h`）で撮りたい窓の枠を取り、窓の左上に差を足した座標を `gui.click` に渡す。サブメニューの窓は、閉じると選んでいた道具が解除されるので、撮り終わるまで閉じない（2026-12-02、#236・#237・#248。例は [記録](records/2026-12-02_wood-chain-screens/shoot.py) の `window_box`）。産業のつながりの線は、産業の窓を開いたまま地図の窓を開くと出る（同じ記録）。
+- **川は `tool_build_way` で way を直に敷ける。** `command_x(tool_build_way).work(pl, 座標1, 座標2, "pak256_river_30")` が成功し（戻りは `null`）、`has_way(wt_water)` が真になった（公共のプレーヤー。2026-12-02、#247、OTRP v64。`way_desc_x.get_available_ways(wt_water, st_flat)` の一覧には川は出ず、運河の `ami_canal` などが出る）。地図の拡大で川を引かせる手（上の窓の節）より手早い。
+- **`Game.settle` を長く回すと月が進む。** 速さ 64 で実時間 60 秒回すと、ゲームの日付が 1930 年 1 月から 8 月（約 7 か月）に進んだ（2026-12-02、#247）。季節で見た目が変わる物を撮るときは、`settle` の後に `world.get_time().month` を読んで確かめる（気候と月の節）。
+- 街の建物（`tool_build_house`、上に書いた）は街が先に要る。街は `tool_add_city` で置く（`tools/vehicle_check/road_stop_bus.nut` が街・道・バス停を置く例）。
+- 「前」と「後」の pak を比べる確かめは、最初の編集の前に `tools/build.py` で「前」を組んで、別の場所（`--pak` で渡せるフォルダ）に残す。比べ用の写しを上書きすると、撮り直しになる（2026-12-02、#237・#248・#257）。
 - 画面に出る名札を消すには、`Game(..., simuconf_extra=["show_names = 0"])` で起動する（下の「設定を足す」。2026-11-26、#122）。
 - 長い確かめは `tools/game.py` を動かす Python を強制終了せずに待つ。強制終了するとゲームが閉じられず、ポートを握ったまま残ることがある（Job Object に入れられた場合は閉じる。下の「別の道具から使う」）。止めたときは、起動した PID を `tasklist` で探して閉じる（2026-11-25、#30）。
 
@@ -161,12 +206,13 @@ with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as
     g.settle(20)   # 建物が建ちきるまで進める
     scan = ('local s=""; for(local x=50;x<=110;x++) for(local y=54;y<=66;y++){ local t=square_x(x,y).get_ground_tile(); '
             'if (t.find_object(mo_pedestrian)) s+=x+","+y+" "; } return s')
-    found = []
     for _ in range(60):
         found = g.sq(scan).split()
         if found:
             break
         time.sleep(2)
+    else:   # 60 回（約 2 分）探しても出なかった
+        raise SystemExit("歩行者が見つからない: 旅客が出ていないか、pak に歩行者が無い（上の「出る条件」）")
     x, y = found[0].split(",")
     g.sq(f"gui.set_zoom(3); gui.close_all_windows(); gui.jump(coord3d({x},{y},0)); return 1")
     time.sleep(0.5)
