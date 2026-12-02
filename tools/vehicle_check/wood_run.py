@@ -5,7 +5,8 @@
 
     python -X utf8 tools/vehicle_check/wood_run.py --env <検証環境> --port 47940 --out <撮った絵の場所> [--wait-full] [--table-production]
 
-- 8 方向と曲がりの絵（記録の course）は run.py で撮る: run.py --vehicle pak256_log_truck（pak256_furniture_truck）--way ami_road_local。
+- 8 方向と曲がりの絵（記録の course）は run.py で撮る: run.py --save flat_512_left_v64 --drive right --vehicle pak256_log_truck
+  （pak256_furniture_truck）--way ami_road_local（--env・--out・--port も要る）。
 - --wait-full は、荷役所で満載を待たせる（#248 で後ろの車両の道がふさがった。それが今の車両で起きるかを見る）。
 - --table-production は、産業の生産量を固定せず、表（objects/industry/wood_chain/*.yaml）の値のまま動かす。
 

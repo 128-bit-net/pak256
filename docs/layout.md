@@ -144,7 +144,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_vehicle_monorail.py`・`test_vehicle_tram.py`・`test_vehicle_ship.py` | モノレール・路面電車・船の表・絵の位置・特別な色・docs の表と訳の検査（Pillow・PyYAML が要る） |
 | `game.py` | ゲームの起動と後片付け（作業フォルダの写し・pak の導入・昼夜を止める・MCP・PID で閉じる）。[game-check.md](game-check.md) |
 | `test_game.py` | `game.py` の検査（ゲームは起動しない）。通行の向きの切り替え（偽の設定の窓で、押す・押さない・切り替わらなければ止まる）と言語の引数（Pillow が要る） |
-| `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない |
+| `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない（Pillow が要る） |
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」） |
