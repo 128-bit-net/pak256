@@ -190,8 +190,10 @@ def bbox(img):
 
 def drop_orphans(img):
     """幹から離れた画素の塊を消す。細い小枝は、縮めて半透明を切ると途中で切れて、先だけが宙に浮く。
-    いちばん大きい塊（幹と枝。斜めに接する画素もつながりに数える）だけを残す。"""
+    根元（BASE の 1 画素上。幹の下の端）を含む塊（幹と枝。斜めに接する画素もつながりに数える）だけを残す。
+    根元に画素が無いときだけ、いちばん大きい塊を残す。"""
     px = img.load()
+    root = (BASE[0], BASE[1] - 1)
     left = {(x, y) for y in range(CELL) for x in range(CELL) if px[x, y] != CLEAR}
     parts = []
     while left:
@@ -203,9 +205,11 @@ def drop_orphans(img):
                     part.append(p)
         parts.append(part)
     parts.sort(key=len, reverse=True)
-    for part in parts[1:]:
-        for p in part:
-            px[p] = CLEAR
+    keep = next((part for part in parts if root in part), parts[0])
+    for part in parts:
+        if part is not keep:
+            for p in part:
+                px[p] = CLEAR
 
 
 def snowify(img, amount, rng):
