@@ -131,7 +131,41 @@ def size_problems(img, height_m, width_m):
     return problems
 
 
+ROOT_PIXEL = (128, 191)  # 根元（セルの (128, 192)）の 1 画素上。幹の下の端
+
+
+def blob_problems(img):
+    """シートの各セルで、透明でない画素が根元（ROOT_PIXEL）を含む 1 つの塊になっていない所を文字列の一覧で返す。
+    斜めに接する画素もつながりに数える（#234 の記録と同じ）。幹と樹冠の間の隙間や、宙に浮く小枝の先が見つかる。"""
+    problems = []
+    for row in range(img.height // CELL):
+        for age in range(AGES):
+            cell = img.crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).convert("RGBA")
+            px = cell.load()
+            left = {(x, y) for y in range(CELL) for x in range(CELL)
+                    if px[x, y][3] != 0 and px[x, y][:3] != CLEAR}
+            if ROOT_PIXEL not in left:
+                problems.append(f"行 {row} の age {age} は根元 {ROOT_PIXEL} に画素が無い")
+                continue
+            seen = [ROOT_PIXEL]
+            left.remove(ROOT_PIXEL)
+            for x, y in seen:  # 見つけた画素を後ろに足しながら、周りの 8 画素をたどる
+                for p in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                    if p in left:
+                        left.remove(p)
+                        seen.append(p)
+            if left:
+                problems.append(f"行 {row} の age {age} に、根元とつながらない画素が {len(left)} 個ある")
+    return problems
+
+
 class TreeSheetTest(unittest.TestCase):
+    def test_trunk_and_crown_are_connected(self):
+        for name in doc_species():
+            with self.subTest(name=name):
+                img = Image.open(os.path.join(TREES, f"{name}.png"))
+                self.assertEqual(blob_problems(img), [])
+
     def test_doc_table_matches_files(self):
         on_disk = sorted(f[:-5] for f in os.listdir(TREES) if f.endswith(".yaml"))
         self.assertEqual(sorted(doc_species()), on_disk)
@@ -331,6 +365,25 @@ class CheckerSelfTest(unittest.TestCase):
 
     def test_wrong_sheet_size_fails(self):
         self.assertTrue(size_problems(Image.new("RGB", (256, 256), CLEAR), 10, 5))
+
+    def test_floating_part_is_found(self):
+        hs, w = self.good()
+        img = self.sheet(hs, w)
+        self.assertEqual(blob_problems(img), [])
+        for x in range(CELL):  # age 2 の途中に、横一列の隙間（3 画素の高さ）を空ける
+            for y in range(192 - hs[2] // 2 - 1, 192 - hs[2] // 2 + 2):
+                img.putpixel((2 * CELL + x, y), CLEAR)
+        img.putpixel((3 * CELL + 5, 5), (10, 120, 10))  # age 3 の宙に浮く 1 画素
+        problems = blob_problems(img)
+        self.assertEqual(len(problems), 2)
+        self.assertIn("age 2", problems[0])
+        self.assertIn("age 3", problems[1])
+
+    def test_missing_root_is_found(self):
+        hs, w = self.good()
+        img = self.sheet(hs, w)
+        img.putpixel((128, 191), CLEAR)
+        self.assertEqual(len(blob_problems(img)), 1)
 
     def test_special_color_is_found(self):
         hs, w = self.good()
