@@ -149,6 +149,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。`objects/` の `.py` が全部一覧に載っていることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
+| `page_shot.py` | 組んだサイトのページ全体を PNG にする道具（Edge の headless。[「サイトのページ全体を撮る」](#サイトのページ全体を撮る)。Windows だけ） |
+| `test_page_shot.py` | `page_shot.py` の検査（ブラウザは起動しない） |
 | `lint_config.py` | `config/` の設定ファイルの書き方の検査（本体が黙って捨てる誤りを見つける。検査は `test_lint_config.py`） |
 | `test_goods.py` | 本体が必ず求める貨物が表にあることの検査（[goods.md](goods.md)） |
 | `test_gui.py` | GUI の絵の検査: 本体が求める物と、`menuconf.tab` が使う番号（[gui.md](gui.md)） |
@@ -228,6 +230,26 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - 版を公開したら、`site/index.md` の「今の版と状態」の版の名前と日付を直す。
 - **アドオン作者向けの仕様は `site/spec/` に置く**（#177）。同じ決まりを `docs/` に重ねて書かず、`docs/` はサイトへリンクする。`docs/` に残すのは、この pak の物の値の表（検査が読む）と、開発の手順。
 - 寸法の図は `site/figures/draw_spec_figures.py` で描き直す（Pillow と日本語の書体が要る。出力 `site/public/spec/` はコミットする）。画面の写真（`scale-road.png`・`scale-rail.png`）は [記録](records/2026-11-27_spec-common.md)。
+
+### サイトのページ全体を撮る
+
+組んだサイトの見え方を確かめる共通の道具が `tools/page_shot.py`（MIT。Windows だけ。Edge が要る。標準ライブラリだけで動く。[#240](https://github.com/128-bit-net/pak256/issues/240)）。ページの高さを自動で測り、下端が切れない PNG を撮る。
+
+```
+npm ci --prefix site
+npm run build --prefix site
+npm run preview --prefix site -- --port 4391 --strictPort     # 組み終えてから背景で起動する
+python -X utf8 tools/page_shot.py --port 4391 --out-dir work/shots /spec/tree.html /spec/ground.html
+python -X utf8 tools/page_shot.py --port 4391 --width 1024 --out work/tree.png /spec/tree.html
+python -X utf8 tools/page_shot.py --out work/x.png http://localhost:4391/pak256/spec/tree.html
+```
+
+- ページは `/` で始まる道筋（サイトの `/pak256` の後ろ）か、`http://` の URL。道筋のときは `--port` が要る。Git Bash では `/` で始まる引数がパスに変換されるので、`MSYS_NO_PATHCONV=1` を前に付ける（PowerShell では要らない）。
+- 出力は `--out`（1 ページ）か `--out-dir`（ファイル名は道筋から。`/spec/tree.html` は `spec-tree.png`）。幅の既定は 1280。
+- 画像を全部読み込ませてから（遅延読み込みの画像も）、高さを測って撮る。読み込めなかった画像があれば、その URL を出して、そのページは撮らずに失敗にする（終了コード 1。撮れたページの PNG は残る）。ページが HTTP 4xx・5xx を返したとき（ページ名の打ち間違い）と、高さが 16000px を超えるページも失敗にする。
+- Edge は `--user-data-dir` を一時のフォルダにして起動し、終わったら起動した PID を木ごと閉じて一時のフォルダを消す。Edge の場所は `C:\Program Files (x86)\Microsoft\Edge\Application\` か `C:\Program Files\Microsoft\Edge\Application\`、違う所なら環境変数 `PAK256_EDGE`。
+- `vitepress preview` の止め方は、`Get-NetTCPConnection -LocalPort <ポート> -State Listen` の `OwningProcess` で PID を引き、自分の worktree の物か確かめてから `Stop-Process -Id <PID>`。
+- 検査は `tools/test_page_shot.py`（ブラウザは起動しない。URL・出力名・画像と HTTP の状態と高さの判定・1 ページの失敗で残りを止めないこと・失敗しても Edge を閉じて一時のフォルダを消すこと・WebSocket の組み立て。画像を読み込ませる JavaScript は実機の確かめだけ）。
 
 ## 初期マップ
 
