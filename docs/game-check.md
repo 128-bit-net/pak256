@@ -50,7 +50,7 @@ python -X utf8 tools/vehicle_check/rail_run.py --env <検証環境> --save flat_
 - 手元で組んだ pak（`build/pak/` の自前の物と AMI。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
 - `config/simuconf.tab`（本体の物と pak の物の両方）の末尾に `day_night_shift = 0` を足し、昼夜の切り替えを止める。昼まで早送りして撮り直さない。
 - 写した保存データの街の道路・街どうしの道路の名前を、pak の `config/simuconf.tab` の指定に書き換える（下の「保存データの道路名」）。
-- 起動は `-singleuser -set_workdir <作業フォルダ> -objects pak/ -load <保存データ> -freeplay -mute -lang ja -mcp-port <ポート> -screensize 1600x900`。MCP が答えるまで待つ（本体は起動画面の間は答えない。保存データを `-load` で読むので、新しい地図の作成画面は経由しない）。
+- 起動は `-singleuser -set_workdir <作業フォルダ> -objects pak/ -load <保存データ> -freeplay -mute -lang ja -mcp-port <ポート> -screensize 1600x900`（言語は `--lang` で替えられる。下の「通行の向きと言語」）。MCP が答えるまで待つ（本体は起動画面の間は答えない。保存データを `-load` で読むので、新しい地図の作成画面は経由しない）。
 - 音は既定で `-mute`。`--sound load`（`Game(sound="load")`）は音を読むだけで鳴らさず、`--sound on` はスピーカーから鳴る（[sound.md](sound.md)）。
 - ゲームは**起動したときの PID で閉じる**（実行ファイルの名前では止めない）。閉じた後に `tasklist` で残りを確かめ、残ったら知らせて終了コード 1 で終わる（その作業フォルダは消せないので残す）。
 - **本体が FATAL ERROR・通知の窓で止まったら、待たずに閉じて失敗で終わる**（[#132](https://github.com/128-bit-net/pak256/issues/132)・[#142](https://github.com/128-bit-net/pak256/issues/142)）。本体は、起動した後の失敗では「PRESS ANY KEY」の画面のまま残って MCP に答えない。起動の途中の失敗（pak が無いなど）では「Fatal Error」の通知の窓（`dr_fatal_notify`）が出る。窓のまま残った回（45 秒以上）と、12〜24 秒で本体が自分で終了コード 1 になった回があり、違いの理由は分かっていない。`game.py` は MCP の答えや `settle` を待つ間も起動のログ（`game.log`）を見て、`FATAL ERROR` か `dr_fatal_notify: ERROR:` が出ていたら、起動した PID を閉じ、その行から後ろのエラーの文を出して終了コード 1 で終わる。起動の待ち・Squirrel・撮影・`settle`・`--interactive` の見張りで同じ。ほかの道具から `Game` を使うときは `game.GameFatalError`（`RuntimeError` の一種）が上がる。見るのはこの 2 つの文だけ。通知の窓を実機で確かめたのは、`ground.Outside.pak` を抜いた起動だけ（2026-11-26、OTRP v64。起動から約 1 秒で文がログに出て、コマンドは終了コード 1）。フォントが無いときなど、ほかの `dr_fatal_notify` は本体のソースを読んで同じ文が出ると見ている。
@@ -264,6 +264,29 @@ with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as
 - ゲームの画面で確かめたのは `show_names = 0` だけ（`--night` との組み合わせは `tools/test_game.py` のファイルの中身まで）。
 - 保存データが持つ設定は、保存データの値が使われることがある（足した行が効いたかは画面で確かめる）。
 - `docs/records/` の古いスクリプトは `game.append_day_night_off` を包んで足している。記録はそのままで、新しいスクリプトはこの引数を使う。
+
+## 通行の向きと言語（`--drive`・`--lang`、#245）
+
+pak256 は右側通行にそろえている（[config.md](config.md)）が、検証の地図 `flat_512_left_v64` は左側通行。右側通行の画面を撮るときは、起動の引数で切り替える。
+
+```python
+with Game(env, "flat_512_left_v64", 47880, drive="right") as g:   # 起動の後に右側通行へ
+    g.sq("return settings.get_drive_on_left()")                   # "false"
+    g.set_drive("left")                                            # 開いたまま向きを替えるとき
+```
+
+```powershell
+python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --drive right --script course.nut --capture out/a.png
+```
+
+- `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。省くと保存データのまま（今までと同じ）。
+- スクリプトから設定を書く手は無いので、窓のチェックの画素を読んで `gui.click` で押す。設定の窓の値は、窓を閉じるまで効かない。押した後に窓を閉じ、`settings.get_drive_on_left()` で確かめて、狙いと違えば `RuntimeError` で止まる（起動の失敗として扱い、ゲームは閉じる）。窓の高さが足りない・チェックの色が読めないときも止まる。
+- 確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、窓のチェックを押したことしか確かめていない。
+- 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。
+- `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`tram_run.py`・`sound_run.py`）も `--drive`・`--lang` を受ける。`run.py` が撮る名前の先頭の left・right は、実際の向き。
+- `--lang <コード>`・`Game(lang="en")`: 本体の `-lang`（2〜3 文字の英字）。省くと `ja`。`-lang` を付けないと起動の言語選びの画面で止まるので、必ず何かが付く。`en` で起動して、画面の下の状態の帯と窓が英語になることを確かめた。
+- 左側通行（`flat_512_left_v64` のまま）と右側通行（`--drive right`）の両方で、起動して `get_drive_on_left()` が `true`・`false` になること、右から左・左から右へ往復できることをゲームで確かめた（OTRP v64）。
+- `docs/records/` の古いスクリプトは窓の操作を自分で持っている。記録はそのままで、新しいスクリプトは `--drive`・`Game(drive=…)` を使う。
 
 ## 気候と月（`Game.climate`・`Game.wait_month`、#109）
 

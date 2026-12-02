@@ -28,6 +28,7 @@
         g.climate(40, 40, 48, 48, "desert")  # 気候を塗る（地形を変えた後に）
         g.wait_month(0)        # 月を 1 月まで進める（0 始まり）
         g.capture("a.png")
+        g.set_drive("right")   # 起動の後に切り替えるとき（Game(drive="right") なら起動の中で行う）
 
 決まり:
 - 検証環境には書かない。写した作業フォルダ（既定は work/game/<ポート>/）だけを使う。
@@ -37,7 +38,8 @@
 - ほかの設定を足すときは Game(..., simuconf_extra=["show_names = 0"])（本体と pak の simuconf.tab の先頭に足す。#122）。
 - 保存データの写しの街の道路・街どうしの道路の名前は、pak の config/simuconf.tab の指定に書き換える（新しい地図と同じ道路にする。#151）。
   保存された名前そのものを確かめるときは --keep-save-roads・Game(..., rewrite_roads=False)。
-- 起動に -singleuser・-set_workdir・-lang ja・-objects・-load・-mcp-port を付ける。
+- 起動に -singleuser・-set_workdir・-lang ja・-objects・-load・-mcp-port を付ける。言語は --lang・Game(lang=…)（#245）。
+- 通行の向きは保存データのまま。--drive right|left・Game(drive="right")で、起動の後に設定の窓で切り替え、get_drive_on_left() で確かめる（#245）。
 - ゲームは起動したときの PID で閉じる（実行ファイルの名前では止めない）。閉じた後に tasklist で残りを確かめ、残ったら知らせる。
 - MCP のポートは必ず明示する。範囲の既定は pak256 の作業者全体の範囲（PORT_MIN〜PORT_MAX = 47800〜47999）で、作業者ごとに進捗管理から割り当てられる範囲は、その中の一部。
   別の範囲を割り当てられた作業者は、--port-range・Game(port_range=…)・環境変数 PAK256_PORT_RANGE のどれかで範囲を渡す（"下限-上限"。#128）。
@@ -89,6 +91,14 @@ DIALOGS = {
     "displayoptions": 7, "sound": 8, "language": 9, "playercolor": 10, "jump": 11, "load": 12, "save": 13,
     "list_halt": 14, "list_convoi": 15, "list_town": 16, "list_goods": 17, "list_factory": 18, "list_curiosity": 19,
 }
+DEFAULT_LANG = "ja"  # 起動の言語（-lang。無いと言語選びの画面で止まる）
+DRIVE_SIDES = ("left", "right")  # 通行の向き。None は保存データのまま
+SETTINGS_DIALOG = 27  # 設定の窓（gui.open_dialog_tool の番号。「全般」のタブに drive_left・signals_on_left のチェックがある）
+# 設定の窓の上端から、チェックの y（x は左端から 14）。1600x900 の画面で測った値（#245 の前から作業者のスクリプトが使っていた）
+DRIVE_BOXES = {"drive_left": 135, "signals_on_left": 157}
+BOX_X = 14
+BOX_ON, BOX_OFF = (96, 144, 184), (248, 248, 248)  # チェックが付いた・付いていない画素
+SETTINGS_MIN_H = 600  # 設定の窓として読む高さの下限（開く途中の小さな窓を読まない）
 SETTLE_SPEED = 64  # 建設中の絵が終わるまで進めるときの速さ（本体の set_game_speed）
 # 塗れる気候の番号（本体の climate）。0 は水で、塗ると地面が水になる・水の上を陸の気候で塗ると水位が下がるので、塗る手では扱わない
 CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra": 5, "rocky": 6, "arctic": 7}
@@ -203,6 +213,18 @@ def add_pak_argument(ap):
     """ゲームを起動する道具に共通の --pak（Game(pak_dir=…) に渡す）。"""
     ap.add_argument("--pak", help="入れる pak のフォルダ（直下の *.pak。省くと build/pak/）。配布の zip を展開した pak256/ なら、"
                                   "その config/・text/・demo.sve を使う")
+
+
+def add_drive_arguments(ap):
+    """ゲームを起動する道具に共通の --drive・--lang（Game(drive=…, lang=…) に渡す。game_options が辞書にする）。"""
+    ap.add_argument("--drive", choices=DRIVE_SIDES, help="通行の向き。省くと保存データのまま。right は設定の窓で drive_left・"
+                                                          "signals_on_left を 0 にし、left は drive_left を 1 にする（切り替わらなければ止まる）")
+    ap.add_argument("--lang", default=DEFAULT_LANG, help=f"本体の言語（-lang に渡す。既定は {DEFAULT_LANG}）")
+
+
+def game_options(args):
+    """add_drive_arguments の引数を、Game に渡す辞書にする。"""
+    return {"drive": args.drive, "lang": args.lang}
 
 
 def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None):
@@ -482,8 +504,44 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
 SOUND_MODES = (None, "load", "on")
 
 
-def launch_command(work, save, port, exe=EXE, screensize=SCREENSIZE, sound=None, extra_args=()):
-    """起動のコマンド。-singleuser が無いと本体が作業フォルダでなく別の場所を見る。-lang ja が無いと言語選びの画面で止まる。
+def check_lang(lang):
+    """言語の名前（-lang に渡す。ja・en など）。本体は無い言語でも黙って受けるので、文字だけ確かめる。"""
+    if not isinstance(lang, str) or not re.fullmatch(r"[A-Za-z]{2,3}", lang):
+        raise ValueError(f"lang は 2〜3 文字の英字（ja・en など）: {lang!r}")
+    return lang
+
+
+def check_drive(drive):
+    """通行の向き。None（保存データのまま）か DRIVE_SIDES。"""
+    if drive is not None and drive not in DRIVE_SIDES:
+        raise ValueError(f"drive は {DRIVE_SIDES} か None: {drive!r}")
+    return drive
+
+
+def drive_wants(drive):
+    """通行の向きに合わせて押す前に付けたい・外したいチェックの一覧 {名前: 付ける(True)か外す(False)}。
+
+    right は drive_left と signals_on_left を外す（信号は進む向きの右。pak256 の設定と同じ）。left は drive_left だけ付ける
+    （signals_on_left は保存データのまま）。
+    """
+    if check_drive(drive) == "left":
+        return {"drive_left": True}
+    return {"drive_left": False, "signals_on_left": False}
+
+
+def read_boxes(im, wx, wy):
+    """設定の窓（左上が画面の (wx, wy)）の画面 im から、チェックの {名前: 付いているか}。読めない画素があれば None。"""
+    out = {}
+    for name, y in DRIVE_BOXES.items():
+        px = im.getpixel((wx + BOX_X, wy + y))
+        if px not in (BOX_ON, BOX_OFF):
+            return None
+        out[name] = px == BOX_ON
+    return out
+
+
+def launch_command(work, save, port, exe=EXE, screensize=SCREENSIZE, sound=None, extra_args=(), lang=DEFAULT_LANG):
+    """起動のコマンド。-singleuser が無いと本体が作業フォルダでなく別の場所を見る。-lang が無いと言語選びの画面で止まる（既定は ja）。
 
     sound は音の扱い（SOUND_MODES）。None は -mute（音を読まない）。"load" は音を読むが鳴らさない（本体は -sound が無いと消音で始まる）。
     "on" は -sound を付けて鳴らす。extra_args は本体にそのまま足す引数（-debug 3 など）。
@@ -492,7 +550,7 @@ def launch_command(work, save, port, exe=EXE, screensize=SCREENSIZE, sound=None,
         raise RuntimeError(f"sound は {SOUND_MODES} のどれか: {sound!r}")
     audio = {None: ["-mute"], "load": [], "on": ["-sound"]}[sound]
     return [os.path.join(work, exe), "-singleuser", "-set_workdir", work, "-objects", PAK_DIR + "/",
-            "-load", save, "-freeplay", *audio, "-lang", "ja", "-mcp-port", str(port), "-screensize", screensize,
+            "-load", save, "-freeplay", *audio, "-lang", check_lang(lang), "-mcp-port", str(port), "-screensize", screensize,
             *extra_args]
 
 
@@ -671,8 +729,9 @@ class Game:
 
     def __init__(self, env, save, port, work=None, night=False, extra_paks=(), client=None, exe=EXE,
                  screensize=SCREENSIZE, keep=False, root=ROOT, build=None, simuconf_extra=(), port_range=None,
-                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=()):
+                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG):
         check_port(port, port_range)
+        self.drive, self.lang = check_drive(drive), check_lang(lang)  # drive は起動の後に設定の窓で切り替える（set_drive）
         self.sound, self.extra_args = sound, extra_args
         self.pak_dir = os.path.abspath(pak_dir) if pak_dir else pak_dir  # 空文字は abspath しない（今の場所になる）
         self.rewrite_roads = rewrite_roads
@@ -710,7 +769,7 @@ class Game:
         self.prepared = True
         prepare_workdir(self.env, self.work, self.save, self.exe, self.night, self.extra_paks, self.root, self.build,
                         simuconf_extra=self.simuconf_extra, rewrite_roads=self.rewrite_roads, pak_dir=self.pak_dir)
-        cmd = launch_command(self.work, self.save, self.port, self.exe, self.screensize, self.sound, self.extra_args)
+        cmd = launch_command(self.work, self.save, self.port, self.exe, self.screensize, self.sound, self.extra_args, self.lang)
         with open(os.path.join(self.work, "game.log"), "wb") as log:
             try:
                 self.job = JobObject()
@@ -729,14 +788,60 @@ class Game:
                 raise RuntimeError(f"ゲームが終わった（終了コード {self.proc.returncode}）。ログの末尾: {self.log_tail()}")
             try:
                 if self.sq("return 1", timeout=5) == "1":
-                    return
+                    break
             except GameFatalError:
                 raise
             except Exception as e:  # 起動中は答えない
                 last = e
             time.sleep(3)
-        self.check_fatal()
-        raise RuntimeError(f"ゲームが MCP に答えない: {last}。ログの末尾: {self.log_tail()}")
+        else:
+            self.check_fatal()
+            raise RuntimeError(f"ゲームが MCP に答えない: {last}。ログの末尾: {self.log_tail()}")
+        if self.drive:  # 答えた後。ここの失敗は「起動中の無応答」ではないので、待ちのループに入れない
+            self.set_drive(self.drive)
+
+    def set_drive(self, side, tries=8):
+        """通行の向きを切り替える（"right" か "left"）。設定の窓のチェックを押し、窓を閉じて、get_drive_on_left() で確かめる。
+
+        スクリプトから設定を書く手は無いので、窓を開いてチェックの画素を読み、押す（#245）。窓の値は閉じるまで効かない。
+        right は drive_left・signals_on_left を外す。left は drive_left を付ける。切り替わらなければ RuntimeError。
+        """
+        wants = drive_wants(side)
+        want_left = side == "left"
+        if want_left and self.sq("return settings.get_drive_on_left()") == "true":
+            return
+        from PIL import Image  # 道具の他の部分は Pillow が無くても動く
+        shot = os.path.join(self.work, "drive_setting.png")
+        for attempt in range(tries):
+            if attempt % 3 == 0:
+                self.sq(f"gui.close_all_windows(); gui.open_dialog_tool({SETTINGS_DIALOG}); return 1")
+            time.sleep(1.5)
+            box = self.sq('local r=""; foreach (w in gui.get_windows()) if (w.top) r=w.bounds.x+","+w.bounds.y+","+w.bounds.h; return r')
+            if not box:
+                continue
+            wx, wy, wh = (int(v) for v in box.split(","))
+            if wh < SETTINGS_MIN_H:
+                continue
+            self.capture(shot)
+            with Image.open(shot) as im:
+                state = read_boxes(im.convert("RGB"), wx, wy)
+            if state is not None:
+                break
+        else:
+            raise RuntimeError("設定の窓のチェックが読めない（窓が開かない・位置が違う）。窓を閉じて起動し直す")
+        for name, on in state.items():
+            if name in wants and on != wants[name]:
+                self.sq(f"gui.click({wx + BOX_X}, {wy + DRIVE_BOXES[name]}); return 1")
+                time.sleep(1.5)
+        self.sq("gui.close_all_windows(); return 1")
+        time.sleep(1.5)
+        now = self.sq("return settings.get_drive_on_left()")
+        if now != ("true" if want_left else "false"):
+            raise RuntimeError(f"通行の向きが {side} に切り替わらなかった（get_drive_on_left() = {now}）")
+        try:
+            os.remove(shot)
+        except OSError:
+            pass
 
     def log_tail(self, n=600):
         """起動のログ（game.log）の末尾。作業フォルダは失敗の後に消えるので、メッセージに入れて残す。"""
@@ -1111,6 +1216,7 @@ def main():
     ap.add_argument("--extra-pak", action="append", default=[], help="借りる pak のファイル（試験のときだけ）")
     ap.add_argument("--build", action="store_true", help="起動の前に tools/build.py を流す")
     add_pak_argument(ap)
+    add_drive_arguments(ap)
     ap.add_argument("--night", action="store_true", help="昼夜の切り替えを止めない（夜の灯りを見るとき）")
     ap.add_argument("--keep", action="store_true", help="閉じた後も作業フォルダを残す")
     ap.add_argument("--sound", choices=("load", "on"),
@@ -1163,7 +1269,7 @@ def main():
     try:
         with Game(args.env, args.save, args.port, work=args.work, night=args.night, extra_paks=args.extra_pak,
                   client=args.mcp_client, keep=args.keep, port_range=args.port_range,
-                  rewrite_roads=not args.keep_save_roads, pak_dir=args.pak, sound=args.sound) as g:
+                  rewrite_roads=not args.keep_save_roads, pak_dir=args.pak, sound=args.sound, **game_options(args)) as g:
             if args.interactive:
                 print(f"[interactive] 待っている。別の窓から: python -X utf8 tools/game.py --port {args.port} --send \"return 1\"", flush=True)
                 try:

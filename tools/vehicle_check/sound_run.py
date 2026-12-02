@@ -20,7 +20,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_pak_argument  # noqa: E402
+from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
 import air_run  # noqa: E402
 
 SAVE = "flat_512_left_v64"
@@ -104,12 +104,13 @@ def main():
     ap.add_argument("--capture", help="停留所の画面を撮る PNG のパス")
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     add_pak_argument(ap)
+    add_drive_arguments(ap)
     args = ap.parse_args()
     if not args.env:
         sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
     spot = SPOTS[args.scene]
     ok = True
-    with Game(args.env, SAVE, args.port, client=args.mcp_client, pak_dir=args.pak,
+    with Game(args.env, SAVE, args.port, client=args.mcp_client, pak_dir=args.pak, **game_options(args),
               sound="load" if args.check else "on", simuconf_extra=["show_names = 0"]) as game:
         setup(game, args.scene)
         game.settle(25)  # 停留所の建設中の絵が終わるまで
