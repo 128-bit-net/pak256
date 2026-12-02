@@ -101,6 +101,94 @@ class Probe(unittest.TestCase):
                 page_shot.check_probe(json.dumps({"bad": [], "height": h, "count": 0}), "u")
 
 
+class Status(unittest.TestCase):
+    @staticmethod
+    def ev(status, kind="Document"):
+        return [("Network.responseReceived", {"type": kind, "response": {"status": status}})]
+
+    def test_ok(self):
+        self.assertEqual(page_shot.check_status(self.ev(200), "u"), 200)
+
+    def test_404_and_500_fail(self):
+        for s in (404, 500):
+            with self.assertRaises(RuntimeError):
+                page_shot.check_status(self.ev(s), "u")
+
+    def test_no_document_response_fails(self):
+        with self.assertRaises(RuntimeError):
+            page_shot.check_status(self.ev(200, "Image"), "u")
+
+
+class FakeBrowser:
+    def __init__(self):
+        self.exited = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.exited = True
+
+
+class Run(unittest.TestCase):
+    def test_one_failure_does_not_stop_the_rest_and_old_png_removed(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = os.path.join(d, "a.png")
+            with open(old, "wb") as f:
+                f.write(b"old")
+            shot = []
+
+            def shooter(b, url, out, width):
+                if url == "bad":
+                    raise RuntimeError("読めない")
+                shot.append(out)
+
+            browser = FakeBrowser()
+            jobs = [("ok1", old), ("bad", os.path.join(d, "b.png")), ("ok2", os.path.join(d, "c.png"))]
+            failed = page_shot.run(jobs, 1280, browser, shooter)
+            self.assertEqual(failed, ["bad"])
+            self.assertEqual(shot, [old, os.path.join(d, "c.png")])
+            self.assertFalse(os.path.exists(old))  # 古い PNG を残さない（shooter は何も書かない）
+            self.assertTrue(browser.exited)
+
+
+class BrowserCleanup(unittest.TestCase):
+    def setUp(self):
+        self.killed = []
+        self.saved = (page_shot.subprocess.Popen, page_shot.kill_tree, page_shot.wait_port)
+
+        class Proc:
+            pid = 4242
+
+        page_shot.subprocess.Popen = lambda *a, **k: Proc()
+        page_shot.kill_tree = lambda p: self.killed.append(p.pid)
+
+    def tearDown(self):
+        page_shot.subprocess.Popen, page_shot.kill_tree, page_shot.wait_port = self.saved
+
+    def test_closed_and_profile_removed_after_error_in_body(self):
+        page_shot.wait_port = lambda profile, proc, timeout=0: 1
+        b = page_shot.Browser("edge.exe")
+        with self.assertRaises(ValueError):
+            with b:
+                profile = b.profile
+                self.assertTrue(os.path.isdir(profile))
+                raise ValueError("x")
+        self.assertEqual(self.killed, [4242])
+        self.assertFalse(os.path.exists(profile))
+
+    def test_closed_when_start_fails(self):
+        def boom(profile, proc, timeout=0):
+            raise RuntimeError("起動しない")
+
+        page_shot.wait_port = boom
+        b = page_shot.Browser("edge.exe")
+        with self.assertRaises(RuntimeError):
+            b.__enter__()
+        self.assertEqual(self.killed, [4242])
+        self.assertFalse(os.path.exists(b.profile))
+
+
 class WebSocket(unittest.TestCase):
     def test_client_frame_roundtrip(self):
         for n in (0, 5, 125, 126, 70000):

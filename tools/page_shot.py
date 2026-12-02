@@ -5,9 +5,9 @@ Edge の headless を DevTools プロトコルで操り、ページの高さを�
 使い終わった Edge は、自分で起動した PID の木ごと閉じる。標準ライブラリだけで動く（Windows。Edge が要る）。
 
 使い方（先に `vitepress preview` を起動しておく。ポートは preview の出力のもの）:
-    python -X utf8 tools/page_shot.py --port 4173 --out-dir work/shots /trees.html /ground.html
-    python -X utf8 tools/page_shot.py --port 4173 --width 1280 --out work/tree.png /trees.html
-    python -X utf8 tools/page_shot.py --out work/x.png http://localhost:4173/pak256/trees.html
+    python -X utf8 tools/page_shot.py --port 4173 --out-dir work/shots /spec/tree.html /spec/ground.html
+    python -X utf8 tools/page_shot.py --port 4173 --width 1024 --out work/tree.png /spec/tree.html
+    python -X utf8 tools/page_shot.py --out work/x.png http://localhost:4173/pak256/spec/tree.html
 
 ページは、`/` で始まる物なら `http://127.0.0.1:<ポート>/pak256<ページ>`（サイトの base は /pak256/）、
 `http://` で始まる物はそのまま開く。--out は 1 ページのとき、--out-dir は何ページでも使え、ファイル名はページの道筋から付ける。
@@ -33,7 +33,7 @@ EDGE = [
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
 ]
 HEIGHT0 = 900  # 測る前の窓の高さ
-MAX_HEIGHT = 16000  # Chrome の画像の上限（これを超えるページは失敗にする。切れた絵を成功と見誤らない）
+MAX_HEIGHT = 16000  # 撮れる高さの上限（Chromium の描画面の大きさに近い値。超えるページは失敗にする。切れた絵を成功と見誤らない）
 LOAD_TIMEOUT = 60  # 読み込みを待つ秒
 START_TIMEOUT = 30  # Edge の起動を待つ秒
 
@@ -92,6 +92,17 @@ def check_probe(raw, url, max_height=MAX_HEIGHT):
     return r["height"]
 
 
+def check_status(events, url):
+    """ページ本体の HTTP の状態が 4xx・5xx なら RuntimeError（404 のページを成功の画像にしない）。"""
+    for method, params in events:
+        if method == "Network.responseReceived" and params.get("type") == "Document":
+            status = params["response"]["status"]
+            if status >= 400:
+                raise RuntimeError(f"ページが HTTP {status} を返した（{url}）")
+            return status
+    raise RuntimeError(f"ページの応答を確かめられない（{url}）")
+
+
 # ---- WebSocket（標準ライブラリだけの、DevTools に要る分の最小の実装）----
 
 def ws_frame(payload, opcode=1, mask=None):
@@ -109,13 +120,13 @@ def ws_frame(payload, opcode=1, mask=None):
 
 
 def _read(sock, n):
-    buf = b""
+    buf = bytearray()
     while len(buf) < n:
-        chunk = sock.recv(n - len(buf))
+        chunk = sock.recv(min(n - len(buf), 1 << 20))
         if not chunk:
             raise RuntimeError("DevTools の接続が切れた")
         buf += chunk
-    return buf
+    return bytes(buf)
 
 
 def ws_read_message(sock):
@@ -155,8 +166,9 @@ class Cdp:
             head += _read(self.sock, 1)
         if b" 101 " not in head.split(b"\r\n")[0]:
             raise RuntimeError("DevTools に接続できない: " + head.split(b"\r\n")[0].decode(errors="replace"))
+        self.timeout = timeout
         self.next_id = 0
-        self.events = []
+        self.events = []  # (method, params)
 
     def call(self, method, **params):
         self.next_id += 1
@@ -169,21 +181,27 @@ class Cdp:
                     raise RuntimeError(f"{method}: {msg['error'].get('message')}")
                 return msg.get("result", {})
             if "method" in msg:
-                self.events.append(msg["method"])
+                self.events.append((msg["method"], msg.get("params", {})))
 
     def wait_event(self, name, timeout):
+        """name のイベントが来るまで待つ。フレームの途中では切らないので、待つ間のタイムアウトは長くしてある。"""
         end = time.time() + timeout
-        while name not in self.events:
-            if time.time() > end:
-                raise RuntimeError(f"{name} が来ない（{timeout} 秒）")
-            self.sock.settimeout(max(1, end - time.time()))
-            try:
+        self.sock.settimeout(timeout + 5)
+        try:
+            while not any(m == name for m, _ in self.events):
+                if time.time() > end:
+                    raise RuntimeError(f"{name} が来ない（{timeout} 秒）")
                 msg = json.loads(ws_read_message(self.sock))
-            except socket.timeout:
-                continue
-            if "method" in msg:
-                self.events.append(msg["method"])
-        self.events.remove(name)
+                if "method" in msg:
+                    self.events.append((msg["method"], msg.get("params", {})))
+        except socket.timeout:
+            raise RuntimeError(f"{name} が来ない（{timeout} 秒）") from None
+        finally:
+            self.sock.settimeout(self.timeout)
+        for i, (m, p) in enumerate(self.events):
+            if m == name:
+                del self.events[i]
+                return p
 
     def close(self):
         try:
@@ -264,8 +282,10 @@ class Browser:
                 err = e
         if self.profile:
             shutil.rmtree(self.profile, ignore_errors=True)
-        if err and exc[0] is None:
-            raise err
+        if err:
+            print(f"[page_shot] 後片付けに失敗: {err}", file=sys.stderr, flush=True)
+            if exc[0] is None:
+                raise err
 
     def new_page(self):
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}/json/new?about:blank", method="PUT")
@@ -278,9 +298,13 @@ def shoot(browser, url, out, width):
     cdp = Cdp(browser.new_page())
     try:
         cdp.call("Page.enable")
+        cdp.call("Network.enable")
         cdp.call("Emulation.setDeviceMetricsOverride", width=width, height=HEIGHT0, deviceScaleFactor=1, mobile=False)
-        cdp.call("Page.navigate", url=url)
+        nav = cdp.call("Page.navigate", url=url)
+        if nav.get("errorText"):
+            raise RuntimeError(f"開けない: {nav['errorText']}（{url}）")
         cdp.wait_event("Page.loadEventFired", LOAD_TIMEOUT)
+        check_status(cdp.events, url)
         probe = cdp.call("Runtime.evaluate", expression=PROBE_JS % {"ms": LOAD_TIMEOUT * 1000}, awaitPromise=True,
                          returnByValue=True)
         if "exceptionDetails" in probe:
@@ -313,6 +337,23 @@ def plan(pages, port, out, out_dir):
     return [(u, os.path.join(out_dir, n)) for u, n in zip(urls, names)]
 
 
+def run(jobs, width, browser=None, shooter=None):
+    """全ページを撮り、撮れなかった URL の一覧を返す（1 ページの失敗で残りを止めない）。"""
+    shooter = shooter or shoot
+    for _, o in jobs:  # 古い物で成功と見誤らない
+        if os.path.isfile(o):
+            os.remove(o)
+    failed = []
+    with (browser or Browser()) as b:
+        for url, o in jobs:
+            try:
+                shooter(b, url, o, width)
+            except RuntimeError as e:
+                failed.append(url)
+                print(f"[page_shot] 失敗 {url}: {e}", file=sys.stderr, flush=True)
+    return failed
+
+
 def main():
     ap = argparse.ArgumentParser(description="サイトのページ全体を PNG にする（Edge の headless）")
     ap.add_argument("pages", nargs="+", help="/trees.html のようなページ（--port と合わせる）か http:// の URL")
@@ -323,17 +364,7 @@ def main():
     a = ap.parse_args()
     try:
         jobs = plan(a.pages, a.port, a.out, a.out_dir)
-        for _, o in jobs:  # 古い物で成功と見誤らない
-            if os.path.isfile(o):
-                os.remove(o)
-        failed = []
-        with Browser() as b:
-            for url, o in jobs:
-                try:
-                    shoot(b, url, o, a.width)
-                except RuntimeError as e:
-                    failed.append(url)
-                    print(f"[page_shot] 失敗 {url}: {e}", file=sys.stderr, flush=True)
+        failed = run(jobs, a.width)
     except (RuntimeError, ValueError, OSError) as e:
         sys.exit(f"[page_shot] {e}")
     if failed:

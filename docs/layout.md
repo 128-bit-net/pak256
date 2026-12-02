@@ -246,10 +246,10 @@ python -X utf8 tools/page_shot.py --out work/x.png http://localhost:4391/pak256/
 
 - ページは `/` で始まる道筋（サイトの `/pak256` の後ろ）か、`http://` の URL。道筋のときは `--port` が要る。Git Bash では `/` で始まる引数がパスに変換されるので、`MSYS_NO_PATHCONV=1` を前に付ける（PowerShell では要らない）。
 - 出力は `--out`（1 ページ）か `--out-dir`（ファイル名は道筋から。`/spec/tree.html` は `spec-tree.png`）。幅の既定は 1280。
-- 画像を全部読み込ませてから（遅延読み込みの画像も）、高さを測って撮る。読み込めなかった画像があれば、その URL を出して、そのページは撮らずに失敗にする（終了コード 1。撮れたページの PNG は残る）。高さが 16000px を超えるページも失敗にする。
+- 画像を全部読み込ませてから（遅延読み込みの画像も）、高さを測って撮る。読み込めなかった画像があれば、その URL を出して、そのページは撮らずに失敗にする（終了コード 1。撮れたページの PNG は残る）。ページが HTTP 4xx・5xx を返したとき（ページ名の打ち間違い）と、高さが 16000px を超えるページも失敗にする。
 - Edge は `--user-data-dir` を一時のフォルダにして起動し、終わったら起動した PID を木ごと閉じて一時のフォルダを消す。Edge の場所は `C:\Program Files (x86)\Microsoft\Edge\Application\` か `C:\Program Files\Microsoft\Edge\Application\`、違う所なら環境変数 `PAK256_EDGE`。
 - `vitepress preview` の止め方は、`Get-NetTCPConnection -LocalPort <ポート> -State Listen` の `OwningProcess` で PID を引き、自分の worktree の物か確かめてから `Stop-Process -Id <PID>`。
-- 検査は `tools/test_page_shot.py`（ブラウザは起動しない。URL・出力名・画像の失敗と高さの判定・WebSocket の組み立て）。
+- 検査は `tools/test_page_shot.py`（ブラウザは起動しない。URL・出力名・画像と HTTP の状態と高さの判定・1 ページの失敗で残りを止めないこと・失敗しても Edge を閉じて一時のフォルダを消すこと・WebSocket の組み立て。画像を読み込ませる JavaScript は実機の確かめだけ）。
 
 ## 初期マップ
 
