@@ -18,6 +18,8 @@
 
 ## 工場の煙の値
 
+煙突を持つ産業は、描くスクリプトの物の辞書（`OBJECTS` の項目）に `chimney=`（煙突の寸法）を持たせる。`tools/test_smoke.py` が、`objects/industry/*/draw_*.py` の物を全部回し、表の `smoketile`・`smokeoffset` がその寸法から出した値と同じかを見る（`chimney` の無い物に `smoketile` があれば落ちる）。
+
 発電所と製材所の dat のキー（[industry.md](industry.md)）は `smoke`・`smoketile[0]`・`smokeoffset[0]`・`smokeuplift`・`smokelifetime`。位置は、煙突の口の画面の座標から `objects/industry/industry_art.py` の `smoke_place()` が出す（煙の粒の中心 (128, 128) を、口の 10px 上に合わせる）。煙突を動かしたら流し直す。炭鉱には煙突が無いので付けていない。街の建物には煙のキーが無いので、街の工場 `pak256_factory` の煙突からは出せない。
 
 ## 出る位置を確かめる印

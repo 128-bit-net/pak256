@@ -72,6 +72,7 @@ def scene_plant(t):
 
 PLANT = dict(
     key="coal_power_plant", name="pak256_coal_kraftwerk", w=3, h=3, scene=scene_plant,
+    chimney=CHIMNEY,  # 煙突を持つ物は寸法を持つ。tools/test_smoke.py が、表の煙の位置と合うかを見る
     dat={
         "location": "Land", "mapcolor": 131, "distributionweight": 2,
         "productivity": 600, "range": 40,

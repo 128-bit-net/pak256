@@ -29,7 +29,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 道路の車両
 
-[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`）。描く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、絵（PNG）と表（`.yaml`）を車両ごとに書き出す。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し、この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
+[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`）。描く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、絵（PNG）と表（`.yaml`）を車両ごとに書き出す。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

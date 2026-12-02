@@ -65,14 +65,21 @@ class SmokeTest(unittest.TestCase):
     def test_chimney_smoke_place(self):
         # 表の位置が、今の煙突の寸法から出した値と同じこと（煙突を動かして流し直し忘れたら落ちる）
         art = load("industry_art", os.path.join(ROOT, "objects", "industry", "industry_art.py"))
-        for chain, script, chimney, key in (("coal_chain", "draw_industry", "CHIMNEY", "coal_power_plant"),
-                                            ("wood_chain", "draw_wood_chain", "SAW_CHIMNEY", "sawmill")):
-            folder = os.path.join(ROOT, "objects", "industry", chain)
-            module = load(script, os.path.join(folder, script + ".py"))
-            tile, offset = art.smoke_place(getattr(module, chimney))
-            table = read(os.path.join(folder, key + ".yaml"))
-            self.assertIn(f'smoketile: {{0: "{tile}"}}', table, key)
-            self.assertIn(f'smokeoffset: {{0: "{offset}"}}', table, key)
+        # 産業の描くスクリプト（objects/industry/*/draw_*.py）の物の一覧（OBJECTS）を回す。煙の位置を持つ物は chimney を持つ
+        found = set()
+        for script_path in sorted(glob.glob(os.path.join(ROOT, "objects", "industry", "*", "draw_*.py"))):
+            folder = os.path.dirname(script_path)
+            module = load(os.path.basename(script_path)[:-3], script_path)
+            for obj in module.OBJECTS:
+                table = read(os.path.join(folder, obj["key"] + ".yaml"))
+                if "chimney" not in obj:
+                    self.assertNotIn("smoketile", table, f"{obj['key']}: 煙の位置があるのに chimney が無い")
+                    continue
+                found.add(obj["key"])
+                tile, offset = art.smoke_place(obj["chimney"])
+                self.assertIn(f'smoketile: {{0: "{tile}"}}', table, obj["key"])
+                self.assertIn(f'smokeoffset: {{0: "{offset}"}}', table, obj["key"])
+        self.assertTrue(found, "煙突を持つ産業が 1 つも見つからない")  # 何が煙を出すかは test_expected_objects_smoke が守る
 
     def test_png_frames_match_dat(self):
         # 絵の幅がコマ数と合うこと（image[N] の分だけ 256px のセルが並ぶ）

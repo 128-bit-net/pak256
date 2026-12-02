@@ -111,7 +111,7 @@ BED_KINDS = ("bed", "deck")
 VEHICLES = [
     {
         "name": "pak256_bus", "dir": "bus", "stem": "bus", "title": "bus", "style": "panel",
-        "real_length_m": 12.0, "width_m": 2.5,
+        "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",  # standards: docs/standards.md の 4 章の表の行（表には書き出さない）
         # 手本は pak128 の S_Kroytor_Ikarus-260（49,11,12）と Man_Lions_City（51,11,12）の平均の 2 倍
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
         "freight": "Passagiere", "payload": 70, "power": 205, "speed": 60, "gear": 80,
@@ -120,7 +120,7 @@ VEHICLES = [
     },
     {
         "name": "pak256_mail_truck", "dir": "mail_truck", "stem": "mail_truck", "title": "mail_truck", "style": "panel",
-        "real_length_m": 7.0, "width_m": 2.2,
+        "real_length_m": 7.0, "width_m": 2.2, "standards": "郵便のトラック",
         # 手本は pak128 の Mail_Truck_2（34,12,11）の 2 倍
         "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
         "freight": "Post", "payload": 44, "power": 77, "speed": 60, "gear": 80,
@@ -132,7 +132,7 @@ VEHICLES = [
     },
     {
         "name": "pak256_coal_truck", "dir": "coal_truck", "stem": "coal_truck", "title": "石炭のトラック", "style": "boxes",
-        "real_length_m": COAL_REAL_LENGTH_M, "width_m": COAL_WIDTH_M,
+        "real_length_m": COAL_REAL_LENGTH_M, "width_m": COAL_WIDTH_M, "standards": "石炭のトラック",
         # 手本は pak128 の Bulk_Truck_2（43,11,14）の 2 倍
         "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
         "freight": "Kohle", "payload": 12, "power": 95, "speed": 55, "gear": 90,
@@ -142,7 +142,7 @@ VEHICLES = [
     },
     {
         "name": "pak256_log_truck", "dir": "log_truck", "stem": "log_truck", "title": "長物用のトラック", "style": "boxes",
-        "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5,
+        "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "長物用のトラック",
         # 手本は pak128 の Planck_Truck_0（43,12,…）の 2 倍
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
         "freight": "Holz", "payload": 18, "power": 169, "speed": 60, "gear": 80,
@@ -153,7 +153,7 @@ VEHICLES = [
     },
     {
         "name": "pak256_furniture_truck", "dir": "furniture_truck", "stem": "furniture_truck", "title": "混載用のトラック", "style": "boxes",
-        "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5,
+        "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5, "standards": "混載用のトラック",
         # 手本は pak128 の Goods_Truck_0（47,15,16）の 2 倍（幅は郵便のトラックと同じ 24px に絞った）
         "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": MIX_SCALE,
         "freight": "Moebel", "payload": 18, "power": 200, "speed": 60, "gear": 50,
