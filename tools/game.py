@@ -160,19 +160,28 @@ def _is_runtime(rel):
 VERSION_FILE = "VERSION"  # install_local.py が書く版の名前のファイル（入れ替えのとき一緒に消す）
 
 
-def clean_pak(dest):
-    """dest の中の、入れる種類の物（最上段の *.pak・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。"""
+def _is_license(rel):
+    """配布の zip の pak256/ の中の相対パスのうち、許諾の文（LICENSE.md・CREDITS.md・ami_license.txt・LICENSES/ の下）か。"""
+    return rel in package.LICENSE_FILES or (rel.startswith(package.LICENSE_DIR + "/") and not rel.endswith("/"))
+
+
+def clean_pak(dest, license=False):
+    """dest の中の、入れる種類の物（最上段の *.pak・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
+
+    license があれば、許諾の文（LICENSE.md・CREDITS.md・ami_license.txt・LICENSES/）も消す。
+    """
     if not os.path.isdir(dest):
         return
     for name in os.listdir(dest):
         path = os.path.join(dest, name)
-        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO)):
+        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO)
+                                     or (license and name in package.LICENSE_FILES)):
             os.remove(path)
-        elif os.path.isdir(path) and name in package.SETTING_DIRS:
+        elif os.path.isdir(path) and (name in package.SETTING_DIRS or (license and name == package.LICENSE_DIR)):
             shutil.rmtree(path)
 
 
-def _zip_members(zip_path):
+def _zip_members(zip_path, license=False):
     """配布の zip（先頭のフォルダは pak256/）から、ゲームが読む物の (相対パス, 名前) を返す。危ない名前は止める。"""
     with zipfile.ZipFile(zip_path) as z:
         bad = z.testzip()  # 壊れたメンバーは、消す前に見つける
@@ -189,7 +198,7 @@ def _zip_members(zip_path):
         if not parts:
             continue
         rel = "/".join(parts)
-        if _is_runtime(rel) and os.path.basename(rel) not in package.SKIP:
+        if (_is_runtime(rel) or (license and _is_license(rel))) and os.path.basename(rel) not in package.SKIP:
             out.append((rel, n))
     return out
 
@@ -238,10 +247,12 @@ def game_options(args):
     return {"drive": args.drive, "lang": args.lang}
 
 
-def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None):
+def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None, license=False):
     """pak と config/・text/・demo.sve を dest（本体の pak のフォルダ）に入れる。
 
-    dest の中身は配布の zip の pak256/ と同じ形（*.pak・config・text・demo.sve だけ。許諾の文は入れない）。
+    dest の中身は配布の zip の pak256/ と同じ形（*.pak・config・text・demo.sve。license があれば許諾の文も。無ければ入れない）。
+    license は、許諾の文（LICENSE.md・CREDITS.md・LICENSES/・ami_license.txt）も入れる（clean のときは古い物も消す）。
+    zip のときは zip にある物だけ、build/pak/ のときは root と build にある物だけ（検査はしない）。pak_dir のときは入れない。
     zip_path があれば（root・build は使わない）、その zip（Release の物を含む配布の zip）から取る。無ければ手元で組んだ build/pak/ と config/・text/ から取る
     （配布用の許諾の検査は通さない。package.collect_runtime）。
     clean は、入れる前に dest の古い *.pak・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
@@ -253,7 +264,7 @@ def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=Fals
     if zip_path and pak_dir is not None:
         raise ValueError("zip_path と pak_dir は一緒に渡せない")
     if zip_path:
-        members = _zip_members(zip_path)
+        members = _zip_members(zip_path, license)
         if not any(rel.endswith(".pak") and "/" not in rel for rel, _ in members):
             raise RuntimeError(f"zip に pak が無い: {zip_path}")
     elif pak_dir is not None:
@@ -263,8 +274,10 @@ def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=Fals
         members = None
         build = build or os.path.join(root, "build")
         sources = [(arc.split("/", 1)[1], src) for arc, src in package.collect_runtime(root, build)]
+        if license:
+            sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_license(root, build)]
     if clean:
-        clean_pak(dest)
+        clean_pak(dest, license)
     placed = []
     if members is not None:
         with zipfile.ZipFile(zip_path) as z:
