@@ -1167,5 +1167,174 @@ class InboxTest(unittest.TestCase):
                 game.send_command(os.path.join(t, "inbox"), "return 1", 1)
 
 
+class DriveLangTest(unittest.TestCase):
+    """通行の向きの切り替えと言語の引数（#245）。ゲームは起動せず、設定の窓を偽物で置き換える。"""
+    WX, WY, WH = 100, 50, 700
+
+    def fake(self, left=True, signals=False, effective=True, readable=True, tmp=None):
+        """設定の窓を持つ偽のゲーム。effective が False ならクリックしても値が変わらない。"""
+        from PIL import Image
+        g = game.Game("e", "m", 47880, work=tmp, client=__file__)
+        state = {"drive_left": left, "signals_on_left": signals, "open": False}
+        g.log = log = []
+
+        def sq(code, timeout=30, player_nr=0):
+            log.append(code)
+            if "open_dialog_tool" in code:
+                state["open"] = True
+            elif "close_all_windows" in code:
+                state["open"] = False
+            elif "get_windows" in code:
+                return f"{self.WX},{self.WY},{self.WH}" if state["open"] else ""
+            elif "get_drive_on_left" in code:
+                return "true" if state["drive_left"] else "false"
+            elif "gui.click" in code:
+                x, y = (int(v) for v in code[code.index("(") + 1:code.index(")")].split(","))
+                self.assertEqual(x, self.WX + game.BOX_X)
+                for name, by in game.DRIVE_BOXES.items():
+                    if y == self.WY + by and effective:
+                        state[name] = not state[name]
+            return "1"
+
+        def capture(path, timeout=30):
+            im = Image.new("RGB", (400, 900), (30, 30, 30) if not readable else game.BOX_OFF)
+            for name, by in game.DRIVE_BOXES.items():
+                if readable:
+                    im.putpixel((self.WX + game.BOX_X, self.WY + by), game.BOX_ON if state[name] else game.BOX_OFF)
+            im.save(path)
+
+        g.sq, g.capture = sq, capture
+        g.state = state
+        return g
+
+    def run_set(self, side, **kw):
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(game.time, "sleep", lambda s: None):
+            g = self.fake(tmp=t, **kw)
+            g.set_drive(side)
+            return g
+
+    def clicks(self, g):
+        return [c for c in g.log if "gui.click" in c]
+
+    def test_right_from_left_map(self):
+        g = self.run_set("right", left=True, signals=False)
+        self.assertEqual(self.clicks(g), [f"gui.click({self.WX + game.BOX_X}, {self.WY + game.DRIVE_BOXES['drive_left']}); return 1"])
+        self.assertEqual((g.state["drive_left"], g.state["signals_on_left"]), (False, False))
+        self.assertEqual(g.log[-1], "return settings.get_drive_on_left()")  # 閉じた後に確かめた
+
+    def test_right_also_clears_signals(self):
+        g = self.run_set("right", left=True, signals=True)
+        self.assertEqual(len(self.clicks(g)), 2)
+        self.assertEqual((g.state["drive_left"], g.state["signals_on_left"]), (False, False))
+
+    def test_right_already_right_clicks_nothing(self):
+        g = self.run_set("right", left=False, signals=False)
+        self.assertEqual(self.clicks(g), [])
+
+    def test_left_from_right_map_keeps_signals(self):
+        g = self.run_set("left", left=False, signals=False)
+        self.assertEqual(len(self.clicks(g)), 1)
+        self.assertEqual((g.state["drive_left"], g.state["signals_on_left"]), (True, False))
+
+    def test_left_already_left_does_not_open_window(self):
+        g = self.run_set("left", left=True)
+        self.assertEqual(g.log, ["return settings.get_drive_on_left()"])
+
+    def test_stops_when_value_does_not_change(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_set("right", left=True, effective=False)
+        self.assertIn("切り替わらなかった", str(cm.exception))
+
+    def test_stops_when_window_unreadable(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_set("right", left=True, readable=False)
+        self.assertIn("読めない", str(cm.exception))
+
+    def test_rejects_unknown_side(self):
+        for bad in ("both", "", 1, True):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                game.drive_wants(bad)
+        with self.assertRaises(ValueError):
+            game.Game("e", "m", 47880, drive="up")
+        self.assertIsNone(game.Game("e", "m", 47880).drive)
+
+    def test_read_boxes(self):
+        from PIL import Image
+        im = Image.new("RGB", (300, 300), game.BOX_OFF)
+        im.putpixel((10 + game.BOX_X, 20 + game.DRIVE_BOXES["drive_left"]), game.BOX_ON)
+        self.assertEqual(game.read_boxes(im, 10, 20), {"drive_left": True, "signals_on_left": False})
+        im.putpixel((10 + game.BOX_X, 20 + game.DRIVE_BOXES["signals_on_left"]), (1, 2, 3))
+        self.assertIsNone(game.read_boxes(im, 10, 20))
+
+    def test_lang_default_and_choice(self):
+        cmd = game.launch_command("W", "map", 47880)
+        self.assertEqual(cmd[cmd.index("-lang") + 1], "ja")
+        cmd = game.launch_command("W", "map", 47880, lang="en")
+        self.assertEqual(cmd[cmd.index("-lang") + 1], "en")
+        self.assertEqual(game.Game("e", "m", 47880).lang, "ja")
+        for bad in ("", "japanese", "j a", "-x", None, 1):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                game.launch_command("W", "map", 47880, lang=bad)
+
+    def enter(self, drive, set_drive_error=None):
+        """偽の本体で Game を with に入れる。set_drive・stop の呼びを返す。"""
+        calls = []
+        fake_proc = mock.Mock(pid=1, **{"poll.return_value": None})
+        with tempfile.TemporaryDirectory() as t:
+            g = game.Game("e", "m", 47880, work=os.path.join(t, "w"), client=__file__, drive=drive)
+            os.makedirs(g.work)
+
+            def set_drive(side, *a, **k):
+                calls.append(("set_drive", side))
+                if set_drive_error:
+                    raise set_drive_error
+            with mock.patch.object(game, "prepare_workdir"), mock.patch.object(game, "check_work"), \
+                    mock.patch.object(game, "port_in_use", lambda p: False), \
+                    mock.patch.object(game, "JobObject", side_effect=OSError("no job")), \
+                    mock.patch.object(game.subprocess, "Popen", return_value=fake_proc), \
+                    mock.patch.object(game.Game, "alive_mcp", lambda self_: False), \
+                    mock.patch.object(game.Game, "check_fatal", lambda self_: None), \
+                    mock.patch.object(game.Game, "sq", lambda self_, *a, **k: "1"), \
+                    mock.patch.object(game.Game, "set_drive", lambda self_, side, *a, **k: set_drive(side)), \
+                    mock.patch.object(game.Game, "stop", lambda self_: calls.append(("stop",))):
+                try:
+                    with g:
+                        pass
+                except RuntimeError as e:
+                    calls.append(("error", str(e)))
+        return calls
+
+    def test_start_switches_drive_after_mcp_answers(self):
+        self.assertEqual(self.enter("right"), [("set_drive", "right"), ("stop",)])
+        self.assertEqual(self.enter("left"), [("set_drive", "left"), ("stop",)])
+        self.assertEqual(self.enter(None), [("stop",)])  # 省けば切り替えない（今と同じ）
+
+    def test_start_closes_game_when_switch_fails(self):
+        calls = self.enter("right", RuntimeError("通行の向きが right に切り替わらなかった"))
+        self.assertEqual(calls[0], ("set_drive", "right"))
+        self.assertEqual(calls.count(("stop",)), 1)  # 失敗でも閉じる
+        self.assertIn(("error", "通行の向きが right に切り替わらなかった"), calls)  # 起動中の無応答として待ち直さない
+
+    def test_arguments(self):
+        import argparse
+        ap = argparse.ArgumentParser()
+        game.add_drive_arguments(ap)
+        self.assertEqual(game.game_options(ap.parse_args([])), {"drive": None, "lang": "ja"})
+        self.assertEqual(game.game_options(ap.parse_args(["--drive", "right", "--lang", "en"])), {"drive": "right", "lang": "en"})
+        with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+            ap.parse_args(["--drive", "up"])
+
+    def test_vehicle_check_tools_take_the_options(self):
+        # 走らせる道具のすべてが --drive・--lang を Game に渡す（古い注記「変えられない」も残さない）
+        d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vehicle_check")
+        for name in ("air_run", "monorail_run", "rail_curve_run", "rail_run", "run", "sound_run", "tram_run"):
+            with open(os.path.join(d, name + ".py"), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("add_drive_arguments(ap)", text, name)
+            self.assertIn("**game_options(args)", text, name)
+        with open(os.path.join(d, "run.py"), encoding="utf-8") as f:
+            self.assertNotIn("スクリプトからは変えられない", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()
