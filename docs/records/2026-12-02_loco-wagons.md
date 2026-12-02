@@ -4,12 +4,12 @@
 
 [#250](https://github.com/128-bit-net/pak256/issues/250)。線路の車両に、ディーゼル機関車（`pak256_diesel_loco`）・郵便車（`pak256_mail_van`）・石炭の貨車（`pak256_coal_wagon`）・長物用の貨車（`pak256_log_wagon`）・混載用の貨車（`pak256_mixed_wagon`）を足した。値と作り・連結の決まりは [vehicles.md](../vehicles.md) の「線路の車両」、大きさは [standards.md](../standards.md) の 4 章。絵は仮（箱を組んだ物）。
 
-線路の駅 `pak256_train_station` は旅客だけを扱っていたので、貨物と郵便を駅から駅へ運ぶために `enables_post`・`enables_ware` を足した（[stations.md](../stations.md)。この PR に含めた。扱いは進捗管理の判断待ち）。
+線路の駅 `pak256_train_station` は旅客だけを扱う（[stations.md](../stations.md)）。貨物と郵便を駅から駅へ運ぶ確かめは、同じ名前の駅に `enables_post`・`enables_ware` を足した**試験用の駅**（コミットしない。作業フォルダの pak だけに入れ、確かめの後に消した）で行った。本物の貨物の駅は [#282](https://github.com/128-bit-net/pak256/issues/282) で足す（判断 50）。
 
 ## 条件
 
 - OTRP v64（`F:\Simutrans\addon_check` の `sim-WinGDI64-OTRPv64.exe`。SHA256 の頭 `d2f1c2114088`）、保存データ `flat_512_left_v64` を写し、設定の窓で右側通行（`get_drive_on_left()` が `false`）に切り替えた。夏（春から夏）、昼。ポートは 47900〜47912。
-- 組んだ pak: 変更の前は main の `f2d697d`（この PR の基点より前。その後 main が進んだ分の差は入っていない）（pak 49 個のうち 44。まとめた SHA256 の頭 16 桁 `22c331aa08f19998`）、後はこの PR（49 個。`1809a1f4946fbffe`）。変わった pak は、増えた 5 つ（`vehicle.rail.{diesel_loco,mail_van,coal_wagon,log_wagon,mixed_wagon}.pak`）と `station.rail_stops.pak`（貨物・郵便）・`vehicle.rail.railcar_trailer.pak`（連結の指定）だけ。makeobj の警告は 0。
+- 組んだ pak: 変更の前は main の `f2d697d`（この PR の基点より前。その後 main が進んだ分の差は入っていない）（pak 49 個のうち 44。まとめた SHA256 の頭 16 桁 `22c331aa08f19998`）、後はこの PR（49 個。`1809a1f4946fbffe`）。変わった pak は、増えた 5 つ（`vehicle.rail.{diesel_loco,mail_van,coal_wagon,log_wagon,mixed_wagon}.pak`）と `vehicle.rail.railcar_trailer.pak`（連結の指定）だけ。ただし後の SHA は試験用の駅を入れた組みなので、`station.rail_stops.pak` も main と違う（コミットした PR の組みでは main と同じ）。makeobj の警告は 0。
 - 手順は [shoot.py](2026-12-02_loco-wagons-screens/shoot.py)（4 つの段）。画像の組み立ては [crops.py](2026-12-02_loco-wagons-screens/crops.py)・[sprites.py](2026-12-02_loco-wagons-screens/sprites.py)。
 
 ```

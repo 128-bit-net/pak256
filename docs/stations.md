@@ -37,7 +37,7 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
-| `pak256_train_station` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）・貨物（`enables_ware`。機関車の貨車・郵便車用。#250） | 駅 / Train Station |
+| `pak256_train_station` | `building` | `stop` | `track` | 旅客（`enables_pax`。郵便・貨物は扱わない） | 駅 / Train Station |
 
 - 値: `level` 2（容量 64。仮）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
 - ホームの位置と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。
