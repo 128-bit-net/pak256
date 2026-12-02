@@ -1,0 +1,26 @@
+月（0 = 1 月）: 0
+drive_on_left: false
+river null null 
+気候 arctic -> None
+街 (326, 236) None
+街 (326, 346) None
+city ew None
+city ns None
+local None
+general None
+house pak256_house_small None None
+house pak256_house_wide None None
+house pak256_shop None None
+house pak256_apartment None None
+house pak256_office None None
+house pak256_store None None
+industry null null null null null null null 
+台地の高さ 2
+city None
+house pak256_house_wide None
+house pak256_shop None
+house pak256_apartment None
+factory None
+月（0 = 1 月）: 1
+drive_on_left: false
+done
