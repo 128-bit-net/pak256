@@ -80,11 +80,34 @@ def station_front(cv, axis, s, n):
     box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識
 
 
+# ---- 貨物の駅: 旅客の駅と同じ高さ 0.9m のホームに、壁のある倉庫と荷（道路の荷役所の形） ----
+WAREHOUSE_WALL = (150, 160, 170)
+WAREHOUSE_ROOF = (170, 96, 52)  # 旅客の駅の青い屋根と見分ける橙の屋根
+CRATE_WALL = (170, 126, 82)
+CRATE_ROOF = (184, 140, 94)
+
+
+def freight_back(cv, axis, s, n):
+    station_back(cv, axis, s, n)
+
+
+def freight_front(cv, axis, s, n):
+    z0 = PLATFORM_Z
+    box_a_c(cv, axis, 0.14, 0.58, 0.78, 0.94, z0, z0 + 3.2, WAREHOUSE_WALL, WAREHOUSE_ROOF)  # 倉庫
+    box_a_c(cv, axis, 0.66, 0.84, 0.80, 0.92, z0, z0 + 1.0, CRATE_WALL, CRATE_ROOF)  # 荷（木箱）
+    box_a_c(cv, axis, 0.04, 0.045, 0.90, 0.905, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識
+
+
 STOPS = {
     "train_station": dict(
         name="pak256_train_station", back=station_back, front=station_front,
-        dat={"waytype": "track", "enables_pax": 1, "level": 2, "intro_year": 1900},
-        note="駅（旅客）。線路の脇の高さ 0.9m のホームに、屋根つきの待合",
+        dat={"waytype": "track", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
+        note="駅（旅客・郵便）。線路の脇の高さ 0.9m のホームに、屋根つきの待合",
+    ),
+    "freight_station": dict(
+        name="pak256_freight_station", back=freight_back, front=freight_front,
+        dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
+        note="貨物の駅。線路の脇の高さ 0.9m のホームに、橙の屋根の倉庫と木箱",
     ),
 }
 
