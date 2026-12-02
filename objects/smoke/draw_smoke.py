@@ -141,7 +141,7 @@ def main():
     args.out = args.out or HERE
     os.makedirs(args.out, exist_ok=True)
     for spec in SMOKES:
-        sheet(spec, args.marker).save(os.path.join(args.out, spec["stem"] + ".png"))
+        sheet(spec, args.marker).rotate(180).save(os.path.join(args.out, spec["stem"] + ".png"))
     with open(os.path.join(args.out, "smoke.dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(dat_text())
 
