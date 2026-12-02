@@ -35,7 +35,7 @@ SPECIAL = {
 SMOKES = [
     {
         "name": "pak256_smoke_chimney", "stem": "chimney", "title": "煙突の煙（工場）",
-        "center": (128, 128), "grey": 170, "puffs": 16,
+        "center": (128, 128), "grey": 171, "puffs": 16,
         "frames": [(13, 235), (18, 215), (23, 190), (28, 155), (33, 115), (37, 70)],
     },
     {
