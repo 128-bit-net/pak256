@@ -10,6 +10,7 @@ pak256 の今の線路の車両・路面電車・駅・信号の絵（どれも�
 書き出す物（このスクリプトと同じフォルダ）:
     section.png     3 つの案の断面（線路・駅のホーム・信号・架線・車両の外形）。数値は m（線路の中心から）
     iso_<案>.png    案ごとの画面の見本（駅と信号のある直線、路面軌道、2 倍の拡大）
+    site/public/spec/rail-section.png・rail-station.png   決まった案 C の断面と駅の拡大（サイトの「線路・架線・踏切」）
 """
 import os
 import sys
@@ -371,8 +372,18 @@ def section_sheet():
     out.save(os.path.join(HERE, "section.png"))
 
 
+def site_images(key="C"):
+    """決まった案（2026-12-03、判断 74、案 C）の断面と駅の拡大を、サイトの site/public/spec/ に書く。"""
+    out_dir = os.path.join(ROOT, "site", "public", "spec")
+    section_row(key).save(os.path.join(out_dir, "rail-section.png"))
+    st = panel_station(OPTIONS[key])
+    cx, cy = 300 + 128 * 1.7, 320 + 64 * 1.7 - 40
+    st.crop((int(cx - 287), int(cy - 160), int(cx + 287), int(cy + 140))).resize((1148, 600), Image.NEAREST)         .convert("RGB").save(os.path.join(out_dir, "rail-station.png"))
+
+
 if __name__ == "__main__":
     section_sheet()
     for k in OPTIONS:
         iso_sheet(k)
+    site_images()
     print("ok")
