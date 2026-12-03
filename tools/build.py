@@ -7,6 +7,9 @@
    256 より大きいセルに描いた物は、表に cell_size を書く（makeobj が物ごとに読む）。
 3. makeobj が警告（Warning）か誤り（ERROR）を出したら、止める。
 
+自前のインフラ（infra/<種類>/<物>/。docs/layout.md の「自前のインフラ」）は build/pak_infra/ に別に組む
+（配布の zip に入れないので、build/pak/ には置かない）。
+
 AMI の 256 版は tools/fetch_ami.py で build/pak/ に入れる（AMI_DIST か vendor/ami/ami.env。無ければ入れない）。
 
 使い方（リポジトリのどこからでも）:
@@ -28,24 +31,27 @@ OBJECTS = os.path.join(ROOT, "objects")
 BUILD = os.path.join(ROOT, "build")
 DAT_OUT = os.path.join(BUILD, "dat")
 PAK_OUT = os.path.join(BUILD, "pak")
+INFRA = os.path.join(ROOT, "infra")  # 自前のインフラ。配布の zip に入れる版までは、組んだ pak を分けて置く
+INFRA_DAT_OUT = os.path.join(BUILD, "dat_infra")
+INFRA_PAK_OUT = os.path.join(BUILD, "pak_infra")
 CELL = 256  # 自前の物の既定のセル（1 タイル）。docs/layout.md の「セルの大きさ」
 MAKEOBJ = os.environ.get("MAKEOBJ", "makeobj")
 
 
-def object_dirs():
-    """objects/ の下の、物のフォルダ（.yaml か .dat を直に持つ）を並べる。"""
+def object_dirs(base=None):
+    """base（既定は objects/）の下の、物のフォルダ（.yaml か .dat を直に持つ）を並べる。"""
     found = []
-    for dirpath, dirnames, filenames in os.walk(OBJECTS):
+    for dirpath, dirnames, filenames in os.walk(base or OBJECTS):
         dirnames.sort()
         if any(f.lower().endswith((".yaml", ".dat")) for f in filenames):
             found.append(dirpath)
     return found
 
 
-def stage(src):
-    """物のフォルダを build/dat/ に写し、写した先を返す。"""
-    rel = os.path.relpath(src, OBJECTS)
-    dst = os.path.join(DAT_OUT, rel)
+def stage(src, base=None, dat_out=None):
+    """物のフォルダを build/dat/ に写し、写した先を返す。base と dat_out は自前のインフラのとき。"""
+    rel = os.path.relpath(src, base or OBJECTS)
+    dst = os.path.join(dat_out or DAT_OUT, rel)
     os.makedirs(dst, exist_ok=True)
     # PNG は下のフォルダ（img/ など）にあっても、同じ形で写す（dat から `img/a.0.0` と引けるように）
     for dirpath, _, filenames in os.walk(src):
@@ -92,8 +98,8 @@ def dat_files(dat_dir):
     return sorted(n for n in os.listdir(dat_dir) if n.lower().endswith(".dat") and os.path.isfile(os.path.join(dat_dir, n)))
 
 
-def makeobj(rel, dat_dir):
-    pak = os.path.join(PAK_OUT, rel.replace(os.sep, ".").replace("/", ".") + ".pak")
+def makeobj(rel, dat_dir, pak_out=None):
+    pak = os.path.join(pak_out or PAK_OUT,rel.replace(os.sep, ".").replace("/", ".") + ".pak")
     # 相対のパスで渡す（makeobj の出力に手元の絶対パスを出さないため）
     rel_dir = os.path.relpath(dat_dir, ROOT).replace(os.sep, "/")
     dats = dat_files(dat_dir)
@@ -111,12 +117,22 @@ def makeobj(rel, dat_dir):
         sys.exit(f"[build] makeobj が警告か誤りを出した: {rel}")
 
 
+def build_infra():
+    """自前のインフラを build/pak_infra/ に組む（配布の zip と、zip の検査の対象の外）。"""
+    os.makedirs(INFRA_PAK_OUT, exist_ok=True)
+    dirs = object_dirs(INFRA)
+    for d in dirs:
+        rel, dst = stage(d, INFRA, INFRA_DAT_OUT)
+        makeobj(rel, dst, INFRA_PAK_OUT)
+    print(f"[build] 自前のインフラ {len(dirs)} 個のフォルダを {os.path.relpath(INFRA_PAK_OUT, ROOT)} に組んだ（配布の zip には入れない）")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--no-ami", action="store_true", help="AMI を入れない")
     a = ap.parse_args()
 
-    for d in (DAT_OUT, PAK_OUT):
+    for d in (DAT_OUT, PAK_OUT, INFRA_DAT_OUT, INFRA_PAK_OUT):
         shutil.rmtree(d, ignore_errors=True)
     lic = os.path.join(BUILD, fetch_ami.LICENSE_NAME)
     if os.path.exists(lic):
@@ -130,6 +146,7 @@ def main():
     for rel, dst in staged:
         makeobj(rel, dst)
     print(f"[build] 自前の物 {len(staged)} 個のフォルダを組んだ")
+    build_infra()
 
     if a.no_ami:
         return

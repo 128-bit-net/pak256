@@ -1,0 +1,10 @@
+{
+  "base": "ami_road_local",
+  "profile": {},
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 40,
+    "cost": 5000,
+    "maintenance": 100
+  }
+}
