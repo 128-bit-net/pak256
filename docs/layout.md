@@ -111,6 +111,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
 | `test_check_demo.py` | `check_demo.py` の検査（保存データの名前の読み方・`makeobj list` の読み方） |
+| `check_names.py` | 前の版の Release の物の名前が、`build/pak/` に全部あるかの検査（下の「物を消す・名前を変えるとき」。CI で流す） |
+| `removed_names.txt` | `check_names.py` が通す、消してよい物の一覧（理由つき） |
+| `test_check_names.py` | `check_names.py` の検査（前の版の選び方・比べ方・一覧の読み方・取れないときに失敗すること） |
 | `demo_citycar.py` | 初期マップの街の車の値を `config/simuconf.tab` に合わせる（下の「街の車の値を合わせる」）。値が違えば終了コード 1 なので、CI の `build` ジョブが `check_demo.py` の次に引数なしで流し、ずれを止める（#299） |
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する |
@@ -215,7 +218,7 @@ pak256/ami_license.txt  AMI の pak を入れたときだけ
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
 - PR と main への push では、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
-  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py`。zip は artifact `pak256-zip` に置く。
+  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py`。zip は artifact `pak256-zip` に置く。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
@@ -298,6 +301,13 @@ python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけ�
 ### 物を消す・名前を変えるとき
 
 CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_` の名前が組んだ pak に無ければ失敗する。失敗したら、`demo.sve` を作り直す。名前を変えない中身の変更（大きさ・way の種類など）と、`pak256_`・`ami_` で始まらない名前（貨物・地面など）は、この検査で分からない。
+
+遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)）。前の版の Release の zip と `build/pak/` を `makeobj list` で比べ、前の版にある (種類, 名前) が 1 つでも無ければ失敗する。名前の頭は問わず、AMI の版を上げて消えた物も、種類だけが変わった物も止まる。
+
+- 前の版は、公開済み（下書き・プレリリースでない）の `v*` の Release のうち番号がいちばん大きい物。タグの CI では、そのタグより小さい番号から選ぶ。それより前の版にだけある名前は見ない。
+- 消してよいときは、`tools/removed_names.txt` に 1 行 1 つで「種類 名前 # 理由」を足す（種類と名前は失敗のログのとおり。理由は省けない）。次の版を出すと行は効かなくなる（ログに「消してよい」と出る）ので、消す。
+- 当てはまる Release が 1 つも無いときは通す。Release の一覧か zip が取れない・読めないときは失敗する（黙って通さない。GitHub の側の一時の失敗なら、ジョブを流し直す）。
+- 手元では `python -X utf8 tools/build.py` の後に `python -X utf8 tools/check_names.py`（`gh auth login` が要る。zip を持っていれば `--prev <zip>`）。`--no-ami` で組んだ物では、AMI の物が全部「無い」になる。
 
 ## AMI の 256 版を同梱する
 

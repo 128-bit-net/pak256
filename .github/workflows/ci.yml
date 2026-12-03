@@ -55,6 +55,12 @@ jobs:
       - name: 初期マップの物が pak にあるか検査する
         run: python -X utf8 tools/check_demo.py
 
+      # 遊ぶ人の保存データも物を名前で引く。前の版の Release の zip と比べ、消えた名前を止める（消してよい物は tools/removed_names.txt）
+      - name: 前の版から物の名前が消えていないか検査する
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -X utf8 tools/check_names.py
+
       # 保存データは街の車の値（交通量・寿命）を自分で持つ。simuconf.tab を変えて demo.sve を合わせ忘れるのを止める（違えば終了コード 1）
       - name: 初期マップの街の車の値が simuconf.tab と合っているか検査する
         run: python -X utf8 tools/demo_citycar.py
