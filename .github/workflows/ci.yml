@@ -70,6 +70,10 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then v="$GITHUB_REF_NAME"; else v="dev-${GITHUB_SHA::7}"; fi
           python -X utf8 tools/package.py "$v"
 
+      # 作った zip を開いて、中身の過不足と、起動に要る道・simuconf.tab の道路名を見る
+      - name: 配布の zip の実物を検査する
+        run: python -X utf8 tools/check_zip.py
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pak256-zip
