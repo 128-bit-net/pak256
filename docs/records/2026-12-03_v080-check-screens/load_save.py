@@ -5,7 +5,6 @@
 出力は work/a08/load_<v070 か ci>_<場面>.json（読み込んだ直後の値）と .log（本体の警告）。道路名の書き換えは止める（遊ぶ人の読み込みと同じ）。
 """
 import json
-import os
 import shutil
 import sys
 import time
@@ -45,7 +44,7 @@ def main():
             "loading": g.sq(LOAD),
         }
         print(json.dumps(data, ensure_ascii=False, indent=1), flush=True)
-        seen, goods = {}, {}
+        seen = {}
         g.sq("debug.set_game_speed(16); return 1")
         for _ in range(18):
             time.sleep(10)
