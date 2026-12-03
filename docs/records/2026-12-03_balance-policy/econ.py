@@ -56,7 +56,7 @@ UNITS = [
     ("[128] RVg_Type_S_Bulk（1936）", "road", "Kohle", 8, 8, 48, 226000, 16, 120),
     ("[128] RVg_Type_S_Post（1936）", "road", "Post", 8, 40, 50, 735000, 48, 40),
     ("[128] T_104（1940）", "tram_track", "Passagiere", 7, 60, 60, 1463000, 54, None),
-    ("[128] 気動車 VT98 + 付随車", "track", "Passagiere", 16, 160, 90, 8959000 + 1894000, 221 + 28, None),
+    ("[128] 気動車 VT98 + 付随車（1952）", "track", "Passagiere", 16, 160, 90, 8959000 + 1894000, 221 + 28, None),
 ]
 
 YEAR = 1930
@@ -67,7 +67,7 @@ for name, wt, good, length, pay, kmh, cost, rc, limit in UNITS:
     rev = factor(good, bkmh, wt, YEAR) * pay / 3000  # 1/100 単位、1 タイル
     be = rc / rev
     payback_tiles = cost / (rev - rc)
-    tpm = tiles_per_month(kmh)
+    tpm = tiles_per_month(bkmh)  # 道の制限で走る（出力と重さで出せる速さは入れていない）
     net_month = (0.5 * rev - rc) * tpm * 0.5
     years = cost / net_month / 12 if net_month > 0 else float("inf")
     print(f"| {name} | {length} | {pay} | {pay * 16 / length:.0f} | {kmh} | {bkmh} | {ref_speed(wt, YEAR)} | {rev:.0f} | {rc} | {be:.0%} | {payback_tiles:,.0f} | {tpm} | {years:.1f} |")
