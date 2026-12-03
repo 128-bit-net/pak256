@@ -1,6 +1,7 @@
 """game.py の検査（ゲームは起動しない）。python -X utf8 -m unittest discover -s tools -p "test_*.py" """
 import bz2
 import gzip
+import io
 import os
 import struct
 import sys
@@ -13,6 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
+import mcp_utf8  # noqa: E402
 
 
 def put(path, text="x"):
@@ -1478,6 +1480,116 @@ class CursorMarkTest(unittest.TestCase):
 
     def test_off_click_passes_the_squirrel_check(self):
         game.check_squirrel(f"gui.click({game.CURSOR_OFF[0]}, {game.CURSOR_OFF[1]}); return 1")
+
+
+class Utf8ClientTest(unittest.TestCase):
+    """コードの日本語を化けさせずに本体へ送る（#362）。"""
+
+    def test_sq_sends_japanese_as_utf8_through_the_client(self):
+        # mcp_client.py と同じ形（send と main）の偽物。送った行をそのまま result に返す
+        fake = r"""
+import json, sys
+
+class Sock:
+    def sendall(self, data):
+        self.data = data
+
+def send(sock, message):
+    sock.sendall(json.dumps(message).encode("utf-8"))
+
+def main():
+    sock = Sock()
+    send(sock, {"code": sys.argv[sys.argv.index("--run-squirrel") + 1]})
+    print(json.dumps({"result": sock.data.decode("utf-8")}))
+    return 0
+"""
+        with tempfile.TemporaryDirectory() as t:
+            client = os.path.join(t, "mcp_client.py")
+            put(client, fake)
+            g = game.Game("e", "m", 47880, work="w", client=client)
+            sent = g.sq('return "日本語"')
+            self.assertFalse(os.path.exists(os.path.join(t, "__pycache__")))
+        self.assertIn('return \\"日本語\\"', sent)
+        self.assertNotIn("\\u65e5", sent)
+
+    def test_send_ends_with_a_newline(self):
+        # 本体は改行が来るまで処理しない
+        sock = mock.Mock()
+        mcp_utf8.send(sock, {"a": "日"})
+        sock.sendall.assert_called_once_with('{"a": "日"}\n'.encode("utf-8"))
+
+
+class MissingWayTest(unittest.TestCase):
+    """回り道を知らせる（#362）。"""
+
+    def road(self, results, *args):
+        g = game.Game("e", "m", 47880, work="w", client=__file__)
+        sent = []
+
+        def sq(self_, code, **kw):
+            sent.append(code)
+            return results[len(sent) - 1]
+        err = io.StringIO()
+        with mock.patch.object(game.Game, "sq", sq), mock.patch("sys.stderr", err):
+            result = g.road(*args)
+        return result, sent, err.getvalue()
+
+    def test_warns_when_tiles_are_missing_and_keeps_the_result(self):
+        result, sent, err = self.road(["None", "3,5 4,5 "], 1, 5, 6, 5, "w")
+        self.assertEqual((result, len(sent)), ("None", 2))
+        self.assertIn("3,5 4,5", err)
+
+    def test_silent_when_no_tile_has_the_way(self):
+        # 高架・送電線は地面の道にならないので、全部の升が「無い」になる
+        self.assertEqual(self.road(["None", "1,5 2,5 3,5 "], 1, 5, 3, 5, "w")[2], "")
+
+    def test_vertical_and_reversed_line_and_name_with_options(self):
+        _, sent, err = self.road(["None", "7,3 "], 7, 5, 7, 2, "w,1,0,0,0")
+        self.assertIn("for(local x=7;x<=7;x++) for(local y=2;y<=5;y++)", sent[1])
+        self.assertIn('get_name()=="w")', sent[1])
+        self.assertIn("7,3", err)
+        _, sent, _ = self.road(["None", ""], 6, 5, 1, 5, "w")
+        self.assertIn("for(local x=1;x<=6;x++) for(local y=5;y<=5;y++)", sent[1])
+
+    def test_silent_when_all_tiles_have_the_way(self):
+        self.assertEqual(self.road(["None", ""], 1, 5, 6, 5, "w")[2], "")
+
+    def test_no_scan_after_failure_or_for_a_bent_line(self):
+        self.assertEqual(len(self.road(["error text"], 1, 5, 6, 5, "w")[1]), 1)
+        self.assertEqual(len(self.road(["None"], 1, 5, 6, 9, "w")[1]), 1)
+
+    def test_missing_way_rejects_a_bent_line(self):
+        with self.assertRaises(ValueError):
+            game.Game("e", "m", 47880, work="w", client=__file__).missing_way(1, 2, 3, 4, "w")
+
+
+class JumpCenterTest(unittest.TestCase):
+    """gui.jump で飛んだタイルの中心の画面の座標（#362。拡大 2〜5 はゲームの実測と 1px 以内、0・1 は式の値）。"""
+
+    def test_matches_the_measured_values(self):
+        measured = {2: (851, 594), 3: (896, 575), 4: (864, 527), 5: (880, 519)}
+        for zoom, (mx, my) in measured.items():
+            x, y = game.jump_center(zoom)
+            self.assertLessEqual(abs(x - mx), 1, zoom)
+            self.assertLessEqual(abs(y - my), 1, zoom)
+        self.assertEqual(game.jump_center(0), (768, 768))
+        self.assertEqual(game.jump_center(1), (960, 672))
+
+    def test_game_jump_sends_zoom_and_position_and_returns_the_center(self):
+        g = game.Game("e", "m", 47880, work="w", client=__file__)
+        with mock.patch.object(game.Game, "sq", return_value="true") as sq:
+            self.assertEqual(g.jump(44, 40, zoom=2), game.jump_center(2))
+        code = sq.call_args[0][0]
+        self.assertIn("gui.set_zoom(2)", code)
+        self.assertIn("return gui.jump(coord3d(44,40,0))", code)
+        with mock.patch.object(game.Game, "sq", return_value="false"):
+            with self.assertRaises(RuntimeError):
+                g.jump(-1, 0)
+
+    def test_rejects_a_bad_zoom(self):
+        for zoom in (-1, 10, True, "3"):
+            with self.assertRaises(ValueError):
+                game.jump_center(zoom)
 
 
 if __name__ == "__main__":
