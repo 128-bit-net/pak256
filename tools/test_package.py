@@ -76,11 +76,29 @@ class WarningTest(unittest.TestCase):
         self.assertEqual(build.bad_lines(out), ["Warning: unknown key foo", "ERROR: x"])
         self.assertEqual(build.bad_lines("Makeobj\n  packing tree\n"), [])
 
-    def run_makeobj(self, stdout, stderr):
+    def test_shown_lines_drops_only_banner(self):
+        out = ("Makeobj version 60.12 for Simutrans 125.0 and higher\n"
+               "(c) 2002-2012 V. Meyer, Hj. Malthaner, M. Pristovsek & Simutrans development team\n"
+               "\n"
+               "Writing file build/pak/a.pak\n"
+               "   packing vehicle.pak256_bus\n"
+               "Warning: unknown key foo\n"
+               "ERROR: x\n")
+        self.assertEqual(build.shown_lines(out), ["Writing file build/pak/a.pak", "   packing vehicle.pak256_bus",
+                                                  "Warning: unknown key foo", "ERROR: x"])
+
+    def test_makeobj_prints_without_banner(self):
+        shown = io.StringIO()
+        self.run_makeobj("Makeobj version 60.12\n(c) 2002-2012 x\n\n   packing vehicle.pak256_bus\n", "", shown)
+        self.assertIn("packing vehicle.pak256_bus", shown.getvalue())
+        self.assertNotIn("Makeobj version", shown.getvalue())
+        self.assertNotIn("(c) 2002", shown.getvalue())
+
+    def run_makeobj(self, stdout, stderr, shown=None):
         done = subprocess.CompletedProcess([], 0, stdout, stderr)  # makeobj は警告だけなら終了コード 0
         with mock.patch.object(build.subprocess, "run", return_value=done), \
                 mock.patch.object(build, "dat_files", return_value=["a.dat"]), \
-                contextlib.redirect_stdout(io.StringIO()):
+                contextlib.redirect_stdout(shown or io.StringIO()):
             build.makeobj("a", os.path.join(build.DAT_OUT, "a"))
 
     def test_warning_stops_build_with_exit_code_0(self):

@@ -17,8 +17,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,8 +33,10 @@ jobs:
           cache: pip
           cache-dependency-path: tools/requirements.txt
 
-      # 小さい（約 120KB）ので、キャッシュせず毎回取る
+      # 小さい（約 120KB）ので、キャッシュせず毎回取る。GH_TOKEN は gh を使う段だけに渡す
       - name: makeobj を用意する
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           bash tools/ci/setup_makeobj.sh "$MAKEOBJ_TAG" "$RUNNER_TEMP/ci-tools"
           echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
@@ -49,6 +49,8 @@ jobs:
 
       # makeobj が警告（Warning）か誤り（ERROR）を出したら build.py が失敗にする
       - name: pak を組む
+        env:
+          GH_TOKEN: ${{ github.token }} # AMI の zip を gh で取る（fetch_ami.py）
         run: python -X utf8 tools/build.py
 
       # 保存データは物を名前で引く。物を消す・名前を変える変更で、初期マップの物が欠けるのを止める

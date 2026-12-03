@@ -75,6 +75,14 @@ def bad_lines(out):
     return [ln for ln in out.splitlines() if ln.startswith(("Warning", "ERROR"))]
 
 
+def shown_lines(out):
+    """makeobj のログから、毎回同じ版と著作権の表示と空行を除いた行。表示だけに使い、警告は全部のログで見る。
+
+    版は、CI では makeobj を用意する段に 1 回出る（tools/ci/setup_makeobj.sh）。
+    """
+    return [ln for ln in out.splitlines() if ln.strip() and not ln.startswith(("Makeobj version ", "(c) 2002-"))]
+
+
 def dat_files(dat_dir):
     """物のフォルダ直下の .dat を、名前の順に並べる。
 
@@ -97,8 +105,8 @@ def makeobj(rel, dat_dir):
     out = "\n".join(s.strip("\n") for s in (r.stdout, r.stderr) if s).rstrip()
     bad = bad_lines(out)
     print(f"[build] {rel} → {os.path.relpath(pak, ROOT)}")
-    if out:
-        print("\n".join("    " + ln for ln in out.splitlines()))
+    for ln in shown_lines(out):
+        print("    " + ln)
     if r.returncode != 0 or bad:
         sys.exit(f"[build] makeobj が警告か誤りを出した: {rel}")
 
