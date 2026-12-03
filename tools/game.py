@@ -126,6 +126,12 @@ FATAL_CHARS = 1500  # エラーの文として持つ長さ（印から後ろ）
 FATAL_FLUSH = 0.3  # 印を見つけてから、文の残りが書かれるのを待つ秒
 FATAL_POLL = 0.5  # MCP の答えを待つ間に game.log を見る間隔（秒）
 FATAL_SEND_WAIT = 2  # 致命の結果を .out に書いた後、送る側が読むのを待ってから閉じる秒
+MCP_UTF8 = os.path.join(HERE, "mcp_utf8.py")  # MCP のクライアントを、日本語を化けさせずに流す入口（#362）
+# 拡大率の番号（gui.set_zoom。3 が等倍）ごとの (分子, 分母)。本体の display/simgraph16.cc の zoom_num・zoom_den の写し
+ZOOM_RATIOS = ((2, 1), (3, 2), (4, 3), (1, 1), (3, 4), (5, 8), (1, 2), (3, 8), (1, 4), (1, 8))
+TILE_RASTER = 256  # pak256 の等倍のタイルの幅
+# 道の種類。get_way で道を探すときに回す（wt_tram の道は wt_rail で返る。wt_power は道ではないので見ない）
+WAY_TYPES = "[wt_road, wt_rail, wt_water, wt_monorail, wt_maglev, wt_narrowgauge, wt_air]"
 
 
 class GameFatalError(RuntimeError):
@@ -727,6 +733,22 @@ def check_squirrel(code):
         i += 1
 
 
+def jump_center(zoom=3, screensize=SCREENSIZE):
+    """gui.jump で飛んだタイル（地面の高さ 0）の中心が来る画面の座標 (x, y)。画面の真ん中ではない（#362）。
+
+    本体の viewport.cc（metrics_updated の整数の割り算と get_screen_coord）の写し。タイルの絵は raster 角で、
+    地面の菱形は下半分にあるので、中心は左上から (raster/2, raster*3/4)。
+    """
+    if not isinstance(zoom, int) or isinstance(zoom, bool) or not 0 <= zoom < len(ZOOM_RATIOS):
+        raise ValueError(f"zoom は 0〜{len(ZOOM_RATIOS) - 1}: {zoom!r}")
+    width, height = (int(v) for v in screensize.split("x"))
+    num, den = ZOOM_RATIOS[zoom]
+    r = TILE_RASTER * num // den
+    a, b = width // (2 * r), height // r
+    return (2 * a * (r // 2) + r // 2,
+            2 * b * (r // 4) + ((width // r) & 1) * (r // 4) + 3 * r // 4)
+
+
 def check_player_nr(player_nr):
     """本体の player_nr（0〜15 の整数）であることを確かめる。"""
     if not isinstance(player_nr, int) or isinstance(player_nr, bool) or not 0 <= player_nr <= 15:
@@ -970,7 +992,8 @@ class Game:
     def _client(self, *args, timeout):
         """MCP のクライアントを流す。止まった本体は答えないので、待つ間も game.log を見て、FATAL ERROR ならすぐ失敗する。"""
         self.check_fatal()
-        cmd = [sys.executable, "-X", "utf8", "-I", self.client, "--port", str(self.port), *args, "--timeout", str(timeout)]
+        cmd = [sys.executable, "-X", "utf8", "-I", MCP_UTF8, self.client, "--port", str(self.port), *args,
+               "--timeout", str(timeout)]
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
         end = time.monotonic() + timeout + 10
         try:
@@ -1041,9 +1064,40 @@ class Game:
             raise RuntimeError(f"撮れなかった: {out.stderr[-300:]}")
 
     def road(self, x1, y1, x2, y2, way="ami_road_local", z=0, player_nr=0):
-        """道路を敷く（command_x(tool_build_way)。道路の名前は AMI の物など）。Squirrel の戻り値を返す。"""
-        return self.sq(f'return command_x(tool_build_way).work(player_x({player_nr}), coord3d({x1},{y1},{z}), '
-                       f'coord3d({x2},{y2},{z}), "{way}")', player_nr=player_nr)
+        """道路を敷く（command_x(tool_build_way)。道路の名前は AMI の物など）。Squirrel の戻り値を返す。
+
+        成功の戻り（"None"）でも、本体は重ねると高いタイルを避けて回り道をすることがある（#362）。直線の指定のときは
+        指定の升を見て、way の無い升があれば知らせる（戻り値は変えない）。
+        """
+        result = self.sq(f'return command_x(tool_build_way).work(player_x({player_nr}), coord3d({x1},{y1},{z}), '
+                         f'coord3d({x2},{y2},{z}), "{way}")', player_nr=player_nr)
+        if result == "None" and (x1 == x2 or y1 == y2):
+            missing = self.missing_way(x1, y1, x2, y2, way)
+            if missing:
+                print(f"[game] {way} の無い升がある（回り道か、別の道が残った）: {' '.join(missing)}", file=sys.stderr, flush=True)
+        return result
+
+    def missing_way(self, x1, y1, x2, y2, way):
+        """直線 (x1, y1)〜(x2, y2) の升のうち、地面に名前 way の道が無い升を ["x,y", …] で返す。
+
+        tool_build_way を sq で直に流した後の確かめにも使う（#362）。直線でなければ ValueError。
+        """
+        if x1 != x2 and y1 != y2:
+            raise ValueError("直線（x か y が同じ）の指定だけ確かめられる")
+        return self.sq(
+            f'local s=""; for(local x={min(x1, x2)};x<={max(x1, x2)};x++) for(local y={min(y1, y2)};y<={max(y1, y2)};y++) {{ '
+            f'local t=square_x(x,y).get_ground_tile(); local found=false; foreach (wt in {WAY_TYPES}) {{ '
+            f'local w=t.get_way(wt); if (w && w.get_desc().get_name()=="{way}") found=true }} '
+            f'if (!found) s+=x+","+y+" " }} return s').split()
+
+    def jump(self, x, y, zoom=3):
+        """窓を閉じ、拡大率 zoom で (x, y) へ飛んで、そのタイルの中心が来る画面の座標 (sx, sy) を返す（jump_center）。
+
+        地面の高さ 0 の升の座標。高さのある升は、画面の位置がずれる（docs/game-check.md の「画面の中心」）。
+        """
+        center = jump_center(zoom, self.screensize)
+        self.sq(f"gui.set_zoom({zoom}); gui.close_all_windows(); gui.jump(coord3d({x},{y},0)); return 1")
+        return center
 
     def city_road(self, x1, y1, x2, y2, way="", z=0):
         """歩道つきの街の道路を敷く（公共のプレーヤーで command_x(tool_build_cityroad)。#142）。
