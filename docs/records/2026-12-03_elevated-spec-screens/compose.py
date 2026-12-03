@@ -123,7 +123,7 @@ class Panel:
     def text(self, u, z, s, col=(0, 0, 0), font=FS):
         self.d.text((self.X(u), self.Y(z)), s, font=font, fill=col)
 
-    def hline(self, z, s, col=DIM, dash=True, left=False):
+    def hline(self, z, s, col=DIM, dash=True, left=False, high=False):  # high: 字を人の頭より上に置く
         x0, x1 = self.X(-self.half_w) + 4, self.X(self.half_w) - 4
         if dash:
             x = x0
@@ -133,7 +133,7 @@ class Panel:
         else:
             self.d.line([(x0, self.Y(z)), (x1, self.Y(z))], fill=col)
         tx = x0 + 4 if left else x1 - 4 - self.d.textlength(s, font=FS)
-        self.d.text((tx, self.Y(z) - 16), s, font=FS, fill=col)
+        self.d.text((tx, self.Y(z) + (-58 if high else -16)), s, font=FS, fill=col)
 
     def ground(self, z=0.0):
         self.rect(-self.half_w, self.half_w, z - 2.0, z, EARTH)
@@ -238,8 +238,8 @@ def panel_rail(o):
     draw_track(p, DECK, pole=d["pole"], pole_base=pole_base)
     draw_signals(p, DECK)
     under_marks(p, bottom)
-    p.hline(DECK, f"床の上面 {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False)
-    p.text(-p.half_w + 0.3, DECK + 2.6, f"床の上面 ±{d['deck']:.2f}", (0, 0, 0))
+    p.hline(DECK, f"床の上面 {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False, high=True)
+    p.text(-p.half_w + 0.3, DECK + 4.0, f"床の上面 ±{d['deck']:.2f}", (0, 0, 0))
     return p.im
 
 
@@ -256,8 +256,8 @@ def panel_road(o):
     draw_deck(p, d, DECK, mat=CONC if o is not OPTIONS["A"] else CONC)
     draw_road(p, DECK, sidewalk_on_deck=d["deck"] > PED_LANE[1])
     under_marks(p, bottom)
-    p.hline(DECK, f"床の上面 {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False)
-    p.text(-p.half_w + 0.3, DECK + 2.6, f"床の上面 ±{d['deck']:.2f}", (0, 0, 0))
+    p.hline(DECK, f"床の上面 {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False, high=True)
+    p.text(-p.half_w + 0.3, DECK + 4.0, f"床の上面 ±{d['deck']:.2f}", (0, 0, 0))
     return p.im
 
 
