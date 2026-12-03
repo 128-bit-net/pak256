@@ -206,7 +206,7 @@ python -X utf8 tools/build.py
 
 ## 自前のインフラ
 
-AMI に頼っているインフラを、pak256 の自前の物に置き換える（マイルストーン「α0.8 自前のインフラ」）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。直す必要が出たら、AMI の側で起票して直す。
+AMI に頼っているインフラを、pak256 の自前の物に置き換える（マイルストーン「α0.9 自前のインフラ」）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。直す必要が出たら、AMI の側で起票して直す。
 
 - **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。今は仮の道路 `pak256_road_trial`（AMI の生活道路と同じ形と値）の 1 つ。規格の数値は未定。
 - **配布の zip には入れない**: AMI の同梱をやめる版で、まとめて切り替える。`tools/build.py` は `build/pak/` でなく `build/pak_infra/` に組むので、`package.py` の zip にも、`game.py`・`install_local.py` が既定で入れる物にも入らない。そのため、訳（`text/`）と [CREDITS.md](../CREDITS.md) の行もまだ足さない（どちらも zip に入る。切り替えるときに足す）。
