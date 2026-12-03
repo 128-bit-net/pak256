@@ -80,7 +80,7 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 | `pak256_quay` | `dock`（岸壁） | 水に面した平らな土地（水面と同じ高さ） | 岸壁 / Quay |
 | `pak256_canal_wharf` | `stop`・`waytype: water` | 運河（AMI の `ami_canal`）の道の上 | 運河の船着き場 / Canal Wharf |
 
-- どれも 1x1 タイル、旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。`level` は桟橋 5・岸壁 5・運河の船着き場 2（下の「`level` の決め方」）。登場年 1900（仮）、建設費・維持費は書いていない（本体の既定）。
+- どれも 1x1 タイル、旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。`level` は桟橋 5・岸壁 5・運河の船着き場 2（上の「`level` の決め方」）。登場年 1900（仮）、建設費・維持費は書いていない（本体の既定）。
 - **岸壁の表の `level` は 6**。makeobj 60.12 は `type=dock` の `level` を 1 引いて書くので、ゲームでは 5 になる。makeobj を上げるときは見直す。
 - 向きの並び・高さ・建てる所・ダイヤの行き先・車庫の置き方は、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。
 - 車庫は AMI の `ami_canal_depot`。置けた升と断られた升は[船の記録](records/2026-11-26_ships.md)。

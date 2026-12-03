@@ -21,10 +21,10 @@
 |---|---|---|
 | 駅（旅客・郵便） | `station_03_02`・`train_small_station_early`（2）。ほかに 1・3・4・5・9 の駅がある | 2 のまま |
 | 貨物の駅 | `OpenTrainStop`（2）。ほかに石炭用の `CoalTrainStop`（13） | 2 のまま |
-| バス停 | `medium_early_bus_stop`（2）。ほかに 1・4 | 2 のまま |
+| バス停 | `medium_early_bus_stop`（2。旅客）・`classic_mailbox`（2。郵便）。ほかに 1 と、旅客と郵便の両方を扱う 4 | 2 のまま |
 | 路面電車の停留所 | pak128 に路面電車の停留所は無い。道路のバス停の 2 | 2 のまま |
 | 空港の駅 | `AirStop_AirportBlg`（2） | 2 のまま |
-| トラックの荷役所 | `CarStop`・`truck_stop_N_old`（3） | 2 → 3 |
+| トラックの荷役所 | `CarStop`（3） | 2 → 3 |
 | モノレールの駅 | `Suspended_Monorail_Bahnhof_Modern`（4） | 2 → 4 |
 | 運河の船着き場 | `canal_ChannelStop`・`canal_ware_stop`（2） | 4 → 2 |
 | 桟橋 | `ShipStop`・`Post_Dock`（5。ほかにばら積み用の `Bulk_Dock` 9） | 4 → 5 |
@@ -61,7 +61,7 @@ pak256 では値を変えられない。pak128 との比べの表は [方針の�
 
 ## 確かめていないこと
 
-- 本家 125.0.1 のゲーム（手元の本体は OTRP）。
+- 本家 125.0.1 のゲーム（手元の本体は OTRP）。本家の makeobj（タグ `125.0` の `roadsign_writer.cc`）が `maintenance` を書くことはコードで見たが、本家のゲームで維持費がかかるかは見ていない。
 - 信号を撤去したときに維持費が引かれること（コードの `add_maintenance` の引き算を読んだだけ）。
 - 停留所を実際に建てたときの支払いと維持費の増え（読んだのは建物の定義の値）。
 - 収支への効き方（[#350](https://github.com/128-bit-net/pak256/issues/350)）。

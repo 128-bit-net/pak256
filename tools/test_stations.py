@@ -197,6 +197,21 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(key in cells[4], bool(d.get(key)), f"{p}: 表の扱う貨物と {key} が合わない")
 
 
+class LevelTest(unittest.TestCase):
+    """pak128 の同じ役の物に合わせた level（#349。docs/stations.md の「level の決め方」）。"""
+
+    # quay の表の 6 はゲームでは 5（makeobj が type=dock の level を 1 引く）。桟橋の 5 にそろえて書き直さない
+    LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
+              "monorail_station": 4, "pier": 5, "quay": 6, "canal_wharf": 2}
+
+    def test_levels(self):
+        found = {}
+        for p in glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.yaml"), recursive=True):
+            with open(p, encoding="utf-8") as f:
+                found[os.path.basename(p)[:-5]] = int(yaml.safe_load(f)["level"])
+        self.assertEqual(found, self.LEVELS)
+
+
 class PortTest(unittest.TestCase):
     """港（objects/station/ports/。#154）の表・シート・draw_ports.py が書く物・stations.md の表。"""
 
