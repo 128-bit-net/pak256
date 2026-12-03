@@ -498,7 +498,7 @@ def depot_panel(kind, roof):
         draw_car(p, 0.0)
         lines = [(f"入口 半幅 {half}・高さ {h}", BLACK),
                  (f"高さの間: 車両の上端 {CAR_H:.1f} まで {h - CAR_H:.1f}m", BLACK),
-                 (f"幅の間: 入口 {half} と車両 {CAR_HALF} で {half - CAR_HALF:.1f}m", BLACK)]
+                 (f"幅の間: 入口 {half} と車両 {CAR_HALF:.1f} で {half - CAR_HALF:.1f}m", BLACK)]
     # 入口の高さと屋根の上面の線
     p.dline(-half, h, half, h, (255, 220, 120), dash=3, gap=3)
     lines.append((f"屋根の上面 {roof:.2f}。建物の幅 25.9、壁の厚み {WALL}", DIM))
