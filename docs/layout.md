@@ -302,7 +302,7 @@ python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけ�
 
 CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_` の名前が組んだ pak に無ければ失敗する。失敗したら、`demo.sve` を作り直す。名前を変えない中身の変更（大きさ・way の種類など）と、`pak256_`・`ami_` で始まらない名前（貨物・地面など）は、この検査で分からない。
 
-遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)）。前の版の Release の zip と `build/pak/` を `makeobj list` で比べ、前の版にある (種類, 名前) が 1 つでも無ければ失敗する。名前の頭は問わず、AMI の版を上げて消えた物も、種類だけが変わった物も止まる。
+遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)）。前の版の Release の zip と `build/pak/` を `makeobj list` で比べ、前の版にある (種類, 名前) が 1 つでも無ければ失敗する。名前の頭は問わず、AMI の版を上げて消えた物も、種類だけが変わった物も止まる。ただし、地面・GUI・煙の pak（`ground.*.pak`・`gui.pak`・`smoke.pak`）は `makeobj list` の表に行が出ないので、この検査では分からない。
 
 - 前の版は、公開済み（下書き・プレリリースでない）の `v*` の Release のうち番号がいちばん大きい物。タグの CI では、そのタグより小さい番号から選ぶ。それより前の版にだけある名前は見ない。
 - 消してよいときは、`tools/removed_names.txt` に 1 行 1 つで「種類 名前 # 理由」を足す（種類と名前は失敗のログのとおり。理由は省けない）。次の版を出すと行は効かなくなる（ログに「消してよい」と出る）ので、消す。

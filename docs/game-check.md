@@ -514,7 +514,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_check_demo.py`: `check_demo.py` の保存データの名前の読み方（長さつきの名前・圧縮の形）と `makeobj list` の読み方、コミットしてある `demo/demo.sve` が読めること。
 
-`tools/test_check_names.py`: `check_names.py` の前の版の選び方、(種類, 名前) の比べと消してよい物の一覧、zip の `pak256/` 直下の pak だけを読むこと、前の版が無いときに通り、取れないときに失敗すること。
+`tools/test_check_names.py`: `check_names.py` の前の版の選び方、(種類, 名前) の比べと消してよい物の一覧、zip の `pak256/` 直下の pak だけを読むこと、前の版が無いときに通り、取れないときと前の版の物が 0 個のときに失敗すること、タグの CI ではそのタグより小さい版と比べること。
 
 `tools/test_package.py`: `package.py` の入れる物（`demo/demo.sve` が無ければ止まること）と、`build.py` が makeobj の `Warning`・`ERROR` の行で（終了コードが 0 でも）止まること。
 
