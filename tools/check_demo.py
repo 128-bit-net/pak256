@@ -85,7 +85,8 @@ def pak_objects(pak_dir=PAK_OUT, makeobj=MAKEOBJ):
     """pak_dir の全部の pak の、物の (種類, 名前) の集まり。"""
     paks = sorted(glob.glob(os.path.join(pak_dir, "*.pak")))
     if not paks:
-        raise ValueError(f"{os.path.basename(os.path.normpath(pak_dir))}/ に pak が無い（先に tools/build.py を流す）")
+        where = "build/pak/" if pak_dir == PAK_OUT else "指定のフォルダか zip の pak256/ "
+        raise ValueError(f"{where}に pak が無い（先に tools/build.py を流す）")
     objects = set()
     for pak in paks:
         r = subprocess.run([makeobj, "list", pak], capture_output=True, text=True, errors="replace")

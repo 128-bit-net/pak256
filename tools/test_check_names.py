@@ -55,13 +55,13 @@ class CheckNamesTest(unittest.TestCase):
                                    side_effect=lambda d, m: set(os.listdir(d))):
                 self.assertEqual(check_names.zip_objects(path), {"a.pak"})
 
-    def run_main(self, new, allow=None, tags=("v0.7.0",), argv=()):
+    def run_main(self, new, allow=None, tags=("v0.7.0",), argv=(), old=(BUS, ROAD), ref=("branch", "main")):
         out = io.StringIO()
         with mock.patch.object(check_names, "read_allow", return_value=allow or {}), \
                 mock.patch.object(check_names, "release_tags", return_value=list(tags)), \
-                mock.patch.object(check_names, "previous_objects", return_value={BUS, ROAD}), \
+                mock.patch.object(check_names, "previous_objects", return_value=set(old)), \
                 mock.patch.object(check_names.check_demo, "pak_objects", return_value=new), \
-                mock.patch.dict(os.environ, {"GITHUB_REF_TYPE": "branch"}), \
+                mock.patch.dict(os.environ, {"GITHUB_REF_TYPE": ref[0], "GITHUB_REF_NAME": ref[1]}), \
                 contextlib.redirect_stdout(out):
             check_names.main(list(argv))
         return out.getvalue()
@@ -72,6 +72,14 @@ class CheckNamesTest(unittest.TestCase):
             self.run_main({ROAD})
         self.assertIn("vehicle pak256_bus", cm.exception.code)
         self.assertIn("作り直した", self.run_main({ROAD}, allow={BUS: "作り直した"}))
+
+    def test_main_on_tag_compares_with_older_release(self):
+        out = self.run_main({BUS, ROAD}, tags=("v0.8.0", "v0.7.0"), ref=("tag", "v0.7.1"))
+        self.assertIn("v0.7.0 の", out)
+
+    def test_main_fails_when_previous_has_no_objects(self):
+        with self.assertRaises(SystemExit):
+            self.run_main({BUS}, old=())
 
     def test_main_passes_without_release_but_fails_when_unreadable(self):
         self.assertIn("無いので", self.run_main(set(), tags=()))

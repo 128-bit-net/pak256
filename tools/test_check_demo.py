@@ -54,6 +54,9 @@ class CheckDemoTest(unittest.TestCase):
                "vehicle           pak256_bus                          6       50302\n"
                "way               ami_road_expressway_elev_front_long     15    40024\n")
         self.assertEqual(check_demo.list_names(out), {"pak256_bus", "ami_road_expressway_elev_front_long"})
+        # check_names.py は種類も比べる
+        self.assertEqual(check_demo.list_objects(out),
+                         {("vehicle", "pak256_bus"), ("way", "ami_road_expressway_elev_front_long")})
 
     def test_committed_demo_is_readable(self):
         # 地図は作り直すので、置いてある物の名前は決め打ちしない

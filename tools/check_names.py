@@ -123,6 +123,8 @@ def main(argv=None):
                 print(f"[check_names] {a.repo} に比べる前の版の Release が無いので、比べずに通す")
                 return
             old = previous_objects(a.repo, label)
+        if not old:  # 表の読み方が合わなくなったときに、黙って通さない
+            raise ValueError(f"{label} の pak から物を 1 つも読めない")
         new = check_demo.pak_objects(check_demo.PAK_OUT)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
         sys.exit(f"[check_names] {e}")
@@ -131,7 +133,7 @@ def main(argv=None):
     for key in passed:
         print(f"[check_names] 一覧にあるので通す: {key[0]} {key[1]}（{allow[key]}）")
     for key in unused:
-        print(f"[check_names] 一覧の行は {label} との違いに当たらない（版を出した後なら消してよい）: {key[0]} {key[1]}")
+        print(f"[check_names] 一覧の行は {label} との違いに当たらない（版を出した後なら消してよい。そうでなければ種類・名前の書き違いを見る）: {key[0]} {key[1]}")
     if stop:
         sys.exit(f"[check_names] {label} にある物が build/pak/ に無い（{len(stop)} 個）。前の版の保存データで欠ける:\n"
                  + "\n".join(f"    {kind} {name}" for kind, name in stop)
