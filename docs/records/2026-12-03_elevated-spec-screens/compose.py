@@ -10,6 +10,7 @@
 
 書き出す物（このスクリプトと同じフォルダ）:
     section_A.png・section_B.png・section_C.png   案ごとの断面（線路の高架・道路の高架・トンネルの口）
+    site/public/spec/elevated-section.png   決まった案 B の断面（サイトの「高架・橋・トンネル・坂」）
 """
 import os
 
@@ -76,7 +77,7 @@ OPTIONS = {
         rail_bore=(17.95 / 2, 9.19), road_bore=(23.5 / 2, 9.19), portal=1.0,
     ),
     "B": dict(
-        title="案 B: 道の幅に合わせた床・細い柱は別の物（おすすめ）",
+        title="案 B: 道の幅に合わせた床・細い柱は別の物（決定）",
         elevated=True,
         rail=dict(deck=6.6, slab=0.4, girder=1.2, girder_w=4.0, parapet=(6.3, 0.3, 1.1),
                   pier_col=1.2, pier_cap=(4.0, 1.2), pole=CAT_POLE, pole_on_wall=False),
@@ -300,11 +301,21 @@ def sheet(key):
     return out
 
 
+def site_images(key="B"):
+    """決まった案の断面を、サイトの「高架・橋・トンネル・坂」の絵に書く（題を外す）。"""
+    root = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+    path = os.path.join(root, "site", "public", "spec", "elevated-section.png")
+    im = sheet(key)
+    im.crop((0, 44, im.width, im.height)).save(path)
+    print(path)
+
+
 def main():
     for key in OPTIONS:
         path = os.path.join(HERE, f"section_{key}.png")
         sheet(key).save(path)
         print(path)
+    site_images("B")
 
 
 if __name__ == "__main__":
