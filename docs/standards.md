@@ -97,6 +97,8 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 
 この AMI の道路・線路は当面の物で、pak256 の規格ができたら pak256 専用の道路・線路を作る（2026-11-26、ユーザー。[roadmap.md](roadmap.md) の「進め方」）。AMI の生活道路は 1 車線が約 9m 相当で車両が細く見える（[記録](records/2026-11-26_scale-check.md)）。
 
+pak256 の道路と路面軌道の規格は [#324](https://github.com/128-bit-net/pak256/issues/324) で決めている。決まりの本体はサイトの [道路と路面軌道](https://128-bit-net.github.io/pak256/spec/road)（元は [site/spec/road.md](../site/spec/road.md)）。案・見本・本体の前提は [記録](records/2026-12-03_road-spec.md)。
+
 ### 曲がりでのはみ出し（2026-11-25、ユーザーの決定）
 
 長い車両（`length=12` 以上）は曲がりの角で車体がはみ出して見える。**今は受け入れる**。線路の車両と路面電車の見え方は、サイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)の「本体の動きの注意」。本絵を描くときに、特によく曲がる車両（路面電車・連節バス）だけ見直す。連節バスは pak256 に無いので、1 枚の長いバス（`length=14`）の仮の物で確かめた（西南の角は舗装の中、45° の曲がりでは後ろの端が舗装の外へ出る瞬間がある。[記録](records/2026-11-27_standards-8-2.md)）。
