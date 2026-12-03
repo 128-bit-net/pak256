@@ -137,6 +137,8 @@ emptyimage[nw]=ferry.0.7,-128,-128
 
 画像 `pier.png` の 0 行目が 4 通りの絵、1 行目の 0 列が道具の絵の形です。岸壁は `type=dock` にします。
 
+`type=dock` は、makeobj（60.12 で確かめた）が `level` を 1 引いて書くので、ゲームでは dat の値より 1 小さくなります。ゲームで `level` 5 にしたいときは、dat に 6 を書きます。
+
 ```
 obj=building
 name=example_pier

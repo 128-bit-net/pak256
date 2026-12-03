@@ -41,7 +41,7 @@ python -X utf8 tools/vehicle_check/rail_run.py --env <検証環境> --save flat_
 - **フォルダに `config/` があるとき**（配布の zip を展開した `pak256/`）は、`config/`・`text/`・`sound/`・`demo.sve` もそのフォルダの物を使う。リポジトリの物は混ぜない。
 - `config/` が無いとき（`build/pak/` の形）は、`config/`・`text/`・`sound/`・`demo/demo.sve` はリポジトリの物を使う。
 - フォルダが無い・直下に `*.pak` が無い・`config/` に `simuconf.tab` が無い・作業フォルダの中にある、のときは、作業フォルダを消す前に止まる。zip のファイルは渡せない（先に展開する）。
-- 受ける道具: `tools/game.py`（起動する呼び出し。`--send`・`--build` とは一緒に使えない）と、`tools/vehicle_check/` の `run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`、`tools/tree_check.py`（`--montage` とは一緒に使えない。#181）。`river_run.py` はゲームを起動しないので受けない（`game.py --interactive --pak <フォルダ>` で開いたゲームに流す）。
+- 受ける道具: `tools/game.py`（起動する呼び出し。`--send`・`--build` とは一緒に使えない）と、`tools/vehicle_check/` の `run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`、`tools/tree_check.py`（`--montage` とは一緒に使えない。#181）。`river_run.py` はゲームを起動しないので受けない（`game.py --interactive --pak <フォルダ>` で開いたゲームに流す）。
 - 自分の道具からは `Game(…, pak_dir=<フォルダ>)`。
 
 ## やること・やらないこと
@@ -309,12 +309,13 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - 確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、窓のチェックを押したことしか確かめていない。
 - 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは `drive_left` だけなので、ほかの設定の誤変更は見ていない。
 - **`--drive` を使うと、起動の中で窓の撮影（`Game.capture`）と `gui.click` が入る。** クリックの後、マウスは窓のあった位置に残る（窓を閉じると、そこは地図の上）。その後の `Game.capture` は、マウスの升の印を消して撮る（下の「マウスの升の印が写らないようにする」）。
-- `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`）も `--drive`・`--lang` を受ける（`freight_run.py`・`wood_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
+- `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`）も `--drive`・`--lang` を受ける（`freight_run.py`・`wood_run.py`・`balance_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
 - `--lang <コード>`・`Game(lang="en")`: 本体の `-lang`（2〜3 文字の英字）。省くと `ja`。`-lang` を付けないと起動の言語選びの画面で止まるので、必ず何かが付く。`en` で起動して、画面の下の状態の帯と窓が英語になることを確かめた。
 - 左側通行（`flat_512_left_v64` のまま）と右側通行（`--drive right`）の両方で、起動して `get_drive_on_left()` が `true`・`false` になること、右から左・左から右へ往復できることをゲームで確かめた（OTRP v64）。
 - `docs/records/` の古いスクリプトは窓の操作を自分で持っている。記録はそのままで、新しいスクリプトは `--drive`・`Game(drive=…)` を使う。
 - **右側通行と升の印は `Game` が行う。記録のスクリプトに写さない**（#305）。設定の窓を開いてチェックの画素を読む手（`open_settings`・`set_right_hand`）と、黄の画素を数えて撮り直す手（`has_yellow`）は、`Game(drive="right")` と `Game.capture` が持つ。写すと、本体の版で窓の位置が変わったとき（`game.DRIVE_BOXES`）に、`game.py` だけを直しても写しが古い位置を読む。
-- 貨物の線路（`vehicle_check/freight_run.py --scene side|lines|mail`）と木材の連鎖（`wood_run.py`）は、この形で組んだ場面。どちらも既定が `--drive right` で、運んだ数と収入は今月 `[0]` と先月 `[1]` の両方を出す（`tools/convoy_stats.py`。月が替わった直後は今月が 0 に戻る）。`--pak` はフォルダだけを受ける。配布の zip は、先に展開してその `pak256/` を渡す（`unzip pak256-<版>.zip -d <展開先>`、または PowerShell の `Expand-Archive`）。
+- 収支の確かめ（`vehicle_check/balance_run.py --scene …`。[balance.md](balance.md) の 3 章）は、1 回の起動で 1 場面を作り、ゲームの年月で区切って 2・3 年目の収支を JSON に書く（約 5 分。ポートを変えれば並べて流せる）。`flat_512_left_v64` は年代設定が無効（`use_timeline` = 0。運賃の基準の速さは本体の固定の値になる）なので、この道具は作業用の写しで有効にしてから読み込む。`tool_step_year` はスクリプトの `command_x(…).work` から呼べないので、`--year` は何も置く前の早送りで年を進める。
+- 貨物の線路（`vehicle_check/freight_run.py --scene side|lines|mail`）と木材の連鎖（`wood_run.py`）は、この形で組んだ場面。どちらも既定が `--drive right` で、運んだ数・収入・費用・利益は今月 `[0]` と先月 `[1]` の両方を出す（`tools/convoy_stats.py`。月が替わった直後は今月が 0 に戻る）。`--pak` はフォルダだけを受ける。配布の zip は、先に展開してその `pak256/` を渡す（`unzip pak256-<版>.zip -d <展開先>`、または PowerShell の `Expand-Archive`）。
 
 ## 気候と月（`Game.climate`・`Game.wait_month`、#109）
 

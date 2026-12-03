@@ -1,4 +1,4 @@
-"""convoy_stats.py（編成の位置と運んだ数の読み）と、貨物・木材の場面の組み立ての検査。ゲームは起動しない。"""
+"""convoy_stats.py（編成の位置と運んだ数・収支の読み）と、貨物・木材の場面の組み立ての検査。ゲームは起動しない。"""
 import os
 import sys
 import unittest
@@ -12,25 +12,26 @@ import wood_run  # noqa: E402
 
 
 class ParseTest(unittest.TestCase):
-    def test_reads_position_load_goods_and_revenue(self):
-        text = "(2) pak256_log_truck|101,130|8|50|12,34|1200,-300;(1) pak256_diesel_loco|99,100|0|0|0,5|0,0;"
+    def test_reads_position_load_goods_and_money(self):
+        text = "(2) pak256_log_truck|101,130|8|50|12,34|1200,-300|-40,-90|1160,-390;(1) pak256_diesel_loco|99,100|0|0|0,5|0,0|0,0|0,0;"
         rows = convoy_stats.parse(text)
         self.assertEqual([c.number for c in rows], [1, 2])
         c = rows[1]
         self.assertEqual((c.x, c.y, c.speed, c.load, c.goods, c.revenue), (101, 130, 8, 50, (12, 34), (1200, -300)))
+        self.assertEqual((c.cost, c.profit), ((-40, -90), (1160, -390)))
 
     def test_goods_keep_this_month_and_last_month(self):
-        c = convoy_stats.parse("(1) a|1,2|0|0|7,9|0,0;")[0]
+        c = convoy_stats.parse("(1) a|1,2|0|0|7,9|0,0|0,0|0,0;")[0]
         self.assertEqual(c.goods, (7, 9))
         self.assertIn("goods=7/9", convoy_stats.describe(c))
 
     def test_missing_value_is_none(self):
-        c = convoy_stats.parse("(1) a|1,2|0|0|ERR|ERR;")[0]
-        self.assertEqual((c.goods, c.revenue), (None, None))
-        self.assertIn("goods=ERR revenue=ERR", convoy_stats.describe(c))
+        c = convoy_stats.parse("(1) a|1,2|0|0|ERR|ERR|ERR|ERR;")[0]
+        self.assertEqual((c.goods, c.revenue, c.cost, c.profit), (None, None, None, None))
+        self.assertIn("goods=ERR revenue=ERR cost=ERR profit=ERR", convoy_stats.describe(c))
 
     def test_name_without_number_is_zero_and_empty_answer_is_empty(self):
-        self.assertEqual(convoy_stats.parse("a|1,2|0|0|0,0|0,0;")[0].number, 0)
+        self.assertEqual(convoy_stats.parse("a|1,2|0|0|0,0|0,0|0,0|0,0;")[0].number, 0)
         self.assertEqual(convoy_stats.parse(""), [])
 
 

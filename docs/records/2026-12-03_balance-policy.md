@@ -89,7 +89,7 @@ pak256 は全部の登場年を 1930 にしたので、**1930 年に、手本の
 | 貨物（7 つ） | `value`・`speed_bonus`・`weight_per_unit`・`catg` は全部 pak128 と同じ（`objects/goods/goods.yaml` と `refs/pak128/factories/goods-128.dat`） |
 | `speedbonus.tab` | 全部 pak128 と同じ |
 | 産業 | 炭鉱・発電所・製材所・家具工場は、生産量・範囲・入出力の容量と割合が pak128 と同じ。植林地は畑（`fields`）が無い分、`productivity` を 20 → 40 にした（[industry.md](../industry.md)）。家具店は入力が家具だけ（pak128 は本と肥料も受ける） |
-| 駅・停留所・港・空港 | 費用と維持費は `level` から本体が出し、同じ `level` なら pak128 と同じ値。pak256 は `level` 2（駅・停留所。容量 64）と 4（港）。pak128 は 1〜9 で、1930 年ごろの駅は 2〜4 |
+| 駅・停留所・港・空港 | 費用と維持費は `level` から本体が出し、同じ `level` なら pak128 と同じ値。pak256 は `level` 2（駅・停留所。容量 64）と 4（港。岸壁はゲームでは 3 だった。[#349 の記録](2026-12-03_industry-station-values.md) の 2 章）。pak128 は 1〜9 で、1930 年ごろの駅は 2〜4 |
 | 信号 | `cost` 500 は pak128 と同じ。`maintenance` は pak256 が書いていない（pak128 は 500） |
 | 滑走路・誘導路 | pak128 の `old_runway`・`old_taxiway` と同じ |
 | `simuconf.tab` | 費用・時間・街の成長・旅客の出方は全部同じ。違うのは道路と川の名前、街の車（`citycar_level`・`default_citycar_life`）、`no_tree_climates`、`signals_on_left` だけ（[config.md](../config.md)） |
