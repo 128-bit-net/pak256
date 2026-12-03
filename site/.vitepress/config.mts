@@ -36,6 +36,7 @@ export default defineConfig({
         items: [
           { text: '車両の大きさ', link: '/spec/vehicle-size' },
           { text: '線路の車両', link: '/spec/vehicle-rail' },
+          { text: '道路と路面軌道', link: '/spec/road' },
           { text: '道路の車両', link: '/spec/vehicle-road' },
           { text: '街の車', link: '/spec/citycar' },
           { text: '歩行者', link: '/spec/pedestrian' },

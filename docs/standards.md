@@ -91,11 +91,13 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 
 決まりはサイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）と [飛行機・空港](https://128-bit-net.github.io/pak256/spec/air)（元は [site/spec/air.md](../site/spec/air.md)）。決めた経緯は [記録](records/2026-11-27_spec-ship-air.md)。仮の物は、船が [vehicles.md](vehicles.md) の「船」（#154）、飛行機が [airport.md](airport.md)（#155）。
 
-### 道路・線路の幅（2026-11-25、ユーザーの決定）
+### 道路・線路の幅（2026-11-25、ユーザーの決定。道路と路面軌道は 2026-12-03 に変えた）
 
-道路・線路の幅は **AMI が決め、pak256 の側は合わせる**。道路の停留所は pak256 の物（[stations.md](stations.md)。AMI の道路 4 種と、線路 4 種の駅の幅は直線で確かめた。[記録](records/2026-11-27_standards-8-2.md)）。線路の駅（`pak256_train_station`）と信号（`pak256_rail_signal`）は pak256 の物で、「線路はタイルの中央を通る」という見立てで置いてある（AMI は駅と信号を作らない。置き換えない）。
+**道路と路面軌道は pak256 が決める**（2026-12-03、ユーザーの決定。判断 73。[#324](https://github.com/128-bit-net/pak256/issues/324)）。道路 2 種（街の道路・街どうしの道路）は **片側 2 車線**: 中央の実線 2 本（±0.15m）、車線の境の破線（3.25m）、路側の白線（6.75m）、路肩（〜8.8m）、街の道路だけ縁石（8.8〜9.0m）。車両は本体が置く外の車線（中心から 4.95m）を走る。路面軌道の軌道敷は 0〜1.6m、架線の柱は 9.4m。数値・セルの中の位置・AMI の今の道路との違いの表は、サイトの [道路と路面軌道](https://128-bit-net.github.io/pak256/spec/road)（元は [site/spec/road.md](../site/spec/road.md)）が本体。比べた 3 つの案・見本・本体の前提は [記録](records/2026-12-03_road-spec.md)。この道路はこれから作り、作るまでは AMI の道路を使う。停留所の位置の合わせ直しは [#334](https://github.com/128-bit-net/pak256/issues/334)。
 
-この AMI の道路・線路は当面の物で、pak256 の規格ができたら pak256 専用の道路・線路を作る（2026-11-26、ユーザー。[roadmap.md](roadmap.md) の「進め方」）。AMI の生活道路は 1 車線が約 9m 相当で車両が細く見える（[記録](records/2026-11-26_scale-check.md)）。
+線路の幅は、線路の規格ができるまで **AMI が決め、pak256 の側は合わせる**（2026-11-25）。道路の停留所は pak256 の物（[stations.md](stations.md)。AMI の道路 4 種と、線路 4 種の駅の幅は直線で確かめた。[記録](records/2026-11-27_standards-8-2.md)）。線路の駅（`pak256_train_station`）と信号（`pak256_rail_signal`）は pak256 の物で、「線路はタイルの中央を通る」という見立てで置いてある（AMI は駅と信号を作らない。置き換えない）。
+
+AMI の線路は当面の物で、線路の規格ができたら pak256 専用の線路を作る（2026-11-26、ユーザー。[roadmap.md](roadmap.md) の「進め方」）。道路を pak256 が決めることにしたのは、AMI の生活道路は 1 車線が約 9m 相当で車両が細く見えるため（[記録](records/2026-11-26_scale-check.md)）。
 
 ### 曲がりでのはみ出し（2026-11-25、ユーザーの決定）
 
