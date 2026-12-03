@@ -4,7 +4,7 @@ pak256 の今の車両・街の車・歩行者・停留所・建物・歩道の�
 本体の置く位置（tools/vehicles.py の lane_point と同じ決まり）に貼って並べる。道路の面は案の数値から平らな色で描いた物で、
 本番の絵ではない（本番は AMI の Blender の道具で描く。判断 68）。
 
-使い方（Pillow が要る）:
+使い方（Pillow と、Windows の書体 meiryo.ttc が要る）:
     python -X utf8 docs/records/2026-12-03_road-spec-screens/compose.py
 
 書き出す物（このスクリプトと同じフォルダ）:
@@ -48,29 +48,29 @@ OPTIONS = {
     "A": dict(
         title="案 A: 2 車線・中央に帯",
         lane=4.95,
-        city=dict(name="街の道路（city_road）", bands=[(0, 3.125, "zebra"), (3.125, 7.2, "asphalt"), (7.2, 7.4, "curb")],
-                  lines=[(3.2, "solid"), (6.7, "solid")], outside="sidewalk"),
-        inter=dict(name="街どうしの道路（intercity_road）", bands=[(0, 2.9, "median"), (2.9, 7.7, "asphalt")],
-                   lines=[(3.2, "solid"), (6.7, "solid")], outside="grass"),
-        tram=3.125, pole=7.9,
+        city=dict(name="街の道路（city_road）", bands=[(0, 3.025, "zebra"), (3.025, 8.6, "asphalt"), (8.6, 8.8, "curb")],
+                  lines=[(3.1, "solid"), (6.8, "solid")], outside="sidewalk"),
+        inter=dict(name="街どうしの道路（intercity_road）", bands=[(0, 2.8, "median"), (2.8, 8.6, "asphalt")],
+                   lines=[(3.1, "solid"), (6.8, "solid")], outside="grass"),
+        tram=3.025, pole=9.2,
     ),
     "B": dict(
         title="案 B: 片側 2 車線",
         lane=4.95,
-        city=dict(name="街の道路（city_road）", bands=[(0, 7.15, "asphalt"), (7.15, 7.35, "curb")],
-                  lines=[(0.15, "solid"), (3.4, "dash"), (6.65, "solid")], outside="sidewalk"),
-        inter=dict(name="街どうしの道路（intercity_road）", bands=[(0, 7.65, "asphalt")],
-                   lines=[(0.15, "solid"), (3.4, "dash"), (6.65, "solid")], outside="grass"),
-        tram=1.6, pole=7.85,
+        city=dict(name="街の道路（city_road）", bands=[(0, 8.6, "asphalt"), (8.6, 8.8, "curb")],
+                  lines=[(0.15, "solid"), (3.25, "dash"), (6.75, "solid")], outside="sidewalk"),
+        inter=dict(name="街どうしの道路（intercity_road）", bands=[(0, 8.6, "asphalt")],
+                   lines=[(0.15, "solid"), (3.25, "dash"), (6.75, "solid")], outside="grass"),
+        tram=1.6, pole=9.2,
     ),
     "C": dict(
         title="案 C: 実物の幅の 2 車線（車両の位置を内へ寄せる）",
         lane=1.65,
-        city=dict(name="街の道路（city_road）", bands=[(0, 4.05, "asphalt"), (4.05, 4.25, "curb")],
+        city=dict(name="街の道路（city_road）", bands=[(0, 4.3, "asphalt"), (4.3, 4.5, "curb")],
                   lines=[(0.0, "center"), (3.3, "solid")], outside="sidewalk"),
         inter=dict(name="街どうしの道路（intercity_road）", bands=[(0, 4.3, "asphalt")],
                    lines=[(0.0, "centerdash"), (3.3, "solid")], outside="grass"),
-        tram=1.6, pole=4.75,
+        tram=1.6, pole=5.0,
     ),
 }
 LINE_W = 0.15
@@ -319,7 +319,7 @@ S = 30  # 1m の px
 
 def section_row(opt, which, tram=False):
     prof = opt[which]
-    W, H = 27 * S + 120, 250
+    W, H = 27 * S + 120, 285
     im = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(im)
     cx, gy = W // 2, 170
@@ -350,6 +350,9 @@ def section_row(opt, which, tram=False):
     lane = opt["lane"]
     d.rectangle([X(lane - 1.55), gy - 4.2 * S / 2, X(lane + 1.55), gy], outline=(200, 60, 50), width=2)
     d.text((X(lane) - 14, gy - 4.2 * S / 2 - 18), "バス", font=FS, fill=(200, 60, 50))
+    # 追い越されるときの位置（本体は追い越しのずれの 1/5 だけ外へ寄せる。ずれは既定で車線の中心の 2 倍）
+    lo = lane + 2 * lane / 5
+    d.rectangle([X(lo - 1.55), gy - 4.2 * S / 2 + 8, X(lo + 1.55), gy], outline=(235, 160, 150), width=1)
     d.rectangle([X(-lane - 1.8), gy - 3.5 * S / 2, X(-lane + 1.8), gy], outline=(200, 60, 50), width=2)
     d.text((X(-lane) - 20, gy - 3.5 * S / 2 - 18), "郵便車", font=FS, fill=(200, 60, 50))
     if tram:
@@ -366,14 +369,14 @@ def section_row(opt, which, tram=False):
             d.line([(X(c), gy), (X(c), gy - 2.7 * S / 2)], fill=(60, 140, 60), width=3)
     # 寸法
     marks = sorted({0.0, HALF} | {abs(u) for u, _ in prof["lines"]} | {b[1] for b in prof["bands"]})
-    for i, m in enumerate(marks):  # 右の側に、近い数が重ならないよう上下に互い違いに書く
-        dy = (i % 2) * 15
+    for i, m in enumerate(marks):  # 右の側に、近い数が重ならないよう上下に 3 段に分けて書く
+        dy = (i % 3) * 15
         d.line([(X(m), gy + 12), (X(m), gy + 22 + dy)], fill=(0, 0, 0))
         d.text((X(m) - 6, gy + 22 + dy), f"{m:g}", font=FS, fill=(0, 0, 0))
     d.line([(X(-lane), gy + 12), (X(-lane), gy + 26)], fill=(200, 60, 50))  # 車線の中心は左の側に書く
     d.text((X(-lane) - 30, gy + 26), f"-{lane:g}", font=FS, fill=(200, 60, 50))
     d.text((8, 8), prof["name"] + ("＋路面軌道" if tram else ""), font=F, fill=(0, 0, 0))
-    d.text((8, H - 22), "縦は 1/2 に縮めた。緑の縦線は歩行者（今の offset 12〜24）、赤い枠は車両の画面の大きさ、赤い目盛りは本体が車両を置く車線の中心",
+    d.text((8, H - 22), "縦は 1/2 に縮めた。緑の縦線は歩行者（今の offset 12〜24）、赤い枠は車両、赤い目盛りは車線の中心、薄い赤の枠は追い越されるバス",
            font=FS, fill=(90, 90, 90))
     return im
 
