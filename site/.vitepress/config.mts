@@ -38,6 +38,7 @@ export default defineConfig({
           { text: '線路の車両', link: '/spec/vehicle-rail' },
           { text: '道路と路面軌道', link: '/spec/road' },
           { text: '線路・架線・踏切', link: '/spec/rail' },
+          { text: '高架・橋・トンネル・坂', link: '/spec/elevated' },
           { text: '道路の車両', link: '/spec/vehicle-road' },
           { text: '街の車', link: '/spec/citycar' },
           { text: '歩行者', link: '/spec/pedestrian' },
