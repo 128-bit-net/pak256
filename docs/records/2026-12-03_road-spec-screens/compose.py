@@ -172,9 +172,6 @@ def draw_road(cv, prof, along0, along1, axis, k=1.0, tram=None, origin=(0.0, 0.0
                 e = u1 * side
                 a, b = (e - 0.15, e) if side > 0 else (e, e + 0.15)
                 cv.poly(P(band_poly(along0, along1, a, b, axis, k)), CURB)
-    # 軌道敷（白線の上に重ねる。案 A は中央の帯をそのまま軌道敷にする）
-    if tram:
-        cv.poly(P(band_poly(along0, along1, -tram, tram, axis, k)), TRAMBED)
     # 白線
     for u, kind in prof["lines"]:
         for side in ((1, -1) if u > 0 else (1,)):
@@ -184,13 +181,15 @@ def draw_road(cv, prof, along0, along1, axis, k=1.0, tram=None, origin=(0.0, 0.0
                 L = (along1 - along0)
                 period = 6.6 / TILE_M  # 線 3.3m・すき間 3.3m（1 タイルに 4 本。site/spec/road.md）
                 segs = []
-                t = along0
+                t = along0 + period * 0.25  # タイルの辺がすき間の中ほど（AMI の tile_dashes と同じ位相）。along0 はタイルの辺
                 while t < along1:
                     segs.append((t, min(t + period * 0.5, along1)))
                     t += period
             for s0, s1 in segs:
                 cv.poly(P(band_poly(s0, s1, c - LINE_W / 2, c + LINE_W / 2, axis, k)), LINE)
+    # 軌道敷（路面軌道の絵は道路の上に重なり、軌道敷の中の白線を隠す。案 A は中央の帯をそのまま軌道敷にする）
     if tram:
+        cv.poly(P(band_poly(along0, along1, -tram, tram, axis, k)), TRAMBED)
         for g in (-GAUGE_HALF, GAUGE_HALF):
             cv.poly(P(band_poly(along0, along1, g - 0.05, g + 0.05, axis, k)), RAIL)
 
@@ -346,6 +345,8 @@ def section_row(opt, which, tram=False):
             d.rectangle([X(g) - 2, gy - 3, X(g) + 2, gy], fill=RAIL)
     for u, kind in prof["lines"]:
         for c in ((u, -u) if u > 0 else (u,)):
+            if tram and abs(c) < opt["tram"]:
+                continue  # 軌道敷の中の白線は路面軌道の絵に隠れる
             d.rectangle([X(c - LINE_W / 2) - 1, gy - 2, X(c + LINE_W / 2) + 1, gy], fill=LINE, outline=(120, 120, 120))
     # 車両（画面の大きさの幅・高さ。バス 3.1×4.2m、郵便のトラック 3.6×3.5m）。手前の車線にバス、反対に郵便のトラック
     lane = opt["lane"]
