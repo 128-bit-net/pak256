@@ -2,3 +2,4 @@
 # 1 行に 1 つ「種類 名前 # 理由」。種類と名前は makeobj list の表のとおり。理由は省けない。
 # 例（先頭の # を外して書く）:
 # vehicle pak256_old_bus # pak256_bus に作り直した（#123）
+vehicle pak256_ferry # 試し（#313）。マージしない
