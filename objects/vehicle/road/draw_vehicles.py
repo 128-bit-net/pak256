@@ -114,8 +114,8 @@ VEHICLES = [
         "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",  # standards: docs/standards.md の 4 章の表の行（表には書き出さない）
         # 手本は pak128 の S_Kroytor_Ikarus-260（49,11,12）と Man_Lions_City（51,11,12）の平均の 2 倍
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
-        "freight": "Passagiere", "payload": 70, "power": 205, "speed": 60, "gear": 80,
-        "weight": 11, "sound": "pak256_bus.wav", "cost": 661000, "runningcost": 39, "intro_year": 1930,
+        "freight": "Passagiere", "payload": 69, "power": 64, "speed": 40, "gear": 95,
+        "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930,
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
     },
     {
@@ -123,8 +123,8 @@ VEHICLES = [
         "real_length_m": 7.0, "width_m": 2.2, "standards": "郵便のトラック",
         # 手本は pak128 の Mail_Truck_2（34,12,11）の 2 倍
         "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
-        "freight": "Post", "payload": 44, "power": 77, "speed": 60, "gear": 80,
-        "weight": 5, "sound": "pak256_truck.wav", "cost": 863000, "runningcost": 38, "intro_year": 1930,
+        "freight": "Post", "payload": 30, "power": 55, "speed": 45, "gear": 50,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1930,
         "parts": [
             (0.0, 0.3, 2.3, (190, 52, 44), None, "cab"),  # 運転席
             (0.3, 1.0, 3.0, (200, 62, 52), (236, 220, 120), "van"),  # 荷台の箱
@@ -135,9 +135,9 @@ VEHICLES = [
         "real_length_m": COAL_REAL_LENGTH_M, "width_m": COAL_WIDTH_M, "standards": "石炭のトラック",
         # 手本は pak128 の Bulk_Truck_2（43,11,14）の 2 倍
         "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
-        "freight": "Kohle", "payload": 12, "power": 95, "speed": 55, "gear": 90,
-        "weight": 8, "sound": "pak256_truck.wav", "cost": 384000, "runningcost": 24, "intro_year": 1930,
-        "note": "値は pak128 の石炭のトラック（Bulk_Truck_2）に合わせた（docs/vehicles.md の表）。登場年だけ見本のバスと同じ 1930。",
+        "freight": "Kohle", "payload": 6, "power": 30, "speed": 42, "gear": 80,
+        "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1930,
+        "note": "値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": (PARTS_EMPTY, PARTS_LOADED),  # 0 行 = 空、1 行 = 積んだ（freightimage）
     },
     {
@@ -145,9 +145,9 @@ VEHICLES = [
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "長物用のトラック",
         # 手本は pak128 の Planck_Truck_0（43,12,…）の 2 倍
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
-        "freight": "Holz", "payload": 18, "power": 169, "speed": 60, "gear": 80,
-        "weight": 6, "sound": "pak256_truck.wav", "cost": 1051000, "runningcost": 46, "intro_year": 1930,
-        "note": "値は pak128 の Planck_Truck_0 に合わせた（速さと登場年だけ郵便のトラックと同じ。docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
+        "freight": "Holz", "payload": 9, "power": 45, "speed": 50, "gear": 100,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 364000, "runningcost": 23, "intro_year": 1930,
+        "note": "値は pak128 の Wood_Truck_1 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
         "boxes_rows": LOG_ROWS,
         "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
     },
@@ -156,9 +156,9 @@ VEHICLES = [
         "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5, "standards": "混載用のトラック",
         # 手本は pak128 の Goods_Truck_0（47,15,16）の 2 倍（幅は郵便のトラックと同じ 24px に絞った）
         "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": MIX_SCALE,
-        "freight": "Moebel", "payload": 18, "power": 200, "speed": 60, "gear": 50,
-        "weight": 7, "sound": "pak256_truck.wav", "cost": 1651000, "runningcost": 58, "intro_year": 1930,
-        "note": "値は pak128 の Goods_Truck_0 に合わせた（速さと登場年だけ郵便のトラックと同じ。docs/vehicles.md の表）。",
+        "freight": "Moebel", "payload": 8, "power": 35, "speed": 45, "gear": 70,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1930,
+        "note": "値は pak128 の Goods_Truck_5 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": MIX_ROWS,
     },
 ]

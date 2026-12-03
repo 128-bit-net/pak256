@@ -6,17 +6,18 @@ name: pak256_ferry
 copyright: pak256.LongScale チーム
 waytype: water
 freight: Passagiere
-payload: 300
+payload: 310
 engine_type: diesel
 sound: pak256_ship.wav  # 停留所から発車するときの音（docs/sound.md）
 smoke: pak256_smoke_ship  # 加速中に出る（objects/smoke/。docs/smoke.md）
-power: 2400
-speed: 37
-gear: 100
+power: 510
+speed: 26
+gear: 200
 intro_year: 1930
-cost: 800000
-runningcost: 915
-weight: 70
+cost: 1507848
+runningcost: 892
+weight: 345
+fixed_cost: 200
 length: 18
 cell_size: 512
 emptyimage:       # 向きごとの絵

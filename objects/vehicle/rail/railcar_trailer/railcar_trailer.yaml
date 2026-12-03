@@ -7,14 +7,14 @@ copyright: pak256.LongScale チーム
 waytype: track
 cell_size: 512
 freight: Passagiere
-payload: 80
+payload: 70
 power: 0
-speed: 90
+speed: 82
 gear: 100
 intro_year: 1930
-cost: 1894000
-runningcost: 28
-weight: 17
+cost: 2582000
+runningcost: 43
+weight: 23
 length: 12
 constraint:
   prev:

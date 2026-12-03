@@ -1,21 +1,21 @@
 # 混載用のトラック（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
 # 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 8（docs/standards.md の 4 章）。
-# 値は pak128 の Goods_Truck_0 に合わせた（速さと登場年だけ郵便のトラックと同じ。docs/vehicles.md の表）。
+# 値は pak128 の Goods_Truck_5 に合わせた（docs/vehicles.md の表）。
 obj: vehicle
 name: pak256_furniture_truck
 copyright: pak256.LongScale チーム
 waytype: road
 freight: Moebel
-payload: 18
+payload: 8
 engine_type: diesel
 sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.md）
-power: 200
-speed: 60
-gear: 50
+power: 35
+speed: 45
+gear: 70
 intro_year: 1930
-cost: 1651000
-runningcost: 58
-weight: 7
+cost: 415000
+runningcost: 30
+weight: 3
 length: 8
 emptyimage:       # 向きごとの絵（0 行 = 空）
   s: furniture_truck.0.0

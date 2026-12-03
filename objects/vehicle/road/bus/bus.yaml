@@ -5,16 +5,16 @@ name: pak256_bus
 copyright: pak256.LongScale チーム
 waytype: road
 freight: Passagiere
-payload: 70
+payload: 69
 engine_type: diesel
 sound: pak256_bus.wav  # 停留所から発車するときの音（docs/sound.md）
-power: 205
-speed: 60
-gear: 80
+power: 64
+speed: 40
+gear: 95
 intro_year: 1930
-cost: 661000
-runningcost: 39
-weight: 11
+cost: 984000
+runningcost: 90
+weight: 15
 length: 9
 emptyimage:       # 向きごとの絵
   s: bus.0.0

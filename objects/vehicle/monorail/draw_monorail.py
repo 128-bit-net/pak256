@@ -44,8 +44,8 @@ VEHICLES = [
     {
         "name": "pak256_monorail", "dir": "monorail", "stem": "monorail", "title": "モノレール",
         "real_length_m": 15.0,
-        "payload": 82, "power": 330, "speed": 100, "gear": 80, "weight": 18,
-        "cost": 482000, "runningcost": 29, "intro_year": 1930,
+        "payload": 65, "power": 60, "speed": 50, "gear": 150, "weight": 13,
+        "cost": 193000, "runningcost": 19, "intro_year": 1930,
         "body": (232, 232, 228), "band": (44, 96, 168),
     },
 ]
