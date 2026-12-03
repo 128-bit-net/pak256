@@ -1,6 +1,6 @@
 # 値の釣り合いの方針の案（2026-12-03）
 
-[#346](https://github.com/128-bit-net/pak256/issues/346)。今の pak256 の値を pak128 と物の種類ごとに比べ、何を基準にそろえるかの案を 3 つ出した。**どの案にするかはユーザーが決める**（`check:user`）。決まった方針は [balance.md](../balance.md) に書き、値を直すのは [#347](https://github.com/128-bit-net/pak256/issues/347)〜[#349](https://github.com/128-bit-net/pak256/issues/349)。この記録では値を変えていない。
+[#346](https://github.com/128-bit-net/pak256/issues/346)。今の pak256 の値を pak128 と物の種類ごとに比べ、何を基準にそろえるかの案を 3 つ出した。**ユーザーは案 A（手本の無い種類は案 C で補う）を選んだ**（2026-12-03、判断 82）。決まった方針は [balance.md](../balance.md) に書き、値を直すのは [#347](https://github.com/128-bit-net/pak256/issues/347)〜[#349](https://github.com/128-bit-net/pak256/issues/349)。この記録では値を変えていない。
 
 本体が値をどう換算するか（運賃・速さ・走る費用・維持費・ホームの長さ）は [balance.md](../balance.md) の 2 章にまとめた。要点は、**縮尺（1 タイル = 26.4m）が遊びの値に届くのは車両の `length` だけ**で、運賃・速さ・走る費用はタイルで数えるので pak128 と同じに効くこと。
 
