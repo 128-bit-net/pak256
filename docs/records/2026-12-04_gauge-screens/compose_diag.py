@@ -27,12 +27,13 @@ _spec.loader.exec_module(R)
 T = R.TILE_M  # 26.4m
 S2 = math.sqrt(2)
 # 東西の直線で、線路の中心から南へ 1m ずらすと、画面の縦の px で 4.85（1px ≒ 0.206m。#325 の記録）
-PX_PER_M_STRAIGHT = 128 / T  # = 4.85（縦の 64/T と、横の 128/T の半分）
+PX_PER_M_STRAIGHT = 128 / T  # = 4.85（同じ x で比べた縦の間隔）
 STEP = 3 / PX_PER_M_STRAIGHT  # 差: 等倍の縦で 3px（片側 1.5px）= 0.619m
 GAUGE = {"std": 1.5, "narrow": 1.5 - STEP, "broad": 1.5 + STEP}
 DIAG = 1 / S2  # 斜めの軌間の倍率（AMI の判断 237）
 COL = {"narrow": (40, 70, 200), "std": R.RAIL, "broad": (170, 40, 40)}
 WHEEL = (255, 140, 0)
+WHEEL_FULL = (0, 190, 210)
 BED_HALF = 1.8  # 道床の上面の半幅（線路の決まり）。下の道の軌間に合わせて広げる
 
 
@@ -79,14 +80,14 @@ def inside(p, tiles):
     return any(abs(p[0] - tx) <= 0.5 and abs(p[1] - ty) <= 0.5 for tx, ty in tiles)
 
 
-def offset_pt(piece, s, u_m):
+def offset_pt(piece, s, u_m, scale=None):
     (cx, cy), (tx, ty) = piece["fn"](s)
     rx, ry = -ty, tx  # 右の向き
     if "radial" in piece:  # 曲がりは中心から外へ（右が外）
         ox, oy = piece["radial"]
         d = math.hypot(cx - ox, cy - oy)
         rx, ry = (cx - ox) / d, (cy - oy) / d
-    k = mt(u_m * piece["scale"])
+    k = mt(u_m * (piece["scale"] if scale is None else scale))
     return (cx + rx * k, cy + ry * k)
 
 
@@ -95,8 +96,8 @@ def samples(piece, n=400):
     return [a + (b - a) * i / n for i in range(n + 1)]
 
 
-def line(cv, piece, u_m, col, width=1):
-    pts = [offset_pt(piece, s, u_m) for s in samples(piece)]
+def line(cv, piece, u_m, col, width=1, scale=None):
+    pts = [offset_pt(piece, s, u_m, scale) for s in samples(piece)]
     for p, q in zip(pts, pts[1:]):
         if inside(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), piece["tiles"]):
             cv.d.line([cv.pt(*p), cv.pt(*q)], fill=col, width=width)
@@ -117,7 +118,11 @@ def draw(cv, pieces, base, over, form):
     for p in pieces:
         bed(cv, p, BED_HALF * max(1.0, gb / 1.5))
     # 標準軌の車両の車輪の線（本体は線路の中心を走らせる）。レールより先に描くので、レールと重なる所は隠れ、
-    # 橙が見える所が、車輪とレールの食い違い
+    # 色が見える所が、車輪とレールの食い違い。斜めの車両の絵の車輪が 1/√2 に縮むかは確かめていないので、
+    # 縮まないとき（水色）と縮むとき（橙）の両方を描く。直線・曲がりでは同じ所に重なり、橙だけが見える
+    for p in pieces:
+        for u in (-go / 2, go / 2):
+            line(cv, p, u, WHEEL_FULL, scale=1.0)
     for p in pieces:
         for u in (-go / 2, go / 2):
             line(cv, p, u, WHEEL)
@@ -141,7 +146,7 @@ def grass(cv, xs, ys):
 def panel(label, pieces, base, over, form, joint, inner):
     """等倍の切り抜き（中ほど）と、つなぎ目・内側の 8 倍。"""
     cv = R.Canvas(1000, 700, 380, 360)
-    grass(cv, range(-2, 6), range(-4, 2))
+    grass(cv, range(-2, 6), range(-4, 5))
     draw(cv, pieces, base, over, form)
     jx, jy = cv.pt(*joint)
     one = cv.im.crop((int(jx - 200), int(jy - 110), int(jx + 200), int(jy + 70)))
@@ -167,12 +172,12 @@ def panel(label, pieces, base, over, form, joint, inner):
 
 def stack(panels, title, note):
     w = max(p.width for p in panels)
-    h = sum(p.height for p in panels) + 80
+    h = sum(p.height for p in panels) + 100
     out = Image.new("RGB", (w, h), (255, 255, 255))
     d = ImageDraw.Draw(out)
     d.text((12, 8), title, font=R.FB, fill=(0, 0, 0))
     d.text((12, 44), note, font=R.FS, fill=(0, 0, 0))
-    y = 80
+    y = 100
     for p in panels:
         out.paste(p, (0, y))
         d.line([(0, y), (w, y)], fill=(200, 200, 200))
@@ -181,7 +186,8 @@ def stack(panels, title, note):
 
 
 NAME = {"narrow": "狭軌", "broad": "広軌"}
-NOTE = "黒 = 標準軌（重ねる路面軌道の扱いの道）、青 = 狭軌、赤 = 広軌（下の道。線路の中心に置く）。橙 = 標準軌の車両の車輪の線（本体は線路の中心を走らせる。見えている所が、レールとの食い違い）。マゼンタの枠 = 8 倍の所"
+NOTE = ("黒 =標準軌（重ねる路面軌道の扱いの道）、青 = 狭軌、赤 = 広軌（下の道。線路の中心に置く）。\n"
+        "橙・水色 = 標準軌の車両の車輪の線（本体は線路の中心を走らせる。見えている所が食い違い。斜めで、橙は車輪も 1/√2 に縮むとき、水色は縮まないとき）。マゼンタの枠 = 8 倍の所")
 
 
 def rows(pieces, joint, inner, shape):
