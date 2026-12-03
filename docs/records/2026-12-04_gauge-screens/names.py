@@ -1,4 +1,4 @@
-"""#360 本体の ja.tab から「リニア」「ナロー」を含む訳を集め、置き換えた行を pak の ja.tab の写しに足す。
+"""#360（MIT License） 本体の ja.tab から「リニア」「ナロー」を含む訳を集め、置き換えた行を pak の ja.tab の写しに足す。
 使い方: python -X utf8 names.py <本体の ja.tab> <元の pak の ja.tab> <書く ja.tab> <一覧の出力>
 """
 import sys

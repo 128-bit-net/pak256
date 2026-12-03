@@ -1,4 +1,4 @@
-// 止め合いの切り分け（#360）。gauge360.sve を開いたゲームに --send-file で流す。
+// 止め合いの切り分け（#360）。gauge360.sve を開いたゲームに --send-file で流す。 MIT License。
 // 駅を置く前の重ねた区間の道と、編成の状態を読む。
 local s = "";
 for (local x = 61; x <= 73; x++) {
