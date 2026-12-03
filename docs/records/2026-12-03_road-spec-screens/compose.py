@@ -10,6 +10,7 @@ pak256 の今の車両・街の車・歩行者・停留所・建物・歩道の�
 書き出す物（このスクリプトと同じフォルダ）:
     section.png        3 つの案の断面（街の道路・街どうしの道路）。数値は m（道路の中心から）
     iso_<案>.png       案ごとの画面の見本（街の道路・街どうしの道路・路面軌道を重ねた街の道路・斜め）
+    site/public/spec/road-section.png・road-tram.png   決まった案 B の断面と路面軌道の拡大（サイトの「道路と路面軌道」）
 """
 import math
 import os
@@ -181,7 +182,7 @@ def draw_road(cv, prof, along0, along1, axis, k=1.0, tram=None, origin=(0.0, 0.0
             segs = [(along0, along1)]
             if kind in ("dash", "centerdash"):
                 L = (along1 - along0)
-                period = 8.0 / TILE_M
+                period = 6.6 / TILE_M  # 線 3.3m・すき間 3.3m（1 タイルに 4 本。site/spec/road.md）
                 segs = []
                 t = along0
                 while t < along1:
@@ -397,8 +398,26 @@ def section_sheet():
     out.save(os.path.join(HERE, "section.png"))
 
 
+def site_images(key="B"):
+    """決まった案（2026-12-03、案 B）の断面と路面軌道の拡大を、サイトの site/public/spec/ に書く。"""
+    opt = OPTIONS[key]
+    out_dir = os.path.join(ROOT, "site", "public", "spec")
+    rows = [section_row(opt, "city"), section_row(opt, "inter"), section_row(opt, "city", tram=True)]
+    sec = Image.new("RGB", (rows[0].width, sum(r.height for r in rows)), (255, 255, 255))
+    y = 0
+    for r in rows:
+        sec.paste(r, (0, y))
+        y += r.height
+    sec.save(os.path.join(out_dir, "road-section.png"))
+    tram_panel = panel_straight(opt, "city", tram=True)
+    cx, cy = 300 + 128 * 2 - 40, 300 + 64 * 2 - 40
+    tram_panel.crop((cx - 287, cy - 150, cx + 287, cy + 150)).resize((1148, 600), Image.NEAREST) \
+        .convert("RGB").save(os.path.join(out_dir, "road-tram.png"))
+
+
 if __name__ == "__main__":
     section_sheet()
     for k in OPTIONS:
         iso_sheet(k)
+    site_images()
     print("ok")
