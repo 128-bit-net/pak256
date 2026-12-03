@@ -16,6 +16,7 @@
         決まった案（運河 B・モノレール A・車庫 A。判断 76〜78）の絵（サイトの「運河・モノレール・車庫」）
 """
 import os
+import re
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -209,7 +210,12 @@ def wrap(d, s, width):
     return out + [cur]
 
 
+SITE = False  # True のとき、題の「案 X: 」を外す（サイトの絵）
+
+
 def sheet(title, panels, head=44):
+    if SITE:
+        title = re.sub(r"^案 [A-C]: ", "", title)
     w = sum(im.width for im in panels)
     h = max(im.height for im in panels) + head
     out = Image.new("RGB", (w, h), WHITE)
@@ -560,6 +566,8 @@ def main():
         path = os.path.join(HERE, name)
         im.save(path)
         print(path, im.size)
+    global SITE
+    SITE = True
     site = os.path.join(HERE, "..", "..", "..", "site", "public", "spec")
     for name, fn, key in (("canal-section.png", canal_sheet, "B"), ("monorail-section.png", mono_sheet, "A"),
                           ("depot-entrance.png", depot_sheet, "A")):
