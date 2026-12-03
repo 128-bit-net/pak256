@@ -6,17 +6,17 @@ name: pak256_cargo_ship
 copyright: pak256.LongScale チーム
 waytype: water
 freight: Kohle
-payload: 165
+payload: 200
 engine_type: diesel
 sound: pak256_ship.wav  # 停留所から発車するときの音（docs/sound.md）
 smoke: pak256_smoke_ship  # 加速中に出る（objects/smoke/。docs/smoke.md）
-power: 1050
-speed: 25
+power: 3800
+speed: 20
 gear: 100
 intro_year: 1930
-cost: 2101315
-runningcost: 573
-weight: 122
+cost: 3438700
+runningcost: 764
+weight: 680
 length: 22
 cell_size: 512
 emptyimage:       # 向きごとの絵（0 行 = 空）

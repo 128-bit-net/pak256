@@ -42,8 +42,8 @@ VEHICLES = [
     {
         "name": "pak256_ferry", "dir": "ferry", "stem": "ferry", "title": "旅客船",
         "real_length_m": 30.0, "width_m": 7.0,
-        "freight": "Passagiere", "payload": 300, "power": 2400, "speed": 37, "gear": 100,
-        "weight": 70, "cost": 800000, "runningcost": 915, "intro_year": 1930,
+        "freight": "Passagiere", "payload": 310, "power": 510, "speed": 26, "gear": 200,
+        "weight": 345, "cost": 1507848, "runningcost": 892, "fixed_cost": 200, "intro_year": 1930,
         "hull_z": 1.6, "hull": (44, 84, 140), "stripe": (206, 70, 52),
         "house": [
             (0.30, 0.86, 0.80, 1.6, 4.0, WHITE, (190, 192, 186), True),
@@ -54,8 +54,8 @@ VEHICLES = [
     {
         "name": "pak256_cargo_ship", "dir": "cargo_ship", "stem": "cargo_ship", "title": "貨物船",
         "real_length_m": 36.0, "width_m": 8.0,
-        "freight": "Kohle", "payload": 165, "power": 1050, "speed": 25, "gear": 100,
-        "weight": 122, "cost": 2101315, "runningcost": 573, "intro_year": 1930,
+        "freight": "Kohle", "payload": 200, "power": 3800, "speed": 20, "gear": 100,
+        "weight": 680, "cost": 3438700, "runningcost": 764, "intro_year": 1930,
         "hull_z": 1.8, "hull": (86, 48, 44), "stripe": (40, 40, 44),
         "hold": (0.16, 0.72, 0.74),  # (始め, 終わり, 幅の割合)。積んだ絵は石炭の山
         "house": [
@@ -228,6 +228,7 @@ def yaml_lines(spec):
         f"cost: {spec['cost']}",
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",
+        *([f"fixed_cost: {spec['fixed_cost']}"] if "fixed_cost" in spec else []),
         f"length: {length}",
         "cell_size: 512",
         "emptyimage:       # 向きごとの絵" + ("（0 行 = 空）" if spec.get("freight_image") else ""),

@@ -6,16 +6,16 @@ name: pak256_monorail
 copyright: pak256.LongScale チーム
 waytype: monorail_track
 freight: Passagiere
-payload: 82
+payload: 65
 engine_type: diesel
 sound: pak256_monorail.wav  # 停留所から発車するときの音（docs/sound.md）
-power: 330
-speed: 100
-gear: 80
+power: 60
+speed: 50
+gear: 150
 intro_year: 1930
-cost: 482000
-runningcost: 29
-weight: 18
+cost: 193000
+runningcost: 19
+weight: 13
 length: 9
 emptyimage:       # 向きごとの絵
   s: monorail.0.0

@@ -98,7 +98,7 @@ MIX_ROWS = (
                  (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.1, dv.MIX_LOAD[2][5], "load")),
 )
 
-# 車両の表。値は pak128 の気動車（Haru_VT98 とその付随車）の機能上の数値に合わせた（docs/vehicles.md の表）。
+# 車両の表。値は pak128 の同じ時代の手本の機能上の数値に合わせた（手本の名前は docs/vehicles.md の表）。
 # 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
 # - engine_type / sound / smoke: 動力のある車両だけに書く（無ければ dat にも書かない）。音と煙の名前は objects/smoke/・sound/ にあるもの。
@@ -118,16 +118,16 @@ VEHICLES = [
         "name": "pak256_railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
-        "payload": 80, "power": 220, "speed": 90, "gear": 100, "weight": 21,
-        "cost": 8959000, "runningcost": 221, "intro_year": 1930,
+        "payload": 52, "power": 181, "speed": 60, "gear": 110, "weight": 23,
+        "cost": 4468000, "runningcost": 166, "intro_year": 1930,
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
     },
     {
         "name": "pak256_railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van"],
-        "payload": 80, "power": 0, "speed": 90, "gear": 100, "weight": 17,
-        "cost": 1894000, "runningcost": 28, "intro_year": 1930,
+        "payload": 70, "power": 0, "speed": 82, "gear": 100, "weight": 23,
+        "cost": 2582000, "runningcost": 43, "intro_year": 1930,
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
     },
     # 以下は #250。値は pak128 の同じ種類の手本（docs/vehicles.md の表）の機能上の数値。手本の大きさは docs/standards.md の 4 章。
@@ -136,8 +136,8 @@ VEHICLES = [
         "real_length_m": 13.2, "standards": "ディーゼル機関車",
         "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
-        "payload": 0, "power": 2060, "speed": 120, "gear": 100, "weight": 80,
-        "cost": 52555000, "runningcost": 264, "intro_year": 1930,
+        "payload": 0, "power": 1000, "speed": 90, "gear": 100, "weight": 89,
+        "cost": 26248000, "runningcost": 176, "intro_year": 1930,
         "body": (64, 88, 120), "band": (44, 44, 52), "cab": True,
     },
     {
@@ -155,8 +155,8 @@ VEHICLES = [
         "width_m": 2.6, "height_m": COAL_TOP, "floor_m": _CZ, "bogie_width_m": 2.0,
         "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS,
         "constraint_prev": ["pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"],
-        "payload": 23, "power": 0, "speed": 75, "gear": 100, "weight": 14,
-        "cost": 522000, "runningcost": 9, "intro_year": 1930,
+        "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
+        "cost": 350000, "runningcost": 10, "intro_year": 1930,
     },
     {
         "name": "pak256_log_wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "長物用の貨車", "style": "wagon",

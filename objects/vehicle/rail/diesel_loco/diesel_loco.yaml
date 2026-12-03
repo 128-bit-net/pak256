@@ -11,13 +11,13 @@ payload: 0
 engine_type: diesel
 sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）
 smoke: pak256_smoke_diesel  # 加速中に出る（objects/smoke/。docs/smoke.md）
-power: 2060
-speed: 120
+power: 1000
+speed: 90
 gear: 100
 intro_year: 1930
-cost: 52555000
-runningcost: 264
-weight: 80
+cost: 26248000
+runningcost: 176
+weight: 89
 length: 8
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "diesel_loco.0.0,-128,-128"

@@ -1,21 +1,21 @@
 # 石炭のトラック（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
 # 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 8（docs/standards.md の 4 章）。
-# 値は pak128 の石炭のトラック（Bulk_Truck_2）に合わせた（docs/vehicles.md の表）。登場年だけ見本のバスと同じ 1930。
+# 値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。
 obj: vehicle
 name: pak256_coal_truck
 copyright: pak256.LongScale チーム
 waytype: road
 freight: Kohle
-payload: 12
+payload: 6
 engine_type: diesel
 sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.md）
-power: 95
-speed: 55
-gear: 90
+power: 30
+speed: 42
+gear: 80
 intro_year: 1930
-cost: 384000
-runningcost: 24
-weight: 8
+cost: 157000
+runningcost: 12
+weight: 2
 length: 8
 emptyimage:       # 向きごとの絵（0 行 = 空）
   s: coal_truck.0.0
