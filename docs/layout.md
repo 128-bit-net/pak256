@@ -227,10 +227,10 @@ python -X utf8 tools/ami_way.py dat                         # dat だけを書�
 
 ```
 python -X utf8 tools/build.py
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port <ポート> --drive right --extra-pak build/pak_infra/road.pak256_road_trial.pak --script <道を敷く Squirrel> --capture <撮る PNG>
+python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port <ポート> --drive right --extra-pak build/pak_infra/road.pak256_road_trial.pak --script tools/infra_road.nut --capture <撮る PNG>
 ```
 
-道は `command_x(tool_build_way)` に名前を渡して敷く（`Game.road(…, way="pak256_road_trial")`）。
+`build/pak/` に AMI の pak も要る（`--no-ami` で組まない）。`tools/infra_road.nut` は、仮の道路と AMI の生活道路を同じ形で並べて敷く。自分の道具からは `Game.road(…, way="pak256_road_trial")` で敷ける。
 
 今の形で未対応のもの:
 

@@ -1,7 +1,7 @@
 # pak256_road_trial: tools/ami_way.py が way.json と AMI の道具（ami_road_local の並び）から書き出す。手で直さない
 obj=way
 name=pak256_road_trial
-copyright=pak256.LongScale チーム
+copyright=128na（AMI） / 改変: pak256.LongScale チーム
 cell_size=512
 intro_year=1900
 intro_month=1

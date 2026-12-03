@@ -35,7 +35,7 @@ REF_RE = re.compile(r"=(?:> )?([a-z0-9_]+)\.(\d+)\.(\d+)")
 class ConvertTest(unittest.TestCase):
     def test_names_values_and_refs(self):
         out = ami_way.convert_dat(AMI_DAT, "ami_road_local", "pak256_road_x", VALUES).splitlines()
-        for line in ("name=pak256_road_x", "copyright=pak256.LongScale チーム", "cell_size=512", "intro_year=1950",
+        for line in ("name=pak256_road_x", f"copyright={ami_way.COPYRIGHT}", "cell_size=512", "intro_year=1950",
                      "topspeed=60", "cost=1", "maintenance=2", "icon=> pak256_road_x.0.0",
                      "cursor=pak256_road_x.0.1,-128,-64", "image[ns][0]=pak256_road_x.0.2,-128,-64"):
             self.assertIn(line, out)

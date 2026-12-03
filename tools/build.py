@@ -99,7 +99,7 @@ def dat_files(dat_dir):
 
 
 def makeobj(rel, dat_dir, pak_out=None):
-    pak = os.path.join(pak_out or PAK_OUT,rel.replace(os.sep, ".").replace("/", ".") + ".pak")
+    pak = os.path.join(pak_out or PAK_OUT, rel.replace(os.sep, ".").replace("/", ".") + ".pak")
     # 相対のパスで渡す（makeobj の出力に手元の絶対パスを出さないため）
     rel_dir = os.path.relpath(dat_dir, ROOT).replace(os.sep, "/")
     dats = dat_files(dat_dir)
