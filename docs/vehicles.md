@@ -30,14 +30,14 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
 | バス | `RVg-KS_4510-69`（1930） | 1 | `Twin_Coach_40`・`RVg-KS_4510-45`・`RVg-KS_4510-33`・`S_Kroytor_Gaz-3`・`S_Kroytor_Gaz-2`・`RVg-B_101`・`Praga_Bus` |
-| 見本のバス | `Twin_Coach_40`（1930） | 1 | バスと同じ候補 |
+| 見本のバス | `Twin_Coach_40`（1930） | 1 | バスの欄の候補のうち `Twin_Coach_40` を除く 6 台と `RVg-KS_4510-69` |
 | 郵便のトラック | `RVg_Post_Truck_0`（1925） | 1 | `SK_Mail_Truck_1` |
 | 石炭のトラック | `Praga_N_bulk`（1930） | 1 | `Kord_TT_bulk` |
 | 長物用のトラック | `Wood_Truck_1`（1929） | 1 | `RVg-LK_Plank_Truck` |
 | 混載用のトラック | `Goods_Truck_5`（1922） | 1 | `RVg-LK_Goods_Truck` |
 | 気動車 | `CPH_Motorcar`（1923） | 1 | なし |
 | 気動車の付随車 | `Passanger_waggon_0`（1918） | 1 | `Passanger_waggon_MAITE39`・`caboose_2`・`caboose_3` |
-| ディーゼル機関車 | `EMD-FT_(A)`（1939） | 2 | `Renfe_Series_10200_(Player_Colors)`（`EMD-FT_(B)`・`(C)` は先頭になれない） |
+| ディーゼル機関車 | `EMD-FT_(A)`（1939） | 2 | `Renfe_Series_10200_(Player_Colors)`（速さ 30km/h で v0.7.0 の 120km/h から遠い。`EMD-FT_(B)`・`(C)` は先頭になれない） |
 | 郵便車 | `Post_waggon_0`（1918） | 1 | なし |
 | 石炭の貨車 | `RVg_Bulk_Waggon_00`（1850） | 1 | なし |
 | 長物用の貨車 | `Holzwagen_0`（1880） | 1 | `Plank_waggon_1` |

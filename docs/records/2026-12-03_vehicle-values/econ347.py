@@ -142,7 +142,8 @@ def main():
             x, y = f(a[key], fmt), f(b[key], fmt)
             return x if x == y else f"{x} → {y}"
 
-        money = f"{a['rev']:.0f} / {a['rc']} → {b['rev']:.0f} / {b['rc']}"
+        x, y = (f"{u['rev']:.0f} / {u['rc']}" for u in (a, b))
+        money = x if x == y else f"{x} → {y}"
         print(f"| {name} | {pair('cap')} | {pair('top')} | {pair('kmh')} | {pair('margin', '{:.1f}')} | {pair('cost')} | {pair('upkeep')} | {money} | {pair('be', '{:.0%}')} | {pair('years', '{:.1f}')} |")
 
 
