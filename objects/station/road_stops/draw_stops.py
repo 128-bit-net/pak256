@@ -111,7 +111,7 @@ STOPS = {
     ),
     "truck_stop": dict(
         name="pak256_truck_stop", back=truck_back, front=near_walk,
-        dat={"waytype": "road", "enables_ware": 1, "level": 2, "intro_year": 1900},
+        dat={"waytype": "road", "enables_ware": 1, "level": 3, "intro_year": 1900},
         note="トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と小屋と木箱、手前の側に低い歩道",
     ),
 }

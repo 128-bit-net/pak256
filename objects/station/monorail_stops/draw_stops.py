@@ -56,7 +56,7 @@ def station_front(cv, axis, s, n):
 STOPS = {
     "monorail_station": dict(
         name="pak256_monorail_station", back=station_back, front=station_front,
-        dat={"waytype": "monorail_track", "enables_pax": 1, "level": 2, "intro_year": 1900},
+        dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
         note="モノレールの駅（旅客）。跨座式の桁の脇の、高さ 2.4m の柱の上のホームと屋根",
     ),
 }

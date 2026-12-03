@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `pak256_rail_signal` | `roadsign` | `track` | 閉塞信号（`is_signal=1`） | 信号 / Signal |
 
-- 値: 登場年 1900、建設費 `cost=500`（仮。`simuconf.tab` の `cost_signal` は別の値）。
+- 値: 登場年 1900、建設費 `cost=500`、維持費 `maintenance=500`。どちらも pak128 の信号と同じ（[#349](https://github.com/128-bit-net/pak256/issues/349)。[値を合わせた記録](records/2026-12-03_industry-station-values.md)）。`cost` はクレジット、`maintenance` は 1/100 クレジットで書く。ゲームの月の維持費は 10 クレジット（`bits_per_month = 19`）。
 - 立てる側: **進む向きの右**。pak の既定は右側通行（`drive_left = 0`）で、信号も右（`signals_on_left = 0`。どちらも `config/simuconf.tab`）。pak256 は日本を下敷きにした pak ではないので右側通行にそろえる（2026-12-01、ユーザーの決定。[#221](https://github.com/128-bit-net/pak256/issues/221)）。
 - `offset_left=6`: 信号を左に立てる設定（`signals_on_left = 1`）の地図で、線路の反対の脇に移って重ならないようにする値。ユーザーが指定した値ではない。決め方と確かめは[記録](records/2026-12-01_signal-right-side.md)。
 - 絵の並び・立てる場所・置いたときの動きの決まりは、サイトの [信号](https://128-bit-net.github.io/pak256/spec/signal)（元は [site/spec/signal.md](../site/spec/signal.md)）。シートは 8 列 × 2 行で、0 行が信号の絵、1 行の 0 列が道具の絵（`icon`。192px の角丸の四角。駅と同じ作り）、1 列がカーソル（`cursor`。置く絵のうち南へ進む青の物を、16px 上げた絵。[記録](records/2026-12-02_cursor-offset.md)）。セルは 256px で、位置合わせは付けない。

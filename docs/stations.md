@@ -11,7 +11,7 @@ pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の
 | `pak256_bus_stop` | `building` | `stop` | `road` | 旅客（`enables_pax`）・郵便（`enables_post`） | バス停 / Bus Stop |
 | `pak256_truck_stop` | `building` | `stop` | `road` | 貨物（`enables_ware`。旅客・郵便は扱わない） | トラックの荷役所 / Truck Loading Bay |
 
-- 値: `level` 2、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は書かない。
+- 値: `level` はバス停 2、トラックの荷役所 3（下の「`level` の決め方」）。登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は書かない。
 - 置き方と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。白線の位置は AMI の生活道路の 0.156・0.844。描く帯は `draw_stops.py` の `FAR`・`BUS_FAR`・`NEAR`、白線は `LINE_FAR`・`LINE_NEAR`。
 - 検査 `tools/test_stations.py`: どの向きの絵も画面で白線の内側に画素を置かないこと。`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。AMI の版を上げて道路の縁が動いたら、同じ場面を撮って奥に残る暗い行数を測り直す（[記録](records/2026-11-26_stop-back.md)）。
 - ゲームでの確かめは [道路の停留所](records/2026-11-26_road-stops.md)・[白線に重ならない並び](records/2026-11-26_stop-overlap.md)の記録。
@@ -41,7 +41,7 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 | `pak256_freight_station` | `building` | `stop` | `track` | 貨物（`enables_ware`。旅客・郵便は扱わない） | 貨物の駅 / Freight Station |
 
 - 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、橙の屋根の倉庫と木箱を置き、青い屋根の旅客の駅と見分ける。
-- 値: `level` 2（容量 64。仮）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
+- 値: `level` 2（容量 64。下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
 - ホームの位置と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。
 - 確かめは [気動車の停車](records/2026-11-25_rail-train.md)・[信号と周回](records/2026-11-26_rail-signal.md)・[貨物の駅](records/2026-12-02_freight-station.md)の記録。
 
@@ -53,7 +53,11 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 |---|---|---|---|---|---|
 | `pak256_monorail_station` | `building` | `stop` | `monorail_track` | 旅客（`enables_pax`） | モノレールの駅 / Monorail Station |
 
-- 値: `level` 2（仮）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。車両は `length=9` なので、1 両なら 1 タイル、2〜3 両なら 2 タイル並べる。
+- 値: `level` 4（下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。車両は `length=9` なので、1 両なら 1 タイル、2〜3 両なら 2 タイル並べる。
+
+## `level` の決め方
+
+建設費・維持費・容量は、dat に書かず `level` から本体が出す。`level` は、同じ `waytype` と役の pak128 の物に合わせる（[balance.md](balance.md) の 1.3。[#349](https://github.com/128-bit-net/pak256/issues/349)）。路面電車の停留所は pak128 に無いのでバス停と同じ、岸壁は桟橋と同じにした。比べた物の名前と、直す前と後の建設費・維持費・容量は [値を合わせた記録](records/2026-12-03_industry-station-values.md)。
 
 ## 下の地面
 
@@ -76,7 +80,8 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 | `pak256_quay` | `dock`（岸壁） | 水に面した平らな土地（水面と同じ高さ） | 岸壁 / Quay |
 | `pak256_canal_wharf` | `stop`・`waytype: water` | 運河（AMI の `ami_canal`）の道の上 | 運河の船着き場 / Canal Wharf |
 
-- どれも 1x1 タイル、旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。`level` 4、登場年 1900（値は仮）、建設費・維持費は書いていない（本体の既定）。
+- どれも 1x1 タイル、旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。`level` は桟橋 5・岸壁 5・運河の船着き場 2（下の「`level` の決め方」）。登場年 1900（仮）、建設費・維持費は書いていない（本体の既定）。
+- **岸壁の表の `level` は 6**。makeobj 60.12 は `type=dock` の `level` を 1 引いて書くので、ゲームでは 5 になる。makeobj を上げるときは見直す。
 - 向きの並び・高さ・建てる所・ダイヤの行き先・車庫の置き方は、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。
 - 車庫は AMI の `ami_canal_depot`。置けた升と断られた升は[船の記録](records/2026-11-26_ships.md)。
 - 川の物と、川を船が通るかは [config.md](config.md) の「川」。
@@ -90,7 +95,7 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 |---|---|---|---|---|---|
 | `pak256_tram_stop` | `building` | `stop` | `tram_track` | 旅客（`enables_pax`。郵便・貨物は扱わない） | 路面電車の停留所 / Tram Stop |
 
-- 値: `level` 2、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。
+- 値: `level` 2（上の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。
 - 置き方の決まり（白線の外、架線の柱の所を空ける）は、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。柱の位置の値は AMI の `TRAM_CAT_POLE_U` 4.2・`CAT_POLE_S` 0.35（1 タイル 10）から出した a = 0.5・c = 0.08 で、`draw_stops.py` の `ROOFS` と `tools/test_stations.py` の `test_tram_stop_clear_of_catenary_pole` が読む。AMI の版を上げて柱の位置が動いたら、両方を直して撮り直す（[記録](records/2026-11-27_tram195.md)）。
 - ゲームでの確かめは [記録](records/2026-11-26_tram.md)。
 
