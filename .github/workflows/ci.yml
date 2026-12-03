@@ -1,6 +1,7 @@
 name: ci
 
 # PR と main への push: 検査して pak と配布の zip を作る（artifact に置く）。
+# 待ちを縮めるため、build（pak と zip）・test（tools の検査）・redraw（描き直し）は別のジョブで並べる。
 # v[0-9]* のタグ: 同じものを作り、zip を添えた Release を下書きで作る。説明は手で書いて公開する。
 # 道具の版は ci.env（workflow に直に書かない）。
 on:
@@ -15,6 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -45,9 +47,6 @@ jobs:
       - name: 設定ファイルの書き方を検査する
         run: python -X utf8 tools/lint_config.py
 
-      - name: tools の検査（datgen・木・AMI の取得など）
-        run: python -X utf8 -m unittest discover -s tools -p "test_*.py"
-
       # makeobj が警告（Warning）か誤り（ERROR）を出したら build.py が失敗にする
       - name: pak を組む
         run: python -X utf8 tools/build.py
@@ -71,11 +70,45 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  # tools の検査。build と並べる。落ちても build は zip を artifact に置くが、release は作られない（release の needs）
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 道具の版を読む
+        run: |
+          grep -E '^[A-Z0-9_]+=' ci.env >> "$GITHUB_ENV"
+          grep -qE '^PYTHON_VERSION=.+' ci.env && grep -qE '^MAKEOBJ_TAG=.+' ci.env
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      # test_pakimage.py の往復の検査は、makeobj が無いと黙って飛ばされるので用意する
+      - name: makeobj を用意する
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/ci/setup_makeobj.sh "$MAKEOBJ_TAG" "$RUNNER_TEMP/ci-tools"
+          echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+
+      - run: pip install -r tools/requirements.txt
+
+      - name: tools の検査（datgen・木・AMI の取得など）
+        run: python -X utf8 -m unittest discover -s tools -p "test_*.py"
+
   # 描くスクリプトを直したのに絵・表・dat・音を描き直し忘れた PR を止める。build とは別のジョブ
   # （落ちたときにどのファイルが違うかをログで見る。zip を作る流れには関わらない）。
   # PNG は圧縮が環境で違うので、--content で画素が同じバイトだけの違いを通す
   redraw:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,8 +132,9 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:

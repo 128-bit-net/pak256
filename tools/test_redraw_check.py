@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -126,6 +127,47 @@ class CheckTest(TempRepo):
         self.assertIn("boom", out)
         self.assertIn(f"失敗したスクリプトがある: {SCRIPT}", out)
         self.assertIn("変わった: objects/b/b.yaml", out)
+
+
+class JobsTest(TempRepo):
+    """順に流しても並べて流しても、同じ結果になる。"""
+
+    def run_check(self, jobs):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check(self.root, (SCRIPT, SECOND), (), jobs=jobs)
+        return code, out.getvalue()
+
+    def test_failure_and_difference_are_the_same_with_any_jobs(self):
+        # 1 本目が落ちても、残りは流れて差が出る。行は一覧の順
+        self.put(SCRIPT, "raise SystemExit('boom')\n")
+        self.put(SECOND, WRITER.format(text="changed\n", name="b.yaml"))
+        for jobs in (1, 2):
+            with self.subTest(jobs=jobs):
+                code, out = self.run_check(jobs)
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"同時に {jobs} 本", out)
+                self.assertIn(f"失敗したスクリプトがある: {SCRIPT}", out)
+                self.assertIn("変わった: objects/b/b.yaml", out)
+                self.assertLess(out.index(f"{SCRIPT}: 失敗"), out.index(f"{SECOND}: 成功"))
+                self.git("checkout", "--", "objects/b/b.yaml")
+
+    def test_scripts_run_at_the_same_time(self):
+        # 2 本が同時に待ち合わせられる。順に流すと、待ち合わせが時間切れになる
+        barrier = threading.Barrier(2, timeout=10)
+
+        def wait(root, script):
+            barrier.wait()
+
+        with mock.patch.object(R, "run_script", wait):
+            code, out = self.run_check(2)
+        self.assertEqual(code, 0, out)
+
+    def test_arguments(self):
+        self.assertEqual(R.parse_args([]), {"content_only": False, "jobs": None})
+        self.assertEqual(R.parse_args(["--content", "--jobs", "1"]), {"content_only": True, "jobs": 1})
+        for bad in (["--jobs"], ["--jobs", "0"], ["--jobs", "x"], ["--other"], ["--help"]):
+            self.assertIsNone(R.parse_args(bad), bad)
 
 
 class PictureTest(TempRepo):
