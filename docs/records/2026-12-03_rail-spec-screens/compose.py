@@ -49,7 +49,7 @@ TRAMBED = (150, 146, 136)
 # gauge: 軌間（レールの中心の間）。rail_w: レールの幅。sleeper: まくらぎの半長。bed_top / bed_foot: 道床の上面・底の半幅
 # z_sleeper / z_bed_top / z_bed_foot: まくらぎの上面・道床の上面・底の高さ（レールの頭から。負は下）
 # pole: 架線の柱（奥の側）の位置。pole_base: 柱の根元の高さ。pole_top: 柱の上端。arm: 腕（梁）の高さ。wire: トロリ線の高さ
-# wall: 柱を立てる壁（AMI の線路の架線は壁の上に立つ）。both: 柱を両側に立てるか
+# wall: 柱を立てる壁（内側までの距離・厚み・高さ。AMI の線路の架線は壁の厚みの真ん中に立つ）
 # platform: 駅のホームの近い側の端（m）。signal: 信号の位置（奥・手前）
 OPTIONS = {
     "A": dict(
@@ -175,7 +175,7 @@ def draw_catenary_back(cv, o, xs, x0, x1, pole=None, pole_top=None, arm=None, ba
     arm = o["arm"] if arm is None else arm
     if wall:
         wu, ww, wh = wall
-        box(cv, x0, x1, -wu - ww / 2, -wu + ww / 2, 0.0, wh, WALL)
+        box(cv, x0, x1, -wu - ww, -wu, 0.0, wh, WALL)
     for tx in xs:
         p0 = cv.pt(tx, -m2t(pole), base)
         p1 = cv.pt(tx, -m2t(pole), pole_top)
@@ -337,7 +337,7 @@ def section_row(key):
     # 架線（奥の側の柱・腕・線）
     if o["wall"]:
         wu, ww, wh = o["wall"]
-        d.rectangle([X(-wu - ww / 2), Y(wh), X(-wu + ww / 2), Y(0)], fill=WALL)
+        d.rectangle([X(-wu - ww), Y(wh), X(-wu), Y(0)], fill=WALL)
         d.text((X(-wu) - 50, Y(wh / 2)), "壁", font=FS, fill=(90, 90, 90))
     pu = o["pole"]
     d.line([(X(-pu), Y(o["pole_base"])), (X(-pu), Y(o["pole_top"]))], fill=POLE, width=4)
