@@ -59,31 +59,42 @@ def save_names(data):
     return names
 
 
-def list_names(text):
-    """makeobj list の出力から、物の名前の集まり。"""
-    names, table = set(), False
+def list_objects(text):
+    """makeobj list の出力から、物の (種類, 名前) の集まり。"""
+    objects, table = set(), False
     for line in text.splitlines():
         if line.startswith("----"):
             table = True
             continue
         m = table and LIST_ROW.match(line)
         if m:
-            names.add(m[2])
-    return names
+            objects.add((m[1], m[2]))
+    return objects
+
+
+def list_names(text):
+    """makeobj list の出力から、物の名前の集まり。"""
+    return {name for _, name in list_objects(text)}
 
 
 def pak_names(pak_dir=PAK_OUT, makeobj=MAKEOBJ):
+    return {name for _, name in pak_objects(pak_dir, makeobj)}
+
+
+def pak_objects(pak_dir=PAK_OUT, makeobj=MAKEOBJ):
+    """pak_dir の全部の pak の、物の (種類, 名前) の集まり。"""
     paks = sorted(glob.glob(os.path.join(pak_dir, "*.pak")))
     if not paks:
-        raise ValueError("build/pak/ に pak が無い（先に tools/build.py を流す）")
-    names = set()
+        where = "build/pak/" if pak_dir == PAK_OUT else "指定のフォルダか zip の pak256/ "
+        raise ValueError(f"{where}に pak が無い（先に tools/build.py を流す）")
+    objects = set()
     for pak in paks:
         r = subprocess.run([makeobj, "list", pak], capture_output=True, text=True, errors="replace")
         # 物の名前の無い pak（ground.Outside.pak）もあるので、1 つずつの空は誤りにしない。表の見出しが出ないのは読めていない
         if r.returncode != 0 or "\n----" not in r.stdout:
             raise ValueError(f"makeobj list で物を読めない: {os.path.basename(pak)}")
-        names |= list_names(r.stdout)
-    return names
+        objects |= list_objects(r.stdout)
+    return objects
 
 
 def main():

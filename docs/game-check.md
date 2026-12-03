@@ -485,7 +485,7 @@ python -X utf8 tools/pakimage.py sheet ami_road_local:6/8 ami_road_local_base_si
 
 版を出す前に、前の版の保存データが読めることを確かめる（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)。スクリプトはその記録のフォルダ）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
 
-1. **物の名前を先に比べる。** 前の版の Release の zip と、今の main の CI の zip を展開し、`makeobj list` で物の種類と名前の違いを出す。保存データは名前で引くので、無くなった名前・変わった名前が、確かめる対象になる。前の版の説明や記録でなく、zip の中身で判断する（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
+1. **物の名前を先に見る。** 前の版から消えた・変わった名前は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、今の main の CI の `build` のログの `[check_names]` の行（比べた版・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` を読む。一覧で通した物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
 2. **無くなる物を置いた保存データを作る。** 前の版の zip の中身だけで起動し（`Game(build=…, root=…)`）、いつもの運送の場面に加えて、無くなる物を置き、それを使う路線も出して、`world.save_game` で保存する。いつもの場面のスクリプトを流すだけでは、消える物を確かめたことにならない。
 3. **保存データを渡す。** 検証環境には書かない。実行ファイル・DLL・`config/` などを写した環境を作業フォルダに作り、その `save/` に置いて `--env` に渡す（記録の `mkenv.py`）。
 4. **今の版で読み込み、走らせる。** 本体が止まらないか、置いた升の物（建物・車庫は `mo_depot_road`・`mo_depot_rail`・木）、停留所の一覧、編成と収入を、読み込みの前後で比べる。同じ位置の画面も撮る。物が消えるときは、代わりの物を置き直して直るかを見る。
@@ -513,6 +513,8 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 `tools/test_title_shot.py`（ゲームは起動しない）: `title_shot.py` の作業フォルダ（保存データと `settings.xml` を写さない・他の物を消さない）、起動の引数（`-load`・`-mcp-port` を付けない）、黒い画面の撮り直し、本体の終了と `FATAL ERROR` で失敗すること、失敗しても閉じて片付けること。
 
 `tools/test_check_demo.py`: `check_demo.py` の保存データの名前の読み方（長さつきの名前・圧縮の形）と `makeobj list` の読み方、コミットしてある `demo/demo.sve` が読めること。
+
+`tools/test_check_names.py`: `check_names.py` の前の版の選び方、(種類, 名前) の比べと消してよい物の一覧、zip の `pak256/` 直下の pak だけを読むこと、前の版が無いときに通り、取れないときと前の版の物が 0 個のときに失敗すること、タグの CI ではそのタグより小さい版と比べること。
 
 `tools/test_package.py`: `package.py` の入れる物（`demo/demo.sve` が無ければ止まること）と、`build.py` が makeobj の `Warning`・`ERROR` の行で（終了コードが 0 でも）止まること。
 
