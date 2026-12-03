@@ -78,7 +78,7 @@ OPTIONS = {
     "B": dict(
         title="案 B: 道の幅に合わせた床・細い柱は別の物（おすすめ）",
         elevated=True,
-        rail=dict(deck=6.4, slab=0.4, girder=1.2, girder_w=4.0, parapet=(6.1, 0.3, 1.1),
+        rail=dict(deck=6.6, slab=0.4, girder=1.2, girder_w=4.0, parapet=(6.3, 0.3, 1.1),
                   pier_col=1.2, pier_cap=(4.0, 1.2), pole=CAT_POLE, pole_on_wall=False),
         road=dict(deck=12.3, slab=0.4, girder=1.2, girder_w=10.0, parapet=(12.0, 0.3, 1.1),
                   pier_col=1.6, pier_cap=(10.0, 1.3)),
@@ -88,7 +88,7 @@ OPTIONS = {
     "C": dict(
         title="案 C: 高架の道を作らず橋だけ（柱は本体が置く）",
         elevated=False,
-        rail=dict(deck=6.4, slab=0.4, girder=1.2, girder_w=4.0, parapet=(6.1, 0.3, 1.1),
+        rail=dict(deck=6.6, slab=0.4, girder=1.2, girder_w=4.0, parapet=(6.3, 0.3, 1.1),
                   pier_col=1.2, pier_cap=None, pole=CAT_POLE, pole_on_wall=False),
         road=dict(deck=12.3, slab=0.4, girder=1.2, girder_w=10.0, parapet=(12.0, 0.3, 1.1),
                   pier_col=1.6, pier_cap=None),
@@ -238,7 +238,7 @@ def panel_rail(o):
     draw_signals(p, DECK)
     under_marks(p, bottom)
     p.hline(DECK, f"床の上面 {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False)
-    p.text(-d["deck"], DECK - d["slab"] - 0.9, f"床 ±{d['deck']:.2f}", (0, 0, 0))
+    p.text(-p.half_w + 0.3, DECK + 2.6, f"床の上面 ±{d['deck']:.2f}", (0, 0, 0))
     return p.im
 
 
@@ -256,7 +256,7 @@ def panel_road(o):
     draw_road(p, DECK, sidewalk_on_deck=d["deck"] > PED_LANE[1])
     under_marks(p, bottom)
     p.hline(DECK, f"床の上面 {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False)
-    p.text(-d["deck"], DECK - d["slab"] - 0.9, f"床 ±{d['deck']:.2f}", (0, 0, 0))
+    p.text(-p.half_w + 0.3, DECK + 2.6, f"床の上面 ±{d['deck']:.2f}", (0, 0, 0))
     return p.im
 
 

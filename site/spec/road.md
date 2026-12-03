@@ -87,7 +87,7 @@ pak256 の道路は **片側 2 車線** です（決定: 2026-12-03、[#324](htt
 
 ## AMI の今の道路との違い
 
-AMI（`128na/simutrans-addon-dev` の `addons/ami/`）を 256 に正式に対応させるときに直す所です。AMI の値は描く道具の定数（タイルの半幅 = 5 の単位）を m にした物です（AMI のコミット `f55435f` で読んだ。pak256 の自前の道を描く道具が使う版と同じ）。pak256 の自前の道（AMI の Blender の道具で描く）の設定 `way.json` で替えられるのは描き分けのキー（AMI の `ROAD_PROFILE_KEYS`）だけで、寸法は替えられません（[#328](https://github.com/128-bit-net/pak256/issues/328)）。
+AMI（`128na/simutrans-addon-dev` の `addons/ami/`）を 256 に正式に対応させるときに直す所です。AMI の値は描く道具の定数（タイルの半幅 = 5 の単位）を m にした物です（AMI のコミット `f55435f` で読んだ。pak256 の自前の道を描く道具が使う版と同じ）。pak256 の自前の道（AMI の Blender の道具で描く）の設定 `way.json` で替えられるのは描き分けのキー（AMI の `ROAD_PROFILE_KEYS`）だけで、下の表の地上の道路の寸法は替えられません（[#328](https://github.com/128-bit-net/pak256/issues/328)。描き分けのキーには、高架の躯体の深さなど高架・橋のための寸法が一部あります。[高架・橋・トンネル・坂](./elevated.md)）。
 
 | 項目 | AMI の今の道路 | pak256 の決まり | `way.json` で替えられるか |
 |---|---|---|---|
