@@ -9,8 +9,7 @@
   無いと本体は代わりの道路を選ぶ。
 
 見ないもの: 道が無いときの本体の代わり（高架や路面軌道だけでも本体は起動するが、ここでは失敗にする）、
-道の登場・退役の年、ほかの waytype の道、zip の中身が build/pak/ と同じでも build/pak/ の組み漏れがある場合の
-道と道路名以外の物（物の名前は check_demo.py・check_names.py）。
+道の登場・退役の年、道路と線路のほかの道、build/pak/ に初めから無い物（物の名前は check_demo.py・check_names.py）。
 
 使い方（先に tools/build.py を AMI も入れて流し、tools/package.py で zip を作る）:
     python -X utf8 tools/check_zip.py              dist/ の pak256-*.zip（1 つだけのとき）

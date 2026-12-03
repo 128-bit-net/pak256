@@ -14,11 +14,12 @@ from test_pakimage import img, node, pak, text  # noqa: E402
 SIMUCONF = b"city_road[0] = ami_road_local,0,2999\nintercity_road[0] = ami_road_general,1930,2999\n"
 
 
-def way(name, wtyp, styp=0, icon=True, version=check_zip.WAY_VERSION):
+def way(name, wtyp, styp=0, icon=True, version=0x8008):
+    """版 8 の道の節。版と位置は本体の読み方の値を直に書く（道具の定数を借りると、定数の誤りに気づけない）。"""
     body = bytearray(40)
     struct.pack_into("<H", body, 0, version)
-    body[check_zip.WAY_WTYP_AT] = wtyp
-    body[check_zip.WAY_WTYP_AT + 1] = styp
+    body[32] = wtyp
+    body[33] = styp
     second = img(0, 0, 1, 1, [0, 1, 5, 0]) if icon else img(0, 0, 0, 0, [])
     cursor = node("CURS", b"", text("c"), text("r"), node("IMG1", b"", img(0, 0, 1, 1, [0, 1, 5, 0]), second))
     return node("WAY", bytes(body), text(name), text("r"), node("X"), node("X"), node("X"), cursor)
@@ -94,6 +95,9 @@ class CheckZipTest(unittest.TestCase):
     def test_way_that_the_game_does_not_pick(self):
         for bad in (way("t", 2, icon=False), way("t", 2, styp=1), way("t", 7), way("t", 2, styp=5)):
             self.assertIn("線路の道が pak に無い", self.problems(change={"pak256/ami_rail.pak": pak(bad)}))
+        for kw in ({"icon": False}, {"styp": 1}):
+            roads = pak(way("ami_road_local", 1, **kw), way("ami_road_general", 1, **kw))
+            self.assertIn("道路の道が pak に無い", self.problems(change={"pak256/ami_road.pak": roads}))
 
     def test_road_name(self):
         out = self.problems(change={"pak256/config/simuconf.tab": SIMUCONF.replace(b"_general", b"_gone")})
