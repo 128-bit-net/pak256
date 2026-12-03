@@ -1,0 +1,48 @@
+S01 AMI路面軌道→AMI狭軌 ok,ok =R10(ami_tram)N10(ami_narrow_ballast)
+S02 AMI狭軌→AMI路面軌道 ok,ok =R10(ami_tram)N10(ami_narrow_ballast)
+S03 AMI路面軌道→AMIリニア ok,ok =R10(ami_tram)M10
+S04 AMIリニア→AMI路面軌道 ok,ok =R10(ami_tram)M10
+S05 AMI線路→AMI狭軌（普通どうし） ok,NG(60,72)(61,72)(62,72)(63,72)(64,72)(65,72)(66,72)(67,72)(68,72)(69,72)(70,72)(71,72) =R10(ami_rail_ballast)
+S06 AMI狭軌→AMIリニア（普通どうし） ok,NG(60,75)(61,75)(62,75)(63,75)(64,75)(65,75)(66,75)(67,75)(68,75)(69,75)(70,75)(71,75) =N10(ami_narrow_ballast)
+S07 1回で敷く ok,ok 78の行の狭軌=NNN........NN
+S10 直線 TS→狭軌 ok,ok =R10(trial_dual_std)N10(ami_narrow_ballast)
+S11 曲がり okok,okok =R12(trial_dual_std)N12(ami_narrow_ballast)
+S12 分岐 okok,okok =R14(trial_dual_std)N14(ami_narrow_ballast)
+S13 直角 ok,ok =R10(trial_dual_std)N5(ami_narrow_ballast)
+S14 坂 ok,ok =R10(trial_dual_std)N10(ami_narrow_ballast) 坂=12
+S15 狭軌のトンネル ok ok TS okok =坑口R10(trial_dual_std)N10(ami_narrow_ballast) 中R10(trial_dual_std)N10(ami_narrow_ballast)
+S16 線路の橋 ok okok 狭軌 NG(98,130)(99,130)(100,130)(105,130)(106,130)(107,130) =橋の端R10(ami_rail_ballast) 橋の上N10(ami_narrow_ballast)
+S17 信号 ok =R10(trial_dual_std)N10(ami_narrow_ballast)+信号
+S18 駅 ok =R10(trial_dual_std)N10(ami_narrow_ballast)+駅
+S19 路面電車の停留所 ok =R10(trial_dual_std)N10(ami_narrow_ballast)+駅
+S20 線路の車庫（重ねた行の端）NG[Tile not empty.]
+S21 狭軌の車庫（重ねた行の端）NG[Tile not empty.]
+S22 信号のあるタイルに後から狭軌 ok 信号ok 狭軌ok =R10(trial_dual_std)N10(ami_narrow_ballast)+信号
+S23 架線 ok =R10(trial_dual_std)N10(ami_narrow_ballast)+架線
+S24 重ねたタイルに直角の道路（3 本目）NG(70,83)(70,84) =R10(trial_dual_std)N10(ami_narrow_ballast)+架線
+S25 TS に直角の道路 ok,ok =R10(trial_dual_std)D
+S26 重ねたタイルから普通の線路 NG(72,84) =R8(trial_dual_std)N8(ami_narrow_ballast)+架線/R2(ami_rail_ballast)
+S27 TS を延ばしてから普通の線路 okok =R10(trial_dual_std)N8(ami_narrow_ballast)+架線/R10(ami_rail_ballast)/R10(ami_rail_ballast)
+S28 AMI線路→TS（同じ線路） ok,ok =R10(ami_rail_ballast)
+S29 TS→AMI線路（同じ線路） ok,ok =R10(ami_rail_ballast)
+S30 NT→AMIリニア（4 線軌条） ok,ok =N10(trial_narrow_tram)M10
+S31 AMIリニア→NT ok,ok =N10(trial_narrow_tram)M10
+S32 NT→AMI線路 ok,ok =R10(ami_rail_ballast)N10(trial_narrow_tram)
+S33 AMI線路→NT ok,ok =R10(ami_rail_ballast)N10(trial_narrow_tram)
+S34 AMI道路→NT ok,ok =N10(trial_narrow_tram)D
+S35 AMI狭軌→NT（同じ狭軌） ok,ok =N10(ami_narrow_ballast)
+S36 AMI線路に直角の NT ok,ok =R10(ami_rail_ballast)N5(trial_narrow_tram)
+S37 曲がり AMI線路→NT okok,okok =R12(ami_rail_ballast)N12(trial_narrow_tram)
+S38 分岐 AMI線路→NT okok,okok =R14(ami_rail_ballast)N14(trial_narrow_tram)
+S39 坂 AMI線路→NT ok,ok =R10(ami_rail_ballast)N10(trial_narrow_tram)
+S40 線路の橋に NT ok okok NT NG(99,196)(100,196)(105,196)(106,196)NG(100,196)(101,196)(102,196)(103,196)(104,196)(105,196) =橋の端R10(ami_rail_ballast) 橋の上N10(trial_narrow_tram)
+S41 線路の高架に NT ok NT NG(60,204)(61,204)(62,204)(63,204)(64,204)(65,204)(66,204)(67,204)(68,204)(69,204)(70,204)(71,204) =高架-
+S42 線路のトンネルに NT ok ok NT NG(101,212)NG(102,212)(103,212)(104,212)(105,212)(106,212) =坑口R10(ami_rail_ballast) 中R10(ami_rail_ballast)
+
+S50 消す 狭軌(64-65)=ok 線路(68-69)=ok =63:R10N10 64:R10N8 65:R10N2 66:R10N10 67:R10N10 68:R8N10 69:R2N10 70:R10N10 
+線 okokok 狭軌 okokok
+車庫 okok 狭軌の車庫 ok
+架線 ok
+信号 ok
+編成 1 2
+読み直し 66,60=R10(ami_tram)N10(ami_narrow_ballast) 66,66=R10(ami_tram)M 68,84=R10(trial_dual_std)N10(ami_narrow_ballast) 65,90=R12(trial_dual_std)N12(ami_narrow_ballast) 71,108=R10(trial_dual_std)N10(ami_narrow_ballast) 66,156=N10(trial_narrow_tram)M 66,162=R10(ami_rail_ballast)N10(trial_narrow_tram) 66,168=N10(trial_narrow_tram)D 66,176=R10(ami_rail_ballast)N5(trial_narrow_tram) tun104,120=R10(trial_dual_std)N10(ami_narrow_ballast) tun104,212=R10(ami_rail_ballast) elev66,204=
