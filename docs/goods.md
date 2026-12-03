@@ -27,5 +27,5 @@
 
 **植林地 → 製材所 → 家具工場 → 家具店**。植林地が `Holz` を出し、製材所が `Bretter`、家具工場が `Moebel` にして、家具店が受ける。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/wood_chain/` にある。`Holz`・`Bretter` は長物用のトラック（`pak256_log_truck`。分類 6）、`Moebel` は混載用のトラック（`pak256_furniture_truck`。分類 1）で運ぶ（[vehicles.md](vehicles.md) の「道路の車両」。[#249](https://github.com/128-bit-net/pak256/issues/249)）。
 
-- 値の釣り合い（`value`・`speed_bonus`）は、産業と車両がそろってから見直す（roadmap の段階 4）。
+- 値の釣り合い: 表の `value`・`speed_bonus`・`weight_per_unit` は、pak128 の同じ貨物の値のままにする（[balance.md](balance.md) の 1.3）。2026-12-03 に、7 つの `catg`・`metric` を含めて pak128 の `factories/goods-128.dat` と照らし直し、違いは無かった（[#348](https://github.com/128-bit-net/pak256/issues/348)）。運賃の基準の速さ `config/speedbonus.tab` も pak128 と同じ。運賃の式は [balance.md](balance.md) の 2 章。
 - 足す貨物・変える名前は、産業の組み方を決めるときに決める（concept の E）。それまでは pak128 のまま。
