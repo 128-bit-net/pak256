@@ -1,6 +1,8 @@
 """balance_run.py の読み取りと保存データの書き換えの検査。ゲームは起動しない。MIT License。"""
+import gzip
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -62,6 +64,18 @@ class TimelineTest(unittest.TestCase):
 
     def test_sets_only_the_timeline_byte(self):
         self.assertEqual(balance_run.with_timeline(self.DATA), b"head\x00\x02\x00\x00\x01\x01\x8a\x07tail")
+
+    def test_patched_prepare_rewrites_only_the_work_copy_gzip(self):
+        with tempfile.TemporaryDirectory() as work:
+            os.mkdir(os.path.join(work, "save"))
+            path = os.path.join(work, "save", "map.sve")
+            with open(path, "wb") as f:
+                f.write(gzip.compress(self.DATA))
+            with mock.patch.object(balance_run.game, "prepare_workdir", lambda env, work, save: "ok"):
+                balance_run.patch_prepare()
+                self.assertEqual(balance_run.game.prepare_workdir("env", work, "map"), "ok")
+            with open(path, "rb") as f:
+                self.assertEqual(gzip.decompress(f.read()), balance_run.with_timeline(self.DATA))
 
     def test_refuses_when_not_found_or_ambiguous(self):
         for data in (b"nothing", self.DATA + self.DATA):
