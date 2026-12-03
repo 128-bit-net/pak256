@@ -314,7 +314,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - 左側通行（`flat_512_left_v64` のまま）と右側通行（`--drive right`）の両方で、起動して `get_drive_on_left()` が `true`・`false` になること、右から左・左から右へ往復できることをゲームで確かめた（OTRP v64）。
 - `docs/records/` の古いスクリプトは窓の操作を自分で持っている。記録はそのままで、新しいスクリプトは `--drive`・`Game(drive=…)` を使う。
 - **右側通行と升の印は `Game` が行う。記録のスクリプトに写さない**（#305）。設定の窓を開いてチェックの画素を読む手（`open_settings`・`set_right_hand`）と、黄の画素を数えて撮り直す手（`has_yellow`）は、`Game(drive="right")` と `Game.capture` が持つ。写すと、本体の版で窓の位置が変わったとき（`game.DRIVE_BOXES`）に、`game.py` だけを直しても写しが古い位置を読む。
-- 収支の確かめ（`vehicle_check/balance_run.py --scene …`。[balance.md](balance.md) の 3 章）は、1 回の起動で 1 場面を作り、ゲームの年月で区切って 2・3 年目の収支を JSON に書く（約 5 分。ポートを変えれば並べて流せる）。`tool_step_year` はスクリプトの `command_x(…).work` から呼べないので、`--year` は何も置く前の早送りで年を進める。
+- 収支の確かめ（`vehicle_check/balance_run.py --scene …`。[balance.md](balance.md) の 3 章）は、1 回の起動で 1 場面を作り、ゲームの年月で区切って 2・3 年目の収支を JSON に書く（約 5 分。ポートを変えれば並べて流せる）。`flat_512_left_v64` は年代設定が無効（`use_timeline` = 0。運賃の基準の速さは本体の固定の値になる）なので、この道具は作業用の写しで有効にしてから読み込む。`tool_step_year` はスクリプトの `command_x(…).work` から呼べないので、`--year` は何も置く前の早送りで年を進める。
 - 貨物の線路（`vehicle_check/freight_run.py --scene side|lines|mail`）と木材の連鎖（`wood_run.py`）は、この形で組んだ場面。どちらも既定が `--drive right` で、運んだ数・収入・費用・利益は今月 `[0]` と先月 `[1]` の両方を出す（`tools/convoy_stats.py`。月が替わった直後は今月が 0 に戻る）。`--pak` はフォルダだけを受ける。配布の zip は、先に展開してその `pak256/` を渡す（`unzip pak256-<版>.zip -d <展開先>`、または PowerShell の `Expand-Archive`）。
 
 ## 気候と月（`Game.climate`・`Game.wait_month`、#109）

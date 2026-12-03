@@ -9,7 +9,9 @@
 産業の生産量は、--productivity-root の objects/industry の表の値（既定はこのリポジトリ）。
 """
 import argparse
+import bz2
 import glob
+import gzip
 import json
 import os
 import re
@@ -21,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+import game  # noqa: E402
 from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
 import convoy_stats  # noqa: E402
 import freight_run as fr  # noqa: E402
@@ -38,6 +41,46 @@ FIRST, LAST = 13, 36  # 走り始めの次の月を 1 か月目として、数�
 def read(name):
     with open(os.path.join(HERE, name), encoding="utf-8") as f:
         return f.read()
+
+
+# 保存データの設定の並び: 地図の南北の大きさ(4)・allow_player_change(1)・use_timeline(1)・starting_year(2)（本体の settings_t::rdwr）
+TIMELINE_RE = re.compile(rb"\x00\x02\x00\x00[\x00\x01](.)\x8a\x07", re.S)  # 大きさ 512、開始年 1930 の地図
+
+
+def with_timeline(data):
+    """保存データ（展開した中身）の use_timeline を 1 にする。場所が 1 つに決まらなければ ValueError。
+
+    flat_512_left_v64 は年代設定が無効で、その地図では基準の速さが speedbonus.tab の値にならず、本体の固定の値になる。
+    """
+    found = list(TIMELINE_RE.finditer(data[:20000]))
+    if len(found) != 1:
+        raise ValueError(f"use_timeline の場所が {len(found)} か所")
+    at = found[0].start(1)
+    return data[:at] + b"\x01" + data[at + 1:]
+
+
+def enable_timeline(sve):
+    with open(sve, "rb") as f:
+        raw = f.read()
+    codec = gzip if raw.startswith(b"\x1f\x8b") else bz2 if raw.startswith(b"BZh") else None
+    data = with_timeline(codec.decompress(raw) if codec else raw)
+    with open(sve, "wb") as f:
+        f.write(codec.compress(data) if codec else data)
+
+
+def patch_prepare():
+    """game.py が作業フォルダに写した保存データで、年代設定を有効にする。"""
+    original = game.prepare_workdir
+
+    def prepare(env, work, save, *args, **kwargs):
+        result = original(env, work, save, *args, **kwargs)
+        found = glob.glob(os.path.join(work, "save", save + ".sve"))
+        if len(found) != 1:
+            raise RuntimeError(f"作業フォルダに保存データが無い: {save}")
+        enable_timeline(found[0])
+        return result
+
+    game.prepare_workdir = prepare
 
 
 def productivity(root):
@@ -202,8 +245,11 @@ def main(argv=None):
     if not args.env:
         sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
     prod = productivity(args.productivity_root)
+    patch_prepare()
     with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak,
               simuconf_extra=["show_names = 0"], **game_options(args)) as g:
+        if g.sq("return world.use_timeline()") != "true":
+            sys.exit("年代設定が有効にならなかった")
         year = int(g.sq("return world.get_time().year"))
         if args.year > year:
             # 年を進める道具（tool_step_year）はスクリプトから呼べないので、何も置く前の地図を早送りする
@@ -226,7 +272,7 @@ def main(argv=None):
             consists[name] = [(v.split(":")[0], int(v.split(":")[1])) for v in vehicles.split(",") if v]
         months, player, loads = measure(g, args.speed)
         print("final:", convoy_stats.show(g), flush=True)
-    result = {"scene": args.scene, "year": args.year, "base_maintenance": base, "consists": consists,
+    result = {"scene": args.scene, "year": args.year, "timeline": True, "base_maintenance": base, "consists": consists,
               "months": months, "player": player,
               "load": {k: sum(v) / len(v) for k, v in loads.items()}}
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)

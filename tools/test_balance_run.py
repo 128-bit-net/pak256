@@ -1,0 +1,81 @@
+"""balance_run.py の読み取りと保存データの書き換えの検査。ゲームは起動しない。MIT License。"""
+import os
+import sys
+import unittest
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "vehicle_check"))
+import balance_run  # noqa: E402
+import convoy_stats  # noqa: E402
+
+
+def history(now, revenue):
+    """月の番号 now の答え。履歴の [k] は k か月前で、収入には月の番号そのものを入れる。"""
+    def series(values):
+        return "".join(f"{v}," for v in values)
+
+    months = [now - k for k in range(12)]
+    convoy = "|".join([series(revenue(m) for m in months), series(-m for m in months), series(2 * m for m in months),
+                       series(3 * m for m in months), series(4 * m for m in months)])
+    money = "|".join(series(sign * m for m in months) for sign in (5, -6, -7))
+    return f"{now}#(1) a|50|{convoy}@{money}"
+
+
+class ParseHistoryTest(unittest.TestCase):
+    def test_columns_follow_the_query_order(self):
+        order = ("get_revenue", "get_cost", "get_profit", "get_transported_goods", "get_traveled_distance")
+        at = [balance_run.HISTORY.index(name) for name in order]
+        self.assertEqual(at, sorted(at))
+        now, convoys, money = balance_run.parse_history(history(100, lambda m: m))
+        load, series = convoys["(1) a"]
+        self.assertEqual((now, load), (100, 50))
+        self.assertEqual([series[k][1] for k in balance_run.KEYS], [99, -99, 198, 297, 396])
+        self.assertEqual([money[k][1] for k in balance_run.PLAYER_KEYS], [495, -594, -693])
+
+
+class MeasureTest(unittest.TestCase):
+    def test_collects_months_13_to_36_even_when_months_are_skipped(self):
+        start = 1000
+        answers = iter([history(n, lambda m: m) for n in [start] + list(range(start + 5, start + 50, 5))])
+
+        class Fake:
+            def sq(self, code, timeout=30):
+                return next(answers) if code == balance_run.HISTORY else "1"
+
+            def check_fatal(self):
+                pass
+
+        with mock.patch.object(balance_run.time, "sleep"):
+            months, player, loads = balance_run.measure(Fake(), 64)
+        rows = months["(1) a"]
+        self.assertEqual(sorted(rows), list(range(13, 37)))
+        self.assertEqual(rows[13]["revenue"], start + 13)
+        self.assertEqual(rows[36]["cost"], -(start + 36))
+        self.assertEqual(sorted(player), list(range(13, 37)))
+        self.assertEqual(loads["(1) a"], [50] * len(loads["(1) a"]))
+
+
+class TimelineTest(unittest.TestCase):
+    DATA = b"head" + b"\x00\x02\x00\x00" + b"\x01\x00" + b"\x8a\x07" + b"tail"
+
+    def test_sets_only_the_timeline_byte(self):
+        self.assertEqual(balance_run.with_timeline(self.DATA), b"head\x00\x02\x00\x00\x01\x01\x8a\x07tail")
+
+    def test_refuses_when_not_found_or_ambiguous(self):
+        for data in (b"nothing", self.DATA + self.DATA):
+            with self.assertRaises(ValueError):
+                balance_run.with_timeline(data)
+
+
+class ConvoyQueryTest(unittest.TestCase):
+    def test_query_order_matches_convoy_fields(self):
+        at = [convoy_stats.QUERY.index(f"c.{name}()") for name in convoy_stats.STATS]
+        self.assertEqual(at, sorted(at))
+        self.assertEqual(convoy_stats.STATS, ("get_transported_goods", "get_revenue", "get_cost", "get_profit"))
+        self.assertEqual(convoy_stats.Convoy._fields[-4:], ("goods", "revenue", "cost", "profit"))
+
+
+if __name__ == "__main__":
+    unittest.main()
