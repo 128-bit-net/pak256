@@ -6,6 +6,7 @@
 
 ```
 objects/<種類>/<物>/   物。表・描く元・描いた PNG を一緒に置く
+infra/<種類>/<物>/     自前のインフラ（配布の zip に入れるまでの置き場。下の「自前のインフラ」）
 config/               設定ファイル（simuconf.tab など。#3）
 text/                 物の名前の訳と街の名前（#10）
 sound/                車両と産業の効果音と sound.tab（sound.md。#175）
@@ -44,7 +45,7 @@ ci.env                CI の道具の版（makeobj など）
 
 - 物のフォルダ 1 つが、[CREDITS.md](../CREDITS.md) の「物（フォルダ）」の 1 行に当たる。作者が違う物は、別のフォルダにする。
 - 種類が足りなくなったら、`objects/` の下に足し、この表に書く。
-- 道路・線路・駅などのインフラは置かない（AMI に任せる。[roadmap.md](roadmap.md) の「進め方」）。例外は、道路の停留所・線路の駅・港（`objects/station/`。#44・#46・#73・#94・#154）と線路の信号（`objects/signal/`。#73）、飛行機の滑走路・誘導路・駅・格納庫（`objects/airport/`。AMI の 256 版に無いので pak256 で作る。[#155](https://github.com/128-bit-net/pak256/issues/155)、起票をユーザーが承認）。pak256 の物として持つ（2026-11-26、ユーザー。[stations.md](stations.md)・[signals.md](signals.md)）。道路の車庫は #64 で AMI の物に置き換えた。川（`objects/river/`。#158）は地図の地形の一部なので pak256 で持つ（AMI の 256 版に無い）。
+- 道路・線路・駅などのインフラは `objects/` に置かない（配布している版は AMI に任せる。[roadmap.md](roadmap.md) の「進め方」。AMI から置き換える自前の物は `infra/`。下の「自前のインフラ」）。例外は、道路の停留所・線路の駅・港（`objects/station/`。#44・#46・#73・#94・#154）と線路の信号（`objects/signal/`。#73）、飛行機の滑走路・誘導路・駅・格納庫（`objects/airport/`。AMI の 256 版に無いので pak256 で作る。[#155](https://github.com/128-bit-net/pak256/issues/155)、起票をユーザーが承認）。pak256 の物として持つ（2026-11-26、ユーザー。[stations.md](stations.md)・[signals.md](signals.md)）。道路の車庫は #64 で AMI の物に置き換えた。川（`objects/river/`。#158）は地図の地形の一部なので pak256 で持つ（AMI の 256 版に無い）。
 
 ## 物のフォルダの中身
 
@@ -138,6 +139,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_industry.py` | 産業の表の検査: 名前で決める発電所の表が残っていて、ほかの産業が `kraftwerk` / `Power Plant` で終わる名前でないこと（本体がそれで発電所と見なす）。絵が向き・タイル・季節の分そろい、シートの大きさが引く行・列と `cell_size` に合い、引かれないセルが透明なこと。コミットした表と PNG（画素）が `draw_*.py` の出す物と同じこと（[industry.md](industry.md)。Pillow が要る） |
 | `check_way_edges.py` | AMI の 256 版の道（`obj=way`）の絵の縁が、横 4px・縦 2px の階段になっていないかの検査（256 の段は横 2px・縦 1px。#111）。`build_ami256.py` の `check` の段が流す。単独なら `python -X utf8 tools/check_way_edges.py <AMI の src256>` |
 | `test_check_way_edges.py` | `check_way_edges.py` の検査（描いた菱形で確かめる。Pillow が要る） |
+| `ami_way.py`・`ami_way_blender.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラが配布の zip の材料に入らないこと。AMI・Blender は使わない） |
 | `build_ami256.py` | AMI の 256 版の zip を、AMI の clone の一時の worktree で組み、置き場に上げる（下の「AMI の 256 版を組む」）。組む道具ではなく、AMI の版を上げるときに手で流す |
 | `test_build_ami256.py` | `build_ami256.py` の検査: 描く順の分け方・子の環境から外す変数・アイコンの段の失敗（終了コード 0 の `Traceback`・読むシートが無い行）・途中から続けるときの止め・検査の段に `check_texts`（`--self-test` と本体）が入っていること・描き直し（段の順）・AMI のコミットからの変更の拾い方・`ami.env` の書き換え・比べ方・上げる前の止め（試し・別のコミット・飛ばした段・道具の版の抜け・AMI の道具や dat の変更・変わった zip・既にあるタグ）。AMI・Blender・gh は使わない |
 | `test_fetch_ami.py` | `ami.env` の値の形と、`fetch_ami.py` の SHA-256 の照合・展開の検査（取得は差し替える。外のネットには出ない） |
@@ -200,6 +202,41 @@ python -X utf8 tools/build.py
 - makeobj は `PATH` にあるものを使う。別の場所のときは環境変数 `MAKEOBJ` で渡す。
 - makeobj には、フォルダでなく `.dat` を名前の順に並べて渡す。フォルダを渡すと、Linux の makeobj は読み出し順（`readdir`）で `.dat` を読み、並べ替えない。順が組むたびに変わり、pak の中の物の並びが変わる（物のバイト列は同じで、zip の SHA-256 だけが変わる）。
 - 配布の形と CI は下の「配布の zip と CI」。
+
+## 自前のインフラ
+
+AMI に頼っているインフラを、pak256 の自前の物に置き換える（マイルストーン「α0.8 自前のインフラ」）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。直す必要が出たら、AMI の側で起票して直す。
+
+- **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。今は仮の道路 `pak256_road_trial`（AMI の生活道路と同じ形と値）の 1 つ。規格の数値は未定。
+- **配布の zip には入れない**: AMI の同梱をやめる版で、まとめて切り替える。`tools/build.py` は `build/pak/` でなく `build/pak_infra/` に組むので、`package.py` の zip にも、`game.py`・`install_local.py` が既定で入れる物にも入らない。そのため、訳（`text/`）と [CREDITS.md](../CREDITS.md) の行もまだ足さない（どちらも zip に入る。切り替えるときに足す）。
+- **`way.json`**: 道（`obj=way` の道路）だけを扱う。キーは 3 つ。
+  - `base`: 手本にする AMI の道路の名前（`ami_road_local` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
+  - `profile`: AMI の描き分け（`render.py` の `ROAD_PROFILES`）のうち差し替えるキー。書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えと、sheetlib の定数で決まる寸法は、この形では替えられない。
+  - `dat`: `intro_year`・`topspeed`・`cost`・`maintenance`。
+- **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。
+
+描く（AMI の clone・Blender・Python が要る。仮の道路 1 つで約 1 分。2026-12-03）:
+
+```
+python -X utf8 tools/ami_way.py render                      # 全部の道
+python -X utf8 tools/ami_way.py render pak256_road_trial    # 名前を指定
+python -X utf8 tools/ami_way.py dat                         # dat だけを書き直す
+```
+
+組んで、ゲームで確かめる（`--extra-pak` で足して入れる。[game-check.md](game-check.md)）:
+
+```
+python -X utf8 tools/build.py
+python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port <ポート> --drive right --extra-pak build/pak_infra/road.pak256_road_trial.pak --script tools/infra_road.nut --capture <撮る PNG>
+```
+
+`build/pak/` に AMI の pak も要る（`--no-ami` で組まない）。`tools/infra_road.nut` は、仮の道路と AMI の生活道路を同じ形で並べて敷く。自分の道具からは `Game.road(…, way="pak256_road_trial")` で敷ける。
+
+今の形で未対応のもの:
+
+- アイコンとカーソルは、描画が書く仮の絵のまま（AMI の `icons.py` は AMI のフォルダと名前に決め打ちで、流せない）。
+- 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は組まない。
+- 壁・基盤・高架・橋・トンネルと、道路以外（線路・路面軌道・運河・モノレール）は扱わない。
 
 ## 配布の zip と CI
 
