@@ -7,7 +7,7 @@ copyright: pak256.LongScale チーム
 type: stop
 waytype: road
 enables_ware: 1
-level: 2
+level: 3
 intro_year: 1900
 noinfo: 1
 allow_underground: 2

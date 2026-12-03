@@ -119,6 +119,7 @@ def table():
         f"offset_left: {OFFSET_LEFT}",  # 信号を左に立てる設定の地図で、反対の脇へ移す量（本体の既定は 14）
         "intro_year: 1900",
         "cost: 500",
+        "maintenance: 500",
         f'icon: "> {KEY}.1.0"',
         f"cursor: {KEY}.1.1",
         "image:",

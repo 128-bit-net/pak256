@@ -23,6 +23,11 @@ class SignalTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(signals()), "信号の表が見つからない")
 
+    def test_costs(self):
+        """pak128 の信号と同じ建設費と維持費（#349）。"""
+        for p, d in signals():
+            self.assertEqual((int(d["cost"]), int(d["maintenance"])), (500, 500), p)
+
     def test_shape(self):
         from PIL import Image
         for p, d in signals():

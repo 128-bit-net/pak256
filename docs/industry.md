@@ -30,7 +30,7 @@
 
 ### 炭鉱と発電所
 
-pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerplant_kraftwerk`）の dat の値（機能上の数値）を、同じにした。dat の文・コメント・絵は写していない。concept の E（pak128 に寄せる）に沿う。値の釣り合いは、車両がそろってから見直す（roadmap の段階 4）。
+pak128 の炭鉱（`shaft_coal_mine`）と石炭火力の発電所（`old_powerplant_kraftwerk`）の dat の値（機能上の数値）を、同じにした。dat の文・コメント・絵は写していない。concept の E（pak128 に寄せる）に沿う。[#349](https://github.com/128-bit-net/pak256/issues/349) で [balance.md](balance.md) の方針と照らし、生産量・需要は変えていない（[値を合わせた記録](records/2026-12-03_industry-station-values.md)）。
 
 | キー | 炭鉱 | 発電所 | 意味（値は pak128 のまま） |
 |---|---|---|---|
@@ -73,7 +73,7 @@ pak128 の `ForestPlantation`・`Saegewerk`・`Moebelfabrik`・`Moebelhaus` の 
 
 - pak128 と違う所:
   - 植林地に畑（`fields`）を付けていない。pak128 は畑 1 枚ごとに生産量が 2 増え、最低 10 枚を持つ。畑には畑の物（`obj=field`）の絵が夏と雪の分要り、仮の絵の段階では見合わないので、生産量を 20 から 40 にして最低の 10 枚の分を足した。pak128 は畑が増えて生産がさらに伸びるが、pak256 の植林地は伸びない。
-  - 家具店は家具だけを受ける（pak128 は本と肥料も受ける）。
+  - 家具店は家具だけを受ける（pak128 は本と肥料も受ける）。pak256 には本と肥料の貨物が無く、[#248](https://github.com/128-bit-net/pak256/issues/248) で家具だけに決めた。貨物を足すのは、産業の組み方の段で決める（[balance.md](balance.md) の 4 章）。
   - 家具店の大きさは 2×2（pak128 は 3×4 で向きが 4 通り）。1 タイル 26.4m では 3×4 は 79m × 106m になるので、街の大きな店の大きさの 52.8m 四方にした。植林地・製材所・家具工場は pak128 と同じタイル数。
   - 気候（`climates`）は書かない（炭鉱と発電所と同じ理由）。
 - 家具工場の `location` は pak128 と同じ `City`（街の中に建つ）。

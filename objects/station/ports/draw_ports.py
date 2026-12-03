@@ -146,15 +146,16 @@ def wharf_front(cv, axis, south_end, north_end):
 
 PORTS = {
     "pier": dict(
-        name="pak256_pier", type="habour", layouts=4, back=pier_back, front=None,
+        name="pak256_pier", level=5, type="habour", layouts=4, back=pier_back, front=None,
         note="桟橋。水に面した 1 段の坂に建てる。坂の上から下る斜路と、杭の上の平らな板・待合",
     ),
     "quay": dict(
-        name="pak256_quay", type="dock", layouts=4, back=quay_back, front=None,
+        name="pak256_quay", level=6,  # ゲームでは 5。makeobj 60.12 は type=dock の level を 1 引いて書く（docs/stations.md）
+        type="dock", layouts=4, back=quay_back, front=None,
         note="岸壁。水に面した平らな土地に建てる。高さ 1m の敷き面と上屋・係船柱",
     ),
     "canal_wharf": dict(
-        name="pak256_canal_wharf", type="stop", layouts=8, back=wharf_back, front=wharf_front,
+        name="pak256_canal_wharf", level=2, type="stop", layouts=8, back=wharf_back, front=wharf_front,
         note="運河の船着き場。運河の道の上に建てる。運河の両脇の板と待合の小屋",
     ),
 }
@@ -197,7 +198,7 @@ def table(key, o):
         "enables_pax: 1",
         "enables_post: 1",
         "enables_ware: 1",
-        "level: 4",
+        f"level: {o['level']}",  # pak128 の同じ役の港の値（docs/stations.md）
         "intro_year: 1900",
         "noinfo: 1",
         f"dims: 1,1,{o['layouts']}",
