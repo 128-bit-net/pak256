@@ -17,7 +17,7 @@ CHECK = os.path.join(HERE, "vehicle_check")
 LAUNCHERS = ("run", "rail_run", "rail_curve_run", "air_run", "monorail_run", "tram_run", "freight_run", "wood_run")
 RIGHT_BY_DEFAULT = ("freight_run", "wood_run")  # 記録の場面と同じ右側通行が既定（--drive left で左に戻せる）
 NO_LAUNCH = ("river_run",)
-SCENES = ("sound_run",)  # --save・--out を受けず、--scene を受ける
+SCENES = ("sound_run", "balance_run")  # --scene を受ける。引数の形がほかと違うので、別に検査する
 
 
 class Stop(Exception):
@@ -58,6 +58,16 @@ class RunScriptArgumentTest(Base):
                 self.assertEqual(self.game_kwargs(name)["drive"], want)
                 self.assertEqual(self.game_kwargs(name, "--drive", "left")["drive"], "left")
                 self.assertEqual(self.game_kwargs(name, "--lang", "en")["lang"], "en")
+
+    def test_balance_run_passes_pak_and_drive(self):
+        module = load("balance_run")
+        for extra, drive in (((), "right"), (("--drive", "left"), "left")):
+            argv = ["balance_run.py", "--env", self.env, "--port", "47900", "--scene", "rail",
+                    "--out", os.path.join(self.work, "out.json"), "--pak", "some/pak256", *extra]
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(module, "Game", side_effect=Stop) as made:
+                with self.assertRaises(Stop):
+                    module.main()
+            self.assertEqual((made.call_args.kwargs["pak_dir"], made.call_args.kwargs["drive"]), ("some/pak256", drive))
 
     def test_sound_run_passes_pak_and_sound_mode(self):
         module = load("sound_run")
