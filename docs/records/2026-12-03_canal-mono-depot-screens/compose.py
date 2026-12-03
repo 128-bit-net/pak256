@@ -65,10 +65,10 @@ RIVER_BIG = 0.68 * TILE_M / 2  # 大きな川の水面の半幅 ±8.98
 WATER_DEPTH = -1.85  # 運河の底（見本の値）
 COPING_H = 0.3
 # モノレール
-CAR_HALF, CAR_H, CAR_FLOOR = 1.5, 5.0, 2.0
+CAR_HALF, CAR_H, CAR_FLOOR = 1.5 * 1.40, 5.0 * 1.20, 2.0 * 1.20  # 倍率を掛けた描く寸法: 半幅 2.1・高さ 6.0・床 2.4
 GIRDER_HALF, GIRDER_TOP = 1.12, 1.85
 ELEV_TOP = DECK + GIRDER_TOP  # 12.63
-ELEV_BOTTOM = 8.40  # 見本の値（AMI の深さ 4.22）
+ELEV_BOTTOM = 8.40  # 見本の値（深さ 4.23。AMI の 4.22 とほぼ同じ）
 # 道路（#324）・線路（#325）
 ROAD_PAVE, CURB, ROAD_LINE, ROAD_CENTER = 8.8, 9.0, 6.75, 4.95
 TRAM_POLE, CAT_TOP = 9.4, 7.0
@@ -369,8 +369,8 @@ def mono_ground(key):
     draw_girder_ground(p)
     draw_car(p, 0.0)
     p.dim_v(2.2, 0.0, GIRDER_TOP, f"桁の上面 {GIRDER_TOP}")
-    p.dim_v(-2.2, 0.0, CAR_H, "車両 5.0", side=-3.2)
-    p.note(2.2, CAR_FLOOR + 0.9, "床 2.0")
+    p.dim_v(-2.8, 0.0, CAR_H, f"車両 {CAR_H:.1f}", side=-3.2)
+    p.note(2.8, CAR_FLOOR + 0.9, f"床 {CAR_FLOOR:.1f}")
     if key == "B":  # 点線: 下に何も無いタイルに高架を置くときの桁と柱（案 B の仮）
         p.drect(-GIRDER_HALF, GIRDER_HALF, ELEV_BOTTOM, ELEV_TOP, CONC_D)
         p.drect(-0.6, 0.6, 0.0, ELEV_BOTTOM, CONC_D)
@@ -378,7 +378,7 @@ def mono_ground(key):
         p.note(1.6, ELEV_TOP + 0.9, "高架の桁（点線）", CONC_D)
     p.notes([
         ("桁: 半幅 1.12、上面は道の高さ + 1.85", BLACK),
-        ("車両: 半幅 1.5、高さ 5.0、床 2.0（裾は地面まで）", BLACK),
+        ("車両: 半幅 2.1、高さ 6.0、床 2.4（draw_monorail.py の 3.0・5.0・2.0 に線路の車両の倍率を掛けた描く寸法。裾は地面まで）", BLACK),
         ("地上では桁の地上に出る分（0〜1.85）だけを描いた（桁の深さ 4.22 は地面の下になる）", DIM),
     ])
     return p.im
@@ -405,7 +405,7 @@ def mono_over(kind, key):
     p.dim_v(3.5, CAT_TOP, ELEV_BOTTOM, f"{ELEV_BOTTOM - CAT_TOP:.2f}", side=0.3)
     p.hline(ELEV_BOTTOM, f"桁の下面 {ELEV_BOTTOM:.2f}", col=BLACK, dash=True, up=0.3, at=5.5)
     p.hline(CAT_TOP, f"架線の柱の上端 {CAT_TOP:.1f}", up=-1.2, at=4.0)
-    lines = [("桁の下面 8.40（AMI の深さ 4.22 と同じ）、上面は 10.78 + 1.85 = 12.63", BLACK),
+    lines = [("桁の下面 8.40（深さ 4.23。AMI の 4.22 とほぼ同じ）、上面は 10.78 + 1.85 = 12.63", BLACK),
              ("車両の裾は道の高さ 10.78", BLACK),
              (f"桁の下面と架線の柱の上端 7.0 の間 {ELEV_BOTTOM - CAT_TOP:.2f}m", BLACK)]
     if key == "A":
@@ -438,11 +438,11 @@ WALL = 0.79
 DEPOT = {
     "A": dict(title="案 A: 4 向き・行き止まりだけ・屋根の上面 10.78（2 段）", roof=DECK, dirs="4 向き・行き止まりだけ", through=False),
     "B": dict(title="案 B: 4 向き・行き止まりだけ・屋根の上面は入口の上端 + 2.5（車庫ごと）", roof=None, dirs="4 向き・行き止まりだけ", through=False),
-    "C": dict(title="案 C: 2 向き・通り抜け・屋根の上面 10.78（2 段）。立面は A と同じ", roof=DECK, dirs="2 向き・通り抜け", through=True),
+    "C": dict(title="案 C: 2 向き（直線の途中にも置ける）・屋根の上面 10.78（2 段）。立面は A と同じ", roof=DECK, dirs="2 向き（直線の途中にも置ける）", through=True),
 }
 
 
-ENTRANCE = {"road": (7.5, 5.8), "rail": (4.0, 7.6), "tram": (4.0, 7.6), "canal": (6.0, 7.4), "mono": (2.5, 6.0)}
+ENTRANCE = {"road": (7.5, 5.8), "rail": (4.0, 7.6), "tram": (4.0, 7.6), "canal": (6.0, 7.4), "mono": (3.0, 7.0)}
 
 
 def depot_panel(kind, roof):
@@ -461,10 +461,10 @@ def depot_panel(kind, roof):
         p.rect(-half, half, -0.2, 0.0, ASPHALT)
         p.rect(ROAD_CENTER - BUS_HALF, ROAD_CENTER + BUS_HALF, 0.0, BUS_H, (230, 130, 110), outline=VEH, width=2)
         p.rect(-ROAD_CENTER - BUS_HALF, -ROAD_CENTER + BUS_HALF, 0.0, TRUCK_H, (230, 130, 110), outline=VEH, width=1)
-        inner = ROAD_CENTER + BUS_HALF
+        inner = 6.75  # 郵便のトラック（幅 3.6）の外の端。road.md
         lines = [(f"入口 半幅 {half}・高さ {h}", BLACK),
                  (f"高さの間: トラック 5.0 まで {h - TRUCK_H:.1f}m、バス 4.2 まで {h - BUS_H:.1f}m", BLACK),
-                 (f"幅の間: 入口 {half} と車両の外側 {inner:.2f}（中心 4.95 + 1.55）で {half - inner:.2f}m", BLACK)]
+                 (f"幅の間: 入口 {half} と郵便のトラックの外の端 {inner:.2f} で {half - inner:.2f}m", BLACK)]
     elif kind == "rail":
         bt, bf, dt, df = RAIL_BED
         p.d.polygon([(p.X(-bf), p.Y(-df)), (p.X(bf), p.Y(-df)), (p.X(bt), p.Y(-dt)), (p.X(-bt), p.Y(-dt))], fill=BALLAST)
@@ -497,7 +497,7 @@ def depot_panel(kind, roof):
         draw_girder_ground(p)
         draw_car(p, 0.0)
         lines = [(f"入口 半幅 {half}・高さ {h}", BLACK),
-                 (f"高さの間: 車両の上端 5.0 まで {h - CAR_H:.1f}m", BLACK),
+                 (f"高さの間: 車両の上端 {CAR_H:.1f} まで {h - CAR_H:.1f}m", BLACK),
                  (f"幅の間: 入口 {half} と車両 {CAR_HALF} で {half - CAR_HALF:.1f}m", BLACK)]
     # 入口の高さと屋根の上面の線
     p.dline(-half, h, half, h, (255, 220, 120), dash=3, gap=3)
@@ -539,7 +539,7 @@ def depot_sheet(key):
     top_view(dr, cx, cy, o["through"])
     dr.text((out.width - 560, 40), "上から見た図（タイルの菱形）", font=FS, fill=BLACK)
     if o["through"]:
-        dr.text((out.width - 560, 60), "口が両側に 2 つ。道がタイルを通り抜ける", font=FS, fill=BLACK)
+        dr.text((out.width - 560, 60), "口が両側に 2 つ。直線の途中に置ける", font=FS, fill=BLACK)
         dr.text((out.width - 560, 80), "2 向き（橙の丸が口）", font=FS, fill=BLACK)
     else:
         dr.text((out.width - 560, 60), "口は 1 つだけ。道は行き止まり（赤い点）", font=FS, fill=BLACK)
