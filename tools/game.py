@@ -736,7 +736,7 @@ def check_squirrel(code):
 def jump_center(zoom=3, screensize=SCREENSIZE):
     """gui.jump で飛んだタイル（地面の高さ 0）の中心が来る画面の座標 (x, y)。画面の真ん中ではない（#362）。
 
-    本体の viewport.cc（metrics_updated の整数の割り算と get_screen_coord）の写し。タイルの絵は raster 角で、
+    ゲームで確かめたのは拡大 0〜5（6〜9 は式の値だけ）。本体の viewport.cc（metrics_updated の整数の割り算と get_screen_coord）の写し。タイルの絵は raster 角で、
     地面の菱形は下半分にあるので、中心は左上から (raster/2, raster*3/4)。
     """
     if not isinstance(zoom, int) or isinstance(zoom, bool) or not 0 <= zoom < len(ZOOM_RATIOS):
@@ -1067,21 +1067,24 @@ class Game:
         """道路を敷く（command_x(tool_build_way)。道路の名前は AMI の物など）。Squirrel の戻り値を返す。
 
         成功の戻り（"None"）でも、本体は重ねると高いタイルを避けて回り道をすることがある（#362）。直線の指定のときは
-        指定の升を見て、way の無い升があれば知らせる（戻り値は変えない）。
+        地面の指定の升を見て、way のある升と無い升が混ざれば知らせる（戻り値は変えない）。1 升も無いとき（高架・送電線など、
+        地面の道にならない物）は知らせない。
         """
         result = self.sq(f'return command_x(tool_build_way).work(player_x({player_nr}), coord3d({x1},{y1},{z}), '
                          f'coord3d({x2},{y2},{z}), "{way}")', player_nr=player_nr)
         if result == "None" and (x1 == x2 or y1 == y2):
             missing = self.missing_way(x1, y1, x2, y2, way)
-            if missing:
+            if missing and len(missing) < abs(x2 - x1) + abs(y2 - y1) + 1:
                 print(f"[game] {way} の無い升がある（回り道か、別の道が残った）: {' '.join(missing)}", file=sys.stderr, flush=True)
         return result
 
     def missing_way(self, x1, y1, x2, y2, way):
         """直線 (x1, y1)〜(x2, y2) の升のうち、地面に名前 way の道が無い升を ["x,y", …] で返す。
 
-        tool_build_way を sq で直に流した後の確かめにも使う（#362）。直線でなければ ValueError。
+        tool_build_way を sq で直に流した後の確かめにも使う（#362）。直線でなければ ValueError。地面の道だけを見る
+        （高架・送電線は全部「無い」になる）。way の「,」から後ろ（追い越しの指定など）は名前に含めない。
         """
+        way = way.split(",")[0]
         if x1 != x2 and y1 != y2:
             raise ValueError("直線（x か y が同じ）の指定だけ確かめられる")
         return self.sq(
@@ -1094,9 +1097,11 @@ class Game:
         """窓を閉じ、拡大率 zoom で (x, y) へ飛んで、そのタイルの中心が来る画面の座標 (sx, sy) を返す（jump_center）。
 
         地面の高さ 0 の升の座標。高さのある升は、画面の位置がずれる（docs/game-check.md の「画面の中心」）。
+        飛べなければ（地図の外など）RuntimeError。
         """
         center = jump_center(zoom, self.screensize)
-        self.sq(f"gui.set_zoom({zoom}); gui.close_all_windows(); gui.jump(coord3d({x},{y},0)); return 1")
+        if self.sq(f"gui.set_zoom({zoom}); gui.close_all_windows(); return gui.jump(coord3d({x},{y},0))") == "false":
+            raise RuntimeError(f"({x},{y}) へ飛べなかった（地図の外など）")
         return center
 
     def city_road(self, x1, y1, x2, y2, way="", z=0):
