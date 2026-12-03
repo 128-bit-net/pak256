@@ -12,6 +12,8 @@
     canal_A.png・canal_B.png・canal_C.png   運河の断面（左: 旅客船が船着き場に停まった所、右: 貨物船と橋の床の下面）
     mono_A.png・mono_B.png                   モノレールの断面（地上・道路をまたぐ所・線路をまたぐ所）
     depot_A.png・depot_B.png・depot_C.png    車庫 5 種（道路・線路・路面軌道・運河・モノレール）の入口の正面
+    site/public/spec/canal-section.png・monorail-section.png・depot-entrance.png
+        決まった案（運河 B・モノレール A・車庫 A。判断 76〜78）の絵（サイトの「運河・モノレール・車庫」）
 """
 import os
 
@@ -558,6 +560,12 @@ def main():
         path = os.path.join(HERE, name)
         im.save(path)
         print(path, im.size)
+    site = os.path.join(HERE, "..", "..", "..", "site", "public", "spec")
+    for name, fn, key in (("canal-section.png", canal_sheet, "B"), ("monorail-section.png", mono_sheet, "A"),
+                          ("depot-entrance.png", depot_sheet, "A")):
+        path = os.path.normpath(os.path.join(site, name))
+        fn(key).save(path)
+        print(path)
 
 
 if __name__ == "__main__":

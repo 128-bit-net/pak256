@@ -34,7 +34,7 @@
 | 道路・線路との交差 | 水路は、どの道と交わるときも crossing（`obj=crossing`）が要る。交わる道の組ごとの dat が無いと、交差できない。交差できるのは、両方が直線で、直交しているとき | `boden/wege/weg.cc:179-218`、`bauer/wegbauer.cc:330-402` |
 | 船着き場 | 運河の船着き場（`type=stop`、`waytype=water`）は、運河・川の道の上に置く | `simtool.cc:5460-5640` |
 | 岸の港 | 岸の港は 2 種ある。<br>・`dock`: 前が海・湖でないと置けない（運河には置けない）。<br>・`harbour`: 長さ 1 のときだけ、前が運河・川でも置ける。 | `simtool.cc:5043-5130`（`harbour`。5106 が長さ 1 のとき）、`5245-5313`（`dock`） |
-| 運河の上の橋 | 水に特有の条件は無い。橋の床の 1 段下に道があると架けられない。運河は地面の高さで、床は 2 段上なので架けられる（ゲーム） | `bauer/brueckenbauer.cc:254-300` |
+| 運河の上の橋 | 水に特有の条件は無い。橋の床の 1 段下に道があると架けられない。運河は地面の高さで、床は 2 段上なので架けられる（ゲーム） | `bridge_road_over_canal_2x.png`・`bridge_road_tram_over_canal_2x.png` |
 
 ### モノレール（`waytype=monorail_track`）
 
@@ -44,7 +44,7 @@
 | 高架の柱 | 本体は描かない。本体が柱（`pillar_t`）を作るのは橋だけ。高架の道が描くのは道の絵だけ | `bauer/brueckenbauer.cc:886`、`boden/monorailboden.cc:55-70` |
 | 車両の位置 | 線路の車両と同じに描く。高架の高さのほかに、本体が足すずれは無い | `vehicle/simvehicle.cc:432-494`、`boden/grund.h:769` |
 | 交差 | 地上のモノレールが道路・線路と交わるときは、crossing が要る。路面軌道は要らない。高架は交差しない | `boden/wege/weg.cc:179-218`、`bauer/wegbauer.cc:369-402` |
-| 地上から高架へ | 高架の端の下の地面は平らにする。地上の道は、隣のタイルを垂直に 2 段持ち上げた台地の上に敷く。この形でつながり、車両は地上と高架を行き来する（ゲーム）。丘（地面の頂点を上げた形）からはつながらない | ゲーム。AMI の記録（`addons/ami/docs/objects/monorail.md` の 14〜16 行）と同じ |
+| 地上から高架へ | 高架の端の下の地面は平らにする。地上の道は、隣のタイルを垂直に 2 段持ち上げた台地の上に敷く。この形でつながり、車両は地上と高架を行き来する（ゲーム）。丘（地面の頂点を上げた形）からはつながらない | `mono_plateau_to_elev_2x.png`・`mono_plateau_to_elev_run_2x.png`・`mono_1step_hill_elev_refused_2x.png` |
 | 駅 | 高架の上にも置ける（ゲーム） | `simtool.cc:6101-6105` |
 | 橋・トンネル | 橋・トンネルの中の道には、地上の道（`system_type=0`）を使う | `bauer/brueckenbauer.cc:773-782`、`bauer/tunnelbauer.cc:165` |
 
@@ -102,23 +102,23 @@
 
 ### ゲームで確かめたこと（2026-12-03）
 
-本体は `sim-WinGDI64-OTRPv64.exe`（SHA-256 `d2f1c211…c599cf`）、地図は `flat_512_left_v64`（保存なし）、右側通行で拡大 3。画像は [2026-12-03_canal-mono-depot-screens](2026-12-03_canal-mono-depot-screens/) に置いた。どれも 800×450 を 2 倍にした物。
+本体は `sim-WinGDI64-OTRPv64.exe`（SHA-256 `d2f1c211…c599cf`）、地図は `flat_512_left_v64`（保存なし）、右側通行で拡大 3。画像は [2026-12-03_canal-mono-depot-screens](2026-12-03_canal-mono-depot-screens/) に置いた。どれも 800×450 を 2 倍にした物。撮った 56 枚のうち、下の表が挙げる物だけを残した（ほかは同じ事柄の別の向き・別の組で、記録を軽くするため消した）。
 
 | 事柄 | 結果 | 画像 |
 |---|---|---|
 | 運河の船着き場と船 | 旅客船と貨物船が停まった。水面がタイルのほぼ全幅なので、船と板の間が広く空く | `canal_wharf_ships_2x.png` |
-| 運河と川 | AMI の運河は、石の護岸と、地面より低い水面で、川（土の岸）と見分けられる | `canal_run_cargo_2x.png`、`rivers_30_20_10_2x.png` |
-| 曲がり・分岐・斜め | どれも敷けた | `canal_corner_2x.png`・`canal_branch_T_2x.png`・`canal_diagonal_2x.png` |
-| 運河の坂 | 1 段・2 段とも敷けた。<br>・坂の専用の絵は見えず、平らな水面の継ぎ目に見えた。<br>・長い区間を一度に敷くと、途中までしか敷かれない（エラーは出ない。スクリプトの結果で見た。画像は無い）。 | `canal_slope_1step_2x.png`・`canal_slope_2step_2x.png` |
-| 運河と道路・線路・路面軌道 | 交わると、AMI の跳ね橋の踏切になった。<br>敷く順を変えた画像は、3 組とも 2 枚が同じ物で、順を変えた結果の裏付けになっていない（未確認）。<br>船が来て開く所は見ていない。 | `cross_*_2x.png` |
-| 運河の上の橋 | 線路・道路の橋を架けられた。橋の下に後から運河を通せるかは、画像が橋を架けた物と同じで、未確認。<br>路面軌道は橋の上に載った（画像）。載せ方（橋の床のタイルに高さを指定して敷く）と、普通に敷くと遠回りしたことは、スクリプトの結果で見た。 | `bridge_*_over_canal_2x.png`・`bridge_road_tram_over_canal_2x.png`・`bridge_tram_detour_failed_2x.png` |
-| 地上のモノレール | 直線・曲がり・斜め・1 段と 2 段の坂を、車両が走った。駅にも停まった | `mono_ground_*_2x.png`・`mono_slope_*_2x.png` |
-| 高架のモノレール | 高架が道路をまたいだ。高架の上を車両が走り、高架の上の駅・車庫も使えた。<br>柱は片側の脚と腕で、1 タイルに 1 組（`_center` で撮った）。 | `mono_elev_*_2x.png`、`depot_mono_on_elevated_2x.png` |
-| 地上から高架へ | 台地の形でつながり、車両が往復した。<br>・同じタイル・1 タイル空け・丘・1 段の丘からは、つながらなかった（スクリプトの結果。画像は `mono_ground_to_elev_*_2x.png`・`mono_1step_hill_elev_refused_2x.png` で、高架の端が途切れた所）。<br>・最初の撮影は、本体に無い名前（`slope.all_up`）で地面を上げようとして、断られていた。本体の名前は `slope.all_up_slope`。 | `mono_plateau_to_elev_2x.png`・`mono_plateau_to_elev_run_2x.png`、`mono_ground_to_elev_*_2x.png` |
-| 地上のモノレールと道路・線路 | 交差できなかった。AMI にこの組の crossing が無いため。<br>・モノレールが先: 道路・線路は断られた。<br>・道路・線路が先: モノレールが置き換わり、道路・線路がそのタイルで切れた。 | `mono_cross_*_2x.png` |
-| 車庫 5 つの 4 向き | どれも置けて、車両が出た | `depot_*_placed_SENW_2x.png`・`depot_*_out_SENW_2x.png` |
+| 運河と川 | AMI の運河は、石の護岸と、地面より低い水面で、川（土の岸）と見分けられる | `canal_run_cargo_2x.png`・`rivers_30_20_10_2x.png` |
+| 曲がり・分岐・斜め | どれも敷けた | `canal_diagonal_2x.png` |
+| 運河の坂 | 1 段・2 段とも敷けた。<br>・坂の専用の絵は見えず、平らな水面の継ぎ目に見えた。<br>・長い区間を一度に敷くと、途中までしか敷かれない（エラーは出ない。スクリプトの結果で見た。画像は無い）。 | `canal_slope_2step_2x.png` |
+| 運河と道路・線路・路面軌道 | 交わると、AMI の跳ね橋の踏切になった。<br>敷く順を変えた画像は、3 組とも 2 枚が同じ物で、順を変えた結果の裏付けになっていない（未確認）。<br>船が来て開く所は見ていない。 | `cross_road_after_canal_2x.png` |
+| 運河の上の橋 | 線路・道路の橋を架けられた。橋の下に後から運河を通せるかは、画像が橋を架けた物と同じで、未確認。<br>路面軌道は橋の上に載った（画像）。載せ方（橋の床のタイルに高さを指定して敷く）と、普通に敷くと遠回りしたことは、スクリプトの結果で見た。 | `bridge_road_over_canal_2x.png`・`bridge_road_tram_over_canal_2x.png` |
+| 地上のモノレール | 直線・曲がり・斜め・1 段と 2 段の坂を、車両が走った。駅にも停まった | `mono_ground_station_2x.png`・`mono_slope_2step_up_2x.png` |
+| 高架のモノレール | 高架が道路をまたいだ。高架の上を車両が走り、高架の上の駅・車庫も使えた。<br>柱は片側の脚と腕で、1 タイルに 1 組（`_center` で撮った）。 | `mono_elev_over_road_2x.png`・`depot_mono_on_elevated_2x.png` |
+| 地上から高架へ | 台地の形でつながり、車両が往復した。<br>・同じタイル・1 タイル空け・丘・1 段の丘からは、つながらなかった（スクリプトの結果。画像は `mono_1step_hill_elev_refused_2x.png` で、高架の端が途切れた所）。<br>・最初の撮影は、本体に無い名前（`slope.all_up`）で地面を上げようとして、断られていた。本体の名前は `slope.all_up_slope`。 | `mono_plateau_to_elev_2x.png`・`mono_plateau_to_elev_run_2x.png`・`mono_1step_hill_elev_refused_2x.png` |
+| 地上のモノレールと道路・線路 | 交差できなかった。AMI にこの組の crossing が無いため。<br>・モノレールが先: 道路・線路は断られた。<br>・道路・線路が先: モノレールが置き換わり、道路・線路がそのタイルで切れた。 | `mono_cross_mono_after_road_2x.png` |
+| 車庫 5 つの 4 向き | どれも置けて、車両が出た | `depot_rail_placed_SENW_2x.png`・`depot_rail_out_SENW_2x.png` |
 | 路面軌道の車庫 | 道路の上には置けない。道路の脇に路面軌道の行き止まりを足して置いた | `depot_tram_on_road_refused_2x.png`・`depot_tram_beside_road_2x.png` |
-| 運河の車庫 | 運河の行き止まりに置けた。運河の途中と岸の陸に置けなかったのは、スクリプトの結果で見た（画像は無い。岸の陸はコードの `simtool.cc:6930` でも断る） | `depot_canal_end_tile_2x.png`、`canal_run_ferry_depot_rivers_2x.png` |
+| 運河の車庫 | 運河の行き止まりに置けた。運河の途中と岸の陸に置けなかったのは、スクリプトの結果で見た（画像は無い。岸の陸はコードの `simtool.cc:6930` でも断る） | `depot_canal_end_tile_2x.png` |
 
 ほかに見たこと:
 - `ami_rail_depot` が、路面軌道のタイルにも置けた。
@@ -254,3 +254,20 @@ pak256 の `way.json` で替えられるのは、道路の部品の並びだけ�
 - 2 向きの車庫（車庫 C）の出入りの見え方。
 - モノレールの車庫を高架の上に置いたときの見え方（柱を描かない絵で）。
 - 運河の坂の絵の見え方（AMI の坂は、平らな水面の継ぎ目に見えた）。
+
+## 決定（2026-12-03）
+
+ユーザーが組ごとに選んだ（質問欄。言葉は #327 のコメント）。
+
+- 判断 76 運河: 案 B「板の内側にそろえる」。水面の幅 19.0、笠石 9.5〜10.0、岸の道、水面は地面の高さ。
+- 判断 77 モノレール: 案 A「門型の柱を高架の絵に描く」。`elevated.md` の「柱は別の物（仮）」から、モノレールだけ外れる。頁にそう書いた。
+- 判断 78 車庫: 案 A「4 向き・2 段の高さ」。入口は上の表のとおり。
+
+決まった数値は、サイトの [運河・モノレール・車庫](../../site/spec/canal-monorail-depot.md) に書いた。あわせて次の頁を直した。
+- `site/spec/elevated.md`: モノレールの柱の例外。
+- `site/spec/rail.md`: 道路 × 運河の踏切と、踏切の枚数 32。
+- `docs/standards.md`: 4 章に段落を足した。
+
+config と objects は書き換えていない（判断 66）。
+
+撮った画像は、記録の表が挙げる 21 枚だけを残した。
