@@ -67,6 +67,60 @@ class SpecTest(unittest.TestCase):
                 self.load(extra)
 
 
+class KindTest(unittest.TestCase):
+    DAT = {"intro_year": 1900, "topspeed": 1, "cost": 1, "maintenance": 1}
+
+    def load(self, spec, files=()):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, body in files:
+                with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+                    json.dump(body, f)
+            path = os.path.join(folder, "way.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(spec, f)
+            return ami_way.load_spec(path)
+
+    def test_each_kind_with_its_keys(self):
+        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat"}
+        for kind, keys in ami_way.KINDS.items():
+            spec = dict({k: extra[k] for k in keys}, kind=kind, base="ami_x", dat=self.DAT)
+            self.assertEqual(self.load(spec)["kind"], kind)
+            for key in keys:
+                with self.assertRaises(SystemExit):
+                    self.load({k: v for k, v in spec.items() if k != key})
+
+    def test_unknown_kind_or_key_stops(self):
+        for spec in ({"kind": "canal"}, {"kind": "track", "drop": 4, "door_w": 4}):
+            with self.assertRaises(SystemExit):
+                self.load(dict(spec, base="ami_x", dat=self.DAT))
+
+    def test_depot_needs_no_topspeed(self):
+        dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
+        self.assertTrue(self.load({"kind": "depot", "base": "ami_x", "floor": "a.dat", "dat": dat}))
+
+    def test_dims_from_file(self):
+        spec = {"kind": "track", "drop": 4, "base": "ami_x", "dat": self.DAT, "dims": "d.json"}
+        self.load(spec, [("d.json", {"rail.in": 0.7})])
+        with self.assertRaises(SystemExit):
+            self.load(spec, [("d.json", {"rail.in": "0.7"})])
+
+    def test_obj_line_is_kept(self):
+        out = ami_way.convert_dat(AMI_DAT.replace("obj=way", "obj=bridge"), "ami_road_local", "pak256_road_x", VALUES)
+        self.assertIn("obj=bridge", out.splitlines())
+
+
+class TextTest(unittest.TestCase):
+    def test_rail_names_are_translated(self):
+        names = [n for n, p in ami_way.specs().items() if os.path.basename(os.path.dirname(os.path.dirname(p))) == "rail"]
+        for lang in ("ja", "en"):
+            if not names:
+                break
+            with open(os.path.join(ami_way.INFRA, "text", lang + ".tab"), encoding="utf-8-sig") as f:
+                lines = [l for l in f.read().splitlines() if l and not l.startswith(("#", "§"))]
+            for name in names:
+                self.assertIn(name, lines[0::2], lang)
+
+
 class CommittedTest(unittest.TestCase):
     """コミットした dat と PNG が way.json と合うこと。"""
 
@@ -88,15 +142,19 @@ class CommittedTest(unittest.TestCase):
             with Image.open(os.path.join(folder, name + ".png")) as im:
                 sheet = im.convert("RGB")
             with open(os.path.join(folder, name + ".dat"), encoding="utf-8") as f:
-                refs = REF_RE.findall(f.read())
+                text = f.read()
+            refs = REF_RE.findall(text)
             self.assertTrue(refs)
+            # 手前の絵（front で始まるキー）は、AMI の並びでは「何も描かない」空のセルを指すことがある。ほかは指すセルに絵が要る
+            drawn = set(REF_RE.findall("\n".join(l for l in text.splitlines() if not l.startswith("front"))))
             size = ami_way.CELL_SIZE
             for ref, row, col in refs:
                 self.assertEqual(ref, name)
                 box = (int(col) * size, int(row) * size, (int(col) + 1) * size, (int(row) + 1) * size)
                 self.assertTrue(box[2] <= sheet.width and box[3] <= sheet.height, (name, row, col))
                 # 透明色だけのセルを指していない
-                self.assertGreater(len(sheet.crop(box).getcolors(size * size)), 1, (name, row, col))
+                if (ref, row, col) in drawn:
+                    self.assertGreater(len(sheet.crop(box).getcolors(size * size)), 1, (name, row, col))
 
 
 class NotInZipTest(unittest.TestCase):
@@ -114,7 +172,7 @@ class NotInZipTest(unittest.TestCase):
 
     def test_infra_is_built_into_own_folder(self):
         with mock.patch.object(build, "makeobj") as makeobj, mock.patch.object(build, "stage", return_value=("r", "d")), \
-                mock.patch.object(build.os, "makedirs"):
+                mock.patch.object(build.os, "makedirs"), mock.patch.object(build.shutil, "copytree"):
             build.build_infra()
         self.assertTrue(makeobj.call_args_list)
         for call in makeobj.call_args_list:

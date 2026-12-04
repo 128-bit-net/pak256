@@ -124,6 +124,9 @@ def build_infra():
     for d in dirs:
         rel, dst = stage(d, INFRA, INFRA_DAT_OUT)
         makeobj(rel, dst, INFRA_PAK_OUT)
+    text = os.path.join(INFRA, "text")  # 自前のインフラの物の訳（zip に入る text/ には切り替えの時に移す）
+    if os.path.isdir(text):
+        shutil.copytree(text, os.path.join(INFRA_PAK_OUT, "text"), dirs_exist_ok=True)
     print(f"[build] 自前のインフラ {len(dirs)} 個のフォルダを {os.path.relpath(INFRA_PAK_OUT, ROOT)} に組んだ（配布の zip には入れない）")
 
 
