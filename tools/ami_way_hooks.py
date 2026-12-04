@@ -20,9 +20,12 @@ def pass_dims(spec, spec_path, out, env):
 
 def narrow_floor_box(make, tile, half):
     """AMI の box(cx, cy, cz, sx, sy, sz, rot) を、坑口の中の床（横切る向き sy がタイル、厚み 0.01）だけ幅 2 × half にして呼ぶ関数。
-    口の面が辺にあるので床の縦横は同じ長さで、できた頂点からは横切る向きが分からない。"""
+    口の面が辺にあるので床の縦横は同じ長さで、できた頂点からは横切る向きが分からない。
+    返す関数の hits は、床に当たった回数（0 なら AMI の床の寸法が変わっている）。"""
     def box(cx, cy, cz, sx, sy, sz, rot=0.0):
         if (sy, sz) == (tile, 0.01):
             sy = 2 * half
+            box.hits += 1
         return make(cx, cy, cz, sx, sy, sz, rot=rot)
+    box.hits = 0
     return box

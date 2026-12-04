@@ -214,14 +214,17 @@ class HooksTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             with open(os.path.join(folder, "d.json"), "w", encoding="utf-8") as f:
                 json.dump({"rail.in": 0.7}, f)
+            out = os.path.join(folder, "out")
+            os.mkdir(out)
             spec_path = os.path.join(folder, "way.json")
             for dims in ({"rail.in": 0.7}, "d.json"):
                 env = {"SHEET_DIMS": "old"}
-                ami_way_hooks.pass_dims({"dims": dims}, spec_path, folder, env)
+                ami_way_hooks.pass_dims({"dims": dims}, spec_path, out, env)
+                self.assertEqual(os.path.dirname(env["SHEET_DIMS"]), os.path.abspath(out))
                 with open(env["SHEET_DIMS"], encoding="utf-8") as f:
                     self.assertEqual(json.load(f), {"rail.in": 0.7})
             env = {"SHEET_DIMS": "old"}
-            ami_way_hooks.pass_dims({}, spec_path, folder, env)
+            ami_way_hooks.pass_dims({}, spec_path, out, env)
             self.assertNotIn("SHEET_DIMS", env)
 
     def test_dims_are_passed_before_ami_is_imported(self):
@@ -229,9 +232,17 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertLess(text.index("\nami_way_hooks.pass_dims("), text.index("\nimport render"))
 
+    def test_tunnel_floor_hook_is_wired_and_checked(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('check = narrow_tunnel_floor()', '            check()',
+                     'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
+            self.assertIn(line, text)
+
     def test_narrow_floor_box_changes_only_the_floor(self):
         box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)
         self.assertEqual(box(1, 2, 3, 10, 10, 0.01, rot=0.5), ((1, 2, 3, 10, 3.0, 0.01), 0.5))
+        self.assertEqual(box.hits, 1)
         for other in ((10, 0.1, 3), (10, 10, 3), (10, 12, 0.01)):
             self.assertEqual(box(0, 0, 0, *other)[0][3:], other)
 

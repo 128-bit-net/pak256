@@ -62,9 +62,17 @@ def parapet(name, **extra):
 
 def narrow_tunnel_floor():
     """差し替え: 坑口の中の床を作る box。AMI はタイルの幅いっぱいに置くので、口の面を狭めると躯体の外に出る。
-    穴の半幅（寸法の tunnel.bore_half）に収める。"""
+    穴の半幅と躯体の半幅の中ほどに収める。AMI は床だけを画面で下へ（手前へ）ずらすので、穴の半幅ちょうどだと奥の壁の下に地面がのぞく。
+    返す関数は、描いた後に呼んで、差し替えが床に当たったことを確かめる。"""
     scope = R.tunnel_sheet.__globals__["_tunnel_sheet"].__globals__
-    scope["box"] = ami_way_hooks.narrow_floor_box(scope["box"], scope["TILE"], scope["TUNNEL_BORE"][0])
+    half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2
+    box = scope["box"] = ami_way_hooks.narrow_floor_box(scope["box"], scope["TILE"], half)
+
+    def check():
+        if not box.hits:
+            raise SystemExit("[ami_way] トンネルの床の差し替えが当たらない（AMI の床の box の寸法が変わった）")
+
+    return check
 
 
 def target(name):
@@ -90,8 +98,13 @@ def target(name):
         return lambda: R.track_sheet(name)
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
-        narrow_tunnel_floor()
-        return lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN)
+        check = narrow_tunnel_floor()
+
+        def draw():
+            R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN)
+            check()
+
+        return draw
     if kind == "pier":
         across = SPEC["pier_box"][0]  # 沿う向きの長さは寸法のキー pier.along
         return lambda: R.pier_sheet(name, lowered(), label="P", across=across / UNIT_M, mat_skin=render.TRACK_PIER_SKIN)
