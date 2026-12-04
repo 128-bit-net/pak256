@@ -214,7 +214,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 - **`way.json`**: `kind` で物の種類を選ぶ（省くと `road`）。
   - `base`: 手本にする AMI の物の名前（`ami_road_local`・`ami_rail_ballast` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
   - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。
-  - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える。AMI の dat に無いキーは止まる。
+  - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。
   - `kind` ごとのキー:
 
     | `kind` | 物 | 要るキー |
@@ -227,7 +227,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `pier` | 高架の下に置く橋脚 | `drop`・`pier_box` |
     | `depot` | 車庫 | `floor`（床に使う線路の dat への相対パス）。省ける `door_w`（戸口の幅 m） |
 
-    `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。
+    `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`depot` の `base` は `ami_rail_depot` だけ。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
   - 斜めの線路の幅（`DIAG_WIDTHS`）: 軌間・道床とも直線の 1/√2。
@@ -239,7 +239,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 描く（AMI の clone・Blender・Python が要る。仮の道路 1 つで約 1 分。2026-12-03）:
 
 ```
-python -X utf8 tools/ami_way.py render                      # 全部の道
+python -X utf8 tools/ami_way.py render                      # 全部の物
 python -X utf8 tools/ami_way.py render pak256_road_trial    # 名前を指定
 python -X utf8 tools/ami_way.py dat                         # dat だけを書き直す
 ```
@@ -255,9 +255,10 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 今の形で未対応のもの:
 
-- アイコンとカーソルは、描画が書く仮の絵のまま（AMI の `icons.py` は AMI のフォルダと名前に決め打ちで、流せない）。
+- 車庫のほかのアイコンとカーソルは、描画が書く仮の絵のまま（AMI の `icons.py` は AMI のフォルダと名前に決め打ちで、流せない）。
+- 橋の手前の欄干は車両の前に描かない（AMI の橋の並びに手前の絵が無い）。
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は組まない。
-- 壁・基盤・高架・橋・トンネルと、道路以外（線路・路面軌道・運河・モノレール）は扱わない。
+- 壁・基盤の way-object と、路面軌道・運河・モノレールは扱わない。
 
 ## 配布の zip と CI
 

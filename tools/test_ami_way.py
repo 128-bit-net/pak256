@@ -83,7 +83,9 @@ class KindTest(unittest.TestCase):
     def test_each_kind_with_its_keys(self):
         extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat"}
         for kind, keys in ami_way.KINDS.items():
-            spec = dict({k: extra[k] for k in keys}, kind=kind, base="ami_x", dat=self.DAT)
+            base = "ami_rail_depot" if kind == "depot" else "ami_x"
+            dat = dict(self.DAT, way="pak256_x") if kind == "tunnel" else self.DAT
+            spec = dict({k: extra[k] for k in keys}, kind=kind, base=base, dat=dat)
             self.assertEqual(self.load(spec)["kind"], kind)
             for key in keys:
                 with self.assertRaises(SystemExit):
@@ -96,7 +98,13 @@ class KindTest(unittest.TestCase):
 
     def test_depot_needs_no_topspeed(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
-        self.assertTrue(self.load({"kind": "depot", "base": "ami_x", "floor": "a.dat", "dat": dat}))
+        self.assertTrue(self.load({"kind": "depot", "base": "ami_rail_depot", "floor": "a.dat", "dat": dat}))
+        with self.assertRaises(SystemExit):
+            self.load({"kind": "depot", "base": "ami_road_depot", "floor": "a.dat", "dat": dat})
+
+    def test_tunnel_needs_its_way(self):
+        with self.assertRaises(SystemExit):
+            self.load({"kind": "tunnel", "drop": 4, "base": "ami_x", "dat": self.DAT})
 
     def test_dims_from_file(self):
         spec = {"kind": "track", "drop": 4, "base": "ami_x", "dat": self.DAT, "dims": "d.json"}
@@ -145,8 +153,11 @@ class CommittedTest(unittest.TestCase):
                 text = f.read()
             refs = REF_RE.findall(text)
             self.assertTrue(refs)
-            # 手前の絵（front で始まるキー）は、AMI の並びでは「何も描かない」空のセルを指すことがある。ほかは指すセルに絵が要る
-            drawn = set(REF_RE.findall("\n".join(l for l in text.splitlines() if not l.startswith("front"))))
+            # 橋と高架の手前の絵（front で始まるキー）は、AMI の並びでは「何も描かない」空のセルを指すことがある。ほかは指すセルに絵が要る
+            lines = text.splitlines()
+            if ami_way.load_spec(path).get("kind") in ("bridge", "elevated"):
+                lines = [l for l in lines if not l.startswith("front")]
+            drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
             for ref, row, col in refs:
                 self.assertEqual(ref, name)
@@ -172,8 +183,10 @@ class NotInZipTest(unittest.TestCase):
 
     def test_infra_is_built_into_own_folder(self):
         with mock.patch.object(build, "makeobj") as makeobj, mock.patch.object(build, "stage", return_value=("r", "d")), \
-                mock.patch.object(build.os, "makedirs"), mock.patch.object(build.shutil, "copytree"):
+                mock.patch.object(build.os, "makedirs"), mock.patch.object(build.shutil, "copytree") as copytree, \
+                mock.patch.object(build.os.path, "isdir", return_value=True):
             build.build_infra()
+        self.assertEqual(copytree.call_args.args, (os.path.join(build.INFRA, "text"), os.path.join(build.INFRA_PAK_OUT, "text")))
         self.assertTrue(makeobj.call_args_list)
         for call in makeobj.call_args_list:
             self.assertEqual(call.args[2], build.INFRA_PAK_OUT)

@@ -73,7 +73,10 @@ def load_spec(path):
     # キーの綴り違いは AMI の sheet_dims が描くときに止める。ここでは形だけ見る
     if not isinstance(dims, dict) or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in dims.values()):
         die(f"{path}: dims はキーと値（m の数）の組")
-    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set())
+    # 省くと AMI の名前が黙って残るキーと、描き分けが線路の形に決まっている車庫
+    if kind == "depot" and spec["base"] != "ami_rail_depot":
+        die(f"{path}: depot の base は ami_rail_depot だけ")
+    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind == "tunnel" else set())
     if not need <= set(spec["dat"]):
         die(f"{path}: dat には {'・'.join(sorted(need))} が要る")
     return spec
