@@ -225,7 +225,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `bridge` | 橋 | `drop`・`pier_box` |
     | `tunnel` | トンネル（`base` は `_tunnel` で終わる名前） | `drop` |
     | `pier` | 高架の下に置く橋脚 | `drop`・`pier_box` |
-    | `depot` | 車庫 | `floor`（床に使う線路の dat への相対パス）。省ける `door_w`（戸口の幅 m） |
+    | `depot` | 車庫 | `floor`（床に使う線路の dat への相対パス）。戸口の寸法は省ける（`dims` の `depot.rail.door_w`・`depot.rail.door_h`、m） |
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`depot` の `base` は `ami_rail_depot` だけ。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
@@ -233,7 +233,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 斜めの線路の幅（`DIAG_WIDTHS`）: 軌間・道床とも直線の 1/√2。
   - 高架の dat の手前の絵の一覧（`FRONT_WAYS`）: 手前の欄干を車両の前に描く。
   - 高架・橋の欄干: 壁の way-object に分けず、シートに焼き込む。橋の橋脚の太さ（`pier_box`）。
-  - 車庫: 戸口の幅（`DEPOT_SHAPES`。`door_w` があるときだけ）と、床に使う線路のシートを半分に縮めた写し。
+  - 車庫: 床に使う線路のシートを半分に縮めた写し。
   - トンネル: 口の中の床を作る `box` を、穴の半幅と躯体の半幅の中ほどに収める（`tools/ami_way_hooks.py`。AMI はタイルの幅いっぱいに置く）。
   - トンネル: 口の躯体を坂の面より下で切る（手前の絵を描く `render_cell`）。AMI の躯体は坂から突き出る四角い箱。切って抜けた所は奥の絵も透かし、口が手前を向く向き（n・w）の穴の中は切る前のままにする。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。

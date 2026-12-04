@@ -61,8 +61,6 @@ def load_spec(path):
     if kind not in KINDS:
         die(f"{path}: kind は {'・'.join(KINDS)}")
     required, optional = {"base", "dat"} | set(KINDS[kind]), {"kind", "profile", "dims"}
-    if kind == "depot":
-        optional |= {"door_w"}
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
