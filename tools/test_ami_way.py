@@ -1,4 +1,5 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
+import json
 import os
 import re
 import sys
@@ -44,6 +45,26 @@ class ConvertTest(unittest.TestCase):
     def test_missing_key_stops(self):
         with self.assertRaises(SystemExit):
             ami_way.convert_dat(AMI_DAT.replace("cost=5000\n", ""), "ami_road_local", "pak256_road_x", VALUES)
+
+
+class SpecTest(unittest.TestCase):
+    SPEC = {"base": "ami_road_local", "profile": {}, "dat": VALUES}
+
+    def load(self, extra):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "way.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(dict(self.SPEC, **extra), f)
+            return ami_way.load_spec(path)
+
+    def test_dims_is_optional(self):
+        self.assertNotIn("dims", self.load({}))
+        self.assertEqual(self.load({"dims": {"road.half": 9.5}})["dims"], {"road.half": 9.5})
+
+    def test_bad_dims_stops(self):
+        for extra in ({"dims": []}, {"dims": {"road.half": "9"}}, {"dims": {"road.half": True}}, {"dim": {}}):
+            with self.assertRaises(SystemExit):
+                self.load(extra)
 
 
 class CommittedTest(unittest.TestCase):

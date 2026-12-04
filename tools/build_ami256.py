@@ -65,7 +65,7 @@ AMI_TEXT_RE = re.compile(r"^([a-z]{2})_([a-z0-9]+)\.tab$")
 PAKS = ("ami_rail", "ami_road", "ami_tram", "ami_extra", "ami_monorail", "ami_maglev", "ami_narrow", "ami_canal", "ami_scenery")
 STEPS = ("dat", "render", "icons", "check", "build", "release")
 # 子に渡さない環境変数（残っていると、絵の無い物を黙って飛ばしたり、別のモードで描いたりする）
-SCRUB = ("BUILD_SKIP_MISSING", "CHECK_SKIP_MISSING", "CHECK_256_FULL", "SHEET_LAYOUT", "SHEET_ONLY", "AMI_ROUND", "AMI_FAMILY", "AMI_SURFACE")
+SCRUB = ("BUILD_SKIP_MISSING", "CHECK_SKIP_MISSING", "CHECK_256_FULL", "SHEET_LAYOUT", "SHEET_ONLY", "AMI_ROUND", "AMI_FAMILY", "AMI_SURFACE", "SHEET_DIMS")
 # AMI の check.sh の 256 の検査（CHECK_256_FULL=1 の分）。アドオンのディレクトリからの相対で流す
 CHECKS_FULL = (
     ("check_scaled.py",), ("check_icons.py",), ("check_cells.py", "--self-test"), ("check_cells.py",),
