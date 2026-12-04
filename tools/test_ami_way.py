@@ -294,6 +294,14 @@ class HooksTest(unittest.TestCase):
                 for col, jamb in ((2, (180, 251)), (5, (331, 251))):
                     self.assertEqual(at(row, col, jamb), clear, f"{row} 行 {col} 列")
                     self.assertNotEqual(at(row - 1, col, jamb), clear, f"{row - 1} 行 {col} 列")
+                for col in (2, 3, 4, 5):  # 奥の絵は口の全体: 手前の絵にある画素は奥の絵にもある
+                    front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (row, row - 1))
+                    lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
+                    self.assertEqual(lost, 0, f"{row} 行 {col} 列")
+                for col, cut in ((2, (314, 249)), (3, (319, 246)), (4, (192, 246)), (5, (197, 248))):  # 坂より下は切れている
+                    self.assertEqual(at(row, col, cut), clear, f"{row} 行 {col} 列")
+                for col, hole in ((2, (172, 274)), (5, (339, 274))):  # 口の中に坂の草が見える穴が無い
+                    self.assertNotEqual(at(row - 1, col, hole), clear, f"{row - 1} 行 {col} 列")
                 for col, cover in ((2, (309, 232)), (3, (271, 243)), (4, (240, 243)), (5, (201, 232))):
                     self.assertNotEqual(at(row, col, cover), clear, f"{row} 行 {col} 列")
 

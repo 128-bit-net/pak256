@@ -80,10 +80,10 @@ def narrow_tunnel_floor():
 
 def cut_tunnel_hood(spill, clearance):
     """差し替え: 坑口の手前の絵を描く render_cell。AMI の躯体は坂の高さまで届く四角い箱で、坂から突き出て見えるので、
-    坂の面より下を抜いて、横から見て三角にする。そのうえで、車両の通る空間（clearance = 半幅と高さ。m）を基準に、奥の絵と手前の絵を分ける
-    （手本は iss の tunnel_rear と tunnel_surface）。手前の絵は車両に覆いかぶさる画素だけで、車両に重なる所は坂より下でも残す。
-    車両より奥に見える躯体（穴の奥の壁と、口の奥の側の柱）は奥の絵へ移す。抜いた所に奥の絵の暗い壁が出ないように、
-    抜く前に躯体があって、どちらにも残らない画素は、奥の絵も透かす。
+    坂の面より下を抜いて、横から見て三角にする。奥の絵は口の全体で、手前の絵は車両の手前に描く所
+    （手本は iss の tunnel_rear と tunnel_surface）。車両の通る空間（clearance = 半幅と高さ。m）を基準に、
+    車両より奥に見える躯体（穴の奥の壁と、口の奥の側の柱）は手前の絵から抜き、車両に重なる所は坂より下でも手前の絵に残す。
+    抜いた所に奥の絵の暗い壁が出ないように、切って無くなった画素とその周り 2 px は奥の絵も透かす（車両の通る所と穴の中は除く）。
     返す関数は、描いた後に呼んで、4 方向 × 夏・雪の 8 枚に当たったことを確かめる。spill は坑口の中の way の描き分けの値（AMI の持ち分の形に使う）。"""
     scope = R.tunnel_sheet.__globals__["_tunnel_sheet"].__globals__
     render_cell = scope["render_cell"]
@@ -122,6 +122,18 @@ def cut_tunnel_hood(spill, clearance):
         space.data.materials[0] = holdout
         behind = solid & (load(render_cell(f"{cell}_behind"))[..., 3] < 128)  # 躯体より車両の空間が手前
         bpy.data.objects.remove(space, do_unlink=True)
+        through = np.zeros_like(solid)  # 口が手前の向きで、穴を通して見える画素
+        if direction in ami_way_hooks.MOUTH_SEEN:
+            s = -tile / 2 + 0.01
+            bore_half, bore_h = scope["TUNNEL_BORE"]
+            plate = scope["mesh_object"]("mouth", *scope["box"](s * dx, s * dy, bore_h / 2, 0.01, 2 * bore_half, bore_h, rot=rot),
+                                         hood.data.materials[0])
+            for o in others:
+                o.hide_render = True
+            through = load(render_cell(f"{cell}_mouth"))[..., 3] >= 128
+            for o in others:
+                o.hide_render = False
+            bpy.data.objects.remove(plate, do_unlink=True)
 
         verts, faces = ami_way_hooks.slope_cutter(direction, tile, rise)
         wedge = scope["mesh_object"]("slope_cutter", verts, faces, hood.data.materials[0])
@@ -145,11 +157,13 @@ def cut_tunnel_hood(spill, clearance):
         # 奥の壁の縁は躯体より 1〜2 画素はみ出すので、抜いた所の周りも透かす（残すと坂の上に細い線が出る）
         for _ in range(2):
             gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
-        gone &= (front[..., 3] < 128) & ~moved & ~shadow
+        gone &= (front[..., 3] < 128) & ~moved & ~shadow & ~through  # 穴の中は透かさない（坂の草が見える）
         back_path = os.path.join(scope["WORK"], f"{base}_back_full.png")
         back = load(back_path).copy()
         back[..., 3] = np.where(gone, 0, back[..., 3])
         back[moved] = whole[moved]
+        kept = (front[..., 3] >= 128) & own  # 奥の絵は口の全体（手前の絵の画素も持つ）
+        back[kept] = front[kept]
         scope["save_rgba"](back_path, back)
         done.append((cell, int(gone.sum()), direction in ami_way_hooks.MOUTH_SEEN, int(moved.sum()), int(restore.sum())))
         return path
