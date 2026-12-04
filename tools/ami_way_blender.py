@@ -4,12 +4,14 @@
 
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
-描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・canal・monorail・monorail_tunnel）。
+描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・canal・monorail・monorail_tunnel・
+road_elevated・road_bridge・road_tunnel・road_pier）。
 way.json に dims があれば、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
 AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
 """
+import inspect
 import json
 import math
 import os
@@ -78,13 +80,13 @@ def narrow_tunnel_floor():
     return check
 
 
-def cut_tunnel_hood(spill, clearance):
+def cut_tunnel_hood(spill, clearance, road=False):
     """差し替え: 坑口の手前の絵を描く render_cell。AMI の躯体は坂の高さまで届く四角い箱で、坂から突き出て見えるので、
     坂の面より下を抜いて、横から見て三角にする。奥の絵は口の全体で、手前の絵は車両の手前に描く所
     （手本は iss の tunnel_rear と tunnel_surface）。車両の通る空間（clearance = 半幅と高さ。m）を基準に、
     車両より奥に見える躯体（穴の奥の壁と、口の奥の側の柱）は手前の絵から抜き、車両に重なる所は坂より下でも手前の絵に残す。
     抜いた所に奥の絵の暗い壁が出ないように、切って無くなった画素とその周り 2 px は奥の絵も透かす（車両の通る所と穴の中は除く）。
-    返す関数は、描いた後に呼んで、4 方向 × 夏・雪の 8 枚に当たったことを確かめる。spill は坑口の中の way の描き分けの値（AMI の持ち分の形に使う）。"""
+    返す関数は、描いた後に呼んで、4 方向 × 夏・雪の 8 枚に当たったことを確かめる。spill は坑口の中の way の描き分けの値（AMI の持ち分の形に使う）。road は道路の坑口（AMI は持ち分の位置と穴の半幅が線路と違う）。"""
     scope = R.tunnel_sheet.__globals__["_tunnel_sheet"].__globals__
     render_cell = scope["render_cell"]
     done = []
@@ -126,6 +128,8 @@ def cut_tunnel_hood(spill, clearance):
         if direction in ami_way_hooks.MOUTH_SEEN:
             s = -tile / 2 + 0.01
             bore_half, bore_h = scope["TUNNEL_BORE"]
+            if road:
+                bore_half = scope["TUNNEL_EXPWY_BORE"]
             plate = scope["mesh_object"]("mouth", *scope["box"](s * dx, s * dy, bore_h / 2, 0.01, 2 * bore_half, bore_h, rot=rot),
                                          hood.data.materials[0])
             for o in others:
@@ -148,7 +152,7 @@ def cut_tunnel_hood(spill, clearance):
         scope["save_rgba"](path, front)
 
         # 車両より奥の躯体は奥の絵へ。奥の絵には持ち分の形（AMI の shot と同じ）がもう掛かっているので、同じ形で切る
-        own = scope["_ground_mask"](lambda x, y: rise * (x * dx + y * dy + tile / 2) / tile, None, scope["GROUND_CY"], spill)
+        own = scope["_ground_mask"](lambda x, y: rise * (x * dx + y * dy + tile / 2) / tile, None, scope["ROAD_CY" if road else "GROUND_CY"], spill)
         below = own.copy()
         for k in range(1, scope["TUNNEL_RISE"] + 1):
             own[:-k] |= below[k:]
@@ -179,7 +183,39 @@ def cut_tunnel_hood(spill, clearance):
 
 
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ
-TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0)}
+TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (7.5, 5.8)}
+
+
+def road_profile(name, **extra):
+    """手本の道路の描き分けに way.json の profile を重ねて、name で登録する。高架・橋は壁を way-object に分けず、欄干として焼き込む。"""
+    base = catalog.profile(SPEC["base"].removesuffix("_tunnel"))
+    if base not in R.ROAD_PROFILES:
+        raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
+    profile = dict(R.ROAD_PROFILES[base], sheet=name, prefix=name + "_")
+    if "wall_sheet" in profile:
+        profile.pop("wall_sheet")
+        profile.pop("write_walls", None)
+        profile["walls"] = "both"
+    profile.update(extra, **SPEC.get("profile", {}))
+    R.ROAD_PROFILES[name] = profile
+    return profile
+
+
+def open_tees():
+    """差し替え: T 字を十字と同じ見た目にする（判断 105）。本線の中央線と車線の線も口で切り、残すのは角を丸めた路側線と、
+    枝の無い側の路側線だけにする。AMI の描き分けのキーは十字（open_cross）だけで T 字には無いので、_road_sheet の本文に
+    1 か所を足して作り直す。分岐の追加画像（1・2）は変えず、dat から外す（ami_way.drop_forced_switches）。"""
+    scope = R.road_sheet.__globals__["_road_sheet"].__globals__
+    source = inspect.getsource(scope["_road_sheet"])
+    exec(compile(ami_way_hooks.open_tee_source(source), "<pak256 open_tees>", "exec"), scope)
+
+
+def merge_front_layers():
+    """差し替え: 道路のシートの render_layers。高さのある部品（欄干）を手前の絵に分けず、奥の絵に重ねる（線路の橋と同じ形）。
+    AMI の道路の橋は欄干を way-object にするので、焼き込むと手前の絵の行（front_row）が無くて止まる。"""
+    scope = R.road_sheet.__globals__["_road_sheet"].__globals__
+    render_layers = scope["render_layers"]
+    scope["render_layers"] = lambda cname, obs, split, *args, **kw: render_layers(cname, obs, False, *args, **kw)
 
 
 def tunnel(name, profile):
@@ -234,13 +270,37 @@ def canal_bank():
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
+    # 片側 2 車線の道路（幹線道路の手本から描く物）だけ。仮の道路（pak256_road_trial）は変えない
+    if kind in ("road", "road_elevated", "road_bridge") and SPEC["base"].startswith("ami_road_trunk"):
+        open_tees()
     if kind == "road":
-        base = catalog.profile(SPEC["base"])
-        if base not in R.ROAD_PROFILES:
-            raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
-        # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
-        R.ROAD_PROFILES[name] = dict(R.ROAD_PROFILES[base], **SPEC.get("profile", {}), sheet=name, prefix=name + "_")
+        road_profile(name)  # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
         return lambda: R.road_sheet(name)
+    if kind == "road_elevated":
+        road_profile(name, front_row=4)
+        return lambda: R.road_sheet(name)
+    if kind == "road_bridge":
+        profile = road_profile(name)
+        across, along = SPEC["pier_box"]
+        profile["pier_box"] = (across / UNIT_M, along / UNIT_M, profile["pier_box"][2])
+        merge_front_layers()
+        return lambda: R.road_sheet(name)
+    if kind == "road_tunnel":
+        profile = road_profile(name)
+        # 坑口の中の床の box は道路の坑口には無い（床の差し替えは線路だけ）。AMI の道路の坑口は spill が 0
+        check_hood = cut_tunnel_hood(0, TUNNEL_CLEARANCE[kind], road=True)
+
+        def draw_road_tunnel():
+            R.tunnel_sheet("expressway", sheet=name, road_profile=profile)
+            check_hood()
+
+        return draw_road_tunnel
+    if kind == "road_pier":
+        # AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置・持ち分で、柱の太さだけ替える
+        across = SPEC["pier_box"][0]
+        return lambda: R.pier_sheet(name, R.FLAT, label="P", across=across / UNIT_M, anchor=R.ROAD_CY, cy=R.ROAD_CY,
+                                    top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE, style="road",
+                                    mat_skin=render.ROAD_MAT_SKIN)
     if kind == "track":
         track_profile(name)
         return lambda: R.track_sheet(name)

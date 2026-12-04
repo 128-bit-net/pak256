@@ -1,0 +1,23 @@
+{
+  "kind": "road_bridge",
+  "base": "ami_road_trunk_bridge",
+  "profile": {
+    "center": "double",
+    "lane_line": true,
+    "switch_diag": false,
+    "ex_switches": false,
+    "label": "120"
+  },
+  "pier_box": [
+    3.2,
+    3.2
+  ],
+  "dat": {
+    "intro_year": 1930,
+    "topspeed": 120,
+    "cost": 16000,
+    "maintenance": 400,
+    "pillar_distance": 2
+  },
+  "dims": "../dims.json"
+}
