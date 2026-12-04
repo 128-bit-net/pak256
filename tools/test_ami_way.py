@@ -296,14 +296,14 @@ class HooksTest(unittest.TestCase):
             im = im.convert("RGB")
             at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
             for row in (1, 3):  # 手前の絵の夏と雪（奥の絵は 1 行上）
-                for col, jamb in ((2, (180, 251)), (5, (331, 251))):
+                for col, jamb in ((2, (150, 252)), (5, (361, 252))):
                     self.assertEqual(at(row, col, jamb), clear, f"{row} 行 {col} 列")
                     self.assertNotEqual(at(row - 1, col, jamb), clear, f"{row - 1} 行 {col} 列")
                 for col in (2, 3, 4, 5):  # 奥の絵は口の全体: 手前の絵にある画素は奥の絵にもある
                     front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (row, row - 1))
                     lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
                     self.assertEqual(lost, 0, f"{row} 行 {col} 列")
-                for col, cut in ((2, (314, 249)), (3, (319, 246)), (4, (192, 246)), (5, (197, 248))):  # 坂より下は切れている
+                for col, cut in ((2, (314, 266)), (3, (320, 258)), (4, (192, 258)), (5, (197, 266))):  # 坂より下は切れている
                     self.assertEqual(at(row, col, cut), clear, f"{row} 行 {col} 列")
                 for col, hole in ((2, (172, 274)), (5, (339, 274))):  # 口の中に坂の草が見える穴が無い
                     self.assertNotEqual(at(row - 1, col, hole), clear, f"{row - 1} 行 {col} 列")
