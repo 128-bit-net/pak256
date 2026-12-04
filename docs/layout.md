@@ -214,7 +214,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 - **`way.json`**: `kind` で物の種類を選ぶ（省くと `road`）。
   - `base`: 手本にする AMI の物の名前（`ami_road_local`・`ami_rail_ballast` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
   - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。
-  - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。
+  - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel`・`monorail_tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。
   - `kind` ごとのキー:
 
     | `kind` | 物 | 要るキー |
@@ -225,20 +225,24 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `bridge` | 橋 | `drop`・`pier_box` |
     | `tunnel` | トンネル（`base` は `_tunnel` で終わる名前） | `drop` |
     | `pier` | 高架の下に置く橋脚 | `drop`・`pier_box` |
-    | `depot` | 車庫 | `floor`（床に使う道の dat への相対パス）。戸口の寸法は省ける（`dims` の `depot.<種類>.door_w`・`door_h`、m） |
+    | `canal` | 運河 | なし |
+    | `monorail` | 地上のモノレール | なし |
+    | `monorail_tunnel` | モノレールのトンネル（`base` は `_tunnel` で終わる名前。`dat` の `way` が必須） | なし |
+    | `depot` | 車庫 | `floor`（床に使う way の dat への相対パス） |
     | `road_elevated` | 高架の道路 | `profile` |
     | `road_bridge` | 道路の橋 | `profile`・`pier_box` |
     | `road_tunnel` | 道路のトンネル（`base` は `_tunnel` で終わる名前） | `profile` |
     | `road_pier` | 高架の道路の下に置く橋脚 | `pier_box` |
 
-    `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`。
+    `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot` のどれか。戸口の寸法は省ける（`dims` の `depot.<rail|road|canal|monorail>.door_w`・`door_h`、m）。高架のモノレールの `kind` はまだ無い（門型の柱を AMI の [#525](https://github.com/128na/simutrans-addon-dev/issues/525) で描けるようになってから）。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
   - 斜めの線路の幅（`DIAG_WIDTHS`）: 軌間・道床とも直線の 1/√2。
   - 高架の dat の手前の絵の一覧（`FRONT_WAYS`）: 手前の欄干を車両の前に描く。
   - 高架・橋の欄干: 壁の way-object に分けず、シートに焼き込む。橋の橋脚の太さ（`pier_box`）。道路の橋の欄干は手前の絵に分けない（`render_layers`）。
   - 片側 2 車線の道路の T 字: 十字と同じ形にする（`_road_sheet` の本文に 1 か所を足して作り直す。AMI の描き分けのキーは十字だけ）。
-  - 車庫: 床に使う線路のシートを半分に縮めた写し。
+  - 車庫: 床に使う way のシートを半分に縮めた写し。
+  - 運河: 岸の道（笠石の外に沿う、地面の高さの帯。直線ではタイルの端まで。色は `BANK_RGB`）を `canal_build` に足す。AMI に岸の道は無い。
   - トンネル: 口の中の床を作る `box` を、穴の半幅と躯体の半幅の中ほどに収める（`tools/ami_way_hooks.py`。AMI はタイルの幅いっぱいに置く）。
   - トンネル: 口の躯体を坂の面より下で切る（手前の絵を描く `render_cell`）。AMI の躯体は坂から突き出る四角い箱。切って抜けた所は奥の絵も透かし、口が手前を向く向き（n・w）の穴の中は切る前のままにする。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。
@@ -265,7 +269,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - 車庫のほかのアイコンとカーソルは、描画が書く仮の絵のまま（AMI の `icons.py` は AMI のフォルダと名前に決め打ちで、流せない）。
 - 橋の手前の欄干は車両の前に描かない（AMI の橋の並びに手前の絵が無い）。
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は組まない。
-- 壁・基盤の way-object と、路面軌道・運河・モノレールは扱わない。
+- 壁・基盤の way-object と、路面軌道・高架のモノレール・踏切は扱わない。
 
 ## 配布の zip と CI
 
