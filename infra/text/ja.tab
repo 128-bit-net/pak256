@@ -11,6 +11,16 @@ pak256_rail_tunnel
 鉄道トンネル
 pak256_rail_depot
 車庫
+pak256_canal
+運河
+pak256_canal_depot
+運河の車庫
+pak256_monorail_track
+モノレール
+pak256_monorail_track_tunnel
+モノレールのトンネル
+pak256_monorail_depot
+モノレールの車庫
 pak256_road_city
 街の道路
 pak256_road_inter

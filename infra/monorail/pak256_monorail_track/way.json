@@ -1,0 +1,11 @@
+{
+  "kind": "monorail",
+  "base": "ami_monorail_straddle",
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 150,
+    "cost": 30000,
+    "maintenance": 600
+  },
+  "dims": "../dims.json"
+}
