@@ -225,7 +225,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `bridge` | 橋 | `drop`・`pier_box` |
     | `tunnel` | トンネル（`base` は `_tunnel` で終わる名前） | `drop` |
     | `pier` | 高架の下に置く橋脚 | `drop`・`pier_box` |
-    | `depot` | 車庫 | `floor`（床に使う線路の dat への相対パス）。戸口の寸法は寸法のキー `depot.rail.door_w`・`depot.rail.door_h` |
+    | `depot` | 車庫 | `floor`（床に使う線路の dat への相対パス）。戸口の寸法は省ける（`dims` の `depot.rail.door_w`・`depot.rail.door_h`、m） |
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`depot` の `base` は `ami_rail_depot` だけ。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
