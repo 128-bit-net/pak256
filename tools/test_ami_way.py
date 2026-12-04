@@ -310,6 +310,28 @@ class HooksTest(unittest.TestCase):
                 for col, cover in ((2, (309, 232)), (3, (271, 243)), (4, (240, 243)), (5, (201, 232))):
                     self.assertNotEqual(at(row, col, cover), clear, f"{row} 行 {col} 列")
 
+    def test_road_tunnel_sheet_is_split_around_the_vehicle(self):
+        """道路のトンネル: 道路の寸法で差し替えを掛けて確かめる。コミットしたシートは、口が手前の向き（2・5 列）の
+        奥の絵が口の全体で、穴の中の奥の壁が灰色（暗い三角が覗かない）。"""
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "tools", "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('check_hood = cut_tunnel_hood(0, TUNNEL_CLEARANCE[kind], road=True)', '"road_tunnel": (7.5, 5.8)}'):
+            self.assertIn(line, text)
+        clear = (231, 255, 255)
+        with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
+            im = im.convert("RGB")
+            at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
+            for col, jamb, wall in ((2, (139, 243), (150, 245)), (5, (357, 243), (361, 243))):
+                self.assertEqual(at(1, col, jamb), clear, col)
+                self.assertNotEqual(at(0, col, jamb), clear, col)
+                self.assertGreater(sum(at(0, col, wall)), 270, col)
+            for col in (2, 3, 4, 5):
+                front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (1, 0))
+                lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
+                self.assertEqual(lost, 0, col)
+
     def test_narrow_floor_box_changes_only_the_floor(self):
         box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)
         self.assertEqual(box(1, 2, 3, 10, 10, 0.01, rot=0.5), ((1, 2, 3, 10, 3.0, 0.01), 0.5))

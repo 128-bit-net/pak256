@@ -125,6 +125,7 @@ def cut_tunnel_hood(spill, clearance, road=False):
         behind = solid & (load(render_cell(f"{cell}_behind"))[..., 3] < 128)  # 躯体より車両の空間が手前
         bpy.data.objects.remove(space, do_unlink=True)
         through = np.zeros_like(solid)  # 口が手前の向きで、穴を通して見える画素
+        faced = np.zeros_like(solid)
         if direction in ami_way_hooks.MOUTH_SEEN:
             s = -tile / 2 + 0.01
             bore_half, bore_h = scope["TUNNEL_BORE"]
@@ -135,6 +136,14 @@ def cut_tunnel_hood(spill, clearance, road=False):
             for o in others:
                 o.hide_render = True
             through = load(render_cell(f"{cell}_mouth"))[..., 3] >= 128
+            for o in others:
+                o.hide_render = False
+            # 坑口の面（タイルの辺より奥にある）の穴を通して見える画素。奥の側の壁を描く範囲に使う
+            plate.location.x += scope["TUNNEL_FACE"] * dx
+            plate.location.y += scope["TUNNEL_FACE"] * dy
+            for o in others:
+                o.hide_render = True
+            faced = load(render_cell(f"{cell}_face"))[..., 3] >= 128
             for o in others:
                 o.hide_render = False
             bpy.data.objects.remove(plate, do_unlink=True)
@@ -156,12 +165,14 @@ def cut_tunnel_hood(spill, clearance, road=False):
         below = own.copy()
         for k in range(1, scope["TUNNEL_RISE"] + 1):
             own[:-k] |= below[k:]
-        moved = behind & own & (shown | shadow)
+        # 穴を通して見える奥の側の壁は、坂の面より下でも描く（抜くと、奥の絵の暗い壁が三角に覗いた）
+        inner = solid & (through | faced) & (front[..., 3] < 128)  # 車両の空間より上の、口の奥の縁もここに入る
+        moved = own & ((behind & (shown | shadow)) | inner)
         gone = solid & (front[..., 3] < 128) & ~moved
         # 奥の壁の縁は躯体より 1〜2 画素はみ出すので、抜いた所の周りも透かす（残すと坂の上に細い線が出る）
         for _ in range(2):
             gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
-        gone &= (front[..., 3] < 128) & ~moved & ~shadow & ~through  # 穴の中は透かさない（坂の草が見える）
+        gone &= (front[..., 3] < 128) & ~moved & ~shadow & ~through & ~faced  # 穴の中は透かさない（坂の草が見える）
         back_path = os.path.join(scope["WORK"], f"{base}_back_full.png")
         back = load(back_path).copy()
         back[..., 3] = np.where(gone, 0, back[..., 3])
