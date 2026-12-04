@@ -1,0 +1,9 @@
+{
+  "monorail.beam_w": 2.24,
+  "monorail.beam_top": 1.85,
+  "tunnel.bore_half": 4.5,
+  "tunnel.bore_h": 8.0,
+  "tunnel.hood_half": 6.0,
+  "depot.monorail.door_w": 6.0,
+  "depot.monorail.door_h": 7.0
+}
