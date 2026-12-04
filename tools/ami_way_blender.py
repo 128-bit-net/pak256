@@ -4,7 +4,7 @@
 
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
-描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot）。
+描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・canal・monorail・monorail_tunnel）。
 way.json に dims があれば、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
@@ -29,6 +29,8 @@ import render  # noqa: E402  AMI の描き分けの登録（__main__ でない�
 R, catalog = render.R, render.catalog
 UNIT_M = 2.64  # AMI の描く道具の 1 単位（m）
 DIAG_SCALE = 2 ** -0.5  # 判断 95: 斜めは道床・まくらぎ・軌間を直線の 1/√2
+BANK_RGB = ((0.24, 0.21, 0.16), (0.32, 0.28, 0.21))  # 運河の岸の道（踏み固めた土）の色の幅
+BANK_T = 0.005  # 岸の道の厚み（描く単位。地面の holdout の上に出すだけ）
 
 
 def lowered():
@@ -138,6 +140,55 @@ def cut_tunnel_hood():
     return check
 
 
+def tunnel(name, profile):
+    """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
+    check = narrow_tunnel_floor()
+    check_hood = cut_tunnel_hood()
+
+    def draw():
+        R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN)
+        check()
+        check_hood()
+
+    return draw
+
+
+def copy_track_profile(name, base_name):
+    """下げ幅を足さずに、手本の線路の描き分けを写して name で登録する（モノレール。桁の基準面は AMI のまま）。"""
+    base = catalog.profile(base_name)
+    if base not in R.TRACK_PROFILES:
+        raise SystemExit(f"[ami_way] AMI の線路に無い base: {base_name}")
+    R.TRACK_PROFILES[name] = dict(R.TRACK_PROFILES[base], sheet=name, **SPEC.get("profile", {}))
+    return R.TRACK_PROFILES[name]
+
+
+def canal_bank():
+    """差し替え: sheetlib の canal の canal_build。AMI に岸の道が無いので、笠石の外からタイルの端までの帯を、地面の高さに足す。
+    返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    scope = R.canal_sheet.__globals__
+    build = scope["canal_build"]
+    done = []
+
+    def with_bank(name, slope, snow, st=scope["ROAD_STYLE"], slope_name=None):
+        obs = build(name, slope, snow, st, slope_name)
+        mat = scope["make_material"](scope["_SNOW"] if snow else
+                                     (lambda: scope["noisy_material"]("canal_bank", *BANK_RGB, scale=55, rough=0.95)), "canal_bank")
+        bank = scope["_shell"]("canal_bank", name, 0.0, 0.0, BANK_T, mat, st["bank"] - st["coping"], None, st["pad"])
+        if slope:
+            scope["apply_slope"](bank, slope)
+        if len(bank.data.polygons):  # 帯の幅が 0 だと面が無い
+            done.append(name)
+        return obs + [bank]
+
+    scope["canal_build"] = with_bank
+
+    def check():
+        if not done:
+            raise SystemExit("[ami_way] 運河の岸の道の差し替えが当たらない")
+
+    return check
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
@@ -161,18 +212,24 @@ def target(name):
         return lambda: R.track_sheet(name)
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
-        check = narrow_tunnel_floor()
-        check_hood = cut_tunnel_hood()
-
-        def draw():
-            R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN)
-            check()
-            check_hood()
-
-        return draw
+        return tunnel(name, profile)
     if kind == "pier":
         across = SPEC["pier_box"][0]  # 沿う向きの長さは寸法のキー pier.along
         return lambda: R.pier_sheet(name, lowered(), label="P", across=across / UNIT_M, mat_skin=render.TRACK_PIER_SKIN)
+    if kind == "canal":
+        check = canal_bank()
+
+        def draw_canal():
+            R.canal_sheet(name, label=render.CANAL_LABEL)
+            check()
+
+        return draw_canal
+    if kind == "monorail":
+        copy_track_profile(name, SPEC["base"])
+        return lambda: R.track_sheet(name)
+    if kind == "monorail_tunnel":
+        profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))
+        return tunnel(name, profile)
     if kind == "depot":
         return depot(name)
     raise SystemExit(f"[ami_way] 知らない kind: {kind}")
@@ -192,7 +249,8 @@ def depot(name):
         row, col = (int(v) for v in ref.split(".")[1:])
         return small, row, col, int(x) // 2, int(y) // 2
 
-    return lambda: R.depot_sheet(R.sheet_path(name + ".png"), "rail", R.WORK, way)
+    kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")  # 戸口の寸法は dims の depot.<種類>.door_w・door_h
+    return lambda: R.depot_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
 
 
 def main():

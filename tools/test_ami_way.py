@@ -84,8 +84,8 @@ class KindTest(unittest.TestCase):
     def test_each_kind_with_its_keys(self):
         extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat"}
         for kind, keys in ami_way.KINDS.items():
-            base = "ami_rail_depot" if kind == "depot" else "ami_x"
-            dat = dict(self.DAT, way="pak256_x") if kind == "tunnel" else self.DAT
+            base = "ami_rail_depot" if kind == "depot" else ami_way.FIXED_BASES.get(kind, "ami_x")
+            dat = dict(self.DAT, way="pak256_x") if kind in ami_way.TUNNEL_KINDS else self.DAT
             spec = dict({k: extra[k] for k in keys}, kind=kind, base=base, dat=dat)
             self.assertEqual(self.load(spec)["kind"], kind)
             for key in keys:
@@ -93,7 +93,7 @@ class KindTest(unittest.TestCase):
                     self.load({k: v for k, v in spec.items() if k != key})
 
     def test_unknown_kind_or_key_stops(self):
-        for spec in ({"kind": "canal"}, {"kind": "track", "drop": 4, "door_w": 4},
+        for spec in ({"kind": "maglev"}, {"kind": "track", "drop": 4, "door_w": 4},
                      {"kind": "depot", "floor": "../a/a.dat", "door_w": 4, "base": "ami_rail_depot"}):
             with self.assertRaises(SystemExit):
                 self.load(dict({"base": "ami_x", "dat": self.DAT}, **spec))
@@ -101,7 +101,13 @@ class KindTest(unittest.TestCase):
     def test_required_keys(self):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",)})
+            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
+            "canal": (), "monorail": (), "monorail_tunnel": ()})
+
+    def test_fixed_base(self):
+        for kind in ami_way.FIXED_BASES:
+            with self.assertRaises(SystemExit):
+                self.load({"kind": kind, "base": "ami_x", "dat": dict(self.DAT, way="pak256_x")})
 
     def test_topspeed_is_needed_except_depot(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
@@ -115,8 +121,9 @@ class KindTest(unittest.TestCase):
             self.load({"kind": "depot", "base": "ami_road_depot", "floor": "a.dat", "dat": dat})
 
     def test_tunnel_needs_its_way(self):
-        with self.assertRaises(SystemExit):
-            self.load({"kind": "tunnel", "drop": 4, "base": "ami_x", "dat": self.DAT})
+        for spec in ({"kind": "tunnel", "drop": 4}, {"kind": "monorail_tunnel"}):
+            with self.assertRaises(SystemExit):
+                self.load(dict(spec, base="ami_x", dat=self.DAT))
 
     def test_dims_from_file(self):
         spec = {"kind": "track", "drop": 4, "base": "ami_x", "dat": self.DAT, "dims": "d.json"}
@@ -130,8 +137,9 @@ class KindTest(unittest.TestCase):
 
 
 class TextTest(unittest.TestCase):
-    def test_rail_names_are_translated(self):
-        names = [n for n, p in ami_way.specs().items() if os.path.basename(os.path.dirname(os.path.dirname(p))) == "rail"]
+    def test_names_are_translated(self):
+        names = [n for n, p in ami_way.specs().items()
+                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "canal", "monorail")]
         for lang in ("ja", "en"):
             self.assertTrue(names)
             with open(os.path.join(ami_way.INFRA, "text", lang + ".tab"), encoding="utf-8-sig") as f:
@@ -199,7 +207,9 @@ class DatCallTest(unittest.TestCase):
             env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
             for kind, want in (("road", "way a_b a_b front=x"), ("track", "way a_b a_b front=x"),
                                ("elevated", "way a_b a_b front=x,a_b"), ("bridge", "bridge a_b a a_b"),
-                               ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b")):
+                               ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b"),
+                               ("canal", "way a_b a_b front=x"), ("monorail", "way a_b a_b front=x"),
+                               ("monorail_tunnel", "tunnel a_b a a_b")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
 
 
@@ -236,9 +246,17 @@ class HooksTest(unittest.TestCase):
     def test_tunnel_floor_hook_is_wired_and_checked(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('check = narrow_tunnel_floor()', '            check()', 'check_hood = cut_tunnel_hood()', '            check_hood()',
+        for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood()', '        check()\n        check_hood()\n',
                      'if len(done) != 8 or not all(n and (seen or not faces) for _, n, faces, seen in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
+            self.assertIn(line, text)
+
+    def test_canal_and_depot_are_wired(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
+                     'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
+                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])'):
             self.assertIn(line, text)
 
     def test_slope_cutter_follows_the_slope(self):
