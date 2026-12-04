@@ -4,12 +4,13 @@
 
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
-描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot）。
+描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・road_elevated・road_bridge・road_tunnel・road_pier）。
 way.json に dims があれば、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
 AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
 """
+import inspect
 import json
 import math
 import os
@@ -138,16 +139,71 @@ def cut_tunnel_hood():
     return check
 
 
+def road_profile(name, **extra):
+    """手本の道路の描き分けに way.json の profile を重ねて、name で登録する。高架・橋は壁を way-object に分けず、欄干として焼き込む。"""
+    base = catalog.profile(SPEC["base"].removesuffix("_tunnel"))
+    if base not in R.ROAD_PROFILES:
+        raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
+    profile = dict(R.ROAD_PROFILES[base], sheet=name, prefix=name + "_")
+    if "wall_sheet" in profile:
+        profile.pop("wall_sheet")
+        profile.pop("write_walls", None)
+        profile["walls"] = "both"
+    profile.update(extra, **SPEC.get("profile", {}))
+    R.ROAD_PROFILES[name] = profile
+    return profile
+
+
+def open_tees():
+    """差し替え: T 字を十字と同じ見た目にする（判断 105）。本線の中央線と車線の線も口で切り、残すのは角を丸めた路側線と、
+    枝の無い側の路側線だけにする。AMI の描き分けのキーは十字（open_cross）だけで T 字には無いので、_road_sheet の本文に
+    1 か所を足して作り直す。分岐の絵（固定の道具で選ぶ 1・2）は変えない。"""
+    scope = R.road_sheet.__globals__["_road_sheet"].__globals__
+    source = inspect.getsource(scope["_road_sheet"])
+    exec(compile(ami_way_hooks.open_tee_source(source), "<pak256 open_tees>", "exec"), scope)
+
+
+def merge_front_layers():
+    """差し替え: 道路のシートの render_layers。高さのある部品（欄干）を手前の絵に分けず、奥の絵に重ねる（線路の橋と同じ形）。
+    AMI の道路の橋は欄干を way-object にするので、焼き込むと手前の絵の行（front_row）が無くて止まる。"""
+    scope = R.road_sheet.__globals__["_road_sheet"].__globals__
+    render_layers = scope["render_layers"]
+    scope["render_layers"] = lambda cname, obs, split, *args, **kw: render_layers(cname, obs, False, *args, **kw)
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
+    # 片側 2 車線の道路（幹線道路の手本から描く物）だけ。仮の道路（pak256_road_trial）は変えない
+    if kind in ("road", "road_elevated", "road_bridge") and SPEC["base"].startswith("ami_road_trunk"):
+        open_tees()
     if kind == "road":
-        base = catalog.profile(SPEC["base"])
-        if base not in R.ROAD_PROFILES:
-            raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
-        # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
-        R.ROAD_PROFILES[name] = dict(R.ROAD_PROFILES[base], **SPEC.get("profile", {}), sheet=name, prefix=name + "_")
+        road_profile(name)  # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
         return lambda: R.road_sheet(name)
+    if kind == "road_elevated":
+        road_profile(name, front_row=4)
+        return lambda: R.road_sheet(name)
+    if kind == "road_bridge":
+        profile = road_profile(name)
+        across, along = SPEC["pier_box"]
+        profile["pier_box"] = (across / UNIT_M, along / UNIT_M, profile["pier_box"][2])
+        merge_front_layers()
+        return lambda: R.road_sheet(name)
+    if kind == "road_tunnel":
+        profile = road_profile(name)
+        check_hood = cut_tunnel_hood()  # 坑口の中の床の box は道路の坑口には無い（床の差し替えは線路だけ）
+
+        def draw_road_tunnel():
+            R.tunnel_sheet("expressway", sheet=name, road_profile=profile)
+            check_hood()
+
+        return draw_road_tunnel
+    if kind == "road_pier":
+        # AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置・持ち分で、柱の太さだけ替える
+        across = SPEC["pier_box"][0]
+        return lambda: R.pier_sheet(name, R.FLAT, label="P", across=across / UNIT_M, anchor=R.ROAD_CY, cy=R.ROAD_CY,
+                                    top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE, style="road",
+                                    mat_skin=render.ROAD_MAT_SKIN)
     if kind == "track":
         track_profile(name)
         return lambda: R.track_sheet(name)
@@ -192,7 +248,8 @@ def depot(name):
         row, col = (int(v) for v in ref.split(".")[1:])
         return small, row, col, int(x) // 2, int(y) // 2
 
-    return lambda: R.depot_sheet(R.sheet_path(name + ".png"), "rail", R.WORK, way)
+    waytype = SPEC["base"].removeprefix("ami_").removesuffix("_depot")  # rail・road
+    return lambda: R.depot_sheet(R.sheet_path(name + ".png"), waytype, R.WORK, way)
 
 
 def main():

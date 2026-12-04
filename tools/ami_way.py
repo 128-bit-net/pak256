@@ -37,7 +37,10 @@ NAME_RE = re.compile(r"^pak256_[a-z0-9_]+$")
 DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
 # way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
 KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",)}
+         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
+         "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
+         "road_pier": ("pier_box",)}
+DEPOT_BASES = ("ami_rail_depot", "ami_road_depot")
 RENDER_TIMEOUT = 3600
 
 
@@ -72,9 +75,9 @@ def load_spec(path):
     if not isinstance(dims, dict) or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in dims.values()):
         die(f"{path}: dims はキーと値（m の数）の組")
     # 省くと AMI の名前が黙って残るキーと、描き分けが線路の形に決まっている車庫
-    if kind == "depot" and spec["base"] != "ami_rail_depot":
-        die(f"{path}: depot の base は ami_rail_depot だけ")
-    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind == "tunnel" else set())
+    if kind == "depot" and spec["base"] not in DEPOT_BASES:
+        die(f"{path}: depot の base は {'・'.join(DEPOT_BASES)} だけ")
+    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind in ("tunnel", "road_tunnel") else set())
     if not need <= set(spec["dat"]):
         die(f"{path}: dat には {'・'.join(sorted(need))} が要る")
     return spec
@@ -131,7 +134,8 @@ def ami_dat_text(ami, env, base, kind="road"):
             "    if kind == 'elevated': ami_dat.FRONT_WAYS = type(ami_dat.FRONT_WAYS)([*ami_dat.FRONT_WAYS, b])\n"
             "    text = ami_dat.dat_text(b, b)\n"
             "sys.stdout.buffer.write(text.encode())")
-    return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind], cwd=os.path.join(ami, "blender"),
+    # 道路の高架などの dat は、同じ名前の線路の kind と同じ関数で作る
+    return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind.removeprefix("road_")], cwd=os.path.join(ami, "blender"),
                             env=env, capture=True)
 
 

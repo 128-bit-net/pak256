@@ -1,6 +1,7 @@
 """tools/ami_way_blender.py の、Blender なしで試せる部分（Blender の中の Python からも読むので、標準ライブラリだけ）。MIT License。"""
 import json
 import os
+import re
 
 
 def pass_dims(spec, spec_path, out, env):
@@ -29,6 +30,27 @@ def narrow_floor_box(make, tile, half):
         return make(cx, cy, cz, sx, sy, sz, rot=rot)
     box.hits = 0
     return box
+
+
+def open_tee_source(source):
+    """AMI の _road_sheet の本文の、開いた十字（open_cross）の枝の中に、T 字の白線を同じ形にする定義を足す。
+    角を丸めた路側線と、枝の無い側の路側線、3 本の腕の口までの中央線・車線の線だけを残す。"""
+    anchor = re.compile(r"^( +)for a in \"nesw\":\n +cross \+= arm_center\(AX\[a\]\)\n", re.M)
+    found = anchor.findall(source)
+    if len(found) != 1:
+        raise SystemExit(f"[ami_way] T 字の差し替えが当たらない（AMI の開いた十字の書き方が変わった。{len(found)} か所）")
+    pad = found[0]
+    body = [
+        "def tee(n):",
+        "    branch, main = tee_axes[n]",
+        "    back = {'n': 's', 's': 'n', 'e': 'w', 'w': 'e'}[main]",
+        "    out = [(tees[n][0], tees[n][1])] + corner(AX[branch], AX[main]) + corner(AX[branch], AX[back])",
+        "    for a in (branch, main, back):",
+        "        out += arm_center(AX[a])",
+        "    return out",
+    ]
+    added = "".join(f"{pad}{line}\n" for line in body)
+    return anchor.sub(lambda m: m.group(0) + added, source)
 
 
 # 坑口の列の名前ごとの、坂の高い側の向き（AMI の _tunnel_sheet の dirs）

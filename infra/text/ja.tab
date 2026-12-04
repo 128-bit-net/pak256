@@ -11,3 +11,17 @@ pak256_rail_tunnel
 鉄道トンネル
 pak256_rail_depot
 車庫
+pak256_road_city
+街の道路
+pak256_road_inter
+街どうしの道路
+pak256_road_elev
+高架道路
+pak256_road_pier
+高架道路の橋脚
+pak256_road_bridge
+道路橋
+pak256_road_tunnel
+道路トンネル
+pak256_road_depot
+道路の車庫

@@ -85,7 +85,7 @@ class KindTest(unittest.TestCase):
         extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat"}
         for kind, keys in ami_way.KINDS.items():
             base = "ami_rail_depot" if kind == "depot" else "ami_x"
-            dat = dict(self.DAT, way="pak256_x") if kind == "tunnel" else self.DAT
+            dat = dict(self.DAT, way="pak256_x") if kind in ("tunnel", "road_tunnel") else self.DAT
             spec = dict({k: extra[k] for k in keys}, kind=kind, base=base, dat=dat)
             self.assertEqual(self.load(spec)["kind"], kind)
             for key in keys:
@@ -101,7 +101,9 @@ class KindTest(unittest.TestCase):
     def test_required_keys(self):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",)})
+            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
+            "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
+            "road_pier": ("pier_box",)})
 
     def test_topspeed_is_needed_except_depot(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
@@ -110,9 +112,10 @@ class KindTest(unittest.TestCase):
 
     def test_depot_needs_no_topspeed(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
-        self.assertTrue(self.load({"kind": "depot", "base": "ami_rail_depot", "floor": "a.dat", "dat": dat}))
+        for base in ami_way.DEPOT_BASES:
+            self.assertTrue(self.load({"kind": "depot", "base": base, "floor": "a.dat", "dat": dat}))
         with self.assertRaises(SystemExit):
-            self.load({"kind": "depot", "base": "ami_road_depot", "floor": "a.dat", "dat": dat})
+            self.load({"kind": "depot", "base": "ami_tram_depot", "floor": "a.dat", "dat": dat})
 
     def test_tunnel_needs_its_way(self):
         with self.assertRaises(SystemExit):
@@ -166,7 +169,7 @@ class CommittedTest(unittest.TestCase):
             self.assertTrue(refs)
             # 橋と高架の手前の絵（front で始まるキー）は、AMI の並びでは「何も描かない」空のセルを指すことがある。ほかは指すセルに絵が要る
             lines = text.splitlines()
-            if ami_way.load_spec(path).get("kind") in ("bridge", "elevated"):
+            if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
                 lines = [l for l in lines if not l.startswith("front")]
             drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
@@ -282,6 +285,21 @@ class HooksTest(unittest.TestCase):
 
 
 @unittest.skipUnless(Image, "Pillow が無い")
+class OpenTeeTest(unittest.TestCase):
+    SOURCE = ('def f():\n    if open_cross:\n        for a in "nesw":\n'
+              '            cross += arm_center(AX[a])\n    jobs = {}\n')
+
+    def test_adds_tee_inside_the_open_cross_branch(self):
+        out = ami_way_hooks.open_tee_source(self.SOURCE)
+        self.assertIn("\n        def tee(n):\n", out)
+        self.assertIn("\n    jobs = {}\n", out)
+        compile(out, "x", "exec")
+
+    def test_changed_source_stops(self):
+        with self.assertRaises(SystemExit):
+            ami_way_hooks.open_tee_source("def f():\n    pass\n")
+
+
 class SheetTest(unittest.TestCase):
     def test_halve_sheet(self):
         with tempfile.TemporaryDirectory() as folder:
