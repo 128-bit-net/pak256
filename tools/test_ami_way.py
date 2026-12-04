@@ -236,7 +236,7 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         for line in ('check = narrow_tunnel_floor()', '            check()', 'check_hood = cut_tunnel_hood()', '            check_hood()',
-                     'if len(done) != 8 or not all(n for _, n in done):',
+                     'if len(done) != 8 or not all(n and (seen or not faces) for _, n, faces, seen in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
             self.assertIn(line, text)
 
@@ -255,6 +255,22 @@ class HooksTest(unittest.TestCase):
                     volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
                                + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
             self.assertGreater(volume, 0, direction)
+
+    def test_slope_directions(self):
+        """坂の高い側の向きは AMI の _tunnel_sheet の dirs と同じ。口が手前を向くのは n・w。"""
+        self.assertEqual(ami_way_hooks.SLOPE_UP, {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)})
+        self.assertEqual(ami_way_hooks.MOUTH_SEEN, ("n", "w"))
+
+    def test_tunnel_sheet_is_cut_by_the_slope(self):
+        """コミットしたトンネルのシートは、口の躯体が坂の面より下に出ていない（箱のままだとこの画素が不透明になる）。"""
+        from PIL import Image
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "infra", "rail", "pak256_rail_tunnel", "pak256_rail_tunnel.png")
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            for row in (1, 3):  # 手前の絵の夏と雪
+                for col, below in ((2, (315, 230)), (3, (282, 246)), (4, (229, 246)), (5, (196, 230))):
+                    self.assertEqual(im.getpixel((col * 512 + below[0], row * 512 + below[1])), (231, 255, 255), f"{row} 行 {col} 列")
 
     def test_narrow_floor_box_changes_only_the_floor(self):
         box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)

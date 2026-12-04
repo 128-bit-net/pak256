@@ -104,6 +104,7 @@ def cut_tunnel_hood():
         for _ in range(2):
             gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
         gone &= front[..., 3] < 128
+        seen = 0
         if direction in ami_way_hooks.MOUTH_SEEN:
             # 穴の形の板だけを描いて、穴を通して見える画素を知る
             others = [o for o in scope["bpy"].context.scene.objects if o.type == "MESH" and not o.hide_render]
@@ -120,18 +121,19 @@ def cut_tunnel_hood():
                 o.hide_render = False
             front[mouth] = whole[mouth]
             gone &= ~mouth
+            seen = int(mouth.sum())
             scope["save_rgba"](path, front)
         back_path = os.path.join(scope["WORK"], f"{base}_back_full.png")
         back = scope["load_rgba8"](back_path).copy()
         back[..., 3] = np.where(gone, 0, back[..., 3])
         scope["save_rgba"](back_path, back)
-        done.append((cell, int(gone.sum())))
+        done.append((cell, int(gone.sum()), direction in ami_way_hooks.MOUTH_SEEN, seen))
         return path
 
     scope["render_cell"] = cut
 
     def check():
-        if len(done) != 8 or not all(n for _, n in done):
+        if len(done) != 8 or not all(n and (seen or not faces) for _, n, faces, seen in done):
             raise SystemExit(f"[ami_way] 坑口の躯体を切る差し替えが当たらない: {done}")
 
     return check

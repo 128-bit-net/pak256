@@ -137,8 +137,8 @@ class SignalTest(unittest.TestCase):
                     xs = [x for x in range(256) if px[x, ys[-1]] != (231, 255, 255)]
                     dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
                     u, v = (dy + dx) / 2 - 0.07, (dy - dx) / 2 - 0.07
-                    self.assertAlmostEqual(u, want[col][0], delta=0.04, msg=f"diagonal[{i}] の u")
-                    self.assertAlmostEqual(v, want[col][1], delta=0.04, msg=f"diagonal[{i}] の v")
+                    self.assertAlmostEqual(u, want[col][0], delta=0.015, msg=f"diagonal[{i}] の u")
+                    self.assertAlmostEqual(v, want[col][1], delta=0.015, msg=f"diagonal[{i}] の v")
 
     def test_traffic_side_defaults(self):
         """pak の既定は右側通行で、信号も右（#221）。行が無いと、本体や利用者の値のままになる。"""
