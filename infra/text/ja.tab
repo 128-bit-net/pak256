@@ -1,0 +1,13 @@
+§# 自前のインフラの物の名前（日本語）。配布の zip には入れない（docs/layout.md の「自前のインフラ」）。
+pak256_rail
+線路
+pak256_rail_elev
+高架線路
+pak256_rail_pier
+高架線路の橋脚
+pak256_rail_bridge
+鉄道橋
+pak256_rail_tunnel
+鉄道トンネル
+pak256_rail_depot
+車庫

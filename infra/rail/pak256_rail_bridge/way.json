@@ -1,0 +1,17 @@
+{
+  "kind": "bridge",
+  "base": "ami_rail_ballast_bridge",
+  "drop": 4,
+  "pier_box": [
+    2.4,
+    2.4
+  ],
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 160,
+    "cost": 30000,
+    "maintenance": 600,
+    "pillar_distance": 2
+  },
+  "dims": "../dims.json"
+}
