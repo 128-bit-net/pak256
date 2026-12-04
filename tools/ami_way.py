@@ -37,7 +37,11 @@ NAME_RE = re.compile(r"^pak256_[a-z0-9_]+$")
 DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
 # way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
 KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",)}
+         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
+         "canal": (), "monorail": (), "monorail_tunnel": ()}
+# 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
+DEPOT_BASES = ("ami_rail_depot", "ami_canal_depot", "ami_monorail_depot")
+TUNNEL_KINDS = ("tunnel", "monorail_tunnel")
 RENDER_TIMEOUT = 3600
 
 
@@ -71,10 +75,10 @@ def load_spec(path):
     # キーの綴り違いは AMI の sheet_dims が描くときに止める。ここでは形だけ見る
     if not isinstance(dims, dict) or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in dims.values()):
         die(f"{path}: dims はキーと値（m の数）の組")
-    # 省くと AMI の名前が黙って残るキーと、描き分けが線路の形に決まっている車庫
-    if kind == "depot" and spec["base"] != "ami_rail_depot":
-        die(f"{path}: depot の base は ami_rail_depot だけ")
-    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind == "tunnel" else set())
+    # 省くと AMI の名前が黙って残るキーと、床の way を確かめた車庫
+    if kind == "depot" and spec["base"] not in DEPOT_BASES:
+        die(f"{path}: depot の base は {'・'.join(DEPOT_BASES)} だけ")
+    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind in TUNNEL_KINDS else set())
     if not need <= set(spec["dat"]):
         die(f"{path}: dat には {'・'.join(sorted(need))} が要る")
     return spec
@@ -123,7 +127,7 @@ def ami_dat_text(ami, env, base, kind="road"):
     code = ("import sys, ami_dat, catalog\nb, kind = sys.argv[1], sys.argv[2]\n"
             "way = b.rsplit('_', 1)[0]\n"
             "if kind == 'bridge': text = ami_dat.bridge_dat_text(b, way, b)\n"
-            "elif kind == 'tunnel': text = ami_dat.tunnel_dat_text(b, way, b)\n"
+            "elif kind in ('tunnel', 'monorail_tunnel'): text = ami_dat.tunnel_dat_text(b, way, b)\n"
             "elif kind == 'pier': text = ami_dat.pier_dat_text(b, b)\n"
             "elif kind == 'depot': text = ami_dat.depot_dat_text(next(d for d in catalog.DEPOTS if d.name == b))\n"
             # 差し替え: FRONT_WAYS（手前の絵を持つ way の一覧）。高架の欄干の手前の側を車両の前に描くため、描き分けの front_row と合わせる
