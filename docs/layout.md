@@ -235,6 +235,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 高架・橋の欄干: 壁の way-object に分けず、シートに焼き込む。橋の橋脚の太さ（`pier_box`）。
   - 車庫: 戸口の幅（`DEPOT_SHAPES`。`door_w` があるときだけ）と、床に使う線路のシートを半分に縮めた写し。
   - トンネル: 口の中の床を作る `box` を、穴の半幅と躯体の半幅の中ほどに収める（`tools/ami_way_hooks.py`。AMI はタイルの幅いっぱいに置く）。
+  - トンネル: 口の躯体を坂の面より下で切る（手前の絵を描く `render_cell`）。AMI の躯体は坂から突き出る四角い箱。切って抜けた所は奥の絵も透かし、口が手前を向く向き（n・w）の穴の中は切る前のままにする。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。
 
 描く（AMI の clone・Blender・Python が要る。仮の道路 1 つで約 1 分。2026-12-03）:

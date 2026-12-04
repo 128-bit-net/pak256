@@ -235,9 +235,26 @@ class HooksTest(unittest.TestCase):
     def test_tunnel_floor_hook_is_wired_and_checked(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('check = narrow_tunnel_floor()', '            check()',
+        for line in ('check = narrow_tunnel_floor()', '            check()', 'check_hood = cut_tunnel_hood()', '            check_hood()',
+                     'if len(done) != 8 or not all(n for _, n in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
             self.assertIn(line, text)
+
+    def test_slope_cutter_follows_the_slope(self):
+        """坂の面より下を抜く形は、口の辺で高さ 0、奥の辺で rise の面を上に持つ。面は外向き（体積が正）。"""
+        for direction, (dx, dy) in ami_way_hooks.SLOPE_UP.items():
+            verts, faces = ami_way_hooks.slope_cutter(direction, 10, 4, sink=0)
+            for x, y, z in verts:
+                if z > -2:
+                    self.assertAlmostEqual(z, 4 * (x * dx + y * dy + 5) / 10, msg=direction)
+            volume = 0
+            for face in faces:
+                a = verts[face[0]]
+                for i in range(1, len(face) - 1):
+                    b, c = verts[face[i]], verts[face[i + 1]]
+                    volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+                               + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
+            self.assertGreater(volume, 0, direction)
 
     def test_narrow_floor_box_changes_only_the_floor(self):
         box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)

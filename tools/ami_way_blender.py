@@ -12,7 +12,9 @@ AMI の中の表を差し替える所には「差し替え:」と書く（判断
 """
 import copy
 import json
+import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -75,6 +77,66 @@ def narrow_tunnel_floor():
     return check
 
 
+def cut_tunnel_hood():
+    """差し替え: 坑口の手前の絵を描く render_cell。AMI の躯体は坂の高さまで届く四角い箱で、坂から突き出て見えるので、
+    坂の面より下を抜いて、横から見て三角にする。抜いた所に奥の絵の暗い壁が出ないように、抜く前に躯体があって抜いた後に無い画素は、
+    奥の絵も透かす。口が手前を向く向き（n・w）では、口の穴を通して見える中は、抜く前のままにする。返す関数は、描いた後に呼んで、4 方向 × 夏・雪の 8 枚に当たったことを確かめる。"""
+    scope = R.tunnel_sheet.__globals__["_tunnel_sheet"].__globals__
+    render_cell = scope["render_cell"]
+    done = []
+
+    def cut(cell):
+        found = re.fullmatch(r"(.+)_([nsew])_front", cell)
+        if not found:
+            return render_cell(cell)
+        base, direction = f"{found[1]}_{found[2]}", found[2]
+        whole = scope["load_rgba8"](render_cell(f"{cell}_whole"))
+        hood = scope["bpy"].data.objects["hood"]
+        verts, faces = ami_way_hooks.slope_cutter(direction, scope["TILE"], 2 * scope["H"])
+        wedge = scope["mesh_object"]("slope_cutter", verts, faces, hood.data.materials[0])
+        scope["boolean"](hood, wedge)
+        scope["bpy"].data.objects.remove(wedge, do_unlink=True)
+        path = render_cell(cell)
+        front = scope["load_rgba8"](path).copy()
+        np = scope["np"]
+        gone = (whole[..., 3] >= 128) & (front[..., 3] < 128)
+        # 奥の壁の縁は躯体より 1〜2 画素はみ出すので、抜いた所の周りも透かす（残すと坂の上に細い線が出る）
+        for _ in range(2):
+            gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
+        gone &= front[..., 3] < 128
+        if direction in ami_way_hooks.MOUTH_SEEN:
+            # 穴の形の板だけを描いて、穴を通して見える画素を知る
+            others = [o for o in scope["bpy"].context.scene.objects if o.type == "MESH" and not o.hide_render]
+            for o in others:
+                o.hide_render = True
+            dx, dy = ami_way_hooks.SLOPE_UP[direction]
+            s = -scope["TILE"] / 2 + 0.01
+            bore_half, bore_h = scope["TUNNEL_BORE"]
+            plate = scope["mesh_object"]("mouth", *scope["box"](s * dx, s * dy, bore_h / 2, 0.01, 2 * bore_half, bore_h,
+                                                                rot=math.atan2(dy, dx)), hood.data.materials[0])
+            mouth = scope["load_rgba8"](render_cell(f"{cell}_mouth"))[..., 3] >= 128
+            scope["bpy"].data.objects.remove(plate, do_unlink=True)
+            for o in others:
+                o.hide_render = False
+            front[mouth] = whole[mouth]
+            gone &= ~mouth
+            scope["save_rgba"](path, front)
+        back_path = os.path.join(scope["WORK"], f"{base}_back_full.png")
+        back = scope["load_rgba8"](back_path).copy()
+        back[..., 3] = np.where(gone, 0, back[..., 3])
+        scope["save_rgba"](back_path, back)
+        done.append((cell, int(gone.sum())))
+        return path
+
+    scope["render_cell"] = cut
+
+    def check():
+        if len(done) != 8 or not all(n for _, n in done):
+            raise SystemExit(f"[ami_way] 坑口の躯体を切る差し替えが当たらない: {done}")
+
+    return check
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
@@ -99,10 +161,12 @@ def target(name):
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
         check = narrow_tunnel_floor()
+        check_hood = cut_tunnel_hood()
 
         def draw():
             R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN)
             check()
+            check_hood()
 
         return draw
     if kind == "pier":
