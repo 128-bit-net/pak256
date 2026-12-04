@@ -93,7 +93,7 @@ class KindTest(unittest.TestCase):
                     self.load({k: v for k, v in spec.items() if k != key})
 
     def test_unknown_kind_or_key_stops(self):
-        for spec in ({"kind": "canal"}, {"kind": "track", "drop": 4, "door_w": 4}):
+        for spec in ({"kind": "canal"}, {"kind": "track", "drop": 4, "door_w": 4}, {"kind": "depot", "floor": "../a/a.dat", "door_w": 4}):
             with self.assertRaises(SystemExit):
                 self.load(dict(spec, base="ami_x", dat=self.DAT))
 

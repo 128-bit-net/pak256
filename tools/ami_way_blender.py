@@ -10,7 +10,6 @@ AMI の render.py は読み込むだけなら描かないので、手本の描�
 
 AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
 """
-import copy
 import json
 import math
 import os
@@ -193,11 +192,6 @@ def depot(name):
         row, col = (int(v) for v in ref.split(".")[1:])
         return small, row, col, int(x) // 2, int(y) // 2
 
-    # 差し替え: DEPOT_SHAPES（車庫の戸口の幅。寸法の口が無い）。way.json の door_w（m）があるときだけ
-    if "door_w" in SPEC:
-        shape = copy.copy(R.DEPOT_SHAPES["rail"])
-        shape.door_w = SPEC["door_w"] / UNIT_M
-        R.DEPOT_SHAPES["rail"] = shape
     return lambda: R.depot_sheet(R.sheet_path(name + ".png"), "rail", R.WORK, way)
 
 
