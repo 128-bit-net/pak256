@@ -176,7 +176,8 @@ def canal_bank():
         bank = scope["_shell"]("canal_bank", name, 0.0, 0.0, BANK_T, mat, st["bank"] - st["coping"], None, st["pad"])
         if slope:
             scope["apply_slope"](bank, slope)
-        done.append(name)
+        if len(bank.data.polygons):  # 帯の幅が 0 だと面が無い
+            done.append(name)
         return obs + [bank]
 
     scope["canal_build"] = with_bank

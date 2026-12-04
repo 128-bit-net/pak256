@@ -42,6 +42,8 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridg
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_canal_depot", "ami_monorail_depot")
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel")
+# 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
+FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_tunnel": "ami_monorail_straddle_tunnel"}
 RENDER_TIMEOUT = 3600
 
 
@@ -75,6 +77,8 @@ def load_spec(path):
     # キーの綴り違いは AMI の sheet_dims が描くときに止める。ここでは形だけ見る
     if not isinstance(dims, dict) or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in dims.values()):
         die(f"{path}: dims はキーと値（m の数）の組")
+    if kind in FIXED_BASES and spec["base"] != FIXED_BASES[kind]:
+        die(f"{path}: {kind} の base は {FIXED_BASES[kind]} だけ")
     # 省くと AMI の名前が黙って残るキーと、床の way を確かめた車庫
     if kind == "depot" and spec["base"] not in DEPOT_BASES:
         die(f"{path}: depot の base は {'・'.join(DEPOT_BASES)} だけ")

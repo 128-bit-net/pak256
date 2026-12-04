@@ -84,7 +84,7 @@ class KindTest(unittest.TestCase):
     def test_each_kind_with_its_keys(self):
         extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat"}
         for kind, keys in ami_way.KINDS.items():
-            base = "ami_rail_depot" if kind == "depot" else "ami_x"
+            base = "ami_rail_depot" if kind == "depot" else ami_way.FIXED_BASES.get(kind, "ami_x")
             dat = dict(self.DAT, way="pak256_x") if kind in ami_way.TUNNEL_KINDS else self.DAT
             spec = dict({k: extra[k] for k in keys}, kind=kind, base=base, dat=dat)
             self.assertEqual(self.load(spec)["kind"], kind)
@@ -103,6 +103,11 @@ class KindTest(unittest.TestCase):
             "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
             "canal": (), "monorail": (), "monorail_tunnel": ()})
+
+    def test_fixed_base(self):
+        for kind in ami_way.FIXED_BASES:
+            with self.assertRaises(SystemExit):
+                self.load({"kind": kind, "base": "ami_x", "dat": dict(self.DAT, way="pak256_x")})
 
     def test_topspeed_is_needed_except_depot(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
@@ -241,9 +246,17 @@ class HooksTest(unittest.TestCase):
     def test_tunnel_floor_hook_is_wired_and_checked(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('check = narrow_tunnel_floor()', '        check()', 'check_hood = cut_tunnel_hood()', '        check_hood()',
+        for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood()', '        check()\n        check_hood()\n',
                      'if len(done) != 8 or not all(n and (seen or not faces) for _, n, faces, seen in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
+            self.assertIn(line, text)
+
+    def test_canal_and_depot_are_wired(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
+                     'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
+                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])'):
             self.assertIn(line, text)
 
     def test_slope_cutter_follows_the_slope(self):
