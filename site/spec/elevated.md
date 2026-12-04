@@ -2,7 +2,7 @@
 
 道路・線路・路面軌道・運河・モノレールに共通の、高架の道（`obj=way` の `system_type=1`）・橋（`obj=bridge`）・トンネル（`obj=tunnel`）と、道の坂の絵の決まりです。道の断面は [道路と路面軌道](./road.md) と [線路・架線・踏切](./rail.md) を見てください。
 
-**高架の床は、上に置く物（線路の信号・歩行者）が乗る幅にし、端に低い欄干を立て、高架の柱は別の物にします**（決定: 2026-12-03、[#326](https://github.com/128-bit-net/pak256/issues/326)。比べた 3 つの案と見本は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-03_elevated-spec.md)）。今の pak256 は、まだ同梱の AMI（CC BY 4.0、作者 128na）の 256 版の高架・橋・トンネルを使っています。線路の物は作りました（配布の zip にはまだ入れていません）。道路の物はこれから作ります。モノレールの桁と柱は [運河・モノレール・車庫](./canal-monorail-depot.md) で決めました（[#327](https://github.com/128-bit-net/pak256/issues/327)）。**モノレールの高架だけは、柱を高架の道の絵に描きます**（門型。下の「高架の柱」の決まりの例外）。
+**高架の床は、上に置く物（線路の信号・歩行者）が乗る幅にし、端に低い欄干を立て、高架の柱は別の物にします**（決定: 2026-12-03、[#326](https://github.com/128-bit-net/pak256/issues/326)。比べた 3 つの案と見本は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-03_elevated-spec.md)）。今の pak256 は、まだ同梱の AMI（CC BY 4.0、作者 128na）の 256 版の高架・橋・トンネルを使っています。線路と道路の物は作りました（配布の zip にはまだ入れていません。道路の物の見本と足りない所は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）。モノレールの桁と柱は [運河・モノレール・車庫](./canal-monorail-depot.md) で決めました（[#327](https://github.com/128-bit-net/pak256/issues/327)）。**モノレールの高架だけは、柱を高架の道の絵に描きます**（門型。下の「高架の柱」の決まりの例外）。
 
 ## 本体が決めていること
 
@@ -85,7 +85,7 @@
 
 ## AMI の今の物との違い
 
-AMI（`128na/simutrans-addon-dev` の `addons/ami/`）を 256 に正式に対応させるとき、または pak256 の自前の高架・橋・トンネルを AMI の Blender の道具で描くときに直す所です。AMI の値は描く道具の定数（タイルの 1 辺 = 10 の単位、1 単位 = 2.64m）を m にした物です（AMI のコミット `f55435f` で読み、ゲームの画面でも測った）。pak256 の自前の道の設定 `way.json`（[#328](https://github.com/128-bit-net/pak256/issues/328)）は道路（`obj=way`）だけを扱い、橋（`obj=bridge`）・トンネル（`obj=tunnel`）・線路は扱いません。道路の描き分けのキー（`ROAD_PROFILE_KEYS`）には、高架の躯体の深さ `body_d` など高架・橋のための寸法が一部あります。
+AMI（`128na/simutrans-addon-dev` の `addons/ami/`）を 256 に正式に対応させるとき、または pak256 の自前の高架・橋・トンネルを AMI の Blender の道具で描くときに直す所です。AMI の値は描く道具の定数（タイルの 1 辺 = 10 の単位、1 単位 = 2.64m）を m にした物です（AMI のコミット `f55435f` で読み、ゲームの画面でも測った）。次の表の右の列は、この版で読んだ結果です。このときの pak256 の自前の道の設定 `way.json`（[#328](https://github.com/128-bit-net/pak256/issues/328)）は道路（`obj=way`）だけを扱いました。今の pak256 の自前の高架・橋・トンネルは、後の版（`infra/ami.env`）の寸法のキー `dims` で描いています。道路の描き分けのキー（`ROAD_PROFILE_KEYS`）には、高架の躯体の深さ `body_d` など高架・橋のための寸法が一部あります。
 
 | 項目 | AMI の今の物 | pak256 の決まり | `way.json` で替えられるか |
 |---|---|---|---|
@@ -102,7 +102,6 @@ AMI（`128na/simutrans-addon-dev` の `addons/ami/`）を 256 に正式に対応
 
 ## 確かめていないこと
 
-- この決まりの道路の高架・橋・トンネルをゲームで見ること（絵がまだ無い）。線路の物は [記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_rail-set.md) で見ました。
-- 道路の高架の柱をゲームで置くこと（#329）。
+- 道路の高架の床の縁石と歩道（上の「断面」の 9.0〜12.0）は、まだ描いていません。道路の物はゲームで見て高架の柱も置きました。地上の道と高架の端のつながりなどは確かめていません（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）。線路の物は [記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_rail-set.md) で見ました。
 - 歩行者が高架を歩く所（ゲームでは撮っていない）。
 - 本家の Simutrans（OTRP の fork のコードだけ読んだ）。
