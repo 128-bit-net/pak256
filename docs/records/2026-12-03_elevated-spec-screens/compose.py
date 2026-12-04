@@ -10,7 +10,8 @@
 
 書き出す物（このスクリプトと同じフォルダ）:
     section_A.png・section_B.png・section_C.png   案ごとの断面（線路の高架・道路の高架・トンネルの口）
-    site/public/spec/elevated-section.png   決まった案 B の断面（サイトの「高架・橋・トンネル・坂」）
+    site/public/spec/elevated-section.png   決まった案 B の断面（サイトの「高架・橋・トンネル・坂」）。
+        線路の床は、後で決まった高さ（レールの頭 10.78・床の上面 10.18。#330）で描く
 """
 import os
 
@@ -222,24 +223,34 @@ def under_marks(p, deck_bottom):
     p.hline(STEP, f"1 段 {STEP:.2f}", col=(170, 120, 40))
 
 
-def panel_rail(o):
-    d = o["rail"]
+def panel_rail(o, bed=0.0):
+    """bed: 床の上面を、レールの頭（DECK）から下げる量。"""
+    d = dict(o["rail"])
+    if bed:
+        d["girder"] -= bed
+    deck = DECK - bed
     elev = o["elevated"]
     p = Panel("線路の" + ("高架" if elev else "橋") + "（下は道路をまたぐ）")
     p.ground()
-    bottom = DECK - d["slab"] - d["girder"]
+    bottom = deck - d["slab"] - d["girder"]
     if elev:
         draw_pier(p, d, bottom)
     else:
         draw_bridge_pillars(p, o["bridge_col"][0], bottom)
         p.text(o["bridge_col"][0] + 0.3, 2.0, "本体が 1 段ごとに積む柱", (60, 60, 60))
-    draw_deck(p, d, DECK)
-    pole_base = DECK + d["parapet"][2] if d["pole_on_wall"] else None
+    if bed:  # 欄干の上端はレールの頭から測った高さのまま（床から bed だけ高くする）
+        pu, pt, ph = d["parapet"]
+        d["parapet"] = (pu, pt, ph + bed)
+    draw_deck(p, d, deck)
+    pole_base = deck + d["parapet"][2] if d["pole_on_wall"] else None
     draw_track(p, DECK, pole=d["pole"], pole_base=pole_base)
     draw_signals(p, DECK)
     under_marks(p, bottom)
-    p.hline(DECK, f"床の上面 {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False, high=True)
+    label = "レールの頭" if bed else "床の上面"
+    p.hline(DECK, f"{label} {DECK:.2f}（2 段）", col=(0, 0, 0), dash=False, high=True)
     p.text(-p.half_w + 0.3, DECK + 4.0, f"床の上面 ±{d['deck']:.2f}", (0, 0, 0))
+    if bed:
+        p.text(-p.half_w + 0.3, DECK + 3.0, f"床の上面の高さ {deck:.2f}", (0, 0, 0))
     return p.im
 
 
@@ -286,9 +297,9 @@ def panel_tunnel(o, kind):
     return p.im
 
 
-def sheet(key):
+def sheet(key, bed=0.0):
     o = OPTIONS[key]
-    panels = [panel_rail(o), panel_road(o), panel_tunnel(o, "rail"), panel_tunnel(o, "road")]
+    panels = [panel_rail(o, bed), panel_road(o), panel_tunnel(o, "rail"), panel_tunnel(o, "road")]
     w = sum(im.width for im in panels)
     h = max(im.height for im in panels) + 44
     out = Image.new("RGB", (w, h), (255, 255, 255))
@@ -305,7 +316,7 @@ def site_images(key="B"):
     """決まった案の断面を、サイトの「高架・橋・トンネル・坂」の絵に書く（題を外す）。"""
     root = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
     path = os.path.join(root, "site", "public", "spec", "elevated-section.png")
-    im = sheet(key)
+    im = sheet(key, bed=RAIL_BED[3])
     im.crop((0, 44, im.width, im.height)).save(path)
     print(path)
 

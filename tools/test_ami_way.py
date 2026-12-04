@@ -96,6 +96,16 @@ class KindTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self.load(dict(spec, base="ami_x", dat=self.DAT))
 
+    def test_required_keys(self):
+        self.assertEqual(ami_way.KINDS, {
+            "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
+            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",)})
+
+    def test_topspeed_is_needed_except_depot(self):
+        dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
+        with self.assertRaises(SystemExit):
+            self.load({"kind": "track", "drop": 4, "base": "ami_x", "dat": dat})
+
     def test_depot_needs_no_topspeed(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
         self.assertTrue(self.load({"kind": "depot", "base": "ami_rail_depot", "floor": "a.dat", "dat": dat}))
@@ -121,8 +131,7 @@ class TextTest(unittest.TestCase):
     def test_rail_names_are_translated(self):
         names = [n for n, p in ami_way.specs().items() if os.path.basename(os.path.dirname(os.path.dirname(p))) == "rail"]
         for lang in ("ja", "en"):
-            if not names:
-                break
+            self.assertTrue(names)
             with open(os.path.join(ami_way.INFRA, "text", lang + ".tab"), encoding="utf-8-sig") as f:
                 lines = [l for l in f.read().splitlines() if l and not l.startswith(("#", "§"))]
             for name in names:
@@ -166,6 +175,32 @@ class CommittedTest(unittest.TestCase):
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
                     self.assertGreater(len(sheet.crop(box).getcolors(size * size)), 1, (name, row, col))
+
+
+@unittest.skipUnless(Image, "Pillow が無い")
+class SheetTest(unittest.TestCase):
+    def test_halve_sheet(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Image.new("RGB", (64, 32), (1, 2, 3)).save(os.path.join(folder, "a.png"))
+            out = os.path.join(folder, "half.png")
+            ami_way.halve_sheet(os.path.join(folder, "a.dat"), out)
+            with Image.open(out) as im:
+                self.assertEqual(im.size, (32, 16))
+
+    def test_depot_icons(self):
+        size, clear, wall = ami_way.CELL_SIZE, (231, 255, 255), (200, 10, 10)
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "d.png")
+            sheet = Image.new("RGB", (5 * size, 2 * size), clear)
+            sheet.paste(wall, (100, 100, 200, 200))
+            sheet.save(path)
+            ami_way.depot_icons(path)
+            with Image.open(path) as im:
+                icon = im.convert("RGB").crop((4 * size, 0, 4 * size + 32, 32))
+                cursor = im.convert("RGB").getpixel((4 * size + 150, size + 150))
+        self.assertIn(wall, icon.getdata())
+        self.assertNotIn(clear, icon.getdata())
+        self.assertEqual(cursor, wall)
 
 
 class NotInZipTest(unittest.TestCase):
