@@ -11,6 +11,7 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATES = 2
 DIRS = 4  # n・s・w・e
+DIAGONALS = 8  # 曲がり NE・SE・NW・SW × 中の 2 向き（roadsign_t::calc_diagonal_index の順）
 
 
 def signals():
@@ -40,7 +41,7 @@ class SignalTest(unittest.TestCase):
             sheet = os.path.join(os.path.dirname(p), key + ".png")
             with Image.open(sheet) as im:
                 im = im.convert("RGB")
-                self.assertEqual(im.size, (256 * STATES * DIRS, 256 * 2), f"{sheet}: シートの大きさ")
+                self.assertEqual(im.size, (256 * STATES * DIRS, 256 * 4), f"{sheet}: シートの大きさ")
 
                 def has_art(row, col):
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
@@ -49,6 +50,11 @@ class SignalTest(unittest.TestCase):
                 for i in range(STATES * DIRS):
                     self.assertEqual(str(d["image"][i]), f"{key}.0.{i}", f"{p}: image[{i}]")
                     self.assertTrue(has_art(0, i), f"{sheet}: 0 行 {i} 列が空")
+                self.assertEqual(sorted(d["diagonal"]), list(range(STATES * DIAGONALS)), f"{p}: 斜めの絵の数")
+                for i in range(STATES * DIAGONALS):
+                    row, col = 2 + i // DIAGONALS, i % DIAGONALS
+                    self.assertEqual(str(d["diagonal"][i]), f"{key}.{row}.{col}", f"{p}: diagonal[{i}]")
+                    self.assertTrue(has_art(row, col), f"{sheet}: {row} 行 {col} 列が空")
                 self.assertEqual(str(d["icon"]).lstrip("> "), f"{key}.1.0", f"{p}: icon")
                 self.assertEqual(str(d["cursor"]), f"{key}.1.1", f"{p}: cursor")
                 self.assertTrue(has_art(1, 0), f"{sheet}: 道具の絵が空")
@@ -79,6 +85,10 @@ class SignalTest(unittest.TestCase):
                     # 本体は状態 0 を赤、1 を青として読む（0〜3 列が赤、4〜7 列が青）
                     self.assertTrue(has_hue(i, red) and not has_hue(i, green), f"{key}: 状態 0（赤）の向き {i} に赤が無い")
                     self.assertTrue(has_hue(DIRS + i, green) and not has_hue(DIRS + i, red), f"{key}: 状態 1（青）の向き {i} に青が無い")
+                for i in range(STATES * DIAGONALS):
+                    cell = set(im.crop((i % DIAGONALS * 256, (2 + i // DIAGONALS) * 256, (i % DIAGONALS + 1) * 256, (3 + i // DIAGONALS) * 256)).get_flattened_data())
+                    want, other = (red, green) if i < DIAGONALS else (green, red)
+                    self.assertTrue(any(want(*c) for c in cell) and not any(other(*c) for c in cell), f"{key}: diagonal[{i}] の色")
                 for state in range(STATES):
                     cells = [im.crop(((state * DIRS + i) * 256, 0, (state * DIRS + i) * 256 + 256, 256)).tobytes() for i in range(DIRS)]
                     self.assertEqual(len(set(cells)), DIRS, f"{key}: 状態 {state} の向き 4 つの絵が重なる")
@@ -106,6 +116,29 @@ class SignalTest(unittest.TestCase):
                     got_a, got_c = (v, u) if axis == "NS" else (u, v)
                     self.assertAlmostEqual(got_a, a, delta=0.04, msg=f"image[{i}]（{name}）の軸に沿う位置")
                     self.assertAlmostEqual(got_c, c, delta=0.04, msg=f"image[{i}]（{name}）の立つ側")
+
+    def test_diagonal_stands_beside_the_line(self):
+        """斜めの絵の柱は、斜めの線（辺の中点どうし）の進む向きの右、0.18/√2 タイルの所に立つ（#372）。"""
+        from PIL import Image
+        # 添字の順（曲がり, 進む向き）と柱の位置 (u, v)
+        want = (
+            (0.746, 0.066), (0.754, 0.434),  # NE: n, e
+            (0.934, 0.746), (0.566, 0.754),  # SE: e, s
+            (0.434, 0.246), (0.066, 0.254),  # NW: n, w
+            (0.254, 0.934), (0.246, 0.566),  # SW: s, w
+        )
+        for p, _ in signals():
+            with Image.open(p[:-5] + ".png") as im:
+                im = im.convert("RGB")
+                for i in range(STATES * DIAGONALS):
+                    col, row = i % DIAGONALS, 2 + i // DIAGONALS
+                    px = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).load()
+                    ys = [y for y in range(256) if any(px[x, y] != (231, 255, 255) for x in range(256))]
+                    xs = [x for x in range(256) if px[x, ys[-1]] != (231, 255, 255)]
+                    dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
+                    u, v = (dy + dx) / 2 - 0.07, (dy - dx) / 2 - 0.07
+                    self.assertAlmostEqual(u, want[col][0], delta=0.015, msg=f"diagonal[{i}] の u")
+                    self.assertAlmostEqual(v, want[col][1], delta=0.015, msg=f"diagonal[{i}] の v")
 
     def test_traffic_side_defaults(self):
         """pak の既定は右側通行で、信号も右（#221）。行が無いと、本体や利用者の値のままになる。"""

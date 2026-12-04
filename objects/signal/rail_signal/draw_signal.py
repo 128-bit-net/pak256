@@ -9,7 +9,13 @@
   本体は 1 方向の信号の n・e の絵を車両の手前、s・w の絵を奥に描くので、右に立てた絵は手前・奥が合う。
 - offset_left は、信号を左に立てる設定（signals_on_left）の地図で本体が絵をずらす量。256 のタイルでは 1 につき横 8px・縦 4px。
   6 で横 48px・縦 24px 動き、線路の反対の脇（c = 0.30 と 0.68 の入れ替え）に移る。本体はこのとき手前と奥の順も替える。
-- シートは 8 列 × 2 行。0 行 = 信号の絵（列 = 状態 × 4 + 向き）、1 行 = 道具の絵（0 列）とカーソル（1 列）。
+- 斜めの線路（辺の中点どうしを結ぶ線）では、本体が diagonal の絵を使う。添字は 状態 × 8 + 曲がり × 2 + 曲がりの中の向き。
+  曲がりの順は NE・SE・NW・SW、中の向きは n・e・s・w のうち先に来る方が 0（roadsign_t::calc_diagonal_index）。
+  柱は直線と同じく進む向きの右に、出口の辺の中点から線に沿って 0.22、線から 0.18/√2 タイル離して立てる
+  （斜めの線路は幅が直線の 1/√2）。左に立てる設定の地図では、本体の offset_left のずれが直線の向きを前提にするので、
+  線の反対側（0.138）に移るが、線に沿う向きにも 0.265 ずれる（出口の辺の中点から 0.49 か、出口の先 0.045。計算のみ）。
+- シートは 8 列 × 4 行。0 行 = 直線の信号の絵（列 = 状態 × 4 + 向き）、1 行 = 道具の絵（0 列）とカーソル（1 列）、
+  2・3 行 = 斜めの絵（2 行 = 赤、3 行 = 青。列 = 曲がり × 2 + 曲がりの中の向き）。
   セルの名前は <名前>.<行>.<列>。
 - カーソルは、置く絵を 16px 上げて描く。本体は道具のカーソルを地面の菱形より 16px 下げて描く（site/spec/gui.md）。
 
@@ -56,40 +62,64 @@ DIRS = [
     ("w", "EW", False, False),  # 西へ進む（-u）: 右は -v
     ("e", "EW", True, True),    # 東へ進む（+u）: 右は +v
 ]
+# 斜めの絵の並び（上の説明）: (曲がり, 進む向き＝出口の辺, もう一方の辺)
+DIAGONALS = [
+    ("ne", "n", "e"), ("ne", "e", "n"),
+    ("se", "e", "s"), ("se", "s", "e"),
+    ("nw", "n", "w"), ("nw", "w", "n"),
+    ("sw", "s", "w"), ("sw", "w", "s"),
+]
+EDGES = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}  # 辺の中点 (u, v)
+DIAG_ALONG = 0.22  # 出口の辺の中点から、線に沿う距離（タイル）
+DIAG_SIDE = 0.18 / 2 ** 0.5  # 線からの距離（タイル）
 STATES = 2  # 0 = 赤、1 = 青
 OFFSET_LEFT = 6  # 信号を左に立てる設定の地図で、反対の脇へ移す量（上の説明）
 CURSOR_RAISE = 16  # カーソルを上げる量（px。上の説明）
 
 
-def box(cv, axis, a0, a1, c0, c1, z0, z1, wall, roof):
-    if axis == "NS":
-        db.flat_box(cv, c0, c1, a0, a1, z0, z1, wall, roof)
-    else:
-        db.flat_box(cv, a0, a1, c0, c1, z0, z1, wall, roof)
+def box(cv, u, v, half, z0, z1, wall, roof):
+    db.flat_box(cv, u - half, u + half, v - half, v + half, z0, z1, wall, roof)
 
 
-def signal(cv, axis, plus, near, lamp):
-    """柱と、灯りを 1 つ載せた頭。線路は c = 0.43〜0.57 を通る。柱は線路の脇（道床の外）に立てる。"""
+def signal(cv, u, v, lamp):
+    """(u, v) に立つ、柱と灯りを 1 つ載せた頭。柱は線路の脇（道床の外）に立てる。"""
+    w = 0.03  # 柱の太さ（タイル。見やすいよう実物より太く、高くした）
+    box(cv, u, v, 0.07, 0, 0.4, FOOT, FOOT)  # 土台
+    box(cv, u, v, w, 0.4, 5.0, POST, POST)  # 柱
+    box(cv, u, v, 0.07, 5.0, 6.6, lamp, HOOD)  # 頭（壁が灯りの色、上面は暗い）
+
+
+def straight_pos(direction):
+    """直線の絵の柱の位置 (u, v)。線路は c = 0.43〜0.57 を通る。"""
+    _, axis, plus, near = DIRS[direction]
     c = 0.68 if near else 0.30
     a = 0.86 if plus else 0.14
-    w = 0.03  # 柱の太さ（タイル。見やすいよう実物より太く、高くした）
-    box(cv, axis, a - 0.07, a + 0.07, c - 0.07, c + 0.07, 0, 0.4, FOOT, FOOT)  # 土台
-    box(cv, axis, a - w, a + w, c - w, c + w, 0.4, 5.0, POST, POST)  # 柱
-    box(cv, axis, a - 0.07, a + 0.07, c - 0.07, c + 0.07, 5.0, 6.6, lamp, HOOD)  # 頭（壁が灯りの色、上面は暗い）
+    return (c, a) if axis == "NS" else (a, c)
 
 
-def cell(direction, state):
-    _, axis, plus, near = DIRS[direction]
+def diagonal_pos(index):
+    """斜めの絵の柱の位置 (u, v)。"""
+    _, out, other = DIAGONALS[index]
+    (eu, ev), (fu, fv) = EDGES[out], EDGES[other]
+    length = ((eu - fu) ** 2 + (ev - fv) ** 2) ** 0.5
+    hu, hv = (eu - fu) / length, (ev - fv) / length  # 進む向き
+    ru, rv = -hv, hu  # 進む向きの右（v は下向き）
+    return eu - DIAG_ALONG * hu + DIAG_SIDE * ru, ev - DIAG_ALONG * hv + DIAG_SIDE * rv
+
+
+def cell(pos, state):
     cv = db.Canvas()
-    signal(cv, axis, plus, near, GREEN if state else RED)
+    signal(cv, pos[0], pos[1], GREEN if state else RED)
     return cv.finish()
 
 
 def sheet():
-    out = Image.new("RGB", (CELL * STATES * len(DIRS), CELL * 2), CLEAR)
+    out = Image.new("RGB", (CELL * STATES * len(DIRS), CELL * (2 + STATES)), CLEAR)
     for s in range(STATES):
         for d in range(len(DIRS)):
-            out.paste(cell(d, s), ((s * len(DIRS) + d) * CELL, 0))
+            out.paste(cell(straight_pos(d), s), ((s * len(DIRS) + d) * CELL, 0))
+        for d in range(len(DIAGONALS)):
+            out.paste(cell(diagonal_pos(d), s), (d * CELL, (2 + s) * CELL))
     # 道具の絵とカーソル: 南へ進む青の信号（1 列 = 5）
     art = out.crop((5 * CELL, 0, 6 * CELL, CELL))
     out.paste(stops.tool_icon(art, (84, 104, 134)), (0, CELL))
@@ -126,6 +156,9 @@ def table():
     ]
     for i in range(STATES * len(DIRS)):
         lines.append(f"  {i}: {KEY}.0.{i}")
+    lines.append("diagonal:")
+    for i in range(STATES * len(DIAGONALS)):
+        lines.append(f"  {i}: {KEY}.{2 + i // len(DIAGONALS)}.{i % len(DIAGONALS)}")
     return "\n".join(lines) + "\n"
 
 
