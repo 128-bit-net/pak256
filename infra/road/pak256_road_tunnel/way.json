@@ -1,0 +1,19 @@
+{
+  "kind": "road_tunnel",
+  "base": "ami_road_trunk_tunnel",
+  "profile": {
+    "center": "double",
+    "lane_line": true,
+    "switch_diag": false,
+    "ex_switches": false,
+    "label": "120"
+  },
+  "dat": {
+    "intro_year": 1930,
+    "topspeed": 120,
+    "cost": 32000,
+    "maintenance": 800,
+    "way": "pak256_road_inter"
+  },
+  "dims": "../dims.json"
+}

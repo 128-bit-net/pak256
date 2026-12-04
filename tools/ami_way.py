@@ -38,10 +38,12 @@ DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
 # way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
 KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
-         "canal": (), "monorail": (), "monorail_tunnel": ()}
+         "canal": (), "monorail": (), "monorail_tunnel": (),
+         "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
+         "road_pier": ("pier_box",)}
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
-DEPOT_BASES = ("ami_rail_depot", "ami_canal_depot", "ami_monorail_depot")
-TUNNEL_KINDS = ("tunnel", "monorail_tunnel")
+DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot")
+TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
 FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_tunnel": "ami_monorail_straddle_tunnel"}
 RENDER_TIMEOUT = 3600
@@ -139,13 +141,26 @@ def ami_dat_text(ami, env, base, kind="road"):
             "    if kind == 'elevated': ami_dat.FRONT_WAYS = type(ami_dat.FRONT_WAYS)([*ami_dat.FRONT_WAYS, b])\n"
             "    text = ami_dat.dat_text(b, b)\n"
             "sys.stdout.buffer.write(text.encode())")
-    return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind], cwd=os.path.join(ami, "blender"),
+    # 道路の高架などの dat は、同じ名前の線路の kind と同じ関数で作る
+    return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind.removeprefix("road_")], cwd=os.path.join(ami, "blender"),
                             env=env, capture=True)
+
+
+FORCED_SWITCH_RE = re.compile(r"^(front)?image\[[nsew]{3,4}[12]\]")
+
+
+def drop_forced_switches(text, spec):
+    """差し替え: 両側通行の道路（ami_road_trunk の地上と高架）の dat から分岐の追加画像（1・2）を外す。
+    本体は隣り合う交差点でこれを自動で選び、AMI の絵では T 字の本線の線が通り、十字の腕が欠け、高架は欄干が枝をふさぐ。
+    外すと本体は通常の分岐の絵を使う。"""
+    if spec.get("kind", "road") not in ("road", "road_elevated") or not spec["base"].startswith("ami_road_trunk"):
+        return text
+    return "".join(l for l in text.splitlines(True) if not FORCED_SWITCH_RE.match(l))
 
 
 def write_dat(ami, env, name, path):
     spec = load_spec(path)
-    text = ami_dat_text(ami, env, spec["base"], spec.get("kind", "road"))
+    text = drop_forced_switches(ami_dat_text(ami, env, spec["base"], spec.get("kind", "road")), spec)
     text = convert_dat(text, spec["base"], name, spec["dat"])
     out = os.path.join(os.path.dirname(path), name + ".dat")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
