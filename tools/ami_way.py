@@ -1,7 +1,7 @@
-"""AMI の Blender の道具で、pak256 の自前の道の絵と dat を作る（docs/layout.md の「自前のインフラ」）。MIT License。
+"""AMI の Blender の道具で、pak256 の自前の道・橋・車庫などの絵と dat を作る（docs/layout.md の「自前のインフラ」）。MIT License。
 
-物は infra/<種類>/<名前>/ に置く。元は way.json（base = 手本にする AMI の道、profile = AMI の描き分けのキーの差し替え、
-dat = 値、dims = AMI の描く道具の寸法の差し替え。省ける）で、この道具が <名前>.png と <名前>.dat を書く（コミットする。CI では描かない）。
+物は infra/<種類>/<名前>/ に置く。元は way.json で、この道具が <名前>.png と <名前>.dat を書く（コミットする。CI では描かない）。
+way.json の書き方（kind ごとのキー）は docs/layout.md の「自前のインフラ」。
 
 AMI の道具は直さずに使う。共有の AMI の checkout には何も書かず、build/ami_way/ami/ に clone して infra/ami.env の AMI_COMMIT を使う。
 描いた途中の物は build/ami_way/out/<名前>/ に残る。
@@ -35,6 +35,9 @@ CELL_SIZE = 512  # AMI の 256 版のシートのセル（2 タイル分。docs/
 COPYRIGHT = "128na（AMI） / 改変: pak256.LongScale チーム"  # 元の作者名を残す（CONTRIBUTING.md の「クレジットの書き方」）
 NAME_RE = re.compile(r"^pak256_[a-z0-9_]+$")
 DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
+# way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
+KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
+         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",)}
 RENDER_TIMEOUT = 3600
 
 
@@ -54,26 +57,43 @@ def specs(infra=INFRA):
 def load_spec(path):
     with open(path, encoding="utf-8") as f:
         spec = json.load(f)
-    if set(spec) - {"dims"} != {"base", "profile", "dat"}:
-        die(f"{path}: キーは base・profile・dat の 3 つと、省ける dims")
+    kind = spec.get("kind", "road")
+    if kind not in KINDS:
+        die(f"{path}: kind は {'・'.join(KINDS)}")
+    required, optional = {"base", "dat"} | set(KINDS[kind]), {"kind", "profile", "dims"}
+    if kind == "depot":
+        optional |= {"door_w"}
+    missing, unknown = required - set(spec), set(spec) - required - optional
+    if missing or unknown:
+        die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
     dims = spec.get("dims", {})
+    if isinstance(dims, str):  # way.json からの相対のファイル
+        with open(os.path.join(os.path.dirname(path), dims), encoding="utf-8") as f:
+            dims = json.load(f)
     # キーの綴り違いは AMI の sheet_dims が描くときに止める。ここでは形だけ見る
     if not isinstance(dims, dict) or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in dims.values()):
         die(f"{path}: dims はキーと値（m の数）の組")
-    if set(spec["dat"]) != set(DAT_KEYS):
-        die(f"{path}: dat のキーは {'・'.join(DAT_KEYS)}")
+    # 省くと AMI の名前が黙って残るキーと、描き分けが線路の形に決まっている車庫
+    if kind == "depot" and spec["base"] != "ami_rail_depot":
+        die(f"{path}: depot の base は ami_rail_depot だけ")
+    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind == "tunnel" else set())
+    if not need <= set(spec["dat"]):
+        die(f"{path}: dat には {'・'.join(sorted(need))} が要る")
     return spec
 
 
 def convert_dat(text, base, name, values):
-    """AMI の base の dat（ami_dat.py の出力）を、pak256 の name の dat にする。セルの並びは AMI のまま。"""
+    """AMI の base の dat（ami_dat.py の出力）を、pak256 の name の dat にする。セルの並びは AMI のまま。
+    values は dat のキーの差し替えで、AMI の dat に無いキーは止める。"""
+    source = text.splitlines()
+    obj = next((line for line in source if line.startswith("obj=")), "obj=way")
     lines = [
         f"# {name}: tools/ami_way.py が way.json と AMI の道具（{base} の並び）から書き出す。手で直さない",
-        "obj=way", f"name={name}", f"copyright={COPYRIGHT}", f"cell_size={CELL_SIZE}",
+        obj, f"name={name}", f"copyright={COPYRIGHT}", f"cell_size={CELL_SIZE}",
     ]
     skip = ("#", "obj=", "name=", "copyright=")
     left = dict(values)
-    for line in text.splitlines():
+    for line in source:
         if not line or line.startswith(skip):
             continue
         key = line.split("=", 1)[0]
@@ -100,20 +120,61 @@ def prepare_ami(repo, commit):
     return os.path.join(clone, "addons", "ami")
 
 
-def ami_dat_text(ami, env, base):
-    """AMI の ami_dat.py の、base の way の dat（256 の倍率）。"""
-    code = "import sys, ami_dat; sys.stdout.buffer.write(ami_dat.dat_text(sys.argv[1], sys.argv[1]).encode())"
-    return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base], cwd=os.path.join(ami, "blender"),
+def ami_dat_text(ami, env, base, kind="road"):
+    """AMI の ami_dat.py の、base の dat（256 の倍率）。kind で呼ぶ関数を選ぶ。"""
+    code = ("import sys, ami_dat, catalog\nb, kind = sys.argv[1], sys.argv[2]\n"
+            "way = b.rsplit('_', 1)[0]\n"
+            "if kind == 'bridge': text = ami_dat.bridge_dat_text(b, way, b)\n"
+            "elif kind == 'tunnel': text = ami_dat.tunnel_dat_text(b, way, b)\n"
+            "elif kind == 'pier': text = ami_dat.pier_dat_text(b, b)\n"
+            "elif kind == 'depot': text = ami_dat.depot_dat_text(next(d for d in catalog.DEPOTS if d.name == b))\n"
+            # 差し替え: FRONT_WAYS（手前の絵を持つ way の一覧）。高架の欄干の手前の側を車両の前に描くため、描き分けの front_row と合わせる
+            "else:\n"
+            "    if kind == 'elevated': ami_dat.FRONT_WAYS = type(ami_dat.FRONT_WAYS)([*ami_dat.FRONT_WAYS, b])\n"
+            "    text = ami_dat.dat_text(b, b)\n"
+            "sys.stdout.buffer.write(text.encode())")
+    return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind], cwd=os.path.join(ami, "blender"),
                             env=env, capture=True)
 
 
 def write_dat(ami, env, name, path):
     spec = load_spec(path)
-    text = convert_dat(ami_dat_text(ami, env, spec["base"]), spec["base"], name, spec["dat"])
+    text = ami_dat_text(ami, env, spec["base"], spec.get("kind", "road"))
+    text = convert_dat(text, spec["base"], name, spec["dat"])
     out = os.path.join(os.path.dirname(path), name + ".dat")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(f"[ami_way] {os.path.relpath(out, ROOT)}", flush=True)
+
+
+def halve_sheet(dat, out):
+    """dat の隣のシートを半分の大きさにして out に書く（AMI の車庫の床は pak128 の大きさの way を読む）。"""
+    from PIL import Image
+    with Image.open(os.path.splitext(os.path.normpath(dat))[0] + ".png") as im:
+        im.convert("RGB").resize((im.width // 2, im.height // 2), Image.NEAREST).save(out)
+
+
+def depot_icons(sheet):
+    """車庫のシートのアイコン（0.4 のセルの左上 32px）とカーソル（1.4 のセル）を、1 つめの向きの夏の絵から作る。
+    AMI はこの 2 つを icons.py で別に描くが、AMI のフォルダと名前に決め打ちで流せない。"""
+    from PIL import Image
+    with Image.open(sheet) as im:
+        im = im.convert("RGB")
+    clear = (231, 255, 255)
+    back, front = im.crop((0, 0, CELL_SIZE, CELL_SIZE)), im.crop((0, CELL_SIZE, CELL_SIZE, 2 * CELL_SIZE))
+    mask = Image.new("L", front.size)
+    mask.putdata([0 if px == clear else 255 for px in front.getdata()])
+    whole = Image.composite(front, back, mask)
+    im.paste(whole, (4 * CELL_SIZE, CELL_SIZE))
+    mask.putdata([0 if px == clear else 255 for px in whole.getdata()])
+    part = whole.crop(mask.getbbox())
+    part.thumbnail((32, 32), Image.NEAREST)
+    icon = Image.new("RGB", (32, 32), (70, 75, 80))
+    icon.paste(part, ((32 - part.width) // 2, (32 - part.height) // 2))
+    # 縮めた絵に透明色が残ると穴になるので、地の色に置き換える
+    icon.putdata([(70, 75, 80) if px == clear else px for px in icon.getdata()])
+    im.paste(icon, (4 * CELL_SIZE, 0))
+    im.save(sheet)
 
 
 def render(ami, env, blender, name, path):
@@ -125,6 +186,9 @@ def render(ami, env, blender, name, path):
     out = os.path.join(WORK, "out", name)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
+    spec = load_spec(path)
+    if spec.get("kind") == "depot":
+        halve_sheet(os.path.join(os.path.dirname(path), spec["floor"]), os.path.join(out, "floor_half.png"))
     env = dict(env, AMI_ADDON=ami, PAK256_WAY_SPEC=path)
     # Blender は例外でも終了コード 0 のことがあるので、--python-exit-code とログの Traceback の両方で見る
     cmd = [blender, "-b", "--factory-startup", "--python-exit-code", "1",
@@ -149,6 +213,8 @@ def render(ami, env, blender, name, path):
         die(f"描くのに失敗（終了コード {r.returncode}。ログ {log}）")
     dst = os.path.join(os.path.dirname(path), name + ".png")
     shutil.copyfile(sheet, dst)
+    if spec.get("kind") == "depot":
+        depot_icons(dst)
     print(f"[ami_way] {os.path.relpath(dst, ROOT)}", flush=True)
 
 
@@ -169,7 +235,7 @@ def main():
         die(f"infra/ami.env の AMI_COMMIT が 40 桁の SHA でない: {commit!r}")
     ami = prepare_ami(os.path.abspath(a.ami_repo or build_ami256.default_ami_repo()), commit)
     env = build_ami256.child_env(a.blender)
-    for name in a.names or found:
+    for name in sorted(a.names or found, key=lambda n: load_spec(found[n]).get("kind") == "depot"):
         write_dat(ami, env, name, found[name])
         if a.command == "render":
             render(ami, env, a.blender, name, found[name])
