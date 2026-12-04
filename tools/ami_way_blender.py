@@ -160,7 +160,7 @@ def road_profile(name, **extra):
 def open_tees():
     """差し替え: T 字を十字と同じ見た目にする（判断 105）。本線の中央線と車線の線も口で切り、残すのは角を丸めた路側線と、
     枝の無い側の路側線だけにする。AMI の描き分けのキーは十字（open_cross）だけで T 字には無いので、_road_sheet の本文に
-    1 か所を足して作り直す。分岐の絵（固定の道具で選ぶ 1・2）は変えない。"""
+    1 か所を足して作り直す。分岐の追加画像（1・2）は変えず、dat から外す（ami_way.drop_forced_switches）。"""
     scope = R.road_sheet.__globals__["_road_sheet"].__globals__
     source = inspect.getsource(scope["_road_sheet"])
     exec(compile(ami_way_hooks.open_tee_source(source), "<pak256 open_tees>", "exec"), scope)

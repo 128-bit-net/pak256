@@ -15,5 +15,7 @@
   "bridge.road_girder_d": 1.2,
   "tunnel.expressway_bore_half": 12.3,
   "tunnel.bore_h": 8.0,
-  "pier.along": 2.0
+  "pier.along": 2.0,
+  "depot.road.door_w": 15.0,
+  "depot.road.door_h": 5.8
 }
