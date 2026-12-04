@@ -209,19 +209,37 @@ python -X utf8 tools/build.py
 
 AMI に頼っているインフラを、pak256 の自前の物に置き換える（マイルストーン「α0.9 自前のインフラ」）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。直す必要が出たら、AMI の側で起票して直す。
 
-- **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。今は仮の道路 `pak256_road_trial`（AMI の生活道路と同じ形と値）の 1 つ。規格の数値は未定。
-- **配布の zip には入れない**: AMI の同梱をやめる版で、まとめて切り替える。`tools/build.py` は `build/pak/` でなく `build/pak_infra/` に組むので、`package.py` の zip にも、`game.py`・`install_local.py` が既定で入れる物にも入らない。そのため、訳（`text/`）と [CREDITS.md](../CREDITS.md) の行もまだ足さない（どちらも zip に入る。切り替えるときに足す）。
-- **`way.json`**: 道（`obj=way` の道路）だけを扱う。キーは 3 つと、省ける `dims`。
-  - `base`: 手本にする AMI の道路の名前（`ami_road_local` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
-  - `profile`: AMI の描き分け（`render.py` の `ROAD_PROFILES`）のうち差し替えるキー。書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。
-  - `dat`: `intro_year`・`topspeed`・`cost`・`maintenance`。
+- **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。複数の物で同じ寸法を使うときは `infra/<種類>/dims.json` に置き、`way.json` の `dims` から相対パスで指す。
+- **配布の zip には入れない**: AMI の同梱をやめる版で、まとめて切り替える。`tools/build.py` は `build/pak/` でなく `build/pak_infra/` に組むので、`package.py` の zip にも、`game.py`・`install_local.py` が既定で入れる物にも入らない。そのため、訳（`text/`）と [CREDITS.md](../CREDITS.md) の行もまだ足さない（どちらも zip に入る。切り替えるときに足す）。それまでの訳は `infra/text/ja.tab`・`en.tab` に置き、`tools/build.py` が `build/pak_infra/text/` に写す（ゲームの道具は自動では入れない）。
+- **`way.json`**: `kind` で物の種類を選ぶ（省くと `road`）。
+  - `base`: 手本にする AMI の物の名前（`ami_road_local`・`ami_rail_ballast` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
+  - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。
+  - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。
+  - `kind` ごとのキー:
+
+    | `kind` | 物 | 要るキー |
+    |---|---|---|
+    | `road` | 道路 | `profile` |
+    | `track` | 線路 | `drop` |
+    | `elevated` | 高架の線路 | `drop` |
+    | `bridge` | 橋 | `drop`・`pier_box` |
+    | `tunnel` | トンネル（`base` は `_tunnel` で終わる名前） | `drop` |
+    | `pier` | 高架の下に置く橋脚 | `drop`・`pier_box` |
+    | `depot` | 車庫 | `floor`（床に使う線路の dat への相対パス）。省ける `door_w`（戸口の幅 m） |
+
+    `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`depot` の `base` は `ami_rail_depot` だけ。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
+- **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
+  - 斜めの線路の幅（`DIAG_WIDTHS`）: 軌間・道床とも直線の 1/√2。
+  - 高架の dat の手前の絵の一覧（`FRONT_WAYS`）: 手前の欄干を車両の前に描く。
+  - 高架・橋の欄干: 壁の way-object に分けず、シートに焼き込む。橋の橋脚の太さ（`pier_box`）。
+  - 車庫: 戸口の幅（`DEPOT_SHAPES`。`door_w` があるときだけ）と、床に使う線路のシートを半分に縮めた写し。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。
 
 描く（AMI の clone・Blender・Python が要る。仮の道路 1 つで約 1 分。2026-12-03）:
 
 ```
-python -X utf8 tools/ami_way.py render                      # 全部の道
+python -X utf8 tools/ami_way.py render                      # 全部の物
 python -X utf8 tools/ami_way.py render pak256_road_trial    # 名前を指定
 python -X utf8 tools/ami_way.py dat                         # dat だけを書き直す
 ```
@@ -237,9 +255,10 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 今の形で未対応のもの:
 
-- アイコンとカーソルは、描画が書く仮の絵のまま（AMI の `icons.py` は AMI のフォルダと名前に決め打ちで、流せない）。
+- 車庫のほかのアイコンとカーソルは、描画が書く仮の絵のまま（AMI の `icons.py` は AMI のフォルダと名前に決め打ちで、流せない）。
+- 橋の手前の欄干は車両の前に描かない（AMI の橋の並びに手前の絵が無い）。
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は組まない。
-- 壁・基盤・高架・橋・トンネルと、道路以外（線路・路面軌道・運河・モノレール）は扱わない。
+- 壁・基盤の way-object と、路面軌道・運河・モノレールは扱わない。
 
 ## 配布の zip と CI
 
