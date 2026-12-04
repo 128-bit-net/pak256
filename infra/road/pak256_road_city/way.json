@@ -1,0 +1,30 @@
+{
+  "base": "ami_road_trunk",
+  "profile": {
+    "center": "double",
+    "lane_line": true,
+    "paved_edge": true,
+    "road_curb": true,
+    "switch_diag": false,
+    "ex_switches": false,
+    "label": "40"
+  },
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 40,
+    "cost": 5000,
+    "maintenance": 100
+  },
+  "dims": {
+    "road.center_gap": 0.15,
+    "road.line_w": 0.15,
+    "road.lane_line": 3.25,
+    "road.edge_line": 6.75,
+    "road.paved_half": 9.0,
+    "road.edge_curb_w": 0.2,
+    "road.edge_curb_h": 0.15,
+    "road.wear_in": 4.0,
+    "road.wear_out": 5.9,
+    "road.oil": 4.95
+  }
+}

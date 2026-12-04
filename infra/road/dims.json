@@ -1,0 +1,21 @@
+{
+  "road.center_gap": 0.15,
+  "road.line_w": 0.15,
+  "road.lane_line": 3.25,
+  "road.edge_line": 6.75,
+  "road.wear_in": 4.0,
+  "road.wear_out": 5.9,
+  "road.oil": 4.95,
+  "expressway.wall_u": 12.0,
+  "expressway.wall_w": 0.3,
+  "expressway.wall_h": 1.1,
+  "elevated.base_h": 0.4,
+  "elevated.body_d": 1.2,
+  "elevated.body_inset": 2.3,
+  "bridge.road_girder_d": 1.2,
+  "tunnel.expressway_bore_half": 12.3,
+  "tunnel.bore_h": 8.0,
+  "pier.along": 2.0,
+  "depot.road.door_w": 15.0,
+  "depot.road.door_h": 5.8
+}

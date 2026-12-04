@@ -1,0 +1,18 @@
+{
+  "kind": "road_elevated",
+  "base": "ami_road_trunk_elev_single",
+  "profile": {
+    "center": "double",
+    "lane_line": true,
+    "switch_diag": false,
+    "ex_switches": false,
+    "label": "120"
+  },
+  "dat": {
+    "intro_year": 1930,
+    "topspeed": 120,
+    "cost": 16000,
+    "maintenance": 400
+  },
+  "dims": "../dims.json"
+}

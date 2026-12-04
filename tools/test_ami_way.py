@@ -102,7 +102,9 @@ class KindTest(unittest.TestCase):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
-            "canal": (), "monorail": (), "monorail_tunnel": ()})
+            "canal": (), "monorail": (), "monorail_tunnel": (),
+            "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
+            "road_pier": ("pier_box",)})
 
     def test_fixed_base(self):
         for kind in ami_way.FIXED_BASES:
@@ -116,12 +118,13 @@ class KindTest(unittest.TestCase):
 
     def test_depot_needs_no_topspeed(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
-        self.assertTrue(self.load({"kind": "depot", "base": "ami_rail_depot", "floor": "a.dat", "dat": dat}))
+        for base in ami_way.DEPOT_BASES:
+            self.assertTrue(self.load({"kind": "depot", "base": base, "floor": "a.dat", "dat": dat}))
         with self.assertRaises(SystemExit):
-            self.load({"kind": "depot", "base": "ami_road_depot", "floor": "a.dat", "dat": dat})
+            self.load({"kind": "depot", "base": "ami_tram_depot", "floor": "a.dat", "dat": dat})
 
     def test_tunnel_needs_its_way(self):
-        for spec in ({"kind": "tunnel", "drop": 4}, {"kind": "monorail_tunnel"}):
+        for spec in ({"kind": "tunnel", "drop": 4}, {"kind": "monorail_tunnel"}, {"kind": "road_tunnel", "profile": {}}):
             with self.assertRaises(SystemExit):
                 self.load(dict(spec, base="ami_x", dat=self.DAT))
 
@@ -139,7 +142,8 @@ class KindTest(unittest.TestCase):
 class TextTest(unittest.TestCase):
     def test_names_are_translated(self):
         names = [n for n, p in ami_way.specs().items()
-                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "canal", "monorail")]
+                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail")
+                 and n != "pak256_road_trial"]
         for lang in ("ja", "en"):
             self.assertTrue(names)
             with open(os.path.join(ami_way.INFRA, "text", lang + ".tab"), encoding="utf-8-sig") as f:
@@ -174,7 +178,7 @@ class CommittedTest(unittest.TestCase):
             self.assertTrue(refs)
             # 橋と高架の手前の絵（front で始まるキー）は、AMI の並びでは「何も描かない」空のセルを指すことがある。ほかは指すセルに絵が要る
             lines = text.splitlines()
-            if ami_way.load_spec(path).get("kind") in ("bridge", "elevated"):
+            if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
                 lines = [l for l in lines if not l.startswith("front")]
             drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
@@ -209,7 +213,8 @@ class DatCallTest(unittest.TestCase):
                                ("elevated", "way a_b a_b front=x,a_b"), ("bridge", "bridge a_b a a_b"),
                                ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b"),
                                ("canal", "way a_b a_b front=x"), ("monorail", "way a_b a_b front=x"),
-                               ("monorail_tunnel", "tunnel a_b a a_b")):
+                               ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=x,a_b"),
+                               ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
 
 
@@ -297,6 +302,31 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(box.hits, 1)
         for other in ((10, 0.1, 3), (10, 10, 3), (10, 12, 0.01)):
             self.assertEqual(box(0, 0, 0, *other)[0][3:], other)
+
+
+class ForcedSwitchTest(unittest.TestCase):
+    TEXT = "image[nse][0]=a\nimage[nse1][0]=a\nfrontimage[nsew2][1]=a\nimage[ns][0]=a\n"
+
+    def test_dropped_only_for_two_way_road(self):
+        spec = {"base": "ami_road_trunk"}
+        self.assertEqual(ami_way.drop_forced_switches(self.TEXT, spec), "image[nse][0]=a\nimage[ns][0]=a\n")
+        for other in ({"base": "ami_rail", "kind": "track"}, {"base": "ami_road_local"}):
+            self.assertEqual(ami_way.drop_forced_switches(self.TEXT, other), self.TEXT)
+
+
+class OpenTeeTest(unittest.TestCase):
+    SOURCE = ('def f():\n    if open_cross:\n        for a in "nesw":\n'
+              '            cross += arm_center(AX[a])\n    jobs = {}\n')
+
+    def test_adds_tee_inside_the_open_cross_branch(self):
+        out = ami_way_hooks.open_tee_source(self.SOURCE)
+        self.assertIn("\n        def tee(n):\n", out)
+        self.assertIn("\n    jobs = {}\n", out)
+        compile(out, "x", "exec")
+
+    def test_changed_source_stops(self):
+        with self.assertRaises(SystemExit):
+            ami_way_hooks.open_tee_source("def f():\n    pass\n")
 
 
 @unittest.skipUnless(Image, "Pillow が無い")
