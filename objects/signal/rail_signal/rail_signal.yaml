@@ -21,3 +21,20 @@ image:
   5: rail_signal.0.5
   6: rail_signal.0.6
   7: rail_signal.0.7
+diagonal:
+  0: rail_signal.2.0
+  1: rail_signal.2.1
+  2: rail_signal.2.2
+  3: rail_signal.2.3
+  4: rail_signal.2.4
+  5: rail_signal.2.5
+  6: rail_signal.2.6
+  7: rail_signal.2.7
+  8: rail_signal.3.0
+  9: rail_signal.3.1
+  10: rail_signal.3.2
+  11: rail_signal.3.3
+  12: rail_signal.3.4
+  13: rail_signal.3.5
+  14: rail_signal.3.6
+  15: rail_signal.3.7
