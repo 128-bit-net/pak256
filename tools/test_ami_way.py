@@ -252,7 +252,7 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood(profile["spill"], TUNNEL_CLEARANCE[SPEC["kind"]])', '        check()\n        check_hood()\n',
-                     'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved, _ in done):',
+                     'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
             self.assertIn(line, text)
 
@@ -287,7 +287,7 @@ class HooksTest(unittest.TestCase):
 
     def test_tunnel_sheet_is_split_around_the_vehicle(self):
         """コミットした線路のトンネルのシート: 口が手前の向き（2・5 列）の口の奥の側の柱は奥の絵だけにあり、
-        車両に重なる躯体（2〜5 列）は坂より下でも手前の絵にある。"""
+        躯体は坂の面より下にはどちらの絵にも無い（長い箱になって坂から突き出ない）。"""
         from PIL import Image
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                             "infra", "rail", "pak256_rail_tunnel", "pak256_rail_tunnel.png")
@@ -307,8 +307,9 @@ class HooksTest(unittest.TestCase):
                     self.assertEqual(at(row, col, cut), clear, f"{row} 行 {col} 列")
                 for col, hole in ((2, (172, 274)), (5, (339, 274))):  # 口の中に坂の草が見える穴が無い
                     self.assertNotEqual(at(row - 1, col, hole), clear, f"{row - 1} 行 {col} 列")
-                for col, cover in ((2, (309, 232)), (3, (271, 243)), (4, (240, 243)), (5, (201, 232))):
-                    self.assertNotEqual(at(row, col, cover), clear, f"{row} 行 {col} 列")
+                for col, below in ((2, (330, 300)), (5, (181, 300))):  # 口の横の壁は坂の線より下に広がらない
+                    self.assertEqual(at(row, col, below), clear, f"{row} 行 {col} 列")
+                    self.assertEqual(at(row - 1, col, below), clear, f"{row - 1} 行 {col} 列")
 
     def test_road_tunnel_sheet_is_split_around_the_vehicle(self):
         """道路のトンネル: 道路の寸法で差し替えを掛けて確かめる。コミットしたシートは、口が手前の向き（2・5 列）の

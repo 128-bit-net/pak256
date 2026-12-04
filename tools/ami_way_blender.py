@@ -84,8 +84,8 @@ def cut_tunnel_hood(spill, clearance, road=False):
     """差し替え: 坑口の手前の絵を描く render_cell。AMI の躯体は坂の高さまで届く四角い箱で、坂から突き出て見えるので、
     坂の面より下を抜いて、横から見て三角にする。奥の絵は口の全体で、手前の絵は車両の手前に描く所
     （手本は iss の tunnel_rear と tunnel_surface）。車両の通る空間（clearance = 半幅と高さ。m）を基準に、
-    車両より奥に見える躯体（穴の奥の壁と、口の奥の側の柱）は手前の絵から抜き、車両に重なる所は坂より下でも手前の絵に残す。
-    抜いた所に奥の絵の暗い壁が出ないように、切って無くなった画素とその周り 2 px は奥の絵も透かす（車両の通る所と穴の中は除く）。
+    車両より奥に見える躯体（穴の奥の壁と、口の奥の側の柱）は手前の絵から抜く。坂の面より下は、どちらの絵にも描かない。
+    抜いた所に奥の絵の暗い壁が出ないように、切って無くなった画素とその周り 2 px は奥の絵も透かす（穴の中は除く）。
     返す関数は、描いた後に呼んで、4 方向 × 夏・雪の 8 枚に当たったことを確かめる。spill は坑口の中の way の描き分けの値（AMI の持ち分の形に使う）。road は道路の坑口（AMI は持ち分の位置と穴の半幅が線路と違う）。"""
     scope = R.tunnel_sheet.__globals__["_tunnel_sheet"].__globals__
     render_cell = scope["render_cell"]
@@ -104,14 +104,7 @@ def cut_tunnel_hood(spill, clearance, road=False):
         hood = bpy.data.objects["hood"]
         half, height = (v / UNIT_M for v in clearance)
         rot = math.atan2(dy, dx)
-        inside = scope["mesh_object"]("inside", *scope["box"](0, 0, height / 2, tile, 2 * half, height, rot=rot), hood.data.materials[0])
-        others = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render and o != inside]
-        for o in others:
-            o.hide_render = True
-        shadow = load(render_cell(f"{cell}_inside"))[..., 3] >= 128  # このタイルの中で車両が出うる画素
-        for o in others:
-            o.hide_render = False
-        bpy.data.objects.remove(inside, do_unlink=True)
+        others = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render]
         # 車両の通る空間: 口の外へタイルの半分だけ延ばす（口から出る車両が、口の奥の側の柱の手前を通る）
         space = scope["mesh_object"]("space", *scope["box"](-tile / 4 * dx, -tile / 4 * dy, height / 2, 1.5 * tile, 2 * half, height,
                                                             rot=rot), hood.data.materials[0])
@@ -155,8 +148,6 @@ def cut_tunnel_hood(spill, clearance, road=False):
         path = render_cell(cell)
         front = load(path).copy()
         shown = front[..., 3] >= 128
-        restore = shadow & solid & ~shown & ~behind
-        front[restore] = whole[restore]
         front[..., 3] = np.where(behind, 0, front[..., 3])
         scope["save_rgba"](path, front)
 
@@ -167,12 +158,12 @@ def cut_tunnel_hood(spill, clearance, road=False):
             own[:-k] |= below[k:]
         # 穴を通して見える奥の側の壁は、坂の面より下でも描く（抜くと、奥の絵の暗い壁が三角に覗いた）
         inner = solid & (through | faced) & (front[..., 3] < 128)  # 車両の空間より上の、口の奥の縁もここに入る
-        moved = own & ((behind & (shown | shadow)) | inner)
+        moved = own & ((behind & shown) | inner)
         gone = solid & (front[..., 3] < 128) & ~moved
         # 奥の壁の縁は躯体より 1〜2 画素はみ出すので、抜いた所の周りも透かす（残すと坂の上に細い線が出る）
         for _ in range(2):
             gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
-        gone &= (front[..., 3] < 128) & ~moved & ~shadow & ~through & ~faced  # 穴の中は透かさない（坂の草が見える）
+        gone &= (front[..., 3] < 128) & ~moved & ~through & ~faced  # 穴の中は透かさない（坂の草が見える）
         back_path = os.path.join(scope["WORK"], f"{base}_back_full.png")
         back = load(back_path).copy()
         back[..., 3] = np.where(gone, 0, back[..., 3])
@@ -180,14 +171,14 @@ def cut_tunnel_hood(spill, clearance, road=False):
         kept = (front[..., 3] >= 128) & own  # 奥の絵は口の全体（手前の絵の画素も持つ）
         back[kept] = front[kept]
         scope["save_rgba"](back_path, back)
-        done.append((cell, int(gone.sum()), direction in ami_way_hooks.MOUTH_SEEN, int(moved.sum()), int(restore.sum())))
+        done.append((cell, int(gone.sum()), direction in ami_way_hooks.MOUTH_SEEN, int(moved.sum())))
         return path
 
     scope["render_cell"] = cut
 
     def check():
-        print(f"[ami_way] 坑口の描き分け（絵, 透かした, 口が手前, 奥へ移した, 戻した）: {done}")
-        if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved, _ in done):
+        print(f"[ami_way] 坑口の描き分け（絵, 透かした, 口が手前, 奥へ移した）: {done}")
+        if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved in done):
             raise SystemExit(f"[ami_way] 坑口の躯体を分ける差し替えが当たらない: {done}")
 
     return check
