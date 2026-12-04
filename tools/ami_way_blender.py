@@ -78,10 +78,13 @@ def narrow_tunnel_floor():
     return check
 
 
-def cut_tunnel_hood():
+def cut_tunnel_hood(spill, clearance):
     """差し替え: 坑口の手前の絵を描く render_cell。AMI の躯体は坂の高さまで届く四角い箱で、坂から突き出て見えるので、
-    坂の面より下を抜いて、横から見て三角にする。抜いた所に奥の絵の暗い壁が出ないように、抜く前に躯体があって抜いた後に無い画素は、
-    奥の絵も透かす。口が手前を向く向き（n・w）では、口の穴を通して見える中は、抜く前のままにする。返す関数は、描いた後に呼んで、4 方向 × 夏・雪の 8 枚に当たったことを確かめる。"""
+    坂の面より下を抜いて、横から見て三角にする。そのうえで、車両の通る空間（clearance = 半幅と高さ。m）を基準に、奥の絵と手前の絵を分ける
+    （手本は iss の tunnel_rear と tunnel_surface）。手前の絵は車両に覆いかぶさる画素だけで、車両に重なる所は坂より下でも残す。
+    車両より奥に見える躯体（穴の奥の壁と、口の奥の側の柱）は奥の絵へ移す。抜いた所に奥の絵の暗い壁が出ないように、
+    抜く前に躯体があって、どちらにも残らない画素は、奥の絵も透かす。
+    返す関数は、描いた後に呼んで、4 方向 × 夏・雪の 8 枚に当たったことを確かめる。spill は坑口の中の way の描き分けの値（AMI の持ち分の形に使う）。"""
     scope = R.tunnel_sheet.__globals__["_tunnel_sheet"].__globals__
     render_cell = scope["render_cell"]
     done = []
@@ -91,59 +94,84 @@ def cut_tunnel_hood():
         if not found:
             return render_cell(cell)
         base, direction = f"{found[1]}_{found[2]}", found[2]
-        whole = scope["load_rgba8"](render_cell(f"{cell}_whole"))
-        hood = scope["bpy"].data.objects["hood"]
-        verts, faces = ami_way_hooks.slope_cutter(direction, scope["TILE"], 2 * scope["H"])
+        np, bpy, tile, rise = scope["np"], scope["bpy"], scope["TILE"], 2 * scope["H"]
+        dx, dy = ami_way_hooks.SLOPE_UP[direction]
+        load = scope["load_rgba8"]
+        whole = load(render_cell(f"{cell}_whole"))
+        solid = whole[..., 3] >= 128
+        hood = bpy.data.objects["hood"]
+        half, height = (v / UNIT_M for v in clearance)
+        rot = math.atan2(dy, dx)
+        inside = scope["mesh_object"]("inside", *scope["box"](0, 0, height / 2, tile, 2 * half, height, rot=rot), hood.data.materials[0])
+        others = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render and o != inside]
+        for o in others:
+            o.hide_render = True
+        shadow = load(render_cell(f"{cell}_inside"))[..., 3] >= 128  # このタイルの中で車両が出うる画素
+        for o in others:
+            o.hide_render = False
+        bpy.data.objects.remove(inside, do_unlink=True)
+        # 車両の通る空間: 口の外へタイルの半分だけ延ばす（口から出る車両が、口の奥の側の柱の手前を通る）
+        space = scope["mesh_object"]("space", *scope["box"](-tile / 4 * dx, -tile / 4 * dy, height / 2, 1.5 * tile, 2 * half, height,
+                                                            rot=rot), hood.data.materials[0])
+        holdout = bpy.data.materials.new("space_holdout")
+        holdout.use_nodes = True
+        nodes = holdout.node_tree.nodes
+        nodes.clear()
+        out = nodes.new("ShaderNodeOutputMaterial")
+        holdout.node_tree.links.new(nodes.new("ShaderNodeHoldout").outputs[0], out.inputs[0])
+        space.data.materials[0] = holdout
+        behind = solid & (load(render_cell(f"{cell}_behind"))[..., 3] < 128)  # 躯体より車両の空間が手前
+        bpy.data.objects.remove(space, do_unlink=True)
+
+        verts, faces = ami_way_hooks.slope_cutter(direction, tile, rise)
         wedge = scope["mesh_object"]("slope_cutter", verts, faces, hood.data.materials[0])
         scope["boolean"](hood, wedge)
-        scope["bpy"].data.objects.remove(wedge, do_unlink=True)
+        bpy.data.objects.remove(wedge, do_unlink=True)
         path = render_cell(cell)
-        front = scope["load_rgba8"](path).copy()
-        np = scope["np"]
-        gone = (whole[..., 3] >= 128) & (front[..., 3] < 128)
+        front = load(path).copy()
+        shown = front[..., 3] >= 128
+        restore = shadow & solid & ~shown & ~behind
+        front[restore] = whole[restore]
+        front[..., 3] = np.where(behind, 0, front[..., 3])
+        scope["save_rgba"](path, front)
+
+        # 車両より奥の躯体は奥の絵へ。奥の絵には持ち分の形（AMI の shot と同じ）がもう掛かっているので、同じ形で切る
+        own = scope["_ground_mask"](lambda x, y: rise * (x * dx + y * dy + tile / 2) / tile, None, scope["GROUND_CY"], spill)
+        below = own.copy()
+        for k in range(1, scope["TUNNEL_RISE"] + 1):
+            own[:-k] |= below[k:]
+        moved = behind & own & (shown | shadow)
+        gone = solid & (front[..., 3] < 128) & ~moved
         # 奥の壁の縁は躯体より 1〜2 画素はみ出すので、抜いた所の周りも透かす（残すと坂の上に細い線が出る）
         for _ in range(2):
             gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
-        gone &= front[..., 3] < 128
-        seen = 0
-        if direction in ami_way_hooks.MOUTH_SEEN:
-            # 穴の形の板だけを描いて、穴を通して見える画素を知る
-            others = [o for o in scope["bpy"].context.scene.objects if o.type == "MESH" and not o.hide_render]
-            for o in others:
-                o.hide_render = True
-            dx, dy = ami_way_hooks.SLOPE_UP[direction]
-            s = -scope["TILE"] / 2 + 0.01
-            bore_half, bore_h = scope["TUNNEL_BORE"]
-            plate = scope["mesh_object"]("mouth", *scope["box"](s * dx, s * dy, bore_h / 2, 0.01, 2 * bore_half, bore_h,
-                                                                rot=math.atan2(dy, dx)), hood.data.materials[0])
-            mouth = scope["load_rgba8"](render_cell(f"{cell}_mouth"))[..., 3] >= 128
-            scope["bpy"].data.objects.remove(plate, do_unlink=True)
-            for o in others:
-                o.hide_render = False
-            front[mouth] = whole[mouth]
-            gone &= ~mouth
-            seen = int(mouth.sum())
-            scope["save_rgba"](path, front)
+        gone &= (front[..., 3] < 128) & ~moved & ~shadow
         back_path = os.path.join(scope["WORK"], f"{base}_back_full.png")
-        back = scope["load_rgba8"](back_path).copy()
+        back = load(back_path).copy()
         back[..., 3] = np.where(gone, 0, back[..., 3])
+        back[moved] = whole[moved]
         scope["save_rgba"](back_path, back)
-        done.append((cell, int(gone.sum()), direction in ami_way_hooks.MOUTH_SEEN, seen))
+        done.append((cell, int(gone.sum()), direction in ami_way_hooks.MOUTH_SEEN, int(moved.sum()), int(restore.sum())))
         return path
 
     scope["render_cell"] = cut
 
     def check():
-        if len(done) != 8 or not all(n and (seen or not faces) for _, n, faces, seen in done):
-            raise SystemExit(f"[ami_way] 坑口の躯体を切る差し替えが当たらない: {done}")
+        print(f"[ami_way] 坑口の描き分け（絵, 透かした, 口が手前, 奥へ移した, 戻した）: {done}")
+        if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved, _ in done):
+            raise SystemExit(f"[ami_way] 坑口の躯体を分ける差し替えが当たらない: {done}")
 
     return check
+
+
+# 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ
+TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0)}
 
 
 def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
     check = narrow_tunnel_floor()
-    check_hood = cut_tunnel_hood()
+    check_hood = cut_tunnel_hood(profile["spill"], TUNNEL_CLEARANCE[SPEC["kind"]])
 
     def draw():
         R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN)

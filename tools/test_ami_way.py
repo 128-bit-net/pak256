@@ -246,8 +246,8 @@ class HooksTest(unittest.TestCase):
     def test_tunnel_floor_hook_is_wired_and_checked(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood()', '        check()\n        check_hood()\n',
-                     'if len(done) != 8 or not all(n and (seen or not faces) for _, n, faces, seen in done):',
+        for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood(profile["spill"], TUNNEL_CLEARANCE[SPEC["kind"]])', '        check()\n        check_hood()\n',
+                     'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved, _ in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
             self.assertIn(line, text)
 
@@ -280,16 +280,22 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(ami_way_hooks.SLOPE_UP, {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)})
         self.assertEqual(ami_way_hooks.MOUTH_SEEN, ("n", "w"))
 
-    def test_tunnel_sheet_is_cut_by_the_slope(self):
-        """コミットしたトンネルのシートは、口の躯体が坂の面より下に出ていない（箱のままだとこの画素が不透明になる）。"""
+    def test_tunnel_sheet_is_split_around_the_vehicle(self):
+        """コミットした線路のトンネルのシート: 口が手前の向き（2・5 列）の口の奥の側の柱は奥の絵だけにあり、
+        車両に重なる躯体（2〜5 列）は坂より下でも手前の絵にある。"""
         from PIL import Image
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                             "infra", "rail", "pak256_rail_tunnel", "pak256_rail_tunnel.png")
+        clear = (231, 255, 255)
         with Image.open(path) as im:
             im = im.convert("RGB")
-            for row in (1, 3):  # 手前の絵の夏と雪
-                for col, below in ((2, (315, 230)), (3, (282, 246)), (4, (229, 246)), (5, (196, 230))):
-                    self.assertEqual(im.getpixel((col * 512 + below[0], row * 512 + below[1])), (231, 255, 255), f"{row} 行 {col} 列")
+            at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
+            for row in (1, 3):  # 手前の絵の夏と雪（奥の絵は 1 行上）
+                for col, jamb in ((2, (180, 251)), (5, (331, 251))):
+                    self.assertEqual(at(row, col, jamb), clear, f"{row} 行 {col} 列")
+                    self.assertNotEqual(at(row - 1, col, jamb), clear, f"{row - 1} 行 {col} 列")
+                for col, cover in ((2, (309, 232)), (3, (271, 243)), (4, (240, 243)), (5, (201, 232))):
+                    self.assertNotEqual(at(row, col, cover), clear, f"{row} 行 {col} 列")
 
     def test_narrow_floor_box_changes_only_the_floor(self):
         box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)
