@@ -1,7 +1,7 @@
 """AMI の Blender の道具で、pak256 の自前の道の絵と dat を作る（docs/layout.md の「自前のインフラ」）。MIT License。
 
 物は infra/<種類>/<名前>/ に置く。元は way.json（base = 手本にする AMI の道、profile = AMI の描き分けのキーの差し替え、
-dat = 値）で、この道具が <名前>.png と <名前>.dat を書く（コミットする。CI では描かない）。
+dat = 値、dims = AMI の描く道具の寸法の差し替え。省ける）で、この道具が <名前>.png と <名前>.dat を書く（コミットする。CI では描かない）。
 
 AMI の道具は直さずに使う。共有の AMI の checkout には何も書かず、build/ami_way/ami/ に clone して infra/ami.env の AMI_COMMIT を使う。
 描いた途中の物は build/ami_way/out/<名前>/ に残る。
@@ -54,8 +54,12 @@ def specs(infra=INFRA):
 def load_spec(path):
     with open(path, encoding="utf-8") as f:
         spec = json.load(f)
-    if set(spec) != {"base", "profile", "dat"}:
-        die(f"{path}: キーは base・profile・dat の 3 つ")
+    if set(spec) - {"dims"} != {"base", "profile", "dat"}:
+        die(f"{path}: キーは base・profile・dat の 3 つと、省ける dims")
+    dims = spec.get("dims", {})
+    # キーの綴り違いは AMI の sheet_dims が描くときに止める。ここでは形だけ見る
+    if not isinstance(dims, dict) or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in dims.values()):
+        die(f"{path}: dims はキーと値（m の数）の組")
     if set(spec["dat"]) != set(DAT_KEYS):
         die(f"{path}: dat のキーは {'・'.join(DAT_KEYS)}")
     return spec

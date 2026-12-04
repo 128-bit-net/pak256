@@ -211,10 +211,11 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 
 - **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。今は仮の道路 `pak256_road_trial`（AMI の生活道路と同じ形と値）の 1 つ。規格の数値は未定。
 - **配布の zip には入れない**: AMI の同梱をやめる版で、まとめて切り替える。`tools/build.py` は `build/pak/` でなく `build/pak_infra/` に組むので、`package.py` の zip にも、`game.py`・`install_local.py` が既定で入れる物にも入らない。そのため、訳（`text/`）と [CREDITS.md](../CREDITS.md) の行もまだ足さない（どちらも zip に入る。切り替えるときに足す）。
-- **`way.json`**: 道（`obj=way` の道路）だけを扱う。キーは 3 つ。
+- **`way.json`**: 道（`obj=way` の道路）だけを扱う。キーは 3 つと、省ける `dims`。
   - `base`: 手本にする AMI の道路の名前（`ami_road_local` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
-  - `profile`: AMI の描き分け（`render.py` の `ROAD_PROFILES`）のうち差し替えるキー。書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えと、sheetlib の定数で決まる寸法は、この形では替えられない。
+  - `profile`: AMI の描き分け（`render.py` の `ROAD_PROFILES`）のうち差し替えるキー。書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。
   - `dat`: `intro_year`・`topspeed`・`cost`・`maintenance`。
+  - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。
 
 描く（AMI の clone・Blender・Python が要る。仮の道路 1 つで約 1 分。2026-12-03）:
