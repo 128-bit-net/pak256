@@ -140,7 +140,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_industry.py` | 産業の表の検査: 名前で決める発電所の表が残っていて、ほかの産業が `kraftwerk` / `Power Plant` で終わる名前でないこと（本体がそれで発電所と見なす）。絵が向き・タイル・季節の分そろい、シートの大きさが引く行・列と `cell_size` に合い、引かれないセルが透明なこと。コミットした表と PNG（画素）が `draw_*.py` の出す物と同じこと（[industry.md](industry.md)。Pillow が要る） |
 | `check_way_edges.py` | AMI の 256 版の道（`obj=way`）の絵の縁が、横 4px・縦 2px の階段になっていないかの検査（256 の段は横 2px・縦 1px。#111）。`build_ami256.py` の `check` の段が流す。単独なら `python -X utf8 tools/check_way_edges.py <AMI の src256>` |
 | `test_check_way_edges.py` | `check_way_edges.py` の検査（描いた菱形で確かめる。Pillow が要る） |
-| `ami_way.py`・`ami_way_blender.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラが配布の zip の材料に入らないこと。AMI・Blender は使わない） |
+| `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラが配布の zip の材料に入らないこと。AMI・Blender は使わない） |
 | `build_ami256.py` | AMI の 256 版の zip を、AMI の clone の一時の worktree で組み、置き場に上げる（下の「AMI の 256 版を組む」）。組む道具ではなく、AMI の版を上げるときに手で流す |
 | `test_build_ami256.py` | `build_ami256.py` の検査: 描く順の分け方・子の環境から外す変数・アイコンの段の失敗（終了コード 0 の `Traceback`・読むシートが無い行）・途中から続けるときの止め・検査の段に `check_texts`（`--self-test` と本体）が入っていること・描き直し（段の順）・AMI のコミットからの変更の拾い方・`ami.env` の書き換え・比べ方・上げる前の止め（試し・別のコミット・飛ばした段・道具の版の抜け・AMI の道具や dat の変更・変わった zip・既にあるタグ）。AMI・Blender・gh は使わない |
 | `test_fetch_ami.py` | `ami.env` の値の形と、`fetch_ami.py` の SHA-256 の照合・展開の検査（取得は差し替える。外のネットには出ない） |
@@ -229,11 +229,12 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`depot` の `base` は `ami_rail_depot` だけ。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
-- **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
+- **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
   - 斜めの線路の幅（`DIAG_WIDTHS`）: 軌間・道床とも直線の 1/√2。
   - 高架の dat の手前の絵の一覧（`FRONT_WAYS`）: 手前の欄干を車両の前に描く。
   - 高架・橋の欄干: 壁の way-object に分けず、シートに焼き込む。橋の橋脚の太さ（`pier_box`）。
   - 車庫: 戸口の幅（`DEPOT_SHAPES`。`door_w` があるときだけ）と、床に使う線路のシートを半分に縮めた写し。
+  - トンネル: 口の中の床を作る `box` を、穴の半幅に収める（`tools/ami_way_hooks.py`。AMI はタイルの幅いっぱいに置く）。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。
 
 描く（AMI の clone・Blender・Python が要る。仮の道路 1 つで約 1 分。2026-12-03）:

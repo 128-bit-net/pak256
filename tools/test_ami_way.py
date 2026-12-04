@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
+import ami_way_hooks  # noqa: E402
 import build  # noqa: E402
 import package  # noqa: E402
 
@@ -175,6 +176,64 @@ class CommittedTest(unittest.TestCase):
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
                     self.assertGreater(len(sheet.crop(box).getcolors(size * size)), 1, (name, row, col))
+
+
+class DatCallTest(unittest.TestCase):
+    """kind ごとに呼ぶ AMI の ami_dat.py の関数。偽の ami_dat・catalog を置いて、実際に子の Python を走らせる。"""
+    FAKE = (
+        "FRONT_WAYS = ('x',)\n"
+        "def bridge_dat_text(*a): return 'bridge ' + ' '.join(a)\n"
+        "def tunnel_dat_text(*a): return 'tunnel ' + ' '.join(a)\n"
+        "def pier_dat_text(*a): return 'pier ' + ' '.join(a)\n"
+        "def depot_dat_text(d): return 'depot ' + d.name\n"
+        "def dat_text(*a): return 'way ' + ' '.join(a) + ' front=' + ','.join(FRONT_WAYS)\n")
+
+    def test_each_kind(self):
+        with tempfile.TemporaryDirectory() as ami:
+            os.mkdir(os.path.join(ami, "blender"))
+            for name, body in (("ami_dat.py", self.FAKE),
+                               ("catalog.py", "class D:\n    name = 'a_b'\nDEPOTS = [D]\n")):
+                with open(os.path.join(ami, "blender", name), "w", encoding="utf-8") as f:
+                    f.write(body)
+            env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+            for kind, want in (("road", "way a_b a_b front=x"), ("track", "way a_b a_b front=x"),
+                               ("elevated", "way a_b a_b front=x,a_b"), ("bridge", "bridge a_b a a_b"),
+                               ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b")):
+                self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
+
+
+class OrderTest(unittest.TestCase):
+    def test_depot_is_last(self):
+        kinds = {"a_depot": "depot", "b": "track", "c": "road"}
+        with mock.patch.object(ami_way, "load_spec", lambda p: {"kind": kinds[p]}):
+            self.assertEqual(ami_way.render_order(["a_depot", "b", "c"], {n: n for n in kinds}), ["b", "c", "a_depot"])
+
+
+class HooksTest(unittest.TestCase):
+    def test_pass_dims(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "d.json"), "w", encoding="utf-8") as f:
+                json.dump({"rail.in": 0.7}, f)
+            spec_path = os.path.join(folder, "way.json")
+            for dims in ({"rail.in": 0.7}, "d.json"):
+                env = {"SHEET_DIMS": "old"}
+                ami_way_hooks.pass_dims({"dims": dims}, spec_path, folder, env)
+                with open(env["SHEET_DIMS"], encoding="utf-8") as f:
+                    self.assertEqual(json.load(f), {"rail.in": 0.7})
+            env = {"SHEET_DIMS": "old"}
+            ami_way_hooks.pass_dims({}, spec_path, folder, env)
+            self.assertNotIn("SHEET_DIMS", env)
+
+    def test_dims_are_passed_before_ami_is_imported(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertLess(text.index("\nami_way_hooks.pass_dims("), text.index("\nimport render"))
+
+    def test_narrow_floor_box_changes_only_the_floor(self):
+        box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)
+        self.assertEqual(box(1, 2, 3, 10, 10, 0.01, rot=0.5), ((1, 2, 3, 10, 3.0, 0.01), 0.5))
+        for other in ((10, 0.1, 3), (10, 10, 3), (10, 12, 0.01)):
+            self.assertEqual(box(0, 0, 0, *other)[0][3:], other)
 
 
 @unittest.skipUnless(Image, "Pillow が無い")

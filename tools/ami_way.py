@@ -218,6 +218,11 @@ def render(ami, env, blender, name, path):
     print(f"[ami_way] {os.path.relpath(dst, ROOT)}", flush=True)
 
 
+def render_order(names, found):
+    """車庫は、床に使う線路のシート（way.json の floor）を描いた後にする。"""
+    return sorted(names, key=lambda n: load_spec(found[n]).get("kind") == "depot")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=("render", "dat"))
@@ -235,7 +240,7 @@ def main():
         die(f"infra/ami.env の AMI_COMMIT が 40 桁の SHA でない: {commit!r}")
     ami = prepare_ami(os.path.abspath(a.ami_repo or build_ami256.default_ami_repo()), commit)
     env = build_ami256.child_env(a.blender)
-    for name in sorted(a.names or found, key=lambda n: load_spec(found[n]).get("kind") == "depot"):
+    for name in render_order(a.names or found, found):
         write_dat(ami, env, name, found[name])
         if a.command == "render":
             render(ami, env, a.blender, name, found[name])

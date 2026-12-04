@@ -15,19 +15,14 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_hooks  # noqa: E402
+
 HERE_SPEC = os.environ["PAK256_WAY_SPEC"]
 sys.path.insert(0, os.path.join(os.environ["AMI_ADDON"], "blender"))
 with open(HERE_SPEC, encoding="utf-8") as f:
     SPEC = json.load(f)
-os.environ.pop("SHEET_DIMS", None)
-if SPEC.get("dims"):
-    dims = SPEC["dims"]
-    if isinstance(dims, str):  # way.json からの相対のファイル（複数の物で同じ寸法を使う）
-        with open(os.path.join(os.path.dirname(HERE_SPEC), dims), encoding="utf-8") as f:
-            dims = json.load(f)
-    os.environ["SHEET_DIMS"] = os.path.abspath("dims.json")
-    with open(os.environ["SHEET_DIMS"], "w", encoding="utf-8") as f:
-        json.dump(dims, f)
+ami_way_hooks.pass_dims(SPEC, HERE_SPEC, os.getcwd(), os.environ)
 import render  # noqa: E402  AMI の描き分けの登録（__main__ でないので、何も描かない）
 
 R, catalog = render.R, render.catalog
@@ -65,6 +60,13 @@ def parapet(name, **extra):
     return profile
 
 
+def narrow_tunnel_floor():
+    """差し替え: 坑口の中の床を作る box。AMI はタイルの幅いっぱいに置くので、口の面を狭めると躯体の外に出る。
+    穴の半幅（寸法の tunnel.bore_half）に収める。"""
+    scope = R.tunnel_sheet.__globals__["_tunnel_sheet"].__globals__
+    scope["box"] = ami_way_hooks.narrow_floor_box(scope["box"], scope["TILE"], scope["TUNNEL_BORE"][0])
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
@@ -88,6 +90,7 @@ def target(name):
         return lambda: R.track_sheet(name)
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
+        narrow_tunnel_floor()
         return lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN)
     if kind == "pier":
         across = SPEC["pier_box"][0]  # 沿う向きの長さは寸法のキー pier.along
