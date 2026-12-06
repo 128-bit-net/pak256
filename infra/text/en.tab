@@ -11,6 +11,16 @@ pak256_rail_tunnel
 Railway Tunnel
 pak256_rail_depot
 Train Depot
+pak256_canal
+Canal
+pak256_canal_depot
+Canal Depot
+pak256_monorail_track
+Monorail
+pak256_monorail_track_tunnel
+Monorail Tunnel
+pak256_monorail_depot
+Monorail Depot
 pak256_road_city
 City Road
 pak256_road_inter
