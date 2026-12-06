@@ -251,8 +251,8 @@ class HooksTest(unittest.TestCase):
     def test_tunnel_floor_hook_is_wired_and_checked(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood()', '        check()\n        check_hood()\n',
-                     'if len(done) != 8 or not all(n and (seen or not faces) for _, n, faces, seen in done):',
+        for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood(profile["spill"], TUNNEL_CLEARANCE[SPEC["kind"]])', '        check()\n        check_hood()\n',
+                     'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
             self.assertIn(line, text)
 
@@ -285,16 +285,53 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(ami_way_hooks.SLOPE_UP, {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)})
         self.assertEqual(ami_way_hooks.MOUTH_SEEN, ("n", "w"))
 
-    def test_tunnel_sheet_is_cut_by_the_slope(self):
-        """コミットしたトンネルのシートは、口の躯体が坂の面より下に出ていない（箱のままだとこの画素が不透明になる）。"""
+    def test_tunnel_sheet_is_split_around_the_vehicle(self):
+        """コミットした線路のトンネルのシート: 口が手前の向き（2・5 列）の口の奥の側の柱は奥の絵だけにあり、
+        躯体は坂の面より下にはどちらの絵にも無い（長い箱になって坂から突き出ない）。"""
         from PIL import Image
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                             "infra", "rail", "pak256_rail_tunnel", "pak256_rail_tunnel.png")
+        clear = (231, 255, 255)
         with Image.open(path) as im:
             im = im.convert("RGB")
-            for row in (1, 3):  # 手前の絵の夏と雪
-                for col, below in ((2, (315, 230)), (3, (282, 246)), (4, (229, 246)), (5, (196, 230))):
-                    self.assertEqual(im.getpixel((col * 512 + below[0], row * 512 + below[1])), (231, 255, 255), f"{row} 行 {col} 列")
+            at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
+            for row in (1, 3):  # 手前の絵の夏と雪（奥の絵は 1 行上）
+                for col, jamb in ((2, (150, 252)), (5, (361, 252))):
+                    self.assertEqual(at(row, col, jamb), clear, f"{row} 行 {col} 列")
+                    self.assertNotEqual(at(row - 1, col, jamb), clear, f"{row - 1} 行 {col} 列")
+                for col in (2, 3, 4, 5):  # 奥の絵は口の全体: 手前の絵にある画素は奥の絵にもある
+                    front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (row, row - 1))
+                    lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
+                    self.assertEqual(lost, 0, f"{row} 行 {col} 列")
+                for col, cut in ((2, (314, 266)), (3, (320, 258)), (4, (192, 258)), (5, (197, 266))):  # 坂より下は切れている
+                    self.assertEqual(at(row, col, cut), clear, f"{row} 行 {col} 列")
+                for col, hole in ((2, (172, 274)), (5, (339, 274))):  # 口の中に坂の草が見える穴が無い
+                    self.assertNotEqual(at(row - 1, col, hole), clear, f"{row - 1} 行 {col} 列")
+                for col, below in ((2, (330, 300)), (5, (181, 300))):  # 口の横の壁は坂の線より下に広がらない
+                    self.assertEqual(at(row, col, below), clear, f"{row} 行 {col} 列")
+                    self.assertEqual(at(row - 1, col, below), clear, f"{row - 1} 行 {col} 列")
+
+    def test_road_tunnel_sheet_is_split_around_the_vehicle(self):
+        """道路のトンネル: 道路の寸法で差し替えを掛けて確かめる。コミットしたシートは、口が手前の向き（2・5 列）の
+        奥の絵が口の全体で、穴の中の奥の壁が灰色（暗い三角が覗かない）。"""
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "tools", "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('check_hood = cut_tunnel_hood(0, TUNNEL_CLEARANCE[kind], road=True)', '"road_tunnel": (7.5, 5.8)}'):
+            self.assertIn(line, text)
+        clear = (231, 255, 255)
+        with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
+            im = im.convert("RGB")
+            at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
+            for col, jamb, wall in ((2, (139, 243), (150, 245)), (5, (357, 243), (361, 243))):
+                self.assertEqual(at(1, col, jamb), clear, col)
+                self.assertNotEqual(at(0, col, jamb), clear, col)
+                self.assertGreater(sum(at(0, col, wall)), 270, col)
+            for col in (2, 3, 4, 5):
+                front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (1, 0))
+                lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
+                self.assertEqual(lost, 0, col)
 
     def test_narrow_floor_box_changes_only_the_floor(self):
         box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)
