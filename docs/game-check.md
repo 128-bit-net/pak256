@@ -102,7 +102,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 | 道路の way | `No road found at all!` |
 | 線路の種類の way | `schiene_t::schiene_t() - No rail way available!` |
 
-`tools/build.py --no-ami` で組む pak には、どちらの way も無い。AMI の 256 版の `ami_road.pak` と `ami_rail.pak` を `--extra-pak` で足すと読める。道路の way が 1 つだけのときは、`ami_rail.pak` を足すと読めた（AMI の `ami_road_local` を抜き出して確かめた。手元で組んだ道路では試していない）。2 つは次のように取り出す。
+`tools/build.py --no-ami` で組む pak には、どちらの way も無い。このどちらかの文で止まったときは、`game.py` がエラーの文の後に直し方の案内を足す（[#379](https://github.com/128-bit-net/pak256/issues/379)）。AMI の 256 版の `ami_road.pak` と `ami_rail.pak` を `--extra-pak` で足すと読める。道路の way が 1 つだけのときは、`ami_rail.pak` を足すと読めた（AMI の `ami_road_local` を抜き出して確かめた。手元で組んだ道路では試していない）。2 つは次のように取り出す。
 
 ```
 python -X utf8 tools/fetch_ami.py work/ami

@@ -607,6 +607,20 @@ class FatalLogTest(Base):
         self.assertLess(time.monotonic() - start, 15)
 
 
+class FatalHintTest(unittest.TestCase):
+    """way の無い pak の FATAL には、直し方の案内を足す（#379）。ほかの FATAL には足さない。"""
+
+    def test_no_road_and_no_rail_get_hint(self):
+        for text in ("FATAL ERROR: way_builder_t::successfully_loaded() - No road found at all!",
+                     "FATAL ERROR: schiene_t::schiene_t() - No rail way available!"):
+            message = str(game.GameFatalError(text))
+            self.assertIn(text, message)
+            self.assertIn(game.NO_WAY_HINT, message)
+
+    def test_other_fatal_has_no_hint(self):
+        self.assertNotIn(game.NO_WAY_HINT, str(game.GameFatalError("FATAL ERROR: x - at start")))
+
+
 class FatalMainTest(unittest.TestCase):
     """コマンドとしての main() が、エラーの文を出して 0 以外で終わる（#132）。ゲームは偽物（CI でも回る）。"""
 

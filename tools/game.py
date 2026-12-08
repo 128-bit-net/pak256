@@ -134,11 +134,22 @@ TILE_RASTER = 256  # pak256 の等倍のタイルの幅
 WAY_TYPES = "[wt_road, wt_rail, wt_water, wt_monorail, wt_maglev, wt_narrowgauge, wt_air]"
 
 
+# pak に道路か線路の way が無いときの本体の文と、足す案内（#379）。起動の前にファイル名で調べると、
+# --extra-pak や --pak で way を足した起動まで止めうるので、本体が止まった後に案内する
+NO_WAY_MARKS = ("No road found at all!", "No rail way available!")
+NO_WAY_HINT = (
+    "[案内] 読み込んだ pak に道路か線路の way が無い。tools/build.py --no-ami で組んだ build/pak/（AMI の取り方が無くて"
+    "入らなかったときも）には way が無いので、このままでは起動できない。--no-ami を外して組み直すか、"
+    "--pak で way のある pak のフォルダを指すか、--extra-pak で AMI の ami_road.pak と ami_rail.pak を足す"
+    "（docs/game-check.md の「道路と線路の道が無い pak では起動できない」）。")
+
+
 class GameFatalError(RuntimeError):
     """本体が FATAL ERROR で止まった。message は game.log の印から後ろ。"""
 
     def __init__(self, message):
-        super().__init__(f"本体が FATAL ERROR・通知の窓で止まった:\n{message}")
+        hint = f"\n{NO_WAY_HINT}" if any(m in message for m in NO_WAY_MARKS) else ""
+        super().__init__(f"本体が FATAL ERROR・通知の窓で止まった:\n{message}{hint}")
 
 
 def default_client():
