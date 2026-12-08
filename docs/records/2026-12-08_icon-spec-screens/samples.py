@@ -1,6 +1,7 @@
 """#394 のアイコン・カーソルの案の見本。AMI の icons.py（#549）の絵の作り方を numpy で写し、四隅の中身だけを案ごとに変える。
 使い方: python -X utf8 docs/records/2026-12-08_icon-spec-screens/samples.py <pak256 の根> <出力のフォルダ>
-絵の倍率 2 で作る（PIC_ZOOM=1 で AMI の決まりのまま）。opt394_zoom.png と opt394_all.png は、ここで両方の倍率を描き分ける。
+絵は AMI の決まりのまま（pak256 では SCALE=2: タイルの幅 256px の半分 128px を切り、1/4 に縮める）。
+opt394_zoom.png は、初めの見本（SCALE を 4 と取り違え、タイルの幅いっぱいを切った物。PIC_ZOOM=0.5 に当たる）と並べる。
 フォントは Windows の游ゴシック（見出しだけ）。
 """
 import os
@@ -12,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT, OUT = sys.argv[1], sys.argv[2]
 CELL = 512
-SCALE = 4
+SCALE = 2  # AMI の SHEET_PAK_SIZE=256 のときの倍率（sheet_settings.SCALE）。セルは 512px、タイルの幅は 256px
 ICON = 32
 NS_STEP = (64 * SCALE, -32 * SCALE)
 PLATE_TOP = 78 * SCALE
@@ -184,12 +185,12 @@ def info(name):
 def picture(name):
     d = DATS[name]
     i = info(name)
-    z = PIC_ZOOM  # 1 = AMI の決まり（256 の AMI と同じ、タイルの幅の半分を 32px に）。2 = その 2 倍に寄せる
+    z = PIC_ZOOM  # 1 = AMI の決まり（タイルの幅の半分を 32px に）。0.5 = 初めの見本の取り違え（タイルの幅いっぱい）
     if i["kind"] == "depot":
-        return down(center_crop(layers(d, ["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]), 4 * ICON * SCALE // z), 4 * SCALE // z)
+        return down(center_crop(layers(d, ["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]), int(4 * ICON * SCALE / z)), int(4 * SCALE / z))
     src = DATS[d["way"]] if i["kind"] == "tunnel" else d
-    keys = ["backimage[ns][0]", "frontimage[ns][0]"] if i["kind"] == "bridge" else ["image[ns][0]", "frontimage[ns][0]"]
-    return down(center_crop(layers(src, keys, extend=True), 2 * ICON * SCALE // z), 2 * SCALE // z)
+    keys = ["backimage[ns][0]"] if i["kind"] == "bridge" else ["image[ns][0]", "frontimage[ns][0]"]  # 橋は AMI と同じく奥の絵だけ
+    return down(center_crop(layers(src, keys, extend=True), int(2 * ICON * SCALE / z)), int(2 * SCALE / z))
 
 
 def cursor_picture(name):
@@ -200,7 +201,7 @@ def cursor_picture(name):
     if i["kind"] == "tunnel":
         return layers(d, ["backimage[n][0]", "frontimage[n][0]"])
     if i["kind"] == "bridge":
-        return layers(d, ["backimage[ns][0]", "frontimage[ns][0]"])
+        return layers(d, ["backimage[ns][0]"])
     return layers(d, ["image[ns][0]", "frontimage[ns][0]"])
 
 
@@ -337,23 +338,24 @@ def panel(opt):
 
 
 os.makedirs(OUT, exist_ok=True)
-PIC_ZOOM = int(os.environ.get("PIC_ZOOM", "2"))
+PIC_ZOOM = float(os.environ.get("PIC_ZOOM", "1"))
+PREFIX = "fix394_"  # 初めの見本（opt394_*。SCALE を 4 と取り違えた物）と分ける
 for opt in OPTIONS:
     p = panel(opt)
-    p.save(os.path.join(OUT, "opt394_" + opt[0].split()[0] + ".png"))
+    p.save(os.path.join(OUT, PREFIX + opt[0].split()[0] + ".png"))
 
-# 絵の倍率の比べ（案 C で、AMI の決まりのまま と 2 倍）
+# 絵の大きさの比べ（案 C で、初めの見本の「倍率 1」と、AMI の決まり）
 strip = []
-for z in (1, 2):
+for z, lab in ((0.5, "初めの見本の「倍率 1」（取り違え。タイルの幅いっぱいを切った）"), (1, "AMI の決まりのまま（初めの見本の「倍率 2」と同じ大きさ）")):
     PIC_ZOOM = z
     opt = OPTIONS[2]
     icons = [icon_of(it, opt) for it in ROWS[0][1] + ROWS[2][1][:5]]
-    strip.append((f"絵の倍率 {z}（{'AMI の決まりのまま' if z == 1 else 'AMI の決まりの 2 倍'}）", icons))
+    strip.append((lab, icons))
 W = 12 + 48 * 3 * len(strip[0][1]) + 12
 im = Image.new("RGB", (W, 40 + 2 * (30 + 48 + 8 + 144 + 12)), (245, 245, 245))
 d = ImageDraw.Draw(im)
 d.rectangle((0, 0, W, 34), fill=(30, 30, 60))
-d.text((12, 6), "絵の倍率の比べ（案 C。線路とモノレールのツールバー）", font=FJ, fill=(255, 255, 255))
+d.text((12, 6), "絵の大きさの比べ（案 C。線路とモノレールのツールバー）", font=FJ, fill=(255, 255, 255))
 y = 40
 for title, icons in strip:
     d.text((12, y + 4), title, font=FJ, fill=(0, 0, 0))
@@ -363,17 +365,17 @@ for title, icons in strip:
         im.paste(ic, (12 + 48 * k, y))
         im.paste(ic.resize((144, 144), Image.NEAREST), (12 + 144 * k, y + 56))
     y += 48 + 8 + 144 + 12
-im.save(os.path.join(OUT, "opt394_zoom.png"))
+im.save(os.path.join(OUT, PREFIX + "zoom.png"))
 
-# 全案の並べ（絵の倍率 2。線路・モノレールのツールバーを、画面の大きさと 2 倍で）
-PIC_ZOOM = 2
+# 全案の並べ（AMI の決まりの絵。線路・モノレールのツールバーを、画面の大きさと 2 倍で）
+PIC_ZOOM = 1
 seq = ROWS[0][1] + ROWS[2][1]
 W = 12 + 96 * len(seq) + 12
 rowh = 34 + 48 + 6 + 96 + 12
 im = Image.new("RGB", (W, 40 + rowh * len(OPTIONS)), (245, 245, 245))
 d = ImageDraw.Draw(im)
 d.rectangle((0, 0, W, 34), fill=(30, 30, 60))
-d.text((12, 6), "全案の並べ（線路とモノレールのツールバー。上: 画面の大きさ 48px、下: 2 倍。絵の倍率 2）", font=FJ, fill=(255, 255, 255))
+d.text((12, 6), "全案の並べ（線路とモノレールのツールバー。上: 画面の大きさ 48px、下: 2 倍。絵は AMI の決まり）", font=FJ, fill=(255, 255, 255))
 y = 40
 for opt in OPTIONS:
     d.text((12, y + 4), "案 " + opt[0], font=FJ, fill=(0, 0, 0))
@@ -384,5 +386,5 @@ for opt in OPTIONS:
         im.paste(ic, (12 + 48 * k, y))
         im.paste(ic.resize((96, 96), Image.NEAREST), (12 + 96 * k, y + 54))
     y += 48 + 6 + 96 + 12
-im.save(os.path.join(OUT, "opt394_all.png"))
+im.save(os.path.join(OUT, PREFIX + "all.png"))
 print("ok")
