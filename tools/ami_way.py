@@ -131,12 +131,10 @@ def prepare_ami(repo, commit):
         shutil.rmtree(clone, ignore_errors=True)
         os.makedirs(WORK, exist_ok=True)
         build_ami256.run(["git", "clone", "--shared", "--no-checkout", repo, clone], timeout=build_ami256.TIMEOUT_GIT)
+    # --shared の clone は元の物を直に見るので、無いのは手元の checkout が GitHub から取り直していないとき
     if not has_commit(clone, commit):
-        build_ami256.git(clone, "fetch", "origin", capture=False)
-        if not has_commit(clone, commit):
-            # 手元の checkout が GitHub から取り直していない。取った物は clone の側にだけ入る
-            print(f"[ami_way] {commit} が手元の AMI（{repo}）に無いので {AMI_URL} から取る", flush=True)
-            build_ami256.git(clone, "fetch", "--no-tags", AMI_URL, commit, capture=False)
+        print(f"[ami_way] {commit} が手元の AMI に無いので {AMI_URL} から取る", flush=True)
+        build_ami256.git(clone, "fetch", "--no-tags", AMI_URL, commit, capture=False)  # 取った物は clone の側にだけ入る
     build_ami256.git(clone, "checkout", "--detach", "--force", commit, capture=False)
     return os.path.join(clone, "addons", "ami")
 

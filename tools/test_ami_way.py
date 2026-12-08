@@ -1,4 +1,5 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
+import io
 import json
 import os
 import re
@@ -289,7 +290,9 @@ class PrepareAmiTest(unittest.TestCase):
 
     def test_missing_commit_comes_from_github(self):
         refs = self.git(self.local, "for-each-ref")
-        ami = self.prepare(self.new, self.github)
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            ami = self.prepare(self.new, self.github)
+        self.assertIn(self.github, out.getvalue())  # 取った元をログに出す
         self.assertTrue(os.path.isfile(os.path.join(ami, "b")))
         self.assertFalse(ami_way.has_commit(self.local, self.new))
         self.assertEqual(self.git(self.local, "for-each-ref"), refs)
