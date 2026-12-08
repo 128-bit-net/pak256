@@ -38,12 +38,12 @@ D_CITY = dict(name="街の道路（city_road）", bands=[(0, 8.8, "asphalt"), (8
 D_INTER = dict(name="街どうしの道路（intercity_road）", bands=[(0, 8.8, "asphalt")],
                lines=[(0.0, "centerdash"), (8.65, "solid")], outside="grass")
 OPTIONS = {
-    "B": dict(B, title="案 1: 今のまま（片側 2 車線）"),
-    "D": dict(title="案 2: 片側 1 車線・広い車線（pak128 の形に寄せる）", lane=4.95, city=D_CITY, inter=D_INTER, tram=1.6, pole=9.4),
-    "A": dict(A, title="案 3: 片側 1 車線・中央に帯（#324 の案 A）"),
-    "E": dict(title="案 4: 種類で分ける（街の道路は案 2、街どうしの道路は今のまま）", lane=4.95,
+    "1": dict(B, title="案 1: 今のまま（片側 2 車線）"),
+    "2": dict(title="案 2: 片側 1 車線・広い車線（pak128 の形に寄せる）", lane=4.95, city=D_CITY, inter=D_INTER, tram=1.6, pole=9.4),
+    "3": dict(A, title="案 3: 片側 1 車線・中央に帯（#324 の案 A）"),
+    "4": dict(title="案 4: 種類で分ける（街の道路は案 2、街どうしの道路は今のまま）", lane=4.95,
               city=D_CITY, inter=B["inter"], tram=1.6, pole=9.4),
-    "C": dict(C, title="案 5: 車線の位置を内へ動かす（#324 の案 C。決まりを覆す）"),
+    "5": dict(C, title="案 5: 車線の位置を内へ動かす（#324 の案 C。決まりを覆す）"),
 }
 # 2 倍の pak128 の Road_050 の東西の直線を測った値（約 0.4m 刻み。断面の参考で、絵は貼らない）
 P128 = dict(title="参考: 2 倍の pak128 の Road_050（測った値。約 0.4m 刻み）", lane=4.95,
@@ -59,9 +59,10 @@ P128_ITEMS = {  # 名前: (png, back の (行, 列), front の (行, 列) か No
     "road_050": ("infrastructure/roads/road_050.png", (1, 6), None),             # Road_050（歩道付き）
     "road_090": ("infrastructure/roads/road_090.png", (1, 6), None),             # Road_090
     "crossing": ("infrastructure/road_rail_crossings/p128_crossing_road090_rail160.png", (0, 3), (2, 3)),  # 開いた踏切
+    "bus128": ("vehicles/road-psg+mail/flxible_twin_ft2-40.png", (1, 4), None),  # 東へ向かうバス（絵の位置のまま貼る）
 }
 LABEL = {"bus_stop": "pak128 のバス停", "loadbay": "pak128 の荷役所", "road_050": "pak128 の道路 050",
-         "road_090": "pak128 の道路 090", "crossing": "pak128 の踏切"}
+         "road_090": "pak128 の道路 090", "crossing": "pak128 の踏切", "bus128": "pak128 のバス"}
 
 
 def p128(name, part):
@@ -120,11 +121,14 @@ def panel_ported_stops(key):
     put_p128(cv, "loadbay", "back", 3, 0)
     lane = opt["lane"]
     # 奥の車線（西へ）を先に、手前の車線（東へ）を後に貼る
-    for k, d, x in (("sedan", "w", 1.0), ("coal", "w", 3.0), ("small", "e", -0.6), ("bus", "e", 1.0), ("mail", "e", 3.0)):
+    for k, d, x in (("sedan", "w", 1.0), ("coal", "w", 3.0)):
+        cv.paste_cell(R.sprite_vehicle(R.VEH[k], d), x, 0, R.lane_shift(d, lane))
+    put_p128(cv, "bus128", "back", -0.4, 0)  # 移した pak128 のバス（案 5 でもずらさない。絵に車線の位置が入っているため）
+    for k, d, x in (("bus", "e", 1.0), ("mail", "e", 3.0)):
         cv.paste_cell(R.sprite_vehicle(R.VEH[k], d), x, 0, R.lane_shift(d, lane))
     put_p128(cv, "bus_stop", "front", 1, 0)
     put_p128(cv, "loadbay", "front", 3, 0)
-    return tag(cv.im, f"{short(key)}・街の道路に、移した pak128 のバス停（左）と荷役所（右）")
+    return tag(cv.im, f"{short(key)}・街の道路に、移した pak128 のバス（左端）・バス停・荷役所（右）")
 
 
 def zoom_of(panel, key, tile_x):
