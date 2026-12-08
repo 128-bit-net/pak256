@@ -45,6 +45,10 @@ class ConvertTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertNotIn("ami_road_local.", "\n".join(out))
 
+    def test_leftover_ami_ref_stops(self):
+        with self.assertRaises(SystemExit):
+            ami_way.convert_dat(AMI_DAT + "image[ew][0]=ami_road_other.0.3,-128,-64\n", "ami_road_local", "pak256_road_x", VALUES)
+
     def test_missing_key_stops(self):
         with self.assertRaises(SystemExit):
             ami_way.convert_dat(AMI_DAT.replace("cost=5000\n", ""), "ami_road_local", "pak256_road_x", VALUES)
@@ -106,7 +110,7 @@ class KindTest(unittest.TestCase):
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-            "road_pier": ("pier_box",)})
+            "road_pier": ("pier_box",), "tram": (), "tram_catenary": (), "catenary": ("drop",)})
 
     def test_bad_pier_box_stops(self):
         for box in ([3.2], [], [3.2, 1.6, 1.0], [3.2, "1.6"], [True, 1.6], 3.2):
@@ -117,6 +121,8 @@ class KindTest(unittest.TestCase):
         self.assertEqual(ami_way.FIXED_BASES["monorail_elevated"], "ami_monorail_straddle_elev_center")
         for kind, base in ami_way.FIXED_BASES.items():
             spec = {"kind": kind, "dat": dict(self.DAT, way="pak256_x"), "profile": {}}
+            if "drop" in ami_way.KINDS[kind]:
+                spec["drop"] = 4
             self.assertTrue(self.load(dict(spec, base=base)), kind)
             with self.assertRaises(SystemExit):
                 self.load(dict(spec, base="ami_x"))
@@ -131,7 +137,7 @@ class KindTest(unittest.TestCase):
         for base in ami_way.DEPOT_BASES:
             self.assertTrue(self.load({"kind": "depot", "base": base, "floor": "a.dat", "dat": dat}))
         with self.assertRaises(SystemExit):
-            self.load({"kind": "depot", "base": "ami_tram_depot", "floor": "a.dat", "dat": dat})
+            self.load({"kind": "depot", "base": "ami_maglev_depot", "floor": "a.dat", "dat": dat})
 
     def test_tunnel_needs_its_way(self):
         for spec in ({"kind": "tunnel", "drop": 4}, {"kind": "monorail_tunnel"}, {"kind": "road_tunnel", "profile": {}}):
@@ -152,7 +158,7 @@ class KindTest(unittest.TestCase):
 class TextTest(unittest.TestCase):
     def test_names_are_translated(self):
         names = [n for n, p in ami_way.specs().items()
-                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail")
+                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram")
                  and n != "pak256_road_trial"]
         for lang in ("ja", "en"):
             self.assertTrue(names)
@@ -181,7 +187,7 @@ class CommittedTest(unittest.TestCase):
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
             kind, profile = spec.get("kind", "road"), spec.get("profile", {})
-            if kind in ("track", "elevated", "bridge"):
+            if kind in ("track", "elevated", "bridge", "tram", "tram_catenary", "catenary"):
                 self.assertEqual(profile.get("diag_widths"), {"gauge": 2 ** -0.5, "bed": 2 ** -0.5}, name)
             if kind in ("elevated", "bridge", "road_elevated", "road_bridge"):
                 self.assertIs(profile.get("bake_walls"), True, name)
@@ -220,6 +226,9 @@ class CommittedTest(unittest.TestCase):
             lines = text.splitlines()
             if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
                 lines = [l for l in lines if not l.startswith("front")]
+            # 架線の奥の絵（柱と腕）は、一部の曲がりと分岐では空。直線（ns・ew）の奥の絵は、柱と腕が要るので確かめる
+            if ami_way.load_spec(path).get("kind") in ("catenary", "tram_catenary"):
+                lines = [l for l in lines if not l.startswith("back") or l.startswith(("backimage[ns]", "backimage[ew]"))]
             drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
             for ref, row, col in refs:
@@ -238,7 +247,8 @@ class DatCallTest(unittest.TestCase):
         "def tunnel_dat_text(*a): return 'tunnel ' + ' '.join(a)\n"
         "def pier_dat_text(*a): return 'pier ' + ' '.join(a)\n"
         "def depot_dat_text(d): return 'depot ' + d.name\n"
-        "def dat_text(*a, front=None): return 'way ' + ' '.join(a) + f' front={front}'\n")
+        "def dat_text(*a, front=None): return 'way ' + ' '.join(a) + f' front={front}'\n"
+        "def wall_dat_text(*a, catenary, tram): return 'wall ' + ' '.join(a) + f' catenary={catenary} tram={tram}'\n")
 
     def test_each_kind(self):
         with tempfile.TemporaryDirectory() as ami:
@@ -254,7 +264,9 @@ class DatCallTest(unittest.TestCase):
                                ("canal", "way a_b a_b front=None"), ("monorail", "way a_b a_b front=None"),
                                ("monorail_elevated", "way a_b a_b front=None"),
                                ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
-                               ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b")):
+                               ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b"),
+                               ("tram", "way a_b a_b front=None"), ("catenary", "wall a_b a_b catenary=True tram=False"),
+                               ("tram_catenary", "wall a_b a_b catenary=True tram=True")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
 
 
@@ -384,8 +396,10 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
-                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])',
-                     'if kind in ("monorail", "monorail_elevated"):'):
+                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
+                     'if kind in ("monorail", "monorail_elevated"):\n        profile = copy_track_profile(name, SPEC["base"])\n',
+                     'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
+                     'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")', 'cat_mast=True'):
             self.assertIn(line, text)
 
     def test_slope_cutter_follows_the_slope(self):
