@@ -2,7 +2,8 @@
   "kind": "monorail_elevated",
   "base": "ami_monorail_straddle_elev_center",
   "profile": {
-    "mono_gate": true
+    "mono_gate": true,
+    "mono_gate_ends": true
   },
   "dat": {
     "intro_year": 1900,

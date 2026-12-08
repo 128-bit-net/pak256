@@ -227,6 +227,49 @@ def copy_track_profile(name, base_name):
     return R.TRACK_PROFILES[name]
 
 
+def snow_gate_top():
+    """門型の柱の雪の絵: 梁の上面（上を向いた面）だけを白くする。AMI の描き分けのキー snow_skin（部品の名前 → 材質）に、
+    門の部品 mono_pier の材質を渡す。材質は AMI の柱の写しなので、側面の色は夏と同じ。
+    返す (snow_skin の項, 描いた後に呼ぶ確かめ)。"""
+    scope = R.track_sheet.__globals__
+    part = scope["monorail_gate_fills"]()[0][0]
+    used = []
+
+    def material():
+        import bpy
+
+        used.append(1)
+        found = bpy.data.materials.get("pak256_gate_snow")
+        if found:
+            return found
+        mat = part.material().copy()
+        mat.name = "pak256_gate_snow"
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        color = nodes["Principled BSDF"].inputs["Base Color"]
+        normal = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(nodes.new("ShaderNodeNewGeometry").outputs["Normal"], normal.inputs["Vector"])
+        up = nodes.new("ShaderNodeMath")
+        up.operation = "GREATER_THAN"
+        up.inputs[1].default_value = 0.9
+        links.new(normal.outputs["Z"], up.inputs[0])
+        mix = nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        links.new(up.outputs[0], mix.inputs["Factor"])
+        if color.is_linked:
+            links.new(color.links[0].from_socket, mix.inputs[6])  # A（色）
+        else:
+            mix.inputs[6].default_value = color.default_value
+        mix.inputs[7].default_value = (*scope["monorail_gate_fills"].__globals__["MONO_SNOW_RGB"], 1)  # B（色）
+        links.new(mix.outputs[2], color)
+        return mat
+
+    def check():
+        if part.name != "mono_pier" or not used:
+            raise SystemExit("[ami_way] 門の梁の雪の差し替えが当たらない（AMI の門の部品の名前が変わった）")
+
+    return {part.name: material}, check
+
+
 def canal_bank():
     """差し替え: sheetlib の canal の canal_build。AMI に岸の道が無いので、笠石の外からタイルの端までの帯を、地面の高さに足す。
     返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
@@ -308,7 +351,11 @@ def target(name):
 
         return draw_canal
     if kind in ("monorail", "monorail_elevated"):
-        copy_track_profile(name, SPEC["base"])
+        profile = copy_track_profile(name, SPEC["base"])
+        if profile.get("mono_gate"):
+            skin, check = snow_gate_top()
+            profile["snow_skin"] = dict(profile.get("snow_skin", {}), **skin)
+            return lambda: (R.track_sheet(name), check())
         return lambda: R.track_sheet(name)
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))

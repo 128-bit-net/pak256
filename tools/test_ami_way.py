@@ -192,6 +192,7 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("ex_switches"), False, name)
             if kind == "monorail_elevated":
                 self.assertIs(profile.get("mono_gate"), True, name)
+                self.assertIs(profile.get("mono_gate_ends"), True, name)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_refs_are_inside_sheet_and_drawn(self):
