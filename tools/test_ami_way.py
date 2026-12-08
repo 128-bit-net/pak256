@@ -194,12 +194,11 @@ class CommittedTest(unittest.TestCase):
 class DatCallTest(unittest.TestCase):
     """kind ごとに呼ぶ AMI の ami_dat.py の関数。偽の ami_dat・catalog を置いて、実際に子の Python を走らせる。"""
     FAKE = (
-        "FRONT_WAYS = ('x',)\n"
         "def bridge_dat_text(*a): return 'bridge ' + ' '.join(a)\n"
         "def tunnel_dat_text(*a): return 'tunnel ' + ' '.join(a)\n"
         "def pier_dat_text(*a): return 'pier ' + ' '.join(a)\n"
         "def depot_dat_text(d): return 'depot ' + d.name\n"
-        "def dat_text(*a): return 'way ' + ' '.join(a) + ' front=' + ','.join(FRONT_WAYS)\n")
+        "def dat_text(*a, front=None): return 'way ' + ' '.join(a) + f' front={front}'\n")
 
     def test_each_kind(self):
         with tempfile.TemporaryDirectory() as ami:
@@ -209,11 +208,11 @@ class DatCallTest(unittest.TestCase):
                 with open(os.path.join(ami, "blender", name), "w", encoding="utf-8") as f:
                     f.write(body)
             env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-            for kind, want in (("road", "way a_b a_b front=x"), ("track", "way a_b a_b front=x"),
-                               ("elevated", "way a_b a_b front=x,a_b"), ("bridge", "bridge a_b a a_b"),
+            for kind, want in (("road", "way a_b a_b front=None"), ("track", "way a_b a_b front=None"),
+                               ("elevated", "way a_b a_b front=True"), ("bridge", "bridge a_b a a_b"),
                                ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b"),
-                               ("canal", "way a_b a_b front=x"), ("monorail", "way a_b a_b front=x"),
-                               ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=x,a_b"),
+                               ("canal", "way a_b a_b front=None"), ("monorail", "way a_b a_b front=None"),
+                               ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
                                ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
 
@@ -242,6 +241,11 @@ class HooksTest(unittest.TestCase):
             env = {"SHEET_DIMS": "old"}
             ami_way_hooks.pass_dims({}, spec_path, out, env)
             self.assertNotIn("SHEET_DIMS", env)
+            for kind, keys in ami_way_hooks.PIER_BOX_KEYS.items():
+                for dims, extra in (({}, {}), ({"dims": "d.json"}, {"rail.in": 0.7})):
+                    ami_way_hooks.pass_dims(dict(dims, kind=kind, pier_box=[3.2, 1.6]), spec_path, out, env)
+                    with open(env["SHEET_DIMS"], encoding="utf-8") as f:
+                        self.assertEqual(json.load(f), dict(extra, **{keys[0]: 3.2, keys[1]: 1.6}))
 
     def test_dims_are_passed_before_ami_is_imported(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
@@ -349,21 +353,6 @@ class ForcedSwitchTest(unittest.TestCase):
         self.assertEqual(ami_way.drop_forced_switches(self.TEXT, spec), "image[nse][0]=a\nimage[ns][0]=a\n")
         for other in ({"base": "ami_rail", "kind": "track"}, {"base": "ami_road_local"}):
             self.assertEqual(ami_way.drop_forced_switches(self.TEXT, other), self.TEXT)
-
-
-class OpenTeeTest(unittest.TestCase):
-    SOURCE = ('def f():\n    if open_cross:\n        for a in "nesw":\n'
-              '            cross += arm_center(AX[a])\n    jobs = {}\n')
-
-    def test_adds_tee_inside_the_open_cross_branch(self):
-        out = ami_way_hooks.open_tee_source(self.SOURCE)
-        self.assertIn("\n        def tee(n):\n", out)
-        self.assertIn("\n    jobs = {}\n", out)
-        compile(out, "x", "exec")
-
-    def test_changed_source_stops(self):
-        with self.assertRaises(SystemExit):
-            ami_way_hooks.open_tee_source("def f():\n    pass\n")
 
 
 @unittest.skipUnless(Image, "Pillow が無い")

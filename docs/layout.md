@@ -236,11 +236,12 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier`・`road_pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot` のどれか。戸口の寸法は省ける（`dims` の `depot.<rail|road|canal|monorail>.door_w`・`door_h`、m）。高架のモノレールの `kind` はまだ無い（門型の柱を AMI の [#525](https://github.com/128na/simutrans-addon-dev/issues/525) で描けるようになってから）。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
+- **AMI の口を使う所**（差し替えではない）:
+  - 斜めの線路の幅: `profile` の `diag_widths`（軌間・道床とも直線の 1/√2）。
+  - 高架・橋の欄干: `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。
+  - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。
+  - 片側 2 車線の道路の T 字を十字と同じ形にする: `profile` の `open_tee`。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
-  - 斜めの線路の幅（`DIAG_WIDTHS`）: 軌間・道床とも直線の 1/√2。
-  - 高架の dat の手前の絵の一覧（`FRONT_WAYS`）: 手前の欄干を車両の前に描く。
-  - 高架・橋の欄干: 壁の way-object に分けず、シートに焼き込む。橋の橋脚の太さ（`pier_box`）。道路の橋の欄干は手前の絵に分けない（`render_layers`）。
-  - 片側 2 車線の道路の T 字: 十字と同じ形にする（`_road_sheet` の本文に 1 か所を足して作り直す。AMI の描き分けのキーは十字だけ）。
   - 片側 2 車線の道路の分岐の追加画像（1・2）: dat から外す（`ami_way.drop_forced_switches`。本体は隣り合う交差点でも追加画像を選ぶ）。
   - 車庫: 床に使う way のシートを半分に縮めた写し。
   - 運河: 岸の道（笠石の外に沿う、地面の高さの帯。直線ではタイルの端まで。色は `BANK_RGB`）を `canal_build` に足す。AMI に岸の道は無い。

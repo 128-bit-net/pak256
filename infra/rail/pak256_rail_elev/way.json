@@ -3,7 +3,9 @@
   "base": "ami_rail_ballast_elev_single",
   "drop": 4,
   "profile": {
-    "bed_fills": {}
+    "bed_fills": {},
+    "diag_widths": {"gauge": 0.7071067811865476, "bed": 0.7071067811865476},
+    "bake_walls": true
   },
   "dat": {
     "intro_year": 1900,

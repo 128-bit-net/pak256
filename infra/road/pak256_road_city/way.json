@@ -1,6 +1,7 @@
 {
   "base": "ami_road_trunk",
   "profile": {
+    "open_tee": true,
     "center": "double",
     "lane_line": true,
     "paved_edge": true,

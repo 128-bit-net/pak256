@@ -136,10 +136,8 @@ def ami_dat_text(ami, env, base, kind="road"):
             "elif kind in ('tunnel', 'monorail_tunnel'): text = ami_dat.tunnel_dat_text(b, way, b)\n"
             "elif kind == 'pier': text = ami_dat.pier_dat_text(b, b)\n"
             "elif kind == 'depot': text = ami_dat.depot_dat_text(next(d for d in catalog.DEPOTS if d.name == b))\n"
-            # 差し替え: FRONT_WAYS（手前の絵を持つ way の一覧）。高架の欄干の手前の側を車両の前に描くため、描き分けの front_row と合わせる
-            "else:\n"
-            "    if kind == 'elevated': ami_dat.FRONT_WAYS = type(ami_dat.FRONT_WAYS)([*ami_dat.FRONT_WAYS, b])\n"
-            "    text = ami_dat.dat_text(b, b)\n"
+            # front: 高架の欄干の手前の側を車両の前に描く（描き分けの front_row と合わせる）
+            "else: text = ami_dat.dat_text(b, b, front=True if kind == 'elevated' else None)\n"
             "sys.stdout.buffer.write(text.encode())")
     # 道路の高架などの dat は、同じ名前の線路の kind と同じ関数で作る
     return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind.removeprefix("road_")], cwd=os.path.join(ami, "blender"),
