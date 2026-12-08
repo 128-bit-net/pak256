@@ -10,7 +10,8 @@ pak256 の今の車両・街の車・歩行者・停留所・建物・歩道の�
 書き出す物（このスクリプトと同じフォルダ）:
     section.png        3 つの案の断面（街の道路・街どうしの道路）。数値は m（道路の中心から）
     iso_<案>.png       案ごとの画面の見本（街の道路・街どうしの道路・路面軌道を重ねた街の道路・斜め）
-    site/public/spec/road-section.png・road-tram.png   決まった案 B の断面と路面軌道の拡大（サイトの「道路と路面軌道」）
+    （2026-12-08 まではサイトの site/public/spec/road-section.png・road-tram.png も案 B で書いていた。車線の数を見直した
+    #381 からは ../2026-12-08_road-lanes-screens/compose.py の --site が書く。site_images はそちらから使う）
 """
 import math
 import os
@@ -400,7 +401,8 @@ def section_sheet():
 
 
 def site_images(key="B"):
-    """決まった案（2026-12-03、案 B）の断面と路面軌道の拡大を、サイトの site/public/spec/ に書く。"""
+    """案 key の断面と路面軌道の拡大を、サイトの site/public/spec/ に書く。
+    2026-12-08 からは ../2026-12-08_road-lanes-screens/compose.py の --site が、決まった案 2 で呼ぶ（既定の "B" は #324 の時の値）。"""
     opt = OPTIONS[key]
     out_dir = os.path.join(ROOT, "site", "public", "spec")
     rows = [section_row(opt, "city"), section_row(opt, "inter"), section_row(opt, "city", tram=True)]
@@ -420,5 +422,4 @@ if __name__ == "__main__":
     section_sheet()
     for k in OPTIONS:
         iso_sheet(k)
-    site_images()
     print("ok")
