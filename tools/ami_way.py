@@ -38,14 +38,15 @@ DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
 # way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
 KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
-         "canal": (), "monorail": (), "monorail_tunnel": (),
+         "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
          "road_pier": ("pier_box",)}
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot")
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
-FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_tunnel": "ami_monorail_straddle_tunnel"}
+FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_elevated": "ami_monorail_straddle_elev_center",
+               "monorail_tunnel": "ami_monorail_straddle_tunnel"}
 RENDER_TIMEOUT = 3600
 
 
