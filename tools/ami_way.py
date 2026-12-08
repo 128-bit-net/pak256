@@ -79,6 +79,9 @@ def load_spec(path):
     box = spec.get("pier_box", [1, 1])
     if not isinstance(box, list) or len(box) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in box):
         die(f"{path}: pier_box は [横切る向き, 沿う向き] の m の数 2 つ")
+    shift = spec.get("pole_shift", 0)
+    if isinstance(shift, bool) or not isinstance(shift, (int, float)):
+        die(f"{path}: pole_shift は m の数")
     dims = spec.get("dims", {})
     if isinstance(dims, str):  # way.json からの相対のファイル
         with open(os.path.join(os.path.dirname(path), dims), encoding="utf-8") as f:

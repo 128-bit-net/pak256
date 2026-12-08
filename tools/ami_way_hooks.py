@@ -61,9 +61,21 @@ def slope_cutter(direction, tile, rise, sink=0.02):
     return verts, faces
 
 
+def on_paths(paths, q):
+    """平面の点 q が、経路（点の列）のどれかの上にあるか。"""
+    for path in paths:
+        for a, b in zip(path[:-1], path[1:]):
+            dx, dy, qx, qy = b.x - a.x, b.y - a.y, q.x - a.x, q.y - a.y
+            length2 = dx * dx + dy * dy
+            if length2 and abs(dx * qy - dy * qx) < 1e-6 and -1e-6 <= dx * qx + dy * qy <= length2 + 1e-6:
+                return True
+    return False
+
+
 def shift_tram_poles(supports, shift, viewer):
     """路面軌道の架線の柱の一覧を作る関数を包み、軸に沿う直線の柱を、経路の向きへ shift（AMI の単位）ずらす（pak256 #331）。
     ずらす側は画面の奥（viewer は平面で手前へ向かう向き）。曲がりの柱（距離が決まっている）と斜めは動かさない。
+    ずらした先に線が無い所（手前へ延びる行き止まり）も動かさない。
     返すのは (包んだ関数, ずらした経路の向きの記録)。"""
     hits = set()
 
@@ -72,8 +84,10 @@ def shift_tram_poles(supports, shift, viewer):
         for p, d, side, u, front in supports(paths):
             if u is None and min(abs(d.x), abs(d.y)) < 1e-6:
                 away = -1 if d.x * viewer.x + d.y * viewer.y > 0 else 1
-                p = p + d * (shift * away)
-                hits.add("x" if abs(d.x) > abs(d.y) else "y")
+                moved = p + d * (shift * away)
+                if on_paths(paths, moved):
+                    p = moved
+                    hits.add("x" if abs(d.x) > abs(d.y) else "y")
             out.append((p, d, side, u, front))
         return out
 
