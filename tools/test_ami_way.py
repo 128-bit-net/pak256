@@ -102,7 +102,7 @@ class KindTest(unittest.TestCase):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
-            "canal": (), "monorail": (), "monorail_tunnel": (),
+            "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "road_pier": ("pier_box",)})
 
@@ -182,6 +182,8 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("bake_walls"), True, name)
             if kind in ("road", "road_elevated", "road_bridge") and spec["base"].startswith("ami_road_trunk"):
                 self.assertIs(profile.get("open_tee"), True, name)
+            if kind == "monorail_elevated":
+                self.assertIs(profile.get("mono_gate"), True, name)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_refs_are_inside_sheet_and_drawn(self):
@@ -229,6 +231,7 @@ class DatCallTest(unittest.TestCase):
                                ("elevated", "way a_b a_b front=True"), ("bridge", "bridge a_b a a_b"),
                                ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b"),
                                ("canal", "way a_b a_b front=None"), ("monorail", "way a_b a_b front=None"),
+                               ("monorail_elevated", "way a_b a_b front=None"),
                                ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
                                ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
