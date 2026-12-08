@@ -401,7 +401,8 @@ def section_sheet():
 
 
 def site_images(key="B"):
-    """決まった案（2026-12-03、案 B）の断面と路面軌道の拡大を、サイトの site/public/spec/ に書く。"""
+    """案 key の断面と路面軌道の拡大を、サイトの site/public/spec/ に書く。
+    2026-12-08 からは ../2026-12-08_road-lanes-screens/compose.py の --site が、決まった案 2 で呼ぶ（既定の "B" は #324 の時の値）。"""
     opt = OPTIONS[key]
     out_dir = os.path.join(ROOT, "site", "public", "spec")
     rows = [section_row(opt, "city"), section_row(opt, "inter"), section_row(opt, "city", tram=True)]
