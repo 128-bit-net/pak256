@@ -154,7 +154,9 @@ def child_env(blender):
 
 
 def split_stages(targets, later):
-    """描く対象を 2 回に分ける。later（先に描いた物の絵を読む物）は 2 回目。並びは保つ。"""
+    """描く対象を 2 回に分ける。later（先に描いた物の絵を読む物）は 2 回目。並びは保つ。
+    AMI の PR 554 より後の版は render_parallel.py も順を見る（render_after.py）が、跨座式のトンネルはそこに無く、
+    build.env の版にはまだ render_after.py が無いので、こちらで分ける。"""
     later = set(later)
     first = [t for t in targets if t not in later]
     second = [t for t in targets if t in later]
