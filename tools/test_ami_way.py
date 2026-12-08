@@ -226,9 +226,9 @@ class CommittedTest(unittest.TestCase):
             lines = text.splitlines()
             if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
                 lines = [l for l in lines if not l.startswith("front")]
-            # 架線の奥の絵（柱と腕）は、柱を立てない分岐では空。線は手前の絵にあるので、手前の絵は確かめる
+            # 架線の奥の絵（柱と腕）は、一部の曲がりと分岐では空。直線（ns・ew）の奥の絵は、柱と腕が要るので確かめる
             if ami_way.load_spec(path).get("kind") in ("catenary", "tram_catenary"):
-                lines = [l for l in lines if not l.startswith("back")]
+                lines = [l for l in lines if not l.startswith("back") or l.startswith(("backimage[ns]", "backimage[ew]"))]
             drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
             for ref, row, col in refs:
@@ -247,7 +247,8 @@ class DatCallTest(unittest.TestCase):
         "def tunnel_dat_text(*a): return 'tunnel ' + ' '.join(a)\n"
         "def pier_dat_text(*a): return 'pier ' + ' '.join(a)\n"
         "def depot_dat_text(d): return 'depot ' + d.name\n"
-        "def dat_text(*a, front=None): return 'way ' + ' '.join(a) + f' front={front}'\n")
+        "def dat_text(*a, front=None): return 'way ' + ' '.join(a) + f' front={front}'\n"
+        "def wall_dat_text(*a, catenary, tram): return 'wall ' + ' '.join(a) + f' catenary={catenary} tram={tram}'\n")
 
     def test_each_kind(self):
         with tempfile.TemporaryDirectory() as ami:
@@ -263,7 +264,9 @@ class DatCallTest(unittest.TestCase):
                                ("canal", "way a_b a_b front=None"), ("monorail", "way a_b a_b front=None"),
                                ("monorail_elevated", "way a_b a_b front=None"),
                                ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
-                               ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b")):
+                               ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b"),
+                               ("tram", "way a_b a_b front=None"), ("catenary", "wall a_b a_b catenary=True tram=False"),
+                               ("tram_catenary", "wall a_b a_b catenary=True tram=True")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
 
 
@@ -393,8 +396,10 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
-                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])',
-                     'if kind in ("monorail", "monorail_elevated"):'):
+                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
+                     'if kind in ("monorail", "monorail_elevated"):\n        profile = copy_track_profile(name, SPEC["base"])\n',
+                     'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
+                     'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")', 'cat_mast=True'):
             self.assertIn(line, text)
 
     def test_slope_cutter_follows_the_slope(self):

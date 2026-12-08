@@ -377,10 +377,10 @@ def target(name):
         wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
         return lambda: R.track_sheet(name)
     if kind == "catenary":
-        # 壁の無い線路の架線: 片側の柱（AMI の描き分けのキー cat_mast）。線路と同じ下げ幅で描くので、寸法はレールの頭の下げ幅を足して渡す
+        # 壁の無い線路の架線: 片側の柱（AMI の描き分けのキー cat_mast）。線路と同じ下げ幅で描くので、dims の高さにはレールの頭の下げ幅を足した値を書く（docs/layout.md）
         base = R.TRACK_PROFILES[catalog.profile("ami_rail_ballast")]
         wayobj_profile(name, catalog.profile("ami_rail_ballast"), datums=lowered(), groups=base["groups"] + ("catenary",),
-                       cat_mast=True, rise=R.CAT_RISE, wall_label="E")
+                       cat_mast=True, wall_label="E")
         return lambda: R.track_sheet(name)
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))
