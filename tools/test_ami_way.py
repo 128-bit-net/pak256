@@ -112,9 +112,12 @@ class KindTest(unittest.TestCase):
                 self.load({"kind": "bridge", "drop": 4, "pier_box": box, "base": "ami_x", "dat": self.DAT})
 
     def test_fixed_base(self):
-        for kind in ami_way.FIXED_BASES:
+        self.assertEqual(ami_way.FIXED_BASES["monorail_elevated"], "ami_monorail_straddle_elev_center")
+        for kind, base in ami_way.FIXED_BASES.items():
+            spec = {"kind": kind, "dat": dict(self.DAT, way="pak256_x"), "profile": {}}
+            self.assertTrue(self.load(dict(spec, base=base)), kind)
             with self.assertRaises(SystemExit):
-                self.load({"kind": kind, "base": "ami_x", "dat": dict(self.DAT, way="pak256_x")})
+                self.load(dict(spec, base="ami_x"))
 
     def test_topspeed_is_needed_except_depot(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
@@ -286,7 +289,8 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
-                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])'):
+                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])',
+                     'if kind in ("monorail", "monorail_elevated"):'):
             self.assertIn(line, text)
 
     def test_slope_cutter_follows_the_slope(self):
