@@ -139,9 +139,9 @@ WAY_TYPES = "[wt_road, wt_rail, wt_water, wt_monorail, wt_maglev, wt_narrowgauge
 NO_WAY_MARKS = ("No road found at all!", "No rail way available!")
 NO_WAY_HINT = (
     "[案内] 読み込んだ pak に道路か線路の way が無い。tools/build.py --no-ami で組んだ build/pak/（AMI の取り方が無くて"
-    "入らなかったときも）には way が無いので、このままでは起動できない。--no-ami を外して組み直すか、"
-    "--pak で way のある pak のフォルダを指すか、--extra-pak で AMI の ami_road.pak と ami_rail.pak を足す"
-    "（docs/game-check.md の「道路と線路の道が無い pak では起動できない」）。")
+    "入らなかったときも）には道路と線路の way が無い。AMI を入れて組み直す（--no-ami を外す。取り方は AMI_DIST か "
+    "vendor/ami/ami.env）か、way のある pak を使う（game.py なら --pak でフォルダを指すか、--extra-pak で AMI の "
+    "ami_road.pak と ami_rail.pak を足す）。docs/game-check.md の「道路と線路の道が無い pak では起動できない」。")
 
 
 class GameFatalError(RuntimeError):
