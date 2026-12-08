@@ -11,7 +11,7 @@
 ## 撮った環境
 
 - 本体: `sim-WinGDI64-OTRPv64.exe`（SHA256 `d2f1c2114088415f0e4dfddd565ad42238d86a247dd16511127ad81ae0c599cf`）。
-- 保存データ `flat_512_left_v64` の写し、右側通行。pak は `tools/build.py` で組んだ物。MCP のポートは 47920〜47923。
+- 保存データ `flat_512_left_v64` の写し、右側通行。pak は `tools/build.py` で組んだ物。MCP のポートは 47920〜47929。
 - 道路は `pak256_road_inter`（舗装 ±8.8m）。
 
 ## 斜めの脚の内幅
@@ -51,13 +51,23 @@
 
 見本の描き方は [gate_ends_sample.py](2026-12-08_monorail-gate-screens/gate_ends_sample.py)（`tools/ami_way_blender.py` の `main()` で一時的に読み込み、AMI の非公開の `_gate_frames`・`_gate_geometry` を差し替えた）。撮影は [shoot.py](2026-12-08_monorail-gate-screens/shoot.py)。
 
+## 今の絵の雪・坂・走行
+
+撮影は [shoot_run.py](2026-12-08_monorail-gate-screens/shoot_run.py)（門はタイルの中央）。
+
+![雪・坂・走行](2026-12-08_monorail-gate-screens/run.png)
+
+- 雪では、桁の上面が雪になる。門の梁の上面は雪にならず、灰色のまま。
+- 線の向きに 1 段の尾根を作ると、高架は尾根の上で 1 段高くなり、門も地面に合った。
+- 2 両の編成が、高架の車庫から台地の地上の駅まで往復し、つなぎ目を越えた。
+
 ## 規格の断面図
 
-`site/public/spec/elevated-section.png` のトンネルの口の躯体が古い細い形だったので、タイルいっぱい（±13.2m）で描き直した（[elevated_section.py](2026-12-08_monorail-gate-screens/elevated_section.py)）。#326 の `compose.py` を流し直すと細い口に戻るので、この図はこちらで描く。断面図の道路の車両の位置（中心から 3.3m）は、今の道路の規格と違う（直していない）。
+`site/public/spec/elevated-section.png` のトンネルの口の躯体が古い細い形だったので、タイルいっぱい（±13.2m）で描き直した（[elevated_section.py](2026-12-08_monorail-gate-screens/elevated_section.py)）。#326 の `compose.py` を流し直すと細い口に戻るので、この図はこちらで描く。断面図の道路の車両の位置（中心から 3.3m）は、今の道路の規格と違う（直していない）。描き直した図は、線路と道路の口の両方の躯体が ±13.2m になった（画像で確かめた）。
 
 ## 確かめていないこと
 
-- 雪の絵と、車両が走る所。
-- 高架が坂の地面の上を通る所の絵（ゲーム）。
+- 2 段の坂の上の絵。
+- A の形の門を坂の上に置いた絵。
 - A の形の本番の絵（AMI の指定が入ってから）。
 - 高架のモノレールの駅の絵の門型の柱（規格は「駅の絵にも柱を描く」。今の駅の絵には描いていない）。
