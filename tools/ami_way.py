@@ -4,6 +4,7 @@
 way.json の書き方（kind ごとのキー）は docs/layout.md の「自前のインフラ」。
 
 AMI の道具は直さずに使う。共有の AMI の checkout には何も書かず、build/ami_way/ami/ に clone して infra/ami.env の AMI_COMMIT を使う。
+そのコミットが手元の clone に無ければ、GitHub から build/ami_way/ami/ へ取る。
 描いた途中の物は build/ami_way/out/<名前>/ に残る。
 
 使い方（要るもの: AMI の手元の clone、Blender、Python）:
@@ -48,6 +49,7 @@ TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
 FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_elevated": "ami_monorail_straddle_elev_center",
                "monorail_tunnel": "ami_monorail_straddle_tunnel"}
 RENDER_TIMEOUT = 3600
+AMI_URL = f"https://github.com/{build_ami256.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
 def die(msg):
@@ -118,6 +120,10 @@ def convert_dat(text, base, name, values):
     return "\n".join(lines) + "\n"
 
 
+def has_commit(repo, commit):
+    return subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}^{{commit}}"], capture_output=True).returncode == 0
+
+
 def prepare_ami(repo, commit):
     """build/ami_way/ami/ に AMI を clone し（共有の checkout には書かない）、commit を取り出して addons/ami を返す。"""
     clone = os.path.join(WORK, "ami")
@@ -125,9 +131,10 @@ def prepare_ami(repo, commit):
         shutil.rmtree(clone, ignore_errors=True)
         os.makedirs(WORK, exist_ok=True)
         build_ami256.run(["git", "clone", "--shared", "--no-checkout", repo, clone], timeout=build_ami256.TIMEOUT_GIT)
-    has = subprocess.run(["git", "-C", clone, "cat-file", "-e", f"{commit}^{{commit}}"], capture_output=True)
-    if has.returncode != 0:
-        build_ami256.git(clone, "fetch", "origin", capture=False)
+    # --shared の clone は元の物を直に見るので、無いのは手元の checkout が GitHub から取り直していないとき
+    if not has_commit(clone, commit):
+        print(f"[ami_way] {commit} が手元の AMI に無いので {AMI_URL} から取る", flush=True)
+        build_ami256.git(clone, "fetch", "--no-tags", AMI_URL, commit, capture=False)  # 取った物は clone の側にだけ入る
     build_ami256.git(clone, "checkout", "--detach", "--force", commit, capture=False)
     return os.path.join(clone, "addons", "ami")
 

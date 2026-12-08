@@ -1,7 +1,9 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
+import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -254,6 +256,50 @@ class DatCallTest(unittest.TestCase):
                                ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
                                ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
+
+
+class PrepareAmiTest(unittest.TestCase):
+    """手元の AMI の clone に無いコミットは、GitHub（ここでは代わりの一時リポジトリ）から取る。"""
+
+    def git(self, repo, *args):
+        cmd = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args]
+        return subprocess.run(cmd, check=True, capture_output=True).stdout.decode().strip()
+
+    def commit(self, repo, name):
+        os.makedirs(os.path.join(repo, "addons", "ami"), exist_ok=True)
+        with open(os.path.join(repo, "addons", "ami", name), "w", encoding="utf-8") as f:
+            f.write(name)
+        self.git(repo, "add", "-A")
+        self.git(repo, "commit", "-q", "-m", name)
+        return self.git(repo, "rev-parse", "HEAD")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)  # Windows は git の物が読み取り専用
+        self.addCleanup(tmp.cleanup)
+        self.github, self.local = os.path.join(tmp.name, "github"), os.path.join(tmp.name, "local")
+        subprocess.run(["git", "init", "-q", self.github], check=True)
+        self.old = self.commit(self.github, "a")
+        subprocess.run(["git", "clone", "-q", self.github, self.local], check=True)
+        self.new = self.commit(self.github, "b")
+        self.git(self.github, "config", "uploadpack.allowAnySHA1InWant", "true")
+        self.work = os.path.join(tmp.name, "work")
+
+    def prepare(self, commit, url):
+        with mock.patch.object(ami_way, "WORK", self.work), mock.patch.object(ami_way, "AMI_URL", url):
+            return ami_way.prepare_ami(self.local, commit)
+
+    def test_missing_commit_comes_from_github(self):
+        refs = self.git(self.local, "for-each-ref")
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            ami = self.prepare(self.new, self.github)
+        self.assertIn(self.github, out.getvalue())  # 取った元をログに出す
+        self.assertTrue(os.path.isfile(os.path.join(ami, "b")))
+        self.assertFalse(ami_way.has_commit(self.local, self.new))
+        self.assertEqual(self.git(self.local, "for-each-ref"), refs)
+
+    def test_local_commit_does_not_ask_github(self):
+        ami = self.prepare(self.old, os.path.join(self.work, "no-such-repo"))
+        self.assertTrue(os.path.isfile(os.path.join(ami, "a")))
 
 
 class OrderTest(unittest.TestCase):
