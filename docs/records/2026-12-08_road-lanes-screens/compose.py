@@ -14,6 +14,8 @@ pak128 の絵は許諾（Artistic License 2.0）が違うので、このリポ�
     section.png        案ごとの断面（街の道路・街どうしの道路・路面軌道を重ねた街の道路）と、pak128 の道路を測った値
     iso_<案>.png       案ごとの画面の見本（移した停留所・荷役所・その拡大、pak128 の道路・踏切との継ぎ目、pak256 だけの道路）
     overview.png       全部の案の、移した停留所と継ぎ目のパネルを半分の大きさで並べた一覧
+--site を付けると、決まった案 2（2026-12-08、判断 118）の断面と路面軌道の拡大を、サイトの
+site/public/spec/road-section.png・road-tram.png にも書く（中央線の線種と街どうしの路側線は見本の値のまま）。
 """
 import argparse
 import importlib.util
@@ -215,8 +217,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--pak128")
+    ap.add_argument("--site", action="store_true",
+                    help="決まった案 2 の断面と路面軌道の拡大を site/public/spec/road-section.png・road-tram.png に書く")
     a = ap.parse_args()
     PAK128 = a.pak128
+    if a.site:
+        R.OPTIONS["2"] = OPTIONS["2"]  # #324 の site_images を案 2 で使う（pak128 の絵は使わない）
+        R.site_images("2")
     os.makedirs(a.out, exist_ok=True)
     section_sheet(a.out)
     overview([iso_sheet(k, a.out) for k in OPTIONS], a.out)
