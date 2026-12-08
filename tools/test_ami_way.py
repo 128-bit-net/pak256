@@ -106,6 +106,11 @@ class KindTest(unittest.TestCase):
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "road_pier": ("pier_box",)})
 
+    def test_bad_pier_box_stops(self):
+        for box in ([3.2], [], [3.2, 1.6, 1.0], [3.2, "1.6"], [True, 1.6], 3.2):
+            with self.assertRaises(SystemExit):
+                self.load({"kind": "bridge", "drop": 4, "pier_box": box, "base": "ami_x", "dat": self.DAT})
+
     def test_fixed_base(self):
         for kind in ami_way.FIXED_BASES:
             with self.assertRaises(SystemExit):
@@ -165,6 +170,18 @@ class CommittedTest(unittest.TestCase):
             self.assertIn(f"name={name}", lines)
             for key, value in spec["dat"].items():
                 self.assertIn(f"{key}={value}", lines)
+
+    def test_profile_keys_for_pak256_shapes(self):
+        """way.json に書き忘れると、絵が黙って AMI の形になるキー（docs/layout.md の「AMI の口を使う所」）。"""
+        for name, path in ami_way.specs().items():
+            spec = ami_way.load_spec(path)
+            kind, profile = spec.get("kind", "road"), spec.get("profile", {})
+            if kind in ("track", "elevated", "bridge"):
+                self.assertEqual(profile.get("diag_widths"), {"gauge": 2 ** -0.5, "bed": 2 ** -0.5}, name)
+            if kind in ("elevated", "bridge", "road_elevated", "road_bridge"):
+                self.assertIs(profile.get("bake_walls"), True, name)
+            if kind in ("road", "road_elevated", "road_bridge") and spec["base"].startswith("ami_road_trunk"):
+                self.assertIs(profile.get("open_tee"), True, name)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_refs_are_inside_sheet_and_drawn(self):
@@ -241,7 +258,8 @@ class HooksTest(unittest.TestCase):
             env = {"SHEET_DIMS": "old"}
             ami_way_hooks.pass_dims({}, spec_path, out, env)
             self.assertNotIn("SHEET_DIMS", env)
-            for kind, keys in ami_way_hooks.PIER_BOX_KEYS.items():
+            for kind, keys in (("bridge", ("bridge.box_across", "bridge.box_along")),
+                               ("road_bridge", ("pier.road_across", "bridge.road_box_along"))):
                 for dims, extra in (({}, {}), ({"dims": "d.json"}, {"rail.in": 0.7})):
                     ami_way_hooks.pass_dims(dict(dims, kind=kind, pier_box=[3.2, 1.6]), spec_path, out, env)
                     with open(env["SHEET_DIMS"], encoding="utf-8") as f:
