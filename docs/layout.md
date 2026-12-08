@@ -227,7 +227,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `pier` | 高架の下に置く橋脚 | `drop`・`pier_box` |
     | `canal` | 運河 | なし |
     | `monorail` | 地上のモノレール | なし |
-    | `monorail_elevated` | 高架のモノレール（門型の柱。`profile` に `mono_gate`） | `profile` |
+    | `monorail_elevated` | 高架のモノレール（門型の柱。`profile` に `mono_gate`・`mono_gate_ends`） | `profile` |
     | `monorail_tunnel` | モノレールのトンネル（`base` は `_tunnel` で終わる名前。`dat` の `way` が必須） | なし |
     | `depot` | 車庫 | `floor`（床に使う way の dat への相対パス） |
     | `road_elevated` | 高架の道路 | `profile` |

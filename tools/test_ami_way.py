@@ -195,6 +195,16 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("mono_gate_ends"), True, name)
 
     @unittest.skipUnless(Image, "Pillow が無い")
+    def test_monorail_gate_top_is_snowy(self):
+        """高架のモノレールの曲がり sw の門の梁の上面が、雪の絵（6 行 0 列）では白く、夏の絵（2 行 0 列）では灰色。"""
+        path = ami_way.specs()["pak256_monorail_track_elev"]
+        with Image.open(os.path.join(os.path.dirname(path), "pak256_monorail_track_elev.png")) as im:
+            sheet = im.convert("RGB")
+        summer, snow = (sheet.getpixel((151, row * ami_way.CELL_SIZE + 268)) for row in (2, 6))
+        self.assertGreater(min(snow), 195, snow)
+        self.assertLess(max(summer), 185, summer)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
     def test_refs_are_inside_sheet_and_drawn(self):
         for name, path in ami_way.specs().items():
             folder = os.path.dirname(path)

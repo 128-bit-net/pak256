@@ -228,7 +228,7 @@ def copy_track_profile(name, base_name):
 
 
 def snow_gate_top():
-    """門型の柱の雪の絵: 梁の上面（上を向いた面）だけを白くする。AMI の描き分けのキー snow_skin（部品の名前 → 材質）に、
+    """差し替え: 門型の柱の雪の絵の材質。梁の上面（上を向いた面）だけを白くする。AMI の描き分けのキー snow_skin（部品の名前 → 材質）に、
     門の部品 mono_pier の材質を渡す。材質は AMI の柱の写しなので、側面の色は夏と同じ。
     返す (snow_skin の項, 描いた後に呼ぶ確かめ)。"""
     scope = R.track_sheet.__globals__
@@ -265,7 +265,7 @@ def snow_gate_top():
 
     def check():
         if part.name != "mono_pier" or not used:
-            raise SystemExit("[ami_way] 門の梁の雪の差し替えが当たらない（AMI の門の部品の名前が変わった）")
+            raise SystemExit("[ami_way] 門の梁の雪の差し替えが当たらない（AMI の門の部品の名前が変わったか、雪の材質を引かなくなった）")
 
     return {part.name: material}, check
 
