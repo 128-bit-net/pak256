@@ -4,8 +4,7 @@
   "profile": {
     "open_tee": true,
     "bake_walls": true,
-    "center": "double",
-    "lane_line": true,
+    "center": "dash",
     "switch_diag": false,
     "ex_switches": false,
     "label": "120"

@@ -185,6 +185,11 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("bake_walls"), True, name)
             if kind in ("road", "road_elevated", "road_bridge") and spec["base"].startswith("ami_road_trunk"):
                 self.assertIs(profile.get("open_tee"), True, name)
+            # 書かないと AMI の幹線の道路の値（破線・斜めの分岐・追加画像）が黙って残る
+            if kind.startswith("road") and kind != "road_pier" and spec["base"].startswith("ami_road_trunk"):
+                self.assertIn(profile.get("center"), ("solid", "dash"), name)
+                self.assertIs(profile.get("switch_diag"), False, name)
+                self.assertIs(profile.get("ex_switches"), False, name)
             if kind == "monorail_elevated":
                 self.assertIs(profile.get("mono_gate"), True, name)
 
@@ -283,6 +288,39 @@ class HooksTest(unittest.TestCase):
                      'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
             self.assertIn(line, text)
+
+    def test_curb_corner_hook_is_wired_and_checked(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('check = round_curb_corners()\n            return lambda: (R.road_sheet(name), check())',
+                     'if "corners" not in inspect.signature(build).parameters:', 'ami_way_hooks.curb_road(build,',
+                     'if not {2, 4} <= set(hits["corners"]):', 'if not hits["diag"]:'):
+            self.assertIn(line, text)
+
+    def test_curb_road_drops_edge_lines_and_rounds_junction_corners(self):
+        calls = []
+        build = lambda paths, lines, *a, **k: calls.append((lines, k.get("corners")))
+        wrapped, hits = ami_way_hooks.curb_road(build, edge=3.37, half=5)
+        sn, we, east = [(0, -5.6), (0, 5.6)], [(-5.6, 0), (5.6, 0)], [(0, 0), (5.6, 0)]
+        wrapped([sn], [(sn, -3.37), (sn, 0.0), (sn, 3.37)])  # 直線
+        wrapped([sn], [(sn, -3.2), (sn, 0.03), (sn, 3.2)], scale=0.7071, half=sn)  # 斜め（内へ寄せた路側線と、ずらした中央線）
+        wrapped([sn, east], [(sn, 0.0), (sn, -3.37), ([(3.37, 3.37), (5.6, 3.37)], 0.0)])  # T 字
+        wrapped([sn, we], [])  # 十字
+        self.assertEqual([[line[1] for line in lines] for lines, _ in calls], [[0.0], [0.03], [0.0], []])
+        self.assertEqual(calls[0][1], None)
+        self.assertEqual(set(calls[2][1]), {(5, -5), (5, 5)})
+        self.assertEqual(len(calls[3][1]), 4)
+        self.assertEqual(hits, {"corners": [2, 4], "diag": 1})
+
+    def test_road_lines_per_object(self):
+        """物ごとの線種と、路側線・角の寸法（#386 の決定）。"""
+        found = ami_way.specs()
+        for name, center, edge in (("pak256_road_city", "solid", 8.9), ("pak256_road_inter", "dash", 8.65)):
+            spec = ami_way.load_spec(found[name])
+            dims = spec["dims"]
+            self.assertEqual(spec["profile"]["center"], center, name)
+            self.assertEqual(bool(spec["profile"].get("road_curb")), name.endswith("city"), name)
+            self.assertEqual((dims["road.edge_line"], dims["road.corner_r"]), (edge, 0), name)
 
     def test_canal_and_depot_are_wired(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:

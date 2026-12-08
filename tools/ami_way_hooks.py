@@ -59,3 +59,31 @@ def slope_cutter(direction, tile, rise, sink=0.02):
                 verts.append((s * dx + t * tx, s * dy + t * ty, z))
     faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
     return verts, faces
+
+
+def curb_road(build, edge, half):
+    """縁石のある道路の build_road を包む（pak256 #386）。edge は路側線の中心、half はタイルの半幅（AMI の単位）。
+    どの呼び出しでも路側線を外し（縁石の下に隠す位置でも、斜めは AMI が画素に合わせて内へ寄せるので舗装に出る）、
+    経路が 2 本以上で角のある呼び出し（T 字・十字）には、丸める角を渡す。返すのは (包んだ関数, 当たった記録)。"""
+    hits = {"corners": [], "diag": 0}
+
+    def is_edge(line):
+        path, u = line[0], line[1]
+        if abs(u) > edge / 2:  # 中央線は 0 か、半画素のずらしだけ
+            return True
+        return any(all(abs(abs(p[i]) - edge) < 1e-6 for p in path) for i in (0, 1))
+
+    def wrapped(paths, lines, *args, **kwargs):
+        kept = [line for line in lines if not is_edge(line)]
+        if kwargs.get("scale", 1.0) != 1.0 and len(kept) < len(lines):
+            hits["diag"] += 1
+        if kwargs.get("half") is None and len(paths) > 1:
+            pts = [p for path in paths for p in path]
+            arms = {(i, s) for i in (0, 1) for s in (-1, 1) if any(p[i] * s >= half - 1e-6 for p in pts)}
+            corners = tuple((sx * half, sy * half) for sx in (-1, 1) for sy in (-1, 1) if (0, sx) in arms and (1, sy) in arms)
+            if corners:
+                hits["corners"].append(len(corners))
+                kwargs["corners"] = corners
+        return build(paths, kept, *args, **kwargs)
+
+    return wrapped, hits
