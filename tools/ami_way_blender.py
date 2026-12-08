@@ -5,7 +5,7 @@
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
 描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・canal・monorail・monorail_elevated・monorail_tunnel・
-road_elevated・road_bridge・road_tunnel・road_pier）。
+road_elevated・road_bridge・road_tunnel・road_pier・tram・tram_catenary・catenary）。
 way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
@@ -227,6 +227,18 @@ def copy_track_profile(name, base_name):
     return R.TRACK_PROFILES[name]
 
 
+def wayobj_profile(name, base_key, **extra):
+    """架線の way-object のシートを描く描き分けを name で登録する。way のシートは書かず（wall_only）、wall_sheet の name だけを書く。
+    作業ファイルの名前（sheet）は way の物と分ける。"""
+    if base_key not in R.TRACK_PROFILES:
+        raise SystemExit(f"[ami_way] AMI の線路に無い描き分け: {base_key}")
+    profile = dict(R.TRACK_PROFILES[base_key], sheet=name + "_work", wall_sheet=name, wall_only=True, snow=False,
+                   ex_switches=False)
+    profile.update(extra, **SPEC.get("profile", {}))
+    R.TRACK_PROFILES[name] = profile
+    return profile
+
+
 def snow_gate_top():
     """差し替え: 門型の柱の雪の絵の材質。梁の上面（上を向いた面）だけを白くする。AMI の描き分けのキー snow_skin（部品の名前 → 材質）に、
     門の部品 mono_pier の材質を渡す。材質は AMI の柱の写しなので、側面の色は夏と同じ。
@@ -356,6 +368,19 @@ def target(name):
             skin, check = snow_gate_top()
             profile["snow_skin"] = dict(profile.get("snow_skin", {}), **skin)
             return lambda: (R.track_sheet(name), check())
+        return lambda: R.track_sheet(name)
+    if kind == "tram":
+        # 路面軌道は道路の路面と同じ高さに描くので、下げない（AMI の基準面のまま）
+        copy_track_profile(name, SPEC["base"])["ex_switches"] = False
+        return lambda: R.track_sheet(name)
+    if kind == "tram_catenary":
+        wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
+        return lambda: R.track_sheet(name)
+    if kind == "catenary":
+        # 壁の無い線路の架線: 片側の柱（AMI の描き分けのキー cat_mast）。線路と同じ下げ幅で描くので、寸法はレールの頭の下げ幅を足して渡す
+        base = R.TRACK_PROFILES[catalog.profile("ami_rail_ballast")]
+        wayobj_profile(name, catalog.profile("ami_rail_ballast"), datums=lowered(), groups=base["groups"] + ("catenary",),
+                       cat_mast=True, rise=R.CAT_RISE, wall_label="E")
         return lambda: R.track_sheet(name)
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))

@@ -41,13 +41,14 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridg
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-         "road_pier": ("pier_box",)}
+         "road_pier": ("pier_box",), "tram": (), "tram_catenary": (), "catenary": ("drop",)}
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
-DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot")
+DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
 FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_elevated": "ami_monorail_straddle_elev_center",
-               "monorail_tunnel": "ami_monorail_straddle_tunnel"}
+               "monorail_tunnel": "ami_monorail_straddle_tunnel", "tram": "ami_tram", "tram_catenary": "ami_tram_catenary",
+               "catenary": "ami_wall_rail_center_catenary"}  # 架線の base は dat の並びの手本（絵は地上の線路の描き分けから描く）
 RENDER_TIMEOUT = 3600
 AMI_URL = f"https://github.com/{build_ami256.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
@@ -117,6 +118,9 @@ def convert_dat(text, base, name, values):
         lines.append(re.sub(rf"(?<=[=> ]){re.escape(base)}(?=\.\d)", name, line))
     if left:
         die(f"AMI の dat に無いキー: {' '.join(left)}")
+    stray = [line for line in lines if re.search(r"(?<=[=> ])ami_\w+\.\d", line)]
+    if stray:
+        die(f"AMI の絵の参照が残る: {stray[0]}")
     return "\n".join(lines) + "\n"
 
 
@@ -146,6 +150,7 @@ def ami_dat_text(ami, env, base, kind="road"):
             "if kind == 'bridge': text = ami_dat.bridge_dat_text(b, way, b)\n"
             "elif kind in ('tunnel', 'monorail_tunnel'): text = ami_dat.tunnel_dat_text(b, way, b)\n"
             "elif kind == 'pier': text = ami_dat.pier_dat_text(b, b)\n"
+            "elif kind in ('catenary', 'tram_catenary'): text = ami_dat.wall_dat_text(b, b, catenary=True, tram=kind == 'tram_catenary')\n"
             "elif kind == 'depot': text = ami_dat.depot_dat_text(next(d for d in catalog.DEPOTS if d.name == b))\n"
             # front: 高架の欄干の手前の側を車両の前に描く（描き分けの front_row と合わせる）
             "else: text = ami_dat.dat_text(b, b, front=True if kind == 'elevated' else None)\n"

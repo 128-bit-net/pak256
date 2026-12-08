@@ -45,6 +45,10 @@ class ConvertTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertNotIn("ami_road_local.", "\n".join(out))
 
+    def test_leftover_ami_ref_stops(self):
+        with self.assertRaises(SystemExit):
+            ami_way.convert_dat(AMI_DAT + "image[ew][0]=ami_road_other.0.3,-128,-64\n", "ami_road_local", "pak256_road_x", VALUES)
+
     def test_missing_key_stops(self):
         with self.assertRaises(SystemExit):
             ami_way.convert_dat(AMI_DAT.replace("cost=5000\n", ""), "ami_road_local", "pak256_road_x", VALUES)
@@ -106,7 +110,7 @@ class KindTest(unittest.TestCase):
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-            "road_pier": ("pier_box",)})
+            "road_pier": ("pier_box",), "tram": (), "tram_catenary": (), "catenary": ("drop",)})
 
     def test_bad_pier_box_stops(self):
         for box in ([3.2], [], [3.2, 1.6, 1.0], [3.2, "1.6"], [True, 1.6], 3.2):
@@ -117,6 +121,8 @@ class KindTest(unittest.TestCase):
         self.assertEqual(ami_way.FIXED_BASES["monorail_elevated"], "ami_monorail_straddle_elev_center")
         for kind, base in ami_way.FIXED_BASES.items():
             spec = {"kind": kind, "dat": dict(self.DAT, way="pak256_x"), "profile": {}}
+            if "drop" in ami_way.KINDS[kind]:
+                spec["drop"] = 4
             self.assertTrue(self.load(dict(spec, base=base)), kind)
             with self.assertRaises(SystemExit):
                 self.load(dict(spec, base="ami_x"))
@@ -131,7 +137,7 @@ class KindTest(unittest.TestCase):
         for base in ami_way.DEPOT_BASES:
             self.assertTrue(self.load({"kind": "depot", "base": base, "floor": "a.dat", "dat": dat}))
         with self.assertRaises(SystemExit):
-            self.load({"kind": "depot", "base": "ami_tram_depot", "floor": "a.dat", "dat": dat})
+            self.load({"kind": "depot", "base": "ami_maglev_depot", "floor": "a.dat", "dat": dat})
 
     def test_tunnel_needs_its_way(self):
         for spec in ({"kind": "tunnel", "drop": 4}, {"kind": "monorail_tunnel"}, {"kind": "road_tunnel", "profile": {}}):
@@ -152,7 +158,7 @@ class KindTest(unittest.TestCase):
 class TextTest(unittest.TestCase):
     def test_names_are_translated(self):
         names = [n for n, p in ami_way.specs().items()
-                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail")
+                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram")
                  and n != "pak256_road_trial"]
         for lang in ("ja", "en"):
             self.assertTrue(names)
@@ -181,7 +187,7 @@ class CommittedTest(unittest.TestCase):
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
             kind, profile = spec.get("kind", "road"), spec.get("profile", {})
-            if kind in ("track", "elevated", "bridge"):
+            if kind in ("track", "elevated", "bridge", "tram", "tram_catenary", "catenary"):
                 self.assertEqual(profile.get("diag_widths"), {"gauge": 2 ** -0.5, "bed": 2 ** -0.5}, name)
             if kind in ("elevated", "bridge", "road_elevated", "road_bridge"):
                 self.assertIs(profile.get("bake_walls"), True, name)
@@ -220,6 +226,9 @@ class CommittedTest(unittest.TestCase):
             lines = text.splitlines()
             if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
                 lines = [l for l in lines if not l.startswith("front")]
+            # 架線の奥の絵（柱と腕）は、柱を立てない分岐では空。線は手前の絵にあるので、手前の絵は確かめる
+            if ami_way.load_spec(path).get("kind") in ("catenary", "tram_catenary"):
+                lines = [l for l in lines if not l.startswith("back")]
             drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
             for ref, row, col in refs:
