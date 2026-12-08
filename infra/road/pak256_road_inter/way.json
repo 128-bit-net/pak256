@@ -2,8 +2,7 @@
   "base": "ami_road_trunk",
   "profile": {
     "open_tee": true,
-    "center": "double",
-    "lane_line": true,
+    "center": "dash",
     "paved_edge": true,
     "switch_diag": false,
     "ex_switches": false,
@@ -16,10 +15,9 @@
     "maintenance": 200
   },
   "dims": {
-    "road.center_gap": 0.15,
     "road.line_w": 0.15,
-    "road.lane_line": 3.25,
-    "road.edge_line": 6.75,
+    "road.edge_line": 8.65,
+    "road.corner_r": 0,
     "road.paved_half": 8.8,
     "road.wear_in": 4.0,
     "road.wear_out": 5.9,
