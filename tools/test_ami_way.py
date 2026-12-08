@@ -102,7 +102,7 @@ class KindTest(unittest.TestCase):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
-            "canal": (), "monorail": (), "monorail_tunnel": (),
+            "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "road_pier": ("pier_box",)})
 
@@ -112,9 +112,12 @@ class KindTest(unittest.TestCase):
                 self.load({"kind": "bridge", "drop": 4, "pier_box": box, "base": "ami_x", "dat": self.DAT})
 
     def test_fixed_base(self):
-        for kind in ami_way.FIXED_BASES:
+        self.assertEqual(ami_way.FIXED_BASES["monorail_elevated"], "ami_monorail_straddle_elev_center")
+        for kind, base in ami_way.FIXED_BASES.items():
+            spec = {"kind": kind, "dat": dict(self.DAT, way="pak256_x"), "profile": {}}
+            self.assertTrue(self.load(dict(spec, base=base)), kind)
             with self.assertRaises(SystemExit):
-                self.load({"kind": kind, "base": "ami_x", "dat": dict(self.DAT, way="pak256_x")})
+                self.load(dict(spec, base="ami_x"))
 
     def test_topspeed_is_needed_except_depot(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
@@ -187,6 +190,8 @@ class CommittedTest(unittest.TestCase):
                 self.assertIn(profile.get("center"), ("solid", "dash"), name)
                 self.assertIs(profile.get("switch_diag"), False, name)
                 self.assertIs(profile.get("ex_switches"), False, name)
+            if kind == "monorail_elevated":
+                self.assertIs(profile.get("mono_gate"), True, name)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_refs_are_inside_sheet_and_drawn(self):
@@ -234,6 +239,7 @@ class DatCallTest(unittest.TestCase):
                                ("elevated", "way a_b a_b front=True"), ("bridge", "bridge a_b a a_b"),
                                ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b"),
                                ("canal", "way a_b a_b front=None"), ("monorail", "way a_b a_b front=None"),
+                               ("monorail_elevated", "way a_b a_b front=None"),
                                ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
                                ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
@@ -295,7 +301,8 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
-                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])'):
+                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")', 'copy_track_profile(name, SPEC["base"])',
+                     'if kind in ("monorail", "monorail_elevated"):'):
             self.assertIn(line, text)
 
     def test_slope_cutter_follows_the_slope(self):
