@@ -182,6 +182,11 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("bake_walls"), True, name)
             if kind in ("road", "road_elevated", "road_bridge") and spec["base"].startswith("ami_road_trunk"):
                 self.assertIs(profile.get("open_tee"), True, name)
+            # 書かないと AMI の幹線の道路の値（破線・斜めの分岐・追加画像）が黙って残る
+            if kind.startswith("road") and kind != "road_pier" and spec["base"].startswith("ami_road_trunk"):
+                self.assertIn(profile.get("center"), ("solid", "dash"), name)
+                self.assertIs(profile.get("switch_diag"), False, name)
+                self.assertIs(profile.get("ex_switches"), False, name)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_refs_are_inside_sheet_and_drawn(self):
@@ -276,6 +281,13 @@ class HooksTest(unittest.TestCase):
         for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood(profile["spill"], TUNNEL_CLEARANCE[SPEC["kind"]])', '        check()\n        check_hood()\n',
                      'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
+            self.assertIn(line, text)
+
+    def test_curb_corner_hook_is_wired_and_checked(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('check = round_curb_corners()\n            return lambda: (R.road_sheet(name), check())',
+                     'if "corners" not in inspect.signature(build).parameters:', 'if not {2, 4} <= set(hits):'):
             self.assertIn(line, text)
 
     def test_canal_and_depot_are_wired(self):
