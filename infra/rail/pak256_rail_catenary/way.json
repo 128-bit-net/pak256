@@ -1,0 +1,26 @@
+{
+  "kind": "catenary",
+  "base": "ami_wall_rail_center_catenary",
+  "drop": 4,
+  "profile": {
+    "diag_widths": {"gauge": 0.7071067811865476, "bed": 0.7071067811865476}
+  },
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 500,
+    "cost": 4000,
+    "maintenance": 100
+  },
+  "dims": {
+    "rail.top": 0.6,
+    "catenary.pole_u": 3.3,
+    "catenary.pole_base": 0.6,
+    "catenary.pole_top": 7.6,
+    "catenary.pole_w": 0.4,
+    "catenary.beam_h": 0.3,
+    "catenary.beam_t": 0.3,
+    "catenary.arm_over": 0.4,
+    "catenary.wire_z": 6.6,
+    "catenary.messenger_z": 7.2
+  }
+}

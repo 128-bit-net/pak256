@@ -88,7 +88,7 @@ class KindTest(unittest.TestCase):
             return ami_way.load_spec(path)
 
     def test_each_kind_with_its_keys(self):
-        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat"}
+        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat", "pole_shift": 11.5}
         for kind, keys in ami_way.KINDS.items():
             base = "ami_rail_depot" if kind == "depot" else ami_way.FIXED_BASES.get(kind, "ami_x")
             dat = dict(self.DAT, way="pak256_x") if kind in ami_way.TUNNEL_KINDS else self.DAT
@@ -110,7 +110,12 @@ class KindTest(unittest.TestCase):
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-            "road_pier": ("pier_box",), "tram": (), "tram_catenary": (), "catenary": ("drop",)})
+            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",)})
+
+    def test_bad_pole_shift_stops(self):
+        for shift in ("11.5", True, [11.5]):
+            with self.assertRaises(SystemExit):
+                self.load({"kind": "tram_catenary", "pole_shift": shift, "base": "ami_tram_catenary", "dat": self.DAT})
 
     def test_bad_pier_box_stops(self):
         for box in ([3.2], [], [3.2, 1.6, 1.0], [3.2, "1.6"], [True, 1.6], 3.2):
@@ -123,6 +128,8 @@ class KindTest(unittest.TestCase):
             spec = {"kind": kind, "dat": dict(self.DAT, way="pak256_x"), "profile": {}}
             if "drop" in ami_way.KINDS[kind]:
                 spec["drop"] = 4
+            if "pole_shift" in ami_way.KINDS[kind]:
+                spec["pole_shift"] = 11.5
             self.assertTrue(self.load(dict(spec, base=base)), kind)
             with self.assertRaises(SystemExit):
                 self.load(dict(spec, base="ami_x"))
@@ -366,6 +373,32 @@ class HooksTest(unittest.TestCase):
                      'if not {2, 4} <= set(hits["corners"]):', 'if not hits["diag"]:'):
             self.assertIn(line, text)
 
+    def test_tram_poles_move_along_straight_only(self):
+        class V(tuple):
+            x = property(lambda s: s[0])
+            y = property(lambda s: s[1])
+
+            def __add__(s, o):
+                return V((s[0] + o[0], s[1] + o[1]))
+
+            def __mul__(s, k):
+                return V((s[0] * k, s[1] * k))
+
+        spots = [(V((0, 0)), V((1, 0)), "side", None, False),  # 直線（x 軸）
+                 (V((0, 0)), V((0, -1)), "side", None, False),  # 直線（y 軸）
+                 (V((0, 0)), V((-1, 0)), "side", None, False),  # 経路の向きが逆でも、同じ側へ
+                 (V((0, 0)), V((0, 1)), "side", None, False),
+                 (V((0, 0)), V((0.6, 0.8)), "side", None, False),  # 斜め
+                 (V((1, 1)), V((1, 0)), "side", 3.0, True)]  # 曲がり
+        wrapped, hits = ami_way_hooks.shift_tram_poles(lambda paths: spots, 4, V((0.7, -0.7)))
+        cross = [[V((-5, 0)), V((5, 0))], [V((0, -5)), V((0, 5))]]
+        self.assertEqual([tuple(s[0]) for s in wrapped(cross)], [(-4, 0), (0, 4), (-4, 0), (0, 4), (0, 0), (1, 1)])
+        self.assertEqual(hits, {"x", "y"})
+        # 行き止まり: ずらした先に線があるときだけ動かす
+        dead, _ = ami_way_hooks.shift_tram_poles(lambda paths: spots[:1], 4, V((0.7, -0.7)))
+        self.assertEqual(tuple(dead([[V((0, 0)), V((5, 0))]])[0][0]), (0, 0))
+        self.assertEqual(tuple(dead([[V((-5, 0)), V((0, 0))]])[0][0]), (-4, 0))
+
     def test_curb_road_drops_edge_lines_and_rounds_junction_corners(self):
         calls = []
         build = lambda paths, lines, *a, **k: calls.append((lines, k.get("corners")))
@@ -399,7 +432,8 @@ class HooksTest(unittest.TestCase):
                      'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
                      'if kind in ("monorail", "monorail_elevated"):\n        profile = copy_track_profile(name, SPEC["base"])\n',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
-                     'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")', 'cat_mast=True'):
+                     'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
+                     'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True'):
             self.assertIn(line, text)
 
     def test_slope_cutter_follows_the_slope(self):

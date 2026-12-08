@@ -61,6 +61,39 @@ def slope_cutter(direction, tile, rise, sink=0.02):
     return verts, faces
 
 
+def on_paths(paths, q):
+    """平面の点 q が、経路（点の列）のどれかの上にあるか。"""
+    for path in paths:
+        for a, b in zip(path[:-1], path[1:]):
+            dx, dy, qx, qy = b.x - a.x, b.y - a.y, q.x - a.x, q.y - a.y
+            length2 = dx * dx + dy * dy
+            if length2 and abs(dx * qy - dy * qx) < 1e-6 and -1e-6 <= dx * qx + dy * qy <= length2 + 1e-6:
+                return True
+    return False
+
+
+def shift_tram_poles(supports, shift, viewer):
+    """路面軌道の架線の柱の一覧を作る関数を包み、軸に沿う直線の柱を、経路の向きへ shift（AMI の単位）ずらす（pak256 #331）。
+    ずらす側は画面の奥（viewer は平面で手前へ向かう向き）。曲がりの柱（距離が決まっている）と斜めは動かさない。
+    ずらした先に線が無い所（手前へ延びる行き止まり）も動かさない。
+    返すのは (包んだ関数, ずらした経路の向きの記録)。"""
+    hits = set()
+
+    def wrapped(paths):
+        out = []
+        for p, d, side, u, front in supports(paths):
+            if u is None and min(abs(d.x), abs(d.y)) < 1e-6:
+                away = -1 if d.x * viewer.x + d.y * viewer.y > 0 else 1
+                moved = p + d * (shift * away)
+                if on_paths(paths, moved):
+                    p = moved
+                    hits.add("x" if abs(d.x) > abs(d.y) else "y")
+            out.append((p, d, side, u, front))
+        return out
+
+    return wrapped, hits
+
+
 def curb_road(build, edge, half):
     """縁石のある道路の build_road を包む（pak256 #386）。edge は路側線の中心、half はタイルの半幅（AMI の単位）。
     どの呼び出しでも路側線を外し（縁石の下に隠す位置でも、斜めは AMI が画素に合わせて内へ寄せるので舗装に出る）、

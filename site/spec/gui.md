@@ -358,12 +358,13 @@ AMI と同じです（タイルの幅は 256px、セルは 512px。[タイルと
 | 3 | 橋 | `obj=bridge` | `pak256_<道>_bridge` | `waytype` |
 | 4 | 橋脚 | `obj=way`、名前が `_pier` で終わる | `pak256_rail_pier`・`pak256_road_pier` | 名前（`_rail_` は線路、`_road_` は道路） |
 | 5 | 高架の way | `obj=way`・`system_type=1` | `pak256_<道>_elev`（モノレールは `pak256_monorail_track_elev`） | `waytype` |
-| 6 | 架線 | `obj=way-object` | [#331](https://github.com/128-bit-net/pak256/issues/331) で決まる | 架線が載る道の `waytype` |
-| 7 | 地上の way | 上のどれでもない `obj=way` | `pak256_rail`・`pak256_road_city`・`pak256_road_inter`・`pak256_canal`・`pak256_monorail_track` | `waytype` |
+| 6 | 架線 | `obj=way-object` | `pak256_rail_catenary`・`pak256_tram_catenary` | 架線が載る道の `waytype` |
+| 7 | 地上の way | 上のどれでもない `obj=way` | `pak256_rail`・`pak256_road_city`・`pak256_road_inter`・`pak256_canal`・`pak256_monorail_track`・`pak256_tram_track` | `waytype` |
 
-- 種類は dat で決め、名前は確かめに使います。名前の `<道>` は `rail`・`road`・`canal`・`monorail`（路面軌道は #331 で決まります）。
+- 種類は dat で決め、名前は確かめに使います。名前の `<道>` は `rail`・`road`・`canal`・`monorail`・`tram`。
 - AMI の道具は、名前（`ami_` で始まる名前や `_elev_` など）で種類と色を決めます。pak256 の名前には当たらないので、この表で渡します。
-- 架線の最高速度を左上に出すこと、架線の絵の下に敷く道（架線と道の名前の組）は、AMI の道具にまだ無い物で、#331 で名前が決まった後に AMI へ渡します。
+- 架線の最高速度を左上に出すこと、架線の絵の下に敷く道（架線と道の名前の組）は、AMI の道具にまだ無い物で、AMI へ渡します。
+- **架線のツールバー**: 本体は読み込むときに、路面軌道の架線の `waytype` を線路（`track`）に変えます。そのため `wayobjs(7)`（路面軌道）には何も並ばず、2 つの架線は線路のツールバー（`wayobjs(2)`）に並びます。路面電車のツールバー（`config/menuconf.tab` の `toolbar[5]`）には、軌道の次に `wayobjs(2)` と架線の撤去（`general_tool[33],,,2`）を足します。線路の架線と線路の壁なども一緒に並びます。足すのは、自前の物を配布の zip に入れるとき（[#335](https://github.com/128-bit-net/pak256/issues/335)）です。この並びはゲームではまだ確かめていません。
 
 ## dat のキー
 

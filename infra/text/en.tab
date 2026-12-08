@@ -11,6 +11,14 @@ pak256_rail_tunnel
 Railway Tunnel
 pak256_rail_depot
 Train Depot
+pak256_rail_catenary
+Railway Catenary
+pak256_tram_track
+Tram Track
+pak256_tram_catenary
+Tram Catenary
+pak256_tram_depot
+Tram Depot
 pak256_canal
 Canal
 pak256_canal_depot

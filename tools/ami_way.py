@@ -41,7 +41,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridg
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-         "road_pier": ("pier_box",), "tram": (), "tram_catenary": (), "catenary": ("drop",)}
+         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",)}
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
@@ -79,6 +79,9 @@ def load_spec(path):
     box = spec.get("pier_box", [1, 1])
     if not isinstance(box, list) or len(box) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in box):
         die(f"{path}: pier_box は [横切る向き, 沿う向き] の m の数 2 つ")
+    shift = spec.get("pole_shift", 0)
+    if isinstance(shift, bool) or not isinstance(shift, (int, float)):
+        die(f"{path}: pole_shift は m の数")
     dims = spec.get("dims", {})
     if isinstance(dims, str):  # way.json からの相対のファイル
         with open(os.path.join(os.path.dirname(path), dims), encoding="utf-8") as f:
