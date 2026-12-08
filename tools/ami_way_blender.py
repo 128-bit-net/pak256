@@ -184,6 +184,30 @@ def road_profile(name, **extra):
     return profile
 
 
+def round_curb_corners():
+    """差し替え（試作）: 縁石のある道路の T 字・十字の角を、舗装を角の側へ広げて丸める（半径はタイルの半幅 - 舗装の端）。"""
+    scope = R.road_sheet.__globals__
+    build, edge, half = scope["build_road"], scope["EDGE_LINE"], scope["TILE"] / 2
+
+    def at_edge(line):
+        path, u = line[0], line[1]
+        if abs(abs(u) - edge) < 1e-6:
+            return True
+        return any(all(abs(abs(p[i]) - edge) < 1e-6 for p in path) for i in (0, 1))
+
+    def wrapped(paths, lines, *args, **kwargs):
+        if kwargs.get("half") is None and len(paths) > 1:
+            pts = [p for path in paths for p in path]
+            arms = {(i, s) for i in (0, 1) for s in (-1, 1) if any(p[i] * s >= half - 1e-6 for p in pts)}
+            corners = tuple((sx * half, sy * half) for sx in (-1, 1) for sy in (-1, 1) if (0, sx) in arms and (1, sy) in arms)
+            if corners:
+                kwargs["corners"] = corners
+                lines = [line for line in lines if not at_edge(line)]
+        return build(paths, lines, *args, **kwargs)
+
+    scope["build_road"] = wrapped
+
+
 def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
     check = narrow_tunnel_floor()
@@ -237,7 +261,8 @@ def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
     if kind == "road":
-        road_profile(name)  # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
+        if road_profile(name).get("road_curb"):  # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
+            round_curb_corners()
         return lambda: R.road_sheet(name)
     if kind == "road_elevated":
         road_profile(name, front_row=4)

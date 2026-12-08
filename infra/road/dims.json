@@ -1,8 +1,7 @@
 {
-  "road.center_gap": 0.15,
   "road.line_w": 0.15,
-  "road.lane_line": 3.25,
-  "road.edge_line": 6.75,
+  "road.edge_line": 8.65,
+  "road.corner_r": 0,
   "road.wear_in": 4.0,
   "road.wear_out": 5.9,
   "road.oil": 4.95,

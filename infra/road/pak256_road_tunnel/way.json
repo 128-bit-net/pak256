@@ -2,8 +2,7 @@
   "kind": "road_tunnel",
   "base": "ami_road_trunk_tunnel",
   "profile": {
-    "center": "double",
-    "lane_line": true,
+    "center": "dash",
     "switch_diag": false,
     "ex_switches": false,
     "label": "120"
