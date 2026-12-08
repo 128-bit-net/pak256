@@ -2,6 +2,8 @@
   "kind": "road_elevated",
   "base": "ami_road_trunk_elev_single",
   "profile": {
+    "open_tee": true,
+    "bake_walls": true,
     "center": "double",
     "lane_line": true,
     "switch_diag": false,
