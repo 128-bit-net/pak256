@@ -189,6 +189,11 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - 長い確かめは `tools/game.py` を動かす Python を強制終了せずに待つ。強制終了するとゲームが閉じられず、ポートを握ったまま残ることがある（Job Object に入れられた場合は閉じる。下の「別の道具から使う」）。止めたときは、起動した PID を `tasklist` で探して閉じる（2026-11-25、#30）。
 
 - 街の車は、公共のプレーヤーで `command_x(tool_add_citycar).work(pl, tile_x(x, y, 0), "<citycar の name>")` を呼ぶと、名前を指定して置ける。二方向の道のタイルで、街の車が無い所だけに置ける（2026-11-27、#173）。
+  - **置けたときの戻りは `null`（`Game.sq` では `"None"`）で、置けなかったときは空文字 `""`**（本体の `simtool.cc` の `tool_add_citycar_t::work`。道の無い升に呼ぶと `""`。2026-12-08、#389、OTRP v64）。`""` を成功に数えると、1 台も置けていないのに気づけない。斜めに敷いた道は階段状に升を通るので、置く升は `has_way(wt_road)` で選ぶ。
+  - 置けた数を数えるのは `tile_x(x, y, 0).find_object(mo_city_car)`（`mo_car` はプレーヤーの車両）。直線の行き止まり・斜めの行き止まり・輪のどの道でも、6 台置いて 60 秒後に 5〜6 台を数えた（#389）。輪の道でなくてよい。
+  - **置いた直後の 1 マス目は、斜めの道でも東西南北の向きの絵と車線の位置で描かれ、道の外に見える。** 次の升へ移ると斜めの絵になる（本体の `vehicle/simroadtraffic.cc`: `road_user_t` のコンストラクタが 4 方向の 1 つで向きとずれを決め、`private_car_t::hop` で次の次の升から向きを出し直す。2026-12-08、#389、置いた直後と 3 秒後の画面）。斜めの道の車は、数秒待ってから撮る。
+- **トンネルの口は、pak256 では 2 段の坂にしか置けない。** `config/simuconf.tab` の `height_conversion_factor = 2` のとき、本体は 1 段の坂を断る（`bauer/tunnelbauer.cc` の `tunnel_builder_t::build`。戻りは `Tunnel muss an einfachem Hang beginnen!`）。丘は `command_x.grid_raise` を `z = 0`、`z = 1` の 2 回に分けて同じ範囲に呼んで作ると、端の升が 2 段の坂になる（2026-12-08、#389、OTRP v64、`flat_512_left_v64`。1 回だけの丘は同じ文で失敗し、2 回の丘は置けた）。
+- **道路の高架の道の升は、地面の高さ 0 の上では z = 2。** `tile_x(x, y, 2)` で引く。本体は地面の高さに `way_height_clearance`（段数の設定）を足した高さに高架の地面を作る（`bauer/wegbauer.cc` の `way_builder_t::build_elevated`。この値は保存データも持つ。`flat_512_left_v64` で足される段数は、下の結果から 2。2026-12-08、#389、`pak256_road_elev` を敷いて z = 0〜5 を探し、2 だけに道があった）。
 - 追い越し禁止の道は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>," + prohibited_mode + ",0,0,0")` で敷く。停留所で満載待ちの車両の後ろに、街の車が詰まって止まる（2026-11-27、#173）。
 - pak の絵の色は各色 5 ビット（緑も）。画面の画素と元の PNG を照らし合わせるときは、RGB の下 3 ビットを落とす（2026-11-27、#173）。
 - **地下の表示の切り取りの高さ**（地下のトンネル・地下駅などを撮るとき。本体の `boden/grund.h`・`boden/grund.cc`・`simtool.cc` の `tool_show_underground_t`・`gui/display_settings.cc` を読んだ物。ゲームでは試していない = **未確認**）。
