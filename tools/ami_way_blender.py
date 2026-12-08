@@ -239,6 +239,20 @@ def wayobj_profile(name, base_key, **extra):
     return profile
 
 
+def shift_tram_poles():
+    """差し替え: 路面軌道の架線の柱の位置を決める関数。AMI は直線の柱をタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ
+    通る所で、交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でも way.json の pole_shift（m）だけ
+    軸に沿ってずらす（pak256 #331）。返す関数は、描いた後に呼んで、差し替えが両方の軸に当たったことを確かめる。"""
+    scope = R.TRAM_CAT_DROPPER.shape.__globals__
+    scope["_tram_supports"], hits = ami_way_hooks.shift_tram_poles(scope["_tram_supports"], SPEC["pole_shift"] / UNIT_M,
+                                                                   scope["_VIEWER"])
+
+    def check():
+        if hits != {"x", "y"}:
+            raise SystemExit("[ami_way] 架線の柱をずらす差し替えが直線に当たらない（AMI の柱の置き方が変わった）")
+    return check
+
+
 def snow_gate_top():
     """差し替え: 門型の柱の雪の絵の材質。梁の上面（上を向いた面）だけを白くする。AMI の描き分けのキー snow_skin（部品の名前 → 材質）に、
     門の部品 mono_pier の材質を渡す。材質は AMI の柱の写しなので、側面の色は夏と同じ。
@@ -375,7 +389,8 @@ def target(name):
         return lambda: R.track_sheet(name)
     if kind == "tram_catenary":
         wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
-        return lambda: R.track_sheet(name)
+        check = shift_tram_poles()
+        return lambda: (R.track_sheet(name), check())
     if kind == "catenary":
         # 壁の無い線路の架線: 片側の柱（AMI の描き分けのキー cat_mast）。線路と同じ下げ幅で描くので、dims の高さにはレールの頭の下げ幅を足した値を書く（docs/layout.md）
         base = R.TRACK_PROFILES[catalog.profile("ami_rail_ballast")]

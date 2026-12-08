@@ -1,0 +1,16 @@
+{
+  "tram.bed_half": 1.6,
+  "tram.edge_in": 1.2,
+  "tram.rail_in": 0.7,
+  "tram.rail_out": 0.8,
+  "tram_catenary.pole_u": 9.4,
+  "tram_catenary.arm_over": 0.4,
+  "catenary.pole_top": 7.0,
+  "catenary.pole_w": 0.4,
+  "catenary.beam_h": 0.3,
+  "catenary.beam_t": 0.3,
+  "catenary.wire_z": 6.0,
+  "catenary.messenger_z": 6.6,
+  "depot.tram.door_w": 8.0,
+  "depot.tram.door_h": 7.6
+}

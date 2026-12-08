@@ -235,7 +235,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `road_tunnel` | 道路のトンネル（`base` は `_tunnel` で終わる名前） | `profile` |
     | `road_pier` | 高架の道路の下に置く橋脚 | `pier_box` |
     | `tram` | 道路に重ねる路面軌道（下げずに描く） | なし |
-    | `tram_catenary` | 路面軌道の架線（way-object） | なし |
+    | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
     | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop` |
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier`・`road_pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`tram`・`tram_catenary`・`catenary` の `base` は `ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary` だけ（架線の `base` は dat の並びの手本）。`catenary` は線路と同じ下げ幅で描くので、`dims` の架線の高さ（`catenary.pole_base`・`pole_top`・`wire_z`・`messenger_z`）はレールの頭の高さ（`rail.top`）を足した値にする。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` のどれか。戸口の寸法は省ける（`dims` の `depot.<rail|road|canal|monorail|tram>.door_w`・`door_h`、m）。`monorail_elevated` の `base` は `ami_monorail_straddle_elev_center` だけ。直線と坂の門は、`profile` の `mono_gate_ends` でタイルの両端に置く（規格の置き方）。
@@ -247,6 +247,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。
   - 道路の T 字を十字と同じ形にする: `base` が `ami_road_trunk` で始まる `road`・`road_elevated`・`road_bridge` の `profile` の `open_tee`。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
+  - 路面軌道の架線の直線の柱の位置: 柱を決める関数を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_tram_poles`。[#331](https://github.com/128-bit-net/pak256/issues/331)）。AMI はタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ通る所で、柱が交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でもずらす。曲がりと斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 高架のモノレールの門の梁の雪: AMI の描き分けのキー `snow_skin` に、門の部品（`mono_pier`）の材質の写しを渡し、上を向いた面だけを白くする（`ami_way_blender.snow_gate_top`）。部品と雪の色は AMI の中から読む。
   - 道路（`ami_road_trunk` を手本にする地上と高架）の分岐の追加画像（1・2）: dat から外す（`ami_way.drop_forced_switches`。本体は隣り合う交差点でも追加画像を選ぶ）。
   - 縁石のある道路（地上の街の道路）の T 字・十字の角: 路面を組む `build_road` を包み、AMI の歩道の角を丸める仕組み（`RoadTile` の `corners`）に角を渡して、舗装を角の側へ広げて丸める（半径はタイルの半幅 - 縁石の外の端 = 4.2m。`round_curb_corners`。[#386](https://github.com/128-bit-net/pak256/issues/386)）。路側線は斜めを含むすべての絵で外す。角か斜めに当たらなければ描くときに止まる。

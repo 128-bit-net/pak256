@@ -11,6 +11,14 @@ pak256_rail_tunnel
 鉄道トンネル
 pak256_rail_depot
 車庫
+pak256_rail_catenary
+線路の架線
+pak256_tram_track
+路面軌道
+pak256_tram_catenary
+路面電車の架線
+pak256_tram_depot
+路面電車の車庫
 pak256_canal
 運河
 pak256_canal_depot

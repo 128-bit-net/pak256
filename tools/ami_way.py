@@ -41,7 +41,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridg
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-         "road_pier": ("pier_box",), "tram": (), "tram_catenary": (), "catenary": ("drop",)}
+         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",)}
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
