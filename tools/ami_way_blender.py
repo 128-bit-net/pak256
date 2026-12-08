@@ -6,12 +6,11 @@
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
 描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・canal・monorail・monorail_tunnel・
 road_elevated・road_bridge・road_tunnel・road_pier）。
-way.json に dims があれば、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
+way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
 AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
 """
-import inspect
 import json
 import math
 import os
@@ -30,7 +29,6 @@ import render  # noqa: E402  AMI の描き分けの登録（__main__ でない�
 
 R, catalog = render.R, render.catalog
 UNIT_M = 2.64  # AMI の描く道具の 1 単位（m）
-DIAG_SCALE = 2 ** -0.5  # 判断 95: 斜めは道床・まくらぎ・軌間を直線の 1/√2
 BANK_RGB = ((0.24, 0.21, 0.16), (0.32, 0.28, 0.21))  # 運河の岸の道（踏み固めた土）の色の幅
 BANK_T = 0.005  # 岸の道の厚み（描く単位。地面の holdout の上に出すだけ）
 
@@ -46,22 +44,9 @@ def track_profile(name, base_name=None, **extra):
     base = catalog.profile(base_name or SPEC["base"])
     if base not in R.TRACK_PROFILES:
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base}")
-    # 差し替え: DIAG_WIDTHS（斜めの幅）。AMI は軌間 2/√10・道床 1/√2。判断 95 でどちらも 1/√2
-    R.DIAG_WIDTHS.update(gauge=DIAG_SCALE, bed=DIAG_SCALE)
     profile = dict(R.TRACK_PROFILES[base], sheet=name, datums=lowered(), ex_switches=False)
     profile.update(extra, **SPEC.get("profile", {}))
     R.TRACK_PROFILES[name] = profile
-    return profile
-
-
-def parapet(name, **extra):
-    """高架・橋: 壁を way-object に分けず、欄干としてシートに焼き込む。"""
-    profile = track_profile(name, **extra)
-    profile.pop("wall_sheet", None)
-    profile.pop("write_walls", None)
-    profile["walls"] = "both"
-    if "wall" not in profile["groups"]:
-        profile["groups"] = profile["groups"] + ("wall",)
     return profile
 
 
@@ -189,35 +174,14 @@ TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_t
 
 
 def road_profile(name, **extra):
-    """手本の道路の描き分けに way.json の profile を重ねて、name で登録する。高架・橋は壁を way-object に分けず、欄干として焼き込む。"""
+    """手本の道路の描き分けに way.json の profile を重ねて、name で登録する。"""
     base = catalog.profile(SPEC["base"].removesuffix("_tunnel"))
     if base not in R.ROAD_PROFILES:
         raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
     profile = dict(R.ROAD_PROFILES[base], sheet=name, prefix=name + "_")
-    if "wall_sheet" in profile:
-        profile.pop("wall_sheet")
-        profile.pop("write_walls", None)
-        profile["walls"] = "both"
     profile.update(extra, **SPEC.get("profile", {}))
     R.ROAD_PROFILES[name] = profile
     return profile
-
-
-def open_tees():
-    """差し替え: T 字を十字と同じ見た目にする（判断 105）。本線の中央線と車線の線も口で切り、残すのは角を丸めた路側線と、
-    枝の無い側の路側線だけにする。AMI の描き分けのキーは十字（open_cross）だけで T 字には無いので、_road_sheet の本文に
-    1 か所を足して作り直す。分岐の追加画像（1・2）は変えず、dat から外す（ami_way.drop_forced_switches）。"""
-    scope = R.road_sheet.__globals__["_road_sheet"].__globals__
-    source = inspect.getsource(scope["_road_sheet"])
-    exec(compile(ami_way_hooks.open_tee_source(source), "<pak256 open_tees>", "exec"), scope)
-
-
-def merge_front_layers():
-    """差し替え: 道路のシートの render_layers。高さのある部品（欄干）を手前の絵に分けず、奥の絵に重ねる（線路の橋と同じ形）。
-    AMI の道路の橋は欄干を way-object にするので、焼き込むと手前の絵の行（front_row）が無くて止まる。"""
-    scope = R.road_sheet.__globals__["_road_sheet"].__globals__
-    render_layers = scope["render_layers"]
-    scope["render_layers"] = lambda cname, obs, split, *args, **kw: render_layers(cname, obs, False, *args, **kw)
 
 
 def tunnel(name, profile):
@@ -272,9 +236,6 @@ def canal_bank():
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
-    # 片側 2 車線の道路（幹線道路の手本から描く物）だけ。仮の道路（pak256_road_trial）は変えない
-    if kind in ("road", "road_elevated", "road_bridge") and SPEC["base"].startswith("ami_road_trunk"):
-        open_tees()
     if kind == "road":
         road_profile(name)  # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
         return lambda: R.road_sheet(name)
@@ -282,10 +243,7 @@ def target(name):
         road_profile(name, front_row=4)
         return lambda: R.road_sheet(name)
     if kind == "road_bridge":
-        profile = road_profile(name)
-        across, along = SPEC["pier_box"]
-        profile["pier_box"] = (across / UNIT_M, along / UNIT_M, profile["pier_box"][2])
-        merge_front_layers()
+        road_profile(name)
         return lambda: R.road_sheet(name)
     if kind == "road_tunnel":
         profile = road_profile(name)
@@ -307,12 +265,10 @@ def target(name):
         track_profile(name)
         return lambda: R.track_sheet(name)
     if kind == "elevated":
-        parapet(name, front_row=4)
+        track_profile(name, front_row=4)
         return lambda: R.track_sheet(name)
     if kind == "bridge":
-        profile = parapet(name)
-        across, along = SPEC["pier_box"]  # 橋の柱の太さ（横切る向き・沿う向き。m）
-        profile["pier_box"] = (across / UNIT_M, along / UNIT_M, profile["pier_box"][2])
+        track_profile(name)
         return lambda: R.track_sheet(name)
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け

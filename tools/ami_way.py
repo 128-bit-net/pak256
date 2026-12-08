@@ -72,6 +72,9 @@ def load_spec(path):
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
+    box = spec.get("pier_box", [1, 1])
+    if not isinstance(box, list) or len(box) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in box):
+        die(f"{path}: pier_box は [横切る向き, 沿う向き] の m の数 2 つ")
     dims = spec.get("dims", {})
     if isinstance(dims, str):  # way.json からの相対のファイル
         with open(os.path.join(os.path.dirname(path), dims), encoding="utf-8") as f:
@@ -136,10 +139,8 @@ def ami_dat_text(ami, env, base, kind="road"):
             "elif kind in ('tunnel', 'monorail_tunnel'): text = ami_dat.tunnel_dat_text(b, way, b)\n"
             "elif kind == 'pier': text = ami_dat.pier_dat_text(b, b)\n"
             "elif kind == 'depot': text = ami_dat.depot_dat_text(next(d for d in catalog.DEPOTS if d.name == b))\n"
-            # 差し替え: FRONT_WAYS（手前の絵を持つ way の一覧）。高架の欄干の手前の側を車両の前に描くため、描き分けの front_row と合わせる
-            "else:\n"
-            "    if kind == 'elevated': ami_dat.FRONT_WAYS = type(ami_dat.FRONT_WAYS)([*ami_dat.FRONT_WAYS, b])\n"
-            "    text = ami_dat.dat_text(b, b)\n"
+            # front: 高架の欄干の手前の側を車両の前に描く（描き分けの front_row と合わせる）
+            "else: text = ami_dat.dat_text(b, b, front=True if kind == 'elevated' else None)\n"
             "sys.stdout.buffer.write(text.encode())")
     # 道路の高架などの dat は、同じ名前の線路の kind と同じ関数で作る
     return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind.removeprefix("road_")], cwd=os.path.join(ami, "blender"),
