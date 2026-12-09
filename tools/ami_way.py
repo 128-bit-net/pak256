@@ -86,6 +86,8 @@ def load_spec(path):
     if kind not in KINDS:
         die(f"{path}: kind は {'・'.join(KINDS)}")
     required, optional = {"base", "dat"} | set(KINDS[kind]), {"kind", "profile", "dims"}
+    if kind in ("road_elevated", "road_bridge"):
+        optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -208,6 +210,11 @@ def write_dat(ami, env, name, path):
         for i, (_, _, way) in enumerate(way_files(path, spec)):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
     text = convert_dat(text, spec["base"], name, values)
+    if spec.get("kind") in ("bridge", "road_bridge"):
+        try:
+            text = ami_way_hooks.bridge_front(text.rstrip("\n")) + "\n"
+        except ValueError as e:
+            die(f"{name}: {e}")
     out = os.path.join(os.path.dirname(path), name + ".dat")
     os.makedirs(WORK, exist_ok=True)
     stage = os.path.join(WORK, name + ".dat.tmp")  # 置き場（git の管理下）に書きかけを残さない

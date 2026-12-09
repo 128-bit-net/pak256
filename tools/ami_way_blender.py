@@ -68,6 +68,63 @@ def road_profile(name, **extra):
     return profile
 
 
+def deck_curb():
+    """差し替え: 高架・橋の道路の床に、舗装の端の縁石と歩道を描く（pak256 #423。規格は site/spec/elevated.md の「断面」: 縁石 8.8〜9.0、
+    縁石の外 9.0〜12.0 が歩道）。AMI の paved_edge・road_curb は壁の無い地上の道路だけで、壁のある描き分け（高架・橋）の
+    profile に書くと road_sheet が止めるので、描き分けには書かず、sheetlib の build_road を包んで、組み立てるときだけ足す。
+    舗装の外は削られ、床の基盤の板が歩道に見える。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    scope = R.road_sheet.__globals__
+    build = scope["build_road"]
+    done = []
+
+    state = {"snow": False}
+
+    def with_curb(*args, **kw):
+        prof = kw.get("prof")
+        # 雪の絵かどうか: AMI の雪の描き分けは skin に縁石（curb）の雪の材質を持つ
+        state["snow"] = "curb" in (kw.get("skin") or {})
+        if prof is not None:
+            kw["prof"] = dict(prof, paved_edge=True, road_curb=True, edge_line=False)
+            done.append(1)
+        return build(*args, **kw)
+
+    scope["build_road"] = with_curb
+    # AMI の assemble は舗装の端より外を、壁を含む全部の部品から削る。壁（欄干。床の端 12.0）は残し、舗装と縁石だけを削る
+    inner = scope["assemble"].__globals__
+    trim = inner["_trim_outside"]
+    def keep_walls(obs, tile, w):
+        trimmed.append(1)
+        return [ob for ob in obs if ob.get("tall")] + trim([ob for ob in obs if not ob.get("tall")], tile, w)
+
+    trimmed = []
+    inner["_trim_outside"] = keep_walls
+
+    # 縁石の外の歩道に見えるのは床の基盤。歩道の面は、色を地上の歩道（本体の Sidewalk の地面）に、高さを路面と同じに合わせる（桁は変えない）。
+    # 高さ: AMI は基盤の上面を ROAD_BASE_DROP だけ路面より下げる（路面の板と重ならないため）。規格は歩道の面を路面と同じ高さとするので、
+    # 下がる量を DECK_BASE_DROP まで縮める（桁の下げ量は変えない）
+    make_base = scope["build_base"]
+    raise_by = scope["ROAD_BASE_DROP"] - DECK_BASE_DROP
+
+    based = []
+
+    def snow_base(walls, paths, k, datum, slope, div, mat, *rest, **kw):
+        if kw.get("name") == "elev_body":
+            return make_base(walls, paths, k, datum, slope, div, mat, *rest, **kw)
+        based.append(1)
+        base =make_base(walls, paths, k, datum, slope, div, SIDEWALK_SNOW if state["snow"] else SIDEWALK_SUMMER, *rest, **kw)
+        for v in base.data.vertices:  # このあと AMI が ROAD_BASE_DROP だけ下げる
+            v.co.z += raise_by
+        return base
+
+    scope["build_base"] = snow_base
+
+    def check():
+        if not (done and trimmed and based):
+            raise SystemExit("[ami_way] 床の縁石の差し替えが当たらない（AMI の build_road・_trim_outside・build_base の呼び方が変わった）")
+
+    return check
+
+
 def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
     return lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
@@ -172,7 +229,12 @@ def override(func, values):
 # 踏切の部品の、寸法のキーが無い大きさ。標識と灯と遮断機の箱は AMI の 0.6 倍、運河の床は pak256 の道の幅に合わせる（m）
 SIGN_SCALE = 0.6
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M, RAILING_H_M = 9.6, 2.4, 1.2
-DECK_MARGIN_M = 0.3  # 踏板が道路の舗装の外へ出る長さ（片側。m）
+DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
+# 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
+# (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
+SIDEWALK_SUMMER = ("deck_sidewalk", (0.40, 0.40, 0.40))
+SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.97, 1.0, 1.0))
+DECK_MARGIN_M = 0.3  #踏板が道路の舗装の外へ出る長さ（片側。m）
 
 
 def crossing(name):
@@ -243,12 +305,11 @@ def target(name):
     if kind == "road":
         road_profile(name)
         return lambda: R.road_sheet(name)
-    if kind == "road_elevated":
+    if kind in ("road_elevated", "road_bridge"):
+        # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、deck_curb の snow_base が歩道の色にする（桁は青いまま）
         road_profile(name, front_row=4)
-        return lambda: R.road_sheet(name)
-    if kind == "road_bridge":
-        road_profile(name)
-        return lambda: R.road_sheet(name)
+        check = deck_curb() if SPEC.get("deck_curb") else None
+        return lambda: (R.road_sheet(name), check and check())
     if kind == "road_tunnel":
         profile = road_profile(name)
         return lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind))
@@ -265,7 +326,7 @@ def target(name):
         track_profile(name, front_row=4)
         return lambda: R.track_sheet(name)
     if kind == "bridge":
-        track_profile(name)
+        track_profile(name, front_row=4)
         return lambda: R.track_sheet(name)
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け

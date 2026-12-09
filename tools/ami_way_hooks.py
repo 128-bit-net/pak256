@@ -1,6 +1,7 @@
 """tools/ami_way_blender.py の、Blender なしで試せる部分（Blender の中の Python からも読むので、標準ライブラリだけ）。MIT License。"""
 import json
 import os
+import re
 
 
 # 橋の柱の太さ（way.json の pier_box の横切る向き・沿う向き）を渡す AMI の寸法のキー
@@ -25,6 +26,46 @@ def right_hand(assemblies):
 
     return {road: (ends, [(flip(road, pos), flip(road, a), f, front) for pos, a, f, front in posts])
             for road, (ends, posts) in assemblies.items()}
+
+
+BRIDGE_FRONT_ROW = 4  # 橋のシートの、奥の絵から手前の絵までの行のずらし（描き分けの front_row と合わせる）
+BRIDGE_SNOW_SHIFT = 4  # 手前の絵の行ができた分、雪の絵の行が AMI の並びより下がる（AMI は 4 行、pak256 は 8 行）
+_BRIDGE_LINE = re.compile(r"^(back|front)(image2?|start2?|ramp2?|pillar2?)(\[[a-z]+\])(\[\d\])=([^,\s]+)\.(\d+)\.(\d+)(,.*)?$")
+
+
+def bridge_front(text):
+    """AMI の橋の dat（奥の絵だけ。手前の絵は空のセルを指す）を、pak256 の橋のシート（手前の欄干を奥の絵の BRIDGE_FRONT_ROW 行下に分ける。
+    橋の描き分けの front_row）に合わせて書き直す（#423）。
+    - 手前の絵（frontimage・frontstart・frontramp とそれぞれの 2）は、奥の絵の BRIDGE_FRONT_ROW 行下のセルを指す。橋脚は手前の絵を持たない（空のセルのまま）。
+    - 雪の絵（[1]）の行は BRIDGE_SNOW_SHIFT 行下げる（橋脚の行は夏と同じセルのまま）。
+    - backimage2・backpillar2 は足さない。本体は backimage2 が空なら backimage を使い（descriptor/bridge_desc.cc の get_straight）、
+      backpillar2 は古い保存データを読むときだけ使う（AMI #607 の調べ）。frontimage2 も、そのとき使われないので空のまま。
+    返すのは書き直した dat の文面。形の合わない行があれば ValueError。"""
+    lines = text.split("\n")
+    back = {}  # (キー, 向き, 季節) → (書き直した奥の絵の行, 列, シート, 末尾)
+    out = []
+    for line in lines:
+        m = _BRIDGE_LINE.match(line)
+        if not m:
+            out.append(line)
+            continue
+        side, key, direction, season, sheet, row, col, tail = m.groups()
+        row, col, tail = int(row), int(col), tail or ""
+        if side == "back":
+            if season == "[1]" and not key.startswith("pillar"):
+                row += BRIDGE_SNOW_SHIFT
+            back[(key, direction, season)] = (row, col, sheet, tail)
+            out.append(f"back{key}{direction}{season}={sheet}.{row}.{col}{tail}")
+        else:
+            # 手前の絵。橋脚と、奥の絵を持たない image2・pillar2 は空のセル（そのまま）。ほかは奥の絵の行の下
+            b = back.get((key, direction, season))
+            if key.startswith("pillar") or b is None:
+                out.append(line)
+            else:
+                out.append(f"front{key}{direction}{season}={b[2]}.{b[0] + BRIDGE_FRONT_ROW}.{b[1]}{b[3]}")
+    if not any(k[0] == "image" for k in back):
+        raise ValueError("橋の dat に backimage が無い")
+    return "\n".join(out)
 
 
 def pass_dims(spec, spec_path, out, env):

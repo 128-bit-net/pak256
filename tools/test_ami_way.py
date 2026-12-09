@@ -1018,5 +1018,44 @@ class NotInZipTest(unittest.TestCase):
         self.assertNotEqual(build.INFRA_PAK_OUT, build.PAK_OUT)
 
 
+class BridgeFrontTest(unittest.TestCase):
+    TEXT = "\n".join([
+        "backimage[ns][0]=a.0.2,-128,-64",
+        "frontimage[ns][0]=a.0.9,-128,-64",
+        "backimage[ns][1]=a.1.2,-128,-64",
+        "frontimage[ns][1]=a.0.9,-128,-64",
+        "backpillar[s][0]=a.2.0,-128,-64",
+        "frontpillar[s][0]=a.0.9,-128,-64",
+        "backpillar[s][1]=a.2.1,-128,-64",
+        "frontpillar[s][1]=a.0.9,-128,-64",
+        "backstart[n][0]=a.3.3,-128,-64",
+        "frontstart[n][0]=a.0.9,-128,-64",
+        "backramp[n][1]=a.1.5,-128,-64",
+        "frontramp[n][1]=a.0.9,-128,-64",
+        "frontimage2[ns][0]=a.0.9,-128,-64",
+    ])
+
+    def test_front_goes_to_front_rows_and_snow_back_shifts(self):
+        out = ami_way_hooks.bridge_front(self.TEXT).splitlines()
+        self.assertIn("frontimage[ns][0]=a.4.2,-128,-64", out)
+        self.assertIn("backimage[ns][1]=a.5.2,-128,-64", out)
+        self.assertIn("frontimage[ns][1]=a.9.2,-128,-64", out)
+        self.assertIn("backpillar[s][1]=a.2.1,-128,-64", out)
+        self.assertIn("frontpillar[s][1]=a.0.9,-128,-64", out)
+        self.assertIn("frontstart[n][0]=a.7.3,-128,-64", out)
+        self.assertIn("backramp[n][1]=a.5.5,-128,-64", out)
+        self.assertIn("frontramp[n][1]=a.9.5,-128,-64", out)
+        self.assertIn("frontimage2[ns][0]=a.0.9,-128,-64", out)
+
+    def test_no_backimage2_is_added(self):
+        out = ami_way_hooks.bridge_front(self.TEXT)
+        self.assertNotIn("backimage2", out)
+        self.assertNotIn("backpillar2", out)
+
+    def test_without_backimage_is_error(self):
+        with self.assertRaises(ValueError):
+            ami_way_hooks.bridge_front("frontimage[ns][0]=a.0.9,-128,-64")
+
+
 if __name__ == "__main__":
     unittest.main()
