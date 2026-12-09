@@ -1,0 +1,9 @@
+{
+  "kind": "crossing",
+  "base": "ami_crossing_rail_ballast_road_general",
+  "ways": ["../../road/pak256_road_city", "../../rail/pak256_rail"],
+  "dat": {
+    "intro_year": 1900
+  },
+  "dims": "../dims.json"
+}

@@ -8,14 +8,35 @@ PIER_BOX_KEYS = {"bridge": ("bridge.box_across", "bridge.box_along"),
                  "road_bridge": ("pier.road_across", "bridge.road_box_along")}
 
 
-def pass_dims(spec, spec_path, out, env):
-    """way.json の dims（値か、way.json からの相対のファイル）と橋の pier_box を out/dims.json に書き、env の SHEET_DIMS で渡す。
-    どちらも無ければ、親の環境に残った SHEET_DIMS を外すだけ。AMI の寸法は import render で決まるので、その前に呼ぶ。"""
-    env.pop("SHEET_DIMS", None)
+def dims_of(spec, spec_path):
+    """way.json の dims（値か、way.json からの相対のファイル）の中身。"""
     dims = spec.get("dims") or {}
     if isinstance(dims, str):
         with open(os.path.join(os.path.dirname(spec_path), dims), encoding="utf-8") as f:
             dims = json.load(f)
+    return dims
+
+
+def right_hand(assemblies):
+    """AMI の踏切の遮断機の並び（_ASSEMBLIES。左側通行）を、右側通行の側に裏返す（pak256 は drive_left=0）。
+    道路が南北なら東西を、東西なら南北を入れ替える。奥・手前は線路で分けるので変わらない。停止線はこの並びから引かれる。"""
+    def flip(road, v):
+        return (-v[0], v[1]) if road == "ns" else (v[0], -v[1])
+
+    return {road: (ends, [(flip(road, pos), flip(road, a), f, front) for pos, a, f, front in posts])
+            for road, (ends, posts) in assemblies.items()}
+
+
+def pass_dims(spec, spec_path, out, env):
+    """way.json の dims（値か、way.json からの相対のファイル）と橋の pier_box を out/dims.json に書き、env の SHEET_DIMS で渡す。
+    どちらも無ければ、親の環境に残った SHEET_DIMS を外すだけ。AMI の寸法は import render で決まるので、その前に呼ぶ。"""
+    env.pop("SHEET_DIMS", None)
+    dims = {}
+    for rel in spec.get("ways", ()):  # 踏切は、交わる 2 つの道の寸法に自分の dims を重ねる
+        way_path = os.path.join(os.path.dirname(spec_path), rel, "way.json")
+        with open(way_path, encoding="utf-8") as f:
+            dims.update(dims_of(json.load(f), way_path))
+    dims.update(dims_of(spec, spec_path))
     keys = PIER_BOX_KEYS.get(spec.get("kind"))
     if keys:
         dims = dict(dims, **dict(zip(keys, spec["pier_box"])))

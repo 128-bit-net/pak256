@@ -198,10 +198,10 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 python -X utf8 tools/redraw_check.py --infra --kind road,road_elevated,road_bridge,road_tunnel,road_pier
 python -X utf8 tools/redraw_check.py --infra --kind track,elevated,bridge,tunnel,pier,catenary
 python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elevated,monorail_tunnel,tram,tram_catenary
-python -X utf8 tools/redraw_check.py --infra --kind depot
+python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,depot
 ```
 
-上から順に流す（車庫は床に線路などのシートを使うので、最後）。
+上から順に流す（車庫と踏切は線路などのシートを使うので、最後）。
 
 引数なしの `redraw_check.py` は `infra/` を見ないので、自前のインフラのシートと dat は `--infra` で確かめる（[#406](https://github.com/128-bit-net/pak256/issues/406)）。`tools/ami_way.py render`（下の「自前のインフラ」）で描き直し、対象の物のフォルダの `way.json` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて終了コード 1 にする。AMI の clone と Blender が要る。
 
@@ -256,6 +256,10 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `tram` | 道路に重ねる路面軌道（下げずに描く） | なし |
     | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
     | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop` |
+    | `crossing` | 線路と道路の踏切 | `ways`（道路・線路の `way.json` があるフォルダ 2 つ。踏切の `way.json` からの相対パス） |
+    | `canal_crossing` | 運河の跳ね橋 | `ways`（道路か線路と、運河のフォルダ 2 つ。同上） |
+
+    踏切は、`ways` の道のシートを読んで路面を写し、速さ（`speed[0]`・`speed[1]`）を `ways` の dat の `topspeed` から書く。寸法は `ways` の `dims` に、踏切の `dims` を重ねる。道の絵を描き直したら踏切も描き直す。道路と運河の升は写しなので、古いままだと `test_ami_way.py` が止める（写した升は `<名前>.road_cells.txt`）。線路の絵や寸法を変えたときは検査で分からないので、`redraw_check.py --infra` で確かめる。`dat` は `intro_year` だけ要る。
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier`・`road_pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`tram`・`tram_catenary`・`catenary` の `base` は `ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary` だけ（架線の `base` は dat の並びの手本）。`catenary` は線路と同じ下げ幅で描くので、`dims` の架線の高さ（`catenary.pole_base`・`pole_top`・`wire_z`・`messenger_z`）はレールの頭の高さ（`rail.top`）を足した値にする。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` のどれか。戸口の寸法は省ける（`dims` の `depot.<rail|road|canal|monorail|tram>.door_w`・`door_h`、m）。`monorail_elevated` の `base` は `ami_monorail_straddle_elev_center` だけ。直線と坂の門は、`profile` の `mono_gate_ends` でタイルの両端に置く（規格の置き方）。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
@@ -274,6 +278,9 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 路面軌道の架線の直線の柱の位置: 柱を決める関数を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_tram_poles`。[#331](https://github.com/128-bit-net/pak256/issues/331)）。AMI はタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ通る所で、柱が交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でもずらす。分岐の通り抜ける直線の柱と、行き止まりの柱も同じにずらす。ずらした先に線が無い行き止まり、曲がり、斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 道路（`ami_road_trunk` を手本にする地上と高架）の分岐の追加画像（1・2）: dat から外す（`ami_way.drop_forced_switches`。本体は隣り合う交差点でも追加画像を選ぶ）。
   - 車庫: 床に使う way のシートを半分に縮めた写し。
+  - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
+  - 踏切の標識・灯・背板・遮断機の箱の大きさ: 0.6 倍にする。踏板は道路の舗装の外 0.3m で切る（`ami_way_blender.crossing`・`trim_deck`）。
+  - 跳ね橋の床と欄干の寸法: 道路の半幅 9.6・線路の半幅 2.4・欄干の高さ 1.2（`ami_way_blender.canal_crossing`）。
   - 運河: 岸の道（笠石の外に沿う、地面の高さの帯。直線ではタイルの端まで。色は `BANK_RGB`）を `canal_build` に足す。AMI に岸の道は無い。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。同梱する AMI の zip の版（`vendor/ami/`）とは別に固定する。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。`AMI_COMMIT` が手元の clone に無いとき（共有の checkout が GitHub から取り直していないとき）は、GitHub の `128na/simutrans-addon-dev` から `build/ami_way/ami/` へ取り、取った元をログに出す。
 
@@ -309,7 +316,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 - 橋の手前の欄干は車両の前に描かない（AMI の橋の並びに手前の絵が無い）。
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は組まない。
-- 壁・基盤の way-object と、踏切は扱わない。
+- 壁・基盤の way-object は扱わない。踏切にアイコンは無く、跳ね橋の形は AMI のまま（遮断機は無い）。
 
 ## 配布の zip と CI
 

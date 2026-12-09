@@ -1,0 +1,9 @@
+{
+  "kind": "canal_crossing",
+  "base": "ami_crossing_rail_ballast_canal",
+  "ways": ["../../rail/pak256_rail", "../../canal/pak256_canal"],
+  "dat": {
+    "intro_year": 1900
+  },
+  "dims": "../dims.json"
+}

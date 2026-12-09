@@ -1,6 +1,7 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
 import io
 import json
+import hashlib
 import os
 import re
 import subprocess
@@ -88,7 +89,8 @@ class KindTest(unittest.TestCase):
             return ami_way.load_spec(path)
 
     def test_each_kind_with_its_keys(self):
-        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat", "pole_shift": 11.5}
+        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat", "pole_shift": 11.5,
+                 "ways": ["../a", "../b"]}
         for kind, keys in ami_way.KINDS.items():
             base = "ami_rail_depot" if kind == "depot" else ami_way.FIXED_BASES.get(kind, "ami_x")
             dat = dict(self.DAT, way="pak256_x") if kind in ami_way.TUNNEL_KINDS else self.DAT
@@ -110,7 +112,8 @@ class KindTest(unittest.TestCase):
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",)})
+            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",),
+            "crossing": ("ways",), "canal_crossing": ("ways",)})
 
     def test_bad_pole_shift_stops(self):
         for shift in ("11.5", True, [11.5]):
@@ -157,6 +160,11 @@ class KindTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.load(spec, [("d.json", {"rail.in": "0.7"})])
 
+    def test_bad_ways_stops(self):
+        for ways in (["../a"], "../a", ["../a", 1]):
+            with self.assertRaises(SystemExit):
+                self.load({"kind": "crossing", "ways": ways, "base": "ami_x", "dat": {"intro_year": 1900}})
+
     def test_obj_line_is_kept(self):
         out = ami_way.convert_dat(AMI_DAT.replace("obj=way", "obj=bridge"), "ami_road_local", "pak256_road_x", VALUES)
         self.assertIn("obj=bridge", out.splitlines())
@@ -165,7 +173,7 @@ class KindTest(unittest.TestCase):
 class TextTest(unittest.TestCase):
     def test_names_are_translated(self):
         names = [n for n, p in ami_way.specs().items()
-                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram")
+                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram", "crossing")
                  and n != "pak256_road_trial"]
         for lang in ("ja", "en"):
             self.assertTrue(names)
@@ -188,6 +196,40 @@ class CommittedTest(unittest.TestCase):
             self.assertIn(f"name={name}", lines)
             for key, value in spec["dat"].items():
                 self.assertIn(f"{key}={value}", lines)
+
+    def test_crossing_speeds_follow_the_ways(self):
+        """踏切の速さは、交わる道の way.json の topspeed（本体は道の組と速さで踏切を選ぶ）。"""
+        for name, path in ami_way.specs().items():
+            spec = ami_way.load_spec(path)
+            if spec.get("kind") not in ami_way.CROSSING_KINDS:
+                continue
+            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            for i, (way_name, folder, way) in enumerate(ami_way.way_files(path, spec)):
+                self.assertIn(f"speed[{i}]={way['dat']['topspeed']}", lines, name)
+                # ways の順が逆だと、速さが相手の道に付く
+                with open(os.path.join(folder, way_name + ".dat"), encoding="utf-8") as f:
+                    waytype = next(l for l in f.read().splitlines() if l.startswith("waytype=")).split("=")[1]
+                self.assertIn(f"waytype[{i}]={waytype}", lines, name)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_crossing_copies_the_current_way_cells(self):
+        """踏切の下地は道のシートのセルの写し。道を描き直したら踏切も描き直す（控えの .road_cells.txt と比べる）。"""
+        checked = 0
+        for name, path in ami_way.specs().items():
+            spec = ami_way.load_spec(path)
+            if spec.get("kind") not in ami_way.CROSSING_KINDS:
+                continue
+            folders = {n + ".png": d for n, d, _ in ami_way.way_files(path, spec)}
+            with open(os.path.join(os.path.dirname(path), name + ".road_cells.txt"), encoding="utf-8") as f:
+                for line in f.read().splitlines():
+                    sheet, row, col, digest = line.split()
+                    x, y, size = int(col) * ami_way.CELL_SIZE, int(row) * ami_way.CELL_SIZE, ami_way.CELL_SIZE
+                    with Image.open(os.path.join(folders[sheet], sheet)) as im:
+                        cell = im.convert("RGB").crop((x, y, x + size, y + size))
+                    self.assertEqual(hashlib.sha256(cell.tobytes()).hexdigest(), digest, (name, line))
+                    checked += 1
+        self.assertTrue(checked)
 
     def test_profile_keys_for_pak256_shapes(self):
         """way.json に書き忘れると、絵が黙って AMI の形になるキー（docs/layout.md の「AMI の口を使う所」）。"""
@@ -236,6 +278,9 @@ class CommittedTest(unittest.TestCase):
             # 架線の奥の絵（柱と腕）は、一部の曲がりと分岐では空。直線（ns・ew）の奥の絵は、柱と腕が要るので確かめる
             if ami_way.load_spec(path).get("kind") in ("catenary", "tram_catenary"):
                 lines = [l for l in lines if not l.startswith("back") or l.startswith(("backimage[ns]", "backimage[ew]"))]
+            # 跳ね橋の開いた絵（床を下ろした）の手前の絵は空
+            if ami_way.load_spec(path).get("kind") == "canal_crossing":
+                lines = [l for l in lines if not l.startswith("front_openimage")]
             drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
             for ref, row, col in refs:
@@ -335,9 +380,10 @@ class OrderTest(unittest.TestCase):
                 self.assertLess(order.index(dep), order.index(name), name)
 
     def test_depot_is_last(self):
-        kinds = {"a_depot": "depot", "b": "track", "c": "road"}
+        kinds = {"a_depot": "depot", "b": "track", "c": "road", "a_crossing": "crossing", "a_bridge": "canal_crossing"}
         with mock.patch.object(ami_way, "load_spec", lambda p: {"kind": kinds[p]}):
-            self.assertEqual(ami_way.render_order(["a_depot", "b", "c"], {n: n for n in kinds}), ["b", "c", "a_depot"])
+            self.assertEqual(ami_way.render_order(["a_crossing", "a_depot", "a_bridge", "b", "c"], {n: n for n in kinds}),
+                             ["b", "c", "a_crossing", "a_depot", "a_bridge"])
 
 
 class ResumeTest(unittest.TestCase):
@@ -506,6 +552,32 @@ class HooksTest(unittest.TestCase):
         for line in ('**tunnel_split(SPEC["kind"]))',
                      'return {"clearance": tuple(v / UNIT_M for v in TUNNEL_CLEARANCE[kind]), "slope_cut": True}'):
             self.assertIn(line, text)
+
+    def test_crossing_hooks_are_wired(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('"_ASSEMBLIES": ami_way_hooks.right_hand}', 'check = trim_deck(', '        check()\n',
+                     'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)'):
+            self.assertIn(line, text)
+
+    def test_crossing_posts_move_to_the_right_side(self):
+        left = {"ns": (("w", "e"), [((-4, -2), (1, 0), (0, -1), True)]), "ew": (("s", "n"), [((-2, 4), (0, -1), (-1, 0), False)])}
+        right = ami_way.ami_way_hooks.right_hand(left)
+        self.assertEqual(right["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True)]))
+        self.assertEqual(right["ew"], (("s", "n"), [((-2, -4), (0, 1), (-1, 0), False)]))
+
+    def test_crossing_takes_the_dims_of_both_ways(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name, dims in (("a", {"road.edge_line": 8.9}), ("b", {"rail.in": 0.7})):
+                os.mkdir(os.path.join(root, name))
+                with open(os.path.join(root, name, "way.json"), "w", encoding="utf-8") as f:
+                    json.dump({"dims": dims}, f)
+            os.mkdir(os.path.join(root, "c"))
+            env = {}
+            ami_way.ami_way_hooks.pass_dims({"kind": "crossing", "ways": ["../a", "../b"], "dims": {"crossing.post_h": 4.2}},
+                                            os.path.join(root, "c", "way.json"), root, env)
+            with open(env["SHEET_DIMS"], encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"road.edge_line": 8.9, "rail.in": 0.7, "crossing.post_h": 4.2})
 
     def test_tram_poles_move_along_straight_only(self):
         class V(tuple):
