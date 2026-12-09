@@ -1484,6 +1484,21 @@ class CursorMarkTest(unittest.TestCase):
             self.assertEqual(g.shots, game.CURSOR_TRIES)
             self.assertFalse(os.path.isfile(p))  # 印の写った画像は残さない
 
+    def test_stopped_capture_leaves_nothing_at_the_path(self):
+        with tempfile.TemporaryDirectory() as t:
+            g = self.fake([False])
+            p = os.path.join(t, "a.png")
+
+            def stop(path, timeout=30):
+                with open(path, "wb") as f:
+                    f.write(b"half")
+                raise KeyboardInterrupt
+
+            g._capture_once = stop
+            with self.assertRaises(KeyboardInterrupt):
+                g.capture(p)
+            self.assertFalse(os.path.exists(p))
+
     def test_keep_mark_leaves_the_mark_and_sends_no_click(self):
         with tempfile.TemporaryDirectory() as t:
             g = self.fake([True])

@@ -5,16 +5,21 @@ way.json の書き方（kind ごとのキー）は docs/layout.md の「自前�
 
 AMI の道具は直さずに使う。共有の AMI の checkout には何も書かず、build/ami_way/ami/ に clone して infra/ami.env の AMI_COMMIT を使う。
 そのコミットが手元の clone に無ければ、GitHub から build/ami_way/ami/ へ取る。
-描いた途中の物は build/ami_way/out/<名前>/ に残る。
+描いた途中の物は build/ami_way/out/<名前>/ に残る。置き場のシートと dat は、build/ami_way/ で作り終えてから置き換える。
+描き終えた物には印（out/<名前>/.done.json）を書き、同じ元から描いた物は次に飛ばす（止まったら同じコマンドで続きから）。
 
 使い方（要るもの: AMI の手元の clone、Blender、Python）:
-    python -X utf8 tools/ami_way.py render                      全部の道を描く
+    python -X utf8 tools/ami_way.py render                      全部の道を描く（描き終えた物は飛ばす）
     python -X utf8 tools/ami_way.py render pak256_road_trial    名前を指定して描く
+    python -X utf8 tools/ami_way.py render --kind road,track    kind で絞って描く
+    python -X utf8 tools/ami_way.py render --limit 5            描くのは 5 個まで（流し直すと次の 5 個）
+    python -X utf8 tools/ami_way.py render --force <名前>       描き終えた物も描き直す
     python -X utf8 tools/ami_way.py dat                         dat だけを書き直す（Blender は使わない）
 AMI の clone は --ami-repo か環境変数 AMI_REPO（build_ami256.py と同じ既定）。Blender は --blender か環境変数 SHEET_BLENDER。
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -50,6 +55,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
                "monorail_tunnel": "ami_monorail_straddle_tunnel", "tram": "ami_tram", "tram_catenary": "ami_tram_catenary",
                "catenary": "ami_wall_rail_center_catenary"}  # 架線の base は dat の並びの手本（絵は地上の線路の描き分けから描く）
 RENDER_TIMEOUT = 3600
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_hooks.py")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{build_ami256.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -180,8 +186,11 @@ def write_dat(ami, env, name, path):
     text = drop_forced_switches(ami_dat_text(ami, env, spec["base"], spec.get("kind", "road")), spec)
     text = convert_dat(text, spec["base"], name, spec["dat"])
     out = os.path.join(os.path.dirname(path), name + ".dat")
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
+    os.makedirs(WORK, exist_ok=True)
+    stage = os.path.join(WORK, name + ".dat.tmp")  # 置き場（git の管理下）に書きかけを残さない
+    with open(stage, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
+    os.replace(stage, out)
     print(f"[ami_way] {os.path.relpath(out, ROOT)}", flush=True)
 
 
@@ -213,6 +222,63 @@ def depot_icons(sheet):
     icon.putdata([(70, 75, 80) if px == clear else px for px in icon.getdata()])
     im.paste(icon, (4 * CELL_SIZE, 0))
     im.save(sheet)
+
+
+def file_hash(path):
+    if not os.path.isfile(path):
+        return None
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def done_state(name, path, commit):
+    """シートを決める元と、置き場のシート。描き終えた印（.done.json）と全部同じなら、描き直さない。"""
+    spec = load_spec(path)
+    folder = os.path.dirname(path)
+    if isinstance(spec.get("dims"), str):  # way.json からの相対のファイルは、中身を比べる
+        with open(os.path.join(folder, spec["dims"]), encoding="utf-8") as f:
+            spec["dims"] = json.load(f)
+    floor = os.path.splitext(os.path.join(folder, spec["floor"]))[0] if spec.get("kind") == "depot" else None
+    return {
+        "spec": spec, "ami_commit": commit,
+        # 絵を変える差し替えは pak256 の側の道具にもある
+        "tools": {n: file_hash(os.path.join(HERE, n)) for n in TOOL_FILES},
+        "floor": floor and [file_hash(floor + ext) for ext in (".png", ".dat")],  # 車庫の床に使う線路
+        "sheet": file_hash(os.path.join(folder, name + ".png")),
+    }
+
+
+def done_path(name):
+    return os.path.join(WORK, "out", name, ".done.json")
+
+
+def is_done(name, path, commit):
+    try:
+        with open(done_path(name), encoding="utf-8") as f:
+            saved = json.load(f)
+    except (OSError, ValueError):
+        return False
+    state = done_state(name, path, commit)
+    return state["sheet"] is not None and saved == state
+
+
+def mark_done(name, path, state):
+    """state は描く前に取った done_state。描いている間に元が変われば、次に描き直す。"""
+    stage = done_path(name) + ".tmp"
+    os.makedirs(os.path.dirname(stage), exist_ok=True)
+    sheet = file_hash(os.path.join(os.path.dirname(path), name + ".png"))
+    with open(stage, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dict(state, sheet=sheet), f, ensure_ascii=False)
+    os.replace(stage, done_path(name))
+
+
+def place_sheet(sheet, dst, kind):
+    """描いたシートを、後の加工まで描画の作業フォルダで済ませてから、置き場のシートと置き換える。"""
+    stage = os.path.join(os.path.dirname(sheet), "stage.png")
+    shutil.copyfile(sheet, stage)
+    if kind == "depot":
+        depot_icons(stage)
+    os.replace(stage, dst)
 
 
 def render(ami, env, blender, name, path):
@@ -250,9 +316,7 @@ def render(ami, env, blender, name, path):
     if r.returncode != 0 or failed or not os.path.isfile(sheet):
         die(f"描くのに失敗（終了コード {r.returncode}。ログ {log}）")
     dst = os.path.join(os.path.dirname(path), name + ".png")
-    shutil.copyfile(sheet, dst)
-    if spec.get("kind") == "depot":
-        depot_icons(dst)
+    place_sheet(sheet, dst, spec.get("kind"))
     print(f"[ami_way] {os.path.relpath(dst, ROOT)}", flush=True)
 
 
@@ -261,10 +325,50 @@ def render_order(names, found):
     return sorted(names, key=lambda n: load_spec(found[n]).get("kind") == "depot")
 
 
+def select(names, found, kinds):
+    """描く物の名前の並び。kinds があれば、way.json の kind で絞る。"""
+    picked = render_order(names or found, found)
+    if kinds is None:
+        return picked
+    wanted = [k for k in kinds.split(",") if k]
+    unknown = [k for k in wanted if k not in KINDS]
+    if unknown or not wanted:
+        die(f"--kind は {'・'.join(KINDS)}")
+    return [n for n in picked if load_spec(found[n]).get("kind", "road") in wanted]
+
+
+def run(command, picked, found, commit, write, draw, limit=None, force=False):
+    """picked を順に処理する。draw するのは描き終えていない物だけで、limit 個まで（飛ばした物は数えない）。"""
+    drawn, left = 0, 0
+    if command == "render" and force:
+        # 先に印を消す。途中で止まっても、--force を外して流し直せば残りを描く
+        for name in picked:
+            if os.path.isfile(done_path(name)):
+                os.remove(done_path(name))
+    for name in picked:
+        skip = command == "render" and not force and is_done(name, found[name], commit)
+        if command == "render" and not skip and limit is not None and drawn >= limit:
+            left += 1
+            continue
+        write(name)
+        if skip:
+            print(f"[ami_way] {name} は描き終えているので飛ばす（描き直すには --force）", flush=True)
+        elif command == "render":
+            state = done_state(name, found[name], commit)
+            draw(name)
+            mark_done(name, found[name], state)
+            drawn += 1
+    if left:
+        print(f"[ami_way] --limit で {left} 個が残った。同じコマンドで続きを描く", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=("render", "dat"))
     ap.add_argument("names", nargs="*", help="描く物の名前（省くと全部）")
+    ap.add_argument("--kind", help="way.json の kind で絞る（, で区切る）")
+    ap.add_argument("--limit", type=int, help="描く数の上限（飛ばした物は数えない）")
+    ap.add_argument("--force", action="store_true", help="描き終えた物も描き直す")
     ap.add_argument("--ami-repo", default=os.environ.get("AMI_REPO"))
     ap.add_argument("--blender", default=os.environ.get("SHEET_BLENDER") or build_ami256.DEFAULT_BLENDER)
     a = ap.parse_args()
@@ -273,15 +377,18 @@ def main():
     unknown = [n for n in a.names if n not in found]
     if unknown:
         die(f"infra/ に無い名前: {' '.join(unknown)}")
+    if a.limit is not None and a.limit < 1:
+        die("--limit は 1 以上")
+    if a.force and a.limit is not None:  # 流し直すたびに同じ物を描き、先へ進まない
+        die("--force と --limit は一緒に使えない（全部を分けて描き直すときは build/ami_way/out/ を消してから --limit）")
+    picked = select(a.names, found, a.kind)
     commit = fetch_ami.read_env(AMI_ENV).get("AMI_COMMIT", "")
     if not build_ami256.SHA_RE.match(commit):
         die(f"infra/ami.env の AMI_COMMIT が 40 桁の SHA でない: {commit!r}")
     ami = prepare_ami(os.path.abspath(a.ami_repo or build_ami256.default_ami_repo()), commit)
     env = build_ami256.child_env(a.blender)
-    for name in render_order(a.names or found, found):
-        write_dat(ami, env, name, found[name])
-        if a.command == "render":
-            render(ami, env, a.blender, name, found[name])
+    run(a.command, picked, found, commit, lambda n: write_dat(ami, env, n, found[n]),
+        lambda n: render(ami, env, a.blender, n, found[n]), limit=a.limit, force=a.force)
 
 
 if __name__ == "__main__":
