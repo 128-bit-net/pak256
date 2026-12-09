@@ -18,6 +18,14 @@
 - 道路: `infra/road/dims.json` と `pak256_road_elev`・`pak256_road_bridge` の `way.json` の dims の写しで、`elevated.body_inset` 2.3 → 1.2、`pier.cap_across` 20.0 → 22.2。`pak256_road_elev` と `pak256_road_pier` を描き直した。橋（`pak256_road_bridge`）は桁を内寄せ 0 で描くので、絵は変わらない。
 - 線路（桁 5.4、梁 10.8）は、#371 の描き直しの後に `infra/rail/dims.json` を変えて描き直す。
 
+- 規格 `site/spec/rail.md` の `pole_shift` の「案」を「決定」に直した。`docs/layout.md` の梁の幅の値も合わせた。
+- 規格の断面の図（`site/public/spec/elevated-section.png`）は旧い見本の値（桁 4.0・10.0、梁 ±10.0）のままで、規格の頁に注記した。描き直しは別（図を作る道具 `docs/records/2026-12-03_elevated-spec-screens/compose.py` の値を直す）。
+
+## 確かめたこと
+
+- `python -X utf8 tools/ami_way.py render --force pak256_road_elev pak256_road_bridge pak256_road_pier` を流し、変わったのは elev と pier の絵だけ（橋の絵はバイトで同じ）。`python -X utf8 -m unittest tools.test_ami_way` は 74 件とも通った。docs-lint はエラー 0。
+- 道路の dims の写し 3 か所（`infra/road/dims.json`、`pak256_road_elev`・`pak256_road_bridge` の `way.json`）は、`elevated.body_inset` 1.2・`pier.cap_across` 22.2 でそろっている。
+
 ## 見本（前｜後）
 
 温暖と雪、東西と南北。シートの 512 セルを重ねた絵で、2 倍に拡大した（高架は橋脚の 64px 上）。雪の橋脚の絵は無い（橋脚のシートは 1 気候）ので、雪は床だけ。
