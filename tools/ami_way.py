@@ -208,6 +208,11 @@ def write_dat(ami, env, name, path):
         for i, (_, _, way) in enumerate(way_files(path, spec)):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
     text = convert_dat(text, spec["base"], name, values)
+    if spec.get("kind") in ("bridge", "road_bridge"):
+        try:
+            text = ami_way_hooks.bridge_front(text.rstrip("\n")) + "\n"
+        except ValueError as e:
+            die(f"{name}: {e}")
     out = os.path.join(os.path.dirname(path), name + ".dat")
     os.makedirs(WORK, exist_ok=True)
     stage = os.path.join(WORK, name + ".dat.tmp")  # 置き場（git の管理下）に書きかけを残さない

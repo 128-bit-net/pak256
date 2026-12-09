@@ -247,7 +247,7 @@ def target(name):
         road_profile(name, front_row=4)
         return lambda: R.road_sheet(name)
     if kind == "road_bridge":
-        road_profile(name)
+        road_profile(name, front_row=4)
         return lambda: R.road_sheet(name)
     if kind == "road_tunnel":
         profile = road_profile(name)
@@ -265,7 +265,7 @@ def target(name):
         track_profile(name, front_row=4)
         return lambda: R.track_sheet(name)
     if kind == "bridge":
-        track_profile(name)
+        track_profile(name, front_row=4)
         return lambda: R.track_sheet(name)
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
