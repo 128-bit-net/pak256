@@ -478,7 +478,7 @@ AMI は 128 用で、256 は AMI の範囲外（2026-11-25、ユーザー。[roa
   
   組んだ zip は `dist/ami-256-<版>.zip`、組んだ元（AMI のコミット・済んだ段・描き直した対象・AMI のコミットからの変更（描き直した `src256/` の絵とその控えを除く。手で直した道具や、`ami_dat.py` の出力とコミット済みの dat の違いを含む）・Blender と makeobj の版・zip の SHA-256・pak の大きさ）は `dist/ami-256-<版>.json` に置く。子の環境から `BUILD_SKIP_MISSING`・`CHECK_SKIP_MISSING`・`SHEET_LAYOUT`・`SHEET_ONLY` などを外す（残っていると、絵の無い物を黙って飛ばす）。
 - **分けて流す・続ける**（1 本のコマンドを 15 分までにする。#399）: 組む版に済みの印（AMI の `tools/blender/render_done.py`。[AMI PR 582](https://github.com/128na/simutrans-addon-dev/pull/582) より後）があるときに使える。
-  - `render` の段は、`render_parallel.py --skip-existing` で描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象は描き直すので、worktree の AMI の道具を直した後の `--resume --from render` も、直しの及ぶ物を描き直す（印を無視して全部描き直すなら、worktree の `addons/ami/work/render_done/` を消す）。
+  - `render` の段は、`render_parallel.py --skip-existing` で描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象は描き直す。印の鍵は AMI の道具（`tools/blender/`・アドオンの `blender/`・直下の `.py`）と dat をまとめて見るので、worktree の道具を 1 つ直すと全対象を描き直す（直した後の続きも `--render-chunk` を付ける）。印を無視して全部描き直すなら、worktree の `addons/ami/work/render_done/` を消す。
   - `--render-chunk N` は、1 回のコマンドで N 対象までのかたまりを 1 つ描き、終了コード 3 で止まって次のコマンドを出す。3 が出る間は、出たコマンドを流す。後で描いた絵を読む物が描き直されて、回数がかたまりの数より増えることがある。落ちた対象は同じ段の最後に 1 回だけ描き直す（2 段目は 1 段目が全部描けてから）。全部が済んだ回は、そのまま `icons` から先へ進む。目安は N=60。描画の枠が混むと 1 回が延びるので、そのときは小さくする。
   - `--to <段>` は、その段まで流して worktree を残して止まる（例 `--to icons`）。続きは出たコマンドで流す。
   - 止まった・止めたときは、同じ `--resume --from <段>` を流し直す。道具が止められると、子の `render_parallel.py` と Blender も止まる（Windows の Job）。

@@ -232,7 +232,7 @@ class ChunkTest(unittest.TestCase):
                 return B.render_chunk("ami", {}, "b", targets, later, size, self.state, self.render), n
             except B.Pending:
                 pass
-        self.fail_test()
+        self.fail("終わらない（終了コード 3 が続く）")
 
     def drawn(self):
         return [c for c in self.calls if c]
@@ -264,6 +264,23 @@ class ChunkTest(unittest.TestCase):
     def test_parse_render_drawn(self):
         self.assertEqual(B.parse_render_drawn("[render] 描き終えているので飛ばす: 2 対象（描くのは 3 対象）: a b\n"), 3)
         self.assertIsNone(B.parse_render_drawn("[render] done in 1s\n"))
+
+    def test_chunk_render_uses_skip(self):
+        seen = {}
+
+        def fake_parallel(ami, env, blender, targets, skip=False, info=None):
+            seen["skip"] = skip
+            info["drawn"] = 1
+            return []
+
+        def fake_chunk(ami, env, blender, targets, later, size, state, render):
+            seen["size"] = size
+            render(ami, env, blender, targets)
+            return []
+        with mock.patch.object(B, "read_catalog", return_value={"targets": ["a"], "later": []}), \
+                mock.patch.object(B, "render_parallel", fake_parallel), mock.patch.object(B, "render_chunk", fake_chunk):
+            B.step_render("ami", {}, None, "b", skip=False, chunk=5, state_path="s")
+        self.assertEqual(seen, {"skip": True, "size": 5})
 
     def test_skip_flag_only_when_asked(self):
         for skip in (False, True):
@@ -329,6 +346,37 @@ class BuildSplitTest(unittest.TestCase):
         self.assertEqual(B.read_steps(self.wt), list(B.STEPS))  # upload が受け付ける控え
         self.assertEqual(B.read_json(B.retried_file(self.wt), None), ["t"])
         self.mocks["step_render"].assert_called_once()
+
+    def test_render_gets_skip_and_chunk(self):
+        self.build("--render-chunk", "7", "--to", "render")
+        kwargs = self.mocks["step_render"].call_args.kwargs
+        self.assertTrue(kwargs["skip"])
+        self.assertEqual(kwargs["chunk"], 7)
+        self.mocks["has_skip"].return_value = False
+        self.build("--resume", "--from", "render", "--to", "render")
+        self.assertFalse(self.mocks["step_render"].call_args.kwargs["skip"])
+
+    def test_retried_kept_when_resuming_without_chunk(self):
+        self.build("--to", "render")
+        self.mocks["step_render"].return_value = ["u"]
+        self.build("--resume", "--from", "render", "--to", "render")
+        self.assertEqual(B.read_json(B.retried_file(self.wt), None), ["t", "u"])
+
+    def test_new_build_clears_state(self):
+        B.write_json(B.render_state_file(self.wt), {"deferred": ["z"], "retried": []})
+        os.makedirs(self.wt)
+        self.build("--to", "dat")
+        self.assertFalse(os.path.exists(B.render_state_file(self.wt)))
+
+    def test_next_command(self):
+        ns = mock.Mock(version="v", ref="r", ami_repo=None, blender=B.os.environ.get("SHEET_BLENDER", B.DEFAULT_BLENDER),
+                       only=["a", "b"], render_chunk=9, to_step="check", keep=True)
+        cmd = B.next_command(ns, "c" * 40, "render")
+        for part in ("--resume --from render", "--ref " + "c" * 40, "--only a b", "--render-chunk 9", "--to check", "--keep"):
+            self.assertIn(part, cmd)
+        later = B.next_command(ns, "c" * 40, "build")
+        self.assertNotIn("--render-chunk", later)
+        self.assertNotIn("--to", B.next_command(ns, "c" * 40, "release"))
 
     def test_to_before_from(self):
         with mock.patch("sys.stderr"), self.assertRaises(SystemExit):

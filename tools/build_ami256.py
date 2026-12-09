@@ -30,7 +30,7 @@ upload: dist/ami-256-<版>.zip を pak256 の Release（タグ vendor-ami-256-<�
 使い方（リポジトリのどこからでも）:
     python -X utf8 tools/build_ami256.py build --version alpha.4
     python -X utf8 tools/build_ami256.py build --version try --only ami_road_local
-    python -X utf8 tools/build_ami256.py build --version alpha.4 --render-chunk 40   （3 で終わる間は、出た次のコマンドを流す）
+    python -X utf8 tools/build_ami256.py build --version alpha.4 --render-chunk 60   （3 で終わる間は、出た次のコマンドを流す）
     python -X utf8 tools/build_ami256.py compare dist/ami-256-alpha.4.zip build/cache/ami-256-alpha.3.zip
     python -X utf8 tools/build_ami256.py upload --version alpha.4 [--dry-run]
     python -X utf8 tools/build_ami256.py text
@@ -625,7 +625,8 @@ def cmd_build(a):
                 log("render の段はまだ途中。次のコマンド（終了コード 3）:")
                 print("    " + next_command(a, commit, "render"), flush=True)
                 sys.exit(EXIT_PENDING)
-            write_json(retried_file(wt), retried)
+            before = read_json(retried_file(wt), []) if a.resume else []
+            write_json(retried_file(wt), before + [t for t in retried if t not in before])
         elif step == "icons":
             if partial:  # ほかのシートの絵から作る物（トンネルなど）が、描いていないシートを読んで落ちる
                 log("試しなので飛ばす（描いたシートの分は render.py が書いた）")
