@@ -112,7 +112,7 @@ class KindTest(unittest.TestCase):
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",),
+            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
             "crossing": ("ways",), "canal_crossing": ("ways",)})
 
     def test_bad_pole_shift_stops(self):
@@ -607,6 +607,28 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(tuple(dead([[V((0, 0)), V((5, 0))]])[0][0]), (0, 0))
         self.assertEqual(tuple(dead([[V((-5, 0)), V((0, 0))]])[0][0]), (-4, 0))
 
+    def test_shift_mast_spots(self):
+        """線路の架線の柱（pak256 #405）: 軸に沿う直線だけ、画面の奥の向きへずらす。"""
+        class V(tuple):
+            x = property(lambda s: s[0])
+            y = property(lambda s: s[1])
+
+            def __add__(s, o):
+                return V((s[0] + o[0], s[1] + o[1]))
+
+            def __mul__(s, k):
+                return V((s[0] * k, s[1] * k))
+
+        spots = [(V((0, 0)), V((1, 0)), "n"), (V((0, 0)), V((0, -1)), "n"), (V((0, 0)), V((-1, 0)), "n"),
+                 (V((0, 0)), V((0.6, 0.8)), "n")]  # x 軸・y 軸・逆向き・斜め
+        wrapped, hits = ami_way_hooks.shift_mast_spots(lambda paths: spots, 4, V((0.7, -0.7)))
+        cross = [[V((-5, 0)), V((5, 0))], [V((0, -5)), V((0, 5))]]
+        self.assertEqual([tuple(s[0]) for s in wrapped(cross)], [(-4, 0), (0, 4), (-4, 0), (0, 0)])
+        self.assertEqual(hits, {"x", "y"})
+        dead, _ = ami_way_hooks.shift_mast_spots(lambda paths: spots[:1], 4, V((0.7, -0.7)))  # 行き止まり
+        self.assertEqual(tuple(dead([[V((0, 0)), V((5, 0))]])[0][0]), (0, 0))
+        self.assertEqual(tuple(dead([[V((-5, 0)), V((0, 0))]])[0][0]), (-4, 0))
+
     def test_road_lines_per_object(self):
         """物ごとの線種と、路側線・角の寸法（#386 の決定）。"""
         found = ami_way.specs()
@@ -632,7 +654,8 @@ class HooksTest(unittest.TestCase):
                      'if kind in ("monorail", "monorail_elevated"):\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
-                     'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True'):
+                     'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
+                     'check = shift_rail_poles() if SPEC.get("pole_shift") else None'):
             self.assertIn(line, text)
 
     def test_tunnel_sheet_is_split_around_the_vehicle(self):

@@ -48,7 +48,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridg
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",),
+         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",)}
 # 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）
 CROSSING_KINDS = ("crossing", "canal_crossing")

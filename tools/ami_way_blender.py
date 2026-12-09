@@ -109,6 +109,20 @@ def shift_tram_poles():
     return check
 
 
+def shift_rail_poles():
+    """差し替え: 線路の架線の柱（AMI の _mast_spots）の位置を決める関数。AMI は直線の柱をタイルの中ほどに立てるので、
+    踏切のタイルで道路の中に立つ。直線の絵は 1 つで踏切を見分けられないので、どの直線でも way.json の pole_shift（m）だけ
+    軸に沿って画面の奥の側へずらす（pak256 #405）。返す関数は、描いた後に呼んで、差し替えが両方の軸に当たったことを確かめる。"""
+    scope = R.CAT_MAST_FILLS[0][1].__globals__
+    scope["_mast_spots"], hits = ami_way_hooks.shift_mast_spots(scope["_mast_spots"], SPEC["pole_shift"] / UNIT_M,
+                                                                scope["_VIEWER"])
+
+    def check():
+        if hits != {"x", "y"}:
+            raise SystemExit("[ami_way] 線路の架線の柱をずらす差し替えが直線に当たらない（AMI の柱の置き方が変わった）")
+    return check
+
+
 def canal_bank():
     """差し替え: sheetlib の canal の canal_build。AMI に岸の道が無いので、笠石の外からタイルの端までの帯を、地面の高さに足す。
     返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
@@ -283,7 +297,8 @@ def target(name):
         base = R.TRACK_PROFILES[catalog.profile("ami_rail_ballast")]
         wayobj_profile(name, catalog.profile("ami_rail_ballast"), datums=lowered(), groups=base["groups"] + ("catenary",),
                        cat_mast=True, wall_label="E")
-        return lambda: R.track_sheet(name)
+        check = shift_rail_poles() if SPEC.get("pole_shift") else None
+        return lambda: (R.track_sheet(name), check and check())
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))
         return tunnel(name, profile)
