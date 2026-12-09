@@ -46,6 +46,8 @@ with game.Game(env, "flat_512_left_v64", port, extra_paks=extra, drive="right", 
         if states.count(",") == 4 and states.replace("7,", "") == "":
             break
         time.sleep(3)
+    else:
+        raise SystemExit("列車が駅で止まらなかった（state 7 にならない）")
     s.sq("debug.set_game_speed(1); return 1")
     time.sleep(2)
     for tag, x, y, two in (("ew", 49, 40, True), ("ns", 70, 41, False), ("diag", 49, 63, False), ("slope", 89, 40, True)):

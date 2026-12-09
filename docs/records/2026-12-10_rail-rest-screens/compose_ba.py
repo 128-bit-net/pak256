@@ -14,7 +14,7 @@ W, H, BAR = 760, 440, 30
 CENTERS = {"": (896, 575), "_2x": (768, 512)}
 LABELS = {"": "等倍（拡大 3）", "_2x": "2 倍（拡大 0）"}
 CLIM = {"warm": "温暖", "snow": "雪"}
-FONT = ImageFont.truetype("C:/Windows/Fonts/meiryo.ttc", 18)
+FONT = ImageFont.truetype(os.environ.get("LABEL_FONT", "meiryo.ttc"), 18)  # 日本語が出る書体（既定は Windows の Meiryo）
 
 
 def panel(path, label):
