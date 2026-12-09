@@ -237,6 +237,10 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `tram` | 道路に重ねる路面軌道（下げずに描く） | なし |
     | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
     | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop` |
+    | `crossing` | 線路と道路の踏切 | `ways`（道路・線路の `way.json` を持つ物の名前 2 つ） |
+    | `canal_crossing` | 運河の跳ね橋 | `ways`（道路か線路と、運河の名前 2 つ） |
+
+    踏切は、`ways` の道のシートを読んで路面を写し、速さ（`speed[0]`・`speed[1]`）を `ways` の dat の `topspeed` から書く。寸法は `ways` の `dims` に、踏切の `dims` を重ねる。道の絵を描き直したら踏切も描き直す（古いままだと `test_ami_way.py` が止める。写した升は `<名前>.road_cells.txt`）。`dat` は `intro_year` だけ要る。
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier`・`road_pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`tram`・`tram_catenary`・`catenary` の `base` は `ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary` だけ（架線の `base` は dat の並びの手本）。`catenary` は線路と同じ下げ幅で描くので、`dims` の架線の高さ（`catenary.pole_base`・`pole_top`・`wire_z`・`messenger_z`）はレールの頭の高さ（`rail.top`）を足した値にする。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` のどれか。戸口の寸法は省ける（`dims` の `depot.<rail|road|canal|monorail|tram>.door_w`・`door_h`、m）。`monorail_elevated` の `base` は `ami_monorail_straddle_elev_center` だけ。直線と坂の門は、`profile` の `mono_gate_ends` でタイルの両端に置く（規格の置き方）。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
@@ -253,6 +257,9 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 縁石のある道路（地上の街の道路）の T 字・十字の角: 路面を組む `build_road` を包み、AMI の歩道の角を丸める仕組み（`RoadTile` の `corners`）に角を渡して、舗装を角の側へ広げて丸める（半径はタイルの半幅 - 縁石の外の端 = 4.2m。`round_curb_corners`。[#386](https://github.com/128-bit-net/pak256/issues/386)）。路側線は斜めを含むすべての絵で外す。角か斜めに当たらなければ描くときに止まる。
   - 街の道路の路側線: AMI に路側線を外す指定が無いので、上の差し替えで外す。`way.json` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
   - 車庫: 床に使う way のシートを半分に縮めた写し。
+  - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
+  - 踏切の遮断機と灯りの大きさ: 0.6 倍にする。踏板は道路の舗装の外 0.3m で切る（`ami_way_blender.crossing`・`trim_deck`）。
+  - 跳ね橋の床と欄干の寸法: 道路の半幅 9.6・線路の半幅 2.4・欄干の高さ 1.2（`ami_way_blender.canal_crossing`）。
   - 運河: 岸の道（笠石の外に沿う、地面の高さの帯。直線ではタイルの端まで。色は `BANK_RGB`）を `canal_build` に足す。AMI に岸の道は無い。
   - トンネル: 口の中の床を作る `box` を、穴の半幅と躯体の半幅の中ほどに収める（`tools/ami_way_hooks.py`。AMI はタイルの幅いっぱいに置く）。
   - トンネル: 口の躯体を坂の面より下で切る。奥の絵（`backimage`）は口の全体、手前の絵（`frontimage`）は車両の手前に描く所で、車両の通る空間（車庫の入口の寸法。線路 4.0×7.6、モノレール 3.0×7.0、道路 7.5×5.8）を基準に分ける（手前の絵を描く `render_cell`。手本は iss の `tunnel_rear`・`tunnel_surface`）。AMI の躯体は坂から突き出る四角い箱で、手前の絵は躯体の全部。車両より奥に見える穴の奥の壁と口の奥の側の柱は手前の絵から抜く（屋根は車両に重ならない所も手前の絵に残る）。坂の面より下は、どちらの絵にも描かない（描くと、口が長い箱になって坂から突き出た）。穴を通して見える奥の側の壁は、坂の面より下でも奥の絵に描く。道路の口はタイルの端まであって車両の空間より広いので、口の奥の側の柱の端は手前の絵に残る。線路とモノレールの口の躯体の幅は AMI と同じタイルいっぱいにする（`dims.json` に `tunnel.hood_half` を書かない。細くすると出入りする車体がはみ出す）。
@@ -291,7 +298,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - 車庫のほかのアイコンとカーソルは、描画が書く仮の絵のまま（AMI の `icons.py` は AMI のフォルダと名前に決め打ちで、流せない）。
 - 橋の手前の欄干は車両の前に描かない（AMI の橋の並びに手前の絵が無い）。
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は組まない。
-- 壁・基盤の way-object と、踏切は扱わない。
+- 壁・基盤の way-object は扱わない。踏切にアイコンは無く、跳ね橋の形は AMI のまま（遮断機は無い）。
 
 ## 配布の zip と CI
 

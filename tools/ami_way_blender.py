@@ -5,7 +5,7 @@
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
 描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・canal・monorail・monorail_elevated・monorail_tunnel・
-road_elevated・road_bridge・road_tunnel・road_pier・tram・tram_catenary・catenary）。
+road_elevated・road_bridge・road_tunnel・road_pier・tram・tram_catenary・catenary・crossing・canal_crossing）。
 way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
