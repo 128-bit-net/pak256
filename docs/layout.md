@@ -255,7 +255,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `road_pier` | 高架の道路の下に置く橋脚 | `pier_box` |
     | `tram` | 道路に重ねる路面軌道（下げずに描く） | なし |
     | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
-    | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop`・`pole_shift` |
+    | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop`・`pole_shift`（数か軸ごとの {"x", "y"}） |
     | `crossing` | 線路と道路の踏切 | `ways`（道路・線路の `way.json` があるフォルダ 2 つ。踏切の `way.json` からの相対パス） |
     | `canal_crossing` | 運河の跳ね橋 | `ways`（道路か線路と、運河のフォルダ 2 つ。同上） |
 
@@ -276,7 +276,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 高架のモノレールの門の梁の雪: AMI が描く（差し替えは要らない）。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
   - 路面軌道の架線の直線の柱の位置: 柱を決める関数を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_tram_poles`。[#331](https://github.com/128-bit-net/pak256/issues/331)）。AMI はタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ通る所で、柱が交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でもずらす。分岐の通り抜ける直線の柱と、行き止まりの柱も同じにずらす。ずらした先に線が無い行き止まり、曲がり、斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
-  - 線路の架線の直線の柱の位置: AMI の柱の一覧（`_mast_spots`）を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_rail_poles`・`ami_way_hooks.shift_mast_spots`。[#405](https://github.com/128-bit-net/pak256/issues/405)）。AMI は中ほどに立てるので、踏切のタイルで道路の中に立つ。ずらした先に線が無い柱と、曲がり・斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
+  - 線路の架線の直線の柱の位置: AMI の柱の一覧（`_mast_spots`）を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（軸ごとの `{"x": m, "y": m}`。今は x = −11.5（東西の直線は手前の端）、y = 11.5（南北の直線は奥の端）。正は画面の奥、負は手前）だけ軸に沿ってずらす（`ami_way_blender.shift_rail_poles`・`ami_way_hooks.shift_mast_spots`。[#405](https://github.com/128-bit-net/pak256/issues/405)）。手前の端へずらした軸は、柱が車両の手前になるので奥の絵（`backimage`）が空で、柱は手前の絵に入る。AMI は中ほどに立てるので、踏切のタイルで道路の中に立つ。ずらした先に線が無い柱と、曲がり・斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 道路（`ami_road_trunk` を手本にする地上と高架）の分岐の追加画像（1・2）: dat から外す（`ami_way.drop_forced_switches`。本体は隣り合う交差点でも追加画像を選ぶ）。
   - 車庫: 床に使う way のシートを半分に縮めた写し。
   - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
