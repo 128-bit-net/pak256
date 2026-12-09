@@ -92,8 +92,12 @@ def deck_curb():
     # AMI の assemble は舗装の端より外を、壁を含む全部の部品から削る。壁（欄干。床の端 12.0）は残し、舗装と縁石だけを削る
     inner = scope["assemble"].__globals__
     trim = inner["_trim_outside"]
-    inner["_trim_outside"] = lambda obs, tile, w: ([ob for ob in obs if ob.get("tall")]
-                                                   + trim([ob for ob in obs if not ob.get("tall")], tile, w))
+    def keep_walls(obs, tile, w):
+        trimmed.append(1)
+        return [ob for ob in obs if ob.get("tall")] + trim([ob for ob in obs if not ob.get("tall")], tile, w)
+
+    trimmed = []
+    inner["_trim_outside"] = keep_walls
 
     # 縁石の外の歩道に見えるのは床の基盤。歩道の面は、色を地上の歩道（本体の Sidewalk の地面）に、高さを路面と同じに合わせる（桁は変えない）。
     # 高さ: AMI は基盤の上面を ROAD_BASE_DROP だけ路面より下げる（路面の板と重ならないため）。規格は歩道の面を路面と同じ高さとするので、
@@ -101,10 +105,13 @@ def deck_curb():
     make_base = scope["build_base"]
     raise_by = scope["ROAD_BASE_DROP"] - DECK_BASE_DROP
 
+    based = []
+
     def snow_base(walls, paths, k, datum, slope, div, mat, *rest, **kw):
         if kw.get("name") == "elev_body":
             return make_base(walls, paths, k, datum, slope, div, mat, *rest, **kw)
-        base = make_base(walls, paths, k, datum, slope, div, SIDEWALK_SNOW if state["snow"] else SIDEWALK_SUMMER, *rest, **kw)
+        based.append(1)
+        base =make_base(walls, paths, k, datum, slope, div, SIDEWALK_SNOW if state["snow"] else SIDEWALK_SUMMER, *rest, **kw)
         for v in base.data.vertices:  # このあと AMI が ROAD_BASE_DROP だけ下げる
             v.co.z += raise_by
         return base
@@ -112,8 +119,8 @@ def deck_curb():
     scope["build_base"] = snow_base
 
     def check():
-        if not done:
-            raise SystemExit("[ami_way] 床の縁石の差し替えが当たらない（AMI の build_road の呼び方が変わった）")
+        if not (done and trimmed and based):
+            raise SystemExit("[ami_way] 床の縁石の差し替えが当たらない（AMI の build_road・_trim_outside・build_base の呼び方が変わった）")
 
     return check
 
@@ -227,7 +234,7 @@ DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位
 # (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
 SIDEWALK_SUMMER = ("deck_sidewalk", (0.40, 0.40, 0.40))
 SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.97, 1.0, 1.0))
-DECK_MARGIN_M = 0.3 # 踏板が道路の舗装の外へ出る長さ（片側。m）
+DECK_MARGIN_M = 0.3  #踏板が道路の舗装の外へ出る長さ（片側。m）
 
 
 def crossing(name):
@@ -299,9 +306,8 @@ def target(name):
         road_profile(name)
         return lambda: R.road_sheet(name)
     if kind in ("road_elevated", "road_bridge"):
-        # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、基盤は舗装と同じコンクリートにする（桁は青いまま）
-        extra = {"base_mat": R._M_BASE} if kind == "road_bridge" and SPEC.get("deck_curb") else {}
-        road_profile(name, front_row=4, **extra)
+        # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、deck_curb の snow_base が歩道の色にする（桁は青いまま）
+        road_profile(name, front_row=4)
         check = deck_curb() if SPEC.get("deck_curb") else None
         return lambda: (R.road_sheet(name), check and check())
     if kind == "road_tunnel":
