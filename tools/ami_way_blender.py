@@ -68,6 +68,36 @@ def road_profile(name, **extra):
     return profile
 
 
+def deck_curb():
+    """差し替え: 高架・橋の道路の床に、舗装の端の縁石と歩道を描く（pak256 #423。規格は site/spec/elevated.md の「断面」: 縁石 8.8〜9.0、
+    縁石の外 9.0〜12.0 が歩道）。AMI の paved_edge・road_curb は壁の無い地上の道路だけで、壁のある描き分け（高架・橋）の
+    profile に書くと road_sheet が止めるので、描き分けには書かず、sheetlib の build_road を包んで、組み立てるときだけ足す。
+    舗装の外は削られ、床の基盤の板が歩道に見える。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    scope = R.road_sheet.__globals__
+    build = scope["build_road"]
+    done = []
+
+    def with_curb(*args, **kw):
+        prof = kw.get("prof")
+        if prof is not None:
+            kw["prof"] = dict(prof, paved_edge=True, road_curb=True)
+            done.append(1)
+        return build(*args, **kw)
+
+    scope["build_road"] = with_curb
+    # AMI の assemble は舗装の端より外を、壁を含む全部の部品から削る。壁（欄干。床の端 12.0）は残し、舗装と縁石だけを削る
+    inner = scope["assemble"].__globals__
+    trim = inner["_trim_outside"]
+    inner["_trim_outside"] = lambda obs, tile, w: ([ob for ob in obs if ob.get("tall")]
+                                                   + trim([ob for ob in obs if not ob.get("tall")], tile, w))
+
+    def check():
+        if not done:
+            raise SystemExit("[ami_way] 床の縁石の差し替えが当たらない（AMI の build_road の呼び方が変わった）")
+
+    return check
+
+
 def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
     return lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
@@ -243,12 +273,12 @@ def target(name):
     if kind == "road":
         road_profile(name)
         return lambda: R.road_sheet(name)
-    if kind == "road_elevated":
-        road_profile(name, front_row=4)
-        return lambda: R.road_sheet(name)
-    if kind == "road_bridge":
-        road_profile(name, front_row=4)
-        return lambda: R.road_sheet(name)
+    if kind in ("road_elevated", "road_bridge"):
+        # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、基盤は舗装と同じコンクリートにする（桁は青いまま）
+        extra = {"base_mat": R._M_BASE} if kind == "road_bridge" and SPEC.get("deck_curb") else {}
+        road_profile(name, front_row=4, **extra)
+        check = deck_curb() if SPEC.get("deck_curb") else None
+        return lambda: (R.road_sheet(name), check and check())
     if kind == "road_tunnel":
         profile = road_profile(name)
         return lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind))

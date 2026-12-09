@@ -86,6 +86,8 @@ def load_spec(path):
     if kind not in KINDS:
         die(f"{path}: kind は {'・'.join(KINDS)}")
     required, optional = {"base", "dat"} | set(KINDS[kind]), {"kind", "profile", "dims"}
+    if kind in ("road_elevated", "road_bridge"):
+        optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
