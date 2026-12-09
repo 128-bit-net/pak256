@@ -80,6 +80,11 @@ def shift_tram_poles(supports, shift, viewer):
     return wrapped, hits
 
 
+def to_ami_units(shift, unit_m):
+    """way.json の pole_shift（m。数か、軸ごとの {"x": …, "y": …}）を AMI の単位（1 単位が unit_m m）にする。形は変えない。"""
+    return {k: v / unit_m for k, v in shift.items()} if isinstance(shift, dict) else shift / unit_m
+
+
 def shift_mast_spots(spots, shift, viewer):
     """線路の架線の片側の柱の一覧を作る関数（AMI の _mast_spots。(経路の上の点, 経路の向き, 柱の側) の並び）を包み、
     軸に沿う直線の柱を、画面の奥の向きへ shift（AMI の単位）ずらす（pak256 #405。路面軌道の shift_tram_poles と同じ決め方）。

@@ -237,7 +237,12 @@ def halve_sheet(dat, out):
 
 
 def icon_deps(name, found):
-    """name のアイコンとカーソルを作るときに、絵を読むほかの物の名前（トンネルは中の way、架線は下に敷く道）。"""
+    """name のアイコンとカーソルを作るときに、絵を読むほかの物の名前（トンネルは中の way、架線は下に敷く道）。
+    下に敷く道は、今の icons_config.json の範囲（under を持つ組が match だけの 2 件）で、AMI の icons_config.Config.resolve の
+    under と同じ答えになる。resolve は後の組が勝ち、dat の条件も見るが、ここは合う組の under を全部集め、dat の条件は見ない
+    （under を持つ組を足すときは、この関数も合わせる。同じ答えを保つテストは無い）。
+    resolve は AMI の取り出しと全部の dat の読み込みが先に要るが、これは描く物を選ぶ段階（render_order・done_state）でも
+    呼ぶので、AMI の口は使わない（#411 で確かめた。AMI_COMMIT を上げるとき resolve の under の決め方が変わっていないか見る）。"""
     if name in NO_ICONS:
         return []
     spec = load_spec(found[name])
@@ -289,9 +294,10 @@ def draw_icons(ami, env, blender, name, found, sheet):
 
 
 def check_icons_log(text, name, log):
-    """icons.py は読むシートが無くても終了コード 0 なので、書いた行があり、飛ばした行が無いことを見る。"""
+    """icons.py は読むシートが無くても終了コード 0 なので、書いた行があり、飛ばした行が無いことを見る。
+    飛ばした行の判定は build_ami256.parse_icons_missing と同じ物を使う（#411。2 か所で持たない）。"""
     lines = [line for line in text.splitlines() if line.startswith("[icon]")]
-    if any("シートが無い" in line for line in lines) or f"[icon] wrote {name}.png" not in lines:
+    if build_ami256.parse_icons_missing(text) is not None or f"[icon] wrote {name}.png" not in lines:
         die(f"{name} のアイコンを書けない（ログ {log}）")
 
 

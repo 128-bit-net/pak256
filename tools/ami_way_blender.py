@@ -114,8 +114,7 @@ def shift_rail_poles():
     踏切のタイルで道路の中に立つ。直線の絵は 1 つで踏切を見分けられないので、どの直線でも way.json の pole_shift（m）だけ
     軸に沿って画面の奥の側へずらす（pak256 #405）。返す関数は、描いた後に呼んで、差し替えが両方の軸に当たったことを確かめる。"""
     scope = R.CAT_MAST_FILLS[0][1].__globals__
-    shift = SPEC["pole_shift"]
-    shift = {k: v / UNIT_M for k, v in shift.items()} if isinstance(shift, dict) else shift / UNIT_M
+    shift = ami_way_hooks.to_ami_units(SPEC["pole_shift"], UNIT_M)
     scope["_mast_spots"], hits = ami_way_hooks.shift_mast_spots(scope["_mast_spots"], shift, scope["_VIEWER"])
 
     def check():
