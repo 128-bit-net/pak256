@@ -98,7 +98,7 @@ def shift_mast_spots(spots, shift, viewer):
                 moved = p + d * (amount * away)
                 if on_paths(paths, moved):
                     p = moved
-                    hits.add("x" if abs(d.x) > abs(d.y) else "y")
+                    hits.add(axis)
             out.append((p, d, n))
         return out
 
