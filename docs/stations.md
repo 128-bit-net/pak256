@@ -52,8 +52,11 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
 | `pak256_monorail_station` | `building` | `stop` | `monorail_track` | 旅客（`enables_pax`） | モノレールの駅 / Monorail Station |
+| `pak256_monorail_station_elev` | `building` | `stop` | `monorail_track` | 旅客（`enables_pax`） | 高架のモノレールの駅 / Elevated Monorail Station |
 
 - 値: `level` 4（下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。車両は `length=9` なので、1 両なら 1 タイル、2〜3 両なら 2 タイル並べる。
+
+- **高架の駅**（`pak256_monorail_station_elev`、[#424](https://github.com/128-bit-net/pak256/issues/424)）: 本体は駅の絵を高架かどうかで替えられないので、高架専用の駅を別の物にした（判断 173）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮くので、前の絵に、ホームの四隅の脚（1 辺 0.9m）を描き、タイルの両端の門（`infra/monorail/pak256_monorail_track_elev`）の梁の上に立てる（判断 178・181）。脚の下端は桁の下面（地面から 8.40m）、上端はホームの上面 2.4m（床板が覆う）。値の出どころは[記録](records/2026-12-09_gate-station.md#数値の出どころ)の表。手前の角の脚はセルの下端を越えるので、絵を `ELEV_SHIFT` px 上へずらして描き、dat の画像の指定の `,0,<yoff>` で戻す。後ろの絵は無い。地上の駅は変えない。
 
 ## `level` の決め方
 

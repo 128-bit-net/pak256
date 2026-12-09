@@ -207,6 +207,50 @@ def canal_bank():
     return check
 
 
+def mono_gate_edges():
+    """差し替え: 高架のモノレールの門を立てる所を決める AMI の _gate_frames と、門の部品の一覧 monorail_gate_fills。
+    AMI は直線だけを両端に置き、曲がり・丁字・十字は中央や辺の 1 つに置くので、隣のタイルの門と重なったり、細い門が近くに並んだり
+    する（#333・PR 391 の残り）。桁が出入りする辺ごとに 1 つ（辺から脚の太さの半分内側）にする。行き止まりは、桁を閉じた側の
+    タイルの端まで延ばし（way.json の profile の end_from_edge = 0）、直線と同じく両端に置く。門は最大 4 つ（十字）。
+    返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    parts = sys.modules[R.track_sheet.__globals__["monorail_gate_fills"].__module__].__dict__
+    sheetlib = R.track_sheet.__globals__
+    original, supports = parts["_gate_frames"], parts["_supports"]
+    half, post = parts["TILE"] / 2, parts["MONO_GATE_POST"]
+    hits = []
+
+    def frames(paths, ends=False):
+        found = supports(paths)
+        edges = [(q, o) for q, o in found if abs(abs(q.dot(o)) - half) < 0.01]
+        if edges:
+            hits.append(len(edges))
+            return ami_way_hooks.edge_gate_frames(edges, post)
+        return original(paths, ends)
+
+    def fills(z_beam=None, ends=False):
+        if z_beam is None:
+            z_beam = parts["MONO_BEAM_TOP"] - parts["MONO_ELEV_BEAM_D"]
+
+        def maker(i):
+            def make(paths):
+                found = frames(paths, True)
+                if i >= len(found):
+                    return None
+                geo = parts["_gate_geometry"](*found[i], z_beam)
+                return lambda path, k: geo
+            return make
+        return tuple((parts["Part"]("mono_gate_pier", "rail", "gauge", parts["_M_MONO_PIER"], None), maker(i)) for i in range(4))
+
+    sheetlib["monorail_gate_fills"] = fills
+
+    def check():
+        # 辺が 1 つだけの呼び出しは、行き止まりの桁がタイルの端まで届いていない印（way.json の end_from_edge が効いていない）
+        if max(hits, default=0) < 4 or 1 in hits:
+            raise SystemExit("[ami_way] 高架のモノレールの門の差し替えが当たらない（十字の 4 つが出ない、または行き止まりの桁が端まで届かない。AMI の置き方が変わった）")
+
+    return check
+
+
 def way_specs():
     """踏切が交わる 2 つの道の [(名前, way.json の中身)]。"""
     found = []
@@ -342,7 +386,11 @@ def target(name):
             check()
 
         return draw_canal
-    if kind in ("monorail", "monorail_elevated"):
+    if kind == "monorail_elevated":
+        copy_track_profile(name, SPEC["base"])
+        check = mono_gate_edges()
+        return lambda: (R.track_sheet(name), check())
+    if kind == "monorail":
         copy_track_profile(name, SPEC["base"])
         return lambda: R.track_sheet(name)
     if kind == "tram":

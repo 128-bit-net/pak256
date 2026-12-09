@@ -43,6 +43,18 @@ def road_stop_script():
     return mod
 
 
+def monorail_stop_script():
+    """モノレールの駅を描くスクリプト（高架の駅の絵のずらし ELEV_SHIFT の持ち主）。"""
+    path = os.path.join(ROOT, "objects", "station", "monorail_stops", "draw_stops.py")
+    spec = importlib.util.spec_from_file_location("monorail_draw_stops", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+ELEV_SHIFT = monorail_stop_script().ELEV_SHIFT
+
+
 class StationTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(stops()), "停留所の表が見つからない")
@@ -78,8 +90,10 @@ class StationTest(unittest.TestCase):
                     self.assertEqual(sorted(d[key]), list(range(LAYOUTS)), f"{p}: {key} の向きが 8 通りにならない")
                     for i in range(LAYOUTS):
                         n = names(d[key][i])
-                        self.assertEqual(n, [f"{os.path.basename(p)[:-5]}.{row}.{i}"], f"{p}: {key}[{i}] の絵")
-                        self.assertTrue(has_art(row, i), f"{sheet}: {row} 行 {i} 列が空")
+                        elev = "elev" in os.path.basename(p)
+                        want = f"{os.path.basename(p)[:-5]}.{row}.{i}" + (f",0,{ELEV_SHIFT}" if elev else "")  # 高架の駅だけ、絵を上へずらした分の戻し（yoff）が付く
+                        self.assertEqual(n, [want], f"{p}: {key}[{i}] の絵")
+                        self.assertTrue(has_art(row, i) or (row == 0 and "elev" in p), f"{sheet}: {row} 行 {i} 列が空")  # 高架の駅の後ろの絵は無い
                 self.assertEqual(str(d["icon"]).lstrip("> "), f"{os.path.basename(p)[:-5]}.2.0", f"{p}: icon")
                 self.assertTrue(has_art(2, 0), f"{sheet}: 道具の絵が空")
 
@@ -202,7 +216,7 @@ class LevelTest(unittest.TestCase):
 
     # quay の表の 6 はゲームでは 5（makeobj が type=dock の level を 1 引く）。桟橋の 5 にそろえて書き直さない
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
-              "monorail_station": 4, "pier": 5, "quay": 6, "canal_wharf": 2}
+              "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2}
 
     def test_levels(self):
         found = {}

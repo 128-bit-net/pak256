@@ -7,6 +7,7 @@
     python -X utf8 objects/station/monorail_stops/draw_stops.py
 """
 import importlib.util
+import math
 import os
 import sys
 
@@ -36,6 +37,11 @@ def station_front(cv, axis, s, n):
     """前の絵: 手前の柱、ホームの床板、屋根。"""
     for a in (0.08, 0.5, 0.92):
         rs.box_a_c(cv, axis, a - 0.015, a + 0.015, NEAR[1] - 0.05, NEAR[1] - 0.02, 0, PLATFORM_Z - DECK_M, rs.POST, rs.POST)
+    station_front_deck(cv, axis, s, n)
+
+
+def station_front_deck(cv, axis, s, n):
+    """前の絵の、ホームの床板と屋根（地上の駅と高架の駅で同じ）。"""
     a0 = 0.05 if n else 0.0
     a1 = 0.95 if s else 1.0
     z0 = PLATFORM_Z - DECK_M
@@ -53,11 +59,55 @@ def station_front(cv, axis, s, n):
     rs.box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, PLATFORM_Z, PLATFORM_Z + 3.2, rs.POST, rs.SIGN)
 
 
+# 高架の駅（#424）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮く。そこで、ホームの四隅に脚を立て、タイルの両端の門
+# （infra の pak256_monorail_track_elev の mono_gate_ends）の梁の上面から、ホームの床板まで支える。値はすべて規格と AMI の定数から導く（出どころは
+# 記録 docs/records/2026-12-09_gate-station.md の表）。
+TILE_M = 26.4  # タイルの 1 辺（規格 scale.md）
+LEG_M = 0.9  # 脚の 1 辺（門の脚と同じ。canal-monorail-depot.md「門型の脚（1 辺 0.9）」）
+LEG_A = LEG_M / TILE_M
+ELEV_HEIGHT_M = 10.78  # 高架の高さ（2 段。elevated.md）
+GIRDER_BOTTOM_M = 8.40  # 桁の下面（地面から。canal-monorail-depot.md）。門の梁はこの高さの下に付く
+LEG_BOTTOM = GIRDER_BOTTOM_M - ELEV_HEIGHT_M  # 脚の下端（道の高さから）。門の梁の上面（AMI の MONO_ARM_EMBED の 0.1 だけ上）へ、その分食い込む
+LEG_TOP = PLATFORM_Z  # 脚の上端。床板（PLATFORM_Z - DECK_M〜PLATFORM_Z）の中まで立てる（床板が上から覆う）
+# 手前の角（a = 1・c = NEAR[1]）の脚の下端は、セルの下端（256px）を越える。越える分だけ絵を上へずらして描き、dat の画像の指定（yoff）で戻す
+ELEV_SHIFT = math.ceil(rs.db.P(1.0, NEAR[1], LEG_BOTTOM)[1] - rs.db.CELL)
+
+
+def _shifted(fn):
+    """描く間だけ、画面の y を ELEV_SHIFT px 上へずらす（rs.db.P を差し替える）。"""
+    def run(cv, axis, s, n):
+        orig = rs.db.P
+        rs.db.P = lambda u, v, zm: (orig(u, v, zm)[0], orig(u, v, zm)[1] - ELEV_SHIFT)
+        try:
+            fn(cv, axis, s, n)
+        finally:
+            rs.db.P = orig
+    return run
+
+
+def elev_station_back(cv, axis, s, n):
+    """後ろの絵: 無し（脚はすべて車両の手前）。"""
+
+
+@_shifted
+def elev_station_front(cv, axis, s, n):
+    """前の絵: ホームの四隅の脚（門の梁の上に立つ）、ホームの床板、屋根。脚はタイルの両端の 0.9m（門と同じ範囲）に置く。"""
+    for a0, a1 in ((0.0, LEG_A), (1.0 - LEG_A, 1.0)):
+        for c0, c1 in ((NEAR[0], NEAR[0] + LEG_A), (NEAR[1] - LEG_A, NEAR[1])):
+            rs.box_a_c(cv, axis, a0, a1, c0, c1, LEG_BOTTOM, LEG_TOP, rs.POST, rs.POST)
+    station_front_deck(cv, axis, s, n)
+
+
 STOPS = {
     "monorail_station": dict(
         name="pak256_monorail_station", back=station_back, front=station_front,
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
         note="モノレールの駅（旅客）。跨座式の桁の脇の、高さ 2.4m の柱の上のホームと屋根",
+    ),
+    "monorail_station_elev": dict(
+        name="pak256_monorail_station_elev", back=elev_station_back, front=elev_station_front,
+        dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
+        note="高架のモノレールの駅（旅客）。ホームの四隅の脚が、タイルの両端の門の梁の上に立つ",
     ),
 }
 
@@ -65,6 +115,10 @@ STOPS = {
 def table(key, stop):
     """表の全文。線路の駅の道具の表の頭の説明を、この道具のものに替える。"""
     text = rs.table(key, stop)
+    if stop is STOPS["monorail_station_elev"]:  # 絵を上へずらした分（ELEV_SHIFT）を、画像の指定で下げて戻す
+        for row in (0, 1):
+            for i in range(rs.LAYOUTS):
+                text = text.replace(f": {key}.{row}.{i}}}", f': "{key}.{row}.{i},0,{ELEV_SHIFT}"}}')
     return text.replace("# 駅（絵は簡単な物。docs/stations.md）", "# モノレールの駅（絵は簡単な物。docs/stations.md）", 1)
 
 

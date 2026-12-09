@@ -121,6 +121,13 @@ def shift_tram_poles(supports, shift, viewer):
     return wrapped, hits
 
 
+def edge_gate_frames(edges, post):
+    """高架のモノレールの門（AMI の _gate_frames）を立てる所を、桁が出入りする辺ごとに 1 つにする（pak256 #424）。
+    edges は (辺の中点, 桁に沿う外向きの向き) の並び。門は辺から脚の太さ（post）の半分だけ内側（隣のタイルの門と背中合わせ）。
+    直線だけでなく曲がり・丁字・十字も同じ置き方にして、タイルの境の門が重なったり、曲がりの中に斜めの門が立ったりしないようにする。"""
+    return [(q - o * (post / 2), o) for q, o in edges]
+
+
 def to_ami_units(shift, unit_m):
     """way.json の pole_shift（m。数か、軸ごとの {"x": …, "y": …}）を AMI の単位（1 単位が unit_m m）にする。形は変えない。"""
     return {k: v / unit_m for k, v in shift.items()} if isinstance(shift, dict) else shift / unit_m

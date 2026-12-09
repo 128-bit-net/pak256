@@ -259,6 +259,7 @@ class CommittedTest(unittest.TestCase):
             if kind == "monorail_elevated":
                 self.assertIs(profile.get("mono_gate"), True, name)
                 self.assertIs(profile.get("mono_gate_ends"), True, name)
+                self.assertEqual(profile.get("end_from_edge"), 0, name)  # 行き止まりの桁はタイルの端まで（直線と同じ両端の門）
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
@@ -266,7 +267,7 @@ class CommittedTest(unittest.TestCase):
         path = ami_way.specs()["pak256_monorail_track_elev"]
         with Image.open(os.path.join(os.path.dirname(path), "pak256_monorail_track_elev.png")) as im:
             sheet = im.convert("RGB")
-        summer, snow = (sheet.getpixel((151, row * ami_way.CELL_SIZE + 268)) for row in (2, 6))
+        summer, snow = (sheet.getpixel((254, row * ami_way.CELL_SIZE + 206)) for row in (2, 6))
         self.assertGreater(min(snow), 195, snow)
         self.assertLess(max(summer), 185, summer)
 
@@ -669,7 +670,9 @@ class HooksTest(unittest.TestCase):
         for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
                      'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
-                     'if kind in ("monorail", "monorail_elevated"):\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
+                     'if kind == "monorail":\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
+                     'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        check = mono_gate_edges()\n        return lambda: (R.track_sheet(name), check())',
+                     'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4 or 1 in hits:',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
@@ -733,8 +736,20 @@ class Vec(tuple):
     def __add__(s, o):
         return Vec((s[0] + o[0], s[1] + o[1]))
 
+    def __sub__(s, o):
+        return Vec((s[0] - o[0], s[1] - o[1]))
+
     def __mul__(s, k):
         return Vec((s[0] * k, s[1] * k))
+
+
+class EdgeGateFramesTest(unittest.TestCase):
+    """曲がり・丁字・十字の門は、桁が出入りする辺ごとに、辺から脚の太さの半分だけ内に置く（#424）。"""
+
+    def test_one_gate_per_edge_inset_by_half_the_post(self):
+        edges = [(Vec((0, 13.0)), Vec((0, 1))), (Vec((13.0, 0)), Vec((1, 0)))]
+        frames = ami_way_hooks.edge_gate_frames(edges, 0.5)
+        self.assertEqual([(tuple(c), tuple(o)) for c, o in frames], [((0, 12.75), (0, 1)), ((12.75, 0), (1, 0))])
 
 
 class DiagonalPoleTest(unittest.TestCase):
