@@ -156,7 +156,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入・費用・利益（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない（Pillow が要る） |
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
-| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」） |
+| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `page_shot.py` | 組んだサイトのページ全体を PNG にする道具（Edge の headless。[「サイトのページ全体を撮る」](#サイトのページ全体を撮る)。Windows だけ） |
