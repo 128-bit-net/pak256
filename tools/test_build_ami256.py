@@ -44,6 +44,16 @@ class SettingsTest(unittest.TestCase):
             self.assertIn((name,), B.CHECKS_PARTIAL)
         self.assertNotIn("ami_rail_old", B.PAKS)
 
+    def test_icons_check_is_split_into_all_shards_and_cross(self):
+        """check_icons.py は --shard 1/n … n/n と --cross を全部流してはじめて全部を検査したことになる（AMI #591）。1 本のままは入れない。"""
+        icons = [c for c in B.CHECKS_FULL if c[0] == "check_icons.py"]
+        n = B.ICONS_SHARDS
+        self.assertGreaterEqual(n, 2)
+        self.assertEqual(icons, [("check_icons.py", "--shard", f"{i}/{n}") for i in range(1, n + 1)] + [("check_icons.py", "--cross")])
+        self.assertNotIn(("check_icons.py",), B.CHECKS_FULL)
+        # 試しの組み（一部の対象だけ）は、絵の無い物を飛ばす 1 本のまま
+        self.assertIn(("check_icons.py",), B.CHECKS_PARTIAL)
+
     def test_checks_include_texts(self):
         for checks in (B.CHECKS_FULL, B.CHECKS_PARTIAL):
             self.assertIn(("check_texts.py",), checks)
