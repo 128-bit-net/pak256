@@ -196,7 +196,10 @@ def ami_dat_text(ami, env, base, kind="road"):
             "else:\n"
             # 両側通行の道路（ami_road_trunk の地上と高架）は分岐の追加画像（1・2）を dat に書かない。本体は隣り合う交差点でこれを
             # 自動で選び、AMI の絵では T 字の本線の線が通り、十字の腕が欠け、高架は欄干が枝をふさぐ。外すと本体は通常の分岐の絵を使う
-            "    if b.startswith('ami_road_trunk') and kind in ('road', 'elevated'): ami_dat.ROAD_SWITCH_IMAGES = False\n"
+            # AMI が定数の名前を変えると、代入が黙って効かなくなるので、名前があることを確かめる
+            "    if b.startswith('ami_road_trunk') and kind in ('road', 'elevated'):\n"
+            "        assert hasattr(ami_dat, 'ROAD_SWITCH_IMAGES'), 'AMI の ami_dat に ROAD_SWITCH_IMAGES が無い'\n"
+            "        ami_dat.ROAD_SWITCH_IMAGES = False\n"
             "    text = ami_dat.dat_text(b, b, front=True if kind == 'elevated' else None)\n"
             "sys.stdout.buffer.write(text.encode())")
     # 道路の高架などの dat は、同じ名前の線路の kind と同じ関数で作る

@@ -767,7 +767,7 @@ class DiagonalPoleTest(unittest.TestCase):
         cross = [[Vec((-5, 0)), Vec((5, 0))], [Vec((0, -5)), Vec((0, 5))]]
         got = [tuple(s[0]) for s in wrapped(cross)]
         self.assertEqual(hits, {"x", "y"})
-        self.assertEqual([abs(v) for v in got[0]] + [abs(v) for v in got[1]], [4, 0, 0, 3])
+        self.assertEqual(got, [(4, 0), (0, 3)])  # 実際の向き（VIEWER から見て x は +、y は +）
 
     def test_pole_shift_units(self):
         """way.json の pole_shift（m）は AMI の単位（1 単位が unit_m m）にする。数は数、軸ごとの形は軸ごと。"""
@@ -951,6 +951,7 @@ class RenderTest(IconFixture):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertIn("return sheet, row, col, int(x), int(y), WAY_CELL_PX", text)
+        self.assertIn("WAY_CELL_PX = 512 ", text)  # 256 版の描く大きさ（AMI の ref の 6 つ目。256 の倍数で CELL の約数）
 
     def test_crossing_copies_ways_and_stamp_and_has_no_icons(self):
         folder = self.thing("pak256_crossing_x", {"kind": "crossing", "ways": ["../a", "../b"]})
@@ -985,7 +986,8 @@ class ForcedSwitchTest(unittest.TestCase):
         with mock.patch.object(ami_way.build_ami256, "run", fake_run):
             ami_way.ami_dat_text("ami", {}, "ami_road_trunk", "road")
         code = calls[0][4]
-        self.assertIn("b.startswith('ami_road_trunk') and kind in ('road', 'elevated'): ami_dat.ROAD_SWITCH_IMAGES = False", code)
+        self.assertIn("b.startswith('ami_road_trunk') and kind in ('road', 'elevated'):", code)
+        self.assertIn("ami_dat.ROAD_SWITCH_IMAGES = False", code)
 
 
 @unittest.skipUnless(Image, "Pillow が無い")

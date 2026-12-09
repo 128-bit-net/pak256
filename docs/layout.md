@@ -254,7 +254,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `road_tunnel` | 道路のトンネル（`base` は `_tunnel` で終わる名前） | `profile` |
     | `road_pier` | 高架の道路の下に置く橋脚 | `pier_box` |
     | `tram` | 道路に重ねる路面軌道（下げずに描く） | なし |
-    | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
+    | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift`（数か軸ごとの {"x", "y"}） |
     | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop`・`pole_shift`（数か軸ごとの {"x", "y"}） |
     | `crossing` | 線路と道路の踏切 | `ways`（道路・線路の `way.json` があるフォルダ 2 つ。踏切の `way.json` からの相対パス） |
     | `canal_crossing` | 運河の跳ね橋 | `ways`（道路か線路と、運河のフォルダ 2 つ。同上） |
