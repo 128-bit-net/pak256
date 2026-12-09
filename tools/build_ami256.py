@@ -73,7 +73,7 @@ PAKS = ("ami_rail", "ami_road", "ami_tram", "ami_extra", "ami_monorail", "ami_ma
 STEPS = ("dat", "render", "icons", "check", "build", "release")
 # 子に渡さない環境変数（残っていると、絵の無い物を黙って飛ばしたり、別のモードで描いたりする）
 SCRUB = ("BUILD_SKIP_MISSING", "CHECK_SKIP_MISSING", "CHECK_256_FULL", "SHEET_LAYOUT", "SHEET_ONLY", "AMI_ROUND", "AMI_FAMILY", "AMI_SURFACE", "SHEET_DIMS")
-# check_icons.py は 256 の全部で 1 本が約 850 秒（15 分に近い）なので、AMI の口（#591）で分けて流す。
+# check_icons.py は 256 の全部で 1 本が約 830 秒（15 分に近い）なので、AMI の口（#591）で分けて流す。
 # --shard 1/n … n/n と --cross を全部流してはじめて、1 本で流したのと同じ検査になる（--cross は全体にまたがる検査: 背景色の組・
 # dat に無い物の控えの行・飛ばした物の数。AMI の tools/sheetlib-api.md）。n は 1 本が 15 分に収まるように決める（docs/layout.md）
 ICONS_SHARDS = 4
