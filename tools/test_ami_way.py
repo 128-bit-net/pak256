@@ -942,16 +942,16 @@ class RenderTest(IconFixture):
         self.assertEqual(self.read(folder, "pak256_road_trial.png"), b"new")
         self.assertEqual([c[0] for c in self.calls], ["blender"])
 
-    def test_depot_floor_is_passed_at_the_drawing_size(self):
-        """車庫の床の way は縮めずに渡す（AMI の depot_sheet の ref の 6 つ目にセルの画素数を入れる）。"""
+    def test_depot_has_no_floor_in_the_back_picture(self):
+        """車庫は奥の絵に床を描かない（判断 163）。AMI の _depot_layer を差し替え、当たったことを描いた後に確かめる。"""
         self.thing("pak256_rail_depot", {"kind": "depot", "floor": "floor.png"})
         self.render("pak256_rail_depot")
         self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
         self.assertFalse(os.path.exists(os.path.join(self.out("pak256_rail_depot"), "floor_half.png")))
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        self.assertIn("return sheet, row, col, int(x), int(y), WAY_CELL_PX", text)
-        self.assertIn("WAY_CELL_PX = 512 ", text)  # 256 版の描く大きさ（AMI の ref の 6 つ目。256 の倍数で CELL の約数）
+        self.assertIn('scope["_depot_layer"] = no_floor', text)
+        self.assertIn("if len(done) < 4:", text)  # 4 つの向き全部に当たる
 
     def test_crossing_copies_ways_and_stamp_and_has_no_icons(self):
         folder = self.thing("pak256_crossing_x", {"kind": "crossing", "ways": ["../a", "../b"]})

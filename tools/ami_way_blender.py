@@ -29,7 +29,6 @@ from sheet_dims import UNIT_M  # noqa: E402  AMI の描く道具の 1 単位（m
 R, catalog = render.R, render.catalog
 BANK_RGB = ((0.24, 0.21, 0.16), (0.32, 0.28, 0.21))  # 運河の岸の道（踏み固めた土）の色の幅
 BANK_T = 0.005  # 岸の道の厚み（描く単位。地面の holdout の上に出すだけ）
-WAY_CELL_PX = 512  # pak256 の way のシートのセル（256 版の描く大きさ）。車庫の床の ref の 6 つ目
 
 
 def lowered():
@@ -310,21 +309,32 @@ def target(name):
 
 
 def depot(name):
-    """車庫。戸口の奥の床は、pak256 の線路のシート（way.json の floor）の行き止まりの絵から抜く。
-    way のシートは描く大きさ（512px のセル）なので、AMI の depot_sheet の ref の 6 つ目（セルの画素数）に渡す。"""
-    dat = os.path.normpath(os.path.join(os.path.dirname(HERE_SPEC), SPEC["floor"]))
-    sheet = os.path.splitext(dat)[0] + ".png"
-    with open(dat, encoding="utf-8") as f:
-        keys = dict(line.split("=", 1) for line in f.read().splitlines() if "=" in line and not line.startswith("#"))
+    """車庫。奥の絵に床は描かず、壁だけにする（判断 163。床を描くと、OTRP が道 → 車庫の順に描くので線路の上に重なり、
+    ほかのアドオンの道と合わなくなる）。差し替え: depot の _depot_layer。AMI の depot_sheet に床を描かない口は無い
+    （#410 の PR の本文に依頼の案を書いた）。床を描かないので、depot_sheet の引数の way（床から抜く下の絵）は呼ばれない。"""
+    scope = R.depot_sheet.__globals__
+    layer = scope["_depot_layer"]
+    done = []
+
+    def no_floor(tag, layout):
+        if tag == "floor":
+            done.append(layout)
+            return None
+        return layer(tag, layout)
+
+    scope["_depot_layer"] = no_floor
 
     def way(layout, snow):
-        d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
-        ref, x, y = (keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]).split(",")
-        row, col = (int(v) for v in ref.split(".")[1:])
-        return sheet, row, col, int(x), int(y), WAY_CELL_PX
+        raise SystemExit("[ami_way] 車庫の床を描かないのに、床から抜く下の絵が呼ばれた（AMI の depot の作りが変わった）")
 
     kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")  # 戸口の寸法は dims の depot.<種類>.door_w・door_h
-    return lambda: R.depot_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
+
+    def draw():
+        R.depot_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
+        if len(done) < 4:
+            raise SystemExit("[ami_way] 車庫の床を描かない差し替えが当たらない（AMI の depot の作りが変わった）")
+
+    return draw
 
 
 def main():
