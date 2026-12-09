@@ -192,6 +192,25 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 - **CI の `redraw` ジョブで `--content` 付きで流す**（[#262](https://github.com/128-bit-net/pak256/issues/262)）。`build` とは別のジョブで、zip を作る流れには関わらない（`release` は `build` と `test` だけを待つので、`redraw` が落ちても Release の下書きは作られる）。落ちたら、ログの「変わった・増えた・消えた」の行が違うファイル。描くスクリプトを直したなら、手元で `python -X utf8 tools/redraw_check.py` を流して絵・表・dat・音を描き直し、コミットする。
 - サイトの図（`site/figures/draw_spec_figures.py`）は流さない（pak に入らず、文字の画素が環境の書体で変わる）。
 
+## 自前のインフラを描き直して差を確かめる
+
+```
+python -X utf8 tools/redraw_check.py --infra --kind road,road_elevated,road_bridge,road_tunnel,road_pier
+python -X utf8 tools/redraw_check.py --infra --kind track,elevated,bridge,tunnel,pier,catenary
+python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elevated,monorail_tunnel,tram,tram_catenary
+python -X utf8 tools/redraw_check.py --infra --kind depot
+```
+
+上から順に流す（車庫は床に線路などのシートを使うので、最後）。
+
+引数なしの `redraw_check.py` は `infra/` を見ないので、自前のインフラのシートと dat は `--infra` で確かめる（[#406](https://github.com/128-bit-net/pak256/issues/406)）。`tools/ami_way.py render`（下の「自前のインフラ」）で描き直し、対象の物のフォルダの `way.json` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて終了コード 1 にする。AMI の clone と Blender が要る。
+
+- 1 個で約 1 分かかる（道路 3 個で約 2.5 分。2026-12-09）。上の 4 本に分けると、どれも 15 分以内に収まる。kind を足したら、どれかの行に足す。名前でも指定できる（`--infra pak256_road_city`）。
+- 描き終えた物は飛ばす。止まったときは同じコマンドを流せば続きから描く。始めに「描く N 個・飛ばす M 個」を出す。飛ばす印は Blender の版を見ないので、受け入れの確かめのように、全部を描き直して確かめるときは `--force` を付ける（途中で止まったら `--force` を外して流し直す）。
+- 流す前からシートや dat に変更があっても止めない（挙げたうえで流す）。dat は書き直すので、手で直した内容は残らない。
+- `--content` は上の道具と同じ（PNG のバイトだけの違いを数えない）。
+- CI では流さない。CI の runner には Blender と AMI の clone を用意しておらず、全部の描画は `redraw` ジョブの時間の上限（15 分）に収まらない。Linux で描いた画素がコミットした絵と一致するかは確かめていない。
+
 ## 組み方
 
 ```
