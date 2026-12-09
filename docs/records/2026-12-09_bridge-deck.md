@@ -25,8 +25,9 @@
 - 道路の橋（温暖、東西）: ![道路の橋](2026-12-09_bridge-deck-screens/temperate_road_ew.png)
 - 道路の橋（雪）: ![道路の橋の雪](2026-12-09_bridge-deck-screens/snow_road_ns.png)
 - 線路の橋（温暖）: ![線路の橋](2026-12-09_bridge-deck-screens/temperate_rail_ns.png)
-- 道路の高架（谷越し。両端を高さ 2 に上げ、谷の上は地面から 2 段上。後だけ）: ![高架 南北](2026-12-09_bridge-deck-screens/temperate_elev_ns.png) ![高架 東西](2026-12-09_bridge-deck-screens/temperate_elev_ew.png)
-- 道路の高架（雪、後だけ）: ![高架の雪 南北](2026-12-09_bridge-deck-screens/snow_elev_ns.png) ![高架の雪 東西](2026-12-09_bridge-deck-screens/snow_elev_ew.png)
+- 道路の高架（谷越し。両端を高さ 2 に上げ、谷の上は地面から 2 段上。橋脚 `pak256_road_pier` を先に敷いた。上が前（main）、下が後）: ![高架 南北](2026-12-09_bridge-deck-screens/temperate_elev_ns.png) ![高架 東西](2026-12-09_bridge-deck-screens/temperate_elev_ew.png)
+- 道路の高架（雪）: ![高架の雪 南北](2026-12-09_bridge-deck-screens/snow_elev_ns.png) ![高架の雪 東西](2026-12-09_bridge-deck-screens/snow_elev_ew.png)
+- 高架の折れ曲がり（ジグザグ）と、地上の道路との継ぎ目の縁取りは、前（main）にも同じ形で出る。今回の変更ではなく、ゲームの坂のつき方と高架の端の絵による。
 - バスが橋を通る所（白線を消す前の撮影）: ![バス](2026-12-09_bridge-deck-screens/bus_0.png) ![バス](2026-12-09_bridge-deck-screens/bus_1.png)
 
 ## 確かめていないこと
