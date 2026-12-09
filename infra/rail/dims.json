@@ -26,5 +26,7 @@
   "pier.cap_across": 8.0,
   "pier.cap_d": 1.2,
   "pier.cap_end_d": 0.5,
-  "pier.end_inset": 0
+  "pier.end_inset": 0,
+  "depot.rail.door_w": 8.0,
+  "depot.rail.door_h": 7.6
 }
