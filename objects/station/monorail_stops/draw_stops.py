@@ -68,16 +68,43 @@ GATE_LEG_TOP = -5.0  # 脚の上端（道の高さから。門の脚の中へ深
 GATE_LEG = (144, 144, 136)  # 門の脚の見た目の色（ゲームの画面の明るい面）
 
 
+ELEV_SHIFT = 36  # 高架の駅の絵を上へずらす px。手前の角の脚がセルの下端で切れないよう、下に余白を作る。dat の画像の指定に同じだけ下げる値（yoff）を足して戻す
+INNER_TOP = -2.5  # 内側の脚の下端（道の高さから）。門の梁の上面（地面から 8.4m = 道の高さの 2.38m 下）の中へ重ねる
+
+
+def _shifted(fn):
+    """描く間だけ、画面の y を ELEV_SHIFT px 上へずらす（rs.db.P を差し替える）。"""
+    def run(cv, axis, s, n):
+        orig = rs.db.P
+        rs.db.P = lambda u, v, zm: (orig(u, v, zm)[0], orig(u, v, zm)[1] - ELEV_SHIFT)
+        try:
+            fn(cv, axis, s, n)
+        finally:
+            rs.db.P = orig
+    return run
+
+
+def _legs(cv, axis):
+    """ホームの四隅の脚。外側（門の脚の延長）は門の脚の中へ、内側は門の梁の上面へ重ねて、台の下面まで立てる。
+    タイルの端の脚は隣のタイルの脚と並んで太く見えるので、端をまたいで 2 倍の太さにする。"""
+    top = PLATFORM_Z - DECK_M
+    for a0 in (0.0, 1.0):
+        lo, hi = a0 - GATE_LEG_A, a0 + GATE_LEG_A
+        rs.box_a_c(cv, axis, lo, hi, GATE_LEG_C[0], GATE_LEG_C[1], GATE_LEG_TOP, top, GATE_LEG, GATE_LEG)
+        rs.box_a_c(cv, axis, lo, hi, NEAR[0], NEAR[0] + GATE_LEG_A, INNER_TOP, top, GATE_LEG, GATE_LEG)
+
+
+@_shifted
 def elev_station_back(cv, axis, s, n):
-    """後ろの絵: ホームの下の横梁（タイルの両端。脚から桁の側へ渡す）。ホームの下の短い柱は前の絵の脚に替えた。"""
-    for a0 in (0.0,):  # a = 1 側の脚は、セルの下端（タイルの手前の角）で切れて門に届かないので描かない（隣のタイルの a = 0 の脚が支える）
+    """後ろの絵: ホームの下の横梁（タイルの両端。脚から桁の側へ渡す）。"""
+    for a0 in (0.0,):
         rs.box_a_c(cv, axis, a0, a0 + GATE_LEG_A, NEAR[0], GATE_LEG_C[1], PLATFORM_Z - DECK_M - 0.6, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
 
 
+@_shifted
 def elev_station_front(cv, axis, s, n):
-    """前の絵: 門の外側の脚の延長、ホームの床板、屋根。柱の高さは道の高さの下から台の下面まで。"""
-    for a0 in (0.0,):  # a = 1 側の脚は、セルの下端（タイルの手前の角）で切れて門に届かないので描かない（隣のタイルの a = 0 の脚が支える）
-        rs.box_a_c(cv, axis, a0 - GATE_LEG_A, a0 + GATE_LEG_A, GATE_LEG_C[0], GATE_LEG_C[1], GATE_LEG_TOP, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
+    """前の絵: ホームの四隅の脚、ホームの床板、屋根。"""
+    _legs(cv, axis)
     station_front_deck(cv, axis, s, n)
 
 
@@ -98,6 +125,10 @@ STOPS = {
 def table(key, stop):
     """表の全文。線路の駅の道具の表の頭の説明を、この道具のものに替える。"""
     text = rs.table(key, stop)
+    if stop is STOPS["monorail_station_elev"]:  # 絵を上へずらした分（ELEV_SHIFT）を、画像の指定で下げて戻す
+        for row in (0, 1):
+            for i in range(rs.LAYOUTS):
+                text = text.replace(f": {key}.{row}.{i}}}", f': "{key}.{row}.{i},0,{ELEV_SHIFT}"}}')
     return text.replace("# 駅（絵は簡単な物。docs/stations.md）", "# モノレールの駅（絵は簡単な物。docs/stations.md）", 1)
 
 
