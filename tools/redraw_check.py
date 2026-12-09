@@ -28,7 +28,8 @@ CI では流さない）。--kind か名前で絞れる。1 個で約 1 分な�
 - 描き終えた物は飛ばす（ami_way.py の印）。止まったら同じコマンドで続きから流す。描き直すには --force。
 - 比べるのは、対象の物のフォルダの way.json 以外のファイル（シートと dat）。--content も使える。
 - 流す前からシートや dat に変更があっても止めない（続きから流せるようにするため）。対象の dat は書き直す。
-- 終了コードは上と同じ: 0 = 差が無い、1 = 差か描画の失敗がある、2 = 流せない。
+- 終了コード: 0 = 差が無い、1 = 差か描画の失敗（AMI の clone や Blender が無いときも）がある、
+  2 = 引数・名前・way.json の誤りで流せない。
 
 site/figures/draw_spec_figures.py は流さない（出力はサイトの図で pak に入らず、文字の画素が書体で変わる）。
 """
@@ -127,9 +128,14 @@ def content(name, data):
     return None
 
 
+def added(status):
+    """HEAD に無いファイル（追跡していないか、git add しただけ）。"""
+    return status == "??" or status.startswith("A")
+
+
 def compare(root, status, path):
     """変わったファイルの中身の比べ。(同じか, 注記)。絵・音以外は同じか分からないので (None, "")。"""
-    if status == "??" or not os.path.exists(os.path.join(root, path)):
+    if added(status) or not os.path.exists(os.path.join(root, path)):
         return None, ""
     try:
         with open(os.path.join(root, path), "rb") as f:
@@ -146,10 +152,10 @@ def compare(root, status, path):
 
 def describe(root, status, path):
     """差の 1 行。"""
-    if status == "??":
-        return f"増えた: {path}"
     if not os.path.exists(os.path.join(root, path)):
         return f"消えた: {path}"
+    if added(status):
+        return f"増えた: {path}"
     return f"変わった: {path}{compare(root, status, path)[1]}"
 
 
@@ -233,10 +239,10 @@ def report(root, after, content_only, failure):
     return 0
 
 
-def render_infra(root, names, force):
+def render_infra(root, names):
     """ami_way.py render で names を描く（出力はそのまま流す）。終了コードを返す。"""
     cmd = [sys.executable, "-X", "utf8", os.path.join(root, "tools", "ami_way.py"), "render", *names]
-    return subprocess.run(cmd + (["--force"] if force else []), cwd=root).returncode
+    return subprocess.run(cmd, cwd=root).returncode
 
 
 def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra):
@@ -252,11 +258,20 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
             print(f"[redraw] infra/ に無い名前: {' '.join(unknown)}")
             return 2
         picked = ami_way.select(list(names), found, kind)
+        dropped = [n for n in names if n not in picked]
+        if dropped:
+            print(f"[redraw] --kind に合わない名前: {' '.join(dropped)}")
+            return 2
+        if force:
+            # ami_way.py の --force に任せず、ここで先に印を消す。描く前に失敗しても、流し直せば描く
+            for name in picked:
+                if os.path.isfile(ami_way.done_path(name)):
+                    os.remove(ami_way.done_path(name))
         commit = fetch_ami.read_env(os.path.join(infra, "ami.env")).get("AMI_COMMIT", "")
         # 飛ばす数は描く前に数える（描いた後は全部に印が付く）
-        skipped = 0 if force else sum(ami_way.is_done(n, found[n], commit) for n in picked)
-    except SystemExit as e:  # ami_way は読めない way.json や kind で止める
-        print(e)
+        skipped = sum(ami_way.is_done(n, found[n], commit) for n in picked)
+    except (SystemExit, OSError, ValueError) as e:  # 読めない way.json や kind
+        print(f"[redraw] 流せない: {e}")
         return 2
     # 空のまま渡すと、ami_way.py は全部を描く
     if not picked:
@@ -271,10 +286,13 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
             print(f"    {status} {path}")
     print(f"[redraw] infra/ の {len(picked)} 個: 描く {len(picked) - skipped} 個・描き終えていて飛ばす {skipped} 個", flush=True)
     start = time.monotonic()
-    code = render(root, picked, force)
+    code = render(root, picked)
     print(f"[redraw] {time.monotonic() - start:.1f} 秒で流した")
-    failure = f"描画が失敗した（終了コード {code}）。直して同じコマンドを流すと続きから描く" if code else None
-    return report(root, changes(root, dirs, inputs), content_only, failure)
+    failure = f"描画が失敗した（終了コード {code}）。直して、--force を外して流すと続きから描く" if code else None
+    result = report(root, changes(root, dirs, inputs), content_only, failure)
+    if skipped:
+        print(f"[redraw] {skipped} 個のシートは今回描き直していない（描き直すには --force）")
+    return result
 
 
 def parse_infra_args(args):
@@ -287,7 +305,7 @@ def parse_infra_args(args):
             options["content_only"] = True
         elif arg == "--force":
             options["force"] = True
-        elif arg == "--kind" and rest and not rest[0].startswith("-"):
+        elif arg == "--kind" and options["kind"] is None and rest and not rest[0].startswith("-"):
             options["kind"] = rest.pop(0)
         elif not arg.startswith("-"):
             options["names"].append(arg)
@@ -311,11 +329,14 @@ def parse_args(args):
     return options
 
 
-if __name__ == "__main__":
-    args = sys.argv[1:]
+def main(args):
     infra = "--infra" in args
     options = parse_infra_args([a for a in args if a != "--infra"]) if infra else parse_args(args)
     if options is None:
         print(__doc__)
-        sys.exit(0 if args in (["-h"], ["--help"]) else 2)
-    sys.exit(check_infra(**options) if infra else check(**options))
+        return 0 if args in (["-h"], ["--help"]) else 2
+    return check_infra(**options) if infra else check(**options)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
