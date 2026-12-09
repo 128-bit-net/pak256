@@ -127,6 +127,37 @@ class CheckBudgetTest(unittest.TestCase):
             B.step_check("ami", {}, False, budget=1000, state_path=self.state)
         self.assertEqual(B.read_json(self.state, None), ["a"])
 
+    def test_stalled_when_no_check_finished_since_last_pending(self):
+        """控えが書かれず、止めた時点の済んだ検査が前の回から増えない回は、打ち切る。"""
+        prog = os.path.join(self.tmp.name, "w.check_progress.json")
+        with self.assertRaises(B.Pending):
+            B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
+        self.assertEqual(B.read_json(prog, None), 2)
+        os.remove(self.state)  # 控えが消えた（書けていない）。続きの回が同じ 2 本をやり直すだけになる
+        with self.assertRaises(B.Stalled) as e:
+            B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
+        self.assertIn("c", str(e.exception))
+
+    def test_not_stalled_when_checks_advance(self):
+        prog = os.path.join(self.tmp.name, "w.check_progress.json")
+        self.names = ["a", "b", "c", "d", "e"]
+        with self.assertRaises(B.Pending):
+            B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
+        with self.assertRaises(B.Pending):
+            B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
+        self.assertEqual(B.read_json(prog, None), 4)
+
+    def test_stalled_when_budget_is_spent_before_first_check(self):
+        """時計が先に進みすぎて 1 本も流せない回が続く。"""
+        prog = os.path.join(self.tmp.name, "w.check_progress.json")
+        ticks = iter(range(0, 10 ** 6, 1000))
+        with mock.patch.object(B.time, "time", side_effect=lambda: next(ticks)):
+            with self.assertRaises(B.Pending):
+                B.step_check("ami", {}, False, budget=10, state_path=self.state, progress_path=prog)
+            with self.assertRaises(B.Stalled):
+                B.step_check("ami", {}, False, budget=10, state_path=self.state, progress_path=prog)
+        self.assertEqual(self.ran, [])
+
     def test_without_budget_runs_all_and_keeps_no_state(self):
         B.step_check("ami", {}, False)
         self.assertEqual(self.ran, ["a", "b", "c"])
@@ -329,7 +360,31 @@ class ChunkTest(unittest.TestCase):
         self.fail = {"a": 1}
         with self.assertRaises(B.Pending):
             B.render_chunk("ami", {}, "b", ["a", "b"], [], 1, self.state, self.render)
-        self.assertEqual(B.read_json(self.state, None), {"deferred": ["a"], "retried": []})
+        self.assertEqual(B.read_json(self.state, None), {"deferred": ["a"], "retried": [], "last": ["a"]})
+
+    def test_stalled_when_same_chunk_drawn_again_without_marks(self):
+        """描いても済んだ印が書かれない（毎回同じかたまりを描く）と、2 回目で打ち切る。"""
+        def render(ami, env, blender, part):
+            self.calls.append(list(part))
+            return [], len(part)  # 印は増えない（done に入れない）
+        with self.assertRaises(B.Pending):
+            B.render_chunk("ami", {}, "b", ["a", "b", "c"], [], 2, self.state, render)
+        with self.assertRaises(B.Stalled) as e:
+            B.render_chunk("ami", {}, "b", ["a", "b", "c"], [], 2, self.state, render)
+        self.assertIn("a b", str(e.exception))
+        self.assertNotIn("last", B.read_json(self.state, {}))  # 直した後の流し直しは、また 1 回描ける
+        with self.assertRaises(B.Pending):
+            B.render_chunk("ami", {}, "b", ["a", "b", "c"], [], 2, self.state, render)
+
+    def test_progress_with_new_failure_is_not_stalled(self):
+        """同じかたまりでも、新しく落ちた対象があれば進んでいる（落ちた対象は飛ばされる）。"""
+        self.fail = {"a": 5}
+        with self.assertRaises(B.Pending):
+            B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, self.render)
+        B.write_json(self.state, {"deferred": [], "retried": [], "last": ["a", "b"]})
+        self.done.clear()
+        with self.assertRaises(B.Pending):
+            B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, self.render)
 
     def test_retry_fails(self):
         self.fail = {"a": 2}
@@ -463,6 +518,29 @@ class BuildSplitTest(unittest.TestCase):
         self.assertEqual(B.read_steps(self.wt), ["dat", "render", "icons"])
         self.assertTrue(any("--resume --from check" in x and "--check-budget 60" in x for x in self.out))
         self.assertEqual(self.mocks["step_check"].call_args.kwargs["budget"], 60)
+
+    def test_render_stalled_exits_4_without_next_command(self):
+        self.mocks["step_render"].side_effect = B.Stalled("進まない")
+        with self.assertRaises(SystemExit) as e:
+            self.build("--render-chunk", "5")
+        self.assertEqual(e.exception.code, 4)
+        self.assertEqual(B.read_steps(self.wt), ["dat"])
+        self.assertFalse(any("--resume --from render" in x for x in self.out))
+        self.assertTrue(any("進まない" in x for x in self.out))
+
+    def test_check_stalled_exits_4(self):
+        self.mocks["step_check"].side_effect = B.Stalled("進まない")
+        with self.assertRaises(SystemExit) as e:
+            self.build("--check-budget", "60")
+        self.assertEqual(e.exception.code, 4)
+        self.assertFalse(any("--resume --from check" in x for x in self.out))
+
+    def test_check_progress_cleared_with_state(self):
+        self.build("--to", "icons")
+        B.write_json(B.check_state_file(self.wt), ["x"])
+        B.write_json(B.check_progress_file(self.wt), 1)
+        self.build("--resume", "--from", "check", "--to", "check", "--check-budget", "60")
+        self.assertFalse(os.path.exists(B.check_progress_file(self.wt)))
 
     def test_check_state_removed_after_check_finishes(self):
         self.build("--to", "icons")
