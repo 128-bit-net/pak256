@@ -95,14 +95,19 @@ def deck_curb():
     inner["_trim_outside"] = lambda obs, tile, w: ([ob for ob in obs if ob.get("tall")]
                                                    + trim([ob for ob in obs if not ob.get("tall")], tile, w))
 
-    # 縁石の外の歩道に見えるのは床の基盤。雪の絵では、地上の縁石の外（雪）に合わせて基盤も雪の色にする（桁は変えない）
-    snow_mat = scope["ROAD_SNOW_SKIN"]["paving"]
+    # 縁石の外の歩道に見えるのは床の基盤。歩道の面は、色を地上の歩道（本体の Sidewalk の地面）に、高さを路面と同じに合わせる（桁は変えない）。
+    # 高さ: AMI は基盤の上面を ROAD_BASE_DROP だけ路面より下げる（路面の板と重ならないため）。規格は歩道の面を路面と同じ高さとするので、
+    # 下がる量を DECK_BASE_DROP まで縮める（桁の下げ量は変えない）
     make_base = scope["build_base"]
+    raise_by = scope["ROAD_BASE_DROP"] - DECK_BASE_DROP
 
     def snow_base(walls, paths, k, datum, slope, div, mat, *rest, **kw):
-        if state["snow"] and kw.get("name") != "elev_body":
-            mat = snow_mat
-        return make_base(walls, paths, k, datum, slope, div, mat, *rest, **kw)
+        if kw.get("name") == "elev_body":
+            return make_base(walls, paths, k, datum, slope, div, mat, *rest, **kw)
+        base = make_base(walls, paths, k, datum, slope, div, SIDEWALK_SNOW if state["snow"] else SIDEWALK_SUMMER, *rest, **kw)
+        for v in base.data.vertices:  # このあと AMI が ROAD_BASE_DROP だけ下げる
+            v.co.z += raise_by
+        return base
 
     scope["build_base"] = snow_base
 
@@ -217,7 +222,12 @@ def override(func, values):
 # 踏切の部品の、寸法のキーが無い大きさ。標識と灯と遮断機の箱は AMI の 0.6 倍、運河の床は pak256 の道の幅に合わせる（m）
 SIGN_SCALE = 0.6
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M, RAILING_H_M = 9.6, 2.4, 1.2
-DECK_MARGIN_M = 0.3  # 踏板が道路の舗装の外へ出る長さ（片側。m）
+DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
+# 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
+# (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
+SIDEWALK_SUMMER = ("deck_sidewalk", (0.40, 0.40, 0.40))
+SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.97, 1.0, 1.0))
+DECK_MARGIN_M = 0.3 # 踏板が道路の舗装の外へ出る長さ（片側。m）
 
 
 def crossing(name):
