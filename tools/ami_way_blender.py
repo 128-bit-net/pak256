@@ -100,8 +100,7 @@ def shift_tram_poles():
     通る所で、交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でも way.json の pole_shift（m）だけ
     軸に沿ってずらす（pak256 #331）。返す関数は、描いた後に呼んで、差し替えが両方の軸に当たったことを確かめる。"""
     scope = R.TRAM_CAT_DROPPER.shape.__globals__
-    scope["_tram_supports"], hits = ami_way_hooks.shift_tram_poles(scope["_tram_supports"],
-                                                                   ami_way_hooks.to_ami_units(SPEC["pole_shift"], UNIT_M),
+    scope["_tram_supports"], hits = ami_way_hooks.shift_tram_poles(scope["_tram_supports"], SPEC["pole_shift"] / UNIT_M,
                                                                    scope["_VIEWER"])
 
     def check():
@@ -309,9 +308,10 @@ def target(name):
 
 
 def depot(name):
-    """車庫。奥の絵に床は描かず、壁だけにする（判断 163。床を描くと、OTRP が道 → 車庫の順に描くので線路の上に重なり、
-    ほかのアドオンの道と合わなくなる）。差し替え: depot の _depot_layer。AMI の depot_sheet に床を描かない口は無い
-    （#410 の PR の本文に依頼の案を書いた）。床を描かないので、depot_sheet の引数の way（床から抜く下の絵）は呼ばれない。"""
+    """車庫。奥の絵に床は描かず、壁だけにする（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、
+    ほかのアドオンの道と合わなくなる）。差し替え: sheetlib の depot の _depot_layer（床の面を描かない）。
+    床を描かないので、depot_sheet の引数の way（床から抜く下の絵）は呼ばれない。way.json の floor と ami_way.py の halve_sheet
+    （floor_half.png）は使われなくなったが、この issue では触らず残す（整理は別に）。"""
     scope = R.depot_sheet.__globals__
     layer = scope["_depot_layer"]
     done = []

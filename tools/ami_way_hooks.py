@@ -62,7 +62,6 @@ def shift_tram_poles(supports, shift, viewer):
     """路面軌道の架線の柱の一覧を作る関数を包み、軸に沿う直線の柱を、経路の向きへ shift（AMI の単位）ずらす（pak256 #331）。
     ずらす側は画面の奥（viewer は平面で手前へ向かう向き）。曲がりの柱（距離が決まっている）と斜めは動かさない。
     ずらした先に線が無い所（手前へ延びる行き止まり）も動かさない。
-    shift は数か、軸ごとの {"x": …, "y": …}（線路の架線 shift_mast_spots と同じ形。正は画面の奥、負は手前）。
     返すのは (包んだ関数, ずらした経路の向きの記録)。"""
     hits = set()
 
@@ -70,13 +69,11 @@ def shift_tram_poles(supports, shift, viewer):
         out = []
         for p, d, side, u, front in supports(paths):
             if u is None and min(abs(d.x), abs(d.y)) < 1e-6:
-                axis = "x" if abs(d.x) > abs(d.y) else "y"
-                amount = shift[axis] if isinstance(shift, dict) else shift
                 away = -1 if d.x * viewer.x + d.y * viewer.y > 0 else 1
-                moved = p + d * (amount * away)
+                moved = p + d * (shift * away)
                 if on_paths(paths, moved):
                     p = moved
-                    hits.add(axis)
+                    hits.add("x" if abs(d.x) > abs(d.y) else "y")
             out.append((p, d, side, u, front))
         return out
 

@@ -96,11 +96,11 @@ def load_spec(path):
     if not isinstance(ways, list) or len(ways) != 2 or not all(isinstance(v, str) for v in ways):
         die(f"{path}: ways は交わる 2 つの道のフォルダ")
     shift = spec.get("pole_shift", 0)
-    if kind in ("catenary", "tram_catenary") and isinstance(shift, dict):  # 軸ごとに決める形（{"x": m, "y": m}。#405）
+    if kind == "catenary" and isinstance(shift, dict):  # 軸ごとに決める形（{"x": m, "y": m}。#405）
         if set(shift) != {"x", "y"} or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in shift.values()):
             die(f"{path}: pole_shift の軸ごとの形は x と y の m の数")
     elif isinstance(shift, bool) or not isinstance(shift, (int, float)):
-        die(f"{path}: pole_shift は m の数" + ("（架線は {\"x\": m, \"y\": m} も可）" if kind in ("catenary", "tram_catenary") else ""))
+        die(f"{path}: pole_shift は m の数" + ("（線路の架線は {\"x\": m, \"y\": m} も可）" if kind == "catenary" else ""))
     dims = spec.get("dims", {})
     if isinstance(dims, str):  # way.json からの相対のファイル
         with open(os.path.join(os.path.dirname(path), dims), encoding="utf-8") as f:
@@ -193,23 +193,28 @@ def ami_dat_text(ami, env, base, kind="road"):
             "elif kind in ('catenary', 'tram_catenary'): text = ami_dat.wall_dat_text(b, b, catenary=True, tram=kind == 'tram_catenary')\n"
             "elif kind == 'depot': text = ami_dat.depot_dat_text(next(d for d in catalog.DEPOTS if d.name == b))\n"
             # front: 高架の欄干の手前の側を車両の前に描く（描き分けの front_row と合わせる）
-            "else:\n"
-            # 両側通行の道路（ami_road_trunk の地上と高架）は分岐の追加画像（1・2）を dat に書かない。本体は隣り合う交差点でこれを
-            # 自動で選び、AMI の絵では T 字の本線の線が通り、十字の腕が欠け、高架は欄干が枝をふさぐ。外すと本体は通常の分岐の絵を使う
-            # AMI が定数の名前を変えると、代入が黙って効かなくなるので、名前があることを確かめる
-            "    if b.startswith('ami_road_trunk') and kind in ('road', 'elevated'):\n"
-            "        assert hasattr(ami_dat, 'ROAD_SWITCH_IMAGES'), 'AMI の ami_dat に ROAD_SWITCH_IMAGES が無い'\n"
-            "        ami_dat.ROAD_SWITCH_IMAGES = False\n"
-            "    text = ami_dat.dat_text(b, b, front=True if kind == 'elevated' else None)\n"
+            "else: text = ami_dat.dat_text(b, b, front=True if kind == 'elevated' else None)\n"
             "sys.stdout.buffer.write(text.encode())")
     # 道路の高架などの dat は、同じ名前の線路の kind と同じ関数で作る
     return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind.removeprefix("road_")], cwd=os.path.join(ami, "blender"),
                             env=env, capture=True)
 
 
+FORCED_SWITCH_RE = re.compile(r"^(front)?image\[[nsew]{3,4}[12]\]")
+
+
+def drop_forced_switches(text, spec):
+    """差し替え: 両側通行の道路（ami_road_trunk の地上と高架）の dat から分岐の追加画像（1・2）を外す。
+    本体は隣り合う交差点でこれを自動で選び、AMI の絵では T 字の本線の線が通り、十字の腕が欠け、高架は欄干が枝をふさぐ。
+    外すと本体は通常の分岐の絵を使う。"""
+    if spec.get("kind", "road") not in ("road", "road_elevated") or not spec["base"].startswith("ami_road_trunk"):
+        return text
+    return "".join(l for l in text.splitlines(True) if not FORCED_SWITCH_RE.match(l))
+
+
 def write_dat(ami, env, name, path):
     spec = load_spec(path)
-    text = ami_dat_text(ami, env, spec["base"], spec.get("kind", "road"))
+    text = drop_forced_switches(ami_dat_text(ami, env, spec["base"], spec.get("kind", "road")), spec)
     values = dict(spec["dat"])
     if spec.get("kind") in CROSSING_KINDS:
         for i, (_, _, way) in enumerate(way_files(path, spec)):
@@ -222,6 +227,13 @@ def write_dat(ami, env, name, path):
         f.write(text)
     os.replace(stage, out)
     print(f"[ami_way] {os.path.relpath(out, ROOT)}", flush=True)
+
+
+def halve_sheet(dat, out):
+    """dat の隣のシートを半分の大きさにして out に書く（AMI の車庫の床は pak128 の大きさの way を読む）。"""
+    from PIL import Image
+    with Image.open(os.path.splitext(os.path.normpath(dat))[0] + ".png") as im:
+        im.convert("RGB").resize((im.width // 2, im.height // 2), Image.NEAREST).save(out)
 
 
 def icon_deps(name, found):
@@ -386,6 +398,9 @@ def render(ami, env, blender, name, found):
     os.makedirs(out)
     path = found[name]
     spec = load_spec(path)
+    depot = spec.get("kind") == "depot"
+    if depot:
+        halve_sheet(os.path.join(os.path.dirname(path), spec["floor"]), os.path.join(out, "floor_half.png"))
     if spec.get("kind") in CROSSING_KINDS:
         # AMI の踏切は src256/ の道のシートを下地に写す
         src = os.path.join(out, "src256")
