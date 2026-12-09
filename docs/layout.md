@@ -246,12 +246,11 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。
   - 道路の T 字を十字と同じ形にする: `base` が `ami_road_trunk` で始まる `road`・`road_elevated`・`road_bridge` の `profile` の `open_tee`。
+  - 縁石のある道路（地上の街の道路）の路側線と角: `profile` の `edge_line: false` で路側線を外し、`dims` の `road.edge_curb_corner_r`（4.2m = タイルの半幅 - 縁石の外の端）で T 字・十字の角を丸める（AMI [#552](https://github.com/128na/simutrans-addon-dev/issues/552)）。`dims` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
   - 路面軌道の架線の直線の柱の位置: 柱を決める関数を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_tram_poles`。[#331](https://github.com/128-bit-net/pak256/issues/331)）。AMI はタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ通る所で、柱が交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でもずらす。分岐の通り抜ける直線の柱と、行き止まりの柱も同じにずらす。ずらした先に線が無い行き止まり、曲がり、斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 高架のモノレールの門の梁の雪: AMI の描き分けのキー `snow_skin` に、門の部品（`mono_pier`）の材質の写しを渡し、上を向いた面だけを白くする（`ami_way_blender.snow_gate_top`）。部品と雪の色は AMI の中から読む。
   - 道路（`ami_road_trunk` を手本にする地上と高架）の分岐の追加画像（1・2）: dat から外す（`ami_way.drop_forced_switches`。本体は隣り合う交差点でも追加画像を選ぶ）。
-  - 縁石のある道路（地上の街の道路）の T 字・十字の角: 路面を組む `build_road` を包み、AMI の歩道の角を丸める仕組み（`RoadTile` の `corners`）に角を渡して、舗装を角の側へ広げて丸める（半径はタイルの半幅 - 縁石の外の端 = 4.2m。`round_curb_corners`。[#386](https://github.com/128-bit-net/pak256/issues/386)）。路側線は斜めを含むすべての絵で外す。角か斜めに当たらなければ描くときに止まる。
-  - 街の道路の路側線: AMI に路側線を外す指定が無いので、上の差し替えで外す。`way.json` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
   - 車庫: 床に使う way のシートを半分に縮めた写し。
   - 運河: 岸の道（笠石の外に沿う、地面の高さの帯。直線ではタイルの端まで。色は `BANK_RGB`）を `canal_build` に足す。AMI に岸の道は無い。
   - トンネル: 口の中の床を作る `box` を、穴の半幅と躯体の半幅の中ほどに収める（`tools/ami_way_hooks.py`。AMI はタイルの幅いっぱいに置く）。
