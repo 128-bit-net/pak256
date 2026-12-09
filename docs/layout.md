@@ -315,7 +315,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 今の形で未対応のもの:
 
 - 橋の手前の欄干は車両の前に描かない（AMI の橋の並びに手前の絵が無い）。
-- 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は組まない。
+- 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は、AMI の dat にあれば外さずそのまま組む（道路の `ami_road_trunk` 系は #425 で外さなくした。橋・トンネルの dat には無い）。
 - 壁・基盤の way-object は扱わない。踏切にアイコンは無く、跳ね橋の形は AMI のまま（遮断機は無い）。
 
 ## 配布の zip と CI
