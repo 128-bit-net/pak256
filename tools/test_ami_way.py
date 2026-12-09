@@ -537,14 +537,6 @@ class HooksTest(unittest.TestCase):
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
             self.assertIn(line, text)
 
-    def test_curb_corner_hook_is_wired_and_checked(self):
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
-            text = f.read()
-        for line in ('check = round_curb_corners()\n            return lambda: (R.road_sheet(name), check())',
-                     'if "corners" not in inspect.signature(build).parameters:', 'ami_way_hooks.curb_road(build,',
-                     'if not {2, 4} <= set(hits["corners"]):', 'if not hits["diag"]:'):
-            self.assertIn(line, text)
-
     def test_crossing_posts_move_to_the_right_side(self):
         left = {"ns": (("w", "e"), [((-4, -2), (1, 0), (0, -1), True)]), "ew": (("s", "n"), [((-2, 4), (0, -1), (-1, 0), False)])}
         right = ami_way.ami_way_hooks.right_hand(left)
@@ -590,21 +582,6 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(tuple(dead([[V((0, 0)), V((5, 0))]])[0][0]), (0, 0))
         self.assertEqual(tuple(dead([[V((-5, 0)), V((0, 0))]])[0][0]), (-4, 0))
 
-    def test_curb_road_drops_edge_lines_and_rounds_junction_corners(self):
-        calls = []
-        build = lambda paths, lines, *a, **k: calls.append((lines, k.get("corners")))
-        wrapped, hits = ami_way_hooks.curb_road(build, edge=3.37, half=5)
-        sn, we, east = [(0, -5.6), (0, 5.6)], [(-5.6, 0), (5.6, 0)], [(0, 0), (5.6, 0)]
-        wrapped([sn], [(sn, -3.37), (sn, 0.0), (sn, 3.37)])  # 直線
-        wrapped([sn], [(sn, -3.2), (sn, 0.03), (sn, 3.2)], scale=0.7071, half=sn)  # 斜め（内へ寄せた路側線と、ずらした中央線）
-        wrapped([sn, east], [(sn, 0.0), (sn, -3.37), ([(3.37, 3.37), (5.6, 3.37)], 0.0)])  # T 字
-        wrapped([sn, we], [])  # 十字
-        self.assertEqual([[line[1] for line in lines] for lines, _ in calls], [[0.0], [0.03], [0.0], []])
-        self.assertEqual(calls[0][1], None)
-        self.assertEqual(set(calls[2][1]), {(5, -5), (5, 5)})
-        self.assertEqual(len(calls[3][1]), 4)
-        self.assertEqual(hits, {"corners": [2, 4], "diag": 1})
-
     def test_road_lines_per_object(self):
         """物ごとの線種と、路側線・角の寸法（#386 の決定）。"""
         found = ami_way.specs()
@@ -614,6 +591,12 @@ class HooksTest(unittest.TestCase):
             self.assertEqual(spec["profile"]["center"], center, name)
             self.assertEqual(bool(spec["profile"].get("road_curb")), name.endswith("city"), name)
             self.assertEqual((dims["road.edge_line"], dims["road.corner_r"]), (edge, 0), name)
+            # 縁石のある街の道路は、AMI の口で路側線を外し、縁石の角を丸める
+            curb = name.endswith("city")
+            self.assertEqual(spec["profile"].get("edge_line", True), not curb, name)
+            self.assertEqual(dims.get("road.edge_curb_corner_r", 0), 4.2 if curb else 0, name)
+            if curb:  # 角の丸めの中心はタイルの半幅（13.2m）。舗装の半幅だけを変えると、角が内へ寄る
+                self.assertAlmostEqual(dims["road.paved_half"] + dims["road.edge_curb_corner_r"], 13.2, msg=name)
 
     def test_canal_and_depot_are_wired(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:

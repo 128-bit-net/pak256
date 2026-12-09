@@ -11,7 +11,6 @@ AMI の render.py は読み込むだけなら描かないので、手本の描�
 
 AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
 """
-import inspect
 import json
 import math
 import os
@@ -183,26 +182,6 @@ def road_profile(name, **extra):
     profile.update(extra, **SPEC.get("profile", {}))
     R.ROAD_PROFILES[name] = profile
     return profile
-
-
-def round_curb_corners():
-    """差し替え: 路面を組む build_road。縁石のある道路の路側線を外し、T 字・十字の角を舗装を角の側へ広げて丸める（pak256 #386）。
-    AMI の歩道の角を丸める仕組み（RoadTile の corners → core の corner_piece）に角を渡す。半径はタイルの半幅 - 縁石の外の端（4.2m）。
-    返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
-    scope = R.road_sheet.__globals__
-    build = scope["build_road"]
-    if "corners" not in inspect.signature(build).parameters:
-        raise SystemExit("[ami_way] 角の差し替えが当たらない（AMI の build_road に corners が無い）")
-    scope["build_road"], hits = ami_way_hooks.curb_road(build, scope["EDGE_LINE"], scope["TILE"] / 2)
-
-    def check():
-        # T 字は角が 2 つ、十字は 4 つ。どちらも描かれなければ、AMI の経路の組み方が変わった
-        if not {2, 4} <= set(hits["corners"]):
-            raise SystemExit("[ami_way] 角の差し替えが T 字・十字に当たらない（AMI の分岐の組み方が変わった）")
-        if not hits["diag"]:
-            raise SystemExit("[ami_way] 斜めの路側線を外せていない（AMI の斜めの組み方が変わった）")
-
-    return check
 
 
 def tunnel(name, profile):
@@ -414,9 +393,7 @@ def target(name):
     if kind == "canal_crossing":
         return canal_crossing(name)
     if kind == "road":
-        if road_profile(name).get("road_curb"):  # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
-            check = round_curb_corners()
-            return lambda: (R.road_sheet(name), check())
+        road_profile(name)
         return lambda: R.road_sheet(name)
     if kind == "road_elevated":
         road_profile(name, front_row=4)
