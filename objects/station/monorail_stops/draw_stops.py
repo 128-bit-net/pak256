@@ -36,6 +36,11 @@ def station_front(cv, axis, s, n):
     """前の絵: 手前の柱、ホームの床板、屋根。"""
     for a in (0.08, 0.5, 0.92):
         rs.box_a_c(cv, axis, a - 0.015, a + 0.015, NEAR[1] - 0.05, NEAR[1] - 0.02, 0, PLATFORM_Z - DECK_M, rs.POST, rs.POST)
+    station_front_deck(cv, axis, s, n)
+
+
+def station_front_deck(cv, axis, s, n):
+    """前の絵の、ホームの床板と屋根（地上の駅と高架の駅で同じ）。"""
     a0 = 0.05 if n else 0.0
     a1 = 0.95 if s else 1.0
     z0 = PLATFORM_Z - DECK_M
@@ -53,11 +58,39 @@ def station_front(cv, axis, s, n):
     rs.box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, PLATFORM_Z, PLATFORM_Z + 3.2, rs.POST, rs.SIGN)
 
 
+# 高架の駅（#424）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮く。タイルの両端の門（infra の
+# pak256_monorail_track_elev の mono_gate_ends）の外側の脚の上端から台の下面まで、同じ太さ・位置で柱を延ばして支える。
+# 脚の位置は桁の中心から 12.0〜12.9m（c = 0.5 + 12.0/26.4 〜 0.5 + 12.9/26.4）、太さ 0.9m の辺の内側（a = 0〜0.034・0.966〜1）。
+# 脚の上端は桁の下面 8.4m + 0.1（地面から）。高架は 2 段（10.78m）なので、道の高さからは 3.18 − 0.5 = 約 2.3m 下。
+GATE_LEG_C = (0.5 + 12.0 / 26.4, 0.5 + 12.9 / 26.4)
+GATE_LEG_A = 0.9 / 26.4
+GATE_LEG_TOP = -2.7  # 脚の上端（道の高さから。0.4m 重ねる）
+GATE_LEG = (128, 128, 122)
+
+
+def elev_station_back(cv, axis, s, n):
+    """後ろの絵: ホームの下の横梁（タイルの両端。脚から桁の側へ渡す）。ホームの下の短い柱は前の絵の脚に替えた。"""
+    for a0 in (0.0, 1.0 - GATE_LEG_A):
+        rs.box_a_c(cv, axis, a0, a0 + GATE_LEG_A, NEAR[0], GATE_LEG_C[1], PLATFORM_Z - DECK_M - 0.6, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
+
+
+def elev_station_front(cv, axis, s, n):
+    """前の絵: 門の外側の脚の延長、ホームの床板、屋根。柱の高さは道の高さの下から台の下面まで。"""
+    for a0 in (0.0, 1.0 - GATE_LEG_A):
+        rs.box_a_c(cv, axis, a0, a0 + GATE_LEG_A, GATE_LEG_C[0], GATE_LEG_C[1], GATE_LEG_TOP, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
+    station_front_deck(cv, axis, s, n)
+
+
 STOPS = {
     "monorail_station": dict(
         name="pak256_monorail_station", back=station_back, front=station_front,
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
         note="モノレールの駅（旅客）。跨座式の桁の脇の、高さ 2.4m の柱の上のホームと屋根",
+    ),
+    "monorail_station_elev": dict(
+        name="pak256_monorail_station_elev", back=elev_station_back, front=elev_station_front,
+        dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
+        note="高架のモノレールの駅（旅客）。タイルの両端の門の外側の脚が、高さ 2.4m のホームを支える",
     ),
 }
 

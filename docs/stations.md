@@ -52,8 +52,11 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
 | `pak256_monorail_station` | `building` | `stop` | `monorail_track` | 旅客（`enables_pax`） | モノレールの駅 / Monorail Station |
+| `pak256_monorail_station_elev` | `building` | `stop` | `monorail_track` | 旅客（`enables_pax`） | 高架のモノレールの駅 / Elevated Monorail Station |
 
 - 値: `level` 4（下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。車両は `length=9` なので、1 両なら 1 タイル、2〜3 両なら 2 タイル並べる。
+
+- **高架の駅**（`pak256_monorail_station_elev`、[#424](https://github.com/128-bit-net/pak256/issues/424)）: 本体は駅の絵を高架かどうかで替えられないので、高架専用の駅を別の物にした（判断 173）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮くので、後ろの絵は描かず、前の絵の両端に、高架のモノレールの門（`infra/monorail/pak256_monorail_track_elev`）の外側の脚（桁の中心から 12.0〜12.9m、太さ 0.9m）の延長を描く。脚の上端は門の脚の上端より 0.4m 下（重ねる）、下端はホームの床板の下面。地上の駅は変えない。
 
 ## `level` の決め方
 

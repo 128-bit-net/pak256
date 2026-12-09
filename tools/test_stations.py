@@ -202,7 +202,7 @@ class LevelTest(unittest.TestCase):
 
     # quay の表の 6 はゲームでは 5（makeobj が type=dock の level を 1 引く）。桟橋の 5 にそろえて書き直さない
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
-              "monorail_station": 4, "pier": 5, "quay": 6, "canal_wharf": 2}
+              "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2}
 
     def test_levels(self):
         found = {}
