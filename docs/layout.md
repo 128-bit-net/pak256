@@ -266,7 +266,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 - **AMI の口を使う所**（差し替えではない。`profile` のキーは物ごとに `way.json` に書く。書き忘れは `test_ami_way.py` が止める）:
   - 斜めの線路の幅: `track`・`elevated`・`bridge`・`tram`・`tram_catenary`・`catenary` の `profile` の `diag_widths`（軌間・道床とも直線の 1/√2）。
   - 高架のモノレールの門型の柱: `monorail_elevated` の `profile` の `mono_gate`。直線と坂の門を両端に置くのは `mono_gate_ends`（AMI [#550](https://github.com/128na/simutrans-addon-dev/issues/550)）。
-  - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。
+  - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。橋の dat の手前の絵は `ami_way_hooks.bridge_front` が、シートの手前の段（`front_row=4`、奥の行の 4 行下）に向ける。道路の高架・橋の床の縁石と歩道は way.json の `deck_curb`（`ami_way_blender.deck_curb`）。
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。
   - 道路の T 字を十字と同じ形にする: `base` が `ami_road_trunk` で始まる `road`・`road_elevated`・`road_bridge` の `profile` の `open_tee`。
   - 縁石のある道路（地上の街の道路）の路側線と角: `profile` の `edge_line: false` で路側線を外し、`dims` の `road.edge_curb_corner_r`（4.2m = タイルの半幅 - 縁石の外の端）で T 字・十字などの角を丸める（AMI [#552](https://github.com/128na/simutrans-addon-dev/issues/552)）。`dims` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
@@ -314,7 +314,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 今の形で未対応のもの:
 
-- 橋の手前の欄干は車両の前に描かない（AMI の橋の並びに手前の絵が無い）。
+- 橋の `backimage2`・`backpillar2` は足さない（本体が 2 段以上でも `backimage` を使う。[記録](records/2026-12-09_bridge-deck.md)）。
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は、AMI の dat にあれば外さずそのまま組む（道路の `ami_road_trunk` 系は #425 で外さなくした。橋・トンネルの dat には無い）。
 - 壁・基盤の way-object は扱わない。踏切にアイコンは無く、跳ね橋の形は AMI のまま（遮断機は無い）。
 

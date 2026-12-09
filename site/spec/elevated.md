@@ -104,6 +104,6 @@ AMI（`128na/simutrans-addon-dev` の `addons/ami/`）を 256 に正式に対応
 
 ## 確かめていないこと
 
-- 道路の高架と橋の床の縁石と歩道（上の「断面」の 9.0〜12.0）は、描くと決めましたが、AMI の直し待ちでまだ描いていません（2026-12-04、[#329](https://github.com/128-bit-net/pak256/issues/329)）。道路の物はゲームで見て高架の柱も置きました。地上の道と高架の端のつながりなどは確かめていません（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）。線路の物は [記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_rail-set.md) で見ました。
+- 道路の高架と橋の床の縁石と歩道（上の「断面」の 9.0〜12.0）は、2026-12-09 に描きました（[#423](https://github.com/128-bit-net/pak256/issues/423)、[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-09_bridge-deck.md)）。路肩の白線は縁石の隣で見えにくく、雪の歩道は灰色のままです。道路の物はゲームで見て高架の柱も置きました。地上の道と高架の端のつながりなどは確かめていません（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）。線路の物は [記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_rail-set.md) で見ました。
 - 歩行者が高架を歩く所（ゲームでは撮っていない）。
 - 本家の Simutrans（OTRP の fork のコードだけ読んだ）。
