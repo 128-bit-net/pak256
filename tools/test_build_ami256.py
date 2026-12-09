@@ -133,6 +133,32 @@ class CheckBudgetTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.state))
 
 
+class CheckItemsTest(unittest.TestCase):
+    """check_items の中身（流す検査の並びと、それぞれの引数）。"""
+
+    def items(self, partial):
+        calls = []
+        with mock.patch.object(B, "run", side_effect=lambda cmd, **k: calls.append(cmd[3:])), \
+                mock.patch.object(B, "find_dat_linter", return_value="dat_linter"), \
+                mock.patch.object(B, "step_way_edges", side_effect=lambda ami, p: calls.append("way")):
+            items = B.check_items("ami", {}, partial)
+            for _, func in items:
+                func()
+        return [n for n, _ in items], calls
+
+    def test_full(self):
+        names, calls = self.items(False)
+        self.assertEqual(names[:len(B.CHECKS_FULL)], [" ".join(c) for c in B.CHECKS_FULL])
+        self.assertEqual(names[-2:], ["way_edges", "dat_linter lint --tile-size 512 src256"])
+        self.assertEqual(calls[:len(B.CHECKS_FULL)], [list(c) for c in B.CHECKS_FULL])  # late-binding の取り違えが無い
+        self.assertEqual(calls[len(B.CHECKS_FULL)], "way")
+
+    def test_partial_has_no_linter(self):
+        names, calls = self.items(True)
+        self.assertEqual(names, [" ".join(c) for c in B.CHECKS_PARTIAL] + ["way_edges"])
+        self.assertEqual(calls[:len(B.CHECKS_PARTIAL)], [list(c) for c in B.CHECKS_PARTIAL])
+
+
 class StepTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -438,10 +464,18 @@ class BuildSplitTest(unittest.TestCase):
         self.assertTrue(any("--resume --from check" in x and "--check-budget 60" in x for x in self.out))
         self.assertEqual(self.mocks["step_check"].call_args.kwargs["budget"], 60)
 
-    def test_check_state_cleared_only_when_redrawing(self):
+    def test_check_state_removed_after_check_finishes(self):
         self.build("--to", "icons")
         B.write_json(B.check_state_file(self.wt), ["x"])
         self.build("--resume", "--from", "check", "--to", "check", "--check-budget", "60")
+        self.assertFalse(os.path.exists(B.check_state_file(self.wt)))
+
+    def test_check_state_cleared_only_when_redrawing(self):
+        self.build("--to", "icons")
+        B.write_json(B.check_state_file(self.wt), ["x"])
+        self.mocks["step_check"].side_effect = B.Pending()
+        with self.assertRaises(SystemExit):
+            self.build("--resume", "--from", "check", "--to", "check", "--check-budget", "60")
         self.assertEqual(B.read_json(B.check_state_file(self.wt), None), ["x"])
         self.build("--resume", "--from", "icons", "--to", "icons", "--check-budget", "60")
         self.assertFalse(os.path.exists(B.check_state_file(self.wt)))

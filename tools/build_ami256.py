@@ -676,6 +676,8 @@ def cmd_build(a):
             step_build(ami, env, partial)
         elif step == "release":
             step_release(ami, env, version, partial)
+        if step == "check" and os.path.isfile(check_state_file(wt)):  # 全部済んだ。直した後の流し直しで飛ばさない
+            os.remove(check_state_file(wt))
         done.append(step)
         write_steps(wt, done)
         log(f"== {step} 済み（{time.time() - began:.0f} 秒）")
