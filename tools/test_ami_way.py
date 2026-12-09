@@ -535,6 +535,8 @@ class HooksTest(unittest.TestCase):
             curb = name.endswith("city")
             self.assertEqual(spec["profile"].get("edge_line", True), not curb, name)
             self.assertEqual(dims.get("road.edge_curb_corner_r", 0), 4.2 if curb else 0, name)
+            if curb:  # 角の丸めの中心はタイルの半幅（13.2m）。舗装の半幅だけを変えると、角が内へ寄る
+                self.assertAlmostEqual(dims["road.paved_half"] + dims["road.edge_curb_corner_r"], 13.2, msg=name)
 
     def test_canal_and_depot_are_wired(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
