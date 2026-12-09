@@ -308,21 +308,33 @@ def target(name):
 
 
 def depot(name):
-    """車庫。戸口の奥の床は、pak256 の線路のシート（way.json の floor）の行き止まりの絵から抜く。
-    AMI の depot.py は way のセルが pak128 の大きさの前提なので、半分に縮めた写し（ami_way.py が作る）を渡す。"""
-    dat = os.path.normpath(os.path.join(os.path.dirname(HERE_SPEC), SPEC["floor"]))
-    small = os.path.abspath("floor_half.png")  # ami_way.py が描く前に置く（Blender の Python に Pillow が無い）
-    with open(dat, encoding="utf-8") as f:
-        keys = dict(line.split("=", 1) for line in f.read().splitlines() if "=" in line and not line.startswith("#"))
+    """車庫。奥の絵に床は描かず、壁だけにする（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、
+    ほかのアドオンの道と合わなくなる）。差し替え: sheetlib の depot の _depot_layer（床の面を描かない）。
+    床を描かないので、depot_sheet の引数の way（床から抜く下の絵）は呼ばれない。way.json の floor と ami_way.py の halve_sheet
+    （floor_half.png）は使われなくなったが、この issue では触らず残す（整理は別に）。"""
+    scope = R.depot_sheet.__globals__
+    layer = scope["_depot_layer"]
+    done = []
+
+    def no_floor(tag, layout):
+        if tag == "floor":
+            done.append(layout)
+            return None
+        return layer(tag, layout)
+
+    scope["_depot_layer"] = no_floor
 
     def way(layout, snow):
-        d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
-        ref, x, y = (keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]).split(",")
-        row, col = (int(v) for v in ref.split(".")[1:])
-        return small, row, col, int(x) // 2, int(y) // 2
+        raise SystemExit("[ami_way] 車庫の床を描かないのに、床から抜く下の絵が呼ばれた（AMI の depot の作りが変わった）")
 
     kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")  # 戸口の寸法は dims の depot.<種類>.door_w・door_h
-    return lambda: R.depot_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
+
+    def draw():
+        R.depot_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
+        if len(done) < 4:
+            raise SystemExit("[ami_way] 車庫の床を描かない差し替えが当たらない（AMI の depot の作りが変わった）")
+
+    return draw
 
 
 def main():
