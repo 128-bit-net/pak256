@@ -47,41 +47,6 @@ def pass_dims(spec, spec_path, out, env):
         json.dump(dims, f)
 
 
-def narrow_floor_box(make, tile, half):
-    """AMI の box(cx, cy, cz, sx, sy, sz, rot) を、坑口の中の床（横切る向き sy がタイル、厚み 0.01）だけ幅 2 × half にして呼ぶ関数。
-    口の面が辺にあるので床の縦横は同じ長さで、できた頂点からは横切る向きが分からない。
-    返す関数の hits は、床に当たった回数（0 なら AMI の床の寸法が変わっている）。"""
-    def box(cx, cy, cz, sx, sy, sz, rot=0.0):
-        if (sy, sz) == (tile, 0.01):
-            sy = 2 * half
-            box.hits += 1
-        return make(cx, cy, cz, sx, sy, sz, rot=rot)
-    box.hits = 0
-    return box
-
-
-# 坑口の列の名前ごとの、坂の高い側の向き（AMI の _tunnel_sheet の dirs）
-SLOPE_UP = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
-
-
-MOUTH_SEEN = ("n", "w")  # 口の面が手前を向く向き
-
-
-def slope_cutter(direction, tile, rise, sink=0.02):
-    """坂の面より下を抜く形の頂点と面（外向き）。坂は、direction の反対の辺で 0、direction の辺で rise。
-    上の面は坂より sink だけ下（躯体の面と重ならないようにする）。"""
-    dx, dy = SLOPE_UP[direction]
-    tx, ty = -dy, dx
-    verts = []
-    for s in (-tile / 2 - 0.2, tile / 2 + 0.2):
-        top = rise * (s + tile / 2) / tile - sink
-        for t in (-tile, tile):
-            for z in (-2.0, top):
-                verts.append((s * dx + t * tx, s * dy + t * ty, z))
-    faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
-    return verts, faces
-
-
 def on_paths(paths, q):
     """平面の点 q が、経路（点の列）のどれかの上にあるか。"""
     for path in paths:

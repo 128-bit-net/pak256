@@ -315,7 +315,7 @@ class InfraTest(TempRepo):
         path = os.path.join(self.root, folder, "way.json")
         self.put(f"{folder}/{name}.png", "sheet")
         self.commit()
-        ami_way.mark_done(name, path, ami_way.done_state(name, path, "0" * 40))
+        ami_way.mark_done(name, path, ami_way.done_state(name, {name: path}, "0" * 40))
         return name
 
     def run_infra(self, write=None, code=0, **kw):
