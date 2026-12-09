@@ -64,20 +64,20 @@ def station_front_deck(cv, axis, s, n):
 # 脚の上端は桁の下面 8.4m + 0.1（地面から）。高架は 2 段（10.78m）なので、道の高さからは 3.18 − 0.5 = 約 2.3m 下。
 GATE_LEG_C = (0.5 + 12.0 / 26.4, 0.5 + 12.9 / 26.4)
 GATE_LEG_A = 0.9 / 26.4
-GATE_LEG_TOP = -2.7  # 脚の上端（道の高さから。0.4m 重ねる）
-GATE_LEG = (128, 128, 122)
+GATE_LEG_TOP = -5.0  # 脚の上端（道の高さから。門の脚の中へ深く重ねて、継ぎ目と宙に浮く端を無くす）
+GATE_LEG = (144, 144, 136)  # 門の脚の見た目の色（ゲームの画面の明るい面）
 
 
 def elev_station_back(cv, axis, s, n):
     """後ろの絵: ホームの下の横梁（タイルの両端。脚から桁の側へ渡す）。ホームの下の短い柱は前の絵の脚に替えた。"""
-    for a0 in (0.0, 1.0 - GATE_LEG_A):
+    for a0 in (0.0,):  # a = 1 側の脚は、セルの下端（タイルの手前の角）で切れて門に届かないので描かない（隣のタイルの a = 0 の脚が支える）
         rs.box_a_c(cv, axis, a0, a0 + GATE_LEG_A, NEAR[0], GATE_LEG_C[1], PLATFORM_Z - DECK_M - 0.6, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
 
 
 def elev_station_front(cv, axis, s, n):
     """前の絵: 門の外側の脚の延長、ホームの床板、屋根。柱の高さは道の高さの下から台の下面まで。"""
-    for a0 in (0.0, 1.0 - GATE_LEG_A):
-        rs.box_a_c(cv, axis, a0, a0 + GATE_LEG_A, GATE_LEG_C[0], GATE_LEG_C[1], GATE_LEG_TOP, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
+    for a0 in (0.0,):  # a = 1 側の脚は、セルの下端（タイルの手前の角）で切れて門に届かないので描かない（隣のタイルの a = 0 の脚が支える）
+        rs.box_a_c(cv, axis, a0 - GATE_LEG_A, a0 + GATE_LEG_A, GATE_LEG_C[0], GATE_LEG_C[1], GATE_LEG_TOP, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
     station_front_deck(cv, axis, s, n)
 
 

@@ -6,26 +6,28 @@
 
 今の `canal_bank` の差し替えを、そのまま正式の作りとした。シートの全コマ（直線・曲がり・丁字・十字・行き止まり・斜め・坂 1 段と 2 段、夏と雪）に帯が出ていて、欠けたコマは無い。絵は変えていない。`docs/layout.md` の「AMI の中の差し替え」に、残す理由と確かめ方を書いた。検査（`test_canal_and_depot_are_wired`）は元からある。
 
-## 行き止まりの門（判断 175）
+## 曲がり・丁字・十字・行き止まりの門（判断 175）
 
-AMI は行き止まりの門をタイルの中央に 1 つ置くので、隣の直線の端の細い門（`mono_gate_ends`）と近くに 2 つ並ぶ。次の 2 つで直した（`ami_way_blender.mono_gate_edges`・`ami_way_hooks.dead_end_gate_frames`）。
+AMI は曲がり・丁字・十字の門をタイルの中央付近に 1 つ、行き止まりの門も中央に 1 つ置くので、隣の直線の端の門（`mono_gate_ends`）と近くに並ぶ。次の 2 つで直した（`ami_way_blender.mono_gate_edges`・`ami_way_hooks.edge_gate_frames`・`dead_end_gate_frames`）。
 
 - `infra/monorail/pak256_monorail_track_elev/way.json` の `profile` に AMI の口 `end_from_edge: 0.05` を足し、行き止まりの桁を、閉じた側のタイルの端から 1.3m の所まで延ばす。
-- 行き止まりの門を、開いた辺と桁の端に 1 つずつ（辺・端から脚の太さの半分内側）置く。AMI の `_gate_frames` と `monorail_gate_fills` を包む。直線・曲がり・丁字・十字は AMI の置き方のまま。
+- 曲がり・丁字・十字は、開いた辺ごとに 1 つずつ（辺から脚の太さの半分内側）置く。行き止まりは、開いた辺と桁の端に 1 つずつ置く。AMI の `_gate_frames` と `monorail_gate_fills` を包む。
 
-シートで変わったのは行き止まりの 4 向き（夏・雪）。
+シートで変わったのは行き止まり・曲がり・丁字・十字（夏・雪）。
 
-ゲームの前後（左が前、右が後。上が温暖、下が雪。等倍。`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64`、右側通行。撮影は [shoot_gate.py](2026-12-09_gate-station-screens/shoot_gate.py)）:
+ゲームの前後（左が前、右が後。`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64`、右側通行。撮影は [shoot_gate.py](2026-12-09_gate-station-screens/shoot_gate.py)）:
 
 ![行き止まり](2026-12-09_gate-station-screens/deadend.png)
+![曲がり](2026-12-09_gate-station-screens/curve.png)
+![直線と斜めの境](2026-12-09_gate-station-screens/diag_join.png)
+![丁字](2026-12-09_gate-station-screens/tee.png)
+![十字](2026-12-09_gate-station-screens/cross.png)
 
 ### 直さないもの（判断 176。理由を残して閉じる）
 
 - **台地の際で隠れた脚が崖の左に 3px 出る**: 直線の門をタイルの端に置く以上、隣が台地かはシートから分からない。台地の場面は前後で同じ。
 - **雪の坂の境で門の片方だけ白い**: 坂のタイルは本体が夏の絵にするので、門の絵の側から雪の色にできない。
-- **直線と斜めの境で門が重なる**: 曲がりの門を辺に寄せる案は作ったが（曲がりと丁字・十字も辺ごとに 1 つ）、ユーザーの答え（判断 175）は行き止まりだけだったので、曲がり・丁字・十字は AMI のまま。
 
-![直線と斜めの境（前後同じ）](2026-12-09_gate-station-screens/diag_join.png)
 ![台地の際（前後同じ）](2026-12-09_gate-station-screens/plateau.png)
 ![坂（前後同じ）](2026-12-09_gate-station-screens/slope.png)
 
@@ -33,9 +35,9 @@ AMI は行き止まりの門をタイルの中央に 1 つ置くので、隣の�
 
 地上の駅の絵は、ホームの下の短い柱が地面まで立つ。高架の上に置くと、柱が桁の高さで止まって宙に浮く。本体は駅の絵を高架かどうかで替えられないので、高架専用の駅 `pak256_monorail_station_elev`（ja「高架のモノレールの駅」・en「Elevated Monorail Station」。`level` 4、旅客）を足した。地上の駅は変えない。
 
-- 前の絵: ホームの下の短い柱をやめ、タイルの両端に、高架のモノレールの門の外側の脚（桁の中心から 12.0〜12.9m、太さ 0.9m）の延長を立てる。脚の上端は門の脚の上端より 0.4m 下（重ねる）、下端はホームの床板の下面。
+- 前の絵: ホームの下の短い柱をやめ、タイルの両端に、高架のモノレールの門の外側の脚（桁の中心から 12.0〜12.9m、太さ 0.9m）の延長を立てる。脚の上端は門の脚の中へ深く重ね、下端はホームの床板の下面。タイルの端の脚は、隣のタイルの脚と並んで太く見えるので、延長も 2 倍の太さ（a = -0.9〜0.9m）で描く。タイルの手前の端（a = 1）の脚は、セルの下端で切れて届かないので描かない（隣のタイルの脚が支える）。
 - 後ろの絵: 両端の横梁だけ（脚から桁の側へ）。
-- 色は決め打ちで、門の脚と少し違う。
+- 色は門の脚の明るい面に合わせたが、延長の右の面だけ細い暗い帯が残る（継ぎ目はほぼ見えない）。
 
 ゲームの前後（左が前の駅を高架に置いた絵、右が高架専用の駅。撮影は [shoot_station_before.py](2026-12-09_gate-station-screens/shoot_station_before.py)・[shoot_station.py](2026-12-09_gate-station-screens/shoot_station.py)）:
 

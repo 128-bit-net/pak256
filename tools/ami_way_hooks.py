@@ -80,6 +80,13 @@ def shift_tram_poles(supports, shift, viewer):
     return wrapped, hits
 
 
+def edge_gate_frames(edges, post):
+    """高架のモノレールの門（AMI の _gate_frames）を立てる所を、桁が出入りする辺ごとに 1 つにする（pak256 #424）。
+    edges は (辺の中点, 桁に沿う外向きの向き) の並び。門は辺から脚の太さ（post）の半分だけ内側（隣のタイルの門と背中合わせ）。
+    直線だけでなく曲がり・丁字・十字も同じ置き方にして、タイルの境の門が重なったり、曲がりの中に斜めの門が立ったりしないようにする。"""
+    return [(q - o * (post / 2), o) for q, o in edges]
+
+
 def dead_end_gate_frames(edge, ends, post):
     """高架のモノレールの行き止まりのタイルの門（pak256 #424）。開いた辺（edge = (辺の中点, 向き)）の門を辺から脚の太さ（post）の
     半分だけ内側に、桁の閉じた側の端（ends = [(端の点, 外向きの向き)]）の門を桁の端から post の半分だけ内側に置く。

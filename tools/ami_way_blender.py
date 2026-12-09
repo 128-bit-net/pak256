@@ -151,10 +151,11 @@ def canal_bank():
 
 
 def mono_gate_edges():
-    """差し替え: 高架のモノレールの行き止まりのタイルの門を立てる所を決める AMI の _gate_frames と、門の部品の一覧 monorail_gate_fills。
-    AMI は行き止まりの門をタイルの中央に 1 つ置くので、隣の直線の端の細い門と近くに並ぶ（#333・PR 391 の残り）。行き止まりの桁を
-    閉じた側の端の近くまで延ばし（way.json の profile の end_from_edge）、開いた辺と桁の端に 1 つずつ（辺・端から脚の太さの半分内側）置く。
-    曲がり・丁字・十字・直線は AMI の置き方のまま。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    """差し替え: 高架のモノレールの門を立てる所を決める AMI の _gate_frames と、門の部品の一覧 monorail_gate_fills。
+    AMI は直線だけを両端に置き、曲がり・行き止まり・丁字・十字は中央や辺の 1 つに置くので、隣のタイルの門と重なったり、細い門が
+    近くに並んだりする（#333・PR 391 の残り）。桁が出入りする辺ごとに 1 つ（辺から脚の太さの半分内側）にする。行き止まりは、桁を
+    閉じた側の端の近くまで延ばし（way.json の profile の end_from_edge）、開いた辺と桁の端に 1 つずつ置く。門は最大 4 つ（十字）。
+    返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
     parts = sys.modules[R.track_sheet.__globals__["monorail_gate_fills"].__module__].__dict__
     sheetlib = R.track_sheet.__globals__
     original, supports = parts["_gate_frames"], parts["_supports"]
@@ -168,6 +169,9 @@ def mono_gate_edges():
         if len(edges) == 1 and inner:
             hits.append(len(inner))
             return ami_way_hooks.dead_end_gate_frames(edges[0], inner, post)
+        if edges:
+            hits.append(-len(edges))  # 負は辺ごとの置き方（行き止まりは正）
+            return ami_way_hooks.edge_gate_frames(edges, post)
         return original(paths, ends)
 
     def fills(z_beam=None, ends=False):
@@ -182,13 +186,13 @@ def mono_gate_edges():
                 geo = parts["_gate_geometry"](*found[i], z_beam)
                 return lambda path, k: geo
             return make
-        return tuple((parts["Part"]("mono_gate_pier", "rail", "gauge", parts["_M_MONO_PIER"], None), maker(i)) for i in range(2))
+        return tuple((parts["Part"]("mono_gate_pier", "rail", "gauge", parts["_M_MONO_PIER"], None), maker(i)) for i in range(4))
 
     sheetlib["monorail_gate_fills"] = fills
 
     def check():
-        if not hits:
-            raise SystemExit("[ami_way] 高架のモノレールの行き止まりの門の差し替えが当たらない（AMI の置き方が変わった）")
+        if not any(h > 0 for h in hits) or min(hits) > -4:
+            raise SystemExit("[ami_way] 高架のモノレールの門の差し替えが当たらない（行き止まりか十字の 4 つが出ない。AMI の置き方が変わった）")
 
     return check
 
