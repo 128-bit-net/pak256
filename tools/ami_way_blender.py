@@ -77,10 +77,14 @@ def deck_curb():
     build = scope["build_road"]
     done = []
 
+    state = {"snow": False}
+
     def with_curb(*args, **kw):
         prof = kw.get("prof")
+        # 雪の絵かどうか: AMI の雪の描き分けは skin に縁石（curb）の雪の材質を持つ
+        state["snow"] = "curb" in (kw.get("skin") or {})
         if prof is not None:
-            kw["prof"] = dict(prof, paved_edge=True, road_curb=True)
+            kw["prof"] = dict(prof, paved_edge=True, road_curb=True, edge_line=False)
             done.append(1)
         return build(*args, **kw)
 
@@ -90,6 +94,17 @@ def deck_curb():
     trim = inner["_trim_outside"]
     inner["_trim_outside"] = lambda obs, tile, w: ([ob for ob in obs if ob.get("tall")]
                                                    + trim([ob for ob in obs if not ob.get("tall")], tile, w))
+
+    # 縁石の外の歩道に見えるのは床の基盤。雪の絵では、地上の縁石の外（雪）に合わせて基盤も雪の色にする（桁は変えない）
+    snow_mat = scope["ROAD_SNOW_SKIN"]["paving"]
+    make_base = scope["build_base"]
+
+    def snow_base(walls, paths, k, datum, slope, div, mat, *rest, **kw):
+        if state["snow"] and kw.get("name") != "elev_body":
+            mat = snow_mat
+        return make_base(walls, paths, k, datum, slope, div, mat, *rest, **kw)
+
+    scope["build_base"] = snow_base
 
     def check():
         if not done:
