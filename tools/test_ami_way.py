@@ -205,8 +205,12 @@ class CommittedTest(unittest.TestCase):
                 continue
             with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
                 lines = f.read().splitlines()
-            for i, (_, _, way) in enumerate(ami_way.way_files(path, spec)):
+            for i, (way_name, folder, way) in enumerate(ami_way.way_files(path, spec)):
                 self.assertIn(f"speed[{i}]={way['dat']['topspeed']}", lines, name)
+                # ways の順が逆だと、速さが相手の道に付く
+                with open(os.path.join(folder, way_name + ".dat"), encoding="utf-8") as f:
+                    waytype = next(l for l in f.read().splitlines() if l.startswith("waytype=")).split("=")[1]
+                self.assertIn(f"waytype[{i}]={waytype}", lines, name)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_crossing_copies_the_current_way_cells(self):
@@ -364,9 +368,10 @@ class PrepareAmiTest(unittest.TestCase):
 
 class OrderTest(unittest.TestCase):
     def test_depot_is_last(self):
-        kinds = {"a_depot": "depot", "b": "track", "c": "road"}
+        kinds = {"a_depot": "depot", "b": "track", "c": "road", "a_crossing": "crossing", "a_bridge": "canal_crossing"}
         with mock.patch.object(ami_way, "load_spec", lambda p: {"kind": kinds[p]}):
-            self.assertEqual(ami_way.render_order(["a_depot", "b", "c"], {n: n for n in kinds}), ["b", "c", "a_depot"])
+            self.assertEqual(ami_way.render_order(["a_crossing", "a_depot", "a_bridge", "b", "c"], {n: n for n in kinds}),
+                             ["b", "c", "a_crossing", "a_depot", "a_bridge"])
 
 
 class ResumeTest(unittest.TestCase):
@@ -535,6 +540,13 @@ class HooksTest(unittest.TestCase):
         for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood(profile["spill"], TUNNEL_CLEARANCE[SPEC["kind"]])', '        check()\n        check_hood()\n',
                      'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved in done):',
                      'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
+            self.assertIn(line, text)
+
+    def test_crossing_hooks_are_wired(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('"_ASSEMBLIES": ami_way_hooks.right_hand}', 'check = trim_deck(', '        check()\n',
+                     'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)'):
             self.assertIn(line, text)
 
     def test_crossing_posts_move_to_the_right_side(self):
