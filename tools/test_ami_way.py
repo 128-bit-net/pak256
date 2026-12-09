@@ -725,6 +725,242 @@ class HooksTest(unittest.TestCase):
                 self.assertEqual(lost, 0, col)
 
 
+class Vec(tuple):
+    """平面の点・向き（Blender の Vector の代わり）。"""
+    x = property(lambda s: s[0])
+    y = property(lambda s: s[1])
+
+    def __add__(s, o):
+        return Vec((s[0] + o[0], s[1] + o[1]))
+
+    def __mul__(s, k):
+        return Vec((s[0] * k, s[1] * k))
+
+
+class DiagonalPoleTest(unittest.TestCase):
+    """斜めの柱は動かさない判定（#411。#405 のレビューの残り）。ずらした先が経路の上でも動かさないことを見る
+    （経路が斜めの柱の先に無いと、判定を外しても動かず、退行を拾えない）。"""
+    VIEWER = Vec((0.7, -0.7))
+    DIAGONAL = Vec((0.6, 0.8))
+    PATHS = [[Vec((0, 0)), Vec((6, 8))]]  # 斜めの柱が 4 ずらした先（2.4, 3.2）が経路の上に来る
+
+    def test_rail_diagonal_stays_even_when_the_shifted_point_is_on_a_path(self):
+        wrapped, hits = ami_way_hooks.shift_mast_spots(lambda paths: [(Vec((0, 0)), self.DIAGONAL, "n")], 4, self.VIEWER)
+        self.assertEqual([tuple(s[0]) for s in wrapped(self.PATHS)], [(0, 0)])
+        self.assertEqual(hits, set())
+        # 同じ経路でも、向きが軸なら動く（経路の上かの判定は効いている）
+        wrapped, hits = ami_way_hooks.shift_mast_spots(lambda paths: [(Vec((0, 0)), Vec((1, 0)), "n")], 4, self.VIEWER)
+        self.assertEqual([tuple(s[0]) for s in wrapped([[Vec((-5, 0)), Vec((5, 0))]])], [(-4, 0)])
+        self.assertEqual(hits, {"x"})
+
+    def test_tram_diagonal_stays_even_when_the_shifted_point_is_on_a_path(self):
+        wrapped, hits = ami_way_hooks.shift_tram_poles(lambda paths: [(Vec((0, 0)), self.DIAGONAL, "side", None, False)], 4, self.VIEWER)
+        self.assertEqual([tuple(s[0]) for s in wrapped(self.PATHS)], [(0, 0)])
+        self.assertEqual(hits, set())
+
+    def test_pole_shift_units(self):
+        """way.json の pole_shift（m）は AMI の単位（1 単位が unit_m m）にする。数は数、軸ごとの形は軸ごと。"""
+        self.assertEqual(ami_way_hooks.to_ami_units(3.0, 1.5), 2.0)
+        self.assertEqual(ami_way_hooks.to_ami_units({"x": 3.0, "y": -1.5}, 1.5), {"x": 2.0, "y": -1.0})
+        self.assertEqual(ami_way_hooks.to_ami_units(0, 1.5), 0)
+
+    def test_blender_script_uses_the_unit_conversion(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('ami_way_hooks.to_ami_units(SPEC["pole_shift"], UNIT_M)', text)
+
+
+class IconFixture(unittest.TestCase):
+    """render()・draw_icons の試し。Blender の代わりに偽の run_blender を置き、置き場・作業フォルダは一時のフォルダ。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.work = os.path.join(self.tmp, "work")
+        self.sheet = {}  # 名前 → way.json のパス
+        self.kinds = {}
+        self.calls = []
+        for patch in (mock.patch.object(ami_way, "WORK", self.work), mock.patch.object(ami_way, "ROOT", self.tmp),
+                      mock.patch.object(ami_way, "load_spec", lambda p: self.kinds[os.path.basename(os.path.dirname(p))]),
+                      mock.patch.object(sys, "path", list(sys.path))):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def thing(self, name, spec, png=b"old", dat="obj=way\nimage[n][0]=a.0.0\nimage[ns][0]=a.0.2\n"):
+        """置き場に物（way.json・シート・dat）を作る。"""
+        folder = os.path.join(self.tmp, "infra", name)
+        os.makedirs(folder)
+        for file, data in ((name + ".png", png), (name + ".dat", dat.encode()), ("way.json", b"{}")):
+            with open(os.path.join(folder, file), "wb") as f:
+                f.write(data)
+        self.kinds[name] = spec
+        self.sheet[name] = os.path.join(folder, "way.json")
+        return folder
+
+    def read(self, *parts):
+        with open(os.path.join(*parts), "rb") as f:
+            return f.read()
+
+
+class DrawIconsTest(IconFixture):
+    def setUp(self):
+        super().setUp()
+        self.given = None
+        self.config =os.path.join(self.tmp, "icons_config.json")
+        with open(self.config, "w", encoding="utf-8") as f:
+            json.dump({"corners": [{"match": "pak256_cat", "under": "pak256_way"}], "kinds": {"pak256": "x"}}, f)
+        patch = mock.patch.object(ami_way, "ICONS_CONFIG", self.config)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def draw(self, name, log="[icon] wrote {name}.png\n", write=b"icon"):
+        """draw_icons を偽の Blender で流す。返すのはシートの置き場の中身。"""
+        out = os.path.join(self.tmp, "stage")
+        os.makedirs(out, exist_ok=True)
+        sheet = os.path.join(out, "stage.png")
+        with open(sheet, "wb") as f:
+            f.write(b"drawn")
+
+        def fake(cmd, cwd, env, logfile):
+            self.calls.append((cmd, cwd, env))
+            self.given = self.read(cwd, name, name + ".png")  # icons.py が読む、自分のシート
+            if write is not None:
+                with open(os.path.join(cwd, name, name + ".png"), "wb") as f:
+                    f.write(write)
+            return log.format(name=name)
+
+        with mock.patch.object(ami_way, "run_blender", fake):
+            ami_way.draw_icons("ami", {"E": "1"}, "blender", name, self.sheet, sheet)
+        return sheet
+
+    def test_copies_work_files_and_writes_the_sheet_back(self):
+        self.thing("pak256_way", {"kind": "track"}, png=b"way-sheet")
+        self.thing("pak256_cat", {"kind": "catenary"})
+        sheet = self.draw("pak256_cat")
+        work = os.path.join(self.tmp, "stage", "icons")
+        # 自分のシートは描いた物（stage）、下に敷く道は置き場の物の写し。dat も写す
+        self.assertEqual(self.given, b"drawn")  # 渡すのは、置き場の古いシートでなく、描いたシート
+        self.assertEqual(self.read(work, "pak256_cat", "pak256_cat.png"), b"icon")  # icons.py が書き換えた物
+        self.assertEqual(self.read(work, "pak256_way", "pak256_way.png"), b"way-sheet")
+        self.assertTrue(os.path.isfile(os.path.join(work, "pak256_way", "pak256_way.dat")))
+        self.assertEqual(self.read(sheet), b"icon")
+        # 設定は root を「.」、path を「{name}」にして作業フォルダへ写し、環境で渡す
+        cmd, cwd, env = self.calls[0]
+        self.assertEqual(cwd, work)
+        self.assertEqual(env["ICONS_CONFIG"], os.path.join(work, "config.json"))
+        self.assertEqual(env["E"], "1")
+        with open(env["ICONS_CONFIG"], encoding="utf-8") as f:
+            config = json.load(f)
+        self.assertEqual((config["root"], config["path"]), (".", "{name}"))
+        self.assertEqual(config["corners"], [{"match": "pak256_cat", "under": "pak256_way"}])
+        self.assertEqual(cmd[-2:], ["--", "pak256_cat"])
+        self.assertTrue(cmd[cmd.index("--python") + 1].endswith(os.path.join("ami", "blender", "icons.py")))
+
+    def test_pier_dat_gets_the_center_pillar(self):
+        self.thing("pak256_pier", {"kind": "pier"}, dat="image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\n")
+        self.thing("pak256_plain", {"kind": "bridge"}, dat="image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\n")
+        self.draw("pak256_pier")
+        self.draw("pak256_plain")
+        work = os.path.join(self.tmp, "stage", "icons")
+        self.assertEqual(self.read(work, "pak256_pier", "pak256_pier.dat").decode(), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.1.1,0,0\n")
+        self.assertEqual(self.read(work, "pak256_plain", "pak256_plain.dat").decode(), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\n")
+
+    def test_missing_judgment_is_the_one_in_build_ami256(self):
+        """欠けの判定は build_ami256.parse_icons_missing 1 つ（#411）。差し替えると、こちらの止まり方も変わる。"""
+        self.thing("pak256_way", {"kind": "track"})
+        with mock.patch.object(ami_way.build_ami256, "parse_icons_missing", lambda text: ([], [])):
+            with self.assertRaises(SystemExit):
+                self.draw("pak256_way")  # 書いた行はあるが、欠けの合図ありと読まれて止まる
+        self.draw("pak256_way")  # 差し替えなしなら通る
+
+    def test_missing_icons_log_stops_and_keeps_the_sheet(self):
+        self.thing("pak256_way", {"kind": "track"})
+        with self.assertRaises(SystemExit):
+            self.draw("pak256_way", log="[icon] 読むシートが無いので 1 物を飛ばした\n")
+        with self.assertRaises(SystemExit):
+            self.draw("pak256_way", log="")
+        self.assertEqual(self.read(self.tmp, "stage", "stage.png"), b"drawn")  # 止まったときは、描いたシートを書き換えない
+
+
+class RenderTest(IconFixture):
+    """render() の分岐: 車庫の床の半分、踏切の下地と控え、アイコンを作らない物、シートが描かれないとき。"""
+
+    def render(self, name, sheet=True, stamp=False):
+        """render を偽の Blender で流す。draw_icons は呼び出しを記録するだけ。"""
+        def fake(cmd, cwd, env, log):
+            self.calls.append(("blender", cmd, cwd, env))
+            if sheet:
+                os.makedirs(os.path.join(cwd, "src256"), exist_ok=True)
+                with open(os.path.join(cwd, "src256", name + ".png"), "wb") as f:
+                    f.write(b"new")
+                if stamp:
+                    with open(os.path.join(cwd, "src256", name + ".road_cells.txt"), "wb") as f:
+                        f.write(b"cells")
+            return ""
+
+        def icons(ami, env, blender, n, found, stage):
+            self.calls.append(("icons", n, self.read(stage)))
+            with open(stage, "wb") as f:
+                f.write(b"iconed")
+
+        with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
+                mock.patch("sys.stdout", new_callable=io.StringIO):
+            ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
+
+    def out(self, name):
+        return os.path.join(self.work, "out", name)
+
+    def test_plain_sheet_gets_icons_and_replaces_the_old_one(self):
+        folder = self.thing("pak256_road_x", {"kind": "road"})
+        os.makedirs(self.out("pak256_road_x"))
+        with open(os.path.join(self.out("pak256_road_x"), "old.txt"), "w") as f:
+            f.write("x")
+        self.render("pak256_road_x")
+        self.assertEqual(self.read(folder, "pak256_road_x.png"), b"iconed")
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
+        self.assertEqual(self.calls[1][2], b"new")  # アイコンは描いた直後のシートに足す
+        _, cmd, cwd, env = self.calls[0]
+        self.assertEqual((cwd, env["AMI_ADDON"], env["PAK256_WAY_SPEC"]), (self.out("pak256_road_x"), "ami", self.sheet["pak256_road_x"]))
+        self.assertEqual(cmd[-2:], ["--", "pak256_road_x"])
+        self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "old.txt")))  # 前の描き出しは消す
+        self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "floor_half.png")))
+
+    def test_no_icons_for_the_trial_road(self):
+        folder = self.thing("pak256_road_trial", {"kind": "road"})
+        self.render("pak256_road_trial")
+        self.assertEqual(self.read(folder, "pak256_road_trial.png"), b"new")
+        self.assertEqual([c[0] for c in self.calls], ["blender"])
+
+    def test_depot_floor_is_halved_for_ami(self):
+        folder = self.thing("pak256_rail_depot", {"kind": "depot", "floor": "floor.png"})
+        halved = []
+        with mock.patch.object(ami_way, "halve_sheet", lambda dat, out: halved.append((dat, out))):
+            self.render("pak256_rail_depot")
+        self.assertEqual(halved, [(os.path.join(folder, "floor.png"), os.path.join(self.out("pak256_rail_depot"), "floor_half.png"))])
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
+
+    def test_crossing_copies_ways_and_stamp_and_has_no_icons(self):
+        folder = self.thing("pak256_crossing_x", {"kind": "crossing", "ways": ["../a", "../b"]})
+        for name in ("a", "b"):
+            self.thing(name, {"kind": "road"}, png=name.encode())
+        ways = [(n, os.path.join(self.tmp, "infra", n), {}) for n in ("a", "b")]
+        with mock.patch.object(ami_way, "way_files", lambda path, spec: ways):
+            self.render("pak256_crossing_x", stamp=True)
+        src = os.path.join(self.out("pak256_crossing_x"), "src256")
+        self.assertEqual((self.read(src, "a.png"), self.read(src, "b.png")), (b"a", b"b"))  # AMI は道のシートを下地に写す
+        self.assertEqual(self.read(folder, "pak256_crossing_x.png"), b"new")  # アイコンは作らない
+        self.assertEqual(self.read(folder, "pak256_crossing_x.road_cells.txt"), b"cells")
+        self.assertEqual([c[0] for c in self.calls], ["blender"])
+
+    def test_missing_sheet_stops_without_touching_the_old_one(self):
+        folder = self.thing("pak256_road_x", {"kind": "road"})
+        with self.assertRaises(SystemExit):
+            self.render("pak256_road_x", sheet=False)
+        self.assertEqual(self.read(folder, "pak256_road_x.png"), b"old")
+        self.assertEqual([c[0] for c in self.calls], ["blender"])
+
+
 class ForcedSwitchTest(unittest.TestCase):
     TEXT = "image[nse][0]=a\nimage[nse1][0]=a\nfrontimage[nsew2][1]=a\nimage[ns][0]=a\n"
 
