@@ -226,11 +226,20 @@ def step_render(ami, env, only, blender, skip=False, chunk=None, state_path=None
             info = {}
             failed = render_parallel(ami, env, blender, stage, skip=True, info=info)
             return failed, info["drawn"]
-        return render_chunk(ami, env, blender, targets, cat["later"], chunk, state_path, render)
+        return render_chunk(ami, env, blender, targets, cat["later"], chunk, state_path, render,
+                            fingerprint=tool_fingerprint(ami))
 
     def render(ami, env, blender, stage):
         return render_parallel(ami, env, blender, stage, skip=skip)
     return render_stages(ami, env, blender, targets, cat["later"], render)
+
+
+def tool_fingerprint(ami):
+    """worktree の追跡ファイルの変更（手で直した道具・dat）の指紋。変わると AMI の印が無効になり、同じかたまりを描き直す。"""
+    try:
+        return hashlib.sha256(git(ami, "diff", "--ignore-cr-at-eol", "HEAD").encode("utf-8", "replace")).hexdigest()
+    except SystemExit:
+        return ""
 
 
 class Pending(Exception):
@@ -248,7 +257,7 @@ def write_json(path, value):
     os.replace(path + ".tmp", path)
 
 
-def render_chunk(ami, env, blender, targets, later, size, state_path, render):
+def render_chunk(ami, env, blender, targets, later, size, state_path, render, fingerprint=""):
     """1 回の呼び出しで size 対象までのかたまりを 1 つ描く。描いたら Pending。何も描くものが無ければ、描き直した対象を返す。
 
     済みかどうかは AMI の印が見る（全部飛ばしたかたまりは次へ進む）。落ちた対象は控え（state_path）に回し、
@@ -280,12 +289,15 @@ def render_chunk(ami, env, blender, targets, later, size, state_path, render):
             if drawn:
                 # 描いた物の印が AMI に残っていれば、次の回はこのかたまりを飛ばす。前の回と同じかたまりをまた描き、
                 # 新しく落ちた対象も無ければ、印が書かれていない（進んでいない）ので打ち切る
-                if not failed and last == part:
+                # 描く物（道具）を直すと印が無効になって全部を描き直すので、道具の指紋が変わった回は進みとみなす。
+                # 描き直しで同じかたまりを描く回は、描く数が減るので進みとみなす
+                if (not failed and last and last.get("part") == part and last.get("fp") == fingerprint
+                        and drawn >= last.get("drawn", 0)):
                     save()  # 控えの last を消す（直した後の流し直しを、すぐ打ち切らない）
                     raise Stalled(f"前の回と同じ {len(part)} 対象を描いたが、済んだ印が増えていない（段 {i} の {k}/{len(chunks)}: "
                                   f"{' '.join(part)}）。AMI の render_done の印が書かれていないか、描画のログ"
                                   f"（{os.path.join(ami, 'work', 'render_<対象>.log')}）を見る")
-                save(last=part)
+                save(last={"part": part, "drawn": drawn, "fp": fingerprint})
                 raise Pending()
         again = [t for t in stage if t in deferred][:size]
         if again:
@@ -452,6 +464,8 @@ def step_check(ami, env, partial, budget=None, state_path=None, progress_path=No
     env = dict(env)
     if partial:
         env["CHECK_SKIP_MISSING"] = "1"
+    if progress_path and state_path and not os.path.isfile(state_path) and os.path.isfile(progress_path):
+        os.remove(progress_path)  # 控えを消して最初からやり直すときは、前の回の数と比べない
     done = read_json(state_path, []) if budget and state_path else []
     began = time.time()
     items = check_items(ami, env, partial)
@@ -464,8 +478,10 @@ def step_check(ami, env, partial, budget=None, state_path=None, progress_path=No
                 if before is not None and len(done) <= before:
                     left = [n for n, _ in items if n not in done]
                     raise Stalled(f"前の回から済んだ検査が増えていない（{len(done)} 本のまま。次の検査: {left[0]}、残り {len(left)} 本）。"
-                                  f"控え（{state_path}）が書かれていないか、--check-budget が短すぎないかを見る")
+                                  f"検査を 1 本も流さずに秒数を超えている。--check-budget を長くするか、控え（{state_path}）を見る")
                 write_json(progress_path, len(done))
+            if state_path:
+                write_json(state_path, done)  # 1 本も済んでいなくても控えを置く（進みの数は、控えを消すと一緒に消える）
             raise Pending()
         log(f"検査: {name}")
         one = time.time()

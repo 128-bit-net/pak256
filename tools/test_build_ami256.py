@@ -133,10 +133,21 @@ class CheckBudgetTest(unittest.TestCase):
         with self.assertRaises(B.Pending):
             B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
         self.assertEqual(B.read_json(prog, None), 2)
-        os.remove(self.state)  # 控えが消えた（書けていない）。続きの回が同じ 2 本をやり直すだけになる
-        with self.assertRaises(B.Stalled) as e:
-            B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
+        self.names = ["a", "b", "c"]
+        self.clock[0] += 100000  # 続きの回の最初の検査の前に、もう秒数が過ぎている
+        ticks = iter(range(0, 10 ** 6, 1000))
+        with mock.patch.object(B.time, "time", side_effect=lambda: next(ticks)):
+            with self.assertRaises(B.Stalled) as e:
+                B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
         self.assertIn("c", str(e.exception))
+
+    def test_deleting_check_state_resets_progress(self):
+        prog = os.path.join(self.tmp.name, "w.check_progress.json")
+        with self.assertRaises(B.Pending):
+            B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
+        os.remove(self.state)  # 控えを消して最初からやり直す。前の回の数と比べない
+        with self.assertRaises(B.Pending):
+            B.step_check("ami", {}, False, budget=150, state_path=self.state, progress_path=prog)
 
     def test_not_stalled_when_checks_advance(self):
         prog = os.path.join(self.tmp.name, "w.check_progress.json")
@@ -360,7 +371,7 @@ class ChunkTest(unittest.TestCase):
         self.fail = {"a": 1}
         with self.assertRaises(B.Pending):
             B.render_chunk("ami", {}, "b", ["a", "b"], [], 1, self.state, self.render)
-        self.assertEqual(B.read_json(self.state, None), {"deferred": ["a"], "retried": [], "last": ["a"]})
+        self.assertEqual(B.read_json(self.state, None), {"deferred": ["a"], "retried": [], "last": {"part": ["a"], "drawn": 1, "fp": ""}})
 
     def test_stalled_when_same_chunk_drawn_again_without_marks(self):
         """描いても済んだ印が書かれない（毎回同じかたまりを描く）と、2 回目で打ち切る。"""
@@ -376,12 +387,25 @@ class ChunkTest(unittest.TestCase):
         with self.assertRaises(B.Pending):
             B.render_chunk("ami", {}, "b", ["a", "b", "c"], [], 2, self.state, render)
 
+    def test_same_chunk_after_tool_change_or_fewer_drawn_is_progress(self):
+        """道具を直した（指紋が変わった）回と、描き直しで描く数が減った回は、同じかたまりでも進みとみなす。"""
+        def render(n):
+            return lambda ami, env, blender, part: ([], n)
+        with self.assertRaises(B.Pending):
+            B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, render(2), fingerprint="x")
+        with self.assertRaises(B.Pending):  # 指紋が変わった
+            B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, render(2), fingerprint="y")
+        with self.assertRaises(B.Pending):  # 描いた数が減った（描き直しの途中）
+            B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, render(1), fingerprint="y")
+        with self.assertRaises(B.Stalled):  # 同じ数・同じ指紋
+            B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, render(1), fingerprint="y")
+
     def test_progress_with_new_failure_is_not_stalled(self):
         """同じかたまりでも、新しく落ちた対象があれば進んでいる（落ちた対象は飛ばされる）。"""
         self.fail = {"a": 5}
         with self.assertRaises(B.Pending):
             B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, self.render)
-        B.write_json(self.state, {"deferred": [], "retried": [], "last": ["a", "b"]})
+        B.write_json(self.state, {"deferred": [], "retried": [], "last": {"part": ["a", "b"], "drawn": 2, "fp": ""}})
         self.done.clear()
         with self.assertRaises(B.Pending):
             B.render_chunk("ami", {}, "b", ["a", "b"], [], 2, self.state, self.render)
@@ -404,7 +428,7 @@ class ChunkTest(unittest.TestCase):
             info["drawn"] = 1
             return []
 
-        def fake_chunk(ami, env, blender, targets, later, size, state, render):
+        def fake_chunk(ami, env, blender, targets, later, size, state, render, fingerprint=""):
             seen["size"] = size
             render(ami, env, blender, targets)
             return []
