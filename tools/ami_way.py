@@ -200,21 +200,9 @@ def ami_dat_text(ami, env, base, kind="road"):
                             env=env, capture=True)
 
 
-FORCED_SWITCH_RE = re.compile(r"^(front)?image\[[nsew]{3,4}[12]\]")
-
-
-def drop_forced_switches(text, spec):
-    """差し替え: 両側通行の道路（ami_road_trunk の地上と高架）の dat から分岐の追加画像（1・2）を外す。
-    本体は隣り合う交差点でこれを自動で選び、AMI の絵では T 字の本線の線が通り、十字の腕が欠け、高架は欄干が枝をふさぐ。
-    外すと本体は通常の分岐の絵を使う。"""
-    if spec.get("kind", "road") not in ("road", "road_elevated") or not spec["base"].startswith("ami_road_trunk"):
-        return text
-    return "".join(l for l in text.splitlines(True) if not FORCED_SWITCH_RE.match(l))
-
-
 def write_dat(ami, env, name, path):
     spec = load_spec(path)
-    text = drop_forced_switches(ami_dat_text(ami, env, spec["base"], spec.get("kind", "road")), spec)
+    text = ami_dat_text(ami, env, spec["base"], spec.get("kind", "road"))
     values = dict(spec["dat"])
     if spec.get("kind") in CROSSING_KINDS:
         for i, (_, _, way) in enumerate(way_files(path, spec)):

@@ -940,6 +940,13 @@ class RenderTest(IconFixture):
         self.assertEqual(halved, [(os.path.join(folder, "floor.png"), os.path.join(self.out("pak256_rail_depot"), "floor_half.png"))])
         self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
 
+    def test_depot_has_no_floor_in_the_back_picture(self):
+        """車庫は奥の絵に床を描かない（判断 163・164）。AMI の _depot_layer を差し替え、4 つの向き全部に当たったことを描いた後に確かめる。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('scope["_depot_layer"] = no_floor', text)
+        self.assertIn("if len(done) < 4:", text)
+
     def test_crossing_copies_ways_and_stamp_and_has_no_icons(self):
         folder = self.thing("pak256_crossing_x", {"kind": "crossing", "ways": ["../a", "../b"]})
         for name in ("a", "b"):
@@ -959,16 +966,6 @@ class RenderTest(IconFixture):
             self.render("pak256_road_x", sheet=False)
         self.assertEqual(self.read(folder, "pak256_road_x.png"), b"old")
         self.assertEqual([c[0] for c in self.calls], ["blender"])
-
-
-class ForcedSwitchTest(unittest.TestCase):
-    TEXT = "image[nse][0]=a\nimage[nse1][0]=a\nfrontimage[nsew2][1]=a\nimage[ns][0]=a\n"
-
-    def test_dropped_only_for_two_way_road(self):
-        spec = {"base": "ami_road_trunk"}
-        self.assertEqual(ami_way.drop_forced_switches(self.TEXT, spec), "image[nse][0]=a\nimage[ns][0]=a\n")
-        for other in ({"base": "ami_rail", "kind": "track"}, {"base": "ami_road_local"}):
-            self.assertEqual(ami_way.drop_forced_switches(self.TEXT, other), self.TEXT)
 
 
 @unittest.skipUnless(Image, "Pillow が無い")
