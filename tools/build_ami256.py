@@ -20,7 +20,7 @@ build: vendor/ami/build.env の AMI_COMMIT（--ref で一度だけ別のコミ�
     止まったら worktree を残すので、直してから --resume --from <段> で続ける（済んだ段は worktree の隣の .steps.json に控える）。
     組む AMI の版に済みの印（tools/blender/render_done.py。AMI #571）があれば、render の段は描き終えた対象を飛ばす。
     分けて流す（1 本のコマンドを短くする）: --render-chunk N は 1 回に N 対象まで描いて終了コード 3 で止まり、--to <段> は
-    その段まで流して止まる。どちらも最後に次のコマンドを出す。
+    その段まで流して止まる。--check-budget 秒は check の段を検査 1 本ずつ流し、超えたら次の検査の前で 3 で止まる。どれも最後に次のコマンドを出す。
     zip の隣の .json に、組んだ元のコミット・済んだ段・AMI の追跡ファイルの変更・Blender と makeobj の版を書く。
 text: vendor/ami/ami.env の AMI_COMMIT の訳（addons/ami/release/text/*.tab）を gh で取り、vendor/ami/text/ に写して、
     元のコミットとファイルの blob の SHA を vendor/ami/text.env に書く（AMI を上げたら流す。docs/layout.md の「AMI の物の名前の訳」）。
@@ -30,7 +30,7 @@ upload: dist/ami-256-<版>.zip を pak256 の Release（タグ vendor-ami-256-<�
 使い方（リポジトリのどこからでも）:
     python -X utf8 tools/build_ami256.py build --version alpha.4
     python -X utf8 tools/build_ami256.py build --version try --only ami_road_local
-    python -X utf8 tools/build_ami256.py build --version alpha.4 --render-chunk 60   （3 で終わる間は、出た次のコマンドを流す）
+    python -X utf8 tools/build_ami256.py build --version alpha.4 --render-chunk 30   （3 で終わる間は、出た次のコマンドを流す）
     python -X utf8 tools/build_ami256.py compare dist/ami-256-alpha.4.zip build/cache/ami-256-alpha.3.zip
     python -X utf8 tools/build_ami256.py upload --version alpha.4 [--dry-run]
     python -X utf8 tools/build_ami256.py text
@@ -48,6 +48,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -413,17 +414,39 @@ def step_way_edges(ami, partial):
         die("道の縁の段の検査に落ちた（#111。AMI の持ち分マスクが 256 の大きさで作られているかを見る）")
 
 
-def step_check(ami, env, partial):
+def check_items(ami, env, partial):
+    """検査 1 本ごとの (名前, 流す関数)。名前は済んだ印のキー。"""
+    items = []
+    for c in CHECKS_PARTIAL if partial else CHECKS_FULL:
+        items.append((" ".join(c), lambda c=c: run([sys.executable, "-X", "utf8", *c], cwd=ami, env=env)))
+    items.append(("way_edges", lambda: step_way_edges(ami, partial)))
+    if not partial:
+        items.append(("dat_linter lint --tile-size 512 src256",
+                      lambda: run([find_dat_linter(), "lint", "--tile-size", "512", "."],
+                                  cwd=os.path.join(ami, "src256"), env=env)))
+    return items
+
+
+def step_check(ami, env, partial, budget=None, state_path=None):
+    """検査を 1 本ずつ流す。budget（秒）を渡すと、その秒数を超えたら次の検査の前で Pending で止まる。
+    済んだ検査は state_path に控え、続きでは飛ばす（budget を渡したときだけ控える）。"""
     env = dict(env)
     if partial:
         env["CHECK_SKIP_MISSING"] = "1"
-    for c in CHECKS_PARTIAL if partial else CHECKS_FULL:
-        log(f"検査: {' '.join(c)}")
-        run([sys.executable, "-X", "utf8", *c], cwd=ami, env=env)
-    step_way_edges(ami, partial)
-    if not partial:
-        log("検査: dat_linter lint --tile-size 512 src256")
-        run([find_dat_linter(), "lint", "--tile-size", "512", "."], cwd=os.path.join(ami, "src256"), env=env)
+    done = read_json(state_path, []) if budget and state_path else []
+    began = time.time()
+    for name, func in check_items(ami, env, partial):
+        if name in done:
+            continue
+        if budget and time.time() - began >= budget:
+            raise Pending()
+        log(f"検査: {name}")
+        one = time.time()
+        func()
+        log(f"検査済み（{time.time() - one:.0f} 秒）: {name}")
+        if budget and state_path:
+            done.append(name)
+            write_json(state_path, done)
 
 
 def step_build(ami, env, partial):
@@ -485,6 +508,11 @@ def render_state_file(wt):
     return wt + ".render.json"
 
 
+def check_state_file(wt):
+    """--check-budget の控え（済んだ検査の名前）。"""
+    return wt + ".check.json"
+
+
 def has_skip(repo, commit):
     """組む版の render_parallel.py に --skip-existing があるか。"""
     r = subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}:{SKIP_MARK}"], capture_output=True, timeout=TIMEOUT_GIT)
@@ -517,6 +545,8 @@ def next_command(a, commit, from_step):
         parts += ["--only", *a.only]
     if a.render_chunk and from_step in ("dat", "render"):
         parts += ["--render-chunk", str(a.render_chunk)]
+    if a.check_budget and STEPS.index(from_step) <= STEPS.index("check"):
+        parts += ["--check-budget", str(a.check_budget)]
     if a.to_step != STEPS[-1] and STEPS.index(from_step) <= STEPS.index(a.to_step):
         parts += ["--to", a.to_step]
     if a.keep:
@@ -612,9 +642,12 @@ def cmd_build(a):
         for path in (retried_file(wt), render_state_file(wt)):
             if os.path.isfile(path):
                 os.remove(path)
+    if start < STEPS.index("check") and os.path.isfile(check_state_file(wt)):  # 絵を作り直すので、検査は最初から
+        os.remove(check_state_file(wt))
     stop = STEPS.index(a.to_step)
     for step in STEPS[start:stop + 1]:
         log(f"== {step}")
+        began = time.time()
         if step == "dat":
             step_dat(ami, env)
         elif step == "render":
@@ -633,13 +666,19 @@ def cmd_build(a):
             else:
                 step_icons(ami, env, a.blender)
         elif step == "check":
-            step_check(ami, env, partial)
+            try:
+                step_check(ami, env, partial, budget=a.check_budget, state_path=check_state_file(wt))
+            except Pending:
+                log("check の段はまだ途中。次のコマンド（終了コード 3）:")
+                print("    " + next_command(a, commit, "check"), flush=True)
+                sys.exit(EXIT_PENDING)
         elif step == "build":
             step_build(ami, env, partial)
         elif step == "release":
             step_release(ami, env, version, partial)
         done.append(step)
         write_steps(wt, done)
+        log(f"== {step} 済み（{time.time() - began:.0f} 秒）")
     if stop < len(STEPS) - 1:
         log(f"--to {a.to_step} まで流した。次のコマンド:")
         print("    " + next_command(a, commit, STEPS[stop + 1]), flush=True)
@@ -650,7 +689,7 @@ def cmd_build(a):
     else:
         r = subprocess.run(["git", "-C", repo, "worktree", "remove", "--force", wt], timeout=TIMEOUT_GIT)
         if r.returncode == 0:
-            for path in (steps_file(wt), retried_file(wt), render_state_file(wt)):
+            for path in (steps_file(wt), retried_file(wt), render_state_file(wt), check_state_file(wt)):
                 if os.path.isfile(path):
                     os.remove(path)
             log("worktree を消した")
@@ -861,6 +900,7 @@ def main(argv=None):
     b.add_argument("--from", dest="from_step", choices=STEPS, default=STEPS[0], help="この段から流す（--resume と使う）")
     b.add_argument("--to", dest="to_step", choices=STEPS, default=STEPS[-1], help="この段まで流して止まる（worktree を残す）")
     b.add_argument("--render-chunk", type=int, metavar="N", help="render の段を 1 回に N 対象まで描いて終了コード 3 で止まる")
+    b.add_argument("--check-budget", type=int, metavar="秒", help="check の段を、この秒数を超えたら次の検査の前で終了コード 3 で止める")
     b.add_argument("--keep", action="store_true", help="終わっても worktree を消さない")
     c = sub.add_parser("compare", help="2 つの zip の pak を比べる")
     c.add_argument("a")
@@ -878,6 +918,8 @@ def main(argv=None):
             ap.error("--to は --from の段か、それより後の段")
         if a.render_chunk is not None and a.render_chunk < 1:
             ap.error("--render-chunk は 1 以上")
+        if a.check_budget is not None and a.check_budget < 1:
+            ap.error("--check-budget は 1 以上")
     {"build": cmd_build, "compare": cmd_compare, "upload": cmd_upload, "text": cmd_text}[a.cmd](a)
 
 

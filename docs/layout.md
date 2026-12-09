@@ -142,7 +142,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_check_way_edges.py` | `check_way_edges.py` の検査（描いた菱形で確かめる。Pillow が要る） |
 | `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラが配布の zip の材料に入らないこと、kind ごとの AMI の呼び分け、描く順、寸法の渡し方、トンネルの床の差し替え。AMI・Blender は使わない） |
 | `build_ami256.py` | AMI の 256 版の zip を、AMI の clone の一時の worktree で組み、置き場に上げる（下の「AMI の 256 版を組む」）。組む道具ではなく、AMI の版を上げるときに手で流す |
-| `test_build_ami256.py` | `build_ami256.py` の検査: 描く順の分け方・子の環境から外す変数・アイコンの段の失敗（終了コード 0 の `Traceback`・読むシートが無い行）・途中から続けるときの止め・分けて描く順と控え（`--render-chunk`・`--to`）・検査の段に `check_texts`（`--self-test` と本体）が入っていること・描き直し（段の順）・AMI のコミットからの変更の拾い方・`ami.env` の書き換え・比べ方・上げる前の止め（試し・別のコミット・飛ばした段・道具の版の抜け・AMI の道具や dat の変更・変わった zip・既にあるタグ）。AMI・Blender・gh は使わない |
+| `test_build_ami256.py` | `build_ami256.py` の検査: 描く順の分け方・子の環境から外す変数・アイコンの段の失敗（終了コード 0 の `Traceback`・読むシートが無い行）・途中から続けるときの止め・分けて描く順と控え（`--render-chunk`・`--to`）・検査を 1 本ずつ続ける（`--check-budget`）・検査の段に `check_texts`（`--self-test` と本体）が入っていること・描き直し（段の順）・AMI のコミットからの変更の拾い方・`ami.env` の書き換え・比べ方・上げる前の止め（試し・別のコミット・飛ばした段・道具の版の抜け・AMI の道具や dat の変更・変わった zip・既にあるタグ）。AMI・Blender・gh は使わない |
 | `test_fetch_ami.py` | `ami.env` の値の形と、`fetch_ami.py` の SHA-256 の照合・展開の検査（取得は差し替える。外のネットには出ない） |
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |
@@ -479,8 +479,9 @@ AMI は 128 用で、256 は AMI の範囲外（2026-11-25、ユーザー。[roa
   組んだ zip は `dist/ami-256-<版>.zip`、組んだ元（AMI のコミット・済んだ段・描き直した対象・AMI のコミットからの変更（描き直した `src256/` の絵とその控えを除く。手で直した道具や、`ami_dat.py` の出力とコミット済みの dat の違いを含む）・Blender と makeobj の版・zip の SHA-256・pak の大きさ）は `dist/ami-256-<版>.json` に置く。子の環境から `BUILD_SKIP_MISSING`・`CHECK_SKIP_MISSING`・`SHEET_LAYOUT`・`SHEET_ONLY` などを外す（残っていると、絵の無い物を黙って飛ばす）。
 - **分けて流す・続ける**（1 本のコマンドを 15 分までにする。#399）: 組む版に済みの印（AMI の `tools/blender/render_done.py`。[AMI PR 582](https://github.com/128na/simutrans-addon-dev/pull/582) より後）があるときに使える。
   - `render` の段は、`render_parallel.py --skip-existing` で描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象は描き直す。印の鍵は AMI の道具（`tools/blender/`・アドオンの `blender/`・直下の `.py`）と dat をまとめて見るので、worktree の道具を 1 つ直すと全対象を描き直す（直した後の続きも `--render-chunk` を付ける）。印を無視して全部描き直すなら、worktree の `addons/ami/work/render_done/` を消す。
-  - `--render-chunk N` は、1 回のコマンドで N 対象までのかたまりを 1 つ描き、終了コード 3 で止まって次のコマンドを出す。3 が出る間は、出たコマンドを流す。後で描いた絵を読む物が描き直されて、回数がかたまりの数より増えることがある。落ちた対象は同じ段の最後に 1 回だけ描き直す（2 段目は 1 段目が全部描けてから）。全部が済んだ回は、そのまま `icons` から先へ進む。目安は N=60。描画の枠が混むと 1 回が延びるので、そのときは小さくする。
-  - `--to <段>` は、その段まで流して worktree を残して止まる（例 `--to icons`）。続きは出たコマンドで流す。
+  - `--render-chunk N` は、1 回のコマンドで N 対象までのかたまりを 1 つ描き、終了コード 3 で止まって次のコマンドを出す。3 が出る間は、出たコマンドを流す。後で描いた絵を読む物が描き直されて、回数がかたまりの数より増えることがある。落ちた対象は同じ段の最後に 1 回だけ描き直す（2 段目は 1 段目が全部描けてから）。全部が済んだ回は、そのまま `icons` から先へ進む。目安は N=30（全部を描いて 10 回、最長の回が約 9 分。N=60 では 16〜17 分の回が出た）。描画の枠をほかの作業者と分け合うと 1 回が延びるので、そのときは小さくする。
+  - `--check-budget 秒` は、`check` の段を検査 1 本ずつ流し、その秒数を超えたら次の検査の前で終了コード 3 で止まって、次のコマンドを出す。済んだ検査は `build/ami256/<コミット>.check.json` に控え、続きでは飛ばす（絵を作り直す段から流し直すと消える）。検査 1 本の途中では止められないので、1 本が 15 分を超える検査があれば、その検査は分けられない（実測の最長は `check_icons.py` の約 14 分。ほかは 4 分以内）。目安は 300。
+  - `--to <段>` は、その段まで流して worktree を残して止まる（例 `--to icons`）。続きは出たコマンドで流す。段ごとの目安（秒。全部を組んだ実測）: `render` 1570（N=30 で分ける）・`icons` 730〜800・`check` 1460〜1630（`--check-budget 300` で 3 回）・`build` 540・`release` 13。
   - 止まった・止めたときは、同じ `--resume --from <段>` を流し直す。道具が止められると、子の `render_parallel.py` と Blender も止まる（Windows の Job）。
   - 分けて組んだ zip は、全部の段を通せば 1 回で組んだ物と同じ扱いで `upload` できる。
   - 済みの印が無い版（今の `build.env` の版）では、`render` の段はこれまでどおり全部を描き直し、`--render-chunk` は始める前に止まる。
@@ -490,8 +491,12 @@ AMI は 128 用で、256 は AMI の範囲外（2026-11-25、ユーザー。[roa
 
 ```
 python -X utf8 tools/build_ami256.py build --version alpha.4
-# 分けて流すとき（終了コード 3 の間は、出た次のコマンドを流す）
-python -X utf8 tools/build_ami256.py build --version alpha.4 --render-chunk 60
+# 分けて流すとき（1 回 15 分まで。終了コード 3 の間は、出た次のコマンドを流す）
+python -X utf8 tools/build_ami256.py build --version alpha.4 --render-chunk 30 --to render
+python -X utf8 tools/build_ami256.py build --version alpha.4 --resume --from icons --to icons
+python -X utf8 tools/build_ami256.py build --version alpha.4 --resume --from check --to check --check-budget 300
+python -X utf8 tools/build_ami256.py build --version alpha.4 --resume --from build --to build
+python -X utf8 tools/build_ami256.py build --version alpha.4 --resume --from release
 python -X utf8 tools/build_ami256.py compare dist/ami-256-alpha.4.zip build/cache/ami-256-alpha.3.zip
 python -X utf8 tools/build_ami256.py upload --version alpha.4 --dry-run
 python -X utf8 tools/build_ami256.py upload --version alpha.4

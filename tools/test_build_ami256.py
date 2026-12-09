@@ -83,6 +83,56 @@ class WayEdgesStepTest(unittest.TestCase):
         edges.assert_called_once_with("ami", False)
 
 
+class CheckBudgetTest(unittest.TestCase):
+    """check の段を、検査 1 本ごとに続けられる。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = os.path.join(self.tmp.name, "w.check.json")
+        self.ran = []
+        self.clock = [0]
+        self.names = ["a", "b", "c"]
+
+        def items(ami, env, partial):
+            def make(n):
+                def f():
+                    self.ran.append(n)
+                    self.clock[0] += 100
+                return f
+            return [(n, make(n)) for n in self.names]
+        for p in (mock.patch.object(B, "check_items", side_effect=items),
+                  mock.patch.object(B.time, "time", side_effect=lambda: self.clock[0]),
+                  mock.patch("builtins.print")):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_budget_stops_before_next_and_resumes(self):
+        with self.assertRaises(B.Pending):
+            B.step_check("ami", {}, False, budget=150, state_path=self.state)
+        self.assertEqual(self.ran, ["a", "b"])
+        self.assertEqual(B.read_json(self.state, None), ["a", "b"])
+        B.step_check("ami", {}, False, budget=150, state_path=self.state)
+        self.assertEqual(self.ran, ["a", "b", "c"])
+
+    def test_failed_check_is_not_marked_done(self):
+        calls = []
+
+        def items(ami, env, partial):
+            def boom():
+                calls.append("b")
+                raise SystemExit(1)
+            return [("a", lambda: calls.append("a")), ("b", boom)]
+        with mock.patch.object(B, "check_items", side_effect=items), self.assertRaises(SystemExit):
+            B.step_check("ami", {}, False, budget=1000, state_path=self.state)
+        self.assertEqual(B.read_json(self.state, None), ["a"])
+
+    def test_without_budget_runs_all_and_keeps_no_state(self):
+        B.step_check("ami", {}, False)
+        self.assertEqual(self.ran, ["a", "b", "c"])
+        self.assertFalse(os.path.exists(self.state))
+
+
 class StepTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -370,13 +420,31 @@ class BuildSplitTest(unittest.TestCase):
 
     def test_next_command(self):
         ns = mock.Mock(version="v", ref="r", ami_repo=None, blender=B.os.environ.get("SHEET_BLENDER", B.DEFAULT_BLENDER),
-                       only=["a", "b"], render_chunk=9, to_step="check", keep=True)
+                       only=["a", "b"], render_chunk=9, check_budget=300, to_step="check", keep=True)
         cmd = B.next_command(ns, "c" * 40, "render")
-        for part in ("--resume --from render", "--ref " + "c" * 40, "--only a b", "--render-chunk 9", "--to check", "--keep"):
+        for part in ("--resume --from render", "--ref " + "c" * 40, "--only a b", "--render-chunk 9", "--check-budget 300", "--to check", "--keep"):
             self.assertIn(part, cmd)
         later = B.next_command(ns, "c" * 40, "build")
         self.assertNotIn("--render-chunk", later)
+        self.assertNotIn("--check-budget", later)
         self.assertNotIn("--to", B.next_command(ns, "c" * 40, "release"))
+
+    def test_check_pending_exits_3_and_keeps_state(self):
+        self.mocks["step_check"].side_effect = B.Pending()
+        with self.assertRaises(SystemExit) as e:
+            self.build("--check-budget", "60")
+        self.assertEqual(e.exception.code, 3)
+        self.assertEqual(B.read_steps(self.wt), ["dat", "render", "icons"])
+        self.assertTrue(any("--resume --from check" in x and "--check-budget 60" in x for x in self.out))
+        self.assertEqual(self.mocks["step_check"].call_args.kwargs["budget"], 60)
+
+    def test_check_state_cleared_only_when_redrawing(self):
+        self.build("--to", "icons")
+        B.write_json(B.check_state_file(self.wt), ["x"])
+        self.build("--resume", "--from", "check", "--to", "check", "--check-budget", "60")
+        self.assertEqual(B.read_json(B.check_state_file(self.wt), None), ["x"])
+        self.build("--resume", "--from", "icons", "--to", "icons", "--check-budget", "60")
+        self.assertFalse(os.path.exists(B.check_state_file(self.wt)))
 
     def test_to_before_from(self):
         with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
