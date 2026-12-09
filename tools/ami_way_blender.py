@@ -29,6 +29,7 @@ from sheet_dims import UNIT_M  # noqa: E402  AMI の描く道具の 1 単位（m
 R, catalog = render.R, render.catalog
 BANK_RGB = ((0.24, 0.21, 0.16), (0.32, 0.28, 0.21))  # 運河の岸の道（踏み固めた土）の色の幅
 BANK_T = 0.005  # 岸の道の厚み（描く単位。地面の holdout の上に出すだけ）
+WAY_CELL_PX = 512  # pak256 の way のシートのセル（256 版の描く大きさ）。車庫の床の ref の 6 つ目
 
 
 def lowered():
@@ -100,7 +101,8 @@ def shift_tram_poles():
     通る所で、交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でも way.json の pole_shift（m）だけ
     軸に沿ってずらす（pak256 #331）。返す関数は、描いた後に呼んで、差し替えが両方の軸に当たったことを確かめる。"""
     scope = R.TRAM_CAT_DROPPER.shape.__globals__
-    scope["_tram_supports"], hits = ami_way_hooks.shift_tram_poles(scope["_tram_supports"], SPEC["pole_shift"] / UNIT_M,
+    scope["_tram_supports"], hits = ami_way_hooks.shift_tram_poles(scope["_tram_supports"],
+                                                                   ami_way_hooks.to_ami_units(SPEC["pole_shift"], UNIT_M),
                                                                    scope["_VIEWER"])
 
     def check():
@@ -309,9 +311,9 @@ def target(name):
 
 def depot(name):
     """車庫。戸口の奥の床は、pak256 の線路のシート（way.json の floor）の行き止まりの絵から抜く。
-    AMI の depot.py は way のセルが pak128 の大きさの前提なので、半分に縮めた写し（ami_way.py が作る）を渡す。"""
+    way のシートは描く大きさ（512px のセル）なので、AMI の depot_sheet の ref の 6 つ目（セルの画素数）に渡す。"""
     dat = os.path.normpath(os.path.join(os.path.dirname(HERE_SPEC), SPEC["floor"]))
-    small = os.path.abspath("floor_half.png")  # ami_way.py が描く前に置く（Blender の Python に Pillow が無い）
+    sheet = os.path.splitext(dat)[0] + ".png"
     with open(dat, encoding="utf-8") as f:
         keys = dict(line.split("=", 1) for line in f.read().splitlines() if "=" in line and not line.startswith("#"))
 
@@ -319,7 +321,7 @@ def depot(name):
         d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
         ref, x, y = (keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]).split(",")
         row, col = (int(v) for v in ref.split(".")[1:])
-        return small, row, col, int(x) // 2, int(y) // 2
+        return sheet, row, col, int(x), int(y), WAY_CELL_PX
 
     kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")  # 戸口の寸法は dims の depot.<種類>.door_w・door_h
     return lambda: R.depot_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)

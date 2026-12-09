@@ -126,8 +126,10 @@ class KindTest(unittest.TestCase):
         for shift in ({"x": 1}, {"x": 1, "y": "2"}, {"x": True, "y": 2}, {"x": 1, "y": 2, "z": 3}, [1, 2]):
             with self.assertRaises(SystemExit):
                 self.load(dict(base, pole_shift=shift))
-        with self.assertRaises(SystemExit):  # 路面軌道の架線は数だけ
-            self.load({"kind": "tram_catenary", "pole_shift": {"x": 1, "y": 1}, "base": "ami_tram_catenary", "dat": self.DAT})
+        tram = {"kind": "tram_catenary", "base": "ami_tram_catenary", "dat": self.DAT}  # 路面軌道の架線も数か軸ごと
+        self.assertTrue(self.load(dict(tram, pole_shift={"x": 11.5, "y": 11.5})))
+        with self.assertRaises(SystemExit):
+            self.load(dict(tram, pole_shift={"x": 1}))
 
     def test_bad_pier_box_stops(self):
         for box in ([3.2], [], [3.2, 1.6, 1.0], [3.2, "1.6"], [True, 1.6], 3.2):
@@ -672,7 +674,7 @@ class HooksTest(unittest.TestCase):
                      'if kind in ("monorail", "monorail_elevated"):\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
-                     'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
+                     'ami_way_hooks.to_ami_units(SPEC["pole_shift"], UNIT_M)', 'if hits != {"x", "y"}:', 'cat_mast=True',
                      'check = shift_rail_poles() if SPEC.get("pole_shift") else None'):
             self.assertIn(line, text)
 
@@ -757,6 +759,15 @@ class DiagonalPoleTest(unittest.TestCase):
         wrapped, hits = ami_way_hooks.shift_tram_poles(lambda paths: [(Vec((0, 0)), self.DIAGONAL, "side", None, False)], 4, self.VIEWER)
         self.assertEqual([tuple(s[0]) for s in wrapped(self.PATHS)], [(0, 0)])
         self.assertEqual(hits, set())
+
+    def test_tram_pole_shift_per_axis(self):
+        """路面軌道の架線も、線路の架線と同じく軸ごとの {"x", "y"} を受ける（負は画面の手前）。"""
+        spots = [(Vec((0, 0)), Vec((1, 0)), "side", None, False), (Vec((0, 0)), Vec((0, 1)), "side", None, False)]
+        wrapped, hits = ami_way_hooks.shift_tram_poles(lambda paths: spots, {"x": -4, "y": 3}, self.VIEWER)
+        cross = [[Vec((-5, 0)), Vec((5, 0))], [Vec((0, -5)), Vec((0, 5))]]
+        got = [tuple(s[0]) for s in wrapped(cross)]
+        self.assertEqual(hits, {"x", "y"})
+        self.assertEqual([abs(v) for v in got[0]] + [abs(v) for v in got[1]], [4, 0, 0, 3])
 
     def test_pole_shift_units(self):
         """way.json の pole_shift（m）は AMI の単位（1 単位が unit_m m）にする。数は数、軸ごとの形は軸ごと。"""
@@ -924,7 +935,6 @@ class RenderTest(IconFixture):
         self.assertEqual((cwd, env["AMI_ADDON"], env["PAK256_WAY_SPEC"]), (self.out("pak256_road_x"), "ami", self.sheet["pak256_road_x"]))
         self.assertEqual(cmd[-2:], ["--", "pak256_road_x"])
         self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "old.txt")))  # 前の描き出しは消す
-        self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "floor_half.png")))
 
     def test_no_icons_for_the_trial_road(self):
         folder = self.thing("pak256_road_trial", {"kind": "road"})
@@ -932,13 +942,15 @@ class RenderTest(IconFixture):
         self.assertEqual(self.read(folder, "pak256_road_trial.png"), b"new")
         self.assertEqual([c[0] for c in self.calls], ["blender"])
 
-    def test_depot_floor_is_halved_for_ami(self):
-        folder = self.thing("pak256_rail_depot", {"kind": "depot", "floor": "floor.png"})
-        halved = []
-        with mock.patch.object(ami_way, "halve_sheet", lambda dat, out: halved.append((dat, out))):
-            self.render("pak256_rail_depot")
-        self.assertEqual(halved, [(os.path.join(folder, "floor.png"), os.path.join(self.out("pak256_rail_depot"), "floor_half.png"))])
+    def test_depot_floor_is_passed_at_the_drawing_size(self):
+        """車庫の床の way は縮めずに渡す（AMI の depot_sheet の ref の 6 つ目にセルの画素数を入れる）。"""
+        self.thing("pak256_rail_depot", {"kind": "depot", "floor": "floor.png"})
+        self.render("pak256_rail_depot")
         self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
+        self.assertFalse(os.path.exists(os.path.join(self.out("pak256_rail_depot"), "floor_half.png")))
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("return sheet, row, col, int(x), int(y), WAY_CELL_PX", text)
 
     def test_crossing_copies_ways_and_stamp_and_has_no_icons(self):
         folder = self.thing("pak256_crossing_x", {"kind": "crossing", "ways": ["../a", "../b"]})
@@ -962,25 +974,22 @@ class RenderTest(IconFixture):
 
 
 class ForcedSwitchTest(unittest.TestCase):
-    TEXT = "image[nse][0]=a\nimage[nse1][0]=a\nfrontimage[nsew2][1]=a\nimage[ns][0]=a\n"
+    def test_flag_is_set_only_for_two_way_road(self):
+        """分岐の追加画像（1・2）を dat に書かない口（AMI の ROAD_SWITCH_IMAGES）は、ami_road_trunk の地上と高架のときだけ偽にする。"""
+        calls = []
 
-    def test_dropped_only_for_two_way_road(self):
-        spec = {"base": "ami_road_trunk"}
-        self.assertEqual(ami_way.drop_forced_switches(self.TEXT, spec), "image[nse][0]=a\nimage[ns][0]=a\n")
-        for other in ({"base": "ami_rail", "kind": "track"}, {"base": "ami_road_local"}):
-            self.assertEqual(ami_way.drop_forced_switches(self.TEXT, other), self.TEXT)
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            return ""
+
+        with mock.patch.object(ami_way.build_ami256, "run", fake_run):
+            ami_way.ami_dat_text("ami", {}, "ami_road_trunk", "road")
+        code = calls[0][4]
+        self.assertIn("b.startswith('ami_road_trunk') and kind in ('road', 'elevated'): ami_dat.ROAD_SWITCH_IMAGES = False", code)
 
 
 @unittest.skipUnless(Image, "Pillow が無い")
 class SheetTest(unittest.TestCase):
-    def test_halve_sheet(self):
-        with tempfile.TemporaryDirectory() as folder:
-            Image.new("RGB", (64, 32), (1, 2, 3)).save(os.path.join(folder, "a.png"))
-            out = os.path.join(folder, "half.png")
-            ami_way.halve_sheet(os.path.join(folder, "a.dat"), out)
-            with Image.open(out) as im:
-                self.assertEqual(im.size, (32, 16))
-
     def test_pier_icon_uses_the_center_pillar(self):
         text = "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\nimage[ns][1]=p.2.2,0,0\n"
         self.assertEqual(ami_way.center_pillar(text), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.1.1,0,0\nimage[ns][1]=p.2.2,0,0\n")
