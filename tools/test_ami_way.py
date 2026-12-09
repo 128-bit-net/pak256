@@ -671,7 +671,7 @@ class HooksTest(unittest.TestCase):
                      'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
                      'if kind == "monorail":\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        check = mono_gate_edges()\n        return lambda: (R.track_sheet(name), check())',
-                     'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if not any(h > 0 for h in hits) or min(hits) > -4:',
+                     'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4:',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
@@ -749,16 +749,6 @@ class EdgeGateFramesTest(unittest.TestCase):
         edges = [(Vec((0, 13.0)), Vec((0, 1))), (Vec((13.0, 0)), Vec((1, 0)))]
         frames = ami_way_hooks.edge_gate_frames(edges, 0.5)
         self.assertEqual([(tuple(c), tuple(o)) for c, o in frames], [((0, 12.75), (0, 1)), ((12.75, 0), (1, 0))])
-
-
-class DeadEndGateFramesTest(unittest.TestCase):
-    """行き止まりの門は、開いた辺と桁の閉じた側の端に 1 つずつ、辺・端から脚の太さの半分だけ内に置く（#424）。"""
-
-    def test_edge_and_end_each_get_a_gate_inset_by_half_the_post(self):
-        edge = (Vec((0, -13.0)), Vec((0, -1)))
-        end = (Vec((0, 12.0)), Vec((0, 1)))
-        frames = ami_way_hooks.dead_end_gate_frames(edge, [end], 0.5)
-        self.assertEqual([(tuple(c), tuple(o)) for c, o in frames], [((0, -12.75), (0, -1)), ((0, 11.75), (0, 1))])
 
 
 class DiagonalPoleTest(unittest.TestCase):

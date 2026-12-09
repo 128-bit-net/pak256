@@ -7,6 +7,7 @@
     python -X utf8 objects/station/monorail_stops/draw_stops.py
 """
 import importlib.util
+import math
 import os
 import sys
 
@@ -58,18 +59,18 @@ def station_front_deck(cv, axis, s, n):
     rs.box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, PLATFORM_Z, PLATFORM_Z + 3.2, rs.POST, rs.SIGN)
 
 
-# 高架の駅（#424）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮く。タイルの両端の門（infra の
-# pak256_monorail_track_elev の mono_gate_ends）の外側の脚の上端から台の下面まで、同じ太さ・位置で柱を延ばして支える。
-# 脚の位置は桁の中心から 12.0〜12.9m（c = 0.5 + 12.0/26.4 〜 0.5 + 12.9/26.4）、太さ 0.9m の辺の内側（a = 0〜0.034・0.966〜1）。
-# 脚の上端は桁の下面 8.4m + 0.1（地面から）。高架は 2 段（10.78m）なので、道の高さからは 3.18 − 0.5 = 約 2.3m 下。
-GATE_LEG_C = (0.5 + 12.0 / 26.4, 0.5 + 12.9 / 26.4)
-GATE_LEG_A = 0.9 / 26.4
-GATE_LEG_TOP = -5.0  # 脚の上端（道の高さから。門の脚の中へ深く重ねて、継ぎ目と宙に浮く端を無くす）
-GATE_LEG = (144, 144, 136)  # 門の脚の見た目の色（ゲームの画面の明るい面）
-
-
-ELEV_SHIFT = 36  # 高架の駅の絵を上へずらす px。手前の角の脚がセルの下端で切れないよう、下に余白を作る。dat の画像の指定に同じだけ下げる値（yoff）を足して戻す
-INNER_TOP = -2.5  # 内側の脚の下端（道の高さから）。門の梁の上面（地面から 8.4m = 道の高さの 2.38m 下）の中へ重ねる
+# 高架の駅（#424）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮く。そこで、ホームの四隅に脚を立て、タイルの両端の門
+# （infra の pak256_monorail_track_elev の mono_gate_ends）の梁の上面から、ホームの床板まで支える。値はすべて規格と AMI の定数から導く（出どころは
+# 記録 docs/records/2026-12-09_gate-station.md の表）。
+TILE_M = 26.4  # タイルの 1 辺（規格 scale.md）
+LEG_M = 0.9  # 脚の 1 辺（門の脚と同じ。canal-monorail-depot.md「門型の脚（1 辺 0.9）」）
+LEG_A = LEG_M / TILE_M
+ELEV_HEIGHT_M = 10.78  # 高架の高さ（2 段。elevated.md）
+GIRDER_BOTTOM_M = 8.40  # 桁の下面（地面から。canal-monorail-depot.md）。門の梁はこの高さの下に付く
+LEG_BOTTOM = GIRDER_BOTTOM_M - ELEV_HEIGHT_M  # 脚の下端（道の高さから）。門の梁の上面（AMI の MONO_ARM_EMBED の 0.1 だけ上）へ、その分食い込む
+LEG_TOP = PLATFORM_Z  # 脚の上端。床板（PLATFORM_Z - DECK_M〜PLATFORM_Z）の中まで立てる（床板が上から覆う）
+# 手前の角（a = 1・c = NEAR[1]）の脚の下端は、セルの下端（256px）を越える。越える分だけ絵を上へずらして描き、dat の画像の指定（yoff）で戻す
+ELEV_SHIFT = math.ceil(rs.db.CELL // 2 + (1 + NEAR[1]) * 64 - LEG_BOTTOM * rs.db.PX_Z - rs.db.CELL)
 
 
 def _shifted(fn):
@@ -84,27 +85,16 @@ def _shifted(fn):
     return run
 
 
-def _legs(cv, axis):
-    """ホームの四隅の脚。外側（門の脚の延長）は門の脚の中へ、内側は門の梁の上面へ重ねて、台の下面まで立てる。
-    タイルの端の脚は隣のタイルの脚と並んで太く見えるので、端をまたいで 2 倍の太さにする。"""
-    top = PLATFORM_Z - DECK_M
-    for a0 in (0.0, 1.0):
-        lo, hi = a0 - GATE_LEG_A, a0 + GATE_LEG_A
-        rs.box_a_c(cv, axis, lo, hi, GATE_LEG_C[0], GATE_LEG_C[1], GATE_LEG_TOP, top, GATE_LEG, GATE_LEG)
-        rs.box_a_c(cv, axis, lo, hi, NEAR[0], NEAR[0] + GATE_LEG_A, INNER_TOP, top, GATE_LEG, GATE_LEG)
-
-
-@_shifted
 def elev_station_back(cv, axis, s, n):
-    """後ろの絵: ホームの下の横梁（タイルの両端。脚から桁の側へ渡す）。"""
-    for a0 in (0.0,):
-        rs.box_a_c(cv, axis, a0, a0 + GATE_LEG_A, NEAR[0], GATE_LEG_C[1], PLATFORM_Z - DECK_M - 0.6, PLATFORM_Z - DECK_M, GATE_LEG, GATE_LEG)
+    """後ろの絵: 無し（脚はすべて車両の手前）。"""
 
 
 @_shifted
 def elev_station_front(cv, axis, s, n):
-    """前の絵: ホームの四隅の脚、ホームの床板、屋根。"""
-    _legs(cv, axis)
+    """前の絵: ホームの四隅の脚（門の梁の上に立つ）、ホームの床板、屋根。脚はタイルの両端の 0.9m（門と同じ範囲）に置く。"""
+    for a0, a1 in ((0.0, LEG_A), (1.0 - LEG_A, 1.0)):
+        for c0, c1 in ((NEAR[0], NEAR[0] + LEG_A), (NEAR[1] - LEG_A, NEAR[1])):
+            rs.box_a_c(cv, axis, a0, a1, c0, c1, LEG_BOTTOM, LEG_TOP, rs.POST, rs.POST)
     station_front_deck(cv, axis, s, n)
 
 
@@ -117,7 +107,7 @@ STOPS = {
     "monorail_station_elev": dict(
         name="pak256_monorail_station_elev", back=elev_station_back, front=elev_station_front,
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
-        note="高架のモノレールの駅（旅客）。タイルの両端の門の外側の脚が、高さ 2.4m のホームを支える",
+        note="高架のモノレールの駅（旅客）。ホームの四隅の脚が、タイルの両端の門の梁の上に立つ",
     ),
 }
 

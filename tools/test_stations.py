@@ -78,8 +78,8 @@ class StationTest(unittest.TestCase):
                     self.assertEqual(sorted(d[key]), list(range(LAYOUTS)), f"{p}: {key} の向きが 8 通りにならない")
                     for i in range(LAYOUTS):
                         n = names(d[key][i])
-                        self.assertEqual([x.split(",")[0] for x in n], [f"{os.path.basename(p)[:-5]}.{row}.{i}"], f"{p}: {key}[{i}] の絵")  # 高架の駅は ",0,36"（絵を上へずらした分の戻し）が付く
-                        self.assertTrue(has_art(row, i), f"{sheet}: {row} 行 {i} 列が空")
+                        self.assertEqual([x.split(",")[0] for x in n], [f"{os.path.basename(p)[:-5]}.{row}.{i}"], f"{p}: {key}[{i}] の絵")  # 高架の駅は ",0,<yoff>"（絵を上へずらした分の戻し）が付く
+                        self.assertTrue(has_art(row, i) or (row == 0 and "elev" in p), f"{sheet}: {row} 行 {i} 列が空")  # 高架の駅の後ろの絵は無い
                 self.assertEqual(str(d["icon"]).lstrip("> "), f"{os.path.basename(p)[:-5]}.2.0", f"{p}: icon")
                 self.assertTrue(has_art(2, 0), f"{sheet}: 道具の絵が空")
 

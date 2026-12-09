@@ -87,13 +87,6 @@ def edge_gate_frames(edges, post):
     return [(q - o * (post / 2), o) for q, o in edges]
 
 
-def dead_end_gate_frames(edge, ends, post):
-    """高架のモノレールの行き止まりのタイルの門（pak256 #424）。開いた辺（edge = (辺の中点, 向き)）の門を辺から脚の太さ（post）の
-    半分だけ内側に、桁の閉じた側の端（ends = [(端の点, 外向きの向き)]）の門を桁の端から post の半分だけ内側に置く。
-    AMI は行き止まりの門をタイルの中央に 1 つ置くので、隣の直線の端の門と近くに並ぶ。向きは桁に沿う外向き。"""
-    return [(q - o * (post / 2), o) for q, o in [edge, *ends]]
-
-
 def to_ami_units(shift, unit_m):
     """way.json の pole_shift（m。数か、軸ごとの {"x": …, "y": …}）を AMI の単位（1 単位が unit_m m）にする。形は変えない。"""
     return {k: v / unit_m for k, v in shift.items()} if isinstance(shift, dict) else shift / unit_m
