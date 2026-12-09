@@ -288,5 +288,89 @@ class ContentModeTest(TempRepo):
         return code, out.getvalue()
 
 
+class InfraTest(TempRepo):
+    """--infra: ami_way.py の代わりの関数で確かめる（AMI・Blender は使わない）。"""
+
+    A, B = "infra/road/pak256_a", "infra/rail/pak256_b"
+
+    def setUp(self):
+        super().setUp()
+        for folder, kind, extra in ((self.A, "road", '"profile": {}'), (self.B, "track", '"drop": 1')):
+            name = folder.rsplit("/", 1)[1]
+            self.put(f"{folder}/way.json", '{"kind": "%s", %s, "base": "x", "dat": '
+                     '{"intro_year": 1, "topspeed": 1, "cost": 1, "maintenance": 1}}' % (kind, extra))
+            self.put(f"{folder}/{name}.dat", "old\n")
+        self.put("infra/ami.env", "AMI_COMMIT=" + "0" * 40 + "\n")
+        self.commit()
+        self.drawn = []
+
+    def run_infra(self, write=None, code=0, **kw):
+        def render(root, names, force):
+            self.drawn.append((names, force))
+            for rel, text in (write or {}).items():
+                if text is None:
+                    os.remove(os.path.join(root, rel))
+                else:
+                    self.put(rel, text)
+            return code
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result = R.check_infra(self.root, render=render, **kw)
+        return result, out.getvalue()
+
+    def test_same_output_passes(self):
+        code, out = self.run_infra()
+        self.assertEqual(code, 0, out)
+        self.assertIn("描く 2 個", out)
+        self.assertIn("差は無い", out)
+
+    def test_changed_added_and_deleted_are_listed(self):
+        code, out = self.run_infra(write={f"{self.A}/pak256_a.dat": "new\n", f"{self.A}/extra.png": "x",
+                                          f"{self.B}/pak256_b.dat": None})
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"変わった: {self.A}/pak256_a.dat", out)
+        self.assertIn(f"増えた: {self.A}/extra.png", out)
+        self.assertIn(f"消えた: {self.B}/pak256_b.dat", out)
+
+    def test_rerun_after_a_difference_still_reports_it(self):
+        # 差のあるまま止まった後も、同じコマンドで続きを流せる
+        self.put(f"{self.A}/pak256_a.dat", "new\n")
+        code, out = self.run_infra()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(len(self.drawn), 1)
+        self.assertIn(f"変わった: {self.A}/pak256_a.dat", out)
+
+    def test_kind_limits_what_is_drawn_and_compared(self):
+        self.put(f"{self.B}/pak256_b.dat", "new\n")  # 対象の外の変更は数えない
+        code, out = self.run_infra(kind="road", force=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.drawn, [(["pak256_a"], True)])
+
+    def test_way_json_edit_is_not_a_difference(self):
+        with open(os.path.join(self.root, self.A, "way.json"), "a", encoding="utf-8") as f:
+            f.write("\n")
+        code, out = self.run_infra()
+        self.assertEqual(code, 0, out)
+
+    def test_render_failure_fails(self):
+        code, out = self.run_infra(code=1)
+        self.assertEqual(code, 1, out)
+        self.assertIn("描画が失敗した", out)
+
+    def test_nothing_to_draw_does_not_draw_everything(self):
+        for kw in ({"kind": "canal"}, {"kind": "no_such"}, {"names": ["pak256_none"]}):
+            with self.subTest(kw):
+                code, out = self.run_infra(**kw)
+                self.assertEqual(code, 2, out)
+        self.assertEqual(self.drawn, [])
+
+    def test_arguments(self):
+        self.assertEqual(R.parse_infra_args(["--kind", "road", "pak256_a", "--force", "--content"]),
+                         {"names": ["pak256_a"], "kind": "road", "force": True, "content_only": True})
+        for bad in (["--kind"], ["--jobs", "1"], ["--limit", "1"]):
+            self.assertIsNone(R.parse_infra_args(bad), bad)
+
+
 if __name__ == "__main__":
     unittest.main()

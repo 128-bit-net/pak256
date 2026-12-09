@@ -20,6 +20,16 @@
 - objects/ の .py は、全部が下の SCRIPTS（流す）か LIBRARIES（読み込まれるだけ）に載っていること。
   載っていないものがあれば、何も流さずに終了コード 2。
 
+--infra は、上の代わりに自前のインフラ（infra/）を tools/ami_way.py render で描き直して確かめる（AMI の clone と Blender が要る。
+CI では流さない）。--kind か名前で絞れる。1 個で約 1 分なので、15 分に収まるように分けて流す:
+    python -X utf8 tools/redraw_check.py --infra --kind road,track
+    python -X utf8 tools/redraw_check.py --infra pak256_road_city
+    python -X utf8 tools/redraw_check.py --infra --force pak256_road_city
+- 描き終えた物は飛ばす（ami_way.py の印）。止まったら同じコマンドで続きから流す。描き直すには --force。
+- 比べるのは、対象の物のフォルダの way.json 以外のファイル（シートと dat）。--content も使える。
+- 流す前からシートや dat に変更があっても止めない（続きから流せるようにするため）。対象の dat は書き直す。
+- 終了コードは上と同じ: 0 = 差が無い、1 = 差か描画の失敗がある、2 = 流せない。
+
 site/figures/draw_spec_figures.py は流さない（出力はサイトの図で pak に入らず、文字の画素が書体で変わる）。
 """
 import io
@@ -93,13 +103,13 @@ def git(root, *args):
     return r.stdout
 
 
-def changes(root):
-    """OUTPUT_DIRS の .py 以外の、コミットと違うファイル。[(状態 2 文字, パス), ...]"""
+def changes(root, dirs=OUTPUT_DIRS, inputs=(".py",)):
+    """dirs の、inputs で終わるもの以外の、コミットと違うファイル。[(状態 2 文字, パス), ...]"""
     # --no-renames: 名前の変更は「消えた」と「増えた」に分けて出す
-    out = git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames", "--", *OUTPUT_DIRS)
+    out = git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames", "--", *dirs)
     found = []
     for entry in out.decode("utf-8", "surrogateescape").split("\0"):
-        if entry and not entry.endswith(".py"):
+        if entry and not entry.endswith(inputs):
             found.append((entry[:2], entry[3:]))
     return found
 
@@ -201,6 +211,11 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
                 print("\n".join("    " + ln for ln in error.splitlines()))
     after = changes(root)
     print(f"[redraw] {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
+    return report(root, after, content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
+
+
+def report(root, after, content_only, failure):
+    """差と失敗を出して、終了コード（0 か 1）を返す。"""
     if content_only:
         passed = [(s, p) for s, p in after if png_bytes_only(root, s, p)]
         after = [d for d in after if d not in passed]
@@ -210,12 +225,75 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
         print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
         for status, path in after:
             print("    " + describe(root, status, path))
-    if failed:
-        print(f"[redraw] 失敗したスクリプトがある: {'・'.join(failed)}")
-    if after or failed:
+    if failure:
+        print(f"[redraw] {failure}")
+    if after or failure:
         return 1
     print("[redraw] 差は無い")
     return 0
+
+
+def render_infra(root, names, force):
+    """ami_way.py render で names を描く（出力はそのまま流す）。終了コードを返す。"""
+    cmd = [sys.executable, "-X", "utf8", os.path.join(root, "tools", "ami_way.py"), "render", *names]
+    return subprocess.run(cmd + (["--force"] if force else []), cwd=root).returncode
+
+
+def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra):
+    """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。"""
+    import ami_way  # --infra のときだけ要る
+    import fetch_ami
+
+    infra = os.path.join(root, "infra")
+    try:
+        found = ami_way.specs(infra)
+        unknown = [n for n in names if n not in found]
+        if unknown:
+            print(f"[redraw] infra/ に無い名前: {' '.join(unknown)}")
+            return 2
+        picked = ami_way.select(list(names), found, kind)
+        commit = fetch_ami.read_env(os.path.join(infra, "ami.env")).get("AMI_COMMIT", "")
+        # 飛ばす数は描く前に数える（描いた後は全部に印が付く）
+        skipped = 0 if force else sum(ami_way.is_done(n, found[n], commit) for n in picked)
+    except SystemExit as e:  # ami_way は読めない way.json や kind で止める
+        print(e)
+        return 2
+    # 空のまま渡すと、ami_way.py は全部を描く
+    if not picked:
+        print("[redraw] 対象の物が無い")
+        return 2
+    dirs = [os.path.relpath(os.path.dirname(found[n]), root).replace(os.sep, "/") for n in picked]
+    inputs = ("/way.json",)
+    before = changes(root, dirs, inputs)
+    if before:
+        print("[redraw] 流す前から変更のあるファイルがある（流した後も違えば、下の差に出る）:")
+        for status, path in before:
+            print(f"    {status} {path}")
+    print(f"[redraw] infra/ の {len(picked)} 個: 描く {len(picked) - skipped} 個・描き終えていて飛ばす {skipped} 個", flush=True)
+    start = time.monotonic()
+    code = render(root, picked, force)
+    print(f"[redraw] {time.monotonic() - start:.1f} 秒で流した")
+    failure = f"描画が失敗した（終了コード {code}）。直して同じコマンドを流すと続きから描く" if code else None
+    return report(root, changes(root, dirs, inputs), content_only, failure)
+
+
+def parse_infra_args(args):
+    """check_infra に渡す引数（--infra を除いたもの）。読めない引数があれば None。"""
+    options = {"names": [], "kind": None, "force": False, "content_only": False}
+    rest = list(args)
+    while rest:
+        arg = rest.pop(0)
+        if arg == "--content":
+            options["content_only"] = True
+        elif arg == "--force":
+            options["force"] = True
+        elif arg == "--kind" and rest and not rest[0].startswith("-"):
+            options["kind"] = rest.pop(0)
+        elif not arg.startswith("-"):
+            options["names"].append(arg)
+        else:
+            return None
+    return options
 
 
 def parse_args(args):
@@ -235,8 +313,9 @@ def parse_args(args):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    options = parse_args(args)
+    infra = "--infra" in args
+    options = parse_infra_args([a for a in args if a != "--infra"]) if infra else parse_args(args)
     if options is None:
         print(__doc__)
         sys.exit(0 if args in (["-h"], ["--help"]) else 2)
-    sys.exit(check(**options))
+    sys.exit(check_infra(**options) if infra else check(**options))
