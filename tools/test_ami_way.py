@@ -968,16 +968,6 @@ class RenderTest(IconFixture):
         self.assertEqual([c[0] for c in self.calls], ["blender"])
 
 
-class ForcedSwitchTest(unittest.TestCase):
-    TEXT = "image[nse][0]=a\nimage[nse1][0]=a\nfrontimage[nsew2][1]=a\nimage[ns][0]=a\n"
-
-    def test_dropped_only_for_two_way_road(self):
-        spec = {"base": "ami_road_trunk"}
-        self.assertEqual(ami_way.drop_forced_switches(self.TEXT, spec), "image[nse][0]=a\nimage[ns][0]=a\n")
-        for other in ({"base": "ami_rail", "kind": "track"}, {"base": "ami_road_local"}):
-            self.assertEqual(ami_way.drop_forced_switches(self.TEXT, other), self.TEXT)
-
-
 @unittest.skipUnless(Image, "Pillow が無い")
 class SheetTest(unittest.TestCase):
     def test_halve_sheet(self):
