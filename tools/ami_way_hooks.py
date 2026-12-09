@@ -78,3 +78,28 @@ def shift_tram_poles(supports, shift, viewer):
         return out
 
     return wrapped, hits
+
+
+def shift_mast_spots(spots, shift, viewer):
+    """線路の架線の片側の柱の一覧を作る関数（AMI の _mast_spots。(経路の上の点, 経路の向き, 柱の側) の並び）を包み、
+    軸に沿う直線の柱を、画面の奥の向きへ shift（AMI の単位）ずらす（pak256 #405。路面軌道の shift_tram_poles と同じ決め方）。
+    斜め・曲がりと、ずらした先に線が無い所（手前へ延びる行き止まり）は動かさない。
+    shift は数か、軸ごとの {"x": …, "y": …}（経路の向きが x 軸・y 軸の直線。正は画面の奥、負は手前）。
+    返すのは (包んだ関数, ずらした経路の向きの記録)。"""
+    hits = set()
+
+    def wrapped(paths):
+        out = []
+        for p, d, n in spots(paths):
+            if min(abs(d.x), abs(d.y)) < 1e-6:
+                axis = "x" if abs(d.x) > abs(d.y) else "y"
+                amount = shift[axis] if isinstance(shift, dict) else shift
+                away = -1 if d.x * viewer.x + d.y * viewer.y > 0 else 1
+                moved = p + d * (amount * away)
+                if on_paths(paths, moved):
+                    p = moved
+                    hits.add(axis)
+            out.append((p, d, n))
+        return out
+
+    return wrapped, hits

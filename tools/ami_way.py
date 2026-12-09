@@ -48,7 +48,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridg
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",),
+         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",)}
 # 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）
 CROSSING_KINDS = ("crossing", "canal_crossing")
@@ -96,8 +96,11 @@ def load_spec(path):
     if not isinstance(ways, list) or len(ways) != 2 or not all(isinstance(v, str) for v in ways):
         die(f"{path}: ways は交わる 2 つの道のフォルダ")
     shift = spec.get("pole_shift", 0)
-    if isinstance(shift, bool) or not isinstance(shift, (int, float)):
-        die(f"{path}: pole_shift は m の数")
+    if kind == "catenary" and isinstance(shift, dict):  # 軸ごとに決める形（{"x": m, "y": m}。#405）
+        if set(shift) != {"x", "y"} or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in shift.values()):
+            die(f"{path}: pole_shift の軸ごとの形は x と y の m の数")
+    elif isinstance(shift, bool) or not isinstance(shift, (int, float)):
+        die(f"{path}: pole_shift は m の数" + ("（線路の架線は {\"x\": m, \"y\": m} も可）" if kind == "catenary" else ""))
     dims = spec.get("dims", {})
     if isinstance(dims, str):  # way.json からの相対のファイル
         with open(os.path.join(os.path.dirname(path), dims), encoding="utf-8") as f:

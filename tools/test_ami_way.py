@@ -112,13 +112,22 @@ class KindTest(unittest.TestCase):
             "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",),
+            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
             "crossing": ("ways",), "canal_crossing": ("ways",)})
 
     def test_bad_pole_shift_stops(self):
         for shift in ("11.5", True, [11.5]):
             with self.assertRaises(SystemExit):
                 self.load({"kind": "tram_catenary", "pole_shift": shift, "base": "ami_tram_catenary", "dat": self.DAT})
+
+    def test_catenary_pole_shift_per_axis(self):
+        base = {"kind": "catenary", "drop": 4, "base": "ami_wall_rail_center_catenary", "dat": self.DAT}
+        self.assertTrue(self.load(dict(base, pole_shift={"x": -11.5, "y": 11.5})))
+        for shift in ({"x": 1}, {"x": 1, "y": "2"}, {"x": True, "y": 2}, {"x": 1, "y": 2, "z": 3}, [1, 2]):
+            with self.assertRaises(SystemExit):
+                self.load(dict(base, pole_shift=shift))
+        with self.assertRaises(SystemExit):  # 路面軌道の架線は数だけ
+            self.load({"kind": "tram_catenary", "pole_shift": {"x": 1, "y": 1}, "base": "ami_tram_catenary", "dat": self.DAT})
 
     def test_bad_pier_box_stops(self):
         for box in ([3.2], [], [3.2, 1.6, 1.0], [3.2, "1.6"], [True, 1.6], 3.2):
@@ -276,8 +285,13 @@ class CommittedTest(unittest.TestCase):
             if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
                 lines = [l for l in lines if not l.startswith("front")]
             # 架線の奥の絵（柱と腕）は、一部の曲がりと分岐では空。直線（ns・ew）の奥の絵は、柱と腕が要るので確かめる
+            # 線路の架線の柱を手前の端へずらした軸（pole_shift の負）は、柱が車両の手前になるので奥の絵が空（#405）
             if ami_way.load_spec(path).get("kind") in ("catenary", "tram_catenary"):
-                lines = [l for l in lines if not l.startswith("back") or l.startswith(("backimage[ns]", "backimage[ew]"))]
+                shift = ami_way.load_spec(path).get("pole_shift")
+                straight = ["backimage[ns]", "backimage[ew]"]
+                if isinstance(shift, dict):  # x 軸の直線は ew、y 軸の直線は ns（way.json の注。docs/layout.md）
+                    straight = [k for k, axis in (("backimage[ew]", "x"), ("backimage[ns]", "y")) if shift[axis] >= 0]
+                lines = [l for l in lines if not l.startswith("back") or l.startswith(tuple(straight))]
             # 跳ね橋の開いた絵（床を下ろした）の手前の絵は空
             if ami_way.load_spec(path).get("kind") == "canal_crossing":
                 lines = [l for l in lines if not l.startswith("front_openimage")]
@@ -607,6 +621,32 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(tuple(dead([[V((0, 0)), V((5, 0))]])[0][0]), (0, 0))
         self.assertEqual(tuple(dead([[V((-5, 0)), V((0, 0))]])[0][0]), (-4, 0))
 
+    def test_shift_mast_spots(self):
+        """線路の架線の柱（pak256 #405）: 軸に沿う直線だけ、画面の奥の向きへずらす。"""
+        class V(tuple):
+            x = property(lambda s: s[0])
+            y = property(lambda s: s[1])
+
+            def __add__(s, o):
+                return V((s[0] + o[0], s[1] + o[1]))
+
+            def __mul__(s, k):
+                return V((s[0] * k, s[1] * k))
+
+        spots = [(V((0, 0)), V((1, 0)), "n"), (V((0, 0)), V((0, -1)), "n"), (V((0, 0)), V((-1, 0)), "n"),
+                 (V((0, 0)), V((0.6, 0.8)), "n")]  # x 軸・y 軸・逆向き・斜め
+        wrapped, hits = ami_way_hooks.shift_mast_spots(lambda paths: spots, 4, V((0.7, -0.7)))
+        cross = [[V((-5, 0)), V((5, 0))], [V((0, -5)), V((0, 5))]]
+        self.assertEqual([tuple(s[0]) for s in wrapped(cross)], [(-4, 0), (0, 4), (-4, 0), (0, 0)])
+        self.assertEqual(hits, {"x", "y"})
+        # 軸ごと（x 軸と y 軸で量と向きが違う）
+        wrapped, hits = ami_way_hooks.shift_mast_spots(lambda paths: spots, {"x": -3, "y": 4}, V((0.7, -0.7)))
+        self.assertEqual([tuple(s[0]) for s in wrapped(cross)], [(3, 0), (0, 4), (3, 0), (0, 0)])
+        self.assertEqual(hits, {"x", "y"})
+        dead, _ = ami_way_hooks.shift_mast_spots(lambda paths: spots[:1], 4, V((0.7, -0.7)))  # 行き止まり
+        self.assertEqual(tuple(dead([[V((0, 0)), V((5, 0))]])[0][0]), (0, 0))
+        self.assertEqual(tuple(dead([[V((-5, 0)), V((0, 0))]])[0][0]), (-4, 0))
+
     def test_road_lines_per_object(self):
         """物ごとの線種と、路側線・角の寸法（#386 の決定）。"""
         found = ami_way.specs()
@@ -632,7 +672,8 @@ class HooksTest(unittest.TestCase):
                      'if kind in ("monorail", "monorail_elevated"):\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
-                     'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True'):
+                     'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
+                     'check = shift_rail_poles() if SPEC.get("pole_shift") else None'):
             self.assertIn(line, text)
 
     def test_tunnel_sheet_is_split_around_the_vehicle(self):
