@@ -328,6 +328,137 @@ class OrderTest(unittest.TestCase):
             self.assertEqual(ami_way.render_order(["a_depot", "b", "c"], {n: n for n in kinds}), ["b", "c", "a_depot"])
 
 
+class ResumeTest(unittest.TestCase):
+    """分けて流す・続きから流す（#398）。AMI・Blender は使わない。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        self.found = {}
+        for name, kind, extra in (("pak256_a", "canal", {"base": "ami_canal"}), ("pak256_b", "road", {"profile": {}}),
+                                  ("pak256_d", "depot", {"base": "ami_rail_depot", "floor": "../pak256_b/pak256_b.dat"})):
+            folder = os.path.join(self.root, name)
+            os.mkdir(folder)
+            spec = dict({"kind": kind, "base": "ami_road_local", "dat": VALUES}, **extra)
+            self.found[name] = os.path.join(folder, "way.json")
+            self.write(self.found[name], json.dumps(spec))
+        patch = mock.patch.object(ami_way, "WORK", os.path.join(self.root, "work"))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write(self, path, text):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def sheet(self, name):
+        return os.path.join(self.root, name, name + ".png")
+
+    def go(self, names=("pak256_a", "pak256_b", "pak256_d"), commit="1" * 40, stop_at=None, **kwargs):
+        drawn = []
+
+        def draw(name):
+            if name == stop_at:
+                raise KeyboardInterrupt
+            drawn.append(name)
+            self.write(self.sheet(name), name)
+
+        with mock.patch("sys.stdout", new_callable=io.StringIO):
+            ami_way.run("render", list(names), self.found, commit, lambda n: None, draw, **kwargs)
+        return drawn
+
+    def test_limit_continues_with_the_rest(self):
+        self.assertEqual(self.go(limit=2), ["pak256_a", "pak256_b"])
+        self.assertEqual(self.go(limit=2), ["pak256_d"])
+        self.assertEqual(self.go(limit=2), [])
+        self.assertEqual(self.go(force=True), ["pak256_a", "pak256_b", "pak256_d"])
+
+    def test_stopped_run_continues(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self.go(stop_at="pak256_b")
+        self.assertEqual(self.go(), ["pak256_b", "pak256_d"])
+
+    def test_changed_source_is_drawn_again(self):
+        self.go()
+        self.assertEqual(self.go(commit="2" * 40), ["pak256_a", "pak256_b", "pak256_d"])
+        self.go()
+        self.write(self.sheet("pak256_a"), "手で変えた")
+        self.assertEqual(self.go(), ["pak256_a"])
+        os.remove(self.sheet("pak256_a"))
+        self.assertEqual(self.go(), ["pak256_a"])
+        self.write(self.sheet("pak256_b"), "床の線路が変わった")
+        self.assertEqual(self.go(["pak256_d"]), ["pak256_d"])
+        with open(self.found["pak256_a"], encoding="utf-8") as f:
+            spec = json.load(f)
+        self.write(self.found["pak256_a"], json.dumps(dict(spec, dims={"road.half": 1})))
+        self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+        # dims が別のファイルでも、中身の変化で描き直す
+        dims = os.path.join(self.root, "dims.json")
+        self.write(dims, '{"road.half": 1}')
+        self.write(self.found["pak256_a"], json.dumps(dict(spec, dims="../dims.json")))
+        self.go(["pak256_a"])
+        self.assertEqual(self.go(["pak256_a"]), [])
+        self.write(dims, '{"road.half": 2}')
+        self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+
+    def test_tool_change_and_change_while_drawing(self):
+        self.go(["pak256_a"])
+        tool = os.path.join(self.root, "tool.py")
+        self.write(tool, "1")
+        with mock.patch.object(ami_way, "TOOL_FILES", (tool,)):
+            self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+            self.write(tool, "2")
+            self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+
+            def draw(name):
+                self.write(tool, "3")  # 描いている間に道具を直した
+                self.write(self.sheet(name), name)
+
+            ami_way.run("render", ["pak256_a"], self.found, "1" * 40, lambda n: None, draw, force=True)
+            self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+
+    def test_stopped_force_continues_without_force(self):
+        self.go()
+        with self.assertRaises(KeyboardInterrupt):
+            self.go(force=True, stop_at="pak256_b")
+        self.assertEqual(self.go(), ["pak256_b", "pak256_d"])
+
+    def test_skipped_things_still_get_their_dat(self):
+        self.go(["pak256_a"])
+        written = []
+        with mock.patch("sys.stdout", new_callable=io.StringIO):
+            ami_way.run("render", ["pak256_a"], self.found, "1" * 40, written.append, self.fail)
+        self.assertEqual(written, ["pak256_a"])
+
+    def test_stopped_dat_leaves_the_old_one(self):
+        dat = os.path.join(self.root, "pak256_b", "pak256_b.dat")
+        self.write(dat, "前の dat")
+        with mock.patch.object(ami_way, "ami_dat_text", return_value=""), mock.patch.object(ami_way, "convert_dat", return_value="x"), \
+                mock.patch.object(ami_way.os, "replace", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            ami_way.write_dat("ami", {}, "pak256_b", self.found["pak256_b"])
+        with open(dat, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "前の dat")
+
+    def test_select_by_kind(self):
+        self.assertEqual(ami_way.select([], self.found, "road,depot"), ["pak256_b", "pak256_d"])
+        self.assertEqual(ami_way.select(["pak256_b"], self.found, "canal"), [])
+        for bad in ("raod", ""):
+            with self.assertRaises(SystemExit):
+                ami_way.select([], self.found, bad)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_depot_is_finished_before_it_replaces_the_sheet(self):
+        out = os.path.join(self.root, "out")
+        os.mkdir(out)
+        sheet, dst = os.path.join(out, "s.png"), self.sheet("pak256_d")
+        Image.new("RGB", (8, 8)).save(sheet)
+        self.write(dst, "前のシート")
+        with mock.patch.object(ami_way, "depot_icons", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            ami_way.place_sheet(sheet, dst, "depot")
+        with open(dst, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "前のシート")
+
+
 class HooksTest(unittest.TestCase):
     def test_pass_dims(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -261,10 +261,21 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
 描く（AMI の clone・Blender・Python が要る。仮の道路 1 つで約 1 分。2026-12-03）:
 
 ```
-python -X utf8 tools/ami_way.py render                      # 全部の物
+python -X utf8 tools/ami_way.py render                      # 全部の物（描き終えた物は飛ばす）
 python -X utf8 tools/ami_way.py render pak256_road_trial    # 名前を指定
+python -X utf8 tools/ami_way.py render --kind road,track    # way.json の kind で絞る
+python -X utf8 tools/ami_way.py render --limit 5            # 描くのは 5 個まで
+python -X utf8 tools/ami_way.py render --force <名前>       # 描き終えた物も描き直す
 python -X utf8 tools/ami_way.py dat                         # dat だけを書き直す
 ```
+
+分けて流す・続きから流す（#398）:
+
+- 多いときは `--limit` か `--kind` で分け、1 本のコマンドを短くする。止まったときも `--limit` の残りも、同じコマンドを流し直せば続きから描く。飛ばした物は `--limit` に数えない。
+- 描き終えた物の印は `build/ami_way/out/<名前>/.done.json`。`way.json`（`dims` のファイルの中身も）・`AMI_COMMIT`・`tools/ami_way*.py` の 3 つ・車庫の床のシートと dat・置いたシートが全部同じなら飛ばす。印は作業の場所ごとで、`build/` を消すか別の worktree では描き直す。Blender の版の違いは見ないので、版を替えて描き直すときは `--force` を付ける。
+- `--force` は対象の印を先に消してから描く。途中で止まったら、`--force` を外して流し直すと残りを描く。
+- 全部を分けて描き直すときは、`build/ami_way/out/` を消してから `--limit` で流す（`--force` と `--limit` は一緒に使えない）。
+- 置き場のシートと dat は、`build/ami_way/` で作り終えてから置き換えるので、途中で止めても書きかけは残らない（dat だけ新しく、シートが前のままのことはある。流し直せばそろう）。
 
 組んで、ゲームで確かめる（`--extra-pak` で足して入れる。[game-check.md](game-check.md)）:
 

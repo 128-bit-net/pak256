@@ -5,13 +5,14 @@
 
     python -X utf8 tools/vehicle_check/balance_run.py --env <検証環境> --port 47920 --pak <config/ のある pak のフォルダ> --scene rail --out work/balance/now_rail.json
 
-場面は SCENES。--year を付けると、何も置く前に早送りで年を進める（手本が 1930 年に無い物の場面）。
+場面は SCENES。何場面も流すときは 1 場面ずつ呼び、--skip-done を付ける（止まっても、済んだ場面を飛ばして続けられる）。--year を付けると、何も置く前に早送りで年を進める（手本が 1930 年に無い物の場面）。
 産業の生産量は、--productivity-root の objects/industry の表の値（既定はこのリポジトリ）。
 """
 import argparse
 import bz2
 import glob
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -227,6 +228,33 @@ def measure(g, speed):
     return months, player, loads
 
 
+def run_options(args):
+    """結果を変える引数。--skip-done は、これが同じ結果だけを済みにする。
+    フォルダは手元の絶対パスを JSON に残さないように、ハッシュで持つ。"""
+    folder = lambda p: p and hashlib.sha256(os.path.abspath(p).encode()).hexdigest()[:16]
+    return {"save": args.save, "drive": args.drive, "speed": args.speed,
+            "pak": folder(args.pak), "productivity_root": folder(args.productivity_root)}
+
+
+def is_done(path, scene, year, options):
+    """--out の JSON が、同じ場面・年・引数の結果としてあるか。"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            result = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return (isinstance(result, dict) and "months" in result
+            and (result.get("scene"), result.get("year"), result.get("options")) == (scene, year, options))
+
+
+def write_result(path, result):
+    """一時ファイルに書いてから置き換える（途中で止まっても、欠けた JSON が残らない）。"""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+        json.dump(result, f, ensure_ascii=False, indent=1)
+    os.replace(path + ".tmp", path)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
@@ -234,6 +262,7 @@ def main(argv=None):
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--scene", choices=SCENES, required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--skip-done", action="store_true", help="--out に同じ場面・年・引数の結果があれば、起動せずに終わる")
     ap.add_argument("--year", type=int, default=1930)
     ap.add_argument("--speed", type=int, default=64)
     ap.add_argument("--productivity-root", default=ROOT)
@@ -242,6 +271,9 @@ def main(argv=None):
     add_drive_arguments(ap)
     ap.set_defaults(drive="right")
     args = ap.parse_args(argv)
+    if args.skip_done and is_done(args.out, args.scene, args.year, run_options(args)):
+        print(f"[balance_run] {args.out} に結果があるので飛ばす", flush=True)
+        return
     if not args.env:
         sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
     prod = productivity(args.productivity_root)
@@ -272,12 +304,10 @@ def main(argv=None):
             consists[name] = [(v.split(":")[0], int(v.split(":")[1])) for v in vehicles.split(",") if v]
         months, player, loads = measure(g, args.speed)
         print("final:", convoy_stats.show(g), flush=True)
-    result = {"scene": args.scene, "year": args.year, "timeline": True, "base_maintenance": base, "consists": consists,
+    result = {"options": run_options(args), "scene": args.scene, "year": args.year, "timeline": True, "base_maintenance": base, "consists": consists,
               "months": months, "player": player,
               "load": {k: sum(v) / len(v) for k, v in loads.items()}}
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(result, f, ensure_ascii=False, indent=1)
+    write_result(args.out, result)
     for name, rows in months.items():
         total = {key: sum(r[key] for r in rows.values()) for key in KEYS}
         print(f"[result] {args.scene} {name} months={len(rows)} {total} load={result['load'][name]:.0f}", flush=True)

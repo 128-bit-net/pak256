@@ -1048,22 +1048,30 @@ class Game:
         find_cursor_mark で見る。写っていたら消して撮り直し、tries 回で消えなければ RuntimeError。
         印を写したい撮影（カーソルを見る撮影）と、窓だけを撮る内部の撮影は keep_mark=True。Pillow が無いときは見ない。
         """
-        if keep_mark:
-            return self._capture_once(path, timeout)
-        if tries < 1:
+        if tries < 1 and not keep_mark:
             raise ValueError(f"tries は 1 以上: {tries!r}")
+        # 一時の名前に撮り、確かめ終えてから置き換える（途中で止まっても path に欠けた画像が残らない。#398）
+        part = path + ".part.png"
+        if os.path.isfile(path):
+            os.remove(path)  # 古い物で成功と見誤らない
+        if keep_mark:
+            self._capture_once(part, timeout)
+            os.replace(part, path)
+            return
         for attempt in range(tries):
             self.sq(f"gui.click({CURSOR_OFF[0]}, {CURSOR_OFF[1]}); return 1")
             time.sleep(CURSOR_WAIT)
-            self._capture_once(path, timeout)
+            self._capture_once(part, timeout)
             try:
-                if not find_cursor_mark(path):
-                    if attempt:
-                        print(f"[game] 印が写ったので撮り直した（{attempt} 回）: {path}", file=sys.stderr, flush=True)
-                    return
+                marked = find_cursor_mark(part)
             except ImportError:
+                marked = False
+            if not marked:
+                os.replace(part, path)
+                if attempt:
+                    print(f"[game] 印が写ったので撮り直した（{attempt} 回）: {path}", file=sys.stderr, flush=True)
                 return
-        os.remove(path)  # 印の写った画像を残して使われないようにする
+        os.remove(part)  # 印の写った画像を残して使われないようにする
         raise RuntimeError(f"マウスの升の印が {tries} 回とも写った（{path}）。実機のマウスを窓の外へ動かす。印を写したいなら keep_mark=True")
 
     def _capture_once(self, path, timeout=30):

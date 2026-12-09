@@ -24,6 +24,7 @@ ap.add_argument("--jobs", type=int, default=4)
 ap.add_argument("--port", type=int, default=47820)
 ap.add_argument("--months", type=int, default=30)
 ap.add_argument("--fixed", action="store_true", help="街の育ちに頼らず、範囲に同じ集合住宅を置く")
+ap.add_argument("--skip-done", action="store_true", help="出力に結果がある条件と回を飛ばす（止まった後の続き。#398）")
 a = ap.parse_args()
 # 線路の駅の範囲（y=108・109）と、バス停の範囲（y=58）に集合住宅を置く。置けた数を setup の戻りに足す
 FIXED = ('local placed=0; foreach (p in [[44,108],[46,108],[48,108],[50,108],[45,109],[47,109],[49,109],'
@@ -103,10 +104,42 @@ def one(cond, rep, port):
     return res
 
 
+def finished(path):
+    """出力の jsonl に結果がある (条件, 回)。失敗の行と、書きかけの行は数えない（#398）。"""
+    done = set()
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if "error" in row:
+                    continue
+                if (row.get("months", a.months), row.get("fixed", a.fixed)) != (a.months, a.fixed):
+                    sys.exit(f"{path} に --months・--fixed の違う結果がある。出力の名前を変える")
+                done.add((row.get("cond"), row.get("rep")))
+    return done
+
+
+def drop_partial(path):
+    """止まって改行の無いまま残った最後の行を捨てる（次の行とつながり、まとめの道具が読めなくなる）。"""
+    if os.path.isfile(path):
+        with open(path, "rb") as f:
+            data = f.read()
+        if data and not data.endswith(b"\n"):
+            with open(path, "r+b") as f:
+                f.truncate(data.rfind(b"\n") + 1)
+
+
+drop_partial(a.out)
+done = finished(a.out) if a.skip_done else set()
 jobs = queue.Queue()
 for rep in range(a.reps):
     for cond in a.conds.split(","):
-        jobs.put((cond, rep))
+        if (cond, rep) not in done:
+            jobs.put((cond, rep))
+print(f"残り {jobs.qsize()} 回（済み {len(done)} 回）", flush=True)
 
 
 def worker(port):
@@ -119,6 +152,7 @@ def worker(port):
             res = one(cond, rep, port)
         except Exception as e:  # 1 回の失敗で全部を止めない
             res = {"cond": cond, "rep": rep, "error": str(e)[-300:]}
+        res.update(months=a.months, fixed=a.fixed)
         with lock:
             with open(a.out, "a", encoding="utf-8") as f:
                 f.write(json.dumps(res, ensure_ascii=False) + "\n")

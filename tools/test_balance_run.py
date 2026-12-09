@@ -3,6 +3,7 @@ import gzip
 import os
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -81,6 +82,32 @@ class TimelineTest(unittest.TestCase):
         for data in (b"nothing", self.DATA + self.DATA):
             with self.assertRaises(ValueError):
                 balance_run.with_timeline(data)
+
+
+class ResumeTest(unittest.TestCase):
+    def test_skip_done_only_for_the_same_scene_and_year(self):
+        with tempfile.TemporaryDirectory() as t:
+            out = os.path.join(t, "sub", "a.json")
+            options = balance_run.run_options(types.SimpleNamespace(
+                save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT))
+            self.assertNotIn(os.path.basename(balance_run.ROOT), str(options))  # 手元のパスを残さない
+            done = lambda scene="rail", year=1930, **change: balance_run.is_done(out, scene, year, dict(options, **change))
+            self.assertFalse(done())
+            balance_run.write_result(out, {"options": options, "scene": "rail", "year": 1930, "months": {}})
+            self.assertTrue(done())
+            for change in ({"scene": "mail"}, {"year": 1950}, {"drive": "left"}, {"pak": "x"}, {"speed": 1}):
+                self.assertFalse(done(**change), change)
+            self.assertEqual(os.listdir(os.path.dirname(out)), ["a.json"])
+            # 書く途中で止まっても、前の結果が残る
+            with mock.patch.object(balance_run.json, "dump", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                balance_run.write_result(out, {})
+            self.assertTrue(done())
+            # 済んでいれば、検証環境も起動も要らない
+            with mock.patch.object(balance_run, "Game", side_effect=AssertionError), mock.patch("sys.stdout"):
+                balance_run.main(["--port", "47900", "--scene", "rail", "--out", out, "--skip-done"])
+            with open(out, "w", encoding="utf-8") as f:
+                f.write('{"scene": "ra')
+            self.assertFalse(done())
 
 
 class ConvoyQueryTest(unittest.TestCase):
