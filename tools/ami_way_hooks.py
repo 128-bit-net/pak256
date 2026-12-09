@@ -38,7 +38,8 @@ def bridge_front(text):
     橋の描き分けの front_row）に合わせて書き直す（#423）。
     - 手前の絵（frontimage・frontstart・frontramp とそれぞれの 2）は、奥の絵の BRIDGE_FRONT_ROW 行下のセルを指す。橋脚は手前の絵を持たない（空のセルのまま）。
     - 雪の絵（[1]）の行は BRIDGE_SNOW_SHIFT 行下げる（橋脚の行は夏と同じセルのまま）。
-    - AMI の橋が持たない backimage2（橋の 2 段目より上の平らな絵）・backpillar2 を、1 段目と同じセルで足す（makeobj が空のまま通す）。
+    - backimage2・backpillar2 は足さない。本体は backimage2 が空なら backimage を使い（descriptor/bridge_desc.cc の get_straight）、
+      backpillar2 は古い保存データを読むときだけ使う（AMI #607 の調べ）。frontimage2 も、そのとき使われないので空のまま。
     返すのは書き直した dat の文面。形の合わない行があれば ValueError。"""
     lines = text.split("\n")
     back = {}  # (キー, 向き, 季節) → (書き直した奥の絵の行, 列, シート, 末尾)
@@ -54,33 +55,17 @@ def bridge_front(text):
             if season == "[1]" and not key.startswith("pillar"):
                 row += BRIDGE_SNOW_SHIFT
             back[(key, direction, season)] = (row, col, sheet, tail)
-            if key in ("image", "pillar"):  # 2 段目より上の絵は 1 段目と同じセル
-                back[(key + "2", direction, season)] = back[(key, direction, season)]
             out.append(f"back{key}{direction}{season}={sheet}.{row}.{col}{tail}")
         else:
-            # 手前の絵。橋脚は空のセル（そのまま）。ほかは奥の絵の行の下
-            if key.startswith("pillar"):
+            # 手前の絵。橋脚と、奥の絵を持たない image2・pillar2 は空のセル（そのまま）。ほかは奥の絵の行の下
+            b = back.get((key, direction, season))
+            if key.startswith("pillar") or b is None:
                 out.append(line)
             else:
-                b = back.get((key, direction, season))
-                if b is None:
-                    raise ValueError(f"手前の絵の前に奥の絵が無い: {line}")
                 out.append(f"front{key}{direction}{season}={b[2]}.{b[0] + BRIDGE_FRONT_ROW}.{b[1]}{b[3]}")
-    # 足す行は、季節ごとに奥の絵の並びの最後（その季節の frontimage の直前）へまとめて入れる
-    result = []
-    done = set()
-    for line in out:
-        m = _BRIDGE_LINE.match(line)
-        if m and m[1] == "front" and m[2] == "image" and m[4] not in done:
-            done.add(m[4])
-            for key, dirs in (("image", ("ns", "ew")), ("pillar", ("s", "w"))):
-                for d in dirs:
-                    row, col, sheet, tail = back[(key, f"[{d}]", m[4])]
-                    result.append(f"back{key}2[{d}]{m[4]}={sheet}.{row}.{col}{tail}")
-        result.append(line)
-    if len(done) != 2:
-        raise ValueError("橋の dat に季節 2 つ分の frontimage が無い")
-    return "\n".join(result)
+    if not any(k[0] == "image" for k in back):
+        raise ValueError("橋の dat に backimage が無い")
+    return "\n".join(out)
 
 
 def pass_dims(spec, spec_path, out, env):
