@@ -18,6 +18,7 @@ AMI の道具は直さずに使う。共有の AMI の checkout には何も書�
 AMI の clone は --ami-repo か環境変数 AMI_REPO（build_ami256.py と同じ既定）。Blender は --blender か環境変数 SHEET_BLENDER。
 """
 import argparse
+import fnmatch
 import glob
 import hashlib
 import json
@@ -55,7 +56,9 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
                "monorail_tunnel": "ami_monorail_straddle_tunnel", "tram": "ami_tram", "tram_catenary": "ami_tram_catenary",
                "catenary": "ami_wall_rail_center_catenary"}  # 架線の base は dat の並びの手本（絵は地上の線路の描き分けから描く）
 RENDER_TIMEOUT = 3600
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_hooks.py")  # 変わったら描き直す
+ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
+NO_ICONS = ("pak256_road_trial",)  # アイコンを作らない物（試しの道路。配布もしない。site/spec/gui.md）
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_hooks.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{build_ami256.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -201,27 +204,88 @@ def halve_sheet(dat, out):
         im.convert("RGB").resize((im.width // 2, im.height // 2), Image.NEAREST).save(out)
 
 
-def depot_icons(sheet):
-    """車庫のシートのアイコン（0.4 のセルの左上 32px）とカーソル（1.4 のセル）を、1 つめの向きの夏の絵から作る。
-    AMI はこの 2 つを icons.py で別に描くが、AMI のフォルダと名前に決め打ちで流せない。"""
-    from PIL import Image
-    with Image.open(sheet) as im:
-        im = im.convert("RGB")
-    clear = (231, 255, 255)
-    back, front = im.crop((0, 0, CELL_SIZE, CELL_SIZE)), im.crop((0, CELL_SIZE, CELL_SIZE, 2 * CELL_SIZE))
-    mask = Image.new("L", front.size)
-    mask.putdata([0 if px == clear else 255 for px in front.getdata()])
-    whole = Image.composite(front, back, mask)
-    im.paste(whole, (4 * CELL_SIZE, CELL_SIZE))
-    mask.putdata([0 if px == clear else 255 for px in whole.getdata()])
-    part = whole.crop(mask.getbbox())
-    part.thumbnail((32, 32), Image.NEAREST)
-    icon = Image.new("RGB", (32, 32), (70, 75, 80))
-    icon.paste(part, ((32 - part.width) // 2, (32 - part.height) // 2))
-    # 縮めた絵に透明色が残ると穴になるので、地の色に置き換える
-    icon.putdata([(70, 75, 80) if px == clear else px for px in icon.getdata()])
-    im.paste(icon, (4 * CELL_SIZE, 0))
-    im.save(sheet)
+def icon_deps(name, found):
+    """name のアイコンとカーソルを作るときに、絵を読むほかの物の名前（トンネルは中の way、架線は下に敷く道）。"""
+    if name in NO_ICONS:
+        return []
+    spec = load_spec(found[name])
+    deps = [spec["dat"]["way"]] if spec.get("kind") in TUNNEL_KINDS else []
+    with open(ICONS_CONFIG, encoding="utf-8") as f:
+        rules = json.load(f)["corners"]
+    deps += [r["under"] for r in rules if r.get("under") and fnmatch.fnmatchcase(name, r.get("match", "*"))]
+    missing = [d for d in deps if d not in found]
+    if missing:
+        die(f"{name} のアイコンが読む物が infra/ に無い: {' '.join(missing)}")
+    return deps
+
+
+def center_pillar(text):
+    """橋脚のアイコン用の写しの dat。直線の絵は柱がタイルの両端にあり（pier.end_inset）、icons.py が中ほどを切り出すと
+    柱が欠けるので、中央に 1 本立つ行き止まりの絵を直線の絵として渡す（アイコンとカーソルだけ。置き場の dat は変えない）。"""
+    end = re.search(r"^image\[n\]\[0\]=(.*)$", text, re.M)
+    new, count = re.subn(r"^(image\[ns\]\[0\]=).*$", lambda m: m[1] + end[1], text, flags=re.M) if end else (text, 0)
+    if count != 1:
+        die("橋脚の dat に image[n][0] と image[ns][0] が無い")
+    return new
+
+
+def draw_icons(ami, env, blender, name, found, sheet):
+    """name のシート sheet のアイコンとカーソルを、AMI の icons.py と icons_config.json（規格は site/spec/gui.md）で書く。
+    icons.py はシートをその場で書き換えるので、描画の作業フォルダの写し（シートと dat）に書いてから sheet に戻す。"""
+    work = os.path.join(os.path.dirname(sheet), "icons")
+    for n in [name, *icon_deps(name, found)]:
+        folder = os.path.join(work, n)
+        os.makedirs(folder, exist_ok=True)
+        base = os.path.join(os.path.dirname(found[n]), n)
+        shutil.copyfile(sheet if n == name else base + ".png", os.path.join(folder, n + ".png"))
+        with open(base + ".dat", encoding="utf-8") as f:
+            text = f.read()
+        if load_spec(found[n]).get("kind") in ("pier", "road_pier"):
+            text = center_pillar(text)
+        with open(os.path.join(folder, n + ".dat"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    with open(ICONS_CONFIG, encoding="utf-8") as f:
+        config = dict(json.load(f), root=".", path="{name}")
+    path = os.path.join(work, "config.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(config, f)
+    log = os.path.join(work, "icons.log")
+    cmd = [blender, "-b", "--factory-startup", "--python-exit-code", "1",
+           "--python", os.path.join(ami, "blender", "icons.py"), "--", name]
+    check_icons_log(run_blender(cmd, work, dict(env, ICONS_CONFIG=path), log), name, log)
+    shutil.copyfile(os.path.join(work, name, name + ".png"), sheet)
+
+
+def check_icons_log(text, name, log):
+    """icons.py は読むシートが無くても終了コード 0 なので、書いた行があり、飛ばした行が無いことを見る。"""
+    lines = [line for line in text.splitlines() if line.startswith("[icon]")]
+    if any("シートが無い" in line for line in lines) or f"[icon] wrote {name}.png" not in lines:
+        die(f"{name} のアイコンを書けない（ログ {log}）")
+
+
+def run_blender(cmd, cwd, env, log):
+    """描画の枠を 1 つ取って Blender を動かし、ログの中身を返す。枠は AMI の作業者と分け合う。"""
+    import render_slots
+    import sheet_settings
+
+    pool = render_slots.SlotPool(sheet_settings.SLOT_DIR, sheet_settings.SLOTS)
+    while (slot := pool.try_acquire()) is None:
+        time.sleep(5)
+    try:
+        render_slots.kill_children_with_parent()
+        with open(log, "wb") as f:
+            try:
+                r = subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=RENDER_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                die(f"{RENDER_TIMEOUT} 秒で描き終わらない（ログ {log}）")
+    finally:
+        slot.release()
+    with open(log, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    # Blender は例外でも終了コード 0 のことがあるので、--python-exit-code とログの Traceback の両方で見る
+    if r.returncode != 0 or "Traceback" in text:
+        die(f"Blender が失敗（終了コード {r.returncode}。ログ {log}）")
+    return text
 
 
 def file_hash(path):
@@ -231,10 +295,12 @@ def file_hash(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def done_state(name, path, commit):
+def done_state(name, found, commit):
     """シートを決める元と、置き場のシート。描き終えた印（.done.json）と全部同じなら、描き直さない。"""
+    path = found[name]
     spec = load_spec(path)
     folder = os.path.dirname(path)
+    sources = [os.path.join(os.path.dirname(found[d]), d) for d in icon_deps(name, found)]
     if isinstance(spec.get("dims"), str):  # way.json からの相対のファイルは、中身を比べる
         with open(os.path.join(folder, spec["dims"]), encoding="utf-8") as f:
             spec["dims"] = json.load(f)
@@ -244,6 +310,7 @@ def done_state(name, path, commit):
         # 絵を変える差し替えは pak256 の側の道具にもある
         "tools": {n: file_hash(os.path.join(HERE, n)) for n in TOOL_FILES},
         "floor": floor and [file_hash(floor + ext) for ext in (".png", ".dat")],  # 車庫の床に使う線路
+        "icons_from": [[file_hash(s + ext) for ext in (".png", ".dat")] for s in sources],  # アイコンの絵を読む物
         "sheet": file_hash(os.path.join(folder, name + ".png")),
     }
 
@@ -252,13 +319,13 @@ def done_path(name):
     return os.path.join(WORK, "out", name, ".done.json")
 
 
-def is_done(name, path, commit):
+def is_done(name, found, commit):
     try:
         with open(done_path(name), encoding="utf-8") as f:
             saved = json.load(f)
     except (OSError, ValueError):
         return False
-    state = done_state(name, path, commit)
+    state = done_state(name, found, commit)
     return state["sheet"] is not None and saved == state
 
 
@@ -272,57 +339,42 @@ def mark_done(name, path, state):
     os.replace(stage, done_path(name))
 
 
-def place_sheet(sheet, dst, kind):
+def place_sheet(sheet, dst, finish=None):
     """描いたシートを、後の加工まで描画の作業フォルダで済ませてから、置き場のシートと置き換える。"""
     stage = os.path.join(os.path.dirname(sheet), "stage.png")
     shutil.copyfile(sheet, stage)
-    if kind == "depot":
-        depot_icons(stage)
+    if finish:
+        finish(stage)
     os.replace(stage, dst)
 
 
-def render(ami, env, blender, name, path):
-    """Blender で name のシートを描き、物のフォルダに写す。描画の枠は AMI の作業者と分け合う。"""
+def render(ami, env, blender, name, found):
+    """Blender で name のシートを描き、物のフォルダに写す。"""
     sys.path.insert(0, os.path.join(ami, "..", "..", "tools", "blender"))
-    import render_slots
-    import sheet_settings
-
     out = os.path.join(WORK, "out", name)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
+    path = found[name]
     spec = load_spec(path)
-    if spec.get("kind") == "depot":
+    depot = spec.get("kind") == "depot"
+    if depot:
         halve_sheet(os.path.join(os.path.dirname(path), spec["floor"]), os.path.join(out, "floor_half.png"))
-    env = dict(env, AMI_ADDON=ami, PAK256_WAY_SPEC=path)
-    # Blender は例外でも終了コード 0 のことがあるので、--python-exit-code とログの Traceback の両方で見る
     cmd = [blender, "-b", "--factory-startup", "--python-exit-code", "1",
            "--python", os.path.join(HERE, "ami_way_blender.py"), "--", name]
-    pool = render_slots.SlotPool(sheet_settings.SLOT_DIR, sheet_settings.SLOTS)
-    while (slot := pool.try_acquire()) is None:
-        time.sleep(5)
     log = os.path.join(out, "render.log")
-    try:
-        render_slots.kill_children_with_parent()
-        with open(log, "wb") as f:
-            try:
-                r = subprocess.run(cmd, cwd=out, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=RENDER_TIMEOUT)
-            except subprocess.TimeoutExpired:
-                die(f"{RENDER_TIMEOUT} 秒で描き終わらない（ログ {log}）")
-    finally:
-        slot.release()
-    with open(log, encoding="utf-8", errors="replace") as f:
-        failed = "Traceback" in f.read()
+    run_blender(cmd, out, dict(env, AMI_ADDON=ami, PAK256_WAY_SPEC=path), log)
     sheet = os.path.join(out, "src256", name + ".png")
-    if r.returncode != 0 or failed or not os.path.isfile(sheet):
-        die(f"描くのに失敗（終了コード {r.returncode}。ログ {log}）")
+    if not os.path.isfile(sheet):
+        die(f"シートが描かれていない（ログ {log}）")
     dst = os.path.join(os.path.dirname(path), name + ".png")
-    place_sheet(sheet, dst, spec.get("kind"))
+    icons = None if name in NO_ICONS else (lambda stage: draw_icons(ami, env, blender, name, found, stage))
+    place_sheet(sheet, dst, icons)
     print(f"[ami_way] {os.path.relpath(dst, ROOT)}", flush=True)
 
 
 def render_order(names, found):
-    """車庫は、床に使う線路のシート（way.json の floor）を描いた後にする。"""
-    return sorted(names, key=lambda n: load_spec(found[n]).get("kind") == "depot")
+    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）がある物、車庫（床に使う線路のシート）の順。"""
+    return sorted(names, key=lambda n: 2 if load_spec(found[n]).get("kind") == "depot" else 1 if icon_deps(n, found) else 0)
 
 
 def select(names, found, kinds):
@@ -346,7 +398,7 @@ def run(command, picked, found, commit, write, draw, limit=None, force=False):
             if os.path.isfile(done_path(name)):
                 os.remove(done_path(name))
     for name in picked:
-        skip = command == "render" and not force and is_done(name, found[name], commit)
+        skip = command == "render" and not force and is_done(name, found, commit)
         if command == "render" and not skip and limit is not None and drawn >= limit:
             left += 1
             continue
@@ -354,7 +406,7 @@ def run(command, picked, found, commit, write, draw, limit=None, force=False):
         if skip:
             print(f"[ami_way] {name} は描き終えているので飛ばす（描き直すには --force）", flush=True)
         elif command == "render":
-            state = done_state(name, found[name], commit)
+            state = done_state(name, found, commit)
             draw(name)
             mark_done(name, found[name], state)
             drawn += 1
@@ -388,7 +440,7 @@ def main():
     ami = prepare_ami(os.path.abspath(a.ami_repo or build_ami256.default_ami_repo()), commit)
     env = build_ami256.child_env(a.blender)
     run(a.command, picked, found, commit, lambda n: write_dat(ami, env, n, found[n]),
-        lambda n: render(ami, env, a.blender, n, found[n]), limit=a.limit, force=a.force)
+        lambda n: render(ami, env, a.blender, n, found), limit=a.limit, force=a.force)
 
 
 if __name__ == "__main__":

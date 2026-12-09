@@ -322,6 +322,18 @@ class PrepareAmiTest(unittest.TestCase):
 
 
 class OrderTest(unittest.TestCase):
+    def test_icon_sources_are_drawn_first(self):
+        """アイコンが読む物（トンネルは中の way、架線は下に敷く道）は先に描き、試しの道路はアイコンを作らない。"""
+        found = ami_way.specs()
+        self.assertEqual(ami_way.icon_deps("pak256_rail_tunnel", found), ["pak256_rail"])
+        self.assertEqual(ami_way.icon_deps("pak256_rail_catenary", found), ["pak256_rail"])
+        self.assertEqual(ami_way.icon_deps("pak256_tram_catenary", found), ["pak256_tram_track"])
+        self.assertEqual(ami_way.icon_deps("pak256_road_trial", found), [])
+        order = ami_way.render_order(list(found), found)
+        for name in found:
+            for dep in ami_way.icon_deps(name, found):
+                self.assertLess(order.index(dep), order.index(name), name)
+
     def test_depot_is_last(self):
         kinds = {"a_depot": "depot", "b": "track", "c": "road"}
         with mock.patch.object(ami_way, "load_spec", lambda p: {"kind": kinds[p]}):
@@ -453,8 +465,8 @@ class ResumeTest(unittest.TestCase):
         sheet, dst = os.path.join(out, "s.png"), self.sheet("pak256_d")
         Image.new("RGB", (8, 8)).save(sheet)
         self.write(dst, "前のシート")
-        with mock.patch.object(ami_way, "depot_icons", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
-            ami_way.place_sheet(sheet, dst, "depot")
+        with self.assertRaises(KeyboardInterrupt):
+            ami_way.place_sheet(sheet, dst, mock.Mock(side_effect=KeyboardInterrupt))
         with open(dst, encoding="utf-8") as f:
             self.assertEqual(f.read(), "前のシート")
 
@@ -488,12 +500,11 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertLess(text.index("\nami_way_hooks.pass_dims("), text.index("\nimport render"))
 
-    def test_tunnel_floor_hook_is_wired_and_checked(self):
+    def test_tunnel_is_split_by_ami(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('check = narrow_tunnel_floor()\n    check_hood = cut_tunnel_hood(profile["spill"], TUNNEL_CLEARANCE[SPEC["kind"]])', '        check()\n        check_hood()\n',
-                     'if len(done) != 8 or not all(gone and (moved or not faces) for _, gone, faces, moved in done):',
-                     'half = (scope["TUNNEL_BORE"][0] + scope["TUNNEL_HOOD"][0]) / 2', 'if not box.hits:'):
+        for line in ('**tunnel_split(SPEC["kind"]))',
+                     'return {"clearance": tuple(v / UNIT_M for v in TUNNEL_CLEARANCE[kind]), "slope_cut": True}'):
             self.assertIn(line, text)
 
     def test_tram_poles_move_along_straight_only(self):
@@ -544,32 +555,11 @@ class HooksTest(unittest.TestCase):
         for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
                      'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
-                     'if kind in ("monorail", "monorail_elevated"):\n        profile = copy_track_profile(name, SPEC["base"])\n',
+                     'if kind in ("monorail", "monorail_elevated"):\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True'):
             self.assertIn(line, text)
-
-    def test_slope_cutter_follows_the_slope(self):
-        """坂の面より下を抜く形は、口の辺で高さ 0、奥の辺で rise の面を上に持つ。面は外向き（体積が正）。"""
-        for direction, (dx, dy) in ami_way_hooks.SLOPE_UP.items():
-            verts, faces = ami_way_hooks.slope_cutter(direction, 10, 4, sink=0)
-            for x, y, z in verts:
-                if z > -2:
-                    self.assertAlmostEqual(z, 4 * (x * dx + y * dy + 5) / 10, msg=direction)
-            volume = 0
-            for face in faces:
-                a = verts[face[0]]
-                for i in range(1, len(face) - 1):
-                    b, c = verts[face[i]], verts[face[i + 1]]
-                    volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
-                               + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
-            self.assertGreater(volume, 0, direction)
-
-    def test_slope_directions(self):
-        """坂の高い側の向きは AMI の _tunnel_sheet の dirs と同じ。口が手前を向くのは n・w。"""
-        self.assertEqual(ami_way_hooks.SLOPE_UP, {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)})
-        self.assertEqual(ami_way_hooks.MOUTH_SEEN, ("n", "w"))
 
     def test_tunnel_sheet_is_split_around_the_vehicle(self):
         """コミットした線路のトンネルのシート: 口が手前の向き（2・5 列）の口の奥の側の柱は奥の絵だけにあり、
@@ -598,13 +588,13 @@ class HooksTest(unittest.TestCase):
                     self.assertEqual(at(row - 1, col, below), clear, f"{row - 1} 行 {col} 列")
 
     def test_road_tunnel_sheet_is_split_around_the_vehicle(self):
-        """道路のトンネル: 道路の寸法で差し替えを掛けて確かめる。コミットしたシートは、口が手前の向き（2・5 列）の
+        """道路のトンネル: 道路の寸法で奥と手前を分けて確かめる。コミットしたシートは、口が手前の向き（2・5 列）の
         奥の絵が口の全体で、穴の中の奥の壁が灰色（暗い三角が覗かない）。"""
         from PIL import Image
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "tools", "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('check_hood = cut_tunnel_hood(0, TUNNEL_CLEARANCE[kind], road=True)', '"road_tunnel": (7.5, 5.8)}'):
+        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (7.5, 5.8)}'):
             self.assertIn(line, text)
         clear = (231, 255, 255)
         with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
@@ -618,13 +608,6 @@ class HooksTest(unittest.TestCase):
                 front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (1, 0))
                 lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
                 self.assertEqual(lost, 0, col)
-
-    def test_narrow_floor_box_changes_only_the_floor(self):
-        box = ami_way_hooks.narrow_floor_box(lambda *a, rot=0.0: (a, rot), 10, 1.5)
-        self.assertEqual(box(1, 2, 3, 10, 10, 0.01, rot=0.5), ((1, 2, 3, 10, 3.0, 0.01), 0.5))
-        self.assertEqual(box.hits, 1)
-        for other in ((10, 0.1, 3), (10, 10, 3), (10, 12, 0.01)):
-            self.assertEqual(box(0, 0, 0, *other)[0][3:], other)
 
 
 class ForcedSwitchTest(unittest.TestCase):
@@ -647,20 +630,19 @@ class SheetTest(unittest.TestCase):
             with Image.open(out) as im:
                 self.assertEqual(im.size, (32, 16))
 
-    def test_depot_icons(self):
-        size, clear, wall = ami_way.CELL_SIZE, (231, 255, 255), (200, 10, 10)
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "d.png")
-            sheet = Image.new("RGB", (5 * size, 2 * size), clear)
-            sheet.paste(wall, (100, 100, 200, 200))
-            sheet.save(path)
-            ami_way.depot_icons(path)
-            with Image.open(path) as im:
-                icon = im.convert("RGB").crop((4 * size, 0, 4 * size + 32, 32))
-                cursor = im.convert("RGB").getpixel((4 * size + 150, size + 150))
-        self.assertIn(wall, icon.getdata())
-        self.assertNotIn(clear, icon.getdata())
-        self.assertEqual(cursor, wall)
+    def test_pier_icon_uses_the_center_pillar(self):
+        text = "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\nimage[ns][1]=p.2.2,0,0\n"
+        self.assertEqual(ami_way.center_pillar(text), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.1.1,0,0\nimage[ns][1]=p.2.2,0,0\n")
+        with self.assertRaises(SystemExit):
+            ami_way.center_pillar("image[ns][0]=p.0.2\n")
+
+    def test_icons_log_is_checked(self):
+        """icons.py が書いた行が無いか、読むシートが無くて飛ばした行があれば止める。"""
+        ami_way.check_icons_log("[icon] x: y\n[icon] wrote pak256_d.png\n", "pak256_d", "log")
+        for bad in ("", "[icon] wrote pak256_other.png\n",
+                    "[icon] wrote pak256_d.png\n[icon] 読むシートが無いので 1 物を飛ばした\n"):
+            with self.assertRaises(SystemExit):
+                ami_way.check_icons_log(bad, "pak256_d", "log")
 
 
 class NotInZipTest(unittest.TestCase):
