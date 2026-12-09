@@ -266,7 +266,7 @@ class CommittedTest(unittest.TestCase):
         path = ami_way.specs()["pak256_monorail_track_elev"]
         with Image.open(os.path.join(os.path.dirname(path), "pak256_monorail_track_elev.png")) as im:
             sheet = im.convert("RGB")
-        summer, snow = (sheet.getpixel((254, row * ami_way.CELL_SIZE + 206)) for row in (2, 6))
+        summer, snow = (sheet.getpixel((151, row * ami_way.CELL_SIZE + 268)) for row in (2, 6))
         self.assertGreater(min(snow), 195, snow)
         self.assertLess(max(summer), 185, summer)
 
@@ -671,7 +671,7 @@ class HooksTest(unittest.TestCase):
                      'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
                      'if kind == "monorail":\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        check = mono_gate_edges()\n        return lambda: (R.track_sheet(name), check())',
-                     'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(used, default=0) < 4:',
+                     'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if not hits:',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
@@ -742,17 +742,14 @@ class Vec(tuple):
         return Vec((s[0] * k, s[1] * k))
 
 
-class EdgeGateFramesTest(unittest.TestCase):
-    """高架のモノレールの門は、桁が出入りする辺ごとに、辺から脚の太さの半分だけ内に置く（#424）。"""
+class DeadEndGateFramesTest(unittest.TestCase):
+    """行き止まりの門は、開いた辺と桁の閉じた側の端に 1 つずつ、辺・端から脚の太さの半分だけ内に置く（#424）。"""
 
-    def test_one_gate_per_edge_inset_by_half_the_post(self):
-        edges = [(Vec((0, 13.0)), Vec((0, 1))), (Vec((13.0, 0)), Vec((1, 0)))]
-        frames = ami_way_hooks.edge_gate_frames(edges, 0.5)
-        self.assertEqual([(tuple(c), tuple(o)) for c, o in frames], [((0, 12.75), (0, 1)), ((12.75, 0), (1, 0))])
-
-    def test_dead_end_has_one_gate_and_no_edges_has_none(self):
-        self.assertEqual(len(ami_way_hooks.edge_gate_frames([(Vec((-13.2, 0)), Vec((-1, 0)))], 0.8)), 1)
-        self.assertEqual(ami_way_hooks.edge_gate_frames([], 0.8), [])
+    def test_edge_and_end_each_get_a_gate_inset_by_half_the_post(self):
+        edge = (Vec((0, -13.0)), Vec((0, -1)))
+        end = (Vec((0, 12.0)), Vec((0, 1)))
+        frames = ami_way_hooks.dead_end_gate_frames(edge, [end], 0.5)
+        self.assertEqual([(tuple(c), tuple(o)) for c, o in frames], [((0, -12.75), (0, -1)), ((0, 11.75), (0, 1))])
 
 
 class DiagonalPoleTest(unittest.TestCase):
