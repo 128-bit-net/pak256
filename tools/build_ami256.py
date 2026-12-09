@@ -21,6 +21,7 @@ build: vendor/ami/build.env の AMI_COMMIT（--ref で一度だけ別のコミ�
     組む AMI の版に済みの印（tools/blender/render_done.py。AMI #571）があれば、render の段は描き終えた対象を飛ばす。
     分けて流す（1 本のコマンドを短くする）: --render-chunk N は 1 回に N 対象まで描いて終了コード 3 で止まり、--to <段> は
     その段まで流して止まる。--check-budget 秒は check の段を検査 1 本ずつ流し、超えたら次の検査の前で 3 で止まる。どれも最後に次のコマンドを出す。
+    前の回から済んだ印（描いた対象・済んだ検査）が増えていない続きは、3 ではなく 4 で打ち切り、何が進まなかったかを出す（続きのコマンドは出さない）。
     zip の隣の .json に、組んだ元のコミット・済んだ段・AMI の追跡ファイルの変更・Blender と makeobj の版を書く。
 text: vendor/ami/ami.env の AMI_COMMIT の訳（addons/ami/release/text/*.tab）を gh で取り、vendor/ami/text/ に写して、
     元のコミットとファイルの blob の SHA を vendor/ami/text.env に書く（AMI を上げたら流す。docs/layout.md の「AMI の物の名前の訳」）。
@@ -94,7 +95,8 @@ TIMEOUT_RENDER = 3 * 3600  # 全部で 15〜25 分ほど。ほかの作業者と
 TIMEOUT_STEP = 3600
 # 描き終えた対象を飛ばす口（--skip-existing）がある AMI の版の目印
 SKIP_MARK = "tools/blender/render_done.py"
-EXIT_PENDING = 3  # --render-chunk で、まだ続きがある
+EXIT_PENDING = 3  # --render-chunk・--check-budget で、まだ続きがある
+EXIT_STALLED = 4  # 続きのはずが、前の回から済んだ印が増えていない（同じ回を流し続けるのを打ち切る）
 
 
 def log(msg):
@@ -224,15 +226,28 @@ def step_render(ami, env, only, blender, skip=False, chunk=None, state_path=None
             info = {}
             failed = render_parallel(ami, env, blender, stage, skip=True, info=info)
             return failed, info["drawn"]
-        return render_chunk(ami, env, blender, targets, cat["later"], chunk, state_path, render)
+        return render_chunk(ami, env, blender, targets, cat["later"], chunk, state_path, render,
+                            fingerprint=tool_fingerprint(ami))
 
     def render(ami, env, blender, stage):
         return render_parallel(ami, env, blender, stage, skip=skip)
     return render_stages(ami, env, blender, targets, cat["later"], render)
 
 
+def tool_fingerprint(ami):
+    """worktree の追跡ファイルの変更（手で直した道具・dat）の指紋。変わると AMI の印が無効になり、同じかたまりを描き直す。"""
+    try:
+        return hashlib.sha256(git(ami, "diff", "--ignore-cr-at-eol", "HEAD").encode("utf-8", "replace")).hexdigest()
+    except SystemExit:
+        return ""
+
+
 class Pending(Exception):
     """--render-chunk で 1 かたまりを描いて、続きがある。"""
+
+
+class Stalled(Exception):
+    """続きのはずが、前の回から済んだ印が増えていない。同じコマンドを流し直しても進まないので、打ち切る。"""
 
 
 def write_json(path, value):
@@ -242,7 +257,7 @@ def write_json(path, value):
     os.replace(path + ".tmp", path)
 
 
-def render_chunk(ami, env, blender, targets, later, size, state_path, render):
+def render_chunk(ami, env, blender, targets, later, size, state_path, render, fingerprint=""):
     """1 回の呼び出しで size 対象までのかたまりを 1 つ描く。描いたら Pending。何も描くものが無ければ、描き直した対象を返す。
 
     済みかどうかは AMI の印が見る（全部飛ばしたかたまりは次へ進む）。落ちた対象は控え（state_path）に回し、
@@ -251,9 +266,13 @@ def render_chunk(ami, env, blender, targets, later, size, state_path, render):
     state = read_json(state_path, {})
     deferred = state.get("deferred", [])
     retried = state.get("retried", [])
+    last = state.get("last")  # 前の回が最後に描いたかたまり（Pending で止めたときに控える）
 
-    def save():
-        write_json(state_path, {"deferred": deferred, "retried": retried})
+    def save(last=None):
+        value = {"deferred": deferred, "retried": retried}
+        if last:
+            value["last"] = last
+        write_json(state_path, value)
 
     stages = split_stages(targets, later)
     for i, stage in enumerate(stages, 1):
@@ -268,6 +287,17 @@ def render_chunk(ami, env, blender, targets, later, size, state_path, render):
                 deferred.extend(t for t in failed if t not in deferred)
                 save()
             if drawn:
+                # 描いた物の印が AMI に残っていれば、次の回はこのかたまりを飛ばす。前の回と同じかたまりをまた描き、
+                # 新しく落ちた対象も無ければ、印が書かれていない（進んでいない）ので打ち切る
+                # 描く物（道具）を直すと印が無効になって全部を描き直すので、道具の指紋が変わった回は進みとみなす。
+                # 描き直しで同じかたまりを描く回は、描く数が減るので進みとみなす
+                if (not failed and last and last.get("part") == part and last.get("fp") == fingerprint
+                        and drawn >= last.get("drawn", 0)):
+                    save()  # 控えの last を消す（直した後の流し直しを、すぐ打ち切らない）
+                    raise Stalled(f"前の回と同じ {len(part)} 対象を描いたが、済んだ印が増えていない（段 {i} の {k}/{len(chunks)}: "
+                                  f"{' '.join(part)}）。AMI の render_done の印が書かれていないか、描画のログ"
+                                  f"（{os.path.join(ami, 'work', 'render_<対象>.log')}）を見る")
+                save(last={"part": part, "drawn": drawn, "fp": fingerprint})
                 raise Pending()
         again = [t for t in stage if t in deferred][:size]
         if again:
@@ -427,18 +457,31 @@ def check_items(ami, env, partial):
     return items
 
 
-def step_check(ami, env, partial, budget=None, state_path=None):
+def step_check(ami, env, partial, budget=None, state_path=None, progress_path=None):
     """検査を 1 本ずつ流す。budget（秒）を渡すと、その秒数を超えたら次の検査の前で Pending で止まる。
-    済んだ検査は state_path に控え、続きでは飛ばす（budget を渡したときだけ控える）。"""
+    済んだ検査は state_path に控え、続きでは飛ばす（budget を渡したときだけ控える）。
+    progress_path には Pending で止めたときの済んだ検査の数を控え、次に止めたときに増えていなければ Stalled にする。"""
     env = dict(env)
     if partial:
         env["CHECK_SKIP_MISSING"] = "1"
+    if progress_path and state_path and not os.path.isfile(state_path) and os.path.isfile(progress_path):
+        os.remove(progress_path)  # 控えを消して最初からやり直すときは、前の回の数と比べない
     done = read_json(state_path, []) if budget and state_path else []
     began = time.time()
-    for name, func in check_items(ami, env, partial):
+    items = check_items(ami, env, partial)
+    for name, func in items:
         if name in done:
             continue
         if budget and time.time() - began >= budget:
+            if progress_path:
+                before = read_json(progress_path, None)
+                if before is not None and len(done) <= before:
+                    left = [n for n, _ in items if n not in done]
+                    raise Stalled(f"前の回から済んだ検査が増えていない（{len(done)} 本のまま。次の検査: {left[0]}、残り {len(left)} 本）。"
+                                  f"検査を 1 本も流さずに秒数を超えている。--check-budget を長くするか、控え（{state_path}）を見る")
+                write_json(progress_path, len(done))
+            if state_path:
+                write_json(state_path, done)  # 1 本も済んでいなくても控えを置く（進みの数は、控えを消すと一緒に消える）
             raise Pending()
         log(f"検査: {name}")
         one = time.time()
@@ -513,6 +556,17 @@ def check_state_file(wt):
     return wt + ".check.json"
 
 
+def check_progress_file(wt):
+    """--check-budget で止めたときの済んだ検査の数（進みの見張り）。"""
+    return wt + ".check_progress.json"
+
+
+def clear_check_state(wt):
+    for path in (check_state_file(wt), check_progress_file(wt)):
+        if os.path.isfile(path):
+            os.remove(path)
+
+
 def has_skip(repo, commit):
     """組む版の render_parallel.py に --skip-existing があるか。"""
     r = subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}:{SKIP_MARK}"], capture_output=True, timeout=TIMEOUT_GIT)
@@ -552,6 +606,12 @@ def next_command(a, commit, from_step):
     if a.keep:
         parts.append("--keep")
     return " ".join(parts)
+
+
+def stalled_exit(step, err):
+    """進まない回を打ち切る。続きのコマンドは出さない（流し直しても同じ所で止まる）。"""
+    log(f"{step} の段が進まないので打ち切る（終了コード {EXIT_STALLED}）: {err}")
+    sys.exit(EXIT_STALLED)
 
 
 def tree_changes(wt):
@@ -642,8 +702,8 @@ def cmd_build(a):
         for path in (retried_file(wt), render_state_file(wt)):
             if os.path.isfile(path):
                 os.remove(path)
-    if start < STEPS.index("check") and os.path.isfile(check_state_file(wt)):  # 絵を作り直すので、検査は最初から
-        os.remove(check_state_file(wt))
+    if start < STEPS.index("check"):  # 絵を作り直すので、検査は最初から
+        clear_check_state(wt)
     stop = STEPS.index(a.to_step)
     for step in STEPS[start:stop + 1]:
         log(f"== {step}")
@@ -658,6 +718,8 @@ def cmd_build(a):
                 log("render の段はまだ途中。次のコマンド（終了コード 3）:")
                 print("    " + next_command(a, commit, "render"), flush=True)
                 sys.exit(EXIT_PENDING)
+            except Stalled as e:
+                stalled_exit("render", e)
             before = read_json(retried_file(wt), []) if a.resume else []
             write_json(retried_file(wt), before + [t for t in retried if t not in before])
         elif step == "icons":
@@ -667,17 +729,20 @@ def cmd_build(a):
                 step_icons(ami, env, a.blender)
         elif step == "check":
             try:
-                step_check(ami, env, partial, budget=a.check_budget, state_path=check_state_file(wt))
+                step_check(ami, env, partial, budget=a.check_budget, state_path=check_state_file(wt),
+                           progress_path=check_progress_file(wt))
             except Pending:
                 log("check の段はまだ途中。次のコマンド（終了コード 3）:")
                 print("    " + next_command(a, commit, "check"), flush=True)
                 sys.exit(EXIT_PENDING)
+            except Stalled as e:
+                stalled_exit("check", e)
         elif step == "build":
             step_build(ami, env, partial)
         elif step == "release":
             step_release(ami, env, version, partial)
-        if step == "check" and os.path.isfile(check_state_file(wt)):  # 全部済んだ。直した後の流し直しで飛ばさない
-            os.remove(check_state_file(wt))
+        if step == "check":  # 全部済んだ。直した後の流し直しで飛ばさない
+            clear_check_state(wt)
         done.append(step)
         write_steps(wt, done)
         log(f"== {step} 済み（{time.time() - began:.0f} 秒）")
