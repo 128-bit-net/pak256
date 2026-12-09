@@ -45,3 +45,13 @@ pak256_road_tunnel
 Road Tunnel
 pak256_road_depot
 Road Depot
+pak256_crossing_rail_road_city
+Level Crossing (Railway, Town Road)
+pak256_crossing_rail_road_inter
+Level Crossing (Railway, Intercity Road)
+pak256_crossing_rail_canal
+Bascule Bridge (Railway, Canal)
+pak256_crossing_road_city_canal
+Bascule Bridge (Town Road, Canal)
+pak256_crossing_road_inter_canal
+Bascule Bridge (Intercity Road, Canal)

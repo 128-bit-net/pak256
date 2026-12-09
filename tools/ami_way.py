@@ -29,6 +29,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_hooks  # noqa: E402
 import build_ami256  # noqa: E402
 import fetch_ami  # noqa: E402
 
@@ -46,7 +47,10 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridg
          "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",)}
+         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop",),
+         "crossing": ("ways",), "canal_crossing": ("ways",)}
+# 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）
+CROSSING_KINDS = ("crossing", "canal_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
@@ -85,6 +89,9 @@ def load_spec(path):
     box = spec.get("pier_box", [1, 1])
     if not isinstance(box, list) or len(box) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in box):
         die(f"{path}: pier_box は [横切る向き, 沿う向き] の m の数 2 つ")
+    ways = spec.get("ways", ["a", "b"])
+    if not isinstance(ways, list) or len(ways) != 2 or not all(isinstance(v, str) for v in ways):
+        die(f"{path}: ways は交わる 2 つの道のフォルダ")
     shift = spec.get("pole_shift", 0)
     if isinstance(shift, bool) or not isinstance(shift, (int, float)):
         die(f"{path}: pole_shift は m の数")
@@ -101,9 +108,20 @@ def load_spec(path):
     if kind == "depot" and spec["base"] not in DEPOT_BASES:
         die(f"{path}: depot の base は {'・'.join(DEPOT_BASES)} だけ")
     need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind in TUNNEL_KINDS else set())
+    if kind in CROSSING_KINDS:
+        need = {"intro_year"}  # 速さは交わる道の way.json から取る
     if not need <= set(spec["dat"]):
         die(f"{path}: dat には {'・'.join(sorted(need))} が要る")
     return spec
+
+
+def way_files(path, spec):
+    """踏切が交わる 2 つの道の [(名前, フォルダ, way.json の中身)]。"""
+    found = []
+    for rel in spec["ways"]:
+        folder = os.path.normpath(os.path.join(os.path.dirname(path), rel))
+        found.append((os.path.basename(folder), folder, load_spec(os.path.join(folder, "way.json"))))
+    return found
 
 
 def convert_dat(text, base, name, values):
@@ -156,7 +174,14 @@ def ami_dat_text(ami, env, base, kind="road"):
     """AMI の ami_dat.py の、base の dat（256 の倍率）。kind で呼ぶ関数を選ぶ。"""
     code = ("import sys, ami_dat, catalog\nb, kind = sys.argv[1], sys.argv[2]\n"
             "way = b.rsplit('_', 1)[0]\n"
-            "if kind == 'bridge': text = ami_dat.bridge_dat_text(b, way, b)\n"
+            # 踏切の dat は、物の名前と別の名前のシートを指すので、base にそろえる
+            "if kind == 'crossing':\n"
+            "    t, r = catalog.CROSSINGS[b]\n"
+            "    text = ami_dat.crossing_dat_text(b, t, r).replace(catalog.crossing_sheet(r) + '.', b + '.')\n"
+            "elif kind == 'canal_crossing':\n"
+            "    w = catalog.CANAL_CROSSINGS[b]\n"
+            "    text = ami_dat.canal_crossing_dat_text(b, w).replace(catalog.canal_crossing_sheet(w) + '.', b + '.')\n"
+            "elif kind == 'bridge': text = ami_dat.bridge_dat_text(b, way, b)\n"
             "elif kind in ('tunnel', 'monorail_tunnel'): text = ami_dat.tunnel_dat_text(b, way, b)\n"
             "elif kind == 'pier': text = ami_dat.pier_dat_text(b, b)\n"
             "elif kind in ('catenary', 'tram_catenary'): text = ami_dat.wall_dat_text(b, b, catenary=True, tram=kind == 'tram_catenary')\n"
@@ -184,7 +209,11 @@ def drop_forced_switches(text, spec):
 def write_dat(ami, env, name, path):
     spec = load_spec(path)
     text = drop_forced_switches(ami_dat_text(ami, env, spec["base"], spec.get("kind", "road")), spec)
-    text = convert_dat(text, spec["base"], name, spec["dat"])
+    values = dict(spec["dat"])
+    if spec.get("kind") in CROSSING_KINDS:
+        for i, (_, _, way) in enumerate(way_files(path, spec)):
+            values[f"speed[{i}]"] = way["dat"]["topspeed"]
+    text = convert_dat(text, spec["base"], name, values)
     out = os.path.join(os.path.dirname(path), name + ".dat")
     os.makedirs(WORK, exist_ok=True)
     stage = os.path.join(WORK, name + ".dat.tmp")  # 置き場（git の管理下）に書きかけを残さない
@@ -239,8 +268,12 @@ def done_state(name, path, commit):
         with open(os.path.join(folder, spec["dims"]), encoding="utf-8") as f:
             spec["dims"] = json.load(f)
     floor = os.path.splitext(os.path.join(folder, spec["floor"]))[0] if spec.get("kind") == "depot" else None
+    ways = way_files(path, spec) if spec.get("kind") in CROSSING_KINDS else []
     return {
         "spec": spec, "ami_commit": commit,
+        # 踏切が下地に写す道のシートと、寸法を借りる道の way.json（dims のファイルの中身も）
+        "ways": [[file_hash(os.path.join(d, n + ".png")), dict(w, dims=ami_way_hooks.dims_of(w, os.path.join(d, "way.json")))]
+                 for n, d, w in ways],
         # 絵を変える差し替えは pak256 の側の道具にもある
         "tools": {n: file_hash(os.path.join(HERE, n)) for n in TOOL_FILES},
         "floor": floor and [file_hash(floor + ext) for ext in (".png", ".dat")],  # 車庫の床に使う線路
@@ -293,6 +326,12 @@ def render(ami, env, blender, name, path):
     spec = load_spec(path)
     if spec.get("kind") == "depot":
         halve_sheet(os.path.join(os.path.dirname(path), spec["floor"]), os.path.join(out, "floor_half.png"))
+    if spec.get("kind") in CROSSING_KINDS:
+        # AMI の踏切は src256/ の道のシートを下地に写す
+        src = os.path.join(out, "src256")
+        os.makedirs(src)
+        for way_name, folder, _ in way_files(path, spec):
+            shutil.copyfile(os.path.join(folder, way_name + ".png"), os.path.join(src, way_name + ".png"))
     env = dict(env, AMI_ADDON=ami, PAK256_WAY_SPEC=path)
     # Blender は例外でも終了コード 0 のことがあるので、--python-exit-code とログの Traceback の両方で見る
     cmd = [blender, "-b", "--factory-startup", "--python-exit-code", "1",
@@ -317,12 +356,16 @@ def render(ami, env, blender, name, path):
         die(f"描くのに失敗（終了コード {r.returncode}。ログ {log}）")
     dst = os.path.join(os.path.dirname(path), name + ".png")
     place_sheet(sheet, dst, spec.get("kind"))
+    if spec.get("kind") in CROSSING_KINDS:
+        # 写したセルの控え。道を描き直して踏切を描き忘れると、test_ami_way.py が見つける
+        stamp = os.path.splitext(sheet)[0] + ".road_cells.txt"
+        shutil.copyfile(stamp, os.path.splitext(dst)[0] + ".road_cells.txt")
     print(f"[ami_way] {os.path.relpath(dst, ROOT)}", flush=True)
 
 
 def render_order(names, found):
-    """車庫は、床に使う線路のシート（way.json の floor）を描いた後にする。"""
-    return sorted(names, key=lambda n: load_spec(found[n]).get("kind") == "depot")
+    """車庫と踏切は、ほかの道のシート（way.json の floor・ways）を描いた後にする。"""
+    return sorted(names, key=lambda n: load_spec(found[n]).get("kind") in ("depot",) + CROSSING_KINDS)
 
 
 def select(names, found, kinds):

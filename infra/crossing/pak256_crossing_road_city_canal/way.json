@@ -1,0 +1,9 @@
+{
+  "kind": "canal_crossing",
+  "base": "ami_crossing_road_general_canal",
+  "ways": ["../../road/pak256_road_city", "../../canal/pak256_canal"],
+  "dat": {
+    "intro_year": 1900
+  },
+  "dims": "../dims.json"
+}

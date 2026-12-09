@@ -323,9 +323,96 @@ def canal_bank():
     return check
 
 
+def way_specs():
+    """踏切が交わる 2 つの道の [(名前, way.json の中身)]。"""
+    found = []
+    for rel in SPEC["ways"]:
+        folder = os.path.normpath(os.path.join(os.path.dirname(HERE_SPEC), rel))
+        with open(os.path.join(folder, "way.json"), encoding="utf-8") as f:
+            found.append((os.path.basename(folder), json.load(f)))
+    return found
+
+
+def override(func, values):
+    """差し替え: func のモジュールの定数。寸法のキーが無い物だけに使う。名前が無くなっていたら止める。"""
+    scope = func.__globals__
+    missing = [k for k in values if k not in scope]
+    if missing:
+        raise SystemExit(f"[ami_way] 踏切の定数の差し替えが当たらない: {' '.join(missing)}")
+    scope.update({k: v(scope[k]) for k, v in values.items()})
+
+
+# 踏切の部品の、寸法のキーが無い大きさ。標識と灯と遮断機の箱は AMI の 0.6 倍、運河の床は pak256 の道の幅に合わせる（m）
+SIGN_SCALE = 0.6
+ROAD_DECK_HALF_M, RAIL_DECK_HALF_M, RAILING_H_M = 9.6, 2.4, 1.2
+DECK_MARGIN_M = 0.3  # 踏板が道路の舗装の外へ出る長さ（片側。m）
+
+
+def crossing(name):
+    """線路 × 道路の踏切。下地は道路のシート、レールは線路の way と同じ寸法・下げ幅。"""
+    (road, _), (_, rail) = way_specs()
+    override(R.crossing_sheet, {k: (lambda v: v * SIGN_SCALE) for k in ("SIGN_L", "SIGN_W", "LAMP_GAP", "LAMP_SIZE")})
+    override(R.crossing_sheet, {k: (lambda v: tuple(x * SIGN_SCALE for x in v)) for k in ("LAMP_PLATE", "GATE_BOX")})
+    override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
+    check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"] + DECK_MARGIN_M)
+    datum = R.Datum(rail["drop"], 0)
+
+    def draw():
+        R.crossing_sheet(name, road + ".png", {"bed": datum, "rail": datum},
+                         rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1))
+        check()
+
+    return draw
+
+
+def trim_deck(half_m):
+    """差し替え: 踏板とレールの頭・溝を作る _deck。AMI はタイルの端から端まで敷くので、道路の外の草の上に板が出る。
+    線路の向きの長さを道路の舗装の端（half_m）までにする。外は下の線路の way の絵が見える。返す関数は当たったことを確かめる。"""
+    scope = R.crossing_sheet.__globals__
+    deck = scope["_deck"]
+    done = []
+    half = half_m / UNIT_M
+
+    def trimmed(track_path, *args):
+        obs = deck(track_path, *args)
+        xs = [v.co.x for ob in obs for v in ob.data.vertices]
+        ys = [v.co.y for ob in obs for v in ob.data.vertices]
+        axis = 0 if max(xs) - min(xs) > max(ys) - min(ys) else 1
+        for ob in obs:
+            for v in ob.data.vertices:
+                v.co[axis] = max(-half, min(half, v.co[axis]))
+        done.append(axis)
+        return obs
+
+    scope["_deck"] = trimmed
+
+    def check():
+        if set(done) != {0, 1}:
+            raise SystemExit("[ami_way] 踏板を道路の幅で切る差し替えが当たらない")
+
+    return check
+
+
+def canal_crossing(name):
+    """運河の跳ね橋。waytype[0] が道路なら道路の床、線路なら線路の床。"""
+    (way, spec), (canal, _) = way_specs()
+    override(R.canal_crossing_sheet, {"ROAD_DECK_HALF": lambda v: ROAD_DECK_HALF_M / UNIT_M,
+                                      "RAIL_DECK_HALF": lambda v: RAIL_DECK_HALF_M / UNIT_M,
+                                      "RAILING_H": lambda v: RAILING_H_M / UNIT_M})
+    if spec.get("kind") == "track":
+        datum = R.Datum(spec["drop"], 0)
+        return lambda: R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
+                                              rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1))
+    return lambda: R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png")
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
+    if kind == "crossing":
+        return crossing(name)
+    if kind == "canal_crossing":
+        return canal_crossing(name)
     if kind == "road":
         if road_profile(name).get("road_curb"):  # キーの綴り違いは、road_sheet の中の check_profile_keys が止める
             check = round_curb_corners()
