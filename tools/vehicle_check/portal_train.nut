@@ -38,4 +38,6 @@ depot.append_vehicle(pl, cnv, tr);
 // 東の駅は満載まで待つ（load=100）。時刻表は 2 項目以上でないと変えられない（1 項目は Call function failed）
 cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(coord3d(ox + 16, oy, 0), 100, 0), schedule_entry_x(coord3d(ox + 3, oy, 0), 0, 0)]));
 depot.start_convoy(pl, cnv);
-return s + "ok";
+// 失敗した段があれば s に "<名前>=[理由]" が入る（成功した段は何も足されない）。出力が "ok" だけなら全部通った
+if (s != "") return s + "failed";
+return "ok";

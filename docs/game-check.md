@@ -277,28 +277,28 @@ with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as
 
 坑口・踏切・駅など、車両が特定の位置にいる絵を撮る手順。#404 で、動く列車を追って撮ったら 5 回やり直して 50 分以上かかった（位置が升の単位でしか読めず、一時停止が戻らなかった）。**動く車両を待ち伏せせず、駅に止めて動かさない**。下の手順で、起動から撮影まで約 2 分（2026-12-09、#412、OTRP v64、`flat_512_left_v64`、`addon_check`）。
 
-手順（リポジトリの直下から。`<環境>` は検証環境、ポートは割り当てられた物）:
+手順（リポジトリの直下から。`<環境>` は検証環境（`--env`）。ポート 47900 は例で、割り当てられた範囲の中の値にする。範囲の外なら起動の行にだけ `--port-range` を足す）。**座標は `OX=100`・`OY=100`（`portal_train.nut` の既定）の値**で、`OX` を替えたら、東の口は `OX+15`、駅は `OX+16`、西の口は `OX+9` に読み替える。ここで使う線路とトンネルは **AMI の物**（`ami_rail_ballast`・`ami_rail_ballast_tunnel`。AMI が入った `build/pak/` が前提）。pak256 の自前の坑口（`pak256_rail_tunnel`、`way=pak256_rail`）を撮るなら、`.nut` の `WAY`・`TUN` を替える（その組み合わせは流して確かめていない）:
 
 ```
-python -X utf8 tools/game.py --env <環境> --save flat_512_left_v64 --port 13412 --port-range 13412-13412 --interactive   # 背景で。約 20 秒で「待っている」
-python -X utf8 tools/game.py --port 13412 --port-range 13412-13412 --send-file tools/vehicle_check/portal_train.nut
-python -X utf8 tools/game.py --port 13412 --port-range 13412-13412 --send "debug.set_game_speed(8); return 1"
-python -X utf8 tools/game.py --port 13412 --port-range 13412-13412 --send "return world.get_convoy_list()[0].get_state()"   # 7（積み込み待ち）になれば止まっている。数秒
-python -X utf8 tools/game.py --port 13412 --port-range 13412-13412 --send "debug.set_game_speed(1); gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d(115,100,0)); return 1"
-python -X utf8 tools/game.py --port 13412 --port-range 13412-13412 --send "@capture work/portal.png"
-python -X utf8 tools/game.py --port 13412 --port-range 13412-13412 --send "@quit"
+python -X utf8 tools/game.py --env <環境> --save flat_512_left_v64 --port 47900 --interactive   # 背景で。手元では約 20 秒で「待っている」
+python -X utf8 tools/game.py --port 47900 --send-file tools/vehicle_check/portal_train.nut
+python -X utf8 tools/game.py --port 47900 --send "debug.set_game_speed(8); return 1"
+python -X utf8 tools/game.py --port 47900 --send "return world.get_convoy_list()[0].get_state()"   # 7（積み込み待ち）になれば止まっている。数秒
+python -X utf8 tools/game.py --port 47900 --send "debug.set_game_speed(1); gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d(115,100,0)); return 1"
+python -X utf8 tools/game.py --port 47900 --send "@capture work/portal.png"
+python -X utf8 tools/game.py --port 47900 --send "@quit"
 ```
 
-`tools/vehicle_check/portal_train.nut` が、丘を貫く線路のトンネル（西の口 x=109、東の口 x=115、y=100）と、東の口の外（x=116）の 1 タイルの駅、車庫、気動車 + 付随車を置く。列車は出て、東の駅で止まり、先頭が駅の東の端、後ろの車体が東の口（x=115）にかかった（上の手順の撮影で、口の中に後ろの車体が入っている絵を確かめた）。置く位置を替えるなら、先頭に `OX <- …; OY <- …;` を足す（`Game.sq_file(path, head=…)`）か、ファイルの `ox`・`oy` の既定を書き換える。
+`--send-file` の出力が `ok` だけなら場面は全部置けている。`xxx=[理由] … failed` なら、その段（丘が 1 段の坂だと `tunnel` が失敗する、など）が通っていない（列車は状態 5 の経路なしのままになる）。`tools/vehicle_check/portal_train.nut` が、丘を貫く線路のトンネル（西の口 x=109、東の口 x=115、y=100）と、東の口の外（x=116）の 1 タイルの駅、車庫、気動車 + 付随車を置く。列車は出て、東の駅で止まり、先頭が駅の東の端、後ろの車体が東の口（x=115）にかかった（上の手順の撮影で、口の中に後ろの車体が入っている絵を確かめた）。置く位置を替えるなら、先頭に `OX <- …; OY <- …;` を足す（`Game.sq_file(path, head=…)`）か、ファイルの `ox`・`oy` の既定を書き換える。
 
 仕組みと、はまった所:
 
-- **止める: 駅に着いたら満載まで待たせる。** 時刻表の項目 `schedule_entry_x(座標, 100, 0)` の 2 つめ（積み込みの割合）が 100 だと、積む物が無い（旅客・貨物の無い場面）ので、列車はずっと止まる（状態 7。実測で 24 秒間、位置も状態も変わらなかった）。0 だと積まずに出て行き、駅と駅の間を往復する。
-- **位置を決めるのは駅の位置。** 先頭は駅の進行方向の端で止まり、後ろの車体はその手前に並ぶ。口にかけたいときは、**口のすぐ外の升に 1 タイルの駅**を置く（東の口なら口の東隣）。列車が駅より長いときも、先頭は駅の端で止まる。編成の長さ（付随車の数）で、口にかかる量を決める。
+- **止める: 駅に着いたら満載まで待たせる。** 時刻表の項目 `schedule_entry_x(座標, 100, 0)` の 2 つめ（積み込みの割合）が 100 だと、積む物が無い（旅客・貨物の無い場面）ので、列車はずっと止まる（状態 7。速さ 8 で実時間 24 秒のあいだ、位置も状態も変わらなかった。本体は待ち時間の設定が 0 なら待ちの上限を設けない）。0 だと積まずに出て行き、駅と駅の間を往復する。
+- **位置を決めるのは駅の位置。** 先頭は駅の進行方向の端で止まり、後ろの車体はその手前に並ぶ。口にかけたいときは、**口のすぐ外の升に 1 タイルの駅**を置く（東の口なら口の東隣）。1 タイルの駅に、気動車 + 付随車（1.5 升）を止めた 1 例では、先頭は駅の端で止まった（ほかの編成・駅の長さは確かめていない）。編成の長さ（付随車の数）で、口にかかる量を決める。
 - **時刻表は 2 項目以上。** `change_schedule` は項目が 1 つだと `Call function failed` になる（本体の `script/api/api_convoy.cc` の `convoy_change_schedule` は 2 項目未満を断る）。行き先でない 2 つめに、もう 1 つの駅（線路の反対側）を入れる。
 - **向きを入れ替えたいとき**（西の口にかける）は、車庫を東に置き、駅を口の西隣に置く。この向きは試していない。
 - **位置は升の単位でしか読めない。** `convoy.get_pos()` は先頭の升で、升の中の位置は分からない。動いている列車を「口にかかった所」で撮るのは、升の中の位置が決まらないので、駅で止める。
-- **一時停止は `debug.pause()`、戻すのは `debug.set_game_speed(<速さ>)`。** `debug.pause()` を呼ぶと止まり（`debug.is_paused()` が `true`、ゲームの刻みが進まない）、戻す専用の命令は無いが、`debug.set_game_speed(1)` で動き出し `is_paused()` が `false` になった（2026-12-09、#412）。止めている間も、`run_squirrel`（`gui.jump`・`get_pos`）と `@capture` は効いた。動く車両を撮るなら（この流れ全体は動く列車では試していない）、速さ 1 で位置を読み続け、目当ての升に来た時に `debug.pause()` してから撮り、撮った後は `debug.set_game_speed(1)` で戻す。
+- **一時停止は `debug.pause()`、戻すのは `debug.set_game_speed(<速さ>)`。** `debug.pause()` を呼ぶと止まり（`debug.is_paused()` が `true`、ゲームの刻みが進まない）、戻す専用の命令は無いが、`debug.set_game_speed(1)` で動き出し `is_paused()` が `false` になった（2026-12-09、#412）。止めている間も、`run_squirrel`（`gui.jump`・`get_pos`）と `@capture` は効いた。動く列車を `pause()` で狙って止める流れは試していない。`--send` 1 回ごとに Python の起動と見張りの待ち（約 0.3 秒）が挟まり、位置も先頭の升までしか読めないので、狙った升で止めるのは当てにしない（駅で止める）。ネットワークゲームでは効かない。
 - 駅の名札（`land stop 1 駅`）が写る。消すには起動のとき `Game(…, simuconf_extra=["show_names = 0"])`（`--interactive` の命令行には、この設定を渡す引数が無い。自作の Python から起動する）。
 - 場面を作った直後の絵は建設中の縞が残ることがある。上の手順の速さ 8 で、列車が着くまでの数秒回すと終わった。残っていたら `@settle` を送る。
 
