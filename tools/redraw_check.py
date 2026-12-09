@@ -269,7 +269,7 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
                     os.remove(ami_way.done_path(name))
         commit = fetch_ami.read_env(os.path.join(infra, "ami.env")).get("AMI_COMMIT", "")
         # 飛ばす数は描く前に数える（描いた後は全部に印が付く）
-        skipped = sum(ami_way.is_done(n, found[n], commit) for n in picked)
+        skipped = sum(ami_way.is_done(n, found, commit) for n in picked)
     except (SystemExit, OSError, ValueError) as e:  # 読めない way.json や kind
         print(f"[redraw] 流せない: {e}")
         return 2

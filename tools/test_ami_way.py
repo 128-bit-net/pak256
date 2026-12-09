@@ -374,10 +374,12 @@ class OrderTest(unittest.TestCase):
         self.assertEqual(ami_way.icon_deps("pak256_rail_catenary", found), ["pak256_rail"])
         self.assertEqual(ami_way.icon_deps("pak256_tram_catenary", found), ["pak256_tram_track"])
         self.assertEqual(ami_way.icon_deps("pak256_road_trial", found), [])
-        order = ami_way.render_order(list(found), found)
-        for name in found:
-            for dep in ami_way.icon_deps(name, found):
-                self.assertLess(order.index(dep), order.index(name), name)
+        for names in (list(found), list(reversed(list(found)))):
+            order = ami_way.render_order(names, found)
+            for name in found:
+                for dep in ami_way.icon_deps(name, found):
+                    self.assertLess(order.index(dep), order.index(name), name)
+        self.assertIn("icons_config.json", ami_way.TOOL_FILES)
 
     def test_depot_is_last(self):
         kinds = {"a_depot": "depot", "b": "track", "c": "road", "a_crossing": "crossing", "a_bridge": "canal_crossing"}
