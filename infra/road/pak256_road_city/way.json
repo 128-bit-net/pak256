@@ -5,6 +5,7 @@
     "center": "solid",
     "paved_edge": true,
     "road_curb": true,
+    "edge_line": false,
     "switch_diag": false,
     "ex_switches": false,
     "label": "40"
@@ -22,6 +23,7 @@
     "road.paved_half": 9.0,
     "road.edge_curb_w": 0.2,
     "road.edge_curb_h": 0.15,
+    "road.edge_curb_corner_r": 4.2,
     "road.wear_in": 4.0,
     "road.wear_out": 5.9,
     "road.oil": 4.95
