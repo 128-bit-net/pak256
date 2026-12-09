@@ -18,6 +18,9 @@ build: vendor/ami/build.env の AMI_COMMIT（--ref で一度だけ別のコミ�
     8. dist/ami-256-<版>.zip と、組んだ元を書いた dist/ami-256-<版>.json に写す
     --only <対象 ...> は試し: その対象だけを描き、絵のある物だけを組む（BUILD_SKIP_MISSING=1）。置き場には上げられない。
     止まったら worktree を残すので、直してから --resume --from <段> で続ける（済んだ段は worktree の隣の .steps.json に控える）。
+    組む AMI の版に済みの印（tools/blender/render_done.py。AMI #571）があれば、render の段は描き終えた対象を飛ばす。
+    分けて流す（1 本のコマンドを短くする）: --render-chunk N は 1 回に N 対象まで描いて終了コード 3 で止まり、--to <段> は
+    その段まで流して止まる。どちらも最後に次のコマンドを出す。
     zip の隣の .json に、組んだ元のコミット・済んだ段・AMI の追跡ファイルの変更・Blender と makeobj の版を書く。
 text: vendor/ami/ami.env の AMI_COMMIT の訳（addons/ami/release/text/*.tab）を gh で取り、vendor/ami/text/ に写して、
     元のコミットとファイルの blob の SHA を vendor/ami/text.env に書く（AMI を上げたら流す。docs/layout.md の「AMI の物の名前の訳」）。
@@ -27,6 +30,7 @@ upload: dist/ami-256-<版>.zip を pak256 の Release（タグ vendor-ami-256-<�
 使い方（リポジトリのどこからでも）:
     python -X utf8 tools/build_ami256.py build --version alpha.4
     python -X utf8 tools/build_ami256.py build --version try --only ami_road_local
+    python -X utf8 tools/build_ami256.py build --version alpha.4 --render-chunk 40   （3 で終わる間は、出た次のコマンドを流す）
     python -X utf8 tools/build_ami256.py compare dist/ami-256-alpha.4.zip build/cache/ami-256-alpha.3.zip
     python -X utf8 tools/build_ami256.py upload --version alpha.4 [--dry-run]
     python -X utf8 tools/build_ami256.py text
@@ -35,6 +39,7 @@ Blender は環境変数 SHEET_BLENDER か --blender（既定は AMI の sheet_se
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -86,6 +91,9 @@ DEFAULT_BLENDER = r"D:\bin\blender\blender.exe"
 TIMEOUT_GIT = 600
 TIMEOUT_RENDER = 3 * 3600  # 全部で 15〜25 分ほど。ほかの作業者と描画の枠を分け合うと延びる
 TIMEOUT_STEP = 3600
+# 描き終えた対象を飛ばす口（--skip-existing）がある AMI の版の目印
+SKIP_MARK = "tools/blender/render_done.py"
+EXIT_PENDING = 3  # --render-chunk で、まだ続きがある
 
 
 def log(msg):
@@ -201,7 +209,7 @@ def step_dat(ami, env):
             print("   ", c)
 
 
-def step_render(ami, env, only, blender):
+def step_render(ami, env, only, blender, skip=False, chunk=None, state_path=None):
     cat = read_catalog(ami, env)
     if only:
         bad = [t for t in only if t not in cat["targets"]]
@@ -210,7 +218,67 @@ def step_render(ami, env, only, blender):
         targets = list(only)
     else:
         targets = cat["targets"]
-    return render_stages(ami, env, blender, targets, cat["later"], render_parallel)
+    if chunk:
+        def render(ami, env, blender, stage):
+            info = {}
+            failed = render_parallel(ami, env, blender, stage, skip=True, info=info)
+            return failed, info["drawn"]
+        return render_chunk(ami, env, blender, targets, cat["later"], chunk, state_path, render)
+
+    def render(ami, env, blender, stage):
+        return render_parallel(ami, env, blender, stage, skip=skip)
+    return render_stages(ami, env, blender, targets, cat["later"], render)
+
+
+class Pending(Exception):
+    """--render-chunk で 1 かたまりを描いて、続きがある。"""
+
+
+def write_json(path, value):
+    """書きかけが残らないように、一時ファイルから置き換える。"""
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(value, f)
+    os.replace(path + ".tmp", path)
+
+
+def render_chunk(ami, env, blender, targets, later, size, state_path, render):
+    """1 回の呼び出しで size 対象までのかたまりを 1 つ描く。描いたら Pending。何も描くものが無ければ、描き直した対象を返す。
+
+    済みかどうかは AMI の印が見る（全部飛ばしたかたまりは次へ進む）。落ちた対象は控え（state_path）に回し、
+    同じ段の全部のかたまりの後に 1 回だけ描き直す（render_stages と同じ理由）。2 段目は 1 段目が全部描けてから始める。
+    render(ami, env, blender, 対象) は (失敗した対象, 描いた数) を返す。"""
+    state = read_json(state_path, {})
+    deferred = state.get("deferred", [])
+    retried = state.get("retried", [])
+
+    def save():
+        write_json(state_path, {"deferred": deferred, "retried": retried})
+
+    stages = split_stages(targets, later)
+    for i, stage in enumerate(stages, 1):
+        chunks = [stage[k:k + size] for k in range(0, len(stage), size)]
+        for k, part in enumerate(chunks, 1):
+            part = [t for t in part if t not in deferred]
+            if not part:
+                continue
+            log(f"描く 段 {i}/{len(stages)} の {k}/{len(chunks)}: {len(part)} 対象")
+            failed, drawn = render(ami, env, blender, part)
+            if failed:
+                deferred.extend(t for t in failed if t not in deferred)
+                save()
+            if drawn:
+                raise Pending()
+        again = [t for t in stage if t in deferred][:size]
+        if again:
+            log(f"描き直す: {len(again)} 対象（{' '.join(again)}）")
+            failed, _ = render(ami, env, blender, again)
+            retried.extend(t for t in again if t not in retried)
+            deferred[:] = [t for t in deferred if t not in again or t in failed]
+            save()
+            if failed:
+                die(f"描き直しても失敗: {' '.join(failed)}（ログは {os.path.join(ami, 'work', 'render_<対象>.log')}）")
+            raise Pending()
+    return retried
 
 
 def render_stages(ami, env, blender, targets, later, render):
@@ -242,9 +310,17 @@ def parse_render_failed(text):
     return None
 
 
-def render_parallel(ami, env, blender, targets):
-    """AMI の render_parallel.py で描き、失敗した対象を返す。出力はそのまま流す。最後の行が読めなければ止まる。"""
-    cmd = [sys.executable, "-X", "utf8", "../../tools/blender/render_parallel.py", "--blender", blender, *targets]
+def parse_render_drawn(text):
+    """render_parallel.py --skip-existing の「…飛ばす: N 対象（描くのは M 対象）」の行から、描く数を読む。"""
+    m = re.search(r"^\[render\] 描き終えているので飛ばす: \d+ 対象（描くのは (\d+) 対象）", text, re.M)
+    return int(m.group(1)) if m else None
+
+
+def render_parallel(ami, env, blender, targets, skip=False, info=None):
+    """AMI の render_parallel.py で描き、失敗した対象を返す。出力はそのまま流す。最後の行が読めなければ止まる。
+    skip は描き終えた対象を飛ばす（--skip-existing のある版だけ）。info を渡すと、描いた数を info["drawn"] に入れる。"""
+    flags = ["--skip-existing"] if skip else []
+    cmd = [sys.executable, "-X", "utf8", "../../tools/blender/render_parallel.py", "--blender", blender, *flags, *targets]
     try:
         p = subprocess.Popen(cmd, cwd=ami, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except FileNotFoundError:
@@ -265,6 +341,10 @@ def render_parallel(ami, env, blender, targets):
     failed = parse_render_failed("\n".join(lines))
     if failed is None or (code != 0 and not failed):
         die(f"render_parallel.py が失敗（終了コード {code}。{TIMEOUT_RENDER} 秒で時間切れのときも同じ）")
+    if info is not None:
+        info["drawn"] = parse_render_drawn("\n".join(lines))
+        if info["drawn"] is None:
+            die("render_parallel.py の「描き終えているので飛ばす」の行が読めない（AMI の出力が変わった。道具を合わせる）")
     return failed
 
 
@@ -392,13 +472,56 @@ def resume_steps(done, from_step):
 
 
 def write_steps(wt, steps):
-    with open(steps_file(wt), "w", encoding="utf-8") as f:
-        json.dump(steps, f)
+    write_json(steps_file(wt), steps)
 
 
 def retried_file(wt):
     """描き直した対象の控え（マニフェストに写す）。"""
     return wt + ".retried.json"
+
+
+def render_state_file(wt):
+    """--render-chunk の控え（描き直しに回した対象・描き直した対象）。"""
+    return wt + ".render.json"
+
+
+def has_skip(repo, commit):
+    """組む版の render_parallel.py に --skip-existing があるか。"""
+    r = subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}:{SKIP_MARK}"], capture_output=True, timeout=TIMEOUT_GIT)
+    return r.returncode == 0
+
+
+def kill_children_with_us(wt):
+    """この道具が止められたら、子（render_parallel.py・Blender・検査）も止める。残ると、続きのコマンドと同じ絵を同時に書く。
+    AMI の tools/blender/render_slots.py の同じ名前の関数を使う（Windows の Job。無い版・ほかの OS では何もしない）。"""
+    path = os.path.join(wt, "tools", "blender", "render_slots.py")
+    if not os.path.isfile(path):
+        return False
+    spec = importlib.util.spec_from_file_location("ami_render_slots", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    func = getattr(module, "kill_children_with_parent", None)
+    return bool(func and func())
+
+
+def next_command(a, commit, from_step):
+    """続きのコマンド。"""
+    parts = ["python -X utf8 tools/build_ami256.py build --version", a.version, "--resume --from", from_step]
+    if a.ref:
+        parts += ["--ref", commit]
+    if a.ami_repo:
+        parts += ["--ami-repo", f'"{a.ami_repo}"']
+    if a.blender != os.environ.get("SHEET_BLENDER", DEFAULT_BLENDER):
+        parts += ["--blender", f'"{a.blender}"']
+    if a.only:
+        parts += ["--only", *a.only]
+    if a.render_chunk and from_step in ("dat", "render"):
+        parts += ["--render-chunk", str(a.render_chunk)]
+    if a.to_step != STEPS[-1] and STEPS.index(from_step) <= STEPS.index(a.to_step):
+        parts += ["--to", a.to_step]
+    if a.keep:
+        parts.append("--keep")
+    return " ".join(parts)
 
 
 def tree_changes(wt):
@@ -473,23 +596,36 @@ def cmd_build(a):
     commit = git(repo, "rev-parse", "--verify", ref + "^{commit}").strip()
     if commit != build_commit():
         log(f"build.env の AMI_COMMIT と違うコミットから組む: {commit}（この zip は置き場に上げられない）")
+    skip = has_skip(repo, commit)
+    if a.render_chunk and not skip:
+        die(f"--render-chunk は、AMI の版に {SKIP_MARK} が要る（{commit[:12]} には無い。AMI #571 より後の版を --ref か build.env で指す）")
     wt = os.path.join(WORK, commit[:12] + ("-partial" if partial else ""))
     log(f"AMI {commit} を {wt} で組む" + ("（試し: " + " ".join(a.only) + "）" if partial else ""))
     prepare_worktree(repo, commit, wt, a.resume)
+    kill_children_with_us(wt)
     ami = os.path.join(wt, "addons", "ami")
     env = child_env(a.blender)
     start = STEPS.index(a.from_step)
     done = resume_steps(read_steps(wt) if a.resume else [], a.from_step)
     write_steps(wt, done)
-    if not a.resume and os.path.isfile(retried_file(wt)):
-        os.remove(retried_file(wt))
-    for step in STEPS[start:]:
+    if not a.resume:
+        for path in (retried_file(wt), render_state_file(wt)):
+            if os.path.isfile(path):
+                os.remove(path)
+    stop = STEPS.index(a.to_step)
+    for step in STEPS[start:stop + 1]:
         log(f"== {step}")
         if step == "dat":
             step_dat(ami, env)
         elif step == "render":
-            with open(retried_file(wt), "w", encoding="utf-8") as f:
-                json.dump(step_render(ami, env, a.only, a.blender), f)
+            try:
+                retried = step_render(ami, env, a.only, a.blender, skip=skip, chunk=a.render_chunk,
+                                      state_path=render_state_file(wt))
+            except Pending:
+                log("render の段はまだ途中。次のコマンド（終了コード 3）:")
+                print("    " + next_command(a, commit, "render"), flush=True)
+                sys.exit(EXIT_PENDING)
+            write_json(retried_file(wt), retried)
         elif step == "icons":
             if partial:  # ほかのシートの絵から作る物（トンネルなど）が、描いていないシートを読んで落ちる
                 log("試しなので飛ばす（描いたシートの分は render.py が書いた）")
@@ -503,13 +639,17 @@ def cmd_build(a):
             step_release(ami, env, version, partial)
         done.append(step)
         write_steps(wt, done)
+    if stop < len(STEPS) - 1:
+        log(f"--to {a.to_step} まで流した。次のコマンド:")
+        print("    " + next_command(a, commit, STEPS[stop + 1]), flush=True)
+        return
     collect(ami, wt, version, commit, partial, a.blender)
     if a.keep:
         log(f"worktree を残した: {wt}")
     else:
         r = subprocess.run(["git", "-C", repo, "worktree", "remove", "--force", wt], timeout=TIMEOUT_GIT)
         if r.returncode == 0:
-            for path in (steps_file(wt), retried_file(wt)):
+            for path in (steps_file(wt), retried_file(wt), render_state_file(wt)):
                 if os.path.isfile(path):
                     os.remove(path)
             log("worktree を消した")
@@ -718,6 +858,8 @@ def main(argv=None):
     b.add_argument("--only", nargs="+", metavar="対象", help="試し: この対象だけを描いて、絵のある物だけを組む")
     b.add_argument("--resume", action="store_true", help="残っている worktree で続ける（fetch をしない）")
     b.add_argument("--from", dest="from_step", choices=STEPS, default=STEPS[0], help="この段から流す（--resume と使う）")
+    b.add_argument("--to", dest="to_step", choices=STEPS, default=STEPS[-1], help="この段まで流して止まる（worktree を残す）")
+    b.add_argument("--render-chunk", type=int, metavar="N", help="render の段を 1 回に N 対象まで描いて終了コード 3 で止まる")
     b.add_argument("--keep", action="store_true", help="終わっても worktree を消さない")
     c = sub.add_parser("compare", help="2 つの zip の pak を比べる")
     c.add_argument("a")
@@ -730,6 +872,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "build" and a.from_step != STEPS[0] and not a.resume:
         ap.error("--from は --resume と使う")
+    if a.cmd == "build":
+        if STEPS.index(a.to_step) < STEPS.index(a.from_step):
+            ap.error("--to は --from の段か、それより後の段")
+        if a.render_chunk is not None and a.render_chunk < 1:
+            ap.error("--render-chunk は 1 以上")
     {"build": cmd_build, "compare": cmd_compare, "upload": cmd_upload, "text": cmd_text}[a.cmd](a)
 
 

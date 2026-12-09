@@ -201,6 +201,140 @@ class StepTest(unittest.TestCase):
         self.assertEqual(B.read_steps(wt), ["dat", "render"])
 
 
+class ChunkTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = os.path.join(self.tmp.name, "wt.render.json")
+        self.done = set()      # AMI の済みの印の代わり
+        self.fail = {}         # 対象 -> 残りの失敗の回数
+        self.calls = []
+        p = mock.patch("builtins.print")
+        p.start()
+        self.addCleanup(p.stop)
+
+    def render(self, ami, env, blender, part):
+        todo = [t for t in part if t not in self.done]
+        self.calls.append(todo)
+        failed = []
+        for t in todo:
+            if self.fail.get(t):
+                self.fail[t] -= 1
+                failed.append(t)
+            else:
+                self.done.add(t)
+        return failed, len(todo)
+
+    def run_all(self, targets, later, size):
+        """Pending の間は呼び直す（コマンドを流し直すのと同じ）。(描き直した対象, 呼び出しの数) を返す。"""
+        for n in range(1, 50):
+            try:
+                return B.render_chunk("ami", {}, "b", targets, later, size, self.state, self.render), n
+            except B.Pending:
+                pass
+        self.fail_test()
+
+    def drawn(self):
+        return [c for c in self.calls if c]
+
+    def test_one_chunk_per_call_and_stage_order(self):
+        retried, n = self.run_all(["a", "x", "b", "c"], ["x"], 2)
+        self.assertEqual(retried, [])
+        self.assertEqual(self.drawn(), [["a", "b"], ["c"], ["x"]])
+        self.assertEqual(n, 4)  # 描く 3 回と、全部飛ばして終わる 1 回
+
+    def test_failed_is_retried_after_its_stage_before_next(self):
+        self.fail = {"a": 1}
+        retried, _ = self.run_all(["a", "x", "b", "c"], ["x"], 2)
+        self.assertEqual(retried, ["a"])
+        self.assertEqual(self.drawn(), [["a", "b"], ["c"], ["a"], ["x"]])
+
+    def test_state_survives_between_calls(self):
+        self.fail = {"a": 1}
+        with self.assertRaises(B.Pending):
+            B.render_chunk("ami", {}, "b", ["a", "b"], [], 1, self.state, self.render)
+        self.assertEqual(B.read_json(self.state, None), {"deferred": ["a"], "retried": []})
+
+    def test_retry_fails(self):
+        self.fail = {"a": 2}
+        with self.assertRaises(SystemExit):
+            self.run_all(["a", "x"], ["x"], 2)
+        self.assertNotIn(["x"], self.calls)  # 2 段目は始めない
+
+    def test_parse_render_drawn(self):
+        self.assertEqual(B.parse_render_drawn("[render] 描き終えているので飛ばす: 2 対象（描くのは 3 対象）: a b\n"), 3)
+        self.assertIsNone(B.parse_render_drawn("[render] done in 1s\n"))
+
+    def test_skip_flag_only_when_asked(self):
+        for skip in (False, True):
+            proc = mock.Mock(stdout=[b"[render] done in 1s\n"])
+            proc.wait.return_value = 0
+            proc.poll.return_value = 0
+            with mock.patch.object(B.subprocess, "Popen", return_value=proc) as popen:
+                B.render_parallel("ami", {}, "b", ["a"], skip=skip)
+            self.assertEqual("--skip-existing" in popen.call_args[0][0], skip)
+
+
+class BuildSplitTest(unittest.TestCase):
+    """cmd_build の分け方（段の処理は差し替える）。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        os.makedirs(os.path.join(self.tmp.name, "repo", "addons", "ami"))
+        self.blender = os.path.join(self.tmp.name, "blender.exe")
+        open(self.blender, "w").close()
+        work = os.path.join(self.tmp.name, "work")
+        os.makedirs(work)
+        self.mocks = {}
+        for name, value in (("WORK", work), ("git", mock.Mock(return_value="a" * 40)), ("prepare_worktree", mock.Mock()),
+                            ("find_dat_linter", mock.Mock()), ("has_skip", mock.Mock(return_value=True)),
+                            ("step_dat", mock.Mock()), ("step_render", mock.Mock(return_value=["t"])),
+                            ("step_icons", mock.Mock()), ("step_check", mock.Mock()), ("step_build", mock.Mock()),
+                            ("step_release", mock.Mock()), ("collect", mock.Mock())):
+            p = mock.patch.object(B, name, value)
+            self.mocks[name] = p.start()
+            self.addCleanup(p.stop)
+        self.wt = os.path.join(work, "a" * 12)
+        self.out = []
+        p = mock.patch("builtins.print", side_effect=lambda *a, **k: self.out.append(" ".join(map(str, a))))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def build(self, *extra):
+        B.main(["build", "--version", "v", "--ami-repo", os.path.join(self.tmp.name, "repo"), "--blender", self.blender,
+                "--keep", *extra])
+
+    def test_chunk_needs_new_ami(self):
+        self.mocks["has_skip"].return_value = False
+        with self.assertRaises(SystemExit):
+            self.build("--render-chunk", "5")
+        self.mocks["prepare_worktree"].assert_not_called()
+
+    def test_pending_keeps_render_undone(self):
+        self.mocks["step_render"].side_effect = B.Pending()
+        with self.assertRaises(SystemExit) as e:
+            self.build("--render-chunk", "5")
+        self.assertEqual(e.exception.code, 3)
+        self.assertEqual(B.read_steps(self.wt), ["dat"])
+        self.assertTrue(any("--resume --from render" in x and "--render-chunk 5" in x for x in self.out))
+        self.mocks["collect"].assert_not_called()
+
+    def test_to_then_rest_gives_all_steps(self):
+        self.build("--to", "render")
+        self.mocks["collect"].assert_not_called()
+        self.assertTrue(any("--resume --from icons" in x for x in self.out))
+        self.build("--resume", "--from", "icons")
+        self.mocks["collect"].assert_called_once()
+        self.assertEqual(B.read_steps(self.wt), list(B.STEPS))  # upload が受け付ける控え
+        self.assertEqual(B.read_json(B.retried_file(self.wt), None), ["t"])
+        self.mocks["step_render"].assert_called_once()
+
+    def test_to_before_from(self):
+        with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+            self.build("--resume", "--from", "build", "--to", "render")
+
+
 class StagesTest(unittest.TestCase):
     def test_later_goes_second_in_order(self):
         targets = ["road", "ami_crossing_road", "canal", "monorail", "monorail_tunnel", "rail"]
