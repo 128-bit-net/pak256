@@ -259,6 +259,7 @@ class CommittedTest(unittest.TestCase):
             if kind == "monorail_elevated":
                 self.assertIs(profile.get("mono_gate"), True, name)
                 self.assertIs(profile.get("mono_gate_ends"), True, name)
+                self.assertEqual(profile.get("end_from_edge"), 0, name)  # 行き止まりの桁はタイルの端まで（直線と同じ両端の門）
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
@@ -671,7 +672,7 @@ class HooksTest(unittest.TestCase):
                      'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
                      'if kind == "monorail":\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        check = mono_gate_edges()\n        return lambda: (R.track_sheet(name), check())',
-                     'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4:',
+                     'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4 or 1 in hits:',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',

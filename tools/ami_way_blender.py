@@ -187,8 +187,9 @@ def mono_gate_edges():
     sheetlib["monorail_gate_fills"] = fills
 
     def check():
-        if max(hits, default=0) < 4:
-            raise SystemExit("[ami_way] 高架のモノレールの門の差し替えが当たらない（十字の 4 つが出ない。AMI の置き方が変わった）")
+        # 辺が 1 つだけの呼び出しは、行き止まりの桁がタイルの端まで届いていない印（way.json の end_from_edge が効いていない）
+        if max(hits, default=0) < 4 or 1 in hits:
+            raise SystemExit("[ami_way] 高架のモノレールの門の差し替えが当たらない（十字の 4 つが出ない、または行き止まりの桁が端まで届かない。AMI の置き方が変わった）")
 
     return check
 

@@ -70,7 +70,7 @@ GIRDER_BOTTOM_M = 8.40  # 桁の下面（地面から。canal-monorail-depot.md�
 LEG_BOTTOM = GIRDER_BOTTOM_M - ELEV_HEIGHT_M  # 脚の下端（道の高さから）。門の梁の上面（AMI の MONO_ARM_EMBED の 0.1 だけ上）へ、その分食い込む
 LEG_TOP = PLATFORM_Z  # 脚の上端。床板（PLATFORM_Z - DECK_M〜PLATFORM_Z）の中まで立てる（床板が上から覆う）
 # 手前の角（a = 1・c = NEAR[1]）の脚の下端は、セルの下端（256px）を越える。越える分だけ絵を上へずらして描き、dat の画像の指定（yoff）で戻す
-ELEV_SHIFT = math.ceil(rs.db.CELL // 2 + (1 + NEAR[1]) * 64 - LEG_BOTTOM * rs.db.PX_Z - rs.db.CELL)
+ELEV_SHIFT = math.ceil(rs.db.P(1.0, NEAR[1], LEG_BOTTOM)[1] - rs.db.CELL)
 
 
 def _shifted(fn):
