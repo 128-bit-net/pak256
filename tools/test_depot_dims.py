@@ -1,6 +1,7 @@
 """車庫の入口の寸法の検査: 車庫の描き方が読む dims の depot.<種類>.door_w・door_h が、規格の表と同じこと（#430）。
 規格は site/spec/canal-monorail-depot.md の「入口」の表（半幅と高さ）。dims の door_w は全幅。
 値が無いと AMI の既定の寸法で黙って描かれる（#422）ので、無いときも失敗にする。
+見るのは入口だけ。壁の厚み・外壁の位置は、規格が AMI の既定と同じと決めていて dims に書かないので対象外。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import os
@@ -29,10 +30,11 @@ def entrance_table(text):
         raise ValueError(f"入口の表の見出しが {HEADER} でない")
     table = {}
     for cells in rows[2:]:  # 0 は見出し、1 は区切り
-        numbers = [re.match(r"\d+(\.\d+)?", c) for c in cells[1:3]]  # 「7.5（c 0.216）」の先頭の数
+        # 「7.5」か「7.5（c 0.216）」の数。ほかの書き方（範囲など）は読めないとして止める
+        numbers = [re.fullmatch(r"(\d+(?:\.\d+)?)(?:（[^（）]*）)?", c) for c in cells[1:3]]
         if cells[0] not in KINDS or len(numbers) != 2 or not all(numbers):
             raise ValueError(f"入口の表の行が読めない: {cells}")
-        table[KINDS[cells[0]]] = (float(numbers[0].group()) * 2, float(numbers[1].group()))
+        table[KINDS[cells[0]]] = (float(numbers[0].group(1)) * 2, float(numbers[1].group(1)))
     if len(rows) - 2 != len(KINDS) or set(table) != set(KINDS.values()):
         raise ValueError("入口の表は車庫 5 つの行を 1 つずつ持つ")
     return table
@@ -80,7 +82,7 @@ PAGE = """## 車庫
 |---|---|---|---|
 | 道路 | 7.5（c 0.216） | 5.8（34px） | - |
 | 線路 | 4.0（c 0.348） | 7.6（45px） | - |
-| 路面軌道 | 4.0 | 7.6 | - |
+| 路面軌道 | 3.5 | 7.2 | - |
 | 運河 | 6.0 | 7.4 | - |
 | モノレール | 3.0 | 7.0 | - |
 
@@ -94,9 +96,8 @@ class TestChecker(unittest.TestCase):
     table = {"rail": (8.0, 7.6)}
 
     def test_reads_full_width_and_height(self):
-        table = entrance_table(PAGE)
-        self.assertEqual(table["road"], (15.0, 5.8))
-        self.assertEqual(table["monorail"], (6.0, 7.0))
+        self.assertEqual(entrance_table(PAGE), {"road": (15.0, 5.8), "rail": (8.0, 7.6), "tram": (7.0, 7.2),
+                                                "canal": (12.0, 7.4), "monorail": (6.0, 7.0)})
 
     def test_match(self):
         self.assertEqual(door_errors(self.table, [("a", "rail", GOOD)]), [])
@@ -118,7 +119,8 @@ class TestChecker(unittest.TestCase):
     def test_broken_table(self):
         for text in (PAGE.replace("### 入口", "### 出口"), PAGE.replace("入口の半幅", "入口の幅"),
                      PAGE.replace("| 運河 | 6.0 | 7.4 | - |\n", ""), PAGE.replace("| 3.0 | 7.0 |", "| 未定 | 7.0 |"),
-                     PAGE.replace("| 運河 |", "| リニア |")):
+                     PAGE.replace("| 運河 |", "| リニア |"), PAGE.replace("| 3.0 | 7.0 |", "| 3.0 | 7.0〜8.0 |"),
+                     PAGE.replace("| 運河 | 6.0 | 7.4 | - |\n", "| 運河 | 6.0 | 7.4 | - |\n" * 2)):
             with self.assertRaises(ValueError):
                 entrance_table(text)
 
