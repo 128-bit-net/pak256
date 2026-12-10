@@ -49,8 +49,9 @@ def track_profile(name, base_name=None, **extra):
     return profile
 
 
-# 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ
-TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (7.5, 5.8)}
+# 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
+# 道路の半幅だけは街どうしの道路の舗装の端 8.8 にする（追い越す車の外の端 8.73 が手前の絵に隠れないように。#438）
+TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8)}
 
 
 def tunnel_split(kind):
@@ -318,7 +319,8 @@ def override(func, values):
 # 踏切の部品の、寸法のキーが無い大きさ（m。値と出どころは site/spec/rail.md の「踏切」）。運河の床は pak256 の道の幅に合わせる（m）
 SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.35, "LAMP_GAP": 0.51, "LAMP_SIZE": 0.32}  # 警標の板の長さ・幅、灯の横の距離・大きさ
 SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}  # 灯の後ろの板、遮断機の箱
-ROAD_DECK_HALF_M, RAIL_DECK_HALF_M, RAILING_H_M = 9.6, 2.4, 1.2
+ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4  # 道路は街の道路の縁石の外の端（街どうしの舗装の端 8.8 の外）
+ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84  # 床の面から。線路は床がレールの頭の約 0.74 下なので、頭から 1.1（#438）
 DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
 # 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
 # (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
@@ -374,10 +376,19 @@ def trim_deck(half_m):
 def canal_crossing(name):
     """運河の跳ね橋。waytype[0] が道路なら道路の床、線路なら線路の床。"""
     (way, spec), (canal, _) = way_specs()
+    rail_kind = spec.get("kind") == "track"
+    railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M
     override(R.canal_crossing_sheet, {"ROAD_DECK_HALF": lambda v: ROAD_DECK_HALF_M / UNIT_M,
                                       "RAIL_DECK_HALF": lambda v: RAIL_DECK_HALF_M / UNIT_M,
-                                      "RAILING_H": lambda v: RAILING_H_M / UNIT_M})
-    if spec.get("kind") == "track":
+                                      "RAILING_H": lambda v: railing / UNIT_M})
+    if rail_kind:
+        # AMI のまくらぎは約 6.3m で、床と欄干の外へ出る。線路の way と同じ長さにする（#438）
+        deck = R.canal_crossing_sheet.__globals__.get("deck_track")
+        if deck is None:
+            raise SystemExit("[ami_way] 跳ね橋のまくらぎの長さの差し替えが当たらない: deck_track")
+        way_json = os.path.join(os.path.dirname(HERE_SPEC), SPEC["ways"][0], "way.json")
+        sleeper = ami_way_hooks.dims_of(spec, os.path.normpath(way_json))["rail.sleeper_len"]
+        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})
         datum = R.Datum(spec["drop"], 0)
         return lambda: R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
                                               rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1))
