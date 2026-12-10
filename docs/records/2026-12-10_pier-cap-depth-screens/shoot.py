@@ -1,5 +1,5 @@
 """#435: 橋脚の頭の梁を温暖と雪で撮る。リポジトリの直下で流す。
-使い方: python -X utf8 435-shoot.py <検証環境> <出力> <ポート> <pak_infra のフォルダ> <road|both>
+使い方: python -X utf8 shoot.py <検証環境> <出力> <ポート> <pak_infra のフォルダ> <road|both>
 """
 import os
 import sys

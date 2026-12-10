@@ -23,7 +23,7 @@
 
 ## 見本
 
-OTRP v64（`addon_check` の `sim-WinGDI64-OTRPv64.exe`、SHA256 `d2f1c2114088415f0e4dfddd565ad42238d86a247dd16511127ad81ae0c599cf`）、`flat_512_left_v64`、右側通行。橋脚の way を先に敷いてから高架を重ねました。「前」は 6eb3b34 から組んだ pak です。「後」は、この変更を組んだ `road.pak256_road_pier.pak` と中身が同じ pak です。
+OTRP v64（`addon_check` の `sim-WinGDI64-OTRPv64.exe`、SHA256 `d2f1c2114088415f0e4dfddd565ad42238d86a247dd16511127ad81ae0c599cf`）、`flat_512_left_v64`、右側通行。橋脚の way を先に敷いてから高架を重ねました。「前」は 6eb3b34 から組んだ pak です。「後」の撮影に使った `road.pak256_road_pier.pak` は、この変更を `tools/build.py` で組んだ物とバイト単位で同じです。線路・道路の高架・橋の pak と線路の橋脚の pak は、前後でバイト単位で同じです。
 
 柱だけ（東西・南北、2 倍）:
 
