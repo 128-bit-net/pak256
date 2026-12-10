@@ -91,6 +91,50 @@ def lower_buffers(profile):
     return check
 
 
+def tunnel_snow():
+    """差し替え: 坑口の雪の絵（pak256 #445、判断 215）。口の中の道は雪の気候でも夏の絵にし（中の升の道は本体が雪にしないのに合わせる）、
+    躯体の上向きの面（屋根）は車庫の屋根の雪の材質にする。AMI の tunnel_sheet は道の雪だけを描くので、描くあいだの呼び先を
+    sheetlib の中で差し替える。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    import bpy
+    scope = R.tunnel_sheet.__globals__
+    depot_scope = R.depot_sheet.__globals__
+    build, track_skin, render_cell = scope["build_road"], scope["track_profile_skin"], scope["render_cell"]
+    roads, roofs = [], []
+
+    def summer_road(*args, **kw):
+        if kw.get("skin"):
+            kw["skin"] = None
+            kw["groups"] = tuple(g for g in kw["groups"] if g not in scope["ROAD_SNOW_GROUPS"])
+            roads.append(1)
+        return build(*args, **kw)
+
+    def summer_track(prof, groups, snow=False):
+        if snow:
+            roads.append(1)
+        return track_skin(prof, groups, snow=False)
+
+    def snow_roof(cell, *args, **kw):
+        hood = bpy.data.objects.get("hood")
+        if hood is not None and "_snow_" in cell:
+            mats = hood.data.materials
+            if not any(m.name.startswith("depot_roof_snow") for m in mats):
+                mats.append(depot_scope["_depot_mat"](depot_scope["_M_DEPOT_ROOF_SNOW"]))
+            index = next(i for i, m in enumerate(mats) if m.name.startswith("depot_roof_snow"))
+            for face in hood.data.polygons:
+                if face.normal.z > 0.3:
+                    face.material_index = index
+                    roofs.append(1)
+        return render_cell(cell, *args, **kw)
+
+    scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)
+
+    def check():
+        if not (roads and roofs):
+            raise SystemExit("[ami_way] 坑口の雪の差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）")
+
+    return check
+
+
 def road_profile(name, **extra):
     """手本の道路の描き分けに way.json の profile を重ねて、name で登録する。"""
     base = catalog.profile(SPEC["base"].removesuffix("_tunnel"))
@@ -161,8 +205,9 @@ def deck_curb():
 
 def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
-    return lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
-                                  **tunnel_split(SPEC["kind"]))
+    check = tunnel_snow()
+    return lambda: (R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
+                                   **tunnel_split(SPEC["kind"])), check())
 
 
 def copy_track_profile(name, base_name):
@@ -464,7 +509,8 @@ def target(name):
         return lambda: (R.road_sheet(name), check and check())
     if kind == "road_tunnel":
         profile = road_profile(name)
-        return lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind))
+        check = tunnel_snow()
+        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check())
     if kind == "road_pier":
         # AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置・持ち分で、柱の太さだけ替える
         across = SPEC["pier_box"][0]

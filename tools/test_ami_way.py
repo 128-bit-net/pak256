@@ -616,6 +616,27 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertLess(text.index("\nami_way_hooks.pass_dims("), text.index("\nimport render"))
 
+    def test_tunnel_snow_is_only_on_the_roof(self):
+        """コミットした坑口のシート（pak256 #445、判断 215）: 雪の行（2・3）が夏の行（0・1）と違うのは屋根だけで、
+        口の中の道は夏のまま。屋根はセルの上半分（y 258 まで）にあり、道の雪は y 297〜320 まで出ていた。
+        手前を向く口の奥の絵（0 行の 2・5 列）の境の帯だけは、隣の道の季節の絵（#431）なので比べない。"""
+        from PIL import Image, ImageChops
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel"):
+            with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
+                im = im.convert("RGB")
+                for row in (0, 1):
+                    for col in (2, 3, 4, 5):
+                        summer, snow = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)) for r in (row, row + 2))
+                        diff = ImageChops.difference(summer, snow)
+                        face = {2: "n", 5: "w"}.get(col) if row == 0 else None
+                        for x, y, _, _ in ami_way_hooks.mouth_seam(face) if face else ():
+                            diff.putpixel((x, y), (0, 0, 0))
+                        box = diff.getbbox()
+                        self.assertIsNotNone(box, f"{name} {row} 行 {col} 列に屋根の雪が無い")
+                        self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
+                        self.assertGreater(sum(snow.getpixel((256, 192))), 580, f"{name} {row} 行 {col} 列の屋根が白くない")
+
     def test_tunnel_is_split_by_ami(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
@@ -915,6 +936,16 @@ class DiagonalPoleTest(unittest.TestCase):
         for line in ('BUFFER_Z_SCALE = 0.59\n', 'ami_way_hooks.scale_height(part.shape, render.RAIL_Z1, BUFFER_Z_SCALE)',
                      'check = (lambda: None) if kind == "bridge" else lower_buffers(profile)', 'return lambda: (R.track_sheet(name), check())',
                      'if not parts or hits != {p.name for p in parts}:'):
+            self.assertIn(line, text)
+
+    def test_tunnel_snow_hook_is_wired(self):
+        """坑口の雪の差し替えが、道路と線路・モノレールの両方の口の描画に当たる（pak256 #445）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
+        for line in ('**tunnel_split(SPEC["kind"])), check())', 'road_profile=profile, **tunnel_split(kind)), check())',
+                     'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
+                     'if not (roads and roofs):'):
             self.assertIn(line, text)
 
     def test_blender_script_uses_the_unit_conversion(self):
