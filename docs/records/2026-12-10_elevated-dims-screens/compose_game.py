@@ -1,5 +1,11 @@
-"""#434: ゲームの撮影の前｜後を、日本語のラベル付きで並べる。使い方: compose-game-434.py <前のフォルダ> <後のフォルダ> <出力> <ラベルの前の文> <名前>...
-名前は「<場面>_<気候>」（_2x が付く物は 2 倍）。気候 warm=温暖・snow=雪。"""
+"""#434: ゲームの撮影の前｜後を、日本語のラベル付きで並べる。MIT License。
+
+使い方: python -X utf8 compose_game.py <前の撮影のフォルダ> <後の撮影のフォルダ> <出力の PNG> <ラベルの前の文> <名前>...
+名前は撮影の PNG の名前（拡張子なし）で、「<物>_<場面>_<気候>」（_2x が付く物は 2 倍）。気候 warm=温暖・snow=雪。例（記録の game_road.png）:
+    ... road_before road_after game_road.png 道路の高架 road_ew_warm_2x road_ew_snow_2x road_ns_warm_2x road_ns_snow_2x
+game_rail_pier.png は pier_ew_warm_2x pier_ew_snow_2x pier_ns_warm pier_ns_snow pier_diag_warm pier_diag_snow pier_slope_warm_2x pier_slope_snow_2x、
+game_rail_bridge.png は bridge_ew_head_warm_2x bridge_ew_head_snow_2x bridge_ns_head_warm_2x bridge_ns_head_snow_2x。
+"""
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFont

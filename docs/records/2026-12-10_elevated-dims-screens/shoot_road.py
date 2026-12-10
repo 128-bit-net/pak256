@@ -1,5 +1,6 @@
 """道路の高架の桁の半幅（#434）を、温暖と雪で撮る。MIT License。
 橋脚 pak256_road_pier を先に敷いて、高架 pak256_road_elev を重ねる（東西・南北・斜め・坂）。#371 の shoot_rest.py（高架の柱の場面）と同じ形。
+道路の高架は道具が回り道をするので、斜めと坂の撮影は橋脚だけの絵になる（記録の見本には使わない。高架が載る場面は組めていない）。
 
 使い方（tools/build.py の後、リポジトリの直下で）。前の pak を撮るときは INFRA_DIR に前の build/pak_infra を渡す:
     python -X utf8 docs/records/2026-12-10_elevated-dims-screens/shoot_road.py <検証環境> <出力のフォルダ> <ポート>
