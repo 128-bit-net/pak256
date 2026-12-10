@@ -821,6 +821,8 @@ def canal_crossing(name):
     override(R.canal_crossing_sheet, {"ROAD_DECK_HALF": lambda v: ROAD_DECK_HALF_M / UNIT_M,
                                       "RAIL_DECK_HALF": lambda v: RAIL_DECK_HALF_M / UNIT_M,
                                       "RAILING_H": lambda v: railing / UNIT_M})
+    if not rail_kind and set(SPEC.get("weathering", {})) - {"railing"}:
+        raise SystemExit(f"[ami_way] 道路の跳ね橋の weathering は railing だけ: {SPEC['weathering']}")
     if rail_kind:
         # AMI のまくらぎは約 6.3m で、床と欄干の外へ出る。線路の way と同じ長さにする（#438）
         deck = R.canal_crossing_sheet.__globals__.get("deck_track")
