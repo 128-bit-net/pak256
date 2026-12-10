@@ -4,6 +4,7 @@
   "profile": {
     "diag_widths": {"gauge": 0.7071067811865476, "bed": 0.7071067811865476}
   },
+  "weathering": {"bed": 0.65, "edge": 0.7},
   "dat": {
     "intro_year": 1900,
     "topspeed": 80,

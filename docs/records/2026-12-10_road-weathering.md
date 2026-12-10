@@ -116,3 +116,9 @@ b（`{"rail": 0.5, "ballast": 0.85}`）に決まった（判断 253、2026-12-10
 見本（3 倍に拡大。AMI の列は AMI の生活道路の上の `ami_tram`）: [T 字（温暖）](2026-12-10_road-weathering-screens/tram_tee_warm.png)・[曲がり角（温暖）](2026-12-10_road-weathering-screens/tram_curve_warm.png)・[T 字（雪）](2026-12-10_road-weathering-screens/tram_tee_snow.png)
 
 おすすめは b（道路になじみ、レールと溝の線は読める。c は床と路面の差が小さくなる）。坂・行き止まり・車両を置いた所は確かめていない。架線・車庫は変えていない。
+
+### 路面軌道の版の決定と本番
+
+c（`{"bed": 0.65, "edge": 0.7}`）に決まった（判断 254、2026-12-10）。`pak256_tram_track` の `way.json` に足して描き直した（試しの c と画素が同じ）。路面軌道を持つ物はこの 1 つで、高架・橋・トンネル・踏切の版は無い。架線は線だけ、車庫は壁だけを描くので変えていない。
+
+変更前と変更後（左が変更前。3 倍に拡大）: [温暖](2026-12-10_road-weathering-screens/tram_after_warm.png)・[雪](2026-12-10_road-weathering-screens/tram_after_snow.png)
