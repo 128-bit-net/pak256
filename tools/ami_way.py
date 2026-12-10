@@ -229,7 +229,7 @@ def icon_deps(name, found):
     """name のアイコンとカーソルを作るときに、絵を読むほかの物の名前（トンネルは中の way、架線は下に敷く道）。
     下に敷く道は、今の icons_config.json の範囲（under を持つ組が match だけの 2 件）で、AMI の icons_config.Config.resolve の
     under と同じ答えになる。resolve は後の組が勝ち、dat の条件も見るが、ここは合う組の under を全部集め、dat の条件は見ない
-    （under を持つ組を足すときは、この関数も合わせる）。resolve の under がここに無ければ、icons.py がその dat を読めずに
+    （under を持つ組や speed_of の組を足すときは、この関数も合わせる）。resolve の under がここに無ければ、icons.py がその dat を読めずに
     描画が失敗する（draw_icons はここに挙げた物の dat だけを写す）ので、黙って古い絵が残ることはない（#469）。
     resolve は AMI の取り出しと全部の dat の読み込みが先に要るが、これは描く物を選ぶ段階（render_order・done_state）でも
     呼ぶので、AMI の口は使わない（#411 で確かめた。AMI_COMMIT を上げるとき resolve の under の決め方が変わっていないか見る）。"""

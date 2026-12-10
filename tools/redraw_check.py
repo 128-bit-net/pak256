@@ -300,10 +300,12 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
     print(f"[redraw] {time.monotonic() - start:.1f} 秒で流した")
     failure = f"描画が失敗した（終了コード {code}）。直して、--force を外して流すと続きから描く" if code else None
     result = report(root, changes(root, dirs, inputs), content_only, failure)
-    # 描き直した物は印の中身が変わる。読む物の絵が変わると、描き終えていた物も ami_way.py が描き直す
-    skipped = sum(read_mark(ami_way.done_path(n)) == mark for n, mark in done.items())
-    if skipped < len(done):
-        print(f"[redraw] 描き終えていた {len(done) - skipped} 個は、読む物が変わったので描き直した")
+    # 描き直した物は印の中身が変わる。読む物の絵が変わると、描き終えていた物も ami_way.py が描き直す。
+    # 描画が失敗した物は印が消えるだけなので、描き直したに数えない
+    redrawn = sum(read_mark(ami_way.done_path(n)) not in (None, mark) for n, mark in done.items())
+    skipped = len(done) - redrawn
+    if redrawn:
+        print(f"[redraw] 描き終えていた {redrawn} 個は、読む物が変わったので描き直した")
     if skipped:
         print(f"[redraw] {skipped} 個のシートは今回描き直していない（描き直すには --force）")
     return result
