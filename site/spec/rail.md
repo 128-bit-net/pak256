@@ -112,7 +112,7 @@ pak256 の線路は **1 種** で、**車両と同じ倍率（幅 ×1.40・高�
 - コンピュータの会社（貨物の AI）が線路を電化するときは、速さを見ずに最初に見つけた架線を使うので、路面軌道の架線を選ぶことがありえます。
 - ツールバーには、2 つとも線路の架線として並びます（[GUI の絵](./gui.md) の「架線のツールバー」）。
 
-OTRP のコードを読んで確かめました（2026-12-09。ほかに `obj/wayobj.cc`・`simtool.cc` の `tool_build_wayobj_t`・`player/ai_goods.cc`）。この節の動きは、自前の架線ではゲームで確かめていません。本家の Simutrans では確かめていません。
+OTRP のコードを読んで確かめました（2026-12-09。ほかに `obj/wayobj.cc`・`simtool.cc` の `tool_build_wayobj_t`・`player/ai_goods.cc`）。この節の動きのうち、ゲームで確かめたのは速さによる置き換えだけです（2026-12-10、[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-10_detail-dims.md)）。本家の Simutrans では確かめていません。
 
 ## 踏切
 
