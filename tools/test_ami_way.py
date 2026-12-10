@@ -655,6 +655,45 @@ class HooksTest(unittest.TestCase):
                      'check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])\n'):
             self.assertIn(line, hook)
 
+    def test_drawbridge_values_match_the_standard(self):
+        """跳ね橋の床・欄干・まくらぎ（site/spec/canal-monorail-depot.md の「踏切」。#438）。変えるときは規格の表も直す。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            hook = f.read()
+        for line in ("ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4 ",
+                     "ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84 ",
+                     "railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M",
+                     # 線路の岸には線路の way の絵を写し、橋のレールは way の色（判断 217）。当たらなければ止める
+                     'check = drawbridge_track(way + ".png")', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\")\n            check()",
+                     'override(func, {"_bank": no_bank, "_road_cell": banks_only})', "(v[0], *parts._M_RAIL[1:])",
+                     '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
+            self.assertIn(line, hook)
+
+    def test_rail_drawbridge_track_has_no_gap_to_the_banks(self):
+        """コミットした線路の跳ね橋のシート: 開いた絵の線路の帯は、橋の床から岸まで運河の絵が覗かない（#438）。"""
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sheets = []
+        for parts in (("crossing", "pak256_crossing_rail_canal"), ("canal", "pak256_canal")):
+            with Image.open(os.path.join(root, "infra", *parts, parts[1] + ".png")) as im:
+                sheets.append(im.convert("RGB"))
+        bridge, canal = sheets
+        # 夏と雪の (跳ね橋の行, 運河の行)、南北と東西の (跳ね橋の列, 運河の列, 画面の傾き)
+        for row, canal_row in ((0, 0), (2, 4)):
+            for col, canal_col, slope in ((0, 3, -1), (2, 2, 1)):
+                seen = []
+                # 画面の画素の中心を、線路に沿う向き along と横切る向き across に直す（式は drawbridge_track と同じ。床は 3px 下）
+                for px in range(128, 384):
+                    for py in range(180, 340):
+                        x, y = (px + 0.5 - 256) / 12.8, (py + 0.5 - 256) / 6.4
+                        along, across = (x + slope * y) / 2, (x - slope * y) / 2
+                        if abs(across) > 0.5 or not 3.2 <= abs(along) <= 4.4:
+                            continue
+                        pixel = bridge.getpixel((col * 512 + px, row * 512 + py))
+                        # 水の画素（青い）だけを見る。雪の岸は白どうしがたまたま一致する
+                        if pixel[2] - pixel[0] > 30 and pixel == canal.getpixel((canal_col * 512 + px, canal_row * 512 + py)):
+                            seen.append((px, py))
+                self.assertEqual(seen, [], f"{row} 行 {col} 列")
+
     def test_crossing_takes_the_dims_of_both_ways(self):
         with tempfile.TemporaryDirectory() as root:
             for name, dims in (("a", {"road.edge_line": 8.9}), ("b", {"rail.in": 0.7})):
@@ -784,7 +823,7 @@ class HooksTest(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "tools", "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (7.5, 5.8)}'):
+        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (8.8, 5.8)}'):
             self.assertIn(line, text)
         clear = (231, 255, 255)
         with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
@@ -794,6 +833,10 @@ class HooksTest(unittest.TestCase):
                 self.assertEqual(at(1, col, jamb), clear, col)
                 self.assertNotEqual(at(0, col, jamb), clear, col)
                 self.assertGreater(sum(at(0, col, wall)), 270, col)
+            # 通る空間の半幅 8.8（#438）で手前の絵から抜ける所。7.5 の絵に戻ると透明でない
+            for col, widened in ((2, (149, 237)), (5, (367, 237))):
+                for row in (1, 3):
+                    self.assertEqual(at(row, col, widened), clear, f"{row} 行 {col} 列")
             for col in (2, 3, 4, 5):
                 front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (1, 0))
                 lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
