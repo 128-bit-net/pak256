@@ -166,6 +166,18 @@ def shift_tram_poles():
     return check
 
 
+def narrow_diag_pier_cap():
+    """差し替え: 線路の橋脚の頭の梁（AMI の _pier_cap）。AMI は線路の斜めで梁の長さを縮めないので、梁が斜めの床（直線の 1/√2）の
+    左右にはみ出す（pak256 #434 で梁を桁の幅の 10.8 にして目に付いた）。道路の橋脚と同じ倍率（DIAG_EDGE）で梁だけ縮め、柱は変えない。"""
+    scope = R.pier_sheet.__globals__["_pier_sheet"].__globals__
+    scope["_pier_cap"], hits = ami_way_hooks.narrow_diag_pier_cap(scope["_pier_cap"], R.DIAG_EDGE)
+
+    def check():
+        if not hits:
+            raise SystemExit("[ami_way] 線路の橋脚の斜めの梁を縮める差し替えが当たらない（AMI の橋脚の描き方が変わった）")
+    return check
+
+
 def shift_rail_poles():
     """差し替え: 線路の架線の柱（AMI の _mast_spots）の位置を決める関数。AMI は直線の柱をタイルの中ほどに立てるので、
     踏切のタイルで道路の中に立つ。直線の絵は 1 つで踏切を見分けられないので、どの直線でも way.json の pole_shift（m）だけ
@@ -377,7 +389,8 @@ def target(name):
         return tunnel(name, profile)
     if kind == "pier":
         across = SPEC["pier_box"][0]  # 沿う向きの長さは寸法のキー pier.along
-        return lambda: R.pier_sheet(name, lowered(), label="P", across=across / UNIT_M, mat_skin=render.TRACK_PIER_SKIN)
+        check = narrow_diag_pier_cap()
+        return lambda: (R.pier_sheet(name, lowered(), label="P", across=across / UNIT_M, mat_skin=render.TRACK_PIER_SKIN), check())
     if kind == "canal":
         check = canal_bank()
 
