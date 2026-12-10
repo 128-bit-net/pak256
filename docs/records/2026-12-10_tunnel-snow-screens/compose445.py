@@ -1,7 +1,7 @@
 """#445 の前後の見本をまとめる。shoot445.py の出力 2 つ（前・後）から、場面ごとに左が前・右が後で、見出しを焼き込む。MIT License。
 
 使い方: python -X utf8 compose445.py <前のフォルダ> <後のフォルダ> <出力のフォルダ>
-mouths.png は雪の等倍（全部の口）、warm.png は温暖の等倍、zoom.png は雪の 2 倍と、手前を向く口の道との境の拡大。
+mouths.png は雪の等倍（全部の口）、warm.png は温暖の等倍、zoom.png は手前を向く口の雪の 2 倍、seam.png はその道との境をさらに 5 倍。
 """
 import sys
 
@@ -45,3 +45,11 @@ sheet(f"{out}/mouths.png", [pair(f"{n}・雪・等倍", f"{k}_snow", 560, 340) f
 sheet(f"{out}/warm.png", [pair(f"{n}・温暖・等倍", f"{k}_warm", 560, 340) for k, n in NAMES.items()], (560, 340))
 sheet(f"{out}/zoom.png", [pair(f"{NAMES[k]}・雪・2 倍", f"{k}_snow_2x", 640, 440) for k in ("road_e", "road_s", "rail_e", "mono_e")],
       (640, 440))
+# 道との境。値は 2 倍の画面の中央 640×440 の中の左上（x, y）で、180×100 を切り出して 5 倍にする
+SEAMS = {"road_e": (400, 230), "road_s": (0, 240), "rail_e": (320, 270), "mono_e": (340, 270)}
+rows = []
+for k, (x, y) in SEAMS.items():
+    parts = [centre(f, f"{k}_snow_2x", 640, 440).crop((x, y, x + 180, y + 100)).resize((900, 500), Image.NEAREST)
+             for f in (before, after)]
+    rows.append((f"{NAMES[k]}・雪・2 倍の境を 5 倍", *parts))
+sheet(f"{out}/seam.png", rows, (900, 500))

@@ -940,6 +940,16 @@ class DiagonalPoleTest(unittest.TestCase):
                      'if not parts or hits != {p.name for p in parts}:'):
             self.assertIn(line, text)
 
+    def test_tunnel_snow_hook_is_wired(self):
+        """坑口の雪の差し替えが、道路と線路・モノレールの両方の口の描画に当たる（pak256 #445）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
+        for line in ('**tunnel_split(SPEC["kind"])), check())', 'road_profile=profile, **tunnel_split(kind)), check())',
+                     'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
+                     'if not (roads and roofs):'):
+            self.assertIn(line, text)
+
     def test_blender_script_uses_the_unit_conversion(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()

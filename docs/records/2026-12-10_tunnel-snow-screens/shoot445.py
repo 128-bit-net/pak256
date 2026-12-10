@@ -3,7 +3,7 @@
 使い方（tools/build.py の後、リポジトリの直下で）:
     python -X utf8 docs/records/2026-12-10_tunnel-snow-screens/shoot445.py <検証環境> <出力のフォルダ> <ポート> [<トンネルの pak のフォルダ>]
 トンネルの pak のフォルダは、前の絵と比べるときに指定する（省くと build/pak_infra）。
-道路は 4 方向、線路とモノレールは東西の口を、温暖と雪で撮る。東の口は等倍と 2 倍。
+道路は 4 方向、線路とモノレールは東西の口を、温暖と雪の等倍と 2 倍で撮る。
 """
 import sys
 import time
@@ -53,8 +53,7 @@ with game.Game(env, "flat_512_left_v64", port, extra_paks=extra, drive="right", 
         print("climate", g.climate(SNOW + 100, y0, SNOW + 127, y1, "arctic", player_nr=1), flush=True)
     s.sq("debug.set_game_speed(1); return 1", quiet=True)
     time.sleep(2)
-    for tag, x, y, both_zoom in (("road_e", 115, 160, True), ("road_s", 100, 205, True), ("road_w", 109, 160, True),
-                                 ("road_n", 100, 199, True), ("rail_e", 115, 100, True), ("rail_w", 109, 100, True),
-                                 ("mono_e", 115, 130, True), ("mono_w", 109, 130, True)):
-        s.both(tag, x, y, zooms=((3, ""), (0, "_2x")) if both_zoom else ((3, ""),))
+    for tag, x, y in (("road_e", 115, 160), ("road_s", 100, 205), ("road_w", 109, 160), ("road_n", 100, 199),
+                      ("rail_e", 115, 100), ("rail_w", 109, 100), ("mono_e", 115, 130), ("mono_w", 109, 130)):
+        s.both(tag, x, y, zooms=((3, ""), (0, "_2x")))
     print("done")
