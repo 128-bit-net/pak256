@@ -398,7 +398,7 @@ def trim_deck(half_m):
     路面より下の側面が道路の絵の上に描かれる。返す関数は当たったことを確かめる。"""
     scope = R.crossing_sheet.__globals__
     deck = scope["_deck"]
-    done, flat = [], []
+    done, flat, shifted = [], [], []
     half = half_m / UNIT_M
 
     def trimmed(track_path, *args):
@@ -412,15 +412,21 @@ def trim_deck(half_m):
         xs = [v.co.x for ob in obs for v in ob.data.vertices]
         ys = [v.co.y for ob in obs for v in ob.data.vertices]
         axis = 0 if max(xs) - min(xs) > max(ys) - min(ys) else 1
+        # _deck はレールの基準面を画面で下げる分、形を地面の上で手前へ動かす。切る範囲も同じだけ動かさないと、
+        # 手前の端が舗装の端に届かず（隣のタイルの線路と途切れる）、奥の端がはみ出る（#447）
+        move = scope["datum_move"](args[1]["rail"])
+        shift = move[axis] if move is not None else 0.0
         for ob in obs:
             for v in ob.data.vertices:
-                v.co[axis] = max(-half, min(half, v.co[axis]))
+                v.co[axis] = max(shift - half, min(shift + half, v.co[axis]))
+        shifted.append(shift)
         done.append(axis)
         return obs
 
     scope["_deck"] = trimmed
 
     def check():
+        print("[ami_way] 踏板を切る範囲の手前へのずれ（描く単位）:", sorted(set(shifted)))
         if set(done) != {0, 1}:
             raise SystemExit("[ami_way] 踏板を道路の幅で切る差し替えが当たらない")
         if len(flat) != len(done):
