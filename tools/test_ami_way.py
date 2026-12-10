@@ -846,8 +846,13 @@ class HooksTest(unittest.TestCase):
                      'v.co[axis] = max(lo, min(hi, v.co[axis]))',
                      # 手前の端だけを道路の絵の下げ幅の分伸ばす（#467）
                      'R.Datum(scope["ROAD_CY"] - scope["GROUND_CY"], 0)', 'if 0.0 in offsets:',
-                     'lo, hi = shift - half + min(near, 0.0), shift + half + max(near, 0.0)'):
+                     'near = road[axis] if road is not None else 0.0', 'ami_way_hooks.crossing_trim_range(shift, half, near)'):
             self.assertIn(line, text)
+
+    def test_crossing_trim_extends_only_the_near_end(self):
+        trim = ami_way.ami_way_hooks.crossing_trim_range
+        self.assertEqual(trim(1.0, 7.0, 0.5), (-6.0, 8.5))
+        self.assertEqual(trim(-1.0, 7.0, -0.5), (-8.5, 6.0))
 
     def test_crossing_posts_move_to_the_right_side(self):
         left = {"ns": (("w", "e"), [((-4, -2), (1, 0), (0, -1), True)]), "ew": (("s", "n"), [((-2, 4), (0, -1), (-1, 0), False)])}

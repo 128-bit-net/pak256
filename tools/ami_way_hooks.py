@@ -204,3 +204,9 @@ def shift_mast_spots(spots, shift, viewer):
         return out
 
     return wrapped, hits
+
+
+def crossing_trim_range(shift, half, near):
+    """踏切の踏板を切る範囲 (下限, 上限)。中心 shift（レールの下げの分の手前へのずれ）から半幅 half で、
+    手前の端だけを near（道路の絵の下げの分。符号が手前の向き）伸ばす。奥の端は動かさない（pak256 #467）。"""
+    return shift - half + min(near, 0.0), shift + half + max(near, 0.0)

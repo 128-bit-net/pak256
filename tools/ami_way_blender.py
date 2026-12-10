@@ -543,7 +543,7 @@ def trim_deck(half_m):
         road = scope["datum_move"](R.Datum(scope["ROAD_CY"] - scope["GROUND_CY"], 0))
         near = road[axis] if road is not None else 0.0
         offsets.append(near)
-        lo, hi = shift - half + min(near, 0.0), shift + half + max(near, 0.0)
+        lo, hi = ami_way_hooks.crossing_trim_range(shift, half, near)
         for ob in obs:
             for v in ob.data.vertices:
                 v.co[axis] = max(lo, min(hi, v.co[axis]))
