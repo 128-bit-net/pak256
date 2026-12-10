@@ -9,6 +9,7 @@
     "ex_switches": false,
     "label": "120"
   },
+  "weathering": {"asphalt": "street", "rut_k": 0.8},
   "dat": {
     "intro_year": 1930,
     "topspeed": 120,
