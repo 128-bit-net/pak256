@@ -600,6 +600,16 @@ class HooksTest(unittest.TestCase):
                      'check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])\n'):
             self.assertIn(line, hook)
 
+    def test_drawbridge_values_match_the_standard(self):
+        """跳ね橋の床・欄干・まくらぎ（site/spec/canal-monorail-depot.md の「踏切」。#438）。変えるときは規格の表も直す。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            hook = f.read()
+        for line in ("ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4 ",
+                     "ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84 ",
+                     "railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M",
+                     '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
+            self.assertIn(line, hook)
+
     def test_crossing_takes_the_dims_of_both_ways(self):
         with tempfile.TemporaryDirectory() as root:
             for name, dims in (("a", {"road.edge_line": 8.9}), ("b", {"rail.in": 0.7})):
@@ -739,6 +749,10 @@ class HooksTest(unittest.TestCase):
                 self.assertEqual(at(1, col, jamb), clear, col)
                 self.assertNotEqual(at(0, col, jamb), clear, col)
                 self.assertGreater(sum(at(0, col, wall)), 270, col)
+            # 通る空間の半幅 8.8（#438）で手前の絵から抜ける所。7.5 の絵に戻ると透明でない
+            for col, widened in ((2, (149, 237)), (5, (367, 237))):
+                for row in (1, 3):
+                    self.assertEqual(at(row, col, widened), clear, f"{row} 行 {col} 列")
             for col in (2, 3, 4, 5):
                 front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (1, 0))
                 lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))

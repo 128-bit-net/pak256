@@ -50,7 +50,7 @@ def track_profile(name, base_name=None, **extra):
 
 
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
-# 道路の半幅だけは街どうしの道路の舗装の端 8.8 にする（追い越す車の外の端 8.73 が手前の絵に隠れないように。#438）
+# 道路の半幅だけは街どうしの道路の舗装の端 8.8 にする（追い越される車の外の端 8.73 が手前の絵に隠れないように。#438）
 TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8)}
 
 
