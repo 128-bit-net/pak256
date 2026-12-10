@@ -547,6 +547,21 @@ class ResumeTest(unittest.TestCase):
             ami_way.run("render", ["pak256_a"], self.found, "1" * 40, lambda n: None, draw, force=True)
             self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
 
+    def test_child_env_change_draws_again(self):
+        """描画の環境を決める build_ami256.child_env と SCRUB が変われば、描き直す（#469）。"""
+        self.go(["pak256_a"])
+        self.assertEqual(self.go(["pak256_a"]), [])
+        scrub = ami_way.build_ami256.SCRUB + ("SHEET_X",)
+        with mock.patch.object(ami_way.build_ami256, "SCRUB", scrub):
+            self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+        self.go(["pak256_a"])
+
+        def other_env(blender):
+            return {"SHEET_PAK_SIZE": "128"}
+
+        with mock.patch.object(ami_way.build_ami256, "child_env", other_env):
+            self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+
     def test_stopped_force_continues_without_force(self):
         self.go()
         with self.assertRaises(KeyboardInterrupt):
@@ -1208,8 +1223,11 @@ class DrawIconsTest(IconFixture):
     def test_copies_work_files_and_writes_the_sheet_back(self):
         self.thing("pak256_way", {"kind": "track"}, png=b"way-sheet")
         self.thing("pak256_cat", {"kind": "catenary"})
+        self.thing("pak256_other", {"kind": "track"})
         sheet = self.draw("pak256_cat")
         work = os.path.join(self.tmp, "stage", "icons")
+        # icon_deps に挙げた物だけを写す（足りない物は resolve が止まることで分かる。#469）
+        self.assertEqual(sorted(n for n in os.listdir(work) if os.path.isdir(os.path.join(work, n))), ["pak256_cat", "pak256_way"])
         # 自分のシートは描いた物（stage）、下に敷く道は置き場の物の写し。dat も写す
         self.assertEqual(self.given, b"drawn")  # 渡すのは、置き場の古いシートでなく、描いたシート
         self.assertEqual(self.read(work, "pak256_cat", "pak256_cat.png"), b"icon")  # icons.py が書き換えた物
