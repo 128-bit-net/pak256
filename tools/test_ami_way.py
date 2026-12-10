@@ -1096,6 +1096,11 @@ class RenderTest(IconFixture):
         self.assertEqual(self.read(folder, "pak256_road_trial.png"), b"new")
         self.assertEqual([c[0] for c in self.calls], ["blender"])
 
+    def test_depot_gets_icons(self):
+        self.thing("pak256_rail_depot", {"kind": "depot"})
+        self.render("pak256_rail_depot")
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
+
     def test_depot_has_no_floor_in_the_back_picture(self):
         """車庫は奥の絵に床を描かない（判断 163・164）。AMI の _depot_layer を差し替え、4 つの向き全部に当たったことを描いた後に確かめる。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
