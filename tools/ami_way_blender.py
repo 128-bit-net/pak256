@@ -164,6 +164,92 @@ def tunnel_mouth_walls():
     return check
 
 
+# 口 x（口の面が南東を向く "w"）の穴の中の明るさ。内側の壁が口の面の約 0.6 倍になる値（口 y の面と穴の中の比。判断 230、
+# pak256 #465。規格は site/spec/elevated.md の「共通の決まり」）。床にも同じ倍率を掛ける（床は元が明るいので面の約 0.9 倍）。
+# 値は線形の光の倍率で、画面の明るさ（sRGB）では元の約 0.6 倍になる
+TUNNEL_INSIDE_LIGHT = 0.36
+
+
+def tunnel_inside(road=False):
+    """差し替え: 口 x の穴の中（躯体の内側の壁と、穴の幅の床）を暗くする（pak256 #465）。内側の壁の影は口の面とほぼ同じ明るさで、
+    穴の右の柱と上の縁が見えず、手前の地面（草）が穴の中にかぶって見えた。穴の幅の外の床（口の下の端の 1 列）と、way の絵は
+    変えない。道路の口（road）は穴の半幅が違い、床の板は無い（舗装が床）ので、壁だけを暗くする。返す関数は、描いた後に呼んで、
+    差し替えが躯体（と、道路でなければ床）× 夏・雪に当たったことを確かめる。"""
+    import bmesh
+    import bpy
+    from mathutils import Vector
+    scope = R.tunnel_sheet.__globals__
+    render_cell = scope["render_cell"]
+    bore_w = scope["TUNNEL_EXPWY_BORE"] if road else scope["TUNNEL_BORE"][0]
+    # 床は穴より約 1 画素ぶん広く暗くする。穴の幅ちょうどだと、壁の下の端の半透明の画素に穴の外の明るい床が残り、斜めの線になる
+    floor_w = bore_w + 0.1
+    walls, floors = set(), set()
+
+    def darkened(ob):
+        """ob の 1 つ目の材質を暗くした写しを ob に足して、その番号を返す。"""
+        mats = ob.data.materials
+        for i, m in enumerate(mats):
+            if m.name.startswith("tunnel_inside"):
+                return i
+        mat = mats[0].copy()
+        mat.name = "tunnel_inside"
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
+        lit = out.inputs["Surface"].links[0].from_socket
+        black = nodes.new("ShaderNodeEmission")
+        black.inputs["Strength"].default_value = 0.0
+        mix = nodes.new("ShaderNodeMixShader")
+        mix.inputs[0].default_value = TUNNEL_INSIDE_LIGHT
+        links.new(black.outputs[0], mix.inputs[1])
+        links.new(lit, mix.inputs[2])
+        links.new(mix.outputs[0], out.inputs["Surface"])
+        mats.append(mat)
+        return len(mats) - 1
+
+    def paint(ob, pick):
+        """pick(面の中心, 法線)（どちらも世界の座標）に当たる面を暗い材質にして、当たった数を返す。"""
+        world = ob.matrix_world
+        turn = world.to_3x3().inverted().transposed()
+        found = [p for p in ob.data.polygons if pick(world @ p.center, (turn @ p.normal).normalized())]
+        if found:
+            index = darkened(ob)
+            for p in found:
+                p.material_index = index
+        return len(found)
+
+    def split_floor(ob):
+        """床の板を、暗くする幅の両側の端（y = ±floor_w）で切る。"""
+        inv = ob.matrix_world.inverted()
+        mesh = bmesh.new()
+        mesh.from_mesh(ob.data)
+        for side in (-floor_w, floor_w):
+            bmesh.ops.bisect_plane(mesh, geom=mesh.verts[:] + mesh.edges[:] + mesh.faces[:],
+                                   plane_co=inv @ Vector((0.0, side, 0.0)),
+                                   plane_no=(ob.matrix_world.to_3x3().transposed() @ Vector((0.0, 1.0, 0.0))).normalized())
+        mesh.to_mesh(ob.data)
+        mesh.free()
+
+    def inside(cell, *args, **kw):
+        if "_w_" in cell:
+            hood, floor = bpy.data.objects.get("hood"), bpy.data.objects.get("floor")
+            if hood is not None and paint(hood, lambda c, n: abs(abs(c.y) - bore_w) < 0.02 and abs(n.y) > 0.9):
+                walls.add("_snow_" in cell)
+            if floor is not None and cell.endswith("_w_back"):
+                split_floor(floor)
+                if paint(floor, lambda c, n: abs(c.y) < floor_w and n.z > 0.9):
+                    floors.add("_snow_" in cell)
+        return render_cell(cell, *args, **kw)
+
+    scope["render_cell"] = inside
+
+    def check():
+        if not (len(walls) == 2 and len(floors) == (0 if road else 2)):
+            raise SystemExit("[ami_way] 口の穴の中を暗くする差し替えが当たらない（AMI の tunnel_sheet の形か呼び方が変わった）: "
+                             f"壁 {sorted(walls)}・床 {sorted(floors)}")
+
+    return check
+
+
 def road_profile(name, **extra):
     """手本の道路の描き分けに way.json の profile を重ねて、name で登録する。"""
     base = catalog.profile(SPEC["base"].removesuffix("_tunnel"))
@@ -236,8 +322,9 @@ def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
     check = tunnel_snow()
     walls = tunnel_mouth_walls()
+    inside = tunnel_inside()
     return lambda: (R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
-                                   **tunnel_split(SPEC["kind"])), check(), walls())
+                                   **tunnel_split(SPEC["kind"])), check(), walls(), inside())
 
 
 def copy_track_profile(name, base_name):
@@ -560,7 +647,9 @@ def target(name):
         profile = road_profile(name)
         check = tunnel_snow()
         walls = tunnel_mouth_walls()
-        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check(), walls())
+        inside = tunnel_inside(road=True)
+        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check(), walls(),
+                        inside())
     if kind == "road_pier":
         # AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置・持ち分で、柱の太さだけ替える
         across = SPEC["pier_box"][0]
