@@ -373,6 +373,51 @@ def trim_deck(half_m):
     return check
 
 
+def drawbridge_track(way_png):
+    """差し替え: 線路の跳ね橋を地上の線路とつなぐ（#438 の判断 217）。岸（桁の軸の外）には床を描かず、線路の way の直線の絵を写す。
+    橋の上のレールは way のレールと同じ色にする。返す関数は当たったことを確かめる。"""
+    import numpy as np
+    func = R.canal_crossing_sheet
+    scope = func.__globals__
+    parts = sys.modules.get(func.__module__.rsplit(".", 1)[0] + ".track_parts")
+    if parts is None or not hasattr(parts, "_M_RAIL"):
+        raise SystemExit("[ami_way] 跳ね橋のレールの色の差し替えが当たらない: track_parts._M_RAIL")
+    override(func, {"_M_RAIL": lambda v: (v[0], *parts._M_RAIL[1:]),
+                    "_M_RAIL_SIDE": lambda v: (v[0], *parts._M_RAIL[1:])})
+    done = set()
+
+    def no_bank(original):
+        def empty(kind, *args):
+            done.add("bank")
+            return scope["_Part"]()
+
+        return empty
+
+    def banks_only(original):
+        def cell(path, row, col, stamp=None):
+            pixels = original(path, row, col, stamp)
+            if os.path.basename(path) != way_png:
+                return pixels
+            done.add(col)
+            height, width = pixels.shape[:2]
+            # 画面の画素からタイルの座標（タイル 1 辺 10 = 画面で横 256・縦 128）。列 2 は南北、列 3 は東西の直線
+            x = (np.arange(width) + 0.5 - width / 2)[None, :] / 12.8
+            y = (np.arange(height) + 0.5 - height / 2)[:, None] / 6.4
+            along = (x - y) / 2 if col == 2 else (x + y) / 2
+            pixels[..., 3] = np.where(np.abs(along) > scope["CANAL_CROSSING_HINGE"], pixels[..., 3], 0)
+            return pixels
+
+        return cell
+
+    override(func, {"_bank": no_bank, "_road_cell": banks_only})
+
+    def check():
+        if done != {"bank", 2, 3}:
+            raise SystemExit(f"[ami_way] 跳ね橋の岸に線路の道の絵を写す差し替えが当たらない: {done}")
+
+    return check
+
+
 def canal_crossing(name):
     """運河の跳ね橋。waytype[0] が道路なら道路の床、線路なら線路の床。"""
     (way, spec), (canal, _) = way_specs()
@@ -390,8 +435,14 @@ def canal_crossing(name):
         sleeper = ami_way_hooks.dims_of(spec, os.path.normpath(way_json))["rail.sleeper_len"]
         override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})
         datum = R.Datum(spec["drop"], 0)
-        return lambda: R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
-                                              rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1))
+        check = drawbridge_track(way + ".png")
+
+        def draw():
+            R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
+                                   rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + ".png")
+            check()
+
+        return draw
     return lambda: R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png")
 
 

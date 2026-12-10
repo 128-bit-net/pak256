@@ -12,6 +12,12 @@
 | 跳ね橋の線路のまくらぎの長さ | 約 6.3（AMI の定数） | 2.8 | 線路の道の `rail.sleeper_len` |
 | 道路の坑口の車両の空間の半幅 | 7.5 | 8.8 | 街どうしの道路の舗装の端。追い越される車の外の端 8.73 を覆わない |
 
+## 線路の跳ね橋の両端（判断 216・217）
+
+直しの途中で、線路の跳ね橋が地上の線路と途切れて見える、とユーザーから指摘があった（判断 216）。跳ね橋の奥の絵はタイル全体を覆い、灰色の床と白いレールを描くため。直す前の main でも同じ。判断 217 で、岸に線路の道の絵を写し、橋の上のレールを道の茶色にした（橋の上は鋼の床のまま）。閉じた絵の岸も同じ。
+
+升の端に見えた白い点の線は、このシートの岸の床とレールの縁の半透明の画素が、透過色と混ざって残ったもの。岸の床を描かなくしたので消えた。
+
 直さないもの: F-4（信号の土台と欄干の重なり。判断 213）、F-6（駅。駅の規格の issue で決める。判断 212）。道路の車庫の入口は 7.5 のまま。
 
 ## 前後の見本
@@ -21,7 +27,9 @@
 | 絵 | 内容 |
 |---|---|
 | [f1_bridge_city.png](2026-12-10_part-conflicts-screens/f1_bridge_city.png)・[f1_bridge_inter.png](2026-12-10_part-conflicts-screens/f1_bridge_inter.png) | 道路の跳ね橋（街・街どうし） |
-| [f2_bridge_rail.png](2026-12-10_part-conflicts-screens/f2_bridge_rail.png) | 線路の跳ね橋。まくらぎが床に収まり、床の面（灰色）が見える |
+| [ends_after_ew.png](2026-12-10_part-conflicts-screens/ends_after_ew.png)・[ends_after_ns.png](2026-12-10_part-conflicts-screens/ends_after_ns.png) | 線路の跳ね橋（東西・南北）と両端の拡大 |
+| [ends_after_tram.png](2026-12-10_part-conflicts-screens/ends_after_tram.png) | 路面軌道 × 運河。同じ物なので、岸に線路のバラストが出る |
+| [ends_after_closed.png](2026-12-10_part-conflicts-screens/ends_after_closed.png) | 船が通る間の閉じた絵（シートの画素） |
 | [f3_tunnel_front.png](2026-12-10_part-conflicts-screens/f3_tunnel_front.png) | 道路の坑口の手前の絵（シートの画素。赤が抜けた所） |
 | [f3_mouth_e.png](2026-12-10_part-conflicts-screens/f3_mouth_e.png)・[f3_mouth_s.png](2026-12-10_part-conflicts-screens/f3_mouth_s.png) | ゲーム内の口。車がいないと見た目は変わらない |
 
