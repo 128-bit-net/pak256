@@ -811,7 +811,8 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
         self.assertEqual(text.count("inside = tunnel_inside(road=True)\n"), 1)
         for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())', 'if "_w_" in cell:',
-                     'if not (len(walls) == 2 and len(floors) == (0 if road else 2)):'):
+                     'if not (len(walls) == 2 and len(floors) == (0 if road else 2)):',
+                     'road_profile=profile, **tunnel_split(kind)), check(), walls(),\n                        inside())'):
             self.assertIn(line, text)
 
     def test_tunnel_is_split_by_ami(self):
