@@ -765,18 +765,17 @@ def trim_deck(half_m):
     return check
 
 
-def drawbridge_track(way_png, rail_k):
+def drawbridge_track(way_png):
     """差し替え: 線路の跳ね橋を地上の線路とつなぐ（#438 の判断 217）。岸（桁の軸の外）には床を描かず、線路の way の直線の絵を写す。
-    橋の上のレールは way のレールと同じ色にする。rail_k は線路の way の weathering の rail（#340）。返す関数は当たったことを確かめる。"""
+    橋の上のレールは way のレールと同じ色にする。線路の way の weathering の rail は掛けない（暗いまくらぎの上で見えなくなる。#340）。返す関数は当たったことを確かめる。"""
     import numpy as np
     func = R.canal_crossing_sheet
     scope = func.__globals__
     parts = sys.modules.get(func.__module__.rsplit(".", 1)[0] + ".track_parts")
     if parts is None or not hasattr(parts, "_M_RAIL"):
         raise SystemExit("[ami_way] 跳ね橋のレールの色の差し替えが当たらない: track_parts._M_RAIL")
-    rail = (tuple(min(1.0, c * rail_k) for c in parts._M_RAIL[1]), *parts._M_RAIL[2:])
-    override(func, {"_M_RAIL": lambda v: (v[0], *rail),
-                    "_M_RAIL_SIDE": lambda v: (v[0], *rail)})
+    override(func, {"_M_RAIL": lambda v: (v[0], *parts._M_RAIL[1:]),
+                    "_M_RAIL_SIDE": lambda v: (v[0], *parts._M_RAIL[1:])})
     done = set()
 
     def no_bank(original):
@@ -829,7 +828,7 @@ def canal_crossing(name):
         sleeper = ami_way_hooks.dims_of(spec, os.path.normpath(way_json))["rail.sleeper_len"]
         override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})
         datum = R.Datum(spec["drop"], 0)
-        check = drawbridge_track(way + ".png", spec.get("weathering", {}).get("rail", 1.0))
+        check = drawbridge_track(way + ".png")
 
         def draw():
             R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
