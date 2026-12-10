@@ -414,9 +414,9 @@ def extend_mouths(sheet, name, found):
             row, col = dat_cell(tunnel_dat, f"backimage[{face}][{season}]")
             way_row, way_col = dat_cell(way_dat, f"image[{direction}][{season}]")
             for x, y, wx, wy in ami_way_hooks.mouth_seam(face):
-                color = wp[way_col * 512 + wx, way_row * 512 + wy]
+                color = wp[way_col * CELL_SIZE + wx, way_row * CELL_SIZE + wy]
                 if color != clear:
-                    px[col * 512 + x, row * 512 + y] = color
+                    px[col * CELL_SIZE + x, row * CELL_SIZE + y] = color
     out.save(sheet)
 
 
@@ -450,10 +450,11 @@ def render(ami, env, blender, name, found):
     icons = None if no_icons else (lambda stage: draw_icons(ami, env, blender, name, found, stage))
 
     def finish(stage):
-        if spec.get("kind") in TUNNEL_KINDS:
-            extend_mouths(stage, name, found)
         if icons:
             icons(stage)
+        # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
+        if spec.get("kind") in TUNNEL_KINDS:
+            extend_mouths(stage, name, found)
 
     place_sheet(sheet, dst, finish)
     if spec.get("kind") in CROSSING_KINDS:
