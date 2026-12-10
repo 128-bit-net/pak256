@@ -125,6 +125,54 @@ def tram_weathering(setting):
     return skin
 
 
+def weathering_factors(setting, keys):
+    """way.json の weathering が keys の中の 0〜3 の倍率だけかを確かめる。"""
+    if set(setting) - set(keys) or any(
+            isinstance(k, bool) or not isinstance(k, (int, float)) or not 0 <= k <= 3 for k in setting.values()):
+        raise SystemExit(f"[ami_way] weathering の指定が違う: {setting}")
+    return setting
+
+
+def canal_weathering(setting):
+    """差し替え: 運河の色（way.json の weathering。#340）。water・wall・coping・bank は水面・護岸の壁・笠石・岸の道の明るさの倍率。
+    笠石と岸の道の雪の色は変えない。材質の名前は AMI の物と分ける（AMI の材質は名前で使い回される）。"""
+    weathering_factors(setting, ("water", "wall", "coping", "bank"))
+    scope = R.canal_sheet.__globals__
+
+    def darker(name, lo, hi, scale, rough, k):
+        lo, hi = (tuple(min(1.0, x * k) for x in c) for c in (lo, hi))
+        return lambda: scope["noisy_material"](f"pak256_{name}", lo, hi, scale=scale, rough=rough)
+
+    for key, constant, lo, hi, scale, rough in (("water", "_M_WATER", "WATER_LO", "WATER_HI", 30, 0.35),
+                                                 ("wall", "_M_WALL", "WALL_LO", "WALL_HI", 55, 0.9),
+                                                 ("coping", "_M_COPING", "COPING_LO", "COPING_HI", 55, 0.85)):
+        if key in setting:
+            override(R.canal_sheet, {constant: lambda v: darker(key, scope[lo], scope[hi], scale, rough, setting[key])})
+
+
+def monorail_weathering(profile, setting):
+    """差し替え: モノレールのコンクリートの色（way.json の weathering。#340）。beam は桁（走行面を含む）、pier は高架の柱の明るさの倍率。
+    雪の走行面と門型の雪の材質は変えない。"""
+    weathering_factors(setting, ("beam", "pier"))
+    parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".monorail_parts")
+    if parts is None or not hasattr(parts, "mono_concrete"):
+        raise SystemExit("[ami_way] モノレールの weathering の差し替えが当たらない: sheetlib の monorail_parts")
+
+    def concrete(name, rgb, k, ground=None):
+        return parts.mono_concrete(f"pak256_{name}", tuple(min(1.0, x * k) for x in rgb), ground)
+
+    skin, snow = {}, {}
+    if "beam" in setting:
+        skin["mono_beam"] = concrete("mono_beam", parts.MONO_BEAM_RGB, setting["beam"])
+        skin["mono_top"] = concrete("mono_top", parts.MONO_BEAM_RGB, setting["beam"])
+        snow["mono_beam"] = skin["mono_beam"]
+    if "pier" in setting:
+        pier = concrete("mono_pier", parts.MONO_PIER_RGB, setting["pier"], -parts.ELEV_STEPS * parts.H - parts.PIER_FOOT)
+        skin.update(mono_pier=pier, mono_gate_pier=pier)
+        snow["mono_pier"] = pier
+    profile.update(skin=dict(profile.get("skin") or {}, **skin), snow_skin=dict(profile.get("snow_skin") or {}, **snow))
+
+
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
 # 道路の半幅だけは街どうしの道路の舗装の端 8.8 にする（追い越される車の外の端 8.73 が手前の絵に隠れないように。#438）
 TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8)}
@@ -446,6 +494,8 @@ def copy_track_profile(name, base_name):
     if base not in R.TRACK_PROFILES:
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base_name}")
     R.TRACK_PROFILES[name] = dict(R.TRACK_PROFILES[base], sheet=name, **SPEC.get("profile", {}))
+    if SPEC.get("weathering") and SPEC.get("kind", "").startswith("monorail"):
+        monorail_weathering(R.TRACK_PROFILES[name], SPEC["weathering"])
     return R.TRACK_PROFILES[name]
 
 
@@ -821,6 +871,12 @@ def target(name):
         return lambda: (R.pier_sheet(name, lowered(), label="P", across=across / UNIT_M, mat_skin=render.TRACK_PIER_SKIN), check())
     if kind == "canal":
         check = canal_bank()
+        if SPEC.get("weathering"):
+            weathering = dict(SPEC["weathering"])
+            bank = weathering_factors(weathering, ("water", "wall", "coping", "bank")).get("bank", 1)
+            global BANK_RGB
+            BANK_RGB = tuple(tuple(min(1.0, x * bank) for x in c) for c in BANK_RGB)
+            canal_weathering(weathering)
 
         def draw_canal():
             R.canal_sheet(name, label=render.CANAL_LABEL)

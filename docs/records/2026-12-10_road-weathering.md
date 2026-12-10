@@ -122,3 +122,20 @@ b（`{"rail": 0.5, "ballast": 0.85}`）に決まった（判断 253、2026-12-10
 c（`{"bed": 0.65, "edge": 0.7}`）に決まった（判断 254、2026-12-10）。`pak256_tram_track` の `way.json` に足して描き直した（試しの c と画素が同じ）。路面軌道を持つ物はこの 1 つで、高架・橋・トンネル・踏切の版は無い。架線は線だけ、車庫は壁だけを描くので変えていない。
 
 変更前と変更後（左が変更前。3 倍に拡大）: [温暖](2026-12-10_road-weathering-screens/tram_after_warm.png)・[雪](2026-12-10_road-weathering-screens/tram_after_snow.png)
+
+## 運河・モノレールの 1 回目
+
+どちらも AMI と同じ作りで寸法だけが規格の値。`way.json` の `weathering` を `canal`（`water`・`wall`・`coping`・`bank`）と `monorail`・`monorail_elevated`（`beam`・`pier`）にも足した。全部 1 の版は本番と画素が同じ（運河と地上のモノレールで確かめた）。
+
+| 版 | 運河 | モノレール（地上・高架） |
+|---|---|---|
+| b | `{"wall": 0.8, "coping": 0.8, "bank": 0.85}` | `{"beam": 0.85, "pier": 0.85}` |
+| c | `{"water": 0.8, "wall": 0.65, "coping": 0.65, "bank": 0.75}` | `{"beam": 0.7, "pier": 0.7}` |
+
+見本（3 倍に拡大。左上が今のまま、右下が AMI）:
+
+- 運河: [温暖](2026-12-10_road-weathering-screens/canal_trial_warm.png)・[雪](2026-12-10_road-weathering-screens/canal_trial_snow.png)
+- モノレール: [温暖](2026-12-10_road-weathering-screens/mono_trial_warm.png)・[雪](2026-12-10_road-weathering-screens/mono_trial_snow.png)
+- 高架のモノレール: [温暖](2026-12-10_road-weathering-screens/elev_trial_warm.png)・[雪](2026-12-10_road-weathering-screens/elev_trial_snow.png)
+
+おすすめはどちらも b。運河は護岸の白さが抑えられ、水面の色は変わらないので周りの水とそろう。モノレールは c だと汚れて見える。坂・分かれ道・駅・車両を置いた所と、トンネルの版は確かめていない。
