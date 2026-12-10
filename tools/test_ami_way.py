@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -318,13 +319,14 @@ class CommittedTest(unittest.TestCase):
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
-        """高架のモノレールの曲がり sw の門の梁の上面が、雪の絵（6 行 0 列）では白く、夏の絵（2 行 0 列）では灰色。"""
+        """高架のモノレールの曲がり sw（5 列）と斜め sw（0 列）の門の梁の上面が、雪の絵（6 行）では白く、夏の絵（2 行）では灰色。"""
         path = ami_way.specs()["pak256_monorail_track_elev"]
         with Image.open(os.path.join(os.path.dirname(path), "pak256_monorail_track_elev.png")) as im:
             sheet = im.convert("RGB")
-        summer, snow = (sheet.getpixel((254, row * ami_way.CELL_SIZE + 206)) for row in (2, 6))
-        self.assertGreater(min(snow), 195, snow)
-        self.assertLess(max(summer), 185, summer)
+        for col, x, y in ((5, 254, 206), (0, 170, 268)):
+            summer, snow = (sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y)) for row in (2, 6))
+            self.assertGreater(min(snow), 195, (col, snow))
+            self.assertLess(max(summer), 185, (col, summer))
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_refs_are_inside_sheet_and_drawn(self):
@@ -1009,7 +1011,7 @@ class HooksTest(unittest.TestCase):
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
                      'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
                      'if kind == "monorail":\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
-                     'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        check = mono_gate_edges()\n        return lambda: (R.track_sheet(name), check())',
+                     'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        return monorail_elevated(name)',
                      'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4 or 1 in hits:',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
@@ -1093,6 +1095,36 @@ class EdgeGateFramesTest(unittest.TestCase):
         edges = [(Vec((0, 13.0)), Vec((0, 1))), (Vec((13.0, 0)), Vec((1, 0)))]
         frames = ami_way_hooks.edge_gate_frames(edges, 0.5)
         self.assertEqual([(tuple(c), tuple(o)) for c, o in frames], [((0, 12.75), (0, 1)), ((12.75, 0), (1, 0))])
+
+    def test_corner_images_point_at_their_own_cells(self):
+        """曲がりは辺ごとの門、斜めは直交の門なので、曲がりの絵だけを列 5〜8 のコマへ向ける（#333）。"""
+        text = "".join(f"{key}[{way}][{season}]=a.{2 + 4 * season}.{col},-128,-64\n" for key in ("diagonal", "image")
+                       for season in (0, 1) for col, way in enumerate(("sw", "nw", "ne", "se")))
+        lines = ami_way_hooks.corner_cells(text).splitlines()
+        self.assertEqual(lines[0], "diagonal[sw][0]=a.2.0,-128,-64")
+        self.assertEqual([x for x in lines if x.startswith("image")][::5], ["image[sw][0]=a.2.5,-128,-64",
+                                                                           "image[nw][1]=a.6.6,-128,-64"])
+        with self.assertRaises(ValueError):
+            ami_way_hooks.corner_cells("image[sw][0]=a.2.0\n")
+
+    def test_committed_corner_cells_are_split_from_diagonal_cells(self):
+        path = ami_way.specs()["pak256_monorail_track_elev"]
+        dat = os.path.join(os.path.dirname(path), "pak256_monorail_track_elev.dat")
+        for season, row in ((0, 2), (1, 6)):
+            for col, way in enumerate(("sw", "nw", "ne", "se")):
+                self.assertEqual(ami_way.dat_cell(dat, f"diagonal[{way}][{season}]"), (row, col))
+                self.assertEqual(ami_way.dat_cell(dat, f"image[{way}][{season}]"), (row, col + 5))
+
+    def test_only_a_single_diagonal_line_counts_as_diagonal(self):
+        """斜めのタイルは辺ごとに置かず、AMI の中央の直交の門を残す（#333）。曲がりの弧と直線は斜めでない。"""
+        def path(*points):
+            return [SimpleNamespace(x=x, y=y) for x, y in points]
+
+        self.assertTrue(ami_way_hooks.straight_diagonal([path((0, -13), (-13, 0))]))
+        self.assertTrue(ami_way_hooks.straight_diagonal([path((0, 13), (6, 7), (13, 0))]))
+        self.assertFalse(ami_way_hooks.straight_diagonal([path((0, -13), (-4, -4), (-13, 0))]))
+        self.assertFalse(ami_way_hooks.straight_diagonal([path((0, -13), (0, 13))]))
+        self.assertFalse(ami_way_hooks.straight_diagonal([path((0, -13), (-13, 0)), path((0, 13), (13, 0))]))
 
 
 class DiagonalPoleTest(unittest.TestCase):

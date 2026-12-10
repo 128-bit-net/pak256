@@ -135,6 +135,28 @@ def narrow_diag_pier_cap(cap, diag_edge):
     return wrapped, hits
 
 
+# 高架のモノレールの曲がりのコマを置く列（行は斜めと同じ。AMI が diag_curves のシートで空けている、曲がりのコマの列）
+CORNER_COLUMN = 5
+
+
+def corner_cells(text):
+    """高架のモノレールの dat の曲がり（image[sw] など）を、斜め（diagonal[..]）と同じ列 0〜3 から、列 5〜8 の曲がりのコマへ
+    向け直す（pak256 #333）。AMI の dat は曲がりと斜めが同じコマで、曲がりの辺ごとの門と、斜めの直交の門を描き分けられない。"""
+    new, count = re.subn(r"^(image\[(?:sw|nw|ne|se)\]\[[01]\]=\S+?\.\d+\.)([0-3])(?=,|$)",
+                         lambda m: m[1] + str(int(m[2]) + CORNER_COLUMN), text, flags=re.M)
+    if count != 8:
+        raise ValueError(f"曲がりの絵の指定が 8 行でない（{count} 行。AMI の dat の曲がりの指し方が変わった）")
+    return new
+
+
+def straight_diagonal(paths):
+    """paths（経路ごとの点の並び）が、1 本の 45 度の直線に乗っているか（斜めのタイル）。曲がりの弧、直線、丁字・十字は偽。"""
+    points = [p for path in paths for p in path]
+    if not points:
+        return False
+    return any(all(abs((p.x - sign * p.y) - (points[0].x - sign * points[0].y)) < 1e-4 for p in points) for sign in (1, -1))
+
+
 def edge_gate_frames(edges, post):
     """高架のモノレールの門（AMI の _gate_frames）を立てる所を、桁が出入りする辺ごとに 1 つにする（pak256 #424）。
     edges は (辺の中点, 桁に沿う外向きの向き) の並び。門は辺から脚の太さ（post）の半分だけ内側（隣のタイルの門と背中合わせ）。
