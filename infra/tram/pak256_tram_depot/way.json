@@ -1,7 +1,6 @@
 {
   "kind": "depot",
   "base": "ami_tram_depot",
-  "floor": "../pak256_tram_track/pak256_tram_track.dat",
   "dat": {
     "intro_year": 1900,
     "cost": 850000,

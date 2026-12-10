@@ -1,7 +1,6 @@
 {
   "kind": "depot",
   "base": "ami_monorail_depot",
-  "floor": "../pak256_monorail_track/pak256_monorail_track.dat",
   "dat": {
     "intro_year": 1900,
     "cost": 850000,

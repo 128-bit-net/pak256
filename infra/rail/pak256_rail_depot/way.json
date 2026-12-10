@@ -1,7 +1,6 @@
 {
   "kind": "depot",
   "base": "ami_rail_depot",
-  "floor": "../pak256_rail/pak256_rail.dat",
   "dat": {
     "intro_year": 1900,
     "cost": 850000,

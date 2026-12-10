@@ -201,7 +201,7 @@ python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elev
 python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,depot
 ```
 
-上から順に流す（車庫と踏切は線路などのシートを使うので、最後）。
+上から順に流す（踏切は線路などのシートを使うので、最後）。
 
 引数なしの `redraw_check.py` は `infra/` を見ないので、自前のインフラのシートと dat は `--infra` で確かめる（[#406](https://github.com/128-bit-net/pak256/issues/406)）。`tools/ami_way.py render`（下の「自前のインフラ」）で描き直し、対象の物のフォルダの `way.json` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて終了コード 1 にする。AMI の clone と Blender が要る。
 
@@ -248,7 +248,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `monorail` | 地上のモノレール | なし |
     | `monorail_elevated` | 高架のモノレール（門型の柱。`profile` に `mono_gate`・`mono_gate_ends`） | `profile` |
     | `monorail_tunnel` | モノレールのトンネル（`base` は `_tunnel` で終わる名前。`dat` の `way` が必須） | なし |
-    | `depot` | 車庫 | `floor`（床に使う way の dat への相対パス） |
+    | `depot` | 車庫 | なし |
     | `road_elevated` | 高架の道路 | `profile` |
     | `road_bridge` | 道路の橋 | `profile`・`pier_box` |
     | `road_tunnel` | 道路のトンネル（`base` は `_tunnel` で終わる名前） | `profile` |
@@ -270,7 +270,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。
   - 道路の T 字を十字と同じ形にする: `base` が `ami_road_trunk` で始まる `road`・`road_elevated`・`road_bridge` の `profile` の `open_tee`。
   - 縁石のある道路（地上の街の道路）の路側線と角: `profile` の `edge_line: false` で路側線を外し、`dims` の `road.edge_curb_corner_r`（4.2m = タイルの半幅 - 縁石の外の端）で T 字・十字などの角を丸める（AMI [#552](https://github.com/128na/simutrans-addon-dev/issues/552)）。`dims` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
-  - トンネルの口の奥と手前: AMI の `tunnel_sheet` の `clearance`・`slope_cut=True`。奥の絵（`backimage`）は口の全体、手前の絵（`frontimage`）は車両の手前に描く所で、車両の通る空間（車庫の入口の寸法。線路 4.0×7.6、モノレール 3.0×7.0。道路だけは車庫の 7.5 より広い 8.8×5.8）を基準に分け、躯体は坂の面で切る。開口が手前を向く口（`backimage[w]`・`[n]`）の奥の絵には、道の直線の絵をタイルの境をはさむ内外を各 x で 1 画素ずつ写す（`extend_mouths`。拡大表示で本体の切り抜きが境の画素を抜き、点線になるのを覆う。[#431 の記録](records/2026-12-10_portal-dots.md)）。線路とモノレールの口の躯体の幅は AMI と同じタイルいっぱいにする（`dims.json` に `tunnel.hood_half` を書かない。細くすると出入りする車体がはみ出す）。
+  - トンネルの口の奥と手前: AMI の `tunnel_sheet` の `clearance`・`slope_cut=True`。奥の絵（`backimage`）は口の全体、手前の絵（`frontimage`）は車両の手前に描く所で、車両の通る空間（車庫の入口の寸法。線路 4.0×7.6、モノレール 3.0×7.0。道路だけは車庫の 7.5 より広い 8.8×5.8）を基準に分け、躯体は坂の面で切る。開口が手前を向く口（`backimage[w]`・`[n]`）の奥の絵には、道の直線の絵をタイルの境をはさむ内外を各 x で 1 画素ずつ写す（`extend_mouths`。拡大表示で本体の切り抜きが境の画素を抜き、点線になるのを覆う。[#431 の記録](records/2026-12-10_portal-dots.md)）。線路とモノレールの口の躯体の幅は AMI と同じタイルいっぱいにする（`dims.json` に `tunnel.hood_half` を書かない。細くすると出入りする車体がはみ出す）。雪の絵の行の描き方は、下の差し替えの一覧の「トンネルの口の雪」。
   - 高架の橋脚の頭の梁と両端への寄せ: `dims` の `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset`（線路は 10.8・1.2・0.5、道路は 22.2・1.2・0.5。梁の厚み `cap_d`（柱の所）・`cap_end_d`（端）は線路と道路で同じ値（[#435](https://github.com/128-bit-net/pak256/issues/435)、判断 200）。梁の幅は桁の幅（床の半幅 − 内寄せ）の 2 倍にそろえる（[#434](https://github.com/128-bit-net/pak256/issues/434)）、`end_inset` はどちらも 0）。`end_inset` があると、直線と坂の柱は線の向きの両端の 2 本になる。
   - アイコンとカーソル: 描いた後に AMI の `icons.py` を、設定 `tools/icons_config.json`（環境変数 `ICONS_CONFIG`。中身は [GUI の絵](../site/spec/gui.md) の「道のアイコンとカーソルの中身」）で呼ぶ。物ごとに描画の作業フォルダの写しに書いてから置く。トンネルは中の道、架線は下に敷く道の絵を読むので、それらを先に描く。橋脚は、直線の絵の柱が両端にあってアイコンで欠けるので、中央に 1 本の行き止まりの絵からアイコンとカーソルを作る。`pak256_road_trial` には作らない（描画が書く仮の絵のまま）。
   - 高架のモノレールの門の梁の雪: AMI が描く（差し替えは要らない）。
@@ -279,8 +279,8 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 路面軌道の架線の直線の柱の位置: 柱を決める関数を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_tram_poles`。[#331](https://github.com/128-bit-net/pak256/issues/331)）。AMI はタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ通る所で、柱が交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でもずらす。分岐の通り抜ける直線の柱と、行き止まりの柱も同じにずらす。ずらした先に線が無い行き止まり、曲がり、斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 線路の架線の直線の柱の位置: AMI の柱の一覧（`_mast_spots`）を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（軸ごとの `{"x": m, "y": m}`。今は x = −11.5（東西の直線は手前の端）、y = 11.5（南北の直線は奥の端）。正は画面の奥、負は手前）だけ軸に沿ってずらす（`ami_way_blender.shift_rail_poles`・`ami_way_hooks.shift_mast_spots`。[#405](https://github.com/128-bit-net/pak256/issues/405)）。手前の端へずらした軸は、柱が車両の手前になるので奥の絵（`backimage`）が空で、柱は手前の絵に入る。AMI は中ほどに立てるので、踏切のタイルで道路の中に立つ。ずらした先に線が無い柱と、曲がり・斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 線路の橋脚の斜めの梁: 梁を描く関数（`_pier_cap`）を包み、斜め（`diag_`・`close` で始まる名前）の梁の長さだけ AMI の `DIAG_EDGE`（1/√2）倍にする。柱は変えない（`ami_way_blender.narrow_diag_pier_cap`。[#434](https://github.com/128-bit-net/pak256/issues/434)）。斜めの床と桁は 1/√2 に縮むので、直線と同じ長さの梁は床の外にはみ出す。道路の橋脚は AMI が `diag_k` で縮めるので要らない。斜めに当たらなければ描くときに止まる。
-  - 車庫: 奥の絵に床を描かない（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、ほかのアドオンの道と合わなくなる。`dataobj/objlist.cc`）。AMI の `sheetlib/depot.py` の `_depot_layer` を差し替えて、床の面を描かない（`ami_way_blender.depot`。4 つの向きの全部に当たったことを描いた後に確かめる）。床から抜く下の絵が要らなくなったので、`way.json` の `floor` と床に使う way のシートを半分に縮めた写し（`ami_way.halve_sheet`）は使われないまま残る（整理は別に）。
-  - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
+  - 車庫: 奥の絵に床を描かない（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、ほかのアドオンの道と合わなくなる。`dataobj/objlist.cc`）。AMI の `sheetlib/depot.py` の `_depot_layer` を差し替えて、床の面を描かない（`ami_way_blender.depot`。4 つの向きの全部に当たったことを描いた後に確かめる）。
+  - トンネルの口の雪: 雪の絵の行の口の中の道を夏の絵にし、躯体の上向きの面を車庫の屋根の雪の材質にする（`ami_way_blender.tunnel_snow`。AMI の `build_road`・`track_profile_skin`・`render_cell` を包む。境の帯は上の `extend_mouths` のとおり隣の雪の道の絵。[#445](https://github.com/128-bit-net/pak256/issues/445)）。道と屋根の両方に当たらなければ描くときに止まる。  - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
   - 踏切の標識・灯・背板・遮断機の箱の大きさ: 規格の m の値に差し替える（AMI の 0.6 倍にあたる）。踏板は道路の舗装の端で切る（`ami_way_blender.crossing`・`trim_deck`）。
   - 跳ね橋の床と欄干の寸法: 道路の半幅 9.0・線路の半幅 2.4・欄干の高さ 道路 1.1・線路 1.84・線路の床のまくらぎは線路の道の長さ（`ami_way_blender.canal_crossing`）。線路の岸は線路の道の直線のセルを写し、橋の上のレールは道と同じ色（`drawbridge_track`）。
   - 運河: 岸の道（笠石の外に沿う、地面の高さの帯。直線ではタイルの端まで。色は `BANK_RGB`、雪の絵は AMI の雪の材質）を `canal_build` に足す（`ami_way_blender.canal_bank`）。pak256 の運河の作りとして残す（判断 165・174。AMI には口を頼まない。AMI の `AMI_COMMIT` を上げても、`canal_build` の呼び方が変わらない限り要らない）。シートの全コマ（直線・曲がり・丁字・十字・行き止まり・斜め・坂 1 段と 2 段、夏と雪）に帯があるのを確かめた（#424）。帯が 1 面も出ないと描くときに止まる。
@@ -301,7 +301,7 @@ python -X utf8 tools/ami_way.py dat                         # dat だけを書�
 分けて流す・続きから流す（#398）:
 
 - 多いときは `--limit` か `--kind` で分け、1 本のコマンドを短くする。止まったときも `--limit` の残りも、同じコマンドを流し直せば続きから描く。飛ばした物は `--limit` に数えない。
-- 描き終えた物の印は `build/ami_way/out/<名前>/.done.json`。`way.json`（`dims` のファイルの中身も）・`AMI_COMMIT`・`tools/ami_way*.py` の 3 つと `tools/icons_config.json`・車庫の床のシートと dat・アイコンが読むほかの物のシートと dat・置いたシートが全部同じなら飛ばす。印は作業の場所ごとで、`build/` を消すか別の worktree では描き直す。Blender の版の違いは見ないので、版を替えて描き直すときは `--force` を付ける。
+- 描き終えた物の印は `build/ami_way/out/<名前>/.done.json`。`way.json`（`dims` のファイルの中身も）・`AMI_COMMIT`・`tools/ami_way*.py` の 3 つと `tools/icons_config.json`・アイコンが読むほかの物のシートと dat・置いたシートが全部同じなら飛ばす。印は作業の場所ごとで、`build/` を消すか別の worktree では描き直す。Blender の版の違いは見ないので、版を替えて描き直すときは `--force` を付ける。
 - `--force` は対象の印を先に消してから描く。途中で止まったら、`--force` を外して流し直すと残りを描く。
 - 全部を分けて描き直すときは、`build/ami_way/out/` を消してから `--limit` で流す（`--force` と `--limit` は一緒に使えない）。
 - 置き場のシートと dat は、`build/ami_way/` で作り終えてから置き換えるので、途中で止めても書きかけは残らない（dat だけ新しく、シートが前のままのことはある。流し直せばそろう）。

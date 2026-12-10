@@ -89,7 +89,7 @@ class KindTest(unittest.TestCase):
             return ami_way.load_spec(path)
 
     def test_each_kind_with_its_keys(self):
-        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "floor": "../a/a.dat", "pole_shift": 11.5,
+        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "pole_shift": 11.5,
                  "ways": ["../a", "../b"]}
         for kind, keys in ami_way.KINDS.items():
             base = "ami_rail_depot" if kind == "depot" else ami_way.FIXED_BASES.get(kind, "ami_x")
@@ -102,14 +102,14 @@ class KindTest(unittest.TestCase):
 
     def test_unknown_kind_or_key_stops(self):
         for spec in ({"kind": "maglev"}, {"kind": "track", "drop": 4, "door_w": 4},
-                     {"kind": "depot", "floor": "../a/a.dat", "door_w": 4, "base": "ami_rail_depot"}):
+                     {"kind": "depot", "door_w": 4, "base": "ami_rail_depot"}):
             with self.assertRaises(SystemExit):
                 self.load(dict({"base": "ami_x", "dat": self.DAT}, **spec))
 
     def test_required_keys(self):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
+            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": (),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
@@ -154,9 +154,9 @@ class KindTest(unittest.TestCase):
     def test_depot_needs_no_topspeed(self):
         dat = {k: v for k, v in self.DAT.items() if k != "topspeed"}
         for base in ami_way.DEPOT_BASES:
-            self.assertTrue(self.load({"kind": "depot", "base": base, "floor": "a.dat", "dat": dat}))
+            self.assertTrue(self.load({"kind": "depot", "base": base, "dat": dat}))
         with self.assertRaises(SystemExit):
-            self.load({"kind": "depot", "base": "ami_maglev_depot", "floor": "a.dat", "dat": dat})
+            self.load({"kind": "depot", "base": "ami_maglev_depot", "dat": dat})
 
     def test_tunnel_needs_its_way(self):
         for spec in ({"kind": "tunnel", "drop": 4}, {"kind": "monorail_tunnel"}, {"kind": "road_tunnel", "profile": {}}):
@@ -451,11 +451,11 @@ class OrderTest(unittest.TestCase):
                     self.assertLess(order.index(dep), order.index(name), name)
         self.assertIn("icons_config.json", ami_way.TOOL_FILES)
 
-    def test_depot_is_last(self):
+    def test_crossings_are_last(self):
         kinds = {"a_depot": "depot", "b": "track", "c": "road", "a_crossing": "crossing", "a_bridge": "canal_crossing"}
         with mock.patch.object(ami_way, "load_spec", lambda p: {"kind": kinds[p]}):
             self.assertEqual(ami_way.render_order(["a_crossing", "a_depot", "a_bridge", "b", "c"], {n: n for n in kinds}),
-                             ["b", "c", "a_crossing", "a_depot", "a_bridge"])
+                             ["a_depot", "b", "c", "a_crossing", "a_bridge"])
 
 
 class ResumeTest(unittest.TestCase):
@@ -467,7 +467,7 @@ class ResumeTest(unittest.TestCase):
         self.root = tmp.name
         self.found = {}
         for name, kind, extra in (("pak256_a", "canal", {"base": "ami_canal"}), ("pak256_b", "road", {"profile": {}}),
-                                  ("pak256_d", "depot", {"base": "ami_rail_depot", "floor": "../pak256_b/pak256_b.dat"})):
+                                  ("pak256_d", "depot", {"base": "ami_rail_depot"})):
             folder = os.path.join(self.root, name)
             os.mkdir(folder)
             spec = dict({"kind": kind, "base": "ami_road_local", "dat": VALUES}, **extra)
@@ -516,8 +516,6 @@ class ResumeTest(unittest.TestCase):
         self.assertEqual(self.go(), ["pak256_a"])
         os.remove(self.sheet("pak256_a"))
         self.assertEqual(self.go(), ["pak256_a"])
-        self.write(self.sheet("pak256_b"), "床の線路が変わった")
-        self.assertEqual(self.go(["pak256_d"]), ["pak256_d"])
         with open(self.found["pak256_a"], encoding="utf-8") as f:
             spec = json.load(f)
         self.write(self.found["pak256_a"], json.dumps(dict(spec, dims={"road.half": 1})))
@@ -617,6 +615,27 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertLess(text.index("\nami_way_hooks.pass_dims("), text.index("\nimport render"))
+
+    def test_tunnel_snow_is_only_on_the_roof(self):
+        """コミットした坑口のシート（pak256 #445、判断 215）: 雪の行（2・3）が夏の行（0・1）と違うのは屋根だけで、
+        口の中の道は夏のまま。屋根はセルの上半分（y 258 まで）にあり、道の雪は y 297〜320 まで出ていた。
+        手前を向く口の奥の絵（0 行の 2・5 列）の境の帯だけは、隣の道の季節の絵（#431）なので比べない。"""
+        from PIL import Image, ImageChops
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel"):
+            with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
+                im = im.convert("RGB")
+                for row in (0, 1):
+                    for col in (2, 3, 4, 5):
+                        summer, snow = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)) for r in (row, row + 2))
+                        diff = ImageChops.difference(summer, snow)
+                        face = {2: "n", 5: "w"}.get(col) if row == 0 else None
+                        for x, y, _, _ in ami_way_hooks.mouth_seam(face) if face else ():
+                            diff.putpixel((x, y), (0, 0, 0))
+                        box = diff.getbbox()
+                        self.assertIsNotNone(box, f"{name} {row} 行 {col} 列に屋根の雪が無い")
+                        self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
+                        self.assertGreater(sum(snow.getpixel((256, 192))), 580, f"{name} {row} 行 {col} 列の屋根が白くない")
 
     def test_tunnel_is_split_by_ami(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
@@ -919,6 +938,16 @@ class DiagonalPoleTest(unittest.TestCase):
                      'if not parts or hits != {p.name for p in parts}:'):
             self.assertIn(line, text)
 
+    def test_tunnel_snow_hook_is_wired(self):
+        """坑口の雪の差し替えが、道路と線路・モノレールの両方の口の描画に当たる（pak256 #445）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
+        for line in ('**tunnel_split(SPEC["kind"])), check())', 'road_profile=profile, **tunnel_split(kind)), check())',
+                     'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
+                     'if not (roads and roofs):'):
+            self.assertIn(line, text)
+
     def test_blender_script_uses_the_unit_conversion(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
@@ -1039,7 +1068,7 @@ class DrawIconsTest(IconFixture):
 
 
 class RenderTest(IconFixture):
-    """render() の分岐: 車庫の床の半分、踏切の下地と控え、アイコンを作らない物、シートが描かれないとき。"""
+    """render() の分岐: 踏切の下地と控え、アイコンを作らない物、シートが描かれないとき。"""
 
     def render(self, name, sheet=True, stamp=False):
         """render を偽の Blender で流す。draw_icons は呼び出しを記録するだけ。"""
@@ -1079,7 +1108,6 @@ class RenderTest(IconFixture):
         self.assertEqual((cwd, env["AMI_ADDON"], env["PAK256_WAY_SPEC"]), (self.out("pak256_road_x"), "ami", self.sheet["pak256_road_x"]))
         self.assertEqual(cmd[-2:], ["--", "pak256_road_x"])
         self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "old.txt")))  # 前の描き出しは消す
-        self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "floor_half.png")))
 
     def test_tunnel_mouths_are_extended_after_the_icons(self):
         folder = self.thing("pak256_rail_tunnel_x", {"kind": "tunnel"})
@@ -1099,12 +1127,9 @@ class RenderTest(IconFixture):
         self.assertEqual(self.read(folder, "pak256_road_trial.png"), b"new")
         self.assertEqual([c[0] for c in self.calls], ["blender"])
 
-    def test_depot_floor_is_halved_for_ami(self):
-        folder = self.thing("pak256_rail_depot", {"kind": "depot", "floor": "floor.png"})
-        halved = []
-        with mock.patch.object(ami_way, "halve_sheet", lambda dat, out: halved.append((dat, out))):
-            self.render("pak256_rail_depot")
-        self.assertEqual(halved, [(os.path.join(folder, "floor.png"), os.path.join(self.out("pak256_rail_depot"), "floor_half.png"))])
+    def test_depot_gets_icons(self):
+        self.thing("pak256_rail_depot", {"kind": "depot"})
+        self.render("pak256_rail_depot")
         self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
 
     def test_depot_has_no_floor_in_the_back_picture(self):
@@ -1137,14 +1162,6 @@ class RenderTest(IconFixture):
 
 @unittest.skipUnless(Image, "Pillow が無い")
 class SheetTest(unittest.TestCase):
-    def test_halve_sheet(self):
-        with tempfile.TemporaryDirectory() as folder:
-            Image.new("RGB", (64, 32), (1, 2, 3)).save(os.path.join(folder, "a.png"))
-            out = os.path.join(folder, "half.png")
-            ami_way.halve_sheet(os.path.join(folder, "a.dat"), out)
-            with Image.open(out) as im:
-                self.assertEqual(im.size, (32, 16))
-
     def test_pier_icon_uses_the_center_pillar(self):
         text = "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\nimage[ns][1]=p.2.2,0,0\n"
         self.assertEqual(ami_way.center_pillar(text), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.1.1,0,0\nimage[ns][1]=p.2.2,0,0\n")

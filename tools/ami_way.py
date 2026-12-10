@@ -45,7 +45,7 @@ NAME_RE = re.compile(r"^pak256_[a-z0-9_]+$")
 DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
 # way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
 KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": ("floor",),
+         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": (),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
          "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
@@ -112,7 +112,7 @@ def load_spec(path):
         die(f"{path}: dims はキーと値（m の数）の組")
     if kind in FIXED_BASES and spec["base"] != FIXED_BASES[kind]:
         die(f"{path}: {kind} の base は {FIXED_BASES[kind]} だけ")
-    # 省くと AMI の名前が黙って残るキーと、床の way を確かめた車庫
+    # 省くと AMI の名前が黙って残るキーと、描き方を確かめた車庫
     if kind == "depot" and spec["base"] not in DEPOT_BASES:
         die(f"{path}: depot の base は {'・'.join(DEPOT_BASES)} だけ")
     need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind in TUNNEL_KINDS else set())
@@ -224,13 +224,6 @@ def write_dat(ami, env, name, path):
     print(f"[ami_way] {os.path.relpath(out, ROOT)}", flush=True)
 
 
-def halve_sheet(dat, out):
-    """dat の隣のシートを半分の大きさにして out に書く（AMI の車庫の床は pak128 の大きさの way を読む）。"""
-    from PIL import Image
-    with Image.open(os.path.splitext(os.path.normpath(dat))[0] + ".png") as im:
-        im.convert("RGB").resize((im.width // 2, im.height // 2), Image.NEAREST).save(out)
-
-
 def icon_deps(name, found):
     """name のアイコンとカーソルを作るときに、絵を読むほかの物の名前（トンネルは中の way、架線は下に敷く道）。
     下に敷く道は、今の icons_config.json の範囲（under を持つ組が match だけの 2 件）で、AMI の icons_config.Config.resolve の
@@ -337,7 +330,6 @@ def done_state(name, found, commit):
     if isinstance(spec.get("dims"), str):  # way.json からの相対のファイルは、中身を比べる
         with open(os.path.join(folder, spec["dims"]), encoding="utf-8") as f:
             spec["dims"] = json.load(f)
-    floor = os.path.splitext(os.path.join(folder, spec["floor"]))[0] if spec.get("kind") == "depot" else None
     ways = way_files(path, spec) if spec.get("kind") in CROSSING_KINDS else []
     return {
         "spec": spec, "ami_commit": commit,
@@ -346,7 +338,6 @@ def done_state(name, found, commit):
                  for n, d, w in ways],
         # 絵を変える差し替えは pak256 の側の道具にもある
         "tools": {n: file_hash(os.path.join(HERE, n)) for n in TOOL_FILES},
-        "floor": floor and [file_hash(floor + ext) for ext in (".png", ".dat")],  # 車庫の床に使う線路
         "icons_from": [[file_hash(s + ext) for ext in (".png", ".dat")] for s in sources],  # アイコンの絵を読む物
         "sheet": file_hash(os.path.join(folder, name + ".png")),
     }
@@ -428,9 +419,6 @@ def render(ami, env, blender, name, found):
     os.makedirs(out)
     path = found[name]
     spec = load_spec(path)
-    depot = spec.get("kind") == "depot"
-    if depot:
-        halve_sheet(os.path.join(os.path.dirname(path), spec["floor"]), os.path.join(out, "floor_half.png"))
     if spec.get("kind") in CROSSING_KINDS:
         # AMI の踏切は src256/ の道のシートを下地に写す
         src = os.path.join(out, "src256")
@@ -465,8 +453,8 @@ def render(ami, env, blender, name, found):
 
 
 def render_order(names, found):
-    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）がある物、車庫と踏切（床・下地に使う道のシート）の順。"""
-    return sorted(names, key=lambda n: 2 if load_spec(found[n]).get("kind") in ("depot",) + CROSSING_KINDS
+    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）がある物、踏切（下地に使う道のシート）の順。"""
+    return sorted(names, key=lambda n: 2 if load_spec(found[n]).get("kind") in CROSSING_KINDS
                   else 1 if icon_deps(n, found) else 0)
 
 
