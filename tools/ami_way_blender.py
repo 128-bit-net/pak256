@@ -90,6 +90,41 @@ def track_weathering(setting):
     return skin
 
 
+def tram_weathering(setting):
+    """差し替え: 路面軌道の色と汚れの濃さ（way.json の weathering。#340）。どのキーも AMI の色に対する倍率で、1 が AMI のまま。
+    bed・edge・rail は床（T字のすき間埋めと、さびの帯の下地を含む）・縁の帯・レールの頭の明るさ、rust はさびの帯の寄せ具合の倍率。
+    色の作りは AMI の sheetlib/tram_parts.py と同じ。"""
+    if set(setting) - {"rust", "bed", "edge", "rail"} or any(
+            isinstance(k, bool) or not isinstance(k, (int, float)) or not 0 <= k <= 3 for k in setting.values()):
+        raise SystemExit(f"[ami_way] weathering の指定が違う: {setting}")
+    parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".tram_parts")
+    if parts is None or not hasattr(parts, "TRAM_WEAR"):
+        raise SystemExit("[ami_way] 路面軌道の weathering の差し替えが当たらない: sheetlib の tram_parts")
+
+    def times(color, k):
+        return tuple(min(1.0, x * k) for x in color)
+
+    def noise(part, lo, hi, scale):
+        return R.track_noise(f"pak256_tram_{part}", lo, hi, scale)
+
+    bed = setting.get("bed", 1)
+    skin = {}
+    if "bed" in setting:
+        stone = noise("bed", times(parts.TRAM_BED_LO, bed), times(parts.TRAM_BED_HI, bed), parts.TRAM_BED_GRAIN)
+        skin.update(tram_bed=stone, tram_gore=stone)
+    if "bed" in setting or "rust" in setting:
+        base = times(parts.TRAM_BED_RGB, bed)
+        for part, _, t in parts.TRAM_WEAR:
+            t = min(1.0, t * setting.get("rust", 1))
+            skin[part] = noise(part, R._mix(base, parts._RUST_LO, t), R._mix(base, parts._RUST_HI, t), 3.0)
+    if "edge" in setting:
+        skin["tram_edge"] = ("pak256_tram_edge", times(parts.TRAM_EDGE_RGB, setting["edge"])) + tuple(parts._M_TRAM_EDGE[2:])
+    if "rail" in setting:
+        head = ("pak256_tram_rail", times(parts._M_TRAM_RAIL[1], setting["rail"])) + tuple(parts._M_TRAM_RAIL[2:])
+        skin.update(railL=head, railR=head)
+    return skin
+
+
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
 # 道路の半幅だけは街どうしの道路の舗装の端 8.8 にする（追い越される車の外の端 8.73 が手前の絵に隠れないように。#438）
 TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8)}
@@ -801,6 +836,11 @@ def target(name):
     if kind == "tram":
         # 路面軌道は道路の路面と同じ高さに描くので、下げない（AMI の基準面のまま）
         copy_track_profile(name, SPEC["base"])["ex_switches"] = False
+        profile = R.TRACK_PROFILES[name]
+        if SPEC.get("weathering"):
+            # 路面軌道の雪の絵は夏と同じ（除雪された想定）ので、両方に同じ差し替えを重ねる
+            skin = tram_weathering(SPEC["weathering"])
+            profile.update(skin=dict(profile.get("skin") or {}, **skin), snow_skin=dict(profile.get("snow_skin") or {}, **skin))
         return lambda: R.track_sheet(name)
     if kind == "tram_catenary":
         wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")

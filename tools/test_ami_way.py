@@ -892,8 +892,8 @@ class HooksTest(unittest.TestCase):
                      "ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84 ",
                      "railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M",
                      # 線路の岸には線路の way の絵を写し、橋のレールは way の色（判断 217）。当たらなければ止める
-                     'check = drawbridge_track(way + ".png")', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\")\n            check()",
-                     'override(func, {"_bank": no_bank, "_road_cell": banks_only})', "(v[0], *parts._M_RAIL[1:])",
+                     'check = drawbridge_track(way + ".png", spec.get("weathering", {}).get("rail", 1.0))', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\")\n            check()",
+                     'override(func, {"_bank": no_bank, "_road_cell": banks_only})', "rail = (tuple(min(1.0, c * rail_k) for c in parts._M_RAIL[1]), *parts._M_RAIL[2:])", "(v[0], *rail)",
                      '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
             self.assertIn(line, hook)
 
