@@ -89,8 +89,9 @@ def load_spec(path):
     required, optional = {"base", "dat"} | set(KINDS[kind]), {"kind", "profile", "dims"}
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
-    if kind in ("road", "road_elevated", "road_bridge", "road_tunnel"):
-        optional.add("weathering")  # 舗装の肌・わだち・油の帯の入り切り（ami_way_blender.road_weathering。#340）
+    if kind in ("road", "road_elevated", "road_bridge", "road_tunnel", "track", "elevated", "bridge", "tunnel"):
+        # 路面の色と汚れ（ami_way_blender.road_weathering・track_weathering。道路と線路でキーが違う。#340）
+        optional.add("weathering")
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")

@@ -46,8 +46,48 @@ def track_profile(name, base_name=None, **extra):
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base}")
     profile = dict(R.TRACK_PROFILES[base], sheet=name, datums=lowered(), ex_switches=False)
     profile.update(extra, **SPEC.get("profile", {}))
+    if SPEC.get("weathering"):
+        profile["skin"] = dict(profile.get("skin") or {}, **track_weathering(SPEC["weathering"]))
     R.TRACK_PROFILES[name] = profile
     return profile
+
+
+def track_weathering(setting):
+    """差し替え: 線路の色と汚れの濃さ（way.json の weathering。#340）。どのキーも AMI の色に対する倍率で、1 が AMI のまま。
+    rust・oil は帯の色を道床の色から離す倍率、ballast・sleeper・rail は砕石・まくらぎ・レールの側面の色の明るさ。
+    夏の絵の材質だけを部品の名前で差し替える（雪の絵は snow_skin のまま）。色の作りは AMI の render.py と同じ。"""
+    if set(setting) - {"rust", "oil", "ballast", "sleeper", "rail"} or any(
+            isinstance(k, bool) or not isinstance(k, (int, float)) or not 0 <= k <= 3 for k in setting.values()):
+        raise SystemExit(f"[ami_way] weathering の指定が違う: {setting}")
+
+    def times(color, k):
+        return tuple(min(1.0, x * k) for x in color)
+
+    def noise(part, lo, hi, scale):
+        return R.track_noise(f"pak256_track_{part}", lo, hi, scale)
+
+    skin = {}
+    if "rust" in setting or "oil" in setting:
+        for part, _, (lo, hi), t, _ in R.TRACK_WEAR:
+            key = part.rstrip("01")
+            if key not in setting:
+                continue
+            t = render.WEAR_T.get(part, t)
+            away = render.WEAR_K[part] * setting[key]
+            skin[part] = noise(part, *(render._away(R._mix(R._BALLAST_RGB, c, t), away) for c in (lo, hi)), 3.0)
+    if "ballast" in setting:
+        stone = noise("ballast", *(times(render._stone(c), setting["ballast"])
+                                   for c in (render.BALLAST_STONE_LO, render.BALLAST_STONE_HI)), render.BALLAST_GRAIN)
+        skin.update(ballast=stone, ballast_fill=stone)
+    if "sleeper" in setting:
+        k = setting["sleeper"]
+        skin["sleeper"] = noise("sleeper", *(times(c, k) for c in render.SLEEPER_RGB), 5.0)
+        skin["sleeper_rust"] = noise("sleeper_rust", times(R._mix(R._SLEEPER_RGB, R._RUST_LO, 0.45), k),
+                                     times(R._mix(R._SLEEPER_RGB, R._RUST_HI, 0.30), k), 4.0)
+    if "rail" in setting:
+        side = ("pak256_rail_side", times(render.RAIL_SIDE_RGB, setting["rail"])) + tuple(render._rail_mat[2:])
+        skin.update(railL=side, railR=side)
+    return skin
 
 
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
