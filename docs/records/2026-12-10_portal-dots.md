@@ -23,7 +23,7 @@
 
 ### 本体の読み
 
-道のあるタイルの境で、絵を切り抜いて描き分けている（`boden/grund.cc` の `grund_t::display_obj_all` と `clip_way_background` の `add_poly_clip`）。西と南の線だけ x を 1 ずらす式があり、公開版 v64 と本家 125.0.1 のソースの両方にある。この式が抜けの元かは推定で、本体を直した版では確かめていない。
+道のあるタイルの境で、絵を切り抜いて描き分けている（`boden/grund.cc` の `grund_t::display_obj_all` と `clip_way_background` の `add_poly_clip`）。西と南の線だけ x を 1 ずらす式があり、読んだのは OTRP のソース（分岐の役割の作業の clone）で、本家 125.0.1 との突き合わせはしていない。この式が抜けの元かは推定で、本体を直した版では確かめていない。
 
 ## 直し
 
