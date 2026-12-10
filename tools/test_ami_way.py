@@ -261,6 +261,61 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("mono_gate_ends"), True, name)
                 self.assertEqual(profile.get("end_from_edge"), 0, name)  # 行き止まりの桁はタイルの端まで（直線と同じ両端の門）
 
+    def test_mouth_seam_is_on_the_tile_edge(self):
+        """坑口の境の帯は、手前の辺（w は右下、n は左下）の内外を各 x で 1 画素ずつ。"""
+        for face, past in (("w", lambda x, y: (x + 0.5 + 2 * (y + 0.5) - 896) / 2),
+                           ("n", lambda x, y: (2 * (y + 0.5) - x - 0.5 - 384) / 2)):
+            band = ami_way_hooks.mouth_seam(face)
+            # 隣のセルと重なる 384 列の全部で、内側と外側が 1 画素ずつ（実際に写るのは道の絵がある列だけ）
+            columns = {}
+            for x, y, _, _ in band:
+                columns.setdefault(x, []).append(past(x, y) > 0)
+            self.assertEqual(sorted(columns), list(range(128, 512) if face == "w" else range(384)), face)
+            self.assertTrue(all(sorted(v) == [False, True] for v in columns.values()), face)
+            self.assertTrue(all(-1 < past(x, y) <= 1 for x, y, _, _ in band), face)
+            _, ox, oy = ami_way_hooks.MOUTH_FACES[face]
+            self.assertTrue(all((x - wx, y - wy) == (ox, oy) for x, y, wx, wy in band), face)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_tunnel_mouth_edges_have_the_way(self):
+        """坑口の奥の絵の境の帯は、中の way の直線の絵と同じ（拡大表示の点線を覆う。#431）。"""
+        found = ami_way.specs()
+        checked = 0
+        for name, path in found.items():
+            if ami_way.load_spec(path).get("kind") not in ami_way.TUNNEL_KINDS:
+                continue
+            sheet = os.path.join(os.path.dirname(path), name + ".png")
+            with tempfile.TemporaryDirectory() as tmp:
+                copy = os.path.join(tmp, name + ".png")
+                with Image.open(sheet) as im:
+                    before = im.convert("RGB")
+                before.save(copy)
+                ami_way.extend_mouths(copy, name, found)
+                with Image.open(copy) as im:
+                    self.assertEqual(im.convert("RGB").tobytes(), before.tobytes(), name)
+            # extend_mouths を通さず、口の向き × 季節ごとに道のシートと直に比べる
+            way = ami_way.load_spec(path)["dat"]["way"]
+            folder = os.path.dirname(found[way])
+            with Image.open(os.path.join(folder, way + ".png")) as im:
+                source = im.convert("RGB")
+            tunnel_dat = os.path.join(os.path.dirname(path), name + ".dat")
+            for face, direction in (("w", "ew"), ("n", "ns")):
+                for season in (0, 1):
+                    row, col = ami_way.dat_cell(tunnel_dat, f"backimage[{face}][{season}]")
+                    way_row, way_col = ami_way.dat_cell(os.path.join(folder, way + ".dat"), f"image[{direction}][{season}]")
+                    sides = set()
+                    for x, y, wx, wy in ami_way_hooks.mouth_seam(face):
+                        color = source.getpixel((way_col * ami_way.CELL_SIZE + wx, way_row * ami_way.CELL_SIZE + wy))
+                        if color == (231, 255, 255):
+                            continue
+                        self.assertEqual(before.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y)), color,
+                                         (name, face, season, x, y))
+                        u, v = x + 0.5, y + 0.5
+                        sides.add((u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0)
+                    self.assertEqual(sides, {False, True}, (name, face, season))
+            checked += 1
+        self.assertEqual(checked, 3)
+
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
         """高架のモノレールの曲がり sw の門の梁の上面が、雪の絵（6 行 0 列）では白く、夏の絵（2 行 0 列）では灰色。"""
@@ -565,7 +620,8 @@ class HooksTest(unittest.TestCase):
 
     def test_tunnel_snow_is_only_on_the_roof(self):
         """コミットした坑口のシート（pak256 #445、判断 215）: 雪の行（2・3）が夏の行（0・1）と違うのは屋根だけで、
-        口の中の道は夏のまま。屋根はセルの上半分（y 258 まで）にあり、道の雪は y 297〜320 まで出ていた。"""
+        口の中の道は夏のまま。屋根はセルの上半分（y 258 まで）にあり、道の雪は y 297〜320 まで出ていた。
+        手前を向く口の奥の絵（0 行の 2・5 列）の境の帯だけは、隣の道の季節の絵（#431）なので比べない。"""
         from PIL import Image, ImageChops
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel"):
@@ -574,7 +630,11 @@ class HooksTest(unittest.TestCase):
                 for row in (0, 1):
                     for col in (2, 3, 4, 5):
                         summer, snow = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)) for r in (row, row + 2))
-                        box = ImageChops.difference(summer, snow).getbbox()
+                        diff = ImageChops.difference(summer, snow)
+                        face = {2: "n", 5: "w"}.get(col) if row == 0 else None
+                        for x, y, _, _ in ami_way_hooks.mouth_seam(face) if face else ():
+                            diff.putpixel((x, y), (0, 0, 0))
+                        box = diff.getbbox()
                         self.assertIsNotNone(box, f"{name} {row} 行 {col} 列に屋根の雪が無い")
                         self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
                         self.assertGreater(sum(snow.getpixel((256, 192))), 580, f"{name} {row} 行 {col} 列の屋根が白くない")
@@ -615,6 +675,45 @@ class HooksTest(unittest.TestCase):
                      "override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})",
                      'check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])\n'):
             self.assertIn(line, hook)
+
+    def test_drawbridge_values_match_the_standard(self):
+        """跳ね橋の床・欄干・まくらぎ（site/spec/canal-monorail-depot.md の「踏切」。#438）。変えるときは規格の表も直す。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            hook = f.read()
+        for line in ("ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4 ",
+                     "ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84 ",
+                     "railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M",
+                     # 線路の岸には線路の way の絵を写し、橋のレールは way の色（判断 217）。当たらなければ止める
+                     'check = drawbridge_track(way + ".png")', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\")\n            check()",
+                     'override(func, {"_bank": no_bank, "_road_cell": banks_only})', "(v[0], *parts._M_RAIL[1:])",
+                     '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
+            self.assertIn(line, hook)
+
+    def test_rail_drawbridge_track_has_no_gap_to_the_banks(self):
+        """コミットした線路の跳ね橋のシート: 開いた絵の線路の帯は、橋の床から岸まで運河の絵が覗かない（#438）。"""
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sheets = []
+        for parts in (("crossing", "pak256_crossing_rail_canal"), ("canal", "pak256_canal")):
+            with Image.open(os.path.join(root, "infra", *parts, parts[1] + ".png")) as im:
+                sheets.append(im.convert("RGB"))
+        bridge, canal = sheets
+        # 夏と雪の (跳ね橋の行, 運河の行)、南北と東西の (跳ね橋の列, 運河の列, 画面の傾き)
+        for row, canal_row in ((0, 0), (2, 4)):
+            for col, canal_col, slope in ((0, 3, -1), (2, 2, 1)):
+                seen = []
+                # 画面の画素の中心を、線路に沿う向き along と横切る向き across に直す（式は drawbridge_track と同じ。床は 3px 下）
+                for px in range(128, 384):
+                    for py in range(180, 340):
+                        x, y = (px + 0.5 - 256) / 12.8, (py + 0.5 - 256) / 6.4
+                        along, across = (x + slope * y) / 2, (x - slope * y) / 2
+                        if abs(across) > 0.5 or not 3.2 <= abs(along) <= 4.4:
+                            continue
+                        pixel = bridge.getpixel((col * 512 + px, row * 512 + py))
+                        # 水の画素（青い）だけを見る。雪の岸は白どうしがたまたま一致する
+                        if pixel[2] - pixel[0] > 30 and pixel == canal.getpixel((canal_col * 512 + px, canal_row * 512 + py)):
+                            seen.append((px, py))
+                self.assertEqual(seen, [], f"{row} 行 {col} 列")
 
     def test_crossing_takes_the_dims_of_both_ways(self):
         with tempfile.TemporaryDirectory() as root:
@@ -745,7 +844,7 @@ class HooksTest(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "tools", "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (7.5, 5.8)}'):
+        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (8.8, 5.8)}'):
             self.assertIn(line, text)
         clear = (231, 255, 255)
         with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
@@ -755,6 +854,10 @@ class HooksTest(unittest.TestCase):
                 self.assertEqual(at(1, col, jamb), clear, col)
                 self.assertNotEqual(at(0, col, jamb), clear, col)
                 self.assertGreater(sum(at(0, col, wall)), 270, col)
+            # 通る空間の半幅 8.8（#438）で手前の絵から抜ける所。7.5 の絵に戻ると透明でない
+            for col, widened in ((2, (149, 237)), (5, (367, 237))):
+                for row in (1, 3):
+                    self.assertEqual(at(row, col, widened), clear, f"{row} 行 {col} 列")
             for col in (2, 3, 4, 5):
                 front, back = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)).tobytes() for r in (1, 0))
                 lost = sum(front[i:i + 3] != bytes(clear) and back[i:i + 3] == bytes(clear) for i in range(0, len(front), 3))
@@ -998,6 +1101,18 @@ class RenderTest(IconFixture):
         self.assertEqual(cmd[-2:], ["--", "pak256_road_x"])
         self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "old.txt")))  # 前の描き出しは消す
         self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "floor_half.png")))
+
+    def test_tunnel_mouths_are_extended_after_the_icons(self):
+        folder = self.thing("pak256_rail_tunnel_x", {"kind": "tunnel"})
+
+        def extend(stage, name, found):
+            self.calls.append(("extend", name, self.read(stage)))
+
+        with mock.patch.object(ami_way, "extend_mouths", extend):
+            self.render("pak256_rail_tunnel_x")
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "extend"])
+        self.assertEqual(self.calls[2][2], b"iconed")  # カーソルは写す前の口から描く
+        self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
 
     def test_no_icons_for_the_trial_road(self):
         folder = self.thing("pak256_road_trial", {"kind": "road"})

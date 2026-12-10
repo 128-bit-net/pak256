@@ -154,6 +154,28 @@ def scale_height(shape, z0, factor):
     return wrapped
 
 
+# 坑口の手前を向く口（dat の backimage の向き）→ (その口の外の直線の way の向き, 隣のタイルの画面のずれ x, y)。
+# 開口が奥を向く e・s の口は、道が躯体の屋根に隠れるので描き足さない
+MOUTH_FACES = {"w": ("ew", 128, 64), "n": ("ns", -128, 64)}
+
+
+def mouth_seam(face, cell=512):
+    """坑口の奥の絵（backimage）で、隣のタイルとの境の帯の画素を (x, y, 隣の way の絵の x, y) で返す（pak256 #431）。
+    本体は拡大表示のとき、境で道の絵を切り抜くと 1px おきに画素が抜ける。帯は境の線の内外を、各 x で 1 画素ずつ。
+    境の線は、512 のセルに 256px のタイルを (-128, -64) で置いたときの菱形の手前の辺（w は右下の x+2y=896、n は左下の 2y-x=384）。
+    隣の way の絵は、タイル 1 つぶん（横 128、縦 64）ずらして重ねる。"""
+    _, ox, oy = MOUTH_FACES[face]
+    out = []
+    for y in range(cell):
+        for x in range(cell):
+            u, v = x + 0.5, y + 0.5
+            past = (u + 2 * v - 896) / 2 if face == "w" else (2 * v - u - 384) / 2  # 境の線から外へ何行か
+            wx, wy = x - ox, y - oy
+            if -1 < past <= 1 and 0 <= wx < cell and 0 <= wy < cell:
+                out.append((x, y, wx, wy))
+    return out
+
+
 def to_ami_units(shift, unit_m):
     """way.json の pole_shift（m。数か、軸ごとの {"x": …, "y": …}）を AMI の単位（1 単位が unit_m m）にする。形は変えない。"""
     return {k: v / unit_m for k, v in shift.items()} if isinstance(shift, dict) else shift / unit_m

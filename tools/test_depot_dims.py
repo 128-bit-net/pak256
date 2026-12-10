@@ -1,5 +1,6 @@
 """車庫の入口の寸法の検査: 車庫の描き方が読む dims の depot.<種類>.door_w・door_h と、坑口を通る車両の空間
 （ami_way_blender.py の TUNNEL_CLEARANCE）が、規格の表と同じこと（#430・#437）。
+道路の坑口の半幅だけは、街どうしの道路の舗装の端（road.paved_half）と同じこと（#438）。
 規格は site/spec/canal-monorail-depot.md の「入口」の表（半幅と高さ）。dims の door_w は全幅。
 値が無いと AMI の既定の寸法で黙って描かれる（#422）ので、無いときも失敗にする。
 見るのは入口だけ。壁の厚み・外壁の位置は、規格が AMI の既定と同じと決めていて dims に書かないので対象外。
@@ -98,6 +99,10 @@ class TestDepotDims(unittest.TestCase):
     def test_tunnel_clearance_matches_spec_table(self):
         with open(SPEC_PAGE, encoding="utf-8") as f:
             table = entrance_table(f.read())
+        # 道路の坑口だけは車庫の入口より広く、街どうしの道路の舗装の端まで（#438。規格の「入口」の表の下）
+        inter = ami_way.specs()["pak256_road_inter"]
+        paved_half = ami_way_hooks.dims_of(ami_way.load_spec(inter), inter)["road.paved_half"]
+        table["road"] = (paved_half * 2, table["road"][1])
         with open(BLENDER_SCRIPT, encoding="utf-8") as f:
             self.assertEqual(tunnel_errors(table, tunnel_clearance(f.read())), [])
 
