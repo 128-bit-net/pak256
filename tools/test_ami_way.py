@@ -843,7 +843,10 @@ class HooksTest(unittest.TestCase):
         for line in ('"_ASSEMBLIES": ami_way_hooks.right_hand}', 'check = trim_deck(', '        check()\n',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
                      'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
-                     'v.co[axis] = max(shift - half, min(shift + half, v.co[axis]))'):
+                     'v.co[axis] = max(lo, min(hi, v.co[axis]))',
+                     # 手前の端だけを道路の絵の下げ幅の分伸ばす（#467）
+                     'R.Datum(scope["ROAD_CY"] - scope["GROUND_CY"], 0)', 'if 0.0 in offsets:',
+                     'lo, hi = shift - half + min(near, 0.0), shift + half + max(near, 0.0)'):
             self.assertIn(line, text)
 
     def test_crossing_posts_move_to_the_right_side(self):
