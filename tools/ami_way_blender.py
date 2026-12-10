@@ -150,6 +150,15 @@ def canal_weathering(setting):
             override(R.canal_sheet, {constant: lambda v: darker(key, scope[lo], scope[hi], scale, rough, setting[key])})
 
 
+def crossing_weathering(func, setting, keys):
+    """差し替え: 踏切の部品の色（way.json の weathering。#340）。keys は {キー: (部品の定数, …)}。どのキーも AMI の色に対する倍率で、
+    雪の材質は変えない。材質の名前は AMI の物と分ける。"""
+    weathering_factors(setting, keys)
+    for key, k in setting.items():
+        override(func, {constant: lambda v, k=k: (f"pak256_{v[0]}", tuple(min(1.0, x * k) for x in v[1]), *v[2:])
+                        for constant in keys[key]})
+
+
 def monorail_weathering(profile, setting):
     """差し替え: モノレールのコンクリートの色（way.json の weathering。#340）。beam は桁（走行面を含む）、pier は高架の柱の明るさの倍率。
     雪の走行面の色は変えない（門型の雪の材質は、側面が夏の柱と同じ色になるように作り直される）。"""
@@ -835,8 +844,12 @@ def target(name):
     """name のシートを描く関数。"""
     kind = SPEC.get("kind", "road")
     if kind == "crossing":
+        if SPEC.get("weathering"):
+            crossing_weathering(R.crossing_sheet, SPEC["weathering"], {"panel": ("_M_PANEL",)})
         return crossing(name)
     if kind == "canal_crossing":
+        if SPEC.get("weathering"):
+            crossing_weathering(R.canal_crossing_sheet, SPEC["weathering"], {"railing": ("_M_RAILING",), "deck": ("_M_DECK",)})
         return canal_crossing(name)
     if kind == "road":
         road_profile(name)

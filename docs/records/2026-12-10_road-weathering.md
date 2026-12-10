@@ -147,3 +147,20 @@ c（`{"bed": 0.65, "edge": 0.7}`）に決まった（判断 254、2026-12-10）�
 高架の門型の柱は、雪の絵では別の材質（夏の柱の写し）なので、はじめは雪だけ暗くならなかった。写しの元を差し替えて直した。
 
 変更前・変更後・AMI（3 倍に拡大）: [温暖](2026-12-10_road-weathering-screens/cm_after_warm.png)・[雪](2026-12-10_road-weathering-screens/cm_after_snow.png)。坑口と跳ね橋の描き直し後の絵は、ゲームの中では撮っていない。
+
+## 踏切の 1 回目
+
+踏切の道と線路の色は、それぞれの道の絵に合わせて描き直し済み。残るのは踏切だけの部品で、`way.json` の `weathering` を `crossing`（`panel`: 踏板）と `canal_crossing`（`railing`: 欄干、`deck`: 線路の床の板）に足して試した。雪の踏板は変えない。
+
+| 版 | 踏切（道路と線路） | 運河の跳ね橋 |
+|---|---|---|
+| b | `{"panel": 0.7}` | 欄干 0.8、線路の床 0.85 |
+| c | `{"panel": 0.5}` | 欄干 0.65、線路の床 0.7 |
+
+見本（6 倍に拡大。左上が今のまま、右下が AMI）:
+
+- 踏切: [温暖](2026-12-10_road-weathering-screens/level_trial_warm.png)・[雪](2026-12-10_road-weathering-screens/level_trial_snow.png)
+- 線路の跳ね橋: [温暖](2026-12-10_road-weathering-screens/lift_rail_trial_warm.png)・[雪](2026-12-10_road-weathering-screens/lift_rail_trial_snow.png)
+- 道路の跳ね橋: [温暖](2026-12-10_road-weathering-screens/lift_road_trial_warm.png)・[雪](2026-12-10_road-weathering-screens/lift_road_trial_snow.png)
+
+おすすめは踏切が c（濃くした路面になじみ、レールの線は読める。b は今との差が小さい）、跳ね橋が b（c は欄干がくすんで水面に沈む）。踏切の閉じた絵（遮断かんを下ろした状態）と車両を置いた所は確かめていない。
