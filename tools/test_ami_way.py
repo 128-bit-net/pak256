@@ -777,23 +777,41 @@ class HooksTest(unittest.TestCase):
                 self.assertAlmostEqual(wall / face, 0.61, delta=0.05, msg=f"{name} {row} 行の穴の中の壁")
                 self.assertLess(floor, 120, f"{name} {row} 行の穴の中の床")
 
+    def test_road_tunnel_inside_is_darker_than_face(self):
+        """コミットした道路の口 x でも、穴の中の壁が口の面の約 0.6 倍（pak256 #465、判断 235）。直す前は 1.00。"""
+        import statistics
+
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+        def median(im, row, xs, ys):
+            return statistics.median(sum(im.getpixel((5 * 512 + x, row * 512 + y))) / 3 for x in xs for y in ys)
+
+        with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
+            sheet = im.convert("RGB")
+        for row in (0, 2):
+            face = median(sheet, row + 1, range(336, 345), range(222, 229))  # 手前の絵の、口の面
+            wall = median(sheet, row, range(356, 368), range(236, 250))
+            self.assertAlmostEqual(wall / face, 0.61, delta=0.05, msg=f"道路の口 {row} 行の穴の中の壁")
+
     def test_tunnel_mouth_walls_hook_is_wired(self):
         """坑口の暗い壁を外す差し替えが、道路と線路・モノレールの両方の口の描画に当たる（pak256 #457）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
         for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())',
-                     'road_profile=profile, **tunnel_split(kind)), check(), walls())',
+                     'road_profile=profile, **tunnel_split(kind)), check(), walls(),',
                      'dark.visible_camera = False', 'if len(hits) != 4:'):
             self.assertIn(line, text)
 
     def test_tunnel_inside_hook_is_wired(self):
-        """口 x の穴の中を暗くする差し替えが、線路・モノレールの口の描画に当たる。道路の口には当てない（pak256 #465）。"""
+        """口 x の穴の中を暗くする差し替えが、線路・モノレールと道路の口の描画に当たる（pak256 #465）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
+        self.assertEqual(text.count("inside = tunnel_inside(road=True)\n"), 1)
         for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())', 'if "_w_" in cell:',
-                     'if not (len(walls) == 2 and len(floors) == 2):'):
+                     'if not (len(walls) == 2 and len(floors) == (0 if road else 2)):'):
             self.assertIn(line, text)
 
     def test_tunnel_is_split_by_ami(self):
@@ -1012,7 +1030,8 @@ class HooksTest(unittest.TestCase):
             for col, jamb, wall in ((2, (139, 243), (150, 245)), (5, (357, 243), (361, 243))):
                 self.assertEqual(at(1, col, jamb), clear, col)
                 self.assertNotEqual(at(0, col, jamb), clear, col)
-                self.assertGreater(sum(at(0, col, wall)), 270, col)
+                # 暗い三角（明るさ約 27）でないこと。口 x（5 列）の壁は面の約 0.6 倍の約 67 に暗くしてある（#465）
+                self.assertGreater(sum(at(0, col, wall)), 150, col)
             # 通る空間の半幅 8.8（#438）で手前の絵から抜ける所。7.5 の絵に戻ると透明でない
             for col, widened in ((2, (149, 237)), (5, (367, 237))):
                 for row in (1, 3):
@@ -1105,7 +1124,7 @@ class DiagonalPoleTest(unittest.TestCase):
             text = f.read()
         self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
         for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())',
-                     'road_profile=profile, **tunnel_split(kind)), check(), walls())',
+                     'road_profile=profile, **tunnel_split(kind)), check(), walls(),',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
                      'if not (roads and roofs):'):
             self.assertIn(line, text)

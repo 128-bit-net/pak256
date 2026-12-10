@@ -170,15 +170,17 @@ def tunnel_mouth_walls():
 TUNNEL_INSIDE_LIGHT = 0.36
 
 
-def tunnel_inside():
+def tunnel_inside(road=False):
     """差し替え: 口 x の穴の中（躯体の内側の壁と、穴の幅の床）を暗くする（pak256 #465）。内側の壁の影は口の面とほぼ同じ明るさで、
     穴の右の柱と上の縁が見えず、手前の地面（草）が穴の中にかぶって見えた。穴の幅の外の床（口の下の端の 1 列）と、way の絵は
-    変えない。返す関数は、描いた後に呼んで、差し替えが躯体と床 × 夏・雪に当たったことを確かめる。"""
+    変えない。道路の口（road）は穴の半幅が違い、床の板は無い（舗装が床）ので、壁だけを暗くする。返す関数は、描いた後に呼んで、
+    差し替えが躯体（と、道路でなければ床）× 夏・雪に当たったことを確かめる。"""
     import bmesh
     import bpy
     from mathutils import Vector
     scope = R.tunnel_sheet.__globals__
-    render_cell, bore_w = scope["render_cell"], scope["TUNNEL_BORE"][0]
+    render_cell = scope["render_cell"]
+    bore_w = scope["TUNNEL_EXPWY_BORE"] if road else scope["TUNNEL_BORE"][0]
     # 床は穴より約 1 画素ぶん広く暗くする。穴の幅ちょうどだと、壁の下の端の半透明の画素に穴の外の明るい床が残り、斜めの線になる
     floor_w = bore_w + 0.1
     walls, floors = set(), set()
@@ -241,7 +243,7 @@ def tunnel_inside():
     scope["render_cell"] = inside
 
     def check():
-        if not (len(walls) == 2 and len(floors) == 2):
+        if not (len(walls) == 2 and len(floors) == (0 if road else 2)):
             raise SystemExit("[ami_way] 口の穴の中を暗くする差し替えが当たらない（AMI の tunnel_sheet の形か呼び方が変わった）: "
                              f"壁 {sorted(walls)}・床 {sorted(floors)}")
 
@@ -645,7 +647,9 @@ def target(name):
         profile = road_profile(name)
         check = tunnel_snow()
         walls = tunnel_mouth_walls()
-        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check(), walls())
+        inside = tunnel_inside(road=True)
+        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check(), walls(),
+                        inside())
     if kind == "road_pier":
         # AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置・持ち分で、柱の太さだけ替える
         across = SPEC["pier_box"][0]
