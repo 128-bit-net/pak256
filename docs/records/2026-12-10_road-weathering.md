@@ -182,3 +182,18 @@ main の色でも、AMI のような通しの明るい 2 本には見えない�
 ### 踏板の版の決定と本番
 
 踏板は c（×0.5。判断 257）に決まった。踏切 2 つ（街の道路・街どうしの道路と線路）の `way.json` に `{"panel": 0.5}` を入れて描き直し、温暖で撮って確かめた。雪の踏板は変えていない。跳ね橋の版は決まっていない。
+
+### 跳ね橋の版の決定と本番
+
+跳ね橋は b（欄干 ×0.8・線路の床 ×0.85。判断 258）、線路の跳ね橋のレールは上面だけ明るくする（判断 259）に決まった。上面の倍率は 1.5・1.9・2.3 を描いて撮り比べ、1.9 にした（`way.json` の `rail_top`）。雪の絵は倍率で変わらない。地上の線路と寸法は変えていない。描き直した跳ね橋 3 つと、線路・モノレール・道路の坑口は、ゲームで撮って確かめた。
+
+## 変更前・変更後・AMI の見本
+
+街の道路（[温暖](2026-12-10_road-weathering-screens/pr_city_warm.png)・[雪](2026-12-10_road-weathering-screens/pr_city_snow.png)）・街どうしの道路（[温暖](2026-12-10_road-weathering-screens/pr_inter_warm.png)・[雪](2026-12-10_road-weathering-screens/pr_inter_snow.png)）・線路（[温暖](2026-12-10_road-weathering-screens/pr_rail_warm.png)・[雪](2026-12-10_road-weathering-screens/pr_rail_snow.png)）・路面軌道（[温暖](2026-12-10_road-weathering-screens/pr_tram_warm.png)・[雪](2026-12-10_road-weathering-screens/pr_tram_snow.png)）・運河（[温暖](2026-12-10_road-weathering-screens/pr_canal_warm.png)・[雪](2026-12-10_road-weathering-screens/pr_canal_snow.png)）・モノレール（[温暖](2026-12-10_road-weathering-screens/pr_mono_warm.png)・[雪](2026-12-10_road-weathering-screens/pr_mono_snow.png)）・[踏切](2026-12-10_road-weathering-screens/pr_crossing.png)・[跳ね橋](2026-12-10_road-weathering-screens/pr_drawbridge.png)・[橋のレールの拡大](2026-12-10_road-weathering-screens/pr_deck_rail.png)。
+
+## 確かめていないこと
+
+- 高架・橋・坑口を AMI と並べた比較（地上の道と、踏切・跳ね橋だけを並べた）。
+- 坂、駅・停留所、行き止まり、車両を置いた所。
+- 踏切の遮断かんを下ろした状態、跳ね橋の開いた状態。
+- 描き直した後の高架・橋・坑口の雪の絵の一部（版を選ぶときと坑口の撮影で見た範囲を除く）。
