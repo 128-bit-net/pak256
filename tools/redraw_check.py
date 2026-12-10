@@ -245,6 +245,15 @@ def render_infra(root, names):
     return subprocess.run(cmd, cwd=root).returncode
 
 
+def read_mark(path):
+    """描き終えた印の中身。読めなければ None。"""
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
 def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra):
     """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。"""
     import ami_way  # --infra のときだけ要る
@@ -268,8 +277,8 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
                 if os.path.isfile(ami_way.done_path(name)):
                     os.remove(ami_way.done_path(name))
         commit = fetch_ami.read_env(os.path.join(infra, "ami.env")).get("AMI_COMMIT", "")
-        # 飛ばす数は描く前に数える（描いた後は全部に印が付く）
-        skipped = sum(ami_way.is_done(n, found, commit) for n in picked)
+        # 描き終えている物と印の中身は描く前に取る（描いた後は全部に印が付く）
+        done = {n: read_mark(ami_way.done_path(n)) for n in picked if ami_way.is_done(n, found, commit)}
     except (SystemExit, OSError, ValueError) as e:  # 読めない way.json や kind
         print(f"[redraw] 流せない: {e}")
         return 2
@@ -284,12 +293,17 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
         print("[redraw] 流す前から変更のあるファイルがある（流した後も違えば、下の差に出る）:")
         for status, path in before:
             print(f"    {status} {path}")
-    print(f"[redraw] infra/ の {len(picked)} 個: 描く {len(picked) - skipped} 個・描き終えていて飛ばす {skipped} 個", flush=True)
+    note = "（読む物が描き直されて変われば、飛ばす物も描く）" if done else ""
+    print(f"[redraw] infra/ の {len(picked)} 個: 描く {len(picked) - len(done)} 個・描き終えていて飛ばす {len(done)} 個{note}", flush=True)
     start = time.monotonic()
     code = render(root, picked)
     print(f"[redraw] {time.monotonic() - start:.1f} 秒で流した")
     failure = f"描画が失敗した（終了コード {code}）。直して、--force を外して流すと続きから描く" if code else None
     result = report(root, changes(root, dirs, inputs), content_only, failure)
+    # 描き直した物は印の中身が変わる。読む物の絵が変わると、描き終えていた物も ami_way.py が描き直す
+    skipped = sum(read_mark(ami_way.done_path(n)) == mark for n, mark in done.items())
+    if skipped < len(done):
+        print(f"[redraw] 描き終えていた {len(done) - skipped} 個は、読む物が変わったので描き直した")
     if skipped:
         print(f"[redraw] {skipped} 個のシートは今回描き直していない（描き直すには --force）")
     return result

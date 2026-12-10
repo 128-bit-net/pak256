@@ -547,6 +547,21 @@ class ResumeTest(unittest.TestCase):
             ami_way.run("render", ["pak256_a"], self.found, "1" * 40, lambda n: None, draw, force=True)
             self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
 
+    def test_child_env_change_draws_again(self):
+        """描画の環境を決める build_ami256.child_env と SCRUB が変われば、描き直す（#469）。"""
+        self.go(["pak256_a"])
+        self.assertEqual(self.go(["pak256_a"]), [])
+        scrub = ami_way.build_ami256.SCRUB + ("SHEET_X",)
+        with mock.patch.object(ami_way.build_ami256, "SCRUB", scrub):
+            self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+        self.go(["pak256_a"])
+
+        def other_env(blender):
+            return {"SHEET_PAK_SIZE": "128"}
+
+        with mock.patch.object(ami_way.build_ami256, "child_env", other_env):
+            self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
+
     def test_stopped_force_continues_without_force(self):
         self.go()
         with self.assertRaises(KeyboardInterrupt):

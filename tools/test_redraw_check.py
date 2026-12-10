@@ -427,6 +427,32 @@ class InfraTest(TempRepo):
         code, out = self.run_infra()
         self.assertEqual(code, 0, out)
 
+    def test_redrawn_because_a_source_changed_is_not_counted_as_skipped(self):
+        """描き終えていた物も、読む物の絵が変われば ami_way.py が描き直すので、「描き直していない」に数えない（#469）。"""
+        tunnel = "infra/rail/pak256_t"
+        self.put(f"{tunnel}/way.json", '{"kind": "tunnel", "drop": 1, "base": "x", "dat": '
+                 '{"intro_year": 1, "topspeed": 1, "cost": 1, "maintenance": 1, "way": "pak256_b"}}')
+        self.put(f"{self.B}/pak256_b.png", "sheet")
+        self.put(f"{tunnel}/pak256_t.png", "sheet")
+        self.commit()
+        found = ami_way.specs(os.path.join(self.root, "infra"))
+        ami_way.mark_done("pak256_t", found["pak256_t"], ami_way.done_state("pak256_t", found, "0" * 40))
+
+        def render(root, names):
+            def draw(name):
+                self.drawn.append(name)
+                self.put(os.path.relpath(os.path.dirname(found[name]), root) + f"/{name}.png", "new")
+
+            ami_way.run("render", names, found, "0" * 40, lambda n: None, draw)
+            return 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            R.check_infra(self.root, kind="track,tunnel", render=render)
+        self.assertEqual(self.drawn, ["pak256_b", "pak256_t"], out.getvalue())
+        self.assertNotIn("描き直していない", out.getvalue())
+        self.assertIn("描き終えていた 1 個は、読む物が変わったので描き直した", out.getvalue())
+
     def test_render_failure_fails(self):
         code, out = self.run_infra(code=1)
         self.assertEqual(code, 1, out)
