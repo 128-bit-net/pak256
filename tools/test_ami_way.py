@@ -763,10 +763,10 @@ class DiagonalPoleTest(unittest.TestCase):
         """線路の橋脚の梁は、斜め（diag_・close）だけ長さを縮め、柱の太さは変えない（#434）。"""
         calls = []
         wrapped, hits = ami_way_hooks.narrow_diag_pier_cap(lambda *a: calls.append(a), 0.5)
-        for name in ("ns", "diag_sw", "close1"):
+        for name in ("ns", "ew", "up12", "nsew", "diag_sw", "close1"):
             wrapped("c", "d", 1.0, 2.4, 10, None, name, None)
-        self.assertEqual([c[2] for c in calls], [1.0, 0.5, 0.5])
-        self.assertEqual([c[3] for c in calls], [2.4, 2.4, 2.4])
+        self.assertEqual([c[2] for c in calls], [1.0, 1.0, 1.0, 1.0, 0.5, 0.5])
+        self.assertEqual([c[3] for c in calls], [2.4] * 6)
         self.assertEqual(hits, {"diag_sw", "close1"})
 
     def test_rail_diagonal_stays_even_when_the_shifted_point_is_on_a_path(self):
