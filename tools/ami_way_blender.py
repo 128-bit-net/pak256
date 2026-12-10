@@ -396,6 +396,7 @@ SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.35, "LAMP_GAP": 0.51, "LAMP_SIZE": 0.32}  
 SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}  # 灯の後ろの板、遮断機の箱
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4  # 道路は街の道路の縁石の外の端（街どうしの舗装の端 8.8 の外）
 ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84  # 床の面から。線路は床がレールの頭の約 0.74 下なので、頭から 1.1（#438）
+PANEL_SKIN = 0.0005  # 踏切の踏板に残す厚み（描く単位 = 約 1mm）。0 だと上下の面が重なる。画面では見えない
 DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
 # 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
 # (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
@@ -422,28 +423,46 @@ def crossing(name):
 
 def trim_deck(half_m):
     """差し替え: 踏板とレールの頭・溝を作る _deck。AMI はタイルの端から端まで敷くので、道路の外の草の上に板が出る。
-    線路の向きの長さを道路の舗装の端（half_m）までにする。外は下の線路の way の絵が見える。返す関数は当たったことを確かめる。"""
+    線路の向きの長さを道路の舗装の端（half_m）までにする。外は下の線路の way の絵が見える。
+    踏板は上の面だけにして側面を描かない（#447）。AMI の踏板は下の端が地面より下の固定の値で、pak256 はレールを下げるので、
+    路面より下の側面が道路の絵の上に描かれる。返す関数は当たったことを確かめる。"""
     scope = R.crossing_sheet.__globals__
     deck = scope["_deck"]
-    done = []
+    done, flat, shifted = [], [], []
     half = half_m / UNIT_M
 
     def trimmed(track_path, *args):
         obs = deck(track_path, *args)
+        for ob in obs:
+            if ob.name.startswith("crossing_panel"):
+                top = max(v.co.z for v in ob.data.vertices)
+                for v in ob.data.vertices:
+                    v.co.z = max(v.co.z, top - PANEL_SKIN)
+                flat.append(1)
         xs = [v.co.x for ob in obs for v in ob.data.vertices]
         ys = [v.co.y for ob in obs for v in ob.data.vertices]
         axis = 0 if max(xs) - min(xs) > max(ys) - min(ys) else 1
+        # _deck はレールの基準面を画面で下げる分、形を地面の上で手前へ動かす。切る範囲も同じだけ動かさないと、
+        # 手前の端が舗装の端に届かず（隣のタイルの線路と途切れる）、奥の端がはみ出る（#447）
+        move = scope["datum_move"](args[1]["rail"])
+        shift = move[axis] if move is not None else 0.0
         for ob in obs:
             for v in ob.data.vertices:
-                v.co[axis] = max(-half, min(half, v.co[axis]))
+                v.co[axis] = max(shift - half, min(shift + half, v.co[axis]))
+        shifted.append(shift)
         done.append(axis)
         return obs
 
     scope["_deck"] = trimmed
 
     def check():
+        print("[ami_way] 踏板を切る範囲の手前へのずれ（描く単位）:", sorted(set(shifted)))
         if set(done) != {0, 1}:
             raise SystemExit("[ami_way] 踏板を道路の幅で切る差し替えが当たらない")
+        if 0.0 in shifted:
+            raise SystemExit("[ami_way] 踏板を切る範囲が手前へずれていない（線路との間が切れる）")
+        if len(flat) != len(done):
+            raise SystemExit("[ami_way] 踏板の側面を描かない差し替えが当たらない（AMI の踏板の部品の名前が変わった）")
 
     return check
 
