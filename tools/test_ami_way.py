@@ -761,8 +761,18 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"])), check(), walls())', 'road_profile=profile, **tunnel_split(kind)), check(), walls())',
+        for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())',
+                     'road_profile=profile, **tunnel_split(kind)), check(), walls())',
                      'dark.visible_camera = False', 'if len(hits) != 4:'):
+            self.assertIn(line, text)
+
+    def test_tunnel_inside_hook_is_wired(self):
+        """口 x の穴の中を暗くする差し替えが、線路・モノレールの口の描画に当たる。道路の口には当てない（pak256 #465）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
+        for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())', 'if "_w_" in cell:',
+                     'if not (len(walls) == 2 and len(floors) == 2):'):
             self.assertIn(line, text)
 
     def test_tunnel_is_split_by_ami(self):
@@ -1071,7 +1081,8 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"])), check(), walls())', 'road_profile=profile, **tunnel_split(kind)), check(), walls())',
+        for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())',
+                     'road_profile=profile, **tunnel_split(kind)), check(), walls())',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
                      'if not (roads and roofs):'):
             self.assertIn(line, text)

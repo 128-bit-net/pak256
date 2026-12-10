@@ -282,6 +282,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 車庫: 奥の絵に床を描かない（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、ほかのアドオンの道と合わなくなる。`dataobj/objlist.cc`）。AMI の `sheetlib/depot.py` の `_depot_layer` を差し替えて、床の面を描かない（`ami_way_blender.depot`。4 つの向きの全部に当たったことを描いた後に確かめる）。
   - トンネルの口の雪: 雪の絵の行の口の中の道を夏の絵にし、躯体の上向きの面を車庫の屋根の雪の材質にする（`ami_way_blender.tunnel_snow`。AMI の `build_road`・`track_profile_skin`・`render_cell` を包む。境の帯は上の `extend_mouths` のとおり隣の雪の道の絵。[#445](https://github.com/128-bit-net/pak256/issues/445)）。道と屋根の両方に当たらなければ描くときに止まる。
   - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
+  - トンネルの口の穴の中の明るさ: 線路とモノレールの口 x（`w`）は、躯体の内側の壁と穴の幅の床の材質を暗くする（光の倍率 `TUNNEL_INSIDE_LIGHT`。画面の明るさで口の面の約 0.6 倍。`ami_way_blender.tunnel_inside`。[#465](https://github.com/128-bit-net/pak256/issues/465)、[記録](records/2026-12-10_tunnel-mouth-grass.md)）。壁 × 夏・雪と床 × 夏・雪に当たらなければ描くときに止まる。
   - トンネルの口の穴の中の暗い壁: 手前を向く口（n・w）の奥の絵を描くとき、AMI の暗い壁（`dark`）をカメラに写さない（影は残る。`ami_way_blender.tunnel_mouth_walls`。[#457](https://github.com/128-bit-net/pak256/issues/457)、[記録](records/2026-12-10_tunnel-mouth-walls.md)）。写すと、壁の下の端の暗い画素が 1 画素おきの点の線になる。2 つの向き × 夏・雪に当たらなければ描くときに止まる。
   - 踏切の標識・灯・背板・遮断機の箱の大きさ: 規格の m の値に差し替える（AMI の 0.6 倍にあたる）。踏板は道路の舗装の端で切る（`ami_way_blender.crossing`・`trim_deck`）。
   - 跳ね橋の床と欄干の寸法: 道路の半幅 9.0・線路の半幅 2.4・欄干の高さ 道路 1.1・線路 1.84・線路の床のまくらぎは線路の道の長さ（`ami_way_blender.canal_crossing`）。線路の岸は線路の道の直線のセルを写し、橋の上のレールは道と同じ色（`drawbridge_track`）。
