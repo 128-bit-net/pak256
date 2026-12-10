@@ -756,6 +756,27 @@ class HooksTest(unittest.TestCase):
                         dots.append((x, y))
                 self.assertLessEqual(len(dots), 1, f"{name} {row} 行の穴の中に点の線がある: {dots}")
 
+    def test_tunnel_inside_is_darker_than_face(self):
+        """コミットした線路・モノレールの口 x（5 列。夏の 0・1 行と雪の 2・3 行）で、穴の中の壁が口の面の約 0.6 倍で、床も
+        暗くしてある（pak256 #465、判断 230）。直す前は壁 ÷ 面が 1.00、床は 161。直した後は 0.61 と 100。"""
+        import statistics
+
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+        def median(im, row, xs, ys):
+            return statistics.median(sum(im.getpixel((5 * 512 + x, row * 512 + y))) / 3 for x in xs for y in ys)
+
+        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel"):
+            with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
+                sheet = im.convert("RGB")
+            for row in (0, 2):
+                face = median(sheet, row + 1, range(284, 296), range(250, 280))  # 手前の絵の、左の柱の外の面
+                wall = median(sheet, row, range(304, 336), range(244, 252))
+                floor = median(sheet, row, range(306, 316), range(262, 266))
+                self.assertAlmostEqual(wall / face, 0.61, delta=0.05, msg=f"{name} {row} 行の穴の中の壁")
+                self.assertLess(floor, 120, f"{name} {row} 行の穴の中の床")
+
     def test_tunnel_mouth_walls_hook_is_wired(self):
         """坑口の暗い壁を外す差し替えが、道路と線路・モノレールの両方の口の描画に当たる（pak256 #457）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:

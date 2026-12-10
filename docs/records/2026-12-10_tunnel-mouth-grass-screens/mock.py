@@ -28,8 +28,9 @@ def pos(dx, dy):
     return (128 + (dx - dy) * 128, 64 + (dx + dy) * 64)
 
 
-# 口の面の開口（w の口。手前の絵の抜けの左の柱と上の辺、右の柱は x=336、下はタイルの辺）
-# 右の柱は穴の半幅 4.5m（infra/rail/dims.json の tunnel.bore_half）の位置 x=343
+# 口の面の開口（w の口。左の柱と上の辺は手前の絵の抜けの形、下はタイルの辺）。右の柱は穴の半幅 4.5m
+# （infra/rail/dims.json の tunnel.bore_half）の位置 x=343。下の darken が読むのは x=339 まで（見本の誤差は数画素）。
+# 直す前のシートで流すこと（e7bb1ca より後のシートは、口の中がもう暗い）
 POLY = [(298, 249), (343, 226), (343, 277), (298, 299)]
 mask = Image.new("L", (S, S), 0)
 ImageDraw.Draw(mask).polygon(POLY, fill=255)
