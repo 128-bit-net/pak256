@@ -4,5 +4,10 @@
   "crossing.post_h": 4.2,
   "crossing.panel_half": 1.8,
   "crossing.flange_w": 0.1,
-  "crossing.stop_w": 0.45
+  "crossing.stop_w": 0.45,
+  "crossing.stop_d": 12.975,
+  "crossing.sign_z": 3.54,
+  "crossing.lamp_z": 1.96,
+  "crossing.gate_in": 0.92,
+  "crossing.arm_len": 7.88
 }
