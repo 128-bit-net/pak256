@@ -142,6 +142,18 @@ def edge_gate_frames(edges, post):
     return [(q - o * (post / 2), o) for q, o in edges]
 
 
+def scale_height(shape, z0, factor):
+    """部品の形を作る関数（(経路, 横幅の倍率) → (頂点, 面) か None）を包み、高さを z0 を基準に factor 倍する（pak256 #437）。"""
+    def wrapped(path, k):
+        got = shape(path, k)
+        if got is None:
+            return None
+        verts, faces = got
+        return [type(v)((v[0], v[1], z0 + (v[2] - z0) * factor)) for v in verts], faces
+
+    return wrapped
+
+
 def to_ami_units(shift, unit_m):
     """way.json の pole_shift（m。数か、軸ごとの {"x": …, "y": …}）を AMI の単位（1 単位が unit_m m）にする。形は変えない。"""
     return {k: v / unit_m for k, v in shift.items()} if isinstance(shift, dict) else shift / unit_m

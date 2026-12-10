@@ -11,6 +11,7 @@ AMI の render.py は読み込むだけなら描かないので、手本の描�
 
 AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
 """
+import dataclasses
 import json
 import os
 import sys
@@ -55,6 +56,38 @@ TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_t
 def tunnel_split(kind):
     """tunnel_sheet に渡す、坑口の奥と手前の分け方。車両の通る空間は描く道具の単位で渡す。slope_cut は躯体を坂の面で切る。"""
     return {"clearance": tuple(v / UNIT_M for v in TUNNEL_CLEARANCE[kind]), "slope_cut": True}
+
+
+# 車止めの高さの倍率。pak256 の軌間 1.5m ÷ AMI の軌間 約 2.53m（レールの中心の間）≒ 0.59（判断 202、pak256 #437）。
+# 横の寸法は dims の rail.buffer_* で同じ比に縮めてある。縦は寸法のキーが無いので、部品の形を包んで縮める
+BUFFER_Z_SCALE = 0.59
+
+
+def lower_buffers(profile):
+    """差し替え: 車止めの部品（AMI の TRACK_EXTRAS の group "buffer"）の高さを、レールの頭（RAIL_Z1）を基準に縮める。
+    返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。車止めを描かない描き分けでは何もしない。"""
+    if "buffer" not in profile["groups"]:
+        return lambda: None
+    parts = [p for p in R.TRACK_EXTRAS if p.group == "buffer"]
+    hits = set()
+
+    def lowered_part(part):
+        shape = ami_way_hooks.scale_height(part.shape, render.RAIL_Z1, BUFFER_Z_SCALE)
+
+        def counted(path, k):
+            hits.add(part.name)
+            return shape(path, k)
+
+        return dataclasses.replace(part, shape=counted)
+
+    profile["replace"] = dict(profile.get("replace") or {}, **{p.name: lowered_part(p) for p in parts})
+
+    def check():
+        if not parts or hits != {p.name for p in parts}:
+            raise SystemExit("[ami_way] 車止めの高さを縮める差し替えが当たらない（AMI の車止めの部品が変わった）: "
+                             f"部品 {sorted(p.name for p in parts)}・当たり {sorted(hits)}")
+
+    return check
 
 
 def road_profile(name, **extra):
@@ -375,15 +408,11 @@ def target(name):
         return lambda: R.pier_sheet(name, R.FLAT, label="P", across=across / UNIT_M, anchor=R.ROAD_CY, cy=R.ROAD_CY,
                                     top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE, style="road",
                                     mat_skin=render.ROAD_MAT_SKIN)
-    if kind == "track":
-        track_profile(name)
-        return lambda: R.track_sheet(name)
-    if kind == "elevated":
-        track_profile(name, front_row=4)
-        return lambda: R.track_sheet(name)
-    if kind == "bridge":
-        track_profile(name, front_row=4)
-        return lambda: R.track_sheet(name)
+    if kind in ("track", "elevated", "bridge"):
+        profile = track_profile(name, **({} if kind == "track" else {"front_row": 4}))
+        # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない
+        check = (lambda: None) if kind == "bridge" else lower_buffers(profile)
+        return lambda: (R.track_sheet(name), check())
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
         return tunnel(name, profile)
