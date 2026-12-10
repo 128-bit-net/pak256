@@ -16,7 +16,7 @@
 
 ## 前後の見本
 
-前は main（`4abe448`）の絵、後はこの直しの絵から `tools/build.py` で組んだ pak。`flat_512_left_v64`、右側通行、2 倍の切り出しをさらに 2 倍。
+前は main（`4abe448`）の絵、後はこの直しの絵から `tools/build.py` で組んだ pak。検証環境は `addon_check`、OTRP の exe の SHA256 は `d2f1c2114088415f0e4dfddd565ad42238d86a247dd16511127ad81ae0c599cf`、`flat_512_left_v64`、右側通行、2 倍の切り出しをさらに 2 倍。
 
 | 絵 | 内容 |
 |---|---|
