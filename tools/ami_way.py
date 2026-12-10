@@ -385,6 +385,41 @@ def place_sheet(sheet, dst, finish=None):
     os.replace(stage, dst)
 
 
+def dat_cell(dat, key):
+    """dat の絵の参照 key（例 backimage[w][0]）が指すシートのセル (行, 列)。"""
+    with open(dat, encoding="utf-8") as f:
+        m = re.search(rf"^{re.escape(key)}=\S+?\.(\d+)\.(\d+)(?:,|$)", f.read(), re.M)
+    if not m:
+        die(f"{os.path.basename(dat)} に {key} が無い")
+    return int(m[1]), int(m[2])
+
+
+def extend_mouths(sheet, name, found):
+    """坑口の奥の絵の隣との境の帯に、中の way の直線の絵を写す（sheet を書き換える。pak256 #431）。
+    本体は拡大表示で、境の道の絵を切り抜くと 1px おきに抜けるので、下になる口の奥の絵に同じ画素を持たせる。
+    夏と雪の絵の両方に、同じ季節の way の絵を写す。"""
+    from PIL import Image
+    way = load_spec(found[name])["dat"]["way"]
+    tunnel_dat = os.path.join(os.path.dirname(found[name]), name + ".dat")
+    way_folder = os.path.dirname(found[way])
+    way_dat = os.path.join(way_folder, way + ".dat")
+    clear = (231, 255, 255)  # makeobj の透明の色
+    with Image.open(sheet) as im:
+        out = im.convert("RGB")
+    with Image.open(os.path.join(way_folder, way + ".png")) as im:
+        source = im.convert("RGB")
+    px, wp = out.load(), source.load()
+    for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items():
+        for season in (0, 1):
+            row, col = dat_cell(tunnel_dat, f"backimage[{face}][{season}]")
+            way_row, way_col = dat_cell(way_dat, f"image[{direction}][{season}]")
+            for x, y, wx, wy in ami_way_hooks.mouth_seam(face):
+                color = wp[way_col * 512 + wx, way_row * 512 + wy]
+                if color != clear:
+                    px[col * 512 + x, row * 512 + y] = color
+    out.save(sheet)
+
+
 def render(ami, env, blender, name, found):
     """Blender で name のシートを描き、物のフォルダに写す。"""
     sys.path.insert(0, os.path.join(ami, "..", "..", "tools", "blender"))
@@ -413,7 +448,14 @@ def render(ami, env, blender, name, found):
     # 踏切の dat には icon が無く、名前も icons_config.json の kinds に当たらないので、アイコンは作らない
     no_icons = name in NO_ICONS or spec.get("kind") in CROSSING_KINDS
     icons = None if no_icons else (lambda stage: draw_icons(ami, env, blender, name, found, stage))
-    place_sheet(sheet, dst, icons)
+
+    def finish(stage):
+        if spec.get("kind") in TUNNEL_KINDS:
+            extend_mouths(stage, name, found)
+        if icons:
+            icons(stage)
+
+    place_sheet(sheet, dst, finish)
     if spec.get("kind") in CROSSING_KINDS:
         # 写したセルの控え。道を描き直して踏切を描き忘れると、test_ami_way.py が見つける
         stamp = os.path.splitext(sheet)[0] + ".road_cells.txt"

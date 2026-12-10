@@ -261,6 +261,36 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("mono_gate_ends"), True, name)
                 self.assertEqual(profile.get("end_from_edge"), 0, name)  # 行き止まりの桁はタイルの端まで（直線と同じ両端の門）
 
+    def test_mouth_seam_is_on_the_tile_edge(self):
+        """坑口の境の帯は、手前の辺（w は右下、n は左下）の内外 1 行。"""
+        for face, past in (("w", lambda x, y: (x + 0.5 + 2 * (y + 0.5) - 896) / 2),
+                           ("n", lambda x, y: (2 * (y + 0.5) - x - 0.5 - 384) / 2)):
+            band = ami_way_hooks.mouth_seam(face)
+            self.assertTrue(band)
+            self.assertTrue(all(-1 < past(x, y) <= 1 for x, y, _, _ in band), face)
+            _, ox, oy = ami_way_hooks.MOUTH_FACES[face]
+            self.assertTrue(all((x - wx, y - wy) == (ox, oy) for x, y, wx, wy in band), face)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_tunnel_mouth_edges_have_the_way(self):
+        """坑口の奥の絵の境の帯は、中の way の直線の絵と同じ（拡大表示の点線を覆う。#431）。"""
+        found = ami_way.specs()
+        checked = 0
+        for name, path in found.items():
+            if ami_way.load_spec(path).get("kind") not in ami_way.TUNNEL_KINDS:
+                continue
+            sheet = os.path.join(os.path.dirname(path), name + ".png")
+            with tempfile.TemporaryDirectory() as tmp:
+                copy = os.path.join(tmp, name + ".png")
+                with Image.open(sheet) as im:
+                    before = im.convert("RGB")
+                before.save(copy)
+                ami_way.extend_mouths(copy, name, found)
+                with Image.open(copy) as im:
+                    self.assertEqual(im.convert("RGB").tobytes(), before.tobytes(), name)
+            checked += 1
+        self.assertEqual(checked, 3)
+
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
         """高架のモノレールの曲がり sw の門の梁の上面が、雪の絵（6 行 0 列）では白く、夏の絵（2 行 0 列）では灰色。"""
