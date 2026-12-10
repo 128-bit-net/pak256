@@ -155,6 +155,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 ## スクリプトで物を置くときの癖
 
 - 保存データ `flat_512_left_v64` は x が 256 以上が雪の気候。温帯の物は x<256 に置く（2026-11-25、#11）。
+- 雪の側（x+360）を撮るときは、x は 151 まで（地図の端 511 を越えないように）。
 - `flat_512_left_v64` の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `ami_road_local`。書き換えを止めると `ami_road_local_base_single`（上の「保存データの道路名」）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。
 - **歩道つきの街の道路**は `Game.city_road(x1, y1, x2, y2)`（公共のプレーヤーで `tool_build_cityroad`）。公共でないと歩道は付かず、`road(..., player_nr=1)`（`tool_build_way`）でも付かない（2026-11-26、`flat_512_left_v64` に AMI の道路を足した組で `has_sidewalk()` を比べた。#142）。
