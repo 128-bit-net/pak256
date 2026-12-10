@@ -1,6 +1,6 @@
 # 自前の道の汚しと精細化のラウンド（道路の 1 回目）
 
-[#340](https://github.com/128-bit-net/pak256/issues/340)。対象は地上の街の道路と街どうしの道路。絵はまだ本番（`infra/road/pak256_road_city`・`pak256_road_inter`）に入れていない。
+[#340](https://github.com/128-bit-net/pak256/issues/340)。版は地上の街の道路と街どうしの道路で比べ、選んだ版を高架・橋・トンネルにも入れた。
 
 ## 進め方の決定
 
@@ -8,6 +8,7 @@
 |---|---|
 | 汚しの色・幅・濃さ | 試して決めてよい。規格の寸法・値は変えない（判断 250） |
 | 回す順番 | 道路 → 線路 → 路面軌道 → 運河・モノレール → 踏切（判断 251） |
+| 道路の版 | e（わだち ×0.8）を選ぶ（判断 252） |
 
 ## 試した版
 
@@ -33,7 +34,7 @@
 | ① 欠陥 | 撮った場面では欠け・段・すき間は見えない。`sheet_audit.py` と輪郭の差は流していない |
 | ② 写実 | わだちが読める |
 | ③ くどさ | 道路には物差しが無い（AMI の知見の 11 章）。数値では測っていない |
-| ④ そろい | 街と街どうしは同じ指定。高架・橋・トンネル・車庫にはまだ写していない（版が決まってから写す） |
+| ④ そろい | 街と街どうしは同じ指定。版が決まった後、高架・橋・トンネルにも同じ指定を入れた（下の「本番に入れた物」） |
 
 ## 見本
 
@@ -42,11 +43,20 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA256 `d2f1c2114088415f0e4dfddd565ad422
 - 街の道路: [温暖](2026-12-10_road-weathering-screens/city_warm.png)・[雪](2026-12-10_road-weathering-screens/city_snow.png)
 - 街どうしの道路: [温暖](2026-12-10_road-weathering-screens/inter_warm.png)・[雪](2026-12-10_road-weathering-screens/inter_snow.png)
 
-## ユーザーが選ぶこと
+## 本番に入れた物
 
-街・街どうしの道路のわだちの濃さを、c（帯なし）・e（×0.8）・f（×0.7）から選ぶ。おすすめは e。帯が読めて、描き込みが増えすぎない。
+`infra/road/` の `pak256_road_city`・`pak256_road_inter`・`pak256_road_elev`・`pak256_road_bridge`・`pak256_road_tunnel` の `way.json` に、`"weathering": {"asphalt": "street", "rut_k": 0.8}` を足して描き直した。道路の面を写す踏切 4 つ（線路と街・街どうし、運河と街・街どうし）も描き直した。
+
+車庫（`pak256_road_depot`）は壁だけを描き、道路の面が無いので変えていない。橋脚（`pak256_road_pier`）も面が無い。試しの道路（`pak256_road_trial`、配布しない）は変えていない。
+
+変更前と変更後（左が変更前。ゲームの画面を 2 倍に拡大して切り出した物）:
+
+- 地上: [温暖](2026-12-10_road-weathering-screens/after_ground_warm.png)・[雪](2026-12-10_road-weathering-screens/after_ground_snow.png)
+- 高架・橋・トンネルの入口: [温暖](2026-12-10_road-weathering-screens/after_deck_warm.png)・[雪](2026-12-10_road-weathering-screens/after_deck_snow.png)
+
+撮った場面と、線路・運河との踏切（温暖、直交）では、路面の色の段や欠けは見えなかった。
 
 ## 確かめていないこと
 
-- 坂・行き止まりの版の見比べ、高架・橋・トンネル・車庫、停留所を置いた所。
+- 坂・行き止まり、停留所を置いた所、トンネルの中を通る車両。踏切の雪の絵。
 - 左側通行、本家の Simutrans。
