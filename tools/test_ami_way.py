@@ -563,6 +563,22 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertLess(text.index("\nami_way_hooks.pass_dims("), text.index("\nimport render"))
 
+    def test_tunnel_snow_is_only_on_the_roof(self):
+        """コミットした坑口のシート（pak256 #445、判断 215）: 雪の行（2・3）が夏の行（0・1）と違うのは屋根だけで、
+        口の中の道は夏のまま。屋根はセルの上半分（y 258 まで）にあり、道の雪は y 297〜320 まで出ていた。"""
+        from PIL import Image, ImageChops
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel"):
+            with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
+                im = im.convert("RGB")
+                for row in (0, 1):
+                    for col in (2, 3, 4, 5):
+                        summer, snow = (im.crop((col * 512, r * 512, (col + 1) * 512, (r + 1) * 512)) for r in (row, row + 2))
+                        box = ImageChops.difference(summer, snow).getbbox()
+                        self.assertIsNotNone(box, f"{name} {row} 行 {col} 列に屋根の雪が無い")
+                        self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
+                        self.assertGreater(sum(snow.getpixel((256, 192))), 580, f"{name} {row} 行 {col} 列の屋根が白くない")
+
     def test_tunnel_is_split_by_ami(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
