@@ -367,7 +367,7 @@ SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}  
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4  # 道路は街の道路の縁石の外の端（街どうしの舗装の端 8.8 の外）
 ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84  # 床の面から。線路は床がレールの頭の約 0.74 下なので、頭から 1.1（#438）
 PANEL_SKIN = 0.0005  # 踏切の踏板に残す厚み（描く単位 = 約 1mm）。0 だと上下の面が重なる。画面では見えない
-DECK_BASE_DROP = 0.005# 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
+DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
 # 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
 # (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
 SIDEWALK_SUMMER = ("deck_sidewalk", (0.40, 0.40, 0.40))
@@ -409,7 +409,7 @@ def trim_deck(half_m):
                 for v in ob.data.vertices:
                     v.co.z = max(v.co.z, top - PANEL_SKIN)
                 flat.append(1)
-        xs= [v.co.x for ob in obs for v in ob.data.vertices]
+        xs = [v.co.x for ob in obs for v in ob.data.vertices]
         ys = [v.co.y for ob in obs for v in ob.data.vertices]
         axis = 0 if max(xs) - min(xs) > max(ys) - min(ys) else 1
         for ob in obs:
