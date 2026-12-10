@@ -806,6 +806,21 @@ class DiagonalPoleTest(unittest.TestCase):
         self.assertEqual(ami_way_hooks.to_ami_units({"x": 3.0, "y": -1.5}, 1.5), {"x": 2.0, "y": -1.0})
         self.assertEqual(ami_way_hooks.to_ami_units(0, 1.5), 0)
 
+    def test_scale_height_keeps_the_base_and_the_plan(self):
+        """車止めの高さは、基準の高さ（レールの頭）を動かさず、水平の位置も変えない（pak256 #437）。"""
+        shape = ami_way_hooks.scale_height(lambda path, k: ([(1, 2, 10.0), (3, 4, 14.0), (5, 6, 8.0)], ["face"]), 10.0, 0.5)
+        self.assertEqual(shape(None, 1), ([(1, 2, 10.0), (3, 4, 12.0), (5, 6, 9.0)], ["face"]))
+        self.assertIsNone(ami_way_hooks.scale_height(lambda path, k: None, 0, 0.5)(None, 1))
+
+    def test_buffer_hook_is_wired(self):
+        """車止めの高さの差し替えが、地面と高架の線路の描画に当たる（pak256 #437）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('BUFFER_Z_SCALE = 0.59\n', 'ami_way_hooks.scale_height(part.shape, render.RAIL_Z1, BUFFER_Z_SCALE)',
+                     'check = (lambda: None) if kind == "bridge" else lower_buffers(profile)', 'return lambda: (R.track_sheet(name), check())',
+                     'if not parts or hits != {p.name for p in parts}:'):
+            self.assertIn(line, text)
+
     def test_blender_script_uses_the_unit_conversion(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
