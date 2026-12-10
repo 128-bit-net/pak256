@@ -675,7 +675,7 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('"_ASSEMBLIES": ami_way_hooks.right_hand}', 'check = trim_deck(', '        check()\n',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
-                     'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'PANEL_SKIN = 0.0005 ',
+                     'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
                      'v.co[axis] = max(shift - half, min(shift + half, v.co[axis]))'):
             self.assertIn(line, text)
 

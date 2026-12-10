@@ -459,6 +459,8 @@ def trim_deck(half_m):
         print("[ami_way] 踏板を切る範囲の手前へのずれ（描く単位）:", sorted(set(shifted)))
         if set(done) != {0, 1}:
             raise SystemExit("[ami_way] 踏板を道路の幅で切る差し替えが当たらない")
+        if 0.0 in shifted:
+            raise SystemExit("[ami_way] 踏板を切る範囲が手前へずれていない（線路との間が切れる）")
         if len(flat) != len(done):
             raise SystemExit("[ami_way] 踏板の側面を描かない差し替えが当たらない（AMI の踏板の部品の名前が変わった）")
 
