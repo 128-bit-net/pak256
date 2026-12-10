@@ -402,7 +402,6 @@ class InfraTest(TempRepo):
             lines = [ln for ln in f if "redraw_check.py --infra --kind " in ln]
         kinds = [k for ln in lines for k in ln.split("--kind ")[1].strip().split(",")]
         self.assertEqual(sorted(kinds), sorted(ami_way.KINDS))
-        self.assertEqual(kinds[-1], "depot")  # 車庫は床の線路を描いた後
 
     def test_way_json_edit_is_not_a_difference(self):
         with open(os.path.join(self.root, self.A, "way.json"), "a", encoding="utf-8") as f:

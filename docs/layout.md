@@ -201,7 +201,7 @@ python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elev
 python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,depot
 ```
 
-上から順に流す（車庫と踏切は線路などのシートを使うので、最後）。
+上から順に流す（踏切は線路などのシートを使うので、最後）。
 
 引数なしの `redraw_check.py` は `infra/` を見ないので、自前のインフラのシートと dat は `--infra` で確かめる（[#406](https://github.com/128-bit-net/pak256/issues/406)）。`tools/ami_way.py render`（下の「自前のインフラ」）で描き直し、対象の物のフォルダの `way.json` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて終了コード 1 にする。AMI の clone と Blender が要る。
 
@@ -248,7 +248,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
     | `monorail` | 地上のモノレール | なし |
     | `monorail_elevated` | 高架のモノレール（門型の柱。`profile` に `mono_gate`・`mono_gate_ends`） | `profile` |
     | `monorail_tunnel` | モノレールのトンネル（`base` は `_tunnel` で終わる名前。`dat` の `way` が必須） | なし |
-    | `depot` | 車庫 | `floor`（床に使う way の dat への相対パス） |
+    | `depot` | 車庫 | なし |
     | `road_elevated` | 高架の道路 | `profile` |
     | `road_bridge` | 道路の橋 | `profile`・`pier_box` |
     | `road_tunnel` | 道路のトンネル（`base` は `_tunnel` で終わる名前） | `profile` |
@@ -279,7 +279,7 @@ AMI に頼っているインフラを、pak256 の自前の物に置き換える
   - 路面軌道の架線の直線の柱の位置: 柱を決める関数を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_tram_poles`。[#331](https://github.com/128-bit-net/pak256/issues/331)）。AMI はタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ通る所で、柱が交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でもずらす。分岐の通り抜ける直線の柱と、行き止まりの柱も同じにずらす。ずらした先に線が無い行き止まり、曲がり、斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 線路の架線の直線の柱の位置: AMI の柱の一覧（`_mast_spots`）を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（軸ごとの `{"x": m, "y": m}`。今は x = −11.5（東西の直線は手前の端）、y = 11.5（南北の直線は奥の端）。正は画面の奥、負は手前）だけ軸に沿ってずらす（`ami_way_blender.shift_rail_poles`・`ami_way_hooks.shift_mast_spots`。[#405](https://github.com/128-bit-net/pak256/issues/405)）。手前の端へずらした軸は、柱が車両の手前になるので奥の絵（`backimage`）が空で、柱は手前の絵に入る。AMI は中ほどに立てるので、踏切のタイルで道路の中に立つ。ずらした先に線が無い柱と、曲がり・斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 線路の橋脚の斜めの梁: 梁を描く関数（`_pier_cap`）を包み、斜め（`diag_`・`close` で始まる名前）の梁の長さだけ AMI の `DIAG_EDGE`（1/√2）倍にする。柱は変えない（`ami_way_blender.narrow_diag_pier_cap`。[#434](https://github.com/128-bit-net/pak256/issues/434)）。斜めの床と桁は 1/√2 に縮むので、直線と同じ長さの梁は床の外にはみ出す。道路の橋脚は AMI が `diag_k` で縮めるので要らない。斜めに当たらなければ描くときに止まる。
-  - 車庫: 奥の絵に床を描かない（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、ほかのアドオンの道と合わなくなる。`dataobj/objlist.cc`）。AMI の `sheetlib/depot.py` の `_depot_layer` を差し替えて、床の面を描かない（`ami_way_blender.depot`。4 つの向きの全部に当たったことを描いた後に確かめる）。床から抜く下の絵が要らなくなったので、`way.json` の `floor` と床に使う way のシートを半分に縮めた写し（`ami_way.halve_sheet`）は使われないまま残る（整理は別に）。
+  - 車庫: 奥の絵に床を描かない（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、ほかのアドオンの道と合わなくなる。`dataobj/objlist.cc`）。AMI の `sheetlib/depot.py` の `_depot_layer` を差し替えて、床の面を描かない（`ami_way_blender.depot`。4 つの向きの全部に当たったことを描いた後に確かめる）。
   - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
   - 踏切の標識・灯・背板・遮断機の箱の大きさ: 規格の m の値に差し替える（AMI の 0.6 倍にあたる）。踏板は道路の舗装の端で切る（`ami_way_blender.crossing`・`trim_deck`）。
   - 跳ね橋の床と欄干の寸法: 道路の半幅 9.0・線路の半幅 2.4・欄干の高さ 道路 1.1・線路 1.84・線路の床のまくらぎは線路の道の長さ（`ami_way_blender.canal_crossing`）。線路の岸は線路の道の直線のセルを写し、橋の上のレールは道と同じ色（`drawbridge_track`）。
@@ -301,7 +301,7 @@ python -X utf8 tools/ami_way.py dat                         # dat だけを書�
 分けて流す・続きから流す（#398）:
 
 - 多いときは `--limit` か `--kind` で分け、1 本のコマンドを短くする。止まったときも `--limit` の残りも、同じコマンドを流し直せば続きから描く。飛ばした物は `--limit` に数えない。
-- 描き終えた物の印は `build/ami_way/out/<名前>/.done.json`。`way.json`（`dims` のファイルの中身も）・`AMI_COMMIT`・`tools/ami_way*.py` の 3 つと `tools/icons_config.json`・車庫の床のシートと dat・アイコンが読むほかの物のシートと dat・置いたシートが全部同じなら飛ばす。印は作業の場所ごとで、`build/` を消すか別の worktree では描き直す。Blender の版の違いは見ないので、版を替えて描き直すときは `--force` を付ける。
+- 描き終えた物の印は `build/ami_way/out/<名前>/.done.json`。`way.json`（`dims` のファイルの中身も）・`AMI_COMMIT`・`tools/ami_way*.py` の 3 つと `tools/icons_config.json`・アイコンが読むほかの物のシートと dat・置いたシートが全部同じなら飛ばす。印は作業の場所ごとで、`build/` を消すか別の worktree では描き直す。Blender の版の違いは見ないので、版を替えて描き直すときは `--force` を付ける。
 - `--force` は対象の印を先に消してから描く。途中で止まったら、`--force` を外して流し直すと残りを描く。
 - 全部を分けて描き直すときは、`build/ami_way/out/` を消してから `--limit` で流す（`--force` と `--limit` は一緒に使えない）。
 - 置き場のシートと dat は、`build/ami_way/` で作り終えてから置き換えるので、途中で止めても書きかけは残らない（dat だけ新しく、シートが前のままのことはある。流し直せばそろう）。
