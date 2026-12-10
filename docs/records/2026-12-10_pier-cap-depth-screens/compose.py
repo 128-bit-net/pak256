@@ -11,6 +11,10 @@ from PIL import Image, ImageDraw, ImageFont
 A, B, out = sys.argv[1], sys.argv[2], sys.argv[3]
 SCENES = (("only_ew", "柱だけ・東西"), ("only_ns", "柱だけ・南北"), ("elev_end", "高架の手前の端"),
           ("elev_ew", "高架・東西の途中"), ("elev_ns", "高架・南北の途中"))
+# 道路だけの場面（shoot_other.py）。画像は 2 倍だけ
+OTHER = tuple((f"{t}_{n}", f"{tj}・{nj}") for t, tj in (("only", "柱だけ"), ("elev", "高架を重ねる"))
+              for n, nj in (("diag", "斜め"), ("curve", "曲がり"), ("deadend", "行き止まり"), ("slope1", "1 段の坂"),
+                            ("slope2", "2 段の坂")))
 CLIMATES = (("warm", "温暖"), ("snow", "雪"))
 ZOOMS = (("1x", "", "等倍"), ("2x", "_2x", "2倍"))
 
@@ -55,8 +59,8 @@ def hcat(ps):
     return img
 
 
-for scene, jp in SCENES:
-    for zoom, suf, zjp in ZOOMS:
+for scene, jp in SCENES + OTHER:
+    for zoom, suf, zjp in (ZOOMS[1:] if (scene, jp) in OTHER else ZOOMS):
         rows = []
         for clim, cjp in CLIMATES:
             a = crop(f"{A}/road_{scene}_{clim}{suf}.png", zoom)
