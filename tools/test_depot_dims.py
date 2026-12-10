@@ -1,9 +1,11 @@
-"""車庫の入口の寸法の検査: 車庫の描き方が読む dims の depot.<種類>.door_w・door_h が、規格の表と同じこと（#430）。
+"""車庫の入口の寸法の検査: 車庫の描き方が読む dims の depot.<種類>.door_w・door_h と、坑口を通る車両の空間
+（ami_way_blender.py の TUNNEL_CLEARANCE）が、規格の表と同じこと（#430・#437）。
 規格は site/spec/canal-monorail-depot.md の「入口」の表（半幅と高さ）。dims の door_w は全幅。
 値が無いと AMI の既定の寸法で黙って描かれる（#422）ので、無いときも失敗にする。
 見るのは入口だけ。壁の厚み・外壁の位置は、規格が AMI の既定と同じと決めていて dims に書かないので対象外。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import ast
 import os
 import re
 import sys
@@ -56,6 +58,31 @@ def door_errors(table, depots):
     return errors
 
 
+# 坑口の種類（way.json の kind）と、表の車庫の種類
+TUNNELS = {"tunnel": "rail", "monorail_tunnel": "monorail", "road_tunnel": "road"}
+BLENDER_SCRIPT = os.path.join(ami_way.ROOT, "tools", "ami_way_blender.py")
+
+
+def tunnel_clearance(source):
+    """ami_way_blender.py の TUNNEL_CLEARANCE の {kind: (半幅, 高さ)}。Blender の中でしか読み込めないので、代入の文を読む。"""
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == ["TUNNEL_CLEARANCE"]:
+            return ast.literal_eval(node.value)
+    raise ValueError("TUNNEL_CLEARANCE の代入が無い")
+
+
+def tunnel_errors(table, clearance):
+    """坑口の空間（半幅と高さ）と入口の表（全幅と高さ）の食い違いの文の一覧。"""
+    errors = [f"{kind}: TUNNEL_CLEARANCE に無い" for kind in sorted(set(TUNNELS) - set(clearance))]
+    for kind, (half, height) in sorted(clearance.items()):
+        want = table.get(TUNNELS.get(kind))
+        if want is None:
+            errors.append(f"{kind}: 規格の表に対応する行が無い")
+        elif abs(half * 2 - want[0]) > 1e-6 or abs(height - want[1]) > 1e-6:
+            errors.append(f"{kind}: TUNNEL_CLEARANCE が {(half, height)}、規格の表は半幅 {want[0] / 2}・高さ {want[1]}")
+    return errors
+
+
 def depot_dims():
     """infra の車庫ごとに、描くときと同じ読み方の dims。"""
     found = []
@@ -68,6 +95,12 @@ def depot_dims():
 
 
 class TestDepotDims(unittest.TestCase):
+    def test_tunnel_clearance_matches_spec_table(self):
+        with open(SPEC_PAGE, encoding="utf-8") as f:
+            table = entrance_table(f.read())
+        with open(BLENDER_SCRIPT, encoding="utf-8") as f:
+            self.assertEqual(tunnel_errors(table, tunnel_clearance(f.read())), [])
+
     def test_dims_match_spec_table(self):
         with open(SPEC_PAGE, encoding="utf-8") as f:
             table = entrance_table(f.read())
@@ -115,6 +148,16 @@ class TestChecker(unittest.TestCase):
     def test_depot_without_row_and_row_without_depot(self):
         errors = door_errors(self.table, [("a", "maglev", {})])
         self.assertEqual(len(errors), 2)
+
+    def test_tunnel_clearance(self):
+        table = entrance_table(PAGE)
+        good = tunnel_clearance('TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (7.5, 5.8)}')
+        self.assertEqual(tunnel_errors(table, good), [])
+        self.assertEqual(len(tunnel_errors(table, dict(good, tunnel=(4.0, 7.0)))), 1)
+        self.assertEqual(len(tunnel_errors(table, dict(good, road_tunnel=(7.0, 5.8)))), 1)
+        self.assertEqual(len(tunnel_errors(table, {"tunnel": (4.0, 7.6), "x": (1, 1)})), 3)
+        with self.assertRaises(ValueError):
+            tunnel_clearance("X = 1")
 
     def test_broken_table(self):
         for text in (PAGE.replace("### 入口", "### 出口"), PAGE.replace("入口の半幅", "入口の幅"),
