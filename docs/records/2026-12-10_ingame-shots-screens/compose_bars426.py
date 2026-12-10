@@ -13,7 +13,8 @@ os.makedirs(dst, exist_ok=True)
 CUR = (770, 430, 1050, 630)  # カーソルの升（中心の升の描く位置は (900, 530) の辺り）
 COLS = 5
 for tag, name in (("rail", "線路"), ("road", "道路"), ("mono", "モノレール")):
-    menu = Image.open(f"{src}/menu_{tag}.png").convert("RGB").crop((0, 58, 640, 128))
+    wx, wy, ww = (int(v) for v in open(f"{src}/menu_{tag}.txt").read().split())
+    menu = Image.open(f"{src}/menu_{tag}.png").convert("RGB").crop((wx, wy - 22, wx + ww, wy + 48))
     curs = sorted(glob.glob(f"{src}/{tag}_*_cur.png"))
     cw, ch = CUR[2] - CUR[0], CUR[3] - CUR[1]
     rows = (len(curs) + COLS - 1) // COLS

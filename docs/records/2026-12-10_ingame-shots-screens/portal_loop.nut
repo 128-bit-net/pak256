@@ -1,7 +1,7 @@
 // #421 の portal_run.nut の、東の駅で満載を待たずに往復させる版（#426 の西の口の連続撮影）。MIT License。
 // 呼ぶ側が先頭に次を足す（Game.sq_file(path, head=…)）:
 //   OX, OY（線路の西の端）, WT（wt_rail か wt_monorail）, WAY, TUN, STOP, DEPOT, CAR, TR（付随車。無ければ ""）。
-// 丘（高さ 2）を貫くトンネルの西の口 OX+9、東の口 OX+15。東の口の外（OX+16）に 1 タイルの駅。車両は駅で満載まで待って止まる。
+// 丘（高さ 2）を貫くトンネルの西の口 OX+9、東の口 OX+15。東の口の外（OX+16）に 1 タイルの駅。車両は積み込みを待たずに往復する。
 local pl = player_x(0);
 local s = "";
 function chk(n, v) { if (v != null) s += n + "=[" + v + "] "; return v != null; }

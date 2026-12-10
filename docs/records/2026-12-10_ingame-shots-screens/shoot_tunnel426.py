@@ -53,7 +53,7 @@ with game.Game(env, "flat_512_left_v64", port, extra_paks=extra, drive="right", 
     for tag, x, y in (("tunnel_rail_w", 109, 100), ("tunnel_rail_e", 115, 100), ("tunnel_mono_w", 109, 130), ("tunnel_mono_e", 115, 130),
                       ("tunnel_road_w", 109, 160), ("tunnel_road_e", 115, 160), ("tunnel_road_n", 100, 199), ("tunnel_road_s", 100, 205)):
         s.both(tag, x, y, zooms=((3, ""), (0, "_2x")))
-    # モノレールの西の口の連続撮影（温暖の側）。列車が口にかかる間（x=106〜111）を、続けて撮る
+    # モノレールの西の口の連続撮影（温暖の側）。列車が口にかかる間（x=105〜112）を、続けて撮る
     s.g.jump(111, 131, 0)  # 2 倍。西の口の下の縁が画面の中ほどに来るように、南東へずらして飛ぶ
     n, t0 = 0, time.time()
     s.sq("debug.set_game_speed(1); return 1", quiet=True)
