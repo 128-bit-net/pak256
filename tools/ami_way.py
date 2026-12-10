@@ -216,6 +216,11 @@ def write_dat(ami, env, name, path):
             text = ami_way_hooks.bridge_front(text.rstrip("\n")) + "\n"
         except ValueError as e:
             die(f"{name}: {e}")
+    if spec.get("kind") == "monorail_elevated":
+        try:
+            text = ami_way_hooks.corner_cells(text)
+        except ValueError as e:
+            die(f"{name}: {e}")
     out = os.path.join(os.path.dirname(path), name + ".dat")
     os.makedirs(WORK, exist_ok=True)
     stage = os.path.join(WORK, name + ".dat.tmp")  # 置き場（git の管理下）に書きかけを残さない
@@ -395,6 +400,23 @@ def dat_cell(dat, key):
     return int(m[1]), int(m[2])
 
 
+def paste_corner_cells(sheet, corners):
+    """高架のモノレールの曲がりのコマ（辺ごとの門）を、corners の斜めの列 0〜3 から sheet の列 5〜8 へ写す（pak256 #333）。
+    corners は ami_way_blender.py が、斜めの門の直しを外して斜めのコマだけを描いたシート。夏（2 行）と雪（6 行）。"""
+    from PIL import Image
+    if not os.path.isfile(corners):
+        die(f"曲がりのコマのシートが描かれていない: {corners}")
+    with Image.open(sheet) as im:
+        out = im.convert("RGB")
+    with Image.open(corners) as im:
+        source = im.convert("RGB")
+    for row in (2, 6):
+        for col in range(4):
+            box = (col * CELL_SIZE, row * CELL_SIZE, (col + 1) * CELL_SIZE, (row + 1) * CELL_SIZE)
+            out.paste(source.crop(box), ((col + ami_way_hooks.CORNER_COLUMN) * CELL_SIZE, row * CELL_SIZE))
+    out.save(sheet)
+
+
 def extend_mouths(sheet, name, found):
     """坑口の奥の絵の隣との境の帯に、中の way の直線の絵を写す（sheet を書き換える。pak256 #431）。
     本体は拡大表示で、境の道の絵を切り抜くと 1px おきに抜けるので、下になる口の奥の絵に同じ画素を持たせる。
@@ -450,6 +472,8 @@ def render(ami, env, blender, name, found):
     def finish(stage):
         if icons:
             icons(stage)
+        if spec.get("kind") == "monorail_elevated":
+            paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
             extend_mouths(stage, name, found)
