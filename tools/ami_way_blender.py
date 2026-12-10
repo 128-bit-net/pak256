@@ -282,24 +282,24 @@ def override(func, values):
     scope.update({k: v(scope[k]) for k, v in values.items()})
 
 
-# 踏切の部品の、寸法のキーが無い大きさ。標識と灯と遮断機の箱は AMI の 0.6 倍、運河の床は pak256 の道の幅に合わせる（m）
-SIGN_SCALE = 0.6
+# 踏切の部品の、寸法のキーが無い大きさ（m。値と出どころは site/spec/rail.md の「踏切」）。運河の床は pak256 の道の幅に合わせる（m）
+SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.35, "LAMP_GAP": 0.51, "LAMP_SIZE": 0.32}  # 警標の板の長さ・幅、灯の横の距離・大きさ
+SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}  # 灯の後ろの板、遮断機の箱
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M, RAILING_H_M = 9.6, 2.4, 1.2
 DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
 # 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
 # (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
 SIDEWALK_SUMMER = ("deck_sidewalk", (0.40, 0.40, 0.40))
 SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.97, 1.0, 1.0))
-DECK_MARGIN_M = 0.3  #踏板が道路の舗装の外へ出る長さ（片側。m）
 
 
 def crossing(name):
     """線路 × 道路の踏切。下地は道路のシート、レールは線路の way と同じ寸法・下げ幅。"""
     (road, _), (_, rail) = way_specs()
-    override(R.crossing_sheet, {k: (lambda v: v * SIGN_SCALE) for k in ("SIGN_L", "SIGN_W", "LAMP_GAP", "LAMP_SIZE")})
-    override(R.crossing_sheet, {k: (lambda v: tuple(x * SIGN_SCALE for x in v)) for k in ("LAMP_PLATE", "GATE_BOX")})
+    override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})
+    override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})
     override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
-    check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"] + DECK_MARGIN_M)
+    check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 
     def draw():
