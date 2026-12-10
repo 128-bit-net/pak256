@@ -637,6 +637,32 @@ class HooksTest(unittest.TestCase):
                         self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
                         self.assertGreater(sum(snow.getpixel((256, 192))), 580, f"{name} {row} 行 {col} 列の屋根が白くない")
 
+    def test_tunnel_mouth_has_no_dotted_line(self):
+        """コミットした線路・モノレールの坑口の奥の絵（北向き。0・2 行の 2 列）で、穴の中の壁の下の辺に点の線が無い（pak256 #457）。
+        辺の画素が上下の面より暗い所を数える。直す前は 19、直した後は角の 1 つだけ。"""
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel"):
+            with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
+                gray = im.convert("L")
+            for row in (0, 2):
+                dots = []
+                for x in range(173, 210, 2):
+                    y = 273 - (x - 173) // 2
+                    around = [gray.getpixel((2 * 512 + x, row * 512 + y + d)) for d in range(-3, 4)]
+                    if min(around[0], around[-1]) - min(around[1:-1]) > 8:
+                        dots.append((x, y))
+                self.assertLessEqual(len(dots), 1, f"{name} {row} 行の穴の中に点の線がある: {dots}")
+
+    def test_tunnel_mouth_walls_hook_is_wired(self):
+        """坑口の暗い壁を外す差し替えが、道路と線路・モノレールの両方の口の描画に当たる（pak256 #457）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
+        for line in ('**tunnel_split(SPEC["kind"])), check(), walls())', 'road_profile=profile, **tunnel_split(kind)), check(), walls())',
+                     'dark.visible_camera = False', 'if len(hits) != 4:'):
+            self.assertIn(line, text)
+
     def test_tunnel_is_split_by_ami(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
@@ -943,7 +969,7 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"])), check())', 'road_profile=profile, **tunnel_split(kind)), check())',
+        for line in ('**tunnel_split(SPEC["kind"])), check(), walls())', 'road_profile=profile, **tunnel_split(kind)), check(), walls())',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
                      'if not (roads and roofs):'):
             self.assertIn(line, text)

@@ -135,6 +135,35 @@ def tunnel_snow():
     return check
 
 
+def tunnel_mouth_walls():
+    """差し替え: 手前を向く坑口（n・w）の奥の絵を描くときは、穴の中の暗い壁（AMI の物 "dark"）をカメラに写さない（影は残る。
+    pak256 #457）。暗い壁の下の端は、床とまじった暗い画素になる。そこは躯体の内側の壁の下の端でもあるが、躯体の側は半分より
+    薄い画素を AMI の _split_portal が奥の絵に写さないので、n の口に 1 画素おきの点の線が残る（w は口の縦の辺に薄い線）。この
+    2 つの向きの穴の中は躯体の内側の壁が見えるので、暗い壁は要らない。返す関数は、描いた後に呼んで、差し替えが 2 つの向き ×
+    夏・雪に当たったことを確かめる。"""
+    import bpy
+    scope = R.tunnel_sheet.__globals__
+    render_cell = scope["render_cell"]
+    hits = set()
+
+    def without_dark(cell, *args, **kw):
+        if cell.endswith(("_n_back", "_w_back")):
+            dark = bpy.data.objects.get("dark")
+            if dark is not None:
+                dark.visible_camera = False
+                hits.add(cell)
+        return render_cell(cell, *args, **kw)
+
+    scope["render_cell"] = without_dark
+
+    def check():
+        if len(hits) != 4:
+            raise SystemExit("[ami_way] 坑口の暗い壁を外す差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: "
+                             f"{sorted(hits)}")
+
+    return check
+
+
 def road_profile(name, **extra):
     """手本の道路の描き分けに way.json の profile を重ねて、name で登録する。"""
     base = catalog.profile(SPEC["base"].removesuffix("_tunnel"))
@@ -206,8 +235,9 @@ def deck_curb():
 def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
     check = tunnel_snow()
+    walls = tunnel_mouth_walls()
     return lambda: (R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
-                                   **tunnel_split(SPEC["kind"])), check())
+                                   **tunnel_split(SPEC["kind"])), check(), walls())
 
 
 def copy_track_profile(name, base_name):
@@ -510,7 +540,8 @@ def target(name):
     if kind == "road_tunnel":
         profile = road_profile(name)
         check = tunnel_snow()
-        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check())
+        walls = tunnel_mouth_walls()
+        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check(), walls())
     if kind == "road_pier":
         # AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置・持ち分で、柱の太さだけ替える
         across = SPEC["pier_box"][0]
