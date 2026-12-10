@@ -441,6 +441,8 @@ class OrderTest(unittest.TestCase):
         """アイコンが読む物（トンネルは中の way、架線は下に敷く道）は先に描き、試しの道路はアイコンを作らない。"""
         found = ami_way.specs()
         self.assertEqual(ami_way.icon_deps("pak256_rail_tunnel", found), ["pak256_rail"])
+        self.assertEqual(ami_way.icon_deps("pak256_road_tunnel", found), ["pak256_road_inter"])
+        self.assertEqual(ami_way.icon_deps("pak256_monorail_track_tunnel", found), ["pak256_monorail_track"])
         self.assertEqual(ami_way.icon_deps("pak256_rail_catenary", found), ["pak256_rail"])
         self.assertEqual(ami_way.icon_deps("pak256_tram_catenary", found), ["pak256_tram_track"])
         self.assertEqual(ami_way.icon_deps("pak256_road_trial", found), [])
@@ -601,7 +603,8 @@ class RedrawSourcesTest(unittest.TestCase):
         self.write(self.file("pak256_road", "road_dims.json"), '{"road.half": 1}')
         self.thing("pak256_rail", {"kind": "track", "drop": 4})
         self.thing("pak256_cross", {"kind": "crossing", "ways": ["../pak256_road", "../pak256_rail"], "dat": {"intro_year": 1900}})
-        self.thing("pak256_tunnel", {"kind": "tunnel", "drop": 4, "dat": dict(VALUES, way="pak256_rail")})
+        self.thing("pak256_lift", {"kind": "canal_crossing", "ways": ["../pak256_road", "../pak256_rail"], "dat": {"intro_year": 1900}})
+        self.thing("pak256_tunnel",{"kind": "tunnel", "drop": 4, "dat": dict(VALUES, way="pak256_rail")})
         self.thing("pak256_wire", {"kind": "catenary", "drop": 4, "pole_shift": 1, "base": "ami_wall_rail_center_catenary"})
         self.thing("pak256_depot", {"kind": "depot", "base": "ami_rail_depot"})
         config = os.path.join(self.root, "icons_config.json")
@@ -661,15 +664,16 @@ class RedrawSourcesTest(unittest.TestCase):
         """踏切は、交わる 2 つの道のシート・way.json・dims のファイルが変われば描き直す。"""
         self.go()
         self.assert_redrawn_by(self.file("pak256_road", "pak256_road.png"), "手で変えた",
-                               ["pak256_road", "pak256_cross", "pak256_wire"])
+                               ["pak256_road", "pak256_cross", "pak256_lift", "pak256_wire"])
         self.assert_redrawn_by(self.file("pak256_rail", "pak256_rail.png"), "手で変えた",
-                               ["pak256_rail", "pak256_cross", "pak256_tunnel"])
-        # 道を描き直す前から、踏切は描き直しになる（描き直した道のシートが同じでも描き直す）
-        self.edit_spec("pak256_road", dat=dict(VALUES, topspeed=90))
-        self.assertEqual(self.stale(), ["pak256_cross", "pak256_road"])
-        self.go()
+                               ["pak256_rail", "pak256_cross", "pak256_lift", "pak256_tunnel"])
+        # 道を描き直す前から、踏切は描き直しになる（描き直した道のシートが同じでも描き直す）。2 本の道のどちらでも
+        for name, values in (("pak256_road", {"dat": dict(VALUES, topspeed=90)}), ("pak256_rail", {"dims": {"rail.in": 0.7}})):
+            self.edit_spec(name, **values)
+            self.assertEqual(self.stale(), sorted([name, "pak256_cross", "pak256_lift"]))
+            self.go()
         self.assert_redrawn_by(self.file("pak256_road", "road_dims.json"), '{"road.half": 2}',
-                               ["pak256_road", "pak256_cross"], then=["pak256_wire"])
+                               ["pak256_road", "pak256_cross", "pak256_lift"], then=["pak256_wire"])
 
     def test_icons_follow_what_they_read(self):
         """アイコンが読む物（トンネルは中の way、架線は下に敷く道）のシートか dat が変われば描き直す。"""
@@ -681,7 +685,7 @@ class RedrawSourcesTest(unittest.TestCase):
     def test_unread_things_are_not_redrawn(self):
         """車庫はほかの物の絵を読まない（#446 の後）。踏切とトンネルのシートが変わっても、ほかは描き直さない。"""
         self.go()
-        for name in ("pak256_depot", "pak256_cross", "pak256_tunnel"):
+        for name in ("pak256_depot", "pak256_cross", "pak256_lift", "pak256_tunnel"):
             self.assert_redrawn_by(self.file(name, name + ".png"), "手で変えた", [name])
 
 
