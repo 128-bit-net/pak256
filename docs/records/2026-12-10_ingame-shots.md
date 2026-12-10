@@ -5,7 +5,7 @@
 ## 撮り方
 
 - OTRP（`sim-WinGDI64-OTRPv64.exe`、SHA256 `d2f1c2114088415f0e4dfddd565ad42238d86a247dd16511127ad81ae0c599cf`）。`F:\Simutrans\addon_check` の写しと、512 四方の平らなセーブ `flat_512_left_v64`（x≥256 が雪）。
-- 自前のインフラの pak（`build/pak_infra`、main = 7c83005）を `extra_paks` で足した。敷く・発車・撮影はスクリプト（[`2026-12-10_ingame-shots-screens/`](2026-12-10_ingame-shots-screens/) の `shoot_*.py`）。まとめ方は `compose426.py`（温暖と雪・等倍と 2 倍）と `compose_bars426.py`（メニューとカーソル）。切り出して拡大した画像（`west_mouth`・`depot_road_end_peek`・`ridge2_run`）は使い捨ての切り出しで作った。
+- 自前のインフラの pak（`build/pak_infra`、main = 7c83005）を `extra_paks` で足した。高架の桁の幅を変えた [PR #442](https://github.com/128-bit-net/pak256/pull/442)（#434）より前の絵なので、高架の見本の幅は今の main と違う。敷く・発車・撮影はスクリプト（[`2026-12-10_ingame-shots-screens/`](2026-12-10_ingame-shots-screens/) の `shoot_*.py`）。まとめ方は `compose426.py`（温暖と雪・等倍と 2 倍）と `compose_bars426.py`（メニューとカーソル）。切り出して拡大した画像（`west_mouth`・`depot_road_end_peek`・`ridge2_run`）は使い捨ての切り出しで作った。
 - 温暖（x）と雪（x+360）を並べ、見本の左上に名前と条件を焼き込んだ。雪のセーブでは坂のタイルは夏の絵のまま出る（本体の挙動）。雪のトンネルの口だけは、口のまわりを `arctic` に塗り直して撮った。
 - 手順で分かったことは [game-check.md](../game-check.md) に足した。
 
