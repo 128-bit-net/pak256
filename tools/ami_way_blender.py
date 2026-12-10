@@ -401,8 +401,9 @@ def drawbridge_track(way_png):
             done.add(col)
             height, width = pixels.shape[:2]
             # 画面の画素からタイルの座標（タイル 1 辺 10 = 画面で横 256・縦 128）。列 2 は南北、列 3 は東西の直線
+            # 橋の床はレールの基準面の分、画面で約 3px 下に描かれる。中心を合わせないと、片端に水が覗く
             x = (np.arange(width) + 0.5 - width / 2)[None, :] / 12.8
-            y = (np.arange(height) + 0.5 - height / 2)[:, None] / 6.4
+            y = (np.arange(height) + 0.5 - height / 2 - 3)[:, None] / 6.4
             along = (x - y) / 2 if col == 2 else (x + y) / 2
             pixels[..., 3] = np.where(np.abs(along) > scope["CANAL_CROSSING_HINGE"], pixels[..., 3], 0)
             return pixels

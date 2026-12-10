@@ -613,6 +613,32 @@ class HooksTest(unittest.TestCase):
                      '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
             self.assertIn(line, hook)
 
+    def test_rail_drawbridge_track_has_no_gap_to_the_banks(self):
+        """コミットした線路の跳ね橋のシート: 開いた絵の線路の帯は、橋の床から岸まで運河の絵が覗かない（#438）。"""
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sheets = []
+        for parts in (("crossing", "pak256_crossing_rail_canal"), ("canal", "pak256_canal")):
+            with Image.open(os.path.join(root, "infra", *parts, parts[1] + ".png")) as im:
+                sheets.append(im.convert("RGB"))
+        bridge, canal = sheets
+        # 夏と雪の (跳ね橋の行, 運河の行)、南北と東西の (跳ね橋の列, 運河の列, 画面の傾き)
+        for row, canal_row in ((0, 0), (2, 4)):
+            for col, canal_col, slope in ((0, 3, -1), (2, 2, 1)):
+                seen = []
+                # 画面の画素の中心を、線路に沿う向き along と横切る向き across に直す（式は drawbridge_track と同じ。床は 3px 下）
+                for px in range(128, 384):
+                    for py in range(180, 340):
+                        x, y = (px + 0.5 - 256) / 12.8, (py + 0.5 - 256) / 6.4
+                        along, across = (x + slope * y) / 2, (x - slope * y) / 2
+                        if abs(across) > 0.5 or not 3.2 <= abs(along) <= 4.4:
+                            continue
+                        pixel = bridge.getpixel((col * 512 + px, row * 512 + py))
+                        # 水の画素（青い）だけを見る。雪の岸は白どうしがたまたま一致する
+                        if pixel[2] - pixel[0] > 30 and pixel == canal.getpixel((canal_col * 512 + px, canal_row * 512 + py)):
+                            seen.append((px, py))
+                self.assertEqual(seen, [], f"{row} 行 {col} 列")
+
     def test_crossing_takes_the_dims_of_both_ways(self):
         with tempfile.TemporaryDirectory() as root:
             for name, dims in (("a", {"road.edge_line": 8.9}), ("b", {"rail.in": 0.7})):
