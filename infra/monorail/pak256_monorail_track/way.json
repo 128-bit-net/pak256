@@ -1,6 +1,7 @@
 {
   "kind": "monorail",
   "base": "ami_monorail_straddle",
+  "weathering": {"beam": 0.85},
   "dat": {
     "intro_year": 1900,
     "topspeed": 150,

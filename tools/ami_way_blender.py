@@ -152,7 +152,7 @@ def canal_weathering(setting):
 
 def monorail_weathering(profile, setting):
     """差し替え: モノレールのコンクリートの色（way.json の weathering。#340）。beam は桁（走行面を含む）、pier は高架の柱の明るさの倍率。
-    雪の走行面と門型の雪の材質は変えない。"""
+    雪の走行面の色は変えない（門型の雪の材質は、側面が夏の柱と同じ色になるように作り直される）。"""
     weathering_factors(setting, ("beam", "pier"))
     parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".monorail_parts")
     if parts is None or not hasattr(parts, "mono_concrete"):
@@ -169,6 +169,8 @@ def monorail_weathering(profile, setting):
     if "pier" in setting:
         pier = concrete("mono_pier", parts.MONO_PIER_RGB, setting["pier"], -parts.ELEV_STEPS * parts.H - parts.PIER_FOOT)
         skin.update(mono_pier=pier, mono_gate_pier=pier)
+        # 門型の雪の材質（sheetlib の _gate_snow_material）は、呼ばれた時の _M_MONO_PIER を写して作る
+        parts._M_MONO_PIER = pier
         snow["mono_pier"] = pier
     profile.update(skin=dict(profile.get("skin") or {}, **skin), snow_skin=dict(profile.get("snow_skin") or {}, **snow))
 
