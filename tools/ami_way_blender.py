@@ -524,8 +524,7 @@ def target(name):
 def depot(name):
     """車庫。奥の絵に床は描かず、壁だけにする（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、
     ほかのアドオンの道と合わなくなる）。差し替え: sheetlib の depot の _depot_layer（床の面を描かない）。
-    床を描かないので、depot_sheet の引数の way（床から抜く下の絵）は呼ばれない。way.json の floor と ami_way.py の halve_sheet
-    （floor_half.png）は使われなくなったが、この issue では触らず残す（整理は別に）。"""
+    床を描かないので、depot_sheet の引数の way（床から抜く下の絵）は呼ばれない。"""
     scope = R.depot_sheet.__globals__
     layer = scope["_depot_layer"]
     done = []

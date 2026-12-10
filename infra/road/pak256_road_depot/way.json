@@ -1,7 +1,6 @@
 {
   "kind": "depot",
   "base": "ami_road_depot",
-  "floor": "../pak256_road_inter/pak256_road_inter.dat",
   "dat": {
     "intro_year": 1900,
     "cost": 700000,
