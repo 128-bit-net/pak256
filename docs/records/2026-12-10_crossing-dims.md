@@ -1,6 +1,6 @@
 # 2026-12-10 踏切の寸法を決める（#436）
 
-対象: [#436](https://github.com/128-bit-net/pak256/issues/436)（親 #433）。#408 で入った踏切の値には出どころが無かったので、案と見本を出してユーザーの判断をもらい（[issue のコメント](https://github.com/128-bit-net/pak256/issues/436#issuecomment-7571425432)。判断 201）、規格 `site/spec/rail.md` の「踏切」に表で書いた。値の意味と出どころは規格の表が本体。
+対象: [#436](https://github.com/128-bit-net/pak256/issues/436)（親 #433）。#408 で入った踏切の値には出どころが無かったので、案と見本を出してユーザーの判断をもらい（[issue のコメント](https://github.com/128-bit-net/pak256/issues/436#issuecomment-7571425432)、[判断 201 の答え](https://github.com/128-bit-net/pak256/issues/436#issuecomment-7572644578)）、規格 `site/spec/rail.md` の「踏切」に表で書いた。値の意味と出どころは規格の表が本体。
 
 ## 決まったこと
 
@@ -24,7 +24,7 @@
 - 街どうしの道路・温暖: ![](2026-12-10_crossing-dims-screens/after_inter_temperate.png)
 - 街どうしの道路・雪: ![](2026-12-10_crossing-dims-screens/after_inter_arctic.png)
 
-違いは小さい（踏板の端が片側約 1.5px 短くなる。溝と停止線の差は 1px 未満）。
+違いは小さい（踏板の端が片側約 1.5px 短くなる。溝と停止線の差は 1px 未満）。柱・標識の手前の絵も、m の値を丸めたため数画素から 20 画素ほど変わる。
 
 `city_*.png`・`inter_*.png` は、判断の前に出した案の比較（前・案 A・案 B）。
 

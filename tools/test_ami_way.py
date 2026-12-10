@@ -583,6 +583,23 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(right["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True)]))
         self.assertEqual(right["ew"], (("s", "n"), [((-2, -4), (0, 1), (-1, 0), False)]))
 
+    def test_crossing_values_match_the_standard(self):
+        """踏切の寸法（site/spec/rail.md の「踏切」。#436）。変えるときは規格の表も直す。"""
+        def read(*parts):
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", *parts), encoding="utf-8") as f:
+                return f.read()
+
+        dims = json.loads(read("infra", "crossing", "dims.json"))
+        self.assertEqual([dims["crossing." + k] for k in ("post_h", "panel_half", "flange_w", "stop_w")],
+                         [4.2, 1.8, 0.1, 0.45])
+        hook = read("tools", "ami_way_blender.py")
+        for line in ('SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.35, "LAMP_GAP": 0.51, "LAMP_SIZE": 0.32}',
+                     'SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}',
+                     "override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})",
+                     "override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})",
+                     'check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])\n'):
+            self.assertIn(line, hook)
+
     def test_crossing_takes_the_dims_of_both_ways(self):
         with tempfile.TemporaryDirectory() as root:
             for name, dims in (("a", {"road.edge_line": 8.9}), ("b", {"rail.in": 0.7})):
