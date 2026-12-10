@@ -90,10 +90,14 @@ class TestPierCapDims(unittest.TestCase):
             table = cap_table(f.read())
         self.assertEqual(cap_errors(table, cap_entries()), [])
 
-    def test_both_piers_are_checked(self):
-        """橋脚の way.json が拾えず、何も比べないまま通ることを防ぐ。"""
-        groups = {group_of(path) for path in ami_way.specs().values() if ami_way.load_spec(path).get("kind") in PIER_KINDS}
-        self.assertEqual(groups, set(GROUPS))
+    def test_piers_and_copies_are_collected(self):
+        """比べる相手が拾えず、何も比べないまま通ることを防ぐ。"""
+        entries = cap_entries()
+        required = {name for name, _, _, needed in entries if needed}
+        self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_pier", "pak256_road_pier"},
+                             required)
+        copies = {name for name, _, dims, _ in entries if "pier.cap_across" in dims}
+        self.assertLessEqual({"pak256_road_elev", "pak256_road_bridge"}, copies)  # 値を way.json に写した物
 
 
 PAGE = """## 断面
@@ -143,7 +147,8 @@ class TestChecker(unittest.TestCase):
     def test_broken_table(self):
         for text in (PAGE.replace("| 出どころ |", "| 元 |"), PAGE + PAGE, PAGE.replace("柱の頭の梁の幅", "梁の幅"),
                      PAGE.replace("±5.4", "5.4"), PAGE.replace("| 1.2 | 1.3 |", "| 1.2 | 未定 |"),
-                     PAGE.replace("| 0.5 | 0.6 |", "| 0.5〜0.6 | 0.6 |")):
+                     PAGE.replace("| 0.5 | 0.6 |", "| 0.5〜0.6 | 0.6 |"),
+                     PAGE.replace("| 柱の頭の梁の幅 | ±5.4 | ±11.1 | - |\n", "| 柱の頭の梁の幅 | ±5.4 | ±11.1 | - |\n" * 2)):
             with self.assertRaises(ValueError):
                 cap_table(text)
 
