@@ -89,3 +89,15 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA256 `d2f1c2114088415f0e4dfddd565ad422
 おすすめは a。レールが読みやすくなり、描き込みは増えない。汚れを足したいなら c。
 
 確かめていないこと: 分かれ道・十字・行き止まり・坂、高架・橋・トンネル・車庫、踏切と跳ね橋、車両を置いた所。くどさの数値は測っていない。
+
+### 線路の版の決定と本番
+
+b（`{"rail": 0.5, "ballast": 0.85}`）に決まった（判断 253、2026-12-10）。`pak256_rail`・`pak256_rail_elev`・`pak256_rail_bridge`・`pak256_rail_tunnel` の `way.json` に足して描き直し、線路の踏切 3 つも描き直した。踏切と車庫は道床の面を自分で描かないので、道路との踏切の絵は変わらない。橋脚・架線は変えていない。
+
+変更前と変更後（左が変更前。3 倍に拡大）:
+
+- 地上: [温暖](2026-12-10_road-weathering-screens/rail_after_ground_warm.png)・[雪](2026-12-10_road-weathering-screens/rail_after_ground_snow.png)
+- 高架・橋・トンネルの入口: [温暖](2026-12-10_road-weathering-screens/rail_after_deck_warm.png)・[雪](2026-12-10_road-weathering-screens/rail_after_deck_snow.png)
+- 踏切・跳ね橋: [温暖](2026-12-10_road-weathering-screens/rail_after_cross_warm.png)
+
+撮った場面では欠けや段は見えなかった。跳ね橋の上のレールは道の絵とは別の色の指定だが、前後と並べて目立つ差は無かった。坂・行き止まり・車両を置いた所・踏切の雪の絵は確かめていない。
