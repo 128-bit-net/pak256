@@ -481,6 +481,9 @@ def override(func, values):
 # 踏切の部品の、寸法のキーが無い大きさ（m。値と出どころは site/spec/rail.md の「踏切」）。運河の床は pak256 の道の幅に合わせる（m）
 SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.35, "LAMP_GAP": 0.51, "LAMP_SIZE": 0.32}  # 警標の板の長さ・幅、灯の横の距離・大きさ
 SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}  # 灯の後ろの板、遮断機の箱
+# 出どころの無い AMI の値を、判断で決めた値として固定する（#452、判断 236）。単位は m、SIGN_ANGLE だけは度
+SIGN_M.update({"POST_W": 0.32, "POST_STRIPE": 0.79, "SIGN_T": 0.11, "ARM_W": 0.26, "ARM_STRIPE": 1.06})
+SIGN_ANGLE_DEG = 30  # X 字の板の、水平からの傾き
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4  # 道路は街の道路の縁石の外の端（街どうしの舗装の端 8.8 の外）
 ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84  # 床の面から。線路は床がレールの頭の約 0.74 下なので、頭から 1.1（#438）
 PANEL_SKIN = 0.0005  # 踏切の踏板に残す厚み（描く単位 = 約 1mm）。0 だと上下の面が重なる。画面では見えない
@@ -496,6 +499,7 @@ def crossing(name):
     (road, _), (_, rail) = way_specs()
     override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})
     override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})
+    override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
     override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)

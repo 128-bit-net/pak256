@@ -859,9 +859,14 @@ class HooksTest(unittest.TestCase):
                 return f.read()
 
         dims = json.loads(read("infra", "crossing", "dims.json"))
-        self.assertEqual([dims["crossing." + k] for k in ("post_h", "panel_half", "flange_w", "stop_w")],
-                         [4.2, 1.8, 0.1, 0.45])
+        self.assertEqual([dims["crossing." + k] for k in ("post_side", "post_track", "post_h", "panel_half", "flange_w",
+                                                          "stop_w", "stop_d", "sign_z", "lamp_z", "gate_in", "arm_len")],
+                         [9.6, 3.3, 4.2, 1.8, 0.1, 0.45, 12.975, 3.54, 1.96, 0.92, 7.88])
         hook = read("tools", "ami_way_blender.py")
+        for line in ('SIGN_M.update({"POST_W": 0.32, "POST_STRIPE": 0.79, "SIGN_T": 0.11, "ARM_W": 0.26, "ARM_STRIPE": 1.06})\n',
+                     "SIGN_ANGLE_DEG = 30  #",
+                     'override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})\n'):
+            self.assertIn(line, hook)
         for line in ('SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.35, "LAMP_GAP": 0.51, "LAMP_SIZE": 0.32}',
                      'SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}',
                      "override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})",
