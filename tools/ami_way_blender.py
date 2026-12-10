@@ -258,8 +258,45 @@ def road_profile(name, **extra):
         raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
     profile = dict(R.ROAD_PROFILES[base], sheet=name, prefix=name + "_")
     profile.update(extra, **SPEC.get("profile", {}))
+    if SPEC.get("weathering"):
+        profile["skin"] = road_weathering(profile.get("skin") or {}, SPEC["weathering"])
     R.ROAD_PROFILES[name] = profile
     return profile
+
+
+def road_weathering(skin, setting):
+    """差し替え: 路面の肌と汚れ（way.json の weathering。#340）。asphalt は AMI の路面の色（"street"・"trunk"）に替え、
+    rut は "all"（今のまま）・"wide"（いちばん狭い層を抜く）・"none"、oil は真偽。抜く部品は路面と同じ材質にする
+    （模様は物の座標で決まるので、路面に溶けて見えない）。"""
+    unknown = set(setting) - {"asphalt", "rut", "oil", "rut_k", "oil_k"}
+    rut, oil, asphalt = setting.get("rut", "all"), setting.get("oil", True), setting.get("asphalt")
+    shades = [setting[key] for key in ("rut_k", "oil_k") if key in setting]
+    if (unknown or rut not in ("all", "wide", "none") or asphalt not in (None, "street", "trunk") or not isinstance(oil, bool)
+            or any(not isinstance(k, (int, float)) or not 0 < k < 2 for k in shades) or (shades and not asphalt)):
+        raise SystemExit(f"[ami_way] weathering の指定が違う: {setting}")
+    shade = {}
+    if asphalt:
+        rgb = {"street": R.STREET_ASPHALT, "trunk": render.TRUNK_ASPHALT}[asphalt]
+        skin = render._road_asphalt_skin(asphalt, rgb, 0.0)
+        # わだち・油の帯の色: 路面の色を k 倍にした同じ模様（1 より小さいと暗い）。わだちは広い層ほど路面に近づける
+        # noisy_material は名前で材質を使い回すので、色の違う帯は別の名前にする。色の作りは render._road_asphalt_skin と同じ
+        def times(part, k):
+            lifted = tuple(tuple(x * k * render.ROAD_ASPHALT_LIFT[asphalt] for x in c) for c in rgb)
+            mean = [(a + b) / 2 for a, b in zip(*lifted)]
+            away = tuple(tuple(max(0.0, m + render.ROAD_ASPHALT_AWAY * (x - m)) for x, m in zip(c, mean)) for c in lifted)
+            return lambda: R.noisy_material(f"pak256_road_{part}", *away, scale=60, rough=0.9, spec=0.0,
+                                            ramp=render.ROAD_ASPHALT_RAMP)
+
+        if "rut_k" in setting:
+            shade.update({f"wear{i}": times(f"wear{i}", 1 - (1 - setting["rut_k"]) * w) for i, w in enumerate((0.4, 0.7, 1.0))})
+        if "oil_k" in setting:
+            shade["oil"] = times("oil", setting["oil_k"])
+    skin = dict(skin, **shade)
+    if "asphalt" not in skin:
+        raise SystemExit("[ami_way] weathering の差し替えが当たらない（手本の描き分けに路面の材質が無い）")
+    drop = {"all": (), "wide": ("wear2",), "none": ("wear0", "wear1", "wear2")}[rut] + (() if oil else ("oil",))
+    skin.update({part: skin["asphalt"] for part in drop})
+    return skin
 
 
 def deck_curb():
