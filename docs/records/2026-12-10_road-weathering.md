@@ -54,7 +54,7 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA256 `d2f1c2114088415f0e4dfddd565ad422
 - 地上: [温暖](2026-12-10_road-weathering-screens/after_ground_warm.png)・[雪](2026-12-10_road-weathering-screens/after_ground_snow.png)
 - 高架・橋・トンネルの入口: [温暖](2026-12-10_road-weathering-screens/after_deck_warm.png)・[雪](2026-12-10_road-weathering-screens/after_deck_snow.png)
 
-撮った場面と、線路・運河との踏切（温暖、直交）では、路面の色の段や欠けは見えなかった。
+撮った場面、線路・運河との踏切（温暖、直交）、路面軌道を重ねた直線（温暖）では、路面の色の段や欠けは見えなかった。トンネルの入口の見本で変わっているのは手前の道路で、坑口の中の路面はこの画面では見えない。
 
 ## 確かめていないこと
 
