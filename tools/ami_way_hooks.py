@@ -121,6 +121,20 @@ def shift_tram_poles(supports, shift, viewer):
     return wrapped, hits
 
 
+def narrow_diag_pier_cap(cap, diag_edge):
+    """橋脚の頭の梁を描く関数（AMI の _pier_cap）を包み、斜め（名前が diag_・close）の梁の長さだけ diag_edge 倍にする（pak256 #434）。
+    柱（col_across）は変えない。返すのは (包んだ関数, 当たった斜めの名前の記録)。"""
+    hits = set()
+
+    def wrapped(c, d, k, col_across, top, datums, name, slope):
+        if name.startswith(("diag_", "close")):
+            k = k * diag_edge
+            hits.add(name)
+        cap(c, d, k, col_across, top, datums, name, slope)
+
+    return wrapped, hits
+
+
 def edge_gate_frames(edges, post):
     """高架のモノレールの門（AMI の _gate_frames）を立てる所を、桁が出入りする辺ごとに 1 つにする（pak256 #424）。
     edges は (辺の中点, 桁に沿う外向きの向き) の並び。門は辺から脚の太さ（post）の半分だけ内側（隣のタイルの門と背中合わせ）。

@@ -80,10 +80,11 @@ OPTIONS = {
     "B": dict(
         title="案 B: 道の幅に合わせた床・細い柱は別の物（決定）",
         elevated=True,
-        rail=dict(deck=6.6, slab=0.4, girder=1.2, girder_w=4.0, parapet=(6.3, 0.3, 1.1),
-                  pier_col=1.2, pier_cap=(4.0, 1.2), pole=CAT_POLE, pole_on_wall=False),
-        road=dict(deck=12.3, slab=0.4, girder=1.2, girder_w=10.0, parapet=(12.0, 0.3, 1.1),
-                  pier_col=1.6, pier_cap=(10.0, 1.3)),
+        # 桁の半幅と梁は 2026-12-10 の決定（#434、判断 187）の値: 床の半幅 − AMI の内寄せ 1.2（旧い見本は 4.0・10.0）
+        rail=dict(deck=6.6, slab=0.4, girder=1.2, girder_w=5.4, parapet=(6.3, 0.3, 1.1),
+                  pier_col=1.2, pier_cap=(5.4, 1.2), pole=CAT_POLE, pole_on_wall=False),
+        road=dict(deck=12.3, slab=0.4, girder=1.2, girder_w=11.1, parapet=(12.0, 0.3, 1.1),
+                  pier_col=1.6, pier_cap=(11.1, 1.3)),
         bridge_col=(1.2, 1.6),
         rail_bore=(4.5, 8.0), road_bore=(12.3, 8.0), portal=1.5,
     ),
