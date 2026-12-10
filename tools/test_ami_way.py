@@ -441,6 +441,8 @@ class OrderTest(unittest.TestCase):
         """アイコンが読む物（トンネルは中の way、架線は下に敷く道）は先に描き、試しの道路はアイコンを作らない。"""
         found = ami_way.specs()
         self.assertEqual(ami_way.icon_deps("pak256_rail_tunnel", found), ["pak256_rail"])
+        self.assertEqual(ami_way.icon_deps("pak256_road_tunnel", found), ["pak256_road_inter"])
+        self.assertEqual(ami_way.icon_deps("pak256_monorail_track_tunnel", found), ["pak256_monorail_track"])
         self.assertEqual(ami_way.icon_deps("pak256_rail_catenary", found), ["pak256_rail"])
         self.assertEqual(ami_way.icon_deps("pak256_tram_catenary", found), ["pak256_tram_track"])
         self.assertEqual(ami_way.icon_deps("pak256_road_trial", found), [])
@@ -585,6 +587,106 @@ class ResumeTest(unittest.TestCase):
             ami_way.place_sheet(sheet, dst, mock.Mock(side_effect=KeyboardInterrupt))
         with open(dst, encoding="utf-8") as f:
             self.assertEqual(f.read(), "前のシート")
+
+
+class RedrawSourcesTest(unittest.TestCase):
+    """描き終えた物を描き直すかの判定のうち、ほかの物から読む分（done_state の icons_from と ways。#459）。
+    印の書き込みと読み比べ（JSON の往復）も通す。AMI・Blender は使わない。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        self.found = {}
+        self.draws = 0
+        self.thing("pak256_road", {"kind": "road", "profile": {}, "dims": "road_dims.json"})
+        self.write(self.file("pak256_road", "road_dims.json"), '{"road.half": 1}')
+        self.thing("pak256_rail", {"kind": "track", "drop": 4})
+        self.thing("pak256_cross", {"kind": "crossing", "ways": ["../pak256_road", "../pak256_rail"], "dat": {"intro_year": 1900}})
+        self.thing("pak256_lift", {"kind": "canal_crossing", "ways": ["../pak256_road", "../pak256_rail"], "dat": {"intro_year": 1900}})
+        self.thing("pak256_tunnel",{"kind": "tunnel", "drop": 4, "dat": dict(VALUES, way="pak256_rail")})
+        self.thing("pak256_wire", {"kind": "catenary", "drop": 4, "pole_shift": 1, "base": "ami_wall_rail_center_catenary"})
+        self.thing("pak256_depot", {"kind": "depot", "base": "ami_rail_depot"})
+        config = os.path.join(self.root, "icons_config.json")
+        self.write(config, json.dumps({"corners": [{"match": "pak256_wire", "under": "pak256_road"}]}))
+        for patch in (mock.patch.object(ami_way, "WORK", os.path.join(self.root, "work")),
+                      mock.patch.object(ami_way, "ICONS_CONFIG", config)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def thing(self, name, spec):
+        os.mkdir(os.path.join(self.root, name))
+        self.found[name] = self.file(name, "way.json")
+        self.write(self.found[name], json.dumps(dict({"base": "ami_x", "dat": VALUES}, **spec)))
+        self.write(self.file(name, name + ".dat"), "dat")
+
+    def file(self, name, file):
+        return os.path.join(self.root, name, file)
+
+    def write(self, path, text):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def edit_spec(self, name, **values):
+        with open(self.found[name], encoding="utf-8") as f:
+            spec = json.load(f)
+        self.write(self.found[name], json.dumps(dict(spec, **values)))
+
+    def go(self):
+        """全部を描く順で流して、描いた物を返す。偽の draw は、呼ぶたびに中身の違うシートを書く。"""
+        drawn = []
+
+        def draw(name):
+            self.draws += 1
+            drawn.append(name)
+            self.write(self.file(name, name + ".png"), f"{name} {self.draws}")
+
+        with mock.patch("sys.stdout", new_callable=io.StringIO):
+            ami_way.run("render", ami_way.select([], self.found, None), self.found, "1" * 40, lambda n: None, draw)
+        return sorted(drawn)
+
+    def stale(self):
+        """流す前の判定で、描き終えていない物。"""
+        return sorted(n for n in self.found if not ami_way.is_done(n, self.found, "1" * 40))
+
+    def assert_redrawn_by(self, path, text, stale, then=()):
+        """path を書き換えると、流す前の判定で stale が描き直しになり、流すと続けて then も描き直る。次は何も描かない。"""
+        self.write(path, text)
+        self.assertEqual(self.stale(), sorted(stale), path)
+        self.assertEqual(self.go(), sorted([*stale, *then]), path)
+        self.assertEqual(self.go(), [], path)
+
+    def test_unchanged_things_are_skipped(self):
+        self.assertEqual(self.go(), sorted(self.found))
+        self.assertEqual(self.go(), [])
+
+    def test_crossing_follows_its_ways(self):
+        """踏切は、交わる 2 つの道のシート・way.json・dims のファイルが変われば描き直す。"""
+        self.go()
+        self.assert_redrawn_by(self.file("pak256_road", "pak256_road.png"), "手で変えた",
+                               ["pak256_road", "pak256_cross", "pak256_lift", "pak256_wire"])
+        self.assert_redrawn_by(self.file("pak256_rail", "pak256_rail.png"), "手で変えた",
+                               ["pak256_rail", "pak256_cross", "pak256_lift", "pak256_tunnel"])
+        # 道を描き直す前から、踏切は描き直しになる（描き直した道のシートが同じでも描き直す）。2 本の道のどちらでも
+        for name, values in (("pak256_road", {"dat": dict(VALUES, topspeed=90)}), ("pak256_rail", {"dims": {"rail.in": 0.7}})):
+            self.edit_spec(name, **values)
+            self.assertEqual(self.stale(), sorted([name, "pak256_cross", "pak256_lift"]))
+            self.go()
+        self.assert_redrawn_by(self.file("pak256_road", "road_dims.json"), '{"road.half": 2}',
+                               ["pak256_road", "pak256_cross", "pak256_lift"], then=["pak256_wire"])
+
+    def test_icons_follow_what_they_read(self):
+        """アイコンが読む物（トンネルは中の way、架線は下に敷く道）のシートか dat が変われば描き直す。"""
+        self.go()
+        # dat は way.json から作るシートの元ではないので、読んでいる物だけが描き直る
+        self.assert_redrawn_by(self.file("pak256_rail", "pak256_rail.dat"), "new", ["pak256_tunnel"])
+        self.assert_redrawn_by(self.file("pak256_road", "pak256_road.dat"), "new", ["pak256_wire"])
+
+    def test_unread_things_are_not_redrawn(self):
+        """車庫はほかの物の絵を読まない（#446 の後）。踏切とトンネルのシートが変わっても、ほかは描き直さない。"""
+        self.go()
+        for name in ("pak256_depot", "pak256_cross", "pak256_lift", "pak256_tunnel"):
+            self.assert_redrawn_by(self.file(name, name + ".png"), "手で変えた", [name])
 
 
 class HooksTest(unittest.TestCase):

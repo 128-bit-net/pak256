@@ -403,6 +403,24 @@ class InfraTest(TempRepo):
         kinds = [k for ln in lines for k in ln.split("--kind ")[1].strip().split(",")]
         self.assertEqual(sorted(kinds), sorted(ami_way.KINDS))
 
+    def test_documented_order_draws_sources_first(self):
+        """docs/layout.md の --infra の行を上から流すと、ほかの物の絵を読む物（アイコンが読む物がある物と踏切）は、
+        読まれる物の後に描かれる（#459）。1 行の中の順は ami_way.select が決める。"""
+        with open(os.path.join(R.ROOT, "docs", "layout.md"), encoding="utf-8") as f:
+            lines = [ln for ln in f if "redraw_check.py --infra --kind " in ln]
+        found = ami_way.specs()
+        order = [n for ln in lines for n in ami_way.select([], found, ln.split("--kind ")[1].strip())]
+        self.assertEqual(sorted(order), sorted(found))
+        checked = {"icons_from": 0, "ways": 0}
+        for name in order:
+            spec = ami_way.load_spec(found[name])
+            ways = ami_way.way_files(found[name], spec) if spec.get("kind") in ami_way.CROSSING_KINDS else []
+            for key, deps in (("icons_from", ami_way.icon_deps(name, found)), ("ways", [w for w, _, _ in ways])):
+                for dep in deps:
+                    self.assertLess(order.index(dep), order.index(name), (key, dep, name))
+                    checked[key] += 1
+        self.assertTrue(all(checked.values()), checked)
+
     def test_way_json_edit_is_not_a_difference(self):
         with open(os.path.join(self.root, self.A, "way.json"), "a", encoding="utf-8") as f:
             f.write("\n")
