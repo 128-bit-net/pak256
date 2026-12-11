@@ -1,5 +1,5 @@
 # pak256_legacy_maglev: 前の版（AMI のリニア・狭軌）を敷いた保存データの読み替え先（#484）。ツールバーに出さない（menuconf.tab にその種類の道の欄が無い）。
-# 絵は pak256_rail のシート。icon と cursor は消さない（本体の読み替えは、cursor の無い道を選ばない）。
+# 絵は pak256_rail のシート。icon は消さない（本体の読み替えは、icon の無い道を選ばない）。
 obj=way
 name=pak256_legacy_maglev
 copyright=128na（AMI） / 改変: pak256.LongScale チーム

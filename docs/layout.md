@@ -224,7 +224,7 @@ python -X utf8 tools/build.py
 
 - **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。複数の物で同じ寸法を使うときは `infra/<種類>/dims.json` に置き、`way.json` の `dims` から相対パスで指す。
 - **組み方と配布**: `tools/build.py` が `objects/` の物と同じ `build/pak/` に組む（途中の dat は `build/dat_infra/` に分ける）ので、配布の zip と、`game.py`・`install_local.py` が入れる物に入る。訳は `text/ja.tab`・`en.tab` に、作者の表示は [CREDITS.md](../CREDITS.md) の `infra` の行に書く。
-- **読み替え用の道**（#484）: `infra/rail/pak256_rail/pak256_legacy_narrow.dat`・`pak256_legacy_maglev.dat` は、AMI を同梱していた版でリニア・狭軌を敷いた保存データの読み替え先（無いと本体が止まる）。手で書いた dat で、絵は `pak256_rail` のシートを引く。`icon`・`cursor` は消さない（消すと読み替え先に選ばれない）。`config/menuconf.tab` に `ways(6,…)`・`ways(8,…)` を足さない（足すとツールバーに出る）。消さない（[記録](records/2026-12-11_legacy-ways.md)）。
+- **読み替え用の道**（#484）: `infra/rail/pak256_rail/pak256_legacy_narrow.dat`・`pak256_legacy_maglev.dat` は、AMI を同梱していた版でリニア・狭軌を敷いた保存データの読み替え先（無いと本体が止まる）。手で書いた dat で、絵は `pak256_rail` のシートを引く（検査は `tools/test_legacy_ways.py`）。`icon` は消さない（消すと読み替え先に選ばれない）。`config/menuconf.tab` に `ways(6,…)`・`ways(8,…)` を足さない（足すとツールバーに出る）。消さない（[記録](records/2026-12-11_legacy-ways.md)）。
 - **`way.json`**: `kind` で物の種類を選ぶ（省くと `road`）。
   - `base`: 手本にする AMI の物の名前（`ami_road_local`・`ami_rail_ballast` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
   - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。
