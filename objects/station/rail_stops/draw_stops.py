@@ -4,7 +4,7 @@
 - 駅は 1x1 タイル。向きは 16 通り（本体の決まり）。0〜7 は線路の手前のホーム（0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、
   4 NS 北端、5 EW 西端、6 NS 両端、7 EW 両端）、8〜15 は同じ並びで線路の奥のホーム（#481）。NS は v の向き（左下）、
   EW は u の向き（右下）。南は +v、東は +u。奥の向きは、c を 1 - c に写して、全部を後ろの絵に描く（前の絵は空。車の下になる）。
-- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 8 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）。
+- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 16 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）。
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
 - 線路そのものは描かない（線路は道の物が持つ）。線路はタイルの中央を通ると見て、その脇にホームを置く。
 
@@ -78,12 +78,12 @@ def station_back(cv, axis, s, n):
 
 def station_front(cv, axis, s, n, c0=0.70, c1=0.86):
     z0, z1 = PLATFORM_Z, PLATFORM_Z + 2.7
+    box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識（屋根より先。奥の向きで屋根の上に突き抜けない）
     for a in (0.2, 0.8):  # 柱 4 本
         for c in (c0, c1 - 0.02):
             box_a_c(cv, axis, a - 0.01, a + 0.01, c, c + 0.02, z0, z1, POST, POST)
     box_a_c(cv, axis, 0.40, 0.60, c1 - 0.03, c1, z0, z0 + 0.5, (140, 100, 70), (150, 110, 80))  # ベンチ（屋根より先。奥の向きで屋根を塗りつぶさない）
     box_a_c(cv, axis, 0.12, 0.88, c0 - 0.02, c1 + 0.02, z1, z1 + 0.3, ROOF_STATION, ROOF_STATION)  # 屋根
-    box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識
 
 
 # ---- 貨物の駅: 旅客の駅と同じ高さ 0.9m のホームに、壁のある倉庫と荷（道路の荷役所の形） ----
@@ -99,9 +99,9 @@ def freight_back(cv, axis, s, n):
 
 def freight_front(cv, axis, s, n, house=(0.70, 0.86), crate=(0.72, 0.84), sign=0.82):
     z0 = PLATFORM_Z
+    box_a_c(cv, axis, 0.04, 0.045, sign, sign + 0.005, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識
     box_a_c(cv, axis, 0.14, 0.58, *house, z0, z0 + 3.2, WAREHOUSE_WALL, WAREHOUSE_ROOF)  # 倉庫
     box_a_c(cv, axis, 0.66, 0.84, *crate, z0, z0 + 1.0, CRATE_WALL, CRATE_ROOF)  # 荷（木箱）
-    box_a_c(cv, axis, 0.04, 0.045, sign, sign + 0.005, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識
 
 
 # ---- 高架の駅（#476）: 高架の床の中に収まる細いホーム ----

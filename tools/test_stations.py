@@ -148,23 +148,52 @@ class StationTest(unittest.TestCase):
                     painted = px[x, y] != (231, 255, 255)  # ホームは後ろの絵（0 行）。前の絵の屋根は画面で重なるので見ない
                     self.assertEqual(painted, want, f"{sheet}: {axis} c={c}")
 
-    def test_rail_elevated_station_stays_on_floor(self):
-        """高架の線路の駅（#476）の絵は、高架の床（中心から wall.u + wall.w）の外に出ない。手前と奥のホームを、床の上面の画素で見る。"""
-        from PIL import Image
+    def drawn_boxes(self, rs, stop, row, layout):
+        """向き layout の row 行の絵で、描いた箱の (c の下限, c の上限, a の下限, a の上限, 高さ) を返す。"""
+        out, orig = [], rs.db.flat_box
+        ns = layout % 2 == 0  # 偶数の向きは NS（c = u）、奇数は EW（c = v）
+        rs.db.flat_box = lambda cv, u0, u1, v0, v1, *rest: out.append(
+            ((u0, u1, v0, v1) if ns else (v0, v1, u0, u1)) + tuple(rest[:2]))
+        try:
+            rs.cell(stop, row, layout)
+        finally:
+            rs.db.flat_box = orig
+        return [tuple(round(v, 6) for v in b) for b in out]
+
+    def station_scripts(self):
+        """線路とモノレールの駅の (停留所の名前, 描く道具, 表の項目)。"""
+        for folder in ("rail_stops", "monorail_stops"):
+            spec = importlib.util.spec_from_file_location(
+                folder, os.path.join(ROOT, "objects", "station", folder, "draw_stops.py"))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            for key, stop in mod.STOPS.items():
+                yield key, getattr(mod, "rs", mod), stop
+
+    def test_far_platform_mirrors_near(self):
+        """奥の向き（8〜15）は、手前の向き（0〜7）の後ろと前の箱を c = 1 - c に写し、全部を後ろの絵に描く（#481）。"""
+        for key, rs, stop in self.station_scripts():
+            for i in range(8):
+                near = self.drawn_boxes(rs, stop, 0, i) + self.drawn_boxes(rs, stop, 1, i)
+                want = [tuple(round(v, 6) for v in (1 - b[1], 1 - b[0]) + b[2:]) for b in near]
+                self.assertTrue(near, f"{key}: 向き {i} の箱が無い")
+                self.assertEqual(self.drawn_boxes(rs, stop, 0, i + 8), want, f"{key}: 向き {i + 8}")
+                self.assertEqual(self.drawn_boxes(rs, stop, 1, i + 8), [], f"{key}: 向き {i + 8} の前の絵")
+
+    def test_rail_elevated_station_inside_railing(self):
+        """高架の線路の駅（#476）は、屋根・倉庫・標識を含む全部の箱が、欄干の内側（中心から wall.u まで）に収まる。"""
         with open(os.path.join(ROOT, "infra", "rail", "dims.json"), encoding="utf-8") as f:
-            dims = json.load(f)
-        half = (dims["wall.u"] + dims["wall.w"]) / 26.4  # 床の半幅（タイルの幅を 1）
-        for name in ("train_station_elev", "freight_station_elev"):
-            with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", name + ".png")) as im:
-                im = im.convert("RGB")
-            # NS の中の向き（0 は手前、8 は奥）はタイルの全長にわたるので、絵の左右の端の画素が c の端を表す（画面の x = 128 + (c - a) * 128）
-            for col, edge in ((0, 0.5 + half), (8, 0.5 - half)):
-                xs = [x for y in range(256) for x in range(256) if im.getpixel((col * 256 + x, y)) != (231, 255, 255)]
-                got = (max(xs) + 1 - 128) / 128 if col < 8 else (min(xs) - 128) / 128 + 1  # 手前は a = 0、奥は a = 1 の角
-                if col < 8:
-                    self.assertTrue(0.70 < got <= edge, f"{name}: 手前のホームの端 c = {got:.3f}（床の端 {edge:.3f}）")
-                else:
-                    self.assertTrue(edge <= got < 0.30, f"{name}: 奥のホームの端 c = {got:.3f}（床の端 {edge:.3f}）")
+            half = json.load(f)["wall.u"] / 26.4
+        found = 0
+        for key, rs, stop in self.station_scripts():
+            if not key.endswith("_station_elev") or key.startswith("monorail"):
+                continue
+            found += 1
+            for i in range(16):
+                for row in (0, 1):
+                    for b in self.drawn_boxes(rs, stop, row, i):
+                        self.assertTrue(0.5 - half <= b[0] and b[1] <= 0.5 + half, f"{key}: 向き {i} の {row} 行の箱 c = {b[0]}〜{b[1]}")
+        self.assertEqual(found, 2)
 
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。
