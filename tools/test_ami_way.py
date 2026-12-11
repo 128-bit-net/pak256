@@ -1423,8 +1423,14 @@ class PierTest(unittest.TestCase):
         for axis in ("ns", "ew"):
             (x0, y0), (x1, y1) = ami_way_hooks.leg_shifts(axis, 5.28)
             self.assertLess(y0, y1)  # 奥を先に貼る
-            self.assertEqual((x0, y0), (-x1, -y1))
-            self.assertEqual((abs(x1), abs(y1)), (26, 13), axis)
+        # 線を横切る向き。東西の線は南が画面の左下、南北の線は右下
+        self.assertEqual(ami_way_hooks.leg_shifts("ew", 5.28), [(26, -13), (-26, 13)])
+        self.assertEqual(ami_way_hooks.leg_shifts("ns", 5.28), [(-26, -13), (26, 13)])
+
+    def test_leg_axis_of_every_straight_and_slope(self):
+        self.assertEqual({axis: sorted(keys) for axis, keys in ami_way_hooks.PIER_AXES.items()}, {
+            "ns": sorted(["image[ns]", "imageup[3]", "imageup[12]", "imageup2[3]", "imageup2[12]"]),
+            "ew": sorted(["image[ew]", "imageup[6]", "imageup[9]", "imageup2[6]", "imageup2[9]"])})
 
     def test_bad_pier_stops(self):
         base = {"kind": "elevated", "drop": 4, "pier_box": [2.4, 1.6], "base": "ami_x",
@@ -1440,6 +1446,27 @@ class PierTest(unittest.TestCase):
 
 @unittest.skipUnless(Image, "Pillow が無い")
 class ComposePierTest(unittest.TestCase):
+    def test_straight_pastes_two_legs_from_the_legs_sheet(self):
+        size, clear = ami_way.CELL_SIZE, (231, 255, 255)
+        with tempfile.TemporaryDirectory() as folder:
+            def sheet(path, box, color, width=1):
+                im = Image.new("RGB", (size * width, size), clear)
+                im.paste(color, box)
+                im.save(path)
+                return path
+
+            with open(os.path.join(folder, "pak256_x.dat"), "w", encoding="utf-8") as f:
+                f.write("image[ew][0]=pak256_x.0.0,-128,-64\n")
+            deck = sheet(os.path.join(folder, "deck.png"), (0, 0, 1, 1), (10, 10, 10))
+            sheet(os.path.join(folder, "pak256_x_pier.png"), (size + 250, 100, size + 260, 110), (200, 0, 0), 2)
+            sheet(os.path.join(folder, "pak256_x_legs.png"), (size + 250, 100, size + 260, 110), (0, 200, 0), 2)
+            ami_way.compose_piers(deck, "pak256_x", {"pier": {"base": "ami_x", "offset": 5.28}},
+                                  {"pak256_x": os.path.join(folder, "way.json")}, folder, "image[ew][0]=p.0.1\n")
+            with Image.open(deck) as out:
+                for x, y in ((255 + 26, 105 - 13 + 64), (255 - 26, 105 + 13 + 64)):
+                    self.assertEqual(out.getpixel((x, y)), (0, 200, 0))
+                self.assertEqual(out.getpixel((255, 105 + 64)), clear)  # 中央には立たない
+
     def test_pier_goes_under_the_deck(self):
         size, clear = ami_way.CELL_SIZE, (231, 255, 255)
         with tempfile.TemporaryDirectory() as folder:

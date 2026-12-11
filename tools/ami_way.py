@@ -413,7 +413,7 @@ def paste_corner_cells(sheet, corners):
 def compose_piers(sheet, name, spec, found, drawn, pier_text):
     """高架の道の絵（sheet を書き換える）の下に、橋脚を描き込む（pak256 #480）。drawn は描画の作業フォルダの src256/ で、
     <name>_pier.png が梁の付いた中央の柱、<name>_legs.png が梁の無い柱（どちらも AMI の橋脚のシート）。直線と坂は
-    梁の無い柱を床の端寄りに 2 本、ほか（曲がり・分岐・斜め・行き止まり）は中央の柱。pier_text は橋脚の dat（セルの並び）。"""
+    梁の無い柱を床の端寄りに左右 2 本（橋脚のシートがタイルの両端に柱を持つので、1 タイルに 4 本）、ほか（曲がり・分岐・斜め・行き止まり）は中央の柱。pier_text は橋脚の dat（セルの並び）。"""
     from PIL import Image, ImageChops
     with open(os.path.join(os.path.dirname(found[name]), name + ".dat"), encoding="utf-8") as f:
         deck_text = f.read()
