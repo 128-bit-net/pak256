@@ -39,12 +39,12 @@ ci.env                CI の道具の版（makeobj など）
 | `objects/river/` | 川（`system_type=255` の水の道。3 段）。[config.md](config.md) の「川」 | #158 |
 | `objects/station/` | 道路の停留所（`road_stops/`）・線路の駅（`rail_stops/`）・路面電車の停留所（`tram_stops/`。#153）・港（`ports/`。#154）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
-| `objects/signal/` | 線路の信号（閉塞信号 1 種）。[signals.md](signals.md) | #73 |
+| `objects/signal/` | 線路・路面電車・モノレールの信号（閉塞信号 1 種ずつ）。[signals.md](signals.md) | #73・#482 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
 - 物のフォルダ 1 つが、[CREDITS.md](../CREDITS.md) の「物（フォルダ）」の 1 行に当たる。作者が違う物は、別のフォルダにする。
 - 種類が足りなくなったら、`objects/` の下に足し、この表に書く。
-- 道路・線路などのインフラは `objects/` に置かず、`infra/` に置く（下の「自前のインフラ」）。例外は、道路の停留所・線路の駅・港（`objects/station/`。#44・#46・#73・#94・#154）と線路の信号（`objects/signal/`。#73）、飛行機の滑走路・誘導路・駅・格納庫（`objects/airport/`。同梱していた AMI の 256 版に無かったので pak256 で作った。[#155](https://github.com/128-bit-net/pak256/issues/155)、起票をユーザーが承認）。pak256 の物として持つ（2026-11-26、ユーザー。[stations.md](stations.md)・[signals.md](signals.md)）。道路の車庫は #64 で AMI の物に置き換え、#335 で `infra/road/` の自前の物にした。川（`objects/river/`。#158）は地図の地形の一部なので `objects/` に置く。
+- 道路・線路などのインフラは `objects/` に置かず、`infra/` に置く（下の「自前のインフラ」）。例外は、道路の停留所・線路の駅・港（`objects/station/`。#44・#46・#73・#94・#154）と信号（`objects/signal/`。#73・#482）、飛行機の滑走路・誘導路・駅・格納庫（`objects/airport/`。同梱していた AMI の 256 版に無かったので pak256 で作った。[#155](https://github.com/128-bit-net/pak256/issues/155)、起票をユーザーが承認）。pak256 の物として持つ（2026-11-26、ユーザー。[stations.md](stations.md)・[signals.md](signals.md)）。道路の車庫は #64 で AMI の物に置き換え、#335 で `infra/road/` の自前の物にした。川（`objects/river/`。#158）は地図の地形の一部なので `objects/` に置く。
 
 ## 物のフォルダの中身
 
@@ -134,7 +134,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_air.py` | 飛行機と空港の表・絵（スクリプトの出力と同じか・道の絵がタイルからはみ出さないか・旅客機の大きさ）と飛行機のツールバーの検査（Pillow・PyYAML が要る） |
 | `test_smoke.py` | 煙の検査: 表が引く煙の名前が `smoke.dat` にあること、煙を出す物の一覧、`smoke.dat` がスクリプトの出力と同じこと、絵のコマ数、発電所の煙の位置（[smoke.md](smoke.md)） |
 | `test_pedestrians.py` | 歩行者の絵と表の検査: スクリプトの出力と同じ・8 方向の絵と背丈・足元の位置と `offset` の組・特別な色・`pedestrians.md` の表（Pillow が要る） |
-| `test_signals.py` | 線路の信号の表の検査: `obj: roadsign`・`waytype: track`・`is_signal`・状態 2 × 向き 4 の絵が PNG にあること、絵が進む向きの右に立っていること、pak の設定が右側通行で信号も右（`drive_left`・`signals_on_left` が 0）であること、道具の絵とカーソル、`menuconf.tab` の信号の撤去（`general_tool[46]`）、`signals.md` の表（Pillow が要る） |
+| `test_signals.py` | 信号の表の検査（線路・路面電車・モノレール）: `obj: roadsign`・`waytype`・`is_signal`・状態 2 × 向き 4 の絵が PNG にあること、絵が進む向きの右に立っていること、pak の設定が右側通行で信号も右（`drive_left`・`signals_on_left` が 0）であること、道具の絵とカーソル、`menuconf.tab` の信号の撤去（`general_tool[46]`）、`signals.md` の表（Pillow が要る） |
 | `test_industry.py` | 産業の表の検査: 名前で決める発電所の表が残っていて、ほかの産業が `kraftwerk` / `Power Plant` で終わる名前でないこと（本体がそれで発電所と見なす）。絵が向き・タイル・季節の分そろい、シートの大きさが引く行・列と `cell_size` に合い、引かれないセルが透明なこと。コミットした表と PNG（画素）が `draw_*.py` の出す物と同じこと（[industry.md](industry.md)。Pillow が要る） |
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
 | `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |

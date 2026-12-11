@@ -1,0 +1,40 @@
+# 路面電車の閉塞信号（絵は簡単。docs/signals.md）。この表と PNG は ../rail_signal/draw_signal.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_tram_signal
+copyright: pak256.LongScale チーム
+# 閉塞信号。ふだんは赤、列車が近づいて次の区間が空いているときだけ青。image[状態 × 4 + 向き]。向きの順は n・s・w・e
+waytype: tram_track
+is_signal: 1
+offset_left: 11
+intro_year: 1900
+cost: 500
+maintenance: 500
+icon: "> tram_signal.1.0"
+cursor: tram_signal.1.1
+image:
+  0: tram_signal.0.0
+  1: tram_signal.0.1
+  2: tram_signal.0.2
+  3: tram_signal.0.3
+  4: tram_signal.0.4
+  5: tram_signal.0.5
+  6: tram_signal.0.6
+  7: tram_signal.0.7
+diagonal:
+  0: tram_signal.2.0
+  1: tram_signal.2.1
+  2: tram_signal.2.2
+  3: tram_signal.2.3
+  4: tram_signal.2.4
+  5: tram_signal.2.5
+  6: tram_signal.2.6
+  7: tram_signal.2.7
+  8: tram_signal.3.0
+  9: tram_signal.3.1
+  10: tram_signal.3.2
+  11: tram_signal.3.3
+  12: tram_signal.3.4
+  13: tram_signal.3.5
+  14: tram_signal.3.6
+  15: tram_signal.3.7

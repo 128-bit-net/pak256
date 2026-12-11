@@ -129,6 +129,10 @@ pak256_spruce
 Spruce
 pak256_rail_signal
 Signal
+pak256_tram_signal
+Tram Signal
+pak256_monorail_signal
+Monorail Signal
 pak256_bus_stop
 Bus Stop
 pak256_truck_stop

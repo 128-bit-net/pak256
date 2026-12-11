@@ -129,6 +129,10 @@ pak256_spruce
 トウヒ
 pak256_rail_signal
 信号
+pak256_tram_signal
+路面電車の信号
+pak256_monorail_signal
+モノレールの信号
 pak256_bus_stop
 バス停
 pak256_truck_stop

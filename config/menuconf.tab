@@ -215,14 +215,16 @@ toolbar[4][6]=buildings(34,1)
 toolbar[4][7]=buildings(35,1)
 toolbar[4][8]=general_tool[14],,s,1
 
-# ---- 路面電車（pak256 の軌道・架線・車庫・停留所。架線は線路の waytype で並ぶので wayobjs(2)。site/spec/gui.md）----
+# ---- 路面電車（pak256 の軌道・架線・信号・車庫・停留所。架線と信号は線路の waytype で並ぶので wayobjs(2)・signs(2)。site/spec/gui.md）----
 toolbar[5][0]=ways(2,7)
 toolbar[5][1]=wayobjs(2)
-toolbar[5][2]=general_tool[17],46,,2
-toolbar[5][3]=general_tool[33],,,2
-toolbar[5][4]=buildings(33,7)
-toolbar[5][5]=buildings(34,7)
-toolbar[5][6]=buildings(35,7)
+toolbar[5][2]=signs(2)
+toolbar[5][3]=general_tool[17],46,,2
+toolbar[5][4]=general_tool[33],,,2
+toolbar[5][5]=general_tool[46],47,,2
+toolbar[5][6]=buildings(33,7)
+toolbar[5][7]=buildings(34,7)
+toolbar[5][8]=buildings(35,7)
 
 # ---- 船（pak256 の運河・車庫・桟橋・岸壁・運河の船着き場）----
 toolbar[6][0]=ways(3,0)
@@ -239,14 +241,16 @@ toolbar[7][2]=general_tool[17],53,,16
 toolbar[7][3]=buildings(33,16)
 toolbar[7][4]=buildings(34,16)
 
-# ---- モノレール（pak256 の軌道・高架・トンネル・車庫・駅）----
+# ---- モノレール（pak256 の軌道・高架・トンネル・信号・車庫・駅）----
 toolbar[8][0]=ways(5,0)
 toolbar[8][1]=ways(5,1)
 toolbar[8][2]=tunnels(5)
-toolbar[8][3]=general_tool[17],56,,5
-toolbar[8][4]=buildings(33,5)
-toolbar[8][5]=buildings(34,5)
-toolbar[8][6]=buildings(35,5)
+toolbar[8][3]=signs(5)
+toolbar[8][4]=general_tool[17],56,,5
+toolbar[8][5]=general_tool[46],47,,5
+toolbar[8][6]=buildings(33,5)
+toolbar[8][7]=buildings(34,5)
+toolbar[8][8]=buildings(35,5)
 
 # ---- 特殊（プレイヤーの切り替え・木・目印・街の建物の購入・スクリプト）----
 toolbar[9][0]=buildings(35,0)
