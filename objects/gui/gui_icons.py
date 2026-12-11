@@ -776,14 +776,32 @@ def g_pencil(c):
     c.poly([(88, 16), (112, 40), (102, 50), (78, 26)], (240, 130, 150))
 
 
-def _dir_slope(angle, letter, double=False):
+def _dir_slope(code, letter):
+    """1 マスの坂の道具（#479）。道具が作る坂の形の地面と、下る向きの文字。
+
+    code は menuconf.tab の坂の番号（sw + 3*se + 9*ne + 27*nw。値は角の段の数）。
+    菱形の左・下・右・上の角が sw・se・ne・nw（draw_ground.column_span と同じ）。
+    """
     def f(c):
-        tile(c, 70, k=1.0)
-        a = math.radians(angle)
-        arrow(c, 64, 62, angle, 44, YEL, 11, 17)
-        if double:
-            arrow(c, 64 + 12 * math.sin(a), 62 - 12 * math.cos(a), angle, 44, ORG, 11, 17)
-        c.text((64, 108), letter, 26, W)
+        sw, se, ne, nw = code % 3, code // 3 % 3, code // 9 % 3, code // 27
+        # 角度はゲームの地面と同じ: 菱形は 2:1、1 段の高さはタイルの幅の 12.5%（simuconf.tab の tile_height = 8）
+        a, cy, thick = 50, 62, 9
+        b, step = a / 2, 2 * a / 8
+
+        def up(x, y, level):
+            return (x, y - level * step)
+
+        left, top = up(64 - a, cy, sw), up(64, cy - b, nw)
+        right, bottom = up(64 + a, cy, ne), up(64, cy + b, se)
+        # 手前の 2 つの側面（底は平らな菱形の下の辺）
+        c.poly([left, bottom, (64, cy + b + thick), (64 - a, cy + thick)], BRN, outline=DRK, w=2.5)
+        c.poly([bottom, right, (64 + a, cy + thick), (64, cy + b + thick)], tuple(int(v * 0.7) for v in BRN),
+               outline=DRK, w=2.5)
+        # 面の明るさ: 手前へ下る面は明るく、奥へ下る面は暗くする
+        k = 1.25 if sw < nw else 1.12 if ne < nw else 0.72 if nw < sw else 0.85
+        c.poly([top, right, bottom, left], tuple(min(255, int(v * k)) for v in GRN), outline=W, w=2.5)
+        c.text((64, 111), letter, 28, W)
+    f.slope = (code, letter)   # test_gui が menuconf.tab と照らす
     return f
 
 
@@ -986,10 +1004,10 @@ ICONS = {
     ("bar", 7): g_special,
     ("bar", 8): g_list,
     ("bar", 9): g_pencil,
-    ("bar", 10): _dir_slope(243, "S"),
-    ("bar", 11): _dir_slope(63, "N"),
-    ("bar", 12): _dir_slope(297, "W"),
-    ("bar", 13): _dir_slope(117, "E"),
+    ("bar", 10): _dir_slope(36, "S"),
+    ("bar", 11): _dir_slope(4, "N"),
+    ("bar", 12): _dir_slope(12, "W"),
+    ("bar", 13): _dir_slope(28, "E"),
     ("bar", 14): g_tile_up,
     ("bar", 15): g_tile_down,
     ("bar", 20): g_road_x,
@@ -1009,10 +1027,10 @@ ICONS = {
     ("bar", 37): g_cl_tundra,
     ("bar", 38): g_cl_rock,
     ("bar", 39): g_cl_arctic,
-    ("bar", 40): _dir_slope(243, "S", True),
-    ("bar", 41): _dir_slope(63, "N", True),
-    ("bar", 42): _dir_slope(297, "W", True),
-    ("bar", 43): _dir_slope(117, "E", True),
+    ("bar", 40): _dir_slope(72, "S"),
+    ("bar", 41): _dir_slope(8, "N"),
+    ("bar", 42): _dir_slope(24, "W"),
+    ("bar", 43): _dir_slope(56, "E"),
     ("bar", 44): g_underground,
     ("bar", 45): g_newgame,
     ("bar", 46): g_rail_x,
