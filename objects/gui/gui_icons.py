@@ -784,8 +784,9 @@ def _dir_slope(code, letter):
     """
     def f(c):
         sw, se, ne, nw = code % 3, code // 3 % 3, code // 9 % 3, code // 27
-        step = 16 if max(sw, se, ne, nw) == 1 else 13   # 1 段の高さ。2 段は合わせて 26
-        a, b, cy, thick = 50, 29, 62, 9
+        # 角度はゲームの地面と同じ: 菱形は 2:1、1 段の高さはタイルの幅の 12.5%（simuconf.tab の tile_height = 8）
+        a, cy, thick = 50, 62, 9
+        b, step = a / 2, 2 * a / 8
 
         def up(x, y, level):
             return (x, y - level * step)
