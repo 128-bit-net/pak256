@@ -1,4 +1,4 @@
-"""道路の上に AMI の路面標示・歩道を重ねた場面を v0.8.0 の zip で作り、今の zip で読む。MIT License。
+"""道路の上に AMI の路面標示を重ねた場面（歩道は重ねられなかった）を v0.8.0 の zip で作り、今の zip で読む。MIT License。
 作業ディレクトリは work/337/src。使い方: python -X utf8 ../marks.py <検証環境> <ポート> <make|load>"""
 import sys
 import time

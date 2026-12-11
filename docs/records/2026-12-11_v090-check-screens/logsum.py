@@ -1,4 +1,4 @@
-# MIT License。v0.8.0 と今の zip で読んだ結果の比べ（work/337/src の出力を読む）。
+# MIT License。読み込みのログの Warning・ERROR のうち、v0.8.0 の zip で読んだときに無い行を数える。
 import collections
 import re
 
