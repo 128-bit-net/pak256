@@ -34,8 +34,12 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 |---|---|---|---|---|---|
 | `pak256_train_station` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 駅 / Train Station |
 | `pak256_freight_station` | `building` | `stop` | `track` | 貨物（`enables_ware`。旅客・郵便は扱わない） | 貨物の駅 / Freight Station |
+| `pak256_train_station_elev` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 高架の駅 / Elevated Train Station |
+| `pak256_freight_station_elev` | `building` | `stop` | `track` | 貨物（`enables_ware`。旅客・郵便は扱わない） | 高架の貨物の駅 / Elevated Freight Station |
 
 - 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、橙の屋根の倉庫と木箱を置き、青い屋根の旅客の駅と見分ける。
+- **ホームの向き**（[#481](https://github.com/128-bit-net/pak256/issues/481)、判断 287）: 線路の手前と奥の 16 通り。奥の線路の駅を先に、隣の手前の線路を後に建てると島式、逆の順なら対向式になる。1 マスは向きを変える道具で変えられる。隣がバス停などでも、本体は向かい合わせにする向きを選ぶ。
+- **高架の駅**（`pak256_train_station_elev`・`pak256_freight_station_elev`、[#476](https://github.com/128-bit-net/pak256/issues/476)、判断 288）: 地上の駅のホームはタイルの端まであり、高架の床（±6.6m）の外で浮くので、高架専用の駅を別の物にした。ホームは欄干の内側（中心から 6.2m）で止め、床の上面に立てる。床の規格は変えない。
 - 値: `level` 2（容量 64。下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
 - ホームの位置と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。
 - 確かめは [気動車の停車](records/2026-11-25_rail-train.md)・[信号と周回](records/2026-11-26_rail-signal.md)・[貨物の駅](records/2026-12-02_freight-station.md)の記録。
@@ -52,6 +56,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - 値: `level` 4（下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。車両は `length=9` なので、1 両なら 1 タイル、2〜3 両なら 2 タイル並べる。
 
 - **高架の駅**（`pak256_monorail_station_elev`、[#424](https://github.com/128-bit-net/pak256/issues/424)）: 本体は駅の絵を高架かどうかで替えられないので、高架専用の駅を別の物にした（判断 173）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮くので、前の絵に、ホームの四隅の脚（1 辺 0.9m）を描き、タイルの両端の門（`infra/monorail/pak256_monorail_track_elev`）の梁の上に立てる（判断 178・181）。脚の下端は桁の下面（地面から 8.40m）、上端はホームの上面 2.4m（床板が覆う）。値の出どころは[記録](records/2026-12-09_gate-station.md#数値の出どころ)の表。手前の角の脚はセルの下端を越えるので、絵を `ELEV_SHIFT` px 上へずらして描き、dat の画像の指定の `,0,<yoff>` で戻す。後ろの絵は無い。地上の駅は変えない。
+- **ホームの向き**（#481、判断 289）: 線路の駅と同じく、地上と高架の両方を 16 通りにした。8〜15 は桁の奥のホームで、全部を後ろの絵に描く。
 
 ## `level` の決め方
 
@@ -63,9 +68,9 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 向きの絵
 
-8 通りの向きと、後ろと前の 2 層の決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「絵」。この pak の道具の並び:
+向き（道路・路面電車は 8 通り、線路・モノレールの駅は 16 通り）と、後ろと前の 2 層の決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「絵」。この pak の道具の並び:
 
-- シートは 8 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）。セルの名前は `<名前>.<行>.<列>`。
+- シートは 8 列か 16 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）。セルの名前は `<名前>.<行>.<列>`。
 - 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`draw_stops.py` の `tool_icon`）。道路の停留所は後ろ（奥の側）の絵だけ、線路の駅は向き 0 の後ろと前を重ねた絵から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。`cursor` は書かない。
 
 ## 港（pak256 の物）

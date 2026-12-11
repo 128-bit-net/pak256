@@ -11,7 +11,9 @@ import unittest
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LAYOUTS = 8
+LAYOUTS = 8  # 道路・路面電車の停留所の向きの数
+# 線路とモノレールの駅は 16 通り（8〜15 は線路の奥のホーム。#481）
+FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_stops": 16}
 # 置き場（objects/station/ の下のフォルダ）と waytype の対応
 FOLDER_WAYTYPE = {"road_stops": "road", "rail_stops": "track", "tram_stops": "tram_track", "monorail_stops": "monorail_track"}
 
@@ -66,12 +68,14 @@ class StationTest(unittest.TestCase):
             self.assertEqual(d["type"], "stop", p)
             self.assertEqual(d["obj"], "building", p)
             self.assertEqual(d["waytype"], FOLDER_WAYTYPE[os.path.basename(os.path.dirname(p))], f"{p}: 置き場と waytype が合わない")
-            self.assertEqual(str(d["dims"]), f"1,1,{LAYOUTS}", p)
+            layouts = FOLDER_LAYOUTS[os.path.basename(os.path.dirname(p))]
+            elev = os.path.basename(p) == "monorail_station_elev.yaml"  # 絵を上へずらしているのはモノレールの高架の駅だけ
+            self.assertEqual(str(d["dims"]), f"1,1,{layouts}", p)
             self.assertTrue(d.get("enables_pax") or d.get("enables_post") or d.get("enables_ware"), f"{p}: 何も扱わない")
             sheet = os.path.join(os.path.dirname(p), os.path.basename(p)[:-5] + ".png")
             with Image.open(sheet) as im:
                 im = im.convert("RGB")
-                self.assertEqual(im.size, (256 * LAYOUTS, 256 * 3), f"{sheet}: シートの大きさ")
+                self.assertEqual(im.size, (256 * layouts, 256 * 3), f"{sheet}: シートの大きさ")
 
                 def has_art(row, col):
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
@@ -88,13 +92,15 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(icon.crop((0, 192, 192, 256)).getcolors(), [(192 * 64, (231, 255, 255))], f"{sheet}: 道具の絵が 192px の外にはみ出す")
                 # 後ろの絵は 0 行、前の絵は 1 行、道具の絵は 2 行 0 列
                 for key, row in (("backimage", 0), ("frontimage", 1)):
-                    self.assertEqual(sorted(d[key]), list(range(LAYOUTS)), f"{p}: {key} の向きが 8 通りにならない")
-                    for i in range(LAYOUTS):
+                    self.assertEqual(sorted(d[key]), list(range(layouts)), f"{p}: {key} の向きが {layouts} 通りにならない")
+                    for i in range(layouts):
                         n = names(d[key][i])
-                        elev = "elev" in os.path.basename(p)
-                        want = f"{os.path.basename(p)[:-5]}.{row}.{i}" + (f",0,{ELEV_SHIFT}" if elev else "")  # 高架の駅だけ、絵を上へずらした分の戻し（yoff）が付く
+                        want = f"{os.path.basename(p)[:-5]}.{row}.{i}" + (f",0,{ELEV_SHIFT}" if elev else "")  # 絵を上へずらした分の戻し（yoff）
                         self.assertEqual(n, [want], f"{p}: {key}[{i}] の絵")
-                        self.assertTrue(has_art(row, i) or (row == 0 and "elev" in p), f"{sheet}: {row} 行 {i} 列が空")  # 高架の駅の後ろの絵は無い
+                        if i >= 8:  # 線路の奥のホーム: 全部が後ろの絵（車の下）。前の絵は空
+                            self.assertEqual(has_art(row, i), row == 0, f"{sheet}: {row} 行 {i} 列")
+                        else:
+                            self.assertTrue(has_art(row, i) or (row == 0 and elev), f"{sheet}: {row} 行 {i} 列が空")  # モノレールの高架の駅の後ろの絵は無い
                 self.assertEqual(str(d["icon"]).lstrip("> "), f"{os.path.basename(p)[:-5]}.2.0", f"{p}: icon")
                 self.assertTrue(has_art(2, 0), f"{sheet}: 道具の絵が空")
 
@@ -141,6 +147,24 @@ class StationTest(unittest.TestCase):
                     y = int(128 + (u + v) * 64 - 0.9 * 5.94)
                     painted = px[x, y] != (231, 255, 255)  # ホームは後ろの絵（0 行）。前の絵の屋根は画面で重なるので見ない
                     self.assertEqual(painted, want, f"{sheet}: {axis} c={c}")
+
+    def test_rail_elevated_station_stays_on_floor(self):
+        """高架の線路の駅（#476）の絵は、高架の床（中心から wall.u + wall.w）の外に出ない。手前と奥のホームを、床の上面の画素で見る。"""
+        from PIL import Image
+        with open(os.path.join(ROOT, "infra", "rail", "dims.json"), encoding="utf-8") as f:
+            dims = json.load(f)
+        half = (dims["wall.u"] + dims["wall.w"]) / 26.4  # 床の半幅（タイルの幅を 1）
+        for name in ("train_station_elev", "freight_station_elev"):
+            with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", name + ".png")) as im:
+                im = im.convert("RGB")
+            # NS の中の向き（0 は手前、8 は奥）はタイルの全長にわたるので、絵の左右の端の画素が c の端を表す（画面の x = 128 + (c - a) * 128）
+            for col, edge in ((0, 0.5 + half), (8, 0.5 - half)):
+                xs = [x for y in range(256) for x in range(256) if im.getpixel((col * 256 + x, y)) != (231, 255, 255)]
+                got = (max(xs) + 1 - 128) / 128 if col < 8 else (min(xs) - 128) / 128 + 1  # 手前は a = 0、奥は a = 1 の角
+                if col < 8:
+                    self.assertTrue(0.70 < got <= edge, f"{name}: 手前のホームの端 c = {got:.3f}（床の端 {edge:.3f}）")
+                else:
+                    self.assertTrue(edge <= got < 0.30, f"{name}: 奥のホームの端 c = {got:.3f}（床の端 {edge:.3f}）")
 
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。
@@ -217,9 +241,10 @@ class StationTest(unittest.TestCase):
         self.assertTrue(freight.get("enables_ware") and not freight.get("enables_pax") and not freight.get("enables_post"))
         with Image.open(os.path.join(base, "train_station.png")) as a, Image.open(os.path.join(base, "freight_station.png")) as b:
             a, b = a.convert("RGB"), b.convert("RGB")
-            for col in range(LAYOUTS):
-                box = (col * 256, 256, col * 256 + 256, 512)  # 前の絵（屋根・倉庫）
-                self.assertNotEqual(a.crop(box).tobytes(), b.crop(box).tobytes(), f"貨物の駅の前の絵が旅客の駅と同じ（{col} 列）")
+            for col in range(16):
+                y = 256 if col < 8 else 0  # 屋根・倉庫は、手前の向きは前の絵、奥の向きは後ろの絵
+                box = (col * 256, y, col * 256 + 256, y + 256)
+                self.assertNotEqual(a.crop(box).tobytes(), b.crop(box).tobytes(), f"貨物の駅の絵が旅客の駅と同じ（{col} 列）")
 
     def test_listed_in_docs(self):
         """docs/stations.md の駅の表に、全部の停留所が、扱う貨物とともに載っている。"""
@@ -239,6 +264,7 @@ class LevelTest(unittest.TestCase):
 
     # quay の表の 6 はゲームでは 5（makeobj が type=dock の level を 1 引く）。桟橋の 5 にそろえて書き直さない
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
+              "train_station_elev": 2, "freight_station_elev": 2,
               "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2}
 
     def test_levels(self):

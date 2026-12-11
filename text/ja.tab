@@ -141,6 +141,8 @@ pak256_tram_stop
 路面電車の停留所
 pak256_train_station
 駅
+pak256_train_station_elev
+高架の駅
 pak256_pier
 桟橋
 pak256_quay
@@ -153,6 +155,8 @@ pak256_monorail_station_elev
 高架のモノレールの駅
 pak256_freight_station
 貨物の駅
+pak256_freight_station_elev
+高架の貨物の駅
 pak256_airliner
 旅客機
 pak256_monorail
