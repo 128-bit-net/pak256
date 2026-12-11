@@ -52,7 +52,7 @@ foreach (k, v in widths) out += " " + k + "=" + v;
 local slopes = 0; foreach (p in path) if (tile(p).get_slope() != 0) slopes++;
 out += " slopes=" + slopes;
 local depot_desc = null;
-foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "ami_canal_depot") depot_desc = d;
+foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "pak256_canal_depot") depot_desc = d;
 local sp = path[path.len() - 1];
 local g = tile(sp);
 out += " depot=[" + command_x.build_depot(pl, coord3d(sp[0], sp[1], g.z), depot_desc) + "]";

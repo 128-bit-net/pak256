@@ -24,7 +24,7 @@ foreach (x0 in [A, B]) {
 local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) {
   if (d.get_waytype() != wt_rail) continue;
-  if (d.get_name() == "ami_rail_depot") { depot_desc = d; break; }
+  if (d.get_name() == "pak256_rail_depot") { depot_desc = d; break; }
 }
 if (depot_desc == null) return s + "no rail depot";
 local dx = OX + L / 2;

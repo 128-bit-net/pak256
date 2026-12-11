@@ -1,7 +1,7 @@
 // 線路の信号の確かめ（#73）。MIT License。tools/game.py の Game.sq・--send で流す。
 // 変数（下の 1 行。開いたまま `--send-file` で流すときはここを書き換える。別の道具から流すときは、先頭に同じ名前の変数を足して、下の 1 行を消す）:
 // OX, OY（線路の周回の左上）, WAY（線路の名前）, CARS（編成の数）, SIGNALS（1 なら信号を置く）。
-OX <- 40; OY <- 60; WAY <- "ami_rail_ballast"; CARS <- 4; SIGNALS <- 1;
+OX <- 40; OY <- 60; WAY <- "pak256_rail"; CARS <- 4; SIGNALS <- 1;
 // 横 W・縦 H の長方形の線路を 1 周敷き、上の辺に駅、下の辺に駅、左の辺の西の脇に車庫を置く。編成は 2 つの駅の間を周回する。
 // 信号（pak256_rail_signal）は上の辺に 2 つ、左の辺に 2 つ置く。
 local pl = player_x(0);
@@ -24,7 +24,7 @@ foreach (p in [[TA, OY], [BA, OY + H]]) {
 local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) {
   if (d.get_waytype() != wt_rail) continue;
-  if (d.get_name() == "ami_rail_depot") { depot_desc = d; break; }
+  if (d.get_name() == "pak256_rail_depot") { depot_desc = d; break; }
 }
 if (depot_desc == null) return s + "no rail depot";
 // 車庫は左の辺の西の脇（上から 1 タイル目）。出口の先に信号があるので、信号の区間が空くまで出られない。

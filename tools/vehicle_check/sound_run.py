@@ -53,7 +53,7 @@ def setup(game, scene):
     elif scene in ("coal", "plant"):
         nut(game, "road_stop_coal.nut")
     elif scene == "rail":
-        nut(game, "rail.nut", head='OX <- 40; OY <- 60; WAY <- "ami_rail_ballast"; CITIES <- 1; CARS <- 1; TRAILER <- 1;\n')
+        nut(game, "rail.nut", head='OX <- 40; OY <- 60; WAY <- "pak256_rail"; CITIES <- 1; CARS <- 1; TRAILER <- 1;\n')
     elif scene == "tram":
         head = "OX <- 60; OY <- 60; CARS <- 1;\n"
         nut(game, "tram.nut", head=head)

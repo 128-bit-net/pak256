@@ -1,7 +1,7 @@
 // 炭鉱 → 発電所の連鎖で石炭のトラックを走らせる確かめ（#94。pak256 の荷役所）。MIT License。
 // 開いたまま `tools/game.py --send-file` で流す。変数は下の 1 行（別の道具から流すときは、先頭に同じ名前の変数を足して、この行を消す）:
 // OX, OY（道路の西の端）、VEH（車両の名前）、DEPOT（車庫の名前）、ROAD（道路の名前）、TRUCKS（走らせる台数）。
-OX <- 60; OY <- 60; VEH <- "pak256_coal_truck"; DEPOT <- "ami_road_depot"; ROAD <- "ami_road_local"; TRUCKS <- 2;
+OX <- 60; OY <- 60; VEH <- "pak256_coal_truck"; DEPOT <- "pak256_road_depot"; ROAD <- "pak256_road_city"; TRUCKS <- 2;
 // 配置（OX,OY を原点として）: 東西の道路（y=3）の北に、炭鉱（2x2、x=2,y=0）と発電所（3x3、x=22,y=0）。
 // 道路の上の荷役所を炭鉱の脇（x=3）と発電所の脇（x=23）に置き、道路の南の脇（x=12,y=4）に車庫を置く。
 local pl = player_x(0);

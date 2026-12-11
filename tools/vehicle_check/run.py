@@ -7,7 +7,7 @@
 
 - ゲームの用意・起動・閉じ方・後片付けは tools/game.py（docs/game-check.md）。検証環境を写した作業フォルダで走らせ、pak256 の
   pak は build/pak/ の物（先に tools/build.py。--pak で別のフォルダ）を入れる。昼夜は止めてある。
-- 道路の車庫は AMI の物（ami_road_depot。#64）を使う。別の車庫を試すときは --depot で名前を渡し、
+- 道路の車庫は pak256 の物（pak256_road_depot。#334）を使う。別の車庫を試すときは --depot で名前を渡し、
   足りない物は --extra-pak で別の pak から借りる（借りた物はコミットしない）。
 - MCP のクライアント（OTRP 本体のリポジトリの mcp_client.py）は --mcp-client か環境変数 MCP_CLIENT。
 - Windows で動かす前提。
@@ -94,7 +94,7 @@ def main():
     ap.add_argument("--vehicle", default="pak256_sample_bus")
     ap.add_argument("--depot", default="", help="道路の車庫の名前（空なら最初に見つかった物）")
     ap.add_argument("--extra-pak", action="append", default=[], help="借りる pak（別の車庫・停留所を試すときだけ）")
-    ap.add_argument("--way", default="ami_road_local", help="輪に敷く道路の名前（AMI の 256 版の道路）")
+    ap.add_argument("--way", default="pak256_road_city", help="輪に敷く道路の名前（pak256 の道路。build/pak_infra/）")
     ap.add_argument("--origin", default="40,40", help="輪の北西の角（温帯の x<256 に置く）")
     ap.add_argument("--rounds", type=int, default=90, help="撮る回数の上限（4 秒ごと）")
     ap.add_argument("--limit", type=int, default=480,
