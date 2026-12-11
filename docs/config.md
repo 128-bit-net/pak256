@@ -126,9 +126,9 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 - アイコンの番号は pak128 の並びのまま。GUI のアイコンは `objects/gui/` にあり（[gui.md](gui.md)）、この並びで描いてある。番号を足す・変えたら、`draw_gui.py` を流し直す（使う番号を `menuconf.tab` から読む）。ツールバーの行で書いた番号は BarTools の番号、道具の行の番号は種類ごとの表の番号。
 - 番号と道具の対応は、番号が同じ範囲だけを使う（下の「ツールの番号」）。
 - 線路の道具（`toolbar[3]`。#46）と道路の道具（`toolbar[4]`）は、種類ごとの絞り込み（`ways(2,0)`・`ways(1,0)`、`buildings(33,2)` など）なので、`infra/` の線路・道路・橋・トンネル・車庫（線路は架線も）と、pak256 の停留所・駅がそのまま並ぶ。道路の段には、道路標識と架線の物が無いので、その道具は置かない。信号（`signs(2)`。pak256 の `pak256_rail_signal`。[signals.md](signals.md)）と、信号の撤去（`general_tool[46]`。アイコンはバーの 47 番。#73）も入れた。信号の撤去の番号 46 は、本家 125.0.1 と OTRP で同じ範囲（0〜47）にある（`TOOL_REMOVE_SIGNAL`。本家のタグ `125.0.1` の `simmenu.h` の列挙の順）。
-- モノレールの道具（`toolbar[8]`。#156。飛行機の次。アイコンはバーの 57 番）は `ways(5,0)`・`ways(5,1)`・`tunnels(5)`・軌道の撤去（`general_tool[17]`。アイコンはバーの 56 番）・`buildings(33,5)`（車庫）・`buildings(34,5)`（駅）・`buildings(35,5)`（拡張。今は無い）。高架の切り替え（`general_tool[14]`）は、高架の軌道のボタンが重複して出たので入れていない。
+- モノレールの道具（`toolbar[8]`。#156。飛行機の次。アイコンはバーの 57 番）は `ways(5,0)`・`ways(5,1)`・`tunnels(5)`・信号（`signs(5)`）・信号の撤去（`general_tool[46]`）・軌道の撤去（`general_tool[17]`。アイコンはバーの 56 番）・`buildings(33,5)`（車庫）・`buildings(34,5)`（駅）・`buildings(35,5)`（拡張。今は無い）。高架の切り替え（`general_tool[14]`）は、高架の軌道のボタンが重複して出たので入れていない。
 - 路面軌道の架線 `pak256_tram_catenary` は、線路の段の架線（`wayobjs(2)`）に並ぶ。本体は `tram_track` の way-object を線路（`wt_rail`）の物として扱う。そのため路面電車の段にも `wayobjs(2)` と架線の撤去（`general_tool[33]` の道の種類 2）を置く（線路の架線も一緒に並ぶ）。
-- 路面電車の道具（`toolbar[5]`。#153。アイコンはバーの 3 番）は `ways(2,7)`（本体は `tram_track` の way を線路の路面軌道として扱う）・架線（`wayobjs(2)`）・軌道の撤去（`general_tool[17]` の線路。アイコンは線路の撤去と同じ 46 番）・架線の撤去（`general_tool[33]`）・`buildings(33,7)`（車庫）・`buildings(34,7)`（停留所）・`buildings(35,7)`（拡張。今は無い）。`ways(2,7)` には、`waytype=tram_track` の way が並ぶ（今は `pak256_tram_track`）。
+- 路面電車の道具（`toolbar[5]`。#153。アイコンはバーの 3 番）は `ways(2,7)`（本体は `tram_track` の way を線路の路面軌道として扱う）・架線（`wayobjs(2)`）・信号（`signs(2)`。本体は路面電車の信号を線路の信号として読むので、線路の信号も並ぶ。[signals.md](signals.md)）・信号の撤去（`general_tool[46]`）・軌道の撤去（`general_tool[17]` の線路。アイコンは線路の撤去と同じ 46 番）・架線の撤去（`general_tool[33]`）・`buildings(33,7)`（車庫）・`buildings(34,7)`（停留所）・`buildings(35,7)`（拡張。今は無い）。`ways(2,7)` には、`waytype=tram_track` の way が並ぶ（今は `pak256_tram_track`）。
 
 ### ツールの番号（本家 125.0.1 と OTRP の違い）
 

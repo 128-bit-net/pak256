@@ -1,4 +1,4 @@
-"""線路の信号の表の検査（docs/signals.md）。
+"""信号の表の検査（docs/signals.md）。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import glob
@@ -12,6 +12,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATES = 2
 DIRS = 4  # n・s・w・e
 DIAGONALS = 8  # 曲がり NE・SE・NW・SW × 中の 2 向き（roadsign_t::calc_diagonal_index の順）
+# 名前: (waytype, offset_left, 直線の中心から柱までの距離, 奥の側の c)。路面電車は架線柱の列（9.4m。#482）
+SPECS = {
+    "pak256_rail_signal": ("track", 6, 0.18, 0.30),
+    "pak256_tram_signal": ("tram_track", 11, 9.4 / 26.4, 0.5 - 9.4 / 26.4),
+    "pak256_monorail_signal": ("monorail_track", 6, 0.18, 0.30),
+}
 
 
 def signals():
@@ -22,7 +28,7 @@ def signals():
 
 class SignalTest(unittest.TestCase):
     def test_found(self):
-        self.assertTrue(list(signals()), "信号の表が見つからない")
+        self.assertEqual(sorted(d["name"] for _, d in signals()), sorted(SPECS), "信号の表がそろわない")
 
     def test_costs(self):
         """pak128 の信号と同じ建設費と維持費（#349）。"""
@@ -34,9 +40,10 @@ class SignalTest(unittest.TestCase):
         for p, d in signals():
             key = os.path.basename(p)[:-5]
             self.assertEqual(d["obj"], "roadsign", p)
-            self.assertEqual(d["waytype"], "track", p)
+            waytype, offset_left, _, _ = SPECS[d["name"]]
+            self.assertEqual(d["waytype"], waytype, p)
             self.assertEqual(int(d["is_signal"]), 1, p)
-            self.assertEqual(int(d["offset_left"]), 6, f"{p}: offset_left は 6（絵は右に描き、信号を左に立てる地図で反対の脇へ移す）")
+            self.assertEqual(int(d["offset_left"]), offset_left, f"{p}: offset_left（絵は右に描き、信号を左に立てる地図で反対の脇へ移す）")
             self.assertEqual(sorted(d["image"]), list(range(STATES * DIRS)), f"{p}: 絵が 状態 × 向き の数にならない")
             sheet = os.path.join(os.path.dirname(p), key + ".png")
             with Image.open(sheet) as im:
@@ -101,13 +108,15 @@ class SignalTest(unittest.TestCase):
         NS の線路は軸に沿う位置 a = v・直交する位置 c = u、EW は a = u・c = v。
         """
         from PIL import Image
-        # 向き: (軸, a, c)。n・e は手前の側（c = 0.68）、s・w は奥の側（c = 0.30）
-        want = (("n", "NS", 0.14, 0.68), ("s", "NS", 0.86, 0.30), ("w", "EW", 0.14, 0.30), ("e", "EW", 0.86, 0.68))
-        for p, _ in signals():
+        # 向き: (軸, a, 手前の側か)。n・e は手前の側、s・w は奥の側。c は SPECS
+        want = (("n", "NS", 0.14, True), ("s", "NS", 0.86, False), ("w", "EW", 0.14, False), ("e", "EW", 0.86, True))
+        for p, d in signals():
+            _, _, side, far = SPECS[d["name"]]
             with Image.open(p[:-5] + ".png") as im:
                 im = im.convert("RGB")
                 for i in range(STATES * DIRS):
-                    name, axis, a, c = want[i % DIRS]
+                    name, axis, a, near = want[i % DIRS]
+                    c = 0.5 + side if near else far
                     px = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
                     ys = [y for y in range(256) if any(px[x, y] != (231, 255, 255) for x in range(256))]
                     xs = [x for x in range(256) if px[x, ys[-1]] != (231, 255, 255)]
@@ -118,16 +127,18 @@ class SignalTest(unittest.TestCase):
                     self.assertAlmostEqual(got_c, c, delta=0.04, msg=f"image[{i}]（{name}）の立つ側")
 
     def test_diagonal_stands_beside_the_line(self):
-        """斜めの絵の柱は、斜めの線（辺の中点どうし）の進む向きの右、0.18/√2 タイルの所に立つ（#372）。"""
+        """斜めの絵の柱は、斜めの線（辺の中点どうし）の進む向きの右、直線の脇の距離 / √2 の所に立つ（#372）。"""
         from PIL import Image
-        # 添字の順（曲がり, 進む向き）と柱の位置 (u, v)
-        want = (
-            (0.746, 0.066), (0.754, 0.434),  # NE: n, e
-            (0.934, 0.746), (0.566, 0.754),  # SE: e, s
-            (0.434, 0.246), (0.066, 0.254),  # NW: n, w
-            (0.254, 0.934), (0.246, 0.566),  # SW: s, w
+        # 添字の順（曲がり, 進む向き）の、線の上の点 (u, v) と、右へ寄せる向き。寄せる量は u・v とも side / 2
+        base = (
+            (0.656, 0.156, 1, -1), (0.844, 0.344, -1, 1),  # NE: n, e
+            (0.844, 0.656, 1, 1), (0.656, 0.844, -1, -1),  # SE: e, s
+            (0.344, 0.156, 1, 1), (0.156, 0.344, -1, -1),  # NW: n, w
+            (0.344, 0.844, -1, 1), (0.156, 0.656, 1, -1),  # SW: s, w
         )
-        for p, _ in signals():
+        for p, d in signals():
+            side = SPECS[d["name"]][2]
+            want = [(u + su * side / 2, v + sv * side / 2) for u, v, su, sv in base]
             with Image.open(p[:-5] + ".png") as im:
                 im = im.convert("RGB")
                 for i in range(STATES * DIAGONALS):
@@ -154,6 +165,10 @@ class SignalTest(unittest.TestCase):
         self.assertRegex(text, r"(?m)^general_tool\[46\]\s*=")
         self.assertRegex(text, r"(?m)^toolbar\[3\]\[\d+\]=general_tool\[46\],\d+,,2\s*$")
         self.assertRegex(text, r"(?m)^toolbar\[3\]\[\d+\]=signs\(2\)\s*$")
+        # 路面電車（信号は線路の waytype で並ぶ）とモノレールにも、信号と撤去がある（#482）
+        for bar, signs, param in ((5, 2, 2), (8, 5, 5)):
+            self.assertRegex(text, r"(?m)^toolbar\[%d\]\[\d+\]=signs\(%d\)\s*$" % (bar, signs))
+            self.assertRegex(text, r"(?m)^toolbar\[%d\]\[\d+\]=general_tool\[46\],\d+,,%d\s*$" % (bar, param))
 
     def test_listed_in_docs_and_text(self):
         with open(os.path.join(ROOT, "docs", "signals.md"), encoding="utf-8") as f:
