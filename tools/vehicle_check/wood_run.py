@@ -11,7 +11,7 @@
 - --table-production は、産業の生産量を固定せず、表（objects/industry/wood_chain/*.yaml）の値のまま動かす。
 
 右側通行への切り替えと、マウスの升の印の撮り直しは tools/game.py が行う（既定は --drive right。記録に写さない。docs/game-check.md）。
-pak は build/pak/（先に tools/build.py）。--pak で配布の zip を展開した pak256/ を使える（zip そのものは渡せない）。
+pak は build/pak/（先に tools/build.py）。配布の zip には pak256 の道と車庫がまだ無いので、zip を --pak に指定すると止まる（#335 まで）。
 """
 import argparse
 import os
