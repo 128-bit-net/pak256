@@ -183,11 +183,10 @@ class KindTest(unittest.TestCase):
 class TextTest(unittest.TestCase):
     def test_names_are_translated(self):
         names = [n for n, p in ami_way.specs().items()
-                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram", "crossing")
-                 and n != "pak256_road_trial"]
+                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram", "crossing")]
         for lang in ("ja", "en"):
             self.assertTrue(names)
-            with open(os.path.join(ami_way.INFRA, "text", lang + ".tab"), encoding="utf-8-sig") as f:
+            with open(os.path.join(os.path.dirname(ami_way.INFRA), "text", lang + ".tab"), encoding="utf-8-sig") as f:
                 lines = [l for l in f.read().splitlines() if l and not l.startswith(("#", "§"))]
             for name in names:
                 self.assertIn(name, lines[0::2], lang)
@@ -440,14 +439,13 @@ class PrepareAmiTest(unittest.TestCase):
 
 class OrderTest(unittest.TestCase):
     def test_icon_sources_are_drawn_first(self):
-        """アイコンが読む物（トンネルは中の way、架線は下に敷く道）は先に描き、試しの道路はアイコンを作らない。"""
+        """アイコンが読む物（トンネルは中の way、架線は下に敷く道）は先に描く。"""
         found = ami_way.specs()
         self.assertEqual(ami_way.icon_deps("pak256_rail_tunnel", found), ["pak256_rail"])
         self.assertEqual(ami_way.icon_deps("pak256_road_tunnel", found), ["pak256_road_inter"])
         self.assertEqual(ami_way.icon_deps("pak256_monorail_track_tunnel", found), ["pak256_monorail_track"])
         self.assertEqual(ami_way.icon_deps("pak256_rail_catenary", found), ["pak256_rail"])
         self.assertEqual(ami_way.icon_deps("pak256_tram_catenary", found), ["pak256_tram_track"])
-        self.assertEqual(ami_way.icon_deps("pak256_road_trial", found), [])
         for names in (list(found), list(reversed(list(found)))):
             order = ami_way.render_order(names, found)
             for name in found:
@@ -550,18 +548,18 @@ class ResumeTest(unittest.TestCase):
             self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
 
     def test_child_env_change_draws_again(self):
-        """描画の環境を決める build_ami256.child_env と SCRUB が変われば、描き直す（#469）。"""
+        """描画の環境を決める ami_env.child_env と SCRUB が変われば、描き直す（#469）。"""
         self.go(["pak256_a"])
         self.assertEqual(self.go(["pak256_a"]), [])
-        scrub = ami_way.build_ami256.SCRUB + ("SHEET_X",)
-        with mock.patch.object(ami_way.build_ami256, "SCRUB", scrub):
+        scrub = ami_way.ami_env.SCRUB + ("SHEET_X",)
+        with mock.patch.object(ami_way.ami_env, "SCRUB", scrub):
             self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
         self.go(["pak256_a"])
 
         def other_env(blender):
             return {"SHEET_PAK_SIZE": "128"}
 
-        with mock.patch.object(ami_way.build_ami256, "child_env", other_env):
+        with mock.patch.object(ami_way.ami_env, "child_env", other_env):
             self.assertEqual(self.go(["pak256_a"]), ["pak256_a"])
 
     def test_stopped_force_continues_without_force(self):
@@ -1295,10 +1293,10 @@ class DrawIconsTest(IconFixture):
         self.assertEqual(self.read(work, "pak256_pier", "pak256_pier.dat").decode(), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.1.1,0,0\n")
         self.assertEqual(self.read(work, "pak256_plain", "pak256_plain.dat").decode(), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\n")
 
-    def test_missing_judgment_is_the_one_in_build_ami256(self):
-        """欠けの判定は build_ami256.parse_icons_missing 1 つ（#411）。差し替えると、こちらの止まり方も変わる。"""
+    def test_missing_judgment_is_the_one_in_ami_env(self):
+        """欠けの判定は ami_env.parse_icons_missing 1 つ（#411）。差し替えると、こちらの止まり方も変わる。"""
         self.thing("pak256_way", {"kind": "track"})
-        with mock.patch.object(ami_way.build_ami256, "parse_icons_missing", lambda text: ([], [])):
+        with mock.patch.object(ami_way.ami_env, "parse_icons_missing", lambda text: ([], [])):
             with self.assertRaises(SystemExit):
                 self.draw("pak256_way")  # 書いた行はあるが、欠けの合図ありと読まれて止まる
         self.draw("pak256_way")  # 差し替えなしなら通る
@@ -1366,12 +1364,6 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[2][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
 
-    def test_no_icons_for_the_trial_road(self):
-        folder = self.thing("pak256_road_trial", {"kind": "road"})
-        self.render("pak256_road_trial")
-        self.assertEqual(self.read(folder, "pak256_road_trial.png"), b"new")
-        self.assertEqual([c[0] for c in self.calls], ["blender"])
-
     def test_depot_gets_icons(self):
         self.thing("pak256_rail_depot", {"kind": "depot"})
         self.render("pak256_rail_depot")
@@ -1422,29 +1414,27 @@ class SheetTest(unittest.TestCase):
                 ami_way.check_icons_log(bad, "pak256_d", "log")
 
 
-class NotInZipTest(unittest.TestCase):
-    """自前のインフラは build/pak_infra/ に組み、配布の zip の材料に入らない。"""
+class InfraBuildTest(unittest.TestCase):
+    """自前のインフラも build/pak/ に組み、配布の zip の材料に入る。"""
 
-    def test_collect_skips_infra(self):
-        with tempfile.TemporaryDirectory() as root:
-            for rel in ("build/pak/a.pak", "build/pak_infra/road.pak256_road_x.pak"):
-                path = os.path.join(root, *rel.split("/"))
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "wb") as f:
-                    f.write(b"x")
-            arcs = [arc for arc, _ in package.collect_runtime(root, os.path.join(root, "build"))]
-        self.assertEqual(arcs, ["pak256/a.pak"])
-
-    def test_infra_is_built_into_own_folder(self):
-        with mock.patch.object(build, "makeobj") as makeobj, mock.patch.object(build, "stage", return_value=("r", "d")), \
-                mock.patch.object(build.os, "makedirs"), mock.patch.object(build.shutil, "copytree") as copytree, \
-                mock.patch.object(build.os.path, "isdir", return_value=True):
+    def test_infra_is_built_into_pak_folder(self):
+        with mock.patch.object(build, "makeobj") as makeobj, mock.patch.object(build, "stage", return_value=("r", "d")):
             build.build_infra()
-        self.assertEqual(copytree.call_args.args, (os.path.join(build.INFRA, "text"), os.path.join(build.INFRA_PAK_OUT, "text")))
         self.assertTrue(makeobj.call_args_list)
         for call in makeobj.call_args_list:
-            self.assertEqual(call.args[2], build.INFRA_PAK_OUT)
-        self.assertNotEqual(build.INFRA_PAK_OUT, build.PAK_OUT)
+            self.assertEqual(call.args, ("r", "d"))
+
+    def test_build_main_builds_objects_and_infra(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(build, "DAT_OUT", os.path.join(tmp, "dat")), \
+                mock.patch.object(build, "PAK_OUT", os.path.join(tmp, "pak")), \
+                mock.patch.object(build, "INFRA_DAT_OUT", os.path.join(tmp, "dat_infra")), \
+                mock.patch.object(build, "makeobj") as makeobj, \
+                mock.patch.object(build, "stage", side_effect=lambda d, *a: (d, d)), \
+                mock.patch.object(sys, "argv", ["build.py"]):
+            build.main()
+        built = [call.args[0] for call in makeobj.call_args_list]
+        self.assertEqual(built, build.object_dirs() + build.object_dirs(build.INFRA))
 
 
 class BridgeFrontTest(unittest.TestCase):

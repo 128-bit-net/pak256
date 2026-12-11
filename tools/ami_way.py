@@ -10,12 +10,12 @@ AMI の道具は直さずに使う。共有の AMI の checkout には何も書�
 
 使い方（要るもの: AMI の手元の clone、Blender、Python）:
     python -X utf8 tools/ami_way.py render                      全部の道を描く（描き終えた物は飛ばす）
-    python -X utf8 tools/ami_way.py render pak256_road_trial    名前を指定して描く
+    python -X utf8 tools/ami_way.py render pak256_road_city     名前を指定して描く
     python -X utf8 tools/ami_way.py render --kind road,track    kind で絞って描く
     python -X utf8 tools/ami_way.py render --limit 5            描くのは 5 個まで（流し直すと次の 5 個）
     python -X utf8 tools/ami_way.py render --force <名前>       描き終えた物も描き直す
     python -X utf8 tools/ami_way.py dat                         dat だけを書き直す（Blender は使わない）
-AMI の clone は --ami-repo か環境変数 AMI_REPO（build_ami256.py と同じ既定）。Blender は --blender か環境変数 SHEET_BLENDER。
+AMI の clone は --ami-repo か環境変数 AMI_REPO（ami_env.py の default_ami_repo）。Blender は --blender か環境変数 SHEET_BLENDER。
 """
 import argparse
 import fnmatch
@@ -31,9 +31,8 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_env  # noqa: E402
 import ami_way_hooks  # noqa: E402
-import build_ami256  # noqa: E402
-import fetch_ami  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INFRA = os.path.join(ROOT, "infra")
@@ -62,9 +61,8 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
                "catenary": "ami_wall_rail_center_catenary"}  # 架線の base は dat の並びの手本（絵は地上の線路の描き分けから描く）
 RENDER_TIMEOUT = 3600
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-NO_ICONS = ("pak256_road_trial",)  # アイコンを作らない物（試しの道路。配布もしない。site/spec/gui.md）
 TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_hooks.py", "icons_config.json")  # 変わったら描き直す
-AMI_URL = f"https://github.com/{build_ami256.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
+AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
 def die(msg):
@@ -175,12 +173,12 @@ def prepare_ami(repo, commit):
     if not os.path.isdir(os.path.join(clone, ".git")):
         shutil.rmtree(clone, ignore_errors=True)
         os.makedirs(WORK, exist_ok=True)
-        build_ami256.run(["git", "clone", "--shared", "--no-checkout", repo, clone], timeout=build_ami256.TIMEOUT_GIT)
+        ami_env.run(["git", "clone", "--shared", "--no-checkout", repo, clone], timeout=ami_env.TIMEOUT_GIT)
     # --shared の clone は元の物を直に見るので、無いのは手元の checkout が GitHub から取り直していないとき
     if not has_commit(clone, commit):
         print(f"[ami_way] {commit} が手元の AMI に無いので {AMI_URL} から取る", flush=True)
-        build_ami256.git(clone, "fetch", "--no-tags", AMI_URL, commit, capture=False)  # 取った物は clone の側にだけ入る
-    build_ami256.git(clone, "checkout", "--detach", "--force", commit, capture=False)
+        ami_env.git(clone, "fetch", "--no-tags", AMI_URL, commit, capture=False)  # 取った物は clone の側にだけ入る
+    ami_env.git(clone, "checkout", "--detach", "--force", commit, capture=False)
     return os.path.join(clone, "addons", "ami")
 
 
@@ -204,7 +202,7 @@ def ami_dat_text(ami, env, base, kind="road"):
             "else: text = ami_dat.dat_text(b, b, front=True if kind == 'elevated' else None)\n"
             "sys.stdout.buffer.write(text.encode())")
     # 道路の高架などの dat は、同じ名前の線路の kind と同じ関数で作る
-    return build_ami256.run([sys.executable, "-X", "utf8", "-c", code, base, kind.removeprefix("road_")], cwd=os.path.join(ami, "blender"),
+    return ami_env.run([sys.executable, "-X", "utf8", "-c", code, base, kind.removeprefix("road_")], cwd=os.path.join(ami, "blender"),
                             env=env, capture=True)
 
 
@@ -243,8 +241,6 @@ def icon_deps(name, found):
     描画が失敗する（draw_icons はここに挙げた物の dat だけを写す）ので、黙って古い絵が残ることはない（#469）。
     resolve は AMI の取り出しと全部の dat の読み込みが先に要るが、これは描く物を選ぶ段階（render_order・done_state）でも
     呼ぶので、AMI の口は使わない（#411 で確かめた。AMI_COMMIT を上げるとき resolve の under の決め方が変わっていないか見る）。"""
-    if name in NO_ICONS:
-        return []
     spec = load_spec(found[name])
     deps = [spec["dat"]["way"]] if spec.get("kind") in TUNNEL_KINDS else []
     with open(ICONS_CONFIG, encoding="utf-8") as f:
@@ -295,9 +291,9 @@ def draw_icons(ami, env, blender, name, found, sheet):
 
 def check_icons_log(text, name, log):
     """icons.py は読むシートが無くても終了コード 0 なので、書いた行があり、飛ばした行が無いことを見る。
-    飛ばした行の判定は build_ami256.parse_icons_missing と同じ物を使う（#411。2 か所で持たない）。"""
+    飛ばした行の判定は ami_env.parse_icons_missing と同じ物を使う（#411。2 か所で持たない）。"""
     lines = [line for line in text.splitlines() if line.startswith("[icon]")]
-    if build_ami256.parse_icons_missing(text) is not None or f"[icon] wrote {name}.png" not in lines:
+    if ami_env.parse_icons_missing(text) is not None or f"[icon] wrote {name}.png" not in lines:
         die(f"{name} のアイコンを書けない（ログ {log}）")
 
 
@@ -334,9 +330,9 @@ def file_hash(path):
 
 
 def child_env_hash():
-    """描画の環境を決める build_ami256.child_env と SCRUB の指紋。build_ami256.py は描画と関わらない直しが多いので、
+    """描画の環境を決める ami_env.child_env と SCRUB の指紋。ami_env.py は描画と関わらない直しがありうるので、
     TOOL_FILES のようにファイルごとは見ない。"""
-    text = inspect.getsource(build_ami256.child_env) + repr(build_ami256.SCRUB)
+    text = inspect.getsource(ami_env.child_env) + repr(ami_env.SCRUB)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
@@ -471,7 +467,7 @@ def render(ami, env, blender, name, found):
         die(f"シートが描かれていない（ログ {log}）")
     dst = os.path.join(os.path.dirname(path), name + ".png")
     # 踏切の dat には icon が無く、名前も icons_config.json の kinds に当たらないので、アイコンは作らない
-    no_icons = name in NO_ICONS or spec.get("kind") in CROSSING_KINDS
+    no_icons = spec.get("kind") in CROSSING_KINDS
     icons = None if no_icons else (lambda stage: draw_icons(ami, env, blender, name, found, stage))
 
     def finish(stage):
@@ -542,7 +538,7 @@ def main():
     ap.add_argument("--limit", type=int, help="描く数の上限（飛ばした物は数えない）")
     ap.add_argument("--force", action="store_true", help="描き終えた物も描き直す")
     ap.add_argument("--ami-repo", default=os.environ.get("AMI_REPO"))
-    ap.add_argument("--blender", default=os.environ.get("SHEET_BLENDER") or build_ami256.DEFAULT_BLENDER)
+    ap.add_argument("--blender", default=os.environ.get("SHEET_BLENDER") or ami_env.DEFAULT_BLENDER)
     a = ap.parse_args()
 
     found = specs()
@@ -554,11 +550,11 @@ def main():
     if a.force and a.limit is not None:  # 流し直すたびに同じ物を描き、先へ進まない
         die("--force と --limit は一緒に使えない（全部を分けて描き直すときは build/ami_way/out/ を消してから --limit）")
     picked = select(a.names, found, a.kind)
-    commit = fetch_ami.read_env(AMI_ENV).get("AMI_COMMIT", "")
-    if not build_ami256.SHA_RE.match(commit):
+    commit = ami_env.read_env(AMI_ENV).get("AMI_COMMIT", "")
+    if not ami_env.SHA_RE.match(commit):
         die(f"infra/ami.env の AMI_COMMIT が 40 桁の SHA でない: {commit!r}")
-    ami = prepare_ami(os.path.abspath(a.ami_repo or build_ami256.default_ami_repo()), commit)
-    env = build_ami256.child_env(a.blender)
+    ami = prepare_ami(os.path.abspath(a.ami_repo or ami_env.default_ami_repo()), commit)
+    env = ami_env.child_env(a.blender)
     run(a.command, picked, found, commit, lambda n: write_dat(ami, env, n, found[n]),
         lambda n: render(ami, env, a.blender, n, found), limit=a.limit, force=a.force)
 

@@ -138,10 +138,8 @@ WAY_TYPES = "[wt_road, wt_rail, wt_water, wt_monorail, wt_maglev, wt_narrowgauge
 # --extra-pak や --pak で way を足した起動まで止めうるので、本体が止まった後に案内する
 NO_WAY_MARKS = ("No road found at all!", "No rail way available!")
 NO_WAY_HINT = (
-    "[案内] 読み込んだ pak に道路か線路の way が無い。tools/build.py --no-ami で組んだ build/pak/（AMI の取り方が無くて"
-    "入らなかったときも）には道路と線路の way が無い。AMI を入れて組み直す（--no-ami を外す。取り方は AMI_DIST か "
-    "vendor/ami/ami.env）か、way のある pak を使う（game.py なら --pak でフォルダを指すか、--extra-pak で AMI の "
-    "ami_road.pak と ami_rail.pak を足す）。docs/game-check.md の「道路と線路の道が無い pak では起動できない」。")
+    "[案内] 読み込んだ pak に道路か線路の way が無い。自前の道は tools/build.py が build/pak/ に組むので、組み直すか、"
+    "way のある pak を使う（game.py なら --pak でフォルダを指す）。docs/game-check.md の「道路と線路の道が無い pak では起動できない」。")
 
 
 class GameFatalError(RuntimeError):
@@ -177,22 +175,25 @@ def _is_runtime(rel):
 VERSION_FILE = "VERSION"  # install_local.py が書く版の名前のファイル（入れ替えのとき一緒に消す）
 
 
+OLD_LICENSE = "ami_license.txt"  # AMI を同梱していた版の zip にある許諾の文（#335 で同梱をやめた）
+
+
 def _is_license(rel):
-    """配布の zip の pak256/ の中の相対パスのうち、許諾の文（LICENSE.md・CREDITS.md・ami_license.txt・LICENSES/ の下）か。"""
-    return rel in package.LICENSE_FILES or (rel.startswith(package.LICENSE_DIR + "/") and not rel.endswith("/"))
+    """配布の zip の pak256/ の中の相対パスのうち、許諾の文（LICENSE.md・CREDITS.md・LICENSES/ の下）か。"""
+    return rel in package.LICENSE_FILES or rel == OLD_LICENSE or (rel.startswith(package.LICENSE_DIR + "/") and not rel.endswith("/"))
 
 
 def clean_pak(dest, license=False):
     """dest の中の、入れる種類の物（最上段の *.pak・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
 
-    license があれば、許諾の文（LICENSE.md・CREDITS.md・ami_license.txt・LICENSES/）も消す。
+    license があれば、許諾の文（LICENSE.md・CREDITS.md・LICENSES/。前の版の ami_license.txt も）も消す。
     """
     if not os.path.isdir(dest):
         return
     for name in os.listdir(dest):
         path = os.path.join(dest, name)
         if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO)
-                                     or (license and name in package.LICENSE_FILES)):
+                                     or (license and (name in package.LICENSE_FILES or name == OLD_LICENSE))):
             os.remove(path)
         elif os.path.isdir(path) and (name in package.SETTING_DIRS or (license and name == package.LICENSE_DIR)):
             shutil.rmtree(path)
@@ -239,8 +240,6 @@ def pak_dir_sources(pak_dir, root=ROOT):
     else:
         base, demo = root, os.path.join(root, "demo", package.DEMO)
     sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_settings(base)]
-    if base == root:  # build/pak/ の形のときだけ訳を足す（展開した pak256/ の形は pak_dir の text/ に入っている）
-        sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_ami_text(root, paks)]
     if os.path.isfile(demo):
         sources.append((package.DEMO, demo))
     return sources
@@ -248,7 +247,7 @@ def pak_dir_sources(pak_dir, root=ROOT):
 
 def add_pak_argument(ap):
     """ゲームを起動する道具に共通の --pak（Game(pak_dir=…) に渡す）。"""
-    ap.add_argument("--pak", help="入れる pak のフォルダ（直下の *.pak。省くと build/pak/ と build/pak_infra/）。配布の zip を展開した pak256/ なら、"
+    ap.add_argument("--pak", help="入れる pak のフォルダ（直下の *.pak。省くと build/pak/）。配布の zip を展開した pak256/ なら、"
                                   "その config/・text/・demo.sve を使う")
 
 
@@ -268,7 +267,7 @@ def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=Fals
     """pak と config/・text/・demo.sve を dest（本体の pak のフォルダ）に入れる。
 
     dest の中身は配布の zip の pak256/ と同じ形（*.pak・config・text・demo.sve。license があれば許諾の文も。無ければ入れない）。
-    license は、許諾の文（LICENSE.md・CREDITS.md・LICENSES/・ami_license.txt）も入れる（clean のときは古い物も消す）。
+    license は、許諾の文（LICENSE.md・CREDITS.md・LICENSES/）も入れる（clean のときは古い物も消す）。
     zip のときは zip にある物だけ、build/pak/ のときは root と build にある物だけ（検査はしない）。pak_dir のときは入れない。
     zip_path があれば（root・build は使わない）、その zip（Release の物を含む配布の zip）から取る。無ければ手元で組んだ build/pak/ と config/・text/ から取る
     （配布用の許諾の検査は通さない。package.collect_runtime）。
@@ -292,7 +291,7 @@ def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=Fals
         build = build or os.path.join(root, "build")
         sources = [(arc.split("/", 1)[1], src) for arc, src in package.collect_runtime(root, build)]
         if license:
-            sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_license(root, build)]
+            sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_license(root)]
     if clean:
         clean_pak(dest, license and pak_dir is None)  # pak_dir は許諾の文を入れないので、古い物も消さない
     placed = []
@@ -316,14 +315,6 @@ def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=Fals
         shutil.copyfile(src, os.path.join(dest, os.path.basename(src)))
         placed.append(os.path.basename(src))
     return placed
-
-
-def infra_paks(root=ROOT, build=None):
-    """build/pak_infra/ の自前の道・橋・車庫の pak（tools/build.py が組む。配布の zip には入れない）。無ければ空。
-
-    点検の道具は自前の道の名前を使う（#334）。訳（pak_infra/text/）は build/pak/ の訳を上書きするので入れない。
-    """
-    return sorted(glob.glob(os.path.join(build or os.path.join(root, "build"), "pak_infra", "*.pak")))
 
 
 def append_day_night_off(simuconf):
@@ -512,7 +503,6 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
     simuconf_extra は、本体と pak の config/simuconf.tab の両方に足す行の一覧（例: ["show_names = 0"]。night でも足す）。
     rewrite_roads なら、保存データの写しの街の道路・街どうしの道路の名前を pak の config/simuconf.tab の指定にする（#151）。
     pak_dir は、build/pak/ の代わりに入れる pak のフォルダ（pak_dir_sources）。
-    pak_dir が無いときは、build/pak_infra/ の自前の道の pak も足す（infra_paks。#334）。
     """
     simuconf_extra = check_simuconf_lines(simuconf_extra)  # 作業フォルダを消す前に止める
     if not os.path.isfile(os.path.join(env, exe)):
@@ -537,8 +527,6 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
         if os.path.isdir(os.path.join(env, d)):
             shutil.copytree(os.path.join(env, d), os.path.join(work, d))
     shutil.copyfile(sve, os.path.join(work, "save", save + ".sve"))
-    if pak_dir is None:
-        extra_paks = infra_paks(root, build) + list(extra_paks)
     placed = install_pak(os.path.join(work, PAK_DIR), root, build, extra_paks, pak_dir=pak_dir)
     # 本体の config/ と pak の config/ の両方に足す（pak の物が後に読まれる）
     for simuconf in (os.path.join(work, "config", "simuconf.tab"), os.path.join(work, PAK_DIR, "config", "simuconf.tab")):
@@ -1094,7 +1082,7 @@ class Game:
             raise RuntimeError(f"撮れなかった: {out.stderr[-300:]}")
 
     def road(self, x1, y1, x2, y2, way="pak256_road_city", z=0, player_nr=0):
-        """道路を敷く（command_x(tool_build_way)。道路の名前は AMI の物など）。Squirrel の戻り値を返す。
+        """道路を敷く（command_x(tool_build_way)。道路の名前は pak256 の物など）。Squirrel の戻り値を返す。
 
         成功の戻り（"None"）でも、本体は重ねると高いタイルを避けて回り道をすることがある（#362）。直線の指定のときは
         地面の指定の升を見て、way のある升と無い升が混ざれば知らせる（戻り値は変えない）。1 升も無いとき（高架・送電線など、

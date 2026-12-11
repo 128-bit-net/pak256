@@ -58,17 +58,6 @@ class PackageTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.names()
 
-    def test_ami_license_included_when_texts_ready(self):
-        put(os.path.join(self.build, "ami_license.txt"))
-        put(os.path.join(self.root, "LICENSE.md"), "CC BY-SA 4.0 と CC BY 4.0")
-        put(os.path.join(self.root, "CREDITS.md"), "AMI")
-        self.assertIn("pak256/ami_license.txt", self.names())
-
-    def test_ami_license_without_credits_stops(self):
-        put(os.path.join(self.build, "ami_license.txt"))
-        with self.assertRaises(SystemExit):
-            self.names()
-
 
 class WarningTest(unittest.TestCase):
     def test_bad_lines(self):

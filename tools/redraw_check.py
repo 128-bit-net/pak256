@@ -257,7 +257,7 @@ def read_mark(path):
 def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra):
     """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。"""
     import ami_way  # --infra のときだけ要る
-    import fetch_ami
+    import ami_env
 
     infra = os.path.join(root, "infra")
     try:
@@ -276,7 +276,7 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
             for name in picked:
                 if os.path.isfile(ami_way.done_path(name)):
                     os.remove(ami_way.done_path(name))
-        commit = fetch_ami.read_env(os.path.join(infra, "ami.env")).get("AMI_COMMIT", "")
+        commit = ami_env.read_env(os.path.join(infra, "ami.env")).get("AMI_COMMIT", "")
         # 描き終えている物と印の中身は描く前に取る（描いた後は全部に印が付く）
         done = {n: read_mark(ami_way.done_path(n)) for n in picked if ami_way.is_done(n, found, commit)}
     except (SystemExit, OSError, ValueError) as e:  # 読めない way.json や kind

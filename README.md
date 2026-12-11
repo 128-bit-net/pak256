@@ -8,7 +8,7 @@
 ## リンク
 
 - [ドキュメントサイト](https://128-bit-net.github.io/pak256/)
-- [配布（Releases）](https://github.com/128-bit-net/pak256/releases)（タグが `vendor-` で始まる物は組むための素材で、配布物ではありません）
+- [配布（Releases）](https://github.com/128-bit-net/pak256/releases)（タグが `vendor-` で始まる物は、AMI を同梱していた頃の組むための素材で、配布物ではありません）
 - [参加のしかた](CONTRIBUTING.md)
 - [使用許諾](LICENSE.md)・[作者の一覧](CREDITS.md)
 - 文書の入口:
@@ -30,7 +30,7 @@ pip install -r tools/requirements.txt
 python -X utf8 tools/build.py
 ```
 
-pak は `build/pak/` にできます。同梱する AMI は `gh` で取るので、先に `gh auth login` をしておきます（AMI 抜きなら `--no-ami`）。詳しくは [docs/layout.md](docs/layout.md) の「組み方」。
+pak は `build/pak/` にできます。詳しくは [docs/layout.md](docs/layout.md) の「組み方」。
 
 ### 確かめ
 
@@ -40,7 +40,3 @@ python -X utf8 -m unittest discover -s tools -p "test_*.py"
 ```
 
 文書の検査（docs-lint）の流し方は [CONTRIBUTING.md](CONTRIBUTING.md) の「文書の検査」。
-
-### AMI の 256 版の取り込み
-
-同梱する AMI の版を上げるときだけ、`tools/build_ami256.py` で 256 版を組んで取り込みます（ふだんのビルドでは使いません）。手順と要る物は [docs/layout.md](docs/layout.md) の「AMI の 256 版を組む」。

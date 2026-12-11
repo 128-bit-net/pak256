@@ -1,8 +1,8 @@
 """配布の zip の実物と、起動に要る道・simuconf.tab の道路名を調べる（docs/layout.md の「配布の zip の検査」）。MIT License。
 
 見るもの:
-- 中身: 全部が pak256/ の下で、build/pak/ の pak・config/・text/・sound/・初期マップ・許諾の文（AMI の pak があれば
-  ami_license.txt と AMI の物の訳も）が過不足なくあり、バイトが元のファイルと同じ。
+- 中身: 全部が pak256/ の下で、build/pak/ の pak・config/・text/・sound/・初期マップ・許諾の文が過不足なくあり、
+  バイトが元のファイルと同じ。
   あるはずの一覧は package.py に頼らず、リポジトリのファイルから作る（package.py の壊れを見つけるため）。
 - 道: zip の中の pak に、地上の普通の道路と線路の道（本体がツールバーに出せるアイコンを持つ物）がある。無いと本体が起動しない。
 - 道路名: zip の中の simuconf.tab の city_road[n]・intercity_road[n] の名前の道路が pak にある。
@@ -11,7 +11,7 @@
 見ないもの: 道が無いときの本体の代わり（高架や路面軌道だけでも本体は起動するが、ここでは失敗にする）、
 道の登場・退役の年、道路と線路のほかの道、build/pak/ に初めから無い物（物の名前は check_demo.py・check_names.py）。
 
-使い方（先に tools/build.py を AMI も入れて流し、tools/package.py で zip を作る）:
+使い方（先に tools/build.py を流し、tools/package.py で zip を作る）:
     python -X utf8 tools/check_zip.py              dist/ の pak256-*.zip（1 つだけのとき）
     python -X utf8 tools/check_zip.py <zip>
 """
@@ -95,12 +95,6 @@ def expected_files(root):
     for name in ("LICENSE.md", "CREDITS.md"):
         files[TOP + name] = os.path.join(root, name)
     files[TOP + "demo.sve"] = os.path.join(root, "demo", "demo.sve")
-    if any(os.path.basename(p).startswith("ami_") for p in paks):
-        files[TOP + "ami_license.txt"] = os.path.join(build, "ami_license.txt")
-        tabs = glob.glob(os.path.join(glob.escape(root), "vendor", "ami", "text", "*.tab"))
-        if not tabs:
-            raise ValueError("vendor/ami/text/ に AMI の物の訳が無い")
-        files.update({TOP + "text/" + os.path.basename(p): p for p in tabs})
     return files
 
 
@@ -127,7 +121,7 @@ def check_roads(z):
     problems = []
     for wtyp, label in ((ROAD_WT, "道路"), (TRACK_WT, "線路")):
         if not any(w == wtyp and s == TYPE_FLAT and icon for w, s, icon in ways.values()):
-            problems.append(f"地上の普通の{label}の道が pak に無い（本体が起動しない。AMI の版・--no-ami を確かめる）")
+            problems.append(f"地上の普通の{label}の道が pak に無い（本体が起動しない。tools/build.py を確かめる）")
     if SIMUCONF not in z.namelist():
         return problems + [f"{SIMUCONF} が無いので、道路名を確かめられない"]
     with tempfile.TemporaryDirectory() as d:

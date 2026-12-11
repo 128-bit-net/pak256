@@ -6,7 +6,7 @@
 見ないもの: pak256_・ami_ で始まらない名前（貨物 Passagiere など）、名前のほかの中身の変わり（駅の大きさなど）。
 大きく変えたときは、ゲームで demo.sve を読んで確かめる。
 
-使い方（先に tools/build.py を AMI も入れて流す）:
+使い方（先に tools/build.py を流す）:
     python -X utf8 tools/check_demo.py
 """
 import bz2
@@ -108,7 +108,7 @@ def main():
     missing = sorted(used - have)
     if missing:
         sys.exit("[check_demo] demo.sve が使う物が build/pak/ に無い: " + ", ".join(missing)
-                 + "\n    （--no-ami で組んでいないか確かめる。物を消した・名前を変えたのなら demo.sve を作り直す。docs/layout.md の「初期マップ」）")
+                 + "\n    （物を消した・名前を変えたのなら demo.sve を作り直す。docs/layout.md の「初期マップ」）")
     print(f"[check_demo] demo.sve が使う {len(used)} 個の名前は、全部 build/pak/ にある")
 
 

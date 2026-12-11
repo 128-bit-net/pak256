@@ -16,7 +16,7 @@
 
 扱う物は `enables_pax`（旅客）・`enables_post`（郵便）・`enables_ware`（貨物）で選びます。駅舎のような停留所の隣に建てる拡張の建物（`type=extension`）は、このページでは扱いません。
 
-停留所の設備の位置は、pak256 の自前の道路・線路・路面軌道に合わせています（決定: 2026-12-11、[#334](https://github.com/128-bit-net/pak256/issues/334)）。配布の zip の道路と線路は、[#335](https://github.com/128-bit-net/pak256/issues/335) までは同梱の AMI（CC BY 4.0、作者 128na）の 256 版です。
+停留所の設備の位置は、pak256 の自前の道路・線路・路面軌道に合わせています（決定: 2026-12-11、[#334](https://github.com/128-bit-net/pak256/issues/334)）。[#335](https://github.com/128-bit-net/pak256/issues/335) より前の版の配布の zip の道路と線路は、同梱の AMI（CC BY 4.0、作者 128na）の 256 版です。
 
 ![線路の駅に停まる 2 両の列車](/spec/station-rail.png)
 
@@ -26,7 +26,7 @@
 
 ![モノレールの駅に停まる車両](/spec/station-monorail.png)
 
-画面は OTRP の最新版、等倍です（2026-11-27。荷役所の画面は 2 倍に拡大）。絵はどれも仮です。画面の道路・線路・桁・架線は同梱の AMI（CC BY 4.0、作者 128na）で、位置を合わせ直す前の絵です。合わせ直した後の画面は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-11_align-own-ways.md)にあります。バス停にバスが停まる画面は [道路の車両](./vehicle-road.md) にあります。
+画面は OTRP の最新版、等倍です（2026-11-27。荷役所の画面は 2 倍に拡大）。絵はどれも仮です。画面の道路・線路・桁・架線は、撮った時点に同梱していた AMI（CC BY 4.0、作者 128na）の物で、位置を合わせ直す前の絵です。合わせ直した後の画面は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-11_align-own-ways.md)にあります。バス停にバスが停まる画面は [道路の車両](./vehicle-road.md) にあります。
 
 ## 大きさと基準点
 

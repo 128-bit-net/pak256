@@ -1,6 +1,6 @@
 # 線路の信号（pak256 の物）
 
-線路の信号は、閉塞信号を 1 種だけ pak256 で作った（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作り、当面は絵より動くことを優先する。[roadmap.md](roadmap.md) の「進め方」）。AMI は信号を作らず、AMI の `ami_rail_signal` は使わない。絵は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
+線路の信号は、閉塞信号を 1 種だけ pak256 で作った（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作り、当面は絵より動くことを優先する。[roadmap.md](roadmap.md) の「進め方」）。同梱していた AMI にも信号は頼らなかった（`ami_rail_signal` は使わなかった）。絵は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
 
 置き場は `objects/signal/rail_signal/`。`draw_signal.py`（MIT）が PNG（`rail_signal.png`）と表（`rail_signal.yaml`）を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
 

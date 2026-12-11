@@ -31,15 +31,15 @@ pak256 は右側通行にそろえ、`drive_left = 0` と `signals_on_left = 0`�
 
 ### 道路（街が建てる道路・街どうしをつなぐ道路）
 
-AMI の生活道路・一般道・高速の名前（`ami_road_local`・`ami_road_general`・`ami_road_expressway`、`addons/ami/src/*.dat`）を使う。
+pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`infra/road/`）を使う。#335 より前は、同梱の AMI の生活道路・一般道（`ami_road_local`・`ami_road_general`）を指定していた。AMI の高速道路（`ami_road_expressway`。1990 年〜）は街どうしの自動の道路に使わず、`ami-256-alpha.1` には一般道が無かった（`alpha.2`、#64 で追加）。街の道路が指定の名前で建つことは、その AMI の指定のときにゲームで確かめた（タイムライン無効で。有効のときの年の判定はコードを読んだだけ）。今の指定の名前では確かめていない。
 
 | キー | 値 | 理由 |
 |---|---|---|
-| `city_road[0]` | `ami_road_local,0,2999` | 街の中は生活道路（40km/h、1900 年〜）。登場年を 0 にすると、本体はその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
-| `intercity_road[0]` | `ami_road_local,0,1930` | 1930 年までは街どうしも生活道路。 |
-| `intercity_road[1]` | `ami_road_general,1930,2999` | 1930 年から一般道（120km/h）。高速道路（1990 年〜、360km/h）は街どうしの自動の道路には使わない。 |
+| `city_road[0]` | `pak256_road_city,0,2999` | 街の中は街の道路（40km/h、1900 年〜）。登場年を 0 にすると、本体はその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
+| `intercity_road[0]` | `pak256_road_city,0,1930` | 1930 年までは街どうしも街の道路。 |
+| `intercity_road[1]` | `pak256_road_inter,1930,2999` | 1930 年から街どうしの道路（120km/h）。 |
 
-AMI の 256 版は、`ami-256-alpha.1` では `ami_road_local`（生活道路・通常の版）だけで `ami_road_general` が無かった（以下はそのときの確かめ。`ami-256-alpha.2`（#64）の `ami_road.pak` には `ami_road_general` も入るので、街どうしの道路は一般道になる見込みで、まだ確かめていない）。無い名前のときの本体の動きは、`dataobj/settings.cc` の `get_timeline_road_type` を読んで確かめた: 名前に当たる道路が無ければ飛ばし、見つからなければ（名前の道路が無いときと、期間外のとき。`NULL`）、街の道路は `karte_t::recalc_average_speed` が `weg_search`（上限 50km/h）、街どうしの道路は `karte_t::distribute_cities` が `weg_search`（上限 80km/h）で代わりにする。`weg_search` は上限以下で一番速い道路を選び、無ければ一番遅い道路を選ぶ。AMI だけの pak では生活道路（40km/h）が選ばれる。街どうしは、開始年 1930 年では `ami_road_local` が期間外（退役 1930 年）なので、`ami_road_general` が入るまでは、この代わりの選び方を通る。止まらないので、`simuconf.tab` は直さず、`ami_road_general` の行も残す（一般道が入れば自動で使われる）。そのときは街の道路が `ami_road_local` で建つことをゲームで確かめた（タイムライン無効で。有効のときの年の判定はコードを読んだだけ）。今の AMI は同じ速さの `ami_road_local_base_single` も持つので、代わりの選び方ではそちらが選ばれる。保存データは街の道路の名前を自分で持つため、pak128 などで作った保存データを読むとこうなる（[#147](records/2026-11-26_town-road.md)）。名前が変わったらここを直す。
+無い名前のときの本体の動きは、`dataobj/settings.cc` の `get_timeline_road_type` を読んで確かめた: 名前に当たる道路が無ければ飛ばし、見つからなければ（名前の道路が無いときと、期間外のとき。`NULL`）、街の道路は `karte_t::recalc_average_speed` が `weg_search`（上限 50km/h）、街どうしの道路は `karte_t::distribute_cities` が `weg_search`（上限 80km/h）で代わりにする。`weg_search` は上限以下で一番速い道路を選び、無ければ一番遅い道路を選ぶ。保存データは街の道路の名前を自分で持つため、pak128 などで作った保存データを読むと、この代わりの選び方になる（AMI を同梱していた頃の確かめは [#147](records/2026-11-26_town-road.md)）。名前が変わったらここを直す。
 
 ### 速さと距離の換算
 
@@ -101,7 +101,7 @@ AMI の 256 版は、`ami-256-alpha.1` では `ami_road_local`（生活道路・
 - 太さの変わり方・船が通れる条件・`river_type[]` の注意は、サイトの [川](https://128-bit-net.github.io/pak256/spec/river)（元は [site/spec/river.md](../site/spec/river.md)）。根拠は [記録](records/2026-11-27_spec-ship-air.md)。`river_type[]` の名前が全部 pak にあることは `tools/test_river.py` が見る。
 - 川の数と長さは、新しい地図の窓の設定。`river_min_length`（8）だけを pak で指定している。
 - 費用と維持費は 0（pak128 と同じ）。ツールバーとアイコンは作らない（プレイヤーは川を敷かない）。
-- AMI の運河（`ami_canal`）は川に使わない。`system_type=0` の石の岸の運河で、AMI の 256 版に川の物は無い。
+- 運河（`pak256_canal`。`infra/canal/`）は川に使わない。`system_type=0` の石の岸の運河で、川は別の物。
 
 ## `cityrules.tab`
 
@@ -119,19 +119,16 @@ AMI の 256 版は、`ami-256-alpha.1` では `ami_road_local`（生活道路・
 
 ## `menuconf.tab`
 
-道路・線路（#46）・路面電車（#153）・船（#154）・飛行機（#155）・モノレール（#156）・リニア（#189）・街・地形の道具だけにした（ナローゲージ・産業・送電の道具は外した。足すときは `toolbar[0]` に入口を足し、`toolbar[N]` の N は「本体が `toolbar[0]` から位置の順に読んで、参照に出会う順に 1, 2, 3…」と連番にする。本体は `toolbar[N]` を、今のツールバーの数が N に等しいときにしか作らず、飛ばすと中身が黙って捨てられる。ツールバーの行は `=` の前後に空白を入れない（空白があると本体が道具名として読まない）。ゲームの速度の `+1`・`-1`、建物の回転、停留所の併合の道具も外した）。
+道路・線路（#46）・路面電車（#153）・船（#154）・飛行機（#155）・モノレール（#156）・街・地形の道具だけにした（ナローゲージ・リニア・産業・送電の道具は外した。リニアと狭軌の物は作らない。判断 67、#335。足すときは `toolbar[0]` に入口を足し、`toolbar[N]` の N は「本体が `toolbar[0]` から位置の順に読んで、参照に出会う順に 1, 2, 3…」と連番にする。本体は `toolbar[N]` を、今のツールバーの数が N に等しいときにしか作らず、飛ばすと中身が黙って捨てられる。ツールバーの行は `=` の前後に空白を入れない（空白があると本体が道具名として読まない）。ゲームの速度の `+1`・`-1`、建物の回転、停留所の併合の道具も外した）。
 
-船のツールバー（`toolbar[6]`。#154）は、水の道（`ways(3,0)`。AMI の運河と `waytype=water` の歩道）、運河の撤去（`general_tool[17]` の道の種類 3）、車庫（`buildings(33,3)`）、桟橋（`buildings(11,3)`。本体の `dock`）、岸壁（`buildings(36,3)`。本体の `flat_dock`）、運河の船着き場（`buildings(34,3)`）の順。
+船のツールバー（`toolbar[6]`。#154）は、水の道（`ways(3,0)`。`pak256_canal`）、運河の撤去（`general_tool[17]` の道の種類 3）、車庫（`buildings(33,3)`）、桟橋（`buildings(11,3)`。本体の `dock`）、岸壁（`buildings(36,3)`。本体の `flat_dock`）、運河の船着き場（`buildings(34,3)`）の順。
 
 - アイコンの番号は pak128 の並びのまま。GUI のアイコンは `objects/gui/` にあり（[gui.md](gui.md)）、この並びで描いてある。番号を足す・変えたら、`draw_gui.py` を流し直す（使う番号を `menuconf.tab` から読む）。ツールバーの行で書いた番号は BarTools の番号、道具の行の番号は種類ごとの表の番号。
 - 番号と道具の対応は、番号が同じ範囲だけを使う（下の「ツールの番号」）。
-- 線路の道具（`toolbar[3]`。#46）と道路の道具（`toolbar[4]`）は、種類ごとの絞り込み（`ways(2,0)`・`ways(1,0)`、`buildings(33,2)` など）なので、AMI の線路・道路・橋・トンネル・車庫と、pak256 の停留所・駅がそのまま並ぶ（AMI の停留所は AMI の側で外した。[stations.md](stations.md)）。信号（`signs(2)`。pak256 の `pak256_rail_signal`。[signals.md](signals.md)）と、信号の撤去（`general_tool[46]`。アイコンはバーの 47 番。#73）も入れた。信号の撤去の番号 46 は、本家 125.0.1 と OTRP で同じ範囲（0〜47）にある（`TOOL_REMOVE_SIGNAL`。本家のタグ `125.0.1` の `simmenu.h` の列挙の順）。
-- モノレールの道具（`toolbar[8]`。#156。飛行機の次。アイコンはバーの 57 番）は `ways(5,0)`・`ways(5,1)`・`tunnels(5)`・`wayobjs(5)`・軌道の撤去（`general_tool[17]`。アイコンはバーの 56 番）・架線の撤去（`general_tool[33]`）・`buildings(33,5)`（車庫）・`buildings(34,5)`（駅）・`buildings(35,5)`（拡張。今は無い）。高架の切り替え（`general_tool[14]`）は、高架の軌道のボタンが重複して出たので入れていない。
-- リニアの道具（`toolbar[9]`。#189。モノレールの次。アイコンはバーの 59 番）は `ways(6,0)`・`ways(6,1)`（超電導・常電導・チューブ式の地上と高架）・`tunnels(6)`・`wayobjs(6)`（超電導のガイドとチューブ式のチューブ。電化を兼ねる）・軌道の撤去（`general_tool[17]`。アイコンはバーの 58 番）・架線の撤去（`general_tool[33]`）・`buildings(33,6)`（車庫）。リニアの駅と車両は pak256 にも AMI にも無い。
-- 狭軌（AMI の `ami_narrow.pak`。`narrowgauge_track`）は pak には入るが、駅と車両が無いのでツールバーを置かない（#189）。
-- 路面軌道の架線 `ami_tram_catenary`（#189）は、路面電車の段でなく線路の段の架線（`wayobjs(2)`）に並ぶ。本体は `tram_track` の way-object を線路（`wt_rail`）の物として扱う。撤去も線路の段の架線の撤去（`general_tool[33]` の道の種類 2）。
-- 景観の補助（#189。AMI の `ami_scenery.pak`・`ami_road.pak`）は、新しいボタンを足さずに既存の道具に並ぶ。環状交差点の路面表示 `ami_mark_roundabout` と説明用の色の線 `ami_describe_<色>` は路面電車のツールバー（`ways(2,7)`）、高架の説明用の色の線 `ami_describe_<色>_elev` は線路のツールバーの高架（`ways(2,1)`）、盛土の建物 `ami_embankment_building`・`_corner` は編集のツールバーの名所の窓（`dialog_tool[21]`。#189 で足した。公共のプレーヤーのときに出る）。
-- 路面電車の道具（`toolbar[5]`。#153。アイコンはバーの 3 番）は `ways(2,7)`（本体は `tram_track` の way を線路の路面軌道として扱う）・軌道の撤去（`general_tool[17]` の線路。アイコンは線路の撤去と同じ 46 番）・`buildings(33,7)`（車庫）・`buildings(34,7)`（停留所）・`buildings(35,7)`（拡張。今は無い）。`ways(2,7)` には、AMI の `waytype=tram_track` の way がすべて並ぶ（`ami_tram` のほかに、路面表示 `ami_mark_*`・盛土・橋脚。pak256 の側では絞れない）。
+- 線路の道具（`toolbar[3]`。#46）と道路の道具（`toolbar[4]`）は、種類ごとの絞り込み（`ways(2,0)`・`ways(1,0)`、`buildings(33,2)` など）なので、`infra/` の線路・道路・橋・トンネル・車庫（線路は架線も）と、pak256 の停留所・駅がそのまま並ぶ。道路の段には、道路標識と架線の物が無いので、その道具は置かない。信号（`signs(2)`。pak256 の `pak256_rail_signal`。[signals.md](signals.md)）と、信号の撤去（`general_tool[46]`。アイコンはバーの 47 番。#73）も入れた。信号の撤去の番号 46 は、本家 125.0.1 と OTRP で同じ範囲（0〜47）にある（`TOOL_REMOVE_SIGNAL`。本家のタグ `125.0.1` の `simmenu.h` の列挙の順）。
+- モノレールの道具（`toolbar[8]`。#156。飛行機の次。アイコンはバーの 57 番）は `ways(5,0)`・`ways(5,1)`・`tunnels(5)`・軌道の撤去（`general_tool[17]`。アイコンはバーの 56 番）・`buildings(33,5)`（車庫）・`buildings(34,5)`（駅）・`buildings(35,5)`（拡張。今は無い）。高架の切り替え（`general_tool[14]`）は、高架の軌道のボタンが重複して出たので入れていない。`ways(5,0)` には、橋脚（`pak256_rail_pier`・`pak256_road_pier`。モノレールの種類の道）も並ぶはず（dat からの読み。ゲームでは未確認）。
+- 路面軌道の架線 `pak256_tram_catenary` は、線路の段の架線（`wayobjs(2)`）に並ぶ。本体は `tram_track` の way-object を線路（`wt_rail`）の物として扱う。そのため路面電車の段にも `wayobjs(2)` と架線の撤去（`general_tool[33]` の道の種類 2）を置く（線路の架線も一緒に並ぶ）。
+- 路面電車の道具（`toolbar[5]`。#153。アイコンはバーの 3 番）は `ways(2,7)`（本体は `tram_track` の way を線路の路面軌道として扱う）・架線（`wayobjs(2)`）・軌道の撤去（`general_tool[17]` の線路。アイコンは線路の撤去と同じ 46 番）・架線の撤去（`general_tool[33]`）・`buildings(33,7)`（車庫）・`buildings(34,7)`（停留所）・`buildings(35,7)`（拡張。今は無い）。`ways(2,7)` には、`waytype=tram_track` の way が並ぶ（今は `pak256_tram_track`）。
 
 ### ツールの番号（本家 125.0.1 と OTRP の違い）
 

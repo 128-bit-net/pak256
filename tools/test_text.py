@@ -46,7 +46,7 @@ def kind_order(kind):
 
 
 def object_kinds():
-    """{物の名前: 種類}。"""
+    """{物の名前: 種類}。自前のインフラ（infra/ の .dat）は種類 infra。"""
     objects = os.path.join(ROOT, "objects")
     kinds = {}
     for p in glob.glob(os.path.join(objects, "**", "*.yaml"), recursive=True):
@@ -54,6 +54,10 @@ def object_kinds():
         with open(p, encoding="utf-8") as f:
             for name in re.findall(r"^\s*(?:- )?name:\s*(\S+)\s*(?:#.*)?$", f.read(), re.M):
                 kinds[name] = kind
+    for p in glob.glob(os.path.join(ROOT, "infra", "*", "*", "*.dat")):
+        with open(p, encoding="utf-8") as f:
+            for name in re.findall(r"^name=(\S+)\s*$", f.read(), re.M):
+                kinds[name] = "infra"
     return kinds
 
 
