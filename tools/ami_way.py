@@ -44,11 +44,11 @@ COPYRIGHT = "128na（AMI） / 改変: pak256.LongScale チーム"  # 元の作�
 NAME_RE = re.compile(r"^pak256_[a-z0-9_]+$")
 DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
 # way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
-KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-         "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": (),
+KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
+         "tunnel": ("drop",), "depot": (),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
-         "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-         "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
+         "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
+         "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",)}
 # 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）
 CROSSING_KINDS = ("crossing", "canal_crossing")
@@ -95,6 +95,10 @@ def load_spec(path):
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
+    pier = spec.get("pier", {"base": "ami_x", "offset": 0})
+    if (not isinstance(pier, dict) or set(pier) != {"base", "offset"} or not isinstance(pier["base"], str)
+            or isinstance(pier["offset"], bool) or not isinstance(pier["offset"], (int, float))):
+        die(f"{path}: pier は橋脚の base（AMI の名前）と offset（直線と坂の柱の、道の中心からの距離 m）")
     box = spec.get("pier_box", [1, 1])
     if not isinstance(box, list) or len(box) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in box):
         die(f"{path}: pier_box は [横切る向き, 沿う向き] の m の数 2 つ")
@@ -252,16 +256,6 @@ def icon_deps(name, found):
     return deps
 
 
-def center_pillar(text):
-    """橋脚のアイコン用の写しの dat。直線の絵は柱がタイルの両端にあり（pier.end_inset）、icons.py が中ほどを切り出すと
-    柱が欠けるので、中央に 1 本立つ行き止まりの絵を直線の絵として渡す（アイコンとカーソルだけ。置き場の dat は変えない）。"""
-    end = re.search(r"^image\[n\]\[0\]=(.*)$", text, re.M)
-    new, count = re.subn(r"^(image\[ns\]\[0\]=).*$", lambda m: m[1] + end[1], text, flags=re.M) if end else (text, 0)
-    if count != 1:
-        die("橋脚の dat に image[n][0] と image[ns][0] が無い")
-    return new
-
-
 def draw_icons(ami, env, blender, name, found, sheet):
     """name のシート sheet のアイコンとカーソルを、AMI の icons.py と icons_config.json（規格は site/spec/gui.md）で書く。
     icons.py はシートをその場で書き換えるので、描画の作業フォルダの写し（シートと dat）に書いてから sheet に戻す。"""
@@ -273,8 +267,6 @@ def draw_icons(ami, env, blender, name, found, sheet):
         shutil.copyfile(sheet if n == name else base + ".png", os.path.join(folder, n + ".png"))
         with open(base + ".dat", encoding="utf-8") as f:
             text = f.read()
-        if load_spec(found[n]).get("kind") in ("pier", "road_pier"):
-            text = center_pillar(text)
         with open(os.path.join(folder, n + ".dat"), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
     with open(ICONS_CONFIG, encoding="utf-8") as f:
@@ -418,6 +410,45 @@ def paste_corner_cells(sheet, corners):
     out.save(sheet)
 
 
+def compose_piers(sheet, name, spec, found, drawn, pier_text):
+    """高架の道の絵（sheet を書き換える）の下に、橋脚を描き込む（pak256 #480）。drawn は描画の作業フォルダの src256/ で、
+    <name>_pier.png が梁の付いた中央の柱、<name>_legs.png が梁の無い柱（どちらも AMI の橋脚のシート）。直線と坂は
+    梁の無い柱を床の端寄りに左右 2 本（橋脚のシートがタイルの両端に柱を持つので、1 タイルに 4 本）、ほか（曲がり・分岐・斜め・行き止まり）は中央の柱。pier_text は橋脚の dat（セルの並び）。"""
+    from PIL import Image, ImageChops
+    with open(os.path.join(os.path.dirname(found[name]), name + ".dat"), encoding="utf-8") as f:
+        deck_text = f.read()
+    try:
+        plan = ami_way_hooks.pier_plan(deck_text, pier_text)
+    except ValueError as e:
+        die(f"{name}: {e}")
+    clear = (231, 255, 255)  # makeobj の透明の色
+
+    def opaque(image):
+        r, g, b = ImageChops.difference(image, Image.new("RGB", image.size, clear)).split()
+        return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v else 0)
+
+    def read(path):
+        if not os.path.isfile(path):
+            die(f"橋脚のシートが描かれていない: {path}")
+        with Image.open(path) as im:
+            return im.convert("RGB")
+
+    out = read(sheet)
+    piers, legs = (read(os.path.join(drawn, f"{name}_{kind}.png")) for kind in ("pier", "legs"))
+    for (row, col), ((pier_row, pier_col), axis) in plan.items():
+        box = (col * CELL_SIZE, row * CELL_SIZE, (col + 1) * CELL_SIZE, (row + 1) * CELL_SIZE)
+        deck = out.crop(box)
+        cell = Image.new("RGB", deck.size, clear)
+        source = (pier_col * CELL_SIZE, pier_row * CELL_SIZE, (pier_col + 1) * CELL_SIZE, (pier_row + 1) * CELL_SIZE)
+        shifts = ami_way_hooks.leg_shifts(axis, spec["pier"]["offset"]) if axis else [(0, 0)]
+        part = (legs if axis else piers).crop(source)
+        for dx, dy in shifts:
+            cell.paste(part, (dx, dy + ami_way_hooks.PIER_DROP), opaque(part))
+        cell.paste(deck, (0, 0), opaque(deck))
+        out.paste(cell, box)
+    out.save(sheet)
+
+
 def extend_mouths(sheet, name, found):
     """坑口の奥の絵の隣との境の帯に、中の way の直線の絵を写す（sheet を書き換える。pak256 #431）。
     本体は拡大表示で、境の道の絵を切り抜くと 1px おきに抜けるので、下になる口の奥の絵に同じ画素を持たせる。
@@ -478,6 +509,10 @@ def render(ami, env, blender, name, found):
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
             extend_mouths(stage, name, found)
+        # アイコンの後に重ねる（アイコンとカーソルは道の絵だけで作る）
+        if "pier" in spec:
+            compose_piers(stage, name, spec, found, os.path.join(out, "src256"),
+                          ami_dat_text(ami, env, spec["pier"]["base"], "pier"))
 
     place_sheet(sheet, dst, finish)
     if spec.get("kind") in CROSSING_KINDS:

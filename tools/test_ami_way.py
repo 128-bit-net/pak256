@@ -91,7 +91,7 @@ class KindTest(unittest.TestCase):
 
     def test_each_kind_with_its_keys(self):
         extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "pole_shift": 11.5,
-                 "ways": ["../a", "../b"]}
+                 "ways": ["../a", "../b"], "pier": {"base": "ami_x", "offset": 5.0}}
         for kind, keys in ami_way.KINDS.items():
             base = "ami_rail_depot" if kind == "depot" else ami_way.FIXED_BASES.get(kind, "ami_x")
             dat = dict(self.DAT, way="pak256_x") if kind in ami_way.TUNNEL_KINDS else self.DAT
@@ -109,11 +109,11 @@ class KindTest(unittest.TestCase):
 
     def test_required_keys(self):
         self.assertEqual(ami_way.KINDS, {
-            "road": ("profile",), "track": ("drop",), "elevated": ("drop",), "bridge": ("drop", "pier_box"),
-            "tunnel": ("drop",), "pier": ("drop", "pier_box"), "depot": (),
+            "road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
+            "tunnel": ("drop",), "depot": (),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
-            "road_elevated": ("profile",), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
-            "road_pier": ("pier_box",), "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
+            "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
+            "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
             "crossing": ("ways",), "canal_crossing": ("ways",)})
 
     def test_bad_pole_shift_stops(self):
@@ -252,7 +252,7 @@ class CommittedTest(unittest.TestCase):
             if kind in ("road", "road_elevated", "road_bridge") and spec["base"].startswith("ami_road_trunk"):
                 self.assertIs(profile.get("open_tee"), True, name)
             # 書かないと AMI の幹線の道路の値（破線・斜めの分岐・追加画像）が黙って残る
-            if kind.startswith("road") and kind != "road_pier" and spec["base"].startswith("ami_road_trunk"):
+            if kind.startswith("road") and spec["base"].startswith("ami_road_trunk"):
                 self.assertIn(profile.get("center"), ("solid", "dash"), name)
                 self.assertIs(profile.get("switch_diag"), False, name)
                 self.assertIs(profile.get("ex_switches"), False, name)
@@ -387,7 +387,7 @@ class DatCallTest(unittest.TestCase):
                                ("canal", "way a_b a_b front=None"), ("monorail", "way a_b a_b front=None"),
                                ("monorail_elevated", "way a_b a_b front=None"),
                                ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
-                               ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"), ("road_pier", "pier a_b a_b"),
+                               ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"),
                                ("tram", "way a_b a_b front=None"), ("catenary", "wall a_b a_b catenary=True tram=False"),
                                ("tram_catenary", "wall a_b a_b catenary=True tram=True")):
                 self.assertEqual(ami_way.ami_dat_text(ami, env, "a_b", kind).strip(), want, kind)
@@ -1284,15 +1284,6 @@ class DrawIconsTest(IconFixture):
         self.assertEqual(cmd[-2:], ["--", "pak256_cat"])
         self.assertTrue(cmd[cmd.index("--python") + 1].endswith(os.path.join("ami", "blender", "icons.py")))
 
-    def test_pier_dat_gets_the_center_pillar(self):
-        self.thing("pak256_pier", {"kind": "pier"}, dat="image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\n")
-        self.thing("pak256_plain", {"kind": "bridge"}, dat="image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\n")
-        self.draw("pak256_pier")
-        self.draw("pak256_plain")
-        work = os.path.join(self.tmp, "stage", "icons")
-        self.assertEqual(self.read(work, "pak256_pier", "pak256_pier.dat").decode(), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.1.1,0,0\n")
-        self.assertEqual(self.read(work, "pak256_plain", "pak256_plain.dat").decode(), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\n")
-
     def test_missing_judgment_is_the_one_in_ami_env(self):
         """欠けの判定は ami_env.parse_icons_missing 1 つ（#411）。差し替えると、こちらの止まり方も変わる。"""
         self.thing("pak256_way", {"kind": "track"})
@@ -1399,12 +1390,6 @@ class RenderTest(IconFixture):
 
 @unittest.skipUnless(Image, "Pillow が無い")
 class SheetTest(unittest.TestCase):
-    def test_pier_icon_uses_the_center_pillar(self):
-        text = "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.0.2,0,0\nimage[ns][1]=p.2.2,0,0\n"
-        self.assertEqual(ami_way.center_pillar(text), "image[n][0]=p.1.1,0,0\nimage[ns][0]=p.1.1,0,0\nimage[ns][1]=p.2.2,0,0\n")
-        with self.assertRaises(SystemExit):
-            ami_way.center_pillar("image[ns][0]=p.0.2\n")
-
     def test_icons_log_is_checked(self):
         """icons.py が書いた行が無いか、読むシートが無くて飛ばした行があれば止める。"""
         ami_way.check_icons_log("[icon] x: y\n[icon] wrote pak256_d.png\n", "pak256_d", "log")
@@ -1412,6 +1397,97 @@ class SheetTest(unittest.TestCase):
                     "[icon] wrote pak256_d.png\n[icon] 読むシートが無いので 1 物を飛ばした\n"):
             with self.assertRaises(SystemExit):
                 ami_way.check_icons_log(bad, "pak256_d", "log")
+
+
+class PierTest(unittest.TestCase):
+    """高架の道の絵の下に描き込む橋脚（#480）。"""
+
+    DECK = ("image[ns][0]=d.0.2,-128,-64\nimage[ew][0]=d.0.3,-128,-64\nimage[ne][0]=d.2.2,-128,-64\n"
+            "image[sw][1]=d.4.0,-128,-64\nimageup[3][0]=d.1.2,-128,-64\nimageup2[6][0]=d.1.8,-128,-64\n")
+    PIER = ("image[ns][0]=p.0.2\nimage[ew][0]=p.0.3\nimage[ne][0]=p.2.2\nimage[sw][0]=p.2.0\n"
+            "imageup[3][0]=p.1.2\nimageup2[6][0]=p.1.8\n")
+
+    def test_plan_takes_the_same_key_and_the_leg_axis(self):
+        plan = ami_way_hooks.pier_plan(self.DECK, self.PIER)
+        self.assertEqual(plan, {(0, 2): ((0, 2), "ns"), (0, 3): ((0, 3), "ew"), (2, 2): ((2, 2), None),
+                                (4, 0): ((2, 0), None),  # 雪の絵は夏の橋脚
+                                (1, 2): ((1, 2), "ns"), (1, 8): ((1, 8), "ew")})
+
+    def test_plan_stops_on_missing_or_conflicting_cells(self):
+        for deck, pier in (("image[nse][0]=d.0.1\n", self.PIER), ("", self.PIER),
+                           ("image[ns][0]=d.0.1\nimage[ne][0]=d.0.1\n", self.PIER)):
+            with self.assertRaises(ValueError):
+                ami_way_hooks.pier_plan(deck, pier)
+
+    def test_leg_shifts_go_far_then_near(self):
+        for axis in ("ns", "ew"):
+            (x0, y0), (x1, y1) = ami_way_hooks.leg_shifts(axis, 5.28)
+            self.assertLess(y0, y1)  # 奥を先に貼る
+        # 線を横切る向き。東西の線は南が画面の左下、南北の線は右下
+        self.assertEqual(ami_way_hooks.leg_shifts("ew", 5.28), [(26, -13), (-26, 13)])
+        self.assertEqual(ami_way_hooks.leg_shifts("ns", 5.28), [(-26, -13), (26, 13)])
+
+    def test_leg_axis_of_every_straight_and_slope(self):
+        self.assertEqual({axis: sorted(keys) for axis, keys in ami_way_hooks.PIER_AXES.items()}, {
+            "ns": sorted(["image[ns]", "imageup[3]", "imageup[12]", "imageup2[3]", "imageup2[12]"]),
+            "ew": sorted(["image[ew]", "imageup[6]", "imageup[9]", "imageup2[6]", "imageup2[9]"])})
+
+    def test_bad_pier_stops(self):
+        base = {"kind": "elevated", "drop": 4, "pier_box": [2.4, 1.6], "base": "ami_x",
+                "dat": {"intro_year": 1900, "topspeed": 1, "cost": 1, "maintenance": 1}}
+        for pier in ({"base": "ami_x"}, {"base": 1, "offset": 5}, {"base": "ami_x", "offset": True}, "ami_x"):
+            with self.assertRaises(SystemExit):
+                with tempfile.TemporaryDirectory() as folder:
+                    path = os.path.join(folder, "way.json")
+                    with open(path, "w", encoding="utf-8") as f:
+                        json.dump(dict(base, pier=pier), f)
+                    ami_way.load_spec(path)
+
+
+@unittest.skipUnless(Image, "Pillow が無い")
+class ComposePierTest(unittest.TestCase):
+    def test_straight_pastes_two_legs_from_the_legs_sheet(self):
+        size, clear = ami_way.CELL_SIZE, (231, 255, 255)
+        with tempfile.TemporaryDirectory() as folder:
+            def sheet(path, box, color, width=1):
+                im = Image.new("RGB", (size * width, size), clear)
+                im.paste(color, box)
+                im.save(path)
+                return path
+
+            with open(os.path.join(folder, "pak256_x.dat"), "w", encoding="utf-8") as f:
+                f.write("image[ew][0]=pak256_x.0.0,-128,-64\n")
+            deck = sheet(os.path.join(folder, "deck.png"), (0, 0, 1, 1), (10, 10, 10))
+            sheet(os.path.join(folder, "pak256_x_pier.png"), (size + 250, 100, size + 260, 110), (200, 0, 0), 2)
+            sheet(os.path.join(folder, "pak256_x_legs.png"), (size + 250, 100, size + 260, 110), (0, 200, 0), 2)
+            ami_way.compose_piers(deck, "pak256_x", {"pier": {"base": "ami_x", "offset": 5.28}},
+                                  {"pak256_x": os.path.join(folder, "way.json")}, folder, "image[ew][0]=p.0.1\n")
+            with Image.open(deck) as out:
+                for x, y in ((255 + 26, 105 - 13 + 64), (255 - 26, 105 + 13 + 64)):
+                    self.assertEqual(out.getpixel((x, y)), (0, 200, 0))
+                self.assertEqual(out.getpixel((255, 105 + 64)), clear)  # 中央には立たない
+
+    def test_pier_goes_under_the_deck(self):
+        size, clear = ami_way.CELL_SIZE, (231, 255, 255)
+        with tempfile.TemporaryDirectory() as folder:
+            def sheet(path, box, color):
+                im = Image.new("RGB", (size, size), clear)
+                im.paste(color, box)
+                im.save(path)
+                return path
+
+            with open(os.path.join(folder, "pak256_x.dat"), "w", encoding="utf-8") as f:
+                f.write("image[ne][0]=pak256_x.0.0,-128,-64\n")
+            deck = sheet(os.path.join(folder, "deck.png"), (0, 100, size, 200), (10, 10, 10))
+            sheet(os.path.join(folder, "pak256_x_pier.png"), (200, 100, 210, 300), (200, 0, 0))
+            sheet(os.path.join(folder, "pak256_x_legs.png"), (0, 0, 1, 1), (0, 200, 0))
+            ami_way.compose_piers(deck, "pak256_x", {"pier": {"base": "ami_x", "offset": 5}},
+                                  {"pak256_x": os.path.join(folder, "way.json")}, folder, "image[ne][0]=p.0.0\n")
+            with Image.open(deck) as out:
+                drop = ami_way_hooks.PIER_DROP
+                self.assertEqual(out.getpixel((205, 150)), (10, 10, 10))  # 床が手前
+                self.assertEqual(out.getpixel((205, 299 + drop)), (200, 0, 0))  # 下げて貼る
+                self.assertEqual(out.getpixel((0, 0)), clear)
 
 
 class InfraBuildTest(unittest.TestCase):

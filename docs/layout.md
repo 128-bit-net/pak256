@@ -189,8 +189,8 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 ## 自前のインフラを描き直して差を確かめる
 
 ```
-python -X utf8 tools/redraw_check.py --infra --kind road,road_elevated,road_bridge,road_tunnel,road_pier
-python -X utf8 tools/redraw_check.py --infra --kind track,elevated,bridge,tunnel,pier,catenary
+python -X utf8 tools/redraw_check.py --infra --kind road,road_elevated,road_bridge,road_tunnel
+python -X utf8 tools/redraw_check.py --infra --kind track,elevated,bridge,tunnel,catenary
 python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elevated,monorail_tunnel,tram,tram_catenary
 python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,depot
 ```
@@ -234,19 +234,17 @@ python -X utf8 tools/build.py
     |---|---|---|
     | `road` | 道路 | `profile` |
     | `track` | 線路 | `drop` |
-    | `elevated` | 高架の線路 | `drop` |
     | `bridge` | 橋 | `drop`・`pier_box` |
     | `tunnel` | トンネル（`base` は `_tunnel` で終わる名前） | `drop` |
-    | `pier` | 高架の下に置く橋脚 | `drop`・`pier_box` |
+    | `elevated` | 高架の線路。橋脚を絵に描き込む | `drop`・`pier`・`pier_box` |
     | `canal` | 運河 | なし |
     | `monorail` | 地上のモノレール | なし |
     | `monorail_elevated` | 高架のモノレール（門型の柱。`profile` に `mono_gate`・`mono_gate_ends`） | `profile` |
     | `monorail_tunnel` | モノレールのトンネル（`base` は `_tunnel` で終わる名前。`dat` の `way` が必須） | なし |
     | `depot` | 車庫 | なし |
-    | `road_elevated` | 高架の道路 | `profile` |
+    | `road_elevated` | 高架の道路。橋脚を絵に描き込む | `profile`・`pier`・`pier_box` |
     | `road_bridge` | 道路の橋 | `profile`・`pier_box` |
     | `road_tunnel` | 道路のトンネル（`base` は `_tunnel` で終わる名前） | `profile` |
-    | `road_pier` | 高架の道路の下に置く橋脚 | `pier_box` |
     | `tram` | 道路に重ねる路面軌道（下げずに描く） | なし |
     | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
     | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop`・`pole_shift`（数か軸ごとの {"x", "y"}） |
@@ -255,7 +253,7 @@ python -X utf8 tools/build.py
 
     踏切は、`ways` の道のシートを読んで路面を写し、速さ（`speed[0]`・`speed[1]`）を `ways` の dat の `topspeed` から書く。寸法は `ways` の `dims` に、踏切の `dims` を重ねる。道の絵を描き直したら踏切も描き直す。道路と運河の升は写しなので、古いままだと `test_ami_way.py` が止める（写した升は `<名前>.road_cells.txt`）。線路の絵や寸法を変えたときは検査で分からないので、`redraw_check.py --infra` で確かめる。`dat` は `intro_year` だけ要る。
 
-    `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。`pier`・`road_pier` で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`tram`・`tram_catenary`・`catenary` の `base` は `ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary` だけ（架線の `base` は dat の並びの手本）。`catenary` は線路と同じ下げ幅で描くので、`dims` の架線の高さ（`catenary.pole_base`・`pole_top`・`wire_z`・`messenger_z`）はレールの頭の高さ（`rail.top`）を足した値にする。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` のどれか。戸口の寸法は `dims` の `depot.<rail|road|canal|monorail|tram>.door_w`・`door_h`（m）に、[運河・モノレール・車庫](../site/spec/canal-monorail-depot.md) の「入口」の表と同じ値を書く（`door_w` は半幅の 2 倍。`tools/test_depot_dims.py` が照らし、無いときも失敗にする）。`monorail_elevated` の `base` は `ami_monorail_straddle_elev_center` だけ。直線と坂の門は、`profile` の `mono_gate_ends` でタイルの両端に置く（規格の置き方）。
+    `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。高架の橋脚で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`pier` は橋脚の `base`（AMI の名前。`ami_pier_rail`・`ami_pier_road`）と `offset`（直線と坂の柱の、道の中心からの距離 m）。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`tram`・`tram_catenary`・`catenary` の `base` は `ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary` だけ（架線の `base` は dat の並びの手本）。`catenary` は線路と同じ下げ幅で描くので、`dims` の架線の高さ（`catenary.pole_base`・`pole_top`・`wire_z`・`messenger_z`）はレールの頭の高さ（`rail.top`）を足した値にする。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` のどれか。戸口の寸法は `dims` の `depot.<rail|road|canal|monorail|tram>.door_w`・`door_h`（m）に、[運河・モノレール・車庫](../site/spec/canal-monorail-depot.md) の「入口」の表と同じ値を書く（`door_w` は半幅の 2 倍。`tools/test_depot_dims.py` が照らし、無いときも失敗にする）。`monorail_elevated` の `base` は `ami_monorail_straddle_elev_center` だけ。直線と坂の門は、`profile` の `mono_gate_ends` でタイルの両端に置く（規格の置き方）。
   - `weathering`（省ける。道路は `road`・`road_elevated`・`road_bridge`・`road_tunnel`、線路は `track`・`elevated`・`bridge`・`tunnel`、路面軌道は `tram`）: 路面の色と汚れ。路面軌道のキーは `rust`（さびの帯の寄せ具合の倍率）と `bed`・`edge`・`rail`（床・縁の帯・レールの頭の明るさの倍率）で、雪の絵にも効く。運河（`canal`）のキーは `water`・`wall`・`coping`・`bank`（水面・護岸の壁・笠石・岸の道の明るさの倍率）、モノレール（`monorail`・`monorail_elevated`・`monorail_tunnel`）のキーは `beam`・`pier`（桁・高架の柱の明るさの倍率）。踏切のキーは、`crossing` が `panel`（踏板の明るさの倍率）、`canal_crossing` が `railing`・`deck`（欄干・線路の床の板の明るさの倍率）で、雪の踏板と床は変えない。線路の跳ね橋はほかに `rail_top`（橋のレールの上面だけの明るさの倍率。夏と雪の両方）が使える。線路のキーは `rust`・`oil`（帯の色を道床の色から離す倍率）と `ballast`・`sleeper`・`rail`（砕石・まくらぎ・レールの側面の明るさの倍率）で、夏の絵だけに効く。道路のキーは`asphalt`（`street`・`trunk`。AMI の生活道路・幹線道路の路面の色）、`rut`（`all`・`wide`・`none`）、`oil`（真偽）、`rut_k`・`oil_k`（帯の色の、路面の色に対する倍率。`asphalt` が要る）。省くと `base` のまま（[#340 の記録](records/2026-12-10_road-weathering.md)）。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **AMI の口を使う所**（差し替えではない。`profile` のキーは物ごとに `way.json` に書く。書き忘れは `test_ami_way.py` が止める）:
@@ -266,8 +264,8 @@ python -X utf8 tools/build.py
   - 道路の T 字を十字と同じ形にする: `base` が `ami_road_trunk` で始まる `road`・`road_elevated`・`road_bridge` の `profile` の `open_tee`。
   - 縁石のある道路（地上の街の道路）の路側線と角: `profile` の `edge_line: false` で路側線を外し、`dims` の `road.edge_curb_corner_r`（4.2m = タイルの半幅 - 縁石の外の端）で T 字・十字などの角を丸める（AMI [#552](https://github.com/128na/simutrans-addon-dev/issues/552)）。`dims` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
   - トンネルの口の奥と手前: AMI の `tunnel_sheet` の `clearance`・`slope_cut=True`。奥の絵（`backimage`）は口の全体、手前の絵（`frontimage`）は車両の手前に描く所で、車両の通る空間（車庫の入口の寸法。線路 4.0×7.6、モノレール 3.0×7.0。道路だけは車庫の 7.5 より広い 8.8×5.8）を基準に分け、躯体は坂の面で切る。開口が手前を向く口（`backimage[w]`・`[n]`）の奥の絵には、道の直線の絵をタイルの境をはさむ内外を各 x で 1 画素ずつ写す（`extend_mouths`。拡大表示で本体の切り抜きが境の画素を抜き、点線になるのを覆う。[#431 の記録](records/2026-12-10_portal-dots.md)）。線路とモノレールの口の躯体の幅は AMI と同じタイルいっぱいにする（`dims.json` に `tunnel.hood_half` を書かない。細くすると出入りする車体がはみ出す）。雪の絵の行の描き方は、下の差し替えの一覧の「トンネルの口の雪」。
-  - 高架の橋脚の頭の梁と両端への寄せ: `dims` の `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset`（線路は 10.8・1.2・0.5、道路は 22.2・1.2・0.5。梁の厚み `cap_d`（柱の所）・`cap_end_d`（端）は線路と道路で同じ値（[#435](https://github.com/128-bit-net/pak256/issues/435)、判断 200）。梁の幅は桁の幅（床の半幅 − 内寄せ）の 2 倍にそろえる（[#434](https://github.com/128-bit-net/pak256/issues/434)）、`end_inset` はどちらも 0）。`end_inset` があると、直線と坂の柱は線の向きの両端の 2 本になる。梁の幅と厚みは、`dims.json`・`way.json` の写し・[規格の表](../site/spec/elevated.md)が合っていることを `tools/test_pier_cap_dims.py` が検査する。
-  - アイコンとカーソル: 描いた後に AMI の `icons.py` を、設定 `tools/icons_config.json`（環境変数 `ICONS_CONFIG`。中身は [GUI の絵](../site/spec/gui.md) の「道のアイコンとカーソルの中身」）で呼ぶ。物ごとに描画の作業フォルダの写しに書いてから置く。トンネルは中の道、架線は下に敷く道の絵を読むので、それらを先に描く。橋脚は、直線の絵の柱が両端にあってアイコンで欠けるので、中央に 1 本の行き止まりの絵からアイコンとカーソルを作る。踏切には作らない（描画が書く絵のまま）。
+  - 高架の橋脚の頭の梁と両端への寄せ: `dims` の `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset`（線路は 10.8・1.2・0.5、道路は 22.2・1.2・0.5。梁の厚み `cap_d`（柱の所）・`cap_end_d`（端）は線路と道路で同じ値（[#435](https://github.com/128-bit-net/pak256/issues/435)、判断 200）。梁の幅は桁の幅（床の半幅 − 内寄せ）の 2 倍にそろえる（[#434](https://github.com/128-bit-net/pak256/issues/434)）、`end_inset` はどちらも 0）。梁の幅と厚みは、`dims.json`・`way.json` の写し・[規格の表](../site/spec/elevated.md)が合っていることを `tools/test_pier_cap_dims.py` が検査する。
+  - アイコンとカーソル: 描いた後に AMI の `icons.py` を、設定 `tools/icons_config.json`（環境変数 `ICONS_CONFIG`。中身は [GUI の絵](../site/spec/gui.md) の「道のアイコンとカーソルの中身」）で呼ぶ。物ごとに描画の作業フォルダの写しに書いてから置く。トンネルは中の道、架線は下に敷く道の絵を読むので、それらを先に描く。高架の橋脚は、アイコンとカーソルの後に道の絵の下に重ねる（`compose_piers`。アイコンとカーソルは道だけ）。直線と坂は梁の無い柱を、線の向きの両端（`pier.end_inset` が 0）に床の端寄りの 2 本ずつ、ほかは梁の付いた中央の 1 本（[#480](https://github.com/128-bit-net/pak256/issues/480)）。踏切には作らない（描画が書く絵のまま）。
   - 高架のモノレールの門の梁の雪: AMI が描く（差し替えは要らない）。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。AMI に口ができたら外す。今の差し替えは次のとおり。
   - 車止めの高さ: AMI の車止めの部品（`TRACK_EXTRAS` の group `buffer`）の形を包み、レールの頭を基準に高さを 0.59 倍にする（`ami_way_blender.lower_buffers`・`ami_way_hooks.scale_height`。[#437](https://github.com/128-bit-net/pak256/issues/437)）。横の寸法は `dims` の `rail.buffer_*` で替える。地面と高架の線路で、部品の全部に当たらなければ描くときに止まる（橋は車止めを描かないので当てない）。

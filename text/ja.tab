@@ -51,8 +51,6 @@ pak256_rail
 線路
 pak256_rail_elev
 高架線路
-pak256_rail_pier
-高架線路の橋脚
 pak256_rail_bridge
 鉄道橋
 pak256_rail_tunnel
@@ -85,8 +83,6 @@ pak256_road_inter
 街どうしの道路
 pak256_road_elev
 高架道路
-pak256_road_pier
-高架道路の橋脚
 pak256_road_bridge
 道路橋
 pak256_road_tunnel

@@ -1,6 +1,6 @@
 """橋脚の頭の梁の値の検査: infra の線路・道路の dims.json と、way.json に写した値が、規格の表と同じこと（#453）。
 規格は site/spec/elevated.md の「断面」の「柱の頭の梁」の 3 行。表の幅は道の中心から片側（±5.4）で、dims の pier.cap_across は全幅。
-値が無いと AMI の既定の寸法で黙って描かれる（#422）ので、橋脚（kind が pier・road_pier）に無いときも失敗にする。
+値が無いと AMI の既定の寸法で黙って描かれる（#422）ので、橋脚を描き込む高架（kind が elevated・road_elevated）に無いときも失敗にする。
 見るのは梁の幅・厚み・端の厚みだけ。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
@@ -22,7 +22,7 @@ NUMBER = r"(\d+(?:\.\d+)?)"
 ROWS = {"pier.cap_across": ("柱の頭の梁の幅", "±" + NUMBER, 2),
         "pier.cap_d": ("柱の頭の梁の厚み（柱の所）", NUMBER, 1),
         "pier.cap_end_d": ("柱の頭の梁の厚み（端）", NUMBER, 1)}
-PIER_KINDS = ("pier", "road_pier")
+PIER_KINDS = ("elevated", "road_elevated")  # 橋脚を絵に描き込む高架（#480）
 
 
 def cap_table(text):
@@ -94,7 +94,7 @@ class TestPierCapDims(unittest.TestCase):
         """比べる相手が拾えず、何も比べないまま通ることを防ぐ。"""
         entries = cap_entries()
         required = {name for name, _, _, needed in entries if needed}
-        self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_pier", "pak256_road_pier"},
+        self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_elev", "pak256_road_elev"},
                              required)
         copies = {name for name, _, dims, _ in entries if "pier.cap_across" in dims}
         self.assertLessEqual({"pak256_road_elev", "pak256_road_bridge"}, copies)  # 値を way.json に写した物
