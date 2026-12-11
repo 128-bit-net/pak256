@@ -45,6 +45,16 @@ OTRP、`flat_512_left_v64`（右側通行に切り替え）、`addon_check`。�
 |---|---|
 | ![信号](2026-12-11_align-own-ways-screens/ingame_signal.png) | ![バス停](2026-12-11_align-own-ways-screens/ingame_bus.png) |
 
+## 列車が止まったときの見え方
+
+屋根と倉庫は線路へ 0.08 寄せたので、止まった列車の下の方に屋根が重なる（前の位置では重ならなかった。合成で数えると、気動車の画素の 4〜11% が旅客の駅の屋根に隠れる）。
+
+この重なりはこのままにする（進捗管理の回答。2026-12-11。承認した案 C の見本にも同じ重なりが写っている）。
+
+| 旅客の駅（自前の線路） | 貨物の駅（自前の線路） | AMI の線路の上の駅 |
+|---|---|---|
+| ![旅客の駅に止まる列車](2026-12-11_align-own-ways-screens/ingame_station_train.png) | ![貨物の駅に止まる列車](2026-12-11_align-own-ways-screens/ingame_freight_train.png) | ![AMI の線路の駅](2026-12-11_align-own-ways-screens/ingame_station_ami.png) |
+
 ## AMI の架線の下の見え方
 
 #335 まで配布の zip の架線は AMI の物なので、AMI の路面軌道と架線の上にも停留所を置いて撮った。AMI の柱は 2 つの屋根の間に立ち、標識はそのすぐ左に並ぶ。屋根と柱は重ならない。
