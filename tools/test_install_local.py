@@ -200,20 +200,15 @@ class InstallLocalTest(unittest.TestCase):
         put(os.path.join(self.root, "LICENSE.md"), "ライセンス")
         put(os.path.join(self.root, "CREDITS.md"), "表")
         put(os.path.join(self.root, "LICENSES", "A.txt"), "本文")
-        put(os.path.join(self.build, "ami_license.txt"), "AMI")
+        put(os.path.join(self.dest, "pak256", "ami_license.txt"), "old")  # AMI を同梱した版の残り
         put(os.path.join(self.dest, "pak256", "LICENSE.md"), "old")
         put(os.path.join(self.dest, "pak256", "LICENSES", "OLD.txt"), "old")
         placed = self.install()
-        self.assertEqual(sorted(placed), ["CREDITS.md", "LICENSE.md", "LICENSES/A.txt", "VERSION", "ami_license.txt",
+        self.assertEqual(sorted(placed), ["CREDITS.md", "LICENSE.md", "LICENSES/A.txt", "VERSION",
                                           "config/simuconf.tab", "demo.sve", "own.one.pak", "sound/a.wav", "text/ja.tab"])
         self.assertEqual(self.read("pak256", "LICENSE.md"), "ライセンス")
-        self.assertEqual(self.read("pak256", "ami_license.txt"), "AMI")
-        self.assertFalse(self.exists("pak256", "LICENSES", "OLD.txt"))
-        # AMI を組み込まない build に替えると、古い ami_license.txt は残らない
-        os.remove(os.path.join(self.build, "ami_license.txt"))
-        self.install()
         self.assertFalse(self.exists("pak256", "ami_license.txt"))
-        self.assertEqual(self.read("pak256", "CREDITS.md"), "表")
+        self.assertFalse(self.exists("pak256", "LICENSES", "OLD.txt"))
 
     def test_zip_without_top_folder(self):
         z = self.make_zip(["VERSION", "a.pak", "config/simuconf.tab"])

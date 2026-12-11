@@ -18,7 +18,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 右側の車線の決まりと 8 方向のずれの表は、サイトの [道路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-road)の「車線の位置」。計算は `vehicles.py` の `lane_offset_px`。左側通行のずれ（`vehicles.py` の `DRIVELEFT_64`。256px のタイルでは 4 倍）は、本家 125.0.1（`vehicle_base.cc` で固定）と OTRP（`simuconf.tab` の `driveleft_base_offset_*` で変えられる既定）で同じ。`driveleft_base_offset_*` は書かない（本家では効かないため）。
 
-- 道路の中心からの距離（軸の向きで 3/16 タイル = 4.95m）は、AMI の 256 版の生活道路（`ami-256-alpha.11`。測ったのは alpha.9 の物だが、alpha.9 と alpha.11 で違う pak は `ami_tram.pak` だけなので、道路の pak は同じ。[記録](records/2026-12-01_ami219.md)）の車線の中心より外になる。東西の直線の画像で路側の白線は道路の端から 0.154〜0.170 タイル（[測る道具](records/2026-11-27_spec-road-vehicles-screens/lines.py)）で、道路の中心と白線の内側の縁の中ほど（中心から約 0.165 タイル）を車線の中心とすると、約 0.023 タイル（約 0.6m、画面で約 3px）外。斜めは、本体のずれで道路の中心から 0.133 タイル、AMI の斜めの車線の中心は断面の縮め方の読み方で 0.107〜0.119 タイルなので、画面で約 1〜5px 外（`ami-256-alpha.1` の時の計算だけ。斜めは画面で測っていない）。ゲームで、左右どちらの通行でも 8 方向とも車線に乗って見えた（下の「試験」）。
+- 道路の中心からの距離（軸の向きで 3/16 タイル = 4.95m）は、#335 まで同梱していた AMI の 256 版の生活道路（`ami-256-alpha.11`。測ったのは alpha.9 の物だが、alpha.9 と alpha.11 で違う pak は `ami_tram.pak` だけなので、道路の pak は同じ。[記録](records/2026-12-01_ami219.md)）の車線の中心より外になる。東西の直線の画像で路側の白線は道路の端から 0.154〜0.170 タイル（[測る道具](records/2026-11-27_spec-road-vehicles-screens/lines.py)）で、道路の中心と白線の内側の縁の中ほど（中心から約 0.165 タイル）を車線の中心とすると、約 0.023 タイル（約 0.6m、画面で約 3px）外。斜めは、本体のずれで道路の中心から 0.133 タイル、AMI の斜めの車線の中心は断面の縮め方の読み方で 0.107〜0.119 タイルなので、画面で約 1〜5px 外（`ami-256-alpha.1` の時の計算だけ。斜めは画面で測っていない）。ゲームで、左右どちらの通行でも 8 方向とも車線に乗って見えた（下の「試験」）。
 - 車体の幅は実物の幅より広い（手本の 2 倍。サイトの「車両の大きさ」。バスは 3.1m 相当）。
 
 高さ（車輪の下端・1m = 5.94px）とセルの大きさ（256 か 512 か）は、サイトの [車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)。512 のセルの作り方は [layout.md](layout.md) の「セルの大きさ」。
@@ -77,7 +77,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
   - **大きさ**: 手本は `Planck_Truck_0`（長さ 43px・幅 12px。pak128 の PNG の `sw`・`se` の外接枠を測った。[測った表](records/2026-11-26_scale-check.md) には無い）と `Goods_Truck_0`（47・15・16。測った表にある）の 2 倍で、どちらも `length` 8（目標の長さは 86px・94px で、描く長さは 90.5px）。高さは `Planck_Truck_0` を測っていないので、長物用は石炭のトラックと同じ 28px に合わせた仮。幅は 24px にそろえた（`Goods_Truck_0` の手本の 2 倍は 30px だが、郵便のトラックと同じ 24px に絞った。30px は試していない）。ゲームで走らせた結果は[記録](records/2026-12-02_wood-trucks.md)。
   - **分類と積み荷ごとの絵**: 本体は車両の `freight` の**分類**で積み荷を受ける。長物用は `freight: Holz` で、同じ分類 6 の `Bretter` も積める（`objects/goods/goods.yaml`）。絵は積み荷ごとに分けられる（`freightimage[番号][向き]` と `freightimagetype[番号]`。本体は積んでいる貨物の名前と `freightimagetype` が一致する絵を選び、一致しないときは番号 0 の絵、何も積まないときは `emptyimage`。`vehicle_desc.h` の `get_image_id`）ので、長物用はシートの 1 行目（空）の次に `Holz`（丸太を 2 段に積んだ山）・`Bretter`（淡い色の板の束）の 2 行を持つ。混載用は分類 1 の `Moebel`（`freight: Moebel`）で、積んだ絵は 1 行（色の違う箱を 3 つ並べた物）。貨物を足す・変えるときは、`freightimagetype` も合わせる。
 - 旅客と郵便は、バス停（`pak256_bus_stop`。[stations.md](stations.md)）で積み降ろす。トラックの荷役所（`pak256_truck_stop`）は貨物だけで、旅客・郵便は扱わない。石炭は、炭鉱の脇と発電所の脇に置いた荷役所（[stations.md](stations.md)）で行う（最初の産業の連鎖。[goods.md](goods.md)・[industry.md](industry.md)）。
-- 車庫は AMI の 256 版の `ami_road_depot`（[stations.md](stations.md)）を使う。
+- 車庫は `pak256_road_depot`（[stations.md](stations.md)）を使う。
 - 曲がり・十字路・坂・向かい合う 2 台のすれ違いの見え方はサイトの「道路の車両」の「本体の動きの注意」（確かめは [#116](https://github.com/128-bit-net/pak256/issues/116)。[記録](records/2026-11-26_truck-curves-passing.md)）。
 - `style: panel` の車両（部分に分けた箱）は、面の向きを部分の箱の中心から決める。車体全体の中心から決めると、前の部分の後ろの面を手前向きと誤り、運転台の上に塗り重なる（郵便のトラックで起きた。#116。検査は `test_nothing_painted_over_the_skirt`）。
 
@@ -97,7 +97,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 線路の車両
 
-[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）・[#250](https://github.com/128-bit-net/pak256/issues/250)（機関車・郵便車・貨車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は AMI の 256 版の `ami_rail_ballast`。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon`）。描く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、道路の車両の道具（`draw_vehicles.py`）の箱を組む関数・色の決まりを読んで使う。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し（積む物 `freight`・動力と音と煙・連結 `constraint_prev`・積んだ絵の有無 `freight_image`・`standards` の行を辞書に書く。項目の意味は `draw_trains.py` の表の上の注釈）、この表に 1 行足す。検査は辞書から期待値を出すので、検査は直さない。検査は `tools/test_vehicle_rail.py` の `TestRailVehicles`（作り物の辞書で、郵便・貨物が書けることと、壊すと落ちることを `TestRailChecksOnSyntheticSpecs` が確かめる）。
+[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）・[#250](https://github.com/128-bit-net/pak256/issues/250)（機関車・郵便車・貨車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は `pak256_rail`（`infra/rail/`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon`）。描く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、道路の車両の道具（`draw_vehicles.py`）の箱を組む関数・色の決まりを読んで使う。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し（積む物 `freight`・動力と音と煙・連結 `constraint_prev`・積んだ絵の有無 `freight_image`・`standards` の行を辞書に書く。項目の意味は `draw_trains.py` の表の上の注釈）、この表に 1 行足す。検査は辞書から期待値を出すので、検査は直さない。検査は `tools/test_vehicle_rail.py` の `TestRailVehicles`（作り物の辞書で、郵便・貨物が書けることと、壊すと落ちることを `TestRailChecksOnSyntheticSpecs` が確かめる）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -127,18 +127,18 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
   - **音と煙**: 機関車は気動車と同じ発車の音（`pak256_railcar.wav`。[sound.md](sound.md)）と煙（`pak256_smoke_diesel`。[smoke.md](smoke.md)）。郵便車・貨車は先頭にならないので付けない。
   - **検査**: 辞書の項目から期待値を出す `tools/test_vehicle_rail.py` の `TestRailVehicles`（`test_loco_mail_van_and_wagons` が連結と動力の割り振りを決めておく。積んだ絵は `test_loaded_rows_differ_from_empty_and_from_each_other`）。
   - **ゲームで確かめた結果**は[記録](records/2026-12-02_loco-wagons.md)。
-- 旅客は、駅（`pak256_train_station`。[stations.md](stations.md)）で積み降ろす。信号（`pak256_rail_signal`。[signals.md](signals.md)）を置き、1 本の線路に複数の編成を走らせる試験は `tools/vehicle_check/signal.nut`（#73）。車庫は AMI の `ami_rail_depot`（`ami_rail.pak`）。
+- 旅客は、駅（`pak256_train_station`。[stations.md](stations.md)）で積み降ろす。信号（`pak256_rail_signal`。[signals.md](signals.md)）を置き、1 本の線路に複数の編成を走らせる試験は `tools/vehicle_check/signal.nut`（#73）。車庫は `pak256_rail_depot`。
 
 ## 路面電車
 
-[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は AMI の 256 版の `ami_tram`・`ami_tram_depot`（`ami_tram.pak`。`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、描く道具は `objects/vehicle/tram/draw_tram.py`（MIT。道路の車両の道具の面の決まりを読んで使う）。直すときは `SPEC` を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。検査は `tools/test_vehicle_tram.py` の `TestTram`。
+[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は `infra/tram/` の `pak256_tram_track`・`pak256_tram_depot`（`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、描く道具は `objects/vehicle/tram/draw_tram.py`（MIT。道路の車両の道具の面の決まりを読んで使う）。直すときは `SPEC` を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。検査は `tools/test_vehicle_tram.py` の `TestTram`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_tram` | 路面電車 / Tram | `Passagiere` | 12m・2.2m・3.5m | 7 | 72 | 50 | 113 | 110 | 18 | 1308000 | 55 | 1930 |
 
 - 値の手本は上の「値の手本」。
-- **架線**: `engine_type` は `electric`。電化した路面軌道の架線（`pak256_tram_catenary`、または同梱の AMI の `ami_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。AMI の架線は約 48px で、AMI の同梱をやめる [#335](https://github.com/128-bit-net/pak256/issues/335) までは舟が線に届かない）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
+- **架線**: `engine_type` は `electric`。電化した路面軌道の架線（`pak256_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。同梱していた AMI の架線は約 48px で、[#335](https://github.com/128-bit-net/pak256/issues/335) で自前の架線に替えるまでは舟が線に届かなかった）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
 - **#189 より前の保存データ**（v0.5.0 で確かめた）: 読めるが、架線の無い軌道の上の路面電車はその場で止まり「運行できる経路がありません」と出る。軌道と車庫の前に架線を張ると、車庫に戻さなくても走り出す。
 - **大きさ**: 画面で長さ 79px・幅 22px・高さ 23px（目標 82・22・25）。軌道の中心に描く（`footprint(centered=True)`）。
 - **連結**: `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
@@ -154,25 +154,24 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_cargo_ship` | 貨物船 / Cargo Ship | `Kohle` | 36m・8m | 22 | 200 | 20 | 3800 | 100 | 680 | 3438700 | 764 | 1930 |
 
 - 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200` も持つ。
-- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。この 2 種は中型船。ゲームで海と AMI の運河を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
+- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。この 2 種は中型船。ゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
 - 貨物船だけが `freightimage`（甲板の石炭の山）を持つ。
 - 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。
-- 車庫は、ゲームの中では AMI の `ami_canal_depot` か `pak256_canal_depot`。港は [stations.md](stations.md) の「港」。試験は `tools/vehicle_check/ship.nut`（`pak256_canal_depot` を使う。#334）。
+- 車庫は `pak256_canal_depot`。港は [stations.md](stations.md) の「港」。試験は `tools/vehicle_check/ship.nut`（`pak256_canal_depot` を使う。#334）。
 
 ## モノレールの車両
 
-[#156](https://github.com/128-bit-net/pak256/issues/156)。軌道は AMI の 256 版の跨座式の桁（`ami_monorail_straddle`・高架 `ami_monorail_straddle_elev_*`・トンネル `ami_monorail_straddle_tunnel`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/monorail/monorail/`、描く道具は `objects/vehicle/monorail/draw_monorail.py`（MIT。`python -X utf8 objects/vehicle/monorail/draw_monorail.py`。Pillow だけで動く）。検査は `tools/test_vehicle_monorail.py` の `TestMonorail`。
+[#156](https://github.com/128-bit-net/pak256/issues/156)。軌道は `infra/monorail/` の跨座式の桁（`pak256_monorail_track`・高架 `pak256_monorail_track_elev`・トンネル `pak256_monorail_track_tunnel`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/monorail/monorail/`、描く道具は `objects/vehicle/monorail/draw_monorail.py`（MIT。`python -X utf8 objects/vehicle/monorail/draw_monorail.py`。Pillow だけで動く）。検査は `tools/test_vehicle_monorail.py` の `TestMonorail`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_monorail` | モノレール / Monorail | `Passagiere` | 15m・3.0m・5.0m（裾の下端から） | 9 | 65 | 50 | 60 | 150 | 13 | 193000 | 19 | 1930 |
 
 - 値の手本は上の「値の手本」。引退年は書かない。
-- **動力**: `engine_type: diesel`。電化（AMI の `ami_monorail_power`）を張らなくても走るようにした。
+- **動力**: `engine_type: diesel`。電化を張らなくても走るようにした（pak256 にモノレールの電化の物は無い）。
 - **連結**: 指定は無い。1 両で走り、何両でもつなげる。
 - **大きさ**: 15m → `length=9`、256 のセル。幅と高さは線路の車両の倍率で描く（幅 4.2m・高さ 6.0m）。手本は測っていないので、目標は決めていない。
-- **桁との合わせ方**: AMI の桁は幅 2.24m・上面 1.85m。車体の裾（スカート）を地面まで下ろして桁の側面を隠し、床の下面を 2.4m にした。車体の端の面は桁の通る所を空けた。
-- **懸垂式**: AMI の懸垂式（`ami_monorail_suspended_*`）も同じ `monorail_track` なので、ツールバーに出てこの車両も走れるはずだが、絵は跨座式用なので合わない（ゲームでは確かめていない）。
+- **桁との合わせ方**: 桁は幅 2.24m・上面 1.85m。車体の裾（スカート）を地面まで下ろして桁の側面を隠し、床の下面を 2.4m にした。車体の端の面は桁の通る所を空けた。
 - **ゲームでの確かめ**: `tools/vehicle_check/monorail_run.py`（`monorail.nut`・`monorail_city.nut`）が、地上・高架・トンネル・曲がりの 4 本の線を作って撮り、運んだ数と収支を出す。画面と結果は[記録](records/2026-11-26_monorail.md)。
 
 ## 試験

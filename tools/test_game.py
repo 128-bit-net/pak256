@@ -66,24 +66,6 @@ def road_list(*roads):
     return out
 
 
-class InfraPakTest(Base):
-    """--pak が無いときだけ、build/pak_infra/ の自前の道の pak も入れる（#334）。"""
-
-    def setUp(self):
-        super().setUp()
-        put(os.path.join(self.build, "pak_infra", "road.way.pak"))
-
-    def test_added_without_pak_dir(self):
-        self.prepare()
-        self.assertTrue(os.path.isfile(os.path.join(self.work, "pak", "road.way.pak")))
-
-    def test_not_added_with_pak_dir(self):
-        folder = os.path.join(self.tmp.name, "given")
-        put(os.path.join(folder, "other.pak"))
-        self.prepare(pak_dir=folder)
-        self.assertFalse(os.path.exists(os.path.join(self.work, "pak", "road.way.pak")))
-
-
 class SaveRoadTest(Base):
     # 一覧の前後は、道路の一覧に読めない中身
     HEAD = b"Simutrans 0.122.0.64-pak128\n\x00" + bytes(40)

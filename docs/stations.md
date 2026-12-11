@@ -22,7 +22,7 @@ pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の
 
 ### AMI の停留所の扱い・保存データへの影響
 
-AMI の停留所は AMI の側で外した。経緯と、保存データを読んだときの動きは [記録](records/2026-11-27_spec-stations.md)。
+AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI の側で外した。経緯と、保存データを読んだときの動きは [記録](records/2026-11-27_spec-stations.md)。
 
 ## 線路の駅（pak256 の物）
 
@@ -70,18 +70,18 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 
 ## 港（pak256 の物）
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（箱を数式で描いた物）で、pak128 の絵は使っていない。AMI の 256 版には港が無いので pak256 の物にした。置き場は `objects/station/ports/`。`draw_ports.py`（MIT）が PNG と表を書き出す。検査は `tools/test_stations.py` の `PortTest`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（箱を数式で描いた物）で、pak128 の絵は使っていない。同梱していた AMI の 256 版には港が無かったので pak256 の物にした。置き場は `objects/station/ports/`。`draw_ports.py`（MIT）が PNG と表を書き出す。検査は `tools/test_stations.py` の `PortTest`。
 
 | `name` | `type` | 建てる所 | 画面の名前（ja / en） |
 |---|---|---|---|
 | `pak256_pier` | `habour`（桟橋） | 水に面した 1 段の坂 | 桟橋 / Pier |
 | `pak256_quay` | `dock`（岸壁） | 水に面した平らな土地（水面と同じ高さ） | 岸壁 / Quay |
-| `pak256_canal_wharf` | `stop`・`waytype: water` | 運河（AMI の `ami_canal`）の道の上 | 運河の船着き場 / Canal Wharf |
+| `pak256_canal_wharf` | `stop`・`waytype: water` | 運河（`pak256_canal`）の道の上 | 運河の船着き場 / Canal Wharf |
 
 - どれも 1x1 タイル、旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。`level` は桟橋 5・岸壁 5・運河の船着き場 2（上の「`level` の決め方」）。登場年 1900（仮）、建設費・維持費は書いていない（本体の既定）。
 - **岸壁の表の `level` は 6**。makeobj 60.12 は `type=dock` の `level` を 1 引いて書くので、ゲームでは 5 になる。makeobj を上げるときは見直す。
 - 向きの並び・高さ・建てる所・ダイヤの行き先・車庫の置き方は、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。
-- 車庫は AMI の `ami_canal_depot`。置けた升と断られた升は[船の記録](records/2026-11-26_ships.md)。
+- 車庫は `pak256_canal_depot`（`infra/canal/`）。AMI の `ami_canal_depot` で置けた升と断られた升は[船の記録](records/2026-11-26_ships.md)。
 - 川の物と、川を船が通るかは [config.md](config.md) の「川」。
 - ゲームでの確かめは [記録](records/2026-11-26_ships.md)。
 
@@ -97,9 +97,9 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 - 置き方の決まり（縁石の外、架線の柱の列を空ける）は、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。柱の位置は `infra/tram/dims.json` の `tram_catenary.pole_u` と `pak256_tram_catenary` の `way.json` の `pole_shift` から出した a ≒ 0.064・c ≒ 0.144 で、`tools/test_stations.py` の `test_tram_stop_clear_of_catenary_pole` が読む。柱の位置を変えたら、検査と絵を直して撮り直す（以前の AMI の柱の値は[記録](records/2026-11-27_tram195.md)）。
 - ゲームでの確かめは [記録](records/2026-11-26_tram.md)。
 
-# 道路の車庫（AMI の物）
+# 道路の車庫
 
-道路の車庫は、仮の物（`pak256_road_depot`。[#58](https://github.com/128-bit-net/pak256/issues/58)）を [#64](https://github.com/128-bit-net/pak256/issues/64) で消し、AMI の 256 版の `ami_road_depot`（`ami-256-alpha.2` の `ami_road.pak`。[layout.md](layout.md) の「AMI の 256 版を同梱する」）に置き換えた。pak256 には車庫を置かない。ゲームでの確かめは [記録](records/2026-11-25_ami-road-depot.md)。
+道路の車庫は `infra/road/` の `pak256_road_depot`（[layout.md](layout.md) の「自前のインフラ」）。経緯: 仮の物（[#58](https://github.com/128-bit-net/pak256/issues/58)。名前は今と同じ `pak256_road_depot`）を [#64](https://github.com/128-bit-net/pak256/issues/64) で消して同梱の AMI の `ami_road_depot` に置き換え（ゲームでの確かめは [記録](records/2026-11-25_ami-road-depot.md)）、[#335](https://github.com/128-bit-net/pak256/issues/335) で AMI の同梱をやめて自前の物にした。下の保存データの話は #64 の時点の物で、同じ名前の今の車庫が入った版でどう読まれるかは確かめていない。
 
 - **保存データへの影響**: 保存データは建物を名前で引く。仮の車庫（`pak256_road_depot`）を置いた保存データを今の pak256 で読むと、その名前の建物が無い。本体（125.0.1）のコードの読みでは次のとおり（`gebaeude_t::rdwr`・`depot_t::rdwr_vehikel`。置いて確かめてはいない）。町の建物の名前の形でなければ、`gebaeude_t::rdwr` は「足りない pak」として記録し、タイルは空のまま抜ける。続く `depot_t::rdwr_vehikel` は「tile for depot not found」のエラーを記録したうえで、**その車庫のタイルを住宅（`city_res` の 1 つ目）に差し替え**、中の車両は普通に読み込む。つまり、仮の車庫があった場所は**住宅の見た目の車庫の入れ物**になり、中の編成は入ったまま（車両の定義が残っていれば。クリックすれば車庫の窓が開く）になるはず。町の建物として街に数えられるかは未確認。**α0.2（v0.2.0、2026-11-25 公開）は仮の車庫を含む**ので、α0.2 で車庫を置いた保存データを、この置き換えの後の版で読むと、このおかしな建物が残る。α0.2 の保存データは引き継げないと、次の版の説明（Release の本文）に書く。実際の動きは、v0.2.0 の保存データを今の pak で読んで確かめる（まだ）。
-- 置いた直後は、本体が建設中の絵（黄黒の縞。`objects/gui/construction`）を出す。ゲームを進めると（AMI の車庫は置いてからゲーム内の約 100 秒。`Game.settle(20)` の速さ 64 で足りた）、車庫の絵になる。確認のときに待つ（`Game.settle`）。
+- 置いた直後は、本体が建設中の絵（黄黒の縞。`objects/gui/construction`）を出す。ゲームを進めると（AMI の車庫で測ったときは、置いてからゲーム内の約 100 秒。`Game.settle(20)` の速さ 64 で足りた）、車庫の絵になる。確認のときに待つ（`Game.settle`）。

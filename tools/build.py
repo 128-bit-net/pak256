@@ -7,14 +7,10 @@
    256 より大きいセルに描いた物は、表に cell_size を書く（makeobj が物ごとに読む）。
 3. makeobj が警告（Warning）か誤り（ERROR）を出したら、止める。
 
-自前のインフラ（infra/<種類>/<物>/。docs/layout.md の「自前のインフラ」）は build/pak_infra/ に別に組む
-（配布の zip に入れないので、build/pak/ には置かない）。
-
-AMI の 256 版は tools/fetch_ami.py で build/pak/ に入れる（AMI_DIST か vendor/ami/ami.env。無ければ入れない）。
+自前のインフラ（infra/<種類>/<物>/。docs/layout.md の「自前のインフラ」）も同じ build/pak/ に組む。
 
 使い方（リポジトリのどこからでも）:
-    python -X utf8 tools/build.py            全部の物を組む
-    python -X utf8 tools/build.py --no-ami   AMI を入れない
+    python -X utf8 tools/build.py
 """
 import argparse
 import os
@@ -24,16 +20,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datgen  # noqa: E402
-import fetch_ami  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJECTS = os.path.join(ROOT, "objects")
 BUILD = os.path.join(ROOT, "build")
 DAT_OUT = os.path.join(BUILD, "dat")
 PAK_OUT = os.path.join(BUILD, "pak")
-INFRA = os.path.join(ROOT, "infra")  # 自前のインフラ。配布の zip に入れる版までは、組んだ pak を分けて置く
-INFRA_DAT_OUT = os.path.join(BUILD, "dat_infra")
-INFRA_PAK_OUT = os.path.join(BUILD, "pak_infra")
+INFRA = os.path.join(ROOT, "infra")  # 自前のインフラ（道・橋・高架・トンネル・車庫・架線・踏切）
+INFRA_DAT_OUT = os.path.join(BUILD, "dat_infra")  # objects/ の物と同じ名前のフォルダが混ざらないように分ける
 CELL = 256  # 自前の物の既定のセル（1 タイル）。docs/layout.md の「セルの大きさ」
 MAKEOBJ = os.environ.get("MAKEOBJ", "makeobj")
 
@@ -98,8 +92,8 @@ def dat_files(dat_dir):
     return sorted(n for n in os.listdir(dat_dir) if n.lower().endswith(".dat") and os.path.isfile(os.path.join(dat_dir, n)))
 
 
-def makeobj(rel, dat_dir, pak_out=None):
-    pak = os.path.join(pak_out or PAK_OUT, rel.replace(os.sep, ".").replace("/", ".") + ".pak")
+def makeobj(rel, dat_dir):
+    pak = os.path.join(PAK_OUT, rel.replace(os.sep, ".").replace("/", ".") + ".pak")
     # 相対のパスで渡す（makeobj の出力に手元の絶対パスを出さないため）
     rel_dir = os.path.relpath(dat_dir, ROOT).replace(os.sep, "/")
     dats = dat_files(dat_dir)
@@ -118,43 +112,29 @@ def makeobj(rel, dat_dir, pak_out=None):
 
 
 def build_infra():
-    """自前のインフラを build/pak_infra/ に組む（配布の zip と、zip の検査の対象の外）。"""
-    os.makedirs(INFRA_PAK_OUT, exist_ok=True)
+    """自前のインフラを build/pak/ に組む。"""
     dirs = object_dirs(INFRA)
     for d in dirs:
         rel, dst = stage(d, INFRA, INFRA_DAT_OUT)
-        makeobj(rel, dst, INFRA_PAK_OUT)
-    text = os.path.join(INFRA, "text")  # 自前のインフラの物の訳（zip に入る text/ には切り替えの時に移す）
-    if os.path.isdir(text):
-        shutil.copytree(text, os.path.join(INFRA_PAK_OUT, "text"), dirs_exist_ok=True)
-    print(f"[build] 自前のインフラ {len(dirs)} 個のフォルダを {os.path.relpath(INFRA_PAK_OUT, ROOT)} に組んだ（配布の zip には入れない）")
+        makeobj(rel, dst)
+    print(f"[build] 自前のインフラ {len(dirs)} 個のフォルダを組んだ")
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--no-ami", action="store_true", help="AMI を入れない")
-    a = ap.parse_args()
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
 
-    for d in (DAT_OUT, PAK_OUT, INFRA_DAT_OUT, INFRA_PAK_OUT):
+    for d in (DAT_OUT, PAK_OUT, INFRA_DAT_OUT):
         shutil.rmtree(d, ignore_errors=True)
-    lic = os.path.join(BUILD, fetch_ami.LICENSE_NAME)
-    if os.path.exists(lic):
-        os.remove(lic)
     os.makedirs(PAK_OUT)
     dirs = object_dirs()
     try:
         staged = [stage(d) for d in dirs]
+        for rel, dst in staged:
+            makeobj(rel, dst)
+        print(f"[build] 自前の物 {len(staged)} 個のフォルダを組んだ")
+        build_infra()
     except datgen.DatError as e:
         sys.exit(f"[build] {e}")
-    for rel, dst in staged:
-        makeobj(rel, dst)
-    print(f"[build] 自前の物 {len(staged)} 個のフォルダを組んだ")
-    build_infra()
-
-    if a.no_ami:
-        return
-    paks = fetch_ami.fetch(PAK_OUT)
-    print(f"[build] AMI の pak を {len(paks)} 個入れた" if paks else "[build] AMI の取り方が無いので入れない（AMI_DIST か vendor/ami/ami.env）")
 
 
 if __name__ == "__main__":

@@ -35,8 +35,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/tram`（路面電車。絵は仮。値は pak128 の路面電車の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` は MIT） |
 | `objects/vehicle/water/ferry`・`objects/vehicle/water/cargo_ship`（旅客船と貨物船。絵は仮。値は pak128 の船の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` は MIT） |
 | `objects/goods`（貨物 7 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `AMI（vendor/ami）`（同梱する AMI の pak。256 版） | 128na | `128na/simutrans-addon-dev` | | CC BY 4.0 |
-| `vendor/ami/text`（AMI の物の名前の訳。配布物では `text/` の `*.ami.tab`。AMI の写し） | 128na | `128na/simutrans-addon-dev` | ファイル名だけ変えた | CC BY 4.0 |
+| `infra`（道路・線路・路面軌道・運河・モノレールの way、高架、橋、トンネル、車庫、架線、踏切。絵は AMI の描く道具で描いた仮の物。dat は `tools/ami_way.py` が書き出す） | 128na（AMI） | `128na/simutrans-addon-dev` | pak256.LongScale チーム（AMI の絵と寸法をもとに 256 の規格で描き直した） | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `sound`（車両と産業の効果音と `sound.tab`。`tools/make_sounds.py` で合成した自作の物。録音や他人の素材は使っていない） | pak256.LongScale チーム | | | CC BY-SA 4.0（`tools/make_sounds.py` は MIT） |
 | `demo`（初期マップ `demo.sve`） | 128na | `128na` | | CC BY-SA 4.0 |

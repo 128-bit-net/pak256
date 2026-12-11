@@ -33,6 +33,5 @@ pak128 など、ほかの pak セットの保存データは持ち越せませ�
 |---|---|
 | 絵・3D の元データ・dat・音・翻訳の文・説明書・初期マップ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ja) |
 | 道具のコード（スクリプトなど） | MIT License |
-| 同梱の AMI（道路・線路などのアドオン。作者 128na） | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) |
 
-AMI の配布元は [128na/simutrans-addon-dev](https://github.com/128na/simutrans-addon-dev) です。正確な条件は [LICENSE.md](https://github.com/128-bit-net/pak256/blob/main/LICENSE.md)、作者の一覧は [CREDITS.md](https://github.com/128-bit-net/pak256/blob/main/CREDITS.md) を見てください。配布の zip にも同じ文書が入っています。
+道路・線路などの絵は、AMI（作者 128na、CC BY 4.0、[128na/simutrans-addon-dev](https://github.com/128na/simutrans-addon-dev)）の描く道具と寸法をもとに描いた物で、CC BY-SA 4.0 で配ります。[#335](https://github.com/128-bit-net/pak256/issues/335) より前の版は AMI のアドオン（CC BY 4.0）を同梱しています。正確な条件は [LICENSE.md](https://github.com/128-bit-net/pak256/blob/main/LICENSE.md)、作者の一覧は [CREDITS.md](https://github.com/128-bit-net/pak256/blob/main/CREDITS.md) を見てください。配布の zip にも同じ文書が入っています。

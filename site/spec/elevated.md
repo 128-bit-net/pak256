@@ -2,7 +2,7 @@
 
 道路・線路・路面軌道・運河・モノレールに共通の、高架の道（`obj=way` の `system_type=1`）・橋（`obj=bridge`）・トンネル（`obj=tunnel`）と、道の坂の絵の決まりです。道の断面は [道路と路面軌道](./road.md) と [線路・架線・踏切](./rail.md) を見てください。
 
-**高架の床は、上に置く物（線路の信号・歩行者）が乗る幅にし、端に低い欄干を立て、高架の柱は別の物にします**（決定: 2026-12-03、[#326](https://github.com/128-bit-net/pak256/issues/326)。比べた 3 つの案と見本は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-03_elevated-spec.md)）。今の pak256 は、まだ同梱の AMI（CC BY 4.0、作者 128na）の 256 版の高架・橋・トンネルを使っています。線路と道路の物と、高架のモノレールは作りました（配布の zip にはまだ入れていません。道路の物は片側 1 車線で描き直しました。見本は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-1lane.md)、足りない所は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）。モノレールの桁と柱は [運河・モノレール・車庫](./canal-monorail-depot.md) で決めました（[#327](https://github.com/128-bit-net/pak256/issues/327)）。**モノレールの高架だけは、柱を高架の道の絵に描きます**（門型。下の「高架の柱」の決まりの例外）。
+**高架の床は、上に置く物（線路の信号・歩行者）が乗る幅にし、端に低い欄干を立て、高架の柱は別の物にします**（決定: 2026-12-03、[#326](https://github.com/128-bit-net/pak256/issues/326)。比べた 3 つの案と見本は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-03_elevated-spec.md)）。線路と道路の物と、高架のモノレールは作ってあり、[#335](https://github.com/128-bit-net/pak256/issues/335) で同梱の AMI の高架・橋・トンネルから替えました（#335 より後に出す版から入ります。道路の物は片側 1 車線で描き直しました。見本は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-1lane.md)、足りない所は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）。モノレールの桁と柱は [運河・モノレール・車庫](./canal-monorail-depot.md) で決めました（[#327](https://github.com/128-bit-net/pak256/issues/327)）。**モノレールの高架だけは、柱を高架の道の絵に描きます**（門型。下の「高架の柱」の決まりの例外）。
 
 ## 本体が決めていること
 
@@ -21,7 +21,7 @@
 
 ## 共通の決まり
 
-- **`way_height_clearance = 2`**（今は本体の既定で 2。pak の `config/simuconf.tab` には、AMI からの切り替え [#335](https://github.com/128-bit-net/pak256/issues/335) で書く）。道をまたぐ高架・橋の道の面は、下の道の面から 2 段（10.78m、64px）です（線路はレールの頭。下の「断面」）。
+- **`way_height_clearance = 2`**（本体の既定も 2。pak の `config/simuconf.tab` に書いてあります。[#335](https://github.com/128-bit-net/pak256/issues/335)）。道をまたぐ高架・橋の道の面は、下の道の面から 2 段（10.78m、64px）です（線路はレールの頭。下の「断面」）。
 - **坂**: 道（道路 2 種・線路・路面軌道・運河・モノレール）と架線は、坂の絵を 1 段と 2 段の両方描きます。坂の断面は平らな所と同じです。
 - **橋** は `ramp2`・`start2`・`image2`（2 段以上の高さの途中）を描きます。
 - **トンネルの口** は 2 段の坂に立ち、口の面の高さは 2 段（10.78m）です。**口の躯体は坂の面に沿って切り、横から見て三角にします**（坂に食い込む形。[#372](https://github.com/128-bit-net/pak256/issues/372)）。

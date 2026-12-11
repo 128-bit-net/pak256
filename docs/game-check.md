@@ -31,9 +31,9 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 ## pak の場所を指定する（`--pak`、#170）
 
-`--pak <フォルダ>` を付けると、`build/pak/` の代わりに、そのフォルダの直下の `*.pak` を入れる。省くと `build/pak/` と、`build/pak_infra/` の自前の道。
+`--pak <フォルダ>` を付けると、`build/pak/` の代わりに、そのフォルダの直下の `*.pak` を入れる。省くと `build/pak/`（自前の道もここに組まれる）。
 
-**配布の zip には、自前の道・車庫（`pak_infra`）がまだ入っていない**（AMI の同梱をやめる [#335](https://github.com/128-bit-net/pak256/issues/335) まで）。`tools/vehicle_check/` の道を敷く道具は pak256 の道と車庫の名前を使うので、zip を `--pak` で指定すると、道や車庫が見つからず場面を作れない。
+`tools/vehicle_check/` の道を敷く道具は pak256 の道と車庫の名前を使う。[#335](https://github.com/128-bit-net/pak256/issues/335) より前の版の zip には自前の道・車庫が無いので、`--pak` で指定すると場面を作れない。
 
 ```
 python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --pak <展開した所>/pak256 --capture <撮る PNG>
@@ -48,7 +48,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 ## やること・やらないこと
 
 - 検証環境から写すのは、実行ファイル・DLL・`config/`・`font/`・`themes/`・`text/`・`script/`・`music/` と、指定した保存データだけ。**`settings.xml` は写さない**（本体が送信用の記録を持ち、起動のたびに使用状況を外へ送るため）。`pak128` などの絵・`addons/` も写さない。検証環境には書かない。
-- 手元で組んだ pak（`build/pak/` の自前の物と AMI。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
+- 手元で組んだ pak（`build/pak/` の物。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
 - `config/simuconf.tab`（本体の物と pak の物の両方）の末尾に `day_night_shift = 0` を足し、昼夜の切り替えを止める。昼まで早送りして撮り直さない。
 - 写した保存データの街の道路・街どうしの道路の名前を、pak の `config/simuconf.tab` の指定に書き換える（下の「保存データの道路名」）。
 - 起動は `-singleuser -set_workdir <作業フォルダ> -objects pak/ -load <保存データ> -freeplay -mute -lang ja -mcp-port <ポート> -screensize 1600x900`（言語は `--lang` で替えられる。下の「通行の向きと言語」）。MCP が答えるまで待つ（本体は起動画面の間は答えない。保存データを `-load` で読むので、新しい地図の作成画面は経由しない）。
@@ -71,9 +71,9 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 ## 保存データの道路名（#151）
 
-保存データは、街の道路（`city_road`）と街どうしの道路（`intercity_road`）の名前の一覧を自分で持つ。`flat_512_left_v64` の一覧は pak128 の道路の名前で、pak256 には無いので、そのまま読むと本体が代わりの道路を選び、街の道路が壁用の `ami_road_local_base_single` になる（2026-11-26、#147。[記録](records/2026-11-26_town-road.md)）。
+保存データは、街の道路（`city_road`）と街どうしの道路（`intercity_road`）の名前の一覧を自分で持つ。`flat_512_left_v64` の一覧は pak128 の道路の名前で、pak256 には無いので、そのまま読むと本体が代わりの道路を選び、街の道路が別の物になる（AMI を同梱していた 2026-11-26 は壁用の `ami_road_local_base_single` になった。#147。[記録](records/2026-11-26_town-road.md)）。
 
-`game.py` は、起動の前に**作業フォルダの写し**の 2 つの一覧を、作業フォルダの `pak/config/simuconf.tab` の指定（名前・登場年・退役年）に丸ごと書き換える。検証環境の保存データは変えない。書き換えたときは `[game] 保存データの写しの道路名を書き換えた（…）` と出る。pak256 の指定のとおりなら、街の道路は新しい地図の指定と同じ `ami_road_local` になる（2026-11-26、OTRP v64、`flat_512_left_v64`。街の道路の道具と `tool_add_city` の後の道で確かめた。本体が保存し直した物の 2 つの一覧が指定の値になることも見た）。
+`game.py` は、起動の前に**作業フォルダの写し**の 2 つの一覧を、作業フォルダの `pak/config/simuconf.tab` の指定（名前・登場年・退役年）に丸ごと書き換える。検証環境の保存データは変えない。書き換えたときは `[game] 保存データの写しの道路名を書き換えた（…）` と出る。pak256 の指定のとおりなら、街の道路は新しい地図の指定と同じ `pak256_road_city` になる見込み（コードからの読み。今の指定ではゲームで確かめていない）。以下は指定が AMI の `ami_road_local` だった頃の確かめ（2026-11-26、OTRP v64、`flat_512_left_v64`。街の道路の道具と `tool_add_city` の後の道で確かめた。本体が保存し直した物の 2 つの一覧が指定の値になることも見た）。
 
 - **既定で書き換える。** 指定しないと気づかずに違う絵を見ることになるため。
 - **保存された名前そのものを確かめるときは止める**: コマンドは `--keep-save-roads`、`Game`・`prepare_workdir` は `rewrite_roads=False`。下の「保存データの互換の確かめ」はこれに当たる。`docs/records/` の古いスクリプトは書き換える前の道具に合わせてあり、流し直すと既定の書き換えが効く（保存データを比べる物は `rewrite_roads=False` を足す。`2026-11-26_town-road/check.py` は古い名前があることを確かめるので、そのままでは流れない）。
@@ -103,15 +103,9 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 | 道路の way | `No road found at all!` |
 | 線路の種類の way | `schiene_t::schiene_t() - No rail way available!` |
 
-`game.py` は `--pak` を付けないとき、`build/pak_infra/` の自前の道（`tools/build.py` が組む）も足して読む（#334）。以下は、それが無いときの話。`tools/build.py --no-ami` で組む `build/pak/` には、どちらの way も無い。このどちらかの文で止まったときは、`game.py` がエラーの文の後に直し方の案内を足す（[#379](https://github.com/128-bit-net/pak256/issues/379)）。AMI の 256 版の `ami_road.pak` と `ami_rail.pak` を `--extra-pak` で足すと読める。道路の way が 1 つだけのときは、`ami_rail.pak` を足すと読めた（AMI の `ami_road_local` を抜き出して確かめた。手元で組んだ道路では試していない）。2 つは次のように取り出す。
+道路と線路の way は `tools/build.py` が `build/pak/` に組む自前の道にある。このどちらかの文で止まったときは、`game.py` がエラーの文の後に直し方の案内を足す（[#379](https://github.com/128-bit-net/pak256/issues/379)）。組み直すか、way のある pak のフォルダを `--pak` で指定する。
 
-```
-python -X utf8 tools/fetch_ami.py work/ami
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 \
-    --extra-pak work/ami/ami_road.pak --extra-pak work/ami/ami_rail.pak --capture work/shot.png
-```
-
-`ami_road.pak` だけを足しても読めた。AMI の路面表示の way は路面軌道（`tram_track`）なので、それが線路の種類の way になっていると見ている（本体の処理は追っていない）。道路の way を 1 つだけ抜き出して足した場合は、`No rail way available!` で止まった。`ami_rail.pak` だけでは、道路が無いので止まった。
+AMI を同梱していた頃（#335 まで）の観察では、AMI の `ami_road.pak` だけを足しても読めた（AMI の路面表示の way は `tram_track` なので、線路の種類の way になっていると見た。本体の処理は追っていない）。道路の way を 1 つだけ抜き出して足すと `No rail way available!` で止まり、それに `ami_rail.pak` を足すと読めた。`ami_rail.pak` だけでは道路が無いので止まった。
 
 ## スクリプトで使う道具と定数の名前（#247）
 
@@ -157,7 +151,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 - 保存データ `flat_512_left_v64` は x が 256 以上が雪の気候。温帯の物は x<256 に置く（2026-11-25、#11）。
 - 雪の側（x+360）を撮るときは、x は 151 まで（地図の端 511 を越えないように）。
-- `flat_512_left_v64` の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `ami_road_local`。書き換えを止めると `ami_road_local_base_single`（上の「保存データの道路名」）。
+- `flat_512_left_v64` の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。
 - **歩道つきの街の道路**は `Game.city_road(x1, y1, x2, y2)`（公共のプレーヤーで `tool_build_cityroad`）。公共でないと歩道は付かず、`road(..., player_nr=1)`（`tool_build_way`）でも付かない（2026-11-26、`flat_512_left_v64` に AMI の道路を足した組で `has_sidewalk()` を比べた。#142）。
 - 道路は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>")`、停留所は `command_x(tool_build_station).work(pl, coord3d, "<停留所の name>")`。停留所の引数に番号を付けた `"1,<name>"` は失敗する（2026-11-25、#44。`Game.road`・`Game.station`）。
@@ -284,7 +278,7 @@ with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as
 
 坑口・踏切・駅など、車両が特定の位置にいる絵を撮る手順。#404 で、動く列車を追って撮ったら 5 回やり直して 50 分以上かかった（位置が升の単位でしか読めず、一時停止が戻らなかった）。**動く車両を待ち伏せせず、駅に止めて動かさない**。下の手順で、起動から撮影まで約 2 分（2026-12-09、#412、OTRP v64、`flat_512_left_v64`、`addon_check`）。
 
-手順（リポジトリの直下から。`<環境>` は検証環境（`--env`）。ポート 47900 は例で、割り当てられた範囲の中の値にする。範囲の外なら起動の行にだけ `--port-range` を足す）。**座標は `OX=100`・`OY=100`（`portal_train.nut` の既定）の値**で、`OX` を替えたら、東の口は `OX+15`、駅は `OX+16`、西の口は `OX+9` に読み替える。ここで使う線路とトンネルは **pak256 の物**（`pak256_rail`・`pak256_rail_tunnel`。`game.py` が `build/pak_infra/` を足して読む。#334）。上の時間と確かめた結果は、AMI の線路（`ami_rail_ballast`）で流した時のもの:
+手順（リポジトリの直下から。`<環境>` は検証環境（`--env`）。ポート 47900 は例で、割り当てられた範囲の中の値にする。範囲の外なら起動の行にだけ `--port-range` を足す）。**座標は `OX=100`・`OY=100`（`portal_train.nut` の既定）の値**で、`OX` を替えたら、東の口は `OX+15`、駅は `OX+16`、西の口は `OX+9` に読み替える。ここで使う線路とトンネルは **pak256 の物**（`pak256_rail`・`pak256_rail_tunnel`。`build/pak/` に組まれる）。上の時間と確かめた結果は、AMI の線路（`ami_rail_ballast`）で流した時のもの:
 
 ```
 python -X utf8 tools/game.py --env <環境> --save flat_512_left_v64 --port 47900 --interactive   # 背景で。手元では約 20 秒で「待っている」
@@ -328,7 +322,7 @@ with Game(env, "flat_512_left_v64", 47880) as g:
     g.capture("out/shot.png")              # capture_screen
 ```
 
-- 建物（車庫・停留所など）は、置いた直後は建設中の絵（黄と黒の縞）で、速さ 1 のままだと終わらない（#58）。撮る前に `g.settle(秒)` を呼ぶ（既定は実時間 15 秒、速さ 64。建物 1 つで約 12 秒、AMI の車庫は工事がゲーム内の約 100 秒かかるので `g.settle(20)` にする（stations.md）。途中で止まっても速さ 1 に戻す）。待つ間に本体が止まったら、秒数を待ち切らずに `GameFatalError`（#142）。
+- 建物（車庫・停留所など）は、置いた直後は建設中の絵（黄と黒の縞）で、速さ 1 のままだと終わらない（#58）。撮る前に `g.settle(秒)` を呼ぶ（既定は実時間 15 秒、速さ 64。建物 1 つで約 12 秒、AMI の車庫では工事がゲーム内の約 100 秒かかったので、車庫は `g.settle(20)` にする（stations.md）。途中で止まっても速さ 1 に戻す）。待つ間に本体が止まったら、秒数を待ち切らずに `GameFatalError`（#142）。
 - Squirrel の文字列の中に改行を入れると、本体でコンパイルが通らない。Python の通常の文字列に書いたバックスラッシュ n は本物の改行になるので、`sq`・`sq_file` は流す前に `ValueError` で止める（文字列の外の改行・注釈の中・`@"…"` は構わない）。区切りに改行を使わないか、raw 文字列で渡す。
 - 親が強制終了されても閉じる: ゲームは起動のとき Windows の Job Object（`KILL_ON_JOB_CLOSE`）に入れる。`tools/game.py` を動かす Python を `TaskStop` などで強制終了しても、OS がゲームを終わらせ、ポートを握ったまま残らない（#30 で 47810 が残った）。それでも、長い確かめは強制終了せず待つ。入れられなかったときは `[game] Job Object に入れられなかった` と出る（Python が別の Job の中で、入れ子にできない環境）。
 - `tools/vehicle_check/run.py`（[vehicles.md](vehicles.md) の「試験」）はこの上で動く。
@@ -467,7 +461,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 ## ツールバーを押す（`gui.click`）
 
 - `gui.click(x, y)` は座標だけ渡す。3 つめ以降は真偽値（`shift`・`ctrl`）で、数を渡すと `Call function failed` になる（2026-11-25、#66）。
-- **ツールバーのメニューを開いて道具を選ぶ。** 拡大 3・1600x900 では、線路 x=216・道路 x=264・路面軌道 x=312・モノレール x=456・リニア x=504（y=24）。開いた窓の `gui.get_windows()[0].client_bounds` の左上が `(wx, wy)` なら、左から i 番目（0 始まり）の項目の中心は `(wx + 24 + 48 * i, wy + 24)`。項目の並びと番号は、読み込んだ pak で変わる（橋脚を抜くと詰まる）。窓の開く位置は実行ごと・開くたびに違うので、毎回読む。カーソルの絵は、項目を選んだ後に地図を 1 回押して `g.capture(path, keep_mark=True)`。停留所は押した升に建つので、先に道を敷いておく（2026-12-10、#426。`docs/records/2026-12-10_ingame-shots-screens/shoot_bars2.py`）。
+- **ツールバーのメニューを開いて道具を選ぶ。** 拡大 3・1600x900 では、線路 x=216・道路 x=264・路面軌道 x=312・モノレール x=456（y=24）。開いた窓の `gui.get_windows()[0].client_bounds` の左上が `(wx, wy)` なら、左から i 番目（0 始まり）の項目の中心は `(wx + 24 + 48 * i, wy + 24)`。項目の並びと番号は、読み込んだ pak で変わる（橋脚を抜くと詰まる）。窓の開く位置は実行ごと・開くたびに違うので、毎回読む。カーソルの絵は、項目を選んだ後に地図を 1 回押して `g.capture(path, keep_mark=True)`。停留所は押した升に建つので、先に道を敷いておく（2026-12-10、#426。`docs/records/2026-12-10_ingame-shots-screens/shoot_bars2.py`）。
 - 編集のサブメニュー（`EDITTOOLS`）は公共プレイヤーのときだけ出る。特別のサブメニューのプレイヤーの切り替え（`simple_tool[5]`）を押して公共プレイヤーにしてから開く（#66。記録は `docs/records/2026-11-25_toolbar-icons.md`）。
 
 ## クリックが効いたかの確かめ方
@@ -495,7 +489,7 @@ python -X utf8 tools/install_local.py <テストプレイのフォルダ> --zip 
 - 入れ先の形: `<dest>/<本体の実行ファイル>`・`<dest>/pak256/`（この道具が入れる）・`<dest>/play.bat`（無ければ作る。`-singleuser -objects pak256/ -sound` を付けて起動する。`-sound` が無いと効果音が消音で始まる（[sound.md](sound.md)）。音楽の `-midi` は付けない。既にあれば触らず、`-objects pak256/` や `-sound` が無ければ注意を出す）。`save/`・`settings.xml` には触らない。
 - `pak256/VERSION` に入れた物の版の名前を書く（手元で組んだ物は `local-<短いコミット>`、作業ツリーに変更があれば `-dirty`。zip は `zip-<zip のファイル名>`）。
 - `package.py` は通さない（配布用の許諾の検査・zip への固めと展開は、ゲームで試すだけの用途に要らないため。`build.py` の後の `build/pak/` と `config/`・`text/`・`sound/`・`demo/demo.sve` を、配布の zip と同じ一覧から直接入れる）。
-- 許諾の文（`LICENSE.md`・`CREDITS.md`・`LICENSES/`・`ami_license.txt`。`package.py` が zip に入れる物）も入れ替える（#244）。zip のときは zip にある物をそのまま入れ、無い物は古い物も残さない。`build/pak/` のときは、リポジトリの `LICENSE.md`・`CREDITS.md`・`LICENSES/` と `build/ami_license.txt`（AMI を組み込んだときだけ有る）のうち、有る物を入れる。
+- 許諾の文（`LICENSE.md`・`CREDITS.md`・`LICENSES/`。`package.py` が zip に入れる物）も入れ替える（#244）。zip のときは zip にある物をそのまま入れ、無い物は古い物も残さない。`build/pak/` のときは、リポジトリの `LICENSE.md`・`CREDITS.md`・`LICENSES/` のうち、有る物を入れる。AMI を同梱していた版の `ami_license.txt` は消す。
 - 入れ替えるとき、`pak256/` の最上段の古い `*.pak`・`demo.sve`・`config/`・`text/`・`sound/`・`VERSION`・許諾の文は消す。`pak256/` の下位のフォルダなどほかの物は残す（pak を下位のフォルダに置かない）。入れる物が揃わない（pak が無い・zip に pak が無い）ときは、消す前に止まる。
 - 入れ先に本体の実行ファイルが無い・このリポジトリの中なら止まる（間違った場所へ入れない）。
 - zip は、消す前に壊れていないか・危ない名前が無いかを調べる。先頭が `pak256/` の形（`package.py` の物）でも、先頭の無い形でもよい。入れるのは最上段の `*.pak`・`demo.sve`・`config/`・`text/`・`sound/` と許諾の文だけ。`..`・絶対パスの名前は止める。
@@ -509,10 +503,10 @@ pak を入れる処理は `game.install_pak(dest, zip_path=…, clean=…)` で�
 
 ```
 python -X utf8 tools/build.py                                   # 先に pak を組む（build/pak/）
-python -X utf8 tools/pakimage.py list --name ami_road_local     # 物の種類・名前・画像の数・pak
-python -X utf8 tools/pakimage.py tree ami_road_local            # 画像の道筋・大きさ・ずらし
+python -X utf8 tools/pakimage.py list --name pak256_road_city   # 物の種類・名前・画像の数・pak
+python -X utf8 tools/pakimage.py tree pak256_road_city          # 画像の道筋・大きさ・ずらし
 python -X utf8 tools/pakimage.py export pak256_bus:4 -o work/pakimage
-python -X utf8 tools/pakimage.py sheet ami_road_local:6/8 ami_road_local_base_single:6/8 \
+python -X utf8 tools/pakimage.py sheet pak256_road_city:6/8 pak256_road_inter:6/8 \
     -o work/snow.png --scale 8 --crop 30,195,80,235             # 並べて拡大（雪の直線の下の端）
 ```
 

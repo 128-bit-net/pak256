@@ -12,7 +12,7 @@
 | 空港の駅 | `building`、`type=stop`、`waytype=air` | 空港 |
 | 格納庫（飛行機の車庫） | `building`、`type=depot`、`waytype=air` | 格納庫 |
 
-同梱の AMI には飛行機の物が無いので、pak256 の空港の物は全部 pak256 の自前です。
+pak256 の空港の物は、全部 pak256 の自前です。
 
 ![空港の滑走路と誘導路、駅と格納庫の画面](/spec/air-airport.png)
 

@@ -4,7 +4,7 @@
 
 pak256 の道路は **片側 1 車線**（中央線 1 本の広い車線）です（決定: 2026-12-08、[#381](https://github.com/128-bit-net/pak256/issues/381)。比べた 5 つの案と見本は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-lanes.md)）。2026-12-03 に片側 2 車線に決めた（[#324](https://github.com/128-bit-net/pak256/issues/324)、[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-03_road-spec.md)）のを、128 向けのアドオンを移すときの扱いやすさで見直しました。128 向けの道路・踏切・橋は片側 1 車線で描かれ、移した車両は pak256 の車両より約 1.8m 中央寄りを走るので、片側 2 車線では車線の境の線の上を走ります。
 
-片側 2 車線の形で作った道路 2 種（[#329](https://github.com/128-bit-net/pak256/issues/329)。見本と足りない所は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）と、その高架・橋・トンネル・車庫は、この決まりで描き直しました（[#386](https://github.com/128-bit-net/pak256/issues/386)。ゲームの画面は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-1lane.md)）。配布の zip にはまだ入れていないので、今の pak256 は同梱の AMI（CC BY 4.0、作者 128na）の 256 版の道路を使っています。
+片側 2 車線の形で作った道路 2 種（[#329](https://github.com/128-bit-net/pak256/issues/329)。見本と足りない所は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-04_road-set.md)）と、その高架・橋・トンネル・車庫は、この決まりで描き直しました（[#386](https://github.com/128-bit-net/pak256/issues/386)。ゲームの画面は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-1lane.md)）。[#335](https://github.com/128-bit-net/pak256/issues/335) で同梱の AMI の道路から替えました（#335 より後に出す版から入ります）。
 
 ## 何が作れるか
 
@@ -88,7 +88,7 @@ pak256 の道路は **片側 1 車線**（中央線 1 本の広い車線）で�
 | 架線の柱 | 直線では片側だけ、画面の奥の側（東西の直線は北、南北の直線は西）に、中心から 9.4m（縁石の外の歩道の上）。軸の向きでは、タイルの中ほどから奥へ 11.5m。腕は軌道の中心を 0.4 越えるまで伸ばす |
 | 柱と線の高さ | 柱 0〜7.0、腕 6.7〜7.0、トロリ線 6.0・ちょう架線 6.6。線路の架線と同じ（[線路・架線・踏切](./rail.md) の「架線」） |
 
-画面は pak256 の道路・軌道・架線を読み込んで撮った物です（2026-12-11、右側通行）。これらの絵は、配布の zip にはまだ入れていません。ほかの画面は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_tram.md)にあります。
+画面は pak256 の道路・軌道・架線を読み込んで撮った物です（2026-12-11、右側通行）。これらの道は、[#335](https://github.com/128-bit-net/pak256/issues/335) より後に出す版の配布の zip に入ります。ほかの画面は[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_tram.md)にあります。
 
 ## AMI の今の道路との違い
 

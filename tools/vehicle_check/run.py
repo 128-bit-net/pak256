@@ -94,7 +94,7 @@ def main():
     ap.add_argument("--vehicle", default="pak256_sample_bus")
     ap.add_argument("--depot", default="", help="道路の車庫の名前（空なら pak256_road_depot）")
     ap.add_argument("--extra-pak", action="append", default=[], help="借りる pak（別の車庫・停留所を試すときだけ）")
-    ap.add_argument("--way", default="pak256_road_city", help="輪に敷く道路の名前（pak256 の道路。build/pak_infra/）")
+    ap.add_argument("--way", default="pak256_road_city", help="輪に敷く道路の名前（pak256 の道路。build/pak/）")
     ap.add_argument("--origin", default="40,40", help="輪の北西の角（温帯の x<256 に置く）")
     ap.add_argument("--rounds", type=int, default=90, help="撮る回数の上限（4 秒ごと）")
     ap.add_argument("--limit", type=int, default=480,

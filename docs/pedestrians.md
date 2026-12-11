@@ -20,7 +20,7 @@
 
 ## 歩く位置
 
-決まりと本体の動きは、サイトの [歩行者](https://128-bit-net.github.io/pak256/spec/pedestrian)の「足元の位置」と「本体の動きの注意」。足元の位置は `draw_pedestrians.py` の `foot_offset_px` が計算し、`tools/test_pedestrians.py` が検査する。`offset` は AMI の生活道路（`ami_road_local`）の路肩（道路の端から白線まで 0〜0.156 タイル。[記録](records/2026-11-26_stop-overlap.md)で測った値）に収める。pak256 の街の道路の歩道（中心から 9.0m より外）にも収まる。ゲームで確かめた範囲は[記録](records/2026-11-27_pedestrians.md)。
+決まりと本体の動きは、サイトの [歩行者](https://128-bit-net.github.io/pak256/spec/pedestrian)の「足元の位置」と「本体の動きの注意」。足元の位置は `draw_pedestrians.py` の `foot_offset_px` が計算し、`tools/test_pedestrians.py` が検査する。`offset` は、同梱していた AMI の生活道路（`ami_road_local`）の路肩（道路の端から白線まで 0〜0.156 タイル。[記録](records/2026-11-26_stop-overlap.md)で測った値）に収めて決めた。pak256 の街の道路の歩道（中心から 9.0m より外）にも収まる。ゲームで確かめた範囲は[記録](records/2026-11-27_pedestrians.md)。
 
 ## 雪の気候
 

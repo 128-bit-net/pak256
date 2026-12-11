@@ -49,8 +49,6 @@ jobs:
 
       # makeobj が警告（Warning）か誤り（ERROR）を出したら build.py が失敗にする
       - name: pak を組む
-        env:
-          GH_TOKEN: ${{ github.token }} # AMI の zip を gh で取る（fetch_ami.py）
         run: python -X utf8 tools/build.py
 
       # 保存データは物を名前で引く。物を消す・名前を変える変更で、初期マップの物が欠けるのを止める
@@ -112,7 +110,7 @@ jobs:
 
       - run: pip install -r tools/requirements.txt
 
-      - name: tools の検査（datgen・木・AMI の取得など）
+      - name: tools の検査（datgen・木・道の描画の道具など）
         run: python -X utf8 -m unittest discover -s tools -p "test_*.py"
 
   # 描くスクリプトを直したのに絵・表・dat・音を描き直し忘れた PR を止める。build とは別のジョブ

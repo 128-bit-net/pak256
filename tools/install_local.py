@@ -3,7 +3,7 @@
 テストプレイのフォルダの形（本体の実行ファイルの横に pak256/ を置く）:
     <dest>/sim-WinGDI64-OTRPv64.exe
     <dest>/pak256/          この道具が入れる（*.pak・config/・text/・sound/・demo.sve・VERSION。VERSION は入れた物の版の名前。
-                            許諾の文 LICENSE.md・CREDITS.md・LICENSES/・ami_license.txt も入れる）
+                            許諾の文 LICENSE.md・CREDITS.md・LICENSES/ も入れる）
     <dest>/play.bat         無ければ作る（-singleuser -objects pak256/ -sound を付けて起動する）。既にあれば触らず、足りなければ注意を出す
     <dest>/save/ settings.xml ...   触らない
 
@@ -13,11 +13,10 @@
     python -X utf8 tools/install_local.py <dest> --zip pak256-v0.1.0.zip   # 配布の zip（Release の物を含む）を入れる
 
 入れ替えのとき、pak256/ の中の古い *.pak・config/・text/・sound/・demo.sve・VERSION・許諾の文（LICENSE.md・CREDITS.md・
-ami_license.txt・LICENSES/）は消す（pak256/ のほかの物と、pak256/ の外は消さない）。
+LICENSES/。前の版の ami_license.txt も）は消す（pak256/ のほかの物と、pak256/ の外は消さない）。
 許諾の文の入れ方:
     --zip のとき      zip にある物をそのまま入れる。zip に無い物は、古い物も残さない（古い版の zip なら許諾の文が無いまま）。
-    build/pak/ のとき  リポジトリの LICENSE.md・CREDITS.md・LICENSES/ と、build/ami_license.txt（AMI を組み込んだときだけ有る）のうち、
-                      有る物を入れる（zip と同じ置き方。内容の検査は package.py と違って通さない）。
+    build/pak/ のとき  リポジトリの LICENSE.md・CREDITS.md・LICENSES/ のうち、有る物を入れる（zip と同じ置き方。内容の検査は package.py と違って通さない）。
 配布用の許諾の文の検査は通さない（ゲームで試すだけで、配るわけではないため）。ゲームは起動しない。
 """
 import argparse

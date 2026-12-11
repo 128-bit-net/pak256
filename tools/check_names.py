@@ -12,7 +12,7 @@
 見ないもの: 名前を変えない中身の変更（大きさ・way の種類など）、前の版より前の版にだけある名前、
 makeobj list の表に行が出ない物（地面・GUI・煙の pak）。
 
-使い方（先に tools/build.py を AMI も入れて流す。gh のログインか GH_TOKEN が要る）:
+使い方（先に tools/build.py を流す。gh のログインか GH_TOKEN が要る）:
     python -X utf8 tools/check_names.py
     python -X utf8 tools/check_names.py --prev <前の版の zip か pak のフォルダ>
 """
@@ -139,7 +139,7 @@ def main(argv=None):
         sys.exit(f"[check_names] {label} にある物が build/pak/ に無い（{len(stop)} 個）。前の版の保存データで欠ける:\n"
                  + "\n".join(f"    {kind} {name}" for kind, name in stop)
                  + "\n    消してよいなら tools/removed_names.txt に「種類 名前 # 理由」の行で足す。"
-                 + "\n    AMI の物ばかりなら、--no-ami で組んでいないか確かめる。")
+                 )
     print(f"[check_names] {label} の {len(old)} 個の物は、一覧で通した {len(passed)} 個を除いて全部 build/pak/ にある"
           f"（増えた物 {len(new - old)} 個）")
 
