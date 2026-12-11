@@ -16,13 +16,14 @@
 
 - `objects/gui/gui_icons.py` の `_dir_slope` が、`config/menuconf.tab` の坂の番号（4・8 など）から角の高さを引いて、地面の塊を描く。文字は下る向き（北の坂 = N は南が高い）。
 - 変わった絵は `menu_bar.png` の番号 10〜13・40〜43 の 8 個だけ（前の絵と升ごとに比べた）。
+- 面の明るさは、手前へ下る面（S・E）を明るく、奥へ下る面（N・W）を暗くしている。ゲームの地面の陰（S・W が光の当たる面）とは W と E が逆で、見本のとおりにしている。
 - 道具のツールバーの入口（番号 0）と、全体の上げ下げ（14・15）は変えていない。
 
 ## ゲームでの確認
 
 OTRP v64 の公開版（`sim-WinGDI64-OTRPv64.exe`、SHA256 `D2F1C2114088415F0E4DFDDD565AD42238D86A247DD16511127AD81AE0C599CF`）、保存データ `flat_512_left_v64`（起動の後に右側通行へ）、`tools/game.py`。
 
-- ツールバー（拡大の番号 3）の前と後。前は `HEAD` の `menu_bar.png` で `gui.pak` だけを組み直した pak。
+- ツールバー（拡大の番号 3）の前と後。前は変える前（`a274e7e`）の `menu_bar.png` で `gui.pak` だけを組み直した pak。
 
 ![ツールバーの前と後](2026-12-11_slope-icons-screens/ingame_toolbar_x3.png)
 

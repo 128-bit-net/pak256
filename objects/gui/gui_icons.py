@@ -800,6 +800,7 @@ def _dir_slope(code, letter):
         k = 1.25 if sw < nw else 1.12 if ne < nw else 0.72 if nw < sw else 0.85
         c.poly([top, right, bottom, left], tuple(min(255, int(v * k)) for v in GRN), outline=W, w=2.5)
         c.text((64, 111), letter, 28, W)
+    f.slope = (code, letter)   # test_gui が menuconf.tab と照らす
     return f
 
 
