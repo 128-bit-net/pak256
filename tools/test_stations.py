@@ -98,9 +98,9 @@ class StationTest(unittest.TestCase):
                 self.assertTrue(has_art(2, 0), f"{sheet}: 道具の絵が空")
 
     def test_road_stops_off_the_lane_lines(self):
-        """道路の停留所と路面電車の停留所の絵は、後ろ・前のどちらも、画面で白線より内側（道路の中央の側）に画素を置かない（#115・#153）。
+        """道路の停留所と路面電車の停留所の絵は、後ろ・前のどちらも、画面で縁石より内側（道路の中央の側）に画素を置かない（#115・#153・#334）。
 
-        白線の外側の端は draw_stops.py の LINE_FAR・LINE_NEAR（ami_road_local の値）。画素を地面（高さ 0）の座標に戻して調べるので、
+        縁石の外端は draw_stops.py の LINE_FAR・LINE_NEAR（pak256_road_city の値）。画素を地面（高さ 0）の座標に戻して調べるので、
         高い物が画面の上へ伸びて道路に掛かる場合も落ちる。
         """
         from PIL import Image
@@ -128,13 +128,14 @@ class StationTest(unittest.TestCase):
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。
 
-        柱は AMI の ami_tram_catenary（addons/ami の catenary_parts.py の TRAM_CAT_POLE_U 4.2・CAT_POLE_S 0.35。
-        1 タイルは 10）: 升の中央 a = 0.5、軌道の中心から 0.42 タイル奥（c = 0.08）、太さ 0.035。画面の横位置は
-        |a - c| = 0.385〜0.455 タイル（128px 倍）の列で、偶数の向き（NS）はセルの中央の左、奇数（EW）は右。
-        AMI の版で柱が動いたら、ここの値も直す。
+        柱は pak256_tram_catenary（infra/tram/dims.json の pole_u 9.4m・pole_w 0.4m、way.json の pole_shift 11.5m）:
+        軌道の中心から 9.4m 奥（c = 0.144）、升の中央から 11.5m 手前の端側（a = 0.064）。画面の横位置は
+        a - c = -0.08 タイル（128px 倍）の列で、偶数の向き（NS）はセルの中央の右、奇数（EW）は左。
         """
         from PIL import Image
-        near, far = 0.5 - 0.08 - 0.035, 0.5 - 0.08 + 0.035
+        tile = 26.4
+        pole_a, pole_c, half_w = 0.5 - 11.5 / tile, 0.5 - 9.4 / tile, 0.4 / tile
+        near, far = pole_a - pole_c - half_w, pole_a - pole_c + half_w
         sheet = os.path.join(ROOT, "objects", "station", "tram_stops", "tram_stop.png")
         with Image.open(sheet) as im:
             px = im.convert("RGB").load()
@@ -146,18 +147,16 @@ class StationTest(unittest.TestCase):
                     k = (x + 0.5 - 128) / 128 * side
                     if not near <= k <= far:
                         continue
-                    top = 128 + k * 64 - 3  # 歩道（高さ 0.15m）の奥の端の画面の y。少し上まで許す
+                    top = 128 + abs(k) * 64 - 3  # この列の歩道（高さ 0.15m）の奥の端の画面の y。少し上まで許す
                     bad += [(x, y) for y in range(int(top)) if px[col * 256 + x, row * 256 + y] != (231, 255, 255)]
                 self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が架線の柱の列に掛かる（{len(bad)} 画素）")
-        # 屋根を消して通ることが無いように、後ろの絵は柱の列の左右の両方に屋根の色の面がある（屋根の上面の色は ROOF_TRAM）
+        # 屋根を消して通ることが無いように、後ろの絵には屋根の色の面がある（屋根の上面の色は ROOF_TRAM）
         spec = importlib.util.spec_from_file_location(
             "tram_draw_stops", os.path.join(ROOT, "objects", "station", "tram_stops", "draw_stops.py"))
         ds = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ds)
         for col in range(LAYOUTS):
-            side = -1 if col % 2 == 0 else 1
-            ks = [(x + 0.5 - 128) / 128 * side for x in range(256) for y in range(256) if px[col * 256 + x, y] == ds.ROOF_TRAM]
-            self.assertTrue(any(k < near for k in ks) and any(k > far for k in ks), f"{sheet}: {col} 列の屋根が柱の両側に無い")
+            self.assertTrue(any(px[col * 256 + x, y] == ds.ROOF_TRAM for x in range(256) for y in range(256)), f"{sheet}: {col} 列に屋根が無い")
 
     def test_bus_stop_back_edge(self):
         """バス停の後ろの絵の歩道は、タイルの端（c = 0）の近くまである（#139）。

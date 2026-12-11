@@ -5,7 +5,7 @@
   中心に描く（`footprint(centered=True)`。本体は路面電車を線路の車両として描く）。
 - 画面の長さと幅は pak128.Japan の路面電車（`Toden 400`）の 2 倍に合わせる。長さは実物の換算（12m → length 7）、幅と高さは
   実物の値に `tools/vehicles.py` の `RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE` を掛ける。手本の絵の高さは集電装置（屋根の上の
-  ポール）を含むので高さの目標にせず、屋根の高さだけにする。集電装置は、AMI の架線の線の高さに届くように描く。
+  ポール）を含むので高さの目標にせず、屋根の高さだけにする。集電装置は、pak256 の架線の線の高さに届くように描く。
 - 7 単位の車体は 256 のセルに収まる（`cell_size` は書かない）。
 - 8 方向のセルを横に並べたシート（2048x256）を `tramcar/tramcar.png` に、表を `tramcar.yaml` に書く。
 - 面の向きや明るさの決まりは、道路の車両の道具（objects/vehicle/road/draw_vehicles.py）の関数を読んで使う。
@@ -46,9 +46,9 @@ WINDOW_M = (1.7, 2.8)  # 窓の下端と上端
 BAND_M = 1.5  # 下の帯の上端
 BOGIE_WIDTH_M = 1.8
 TARGET_PX = (82, 22, 25)  # 長さ・幅は Toden 400（41,11）の 2 倍。高さは屋根まで（3.5m × 1.2 = 約 25px）
-# AMI の路面軌道の架線のトロリ線の高さ（地面からの画面の px。集電装置の舟はここに届く）。AMI の docs/objects/rail.md の寸法の表の
-# CAT_WIRE_Z（128 でタイルの中心の地面から約 24px。256 は 2 倍）。AMI の版を上げて架線の高さが変わったら合わせる
-WIRE_PX = 48
+# 路面電車の架線のトロリ線の高さ（地面からの画面の px。集電装置の舟はここに届く）。infra/tram/dims.json の catenary.wire_z 6.0m ×
+# 5.94px/m（判断 74）。架線の高さを変えたら合わせる
+WIRE_PX = 36
 COLLECTOR_HALF = 0.055  # 舟の長さの半分（タイルの単位）
 
 # 値は pak128 の路面電車（MHz_TRAM_1930）の機能上の数値に合わせた（docs/vehicles.md の表）
@@ -168,7 +168,7 @@ def yaml_lines(spec=SPEC):
     lines = [
         f"# {spec['title']}（絵は仮）。この表と PNG は draw_tram.py が書き出す。直すときはスクリプトを直して流し直す。",
         f"# 実物 {spec['real_length_m']:g}m ÷ 1.65 = {spec['real_length_m'] / V.M_PER_UNIT:.2f} → length {length}（docs/vehicles.md）。",
-        "# 架線（AMI の ami_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。",
+        "# 架線（pak256_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。",
         "obj: vehicle",
         f"name: {spec['name']}",
         "copyright: pak256.LongScale チーム",

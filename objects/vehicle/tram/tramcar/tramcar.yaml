@@ -1,6 +1,6 @@
 # 路面電車（絵は仮）。この表と PNG は draw_tram.py が書き出す。直すときはスクリプトを直して流し直す。
 # 実物 12m ÷ 1.65 = 7.27 → length 7（docs/vehicles.md）。
-# 架線（AMI の ami_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。
+# 架線（pak256_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。
 obj: vehicle
 name: pak256_tram
 copyright: pak256.LongScale チーム

@@ -7,7 +7,7 @@ import sys
 import unittest
 
 import yaml
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
@@ -64,8 +64,10 @@ class TestTram(unittest.TestCase):
 
     def test_collector_reaches_the_wire(self):
         # 集電装置の舟は、どの向きでも架線の高さ（タイルの中心の地面から WIRE_PX）より上の端が届く
-        for i, d in enumerate(V.DIRECTIONS):
-            top = self.img.crop((i * 256, 0, (i + 1) * 256, 256)).getchannel("A").getbbox()[1]
+        # 車体の奥の端の屋根は架線より画面の上に来ることがあるので、絵全体でなく、集電装置が描き足した画素の上の端を見る
+        for d in V.DIRECTIONS:
+            diff = ImageChops.difference(self.mod.draw_cell(d), self.mod.draw_cell(d, collector=False))
+            top = diff.getbbox(alpha_only=False)[1]
             whole, _ = self.mod.boxes(d)
             cx, cy = (whole[0][0] + whole[2][0]) / 2, (whole[0][1] + whole[2][1]) / 2
             wire_y = V.to_screen(cx, cy)[1] - self.mod.WIRE_PX

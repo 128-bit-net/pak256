@@ -138,7 +138,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_tram` | 路面電車 / Tram | `Passagiere` | 12m・2.2m・3.5m | 7 | 72 | 50 | 113 | 110 | 18 | 1308000 | 55 | 1930 |
 
 - 値の手本は上の「値の手本」。
-- **架線**: `engine_type` は `electric`。AMI の `ami_tram_catenary`（`ami_tram.pak`。`waytype=tram_track`・電化。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（AMI の版を上げて架線の高さが変わったら合わせる）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
+- **架線**: `engine_type` は `electric`。電化した路面軌道の架線（`pak256_tram_catenary`、または同梱の AMI の `ami_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。AMI の架線は約 48px で、AMI の同梱をやめる [#335](https://github.com/128-bit-net/pak256/issues/335) までは舟が線に届かない）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
 - **#189 より前の保存データ**（v0.5.0 で確かめた）: 読めるが、架線の無い軌道の上の路面電車はその場で止まり「運行できる経路がありません」と出る。軌道と車庫の前に架線を張ると、車庫に戻さなくても走り出す。
 - **大きさ**: 画面で長さ 79px・幅 22px・高さ 23px（目標 82・22・25）。軌道の中心に描く（`footprint(centered=True)`）。
 - **連結**: `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
