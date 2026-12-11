@@ -1,6 +1,6 @@
 // バスと郵便のトラックの確かめ（#94。pak256 のバス停）。MIT License。開いたまま `tools/game.py --send-file` で流す。
 // 変数は下の 1 行（別の道具から流すときは、先頭に同じ名前の変数を足して、この行を消す）。街を 2 つ置いて道でつなぎ、道の上にバス停を置いて、バスとトラックを走らせる。
-WAY <- "ami_road_local"; DEPOT <- "ami_road_depot";
+WAY <- "pak256_road_city"; DEPOT <- "pak256_road_depot";
 local pl = player_x(0);
 local s = "";
 function r(name, v) { if (v != null) s += name + "=[" + v + "]\n"; }

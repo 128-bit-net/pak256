@@ -2,12 +2,13 @@
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
+import json
 import os
 import sys
 import unittest
 
 import yaml
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
@@ -33,7 +34,7 @@ class TestTram(unittest.TestCase):
         self.assertEqual(self.raw, self.mod.yaml_lines())
         table = yaml.safe_load(self.raw)
         self.assertEqual((table["length"], table["waytype"], table["freight"]), (7, "tram_track", "Passagiere"))
-        self.assertEqual(table["engine_type"], "electric")  # AMI の架線（ami_tram_catenary）の下を走る
+        self.assertEqual(table["engine_type"], "electric")  # 路面軌道の架線の下を走る
         self.assertNotIn("cell_size", table)
         # 単独か、路面電車どうしの連結だけ
         for key in ("prev", "next"):
@@ -62,10 +63,18 @@ class TestTram(unittest.TestCase):
     def test_sheet_is_what_the_script_draws(self):
         self.assertEqual(self.img.tobytes(), self.mod.draw_sheet().tobytes())
 
+    def test_wire_height_matches_the_catenary(self):
+        # WIRE_PX は自前の路面軌道の架線の高さ（infra/tram/dims.json の catenary.wire_z）を 1m = 5.94px で直した値
+        with open(os.path.join(os.path.dirname(VEHICLE_DIR), "..", "infra", "tram", "dims.json"), encoding="utf-8") as f:
+            wire_z = json.load(f)["catenary.wire_z"]
+        self.assertEqual(self.mod.WIRE_PX, round(wire_z * 5.94))
+
     def test_collector_reaches_the_wire(self):
         # 集電装置の舟は、どの向きでも架線の高さ（タイルの中心の地面から WIRE_PX）より上の端が届く
-        for i, d in enumerate(V.DIRECTIONS):
-            top = self.img.crop((i * 256, 0, (i + 1) * 256, 256)).getchannel("A").getbbox()[1]
+        # 車体の奥の端の屋根は架線より画面の上に来ることがあるので、絵全体でなく、集電装置が描き足した画素の上の端を見る
+        for d in V.DIRECTIONS:
+            diff = ImageChops.difference(self.mod.draw_cell(d), self.mod.draw_cell(d, collector=False))
+            top = diff.getbbox(alpha_only=False)[1]
             whole, _ = self.mod.boxes(d)
             cx, cy = (whole[0][0] + whole[2][0]) / 2, (whole[0][1] + whole[2][1]) / 2
             wire_y = V.to_screen(cx, cy)[1] - self.mod.WIRE_PX

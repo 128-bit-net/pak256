@@ -337,9 +337,9 @@ def station_position():
     ox = 90
     text(d, (ox - 60, 20), "線路の駅", 20)
     d.rectangle([ox, oy, ox + size, oy + size], fill=GROUND, outline=CELL)
-    band(ox, oy, 0.43, 0.57, (150, 130, 110), "線路（道床 約 3.4m）")
-    band(ox, oy, 0.66, 0.98, (200, 198, 190), "ホーム・待合")
-    for c in (0.0, 0.43, 0.57, 0.66, 0.98):
+    band(ox, oy, 0.43, 0.57, (150, 130, 110), "線路（道床の上の面 幅 3.6m）")
+    band(ox, oy, 0.58, 1.0, (200, 198, 190), "ホーム・待合")
+    for c in (0.0, 0.43, 0.58, 1.0):
         mark(ox, oy, c, "%.2f" % c)
 
     ox = 690
@@ -347,7 +347,7 @@ def station_position():
     d.rectangle([ox, oy, ox + size, oy + size], fill=(150, 150, 154), outline=CELL)
     band(ox, oy, 0.015, 0.14, (200, 198, 190), "高い物（待合・小屋）")
     band(ox, oy, 0.86, 0.985, (225, 222, 214), "低い歩道だけ")
-    for c in (0.156, 0.844):
+    for c in (0.159, 0.841):
         d.line([(ox, oy + c * size), (ox + size, oy + c * size)], fill=(245, 245, 245), width=3)
         mark(ox, oy, c, "%.3f" % c)
     text(d, (ox + size + 10, oy + 0.5 * size), "車が通る所（空ける）", 15, INK, "lm")
@@ -355,7 +355,7 @@ def station_position():
         text(d, (ox, oy - 12), "奥の側（画面の上の側）", 15, DIM, "ls")
         text(d, (ox, oy + size + 22), "手前の側（画面の下の側）", 15, DIM, "ls")
         text(d, (ox - 60, 52), "縦の数は軸に直交する位置 c（タイルの幅を 1）", 14, CELL)
-    text(d, (30, 524), "上から見た図。白線の位置は AMI の生活道路の値で、道路が変わると変わる", 15, CELL)
+    text(d, (30, 524), "上から見た図。0.159・0.841 は pak256 の街の道路の縁石の外端で、道路が変わると変わる", 15, CELL)
     img.save(os.path.join(OUT, "station-position.png"), optimize=True)
 
 

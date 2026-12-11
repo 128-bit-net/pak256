@@ -248,7 +248,7 @@ def pak_dir_sources(pak_dir, root=ROOT):
 
 def add_pak_argument(ap):
     """ゲームを起動する道具に共通の --pak（Game(pak_dir=…) に渡す）。"""
-    ap.add_argument("--pak", help="入れる pak のフォルダ（直下の *.pak。省くと build/pak/）。配布の zip を展開した pak256/ なら、"
+    ap.add_argument("--pak", help="入れる pak のフォルダ（直下の *.pak。省くと build/pak/ と build/pak_infra/）。配布の zip を展開した pak256/ なら、"
                                   "その config/・text/・demo.sve を使う")
 
 
@@ -316,6 +316,14 @@ def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=Fals
         shutil.copyfile(src, os.path.join(dest, os.path.basename(src)))
         placed.append(os.path.basename(src))
     return placed
+
+
+def infra_paks(root=ROOT, build=None):
+    """build/pak_infra/ の自前の道・橋・車庫の pak（tools/build.py が組む。配布の zip には入れない）。無ければ空。
+
+    点検の道具は自前の道の名前を使う（#334）。訳（pak_infra/text/）は build/pak/ の訳を上書きするので入れない。
+    """
+    return sorted(glob.glob(os.path.join(build or os.path.join(root, "build"), "pak_infra", "*.pak")))
 
 
 def append_day_night_off(simuconf):
@@ -504,6 +512,7 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
     simuconf_extra は、本体と pak の config/simuconf.tab の両方に足す行の一覧（例: ["show_names = 0"]。night でも足す）。
     rewrite_roads なら、保存データの写しの街の道路・街どうしの道路の名前を pak の config/simuconf.tab の指定にする（#151）。
     pak_dir は、build/pak/ の代わりに入れる pak のフォルダ（pak_dir_sources）。
+    pak_dir が無いときは、build/pak_infra/ の自前の道の pak も足す（infra_paks。#334）。
     """
     simuconf_extra = check_simuconf_lines(simuconf_extra)  # 作業フォルダを消す前に止める
     if not os.path.isfile(os.path.join(env, exe)):
@@ -528,6 +537,8 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
         if os.path.isdir(os.path.join(env, d)):
             shutil.copytree(os.path.join(env, d), os.path.join(work, d))
     shutil.copyfile(sve, os.path.join(work, "save", save + ".sve"))
+    if pak_dir is None:
+        extra_paks = infra_paks(root, build) + list(extra_paks)
     placed = install_pak(os.path.join(work, PAK_DIR), root, build, extra_paks, pak_dir=pak_dir)
     # 本体の config/ と pak の config/ の両方に足す（pak の物が後に読まれる）
     for simuconf in (os.path.join(work, "config", "simuconf.tab"), os.path.join(work, PAK_DIR, "config", "simuconf.tab")):
@@ -1082,7 +1093,7 @@ class Game:
         if out.returncode != 0 or not os.path.isfile(path):
             raise RuntimeError(f"撮れなかった: {out.stderr[-300:]}")
 
-    def road(self, x1, y1, x2, y2, way="ami_road_local", z=0, player_nr=0):
+    def road(self, x1, y1, x2, y2, way="pak256_road_city", z=0, player_nr=0):
         """道路を敷く（command_x(tool_build_way)。道路の名前は AMI の物など）。Squirrel の戻り値を返す。
 
         成功の戻り（"None"）でも、本体は重ねると高いタイルを避けて回り道をすることがある（#362）。直線の指定のときは

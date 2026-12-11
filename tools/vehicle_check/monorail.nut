@@ -3,16 +3,16 @@
 // 4 本の線を作る。どれも駅（3 タイル）と車庫 1 つ、1 編成（高架だけ 1 両、ほかは 2 両）。
 //   曲がり（y=OY+60）: 直角の曲がり・南北の駅・斜め。
 //   地上（y=OY）: 旅客を運ぶ（駅の近くの街は monorail_city.nut が公共のプレーヤーで置く）。車庫は中ほどの南の脇。
-//   高架（y=OY+20）: ami_monorail_straddle_elev_center。駅と車庫も高架の上（高さ 2）。地上との接続は作らない。
-//   トンネル（y=OY+40）: 高さ 2 の丘を ami_monorail_straddle_tunnel で抜ける。
+//   高架（y=OY+20）: pak256_monorail_track_elev。駅と車庫も高架の上（高さ 2）。地上との接続は作らない。
+//   トンネル（y=OY+40）: 高さ 2 の丘を pak256_monorail_track_tunnel で抜ける。
 local pl = player_x(0);
 local s = "";
-local WAY = "ami_monorail_straddle";
-local ELEV = "ami_monorail_straddle_elev_center";
-local TUNNEL = "ami_monorail_straddle_tunnel";
+local WAY = "pak256_monorail_track";
+local ELEV = "pak256_monorail_track_elev";
+local TUNNEL = "pak256_monorail_track_tunnel";
 local STOP = "pak256_monorail_station";
 local depot_desc = null;
-foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "ami_monorail_depot") depot_desc = d;
+foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "pak256_monorail_depot") depot_desc = d;
 if (depot_desc == null) return "no monorail depot";
 local car = null;
 foreach (v in vehicle_desc_x.get_available_vehicles(wt_monorail)) if (v.get_name() == "pak256_monorail") car = v;

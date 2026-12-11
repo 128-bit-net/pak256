@@ -22,7 +22,7 @@ def main():
     ap.add_argument("--save", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--port", type=int, required=True)
-    ap.add_argument("--way", default="ami_rail_ballast")
+    ap.add_argument("--way", default="pak256_rail")
     ap.add_argument("--origin", default="40,60")
     ap.add_argument("--cities", action="store_true", help="街を 2 つ置く（旅客を運ぶ確かめ）")
     ap.add_argument("--trailer", type=int, default=1, help="付随車を 1 両つなぐか（0 か 1）")

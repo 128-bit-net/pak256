@@ -6,9 +6,9 @@
 // 車庫は P1 と P2 の間の北の脇。編成は 3 つ: 時計回りの 1 両・時計回りの 2 両（連結のすき間を見る）・反時計回りの 1 両。
 // 時計回りは 東・SE・南・SW・西・北、反時計回りは その逆の 8 方向のうち残りの向きを通る。
 // ダイヤは輪の辺の中ほどの道路のタイルを順に回る。北の辺の 1 つは停留所（道路の停留所があれば置く）。
-// 車庫は AMI の物（ami_road_depot。#64）、停留所は pak256 の物（#44・#94。名前は指定せず、最初に見つかった道路の停留所を使う。AMI の停留所が並ぶ間は、どちらが使われるか定まらない）を使う。
-// 流す前に、次の 5 つの変数を run.py が先頭に足す: OX, OY（P1 の場所）, VEH（車両の名前）, DEPOT（車庫の名前。空なら道路の車庫を探す）,
-// WAY（道路の名前。別の pak の道路でなく AMI の道路に敷くため）
+// 車庫は pak256 の物（pak256_road_depot。#334）、停留所は pak256 の物（#44・#94。名前は指定せず、最初に見つかった道路の停留所を使う。AMI の停留所が並ぶ間は、どちらが使われるか定まらない）を使う。
+// 流す前に、次の 5 つの変数を run.py が先頭に足す: OX, OY（P1 の場所）, VEH（車両の名前）, DEPOT（車庫の名前。空なら pak256_road_depot）,
+// WAY（道路の名前。別の pak の道路でなく、名前で選んだ道路に敷くため）
 local W = 10, D = 6, H = 8;
 local pl = player_x(0);
 local s = "";
@@ -38,7 +38,7 @@ line(0, 2 * D + H, 0, 0);               // 北
 local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) {
   if (d.get_waytype() != wt_road) continue;
-  if (DEPOT == "" || d.get_name() == DEPOT) { depot_desc = d; break; }
+  if (d.get_name() == (DEPOT == "" ? "pak256_road_depot" : DEPOT)) { depot_desc = d; break; }
 }
 if (depot_desc == null) return s + "no road depot";
 line(3, -1, 3, 0);

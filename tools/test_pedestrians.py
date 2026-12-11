@@ -11,7 +11,7 @@ sys.path.insert(0, FOLDER)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import draw_pedestrians as D  # noqa: E402
 
-SHOULDER = 0.156  # AMI の生活道路の路肩（道路の端から白線まで。タイルの単位。docs/stations.md）
+SHOULDER = 0.156  # AMI の生活道路の路肩（道路の端から白線まで。タイルの単位。docs/records/2026-11-26_stop-overlap.md）
 
 
 class PedestrianTest(unittest.TestCase):

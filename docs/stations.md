@@ -12,18 +12,13 @@ pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の
 | `pak256_truck_stop` | `building` | `stop` | `road` | 貨物（`enables_ware`。旅客・郵便は扱わない） | トラックの荷役所 / Truck Loading Bay |
 
 - 値: `level` はバス停 2、トラックの荷役所 3（下の「`level` の決め方」）。登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は書かない。
-- 置き方と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。白線の位置は AMI の生活道路の 0.156・0.844。描く帯は `draw_stops.py` の `FAR`・`BUS_FAR`・`NEAR`、白線は `LINE_FAR`・`LINE_NEAR`。
-- 検査 `tools/test_stations.py`: どの向きの絵も画面で白線の内側に画素を置かないこと。`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。AMI の版を上げて道路の縁が動いたら、同じ場面を撮って奥に残る暗い行数を測り直す（[記録](records/2026-11-26_stop-back.md)）。
+- 置き方と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。越えない線は pak256 の街の道路の縁石の外端の 0.159・0.841（[#334](https://github.com/128-bit-net/pak256/issues/334)）。描く帯は `draw_stops.py` の `FAR`・`BUS_FAR`・`NEAR`、線は `LINE_FAR`・`LINE_NEAR`。
+- 検査 `tools/test_stations.py`: どの向きの絵も画面で線の内側に画素を置かないこと。`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。
 - ゲームでの確かめは [道路の停留所](records/2026-11-26_road-stops.md)・[白線に重ならない並び](records/2026-11-26_stop-overlap.md)の記録。
 
-### pak256 の道路を作るときに見直す点
+### pak256 の道路との関係
 
-今の置き方は AMI の道路の形に合わせた物。pak256 専用の道路（[roadmap.md](roadmap.md) の「進め方」）を作るときは、次を見直す。
-
-- 白線・路肩・奥の縁の位置（`draw_stops.py` の `LINE_FAR`・`LINE_NEAR`・`FAR`・`BUS_FAR`・`NEAR`。検査 `tools/test_stations.py` は `LINE_*` を読む）を、新しい道路の形に合わせる。道路の幅を実物に近づけて路肩が広くなれば、歩道を広げ、待合を手前の側にも置けるか（画面で白線に重ならないか）を確かめる。
-- 道路の種類ごとに幅が違うなら、停留所は一番幅の広い道路に合わせる（1 つの停留所の絵はどの道路にも置かれる）。
-- 道路の絵の側で停留所の分の路肩・歩道を持たせるかを決める（停留所の絵は道路を描かない）。
-- 舗装がタイルの端まであるので、今の歩道は舗装の上に載る。道路の端に草地や歩道を残す形なら、設備をそこへ置ける。
+- 停留所の絵はどの道路にも置かれるので、線は幅の広い側（街の道路の縁石の外端）に合わせる（[#334](https://github.com/128-bit-net/pak256/issues/334)）。道路の寸法は [site/spec/road.md](../site/spec/road.md)。寸法を変えたら `LINE_FAR`・`LINE_NEAR` も直す。
 
 ### AMI の停留所の扱い・保存データへの影響
 
@@ -99,7 +94,7 @@ AMI の停留所は AMI の側で外した。経緯と、保存データを読�
 | `pak256_tram_stop` | `building` | `stop` | `tram_track` | 旅客（`enables_pax`。郵便・貨物は扱わない） | 路面電車の停留所 / Tram Stop |
 
 - 値: `level` 2（上の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。
-- 置き方の決まり（白線の外、架線の柱の所を空ける）は、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。柱の位置の値は AMI の `TRAM_CAT_POLE_U` 4.2・`CAT_POLE_S` 0.35（1 タイル 10）から出した a = 0.5・c = 0.08 で、`draw_stops.py` の `ROOFS` と `tools/test_stations.py` の `test_tram_stop_clear_of_catenary_pole` が読む。AMI の版を上げて柱の位置が動いたら、両方を直して撮り直す（[記録](records/2026-11-27_tram195.md)）。
+- 置き方の決まり（縁石の外、架線の柱の列を空ける）は、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。柱の位置は `infra/tram/dims.json` の `tram_catenary.pole_u` と `pak256_tram_catenary` の `way.json` の `pole_shift` から出した a ≒ 0.064・c ≒ 0.144 で、`tools/test_stations.py` の `test_tram_stop_clear_of_catenary_pole` が読む。柱の位置を変えたら、検査と絵を直して撮り直す（以前の AMI の柱の値は[記録](records/2026-11-27_tram195.md)）。
 - ゲームでの確かめは [記録](records/2026-11-26_tram.md)。
 
 # 道路の車庫（AMI の物）

@@ -6,12 +6,12 @@
     python -X utf8 tools/vehicle_check/wood_run.py --env <検証環境> --port 47940 --out <撮った絵の場所> [--wait-full] [--table-production]
 
 - 8 方向と曲がりの絵（記録の course）は run.py で撮る: run.py --save flat_512_left_v64 --drive right --vehicle pak256_log_truck
-  （pak256_furniture_truck）--way ami_road_local（--env・--out・--port も要る）。
+  （pak256_furniture_truck）--way pak256_road_city（--env・--out・--port も要る）。
 - --wait-full は、荷役所で満載を待たせる（#248 で後ろの車両の道がふさがった。それが今の車両で起きるかを見る）。
 - --table-production は、産業の生産量を固定せず、表（objects/industry/wood_chain/*.yaml）の値のまま動かす。
 
 右側通行への切り替えと、マウスの升の印の撮り直しは tools/game.py が行う（既定は --drive right。記録に写さない。docs/game-check.md）。
-pak は build/pak/（先に tools/build.py）。--pak で配布の zip を展開した pak256/ を使える（zip そのものは渡せない）。
+pak は build/pak/（先に tools/build.py）。配布の zip には pak256 の道と車庫がまだ無いので、zip を --pak に指定すると止まる（#335 まで）。
 """
 import argparse
 import os
@@ -79,9 +79,9 @@ def place(g, args, ox, fact, roads, stops):
         if a[0] == b[0] == HILL[0][0] and a[1] < b[1]:
             # 丘をまたぐ道は 1 タイルずつ敷く（長く敷くと、本体が丘をよける経路を選ぶ。#46 の線路と同じ）
             for y in range(a[1], b[1]):
-                code.append(f's+=command_x(tool_build_way).work(pl, {at(ox + a[0], OY + y)}, {at(ox + a[0], OY + y + 1)}, "ami_road_local")+" ";')
+                code.append(f's+=command_x(tool_build_way).work(pl, {at(ox + a[0], OY + y)}, {at(ox + a[0], OY + y + 1)}, "pak256_road_city")+" ";')
         else:
-            code.append(f's+=command_x(tool_build_way).work(pl, {at(ox + a[0], OY + a[1])}, {at(ox + b[0], OY + b[1])}, "ami_road_local")+" ";')
+            code.append(f's+=command_x(tool_build_way).work(pl, {at(ox + a[0], OY + a[1])}, {at(ox + b[0], OY + b[1])}, "pak256_road_city")+" ";')
     for name, x, y, *_ in fact:
         # 既定は生産量を 50 に固定。--table-production は、各産業の表の productivity の値を渡す
         prod = TABLE_PRODUCTIVITY[name] if args.table_production else 50
@@ -99,8 +99,8 @@ def trucks(g, args, ox, fact):
     wait = "100" if args.wait_full else "0"
     code = ['local pl=player_x(0); local s="";',
             'local desc=null; foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) '
-            'if (d.get_waytype()==wt_road) { desc=d; break; }',
-            f'command_x(tool_build_way).work(pl, {at(dx, dy - 1)}, {at(dx, dy)}, "ami_road_local");',
+            'if (d.get_name()=="pak256_road_depot") { desc=d; break; }',
+            f'command_x(tool_build_way).work(pl, {at(dx, dy - 1)}, {at(dx, dy)}, "pak256_road_city");',
             f's+=command_x.build_depot(pl, {at(dx, dy)}, desc)+" ";',
             f'local depot=depot_x({dx}, {dy}, 0);']
     legs = ((LOG, 0, 1), (LOG, 1, 2), (FURN, 2, 3))

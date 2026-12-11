@@ -1,8 +1,8 @@
 // 船と港の確かめ（docs/vehicles.md の「船」・#154）。MIT License。
 // tools/game.py を開いたまま、`--send-file tools/vehicle_check/ship.nut` で流す（flat_512_left_v64）。
 // flat_512_left_v64（平らな地図）の温帯の所に、深さ 1 段の海（x 40〜59, y 80〜92）を掘り、坂の岸に桟橋、平らな岸に岸壁、
-// 陸の運河（ami_canal。y=104）に船着き場 2 つを置く。旅客船は桟橋と岸壁の間、貨物船は炭鉱の脇の桟橋から発電所の脇の岸壁へ石炭を、
-// 運河では旅客船が 2 つの船着き場の間を往復する。車庫は ami_canal_depot（海につながる運河と陸の運河の行き止まり）。
+// 陸の運河（pak256_canal。y=104）に船着き場 2 つを置く。旅客船は桟橋と岸壁の間、貨物船は炭鉱の脇の桟橋から発電所の脇の岸壁へ石炭を、
+// 運河では旅客船が 2 つの船着き場の間を往復する。車庫は pak256_canal_depot（海につながる運河と陸の運河の行き止まり）。
 // 地形・産業・街は公共のプレーヤー、港と船は player_x(0) で置く。街の建物が停留所の届く範囲に無いと旅客が乗らないので、住宅を脇に置く。
 local pu = player_x(1), pl = player_x(0);
 local s = "";
@@ -26,16 +26,16 @@ r("quay", command_x(tool_build_station).work(pl, coord3d(49, 93, -1), "pak256_qu
 
 // 車庫: 海につながる短い運河（南の岸）の行き止まり。水の升に直に置くなら岸に接した升（四方が水の升は本体が断る）
 local depot_desc = null;
-foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "ami_canal_depot") depot_desc = d;
-if (depot_desc == null) return s + "no ami_canal_depot";
-r("sea_canal", command_x(tool_build_way).work(pl, coord3d(55, 92, -1), coord3d(55, 94, -1), "ami_canal"));
+foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "pak256_canal_depot") depot_desc = d;
+if (depot_desc == null) return s + "no pak256_canal_depot";
+r("sea_canal", command_x(tool_build_way).work(pl, coord3d(55, 92, -1), coord3d(55, 94, -1), "pak256_canal"));
 r("sea_depot", command_x.build_depot(pl, coord3d(55, 94, -1), depot_desc));
 
 // 運河: 東西の直線、両端の近くに船着き場、中ほどの南の脇に車庫
-r("canal", command_x(tool_build_way).work(pl, coord3d(70, 104, 0), coord3d(100, 104, 0), "ami_canal"));
+r("canal", command_x(tool_build_way).work(pl, coord3d(70, 104, 0), coord3d(100, 104, 0), "pak256_canal"));
 foreach (x in [74, 96]) for (local i = 0; i < 2; i++)
   r("wharf" + (x + i), command_x(tool_build_station).work(pl, coord3d(x + i, 104, 0), "pak256_canal_wharf"));
-r("canal_branch", command_x(tool_build_way).work(pl, coord3d(85, 104, 0), coord3d(85, 105, 0), "ami_canal"));
+r("canal_branch", command_x(tool_build_way).work(pl, coord3d(85, 104, 0), coord3d(85, 105, 0), "pak256_canal"));
 r("canal_depot", command_x.build_depot(pl, coord3d(85, 105, 0), depot_desc));
 
 // 船

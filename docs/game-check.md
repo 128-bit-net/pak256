@@ -31,11 +31,12 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 ## pak の場所を指定する（`--pak`、#170）
 
-`--pak <フォルダ>` を付けると、`build/pak/` の代わりに、そのフォルダの直下の `*.pak` を入れる。省くと `build/pak/`。
+`--pak <フォルダ>` を付けると、`build/pak/` の代わりに、そのフォルダの直下の `*.pak` を入れる。省くと `build/pak/` と、`build/pak_infra/` の自前の道。
+
+**配布の zip には、自前の道・車庫（`pak_infra`）がまだ入っていない**（AMI の同梱をやめる [#335](https://github.com/128-bit-net/pak256/issues/335) まで）。`tools/vehicle_check/` の道を敷く道具は pak256 の道と車庫の名前を使うので、zip を `--pak` で指定すると、道や車庫が見つからず場面を作れない。
 
 ```
 python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --pak <展開した所>/pak256 --capture <撮る PNG>
-python -X utf8 tools/vehicle_check/rail_run.py --env <検証環境> --save flat_512_left_v64 --port 47880 --out work/rail --pak <展開した所>/pak256
 ```
 
 - **フォルダに `config/` があるとき**（配布の zip を展開した `pak256/`）は、`config/`・`text/`・`sound/`・`demo.sve` もそのフォルダの物を使う。リポジトリの物は混ぜない。
@@ -102,7 +103,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 | 道路の way | `No road found at all!` |
 | 線路の種類の way | `schiene_t::schiene_t() - No rail way available!` |
 
-`tools/build.py --no-ami` で組む pak には、どちらの way も無い。このどちらかの文で止まったときは、`game.py` がエラーの文の後に直し方の案内を足す（[#379](https://github.com/128-bit-net/pak256/issues/379)）。AMI の 256 版の `ami_road.pak` と `ami_rail.pak` を `--extra-pak` で足すと読める。道路の way が 1 つだけのときは、`ami_rail.pak` を足すと読めた（AMI の `ami_road_local` を抜き出して確かめた。手元で組んだ道路では試していない）。2 つは次のように取り出す。
+`game.py` は `--pak` を付けないとき、`build/pak_infra/` の自前の道（`tools/build.py` が組む）も足して読む（#334）。以下は、それが無いときの話。`tools/build.py --no-ami` で組む `build/pak/` には、どちらの way も無い。このどちらかの文で止まったときは、`game.py` がエラーの文の後に直し方の案内を足す（[#379](https://github.com/128-bit-net/pak256/issues/379)）。AMI の 256 版の `ami_road.pak` と `ami_rail.pak` を `--extra-pak` で足すと読める。道路の way が 1 つだけのときは、`ami_rail.pak` を足すと読めた（AMI の `ami_road_local` を抜き出して確かめた。手元で組んだ道路では試していない）。2 つは次のように取り出す。
 
 ```
 python -X utf8 tools/fetch_ami.py work/ami
@@ -283,7 +284,7 @@ with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as
 
 坑口・踏切・駅など、車両が特定の位置にいる絵を撮る手順。#404 で、動く列車を追って撮ったら 5 回やり直して 50 分以上かかった（位置が升の単位でしか読めず、一時停止が戻らなかった）。**動く車両を待ち伏せせず、駅に止めて動かさない**。下の手順で、起動から撮影まで約 2 分（2026-12-09、#412、OTRP v64、`flat_512_left_v64`、`addon_check`）。
 
-手順（リポジトリの直下から。`<環境>` は検証環境（`--env`）。ポート 47900 は例で、割り当てられた範囲の中の値にする。範囲の外なら起動の行にだけ `--port-range` を足す）。**座標は `OX=100`・`OY=100`（`portal_train.nut` の既定）の値**で、`OX` を替えたら、東の口は `OX+15`、駅は `OX+16`、西の口は `OX+9` に読み替える。ここで使う線路とトンネルは **AMI の物**（`ami_rail_ballast`・`ami_rail_ballast_tunnel`。AMI が入った `build/pak/` が前提）。pak256 の自前の坑口（`pak256_rail_tunnel`、`way=pak256_rail`）を撮るなら、`.nut` の `WAY`・`TUN` を替える（その組み合わせは流して確かめていない）:
+手順（リポジトリの直下から。`<環境>` は検証環境（`--env`）。ポート 47900 は例で、割り当てられた範囲の中の値にする。範囲の外なら起動の行にだけ `--port-range` を足す）。**座標は `OX=100`・`OY=100`（`portal_train.nut` の既定）の値**で、`OX` を替えたら、東の口は `OX+15`、駅は `OX+16`、西の口は `OX+9` に読み替える。ここで使う線路とトンネルは **pak256 の物**（`pak256_rail`・`pak256_rail_tunnel`。`game.py` が `build/pak_infra/` を足して読む。#334）。上の時間と確かめた結果は、AMI の線路（`ami_rail_ballast`）で流した時のもの:
 
 ```
 python -X utf8 tools/game.py --env <環境> --save flat_512_left_v64 --port 47900 --interactive   # 背景で。手元では約 20 秒で「待っている」
@@ -317,7 +318,7 @@ from game import Game
 with Game(env, "flat_512_left_v64", 47880) as g:
     g.sq("return 1")                       # Squirrel（戻り値の文字列）
     g.sq_file("course.nut", head="OX <- 40;\n")
-    g.road(40, 40, 48, 40, "ami_road_local")   # 道路を敷く（command_x(tool_build_way)）
+    g.road(40, 40, 48, 40)                     # 道路を敷く（command_x(tool_build_way)。既定は pak256_road_city）
     sx, sy = g.jump(44, 40, zoom=0)            # 飛んで、タイルの中心が来る画面の座標を返す（下の「画面の中心」）
     g.city_road(40, 42, 48, 42)                # 歩道つきの街の道路（公共のプレーヤー）
     g.sq("return 1", player_nr=1)              # 公共のプレーヤーで流す

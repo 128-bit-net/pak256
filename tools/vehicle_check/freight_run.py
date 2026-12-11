@@ -11,7 +11,7 @@
 - mail: 街 2 つの間を、機関車 + 郵便車 + 付随車が往復する。駅は旅客の駅（郵便も扱う）。
 
 右側通行への切り替えと、マウスの升の印の撮り直しは tools/game.py が行う（既定は --drive right。記録に写さない。docs/game-check.md）。
-pak は build/pak/（先に tools/build.py）。--pak で配布の zip を展開した pak256/ を使える（zip そのものは渡せない）。
+pak は build/pak/（先に tools/build.py）。配布の zip には pak256 の道と車庫がまだ無いので、zip を --pak に指定すると止まる（#335 まで）。
 """
 import argparse
 import os
@@ -26,7 +26,7 @@ import convoy_stats  # noqa: E402
 SAVE = "flat_512_left_v64"
 LOCO, MAIL, COAL, LOG = "pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon"
 TRAILER = "pak256_railcar_trailer"
-WAY = "ami_rail_ballast"
+WAY = "pak256_rail"
 PAX, FREIGHT = "pak256_train_station", "pak256_freight_station"
 SCENES = ("side", "lines", "mail")
 # lines の線路: (名前, 西の端 x, y, 積む産業と一辺, 降ろす産業と一辺, 編成, 積む駅での待ち)
@@ -64,7 +64,7 @@ def build_consist(depot_expr, names, sched):
 def depot_code(dx, y):
     return (f'command_x(tool_build_way).work(pl, {at(dx, y + 1)}, {at(dx, y)}, "{WAY}"); '
             'local d = null; foreach (x in building_desc_x.get_building_list(building_desc_x.depot)) '
-            'if (x.get_waytype() == wt_rail && x.get_name() == "ami_rail_depot") d = x; '
+            'if (x.get_waytype() == wt_rail && x.get_name() == "pak256_rail_depot") d = x; '
             f's += command_x.build_depot(pl, {at(dx, y + 1)}, d) + " ";')
 
 
