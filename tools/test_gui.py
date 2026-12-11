@@ -56,6 +56,19 @@ class GuiTest(unittest.TestCase):
         missing = [f"{o}.{n}" for o, names in REQUIRED.items() for n in names if (o, n) not in found]
         self.assertEqual(missing, [])
 
+    def test_slope_tool_icons(self):
+        """坂の道具のアイコンの形と文字が、menuconf.tab の坂の番号と合う（#479）。"""
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
+            rows = re.findall(r"^toolbar\[2\]\[\d+\]=general_tool\[4\],(\d+),,(\d+)", f.read(), re.M)
+        slopes = {int(icon): int(code) for icon, code in rows if int(icon) not in (14, 15)}
+        self.assertEqual(sorted(slopes), [10, 11, 12, 13, 40, 41, 42, 43])
+        for icon, code in slopes.items():
+            sw, se, ne, nw = (code % 3, code // 3 % 3, code // 9 % 3, code // 27)
+            # 下る向き = 2 つの角がどちらも低い辺
+            low = [d for d, pair in {"N": (nw, ne), "S": (sw, se), "E": (se, ne), "W": (sw, nw)}.items() if pair == (0, 0)]
+            self.assertEqual(draw_gui.gui_icons.ICONS[("bar", icon)].slope, (code, low[0]), f"bar {icon}")
+            self.assertEqual(len(low), 1, f"坂 {code}")
+
     def test_sidewalk_numbers(self):
         """Sidewalk は本体（boden.cc）の引き方の並び: 道の乗る坂の番号に夏、+1 に同じ形の雪、+2（雪線のすぐ下）は空き（#136）。"""
         # 坂の符号（sw + 3*se + 9*ne + 27*nw）→ 本体の imageid（slopetable。複段は + 12）
