@@ -1,6 +1,8 @@
 {
   "kind": "elevated",
   "base": "ami_rail_ballast_elev_single",
+  "pier": {"base": "ami_pier_rail", "offset": 5.0},
+  "pier_box": [2.4, 1.6],
   "drop": 4,
   "profile": {
     "bed_fills": {},

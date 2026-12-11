@@ -16,8 +16,7 @@
     "canal": [[0, 170, 190], [0, 96, 112]]
   },
   "symbols": {
-    "depot": ["....##....", "..######..", "##########", "#........#", "#.######.#", "#.#....#.#", "#.#....#.#", "#.#....#.#", "###....###"],
-    "pier": ["#########", "#########", "...###...", "...###...", "...###...", "...###...", "...###...", "..#####..", ".#######."]
+    "depot": ["....##....", "..######..", "##########", "#........#", "#.######.#", "#.#....#.#", "#.#....#.#", "#.#....#.#", "###....###"]
   },
   "corners": [
     {"match": "*", "tl": "{speed}", "plate": "{speed}"},
@@ -30,8 +29,6 @@
     {"match": "pak256_rail_catenary", "under": "pak256_rail"},
     {"match": "pak256_tram_catenary", "under": "pak256_tram_track"},
     {"dat": {"obj": "way", "system_type": "1"}, "bl": "@elev"},
-    {"dat": {"obj": "way"}, "match": "*_rail_pier", "color": "rail", "tl": "@pier", "bl": "@elev", "plate": "@pier"},
-    {"dat": {"obj": "way"}, "match": "*_road_pier", "color": "road", "tl": "@pier", "bl": "@elev", "plate": "@pier"},
     {"dat": {"obj": "bridge"}, "bl": "@bridge"},
     {"dat": {"obj": "tunnel"}, "bl": "@tunnel"},
     {"dat": {"obj": "building", "type": "depot"}, "tl": "@depot", "plate": "@depot"}

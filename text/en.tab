@@ -51,8 +51,6 @@ pak256_rail
 Railway Track
 pak256_rail_elev
 Elevated Railway
-pak256_rail_pier
-Elevated Railway Pillar
 pak256_rail_bridge
 Railway Bridge
 pak256_rail_tunnel
@@ -85,8 +83,6 @@ pak256_road_inter
 Intercity Road
 pak256_road_elev
 Elevated Road
-pak256_road_pier
-Elevated Road Pillar
 pak256_road_bridge
 Road Bridge
 pak256_road_tunnel

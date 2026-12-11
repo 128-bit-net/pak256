@@ -4,8 +4,8 @@
 
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
-描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・pier・depot・canal・monorail・monorail_elevated・monorail_tunnel・
-road_elevated・road_bridge・road_tunnel・road_pier・tram・tram_catenary・catenary・crossing・canal_crossing）。
+描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・depot・canal・monorail・monorail_elevated・monorail_tunnel・
+road_elevated・road_bridge・road_tunnel・tram・tram_catenary・catenary・crossing・canal_crossing）。
 way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
@@ -548,6 +548,29 @@ def narrow_diag_pier_cap():
     return check
 
 
+def pier_sheets(name):
+    """高架の道に描き込む橋脚（pak256 #480）の絵を 2 枚描く関数。AMI の橋脚の way のシートで、<name>_pier が梁の付いた中央の柱
+    （曲がり・分岐・斜め・行き止まりに使う）、<name>_legs が梁の無い柱（直線と坂で床の端寄りに 2 本にする）。
+    重ねるのは ami_way.py の compose_piers。柱の太さは way.json の pier_box の横切る向き、沿う向きは寸法のキー pier.along。
+    道路は AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置と持ち分、線路はレールを下げた高架の床と同じ基準面。"""
+    across = SPEC["pier_box"][0] / UNIT_M
+    road = SPEC["kind"] == "road_elevated"
+    kwargs = (dict(anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE, style="road",
+                   mat_skin=render.ROAD_MAT_SKIN) if road else dict(mat_skin=render.TRACK_PIER_SKIN))
+    datums = R.FLAT if road else lowered()
+    check = (lambda: None) if road else narrow_diag_pier_cap()
+    scope = R.pier_sheet.__globals__["_pier_sheet"].__globals__
+
+    def draw():
+        R.pier_sheet(name + "_pier", datums, label="P", across=across, **kwargs)
+        check()
+        cap, scope["_pier_cap"] = scope["_pier_cap"], lambda *args: None
+        R.pier_sheet(name + "_legs", datums, label="P", across=across, **kwargs)
+        scope["_pier_cap"] = cap
+
+    return draw
+
+
 def shift_rail_poles():
     """差し替え: 線路の架線の柱（AMI の _mast_spots）の位置を決める関数。AMI は直線の柱をタイルの中ほどに立てるので、
     踏切のタイルで道路の中に立つ。直線の絵は 1 つで踏切を見分けられないので、どの直線でも way.json の pole_shift（m）だけ
@@ -864,7 +887,8 @@ def target(name):
         # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、deck_curb の snow_base が歩道の色にする（桁は青いまま）
         road_profile(name, front_row=4)
         check = deck_curb() if SPEC.get("deck_curb") else None
-        return lambda: (R.road_sheet(name), check and check())
+        piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
+        return lambda: (R.road_sheet(name), check and check(), piers())
     if kind == "road_tunnel":
         profile = road_profile(name)
         check = tunnel_snow()
@@ -872,24 +896,15 @@ def target(name):
         inside = tunnel_inside(road=True)
         return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check(), walls(),
                         inside())
-    if kind == "road_pier":
-        # AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置・持ち分で、柱の太さだけ替える
-        across = SPEC["pier_box"][0]
-        return lambda: R.pier_sheet(name, R.FLAT, label="P", across=across / UNIT_M, anchor=R.ROAD_CY, cy=R.ROAD_CY,
-                                    top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE, style="road",
-                                    mat_skin=render.ROAD_MAT_SKIN)
     if kind in ("track", "elevated", "bridge"):
         profile = track_profile(name, **({} if kind == "track" else {"front_row": 4}))
         # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない
         check = (lambda: None) if kind == "bridge" else lower_buffers(profile)
-        return lambda: (R.track_sheet(name), check())
+        piers = pier_sheets(name) if kind == "elevated" else lambda: None
+        return lambda: (R.track_sheet(name), check(), piers())
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
         return tunnel(name, profile)
-    if kind == "pier":
-        across = SPEC["pier_box"][0]  # 沿う向きの長さは寸法のキー pier.along
-        check = narrow_diag_pier_cap()
-        return lambda: (R.pier_sheet(name, lowered(), label="P", across=across / UNIT_M, mat_skin=render.TRACK_PIER_SKIN), check())
     if kind == "canal":
         check = canal_bank()
         if SPEC.get("weathering"):
