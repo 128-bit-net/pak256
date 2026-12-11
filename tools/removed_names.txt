@@ -233,3 +233,5 @@ way-object ami_wall_sidewalk_back_pole # AMI の同梱をやめた。リニア�
 way-object ami_wall_sidewalk_front # AMI の同梱をやめた。リニア・狭軌・景観の物は自前に作らない（判断 67、#335）
 way-object ami_wall_sidewalk_front_pole # AMI の同梱をやめた。リニア・狭軌・景観の物は自前に作らない（判断 67、#335）
 way-object ami_wall_sidewalk_single # AMI の同梱をやめた。リニア・狭軌・景観の物は自前に作らない（判断 67、#335）
+way pak256_rail_pier # 橋脚は高架の道の絵に描き込んだので、別置きの物を外した（判断 284、#480）
+way pak256_road_pier # 橋脚は高架の道の絵に描き込んだので、別置きの物を外した（判断 284、#480）

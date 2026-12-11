@@ -232,3 +232,38 @@ def crossing_trim_range(shift, half, near):
     """踏切の踏板を切る範囲 (下限, 上限)。中心 shift（レールの下げの分の手前へのずれ）から半幅 half で、
     手前の端だけを near（道路の絵の下げの分。符号が手前の向き）伸ばす。奥の端は動かさない（pak256 #467）。"""
     return shift - half + min(near, 0.0), shift + half + max(near, 0.0)
+
+
+# 高架の道の絵に描き込む橋脚（pak256 #480）。柱は地面から 2 段下がる（256px のタイルの 64px）
+PIER_DROP = 64
+TILE_M = 26.4  # タイル 1 辺（m。画面の横 256px・縦 128px の菱形）
+PIER_REF = re.compile(r"^((?:image|imageup2?|diagonal)\[[^\]]+\])\[\d\]=\S+?\.(\d+)\.(\d+)(?:,|$)", re.M)
+# 直線と坂の絵のキーと、線の向き。この向きの絵だけ、柱を床の端寄りの 2 本にする
+PIER_AXES = {"ns": ("image[ns]", "imageup[3]", "imageup[12]", "imageup2[3]", "imageup2[12]"),
+             "ew": ("image[ew]", "imageup[6]", "imageup[9]", "imageup2[6]", "imageup2[9]")}
+
+
+def pier_plan(deck_text, pier_text):
+    """高架の道の dat と橋脚の dat（AMI の並び）から、{道のセル: (橋脚のセル, 線の向き "ns"・"ew"・None)} を作る。
+    同じ絵のキーの橋脚を重ねる。1 つの道のセルに違う橋脚が当たる・橋脚の dat にキーが無いときは ValueError。"""
+    def cells(text):
+        return [(key, (int(row), int(col))) for key, row, col in PIER_REF.findall(text.replace("\r", ""))]
+
+    piers = dict(cells(pier_text))
+    axes = {key: axis for axis, keys in PIER_AXES.items() for key in keys}
+    plan = {}
+    for key, cell in cells(deck_text):
+        if key not in piers:
+            raise ValueError(f"橋脚の dat に {key} が無い")
+        got = (piers[key], axes.get(key))
+        if plan.setdefault(cell, got) != got:
+            raise ValueError(f"道の絵のセル {cell} に違う橋脚が当たる（{key}）")
+    if not plan:
+        raise ValueError("高架の道の dat に絵が無い")
+    return plan
+
+
+def leg_shifts(axis, offset_m):
+    """線の向き axis の直線で、中心の柱の絵を道の中心から offset_m 離した 2 本にするときの画面のずれ（px）。奥、手前の順。"""
+    x = -128 if axis == "ew" else 128
+    return [(round(side * x * offset_m / TILE_M), round(side * 64 * offset_m / TILE_M)) for side in (-1, 1)]

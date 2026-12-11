@@ -1,6 +1,8 @@
 {
   "kind": "road_elevated",
   "base": "ami_road_trunk_elev_single",
+  "pier": {"base": "ami_pier_road", "offset": 10.5},
+  "pier_box": [3.2, 2.0],
   "profile": {
     "open_tee": true,
     "bake_walls": true,
