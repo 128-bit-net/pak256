@@ -126,6 +126,22 @@ class StationTest(unittest.TestCase):
                                 bad.append((x, y, round(c, 3)))
                     self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が道路に掛かる（{len(bad)} 画素）")
 
+    def test_rail_platform_spans_from_track_to_tile_edge(self):
+        """線路の駅のホームは c = 0.58（車体の脇）からタイルの端 c = 1.0 まで（#334）。ホームの上面（高さ 0.9m）の画素で見る。"""
+        from PIL import Image
+        for name in ("train_station", "freight_station"):
+            sheet = os.path.join(ROOT, "objects", "station", "rail_stops", name + ".png")
+            with Image.open(sheet) as im:
+                px = im.convert("RGB").load()
+            for col, axis in ((0, "NS"), (1, "EW")):
+                for c, want in ((0.55, False), (0.60, True), (0.98, True)):
+                    a = 0.09  # 屋根・倉庫・標識の無い、ホームの端の近く
+                    u, v = (c, a) if axis == "NS" else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - 0.9 * 5.94)
+                    painted = px[x, y] != (231, 255, 255)  # ホームは後ろの絵（0 行）。前の絵の屋根は画面で重なるので見ない
+                    self.assertEqual(painted, want, f"{sheet}: {axis} c={c}")
+
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。
 

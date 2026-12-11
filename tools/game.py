@@ -248,7 +248,7 @@ def pak_dir_sources(pak_dir, root=ROOT):
 
 def add_pak_argument(ap):
     """ゲームを起動する道具に共通の --pak（Game(pak_dir=…) に渡す）。"""
-    ap.add_argument("--pak", help="入れる pak のフォルダ（直下の *.pak。省くと build/pak/）。配布の zip を展開した pak256/ なら、"
+    ap.add_argument("--pak", help="入れる pak のフォルダ（直下の *.pak。省くと build/pak/ と build/pak_infra/）。配布の zip を展開した pak256/ なら、"
                                   "その config/・text/・demo.sve を使う")
 
 

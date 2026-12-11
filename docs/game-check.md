@@ -33,7 +33,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 `--pak <フォルダ>` を付けると、`build/pak/` の代わりに、そのフォルダの直下の `*.pak` を入れる。省くと `build/pak/` と、`build/pak_infra/` の自前の道。
 
-**配布の zip には、自前の道・車庫（`pak_infra`）がまだ入っていない**（AMI の同梱をやめる [#335](https://github.com/128-bit-net/pak256/issues/335) まで）。`tools/vehicle_check/` の道を敷く道具は pak256 の道と車庫の名前を使うので、zip を `--pak` で指定すると止まる。
+**配布の zip には、自前の道・車庫（`pak_infra`）がまだ入っていない**（AMI の同梱をやめる [#335](https://github.com/128-bit-net/pak256/issues/335) まで）。`tools/vehicle_check/` の道を敷く道具は pak256 の道と車庫の名前を使うので、zip を `--pak` で指定すると、道や車庫が見つからず場面を作れない。
 
 ```
 python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --pak <展開した所>/pak256 --capture <撮る PNG>
