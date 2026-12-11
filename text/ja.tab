@@ -49,6 +49,10 @@ pak256_furniture_store
 家具店
 pak256_rail
 線路
+pak256_legacy_narrow
+狭軌の線路（前の版の読み替え用）
+pak256_legacy_maglev
+リニアの軌道（前の版の読み替え用）
 pak256_rail_elev
 高架線路
 pak256_rail_pier

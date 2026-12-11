@@ -49,6 +49,10 @@ pak256_furniture_store
 Furniture Store
 pak256_rail
 Railway Track
+pak256_legacy_narrow
+Narrow Gauge Track (for old saves)
+pak256_legacy_maglev
+Maglev Track (for old saves)
 pak256_rail_elev
 Elevated Railway
 pak256_rail_pier
