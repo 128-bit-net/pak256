@@ -1,7 +1,7 @@
 """モノレールの駅の絵と表を書き出す（docs/stations.md の「モノレールの駅」・#156）。MIT License。絵は簡単な物（箱を数式で描いた物）。
 
 向きの絵・シートの並び・道具の絵・表の形は、線路の駅の道具（objects/station/rail_stops/draw_stops.py）を読んで使う。
-違うのは、ホームを跨座式の車両の床の高さ（地面から 2.4m）に、柱の上の台として置くこと。ホームは車両より手前にあるので、前の絵に描く。
+違うのは、ホームを跨座式の車両の床の高さ（地面から 2.4m）に、柱の上の台として置くこと。手前の向き（0〜7）のホームは車両より手前にあるので前の絵に描き、奥の向き（8〜15）は全部を後ろの絵に描く（線路の駅の道具の cell）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/station/monorail_stops/draw_stops.py
@@ -52,11 +52,11 @@ def station_front_deck(cv, axis, s, n):
         rs.box_a_c(cv, axis, 0.95, 1.0, NEAR[0], NEAR[1], z0, PLATFORM_Z + 0.2, rs.KERB, rs.KERB)
     c0, c1 = 0.76, 0.92
     top = PLATFORM_Z + 2.7
+    rs.box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, PLATFORM_Z, PLATFORM_Z + 3.2, rs.POST, rs.SIGN)
     for a in (0.2, 0.8):
         for c in (c0, c1 - 0.02):
             rs.box_a_c(cv, axis, a - 0.01, a + 0.01, c, c + 0.02, PLATFORM_Z, top, rs.POST, rs.POST)
     rs.box_a_c(cv, axis, 0.12, 0.88, c0 - 0.02, c1 + 0.02, top, top + 0.3, ROOF, ROOF)
-    rs.box_a_c(cv, axis, 0.04, 0.045, c1 - 0.02, c1 - 0.015, PLATFORM_Z, PLATFORM_Z + 3.2, rs.POST, rs.SIGN)
 
 
 # 高架の駅（#424）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮く。そこで、ホームの四隅に脚を立て、タイルの両端の門

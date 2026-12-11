@@ -382,10 +382,11 @@ def ground_frame(img, d, i, cols, label):
 
 
 def station_layouts():
-    """線路の駅のシート（objects/station/rail_stops/train_station.png）の 8 通りの向き。"""
+    """線路の駅のシート（objects/station/rail_stops/train_station.png）の 16 通りの向き。8〜15（奥のホーム）は、絵が全部後ろ（0 行）にある。"""
     path = os.path.join(ROOT, "objects", "station", "rail_stops", "train_station.png")
     labels = ("0: NS 中ほど", "1: EW 中ほど", "2: NS 南端", "3: EW 東端", "4: NS 北端", "5: EW 西端", "6: NS 両端", "7: EW 両端")
-    img = Image.new("RGB", (256 * 4, 220 * 2), BG)
+    labels += tuple("%d: %s（奥）" % (i + 8, s.split(": ")[1]) for i, s in enumerate(labels))
+    img = Image.new("RGB", (256 * 4, 220 * 4), BG)
     d = ImageDraw.Draw(img)
     for i, label in enumerate(labels):
         ox, top = ground_frame(img, d, i, 4, label)
