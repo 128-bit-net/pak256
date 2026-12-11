@@ -35,7 +35,7 @@ AMI の道と自前の道に同じ絵を重ねた見本（シートのセルを�
 
 ## ゲームでの確かめ
 
-OTRP、`flat_512_left_v64`（右側通行に切り替え）、`addon_check`。自前の道で、`tram_run.py`（路面軌道・架線・停留所・車庫・1 編成）、`signal.nut`（線路・駅・信号・車庫・編成）、`road_stop_bus.nut`（道路・バス停・車庫・バスと郵便のトラック）が最後まで通った。
+OTRP、`flat_512_left_v64`（右側通行に切り替え）、`addon_check`。自前の道で、`tram_run.py`（路面軌道・架線・停留所・車庫・1 編成）、`signal.nut`（線路・駅・信号・車庫・編成）、`road_stop_bus.nut`（道路・バス停・車庫・バスと郵便のトラック）が最後まで通った。続けて `rail_run.py`（自前の線路と、`--way ami_rail_ballast`）・`freight_run.py --scene side`・`run.py`（`pak256_sample_bus`）・`wood_run.py`・`rail_curve_run.py`・`monorail_run.py`・`sound_run.py --scene ship --check`・`ship.nut`・`portal_train.nut`・`road_stop_coal.nut` も最後まで通った（2026-12-11）。
 
 | 路面電車の停留所 | 鉄道の駅 |
 |---|---|
@@ -67,4 +67,4 @@ OTRP、`flat_512_left_v64`（右側通行に切り替え）、`addon_check`。�
 - 同梱の AMI の路面軌道の架線（約 48px）の下では、集電装置（36px）が線に届かない。#335 で AMI の同梱をやめるまで続く。
 - 道路の規格の記録が「#334 で決める」とした追い越しの位置（`overtaking_base_offset`）の試しは、道が片側 1 車線になった（#381）ので不要と考えた。試していない。
 - 駅のホームは線路の手前側だけにある。線路の奥側に置いた駅舎とは接しない。
-- ほかの道具（`rail_run.py`・`monorail_run.py`・`river_run.py`・`wood_run.py` など）は、道の名前を替えたが、ゲームでは流していない。
+- `river_ship.nut` は、車庫の名前を替えたが流していない（川を引くために地図を拡大する窓の操作が要る）。`freight_run.py` の `--scene lines`・`mail` も流していない（`side` は流した）。
