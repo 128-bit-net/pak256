@@ -45,8 +45,15 @@ OTRP、`flat_512_left_v64`（右側通行に切り替え）、`addon_check`。�
 |---|---|
 | ![信号](2026-12-11_align-own-ways-screens/ingame_signal.png) | ![バス停](2026-12-11_align-own-ways-screens/ingame_bus.png) |
 
+## AMI の架線の下の見え方
+
+#335 まで配布の zip の架線は AMI の物なので、AMI の路面軌道と架線の上にも停留所を置いて撮った。AMI の柱は 2 つの屋根の間に立ち、標識はそのすぐ左に並ぶ。屋根と柱は重ならない。
+
+![AMI の架線の下の停留所（4 倍に拡大）](2026-12-11_align-own-ways-screens/ingame_tram_ami.png)
+
 ## 残ること
 
+- 配布の zip には自前の道・車庫が入らないので、`tools/vehicle_check/` の道を敷く道具は、#335 まで zip を `--pak` で指定して流せない（[game-check.md](../game-check.md)）。
 - 同梱の AMI の路面軌道の架線（約 48px）の下では、集電装置（36px）が線に届かない。#335 で AMI の同梱をやめるまで続く。
 - 道路の規格の記録が「#334 で決める」とした追い越しの位置（`overtaking_base_offset`）の試しは、道が片側 1 車線になった（#381）ので不要と考えた。試していない。
 - 駅のホームは線路の手前側だけにある。線路の奥側に置いた駅舎とは接しない。

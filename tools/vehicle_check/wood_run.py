@@ -99,7 +99,7 @@ def trucks(g, args, ox, fact):
     wait = "100" if args.wait_full else "0"
     code = ['local pl=player_x(0); local s="";',
             'local desc=null; foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) '
-            'if (d.get_waytype()==wt_road) { desc=d; break; }',
+            'if (d.get_name()=="pak256_road_depot") { desc=d; break; }',
             f'command_x(tool_build_way).work(pl, {at(dx, dy - 1)}, {at(dx, dy)}, "pak256_road_city");',
             f's+=command_x.build_depot(pl, {at(dx, dy)}, desc)+" ";',
             f'local depot=depot_x({dx}, {dy}, 0);']

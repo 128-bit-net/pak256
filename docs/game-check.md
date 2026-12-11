@@ -31,11 +31,12 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 ## pak の場所を指定する（`--pak`、#170）
 
-`--pak <フォルダ>` を付けると、`build/pak/` の代わりに、そのフォルダの直下の `*.pak` を入れる。省くと `build/pak/`。
+`--pak <フォルダ>` を付けると、`build/pak/` の代わりに、そのフォルダの直下の `*.pak` を入れる。省くと `build/pak/` と、`build/pak_infra/` の自前の道。
+
+**配布の zip には、自前の道・車庫（`pak_infra`）がまだ入っていない**（AMI の同梱をやめる [#335](https://github.com/128-bit-net/pak256/issues/335) まで）。`tools/vehicle_check/` の道を敷く道具は pak256 の道と車庫の名前を使うので、zip を `--pak` で指定すると止まる。
 
 ```
 python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --pak <展開した所>/pak256 --capture <撮る PNG>
-python -X utf8 tools/vehicle_check/rail_run.py --env <検証環境> --save flat_512_left_v64 --port 47880 --out work/rail --pak <展開した所>/pak256
 ```
 
 - **フォルダに `config/` があるとき**（配布の zip を展開した `pak256/`）は、`config/`・`text/`・`sound/`・`demo.sve` もそのフォルダの物を使う。リポジトリの物は混ぜない。
