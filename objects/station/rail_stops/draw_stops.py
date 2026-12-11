@@ -59,8 +59,9 @@ def platform(cv, axis, south_end, north_end, z, wall, roof, near):
 
 
 # ---- 駅（線路）: 線路の脇の高さ 0.9m のホームに、屋根つきの待合 ----
-# 線路はタイルの中央（c = 0.43〜0.57。道床の幅 約 3.4m）を通ると見て、近い側にホームを置く。
-RAIL_NEAR = (0.66, 0.98)
+# 線路はタイルの中央を通ると見て、近い側にホームを置く。線路側の端 0.58（中心から 2.1m。車体の半幅 1.95m との間は約 0.15m）。
+# 反対側はタイルの端まで伸ばし、隣に駅舎を置いたときにすき間ができないようにする（#334。判断 261・265）。
+RAIL_NEAR = (0.58, 1.0)
 ROOF_STATION = (60, 96, 140)
 PLATFORM_Z = 0.9
 
@@ -70,7 +71,7 @@ def station_back(cv, axis, s, n):
 
 
 def station_front(cv, axis, s, n):
-    c0, c1 = 0.78, 0.94
+    c0, c1 = 0.70, 0.86
     z0, z1 = PLATFORM_Z, PLATFORM_Z + 2.7
     for a in (0.2, 0.8):  # 柱 4 本
         for c in (c0, c1 - 0.02):
@@ -93,9 +94,9 @@ def freight_back(cv, axis, s, n):
 
 def freight_front(cv, axis, s, n):
     z0 = PLATFORM_Z
-    box_a_c(cv, axis, 0.14, 0.58, 0.78, 0.94, z0, z0 + 3.2, WAREHOUSE_WALL, WAREHOUSE_ROOF)  # 倉庫
-    box_a_c(cv, axis, 0.66, 0.84, 0.80, 0.92, z0, z0 + 1.0, CRATE_WALL, CRATE_ROOF)  # 荷（木箱）
-    box_a_c(cv, axis, 0.04, 0.045, 0.90, 0.905, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識
+    box_a_c(cv, axis, 0.14, 0.58, 0.70, 0.86, z0, z0 + 3.2, WAREHOUSE_WALL, WAREHOUSE_ROOF)  # 倉庫
+    box_a_c(cv, axis, 0.66, 0.84, 0.72, 0.84, z0, z0 + 1.0, CRATE_WALL, CRATE_ROOF)  # 荷（木箱）
+    box_a_c(cv, axis, 0.04, 0.045, 0.82, 0.825, z0, z0 + 3.2, POST, SIGN)  # 駅名の標識
 
 
 STOPS = {
