@@ -1,0 +1,52 @@
+# 線路の優先信号（色灯式）（docs/signals.md）。この表と PNG は draw_signal.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_rail_prioritysignal
+copyright: pak256.LongScale チーム
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青・2 = 黄。向きの順は n・s・w・e
+waytype: track
+is_prioritysignal: 1
+offset_left: 6
+intro_year: 1950
+cost: 1000
+maintenance: 1000
+icon: "> rail_prioritysignal.1.0"
+cursor: rail_prioritysignal.1.1
+image:
+  0: rail_prioritysignal.0.0
+  1: rail_prioritysignal.0.1
+  2: rail_prioritysignal.0.2
+  3: rail_prioritysignal.0.3
+  4: rail_prioritysignal.0.4
+  5: rail_prioritysignal.0.5
+  6: rail_prioritysignal.0.6
+  7: rail_prioritysignal.0.7
+  8: rail_prioritysignal.0.8
+  9: rail_prioritysignal.0.9
+  10: rail_prioritysignal.0.10
+  11: rail_prioritysignal.0.11
+diagonal:
+  0: rail_prioritysignal.2.0
+  1: rail_prioritysignal.2.1
+  2: rail_prioritysignal.2.2
+  3: rail_prioritysignal.2.3
+  4: rail_prioritysignal.2.4
+  5: rail_prioritysignal.2.5
+  6: rail_prioritysignal.2.6
+  7: rail_prioritysignal.2.7
+  8: rail_prioritysignal.3.0
+  9: rail_prioritysignal.3.1
+  10: rail_prioritysignal.3.2
+  11: rail_prioritysignal.3.3
+  12: rail_prioritysignal.3.4
+  13: rail_prioritysignal.3.5
+  14: rail_prioritysignal.3.6
+  15: rail_prioritysignal.3.7
+  16: rail_prioritysignal.4.0
+  17: rail_prioritysignal.4.1
+  18: rail_prioritysignal.4.2
+  19: rail_prioritysignal.4.3
+  20: rail_prioritysignal.4.4
+  21: rail_prioritysignal.4.5
+  22: rail_prioritysignal.4.6
+  23: rail_prioritysignal.4.7

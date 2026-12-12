@@ -38,6 +38,39 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 
 - 貨物（`value`・`speed_bonus`・`weight_per_unit`）・`speedbonus.tab`・`simuconf.tab`・産業の生産量・駅と停留所の `level`・信号と空港の道は、**pak128 の同じ物の値のまま**にする。pak128 と違う所は、理由を書いてある物（植林地の畑の分の生産量。[industry.md](industry.md)）を残し、写し漏れ（信号の `maintenance` など）は pak128 に合わせる。#349 で次のように決めた（[記録](records/2026-12-03_industry-station-values.md)）。家具店の入力が家具だけなのは、本と肥料の貨物が pak256 に無いため残す。駅・停留所・港の `level` は、1930 年に建てられる pak128 の同じ役の物のどれかと同じなら残し、どれとも違えば合わせる（港はタイルあたりの値でそろえ、pak128 に無い物は近い物に合わせる）。
 
+### 1.4 道・架線・車庫
+
+`infra/` の `way.json` の `cost`（建設費）と `maintenance`（維持費）は、**pak128 の同じ役の物の値を写す**（[#473](https://github.com/128-bit-net/pak256/issues/473)、2026-12-12、ユーザーの決定。判断 322）。同じ役は、同じ `waytype` の地上・橋・高架・トンネル・架線。
+
+- 手本の候補は、pak128 の Makefile が組むフォルダの dat だけ（`catenary_old/`・`src/` などの古い置き場は見ない）。
+- 手本は、pak256 の物の登場年に pak128 で走っている物。無ければ登場年が ±10 年の物。複数あれば、`topspeed` が pak256 の物にいちばん近い物。
+- **`topspeed` は写さない**（車両の値を出したときの道の速さを変えないため。1.2）。
+- 車庫は、pak128 の `simuconf.tab` の車庫の値（`cost_depot_rail` 8500・`cost_depot_road` 7000・`cost_depot_ship` 9000。路面電車とモノレールは線路の値）と、維持費 `maintenance_building` 1800。`simuconf.tab` の建設費はクレジットで、dat には 100 倍の 850000・700000・900000 を書く。
+- 踏切に建設費と維持費は無い。速さは交わる 2 つの道の値を使う。
+
+手本は pak128 のコミット `3e0530b2` の物。値の単位は dat のまま。収支への影響は [記録](records/2026-12-12_way-values.md)。
+
+| pak256 の物（`pak256_` を省く） | 手本 | `cost` | `maintenance` |
+|---|---|---|---|
+| `rail` | `Rail_120_Tracks` | 24000 | 480 |
+| `rail_bridge` | `Rail_120_Bridge` | 70000 | 1500 |
+| `rail_elev` | `Rail_120_Elevated` | 70000 | 1500 |
+| `rail_tunnel` | `Rail_120_Tunnel` | 110000 | 1700 |
+| `rail_catenary` | `wood_gantry_catenary` | 1500 | 60 |
+| `road_city` | `Road_040` | 8000 | 220 |
+| `road_inter` | `Highway_110` | 44000 | 1200 |
+| `road_bridge` | `Highway_110_Bridge` | 130000 | 2100 |
+| `road_elev` | `Highway_110_Elevated` | 130000 | 2100 |
+| `road_tunnel` | `Highway_110_Tunnel` | 210000 | 2900 |
+| `tram_track` | `Tram_Track_070_B` | 40000 | 400 |
+| `tram_catenary` | `tramway_classic` | 4000 | 50 |
+| `canal` | `canal_030` | 400000 | 800 |
+| `monorail_track` | `Schwebebahn_p_ground`（±10 年の物） | 150000 | 1750 |
+| `monorail_track_elev` | `Suspended_Monorail_Track`（±10 年の物。懸垂式） | 210000 | 1500 |
+| `monorail_track_tunnel` | 無い（pak128 にモノレールのトンネルが無い） | 120000 | 2400 |
+
+モノレールのトンネルは、手本が無いので前の値のままにした。このため、建設費は地上の桁より安い。
+
 ## 2. 本体が決めていること（pak では変えられない）
 
 OTRP の fork（`128na/simutrans` の `OTRP-KUTAv6`、手元の本体のチェックアウトの 2026-12-03 の状態）のコードを読んだ。行番号はその時点の物。読んだ範囲は `#if` で切られていない。本家 125.0.1 は、運賃の式・走る費用の場所・ホームの長さの数え方だけを読んだ（下の表の「本家」）。ほかの行は本家では確かめていない。
@@ -80,7 +113,7 @@ OTRP の fork（`128na/simutrans` の `OTRP-KUTAv6`、手元の本体のチェ�
 
 | 物 | 扱い |
 |---|---|
-| 道・車庫・架線の値 | この段では扱わなかった（当時は同梱の AMI の物で、pak256 では変えられなかった）。#335 で自前の物に替え、値は `infra/` の `way.json` の `dat` で持つ |
+| 道・架線の速さ | この段では扱わなかった（当時は同梱の AMI の物で、pak256 では変えられなかった）。#335 で自前の物に替え、値は `infra/` の `way.json` の `dat` で持つ。建設費と維持費は 1.4 で決めた。`topspeed` は AMI の値のまま |
 | 車両の時代（登場年・引退年）と顔ぶれ | 変えない（別の段）。手本を選び直しても、登場年は 1930 のまま |
 | 貨物・産業の顔ぶれ（足す貨物・連鎖） | [concept.md](concept.md) の E のとおり、産業の組み方の段で決める |
 | `speedbonus.tab`・`simuconf.tab` の費用と成長 | pak128 のまま |

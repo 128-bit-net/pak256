@@ -3,7 +3,7 @@
 // OX, OY（線路の周回の左上）, WAY（線路の名前）, CARS（編成の数）, SIGNALS（1 なら信号を置く）。
 OX <- 40; OY <- 60; WAY <- "pak256_rail"; CARS <- 4; SIGNALS <- 1;
 // 横 W・縦 H の長方形の線路を 1 周敷き、上の辺に駅、下の辺に駅、左の辺の西の脇に車庫を置く。編成は 2 つの駅の間を周回する。
-// 信号（pak256_rail_signal）は上の辺に 2 つ、左の辺に 2 つ置く。
+// 閉塞信号は上の辺に 2 つ、左の辺に 2 つ置く。
 local pl = player_x(0);
 local s = "";
 function r(name, v) { if (v != null) s += name + "=[" + v + "]\n"; }
@@ -33,8 +33,10 @@ local e = command_x.build_depot(pl, coord3d(OX - 1, OY + 1, 0), depot_desc);
 if (e != null) return s + "depot: " + e;
 // 信号
 if (SIGNALS == 1) {
+  // 色灯式は 1950 年からなので、その前の年の地図では腕木式を置く（docs/signals.md）
   local sig = null;
-  foreach (d in sign_desc_x.get_available_signs(wt_rail)) if (d.get_name() == "pak256_rail_signal") sig = d;
+  foreach (name in ["pak256_rail_semaphore", "pak256_rail_signal"])
+    foreach (d in sign_desc_x.get_available_signs(wt_rail)) if (d.get_name() == name) sig = d;
   if (sig == null) return s + "no signal";
   // 1 回目は両方向、2 回目は片方向（列車が進む向きは、東西の線路なら西、南北の線路なら南。docs/signals.md の「置いたときの動き」）。
   // 上の辺は西向き、左の辺は南向きにそろえ、編成が反時計回りに 1 方向へ周回するようにする（両方向の信号だと、逆向きに入った編成どうしが向き合って止まる）。
