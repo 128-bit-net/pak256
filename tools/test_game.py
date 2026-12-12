@@ -1439,6 +1439,82 @@ class DriveLangTest(unittest.TestCase):
             self.assertNotIn("スクリプトからは変えられない", f.read())
 
 
+class WindowTest(Base):
+    """最前面を奪わない起動（最小化・非アクティブ）と、戻す指定（#522）。"""
+
+    def setUp(self):
+        super().setUp()
+        env = mock.patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop(game.FRONT_ENV, None)
+
+    def test_front_from_argument_then_environment(self):
+        self.assertFalse(game.resolve_front())
+        for value, want in (("", False), ("0", False), ("1", True)):
+            os.environ[game.FRONT_ENV] = value
+            self.assertIs(game.resolve_front(), want, value)
+        self.assertFalse(game.resolve_front(False))  # 引数が環境変数より先
+        os.environ[game.FRONT_ENV] = "yes"
+        with self.assertRaisesRegex(RuntimeError, game.FRONT_ENV):
+            game.resolve_front()
+        os.environ[game.FRONT_ENV] = "0"
+        self.assertTrue(game.Game("e", "m", 47880, work="w", client=__file__, front=True).front)
+        os.environ[game.FRONT_ENV] = "1"  # --front を持たない道具は、環境変数だけで手前に出す
+        self.assertTrue(game.Game("e", "m", 47880, work="w", client=__file__).front)
+
+    def test_option(self):
+        import argparse
+        ap = argparse.ArgumentParser()
+        game.add_drive_arguments(ap)
+        self.assertNotIn("front", game.game_options(ap.parse_args([])))  # 環境変数を上書きしない
+        self.assertIs(game.game_options(ap.parse_args(["--front"]))["front"], True)
+
+    @unittest.skipUnless(os.name == "nt", "STARTUPINFO は Windows だけ")
+    def test_startup_info(self):
+        si = game.startup_info(False)
+        self.assertTrue(si.dwFlags & game.subprocess.STARTF_USESHOWWINDOW)
+        self.assertEqual(si.wShowWindow, 7)  # SW_SHOWMINNOACTIVE。4（非アクティブで手前）では窓が隠れる
+        self.assertIsNone(game.startup_info(True))
+
+    def start(self, **kw):
+        """start() を通して、(Popen に渡った startupinfo, 流した Squirrel) を返す。ゲームは起動しない。"""
+        g = game.Game(self.env, "map", 47880, work=self.work, client=__file__, root=self.root, build=self.build, **kw)
+        popen = mock.Mock(return_value=mock.Mock(pid=1, poll=lambda: None))
+        codes = []
+
+        def sq(self_, code, **k):
+            codes.append(code)
+            return "1"
+
+        with mock.patch.object(game, "port_in_use", lambda p: False), \
+                mock.patch.object(game.Game, "alive_mcp", lambda self_: False), \
+                mock.patch.object(game, "JobObject", side_effect=OSError("no job")), \
+                mock.patch.object(game.subprocess, "Popen", popen), \
+                mock.patch.object(game.Game, "sq", sq), \
+                mock.patch.object(game.Game, "set_drive", lambda self_, side: codes.append("set_drive")), \
+                mock.patch.object(game.time, "sleep", lambda s: None):
+            g.start()
+        return popen.call_args.kwargs["startupinfo"], codes
+
+    @unittest.skipUnless(os.name == "nt", "STARTUPINFO は Windows だけ")
+    def test_start_is_minimized_and_parks_mouse(self):
+        si, codes = self.start()
+        self.assertEqual(si.wShowWindow, game.SW_SHOWMINNOACTIVE)
+        self.assertEqual(sum("gui.click(-10000000" in c for c in codes), 1)
+
+    @unittest.skipUnless(os.name == "nt", "STARTUPINFO は Windows だけ")
+    def test_parks_mouse_before_and_after_drive_switch(self):
+        _, codes = self.start(drive="right")
+        steps = [c if c == "set_drive" else "click" for c in codes if c == "set_drive" or "gui.click" in c]
+        self.assertEqual(steps, ["click", "set_drive", "click"])
+
+    def test_start_in_front(self):
+        si, codes = self.start(front=True)
+        self.assertIsNone(si)
+        self.assertEqual(sum("gui.click" in c for c in codes), 0)
+
+
 class CursorMarkTest(unittest.TestCase):
     """マウスの升の印を見つけて、写らないように撮る（#265）。"""
 
