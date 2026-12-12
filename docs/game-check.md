@@ -444,6 +444,7 @@ g.wait_month(0)                          # 月が 0（1 月）になるまで早
 time.sleep(8)                            # 木などの絵が季節に合わせて入れ替わるのを待つ
 ```
 
+- **検証用の地図 `flat_512_left_v64` は冬に始まる。** 読み込んだ直後は 1930 年 1 月（月 0）で、温帯でも冬の絵（`season` 2）になる（2026-12-13、OTRP v64、`addon_check`、`world.get_time()` と `world.get_season()`。#517）。夏の絵を撮るときは、下の手で月を進める。
 - **気候は地形の後に塗る。** 地形を変える（`grid_raise`・`grid_lower`・水位）と、気候が高さで決まり直して、塗った気候が消える（#101 で湖の水位を上げた後に塗り直した。[記録](records/2026-11-26_climate-ground-screens.md)）。
 - **雪のトンネルの口は、丘とトンネルを作った後に口のまわりを `arctic` に塗り直す。** 本体の口の絵は「高さが雪線以上か、升の気候が arctic」で雪の絵になる（`obj/tunnel.cc`）。雪の側に丘を作っても、`grid_raise` で気候が高さに合わせて決まり直す（2026-12-10、#426）。
 - 気候の番号は 1 砂漠・2 熱帯・3 地中海・4 温帯・5 ツンドラ・6 岩・7 雪（名前は `desert`・`tropic`・`mediterran`・`temperate`・`tundra`・`rocky`・`arctic`。`game.CLIMATES`）。0（水）は塗る手では扱わない（地面が水になる・水の上を塗ると水位が下がる）。水は `tool_change_water_height` で入れる。

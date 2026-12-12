@@ -4,7 +4,8 @@
 - 設定: 水・岩を除く各気候に木が 1 種以上ある。config/simuconf.tab の tree_climates・no_tree_climates が木と食い違わない。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 
-縮尺は docs/standards.md の 1 章（高さ 1m = 5.9px、地面の距離 1m = 6.9px）。育ち age 0〜4 は成木の 0.2〜1.0 倍。
+縮尺は描くスクリプト（draw_trees.py）と同じ、高さ 1m = 5.9px、地面の距離 1m = 6.9px。規格の 5.94px・6.86px
+（サイトの「縮尺と大きさ」）を丸めた値（#517）。育ち age 0〜4 は成木の 0.2〜1.0 倍。
 Pillow・PyYAML が要る（tools/requirements.txt）。
 """
 import os
