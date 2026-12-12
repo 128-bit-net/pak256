@@ -233,17 +233,8 @@ def fit_sleepers():
     parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".track_parts")
     if parts is None or not hasattr(parts, "along"):
         raise SystemExit("[ami_way] まくらぎの位置の差し替えが当たらない: sheetlib の track_parts.along")
-    original, half = parts.along, parts.TILE / 2
     hits = []
-
-    def fitted(path, step, offset):
-        fit = ami_way_hooks.sleeper_fit([(p.x, p.y) for p in path], half, step)
-        if fit is None:
-            return original(path, step, offset)
-        hits.append(1)
-        return original(path, *fit)
-
-    parts.along = fitted
+    parts.along = ami_way_hooks.fit_along(parts.along, parts.TILE / 2, hits)
 
     def check():
         if not hits:

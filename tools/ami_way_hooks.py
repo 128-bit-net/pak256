@@ -210,6 +210,18 @@ def sleeper_fit(points, half, step):
     return pitch, 0.0 if pitch - first < 1e-6 else first
 
 
+def fit_along(original, half, hits):
+    """sheetlib の along(path, step, offset) を包み、sleeper_fit の間隔と最初の位置で呼ぶ。当たった経路は hits に足す。"""
+    def fitted(path, step, offset):
+        fit = sleeper_fit([(p.x, p.y) for p in path], half, step)
+        if fit is None:
+            return original(path, step, offset)
+        hits.append(1)
+        return original(path, *fit)
+
+    return fitted
+
+
 # 坑口の手前を向く口（dat の backimage の向き）→ (その口の外の直線の way の向き, 隣のタイルの画面のずれ x, y)。
 # 開口が奥を向く e・s の口は、道が躯体の屋根に隠れるので描き足さない
 MOUTH_FACES = {"w": ("ew", 128, 64), "n": ("ns", -128, 64)}

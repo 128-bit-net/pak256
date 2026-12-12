@@ -758,8 +758,28 @@ class HooksTest(unittest.TestCase):
         self.assertLess(abs(pitch - 0.625), 0.05)
         assert_on(2.5, spots)
         assert_on(2.5 + 50 ** 0.5, spots)
+        self.assertAlmostEqual(ami_way_hooks.sleeper_fit(ends, 5.0, 0.625)[0], 50 ** 0.5 / 11)  # 本数は四捨五入（11.31 本）
+        # 逆向きの経路（西・南へ進む）も同じ
+        self.assertEqual(ami_way_hooks.sleeper_fit([(2.5, 0.0), (-6.5, 0.0)], 5.0, 0.625), (0.625, 0.0))
+        # 折れた経路は、区間の長さを通して数える。12.56 本は 13 本
+        pitch, _ = ami_way_hooks.sleeper_fit([(-6.5, 0.0), (-2.15, 0.0), (-2.15, -6.5)], 5.0, 0.625)
+        self.assertAlmostEqual(pitch, 7.85 / 13)
         # 辺に届かない経路は、そのまま
         self.assertIsNone(ami_way_hooks.sleeper_fit([(-1.0, 0.0), (1.0, 0.0)], 5.0, 0.625))
+
+    def test_fitted_along_passes_the_fit_to_ami(self):
+        """AMI の along には、そろえた間隔と最初の位置を渡す（pak256 #498）。辺に届かない経路は元の値のまま。"""
+        calls, hits = [], []
+        fitted = ami_way_hooks.fit_along(lambda path, step, offset: calls.append((step, offset)) or "spots", 5.0, hits)
+
+        class P:
+            def __init__(self, x, y):
+                self.x, self.y = x, y
+
+        self.assertEqual(fitted([P(-2.5, 0.0), P(6.5, 0.0)], 0.625, 0.25), "spots")
+        fitted([P(-1.0, 0.0), P(1.0, 0.0)], 0.625, 0.25)
+        self.assertEqual(calls, [(0.625, 0.0), (0.625, 0.25)])
+        self.assertEqual(hits, [1])
 
     def test_tunnel_snow_is_only_on_the_roof(self):
         """コミットした坑口のシート（pak256 #445、判断 215）: 雪の行（2・3）が夏の行（0・1）と違うのは屋根だけで、
@@ -1223,7 +1243,7 @@ class DiagonalPoleTest(unittest.TestCase):
             text = f.read()
         for line in ('return lambda: (R.track_sheet(name), check(), sleepers(), piers())',
                      'sleepers, draw = fit_sleepers(), tunnel(name, profile)', 'return lambda: (draw(), sleepers())',
-                     'fit = ami_way_hooks.sleeper_fit([(p.x, p.y) for p in path], half, step)'):
+                     'parts.along = ami_way_hooks.fit_along(parts.along, parts.TILE / 2, hits)'):
             self.assertIn(line, text)
 
     def test_tunnel_snow_hook_is_wired(self):
