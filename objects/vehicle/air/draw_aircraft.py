@@ -1,5 +1,5 @@
 """旅客機の絵と表を書き出す（docs/airport.md・#155）。MIT License。
-絵は仮（多角形を組んだ 3 発の単葉機）で、見た目は後から描き直す。他の pak の絵は使わない。
+絵は仮（多角形を組んだ 3 発の単葉機と、双発の広胴機）で、見た目は後から描き直す。他の pak の絵は使わない。
 
 - 大きさは実物比例（docs/standards.md の 4 章「船・飛行機」。車両の「手本の 2 倍」は当てはめない）。手本の実物は Junkers Ju 52
   （長さ 18.9m・翼の幅 29.25m・高さ 4.5m）。`length` は実物の長さ ÷ 1.65（`vehicles.length_units`）で、胴は `length` × 1.65m に描く。
@@ -165,7 +165,7 @@ def draw_cell(direction):
     return p.finish()
 
 
-# 大型機（#525）。777-300ER 級の実物の寸法（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）。値は案（ユーザーが決める）
+# 大型機（#525）。777-300ER 級の実物の寸法（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）。値は pak128 の Boeing 777-300 の機能上の数値（判断 381）
 LARGE = dict(
     name="pak256_airliner_large", dir="airliner_large", stem="airliner_large", cell=1024,
     payload=450, speed=905, power=30200, weight=161, gear=80, cost=170830700, runningcost=1994, intro_year=1998,

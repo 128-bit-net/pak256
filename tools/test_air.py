@@ -159,6 +159,9 @@ class AirlinerTest(unittest.TestCase):
         keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
         self.assertEqual(cells[2:11], [str(self.table[k]) for k in keys])
 
+    def test_art_is_what_the_script_draws(self):
+        self.assertEqual(self.img.tobytes(), aircraft.draw_sheet().tobytes())
+
     def test_screen_size(self):
         """横向き（sw）の胴の長さと、正面向き（se）の翼の幅が、実物の大きさ（length × 1.65m と翼の幅）の ±8% に入る。"""
         def width(direction):

@@ -33,8 +33,8 @@ pak256 の空港の物は、全部 pak256 の自前です。
 - `length` は実物の長さ ÷ 1.65 を四捨五入した値で、胴は `length` × 1.65m に描きます。翼の幅と高さは実物の値のままです。
 - 例: 長さ 18.9m の旅客機は `length` 11、40m の機体は `length` 24 です。
 - **機首を基準点に置き、胴を後ろへ伸ばします。** 横のずれは付けず、道の中心に描きます。
-- 3×3 の大型の駐機場に止める大型機は、**胴の真ん中を基準点**にします（決定: 2026-12-12、[#525](https://github.com/128-bit-net/pak256/issues/525)）。pak256 の大型旅客機は 777-300ER 級（長さ 73.9m → `length` 45・翼の幅 64.8m・高さ 18.5m）で、**1024 のセル**（`cell_size=1024` と、位置合わせ `,-384,-384`）に描いています。
-- **512 のセル**に描きます（`cell_size=512` と、位置合わせ `,-128,-128`）。翼はタイルの幅（26.4m）を超えて構いません。
+- 3×3 の大型の駐機場に止める大型機は、**胴の真ん中を基準点**にします（決定: 2026-12-12、[#525](https://github.com/128-bit-net/pak256/issues/525)）。pak256 の大型旅客機は 777-300ER 級（長さ 73.9m → `length` 45・翼の幅 64.8m・高さ 18.5m。出典は Boeing の [777 の頁](https://www.boeing.com/commercial/777)・[SKYbrary](https://skybrary.aero/aircraft/b77w)、2026-12-13 に確かめた）で、**1024 のセル**（`cell_size=1024` と、位置合わせ `,-384,-384`）に描いています。
+- 旅客機は **512 のセル**に描きます（`cell_size=512` と、位置合わせ `,-128,-128`）。翼はタイルの幅（26.4m）を超えて構いません。
 - pak256 の旅客機は Junkers Ju 52/3m を手本にし、長さ 18.9m・翼の幅 29.25m・高さ 4.5m で描いています。長さと翼の幅の出典は [SKYbrary](https://skybrary.aero/index.php/JU52)・[Warbirds Resource Group](https://warbirdsresourcegroup.org/LRG/luftwaffe_junkers_ju52_specifications.html)、高さ 4.5m の出典は SKYbrary です（Warbirds Resource Group は 3m g3e の高さを 5.55m としています）。どの機種を手本にするかは pak256 の選び方で、合わせる必要はありません。
 
 ![pak256 の仮の旅客機の 8 方向の絵。十字は基準点（機首）](/spec/air-directions.png)

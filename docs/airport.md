@@ -38,7 +38,7 @@
 | `pak256_airliner_large` | 大型旅客機 / Large Airliner | 450 | 905 | 30200 | 80 | 161 | 170830700 | 1994 | 1998 | 45 |
 
 - 値は pak128 の同じ時代の旅客機（Junkers Ju 52）の機能上の数値（dat の文・絵・作者名は写していない。[goods.md](goods.md) と同じ扱い）。登場年だけ pak256 の開始年にした。引退年は書かない。1 機で飛ぶ（前後につながない）。郵便の飛行機は無い。
-- 大型旅客機（[#525](https://github.com/128-bit-net/pak256/issues/525)）は 777-300ER 級（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）の仮の形（双発・低翼・後退翼の広胴機）。値は pak128 の Boeing 777-300 の機能上の数値のまま（判断 381。pak128 に 777-300ER は無い）。登場年も pak128 の 1998。胴の真ん中を基準点に描き（判断 342）、1024 のセル（位置合わせ -384,-384）に描く。3×3 の大型の駐機場（下の「大型の駐機場と格納庫」）に止め、大型の格納庫から出す。絵は判断 380 で見本のとおり。
+- 大型旅客機（[#525](https://github.com/128-bit-net/pak256/issues/525)）は 777-300ER 級（長さ 73.9m・翼の幅 64.8m・高さ 18.5m。Boeing の [777 の頁](https://www.boeing.com/commercial/777)・[SKYbrary](https://skybrary.aero/aircraft/b77w)、2026-12-13 に検索で確かめた）の仮の形（双発・低翼・後退翼の広胴機）。値は pak128 の Boeing 777-300 の機能上の数値のまま（判断 381。pak128 に 777-300ER は無い）。登場年も pak128 の 1998。胴の真ん中を基準点に描き（判断 342）、1024 のセル（位置合わせ -384,-384）に描く。3×3 の大型の駐機場（下の「大型の駐機場と格納庫」）に止め、大型の格納庫から出す。絵は判断 380 で見本のとおり。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [飛行機・空港](https://128-bit-net.github.io/pak256/spec/air)（元は [site/spec/air.md](../site/spec/air.md)）。手本の実物は Junkers Ju 52/3m の長さ 18.9m・翼の幅 29.25m・高さ 4.5m（[SKYbrary](https://skybrary.aero/index.php/JU52)・[Warbirds Resource Group](https://warbirdsresourcegroup.org/LRG/luftwaffe_junkers_ju52_specifications.html)。2026-11-26 に検索で確かめた。高さは別の型や測り方で 5.55m・6.1m とする資料もある）。`length` は 11。
 - 置き場は `objects/vehicle/air/`。`draw_aircraft.py`（MIT）が書き出す。
 
