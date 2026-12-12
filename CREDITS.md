@@ -33,7 +33,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/road/sample_bus`（見本のバス。絵は仮。値は、登場年を除いて pak128 のバスの機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_bus.py` は MIT） |
 | `objects/vehicle/road/bus`・`objects/vehicle/road/mail_truck`・`objects/vehicle/road/coal_truck`・`objects/vehicle/road/log_truck`・`objects/vehicle/road/furniture_truck`（バス・郵便のトラック・石炭のトラック・長物用のトラック・混載用のトラック。絵は仮。値は、登場年を除いて pak128 の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/tram`（路面電車。絵は仮。値は pak128 の路面電車の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` は MIT） |
-| `objects/vehicle/water/ferry`・`objects/vehicle/water/cargo_ship`（旅客船と貨物船。絵は仮。値は pak128 の船の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` は MIT） |
+| `objects/vehicle/water/ferry`・`objects/vehicle/water/cargo_ship`・`objects/vehicle/water/large_ferry`（旅客船・貨物船・大型フェリー。絵は仮。値は pak128 の船の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` は MIT） |
 | `objects/goods`（貨物 7 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `infra`（道路・線路・路面軌道・運河・モノレールの way、高架、橋、トンネル、車庫、架線、踏切。絵は AMI の描く道具で描いた仮の物。dat は `tools/ami_way.py` が書き出す。建設費と維持費は、手本のある物は pak128 の機能上の数値と同じ） | 128na（AMI） | `128na/simutrans-addon-dev` | pak256.LongScale チーム（AMI の絵と寸法をもとに 256 の規格で描き直した） | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

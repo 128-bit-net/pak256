@@ -18,7 +18,7 @@ WATER_DIR = os.path.join(VEHICLE_DIR, "water")
 
 
 class TestShips(unittest.TestCase):
-    """船（旅客船・貨物船。#154）。表・実物比例の length・512 のセル・水路の中心の位置・特別な色・docs の表と訳。"""
+    """船（旅客船・貨物船。#154、大型フェリー #538）。表・length・セル・水路の中心の位置・基準点・特別な色・docs の表と訳。"""
 
     @classmethod
     def setUpClass(cls):
@@ -32,33 +32,53 @@ class TestShips(unittest.TestCase):
             img = Image.open(os.path.join(d, spec["stem"] + ".png")).convert("RGBA")
             yield spec, raw, yaml.safe_load(raw), img
 
+    @staticmethod
+    def length(spec):
+        # 中型船（60m 以下）は実物比例、大型船（130m 以上）は 0.47 倍（site/spec/ship.md）
+        large = spec["real_length_m"] >= 130
+        return V.length_units(spec["real_length_m"] * (0.47 if large else 1))
+
+    @staticmethod
+    def cell_and_pad(spec):
+        return (768, 256) if spec["real_length_m"] >= 130 else (512, 128)
+
+    def test_large_ship_anchor_is_midship(self):
+        # 大型船の基準点は胴の真ん中（判断 358）。画面の横向き（ne・sw）では、絵の左右の端が基準点から同じだけ離れる。
+        # 描くスクリプトの座標を使わず、256 のセルの基準点の x（128）に位置合わせのずれを足して比べる
+        large = [(s, img) for s, _, _, img in self.each() if s["real_length_m"] >= 130]
+        self.assertTrue(large)
+        for spec, img in large:
+            cell, pad = self.cell_and_pad(spec)
+            for d in ("ne", "sw"):
+                i = V.DIRECTIONS.index(d)
+                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getchannel("A").getbbox()
+                self.assertLessEqual(abs((box[0] + box[2]) / 2 - (pad + 128)), TOL, f"{spec['name']} {d}: {box}")
+
     def test_tables(self):
         self.assertEqual({s["name"] for s in self.mod.VEHICLES}, docs_names("船"))
         for spec, raw, table, img in self.each():
             self.assertEqual(raw, self.mod.yaml_lines(spec), spec["name"])
             self.assertEqual(table["waytype"], "water")
-            self.assertEqual(table["length"], V.length_units(spec["real_length_m"]))
-            self.assertEqual(table["cell_size"], 512)
+            self.assertEqual(table["length"], self.length(spec))
+            cell, pad = self.cell_and_pad(spec)
+            self.assertEqual(table["cell_size"], cell)
             rows = 2 if spec.get("freight_image") else 1
-            self.assertEqual(img.size, (512 * len(V.DIRECTIONS), 512 * rows))
+            self.assertEqual(img.size, (cell * len(V.DIRECTIONS), cell * rows))
             for i, d in enumerate(V.DIRECTIONS):
-                self.assertEqual(table["emptyimage"][d], f"{spec['stem']}.0.{i},-128,-128")
+                self.assertEqual(table["emptyimage"][d], f"{spec['stem']}.0.{i},-{pad},-{pad}")
 
     def test_cells_at_rule_position(self):
-        # 船体（水面の高さの輪郭）の外接枠が、水路の中心の決まりの位置（船首の先が基準点、後ろへ length）と合う
+        # 船体（水面の高さの輪郭）の外接枠が、水路の中心の決まりの位置と合い、セルに収まる
         for spec, _, _, img in self.each():
-            length = V.length_units(spec["real_length_m"])
+            cell, _ = self.cell_and_pad(spec)
             for i, d in enumerate(V.DIRECTIONS):
-                fr = self.mod.Frame(d)
-                half = spec["width_m"] / 2
-                total = length * V.M_PER_UNIT
-                hull = self.mod.outline(0.0, total, half, bow=total * 0.2)
-                xs = [fr.P(p, z)[0] / self.mod.SS for p in hull for z in (0.0, spec["hull_z"])]
-                box = img.crop((i * 512, 0, (i + 1) * 512, 512)).getchannel("A").getbbox()
+                fr = self.mod.Frame(spec, d)
+                xs = [fr.P(p, z)[0] / self.mod.SS for p in self.mod.hull_of(spec) for z in (0.0, spec["hull_z"])]
+                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getchannel("A").getbbox()
                 self.assertIsNotNone(box, d)
                 self.assertLessEqual(abs(box[0] - min(xs)), TOL, f"{spec['name']} {d} 左: {box} {min(xs)}")
                 self.assertLessEqual(abs(box[2] - max(xs)), TOL, f"{spec['name']} {d} 右: {box} {max(xs)}")
-                self.assertTrue(box[0] > 0 and box[1] > 0 and box[2] < 512 and box[3] < 512, f"{d}: セルからはみ出す {box}")
+                self.assertTrue(box[0] > 0 and box[1] > 0 and box[2] < cell and box[3] < cell, f"{d}: セルからはみ出す {box}")
 
     def test_freight(self):
         for spec, _, table, _ in self.each():
@@ -77,7 +97,7 @@ class TestShips(unittest.TestCase):
 
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:
-            assert_docs_values(self, spec["name"], spec, V.length_units(spec["real_length_m"]))
+            assert_docs_values(self, spec["name"], spec, self.length(spec))
         assert_translated(self, [spec["name"] for spec in self.mod.VEHICLES])
 
 

@@ -1,0 +1,31 @@
+# 大型フェリー（絵は仮）。この表と PNG は draw_ships.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 224.5m。大型船は実物の 0.47 倍で、length 64（docs/standards.md の 4 章「船・飛行機」）。
+# 値は pak128 の同じ種類の船の機能上の数値に合わせた（docs/vehicles.md の「船」）。
+obj: vehicle
+name: pak256_large_ferry
+copyright: pak256.LongScale チーム
+waytype: water
+freight: Passagiere
+payload: 1200
+engine_type: diesel
+sound: pak256_ship.wav  # 停留所から発車するときの音（docs/sound.md）
+smoke: pak256_smoke_ship  # 加速中に出る（objects/smoke/。docs/smoke.md）
+power: 2400
+speed: 29
+gear: 100
+intro_year: 1930
+cost: 12070600
+runningcost: 3993
+weight: 990
+fixed_cost: 3000
+length: 64
+cell_size: 768
+emptyimage:       # 向きごとの絵
+  s: large_ferry.0.0,-256,-256
+  w: large_ferry.0.1,-256,-256
+  sw: large_ferry.0.2,-256,-256
+  se: large_ferry.0.3,-256,-256
+  n: large_ferry.0.4,-256,-256
+  e: large_ferry.0.5,-256,-256
+  ne: large_ferry.0.6,-256,-256
+  nw: large_ferry.0.7,-256,-256

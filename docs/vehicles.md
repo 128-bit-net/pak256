@@ -45,6 +45,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 路面電車 | `MHz_TRAM_1930`（1925） | 1 | `T_103`・`T_102`・`T_101`・`EM400_1` |
 | 旅客船 | `RVg-Steam_Passanger_Ship_0`（1867） | 3 | `Freya`・`brick_goelette`・`Gripsholm`・`RMS_Baltic` |
 | 貨物船 | `Eaglescliffe_Hall`（1928） | 3 | なし |
+| 大型フェリー（[#538](https://github.com/128-bit-net/pak256/issues/538)） | `RMS_Baltic`（1904） | 3 | `Gripsholm`・`RVg-Steam_Passanger_Ship_0`・`Freya`・`brick_goelette`。定員の基にする v0.7.0 の値が無いので、実物の長さが近い物を選んだ |
 | モノレール | `yoshi_wup1900`（1901） | 3 | なし |
 | 旅客機（[airport.md](airport.md)） | `SAC-Junkers_Ju-52_128_set`（1930） | 1 | `SAC-Handley_Page_W8B_128_set`・`SAC-Rohrbach_Rocco_128_set` |
 
@@ -146,15 +147,16 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 船
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（多角形を押し出した物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`）。描く道具は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`。Pillow だけで動く）。直すときはスクリプトの表（`VEHICLES`）を直して流し直す。検査は `tools/test_vehicle_ship.py` の `TestShips`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（多角形を押し出した物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`）。描く道具は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`。Pillow だけで動く）。直すときはスクリプトの表（`VEHICLES`）を直して流し直す。検査は `tools/test_vehicle_ship.py` の `TestShips`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅 | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_ferry` | 旅客船 / Passenger Ship | `Passagiere` | 30m・7m | 18 | 310 | 26 | 510 | 200 | 345 | 1507848 | 892 | 1930 |
 | `pak256_cargo_ship` | 貨物船 / Cargo Ship | `Kohle` | 36m・8m | 22 | 200 | 20 | 3800 | 100 | 680 | 3438700 | 764 | 1930 |
+| `pak256_large_ferry` | 大型フェリー / Large Ferry | `Passagiere` | 224.5m・27m（0.47 倍で描く） | 64 | 1200 | 29 | 2400 | 100 | 990 | 12070600 | 3993 | 1930 |
 
-- 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200` も持つ。
-- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。この 2 種は中型船。ゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
+- 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200`、大型フェリーは `fixed_cost: 3000` も持つ。
+- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・基準点・セル・港への停め方が違う（同じページ）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
 - 貨物船だけが `freightimage`（甲板の石炭の山）を持つ。
 - 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。
 - 車庫は `pak256_canal_depot`。港は [stations.md](stations.md) の「港」。試験は `tools/vehicle_check/ship.nut`（`pak256_canal_depot` を使う。#334）。
