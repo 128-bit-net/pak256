@@ -303,10 +303,10 @@ class TestRoadVehicles(unittest.TestCase):
         self.assertEqual((sample.WIDTH_M, sample.HEIGHT_M), (bus["width_m"], bus["parts"][0][2]))
 
     def test_screen_size_is_twice_the_reference(self):
-        # 画面の大きさが、pak128 の手本の 2 倍の目標に合う（長さは length の丸めで ±6px、幅・高さは ±2px）
+        # 画面の大きさが、pak128 の手本の 2 倍の目標に合う（長さは length の丸めで ±6px、高さは ±2px）。幅は目標と同じ（2px の食い違いを見逃さない。#518）
         for spec in self.mod.VEHICLES:
             img = Image.open(os.path.join(ROAD_DIR, spec["dir"], spec["stem"] + ".png")).convert("RGBA")
-            for got, want, tol, key in zip(screen_size(img, V.CELL), spec["target_px"], (6, TOL, TOL), ("長さ", "幅", "高さ")):
+            for got, want, tol, key in zip(screen_size(img, V.CELL), spec["target_px"], (6, 0, TOL), ("長さ", "幅", "高さ")):
                 self.assertLessEqual(abs(got - want), tol, f"{spec['name']} {key}: {got} 目標 {want}")
 
     def test_translations(self):
