@@ -862,6 +862,32 @@ def drawbridge_track(way_png, rail_top=1.0):
     return check
 
 
+def water_from_way(canal_png):
+    """差し替え: 踏切の下地に写す運河の絵を透明にする（#496）。踏切は水の way の種類だけで選ばれ、川（waytype=water）も同じ踏切になる。
+    踏切の絵に運河を焼き込むと川が運河の絵になるので、水は下の way の絵（運河か川）に任せる。色は残して、半透明の端の混ざり方を変えない。
+    返す関数は当たったことを確かめる。"""
+    func = R.canal_crossing_sheet
+    done = set()
+
+    def water_off(original):
+        def cell(path, row, col, stamp=None):
+            pixels = original(path, row, col, stamp)
+            if os.path.basename(path) == canal_png:
+                done.add(col)
+                pixels[..., 3] = 0
+            return pixels
+
+        return cell
+
+    override(func, {"_road_cell": water_off})
+
+    def check():
+        if done != {2, 3}:
+            raise SystemExit(f"[ami_way] 踏切の運河の下地を抜く差し替えが当たらない: {done}")
+
+    return check
+
+
 def canal_crossing(name):
     """運河の跳ね橋。waytype[0] が道路なら道路の床、線路なら線路の床。"""
     (way, spec), (canal, _) = way_specs()
@@ -881,15 +907,23 @@ def canal_crossing(name):
         sleeper = ami_way_hooks.dims_of(spec, os.path.normpath(way_json))["rail.sleeper_len"]
         override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})
         datum = R.Datum(spec["drop"], 0)
+        check_water = water_from_way(canal + ".png")
         check = drawbridge_track(way + ".png", SPEC.get("weathering", {}).get("rail_top", 1.0))
 
         def draw():
             R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
                                    rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + ".png")
             check()
+            check_water()
 
         return draw
-    return lambda: R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png")
+    check_water = water_from_way(canal + ".png")
+
+    def draw_road():
+        R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png")
+        check_water()
+
+    return draw_road
 
 
 def target(name):

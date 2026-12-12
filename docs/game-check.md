@@ -561,9 +561,36 @@ python -X utf8 tools/pakimage.py sheet pak256_road_city:6/8 pak256_road_inter:6/
 | `GRND` | `2/<坂の番号>/<コマ>` | `image[番号][コマ]` |
 | `SIGN` | `2/<番号>` | `image[番号]` の順。`image[向き][状態]` で書いた物は、状態ごとに向きの順（ふつうは `n,s,e,w`、`image[ne][0]` がある物は `n,s,e,w,ne,sw,se,nw`、私有の道は `ns,ew`） |
 
+## 版を出すときの確かめ
+
+版を出す前の起動・運送・前の版の保存データの確かめは、`tools/release_check.py` に確かめる版の zip（`--new`）と前の版の zip（`--prev`）を渡して流す。版ごとに道具を写して直さない。zip は CI の artifact `pak256-zip` か Release の物（手元で組むなら `tools/build.py` と `tools/package.py <版の名前>`）。zip の中身だけで起動し、右側通行で置く。保存データと `demo.sve` を読む段では、遊ぶ人と同じく道路名を書き換えない。
+
+```
+python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port <割り当てのポート>
+```
+
+| 段 | すること |
+|---|---|
+| `new-land`・`new-ship`・`new-freight` | 確かめる版の zip だけで場面を置いて走らせ、編成ごとの運んだ数（読みの中の最大）を出して撮る |
+| `prev-land`・`prev-ship`・`prev-freight` | 前の版の zip で同じ場面を置いて走らせ、保存する |
+| `load-prev-*`・`load-new-*` | その保存データを前の版と確かめる版で読み、通行の向き・維持費・信号の数・停留所・車両の値を出してから走らせる。本体のログも残す |
+| `demo-prev`・`demo-new` | 各版の zip の `demo.sve` を読んで撮り、本体のログを残す |
+| `title` | 確かめる版の起動の画面（`title_shot.py` と同じ撮り方） |
+| `summary` | 運んだ数 0 の編成、版の間で違う値、確かめる版のログにだけ増えた `Warning`・`ERROR` を `summary.txt` にまとめる |
+
+- 場面: land は旅客機・バス・石炭のトラック・気動車（[release_land.nut](../tools/vehicle_check/release_land.nut)）・路面電車・信号の周回・モノレール、ship は旅客船と貨物船、freight は貨物の列車とトラック（置き方は `tools/vehicle_check/` の物）。
+- 出力は `work/release_check/`（`--work` で変える）: `summary.txt`、`screens/` の絵、`logs/` の段ごとのログと本体のログ、`results/` の値。流し直す段の前の出力は消える。**絵は開いて見る**（起動と `demo.sve` に「足りない物」の窓が出ていないか、橋や線路の抜けがないか）。
+- 置いた場面の絵は、`<側>_<場面>_<番号>.png` が場面の中の場所ごと、番号の無い `<側>_<場面>.png` が最後の場所（保存して読み込んだ絵もここ）。
+- 置いた後の編成の数が決まり（land 11・ship 3・freight 5）と違うと、置き損ねとして段が失敗する。
+- 全部で数十分かかる（置く・読むは 1 段が数分）。背景で流すか、`--only new,prev` → `--only load,demo,title,summary` のように分ける。済んだ段は飛ばすので、途中で止まっても同じ呼び出しで続きから流れる。zip・実行ファイル・前の版の保存データが変わった段は流し直す（`summary` は毎回作る）。道具やスクリプトや検証環境の `config/` を直したときは `--redo`。段と済んでいるかは `--list`。
+- ゲームを起動するのは 1 段ずつで、ポートは 1 つだけ使う。起動の画面の段だけは MCP を使わない。
+- 前の版の zip に自前の道と車庫（`pak256_road_city`・`pak256_rail_depot` など）が要るので、比べる前の版は v0.9.0 以後。
+- **前の版にだけある物（消える物・名前を変える物）の場面は、この道具に入っていない。** 下の「保存データの互換の確かめ」の 1・2 のとおり、版ごとに足して記録に残す。
+- 版どうしの運んだ数は比べにしない（下の 6）。0 の編成があるときは、同じ段を `--redo` で流し直してから判断する。
+
 ## 保存データの互換の確かめ
 
-版を出す前に、前の版の保存データが読めることを確かめる（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)。スクリプトはその記録のフォルダ）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
+版を出す前に、前の版の保存データが読めることを確かめる。いつもの場面の読み込みの比べは、上の `release_check.py` が行う。下は、版ごとに足す確かめと読み方（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
 
 1. **物の名前を先に見る。** 前の版から消えた・変わった名前は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、今の main の CI の `build` のログの `[check_names]` の行（比べた版・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` を読む。一覧で通した物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
 2. **無くなる物を置いた保存データを作る。** 前の版の zip の中身だけで起動し（`Game(build=…, root=…)`）、いつもの運送の場面に加えて、無くなる物を置き、それを使う路線も出して、`world.save_game` で保存する。いつもの場面のスクリプトを流すだけでは、消える物を確かめたことにならない。
@@ -587,6 +614,8 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 8. **道具の版を見る。** `ci.env` の版は Dependabot が見ないので、この確かめをするときに見る（[layout.md](layout.md) の「配布の zip と CI」）。
 
 ## 検査
+
+`tools/test_release_check.py`（ゲームは起動しない）: `release_check.py` の段の選び方と順、済んだ印が zip・実行ファイル・保存データの変化で外れること、zip の展開と環境の写し（`settings.xml` を写さない）、まとめの比べ、`signal.nut` の変数の行の置き換えが当たること。
 
 `tools/test_frames.py`: 地面の印・格子の線・タイルのカーソルの枠が地面の縁の画素と一致する（[ground.md](ground.md) の「枠の線」）。`tools/test_ground.py`: コミットしてある `ClimateTexture` の模様 8 枚が、斜め格子の周期（(128,64)・(128,-64)）でずらしても同じで、透明な画素が無い（Water は菱形なので見ない）。丘の奥と手前の角の `LightTexture` 4 枚が左右の角の升と同じ明るさで、`draw_ground.py` が描く絵と一致する（[ground.md](ground.md) の「物ごとの決め事」）。`tools/test_town_buildings.py`: 街の建物の `backimage` の季節の添字が 4 枚（夏・秋・冬・春）で、冬だけが右の絵を指し、右の絵が左と違う。
 
