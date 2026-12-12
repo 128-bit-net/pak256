@@ -911,7 +911,10 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count('check_water = water_from_way(canal + ".png")'), 2)
-        self.assertEqual(text.count("check_water()\n"), 2)
+        self.assertEqual([line.strip() for line in text.splitlines()].count("check_water()"), 2)
+        # 差し替えの本体（当たっても透明にしなければ、描き直すまでシートの検査に出ない）
+        for line in ("                pixels[..., 3] = 0\n", '    override(func, {"_road_cell": water_off})\n'):
+            self.assertIn(line, text)
 
     def test_drawbridges_leave_the_water_to_the_way_below(self):
         """コミットした跳ね橋のシート: 踏切は水の way の種類だけで選ばれ川にも出るので、下地に水を持たない（#496）。"""
@@ -920,9 +923,9 @@ class HooksTest(unittest.TestCase):
         for name in ("pak256_crossing_rail_canal", "pak256_crossing_road_city_canal", "pak256_crossing_road_inter_canal"):
             with Image.open(os.path.join(root, "infra", "crossing", name, name + ".png")) as im:
                 sheet = im.convert("RGB")
-            # 開いた絵の奥の絵（夏 0 行・雪 2 行）で、床の外の水面の位置（床の中ほど、横へ 4.5）。南北は右下、東西は右上
+            # 奥の絵（夏 0 行・雪 2 行、開いた絵の列 0・2 と閉じた絵の列 1・3）で、床の外の水面の位置（床の中ほど、横へ 4.5）。南北は右下、東西は右上
             for row in (0, 2):
-                for col, at in ((0, (314, 285)), (2, (314, 227))):
+                for col, at in ((0, (314, 285)), (1, (314, 285)), (2, (314, 227)), (3, (314, 227))):
                     with self.subTest(name=name, row=row, col=col):
                         self.assertEqual(sheet.getpixel((col * 512 + at[0], row * 512 + at[1])), (231, 255, 255))
 
