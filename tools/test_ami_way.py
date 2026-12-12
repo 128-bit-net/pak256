@@ -1496,6 +1496,11 @@ class PierTest(unittest.TestCase):
         self.assertEqual(ami_way_hooks.leg_shifts("ew", 5.28), [(26, -13), (-26, 13)])
         self.assertEqual(ami_way_hooks.leg_shifts("ns", 5.28), [(-26, -13), (26, 13)])
 
+    def test_leg_unders_step_back_along_the_line(self):
+        # 奥の向き（東西の線は左上、南北の線は右上）へ 1 段。最後が元の位置
+        self.assertEqual(ami_way_hooks.leg_unders("ew"), [(-2, -1), (0, 0)])
+        self.assertEqual(ami_way_hooks.leg_unders("ns"), [(2, -1), (0, 0)])
+
     def test_leg_axis_of_every_straight_and_slope(self):
         self.assertEqual({axis: sorted(keys) for axis, keys in ami_way_hooks.PIER_AXES.items()}, {
             "ns": sorted(["image[ns]", "imageup[3]", "imageup[12]", "imageup2[3]", "imageup2[12]"]),
