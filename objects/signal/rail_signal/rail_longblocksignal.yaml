@@ -1,0 +1,40 @@
+# 線路の長閉塞信号（色灯式）（docs/signals.md）。この表と PNG は draw_signal.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_rail_longblocksignal
+copyright: pak256.LongScale チーム
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青・2 = 黄。向きの順は n・s・w・e
+waytype: track
+is_longblocksignal: 1
+offset_left: 6
+intro_year: 1950
+cost: 2000
+maintenance: 2000
+icon: "> rail_longblocksignal.1.0"
+cursor: rail_longblocksignal.1.1
+image:
+  0: rail_longblocksignal.0.0
+  1: rail_longblocksignal.0.1
+  2: rail_longblocksignal.0.2
+  3: rail_longblocksignal.0.3
+  4: rail_longblocksignal.0.4
+  5: rail_longblocksignal.0.5
+  6: rail_longblocksignal.0.6
+  7: rail_longblocksignal.0.7
+diagonal:
+  0: rail_longblocksignal.2.0
+  1: rail_longblocksignal.2.1
+  2: rail_longblocksignal.2.2
+  3: rail_longblocksignal.2.3
+  4: rail_longblocksignal.2.4
+  5: rail_longblocksignal.2.5
+  6: rail_longblocksignal.2.6
+  7: rail_longblocksignal.2.7
+  8: rail_longblocksignal.3.0
+  9: rail_longblocksignal.3.1
+  10: rail_longblocksignal.3.2
+  11: rail_longblocksignal.3.3
+  12: rail_longblocksignal.3.4
+  13: rail_longblocksignal.3.5
+  14: rail_longblocksignal.3.6
+  15: rail_longblocksignal.3.7

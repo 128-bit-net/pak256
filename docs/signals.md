@@ -1,35 +1,64 @@
 # 信号（pak256 の物。線路・路面電車・モノレール）
 
-線路の信号は、閉塞信号を 1 種だけ pak256 で作った（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作り、当面は絵より動くことを優先する。[roadmap.md](roadmap.md) の「進め方」）。同梱していた AMI にも信号は頼らなかった（`ami_rail_signal` は使わなかった）。絵は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
+pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作る。[roadmap.md](roadmap.md) の「進め方」）。絵は箱と多角形を数式で描いた物で、pak128 の絵は使っていない。
 
-路面電車とモノレールの信号は [#482](https://github.com/128-bit-net/pak256/issues/482) で足した（2026-12-12、ユーザーの決定: どちらも線路の信号と同じ形。路面電車は道の端に寄せる）。
+線路の信号は、実物に寄せた 2 つの形で 5 種類ずつと、選択の終わりの標識がある（[#500](https://github.com/128-bit-net/pak256/issues/500)。2026-12-12、ユーザーの決定）。路面電車とモノレールは色灯式の閉塞信号だけ（[#482](https://github.com/128-bit-net/pak256/issues/482)）。
 
-置き場は `objects/signal/` の `rail_signal/`・`tram_signal/`・`monorail_signal/`。`rail_signal/draw_signal.py`（MIT）が 3 つの PNG と表を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
+置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`。`rail_signal/draw_signal.py`（MIT）が全部の PNG と表を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
 
 | `name` | `obj` | `waytype` | 種類 | 画面の名前（ja / en） |
 |---|---|---|---|---|
-| `pak256_rail_signal` | `roadsign` | `track` | 閉塞信号（`is_signal=1`） | 信号 / Signal |
-| `pak256_tram_signal` | `roadsign` | `tram_track` | 閉塞信号（`is_signal=1`） | 路面電車の信号 / Tram Signal |
-| `pak256_monorail_signal` | `roadsign` | `monorail_track` | 閉塞信号（`is_signal=1`） | モノレールの信号 / Monorail Signal |
+| `pak256_rail_signal` | `roadsign` | `track` | 閉塞信号・色灯式（`is_signal=1`） | 閉塞信号（色灯式） / Block Signal |
+| `pak256_rail_presignal` | `roadsign` | `track` | 先行信号・色灯式（`is_presignal=1`） | 先行信号（色灯式） / Pre-signal |
+| `pak256_rail_prioritysignal` | `roadsign` | `track` | 優先信号・色灯式（`is_prioritysignal=1`） | 優先信号（色灯式） / Priority Signal |
+| `pak256_rail_longblocksignal` | `roadsign` | `track` | 長閉塞信号・色灯式（`is_longblocksignal=1`） | 長閉塞信号（色灯式） / Long Block Signal |
+| `pak256_rail_choosesignal` | `roadsign` | `track` | 選択信号・色灯式（`is_signal=1` + `free_route=1`） | 選択信号（色灯式） / Choose Signal |
+| `pak256_rail_semaphore` | `roadsign` | `track` | 閉塞信号・腕木式 | 閉塞信号（腕木式） / Semaphore Block Signal |
+| `pak256_rail_semaphore_presignal` | `roadsign` | `track` | 先行信号・腕木式 | 先行信号（腕木式） / Semaphore Pre-signal |
+| `pak256_rail_semaphore_prioritysignal` | `roadsign` | `track` | 優先信号・腕木式 | 優先信号（腕木式） / Semaphore Priority Signal |
+| `pak256_rail_semaphore_longblocksignal` | `roadsign` | `track` | 長閉塞信号・腕木式 | 長閉塞信号（腕木式） / Semaphore Long Block Signal |
+| `pak256_rail_semaphore_choosesignal` | `roadsign` | `track` | 選択信号・腕木式 | 選択信号（腕木式） / Semaphore Choose Signal |
+| `pak256_rail_end_of_choose` | `roadsign` | `track` | 選択の終わりの標識（`end_of_choose=1`。灯りなし） | 選択の終わりの標識 / End of Choose Signal Area |
+| `pak256_tram_signal` | `roadsign` | `tram_track` | 閉塞信号・色灯式 | 路面電車の信号 / Tram Signal |
+| `pak256_monorail_signal` | `roadsign` | `monorail_track` | 閉塞信号・色灯式 | モノレールの信号 / Monorail Signal |
 
-- 値: 登場年 1900、建設費 `cost=500`、維持費 `maintenance=500`。どちらも pak128 の信号と同じ（[#349](https://github.com/128-bit-net/pak256/issues/349)。[値を合わせた記録](records/2026-12-03_industry-station-values.md)）。`cost` はクレジット、`maintenance` は 1/100 クレジットで書く。ゲームの月の維持費は 10 クレジット（`bits_per_month = 19`）。
+## 見分け方
+
+| 種類 | 色灯式 | 腕木式 | 目印 |
+|---|---|---|---|
+| 閉塞 | 2 灯（緑・赤） | 赤い腕 1 本 | なし |
+| 先行 | 3 灯（緑・黄・赤） | 赤い腕と、先が魚の尾の黄の腕 | なし |
+| 優先 | 3 灯 | 赤い腕と、先が尖った黄の腕 | 白い下向きの三角の板 |
+| 長閉塞 | 2 灯 | 赤い腕 1 本 | 白地に黒い帯の板 |
+| 選択 | 2 灯 | 赤い腕 1 本 | 白い灯が「∧」に並ぶ箱 |
+| 選択の終わり | 灯りなしの角板（白地に黒い ×）。1 種だけで年代の区別はない | | |
+
+- 色灯式は白い縁の丸い背板。灯りは列車が来る側にだけ付き、背中は黒いまま（状態は分からない。ユーザーの決定）。灯の並びは英国の地上信号に合わせた上から緑・黄・赤（ユーザーは並びについて何も決めていない）。
+- 腕木式は水平が止まれ、45 度上が進め。背中は白地に黒い帯で、灯りは出ないが腕の角度は分かる。黄の状態は赤い腕が上・黄の腕が水平（ユーザーの決定）。
+- 腕は線路と反対の側へ出す。`signals_on_left = 1` の地図では、絵がずれるだけで反転しないので、腕が線路の側へ出る。
+- 先行信号の黄は「次の区間は空いているが、その先が空いていないので止まる」で、優先信号の黄は「進む」（OTRP の動き）。
+
+## 値
+
+- 登場年と引退年（ゲームの中の区切り。実物の年ではない）: 腕木式は 1900〜1960、色灯式は 1950 から。引退年（1960 年の 1 月）より後は新しく建てられない（建てた信号は残る）。年代を使わない地図では両方がツールバーに並ぶ。路面電車・モノレール・選択の終わりの標識は 1900 から。
+- 建設費 `cost` と維持費 `maintenance` は pak128 の同じ種類の信号と同じ（[#349](https://github.com/128-bit-net/pak256/issues/349)。[値を合わせた記録](records/2026-12-03_industry-station-values.md)）: 閉塞 500、先行 1000、優先 1000、長閉塞 2000、選択 4000、選択の終わり 4000。`cost` はクレジット、`maintenance` は 1/100 クレジットで書く。
 - 立てる側: **進む向きの右**。pak の既定は右側通行（`drive_left = 0`）で、信号も右（`signals_on_left = 0`。どちらも `config/simuconf.tab`）。pak256 は日本を下敷きにした pak ではないので右側通行にそろえる（2026-12-01、ユーザーの決定。[#221](https://github.com/128-bit-net/pak256/issues/221)）。
 - `offset_left=6`: 信号を左に立てる設定（`signals_on_left = 1`）の地図で、線路の反対の脇に移って重ならないようにする値。ユーザーが指定した値ではない。決め方と確かめは[記録](records/2026-12-01_signal-right-side.md)。
-- 絵の並び・立てる場所・置いたときの動きの決まりは、サイトの [信号](https://128-bit-net.github.io/pak256/spec/signal)（元は [site/spec/signal.md](../site/spec/signal.md)）。シートは 8 列 × 4 行で、0 行が信号の絵、1 行の 0 列が道具の絵（`icon`。192px の角丸の四角。駅と同じ作り）、1 列がカーソル（`cursor`。置く絵のうち南へ進む青の物を、16px 上げた絵。[記録](records/2026-12-02_cursor-offset.md)）。セルは 256px で、位置合わせは付けない。
-- 頭と柱の大きさ: 柱は高さ 5.0m（幅 0.06 タイル）、頭は高さ 1.6m（幅 0.14 タイル。約 3.7m）。灯りは頭の側面の色（赤か緑）、上面は暗い灰色。
+- 絵の並び・立てる場所・置いたときの動きの決まりは、サイトの [信号](https://128-bit-net.github.io/pak256/spec/signal)（元は [site/spec/signal.md](../site/spec/signal.md)）。
+- 大きさ: 色灯式は上端が約 7.3m（2 灯）・約 7.8m（3 灯）、腕木式は腕を上げた先が約 7.6m（トンネルの穴 8.0m と高架の下面 9.18m に収める）。
 - ツールバー: 線路のツールバー（`toolbar[3]`）の `signs(2)` に並ぶ。信号の撤去は `general_tool[46]`（アイコンはバーの 47 番。赤い地に信号と ×）。設定は [config.md](config.md)。
 
 ## 路面電車とモノレールの信号（#482）
 
-- 値（建設費・維持費・登場年）は線路の信号と同じ。絵の形も同じで、道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶）。
+- 値（建設費・維持費・登場年）は色灯式の閉塞信号と同じ（登場年は 1900 で、引退しない）。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶）。
 - **路面電車**: 柱は軌道の中心から 9.4m（架線柱の列。c = 0.856 と 0.144。路側の線は 8.65m）。線路の信号の位置（4.75〜5.3m）は道路の車線の上になる。`offset_left=11`（信号を左に立てる地図で横 88px 移る）。
   - 東西の直線の奥側の信号は、架線柱と同じ位置の近くに立ち、柱が信号の頭と台座に重なる。
-  - 斜め用の 4 枚は、柱の中心がタイルの外に少し出る（v/u = −0.022 か 1.022）。今の絵は切れていないが、`side` や台座を大きくすると切れる。
+  - 斜め用の 4 枚は、柱の中心がタイルの外に少し出る（v/u = −0.022 か 1.022）。今の絵は切れていないが、`side` や台座を大きくすると切れる（`draw_signal.py` はセルの端に届くと止まる）。
 - **本体は路面電車の信号を線路の信号として読む**（OTRP の `descriptor/reader/roadsign_reader.cc` が `waytype` の `tram_track` を `track` に変える）。そのため:
-  - 路面電車だけの一覧 `signs(7)` は空になる。路面電車のツールバーは `signs(2)` で、線路と路面電車の両方のツールバーに、線路の信号と路面電車の信号の 2 つが並ぶ。
+  - 路面電車だけの一覧 `signs(7)` は空になる。路面電車のツールバーは `signs(2)` で、線路と路面電車の両方のツールバーに、線路の信号（色灯式・腕木式・標識）と路面電車の信号が並ぶ。
   - 路面電車の信号は線路にも、線路の信号は路面電車の軌道にも置ける。
-- **モノレール**: 位置・形・`offset_left` は線路の信号と同じ。ツールバーは `signs(5)`。高架では、桁の脇の台座が宙に浮いて見える（承知の上の選択。#482）。
-- 撤去は 3 つとも `general_tool[46]`。
+- **モノレール**: 位置・形・`offset_left` は線路の色灯式の閉塞信号と同じ。ツールバーは `signs(5)`。高架では、桁の脇の台座が宙に浮いて見える（承知の上の選択。#482）。
+- 撤去はどれも `general_tool[46]`。
 
 ## 置いたときの動き（OTRP v64 で確かめた）
 
@@ -37,7 +66,7 @@
 
 ## 確かめ
 
-[記録](records/2026-11-26_rail-signal.md)。路面電車とモノレールの信号の斜め・坂・左に立てる地図・ツールバーは [記録](records/2026-12-12_signals-tram-monorail.md)。`tools/vehicle_check/signal.nut`（開いたまま `tools/game.py --send-file` で流す。[game-check.md](game-check.md)）が、周回の線路・駅 2 つ・車庫・信号 4 つ・編成 4 つを置く。
+閉塞信号は [記録](records/2026-11-26_rail-signal.md)。路面電車とモノレールの信号の斜め・坂・左に立てる地図・ツールバーは [記録](records/2026-12-12_signals-tram-monorail.md)。色灯式と腕木式の表示の切り替わりは [記録](records/2026-12-12_signal-types.md)。`tools/vehicle_check/signal.nut`（開いたまま `tools/game.py --send-file` で流す。[game-check.md](game-check.md)）が、周回の線路・駅 2 つ・車庫・信号 4 つ・編成 4 つを置く。
 
 ## 確かめていないこと
 
@@ -47,4 +76,5 @@
 - 設定 `signal_reverse_front_back` を入れた地図での見え方。
 - 画面からの置き方（ツールバーのボタンを押して置く操作）。スクリプトの `build_sign_at` で置いた。ボタンの絵と並びは画面で見た。
 - 信号の撤去の道具の動き（ボタンの絵だけ見た）。
-- 複数の信号の種類（先行信号・長閉塞・優先など）。作っていない。
+- 引退年を過ぎた腕木式が、ツールバーから消えること（`retire_year` の表のキーは見たが、年を進めたゲームでは見ていない）。
+- 電化した線路向けの絵（`image` の数を増やす形）は作っていない。先行信号の斜めの絵と一緒には makeobj 60.12 で組めなかった。

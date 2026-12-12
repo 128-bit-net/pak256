@@ -9,14 +9,42 @@ import unittest
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STATES = 2
+CLEAR = (231, 255, 255)
 DIRS = 4  # n・s・w・e
 DIAGONALS = 8  # 曲がり NE・SE・NW・SW × 中の 2 向き（roadsign_t::calc_diagonal_index の順）
-# 名前: (waytype, offset_left, 直線の中心から柱までの距離, 奥の側の c)。路面電車は架線柱の列（9.4m。#482）
+FRONT_DIRS = (0, 2)  # 灯りの面がこちらから見える向き（n・w）
+FRONT_DIAGONALS = (0, 4, 5, 7)  # 出口の辺が n か w の斜めの絵
+FOOT_HALF = 0.8 / 26.4  # 土台（1.6m 角）の半分（タイル）
+
+FLAGS = ("is_signal", "is_presignal", "is_prioritysignal", "is_longblocksignal", "free_route", "end_of_choose")
+# 種類: (立てる表のキー, 状態の数, 建設費と維持費)。pak128 の同じ種類の信号と同じ値（#349）
+KINDS = {
+    "block": (("is_signal",), 2, 500),
+    "pre": (("is_presignal",), 3, 1000),
+    "priority": (("is_prioritysignal",), 3, 1000),
+    "long": (("is_longblocksignal",), 2, 2000),
+    "choose": (("is_signal", "free_route"), 2, 4000),
+    "end": (("end_of_choose",), 1, 4000),
+}
+# 線路: (waytype, offset_left, 直線の中心から柱までの距離, 奥の側の c)。路面電車は架線柱の列（9.4m。#482）
+RAIL = ("track", 6, 0.18, 0.30)
+TRAM = ("tram_track", 11, 9.4 / 26.4, 0.5 - 9.4 / 26.4)
+MONORAIL = ("monorail_track", 6, 0.18, 0.30)
+# 名前: (線路, 種類, 形, 登場年, 引退年)
 SPECS = {
-    "pak256_rail_signal": ("track", 6, 0.18, 0.30),
-    "pak256_tram_signal": ("tram_track", 11, 9.4 / 26.4, 0.5 - 9.4 / 26.4),
-    "pak256_monorail_signal": ("monorail_track", 6, 0.18, 0.30),
+    "pak256_rail_signal": (RAIL, "block", "light", 1950, None),
+    "pak256_rail_presignal": (RAIL, "pre", "light", 1950, None),
+    "pak256_rail_prioritysignal": (RAIL, "priority", "light", 1950, None),
+    "pak256_rail_longblocksignal": (RAIL, "long", "light", 1950, None),
+    "pak256_rail_choosesignal": (RAIL, "choose", "light", 1950, None),
+    "pak256_rail_end_of_choose": (RAIL, "end", "board", 1900, None),
+    "pak256_rail_semaphore": (RAIL, "block", "arm", 1900, 1960),
+    "pak256_rail_semaphore_presignal": (RAIL, "pre", "arm", 1900, 1960),
+    "pak256_rail_semaphore_prioritysignal": (RAIL, "priority", "arm", 1900, 1960),
+    "pak256_rail_semaphore_longblocksignal": (RAIL, "long", "arm", 1900, 1960),
+    "pak256_rail_semaphore_choosesignal": (RAIL, "choose", "arm", 1900, 1960),
+    "pak256_tram_signal": (TRAM, "block", "light", 1900, None),
+    "pak256_monorail_signal": (MONORAIL, "block", "light", 1900, None),
 }
 
 
@@ -26,109 +54,147 @@ def signals():
             yield p, yaml.safe_load(f)
 
 
+def load_sheet(path):
+    from PIL import Image
+    with Image.open(path[:-5] + ".png") as im:
+        return im.convert("RGB")
+
+
+def cell(im, row, col):
+    return im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
+
+
+def straight_cell(im, state, d):
+    return cell(im, 0, state * DIRS + d)
+
+
+def diagonal_cell(im, state, i):
+    return cell(im, 2 + state, i)
+
+
+def is_red(r, g, b):
+    return r > 150 and g < 90 and b < 90
+
+
+def is_green(r, g, b):
+    return g > 120 and r < 90 and b < 140
+
+
+def is_yellow(r, g, b):
+    return r > 200 and 150 < g < 235 and b < 80
+
+
 class SignalTest(unittest.TestCase):
     def test_found(self):
         self.assertEqual(sorted(d["name"] for _, d in signals()), sorted(SPECS), "信号の表がそろわない")
 
-    def test_costs(self):
-        """pak128 の信号と同じ建設費と維持費（#349）。"""
+    def test_kind_cost_and_years(self):
         for p, d in signals():
-            self.assertEqual((int(d["cost"]), int(d["maintenance"])), (500, 500), p)
+            _, kind, _, intro, retire = SPECS[d["name"]]
+            keys, _, cost = KINDS[kind]
+            self.assertEqual({k for k in FLAGS if k in d}, set(keys), f"{p}: 種類のキー")
+            for k in keys:
+                self.assertEqual(int(d[k]), 1, f"{p}: {k}")
+            self.assertEqual((int(d["cost"]), int(d["maintenance"])), (cost, cost), p)
+            self.assertEqual((d.get("intro_year"), d.get("retire_year")), (intro, retire), f"{p}: 登場年と引退年")
 
     def test_shape(self):
-        from PIL import Image
         for p, d in signals():
             key = os.path.basename(p)[:-5]
             self.assertEqual(d["obj"], "roadsign", p)
-            waytype, offset_left, _, _ = SPECS[d["name"]]
+            (waytype, offset_left, _, _), kind, _, _, _ = SPECS[d["name"]]
+            states = KINDS[kind][1]
             self.assertEqual(d["waytype"], waytype, p)
-            self.assertEqual(int(d["is_signal"]), 1, p)
             self.assertEqual(int(d["offset_left"]), offset_left, f"{p}: offset_left（絵は右に描き、信号を左に立てる地図で反対の脇へ移す）")
-            self.assertEqual(sorted(d["image"]), list(range(STATES * DIRS)), f"{p}: 絵が 状態 × 向き の数にならない")
-            sheet = os.path.join(os.path.dirname(p), key + ".png")
-            with Image.open(sheet) as im:
-                im = im.convert("RGB")
-                self.assertEqual(im.size, (256 * STATES * DIRS, 256 * 4), f"{sheet}: シートの大きさ")
+            self.assertEqual(sorted(d["image"]), list(range(states * DIRS)), f"{p}: 絵が 状態 × 向き の数にならない")
+            im = load_sheet(p)
+            self.assertEqual(im.size, (256 * max(states * DIRS, DIAGONALS), 256 * (2 + states)), f"{p}: シートの大きさ")
 
-                def has_art(row, col):
-                    cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
-                    return len(set(cell.get_flattened_data())) > 1
+            def has_art(c):
+                return len(set(c.get_flattened_data())) > 1
 
-                for i in range(STATES * DIRS):
-                    self.assertEqual(str(d["image"][i]), f"{key}.0.{i}", f"{p}: image[{i}]")
-                    self.assertTrue(has_art(0, i), f"{sheet}: 0 行 {i} 列が空")
-                self.assertEqual(sorted(d["diagonal"]), list(range(STATES * DIAGONALS)), f"{p}: 斜めの絵の数")
-                for i in range(STATES * DIAGONALS):
-                    row, col = 2 + i // DIAGONALS, i % DIAGONALS
-                    self.assertEqual(str(d["diagonal"][i]), f"{key}.{row}.{col}", f"{p}: diagonal[{i}]")
-                    self.assertTrue(has_art(row, col), f"{sheet}: {row} 行 {col} 列が空")
-                self.assertEqual(str(d["icon"]).lstrip("> "), f"{key}.1.0", f"{p}: icon")
-                self.assertEqual(str(d["cursor"]), f"{key}.1.1", f"{p}: cursor")
-                self.assertTrue(has_art(1, 0), f"{sheet}: 道具の絵が空")
-                self.assertTrue(has_art(1, 1), f"{sheet}: カーソルの絵が空")
-                # 道具の絵は、192px の四角を左上の角から隙間なく置く（駅と同じ。#71）
-                px = im.crop((0, 256, 256, 512)).load()
-                for y in range(192):
-                    for x in range(192):
-                        corner = (x < 24 or x > 167) and (y < 24 or y > 167)
-                        self.assertTrue(corner or px[x, y] != (231, 255, 255), f"{sheet}: 道具の絵の四角に透明色 ({x}, {y})")
+            for i in range(states * DIRS):
+                self.assertEqual(str(d["image"][i]), f"{key}.0.{i}", f"{p}: image[{i}]")
+                self.assertTrue(has_art(cell(im, 0, i)), f"{p}: 0 行 {i} 列が空")
+            self.assertEqual(sorted(d["diagonal"]), list(range(states * DIAGONALS)), f"{p}: 斜めの絵の数")
+            for i in range(states * DIAGONALS):
+                row, col = 2 + i // DIAGONALS, i % DIAGONALS
+                self.assertEqual(str(d["diagonal"][i]), f"{key}.{row}.{col}", f"{p}: diagonal[{i}]")
+                self.assertTrue(has_art(cell(im, row, col)), f"{p}: {row} 行 {col} 列が空")
+            self.assertEqual(str(d["icon"]).lstrip("> "), f"{key}.1.0", f"{p}: icon")
+            self.assertEqual(str(d["cursor"]), f"{key}.1.1", f"{p}: cursor")
+            self.assertTrue(has_art(cell(im, 1, 0)), f"{p}: 道具の絵が空")
+            self.assertTrue(has_art(cell(im, 1, 1)), f"{p}: カーソルの絵が空")
+            # 道具の絵は、192px の四角を左上の角から隙間なく置く（駅と同じ。#71）
+            px = cell(im, 1, 0).load()
+            for y in range(192):
+                for x in range(192):
+                    corner = (x < 24 or x > 167) and (y < 24 or y > 167)
+                    self.assertTrue(corner or px[x, y] != CLEAR, f"{p}: 道具の絵の四角に透明色 ({x}, {y})")
 
-    def test_red_and_green_differ(self):
-        """赤と青の絵が、同じ向きで違う絵になっている（状態の取り違えを防ぐ）。"""
-        from PIL import Image
+    def test_states_differ(self):
+        """状態の絵が見分けられる（状態の取り違えを防ぐ）。
+
+        色灯は面が見える向き（n・w）で点く色が状態の色だけ（0 = 赤・1 = 青・2 = 黄）、背中（s・e）は黒で状態が出ない
+        （ユーザーの決定。#500）。腕木は腕の角度が背中からも分かるので、どの向きも状態ごとに違う絵。
+        """
+        lit = (is_red, is_green, is_yellow)
         for p, d in signals():
-            key = os.path.basename(p)[:-5]
-            with Image.open(os.path.join(os.path.dirname(p), key + ".png")) as im:
-                im = im.convert("RGB")
-                def colors(col):
-                    return set(im.crop((col * 256, 0, col * 256 + 256, 256)).get_flattened_data())
+            _, kind, shape, _, _ = SPECS[d["name"]]
+            states = KINDS[kind][1]
+            im = load_sheet(p)
+            cells = {(s, "straight", i): straight_cell(im, s, i) for s in range(states) for i in range(DIRS)}
+            cells.update({(s, "diagonal", i): diagonal_cell(im, s, i) for s in range(states) for i in range(DIAGONALS)})
+            if shape == "board":
+                continue
+            for (state, line, i), c in cells.items():
+                front = i in (FRONT_DIRS if line == "straight" else FRONT_DIAGONALS)
+                msg = f"{d['name']}: 状態 {state} の {line}[{i}]"
+                if shape == "light":
+                    colors = set(c.get_flattened_data())
+                    found = [n for n, pred in enumerate(lit) if any(pred(*rgb) for rgb in colors)]
+                    self.assertEqual(found, [state] if front else [], msg + " の点いている色")
+                    if not front:
+                        self.assertEqual(c.tobytes(), cells[(0, line, i)].tobytes(), msg + " の背中")
+                else:
+                    for other in range(state):
+                        self.assertNotEqual(c.tobytes(), cells[(other, line, i)].tobytes(), msg + f" が状態 {other} と同じ")
+            for s in range(states):
+                self.assertEqual(len({straight_cell(im, s, i).tobytes() for i in range(DIRS)}), DIRS,
+                                 f"{d['name']}: 状態 {s} の向き 4 つの絵が重なる")
 
-                def has_hue(col, pred):
-                    return any(pred(r, g, b) for r, g, b in colors(col))
+    def _foot(self, c):
+        """セルの一番下の画素（土台の手前の角）から、柱のタイルの中の位置 (u, v) を逆に求める。
 
-                red = lambda r, g, b: r > 150 and g < 90 and b < 90  # noqa: E731
-                green = lambda r, g, b: g > 120 and r < 90 and b < 140  # noqa: E731
-                for i in range(DIRS):
-                    # 本体は状態 0 を赤、1 を青として読む（0〜3 列が赤、4〜7 列が青）
-                    self.assertTrue(has_hue(i, red) and not has_hue(i, green), f"{key}: 状態 0（赤）の向き {i} に赤が無い")
-                    self.assertTrue(has_hue(DIRS + i, green) and not has_hue(DIRS + i, red), f"{key}: 状態 1（青）の向き {i} に青が無い")
-                for i in range(STATES * DIAGONALS):
-                    cell = set(im.crop((i % DIAGONALS * 256, (2 + i // DIAGONALS) * 256, (i % DIAGONALS + 1) * 256, (3 + i // DIAGONALS) * 256)).get_flattened_data())
-                    want, other = (red, green) if i < DIAGONALS else (green, red)
-                    self.assertTrue(any(want(*c) for c in cell) and not any(other(*c) for c in cell), f"{key}: diagonal[{i}] の色")
-                for state in range(STATES):
-                    cells = [im.crop(((state * DIRS + i) * 256, 0, (state * DIRS + i) * 256 + 256, 256)).tobytes() for i in range(DIRS)]
-                    self.assertEqual(len(set(cells)), DIRS, f"{key}: 状態 {state} の向き 4 つの絵が重なる")
+        タイルの座標 (u, v) は画面で x = 128 + (u - v) × 128、y = 128 + (u + v) × 64。土台の角は中心から u・v とも +FOOT_HALF。
+        """
+        px = c.load()
+        ys = [y for y in range(256) if any(px[x, y] != CLEAR for x in range(256))]
+        xs = [x for x in range(256) if px[x, ys[-1]] != CLEAR]
+        dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
+        return (dy + dx) / 2 - FOOT_HALF, (dy - dx) / 2 - FOOT_HALF
 
     def test_stands_on_the_right(self):
         """絵は進む向きの右の、出口の側の端に立つ。本体が n・e を車両の手前に描く順に合わせる（#221）。
 
-        PNG の一番下の画素（土台の手前の角）から、タイルの中の位置を逆に求める。タイルの座標 (u, v) は画面で
-        x = 128 + (u - v) × 128、y = 128 + (u + v) × 64。土台の角は中心から u・v とも +0.07。
         NS の線路は軸に沿う位置 a = v・直交する位置 c = u、EW は a = u・c = v。
         """
-        from PIL import Image
         # 向き: (軸, a, 手前の側か)。n・e は手前の側、s・w は奥の側。c は SPECS
         want = (("n", "NS", 0.14, True), ("s", "NS", 0.86, False), ("w", "EW", 0.14, False), ("e", "EW", 0.86, True))
         for p, d in signals():
-            _, _, side, far = SPECS[d["name"]]
-            with Image.open(p[:-5] + ".png") as im:
-                im = im.convert("RGB")
-                for i in range(STATES * DIRS):
-                    name, axis, a, near = want[i % DIRS]
+            (_, _, side, far), kind, _, _, _ = SPECS[d["name"]]
+            im = load_sheet(p)
+            for s in range(KINDS[kind][1]):
+                for i, (name, axis, a, near) in enumerate(want):
                     c = 0.5 + side if near else far
-                    px = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
-                    ys = [y for y in range(256) if any(px[x, y] != (231, 255, 255) for x in range(256))]
-                    xs = [x for x in range(256) if px[x, ys[-1]] != (231, 255, 255)]
-                    dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
-                    u, v = (dy + dx) / 2 - 0.07, (dy - dx) / 2 - 0.07
+                    u, v = self._foot(straight_cell(im, s, i))
                     got_a, got_c = (v, u) if axis == "NS" else (u, v)
-                    self.assertAlmostEqual(got_a, a, delta=0.04, msg=f"image[{i}]（{name}）の軸に沿う位置")
-                    self.assertAlmostEqual(got_c, c, delta=0.04, msg=f"image[{i}]（{name}）の立つ側")
+                    msg = f"{d['name']}: 状態 {s} の {name}"
+                    self.assertAlmostEqual(got_a, a, delta=0.02, msg=msg + " の軸に沿う位置")
+                    self.assertAlmostEqual(got_c, c, delta=0.02, msg=msg + " の立つ側")
 
     def test_diagonal_stands_beside_the_line(self):
         """斜めの絵の柱は、斜めの線（辺の中点どうし）の進む向きの右、直線の脇の距離 / √2 の所に立つ（#372）。"""
-        from PIL import Image
         # 添字の順（曲がり, 進む向き）の、線の上の点 (u, v) と、右へ寄せる向き。寄せる量は u・v とも side / 2
         base = (
             (0.656, 0.156, 1, -1), (0.844, 0.344, -1, 1),  # NE: n, e
@@ -137,19 +203,15 @@ class SignalTest(unittest.TestCase):
             (0.344, 0.844, -1, 1), (0.156, 0.656, 1, -1),  # SW: s, w
         )
         for p, d in signals():
-            side = SPECS[d["name"]][2]
+            (_, _, side, _), kind, _, _, _ = SPECS[d["name"]]
             want = [(u + su * side / 2, v + sv * side / 2) for u, v, su, sv in base]
-            with Image.open(p[:-5] + ".png") as im:
-                im = im.convert("RGB")
-                for i in range(STATES * DIAGONALS):
-                    col, row = i % DIAGONALS, 2 + i // DIAGONALS
-                    px = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).load()
-                    ys = [y for y in range(256) if any(px[x, y] != (231, 255, 255) for x in range(256))]
-                    xs = [x for x in range(256) if px[x, ys[-1]] != (231, 255, 255)]
-                    dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
-                    u, v = (dy + dx) / 2 - 0.07, (dy - dx) / 2 - 0.07
-                    self.assertAlmostEqual(u, want[col][0], delta=0.015, msg=f"diagonal[{i}] の u")
-                    self.assertAlmostEqual(v, want[col][1], delta=0.015, msg=f"diagonal[{i}] の v")
+            im = load_sheet(p)
+            for s in range(KINDS[kind][1]):
+                for i in range(DIAGONALS):
+                    u, v = self._foot(diagonal_cell(im, s, i))
+                    msg = f"{d['name']}: 状態 {s} の diagonal[{i}]"
+                    self.assertAlmostEqual(u, want[i][0], delta=0.015, msg=msg + " の u")
+                    self.assertAlmostEqual(v, want[i][1], delta=0.015, msg=msg + " の v")
 
     def test_traffic_side_defaults(self):
         """pak の既定は右側通行で、信号も右（#221）。行が無いと、本体や利用者の値のままになる。"""
