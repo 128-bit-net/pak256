@@ -294,7 +294,8 @@ class LevelTest(unittest.TestCase):
     # quay の表の 6 はゲームでは 5（makeobj が type=dock の level を 1 引く）。桟橋の 5 にそろえて書き直さない
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
-              "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2}
+              "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2,
+              "large_berth": 5, "large_jetty": 5}
 
     def test_levels(self):
         found = {}
@@ -307,7 +308,9 @@ class LevelTest(unittest.TestCase):
 class PortTest(unittest.TestCase):
     """港（objects/station/ports/。#154）の表・シート・draw_ports.py が書く物・stations.md の表。"""
 
-    PORTS = {"pier": ("habour", 4), "quay": ("dock", 4), "canal_wharf": ("stop", 8)}
+    # キー: (type, 向きの数, 長さ)
+    PORTS = {"pier": ("habour", 4, 1), "quay": ("dock", 4, 1), "canal_wharf": ("stop", 8, 1),
+             "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5)}
     DIR = os.path.join(ROOT, "objects", "station", "ports")
 
     def script(self):
@@ -320,20 +323,51 @@ class PortTest(unittest.TestCase):
         from PIL import Image
         mod = self.script()
         self.assertEqual(set(mod.PORTS), set(self.PORTS))
-        for key, (kind, layouts) in self.PORTS.items():
+        for key, (kind, layouts, tiles) in self.PORTS.items():
             with open(os.path.join(self.DIR, key + ".yaml"), encoding="utf-8", newline="") as f:
                 raw = f.read().replace("\r\n", "\n")
             self.assertEqual(raw, mod.table(key, mod.PORTS[key]), key)
             d = yaml.safe_load(raw)
-            self.assertEqual((d["obj"], d["type"], str(d["dims"])), ("building", kind, f"1,1,{layouts}"), key)
+            self.assertEqual((d["obj"], d["type"], str(d["dims"])), ("building", kind, f"1,{tiles},{layouts}"), key)
             self.assertEqual(d.get("waytype"), "water" if kind == "stop" else None, key)
             self.assertEqual(sorted(d["backimage"]), list(range(layouts)), key)
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
-                self.assertEqual(im.size, (256 * layouts, 256 * 3), key)
+                rows = tiles if tiles > 1 else 2  # 絵の行（1 升の港は後ろと前）。その下が道具の絵
+                self.assertEqual(im.size, (256 * layouts, 256 * (rows + 1)), key)
                 im = im.convert("RGB")
                 for i in range(layouts):
-                    cell = im.crop((i * 256, 0, i * 256 + 256, 256))
-                    self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} が空")
+                    for k in range(tiles):
+                        cell = im.crop((i * 256, k * 256, i * 256 + 256, k * 256 + 256))
+                        self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} の升 {k} が空")
+
+    def test_jetty_tile_order(self):
+        """1×5 の並び（#537）。本体は奇数の向きで縦横を入れ替え、北・西の向きは坂の升が並びの終わりになる。"""
+        with open(os.path.join(self.DIR, "large_jetty.yaml"), encoding="utf-8") as f:
+            images = yaml.safe_load(f)["backimage"]
+        for layout in range(4):
+            for k in range(5):
+                pos = k if layout < 2 else 4 - k
+                y, x = (pos, 0) if layout % 2 == 0 else (0, pos)
+                self.assertEqual(images[layout][y][x][0][0], f"large_jetty.{k}.{layout}", (layout, k))
+
+    def test_berth_layouts(self):
+        """1 升の 16 通り（#537）。向きの番号ごとの水の側と、脇の開き方。"""
+        mod = self.script()
+        for water, layouts in (("s", (15, 13, 11, 9)), ("e", (14, 12, 10, 8)),
+                               ("n", (7, 5, 3, 1)), ("w", (6, 4, 2, 0))):
+            first, second = ("e", "w") if water in ("s", "n") else ("s", "n")
+            opened = ((True, True), (False, True), (True, False), (False, False))
+            for layout, (a, b) in zip(layouts, opened):
+                self.assertEqual(mod.berth_layout(layout), (water, {first: a, second: b}), layout)
+
+    def test_berth_joined_side_has_wall(self):
+        """隣につながる脇にも、手前の壁がある（隣を壊しても本体は向きを替えない。#537）。"""
+        mod = self.script()
+        # 9 は水が南で脇が両方つながり、8 は水が東で脇が両方つながる
+        for layout, point in ((9, (1, 0.6)), (8, (0.6, 1))):
+            x, y = mod.db.P(*point, mod.SLOPE_M / 2)
+            self.assertNotEqual(mod.cell(mod.PORTS["large_berth"], "back", layout).getpixel((round(x), round(y))),
+                                mod.CLEAR, layout)
 
     def test_documented(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:

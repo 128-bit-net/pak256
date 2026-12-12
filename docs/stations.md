@@ -82,8 +82,11 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_pier` | `habour`（桟橋） | 水に面した 1 段の坂 | 桟橋 / Pier |
 | `pak256_quay` | `dock`（岸壁） | 水に面した平らな土地（水面と同じ高さ） | 岸壁 / Quay |
 | `pak256_canal_wharf` | `stop`・`waytype: water` | 運河（`pak256_canal`）の道の上 | 運河の船着き場 / Canal Wharf |
+| `pak256_large_berth` | `habour`（大型船の船着き場。1 升） | 水に面した 1 段の坂 | 大型船の船着き場 / Large Ship Berth |
+| `pak256_large_jetty` | `habour`（大型船の突堤。1×5） | 水に面した 1 段の坂と、その先の水 4 升 | 大型船の突堤 / Large Ship Jetty |
 
-- どれも 1x1 タイル、旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。`level` は桟橋 5・岸壁 5・運河の船着き場 2（上の「`level` の決め方」）。登場年 1900（仮）、建設費・維持費は書いていない（本体の既定）。
+- どれも旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。大型船の突堤のほかは 1x1 タイル。`level` は桟橋 5・岸壁 5・大型船の船着き場 5・大型船の突堤 5（pak128 の港と同じく升ごとの値）・運河の船着き場 2（上の「`level` の決め方」）。登場年 1900（仮）、建設費・維持費は書いていない（本体の既定）。
+- **大型船の港 2 種**（[#537](https://github.com/128-bit-net/pak256/issues/537)、判断 347〜353）: 224.5m のフェリー（#538）向け。床は坂の上の地面と同じ高さで、上屋は置かない。船着き場は 16 通り（隣に並べると脇がつながる）、突堤は 4 通り。突堤を横に並べると継ぎ目に縁と係船柱が残る（判断 352 で許容）。ゲームでの確かめは [記録](records/2026-12-12_large-port.md)。
 - **岸壁の表の `level` は 6**。makeobj 60.12 は `type=dock` の `level` を 1 引いて書くので、ゲームでは 5 になる。makeobj を上げるときは見直す。
 - 向きの並び・高さ・建てる所・ダイヤの行き先・車庫の置き方は、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。
 - 車庫は `pak256_canal_depot`（`infra/canal/`）。AMI の `ami_canal_depot` で置けた升と断られた升は[船の記録](records/2026-11-26_ships.md)。

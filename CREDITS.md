@@ -25,7 +25,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/station/road_stops`（バス停と荷役所。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/rail_stops`（線路の駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/tram_stops`（路面電車の停留所。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `objects/station/ports`（桟橋・岸壁・運河の船着き場。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ports.py` は MIT） |
+| `objects/station/ports`（桟橋・岸壁・運河の船着き場・大型船の港。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ports.py` は MIT） |
 | `objects/station/monorail_stops`（モノレールの駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/air/airliner`（旅客機。絵は仮。値は pak128 の Junkers Ju 52 の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` は MIT） |
 | `objects/vehicle/monorail/monorail`（跨座式モノレールの車両。絵は仮。値は pak128 のモノレールの機能上の数値と同じ。`draw_monorail.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
