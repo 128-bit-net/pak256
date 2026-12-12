@@ -860,6 +860,17 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(right["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True)]))
         self.assertEqual(right["ew"], (("s", "n"), [((-2, -4), (0, 1), (-1, 0), False)]))
 
+    def test_ballast_width_matches_the_standard(self):
+        """道床の半幅（site/spec/rail.md の「断面」。#497、判断 301・302）。踏切の踏板は道床の上面と同じ幅。"""
+        def dims(kind):
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "infra", kind, "dims.json"),
+                      encoding="utf-8") as f:
+                return json.load(f)
+
+        rail = dims("rail")
+        self.assertEqual((rail["rail.ballast_top_half"], rail["rail.ballast_bottom_half"]), (2.5, 3.1))
+        self.assertEqual(dims("crossing")["crossing.panel_half"], rail["rail.ballast_top_half"])
+
     def test_crossing_values_match_the_standard(self):
         """踏切の寸法（site/spec/rail.md の「踏切」。#436）。変えるときは規格の表も直す。"""
         def read(*parts):
@@ -869,7 +880,7 @@ class HooksTest(unittest.TestCase):
         dims = json.loads(read("infra", "crossing", "dims.json"))
         self.assertEqual([dims["crossing." + k] for k in ("post_side", "post_track", "post_h", "panel_half", "flange_w",
                                                           "stop_w", "stop_d", "sign_z", "lamp_z", "gate_in", "arm_len")],
-                         [9.6, 3.3, 4.2, 1.8, 0.1, 0.45, 12.975, 3.54, 1.96, 0.92, 7.88])
+                         [9.6, 3.3, 4.2, 2.5, 0.1, 0.45, 12.975, 3.54, 1.96, 0.92, 7.88])
         hook = read("tools", "ami_way_blender.py")
         for line in ('SIGN_M.update({"POST_W": 0.32, "POST_STRIPE": 0.79, "SIGN_T": 0.11, "ARM_W": 0.26, "ARM_STRIPE": 1.06})\n',
                      "SIGN_ANGLE_DEG = 30  #",

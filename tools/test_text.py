@@ -13,6 +13,8 @@ TEXT = os.path.join(ROOT, "text")
 LANGS = ("ja", "en")
 # 画面に出ない物。本体が内部で使う「無し」の貨物で、訳を置かない
 UNTRANSLATED = {"None"}
+# 物の名前ではない、本体の画面の文言の上書き。{名前: 並べる種類}
+OVERRIDES = {"MONORAILTOOLS": "gui"}  # 既定の訳は「モノレール/リニアツール」だが、pak256 にリニアは無い（#483）
 
 
 def read(path):
@@ -46,9 +48,9 @@ def kind_order(kind):
 
 
 def object_kinds():
-    """{物の名前: 種類}。自前のインフラ（infra/ の .dat）は種類 infra。"""
+    """{訳の名前: 種類}。自前のインフラ（infra/ の .dat）は種類 infra。本体の文言の上書き（OVERRIDES）も入る。"""
     objects = os.path.join(ROOT, "objects")
-    kinds = {}
+    kinds = dict(OVERRIDES)
     for p in glob.glob(os.path.join(objects, "**", "*.yaml"), recursive=True):
         kind = kind_of(os.path.relpath(p, objects).replace(os.sep, "/"))
         with open(p, encoding="utf-8") as f:

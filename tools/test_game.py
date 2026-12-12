@@ -1076,6 +1076,92 @@ class InboxTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             game.run_command(g, "@month winter")
 
+    def test_capture_at_directive(self):
+        calls = []
+
+        class G:
+            def capture_at(self, path, x, y, zoom=3):
+                calls.append((path, x, y, zoom))
+                return (896, 576)
+        self.assertEqual(game.run_command(G(), "@capture_at 44,40 my dir/a.png"), "my dir/a.png 中心=(896,576)")
+        game.run_command(G(), "@capture_at 44,40,0 a.png")
+        self.assertEqual(calls, [("my dir/a.png", 44, 40, 3), ("a.png", 44, 40, 0)])
+        for bad in ("@capture_at", "@capture_at 44,40", "@capture_at a.png", "@capture_at 44 a.png",
+                    "@capture_at -1,40 a.png", "@capture_at 44,40,10 a.png", "@capture_at 1,2,3,4 a.png"):
+            with self.assertRaises(ValueError, msg=bad):
+                game.run_command(G(), bad)
+
+    def test_capture_at_jumps_then_captures(self):
+        calls = []
+        g = object.__new__(game.Game)
+        g.jump = lambda x, y, zoom: calls.append(("jump", x, y, zoom)) or (1, 2)
+        g.capture = lambda path: calls.append(("capture", path))
+        with mock.patch.object(game, "JUMP_WAIT", 0):
+            self.assertEqual(g.capture_at("a.png", 44, 40, 2), (1, 2))
+        self.assertEqual(calls, [("jump", 44, 40, 2), ("capture", "a.png")])
+
+    def test_capture_at_removes_old_image_when_jump_fails(self):
+        def jump(x, y, zoom):
+            raise RuntimeError("飛べない")
+        g = object.__new__(game.Game)
+        g.jump = jump
+        with tempfile.TemporaryDirectory() as t:
+            path = os.path.join(t, "a.png")
+            put(path, "old")
+            with self.assertRaises(RuntimeError):
+                g.capture_at(path, 600, 100)
+            self.assertFalse(os.path.exists(path))
+
+    def test_main_at_captures_at_position_after_scripts(self):
+        calls = []
+
+        class FakeGame:
+            left_over = False
+
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def sq_file(self, path, player_nr=0):
+                calls.append(("script", path))
+
+            def capture(self, path):
+                calls.append(("capture", path))
+
+            def capture_at(self, path, x, y, zoom=3):
+                calls.append(("capture_at", path, x, y, zoom))
+                return (1, 2)
+
+            def check_fatal(self):
+                pass
+
+        argv = ["game.py", "--port", "47880", "--env", "e", "--save", "s",
+                "--script", "a.nut", "--capture", "a.png", "--at", "44,40,5"]
+        with mock.patch.object(game, "Game", FakeGame), mock.patch.object(sys, "argv", argv):
+            game.main()
+        self.assertEqual(calls, [("script", "a.nut"), ("capture_at", "a.png", 44, 40, 5)])
+
+    def test_main_at_argument_errors_before_launch(self):
+        base = ["game.py", "--port", "47880"]
+        for extra, word in ((["--at", "1,2"], "--capture"), (["--at", "1", "--capture", "a.png"], "--at"),
+                            (["--at", "1,2", "--send", "return 1"], "@capture_at")):
+            with mock.patch.object(sys, "argv", base + extra), self.assertRaises(SystemExit) as cm:
+                game.main()
+            self.assertIn(word, str(cm.exception.code), extra)
+
+    def test_main_send_resolves_capture_at_path(self):
+        sent = []
+        argv = ["game.py", "--port", "47880", "--send", "@capture_at 1,2,3 work/a.png"]
+        with mock.patch.object(game, "send_command", lambda inbox, text, timeout: sent.append(text) or (True, "")), \
+                mock.patch.object(sys, "argv", argv), self.assertRaises(SystemExit):
+            game.main()
+        self.assertEqual(sent, [f"@capture_at 1,2,3 {os.path.abspath('work/a.png')}"])
+
     def test_serve_and_send_round_trip(self):
         import threading
         with tempfile.TemporaryDirectory() as t:
