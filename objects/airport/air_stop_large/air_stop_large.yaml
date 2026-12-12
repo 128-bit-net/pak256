@@ -1,0 +1,19 @@
+# 大型の空港の建物。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。
+# 大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り
+obj: building
+name: pak256_airport_large
+copyright: pak256.LongScale チーム
+type: stop
+waytype: air
+enables_pax: 1
+enables_post: 1
+level: 4
+intro_year: 1900
+noinfo: 1
+dims: 1,1,4
+icon: "> air_stop_large.2.0"
+backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 南につながる・1 東・2 北・3 西
+  0: {0: {0: {0: {0: air_stop_large.0.0}}}}
+  1: {0: {0: {0: {0: air_stop_large.0.1}}}}
+  2: {0: {0: {0: {0: air_stop_large.0.2}}}}
+  3: {0: {0: {0: {0: air_stop_large.0.3}}}}

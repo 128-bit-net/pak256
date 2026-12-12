@@ -111,8 +111,8 @@ class AirportTest(unittest.TestCase):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
             self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
-            # 格納庫は、口が奥を向く向き（北・西につながる = 2・3）だけ、飛行機の上の絵がある
-            self.assertEqual(list(t.get("frontimage", {})), [2, 3] if kind == "depot" else [])
+            # 格納庫は、4 つの向きとも建物を飛行機の上の絵に描く（#529）
+            self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
             with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
                 self.assertEqual(im.size, (256 * 4, 256 * 3))
 

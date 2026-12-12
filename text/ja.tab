@@ -27,6 +27,12 @@ pak256_runway_overrun
 滑走路の端の飾り（過走帯）
 pak256_approach_lights
 進入灯
+pak256_apron
+エプロン
+pak256_airport_large
+大型の駐機場
+pak256_hangar_large
+大型の格納庫
 pak256_townhall
 役場
 pak256_house_small

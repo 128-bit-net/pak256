@@ -15,5 +15,7 @@ backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 南に
   2: {0: {0: {0: {0: air_depot.0.2}}}}
   3: {0: {0: {0: {0: air_depot.0.3}}}}
 frontimage:
+  0: {0: {0: {0: {0: air_depot.1.0}}}}
+  1: {0: {0: {0: {0: air_depot.1.1}}}}
   2: {0: {0: {0: {0: air_depot.1.2}}}}
   3: {0: {0: {0: {0: air_depot.1.3}}}}

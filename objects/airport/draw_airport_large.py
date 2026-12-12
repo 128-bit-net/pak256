@@ -1,4 +1,5 @@
-"""大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の絵と表を書き出す（docs/airport.md・#523）。MIT License。
+"""大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り、大型の駐機場と格納庫）の絵と表を書き出す
+（docs/airport.md・#523・#524）。MIT License。
 絵は平らな地面の印だけ。他の pak の絵は使わない。
 
 - 縮尺・座標・地面の菱形の塗り方は ./draw_airport.py と同じ（1 升 = 26.4m。u は東、v は南。画素の中心が升の中にある画素だけを塗る）。
@@ -10,6 +11,9 @@
   - 2 向きにつながる升（内の隅）は、つながる向きの反対の 2 辺に帯を敷いて丸みでつなぐ。
     滑走路の路肩の内の隅は、滑走路の側を滑走路の路肩の幅、もう一方を誘導路の路肩の幅で敷く（分かれ目で段が出ない）。
 - 滑走路の端の飾りは付属の建物（type=extension）。置く向き 4 通り（本体の並びは 0 = 滑走路が南、1 = 東、2 = 北、3 = 西）。
+- 大型の駐機場は 3×3。真ん中の升が停留所（絵はその升の中だけ）、周りの 8 升はエプロンの道（どのつながりでも同じ舗装）。
+- 大型の格納庫は車庫なので 1 升（本体は車庫を 1 升にしか建てない）。絵は奥（北・西）へ半升広げ、512 のセルに描く。
+  建物は 4 つの向きとも前の絵（同じ升の飛行機の上）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/airport/draw_airport_large.py
@@ -62,6 +66,7 @@ LINE = 0.014         # 黄色の線の幅の半分（升）
 # 道の値。topspeed は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 の順にする。
 # 本体は道を引くとき、引いた先の道が今の道より速いとそのまま残し、つながる向きだけ足す（ctrl を押さないとき。bauer/wegbauer.cc）。
 # この順なら、誘導路を滑走路へ引いても滑走路が残り、誘導路の路肩を滑走路の路肩の隅から引いても隅が滑走路の路肩のまま残る。
+# エプロン（15）は誘導路より遅く、誘導路の路肩より速い。誘導路を重ねると誘導路になり、誘導路の路肩を重ねるとエプロンが残る（#524）。
 # 大型の誘導路は 25（今の誘導路の 30 より遅い）。旅客の AI は空港の誘導路を「25 以下で 25 に一番近い」system_type 0 の道で選ぶので
 # （player/ai_passenger.cc・bauer/wegbauer.cc の weg_search）、路肩（20・10）ではなく大型の誘導路を選ぶ（#523 の判断 368）。
 WAYS = {
@@ -105,6 +110,11 @@ WAYS = {
         dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
         note="誘導路の路肩（東西の誘導路の南側・南北の誘導路の東側）。絵のための道で、飛行機の道とはつながない",
     ),
+    "apron": dict(
+        name="pak256_apron", kind="apron", axis=None, side=None,
+        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 15, "max_weight": 20, "intro_year": 1900},
+        note="エプロン（大型の駐機場の周りの 8 升）。どのつながりでも同じ舗装",
+    ),
 }
 FOLDER = {
     "runway_large": "runway_large", "taxiway_large": "taxiway_large",
@@ -112,6 +122,7 @@ FOLDER = {
     "runway_shoulder_ns_w": "runway_shoulder", "runway_shoulder_ns_e": "runway_shoulder",
     "taxiway_shoulder_nw": "taxiway_shoulder", "taxiway_shoulder_se": "taxiway_shoulder",
     "runway_overrun": "runway_end", "approach_lights": "runway_end",
+    "apron": "apron", "air_stop_large": "air_stop_large", "air_depot_large": "air_depot_large",
 }
 
 
@@ -291,6 +302,8 @@ def taxiway_colour(r, u, v):
 
 def way_colour(key, r, u, v):
     o = WAYS[key]
+    if o["kind"] == "apron":
+        return apron_colour(u, v)
     if o["kind"] == "runway":
         return runway_colour(r, u, v)
     if o["kind"] == "taxiway":
@@ -509,6 +522,194 @@ def building_table(key):
     return "\n".join(lines) + "\n"
 
 
+# ---- 大型の駐機場（停留所とエプロン）と格納庫 ----
+CONCRETE = (170, 168, 160)
+JOINT = (146, 144, 138)
+JOINTS = 3               # 目地は 1/3 升ごと（約 8.8m）
+GATE = (190, 184, 170)
+GATE_ROOF = (120, 128, 138)
+BRIDGE = (176, 182, 190)
+BRIDGE_ROOF = (150, 156, 166)
+DARK = (40, 42, 48)
+HANGAR_WALL = (176, 182, 190)
+HANGAR_ROOF = (120, 128, 138)
+HANGAR_RIB = (150, 156, 166)
+HANGAR_H = 20.0          # 格納庫の高さ（m）。777-300ER の尾の高さ約 18.5m より高い
+HANGAR_DOOR_H = 17.0
+HANGAR_BACK = 0.5        # 奥（北・西）へ広げる量（升）。本体は画面を縦の帯に分けて描き、帯の左右へ半升より外にはみ出す絵は切れる
+BIG = 512                # 格納庫のセル
+PAD = (BIG - CELL) // 2  # 升の 256 のセルを置く位置（右下へずらす）
+SIDES = ["s", "e", "n", "w"]  # 向き 0〜3 のつながる辺
+
+
+def apron_colour(u, v):
+    for t in (u, v):
+        f = (t * JOINTS) % 1
+        if f < 0.012 or f > 0.988:
+            return JOINT
+    return CONCRETE
+
+
+def along_across(side, u, v):
+    """つながる辺からの距離 along と、辺に沿う位置 across。"""
+    return {"s": (1 - v, u), "n": (v, u), "e": (1 - u, v), "w": (u, v)}[side]
+
+
+def ref_along(side):
+    """胴の真ん中（車両の基準点）の止まる所（つながる辺からの距離）。
+
+    本体は経路の最後の升で、入る向きによって止まる所を変える（vehicle/simvehicle.cc の hop）。
+    北・西へ向かう（南・東から入る）と升の真ん中、南・東へ向かう（北・西から入る）と出口の辺。
+    """
+    return 0.5 if side in ("s", "e") else 1.0
+
+
+def stand_ground(side):
+    ra = ref_along(side)
+
+    def colour(u, v):
+        a, c = along_across(side, u, v)
+        if abs(c - 0.5) < 0.012:
+            return YELLOW  # 誘導の線
+        if abs(c - 0.5) < 0.16 and (abs(a - ra) < 0.014 if ra < 1.0 else a > 0.972):
+            return YELLOW  # 胴の真ん中が止まる所の印
+        return apron_colour(u, v)
+
+    return da.ground_cell(colour)
+
+
+def stand_gate(cv, side):
+    """脇の奥の辺（誘導の線が南北なら西、東西なら北）のゲートと、胴へ伸びる搭乗橋。翼の下に入るので低くする。"""
+    edge_u = side in ("s", "n")
+
+    def box(c0, c1, a0, a1, z0, z1, wall, roof):
+        # c は奥の辺からの距離、a は辺に沿う位置
+        if edge_u:
+            db.flat_box(cv, c0, c1, a0, a1, z0, z1, wall, roof)
+        else:
+            db.flat_box(cv, a0, a1, c0, c1, z0, z1, wall, roof)
+
+    box(0.02, 0.16, 0.30, 0.62, 0.0, 5.0, GATE, GATE_ROOF)
+    box(0.16, 0.36, 0.40, 0.48, 3.2, 4.6, BRIDGE, BRIDGE_ROOF)  # 搭乗橋
+    box(0.33, 0.37, 0.41, 0.47, 0.0, 3.2, DARK, DARK)  # 搭乗橋の脚
+
+
+def stand_cell(layout):
+    side = SIDES[layout]
+    cv = db.Canvas()
+    stand_gate(cv, side)
+    return da.paste_over(stand_ground(side), cv.finish())
+
+
+class BigCanvas(db.Canvas):
+    """BIG 四方のセル。升の 256 のセルを PAD だけ右下へずらして置く（奥へのはみ出しを描ける）。"""
+
+    def __init__(self):
+        self.im = Image.new("RGBA", (BIG * db.SS, BIG * db.SS), (0, 0, 0, 0))
+        self.dr = ImageDraw.Draw(self.im)
+
+    def poly(self, pts, rgb):
+        self.dr.polygon([((x + PAD) * db.SS, (y + PAD) * db.SS) for x, y in pts], fill=db.safe(rgb) + (255,))
+
+    def finish(self):
+        small = self.im.resize((BIG, BIG), Image.LANCZOS)
+        out = Image.new("RGB", (BIG, BIG), CLEAR)
+        px, src = out.load(), small.load()
+        for y in range(BIG):
+            for x in range(BIG):
+                r, g, b, a = src[x, y]
+                if a >= 128:
+                    px[x, y] = db.safe((r, g, b))
+        return out
+
+
+def hangar_large_cells(layout):
+    """(後ろの絵, 前の絵)。後ろは升の地面、前は建物（4 つの向きとも同じ升の飛行機の上。中の飛行機を隠す）。"""
+    side = SIDES[layout]
+    u0, u1, v0, v1 = -HANGAR_BACK, 0.97, -HANGAR_BACK, 0.97
+    cv = BigCanvas()
+    db.flat_box(cv, u0, u1, v0, v1, 0.0, HANGAR_H, HANGAR_WALL, HANGAR_ROOF)
+    for k in range(1, 6):  # 屋根の筋
+        t = k / 6
+        if side in ("s", "n"):
+            uu = u0 + (u1 - u0) * t
+            cv.poly([db.P(uu - 0.006, v0, HANGAR_H), db.P(uu + 0.006, v0, HANGAR_H),
+                     db.P(uu + 0.006, v1, HANGAR_H), db.P(uu - 0.006, v1, HANGAR_H)], HANGAR_RIB)
+        else:
+            vv = v0 + (v1 - v0) * t
+            cv.poly([db.P(u0, vv - 0.006, HANGAR_H), db.P(u1, vv - 0.006, HANGAR_H),
+                     db.P(u1, vv + 0.006, HANGAR_H), db.P(u0, vv + 0.006, HANGAR_H)], HANGAR_RIB)
+    if side == "s":  # 口が見える向き（南・東）は暗い口。北・西の口は奥の面で見えない
+        db.face_sw(cv, u0 + 0.06, u1 - 0.06, v1, 0.0, HANGAR_DOOR_H, DARK)
+    elif side == "e":
+        db.face_se(cv, u1, v0 + 0.06, v1 - 0.06, 0.0, HANGAR_DOOR_H, DARK)
+    ground = Image.new("RGB", (BIG, BIG), CLEAR)
+    ground.paste(da.ground_cell(apron_colour), (PAD, PAD))
+    return ground, cv.finish()
+
+
+STOPS = {
+    "air_stop_large": dict(
+        name="pak256_airport_large", cell=CELL,
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1900", "noinfo: 1"],
+        note="大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り",
+    ),
+    "air_depot_large": dict(
+        name="pak256_hangar_large", cell=BIG,
+        dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],
+        note="大型の格納庫（飛行機の車庫）。誘導路の行き止まりに置く。絵は奥（北・西）の 3 升へ半升はみ出すので、その 3 升は空けて置く",
+    ),
+}
+
+
+def stop_sheet(key):
+    """4 列（向き）× 3 行（0 後ろ、1 前、2 道具の絵）。セルは物ごと（停留所 256、格納庫 512）。"""
+    size = STOPS[key]["cell"]
+    out = Image.new("RGB", (size * 4, size * 3), CLEAR)
+    for i in range(4):
+        if key == "air_stop_large":
+            back, front = stand_cell(i), Image.new("RGB", (CELL, CELL), CLEAR)
+        else:
+            back, front = hangar_large_cells(i)
+        out.paste(back, (i * size, 0))
+        out.paste(front, (i * size, size))
+    if key == "air_stop_large":
+        art = stand_cell(0)
+    else:
+        back, front = hangar_large_cells(0)
+        art = da.paste_over(back.copy(), front).resize((CELL, CELL), Image.LANCZOS)
+    out.paste(rail.tool_icon(art, da.ICON_BG), (0, size * 2))
+    return out
+
+
+def stop_table(key):
+    o = STOPS[key]
+    big = o["cell"] != CELL
+    off = f",-{PAD},-{PAD}" if big else ""
+
+    def ref(row, i):
+        return f"\"{key}.{row}.{i}{off}\"" if big else f"{key}.{row}.{i}"
+
+    lines = [
+        "# 大型の空港の建物。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。",
+        f"# {o['note']}",
+        "obj: building",
+        f"name: {o['name']}",
+        f"copyright: {COPYRIGHT}",
+    ] + o["dat"] + (["cell_size: 512"] if big else []) + [
+        "dims: 1,1,4",
+        f"icon: \"> {key}.2.0\"",
+        "backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 南につながる・1 東・2 北・3 西",
+    ]
+    for i in range(4):
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {ref(0, i)}}}}}}}}}")
+    if key == "air_depot_large":
+        lines.append("frontimage:       # 建物は 4 つの向きとも飛行機の上（#529）")
+        for i in range(4):
+            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {ref(1, i)}}}}}}}}}")
+    return "\n".join(lines) + "\n"
+
+
 def write(folder, key, img, table):
     out = os.path.join(HERE, folder)
     os.makedirs(out, exist_ok=True)
@@ -523,6 +724,8 @@ def main():
         write(FOLDER[key], key, way_sheet(key), way_table(key))
     for key in BUILDINGS:
         write(FOLDER[key], key, building_sheet(key), building_table(key))
+    for key in STOPS:
+        write(FOLDER[key], key, stop_sheet(key), stop_table(key))
 
 
 if __name__ == "__main__":
