@@ -356,7 +356,8 @@ def table(spec):
         "copyright: pak256.LongScale チーム",
     ]
     if states > 1:
-        lines.append("# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青・2 = 黄。向きの順は n・s・w・e")
+        names = "0 = 赤・1 = 青" + ("・2 = 黄" if states == 3 else "")
+        lines.append(f"# image[状態 × 4 + 向き]。状態は {names}。向きの順は n・s・w・e")
     else:
         lines.append("# image[向き]。向きの順は n・s・w・e")
     lines.append(f"waytype: {spec['waytype']}")

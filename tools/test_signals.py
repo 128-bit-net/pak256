@@ -146,6 +146,12 @@ class SignalTest(unittest.TestCase):
             cells = {(s, "straight", i): straight_cell(im, s, i) for s in range(states) for i in range(DIRS)}
             cells.update({(s, "diagonal", i): diagonal_cell(im, s, i) for s in range(states) for i in range(DIAGONALS)})
             if shape == "board":
+                # 表（n・w）は白い板、裏（s・e）は白くない。4 向きは違う絵
+                for i in range(DIRS):
+                    colors = set(cells[(0, "straight", i)].get_flattened_data())
+                    white = any(min(rgb) > 190 and rgb != CLEAR for rgb in colors)
+                    self.assertEqual(white, i in FRONT_DIRS, f"{d['name']}: straight[{i}] の表と裏")
+                self.assertEqual(len({cells[(0, "straight", i)].tobytes() for i in range(DIRS)}), DIRS, p)
                 continue
             for (state, line, i), c in cells.items():
                 front = i in (FRONT_DIRS if line == "straight" else FRONT_DIAGONALS)
@@ -162,6 +168,39 @@ class SignalTest(unittest.TestCase):
             for s in range(states):
                 self.assertEqual(len({straight_cell(im, s, i).tobytes() for i in range(DIRS)}), DIRS,
                                  f"{d['name']}: 状態 {s} の向き 4 つの絵が重なる")
+
+    def test_kinds_differ(self):
+        """同じ形の種類は、赤の面の絵（n）が互いに違う（目印の描き落としを防ぐ）。"""
+        seen = {}
+        for p, d in signals():
+            rail, _, shape, _, _ = SPECS[d["name"]]
+            if rail != RAIL:
+                continue
+            key = straight_cell(load_sheet(p), 0, 0).tobytes()
+            self.assertNotIn(key, seen, f"{d['name']} と {seen.get(key)} の絵が同じ")
+            seen[key] = d["name"]
+
+    def test_semaphore_arms(self):
+        """腕木の角度。赤い腕は青と黄で上、黄の腕は青だけで上（黄の状態は「赤が上・黄が水平」。#500）。"""
+        def top(c, pred):
+            px = c.load()
+            return min(y for y in range(256) if any(px[x, y] != CLEAR and pred(*px[x, y]) for x in range(256)))
+
+        yellow_arm = lambda r, g, b: r > 170 and 120 < g < 230 and b < 70  # noqa: E731
+        for p, d in signals():
+            _, kind, shape, _, _ = SPECS[d["name"]]
+            if shape != "arm":
+                continue
+            im = load_sheet(p)
+            states = KINDS[kind][1]
+            for i in FRONT_DIRS:
+                red = [top(straight_cell(im, s, i), is_red) for s in range(states)]
+                for s in range(1, states):
+                    self.assertLess(red[s], red[0], f"{d['name']}: 状態 {s} の赤い腕が上がっていない ({i})")
+                if states == 3:
+                    yel = [top(straight_cell(im, s, i), yellow_arm) for s in range(states)]
+                    self.assertLess(yel[1], yel[0], f"{d['name']}: 青で黄の腕が上がっていない ({i})")
+                    self.assertEqual(yel[2], yel[0], f"{d['name']}: 黄で黄の腕が水平でない ({i})")
 
     def _foot(self, c):
         """セルの一番下の画素（土台の手前の角）から、柱のタイルの中の位置 (u, v) を逆に求める。

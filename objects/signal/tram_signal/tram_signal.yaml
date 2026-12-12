@@ -3,7 +3,7 @@
 obj: roadsign
 name: pak256_tram_signal
 copyright: pak256.LongScale チーム
-# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青・2 = 黄。向きの順は n・s・w・e
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青。向きの順は n・s・w・e
 waytype: tram_track
 is_signal: 1
 offset_left: 11

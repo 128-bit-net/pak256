@@ -3,7 +3,7 @@
 obj: roadsign
 name: pak256_rail_semaphore_longblocksignal
 copyright: pak256.LongScale チーム
-# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青・2 = 黄。向きの順は n・s・w・e
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青。向きの順は n・s・w・e
 waytype: track
 is_longblocksignal: 1
 offset_left: 6
