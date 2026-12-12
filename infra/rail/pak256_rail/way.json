@@ -10,8 +10,8 @@
   "dat": {
     "intro_year": 1900,
     "topspeed": 160,
-    "cost": 15000,
-    "maintenance": 300
+    "cost": 24000,
+    "maintenance": 480
   },
   "dims": "../dims.json"
 }

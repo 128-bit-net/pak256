@@ -12,8 +12,8 @@
   "dat": {
     "intro_year": 1930,
     "topspeed": 120,
-    "cost": 8000,
-    "maintenance": 200
+    "cost": 44000,
+    "maintenance": 1200
   },
   "dims": {
     "road.line_w": 0.15,

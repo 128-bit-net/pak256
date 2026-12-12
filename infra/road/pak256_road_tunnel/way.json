@@ -11,8 +11,8 @@
   "dat": {
     "intro_year": 1930,
     "topspeed": 120,
-    "cost": 32000,
-    "maintenance": 800,
+    "cost": 210000,
+    "maintenance": 2900,
     "way": "pak256_road_inter"
   },
   "dims": "../dims.json"

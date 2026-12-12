@@ -5,8 +5,8 @@
   "dat": {
     "intro_year": 1900,
     "topspeed": 60,
-    "cost": 25000,
-    "maintenance": 500
+    "cost": 400000,
+    "maintenance": 800
   },
   "dims": "../dims.json"
 }
