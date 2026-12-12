@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
 import ami_way_hooks  # noqa: E402
+import ami_way_trim  # noqa: E402
 import build  # noqa: E402
 import package  # noqa: E402
 
@@ -361,6 +362,49 @@ class CommittedTest(unittest.TestCase):
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
                     self.assertGreater(len(sheet.crop(box).getcolors(size * size)), 1, (name, row, col))
+
+
+class TrimEndsTest(unittest.TestCase):
+    """曲がり・T 字・十字の角の道床のはみ出しを消したコミット済みのシートと dat（#506）。AMI・Blender は使わない。"""
+
+    def test_trim_ends_is_a_track_key(self):
+        spec = {"kind": "track", "drop": 4, "base": "ami_x", "dat": KindTest.DAT}
+        self.assertTrue(KindTest().load(dict(spec, trim_ends=True))["trim_ends"])
+        for bad in (dict(spec, trim_ends="yes"), dict(spec, kind="bridge", pier_box=[1, 1], trim_ends=True)):
+            with self.assertRaises(SystemExit):
+                KindTest().load(bad)
+
+    def trimmed(self):
+        for name, path in ami_way.specs().items():
+            if ami_way.load_spec(path).get("trim_ends"):
+                yield name, os.path.join(os.path.dirname(path), name)
+
+    def test_dat_splits_corners_from_diagonals(self):
+        self.assertIn("pak256_rail", [name for name, _ in self.trimmed()])
+        for name, stem in self.trimmed():
+            with open(stem + ".dat", encoding="utf-8") as f:
+                text = f.read()
+            for season, row in ((0, 2), (1, 6)):
+                for col, corner in enumerate(("sw", "nw", "ne", "se")):
+                    self.assertIn(f"diagonal[{corner}][{season}]={name}.{row}.{col},", text)
+                    self.assertIn(f"image[{corner}][{season}]={name}.{row}.{col + 5},", text)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_committed_sheet_is_trimmed(self):
+        """曲がりのコマは斜め・直線のコマから作り直せて、T 字・十字はもう 1 回かけても変わらない。"""
+        for name, stem in self.trimmed():
+            with Image.open(stem + ".png") as im:
+                sheet = im.convert("RGB")
+            again = sheet.copy()
+            ami_way_trim.trim(again)
+            self.assertEqual(again.tobytes(), sheet.tobytes(), name)
+            for row in (2, 6):
+                top = row * ami_way.CELL_SIZE
+                # sw: 左上の辺の上に出る側面の先（206, 214）は消え、隣の斜めに覆われない画素（206, 217）は残る
+                diag, corner = (col * ami_way.CELL_SIZE for col in (0, 5))
+                self.assertNotEqual(sheet.getpixel((diag + 206, top + 214)), ami_way_trim.CLEAR, (name, row))
+                self.assertEqual(sheet.getpixel((corner + 206, top + 214)), ami_way_trim.CLEAR, (name, row))
+                self.assertNotEqual(sheet.getpixel((corner + 206, top + 217)), ami_way_trim.CLEAR, (name, row))
 
 
 class DatCallTest(unittest.TestCase):
