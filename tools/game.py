@@ -14,6 +14,7 @@
 開いたままのゲームへ命令を 1 つずつ流す（#85。docs/game-check.md の「開いたまま使う」）:
     python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47900 --interactive   # 起動して待つ（背景で動かす）
     python -X utf8 tools/game.py --port 47900 --send "return 1"            # Squirrel を流して結果を見る
+    python -X utf8 tools/game.py --port 47900 --send "@capture_at 100,100 out/b.png"  # 飛んで撮る
     python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@quit も）
     python -X utf8 tools/game.py --port 47900 --player-nr 1 --send "return 1"  # 公共のプレーヤーで流す（#142）
 
@@ -115,6 +116,7 @@ FATAL_MARKS = (b"FATAL ERROR", b"dr_fatal_notify: ERROR:")
 # 世界の外を指す gui.click を送ると、move_cursor が印の位置を無効にして消える（CURSOR_OFF は世界の外の画面の座標）
 CURSOR_OFF = (-10_000_000, -10_000_000)  # 本体は画面の座標を線形に升へ直すので、大きな地図の端でも外れる値にする
 CURSOR_WAIT = 0.3  # クリックが本体のイベントの列から処理されて印が消えるのを待つ秒
+JUMP_WAIT = 0.5  # gui.jump の後、画面が描き直されるのを待つ秒
 CURSOR_TRIES = 3  # 印が写ったときの撮り直しの回数の上限（これを超えたら失敗）
 # 印の枠の色。本体の描画で 15 ビット色に丸められて (248, 224, 0) になる（記録の (255, 230, 0) も含めて受ける範囲）
 MARK_R, MARK_G, MARK_B = (240, 255), (215, 238), (0, 14)
@@ -759,6 +761,16 @@ def jump_center(zoom=3, screensize=SCREENSIZE):
             2 * b * (r // 4) + ((width // r) & 1) * (r // 4) + 3 * r // 4)
 
 
+def parse_view(text):
+    """撮る位置の指定「x,y」か「x,y,拡大」を (x, y, zoom) にする（拡大を省くと 3 = 等倍）。形や値が違えば ValueError。"""
+    parts = text.split(",")  # 空白は許さない（@capture_at は最初の空白でパスと分けるので、--at もそろえる）
+    if len(parts) not in (2, 3) or not all(p.isascii() and p.isdigit() for p in parts):
+        raise ValueError(f"位置は「x,y」か「x,y,拡大」の 0 以上の整数で渡す: {text!r}")
+    x, y, zoom = [int(p) for p in parts] + ([3] if len(parts) == 2 else [])
+    jump_center(zoom)  # 拡大の範囲を確かめる
+    return x, y, zoom
+
+
 def check_player_nr(player_nr):
     """本体の player_nr（0〜15 の整数）であることを確かめる。"""
     if not isinstance(player_nr, int) or isinstance(player_nr, bool) or not 0 <= player_nr <= 15:
@@ -1122,6 +1134,15 @@ class Game:
             raise RuntimeError(f"({x},{y}) へ飛べなかった（地図の外など）")
         return center
 
+    def capture_at(self, path, x, y, zoom=3):
+        """窓を閉じ、拡大率 zoom で (x, y) へ飛んで path に撮る。戻りは (x, y) の升の中心が来る画面の座標（jump と同じ）。"""
+        if os.path.isfile(path):
+            os.remove(path)  # 飛べなかったときに、古い画像で成功と見誤らない
+        center = self.jump(x, y, zoom)
+        time.sleep(JUMP_WAIT)
+        self.capture(path)
+        return center
+
     def city_road(self, x1, y1, x2, y2, way="", z=0):
         """歩道つきの街の道路を敷く（公共のプレーヤーで command_x(tool_build_cityroad)。#142）。
 
@@ -1218,7 +1239,7 @@ class Game:
 
 # --- 開いたままのゲームへ命令を流す（#85） ---
 # 作業フォルダの inbox/ に <番号>.cmd を置くと、見張っている側（--interactive）が流して <番号>.out に結果を書く。
-# .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@dialog <名前か番号>・@settle [秒]・@month <月>・
+# .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前か番号>・@settle [秒]・@month <月>・
 # @player <番号> <Squirrel>・@quit）。命令を流している間は inbox/busy にその 1 行目を置き、順番が来なかった送りがそれを理由にする（#142）。
 INBOX = "inbox"
 BUSY = "busy"
@@ -1247,6 +1268,13 @@ def run_command(g, text):
             raise ValueError("@capture には PNG のパスを渡す")
         g.capture(arg)
         return arg
+    if name == "capture_at":
+        view, _, path = arg.partition(" ")
+        path = path.strip()
+        if not path:
+            raise ValueError("@capture_at には「x,y[,拡大]」と PNG のパスを渡す")
+        cx, cy = g.capture_at(path, *parse_view(view))
+        return f"{path} 中心=({cx},{cy})"
     if name == "dialog":
         return g.dialog(int(arg) if arg.isdigit() else arg)
     if name == "settle":
@@ -1257,7 +1285,7 @@ def run_command(g, text):
             raise ValueError("@month には月（0〜11。0 = 1 月）を渡す")
         g.wait_month(int(arg))
         return str(int(arg))
-    raise ValueError(f"知らない指示: @{name}（@capture・@dialog・@settle・@month・@player・@quit）")
+    raise ValueError(f"知らない指示: @{name}（@capture・@capture_at・@dialog・@settle・@month・@player・@quit）")
 
 
 def write_result(out, body):
@@ -1393,6 +1421,8 @@ def main():
     ap.add_argument("--port-range", help=f"ポートの範囲を変える「下限-上限」（環境変数 {PORT_RANGE_ENV} でも渡せる）")
     ap.add_argument("--script", action="append", default=[], help="流す Squirrel のファイル（順に流す）")
     ap.add_argument("--capture", help="撮る PNG のパス（Squirrel の後）")
+    ap.add_argument("--at", help="--capture の前に飛ぶ位置「x,y」か「x,y,拡大」（拡大は gui.set_zoom の番号。省くと 3 = 等倍）。"
+                                 "--send では @capture_at を使う")
     ap.add_argument("--extra-pak", action="append", default=[], help="借りる pak のファイル（試験のときだけ）")
     ap.add_argument("--build", action="store_true", help="起動の前に tools/build.py を流す")
     add_pak_argument(ap)
@@ -1407,7 +1437,7 @@ def main():
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     ap.add_argument("--interactive", action="store_true", help="起動して、命令を待つ（--send で流す）。@quit・無音・Ctrl+C で閉じる")
     ap.add_argument("--idle-limit", type=int, default=IDLE_LIMIT, help="--interactive で命令が来ない秒（超えたら閉じる）")
-    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@dialog <名前>・@settle [秒]・@month <月>・@player <番号> <Squirrel>・@quit")
+    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前>・@settle [秒]・@month <月>・@player <番号> <Squirrel>・@quit")
     ap.add_argument("--player-nr", type=int, help=f"Squirrel（--script・--send・--send-file）を流すプレーヤー（公共は {PUBLIC_PLAYER}。省くと 0）")
     ap.add_argument("--send-file", help="--send の代わりに、Squirrel のファイルを流す")
     ap.add_argument("--timeout", type=int, default=120, help="--send の答えを待つ秒")
@@ -1421,6 +1451,16 @@ def main():
             sys.exit(f"--player-nr: {e}")
         if args.interactive:
             sys.exit("--player-nr は --interactive でなく、--send・--send-file の呼び出しに付ける")
+    view = None
+    if args.at is not None:
+        if args.send is not None or args.send_file:
+            sys.exit("--at は起動する呼び出しの --capture に付ける（--send では @capture_at を使う）")
+        if not args.capture:
+            sys.exit("--at は --capture と一緒に使う")
+        try:
+            view = parse_view(args.at)
+        except ValueError as e:
+            sys.exit(f"--at: {e}")
     if args.pak is not None and (args.send is not None or args.send_file):
         sys.exit("--pak は起動する呼び出し（--interactive など）に付ける")
     if args.pak is not None and args.build:
@@ -1432,6 +1472,10 @@ def main():
                 text = f.read()
         if text.lstrip().startswith("@capture "):  # 見張る側の作業フォルダでなく、ここからの相対で読む
             text = "@capture " + os.path.abspath(text.lstrip()[len("@capture "):].strip())
+        elif text.lstrip().startswith("@capture_at "):
+            view_text, _, path = text.lstrip()[len("@capture_at "):].strip().partition(" ")
+            if path.strip():  # 足りない指定はそのまま送り、見張る側が断る
+                text = f"@capture_at {view_text} {os.path.abspath(path.strip())}"
         if args.player_nr is not None:
             if text.lstrip().startswith("@"):
                 sys.exit("--player-nr は Squirrel を流すときだけ（@capture などの指示には付けない）")
@@ -1459,8 +1503,12 @@ def main():
             for s in args.script:
                 print("[script]", g.sq_file(s, player_nr=args.player_nr or 0), flush=True)
             if args.capture:
-                g.capture(args.capture)
-                print("[capture]", args.capture, flush=True)
+                if view is None:
+                    g.capture(args.capture)
+                    print("[capture]", args.capture, flush=True)
+                else:
+                    cx, cy = g.capture_at(args.capture, *view)
+                    print(f"[capture] {args.capture} 中心=({cx},{cy})", flush=True)
             g.check_fatal()  # 最後の命令の後に止まっていても、成功にしない
     except GameFatalError as e:  # with を抜けるときに閉じてある
         sys.exit(f"[game] {e}")
