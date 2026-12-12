@@ -1,0 +1,529 @@
+"""大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の絵と表を書き出す（docs/airport.md・#523）。MIT License。
+絵は平らな地面の印だけ。他の pak の絵は使わない。
+
+- 縮尺・座標・地面の菱形の塗り方は ./draw_airport.py と同じ（1 升 = 26.4m。u は東、v は南。画素の中心が升の中にある画素だけを塗る）。
+- 滑走路は 3 升の幅（中央の升と、両脇の路肩の升）。舗装の幅 45m、路肩を含めて 60m。誘導路も 3 升の幅（舗装 44m）。
+- 中央の升（大型の滑走路・大型の誘導路）は飛行機が走る道。路肩の升は飛ぶ道とつながない別の道で、絵のためだけに敷く。
+- 路肩は物ごとに舗装を寄せる辺が決まっている。
+  - 滑走路の路肩: 東西の滑走路の北側・南側、南北の滑走路の西側・東側の 4 物。
+  - 誘導路の路肩: 北側か西側・南側か東側の 2 物。
+  - 2 向きにつながる升（内の隅）は、つながる向きの反対の 2 辺に帯を敷いて丸みでつなぐ。
+    滑走路の路肩の内の隅は、滑走路の側を滑走路の路肩の幅、もう一方を誘導路の路肩の幅で敷く（分かれ目で段が出ない）。
+- 滑走路の端の飾りは付属の建物（type=extension）。置く向き 4 通り（本体の並びは 0 = 滑走路が南、1 = 東、2 = 北、3 = 西）。
+
+使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+    python -X utf8 objects/airport/draw_airport_large.py
+"""
+import importlib.util
+import math
+import os
+import sys
+
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load(name, path):
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+da = _load("draw_airport", os.path.join(HERE, "draw_airport.py"))
+db, rail = da.db, da.rail
+
+CELL, CLEAR = da.CELL, da.CLEAR
+COPYRIGHT = da.COPYRIGHT
+RIBI = da.RIBI
+N, E, S, W = da.N, da.E, da.S, da.W
+ARMS = (N, E, S, W)
+OPP = {N: S, S: N, E: W, W: E}
+
+M = 26.4  # 1 升の m
+ASPHALT = (78, 78, 82)   # 滑走路と誘導路の舗装は同じ色（分かれ目の隅で色がずれないように）。区別は白と黄色の線
+SHOULDER = (152, 150, 144)
+WHITE = (228, 228, 224)
+YELLOW = (232, 196, 48)
+RED = (220, 50, 40)
+LIGHT = (250, 250, 236)
+LIGHT_BASE = (120, 120, 120)
+
+RW_IN = 9.3 / M      # 路肩の升に入る滑走路の舗装の幅（45m − 26.4m の半分）
+RW_W = 16.8 / M      # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分）
+TX_W = 8.8 / M       # 誘導路の路肩の升の舗装の幅（44m − 26.4m の半分）
+FILLET = 0.30        # 内の隅の丸みの半径（升）
+LINE = 0.014         # 黄色の線の幅の半分（升）
+
+# 道の値。topspeed は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 の順にする。
+# 本体は道を引くとき、引いた先の道が今の道より速いとそのまま残し、つながる向きだけ足す（ctrl を押さないとき。bauer/wegbauer.cc）。
+# この順なら、誘導路を滑走路へ引いても滑走路が残り、誘導路の路肩を滑走路の路肩の隅から引いても隅が滑走路の路肩のまま残る。
+# 大型の誘導路は 25（今の誘導路の 30 より遅い）。旅客の AI は空港の誘導路を「25 以下で 25 に一番近い」system_type 0 の道で選ぶので
+# （player/ai_passenger.cc・bauer/wegbauer.cc の weg_search）、路肩（20・10）ではなく大型の誘導路を選ぶ（#523 の判断 368）。
+WAYS = {
+    "runway_large": dict(
+        name="pak256_runway_large", kind="runway", axis=None, side=None,
+        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 100, "max_weight": 20, "intro_year": 1900},
+        note="大型の滑走路（system_type=1）。3 升の幅の中央の升。両脇に滑走路の路肩を敷く",
+    ),
+    "runway_shoulder_ew_n": dict(
+        name="pak256_runway_shoulder_ew_n", kind="rwsh", axis="ew", side="back",
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        note="滑走路の路肩（東西の滑走路の北側）。絵のための道で、飛行機の道とはつながない",
+    ),
+    "runway_shoulder_ew_s": dict(
+        name="pak256_runway_shoulder_ew_s", kind="rwsh", axis="ew", side="front",
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        note="滑走路の路肩（東西の滑走路の南側）。絵のための道で、飛行機の道とはつながない",
+    ),
+    "runway_shoulder_ns_w": dict(
+        name="pak256_runway_shoulder_ns_w", kind="rwsh", axis="ns", side="back",
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        note="滑走路の路肩（南北の滑走路の西側）。絵のための道で、飛行機の道とはつながない",
+    ),
+    "runway_shoulder_ns_e": dict(
+        name="pak256_runway_shoulder_ns_e", kind="rwsh", axis="ns", side="front",
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        note="滑走路の路肩（南北の滑走路の東側）。絵のための道で、飛行機の道とはつながない",
+    ),
+    "taxiway_large": dict(
+        name="pak256_taxiway_large", kind="taxiway", axis=None, side=None,
+        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 25, "max_weight": 20, "intro_year": 1900},
+        note="大型の誘導路（system_type=0）。3 升の幅の中央の升。両脇に誘導路の路肩を敷く",
+    ),
+    "taxiway_shoulder_nw": dict(
+        name="pak256_taxiway_shoulder_nw", kind="txsh", axis=None, side="back",
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
+        note="誘導路の路肩（東西の誘導路の北側・南北の誘導路の西側）。絵のための道で、飛行機の道とはつながない",
+    ),
+    "taxiway_shoulder_se": dict(
+        name="pak256_taxiway_shoulder_se", kind="txsh", axis=None, side="front",
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
+        note="誘導路の路肩（東西の誘導路の南側・南北の誘導路の東側）。絵のための道で、飛行機の道とはつながない",
+    ),
+}
+FOLDER = {
+    "runway_large": "runway_large", "taxiway_large": "taxiway_large",
+    "runway_shoulder_ew_n": "runway_shoulder", "runway_shoulder_ew_s": "runway_shoulder",
+    "runway_shoulder_ns_w": "runway_shoulder", "runway_shoulder_ns_e": "runway_shoulder",
+    "taxiway_shoulder_nw": "taxiway_shoulder", "taxiway_shoulder_se": "taxiway_shoulder",
+    "runway_overrun": "runway_end", "approach_lights": "runway_end",
+}
+
+
+def arms(r):
+    return [b for b in ARMS if r & b]
+
+
+def dist_from(side, u, v):
+    """side の辺からの距離（升）。"""
+    return {N: v, S: 1 - v, W: u, E: 1 - u}[side]
+
+
+def is_corner(r):
+    a = arms(r)
+    return len(a) == 2 and r not in (N | S, E | W)
+
+
+# ---- 路肩 ----
+
+def inner_side(side, axis_ns):
+    """真っすぐの路肩で、舗装を寄せる辺（中央の升の側）。back = 北・西の脇の升、front = 南・東の脇の升。"""
+    if side == "back":
+        return E if axis_ns else S
+    return W if axis_ns else N
+
+
+def shoulder_colour(kind, side, axis, r, u, v):
+    """kind は "rwsh"（滑走路の路肩）か "txsh"（誘導路の路肩）。axis は滑走路の路肩の向き（"ns"・"ew"）。"""
+    a_ = arms(r)
+    if is_corner(r):
+        # 内の隅: つながる向きの反対の 2 辺に帯を敷き、丸みでつなぐ
+        s1, s2 = OPP[a_[0]], OPP[a_[1]]
+        if kind == "rwsh":
+            # 滑走路の側（物の向きで決まる辺）は滑走路の路肩の幅、もう一方は誘導路の路肩の幅
+            if s2 in ((E, W) if axis == "ns" else (N, S)):
+                s1, s2 = s2, s1
+            w1, w2 = RW_W, TX_W
+        else:
+            w1 = w2 = TX_W
+        a, b = dist_from(s1, u, v), dist_from(s2, u, v)
+        paved = a < w1 or b < w2 or (a < w1 + FILLET and b < w2 + FILLET and
+                                     (a - (w1 + FILLET)) ** 2 + (b - (w2 + FILLET)) ** 2 >= FILLET ** 2)
+        if not paved:
+            return None
+        if kind == "rwsh" and a < RW_IN:
+            if RW_IN - 0.045 <= a < RW_IN - 0.015 and b >= w2:
+                return WHITE  # 縁の線（誘導路の路肩の帯で切れる）
+            return ASPHALT
+        return SHOULDER
+    if not a_:
+        return None
+    if kind == "rwsh":
+        axis_ns = axis == "ns"
+    elif len(a_) >= 3:
+        axis_ns = (r & (N | S)) == (N | S)
+    else:
+        axis_ns = bool(r & (N | S))
+    w = RW_W if kind == "rwsh" else TX_W
+    d = dist_from(inner_side(side, axis_ns), u, v)
+    if d >= w:
+        return None
+    if kind == "txsh":
+        return SHOULDER  # 端は升の辺で直角に切る
+    end = len(a_) == 1
+    t = dist_from(OPP[a_[0]], u, v) if end else 1.0  # 開いた端からの距離
+    if d < RW_IN:
+        if end and 0.12 <= t < 0.55 and d < RW_IN - 0.05 and int((d + 0.01) / 0.07) % 2 == 0:
+            return WHITE  # 横断帯（ピアノの鍵盤）
+        if end and 0.60 <= t < 0.66:
+            return WHITE  # 末端の線
+        if RW_IN - 0.045 <= d < RW_IN - 0.015 and (not end or t >= 0.60):
+            return WHITE  # 縁の線
+        return ASPHALT
+    return SHOULDER
+
+
+# ---- 滑走路の番号 ----
+
+# 3 × 5 の数字（上の行から。1 = 塗る）
+DIGITS = {
+    "0": ["111", "101", "101", "101", "111"],
+    "1": ["010", "110", "010", "010", "111"],
+    "2": ["111", "001", "111", "100", "111"],
+    "3": ["111", "001", "111", "001", "111"],
+    "6": ["111", "100", "111", "101", "111"],
+    "7": ["111", "001", "010", "010", "010"],
+    "8": ["111", "101", "111", "101", "111"],
+    "9": ["111", "101", "111", "001", "111"],
+}
+# 端の升の開いた辺 → 着く向きの番号（磁方位の 10 度単位。地図の北を 360 とする）
+NUMBER = {W: "09", E: "27", N: "18", S: "36"}
+# 着く向きから見た左の辺（開いた辺 → 左の辺）。西の端から東へ着くときは北が左
+LEFT = {W: N, E: S, N: E, S: W}
+NUM_T0, NUM_T1 = 0.70, 0.95          # 番号の下と上（開いた辺からの距離）
+NUM_W, NUM_GAP = 0.13, 0.05          # 1 字の幅、字の間
+
+
+def number_colour(open_side, u, v):
+    """端の升の番号。字の下が開いた辺（末端）の側、上が滑走路の中の側。"""
+    t = dist_from(open_side, u, v)
+    if not NUM_T0 <= t < NUM_T1:
+        return None
+    left = dist_from(LEFT[open_side], u, v)
+    x0 = 0.5 - NUM_W - NUM_GAP / 2
+    for i, ch in enumerate(NUMBER[open_side]):
+        lx = left - (x0 + i * (NUM_W + NUM_GAP))
+        if 0 <= lx < NUM_W:
+            col = int(lx / NUM_W * 3)
+            row = 4 - int((t - NUM_T0) / (NUM_T1 - NUM_T0) * 5)
+            if DIGITS[ch][row][col] == "1":
+                return WHITE
+    return None
+
+
+# ---- 中央の升 ----
+
+def runway_colour(r, u, v):
+    a_ = arms(r)
+    if not a_:
+        return ASPHALT if abs(u - 0.5) < 0.4 and abs(v - 0.5) < 0.4 else None
+    through_ns = (r & (N | S)) == (N | S)
+    through_ew = (r & (E | W)) == (E | W)
+    if len(a_) == 1:
+        side = OPP[a_[0]]
+        t = dist_from(side, u, v)
+        c = u if side in (N, S) else v
+        if 0.12 <= t < 0.55 and 0.04 <= c < 0.96 and int((c - 0.04) / 0.0767) % 2 == 0:
+            return WHITE  # 横断帯
+        if 0.60 <= t < 0.66:
+            return WHITE  # 末端の線
+        return number_colour(side, u, v) or ASPHALT
+    # 中心の破線
+    if (through_ns or (not through_ew and r & (N | S))) and abs(u - 0.5) < 0.02 and (v * 3) % 1 < 0.5:
+        return WHITE
+    if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < 0.02 and (u * 3) % 1 < 0.5:
+        return WHITE
+    # 脇の誘導路へ出る黄色の線（T 字）
+    for b in a_:
+        if (b in (N, S) and through_ew) or (b in (E, W) and through_ns):
+            t = dist_from(b, u, v)
+            c = u if b in (N, S) else v
+            if t < 0.5 and abs(c - 0.5) < LINE:
+                return YELLOW
+    return ASPHALT
+
+
+def taxiway_colour(r, u, v):
+    a_ = arms(r)
+    if not a_:
+        return ASPHALT if math.hypot(u - 0.5, v - 0.5) <= 0.5 else None
+    if len(a_) == 1:
+        b = a_[0]
+        t = dist_from(b, u, v)
+        c = u if b in (N, S) else v
+        if t <= 0.5:
+            return YELLOW if abs(c - 0.5) < LINE else ASPHALT
+        return ASPHALT if math.hypot(u - 0.5, v - 0.5) <= 0.5 else None  # 行き止まりは丸める
+    if is_corner(r):
+        # 曲がり: つながる 2 辺の角を中心に、半径 0.5 の弧
+        cu = 1.0 if r & E else 0.0
+        cv = 0.0 if r & N else 1.0
+        rho = math.hypot(u - cu, v - cv)
+        if rho > 1.0:
+            return None  # 外の角を丸める
+        return YELLOW if abs(rho - 0.5) < LINE else ASPHALT
+    if r == N | S:
+        return YELLOW if abs(u - 0.5) < LINE else ASPHALT
+    if r == E | W:
+        return YELLOW if abs(v - 0.5) < LINE else ASPHALT
+    for b in a_:  # T 字・十字: 中心から、つながる辺へ線
+        t = dist_from(b, u, v)
+        c = u if b in (N, S) else v
+        if t <= 0.5 and abs(c - 0.5) < LINE:
+            return YELLOW
+    return ASPHALT
+
+
+def way_colour(key, r, u, v):
+    o = WAYS[key]
+    if o["kind"] == "runway":
+        return runway_colour(r, u, v)
+    if o["kind"] == "taxiway":
+        return taxiway_colour(r, u, v)
+    return shoulder_colour(o["kind"], o["side"], o["axis"], r, u, v)
+
+
+def straight_of(key):
+    """道具の絵とカーソルに使う真っすぐの升の向き。"""
+    return E | W if WAYS[key]["axis"] == "ew" else N | S
+
+
+def way_sheet(key):
+    """4 列 × 5 行。0〜3 行は ribi の番号順（行 = 番号 // 4、列 = 番号 % 4）、4 行は 道具の絵（4.0）とカーソル（4.1）。"""
+    out = Image.new("RGB", (CELL * 4, CELL * 5), CLEAR)
+    for ribi in range(16):
+        out.paste(da.ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
+    straight = da.ground_cell(lambda u, v: way_colour(key, straight_of(key), u, v))
+    out.paste(rail.tool_icon(straight, da.WAY_ICON_BG), (0, CELL * 4))
+    out.paste(da.raised(straight), (CELL, CELL * 4))
+    return out
+
+
+def way_table(key):
+    o = WAYS[key]
+    lines = [
+        "# 大型の空港の道。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。",
+        f"# {o['note']}",
+        "obj: way",
+        f"name: {o['name']}",
+        f"copyright: {COPYRIGHT}",
+        "waytype: air",
+    ]
+    lines += [f"{k}: {v}" for k, v in o["dat"].items()]
+    lines.append("image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵")
+    for i, r in enumerate(RIBI):
+        lines.append(f"  \"{r}\": {key}.{i // 4}.{i % 4}")
+    lines.append(f"icon: \"> {key}.4.0\"")
+    lines.append(f"cursor: {key}.4.1")
+    return "\n".join(lines) + "\n"
+
+
+# ---- 滑走路の端の飾り（付属の建物） ----
+# 物の中の座標: a = 滑走路の端からの距離（升。外へ向かって正）、c = 滑走路の中心からの横の位置（升）
+BLAST_LEN = 2.3          # 過走帯（約 60m）
+LIGHTS_FROM = 2.0        # 端の飾りの中の進入灯の帯の始め（灯の列は 2.5・3.5 升。続けて置く進入灯の物の列と 1 升ごとにそろう）
+HALF_RW = 45 / 2 / M     # 滑走路の舗装の幅の半分
+HALF_SH = 60 / 2 / M     # 路肩を含む幅の半分
+
+
+def dots(c, pitch, r):
+    """横に並ぶ灯（pitch 升ごと、半径 r）。"""
+    return abs(((c / pitch) + 0.5) % 1 - 0.5) * pitch < r
+
+
+LIGHT_PITCH = 0.09       # 横の灯の間（升）
+POLE_PX = 10             # 灯の柱の高さ（px。約 1.7m）
+POLE = (96, 96, 96)
+
+
+def approach_rows(a0, length):
+    """灯の列の (a, 横の半分の幅)。a0 は灯の帯の始めの a。升ごとに 1 本、2 升ごとに幅の広い列。"""
+    out = []
+    k = 0
+    while a0 + k + 0.5 < length:
+        out.append((a0 + k + 0.5, 0.62 if k % 2 == 1 else 0.20))
+        k += 1
+    return out
+
+
+def approach_colour(a, c):
+    """進入灯の地面の印（柱の根元の台）。灯は柱の上に、building_cells が描き足す。a は灯の帯の始めからの距離。"""
+    f = a - int(a)
+    if abs(c) < 0.03 and abs(f - 0.5) < 0.12:
+        return LIGHT_BASE
+    return None
+
+
+def overrun_colour(a, c):
+    ac = abs(c)
+    if a < 0.07 and ac < HALF_RW and dots(c, 0.12, 0.025):
+        return RED  # 滑走路の末端の灯
+    if a < BLAST_LEN:
+        if ac >= HALF_SH:
+            return None
+        if ac >= HALF_RW:
+            return SHOULDER
+        if 0.15 < a < BLAST_LEN - 0.1 and ac < HALF_RW - 0.05 and ((a - ac * 0.9) * 1.6) % 1 < 0.16:
+            return YELLOW  # 過走帯の山形の印（滑走路の方を指す）
+        return ASPHALT
+    return approach_colour(a - LIGHTS_FROM, c)
+
+
+def _frames(width, length):
+    """置く向きごとの (横の升, 縦の升, (gx, gy) -> (a, c))。並びは本体の向き 0 = 滑走路が南、1 = 東、2 = 北、3 = 西。
+    width は滑走路を横切る向きの升の数、length は滑走路から離れる向きの升の数。"""
+    h = width / 2
+    return [
+        (width, length, lambda gx, gy: (length - gy, gx - h)),   # 滑走路が南: 北へ延びる
+        (length, width, lambda gx, gy: (length - gx, h - gy)),   # 滑走路が東: 西へ延びる
+        (width, length, lambda gx, gy: (gy, h - gx)),            # 滑走路が北: 南へ延びる
+        (length, width, lambda gx, gy: (gx, gy - h)),            # 滑走路が西: 東へ延びる
+    ]
+
+
+def _inverse(width, length):
+    """_frames の逆: 向きごとの (a, c) -> (gx, gy)。"""
+    h = width / 2
+    return [
+        lambda a, c: (c + h, length - a),
+        lambda a, c: (length - a, h - c),
+        lambda a, c: (h - c, a),
+        lambda a, c: (a, c + h),
+    ]
+
+
+BUILDINGS = {
+    "runway_overrun": dict(
+        name="pak256_runway_overrun", width=3, length=4, colour=overrun_colour, lights_from=LIGHTS_FROM,
+        note="滑走路の端の飾り（過走帯・末端の灯・進入灯の始め）。大型の滑走路の端の先に置く。3 升 × 4 升",
+    ),
+    "approach_lights": dict(
+        name="pak256_approach_lights", width=1, length=4, colour=lambda a, c: approach_colour(a, c), lights_from=0.0,
+        note="進入灯。滑走路の端の飾りの先に、中心の列へ続けて並べる。1 升 × 4 升",
+    ),
+}
+
+
+def building_cells(key):
+    """{(向き, x, y): 絵}。"""
+    o = BUILDINGS[key]
+    out = {}
+    for rot, (w, h, f) in enumerate(_frames(o["width"], o["length"])):
+        for y in range(h):
+            for x in range(w):
+                out[(rot, x, y)] = da.ground_cell(lambda u, v: o["colour"](*f(x + u, y + v)))
+    for rot, (w, h, _) in enumerate(_frames(o["width"], o["length"])):
+        inv = _inverse(o["width"], o["length"])[rot]
+        for (a, half) in approach_rows(o["lights_from"], o["length"]):
+            half = min(half, o["width"] / 2 - 0.02)
+            n = int(half / LIGHT_PITCH)
+            cs = [k * LIGHT_PITCH for k in range(-n, n + 1)]
+            for y in range(h):
+                for x in range(w):
+                    draw_light_row(out[(rot, x, y)], [inv(a, c) for c in cs], x, y)
+    return out
+
+
+def draw_light_row(img, points, x, y):
+    """灯の列を柱の上に描く。points は物の中の (gx, gy) の並び。この升 (x, y) に入る灯だけを描く。
+    柱は列の中央と両端に立て、灯は横木でつなぐ。地面の点 (u, v) は画面の (128(u - v) + 128, 64(u + v) + 128)。"""
+    feet = {}  # 列の中の番号 -> この升の絵の中の柱の根元
+    for i, (gx, gy) in enumerate(points):
+        u, v = gx - x, gy - y
+        if 0 <= u < 1 and 0 <= v < 1:
+            feet[i] = (128 * (u - v) + 128, 64 * (u + v) + 128)
+    if not feet:
+        return
+    d = ImageDraw.Draw(img)
+    for i in {0, len(points) // 2, len(points) - 1} & set(feet):
+        sx, sy = feet[i]
+        d.line([(sx, sy), (sx, sy - POLE_PX)], fill=db.safe(POLE), width=2)
+    tops = [(sx, sy - POLE_PX) for _, (sx, sy) in sorted(feet.items())]
+    if len(tops) > 1:
+        d.line(tops, fill=db.safe(POLE), width=2)
+    for sx, sy in tops:
+        d.rectangle([sx - 2, sy - 3, sx + 2, sy], fill=db.safe(LIGHT))
+
+
+def building_sheet(key):
+    """向き 0〜3 を左から並べ（向きごとに横の升の数だけ列を使う）、最後の行の 0 列に道具の絵。"""
+    o = BUILDINGS[key]
+    cells = building_cells(key)
+    frames = _frames(o["width"], o["length"])
+    cols = sum(w for w, _, _ in frames)
+    rows = max(h for _, h, _ in frames)
+    out = Image.new("RGB", (CELL * cols, CELL * (rows + 1)), CLEAR)
+    col = 0
+    for rot, (w, h, _) in enumerate(frames):
+        for y in range(h):
+            for x in range(w):
+                out.paste(cells[(rot, x, y)], ((col + x) * CELL, y * CELL))
+        col += w
+    out.paste(rail.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG), (0, CELL * rows))
+    return out
+
+
+def building_table(key):
+    o = BUILDINGS[key]
+    frames = _frames(o["width"], o["length"])
+    rows = max(h for _, h, _ in frames)
+    lines = [
+        "# 大型の空港の付属の建物。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。",
+        f"# {o['note']}",
+        "obj: building",
+        f"name: {o['name']}",
+        f"copyright: {COPYRIGHT}",
+        "type: extension",
+        "waytype: air",
+        "level: 1",
+        "needs_ground: 1",
+        "noinfo: 1",
+        "intro_year: 1900",
+        f"dims: {o['width']},{o['length']},4",
+        f"icon: \"> {key}.{rows}.0\"",
+        "backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 滑走路が南・1 東・2 北・3 西",
+    ]
+    col = 0
+    for rot, (w, h, _) in enumerate(frames):
+        lines.append(f"  {rot}:")
+        for y in range(h):
+            lines.append(f"    {y}:")
+            for x in range(w):
+                lines.append(f"      {x}: {{0: {{0: {key}.{y}.{col + x}}}}}")
+        col += w
+    return "\n".join(lines) + "\n"
+
+
+def write(folder, key, img, table):
+    out = os.path.join(HERE, folder)
+    os.makedirs(out, exist_ok=True)
+    img.save(os.path.join(out, key + ".png"))
+    with open(os.path.join(out, key + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(table)
+    print("wrote", folder, key)
+
+
+def main():
+    for key in WAYS:
+        write(FOLDER[key], key, way_sheet(key), way_table(key))
+    for key in BUILDINGS:
+        write(FOLDER[key], key, building_sheet(key), building_table(key))
+
+
+if __name__ == "__main__":
+    main()

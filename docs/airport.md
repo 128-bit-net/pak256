@@ -10,9 +10,20 @@
 | `pak256_taxiway` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 誘導路 / Taxiway | 30000 | 500 | 30 | 20 | 1900 |
 | `pak256_airport` | `building` | `type: stop`・旅客と郵便・`level` 2 | 空港 / Airport | — | — | — | — | 1900 |
 | `pak256_hangar` | `building` | `type: depot` | 格納庫 / Hangar | — | — | — | — | 1900 |
+| `pak256_runway_large` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 大型の滑走路 / Large Runway | 175000 | 3000 | 100 | 20 | 1900 |
+| `pak256_runway_shoulder_ew_n` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の北側） / Runway Shoulder (north side of E-W runway) | 20000 | 300 | 20 | 20 | 1900 |
+| `pak256_runway_shoulder_ew_s` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の南側） / Runway Shoulder (south side of E-W runway) | 20000 | 300 | 20 | 20 | 1900 |
+| `pak256_runway_shoulder_ns_w` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の西側） / Runway Shoulder (west side of N-S runway) | 20000 | 300 | 20 | 20 | 1900 |
+| `pak256_runway_shoulder_ns_e` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の東側） / Runway Shoulder (east side of N-S runway) | 20000 | 300 | 20 | 20 | 1900 |
+| `pak256_taxiway_large` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 大型の誘導路 / Large Taxiway | 30000 | 500 | 25 | 20 | 1900 |
+| `pak256_taxiway_shoulder_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（北側・西側） / Taxiway Shoulder (north or west side) | 10000 | 150 | 10 | 20 | 1900 |
+| `pak256_taxiway_shoulder_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（南側・東側） / Taxiway Shoulder (south or east side) | 10000 | 150 | 10 | 20 | 1900 |
+| `pak256_runway_overrun` | `building` | `type: extension`・3×4 升・`level` 1 | 滑走路の端の飾り（過走帯） / Runway End (overrun) | — | — | — | — | 1900 |
+| `pak256_approach_lights` | `building` | `type: extension`・1×4 升・`level` 1 | 進入灯 / Approach Lights | — | — | — | — | 1900 |
 
 - 単位は `cost`・`maintenance` が 1/100、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。
 - 滑走路と誘導路の値は、pak128 の初期の物（`old_runway`・`old_taxiway`）の機能上の数値を目安にした。pak128 にある引退年は書いていない。登場年は pak256 の他の駅と同じ 1900（仮）。
+- 大型の物（3 升の幅の滑走路・誘導路・路肩と、滑走路の端の飾り）は下の「大型の空港」。
 - 置き場は `objects/airport/`。`draw_airport.py`（MIT）が 4 つの物の PNG と表を書き出す（`python -X utf8 objects/airport/draw_airport.py`。Pillow が要る）。道のカーソル（`cursor`）は、南北の直線の絵を 16px 上げた物（本体は道具のカーソルを 16px 下げて描く。[記録](records/2026-12-02_cursor-offset.md)）。
 
 ### 旅客機
@@ -24,6 +35,33 @@
 - 値は pak128 の同じ時代の旅客機（Junkers Ju 52）の機能上の数値（dat の文・絵・作者名は写していない。[goods.md](goods.md) と同じ扱い）。登場年だけ pak256 の開始年にした。引退年は書かない。1 機で飛ぶ（前後につながない）。郵便の飛行機は無い。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [飛行機・空港](https://128-bit-net.github.io/pak256/spec/air)（元は [site/spec/air.md](../site/spec/air.md)）。手本の実物は Junkers Ju 52/3m の長さ 18.9m・翼の幅 29.25m・高さ 4.5m（[SKYbrary](https://skybrary.aero/index.php/JU52)・[Warbirds Resource Group](https://warbirdsresourcegroup.org/LRG/luftwaffe_junkers_ju52_specifications.html)。2026-11-26 に検索で確かめた。高さは別の型や測り方で 5.55m・6.1m とする資料もある）。`length` は 11。
 - 置き場は `objects/vehicle/air/`。`draw_aircraft.py`（MIT）が書き出す。
+
+### 大型の空港
+
+大型機のための、3 升の幅の滑走路と誘導路（[#523](https://github.com/128-bit-net/pak256/issues/523)。ゲームの確かめは [記録](records/2026-12-12_large-airport-ways.md)）。決めたことは issue の判断 360〜365（端の飾りは付属の建物にする・路肩の端は直角に切る・舗装は同じ色・分かれ目に段を出さない）。
+
+- 滑走路は舗装の幅 45m、路肩を含めて 60m。誘導路は舗装の幅 44m。どちらも中央の升（飛行機が走る道）と、両脇の路肩の升（絵のための別の道）の 3 升で作る。
+- 路肩は、舗装を寄せる辺が物ごとに決まっている。滑走路の路肩は 4 物（東西の滑走路の北側・南側、南北の滑走路の西側・東側）、誘導路の路肩は 2 物（北側か西側・南側か東側）。向きに合わない所に敷くと絵が合わない。
+- 滑走路の端の升には、横断帯と末端の線と番号を描く。番号は着く向き（西の端 09・東の端 27・北の端 18・南の端 36）で、1 つの物で東西・南北の両方に使える。
+- `topspeed` は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 の順にしてある。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（ctrl を押さないとき。`bauer/wegbauer.cc` の `build_track`）。下の組み方はこの順に頼る。
+- 大型の誘導路の `topspeed` は 25 で、今の誘導路（30）より少し遅い。旅客の AI は空港の誘導路を「`topspeed` が 25 以下で 25 に一番近い `system_type: 0` の飛行機の道」で選ぶ（`player/ai_passenger.cc`・`bauer/wegbauer.cc` の `weg_search`）。30 のままだと路肩（20）が選ばれ、AI の空港が路肩の絵の道になるので、25 にした（判断 368）。AI の空港は、路肩の無い 1 升幅の大型の誘導路になる。
+- 滑走路の端の飾りは付属の建物（`type: extension`）で、置く向き 4 通り（0 = 滑走路が南・1 = 東・2 = 北・3 = 西）。過走帯（約 60m）・赤の末端の灯・進入灯の始めの 3×4 升と、その先に続けて並べる進入灯の 1×4 升の 2 物。進入灯は柱の上に灯を並べた絵。
+- 置き場は `objects/airport/` の `runway_large`・`runway_shoulder`・`taxiway_large`・`taxiway_shoulder`・`runway_end`。`draw_airport_large.py`（MIT）が書き出す（`python -X utf8 objects/airport/draw_airport_large.py`）。検査は `tools/test_air_large.py`。
+
+組み方（ゲームで確かめた順。[#523](https://github.com/128-bit-net/pak256/issues/523)）:
+
+1. 大型の滑走路を引く。両脇に滑走路の路肩を引く。誘導路が出ていく升は空けて、路肩を区切って引く。
+2. 大型の誘導路を、滑走路から外へ引く（滑走路の升から引き始めてよい。滑走路は残り、脇につながる）。
+3. 誘導路の路肩を、滑走路の路肩の区切りの端の升から外へ引く。その升は滑走路の路肩のまま残り、内の隅の絵になる。
+4. 誘導路どうしの内の隅も同じく、片方の路肩の端の升から、もう片方の路肩を引く。曲がりの外側には路肩を敷かない（路肩は升の辺で直角に切れる）。
+5. 路肩を誘導路の升の上に通さない。通すと誘導路の升に横の向きが足され、路肩と誘導路がつながる。
+
+滑走路の端の飾りの置き方:
+
+- 付属の建物なので、停留所（空港の駅や、その停留所に入った付属の建物）の隣にしか置けない（隣でないと本体が「Post muss neben Haltestelle liegen!」で断る）。
+- 駅から離れた滑走路の端に置くときは、仮の付属の建物（進入灯など）を駅から端まで並べてつなぎ、端の飾りを置いてから、仮の物を取り除く。取り除いても端の飾りは同じ停留所に残る（ゲームで確かめた）。
+- 向きは、本体が自動で選ぶと 0 と 1 の 2 通りしか試さない（`simtool.cc` の `tool_station_building_aux`）。ctrl を押しながら道具を選ぶと向きを選ぶ窓が出るので、そこで 4 通りから選ぶ。
+- 端の飾りの升は停留所の升になるので、拾う範囲が滑走路の端の周りにも広がる。
 
 ## 空港の作り方
 
@@ -43,3 +81,6 @@
 - 雪の気候（道と建物に雪の絵は無い）と、地図の端の近くの空港。
 - 複数の飛行機が同時に使う空港、滑走路の順番待ち。
 - 古い保存データへの影響は無い見込み（物を足しただけ）。
+- 大型の滑走路・誘導路を走る大型機（[#525](https://github.com/128-bit-net/pak256/issues/525)）と、大型の駐機場（[#524](https://github.com/128-bit-net/pak256/issues/524)）。大型の物の上を走ったのは今の旅客機だけ。
+- 端の飾りの向きを選ぶ窓（ctrl を押して選ぶ）をゲームの画面で開くこと。試しはスクリプトで向きを渡して置いた。
+- 旅客の AI が空港を作るとき、大型の誘導路（路肩なし）を選ぶこと（ソースの読みだけ）。

@@ -1,0 +1,172 @@
+"""大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（docs/airport.md・#523）。
+    python -X utf8 -m unittest discover -s tools -p "test_*.py"
+"""
+import importlib.util
+import os
+import re
+import sys
+import unittest
+
+import yaml
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OBJ = os.path.join(ROOT, "objects")
+
+
+def load(name, *path):
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, os.path.join(OBJ, *path))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+large = load("draw_airport_large", "airport", "draw_airport_large.py")
+N, E, S, W = large.N, large.E, large.S, large.W
+
+
+def read(*path):
+    with open(os.path.join(*path), encoding="utf-8") as f:
+        return f.read()
+
+
+def path_of(key, ext):
+    return os.path.join(OBJ, "airport", large.FOLDER[key], key + ext)
+
+
+def edge(colour, side, n=200):
+    """升の side の辺のすぐ内側の色の並び（辺に沿って n 点）。"""
+    out = []
+    for i in range(n):
+        s = (i + 0.5) / n
+        u, v = {N: (s, 0.0005), S: (s, 0.9995), W: (0.0005, s), E: (0.9995, s)}[side]
+        out.append(colour(u, v))
+    return out
+
+
+class LargeWayTest(unittest.TestCase):
+    def test_yaml_is_what_the_script_writes(self):
+        for key in large.WAYS:
+            self.assertEqual(read(path_of(key, ".yaml")), large.way_table(key), key)
+
+    def test_art_is_what_the_script_draws(self):
+        for key in large.WAYS:
+            with Image.open(path_of(key, ".png")) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), large.way_sheet(key).tobytes(), key)
+
+    def test_table(self):
+        for key, o in large.WAYS.items():
+            t = yaml.safe_load(read(path_of(key, ".yaml")))
+            styp = 1 if o["kind"] == "runway" else 0
+            self.assertEqual((t["obj"], t["name"], t["waytype"], t["system_type"]), ("way", o["name"], "air", styp), key)
+            self.assertEqual(list(t["image"]), large.RIBI)
+            self.assertTrue({"icon", "cursor"} <= set(t))
+
+    def test_speed_order(self):
+        """滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩。道を引いた先の速い道が残るので、この順で分かれ目が作れる。"""
+        speed = {}
+        for o in large.WAYS.values():
+            speed.setdefault(o["kind"], set()).add(o["dat"]["topspeed"])
+        self.assertTrue(all(len(s) == 1 for s in speed.values()), speed)
+        s = {k: v.pop() for k, v in speed.items()}
+        self.assertGreater(s["runway"], s["taxiway"])
+        self.assertGreater(s["taxiway"], s["rwsh"])
+        self.assertGreater(s["rwsh"], s["txsh"])
+
+    def test_art_stays_in_the_tile(self):
+        for key in large.WAYS:
+            with Image.open(path_of(key, ".png")) as im:
+                px = im.convert("RGB").load()
+            for ribi in range(16):
+                ox, oy = (ribi % 4) * 256, (ribi // 4) * 256
+                for y in range(256):
+                    for x in range(256):
+                        if px[ox + x, oy + y] == large.CLEAR:
+                            continue
+                        a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
+                        self.assertTrue(0 <= (b + a) / 2 < 1 and 0 <= (b - a) / 2 < 1, (key, ribi, x, y))
+
+    def test_no_step_at_the_junction(self):
+        """滑走路の路肩の内の隅は、滑走路に沿う辺で真っすぐの滑走路の路肩と、もう一方の辺で誘導路の路肩と、色の並びがそろう（判断 364）。"""
+        shoulders = {o["side"]: k for k, o in large.WAYS.items() if o["kind"] == "txsh"}
+        for key, o in large.WAYS.items():
+            if o["kind"] != "rwsh":
+                continue
+            along = (E, W) if o["axis"] == "ew" else (N, S)
+            # 路肩の升から見て、滑走路の向き（舗装を寄せる辺）
+            inner = large.inner_side(o["side"], o["axis"] == "ns")
+            out = large.OPP[inner]  # 誘導路が出ていく向き
+            for q in along:
+                r = q | out
+                corner = lambda u, v, r=r: large.way_colour(key, r, u, v)
+                straight = lambda u, v: large.way_colour(key, along[0] | along[1], u, v)
+                self.assertEqual(edge(corner, q), edge(straight, large.OPP[q]), (key, r, "滑走路の路肩"))
+                # 誘導路の路肩は、誘導路（隅の q の反対の側にある）の北・西の脇なら nw、南・東の脇なら se
+                tx = shoulders["back" if large.OPP[q] in (S, E) else "front"]
+                taxi = lambda u, v: large.way_colour(tx, out | large.OPP[out], u, v)
+                self.assertEqual(edge(corner, out), edge(taxi, large.OPP[out]), (key, r, tx))
+
+    def test_runway_numbers(self):
+        """端の升は 4 通りとも番号が違う（同じ物で東西・南北の両方の端に使える）。"""
+        cells = set()
+        for side in (N, E, S, W):
+            r = large.OPP[side]
+            cells.add(large.da.ground_cell(lambda u, v: large.runway_colour(r, u, v)).tobytes())
+        self.assertEqual(len(cells), 4)
+
+
+class LargeBuildingTest(unittest.TestCase):
+    def test_yaml_is_what_the_script_writes(self):
+        for key in large.BUILDINGS:
+            self.assertEqual(read(path_of(key, ".yaml")), large.building_table(key), key)
+
+    def test_art_is_what_the_script_draws(self):
+        for key in large.BUILDINGS:
+            with Image.open(path_of(key, ".png")) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), large.building_sheet(key).tobytes(), key)
+
+    def test_table(self):
+        for key, o in large.BUILDINGS.items():
+            t = yaml.safe_load(read(path_of(key, ".yaml")))
+            self.assertEqual((t["obj"], t["name"], t["type"], t["waytype"], t["needs_ground"]),
+                             ("building", o["name"], "extension", "air", 1), key)
+            self.assertEqual(str(t["dims"]), f"{o['width']},{o['length']},4")
+            self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+            for rot, layout in t["backimage"].items():
+                # 向き 1・3 は横と縦が入れ替わる（本体の building_desc_t::get_size）
+                w, h = (o["width"], o["length"]) if rot % 2 == 0 else (o["length"], o["width"])
+                self.assertEqual((len(layout[0]), len(layout)), (w, h), (key, rot))
+
+    def test_runway_side(self):
+        """向き 0〜3 で、滑走路の側（南・東・北・西）の辺が過走帯の舗装になる。"""
+        o = large.BUILDINGS["runway_overrun"]
+        for rot, (w, h, f) in enumerate(large._frames(o["width"], o["length"])):
+            # 滑走路の側の辺の真ん中の升の、その辺のすぐ内側
+            gx, gy = {0: (w / 2, h - 0.01), 1: (w - 0.01, h / 2), 2: (w / 2, 0.01), 3: (0.01, h / 2)}[rot]
+            a, c = f(gx, gy)
+            self.assertLess(a, 0.05, rot)
+            self.assertLess(abs(c), 0.1, rot)
+
+
+class LargeListedTest(unittest.TestCase):
+    def test_docs_and_names(self):
+        rows = {}
+        for line in read(ROOT, "docs", "airport.md").splitlines():
+            m = re.match(r"\|\s*`(pak256_\w+)`\s*\|", line)
+            if m:
+                rows[m.group(1)] = [c.strip() for c in line.strip("|").split("|")]
+        ja, en = read(ROOT, "text", "ja.tab").splitlines(), read(ROOT, "text", "en.tab").splitlines()
+        for key, o in list(large.WAYS.items()) + list(large.BUILDINGS.items()):
+            self.assertIn(o["name"], rows, key)
+            self.assertIn(o["name"], ja, key)
+            self.assertIn(o["name"], en, key)
+        for key, o in large.WAYS.items():
+            want = [str(o["dat"][k]) for k in ("cost", "maintenance", "topspeed", "max_weight", "intro_year")]
+            self.assertEqual(rows[o["name"]][4:9], want, key)
+
+
+if __name__ == "__main__":
+    unittest.main()

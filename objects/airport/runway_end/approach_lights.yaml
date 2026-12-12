@@ -1,0 +1,44 @@
+# 大型の空港の付属の建物。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。
+# 進入灯。滑走路の端の飾りの先に、中心の列へ続けて並べる。1 升 × 4 升
+obj: building
+name: pak256_approach_lights
+copyright: pak256.LongScale チーム
+type: extension
+waytype: air
+level: 1
+needs_ground: 1
+noinfo: 1
+intro_year: 1900
+dims: 1,4,4
+icon: "> approach_lights.4.0"
+backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 滑走路が南・1 東・2 北・3 西
+  0:
+    0:
+      0: {0: {0: approach_lights.0.0}}
+    1:
+      0: {0: {0: approach_lights.1.0}}
+    2:
+      0: {0: {0: approach_lights.2.0}}
+    3:
+      0: {0: {0: approach_lights.3.0}}
+  1:
+    0:
+      0: {0: {0: approach_lights.0.1}}
+      1: {0: {0: approach_lights.0.2}}
+      2: {0: {0: approach_lights.0.3}}
+      3: {0: {0: approach_lights.0.4}}
+  2:
+    0:
+      0: {0: {0: approach_lights.0.5}}
+    1:
+      0: {0: {0: approach_lights.1.5}}
+    2:
+      0: {0: {0: approach_lights.2.5}}
+    3:
+      0: {0: {0: approach_lights.3.5}}
+  3:
+    0:
+      0: {0: {0: approach_lights.0.6}}
+      1: {0: {0: approach_lights.0.7}}
+      2: {0: {0: approach_lights.0.8}}
+      3: {0: {0: approach_lights.0.9}}

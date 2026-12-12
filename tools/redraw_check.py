@@ -47,6 +47,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 集める形にすると、流してはいけない .py（読み込まれるだけの物）を足したときに何も言わず流すことになる）
 SCRIPTS = (
     "objects/airport/draw_airport.py",
+    "objects/airport/draw_airport_large.py",
     "objects/city/town_buildings/draw_buildings.py",
     "objects/citycar/citycars/draw_citycars.py",
     "objects/ground/temperate/draw_ground.py",
