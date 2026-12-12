@@ -25,6 +25,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 | `--pak` | `build/pak/` の代わりに入れる pak のフォルダ（下の「pak の場所を指定する」） |
 | `--extra-pak` | 足りない物を別の pak から借りる（試験のときだけ。コミットしない） |
 | `--night` | 昼夜の切り替えを止めない（夜の灯りを確かめるとき） |
+| `--front` | ゲームの窓を手前に出して起動する（画面で見たいとき）。省くと最小化して非アクティブで起動する（下の「窓を出さない起動」） |
 | `--keep` | 閉じた後も作業フォルダ（既定は `work/game/<ポート>/`）を残す |
 | `--keep-save-roads` | 保存データの写しの道路名を書き換えない（下の「保存データの道路名」） |
 | `--interactive` | 起動して命令を待つ（下の「開いたまま使う」） |
@@ -63,6 +64,16 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - フォルダが無い・直下に `*.pak` が無い・`config/` に `simuconf.tab` が無い・作業フォルダの中にある、のときは、作業フォルダを消す前に止まる。zip のファイルは渡せない（先に展開する）。
 - 受ける道具: `tools/game.py`（起動する呼び出し。`--send`・`--build` とは一緒に使えない）と、`tools/vehicle_check/` の `run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`、`tools/tree_check.py`（`--montage` とは一緒に使えない。#181）。`river_run.py` はゲームを起動しないので受けない（`game.py --interactive --pak <フォルダ>` で開いたゲームに流す）。
 - 自分の道具からは `Game(…, pak_dir=<フォルダ>)`。
+
+## 窓を出さない起動（#522）
+
+`game.py`（`Game`）は、ゲームの窓を**最小化して非アクティブで**起動する（Windows の起動の指定 `STARTUPINFO` の `SW_SHOWMINNOACTIVE`）。作業中の窓から最前面とキー入力を奪わないため。最小化のままで、MCP・Squirrel・`capture_screen`・`--drive` の切り替えは今までどおり動き、撮った画面は手前に出して起動したときと、下の帯（日時など）を除いて同じ（2026-12-12、OTRP v64、[記録](records/2026-12-12_no-focus-launch.md)）。
+
+- **画面で見るときは戻す**: `--front`（`Game(front=True)`、環境変数 `PAK256_GAME_FRONT=1`。引数が環境変数より先）。`--interactive` も既定は最小化なので、画面を見ながら試すときは付ける。
+- `--drive`・`--lang` を受ける道具（`tools/vehicle_check/` の `run.py` など）は `--front` も受ける。ほかの道具は環境変数で切り替える。
+- 最小化で起動したゲームは、MCP が答えた後に世界の外を指す `gui.click` を 1 回送る。ゲーム内のマウスが初期位置に残って道具の帯の吹き出しが写るのを防ぐため（AMI の pak128 で出た。pak256 の 1600x900・2560x1400 では、送らなくても出なかった）。
+- **致命的エラーの通知の窓（`dr_fatal_notify`）は、最小化で起動しても最前面を奪う。** `game.py` が閉じるまでの約 1 秒だけ出る。
+- `tools/title_shot.py` は窓の中身を読むので、手前に出る起動のまま。
 
 ## やること・やらないこと
 

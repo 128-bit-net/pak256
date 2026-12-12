@@ -40,6 +40,8 @@
 - 保存データの写しの街の道路・街どうしの道路の名前は、pak の config/simuconf.tab の指定に書き換える（新しい地図と同じ道路にする。#151）。
   保存された名前そのものを確かめるときは --keep-save-roads・Game(..., rewrite_roads=False)。
 - 起動に -singleuser・-set_workdir・-lang ja・-objects・-load・-mcp-port を付ける。言語は --lang・Game(lang=…)（#245）。
+- 窓は最小化して非アクティブで起動し、作業中の窓から最前面を奪わない。画面で見るときは --front・Game(front=True)・
+  環境変数 PAK256_GAME_FRONT=1（#522。docs/game-check.md の「窓を出さない起動」）。
 - 通行の向きは保存データのまま。--drive right|left・Game(drive="right")で、起動の後に設定の窓で切り替え、get_drive_on_left() で確かめる（#245）。
 - ゲームは起動したときの PID で閉じる（実行ファイルの名前では止めない）。閉じた後に tasklist で残りを確かめ、残ったら知らせる。
 - MCP のポートは必ず明示する。範囲の既定は pak256 の作業者全体の範囲（PORT_MIN〜PORT_MAX = 47800〜47999）で、作業者ごとに進捗管理から割り当てられる範囲は、その中の一部。
@@ -86,6 +88,8 @@ MARK = ".game_py_workdir"  # この道具が作った作業フォルダの目印
 SCREENSIZE = "1600x900"
 PORT_MIN, PORT_MAX = 47800, 47999  # MCP のポートの範囲の既定（pak256 の作業者全体の範囲。作業者ごとの割り当てはこの中）
 PORT_RANGE_ENV = "PAK256_PORT_RANGE"  # 範囲を変える環境変数（"下限-上限"。別のリポジトリの作業者が使うとき。#128）
+FRONT_ENV = "PAK256_GAME_FRONT"  # 1 にすると窓を手前に出して起動する環境変数（--front・Game(front=True) と同じ。#522）
+SW_SHOWMINNOACTIVE = 7  # Windows の起動の指定（STARTUPINFO の wShowWindow）。最小化して、最前面の窓を変えない（#522）
 # gui.open_dialog_tool(番号) の窓の番号（OTRP 本体の simmenu.h の DIALOG_*。順に 0 から）。使う物だけ。docs/game-check.md に表
 DIALOGS = {
     "help": 0, "options": 1, "minimap": 2, "lineoverview": 3, "messages": 4, "finances": 5, "players": 6,
@@ -254,15 +258,17 @@ def add_pak_argument(ap):
 
 
 def add_drive_arguments(ap):
-    """ゲームを起動する道具に共通の --drive・--lang（Game(drive=…, lang=…) に渡す。game_options が辞書にする）。"""
+    """ゲームを起動する道具に共通の --drive・--lang・--front（Game(…) に渡す。game_options が辞書にする）。"""
     ap.add_argument("--drive", choices=DRIVE_SIDES, help="通行の向き。省くと保存データのまま。right は設定の窓で drive_left・"
                                                           "signals_on_left を 0 にし、left は drive_left を 1 にする（切り替わらなければ止まる）")
     ap.add_argument("--lang", default=DEFAULT_LANG, help=f"本体の言語（-lang に渡す。既定は {DEFAULT_LANG}）")
+    ap.add_argument("--front", action="store_true", help="ゲームの窓を手前に出して起動する（画面で見たいとき）。"
+                                                          f"省くと最小化して非アクティブで起動する（環境変数 {FRONT_ENV}=1 でも同じ）")
 
 
 def game_options(args):
-    """add_drive_arguments の引数を、Game に渡す辞書にする。"""
-    return {"drive": args.drive, "lang": args.lang}
+    """add_drive_arguments の引数を、Game に渡す辞書にする。--front を付けないときは front を入れない（環境変数が効く）。"""
+    return {"drive": args.drive, "lang": args.lang, **({"front": True} if args.front else {})}
 
 
 def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None, license=False):
@@ -651,6 +657,30 @@ def launch_command(work, save, port, exe=EXE, screensize=SCREENSIZE, sound=None,
             *extra_args]
 
 
+def resolve_front(front=None):
+    """窓を手前に出して起動するか。引数（True・False）、環境変数 FRONT_ENV（1 か 0。無い・空なら 0）の順。"""
+    if front is not None:
+        return bool(front)
+    value = os.environ.get(FRONT_ENV, "")
+    if value not in ("", "0", "1"):
+        raise RuntimeError(f"{FRONT_ENV} は 1（手前に出す）か 0 で渡す: {value!r}")
+    return value == "1"
+
+
+def startup_info(front):
+    """subprocess.Popen の startupinfo。front でなければ、ゲームの窓を最小化して非アクティブで起動する指定（#522）。
+
+    本体は窓を ShowWindow(SW_SHOW) で出すが、プロセスの最初の ShowWindow は起動側の指定に置き換わる。
+    Windows 以外と front では None（指定しない。今までの起動と同じ）。
+    """
+    if front or os.name != "nt":
+        return None
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = SW_SHOWMINNOACTIVE
+    return si
+
+
 def resolve_port_range(port_range=None):
     """MCP のポートの範囲 (下限, 上限) を決める。引数（組か "下限-上限"）、環境変数 PORT_RANGE_ENV、PORT_MIN〜PORT_MAX の順。"""
     where = "port_range"
@@ -852,8 +882,9 @@ class Game:
 
     def __init__(self, env, save, port, work=None, night=False, extra_paks=(), client=None, exe=EXE,
                  screensize=SCREENSIZE, keep=False, root=ROOT, build=None, simuconf_extra=(), port_range=None,
-                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG):
+                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG, front=None):
         check_port(port, port_range)
+        self.front = resolve_front(front)  # False なら最小化して非アクティブで起動する（#522）
         self.drive, self.lang = check_drive(drive), check_lang(lang)  # drive は起動の後に設定の窓で切り替える（set_drive）
         self.sound, self.extra_args = sound, extra_args
         self.pak_dir = os.path.abspath(pak_dir) if pak_dir else pak_dir  # 空文字は abspath しない（今の場所になる）
@@ -899,7 +930,8 @@ class Game:
             except OSError as e:  # 保険の仕組みの失敗で起動を止めない
                 self.job = None
                 print(f"[game] Job Object を作れなかった（{e}）。この Python を強制終了するとゲームが残る", flush=True)
-            self.proc = subprocess.Popen(cmd, cwd=self.work, stdout=log, stderr=subprocess.STDOUT)
+            self.proc = subprocess.Popen(cmd, cwd=self.work, stdout=log, stderr=subprocess.STDOUT,
+                                         startupinfo=startup_info(self.front))
         if self.job is not None and not self.job.assign(self.proc):
             print("[game] Job Object に入れられなかった（この Python を強制終了するとゲームが残る）", flush=True)
         print(f"[game] pid={self.proc.pid} port={self.port} work={self.work}", flush=True)
@@ -920,8 +952,22 @@ class Game:
         else:
             self.check_fatal()
             raise RuntimeError(f"ゲームが MCP に答えない: {last}。ログの末尾: {self.log_tail()}")
-        if self.drive:  # 答えた後。ここの失敗は「起動中の無応答」ではないので、待ちのループに入れない
+        self._park_mouse()  # 答えた後。ここからの失敗は「起動中の無応答」ではないので、待ちのループに入れない
+        if self.drive:
             self.set_drive(self.drive)
+            self._park_mouse()  # チェックを押した位置にゲーム内のマウスが残る
+
+    def _park_mouse(self):
+        """最小化で起動したゲームの、ゲーム内のマウスを世界の外へ動かす（front では何もしない）。
+
+        最小化のままだと実機のマウスの位置がゲームに届かず、ゲーム内のマウスが初期位置のままになって、
+        左上の道具の帯の「ゲームオプション」の吹き出しが写る。keep_mark=True の撮影はクリックを送らないので、
+        起動の中で 1 回送っておく（#522）。
+        """
+        if self.front or os.name != "nt":
+            return
+        self.sq(f"gui.click({CURSOR_OFF[0]}, {CURSOR_OFF[1]}); return 1")
+        time.sleep(CURSOR_WAIT)
 
     def set_drive(self, side, tries=8):
         """通行の向きを切り替える（"right" か "left"）。設定の窓のチェックを押し、窓を閉じて、get_drive_on_left() で確かめる。
