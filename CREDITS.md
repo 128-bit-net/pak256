@@ -20,7 +20,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
 | `objects/river`（川 3 段。絵は仮。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
 | `objects/scenery/trees`（木 8 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trees.py` は MIT） |
-| `objects/signal/rail_signal`・`tram_signal`・`monorail_signal`（線路・路面電車・モノレールの閉塞信号。絵は簡単な物。`rail_signal/draw_signal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/signal/rail_signal`・`rail_semaphore`・`tram_signal`・`monorail_signal`（線路・路面電車・モノレールの信号と、選択の終わりの標識。`rail_signal/draw_signal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/smoke`（煙 3 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_smoke.py` は MIT） |
 | `objects/station/road_stops`（バス停と荷役所。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/rail_stops`（線路の駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
