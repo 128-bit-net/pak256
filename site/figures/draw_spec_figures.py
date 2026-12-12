@@ -337,10 +337,10 @@ def station_position():
     ox = 90
     text(d, (ox - 60, 20), "線路の駅", 20)
     d.rectangle([ox, oy, ox + size, oy + size], fill=GROUND, outline=CELL)
-    band(ox, oy, 0.43, 0.57, (150, 130, 110), "線路（道床の上の面 幅 3.6m）")
+    band(ox, oy, 0.405, 0.595, (150, 130, 110), "線路（道床の上の面 幅 5.0m）")
     band(ox, oy, 0.58, 1.0, (200, 198, 190), "ホーム・待合")
-    for c in (0.0, 0.43, 0.58, 1.0):
-        mark(ox, oy, c, "%.2f" % c)
+    for c in (0.0, 0.405, 0.58, 1.0):
+        mark(ox, oy, c, ("%.3f" if c == 0.405 else "%.2f") % c)
 
     ox = 690
     text(d, (ox - 60, 20), "道路・路面電車の停留所", 20)
