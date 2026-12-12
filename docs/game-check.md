@@ -338,6 +338,38 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - 場面を作った直後の絵は建設中の縞が残ることがある。上の手順の速さ 8 で、列車が着くまでの数秒回すと終わった。残っていたら `@settle` を送る。
 - **動いている車両を続けて撮る**（口に入る瞬間の傷を探すとき）は、東の駅の積み込みの割合を 0 にして往復させ、`get_pos()` の升が範囲に入っているあいだ `capture` を繰り返す。撮れる間隔は約 0.3 秒（2026-12-10、#426。`docs/records/2026-12-10_ingame-shots-screens/shoot_tunnel426.py`・`portal_loop.nut`）。
 
+## 跳ね橋の閉じた状態を撮る（#520）
+
+**跳ね橋の閉じた状態（床が立った絵）は、1 枚だけ撮らず、船が通る間を何枚も撮る。** 床が立つのは通過のうちの短い間で、下りた床に船の絵が重なって写ることもある（[踏切の記録](records/2026-12-09_crossing.md)）。船が橋に重なって写っていても閉じた状態とは限らないので、撮った画像を開いて、床が立ったコマを選ぶ。
+
+2026-12-12（OTRP v64、`flat_512_left_v64`、右側通行、速さ 1、等倍）に旅客船の通過を 2 方向とも続けて撮ると、下の例では 29 枚のうち、床が立っていたのは 3 枚だった。
+
+撮り方の例（リポジトリの直下で流す。`env` は検証環境、ポートは割り当てられた値にする）。[ship.nut](../tools/vehicle_check/ship.nut) が置く運河（y=104、旅客船が往復）に道路を渡し、船が橋の前後 4 升にいる間を撮り続ける:
+
+```python
+import sys, time
+from pathlib import Path
+sys.path.insert(0, "tools")
+from game import Game
+
+env = Path(sys.argv[1])
+out = Path("work/drawbridge")
+out.mkdir(parents=True, exist_ok=True)
+NEAR = ('foreach (c in world.get_convoy_list()) { local p = c.get_pos(); '
+        'if (p.y == 104 && p.x >= 86 && p.x <= 94) return "near"; } return "far"')
+with Game(env, "flat_512_left_v64", 47900, drive="right") as g:
+    g.sq_file("tools/vehicle_check/ship.nut", timeout=200)
+    g.road(90, 101, 90, 107)          # (90,104) が跳ね橋になる
+    g.jump(90, 104)
+    n, end = 0, time.time() + 240
+    while n < 30 and time.time() < end:
+        if g.sq(NEAR) == "near":
+            g.capture(f"work/drawbridge/{n:03d}.png")   # パスは文字列で渡す
+            n += 1
+        else:
+            time.sleep(0.3)
+```
+
 ## 別の道具から使う
 
 ```python
