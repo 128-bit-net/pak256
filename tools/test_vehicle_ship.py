@@ -1,4 +1,4 @@
-"""船（旅客船・貨物船）の検査（docs/vehicles.md の「船」。#154）。
+"""船（旅客船・貨物船・大型フェリー）の検査（docs/vehicles.md の「船」。#154）。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
@@ -53,6 +53,18 @@ class TestShips(unittest.TestCase):
                 i = V.DIRECTIONS.index(d)
                 box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getchannel("A").getbbox()
                 self.assertLessEqual(abs((box[0] + box[2]) / 2 - (pad + 128)), TOL, f"{spec['name']} {d}: {box}")
+
+    def test_medium_ship_anchor_is_bow(self):
+        # 中型船の基準点は船首の先。画面の横向きでは、船首の端（ne は右、sw は左）が基準点の x に来る。
+        # 描くスクリプトの座標は使わない
+        medium = [(s, img) for s, _, _, img in self.each() if s["real_length_m"] <= 60]
+        self.assertTrue(medium)
+        for spec, img in medium:
+            cell, pad = self.cell_and_pad(spec)
+            for d, edge in (("ne", 2), ("sw", 0)):
+                i = V.DIRECTIONS.index(d)
+                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getchannel("A").getbbox()
+                self.assertLessEqual(abs(box[edge] - (pad + 128)), TOL, f"{spec['name']} {d}: {box}")
 
     def test_tables(self):
         self.assertEqual({s["name"] for s in self.mod.VEHICLES}, docs_names("船"))

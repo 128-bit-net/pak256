@@ -45,7 +45,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 路面電車 | `MHz_TRAM_1930`（1925） | 1 | `T_103`・`T_102`・`T_101`・`EM400_1` |
 | 旅客船 | `RVg-Steam_Passanger_Ship_0`（1867） | 3 | `Freya`・`brick_goelette`・`Gripsholm`・`RMS_Baltic` |
 | 貨物船 | `Eaglescliffe_Hall`（1928） | 3 | なし |
-| 大型フェリー（[#538](https://github.com/128-bit-net/pak256/issues/538)） | `RMS_Baltic`（1904） | 3 | `Gripsholm`・`RVg-Steam_Passanger_Ship_0`・`Freya`・`brick_goelette`。定員の基にする v0.7.0 の値が無いので、実物の長さが近い物を選んだ |
+| 大型フェリー（[#538](https://github.com/128-bit-net/pak256/issues/538)） | `RMS_Baltic`（1904） | 3 | `Gripsholm`・`RVg-Steam_Passanger_Ship_0`・`Freya`・`brick_goelette`。定員の基にする v0.7.0 の値が無いので、実物の長さが近い物を選んだ（手本の実船の長さは一般に知られる値で、ここでは確かめていない） |
 | モノレール | `yoshi_wup1900`（1901） | 3 | なし |
 | 旅客機（[airport.md](airport.md)） | `SAC-Junkers_Ju-52_128_set`（1930） | 1 | `SAC-Handley_Page_W8B_128_set`・`SAC-Rohrbach_Rocco_128_set` |
 
