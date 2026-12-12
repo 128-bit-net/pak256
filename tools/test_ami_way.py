@@ -906,8 +906,28 @@ class HooksTest(unittest.TestCase):
                      '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
             self.assertIn(line, hook)
 
+    def test_drawbridge_water_hook_is_wired(self):
+        """道路と線路の両方の跳ね橋で、運河の下地を抜いて、当たったことを確かめる（#496。描き直すまでシートの検査には出ない）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count('check_water = water_from_way(canal + ".png")'), 2)
+        self.assertEqual(text.count("check_water()\n"), 2)
+
+    def test_drawbridges_leave_the_water_to_the_way_below(self):
+        """コミットした跳ね橋のシート: 踏切は水の way の種類だけで選ばれ川にも出るので、下地に水を持たない（#496）。"""
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for name in ("pak256_crossing_rail_canal", "pak256_crossing_road_city_canal", "pak256_crossing_road_inter_canal"):
+            with Image.open(os.path.join(root, "infra", "crossing", name, name + ".png")) as im:
+                sheet = im.convert("RGB")
+            # 開いた絵の奥の絵（夏 0 行・雪 2 行）で、床の外の水面の位置（床の中ほど、横へ 4.5）。南北は右下、東西は右上
+            for row in (0, 2):
+                for col, at in ((0, (314, 285)), (2, (314, 227))):
+                    with self.subTest(name=name, row=row, col=col):
+                        self.assertEqual(sheet.getpixel((col * 512 + at[0], row * 512 + at[1])), (231, 255, 255))
+
     def test_rail_drawbridge_track_has_no_gap_to_the_banks(self):
-        """コミットした線路の跳ね橋のシート: 開いた絵の線路の帯は、橋の床から岸まで運河の絵が覗かない（#438）。"""
+        """コミットした線路の跳ね橋のシート: 開いた絵の線路の帯は、橋の床から岸まで運河の絵が覗かず、透けもしない（#438・#496）。"""
         from PIL import Image
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         sheets = []
@@ -927,8 +947,8 @@ class HooksTest(unittest.TestCase):
                         if abs(across) > 0.5 or not 3.2 <= abs(along) <= 4.4:
                             continue
                         pixel = bridge.getpixel((col * 512 + px, row * 512 + py))
-                        # 水の画素（青い）だけを見る。雪の岸は白どうしがたまたま一致する
-                        if pixel[2] - pixel[0] > 30 and pixel == canal.getpixel((canal_col * 512 + px, canal_row * 512 + py)):
+                        # 透ける画素（下地は運河の絵を持たないので、床の切れ目は透過色になる）と、水の画素（青い）を見る。雪の岸は白どうしがたまたま一致する
+                        if pixel == (231, 255, 255) or (pixel[2] - pixel[0] > 30 and pixel == canal.getpixel((canal_col * 512 + px, canal_row * 512 + py))):
                             seen.append((px, py))
                 self.assertEqual(seen, [], f"{row} 行 {col} 列")
 
