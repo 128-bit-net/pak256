@@ -176,6 +176,40 @@ def scale_height(shape, z0, factor):
     return wrapped
 
 
+def sleeper_fit(points, half, step):
+    """まくらぎをタイルの辺の上にそろえる間隔と最初の位置（pak256 #498）。points は経路の点 (x, y) の列、half はタイルの半幅、
+    step は元の間隔。経路のタイルの中の部分（辺から辺、行き止まりは始点から辺）を、step に近い整数の本数で割る。
+    返すのは (間隔, 経路の始点から最初のまくらぎまで)。辺に届かない経路（どこにもつながらないタイル）は None。"""
+    def on_edge(p):
+        return max(abs(p[0]), abs(p[1])) > half - 1e-3
+
+    total, inside = 0.0, []  # inside は (経路に沿う位置, 点) で、タイルの中の区間の両端
+    for a, b in zip(points, points[1:]):
+        length = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+        t0, t1 = 0.0, 1.0
+        for i in (0, 1):
+            d = b[i] - a[i]
+            if abs(d) < 1e-9:
+                if abs(a[i]) > half + 1e-6:
+                    t1 = -1.0
+            else:
+                lo, hi = sorted(((-half - a[i]) / d, (half - a[i]) / d))
+                t0, t1 = max(t0, lo), min(t1, hi)
+        if t1 - t0 > 1e-9:
+            for t in (t0, t1):
+                inside.append((total + length * t, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)))
+        total += length
+    if not inside:
+        return None
+    (start, p0), (end, p1) = inside[0], inside[-1]
+    if not (on_edge(p0) or on_edge(p1)):
+        return None
+    count = max(1, round((end - start) / step))
+    pitch = (end - start) / count
+    first = start % pitch
+    return pitch, 0.0 if pitch - first < 1e-6 else first
+
+
 # 坑口の手前を向く口（dat の backimage の向き）→ (その口の外の直線の way の向き, 隣のタイルの画面のずれ x, y)。
 # 開口が奥を向く e・s の口は、道が躯体の屋根に隠れるので描き足さない
 MOUTH_FACES = {"w": ("ew", 128, 64), "n": ("ns", -128, 64)}

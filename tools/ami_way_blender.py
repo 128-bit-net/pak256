@@ -226,6 +226,32 @@ def lower_buffers(profile):
     return check
 
 
+def fit_sleepers():
+    """差し替え: まくらぎを並べる位置（sheetlib の track_parts の along。まくらぎと、その上のさびの板だけが使う）。AMI は間隔を
+    経路の始点から数えるので、行き止まり（始点がタイルの中）と斜め（タイルの中の長さが間隔の整数倍でない）で、隣のタイルとの境の
+    間隔がずれる。どの経路もタイルの辺の上にそろえる（pak256 #498）。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".track_parts")
+    if parts is None or not hasattr(parts, "along"):
+        raise SystemExit("[ami_way] まくらぎの位置の差し替えが当たらない: sheetlib の track_parts.along")
+    original, half = parts.along, parts.TILE / 2
+    hits = []
+
+    def fitted(path, step, offset):
+        fit = ami_way_hooks.sleeper_fit([(p.x, p.y) for p in path], half, step)
+        if fit is None:
+            return original(path, step, offset)
+        hits.append(1)
+        return original(path, *fit)
+
+    parts.along = fitted
+
+    def check():
+        if not hits:
+            raise SystemExit("[ami_way] まくらぎの位置の差し替えが当たらない（AMI のまくらぎの並べ方が変わった）")
+
+    return check
+
+
 def tunnel_snow():
     """差し替え: 坑口の雪の絵（pak256 #445、判断 215）。口の中の道は雪の気候でも夏の絵にし（中の升の道は本体が雪にしないのに合わせる）、
     躯体の上向きの面（屋根）は車庫の屋根の雪の材質にする。AMI の tunnel_sheet は道の雪だけを描くので、描くあいだの呼び先を
@@ -901,10 +927,12 @@ def target(name):
         # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない
         check = (lambda: None) if kind == "bridge" else lower_buffers(profile)
         piers = pier_sheets(name) if kind == "elevated" else lambda: None
-        return lambda: (R.track_sheet(name), check(), piers())
+        sleepers = fit_sleepers()
+        return lambda: (R.track_sheet(name), check(), sleepers(), piers())
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
-        return tunnel(name, profile)
+        sleepers, draw = fit_sleepers(), tunnel(name, profile)
+        return lambda: (draw(), sleepers())
     if kind == "canal":
         check = canal_bank()
         if SPEC.get("weathering"):
