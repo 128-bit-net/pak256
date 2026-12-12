@@ -128,7 +128,7 @@ AMI を同梱していた頃（#335 まで）の観察では、AMI の `ami_road
 
 ## スクリプトで使う道具と定数の名前（#247）
 
-出典は OTRP v64 の本体の `script/api/api_const.cc`（`tool_ids`・`way_types`・`overtaking_modes`・`street_flags`・`map_objects`）。道具は `command_x(<道具>).work(pl, …)` で呼ぶ。この表は作業で使う物で、全部ではない（`tool_set_marker`・`tool_step_year`・`dialog_*` などは省いた）。引数の形は道具ごとに違う。本体では `tool_fill_trees` が `SIMPLE_TOOL`（ほかは `GENERAL_TOOL`）で、呼び方は流して確かめていない。名前を探し直すときは、そのファイルの `enum_slot(vm, "<名前>"` を引く。引数の形は物の節（下の「癖」）と、本体の自動テストの `.nut`（`test_powerline.nut`・`test_remove_house.nut` など）が例になる。
+出典は OTRP v64 の本体の `script/api/api_const.cc`（`tool_ids`・`way_types`・`overtaking_modes`・`street_flags`・`map_objects`）。道具は `command_x(<道具>).work(pl, …)` で呼ぶ。この表は作業で使う物で、全部ではない（`tool_set_marker`・`tool_step_year`・`dialog_*` などは省いた）。引数の形は道具ごとに違う。`command_x` が受けるのは `GENERAL_TOOL` だけ（本体の `script/api/api_command.cc` の `command_constructor`）。`tool_fill_trees` は `SIMPLE_TOOL` なので、`command_x(tool_fill_trees)` は `Invalid tool called (18 / 0x2012)` で失敗する（2026-12-12、#505、OTRP v64）。森は `tool_forest`、1 本ずつは `tool_plant_tree` を使う。名前を探し直すときは、そのファイルの `enum_slot(vm, "<名前>"` を引く。引数の形は物の節（下の「癖」）と、本体の自動テストの `.nut`（`test_powerline.nut`・`test_remove_house.nut` など）が例になる。
 
 | やりたいこと | 道具 | 補足 |
 |---|---|---|

@@ -313,3 +313,21 @@ def leg_shifts(axis, offset_m):
     """線の向き axis の直線で、中心の柱の絵を道の中心から offset_m 離した 2 本にするときの画面のずれ（px）。奥、手前の順。"""
     x = -128 if axis == "ew" else 128
     return [(round(side * x * offset_m / TILE_M), round(side * 64 * offset_m / TILE_M)) for side in (-1, 1)]
+
+
+def ground_foot(top_bottom):
+    """AMI の橋脚の柱の上端と下端を返す関数を包み、下端を地面の高さ（0）にする（pak256 #499）。(包んだ関数, 当たりの記録) を返す。
+    当たりの記録が空なら、AMI がこの関数を呼ばなくなっている。"""
+    hits = []
+
+    def at_ground():
+        hits.append(True)
+        return top_bottom()[0], 0.0
+    return at_ground, hits
+
+
+def leg_unders(axis):
+    """直線と坂の両端の柱を貼るずれ。先に貼る方が下。線の奥の向きに 1 段（画面の 2px 横・1px 上）重ねる（pak256 #499）。
+    隣のタイルの端の柱とは、輪郭の半透明の画素を捨てるぶん 1px すき間が空き、奥の柱の端の面が筋に見えた。
+    重ねる向きは柱の下の辺に沿うので、平地では下端は 1 本の線のままになる。"""
+    return [(-2 if axis == "ew" else 2, -1), (0, 0)]
