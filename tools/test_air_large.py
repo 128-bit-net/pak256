@@ -66,7 +66,7 @@ class LargeWayTest(unittest.TestCase):
             self.assertTrue({"icon", "cursor"} <= set(t))
 
     def test_speed_order(self):
-        """滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩。道を引いた先の速い道が残るので、この順で分かれ目が作れる。"""
+        """滑走路 > 誘導路 > 滑走路の路肩 > エプロン > 誘導路の路肩。道を引いた先の速い道が残るので、この順で分かれ目が作れる。"""
         speed = {}
         for o in large.WAYS.values():
             speed.setdefault(o["kind"], set()).add(o["dat"]["topspeed"])
@@ -74,7 +74,16 @@ class LargeWayTest(unittest.TestCase):
         s = {k: v.pop() for k, v in speed.items()}
         self.assertGreater(s["runway"], s["taxiway"])
         self.assertGreater(s["taxiway"], s["rwsh"])
-        self.assertGreater(s["rwsh"], s["txsh"])
+        self.assertGreater(s["rwsh"], s["apron"])
+        self.assertGreater(s["apron"], s["txsh"])
+
+    def test_ai_picks_the_large_taxiway(self):
+        """旅客の AI は空港の誘導路を「25 以下で 25 に一番近い system_type 0 の飛行機の道」で選ぶ（weg_search）。大型の物では大型の誘導路になる（判断 368）。"""
+        ways = [(o["dat"]["topspeed"], o["name"]) for o in large.WAYS.values() if o["dat"]["system_type"] == 0]
+        ways += [(o["dat"]["topspeed"], o["name"]) for o in large.da.WAYS.values() if o["dat"]["system_type"] == 0]
+        ok = [w for w in ways if w[0] <= 25]
+        self.assertEqual(max(ok)[1], "pak256_taxiway_large")
+        self.assertEqual(sum(1 for w in ok if w[0] == max(ok)[0]), 1)
 
     def test_art_stays_in_the_tile(self):
         for key in large.WAYS:
@@ -151,6 +160,78 @@ class LargeBuildingTest(unittest.TestCase):
             self.assertLess(abs(c), 0.1, rot)
 
 
+def drawn(im):
+    return sum(n for n, c in im.getcolors(1 << 24) if c != large.CLEAR)
+
+
+def only_ground(im, off=0):
+    """菱形（升の地面）の外に画素が無いか。"""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if px[x, y] == large.CLEAR:
+                continue
+            a, b = (x - off + 0.5 - 128) / 128, (y - off + 0.5 - 128) / 64
+            if not (-0.02 <= (b + a) / 2 <= 1.02 and -0.02 <= (b - a) / 2 <= 1.02):
+                return False
+    return True
+
+
+class LargeStopTest(unittest.TestCase):
+    def test_yaml_is_what_the_script_writes(self):
+        for key in large.STOPS:
+            self.assertEqual(read(path_of(key, ".yaml")), large.stop_table(key), key)
+
+    def test_art_is_what_the_script_draws(self):
+        for key in large.STOPS:
+            with Image.open(path_of(key, ".png")) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), large.stop_sheet(key).tobytes(), key)
+
+    def test_table(self):
+        for key, o in large.STOPS.items():
+            t = yaml.safe_load(read(path_of(key, ".yaml")))
+            kind = "depot" if key == "air_depot_large" else "stop"
+            self.assertEqual((t["obj"], t["name"], t["type"], t["waytype"], str(t["dims"])),
+                             ("building", o["name"], kind, "air", "1,1,4"), key)
+            self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+            # 格納庫の建物は 4 つの向きとも飛行機の上（#529）。停留所は後ろの絵だけ
+            self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [], key)
+            self.assertEqual(t.get("cell_size", 256), o["cell"], key)
+
+    def test_stand_stays_in_the_tile(self):
+        """停留所の絵は自分の升の中（周りの升へはみ出すと、帯の境目で切れる。#501）。
+        ゲートと搭乗橋の箱を、升の u・v（0〜1）の外へ出していないかを、箱を描く関数を差し替えて調べる。"""
+        boxes = []
+        orig = large.db.flat_box
+        large.db.flat_box = lambda cv, u0, u1, v0, v1, *a: boxes.append((u0, u1, v0, v1))
+        try:
+            for side in large.SIDES:
+                large.stand_gate(None, side)
+        finally:
+            large.db.flat_box = orig
+        self.assertEqual(len(boxes), 12)
+        for b in boxes:
+            self.assertTrue(all(0 <= c <= 1 for c in b), b)
+
+    def test_hangar_overhang_is_a_quarter_tile(self):
+        """格納庫の絵の左右のはみ出しは 1/4 升（64px）ほどで、帯の境目（半升）より内。セルの端で切れていない。"""
+        for layout in range(4):
+            back, front = large.hangar_large_cells(layout)
+            xs = [x for x in range(front.width) for y in range(0, front.height, 2) if front.getpixel((x, y)) != large.CLEAR]
+            self.assertLessEqual(large.PAD - min(xs), 72, layout)
+            self.assertLessEqual(max(xs) + 1 - (large.PAD + 256), 72, layout)
+            self.assertGreaterEqual(large.PAD - min(xs), 48, layout)  # 奥へ広げた分が出ている
+            ys = [y for y in range(front.height) for x in range(0, front.width, 2) if front.getpixel((x, y)) != large.CLEAR]
+            self.assertGreater(min(ys), 0, layout)
+
+    def test_hangar_building_is_in_front(self):
+        """建物は前の絵、後ろの絵は地面だけ（#529）。後ろの絵は升の菱形の外に画素が無い。"""
+        for layout in range(4):
+            back, front = large.hangar_large_cells(layout)
+            self.assertTrue(only_ground(back, large.PAD), layout)
+            self.assertGreater(drawn(front), 256 * 64, layout)
+
+
 class LargeListedTest(unittest.TestCase):
     def test_docs_and_names(self):
         rows = {}
@@ -159,7 +240,7 @@ class LargeListedTest(unittest.TestCase):
             if m:
                 rows[m.group(1)] = [c.strip() for c in line.strip("|").split("|")]
         ja, en = read(ROOT, "text", "ja.tab").splitlines(), read(ROOT, "text", "en.tab").splitlines()
-        for key, o in list(large.WAYS.items()) + list(large.BUILDINGS.items()):
+        for key, o in list(large.WAYS.items()) + list(large.BUILDINGS.items()) + list(large.STOPS.items()):
             self.assertIn(o["name"], rows, key)
             self.assertIn(o["name"], ja, key)
             self.assertIn(o["name"], en, key)

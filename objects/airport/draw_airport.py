@@ -296,15 +296,16 @@ def hangar(cv, side):
 
 
 def hangar_cells(layout):
+    """後ろの絵は地面（駐機場の舗装）だけ、建物は 4 つの向きとも前の絵（同じ升の飛行機の上）。
+
+    建物を後ろの絵にすると、格納庫の升にいる飛行機が屋根と壁の上に描かれる（口が南・東の向き。#529）。
+    本体は飛行機の絵を、いる升でまとめて描く。口が南・東の向きは、飛行機が手前の升へ移った後の、
+    まだ建物の中にある尾や翼が建物の上に描かれる（絵では避けられない）。
+    """
     side = SIDES[layout]
-    apron = apron_cell(side)
     cv = db.Canvas()
     hangar(cv, side)
-    house = cv.finish()
-    blank = Image.new("RGB", (CELL, CELL), CLEAR)
-    if side in ("s", "e"):
-        return paste_over(apron, house), blank
-    return apron, house
+    return apron_cell(side), cv.finish()
 
 
 BUILDINGS = {
@@ -314,7 +315,7 @@ BUILDINGS = {
         note="空港の駅（駐機場とターミナル）。誘導路の行き止まりに置く。向き 4 通り",
     ),
     "air_depot": dict(
-        name="pak256_hangar", cells=hangar_cells, front=(2, 3),  # 口が奥を向く向きは、屋根と壁が飛行機の上
+        name="pak256_hangar", cells=hangar_cells, front=(0, 1, 2, 3),  # 建物は 4 つの向きとも飛行機の上（#529）
         dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],
         note="格納庫（飛行機の車庫）。誘導路の行き止まりに置く。向き 4 通り",
     ),

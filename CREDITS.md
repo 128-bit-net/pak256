@@ -9,7 +9,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | 物（フォルダ） | 作者 | 作者の連絡先 | 改変 | 許諾 |
 |---|---|---|---|---|
 | `objects/airport/runway`・`objects/airport/taxiway`・`objects/airport/air_stop`・`objects/airport/air_depot`（滑走路・誘導路・空港の駅・格納庫。絵は仮。滑走路と誘導路の値は pak128 の初期の物を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport.py` は MIT） |
-| `objects/airport/runway_large`・`objects/airport/runway_shoulder`・`objects/airport/taxiway_large`・`objects/airport/taxiway_shoulder`・`objects/airport/runway_end`（大型の滑走路・誘導路・路肩と、滑走路の端の飾り。値は今の滑走路・誘導路に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_large.py` は MIT） |
+| `objects/airport/runway_large`・`objects/airport/runway_shoulder`・`objects/airport/taxiway_large`・`objects/airport/taxiway_shoulder`・`objects/airport/runway_end`・`objects/airport/apron`・`objects/airport/air_stop_large`・`objects/airport/air_depot_large`（大型の滑走路・誘導路・路肩、滑走路の端の飾り、大型の駐機場と格納庫。値は今の滑走路・誘導路に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_large.py` は MIT） |
 | `objects/city/town_buildings`（役場・住宅・商業・工業 11 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_buildings.py` は MIT） |
 | `objects/citycar/citycars`（街の車 3 種。絵は仮。値は pak128 の街の車の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_citycars.py` は MIT） |
 | `objects/ground/Outside` | pak256.LongScale チーム | | | CC BY-SA 4.0 |

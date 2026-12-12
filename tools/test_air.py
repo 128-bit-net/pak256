@@ -111,10 +111,23 @@ class AirportTest(unittest.TestCase):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
             self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
-            # 格納庫は、口が奥を向く向き（北・西につながる = 2・3）だけ、飛行機の上の絵がある
-            self.assertEqual(list(t.get("frontimage", {})), [2, 3] if kind == "depot" else [])
+            # 格納庫は、4 つの向きとも建物を飛行機の上の絵に描く（#529）
+            self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
             with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
                 self.assertEqual(im.size, (256 * 4, 256 * 3))
+
+    def test_hangar_building_is_in_front(self):
+        """格納庫の後ろの絵は地面だけで、建物は前の絵（#529）。"""
+        for layout in range(4):
+            back, front = airport.hangar_cells(layout)
+            px = back.load()
+            for y in range(256):
+                for x in range(256):
+                    if px[x, y] == airport.CLEAR:
+                        continue
+                    a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
+                    self.assertTrue(-0.02 <= (b + a) / 2 <= 1.02 and -0.02 <= (b - a) / 2 <= 1.02, (layout, x, y))
+            self.assertGreater(sum(n for n, c in front.getcolors(1 << 24) if c != airport.CLEAR), 256 * 32, layout)
 
     def test_listed_in_docs(self):
         rows = doc_rows()
