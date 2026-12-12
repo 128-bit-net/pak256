@@ -9,7 +9,7 @@ import game  # noqa: E402
 
 env, out, port, pak = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 SNOW = 360
-ROAD, BRIDGE = "ami_road_trunk_base", "pak256_road_bridge"
+BRIDGE = "pak256_road_bridge"
 
 with game.Game(env, "flat_512_left_v64", port, pak_dir=pak, drive="right", simuconf_extra=["show_names = 0"]) as g:
     for dx in (0, SNOW):
