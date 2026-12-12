@@ -228,7 +228,7 @@ python -X utf8 tools/build.py
 - **組み方と配布**: `tools/build.py` が `objects/` の物と同じ `build/pak/` に組む（途中の dat は `build/dat_infra/` に分ける）ので、配布の zip と、`game.py`・`install_local.py` が入れる物に入る。訳は `text/ja.tab`・`en.tab` に、作者の表示は [CREDITS.md](../CREDITS.md) の `infra` の行に書く。
 - **`way.json`**: `kind` で物の種類を選ぶ（省くと `road`）。
   - `base`: 手本にする AMI の物の名前（`ami_road_local`・`ami_rail_ballast` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
-  - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。
+  - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。`profile` に書く長さ（`body_inset` など）は **m でなく描く道具の単位**（1 単位 = 2.64m）で、換算されずにそのまま使われる。m で書けるのは `dims` の値で、道具が 2.64 で割る（`body_inset` を 1.2m にするつもりで `profile` に `1.2` を書くと約 3.2m になる。[#519](https://github.com/128-bit-net/pak256/issues/519)）。
   - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel`・`monorail_tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。
   - `kind` ごとのキー:
 
