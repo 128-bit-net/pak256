@@ -173,6 +173,10 @@ pak256_quay
 岸壁
 pak256_canal_wharf
 運河の船着き場
+pak256_large_berth
+大型船の船着き場
+pak256_large_jetty
+大型船の突堤
 pak256_monorail_station
 モノレールの駅
 pak256_monorail_station_elev
