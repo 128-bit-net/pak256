@@ -67,7 +67,7 @@ PARTS_LOADED = (CHASSIS, CAB, BED, COAL)
 # 積み荷の箱は荷台の内側（運転席の後ろ〜車体の後ろの端）に収め、車体全体の外接枠は運転席・荷台が決める。
 LOG_REAL_LENGTH_M = 7.0
 LOG_LENGTH = 8  # 手本（pak128 の Planck_Truck_0、43px）の 2 倍 86px から
-LOG_SCALE = (1.30, 1.87)  # (幅, 高さ) の倍率
+LOG_SCALE = (1.40, 1.87)  # (幅, 高さ) の倍率
 LOG_DRAW_WIDTH_M = 2.5 * LOG_SCALE[0]
 LOG_CHASSIS = (0.0, -_L, 2.1 * LOG_SCALE[0], 0.0, 0.6, (40, 40, 44), "chassis")
 LOG_CAB = (0.0, -CAB_M, LOG_DRAW_WIDTH_M, 0.6, 2.7, (62, 112, 72), "cab")  # 運転席（緑）
@@ -87,7 +87,7 @@ LOG_ROWS = (
 
 MIX_REAL_LENGTH_M = 7.0
 MIX_LENGTH = 8  # 手本（pak128 の Goods_Truck_0、47px）の 2 倍 94px から
-MIX_SCALE = (1.30, 1.75)
+MIX_SCALE = (1.40, 1.80)
 MIX_DRAW_WIDTH_M = 2.5 * MIX_SCALE[0]
 MIX_CHASSIS = (0.0, -_L, 2.1 * MIX_SCALE[0], 0.0, 0.6, (40, 40, 44), "chassis")
 MIX_CAB = (0.0, -CAB_M, MIX_DRAW_WIDTH_M, 0.6, 2.7, (52, 86, 152), "cab")  # 運転席（青）
