@@ -1,4 +1,4 @@
-§# pak256.LongScale object names (English). The leading § marks UTF-8; lines starting with # are ignored. After that, name and translation lines alternate.
+§# pak256.LongScale object names and a few overrides of base-game labels (English). The leading § marks UTF-8; lines starting with # are ignored. After that, name and translation lines alternate.
 pak256_runway
 Runway
 pak256_taxiway
@@ -35,6 +35,8 @@ pak256_citycar_sedan
 Sedan
 pak256_citycar_large
 Large Car
+MONORAILTOOLS
+Monorail Tools
 pak256_coal_mine
 Coal Mine
 pak256_coal_kraftwerk

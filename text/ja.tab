@@ -1,4 +1,4 @@
-§# pak256.LongScale の物の名前（日本語）。先頭の § は UTF-8 の印、# で始まる行は読まれない。後は名前と訳の行が交互（OTRP の dataobj/translator.cc）。
+§# pak256.LongScale の物の名前と、本体の画面の文言の上書き（日本語）。先頭の § は UTF-8 の印、# で始まる行は読まれない。後は名前と訳の行が交互（OTRP の dataobj/translator.cc）。
 pak256_runway
 滑走路
 pak256_taxiway
@@ -35,6 +35,8 @@ pak256_citycar_sedan
 街の車（セダン）
 pak256_citycar_large
 街の車（大型）
+MONORAILTOOLS
+モノレールツール
 pak256_coal_mine
 炭鉱
 pak256_coal_kraftwerk
