@@ -64,9 +64,9 @@ VEHICLES = ('local s=""; foreach (c in world.get_convoy_list()) { s += c.id+"=";
             's += d.get_name()+":"+d.get_capacity()+":"+d.get_topspeed()+":"+d.get_running_cost()+","; s += ";"; } return s')
 LOADING = 'local s=""; foreach (c in world.get_convoy_list()) s += c.id+":"+c.get_loading_level()+" "; return s'
 # 場面を置いた後に撮る位置（升）の並び。最後の位置が <側>_<場面>.png になり、前の版の保存データにも残るので、読み込みの絵もそこになる。
-# land は路面電車・信号の周回・モノレール・飛行機場・道路と線路、freight は木材の道路と貨物の線路
-VIEWS = {"land": [(75, 157), (52, 205), (70, 242), (70, 362), (100, 62)], "ship": [(70, 88)],
-         "freight": [(190, 130), (120, 146)]}
+# land は路面電車・信号の周回・モノレール・飛行機場・道路と線路、ship は運河と海、freight は木材の道路と貨物の線路の 2 本の駅
+VIEWS = {"land": [(75, 157), (52, 205), (70, 242), (70, 362), (100, 62)], "ship": [(85, 104), (50, 88)],
+         "freight": [(190, 130), (105, 150), (105, 136)]}
 VIEW_ZOOM = 5  # 等倍の 5/8
 EXPECTED = {"land": 11, "ship": 3, "freight": 5}  # 場面を置いた後の編成の数。足りなければ置き損ね
 
