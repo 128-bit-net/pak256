@@ -42,9 +42,10 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 
 `infra/` の `way.json` の `cost`（建設費）と `maintenance`（維持費）は、**pak128 の同じ役の物の値を写す**（[#473](https://github.com/128-bit-net/pak256/issues/473)、2026-12-12、ユーザーの決定。判断 322）。同じ役は、同じ `waytype` の地上・橋・高架・トンネル・架線。
 
+- 手本の候補は、pak128 の Makefile が組むフォルダの dat だけ（`catenary_old/`・`src/` などの古い置き場は見ない）。
 - 手本は、pak256 の物の登場年に pak128 で走っている物。無ければ登場年が ±10 年の物。複数あれば、`topspeed` が pak256 の物にいちばん近い物。
 - **`topspeed` は写さない**（車両の値を出したときの道の速さを変えないため。1.2）。
-- 車庫は、pak128 の `simuconf.tab` の車庫の値（`cost_depot_rail` 8500・`cost_depot_road` 7000・`cost_depot_ship` 9000。路面電車とモノレールは線路の値）と、維持費 `maintenance_building` 1800。
+- 車庫は、pak128 の `simuconf.tab` の車庫の値（`cost_depot_rail` 8500・`cost_depot_road` 7000・`cost_depot_ship` 9000。路面電車とモノレールは線路の値）と、維持費 `maintenance_building` 1800。`simuconf.tab` の建設費はクレジットで、dat には 100 倍の 850000・700000・900000 を書く。
 - 踏切に建設費と維持費は無い。速さは交わる 2 つの道の値を使う。
 
 手本は pak128 のコミット `3e0530b2` の物。値の単位は dat のまま。収支への影響は [記録](records/2026-12-12_way-values.md)。
@@ -61,7 +62,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `road_bridge` | `Highway_110_Bridge` | 130000 | 2100 |
 | `road_elev` | `Highway_110_Elevated` | 130000 | 2100 |
 | `road_tunnel` | `Highway_110_Tunnel` | 210000 | 2900 |
-| `tram_track` | `Tram_Track_070_A`・`B`（同じ値） | 40000 | 400 |
+| `tram_track` | `Tram_Track_070_B` | 40000 | 400 |
 | `tram_catenary` | `tramway_classic` | 4000 | 50 |
 | `canal` | `canal_030` | 400000 | 800 |
 | `monorail_track` | `Schwebebahn_p_ground`（±10 年の物） | 150000 | 1750 |
@@ -112,7 +113,7 @@ OTRP の fork（`128na/simutrans` の `OTRP-KUTAv6`、手元の本体のチェ�
 
 | 物 | 扱い |
 |---|---|
-| 道・車庫・架線の速さ | この段では扱わなかった（当時は同梱の AMI の物で、pak256 では変えられなかった）。#335 で自前の物に替え、値は `infra/` の `way.json` の `dat` で持つ。建設費と維持費は 1.4 で決めた。`topspeed` は AMI の値のまま |
+| 道・架線の速さ | この段では扱わなかった（当時は同梱の AMI の物で、pak256 では変えられなかった）。#335 で自前の物に替え、値は `infra/` の `way.json` の `dat` で持つ。建設費と維持費は 1.4 で決めた。`topspeed` は AMI の値のまま |
 | 車両の時代（登場年・引退年）と顔ぶれ | 変えない（別の段）。手本を選び直しても、登場年は 1930 のまま |
 | 貨物・産業の顔ぶれ（足す貨物・連鎖） | [concept.md](concept.md) の E のとおり、産業の組み方の段で決める |
 | `speedbonus.tab`・`simuconf.tab` の費用と成長 | pak128 のまま |
