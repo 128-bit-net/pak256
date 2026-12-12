@@ -116,6 +116,19 @@ class AirportTest(unittest.TestCase):
             with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
                 self.assertEqual(im.size, (256 * 4, 256 * 3))
 
+    def test_hangar_building_is_in_front(self):
+        """格納庫の後ろの絵は地面だけで、建物は前の絵（#529）。"""
+        for layout in range(4):
+            back, front = airport.hangar_cells(layout)
+            px = back.load()
+            for y in range(256):
+                for x in range(256):
+                    if px[x, y] == airport.CLEAR:
+                        continue
+                    a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
+                    self.assertTrue(-0.02 <= (b + a) / 2 <= 1.02 and -0.02 <= (b - a) / 2 <= 1.02, (layout, x, y))
+            self.assertGreater(sum(n for n, c in front.getcolors(1 << 24) if c != airport.CLEAR), 256 * 32, layout)
+
     def test_listed_in_docs(self):
         rows = doc_rows()
         for key, o in airport.WAYS.items():

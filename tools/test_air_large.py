@@ -160,6 +160,23 @@ class LargeBuildingTest(unittest.TestCase):
             self.assertLess(abs(c), 0.1, rot)
 
 
+def drawn(im):
+    return sum(n for n, c in im.getcolors(1 << 24) if c != large.CLEAR)
+
+
+def only_ground(im, off=0):
+    """菱形（升の地面）の外に画素が無いか。"""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if px[x, y] == large.CLEAR:
+                continue
+            a, b = (x - off + 0.5 - 128) / 128, (y - off + 0.5 - 128) / 64
+            if not (-0.02 <= (b + a) / 2 <= 1.02 and -0.02 <= (b - a) / 2 <= 1.02):
+                return False
+    return True
+
+
 class LargeStopTest(unittest.TestCase):
     def test_yaml_is_what_the_script_writes(self):
         for key in large.STOPS:
@@ -182,26 +199,37 @@ class LargeStopTest(unittest.TestCase):
             self.assertEqual(t.get("cell_size", 256), o["cell"], key)
 
     def test_stand_stays_in_the_tile(self):
-        """停留所の絵は自分の升の中（周りの升へはみ出すと、帯の境目で切れる。#501）。高さのある物の上は除く。"""
-        for layout in range(4):
-            cell = large.stand_ground(large.SIDES[layout])
-            px = cell.load()
-            for y in range(256):
-                for x in range(256):
-                    if px[x, y] == large.CLEAR:
-                        continue
-                    a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
-                    self.assertTrue(0 <= (b + a) / 2 < 1 and 0 <= (b - a) / 2 < 1, (layout, x, y))
+        """停留所の絵は自分の升の中（周りの升へはみ出すと、帯の境目で切れる。#501）。
+        ゲートと搭乗橋の箱を、升の u・v（0〜1）の外へ出していないかを、箱を描く関数を差し替えて調べる。"""
+        boxes = []
+        orig = large.db.flat_box
+        large.db.flat_box = lambda cv, u0, u1, v0, v1, *a: boxes.append((u0, u1, v0, v1))
+        try:
+            for side in large.SIDES:
+                large.stand_gate(None, side)
+        finally:
+            large.db.flat_box = orig
+        self.assertEqual(len(boxes), 12)
+        for b in boxes:
+            self.assertTrue(all(0 <= c <= 1 for c in b), b)
 
-    def test_hangar_overhang_is_within_half_a_tile(self):
-        """格納庫の絵は、升の 256 のセルの左右へ半升（128px）より外に出ない（帯の境目で切れない）。"""
+    def test_hangar_overhang_is_a_quarter_tile(self):
+        """格納庫の絵の左右のはみ出しは 1/4 升（64px）ほどで、帯の境目（半升）より内。セルの端で切れていない。"""
         for layout in range(4):
             back, front = large.hangar_large_cells(layout)
-            for im in (back, front):
-                xs = [x for x in range(im.width) for y in range(0, im.height, 4) if im.getpixel((x, y)) != large.CLEAR]
-                if xs:
-                    self.assertGreaterEqual(min(xs), large.PAD - 128, layout)
-                    self.assertLess(max(xs), large.PAD + 256 + 128, layout)
+            xs = [x for x in range(front.width) for y in range(0, front.height, 2) if front.getpixel((x, y)) != large.CLEAR]
+            self.assertLessEqual(large.PAD - min(xs), 72, layout)
+            self.assertLessEqual(max(xs) + 1 - (large.PAD + 256), 72, layout)
+            self.assertGreaterEqual(large.PAD - min(xs), 48, layout)  # 奥へ広げた分が出ている
+            ys = [y for y in range(front.height) for x in range(0, front.width, 2) if front.getpixel((x, y)) != large.CLEAR]
+            self.assertGreater(min(ys), 0, layout)
+
+    def test_hangar_building_is_in_front(self):
+        """建物は前の絵、後ろの絵は地面だけ（#529）。後ろの絵は升の菱形の外に画素が無い。"""
+        for layout in range(4):
+            back, front = large.hangar_large_cells(layout)
+            self.assertTrue(only_ground(back, large.PAD), layout)
+            self.assertGreater(drawn(front), 256 * 64, layout)
 
 
 class LargeListedTest(unittest.TestCase):
