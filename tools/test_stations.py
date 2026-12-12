@@ -344,21 +344,35 @@ class PortTest(unittest.TestCase):
         """1×5 の並び（#537）。本体は奇数の向きで縦横を入れ替え、北・西の向きは坂の升が並びの終わりになる。"""
         with open(os.path.join(self.DIR, "large_jetty.yaml"), encoding="utf-8") as f:
             images = yaml.safe_load(f)["backimage"]
-        for layout in range(4):
-            for k in range(5):
-                pos = k if layout < 2 else 4 - k
-                y, x = (pos, 0) if layout % 2 == 0 else (0, pos)
-                self.assertEqual(images[layout][y][x][0][0], f"large_jetty.{k}.{layout}", (layout, k))
+        # 向きごとの、並びの順の升の番号（0 = 坂の升）。向き 0・2 は y、1・3 は x に並ぶ
+        order = {0: (0, 1, 2, 3, 4), 1: (0, 1, 2, 3, 4), 2: (4, 3, 2, 1, 0), 3: (4, 3, 2, 1, 0)}
+        for layout, tiles in order.items():
+            for pos, k in enumerate(tiles):
+                y, x = (pos, 0) if layout in (0, 2) else (0, pos)
+                self.assertEqual(images[layout][y][x][0][0], f"large_jetty.{k}.{layout}", (layout, pos))
 
-    def test_berth_layouts(self):
-        """1 升の 16 通り（#537）。向きの番号ごとの水の側と、脇の開き方。"""
+    def test_large_port_edges(self):
+        """大型の港の升ごとの辺（#537）。n・e・s・w の順で、B = 船が着く、O = 隣の無い脇、L = 陸、J = 隣へ続く。
+
+        向きの番号ごとの水の側と脇の開き方は、本体の隣の港を見て番号を替える決まりに合わせる。
+        """
         mod = self.script()
-        for water, layouts in (("s", (15, 13, 11, 9)), ("e", (14, 12, 10, 8)),
-                               ("n", (7, 5, 3, 1)), ("w", (6, 4, 2, 0))):
-            first, second = ("e", "w") if water in ("s", "n") else ("s", "n")
-            opened = ((True, True), (False, True), (True, False), (False, False))
-            for layout, (a, b) in zip(layouts, opened):
-                self.assertEqual(mod.berth_layout(layout), (water, {first: a, second: b}), layout)
+        edges = []
+        mod.deck_tile = lambda cv, e, land=None: edges.append("".join(e[side][0].upper() for side in "nesw"))
+        berth = {15: "LOBO", 13: "LJBO", 11: "LOBJ", 9: "LJBJ", 14: "OBOL", 12: "OBJL", 10: "JBOL", 8: "JBJL",
+                 7: "BOLO", 5: "BJLO", 3: "BOLJ", 1: "BJLJ", 6: "OLOB", 4: "OLJB", 2: "JLOB", 0: "JLJB"}
+        for layout, want in berth.items():
+            edges.clear()
+            mod.cell(mod.PORTS["large_berth"], "back", layout)
+            self.assertEqual(edges, [want], layout)
+        # 突堤は坂の升（0）、中の升（1〜3）、先端（4）
+        jetty = {0: ("LOJO", "JBJB", "JBBB"), 1: ("OJOL", "BJBJ", "BBBJ"),
+                 2: ("JOLO", "JBJB", "BBJB"), 3: ("OLOJ", "BJBJ", "BJBB")}
+        for layout, (first, middle, last) in jetty.items():
+            edges.clear()
+            for k in range(5):
+                mod.cell(mod.PORTS["large_jetty"], "back", layout, k)
+            self.assertEqual(edges, [first, middle, middle, middle, last], layout)
 
     def test_berth_joined_side_has_wall(self):
         """隣につながる脇にも、手前の壁がある（隣を壊しても本体は向きを替えない。#537）。"""
