@@ -26,6 +26,14 @@
 
 ![川の上で跳ね橋が立ち、船が通る](2026-12-12_river-crossing-screens/closed.png)
 
+雪の地面の上（直した後）。開いた状態と、船が通る閉じた状態。
+
+![雪の地面で道路と線路が川と運河を渡る所](2026-12-12_river-crossing-screens/snow.png)
+
+街どうしの道路（直した後）。両方の向きの開いた状態と、閉じた状態。
+
+![街どうしの道路が川と運河を渡る所](2026-12-12_river-crossing-screens/inter.png)
+
 シートのコマをゲームと同じ順に重ねた比べ（3 倍）。
 
 ![街の道路の跳ね橋。川 3 段と運河の前後](2026-12-12_river-crossing-screens/sample_city_ns.png)
