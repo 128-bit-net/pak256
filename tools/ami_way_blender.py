@@ -570,7 +570,8 @@ def pier_sheets(name):
     """高架の道に描き込む橋脚（pak256 #480）の絵を 2 枚描く関数。AMI の橋脚の way のシートで、<name>_pier が梁の付いた中央の柱
     （曲がり・分岐・斜め・行き止まりに使う）、<name>_legs が梁の無い柱（直線と坂で床の端寄りに 2 本にする）。
     重ねるのは ami_way.py の compose_piers。柱の太さは way.json の pier_box の横切る向き、沿う向きは寸法のキー pier.along。
-    道路は AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置と持ち分、線路はレールを下げた高架の床と同じ基準面。"""
+    道路は AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置と持ち分、線路は基準面を動かさず上端だけを下げる。
+    差し替え: 柱の下端を返す関数（AMI の _pier_top_bottom。地面の高さにする）と、_legs を描く間の梁（_pier_cap）。"""
     across = SPEC["pier_box"][0] / UNIT_M
     road = SPEC["kind"] == "road_elevated"
     kwargs = (dict(anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE, style="road",
@@ -587,9 +588,11 @@ def pier_sheets(name):
         # 柱の下端は地面の高さで止める（pak256 #499）。AMI は地面より PIER_FOOT 下まで描き、持ち分の菱形で切るので、
         # タイルの手前の端の柱だけ下の端が斜めに欠け、隣のタイルの奥の端の柱と段ができた
         ends = scope["_pier_top_bottom"]
-        scope["_pier_top_bottom"] = lambda: (ends()[0], 0.0)
+        scope["_pier_top_bottom"], hits = ami_way_hooks.ground_foot(ends)
         R.pier_sheet(name + "_pier", datums, label="P", across=across, **kwargs)
         check()
+        if not hits:
+            raise SystemExit("[ami_way] 橋脚の下端を地面にする差し替えが当たらない（AMI の橋脚の描き方が変わった）")
         cap, scope["_pier_cap"] = scope["_pier_cap"], lambda *args: None
         R.pier_sheet(name + "_legs", datums, label="P", across=across, **kwargs)
         scope["_pier_cap"], scope["_pier_top_bottom"] = cap, ends

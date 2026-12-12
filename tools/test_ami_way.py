@@ -1524,6 +1524,12 @@ class PierTest(unittest.TestCase):
         self.assertEqual(ami_way_hooks.leg_unders("ew"), [(-2, -1), (0, 0)])
         self.assertEqual(ami_way_hooks.leg_unders("ns"), [(2, -1), (0, 0)])
 
+    def test_ground_foot_keeps_the_top_and_records_the_call(self):
+        at_ground, hits = ami_way_hooks.ground_foot(lambda: (3.0, -0.5))
+        self.assertEqual(hits, [])  # 呼ばれないうちは当たりが無い
+        self.assertEqual(at_ground(), (3.0, 0.0))
+        self.assertEqual(hits, [True])
+
     def test_leg_axis_of_every_straight_and_slope(self):
         self.assertEqual({axis: sorted(keys) for axis, keys in ami_way_hooks.PIER_AXES.items()}, {
             "ns": sorted(["image[ns]", "imageup[3]", "imageup[12]", "imageup2[3]", "imageup2[12]"]),
@@ -1556,13 +1562,20 @@ class ComposePierTest(unittest.TestCase):
                 f.write("image[ew][0]=pak256_x.0.0,-128,-64\n")
             deck = sheet(os.path.join(folder, "deck.png"), (0, 0, 1, 1), (10, 10, 10))
             sheet(os.path.join(folder, "pak256_x_pier.png"), (size + 250, 100, size + 260, 110), (200, 0, 0), 2)
-            sheet(os.path.join(folder, "pak256_x_legs.png"), (size + 250, 100, size + 260, 110), (0, 200, 0), 2)
+            legs = sheet(os.path.join(folder, "pak256_x_legs.png"), (size + 250, 100, size + 260, 110), (0, 200, 0), 2)
+            with Image.open(legs) as im:
+                marked = im.copy()
+            marked.putpixel((size + 250, 100), (0, 0, 200))  # 柱の左上の 1px に印（貼る順番を見る）
+            marked.save(legs)
             ami_way.compose_piers(deck, "pak256_x", {"pier": {"base": "ami_x", "offset": 5.28}},
                                   {"pak256_x": os.path.join(folder, "way.json")}, folder, "image[ew][0]=p.0.1\n")
             with Image.open(deck) as out:
                 for x, y in ((255 + 26, 105 - 13 + 64), (255 - 26, 105 + 13 + 64)):
                     self.assertEqual(out.getpixel((x, y)), (0, 200, 0))
                 self.assertEqual(out.getpixel((255, 105 + 64)), clear)  # 中央には立たない
+                # 東西の線の柱は左上へ 2px・1px ずらした 1 枚を下に重ねる（#499）。印は下の 1 枚と、上に貼る元の位置の両方
+                for x, y in ((250 + 26 - 2, 100 - 13 + 64 - 1), (250 + 26, 100 - 13 + 64)):
+                    self.assertEqual(out.getpixel((x, y)), (0, 0, 200))
 
     def test_pier_goes_under_the_deck(self):
         size, clear = ami_way.CELL_SIZE, (231, 255, 255)
