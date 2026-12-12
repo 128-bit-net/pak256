@@ -18,6 +18,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 |---|---|
 | `--env` | 本体の検証環境（環境変数 `PAK256_GAME_ENV` でも渡せる）。個人の絶対パスはリポジトリに書かない |
 | `--save` | 保存データの名前（拡張子なし）。指定した 1 つだけ写す |
+| `--at` | `--capture` の前に飛ぶ位置と拡大（`x,y` か `x,y,拡大`）。下の「座標と拡大を指定して撮る」 |
 | `--port` | MCP のポート。必ず明示する。既定の範囲は 47800〜47999（pak256 の作業者全体の範囲。`game.py` の `PORT_MIN`・`PORT_MAX`）で、作業者ごとに割り当てられた範囲（進捗管理が渡す）を使う。範囲の外は止まる |
 | `--port-range` | ポートの範囲を変える。`下限-上限`（例 `47200-47299`）。pak256 の外の作業者が、自分に割り当てられた範囲で使うとき（[#128](https://github.com/128-bit-net/pak256/issues/128)）。環境変数 `PAK256_PORT_RANGE` でも渡せる（`game.py` を読み込む別の道具にも効く）。`Game(..., port_range="47200-47299")` も同じ。引数が環境変数より先 |
 | `--player-nr` | Squirrel（`--script`・`--send`・`--send-file`）を流すプレーヤー。公共は 1。省くと 0（下の「公共のプレーヤーで流す」） |
@@ -28,6 +29,23 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 | `--keep-save-roads` | 保存データの写しの道路名を書き換えない（下の「保存データの道路名」） |
 | `--interactive` | 起動して命令を待つ（下の「開いたまま使う」） |
 | `--mcp-client` | OTRP 本体のリポジトリの `mcp_client.py`（環境変数 `MCP_CLIENT`。既定は pak256 の checkout の隣の `simutrans/` の中） |
+
+## 座標と拡大を指定して撮る（`--at`・`@capture_at`、#485）
+
+撮る場所をコマンドで指定できる。撮るだけの使い捨てのスクリプトは書かない。
+
+```
+# 起動して 1 枚撮る（--script があれば、流した後に飛んで撮る）
+python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --at 100,100 --capture work/a.png
+# 開いたまま撮る（下の「開いたまま使う」）
+python -X utf8 tools/game.py --port 47880 --send "@capture_at 100,100,5 work/b.png"
+```
+
+- 位置は `x,y` か `x,y,拡大`。拡大は `gui.set_zoom` の番号で、省くと 3（等倍）。0〜2 は拡大、4 からは縮小（下の「画面の中心」の表にタイルの幅）。
+- **撮る前に窓を全部閉じる。** 窓を写したいときは `--at` を使わず、`@dialog` の後に `@capture` で撮る。
+- 高さは指定しない（本体は升の地面の高さへ飛ぶ。下の「画面の中心」）。
+- 出力の `中心=(x,y)` は、指定した升の地面の高さ 0 の中心が来る画面の座標（切り抜くときの目印）。高い升は、画面の位置がずれる。
+- 地図の外は失敗する。Python から呼ぶときは `g.capture_at(path, x, y, zoom=3)`。
 
 ## pak の場所を指定する（`--pak`、#170）
 
@@ -417,6 +435,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 |---|---|
 | 普通の文 | Squirrel として流し、戻り値を返す（`gui.click(x, y)` もここ） |
 | `@capture <PNG>` | 画面を撮る（パスは送る側の今のフォルダからの相対） |
+| `@capture_at <x,y[,拡大]> <PNG>` | 窓を閉じて飛んでから撮る（上の「座標と拡大を指定して撮る」。パスは `@capture` と同じ） |
 | `@dialog <名前か番号>` | 窓を開く（下の表） |
 | `@settle [秒]` | 建設中の絵が終わるまで進める（既定 15 秒） |
 | `@month <月>` | 月が 0〜11（0 = 1 月）になるまで早送りする（上の「気候と月」。`--timeout` を長くする） |
@@ -578,4 +597,4 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_package.py`: `package.py` の入れる物（`demo/demo.sve` が無ければ止まること）と、`build.py` が makeobj の `Warning`・`ERROR` の行で（終了コードが 0 でも）止まること。
 
-`tools/test_game.py`（ゲームは起動しない）: `player_nr`（クライアントへの渡し・道具のスクリプトの中の番号との一致・`city_road`・`@player`・`--player-nr`）、通知の窓の印（読みの境目・先に出た印）、`settle` の途中の FATAL、前の命令の実行中に順番が来なかった送りの理由・止まったときに待っていた命令へ返す理由、`work/` が無いときに作ること・作れないときに起動せず失敗すること、気候を塗る Squirrel と番号の検査、月の早送り（速さの戻し・時間切れ・中断・既にその月）、開いたまま使う入口（`run_command`・`serve_inbox`・`send_command`。偽のゲームで往復・失敗の後の継続・`@quit`・無音の終了）、窓の番号（`Game.dialog`・表との一致）、`settle` の速さの戻し、Squirrel の文字列の改行の検査、Job Object（親を強制終了すると子が終わる。Windows だけ）、写す物と写さない物（`settings.xml`・保存データの他の物）、`simuconf.tab` への追記（両方・重ねて足さない・CRLF を保つ・`--night`）、`simuconf_extra`（両方の先頭・`--night`・行の形の検査・起動に渡ること）、借りる pak、保存データの写しの道路名の書き換え（合成の保存データ。gzip・bzip2・無圧縮、元のファイルが変わらないこと、扱えない形・一覧が無い・2 か所のとき触らないこと、止める指定）、起動の引数、ポートの範囲（既定・引数・環境変数・形の誤り）、FATAL ERROR の検知（ログの読み・起動の前の古いログを見ないこと・MCP の答えの待ちを打ち切ること・見張りの終わり方・コマンドの終了コード。偽のゲームを起動して待たずに閉じることは Windows だけ）、way の無い pak の FATAL に足す案内。起動から閉じるまでは、ゲームで確かめる（PR の画面）。`tools/test_run_pak.py`（ゲームは起動しない）: `--pak` を各道具が `Game` に渡すこと（省くと `None`）、`game.py` が `--build`・`--send` との組み合わせを止めること、フォルダに `config/` がある・無いときに入る物、入れられないフォルダで作業フォルダに触る前に止まること。`vehicle_check/` に `*run.py` を足したら、この検査の一覧にも足す。`tools/test_install_local.py`: `install_local.py` と `install_pak`（入れる物・`save/`・`settings.xml` に触らない・`play.bat`・入れ替え・zip・危ない名前・失敗のとき消さない）。
+`tools/test_game.py`（ゲームは起動しない）: `player_nr`（クライアントへの渡し・道具のスクリプトの中の番号との一致・`city_road`・`@player`・`--player-nr`）、通知の窓の印（読みの境目・先に出た印）、`settle` の途中の FATAL、前の命令の実行中に順番が来なかった送りの理由・止まったときに待っていた命令へ返す理由、`work/` が無いときに作ること・作れないときに起動せず失敗すること、気候を塗る Squirrel と番号の検査、月の早送り（速さの戻し・時間切れ・中断・既にその月）、開いたまま使う入口（`run_command`・`serve_inbox`・`send_command`。偽のゲームで往復・失敗の後の継続・`@quit`・無音の終了）、窓の番号（`Game.dialog`・表との一致）、座標を指定して撮る口（`--at`・`@capture_at` の指定の読みと断り・飛んでから撮る順・送るときのパス）、`settle` の速さの戻し、Squirrel の文字列の改行の検査、Job Object（親を強制終了すると子が終わる。Windows だけ）、写す物と写さない物（`settings.xml`・保存データの他の物）、`simuconf.tab` への追記（両方・重ねて足さない・CRLF を保つ・`--night`）、`simuconf_extra`（両方の先頭・`--night`・行の形の検査・起動に渡ること）、借りる pak、保存データの写しの道路名の書き換え（合成の保存データ。gzip・bzip2・無圧縮、元のファイルが変わらないこと、扱えない形・一覧が無い・2 か所のとき触らないこと、止める指定）、起動の引数、ポートの範囲（既定・引数・環境変数・形の誤り）、FATAL ERROR の検知（ログの読み・起動の前の古いログを見ないこと・MCP の答えの待ちを打ち切ること・見張りの終わり方・コマンドの終了コード。偽のゲームを起動して待たずに閉じることは Windows だけ）、way の無い pak の FATAL に足す案内。起動から閉じるまでは、ゲームで確かめる（PR の画面）。`tools/test_run_pak.py`（ゲームは起動しない）: `--pak` を各道具が `Game` に渡すこと（省くと `None`）、`game.py` が `--build`・`--send` との組み合わせを止めること、フォルダに `config/` がある・無いときに入る物、入れられないフォルダで作業フォルダに触る前に止まること。`vehicle_check/` に `*run.py` を足したら、この検査の一覧にも足す。`tools/test_install_local.py`: `install_local.py` と `install_pak`（入れる物・`save/`・`settings.xml` に触らない・`play.bat`・入れ替え・zip・危ない名前・失敗のとき消さない）。
