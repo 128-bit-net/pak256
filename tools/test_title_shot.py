@@ -130,6 +130,32 @@ class TitleShotTest(unittest.TestCase):
         bottom = mock.call.SetWindowPos(7, 1, 0, 0, 0, 0, 0x13)  # HWND_BOTTOM、大きさ・位置・最前面を変えない
         self.assertEqual(user32.mock_calls, [bottom, mock.call.ShowWindow(7, 4), bottom])  # 4 は SW_SHOWNOACTIVATE
 
+    def test_restores_only_minimized_windows_and_waits(self):
+        user32 = mock.Mock()
+        user32.IsIconic.side_effect = lambda hwnd: hwnd == 7
+        waits = []
+        with mock.patch.object(title_shot, "restore_behind") as restore:
+            title_shot.restore_minimized(user32, [5, 7], sleep=waits.append)
+            restore.assert_called_once_with(user32, 7)
+            title_shot.restore_minimized(user32, [5], sleep=waits.append)
+            restore.assert_called_once()
+        self.assertEqual(waits, [title_shot.RESTORE_WAIT])
+
+    def test_front_is_passed_to_startup_info_on_any_os(self):
+        with mock.patch.object(title_shot.game, "startup_info", return_value=None) as info, \
+                mock.patch.dict(os.environ, {game.FRONT_ENV: ""}):
+            self.run_tool(self.write_out)
+            self.run_tool(self.write_out, front=True)
+        self.assertEqual([c.args for c in info.call_args_list], [(False,), (True,)])
+
+    def test_command_line_front(self):
+        for argv, front in (([], None), (["--front"], True)):
+            with mock.patch.object(sys, "argv", ["title_shot.py", "--env", "e", "--out", "o.png", *argv]), \
+                    mock.patch.object(title_shot, "title_shot") as run, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                title_shot.main()
+            self.assertIs(run.call_args.kwargs["front"], front, argv)
+
     def test_old_output_is_not_taken_for_success(self):
         put(os.path.join(self.tmp.name, "a.png"), "old")
         with self.assertRaises(RuntimeError):

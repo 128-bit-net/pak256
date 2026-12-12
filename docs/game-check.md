@@ -70,10 +70,10 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 `game.py`（`Game`）は、ゲームの窓を**最小化して非アクティブで**起動する（Windows の起動の指定 `STARTUPINFO` の `SW_SHOWMINNOACTIVE`）。作業中の窓から最前面とキー入力を奪わないため。最小化のままで、MCP・Squirrel・`capture_screen`・`--drive` の切り替えは今までどおり動き、撮った画面は手前に出して起動したときと、下の帯（日時など）を除いて同じ（2026-12-12、OTRP v64、[記録](records/2026-12-12_no-focus-launch.md)）。
 
 - **画面で見るときは戻す**: `--front`（`Game(front=True)`、環境変数 `PAK256_GAME_FRONT=1`。引数が環境変数より先）。`--interactive` も既定は最小化なので、画面を見ながら試すときは付ける。
-- `--drive`・`--lang` を受ける道具（`tools/vehicle_check/` の `run.py` など）は `--front` も受ける。ほかの道具は環境変数で切り替える。
+- `--drive`・`--lang` を受ける道具（`tools/vehicle_check/` の `run.py` など）と `title_shot.py` は `--front` も受ける。ほかの道具は環境変数で切り替える。
 - 最小化で起動したゲームは、MCP が答えた後に世界の外を指す `gui.click` を送る（`--drive` で向きを切り替えるときは、切り替えの前と後の 2 回）。ゲーム内のマウスが初期位置に残って道具の帯の吹き出しが写るのを防ぐため（AMI の pak128 で出た。pak256 の 1600x900・2560x1400 では、送らなくても出なかった）。
 - **致命的エラーの通知の窓（`dr_fatal_notify`）は、最小化で起動しても最前面を奪う。** `game.py` が閉じるまでの約 1 秒だけ出る。
-- `tools/title_shot.py` も同じ形で起動する（#536）。最小化の間は窓の中身の大きさが 0 で読めないので、撮る直前に、自分で起動した窓だけを非アクティブのまま他の窓の下に戻す（`SetWindowPos` の `HWND_BOTTOM` と `SW_SHOWNOACTIVATE`）。最前面は奪わない（戻す瞬間に数十ミリ秒手前に出ることがある）。撮った画面は手前に出して起動したときと同じ大きさ・中身（[記録](records/2026-12-12_no-focus-title-shot.md)）。`tools/release_check.py` の起動の画面の段も同じで、手前に出すときは `PAK256_GAME_FRONT=1`。
+- `tools/title_shot.py` も同じ形で起動する（#536）。最小化の間は窓の中身の大きさが 0 で読めないので、撮る直前に、自分で起動した窓だけを非アクティブのまま他の窓の下に戻す（`SetWindowPos` の `HWND_BOTTOM` と `SW_SHOWNOACTIVATE`）。最前面は奪わない（戻す瞬間に数十ミリ秒手前に出ることがある）。撮った画面は手前に出して起動したときと同じ大きさで、流れる謝辞の欄を除いて画素が同じ（[記録](records/2026-12-12_no-focus-title-shot.md)）。`tools/release_check.py` の起動の画面の段も同じで、手前に出すときは `PAK256_GAME_FRONT=1`。
 
 ## やること・やらないこと
 
@@ -112,7 +112,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 ## 起動の画面を撮る
 
-**`-load` を付けない起動では、起動の窓が出ている間、本体は MCP に答えない**（2026-11-27、OTRP v64、[#79](https://github.com/128-bit-net/pak256/issues/79)）。`game.py` の起動の待ちは時間切れになり、`capture_screen` も使えない。**その間の画面は `tools/title_shot.py` で撮る**（MIT。Windows だけ。Pillow が要る）。自分で起動した窓の中身を読むだけで、キーやクリックなどの入力は送らない。
+**`-load` を付けない起動では、起動の窓が出ている間、本体は MCP に答えない**（2026-11-27、OTRP v64、[#79](https://github.com/128-bit-net/pak256/issues/79)）。`game.py` の起動の待ちは時間切れになり、`capture_screen` も使えない。**その間の画面は `tools/title_shot.py` で撮る**（MIT。Windows だけ。Pillow が要る）。自分で起動した窓の中身を読み、キーやクリックなどの入力は送らない（最小化を戻して重なり順を下げるのは、自分で起動した窓だけ）。
 
 ```
 python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png                     # 組み済みの build/pak/ などを入れる

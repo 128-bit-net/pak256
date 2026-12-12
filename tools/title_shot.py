@@ -91,6 +91,15 @@ def restore_behind(user32, hwnd):
     user32.SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE_NOMOVE_NOACTIVATE)
 
 
+def restore_minimized(user32, hwnds, sleep=time.sleep):
+    """hwnds のうち最小化している窓を戻す。戻した窓があれば、描き直しを RESTORE_WAIT 秒待つ。"""
+    minimized = [hwnd for hwnd in hwnds if user32.IsIconic(hwnd)]
+    for hwnd in minimized:
+        restore_behind(user32, hwnd)
+    if minimized:
+        sleep(RESTORE_WAIT)
+
+
 def capture_window(pid, path):
     """PID の一番大きい窓の中身を PrintWindow で PNG にする。最小化していれば先に戻す。黒一色なら False。"""
     import ctypes
@@ -145,11 +154,7 @@ def capture_window(pid, path):
         return True
 
     user32.EnumWindows(ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(each), 0)
-    minimized = [hwnd for hwnd in found if user32.IsIconic(hwnd)]
-    for hwnd in minimized:
-        restore_behind(user32, hwnd)
-    if minimized:
-        time.sleep(RESTORE_WAIT)
+    restore_minimized(user32, found)
     if not found:
         return False  # 窓がまだ無い
     hwnd = max(found, key=lambda t: size(t)[0] * size(t)[1])
