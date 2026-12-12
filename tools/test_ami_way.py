@@ -733,6 +733,54 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertLess(text.index("\nami_way_hooks.pass_dims("), text.index("\nimport render"))
 
+    def test_sleepers_are_aligned_on_the_tile_edges(self):
+        """まくらぎは、どの経路もタイルの辺の上にそろう（pak256 #498）。半幅 5・元の間隔 0.625 は AMI の値。"""
+        def positions(points):
+            pitch, first = ami_way_hooks.sleeper_fit(points, 5.0, 0.625)
+            length = sum(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(points, points[1:]))
+            return pitch, [first + k * pitch for k in range(int((length - first) / pitch + 1e-6) + 1)]
+
+        def assert_on(value, spots):
+            self.assertLess(min(abs(value - s) for s in spots), 1e-6, (value, spots))
+
+        # 直線（両端が 1.5 はみ出る）は、AMI の並べ方のまま
+        pitch, spots = positions([(-6.5, 0.0), (6.5, 0.0)])
+        self.assertAlmostEqual(pitch, 0.625)
+        self.assertAlmostEqual(spots[0], 0.25)
+        # 行き止まり（始点がタイルの中）: 開いた辺（始点から 7.5）の上に来る
+        pitch, spots = positions([(-2.5, 0.0), (6.5, 0.0)])
+        self.assertAlmostEqual(pitch, 0.625)
+        assert_on(7.5, spots)
+        # 斜め: 両方の辺（始点から 2.5 と 2.5 + 7.07）の上に来る
+        unit = 0.5 ** 0.5  # 経路は (0,-5)→(5,0) を両端に 2.5 ずつ延ばした 45 度の直線
+        ends = [(0 - 2.5 * unit, -5 - 2.5 * unit), (5 + 2.5 * unit, 2.5 * unit)]
+        pitch, spots = positions(ends)
+        self.assertLess(abs(pitch - 0.625), 0.05)
+        assert_on(2.5, spots)
+        assert_on(2.5 + 50 ** 0.5, spots)
+        self.assertAlmostEqual(ami_way_hooks.sleeper_fit(ends, 5.0, 0.625)[0], 50 ** 0.5 / 11)  # 本数は四捨五入（11.31 本）
+        # 逆向きの経路（西・南へ進む）も同じ
+        self.assertEqual(ami_way_hooks.sleeper_fit([(2.5, 0.0), (-6.5, 0.0)], 5.0, 0.625), (0.625, 0.0))
+        # 折れた経路は、区間の長さを通して数える。12.56 本は 13 本
+        pitch, _ = ami_way_hooks.sleeper_fit([(-6.5, 0.0), (-2.15, 0.0), (-2.15, -6.5)], 5.0, 0.625)
+        self.assertAlmostEqual(pitch, 7.85 / 13)
+        # 辺に届かない経路は、そのまま
+        self.assertIsNone(ami_way_hooks.sleeper_fit([(-1.0, 0.0), (1.0, 0.0)], 5.0, 0.625))
+
+    def test_fitted_along_passes_the_fit_to_ami(self):
+        """AMI の along には、そろえた間隔と最初の位置を渡す（pak256 #498）。辺に届かない経路は元の値のまま。"""
+        calls, hits = [], []
+        fitted = ami_way_hooks.fit_along(lambda path, step, offset: calls.append((step, offset)) or "spots", 5.0, hits)
+
+        class P:
+            def __init__(self, x, y):
+                self.x, self.y = x, y
+
+        self.assertEqual(fitted([P(-2.5, 0.0), P(6.5, 0.0)], 0.625, 0.25), "spots")
+        fitted([P(-1.0, 0.0), P(1.0, 0.0)], 0.625, 0.25)
+        self.assertEqual(calls, [(0.625, 0.0), (0.625, 0.25)])
+        self.assertEqual(hits, [1])
+
     def test_tunnel_snow_is_only_on_the_roof(self):
         """コミットした坑口のシート（pak256 #445、判断 215）: 雪の行（2・3）が夏の行（0・1）と違うのは屋根だけで、
         口の中の道は夏のまま。屋根はセルの上半分（y 258 まで）にあり、道の雪は y 297〜320 まで出ていた。
@@ -1184,8 +1232,18 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         for line in ('BUFFER_Z_SCALE = 0.59\n', 'ami_way_hooks.scale_height(part.shape, render.RAIL_Z1, BUFFER_Z_SCALE)',
-                     'check = (lambda: None) if kind == "bridge" else lower_buffers(profile)', 'return lambda: (R.track_sheet(name), check())',
+                     'check = (lambda: None) if kind == "bridge" else lower_buffers(profile)',
+                     'return lambda: (R.track_sheet(name), check(), sleepers(), piers())',
                      'if not parts or hits != {p.name for p in parts}:'):
+            self.assertIn(line, text)
+
+    def test_sleeper_hook_is_wired(self):
+        """まくらぎの位置の差し替えが、地面・高架・橋・トンネルの線路の描画に当たる（pak256 #498）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('return lambda: (R.track_sheet(name), check(), sleepers(), piers())',
+                     'sleepers, draw = fit_sleepers(), tunnel(name, profile)', 'return lambda: (draw(), sleepers())',
+                     'parts.along = ami_way_hooks.fit_along(parts.along, parts.TILE / 2, hits)'):
             self.assertIn(line, text)
 
     def test_tunnel_snow_hook_is_wired(self):
