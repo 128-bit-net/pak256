@@ -763,7 +763,7 @@ def jump_center(zoom=3, screensize=SCREENSIZE):
 
 def parse_view(text):
     """撮る位置の指定「x,y」か「x,y,拡大」を (x, y, zoom) にする（拡大を省くと 3 = 等倍）。形や値が違えば ValueError。"""
-    parts = [p.strip() for p in text.split(",")]
+    parts = text.split(",")  # 空白は許さない（@capture_at は最初の空白でパスと分けるので、--at もそろえる）
     if len(parts) not in (2, 3) or not all(p.isascii() and p.isdigit() for p in parts):
         raise ValueError(f"位置は「x,y」か「x,y,拡大」の 0 以上の整数で渡す: {text!r}")
     x, y, zoom = [int(p) for p in parts] + ([3] if len(parts) == 2 else [])
@@ -1136,6 +1136,8 @@ class Game:
 
     def capture_at(self, path, x, y, zoom=3):
         """窓を閉じ、拡大率 zoom で (x, y) へ飛んで path に撮る。戻りは (x, y) の升の中心が来る画面の座標（jump と同じ）。"""
+        if os.path.isfile(path):
+            os.remove(path)  # 飛べなかったときに、古い画像で成功と見誤らない
         center = self.jump(x, y, zoom)
         time.sleep(JUMP_WAIT)
         self.capture(path)

@@ -1100,6 +1100,52 @@ class InboxTest(unittest.TestCase):
             self.assertEqual(g.capture_at("a.png", 44, 40, 2), (1, 2))
         self.assertEqual(calls, [("jump", 44, 40, 2), ("capture", "a.png")])
 
+    def test_capture_at_removes_old_image_when_jump_fails(self):
+        def jump(x, y, zoom):
+            raise RuntimeError("飛べない")
+        g = object.__new__(game.Game)
+        g.jump = jump
+        with tempfile.TemporaryDirectory() as t:
+            path = os.path.join(t, "a.png")
+            put(path, "old")
+            with self.assertRaises(RuntimeError):
+                g.capture_at(path, 600, 100)
+            self.assertFalse(os.path.exists(path))
+
+    def test_main_at_captures_at_position_after_scripts(self):
+        calls = []
+
+        class FakeGame:
+            left_over = False
+
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def sq_file(self, path, player_nr=0):
+                calls.append(("script", path))
+
+            def capture(self, path):
+                calls.append(("capture", path))
+
+            def capture_at(self, path, x, y, zoom=3):
+                calls.append(("capture_at", path, x, y, zoom))
+                return (1, 2)
+
+            def check_fatal(self):
+                pass
+
+        argv = ["game.py", "--port", "47880", "--env", "e", "--save", "s",
+                "--script", "a.nut", "--capture", "a.png", "--at", "44,40,5"]
+        with mock.patch.object(game, "Game", FakeGame), mock.patch.object(sys, "argv", argv):
+            game.main()
+        self.assertEqual(calls, [("script", "a.nut"), ("capture_at", "a.png", 44, 40, 5)])
+
     def test_main_at_argument_errors_before_launch(self):
         base = ["game.py", "--port", "47880"]
         for extra, word in ((["--at", "1,2"], "--capture"), (["--at", "1", "--capture", "a.png"], "--at"),
