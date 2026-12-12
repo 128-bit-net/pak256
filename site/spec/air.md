@@ -30,7 +30,7 @@ pak256 の空港の物は、全部 pak256 の自前です。
 - 例: 長さ 18.9m の旅客機は `length` 11、40m の機体は `length` 24 です。
 - **機首を基準点に置き、胴を後ろへ伸ばします。** 横のずれは付けず、道の中心に描きます。
 - **512 のセル**に描きます（`cell_size=512` と、位置合わせ `,-128,-128`）。翼はタイルの幅（26.4m）を超えて構いません。
-- pak256 の旅客機の手本の実物は Junkers Ju 52/3m で、長さ 18.9m・翼の幅 29.25m・高さ 4.5m です（[SKYbrary](https://skybrary.aero/index.php/JU52)・[Warbirds Resource Group](https://warbirdsresourcegroup.org/LRG/luftwaffe_junkers_ju52_specifications.html)。高さは、別の型や測り方で 5.55m・6.1m とする資料もあります）。手本の値です。
+- pak256 の旅客機は Junkers Ju 52/3m を手本にし、長さ 18.9m・翼の幅 29.25m・高さ 4.5m で描いています。長さと翼の幅の出典は [SKYbrary](https://skybrary.aero/index.php/JU52)・[Warbirds Resource Group](https://warbirdsresourcegroup.org/LRG/luftwaffe_junkers_ju52_specifications.html)、高さ 4.5m の出典は SKYbrary です（Warbirds Resource Group は 3m g3e の高さを 5.55m としています）。どの機種を手本にするかは pak256 の選び方で、合わせる必要はありません。
 
 ![pak256 の仮の旅客機の 8 方向の絵。十字は基準点（機首）](/spec/air-directions.png)
 
