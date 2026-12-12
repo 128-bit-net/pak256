@@ -5,7 +5,8 @@
   （長さ 18.9m・翼の幅 29.25m・高さ 4.5m）。`length` は実物の長さ ÷ 1.65（`vehicles.length_units`）で、胴は `length` × 1.65m に描く。
   翼の幅と高さも実物の値に倍率を掛けない。
 - 描画位置は、機首を基準点に置き、胴を後ろへ伸ばす。飛行機は車線のずれが無いので、道の中心に描く。
-- 翼の幅が 1 タイルを超えるので、512 のセルに描く（cell_size と位置合わせ -128,-128）。
+  大型機（#525）は、胴の真ん中を基準点に置く（#501 の判断 342。3×3 の大型の駐機場に収めるため）。
+- 翼の幅が 1 タイルを超えるので、512 のセルに描く（cell_size と位置合わせ -128,-128）。大型機は 1024 のセル（-384,-384）。
 - 影は描かない。飛んでいる間の影は、本体が同じ絵を黒の半透明で地面に描く。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
@@ -57,15 +58,17 @@ def shade(c, k):
 
 
 class Plane:
-    """機首を原点に、後ろ向きの距離 a（m）・右向きの距離 s（m）・高さ z（m）で描く。"""
+    """機首から後ろ向きの距離 a（m）・右向きの距離 s（m）・高さ z（m）で描く。基準点は機首から ref（m）後ろ。"""
 
-    def __init__(self, direction):
-        self.img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    def __init__(self, direction, cell=CELL, ref=0.0):
+        self.cell, self.pad, self.ref = cell, (cell - V.CELL) // 2, ref
+        self.img = Image.new("RGBA", (cell * SS, cell * SS), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.img)
         self.hx, self.hy = V.HEADING[direction]
         self.rx, self.ry = -self.hy, self.hx
 
     def ground(self, a, s):
+        a -= self.ref
         x = (-self.hx * a + self.rx * s) / V.M_PER_TILE
         y = (-self.hy * a + self.ry * s) / V.M_PER_TILE
         return x, y
@@ -73,7 +76,7 @@ class Plane:
     def scr(self, a, s, z):
         x, y = self.ground(a, s)
         sx, sy = V.to_screen(x, y, z)
-        return (sx + PAD) * SS, (sy + PAD) * SS
+        return (sx + self.pad) * SS, (sy + self.pad) * SS
 
     def poly(self, pts, colour):
         self.d.polygon([self.scr(*p) for p in pts], fill=colour)
@@ -100,10 +103,10 @@ class Plane:
         self.poly([(a, s, z1) for a, s in ring], shade(colour, 1.08))
 
     def finish(self):
-        img = self.img.resize((CELL, CELL), Image.LANCZOS)
+        img = self.img.resize((self.cell, self.cell), Image.LANCZOS)
         px = img.load()
-        for y in range(CELL):
-            for x in range(CELL):
+        for y in range(self.cell):
+            for x in range(self.cell):
                 r, g, b, a = px[x, y]
                 if a < 128:
                     px[x, y] = (0, 0, 0, 0)
@@ -162,17 +165,84 @@ def draw_cell(direction):
     return p.finish()
 
 
+# 大型機（#525）。777-300ER 級の実物の寸法（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）。値は案（ユーザーが決める）
+LARGE = dict(
+    name="pak256_airliner_large", dir="airliner_large", stem="airliner_large", cell=1024,
+    payload=450, speed=905, power=30200, weight=161, gear=80, cost=170830700, runningcost=1994, intro_year=1998,
+    real_length_m=73.9, real_span_m=64.8, real_height_m=18.5,
+)
+NACELLE = (150, 156, 166)
+
+
+def draw_large_cell(direction, spec=LARGE):
+    """大型機の 1 方向のセル（1024x1024、RGBA）。胴の真ん中が基準点。双発・低翼・後退翼の広胴機の仮の形。"""
+    length = length_of(spec) * V.M_PER_UNIT
+    p = Plane(direction, cell=spec["cell"], ref=length / 2)
+    half = spec["real_span_m"] / 2
+    top = spec["real_height_m"]
+    r, z0 = 3.1, 2.4  # 胴の半径と、胴の下の高さ
+    zc = z0 + r
+
+    def near(s):
+        """右（s > 0）が手前か。"""
+        return p.depth(length * 0.5, s) > p.depth(length * 0.5, -s)
+
+    order = sorted((1, -1), key=lambda s: p.depth(length * 0.5, s * 5))  # 奥の側から
+
+    # 脚（主脚 2 つと前脚）
+    for a, s in ((length * 0.54, 5.5), (length * 0.54, -5.5), (length * 0.11, 0.0)):
+        p.tube(a - 1.6, a + 1.6, 0.6, 0.6, 0.0, 1.4, WHEEL, at=s)
+
+    def wing(sign):
+        root, tip = length * 0.37, length * 0.37 + (half - r) * 0.62
+        p.poly([(root, sign * r, z0 + 1.0), (tip, sign * half, z0 + 3.0),
+                (tip + 3.4, sign * half, z0 + 3.0), (root + 13.5, sign * r, z0 + 1.0)], shade(WING, 1.0 if sign > 0 else 0.94))
+        s = sign * 9.8
+        p.tube(length * 0.30, length * 0.40, 1.9, 1.6, z0 - 1.5, z0 + 2.2, NACELLE, at=s)
+        p.poly([(length * 0.30 - 0.05, s - 1.5, z0 - 1.1), (length * 0.30 - 0.05, s + 1.5, z0 - 1.1),
+                (length * 0.30 - 0.05, s + 1.5, z0 + 1.8), (length * 0.30 - 0.05, s - 1.5, z0 + 1.8)], ENGINE)
+
+    def stab(sign):
+        root = length * 0.85
+        p.poly([(root, sign * 1.2, zc + 1.0), (root + 7.0, sign * 10.7, zc + 2.0),
+                (root + 9.5, sign * 10.7, zc + 2.0), (root + 8.5, sign * 1.2, zc + 1.0)], shade(WING, 0.96))
+
+    wing(order[0])
+    stab(order[0])
+    # 胴（機首・胴・尾の 3 つ）。奥の部分から描く
+    parts = [
+        (0.0, 6.5, 1.4, r, z0 + 1.0, zc + r - 0.4),
+        (6.5, length * 0.78, r, r, z0, zc + r),
+        (length * 0.78, length, r, 0.7, z0 + 2.4, zc + r),
+    ]
+    for a0, a1, w0, w1, b, c in sorted(parts, key=lambda q: p.depth((q[0] + q[1]) / 2, 0.0)):
+        p.tube(a0, a1, w0, w1, b, c, SKIN)
+    # 窓の列（見える側）と操縦席
+    side = 1 if near(1) else -1
+    p.poly([(8.0, side * (r + 0.02), zc + 0.6), (length * 0.76, side * (r + 0.02), zc + 0.6),
+            (length * 0.76, side * (r + 0.02), zc + 1.1), (8.0, side * (r + 0.02), zc + 1.1)], GLASS)
+    p.poly([(3.2, 1.6, zc + r - 0.6), (3.2, -1.6, zc + r - 0.6), (5.6, -2.4, zc + r - 0.1), (5.6, 2.4, zc + r - 0.1)], GLASS)
+    wing(order[1])
+    stab(order[1])
+    # 垂直尾翼
+    p.poly([(length * 0.79, 0.0, zc + r), (length * 0.92, 0.0, top), (length * 0.97, 0.0, top), (length, 0.0, zc + r)], TAIL)
+    return p.finish()
+
+
 def yaml_text(spec=SPEC):
     length = length_of(spec)
     stem = spec["stem"]
+    cell = spec.get("cell", CELL)
+    pad = (cell - V.CELL) // 2
     lines = [
         "# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。",
-        "# 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md）。",
+        "# 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md）。" if spec is SPEC else
+        "# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値（docs/airport.md）。",
         "obj: vehicle",
         f"name: {spec['name']}",
         "copyright: pak256.LongScale チーム",
         "waytype: air",
-        "cell_size: 512",
+        f"cell_size: {cell}",
         "freight: Passagiere",
         f"payload: {spec['payload']}",
         "engine_type: diesel",
@@ -191,24 +261,27 @@ def yaml_text(spec=SPEC):
         "emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）",
     ]
     for i, direction in enumerate(V.DIRECTIONS):
-        lines.append(f"  {direction}: \"{stem}.0.{i},{-PAD},{-PAD}\"")
+        lines.append(f"  {direction}: \"{stem}.0.{i},{-pad},{-pad}\"")
     return "\n".join(lines) + "\n"
 
 
-def draw_sheet():
-    sheet = Image.new("RGBA", (CELL * len(V.DIRECTIONS), CELL), (0, 0, 0, 0))
+def draw_sheet(spec=SPEC):
+    cell = spec.get("cell", CELL)
+    draw = draw_cell if spec is SPEC else draw_large_cell
+    sheet = Image.new("RGBA", (cell * len(V.DIRECTIONS), cell), (0, 0, 0, 0))
     for i, direction in enumerate(V.DIRECTIONS):
-        sheet.paste(draw_cell(direction), (i * CELL, 0))
+        sheet.paste(draw(direction), (i * cell, 0))
     return sheet
 
 
 def main():
-    out = os.path.join(HERE, SPEC["dir"])
-    os.makedirs(out, exist_ok=True)
-    draw_sheet().save(os.path.join(out, SPEC["stem"] + ".png"))
-    with open(os.path.join(out, SPEC["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(yaml_text())
-    print("wrote", os.path.join(out, SPEC["stem"] + ".png"))
+    for spec in (SPEC, LARGE):
+        out = os.path.join(HERE, spec["dir"])
+        os.makedirs(out, exist_ok=True)
+        draw_sheet(spec).save(os.path.join(out, spec["stem"] + ".png"))
+        with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(yaml_text(spec))
+        print("wrote", os.path.join(out, spec["stem"] + ".png"))
 
 
 if __name__ == "__main__":

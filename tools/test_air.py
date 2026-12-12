@@ -179,6 +179,57 @@ class AirlinerTest(unittest.TestCase):
                 self.assertNotIn(r << 16 | g << 8 | b, aircraft.SPECIAL)
 
 
+class LargeAirlinerTest(unittest.TestCase):
+    """大型旅客機（#525）。胴の真ん中が基準点で、1024 のセル。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = aircraft.LARGE
+        cls.text = read(OBJ, "vehicle", "air", "airliner_large", "airliner_large.yaml")
+        cls.table = yaml.safe_load(cls.text)
+        cls.img = Image.open(os.path.join(OBJ, "vehicle", "air", "airliner_large", "airliner_large.png")).convert("RGBA")
+
+    def test_table(self):
+        self.assertEqual(self.text, aircraft.yaml_text(self.spec))
+        self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_large", "air", 1024))
+        self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
+        self.assertTrue(all(v.endswith(",-384,-384") for v in self.table["emptyimage"].values()))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], self.table["length"]), (73.9, 64.8, 45))
+
+    def test_art_is_what_the_script_draws(self):
+        self.assertEqual(self.img.tobytes(), aircraft.draw_sheet(self.spec).tobytes())
+
+    def test_listed_in_docs(self):
+        cells = doc_rows()[self.spec["name"]]
+        keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
+        self.assertEqual(cells[2:11], [str(self.table[k]) for k in keys])
+
+    def cell(self, direction):
+        i = V.DIRECTIONS.index(direction)
+        return self.img.crop((i * 1024, 0, (i + 1) * 1024, 1024))
+
+    def test_screen_size(self):
+        """横向き（sw）の胴の長さと、正面向き（se）の翼の幅が、実物の大きさの ±8% に入る。"""
+        px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
+        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        span = self.spec["real_span_m"] * px_per_m
+        for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
+            box = self.cell(direction).getbbox()
+            self.assertAlmostEqual(box[2] - box[0], want, delta=want * 0.08, msg=direction)
+
+    def test_reference_is_mid_fuselage(self):
+        """基準点（セルの x 512）が、横向きでは胴の前後の真ん中、正面向きでは左右の真ん中に来る（判断 342）。"""
+        for direction in ("sw", "ne", "se", "nw"):
+            box = self.cell(direction).getbbox()
+            self.assertAlmostEqual((box[0] + box[2]) / 2, 512, delta=12, msg=direction)
+
+    def test_no_special_colors_and_binary_alpha(self):
+        for r, g, b, a in self.img.get_flattened_data():
+            self.assertIn(a, (0, 255))
+            if a:
+                self.assertNotIn(r << 16 | g << 8 | b, aircraft.SPECIAL)
+
+
 class ToolbarTest(unittest.TestCase):
     def test_air_toolbar(self):
         menu = read(ROOT, "config", "menuconf.tab")
