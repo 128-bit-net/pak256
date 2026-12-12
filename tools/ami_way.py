@@ -442,8 +442,10 @@ def compose_piers(sheet, name, spec, found, drawn, pier_text):
         source = (pier_col * CELL_SIZE, pier_row * CELL_SIZE, (pier_col + 1) * CELL_SIZE, (pier_row + 1) * CELL_SIZE)
         shifts = ami_way_hooks.leg_shifts(axis, spec["pier"]["offset"]) if axis else [(0, 0)]
         part = (legs if axis else piers).crop(source)
+        unders = ami_way_hooks.leg_unders(axis) if axis else [(0, 0)]
         for dx, dy in shifts:
-            cell.paste(part, (dx, dy + ami_way_hooks.PIER_DROP), opaque(part))
+            for ux, uy in unders:
+                cell.paste(part, (dx + ux, dy + uy + ami_way_hooks.PIER_DROP), opaque(part))
         cell.paste(deck, (0, 0), opaque(deck))
         out.paste(cell, box)
     out.save(sheet)
