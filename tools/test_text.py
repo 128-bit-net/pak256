@@ -14,7 +14,9 @@ LANGS = ("ja", "en")
 # 画面に出ない物。本体が内部で使う「無し」の貨物で、訳を置かない
 UNTRANSLATED = {"None"}
 # 物の名前ではない、本体の画面の文言の上書き。{名前: 並べる種類}
-OVERRIDES = {"MONORAILTOOLS": "gui"}  # 既定の訳は「モノレール/リニアツール」だが、pak256 にリニアは無い（#483）
+# 既定の ja の訳は「モノレール/リニア…」だが、pak256 にリニアは無い（#483・#507）。
+# en は既定の訳が無く（キーがそのまま出る）、ja.tab と名前をそろえるため、キーと違う文にする
+OVERRIDES = {"MONORAILTOOLS": "gui", "monorail vehicle": "gui"}
 
 
 def read(path):
