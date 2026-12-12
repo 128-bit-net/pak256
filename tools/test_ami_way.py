@@ -389,22 +389,42 @@ class TrimEndsTest(unittest.TestCase):
                     self.assertIn(f"diagonal[{corner}][{season}]={name}.{row}.{col},", text)
                     self.assertIn(f"image[{corner}][{season}]={name}.{row}.{col + 5},", text)
 
+    # (行, 列): 削って透明になる画素。行は夏（雪は 4 行下）。曲がりは 2 行の 5〜8 列、T 字・十字は 3 行の 5〜9 列
+    REMOVED = {
+        (2, 5): ((206, 214), (204, 216)), (2, 7): ((305, 214), (307, 216)), (2, 8): ((175, 279), (336, 279)),
+        (3, 5): ((305, 214), (175, 279), (336, 279)), (3, 6): ((305, 214),), (3, 7): ((206, 214),),
+        (3, 8): ((206, 214), (175, 279), (333, 279)), (3, 9): ((206, 214), (305, 214), (175, 279), (336, 279)),
+    }
+    KEPT = {(2, 5): ((206, 217), (195, 253)), (2, 7): ((305, 217), (323, 253)), (2, 8): ((180, 279), (331, 279), (266, 287))}  # 消してはいけない画素（斜めの隣に覆われない所と、道床の中）
+
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_sheet_is_trimmed(self):
-        """曲がりのコマは斜め・直線のコマから作り直せて、T 字・十字はもう 1 回かけても変わらない。"""
+        """コミットしたシートの角が削れていて、もう 1 回かけても変わらない。"""
         for name, stem in self.trimmed():
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
             ami_way_trim.trim(again)
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
-            for row in (2, 6):
-                top = row * ami_way.CELL_SIZE
-                # sw: 左上の辺の上に出る側面の先（206, 214）は消え、隣の斜めに覆われない画素（206, 217）は残る
-                diag, corner = (col * ami_way.CELL_SIZE for col in (0, 5))
-                self.assertNotEqual(sheet.getpixel((diag + 206, top + 214)), ami_way_trim.CLEAR, (name, row))
-                self.assertEqual(sheet.getpixel((corner + 206, top + 214)), ami_way_trim.CLEAR, (name, row))
-                self.assertNotEqual(sheet.getpixel((corner + 206, top + 217)), ami_way_trim.CLEAR, (name, row))
+
+            def pixel(row, col, x, y):
+                return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
+
+            for season in (0, 4):
+                for (row, col), points in self.REMOVED.items():
+                    for x, y in points:
+                        self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
+                for (row, col), points in self.KEPT.items():
+                    for x, y in points:
+                        self.assertNotEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
+                # 奥の角: 側面の色が重ならないよう、北西の曲がり（2 行 6 列）か直線の画素になっている
+                for col, x0, source in ((6, 304, (2, 6)), (7, 204, (2, 6)), (8, 204, (0, 3)), (9, 204, (2, 6)),
+                                        (9, 304, (2, 6)), (5, 304, (0, 2))):
+                    for y in ami_way_trim.BACK_ROWS:
+                        for x in range(x0, x0 + 4):
+                            want = pixel(source[0] + season, source[1], x, y)
+                            if want != ami_way_trim.CLEAR:
+                                self.assertEqual(pixel(3 + season, col, x, y), want, (name, season, col, x, y))
 
 
 class DatCallTest(unittest.TestCase):
