@@ -73,7 +73,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - `--drive`・`--lang` を受ける道具（`tools/vehicle_check/` の `run.py` など）は `--front` も受ける。ほかの道具は環境変数で切り替える。
 - 最小化で起動したゲームは、MCP が答えた後に世界の外を指す `gui.click` を送る（`--drive` で向きを切り替えるときは、切り替えの前と後の 2 回）。ゲーム内のマウスが初期位置に残って道具の帯の吹き出しが写るのを防ぐため（AMI の pak128 で出た。pak256 の 1600x900・2560x1400 では、送らなくても出なかった）。
 - **致命的エラーの通知の窓（`dr_fatal_notify`）は、最小化で起動しても最前面を奪う。** `game.py` が閉じるまでの約 1 秒だけ出る。
-- `tools/title_shot.py` は窓の中身を読むので、手前に出る起動のまま（起動画面を撮る段で `title_shot` を使う `tools/release_check.py` も、その段では手前に出る）。
+- `tools/title_shot.py` も同じ形で起動する（#536）。最小化の間は窓の中身の大きさが 0 で読めないので、撮る直前に、自分で起動した窓だけを非アクティブのまま他の窓の下に戻す（`SetWindowPos` の `HWND_BOTTOM` と `SW_SHOWNOACTIVATE`）。最前面は奪わない（戻す瞬間に数十ミリ秒手前に出ることがある）。撮った画面は手前に出して起動したときと同じ大きさ・中身（[記録](records/2026-12-12_no-focus-title-shot.md)）。`tools/release_check.py` の起動の画面の段も同じで、手前に出すときは `PAK256_GAME_FRONT=1`。
 
 ## やること・やらないこと
 
@@ -121,6 +121,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 
 - 保存データの無い作業フォルダ（既定は `work/title_shot/`）を作る。写すのは実行ファイル・DLL・`config/` などで、`save/` と `settings.xml` は写さない。pak は `pak256/` に入れる（`demo.sve` を含む）。
 - 起動は `-singleuser -set_workdir <作業フォルダ> -objects pak256/ -lang ja -mute -screensize 1600x900`。`-load` と `-mcp-port` は付けないので、ポートは使わない。
+- ゲームは最小化して非アクティブで起動し、撮る直前に窓を他の窓の下に戻す（上の「窓を出さない起動」）。手前に出すときは `--front`（環境変数 `PAK256_GAME_FRONT=1`）。戻してから 0.5 秒待つので、撮る時刻は `--wait` よりそのぶん後ろになる（読み込み中の画面を撮るときは効く）。
 - 起動から 30 秒（`--wait`）待って撮る。真っ黒なら撮り直す（描き直しの前に読むことがある）。本体が終わったときと、起動のログに `FATAL ERROR` か `dr_fatal_notify: ERROR:` が出たときは失敗にする（`game.py` と同じ印）。この印の出ない窓は見分けないので、撮った画像は開いて見る。
 - 撮ったら起動した PID を閉じ、作業フォルダを消す（`--keep` で残す）。
 
@@ -630,7 +631,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_frames.py`: 地面の印・格子の線・タイルのカーソルの枠が地面の縁の画素と一致する（[ground.md](ground.md) の「枠の線」）。`tools/test_ground.py`: コミットしてある `ClimateTexture` の模様 8 枚が、斜め格子の周期（(128,64)・(128,-64)）でずらしても同じで、透明な画素が無い（Water は菱形なので見ない）。丘の奥と手前の角の `LightTexture` 4 枚が左右の角の升と同じ明るさで、`draw_ground.py` が描く絵と一致する（[ground.md](ground.md) の「物ごとの決め事」）。`tools/test_town_buildings.py`: 街の建物の `backimage` の季節の添字が 4 枚（夏・秋・冬・春）で、冬だけが右の絵を指し、右の絵が左と違う。
 
-`tools/test_title_shot.py`（ゲームは起動しない）: `title_shot.py` の作業フォルダ（保存データと `settings.xml` を写さない・他の物を消さない）、起動の引数（`-load`・`-mcp-port` を付けない）、黒い画面の撮り直し、本体の終了と `FATAL ERROR` で失敗すること、失敗しても閉じて片付けること。
+`tools/test_title_shot.py`（ゲームは起動しない）: `title_shot.py` の作業フォルダ（保存データと `settings.xml` を写さない・他の物を消さない）、起動の引数（`-load`・`-mcp-port` を付けない）、最小化して非アクティブで起動する指定と `front` で外れること、窓を戻すときに最前面にしない呼び方、黒い画面の撮り直し、本体の終了と `FATAL ERROR` で失敗すること、失敗しても閉じて片付けること。
 
 `tools/test_check_demo.py`: `check_demo.py` の保存データの名前の読み方（長さつきの名前・圧縮の形）と `makeobj list` の読み方、コミットしてある `demo/demo.sve` が読めること。
 
