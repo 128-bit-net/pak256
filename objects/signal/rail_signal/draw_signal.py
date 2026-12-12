@@ -105,7 +105,7 @@ def signal(cv, u, v, lamp):
 
 
 def straight_pos(direction, side):
-    """直線の絵の柱の位置 (u, v)。線路は c = 0.43〜0.57 を通る。"""
+    """直線の絵の柱の位置 (u, v)。線路（道床の上の面）は c = 0.405〜0.595 を通る。"""
     _, axis, plus, near = DIRS[direction]
     # 線路の信号の奥の側は、これまでの値の 0.30（0.5 − 0.2）のまま
     c = 0.5 + side if near else (0.30 if side == 0.18 else 0.5 - side)

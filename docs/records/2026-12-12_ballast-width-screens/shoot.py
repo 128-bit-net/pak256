@@ -104,4 +104,12 @@ with game.Game(env, "flat_512_left_v64", port, drive="right", simuconf_extra=["s
     for name, x, y in (("switch", 50, 40), ("station", 55, 40), ("tunnel_east", 115, 140), ("crossing_city", 136, 70),
                        ("canal", 140, 101)):
         shot(f"{name}_2x", x, y, 0)
+    # 道床の底の端に近い物: 信号の土台と、斜め・分岐の架線の柱。上の画面に写り込まないように最後に置く
+    for x, y in ((44, 40), (70, 74)):
+        sq(f'return command_x(tool_build_roadsign).work(player_x(1), coord3d({x},{y},0), "pak256_rail_signal")')
+    for x1, y1, x2, y2 in ((62, 40, 70, 48), (46, 40, 58, 44)):
+        sq(f'return command_x(tool_build_wayobj).work(player_x(1), coord3d({x1},{y1},0), coord3d({x2},{y2},0), '
+           '"pak256_rail_catenary")')
+    for name, x, y in (("signal_ew", 44, 40), ("signal_ns", 70, 74), ("catenary_diag", 65, 45), ("catenary_switch", 50, 41)):
+        shot(f"{name}_2x", x, y, 0)
     print("done", flush=True)

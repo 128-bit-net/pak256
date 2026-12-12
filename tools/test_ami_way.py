@@ -860,6 +860,17 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(right["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True)]))
         self.assertEqual(right["ew"], (("s", "n"), [((-2, -4), (0, 1), (-1, 0), False)]))
 
+    def test_ballast_width_matches_the_standard(self):
+        """道床の半幅（site/spec/rail.md の「断面」。#497、判断 301・302）。踏切の踏板は道床の上面と同じ幅。"""
+        def dims(kind):
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "infra", kind, "dims.json"),
+                      encoding="utf-8") as f:
+                return json.load(f)
+
+        rail = dims("rail")
+        self.assertEqual((rail["rail.ballast_top_half"], rail["rail.ballast_bottom_half"]), (2.5, 3.1))
+        self.assertEqual(dims("crossing")["crossing.panel_half"], rail["rail.ballast_top_half"])
+
     def test_crossing_values_match_the_standard(self):
         """踏切の寸法（site/spec/rail.md の「踏切」。#436）。変えるときは規格の表も直す。"""
         def read(*parts):
