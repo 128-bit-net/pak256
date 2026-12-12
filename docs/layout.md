@@ -412,10 +412,10 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 2. 後で消すつもりの物（仮の停留所・駅・見本の物）を置かない。pak から消すと、地図のその物が欠ける。
 3. 建てた直後の建物は、ゲームを進めて建設中の絵が終わってから保存する。
 4. 映したい場所に画面を合わせて保存し、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
-   - スクリプトの `world.save_game("<名前>")` でも保存できる（戻りは成功が `null`。2026-12-12、#505、OTRP v64、`tools/game.py` で開いたゲーム）。作業フォルダの `save/<名前>.sve` にできる。`game.py` は閉じると作業フォルダを消すので、`--keep` を付けるか、閉じる前に写す。
+   - スクリプトの `world.save_game("<名前>")` でも保存できる（戻りは成功が `null`。2026-12-12、#505、OTRP v64、`tools/game.py` で開いたゲーム）。作業フォルダの `save/<名前>.sve` にできる。`game.py` は閉じると作業フォルダを消すので、閉じる前に写すか、`--keep` を付ける（残しても、同じポートで次に起動すると作り直して消えるので、その前に写す）。
      - 形式は bzip2 になる（本体の `config/simuconf.tab` の `saveformat`。検証環境の指定もコードの既定も bzip2）。`check_demo.py` と `demo_citycar.py` の読み方で読めた。
-     - 1 行目の pak の名前は、起動に渡した pak のフォルダの名前になる。`game.py` では `Simutrans 0.122.0.64-pak`（今の `demo.sve` は `-pak256`）。
-     - 画面の位置は残る。拡大率は残らない（`gui.set_zoom(5)` のまま保存して読み直すと、位置は同じで、拡大率は起動の既定に戻った。`-load` で確かめた）。
+     - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（今の `demo.sve` は `-pak256`）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
+     - 画面の位置は残る（升の単位。`gui.jump` で飛んだ所で確かめた）。拡大率は残らない（`gui.set_zoom(5)` のまま保存して読み直すと、位置は同じで、拡大率は起動の既定に戻った）。
 5. `python -X utf8 tools/build.py` の後、`python -X utf8 tools/check_demo.py` を流す。街の車の値は `python -X utf8 tools/demo_citycar.py` で確かめる（CI も同じものを流す。違えば `--write`。下の「街の車の値を合わせる」）。
 6. ゲームで確かめる: `-load` を付けずに起動して、地図が映ることを画面で見る（`tools/title_shot.py`。[game-check.md](game-check.md) の「起動の画面を撮る」）。保存データの中に手元のパスや個人の情報が無いことも見る。
 
