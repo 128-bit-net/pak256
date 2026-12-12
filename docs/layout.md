@@ -448,7 +448,7 @@ pak256 は [#335](https://github.com/128-bit-net/pak256/issues/335) で、AMI �
 
 `text/` に置く。本体が pak のフォルダの `text/` から読む（`dataobj/translator.cc`）。
 
-- `ja.tab`・`en.tab`: 物の名前（dat の `name`）と訳の行が交互に並ぶ。本体が引く貨物の分類名（`CATEGORY_01`〜`07`）も入れる（貨物の窓に出る）。画面に出ない貨物 `None` は訳を置かない（`tools/test_text.py` の `UNTRANSLATED`）。pak256 に合わない本体の既定の文言は、同じ表に本体のキーの行を書いて上書きする（今は `MONORAILTOOLS`（モノレールの道具の窓の題）と `monorail vehicle`（新車・生産終了の知らせの車両の種類。本体の `simworld.cc` の `recalc_average_speed`）。既定の ja の訳はリニアを含むが、pak256 にリニアは無い。en は既定の訳が無くキーがそのまま出るので、キーと違う文（`monorail car`）にする（本体は名前と同じ訳を捨てる）。種類は `tools/test_text.py` の `OVERRIDES`）。先頭の `§` は UTF-8 の印。注釈は先頭の `#` の行にだけ書く（名前の位置の `#` 行だけが注釈で、訳の位置の `#` 行は訳として読まれる）。物を足した PR で、名前を足す。`tools/test_text.py` が、行の数・名前の抜け・ja と en のずれを検査する。
+- `ja.tab`・`en.tab`: 物の名前（dat の `name`）と訳の行が交互に並ぶ。本体が引く貨物の分類名（`CATEGORY_01`〜`07`）も入れる（貨物の窓に出る）。画面に出ない貨物 `None` は訳を置かない（`tools/test_text.py` の `UNTRANSLATED`）。pak256 に合わない本体の既定の文言は、同じ表に本体のキーの行を書いて上書きする（今は `MONORAILTOOLS`（モノレールの道具の窓の題）と `monorail vehicle`（新車・生産終了の知らせの車両の種類。本体の `simworld.cc` の `recalc_average_speed`）。既定の ja の訳はリニアを含むが、pak256 にリニアは無い。`monorail vehicle` は en の既定の訳が無くキーがそのまま出るので、キーと違う文（`monorail car`）にする（本体は名前と同じ訳を捨てる）。種類は `tools/test_text.py` の `OVERRIDES`）。先頭の `§` は UTF-8 の印。注釈は先頭の `#` の行にだけ書く（名前の位置の `#` 行だけが注釈で、訳の位置の `#` 行は訳として読まれる）。物を足した PR で、名前を足す。`tools/test_text.py` が、行の数・名前の抜け・ja と en のずれを検査する。
 - 行を足す場所: 訳の組と [CREDITS.md](../CREDITS.md) の表の行は、物の種類ごとにまとめて並べる。足すときは**同じ種類の行の最後**に足し、ファイルの終わりには足さない。
   - 種類は `objects/` の直下のフォルダ。`vehicle` だけは、その下のフォルダ（`vehicle/rail`・`vehicle/road` など）ごとに分ける。`infra/` の物は `infra` という 1 つの種類で、並びは `industry` の後・`pedestrian` の前。
   - 種類の並びはフォルダの名前順で、`goods`（貨物）だけは最後。まだ無い種類は、この順の位置に足す。

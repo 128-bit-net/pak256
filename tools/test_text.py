@@ -15,7 +15,7 @@ LANGS = ("ja", "en")
 UNTRANSLATED = {"None"}
 # 物の名前ではない、本体の画面の文言の上書き。{名前: 並べる種類}
 # 既定の ja の訳は「モノレール/リニア…」だが、pak256 にリニアは無い（#483・#507）。
-# en は既定の訳が無く（キーがそのまま出る）、ja.tab と名前をそろえるため、キーと違う文にする
+# monorail vehicle は en の既定の訳が無く（キーがそのまま出る）、ja.tab と名前をそろえるため、キーと違う文にする
 OVERRIDES = {"MONORAILTOOLS": "gui", "monorail vehicle": "gui"}
 
 
@@ -78,6 +78,11 @@ class TextTest(unittest.TestCase):
                 self.assertTrue(tr.strip(), f"{lang}.tab: {name} の訳が空")
                 self.assertNotEqual(name, tr, f"{lang}.tab: {name} の訳が名前と同じ（本体は黙って捨てる）")
                 self.assertFalse(tr.startswith("#"), f"{lang}.tab: {name} の訳が # で始まる（注釈にならない）")
+
+    def test_overrides_without_maglev(self):
+        table = pairs("ja")[0]
+        for name in OVERRIDES:
+            self.assertNotIn("リニア", table[name], f"ja.tab: {name} の上書きに「リニア」が残る（pak256 にリニアは無い）")
 
     def test_same_names_in_all_languages(self):
         sets = [set(pairs(lang)[0]) for lang in LANGS]
