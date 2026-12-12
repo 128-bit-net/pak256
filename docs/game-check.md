@@ -563,7 +563,7 @@ python -X utf8 tools/pakimage.py sheet pak256_road_city:6/8 pak256_road_inter:6/
 
 ## 版を出すときの確かめ
 
-版を出す前の起動・運送・前の版の保存データの確かめは、`tools/release_check.py` に確かめる版の zip（`--new`）と前の版の zip（`--prev`）を渡して流す。版ごとに道具を写して直さない。zip は CI の artifact `pak256-zip` か Release の物（手元で組むなら `tools/build.py` と `tools/package.py <版の名前>`）。zip の中身だけで起動し、右側通行で置き、道路名の書き換えはしない。
+版を出す前の起動・運送・前の版の保存データの確かめは、`tools/release_check.py` に確かめる版の zip（`--new`）と前の版の zip（`--prev`）を渡して流す。版ごとに道具を写して直さない。zip は CI の artifact `pak256-zip` か Release の物（手元で組むなら `tools/build.py` と `tools/package.py <版の名前>`）。zip の中身だけで起動し、右側通行で置く。保存データと `demo.sve` を読む段では、遊ぶ人と同じく道路名を書き換えない。
 
 ```
 python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port <割り当てのポート>
@@ -579,8 +579,10 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 | `summary` | 運んだ数 0 の編成、版の間で違う値、確かめる版のログにだけ増えた `Warning`・`ERROR` を `summary.txt` にまとめる |
 
 - 場面: land は旅客機・バス・石炭のトラック・気動車（[release_land.nut](../tools/vehicle_check/release_land.nut)）・路面電車・信号の周回・モノレール、ship は旅客船と貨物船、freight は貨物の列車とトラック（置き方は `tools/vehicle_check/` の物）。
-- 出力は `work/release_check/`（`--work` で変える）: `summary.txt`、`screens/` の絵、`logs/` の段ごとのログと本体のログ、`results/` の値。**絵は開いて見る**（起動と `demo.sve` に「足りない物」の窓が出ていないか、橋や線路の抜けがないか）。
-- 全部で数十分かかる（置く・読むは 1 段が数分）。背景で流すか、`--only new,prev` → `--only load,demo,title,summary` のように分ける。済んだ段は飛ばすので、途中で止まっても同じ呼び出しで続きから流れる。zip・実行ファイル・前の版の保存データが変わった段は流し直す。道具やスクリプトを直したときは `--redo`。段と済んでいるかは `--list`。
+- 出力は `work/release_check/`（`--work` で変える）: `summary.txt`、`screens/` の絵、`logs/` の段ごとのログと本体のログ、`results/` の値。流し直す段の前の出力は消える。**絵は開いて見る**（起動と `demo.sve` に「足りない物」の窓が出ていないか、橋や線路の抜けがないか）。
+- 置いた場面の絵は、`<側>_<場面>_<番号>.png` が場面の中の場所ごと、番号の無い `<側>_<場面>.png` が最後の場所（保存して読み込んだ絵もここ）。
+- 置いた後の編成の数が決まり（land 11・ship 3・freight 5）と違うと、置き損ねとして段が失敗する。
+- 全部で数十分かかる（置く・読むは 1 段が数分）。背景で流すか、`--only new,prev` → `--only load,demo,title,summary` のように分ける。済んだ段は飛ばすので、途中で止まっても同じ呼び出しで続きから流れる。zip・実行ファイル・前の版の保存データが変わった段は流し直す（`summary` は毎回作る）。道具やスクリプトや検証環境の `config/` を直したときは `--redo`。段と済んでいるかは `--list`。
 - ゲームを起動するのは 1 段ずつで、ポートは 1 つだけ使う。起動の画面の段だけは MCP を使わない。
 - 前の版の zip に自前の道と車庫（`pak256_road_city`・`pak256_rail_depot` など）が要るので、比べる前の版は v0.9.0 以後。
 - **前の版にだけある物（消える物・名前を変える物）の場面は、この道具に入っていない。** 下の「保存データの互換の確かめ」の 1・2 のとおり、版ごとに足して記録に残す。

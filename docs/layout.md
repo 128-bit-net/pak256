@@ -117,9 +117,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `removed_names.txt` | `check_names.py` が通す、消してよい物の一覧（理由つき） |
 | `test_check_names.py` | `check_names.py` の検査（前の版の選び方・比べ方・一覧の読み方・取れないときに失敗すること） |
 | `demo_citycar.py` | 初期マップの街の車の値を `config/simuconf.tab` に合わせる（下の「街の車の値を合わせる」）。値が違えば終了コード 1 なので、CI の `build` ジョブが `check_demo.py` の次に引数なしで流し、ずれを止める（#299） |
+| `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
-| `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
 | `test_datgen.py` | `datgen.py` の検査。`python -X utf8 -m unittest discover -s tools -p "test_*.py"` |

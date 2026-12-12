@@ -4,7 +4,7 @@
 zip の中身だけで右側通行の場面（land・ship・freight）を置いて走らせ、前の版で保存したデータを両方の版で読み、
 初期マップ demo.sve と起動の画面を撮り、値と本体の Warning・ERROR を比べて <作業フォルダ>/summary.txt に書く。
 
-    python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port 47800
+    python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port <ポート>
 
 段ごとに別のプロセスで流し、済んだ段は飛ばす（zip・実行ファイル・前の段の保存データが変われば流し直す）。全部で数十分かかるので、
 背景で流すか --only で分ける。止まっても、同じ呼び出しでその段から続く。
@@ -63,9 +63,12 @@ HALTS = ('local s=""; foreach (h in halt_list_x()) { local t=h.get_tile_list()[0
 VEHICLES = ('local s=""; foreach (c in world.get_convoy_list()) { s += c.id+"="; foreach (d in c.get_vehicles()) '
             's += d.get_name()+":"+d.get_capacity()+":"+d.get_topspeed()+":"+d.get_running_cost()+","; s += ";"; } return s')
 LOADING = 'local s=""; foreach (c in world.get_convoy_list()) s += c.id+":"+c.get_loading_level()+" "; return s'
-# 場面を置いた後に撮る位置（升）と拡大率の番号（6 は等倍の半分）。保存データに画面の位置も残るので、読み込みの絵もここになる
-VIEWS = {"land": (100, 62), "ship": (70, 88), "freight": (120, 145)}
-VIEW_ZOOM = 6
+# 場面を置いた後に撮る位置（升）の並び。最後の位置が <側>_<場面>.png になり、前の版の保存データにも残るので、読み込みの絵もそこになる。
+# land は路面電車・信号の周回・モノレール・飛行機場・道路と線路、freight は木材の道路と貨物の線路
+VIEWS = {"land": [(75, 157), (52, 205), (70, 242), (70, 362), (100, 62)], "ship": [(70, 88)],
+         "freight": [(190, 130), (120, 146)]}
+VIEW_ZOOM = 5  # 等倍の 5/8
+EXPECTED = {"land": 11, "ship": 3, "freight": 5}  # 場面を置いた後の編成の数。足りなければ置き損ね
 
 
 # ---------------- 場面 ----------------
@@ -239,24 +242,40 @@ class Work:
             os.replace(tmp, dest)
 
     def env_copy(self, env, exe=game.EXE):
-        """保存データを置くための、検証環境の写し（検証環境には書かない）。"""
+        """保存データを置くための、検証環境の写し（検証環境には書かない）。呼ぶたびに作り直す。"""
         dest = self.path("env")
-        stamp = os.path.join(dest, "exe.sha256")
-        if os.path.isfile(stamp):
-            with open(stamp, encoding="utf-8") as f:
-                if f.read() == self.exe_sha:
-                    return dest
+        mark = os.path.join(dest, game.MARK)
+        if os.path.exists(dest) and os.listdir(dest) and not os.path.isfile(mark):
+            raise RuntimeError(f"作業フォルダの env/ が、この道具の物ではない: {dest}")
         shutil.rmtree(dest, ignore_errors=True)
         os.makedirs(os.path.join(dest, "save"))
+        with open(mark, "w", encoding="utf-8") as f:
+            f.write("tools/release_check.py\n")
         shutil.copyfile(os.path.join(env, exe), os.path.join(dest, exe))
         for dll in glob.glob(os.path.join(env, "*.dll")):
             shutil.copyfile(dll, os.path.join(dest, os.path.basename(dll)))
         for d in game.ENV_DIRS:
             if os.path.isdir(os.path.join(env, d)):
                 shutil.copytree(os.path.join(env, d), os.path.join(dest, d))
-        with open(stamp, "w", encoding="utf-8") as f:
-            f.write(self.exe_sha)
         return dest
+
+    def clear_outputs(self, step):
+        """段が前に残した出力と済んだ印を消す（流し直して失敗したときに、古い物が今の結果に見えないように）。"""
+        self.unmark(step)
+        kind, *rest = step.split("-")
+        name = "_".join([kind, *rest])
+        if kind == "summary":
+            paths = [self.path("summary.txt")]
+        elif kind == "title":
+            paths = [shot(self, "title")]
+        else:
+            paths = [self.result(name), self.path("logs", name + ".simu.log"), shot(self, name)]
+            paths += glob.glob(self.path("screens", name + "_*.png"))
+            if kind == "prev":
+                paths.append(self.save("prev", rest[0]))
+        for path in paths:
+            if os.path.isfile(path):
+                os.remove(path)
 
 
 def write_json(path, data):
@@ -313,10 +332,12 @@ def run_place(work, step, args):
                 best[convoy] = max(goods, best.get(convoy, 0))
         g.sq("debug.set_game_speed(1); return 1")
         print("[loading]", g.sq(LOADING), flush=True)
-        x, y = VIEWS[scene]
-        g.sq(f"gui.close_all_windows(); gui.set_zoom({VIEW_ZOOM}); gui.jump(coord3d({x},{y},0)); return 1")
-        time.sleep(3)
-        g.capture(shot(work, name))
+        if len(best) != EXPECTED[scene]:
+            raise RuntimeError(f"編成が {EXPECTED[scene]} でなく {len(best)}（置き損ね。ログの場面の出力を見る）: {sorted(best)}")
+        *others, last = VIEWS[scene]
+        for i, (x, y) in enumerate(others, 1):
+            g.capture_at(shot(work, f"{name}_{i}"), x, y, VIEW_ZOOM)
+        g.capture_at(shot(work, name), *last, VIEW_ZOOM)
         if side == "prev":  # 確かめる版で置いた物は読み直さないので、保存しない
             print("[save]", g.sq(f'world.save_game("{name}"); return 1', timeout=90), flush=True)
             time.sleep(8)
@@ -329,7 +350,7 @@ def run_place(work, step, args):
 
 def run_load(work, step, args):
     _, side, scene = step.split("-")
-    env = work.env_copy(args.env)
+    env = work.path("env")
     save = f"prev_{scene}"
     shutil.copyfile(work.save("prev", scene), os.path.join(env, "save", save + ".sve"))
     name = f"load_{side}_{scene}"
@@ -364,7 +385,7 @@ def run_load(work, step, args):
 
 def run_demo(work, step, args):
     side = step.split("-")[1]
-    env = work.env_copy(args.env)
+    env = work.path("env")
     save = f"demo_{side}"
     shutil.copyfile(os.path.join(work.pak(side), "demo.sve"), os.path.join(env, "save", save + ".sve"))
     with launch(work, step, env, save, args.port, side, rewrite_roads=False, extra_args=FLAGS) as g:
@@ -387,7 +408,8 @@ def run_step(work, step, args):
     kind = step.split("-")[0]
     runner = {"load": run_load, "demo": run_demo, "title": run_title, "summary": run_summary}.get(kind, run_place)
     runner(work, step, args)
-    work.mark(step, key)
+    if step != "summary":  # まとめは毎回作る
+        work.mark(step, key)
     shutil.rmtree(work.path("game", step), ignore_errors=True)  # 出力は写し終えた（失敗したら残る）
 
 
@@ -437,6 +459,10 @@ def summary_text(work):
                 goods = read_json(work.result(f"{side}_{scene}"))["goods"]
                 zero = [k for k, v in goods.items() if not v]
                 lines.append(f"[{side} で置く: {scene}] 編成 {len(goods)}、運んだ数 0 の編成 {zero or 'なし'}。最大 {goods}")
+        if work.done(f"prev-{scene}") and work.done(f"new-{scene}"):
+            a, b = (set(read_json(work.result(f"{side}_{scene}"))["goods"]) for side in SIDES)
+            if a != b:
+                lines.append(f"  置いた編成が版で違う: {scene}。前だけ {sorted(a - b)} 今だけ {sorted(b - a)}")
         if work.done(f"load-prev-{scene}") and work.done(f"load-new-{scene}"):
             lines.append(f"[前の版の保存データを読む: {scene}]（運んだ数は 1 回の読みなので、版の差の根拠にしない）")
             lines += compare_load(read_json(work.result(f"load_prev_{scene}")), read_json(work.result(f"load_new_{scene}")))
@@ -465,7 +491,7 @@ def parser():
     ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"), help="本体の検証環境（PAK256_GAME_ENV でも）")
     ap.add_argument("--new", required=True, help="確かめる版の配布の zip")
     ap.add_argument("--prev", required=True, help="比べる前の版の配布の zip")
-    ap.add_argument("--port", type=int, default=game.PORT_MIN, help="MCP のポート（1 段ずつ流すので 1 つ）")
+    ap.add_argument("--port", type=int, help=f"MCP のポート（必須。割り当ての中から 1 つ。{game.PORT_MIN}〜{game.PORT_MAX}）")
     ap.add_argument("--work", default=os.path.join(game.ROOT, "work", "release_check"), help="作業フォルダ")
     ap.add_argument("--only", help="流す段（名前か、その頭。例: new,load-prev-land）")
     ap.add_argument("--redo", action="store_true", help="済んだ段も流し直す")
@@ -491,6 +517,7 @@ def run_all(work, args, chosen, run=subprocess.run):
             print(f"[release_check] {step}: prev-{scene} が済んでいないので流せない", flush=True)
             failed.append(step)
             continue
+        work.clear_outputs(step)
         log = work.path("logs", step + ".log")
         os.makedirs(os.path.dirname(log), exist_ok=True)
         start = time.monotonic()
@@ -529,8 +556,10 @@ def main(argv=None):
         return
     if args.list:
         for step in steps():
-            print(f"{step}: {'済み' if work.done(step) else 'まだ'}")
+            print(f"{step}: {'毎回作る' if step == 'summary' else '済み' if work.done(step) else 'まだ'}")
         return
+    if args.port is None:
+        sys.exit("[release_check] --port で MCP のポートを渡す（割り当ての中から 1 つ）")
     game.check_port(args.port)
     work.unpack()
     if any(s.startswith(("load-", "demo-")) for s in chosen):

@@ -29,7 +29,7 @@ foreach (cx in [ax, bx]) {
 if (T.len() != 2) return s + "stops failed";
 local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) {
-  if (d.get_waytype() == wt_road) { depot_desc = d; break; }
+  if (d.get_waytype() == wt_road && d.get_name() == "pak256_road_depot") { depot_desc = d; break; }
 }
 if (depot_desc == null) return s + "no road depot";
 r("depot_road", command_x(tool_build_way).work(pl, coord3d(125, 60, 0), coord3d(125, 61, 0), WAY));

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import release_check as rc  # noqa: E402
@@ -68,19 +69,76 @@ class WorkTest(Base):
         self.assertFalse(work.done("new-land"))
         self.assertTrue(work.done("prev-land"))
 
-    def test_unpack_takes_each_zip(self):
+    def test_done_mark_follows_the_exe_and_each_zip(self):
+        put(self.work.save("prev", "land"))
+        steps = ["load-prev-land", "load-new-land", "demo-prev", "demo-new", "title"]
+        for step in steps:
+            self.work.mark(step, self.work.inputs(step))
+        make_zip(self.zips["new"], "b.pak")
+        work = rc.Work(self.work.root, self.zips, self.exe)
+        self.assertEqual([s for s in steps if work.done(s)], ["load-prev-land", "demo-prev"])
+        put(self.exe, "another")
+        work = rc.Work(self.work.root, self.zips, self.exe)
+        self.assertEqual([s for s in steps if work.done(s)], [])
+
+    def test_unpack_takes_each_zip_and_follows_a_new_one(self):
+        def demo(work, side):
+            with open(os.path.join(work.pak(side), "demo.sve"), encoding="utf-8") as f:
+                return f.read()
+
         with contextlib.redirect_stdout(io.StringIO()):
             self.work.unpack()
-        for side in rc.SIDES:
-            self.assertTrue(os.path.isfile(os.path.join(self.work.pak(side), "demo.sve")), side)
-        self.assertNotEqual(self.work.pak("prev"), self.work.pak("new"))
+        self.assertEqual([demo(self.work, s) for s in rc.SIDES], [self.zips[s] + "demo.sve" for s in rc.SIDES])
+        with zipfile.ZipFile(self.zips["new"], "w") as z:
+            z.writestr("pak256/a.pak", "x")
+            z.writestr("pak256/demo.sve", "replaced")
+        work = rc.Work(self.work.root, self.zips, self.exe)
+        work.unpack()
+        self.assertEqual(demo(work, "new"), "replaced")
 
     def test_env_copy_has_save_folder_and_no_settings(self):
-        put(os.path.join(os.path.dirname(self.exe), "settings.xml"))
-        dest = self.work.env_copy(os.path.dirname(self.exe))
+        env = os.path.dirname(self.exe)
+        put(os.path.join(env, "settings.xml"))
+        put(os.path.join(env, "config", "simuconf.tab"), "one")
+        dest = self.work.env_copy(env)
         self.assertTrue(os.path.isfile(os.path.join(dest, rc.game.EXE)))
         self.assertTrue(os.path.isdir(os.path.join(dest, "save")))
         self.assertFalse(os.path.exists(os.path.join(dest, "settings.xml")))
+        put(os.path.join(env, "config", "simuconf.tab"), "two")  # 呼ぶたびに作り直す
+        self.work.env_copy(env)
+        with open(os.path.join(dest, "config", "simuconf.tab"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "two")
+
+    def test_env_copy_keeps_a_folder_it_did_not_make(self):
+        put(self.work.path("env", "mine.txt"))
+        with self.assertRaises(RuntimeError):
+            self.work.env_copy(os.path.dirname(self.exe))
+        self.assertTrue(os.path.isfile(self.work.path("env", "mine.txt")))
+
+    def test_run_step_marks_only_a_finished_step(self):
+        def fail(*_):
+            raise RuntimeError("x")
+
+        with mock.patch.object(rc, "run_place", fail), self.assertRaises(RuntimeError):
+            rc.run_step(self.work, "new-land", None)
+        self.assertFalse(self.work.done("new-land"))
+        with mock.patch.object(rc, "run_place", lambda *_: None):
+            rc.run_step(self.work, "new-land", None)
+        self.assertTrue(self.work.done("new-land"))
+
+    def test_rerun_removes_the_old_outputs(self):
+        old = [self.work.result("prev_land"), self.work.save("prev", "land"), self.work.path("screens", "prev_land.png"),
+               self.work.path("screens", "prev_land_1.png")]
+        kept = self.work.path("screens", "load_prev_land_end.png")
+        for path in old + [kept, self.work.path("summary.txt")]:
+            put(path)
+        self.work.mark("prev-land", self.work.inputs("prev-land"))
+        self.work.clear_outputs("prev-land")
+        self.assertEqual([p for p in old if os.path.exists(p)], [])
+        self.assertFalse(self.work.done("prev-land"))
+        self.assertTrue(os.path.isfile(kept))
+        self.work.clear_outputs("summary")
+        self.assertFalse(os.path.exists(self.work.path("summary.txt")))
 
 
 class RunTest(Base):
@@ -112,14 +170,14 @@ class RunTest(Base):
 
 class SummaryTest(Base):
     DATA = {"drive_left": "false", "maintenance": "1 2", "signals": "4", "end_maintenance": "1 2", "halts": ["a"],
-            "vehicles": ["0=x"], "positions": {"0": 5, "1": 1}, "goods": {"(0) x": 3}}
+            "vehicles": ["0=x"], "positions": {"(1) a": 5, "(2) b": 1}, "goods": {"(1) a": 3}}
 
     def test_compare_load_shows_differences(self):
         text = "\n".join(rc.compare_load(self.DATA, dict(self.DATA, signals="3", halts=["b"])))
         self.assertIn("signals: 違い（前 4 / 今 3）", text)
         self.assertIn("前だけ ['a'] 今だけ ['b']", text)
         self.assertIn("vehicles: 同じ（1 件）", text)
-        self.assertIn("動かなかった編成 ['1']", text)
+        self.assertIn("動かなかった編成 ['(2) b']", text)
 
     def test_added_lines_hides_step_names_and_numbers(self):
         put(self.work.path("logs", "a.simu.log"), "Warning: load-prev-land/x id 12\nMessage: ok\n")
@@ -130,7 +188,28 @@ class SummaryTest(Base):
     def test_summary_lists_missing_steps(self):
         text, missing = rc.summary_text(self.work)
         self.assertIn("new-land", missing)
+        self.assertNotIn("summary", missing)
         self.assertIn("済んでいない段", text)
+
+    def test_summary_reads_only_finished_steps(self):
+        for side, goods in (("new", {"a": 1, "b": 0}), ("prev", {"a": 2})):
+            rc.write_json(self.work.result(f"{side}_land"), {"goods": goods})
+            self.work.mark(f"{side}-land", self.work.inputs(f"{side}-land"))
+        text = rc.summary_text(self.work)[0]
+        self.assertIn("[new で置く: land] 編成 2、運んだ数 0 の編成 ['b']", text)
+        self.assertIn("置いた編成が版で違う: land。前だけ [] 今だけ ['b']", text)
+        self.work.unmark("new-land")  # 印の外れた段の古い値は出さない
+        text = rc.summary_text(self.work)[0]
+        self.assertNotIn("[new で置く: land]", text)
+
+
+class ReadTest(unittest.TestCase):
+    def test_convoys_are_keyed_by_name_with_position_and_goods(self):
+        row = "(10) x|3,4|5|0|1,2|0,0|0,0|0,0;(2) y|7,8|0|0|ERR|ERR|ERR|ERR;"
+        g = mock.Mock()
+        g.sq.return_value = row
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(rc.read_convoys(g), {"(2) y": ((7, 8), 0), "(10) x": ((3, 4), 3)})
 
 
 class ScriptTest(unittest.TestCase):
