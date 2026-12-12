@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
 import ami_way_hooks  # noqa: E402
+import ami_way_trim  # noqa: E402
 import build  # noqa: E402
 import package  # noqa: E402
 
@@ -361,6 +362,69 @@ class CommittedTest(unittest.TestCase):
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
                     self.assertGreater(len(sheet.crop(box).getcolors(size * size)), 1, (name, row, col))
+
+
+class TrimEndsTest(unittest.TestCase):
+    """曲がり・T 字・十字の角の道床のはみ出しを消したコミット済みのシートと dat（#506）。AMI・Blender は使わない。"""
+
+    def test_trim_ends_is_a_track_key(self):
+        spec = {"kind": "track", "drop": 4, "base": "ami_x", "dat": KindTest.DAT}
+        self.assertTrue(KindTest().load(dict(spec, trim_ends=True))["trim_ends"])
+        for bad in (dict(spec, trim_ends="yes"), dict(spec, kind="bridge", pier_box=[1, 1], trim_ends=True)):
+            with self.assertRaises(SystemExit):
+                KindTest().load(bad)
+
+    def trimmed(self):
+        for name, path in ami_way.specs().items():
+            if ami_way.load_spec(path).get("trim_ends"):
+                yield name, os.path.join(os.path.dirname(path), name)
+
+    def test_dat_splits_corners_from_diagonals(self):
+        self.assertIn("pak256_rail", [name for name, _ in self.trimmed()])
+        for name, stem in self.trimmed():
+            with open(stem + ".dat", encoding="utf-8") as f:
+                text = f.read()
+            for season, row in ((0, 2), (1, 6)):
+                for col, corner in enumerate(("sw", "nw", "ne", "se")):
+                    self.assertIn(f"diagonal[{corner}][{season}]={name}.{row}.{col},", text)
+                    self.assertIn(f"image[{corner}][{season}]={name}.{row}.{col + 5},", text)
+
+    # (行, 列): 削って透明になる画素。行は夏（雪は 4 行下）。曲がりは 2 行の 5〜8 列、T 字・十字は 3 行の 5〜9 列
+    REMOVED = {
+        (2, 5): ((206, 214), (204, 216)), (2, 7): ((305, 214), (307, 216)), (2, 8): ((175, 279), (336, 279)),
+        (3, 5): ((305, 214), (175, 279), (336, 279)), (3, 6): ((305, 214),), (3, 7): ((206, 214),),
+        (3, 8): ((206, 214), (175, 279), (333, 279)), (3, 9): ((206, 214), (305, 214), (175, 279), (336, 279)),
+    }
+    KEPT = {(2, 5): ((206, 217), (195, 253)), (2, 7): ((305, 217), (323, 253)), (2, 8): ((180, 279), (331, 279), (266, 287))}  # 消してはいけない画素（斜めの隣に覆われない所と、道床の中）
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_committed_sheet_is_trimmed(self):
+        """コミットしたシートの角が削れていて、もう 1 回かけても変わらない。"""
+        for name, stem in self.trimmed():
+            with Image.open(stem + ".png") as im:
+                sheet = im.convert("RGB")
+            again = sheet.copy()
+            ami_way_trim.trim(again)
+            self.assertEqual(again.tobytes(), sheet.tobytes(), name)
+
+            def pixel(row, col, x, y):
+                return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
+
+            for season in (0, 4):
+                for (row, col), points in self.REMOVED.items():
+                    for x, y in points:
+                        self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
+                for (row, col), points in self.KEPT.items():
+                    for x, y in points:
+                        self.assertNotEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
+                # 奥の角: 側面の色が重ならないよう、北西の曲がり（2 行 6 列）か直線の画素になっている
+                for col, x0, source in ((6, 304, (2, 6)), (7, 204, (2, 6)), (8, 204, (0, 3)), (9, 204, (2, 6)),
+                                        (9, 304, (2, 6)), (5, 304, (0, 2))):
+                    for y in ami_way_trim.BACK_ROWS:
+                        for x in range(x0, x0 + 4):
+                            want = pixel(source[0] + season, source[1], x, y)
+                            if want != ami_way_trim.CLEAR:
+                                self.assertEqual(pixel(3 + season, col, x, y), want, (name, season, col, x, y))
 
 
 class DatCallTest(unittest.TestCase):

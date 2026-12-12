@@ -2,6 +2,7 @@
   "kind": "track",
   "base": "ami_rail_ballast",
   "drop": 4,
+  "trim_ends": true,
   "profile": {
     "bed_fills": {},
     "diag_widths": {"gauge": 0.7071067811865476, "bed": 0.7071067811865476}

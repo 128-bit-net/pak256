@@ -140,8 +140,8 @@ CORNER_COLUMN = 5
 
 
 def corner_cells(text):
-    """高架のモノレールの dat の曲がり（image[sw] など）を、斜め（diagonal[..]）と同じ列 0〜3 から、列 5〜8 の曲がりのコマへ
-    向け直す（pak256 #333）。AMI の dat は曲がりと斜めが同じコマで、曲がりの辺ごとの門と、斜めの直交の門を描き分けられない。"""
+    """曲がりと斜めで絵を分ける物（高架のモノレール #333、端を削る地上の線路 #506）の dat の曲がり（image[sw] など）を、斜め（diagonal[..]）と同じ列 0〜3 から、列 5〜8 の曲がりのコマへ
+    向け直す。AMI の dat は曲がりと斜めが同じコマで、描き分けられない。"""
     new, count = re.subn(r"^(image\[(?:sw|nw|ne|se)\]\[[01]\]=\S+?\.\d+\.)([0-3])(?=,|$)",
                          lambda m: m[1] + str(int(m[2]) + CORNER_COLUMN), text, flags=re.M)
     if count != 8:
