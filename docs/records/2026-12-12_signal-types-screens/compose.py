@@ -1,7 +1,8 @@
 """shoot.py の画面から、信号の周りを切り出して 3 倍にし、ラベルを付けて並べる。MIT License。
 
-使い方（リポジトリの直下から）: python -X utf8 docs/records/2026-12-12_signal-types-screens/compose.py <shoot.py の出力先>
-このフォルダに yellow.png・green.png・others.png と、サイトの site/public/spec/signal-screen.png を書く。
+使い方（リポジトリの直下から）:
+    python -X utf8 docs/records/2026-12-12_signal-types-screens/compose.py <shoot.py の出力先> <shoot_dirs.py の出力先>
+このフォルダに yellow.png・green.png・others.png・toolbar.png・directions.png と、サイトの site/public/spec/signal-screen.png を書く。
 """
 import os
 import re
@@ -85,3 +86,21 @@ shot("light_pre_yellow").crop((300, 200, 1450, 820)).save(os.path.join(REPO, "si
 bar = shot("toolbar_rail")
 top = next(y for y in range(56, 800) if bar.getpixel((1000, y))[0] > 180 and bar.getpixel((1000, y))[2] < 40)
 bar.crop((304, top, 1600, top + 70)).save(os.path.join(HERE, "toolbar.png"), optimize=True)
+
+# 4 向きと斜め。shoot_dirs.py の画面の中の、信号の位置（画面の座標。飛ぶ升が決まっているので毎回同じ）
+DIRS_SHOTS = sys.argv[2]
+SPOTS = (
+    ("東西の線", "ew", ((620, 396, "色灯式・西へ"), (663, 468, "色灯式・東へ"), (1265, 716, "腕木式・西へ"), (1300, 786, "腕木式・東へ"))),
+    ("南北の線", "ns", ((1220, 420, "色灯式・北へ"), (1079, 442, "色灯式・南へ"), (582, 742, "腕木式・北へ"), (437, 762, "腕木式・南へ"))),
+    ("斜め（画面の縦）", "diag_se", ((982, 292, "色灯式・北西へ"), (937, 316, "色灯式・南東へ"), (985, 736, "腕木式・北西へ"), (935, 760, "腕木式・南東へ"))),
+    ("斜め（画面の横）", "diag_ne", ((360, 578, "色灯式・南西へ"), (408, 602, "色灯式・北東へ"), (1262, 578, "腕木式・南西へ"), (1304, 602, "腕木式・北東へ"))),
+)
+
+
+def around(name, x, y):
+    im = Image.open(os.path.join(DIRS_SHOTS, name + ".png")).convert("RGB")
+    return im.crop((x - W // 2, y - H // 2, x + W // 2, y + H // 2)).resize((W * SCALE, H * SCALE), Image.NEAREST)
+
+
+grid("directions.png", "4 向きと斜めの線路（ゲーム。赤。3 倍）",
+     [(line, [(label, around(name, x, y)) for x, y, label in spots]) for line, name, spots in SPOTS])

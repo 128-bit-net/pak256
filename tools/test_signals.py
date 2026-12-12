@@ -13,7 +13,7 @@ CLEAR = (231, 255, 255)
 DIRS = 4  # n・s・w・e
 DIAGONALS = 8  # 曲がり NE・SE・NW・SW × 中の 2 向き（roadsign_t::calc_diagonal_index の順）
 FRONT_DIRS = (0, 2)  # 灯りの面がこちらから見える向き（n・w）
-FRONT_DIAGONALS = (0, 4, 5, 7)  # 出口の辺が n か w の斜めの絵
+FRONT_DIAGONALS = (0, 2, 3, 4, 5, 7)  # 面が見える斜めの絵。南東へ進む 1・6 だけが背中（draw_signal.py）
 FOOT_HALF = 0.8 / 26.4  # 土台（1.6m 角）の半分（タイル）
 
 FLAGS = ("is_signal", "is_presignal", "is_prioritysignal", "is_longblocksignal", "free_route", "end_of_choose")

@@ -20,7 +20,9 @@
 - 斜めの線路（辺の中点どうしを結ぶ線）では、本体が diagonal の絵を使う。添字は 状態 × 8 + 曲がり × 2 + 曲がりの中の向き。
   曲がりの順は NE・SE・NW・SW、中の向きは n・e・s・w のうち先に来る方が 0（roadsign_t::calc_diagonal_index）。
   柱は直線と同じく進む向きの右に、出口の辺の中点から線に沿って 0.22、線から 0.18/√2 タイル離して立てる
-  （斜めの線路は幅が直線の 1/√2）。面の向き・腕の向きは、出口の辺の向きの直線の絵と同じにする。
+  （斜めの線路は幅が直線の 1/√2）。面の向き・腕の向きは、出口の辺の向きの直線の絵と同じにする。ただし、
+  画面で横向きになる北東・南西へ進む信号は、同じ向きでも升ごとに出口の辺が入れ替わる（n と e、w と s）ので、
+  どの升でも表の面（北東は n、南西は w の絵の向き）にする。そのままだと 1 升おきに背中になり、状態が読めない。
   左に立てる設定の地図では、本体の offset_left のずれが直線の向きを前提にするので、
   線の反対側（0.138）に移るが、線に沿う向きにも 0.265 ずれる（出口の辺の中点から 0.49 か、出口の先 0.045。計算のみ）。
 - 路面電車の信号（#482）は、道路の上で柱が車線に立たないように、架線柱の列（軌道の中心から 9.4m = 0.356 タイル。
@@ -157,6 +159,17 @@ def diagonal_pos(index, side):
     ru, rv = -hv, hu  # 進む向きの右（v は下向き）
     d = side / 2 ** 0.5
     return eu - DIAG_ALONG * hu + d * ru, ev - DIAG_ALONG * hv + d * rv
+
+
+def diagonal_face(index):
+    """斜めの絵の面の向き（直線の向きの名前）。上の説明。"""
+    _, out, other = DIAGONALS[index]
+    du, dv = EDGES[out][0] - EDGES[other][0], EDGES[out][1] - EDGES[other][1]  # 進む向き
+    if du > 0 > dv:  # 北東（画面の右）
+        return "n"
+    if du < 0 < dv:  # 南西（画面の左）
+        return "w"
+    return out
 
 
 # ---- 描く部品 ----
@@ -326,7 +339,7 @@ def sheet(spec):
         for d in range(len(DIRS)):
             out.paste(cell(spec, straight_pos(d, spec["side"]), DIRS[d][0], s), ((s * len(DIRS) + d) * CELL, 0))
         for d in range(len(DIAGONALS)):
-            out.paste(cell(spec, diagonal_pos(d, spec["side"]), DIAGONALS[d][1], s), (d * CELL, (2 + s) * CELL))
+            out.paste(cell(spec, diagonal_pos(d, spec["side"]), diagonal_face(d), s), (d * CELL, (2 + s) * CELL))
     # 道具の絵とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）
     s = min(1, states - 1)
     art = out.crop((s * len(DIRS) * CELL, 0, (s * len(DIRS) + 1) * CELL, CELL))
