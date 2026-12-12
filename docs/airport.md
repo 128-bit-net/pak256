@@ -15,7 +15,7 @@
 | `pak256_runway_shoulder_ew_s` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の南側） / Runway Shoulder (south side of E-W runway) | 20000 | 300 | 20 | 20 | 1900 |
 | `pak256_runway_shoulder_ns_w` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の西側） / Runway Shoulder (west side of N-S runway) | 20000 | 300 | 20 | 20 | 1900 |
 | `pak256_runway_shoulder_ns_e` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の東側） / Runway Shoulder (east side of N-S runway) | 20000 | 300 | 20 | 20 | 1900 |
-| `pak256_taxiway_large` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 大型の誘導路 / Large Taxiway | 30000 | 500 | 30 | 20 | 1900 |
+| `pak256_taxiway_large` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 大型の誘導路 / Large Taxiway | 30000 | 500 | 25 | 20 | 1900 |
 | `pak256_taxiway_shoulder_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（北側・西側） / Taxiway Shoulder (north or west side) | 10000 | 150 | 10 | 20 | 1900 |
 | `pak256_taxiway_shoulder_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（南側・東側） / Taxiway Shoulder (south or east side) | 10000 | 150 | 10 | 20 | 1900 |
 | `pak256_runway_overrun` | `building` | `type: extension`・3×4 升・`level` 1 | 滑走路の端の飾り（過走帯） / Runway End (overrun) | — | — | — | — | 1900 |
@@ -44,6 +44,7 @@
 - 路肩は、舗装を寄せる辺が物ごとに決まっている。滑走路の路肩は 4 物（東西の滑走路の北側・南側、南北の滑走路の西側・東側）、誘導路の路肩は 2 物（北側か西側・南側か東側）。向きに合わない所に敷くと絵が合わない。
 - 滑走路の端の升には、横断帯と末端の線と番号を描く。番号は着く向き（西の端 09・東の端 27・北の端 18・南の端 36）で、1 つの物で東西・南北の両方に使える。
 - `topspeed` は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 の順にしてある。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（ctrl を押さないとき。`bauer/wegbauer.cc` の `build_track`）。下の組み方はこの順に頼る。
+- 大型の誘導路の `topspeed` は 25 で、今の誘導路（30）より少し遅い。旅客の AI は空港の誘導路を「`topspeed` が 25 以下で 25 に一番近い `system_type: 0` の飛行機の道」で選ぶ（`player/ai_passenger.cc`・`bauer/wegbauer.cc` の `weg_search`）。30 のままだと路肩（20）が選ばれ、AI の空港が路肩の絵の道になるので、25 にした（判断 368）。AI の空港は、路肩の無い 1 升幅の大型の誘導路になる。
 - 滑走路の端の飾りは付属の建物（`type: extension`）で、置く向き 4 通り（0 = 滑走路が南・1 = 東・2 = 北・3 = 西）。過走帯（約 60m）・赤の末端の灯・進入灯の始めの 3×4 升と、その先に続けて並べる進入灯の 1×4 升の 2 物。進入灯は柱の上に灯を並べた絵。
 - 置き場は `objects/airport/` の `runway_large`・`runway_shoulder`・`taxiway_large`・`taxiway_shoulder`・`runway_end`。`draw_airport_large.py`（MIT）が書き出す（`python -X utf8 objects/airport/draw_airport_large.py`）。検査は `tools/test_air_large.py`。
 
@@ -82,3 +83,4 @@
 - 古い保存データへの影響は無い見込み（物を足しただけ）。
 - 大型の滑走路・誘導路を走る大型機（[#525](https://github.com/128-bit-net/pak256/issues/525)）と、大型の駐機場（[#524](https://github.com/128-bit-net/pak256/issues/524)）。大型の物の上を走ったのは今の旅客機だけ。
 - 端の飾りの向きを選ぶ窓（ctrl を押して選ぶ）をゲームの画面で開くこと。試しはスクリプトで向きを渡して置いた。
+- 旅客の AI が空港を作るとき、大型の誘導路（路肩なし）を選ぶこと（ソースの読みだけ）。

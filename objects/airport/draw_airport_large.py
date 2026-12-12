@@ -62,6 +62,8 @@ LINE = 0.014         # 黄色の線の幅の半分（升）
 # 道の値。topspeed は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 の順にする。
 # 本体は道を引くとき、引いた先の道が今の道より速いとそのまま残し、つながる向きだけ足す（ctrl を押さないとき。bauer/wegbauer.cc）。
 # この順なら、誘導路を滑走路へ引いても滑走路が残り、誘導路の路肩を滑走路の路肩の隅から引いても隅が滑走路の路肩のまま残る。
+# 大型の誘導路は 25（今の誘導路の 30 より遅い）。旅客の AI は空港の誘導路を「25 以下で 25 に一番近い」system_type 0 の道で選ぶので
+# （player/ai_passenger.cc・bauer/wegbauer.cc の weg_search）、路肩（20・10）ではなく大型の誘導路を選ぶ（#523 の判断 368）。
 WAYS = {
     "runway_large": dict(
         name="pak256_runway_large", kind="runway", axis=None, side=None,
@@ -90,7 +92,7 @@ WAYS = {
     ),
     "taxiway_large": dict(
         name="pak256_taxiway_large", kind="taxiway", axis=None, side=None,
-        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 30, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 25, "max_weight": 20, "intro_year": 1900},
         note="大型の誘導路（system_type=0）。3 升の幅の中央の升。両脇に誘導路の路肩を敷く",
     ),
     "taxiway_shoulder_nw": dict(
