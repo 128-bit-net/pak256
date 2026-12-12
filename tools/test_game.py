@@ -1460,6 +1460,8 @@ class WindowTest(Base):
             game.resolve_front()
         os.environ[game.FRONT_ENV] = "0"
         self.assertTrue(game.Game("e", "m", 47880, work="w", client=__file__, front=True).front)
+        os.environ[game.FRONT_ENV] = "1"  # --front を持たない道具は、環境変数だけで手前に出す
+        self.assertTrue(game.Game("e", "m", 47880, work="w", client=__file__).front)
 
     def test_option(self):
         import argparse
@@ -1472,7 +1474,7 @@ class WindowTest(Base):
     def test_startup_info(self):
         si = game.startup_info(False)
         self.assertTrue(si.dwFlags & game.subprocess.STARTF_USESHOWWINDOW)
-        self.assertEqual(si.wShowWindow, game.SW_SHOWMINNOACTIVE)
+        self.assertEqual(si.wShowWindow, 7)  # SW_SHOWMINNOACTIVE。4（非アクティブで手前）では窓が隠れる
         self.assertIsNone(game.startup_info(True))
 
     def start(self, **kw):
@@ -1490,6 +1492,7 @@ class WindowTest(Base):
                 mock.patch.object(game, "JobObject", side_effect=OSError("no job")), \
                 mock.patch.object(game.subprocess, "Popen", popen), \
                 mock.patch.object(game.Game, "sq", sq), \
+                mock.patch.object(game.Game, "set_drive", lambda self_, side: codes.append("set_drive")), \
                 mock.patch.object(game.time, "sleep", lambda s: None):
             g.start()
         return popen.call_args.kwargs["startupinfo"], codes
@@ -1499,6 +1502,12 @@ class WindowTest(Base):
         si, codes = self.start()
         self.assertEqual(si.wShowWindow, game.SW_SHOWMINNOACTIVE)
         self.assertEqual(sum("gui.click(-10000000" in c for c in codes), 1)
+
+    @unittest.skipUnless(os.name == "nt", "STARTUPINFO は Windows だけ")
+    def test_parks_mouse_before_and_after_drive_switch(self):
+        _, codes = self.start(drive="right")
+        steps = [c if c == "set_drive" else "click" for c in codes if c == "set_drive" or "gui.click" in c]
+        self.assertEqual(steps, ["click", "set_drive", "click"])
 
     def test_start_in_front(self):
         si, codes = self.start(front=True)
