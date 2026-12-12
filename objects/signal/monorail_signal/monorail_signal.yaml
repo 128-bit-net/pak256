@@ -1,9 +1,9 @@
-# モノレールの閉塞信号（絵は簡単。docs/signals.md）。この表と PNG は ../rail_signal/draw_signal.py が書き出す。
+# モノレールの閉塞信号（docs/signals.md）。この表と PNG は ../rail_signal/draw_signal.py が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: roadsign
 name: pak256_monorail_signal
 copyright: pak256.LongScale チーム
-# 閉塞信号。ふだんは赤、列車が近づいて次の区間が空いているときだけ青。image[状態 × 4 + 向き]。向きの順は n・s・w・e
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青。向きの順は n・s・w・e
 waytype: monorail_track
 is_signal: 1
 offset_left: 6

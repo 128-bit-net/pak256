@@ -1,0 +1,28 @@
+# 線路の選択の終わりの標識（docs/signals.md）。この表と PNG は draw_signal.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_rail_end_of_choose
+copyright: pak256.LongScale チーム
+# image[向き]。向きの順は n・s・w・e
+waytype: track
+end_of_choose: 1
+offset_left: 6
+intro_year: 1900
+cost: 4000
+maintenance: 4000
+icon: "> rail_end_of_choose.1.0"
+cursor: rail_end_of_choose.1.1
+image:
+  0: rail_end_of_choose.0.0
+  1: rail_end_of_choose.0.1
+  2: rail_end_of_choose.0.2
+  3: rail_end_of_choose.0.3
+diagonal:
+  0: rail_end_of_choose.2.0
+  1: rail_end_of_choose.2.1
+  2: rail_end_of_choose.2.2
+  3: rail_end_of_choose.2.3
+  4: rail_end_of_choose.2.4
+  5: rail_end_of_choose.2.5
+  6: rail_end_of_choose.2.6
+  7: rail_end_of_choose.2.7

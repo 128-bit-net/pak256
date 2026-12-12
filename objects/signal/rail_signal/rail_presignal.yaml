@@ -1,0 +1,52 @@
+# 線路の先行信号（色灯式）（docs/signals.md）。この表と PNG は draw_signal.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_rail_presignal
+copyright: pak256.LongScale チーム
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青・2 = 黄。向きの順は n・s・w・e
+waytype: track
+is_presignal: 1
+offset_left: 6
+intro_year: 1950
+cost: 1000
+maintenance: 1000
+icon: "> rail_presignal.1.0"
+cursor: rail_presignal.1.1
+image:
+  0: rail_presignal.0.0
+  1: rail_presignal.0.1
+  2: rail_presignal.0.2
+  3: rail_presignal.0.3
+  4: rail_presignal.0.4
+  5: rail_presignal.0.5
+  6: rail_presignal.0.6
+  7: rail_presignal.0.7
+  8: rail_presignal.0.8
+  9: rail_presignal.0.9
+  10: rail_presignal.0.10
+  11: rail_presignal.0.11
+diagonal:
+  0: rail_presignal.2.0
+  1: rail_presignal.2.1
+  2: rail_presignal.2.2
+  3: rail_presignal.2.3
+  4: rail_presignal.2.4
+  5: rail_presignal.2.5
+  6: rail_presignal.2.6
+  7: rail_presignal.2.7
+  8: rail_presignal.3.0
+  9: rail_presignal.3.1
+  10: rail_presignal.3.2
+  11: rail_presignal.3.3
+  12: rail_presignal.3.4
+  13: rail_presignal.3.5
+  14: rail_presignal.3.6
+  15: rail_presignal.3.7
+  16: rail_presignal.4.0
+  17: rail_presignal.4.1
+  18: rail_presignal.4.2
+  19: rail_presignal.4.3
+  20: rail_presignal.4.4
+  21: rail_presignal.4.5
+  22: rail_presignal.4.6
+  23: rail_presignal.4.7

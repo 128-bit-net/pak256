@@ -132,7 +132,27 @@ Acacia
 pak256_spruce
 Spruce
 pak256_rail_signal
-Signal
+Block Signal
+pak256_rail_presignal
+Pre-signal
+pak256_rail_prioritysignal
+Priority Signal
+pak256_rail_longblocksignal
+Long Block Signal
+pak256_rail_choosesignal
+Choose Signal
+pak256_rail_semaphore
+Semaphore Block Signal
+pak256_rail_semaphore_presignal
+Semaphore Pre-signal
+pak256_rail_semaphore_prioritysignal
+Semaphore Priority Signal
+pak256_rail_semaphore_longblocksignal
+Semaphore Long Block Signal
+pak256_rail_semaphore_choosesignal
+Semaphore Choose Signal
+pak256_rail_end_of_choose
+End of Choose Signal Area
 pak256_tram_signal
 Tram Signal
 pak256_monorail_signal
