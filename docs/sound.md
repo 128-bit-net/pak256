@@ -21,7 +21,7 @@
 | `pak256_tram.wav` | `pak256_tram` | 鐘を 2 回 |
 | `pak256_monorail.wav` | `pak256_monorail` | 上がっていくモーターの唸り |
 | `pak256_ship.wav` | `pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry` | 低い汽笛 |
-| `pak256_airplane.wav` | `pak256_airliner` | プロペラの回転が上がる音 |
+| `pak256_airplane.wav` | `pak256_airliner`・`pak256_airliner_large` | プロペラの回転が上がる音（大型旅客機はジェット機だが、ジェットの音が無いので仮に同じ音） |
 | `pak256_coal_mine.wav` | `pak256_coal_mine` | 巻上げ機の唸りと炭車の金物の音 |
 | `pak256_power_plant.wav` | `pak256_coal_kraftwerk` | タービンの唸りと蒸気 |
 
