@@ -286,8 +286,9 @@ def draw_store(cv):
     flat_box(cv, u0, u1, v0, v1, H, H + 0.7, (170, 108, 88), (120, 118, 112))
     face_sw(cv, u0 + 0.02, u1 - 0.02, v1, 0.4, 3.0, GLASS)
     face_sw(cv, 0.5 - 0.03, 0.5 + 0.03, v1, 0, 2.4, (70, 70, 76))
-    sign_band(cv, "sw", v1, u0 + 0.05, u1 - 0.05, 3.2, 4.8, (232, 196, 60))
-    windows(cv, "sw", v1, u0, u1, 4.8, 3, floor_h, wall, GLASS)
+    sign_band(cv, "sw", v1, u0 + 0.05, u1 - 0.05, 3.1, 4.5, (232, 196, 60))
+    # 上の 3 段は右下の面の 2〜4 段目と同じ高さ（1 階の分を足した床）。看板の帯の上端を床にすると最上段が壁を超える
+    windows(cv, "sw", v1, u0, u1, 0.4 + floor_h, 3, floor_h, wall, GLASS)
     windows(cv, "se", u1, v0, v1, 0.4, 4, floor_h, wall, GLASS)
     # 屋上の看板塔（左奥）
     su0, su1, sv0, sv1 = footprint(6, 1.2, 0.35, 0.62)
