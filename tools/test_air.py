@@ -173,7 +173,8 @@ class ToolbarTest(unittest.TestCase):
         m = re.search(r"toolbar\[0\]\[\d+\]=toolbar\[(\d+)\],52,,AIRTOOLS,airtools\.txt", menu)
         self.assertTrue(m, "AIRTOOLS の入口が無い")
         lines = re.findall(r"(?m)^toolbar\[%s\]\[\d+\]=(\S+)" % m.group(1), menu)
-        self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "general_tool[17],53,,16", "buildings(33,16)", "buildings(34,16)"])
+        self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "general_tool[17],53,,16", "buildings(33,16)", "buildings(34,16)",
+                                 "buildings(35,16)"])
 
 
 if __name__ == "__main__":

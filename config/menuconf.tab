@@ -234,12 +234,13 @@ toolbar[6][3]=buildings(11,3)
 toolbar[6][4]=buildings(36,3)
 toolbar[6][5]=buildings(34,3)
 
-# ---- 飛行機（pak256 の誘導路・滑走路・格納庫・空港の駅。docs/airport.md）----
+# ---- 飛行機（pak256 の誘導路・滑走路・格納庫・空港の駅・滑走路の端の飾り。docs/airport.md）----
 toolbar[7][0]=ways(16,0)
 toolbar[7][1]=ways(16,1)
 toolbar[7][2]=general_tool[17],53,,16
 toolbar[7][3]=buildings(33,16)
 toolbar[7][4]=buildings(34,16)
+toolbar[7][5]=buildings(35,16)
 
 # ---- モノレール（pak256 の軌道・高架・トンネル・信号・車庫・駅）----
 toolbar[8][0]=ways(5,0)

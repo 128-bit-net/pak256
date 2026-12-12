@@ -7,6 +7,26 @@ pak256_airport
 Airport
 pak256_hangar
 Hangar
+pak256_runway_large
+Large Runway
+pak256_runway_shoulder_ew_n
+Runway Shoulder (north side of E-W runway)
+pak256_runway_shoulder_ew_s
+Runway Shoulder (south side of E-W runway)
+pak256_runway_shoulder_ns_w
+Runway Shoulder (west side of N-S runway)
+pak256_runway_shoulder_ns_e
+Runway Shoulder (east side of N-S runway)
+pak256_taxiway_large
+Large Taxiway
+pak256_taxiway_shoulder_nw
+Taxiway Shoulder (north or west side)
+pak256_taxiway_shoulder_se
+Taxiway Shoulder (south or east side)
+pak256_runway_overrun
+Runway End (overrun)
+pak256_approach_lights
+Approach Lights
 pak256_townhall
 Town Hall
 pak256_house_small
