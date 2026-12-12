@@ -90,17 +90,17 @@ class TitleShotTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             title_shot.title_shot(self.env, os.path.join(self.work, "a.png"), self.work, root=self.root)
 
-    def run_tool(self, shoot, left=False):
-        """ゲームの起動と撮影を差し替えて title_shot を流し、起動の代わりの物を返す。"""
+    def run_tool(self, shoot, left=False, front=None):
+        """ゲームの起動と撮影を差し替えて title_shot を流し、起動の代わりの物を返す。Popen の引数は self.popen に残る。"""
         proc = mock.Mock(pid=123)
         proc.poll.return_value = None
         self.out = os.path.join(self.tmp.name, "a.png")
-        with mock.patch.object(title_shot.subprocess, "Popen", return_value=proc), \
+        with mock.patch.object(title_shot.subprocess, "Popen", return_value=proc) as self.popen, \
                 mock.patch.object(title_shot.game, "JobObject"), \
                 mock.patch.object(title_shot.game, "alive", return_value=left), \
                 mock.patch.object(title_shot, "shoot", side_effect=shoot), \
                 contextlib.redirect_stdout(io.StringIO()):
-            title_shot.title_shot(self.env, self.out, self.work, root=self.root)
+            title_shot.title_shot(self.env, self.out, self.work, root=self.root, front=front)
         return proc
 
     def write_out(self, proc, capture, log_path, out, wait):
@@ -110,6 +110,51 @@ class TitleShotTest(unittest.TestCase):
         self.run_tool(self.write_out).kill.assert_called_once()
         self.assertTrue(os.path.isfile(self.out))
         self.assertFalse(os.path.exists(self.work))
+
+    @unittest.skipUnless(os.name == "nt", "STARTUPINFO は Windows だけ")
+    def test_launches_minimized_without_activating(self):
+        with mock.patch.dict(os.environ, {game.FRONT_ENV: ""}):
+            self.run_tool(self.write_out)
+        self.assertEqual(self.popen.call_args.kwargs["startupinfo"].wShowWindow, game.SW_SHOWMINNOACTIVE)
+
+    def test_front_argument_and_environment_launch_as_before(self):
+        self.run_tool(self.write_out, front=True)
+        self.assertIsNone(self.popen.call_args.kwargs["startupinfo"])
+        with mock.patch.dict(os.environ, {game.FRONT_ENV: "1"}):
+            self.run_tool(self.write_out)
+        self.assertIsNone(self.popen.call_args.kwargs["startupinfo"])
+
+    def test_restore_goes_behind_without_activating(self):
+        user32 = mock.Mock()
+        title_shot.restore_behind(user32, 7)
+        bottom = mock.call.SetWindowPos(7, 1, 0, 0, 0, 0, 0x13)  # HWND_BOTTOM、大きさ・位置・最前面を変えない
+        self.assertEqual(user32.mock_calls, [bottom, mock.call.ShowWindow(7, 4), bottom])  # 4 は SW_SHOWNOACTIVATE
+
+    def test_restores_only_minimized_windows_and_waits(self):
+        user32 = mock.Mock()
+        user32.IsIconic.side_effect = lambda hwnd: hwnd == 7
+        waits = []
+        with mock.patch.object(title_shot, "restore_behind") as restore:
+            title_shot.restore_minimized(user32, [5, 7], sleep=waits.append)
+            restore.assert_called_once_with(user32, 7)
+            title_shot.restore_minimized(user32, [5], sleep=waits.append)
+            restore.assert_called_once()
+        self.assertEqual(waits, [title_shot.RESTORE_WAIT])
+
+    def test_front_is_passed_to_startup_info_on_any_os(self):
+        with mock.patch.object(title_shot.game, "startup_info", return_value=None) as info, \
+                mock.patch.dict(os.environ, {game.FRONT_ENV: ""}):
+            self.run_tool(self.write_out)
+            self.run_tool(self.write_out, front=True)
+        self.assertEqual([c.args for c in info.call_args_list], [(False,), (True,)])
+
+    def test_command_line_front(self):
+        for argv, front in (([], None), (["--front"], True)):
+            with mock.patch.object(sys, "argv", ["title_shot.py", "--env", "e", "--out", "o.png", *argv]), \
+                    mock.patch.object(title_shot, "title_shot") as run, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                title_shot.main()
+            self.assertIs(run.call_args.kwargs["front"], front, argv)
 
     def test_old_output_is_not_taken_for_success(self):
         put(os.path.join(self.tmp.name, "a.png"), "old")
