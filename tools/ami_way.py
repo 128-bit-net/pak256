@@ -93,8 +93,8 @@ def load_spec(path):
                 "crossing", "canal_crossing"):
         # 路面の色と汚れ（ami_way_blender.road_weathering・track_weathering・tram_weathering。道路・線路・路面軌道でキーが違う。#340）
         optional.add("weathering")
-    if kind == "track":
-        optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506）
+    if kind in ("track", "elevated"):
+        optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -228,7 +228,8 @@ def write_dat(ami, env, name, path):
             text = ami_way_hooks.bridge_front(text.rstrip("\n")) + "\n"
         except ValueError as e:
             die(f"{name}: {e}")
-    if spec.get("kind") == "monorail_elevated" or spec.get("trim_ends"):
+    # 高架の線路の曲がりの絵は、AMI の dat が初めから斜めと別のコマ（5〜8 列）を指す
+    if spec.get("kind") == "monorail_elevated" or (spec.get("trim_ends") and spec.get("kind") == "track"):
         try:
             text = ami_way_hooks.corner_cells(text)
         except ValueError as e:
@@ -512,7 +513,7 @@ def render(ami, env, blender, name, found):
         if icons:
             icons(stage)
         if spec.get("trim_ends"):
-            ami_way_trim.trim_file(stage)
+            ami_way_trim.trim_file(stage, spec["kind"])
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える

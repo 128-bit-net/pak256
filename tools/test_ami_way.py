@@ -370,13 +370,16 @@ class TrimEndsTest(unittest.TestCase):
     def test_trim_ends_is_a_track_key(self):
         spec = {"kind": "track", "drop": 4, "base": "ami_x", "dat": KindTest.DAT}
         self.assertTrue(KindTest().load(dict(spec, trim_ends=True))["trim_ends"])
+        elevated = dict(spec, kind="elevated", pier={"base": "ami_x", "offset": 0}, pier_box=[1, 1], trim_ends=True)
+        self.assertTrue(KindTest().load(elevated)["trim_ends"])
         for bad in (dict(spec, trim_ends="yes"), dict(spec, kind="bridge", pier_box=[1, 1], trim_ends=True)):
             with self.assertRaises(SystemExit):
                 KindTest().load(bad)
 
-    def trimmed(self):
+    def trimmed(self, kind="track"):
         for name, path in ami_way.specs().items():
-            if ami_way.load_spec(path).get("trim_ends"):
+            spec = ami_way.load_spec(path)
+            if spec.get("trim_ends") and spec["kind"] == kind:
                 yield name, os.path.join(os.path.dirname(path), name)
 
     def test_dat_splits_corners_from_diagonals(self):
@@ -404,7 +407,7 @@ class TrimEndsTest(unittest.TestCase):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
-            ami_way_trim.trim(again)
+            ami_way_trim.trim(again)  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
 
             def pixel(row, col, x, y):
@@ -425,6 +428,32 @@ class TrimEndsTest(unittest.TestCase):
                             want = pixel(source[0] + season, source[1], x, y)
                             if want != ami_way_trim.CLEAR:
                                 self.assertEqual(pixel(3 + season, col, x, y), want, (name, season, col, x, y))
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_committed_elevated_sheet_has_clean_back_corners(self):
+        """高架の奥の角は、分岐器の絵も含めて直線か北西の曲がりの画素になっている（#527）。"""
+        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_rail_elev"])
+        for name, stem in self.trimmed("elevated"):
+            with Image.open(stem + ".png") as im:
+                sheet = im.convert("RGB")
+            again = sheet.copy()
+            ami_way_trim.trim_elevated(again)
+            self.assertEqual(again.tobytes(), sheet.tobytes(), name)
+
+            def pixel(row, col, x, y):
+                return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
+
+            # ((行, 列), 左端の x, 画素の元の (行, 列))。行は夏（雪は 8 行下）
+            for (row, col), x0, source in (((2, 5), 204, (0, 3)), ((2, 7), 304, (0, 2)), ((3, 5), 304, (0, 2)),
+                                           ((3, 8), 204, (0, 3)), ((3, 9), 204, (2, 6)), ((2, 14), 304, (2, 6)),
+                                           ((3, 14), 204, (2, 6)), ((2, 10), 304, (0, 2))):
+                for season in (0, 8):
+                    for y in ami_way_trim.SWITCH_BACK_ROWS if col >= 10 else ami_way_trim.ELEVATED_BACK_ROWS:
+                        for x in range(x0, x0 + 4):
+                            want = pixel(source[0] + season, source[1], x, y)
+                            got = pixel(row + season, col, x, y)
+                            if ami_way_trim.CLEAR not in (want, got):
+                                self.assertEqual(got, want, (name, row + season, col, x, y))
 
 
 class DatCallTest(unittest.TestCase):

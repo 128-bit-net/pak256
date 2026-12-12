@@ -1,11 +1,14 @@
-"""地上の線路の曲がり・T 字・十字の角から、道床のはみ出しを消す（pak256 #506）。MIT License。
+"""線路の曲がり・T 字・十字の角から、道床のはみ出しを消す（地上は pak256 #506、高架と分岐器の絵は #527）。MIT License。
 
 AMI の描き分けは曲がりと斜めが同じコマで、画面の縦向きの斜めの側面の先が、つながる直線の帯の外に点になって出る。
 - 曲がり: 斜めのコマ（2 行目の 0〜3 列）の写しから、つながる 2 辺のそれぞれで、直線の帯の外側（曲がる向きの反対）の画素を消し、
   曲がりのコマ（2 行目の 5〜8 列。dat の image[sw] などが指す。ami_way_hooks.corner_cells）に置く。diagonal[...] のコマは変えない。
-- T 字・十字（3 行目の 5〜9 列）: 直線と、上の曲がりを重ねた形の外の画素を消し、奥の角に重なる側面の色を置きかえる。
+- T 字・十字（3 行目の 5〜9 列と、分岐器が切り替わった時の絵の 2・3 行目の 10〜14 列）: 直線と、上の曲がりを重ねた形の外の画素を消し、
+  奥の角に重なる側面の色を置きかえる。
 - 斜めの線路が隣に来る辺では、その辺に続く斜めのコマ（辺ごとに 1 通り）に覆われない画素は消さない（消すと地面の色の切れ込みになる）。
-雪は 4 行下。辺の中点などの座標は AMI の 256 版のセル（512px、タイルの中心が (256, 253)）のもの。
+- 高架（trim_elevated）: 床があって画素を消せないので、奥の角の横 4px だけを直線（北西の曲がりがある分岐はその曲がり）のコマの画素に
+  置きかえる。手前の絵（欄干）は変えない（判断 377）。
+雪は地上が 4 行下、高架が 8 行下。辺の中点などの座標は AMI の 256 版のセル（512px、タイルの中心が (256, 253)）のもの。
 残るもの: 直線が画面の上側から斜めに入る最初の 1 升の点と、曲がりの下端で隣の直線の画素が作る点（判断 337）。
 """
 from PIL import Image
@@ -30,6 +33,16 @@ JUNCTION_NEIGHBOR = {"w": 2, "n": 0, "e": 1, "s": 1}  # T 字・十字の辺: �
 # 奥の角で側面の色が重なる所: (重なる曲がり, 左端の x, その辺の直線)。y は BACK_ROWS、幅は 4px
 BACK_CORNERS = (("sw", 204, "we"), ("ne", 304, "ns"))
 BACK_ROWS = range(210, 220)
+ELEVATED_SEASON_ROWS = (0, 8)  # 高架は手前の絵の行があるので、雪は 8 行下
+ELEVATED_BACK_ROWS = range(210, 226)  # 高架の側面の色の違いは y=224 まで出る
+# 分岐器の絵（10 列目から後）はレールを消した所があるので、直線のレール（y=218 から下）を写さない。角の点はそれより上
+SWITCH_COLUMN = 10
+SWITCH_BACK_ROWS = range(210, 218)
+
+
+def junction_cells(row, col):
+    """T 字・十字の形 1 つの絵のセル。(row, col) は分岐の絵で、ほかは分岐器が切り替わった時の 2 枚（dat の image[nse1]・[nse2] など）。"""
+    return ((row, col), (2, col + 5), (3, col + 5))
 
 
 def _side(line, x, y):
@@ -76,29 +89,53 @@ def trim(sheet):
             _keep_joins(px, diagonals[diag_col], {edge: reverse_col for edge in name}, diagonals)
             sheet.paste(cell, (corner_col * CELL, (2 + season) * CELL))
             corners[name] = px
-        for name, ((row, col), straight, turns) in JUNCTIONS.items():
-            cell = _cell(sheet, row + season, col)
-            orig = cell.copy().load()
-            px = cell.load()
+        for name, (first, straight, turns) in JUNCTIONS.items():
             masks = [lines[k] for k in straight] + [corners[k] for k in turns]
-            for y in range(CELL):
-                for x in range(CELL):
-                    if px[x, y] != CLEAR and all(m[x, y] == CLEAR for m in masks):
-                        px[x, y] = CLEAR
+            for row, col in junction_cells(*first):
+                cell = _cell(sheet, row + season, col)
+                orig = cell.copy().load()
+                px = cell.load()
+                for y in range(CELL):
+                    for x in range(CELL):
+                        if px[x, y] != CLEAR and all(m[x, y] == CLEAR for m in masks):
+                            px[x, y] = CLEAR
+                for piece, x0, line in BACK_CORNERS:
+                    if piece not in turns:
+                        continue
+                    # 上に重ならないコマ（北西の曲がりがあればそれ、無ければ直線）の画素にする
+                    source = corners["nw"] if "nw" in turns else lines[line]
+                    for y in SWITCH_BACK_ROWS if col >= SWITCH_COLUMN else BACK_ROWS:
+                        for x in range(x0, x0 + 4):
+                            px[x, y] = source[x, y]
+                _keep_joins(px, orig, {edge: JUNCTION_NEIGHBOR[edge] for edge in name}, diagonals)
+                sheet.paste(cell, (col * CELL, (row + season) * CELL))
+
+
+def trim_elevated(sheet):
+    """RGB の高架の線路のシートの、奥の絵の奥の角を書き換える。透明の画素はどちらの側も変えない。"""
+    nw_col = CORNERS["nw"][1]
+    targets = [((2, CORNERS[piece][1]), (piece,)) for piece, _, _ in BACK_CORNERS]
+    targets += [(cell, turns) for first, _, turns in JUNCTIONS.values() for cell in junction_cells(*first)]
+    for season in ELEVATED_SEASON_ROWS:
+        nw = _cell(sheet, 2 + season, nw_col).load()
+        lines = {name: _cell(sheet, row + season, col).load() for name, (row, col) in LINE_CELL.items()}
+        for (row, col), turns in targets:
+            cell = _cell(sheet, row + season, col)
+            px = cell.load()
             for piece, x0, line in BACK_CORNERS:
                 if piece not in turns:
                     continue
-                # 上に重ならないコマ（北西の曲がりがあればそれ、無ければ直線）の画素にする
-                source = corners["nw"] if "nw" in turns else lines[line]
-                for y in BACK_ROWS:
+                source = nw if "nw" in turns else lines[line]
+                for y in SWITCH_BACK_ROWS if col >= SWITCH_COLUMN else ELEVATED_BACK_ROWS:
                     for x in range(x0, x0 + 4):
-                        px[x, y] = source[x, y]
-            _keep_joins(px, orig, {edge: JUNCTION_NEIGHBOR[edge] for edge in name}, diagonals)
+                        if px[x, y] != CLEAR and source[x, y] != CLEAR:
+                            px[x, y] = source[x, y]
             sheet.paste(cell, (col * CELL, (row + season) * CELL))
 
 
-def trim_file(path):
+def trim_file(path, kind):
+    """path の線路のシートを書き換える。kind は way.json の track か elevated。"""
     with Image.open(path) as im:
         sheet = im.convert("RGB")
-    trim(sheet)
+    (trim_elevated if kind == "elevated" else trim)(sheet)
     sheet.save(path)
