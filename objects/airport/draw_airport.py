@@ -197,8 +197,13 @@ def way_table(key):
 
 # 向きごとの、誘導路がつながる側
 SIDES = ["s", "e", "n", "w"]
-# 止まった飛行機の機首（車両の基準点）の位置。つながる辺からの距離（タイル）。車両は出口の辺の約 1.6 単位手前で止まる（docs/vehicles.md）
-STOP_AT = 0.90
+# 止まった飛行機の基準点（胴の真ん中。#560）の位置。つながる辺からの距離（タイル）。
+# 本体は、北・西へ向かう機体（南・東につながる駅）は升の真ん中で、南・東へ向かう機体（北・西につながる駅）は出口の辺で止める
+# （vehicle_t::hop。ゲームで 0.50 と 0.98 を測った）。行き止まりの駅では向かう向きが駅の向きで決まるので、向きごとに別の位置に描く。
+# 南・東へ向かう機体は、機首が約 0.33 升、行き止まりの先へ出る（判断 407）。線は出口の辺の手前 0.97 に描く
+STOP_AT = {"s": 0.50, "e": 0.50, "n": 0.97, "w": 0.97}
+# 格納庫の床の線。建物の下に隠れる位置（停止線の位置を変えても、格納庫の絵は変えない。#560）
+HANGAR_LINE = 0.90
 APRON = (162, 160, 154)
 WALL = (190, 184, 170)
 ROOF = (60, 96, 140)
@@ -218,8 +223,9 @@ def box(cv, side, a0, a1, c0, c1, z0, z1, wall, roof):
     db.flat_box(cv, min(p[0], q[0]), max(p[0], q[0]), min(p[1], q[1]), max(p[1], q[1]), z0, z1, wall, roof)
 
 
-def apron_cell(side):
-    """駐機場の地面: 舗装と、つながる辺から機首の止まる所までの黄色い線。"""
+def apron_cell(side, stop=None):
+    """駐機場の地面: 舗装と、つながる辺から基準点（胴の真ん中）の止まる所までの黄色い線。stop は線の位置（既定は STOP_AT）。"""
+    stop = STOP_AT[side] if stop is None else stop
 
     def colour(u, v):
         along = {"s": 1 - v, "n": v, "e": 1 - u, "w": u}[side]
@@ -228,10 +234,10 @@ def apron_cell(side):
             along_edge = along < 0.02 and 0.30 <= across <= 0.70
             if not along_edge:
                 return None
-        if abs(across - 0.5) < 0.016 and along < STOP_AT:
+        if abs(across - 0.5) < 0.016 and along < stop:
             return YELLOW
-        if STOP_AT - 0.02 <= along < STOP_AT + 0.02 and 0.30 <= across <= 0.70:
-            return YELLOW  # 停止の線（飛行機の機首が止まる所）
+        if stop - 0.02 <= along < stop + 0.02 and 0.30 <= across <= 0.70:
+            return YELLOW  # 停止の線（飛行機の胴の真ん中が止まる所）
         return APRON
 
     return ground_cell(colour)
@@ -240,7 +246,7 @@ def apron_cell(side):
 def terminal(cv, side):
     """脇の奥の辺（誘導路が南北なら西、東西なら北）に沿った細長いターミナル。
 
-    手前の辺に置くと飛行機を隠し、行き止まりの端に置くと止まった機首と重なるので、脇に置く。
+    手前の辺に置くと飛行機を隠し、行き止まりの端に置くと止まった機体と重なるので、脇に置く。
     """
     edge = {"s": "w", "n": "w", "e": "n", "w": "n"}[side]
     tu, tv = (lambda a, c: (c, a)), (lambda a, c: (a, c))
@@ -305,7 +311,7 @@ def hangar_cells(layout):
     side = SIDES[layout]
     cv = db.Canvas()
     hangar(cv, side)
-    return apron_cell(side), cv.finish()
+    return apron_cell(side, HANGAR_LINE), cv.finish()
 
 
 BUILDINGS = {

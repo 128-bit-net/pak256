@@ -96,13 +96,16 @@ class AirportTest(unittest.TestCase):
                     self.assertEqual(painted, bool(ribi & bit), (key, ribi, bit))
 
     def test_stop_line_is_at_the_far_end(self):
-        """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT の所にある。"""
+        """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT[向き] の所にある。
+
+        北・西へ向かう機体（南・東につながる駅）は升の真ん中、南・東へ向かう機体は出口の辺（本体の止まる所。#560）。"""
+        self.assertEqual(airport.STOP_AT, {"s": 0.50, "e": 0.50, "n": 0.97, "w": 0.97})
         with Image.open(os.path.join(OBJ, "airport", "air_stop", "air_stop.png")) as im:
             px = im.convert("RGB").load()
         for layout, side in enumerate(airport.SIDES):
             found = []
             for across in (0.38, 0.62):
-                u, v = airport.from_open(side, airport.STOP_AT, across)
+                u, v = airport.from_open(side, airport.STOP_AT[side], across)
                 found.append(px[layout * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)])
             self.assertIn(airport.YELLOW, found, side)  # 片側はターミナルに隠れてもよい
 
@@ -115,6 +118,12 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
             with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
                 self.assertEqual(im.size, (256 * 4, 256 * 3))
+
+    def test_art_is_what_the_script_draws_for_buildings(self):
+        """駅と格納庫の PNG が、今のスクリプトの絵と画素まで同じ（格納庫の絵は停止線の位置を変えても変えない。#560）。"""
+        for key in airport.BUILDINGS:
+            with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), airport.building_sheet(key).convert("RGB").tobytes(), key)
 
     def test_hangar_building_is_in_front(self):
         """格納庫の後ろの絵は地面だけで、建物は前の絵（#529）。"""
@@ -174,6 +183,13 @@ class AirlinerTest(unittest.TestCase):
         span = self.spec["real_span_m"] * px_per_m
         self.assertAlmostEqual(width("sw"), length, delta=length * 0.08)
         self.assertAlmostEqual(width("se"), span, delta=span * 0.08)
+
+    def test_reference_is_mid_fuselage(self):
+        """基準点（セルの x 256）が、横向き（sw・ne）で胴の前後の真ん中に来る（#560。se・nw は画面の x が前後で動かないので、この見方では測れない）。"""
+        for direction in ("sw", "ne"):
+            i = V.DIRECTIONS.index(direction)
+            box = self.img.crop((i * 512, 0, (i + 1) * 512, 512)).getbbox()
+            self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
 
     def test_no_special_colors_and_binary_alpha(self):
         for r, g, b, a in self.img.get_flattened_data():
