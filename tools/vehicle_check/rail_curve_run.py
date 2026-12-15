@@ -3,7 +3,7 @@
 用意したゲームの作業フォルダで本体を起動し、rail_curve.nut でコの字の線路（東の 2 つの角と、北の辺の丘）・駅・車庫・編成を置く。
 編成が曲がり・坂のタイルの近くに来たときに、編成の先頭のタイルを真ん中にして撮る。
 
-    python -X utf8 tools/vehicle_check/rail_curve_run.py --env <検証環境> --save flat_512_left_v64 --out <撮った絵の場所> --port 47880
+    python -X utf8 tools/vehicle_check/rail_curve_run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> --port 47880
 
 ゲームの用意・起動・閉じ方は tools/game.py（docs/game-check.md）。pak は build/pak/ の物（先に tools/build.py）。--pak で別のフォルダの pak を使える。
 """

@@ -66,6 +66,10 @@ class TimelineTest(unittest.TestCase):
     def test_sets_only_the_timeline_byte(self):
         self.assertEqual(balance_run.with_timeline(self.DATA), b"head\x00\x02\x00\x00\x01\x01\x8a\x07tail")
 
+    def test_accepts_a_1024_map(self):
+        data = self.DATA.replace(b"\x00\x02\x00\x00", b"\x00\x04\x00\x00")
+        self.assertEqual(balance_run.with_timeline(data), b"head\x00\x04\x00\x00\x01\x01\x8a\x07tail")
+
     def test_patched_prepare_rewrites_only_the_work_copy_gzip(self):
         with tempfile.TemporaryDirectory() as work:
             os.mkdir(os.path.join(work, "save"))

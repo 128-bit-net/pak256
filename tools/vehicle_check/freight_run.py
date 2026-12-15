@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
 import convoy_stats  # noqa: E402
 
-SAVE = "flat_512_left_v64"
+SAVE = "flat_1024_left_3"
 LOCO, MAIL, COAL, LOG = "pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon"
 TRAILER = "pak256_railcar_trailer"
 WAY = "pak256_rail"

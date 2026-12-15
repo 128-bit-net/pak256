@@ -5,7 +5,7 @@
 
     python -X utf8 tools/vehicle_check/wood_run.py --env <検証環境> --port 47940 --out <撮った絵の場所> [--wait-full] [--table-production]
 
-- 8 方向と曲がりの絵（記録の course）は run.py で撮る: run.py --save flat_512_left_v64 --drive right --vehicle pak256_log_truck
+- 8 方向と曲がりの絵（記録の course）は run.py で撮る: run.py --save flat_1024_left_3 --drive right --vehicle pak256_log_truck
   （pak256_furniture_truck）--way pak256_road_city（--env・--out・--port も要る）。
 - --wait-full は、荷役所で満載を待たせる（#248 で後ろの車両の道がふさがった。それが今の車両で起きるかを見る）。
 - --table-production は、産業の生産量を固定せず、表（objects/industry/wood_chain/*.yaml）の値のまま動かす。
@@ -27,7 +27,7 @@ from game import Game, add_drive_arguments, add_pak_argument, game_options  # no
 import convoy_stats  # noqa: E402
 import run as vc  # noqa: E402  tools/vehicle_check/run.py（切り抜き）
 
-SAVE = "flat_512_left_v64"
+SAVE = "flat_1024_left_3"
 LOG, FURN = "pak256_log_truck", "pak256_furniture_truck"
 OY = 120
 LAYOUTS = ("spur", "through")
@@ -247,7 +247,7 @@ def main(argv=None):
     ap.add_argument("--table-production", action="store_true")
     ap.add_argument("--minutes", type=int, default=12, help="走らせる実時間の分の上限（速さ 16。家具店に着いた後 90 秒で切り上げる）")
     ap.add_argument("--watch", type=int, default=150, help="最後に、速さ 1 で撮る実時間の秒")
-    ap.add_argument("--ox", type=int, default=100, help="区画の西の端（256 以上は雪の気候）")
+    ap.add_argument("--ox", type=int, default=100, help="区画の西の端（z=0 の温帯に置くので 507 まで。512 以上は高さ 8 の降雪の台地で、この道具は置けない）")
     ap.add_argument("--tag", default="summer", help="画像の名前の先頭")
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     add_pak_argument(ap)

@@ -3,7 +3,7 @@
 本体を起動し、monorail.nut で地上・高架・トンネル・曲がりの 4 本の線と編成を置く。地上の駅に停まった編成、高架の編成、
 トンネルの口、南北の駅・角・斜め、ツールバーを撮り、早送りの後で、編成ごとの運んだ数と収支、財務の窓を出す。
 
-    python -X utf8 tools/vehicle_check/monorail_run.py --env <検証環境> --save flat_512_left_v64 --out <撮った絵の場所> --port 47900
+    python -X utf8 tools/vehicle_check/monorail_run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> --port 47900
 
 ゲームの用意・起動・閉じ方は tools/game.py（docs/game-check.md）。pak は build/pak/ の物（先に tools/build.py）。--pak で別のフォルダの pak を使える。
 ツールバーを押す位置は 1600x900 の画面（左から 10 番目）。

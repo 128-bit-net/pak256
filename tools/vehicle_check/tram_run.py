@@ -3,7 +3,7 @@
 用意したゲームの作業フォルダで本体を起動し、tram.nut で道路の上の軌道・専用の軌道・停留所・車庫・街と 1 編成を置く。
 編成が角・停留所に来たときと、一定の時間が過ぎた後の財務の窓を撮る。
 
-    python -X utf8 tools/vehicle_check/tram_run.py --env <検証環境> --save flat_512_left_v64 --out <撮った絵の場所> --port 47880 [--cars 2]
+    python -X utf8 tools/vehicle_check/tram_run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> --port 47880 [--cars 2]
 
 ゲームの用意・起動・閉じ方は tools/game.py（docs/game-check.md）。pak は build/pak/ の物（先に tools/build.py）。--pak で別のフォルダの pak を使える。
 """
