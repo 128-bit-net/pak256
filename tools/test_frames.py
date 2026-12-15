@@ -17,7 +17,7 @@ CELL = 256
 HALF = CELL // 2
 ORANGE = (255, 128, 0, 255)
 GRID = (36, 36, 40, 255)
-NUMBER_COLUMNS = (96, 160)  # GeneralTools の番号の文字が入る列
+NUMBER_COLUMNS = (86, 171)  # GeneralTools の中身の印（縁取りつき）が入る列
 
 
 def cell(path, index, cols):
@@ -103,7 +103,7 @@ class CursorFrameTest(unittest.TestCase):
             self.assertEqual(got, [y + dy for y in edge])
             for start in (0, HALF):
                 self.assertEqual(stair_problems(got, start), [])
-        # 枠の色は上下の端から width 行ずつだけ（角の細い列は菱形の高さまで）。中央の列は番号の文字があるので、埋まっていることだけ見る
+        # 枠の色は上下の端から width 行ずつだけ（角の細い列は菱形の高さまで）。中央の列は中身の印があるので、埋まっていることだけ見る
         for x in range(CELL):
             n = min(width, bottom[x] - top[x] + 1)
             want = set(range(top[x] + dy, top[x] + dy + n)) | set(range(bottom[x] + dy - n + 1, bottom[x] + dy + 1))
@@ -120,10 +120,24 @@ class CursorFrameTest(unittest.TestCase):
             with self.subTest(index=i):
                 self.check(cell(os.path.join(GUI, "cursor_general.png"), i, 8), (255, 230, 0, 255), 6, -16)
 
-    def test_builder_and_marked(self):
-        for name, color in (("cursor_builder", (255, 160, 0, 255)), ("cursor_marked", (230, 40, 40, 255))):
-            with self.subTest(name=name):
-                self.check(cell(os.path.join(GUI, name + ".png"), 0, 10), color, 8, 0)
+    def test_marked(self):
+        self.check(cell(os.path.join(GUI, "cursor_marked.png"), 0, 10), (230, 40, 40, 255), 8, 0)
+
+    def test_builder(self):
+        """Builder は細い枠（2 行）と、4 隅の太いかぎ（14 行まで）。橙の外の端は地面の縁のままで、濃い縁取りだけが外へ少し出る（#552）。"""
+        img = cell(os.path.join(GUI, "cursor_builder.png"), 0, 10)
+        top, bottom = ground_edges(0, 0, 0, 0)
+        rows = column_rows(img, (255, 160, 0, 255))
+        thick = 0
+        for x, (orange, drawn) in enumerate(zip(rows, column_rows(img, None))):
+            def band(width):
+                n = min(width, bottom[x] - top[x] + 1)
+                return set(range(top[x], top[x] + n)) | set(range(bottom[x] - n + 1, bottom[x] + 1))
+            self.assertLessEqual(band(2), set(orange), x)
+            self.assertLessEqual(set(orange), band(14), x)
+            self.assertTrue(top[x] - 6 <= drawn[0] and drawn[-1] <= bottom[x] + 6, x)
+            thick += len(orange) > 4
+        self.assertGreater(thick, 60, "4 隅のかぎが無い")
 
 
 class CheckerSelfTest(unittest.TestCase):

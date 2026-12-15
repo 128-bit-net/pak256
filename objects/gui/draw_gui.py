@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground as dg  # noqa: E402  タイルの形（column_span など）を借りる
 
 sys.path.insert(0, HERE)
+import gui_art  # noqa: E402  記号・カーソルの中身・地面の模様
 import gui_icons  # noqa: E402  ツールバーのアイコンの絵
 import logo as logo_art  # noqa: E402  起動のロゴ（BigLogo・Logo）
 
@@ -36,6 +37,8 @@ ICON = 128          # アイコンの元の絵
 TILE = 256
 # 本体は GeneralTools のカーソルを Z_PLAN（4/64 タイル = 16px）下げて描く。タイルの強調表示に重なるよう、絵を 16px 上に描く
 CURSOR_DY = -16
+PLAYER_PRIMARY = (96, 132, 167)     # 本体がプレイヤーの色に塗り替える色（色の設定の印だけで使う）
+PLAYER_SECONDARY = (180, 157, 7)
 
 TYPE_STYLE = {      # 種類: (表示の記号, 色)
     "general": ("G", (46, 125, 110)),
@@ -46,16 +49,19 @@ TYPE_STYLE = {      # 種類: (表示の記号, 色)
 MENU_NAME = {"general": "GeneralTools", "simple": "SimpleTools", "dialog": "DialogeTools", "bar": "BarTools"}
 
 
-def font(size):
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
-
-
 def special_safe(c):
     """makeobj の特別な色を避ける（draw_ground の rgba と同じ決まり）。"""
     return dg.rgba(*c)
+
+
+def safe(im):
+    """絵のある画素の特別な色をずらす。"""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if px[x, y][3]:
+                px[x, y] = special_safe(px[x, y])
+    return im
 
 
 class Sheet:
@@ -133,14 +139,7 @@ def used_icons():
 
 def tool_icon(kind, n):
     """道具の絵（gui_icons.py。番号だけの絵は作らない）。makeobj の特別な色は避ける。"""
-    im = gui_icons.draw_icon(kind, n)
-    px = im.load()
-    for y in range(ICON):
-        for x in range(ICON):
-            r, g, b, a = px[x, y]
-            if a:
-                px[x, y] = special_safe((r, g, b, a))
-    return im
+    return safe(gui_icons.draw_icon(kind, n))
 
 
 def build_menu(outdir, used):
@@ -180,9 +179,15 @@ def outline_diamond(color, width=6, fill=None, dy=0):
 
 def cursor_image(n, color=(255, 230, 0, 255)):
     im = outline_diamond(color, dy=CURSOR_DY)
-    d = ImageDraw.Draw(im)
-    d.text((128, 192 + CURSOR_DY), str(n), font=font(48), fill=special_safe(color), anchor="mm")
-    return im
+    im.alpha_composite(gui_art.cursor_symbol(n, (128, 192 + CURSOR_DY)))
+    return safe(im)
+
+
+def builder_image(color=(255, 160, 0, 255)):
+    """Builder: 薄い塗りと細い枠に、4 隅の太いかぎ。"""
+    im = outline_diamond(color, 2, (*color[:3], 60))
+    im.alpha_composite(gui_art.corner_marks(outline_diamond(color, 14), outline_diamond(color, 2)))
+    return safe(im)
 
 
 def build_cursors(outdir, count):
@@ -192,38 +197,44 @@ def build_cursors(outdir, count):
     sheet.save(outdir)
     write_dat(outdir, "cursor_general.dat", "cursor", "GeneralTools",
               image_lines(sheet, {i: True for i in range(count)}, False), TILE,
-              "道具のカーソル。タイルの菱形の輪郭に番号。番号は menuconf.tab の general_tool の 2 つめ")
+              "道具のカーソル。タイルの菱形の輪郭に道具の印。番号は menuconf.tab の general_tool の 2 つめ")
 
-    # Builder: 建てるときの印（太い橙の菱形）。Marked: 印を付けた所（赤の菱形）
-    for fname, name, color, fill in (
-        ("cursor_builder", "Builder", (255, 160, 0, 255), (255, 160, 0, 60)),
-        ("cursor_marked", "Marked", (230, 40, 40, 255), (230, 40, 40, 50)),
+    # Builder: 道などを引く 1 点目の印（橙の 4 隅のかぎ）。Marked: 印を付けた所（赤の菱形）
+    for fname, name, image in (
+        ("cursor_builder", "Builder", builder_image()),
+        ("cursor_marked", "Marked", outline_diamond((230, 40, 40, 255), 8, (230, 40, 40, 50))),
     ):
         s = Sheet(fname, 1, TILE)
-        s.put(0, outline_diamond(color, 8, fill))
+        s.put(0, image)
         s.save(outdir)
         write_dat(outdir, fname + ".dat", "cursor", name, image_lines(s, {0: True}, False), TILE)
 
 
-def stripes_diamond(c1, c2, period=40):
-    spans = dg.column_span(0, 0, 0, 0)
-    pix = [(0, 0, 0, 0)] * (TILE * TILE)
-    for y in range(128, TILE):
-        for x in range(TILE):
-            if dg.covered(spans, x, y):
-                k = ((x + 2 * y) // period) % 2
-                pix[y * TILE + x] = special_safe((*(c1 if k else c2), 255))
-    return dg.from_pixels(pix)
+# 番号ごとの地面の色（0 は建てた直後の土）
+CONSTRUCTION_COLORS = [(150, 112, 72), (170, 140, 180), (128, 160, 100), (180, 178, 170), (140, 138, 140),
+                       (176, 128, 116), (140, 116, 92), (128, 164, 108), (112, 136, 170), (172, 148, 100)]
+
+
+def flat_ground(base, line, seed, amp):
+    return gui_art.noise(paved_tile((0, 0, 0, 0), base, line), seed, amp)
+
+
+def construction_image(i):
+    base = CONSTRUCTION_COLORS[i]
+    im = flat_ground(base, tuple(v - 30 for v in base), 10 + i, 8 if i else 14)
+    if i == 0:
+        im.alpha_composite(gui_art.site_overlay())
+    else:
+        im.alpha_composite(gui_art.grid_overlay(tuple(v - 16 for v in base)))
+    return safe(im)
 
 
 def build_construction(outdir):
     # 0 建てた直後の地面・1〜5 建物をすべて隠したときの地面（1 観光地(街)・2 観光地(田舎)・3 記念物・4 産業・5 役場）・
     # 6 本体が使う場面は見つかっていない・7〜9 街の建物を隠したときの地面（7 住宅・8 商業・9 工業）
-    tints = [(200, 150, 40), (170, 120, 200), (120, 170, 90), (190, 190, 190), (150, 150, 160),
-             (200, 90, 90), (140, 110, 80), (80, 170, 80), (80, 130, 200), (190, 150, 60)]
     sheet = Sheet("construction", 10, TILE, cols=5)
-    for i, t in enumerate(tints):
-        sheet.put(i, stripes_diamond(t, (60, 60, 60)))
+    for i in range(10):
+        sheet.put(i, construction_image(i))
     sheet.save(outdir)
     write_dat(outdir, "construction.dat", "misc", "Construction",
               image_lines(sheet, {i: True for i in range(10)}, False), TILE,
@@ -251,6 +262,13 @@ def paved_tile(corners, base, line):
     return dg.from_pixels(pix)
 
 
+def patterned_tile(corners, base, line, overlay):
+    """paved_tile に、平らな面の模様 overlay を坂の面へ移して重ねる。"""
+    if any(corners):
+        overlay = gui_art.on_slope(overlay, dg.column_span(0, 0, 0, 0), dg.column_span(*corners))
+    return safe(gui_art.clip_over(paved_tile(corners, base, line), overlay))
+
+
 def imageid_corners(i):
     """本体の imageid（単段は slopetable の値 0〜14、複段は slopetable + 12 で 15〜26）の坂の 4 隅。"""
     if i < 15:
@@ -268,9 +286,9 @@ def build_sidewalk(outdir):
     images = {}
     for k, imageid in enumerate(WAY_IMAGEIDS):
         corners = imageid_corners(imageid)
-        for row, (base, line) in enumerate((((150, 150, 150), (110, 110, 110)), ((216, 224, 238), (190, 202, 224)))):
+        for row, (base, line) in enumerate((((164, 160, 152), (130, 126, 118)), ((212, 220, 236), (178, 186, 202)))):
             n = row * len(WAY_IMAGEIDS) + k
-            sheet.put(n, paved_tile(corners, base, line))
+            sheet.put(n, patterned_tile(corners, base, line, gui_art.paving_overlay(line)))
             images[imageid + row] = sheet.ref(n)
     sheet.save(outdir)
     lines = [f"Image[{i}]={images.get(i, '-')}" for i in range(27)]
@@ -282,7 +300,7 @@ def build_ground_like(outdir, fname, name, base, line, note):
     """TunnelTexture。本体は坂の imageid の絵だけを引く（tunnelboden.cc）。雪の絵は無い。"""
     sheet = Sheet(fname, 27, TILE, cols=9)
     for i in range(27):
-        sheet.put(i, paved_tile(imageid_corners(i), base, line))
+        sheet.put(i, patterned_tile(imageid_corners(i), base, line, gui_art.rock_overlay()))
     sheet.save(outdir)
     write_dat(outdir, fname + ".dat", "misc", name, image_lines(sheet, {i: True for i in range(27)}, False), TILE, note)
 
@@ -327,95 +345,43 @@ def build_ribi_arrow(outdir):
 
 def build_power(outdir):
     # 本体は動作中の絵を番号 1 で引く（leitung2.cc）。0 = 止まっている（くすんだ色）、1 = 動いている
-    for fname, name, col, label in (("power_source", "PowerSource", (255, 200, 0), "+"),
-                                    ("power_dest", "PowerDest", (90, 200, 255), "-")):
+    for fname, name, source in (("power_source", "PowerSource", True), ("power_dest", "PowerDest", False)):
         s = Sheet(fname, 2, TILE, cols=2)
         for frame in (0, 1):
-            im = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
-            d = ImageDraw.Draw(im)
-            c = col if frame else tuple(v // 2 for v in col)
-            d.ellipse((98, 172, 158, 212), fill=special_safe((*c, 255)), outline=special_safe((20, 20, 20, 255)), width=4)
-            d.text((128, 192), label, font=font(36), fill=special_safe((20, 20, 20, 255)), anchor="mm")
-            s.put(frame, im)
+            s.put(frame, safe(gui_art.power_mark(frame, source)))
         s.save(outdir)
         write_dat(outdir, fname + ".dat", "misc", name, image_lines(s, {0: True, 1: True}, False), TILE,
                   "発電所と使う側の印（送電網の表示）。0 止まっている・1 動いている")
 
 
-# ---------------------------------------------------------------- 記号（小さな絵）
-
-def glyph(kind, size):
-    """size px の記号。縁まで描く（makeobj が透明な縁を切るので、位置がずれないように）。"""
-    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = lambda *a: special_safe((*a, 255))
-    s = size - 1
-    if kind == "person":
-        d.rectangle((0, 0, s, s), fill=c(230, 230, 230))
-        d.ellipse((s * .3, 0, s * .7, s * .4), fill=c(60, 90, 160))
-        d.rectangle((s * .15, s * .45, s * .85, s), fill=c(60, 90, 160))
-    elif kind == "mail":
-        d.rectangle((0, 0, s, s), fill=c(250, 240, 200))
-        d.rectangle((0, 0, s, s), outline=c(170, 60, 50), width=max(1, size // 10))
-        d.line((0, 0, s / 2, s * .6, s, 0), fill=c(170, 60, 50), width=max(1, size // 10))
-    elif kind == "goods":
-        d.rectangle((0, 0, s, s), fill=c(190, 140, 80))
-        d.rectangle((0, 0, s, s), outline=c(110, 80, 40), width=max(1, size // 10))
-        d.line((s / 2, 0, s / 2, s), fill=c(110, 80, 40), width=max(1, size // 10))
-    elif kind == "bolt":
-        d.rectangle((0, 0, s, s), fill=c(40, 40, 40))
-        d.polygon([(s * .6, 0), (s * .15, s * .55), (s * .5, s * .55), (s * .35, s), (s * .85, s * .4), (s * .5, s * .4)], fill=c(255, 220, 0))
-    elif kind == "town":
-        d.rectangle((0, 0, s, s), fill=c(200, 200, 210))
-        d.polygon([(0, s * .5), (s / 2, 0), (s, s * .5)], fill=c(160, 60, 50))
-        d.rectangle((s * .15, s * .5, s * .85, s), fill=c(230, 220, 190))
-    elif kind == "stop":
-        d.rectangle((0, 0, s, s), fill=c(250, 250, 250))
-        d.rectangle((0, 0, s, s), outline=c(30, 90, 170), width=max(1, size // 8))
-        d.text((s / 2, s / 2), "H", font=font(max(8, size * 3 // 4)), fill=c(30, 90, 170), anchor="mm")
-    elif kind == "color":
-        d.rectangle((0, 0, s, s), fill=c(30, 30, 30))
-        d.ellipse((2, 2, s - 2, s - 2), fill=special_safe((128, 128, 128, 255)), outline=c(240, 240, 240))
-    elif kind == "flag":
-        d.rectangle((0, 0, s, s * .5), fill=c(240, 240, 240))
-        d.rectangle((0, s * .5, s, s), fill=c(200, 40, 40))
-    elif kind == "news":
-        d.rectangle((0, 0, s, s), fill=c(240, 235, 200))
-        d.rectangle((0, 0, s, s), outline=c(80, 80, 80), width=max(2, size // 16))
-        for k in range(4):
-            y = s * (.25 + .17 * k)
-            d.line((s * .15, y, s * .85, y), fill=c(80, 80, 80), width=max(1, size // 20))
-    elif kind == "world":
-        d.rectangle((0, 0, s, s), fill=c(20, 40, 90))
-        d.ellipse((2, 2, s - 2, s - 2), fill=c(60, 130, 200))
-        d.ellipse((s * .25, s * .25, s * .6, s * .65), fill=c(80, 160, 80))
-    elif kind == "newyear":
-        d.rectangle((0, 0, s, s), fill=c(30, 30, 80))
-        d.text((s / 2, s / 2), "+1", font=font(max(8, size // 2)), fill=c(255, 220, 0), anchor="mm")
-    return im
-
-
-SEASON_COLORS = [(90, 190, 70), (200, 120, 40), (235, 240, 250), (160, 220, 110)]   # 夏・秋・冬・春（本体の season の 0〜3。夏が 0）
-
+# ---------------------------------------------------------------- 記号（小さな絵。絵は gui_art.py）
 
 def build_symbols(outdir):
-    def single(fname, name, im, size, note=""):
-        s = Sheet(fname, 1, size)
+    def single(fname, name, im, note=""):
+        s = Sheet(fname, 1, im.width)
         s.put(0, im)
         s.save(outdir)
-        write_dat(outdir, fname + ".dat", "symbol", name, image_lines(s, {0: True}, True), size, note)
+        write_dat(outdir, fname + ".dat", "symbol", name, image_lines(s, {0: True}, True), im.width, note)
 
-    single("sym_passengers", "Passagiere", glyph("person", 16), 16)
-    single("sym_mail", "Post", glyph("mail", 16), 16)
-    single("sym_goods", "Waren", glyph("goods", 16), 16)
-    single("sym_electricity", "Electricity", glyph("bolt", 16), 16)
-    single("sym_intown", "InTown", glyph("town", 16), 16)
-    single("sym_coloroptions", "ColorOptions", glyph("color", 16), 16)
-    single("sym_flags", "Flags", glyph("flag", 32), 32)
-    single("sym_message", "Message", glyph("news", 64), 64)
-    single("sym_newworld", "NewWorld", glyph("world", 64), 64)
-    single("sym_newyear", "NewYear", glyph("newyear", 64), 64)
-    single("sym_logo", "Logo", logo_art.small(128), 128)
+    def several(fname, name, images, note=""):
+        cell = images[0].width
+        s = Sheet(fname, len(images), cell, cols=len(images))
+        for i, im in enumerate(images):
+            s.put(i, im)
+        s.save(outdir)
+        write_dat(outdir, fname + ".dat", "symbol", name,
+                  image_lines(s, {i: True for i in range(len(images))}, True), cell, note)
+
+    for fname, name in (("sym_passengers", "Passagiere"), ("sym_mail", "Post"), ("sym_goods", "Waren"),
+                        ("sym_electricity", "Electricity"), ("sym_intown", "InTown")):
+        single(fname, name, safe(gui_art.pixels(*gui_art.SMALL[name])))
+    # 色の設定の印はプレイヤーの色（特別な色）のまま書き出す
+    single("sym_coloroptions", "ColorOptions", gui_art.player_colors(PLAYER_PRIMARY, PLAYER_SECONDARY))
+    single("sym_flags", "Flags", safe(gui_art.language()))
+    single("sym_message", "Message", safe(gui_art.news()))
+    single("sym_newworld", "NewWorld", safe(gui_art.world()))
+    single("sym_newyear", "NewYear", safe(gui_art.new_year()))
+    single("sym_logo", "Logo", logo_art.small(128))
     # BigLogo: 起動の読み込み中の画面（本体は 4 枚を 2×2 に並べる。simloadingscreen.cc）
     cells = logo_art.big_cells()
     cell = logo_art.BIG // 2
@@ -426,30 +392,14 @@ def build_symbols(outdir):
     write_dat(outdir, "sym_biglogo.dat", "symbol", "BigLogo", image_lines(s, {i: True for i in range(4)}, True), cell,
               "0 左上・1 右上・2 左下・3 右下")
 
-    # 駅・車庫の窓が NULL を確かめずに使う記号（本体は無くても起動するが、窓を開くと落ちる）。仮の同じ絵
-    for name in ("TrainStop", "CarStop", "ShipStop", "BusStop", "AirStop", "MonorailStop", "MaglevStop",
-                 "NarrowgaugeStop", "TramStop"):
-        single("sym_" + name.lower(), name, glyph("stop", 16), 16)
+    # 駅の種類の記号。駅・車庫の窓が NULL を確かめずに使う（本体は無くても起動するが、窓を開くと落ちる）
+    for name, art in gui_art.STOPS.items():
+        single("sym_" + name.lower(), name, safe(gui_art.pixels(*art)))
 
     # Seasons: 状態の行に出る季節の印（番号 = 季節。0 夏・1 秋・2 冬・3 春）
-    s = Sheet("sym_seasons", 4, 16, cols=4)
-    for i, col in enumerate(SEASON_COLORS):
-        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-        ImageDraw.Draw(im).rectangle((0, 0, 15, 15), fill=special_safe((*col, 255)))
-        s.put(i, im)
-    s.save(outdir)
-    write_dat(outdir, "sym_seasons.dat", "symbol", "Seasons", image_lines(s, {i: True for i in range(4)}, True), 16)
-
+    several("sym_seasons", "Seasons", [safe(gui_art.pixels(*art)) for art in gui_art.SEASONS])
     # MessageOptions: 通知の窓の 3 つの印（番号 0〜2）
-    s = Sheet("sym_messageoptions", 3, 32, cols=3)
-    for i, col in enumerate([(60, 150, 60), (200, 60, 60), (60, 90, 190)]):
-        im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        d.rectangle((0, 0, 31, 31), fill=special_safe((*col, 255)))
-        d.text((16, 16), str(i), font=font(20), fill=special_safe((255, 255, 255, 255)), anchor="mm")
-        s.put(i, im)
-    s.save(outdir)
-    write_dat(outdir, "sym_messageoptions.dat", "symbol", "MessageOptions", image_lines(s, {i: True for i in range(3)}, True), 32)
+    several("sym_messageoptions", "MessageOptions", [safe(gui_art.message_option(i)) for i in range(3)])
 
 
 def main():
@@ -460,7 +410,7 @@ def main():
     build_cursors(outdir, 16)
     build_construction(outdir)
     build_sidewalk(outdir)
-    build_ground_like(outdir, "tunnel_texture", "TunnelTexture", (70, 60, 55), (45, 38, 35),
+    build_ground_like(outdir, "tunnel_texture", "TunnelTexture", (78, 68, 62), (46, 38, 34),
                       "トンネルの中の地面。番号は坂の imageid（本体が引くのは 0・3・…・24）")
     build_ribi_arrow(outdir)
     build_power(outdir)
