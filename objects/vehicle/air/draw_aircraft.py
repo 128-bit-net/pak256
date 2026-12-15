@@ -123,6 +123,17 @@ def draw_cell(direction):
     length = length_of() * V.M_PER_UNIT  # 胴の長さ（m）
     half = SPEC["real_span_m"] / 2
     wing_z = 1.1
+    # プロペラはエンジンの前にある。前が奥を向く向き（w・n・nw）ではエンジンや胴に隠れるので、先に描く
+    prop_behind = p.hx + p.hy < -1e-9
+
+    def prop(a, s, z0, z1):
+        p.poly([(a, s - 1.45, z0), (a, s + 1.45, z0), (a, s + 1.45, z1), (a, s - 1.45, z1)], PROP)
+
+    def wing_prop(sign):
+        prop(length * 0.19, sign * half * 0.30, wing_z + 0.1, wing_z + 0.4)
+
+    if prop_behind:
+        prop(-0.05, 0.0, 1.6, 1.9)  # 機首
 
     # 車輪（主脚 2 つと尾輪）
     for a, s in ((length * 0.30, 2.6), (length * 0.30, -2.6), (length * 0.92, 0.0)):
@@ -130,13 +141,15 @@ def draw_cell(direction):
 
     # 主翼（低翼）。左右を奥から
     for sign in sorted((1, -1), key=lambda s: p.depth(length * 0.36, s * half / 2)):
+        if prop_behind:
+            wing_prop(sign)
         p.poly([(length * 0.24, 0.0, wing_z), (length * 0.36, sign * half, wing_z),
                 (length * 0.46, sign * half, wing_z), (length * 0.50, 0.0, wing_z)], shade(WING, 1.0 if sign > 0 else 0.94))
         # 翼のエンジンとプロペラ
         s = sign * half * 0.30
         p.tube(length * 0.20, length * 0.38, 0.65, 0.55, wing_z - 0.3, wing_z + 0.8, ENGINE, at=s)
-        p.poly([(length * 0.19, s - 1.45, wing_z + 0.1), (length * 0.19, s + 1.45, wing_z + 0.1),
-                (length * 0.19, s + 1.45, wing_z + 0.4), (length * 0.19, s - 1.45, wing_z + 0.4)], PROP)
+        if not prop_behind:
+            wing_prop(sign)
 
     # 胴（機首から尾まで 3 つ）。奥の部分から描く
     parts = [
@@ -155,7 +168,8 @@ def draw_cell(direction):
     p.poly([(length * 0.10, 0.9, 2.7), (length * 0.10, -0.9, 2.7), (length * 0.16, -1.0, 3.05), (length * 0.16, 1.0, 3.05)], GLASS)
     # 機首のエンジンとプロペラ
     p.tube(0.0, length * 0.06, 0.65, 0.7, 1.1, 2.3, ENGINE)
-    p.poly([(-0.05, -1.45, 1.6), (-0.05, 1.45, 1.6), (-0.05, 1.45, 1.9), (-0.05, -1.45, 1.9)], PROP)
+    if not prop_behind:
+        prop(-0.05, 0.0, 1.6, 1.9)
 
     # 水平尾翼と垂直尾翼
     for sign in sorted((1, -1), key=lambda s: p.depth(length * 0.9, s * half * 0.2)):
@@ -193,14 +207,24 @@ def draw_large_cell(direction, spec=LARGE):
     for a, s in ((length * 0.54, 5.5), (length * 0.54, -5.5), (length * 0.11, 0.0)):
         p.tube(a - 1.6, a + 1.6, 0.6, 0.6, 0.0, 1.4, WHEEL, at=s)
 
+    # 吸気口は前の面。前が手前を向く向き（s・se・e）だけ見える
+    front_visible = p.hx + p.hy > 1e-9
+
+    def engine(sign):
+        """翼の下に吊るすエンジン。前の縁（横 9.8m で機首から約 31.5m）にかぶせ、上は翼の下。"""
+        s = sign * 9.8
+        a0, a1 = length * 0.36, length * 0.45
+        p.tube(a0, a1, 1.9, 1.6, z0 - 1.8, z0 + 1.0, NACELLE, at=s)
+        p.tube(a0 + 1.0, a1 - 0.5, 0.35, 0.35, z0 + 1.0, z0 + 1.6, WING, at=s)  # 柱（パイロン）
+        if front_visible:
+            p.poly([(a0 - 0.05, s - 1.5, z0 - 1.5), (a0 - 0.05, s + 1.5, z0 - 1.5),
+                    (a0 - 0.05, s + 1.5, z0 + 0.7), (a0 - 0.05, s - 1.5, z0 + 0.7)], ENGINE)
+
     def wing(sign):
+        engine(sign)  # 翼より下にあるので、翼より先に描く
         root, tip = length * 0.37, length * 0.37 + (half - r) * 0.62
         p.poly([(root, sign * r, z0 + 1.0), (tip, sign * half, z0 + 3.0),
                 (tip + 3.4, sign * half, z0 + 3.0), (root + 13.5, sign * r, z0 + 1.0)], shade(WING, 1.0 if sign > 0 else 0.94))
-        s = sign * 9.8
-        p.tube(length * 0.30, length * 0.40, 1.9, 1.6, z0 - 1.5, z0 + 2.2, NACELLE, at=s)
-        p.poly([(length * 0.30 - 0.05, s - 1.5, z0 - 1.1), (length * 0.30 - 0.05, s + 1.5, z0 - 1.1),
-                (length * 0.30 - 0.05, s + 1.5, z0 + 1.8), (length * 0.30 - 0.05, s - 1.5, z0 + 1.8)], ENGINE)
 
     def stab(sign):
         root = length * 0.85
