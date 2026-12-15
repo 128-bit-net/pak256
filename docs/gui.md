@@ -44,6 +44,10 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 番号の決まりはサイトの GUI の絵の「坂の番号」。`Sidewalk` は夏と雪の 2 つを置き、雪線のすぐ下の番号は空きにしている（雪の絵は夏と同じ形の仮の絵）。並びは `tools/test_gui.py` の `test_sidewalk_numbers` が検査する。`TunnelTexture` は 27 個の番号の全部に絵があるが、使われるのは 3 の倍数の 9 個。
 
+## 道のアイコン
+
+道と車庫のアイコン（48px）は、`tools/way_icons.py`（Pillow だけで動く）が置き場のシート（`infra/<種類>/<物>/`）のアイコンのセルに描き、コミットする。決まりはサイトの GUI の絵の「道のアイコンとカーソルの中身」。`tools/ami_way.py` の描画の最後にも呼ばれる。シートや `icons_config.json` を直したら `python -X utf8 tools/way_icons.py` を流す（流し忘れは `tools/test_way_icons.py` が落ちる）。カーソルは AMI の `icons.py` の物（[#553](https://github.com/128-bit-net/pak256/issues/553)）。
+
 ## アイコンの絵
 
 128px の元を 512px で描いて縮め（縁はなめらか、半透明は切る）、地の色を種類で変えた角丸の四角に、白と数色の図形を置く。番号の意味は本体の `simmenu.h` の列挙の番号。画面の確認は [records/2026-11-25_toolbar-icons.md](records/2026-11-25_toolbar-icons.md)。

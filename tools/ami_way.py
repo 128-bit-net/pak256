@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_env  # noqa: E402
 import ami_way_hooks  # noqa: E402
 import ami_way_trim  # noqa: E402
+import way_icons  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INFRA = os.path.join(ROOT, "infra")
@@ -62,7 +63,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
                "catenary": "ami_wall_rail_center_catenary"}  # 架線の base は dat の並びの手本（絵は地上の線路の描き分けから描く）
 RENDER_TIMEOUT = 3600
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_hooks.py", "ami_way_trim.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_hooks.py", "ami_way_trim.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -523,6 +524,10 @@ def render(ami, env, blender, name, found):
         if "pier" in spec:
             compose_piers(stage, name, spec, found, os.path.join(out, "src256"),
                           ami_dat_text(ami, env, spec["pier"]["base"], "pier"))
+        # アイコンは pak256 の 48px の物に描き直す（AMI の 32px の物は本体が拡大してぼやける。カーソルは AMI の物。#553）。
+        # 加工を全部済ませたシートから描くので、道具を単独で流したときと同じ絵になる
+        if icons:
+            way_icons.write(stage, name, found)
 
     place_sheet(sheet, dst, finish)
     if spec.get("kind") in CROSSING_KINDS:

@@ -1552,7 +1552,11 @@ class RenderTest(IconFixture):
             with open(stage, "wb") as f:
                 f.write(b"iconed")
 
+        def small_icon(stage, n, found):  # pak256 の 48px のアイコン。呼び出しを記録するだけ
+            self.calls.append(("way_icons", n, self.read(stage)))
+
         with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
+                mock.patch.object(ami_way.way_icons, "write", small_icon), \
                 mock.patch("sys.stdout", new_callable=io.StringIO):
             ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
 
@@ -1566,8 +1570,9 @@ class RenderTest(IconFixture):
             f.write("x")
         self.render("pak256_road_x")
         self.assertEqual(self.read(folder, "pak256_road_x.png"), b"iconed")
-        self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "way_icons"])
         self.assertEqual(self.calls[1][2], b"new")  # アイコンは描いた直後のシートに足す
+        self.assertEqual(self.calls[2][2], b"iconed")  # 48px のアイコンは AMI のアイコンの後に描き直す
         _, cmd, cwd, env = self.calls[0]
         self.assertEqual((cwd, env["AMI_ADDON"], env["PAK256_WAY_SPEC"]), (self.out("pak256_road_x"), "ami", self.sheet["pak256_road_x"]))
         self.assertEqual(cmd[-2:], ["--", "pak256_road_x"])
@@ -1581,14 +1586,14 @@ class RenderTest(IconFixture):
 
         with mock.patch.object(ami_way, "extend_mouths", extend):
             self.render("pak256_rail_tunnel_x")
-        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "extend"])
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "extend", "way_icons"])  # 48px のアイコンは加工の後
         self.assertEqual(self.calls[2][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
 
     def test_depot_gets_icons(self):
         self.thing("pak256_rail_depot", {"kind": "depot"})
         self.render("pak256_rail_depot")
-        self.assertEqual([c[0] for c in self.calls], ["blender", "icons"])
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "way_icons"])
 
     def test_depot_has_no_floor_in_the_back_picture(self):
         """車庫は奥の絵に床を描かない（判断 163・164）。AMI の _depot_layer を差し替え、4 つの向き全部に当たったことを描いた後に確かめる。"""
