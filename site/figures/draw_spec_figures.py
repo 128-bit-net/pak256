@@ -484,7 +484,7 @@ def air_widths():
         dim_line(d, (lo, oy + size + 22), (hi, oy + size + 22))
         text(d, ((lo + hi) / 2, oy + size + 32), "%.2f タイル（約 %.1fm）" % (width, width * TILE_M), 16, DIM, "ma")
     ox, oy = 720, 90
-    tile(ox, oy, "駅（誘導路は下の辺につながる）")
+    tile(ox, oy, "駅（下につながる＝北向き）")
     d.rectangle([ox + 6, oy + 6, ox + size - 6, oy + size - 1], fill=apron)
     d.rectangle([ox + 0.01 * size, oy + 0.10 * size, ox + 0.15 * size, oy + 0.90 * size], fill=(60, 96, 140))
     text(d, (ox + 0.17 * size, oy + 0.80 * size), "ターミナル\n（脇の奥の辺）", 15)
@@ -494,7 +494,7 @@ def air_widths():
     text(d, (ox + 0.52 * size, stop_y + 10), "胴の真ん中が止まる線", 15)
     x = ox + size + 18
     dim_line(d, (x, stop_y), (x, oy + size))
-    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.50 タイル", 16, DIM, "ma")
+    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.50（南・東向きは 0.97）", 16, DIM, "ma")
     text(d, (40, 14), "上から見た図。幅はタイルの幅（26.4m）を 1", 17, CELL)
     img.save(os.path.join(OUT, "air-widths.png"), optimize=True)
 

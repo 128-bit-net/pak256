@@ -119,6 +119,12 @@ class AirportTest(unittest.TestCase):
             with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
                 self.assertEqual(im.size, (256 * 4, 256 * 3))
 
+    def test_art_is_what_the_script_draws_for_buildings(self):
+        """駅と格納庫の PNG が、今のスクリプトの絵と画素まで同じ（格納庫の絵は停止線の位置を変えても変えない。#560）。"""
+        for key in airport.BUILDINGS:
+            with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), airport.building_sheet(key).convert("RGB").tobytes(), key)
+
     def test_hangar_building_is_in_front(self):
         """格納庫の後ろの絵は地面だけで、建物は前の絵（#529）。"""
         for layout in range(4):
@@ -179,8 +185,8 @@ class AirlinerTest(unittest.TestCase):
         self.assertAlmostEqual(width("se"), span, delta=span * 0.08)
 
     def test_reference_is_mid_fuselage(self):
-        """基準点（セルの x 256）が、横向き（sw・ne）では胴の前後の真ん中、正面向き（se・nw）では翼の左右の真ん中に来る（#560）。"""
-        for direction in ("sw", "ne", "se", "nw"):
+        """基準点（セルの x 256）が、横向き（sw・ne）で胴の前後の真ん中に来る（#560。se・nw は画面の x が前後で動かないので、この見方では測れない）。"""
+        for direction in ("sw", "ne"):
             i = V.DIRECTIONS.index(direction)
             box = self.img.crop((i * 512, 0, (i + 1) * 512, 512)).getbbox()
             self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
