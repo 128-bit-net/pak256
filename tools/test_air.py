@@ -96,13 +96,16 @@ class AirportTest(unittest.TestCase):
                     self.assertEqual(painted, bool(ribi & bit), (key, ribi, bit))
 
     def test_stop_line_is_at_the_far_end(self):
-        """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT の所にある。"""
+        """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT[向き] の所にある。
+
+        北・西へ向かう機体（南・東につながる駅）は升の真ん中、南・東へ向かう機体は出口の辺（本体の止まる所。#560）。"""
+        self.assertEqual(airport.STOP_AT, {"s": 0.50, "e": 0.50, "n": 0.97, "w": 0.97})
         with Image.open(os.path.join(OBJ, "airport", "air_stop", "air_stop.png")) as im:
             px = im.convert("RGB").load()
         for layout, side in enumerate(airport.SIDES):
             found = []
             for across in (0.38, 0.62):
-                u, v = airport.from_open(side, airport.STOP_AT, across)
+                u, v = airport.from_open(side, airport.STOP_AT[side], across)
                 found.append(px[layout * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)])
             self.assertIn(airport.YELLOW, found, side)  # 片側はターミナルに隠れてもよい
 
@@ -174,6 +177,13 @@ class AirlinerTest(unittest.TestCase):
         span = self.spec["real_span_m"] * px_per_m
         self.assertAlmostEqual(width("sw"), length, delta=length * 0.08)
         self.assertAlmostEqual(width("se"), span, delta=span * 0.08)
+
+    def test_reference_is_mid_fuselage(self):
+        """基準点（セルの x 256）が、横向き（sw・ne）では胴の前後の真ん中、正面向き（se・nw）では翼の左右の真ん中に来る（#560）。"""
+        for direction in ("sw", "ne", "se", "nw"):
+            i = V.DIRECTIONS.index(direction)
+            box = self.img.crop((i * 512, 0, (i + 1) * 512, 512)).getbbox()
+            self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
 
     def test_no_special_colors_and_binary_alpha(self):
         for r, g, b, a in self.img.get_flattened_data():

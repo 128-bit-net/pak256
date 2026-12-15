@@ -488,13 +488,13 @@ def air_widths():
     d.rectangle([ox + 6, oy + 6, ox + size - 6, oy + size - 1], fill=apron)
     d.rectangle([ox + 0.01 * size, oy + 0.10 * size, ox + 0.15 * size, oy + 0.90 * size], fill=(60, 96, 140))
     text(d, (ox + 0.17 * size, oy + 0.80 * size), "ターミナル\n（脇の奥の辺）", 15)
-    stop_y = oy + size - 0.90 * size
+    stop_y = oy + size - 0.50 * size
     d.line([(ox + size / 2, oy + size), (ox + size / 2, stop_y)], fill=(232, 196, 48), width=4)
     d.line([(ox + 0.30 * size, stop_y), (ox + 0.70 * size, stop_y)], fill=(232, 196, 48), width=6)
-    text(d, (ox + 0.52 * size, stop_y + 10), "機首が止まる線", 15)
+    text(d, (ox + 0.52 * size, stop_y + 10), "胴の真ん中が止まる線", 15)
     x = ox + size + 18
     dim_line(d, (x, stop_y), (x, oy + size))
-    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.90 タイル", 16, DIM, "ma")
+    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.50 タイル", 16, DIM, "ma")
     text(d, (40, 14), "上から見た図。幅はタイルの幅（26.4m）を 1", 17, CELL)
     img.save(os.path.join(OUT, "air-widths.png"), optimize=True)
 
