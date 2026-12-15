@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
 import air_run  # noqa: E402
 
-SAVE = "flat_512_left_v64"
+SAVE = "flat_1024_left_3"
 # 場面 → 画面の中央に出す所（停留所）
 SPOTS = {
     "bus": (60, 60, 0),

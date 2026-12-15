@@ -81,7 +81,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
     ap.add_argument("--port", type=int, required=True)
-    ap.add_argument("--save", default="flat_512_left_v64")
+    ap.add_argument("--save", default="flat_1024_left_3")
     ap.add_argument("--out", default=os.path.join("work", "tree_check"))
     ap.add_argument("--zoom", type=int, default=3)
     ap.add_argument("--only", nargs="*", help="撮る区画の名前（既定は全部）")

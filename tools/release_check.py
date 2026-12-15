@@ -36,7 +36,7 @@ sys.path[:0] = [HERE, VC]
 import convoy_stats  # noqa: E402
 import game  # noqa: E402
 
-SAVE = "flat_512_left_v64"
+SAVE = "flat_1024_left_3"
 SCENES = ("land", "ship", "freight")
 SIDES = ("prev", "new")
 STEP_TIMEOUT = 900  # 1 段の上限の秒
@@ -91,7 +91,7 @@ def signal_code():
 
 def land(g):
     """飛行機（y=360〜368）→ バス・石炭のトラック・気動車（y=57〜110）→ 路面電車（y=150〜164）→ 信号の周回（y=200〜208）→
-    モノレール（y=240〜322）。flat_512_left_v64 の温帯（x<256）に置く。"""
+    モノレール（y=240〜322）。flat_1024_left_3 の温帯（x≤507）に置く。"""
     import air_run
 
     head = "".join(f"{k} <- {v}; " for k, v in AIR.items()) + "\n"

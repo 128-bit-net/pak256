@@ -312,7 +312,7 @@ python -X utf8 tools/ami_way.py dat                         # dat だけを書�
 
 ```
 python -X utf8 tools/build.py
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port <ポート> --drive right --capture <撮る PNG>
+python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port <ポート> --drive right --capture <撮る PNG>
 ```
 
 自分の道具からは `Game.road(…, way="pak256_road_city")` のように名前を指定して敷ける。

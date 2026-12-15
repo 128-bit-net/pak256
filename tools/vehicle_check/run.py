@@ -3,7 +3,7 @@
 用意したゲームの作業フォルダで本体を起動し、tools/vehicle_check/course.nut で道路の輪と車庫と編成を置き、
 編成が走る間に、編成ごとに画面の真ん中へ飛んで撮る（本体はスクリプトから止めると戻せないので、止めずに撮る）。向き（8 方向）ごとに 1 枚ずつ残す。
 
-    python -X utf8 tools/vehicle_check/run.py --env <検証環境> --save flat_512_left_v64 --out <撮った絵の場所> \n        --port 47880 --vehicle pak256_sample_bus
+    python -X utf8 tools/vehicle_check/run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> \n        --port 47880 --vehicle pak256_sample_bus
 
 - ゲームの用意・起動・閉じ方・後片付けは tools/game.py（docs/game-check.md）。検証環境を写した作業フォルダで走らせ、pak256 の
   pak は build/pak/ の物（先に tools/build.py。--pak で別のフォルダ）を入れる。昼夜は止めてある。
@@ -11,7 +11,7 @@
   足りない物は --extra-pak で別の pak から借りる（借りた物はコミットしない）。
 - MCP のクライアント（OTRP 本体のリポジトリの mcp_client.py）は --mcp-client か環境変数 MCP_CLIENT。
 - Windows で動かす前提。
-- 通行の向きは保存データのまま（`flat_512_left_v64` は左側通行）。`--drive right`（または `left`）を付けると、起動の後に設定の窓で切り替えて
+- 通行の向きは保存データのまま（`flat_1024_left_3` は左側通行）。`--drive right`（または `left`）を付けると、起動の後に設定の窓で切り替えて
   `get_drive_on_left()` で確かめる（切り替わらなければ止まる。#245）。撮った名前の先頭 left・right は、実際の向き。言語は `--lang`。
 """
 import argparse
@@ -95,7 +95,7 @@ def main():
     ap.add_argument("--depot", default="", help="道路の車庫の名前（空なら pak256_road_depot）")
     ap.add_argument("--extra-pak", action="append", default=[], help="借りる pak（別の車庫・停留所を試すときだけ）")
     ap.add_argument("--way", default="pak256_road_city", help="輪に敷く道路の名前（pak256 の道路。build/pak/）")
-    ap.add_argument("--origin", default="40,40", help="輪の北西の角（温帯の x<256 に置く）")
+    ap.add_argument("--origin", default="40,40", help="輪の北西の角（温帯の x≤507 に置く）")
     ap.add_argument("--rounds", type=int, default=90, help="撮る回数の上限（4 秒ごと）")
     ap.add_argument("--limit", type=int, default=480,
                     help="全体の秒数の上限。過ぎたら撮るのをやめてゲームを閉じる（外の timeout より短くする）")

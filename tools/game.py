@@ -4,7 +4,7 @@
 起動した PID で閉じる・作業フォルダを消す、までを 1 回の呼び出しで行う。
 
 コマンドから使う:
-    python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 \
+    python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 \
         --script course.nut --capture out/shot.png
 
     --env は環境変数 PAK256_GAME_ENV でも渡せる（個人の絶対パスはリポジトリに書かない）。
@@ -12,7 +12,7 @@
     --pak <フォルダ> を付けると、build/pak/ の代わりにそのフォルダの pak を使う（配布の zip を展開した pak256/ など。#170）。
 
 開いたままのゲームへ命令を 1 つずつ流す（#85。docs/game-check.md の「開いたまま使う」）:
-    python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47900 --interactive   # 起動して待つ（背景で動かす）
+    python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47900 --interactive   # 起動して待つ（背景で動かす）
     python -X utf8 tools/game.py --port 47900 --send "return 1"            # Squirrel を流して結果を見る
     python -X utf8 tools/game.py --port 47900 --send "@capture_at 100,100 out/b.png"  # 飛んで撮る
     python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@quit も）

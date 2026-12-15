@@ -45,13 +45,13 @@ def read(name):
 
 
 # 保存データの設定の並び: 地図の南北の大きさ(4)・allow_player_change(1)・use_timeline(1)・starting_year(2)（本体の settings_t::rdwr）
-TIMELINE_RE = re.compile(rb"\x00\x02\x00\x00[\x00\x01](.)\x8a\x07", re.S)  # 大きさ 512、開始年 1930 の地図
+TIMELINE_RE = re.compile(rb"\x00[\x02\x04]\x00\x00[\x00\x01](.)\x8a\x07", re.S)  # 大きさ 512 か 1024、開始年 1930 の地図
 
 
 def with_timeline(data):
     """保存データ（展開した中身）の use_timeline を 1 にする。場所が 1 つに決まらなければ ValueError。
 
-    flat_512_left_v64 は年代設定が無効で、その地図では基準の速さが speedbonus.tab の値にならず、本体の固定の値になる。
+    検証の地図（flat_1024_left_3。前の flat_512_left_v64 も）は年代設定が無効で、その地図では基準の速さが speedbonus.tab の値にならず、本体の固定の値になる。
     """
     found = list(TIMELINE_RE.finditer(data[:20000]))
     if len(found) != 1:

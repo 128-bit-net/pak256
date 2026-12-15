@@ -2,7 +2,7 @@
 
 air.nut で空港 2 つ・街・旅客機 1 機を置き、往復する間の編成の位置を読み、撮る。
 
-    python -X utf8 tools/vehicle_check/air_run.py --env <検証環境> --save flat_512_left_v64 --out <撮った絵の場所> --port 47880
+    python -X utf8 tools/vehicle_check/air_run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> --port 47880
 
 ゲームの用意・起動・閉じ方は tools/game.py（docs/game-check.md）。pak は build/pak/ の物（先に tools/build.py）。--pak で別のフォルダの pak を使える。
 """

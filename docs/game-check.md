@@ -6,7 +6,7 @@
 
 ```
 python -X utf8 tools/build.py          # 先に pak を組む（--build を付けると game.py が流す）
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 \
+python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 \
     --script <流す Squirrel> --capture <撮る PNG>
 ```
 
@@ -31,13 +31,33 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 | `--interactive` | 起動して命令を待つ（下の「開いたまま使う」） |
 | `--mcp-client` | OTRP 本体のリポジトリの `mcp_client.py`（環境変数 `MCP_CLIENT`。既定は pak256 の checkout の隣の `simutrans/` の中） |
 
+## 検証の地図（`flat_1024_left_3`、#569）
+
+検証環境の `save/flat_1024_left_3.sve`。読むだけで、上書き保存しない。雪は「高さが雪線（7）以上か、升の気候が 7（arctic）」で決まり、この地図の降雪の側は高さ 8 の台地なので、**敷く順や気候の塗り直しを気にせず、坂も一年中雪の絵になる**（AMI [#696](https://github.com/128na/simutrans-addon-dev/issues/696)。pak256 でも下の値を確かめた）。
+
+| 項目 | 値 |
+|---|---|
+| 大きさ・通行・年代設定 | 1024×1024・左側通行・**年代設定は無効**。読み込んだ直後は 1930 年 1 月 |
+| 温帯 | x = 0〜507、高さ 0、気候 4 |
+| 境の斜面 | x = 508〜511（高さ 0 → 8） |
+| 降雪の台地 | x = 512〜1022（y は 1〜1022）、**高さ 8**、気候 5。地図の端の行と列は斜面 |
+
+- **台地では z = 8 を渡す。** `Game.road`・`station`・`climate` の既定は z = 0 で、台地には敷けない（高架の道の升は z = 10）。温帯と同じ並びを雪で撮るときは x + 512 に置く。`Game.jump`・`capture_at` は升の地面の高さへ飛ぶので、台地でも呼び方は同じ（拡大 3 の画面で、道の位置が「画面の中心」の式のとおりだった。飛んだ升は式どおりで、別の高さの物はずれる。下の `gui.jump` の節）。川の道具（`river_run.py`）は 512 四方の前の地図の前提のままで、1024 四方で動くかは確かめていない。
+- **塗り直しは要らない。** 台地の平ら・1 段と 2 段の坂・地上の線路と道路・高架の線路と道路・線路のトンネルの口が、7 月（夏）に雪の絵だった（高架の道路は車道は黒いままで、側の部分が白い）。温帯の側の 1 段と 2 段の坂は雪にならない。
+- **地形を上げると気候が高さで決まり直る。** 台地を 1 段上げた上は 6、2 段は 7。温帯を 1 段・2 段上げた上は 5 で、地面が荒れ地の絵になる（雪ではない）。
+- **右側通行の確かめは `--drive right`（`Game(drive="right")`）で切り替える**（下の「通行の向きと言語」）。右側通行の保存データは作らない。
+- **収支・運賃・時代で変わる物は、作業用の写しで年代設定を有効にしてから測る**（無効だと基準の速さが `speedbonus.tab` の値にならない。`vehicle_check/balance_run.py` は自分で行う）。
+- 確かめ方: 2026-12-15、OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA-256 `ed296001d304…`）、手元で組んだ pak256。高さと気候は `square_x(x,y)` の `get_ground_tile().z`・`get_climate()`、絵は拡大 3 の画面。
+
+これより前の記録と下の測り方にある `flat_512_left_v64` は、前の検証の地図（512×512、x が 256 以上が雪の気候）。2 つの地図で測った値は、1 つの比べに混ぜない。
+
 ## 座標と拡大を指定して撮る（`--at`・`@capture_at`、#485）
 
 撮る場所をコマンドで指定できる。撮るだけの使い捨てのスクリプトは書かない。
 
 ```
 # 起動して 1 枚撮る（--script があれば、流した後に飛んで撮る）
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --at 100,100 --capture work/a.png
+python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 --at 100,100 --capture work/a.png
 # 開いたまま撮る（下の「開いたまま使う」）
 python -X utf8 tools/game.py --port 47880 --send "@capture_at 100,100,5 work/b.png"
 ```
@@ -56,7 +76,7 @@ python -X utf8 tools/game.py --port 47880 --send "@capture_at 100,100,5 work/b.p
 `tools/vehicle_check/` の道を敷く道具は pak256 の道と車庫の名前を使う。[#335](https://github.com/128-bit-net/pak256/issues/335) より前の版の zip には自前の道・車庫が無いので、`--pak` で指定すると場面を作れない。
 
 ```
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --pak <展開した所>/pak256 --capture <撮る PNG>
+python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 --pak <展開した所>/pak256 --capture <撮る PNG>
 ```
 
 - **フォルダに `config/` があるとき**（配布の zip を展開した `pak256/`）は、`config/`・`text/`・`sound/`・`demo.sve` もそのフォルダの物を使う。リポジトリの物は混ぜない。
@@ -101,7 +121,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 
 ## 保存データの道路名（#151）
 
-保存データは、街の道路（`city_road`）と街どうしの道路（`intercity_road`）の名前の一覧を自分で持つ。`flat_512_left_v64` の一覧は pak128 の道路の名前で、pak256 には無いので、そのまま読むと本体が代わりの道路を選び、街の道路が別の物になる（AMI を同梱していた 2026-11-26 は壁用の `ami_road_local_base_single` になった。#147。[記録](records/2026-11-26_town-road.md)）。
+保存データは、街の道路（`city_road`）と街どうしの道路（`intercity_road`）の名前の一覧を自分で持つ。検証の地図（`flat_1024_left_3`・前の `flat_512_left_v64`）の一覧は pak128 の道路の名前で、pak256 には無いので、そのまま読むと本体が代わりの道路を選び、街の道路が別の物になる（AMI を同梱していた 2026-11-26 は壁用の `ami_road_local_base_single` になった。#147。[記録](records/2026-11-26_town-road.md)）。
 
 `game.py` は、起動の前に**作業フォルダの写し**の 2 つの一覧を、作業フォルダの `pak/config/simuconf.tab` の指定（名前・登場年・退役年）に丸ごと書き換える。検証環境の保存データは変えない。書き換えたときは `[game] 保存データの写しの道路名を書き換えた（…）` と出る。pak256 の指定のとおりなら、街の道路は新しい地図の指定と同じ `pak256_road_city` になる見込み（コードからの読み。今の指定ではゲームで確かめていない）。以下は指定が AMI の `ami_road_local` だった頃の確かめ（2026-11-26、OTRP v64、`flat_512_left_v64`。街の道路の道具と `tool_add_city` の後の道で確かめた。本体が保存し直した物の 2 つの一覧が指定の値になることも見た）。
 
@@ -127,7 +147,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 
 ## 道路と線路の道が無い pak では起動できない
 
-`flat_512_left_v64` を指定して起動するとき、pak に次の 2 つが無いと本体が止まる（理由は `game.py` が出す `FATAL ERROR` の文。`game.py` は待たずに閉じる。2026-11-26、OTRP v64、[#128](https://github.com/128-bit-net/pak256/issues/128)・[#132](https://github.com/128-bit-net/pak256/issues/132)）。
+検証の地図を指定して起動するとき、pak に次の 2 つが無いと本体が止まる（`flat_512_left_v64` で見た。理由は `game.py` が出す `FATAL ERROR` の文。`game.py` は待たずに閉じる。2026-11-26、OTRP v64、[#128](https://github.com/128-bit-net/pak256/issues/128)・[#132](https://github.com/128-bit-net/pak256/issues/132)）。
 
 | 足りない物 | ログ |
 |---|---|
@@ -180,9 +200,9 @@ AMI を同梱していた頃（#335 まで）の観察では、AMI の `ami_road
 
 ## スクリプトで物を置くときの癖
 
-- 保存データ `flat_512_left_v64` は x が 256 以上が雪の気候。温帯の物は x<256 に置く（2026-11-25、#11）。
-- 雪の側（x+360）を撮るときは、x は 151 まで（地図の端 511 を越えないように）。
-- `flat_512_left_v64` の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
+- 検証の地図は x ≤ 507 が温帯（高さ 0）、x ≥ 512 が降雪の台地（高さ 8）。温帯の物は x ≤ 507 に置く（上の「検証の地図」）。
+- 雪の側は、温帯の並びを x+512 に置いて z=8 を渡す（x は 510 まで。地図の端の列は斜面）。
+- 検証の地図の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。
 - **歩道つきの街の道路**は `Game.city_road(x1, y1, x2, y2)`（公共のプレーヤーで `tool_build_cityroad`）。公共でないと歩道は付かず、`road(..., player_nr=1)`（`tool_build_way`）でも付かない（2026-11-26、`flat_512_left_v64` に AMI の道路を足した組で `has_sidewalk()` を比べた。#142）。
 - 道路は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>")`、停留所は `command_x(tool_build_station).work(pl, coord3d, "<停留所の name>")`。停留所の引数に番号を付けた `"1,<name>"` は失敗する（2026-11-25、#44。`Game.road`・`Game.station`）。
@@ -228,7 +248,7 @@ AMI を同梱していた頃（#335 まで）の観察では、AMI の `ami_road
   - 置けた数を数えるのは `tile_x(x, y, 0).find_object(mo_city_car)`（`mo_car` はプレーヤーの車両）。直線の行き止まり・斜めの行き止まり・輪のどの道でも、6 台置いて 60 秒後に 5〜6 台を数えた（#389）。輪の道でなくてよい。
   - **置いた直後の 1 マス目は、斜めの道でも東西南北の向きの絵と車線の位置で描かれ、道の外に見える。** 次の升へ移ると斜めの絵になる（本体の `vehicle/simroadtraffic.cc`: `road_user_t` のコンストラクタが 4 方向の 1 つで向きとずれを決め、`private_car_t::hop` で次の次の升から向きを出し直す。2026-12-08、#389、置いた直後と 3 秒後の画面）。斜めの道の車は、数秒待ってから撮る。
 - **トンネルの口は、pak256 では 2 段の坂にしか置けない。** `config/simuconf.tab` の `height_conversion_factor = 2` のとき、本体は 1 段の坂を断る（`bauer/tunnelbauer.cc` の `tunnel_builder_t::build`。戻りは `Tunnel muss an einfachem Hang beginnen!`）。丘は `command_x.grid_raise` を `z = 0`、`z = 1` の 2 回に分けて同じ範囲に呼んで作ると、端の升が 2 段の坂になる（2026-12-08、#389、OTRP v64、`flat_512_left_v64`。1 回だけの丘は同じ文で失敗し、2 回の丘は置けた）。
-- **道路の高架の道の升は、地面の高さ 0 の上では z = 2。** `tile_x(x, y, 2)` で引く。本体は地面の高さに `way_height_clearance`（段数の設定）を足した高さに高架の地面を作る（`bauer/wegbauer.cc` の `way_builder_t::build_elevated`。この値は保存データも持つ。`flat_512_left_v64` で足される段数は、下の結果から 2。2026-12-08、#389、`pak256_road_elev` を敷いて z = 0〜5 を探し、2 だけに道があった）。
+- **道路の高架の道の升は、地面の高さ 0 の上では z = 2。** `tile_x(x, y, 2)` で引く。本体は地面の高さに `way_height_clearance`（段数の設定）を足した高さに高架の地面を作る（`bauer/wegbauer.cc` の `way_builder_t::build_elevated`。この値は保存データも持つ。`flat_512_left_v64` で足される段数は、下の結果から 2。2026-12-08、#389、`pak256_road_elev` を敷いて z = 0〜5 を探し、2 だけに道があった）。`flat_1024_left_3` でも温帯で z = 2、降雪の台地（地面の高さ 8）で z = 10 だった（2026-12-15、#569。道路と線路の高架）。
 - 追い越し禁止の道は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>," + prohibited_mode + ",0,0,0")` で敷く。停留所で満載待ちの車両の後ろに、街の車が詰まって止まる（2026-11-27、#173）。
 - pak の絵の色は各色 5 ビット（緑も）。画面の画素と元の PNG を照らし合わせるときは、RGB の下 3 ビットを落とす（2026-11-27、#173）。
 - **地下の表示の切り取りの高さ**（地下のトンネル・地下駅などを撮るとき。本体の `boden/grund.h`・`boden/grund.cc`・`simtool.cc` の `tool_show_underground_t`・`gui/display_settings.cc` を読んだ物。ゲームでは試していない = **未確認**）。
@@ -267,7 +287,7 @@ import sys, time
 sys.path.insert(0, "tools")
 from game import Game
 
-with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as g:
+with Game(env, "flat_1024_left_3", 47880, simuconf_extra=["show_names = 0"]) as g:
     g.sq_file("tools/vehicle_check/road_stop_bus.nut")
     g.settle(20)   # 建物が建ちきるまで進める
     scan = ('local s=""; for(local x=50;x<=110;x++) for(local y=54;y<=66;y++){ local t=square_x(x,y).get_ground_tile(); '
@@ -315,7 +335,7 @@ with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as
 手順（リポジトリの直下から。`<環境>` は検証環境（`--env`）。ポート 47900 は例で、割り当てられた範囲の中の値にする。範囲の外なら起動の行にだけ `--port-range` を足す）。**座標は `OX=100`・`OY=100`（`portal_train.nut` の既定）の値**で、`OX` を替えたら、東の口は `OX+15`、駅は `OX+16`、西の口は `OX+9` に読み替える。ここで使う線路とトンネルは **pak256 の物**（`pak256_rail`・`pak256_rail_tunnel`。`build/pak/` に組まれる）。上の時間と確かめた結果は、AMI の線路（`ami_rail_ballast`）で流した時のもの:
 
 ```
-python -X utf8 tools/game.py --env <環境> --save flat_512_left_v64 --port 47900 --interactive   # 背景で。手元では約 20 秒で「待っている」
+python -X utf8 tools/game.py --env <環境> --save flat_1024_left_3 --port 47900 --interactive   # 背景で。手元では約 20 秒で「待っている」
 python -X utf8 tools/game.py --port 47900 --send-file tools/vehicle_check/portal_train.nut
 python -X utf8 tools/game.py --port 47900 --send "debug.set_game_speed(8); return 1"
 python -X utf8 tools/game.py --port 47900 --send "return world.get_convoy_list()[0].get_state()"   # 7（積み込み待ち）になれば止まっている。数秒
@@ -357,7 +377,7 @@ out = Path("work/drawbridge")
 out.mkdir(parents=True, exist_ok=True)
 NEAR = ('foreach (c in world.get_convoy_list()) { local p = c.get_pos(); '
         'if (p.y == 104 && p.x >= 86 && p.x <= 94) return "near"; } return "far"')
-with Game(env, "flat_512_left_v64", 47900, drive="right") as g:
+with Game(env, "flat_1024_left_3", 47900, drive="right") as g:
     g.sq_file("tools/vehicle_check/ship.nut", timeout=200)
     g.road(90, 101, 90, 107)          # (90,104) が跳ね橋になる
     g.jump(90, 104)
@@ -375,7 +395,7 @@ with Game(env, "flat_512_left_v64", 47900, drive="right") as g:
 ```python
 sys.path.insert(0, "tools")
 from game import Game
-with Game(env, "flat_512_left_v64", 47880) as g:
+with Game(env, "flat_1024_left_3", 47880) as g:
     g.sq("return 1")                       # Squirrel（戻り値の文字列）
     g.sq_file("course.nut", head="OX <- 40;\n")
     g.road(40, 40, 48, 40)                     # 道路を敷く（command_x(tool_build_way)。既定は pak256_road_city）
@@ -399,7 +419,7 @@ with Game(env, "flat_512_left_v64", 47880) as g:
 ## 設定を足す（`simuconf_extra`、#122）
 
 ```python
-with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as g:
+with Game(env, "flat_1024_left_3", 47880, simuconf_extra=["show_names = 0"]) as g:
     ...
 ```
 
@@ -411,16 +431,16 @@ with Game(env, "flat_512_left_v64", 47880, simuconf_extra=["show_names = 0"]) as
 
 ## 通行の向きと言語（`--drive`・`--lang`、#245）
 
-pak256 は右側通行にそろえている（[config.md](config.md)）が、検証の地図 `flat_512_left_v64` は左側通行。右側通行の画面を撮るときは、起動の引数で切り替える。
+pak256 は右側通行にそろえている（[config.md](config.md)）が、検証の地図 `flat_1024_left_3` は左側通行。右側通行の画面を撮るときは、起動の引数で切り替える。
 
 ```python
-with Game(env, "flat_512_left_v64", 47880, drive="right") as g:   # 起動の後に右側通行へ
+with Game(env, "flat_1024_left_3", 47880, drive="right") as g:   # 起動の後に右側通行へ
     g.sq("return settings.get_drive_on_left()")                   # "false"
     g.set_drive("left")                                            # 開いたまま向きを替えるとき
 ```
 
 ```powershell
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47880 --drive right --script course.nut --capture out/a.png
+python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 --drive right --script course.nut --capture out/a.png
 ```
 
 - `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。省くと保存データのまま（今までと同じ）。
@@ -433,7 +453,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --por
 - 左側通行（`flat_512_left_v64` のまま）と右側通行（`--drive right`）の両方で、起動して `get_drive_on_left()` が `true`・`false` になること、右から左・左から右へ往復できることをゲームで確かめた（OTRP v64）。
 - `docs/records/` の古いスクリプトは窓の操作を自分で持っている。記録はそのままで、新しいスクリプトは `--drive`・`Game(drive=…)` を使う。
 - **右側通行と升の印は `Game` が行う。記録のスクリプトに写さない**（#305）。設定の窓を開いてチェックの画素を読む手（`open_settings`・`set_right_hand`）と、黄の画素を数えて撮り直す手（`has_yellow`）は、`Game(drive="right")` と `Game.capture` が持つ。写すと、本体の版で窓の位置が変わったとき（`game.DRIVE_BOXES`）に、`game.py` だけを直しても写しが古い位置を読む。
-- 収支の確かめ（`vehicle_check/balance_run.py --scene …`。[balance.md](balance.md) の 3 章）は、1 回の起動で 1 場面を作り、ゲームの年月で区切って 2・3 年目の収支を JSON に書く（約 5 分。ポートを変えれば並べて流せる）。`flat_512_left_v64` は年代設定が無効（`use_timeline` = 0。運賃の基準の速さは本体の固定の値になる）なので、この道具は作業用の写しで有効にしてから読み込む。`tool_step_year` はスクリプトの `command_x(…).work` から呼べないので、`--year` は何も置く前の早送りで年を進める。何場面も流すときは 1 場面ずつ呼んで `--skip-done` を付ける（`--out` に同じ場面・年・`--save`・`--pak`・`--drive`・`--speed`・`--productivity-root` の結果があれば起動せずに終わるので、止まった後も同じ並びを流し直せる。フォルダの中の pak や表だけを変えて測り直すときは `--out` の名前を変える。#398）。JSON と、`Game.capture` で撮る PNG は、一時の名前（`.tmp`・`.part.png`。止まると残ることがある）で作り終えてから置き換える。
+- 収支の確かめ（`vehicle_check/balance_run.py --scene …`。[balance.md](balance.md) の 3 章）は、1 回の起動で 1 場面を作り、ゲームの年月で区切って 2・3 年目の収支を JSON に書く（約 5 分。ポートを変えれば並べて流せる）。検証の地図は年代設定が無効（`use_timeline` = 0。運賃の基準の速さは本体の固定の値になる）なので、この道具は作業用の写しで有効にしてから読み込む。`tool_step_year` はスクリプトの `command_x(…).work` から呼べないので、`--year` は何も置く前の早送りで年を進める。何場面も流すときは 1 場面ずつ呼んで `--skip-done` を付ける（`--out` に同じ場面・年・`--save`・`--pak`・`--drive`・`--speed`・`--productivity-root` の結果があれば起動せずに終わるので、止まった後も同じ並びを流し直せる。フォルダの中の pak や表だけを変えて測り直すときは `--out` の名前を変える。#398）。JSON と、`Game.capture` で撮る PNG は、一時の名前（`.tmp`・`.part.png`。止まると残ることがある）で作り終えてから置き換える。
 - 貨物の線路（`vehicle_check/freight_run.py --scene side|lines|mail`）と木材の連鎖（`wood_run.py`）は、この形で組んだ場面。どちらも既定が `--drive right` で、運んだ数・収入・費用・利益は今月 `[0]` と先月 `[1]` の両方を出す（`tools/convoy_stats.py`。月が替わった直後は今月が 0 に戻る）。`--pak` はフォルダだけを受ける。配布の zip は、先に展開してその `pak256/` を渡す（`unzip pak256-<版>.zip -d <展開先>`、または PowerShell の `Expand-Archive`）。
 
 ## 気候と月（`Game.climate`・`Game.wait_month`、#109）
@@ -444,9 +464,9 @@ g.wait_month(0)                          # 月が 0（1 月）になるまで早
 time.sleep(8)                            # 木などの絵が季節に合わせて入れ替わるのを待つ
 ```
 
-- **検証用の地図 `flat_512_left_v64` は冬に始まる。** 読み込んだ直後は 1930 年 1 月（月 0）で、温帯でも冬の絵（`season` 2）になる（2026-12-13、OTRP v64、`addon_check`、`world.get_time()` と `world.get_season()`。#517）。夏の絵を撮るときは、下の手で月を進める。
+- **検証の地図は冬に始まる。** 読み込んだ直後は 1930 年 1 月（月 0）で、温帯でも冬の絵（`season` 2）になる（`flat_512_left_v64` は 2026-12-13、OTRP v64、`addon_check`、`world.get_time()` と `world.get_season()`。#517。`flat_1024_left_3` も 1930 年 1 月・`get_season()` = 2。2026-12-15、#569）。夏の絵を撮るときは、下の手で月を進める。
 - **気候は地形の後に塗る。** 地形を変える（`grid_raise`・`grid_lower`・水位）と、気候が高さで決まり直して、塗った気候が消える（#101 で湖の水位を上げた後に塗り直した。[記録](records/2026-11-26_climate-ground-screens.md)）。
-- **雪のトンネルの口は、丘とトンネルを作った後に口のまわりを `arctic` に塗り直す。** 本体の口の絵は「高さが雪線以上か、升の気候が arctic」で雪の絵になる（`obj/tunnel.cc`）。雪の側に丘を作っても、`grid_raise` で気候が高さに合わせて決まり直す（2026-12-10、#426）。
+- **雪のトンネルの口は、降雪の台地（高さ 8）に丘を作って掘れば塗り直し無しで雪になる**（2026-12-15、#569。`flat_1024_left_3`）。本体の口の絵は「高さが雪線以上か、升の気候が arctic」で雪の絵になる（`obj/tunnel.cc`）。雪線より低い所に雪の口を出すときは、丘とトンネルを作った後に口のまわりを `arctic` に塗り直す（`grid_raise` で気候が高さに合わせて決まり直す。2026-12-10、#426）。
 - 気候の番号は 1 砂漠・2 熱帯・3 地中海・4 温帯・5 ツンドラ・6 岩・7 雪（名前は `desert`・`tropic`・`mediterran`・`temperate`・`tundra`・`rocky`・`arctic`。`game.CLIMATES`）。0（水）は塗る手では扱わない（地面が水になる・水の上を塗ると水位が下がる）。水は `tool_change_water_height` で入れる。
 - 本体は 1 タイルも変わらなくても成功を返すので、塗れたかは画面で見る。塗るのは道具 `tool_set_climate`（矩形）。
 - 月は 0 始まり（0 = 1 月）。`world.get_time().month` で読める。本体の季節は月だけで決まり（OTRP の `simworld.cc` の `month_to_season`。`game.MONTH_TO_SEASON`）、スクリプトから季節を直に指定する手が無いので、目的の月まで早送りする。
@@ -467,7 +487,7 @@ time.sleep(8)                            # 木などの絵が季節に合わせ�
 
 ```
 # 1) 起動して待つ（長く動くので背景で。起動は 30〜90 秒かかり、[interactive] 待っている と出たら流せる）
-python -X utf8 tools/game.py --env <検証環境> --save flat_512_left_v64 --port 47900 --interactive
+python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47900 --interactive
 # 2) 別の呼び出しから、命令を 1 つずつ流す（結果が標準出力に出る。失敗は終了コード 1）
 python -X utf8 tools/game.py --port 47900 --send "return world.get_time().year"
 python -X utf8 tools/game.py --port 47900 --send "@dialog finances"
