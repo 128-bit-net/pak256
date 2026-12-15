@@ -54,6 +54,14 @@ class TestShips(unittest.TestCase):
                 box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getchannel("A").getbbox()
                 self.assertLessEqual(abs((box[0] + box[2]) / 2 - (pad + 128)), TOL, f"{spec['name']} {d}: {box}")
 
+    def test_bow_is_ahead_of_anchor(self):
+        # 胴の真ん中の検査は前後が逆でも通るので、船首の先が基準点より進む向きの前にあることを別に見る
+        for spec in self.mod.VEHICLES:
+            for d in V.DIRECTIONS:
+                x, y = self.mod.Frame(spec, d).ground(0.0, 0.0)
+                hx, hy = V.HEADING[d]
+                self.assertGreater(x * hx + y * hy, 0, f"{spec['name']} {d}")
+
     def test_tables(self):
         self.assertEqual({s["name"] for s in self.mod.VEHICLES}, docs_names("船"))
         for spec, raw, table, img in self.each():
