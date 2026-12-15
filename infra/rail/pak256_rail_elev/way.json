@@ -4,6 +4,7 @@
   "pier": {"base": "ami_pier_rail", "offset": 5.0},
   "pier_box": [2.4, 1.6],
   "drop": 4,
+  "trim_ends": true,
   "profile": {
     "bed_fills": {},
     "diag_widths": {"gauge": 0.7071067811865476, "bed": 0.7071067811865476},

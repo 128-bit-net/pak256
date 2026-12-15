@@ -367,16 +367,19 @@ class CommittedTest(unittest.TestCase):
 class TrimEndsTest(unittest.TestCase):
     """曲がり・T 字・十字の角の道床のはみ出しを消したコミット済みのシートと dat（#506）。AMI・Blender は使わない。"""
 
-    def test_trim_ends_is_a_track_key(self):
+    def test_trim_ends_is_a_rail_key(self):
         spec = {"kind": "track", "drop": 4, "base": "ami_x", "dat": KindTest.DAT}
         self.assertTrue(KindTest().load(dict(spec, trim_ends=True))["trim_ends"])
+        elevated = dict(spec, kind="elevated", pier={"base": "ami_x", "offset": 0}, pier_box=[1, 1], trim_ends=True)
+        self.assertTrue(KindTest().load(elevated)["trim_ends"])
         for bad in (dict(spec, trim_ends="yes"), dict(spec, kind="bridge", pier_box=[1, 1], trim_ends=True)):
             with self.assertRaises(SystemExit):
                 KindTest().load(bad)
 
-    def trimmed(self):
+    def trimmed(self, kind="track"):
         for name, path in ami_way.specs().items():
-            if ami_way.load_spec(path).get("trim_ends"):
+            spec = ami_way.load_spec(path)
+            if spec.get("trim_ends") and spec["kind"] == kind:
                 yield name, os.path.join(os.path.dirname(path), name)
 
     def test_dat_splits_corners_from_diagonals(self):
@@ -404,16 +407,32 @@ class TrimEndsTest(unittest.TestCase):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
-            ami_way_trim.trim(again)
+            ami_way_trim.trim(again)  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
 
             def pixel(row, col, x, y):
                 return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
 
+            removed = dict(self.REMOVED)
+            for (row, col), points in self.REMOVED.items():
+                if row == 3:  # 分岐器が切り替わった時の絵（2・3 行の 10〜14 列）も同じ点が消える（#527）
+                    removed[(2, col + 5)] = removed[(3, col + 5)] = points
             for season in (0, 4):
-                for (row, col), points in self.REMOVED.items():
+                for (row, col), points in removed.items():
                     for x, y in points:
                         self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
+                # 切り替えの絵の奥の角も、y=217 までは北西の曲がりか直線の画素になっている
+                for row in (2, 3):
+                    for col, x0, source in ((10, 304, (0, 2)), (11, 304, (2, 6)), (12, 204, (2, 6)),
+                                            (13, 204, (0, 3)), (14, 204, (2, 6)), (14, 304, (2, 6))):
+                        for y in range(210, 218):
+                            for x in range(x0, x0 + 4):
+                                want = pixel(source[0] + season, source[1], x, y)
+                                if want != ami_way_trim.CLEAR:
+                                    self.assertEqual(pixel(row + season, col, x, y), want, (name, row + season, col, x, y))
+                # 切り替えの絵はレールを消した所があるので、直線や曲がりのレール（y=218 から下）を写さない
+                for row, col, x in ((2, 11, 305), (2, 12, 205)):
+                    self.assertNotEqual(pixel(row + season, col, x, 219), pixel(2 + season, 6, x, 219), (name, row, col))
                 for (row, col), points in self.KEPT.items():
                     for x, y in points:
                         self.assertNotEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
@@ -425,6 +444,61 @@ class TrimEndsTest(unittest.TestCase):
                             want = pixel(source[0] + season, source[1], x, y)
                             if want != ami_way_trim.CLEAR:
                                 self.assertEqual(pixel(3 + season, col, x, y), want, (name, season, col, x, y))
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_committed_elevated_sheet_has_clean_back_corners(self):
+        """高架の奥の角は、分岐器の絵も含めて直線か北西の曲がりの画素になっている（#527）。"""
+        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_rail_elev"])
+        for name, stem in self.trimmed("elevated"):
+            with Image.open(stem + ".png") as im:
+                sheet = im.convert("RGB")
+            again = sheet.copy()
+            ami_way_trim.trim_elevated(again)
+            self.assertEqual(again.tobytes(), sheet.tobytes(), name)
+
+            def pixel(row, col, x, y):
+                return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
+
+            # ((行, 列), 左端の x, 画素の元の (行, 列))。行は夏（雪は 8 行下）
+            for (row, col), x0, source in self.ELEVATED_SOURCES:
+                for season in (0, 8):
+                    for y in range(210, 218 if col >= 10 else 226):
+                        for x in range(x0, x0 + 4):
+                            want = pixel(source[0] + season, source[1], x, y)
+                            got = pixel(row + season, col, x, y)
+                            if ami_way_trim.CLEAR not in (want, got):
+                                self.assertEqual(got, want, (name, row + season, col, x, y))
+
+    # 高架で書き換える所の全部。((行, 列), 左端の x, 画素の元の (行, 列))
+    ELEVATED_SOURCES = [((2, 5), 204, (0, 3)), ((2, 7), 304, (0, 2)), ((3, 5), 304, (0, 2)), ((3, 6), 304, (2, 6)),
+                        ((3, 7), 204, (2, 6)), ((3, 8), 204, (0, 3)), ((3, 9), 204, (2, 6)), ((3, 9), 304, (2, 6))]
+    ELEVATED_SOURCES += [((row, col), x0, source) for row in (2, 3) for col, x0, source in (
+        (10, 304, (0, 2)), (11, 304, (2, 6)), (12, 204, (2, 6)), (13, 204, (0, 3)), (14, 204, (2, 6)), (14, 304, (2, 6)))]
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_elevated_copies_only_the_back_corners(self):
+        """セルごとに違う色のシートに掛けて、どの画素がどのセルから来たかを確かめる（#527）。行の範囲は固定の値で見る。"""
+        size = ami_way.CELL_SIZE
+
+        def color(row, col):
+            return (col * 10, row * 10, 7)
+
+        sheet = Image.new("RGB", (15 * size, 16 * size))
+        for row in range(16):
+            for col in range(15):
+                sheet.paste(color(row, col), (col * size, row * size, (col + 1) * size, (row + 1) * size))
+        ami_way_trim.trim_elevated(sheet)
+        for (row, col), x0, source in self.ELEVATED_SOURCES:
+            for season in (0, 8):
+                copied = range(210, 218 if col >= 10 else 226)
+                for y in range(206, 230):
+                    for x in range(x0, x0 + 4):
+                        want = color(source[0] + season, source[1]) if y in copied else color(row + season, col)
+                        self.assertEqual(sheet.getpixel((col * size + x, (row + season) * size + y)), want,
+                                         (row + season, col, x, y))
+                for x in (x0 - 1, x0 + 4):
+                    self.assertEqual(sheet.getpixel((col * size + x, (row + season) * size + 214)),
+                                     color(row + season, col), (row + season, col, x))
 
 
 class DatCallTest(unittest.TestCase):
