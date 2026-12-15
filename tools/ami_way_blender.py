@@ -12,6 +12,7 @@ AMI の render.py は読み込むだけなら描かないので、手本の描�
 AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
 """
 import dataclasses
+import inspect
 import json
 import math
 import os
@@ -508,6 +509,19 @@ def deck_curb():
     return check
 
 
+def open_switch_mouths():
+    """差し替え: 高架の道路の切り替わった絵（分岐の 1・2）の枝の口の壁を開ける（pak256 #557）。AMI の定数や関数では直せないので、
+    _road_sheet のソースの 1 行を書き換えて組み直す（ami_way_hooks.open_switch_mouths。当たらなければ止める）。"""
+    scope = R.road_sheet.__globals__
+    original = scope["_road_sheet"]
+    try:
+        source = ami_way_hooks.open_switch_mouths(inspect.getsource(original))
+    except ValueError as e:
+        raise SystemExit(f"[ami_way] {e}")
+    source = "\n" * (original.__code__.co_firstlineno - 1) + source  # 例外の行番号を sheetlib.py とそろえる
+    exec(compile(source, original.__code__.co_filename, "exec"), scope)
+
+
 def tunnel(name, profile):
     """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
     check = tunnel_snow()
@@ -949,6 +963,8 @@ def target(name):
     if kind in ("road_elevated", "road_bridge"):
         # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、deck_curb の snow_base が歩道の色にする（桁は青いまま）
         road_profile(name, front_row=4)
+        if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない
+            open_switch_mouths()
         check = deck_curb() if SPEC.get("deck_curb") else None
         piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
         return lambda: (R.road_sheet(name), check and check(), piers())

@@ -1345,6 +1345,56 @@ class EdgeGateFramesTest(unittest.TestCase):
         self.assertFalse(ami_way_hooks.straight_diagonal([path((0, -13), (-13, 0)), path((0, 13), (13, 0))]))
 
 
+class SwitchMouthTest(unittest.TestCase):
+    """高架の道路の切り替わった絵は、枝の口の壁が開く（#557）。"""
+
+    AMI = ("        if wall_sheet:\n            # 説明\n            tee_paths = {}\n"
+           "        if wall_sheet and write_walls:\n            pass\n")
+
+    def test_open_switch_mouths_hook_is_wired(self):
+        """呼び出しが抜けると、描き直すまでシートの検査には出ない。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            source = f.read()
+        for line in ('if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない\n            open_switch_mouths()\n',
+                     "source = ami_way_hooks.open_switch_mouths(inspect.getsource(original))\n",
+                     'exec(compile(source, original.__code__.co_filename, "exec"), scope)\n'):
+            self.assertIn(line, source)
+
+    def test_rewrites_only_the_switch_branch(self):
+        self.assertEqual(ami_way_hooks.open_switch_mouths(self.AMI), self.AMI.replace("if wall_sheet:\n", "if True:\n"))
+        for broken in ("        if wall_sheet:\n            pass\n", self.AMI + self.AMI):
+            with self.assertRaises(ValueError):
+                ami_way_hooks.open_switch_mouths(broken)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_committed_switch_cells_have_the_junction_shape(self):
+        """コミットしたシートの切り替わった絵（1・2）の透明の形（壁・床）は、元の T 字・十字と同じ。夏と雪、奥と手前。"""
+        checked = 0
+        for name, path in ami_way.specs().items():
+            if ami_way.load_spec(path).get("kind") != "road_elevated":
+                continue
+            stem = os.path.join(os.path.dirname(path), name)
+            with open(stem + ".dat", encoding="utf-8") as f:
+                refs = {(m[1], m[2].lower(), m[3]): (int(m[4]), int(m[5])) for m in re.finditer(
+                    r"^(front|back)?image\[(\w+)\]\[(\d)\]=[> ]*\S+?\.(\d+)\.(\d+)", f.read(), re.M)}
+            with Image.open(stem + ".png") as im:
+                sheet = im.convert("RGB")
+
+            def shape(key):
+                row, col = refs[key]
+                size = ami_way.CELL_SIZE
+                pixels = sheet.crop((col * size, row * size, (col + 1) * size, (row + 1) * size)).tobytes()
+                return bytes(pixels[i:i + 3] == bytes(ami_way_trim.CLEAR) for i in range(0, len(pixels), 3))
+
+            for layer, junction, season in refs:
+                base = junction[:-1]
+                if junction[-1] in "12" and base in ("nse", "new", "nsw", "sew", "nsew"):
+                    self.assertEqual(shape((layer, junction, season)), shape((layer, base, season)),
+                                     (name, layer, junction, season))
+                    checked += 1
+        self.assertGreaterEqual(checked, 40)  # T 字・十字の 5 つ × 1・2 × 夏と雪 × 奥と手前
+
+
 class DiagonalPoleTest(unittest.TestCase):
     """斜めの柱は動かさない判定（#411。#405 のレビューの残り）。ずらした先が経路の上でも動かさないことを見る
     （経路が斜めの柱の先に無いと、判定を外しても動かず、退行を拾えない）。"""
