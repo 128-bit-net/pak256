@@ -16,7 +16,7 @@ AMI（固定している版 7c1da2e）の `sheetlib.py` の `_road_sheet` は、
 - ゲーム（OTRP v64 の公開版、SHA256 `ed296001d3049fb0fe48a50a6de6cd20d9117b03ef237ce0a0dd90dd5dda893c`、`flat_512_left_v64` を右側通行にして、温暖と降雪、等倍を 2 倍に拡大）で、直す前後を同じ所で撮った。画像は [2026-12-15_elevated-switch-mouth-screens/](2026-12-15_elevated-switch-mouth-screens/)。
   - T 字 4 向きと十字の値 1・2（`tool_set_switch_image`）: `temperate_switch1.png`・`temperate_switch2.png`・`snow_switch1.png`・`snow_switch2.png`。
   - 枝が次の升で曲がる形（自動で切り替わる）: `temperate_natural.png`・`snow_natural.png`。
-  - 分岐を通る街の車: `cars.png`。直す後は、手前の壁が車に重ならない。
+  - 分岐を通る街の車: `cars.png`。直した後は、車が枝の口を通る（直す前の画像では、車が壁に重なる瞬間は撮れていない）。
 
 ## 確かめていないこと
 

@@ -518,6 +518,7 @@ def open_switch_mouths():
         source = ami_way_hooks.open_switch_mouths(inspect.getsource(original))
     except ValueError as e:
         raise SystemExit(f"[ami_way] {e}")
+    source = "\n" * (original.__code__.co_firstlineno - 1) + source  # 例外の行番号を sheetlib.py とそろえる
     exec(compile(source, original.__code__.co_filename, "exec"), scope)
 
 

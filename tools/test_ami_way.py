@@ -1351,6 +1351,15 @@ class SwitchMouthTest(unittest.TestCase):
     AMI = ("        if wall_sheet:\n            # 説明\n            tee_paths = {}\n"
            "        if wall_sheet and write_walls:\n            pass\n")
 
+    def test_open_switch_mouths_hook_is_wired(self):
+        """呼び出しが抜けると、描き直すまでシートの検査には出ない。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            source = f.read()
+        for line in ('if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない\n            open_switch_mouths()\n',
+                     "source = ami_way_hooks.open_switch_mouths(inspect.getsource(original))\n",
+                     'exec(compile(source, original.__code__.co_filename, "exec"), scope)\n'):
+            self.assertIn(line, source)
+
     def test_rewrites_only_the_switch_branch(self):
         self.assertEqual(ami_way_hooks.open_switch_mouths(self.AMI), self.AMI.replace("if wall_sheet:\n", "if True:\n"))
         for broken in ("        if wall_sheet:\n            pass\n", self.AMI + self.AMI):
