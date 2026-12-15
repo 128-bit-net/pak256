@@ -1,0 +1,5 @@
+Obj=symbol
+Name=networksym
+copyright=pak256.LongScale チーム
+cell_size=16
+Image[0]=> sym_networksym.0.0

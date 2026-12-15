@@ -19,6 +19,7 @@ GUI = os.path.join(ROOT, "objects", "gui")
 sys.path.insert(0, GUI)
 import draw_gui  # noqa: E402
 import gui_icons  # noqa: E402
+import gui_marks  # noqa: E402
 
 REQUIRED = {
     "cursor": ["Builder", "GeneralTools", "Marked"],
@@ -48,6 +49,12 @@ def read_dats():
                     images += 1
         found[(obj, name)] = images
     return found
+
+
+def _dat_empty(stem):
+    """dat の Image 行のうち、空（-）の番号。"""
+    with open(os.path.join(GUI, stem + ".dat"), encoding="utf-8") as f:
+        return [int(m.group(1)) for m in re.finditer(r"^Image\[(\d+)\]=-\s*$", f.read(), re.M)]
 
 
 class GuiTest(unittest.TestCase):
@@ -172,6 +179,45 @@ class GuiTest(unittest.TestCase):
         art = draw_gui.gui_art.STOPS
         self.assertEqual(sorted(art), sorted(n for n in REQUIRED["symbol"] if n.endswith("Stop")))
         self.assertEqual(len({draw_gui.gui_art.pixels(*a).tobytes() for a in art.values()}), len(art))
+
+    def test_optional_marks(self):
+        """無くても起動する小さい印（#568）が dat にあり、本体の置き方に収まる。"""
+        found = read_dats()
+        for name in ["Happy", "Unhappy", "NoRoute", "timelinesym", "networksym", "pausesym", "fastforwardsym",
+                     "station_type", "CompassIso", "CompassMap"]:
+            self.assertIn(("symbol", name), found, name)
+        # 状態の行は 14px 間隔・高さ 15px。顔は 12px、地図の駅の種類は 11px まで
+        for rows in gui_marks.STATUS.values():
+            self.assertLessEqual(max(len(r) for r in rows), 14)
+            self.assertLessEqual(len(rows), 15)
+        self.assertEqual(len({tuple(r) for r in (gui_marks.FACES[n] for n in gui_marks.FACES)}), 3)
+        for i in range(9):
+            im = gui_marks.station_type(i)
+            box = im.getchannel("A").getbbox()
+            self.assertLessEqual(box[2], 11, f"station_type {i}")
+            self.assertLessEqual(box[3], 11, f"station_type {i}")
+        self.assertEqual(len({gui_marks.station_type(i).tobytes() for i in gui_marks.STATION_SHOWN}),
+                         len(gui_marks.STATION_SHOWN))
+        # dat の番号: 地図の方位は 8 行で斜め（4〜7）が空、駅の種類は 9 行で描く 6 つ以外が空
+        self.assertEqual(found[("symbol", "CompassMap")], 8)
+        self.assertEqual(found[("symbol", "station_type")], 9)
+        self.assertEqual(_dat_empty("sym_compassmap"), [4, 5, 6, 7])
+        self.assertEqual(_dat_empty("sym_station_type"), [i for i in range(9) if i not in gui_marks.STATION_SHOWN])
+        # 方位の北の向き: 針の赤い所の重心。平面は上・右・下・左、斜めは右上・右下・左下・左上（回転 0〜3）
+        want_flat = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+        want_iso = [(1, -1), (1, 1), (-1, 1), (-1, -1)]
+        for iso, want in ((False, want_flat), (True, want_iso)):
+            for r in range(4):
+                im = gui_marks.compass(64, r, iso)
+                red = [(x, y) for y in range(64) for x in range(64) if im.getpixel((x, y))[:3] == (228, 62, 52)]
+                self.assertTrue(red, f"針の赤い画素が無い iso={iso} 回転{r}")
+                cx = sum(x for x, _ in red) / len(red) - 31.5
+                cy = sum(y for _, y in red) / len(red) - 31.5
+                self.assertEqual((cx > 1) - (cx < -1), want[r][0], f"北の向き iso={iso} 回転{r}")
+                self.assertEqual((cy > 1) - (cy < -1), want[r][1], f"北の向き iso={iso} 回転{r}")
+        # 方位: 回転ごとに違う絵（平面 0〜3・画面の隅 0〜3）
+        for iso in (False, True):
+            self.assertEqual(len({gui_marks.compass(48, r, iso).tobytes() for r in range(4)}), 4)
 
     def test_drawn_pngs(self):
         """書き出した PNG そのものが描き分けられている（番号の文字・同じ絵・模様の無い面に戻ると落ちる。#552）。"""

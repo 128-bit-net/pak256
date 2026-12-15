@@ -1,0 +1,13 @@
+# 地図の窓の隅の方位の印。0〜3 平面（番号 = 回転）。4〜7 斜めは空（回転のボタンに重なるため）
+Obj=symbol
+Name=CompassMap
+copyright=pak256.LongScale チーム
+cell_size=48
+Image[0]=> sym_compassmap.0.0
+Image[1]=> sym_compassmap.0.1
+Image[2]=> sym_compassmap.0.2
+Image[3]=> sym_compassmap.0.3
+Image[4]=-
+Image[5]=-
+Image[6]=-
+Image[7]=-
