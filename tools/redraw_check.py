@@ -75,6 +75,7 @@ SCRIPTS = (
 )
 # ほかのスクリプトに読み込まれるだけで、単独では何も書かないもの
 LIBRARIES = (
+    "objects/gui/gui_art.py",
     "objects/gui/gui_icons.py",
     "objects/gui/logo.py",
     "objects/industry/industry_art.py",
