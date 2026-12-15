@@ -2,8 +2,9 @@
 
 長さと描画位置は tools/vehicles.py の決まりと site/spec/ship.md で決める。船は水路の中心に描く（本体の左側通行のずれは
 道路の車両だけ）。喫水線は地面の高さ（水面）。256 のセルに収まらない船体は、大きいセルの真ん中に 256 のセルの絵を置く形で描く。
-- 中型船: 実物比例で `length` = 実物の長さ（m）÷ 1.65。船首の先が基準点で、船体は後ろへ伸びる。512 のセル（-128,-128）。
-- 大型船: 長さ・幅・高さとも実物の 0.47 倍。胴の真ん中が基準点（#538、判断 358）。768 のセル（-256,-256）。
+基準点は中型船も大型船も胴の真ん中で、船体はそこから前と後ろへ半分ずつ伸びる（大型船は #538、中型船は #559）。
+- 中型船: 実物比例で `length` = 実物の長さ（m）÷ 1.65。512 のセル（-128,-128）。
+- 大型船: 長さ・幅・高さとも実物の 0.47 倍。768 のセル（-256,-256）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/vehicle/water/draw_ships.py
@@ -37,8 +38,7 @@ HOLD = (96, 74, 62)
 # 船の表。値は pak128 の同じ種類を手本にした（docs/vehicles.md の「船」）。
 # hull: 船体の色と高さ（m）。house: 甲板の上の箱。(船首からの始め, 終わり（長さに対する割合）, 幅の割合, 下, 上（m）, 壁の色, 屋根の色, 窓)
 # 大型船の width_m・高さは描く値（実物の 0.47 倍）。real_length_m は実物の長さで、scale を掛けて描く。
-# ほかの項目: cell（セルの大きさ。既定 512）、anchor（"mid" = 胴の真ん中が基準点。既定は船首の先）、bow（とがる部分の長さの割合。既定 0.2）、
-# deck（甲板の色）。
+# ほかの項目: cell（セルの大きさ。既定 512）、bow（とがる部分の長さの割合。既定 0.2）、deck（甲板の色）。
 VEHICLES = [
     {
         "name": "pak256_ferry", "dir": "ferry", "stem": "ferry", "title": "旅客船",
@@ -68,7 +68,7 @@ VEHICLES = [
     {
         # 値の手本は pak128 の RMS_Baltic（docs/vehicles.md の「値の手本」）。幅は実物 27m の 0.47 倍
         "name": "pak256_large_ferry", "dir": "large_ferry", "stem": "large_ferry", "title": "大型フェリー",
-        "real_length_m": 224.5, "scale": 0.47, "width_m": 12.7, "cell": 768, "anchor": "mid", "bow": 0.152,
+        "real_length_m": 224.5, "scale": 0.47, "width_m": 12.7, "cell": 768, "bow": 0.152,
         "freight": "Passagiere", "payload": 1200, "power": 2400, "speed": 29, "gear": 100,
         "weight": 990, "cost": 12070600, "runningcost": 3993, "fixed_cost": 3000, "intro_year": 1930,
         "hull_z": 5.0, "hull": (28, 76, 84), "stripe": (224, 140, 40), "deck": (150, 154, 150),
@@ -99,8 +99,8 @@ def pad_of(spec):
 
 
 def shift_of(spec):
-    """基準点が船首の先から後ろへ何 m か。"""
-    return length_of(spec) * V.M_PER_UNIT / 2 if spec.get("anchor") == "mid" else 0.0
+    """基準点（胴の真ん中）が船首の先から後ろへ何 m か。"""
+    return length_of(spec) * V.M_PER_UNIT / 2
 
 
 def hull_of(spec):
