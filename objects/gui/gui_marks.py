@@ -267,4 +267,3 @@ def compass(size, rotation, iso):
     im = big.convert("RGBa").resize((size, size), Image.BOX).convert("RGBA")
     im.putalpha(im.getchannel("A").point(lambda v: 255 if v >= 128 else 0))
     return im
-

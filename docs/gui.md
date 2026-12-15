@@ -36,14 +36,14 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 通れる向きの矢印（`RibiArrow`）は、道の面に寝かせた形を、タイルの中心から辺の中点までの 0.20〜0.76 の所に向きごとに描き、番号の向きの分を重ねる（`draw_gui.py` の `RIBI_SHAPE`。[#237](https://github.com/128-bit-net/pak256/issues/237)、[記録](records/2026-12-02_ribi-arrow.md)）。検査は `test_gui.py` の `test_ribi_arrows`。
 
-無くても起動する小さい印（[#568](https://github.com/128-bit-net/pak256/issues/568)。`objects/gui/gui_marks.py`）は次のとおり描いた。
+無くても起動する小さい印（[#568](https://github.com/128-bit-net/pak256/issues/568)。`objects/gui/gui_marks.py`、[記録](records/2026-12-15_gui-marks.md)）は次のとおり描いた。
 
 | Obj | Name | 置いた dat | セル | 中身 |
 |---|---|---|---|---|
 | symbol | `Happy`・`Unhappy`・`NoRoute` | `sym_happy` など | 16px | 駅の窓の旅客の評価の顔（緑の笑顔・橙の泣き顔・赤い進入禁止）。無いと本体は文字（☺ など）で出し、フォントに無い字は ☒ になる |
 | symbol | `timelinesym`・`networksym`・`pausesym`・`fastforwardsym` | `sym_timelinesym` など | 16px（絵は 14×15 まで） | 状態の行の右の印（砂時計・通信・一時停止・早送り）。無いと本体は「年代設定: 無効」「>>」「一時停止」の文字を出す（`simwin.cc`） |
 | symbol | `station_type` | `sym_station_type` | 16px × 9 | 地図の駅の種類の印。番号 = 駅の種類のビット（0 荷扱い場・1 鉄道・2 港・3 バス・4 空港・5 モノレール・6 路面電車・7 リニア・8 軽便）。11×11 まで。港・空港・モノレール・路面電車・リニア・軽便を描き、鉄道・バス・荷扱い場は空（`-`）。本体は路線の表示のときだけ使う（`minimap.cc`） |
-| symbol | `CompassMap` | `sym_compassmap` | 48px × 4 | 地図の窓の隅の方位。番号 = 回転。4〜7（斜め表示）は空。本体は回転の道具のアイコンの上に斜めの絵（`rotation + 4`）を重ねるので、描くと回転の矢印と重なる |
+| symbol | `CompassMap` | `sym_compassmap` | 48px × 4 | 地図の窓の隅の方位。番号 = 回転。4〜7（斜め表示）は空。本体は回転の道具のアイコンの上に斜めの絵（`rotation + 4`）を重ねるので、描くと回転の矢印と重なる。そのため、地図の窓を斜め表示（「回転して表示」）にすると方位が出ない（`map_frame.cc`。実機では確かめていない） |
 | symbol | `CompassIso` | `sym_compassiso` | 64px × 4 | 画面の隅の方位（表示の設定 `compass_screen_position` を入れたときだけ）。番号 = 回転。斜めの楕円の台 |
 
 方位の北の向きは、回転 0 で画面の右上、回転が 1 増えるごとに時計回りに 90 度（`koord::rotate90` は北を時計回りに回す）。平面は上・右・下・左。

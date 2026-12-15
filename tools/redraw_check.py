@@ -77,6 +77,7 @@ SCRIPTS = (
 LIBRARIES = (
     "objects/gui/gui_art.py",
     "objects/gui/gui_icons.py",
+    "objects/gui/gui_marks.py",
     "objects/gui/logo.py",
     "objects/industry/industry_art.py",
 )

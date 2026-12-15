@@ -9,6 +9,8 @@
     cursor  GeneralTools / Builder / Marked                        タイルの上のカーソル（256px）
     symbol  Seasons / MessageOptions / ColorOptions / Logo / BigLogo / NewYear / NewWorld / Flags /
             Message / Electricity / InTown / Passagiere / Post / Waren
+    symbol  Happy / Unhappy / NoRoute / timelinesym / networksym / pausesym / fastforwardsym / station_type /
+            CompassMap / CompassIso                                (gui_marks.py。無くても起動する小さい印。#568)
     misc    RibiArrow / PowerSource / PowerDest / Construction / Sidewalk / TunnelTexture
 
 アイコンの番号は config/menuconf.tab が使う番号。menuconf.tab を読んで、使われる番号だけ描く。
