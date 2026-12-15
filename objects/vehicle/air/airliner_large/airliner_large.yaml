@@ -1,0 +1,31 @@
+# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値（docs/airport.md）。
+obj: vehicle
+name: pak256_airliner_large
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 1024
+freight: Passagiere
+payload: 450
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 30200
+speed: 905
+gear: 80
+intro_year: 1998
+cost: 170830700
+runningcost: 1994
+weight: 161
+length: 45
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "airliner_large.0.0,-384,-384"
+  w: "airliner_large.0.1,-384,-384"
+  sw: "airliner_large.0.2,-384,-384"
+  se: "airliner_large.0.3,-384,-384"
+  n: "airliner_large.0.4,-384,-384"
+  e: "airliner_large.0.5,-384,-384"
+  ne: "airliner_large.0.6,-384,-384"
+  nw: "airliner_large.0.7,-384,-384"
