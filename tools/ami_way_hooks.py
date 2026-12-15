@@ -289,6 +289,17 @@ PIER_AXES = {"ns": ("image[ns]", "imageup[3]", "imageup[12]", "imageup2[3]", "im
              "ew": ("image[ew]", "imageup[6]", "imageup[9]", "imageup2[6]", "imageup2[9]")}
 
 
+def open_switch_mouths(source):
+    """AMI の _road_sheet のソースを、壁のある分岐の切り替わった絵（nse1・sew2 など）も枝の経路つきで作る形に書き換える（pak256 #557）。
+    AMI は壁を way-object に分ける版（if wall_sheet:）でだけ枝の経路を足すので、壁を焼き込む高架では本線だけの経路になり、
+    枝の口に壁が立つ。差し替える所が 1 か所でなければ ValueError。"""
+    out, count = re.subn(r"^(        )if wall_sheet:\n(?=(?:            #.*\n)*            tee_paths = )", r"\1if True:\n",
+                         source, flags=re.M)
+    if count != 1:
+        raise ValueError(f"分岐の絵の経路を足す if wall_sheet: が {count} か所（AMI の _road_sheet の作りが変わった）")
+    return out
+
+
 def pier_plan(deck_text, pier_text):
     """高架の道の dat と橋脚の dat（AMI の並び）から、{道のセル: (橋脚のセル, 線の向き "ns"・"ew"・None)} を作る。
     同じ絵のキーの橋脚を重ねる。1 つの道のセルに違う橋脚が当たる・橋脚の dat にキーが無いときは ValueError。"""
