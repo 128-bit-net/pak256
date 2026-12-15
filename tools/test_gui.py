@@ -173,6 +173,35 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(sorted(art), sorted(n for n in REQUIRED["symbol"] if n.endswith("Stop")))
         self.assertEqual(len({draw_gui.gui_art.pixels(*a).tobytes() for a in art.values()}), len(art))
 
+    def test_drawn_pngs(self):
+        """書き出した PNG そのものが描き分けられている（番号の文字・同じ絵・模様の無い面に戻ると落ちる。#552）。"""
+        def cells(name, size, count, cols):
+            with Image.open(os.path.join(GUI, name + ".png")) as f:
+                im = f.convert("RGBA")
+            return [im.crop((i % cols * size, i // cols * size, i % cols * size + size, i // cols * size + size))
+                    for i in range(count)]
+
+        # カーソル: 中身のある番号だけ、真ん中に濃い縁取りがある
+        for n, im in enumerate(cells("cursor_general", 256, 16, 8)):
+            dark = any(c[1] == (24, 24, 24, 255) for c in im.crop((86, 135, 171, 218)).getcolors(1 << 20))
+            self.assertEqual(dark, n in draw_gui.gui_art.CURSORS, f"カーソル {n}")
+        stops = [cells("sym_" + n.lower(), 16, 1, 1)[0] for n in draw_gui.gui_art.STOPS]
+        for label, images in (("駅の種類", stops), ("季節", cells("sym_seasons", 16, 4, 4)),
+                              ("通知の印", cells("sym_messageoptions", 32, 3, 3)),
+                              ("発電所", cells("power_source", 256, 2, 2)), ("使う側", cells("power_dest", 256, 2, 2)),
+                              ("Construction", cells("construction", 256, 10, 5))):
+            self.assertEqual(len({im.tobytes() for im in images}), len(images), label)
+
+        # 歩道: 面の中に目地がある。北が 2 段高い坂（imageid 24）では、平らなタイルより上の行にもある
+        sidewalk = cells("sidewalk", 256, 18, 9)
+        for index, imageid, top in ((0, 0, 256), (8, 24, 128)):
+            spans = draw_gui.dg.column_span(*draw_gui.imageid_corners(imageid))
+            joint = sum(1 for x, (t, b) in enumerate(spans) for y in range(int(t) + 8, min(int(b) - 8, top))
+                        if sidewalk[index].getpixel((x, y)) == (130, 126, 118, 255))
+            self.assertGreater(joint, 100, f"imageid {imageid} の目地")
+        # トンネル: 面の中に石の色が散っている
+        self.assertGreater(len(cells("tunnel_texture", 256, 1, 9)[0].getcolors(1 << 20)), 4)
+
     def test_every_used_icon_has_a_picture(self):
         """使っているアイコンがすべて、番号でなく専用の絵を持つ（#66）。"""
         used = {(kind, n) for kind, nums in draw_gui.used_icons().items() for n in nums}

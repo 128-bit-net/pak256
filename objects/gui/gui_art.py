@@ -375,7 +375,7 @@ def site_overlay():
         d.line((a[0], a[1] - 9, b[0], b[1] - 9), fill=(240, 180, 30, 255), width=4)
         for k in range(5):
             x, y = a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4
-            d.line((x, y - 12, x, y), fill=(60, 60, 60, 255), width=4)
+            d.line((x, y - 9, x, y), fill=(60, 60, 60, 255), width=4)
     return lay
 
 

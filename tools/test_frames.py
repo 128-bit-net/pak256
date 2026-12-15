@@ -137,6 +137,8 @@ class CursorFrameTest(unittest.TestCase):
             self.assertLessEqual(set(orange), band(14), x)
             self.assertTrue(top[x] - 6 <= drawn[0] and drawn[-1] <= bottom[x] + 6, x)
             thick += len(orange) > 4
+            if 58 <= x < 75 or 181 <= x < 198:    # かぎの無い列は細い枠だけ
+                self.assertLessEqual(len(orange), 4, x)
         self.assertGreater(thick, 60, "4 隅のかぎが無い")
 
 

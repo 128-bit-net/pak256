@@ -3,7 +3,7 @@
 使い方（このフォルダで）:
     python -X utf8 draw_gui.py [出力先]     出力先の既定はこのフォルダ
 
-絵はすべてこのスクリプトが描く仮の絵（他の pak の絵は使わない）。決め事は docs/gui.md。
+絵はすべてこのスクリプトが描く（他の pak の絵は使わない）。決め事は docs/gui.md。
 書き出すもの（dat の Obj と Name ＝ 本体が探す名前）:
     menu    GeneralTools / SimpleTools / DialogeTools / BarTools   ツールバーのアイコン（128px）
     cursor  GeneralTools / Builder / Marked                        タイルの上のカーソル（256px）
@@ -199,7 +199,7 @@ def build_cursors(outdir, count):
               image_lines(sheet, {i: True for i in range(count)}, False), TILE,
               "道具のカーソル。タイルの菱形の輪郭に道具の印。番号は menuconf.tab の general_tool の 2 つめ")
 
-    # Builder: 道などを引く 1 点目の印（橙の 4 隅のかぎ）。Marked: 印を付けた所（赤の菱形）
+    # Builder: 道などを引く 1 点目と、信号を並べる下見の印（橙の 4 隅のかぎ）。Marked: 印を付けた所（赤の菱形）
     for fname, name, image in (
         ("cursor_builder", "Builder", builder_image()),
         ("cursor_marked", "Marked", outline_diamond((230, 40, 40, 255), 8, (230, 40, 40, 50))),

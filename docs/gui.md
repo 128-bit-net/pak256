@@ -25,7 +25,7 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 | symbol | `Seasons` | `sym_seasons` | 16px | 太陽・紅葉・雪の結晶・花（番号 0 夏・1 秋・2 冬・3 春） |
 | symbol | `MessageOptions` | `sym_messageoptions` | 32px | ティッカー・自動で閉じる窓（時計つき）・窓 |
 | symbol | `Flags` | `sym_flags` | 32px | 言語を選ぶ窓の絵（A と あ の吹き出し） |
-| symbol | `TrainStop`・`CarStop`・`BusStop`・`ShipStop`・`AirStop`・`MonorailStop`・`MaglevStop`・`NarrowgaugeStop`・`TramStop` | `sym_*stop` | 16px | 駅の種類の記号（列車・バス・トラック・船・飛行機・路面電車・モノレール・リニア・軽便鉄道） |
+| symbol | `TrainStop`・`CarStop`・`BusStop`・`ShipStop`・`AirStop`・`MonorailStop`・`MaglevStop`・`NarrowgaugeStop`・`TramStop` | `sym_*stop` | 16px | 駅の種類の記号（列車・トラック・バス・船・飛行機・モノレール・リニア・軽便鉄道・路面電車） |
 | symbol | `Message`・`NewWorld`・`NewYear` | `sym_message` など | 64px | 知らせの窓に出る絵（新聞・地球・花火） |
 | symbol | `Logo` | `sym_logo` | 128px | バナー（起動後の最初の窓）の絵。`BigLogo` と同じ意匠 |
 | symbol | `BigLogo` | `sym_biglogo` | 192px × 4 | 読み込み中の大きなロゴ。意匠は `logo.py`（#78、記録は [records/2026-11-25_logo-screens.md](records/2026-11-25_logo-screens.md)）。文字は Pillow が同梱するフォントで描いて、絵に焼き込んである |
