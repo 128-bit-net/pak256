@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
@@ -46,11 +47,14 @@ class WayIcons(unittest.TestCase):
     def test_icons_have_no_special_colors(self):
         """makeobj が特別な色（プレーヤーの色・灯り・透明）として扱う色を使わない。"""
         found = ami_way.specs()
-        for name in ("pak256_rail", "pak256_road_city", "pak256_canal"):
-            sheet, dat = way_icons.load_thing(name, found)
-            icon = way_icons.make_icon(name, sheet, dat, found)
-            used = {r << 16 | g << 8 | b for _, (r, g, b) in icon.getcolors(way_icons.ICON ** 2)}
-            self.assertFalse(used & way_icons.dg._SPECIAL, name)
+        sheet, dat = way_icons.load_thing("pak256_rail", found)
+        bad = next(v for v in sorted(way_icons.dg._SPECIAL)
+                   if (v >> 16, v >> 8 & 255, v & 255) != way_icons.CLEAR)
+        ground = Image.new("RGB", (way_icons.ICON, way_icons.ICON), (bad >> 16, bad >> 8 & 255, bad & 255))
+        with mock.patch.object(way_icons, "gradient", return_value=ground):  # 地の色が特別な色でもずらして描く
+            icon = way_icons.make_icon("pak256_rail", sheet, dat, found)
+        used = {r << 16 | g << 8 | b for _, (r, g, b) in icon.getcolors(way_icons.ICON ** 2)}
+        self.assertFalse(used & way_icons.dg._SPECIAL)
 
     def test_corner_rules(self):
         rail = way_icons.resolve("pak256_rail_catenary", {"obj": "way-object", "waytype": "track"})
@@ -68,11 +72,11 @@ class WayIcons(unittest.TestCase):
     def test_far_tiles_are_under_near_tiles(self):
         """脚のような下に出る絵が、手前のタイルの道の面の上に出ない（奥から重ねる）。"""
         tile = Image.new("RGBA", (way_icons.CELL, way_icons.CELL), (0, 0, 0, 0))
-        tile.paste((10, 10, 10, 255), (200, 200, 260, 260))  # 床
-        tile.paste((200, 0, 0, 255), (200, 260, 260, 340))  # 脚
+        tile.paste((10, 10, 10, 255), (150, 200, 360, 260))  # 床（隣のタイルと重なるように、横のずれ 128px より広くする）
+        tile.paste((200, 0, 0, 255), (150, 260, 360, 340))  # 脚
         big = way_icons.repeated(tile)
         # 手前（左下）のタイルの床と、1 つ奥のタイルの脚が重なる点は床の色
-        x, y = way_icons.CELL // 2 + 200 + 40, way_icons.CELL // 2 + 200 + 8
+        x, y = way_icons.CELL // 2 + 300, way_icons.CELL // 2 + 230
         self.assertEqual(big.getpixel((x, y))[:3], (10, 10, 10))
 
     def test_icon_size_matches_menuconf(self):
