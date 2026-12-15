@@ -42,29 +42,25 @@ class TestShips(unittest.TestCase):
     def cell_and_pad(spec):
         return (768, 256) if spec["real_length_m"] >= 130 else (512, 128)
 
-    def test_large_ship_anchor_is_midship(self):
-        # 大型船の基準点は胴の真ん中（判断 358）。画面の横向き（ne・sw）では、絵の左右の端が基準点から同じだけ離れる。
+    def test_anchor_is_midship(self):
+        # 基準点は胴の真ん中（大型船は判断 358、中型船は判断 396）。画面の横向き（ne・sw）では、絵の左右の端が基準点から同じだけ離れる。
         # 描くスクリプトの座標を使わず、256 のセルの基準点の x（128）に位置合わせのずれを足して比べる
-        large = [(s, img) for s, _, _, img in self.each() if s["real_length_m"] >= 130]
-        self.assertTrue(large)
-        for spec, img in large:
+        ships = list(self.each())
+        self.assertTrue(ships)
+        for spec, _, _, img in ships:
             cell, pad = self.cell_and_pad(spec)
             for d in ("ne", "sw"):
                 i = V.DIRECTIONS.index(d)
                 box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getchannel("A").getbbox()
                 self.assertLessEqual(abs((box[0] + box[2]) / 2 - (pad + 128)), TOL, f"{spec['name']} {d}: {box}")
 
-    def test_medium_ship_anchor_is_bow(self):
-        # 中型船の基準点は船首の先。画面の横向きでは、船首の端（ne は右、sw は左）が基準点の x に来る。
-        # 描くスクリプトの座標は使わない
-        medium = [(s, img) for s, _, _, img in self.each() if s["real_length_m"] <= 60]
-        self.assertTrue(medium)
-        for spec, img in medium:
-            cell, pad = self.cell_and_pad(spec)
-            for d, edge in (("ne", 2), ("sw", 0)):
-                i = V.DIRECTIONS.index(d)
-                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getchannel("A").getbbox()
-                self.assertLessEqual(abs(box[edge] - (pad + 128)), TOL, f"{spec['name']} {d}: {box}")
+    def test_bow_is_ahead_of_anchor(self):
+        # 胴の真ん中の検査は前後が逆でも通るので、船首の先が基準点より進む向きの前にあることを別に見る
+        for spec in self.mod.VEHICLES:
+            for d in V.DIRECTIONS:
+                x, y = self.mod.Frame(spec, d).ground(0.0, 0.0)
+                hx, hy = V.HEADING[d]
+                self.assertGreater(x * hx + y * hy, 0, f"{spec['name']} {d}")
 
     def test_tables(self):
         self.assertEqual({s["name"] for s in self.mod.VEHICLES}, docs_names("船"))

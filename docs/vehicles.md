@@ -156,7 +156,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_large_ferry` | 大型フェリー / Large Ferry | `Passagiere` | 224.5m・27m（0.47 倍で描く） | 64 | 1200 | 29 | 2400 | 100 | 990 | 12070600 | 3993 | 1930 |
 
 - 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200`、大型フェリーは `fixed_cost: 3000` も持つ。
-- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・基準点・セル・港への停め方が違う（同じページ）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
+- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・セルが違う（同じページ）。基準点はどれも胴の真ん中で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
 - 貨物船だけが `freightimage`（甲板の石炭の山）を持つ。
 - 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。
 - 車庫は `pak256_canal_depot`。港は [stations.md](stations.md) の「港」。試験は `tools/vehicle_check/ship.nut`（`pak256_canal_depot` を使う。#334）。
