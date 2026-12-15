@@ -421,6 +421,15 @@ class TrimEndsTest(unittest.TestCase):
                 for (row, col), points in removed.items():
                     for x, y in points:
                         self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
+                # 切り替えの絵の奥の角も、y=217 までは北西の曲がりか直線の画素になっている
+                for row in (2, 3):
+                    for col, x0, source in ((10, 304, (0, 2)), (11, 304, (2, 6)), (12, 204, (2, 6)),
+                                            (13, 204, (0, 3)), (14, 204, (2, 6)), (14, 304, (2, 6))):
+                        for y in range(210, 218):
+                            for x in range(x0, x0 + 4):
+                                want = pixel(source[0] + season, source[1], x, y)
+                                if want != ami_way_trim.CLEAR:
+                                    self.assertEqual(pixel(row + season, col, x, y), want, (name, row + season, col, x, y))
                 # 切り替えの絵はレールを消した所があるので、直線や曲がりのレール（y=218 から下）を写さない
                 for row, col, x in ((2, 11, 305), (2, 12, 205)):
                     self.assertNotEqual(pixel(row + season, col, x, 219), pixel(2 + season, 6, x, 219), (name, row, col))
