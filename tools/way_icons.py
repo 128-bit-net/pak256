@@ -32,7 +32,7 @@ REGION = 96
 CATENARY_REGION = 128
 ANCHOR = 256  # 道の面の真ん中の、タイルのコマの中の高さ（px）
 CATENARY_UP = 24  # 架線は、柱と線が入るように切り出しを上へずらす
-MONORAIL_HALF = 11  # モノレールの桁の上の端から、桁の真ん中まで
+MONORAIL_ANCHOR = 250  # モノレールの桁の真ん中の高さ（地上と高架で同じ。高架は柱の枠が上下に出るので、絵からは測らない）
 INK = (12, 12, 12)
 WHITE = (255, 255, 255)
 YELLOW = (255, 221, 0)
@@ -48,8 +48,8 @@ SYMBOLS = {
              "..##......##..", "..##......##.."],
     "tunnel": ["...########...", ".############.", "#####....#####", "###........###", "###........###", "###........###",
                "###........###", "###........###"],
-    "bridge": ["##############", "##############", "##..##..##..##", "##..##..##..##", "##############",
-               "##############", "..............", "###...###...##", "...###...###.."],
+    "bridge": ["##############", "##############", "##....##....##", "##..##..##..##", "##.#......#.##", "###........###",
+               "##..........##", "##..........##"],
     "depot": ["......##......", "....######....", "..##########..", "##############", "##..........##", "##.########.##",
               "##.#......#.##", "##.#......#.##", "##.#......#.##", "##.#......#.##", "####......####"],
 }
@@ -88,7 +88,7 @@ def resolve(name, dat):
 
 
 def keys_of(dat):
-    """絵にするコマのキーの候補（順に試し、絵のある最初の組を重ねる）。AMI の icons.py の picture_keys と同じ並び。"""
+    """絵にするコマのキーの候補（順に試し、絵のある最初の組を重ねる）。AMI の icons.py の picture_keys にならう（橋は手前の絵も重ねる）。"""
     obj = dat.get("obj")
     if obj == "bridge":
         return [["backimage[ns][0]", "frontimage[ns][0]"]]
@@ -119,7 +119,7 @@ def layer(sheet, dat):
 def repeated(tile):
     """南北の直線を北と南の隣のタイルの位置にも重ねて、タイルの縁で切れない長い直線にする。"""
     out = Image.new("RGBA", (2 * CELL, 2 * CELL), (0, 0, 0, 0))
-    for i in range(-2, 3):
+    for i in range(2, -3, -1):  # 奥（画面の右上）から重ねる。高架の脚が手前の床の上に出ないように
         out.alpha_composite(tile, (CELL // 2 + i * NS_STEP[0], CELL // 2 + i * NS_STEP[1]))
     return out
 
@@ -130,14 +130,10 @@ def middle(picture):
     return (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
 
 
-def deck_center(tile, dat):
+def deck_center(dat):
     """長くした直線の絵（repeated）の中で、切り出しの真ん中にする点。高架の脚は下に長いので、絵の範囲ではなく
-    タイルの決まった高さにする。モノレールは桁が細く、高架で持ち上がるので、タイルの真ん中の列の桁の上の端から測る。"""
-    y = ANCHOR
-    if dat.get("waytype") == "monorail_track":
-        alpha = tile.getchannel("A").crop((CELL // 2, 0, CELL // 2 + 1, CELL))
-        y = alpha.getbbox()[1] + MONORAIL_HALF
-    return CELL, CELL // 2 + y
+    タイルの決まった高さにする（モノレールは桁の高さ）。"""
+    return CELL, CELL // 2 + (MONORAIL_ANCHOR if dat.get("waytype") == "monorail_track" else ANCHOR)
 
 
 def fit(picture, region, center=None):
@@ -160,7 +156,7 @@ def picture(sheet, dat, corners, found):
     if dat.get("obj") == "tunnel":
         way_sheet, way_dat = load_thing(dat["way"], found)
         tile = layer(way_sheet, way_dat)
-        return fit(repeated(tile), REGION, deck_center(tile, way_dat))
+        return fit(repeated(tile), REGION, deck_center(way_dat))
     if dat.get("obj") == "building":
         tile = layer(sheet, dat)
         box = tile.getbbox()
@@ -171,7 +167,7 @@ def picture(sheet, dat, corners, found):
         base = repeated(layer(*load_thing(corners["under"], found)))
         base.alpha_composite(big)
         return fit(base, CATENARY_REGION, (CELL, CELL // 2 + ANCHOR - CATENARY_UP))
-    return fit(big, REGION, deck_center(tile, dat))
+    return fit(big, REGION, deck_center(dat))
 
 
 def gradient(c0, c1):

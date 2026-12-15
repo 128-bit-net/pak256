@@ -1,6 +1,7 @@
 """道のアイコン（tools/way_icons.py。#553）の検査。MIT License。"""
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +26,54 @@ class WayIcons(unittest.TestCase):
                 expected.paste(way_icons.make_icon(name, sheet, dat, found), (0, 0))
                 self.assertEqual(cell.tobytes(), expected.tobytes(),
                                  f"python -X utf8 tools/way_icons.py {name} を流してコミットする")
+
+    def test_write_changes_only_the_icon_cell(self):
+        found = ami_way.specs()
+        for name in ("pak256_rail", "pak256_rail_depot"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                before, dat = way_icons.load_thing(name, found)
+                path = os.path.join(tmp, "sheet.png")
+                marked = before.copy()
+                r, c = way_icons.cell_of(dat["icon"])
+                x, y = c * way_icons.CELL, r * way_icons.CELL
+                marked.paste((1, 2, 3), (x, y, x + way_icons.CELL, y + way_icons.CELL))  # 前のアイコンの消し残しを見る
+                marked.save(path)
+                way_icons.write(path, name, found)
+                with Image.open(path) as im:
+                    after = im.convert("RGB")
+                self.assertEqual(after.tobytes(), before.tobytes())
+
+    def test_icons_have_no_special_colors(self):
+        """makeobj が特別な色（プレーヤーの色・灯り・透明）として扱う色を使わない。"""
+        found = ami_way.specs()
+        for name in ("pak256_rail", "pak256_road_city", "pak256_canal"):
+            sheet, dat = way_icons.load_thing(name, found)
+            icon = way_icons.make_icon(name, sheet, dat, found)
+            used = {r << 16 | g << 8 | b for _, (r, g, b) in icon.getcolors(way_icons.ICON ** 2)}
+            self.assertFalse(used & way_icons.dg._SPECIAL, name)
+
+    def test_corner_rules(self):
+        rail = way_icons.resolve("pak256_rail_catenary", {"obj": "way-object", "waytype": "track"})
+        tram = way_icons.resolve("pak256_tram_catenary", {"obj": "way-object", "waytype": "tram_track"})
+        self.assertEqual((rail["color"], rail["under"], rail["tr"]), ("rail", "pak256_rail", "@bolt"))
+        self.assertEqual((tram["color"], tram["under"]), ("tram", "pak256_tram_track"))
+        depot = way_icons.resolve("pak256_rail_depot", {"obj": "building", "type": "depot", "waytype": "track"})
+        self.assertEqual(depot["tl"], "@depot")
+
+    def test_monorail_and_elevated_share_the_center(self):
+        """高架は脚があっても、道の面を地上と同じ所で切り出す。"""
+        for waytype, y in (("monorail_track", way_icons.MONORAIL_ANCHOR), ("track", way_icons.ANCHOR)):
+            self.assertEqual(way_icons.deck_center({"waytype": waytype})[1], way_icons.CELL // 2 + y)
+
+    def test_far_tiles_are_under_near_tiles(self):
+        """脚のような下に出る絵が、手前のタイルの道の面の上に出ない（奥から重ねる）。"""
+        tile = Image.new("RGBA", (way_icons.CELL, way_icons.CELL), (0, 0, 0, 0))
+        tile.paste((10, 10, 10, 255), (200, 200, 260, 260))  # 床
+        tile.paste((200, 0, 0, 255), (200, 260, 260, 340))  # 脚
+        big = way_icons.repeated(tile)
+        # 手前（左下）のタイルの床と、1 つ奥のタイルの脚が重なる点は床の色
+        x, y = way_icons.CELL // 2 + 200 + 40, way_icons.CELL // 2 + 200 + 8
+        self.assertEqual(big.getpixel((x, y))[:3], (10, 10, 10))
 
     def test_icon_size_matches_menuconf(self):
         """アイコンの大きさは icon_height（本体が拡大も縮小もしない）。"""

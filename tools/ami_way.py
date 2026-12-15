@@ -520,7 +520,7 @@ def render(ami, env, blender, name, found):
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
             extend_mouths(stage, name, found)
-        # アイコンの後に重ねる（アイコンとカーソルは道の絵だけで作る）
+        # AMI のアイコンの後に重ねる（カーソルは道の絵だけで作る。pak256 の 48px のアイコンは下で脚ごと描く）
         if "pier" in spec:
             compose_piers(stage, name, spec, found, os.path.join(out, "src256"),
                           ami_dat_text(ami, env, spec["pier"]["base"], "pier"))
