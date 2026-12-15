@@ -210,6 +210,7 @@ class GuiTest(unittest.TestCase):
             for r in range(4):
                 im = gui_marks.compass(64, r, iso)
                 red = [(x, y) for y in range(64) for x in range(64) if im.getpixel((x, y))[:3] == (228, 62, 52)]
+                self.assertTrue(red, f"針の赤い画素が無い iso={iso} 回転{r}")
                 cx = sum(x for x, _ in red) / len(red) - 31.5
                 cy = sum(y for _, y in red) / len(red) - 31.5
                 self.assertEqual((cx > 1) - (cx < -1), want[r][0], f"北の向き iso={iso} 回転{r}")
