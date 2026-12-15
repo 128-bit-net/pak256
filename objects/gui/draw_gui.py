@@ -30,6 +30,7 @@ import draw_ground as dg  # noqa: E402  タイルの形（column_span など）�
 sys.path.insert(0, HERE)
 import gui_art  # noqa: E402  記号・カーソルの中身・地面の模様
 import gui_icons  # noqa: E402  ツールバーのアイコンの絵
+import gui_marks  # noqa: E402  駅の評価の顔・状態の行の印・方位の印など
 import logo as logo_art  # noqa: E402  起動のロゴ（BigLogo・Logo）
 
 COPYRIGHT = dg.COPYRIGHT
@@ -395,6 +396,30 @@ def build_symbols(outdir):
     # 駅の種類の記号。駅・車庫の窓が NULL を確かめずに使う（本体は無くても起動するが、窓を開くと落ちる）
     for name, art in gui_art.STOPS.items():
         single("sym_" + name.lower(), name, safe(gui_art.pixels(*art)))
+
+    # 駅の窓の「旅客の評価」の顔と、状態の行の印（無ければ文字の表示になる）
+    for name, rows in list(gui_marks.FACES.items()) + list(gui_marks.STATUS.items()):
+        single("sym_" + name.lower(), name, safe(gui_marks.dots(rows)))
+    # 地図の駅の種類の印（番号 = 駅の種類のビット）
+    s = Sheet("sym_station_type", 9, 16, cols=9)
+    for i in gui_marks.STATION_SHOWN:
+        s.put(i, safe(gui_marks.station_type(i)))
+    s.save(outdir)
+    write_dat(outdir, "sym_station_type.dat", "symbol", "station_type",
+              image_lines(s, {i: True if i in gui_marks.STATION_SHOWN else None for i in range(9)}, True), 16,
+              "地図の駅の種類の印（番号 = 駅の種類のビット）。11×11 まで")
+    # 方位の印。地図の隅と画面の隅
+    several("sym_compassiso", "CompassIso", [safe(gui_marks.compass(64, r, True)) for r in range(4)],
+            "画面の隅の方位の印（番号 = 回転。表示の設定で出すときだけ）")
+    # 平面（番号 0〜3）だけ描く。斜め（4〜7）は空: 本体は回転の道具のアイコンの上に斜めの絵を重ねるので、
+    # 描くと回転の矢印と重なる（#568）
+    s = Sheet("sym_compassmap", 4, 48, cols=4)
+    for r in range(4):
+        s.put(r, safe(gui_marks.compass(48, r, False)))
+    s.save(outdir)
+    write_dat(outdir, "sym_compassmap.dat", "symbol", "CompassMap",
+              image_lines(s, {**{r: True for r in range(4)}, **{r: None for r in range(4, 8)}}, True), 48,
+              "地図の窓の隅の方位の印。0〜3 平面（番号 = 回転）。4〜7 斜めは空（回転のボタンに重なるため）")
 
     # Seasons: 状態の行に出る季節の印（番号 = 季節。0 夏・1 秋・2 冬・3 春）
     several("sym_seasons", "Seasons", [safe(gui_art.pixels(*art)) for art in gui_art.SEASONS])

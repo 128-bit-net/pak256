@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUI = os.path.join(ROOT, "objects", "gui")
 sys.path.insert(0, GUI)
 import draw_gui  # noqa: E402
+import gui_marks  # noqa: E402
 import gui_icons  # noqa: E402
 
 REQUIRED = {
@@ -172,6 +173,28 @@ class GuiTest(unittest.TestCase):
         art = draw_gui.gui_art.STOPS
         self.assertEqual(sorted(art), sorted(n for n in REQUIRED["symbol"] if n.endswith("Stop")))
         self.assertEqual(len({draw_gui.gui_art.pixels(*a).tobytes() for a in art.values()}), len(art))
+
+    def test_optional_marks(self):
+        """無くても起動する小さい印（#568）が dat にあり、本体の置き方に収まる。"""
+        found = read_dats()
+        for name in ["Happy", "Unhappy", "NoRoute", "timelinesym", "networksym", "pausesym", "fastforwardsym",
+                     "station_type", "CompassIso", "CompassMap"]:
+            self.assertIn(("symbol", name), found, name)
+        # 状態の行は 14px 間隔・高さ 15px。顔は 12px、地図の駅の種類は 11px まで
+        for rows in gui_marks.STATUS.values():
+            self.assertLessEqual(max(len(r) for r in rows), 14)
+            self.assertLessEqual(len(rows), 15)
+        self.assertEqual(len({tuple(r) for r in (gui_marks.FACES[n] for n in gui_marks.FACES)}), 3)
+        for i in range(9):
+            im = gui_marks.station_type(i)
+            box = im.getchannel("A").getbbox()
+            self.assertLessEqual(box[2], 11, f"station_type {i}")
+            self.assertLessEqual(box[3], 11, f"station_type {i}")
+        self.assertEqual(len({gui_marks.station_type(i).tobytes() for i in gui_marks.STATION_SHOWN}),
+                         len(gui_marks.STATION_SHOWN))
+        # 方位: 回転ごとに違う絵（平面 0〜3・画面の隅 0〜3）
+        for iso in (False, True):
+            self.assertEqual(len({gui_marks.compass(48, r, iso).tobytes() for r in range(4)}), 4)
 
     def test_drawn_pngs(self):
         """書き出した PNG そのものが描き分けられている（番号の文字・同じ絵・模様の無い面に戻ると落ちる。#552）。"""

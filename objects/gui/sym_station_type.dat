@@ -1,0 +1,14 @@
+# 地図の駅の種類の印（番号 = 駅の種類のビット）。11×11 まで
+Obj=symbol
+Name=station_type
+copyright=pak256.LongScale チーム
+cell_size=16
+Image[0]=-
+Image[1]=-
+Image[2]=> sym_station_type.0.2
+Image[3]=-
+Image[4]=> sym_station_type.0.4
+Image[5]=> sym_station_type.0.5
+Image[6]=> sym_station_type.0.6
+Image[7]=> sym_station_type.0.7
+Image[8]=> sym_station_type.0.8

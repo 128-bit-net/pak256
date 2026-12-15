@@ -1,0 +1,9 @@
+# 画面の隅の方位の印（番号 = 回転。表示の設定で出すときだけ）
+Obj=symbol
+Name=CompassIso
+copyright=pak256.LongScale チーム
+cell_size=64
+Image[0]=> sym_compassiso.0.0
+Image[1]=> sym_compassiso.0.1
+Image[2]=> sym_compassiso.0.2
+Image[3]=> sym_compassiso.0.3
