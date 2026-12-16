@@ -18,6 +18,7 @@ import re
 import runpy
 import shutil
 import sys
+import tempfile
 
 from game import (Game, add_drive_arguments, game_options, install_pak, jump_center, pak_dir_sources)
 
@@ -34,7 +35,7 @@ GAP = 8  # 前と後の間の幅
 BACK = (255, 255, 255)
 LINE = (220, 0, 0)  # 前と後の境
 NAME_RE = re.compile(r"[A-Za-z0-9_.-]+")
-EXTRACTED = "_pak"  # zip を展開する置き場（out の下）
+EXTRACTED = "_pak_"  # zip を展開する一時フォルダの名前の頭（out の下。毎回作り、作った物だけを消す）
 
 
 def load_scene(path):
@@ -154,19 +155,21 @@ def main(argv=None):
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     add_drive_arguments(ap)
     args = ap.parse_args(argv)
+    extracted = None
     out = os.path.abspath(args.out or os.path.join(ROOT, "work", os.path.splitext(os.path.basename(args.scene))[0]))
     try:
         setup, shots = load_scene(args.scene)
+        import PIL.Image  # noqa: F401  Pillow が無ければ、撮り終えた後でなく起動の前に止める
         os.makedirs(out, exist_ok=True)
         clean_outputs(out, shots)
-        shutil.rmtree(os.path.join(out, EXTRACTED), ignore_errors=True)
-        paks = {side: resolve_pak(getattr(args, side), os.path.join(out, EXTRACTED, side)) for side in SIDES}
+        extracted = tempfile.mkdtemp(prefix=EXTRACTED, dir=out)
+        paks = {side: resolve_pak(getattr(args, side), os.path.join(extracted, side)) for side in SIDES}
         centers, months = {}, {}
         for side in SIDES:
             folder = os.path.join(out, side)
             os.makedirs(folder, exist_ok=True)
             print(f"[shot_compare] {LABELS[side]}: {paks[side]}", flush=True)
-            centers[side], months[side] = shoot(args, setup, shots, paks[side], folder, os.path.join(out, "_game"))
+            centers[side], months[side] = shoot(args, setup, shots, paks[side], folder, os.path.join(out, f"_game_{args.port}"))
         if months["before"] != months["after"]:
             print(f"[shot_compare] 注意: 前と後でゲームの月が違う（{months['before']} と {months['after']}）。"
                   "季節で変わる絵は比べられない", file=sys.stderr, flush=True)
@@ -175,10 +178,11 @@ def main(argv=None):
             compose(os.path.join(out, "before", name + ".png"), os.path.join(out, "after", name + ".png"),
                     path, name, centers["before"][name], crop)
             print(f"[shot_compare] {path}", flush=True)
-    except (ValueError, RuntimeError, OSError) as e:  # GameFatalError は RuntimeError
+    except (ImportError, ValueError, RuntimeError, OSError) as e:  # GameFatalError は RuntimeError
         sys.exit(f"[shot_compare] {e}")
     finally:
-        shutil.rmtree(os.path.join(out, EXTRACTED), ignore_errors=True)
+        if extracted:
+            shutil.rmtree(extracted, ignore_errors=True)
 
 
 if __name__ == "__main__":

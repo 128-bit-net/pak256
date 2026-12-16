@@ -32,9 +32,12 @@ class FakeGame:
     """起動の代わり。capture_at は入れた pak の名前で色を変えた絵を書く。"""
     calls = []
     months = {}
+    log = []
+    left = False
+    fatal = False
 
     def __init__(self, env, save, port, **kw):
-        self.kw, self.work, self.left_over = kw, kw["work"], False
+        self.kw, self.work, self.left_over = kw, kw["work"], FakeGame.left
         FakeGame.calls.append((env, save, port, kw))
 
     def __enter__(self):
@@ -47,12 +50,14 @@ class FakeGame:
         return FakeGame.months.get(os.path.basename(self.kw["pak_dir"]), 0)
 
     def capture_at(self, path, x, y, zoom=3):
+        FakeGame.log.append(("shot", os.path.basename(path), x, y, zoom))
         red = os.path.exists(os.path.join(self.kw["pak_dir"], "red.pak"))
         Image.new("RGB", (400, 300), (255, 0, 0) if red else (0, 0, 255)).save(path)
         return (200, 150)
 
     def check_fatal(self):
-        pass
+        if FakeGame.fatal:
+            raise RuntimeError("FATAL ERROR")
 
 
 class Base(unittest.TestCase):
@@ -127,7 +132,8 @@ class ComposeTest(Base):
 class MainTest(Base):
     def setUp(self):
         super().setUp()
-        FakeGame.calls, FakeGame.months = [], {}
+        FakeGame.calls, FakeGame.months, FakeGame.log = [], {}, []
+        FakeGame.left = FakeGame.fatal = False
         self.before, self.after = (os.path.join(self.t, n) for n in ("old", "new"))
         put(os.path.join(self.before, "red.pak"))
         put(os.path.join(self.after, "blue.pak"))
@@ -148,13 +154,19 @@ class MainTest(Base):
 
     def test_runs_both_and_keeps_paks(self):
         snapshot = (tree(self.before), tree(self.after))
-        err = self.run_main("--drive", "right", "--simuconf", "show_names = 0")
+        scene = self.scene("def setup(g):\n    g.log.append(('setup',))\n"
+                           "SHOTS = [('a', 1, 2, 3), ('b', 4, 5, 0, (100, 80))]\n")
+        err = self.run_main("--drive", "right", "--simuconf", "show_names = 0", "--port-range", "1-2", scene=scene)
         self.assertEqual(err, "")
         self.assertEqual(self.colors(), ((255, 0, 0), (0, 0, 255)))
         self.assertEqual([c[3]["pak_dir"] for c in FakeGame.calls], [self.before, self.after])
+        one = [("setup",), ("shot", "a.png", 1, 2, 3), ("shot", "b.png", 4, 5, 0)]
+        self.assertEqual(FakeGame.log, one + one)
+        with Image.open(os.path.join(self.out, "b.png")) as im:
+            self.assertEqual(im.size, (100 * 2 + sc.GAP, 80 + sc.BAND))
         for env, save, port, kw in FakeGame.calls:
-            self.assertEqual((env, save, port, kw["drive"], kw["simuconf_extra"]),
-                             ("ENV", "flat_1024_left_3", 47840, "right", ["show_names = 0"]))
+            self.assertEqual((env, save, port, kw["drive"], kw["simuconf_extra"], kw["port_range"]),
+                             ("ENV", "flat_1024_left_3", 47840, "right", ["show_names = 0"], "1-2"))
         self.assertEqual((tree(self.before), tree(self.after)), snapshot)
 
     def test_zip(self):
@@ -164,7 +176,7 @@ class MainTest(Base):
             z.writestr("pak256/config/simuconf.tab", "x")
         self.run_main(before=path)
         self.assertEqual(self.colors(), ((255, 0, 0), (0, 0, 255)))
-        self.assertFalse(os.path.exists(os.path.join(self.out, sc.EXTRACTED)))
+        self.assertEqual([n for n in os.listdir(self.out) if n.startswith(sc.EXTRACTED)], [])
 
     def test_month_warning(self):
         FakeGame.months = {"new": 3}
@@ -183,7 +195,26 @@ class MainTest(Base):
 
         with mock.patch.object(FakeGame, "__enter__", setup_fails), self.assertRaises(SystemExit):
             self.run_main()
-        self.assertFalse(os.path.exists(os.path.join(self.out, "a.png")))
+        self.assert_no_output()
+
+    def assert_no_output(self):
+        for rel in ("a.png", "before/a.png", "after/a.png"):
+            self.assertFalse(os.path.exists(os.path.join(self.out, rel)), rel)
+
+    def test_keeps_user_files_in_out(self):
+        mine = os.path.join(self.out, "_pak", "mine.pak")
+        put(mine)
+        with self.assertRaises(SystemExit):
+            self.run_main(scene=os.path.join(self.t, "none.py"))
+        self.run_main()
+        self.assertTrue(os.path.isfile(mine))
+
+    def test_left_over_and_fatal_fail(self):
+        for name in ("left", "fatal"):
+            FakeGame.left, FakeGame.fatal = name == "left", name == "fatal"
+            with self.subTest(name=name), self.assertRaises(SystemExit):
+                self.run_main()
+            self.assertFalse(os.path.exists(os.path.join(self.out, "a.png")))
 
 
 if __name__ == "__main__":
