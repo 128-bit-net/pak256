@@ -13,6 +13,7 @@ AMI の道具は直さずに使う。共有の AMI の checkout には何も書�
     python -X utf8 tools/ami_way.py render pak256_road_city     名前を指定して描く
     python -X utf8 tools/ami_way.py render --kind road,track    kind で絞って描く
     python -X utf8 tools/ami_way.py render --limit 5            描くのは 5 個まで（流し直すと次の 5 個）
+    python -X utf8 tools/ami_way.py render --jobs 1             1 個ずつ描く（既定は 4 個を並べる）
     python -X utf8 tools/ami_way.py render --force <名前>       描き終えた物も描き直す
     python -X utf8 tools/ami_way.py dat                         dat だけを書き直す（Blender は使わない）
 AMI の clone は --ami-repo か環境変数 AMI_REPO（ami_env.py の default_ami_repo）。Blender は --blender か環境変数 SHEET_BLENDER。
@@ -29,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_env  # noqa: E402
@@ -62,6 +64,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
                "monorail_tunnel": "ami_monorail_straddle_tunnel", "tram": "ami_tram", "tram_catenary": "ami_tram_catenary",
                "catenary": "ami_wall_rail_center_catenary"}  # 架線の base は dat の並びの手本（絵は地上の線路の描き分けから描く）
 RENDER_TIMEOUT = 3600
+JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
 TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_hooks.py", "ami_way_trim.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
@@ -555,19 +558,28 @@ def select(names, found, kinds):
     return [n for n in picked if load_spec(found[n]).get("kind", "road") in wanted]
 
 
-def run(command, picked, found, commit, write, draw, limit=None, force=False):
-    """picked を順に処理する。draw するのは描き終えていない物だけで、limit 個まで（飛ばした物は数えない）。"""
+def waits_for(name, found, picked):
+    """name より先に描き終わっていなければならない、今回描く物（アイコンが読む物と、踏切の下地の道）。"""
+    spec = load_spec(found[name])
+    deps = set(icon_deps(name, found))
+    if spec.get("kind") in CROSSING_KINDS:
+        deps |= {n for n, _, _ in way_files(found[name], spec)}
+    return (deps & set(picked)) - {name}
+
+
+def run(command, picked, found, commit, write, draw, limit=None, force=False, jobs=1):
+    """picked を順に処理する。draw するのは描き終えていない物だけで、limit 個まで（飛ばした物は数えない）。
+    jobs が 2 以上なら並べて処理する。ほかの物の絵を読む物は、読まれる物（waits_for）が終わってから始める。
+    失敗したら新しい物は始めず、流している物が終わってから、その失敗で止まる。"""
     drawn, left = 0, 0
     if command == "render" and force:
         # 先に印を消す。途中で止まっても、--force を外して流し直せば残りを描く
         for name in picked:
             if os.path.isfile(done_path(name)):
                 os.remove(done_path(name))
-    for name in picked:
-        skip = command == "render" and not force and is_done(name, found, commit)
-        if command == "render" and not skip and limit is not None and drawn >= limit:
-            left += 1
-            continue
+    waits = {n: waits_for(n, found, picked) if jobs > 1 else set() for n in picked}
+
+    def one(name, skip):
         write(name)
         if skip:
             print(f"[ami_way] {name} は描き終えているので飛ばす（描き直すには --force）", flush=True)
@@ -575,7 +587,36 @@ def run(command, picked, found, commit, write, draw, limit=None, force=False):
             state = done_state(name, found, commit)
             draw(name)
             mark_done(name, found[name], state)
-            drawn += 1
+
+    pending, running, finished, error = list(picked), {}, set(), None
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        while (pending and error is None) or running:
+            for name in list(pending):
+                if error is not None or len(running) >= jobs:
+                    break
+                if waits[name] - finished:
+                    continue
+                pending.remove(name)
+                skip = command == "render" and not force and is_done(name, found, commit)
+                if command == "render" and not skip and limit is not None and drawn >= limit:
+                    left += 1
+                    finished.add(name)
+                    continue
+                drawn += command == "render" and not skip
+                running[pool.submit(one, name, skip)] = name
+            if running:
+                done, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in done:
+                    name = running.pop(future)
+                    finished.add(name)
+                    exc = future.exception()
+                    if exc is not None:  # すぐ出す。最後に上げるのは 1 件目だけなので、2 件目からはここでしか分からない
+                        print(f"[ami_way] {name} が失敗（流している物が終わってから止まる）: {exc}", flush=True)
+                        error = error or exc
+            elif pending and error is None and not any(not (waits[n] - finished) for n in pending):
+                die(f"描く順が決まらない（互いに読み合っている）: {' '.join(pending)}")
+    if error is not None:
+        raise error
     if left:
         print(f"[ami_way] --limit で {left} 個が残った。同じコマンドで続きを描く", flush=True)
 
@@ -587,6 +628,7 @@ def main():
     ap.add_argument("--kind", help="way.json の kind で絞る（, で区切る）")
     ap.add_argument("--limit", type=int, help="描く数の上限（飛ばした物は数えない）")
     ap.add_argument("--force", action="store_true", help="描き終えた物も描き直す")
+    ap.add_argument("--jobs", type=int, default=JOBS, help=f"並べて描く数（既定 {JOBS}。1 は 1 個ずつ）")
     ap.add_argument("--ami-repo", default=os.environ.get("AMI_REPO"))
     ap.add_argument("--blender", default=os.environ.get("SHEET_BLENDER") or ami_env.DEFAULT_BLENDER)
     a = ap.parse_args()
@@ -597,6 +639,8 @@ def main():
         die(f"infra/ に無い名前: {' '.join(unknown)}")
     if a.limit is not None and a.limit < 1:
         die("--limit は 1 以上")
+    if a.jobs < 1:
+        die("--jobs は 1 以上")
     if a.force and a.limit is not None:  # 流し直すたびに同じ物を描き、先へ進まない
         die("--force と --limit は一緒に使えない（全部を分けて描き直すときは build/ami_way/out/ を消してから --limit）")
     picked = select(a.names, found, a.kind)
@@ -606,7 +650,8 @@ def main():
     ami = prepare_ami(os.path.abspath(a.ami_repo or ami_env.default_ami_repo()), commit)
     env = ami_env.child_env(a.blender)
     run(a.command, picked, found, commit, lambda n: write_dat(ami, env, n, found[n]),
-        lambda n: render(ami, env, a.blender, n, found), limit=a.limit, force=a.force)
+        lambda n: render(ami, env, a.blender, n, found), limit=a.limit, force=a.force,
+        jobs=a.jobs if a.command == "render" else 1)
 
 
 if __name__ == "__main__":

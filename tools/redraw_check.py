@@ -21,7 +21,7 @@
   載っていないものがあれば、何も流さずに終了コード 2。
 
 --infra は、上の代わりに自前のインフラ（infra/）を tools/ami_way.py render で描き直して確かめる（AMI の clone と Blender が要る。
-CI では流さない）。--kind か名前で絞れる。1 個で約 1 分なので、15 分に収まるように分けて流す:
+CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個を並べて描き、全部で約 5 分。分けて流すこともできる:
     python -X utf8 tools/redraw_check.py --infra --kind road,track
     python -X utf8 tools/redraw_check.py --infra pak256_road_city
     python -X utf8 tools/redraw_check.py --infra --force pak256_road_city

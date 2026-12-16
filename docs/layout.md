@@ -206,7 +206,7 @@ python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,depo
 
 引数なしの `redraw_check.py` は `infra/` を見ないので、自前のインフラのシートと dat は `--infra` で確かめる（[#406](https://github.com/128-bit-net/pak256/issues/406)）。`tools/ami_way.py render`（下の「自前のインフラ」）で描き直し、対象の物のフォルダの `way.json` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて終了コード 1 にする。AMI の clone と Blender が要る。
 
-- 1 個で約 1 分かかる（道路 3 個で約 2.5 分。2026-12-09）。上の 4 本に分けると、どれも 15 分以内に収まる。kind を足したら、どれかの行に足す。名前でも指定できる（`--infra pak256_road_city`）。
+- 1 個で約 30 秒かかり、4 個を並べて描く（下の「自前のインフラ」の `--jobs`）。26 個の全部（`--infra --force`）は約 5 分（2026-12-17、CPU 24 スレッド。[記録](records/2026-12-16_wait-time.md)）。上の 4 本に分けても流せる。kind を足したら、どれかの行に足す。名前でも指定できる（`--infra pak256_road_city`）。
 - 描き終えた物は飛ばす。止まったときは同じコマンドを流せば続きから描く。始めに「描く N 個・飛ばす M 個」を出す。読む物（アイコンが読む物・踏切の道）の絵が変わると飛ばすはずの物も描くので、描いた後に、描き直した数と描き直していない数を出し直す。飛ばす印は Blender の版を見ないので、受け入れの確かめのように、全部を描き直して確かめるときは `--force` を付ける（途中で止まったら `--force` を外して流し直す）。
 - 流す前からシートや dat に変更があっても止めない（挙げたうえで流す）。dat は書き直すので、手で直した内容は残らない。
 - `--content` は上の道具と同じ（PNG のバイトだけの違いを数えない）。
@@ -295,7 +295,7 @@ python -X utf8 tools/build.py
   - 高架のモノレールの曲がり・丁字・十字・行き止まりの門: AMI は曲がり・丁字・十字の門をタイルの中央付近に 1 つ置き、行き止まりも中央に 1 つ置くので、隣の直線の端の門と近くに並ぶ。`way.json` の `profile` の `end_from_edge`（AMI の口）を 0 にして行き止まりの桁を閉じた側のタイルの端まで延ばし、AMI の `_gate_frames` と `monorail_gate_fills` を包んで、桁が出入りする辺ごとに 1 つずつ（辺から脚の太さの半分内側）置く。曲がり・丁字・十字・行き止まりが、直線と同じ置き方になる。斜めのタイル（経路が 1 本の 45 度の直線。`ami_way_hooks.straight_diagonal`）は包まず、AMI の中央の直交の門を残す。AMI のシートは曲がりと斜めが同じコマなので、曲がりのコマ（辺ごとの門）は列 5〜8 に分けて写し、dat の `image[sw]` などをそこへ向ける（`ami_way.paste_corner_cells`・`ami_way_hooks.corner_cells`。#333）（`ami_way_blender.mono_gate_edges`・`ami_way_hooks.edge_gate_frames`。#424）。直線と坂は `mono_gate_ends` の置き方。当たらなければ描くときに止まる。直さないのは、台地の際で隠れた脚が崖の左に 3px 出る件（隣が台地かはシートから分からない）、雪の坂の境で門の片方だけ白い件（坂のタイルは本体が夏の絵にする）。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。AMI の clone の場所は `--ami-repo` か環境変数 `AMI_REPO`（既定は pak256 の本体の checkout の隣の `simutrans-addon-dev`）、Blender は `--blender` か環境変数 `SHEET_BLENDER` で指定する。アイコンの段は、AMI の `icons.py` の「読むシートが無い」の行を欠けの合図として読む（`ami_env.parse_icons_missing`）ので、`AMI_COMMIT` を上げるときは、この行の言い回しが変わっていないか見る。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。`AMI_COMMIT` が手元の clone に無いとき（共有の checkout が GitHub から取り直していないとき）は、GitHub の `128na/simutrans-addon-dev` から `build/ami_way/ami/` へ取り、取った元をログに出す。描くときは AMI の Boolean の結果の使い回し（AMI #557）を `SHEET_BOOL_CACHE=0` で切る（`ami_env.child_env`。切らないと、線路の坑口の雪の絵の内壁の上の辺に明るい筋が出た。[#558](https://github.com/128-bit-net/pak256/issues/558)）。
 
-描く（AMI の clone・Blender・Python が要る。道路 1 つで約 1 分。2026-12-03）:
+描く（AMI の clone・Blender・Python が要る。1 つで約 30 秒。2026-12-17）:
 
 ```
 python -X utf8 tools/ami_way.py render                      # 全部の物（描き終えた物は飛ばす）
@@ -308,6 +308,7 @@ python -X utf8 tools/ami_way.py dat                         # dat だけを書�
 
 分けて流す・続きから流す（#398）:
 
+- 既定で 4 個を並べて描く（`--jobs N` で変える。`--jobs 1` は 1 個ずつ）。ほかの物の絵を読む物（トンネル・架線・踏切）は、読まれる物が終わってから描く。Blender の枠は 1 本ごとに取るので、最大で `--jobs` の数の枠を使う。
 - 多いときは `--limit` か `--kind` で分け、1 本のコマンドを短くする。止まったときも `--limit` の残りも、同じコマンドを流し直せば続きから描く。飛ばした物は `--limit` に数えない。
 - 描き終えた物の印は `build/ami_way/out/<名前>/.done.json`。`way.json`（`dims` のファイルの中身も）・`AMI_COMMIT`・`tools/ami_way*.py`・`tools/way_icons.py`・`tools/icons_config.json`・描画の環境を決める `ami_env.child_env` と `SCRUB`・アイコンが読むほかの物のシートと dat・踏切（跳ね橋を含む）が交わる 2 つの道のシートと `way.json`（`dims` のファイルの中身も）・置いたシートが全部同じなら飛ばす。印は作業の場所ごとで、`build/` を消すか別の worktree では描き直す。Blender の版の違いは見ないので、版を替えて描き直すときは `--force` を付ける。
 - `--force` は対象の印を先に消してから描く。途中で止まったら、`--force` を外して流し直すと残りを描く。
