@@ -66,7 +66,7 @@ class LargeWayTest(unittest.TestCase):
             self.assertTrue({"icon", "cursor"} <= set(t))
 
     def test_speed_order(self):
-        """滑走路 > 誘導路 > 滑走路の路肩 > エプロン > 誘導路の路肩。道を引いた先の速い道が残るので、この順で分かれ目が作れる。"""
+        """滑走路 > 誘導路 > 滑走路の路肩 > 誘導線付きのエプロン > エプロン > 誘導路の路肩。道を引いた先の速い道が残るので、この順で分かれ目が作れる。"""
         speed = {}
         for o in large.WAYS.values():
             speed.setdefault(o["kind"], set()).add(o["dat"]["topspeed"])
@@ -74,7 +74,8 @@ class LargeWayTest(unittest.TestCase):
         s = {k: v.pop() for k, v in speed.items()}
         self.assertGreater(s["runway"], s["taxiway"])
         self.assertGreater(s["taxiway"], s["rwsh"])
-        self.assertGreater(s["rwsh"], s["apron"])
+        self.assertGreater(s["rwsh"], s["apron_line"])
+        self.assertGreater(s["apron_line"], s["apron"])
         self.assertGreater(s["apron"], s["txsh"])
 
     def test_ai_picks_the_large_taxiway(self):
@@ -97,6 +98,23 @@ class LargeWayTest(unittest.TestCase):
                             continue
                         a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
                         self.assertTrue(0 <= (b + a) / 2 < 1 and 0 <= (b - a) / 2 < 1, (key, ribi, x, y))
+
+    def way_cell_colours(self, r):
+        with Image.open(path_of("apron_line", ".png")) as im:
+            x, y = (r % 4) * 256, (r // 4) * 256
+            return {c for _, c in im.convert("RGB").crop((x, y, x + 256, y + 256)).getcolors(1 << 16)}
+
+    def test_apron_line_follows_the_large_taxiway(self):
+        """誘導線付きのエプロンの線は、大型の誘導路と同じ画素。線の無い所はエプロンと同じ舗装（#562）。"""
+        for r in range(16):
+            sheet = self.way_cell_colours(r)
+            self.assertEqual(large.YELLOW in sheet, bool(r), r)  # つながる升には線がある
+            for y in range(0, 100):
+                for x in range(0, 100):
+                    u, v = (x + 0.5) / 100, (y + 0.5) / 100
+                    line = r and large.taxiway_colour(r, u, v) == large.YELLOW
+                    self.assertEqual(large.way_colour("apron_line", r, u, v),
+                                     large.YELLOW if line else large.apron_colour(u, v), (r, u, v))
 
     def test_no_step_at_the_junction(self):
         """滑走路の路肩の内の隅は、滑走路に沿う辺で真っすぐの滑走路の路肩と、もう一方の辺で誘導路の路肩と、色の並びがそろう（判断 364）。"""
