@@ -388,7 +388,7 @@ SLOPE_TRANS_CORNERS = [
 ]
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=1)     # 使い回すのは続けて描く SlopeTrans だけ（ShoreTrans は絵ごとに seed が違う）
 def _edge_noise(size, seed):
     """_field の乱れ。画素ごとの (雑音 -1..1, 縁で 0 になる窓)。同じ seed の絵（SlopeTrans は全部）で使い回す。"""
     out = []
@@ -505,7 +505,7 @@ def water_cell(depth, frame):
             r, g, bl = r + 38 * t, g + 40 * t, bl + 34 * t
         return rgba(r, g, bl)
 
-    return flat_diamond(by_lattice(color))
+    return flat_diamond(color)
 
 
 # ---------------------------------------------------------------- 壁（Slopes・Basement）
