@@ -60,7 +60,7 @@ def station_front_deck(cv, axis, s, n):
 
 
 # 高架の駅（#424）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮く。そこで、ホームの四隅に脚を立て、タイルの両端の門
-# （infra の pak256_monorail_track_elev  の桁の端の門）の梁の上面から、ホームの床板まで支える。値はすべて規格と AMI の定数から導く（出どころは
+# （infra の pak256_monorail_track_elev の桁の端の門）の梁の上面から、ホームの床板まで支える。値はすべて規格と AMI の定数から導く（出どころは
 # 記録 docs/records/2026-12-09_gate-station.md の表）。
 TILE_M = 26.4  # タイルの 1 辺（規格 scale.md）
 LEG_M = 0.9  # 脚の 1 辺（門の脚と同じ。canal-monorail-depot.md「門型の脚（1 辺 0.9）」）

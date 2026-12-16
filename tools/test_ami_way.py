@@ -119,6 +119,10 @@ class KindTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self.load(dict({"base": "ami_x", "dat": self.DAT}, **spec))
 
+    def test_missing_kind_stops(self):
+        with self.assertRaises(SystemExit):
+            self.load({"profile": {}, "base": "ami_x", "dat": self.DAT})
+
     def test_required_keys(self):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
@@ -1757,6 +1761,7 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[2][2], b"iconed")  # 48px のアイコンは AMI のアイコンの後に描き直す
         _, cmd, cwd, env = self.calls[0]
         self.assertEqual((cwd, env["AMI_ADDON"], env["PAK256_WAY_SPEC"]), (self.out("pak256_road_x"), "ami", self.sheet["pak256_road_x"]))
+        self.assertEqual(env["SHEET_BOOL_CACHE"], "1")
         self.assertEqual(cmd[-2:], ["--", "pak256_road_x"])
         self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "old.txt")))  # 前の描き出しは消す
 
@@ -1768,6 +1773,7 @@ class RenderTest(IconFixture):
 
         with mock.patch.object(ami_way, "extend_mouths", extend):
             self.render("pak256_rail_tunnel_x")
+        self.assertEqual(self.calls[0][3]["SHEET_BOOL_CACHE"], "0")  # 坑口の雪（#558）
         self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "extend", "way_icons"])  # 48px のアイコンは加工の後
         self.assertEqual(self.calls[2][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
