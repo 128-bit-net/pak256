@@ -33,7 +33,7 @@ ci.env                CI の道具の版（makeobj など）
 | `objects/citycar/` | 街の車（`obj: citycar`）。[vehicles.md](vehicles.md) の「街の車」 | #173 |
 | `objects/industry/` | 産業（炭鉱・発電所・木材と家具の連鎖など）。連鎖ごとのフォルダと、共通の描く部品 `industry_art.py`。[industry.md](industry.md) | #43・#248 |
 | `objects/vehicle/<rail\|road\|air\|…>/` | 車両。乗り物の種類で 1 段下に分ける。長さと描画位置は [standards.md](standards.md)（確かめは [vehicles.md](vehicles.md)。飛行機は [airport.md](airport.md)） | #40 |
-| `objects/airport/` | 滑走路・誘導路・空港の駅・格納庫。[airport.md](airport.md) | #155 |
+| `objects/airport/` | 滑走路・誘導路・空港の駅・格納庫と、誘導路の一方通行の標識。[airport.md](airport.md) | #155・#563 |
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
 | `objects/smoke/` | 煙（`obj=smoke`。煙突・車両・船）。[smoke.md](smoke.md) | #174 |
 | `objects/river/` | 川（`system_type=255` の水の道。3 段）。[config.md](config.md) の「川」 | #158 |
