@@ -117,19 +117,20 @@ def write_yaml(path, stem, name=NAME):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--marker", action="store_true", help="試験の印を重ねる（git に入れない）")
+    vehicle_art.add_trial_args(ap)
     ap.add_argument("--emulate-right", action="store_true",
                     help="左側通行の地図で右側通行の見え方を確かめる試験の絵（名前に _right_test を付ける。git に入れない）")
-    ap.add_argument("--out", default=HERE, help="書き出す場所（既定はこのフォルダ）")
     args = ap.parse_args()
-    os.makedirs(args.out, exist_ok=True)
+    vehicle_art.select([{"name": NAME}], args.only)
+    out = args.out or HERE
+    os.makedirs(out, exist_ok=True)
     stem = "sample_bus"
     sheet = Image.new("RGBA", (V.CELL * len(V.DIRECTIONS), V.CELL), (0, 0, 0, 0))
     for i, direction in enumerate(V.DIRECTIONS):
         sheet.paste(draw_cell(direction, args.marker, args.emulate_right), (i * V.CELL, 0))
-    sheet.save(os.path.join(args.out, stem + ".png"))
-    write_yaml(os.path.join(args.out, stem + ".yaml"), stem, NAME + ("_right_test" if args.emulate_right else ""))
-    print("wrote", os.path.join(args.out, stem + ".png"))
+    sheet.save(os.path.join(out, stem + ".png"))
+    write_yaml(os.path.join(out, stem + ".yaml"), stem, NAME + ("_right_test" if args.emulate_right else ""))
+    print("wrote", os.path.join(out, stem + ".png"))
 
 
 if __name__ == "__main__":

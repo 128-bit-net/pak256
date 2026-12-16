@@ -35,7 +35,6 @@ _spec.loader.exec_module(dv)
 
 CELL = 512  # 20m の車体が収まるセル
 PAD = (CELL - V.CELL) // 2  # 256 のセルの絵を 512 のセルの真ん中に置く（256 のセルの座標 + PAD）。位置合わせは -PAD
-SS = vehicle_art.SS
 CHASSIS = (44, 44, 50)  # 台車のあたりの暗い帯
 GLASS = dv.GLASS
 SIDE_WINDOWS = 6  # 車体の横の窓の数
