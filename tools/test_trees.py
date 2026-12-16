@@ -10,10 +10,15 @@ Pillow・PyYAML が要る（tools/requirements.txt）。
 """
 import os
 import re
+import sys
 import unittest
 
 import yaml
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# makeobj が特別な色として読む色（透明の 0xE7FFFF は別に扱う）
+from specialcolors import SPECIAL_COLORS as SPECIAL  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TREES = os.path.join(ROOT, "objects", "scenery", "trees")
@@ -29,13 +34,6 @@ PX_H = 5.9
 PX_W = 6.9
 TOL = 0.05
 CLEAR = (0xE7, 0xFF, 0xFF)  # 透明（0xE7FFFF）
-# makeobj が特別な色として読む色（draw_trees.py の _SPECIAL と同じ。透明の 0xE7FFFF は別に扱う）
-SPECIAL = {
-    0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
-    0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
-    0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
-    0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF,
-}
 
 
 def doc_table():
@@ -319,15 +317,6 @@ class ClimateCoverageTest(unittest.TestCase):
         self.assertTrue(climate_problems(covered, tropic, good_no | CLIMATE_BIT["desert"]))  # 木のある砂漠が no_tree
         self.assertTrue(climate_problems(covered, tropic, CLIMATE_BIT["water"]))  # 木の無い岩が no_tree に無い
         self.assertTrue(climate_problems(covered, tropic | CLIMATE_BIT["rocky"], good_no))  # 木の無い岩が tree_climates
-
-
-class SpecialColorsTest(unittest.TestCase):
-    def test_same_as_draw_script(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("draw_trees", os.path.join(TREES, "draw_trees.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        self.assertEqual(SPECIAL, set(mod._SPECIAL) - {0xE7FFFF})
 
 
 class CheckerSelfTest(unittest.TestCase):

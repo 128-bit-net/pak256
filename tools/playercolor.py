@@ -7,11 +7,10 @@ from collections import Counter
 
 from PIL import Image, ImageDraw
 
-# 色1 の 8 段（暗い方から。本体の descriptor/image.cc の rgbtab）
-PC1 = (
-    (0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60, 0x84, 0xA7),
-    (0x74, 0x97, 0xBD), (0x88, 0xAB, 0xD3), (0x9C, 0xBE, 0xE9), (0xB0, 0xD2, 0xFF),
-)
+from specialcolors import SPECIAL_COLORS
+
+# 色1 の 8 段（暗い方から。表は tools/specialcolors.py）
+PC1 = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[:8])
 
 
 def step(k):

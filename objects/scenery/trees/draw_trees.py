@@ -20,8 +20,12 @@
 import math
 import os
 import random
+import sys
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+from specialcolors import SPECIAL as _SPECIAL  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
@@ -32,14 +36,6 @@ PX_W = 6.9  # 地面の距離 1m の px
 BASE = (128, 192)  # 根元（タイルの中心）
 CLEAR = (231, 255, 255)  # makeobj の透明色
 WHITE = (246, 248, 252)
-
-# makeobj が特別な色として読む色（描いた色がこれに当たると別の意味になるので、避ける）
-_SPECIAL = {
-    0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
-    0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
-    0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
-    0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF, 0xE7FFFF,
-}
 
 # 見た目（looks）: 行の名前。season 0 夏・1 秋・2 冬・3 春・4 雪 のどれを描くか（palette の名前と、雪の量）
 LOOK_DEFS = {

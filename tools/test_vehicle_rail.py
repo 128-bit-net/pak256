@@ -241,6 +241,17 @@ class TestRailChecksOnSyntheticSpecs(RailChecks):
         cls.tables = {n: yaml.safe_load(cls.mod.yaml_lines(s)) for n, s in cls.specs.items()}
         cls.sheets = {n: cls.mod.draw_sheet(s) for n, s in cls.specs.items()}
 
+    def test_made_up_wagon_joins_every_wagon(self):
+        # 貨車を足すと、ほかの貨車の連結の一覧にも自分の行だけで入る（役割から出す）
+        vehicles = copy.deepcopy(self.mod.VEHICLES)
+        vehicles.append({"name": "pak256_test_wagon", "style": "wagon"})
+        self.mod.couple_wagons(vehicles)
+        wagons = [s for s in vehicles if s.get("style") == "wagon"]
+        self.assertGreater(len(wagons), 1)
+        for spec in wagons:
+            self.assertIn("pak256_test_wagon", spec["constraint_prev"], spec["name"])
+            self.assertNotIn("pak256_railcar", spec["constraint_prev"], spec["name"])
+
     def test_synthetic_vehicles_pass(self):
         for name, spec in self.specs.items():
             self.check_table(spec, self.tables[name], self.known)

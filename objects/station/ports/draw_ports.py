@@ -34,6 +34,7 @@ def _load(name, path):
 
 stops = _load("road_draw_stops_for_ports", os.path.join(HERE, "..", "road_stops", "draw_stops.py"))
 db = stops.db
+import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 CELL, CLEAR = db.CELL, db.CLEAR
 
 SLOPE_M = 32 / db.PX_Z  # 地形の 1 段（32px）の高さ（m）
@@ -306,9 +307,9 @@ PORTS = {
 }
 
 
-def cell(port, key, layout, k=0):
+def cell(port, key, layout, k=0, player=True):
     fn = port[key]
-    cv = db.Canvas()
+    cv = db.Canvas(player=player)
     if fn is not None:
         if port["type"] == "stop":
             fn(cv, *stops.LAYOUT[layout])
@@ -323,11 +324,11 @@ def icon_art(port):
     """道具の絵の元。長い港は、水が南の向きの全部の升を画面の並びに重ねる。"""
     n = port.get("tiles", 1)
     if n == 1:
-        return cell(port, "back", port.get("icon", 0))
+        return cell(port, "back", port.get("icon", 0), player=False)
     art = Image.new("RGB", (CELL + (n - 1) * CELL // 2, CELL + (n - 1) * CELL // 4), CLEAR)
     for k in range(n):  # 奥の升から
-        part = cell(port, "back", 0, k)
-        art.paste(part, ((n - 1 - k) * CELL // 2, k * CELL // 4), stops._mask(part))
+        part = cell(port, "back", 0, k, player=False)
+        art.paste(part, ((n - 1 - k) * CELL // 2, k * CELL // 4), tool_art.mask(part))
     return art
 
 
@@ -346,7 +347,7 @@ def sheet(port):
         else:
             out.paste(cell(port, "back", i), (i * CELL, 0))
             out.paste(cell(port, "front", i), (i * CELL, CELL))
-    out.paste(stops.tool_icon(icon_art(port), stops.ICON_BG), (0, CELL * icon_row(port)))
+    out.paste(tool_art.tool_icon(icon_art(port), stops.ICON_BG), (0, CELL * icon_row(port)))
     return out
 
 
