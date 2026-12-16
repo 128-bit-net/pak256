@@ -37,8 +37,6 @@ BASE = (128, 192)  # 根元（タイルの中心）
 CLEAR = (231, 255, 255)  # makeobj の透明色
 WHITE = (246, 248, 252)
 
-# makeobj が特別な色として読む色（描いた色がこれに当たると別の意味になるので、避ける）
-
 # 見た目（looks）: 行の名前。season 0 夏・1 秋・2 冬・3 春・4 雪 のどれを描くか（palette の名前と、雪の量）
 LOOK_DEFS = {
     "summer": dict(leaf="summer", snow=0.0),

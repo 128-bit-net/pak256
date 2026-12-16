@@ -22,8 +22,6 @@ from specialcolors import SPECIAL  # noqa: E402
 SS = 3
 VIEW = (1.0, 1.0)  # 見る側（画面の手前 = x + y の大きい側）
 
-# makeobj の特別な色を避ける
-
 WHITE = (232, 232, 226)
 DECK = (168, 142, 108)
 GLASS = (58, 72, 88)

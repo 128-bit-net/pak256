@@ -41,8 +41,6 @@ SPEC = dict(
     real_length_m=18.9, real_span_m=29.25,  # Junkers Ju 52 の実物の長さと翼の幅
 )
 
-# makeobj の特別な色を避ける
-
 
 def length_of(spec=SPEC):
     return V.length_units(spec["real_length_m"])

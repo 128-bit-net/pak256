@@ -27,8 +27,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
 SS = 3
 
-# makeobj が特別な色として読む色（昼夜で色の変わる色・プレーヤー色・透明色）。避ける
-
 # 煙の種類。center: 粒の群れの中心（セルの px。出る位置を上下に合わせる）。frames: (粒の群れの半径 px, 不透明度 0〜255) をコマの順に
 SMOKES = [
     {

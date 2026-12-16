@@ -15,7 +15,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import specialcolors  # noqa: E402
 
-# 会社の色と、車庫の扉のまわりの灰色（AMI の道具が描く車庫の絵。5 種類とも同じ）
+# 会社の色と、夜に灯る窓の色 57656F（AMI の道具が描く車庫の絵。site/spec/drawing.md。5 種類とも同じ）
 _DEPOT = (0x395E7C, 0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3)
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
 ALLOWED = {
@@ -24,7 +24,7 @@ ALLOWED = {
     "infra/rail/pak256_rail_depot/pak256_rail_depot.png": _DEPOT,
     "infra/road/pak256_road_depot/pak256_road_depot.png": _DEPOT,
     "infra/tram/pak256_tram_depot/pak256_tram_depot.png": _DEPOT,
-    "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 32 画素。狙った色かは未確認（検査を足した時からある）
+    "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（AMI の track_parts.py の light_white。32 画素）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
     "objects/station/road_stops/bus_stop.png": (0x6084A7, 0x88ABD3),  # 屋根の会社の色
     "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 帯の会社の色
@@ -79,7 +79,7 @@ class SpecialColorsTest(unittest.TestCase):
                 if os.path.basename(path) in ("specialcolors.py", os.path.basename(__file__)):
                     continue
                 with open(path, encoding="utf-8") as f:
-                    if "0x244B67" in f.read():
+                    if "0x244b67" in f.read().lower():
                         found.append(os.path.relpath(path, ROOT))
         self.assertEqual(found, [])
 
