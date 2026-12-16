@@ -294,7 +294,7 @@ python -X utf8 tools/build.py
   - 高架のモノレールの曲がり・丁字・十字・行き止まりの門: AMI は曲がり・丁字・十字の門をタイルの中央付近に 1 つ置き、行き止まりも中央に 1 つ置くので、隣の直線の端の門と近くに並ぶ。`way.json` の `profile` の `end_from_edge`（AMI の口）を 0 にして行き止まりの桁を閉じた側のタイルの端まで延ばし、AMI の `_gate_frames` と `monorail_gate_fills` を包んで、桁が出入りする辺ごとに 1 つずつ（辺から脚の太さの半分内側）置く。曲がり・丁字・十字・行き止まりが、直線と同じ置き方になる。斜めのタイル（経路が 1 本の 45 度の直線。`ami_way_hooks.straight_diagonal`）は包まず、AMI の中央の直交の門を残す。AMI のシートは曲がりと斜めが同じコマなので、曲がりのコマ（辺ごとの門）は列 5〜8 に分けて写し、dat の `image[sw]` などをそこへ向ける（`ami_way.paste_corner_cells`・`ami_way_hooks.corner_cells`。#333）（`ami_way_blender.mono_gate_edges`・`ami_way_hooks.edge_gate_frames`。#424）。直線と坂は `mono_gate_ends` の置き方。当たらなければ描くときに止まる。直さないのは、台地の際で隠れた脚が崖の左に 3px 出る件（隣が台地かはシートから分からない）、雪の坂の境で門の片方だけ白い件（坂のタイルは本体が夏の絵にする）。
 - **描く道具の版**: `infra/ami.env` の `AMI_COMMIT`。AMI の clone の場所は `--ami-repo` か環境変数 `AMI_REPO`（既定は pak256 の本体の checkout の隣の `simutrans-addon-dev`）、Blender は `--blender` か環境変数 `SHEET_BLENDER` で指定する。アイコンの段は、AMI の `icons.py` の「読むシートが無い」の行を欠けの合図として読む（`ami_env.parse_icons_missing`）ので、`AMI_COMMIT` を上げるときは、この行の言い回しが変わっていないか見る。道具は AMI の手元の clone を `build/ami_way/ami/` に `git clone --shared` して使い、共有の checkout には何も書かない。`AMI_COMMIT` が手元の clone に無いとき（共有の checkout が GitHub から取り直していないとき）は、GitHub の `128na/simutrans-addon-dev` から `build/ami_way/ami/` へ取り、取った元をログに出す。描くときは AMI の Boolean の結果の使い回し（AMI #557）を `SHEET_BOOL_CACHE=0` で切る（`ami_env.child_env`。切らないと、線路の坑口の雪の絵の内壁の上の辺に明るい筋が出た。[#558](https://github.com/128-bit-net/pak256/issues/558)）。
 
-描く（AMI の clone・Blender・Python が要る。道路 1 つで約 1 分。2026-12-03）:
+描く（AMI の clone・Blender・Python が要る。1 つで約 30 秒。2026-12-17）:
 
 ```
 python -X utf8 tools/ami_way.py render                      # 全部の物（描き終えた物は飛ばす）

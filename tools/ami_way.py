@@ -607,8 +607,12 @@ def run(command, picked, found, commit, write, draw, limit=None, force=False, jo
             if running:
                 done, _ = wait(running, return_when=FIRST_COMPLETED)
                 for future in done:
-                    finished.add(running.pop(future))
-                    error = error or future.exception()
+                    name = running.pop(future)
+                    finished.add(name)
+                    exc = future.exception()
+                    if exc is not None:  # すぐ出す。最後に上げるのは 1 件目だけなので、2 件目からはここでしか分からない
+                        print(f"[ami_way] {name} が失敗（流している物が終わってから止まる）: {exc}", flush=True)
+                        error = error or exc
             elif pending and error is None and not any(not (waits[n] - finished) for n in pending):
                 die(f"描く順が決まらない（互いに読み合っている）: {' '.join(pending)}")
     if error is not None:
