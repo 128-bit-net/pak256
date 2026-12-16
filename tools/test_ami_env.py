@@ -27,6 +27,7 @@ class AmiEnvTest(unittest.TestCase):
         self.assertEqual(env["KEEP_ME"], "x")
         self.assertEqual(env["SHEET_PAK_SIZE"], "256")
         self.assertEqual(env["SHEET_BLENDER"], "blender.exe")
+        self.assertEqual(env["SHEET_BOOL_CACHE"], "0")  # 控えを使うとトンネルの雪に明るい線が出る（pak256 #558）
 
     def test_read_env(self):
         with tempfile.TemporaryDirectory() as d:
