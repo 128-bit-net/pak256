@@ -223,7 +223,7 @@ python -X utf8 tools/build.py
 
 ## 自前のインフラ
 
-道路・線路などのインフラは pak256 の自前の物（マイルストーン「α0.9 自前のインフラ」で AMI の物から置き換え、[#335](https://github.com/128-bit-net/pak256/issues/335) で切り替えた）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。直す必要が出たら、AMI の側で起票して直す。
+道路・線路などのインフラは pak256 の自前の物（マイルストーン「α0.9 自前のインフラ」で AMI の物から置き換え、[#335](https://github.com/128-bit-net/pak256/issues/335) で切り替えた）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。pak256 だけに要る直しは、`tools/ami_way_blender.py` の差し替え（hook）で済ませ、AMI へ口の依頼はしない（2026-12-09、ユーザー。[記録](records/2026-12-09_ami-hooks.md)）。
 
 - **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。複数の物で同じ寸法を使うときは `infra/<種類>/dims.json` に置き、`way.json` の `dims` から相対パスで指す。
 - **組み方と配布**: `tools/build.py` が `objects/` の物と同じ `build/pak/` に組む（途中の dat は `build/dat_infra/` に分ける）ので、配布の zip と、`game.py`・`install_local.py` が入れる物に入る。訳は `text/ja.tab`・`en.tab` に、作者の表示は [CREDITS.md](../CREDITS.md) の `infra` の行に書く。
