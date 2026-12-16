@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import game  # noqa: E402
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+import launch  # noqa: E402
 import convoy_stats  # noqa: E402
 import freight_run as fr  # noqa: E402
 import wood_run as wr  # noqa: E402
@@ -257,29 +257,21 @@ def write_result(path, result):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--save", default=fr.SAVE)
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap, save=fr.SAVE)
     ap.add_argument("--scene", choices=SCENES, required=True)
-    ap.add_argument("--out", required=True)
     ap.add_argument("--skip-done", action="store_true", help="--out に同じ場面・年・引数の結果があれば、起動せずに終わる")
     ap.add_argument("--year", type=int, default=1930)
     ap.add_argument("--speed", type=int, default=64)
     ap.add_argument("--productivity-root", default=ROOT)
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     ap.set_defaults(drive="right")
     args = ap.parse_args(argv)
     if args.skip_done and is_done(args.out, args.scene, args.year, run_options(args)):
         print(f"[balance_run] {args.out} に結果があるので飛ばす", flush=True)
         return
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     prod = productivity(args.productivity_root)
     patch_prepare()
-    with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak,
-              simuconf_extra=["show_names = 0"], **game_options(args)) as g:
+    with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         if g.sq("return world.use_timeline()") != "true":
             sys.exit("年代設定が有効にならなかった")
         year = int(g.sq("return world.get_time().year"))

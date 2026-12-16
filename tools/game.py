@@ -18,7 +18,7 @@
     python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@quit も）
     python -X utf8 tools/game.py --port 47900 --player-nr 1 --send "return 1"  # 公共のプレーヤーで流す（#142）
 
-別の道具（tools/vehicle_check/run.py など）から使う:
+別の道具（tools/tree_check.py など）から使う（tools/vehicle_check/ の道具は launch.open_game で作る）:
     from game import Game, prepare_workdir
     with Game(env, save, port) as g:
         g.sq("return 1")

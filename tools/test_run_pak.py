@@ -1,4 +1,4 @@
-"""--pak（入れる pak のフォルダ。#170）の検査。ゲームは起動しない。"""
+"""--pak（入れる pak のフォルダ。#170）と、vehicle_check/ の道具の引数（launch.py）が Game に渡る値の検査。ゲームは起動しない。"""
 import glob
 import importlib.util
 import os
@@ -13,11 +13,16 @@ import tree_check  # noqa: E402
 from test_game import Base, put  # noqa: E402
 
 CHECK = os.path.join(HERE, "vehicle_check")
+sys.path.insert(0, CHECK)
+import launch  # noqa: E402
 # ゲームを起動する道具。river_run.py は起動せず、game.py --interactive で開いたゲームへ流すだけ
 LAUNCHERS = ("run", "rail_run", "rail_curve_run", "air_run", "monorail_run", "tram_run", "freight_run", "wood_run")
 RIGHT_BY_DEFAULT = ("freight_run", "wood_run")  # 記録の場面と同じ右側通行が既定（--drive left で左に戻せる）
 NO_LAUNCH = ("river_run",)
 SCENES = ("sound_run", "balance_run")  # --scene を受ける。引数の形がほかと違うので、別に検査する
+SAVE_DEFAULT = "flat_1024_left_3"  # --save を省ける道具が開く保存データ（定数を壊しても落ちるように文字列で比べる）
+HAS_SAVE_DEFAULT = ("freight_run", "wood_run")
+NAMES_HIDDEN = ("tram_run", "freight_run", "wood_run", "balance_run", "sound_run")  # 升の名前を出さずに起動する
 
 
 class Stop(Exception):
@@ -36,10 +41,73 @@ class RunScriptArgumentTest(Base):
         module = load(name)
         argv = [name + ".py", "--env", self.env, "--save", "map", "--port", "47900",
                 "--out", os.path.join(self.work, "out"), *extra]
-        with mock.patch.object(sys, "argv", argv), mock.patch.object(module, "Game", side_effect=Stop) as made:
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
             with self.assertRaises(Stop):
                 module.main()
         return made.call_args.kwargs
+
+    def test_env_save_port_and_client_are_passed(self):
+        for name in LAUNCHERS:
+            with self.subTest(name):
+                module = load(name)
+                argv = [name + ".py", "--env", self.env, "--save", "map", "--port", "47900",
+                        "--out", os.path.join(self.work, "out"), "--mcp-client", "client.py"]
+                with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
+                    with self.assertRaises(Stop):
+                        module.main()
+                self.assertEqual(made.call_args.args, (self.env, "map", 47900))
+                self.assertEqual(made.call_args.kwargs["client"], "client.py")
+
+    def call(self, name, argv):
+        """道具の main を、Game を止めて動かす。返すのは (Game の呼び出し, 終了の例外)。"""
+        module = load(name)
+        with mock.patch.object(sys, "argv", [name + ".py", *argv]), mock.patch("sys.stderr"), \
+                mock.patch.object(launch, "Game", side_effect=Stop) as made:
+            with self.assertRaises((Stop, SystemExit)) as caught:
+                module.main()
+        return made, caught.exception
+
+    def required(self, name, without=()):
+        """道具を起動できる最小の引数。without の名前の組は外す。"""
+        pairs = {"--env": self.env, "--save": "map", "--port": "47900", "--out": os.path.join(self.work, "out")}
+        if name == "sound_run":
+            del pairs["--save"], pairs["--out"]
+            pairs["--scene"] = "bus"
+        if name == "balance_run":
+            pairs["--scene"] = "rail"
+        return [a for key, value in pairs.items() if key not in without for a in (key, value)]
+
+    def test_out_and_save_are_required(self):
+        for name in LAUNCHERS:
+            for option in ("--out",) if name in HAS_SAVE_DEFAULT else ("--out", "--save"):
+                with self.subTest(name + " " + option):
+                    made, error = self.call(name, self.required(name, (option,)))
+                    self.assertEqual(getattr(error, "code", None), 2)
+                    self.assertFalse(made.called)
+
+    def test_environment_and_save_defaults(self):
+        for name in LAUNCHERS + SCENES:
+            with self.subTest(name), mock.patch.dict(os.environ, {"PAK256_GAME_ENV": self.env, "MCP_CLIENT": "env_client.py"}):
+                defaults = name in HAS_SAVE_DEFAULT + SCENES
+                made, _ = self.call(name, self.required(name, ("--env", "--save") if defaults else ("--env",)))
+                self.assertEqual(made.call_args.args, (self.env, SAVE_DEFAULT if defaults else "map", 47900))
+                self.assertEqual(made.call_args.kwargs["client"], "env_client.py")
+
+    def test_extra_options_of_each_tool(self):
+        for name in LAUNCHERS + SCENES:
+            with self.subTest(name):
+                made, _ = self.call(name, self.required(name))
+                want = ["show_names = 0"] if name in NAMES_HIDDEN else None
+                self.assertEqual(made.call_args.kwargs.get("simuconf_extra"), want)
+        made, _ = self.call("run", self.required("run") + ["--extra-pak", "a.pak"])
+        self.assertEqual(made.call_args.kwargs["extra_paks"], ["a.pak"])
+
+    def test_stops_without_env(self):
+        for name in LAUNCHERS + SCENES:
+            with self.subTest(name):
+                made, error = self.call(name, self.required(name, ("--env",)) + ["--env", ""])
+                self.assertIn("PAK256_GAME_ENV", str(error))
+                self.assertFalse(made.called)
 
     def test_every_run_script_is_listed(self):
         names = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(CHECK, "*run.py"))}
@@ -64,7 +132,7 @@ class RunScriptArgumentTest(Base):
         for extra, drive in (((), "right"), (("--drive", "left"), "left")):
             argv = ["balance_run.py", "--env", self.env, "--port", "47900", "--scene", "rail",
                     "--out", os.path.join(self.work, "out.json"), "--pak", "some/pak256", *extra]
-            with mock.patch.object(sys, "argv", argv), mock.patch.object(module, "Game", side_effect=Stop) as made:
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
                 with self.assertRaises(Stop):
                     module.main()
             self.assertEqual((made.call_args.kwargs["pak_dir"], made.call_args.kwargs["drive"]), ("some/pak256", drive))
@@ -73,7 +141,7 @@ class RunScriptArgumentTest(Base):
         module = load("sound_run")
         for extra, sound in (((), "on"), (("--check",), "load")):
             argv = ["sound_run.py", "--env", self.env, "--port", "47900", "--scene", "bus", "--pak", "some/pak256", *extra]
-            with mock.patch.object(sys, "argv", argv), mock.patch.object(module, "Game", side_effect=Stop) as made:
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
                 with self.assertRaises(Stop):
                     module.main()
             self.assertEqual((made.call_args.kwargs["pak_dir"], made.call_args.kwargs["sound"]), ("some/pak256", sound))

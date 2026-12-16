@@ -13,15 +13,13 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+sys.path.insert(0, HERE)
+import launch  # noqa: E402
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--save", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap)
     ap.add_argument("--way", default="pak256_rail")
     ap.add_argument("--origin", default="40,60")
     ap.add_argument("--cities", action="store_true", help="街を 2 つ置く（旅客を運ぶ確かめ）")
@@ -29,15 +27,11 @@ def main():
     ap.add_argument("--shots", type=int, default=12)
     ap.add_argument("--interval", type=float, default=5.0, help="撮る間隔（実時間の秒）")
     ap.add_argument("--speed", type=int, default=1, help="ゲームの速さ（1 が実時間）")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     args = ap.parse_args()
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
     ox, oy = (int(v) for v in args.origin.split(","))
-    with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak, **game_options(args)) as game:
+    with launch.open_game(args) as game:
         head = (f'OX <- {ox}; OY <- {oy}; WAY <- "{args.way}"; CITIES <- {1 if args.cities else 0}; '
                 f'CARS <- 1; TRAILER <- {args.trailer};\n')
         with open(os.path.join(HERE, "rail.nut"), encoding="utf-8") as f:
