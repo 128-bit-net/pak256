@@ -23,6 +23,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+import vehicle_art  # noqa: E402
 import vehicles as V  # noqa: E402
 
 _DV = os.path.join(HERE, "..", "road", "draw_vehicles.py")
@@ -44,6 +45,7 @@ VEHICLES = [
     {
         "name": "pak256_monorail", "dir": "monorail", "stem": "monorail", "title": "モノレール",
         "real_length_m": 15.0,
+        "engine_type": "diesel", "sound": "pak256_monorail.wav",
         "payload": 65, "power": 60, "speed": 50, "gear": 150, "weight": 13,
         "cost": 193000, "runningcost": 19, "intro_year": 1930,
         "body": (232, 232, 228), "band": (44, 96, 168),
@@ -91,13 +93,7 @@ def draw_cell(spec, direction, marker):
                 c.quad(dv.lerp(a, b, s0), dv.lerp(a, b, s0 + 0.84 / SIDE_WINDOWS * 0.72), 3.2, 4.4, dv.shade(dv.GLASS, k))
     c.top(whole, HEIGHT_M, dv.shade(spec["body"], 1.05))
     if marker:
-        fr, fl, bl, br = whole
-        pts = [c.scr(p, 0.0) for p in whole]
-        c.d.line(pts + [pts[0]], fill=dv.MARK, width=dv.SS)
-        c.d.line([c.scr(fr, 0.0), c.scr(fl, 0.0)], fill=dv.MARK2, width=2 * dv.SS)
-        ox, oy = c.scr((0.0, 0.0), 0.0)
-        c.d.line([ox - 4 * dv.SS, oy, ox + 4 * dv.SS, oy], fill=dv.MARK, width=dv.SS)
-        c.d.line([ox, oy - 2 * dv.SS, ox, oy + 2 * dv.SS], fill=dv.MARK, width=dv.SS)
+        vehicle_art.draw_marker(c.d, [c.scr(p, 0.0) for p in whole], c.scr((0.0, 0.0), 0.0))
     return c.finish()
 
 
@@ -114,8 +110,7 @@ def yaml_lines(spec):
         "waytype: monorail_track",
         "freight: Passagiere",
         f"payload: {spec['payload']}",
-        "engine_type: diesel",
-        "sound: pak256_monorail.wav  # 停留所から発車するときの音（docs/sound.md）",
+        *vehicle_art.drive_lines(spec),
         f"power: {spec['power']}",
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
@@ -148,10 +143,9 @@ def write_vehicle(spec, out, marker=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--marker", action="store_true", help="試験の印を重ねる（git に入れない）")
-    ap.add_argument("--out", default=None, help="書き出す場所（既定は、車両ごとのこのフォルダの下）")
+    vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
-    for spec in VEHICLES:
+    for spec in vehicle_art.select(VEHICLES, args.only):
         write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker)
 
 

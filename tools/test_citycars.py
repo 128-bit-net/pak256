@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import vehicles as V  # noqa: E402
+from specialcolors import SPECIAL  # noqa: E402
 
 CAR_DIR = os.path.join(ROOT, "objects", "citycar", "citycars")
 TOL = 2
@@ -94,7 +95,7 @@ class TestCityCars(unittest.TestCase):
                 r, g, b, a = data[i:i + 4]
                 self.assertIn(a, (0, 255))
                 if a:
-                    self.assertNotIn(r << 16 | g << 8 | b, D.R.SPECIAL)
+                    self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
 
     def test_values_match_docs_table_and_translations(self):
         doc = read(os.path.join(ROOT, "docs", "vehicles.md"))

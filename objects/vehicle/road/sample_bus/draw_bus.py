@@ -12,12 +12,12 @@ import argparse
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "tools"))
+import vehicle_art  # noqa: E402
 import vehicles as V  # noqa: E402
-from specialcolors import SPECIAL as _SPECIAL  # noqa: E402
 
 NAME = "pak256_sample_bus"
 REAL_LENGTH_M = 12.0  # 実物の長さ
@@ -25,16 +25,13 @@ WIDTH_M = 2.5
 HEIGHT_M = 3.2
 LENGTH = 9  # dat の length。手本の 2 倍の長さから
 SCALE = (1.22, 1.30)  # (幅, 高さ) の倍率
-SS = 3  # 描くときの拡大（縁をなめらかにしてから、半透明を切る）
 
-# 色（makeobj の特別な色を避ける。_SPECIAL に当たれば 1 ずらす）
+# 色
 BODY = (214, 196, 150)  # 車体（クリーム）
 BAND = (52, 112, 84)  # 帯（緑）
 ROOF = (232, 226, 210)
 GLASS = (58, 72, 88)
 SKIRT = (40, 40, 44)  # 車輪のあたりの暗い帯
-MARK = (230, 0, 150)  # 試験の印
-MARK2 = (0, 150, 230)
 
 VIEW = (1.0, 1.0)  # 見る側（画面の手前 = x + y の大きい側）
 
@@ -55,20 +52,12 @@ def draw_cell(direction, marker, emulate_right=False):
     この絵は右側通行の地図での普通の絵と同じ所に出る。
     """
     fr, fl, bl, br = V.footprint(direction, LENGTH, WIDTH_M * SCALE[0], V.FRONT_UNITS)
-    img = Image.new("RGBA", (V.CELL * SS, V.CELL * SS), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-
     shift = (0.0, 0.0)
     if emulate_right:
         lx, ly = V.DRIVELEFT_64[direction]
         shift = (-lx * V.CELL / 64, -ly * V.CELL / 64)
 
-    def scr(p, z):
-        sx, sy = V.to_screen(p[0], p[1], z * SCALE[1])
-        return (sx + shift[0]) * SS, (sy + shift[1]) * SS
-
-    def quad(p0, p1, z0, z1, color):
-        d.polygon([scr(p0, z0), scr(p1, z0), scr(p1, z1), scr(p0, z1)], fill=color)
+    c = vehicle_art.Canvas(shift, SCALE[1])
 
     # 側面（外向きの向きが見る側を向く面だけ）。面は (端 a, 端 b, 明るさ, 前の面か)
     faces = [(fr, fl, 1.0, True), (fl, bl, 0.85, False), (bl, br, 0.7, False), (br, fr, 0.85, False)]
@@ -82,38 +71,20 @@ def draw_cell(direction, marker, emulate_right=False):
             nx, ny = -nx, -ny
         if nx * VIEW[0] + ny * VIEW[1] <= 1e-9:
             continue
-        quad(a, b, 0.0, 0.5, shade(SKIRT, k))
-        quad(a, b, 0.5, HEIGHT_M, shade(BODY, k))
-        quad(a, b, 0.5, 1.0, shade(BAND, k))
+        c.quad(a, b, 0.0, 0.5, shade(SKIRT, k))
+        c.quad(a, b, 0.5, HEIGHT_M, shade(BODY, k))
+        c.quad(a, b, 0.5, 1.0, shade(BAND, k))
         if is_front:
-            quad(lerp(a, b, 0.1), lerp(a, b, 0.9), 1.5, 2.8, shade(GLASS, k))
+            c.quad(lerp(a, b, 0.1), lerp(a, b, 0.9), 1.5, 2.8, shade(GLASS, k))
         else:
-            quad(lerp(a, b, 0.06), lerp(a, b, 0.94), 1.7, 2.6, shade(GLASS, k))
-    d.polygon([scr(p, HEIGHT_M) for p in (fr, fl, bl, br)], fill=ROOF)
+            c.quad(lerp(a, b, 0.06), lerp(a, b, 0.94), 1.7, 2.6, shade(GLASS, k))
+    c.top((fr, fl, bl, br), HEIGHT_M, ROOF)
 
     if marker:
         # 車体の地面の枠と、前の端の線と、基準点（右側の車線の点）
-        pts = [scr(p, 0.0) for p in (fr, fl, bl, br)]
-        d.line(pts + [pts[0]], fill=MARK, width=SS)
-        d.line([scr(fr, 0.0), scr(fl, 0.0)], fill=MARK2, width=2 * SS)
-        lx, ly = scr(V.lane_point(direction), 0.0)  # noqa: E741
-        d.ellipse([lx - 2 * SS, ly - 2 * SS, lx + 2 * SS, ly + 2 * SS], fill=MARK2)
-        ox, oy = scr((0.0, 0.0), 0.0)
-        d.line([ox - 4 * SS, oy, ox + 4 * SS, oy], fill=MARK, width=SS)
-        d.line([ox, oy - 2 * SS, ox, oy + 2 * SS], fill=MARK, width=SS)
-
-    img = img.resize((V.CELL, V.CELL), Image.LANCZOS)
-    px = img.load()
-    for y in range(V.CELL):
-        for x in range(V.CELL):
-            r, g, b, a = px[x, y]
-            if a < 128:
-                px[x, y] = (0, 0, 0, 0)
-                continue
-            if (r << 16 | g << 8 | b) in _SPECIAL:
-                r = r + 1 if r < 255 else r - 1
-            px[x, y] = (r, g, b, 255)
-    return img
+        vehicle_art.draw_marker(c.d, [c.scr(p, 0.0) for p in (fr, fl, bl, br)], c.scr((0.0, 0.0), 0.0),
+                                c.scr(V.lane_point(direction), 0.0))
+    return c.finish()
 
 
 def write_yaml(path, stem, name=NAME):
@@ -127,8 +98,7 @@ def write_yaml(path, stem, name=NAME):
         "waytype: road",
         "freight: Passagiere",
         "payload: 40",
-        "engine_type: diesel",
-        "sound: pak256_bus.wav  # 停留所から発車するときの音（docs/sound.md）",
+        *vehicle_art.drive_lines({"engine_type": "diesel", "sound": "pak256_bus.wav"}),
         "power: 54",
         "speed: 45",
         "gear: 45",

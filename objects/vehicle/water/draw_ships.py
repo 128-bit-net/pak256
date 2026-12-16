@@ -8,7 +8,10 @@
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/vehicle/water/draw_ships.py
+試験の印を重ねた絵（git に入れない。`--only <名前>` で 1 台だけ）:
+    python -X utf8 objects/vehicle/water/draw_ships.py --marker --out build/ship_marker
 """
+import argparse
 import os
 import sys
 
@@ -16,10 +19,11 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+import vehicle_art  # noqa: E402
 import vehicles as V  # noqa: E402
-from specialcolors import SPECIAL  # noqa: E402
+from specialcolors import safe  # noqa: E402
 
-SS = 3
+SS = vehicle_art.SS
 VIEW = (1.0, 1.0)  # 見る側（画面の手前 = x + y の大きい側）
 
 WHITE = (232, 232, 226)
@@ -36,6 +40,7 @@ VEHICLES = [
     {
         "name": "pak256_ferry", "dir": "ferry", "stem": "ferry", "title": "旅客船",
         "real_length_m": 30.0, "width_m": 7.0,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 310, "power": 510, "speed": 26, "gear": 200,
         "weight": 345, "cost": 1507848, "runningcost": 892, "fixed_cost": 200, "intro_year": 1930,
         "hull_z": 1.6, "hull": (44, 84, 140), "stripe": (206, 70, 52),
@@ -48,6 +53,7 @@ VEHICLES = [
     {
         "name": "pak256_cargo_ship", "dir": "cargo_ship", "stem": "cargo_ship", "title": "貨物船",
         "real_length_m": 36.0, "width_m": 8.0,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Kohle", "payload": 200, "power": 3800, "speed": 20, "gear": 100,
         "weight": 680, "cost": 3438700, "runningcost": 764, "intro_year": 1930,
         "hull_z": 1.8, "hull": (86, 48, 44), "stripe": (40, 40, 44),
@@ -62,6 +68,7 @@ VEHICLES = [
         # 値の手本は pak128 の RMS_Baltic（docs/vehicles.md の「値の手本」）。幅は実物 27m の 0.47 倍
         "name": "pak256_large_ferry", "dir": "large_ferry", "stem": "large_ferry", "title": "大型フェリー",
         "real_length_m": 224.5, "scale": 0.47, "width_m": 12.7, "cell": 768, "bow": 0.152,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 1200, "power": 2400, "speed": 29, "gear": 100,
         "weight": 990, "cost": 12070600, "runningcost": 3993, "fixed_cost": 3000, "intro_year": 1930,
         "hull_z": 5.0, "hull": (28, 76, 84), "stripe": (224, 140, 40), "deck": (150, 154, 150),
@@ -99,13 +106,6 @@ def shift_of(spec):
 def hull_of(spec):
     length = length_of(spec) * V.M_PER_UNIT
     return outline(0.0, length, spec["width_m"] / 2, bow=length * spec.get("bow", 0.2))
-
-
-def safe(rgb):
-    r, g, b = (max(0, min(255, int(round(v)))) for v in rgb)
-    if (r << 16 | g << 8 | b) in SPECIAL:
-        b = b + 1 if b < 255 else b - 1
-    return (r, g, b)
 
 
 class Frame:
@@ -195,7 +195,7 @@ def boxes(spec, loaded):
     return out
 
 
-def draw_cell(spec, direction, loaded=False):
+def draw_cell(spec, direction, loaded=False, marker=False):
     cell = cell_of(spec)
     im = Image.new("RGBA", (cell * SS, cell * SS), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
@@ -211,25 +211,23 @@ def draw_cell(spec, direction, loaded=False):
     for pts, z0, z1, wall, roof, win in sorted(boxes(spec, loaded), key=key):
         extrude(dr, fr, pts, z0, z1, wall, roof, windows=win)
 
-    small = im.resize((cell, cell), Image.LANCZOS)
-    px = small.load()
-    for y in range(cell):
-        for x in range(cell):
-            r, g, b, a = px[x, y]
-            px[x, y] = safe((r, g, b)) + (255,) if a >= 128 else (0, 0, 0, 0)
-    return small
+    if marker:
+        back, half = length_of(spec) * V.M_PER_UNIT, spec["width_m"] / 2
+        corners = [fr.P(p, 0.0) for p in ((0.0, half), (0.0, -half), (back, -half), (back, half))]
+        vehicle_art.draw_marker(dr, corners, fr.P((shift_of(spec), 0.0), 0.0))
+    return vehicle_art.finish(im, cell, channel=2)
 
 
 def sheet_rows(spec):
     return 2 if spec.get("freight_image") else 1
 
 
-def draw_sheet(spec):
+def draw_sheet(spec, marker=False):
     cell = cell_of(spec)
     sheet = Image.new("RGBA", (cell * len(V.DIRECTIONS), cell * sheet_rows(spec)), (0, 0, 0, 0))
     for row in range(sheet_rows(spec)):
         for i, direction in enumerate(V.DIRECTIONS):
-            sheet.paste(draw_cell(spec, direction, loaded=bool(row)), (i * cell, row * cell))
+            sheet.paste(draw_cell(spec, direction, loaded=bool(row), marker=marker), (i * cell, row * cell))
     return sheet
 
 
@@ -248,9 +246,7 @@ def yaml_lines(spec):
         "waytype: water",
         f"freight: {spec['freight']}",
         f"payload: {spec['payload']}",
-        "engine_type: diesel",
-        "sound: pak256_ship.wav  # 停留所から発車するときの音（docs/sound.md）",
-        "smoke: pak256_smoke_ship  # 加速中に出る（objects/smoke/。docs/smoke.md）",
+        *vehicle_art.drive_lines(spec),
         f"power: {spec['power']}",
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
@@ -265,18 +261,18 @@ def yaml_lines(spec):
     ]
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: {stem}.0.{i},-{pad},-{pad}")
-    if spec.get("freight_image"):
-        lines.append("freightimage:     # 積み荷を積んだ絵（1 行）")
-        for i, direction in enumerate(V.DIRECTIONS):
-            lines.append(f"  {direction}: {stem}.1.{i},-{pad},-{pad}")
+    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i},-{pad},-{pad}", has_image=spec.get("freight_image"))
     return "\n".join(lines) + "\n"
 
 
 def main():
-    for spec in VEHICLES:
-        out = os.path.join(HERE, spec["dir"])
+    ap = argparse.ArgumentParser()
+    vehicle_art.add_trial_args(ap)
+    args = ap.parse_args()
+    for spec in vehicle_art.select(VEHICLES, args.only):
+        out = args.out or os.path.join(HERE, spec["dir"])
         os.makedirs(out, exist_ok=True)
-        draw_sheet(spec).save(os.path.join(out, spec["stem"] + ".png"))
+        draw_sheet(spec, args.marker).save(os.path.join(out, spec["stem"] + ".png"))
         with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(yaml_lines(spec))
         print("wrote", spec["name"])
