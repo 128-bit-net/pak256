@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import vehicles as V  # noqa: E402
+from specialcolors import SPECIAL  # noqa: E402
 
 
 def load(name, *path):
@@ -196,7 +197,7 @@ class AirlinerTest(unittest.TestCase):
         for r, g, b, a in self.img.get_flattened_data():
             self.assertIn(a, (0, 255))
             if a:
-                self.assertNotIn(r << 16 | g << 8 | b, aircraft.SPECIAL)
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
 
 
 class LargeAirlinerTest(unittest.TestCase):
@@ -247,7 +248,7 @@ class LargeAirlinerTest(unittest.TestCase):
         for r, g, b, a in self.img.get_flattened_data():
             self.assertIn(a, (0, 255))
             if a:
-                self.assertNotIn(r << 16 | g << 8 | b, aircraft.SPECIAL)
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
 
 
 class OnewaySignTest(unittest.TestCase):

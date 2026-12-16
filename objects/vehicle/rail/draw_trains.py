@@ -20,10 +20,11 @@ import importlib.util
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+import vehicle_art  # noqa: E402
 import vehicles as V  # noqa: E402
 
 _DV = os.path.join(HERE, "..", "road", "draw_vehicles.py")
@@ -34,7 +35,6 @@ _spec.loader.exec_module(dv)
 
 CELL = 512  # 20m の車体が収まるセル
 PAD = (CELL - V.CELL) // 2  # 256 のセルの絵を 512 のセルの真ん中に置く（256 のセルの座標 + PAD）。位置合わせは -PAD
-SS = dv.SS
 CHASSIS = (44, 44, 50)  # 台車のあたりの暗い帯
 GLASS = dv.GLASS
 SIDE_WINDOWS = 6  # 車体の横の窓の数
@@ -209,38 +209,6 @@ def rows_of(spec):
     return 2 if spec.get("freight_image") else 1
 
 
-class Canvas:
-    """3 倍に拡大して描き、最後に 512px に縮めて半透明を切る（makeobj の特別な色を避ける）。"""
-
-    def __init__(self):
-        self.img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
-        self.d = ImageDraw.Draw(self.img)
-
-    def scr(self, p, z_m):
-        sx, sy = V.to_screen(p[0], p[1], z_m * V.RAIL_HEIGHT_SCALE)
-        return (sx + PAD) * SS, (sy + PAD + V.RAIL_WHEEL_DROP_PX) * SS
-
-    def quad(self, p0, p1, z0, z1, color):
-        self.d.polygon([self.scr(p0, z0), self.scr(p1, z0), self.scr(p1, z1), self.scr(p0, z1)], fill=color)
-
-    def top(self, box, z, color):
-        self.d.polygon([self.scr(p, z) for p in box], fill=color)
-
-    def finish(self):
-        img = self.img.resize((CELL, CELL), Image.LANCZOS)
-        px = img.load()
-        for y in range(CELL):
-            for x in range(CELL):
-                r, g, b, a = px[x, y]
-                if a < 128:
-                    px[x, y] = (0, 0, 0, 0)
-                    continue
-                if (r << 16 | g << 8 | b) in dv.SPECIAL:
-                    r = r + 1 if r < 255 else r - 1
-                px[x, y] = (r, g, b, 255)
-        return img
-
-
 def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
     """客車（coach）・機関車（loco）・郵便車（mailvan）の車体。床から屋根まで車体の長さいっぱいの箱で、端と横の飾りだけが違う。
     coach の描き方は気動車・付随車の絵（git に入っている物）と同じに保つ。"""
@@ -310,7 +278,7 @@ def draw_cell(spec, direction, marker, loaded=0):
     bogie = V.footprint(direction, length - 3, bogie_width_m * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1.5, centered=True)
     cx = (whole[0][0] + whole[2][0]) / 2
     cy = (whole[0][1] + whole[2][1]) / 2
-    c = Canvas()
+    c = vehicle_art.Canvas((PAD, PAD + V.RAIL_WHEEL_DROP_PX), V.RAIL_HEIGHT_SCALE, CELL)
     # 台車のあたり（暗い帯）。車体より狭く、車体の下に隠れる
     for a, b, k, _ in dv.visible_faces(bogie, cx, cy):
         c.quad(a, b, 0.0, floor_m, dv.shade(CHASSIS, k))
@@ -319,13 +287,7 @@ def draw_cell(spec, direction, marker, loaded=0):
     else:
         draw_body(c, spec, whole, cx, cy, style, floor_m, height_m)
     if marker:
-        fr, fl, bl, br = whole
-        pts = [c.scr(p, 0.0) for p in whole]
-        c.d.line(pts + [pts[0]], fill=dv.MARK, width=SS)
-        c.d.line([c.scr(fr, 0.0), c.scr(fl, 0.0)], fill=dv.MARK2, width=2 * SS)
-        ox, oy = c.scr((0.0, 0.0), 0.0)
-        c.d.line([ox - 4 * SS, oy, ox + 4 * SS, oy], fill=dv.MARK, width=SS)
-        c.d.line([ox, oy - 2 * SS, ox, oy + 2 * SS], fill=dv.MARK, width=SS)
+        vehicle_art.draw_marker(c.d, [c.scr(p, 0.0) for p in whole], c.scr((0.0, 0.0), 0.0))
     return c.finish()
 
 
@@ -346,12 +308,7 @@ def yaml_lines(spec):
         f"freight: {spec['freight']}",
         f"payload: {spec['payload']}",
     ]
-    if "engine_type" in spec:
-        lines.append(f"engine_type: {spec['engine_type']}")
-    if "sound" in spec:
-        lines.append(f"sound: {spec['sound']}  # 停留所から発車するときの音（docs/sound.md）")
-    if "smoke" in spec:
-        lines.append(f"smoke: {spec['smoke']}  # 加速中に出る（objects/smoke/。docs/smoke.md）")
+    lines += vehicle_art.drive_lines(spec)
     lines += [
         f"power: {spec['power']}",
         f"speed: {spec['speed']}",
@@ -370,21 +327,8 @@ def yaml_lines(spec):
     ]
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: \"{stem}.0.{i},{-PAD},{-PAD}\"")
-    types = spec.get("freight_types")
-    if types:
-        # 積み荷ごとの絵。freightimage[<番号>][<向き>] と freightimagetype[<番号>]（番号は積み荷の並びの順で、シートの 1 行目から）
-        lines.append("freightimage:     # 積み荷ごとの絵（番号は下の freightimagetype の順。シートの 1 行目から）")
-        for n in range(len(types)):
-            lines.append(f"  {n}:")
-            for i, direction in enumerate(V.DIRECTIONS):
-                lines.append(f"    {direction}: \"{stem}.{n + 1}.{i},{-PAD},{-PAD}\"")
-        lines.append("freightimagetype: # どの積み荷にどの絵を使うか（貨物の名前）")
-        for n, goods in enumerate(types):
-            lines.append(f"  {n}: {goods}")
-    elif spec.get("freight_image"):
-        lines.append("freightimage:     # 積み荷を積んだ絵（シートの 2 行目）")
-        for i, direction in enumerate(V.DIRECTIONS):
-            lines.append(f"  {direction}: \"{stem}.1.{i},{-PAD},{-PAD}\"")
+    lines += vehicle_art.freight_lines(lambda row, i: f'"{stem}.{row}.{i},{-PAD},{-PAD}"', spec.get("freight_types"),
+                                       spec.get("freight_image"), "積み荷を積んだ絵（シートの 2 行目）")
     return "\n".join(lines) + "\n"
 
 
@@ -407,17 +351,9 @@ def write_vehicle(spec, out, marker=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--marker", action="store_true", help="試験の印を重ねる（git に入れない）")
-    ap.add_argument("--out", default=None, help="書き出す場所（既定は、車両ごとのこのフォルダの下）")
-    ap.add_argument("--only", action="append", default=[], help="書く車両の name（既定は全部）")
+    vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
-    names = {s["name"] for s in VEHICLES}
-    for n in args.only:
-        if n not in names:
-            sys.exit(f"車両が無い: {n}（{sorted(names)}）")
-    for spec in VEHICLES:
-        if args.only and spec["name"] not in args.only:
-            continue
+    for spec in vehicle_art.select(VEHICLES, args.only):
         write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker)
 
 

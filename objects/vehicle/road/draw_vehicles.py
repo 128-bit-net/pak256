@@ -22,20 +22,17 @@ import argparse
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
-import playercolor  # noqa: E402
+import vehicle_art  # noqa: E402
 import vehicles as V  # noqa: E402
-from specialcolors import SPECIAL  # noqa: E402
+from vehicle_art import SS, Canvas  # noqa: E402
 
-SS = 3  # 描くときの拡大（縁をなめらかにしてから、半透明を切る）
 SKIRT = (40, 40, 44)  # 車輪のあたりの暗い帯
 GLASS = (58, 72, 88)
 INSIDE = (84, 88, 96)  # 空の荷台の内側（上から見える底）
-MARK = (230, 0, 150)  # 試験の印
-MARK2 = (0, 150, 230)
 
 VIEW = (1.0, 1.0)  # 見る側（画面の手前 = x + y の大きい側）
 
@@ -109,7 +106,7 @@ VEHICLES = [
         "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",  # standards: docs/standards.md の 4 章の表の行（表には書き出さない）
         # 手本は pak128 の S_Kroytor_Ikarus-260（49,11,12）と Man_Lions_City（51,11,12）の平均の 2 倍
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
-        "freight": "Passagiere", "payload": 69, "power": 64, "speed": 40, "gear": 95,
+        "engine_type": "diesel", "freight": "Passagiere", "payload": 69, "power": 64, "speed": 40, "gear": 95,
         "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930,
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
@@ -119,7 +116,7 @@ VEHICLES = [
         "real_length_m": 7.0, "width_m": 2.2, "standards": "郵便のトラック",
         # 手本は pak128 の Mail_Truck_2（34,12,11）の 2 倍
         "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
-        "freight": "Post", "payload": 30, "power": 55, "speed": 45, "gear": 50,
+        "engine_type": "diesel", "freight": "Post", "payload": 30, "power": 55, "speed": 45, "gear": 50,
         "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1930,
         "parts": [
             (0.0, 0.3, 2.3, (190, 52, 44), None, "cab"),  # 運転席
@@ -131,7 +128,7 @@ VEHICLES = [
         "real_length_m": COAL_REAL_LENGTH_M, "width_m": COAL_WIDTH_M, "standards": "石炭のトラック",
         # 手本は pak128 の Bulk_Truck_2（43,11,14）の 2 倍
         "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
-        "freight": "Kohle", "payload": 6, "power": 30, "speed": 42, "gear": 80,
+        "engine_type": "diesel", "freight": "Kohle", "payload": 6, "power": 30, "speed": 42, "gear": 80,
         "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1930,
         "note": "値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": (PARTS_EMPTY, PARTS_LOADED),  # 0 行 = 空、1 行 = 積んだ（freightimage）
@@ -141,7 +138,7 @@ VEHICLES = [
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "長物用のトラック",
         # 手本は pak128 の Planck_Truck_0（43,12,…）の 2 倍
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
-        "freight": "Holz", "payload": 9, "power": 45, "speed": 50, "gear": 100,
+        "engine_type": "diesel", "freight": "Holz", "payload": 9, "power": 45, "speed": 50, "gear": 100,
         "weight": 4, "sound": "pak256_truck.wav", "cost": 364000, "runningcost": 23, "intro_year": 1930,
         "note": "値は pak128 の Wood_Truck_1 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
         "boxes_rows": LOG_ROWS,
@@ -152,7 +149,7 @@ VEHICLES = [
         "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5, "standards": "混載用のトラック",
         # 手本は pak128 の Goods_Truck_0（47,15,16）の 2 倍（幅は郵便のトラックと同じ 24px に絞った）
         "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": MIX_SCALE,
-        "freight": "Moebel", "payload": 8, "power": 35, "speed": 45, "gear": 70,
+        "engine_type": "diesel", "freight": "Moebel", "payload": 8, "power": 35, "speed": 45, "gear": 70,
         "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1930,
         "note": "値は pak128 の Goods_Truck_5 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": MIX_ROWS,
@@ -202,46 +199,6 @@ def visible_faces(box, cx, cy):
         if nx * VIEW[0] + ny * VIEW[1] <= 1e-9:
             continue
         yield a, b, k, is_front
-
-
-class Canvas:
-    """3 倍に拡大して描き、最後に 256px に縮めて半透明を切る（makeobj の特別な色を避ける）。shift は試験の絵のずれ（px）。"""
-
-    def __init__(self, shift=(0.0, 0.0), height_scale=1.0):
-        self.height_scale = height_scale
-        self.img = Image.new("RGBA", (V.CELL * SS, V.CELL * SS), (0, 0, 0, 0))
-        self.d = ImageDraw.Draw(self.img)
-        self.shift = shift
-        self.mask = playercolor.Mask()
-
-    def scr(self, p, z):
-        sx, sy = V.to_screen(p[0], p[1], z * self.height_scale)
-        return (sx + self.shift[0]) * SS, (sy + self.shift[1]) * SS
-
-    def poly(self, pts, color, player=None):
-        """player は会社の色にする面の明るさの係数（None は普通の色）。"""
-        self.d.polygon(pts, fill=color)
-        self.mask.polygon(self.img.size, pts, player)
-
-    def quad(self, p0, p1, z0, z1, color, player=None):
-        self.poly([self.scr(p0, z0), self.scr(p1, z0), self.scr(p1, z1), self.scr(p0, z1)], color, player)
-
-    def top(self, box, z, color):
-        self.poly([self.scr(p, z) for p in box], color)
-
-    def finish(self):
-        img = self.img.resize((V.CELL, V.CELL), Image.LANCZOS)
-        px = img.load()
-        for y in range(V.CELL):
-            for x in range(V.CELL):
-                r, g, b, a = px[x, y]
-                if a < 128:
-                    px[x, y] = (0, 0, 0, 0)
-                    continue
-                if (r << 16 | g << 8 | b) in SPECIAL:
-                    r = r + 1 if r < 255 else r - 1
-                px[x, y] = (r, g, b, 255)
-        return self.mask.apply(img, SS)
 
 
 def draw_panel(c, spec, direction, whole):
@@ -327,15 +284,8 @@ def draw_cell(spec, direction, marker, emulate_right=False, loaded=False):
         draw_boxes(c, spec, direction, loaded)
 
     if marker:
-        fr, fl, bl, br = whole
-        pts = [c.scr(p, 0.0) for p in whole]
-        c.d.line(pts + [pts[0]], fill=MARK, width=SS)
-        c.d.line([c.scr(fr, 0.0), c.scr(fl, 0.0)], fill=MARK2, width=2 * SS)
-        lx, ly = c.scr(V.lane_point(direction), 0.0)  # noqa: E741
-        c.d.ellipse([lx - 2 * SS, ly - 2 * SS, lx + 2 * SS, ly + 2 * SS], fill=MARK2)
-        ox, oy = c.scr((0.0, 0.0), 0.0)
-        c.d.line([ox - 4 * SS, oy, ox + 4 * SS, oy], fill=MARK, width=SS)
-        c.d.line([ox, oy - 2 * SS, ox, oy + 2 * SS], fill=MARK, width=SS)
+        vehicle_art.draw_marker(c.d, [c.scr(p, 0.0) for p in whole], c.scr((0.0, 0.0), 0.0),
+                                c.scr(V.lane_point(direction), 0.0))
     return c.finish()
 
 
@@ -361,8 +311,7 @@ def yaml_lines(spec, name=None):
         "waytype: road",
         f"freight: {spec['freight']}",
         f"payload: {spec['payload']}",
-        "engine_type: diesel",
-        f"sound: {spec['sound']}  # 停留所から発車するときの音（docs/sound.md）",
+        *vehicle_art.drive_lines(spec),
         f"power: {spec['power']}",
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
@@ -375,21 +324,7 @@ def yaml_lines(spec, name=None):
     ]
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: {stem}.0.{i}")
-    types = spec.get("freight_types")
-    if types:
-        # 積み荷ごとの絵。freightimage[<番号>][<向き>] と freightimagetype[<番号>]（番号は積み荷の並びの順で、シートの 1 行目から）
-        lines.append("freightimage:     # 積み荷ごとの絵（番号は下の freightimagetype の順。シートの 1 行目から）")
-        for n in range(len(types)):
-            lines.append(f"  {n}:")
-            for i, direction in enumerate(V.DIRECTIONS):
-                lines.append(f"    {direction}: {stem}.{n + 1}.{i}")
-        lines.append("freightimagetype: # どの積み荷にどの絵を使うか（貨物の名前）")
-        for n, goods in enumerate(types):
-            lines.append(f"  {n}: {goods}")
-    elif sheet_rows(spec) > 1:
-        lines.append("freightimage:     # 積み荷を積んだ絵（1 行）")
-        for i, direction in enumerate(V.DIRECTIONS):
-            lines.append(f"  {direction}: {stem}.1.{i}")
+    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i}", spec.get("freight_types"), sheet_rows(spec) > 1)
     return "\n".join(lines) + "\n"
 
 
@@ -412,19 +347,11 @@ def write_vehicle(spec, out, marker=False, emulate_right=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--marker", action="store_true", help="試験の印を重ねる（git に入れない）")
+    vehicle_art.add_trial_args(ap)
     ap.add_argument("--emulate-right", action="store_true",
                     help="左側通行の地図で右側通行の見え方を確かめる試験の絵（名前に _right_test を付ける。git に入れない）")
-    ap.add_argument("--out", default=None, help="書き出す場所（既定は、車両ごとのこのフォルダの下）")
-    ap.add_argument("--only", action="append", default=[], help="書く車両の name（既定は全部）")
     args = ap.parse_args()
-    names = {s["name"] for s in VEHICLES}
-    for n in args.only:
-        if n not in names:
-            sys.exit(f"車両が無い: {n}（{sorted(names)}）")
-    for spec in VEHICLES:
-        if args.only and spec["name"] not in args.only:
-            continue
+    for spec in vehicle_art.select(VEHICLES, args.only):
         write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker, args.emulate_right)
 
 
