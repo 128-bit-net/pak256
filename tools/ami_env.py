@@ -65,6 +65,9 @@ def child_env(blender):
     env["SHEET_PAK_SIZE"] = "256"
     env["PYTHONUTF8"] = "1"
     env["SHEET_BLENDER"] = blender
+    # AMI の Boolean の結果の使い回し（AMI #557）は、描く前に材質を差し替える pak256 の坑口の雪の絵が変わる（内壁の上の辺に
+    # 明るい筋が出た。pak256 #558）ので切る
+    env["SHEET_BOOL_CACHE"] = "0"
     return env
 
 

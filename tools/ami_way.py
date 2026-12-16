@@ -199,7 +199,7 @@ def ami_dat_text(ami, env, base, kind="road"):
             # 踏切の dat は、物の名前と別の名前のシートを指すので、base にそろえる
             "if kind == 'crossing':\n"
             "    t, r = catalog.CROSSINGS[b]\n"
-            "    text = ami_dat.crossing_dat_text(b, t, r).replace(catalog.crossing_sheet(r) + '.', b + '.')\n"
+            "    text = ami_dat.crossing_dat_text(b, t.way, r, catalog.crossing_sheet(r)).replace(catalog.crossing_sheet(r) + '.', b + '.')\n"
             "elif kind == 'canal_crossing':\n"
             "    w = catalog.CANAL_CROSSINGS[b]\n"
             "    text = ami_dat.canal_crossing_dat_text(b, w).replace(catalog.canal_crossing_sheet(w) + '.', b + '.')\n"

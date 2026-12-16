@@ -228,23 +228,6 @@ def lower_buffers(profile):
     return check
 
 
-def fit_sleepers():
-    """差し替え: まくらぎを並べる位置（sheetlib の track_parts の along。まくらぎと、その上のさびの板だけが使う）。AMI は間隔を
-    経路の始点から数えるので、行き止まり（始点がタイルの中）と斜め（タイルの中の長さが間隔の整数倍でない）で、隣のタイルとの境の
-    間隔がずれる。どの経路もタイルの辺の上にそろえる（pak256 #498）。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
-    parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".track_parts")
-    if parts is None or not hasattr(parts, "along"):
-        raise SystemExit("[ami_way] まくらぎの位置の差し替えが当たらない: sheetlib の track_parts.along")
-    hits = []
-    parts.along = ami_way_hooks.fit_along(parts.along, parts.TILE / 2, hits)
-
-    def check():
-        if not hits:
-            raise SystemExit("[ami_way] まくらぎの位置の差し替えが当たらない（AMI のまくらぎの並べ方が変わった）")
-
-    return check
-
-
 def tunnel_snow():
     """差し替え: 坑口の雪の絵（pak256 #445、判断 215）。口の中の道は雪の気候でも夏の絵にし（中の升の道は本体が雪にしないのに合わせる）、
     躯体の上向きの面（屋根）は車庫の屋根の雪の材質にする。AMI の tunnel_sheet は道の雪だけを描くので、描くあいだの呼び先を
@@ -516,6 +499,19 @@ def open_switch_mouths():
     original = scope["_road_sheet"]
     try:
         source = ami_way_hooks.open_switch_mouths(inspect.getsource(original))
+    except ValueError as e:
+        raise SystemExit(f"[ami_way] {e}")
+    source = "\n" * (original.__code__.co_firstlineno - 1) + source  # 例外の行番号を sheetlib.py とそろえる
+    exec(compile(source, original.__code__.co_filename, "exec"), scope)
+
+
+def switch_bed_on_rails():
+    """差し替え: 線路の切り替わった絵の、レールの無い道床を描かない（pak256 #558）。AMI の _track_sheet のソースの 1 行を書き換えて
+    組み直す（ami_way_hooks.switch_bed_on_rails。当たらなければ止める）。"""
+    scope = R.track_sheet.__globals__
+    original = scope["_track_sheet"]
+    try:
+        source = ami_way_hooks.switch_bed_on_rails(inspect.getsource(original))
     except ValueError as e:
         raise SystemExit(f"[ami_way] {e}")
     source = "\n" * (original.__code__.co_firstlineno - 1) + source  # 例外の行番号を sheetlib.py とそろえる
@@ -980,12 +976,12 @@ def target(name):
         # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない
         check = (lambda: None) if kind == "bridge" else lower_buffers(profile)
         piers = pier_sheets(name) if kind == "elevated" else lambda: None
-        sleepers = fit_sleepers()
-        return lambda: (R.track_sheet(name), check(), sleepers(), piers())
+        if kind != "bridge":  # 橋の dat は切り替わった絵を指さない
+            switch_bed_on_rails()
+        return lambda: (R.track_sheet(name), check(), piers())
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
-        sleepers, draw = fit_sleepers(), tunnel(name, profile)
-        return lambda: (draw(), sleepers())
+        return tunnel(name, profile)
     if kind == "canal":
         check = canal_bank()
         if SPEC.get("weathering"):
@@ -1014,6 +1010,7 @@ def target(name):
             # 路面軌道の雪の絵は夏と同じ（除雪された想定）ので、両方に同じ差し替えを重ねる
             skin = tram_weathering(SPEC["weathering"])
             profile.update(skin=dict(profile.get("skin") or {}, **skin), snow_skin=dict(profile.get("snow_skin") or {}, **skin))
+        switch_bed_on_rails()
         return lambda: R.track_sheet(name)
     if kind == "tram_catenary":
         wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
