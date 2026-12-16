@@ -1409,11 +1409,13 @@ class DiagonalPoleTest(unittest.TestCase):
                      "source = ami_way_hooks.switch_bed_on_rails(inspect.getsource(original))\n"):
             self.assertIn(line, text)
 
-    def test_rewrites_only_the_bed_line(self):
-        line = '                on_bed = lambda p: p.name in bed_fills and p.group == "body"\n'
-        out = ami_way_hooks.switch_bed_on_rails(line)
+    def test_rewrites_only_the_bed_and_gore_lines(self):
+        bed = '                on_bed = lambda p: p.name in bed_fills and p.group == "body"\n'
+        gore = "                    if not any(p.datum == fpart.datum for p in ps):\n"
+        out = ami_way_hooks.switch_bed_on_rails(bed + gore)
         self.assertIn('p.name in (*(bed_fills or BED_FILLS), "tram_bed", "tram_edge")', out)
-        for broken in ("", line + line):
+        self.assertIn('if (not fill and fpart.name == "tram_gore") or not any(', out)
+        for broken in ("", bed, gore, bed + bed + gore):
             with self.assertRaises(ValueError):
                 ami_way_hooks.switch_bed_on_rails(broken)
 

@@ -257,13 +257,22 @@ def open_switch_mouths(source):
 def switch_bed_on_rails(source):
     """AMI の _track_sheet のソースを、分岐のすき間埋め（bed_fills）を空にした描き分けでも、切り替わった絵の道床を走行面の経路だけに
     敷く形に書き換える（pak256 #558）。AMI は道床の部品を bed_fills の名前で見分けるので、空にした pak256 では道床が全部の経路に残る。
-    差し替える所が 1 か所でなければ ValueError。"""
-    old = 'on_bed = lambda p: p.name in bed_fills and p.group == "body"'
-    count = source.count(old)
-    if count != 1:
-        raise ValueError(f"分岐の絵の道床を見分ける行が {count} か所（AMI の _track_sheet の作りが変わった）")
-    # tram_bed・tram_edge は路面軌道の床と縁の帯。AMI は道床と数えないので足す
-    return source.replace(old, 'on_bed = lambda p: p.name in (*(bed_fills or BED_FILLS), "tram_bed", "tram_edge") and p.group == "body"')
+    路面軌道の T字のすき間埋め（tram_gore）も、切り替わった絵では敷かない（道床を消した角に小さい塗りが残る）。
+    差し替える所がどれも 1 か所でなければ ValueError。"""
+    edits = (
+        # tram_bed・tram_edge は路面軌道の床と縁の帯。AMI は道床と数えないので足す
+        ('on_bed = lambda p: p.name in bed_fills and p.group == "body"',
+         'on_bed = lambda p: p.name in (*(bed_fills or BED_FILLS), "tram_bed", "tram_edge") and p.group == "body"'),
+        # fill が偽なのは分岐の絵の走行面の組だけ
+        ("if not any(p.datum == fpart.datum for p in ps):",
+         'if (not fill and fpart.name == "tram_gore") or not any(p.datum == fpart.datum for p in ps):'),
+    )
+    for old, new in edits:
+        count = source.count(old)
+        if count != 1:
+            raise ValueError(f"分岐の絵の {old!r} が {count} か所（AMI の _track_sheet の作りが変わった）")
+        source = source.replace(old, new)
+    return source
 
 
 def pier_plan(deck_text, pier_text):
