@@ -275,6 +275,12 @@ def switch_bed_on_rails(source):
     return source
 
 
+def missing_tram_parts(source):
+    """switch_bed_on_rails が名前で見分ける路面軌道の部品のうち、AMI の tram_parts.py のソースに無い名前。
+    改名されると差し替えは当たったまま道床や塗りが残るので、描く前に止める。"""
+    return [n for n in ("tram_bed", "tram_edge", "tram_gore") if f'Part("{n}"' not in source]
+
+
 def pier_plan(deck_text, pier_text):
     """高架の道の dat と橋脚の dat（AMI の並び）から、{道のセル: (橋脚のセル, 線の向き "ns"・"ew"・None)} を作る。
     同じ絵のキーの橋脚を重ねる。1 つの道のセルに違う橋脚が当たる・橋脚の dat にキーが無いときは ValueError。"""

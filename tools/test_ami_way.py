@@ -1419,6 +1419,39 @@ class DiagonalPoleTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ami_way_hooks.switch_bed_on_rails(broken)
 
+    def test_missing_tram_parts(self):
+        source = 'Part("tram_bed", Part("tram_edge", Part("tram_gore",'
+        self.assertEqual(ami_way_hooks.missing_tram_parts(source), [])
+        self.assertEqual(ami_way_hooks.missing_tram_parts(source.replace("tram_gore", "tram_fill")), ["tram_gore"])
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_committed_switch_cells_have_no_bed_off_the_route(self):
+        """コミットした地面の線路と路面軌道の切り替わった絵は、元の T 字・十字より描いた画素が少ない（pak256 #558）。"""
+        checked = 0
+        for name, path in ami_way.specs().items():
+            if name not in ("pak256_rail", "pak256_tram_track"):
+                continue
+            stem = os.path.join(os.path.dirname(path), name)
+            with open(stem + ".dat", encoding="utf-8") as f:
+                refs = {(m[1].lower(), m[2]): (int(m[3]), int(m[4])) for m in re.finditer(
+                    r"^image\[(\w+)\]\[(\d)\]=[> ]*\S+?\.(\d+)\.(\d+)", f.read(), re.M)}
+            with Image.open(stem + ".png") as im:
+                sheet = im.convert("RGB")
+
+            def drawn(key):
+                row, col = refs[key]
+                size = ami_way.CELL_SIZE
+                cell = sheet.crop((col * size, row * size, (col + 1) * size, (row + 1) * size))
+                clear = dict((c, n) for n, c in cell.getcolors(size * size)).get(tuple(ami_way_trim.CLEAR), 0)
+                return size * size - clear
+
+            for junction, season in refs:
+                base = junction[:-1]
+                if junction[-1] in "12" and base in ("nse", "new", "nsw", "sew", "nsew"):
+                    self.assertLess(drawn((junction, season)), drawn((base, season)), (name, junction, season))
+                    checked += 1
+        self.assertEqual(checked, 40)
+
     def test_tunnel_snow_hook_is_wired(self):
         """坑口の雪の差し替えが、道路と線路・モノレールの両方の口の描画に当たる（pak256 #445）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:

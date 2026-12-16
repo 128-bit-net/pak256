@@ -508,6 +508,10 @@ def open_switch_mouths():
 def switch_bed_on_rails():
     """差し替え: 線路の切り替わった絵の、レールの無い道床を描かない（pak256 #558）。AMI の _track_sheet のソースの 1 行を書き換えて
     組み直す（ami_way_hooks.switch_bed_on_rails。当たらなければ止める）。"""
+    parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".tram_parts")
+    missing = ami_way_hooks.missing_tram_parts(inspect.getsource(parts)) if parts else ["tram_parts"]
+    if missing:
+        raise SystemExit(f"[ami_way] 切り替わった絵の道床の差し替えが当たらない: AMI に {missing} が無い")
     scope = R.track_sheet.__globals__
     original = scope["_track_sheet"]
     try:
