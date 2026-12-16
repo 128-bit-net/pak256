@@ -120,9 +120,10 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
+| `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。CI の `test` ジョブが使う）と、その検査 |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
-| `test_datgen.py` | `datgen.py` の検査。`python -X utf8 -m unittest discover -s tools -p "test_*.py"` |
+| `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py` |
 | `test_cityrules.py` | `cityrules.tab` の街の規則が、狙った盤面で当てはまる・当てはまらないことの検査（[buildings.md](buildings.md)） |
 | `test_citycars.py` | 街の車の表と絵の検査（スクリプトの出力と同じか・手本の 2 倍の大きさ・8 方向の位置 ±2px・特別な色・訳。[vehicles.md](vehicles.md) の「街の車」。Pillow・PyYAML が要る） |
 | `test_trees.py` | 木の絵の高さ・幅が [trees.md](trees.md) の表の ±5% に収まり、特別な色が混じらないこと、全セルで透明でない画素が根元を含む 1 つの塊になる（幹と樹冠が離れない）こと、表（.yaml）の気候・季節、各気候の木と `simuconf.tab` の食い違いの検査（Pillow・PyYAML が要る） |
@@ -225,7 +226,7 @@ python -X utf8 tools/build.py
 
 ## 自前のインフラ
 
-道路・線路などのインフラは pak256 の自前の物（マイルストーン「α0.9 自前のインフラ」で AMI の物から置き換え、[#335](https://github.com/128-bit-net/pak256/issues/335) で切り替えた）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。直す必要が出たら、AMI の側で起票して直す。
+道路・線路などのインフラは pak256 の自前の物（マイルストーン「α0.9 自前のインフラ」で AMI の物から置き換え、[#335](https://github.com/128-bit-net/pak256/issues/335) で切り替えた）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。pak256 だけに要る直しは、`tools/ami_way_blender.py` の差し替え（hook）で済ませ、AMI へ口の依頼はしない（2026-12-09、ユーザー。[記録](records/2026-12-09_ami-hooks.md)）。
 
 - **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。複数の物で同じ寸法を使うときは `infra/<種類>/dims.json` に置き、`way.json` の `dims` から相対パスで指す。
 - **組み方と配布**: `tools/build.py` が `objects/` の物と同じ `build/pak/` に組む（途中の dat は `build/dat_infra/` に分ける）ので、配布の zip と、`game.py`・`install_local.py` が入れる物に入る。訳は `text/ja.tab`・`en.tab` に、作者の表示は [CREDITS.md](../CREDITS.md) の `infra` の行に書く。
@@ -346,9 +347,10 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 
 - PR と main への push では、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
   - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」）。zip は artifact `pak256-zip` に置く。
-  - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）。
+  - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
+- `ci.yml` の checkout は `docs/records` を取らない（画像が大きい。どのジョブも読まない）。検査が記録のファイルを読むようにするときは、checkout も直す。
 - どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
