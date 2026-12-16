@@ -13,6 +13,7 @@ pak256.LongScale の地面は、タイルが 256px（菱形は幅 256・高さ 1
     Slopes / Basement / Fence / Marker / Borders
 Shore は pak128 にも無く、本体も無くて動くので作らない（docs/ground.md）。
 """
+import functools
 import math
 import os
 import sys
@@ -50,17 +51,20 @@ def _smooth(t):
     return t * t * t * (t * (t * 6 - 15) + 10)
 
 
+@functools.lru_cache(maxsize=None)
+def _cell_corners(i, j, nu, nv, seed):
+    """雑音の格子の升 (i, j) の 4 隅の乱数。同じ升を何百画素も引くので覚えておく。"""
+    i0, i1 = i % nu, (i + 1) % nu
+    j0, j1 = j % nv, (j + 1) % nv
+    return _hash(i0, j0, seed), _hash(i1, j0, seed), _hash(i0, j1, seed), _hash(i1, j1, seed)
+
+
 def vnoise(u, v, nu, nv, seed):
     """周期 (nu, nv) 個の格子の値の雑音。u, v は 0..1 を 1 周期とする座標。0..1 を返す。"""
     fu, fv = u * nu, v * nv
     i, j = math.floor(fu), math.floor(fv)
     tu, tv = _smooth(fu - i), _smooth(fv - j)
-    i0, i1 = i % nu, (i + 1) % nu
-    j0, j1 = j % nv, (j + 1) % nv
-    a = _hash(i0, j0, seed)
-    b = _hash(i1, j0, seed)
-    c = _hash(i0, j1, seed)
-    d = _hash(i1, j1, seed)
+    a, b, c, d = _cell_corners(i, j, nu, nv, seed)
     return (a + (b - a) * tu) * (1 - tv) + (c + (d - c) * tu) * tv
 
 
@@ -78,6 +82,24 @@ def warp(a, b, seed):
 
 def corner_ys(sw, se, ne, nw):
     return 192 - STEP * sw, 256 - STEP * se, 192 - STEP * ne, 128 - STEP * nw
+
+
+def by_lattice(color_fn):
+    """lattice の座標だけで色が決まる color_fn(x, y) を、同じ座標では 1 回だけ計算する関数にする。
+
+    256×256 の画素の中に lattice の座標は 1/4 しかない。color_fn は x, y を
+    (x + 2y) % 256 と (x - 2y) % 256 を通してだけ使うこと（それ以外で使うと、この覚えで周期の絵に化ける）。
+    """
+    memo = {}
+
+    def color(x, y):
+        key = ((x + 2 * y) % 256, (x - 2 * y) % 256)
+        c = memo.get(key)
+        if c is None:
+            c = memo[key] = color_fn(x, y)
+        return c
+
+    return color
 
 
 def column_span(sw, se, ne, nw):
@@ -123,9 +145,11 @@ def solve_uv(x, y, hfunc):
     d = (x + 0.5 - 128) / 128.0
     s = (y - 128) / 64.0
     u = v = 0.5
-    for _ in range(14):
-        u = min(1.0, max(0.0, (s + d) / 2))
-        v = min(1.0, max(0.0, (s - d) / 2))
+    for _ in range(14):                 # min・max は呼ばない（1 画素で 56 回になり、この関数の時間の多くを占める）
+        u = (s + d) / 2
+        u = 0.0 if u < 0.0 else 1.0 if u > 1.0 else u
+        v = (s - d) / 2
+        v = 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
         s = ((y - 128) + STEP * hfunc(u, v)) / 64.0
     return u, v
 
@@ -144,6 +168,7 @@ def lightmap(sw, se, ne, nw):
     corner = sw == ne and (se == sw) != (nw == sw)
 
     pix = [(0, 0, 0, 0)] * (CELL * CELL)
+    colors = {}                         # 明るさ → 色（1 枚の中の明るさは数通り）
     for y in range(40, CELL):
         for x in range(CELL):
             if not covered(spans, x, y):
@@ -166,7 +191,10 @@ def lightmap(sw, se, ne, nw):
                 tilt = gu - gv      # 正は光の当たる面、負は陰の面
                 b = LIT[tilt] if tilt > 0 else FLAT_LIGHT + SHADE_STEP * tilt
             b = max(90, min(205, b))
-            pix[y * CELL + x] = rgba(b, b, b)
+            c = colors.get(b)
+            if c is None:
+                c = colors[b] = rgba(b, b, b)
+            pix[y * CELL + x] = c
     return from_pixels(pix)
 
 
@@ -331,8 +359,9 @@ CLIMATE_FUNCS = [tex_water_base, tex_desert, tex_tropic, tex_mediterran, tex_tem
 def climate_texture(index):
     seed = 11 + index * 7
     fn = CLIMATE_FUNCS[index]
+    color = by_lattice(lambda x, y: rgba(*fn(x, y, seed)))
     im = Image.new("RGBA", (CELL, CELL))
-    im.putdata([rgba(*fn(x, y, seed)) for y in range(CELL) for x in range(CELL)])
+    im.putdata([color(x, y) for y in range(CELL) for x in range(CELL)])
     return im
 
 
@@ -359,11 +388,24 @@ SLOPE_TRANS_CORNERS = [
 ]
 
 
+@functools.lru_cache(maxsize=1)     # 使い回すのは続けて描く SlopeTrans だけ（ShoreTrans は絵ごとに seed が違う）
+def _edge_noise(size, seed):
+    """_field の乱れ。画素ごとの (雑音 -1..1, 縁で 0 になる窓)。同じ seed の絵（SlopeTrans は全部）で使い回す。"""
+    out = []
+    for y in range(size):
+        fy = (y + 0.5) / size
+        for x in range(size):
+            fx = (x + 0.5) / size
+            out.append((vnoise(fx, fy, 5, 5, seed) * 2 - 1, 16 * fx * (1 - fx) * fy * (1 - fy)))
+    return out
+
+
 def _field(corners, size=256, wiggle=0.16, seed=3, radial=None):
     """四隅の高さから、絵の各画素の値（0〜2 ほど）の表を作る。縁では乱れを 0 にして、隣のタイルとつなぐ。
     radial = (R, 混ぜる割合) のとき、角からの距離で広がる項を混ぜる（海岸で、角のまわりに陸が丸く残る）。"""
     sw, se, ne, nw = corners
     pts = ((0, 0, sw), (1, 0, nw), (0, 1, se), (1, 1, ne))
+    noise = _edge_noise(size, seed)
     out = []
     for y in range(size):
         fy = (y + 0.5) / size
@@ -376,8 +418,7 @@ def _field(corners, size=256, wiggle=0.16, seed=3, radial=None):
                     if v > 0:
                         rad = max(rad, v * (1 - math.hypot(fx - px, fy - py) / radial[0]))
                 h = h * (1 - radial[1]) + max(h, rad) * radial[1]
-            win = 16 * fx * (1 - fx) * fy * (1 - fy)
-            n = vnoise(fx, fy, 5, 5, seed) * 2 - 1
+            n, win = noise[y * size + x]
             out.append(h + wiggle * n * win)
     return out
 

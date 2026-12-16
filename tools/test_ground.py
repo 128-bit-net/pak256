@@ -48,6 +48,18 @@ class ClimateTextureTest(unittest.TestCase):
                 self.assertEqual(period_problems(sheet.crop((i * CELL, 0, (i + 1) * CELL, CELL))), [])
 
 
+class ClimateColorTest(unittest.TestCase):
+    """気候の絵は同じ lattice の座標の色を使い回すので、色の関数そのものが周期であることを見る（絵では分からない）。"""
+
+    def test_every_color_function_is_periodic(self):
+        for i, fn in enumerate(draw_ground.CLIMATE_FUNCS):
+            with self.subTest(climate=i):
+                for y in range(0, CELL, 17):
+                    for x in range(0, CELL, 13):
+                        for dx, dy in SHIFTS:
+                            self.assertEqual(list(fn(x + dx, y + dy, 11)), list(fn(x, y, 11)), (x, y, dx, dy))
+
+
 class CornerLightTest(unittest.TestCase):
     """丘と凹みの奥と手前の角（LightTexture の 3・27・6・54 と 13・37・26・74）は、左半分が左の隣の斜面、
     右半分が右の隣の斜面と同じ明るさ（#232・#233）。

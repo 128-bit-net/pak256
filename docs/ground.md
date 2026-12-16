@@ -13,7 +13,7 @@
 | `objects/ground/Outside/` | 地図の外のタイル 1 枚だけ。本体は `ground.Outside.pak` というファイルを先に探してタイルの幅を決めるので、別のフォルダにしてある（フォルダ名の大文字小文字もそのまま pak の名前になる） |
 | `objects/ground/temperate/` | それ以外の地面。`draw_ground.py`（元・MIT）が絵（PNG のシート）と dat を書き出す。書き出した物もコミットしてある |
 
-作り直すとき: `python -X utf8 objects/ground/temperate/draw_ground.py`（Pillow だけで動く。1 分ほど）。組むのは `python -X utf8 tools/build.py`。
+作り直すとき: `python -X utf8 objects/ground/temperate/draw_ground.py`（Pillow だけで動く。十数秒）。組むのは `python -X utf8 tools/build.py`。
 
 ## タイルの寸法
 
