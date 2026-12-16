@@ -220,7 +220,8 @@ AMI を同梱していた頃（#335 まで）の観察では、AMI の `ami_road
 - 建物（車庫・停留所など）は、置いた直後は建設中の縞。`debug.set_game_speed(64)` で進めてから撮る（2026-11-25、#58。`Game.settle`）。
 - **失敗の理由が `Call function failed` としか出ないときは、`try` で包んで返す**: `try { return <式> } catch(e) { return "catch: "+e }`（中で `return` しないと、`work` の戻りの失敗の文字列を捨てる）。例（2026-12-12、#494、OTRP v64）: `gui.click(10, 10, 0)` は `parameter 3 has an invalid type 'integer' ; expected: 'bool'`、`command_x(16 + 0x2000)` は `Invalid tool called (16 / 0x2010)`、無い way の名前の `tool_build_way` は `Error during initializing tool` と返った。道具が置くのを断ったときは、例外でなく `work` の戻りの文字列になることがある（下の街の建物・街の車の節）。
 - `run_squirrel` に渡す文字列の中に改行を入れない。呼ぶ側で書いた `\n` が本物の改行になって、コンパイルが通らない（`Game.sq` は流す前に止める。2026-11-25、#59）。
-- 街は `command_x(tool_add_city).work(pl, coord3d)`。最後の引数の文字列は省いてよい。`""+数値` の連結は Squirrel でエラーになる（2026-11-25、#11）。
+- **文字列と数値の連結はエラーにならない**（2026-12-16、#586、OTRP v64、`run_squirrel`）。`""+5`・`"" + 5`・`5 + ""` はどれも `5`、`"" + wt_rail + ",1"` は `2,1`。小数・`true`・`null`・`coord`・`coord3d`・配列・テーブル・`player_x(0)` も文字列になる（配列・テーブル・プレーヤーは `(型名 : 0x…)` の形。型名は `array`・`table`・`instance`）。`-` は文字列に使えない（`"" - 5` は `arith op - on between 'string' and 'integer'`）。以前ここにあった「`""+数値` はエラー」（#11、2026-11-25）は、失敗した式が残っておらず再現しなかった。
+- 街は `command_x(tool_add_city).work(pl, coord3d)`。最後の引数の文字列は省いてよい（2026-11-25、#11）。
 - 街は旅客などの輸送が無いと育たない。輸送の無い確かめでは `city_list_x()` の `change_size` で人口を足し、PR にそう書く（2026-11-25、#7〜#9）。
 - 街の建物を置く道具（`tool_build_house`）の引数は、建物の名前の前に 2 文字を付ける。1 文字目は気候の制限を外すか（`0` は外さない）、2 文字目は向き（`00<name>` は向き 0）。街の建物を置ける升の決まりは次のとおり（本体の `simtool.cc` の `tool_build_house_t::work_on_ground` と `simworld.cc` の `karte_t::square_is_free` を読んだ物。ゲームでは条件ごとに試していない）。
   - 街の建物（`is_city_building`）は、街が世界に 1 つも無いと置けない。`find_nearest_city` は距離の上限なしに一番近い街を返すので、「近くに」は要らない。街の外・街の境の外でも、街が 1 つあれば置ける（その街の建物として数える）。2026-11-26 の #104 は「近くに街が無いと置けない」と書いていたが、本体のコードの読みでは街の有無だけ。街の建物でない物（名所など）は、街が無くても置ける。
@@ -676,6 +677,7 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
   | 4 | `load-new,demo,title,summary` | 11〜12 分 |
 
   段ごとの実測は、置く段が land・ship 4〜4.5 分と freight 5〜6 分、読む段が約 3.5 分、`demo-*` が約 15 秒、`title` が約 35 秒（2026-12-15〜16 の版の確かめ（#579 ほか）で道具が出した秒、OTRP v64）。1 段の上限は 15 分（`STEP_TIMEOUT`）。
+- **版の確かめの記録（`docs/records/`）に、段ごとの秒を残す。** 秒は道具の出力の `[release_check] <段>: ok N 秒`（失敗した段は `失敗（…）。ログ … N 秒`）の行にだけ出て、`summary.txt` や段ごとのログには残らない。4 回の出力はそれぞれ `work/` のファイルに取り（先に `mkdir -p work`。例: `… --only new >> work/release_check_new.log 2>&1`。回ごとに別の名前で、`>>` で足して流し直しの前の出力を消さない）、その行を記録に写す。済んで飛ばした段には秒が出ないので、秒は段を実際に流した回の行から拾う。
 - 済んだ段は飛ばすので、途中で止まっても同じ呼び出しで続きから流れる。zip・実行ファイル・前の版の保存データが変わった段は流し直す（`summary` は毎回作る）。道具やスクリプトや検証環境の `config/` を直したときは `--redo`。段と済んでいるかは `--list`。
 - ゲームを起動するのは 1 段ずつで、ポートは 1 つだけ使う。起動の画面の段だけは MCP を使わない。
 - 前の版の zip に自前の道と車庫（`pak256_road_city`・`pak256_rail_depot` など）が要るので、比べる前の版は v0.9.0 以後。
