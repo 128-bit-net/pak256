@@ -26,6 +26,7 @@ def load(name, *path):
 
 airport = load("draw_airport", "airport", "draw_airport.py")
 aircraft = load("draw_aircraft", "vehicle", "air", "draw_aircraft.py")
+sign = load("draw_airport_sign", "airport", "draw_airport_sign.py")
 
 
 def read(*path):
@@ -249,6 +250,40 @@ class LargeAirlinerTest(unittest.TestCase):
                 self.assertNotIn(r << 16 | g << 8 | b, aircraft.SPECIAL)
 
 
+class OnewaySignTest(unittest.TestCase):
+    """誘導路の一方通行の標識（#563）。"""
+
+    def test_table_and_art_are_what_the_script_writes(self):
+        self.assertEqual(read(OBJ, "airport", sign.NAME, sign.NAME + ".yaml"), sign.table())
+        with Image.open(os.path.join(OBJ, "airport", sign.NAME, sign.NAME + ".png")) as im:
+            self.assertEqual(im.convert("RGB").tobytes(), sign.sheet().tobytes())
+
+    def test_cells(self):
+        """dat が引くセルと、そのセルの絵（列 i は標識の向き n・s・w・e。矢印は反対を指す）。"""
+        t = table(sign.NAME, sign.NAME)
+        self.assertEqual(t["image"], {i: f"oneway_sign.0.{i}" for i in range(4)})
+        self.assertEqual((t["icon"], t["cursor"]), ("> oneway_sign.1.0", "oneway_sign.1.1"))
+        with Image.open(os.path.join(OBJ, "airport", sign.NAME, sign.NAME + ".png")) as im:
+            for i, point in enumerate(("s", "n", "e", "w")):
+                cell = im.convert("RGB").crop((i * 256, 0, (i + 1) * 256, 256))
+                self.assertEqual(cell.tobytes(), sign.arrow_cell(point).tobytes(), i)
+
+    def test_table(self):
+        t = table(sign.NAME, sign.NAME)
+        self.assertEqual((t["obj"], t["waytype"], t["single_way"], t["no_foreground"]), ("roadsign", "air", 1, 1))
+        cells = doc_rows()[t["name"]]
+        self.assertEqual((cells[4], cells[5], cells[8]), (str(t["cost"]), str(t["maintenance"]), str(t["intro_year"])))
+
+    def test_arrow_points_to_the_passable_direction(self):
+        """image[i] は標識の向き n・s・w・e。通れるのは反対の向きなので、矢印の先（頭の根元の幅の広い所）はそちら。"""
+        for i, point in enumerate(("s", "n", "e", "w")):
+            off = sign.OFFSETS[0]
+            a, c = sign.LENGTH / 2 - sign.HEAD_L + 0.001, off + sign.HEAD_W / 2 - 0.005
+            u, v = {"s": (0.5 + c, 0.5 + a), "n": (0.5 + c, 0.5 - a), "e": (0.5 + a, 0.5 + c), "w": (0.5 - a, 0.5 + c)}[point]
+            self.assertEqual(sign.colour_at(sign.POINTS[i], u, v), sign.COLOUR, point)
+            self.assertEqual(sign.POINTS[i], point)
+
+
 class ToolbarTest(unittest.TestCase):
     def test_air_toolbar(self):
         menu = read(ROOT, "config", "menuconf.tab")
@@ -256,8 +291,8 @@ class ToolbarTest(unittest.TestCase):
         m = re.search(r"toolbar\[0\]\[\d+\]=toolbar\[(\d+)\],52,,AIRTOOLS,airtools\.txt", menu)
         self.assertTrue(m, "AIRTOOLS の入口が無い")
         lines = re.findall(r"(?m)^toolbar\[%s\]\[\d+\]=(\S+)" % m.group(1), menu)
-        self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "general_tool[17],53,,16", "buildings(33,16)", "buildings(34,16)",
-                                 "buildings(35,16)"])
+        self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "signs(16)", "general_tool[17],53,,16", "buildings(33,16)",
+                                 "buildings(34,16)", "buildings(35,16)"])
 
 
 if __name__ == "__main__":

@@ -24,11 +24,13 @@
 | `pak256_apron_line` | `way` | `waytype: air`・`system_type: 0`（誘導線付きのエプロン） | 誘導線付きのエプロン / Apron with Guide Lines | 8000 | 100 | 17 | 20 | 1900 |
 | `pak256_airport_large` | `building` | `type: stop`・旅客と郵便・`level` 4 | 大型の駐機場 / Large Airport Stand | — | — | — | — | 1900 |
 | `pak256_hangar_large` | `building` | `type: depot`・絵は 512 のセル | 大型の格納庫 / Large Hangar | — | — | — | — | 1900 |
+| `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1900 |
 
-- 単位は `cost`・`maintenance` が 1/100、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。
+- 単位は道の `cost`・`maintenance` が 1/100（標識は下）、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。
 - 滑走路と誘導路の値は、pak128 の初期の物（`old_runway`・`old_taxiway`）の機能上の数値を目安にした。pak128 にある引退年は書いていない。登場年は pak256 の他の駅と同じ 1900（仮）。
 - 大型の物（3 升の幅の滑走路・誘導路・路肩、滑走路の端の飾り、大型の駐機場と格納庫）は下の「大型の空港」。
 - 格納庫の建物は、4 つの向きとも飛行機の上に描く絵（`frontimage`）にしてある。後ろの絵（飛行機の下）にすると、格納庫の升にいる飛行機が屋根と壁の上に描かれる（口が南・東の向き。[#529](https://github.com/128-bit-net/pak256/issues/529)）。本体は飛行機の絵を、いる升でまとめて描くので、口が南・東の向きでは、飛行機が手前の升へ移った直後に、まだ建物の中にある翼や尾の断片が建物の上に描かれる（建物の縁で直線に切れて見える）。絵の描き方では避けられない。
+- 一方通行の標識（[#563](https://github.com/128-bit-net/pak256/issues/563)）は、白い矢印 2 本を路面に描く（2026-12-16、ユーザーの選択。[記録](records/2026-12-16_taxiway-oneway.md)）。矢印は通れる向きを指し、飛行機の下に描く（`no_foreground: 1`）。建設費と維持費は pak128 の誘導路の標識と同じ。標識の `cost` は道と違ってクレジット単位（`maintenance` は 1/100）で、建設費は 500 クレジット、維持費は 5 クレジット。表と PNG は `draw_airport_sign.py`（MIT）が書き出す。ツールバーは飛行機の段の `signs(16)`。
 - 置き場は `objects/airport/`。`draw_airport.py`（MIT）が 4 つの物の PNG と表を書き出す（`python -X utf8 objects/airport/draw_airport.py`。Pillow が要る）。道のカーソル（`cursor`）は、南北の直線の絵を 16px 上げた物（本体は道具のカーソルを 16px 下げて描く。[記録](records/2026-12-02_cursor-offset.md)）。
 
 ### 旅客機

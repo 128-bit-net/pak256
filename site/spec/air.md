@@ -9,6 +9,7 @@
 | 飛行機 | `vehicle`、`waytype=air` | 旅客機 |
 | 滑走路（離着陸する道） | `way`、`waytype=air`、`system_type=1` | 滑走路 |
 | 誘導路（地上を走る道） | `way`、`waytype=air`、`system_type=0` | 誘導路 |
+| 誘導路の一方通行の標識（路面の矢印） | `roadsign`、`waytype=air`、`single_way=1` | 誘導路の一方通行の標識 |
 | 空港の駅 | `building`、`type=stop`、`waytype=air` | 空港 |
 | 格納庫（飛行機の車庫） | `building`、`type=depot`、`waytype=air` | 格納庫 |
 | 大型の滑走路・誘導路と路肩（3 升の幅） | `way`、`waytype=air`（中央の升は `system_type=1`・`0`、路肩は `0`） | 大型の滑走路・大型の誘導路・滑走路の路肩 4 物・誘導路の路肩 2 物 |

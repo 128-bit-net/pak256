@@ -1,0 +1,18 @@
+# 誘導路の一方通行の標識（路面の矢印）。この表と PNG は ../draw_airport_sign.py が書き出す（docs/airport.md）。
+obj: roadsign
+name: pak256_taxiway_oneway
+copyright: pak256.LongScale チーム
+waytype: air
+single_way: 1
+no_foreground: 1
+offset_left: 0
+intro_year: 1900
+cost: 500
+maintenance: 500
+icon: "> oneway_sign.1.0"
+cursor: oneway_sign.1.1
+image:            # 標識の向き n・s・w・e（通れるのは反対の向き）
+  0: oneway_sign.0.0
+  1: oneway_sign.0.1
+  2: oneway_sign.0.2
+  3: oneway_sign.0.3
