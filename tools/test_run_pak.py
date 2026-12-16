@@ -55,6 +55,15 @@ class RunScriptArgumentTest(Base):
                 self.assertEqual(made.call_args.args, (self.env, "map", 47900))
                 self.assertEqual(made.call_args.kwargs["client"], "client.py")
 
+    def test_out_is_required(self):
+        for name in LAUNCHERS:
+            with self.subTest(name):
+                module = load(name)
+                argv = [name + ".py", "--env", self.env, "--save", "map", "--port", "47900"]
+                with mock.patch.object(sys, "argv", argv), mock.patch("sys.stderr"), self.assertRaises(SystemExit) as caught:
+                    module.main()
+                self.assertEqual(caught.exception.code, 2)
+
     def test_stops_without_env(self):
         for name in LAUNCHERS:
             with self.subTest(name):
