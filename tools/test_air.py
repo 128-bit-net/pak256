@@ -258,6 +258,16 @@ class OnewaySignTest(unittest.TestCase):
         with Image.open(os.path.join(OBJ, "airport", sign.NAME, sign.NAME + ".png")) as im:
             self.assertEqual(im.convert("RGB").tobytes(), sign.sheet().tobytes())
 
+    def test_cells(self):
+        """dat が引くセルと、そのセルの絵（列 i は標識の向き n・s・w・e。矢印は反対を指す）。"""
+        t = table(sign.NAME, sign.NAME)
+        self.assertEqual(t["image"], {i: f"oneway_sign.0.{i}" for i in range(4)})
+        self.assertEqual((t["icon"], t["cursor"]), ("> oneway_sign.1.0", "oneway_sign.1.1"))
+        with Image.open(os.path.join(OBJ, "airport", sign.NAME, sign.NAME + ".png")) as im:
+            for i, point in enumerate(("s", "n", "e", "w")):
+                cell = im.convert("RGB").crop((i * 256, 0, (i + 1) * 256, 256))
+                self.assertEqual(cell.tobytes(), sign.arrow_cell(point).tobytes(), i)
+
     def test_table(self):
         t = table(sign.NAME, sign.NAME)
         self.assertEqual((t["obj"], t["waytype"], t["single_way"], t["no_foreground"]), ("roadsign", "air", 1, 1))

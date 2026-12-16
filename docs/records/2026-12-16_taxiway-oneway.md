@@ -29,4 +29,5 @@
 ## 確かめていないこと
 
 - 坂の上の誘導路と、雪の気候（空港の道に雪の絵は無い）。
+- T 字・十字に 2 回建てた場合。本体のコードの読みでは、向きが 2 つ以上になって通行の制限は無くなるのに、矢印は 1 組残る（`simtool.cc` の `place_sign_intern`、`obj/roadsign.h` の `calc_mask`、`obj/roadsign.cc` の `calc_image`）。pak の側では直せない。
 - 本家 125.0.1。
