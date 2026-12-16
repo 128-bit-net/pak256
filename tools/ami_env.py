@@ -10,10 +10,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AMI_GH_REPO = "128na/simutrans-addon-dev"
-# 子に渡さない環境変数（残っていると、絵の無い物を黙って飛ばしたり、別のモードで描いたりする）
-SCRUB = ("BUILD_SKIP_MISSING", "CHECK_SKIP_MISSING", "CHECK_256_FULL", "SHEET_LAYOUT", "SHEET_ONLY", "AMI_ROUND", "AMI_FAMILY", "AMI_SURFACE", "SHEET_DIMS")
+# 子に渡さない環境変数（残っていると、一部のコマだけを描いたり、別のモードや寸法で描いたりする）
+SCRUB = ("SHEET_LAYOUT", "SHEET_ONLY", "SHEET_DIMS")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-DEFAULT_BLENDER = r"D:\bin\blender\blender.exe"
 TIMEOUT_GIT = 600
 TIMEOUT_STEP = 3600
 

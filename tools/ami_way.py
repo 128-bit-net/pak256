@@ -16,7 +16,7 @@ AMI の道具は直さずに使う。共有の AMI の checkout には何も書�
     python -X utf8 tools/ami_way.py render --jobs 1             1 個ずつ描く（既定は 4 個を並べる）
     python -X utf8 tools/ami_way.py render --force <名前>       描き終えた物も描き直す
     python -X utf8 tools/ami_way.py dat                         dat だけを書き直す（Blender は使わない）
-AMI の clone は --ami-repo か環境変数 AMI_REPO（ami_env.py の default_ami_repo）。Blender は --blender か環境変数 SHEET_BLENDER。
+AMI の clone は --ami-repo か環境変数 AMI_REPO（ami_env.py の default_ami_repo）。Blender は --blender か環境変数 SHEET_BLENDER（どちらも無ければ AMI の道具の既定）。
 """
 import argparse
 import fnmatch
@@ -47,7 +47,7 @@ CELL_SIZE = 512  # AMI の 256 版のシートのセル（2 タイル分。docs/
 COPYRIGHT = "128na（AMI） / 改変: pak256.LongScale チーム"  # 元の作者名を残す（CONTRIBUTING.md の「クレジットの書き方」）
 NAME_RE = re.compile(r"^pak256_[a-z0-9_]+$")
 DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
-# way.json の kind（省くと road）と、その kind に要るキー（base・dat のほか）
+# way.json の kind と、その kind に要るキー（kind・base・dat のほか）
 KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
          "tunnel": ("drop",), "depot": (),
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
@@ -86,10 +86,10 @@ def specs(infra=INFRA):
 def load_spec(path):
     with open(path, encoding="utf-8") as f:
         spec = json.load(f)
-    kind = spec.get("kind", "road")
+    kind = spec.get("kind")
     if kind not in KINDS:
         die(f"{path}: kind は {'・'.join(KINDS)}")
-    required, optional = {"base", "dat"} | set(KINDS[kind]), {"kind", "profile", "dims"}
+    required, optional = {"kind", "base", "dat"} | set(KINDS[kind]), {"profile", "dims"}
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
     if kind in ("road", "road_elevated", "road_bridge", "road_tunnel", "track", "elevated", "bridge", "tunnel", "tram",
@@ -221,7 +221,7 @@ def ami_dat_text(ami, env, base, kind="road"):
 
 def write_dat(ami, env, name, path):
     spec = load_spec(path)
-    text = ami_dat_text(ami, env, spec["base"], spec.get("kind", "road"))
+    text = ami_dat_text(ami, env, spec["base"], spec["kind"])
     values = dict(spec["dat"])
     if spec.get("kind") in CROSSING_KINDS:
         for i, (_, _, way) in enumerate(way_files(path, spec)):
@@ -555,7 +555,7 @@ def select(names, found, kinds):
     unknown = [k for k in wanted if k not in KINDS]
     if unknown or not wanted:
         die(f"--kind は {'・'.join(KINDS)}")
-    return [n for n in picked if load_spec(found[n]).get("kind", "road") in wanted]
+    return [n for n in picked if load_spec(found[n])["kind"] in wanted]
 
 
 def waits_for(name, found, picked):
@@ -621,6 +621,14 @@ def run(command, picked, found, commit, write, draw, limit=None, force=False, jo
         print(f"[ami_way] --limit で {left} 個が残った。同じコマンドで続きを描く", flush=True)
 
 
+def ami_blender(ami):
+    """AMI の道具が使う Blender（環境変数 SHEET_BLENDER か、AMI の既定）。"""
+    sys.path.insert(0, os.path.join(ami, "..", "..", "tools", "blender"))
+    import sheet_settings
+
+    return sheet_settings.BLENDER
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=("render", "dat"))
@@ -630,7 +638,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="描き終えた物も描き直す")
     ap.add_argument("--jobs", type=int, default=JOBS, help=f"並べて描く数（既定 {JOBS}。1 は 1 個ずつ）")
     ap.add_argument("--ami-repo", default=os.environ.get("AMI_REPO"))
-    ap.add_argument("--blender", default=os.environ.get("SHEET_BLENDER") or ami_env.DEFAULT_BLENDER)
+    ap.add_argument("--blender", help="省くと環境変数 SHEET_BLENDER、無ければ AMI の道具の既定（sheet_settings.BLENDER）")
     a = ap.parse_args()
 
     found = specs()
@@ -648,9 +656,10 @@ def main():
     if not ami_env.SHA_RE.match(commit):
         die(f"infra/ami.env の AMI_COMMIT が 40 桁の SHA でない: {commit!r}")
     ami = prepare_ami(os.path.abspath(a.ami_repo or ami_env.default_ami_repo()), commit)
-    env = ami_env.child_env(a.blender)
+    blender = a.blender or ami_blender(ami)
+    env = ami_env.child_env(blender)
     run(a.command, picked, found, commit, lambda n: write_dat(ami, env, n, found[n]),
-        lambda n: render(ami, env, a.blender, n, found), limit=a.limit, force=a.force,
+        lambda n: render(ami, env, blender, n, found), limit=a.limit, force=a.force,
         jobs=a.jobs if a.command == "render" else 1)
 
 

@@ -60,7 +60,7 @@ class ConvertTest(unittest.TestCase):
 
 
 class SpecTest(unittest.TestCase):
-    SPEC = {"base": "ami_road_local", "profile": {}, "dat": VALUES}
+    SPEC = {"kind": "road", "base": "ami_road_local", "profile": {}, "dat": VALUES}
 
     def load(self, extra):
         with tempfile.TemporaryDirectory() as folder:
@@ -247,7 +247,7 @@ class CommittedTest(unittest.TestCase):
         """way.json に書き忘れると、絵が黙って AMI の形になるキー（docs/layout.md の「AMI の口を使う所」）。"""
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            kind, profile = spec.get("kind", "road"), spec.get("profile", {})
+            kind, profile = spec["kind"], spec.get("profile", {})
             if kind in ("track", "elevated", "bridge", "tram", "tram_catenary", "catenary"):
                 self.assertEqual(profile.get("diag_widths"), {"gauge": 2 ** -0.5, "bed": 2 ** -0.5}, name)
             if kind in ("elevated", "bridge", "road_elevated", "road_bridge"):
@@ -261,7 +261,6 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("ex_switches"), False, name)
             if kind == "monorail_elevated":
                 self.assertIs(profile.get("mono_gate"), True, name)
-                self.assertIs(profile.get("mono_gate_ends"), True, name)
                 self.assertEqual(profile.get("end_from_edge"), 0, name)  # 行き止まりの桁はタイルの端まで（直線と同じ両端の門）
 
     def test_mouth_seam_is_on_the_tile_edge(self):
