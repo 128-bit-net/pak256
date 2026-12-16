@@ -119,6 +119,24 @@ class WorkTest(Base):
             self.work.env_copy(os.path.dirname(self.exe), "demo-new")
         self.assertTrue(os.path.isfile(mine))
 
+    def test_loading_steps_use_their_own_env(self):
+        put(self.work.save("prev", "land"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.work.unpack()
+        envs = []
+
+        def launch(_work, _step, env, *_args, **_kwargs):
+            envs.append(env)
+            raise InterruptedError  # 起動の手前で止める
+
+        args = mock.Mock(env=os.path.dirname(self.exe), port=47840)
+        steps = [("load-prev-land", rc.run_load), ("load-new-land", rc.run_load), ("demo-new", rc.run_demo)]
+        with mock.patch.object(rc, "launch", launch):
+            for step, runner in steps:
+                with self.assertRaises(InterruptedError):
+                    runner(self.work, step, args)
+        self.assertEqual(envs, [self.work.env_dir(step) for step, _ in steps])
+
     def test_run_step_marks_only_a_finished_step(self):
         def fail(*_):
             raise RuntimeError("x")
@@ -171,6 +189,22 @@ class RunTest(Base):
         ran, failed = self.run_all(["load-new-land", "new-ship"], code=1)
         self.assertEqual(ran, ["new-ship"])
         self.assertEqual(failed, ["load-new-land", "new-ship"])
+
+    def test_failed_save_step_fails_the_load_and_ends(self):
+        for error in (None, subprocess.TimeoutExpired("x", 1)):
+            def run(cmd, **_):
+                if error:
+                    raise error
+                return subprocess.CompletedProcess(cmd, 1)
+
+            result = []
+            with contextlib.redirect_stdout(io.StringIO()):
+                worker = threading.Thread(target=lambda: result.extend(
+                    rc.run_all(self.work, self.args(), ["prev-land", "load-new-land"], run=run)), daemon=True)
+                worker.start()
+                worker.join(10)  # 失敗した段を待ち続けない
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(result, ["prev-land", "load-new-land"])
 
     def test_load_and_summary_wait_for_their_steps(self):
         def save(cmd):

@@ -306,9 +306,10 @@ def read_convoys(g):
     return {c.name: ((c.x, c.y), sum(c.goods) if c.goods else 0) for c in rows}
 
 
-def print_ticks(g, before):
-    """走らせていた間に進んだゲーム内の時刻を出す（before は走らせる前の TICKS の値）。"""
-    print(f"[ticks] {int(g.sq(TICKS)) - before}", flush=True)
+def print_ticks(g, before, since):
+    """走らせていた間に進んだゲーム内の時刻と秒を出す（before は走らせる前の TICKS の値、since はその時の time.monotonic()）。"""
+    ticks, seconds = int(g.sq(TICKS)) - before, time.monotonic() - since
+    print(f"[ticks] {ticks}（{seconds:.0f} 秒、毎秒 {ticks / seconds:.0f}）", flush=True)
 
 
 def check_left(g):
@@ -339,14 +340,14 @@ def run_place(work, step, args):
     with launch(work, step, args.env, SAVE, args.port, side, drive="right") as g:
         PLACE[scene](g)
         g.settle(30)
-        ticks = int(g.sq(TICKS))
+        ticks, since = int(g.sq(TICKS)), time.monotonic()
         g.sq(f"debug.set_game_speed({RUN_SPEED}); return 1")
         for _ in range(PLACE_READS):
             time.sleep(15)
             for convoy, (_pos, goods) in read_convoys(g).items():
                 best[convoy] = max(goods, best.get(convoy, 0))
         g.sq("debug.set_game_speed(1); return 1")
-        print_ticks(g, ticks)
+        print_ticks(g, ticks, since)
         print("[loading]", g.sq(LOADING), flush=True)
         if len(best) != EXPECTED[scene]:
             raise RuntimeError(f"編成が {EXPECTED[scene]} でなく {len(best)}（置き損ね。ログの場面の出力を見る）: {sorted(best)}")
@@ -383,7 +384,7 @@ def run_load(work, step, args):
         }
         print(json.dumps(data, ensure_ascii=False, indent=1), flush=True)
         seen, now = {}, {}
-        ticks = int(g.sq(TICKS))
+        ticks, since = int(g.sq(TICKS)), time.monotonic()
         g.sq(f"debug.set_game_speed({RUN_SPEED}); return 1")
         for _ in range(LOAD_READS):
             time.sleep(10)
@@ -391,7 +392,7 @@ def run_load(work, step, args):
             for convoy, (pos, _goods) in now.items():
                 seen.setdefault(convoy, set()).add(pos)
         g.sq("debug.set_game_speed(1); return 1")
-        print_ticks(g, ticks)
+        print_ticks(g, ticks, since)
         data["positions"] = {k: len(v) for k, v in sorted(seen.items())}
         data["goods"] = {k: goods for k, (_pos, goods) in now.items()}
         data["end_maintenance"] = g.sq(MAINTENANCE)
@@ -564,6 +565,19 @@ def run_one(work, args, step, ports, run):
     return code == 0
 
 
+def child_runner(job):
+    """子を job（game.JobObject）に入れて流す run。親が強制終了されても、並べて流していた子とそのゲームが残らない。"""
+    def run(cmd, stdout, stderr, timeout):
+        with subprocess.Popen(cmd, stdout=stdout, stderr=stderr) as proc:
+            job.assign(proc)
+            try:
+                return subprocess.CompletedProcess(cmd, proc.wait(timeout=timeout))
+            except BaseException:  # 時間切れ・Ctrl+C
+                proc.kill()
+                raise
+    return run
+
+
 def run_all(work, args, chosen, run=subprocess.run):
     """段を子のプロセスで、--jobs の数まで並べて流す。失敗した段があっても続け、その段の名前を chosen の順で返す。"""
     ports = queue.Queue()
@@ -620,14 +634,16 @@ def main(argv=None):
             print(f"{step}: {'毎回作る' if step == 'summary' else '済み' if work.done(step) else 'まだ'}")
         return
     if args.port is None:
-        sys.exit("[release_check] --port で MCP のポートを渡す（割り当ての中から 1 つ）")
+        sys.exit("[release_check] --port で MCP のポートの先頭を渡す（割り当ての中。ここから --jobs の数だけ使う）")
     if args.jobs < 1:
         sys.exit("[release_check] --jobs は 1 以上")
     for i in range(args.jobs):
         game.check_port(args.port + i)
+        if game.port_in_use(args.port + i):
+            sys.exit(f"[release_check] ポート {args.port + i} は他で使われている")
     work.unpack()
     start = time.monotonic()
-    failed = run_all(work, args, chosen)
+    failed = run_all(work, args, chosen, run=child_runner(game.JobObject()))
     print(f"[release_check] 全部で {time.monotonic() - start:.0f} 秒（{args.jobs} 並列）", flush=True)
     if failed:
         sys.exit(f"[release_check] 失敗した段: {', '.join(failed)}")
