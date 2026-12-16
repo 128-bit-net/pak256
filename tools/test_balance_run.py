@@ -12,6 +12,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "vehicle_check"))
 import balance_run  # noqa: E402
 import convoy_stats  # noqa: E402
+import launch  # noqa: E402
 
 
 def history(now, revenue):
@@ -112,7 +113,7 @@ class ResumeTest(unittest.TestCase):
                 balance_run.write_result(out, {})
             self.assertTrue(done())
             # 済んでいれば、検証環境も起動も要らない
-            with mock.patch.object(balance_run, "Game", side_effect=AssertionError), mock.patch("sys.stdout"):
+            with mock.patch.object(launch, "Game", side_effect=AssertionError), mock.patch("sys.stdout"):
                 balance_run.main(["--port", "47900", "--scene", "rail", "--out", out, "--skip-done"])
             with open(out, "w", encoding="utf-8") as f:
                 f.write('{"scene": "ra')

@@ -15,7 +15,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+sys.path.insert(0, HERE)
+import launch  # noqa: E402
 
 CONVOYS = ('local s=""; foreach (c in world.get_convoy_list()) { local p = c.get_pos();'
            ' s += p.x + " " + p.y + " " + p.z + " " + c.get_speed() + ";"; } return s')
@@ -86,22 +87,15 @@ def wait_diagonal(game, x0, x1, ymin, timeout=240):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--save", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap)
     ap.add_argument("--origin", default="40,60")
     ap.add_argument("--run", type=float, default=90.0, help="収支を見る前の早送りの秒（速さ 64）")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     args = ap.parse_args()
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
     ox, oy = (int(v) for v in args.origin.split(","))
     elev, tun = oy + 20, oy + 40
-    with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak, **game_options(args)) as game:
+    with launch.open_game(args) as game:
         head = f"OX <- {ox}; OY <- {oy};\n"
         # 街は線路を敷いた後に置く（先に置くと、街の建物が線の通り道をふさぐことがある）
         print("[monorail]", game.sq_file(os.path.join(HERE, "monorail.nut"), head=head), flush=True)

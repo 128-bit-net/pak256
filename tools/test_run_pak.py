@@ -13,6 +13,8 @@ import tree_check  # noqa: E402
 from test_game import Base, put  # noqa: E402
 
 CHECK = os.path.join(HERE, "vehicle_check")
+sys.path.insert(0, CHECK)
+import launch  # noqa: E402
 # ゲームを起動する道具。river_run.py は起動せず、game.py --interactive で開いたゲームへ流すだけ
 LAUNCHERS = ("run", "rail_run", "rail_curve_run", "air_run", "monorail_run", "tram_run", "freight_run", "wood_run")
 RIGHT_BY_DEFAULT = ("freight_run", "wood_run")  # 記録の場面と同じ右側通行が既定（--drive left で左に戻せる）
@@ -36,10 +38,33 @@ class RunScriptArgumentTest(Base):
         module = load(name)
         argv = [name + ".py", "--env", self.env, "--save", "map", "--port", "47900",
                 "--out", os.path.join(self.work, "out"), *extra]
-        with mock.patch.object(sys, "argv", argv), mock.patch.object(module, "Game", side_effect=Stop) as made:
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
             with self.assertRaises(Stop):
                 module.main()
         return made.call_args.kwargs
+
+    def test_env_save_port_and_client_are_passed(self):
+        for name in LAUNCHERS:
+            with self.subTest(name):
+                module = load(name)
+                argv = [name + ".py", "--env", self.env, "--save", "map", "--port", "47900",
+                        "--out", os.path.join(self.work, "out"), "--mcp-client", "client.py"]
+                with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
+                    with self.assertRaises(Stop):
+                        module.main()
+                self.assertEqual(made.call_args.args, (self.env, "map", 47900))
+                self.assertEqual(made.call_args.kwargs["client"], "client.py")
+
+    def test_stops_without_env(self):
+        for name in LAUNCHERS:
+            with self.subTest(name):
+                module = load(name)
+                argv = [name + ".py", "--env", "", "--save", "map", "--port", "47900",
+                        "--out", os.path.join(self.work, "out")]
+                with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
+                    with self.assertRaisesRegex(SystemExit, "PAK256_GAME_ENV"):
+                        module.main()
+                self.assertFalse(made.called)
 
     def test_every_run_script_is_listed(self):
         names = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(CHECK, "*run.py"))}
@@ -64,7 +89,7 @@ class RunScriptArgumentTest(Base):
         for extra, drive in (((), "right"), (("--drive", "left"), "left")):
             argv = ["balance_run.py", "--env", self.env, "--port", "47900", "--scene", "rail",
                     "--out", os.path.join(self.work, "out.json"), "--pak", "some/pak256", *extra]
-            with mock.patch.object(sys, "argv", argv), mock.patch.object(module, "Game", side_effect=Stop) as made:
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
                 with self.assertRaises(Stop):
                     module.main()
             self.assertEqual((made.call_args.kwargs["pak_dir"], made.call_args.kwargs["drive"]), ("some/pak256", drive))
@@ -73,7 +98,7 @@ class RunScriptArgumentTest(Base):
         module = load("sound_run")
         for extra, sound in (((), "on"), (("--check",), "load")):
             argv = ["sound_run.py", "--env", self.env, "--port", "47900", "--scene", "bus", "--pak", "some/pak256", *extra]
-            with mock.patch.object(sys, "argv", argv), mock.patch.object(module, "Game", side_effect=Stop) as made:
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(launch, "Game", side_effect=Stop) as made:
                 with self.assertRaises(Stop):
                     module.main()
             self.assertEqual((made.call_args.kwargs["pak_dir"], made.call_args.kwargs["sound"]), ("some/pak256", sound))

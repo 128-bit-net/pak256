@@ -24,7 +24,8 @@ from PIL import Image, ImageStat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+sys.path.insert(0, HERE)
+import launch  # noqa: E402
 
 # gui.jump で飛んだタイルの中心が出る所の、画面の真ん中からのずれ（1600x900・拡大 3。測り方は docs/game-check.md の「画面の中心」）
 JUMP_X, JUMP_Y = 96, 125
@@ -87,10 +88,7 @@ def keep_shot(path, dx=0, dy=0, threshold=60):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"), help="検証環境（環境変数 PAK256_GAME_ENV）")
-    ap.add_argument("--save", required=True, help="save/ の保存データの名前（拡張子なし）")
-    ap.add_argument("--out", required=True, help="撮った絵の場所")
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap)
     ap.add_argument("--vehicle", default="pak256_sample_bus")
     ap.add_argument("--depot", default="", help="道路の車庫の名前（空なら pak256_road_depot）")
     ap.add_argument("--extra-pak", action="append", default=[], help="借りる pak（別の車庫・停留所を試すときだけ）")
@@ -99,15 +97,11 @@ def main():
     ap.add_argument("--rounds", type=int, default=90, help="撮る回数の上限（4 秒ごと）")
     ap.add_argument("--limit", type=int, default=480,
                     help="全体の秒数の上限。過ぎたら撮るのをやめてゲームを閉じる（外の timeout より短くする）")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     args = ap.parse_args()
-    if not args.env:
-        sys.exit("検証環境を --env か環境変数 PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
 
     os.makedirs(args.out, exist_ok=True)
-    with Game(args.env, args.save, args.port, extra_paks=args.extra_pak, client=args.mcp_client, pak_dir=args.pak, **game_options(args)) as game:
+    with launch.open_game(args, extra_paks=args.extra_pak) as game:
         ox, oy = (int(v) for v in args.origin.split(","))
         with open(os.path.join(HERE, "course.nut"), encoding="utf-8") as f:
             nut = f.read()
