@@ -18,8 +18,7 @@ MISSING_LOG = (
 
 class AmiEnvTest(unittest.TestCase):
     def test_child_env_scrubs(self):
-        names = ("BUILD_SKIP_MISSING", "CHECK_SKIP_MISSING", "CHECK_256_FULL", "SHEET_LAYOUT", "SHEET_ONLY",
-                 "AMI_ROUND", "AMI_FAMILY", "AMI_SURFACE", "SHEET_DIMS")
+        names = ("SHEET_LAYOUT", "SHEET_ONLY", "SHEET_DIMS")
         with mock.patch.dict(os.environ, {**{n: "1" for n in names}, "SHEET_PAK_SIZE": "128", "KEEP_ME": "x"}):
             env = E.child_env("blender.exe")
         for n in names:
@@ -27,7 +26,6 @@ class AmiEnvTest(unittest.TestCase):
         self.assertEqual(env["KEEP_ME"], "x")
         self.assertEqual(env["SHEET_PAK_SIZE"], "256")
         self.assertEqual(env["SHEET_BLENDER"], "blender.exe")
-        self.assertEqual(env["SHEET_BOOL_CACHE"], "0")  # 控えを使うとトンネルの雪に明るい線が出る（pak256 #558）
 
     def test_read_env(self):
         with tempfile.TemporaryDirectory() as d:

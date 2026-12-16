@@ -59,8 +59,17 @@ class ConvertTest(unittest.TestCase):
             ami_way.convert_dat(AMI_DAT.replace("cost=5000\n", ""), "ami_road_local", "pak256_road_x", VALUES)
 
 
+class RenderEnvTest(unittest.TestCase):
+    def test_bool_cache_is_off_only_for_rail_tunnels(self):
+        """呼び出し元の値に関わらず、kind で決める（#558・#596）。"""
+        for kind in ami_way.KINDS:
+            env = ami_way.render_env({"SHEET_BOOL_CACHE": "0", "KEEP_ME": "x"}, kind)
+            self.assertEqual(env["SHEET_BOOL_CACHE"], "0" if kind == "tunnel" else "1", kind)
+            self.assertEqual(env["KEEP_ME"], "x")
+
+
 class SpecTest(unittest.TestCase):
-    SPEC = {"base": "ami_road_local", "profile": {}, "dat": VALUES}
+    SPEC = {"kind": "road", "base": "ami_road_local", "profile": {}, "dat": VALUES}
 
     def load(self, extra):
         with tempfile.TemporaryDirectory() as folder:
@@ -109,6 +118,10 @@ class KindTest(unittest.TestCase):
                      {"kind": "depot", "door_w": 4, "base": "ami_rail_depot"}):
             with self.assertRaises(SystemExit):
                 self.load(dict({"base": "ami_x", "dat": self.DAT}, **spec))
+
+    def test_missing_kind_stops(self):
+        with self.assertRaises(SystemExit):
+            self.load({"profile": {}, "base": "ami_x", "dat": self.DAT})
 
     def test_required_keys(self):
         self.assertEqual(ami_way.KINDS, {
@@ -247,7 +260,7 @@ class CommittedTest(unittest.TestCase):
         """way.json に書き忘れると、絵が黙って AMI の形になるキー（docs/layout.md の「AMI の口を使う所」）。"""
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            kind, profile = spec.get("kind", "road"), spec.get("profile", {})
+            kind, profile = spec["kind"], spec.get("profile", {})
             if kind in ("track", "elevated", "bridge", "tram", "tram_catenary", "catenary"):
                 self.assertEqual(profile.get("diag_widths"), {"gauge": 2 ** -0.5, "bed": 2 ** -0.5}, name)
             if kind in ("elevated", "bridge", "road_elevated", "road_bridge"):
@@ -261,7 +274,6 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("ex_switches"), False, name)
             if kind == "monorail_elevated":
                 self.assertIs(profile.get("mono_gate"), True, name)
-                self.assertIs(profile.get("mono_gate_ends"), True, name)
                 self.assertEqual(profile.get("end_from_edge"), 0, name)  # 行き止まりの桁はタイルの端まで（直線と同じ両端の門）
 
     def test_mouth_seam_is_on_the_tile_edge(self):
@@ -1749,6 +1761,7 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[2][2], b"iconed")  # 48px のアイコンは AMI のアイコンの後に描き直す
         _, cmd, cwd, env = self.calls[0]
         self.assertEqual((cwd, env["AMI_ADDON"], env["PAK256_WAY_SPEC"]), (self.out("pak256_road_x"), "ami", self.sheet["pak256_road_x"]))
+        self.assertEqual(env["SHEET_BOOL_CACHE"], "1")
         self.assertEqual(cmd[-2:], ["--", "pak256_road_x"])
         self.assertFalse(os.path.exists(os.path.join(self.out("pak256_road_x"), "old.txt")))  # 前の描き出しは消す
 
@@ -1760,6 +1773,7 @@ class RenderTest(IconFixture):
 
         with mock.patch.object(ami_way, "extend_mouths", extend):
             self.render("pak256_rail_tunnel_x")
+        self.assertEqual(self.calls[0][3]["SHEET_BOOL_CACHE"], "0")  # 坑口の雪（#558）
         self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "extend", "way_icons"])  # 48px のアイコンは加工の後
         self.assertEqual(self.calls[2][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")

@@ -9,7 +9,8 @@ road_elevated・road_bridge・road_tunnel・tram・tram_catenary・catenary・cr
 way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
-AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。AMI に口ができたら外す。docs/layout.md の「自前のインフラ」）。
+AMI の中の表を差し替える所には「差し替え:」と書く（判断 96。docs/layout.md の「自前のインフラ」）。
+pak256 だけに要る差し替えはここに置いたままにし、AMI に口は足してもらわない（docs/records/2026-12-09_ami-hooks.md）。
 """
 import dataclasses
 import inspect
@@ -537,7 +538,7 @@ def copy_track_profile(name, base_name):
     if base not in R.TRACK_PROFILES:
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base_name}")
     R.TRACK_PROFILES[name] = dict(R.TRACK_PROFILES[base], sheet=name, **SPEC.get("profile", {}))
-    if SPEC.get("weathering") and SPEC.get("kind", "").startswith("monorail"):
+    if SPEC.get("weathering") and SPEC["kind"].startswith("monorail"):
         monorail_weathering(R.TRACK_PROFILES[name], SPEC["weathering"])
     return R.TRACK_PROFILES[name]
 
@@ -945,7 +946,7 @@ def canal_crossing(name):
 
 def target(name):
     """name のシートを描く関数。"""
-    kind = SPEC.get("kind", "road")
+    kind = SPEC["kind"]
     if kind == "crossing":
         if SPEC.get("weathering"):
             crossing_weathering(R.crossing_sheet, SPEC["weathering"], {"panel": ("_M_PANEL",)})

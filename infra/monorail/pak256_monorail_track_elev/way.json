@@ -3,7 +3,6 @@
   "base": "ami_monorail_straddle_elev_center",
   "profile": {
     "mono_gate": true,
-    "mono_gate_ends": true,
     "end_from_edge": 0
   },
   "weathering": {"beam": 0.85, "pier": 0.85},
