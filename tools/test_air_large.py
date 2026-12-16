@@ -99,9 +99,16 @@ class LargeWayTest(unittest.TestCase):
                         a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
                         self.assertTrue(0 <= (b + a) / 2 < 1 and 0 <= (b - a) / 2 < 1, (key, ribi, x, y))
 
+    def way_cell_colours(self, r):
+        with Image.open(path_of("apron_line", ".png")) as im:
+            x, y = (r % 4) * 256, (r // 4) * 256
+            return {c for _, c in im.convert("RGB").crop((x, y, x + 256, y + 256)).getcolors(1 << 16)}
+
     def test_apron_line_follows_the_large_taxiway(self):
         """誘導線付きのエプロンの線は、大型の誘導路と同じ画素。線の無い所はエプロンと同じ舗装（#562）。"""
         for r in range(16):
+            sheet = self.way_cell_colours(r)
+            self.assertEqual(large.YELLOW in sheet, bool(r), r)  # つながる升には線がある
             for y in range(0, 100):
                 for x in range(0, 100):
                     u, v = (x + 0.5) / 100, (y + 0.5) / 100
