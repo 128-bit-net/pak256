@@ -15,6 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
+    PLAYER1,
     TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_binary_alpha, assert_clean, assert_docs_values,
     assert_no_special_colors, assert_translated, doc_of, docs_names, load_module, screen_size, standards_rows,
 )
@@ -280,7 +281,17 @@ class TestRoadVehicles(unittest.TestCase):
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, img in self.each():
-            assert_clean(self, img, spec["name"])
+            assert_clean(self, img, spec["name"], PLAYER1 if spec.get("player_band") else ())
+
+    def test_player_color_band(self):
+        # 会社の色の帯（docs/player-color.md）は、指定した車両の 8 方向の全部にある
+        specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_band")]
+        self.assertEqual([s["name"] for s, _ in specs], ["pak256_bus"])
+        for spec, img in specs:
+            for i, d in enumerate(V.DIRECTIONS):
+                cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
+                used = {(r << 16 | g << 8 | b) for _, (r, g, b, a) in cell.getcolors(V.CELL * V.CELL) if a}
+                self.assertTrue(used & PLAYER1, f"{spec['name']} {d}: 会社の色が無い")
 
     def test_values_match_docs_table(self):
         # docs/vehicles.md の「道路の車両」の表の値と、VEHICLES の値が同じ

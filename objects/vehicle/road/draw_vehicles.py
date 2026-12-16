@@ -26,6 +26,7 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+import playercolor  # noqa: E402
 import vehicles as V  # noqa: E402
 
 SS = 3  # 描くときの拡大（縁をなめらかにしてから、半透明を切る）
@@ -117,6 +118,7 @@ VEHICLES = [
         "freight": "Passagiere", "payload": 69, "power": 64, "speed": 40, "gear": 95,
         "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930,
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
+        "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
     },
     {
         "name": "pak256_mail_truck", "dir": "mail_truck", "stem": "mail_truck", "title": "mail_truck", "style": "panel",
@@ -216,16 +218,22 @@ class Canvas:
         self.img = Image.new("RGBA", (V.CELL * SS, V.CELL * SS), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.img)
         self.shift = shift
+        self.mask = playercolor.Mask()
 
     def scr(self, p, z):
         sx, sy = V.to_screen(p[0], p[1], z * self.height_scale)
         return (sx + self.shift[0]) * SS, (sy + self.shift[1]) * SS
 
-    def quad(self, p0, p1, z0, z1, color):
-        self.d.polygon([self.scr(p0, z0), self.scr(p1, z0), self.scr(p1, z1), self.scr(p0, z1)], fill=color)
+    def poly(self, pts, color, player=None):
+        """player は会社の色にする面の明るさの係数（None は普通の色）。"""
+        self.d.polygon(pts, fill=color)
+        self.mask.polygon(self.img.size, pts, player)
+
+    def quad(self, p0, p1, z0, z1, color, player=None):
+        self.poly([self.scr(p0, z0), self.scr(p1, z0), self.scr(p1, z1), self.scr(p0, z1)], color, player)
 
     def top(self, box, z, color):
-        self.d.polygon([self.scr(p, z) for p in box], fill=color)
+        self.poly([self.scr(p, z) for p in box], color)
 
     def finish(self):
         img = self.img.resize((V.CELL, V.CELL), Image.LANCZOS)
@@ -239,7 +247,7 @@ class Canvas:
                 if (r << 16 | g << 8 | b) in SPECIAL:
                     r = r + 1 if r < 255 else r - 1
                 px[x, y] = (r, g, b, 255)
-        return img
+        return self.mask.apply(img, SS)
 
 
 def draw_panel(c, spec, direction, whole):
@@ -256,7 +264,7 @@ def draw_panel(c, spec, direction, whole):
             c.quad(a, b, 0.0, 0.5, shade(SKIRT, k))
             c.quad(a, b, 0.5, height, shade(body, k))
             if band:
-                c.quad(a, b, 0.5, 1.0, shade(band, k))
+                c.quad(a, b, 0.5, 1.0, shade(band, k), k if spec.get("player_band") else None)
             if kind == "bus":
                 if is_front:
                     c.quad(lerp(a, b, 0.1), lerp(a, b, 0.9), 1.5, 2.8, shade(GLASS, k))

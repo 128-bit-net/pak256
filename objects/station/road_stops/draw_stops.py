@@ -56,12 +56,13 @@ BUS_FAR = (0.0, FAR[1])
 KERB_UP = 0.2  # 連なりの端の縁の高さ（帯の上へ。m）
 
 
-def box_a_c(cv, axis, a0, a1, c0, c1, z0, z1, wall, roof):
-    """道路の軸 a（along）と、軸に直交する c（across）で書いた箱を、向きに合わせて描く。"""
+def box_a_c(cv, axis, a0, a1, c0, c1, z0, z1, wall, roof, player=False):
+    """道路の軸 a（along）と、軸に直交する c（across）で書いた箱を、向きに合わせて描く。player は会社の色にするか。"""
+    extra = (True,) if player else ()
     if axis == "NS":  # a = v, c = u
-        db.flat_box(cv, c0, c1, a0, a1, z0, z1, wall, roof)
+        db.flat_box(cv, c0, c1, a0, a1, z0, z1, wall, roof, *extra)
     else:  # a = u, c = v
-        db.flat_box(cv, a0, a1, c0, c1, z0, z1, wall, roof)
+        db.flat_box(cv, a0, a1, c0, c1, z0, z1, wall, roof, *extra)
 
 
 def platform(cv, axis, south_end, north_end, z, wall, roof, band, kerb_up=KERB_UP):
@@ -89,7 +90,7 @@ def bus_back(cv, axis, s, n):
         for c in (c0, c1 - 0.02):
             box_a_c(cv, axis, a - 0.01, a + 0.01, c, c + 0.02, 0.15, 2.6, POST, POST)
     box_a_c(cv, axis, 0.40, 0.60, c0 + 0.005, c0 + 0.035, 0.15, 0.6, (140, 100, 70), (150, 110, 80))  # ベンチ（道路を向く）
-    box_a_c(cv, axis, 0.30, 0.70, c0 - 0.012, c1 + 0.012, 2.6, 2.9, ROOF_BUS, ROOF_BUS)  # 屋根
+    box_a_c(cv, axis, 0.30, 0.70, c0 - 0.012, c1 + 0.012, 2.6, 2.9, ROOF_BUS, ROOF_BUS, player=True)  # 屋根は会社の色
     box_a_c(cv, axis, 0.14, 0.145, 0.125, 0.130, 0.15, 3.2, POST, SIGN)  # 停留所の標識
 
 
@@ -116,10 +117,13 @@ STOPS = {
 }
 
 
-def cell(draw_fn, layout):
+def cell(draw_fn, layout, player=True):
+    """player が False なら、会社の色の面も描いた色のまま。"""
     axis, s, n = LAYOUT[layout]
     cv = db.Canvas()
     draw_fn(cv, axis, s, n)
+    if not player:
+        cv.mask.im = None
     return cv.finish()
 
 
@@ -129,8 +133,9 @@ def sheet(stop):
     for i in range(LAYOUTS):
         out.paste(cell(stop["back"], i), (i * CELL, 0))
         out.paste(cell(stop["front"], i), (i * CELL, CELL))
-    # 道具の絵: 向き 0（NS 中）の後ろ（待合・小屋のある側）だけを使う。手前の歩道まで入れると、収める倍率が下がって小さくなる
-    out.paste(tool_icon(out.crop((0, 0, CELL, CELL)), ICON_BG), (0, CELL * 2))
+    # 道具の絵: 向き 0（NS 中）の後ろ（待合・小屋のある側）だけを使う。手前の歩道まで入れると、収める倍率が下がって小さくなる。
+    # 道具の絵は縮めるので、会社の色にせず描いた色で作る（docs/player-color.md）
+    out.paste(tool_icon(cell(stop["back"], 0, player=False), ICON_BG), (0, CELL * 2))
     return out
 
 

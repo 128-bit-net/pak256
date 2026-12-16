@@ -20,6 +20,8 @@ SPECIAL = {
     0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
     0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF, 0xE7FFFF,
 }
+# 会社の色1 の 8 段（SPECIAL の一部。指定した絵にだけ使う。docs/player-color.md）
+PLAYER1 = {0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF}
 # docs/vehicles.md の表と、dat の表（yaml）・描くスクリプトの表で同じになる値
 VALUE_KEYS = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year")
 
@@ -38,15 +40,15 @@ def read_text(*path):
         return f.read()
 
 
-def assert_clean(case, img, msg=""):
-    """特別な色が混じらず、透明度が 0 か 255 だけ。"""
-    assert_no_special_colors(case, img, msg)
+def assert_clean(case, img, msg="", allow=()):
+    """特別な色が混じらず（allow の色は除く）、透明度が 0 か 255 だけ。"""
+    assert_no_special_colors(case, img, msg, allow)
     assert_binary_alpha(case, img, msg)
 
 
-def assert_no_special_colors(case, img, msg=""):
+def assert_no_special_colors(case, img, msg="", allow=()):
     found = sorted({f"{r:02X}{g:02X}{b:02X}" for _, (r, g, b, a) in img.getcolors(img.width * img.height)
-                    if a and (r << 16 | g << 8 | b) in SPECIAL})
+                    if a and (r << 16 | g << 8 | b) in SPECIAL - set(allow)})
     case.assertFalse(found, f"{msg} 特別な色: {found}")
 
 

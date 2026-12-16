@@ -257,6 +257,17 @@ class StationTest(unittest.TestCase):
             self.assertTrue(cs, f"{sheet}: {col} 列に歩道が無い")
             self.assertTrue(0.005 <= min(cs) < 0.018, f"{sheet}: {col} 列の歩道の奥の端 c = {min(cs):.4f}")
 
+    def test_bus_stop_roof_player_color(self):
+        """バス停の屋根は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵と道具の絵には無い。"""
+        from PIL import Image
+        player1 = {(0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60, 0x84, 0xA7),
+                   (0x74, 0x97, 0xBD), (0x88, 0xAB, 0xD3), (0x9C, 0xBE, 0xE9), (0xB0, 0xD2, 0xFF)}
+        with Image.open(os.path.join(ROOT, "objects", "station", "road_stops", "bus_stop.png")) as im:
+            im = im.convert("RGB")
+            for row, col, want in [(r, c, r == 0) for r in (0, 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
+                colors = {c for _, c in im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).getcolors(256 * 256)}
+                self.assertEqual(bool(colors & player1), want, f"{row} 行 {col} 列")
+
     def test_rail_station_roles(self):
         """線路の駅は 2 つ（#282）。旅客の駅は旅客・郵便（貨物は扱わない）、貨物の駅は貨物だけ。絵は旅客の駅と違う。"""
         from PIL import Image
