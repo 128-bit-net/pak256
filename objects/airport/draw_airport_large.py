@@ -11,7 +11,7 @@
   - 2 向きにつながる升（内の隅）は、つながる向きの反対の 2 辺に帯を敷いて丸みでつなぐ。
     滑走路の路肩の内の隅は、滑走路の側を滑走路の路肩の幅、もう一方を誘導路の路肩の幅で敷く（分かれ目で段が出ない）。
 - 滑走路の端の飾りは付属の建物（type=extension）。置く向き 4 通り（本体の並びは 0 = 滑走路が南、1 = 東、2 = 北、3 = 西）。
-- 大型の駐機場は 3×3。真ん中の升が停留所（絵はその升の中だけ）、周りの 8 升はエプロンの道（どのつながりでも同じ舗装）。
+- 大型の駐機場は 3×3。真ん中の升が停留所（絵はその升の中だけ）、周りの 8 升はエプロンの道（どのつながりでも同じ舗装）。誘導線付きのエプロンは、つながる向きに黄色の線を描く。
 - 大型の格納庫は車庫なので 1 升（本体は車庫を 1 升にしか建てない）。絵は奥（北・西）へ半升広げ、512 のセルに描く。
   建物は 4 つの向きとも前の絵（同じ升の飛行機の上）。
 
@@ -115,6 +115,11 @@ WAYS = {
         dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 15, "max_weight": 20, "intro_year": 1900},
         note="エプロン（大型の駐機場の周りの 8 升）。どのつながりでも同じ舗装",
     ),
+    "apron_line": dict(
+        name="pak256_apron_line", kind="apron_line", axis=None, side=None,
+        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 17, "max_weight": 20, "intro_year": 1900},
+        note="誘導線付きのエプロン。舗装はエプロンと同じで、つながる向きに誘導路と同じ黄色の線を描く",
+    ),
 }
 FOLDER = {
     "runway_large": "runway_large", "taxiway_large": "taxiway_large",
@@ -122,7 +127,7 @@ FOLDER = {
     "runway_shoulder_ns_w": "runway_shoulder", "runway_shoulder_ns_e": "runway_shoulder",
     "taxiway_shoulder_nw": "taxiway_shoulder", "taxiway_shoulder_se": "taxiway_shoulder",
     "runway_overrun": "runway_end", "approach_lights": "runway_end",
-    "apron": "apron", "air_stop_large": "air_stop_large", "air_depot_large": "air_depot_large",
+    "apron": "apron", "apron_line": "apron", "air_stop_large": "air_stop_large", "air_depot_large": "air_depot_large",
 }
 
 
@@ -304,6 +309,8 @@ def way_colour(key, r, u, v):
     o = WAYS[key]
     if o["kind"] == "apron":
         return apron_colour(u, v)
+    if o["kind"] == "apron_line":
+        return apron_line_colour(r, u, v)
     if o["kind"] == "runway":
         return runway_colour(r, u, v)
     if o["kind"] == "taxiway":
@@ -548,6 +555,13 @@ def apron_colour(u, v):
         if f < 0.012 or f > 0.988:
             return JOINT
     return CONCRETE
+
+
+def apron_line_colour(r, u, v):
+    """エプロンの舗装に、大型の誘導路と同じ形の黄色の線を重ねる。どこにもつながらない升は線なし。"""
+    if r and taxiway_colour(r, u, v) == YELLOW:
+        return YELLOW
+    return apron_colour(u, v)
 
 
 def along_across(side, u, v):
