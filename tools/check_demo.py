@@ -72,11 +72,6 @@ def list_objects(text):
     return objects
 
 
-def list_names(text):
-    """makeobj list の出力から、物の名前の集まり。"""
-    return {name for _, name in list_objects(text)}
-
-
 def pak_names(pak_dir=PAK_OUT, makeobj=MAKEOBJ):
     return {name for _, name in pak_objects(pak_dir, makeobj)}
 
