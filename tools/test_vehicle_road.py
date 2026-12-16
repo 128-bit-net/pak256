@@ -284,14 +284,17 @@ class TestRoadVehicles(unittest.TestCase):
             assert_clean(self, img, spec["name"], PLAYER1 if spec.get("player_band") else ())
 
     def test_player_color_band(self):
-        # 会社の色の帯（docs/player-color.md）は、指定した車両の 8 方向の全部にある
+        # 会社の色の帯（docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄りの細い帯（車体全体は塗らない）
         specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_band")]
         self.assertEqual([s["name"] for s, _ in specs], ["pak256_bus"])
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
-                used = {(r << 16 | g << 8 | b) for _, (r, g, b, a) in cell.getcolors(V.CELL * V.CELL) if a}
-                self.assertTrue(used & PLAYER1, f"{spec['name']} {d}: 会社の色が無い")
+                px = cell.load()
+                body = [(x, y) for y in range(V.CELL) for x in range(V.CELL) if px[x, y][3]]
+                band = [y for x, y in body if (px[x, y][0] << 16 | px[x, y][1] << 8 | px[x, y][2]) in PLAYER1]
+                self.assertTrue(0.03 < len(band) / len(body) < 0.2, f"{spec['name']} {d}: 帯の面積 {len(band)}/{len(body)}")
+                self.assertGreater(sum(band) / len(band), sum(y for _, y in body) / len(body), f"{spec['name']} {d}: 帯が下寄りでない")
 
     def test_values_match_docs_table(self):
         # docs/vehicles.md の「道路の車両」の表の値と、VEHICLES の値が同じ

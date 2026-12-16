@@ -265,8 +265,16 @@ class StationTest(unittest.TestCase):
         with Image.open(os.path.join(ROOT, "objects", "station", "road_stops", "bus_stop.png")) as im:
             im = im.convert("RGB")
             for row, col, want in [(r, c, r == 0) for r in (0, 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
-                colors = {c for _, c in im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).getcolors(256 * 256)}
-                self.assertEqual(bool(colors & player1), want, f"{row} 行 {col} 列")
+                cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
+                px = cell.load()
+                roof = [y for y in range(256) for x in range(256) if px[x, y] in player1]
+                if not want:
+                    self.assertEqual(roof, [], f"{row} 行 {col} 列")
+                    continue
+                # 屋根の面の全部（今の絵は 875 画素）で、柱や歩道は塗らない。屋根は絵の上寄り
+                self.assertTrue(700 <= len(roof) <= 1100, f"{row} 行 {col} 列: {len(roof)} 画素")
+                body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
+                self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{row} 行 {col} 列")
 
     def test_rail_station_roles(self):
         """線路の駅は 2 つ（#282）。旅客の駅は旅客・郵便（貨物は扱わない）、貨物の駅は貨物だけ。絵は旅客の駅と違う。"""

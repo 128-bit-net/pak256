@@ -62,16 +62,18 @@ def m2t(m):
 class Canvas:
     """SS 倍に拡大した 1 セル分の透明な画。座標は等倍の px。"""
 
-    def __init__(self):
+    def __init__(self, player=True):
+        """player が False なら、会社の色の指定を無視して描いた色のままにする（道具の絵）。"""
         self.im = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
         self.dr = ImageDraw.Draw(self.im)
         self.mask = playercolor.Mask()
+        self.player = player
 
     def poly(self, pts, rgb, player=None):
         """player は会社の色にする面の明るさの係数（None は普通の色）。"""
         scaled = [(x * SS, y * SS) for x, y in pts]
         self.dr.polygon(scaled, fill=safe(rgb) + (255,))
-        self.mask.polygon(self.im.size, scaled, player)
+        self.mask.polygon(self.im.size, scaled, player if self.player else None)
 
     def finish(self):
         """縮めて、半透明を切り（α ≥ 128 を不透明）、透明色で埋めた RGB にする。"""
