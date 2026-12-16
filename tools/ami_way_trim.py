@@ -29,6 +29,9 @@ JUNCTIONS = {"nse": ((3, 5), ("ns",), ("ne", "se")), "new": ((3, 6), ("we",), ("
              "nsw": ((3, 7), ("ns",), ("nw", "sw")), "sew": ((3, 8), ("we",), ("sw", "se")),
              "nsew": ((3, 9), ("ns", "we"), ("sw", "nw", "ne", "se"))}
 LINE_CELL = {"ns": (0, 2), "we": (0, 3)}
+# 分岐器が切り替わった絵（値 1・2）で残る曲がり（AMI の sheetlib の switch_arcs と同じ並び）。道床は残る曲がりと直線にだけ敷く（#558）
+SWITCH_TURNS = {"nse": (("ne",), ("se",)), "new": (("ne",), ("nw",)), "nsw": (("sw",), ("nw",)),
+                "sew": (("sw",), ("se",)), "nsew": (("sw", "ne"), ("nw", "se"))}
 JUNCTION_NEIGHBOR = {"w": 2, "n": 0, "e": 1, "s": 1}  # T 字・十字の辺: その辺の隣になりうる斜めのコマの列
 # 奥の角で側面の色が重なる所: (重なる曲がり, 左端の x, その辺の直線)。y は BACK_ROWS、幅は 4px
 BACK_CORNERS = (("sw", 204, "we"), ("ne", 304, "ns"))
@@ -43,6 +46,11 @@ SWITCH_BACK_ROWS = range(210, 218)
 def junction_cells(row, col):
     """T 字・十字の形 1 つの絵のセル。(row, col) は分岐の絵で、ほかは分岐器が切り替わった時の 2 枚（dat の image[nse1]・[nse2] など）。"""
     return ((row, col), (2, col + 5), (3, col + 5))
+
+
+def cell_turns(name, turns, state):
+    """T 字・十字の名前 name の、状態 state（0 が通常、1・2 が分岐器の切り替わった絵）のセルに残る曲がり。"""
+    return turns if state == 0 else SWITCH_TURNS[name][state - 1]
 
 
 def _side(line, x, y):
@@ -68,6 +76,12 @@ def _keep_joins(px, orig, neighbors, diagonals):
                         px[x, y] = orig[x, y]
 
 
+def _back_patch(piece, line, straight, turns):
+    """角 (piece, line) の置きかえが要るか。重なる曲がり piece と、相手（北西の曲がりか直線 line）がどちらもセルにあるときだけ。
+    相手が無い角を置きかえると、道床を消した向きの色が出っ張る（#581）。"""
+    return piece in turns and ("nw" in turns or line in straight)
+
+
 def trim(sheet):
     """RGB の線路のシートを書き換える。"""
     for season in SEASON_ROWS:
@@ -89,9 +103,10 @@ def trim(sheet):
             _keep_joins(px, diagonals[diag_col], {edge: reverse_col for edge in name}, diagonals)
             sheet.paste(cell, (corner_col * CELL, (2 + season) * CELL))
             corners[name] = px
-        for name, (first, straight, turns) in JUNCTIONS.items():
-            masks = [lines[k] for k in straight] + [corners[k] for k in turns]
-            for row, col in junction_cells(*first):
+        for name, (first, straight, all_turns) in JUNCTIONS.items():
+            for state, (row, col) in enumerate(junction_cells(*first)):
+                turns = cell_turns(name, all_turns, state)
+                masks = [lines[k] for k in straight] + [corners[k] for k in turns]
                 cell = _cell(sheet, row + season, col)
                 orig = cell.copy().load()
                 px = cell.load()
@@ -100,7 +115,7 @@ def trim(sheet):
                         if px[x, y] != CLEAR and all(m[x, y] == CLEAR for m in masks):
                             px[x, y] = CLEAR
                 for piece, x0, line in BACK_CORNERS:
-                    if piece not in turns:
+                    if not _back_patch(piece, line, straight, turns):
                         continue
                     # 上に重ならないコマ（北西の曲がりがあればそれ、無ければ直線）の画素にする
                     source = corners["nw"] if "nw" in turns else lines[line]
@@ -114,16 +129,17 @@ def trim(sheet):
 def trim_elevated(sheet):
     """RGB の高架の線路のシートの、奥の絵の奥の角を書き換える。透明の画素はどちらの側も変えない。"""
     nw_col = CORNERS["nw"][1]
-    targets = [((2, CORNERS[piece][1]), (piece,)) for piece, _, _ in BACK_CORNERS]
-    targets += [(cell, turns) for first, _, turns in JUNCTIONS.values() for cell in junction_cells(*first)]
+    targets = [((2, CORNERS[piece][1]), (line,), (piece,)) for piece, _, line in BACK_CORNERS]
+    targets += [(cell, straight, cell_turns(name, turns, state)) for name, (first, straight, turns) in JUNCTIONS.items()
+                for state, cell in enumerate(junction_cells(*first))]
     for season in ELEVATED_SEASON_ROWS:
         nw = _cell(sheet, 2 + season, nw_col).load()
         lines = {name: _cell(sheet, row + season, col).load() for name, (row, col) in LINE_CELL.items()}
-        for (row, col), turns in targets:
+        for (row, col), straight, turns in targets:
             cell = _cell(sheet, row + season, col)
             px = cell.load()
             for piece, x0, line in BACK_CORNERS:
-                if piece not in turns:
+                if not _back_patch(piece, line, straight, turns):
                     continue
                 source = nw if "nw" in turns else lines[line]
                 for y in SWITCH_BACK_ROWS if col >= SWITCH_COLUMN else ELEVATED_BACK_ROWS:
