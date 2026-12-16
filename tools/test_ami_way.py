@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+import threading
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -651,6 +653,52 @@ class OrderTest(unittest.TestCase):
         with mock.patch.object(ami_way, "load_spec", lambda p: {"kind": kinds[p]}):
             self.assertEqual(ami_way.render_order(["a_crossing", "a_depot", "a_bridge", "b", "c"], {n: n for n in kinds}),
                              ["a_depot", "b", "c", "a_crossing", "a_bridge"])
+
+
+class ParallelTest(unittest.TestCase):
+    """並べて描くときの順（#593）。AMI・Blender は使わない。"""
+
+    def go(self, waits, draw, jobs=3, names=("a", "b", "c")):
+        with mock.patch.object(ami_way, "waits_for", lambda n, *_: waits.get(n, set())), \
+                mock.patch.object(ami_way, "done_state", return_value={}), mock.patch.object(ami_way, "mark_done"), \
+                mock.patch.object(ami_way, "is_done", return_value=False):
+            ami_way.run("render", list(names), {n: n for n in names}, "1" * 40, lambda n: None, draw, jobs=jobs)
+
+    def test_crossing_and_tunnel_wait_for_what_they_read(self):
+        found = ami_way.specs()
+        self.assertEqual(ami_way.waits_for("pak256_rail_tunnel", found, list(found)), {"pak256_rail"})
+        for name in found:
+            spec = ami_way.load_spec(found[name])
+            if spec.get("kind") in ami_way.CROSSING_KINDS:
+                ways = {n for n, _, _ in ami_way.way_files(found[name], spec)}
+                self.assertEqual(ami_way.waits_for(name, found, list(found)), ways, name)
+        self.assertEqual(ami_way.waits_for("pak256_rail_tunnel", found, ["pak256_rail_tunnel"]), set())  # 今回描かない物は待たない
+
+    def test_runs_side_by_side_after_the_things_it_reads(self):
+        together = threading.Barrier(2, timeout=10)  # a と b が同時に走らなければ失敗
+        order = []
+
+        def draw(name):
+            if name != "c":
+                together.wait()
+                if name == "a":
+                    time.sleep(0.2)
+            order.append(name)
+
+        self.go({"c": {"a", "b"}}, draw)
+        self.assertEqual(order[-1], "c")
+
+    def test_failure_stops_new_things_and_is_raised(self):
+        order = []
+
+        def draw(name):
+            order.append(name)
+            if name == "a":
+                ami_way.die("NG")
+
+        with self.assertRaises(SystemExit):
+            self.go({"b": {"a"}, "c": {"b"}}, draw)
+        self.assertEqual(order, ["a"])
 
 
 class ResumeTest(unittest.TestCase):
