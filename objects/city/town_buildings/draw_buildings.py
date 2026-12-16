@@ -11,10 +11,14 @@
     python -X utf8 objects/city/town_buildings/draw_buildings.py
 """
 import os
+import sys
 
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+import playercolor  # noqa: E402
+
 CELL = 256
 SS = 3  # 描くときの拡大（縁をなめらかにしてから、半透明を切る）
 PX_Z = 5.94  # 高さ 1m の px
@@ -58,12 +62,18 @@ def m2t(m):
 class Canvas:
     """SS 倍に拡大した 1 セル分の透明な画。座標は等倍の px。"""
 
-    def __init__(self):
+    def __init__(self, player=True):
+        """player が False なら、会社の色の指定を無視して描いた色のままにする（道具の絵）。"""
         self.im = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
         self.dr = ImageDraw.Draw(self.im)
+        self.mask = playercolor.Mask()
+        self.player = player
 
-    def poly(self, pts, rgb):
-        self.dr.polygon([(x * SS, y * SS) for x, y in pts], fill=safe(rgb) + (255,))
+    def poly(self, pts, rgb, player=None):
+        """player は会社の色にする面の明るさの係数（None は普通の色）。"""
+        scaled = [(x * SS, y * SS) for x, y in pts]
+        self.dr.polygon(scaled, fill=safe(rgb) + (255,))
+        self.mask.polygon(self.im.size, scaled, player if self.player else None)
 
     def finish(self):
         """縮めて、半透明を切り（α ≥ 128 を不透明）、透明色で埋めた RGB にする。"""
@@ -75,7 +85,7 @@ class Canvas:
                 r, g, b, a = src[x, y]
                 if a >= 128:
                     px[x, y] = safe((r, g, b))
-        return out
+        return self.mask.apply(out, SS, CLEAR)
 
 
 def P(u, v, zm):
@@ -89,14 +99,14 @@ LIT_SE = 0.78
 LIT_ROOF = 1.0
 
 
-def face_sw(cv, u0, u1, v, z0, z1, rgb):
-    """v = 一定の面（左下を向く）。u が u0〜u1、高さ z0〜z1（m）。"""
-    cv.poly([P(u0, v, z0), P(u1, v, z0), P(u1, v, z1), P(u0, v, z1)], shade(rgb, LIT_SW))
+def face_sw(cv, u0, u1, v, z0, z1, rgb, player=False):
+    """v = 一定の面（左下を向く）。u が u0〜u1、高さ z0〜z1（m）。player は会社の色にするか。"""
+    cv.poly([P(u0, v, z0), P(u1, v, z0), P(u1, v, z1), P(u0, v, z1)], shade(rgb, LIT_SW), *((LIT_SW,) if player else ()))
 
 
-def face_se(cv, u, v0, v1, z0, z1, rgb):
+def face_se(cv, u, v0, v1, z0, z1, rgb, player=False):
     """u = 一定の面（右下を向く）。"""
-    cv.poly([P(u, v0, z0), P(u, v1, z0), P(u, v1, z1), P(u, v0, z1)], shade(rgb, LIT_SE))
+    cv.poly([P(u, v0, z0), P(u, v1, z0), P(u, v1, z1), P(u, v0, z1)], shade(rgb, LIT_SE), *((LIT_SE,) if player else ()))
 
 
 def windows(cv, face, fixed, a0, a1, z0, floors, floor_h, wall, glass, door=None):
@@ -125,11 +135,12 @@ def windows(cv, face, fixed, a0, a1, z0, floors, floor_h, wall, glass, door=None
             face_se(cv, fixed, c - w, c + w, z0, z0 + door[2], shade(door[3], LIT_SE / LIT_SW))
 
 
-def flat_box(cv, u0, u1, v0, v1, z0, z1, wall, roof):
-    """平らな屋根の箱。壁（南西・南東の面）と屋根。"""
-    face_sw(cv, u0, u1, v1, z0, z1, wall)
-    face_se(cv, u1, v0, v1, z0, z1, wall)
-    cv.poly([P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], shade(R(roof), LIT_ROOF))
+def flat_box(cv, u0, u1, v0, v1, z0, z1, wall, roof, player=False):
+    """平らな屋根の箱。壁（南西・南東の面）と屋根。player は箱の全部の面を会社の色にするか。"""
+    face_sw(cv, u0, u1, v1, z0, z1, wall, player=player)
+    face_se(cv, u1, v0, v1, z0, z1, wall, player=player)
+    cv.poly([P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], shade(R(roof), LIT_ROOF),
+            *((LIT_ROOF,) if player else ()))
 
 
 def gable_box(cv, u0, u1, v0, v1, z0, z1, ridge_h, ridge_axis, wall, roof_a, roof_b):
