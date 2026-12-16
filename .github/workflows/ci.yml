@@ -21,6 +21,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # docs/records の画像（大きい）は取らない。どのジョブも読まない
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/records/
 
       - name: 道具の版を読む
         run: |
@@ -88,6 +93,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # docs/records の画像（大きい）は取らない。どのジョブも読まない
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/records/
 
       - name: 道具の版を読む
         run: |
@@ -111,7 +121,7 @@ jobs:
       - run: pip install -r tools/requirements.txt
 
       - name: tools の検査（datgen・木・道の描画の道具など）
-        run: python -X utf8 -m unittest discover -s tools -p "test_*.py"
+        run: python -X utf8 tools/run_tests.py
 
   # 描くスクリプトを直したのに絵・表・dat・音を描き直し忘れた PR を止める。build とは別のジョブ
   # （落ちたときにどのファイルが違うかをログで見る。zip を作る流れには関わらない）。
@@ -123,6 +133,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # docs/records の画像（大きい）は取らない。どのジョブも読まない
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/records/
 
       - name: 道具の版を読む
         run: |
