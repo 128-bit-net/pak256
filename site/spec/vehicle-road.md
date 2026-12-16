@@ -151,7 +151,7 @@ freightimage[nw]=truck.1.7
 - 本家の Simutrans。
 - 左側通行の地図での、pak256 の道路の直線の車線の位置と曲がり（バスの直角の曲がりだけ撮りました）。
 - 右側通行の地図の坂・高架・橋・トンネル・夜のプレーヤーの車両（街の車は、坂は街どうしの道路、トンネルの口は西と東、ほかに高架・橋で確かめました。[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-1lane.md)）。
-- 十字路で 2 台が重なる瞬間、2 両以上の連結。直線・曲がりと雪の気候は pak256 の道路で確かめました（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-16_road-view-pak256.md)）。十字路・停留所での停まり方・車庫の出入り・直線の追い越しは、同梱していた AMI の道路で詳しく確かめたものです（pak256 の道路では、バス停でバスと郵便のトラックを走らせる道具が通ることを[確かめました](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-11_align-own-ways.md)。[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-01_right-hand.md)。斜めと追い越しは[片側 1 車線の記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-1lane.md)で pak256 の道路でも見ました）。
+- 十字路で 2 台が重なる瞬間、2 両以上の連結。直線・曲がりと雪の気候は pak256 の道路で確かめました（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-16_road-view-pak256.md)）。十字路・停留所での停まり方・車庫の出入り・直線の追い越しは、同梱していた AMI の道路で詳しく確かめたものです（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-01_right-hand.md)）。pak256 の道路では、バス停でバスと郵便のトラックを走らせる道具が通ることを確かめ（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-11_align-own-ways.md)）、斜めと追い越しも見ました（[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-08_road-1lane.md)）。
 - 上の dat の例をゲームで動かすこと。
 - 4 方向だけの絵の車両の見え方。
 - 電気の車両（トロリーバス）と、`constraint` で連結する連節バス・トレーラーの見え方。pak256 には物がありません。
