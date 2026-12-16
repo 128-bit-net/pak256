@@ -250,6 +250,37 @@ class LargeStopTest(unittest.TestCase):
             self.assertGreater(drawn(front), 256 * 64, layout)
 
 
+class HangarWideTest(unittest.TestCase):
+    """3×3 の格納庫（付属の建物と口の升の車庫。#564）。"""
+
+    def test_files_are_what_the_script_writes(self):
+        for key, sheet, table in (("hangar_3x3", large.wide_sheet, large.wide_table),
+                                  ("hangar_3x3_bay", large.bay_sheet, large.bay_table)):
+            self.assertEqual(read(path_of(key, ".yaml")), table(), key)
+            with Image.open(path_of(key, ".png")) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), sheet().tobytes(), key)
+
+    def test_mouth_is_empty_and_in_the_middle_of_its_side(self):
+        t = yaml.safe_load(read(path_of("hangar_3x3", ".yaml")))
+        self.assertEqual((t["type"], t["waytype"], str(t["dims"]), t["needs_ground"]), ("extension", "air", "3,3,4", 1))
+        for image in ("backimage", "frontimage"):
+            for layout in range(4):
+                have = {(x, y) for y, row in t[image][layout].items() for x in row}
+                self.assertEqual(have, {(x, y) for x in range(3) for y in range(3)} - {large.WIDE_MOUTH[layout]}, (image, layout))
+        # 向き 0〜3 = 口が南・東・北・西
+        self.assertEqual(large.WIDE_MOUTH, [(1, 2), (2, 1), (1, 0), (0, 1)])
+
+    def test_mouth_follows_map_rotation(self):
+        """本体は地図を回すと、向き L を (L+3)%4、升 (x, y) を (2-y, x) に移す（obj/gebaeude.cc の rotate90）。"""
+        for layout, (x, y) in enumerate(large.WIDE_MOUTH):
+            self.assertEqual((2 - y, x), large.WIDE_MOUTH[(layout + 3) % 4], layout)
+
+    def test_bay_is_a_depot_with_four_layouts(self):
+        t = yaml.safe_load(read(path_of("hangar_3x3_bay", ".yaml")))
+        self.assertEqual((t["type"], t["waytype"], str(t["dims"])), ("depot", "air", "1,1,4"))
+        self.assertEqual(list(t["frontimage"]), [0, 1, 2, 3])
+
+
 class LargeListedTest(unittest.TestCase):
     def test_docs_and_names(self):
         rows = {}
@@ -262,6 +293,10 @@ class LargeListedTest(unittest.TestCase):
             self.assertIn(o["name"], rows, key)
             self.assertIn(o["name"], ja, key)
             self.assertIn(o["name"], en, key)
+        for name in large.WIDE_NAMES.values():
+            self.assertIn(name, rows)
+            self.assertIn(name, ja)
+            self.assertIn(name, en)
         for key, o in large.WAYS.items():
             want = [str(o["dat"][k]) for k in ("cost", "maintenance", "topspeed", "max_weight", "intro_year")]
             self.assertEqual(rows[o["name"]][4:9], want, key)

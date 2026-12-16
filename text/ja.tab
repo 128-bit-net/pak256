@@ -35,6 +35,10 @@ pak256_airport_large
 大型の駐機場
 pak256_hangar_large
 大型の格納庫
+pak256_hangar_3x3
+3×3 の格納庫（建物）
+pak256_hangar_3x3_bay
+3×3 の格納庫（車庫）
 pak256_taxiway_oneway
 誘導路の一方通行の標識
 pak256_townhall

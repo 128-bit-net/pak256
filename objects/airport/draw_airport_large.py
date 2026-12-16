@@ -14,6 +14,8 @@
 - 大型の駐機場は 3×3。真ん中の升が停留所（絵はその升の中だけ）、周りの 8 升はエプロンの道（どのつながりでも同じ舗装）。誘導線付きのエプロンは、つながる向きに黄色の線を描く。
 - 大型の格納庫は車庫なので 1 升（本体は車庫を 1 升にしか建てない）。絵は奥（北・西）へ半升広げ、512 のセルに描く。
   建物は 4 つの向きとも前の絵（同じ升の飛行機の上）。
+- 3×3 の格納庫は 2 つの物（#564）。建物は付属の建物（type=extension）で、口の側の真ん中の升は絵を持たない（本体は絵の無い升に建物を建てない）。
+  空いた升に誘導路を引いて、1 升の車庫を置く。車庫の絵は、建物のその 1 升分。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/airport/draw_airport_large.py
@@ -23,7 +25,7 @@ import math
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -128,6 +130,7 @@ FOLDER = {
     "taxiway_shoulder_nw": "taxiway_shoulder", "taxiway_shoulder_se": "taxiway_shoulder",
     "runway_overrun": "runway_end", "approach_lights": "runway_end",
     "apron": "apron", "apron_line": "apron", "air_stop_large": "air_stop_large", "air_depot_large": "air_depot_large",
+    "hangar_3x3": "hangar_3x3", "hangar_3x3_bay": "hangar_3x3",
 }
 
 
@@ -724,6 +727,144 @@ def stop_table(key):
     return "\n".join(lines) + "\n"
 
 
+# ---- 3×3 の格納庫（付属の建物と、口の升の車庫。#564） ----
+# 向き 0〜3 の口の側は SIDES（南・東・北・西）。値は口の升（3×3 の中の (x, y)）。
+# 地図を回すと、本体は向き L を (L+3)%4 に、升 (x, y) を (2-y, x) に移すので、この並びが口の升どうしで対応する。
+WIDE_MOUTH = [(1, 2), (2, 1), (1, 0), (0, 1)]
+WIDE_NAMES = {"hangar_3x3": "pak256_hangar_3x3", "hangar_3x3_bay": "pak256_hangar_3x3_bay"}
+
+
+def wide_roof(cv, side):
+    """1 升分の屋根。筋は口の向きに沿う（隣の升と続く）。"""
+    cv.poly([db.P(0, 0, HANGAR_H), db.P(1, 0, HANGAR_H), db.P(1, 1, HANGAR_H), db.P(0, 1, HANGAR_H)], HANGAR_ROOF)
+    for k in range(1, 6):
+        t = k / 6
+        if side in ("s", "n"):
+            pts = [(t - 0.006, 0), (t + 0.006, 0), (t + 0.006, 1), (t - 0.006, 1)]
+        else:
+            pts = [(0, t - 0.006), (1, t - 0.006), (1, t + 0.006), (0, t + 0.006)]
+        cv.poly([db.P(u, v, HANGAR_H) for u, v in pts], HANGAR_RIB)
+
+
+def wide_tile(layout, x, y):
+    """3×3 の (x, y) の升の (後ろの絵, 前の絵)。後ろは舗装と奥の壁、前は屋根と手前の壁（飛行機の上）。
+    口の升は、手前の壁（南・東）か奥の壁（北・西）の、高さ HANGAR_DOOR_H までを開ける。"""
+    side = SIDES[layout]
+    mouth = (x, y) == WIDE_MOUTH[layout]
+
+    def bottom(face):
+        return HANGAR_DOOR_H if mouth and face == side else 0.0
+
+    back, front = db.Canvas(), db.Canvas()
+    if y == 0:
+        db.face_sw(back, 0.0, 1.0, 0.0, bottom("n"), HANGAR_H, HANGAR_WALL)
+    if x == 0:
+        db.face_se(back, 0.0, 0.0, 1.0, bottom("w"), HANGAR_H, HANGAR_WALL)
+    wide_roof(front, side)
+    if y == 2:
+        db.face_sw(front, 0.0, 1.0, 1.0, bottom("s"), HANGAR_H, HANGAR_WALL)
+    if x == 2:
+        db.face_se(front, 1.0, 0.0, 1.0, bottom("e"), HANGAR_H, HANGAR_WALL)
+    return da.paste_over(da.ground_cell(apron_colour), back.finish()), front.finish()
+
+
+def wide_whole(layout):
+    """3×3 の全部を 1 枚にした絵（道具の絵の元）。"""
+    out = Image.new("RGB", (CELL * 3, CELL * 3), CLEAR)
+    for d in range(5):  # 奥の升から重ねる
+        for x in range(3):
+            y = d - x
+            if not 0 <= y < 3:
+                continue
+            for part in wide_tile(layout, x, y):
+                pos = (CELL + (x - y) * 128, (x + y) * 64 + 64)
+                diff = ImageChops.difference(part, Image.new("RGB", part.size, CLEAR))
+                mask = diff.convert("L", matrix=(1, 1, 1, 0)).point(lambda p: 255 if p else 0)
+                out.paste(part, pos, mask)
+    return out
+
+
+def wide_sheet():
+    """列は向き 0〜3 を左から 3 列ずつ。0〜2 行は後ろの絵、3〜5 行は前の絵、6 行の 0 列は道具の絵。口の升は空。"""
+    out = Image.new("RGB", (CELL * 12, CELL * 7), CLEAR)
+    for layout in range(4):
+        for y in range(3):
+            for x in range(3):
+                if (x, y) == WIDE_MOUTH[layout]:
+                    continue
+                back, front = wide_tile(layout, x, y)
+                out.paste(back, ((layout * 3 + x) * CELL, y * CELL))
+                out.paste(front, ((layout * 3 + x) * CELL, (y + 3) * CELL))
+    art = wide_whole(0).resize((CELL, CELL), Image.NEAREST)
+    out.paste(rail.tool_icon(art, da.ICON_BG), (0, CELL * 6))
+    return out
+
+
+def wide_table():
+    key = "hangar_3x3"
+    lines = [
+        "# 大型の空港の付属の建物。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。",
+        "# 3×3 の格納庫の建物。停留所の隣に建て、口の側の真ん中の升（絵が無く、建物が建たない）に誘導路を引いて車庫を置く",
+        "obj: building",
+        f"name: {WIDE_NAMES[key]}",
+        f"copyright: {COPYRIGHT}",
+        "type: extension",
+        "waytype: air",
+        "level: 1",
+        "needs_ground: 1",
+        "noinfo: 1",
+        "intro_year: 1900",
+        "dims: 3,3,4",
+        f"icon: \"> {key}.6.0\"",
+    ]
+    for head, row in (("backimage:        # backimage[向き][y][x][高さ][コマ]。向きは口の側（0 南・1 東・2 北・3 西）", 0), ("frontimage:", 3)):
+        lines.append(head)
+        for layout in range(4):
+            lines.append(f"  {layout}:")
+            for y in range(3):
+                lines.append(f"    {y}:")
+                for x in range(3):
+                    if (x, y) != WIDE_MOUTH[layout]:
+                        lines.append(f"      {x}: {{0: {{0: {key}.{row + y}.{layout * 3 + x}}}}}")
+    return "\n".join(lines) + "\n"
+
+
+def bay_sheet():
+    """4 列（向き）× 3 行（0 後ろ、1 前、2 道具の絵）。"""
+    out = Image.new("RGB", (CELL * 4, CELL * 3), CLEAR)
+    for layout in range(4):
+        back, front = wide_tile(layout, *WIDE_MOUTH[layout])
+        out.paste(back, (layout * CELL, 0))
+        out.paste(front, (layout * CELL, CELL))
+    # 道具の絵は、組んだ形の口の升の所（車庫の絵だけだと、浮いた屋根に見える）
+    door = wide_whole(0).crop((128, 256, 128 + CELL, 256 + CELL))
+    out.paste(rail.tool_icon(door, da.ICON_BG), (0, CELL * 2))
+    return out
+
+
+def bay_table():
+    key = "hangar_3x3_bay"
+    lines = [
+        "# 大型の空港の建物。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。",
+        "# 3×3 の格納庫の車庫（飛行機の車庫）。3×3 の格納庫の建物の、口の升に置く",
+        "obj: building",
+        f"name: {WIDE_NAMES[key]}",
+        f"copyright: {COPYRIGHT}",
+        "type: depot",
+        "waytype: air",
+        "intro_year: 1900",
+        "noinfo: 1",
+        "dims: 1,1,4",
+        f"icon: \"> {key}.2.0\"",
+    ]
+    for head, row in (("backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 南につながる・1 東・2 北・3 西", 0),
+                      ("frontimage:       # 建物は 4 つの向きとも飛行機の上（#529）", 1)):
+        lines.append(head)
+        for layout in range(4):
+            lines.append(f"  {layout}: {{0: {{0: {{0: {{0: {key}.{row}.{layout}}}}}}}}}")
+    return "\n".join(lines) + "\n"
+
+
 def write(folder, key, img, table):
     out = os.path.join(HERE, folder)
     os.makedirs(out, exist_ok=True)
@@ -740,6 +881,8 @@ def main():
         write(FOLDER[key], key, building_sheet(key), building_table(key))
     for key in STOPS:
         write(FOLDER[key], key, stop_sheet(key), stop_table(key))
+    write(FOLDER["hangar_3x3"], "hangar_3x3", wide_sheet(), wide_table())
+    write(FOLDER["hangar_3x3_bay"], "hangar_3x3_bay", bay_sheet(), bay_table())
 
 
 if __name__ == "__main__":
