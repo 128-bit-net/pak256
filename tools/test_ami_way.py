@@ -59,6 +59,15 @@ class ConvertTest(unittest.TestCase):
             ami_way.convert_dat(AMI_DAT.replace("cost=5000\n", ""), "ami_road_local", "pak256_road_x", VALUES)
 
 
+class RenderEnvTest(unittest.TestCase):
+    def test_bool_cache_is_off_only_for_rail_tunnels(self):
+        """呼び出し元の値に関わらず、kind で決める（#558・#596）。"""
+        for kind in ami_way.KINDS:
+            env = ami_way.render_env({"SHEET_BOOL_CACHE": "0", "KEEP_ME": "x"}, kind)
+            self.assertEqual(env["SHEET_BOOL_CACHE"], "0" if kind == "tunnel" else "1", kind)
+            self.assertEqual(env["KEEP_ME"], "x")
+
+
 class SpecTest(unittest.TestCase):
     SPEC = {"kind": "road", "base": "ami_road_local", "profile": {}, "dat": VALUES}
 

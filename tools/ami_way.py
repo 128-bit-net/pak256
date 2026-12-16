@@ -487,6 +487,12 @@ def extend_mouths(sheet, name, found):
     out.save(sheet)
 
 
+def render_env(env, kind):
+    """kind の物を描く環境。AMI の Boolean の結果の使い回し（AMI #557）は、線路のトンネル（tunnel）だけ切る。描く前に材質を
+    差し替える坑口の雪の絵が変わる（内壁の上の辺に明るい筋が出た。pak256 #558）。ほかの kind は使い回しても画素が同じ（#596）。"""
+    return dict(env, SHEET_BOOL_CACHE="0" if kind == "tunnel" else "1")
+
+
 def render(ami, env, blender, name, found):
     """Blender で name のシートを描き、物のフォルダに写す。"""
     sys.path.insert(0, os.path.join(ami, "..", "..", "tools", "blender"))
@@ -495,6 +501,7 @@ def render(ami, env, blender, name, found):
     os.makedirs(out)
     path = found[name]
     spec = load_spec(path)
+    env = render_env(env, spec["kind"])
     if spec.get("kind") in CROSSING_KINDS:
         # AMI の踏切は src256/ の道のシートを下地に写す
         src = os.path.join(out, "src256")
