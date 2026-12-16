@@ -47,14 +47,12 @@ class CheckDemoTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_demo.read_save(path)
 
-    def test_list_names(self):
+    def test_list_objects(self):
         out = ("Makeobj version 60.12\n\nContents of file a.pak (pak version 1003):\n"
                "type              name                            nodes  size\n"
                "----------------  ------------------------------  -----  ----------\n"
                "vehicle           pak256_bus                          6       50302\n"
                "way               ami_road_expressway_elev_front_long     15    40024\n")
-        self.assertEqual(check_demo.list_names(out), {"pak256_bus", "ami_road_expressway_elev_front_long"})
-        # check_names.py は種類も比べる
         self.assertEqual(check_demo.list_objects(out),
                          {("vehicle", "pak256_bus"), ("way", "ami_road_expressway_elev_front_long")})
 

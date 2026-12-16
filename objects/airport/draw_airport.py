@@ -29,14 +29,13 @@ def _load(name, *path):
 
 
 db = _load("draw_buildings", "city", "town_buildings", "draw_buildings.py")
-rail = _load("draw_rail_stops", "station", "rail_stops", "draw_stops.py")  # 道具の絵の作り方（tool_icon）
+import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL = db.CELL
 CLEAR = db.CLEAR
 COPYRIGHT = "pak256.LongScale チーム"
 ICON_BG = (96, 112, 128)
 WAY_ICON_BG = (92, 150, 80)  # 道の道具の絵の地は草の色（灰色の舗装が見分けられるように）
-CURSOR_RAISE = 16  # 道のカーソルを上げる量（px。上の説明）
 
 # ---- 滑走路・誘導路 ----
 
@@ -160,17 +159,8 @@ def way_sheet(key):
     for ribi in range(16):
         out.paste(ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
     straight = ground_cell(lambda u, v: way_colour(key, N | S, u, v))
-    out.paste(rail.tool_icon(straight, WAY_ICON_BG), (0, CELL * 4))
-    out.paste(raised(straight), (CELL, CELL * 4))
-    return out
-
-
-def raised(art):
-    """セルの絵を CURSOR_RAISE だけ上げる。上の端の行に絵があれば、切れるので止める。"""
-    top = art.crop((0, 0, CELL, CURSOR_RAISE))
-    assert top.getcolors() == [(CELL * CURSOR_RAISE, CLEAR)], "カーソルを上げると絵が切れる"
-    out = Image.new("RGB", (CELL, CELL), CLEAR)
-    out.paste(art.crop((0, CURSOR_RAISE, CELL, CELL)), (0, 0))
+    out.paste(tool_art.tool_icon(straight, WAY_ICON_BG), (0, CELL * 4))
+    out.paste(tool_art.raised(straight), (CELL, CELL * 4))
     return out
 
 
@@ -264,7 +254,7 @@ def terminal(cv, side):
 
 
 def paste_over(base, top):
-    base.paste(top, (0, 0), rail._mask(top))
+    base.paste(top, (0, 0), tool_art.mask(top))
     return base
 
 
@@ -336,7 +326,7 @@ def building_sheet(key):
         out.paste(back, (i * CELL, 0))
         out.paste(front, (i * CELL, CELL))
     art = paste_over(out.crop((0, 0, CELL, CELL)), out.crop((0, CELL, CELL, CELL * 2)))
-    out.paste(rail.tool_icon(art, ICON_BG), (0, CELL * 2))
+    out.paste(tool_art.tool_icon(art, ICON_BG), (0, CELL * 2))
     return out
 
 

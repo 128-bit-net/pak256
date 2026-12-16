@@ -59,7 +59,7 @@ def _load(name, rel):
 
 
 db = _load("draw_buildings", ("city", "town_buildings", "draw_buildings.py"))
-stops = _load("draw_stops", ("station", "rail_stops", "draw_stops.py"))
+import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL = db.CELL
 CLEAR = db.CLEAR
@@ -95,7 +95,6 @@ DIAGONALS = [
 EDGES = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}  # 辺の中点 (u, v)
 DIAG_ALONG = 0.22  # 出口の辺の中点から、線に沿う距離（タイル）
 STATE_LAMP = "RGY"  # 状態の番号の順の色
-CURSOR_RAISE = 16  # カーソルを上げる量（px。上の説明）
 
 # 種類ごとの違い: 状態の数、表のキー、建設費と維持費（pak128 の同じ種類の信号と同じ。#349）
 KINDS = {
@@ -343,17 +342,8 @@ def sheet(spec):
     # 道具の絵とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）
     s = min(1, states - 1)
     art = out.crop((s * len(DIRS) * CELL, 0, (s * len(DIRS) + 1) * CELL, CELL))
-    out.paste(stops.tool_icon(art, spec["bg"]), (0, CELL))
-    out.paste(raised(art), (CELL, CELL))
-    return out
-
-
-def raised(art):
-    """セルの絵を CURSOR_RAISE だけ上げる。上の端の行に絵があれば、切れるので止める。"""
-    top = art.crop((0, 0, CELL, CURSOR_RAISE))
-    assert top.getcolors() == [(CELL * CURSOR_RAISE, CLEAR)], "カーソルを上げると絵が切れる"
-    out = Image.new("RGB", (CELL, CELL), CLEAR)
-    out.paste(art.crop((0, CURSOR_RAISE, CELL, CELL)), (0, 0))
+    out.paste(tool_art.tool_icon(art, spec["bg"]), (0, CELL))
+    out.paste(tool_art.raised(art), (CELL, CELL))
     return out
 
 

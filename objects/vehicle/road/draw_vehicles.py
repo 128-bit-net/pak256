@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 import playercolor  # noqa: E402
 import vehicles as V  # noqa: E402
+from specialcolors import SPECIAL  # noqa: E402
 
 SS = 3  # 描くときの拡大（縁をなめらかにしてから、半透明を切る）
 SKIRT = (40, 40, 44)  # 車輪のあたりの暗い帯
@@ -36,13 +37,6 @@ INSIDE = (84, 88, 96)  # 空の荷台の内側（上から見える底）
 MARK = (230, 0, 150)  # 試験の印
 MARK2 = (0, 150, 230)
 
-# makeobj の特別な色を避ける。当たれば 1 ずらす
-SPECIAL = {
-    0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
-    0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
-    0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
-    0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF, 0xE7FFFF,
-}
 VIEW = (1.0, 1.0)  # 見る側（画面の手前 = x + y の大きい側）
 
 # --- 石炭のトラックの箱 ---

@@ -142,6 +142,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
 | `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
+| `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
+| `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン）と上げたカーソルを組む部品と、その検査（停留所・駅・港の道具の絵に会社の色が入らないこと） |
 | `playercolor.py` | 会社の色の面を、縮めた後で決まった 8 段の色にする部品（[player-color.md](player-color.md)） |
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |
 | `test_vehicle_rules.py` | `vehicles.py` の換算と車線の位置が、文書とサイトの数と合うことの検査 |
@@ -224,7 +226,7 @@ python -X utf8 tools/build.py
 
 ## 自前のインフラ
 
-道路・線路などのインフラは pak256 の自前の物（マイルストーン「α0.9 自前のインフラ」で AMI の物から置き換え、[#335](https://github.com/128-bit-net/pak256/issues/335) で切り替えた）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。直す必要が出たら、AMI の側で起票して直す。
+道路・線路などのインフラは pak256 の自前の物（マイルストーン「α0.9 自前のインフラ」で AMI の物から置き換え、[#335](https://github.com/128-bit-net/pak256/issues/335) で切り替えた）。絵は AMI の Blender の道具で描く（[#328](https://github.com/128-bit-net/pak256/issues/328)）。AMI の道具は直さずに使う。pak256 だけに要る直しは、`tools/ami_way_blender.py` の差し替え（hook）で済ませ、AMI へ口の依頼はしない（2026-12-09、ユーザー。[記録](records/2026-12-09_ami-hooks.md)）。
 
 - **名前と置き場**: 名前は `pak256_` で始める。`infra/<種類>/<名前>/` に、元の `way.json` と、道具が書く `<名前>.dat`・`<名前>.png` を置いてコミットする（CI では描かない）。複数の物で同じ寸法を使うときは `infra/<種類>/dims.json` に置き、`way.json` の `dims` から相対パスで指す。
 - **組み方と配布**: `tools/build.py` が `objects/` の物と同じ `build/pak/` に組む（途中の dat は `build/dat_infra/` に分ける）ので、配布の zip と、`game.py`・`install_local.py` が入れる物に入る。訳は `text/ja.tab`・`en.tab` に、作者の表示は [CREDITS.md](../CREDITS.md) の `infra` の行に書く。

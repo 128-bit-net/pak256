@@ -25,10 +25,6 @@ TAU = 2 * math.pi
 
 # ---------------------------------------------------------------- 部品
 
-def silence(seconds):
-    return [0.0] * int(RATE * seconds)
-
-
 def envelope(n, attack, release):
     """長さ n の音の、立ち上がり attack 秒・消え際 release 秒の掛け率。両端は 0 になる。"""
     a = max(1, int(RATE * attack))

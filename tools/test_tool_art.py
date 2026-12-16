@@ -1,0 +1,76 @@
+"""道具の絵の部品（tools/tool_art.py）と、道具の絵に会社の色が入らないことの検査。MIT License。"""
+import os
+import sys
+import unittest
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import specialcolors  # noqa: E402
+import tool_art  # noqa: E402
+from vehicle_testlib import load_module  # noqa: E402
+
+CELL, CLEAR = tool_art.CELL, tool_art.CLEAR
+SQUARE = [(60, 60), (200, 60), (200, 200), (60, 200)]
+PAINT = (200, 100, 50)  # 会社の色の面の、描いた色
+
+
+def player_face(cv, axis, s, n):
+    """会社の色の大きな面を 1 つ持つ、作り物の停留所。"""
+    cv.poly(SQUARE, PAINT, player=1.0)
+
+
+def colors(img):
+    return {c for _, c in img.getcolors(img.width * img.height)}
+
+
+class ToolIconTest(unittest.TestCase):
+    """道具の絵は縮めるので、会社の色にした絵を元にすると、面が青の段のまま残る。描いた色が残ることを見る。"""
+
+    def check(self, sheet, icon_row):
+        cell = colors(sheet.crop((0, 0, CELL, CELL)))
+        self.assertTrue({c[0] << 16 | c[1] << 8 | c[2] for c in cell} & specialcolors.PLAYER1, "シートの絵には会社の色が入る")
+        self.assertIn(PAINT, colors(sheet.crop((0, icon_row * CELL, CELL, (icon_row + 1) * CELL))), "道具の絵は描いた色")
+
+    def test_rail_station_icon_is_painted(self):
+        rail = load_module("rail_stops_for_tool_art", "station", "rail_stops", "draw_stops.py")
+        self.check(rail.sheet({"back": player_face, "front": player_face}), 2)
+
+    def test_road_stop_icon_is_painted(self):
+        road = load_module("road_stops_for_tool_art", "station", "road_stops", "draw_stops.py")
+        self.check(road.sheet({"back": player_face, "front": player_face}), 2)
+
+    def test_port_icon_is_painted(self):
+        ports = load_module("ports_for_tool_art", "station", "ports", "draw_ports.py")
+        self.check(ports.sheet({"type": "stop", "layouts": 8, "back": player_face, "front": None}), 2)
+
+    def test_long_port_icon_is_painted(self):
+        # 複数升の港は、道具の絵の元を升ごとに重ねる（1 升の港と別の道）
+        ports = load_module("long_ports_for_tool_art", "station", "ports", "draw_ports.py")
+
+        def back(cv, layout, k):
+            cv.poly(SQUARE, PAINT, player=1.0)
+
+        self.check(ports.sheet({"type": "habour", "layouts": 4, "tiles": 2, "by_tile": True, "back": back, "front": None}), 2)
+
+
+class ToolArtTest(unittest.TestCase):
+    def test_icon_is_a_rounded_plate_at_the_top_left(self):
+        art = Image.new("RGB", (CELL, CELL), CLEAR)
+        art.paste((10, 120, 10), (100, 100, 140, 160))
+        icon = tool_art.tool_icon(art, (84, 104, 134))
+        self.assertEqual(tool_art.mask(icon).getbbox(), (0, 0, tool_art.ICON_SIZE, tool_art.ICON_SIZE))
+        self.assertEqual(icon.getpixel((0, 0)), CLEAR)  # 角は透明色
+
+    def test_raised_moves_up_and_refuses_to_cut(self):
+        art = Image.new("RGB", (CELL, CELL), CLEAR)
+        art.putpixel((5, 100), (1, 2, 3))
+        self.assertEqual(tool_art.raised(art).getpixel((5, 100 - tool_art.CURSOR_RAISE)), (1, 2, 3))
+        art.putpixel((5, tool_art.CURSOR_RAISE - 1), (1, 2, 3))
+        with self.assertRaises(AssertionError):
+            tool_art.raised(art)
+
+
+if __name__ == "__main__":
+    unittest.main()
