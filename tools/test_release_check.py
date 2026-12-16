@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import zipfile
 from unittest import mock
@@ -100,20 +102,22 @@ class WorkTest(Base):
         env = os.path.dirname(self.exe)
         put(os.path.join(env, "settings.xml"))
         put(os.path.join(env, "config", "simuconf.tab"), "one")
-        dest = self.work.env_copy(env)
+        dest = self.work.env_copy(env, "load-new-land")
+        self.assertNotEqual(dest, self.work.env_dir("load-prev-land"))  # 段ごとに分ける
         self.assertTrue(os.path.isfile(os.path.join(dest, rc.game.EXE)))
         self.assertTrue(os.path.isdir(os.path.join(dest, "save")))
         self.assertFalse(os.path.exists(os.path.join(dest, "settings.xml")))
         put(os.path.join(env, "config", "simuconf.tab"), "two")  # 呼ぶたびに作り直す
-        self.work.env_copy(env)
+        self.work.env_copy(env, "load-new-land")
         with open(os.path.join(dest, "config", "simuconf.tab"), encoding="utf-8") as f:
             self.assertEqual(f.read(), "two")
 
     def test_env_copy_keeps_a_folder_it_did_not_make(self):
-        put(self.work.path("env", "mine.txt"))
+        mine = self.work.path("env", "demo-new", "mine.txt")
+        put(mine)
         with self.assertRaises(RuntimeError):
-            self.work.env_copy(os.path.dirname(self.exe))
-        self.assertTrue(os.path.isfile(self.work.path("env", "mine.txt")))
+            self.work.env_copy(os.path.dirname(self.exe), "demo-new")
+        self.assertTrue(os.path.isfile(mine))
 
     def test_run_step_marks_only_a_finished_step(self):
         def fail(*_):
@@ -146,10 +150,11 @@ class RunTest(Base):
         return rc.parser().parse_args(["--env", os.path.dirname(self.exe), "--new", self.zips["new"],
                                        "--prev", self.zips["prev"], "--work", self.work.root] + (["--redo"] if redo else []))
 
-    def run_all(self, chosen, code=0, redo=False):
+    def run_all(self, chosen, code=0, redo=False, on_run=lambda cmd: None):
         ran = []
 
         def run(cmd, **_):
+            on_run(cmd)
             ran.append(cmd[-1])
             return subprocess.CompletedProcess(cmd, code)
 
@@ -166,6 +171,34 @@ class RunTest(Base):
         ran, failed = self.run_all(["load-new-land", "new-ship"], code=1)
         self.assertEqual(ran, ["new-ship"])
         self.assertEqual(failed, ["load-new-land", "new-ship"])
+
+    def test_load_and_summary_wait_for_their_steps(self):
+        def save(cmd):
+            if cmd[-1].startswith("prev-"):
+                time.sleep(0.2)  # 待たないなら、この間に load が始まる
+                scene = cmd[-1].split("-")[1]
+                put(self.work.save("prev", scene))
+                self.work.mark(cmd[-1], self.work.inputs(cmd[-1]))
+
+        ran, failed = self.run_all(["load-new-land", "new-ship", "prev-land", "summary"], on_run=save)
+        self.assertEqual(failed, [])
+        self.assertLess(ran.index("prev-land"), ran.index("load-new-land"))
+        self.assertEqual(ran[-1], "summary")
+
+    def test_parallel_steps_take_different_ports(self):
+        args = rc.parser().parse_args(["--env", "e", "--new", self.zips["new"], "--prev", self.zips["prev"],
+                                       "--work", self.work.root, "--port", "47840", "--jobs", "3"])
+        together = threading.Barrier(3, timeout=10)  # 3 段が同時に走らなければ失敗
+        ports = []
+
+        def run(cmd, **_):
+            ports.append(int(cmd[cmd.index("--port") + 1]))
+            together.wait()
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(rc.run_all(self.work, args, ["new-land", "new-ship", "new-freight"], run=run), [])
+        self.assertEqual(sorted(ports), [47840, 47841, 47842])
 
 
 class SummaryTest(Base):

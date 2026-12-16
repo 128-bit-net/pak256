@@ -6,8 +6,9 @@ zip の中身だけで右側通行の場面（land・ship・freight）を置い�
 
     python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port <ポート>
 
-段ごとに別のプロセスで流し、済んだ段は飛ばす（zip・実行ファイル・前の段の保存データが変われば流し直す）。全部で数十分かかるので、
-背景で流すか --only で分ける。止まっても、同じ呼び出しでその段から続く。
+段ごとに別のプロセスで流し、済んだ段は飛ばす（zip・実行ファイル・前の段の保存データが変われば流し直す）。止まっても、同じ呼び出しで
+その段から続く。--jobs の数の段を並べて流す（既定 3。ポートは --port から --jobs の数だけ使う）。load-* は同じ場面の prev-* の後、
+summary は最後に流す。全部で 20 分ほどかかるので、背景で流すか --only で分ける。
 
     --list                       段と、済んでいるかを出して終わる
     --only new,prev-land         段の名前（か、その頭）を並べて流す。summary を入れなければ、まとめは作らない
@@ -25,10 +26,12 @@ import hashlib
 import json
 import os
 import re
+import queue
 import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VC = os.path.join(HERE, "vehicle_check")
@@ -43,6 +46,7 @@ STEP_TIMEOUT = 900  # 1 段の上限の秒
 RUN_SPEED = 16
 PLACE_READS = 12  # 置いた後に読む回数（15 秒おき）
 LOAD_READS = 18  # 読み込んだ後に読む回数（10 秒おき）
+JOBS = 3  # 並べて流す段の数の既定
 FLAGS = ["-log", "-debug", "3"]  # 作業フォルダの simu.log に本体の警告を残す
 
 ROAD, RAIL = "pak256_road_city", "pak256_rail"
@@ -62,6 +66,7 @@ HALTS = ('local s=""; foreach (h in halt_list_x()) { local t=h.get_tile_list()[0
 # 編成ごとの車両の定義の値（名前:定員:最高速度:走る費用）
 VEHICLES = ('local s=""; foreach (c in world.get_convoy_list()) { s += c.id+"="; foreach (d in c.get_vehicles()) '
             's += d.get_name()+":"+d.get_capacity()+":"+d.get_topspeed()+":"+d.get_running_cost()+","; s += ";"; } return s')
+TICKS = 'return world.get_time().ticks'  # ゲーム内の時刻。並べて流したときの進みの遅れをログで見る
 LOADING = 'local s=""; foreach (c in world.get_convoy_list()) s += c.id+":"+c.get_loading_level()+" "; return s'
 # 場面を置いた後に撮る位置（升）の並び。最後の位置が <側>_<場面>.png になり、前の版の保存データにも残るので、読み込みの絵もそこになる。
 # land は路面電車・信号の周回・モノレール・飛行機場・道路と線路、ship は運河と海、freight は木材の道路と貨物の線路の 2 本の駅
@@ -241,12 +246,16 @@ class Work:
             game.install_pak(tmp, zip_path=self.zips[side])
             os.replace(tmp, dest)
 
-    def env_copy(self, env, exe=game.EXE):
+    def env_dir(self, step):
+        """段ごとの検証環境の写し（並べて流す段が同じ save/ を書き合わないように、段ごとに分ける）。"""
+        return self.path("env", step)
+
+    def env_copy(self, env, step, exe=game.EXE):
         """保存データを置くための、検証環境の写し（検証環境には書かない）。呼ぶたびに作り直す。"""
-        dest = self.path("env")
+        dest = self.env_dir(step)
         mark = os.path.join(dest, game.MARK)
         if os.path.exists(dest) and os.listdir(dest) and not os.path.isfile(mark):
-            raise RuntimeError(f"作業フォルダの env/ が、この道具の物ではない: {dest}")
+            raise RuntimeError(f"作業フォルダの env/{step}/ が、この道具の物ではない: {dest}")
         shutil.rmtree(dest, ignore_errors=True)
         os.makedirs(os.path.join(dest, "save"))
         with open(mark, "w", encoding="utf-8") as f:
@@ -297,6 +306,11 @@ def read_convoys(g):
     return {c.name: ((c.x, c.y), sum(c.goods) if c.goods else 0) for c in rows}
 
 
+def print_ticks(g, before):
+    """走らせていた間に進んだゲーム内の時刻を出す（before は走らせる前の TICKS の値）。"""
+    print(f"[ticks] {int(g.sq(TICKS)) - before}", flush=True)
+
+
 def check_left(g):
     if g.left_over:
         raise RuntimeError("ゲームのプロセスが残った")
@@ -325,12 +339,14 @@ def run_place(work, step, args):
     with launch(work, step, args.env, SAVE, args.port, side, drive="right") as g:
         PLACE[scene](g)
         g.settle(30)
+        ticks = int(g.sq(TICKS))
         g.sq(f"debug.set_game_speed({RUN_SPEED}); return 1")
         for _ in range(PLACE_READS):
             time.sleep(15)
             for convoy, (_pos, goods) in read_convoys(g).items():
                 best[convoy] = max(goods, best.get(convoy, 0))
         g.sq("debug.set_game_speed(1); return 1")
+        print_ticks(g, ticks)
         print("[loading]", g.sq(LOADING), flush=True)
         if len(best) != EXPECTED[scene]:
             raise RuntimeError(f"編成が {EXPECTED[scene]} でなく {len(best)}（置き損ね。ログの場面の出力を見る）: {sorted(best)}")
@@ -350,7 +366,7 @@ def run_place(work, step, args):
 
 def run_load(work, step, args):
     _, side, scene = step.split("-")
-    env = work.path("env")
+    env = work.env_copy(args.env, step)
     save = f"prev_{scene}"
     shutil.copyfile(work.save("prev", scene), os.path.join(env, "save", save + ".sve"))
     name = f"load_{side}_{scene}"
@@ -367,6 +383,7 @@ def run_load(work, step, args):
         }
         print(json.dumps(data, ensure_ascii=False, indent=1), flush=True)
         seen, now = {}, {}
+        ticks = int(g.sq(TICKS))
         g.sq(f"debug.set_game_speed({RUN_SPEED}); return 1")
         for _ in range(LOAD_READS):
             time.sleep(10)
@@ -374,6 +391,7 @@ def run_load(work, step, args):
             for convoy, (pos, _goods) in now.items():
                 seen.setdefault(convoy, set()).add(pos)
         g.sq("debug.set_game_speed(1); return 1")
+        print_ticks(g, ticks)
         data["positions"] = {k: len(v) for k, v in sorted(seen.items())}
         data["goods"] = {k: goods for k, (_pos, goods) in now.items()}
         data["end_maintenance"] = g.sq(MAINTENANCE)
@@ -385,7 +403,7 @@ def run_load(work, step, args):
 
 def run_demo(work, step, args):
     side = step.split("-")[1]
-    env = work.path("env")
+    env = work.env_copy(args.env, step)
     save = f"demo_{side}"
     shutil.copyfile(os.path.join(work.pak(side), "demo.sve"), os.path.join(env, "save", save + ".sve"))
     with launch(work, step, env, save, args.port, side, rewrite_roads=False, extra_args=FLAGS) as g:
@@ -411,6 +429,7 @@ def run_step(work, step, args):
     if step != "summary":  # まとめは毎回作る
         work.mark(step, key)
     shutil.rmtree(work.path("game", step), ignore_errors=True)  # 出力は写し終えた（失敗したら残る）
+    shutil.rmtree(work.env_dir(step), ignore_errors=True)
 
 
 # ---------------- まとめ ----------------
@@ -491,7 +510,9 @@ def parser():
     ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"), help="本体の検証環境（PAK256_GAME_ENV でも）")
     ap.add_argument("--new", required=True, help="確かめる版の配布の zip")
     ap.add_argument("--prev", required=True, help="比べる前の版の配布の zip")
-    ap.add_argument("--port", type=int, help=f"MCP のポート（必須。割り当ての中から 1 つ。{game.PORT_MIN}〜{game.PORT_MAX}）")
+    ap.add_argument("--port", type=int, help=f"MCP のポートの先頭（必須。割り当ての中から。{game.PORT_MIN}〜{game.PORT_MAX}。"
+                                             "ここから --jobs の数だけ使う）")
+    ap.add_argument("--jobs", type=int, default=JOBS, help=f"並べて流す段の数（既定 {JOBS}。1 は 1 段ずつ）")
     ap.add_argument("--work", default=os.path.join(game.ROOT, "work", "release_check"), help="作業フォルダ")
     ap.add_argument("--only", help="流す段（名前か、その頭。例: new,load-prev-land）")
     ap.add_argument("--redo", action="store_true", help="済んだ段も流し直す")
@@ -500,40 +521,80 @@ def parser():
     return ap
 
 
-def child_command(args, step):
+def child_command(args, step, port):
     return [sys.executable, "-X", "utf8", os.path.abspath(__file__), "--env", args.env, "--new", args.new,
-            "--prev", args.prev, "--port", str(args.port), "--work", args.work, "--step", step]
+            "--prev", args.prev, "--port", str(port), "--work", args.work, "--step", step]
 
 
-def run_all(work, args, chosen, run=subprocess.run):
-    """段を順に子のプロセスで流す。失敗した段があっても続け、その段の名前を返す。"""
-    failed = []
-    for step in chosen:
-        if step != "summary" and not args.redo and work.done(step):
-            print(f"[release_check] {step}: 済み（飛ばす）", flush=True)
-            continue
-        scene = step.rsplit("-", 1)[-1]
-        if step.startswith("load-") and not work.done(f"prev-{scene}"):
-            print(f"[release_check] {step}: prev-{scene} が済んでいないので流せない", flush=True)
-            failed.append(step)
-            continue
-        work.clear_outputs(step)
-        log = work.path("logs", step + ".log")
-        os.makedirs(os.path.dirname(log), exist_ok=True)
+def waits_for(step, chosen):
+    """step の前に終わっていなければならない、今回流す段。"""
+    if step == "summary":
+        return [s for s in chosen if s != "summary"]
+    if step.startswith("load-"):
+        return [s for s in chosen if s == "prev-" + step.rsplit("-", 1)[-1]]
+    return []
+
+
+def priority(step):
+    """空きができたときに先に流す順。後の段を待たせる prev-* が先。"""
+    return (0 if step.startswith("prev-") else 1, steps().index(step))
+
+
+def run_one(work, args, step, ports, run):
+    """段 1 つを子のプロセスで流して、失敗したら False を返す。"""
+    work.clear_outputs(step)
+    log = work.path("logs", step + ".log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    port = ports.get()
+    try:
         start = time.monotonic()
         with open(log, "wb") as f:
             try:
-                code = run(child_command(args, step), stdout=f, stderr=subprocess.STDOUT, timeout=STEP_TIMEOUT).returncode
+                code = run(child_command(args, step, port), stdout=f, stderr=subprocess.STDOUT,
+                           timeout=STEP_TIMEOUT).returncode
             except subprocess.TimeoutExpired:
                 code = "時間切れ"
         print(f"[release_check] {step}: {'ok' if code == 0 else f'失敗（{code}）。ログ {log}'} "
               f"{time.monotonic() - start:.0f} 秒", flush=True)
-        if step == "summary" and os.path.isfile(work.path("summary.txt")):
-            with open(work.path("summary.txt"), encoding="utf-8") as f:
-                print(f.read(), end="", flush=True)
-        if code != 0:
-            failed.append(step)
-    return failed
+    finally:
+        ports.put(port)
+    if step == "summary" and os.path.isfile(work.path("summary.txt")):
+        with open(work.path("summary.txt"), encoding="utf-8") as f:
+            print(f.read(), end="", flush=True)
+    return code == 0
+
+
+def run_all(work, args, chosen, run=subprocess.run):
+    """段を子のプロセスで、--jobs の数まで並べて流す。失敗した段があっても続け、その段の名前を chosen の順で返す。"""
+    ports = queue.Queue()
+    for i in range(args.jobs):
+        ports.put(None if args.port is None else args.port + i)
+    pending, running, finished, failed = list(chosen), {}, set(), set()
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        while pending or running:
+            for step in sorted(pending, key=priority):
+                if len(running) >= args.jobs:
+                    break
+                if any(s not in finished for s in waits_for(step, chosen)):
+                    continue
+                pending.remove(step)
+                if step != "summary" and not args.redo and work.done(step):
+                    print(f"[release_check] {step}: 済み（飛ばす）", flush=True)
+                    finished.add(step)
+                elif step.startswith("load-") and not work.done(f"prev-{step.rsplit('-', 1)[-1]}"):
+                    print(f"[release_check] {step}: prev-{step.rsplit('-', 1)[-1]} が済んでいないので流せない", flush=True)
+                    finished.add(step)
+                    failed.add(step)
+                else:
+                    running[pool.submit(run_one, work, args, step, ports, run)] = step
+            if running:
+                done, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in done:
+                    step = running.pop(future)
+                    finished.add(step)
+                    if not future.result():
+                        failed.add(step)
+    return [s for s in chosen if s in failed]
 
 
 def main(argv=None):
@@ -560,11 +621,14 @@ def main(argv=None):
         return
     if args.port is None:
         sys.exit("[release_check] --port で MCP のポートを渡す（割り当ての中から 1 つ）")
-    game.check_port(args.port)
+    if args.jobs < 1:
+        sys.exit("[release_check] --jobs は 1 以上")
+    for i in range(args.jobs):
+        game.check_port(args.port + i)
     work.unpack()
-    if any(s.startswith(("load-", "demo-")) for s in chosen):
-        work.env_copy(args.env)
+    start = time.monotonic()
     failed = run_all(work, args, chosen)
+    print(f"[release_check] 全部で {time.monotonic() - start:.0f} 秒（{args.jobs} 並列）", flush=True)
     if failed:
         sys.exit(f"[release_check] 失敗した段: {', '.join(failed)}")
 
