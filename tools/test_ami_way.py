@@ -428,9 +428,6 @@ class TrimEndsTest(unittest.TestCase):
                             want = pixel(source[0] + season, source[1], x, y)
                             if want != ami_way_trim.CLEAR:
                                 self.assertEqual(pixel(2 + season, col, x, y), want, (name, season, col, x, y))
-                # 切り替えの絵はレールを消した所があるので、直線や曲がりのレール（y=218 から下）を写さない
-                for row, col, x in ((2, 11, 305), (2, 12, 205)):
-                    self.assertNotEqual(pixel(row + season, col, x, 219), pixel(2 + season, 6, x, 219), (name, row, col))
                 for (row, col), points in self.KEPT.items():
                     for x, y in points:
                         self.assertNotEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
@@ -464,6 +461,35 @@ class TrimEndsTest(unittest.TestCase):
                         stray = [(x, y) for y in range(size) for x in range(size)
                                  if px[x, y] != ami_way_trim.CLEAR and all(m[x, y] == ami_way_trim.CLEAR for m in masks)]
                         self.assertEqual(stray, [], (name, season, junction, state))
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_keeps_only_the_turns_of_each_cell(self):
+        """合成のシートで、T 字・十字のセルは、そのセルに残る曲がりの画素だけを残す（切り替えの絵は残る向きだけ。#581）。
+        曲がりごとの目印は、奥の角の帯と、隣のコマとつなぐ窓（_keep_joins）の外に置く。"""
+        size, clear = ami_way.CELL_SIZE, ami_way_trim.CLEAR
+        probes = {"sw": (220, 253), "nw": (256, 235), "ne": (292, 253), "se": (256, 271)}
+        sheet = Image.new("RGB", (15 * size, 8 * size), clear)
+        cells = [(name, state, cell, turns) for name, (first, _, turns) in ami_way_trim.JUNCTIONS.items()
+                 for state, cell in enumerate(ami_way_trim.junction_cells(*first))]
+        for season in ami_way_trim.SEASON_ROWS:
+            for corner, (col, _, _) in ami_way_trim.CORNERS.items():
+                x, y = probes[corner]
+                sheet.putpixel((col * size + x, (2 + season) * size + y), (10, 20, 30))
+            for _, _, (row, col), _ in cells:
+                for x, y in probes.values():
+                    sheet.putpixel((col * size + x, (row + season) * size + y), (10, 20, 30))
+            # 奥の角の置きかえは、切り替えの絵では y=217 まで（レールを消した所があるので、直線のレールを写さない）
+            for y in (214, 219):
+                sheet.putpixel((2 * size + 305, season * size + y), (50, 60, 70))
+                sheet.putpixel((10 * size + 305, (2 + season) * size + y), (80, 90, 100))
+        ami_way_trim.trim(sheet)
+        for season in ami_way_trim.SEASON_ROWS:
+            got = [sheet.getpixel((10 * size + 305, (2 + season) * size + y)) for y in (214, 219)]
+            self.assertEqual(got, [(50, 60, 70), (80, 90, 100)], season)
+        for season in ami_way_trim.SEASON_ROWS:
+            for name, state, (row, col), turns in cells:
+                kept = {c for c, (x, y) in probes.items() if sheet.getpixel((col * size + x, (row + season) * size + y)) != clear}
+                self.assertEqual(kept, set(ami_way_trim.cell_turns(name, turns, state)), (name, state, season))
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_elevated_sheet_has_clean_back_corners(self):
@@ -509,6 +535,14 @@ class TrimEndsTest(unittest.TestCase):
             for col in range(15):
                 sheet.paste(color(row, col), (col * size, row * size, (col + 1) * size, (row + 1) * size))
         ami_way_trim.trim_elevated(sheet)
+        listed = {(cell, x0) for cell, x0, _ in self.ELEVATED_SOURCES}
+        for season in (0, 8):
+            for row in (2, 3):
+                for col in range(5, 15):
+                    for x0 in (204, 304):
+                        if ((row, col), x0) not in listed:  # 一覧に無い角は変えない
+                            self.assertEqual(sheet.getpixel((col * size + x0, (row + season) * size + 214)),
+                                             color(row + season, col), (row + season, col, x0))
         for (row, col), x0, source in self.ELEVATED_SOURCES:
             for season in (0, 8):
                 copied = range(210, 218 if col >= 10 else 226)
