@@ -260,6 +260,49 @@ class HangarWideTest(unittest.TestCase):
             with Image.open(path_of(key, ".png")) as im:
                 self.assertEqual(im.convert("RGB").tobytes(), sheet().tobytes(), key)
 
+    def cell(self, key, ref):
+        """yaml の参照（key.行.列）が指すセル。"""
+        name, row, col = ref.split(".")
+        self.assertEqual(name, key)
+        with Image.open(path_of(key, ".png")) as im:
+            x, y = int(col) * 256, int(row) * 256
+            self.assertLessEqual(x + 256, im.width)
+            self.assertLessEqual(y + 256, im.height)
+            return im.convert("RGB").crop((x, y, x + 256, y + 256))
+
+    def test_references_point_at_the_tile(self):
+        """[向き][y][x] が指すセルは、その升の絵で、空でない（空のセルを指すと、その升は建たず穴になる）。"""
+        t = yaml.safe_load(read(path_of("hangar_3x3", ".yaml")))
+        bay = yaml.safe_load(read(path_of("hangar_3x3_bay", ".yaml")))
+        for part, image in enumerate(("backimage", "frontimage")):
+            for layout in range(4):
+                for y, row in t[image][layout].items():
+                    for x, v in row.items():
+                        got = self.cell("hangar_3x3", v[0][0])
+                        self.assertEqual(got.tobytes(), large.wide_tile(layout, x, y)[part].tobytes(), (image, layout, x, y))
+                        self.assertGreater(drawn(got), 0, (image, layout, x, y))
+                # 車庫の向き L は、建物の向き L の口の升
+                got = self.cell("hangar_3x3_bay", bay[image][layout][0][0][0][0])
+                self.assertEqual(got.tobytes(), large.wide_tile(layout, *large.WIDE_MOUTH[layout])[part].tobytes(), (image, layout))
+
+    def test_only_the_mouth_wall_is_open(self):
+        """開いているのは口の側の壁の口の升だけ。手前の壁と屋根は前の絵（飛行機の上）、奥の壁は後ろの絵。"""
+        # 側: (絵（0 後ろ・1 前）, その側の辺の升, 壁の面の真ん中の低い点（5m）)
+        faces = {"s": (1, lambda i: (i, 2), (0.5, 1.0)), "e": (1, lambda i: (2, i), (1.0, 0.5)),
+                 "n": (0, lambda i: (i, 0), (0.5, 0.0)), "w": (0, lambda i: (0, i), (0.0, 0.5))}
+        for layout, side in enumerate(large.SIDES):
+            for face, (part, tile, (u, v)) in faces.items():
+                for i in range(3):
+                    x, y = tile(i)
+                    point = tuple(int(c) for c in large.db.P(u, v, 5.0))
+                    # この点は舗装の菱形にも屋根にも掛からないので、壁が無ければ透明色
+                    opened = large.wide_tile(layout, x, y)[part].getpixel(point) == large.CLEAR
+                    self.assertEqual(opened, face == side and (x, y) == large.WIDE_MOUTH[layout], (side, face, i))
+            for x in range(3):
+                for y in range(3):
+                    roof = tuple(int(c) for c in large.db.P(0.45, 0.45, large.HANGAR_H))
+                    self.assertNotEqual(large.wide_tile(layout, x, y)[1].getpixel(roof), large.CLEAR, (side, x, y))
+
     def test_mouth_is_empty_and_in_the_middle_of_its_side(self):
         t = yaml.safe_load(read(path_of("hangar_3x3", ".yaml")))
         self.assertEqual((t["type"], t["waytype"], str(t["dims"]), t["needs_ground"]), ("extension", "air", "3,3,4", 1))
