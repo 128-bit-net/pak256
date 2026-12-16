@@ -13,6 +13,9 @@ import run_tests  # noqa: E402
 
 PASS = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n    @unittest.skip('x')\n    def test_b(self): pass\n"
 FAIL = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): self.fail('NG')\n"
+ONE = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n"
+# 終了コード 0 のまま 1 件も流れない形（モジュールごと飛ばす）
+SKIPPED_MODULE = "import unittest\ndef setUpModule(): raise unittest.SkipTest('x')\nclass T(unittest.TestCase):\n    def test_a(self): pass\n"
 
 
 class RunTestsTest(unittest.TestCase):
@@ -27,12 +30,13 @@ class RunTestsTest(unittest.TestCase):
         return code, out.getvalue()
 
     def test_counts_are_summed(self):
-        code, out = self.run_on({"test_one.py": PASS, "test_two.py": PASS})
+        code, out = self.run_on({"test_one.py": PASS, "test_two.py": ONE})
         self.assertEqual(code, 0, out)
-        self.assertIn("2 ファイル、4 件（飛ばした 2）", out)
+        self.assertIn("2 ファイル、3 件（飛ばした 1）", out)
 
-    def test_failure_and_empty_file_fail(self):
-        for files in ({"test_one.py": PASS, "test_bad.py": FAIL}, {"test_empty.py": ""}):
+    def test_failure_and_no_tests_fail(self):
+        for files in ({"test_one.py": PASS, "test_bad.py": FAIL}, {"test_empty.py": ""},
+                      {"test_one.py": PASS, "test_skipped.py": SKIPPED_MODULE}, {}):
             code, out = self.run_on(files)
             self.assertEqual(code, 1, out)
 
