@@ -160,6 +160,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていることと、`--infra` の行の順で読まれる物が先に描かれることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
+| `shot_compare.py` | 直す前と後の pak で同じ場面を撮り、左右に並べてラベルを焼き込む（[game-check.md](game-check.md) の「前と後を撮って並べる」） |
+| `test_shot_compare.py` | `shot_compare.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
 | `page_shot.py` | 組んだサイトのページ全体を PNG にする道具（Edge の headless。[「サイトのページ全体を撮る」](#サイトのページ全体を撮る)。Windows だけ） |
 | `test_page_shot.py` | `page_shot.py` の検査（ブラウザは起動しない） |
 | `lint_config.py` | `config/` の設定ファイルの書き方の検査（本体が黙って捨てる誤りを見つける。検査は `test_lint_config.py`） |
@@ -167,9 +169,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_gui.py` | GUI の絵の検査: 本体が求める物と、`menuconf.tab` が使う番号（[gui.md](gui.md)） |
 | `test_river.py` | 川の表・絵・`simuconf.tab` の検査（[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
-| `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak` の検査（ゲームは起動しない） |
+| `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
-| `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
+| `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）。走らせる道具に共通の引数と起動は `launch.py`。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 | `poc_upscale_pak128.py` | pak128 を 2 倍にする試し（concept の 4 章）。組む道具ではない |
 
 物をまたいで使う描画の道具は tools/blender/ に置く（まだ無い）。

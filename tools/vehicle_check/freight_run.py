@@ -20,7 +20,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+sys.path.insert(0, HERE)
+import launch  # noqa: E402
 import convoy_stats  # noqa: E402
 
 SAVE = "flat_1024_left_3"
@@ -199,22 +200,14 @@ def mail(g, out, args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--save", default=SAVE)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap, save=SAVE)
     ap.add_argument("--scene", choices=SCENES, default="lines")
     ap.add_argument("--minutes", type=int, default=8, help="lines・mail で走らせる実時間の分（速さ 16）")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     ap.set_defaults(drive="right")  # 記録（freight_shoot.py）と同じ。左のままにするなら --drive left
     args = ap.parse_args(argv)
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
-    with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak,
-              simuconf_extra=["show_names = 0"], **game_options(args)) as g:
+    with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         {"side": side, "lines": lines, "mail": mail}[args.scene](g, args.out, args)
     if g.left_over:
         sys.exit(1)

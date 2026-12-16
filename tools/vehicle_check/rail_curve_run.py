@@ -14,7 +14,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+sys.path.insert(0, HERE)
+import launch  # noqa: E402
 
 W, H = 30, 10  # rail_curve.nut のコの字の大きさ
 
@@ -29,26 +30,19 @@ def places(ox, oy):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--save", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap)
     ap.add_argument("--way", default="pak256_rail")
     ap.add_argument("--origin", default="40,60")
     ap.add_argument("--trailer", type=int, default=1, help="付随車を 1 両つなぐか（0 か 1）")
     ap.add_argument("--rounds", type=int, default=2, help="コの字の往復の数（北→南と南→北で 1 往復）")
     ap.add_argument("--timeout", type=float, default=420.0, help="全体の待ち（実時間の秒）")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     args = ap.parse_args()
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
     ox, oy = (int(v) for v in args.origin.split(","))
     spots = places(ox, oy)
     done = {}
-    with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak, **game_options(args)) as game:
+    with launch.open_game(args) as game:
         head = f'OX <- {ox}; OY <- {oy}; WAY <- "{args.way}"; TRAILER <- {args.trailer};\n'
         with open(os.path.join(HERE, "rail_curve.nut"), encoding="utf-8") as f:
             result = game.sq(head + f.read(), timeout=90)

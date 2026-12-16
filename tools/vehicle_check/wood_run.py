@@ -23,7 +23,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+import launch  # noqa: E402
 import convoy_stats  # noqa: E402
 import run as vc  # noqa: E402  tools/vehicle_check/run.py（切り抜き）
 
@@ -238,10 +238,7 @@ def chain(g, args, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--save", default=SAVE)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap, save=SAVE)
     ap.add_argument("--wait-full", action="store_true")
     ap.add_argument("--layout", choices=LAYOUTS, default="spur", help="荷役所の作り（layout の説明）")
     ap.add_argument("--table-production", action="store_true")
@@ -249,16 +246,11 @@ def main(argv=None):
     ap.add_argument("--watch", type=int, default=150, help="最後に、速さ 1 で撮る実時間の秒")
     ap.add_argument("--ox", type=int, default=100, help="区画の西の端（z=0 の温帯に置くので 507 まで。512 以上は高さ 8 の降雪の台地で、この道具は置けない）")
     ap.add_argument("--tag", default="summer", help="画像の名前の先頭")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     ap.set_defaults(drive="right")  # 記録（wood_shoot.py）と同じ。左のままにするなら --drive left
     args = ap.parse_args(argv)
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
-    with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak,
-              simuconf_extra=["show_names = 0"], **game_options(args)) as g:
+    with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         chain(g, args, args.out)
     if g.left_over:
         sys.exit(1)

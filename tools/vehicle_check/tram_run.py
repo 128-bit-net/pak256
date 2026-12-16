@@ -14,7 +14,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+sys.path.insert(0, HERE)
+import launch  # noqa: E402
 
 
 def places(ox, oy):
@@ -29,29 +30,22 @@ def places(ox, oy):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--save", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap)
     ap.add_argument("--origin", default="60,60")
     ap.add_argument("--cars", type=int, default=1, help="1 編成の両数")
     ap.add_argument("--no-cities", action="store_true")
     ap.add_argument("--catenary", type=int, choices=(0, 1, 2), default=1, help="架線: 0 無し・1 全部・2 道路の区間と車庫だけ（#189）")
     ap.add_argument("--timeout", type=float, default=300.0, help="曲がりを撮る全体の待ち（実時間の秒）")
     ap.add_argument("--run", type=float, default=0.0, help="撮り終えた後、速さ 64 で進める秒数（旅客とお金の確かめ）")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     args = ap.parse_args()
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
     ox, oy = (int(v) for v in args.origin.split(","))
     spots = places(ox, oy)
     # 角は向きの違う 2 回（行きと帰り）を撮る
     want = {name: (2 if "corner" in name else 1) for name, _, _ in spots}
     done = {}
-    with Game(args.env, args.save, args.port, client=args.mcp_client, pak_dir=args.pak, **game_options(args), simuconf_extra=["show_names = 0"]) as game:
+    with launch.open_game(args, simuconf_extra=["show_names = 0"]) as game:
         head = f'OX <- {ox}; OY <- {oy}; CARS <- {args.cars}; CATENARY <- {args.catenary};\n'
         # 保存データの会社の残高は、置く前から大きくマイナスのことがある。置く前の残高を出しておく
         print("[cash before]", game.sq("return player_x(0).get_current_cash()"), flush=True)

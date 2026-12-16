@@ -1433,8 +1433,9 @@ class DriveLangTest(unittest.TestCase):
         for name in ("air_run", "monorail_run", "rail_curve_run", "rail_run", "run", "sound_run", "tram_run"):
             with open(os.path.join(d, name + ".py"), encoding="utf-8") as f:
                 text = f.read()
-            self.assertIn("add_drive_arguments(ap)", text, name)
-            self.assertIn("**game_options(args)", text, name)
+            # 引数と起動は launch.py（add_drive_arguments・game_options はそこで呼ぶ）
+            self.assertIn("launch.add_run_arguments(ap", text, name)
+            self.assertIn("launch.open_game(args", text, name)
         with open(os.path.join(d, "run.py"), encoding="utf-8") as f:
             self.assertNotIn("スクリプトからは変えられない", f.read())
 

@@ -20,7 +20,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from game import Game, add_drive_arguments, add_pak_argument, game_options  # noqa: E402
+import launch  # noqa: E402
 import air_run  # noqa: E402
 
 SAVE = "flat_1024_left_3"
@@ -97,21 +97,15 @@ def departed(game, spot, limit, water=False):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
-    ap.add_argument("--port", type=int, required=True)
+    launch.add_run_arguments(ap, save=None, out=False)
     ap.add_argument("--scene", required=True, choices=sorted(SPOTS))
     ap.add_argument("--check", action="store_true", help="鳴らさずに発車を確かめて閉じる")
     ap.add_argument("--capture", help="停留所の画面を撮る PNG のパス")
-    ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
-    add_pak_argument(ap)
-    add_drive_arguments(ap)
     args = ap.parse_args()
-    if not args.env:
-        sys.exit("検証環境を --env か PAK256_GAME_ENV で渡す")
+    launch.require_env(args)
     spot = SPOTS[args.scene]
     ok = True
-    with Game(args.env, SAVE, args.port, client=args.mcp_client, pak_dir=args.pak, **game_options(args),
-              sound="load" if args.check else "on", simuconf_extra=["show_names = 0"]) as game:
+    with launch.open_game(args, save=SAVE, sound="load" if args.check else "on", simuconf_extra=["show_names = 0"]) as game:
         setup(game, args.scene)
         game.settle(25)  # 停留所の建設中の絵が終わるまで
         game.sq("debug.set_game_speed(%d); return 1" % (4 if args.check else 1))
