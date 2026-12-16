@@ -25,6 +25,7 @@ def _load(name, *path):
 
 
 air = _load("draw_airport", "draw_airport.py")
+import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 NAME = "oneway_sign"
 OUT = os.path.join(HERE, NAME)
@@ -61,8 +62,8 @@ def sheet():
     for i, point in enumerate(POINTS):
         out.paste(arrow_cell(point), (i * air.CELL, 0))
     art = arrow_cell("s")
-    out.paste(air.rail.tool_icon(art, air.ICON_BG), (0, air.CELL))
-    out.paste(air.raised(art), (air.CELL, air.CELL))
+    out.paste(tool_art.tool_icon(art, air.ICON_BG), (0, air.CELL))
+    out.paste(tool_art.raised(art), (air.CELL, air.CELL))
     return out
 
 

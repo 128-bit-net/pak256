@@ -103,6 +103,7 @@ MIX_ROWS = (
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
 # - engine_type / sound / smoke: 動力のある車両だけに書く（無ければ dat にも書かない）。音と煙の名前は objects/smoke/・sound/ にあるもの。
 # - constraint_prev: 連結の指定（dat の constraint[prev]）の物の名前。先頭にならない車両だけに書く（無ければ先頭にもなれる）。
+#   貨車（style: wagon）には書かない（couple_wagons が役割から埋める）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
 # - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）。
@@ -154,7 +155,6 @@ VEHICLES = [
         "real_length_m": 8.25, "standards": "石炭の貨車",
         "width_m": 2.6, "height_m": COAL_TOP, "floor_m": _CZ, "bogie_width_m": 2.0,
         "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS,
-        "constraint_prev": ["pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"],
         "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
         "cost": 350000, "runningcost": 10, "intro_year": 1930,
     },
@@ -163,7 +163,6 @@ VEHICLES = [
         "real_length_m": 13.2, "standards": "長物用の貨車",
         "width_m": 2.2, "height_m": LOG_TOP, "floor_m": LOG_Z, "bogie_width_m": 1.8,
         "freight": "Holz", "freight_image": True, "boxes_rows": LOG_ROWS, "freight_types": ("Holz", "Bretter"),
-        "constraint_prev": ["pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"],
         "payload": 12, "power": 0, "speed": 50, "gear": 100, "weight": 4,
         "cost": 258000, "runningcost": 7, "intro_year": 1930,
     },
@@ -172,11 +171,25 @@ VEHICLES = [
         "real_length_m": 13.2, "standards": "混載用の貨車",
         "width_m": 2.2, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.8,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
-        "constraint_prev": ["pak256_diesel_loco", "pak256_mail_van", "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"],
         "payload": 20, "power": 0, "speed": 90, "gear": 100, "weight": 16,
         "cost": 999000, "runningcost": 15, "intro_year": 1930,
     },
 ]
+
+
+# 貨車の前につなげる役割（style）。気動車・付随車（coach）の後ろにはつながない
+WAGON_PULLERS = ("loco", "mailvan", "wagon")
+
+
+def couple_wagons(vehicles):
+    """貨車（style: wagon）の constraint_prev を、表の並びの順で役割から埋める。"""
+    names = [s["name"] for s in vehicles if s.get("style") in WAGON_PULLERS]
+    for spec in vehicles:
+        if spec.get("style") == "wagon":
+            spec["constraint_prev"] = list(names)
+
+
+couple_wagons(VEHICLES)
 
 
 def length_of(spec):

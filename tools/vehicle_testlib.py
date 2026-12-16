@@ -10,18 +10,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import vehicles as V  # noqa: E402
+# SPECIAL は makeobj が特別な色として読む色。PLAYER1 は会社の色1 の 8 段（指定した絵にだけ使う。docs/player-color.md）
+from specialcolors import PLAYER1, SPECIAL  # noqa: E402
 
 VEHICLE_DIR = os.path.join(ROOT, "objects", "vehicle")
 TOL = 2
-# makeobj が特別な色として読む色
-SPECIAL = {
-    0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
-    0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
-    0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
-    0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF, 0xE7FFFF,
-}
-# 会社の色1 の 8 段（SPECIAL の一部。指定した絵にだけ使う。docs/player-color.md）
-PLAYER1 = {0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF}
 # docs/vehicles.md の表と、dat の表（yaml）・描くスクリプトの表で同じになる値
 VALUE_KEYS = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year")
 

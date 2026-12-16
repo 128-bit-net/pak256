@@ -1,0 +1,88 @@
+"""コミット済みの絵（objects/・infra/ の PNG）に、許可の一覧に無い特別な色が無いことの検査。MIT License。
+
+特別な色（tools/specialcolors.py）は、ゲームで会社の色や光る色に置き換わる。狙って使う絵は ALLOWED に色まで書く。
+"""
+import glob
+import os
+import sys
+import tempfile
+import unittest
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import specialcolors  # noqa: E402
+
+# 会社の色と、車庫の扉のまわりの灰色（AMI の道具が描く車庫の絵。5 種類とも同じ）
+_DEPOT = (0x395E7C, 0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3)
+# 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
+ALLOWED = {
+    "infra/canal/pak256_canal_depot/pak256_canal_depot.png": _DEPOT,
+    "infra/monorail/pak256_monorail_depot/pak256_monorail_depot.png": _DEPOT,
+    "infra/rail/pak256_rail_depot/pak256_rail_depot.png": _DEPOT,
+    "infra/road/pak256_road_depot/pak256_road_depot.png": _DEPOT,
+    "infra/tram/pak256_tram_depot/pak256_tram_depot.png": _DEPOT,
+    "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 32 画素。狙った色かは未確認（検査を足した時からある）
+    "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
+    "objects/station/road_stops/bus_stop.png": (0x6084A7, 0x88ABD3),  # 屋根の会社の色
+    "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 帯の会社の色
+}
+
+
+def used_colors(img):
+    """絵の中の、見える画素の特別な色（透明色は除く）。"""
+    img = img.convert("RGBA")
+    special = set(specialcolors.SPECIAL_COLORS)
+    return {v for _, (r, g, b, a) in img.getcolors(img.width * img.height)
+            if a and (v := r << 16 | g << 8 | b) in special}
+
+
+def problems(root, allowed):
+    out, seen = [], set()
+    for top in ("objects", "infra"):
+        for path in sorted(glob.glob(os.path.join(root, top, "**", "*.png"), recursive=True)):
+            name = os.path.relpath(path, root).replace(os.sep, "/")
+            seen.add(name)
+            with Image.open(path) as img:
+                got = used_colors(img)
+            want = set(allowed.get(name, ()))
+            if got - want:
+                out.append(f"{name}: 許可の無い特別な色 {sorted(f'{v:06X}' for v in got - want)}")
+            if want - got:
+                out.append(f"{name}: 許可の一覧にあるのに使っていない色 {sorted(f'{v:06X}' for v in want - got)}")
+    out += [f"{name}: 許可の一覧にある絵が無い" for name in sorted(set(allowed) - seen)]
+    return out
+
+
+class SpecialColorsTest(unittest.TestCase):
+    def test_committed_images(self):
+        self.assertEqual(problems(ROOT, ALLOWED), [])
+
+    def test_broken_inputs_fail(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "objects"))
+            img = Image.new("RGBA", (4, 4), (10, 20, 30, 255))
+            img.putpixel((0, 0), (0x60, 0x84, 0xA7, 255))
+            img.save(os.path.join(root, "objects", "a.png"))
+            self.assertIn("許可の無い", problems(root, {})[0])
+            self.assertEqual(problems(root, {"objects/a.png": (0x6084A7,)}), [])
+            self.assertIn("使っていない", problems(root, {"objects/a.png": (0x6084A7, 0x88ABD3)})[0])
+            self.assertIn("絵が無い", problems(root, {"objects/a.png": (0x6084A7,), "objects/b.png": ()})[0])
+
+    def test_one_table(self):
+        """表の写しを描くスクリプトや道具に作らない。"""
+        found = []
+        for top in ("objects", "tools"):
+            for path in glob.glob(os.path.join(ROOT, top, "**", "*.py"), recursive=True):
+                if os.path.basename(path) in ("specialcolors.py", os.path.basename(__file__)):
+                    continue
+                with open(path, encoding="utf-8") as f:
+                    if "0x244B67" in f.read():
+                        found.append(os.path.relpath(path, ROOT))
+        self.assertEqual(found, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

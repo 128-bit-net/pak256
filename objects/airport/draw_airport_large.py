@@ -41,7 +41,8 @@ def _load(name, path):
 
 
 da = _load("draw_airport", os.path.join(HERE, "draw_airport.py"))
-db, rail = da.db, da.rail
+db = da.db
+import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL, CLEAR = da.CELL, da.CLEAR
 COPYRIGHT = da.COPYRIGHT
@@ -332,8 +333,8 @@ def way_sheet(key):
     for ribi in range(16):
         out.paste(da.ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
     straight = da.ground_cell(lambda u, v: way_colour(key, straight_of(key), u, v))
-    out.paste(rail.tool_icon(straight, da.WAY_ICON_BG), (0, CELL * 4))
-    out.paste(da.raised(straight), (CELL, CELL * 4))
+    out.paste(tool_art.tool_icon(straight, da.WAY_ICON_BG), (0, CELL * 4))
+    out.paste(tool_art.raised(straight), (CELL, CELL * 4))
     return out
 
 
@@ -497,7 +498,7 @@ def building_sheet(key):
             for x in range(w):
                 out.paste(cells[(rot, x, y)], ((col + x) * CELL, y * CELL))
         col += w
-    out.paste(rail.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG), (0, CELL * rows))
+    out.paste(tool_art.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG), (0, CELL * rows))
     return out
 
 
@@ -695,7 +696,7 @@ def stop_sheet(key):
     else:
         back, front = hangar_large_cells(0)
         art = da.paste_over(back.copy(), front).resize((CELL, CELL), Image.LANCZOS)
-    out.paste(rail.tool_icon(art, da.ICON_BG), (0, size * 2))
+    out.paste(tool_art.tool_icon(art, da.ICON_BG), (0, size * 2))
     return out
 
 
@@ -796,7 +797,7 @@ def wide_sheet():
                 out.paste(back, ((layout * 3 + x) * CELL, y * CELL))
                 out.paste(front, ((layout * 3 + x) * CELL, (y + 3) * CELL))
     art = wide_whole(0).resize((CELL, CELL), Image.NEAREST)
-    out.paste(rail.tool_icon(art, da.ICON_BG), (0, CELL * 6))
+    out.paste(tool_art.tool_icon(art, da.ICON_BG), (0, CELL * 6))
     return out
 
 
@@ -838,7 +839,7 @@ def bay_sheet():
         out.paste(front, (layout * CELL, CELL))
     # 道具の絵は、組んだ形の口の升の所（車庫の絵だけだと、浮いた屋根に見える）
     door = wide_whole(0).crop((128, 256, 128 + CELL, 256 + CELL))
-    out.paste(rail.tool_icon(door, da.ICON_BG), (0, CELL * 2))
+    out.paste(tool_art.tool_icon(door, da.ICON_BG), (0, CELL * 2))
     return out
 
 

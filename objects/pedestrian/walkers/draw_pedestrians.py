@@ -23,17 +23,12 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 import vehicles as V  # noqa: E402
+from specialcolors import SPECIAL  # noqa: E402
 
 # 大人の背丈（px）。実物の大きさ（約 10px）と手本の 2 倍（24px）の間。比べと理由は docs/pedestrians.md
 ADULT_PX = 16
 
 # makeobj の特別な色を避ける。当たれば 1 ずらす
-SPECIAL = {
-    0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
-    0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
-    0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
-    0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF, 0xE7FFFF,
-}
 
 # 向きごとの体の見え方: (横向きの度合い 0=正面か背面 / 1=斜め / 2=真横, 画面で進む左右 -1/0/+1, 顔が見えるか 1=前 / 0=横 / -1=後ろ)
 VIEWS = {

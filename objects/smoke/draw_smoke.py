@@ -16,20 +16,18 @@ yaml でなく dat を書き出すのは、煙の名前が画面に出ず、訳�
 import argparse
 import os
 import random
+import sys
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from specialcolors import SPECIAL  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
 SS = 3
 
 # makeobj が特別な色として読む色（昼夜で色の変わる色・プレーヤー色・透明色）。避ける
-SPECIAL = {
-    0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
-    0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
-    0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
-    0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF, 0xE7FFFF,
-}
 
 # 煙の種類。center: 粒の群れの中心（セルの px。出る位置を上下に合わせる）。frames: (粒の群れの半径 px, 不透明度 0〜255) をコマの順に
 SMOKES = [
