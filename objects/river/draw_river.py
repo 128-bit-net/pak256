@@ -10,6 +10,7 @@
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/river/draw_river.py
 """
+import functools
 import importlib.util
 import math
 import os
@@ -88,13 +89,17 @@ def _bank_noise(u, v):
     return window * (gr.vnoise(u, v, 7, 7, 91) - 0.5) * 0.05
 
 
-def colour(ribi, half, snow, x, y, u, v, slope):
-    """画素 (x, y)（地面の点 (u, v)）の色。川でなければ None。"""
-    d = distance(ribi, u, v) + _bank_noise(u, v)
+@functools.lru_cache(maxsize=None)
+def _grain(x, y):
+    return gr.grain(x, y, 57, 0.10)
+
+
+def colour(ribi, half, snow, x, y, u, v, slope, d):
+    """画素 (x, y)（地面の点 (u, v)、中心線からの距離 d（岸の凸凹を足した値））の色。川でなければ None。"""
     if d >= half + BANK:
         return None
     a, b = gr.lattice(x, y)
-    g = gr.grain(x, y, 57, 0.10)
+    g = _grain(x, y)
     if d >= half:  # 岸: 水ぎわは濃い土、外側は明るい土（雪の絵は雪）
         k = (d - half) / BANK
         near, far = ((176, 192, 208), (232, 236, 244)) if snow else ((100, 86, 60), (146, 128, 90))
@@ -115,8 +120,9 @@ def colour(ribi, half, snow, x, y, u, v, slope):
     return gr.rgba(r, gg, bl)
 
 
-def cell(ribi, half, snow, corners=(0, 0, 0, 0)):
-    """地面の形（corners の坂）に川を塗った 1 マス。"""
+@functools.lru_cache(maxsize=None)
+def _ground(corners):
+    """地面の形（corners の坂）の画素と、その地面の点の並び (x, y, u, v)。川の段と季節によらないので使い回す。"""
     sw, se, ne, nw = corners
     steps = max(corners)
 
@@ -124,7 +130,7 @@ def cell(ribi, half, snow, corners=(0, 0, 0, 0)):
         return nw * (1 - u) * (1 - v) + ne * u * (1 - v) + sw * (1 - u) * v + se * u * v
 
     spans = gr.column_span(sw, se, ne, nw)
-    pix = [(0, 0, 0, 0)] * (CELL * CELL)
+    points = []
     for y in range(40, CELL):
         for x in range(CELL):
             if not gr.covered(spans, x, y):
@@ -136,9 +142,24 @@ def cell(ribi, half, snow, corners=(0, 0, 0, 0)):
                 u, v = (b + 1 + a) / 2, (b + 1 - a) / 2
                 if not (0 <= u <= 1 and 0 <= v <= 1):
                     u, v = min(1.0, max(0.0, u)), min(1.0, max(0.0, v))
-            c = colour(ribi, half, snow, x, y, u, v, steps)
-            if c is not None:
-                pix[y * CELL + x] = c
+            points.append((x, y, u, v))
+    return points
+
+
+@functools.lru_cache(maxsize=None)
+def _river_points(ribi, corners):
+    """_ground の並びに、ribi の川の中心線からの距離（岸の凸凹を足した値）を付けた並び。川の太さと季節によらない。"""
+    return [(x, y, u, v, distance(ribi, u, v) + _bank_noise(u, v)) for x, y, u, v in _ground(corners)]
+
+
+def cell(ribi, half, snow, corners=(0, 0, 0, 0)):
+    """地面の形（corners の坂）に川を塗った 1 マス。"""
+    steps = max(corners)
+    pix = [(0, 0, 0, 0)] * (CELL * CELL)
+    for x, y, u, v, d in _river_points(ribi, corners):
+        c = colour(ribi, half, snow, x, y, u, v, steps, d)
+        if c is not None:
+            pix[y * CELL + x] = c
     return gr.from_pixels(pix)
 
 
