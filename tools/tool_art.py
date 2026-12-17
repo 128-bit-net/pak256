@@ -10,7 +10,8 @@ import specialcolors
 CELL = 256
 CLEAR = (231, 255, 255)  # 透明色（specialcolors.TRANSPARENT）
 ICON_SIZE = 192  # 本体はアイコンを表示の高さ（48）に収まる倍率で縮める。192 なら 1/4 でちょうど 48 になる
-CURSOR_RAISE = 16  # カーソルを上げる量（px）
+CURSOR_RAISE = 16  # カーソルを上げる量（px）。本体はカーソルを 16px 下に描くので、上げた絵は置く絵と同じ位置に出る
+CURSOR_APART = 44  # 同じ升を続けて押す物（信号・一方通行の標識）のカーソルを、置く絵から下へずらす量（px。#610）
 
 
 def mask(im):
@@ -54,10 +55,24 @@ def tool_icon(art, bg):
     return box
 
 
+def shifted(art, dy):
+    """セルの絵を dy（下が正）だけ動かす。動かして端から出る行に絵があれば、切れるので止める。"""
+    out = Image.new("RGB", (CELL, CELL), CLEAR)
+    if dy <= 0:
+        lost = art.crop((0, 0, CELL, -dy))
+        out.paste(art.crop((0, -dy, CELL, CELL)), (0, 0))
+    else:
+        lost = art.crop((0, CELL - dy, CELL, CELL))
+        out.paste(art.crop((0, 0, CELL, CELL - dy)), (0, dy))
+    assert dy == 0 or lost.getcolors() == [(CELL * abs(dy), CLEAR)], "カーソルを動かすと絵が切れる"
+    return out
+
+
 def raised(art):
     """セルの絵を CURSOR_RAISE だけ上げる。上の端の行に絵があれば、切れるので止める。"""
-    top = art.crop((0, 0, CELL, CURSOR_RAISE))
-    assert top.getcolors() == [(CELL * CURSOR_RAISE, CLEAR)], "カーソルを上げると絵が切れる"
-    out = Image.new("RGB", (CELL, CELL), CLEAR)
-    out.paste(art.crop((0, CURSOR_RAISE, CELL, CELL)), (0, 0))
-    return out
+    return shifted(art, -CURSOR_RAISE)
+
+
+def raised_apart(art):
+    """同じ升を続けて押す物のカーソル: 置く絵から下へ CURSOR_APART だけずらした絵（本体の 16px 下げを引いた量で動かす）。"""
+    return shifted(art, CURSOR_APART - CURSOR_RAISE)

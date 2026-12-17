@@ -268,6 +268,10 @@ class OnewaySignTest(unittest.TestCase):
             for i, point in enumerate(("s", "n", "e", "w")):
                 cell = im.convert("RGB").crop((i * 256, 0, (i + 1) * 256, 256))
                 self.assertEqual(cell.tobytes(), sign.arrow_cell(point).tobytes(), i)
+            # カーソルは、矢印（s）を 28px 下へ動かした物（本体の 16px 下げと合わせて 44px。#610）
+            expected = Image.new("RGB", (256, 256), sign.air.CLEAR)
+            expected.paste(sign.arrow_cell("s").crop((0, 0, 256, 256 - 28)), (0, 28))
+            self.assertEqual(im.convert("RGB").crop((256, 256, 512, 512)).tobytes(), expected.tobytes())
 
     def test_table(self):
         t = table(sign.NAME, sign.NAME)
