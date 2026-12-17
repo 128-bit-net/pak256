@@ -17,6 +17,9 @@ UNTRANSLATED = {"None"}
 # 既定の ja の訳は「モノレール/リニア…」だが、pak256 にリニアは無い（#483・#507）。
 # monorail vehicle は en の既定の訳が無く（キーがそのまま出る）、ja.tab と名前をそろえるため、キーと違う文にする
 OVERRIDES = {"MONORAILTOOLS": "gui", "monorail vehicle": "gui"}
+# 一覧窓（dialog_tool 37〜40。OTRP の gui/infra_edit.cc ほか。#630）の文言。本体の英語の原文のまま ja.tab にだけ足す。
+# en.tab には足さない（en の訳は原文と同じで、本体は同じ訳を捨てるため）。種類は gui で、OVERRIDES の後に並べる
+JA_ONLY_OVERRIDES = ["way builder", "wayobj builder", "halt builder", "roadsign builder", "Filter names:", "Waytype", "Road", "Image", "Icon", "Cursor", "overheadlines", "unknown", "show ground", "show elevated", "show bridge", "show tunnel", "Min. speed", "Max. cost", "Min. cost", "Max. maintenance", "0 = no limit", "Min. level", "Max. level", "Level", "stop", "extension", "harbour", "for end", "for many tiles", "for diagonal", "for slope", "is_signal", "is_no_signal", "Type", "Pre-signal", "Priority signal", "Longblock signal", "Choose sign", "End of choose area", "One-way sign", "Private road", "No foreground", "Traffic light", "Plain sign", "Way", "Elevated way", "Bridge", "Tunnel", "Max. axle load", "Max. length", "Max. height", "Size", "Layouts", "Construction cost", "4 layouts", "more than 15 layouts", "more than 47 layouts", "more than 79 layouts", "Thumbnails"]
 
 
 def read(path):
@@ -53,6 +56,7 @@ def object_kinds():
     """{訳の名前: 種類}。自前のインフラ（infra/ の .dat）は種類 infra。本体の文言の上書き（OVERRIDES）も入る。"""
     objects = os.path.join(ROOT, "objects")
     kinds = dict(OVERRIDES)
+    kinds.update({n: "gui" for n in JA_ONLY_OVERRIDES})
     for p in glob.glob(os.path.join(objects, "**", "*.yaml"), recursive=True):
         kind = kind_of(os.path.relpath(p, objects).replace(os.sep, "/"))
         with open(p, encoding="utf-8") as f:
@@ -66,7 +70,7 @@ def object_kinds():
 
 
 def object_names():
-    return set(object_kinds())
+    return set(object_kinds()) - set(JA_ONLY_OVERRIDES)
 
 
 class TextTest(unittest.TestCase):
@@ -86,7 +90,9 @@ class TextTest(unittest.TestCase):
 
     def test_same_names_in_all_languages(self):
         sets = [set(pairs(lang)[0]) for lang in LANGS]
-        self.assertEqual(sets[0], sets[1], "ja.tab と en.tab の名前の集合が違う")
+        self.assertTrue(set(JA_ONLY_OVERRIDES) <= sets[0], "ja.tab に無い JA_ONLY_OVERRIDES の名前")
+        self.assertFalse(set(JA_ONLY_OVERRIDES) & sets[1], "JA_ONLY_OVERRIDES は en.tab に足さない")
+        self.assertEqual(sets[0] - set(JA_ONLY_OVERRIDES), sets[1], "ja.tab と en.tab の名前の集合が違う")
 
     def test_object_names_translated(self):
         for lang in LANGS:
@@ -97,7 +103,8 @@ class TextTest(unittest.TestCase):
         kinds = object_kinds()
         order = pairs(LANGS[0])[1]
         for lang in LANGS[1:]:
-            self.assertEqual(order, pairs(lang)[1], f"{lang}.tab の並びが {LANGS[0]}.tab と違う")
+            self.assertEqual([n for n in order if n not in JA_ONLY_OVERRIDES], pairs(lang)[1],
+                             f"{lang}.tab の並びが {LANGS[0]}.tab と違う")
         categories = [n for n in order if n.startswith("CATEGORY_")]
         self.assertTrue(categories, "CATEGORY_* が無い")
         self.assertEqual(order[-len(categories):], categories, "CATEGORY_* はファイルの終わりに置く")
