@@ -75,6 +75,124 @@ MONORAILTOOLS
 モノレールツール
 monorail vehicle
 モノレール車両
+way builder
+道の建設
+wayobj builder
+架線などの建設
+halt builder
+駅の建設
+roadsign builder
+信号・標識の建設
+Filter names:
+名前フィルター:
+Waytype
+経路の種類
+Road
+道路
+Image
+画像
+Icon
+アイコン
+Cursor
+カーソル
+overheadlines
+架線
+unknown
+不明
+show ground
+地上を表示
+show elevated
+高架を表示
+show bridge
+橋梁を表示
+show tunnel
+トンネルを表示
+Min. speed
+最低速度
+Max. cost
+最大建設費
+Min. cost
+最小建設費
+Max. maintenance
+最大維持費
+0 = no limit
+0 = 制限なし
+Min. level
+最低レベル
+Max. level
+最高レベル
+Level
+レベル
+stop
+停留所
+extension
+拡張
+harbour
+港
+for end
+終端用
+for many tiles
+複数タイル用
+for diagonal
+斜め用
+for slope
+坂用
+is_signal
+信号のみ
+is_no_signal
+信号以外
+Type
+種類
+Pre-signal
+先行信号
+Priority signal
+優先信号
+Longblock signal
+長閉塞信号
+Choose sign
+選択信号
+End of choose area
+選択の終わりの標識
+One-way sign
+一方通行標識
+Private road
+私道
+No foreground
+前景なし
+Traffic light
+交通信号
+Plain sign
+通常の標識
+Way
+道
+Elevated way
+高架
+Bridge
+橋梁
+Tunnel
+トンネル
+Max. axle load
+最大軸重
+Max. length
+最大長
+Max. height
+最大高さ
+Size
+サイズ
+Layouts
+配置の数
+Construction cost
+建設費
+4 layouts
+4 通りの配置
+more than 15 layouts
+16 通り以上の配置
+more than 47 layouts
+48 通り以上の配置
+more than 79 layouts
+80 通り以上の配置
+Thumbnails
+サムネイル
 pak256_coal_mine
 炭鉱
 pak256_coal_kraftwerk
