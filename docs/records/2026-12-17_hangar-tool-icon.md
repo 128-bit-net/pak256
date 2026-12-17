@@ -63,4 +63,6 @@ addon_check の OTRP v64（`sim-WinGDI64-OTRPv64.exe`）、`flat_512_left_v64`�
 
 - 保存と読み込みの窓の、人の操作（上）。
 - 回した地図の保存と読み込み。
-- 車庫の升を入れた予定表で出せない理由（本体の処理は追っていない。測った結果だけ）。
+- 車庫の升を入れた予定表で出せない理由。失敗側の試しで `change_schedule` の戻り値を見ておらず、予定表が付かなかっただけの可能性がある（`simutrans-addon-dev/docs/records/2026-11-13_otrp-script-change-schedule.md` の「結果」。ダイヤが無いと `start_convoy` は `true` を返すが出ない）。失敗側の試しはコミットしたスクリプトに無い。
+
+引いた: `simutrans-addon-dev/docs/records/2026-11-13_otrp-script-change-schedule.md:44,52` — 不正な予定表は `change_schedule` が文字列を返し、ダイヤ無しの `start_convoy` は出ない

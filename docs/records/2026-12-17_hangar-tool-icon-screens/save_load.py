@@ -65,7 +65,7 @@ s += "depot_valid=" + d.is_valid() + " convoys_in_bay=" + d.get_convoy_list().le
 s += "bay_tile depot=" + (tile_x({BX_}, {BY_}, 0).find_object(mo_depot_air) != null) + "\\n";
 local n = 0;
 for (local y = {NY}; y <= {NY} + 2; y++) for (local x = {NX}; x <= {NX} + 2; x++) if (tile_x(x, y, 0).find_object(mo_building) != null) n++;
-s += "hangar building tiles: " + n + " (8 + bay)\\n";
+s += "hangar building tiles (mouth tile excluded): " + n + " (expect 8)\\n";
 local nc = 0; foreach (c in world.get_convoy_list()) nc++;
 s += "convoys total=" + nc + "\\n";
 s += "cash=" + player_x(0).get_current_cash() + "\\n";
