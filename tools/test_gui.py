@@ -249,24 +249,22 @@ class GuiTest(unittest.TestCase):
         # トンネル: 面の中に石の色が散っている
         self.assertGreater(len(cells("tunnel_texture", 256, 1, 9)[0].getcolors(1 << 20)), 4)
 
-    def test_otrp_only_icons(self):
-        """OTRP 専用の番号（OTRP_ONLY_ICONS）は、本家 125.0.1 と番号が重ならない範囲にあり、menuconf.tab に無い（docs/config.md の「ツールの番号」）。
+    def test_otrp_dialog_icons_in_toolbar(self):
+        """OTRP の一覧の窓（dialog_tool 37〜40）は、menuconf.tab の一覧の段に並び、絵を持つ（#626。ユーザーの決定で、本家と番号が違う範囲の例外）。
 
-        番号は道具の番号とアイコンの番号の両方で見る（今は同じ番号。menu_dialog の n 枚目 = dialog_tool[n]）。
+        例外の番号は lint_config.ALLOWED_BEYOND_LIMIT と同じで、上限（36）以上。ほかの OTRP 専用の番号が menuconf.tab に出ないことは lint が見る。
         """
-        tools = {"dialog": "dialog_tool"}
-        conf_icons = draw_gui.used_icons(otrp_only=False)
+        allowed = lint_config.ALLOWED_BEYOND_LIMIT["dialog_tool"]
+        self.assertEqual(sorted(allowed), [37, 38, 39, 40])
+        used = draw_gui.used_icons()["dialog"]
         path = os.path.join(draw_gui.ROOT, "config", "menuconf.tab")
         with open(path, encoding="utf-8") as f:
             text = [ln.split("#")[0].strip() for ln in f.read().splitlines()]
-        for kind, nums in draw_gui.OTRP_ONLY_ICONS.items():
-            self.assertIn(kind, tools, f"{kind} は OTRP 専用の番号に対応していない種類（この検査の tools に足す）")
-            tool = tools[kind]
-            limit = lint_config.TOOL_ID_LIMITS[tool]
-            for n in sorted(nums):
-                self.assertGreaterEqual(n, limit, f"{kind} {n} は本家と番号が同じ範囲（{limit} 未満）。OTRP 専用の番号は {limit} 以上にする")
-                self.assertEqual([ln for ln in text if re.search(r"\b%s\[%d\]" % (tool, n), ln)], [], f"{tool}[{n}] が menuconf.tab にある（OTRP 専用は絵だけ描く）")
-                self.assertNotIn(n, conf_icons[kind], f"{kind} のアイコン {n} を menuconf.tab も使っている")
+        for n in sorted(allowed):
+            self.assertGreaterEqual(n, lint_config.TOOL_ID_LIMITS["dialog_tool"])
+            self.assertIn(n, used, f"dialog {n} が menuconf.tab で使われていない")
+            rows = [ln for ln in text if ln.startswith("toolbar[11][") and ln.endswith("=dialog_tool[%d]" % n)]
+            self.assertEqual(len(rows), 1, f"toolbar[11] に dialog_tool[{n}] が 1 つ無い")
 
     def test_every_used_icon_has_a_picture(self):
         """使っているアイコンがすべて、番号でなく専用の絵を持つ（#66）。"""

@@ -1052,7 +1052,7 @@ ICONS = {
     ("dialog", 33): g_vehicles,
     ("dialog", 34): g_script,
     ("dialog", 35): g_edit_bush,
-    # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。menuconf.tab に入れず、絵だけ描く（draw_gui.OTRP_ONLY_ICONS。#611）
+    # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。37〜40 だけ menuconf.tab の一覧の段に入れた（docs/config.md の「ツールの番号」。#611・#626）
     ("dialog", 37): g_edit_way,
     ("dialog", 38): g_edit_wayobj,
     ("dialog", 39): g_edit_halt,

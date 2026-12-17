@@ -14,8 +14,8 @@
     misc    RibiArrow / PowerSource / PowerDest / Construction / Sidewalk / TunnelTexture
 
 アイコンの番号は config/menuconf.tab が使う番号。menuconf.tab を読んで、使われる番号だけ描く。
-ただし OTRP 専用の番号（OTRP_ONLY_ICONS。dialog 37〜40）は menuconf.tab に無いので、このファイルの一覧から描く。
-番号を足す・変えたら、menuconf.tab の物は流し直すだけ、OTRP 専用の物は OTRP_ONLY_ICONS を直す（tools/test_gui.py が、番号の範囲と menuconf.tab に無いことを検査する）。
+OTRP の一覧の窓（dialog 37〜40。#611・#626）も menuconf.tab の一覧の段が使うので、ほかの番号と同じに読んで描く。
+番号を足す・変えたら、流し直すだけ。
 アイコンの表示の大きさは menuconf.tab の icon_height で決まる（幅も同じ値になり、icon_width は読まれない）。
 本体が絵をその大きさへ縮める（小さい絵は最大 2 倍に拡大する）ので、元の絵（128px）とは別に決められる。
 """
@@ -109,13 +109,8 @@ def image_lines(sheet, images, unzoom):
 
 # ---------------------------------------------------------------- menuconf.tab から使う番号を読む
 
-# OTRP 専用の番号（本家 125.0.1 では別の道具なので menuconf.tab に入れない。docs/config.md の「ツールの番号」）の絵。
-# 道具の窓は gui.open_dialog_tool(番号) などで開き、絵は menu_dialog の同じ番号に入る（#611）。
-OTRP_ONLY_ICONS = {"dialog": {37, 38, 39, 40}}
-
-
-def used_icons(otrp_only=True):
-    """menuconf.tab で使われるアイコンの番号を、種類ごとに返す。otrp_only=True なら OTRP 専用の番号（OTRP_ONLY_ICONS）も足す。"""
+def used_icons():
+    """menuconf.tab で使われるアイコンの番号を、種類ごとに返す。"""
     path = os.path.join(ROOT, "config", "menuconf.tab")
     used = {k: set() for k in TYPE_STYLE}
     defaults = {}
@@ -142,9 +137,6 @@ def used_icons(otrp_only=True):
                 used["bar"].add(int(icon))
             elif kind and defaults.get((kind, int(m.group(2)))) is not None:
                 used[kind].add(defaults[(kind, int(m.group(2)))])
-    if otrp_only:
-        for kind, nums in OTRP_ONLY_ICONS.items():
-            used[kind] |= nums
     return used
 
 

@@ -11,7 +11,8 @@
 # 絵の無い番号を書くと、ツールバーの行では本体が起動のログに警告を出して 0 番にし、道具の行では警告だけで絵が空になる。
 # アイコンの大きさは icon_height（0〜64）だけが効く（icon_width は menuconf.tab では読まれない）。
 # 道具の番号は本体のもので、飛ばした番号は今は使わない道具。
-# 本家 125.0.1 と OTRP で番号が違う道具は入れない（general_tool は 48 以降、simple_tool・dialog_tool は 36 以降。docs/config.md の「ツールの番号」）。
+# 本家 125.0.1 と OTRP で番号が違う道具は入れない（general_tool は 48 以降、simple_tool は 36 以降、dialog_tool は 36 と 41 以降。docs/config.md の「ツールの番号」）。
+# 例外: dialog_tool[37]〜[40]（OTRP の一覧の窓。本家 125.0.1 では 37 ランキング・38 道の建設窓・39〜40 は無視される）だけ、ユーザーの決定（#626）で一覧の段に入れた。
 
 icon_height = 48
 
@@ -97,6 +98,10 @@ dialog_tool[32] = 32,
 dialog_tool[33] = 33,
 dialog_tool[34] = 34,
 dialog_tool[35] = 35,
+dialog_tool[37] = 37,
+dialog_tool[38] = 38,
+dialog_tool[39] = 39,
+dialog_tool[40] = 40,
 
 # ---- 上のツールバー ----
 toolbar[0][0]=toolbar[1],29,,Einstellungen aendern,settingtools.txt
@@ -288,3 +293,7 @@ toolbar[11][7]=dialog_tool[18]
 toolbar[11][8]=dialog_tool[19]
 toolbar[11][9]=dialog_tool[25]
 toolbar[11][10]=dialog_tool[6]
+toolbar[11][11]=dialog_tool[37]
+toolbar[11][12]=dialog_tool[38]
+toolbar[11][13]=dialog_tool[39]
+toolbar[11][14]=dialog_tool[40]
