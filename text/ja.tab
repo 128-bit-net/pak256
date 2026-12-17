@@ -23,6 +23,10 @@ pak256_taxiway_shoulder_nw
 誘導路の路肩（北側・西側）
 pak256_taxiway_shoulder_se
 誘導路の路肩（南側・東側）
+pak256_taxiway_shoulder_outer_nw
+誘導路の曲がりの外側の路肩の端（北側・西側）
+pak256_taxiway_shoulder_outer_se
+誘導路の曲がりの外側の路肩の端（南側・東側）
 pak256_runway_overrun
 滑走路の端の飾り（過走帯）
 pak256_approach_lights

@@ -18,6 +18,8 @@
 | `pak256_taxiway_large` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 大型の誘導路 / Large Taxiway | 30000 | 500 | 25 | 20 | 1900 |
 | `pak256_taxiway_shoulder_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（北側・西側） / Taxiway Shoulder (north or west side) | 10000 | 150 | 10 | 20 | 1900 |
 | `pak256_taxiway_shoulder_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（南側・東側） / Taxiway Shoulder (south or east side) | 10000 | 150 | 10 | 20 | 1900 |
+| `pak256_taxiway_shoulder_outer_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の曲がりの外側の路肩の端（北側・西側） / Taxiway Shoulder End at Bend, outside (north or west side) | 10000 | 150 | 9 | 20 | 1900 |
+| `pak256_taxiway_shoulder_outer_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の曲がりの外側の路肩の端（南側・東側） / Taxiway Shoulder End at Bend, outside (south or east side) | 10000 | 150 | 9 | 20 | 1900 |
 | `pak256_runway_overrun` | `building` | `type: extension`・3×4 升・`level` 1 | 滑走路の端の飾り（過走帯） / Runway End (overrun) | — | — | — | — | 1900 |
 | `pak256_approach_lights` | `building` | `type: extension`・1×4 升・`level` 1 | 進入灯 / Approach Lights | — | — | — | — | 1900 |
 | `pak256_apron` | `way` | `waytype: air`・`system_type: 0`（エプロン） | エプロン / Apron | 8000 | 100 | 15 | 20 | 1900 |
@@ -52,9 +54,10 @@
 大型機のための、3 升の幅の滑走路と誘導路（[#523](https://github.com/128-bit-net/pak256/issues/523)。ゲームの確かめは [記録](records/2026-12-12_large-airport-ways.md)）。決めたことは issue の判断 360〜365（端の飾りは付属の建物にする・路肩の端は直角に切る・舗装は同じ色・分かれ目に段を出さない）。
 
 - 滑走路は舗装の幅 45m、路肩を含めて 60m。誘導路は舗装の幅 44m。どちらも中央の升（飛行機が走る道）と、両脇の路肩の升（絵のための別の道）の 3 升で作る。
+- 誘導路の曲がりの外側（[#613](https://github.com/128-bit-net/pak256/issues/613)）: 曲がりの升（大型の誘導路の曲がりの 2 向きの絵）は、外側の弧を、内側の角から半径 1 升 + 路肩の幅（8.8m）まで舗装する。その外側の脇の 2 升は、路肩の端の物（`pak256_taxiway_shoulder_outer_nw`・`_se`）が、同じ弧で路肩の帯をつなぐ。つながる向きが 1 つの升の絵が弧で、ほかの向きはふつうの路肩と同じ。曲がりの外側に路肩を敷かないとき（AI が作る空港など）は、曲がりの升の外側に路肩の色の縁だけが付く。手本の調べは [記録](records/2026-12-17_large-airport-parts.md)。
 - 路肩は、舗装を寄せる辺が物ごとに決まっている。滑走路の路肩は 4 物（東西の滑走路の北側・南側、南北の滑走路の西側・東側）、誘導路の路肩は 2 物（北側か西側・南側か東側）。向きに合わない所に敷くと絵が合わない。
 - 滑走路の端の升には、横断帯と末端の線と番号を描く。番号は着く向き（西の端 09・東の端 27・北の端 18・南の端 36）で、1 つの物で東西・南北の両方に使える。
-- `topspeed` は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 の順にしてある。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（ctrl を押さないとき。`bauer/wegbauer.cc` の `build_track`）。下の組み方はこの順に頼る。
+- `topspeed` は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 > 曲がりの外側の路肩の端（9。路肩の端の升へ引くとき、路肩の升が残るように）の順にしてある。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（ctrl を押さないとき。`bauer/wegbauer.cc` の `build_track`）。下の組み方はこの順に頼る。
 - 大型の誘導路の `topspeed` は 25 で、今の誘導路（30）より少し遅い。旅客の AI は空港の誘導路を「`topspeed` が 25 以下で 25 に一番近い `system_type: 0` の飛行機の道」で選ぶ（`player/ai_passenger.cc`・`bauer/wegbauer.cc` の `weg_search`）。30 のままだと路肩（20）が選ばれ、AI の空港が路肩の絵の道になるので、25 にした（判断 368）。AI の空港は、路肩の無い 1 升幅の大型の誘導路になる。
 - 滑走路の端の飾りは付属の建物（`type: extension`）で、置く向き 4 通り（0 = 滑走路が南・1 = 東・2 = 北・3 = 西）。過走帯（約 60m）・赤の末端の灯・進入灯の始めの 3×4 升と、その先に続けて並べる進入灯の 1×4 升の 2 物。進入灯は柱の上に灯を並べた絵。
 - 置き場は `objects/airport/` の `runway_large`・`runway_shoulder`・`taxiway_large`・`taxiway_shoulder`・`runway_end`。`draw_airport_large.py`（MIT）が書き出す（`python -X utf8 objects/airport/draw_airport_large.py`）。検査は `tools/test_air_large.py`。
@@ -64,8 +67,9 @@
 1. 大型の滑走路を引く。両脇に滑走路の路肩を引く。誘導路が出ていく升は空けて、路肩を区切って引く。
 2. 大型の誘導路を、滑走路から外へ引く（滑走路の升から引き始めてよい。滑走路は残り、脇につながる）。
 3. 誘導路の路肩を、滑走路の路肩の区切りの端の升から外へ引く。その升は滑走路の路肩のまま残り、内の隅の絵になる。
-4. 誘導路どうしの内の隅も同じく、片方の路肩の端の升から、もう片方の路肩を引く。曲がりの外側には路肩を敷かない（路肩は升の辺で直角に切れる）。
-5. 路肩を誘導路の升の上に通さない。通すと誘導路の升に横の向きが足され、路肩と誘導路がつながる。
+4. 誘導路どうしの内の隅も同じく、片方の路肩の端の升から、もう片方の路肩を引く。
+5. 誘導路の曲がりの外側は、曲がりの升の外側が路肩の幅だけ弧に広がる。曲がりの升の両隣（曲がりの升の外側の脇）の 2 升に、**曲がりの外側の路肩の端**を 1 升ずつ引く。引くのは、曲がりへ向かう路肩の端の升から曲がりの升の側へ 1 升で、弧の端が路肩につながる。物は、中央の升に対する脇の側で選ぶ（北側か西側の路肩の続きなら `_outer_nw`、南側か東側なら `_outer_se`）。
+6. 路肩を誘導路の升の上に通さない。通すと誘導路の升に横の向きが足され、路肩と誘導路がつながる。
 
 滑走路の端の飾りの置き方:
 
