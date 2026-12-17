@@ -48,8 +48,20 @@ class LintConfigTest(unittest.TestCase):
                 self.assertEqual(lint_config.TOOL_ID_LIMITS[kind], limit)
                 ok = lint_config.check_menuconf([(1, f"{kind}[{limit - 1}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertEqual([e for e in ok if "番号が違う" in e], [])
+                # 上限の番号そのもの（dialog_tool は 36）は失敗する。許す番号（dialog_tool 37〜40。#626）は下の別のテスト
                 ng = lint_config.check_menuconf([(1, f"{kind}[{limit}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertTrue(any("番号が違う" in e for e in ng), ng)
+
+    def test_dialog_tool_allowed_numbers(self):
+        # 一覧の窓の 37〜40 だけ通り、41 は失敗する（#626）
+        for n in range(37, 41):
+            ok = lint_config.check_menuconf([(1, f"dialog_tool[{n}] = 1,"), (2, "toolbar[0][0]=dialog_tool[%d]" % n)])
+            self.assertEqual([e for e in ok if "番号が違う" in e], [], (n, ok))
+        ng = lint_config.check_menuconf([(1, "dialog_tool[41] = 1,"), (2, "toolbar[0][0]=dialog_tool[41]")])
+        self.assertTrue(any("番号が違う" in e for e in ng), ng)
+        # ツールバーの行だけ（定義なし）でも失敗する
+        ng = lint_config.check_menuconf([(1, "toolbar[0][0]=dialog_tool[41],5")])
+        self.assertTrue(any("番号が違う" in e for e in ng), ng)
 
     def test_mismatched_tool_id_in_toolbar(self):
         self.edit("menuconf.tab", lambda t: t.replace("toolbar[0][2]=general_tool[0]", "toolbar[0][2]=general_tool[48],1"))
