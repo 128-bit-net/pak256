@@ -43,6 +43,23 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA-256 `ed296001d3049fb0…`）、`flat
 - 温帯では、案 b（暗く）が 4 本のレールを一番はっきり分ける（狭軌が暗く、標準軌が中間の灰色）。案 a・c・e は、太さの差が 1px 以下で b との差が小さい。案 d はまくらぎの白い端が消え、4 本は読みやすいが、狭軌だけのときの見た目が素っ気なくなる。
 - 採用: 案 b（`infra/narrow/pak256_narrow_rail/way.json` の `weathering.rail` を 0.5 → 0.15）。軌間・`dims.json` は変えていない。
 
+## 軌間を狭める案（案 b の後。2026-12-18）
+
+ユーザーの決定: 狭軌の軌間（レールの中心の間）を 0.88m から狭め、標準軌のレールとのすき間を広げる。0.76m（実物の 762mm）と 0.60m（600mm）を両方描いて比べた（案 b の暗いレールは残す）。この PR の道の絵は 0.88m・案 b のまま。規格（`docs/standards.md`・`site/spec/rail.md`・#360）の軌間は、値が選ばれるまで直さない。
+
+| 軌間 | `rail.in`・`rail.out` | `rail.stop_post_u` | 車止め（標準軌の値 × 軌間÷1.5） | 標準軌のレールとのすき間 |
+|---|---|---|---|---|
+| 0.88（現状） | 0.39・0.49 | 0.44 | ×0.587 | 0.21m（約 1px） |
+| 0.76 | 0.33・0.43 | 0.38 | ×0.507（beam_w 1.064・leg_u0 0.497・leg_u1 0.253・head_w 0.643・plate_w 0.365） | 0.27m（約 1.3px） |
+| 0.60 | 0.25・0.35 | 0.30 | ×0.400（beam_w 0.84・leg_u0 0.392・leg_u1 0.2・head_w 0.508・plate_w 0.288） | 0.35m（約 1.7px） |
+
+レールの幅（0.10m）、まくらぎ・道床の幅は 3 つとも同じ。試しの絵は `infra/` の外に置き、コミットしない。左から 0.88・0.76・0.60 で並べ、パネルごとに軌間を焼き込んだ（最近傍 6 倍）。
+
+- 4 線: [温帯・直線](2026-12-18_narrowgauge-stage1-screens/gauge_t_lines_stack.png)・[曲がり](2026-12-18_narrowgauge-stage1-screens/gauge_t_curve_stack.png)・[T 字](2026-12-18_narrowgauge-stage1-screens/gauge_t_t_stack.png)・[十字](2026-12-18_narrowgauge-stage1-screens/gauge_t_cross_stack.png)・[斜め](2026-12-18_narrowgauge-stage1-screens/gauge_t_diag_stack.png)、[雪・直線](2026-12-18_narrowgauge-stage1-screens/gauge_s_lines_stack.png)・[曲がり](2026-12-18_narrowgauge-stage1-screens/gauge_s_curve_stack.png)・[十字](2026-12-18_narrowgauge-stage1-screens/gauge_s_cross_stack.png)。
+- 狭軌だけ: [直線](2026-12-18_narrowgauge-stage1-screens/gauge_t_lines_plain.png)・[T 字](2026-12-18_narrowgauge-stage1-screens/gauge_t_t_plain.png)・[車止め](2026-12-18_narrowgauge-stage1-screens/gauge_t_endE_plain.png)。
+- 見え方（温帯）: 0.88 は 4 本が読めるが対が近い。斜めの線（直線・十字の斜め）は 0.76・0.60 とも 4 本に読める。縦の線（曲がりの縦・縦の直線・T 字の縦）では、0.76 は狭軌の暗い 2 本がまくらぎの白い端に埋もれて細く、4 本には読みにくい。0.60 は狭軌の暗い対が中央に寄り、外側に標準軌のうすい線が離れて、4 本に読める。雪は 3 つとも「狭軌の暗い対」と「標準軌のうすい対」の 2 組に分かれて見え、軌間を狭めるほど組の間が開く。
+- 狭軌だけ: 0.88 で見えていたレールの間・外側の茶色の帯（まくらぎ・汚れ）は、0.76・0.60 では見えず、白いまくらぎの端と暗い 2 本の線になる。道床・まくらぎは標準軌と同じ幅のままなので、狭軌のレールだけが内側に寄って見える。0.60 は 2 本が近く、縦の線で 1 本の太い線に見えかける所がある。車止めは軌間に合わせて縮めた形で、3 つとも崩れない。
+
 ## 確かめていないこと
 
 - 橋・高架・トンネルの上（段 2）、車両が走ること（段 5）、`tools/redraw_check.py --infra` は CI で確かめる。
