@@ -269,6 +269,7 @@ python -X utf8 tools/build.py
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **AMI の口を使う所**（差し替えではない。`profile` のキーは物ごとに `way.json` に書く。書き忘れは `test_ami_way.py` が止める）:
   - 斜めの線路の幅: `track`・`elevated`・`bridge`・`tram`・`tram_catenary`・`catenary` の `profile` の `diag_widths`（軌間・道床とも直線の 1/√2）。
+  - レールだけの線路: `track` の `profile` の `rail_only`（`true`）。道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする。別の軌間の道の上に重ねて見る試しに使う（コミットしない）。[#633](https://github.com/128-bit-net/pak256/issues/633)
   - 高架のモノレールの門型の柱: `monorail_elevated` の `profile` の `mono_gate`。門は、桁が出入りする辺ごとに 1 つ置く（`ami_way_blender.mono_gate_edges`。[#424](https://github.com/128-bit-net/pak256/issues/424)）。
   - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。橋の dat の手前の絵は `ami_way_hooks.bridge_front` が、シートの手前の段（`front_row=4`、奥の行の 4 行下）に向ける。道路の高架・橋の床の縁石と歩道は way.json の `deck_curb`（`ami_way_blender.deck_curb`）。
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。

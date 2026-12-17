@@ -48,7 +48,17 @@ def track_profile(name, base_name=None, **extra):
     if base not in R.TRACK_PROFILES:
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base}")
     profile = dict(R.TRACK_PROFILES[base], sheet=name, datums=lowered(), ex_switches=False)
-    profile.update(extra, **SPEC.get("profile", {}))
+    options = dict(SPEC.get("profile", {}))
+    rail_only = options.pop("rail_only", False)
+    profile.update(extra, **options)
+    if rail_only:  # 道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする（下の別の軌間の道に重ねる試し。#633）
+        gone = ("ballast", "sleeper", "sleeper_rust", "oil", "rust0", "rust1")
+        replace = dict(profile.get("replace") or {})
+        for part in gone:
+            replace[part] = dataclasses.replace(replace.get(part) or next(p for p in R.TRACK_PARTS + R.TRACK_EXTRAS if p.name == part),
+                                                shape=lambda path, k: None)
+        profile["replace"] = replace
+        profile["parts"] = tuple(p for p in profile.get("parts", ()) if p.name != "ballast_fill")
     if SPEC.get("weathering"):
         profile["skin"] = dict(profile.get("skin") or {}, **track_weathering(SPEC["weathering"]))
     R.TRACK_PROFILES[name] = profile
@@ -394,7 +404,17 @@ def road_profile(name, **extra):
     if base not in R.ROAD_PROFILES:
         raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
     profile = dict(R.ROAD_PROFILES[base], sheet=name, prefix=name + "_")
-    profile.update(extra, **SPEC.get("profile", {}))
+    options = dict(SPEC.get("profile", {}))
+    rail_only = options.pop("rail_only", False)
+    profile.update(extra, **options)
+    if rail_only:  # 道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする（下の別の軌間の道に重ねる試し。#633）
+        gone = ("ballast", "sleeper", "sleeper_rust", "oil", "rust0", "rust1")
+        replace = dict(profile.get("replace") or {})
+        for part in gone:
+            replace[part] = dataclasses.replace(replace.get(part) or next(p for p in R.TRACK_PARTS + R.TRACK_EXTRAS if p.name == part),
+                                                shape=lambda path, k: None)
+        profile["replace"] = replace
+        profile["parts"] = tuple(p for p in profile.get("parts", ()) if p.name != "ballast_fill")
     if SPEC.get("weathering"):
         profile["skin"] = road_weathering(profile.get("skin") or {}, SPEC["weathering"])
     R.ROAD_PROFILES[name] = profile
