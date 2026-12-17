@@ -136,6 +136,24 @@ class LargeWayTest(unittest.TestCase):
                 taxi = lambda u, v: large.way_colour(tx, out | large.OPP[out], u, v)
                 self.assertEqual(edge(corner, out), edge(taxi, large.OPP[out]), (key, r, tx))
 
+    def test_outer_bend_pieces_join_without_a_step(self):
+        """曲がりの外側の路肩の端（#613）は、曲がりの升とも、つながる側の真っすぐの路肩とも、辺の色の並びがそろう。"""
+        for a, b in ((N, E), (N, W), (S, E), (S, W), (E, N), (E, S), (W, N), (W, S)):
+            bend = lambda u, v, r=a | b: large.way_colour("taxiway_large", r, u, v)
+            side = large.OPP[b]  # 曲がりの升の、外側の路肩の端の升がある側
+            ns = a in (N, S)
+            kind = "back" if side in (W, N) else "front"
+            key = {"back": "taxiway_shoulder_outer_nw", "front": "taxiway_shoulder_outer_se"}[kind]
+            piece = lambda u, v, key=key, a=a: large.way_colour(key, a, u, v)
+            # 辺のすぐ内側の点が 0.0005 升ずれるので、弧が辺に触れる所（升の端 1〜2 画素）だけは数点ずれる
+            gap = sum(x != y for x, y in zip(edge(piece, b), edge(bend, side)))
+            self.assertLessEqual(gap, 8, (a, b, "曲がりの升"))
+            run_key = {"back": "taxiway_shoulder_nw", "front": "taxiway_shoulder_se"}[kind]
+            run = lambda u, v, k=run_key, a=a: large.way_colour(k, a | large.OPP[a], u, v)
+            self.assertEqual(edge(piece, a), edge(run, large.OPP[a]), (a, b, "真っすぐの路肩"))
+            self.assertIn(large.SHOULDER, edge(piece, a), (a, b))
+            self.assertEqual(ns, a in (N, S))
+
     def test_runway_numbers(self):
         """端の升は 4 通りとも番号が違う（同じ物で東西・南北の両方の端に使える）。"""
         cells = set()

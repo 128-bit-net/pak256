@@ -23,6 +23,10 @@ pak256_taxiway_shoulder_nw
 Taxiway Shoulder (north or west side)
 pak256_taxiway_shoulder_se
 Taxiway Shoulder (south or east side)
+pak256_taxiway_shoulder_outer_nw
+Taxiway Shoulder End at Bend, outside (north or west side)
+pak256_taxiway_shoulder_outer_se
+Taxiway Shoulder End at Bend, outside (south or east side)
 pak256_runway_overrun
 Runway End (overrun)
 pak256_approach_lights

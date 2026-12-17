@@ -111,6 +111,16 @@ WAYS = {
         dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
         note="誘導路の路肩（東西の誘導路の南側・南北の誘導路の東側）。絵のための道で、飛行機の道とはつながない",
     ),
+    "taxiway_shoulder_outer_nw": dict(
+        name="pak256_taxiway_shoulder_outer_nw", kind="txout", axis=None, side="back",
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1900},
+        note="誘導路の曲がりの外側の路肩の端（北側か西側の路肩の続き。#613）。曲がりの外側の弧に路肩をつなぐ。絵のための道で、飛行機の道とはつながない",
+    ),
+    "taxiway_shoulder_outer_se": dict(
+        name="pak256_taxiway_shoulder_outer_se", kind="txout", axis=None, side="front",
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1900},
+        note="誘導路の曲がりの外側の路肩の端（南側か東側の路肩の続き。#613）。曲がりの外側の弧に路肩をつなぐ。絵のための道で、飛行機の道とはつながない",
+    ),
     "apron": dict(
         name="pak256_apron", kind="apron", axis=None, side=None,
         dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 15, "max_weight": 20, "intro_year": 1900},
@@ -127,6 +137,7 @@ FOLDER = {
     "runway_shoulder_ew_n": "runway_shoulder", "runway_shoulder_ew_s": "runway_shoulder",
     "runway_shoulder_ns_w": "runway_shoulder", "runway_shoulder_ns_e": "runway_shoulder",
     "taxiway_shoulder_nw": "taxiway_shoulder", "taxiway_shoulder_se": "taxiway_shoulder",
+    "taxiway_shoulder_outer_nw": "taxiway_shoulder_outer", "taxiway_shoulder_outer_se": "taxiway_shoulder_outer",
     "runway_overrun": "runway_end", "approach_lights": "runway_end",
     "apron": "apron", "apron_line": "apron", "air_stop_large": "air_stop_large",
     "hangar_3x3": "hangar_3x3", "hangar_3x3_bay": "hangar_3x3",
@@ -204,6 +215,25 @@ def shoulder_colour(kind, side, axis, r, u, v):
             return WHITE  # 縁の線
         return ASPHALT
     return SHOULDER
+
+
+def outer_colour(side, r, u, v):
+    """誘導路の曲がりの外側の路肩の端（#613）。1 向きにつながる升で、つながる向きの先に曲がりの升がある。
+    曲がりの内側の角を中心に、半径 1 升 + 路肩の幅の弧で、路肩の帯（中央の升の側の辺から TX_W）をつなぐ。
+    つながる向きが 1 つでない升は、ふつうの誘導路の路肩と同じ。"""
+    a_ = arms(r)
+    if len(a_) != 1:
+        return shoulder_colour("txsh", side, None, r, u, v)
+    a = a_[0]
+    axis_ns = a in (N, S)
+    inner = inner_side(side, axis_ns)  # 中央の升の側の辺
+    if axis_ns:
+        cu, cv = (2.0 if inner == E else -1.0), (0.0 if a == N else 1.0)
+    else:
+        cu, cv = (1.0 if a == E else 0.0), (2.0 if inner == S else -1.0)
+    if dist_from(inner, u, v) < TX_W and math.hypot(u - cu, v - cv) <= 1.0 + TX_W:
+        return SHOULDER
+    return None
 
 
 # ---- 滑走路の番号 ----
@@ -292,8 +322,10 @@ def taxiway_colour(r, u, v):
         cu = 1.0 if r & E else 0.0
         cv = 0.0 if r & N else 1.0
         rho = math.hypot(u - cu, v - cv)
-        if rho > 1.0:
+        if rho > 1.0 + TX_W:
             return None  # 外の角を丸める
+        if rho > 1.0:
+            return SHOULDER  # 外側の路肩の幅だけ、弧を広げる（#613。路肩の端の升とつながる）
         return YELLOW if abs(rho - 0.5) < LINE else ASPHALT
     if r == N | S:
         return YELLOW if abs(u - 0.5) < LINE else ASPHALT
@@ -317,6 +349,8 @@ def way_colour(key, r, u, v):
         return runway_colour(r, u, v)
     if o["kind"] == "taxiway":
         return taxiway_colour(r, u, v)
+    if o["kind"] == "txout":
+        return outer_colour(o["side"], r, u, v)
     return shoulder_colour(o["kind"], o["side"], o["axis"], r, u, v)
 
 
