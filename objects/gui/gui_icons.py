@@ -928,6 +928,54 @@ def g_newgame(c):
            YEL, outline=ORG, w=2)
 
 
+def _track(c, x, y, k):
+    """上から見た線路 1 本（道床・まくらぎ・レール）。"""
+    c.xf(x, y, k)
+    c.poly([(46, 10), (82, 10), (82, 118), (46, 118)], (110, 104, 98), outline=W, w=3)
+    for yy in range(18, 116, 16):
+        c.poly([(40, yy), (88, yy), (88, yy + 6), (40, yy + 6)], BRN)
+    c.line([(54, 8), (54, 120)], 6, GRY)
+    c.line([(74, 8), (74, 120)], 6, GRY)
+    c.xf()
+
+
+def g_edit_way(c):
+    """way の方位画像の一覧の窓（OTRP 専用の dialog 37）。線路に直しの印。"""
+    _track(c, 52, 58, 0.8)
+    badge(c, "edit")
+
+
+def g_edit_wayobj(c):
+    """wayobj の一覧の窓（dialog 38）。架線柱に直しの印。"""
+    c.xf(56, 60, 0.85)
+    c.line([(40, 112), (40, 20)], 10)
+    c.line([(40, 32), (100, 32)], 8)
+    c.line([(24, 54), (104, 54)], 5, GRY)
+    c.xf()
+    badge(c, "edit")
+
+
+def g_edit_halt(c):
+    """駅の一覧の窓（dialog 39）。停留所の標識に直しの印（14 の停留所の一覧と見分けるのは印）。"""
+    c.xf(56, 60, 0.85)
+    c.line([(46, 112), (46, 14)], 10)
+    c.rect(46, 14, 112, 66, YEL, r=6, outline=DRK, w=3)
+    c.text((79, 41), "H", 40, DRK)
+    c.xf()
+    badge(c, "edit")
+
+
+def g_edit_roadsign(c):
+    """標識の一覧の窓（dialog 40）。信号機に直しの印。"""
+    c.xf(56, 60, 0.85)
+    c.line([(46, 114), (46, 40)], 10)
+    c.rect(24, 8, 72, 64, DRK, r=8, outline=W, w=3)
+    c.ell(32, 14, 64, 34, (90, 50, 50))
+    c.ell(32, 38, 64, 58, GRN)
+    c.xf()
+    badge(c, "edit")
+
+
 ICONS = {
     # 一般の道具（本体の GENERAL_TOOL の番号）
     ("general", 0): g_query,
@@ -996,6 +1044,11 @@ ICONS = {
     ("dialog", 33): g_vehicles,
     ("dialog", 34): g_script,
     ("dialog", 35): g_edit_bush,
+    # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。menuconf.tab に入れず、絵だけ描く（draw_gui.OTRP_ONLY_ICONS。#611）
+    ("dialog", 37): g_edit_way,
+    ("dialog", 38): g_edit_wayobj,
+    ("dialog", 39): g_edit_halt,
+    ("dialog", 40): g_edit_roadsign,
     # ツールバーの行で指定する番号（BarTools）
     ("bar", 0): g_slope_tool,
     ("bar", 1): g_rail_tool,
