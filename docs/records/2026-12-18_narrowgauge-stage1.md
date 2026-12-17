@@ -22,8 +22,26 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`、SHA-256 `ed296001d3049fb0…`）、`flat
 ## 見て分かったこと
 
 - 狭軌のレールは標準軌より明らかに狭く、見分けられる。道床・まくらぎの形・T 字・十字・斜めの継ぎ目の形は標準軌と同じ（同じ base なので、AMI の絵の癖もそのまま。T 字・十字の三角の形など）。
-- **4 線軌条は、等倍では 2 本ずつの対が 1px ほどで接して見える**（段取りの「確かめていないこと」1）。直線・斜めでは 4 本と読めるが、曲がり・T 字・十字では密で線が重なる所がある。ユーザーに見てもらう。
+- **4 線軌条は、等倍では 2 本ずつの対が 1px ほどで接して見える（案 b で狭軌のレールを暗くして対比を付けた。下の節）**（段取りの「確かめていないこと」1）。直線・斜めでは 4 本と読めるが、曲がり・T 字・十字では密で線が重なる所がある。ユーザーに見てもらう。
 - 狭軌だけの T 字・十字の内側の四角や交差する線は、標準軌の同じ形にもある（[std_vs_narrow_tx.png](2026-12-18_narrowgauge-stage1-screens/std_vs_narrow_tx.png)）。AMI の分岐の絵の作りで、狭軌の欠点ではない。重ねた絵の T 字の細い縦線はレールそのもの（分岐の線）で、枠や欠けではない。
+
+## 4 本のレールの見え方を直す案（差し戻し後。2026-12-18）
+
+ユーザーの答え: 軌間 0.88m は変えず、絵だけで試す。狭軌の側だけを変え、標準軌（`pak256_rail`）と試しの標準軌のレールは変えない。5 案を `way.json` だけで描き（道具は変えない）、温帯・雪の直線・曲がり・T 字・十字・斜めを撮って比べた（最近傍 6 倍。パネルごとに案の名前を焼き込んだ）。
+
+| 案 | 変えた物 |
+|---|---|
+| 現状 | レール 0.39〜0.49、レール側面の明るさ 0.5 |
+| a | レールを細く（0.41〜0.47） |
+| b | レールを暗く（側面の明るさ 0.15） |
+| c | レールを太く（0.37〜0.51）＋暗く |
+| d | まくらぎを暗く（0.4） |
+| e | 細く＋暗く |
+
+- 比べ: [t_lines_stack](2026-12-18_narrowgauge-stage1-screens/rail_variants_t_lines_stack.png)・[t_curve_stack](2026-12-18_narrowgauge-stage1-screens/rail_variants_t_curve_stack.png)・[t_cross_stack](2026-12-18_narrowgauge-stage1-screens/rail_variants_t_cross_stack.png)・[s_lines_stack](2026-12-18_narrowgauge-stage1-screens/rail_variants_s_lines_stack.png)・[s_cross_stack](2026-12-18_narrowgauge-stage1-screens/rail_variants_s_cross_stack.png)・[t_t_plain（狭軌だけ）](2026-12-18_narrowgauge-stage1-screens/rail_variants_t_t_plain.png)。
+- 雪は、レールの色が雪用の材質で決まり、`weathering` の色は効かない。雪の 4 本は、どの案でも同じ見え方（内側の暗い 2 本と外側のうすい 2 本）で、間隔（約 2〜3px）が決める。
+- 温帯では、案 b（暗く）が 4 本のレールを一番はっきり分ける（狭軌が暗く、標準軌が中間の灰色）。案 a・c・e は、太さの差が 1px 以下で b との差が小さい。案 d はまくらぎの白い端が消え、4 本は読みやすいが、狭軌だけのときの見た目が素っ気なくなる。
+- 採用: 案 b（`infra/narrow/pak256_narrow_rail/way.json` の `weathering.rail` を 0.5 → 0.15）。軌間・`dims.json` は変えていない。
 
 ## 確かめていないこと
 

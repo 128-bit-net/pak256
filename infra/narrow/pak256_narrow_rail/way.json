@@ -11,7 +11,7 @@
     }
   },
   "weathering": {
-    "rail": 0.5,
+    "rail": 0.15,
     "ballast": 0.85
   },
   "dat": {
