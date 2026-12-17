@@ -12,11 +12,13 @@
 |---|---|---|
 | `way builder` など builder 4 語 | `simtool-dialogs.h` の窓のタイトル（同じ窓） | 足す |
 | `Way`・`Bridge`・`Tunnel` | `gui/unused_addons_frame.cc` の `gui_label_t`（未使用アドオン一覧の種類の列。自動で訳される） | 足す。道・橋梁・トンネルになり、同じ意味 |
-| `unknown` | `gui/convoi_detail_t.cc` の `translate("unknown")`（フェリー便の船の名前が不明のとき） | 足す。不明 |
-| `stop`・`extension`・`harbour`・`is_signal`・`Type` | `STRICMP`・スクリプトの名前・コメントの文字列。`translate` は通らない | 足す（影響なし） |
+| `unknown` | `gui/convoi_detail_t.cc` の `translate("unknown")`（フェリー便の船の名前が不明のとき）。ほかに `gui/depot_frame.cc`・`gui/vehiclelist_frame.cc` が `translate(vehicle_builder_t::engine_type_names[…])` で引く（配列の先頭が `"unknown"`。動力のある車両で engine_type が未設定のとき。リテラルの検索では拾えない間接の経路） | 足す。不明 |
+| `stop`・`extension`・`harbour`・`is_signal`・`Type` | `STRICMP`・スクリプトの名前・コメント（`Type` は `journey_time_info.cc` と `coding_styles.txt` のコメント）の文字列。`translate` は通らない | 足す（影響なし） |
 | ほか（`Road`・`Image`・`Icon`・`Level`・`Size` など） | 窓の外に無い | 足す |
 
 影響の大きい語（ほかの窓の表示が意図しない形で変わる語）は無かったので、ユーザーに聞かずに全部足した。`Level`・`Type` は、窓の内側の別の部品（並び替えの名前）でも同じ訳になる。
+
+- 信号・標識の訳（`Pre-signal`・`Priority signal`・`Longblock signal`・`Choose sign`・`End of choose area`）は、同じ窓の一覧に出る物の名前（`text/ja.tab`・`docs/signals.md`）に合わせた（先行信号・優先信号・長閉塞信号・選択信号・選択の終わりの標識）。#628 の記録の案の「予告信号」などから変えた。`Size` は本家の `Size (area)` に合わせてサイズ。
 
 ## 2. 足した場所と検査
 
@@ -44,7 +46,7 @@ addon_check の `sim-WinGDI64-OTRPv64.exe`（SHA-256 `ed296001d304…`）、`fla
 
 ## 確かめていないこと
 
-- 種類の絞り込みの一覧（コンボボックスを開いた状態）の長い訳（「長区間閉塞信号」など）。`gui.click` で開けなかった。
+- 種類の絞り込みの一覧（コンボボックスを開いた状態）の長い訳（「長閉塞信号」など）。`gui.click` で開けなかった。
 - way・halt の窓の説明文の中（`Max. axle load`・`Layouts` など）。way は説明文の画面を撮っていない。
 - 路面電車・船・空港など waytype を指定した窓。
 - 本家 125.0.1（一覧窓が無い。広い語の影響は 1 章のとおり OTRP の検索だけ）。

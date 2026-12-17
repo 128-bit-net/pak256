@@ -47,10 +47,10 @@ addon_check の `sim-WinGDI64-OTRPv64.exe`（SHA-256 `ed296001d304…`）、地�
 | for end / for many tiles / for diagonal / for slope | 終端用 / 複数タイル用 / 斜め用 / 坂用 | 既存なし |
 | is_signal / is_no_signal | 信号のみ / 信号以外 | 既存なし（キーが内部名のまま。表示は英語の内部名） |
 | Type | 種類 | `hlf_chk_type_filter` のタイプ |
-| Pre-signal / Priority signal / Longblock signal / Choose sign / End of choose area / One-way sign / Private road / No foreground / Traffic light / Plain sign | 予告信号 / 優先信号 / 長区間閉塞信号 / 選択標識 / 選択区間の終端 / 一方通行標識 / 私道 / 前景なし / 交通信号 / 通常の標識 | `Signal` 信号、`\nsingle way` 一方通行（残りは既存なし） |
+| Pre-signal / Priority signal / Longblock signal / Choose sign / End of choose area / One-way sign / Private road / No foreground / Traffic light / Plain sign | 先行信号 / 優先信号 / 長閉塞信号 / 選択信号 / 選択の終わりの標識 / 一方通行標識 / 私道 / 前景なし / 交通信号 / 通常の標識 | `Signal` 信号、`\nsingle way` 一方通行（残りは既存なし） |
 | Way / Elevated way / Bridge / Tunnel | 道 / 高架 / 橋梁 / トンネル | 同上 |
 | Max. axle load / Max. length / Max. height | 最大軸重 / 最大長 / 最大高さ | `Max. speed` 最高速度（既存）に合わせた |
-| Size / Layouts / Construction cost | 大きさ / 配置の数 / 建設費 | `Construction_Btn` 建設費 |
+| Size / Layouts / Construction cost | サイズ / 配置の数 / 建設費 | `Construction_Btn` 建設費 |
 | 4 layouts / more than 15 layouts / more than 47 layouts / more than 79 layouts | 4 通りの配置 / 16 通り以上の配置 / 48 通り以上の配置 / 80 通り以上の配置 | 既存なし |
 | Thumbnails（試しの訳には入れ忘れた） | サムネイル | 既存なし |
 

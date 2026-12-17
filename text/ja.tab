@@ -144,15 +144,15 @@ is_no_signal
 Type
 種類
 Pre-signal
-予告信号
+先行信号
 Priority signal
 優先信号
 Longblock signal
-長区間閉塞信号
+長閉塞信号
 Choose sign
-選択標識
+選択信号
 End of choose area
-選択区間の終端
+選択の終わりの標識
 One-way sign
 一方通行標識
 Private road
@@ -178,7 +178,7 @@ Max. length
 Max. height
 最大高さ
 Size
-大きさ
+サイズ
 Layouts
 配置の数
 Construction cost
