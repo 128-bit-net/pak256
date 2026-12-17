@@ -68,6 +68,7 @@ python -X utf8 tools/game.py --port 47880 --send "@capture_at 100,100,5 work/b.p
 - 高さは指定しない（本体は升の地面の高さへ飛ぶ。下の「画面の中心」）。
 - 出力の `中心=(x,y)` は、指定した升の地面の高さ 0 の中心が来る画面の座標（切り抜くときの目印）。高い升は、画面の位置がずれる。
 - 地図の外は失敗する。Python から呼ぶときは `g.capture_at(path, x, y, zoom=3)`。
+- **拡大の既定は 3（等倍）で、省くと 3 で撮る。** 毎回 3 に戻るので、別の拡大で何枚も撮るときは、撮るたびに `zoom` を渡す。#564 の作業者は「3 固定」と受け取ったが、今の道具は渡した拡大で撮る（2026-12-18、#590、OTRP v64。`g.capture_at(path, x, y, 3)`・`0`・`5` で、同じ升の画像が 3 枚とも違い、中心の画面の座標は (896, 576)・(768, 768)・(880, 520) と `jump_center` の式のとおりだった）。
 
 ## pak の場所を指定する（`--pak`、#170）
 
@@ -409,6 +410,14 @@ with Game(env, "flat_1024_left_3", 47900, drive="right") as g:
         else:
             time.sleep(0.3)
 ```
+
+## 飛行機を車庫へ戻す（予定表に車庫の升を入れる、#590）
+
+飛行機が車庫に入る所を撮る・車庫の機体を出して戻すときの、予定表の作り方（addon_check の OTRP v64、3×3 の格納庫の車庫、2026-12-18。測った結果は [記録](records/2026-12-17_hangar-tool-icon.md)）。
+
+1. **出すときは、予定表を駅だけにする**（例: 駅 A → 駅 B）。予定表に車庫の升を入れたまま `depot.start_convoy` を呼むと、`true` が返るが機体は出ない（状態 0 のまま）。
+2. **戻すときは、機体が出た後で、飛んでいる編成の予定表を「駅 → 車庫の升」に替える**（`convoy.change_schedule(player_x(0), schedule_x(wt_air, [schedule_entry_x(駅の座標, 0, 0), schedule_entry_x(車庫の座標, 0, 0)]))`）。車庫の升は、車庫（建物の `type: depot`）を置いた升の座標。速さ 16 で 8 秒のうちに、飛んでいた 2 機とも車庫の中に戻った（`depot.get_convoy_list().len()` が 0 → 2）。
+3. 状態は `convoy.get_state()` と `get_pos()`（車庫の中は状態 0・車庫の升の座標）。例: `docs/records/2026-12-17_hangar-tool-icon-screens/save_load.py`（空港の置き方・予定表・読み込み後の確かめまで通した）。
 
 ## 前と後を撮って並べる（`tools/shot_compare.py`、#603）
 

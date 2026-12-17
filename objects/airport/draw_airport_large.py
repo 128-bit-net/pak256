@@ -795,9 +795,44 @@ def bay_sheet():
         back, front = wide_tile(layout, *WIDE_MOUTH[layout])
         out.paste(back, (layout * CELL, 0))
         out.paste(front, (layout * CELL, CELL))
-    # 道具の絵は、組んだ形の口の升の所（車庫の絵だけだと、浮いた屋根に見える）
-    door = wide_whole(0).crop((128, 256, 128 + CELL, 256 + CELL))
-    out.paste(tool_art.tool_icon(door, da.ICON_BG), (0, CELL * 2))
+    out.paste(tool_art.tool_icon(bay_icon_art(), da.ICON_BG), (0, CELL * 2))
+    return out
+
+
+def bay_icon_art():
+    """車庫の道具の絵の元（#590）。正面から見た格納庫: かまぼこの屋根、開いた大きな扉、扉の中の飛行機の機首。
+    等角の絵を切り出すと、48px で屋根と壁の切れ端にしか見えない（組んだ形の口の升の所は 6×8px ほど）。
+    256 のセルの絵で、透明の所は CLEAR。縮めるのは tool_art.tool_icon。"""
+    img = Image.new("RGB", (CELL, CELL), CLEAR)
+    d = ImageDraw.Draw(img)
+    dark = (44, 50, 62)
+    # 地面（エプロン）
+    d.rectangle((6, 196, 250, 214), fill=SHOULDER)
+    # 建物: 壁の上に半円の屋根。屋根は壁より少し濃く、筋を入れる
+    d.rectangle((22, 100, 234, 196), fill=HANGAR_WALL)
+    d.pieslice((22, 36, 234, 164), 180, 360, fill=HANGAR_ROOF)
+    d.rectangle((22, 100, 234, 108), fill=HANGAR_ROOF)
+    for k in (-2, -1, 1, 2):
+        x = 128 + k * 30
+        top = 100 - round(math.sqrt(max(0.0, 106.0 ** 2 - (k * 30) ** 2)) * 64 / 106) + 14
+        d.line((x, top, x, 106), fill=HANGAR_RIB, width=2)
+    # 扉: 暗い開口（上は丸く）。縁に明るい枠
+    d.rectangle((62, 112, 194, 196), fill=HANGAR_RIB)
+    d.pieslice((62, 76, 194, 148), 180, 360, fill=HANGAR_RIB)
+    d.rectangle((68, 118, 188, 196), fill=dark)
+    d.pieslice((68, 82, 188, 154), 180, 360, fill=dark)
+    # 飛行機の機首（正面）: 胴体の丸、操縦席の窓、左右の翼、尾翼
+    d.rectangle((124, 124, 132, 150), fill=WHITE)            # 尾翼
+    d.rectangle((84, 160, 172, 170), fill=WHITE)             # 翼
+    d.ellipse((108, 138, 148, 188), fill=WHITE)              # 胴体
+    d.rectangle((115, 150, 141, 158), fill=(60, 96, 150))    # 操縦席の窓
+    # tool_icon の縮め（LANCZOS）は透明色と混ざった縁の画素を残す（屋根の縁に 1 画素だけ明るい点が出る）。
+    # 縮めの倍率が 1 になるよう、最近傍で先に 150px 幅へ縮めて渡す
+    part = img.crop(tool_art.mask(img).getbbox())
+    k = 150 / part.width
+    part = part.resize((150, max(1, round(part.height * k))), Image.NEAREST)
+    out = Image.new("RGB", (CELL, CELL), CLEAR)
+    out.paste(part, ((CELL - part.width) // 2, (CELL - part.height) // 2))
     return out
 
 
