@@ -125,6 +125,12 @@ class SignalTest(unittest.TestCase):
             self.assertEqual(str(d["cursor"]), f"{key}.1.1", f"{p}: cursor")
             self.assertTrue(has_art(cell(im, 1, 0)), f"{p}: 道具の絵が空")
             self.assertTrue(has_art(cell(im, 1, 1)), f"{p}: カーソルの絵が空")
+            # カーソルは、置く絵（面が見える n の向きの青）を 28px 下へ動かした物（本体の 16px 下げと合わせて 44px。#610）
+            from PIL import Image
+            art = straight_cell(im, min(1, states - 1), 0)
+            expected = Image.new("RGB", (256, 256), CLEAR)
+            expected.paste(art.crop((0, 0, 256, 256 - 28)), (0, 28))
+            self.assertEqual(cell(im, 1, 1).tobytes(), expected.tobytes(), f"{p}: カーソルが置く絵の 28px 下になっていない")
             # 道具の絵は、192px の四角を左上の角から隙間なく置く（駅と同じ。#71）
             px = cell(im, 1, 0).load()
             for y in range(192):
