@@ -1,6 +1,6 @@
 # 一覧窓（dialog_tool 37〜40）の英語の文言を、pak の text/ja.tab で日本語にできるかの調べ（#628）
 
-2026-12-17。[#628](https://github.com/128-bit-net/pak256/issues/628)。調べるだけ。`text/` は変えていない（試しの訳は `work/` の写しだけで、後で消した）。
+2026-12-17。[#628](https://github.com/128-bit-net/pak256/issues/628)。調べるだけ。`text/` は変えていない（試しの訳は `work/`（git 管理外）の写しだけ。コミットしない）。
 
 結論: **効く。** 窓の文言は英語の原文のまま `translator::translate()` に渡され、pak の `text/ja.tab` に「原文の行・訳の行」を足すと反映される。実機で確かめた（下の 2 章）。足す訳の一覧と、足す前に決める点は 3 章。
 
@@ -8,7 +8,7 @@
 
 ## 1. 本体のソースの読み（`128na/simutrans` の `OTRP-KUTAv6`）
 
-読んだのは `gh api repos/128na/simutrans/contents/<パス>?ref=OTRP-KUTAv6` の `gui/infra_edit.cc`・`way_edit.cc`・`halt_edit.cc`・`wayobj_edit.cc`・`roadsign_edit.cc`・`gui/components/gui_label.cc`・`gui_button.cc`・`dataobj/translator.cc`、`simutrans/text/ja.tab`・`en.tab`。
+読んだのは `gh api repos/128na/simutrans/contents/<パス>?ref=OTRP-KUTAv6` の `gui/infra_edit.cc`・`gui/extend_edit.cc`（4 つの窓の共通の基底。`Thumbnails`・並び替え名の `Level`・`Type` はここ）・`way_edit.cc`・`halt_edit.cc`・`wayobj_edit.cc`・`roadsign_edit.cc`・`gui/components/gui_label.cc`・`gui_button.cc`・`dataobj/translator.cc`、`simutrans/text/ja.tab`・`en.tab`。
 
 - **窓の文言は全部、原文の英語で引かれる。** 窓のタイトルは `translate(title_key)`（`"way builder"` など。`infra_edit_frame_t` の構築、`infra_edit.cc` 204 行）に waytype 名を付けた物。ラベルは `gui_label_t` が自動で `translate`（`gui_label.cc` 54 行）、チェックは `button_t::init` が `translate`（`gui_button.cc` 208 行。`b_no_translate` は posbutton だけ）、ツールチップ・窓の説明文は直に `translate()`。
 - **pak の `text/ja.tab` が効く。** `translator::load_files_from_folder` が pak の `text/` を読み（`translator.cc` 486 行。呼び出しは言語ファイルを読んだ後）、読み込みは `table->set( raw, translated )`（326 行）なので、同じ原文が OTRP の `ja.tab` にあっても pak 側が上書きする。条件は、2 行 1 組（原文・訳）で、原文と訳が同じ行は捨てられ、`%s` などの書式が原文と合うこと（`check_format_strings`）。
@@ -51,22 +51,22 @@ addon_check の `sim-WinGDI64-OTRPv64.exe`（SHA-256 `ed296001d304…`）、地�
 | Way / Elevated way / Bridge / Tunnel | 道 / 高架 / 橋梁 / トンネル | 同上 |
 | Max. axle load / Max. length / Max. height | 最大軸重 / 最大長 / 最大高さ | `Max. speed` 最高速度（既存）に合わせた |
 | Size / Layouts / Construction cost | 大きさ / 配置の数 / 建設費 | `Construction_Btn` 建設費 |
-| 4 layouts / more than 15 / 47 / 79 layouts | 4 通りの配置 / 16・48・80 通り以上の配置 | 既存なし |
-| Thumbnails | サムネイル | 既存なし |
+| 4 layouts / more than 15 layouts / more than 47 layouts / more than 79 layouts | 4 通りの配置 / 16 通り以上の配置 / 48 通り以上の配置 / 80 通り以上の配置 | 既存なし |
+| Thumbnails（試しの訳には入れ忘れた） | サムネイル | 既存なし |
 
 - ほかに way の窓には道の設定のチェック（`avoid becoming cityroad`・`citycars do not enter`・`no building adjacent`・`can branch cityroad`・`pedestrians do not enter `（末尾に空白がある）・`height offset`・`vehicle offset`・`allow closed diagonal`・`Offset mode: Absolute`・`halt mode` など `overtaking_mode_names` の 8 語）がある。条件のある設定なので、足すかどうかは別に決める（今回は試していない）。
 
 ### 足す前に決める点
 
 - **広い語（`Way`・`Bridge`・`Tunnel`・`Level`・`Size`・`Type`・`Image`・`Icon`・`Road` など）は、窓の外でも同じキーを引く物がありうる。** pak の `ja.tab` は全体に効く（上書き）ので、足した訳が別の画面の文言を変える。ほかの画面で同じキーを引くかは、今回は調べていない（引く場所を本体で検索してから足す）。
-- 本家 125.0.1 には一覧窓が無いので、足した行は使われず無害（読み込むだけ。本家の挙動は確かめていない）。
+- 本家 125.0.1 には一覧窓が無いので、窓の分の行は使われない。ただし広い語は本家でも別の画面が同じ原文を引けば効くので、「無害」とは言えない（窓の外を調べるまで未確認）。
 - 試しの訳は案で、訳語の最終は人が決める（`Waytype` を 経路の種類 にするか 路線の種類 にするかなど）。
 
 ## 4. 案
 
 | 案 | 中身 | おすすめ |
 |---|---|---|
-| A. 3 章の訳を `text/ja.tab` に足す issue を立てる | 広い語（上の注意）を窓の外で引く場所を本体で調べてから足す。タイトルとラベル中心で、way の道の設定のチェックは別 | **おすすめ。** 効くことは実機で確かめ済み。pak の `text/` だけで済み、OTRP 本体の修正も要らない |
+| A. 3 章の訳を `text/ja.tab` に足す issue を立てる | 広い語（上の注意）を窓の外で引く場所を本体で検索してから足す。引かれていた語は、(a) その語を外す、(b) 窓の外の影響を受け入れる（`Level`・`Type` は窓の内側の並び替え名で同じ訳になる）、(c) OTRP にキーを固有にしてもらう、から選ぶ。タイトルとラベル中心で、way の道の設定のチェックは別 | **おすすめ。** 効くことは実機で確かめ済み。pak の `text/` だけで済み、OTRP 本体の修正も要らない |
 | B. 何もしない | 英語のまま。一部だけ日本語の窓になる | 見た目が混在するので推さない |
 | C. OTRP 本体の `ja.tab` に足してもらう | OTRP の PM に依頼する | 一覧窓の文言は OTRP の機能なので筋は通るが、本体の公開版を待つ。pak 側で先に足しても、本体が後で足せば同じ原文は pak 側が勝つだけ（衝突しない） |
 
@@ -76,5 +76,7 @@ addon_check の `sim-WinGDI64-OTRPv64.exe`（SHA-256 `ed296001d304…`）、地�
 
 - wayobj・roadsign の窓、窓の中の説明文、ツールチップの反映（ソースの読みだけ）。
 - 広い語が窓の外で引かれるか（3 章）。
-- 本家 125.0.1 での挙動（一覧窓が無いのでソースを読むまでもなく無関係と見ているが、実機は見ていない）。
+- 本家 125.0.1 での挙動（窓の分は使われないと見ているが、広い語の影響を含め実機もソースも未確認）。
+- 上書き（OTRP の `ja.tab` にある原文を pak が置き換える）は、ソースの `set` で裏を取っただけで、実機では見ていない。実機で確かめたのは「OTRP に無い原文を pak に足すと反映される」こと。
+- issue 本文は `stop`・`extension` が既に日本語だったとしていたが、OTRP・本家・pak256 のどの `ja.tab` にもこの行は無かった（実測。この記録では「既存なし」）。
 - 日本語のフォントで窓の幅が足りるか（撮った窓では収まっていた。長い訳の「長区間閉塞信号」などは未確認）。
