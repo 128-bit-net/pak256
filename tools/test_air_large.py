@@ -182,7 +182,6 @@ def drawn(im):
     return sum(n for n, c in im.getcolors(1 << 24) if c != large.CLEAR)
 
 
-
 class LargeStopTest(unittest.TestCase):
     def test_yaml_is_what_the_script_writes(self):
         for key in large.STOPS:
