@@ -14,6 +14,8 @@
     misc    RibiArrow / PowerSource / PowerDest / Construction / Sidewalk / TunnelTexture
 
 アイコンの番号は config/menuconf.tab が使う番号。menuconf.tab を読んで、使われる番号だけ描く。
+ただし OTRP 専用の番号（OTRP_ONLY_ICONS。dialog 37〜40）は menuconf.tab に無いので、このファイルの一覧から描く。
+番号を足す・変えたら、menuconf.tab の物は流し直すだけ、OTRP 専用の物は OTRP_ONLY_ICONS を直す（tools/test_gui.py が範囲を検査する）。
 アイコンの表示の大きさは menuconf.tab の icon_height で決まる（幅も同じ値になり、icon_width は読まれない）。
 本体が絵をその大きさへ縮める（小さい絵は最大 2 倍に拡大する）ので、元の絵（128px）とは別に決められる。
 """
