@@ -237,6 +237,7 @@ python -X utf8 tools/build.py
   - `base`: 手本にする AMI の物の名前（`ami_road_local`・`ami_rail_ballast` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
   - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。`profile` に書く長さ（`body_inset` など）は **m でなく描く道具の単位**（1 単位 = 2.64m）で、換算されずにそのまま使われる。`dims` の値は m で、道具が 2.64 で割る（`body_inset` を 1.2m にするつもりで `profile` に `1.2` を書くと約 3.2m になる。[#519](https://github.com/128-bit-net/pak256/issues/519)）。
   - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel`・`monorail_tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。
+  - 狭軌（`infra/narrow/`。#633）: 標準軌の線路（`infra/rail/`）と同じ `kind: track`・`base: ami_rail_ballast` で、`dims.json` の軌間（`rail.in`・`rail.out`・`rail.stop_post_u`・車止めの `rail.buffer_*`）と `dat.waytype`（`narrowgauge_track`）だけを替える。軌間は 0.60m（`rail.in`・`rail.out` 0.25・0.35、`rail.stop_post_u` 0.30、車止めの `rail.buffer_*` は標準軌の値の 0.400 倍。2026-12-18 に 0.88m から変更。判断 466〜470）。軌間が狭いので、汚れの帯の内側の端が負になって帯が描かれなくなるのを、`profile` の `wear_clamp`（`true`）で防ぐ（下）。レールの側面の明るさ（`weathering.rail`）は標準軌の 0.5 でなく 0.15 に暗くして、上に重ねる標準軌のレールと 4 本が見分けやすいようにした（ユーザーの決定、2026-12-18。比べは [記録](records/2026-12-18_narrowgauge-stage1.md)）。まくらぎ・道床の幅（`rail.sleeper_len`・`rail.ballast_*`）は標準軌と同じ値のまま（上に重ねる標準軌のレールを乗せるため。ユーザーの決定、2026-12-17）。
   - `kind` ごとのキー:
 
     | `kind` | 物 | 要るキー |
@@ -268,6 +269,8 @@ python -X utf8 tools/build.py
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **AMI の口を使う所**（差し替えではない。`profile` のキーは物ごとに `way.json` に書く。書き忘れは `test_ami_way.py` が止める）:
   - 斜めの線路の幅: `track`・`elevated`・`bridge`・`tram`・`tram_catenary`・`catenary` の `profile` の `diag_widths`（軌間・道床とも直線の 1/√2）。
+  - 軌間の狭い線路の汚れの帯: `track` の `profile` の `wear_clamp`（`true`）。AMI の汚れの帯（さびの茶色 `rust0`・`rust1`）の内側の端は「`rail.in` − 定数」（AMI の単位）で、軌間が狭い（`rail.in` が約 0.37m 未満）と負になり、帯が裏返って描かれない。負の端を 0 に寄せて描く。標準軌（`rail.in` 0.7）は影響を受けない。[#633](https://github.com/128-bit-net/pak256/issues/633)
+  - レールだけの線路: `track` の `profile` の `rail_only`（`true`）。道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする。別の軌間の道の上に重ねて見る試しに使う（コミットしない）。[#633](https://github.com/128-bit-net/pak256/issues/633)
   - 高架のモノレールの門型の柱: `monorail_elevated` の `profile` の `mono_gate`。門は、桁が出入りする辺ごとに 1 つ置く（`ami_way_blender.mono_gate_edges`。[#424](https://github.com/128-bit-net/pak256/issues/424)）。
   - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。橋の dat の手前の絵は `ami_way_hooks.bridge_front` が、シートの手前の段（`front_row=4`、奥の行の 4 行下）に向ける。道路の高架・橋の床の縁石と歩道は way.json の `deck_curb`（`ami_way_blender.deck_curb`）。
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。

@@ -48,7 +48,25 @@ def track_profile(name, base_name=None, **extra):
     if base not in R.TRACK_PROFILES:
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base}")
     profile = dict(R.TRACK_PROFILES[base], sheet=name, datums=lowered(), ex_switches=False)
-    profile.update(extra, **SPEC.get("profile", {}))
+    options = dict(SPEC.get("profile", {}))
+    rail_only = options.pop("rail_only", False)
+    wear_clamp = options.pop("wear_clamp", False)
+    profile.update(extra, **options)
+    if wear_clamp:  # 軌間が狭いと、汚れの帯（さびの茶色）の内側の端 u0（RAIL_IN − 定数。AMI の単位）が負になり、帯が裏返って描かれない。0 に寄せる（#633）
+        replace = dict(profile.get("replace") or {})
+        for i, (part, (u0, u1), *_) in enumerate(R.TRACK_WEAR):
+            if part in ("rust0", "rust1") and u0 < 0 and part in replace:
+                strip = R._wear_strip_shape(0.0, u1, R.BALLAST_H + 0.0015 * (i + 1), 0.001)
+                replace[part] = dataclasses.replace(replace[part], shape=render._lifted(strip, render.EMBED_TOP - R.BALLAST_H))
+        profile["replace"] = replace
+    if rail_only:  # 道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする（下の別の軌間の道に重ねる試し。#633）
+        gone = ("ballast", "sleeper", "sleeper_rust", "oil", "rust0", "rust1")
+        replace = dict(profile.get("replace") or {})
+        for part in gone:
+            replace[part] = dataclasses.replace(replace.get(part) or next(p for p in R.TRACK_PARTS + R.TRACK_EXTRAS if p.name == part),
+                                                shape=lambda path, k: None)
+        profile["replace"] = replace
+        profile["parts"] = tuple(p for p in profile.get("parts", ()) if p.name != "ballast_fill")
     if SPEC.get("weathering"):
         profile["skin"] = dict(profile.get("skin") or {}, **track_weathering(SPEC["weathering"]))
     R.TRACK_PROFILES[name] = profile
@@ -394,7 +412,17 @@ def road_profile(name, **extra):
     if base not in R.ROAD_PROFILES:
         raise SystemExit(f"[ami_way] AMI の道路に無い base: {SPEC['base']}")
     profile = dict(R.ROAD_PROFILES[base], sheet=name, prefix=name + "_")
-    profile.update(extra, **SPEC.get("profile", {}))
+    options = dict(SPEC.get("profile", {}))
+    rail_only = options.pop("rail_only", False)
+    profile.update(extra, **options)
+    if rail_only:  # 道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする（下の別の軌間の道に重ねる試し。#633）
+        gone = ("ballast", "sleeper", "sleeper_rust", "oil", "rust0", "rust1")
+        replace = dict(profile.get("replace") or {})
+        for part in gone:
+            replace[part] = dataclasses.replace(replace.get(part) or next(p for p in R.TRACK_PARTS + R.TRACK_EXTRAS if p.name == part),
+                                                shape=lambda path, k: None)
+        profile["replace"] = replace
+        profile["parts"] = tuple(p for p in profile.get("parts", ()) if p.name != "ballast_fill")
     if SPEC.get("weathering"):
         profile["skin"] = road_weathering(profile.get("skin") or {}, SPEC["weathering"])
     R.ROAD_PROFILES[name] = profile

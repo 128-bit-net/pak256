@@ -199,7 +199,7 @@ class KindTest(unittest.TestCase):
 class TextTest(unittest.TestCase):
     def test_names_are_translated(self):
         names = [n for n, p in ami_way.specs().items()
-                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram", "crossing")]
+                 if os.path.basename(os.path.dirname(os.path.dirname(p))) in ("rail", "road", "canal", "monorail", "tram", "narrow", "crossing")]
         for lang in ("ja", "en"):
             self.assertTrue(names)
             with open(os.path.join(os.path.dirname(ami_way.INFRA), "text", lang + ".tab"), encoding="utf-8-sig") as f:
