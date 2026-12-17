@@ -123,7 +123,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 
 船のツールバー（`toolbar[6]`。#154）は、水の道（`ways(3,0)`。`pak256_canal`）、運河の撤去（`general_tool[17]` の道の種類 3）、車庫（`buildings(33,3)`）、桟橋（`buildings(11,3)`。本体の `dock`）、岸壁（`buildings(36,3)`。本体の `flat_dock`）、運河の船着き場（`buildings(34,3)`）の順。
 
-- アイコンの番号は pak128 の並びのまま。GUI のアイコンは `objects/gui/` にあり（[gui.md](gui.md)）、この並びで描いてある。番号を足す・変えたら、`draw_gui.py` を流し直す（使う番号を `menuconf.tab` から読む）。ツールバーの行で書いた番号は BarTools の番号、道具の行の番号は種類ごとの表の番号。
+- アイコンの番号は pak128 の並びのまま。GUI のアイコンは `objects/gui/` にあり（[gui.md](gui.md)）、この並びで描いてある。番号を足す・変えたら、`draw_gui.py` を流し直す（使う番号を `menuconf.tab` から読む）。ただし `menuconf.tab` に入れない OTRP 専用の番号（`dialog_tool` 37〜40）は、`draw_gui.py` の `OTRP_ONLY_ICONS` の一覧から描く。足す・変えるときは `menuconf.tab` ではなくその一覧を直す（番号が `TOOL_ID_LIMITS`（`dialog_tool` は 36）以上で `menuconf.tab` に無いことは `tools/test_gui.py` の `test_otrp_only_icons` が検査する）。ツールバーの行で書いた番号は BarTools の番号、道具の行の番号は種類ごとの表の番号。
 - 番号と道具の対応は、番号が同じ範囲だけを使う（下の「ツールの番号」）。
 - 線路の道具（`toolbar[3]`。#46）と道路の道具（`toolbar[4]`）は、種類ごとの絞り込み（`ways(2,0)`・`ways(1,0)`、`buildings(33,2)` など）なので、`infra/` の線路・道路・橋・トンネル・車庫（線路は架線も）と、pak256 の停留所・駅がそのまま並ぶ。道路の段には、道路標識と架線の物が無いので、その道具は置かない。信号（`signs(2)`。pak256 の信号と標識。[signals.md](signals.md)）と、信号の撤去（`general_tool[46]`。アイコンはバーの 47 番。#73）も入れた。信号の撤去の番号 46 は、本家 125.0.1 と OTRP で同じ範囲（0〜47）にある（`TOOL_REMOVE_SIGNAL`。本家のタグ `125.0.1` の `simmenu.h` の列挙の順）。
 - モノレールの道具（`toolbar[8]`。#156。飛行機の次。アイコンはバーの 57 番）は `ways(5,0)`・`ways(5,1)`・`tunnels(5)`・信号（`signs(5)`）・信号の撤去（`general_tool[46]`）・軌道の撤去（`general_tool[17]`。アイコンはバーの 56 番）・`buildings(33,5)`（車庫）・`buildings(34,5)`（駅）・`buildings(35,5)`（拡張。今は無い）。高架の切り替え（`general_tool[14]`）は、高架の軌道のボタンが重複して出たので入れていない。

@@ -20,6 +20,7 @@ sys.path.insert(0, GUI)
 import draw_gui  # noqa: E402
 import gui_icons  # noqa: E402
 import gui_marks  # noqa: E402
+import lint_config  # noqa: E402
 
 REQUIRED = {
     "cursor": ["Builder", "GeneralTools", "Marked"],
@@ -247,6 +248,25 @@ class GuiTest(unittest.TestCase):
             self.assertGreater(joint, 100, f"imageid {imageid} の目地")
         # トンネル: 面の中に石の色が散っている
         self.assertGreater(len(cells("tunnel_texture", 256, 1, 9)[0].getcolors(1 << 20)), 4)
+
+    def test_otrp_only_icons(self):
+        """OTRP 専用の番号（OTRP_ONLY_ICONS）は、本家 125.0.1 と番号が重ならない範囲にあり、menuconf.tab に無い（docs/config.md の「ツールの番号」）。
+
+        番号は道具の番号とアイコンの番号の両方で見る（今は同じ番号。menu_dialog の n 枚目 = dialog_tool[n]）。
+        """
+        tools = {"dialog": "dialog_tool"}
+        conf_icons = draw_gui.used_icons(otrp_only=False)
+        path = os.path.join(draw_gui.ROOT, "config", "menuconf.tab")
+        with open(path, encoding="utf-8") as f:
+            text = [ln.split("#")[0].strip() for ln in f.read().splitlines()]
+        for kind, nums in draw_gui.OTRP_ONLY_ICONS.items():
+            self.assertIn(kind, tools, f"{kind} は OTRP 専用の番号に対応していない種類（この検査の tools に足す）")
+            tool = tools[kind]
+            limit = lint_config.TOOL_ID_LIMITS[tool]
+            for n in sorted(nums):
+                self.assertGreaterEqual(n, limit, f"{kind} {n} は本家と番号が同じ範囲（{limit} 未満）。OTRP 専用の番号は {limit} 以上にする")
+                self.assertEqual([ln for ln in text if re.search(r"\b%s\[%d\]" % (tool, n), ln)], [], f"{tool}[{n}] が menuconf.tab にある（OTRP 専用は絵だけ描く）")
+                self.assertNotIn(n, conf_icons[kind], f"{kind} のアイコン {n} を menuconf.tab も使っている")
 
     def test_every_used_icon_has_a_picture(self):
         """使っているアイコンがすべて、番号でなく専用の絵を持つ（#66）。"""
