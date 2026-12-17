@@ -71,6 +71,16 @@ class ToolArtTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             tool_art.raised(art)
 
+    def test_raised_apart_moves_down_from_the_placed_art(self):
+        # 置く絵から下へ CURSOR_APART（本体の 16px 下げを含めて）。下の端が切れるなら止める
+        art = Image.new("RGB", (CELL, CELL), CLEAR)
+        art.putpixel((5, 100), (1, 2, 3))
+        moved = tool_art.raised_apart(art)
+        self.assertEqual(moved.getpixel((5, 100 + tool_art.CURSOR_APART - tool_art.CURSOR_RAISE)), (1, 2, 3))
+        art.putpixel((5, CELL - 1), (1, 2, 3))
+        with self.assertRaises(AssertionError):
+            tool_art.raised_apart(art)
+
 
 if __name__ == "__main__":
     unittest.main()

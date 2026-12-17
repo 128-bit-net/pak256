@@ -339,11 +339,11 @@ def sheet(spec):
             out.paste(cell(spec, straight_pos(d, spec["side"]), DIRS[d][0], s), ((s * len(DIRS) + d) * CELL, 0))
         for d in range(len(DIAGONALS)):
             out.paste(cell(spec, diagonal_pos(d, spec["side"]), diagonal_face(d), s), (d * CELL, (2 + s) * CELL))
-    # 道具の絵とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）
+    # 道具の絵とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）。カーソルは、同じ升を続けて押しても置いた絵と重ならないよう、置く絵から下へずらす（#610）
     s = min(1, states - 1)
     art = out.crop((s * len(DIRS) * CELL, 0, (s * len(DIRS) + 1) * CELL, CELL))
     out.paste(tool_art.tool_icon(art, spec["bg"]), (0, CELL))
-    out.paste(tool_art.raised(art), (CELL, CELL))
+    out.paste(tool_art.raised_apart(art), (CELL, CELL))
     return out
 
 
