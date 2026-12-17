@@ -800,7 +800,7 @@ def bay_sheet():
 
 
 BAY_ICON_MARK = False  # True なら、道具の絵の右下に大型の印「3×3」を足す（#590 の案 B）
-DOOR_FLOOR = ((170, 168, 160), (146, 144, 138))  # 口の升の中に見える舗装と、その升の線（組んだ絵の色）
+DOOR_FLOOR = (CONCRETE, JOINT)  # 口の升の中に見える舗装と、その升の目地（組んだ絵の色）
 DOOR_DARK = ((52, 56, 66), (42, 46, 56))
 GLYPHS = {"3": ("111", "001", "011", "001", "111"), "x": ("000", "101", "010", "101", "000")}
 
@@ -810,15 +810,19 @@ def bay_icon(mark):
     口の中は暗くして、開いた扉と分かるようにする。mark なら、右下に大型の物の印「3×3」を足す。"""
     art = wide_whole(0)
     px = art.load()
+    changed = 0
     for y in range(345, 515):
         for x in range(128, 256):
             for src, dst in zip(DOOR_FLOOR, DOOR_DARK):
                 if px[x, y] == src:
                     px[x, y] = dst
-    icon = tool_art.tool_icon(art, da.ICON_BG)
+                    changed += 1
+    assert changed > 5000, "口の中の舗装の色が見つからない（絵や色を変えたら、範囲と DOOR_FLOOR を合わせる）"
+    # 隣の建物のアイコン（wide_sheet）と同じに、先に最近傍で 256 へ縮めてから渡す
+    icon = tool_art.tool_icon(art.resize((CELL, CELL), Image.NEAREST), da.ICON_BG)
     if mark:
         d = ImageDraw.Draw(icon)
-        unit, x0, y0 = 5, 192 - 11 * 5 - 14, 192 - 5 * 5 - 12
+        unit, x0, y0 = 4, 136, 156  # 本体が 1/4 に縮めるので、単位と原点を 4 の倍数にする
         for i, ch in enumerate("3x3"):
             for r, row in enumerate(GLYPHS[ch]):
                 for c, bit in enumerate(row):

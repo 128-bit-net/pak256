@@ -8,7 +8,7 @@ import sys
 import unittest
 
 import yaml
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
@@ -244,6 +244,26 @@ class HangarWideTest(unittest.TestCase):
             self.assertEqual(read(path_of(key, ".yaml")), table(), key)
             with Image.open(path_of(key, ".png")) as im:
                 self.assertEqual(im.convert("RGB").tobytes(), sheet().tobytes(), key)
+
+    def test_bay_icon_door_is_dark(self):
+        """車庫の道具の絵（#590）は、口の中が暗い。置き換えを消すと、建物のアイコンと見分けが付かなくなる。"""
+        icon = large.bay_icon(False)
+        building = large.tool_art.tool_icon(large.wide_whole(0).resize((256, 256), Image.NEAREST), large.da.ICON_BG)
+        dark = [p for p in icon.getdata() if p in large.DOOR_DARK]
+        self.assertGreater(len(dark), 100)
+        self.assertEqual(sum(1 for p in building.getdata() if p in large.DOOR_DARK), 0)
+
+    def test_bay_icon_mark_is_on_the_pixel_grid(self):
+        """印「3×3」は、本体が 1/4 に縮めても線の太さが変わらない（単位と原点が 4 の倍数）。"""
+        a, b = large.bay_icon(False).crop((0, 0, 192, 192)), large.bay_icon(True).crop((0, 0, 192, 192))
+        box = ImageChops.difference(a, b).convert("L").getbbox()
+        self.assertIsNotNone(box)
+        self.assertEqual(box[0] % 4, 0)
+        self.assertEqual(box[1] % 4, 0)
+        self.assertEqual(box[2] % 4, 0)
+        self.assertEqual(box[3] % 4, 0)
+        self.assertLessEqual(box[2], 192 - 8)
+        self.assertLessEqual(box[3], 192 - 8)
 
     def cell(self, key, ref):
         """yaml の参照（key.行.列）が指すセル。"""
