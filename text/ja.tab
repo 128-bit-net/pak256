@@ -73,6 +73,8 @@ pak256_citycar_large
 街の車（大型）
 MONORAILTOOLS
 モノレールツール
+NARROWGAUGETOOLS
+狭軌ツール
 monorail vehicle
 モノレール車両
 way builder
@@ -257,6 +259,8 @@ pak256_crossing_road_city_canal
 跳ね橋（街の道路・運河）
 pak256_crossing_road_inter_canal
 跳ね橋（街どうしの道路・運河）
+pak256_narrow_rail
+狭軌の線路
 pak256_pedestrian_man
 男性の歩行者
 pak256_pedestrian_woman
