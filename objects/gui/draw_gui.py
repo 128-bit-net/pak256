@@ -107,6 +107,11 @@ def image_lines(sheet, images, unzoom):
 
 # ---------------------------------------------------------------- menuconf.tab から使う番号を読む
 
+# OTRP 専用の番号（本家 125.0.1 では別の道具なので menuconf.tab に入れない。docs/config.md の「ツールの番号」）の絵。
+# 道具の窓は gui.open_dialog_tool(番号) などで開き、絵は menu_dialog の同じ番号に入る（#611）。
+OTRP_ONLY_ICONS = {"dialog": {37, 38, 39, 40}}
+
+
 def used_icons():
     """menuconf.tab で使われるアイコンの番号を、種類ごとに返す。"""
     path = os.path.join(ROOT, "config", "menuconf.tab")
@@ -135,6 +140,8 @@ def used_icons():
                 used["bar"].add(int(icon))
             elif kind and defaults.get((kind, int(m.group(2)))) is not None:
                 used[kind].add(defaults[(kind, int(m.group(2)))])
+    for kind, nums in OTRP_ONLY_ICONS.items():
+        used[kind] |= nums
     return used
 
 
