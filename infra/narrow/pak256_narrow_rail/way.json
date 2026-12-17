@@ -4,6 +4,7 @@
   "drop": 4,
   "trim_ends": true,
   "profile": {
+    "wear_clamp": true,
     "bed_fills": {},
     "diag_widths": {
       "gauge": 0.7071067811865476,
