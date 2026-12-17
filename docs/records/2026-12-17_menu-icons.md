@@ -93,3 +93,15 @@
 ![gui.open_dialog_tool(37)](2026-12-17_menu-icons-screens/game_dialog37.png)
 
 ![gui.open_dialog_tool(39)](2026-12-17_menu-icons-screens/game_dialog39.png)
+
+## 停留所の絵から H をやめる（14・39。ユーザーの決定: 2026-12-17、判断 447〜449）
+
+ユーザーの指摘「停留所一覧の H は何の頭文字か、何を指しているか分かりづらいかも」を受け、14（`list_halt`）と 39（`edit_halt`）の標識の H をやめ、停留所を表す絵に直す。見本 3 案（案 1 柱に丸い標識〔バス入り〕・案 2 屋根付きのホーム・案 3 待合所）を [案 1](2026-12-17_menu-icons-screens/halt_p1.png)・[案 2](2026-12-17_menu-icons-screens/halt_p2.png)・[案 3](2026-12-17_menu-icons-screens/halt_p3.png) に残した。ユーザーは **案 2（屋根付きのホーム）** を選んだ。
+
+- `gui_icons.py` の `halt_shelter`（赤い屋根・2 本の柱・ベンチ・黄色い縁のホーム。文字なし）を 14（`g_halt`）と 39（`g_edit_halt`。0.85 倍 + 橙の印）が使う。
+- 前後の画素の比べ（`draw_gui.py` を流し直し、直す前の `objects/gui/` と全ファイルをバイトで、`menu_dialog.png` は 128px のコマごとに比べた）: 変わったのは `menu_dialog.png` の 14 と 39 のコマだけ。ほかのコマ・`menu_dialog.dat`・ほかのシートは同じ。
+- ゲーム（addon_check の OTRP v64）の「一覧表」のツールバー（`toolbar[11][2]=dialog_tool[14]`）に、14 の新しい絵（3 つ目）が出ることを確かめた。
+
+![前後（周りの 13・15・22・37・38・40 と並べた）](2026-12-17_menu-icons-screens/halt_before_after.png)
+
+![ゲームの「一覧表」のツールバー](2026-12-17_menu-icons-screens/game_toolbar_list.png)

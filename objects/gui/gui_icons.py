@@ -509,10 +509,20 @@ def g_save(c):
     lines(c, 40, 88, 82, 2, 18, 5)
 
 
+def halt_shelter(c):
+    """停留所: 屋根付きのホーム（赤い屋根・2 本の柱・ベンチ・黄色い縁のホーム）。文字は使わない（言語を選ばない。#611）。"""
+    c.rect(8, 92, 120, 112, GRY, r=3, outline=DRK, w=3)
+    c.rect(8, 92, 120, 99, YEL)
+    c.line([(28, 34), (28, 90)], 7)
+    c.line([(100, 34), (100, 90)], 7)
+    c.poly([(8, 34), (120, 34), (108, 14), (20, 14)], RED, outline=DRK, w=3)
+    c.rect(44, 70, 84, 78, BRN)
+    c.line([(50, 78), (50, 90)], 5, BRN)
+    c.line([(78, 78), (78, 90)], 5, BRN)
+
+
 def g_halt(c):
-    c.line([(46, 110), (46, 18)], 9)
-    c.rect(46, 18, 108, 62, YEL, r=6, outline=DRK, w=3)
-    c.text((77, 41), "H", 36, DRK)
+    halt_shelter(c)
 
 
 def g_convoys(c):
@@ -956,11 +966,9 @@ def g_edit_wayobj(c):
 
 
 def g_edit_halt(c):
-    """駅の一覧の窓（dialog 39）。停留所の標識に直しの印（14 の停留所の一覧と見分けるのは印）。"""
+    """駅の一覧の窓（dialog 39）。屋根付きのホームに直しの印（14 の停留所の一覧と見分けるのは印）。"""
     c.xf(56, 60, 0.85)
-    c.line([(46, 112), (46, 14)], 10)
-    c.rect(46, 14, 112, 66, YEL, r=6, outline=DRK, w=3)
-    c.text((79, 41), "H", 40, DRK)
+    halt_shelter(c)
     c.xf()
     badge(c, "edit")
 
