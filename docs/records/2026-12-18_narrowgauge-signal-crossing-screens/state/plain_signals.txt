@@ -1,0 +1,20 @@
+exe: sim-WinGDI64-OTRPv64.exe sha256=ed296001d3049fb0fe48a50a6de6cd20d9117b03ef237ce0a0dd90dd5dda893c
+drive_left=false
+scene: ok
+idle E1 [0, 0] E2 [0, 0] N1 [0, 0]
+E1 train: (1) 狭軌の小型ディーゼル機関車|len=2
+E1 green wait signal#0 at 122,100: hit=0 states=1, convoy pos=125,100 speed=60
+E1 green wait signal#1 at 114,100: hit=0 states=1, convoy pos=117,100 speed=60
+E2 A: (2) 狭軌の小型ディーゼル機関車|len=2
+E2 A parked: [('(1) 狭軌の小型ディーゼル機関車', 104, 100, 0), ('(2) 狭軌の小型ディーゼル機関車', 116, 105, 0)]
+E2 states with A parked: [0, 0]
+E2 B: (3) 狭軌の小型ディーゼル機関車|len=2
+E2 B stopped: Convoy(number=3, name='(3) 狭軌の小型ディーゼル機関車', x=122, y=105, speed=0, load=0, goods=(0, 0), revenue=(0, 0), cost=(-7, 0), profit=(-7, 0)) states=[0, 0]
+E2 destroy A: destroyed (2) 狭軌の小型ディーゼル機関車
+E2 moving frame 0: t=0.5 pos=121,105 speed=5 states=[0, 0]
+E2 moving frame 1: t=3.3 pos=121,105 speed=19 states=[0, 0]
+E2 moving frame 2: t=6.1 pos=121,105 speed=32 states=[0, 0]
+E2 moving frame 3: t=8.8 pos=120,105 speed=44 states=[0, 0]
+N1 train: (4) 狭軌の小型ディーゼル機関車|len=2
+N1 green wait signal#0 at 138,108: hit=0 states=1, convoy pos=138,105 speed=60
+N1 green wait signal#1 at 138,116: hit=0 states=1, convoy pos=138,113 speed=60
