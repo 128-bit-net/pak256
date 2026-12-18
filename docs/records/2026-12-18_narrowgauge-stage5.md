@@ -35,15 +35,15 @@ OTRP v64（`addon_check` の `sim-WinGDI64-OTRPv64.exe`）、`flat_1024_left_3`�
 | 駅で貨物の積み降ろし | 木材の連鎖（植林地 → 製材所 → 家具工場 → 家具店）のうち、家具工場 → 家具店だけを狭軌の機関車 + 混載貨車 2 両が運んだ（前 2 区間は長物用トラック。家具のトラックは出さない）。家具店の `in_Moebel` が 24〜25 に増え、機関車の編成の運んだ数 30〜36（今月）・収入 65〜78 | [freight_loaded](2026-12-18_narrowgauge-stage5-screens/freight_loaded.png)・[freight_station_b](2026-12-18_narrowgauge-stage5-screens/freight_station_b.png)・[freight_finances](2026-12-18_narrowgauge-stage5-screens/freight_finances.png) |
 | 信号 | 閉塞信号（色灯式）の手前で編成が止まった（`speed=0`、信号から 3 升以内、駅の外）。止まった所を撮った（走り出すところは撮っていない）。機関車 + 貨車 1 両の編成を 2 つ足した回（温帯・雪とも）に撮れた。赤と青の灯りの色の見分けまでは撮っていない（止まって進んだ動きで確かめた） | [plain_signal](2026-12-18_narrowgauge-stage5-screens/plain_signal.png)・[snow_signal](2026-12-18_narrowgauge-stage5-screens/snow_signal.png) |
 | 踏切の開閉 | 狭軌 × 街の道路（`pak256_crossing_narrow_road_city`）の升を編成が速さ 60 で渡る所を撮った（警報の柱が立った絵）。開く・閉じるの 2 つの状態を並べて撮ってはいない | [plain_crossing](2026-12-18_narrowgauge-stage5-screens/plain_crossing.png)・[snow_crossing](2026-12-18_narrowgauge-stage5-screens/snow_crossing.png) |
-| 標準軌の車両が狭軌に入らない | 一覧: `get_available_vehicles(wt_narrowgauge)` は狭軌の 3 台だけ、`wt_rail` に狭軌の車両は 0。標準軌の機関車（`pak256_diesel_loco`）を、スクリプトで狭軌の車庫に入れて予定表を付けて出したが、車庫の升（99, 101）から 40 秒（速さ 8）動かなかった（`speed=0`）。同じ回の狭軌の車両は動いた | [reject_depot](2026-12-18_narrowgauge-stage5-screens/reject_depot.png) |
+| 標準軌の車両が狭軌に入らない | 一覧: `get_available_vehicles(wt_narrowgauge)` は狭軌の 3 台だけ、`wt_rail` に狭軌の車両は 0。標準軌の機関車（`pak256_diesel_loco`）を、スクリプトで狭軌の車庫に入れて予定表を付けて出したが、車庫の升（99, 101）から 40 秒（速さ 8）動かなかった（`speed=0`）。この回は狭軌の車両を同時には出していない（`--reject` は他の編成を出さない）ので、動かないことは文字の出力（`speed=0`）で見ただけで、画は車庫の中で動かない車両を写したもの。構造の根拠は waytype の違い（テストが検査する）。狭軌の車両が動くことは別の回で確かめた | [reject_depot](2026-12-18_narrowgauge-stage5-screens/reject_depot.png) |
 | 標準軌と並べた見え方 | 同じ並びの駅に止めた標準軌の気動車（+ 付随車）・機関車（+ 混載貨車 2 両）と狭軌の 3 台を並べて撮った | [side_railcar](2026-12-18_narrowgauge-stage5-screens/side_railcar.png)・[side_freight](2026-12-18_narrowgauge-stage5-screens/side_freight.png)・[compare_std_vs_narrow](2026-12-18_narrowgauge-stage5-screens/compare_std_vs_narrow.png)（[compare_vehicles.py](2026-12-18_narrowgauge-stage5-screens/compare_vehicles.py)） |
 
 ### 速さの比べ（上限を超えて見える件）
 
 標準軌の気動車（`pak256_railcar`、速さ 60）を標準軌の線（`rail_run.py`、速さ 4、右側通行、25 回読んで）で走らせた。`get_speed` の最大は **60**（表の値どおり）で、画面の下の通知は「最高速度記録（鉄道） 時速 **65.5** km」だった。狭軌では、`get_speed` が 56〜65（雪の回で 65）、通知は気動車だけの回で「最高速度記録（ナローゲージ） 時速 **76.6〜77.4** km」、機関車 + 貨車の回で 79.9 km だった（どの車両も表の速さは 60）。
 
-- **標準軌でも、表の速さを超える通知が出る**（65.5 / 60）。路面電車でも同じで（[2026-11-26_tram.md](2026-11-26_tram.md)）、本体の既知の食い違い。`get_speed` の単位は確かめていない（[2026-11-25_bus-mail.md](2026-11-25_bus-mail.md)）。
-- **狭軌のほうが超え幅が大きい**（65.5 → 76.6〜79.9）。狭軌だけの原因（狭軌の waytype の速さの扱い・車両の出力と重さの比など）かは、調べていない（比べたのは気動車どうしの 1 回ずつ。出力・重さの違う車両での切り分けはしていない）。道の上限（60）が効いているかも、上限と車両の速さが同じなので分からない。
+- **標準軌でも、表の速さを超える通知が出る**（65.5 / 60）。路面電車でも同じで（[2026-11-26_tram.md](2026-11-26_tram.md)）、本体の既知の食い違い。レビューで本体のコード（手元の simutrans のソース。ブランチは確かめていない）を読んだところ、`get_speed` は km/h を返し（`script/api/api_convoy.cc`）、`simconvoi.cc` に、上限（`akt_speed_soll`）を最大 +20 km/h まで超えた速さを戻す処理と、その速さを最高速度記録にする処理がある。狭軌の 76.6〜79.9 は上限 60 + 20 = 80 にほぼ当たる（[2026-11-25_bus-mail.md](2026-11-25_bus-mail.md) の道路 40 に対し 60 も同じ仕組みで説明できる）。
+- **狭軌のほうが超え幅が大きい**（65.5 → 76.6〜79.9）。狭軌だけの原因というより、超え幅がゲームの速さと加速で変わる本体の挙動と見ている。速さを同じ値に固定して標準軌と狭軌を測り直す切り分けは、していない（標準軌は速さ 4、狭軌の一部は速さ 64 の区間があり、同じ条件ではない）。道の上限（60）が効いているかも、上限と車両の速さが同じなので分からない。
 - 見た目と動きへの影響は、走らせた画面では見えなかった。起票案は done の報告に書いた。
 
 ## 確かめていないこと
