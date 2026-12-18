@@ -77,6 +77,54 @@ NARROWGAUGETOOLS
 Narrow Gauge Tools
 monorail vehicle
 monorail car
+Maglevhalt muss auf\nMaglevschiene liegen!\n
+A broad gauge stop must be placed on broad gauge track!
+Narrowgaugehalt muss auf\nNarrowgauge liegen!\n
+A narrow gauge stop must be placed on narrow gauge track!
+On narrowgauge track only!\n
+Must be placed on narrow gauge track only!
+MAGLEVTOOLS
+Broad Gauge Tools
+Build maglev depot
+Build broad gauge depot
+Build narrowgauge depot
+Build narrow gauge depot
+clf_chk_maglev
+Broad gauge
+clf_chk_narrowgauge
+Narrow gauge
+hlf_chk_maglevstop
+Broad gauge station
+hlf_chk_narrowgaugestop
+Narrow gauge station
+Maglev
+Broad Gauge
+maglev vehicle
+Broad gauge vehicle
+maglev_track
+Broad Gauge Track
+Maglevdepot
+Broad Gauge Depot
+Narrowgauge
+Narrow Gauge
+Narrowgauge are not available yet!
+Narrow gauge tracks are not available yet.
+narrowgauge vehicle
+Narrow gauge vehicle
+narrowgauge_track
+Narrow Gauge Track
+Narrowgaugedepot
+Narrow Gauge Depot
+remove maglev tracks
+Remove broad gauge tracks
+remove narrowgauge tracks
+Remove narrow gauge tracks
+tram %i km/h, monorail %i km/h\nmaglev %i km/h, narrowgauge %i km/h.
+tram %i km/h, monorail %i km/h\nbroad gauge %i km/h, narrow gauge %i km/h.
+New world record for maglevs: %.1f km/h by %s.
+Broad gauge train at\n%.1f km/h by %s:\nNew world record!
+New world record for narrowgauges: %.1f km/h by %s.
+Narrow gauge train at\n%.1f km/h by %s:\nNew world record!
 pak256_coal_mine
 Coal Mine
 pak256_coal_kraftwerk
