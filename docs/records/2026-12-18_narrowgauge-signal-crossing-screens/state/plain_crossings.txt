@@ -1,0 +1,12 @@
+exe: sim-WinGDI64-OTRPv64.exe sha256=ed296001d3049fb0fe48a50a6de6cd20d9117b03ef237ce0a0dd90dd5dda893c
+drive_left=false
+scene: ok
+crossing city 112,100: is_crossing narrow=true
+crossing inter 112,110: is_crossing narrow=true
+crossing rail 112,120: is_crossing narrow=true
+crossing city_ns 140,110: is_crossing narrow=true
+city train: (1) 狭軌の気動車|len=4
+inter train: (2) 狭軌の気動車|len=4
+rail train: (3) 狭軌の気動車|len=4
+city_ns train: (4) 狭軌の気動車|len=4
+parked: (1) 狭軌の気動車 pos=111,100 speed=0 load=0 goods=0/0 revenue=0/0 cost=-58/0 profit=-58/0; (2) 狭軌の気動車 pos=111,110 speed=0 load=0 goods=0/0 revenue=0/0 cost=-58/0 profit=-58/0; (3) 狭軌の気動車 pos=111,120 speed=0 load=0 goods=0/0 revenue=0/0 cost=-58/0 profit=-58/0; (4) 狭軌の気動車 pos=140,111 speed=0 load=0 goods=0/0 revenue=0/0 cost=-33/0 profit=-33/0

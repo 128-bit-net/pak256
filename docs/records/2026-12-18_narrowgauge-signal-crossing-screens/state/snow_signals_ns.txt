@@ -1,0 +1,7 @@
+exe: sim-WinGDI64-OTRPv64.exe sha256=ed296001d3049fb0fe48a50a6de6cd20d9117b03ef237ce0a0dd90dd5dda893c
+drive_left=false
+scene: ok
+idle E1 [0, 0] E2 [0, 0] N1 [0, 0]
+N1 train: (1) 狭軌の小型ディーゼル機関車|len=2
+N1 green wait signal#0 at 650,116: hit=0 states=1, convoy pos=650,119 speed=60
+N1 green wait signal#1 at 650,108: hit=0 states=1, convoy pos=650,111 speed=60

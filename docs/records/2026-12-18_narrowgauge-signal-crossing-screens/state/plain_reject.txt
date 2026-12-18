@@ -1,0 +1,16 @@
+exe: sim-WinGDI64-OTRPv64.exe sha256=ed296001d3049fb0fe48a50a6de6cd20d9117b03ef237ce0a0dd90dd5dda893c
+drive_left=false
+scene: null null null null null null null null null null null null null null null null null null null null null null null null null null null null null null null 
+narrow list: pak256_narrow_diesel_loco,pak256_narrow_railcar,pak256_narrow_mixed_wagon,
+std list has narrow: 0
+windows: 1
+add std loco: 1
+before click start: (1) ディーゼル機関車:0 
+after click start (6s): (1) ディーゼル機関車:0@120,100 
+narrow convoy: (2) 狭軌の小型ディーゼル機関車|len=2
+after narrow start: (1) ディーゼル機関車 pos=120,100 speed=0 load=100 goods=0/0 revenue=0/0 cost=0/0 profit=0/0; (2) 狭軌の小型ディーゼル機関車 pos=104,100 speed=0 load=0 goods=0/0 revenue=0/0 cost=-11/0 profit=-11/0
+start std loco: start=true state=0 name=(1) ディーゼル機関車
+t+8s: [('(1) ディーゼル機関車', 120, 100, 0), ('(2) 狭軌の小型ディーゼル機関車', 104, 100, 0)] states=(1) ディーゼル機関車:0 (2) 狭軌の小型ディーゼル機関車:7 
+t+16s: [('(1) ディーゼル機関車', 120, 100, 0), ('(2) 狭軌の小型ディーゼル機関車', 104, 100, 0)] states=(1) ディーゼル機関車:0 (2) 狭軌の小型ディーゼル機関車:7 
+t+24s: [('(1) ディーゼル機関車', 120, 100, 0), ('(2) 狭軌の小型ディーゼル機関車', 104, 100, 0)] states=(1) ディーゼル機関車:0 (2) 狭軌の小型ディーゼル機関車:7 
+t+32s: [('(1) ディーゼル機関車', 120, 100, 0), ('(2) 狭軌の小型ディーゼル機関車', 104, 100, 0)] states=(1) ディーゼル機関車:0 (2) 狭軌の小型ディーゼル機関車:7 
