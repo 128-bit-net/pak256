@@ -28,12 +28,13 @@ class RailChecks(unittest.TestCase):
     """辞書 1 件ぶんの検査（表と絵）。本物の表と、作り物の辞書の両方に使う。"""
 
     mod = None
+    waytype = "track"  # 狭軌の車両の検査（test_vehicle_narrow.py）は narrowgauge_track に替える
 
     def check_table(self, spec, table, known):
         """dat の表が、辞書から出した期待値と合う。known は連結の指定に書いてよい名前の集合。"""
         name = spec["name"]
         self.assertEqual(table["name"], name)
-        self.assertEqual(table["waytype"], "track", name)
+        self.assertEqual(table["waytype"], self.waytype, name)
         self.assertEqual(table["cell_size"], CELL, name)
         self.assertEqual(table["length"], V.length_units(spec["real_length_m"]), name)
         self.assertEqual(table["freight"], spec["freight"], name)

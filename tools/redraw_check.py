@@ -68,6 +68,7 @@ SCRIPTS = (
     "objects/station/tram_stops/draw_stops.py",
     "objects/vehicle/air/draw_aircraft.py",
     "objects/vehicle/monorail/draw_monorail.py",
+    "objects/vehicle/narrow/draw_narrow.py",
     "objects/vehicle/rail/draw_trains.py",
     "objects/vehicle/road/draw_vehicles.py",
     "objects/vehicle/road/sample_bus/draw_bus.py",

@@ -1,0 +1,30 @@
+# 狭軌の小型ディーゼル機関車（絵は仮）。この表と PNG は draw_narrow.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 6.6m ÷ 1.65 = 4.00 → length 4（docs/vehicles.md）。
+# 狭軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_narrow_diesel_loco
+copyright: pak256.LongScale チーム
+waytype: narrowgauge_track
+cell_size: 512
+freight: None
+payload: 0
+engine_type: diesel
+sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）
+smoke: pak256_smoke_diesel  # 加速中に出る（objects/smoke/。docs/smoke.md）
+power: 300
+speed: 60
+gear: 100
+intro_year: 1930
+cost: 9200000
+runningcost: 70
+weight: 22
+length: 4
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "diesel_loco.0.0,-128,-128"
+  w: "diesel_loco.0.1,-128,-128"
+  sw: "diesel_loco.0.2,-128,-128"
+  se: "diesel_loco.0.3,-128,-128"
+  n: "diesel_loco.0.4,-128,-128"
+  e: "diesel_loco.0.5,-128,-128"
+  ne: "diesel_loco.0.6,-128,-128"
+  nw: "diesel_loco.0.7,-128,-128"
