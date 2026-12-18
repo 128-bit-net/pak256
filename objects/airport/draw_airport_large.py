@@ -365,7 +365,8 @@ def way_sheet(key):
     for ribi in range(16):
         out.paste(da.ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
     straight = da.ground_cell(lambda u, v: way_colour(key, straight_of(key), u, v))
-    out.paste(tool_art.tool_icon(straight, da.WAY_ICON_BG), (0, CELL * 4))
+    icon = tool_art.tool_icon(straight, da.WAY_ICON_BG)
+    out.paste(large_mark(icon), (0, CELL * 4))
     out.paste(tool_art.raised(straight), (CELL, CELL * 4))
     return out
 
@@ -530,7 +531,7 @@ def building_sheet(key):
             for x in range(w):
                 out.paste(cells[(rot, x, y)], ((col + x) * CELL, y * CELL))
         col += w
-    out.paste(tool_art.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG), (0, CELL * rows))
+    out.paste(large_mark(tool_art.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG)), (0, CELL * rows))
     return out
 
 
@@ -664,7 +665,7 @@ def stop_sheet(key):
     for i in range(4):
         out.paste(stand_cell(i), (i * size, 0))
         out.paste(Image.new("RGB", (CELL, CELL), CLEAR), (i * size, size))
-    out.paste(tool_art.tool_icon(stand_cell(0), da.ICON_BG), (0, size * 2))
+    out.paste(large_mark(tool_art.tool_icon(stand_cell(0), da.ICON_BG)), (0, size * 2))
     return out
 
 
@@ -755,7 +756,7 @@ def wide_sheet():
                 out.paste(back, ((layout * 3 + x) * CELL, y * CELL))
                 out.paste(front, ((layout * 3 + x) * CELL, (y + 3) * CELL))
     art = wide_whole(0).resize((CELL, CELL), Image.NEAREST)
-    out.paste(tool_art.tool_icon(art, da.ICON_BG), (0, CELL * 6))
+    out.paste(large_mark(tool_art.tool_icon(art, da.ICON_BG)), (0, CELL * 6))
     return out
 
 
@@ -799,15 +800,32 @@ def bay_sheet():
     return out
 
 
-BAY_ICON_MARK = True  # 道具の絵の右下に大型の印「3×3」を付ける（#590。ユーザーが案 B で承認、判断 464）。False なら印なし（案 A）
+BAY_ICON_MARK = True  # 道具の絵の右下に大型空港の印「L」を付ける（#590・#640）。False なら印なし（車庫だけ印が消えて規則を破るので、試すとき以外は False にしない）
 DOOR_FLOOR = (CONCRETE, JOINT)  # 口の升の中に見える舗装と、その升の目地（組んだ絵の色）
 DOOR_DARK = ((52, 56, 66), (42, 46, 56))
-GLYPHS = {"3": ("111", "001", "011", "001", "111"), "x": ("000", "101", "010", "101", "000")}
+# 大型空港の物の印: 暗い札に白い「L」（#640。案 A「L」・B「大」・C「◆」から、ユーザーが A を選んだ。2026-12-18、判断 474）
+MARK_GLYPH = ("0100000", "0100000", "0100000", "0100000", "0100000", "0100000", "0111110")
+MARK_BADGE = (40, 44, 56)
+
+
+def large_mark(icon):
+    """道具の絵（tool_icon の出力）の右下に、大型空港の物の印（暗い札に白い記号）を足して返す（#590・#640）。
+    本体が 1/4 に縮めるので、単位と原点を 4 の倍数にする。札は 9 画素 × 9 画素、記号は 7 × 7。"""
+    icon = icon.copy()
+    d = ImageDraw.Draw(icon)
+    unit, x0, y0 = 4, 144, 144
+    d.rectangle((x0, y0, x0 + 9 * unit - 1, y0 + 9 * unit - 1), fill=MARK_BADGE)
+    for r, row in enumerate(MARK_GLYPH):
+        for c, bit in enumerate(row):
+            if bit == "1":
+                gx, gy = x0 + (c + 1) * unit, y0 + (r + 1) * unit
+                d.rectangle((gx, gy, gx + unit - 1, gy + unit - 1), fill=WHITE)
+    return icon
 
 
 def bay_icon(mark):
     """車庫の道具の絵（#590）。組んだ 3×3 の格納庫の全体（等角。口は手前の左の壁）で、隣の建物のアイコンと同じ見え方。
-    口の中は暗くして、開いた扉と分かるようにする。mark なら、右下に大型の物の印「3×3」を足す。"""
+    口の中は暗くして、開いた扉と分かるようにする。mark なら、右下に大型空港の印「L」を足す。"""
     art = wide_whole(0)
     px = art.load()
     changed = 0
@@ -820,16 +838,7 @@ def bay_icon(mark):
     assert changed > 5000, "口の中の舗装の色が見つからない（絵や色を変えたら、範囲と DOOR_FLOOR を合わせる）"
     # 隣の建物のアイコン（wide_sheet）と同じに、先に最近傍で 256 へ縮めてから渡す
     icon = tool_art.tool_icon(art.resize((CELL, CELL), Image.NEAREST), da.ICON_BG)
-    if mark:
-        d = ImageDraw.Draw(icon)
-        unit, x0, y0 = 4, 136, 156  # 本体が 1/4 に縮めるので、単位と原点を 4 の倍数にする
-        for i, ch in enumerate("3x3"):
-            for r, row in enumerate(GLYPHS[ch]):
-                for c, bit in enumerate(row):
-                    if bit == "1":
-                        gx, gy = x0 + (i * 4 + c) * unit, y0 + r * unit
-                        d.rectangle((gx, gy, gx + unit - 1, gy + unit - 1), fill=WHITE)
-    return icon
+    return large_mark(icon) if mark else icon
 
 
 def bay_table():
