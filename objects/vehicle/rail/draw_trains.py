@@ -228,7 +228,7 @@ VEHICLES = [
         "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
         "real_length_m": 13.2, "standards": "郵便車",
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
-        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach"],
+        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco"],
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
@@ -269,7 +269,7 @@ VEHICLES = [
     {
         "name": "pak256_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van"],
+        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco"],
         "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
         "cost": 2969000, "runningcost": 35, "intro_year": 1930,
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
@@ -277,7 +277,7 @@ VEHICLES = [
     # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
     {
         "name": "pak256_electric_loco", "dir": "electric_loco", "stem": "electric_loco", "title": "電気機関車", "style": "electric",
-        "real_length_m": 13.2, "standards": "ディーゼル機関車",
+        "real_length_m": 13.2, "standards": "電気機関車（パンタグラフ込み）",
         "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 0, "power": 1323, "speed": 70, "gear": 100, "weight": 102,

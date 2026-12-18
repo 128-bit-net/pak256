@@ -175,11 +175,11 @@ class TestRailVehicles(RailChecks):
         self.assertNotIn("constraint_prev", loco)  # 先頭になれる
         self.assertNotIn("freight_image", loco)
         wagons = ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon")
-        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons + ("pak256_steam_loco",)  # 蒸気機関車は表の終わり（#668）
+        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons + ("pak256_steam_loco", "pak256_electric_loco")  # 蒸気・電気の機関車は表の終わり（#668・#669）
         mail = by_name["pak256_mail_van"]
         self.assertEqual(mail["freight"], "Post")
         self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van",
-                                                   "pak256_steam_loco", "pak256_passenger_coach"])
+                                                   "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco"])
         self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
         for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
             spec = by_name[name]
@@ -206,13 +206,26 @@ class TestRailVehicles(RailChecks):
         coach = by_name["pak256_passenger_coach"]
         self.assertEqual((coach["freight"], coach["power"]), ("Passagiere", 0))
         self.assertEqual(coach["constraint_prev"],
-                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van"])
+                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco"])
         for key in ("engine_type", "sound", "smoke"):
             self.assertNotIn(key, coach, key)
         # 蒸気の煙が置き場に実在する
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "objects", "smoke", "smoke.dat"), encoding="utf-8") as f:
             self.assertIn(f"name={steam['smoke']}", f.read().replace(" ", ""))
+
+    def test_electric_loco(self):
+        # 電気機関車（#669）: 動力は electric（架線の下だけで走る）・音を持つが煙は無い・先頭になれる・引退年なし
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        loco = by_name["pak256_electric_loco"]
+        self.assertEqual((loco["freight"], loco["payload"], loco["engine_type"], loco["sound"]),
+                         ("None", 0, "electric", "pak256_railcar.wav"))
+        self.assertNotIn("smoke", loco)
+        self.assertNotIn("constraint_prev", loco)
+        self.assertNotIn("retire_year", loco)
+        self.assertEqual(loco["intro_year"], 1930)
+        self.assertEqual(loco["style"], "electric")
+        self.assertIn("pak256_electric_loco", by_name["pak256_coal_wagon"]["constraint_prev"])
 
     def test_loaded_rows_differ_from_empty_and_from_each_other(self):
         # 積んだ絵が空の絵と同じ（荷が描かれていない）でも、検査が通ってしまわないように

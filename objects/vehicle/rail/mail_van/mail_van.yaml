@@ -24,6 +24,7 @@ constraint:
     3: pak256_mail_van
     4: pak256_steam_loco
     5: pak256_passenger_coach
+    6: pak256_electric_loco
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "mail_van.0.0,-128,-128"
   w: "mail_van.0.1,-128,-128"

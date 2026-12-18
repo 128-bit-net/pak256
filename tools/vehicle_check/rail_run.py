@@ -27,6 +27,7 @@ def main():
     ap.add_argument("--head", default="pak256_railcar", help="先頭の車両の名前（蒸気機関車なら pak256_steam_loco）")
     ap.add_argument("--coach", default="pak256_railcar_trailer", help="つなぐ客車の名前（--trailer が 1 のとき）")
     ap.add_argument("--coaches", type=int, default=None, help="つなぐ客車の両数（省くと --trailer の 0 か 1）")
+    ap.add_argument("--catenary", type=int, default=0, help="1 なら線路と車庫に架線を張る（電気機関車の確かめ）")
     ap.add_argument("--shots", type=int, default=12)
     ap.add_argument("--interval", type=float, default=5.0, help="撮る間隔（実時間の秒）")
     ap.add_argument("--speed", type=int, default=1, help="ゲームの速さ（1 が実時間）")
@@ -37,7 +38,7 @@ def main():
     with launch.open_game(args) as game:
         head = (f'OX <- {ox}; OY <- {oy}; WAY <- "{args.way}"; CITIES <- {1 if args.cities else 0}; '
                 f'CARS <- 1; TRAILER <- {args.trailer}; HEAD <- "{args.head}"; COACH <- "{args.coach}"; '
-                f'COACHES <- {args.coaches if args.coaches is not None else args.trailer};\n')
+                f'COACHES <- {args.coaches if args.coaches is not None else args.trailer}; CATENARY <- {args.catenary};\n')
         with open(os.path.join(HERE, "rail.nut"), encoding="utf-8") as f:
             print("[rail]", game.sq(head + f.read(), timeout=90), flush=True)
         game.settle(25)  # 駅・車庫の建設中の絵が終わるまで
