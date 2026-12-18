@@ -259,6 +259,14 @@ pak256_crossing_road_city_canal
 跳ね橋（街の道路・運河）
 pak256_crossing_road_inter_canal
 跳ね橋（街どうしの道路・運河）
+pak256_crossing_narrow_road_city
+踏切（狭軌・街の道路）
+pak256_crossing_narrow_road_inter
+踏切（狭軌・街どうしの道路）
+pak256_crossing_narrow_canal
+跳ね橋（狭軌・運河）
+pak256_crossing_narrow_rail
+平面交差（標準軌・狭軌）
 pak256_narrow_rail
 狭軌の線路
 pak256_narrow_rail_elev

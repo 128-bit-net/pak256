@@ -53,9 +53,10 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
          "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
          "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
          "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
-         "crossing": ("ways",), "canal_crossing": ("ways",)}
-# 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）
-CROSSING_KINDS = ("crossing", "canal_crossing")
+         "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)}
+# 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）。
+# rail_crossing は狭軌 × 標準軌の直角の交差（絵は下の標準軌のレールだけ。道路の下地を写さないので、控えの .road_cells.txt は無い）
+CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
@@ -203,6 +204,9 @@ def ami_dat_text(ami, env, base, kind="road"):
             "if kind == 'crossing':\n"
             "    t, r = catalog.CROSSINGS[b]\n"
             "    text = ami_dat.crossing_dat_text(b, t.way, r, catalog.crossing_sheet(r)).replace(catalog.crossing_sheet(r) + '.', b + '.')\n"
+            "elif kind == 'rail_crossing':\n"
+            "    n, t = catalog.NARROW_RAIL_CROSSINGS[b]\n"
+            "    text = ami_dat.narrow_rail_crossing_dat_text(b, n, t).replace(catalog.NARROW_CROSSING_RAIL_SHEET + '.', b + '.')\n"
             "elif kind == 'canal_crossing':\n"
             "    w = catalog.CANAL_CROSSINGS[b]\n"
             "    text = ami_dat.canal_crossing_dat_text(b, w).replace(catalog.canal_crossing_sheet(w) + '.', b + '.')\n"
@@ -227,6 +231,8 @@ def write_dat(ami, env, name, path):
         for i, (_, _, way) in enumerate(way_files(path, spec)):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
     text = convert_dat(text, spec["base"], name, values)
+    if spec.get("kind") == "canal_crossing" and values.get("waytype[0]") == "narrowgauge_track":
+        text = ami_way_hooks.water_first(text)  # 狭軌 × 運河は水路を waytype[0] にする（番号の小さい方が [0]。#636）
     if spec.get("kind") in ("bridge", "road_bridge"):
         try:
             text = ami_way_hooks.bridge_front(text.rstrip("\n")) + "\n"
@@ -540,7 +546,7 @@ def render(ami, env, blender, name, found):
             way_icons.write(stage, name, found)
 
     place_sheet(sheet, dst, finish)
-    if spec.get("kind") in CROSSING_KINDS:
+    if spec.get("kind") in CROSSING_KINDS and spec["kind"] != "rail_crossing":
         # 写したセルの控え。道を描き直して踏切を描き忘れると、test_ami_way.py が見つける
         stamp = os.path.splitext(sheet)[0] + ".road_cells.txt"
         shutil.copyfile(stamp, os.path.splitext(dst)[0] + ".road_cells.txt")

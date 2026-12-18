@@ -141,6 +141,14 @@ pak256_crossing_road_city_canal
 Bascule Bridge (Town Road, Canal)
 pak256_crossing_road_inter_canal
 Bascule Bridge (Intercity Road, Canal)
+pak256_crossing_narrow_road_city
+Level Crossing (Narrow Gauge, Town Road)
+pak256_crossing_narrow_road_inter
+Level Crossing (Narrow Gauge, Intercity Road)
+pak256_crossing_narrow_canal
+Bascule Bridge (Narrow Gauge, Canal)
+pak256_crossing_narrow_rail
+Crossing (Standard Gauge, Narrow Gauge)
 pak256_narrow_rail
 Narrow Gauge Track
 pak256_narrow_rail_elev
