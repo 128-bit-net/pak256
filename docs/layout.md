@@ -280,7 +280,7 @@ python -X utf8 tools/build.py
   - 斜めの線路の幅: `track`・`elevated`・`bridge`・`tram`・`tram_catenary`・`catenary` の `profile` の `diag_widths`（軌間・道床とも直線の 1/√2）。
   - 軌間の狭い線路の汚れの帯: `track` の `profile` の `wear_clamp`（`true`）。AMI の汚れの帯（さびの茶色 `rust0`・`rust1`）の内側の端は「`rail.in` − 定数」（AMI の単位）で、軌間が狭い（`rail.in` が約 0.37m 未満）と負になり、帯が裏返って描かれない。負の端を 0 に寄せて描く。標準軌（`rail.in` 0.7）は影響を受けない。[#633](https://github.com/128-bit-net/pak256/issues/633)
   - 軌間の広い線路の汚れの帯: `track` の `profile` の `wear_cap`（`true`）。汚れの帯（`rust0`・`rust1`）の外側の端は「`rail.out` + 定数」で、広軌（`rail.out` 1.25）ではまくらぎの端（半長 1.4m）を越えて道床の砕石まで茶色が広がるので、外側の端をまくらぎの端で止める。標準軌・狭軌は端がまくらぎの内側なので影響を受けない（描き直して差が無いのを確かめた）。[#654](https://github.com/128-bit-net/pak256/issues/654)
-  - レールだけの線路: `track` の `profile` の `rail_only`（`true`）。道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする。別の軌間の道の上に重ねて見る試しに使う（コミットしない）。[#633](https://github.com/128-bit-net/pak256/issues/633)
+  - レールだけの線路: `track` の `profile` の `rail_only`（`true`）。道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする。別の軌間の道の上に重ねる道（`pak256_rail_overlay`。#364）と、試しの道に使う。[#633](https://github.com/128-bit-net/pak256/issues/633)
   - 高架のモノレールの門型の柱: `monorail_elevated` の `profile` の `mono_gate`。門は、桁が出入りする辺ごとに 1 つ置く（`ami_way_blender.mono_gate_edges`。[#424](https://github.com/128-bit-net/pak256/issues/424)）。
   - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。橋の dat の手前の絵は `ami_way_hooks.bridge_front` が、シートの手前の段（`front_row=4`、奥の行の 4 行下）に向ける。道路の高架・橋の床の縁石と歩道は way.json の `deck_curb`（`ami_way_blender.deck_curb`）。
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。

@@ -1,8 +1,8 @@
 // 重ねる道（pak256_rail_overlay。#364）の置き方の確かめ: 車庫・道路との交わり・普通の線路へのつなぎ方・普通の線路の上に敷いたとき。
-// 先頭に足す変数: OX, OY（西端・北端）。下の軌間は狭軌（pak256_narrow_rail）。出力は 1 行ずつ「何を」＝結果。null は成功。
+// 先頭に足す変数: OX, OY（西端・北端）, NG（下の軌間の道の name）, NDEPOT（その車庫の name）, NWT（その waytype の定数）。出力は 1 行ずつ「何を」＝結果。null は成功。
 local pl = player_x(0);
 local s = "";
-local OV = "pak256_rail_overlay", NG = "pak256_narrow_rail", RL = "pak256_rail", RD = "pak256_road_city";
+local OV = "pak256_rail_overlay", RL = "pak256_rail", RD = "pak256_road_city";
 function gz(x, y) { return square_x(x, y).get_ground_tile().z; }
 function p(x, y) { return coord3d(x, y, gz(x, y)); }
 function rs(r) { return r == null ? "ok" : (r == "" ? "EMPTY" : "NG[" + r + "]"); }
@@ -18,7 +18,7 @@ function lay(w, x0, y0, x1, y1) {
 }
 function desc(x, y) {
   local t = tile_x(x, y, gz(x, y)), o = "";
-  foreach (wt, tag in { [wt_rail] = "rail", [wt_narrowgauge] = "narrow", [wt_road] = "road" }) {
+  foreach (wt, tag in { [wt_rail] = "rail", [NWT] = "base", [wt_road] = "road" }) {
     if (t.has_way(wt)) o += tag + ":" + t.get_way(wt).get_desc().get_name() + "/dirs" + t.get_way_dirs(wt) + " ";
   }
   if (t.find_object(mo_crossing)) o += "+crossing ";
@@ -28,11 +28,11 @@ function desc(x, y) {
 // A: 狭軌だけの行（対照）。端に車庫
 local ya = OY;
 s += "A 狭軌だけ " + lay(NG, OX, ya, OX + 8, ya) + "\n";
-s += "A 狭軌の車庫（端 " + (OX + 8) + "）= " + rs(command_x(tool_build_depot).work(pl, p(OX + 8, ya), "pak256_narrow_rail_depot")) + "\n";
+s += "A 狭軌の車庫（端 " + (OX + 8) + "）= " + rs(command_x(tool_build_depot).work(pl, p(OX + 8, ya), NDEPOT)) + "\n";
 // B: 狭軌 + 重ねる道。端に狭軌の車庫・線路の車庫
 local yb = OY + 4;
 s += "B 狭軌 " + lay(NG, OX, yb, OX + 8, yb) + " 重ねる " + lay(OV, OX, yb, OX + 8, yb) + "\n";
-s += "B 狭軌の車庫（端）= " + rs(command_x(tool_build_depot).work(pl, p(OX + 8, yb), "pak256_narrow_rail_depot")) + "\n";
+s += "B 狭軌の車庫（端）= " + rs(command_x(tool_build_depot).work(pl, p(OX + 8, yb), NDEPOT)) + "\n";
 s += "B 線路の車庫（端）= " + rs(command_x(tool_build_depot).work(pl, p(OX + 8, yb), "pak256_rail_depot")) + "\n";
 s += "B 端 " + desc(OX + 8, yb) + "\n";
 // C: 狭軌だけの行に道路（踏切になるはず）

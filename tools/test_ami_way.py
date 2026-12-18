@@ -245,6 +245,10 @@ class CommittedTest(unittest.TestCase):
         path = ami_way.specs()["pak256_rail_overlay"]
         spec = ami_way.load_spec(path)
         self.assertTrue(spec["profile"]["rail_only"])
+        self.assertTrue(spec.get("trim_ends"))  # 外れると TrimEndsTest の対象から黙って消える
+        std = ami_way.load_spec(ami_way.specs()["pak256_rail"])["dat"]
+        for key in ("topspeed", "cost", "maintenance"):  # 重ねる道を普通の線路の上に敷くと置き換わるので、速さ・費用は標準軌と同じにそろえる
+            self.assertEqual(spec["dat"][key], std[key], key)
         self.assertEqual(spec["dims"], ami_way.load_spec(ami_way.specs()["pak256_rail"])["dims"])
         with open(os.path.join(os.path.dirname(path), "pak256_rail_overlay.dat"), encoding="utf-8") as f:
             lines = f.read().splitlines()
@@ -513,8 +517,8 @@ class TrimEndsTest(unittest.TestCase):
                         px = cell(1 + state + season, col + 5)
                         stray = [(x, y) for y in range(size) for x in range(size)
                                  if px[x, y] != ami_way_trim.CLEAR and all(m[x, y] == ami_way_trim.CLEAR for m in masks)]
-                        if self.rail_only(name):  # レールだけの道は、奥の角で横のレールの両端が 3〜5px ずつ直線より長い（2 行・各 10 画素。#364）
-                            self.assertLessEqual(len(stray), 20, (name, season, junction, state))
+                        if self.rail_only(name):  # レールだけの道は、新・北南西・十字の状態 2 の奥の角で、横のレールの両端が 3〜5px ずつ直線より長い（2 行・各 10 画素。#364）
+                            self.assertEqual(len(stray), 20 if junction in ("new", "nsw", "nsew") and state == 2 else 0, (name, season, junction, state))
                             self.assertTrue(all(222 <= y <= 223 for _, y in stray), (name, season, junction, state, stray))
                             continue
                         self.assertEqual(stray, [], (name, season, junction, state))
