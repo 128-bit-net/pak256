@@ -267,6 +267,8 @@ pak256_rail_depot
 車庫
 pak256_rail_catenary
 線路の架線
+pak256_rail_overlay
+標準軌のレール（重ね用）
 pak256_tram_track
 路面軌道
 pak256_tram_catenary
