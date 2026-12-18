@@ -1,4 +1,4 @@
-"""#640: 航空のツールバーを撮る（MIT License）。リポジトリの直下で: python -X utf8 shoot640.py <検証環境> <ポート> <出力>"""
+"""#640: 航空のツールバーを撮る（MIT License）。リポジトリの直下で: python -X utf8 shoot.py <検証環境> <ポート> <出力>"""
 import os, sys, time
 sys.path.insert(0, "tools")
 from game import Game

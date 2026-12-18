@@ -268,7 +268,8 @@ class HangarWideTest(unittest.TestCase):
     def test_large_mark_is_on_every_large_tool_icon(self):
         """大型空港の物の道具の絵（#640）は全部、右下に同じ印（暗い札に白い記号）が付く。札の左上の画素で見る。"""
         def badged(icon):
-            return icon.convert("RGB").getpixel((144, 144)) == large.MARK_BADGE and icon.convert("RGB").getpixel((146, 146)) == large.MARK_BADGE
+            rgb = icon.convert("RGB")  # 札の左上と、「L」の縦棒（x=152..155）・札の余白
+            return rgb.getpixel((144, 144)) == large.MARK_BADGE and rgb.getpixel((153, 150)) == large.WHITE and rgb.getpixel((162, 150)) == large.MARK_BADGE
         for key in large.WAYS:
             self.assertTrue(badged(large.way_sheet(key).crop((0, 256 * 4, 256, 256 * 5))), key)
         for key in large.BUILDINGS:
