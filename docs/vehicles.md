@@ -193,6 +193,24 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 狭軌の車両は標準軌の線に入らず、標準軌の車両は狭軌の線に入らない（`waytype` が違う。ゲームで確かめた結果は[記録](records/2026-12-18_narrowgauge-stage5.md)）。
 - **ゲームでの確かめ**: `tools/vehicle_check/narrow_run.py`（`narrow.nut`・`narrow_city.nut`）が、狭軌の周回線（旅客の駅 2 つ・車庫・信号・街の道路との踏切）に気動車と機関車 + 混載貨車を走らせて撮り、`--freight-chain` が木材の連鎖の最後の区間を狭軌の貨車で運び、`--reject` が標準軌の機関車を狭軌の車庫から出して走れないことを見る。結果は[記録](records/2026-12-18_narrowgauge-stage5.md)。
 
+## 広軌の車両
+
+[#658](https://github.com/128-bit-net/pak256/issues/658)（親 [#366](https://github.com/128-bit-net/pak256/issues/366)。広軌の道は `infra/wide/`、駅・信号・車庫・踏切は同じ親の段 3・4）。軌間は 2.40m（段 1 で決定）。`waytype` は `maglev_track`（`maglev` は本体の waytype 名で、アドオンの物の名前ではない）。絵は仮（箱を組んだ物）。置き場は `objects/vehicle/wide/<名前>/`（`diesel_loco`・`railcar`・`mixed_wagon`）、描く道具は `objects/vehicle/wide/draw_wide.py`（MIT。標準軌の線路の車両の `draw_trains.py` を読んで使う。`python -X utf8 objects/vehicle/wide/draw_wide.py`。Pillow だけで動く）。検査は `tools/test_vehicle_wide.py`。
+
+| `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `pak256_wide_diesel_loco` | 広軌のディーゼル機関車 / Broad Gauge Diesel Locomotive | `None` | 16.5m・2.78m・4.2m | 10 | 0 | 90 | 1250 | 100 | 110 | 32810000 | 220 | 1930 |
+| `pak256_wide_railcar` | 広軌の気動車 / Broad Gauge Railcar | `Passagiere` | 24.75m・2.78m・4.4m | 15 | 65 | 60 | 226 | 110 | 29 | 5585000 | 208 | 1930 |
+| `pak256_wide_mixed_wagon` | 広軌の混載貨車 / Broad Gauge Mixed Goods Wagon | `Moebel` | 16.5m・2.78m・2.9m（柱の上） | 10 | 25 | 90 | 0 | 100 | 20 | 1249000 | 19 | 1930 |
+
+- **値の手本は無い**（pak128 に広軌の車両が見つからない。pak128 の dat に `maglev_track` の車両が無いことを確かめた）。標準軌の自前の車両（気動車・ディーゼル機関車・混載用の貨車）を、長さ比 1.25 で拡大した物にした（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。
+- **大きさ**（段 5 の案: 2026-12-18、進捗管理の了解済み。実物の広軌の車両は標準軌より大きい）: 長さは標準軌の対応する車両の 1.25 倍（機関車・貨車 13.2m → 16.5m、気動車 `length` 12 → 15、実寸 19.8m → 24.75m）で、`length` は実物の長さ ÷ 1.65（10・15・10）。高さは標準軌より高く（機関車 3.5 → 4.2m、気動車 3.6 → 4.4m、貨車の柱の上 2.4 → 2.9m）、床も上げた。実物の寸法は一般に知られる値で、出典は確かめていない。
+- **幅は上限で決まる**: 描く幅の上限は、ホームに触れない半幅 1.95m（3.90m）。ホームの端は線路の中心から 2.1m で、広軌の外側のレール（中心から 1.25m）との間は 0.85m（[段 3 の記録](records/2026-12-18_widegauge-stage3.md)）。実物の広軌の幅（3.1m 前後）に線路の車両の倍率（幅 ×1.40）を掛けると 4.3m を超えてホームに触れるので、実物の幅を 2.78m（描く 3.89m）に抑えた。標準軌の気動車（2.8m・描く 3.92m）が既にこの上限なので、広軌の気動車は幅では標準軌を超えず、長さと高さで大きくする。機関車・貨車は標準軌が実 2.2m（描く 3.08m）なので、広軌の実 2.78m（描く 3.89m）で幅も広がる。標準軌の気動車の 3.92m は上限 3.90m をわずかに超えているが、標準軌の物なのでそのままにする。台車の幅は軌間（2.40m）に合わせて 2.3〜2.4m。
+- **動力・連結**: 機関車と気動車は `engine_type: diesel`（広軌は架線を作らない）で、先頭になれる（連結の指定が無い）。音と煙は標準軌の気動車と同じ（`pak256_railcar.wav`・`pak256_smoke_diesel`）。混載貨車は機関車と混載貨車の後ろにだけつながる（`constraint[prev]`）。標準軌・狭軌の車両は広軌の車両ではなく、つながらない。
+- **速さ**は標準軌と同じ（機関車 90・気動車 60・貨車 90）。広軌の道（`pak256_wide_rail`）の上限は 160。運賃の基準の速さ（`config/speedbonus.tab` の `maglev_track`）は [config.md](config.md) の `speedbonus.tab`。
+- 広軌の車両は標準軌・狭軌の線に入らず、標準軌・狭軌の車両は広軌の線に入らない（`waytype` が違う。ゲームで確かめた結果は[記録](records/2026-12-18_widegauge-stage5.md)）。
+- **ゲームでの確かめ**: `tools/vehicle_check/wide_run.py`（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`）が、広軌の周回線（旅客の駅 2 つ・車庫・信号・街の道路との踏切）に気動車と機関車 + 混載貨車を走らせて撮り、`--side` が標準軌の車両と並べて駅に止めた画面（ホームとの重なり）を撮り、`--freight-chain` が木材の連鎖の最後の区間を広軌の貨車で運び、`--reject` が標準軌の機関車を広軌の車庫から出して走れないことを見て、`--signals`・`--crossings` が信号の灯りと踏切の開閉を撮る。結果は[記録](records/2026-12-18_widegauge-stage5.md)。
+
 ## 試験
 
 描画位置が道路に合うかを、ゲームで走らせて撮る道具が `tools/vehicle_check/`（MIT）にある。

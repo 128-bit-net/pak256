@@ -75,6 +75,7 @@ SCRIPTS = (
     "objects/vehicle/road/sample_bus/draw_bus.py",
     "objects/vehicle/tram/draw_tram.py",
     "objects/vehicle/water/draw_ships.py",
+    "objects/vehicle/wide/draw_wide.py",
     "tools/make_sounds.py",
 )
 # ほかのスクリプトに読み込まれるだけで、単独では何も書かないもの

@@ -10,7 +10,7 @@
 | 路面電車 | `tram_track` | 路面電車 1 種 |
 | モノレール（跨座式） | `monorail_track` | モノレール 1 種 |
 | 狭軌 | `narrowgauge_track` | 小型ディーゼル機関車・気動車・混載貨車（標準軌の自前の車両の長さを約半分に、幅・高さを小さくした物）。大きさの目標は**未定** |
-| リニア | `maglev_track` | 車両は無い。大きさの目標は**未定** |
+| 広軌 | `maglev_track` | ディーゼル機関車・気動車・混載貨車（標準軌の自前の車両の長さを 1.25 倍に、高さを上げた物。描く幅はホームに触れない半幅 1.95m 以内）。大きさの目標は**未定** |
 
 軌道は pak256 の自前の物（`infra/`）を使います。この説明の軌道まわりの確かめは、2026-11-27 の時点で同梱していた AMI（CC BY 4.0、作者 128na）の 256 版の軌道でのものです（[#335](https://github.com/128-bit-net/pak256/issues/335) で同梱をやめました）。
 
@@ -180,6 +180,7 @@ emptyimage[nw]=tramcar.0.7
 - [路面電車](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E8%B7%AF%E9%9D%A2%E9%9B%BB%E8%BB%8A)
 - [モノレール](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E3%83%A2%E3%83%8E%E3%83%AC%E3%83%BC%E3%83%AB%E3%81%AE%E8%BB%8A%E4%B8%A1)
 - [狭軌の車両](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E7%8B%AD%E8%BB%8C%E3%81%AE%E8%BB%8A%E4%B8%A1)
+- [広軌の車両](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E5%BA%83%E8%BB%8C%E3%81%AE%E8%BB%8A%E4%B8%A1)
 - 駅は [駅・停留所](./station.md)、信号は [信号](./signal.md)
 
 ## 確かめていないこと
