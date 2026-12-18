@@ -260,7 +260,7 @@ toolbar[8][6]=buildings(33,5)
 toolbar[8][7]=buildings(34,5)
 toolbar[8][8]=buildings(35,5)
 
-# ---- 狭軌（pak256 の狭軌の道。橋・高架・トンネル・信号・車庫・駅は段 2〜3 で作る入口。物が無い間は並ばない。docs/records/2026-12-17_narrowgauge-plan.md）----
+# ---- 狭軌（pak256 の狭軌の道。橋・高架・トンネル・信号・車庫・駅の入口。物が無い間は並ばない。docs/records/2026-12-17_narrowgauge-plan.md）----
 toolbar[9][0]=ways(8,0)
 toolbar[9][1]=ways(8,1)
 toolbar[9][2]=bridges(8)
