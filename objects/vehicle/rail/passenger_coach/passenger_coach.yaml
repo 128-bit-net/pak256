@@ -1,0 +1,33 @@
+# 客車（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 20m ÷ 1.65 = 12.12 → length 12（docs/vehicles.md）。
+# 20m の車体は 256 のセルに収まらないので 512 のセルに描く（cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_passenger_coach
+copyright: pak256.LongScale チーム
+waytype: track
+cell_size: 512
+freight: Passagiere
+payload: 44
+power: 0
+speed: 115
+gear: 100
+intro_year: 1930
+cost: 2969000
+runningcost: 35
+weight: 24
+length: 12
+constraint:
+  prev:
+    0: pak256_steam_loco
+    1: pak256_passenger_coach
+    2: pak256_diesel_loco
+    3: pak256_mail_van
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "passenger_coach.0.0,-128,-128"
+  w: "passenger_coach.0.1,-128,-128"
+  sw: "passenger_coach.0.2,-128,-128"
+  se: "passenger_coach.0.3,-128,-128"
+  n: "passenger_coach.0.4,-128,-128"
+  e: "passenger_coach.0.5,-128,-128"
+  ne: "passenger_coach.0.6,-128,-128"
+  nw: "passenger_coach.0.7,-128,-128"

@@ -1,0 +1,30 @@
+# 蒸気機関車（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 16.5m ÷ 1.65 = 10.00 → length 10（docs/vehicles.md）。
+# 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_steam_loco
+copyright: pak256.LongScale チーム
+waytype: track
+cell_size: 512
+freight: None
+payload: 0
+engine_type: steam
+sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）
+smoke: pak256_smoke_steam  # 加速中に出る（objects/smoke/。docs/smoke.md）
+power: 1348
+speed: 112
+gear: 95
+intro_year: 1930
+cost: 33722000
+runningcost: 242
+weight: 92
+length: 10
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "steam_loco.0.0,-128,-128"
+  w: "steam_loco.0.1,-128,-128"
+  sw: "steam_loco.0.2,-128,-128"
+  se: "steam_loco.0.3,-128,-128"
+  n: "steam_loco.0.4,-128,-128"
+  e: "steam_loco.0.5,-128,-128"
+  ne: "steam_loco.0.6,-128,-128"
+  nw: "steam_loco.0.7,-128,-128"

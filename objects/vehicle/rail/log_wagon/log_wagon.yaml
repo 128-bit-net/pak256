@@ -23,6 +23,7 @@ constraint:
     2: pak256_coal_wagon
     3: pak256_log_wagon
     4: pak256_mixed_wagon
+    5: pak256_steam_loco
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "log_wagon.0.0,-128,-128"
   w: "log_wagon.0.1,-128,-128"
