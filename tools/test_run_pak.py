@@ -16,13 +16,13 @@ CHECK = os.path.join(HERE, "vehicle_check")
 sys.path.insert(0, CHECK)
 import launch  # noqa: E402
 # ゲームを起動する道具。river_run.py は起動せず、game.py --interactive で開いたゲームへ流すだけ
-LAUNCHERS = ("run", "rail_run", "rail_curve_run", "air_run", "monorail_run", "narrow_run", "tram_run", "freight_run", "wood_run")
-RIGHT_BY_DEFAULT = ("freight_run", "wood_run", "narrow_run")  # 記録の場面と同じ右側通行が既定（--drive left で左に戻せる）
+LAUNCHERS = ("run", "rail_run", "rail_curve_run", "air_run", "monorail_run", "narrow_run", "tram_run", "freight_run", "wood_run", "platform_short_run")
+RIGHT_BY_DEFAULT = ("freight_run", "wood_run", "narrow_run", "platform_short_run")  # 記録の場面と同じ右側通行が既定（--drive left で左に戻せる）
 NO_LAUNCH = ("river_run",)
 SCENES = ("sound_run", "balance_run")  # --scene を受ける。引数の形がほかと違うので、別に検査する
 SAVE_DEFAULT = "flat_1024_left_3"  # --save を省ける道具が開く保存データ（定数を壊しても落ちるように文字列で比べる）
 HAS_SAVE_DEFAULT = ("freight_run", "wood_run")
-NAMES_HIDDEN = ("tram_run", "freight_run", "wood_run", "balance_run", "sound_run")  # 升の名前を出さずに起動する
+NAMES_HIDDEN = ("tram_run", "freight_run", "wood_run", "balance_run", "sound_run", "platform_short_run")  # 升の名前を出さずに起動する
 
 
 class Stop(Exception):
