@@ -254,7 +254,7 @@ class HangarWideTest(unittest.TestCase):
         self.assertEqual(sum(1 for p in building.getdata() if p in large.DOOR_DARK), 0)
 
     def test_bay_icon_mark_is_on_the_pixel_grid(self):
-        """印「3×3」は、本体が 1/4 に縮めても線の太さが変わらない（単位と原点が 4 の倍数）。"""
+        """印「L」の札は、本体が 1/4 に縮めても線の太さが変わらない（単位と原点が 4 の倍数）。"""
         a, b = large.bay_icon(False).crop((0, 0, 192, 192)), large.bay_icon(True).crop((0, 0, 192, 192))
         box = ImageChops.difference(a, b).convert("L").getbbox()
         self.assertIsNotNone(box)
@@ -264,6 +264,19 @@ class HangarWideTest(unittest.TestCase):
         self.assertEqual(box[3] % 4, 0)
         self.assertLessEqual(box[2], 192 - 8)
         self.assertLessEqual(box[3], 192 - 8)
+
+    def test_large_mark_is_on_every_large_tool_icon(self):
+        """大型空港の物の道具の絵（#640）は全部、右下に同じ印（暗い札に白い記号）が付く。札の左上の画素で見る。"""
+        def badged(icon):
+            return icon.convert("RGB").getpixel((144, 144)) == large.MARK_BADGE and icon.convert("RGB").getpixel((146, 146)) == large.MARK_BADGE
+        for key in large.WAYS:
+            self.assertTrue(badged(large.way_sheet(key).crop((0, 256 * 4, 256, 256 * 5))), key)
+        for key in large.BUILDINGS:
+            sheet = large.building_sheet(key)
+            self.assertTrue(badged(sheet.crop((0, sheet.height - 256, 256, sheet.height))), key)
+        self.assertTrue(badged(large.stop_sheet("air_stop_large").crop((0, 512, 256, 768))))
+        self.assertTrue(badged(large.wide_sheet().crop((0, 256 * 6, 256, 256 * 7))))
+        self.assertTrue(badged(large.bay_sheet().crop((0, 512, 256, 768))))
 
     def cell(self, key, ref):
         """yaml の参照（key.行.列）が指すセル。"""
