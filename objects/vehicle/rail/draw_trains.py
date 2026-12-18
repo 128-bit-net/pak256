@@ -176,7 +176,7 @@ VEHICLES = [
         "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
         "real_length_m": 13.2, "standards": "郵便車",
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
-        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van"],
+        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco"],
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
@@ -208,7 +208,7 @@ VEHICLES = [
     # 以下は #668（蒸気機関車と客車。方針は docs/vehicle-eras.md の 3.1 の順 1）。
     {
         "name": "pak256_steam_loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
-        "real_length_m": 16.5, "standards": "蒸気機関車",
+        "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",
         "width_m": 2.6, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 1.9, "boxes_rows": STEAM_ROWS,
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
         "payload": 0, "power": 1348, "speed": 112, "gear": 95, "weight": 92,

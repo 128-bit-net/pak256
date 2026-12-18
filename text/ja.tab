@@ -465,6 +465,10 @@ pak256_log_wagon
 長物用の貨車
 pak256_mixed_wagon
 混載用の貨車
+pak256_steam_loco
+蒸気機関車
+pak256_passenger_coach
+客車
 pak256_sample_bus
 見本のバス
 pak256_bus

@@ -1,5 +1,5 @@
 // 線路の列車の確かめ（#46）。MIT License。tools/vehicle_check/rail_run.py が Game.sq で流す。
-// 先頭に足す変数: OX, OY（線路の西の端）, WAY（線路の名前）, CITIES（1 なら街を 2 つ置く）, CARS（編成の数）, TRAILER（1 なら気動車に付随車をつなぐ）。
+// 先頭に足す変数: OX, OY（線路の西の端）, WAY（線路の名前）, CITIES（1 なら街を 2 つ置く）, CARS（編成の数）, TRAILER（1 なら気動車に付随車をつなぐ）, HEAD（先頭の車両の名前）, COACH（つなぐ客車の名前）, COACHES（客車の両数）。
 // 東西の直線の線路を敷き、両端の近くに 3 タイルの駅を置き、中ほどの南の脇に車庫を置く。気動車 + 付随車の 1 編成が 2 つの駅の間を往復する。
 // 線路の上に置いた駅は、tool_build_station で名前を渡す（道路の停留所と同じ）。
 local pl = player_x(0);
@@ -33,13 +33,13 @@ local e = command_x.build_depot(pl, coord3d(dx, OY + 1, 0), depot_desc);
 if (e != null) return s + "depot: " + e;
 local depot = depot_x(dx, OY + 1, 0);
 local pick = function(name) { foreach (v in vehicle_desc_x.get_available_vehicles(wt_rail)) if (v.get_name() == name) return v; return null; };
-local car = pick("pak256_railcar"), tr = pick("pak256_railcar_trailer");
+local car = pick(HEAD), tr = pick(COACH);
 if (car == null || tr == null) return s + "no vehicles";
 for (local n = 0; n < CARS; n++) {
   depot.append_vehicle(pl, convoy_x(0), car);
   local list = depot.get_convoy_list();
   local cnv = list[list.len() - 1];
-  if (TRAILER == 1) depot.append_vehicle(pl, cnv, tr);
+  for (local k = 0; k < COACHES; k++) depot.append_vehicle(pl, cnv, tr);
   cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(coord3d(A + 1, OY, 0), 0, 0), schedule_entry_x(coord3d(B + 1, OY, 0), 0, 0)]));
   depot.start_convoy(pl, cnv);
   s += "[convoy]\n";
