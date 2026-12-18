@@ -95,7 +95,7 @@ class RailChecks(unittest.TestCase):
                 pts = []
                 # 車体（床 〜 屋根）と、その下の台車（地面 〜 床。車体より狭い）
                 groups = [(whole, (floor_m, height_m)), (bogie, (0.0,))]
-                if spec.get("style") == "steam":  # 屋根が全長に続かない（煙突・運転室・炭水車）ので、箱の部品の外接で出す
+                if spec.get("style") in ("steam", "electric"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
                     groups = [(self.mod.box_corners(whole, *p[:4]), (p[4], p[5])) for p in spec["boxes_rows"][0]]
                     groups.append((bogie, (0.0,)))
                     # 部品の外接が、辞書の高さ（煙突の上）と幅（台枠の全幅）と合うこと（部品だけで外接を出すと辞書の値が検査から外れるため）

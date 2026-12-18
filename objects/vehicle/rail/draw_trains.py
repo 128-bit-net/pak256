@@ -127,6 +127,57 @@ STEAM_BODY = (
 ) + _wheels(((0.10, 0.18), (0.26, 0.38), (0.40, 0.50), (0.78, 0.86), (0.90, 0.98)), 0.1, 1.0)
 STEAM_ROWS = (STEAM_BODY,)
 
+# 電気機関車（#669）: 前後対称の箱形。両端に運転台（前面ガラス）、屋根の両端に菱形のパンタグラフ（上げた形）、真ん中に屋根の機器。
+# 車体と台枠・屋根の板は箱（boxes_rows。外接の検査もこの箱で出す）で、窓・帯・通風口は車体の箱の面に貼る（draw_body と同じ描き方。
+# 面に薄い箱を足すと、奥行きの順で端の窓が車体の下に潜るため）。屋根の上の箱（下の高さが ELEC_ROOF_Z 以上）は車体の後に描く。
+ELEC_BODY_COLOR = (98, 40, 46)  # ぶどう色に近い濃い赤茶（ディーゼル機関車の青灰・蒸気機関車の黒・気動車のクリームと見分ける）
+ELEC_STRIPE = (236, 214, 150)  # 明るい帯
+ELEC_ROOF = (124, 124, 130)
+ELEC_FRAME = (44, 44, 50)  # 台枠
+ELEC_PANTO = (52, 54, 60)  # パンタグラフ（暗い灰色）
+ELEC_EQUIP = (96, 98, 106)  # 屋根の機器
+ELEC_ROOF_Z = 3.75  # 屋根の板の上面
+ELEC_SHELL = (0.01, 0.99, 0.03, 0.97)  # 車体の箱（前から・横から）。台枠は全幅で、両横に少し張り出す
+_EZ = 1.15  # 台枠の上面（車体の下面）
+_PANTO_LO, _PANTO_MID, _PANTO_HI = 3.83, 4.45, 5.0  # 菱形の下の頂点・左右の頂点・上の頂点の高さ
+ELEC_TOP = 5.08  # 集電舟の上（箱の最高点。辞書の height_m）
+
+
+def _pantograph(tc, half=0.095, arm=0.014, steps=6, frames=((0.33, 0.38), (0.62, 0.67))):
+    """菱形のパンタグラフ 1 基（屋根の上の台・菱形の枠 2 枚・集電舟）。tc は前からの位置。枠は細い箱を段に積んで斜めの腕にする。"""
+    parts = [(tc - 0.04, tc + 0.04, 0.28, 0.72, ELEC_ROOF_Z, _PANTO_LO, ELEC_PANTO, "floor")]  # 台（碍子の上の枠）
+    zs = [_PANTO_LO + (_PANTO_MID - _PANTO_LO) * i / steps for i in range(steps + 1)]
+    zs += [_PANTO_MID + (_PANTO_HI - _PANTO_MID) * i / steps for i in range(1, steps + 1)]
+    for z0, z1 in zip(zs, zs[1:]):
+        zc = (z0 + z1) / 2
+        w = half * (1 - abs(zc - _PANTO_MID) / ((_PANTO_MID - _PANTO_LO) if zc < _PANTO_MID else (_PANTO_HI - _PANTO_MID)))
+        for s0, s1 in frames:  # 枠は両側の 2 枚（端から見ると門の形）
+            for t in (tc - w, tc + w):
+                parts.append((t - arm, t + arm, s0, s1, z0, z1, ELEC_PANTO, "wall"))
+    parts.append((tc - 0.016, tc + 0.016, 0.18, 0.82, _PANTO_HI, ELEC_TOP, ELEC_PANTO, "wall"))  # 集電舟（横いっぱいの棒）
+    return tuple(parts)
+
+
+ELEC_BODY = (
+    (0.0, 1.0, 0.0, 1.0, 0.9, _EZ, ELEC_FRAME, "floor"),                                   # 台枠
+    ELEC_SHELL + (_EZ, 3.6, ELEC_BODY_COLOR, "wall"),                                       # 車体
+    ELEC_SHELL + (3.6, ELEC_ROOF_Z, ELEC_ROOF, "floor"),                                    # 屋根の板
+    (0.36, 0.64, 0.22, 0.78, ELEC_ROOF_Z, 4.0, ELEC_EQUIP, "wall"),                         # 屋根の機器
+) + _pantograph(0.19) + _pantograph(0.81)
+ELEC_ROWS = (ELEC_BODY,)
+# 車体の面に貼る物。横: (前からの位置の始め, 終わり, 下, 上, 色)。端（前面・後面）: (横の位置の始め, 終わり, 下, 上, 色)。前後対称に置く
+ELEC_SIDE = (
+    (0.0, 1.0, _EZ, 1.45, ELEC_FRAME),                                                     # 裾の暗い帯
+    (0.0, 1.0, 2.0, 2.18, ELEC_STRIPE),                                                     # 明るい帯
+    (0.04, 0.11, 2.45, 3.15, GLASS), (0.89, 0.96, 2.45, 3.15, GLASS),                       # 運転室の横の窓
+) + tuple((t, t + 0.08, 2.45, 3.05, (54, 26, 30)) for t in (0.24, 0.36, 0.56, 0.68))      # 機械室の通風口
+ELEC_END = (
+    (0.0, 1.0, _EZ, 1.45, ELEC_FRAME),
+    (0.0, 1.0, 2.0, 2.18, ELEC_STRIPE),
+    (0.10, 0.46, 2.45, 3.2, GLASS), (0.54, 0.90, 2.45, 3.2, GLASS),                         # 前面ガラス（2 枚）
+    (0.44, 0.56, 3.3, 3.5, (240, 230, 170)),                                                # 前照灯
+)
+
 # 車両の表。値は pak128 の同じ時代の手本の機能上の数値に合わせた（手本の名前は docs/vehicles.md の表）。
 # 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
@@ -135,7 +186,8 @@ STEAM_ROWS = (STEAM_BODY,)
 #   貨車（style: wagon）には書かない（couple_wagons が役割から埋める）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
-# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）。
+# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
+#   electric（電気機関車。boxes_rows の箱に、窓・帯を車体の面に貼る。前後対称。draw_electric）。
 # - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
 #   （気動車の値）。検査は `dims(spec)` で同じ値を読む。
 # - boxes_rows（wagon）: シートの行ごとの箱の並び（0 行 = 空、1 行から積んだ絵）。箱は
@@ -222,11 +274,20 @@ VEHICLES = [
         "cost": 2969000, "runningcost": 35, "intro_year": 1930,
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
     },
+    # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
+    {
+        "name": "pak256_electric_loco", "dir": "electric_loco", "stem": "electric_loco", "title": "電気機関車", "style": "electric",
+        "real_length_m": 13.2, "standards": "ディーゼル機関車",
+        "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,
+        "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
+        "payload": 0, "power": 1323, "speed": 70, "gear": 100, "weight": 102,
+        "cost": 42400000, "runningcost": 284, "intro_year": 1930,
+    },
 ]
 
 
 # 貨車の前につなげる役割（style）。気動車・付随車（coach）の後ろにはつながない
-WAGON_PULLERS = ("loco", "steam", "mailvan", "wagon")
+WAGON_PULLERS = ("loco", "steam", "electric", "mailvan", "wagon")
 
 
 def couple_wagons(vehicles):
@@ -317,6 +378,23 @@ def draw_wagon_parts(c, whole, direction, parts):
         c.top(box, z1, dv.shade(color, 1.0 if kind == "floor" else 1.3 if kind == "load" else 1.15))
 
 
+def draw_electric(c, whole, parts):
+    """電気機関車: 車体の高さまでの箱 → 車体の面に貼る窓・帯 → 屋根の上の箱（パンタグラフ・機器）の順に描く。"""
+    draw_wagon_parts(c, whole, None, [p for p in parts if p[4] < ELEC_ROOF_Z])
+    shell = box_corners(whole, *ELEC_SHELL)
+    cx = (shell[0][0] + shell[2][0]) / 2
+    cy = (shell[0][1] + shell[2][1]) / 2
+    for a, b, k, is_front in dv.visible_faces(shell, cx, cy):
+        if is_front or a is shell[2]:  # 前面・後面
+            for u0, u1, z0, z1, color in ELEC_END:
+                c.quad(dv.lerp(a, b, u0), dv.lerp(a, b, u1), z0, z1, dv.shade(color, k))
+        else:  # 横（前から後ろへの向きにそろえる）
+            front, rear = (a, b) if a is shell[1] else (b, a)
+            for u0, u1, z0, z1, color in ELEC_SIDE:
+                c.quad(dv.lerp(front, rear, u0), dv.lerp(front, rear, u1), z0, z1, dv.shade(color, k))
+    draw_wagon_parts(c, whole, None, [p for p in parts if p[4] >= ELEC_ROOF_Z])
+
+
 def draw_cell(spec, direction, marker, loaded=0):
     """1 方向のセル（512x512、RGBA）を描く。蒸気機関車（style: steam）以外は前後が同じ形で、逆向きに走っても崩れない（蒸気機関車は逆向きだと炭水車が前に出る）。
     loaded は行の番号（0 = 空の絵、1 から積んだ絵）。貨車（style: wagon）だけが行ごとに荷を描き分け、
@@ -332,7 +410,9 @@ def draw_cell(spec, direction, marker, loaded=0):
     # 台車のあたり（暗い帯）。車体より狭く、車体の下に隠れる
     for a, b, k, _ in dv.visible_faces(bogie, cx, cy):
         c.quad(a, b, 0.0, floor_m, dv.shade(CHASSIS, k))
-    if "boxes_rows" in spec:
+    if style == "electric":
+        draw_electric(c, whole, spec["boxes_rows"][int(loaded)])
+    elif "boxes_rows" in spec:
         draw_wagon_parts(c, whole, direction, spec["boxes_rows"][int(loaded)])
     else:
         draw_body(c, spec, whole, cx, cy, style, floor_m, height_m)
