@@ -475,6 +475,8 @@ pak256_sample_bus
 見本のバス
 pak256_bus
 バス
+pak256_city_bus
+路線バス
 pak256_mail_truck
 郵便のトラック
 pak256_coal_truck

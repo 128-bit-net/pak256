@@ -33,6 +33,7 @@ ALLOWED = {
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
     "objects/station/road_stops/bus_stop.png": (0x6084A7, 0x88ABD3),  # 屋根の会社の色
     "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 帯の会社の色
+    "objects/vehicle/road/city_bus/city_bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 帯の会社の色
 }
 
 

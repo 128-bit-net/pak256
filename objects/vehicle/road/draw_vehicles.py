@@ -98,6 +98,20 @@ MIX_ROWS = (
 LOAD_KINDS = ("coal", "load")
 BED_KINDS = ("bed", "deck")
 
+# --- 路線バスの世代 2（kind "city_bus"、#676）---
+# 下は赤、窓から上はクリームの 2 色。窓の下の帯は会社の色（下に塗る色は、縮めた縁に混ざっても目立たない灰色）
+CITY_RED = (176, 50, 44)
+CITY_CREAM = (234, 226, 204)
+CITY_ROOF = (204, 206, 208)  # 屋根は淡い灰色（今のバスのクリームの屋根と上から見分ける）
+CITY_BAND = (128, 128, 132)
+CITY_LAMP = (240, 228, 170)
+# 高さ（m）: 帯・窓・窓の上のクリームの帯・屋根の丸み（縁を面取りした高さと、内へ寄せる幅）
+CITY_BAND_Z = (1.2, 1.5)
+CITY_WIN_Z = (1.58, 2.62)
+CITY_FRONT_WIN_Z = (1.55, 2.7)
+CITY_ROUND_Z = 0.32  # 屋根の縁の面取りの高さ
+CITY_ROUND_IN = 0.3  # 屋根の縁の面取りで内へ寄せる幅（m）
+
 # 車両の表。値は pak128 の同じ種類を目安にした（docs/vehicles.md の表に理由）。
 # panel の parts: 車体の部分。(前からの位置の始め, 終わり, 高さ m, 車体の色, 帯の色 or None, 窓の種類)。位置は車体の長さの 0〜1。
 VEHICLES = [
@@ -107,8 +121,20 @@ VEHICLES = [
         # 手本は pak128 の S_Kroytor_Ikarus-260（49,11,12）と Man_Lions_City（51,11,12）の平均の 2 倍
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
         "engine_type": "diesel", "freight": "Passagiere", "payload": 69, "power": 64, "speed": 40, "gear": 95,
-        "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930,
+        "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930, "retire_year": 1966,
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
+        "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
+    },
+    {
+        # 路線バスの世代 2（#676）。1958 年ごろの形: 平らな前面・大きな窓・丸い屋根の縁・赤とクリームの 2 色（draw_city_bus）
+        "name": "pak256_city_bus", "dir": "city_bus", "stem": "city_bus", "title": "city_bus", "style": "panel",
+        "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",  # 大きさは今のバスと同じ行
+        "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
+        # 値は pak128 の S_Kroytor_LiAZ-677 の機能上の数値（絵は使っていない）
+        "engine_type": "diesel", "freight": "Passagiere", "payload": 65, "power": 105, "speed": 60, "gear": 100,
+        "weight": 23, "sound": "pak256_bus.wav", "cost": 1792000, "runningcost": 110, "intro_year": 1958,
+        # 高さ 3.3m: 屋根の縁を丸めた分、外接枠が今のバス（3.2m の角のある箱）より 1px 低くなるので、天井を 0.1m 上げてそろえた
+        "parts": [(0.0, 1.0, 3.3, CITY_RED, CITY_BAND, "city_bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
     },
     {
@@ -201,6 +227,83 @@ def visible_faces(box, cx, cy):
         yield a, b, k, is_front
 
 
+def box_faces(box):
+    """箱の 4 つの側面を (始めの角の番号, 終わりの角の番号, 明るさ, 名前, 見えるか) で返す。明るさと見えるかは visible_faces と同じ。
+    名前は front（前）・left（左の側面。前の角から後ろへ）・back（後ろ）・right（右の側面。後ろの角から前へ）。"""
+    cx = (box[0][0] + box[2][0]) / 2
+    cy = (box[0][1] + box[2][1]) / 2
+    for i, j, k, name in ((0, 1, 1.0, "front"), (1, 2, 0.85, "left"), (2, 3, 0.7, "back"), (3, 0, 0.85, "right")):
+        a, b = box[i], box[j]
+        nx, ny = b[1] - a[1], -(b[0] - a[0])
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        if nx * (mx - cx) + ny * (my - cy) < 0:
+            nx, ny = -nx, -ny
+        yield i, j, k, name, nx * VIEW[0] + ny * VIEW[1] > 1e-9
+
+
+def inset_box(box, inset_m):
+    """箱の地面の四隅を、四辺とも inset_m（m）だけ内へ寄せる（屋根の面取りの上の縁）。"""
+    fr, fl, bl, br = box
+    d = inset_m / V.M_PER_TILE
+
+    def unit(p, q):
+        x, y = q[0] - p[0], q[1] - p[1]
+        n = (x * x + y * y) ** 0.5
+        return x / n, y / n
+
+    back = unit(fr, br)  # 前から後ろへ
+    left = unit(fr, fl)  # 右から左へ
+    out = []
+    for p, sl, sw in ((fr, 1, 1), (fl, 1, -1), (bl, -1, -1), (br, -1, 1)):
+        out.append((p[0] + (back[0] * sl + left[0] * sw) * d, p[1] + (back[1] * sl + left[1] * sw) * d))
+    return tuple(out)
+
+
+def draw_city_bus(c, box, height, body, band, player):
+    """路線バスの世代 2（#676）の 1 つの部分。下は赤、窓から上はクリーム。窓の下に会社の色の帯。
+    前は平らで、2 枚の大きな窓（行き先の表示は窓と 1px の隙間で溶けるので描かない）。左の側面の前に運転席の窓、右の側面の前に扉。屋根の縁は面取りして丸く見せる。"""
+    shoulder = height - CITY_ROUND_Z
+    faces = list(box_faces(box))
+    for i, j, k, name, seen in faces:
+        if not seen:
+            continue
+        a, b = box[i], box[j]
+
+        def span(f0, f1):
+            """前からの位置 f0〜f1（車体の長さの 0〜1）を、この側面の a→b の位置にする。"""
+            return (f0, f1) if name == "left" else (1 - f1, 1 - f0)
+
+        def win(t0, t1, z0, z1, color=GLASS):
+            c.quad(lerp(a, b, t0), lerp(a, b, t1), z0, z1, shade(color, k))
+
+        c.quad(a, b, 0.0, 0.5, shade(SKIRT, k))
+        c.quad(a, b, 0.5, shoulder, shade(body, k))
+        c.quad(a, b, CITY_BAND_Z[1], shoulder, shade(CITY_CREAM, k))
+        c.quad(a, b, CITY_BAND_Z[0], CITY_BAND_Z[1], shade(band, k), k if player else None)
+        if name == "front":
+            win(0.07, 0.46, *CITY_FRONT_WIN_Z)  # 2 枚の窓（間の柱は 1〜2px 残る幅）
+            win(0.54, 0.93, *CITY_FRONT_WIN_Z)
+            win(0.08, 0.2, 0.72, 0.95, color=CITY_LAMP)
+            win(0.8, 0.92, 0.72, 0.95, color=CITY_LAMP)
+        elif name == "back":
+            win(0.22, 0.78, 1.9, 2.55)
+        else:
+            if name == "left":
+                win(*span(0.012, 0.085), *CITY_WIN_Z)  # 運転席の窓
+            else:
+                win(*span(0.012, 0.085), 0.62, CITY_WIN_Z[1])  # 扉（帯を切って下まで）
+            n, f0, f1, gap = 6, 0.1, 0.975, 0.014
+            step = (f1 - f0 + gap) / n
+            for p in range(n):
+                win(*span(f0 + p * step, f0 + p * step + step - gap), *CITY_WIN_Z)
+    # 屋根の縁の面取り。見えない向きの面を先に塗る（箱は凸なので、見える面が後から正しく覆う）
+    top = inset_box(box, CITY_ROUND_IN)
+    for i, j, k, name, seen in sorted(faces, key=lambda f: f[4]):
+        c.poly([c.scr(box[i], shoulder), c.scr(box[j], shoulder), c.scr(top[j], height), c.scr(top[i], height)],
+               shade(CITY_CREAM, (k + 1.15) / 2 if seen else 0.9))
+    c.top(top, height, shade(CITY_ROOF, 1.05))
+
+
 def draw_panel(c, spec, direction, whole):
     """panel: 車体を前から割った部分を全幅の箱として描く。"""
     # 奥の部分から描く（画面の x + y の小さい方が奥）
@@ -208,6 +311,9 @@ def draw_panel(c, spec, direction, whole):
         (q[0] + q[1]) for q in part_corners(whole, p[0], p[1])))
     for t0, t1, height, body, band, kind in parts:
         box = part_corners(whole, t0, t1)
+        if kind == "city_bus":
+            draw_city_bus(c, box, height, body, band, spec.get("player_band"))
+            continue
         # 面の向きは部分の箱の中心から決める（車体全体の中心からだと、前の部分の後ろの面を手前向きと誤り、前の面に塗り重ねる。#116）
         cx = (box[0][0] + box[2][0]) / 2
         cy = (box[0][1] + box[2][1]) / 2
@@ -316,6 +422,7 @@ def yaml_lines(spec, name=None):
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
         f"intro_year: {spec['intro_year']}",
+        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
         f"cost: {spec['cost']}",
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",
