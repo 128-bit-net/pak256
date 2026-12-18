@@ -239,6 +239,19 @@ class CommittedTest(unittest.TestCase):
         for key, value in {"pier.cap_across": 10.8, "pier.cap_d": 1.2, "pier.cap_end_d": 0.5}.items():
             self.assertEqual(dims[key], value)
 
+    def test_rail_overlay_is_a_rail_only_tram_class_track(self):
+        """重ねるための標準軌のレールだけの道（#364）は、線路（track）の路面軌道の扱い（system_type=7）で、手前の絵を持たず、
+        標準軌と同じ寸法（dims）・レールだけの絵（profile.rail_only）。道床・まくらぎは下の狭軌・広軌の道が描く。"""
+        path = ami_way.specs()["pak256_rail_overlay"]
+        spec = ami_way.load_spec(path)
+        self.assertTrue(spec["profile"]["rail_only"])
+        self.assertEqual(spec["dims"], ami_way.load_spec(ami_way.specs()["pak256_rail"])["dims"])
+        with open(os.path.join(os.path.dirname(path), "pak256_rail_overlay.dat"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        self.assertIn("waytype=track", lines)
+        self.assertIn("system_type=7", lines)
+        self.assertFalse([l for l in lines if l.startswith("frontimage")])
+
     def test_crossing_speeds_follow_the_ways(self):
         """踏切の速さは、交わる道の way.json の topspeed（本体は道の組と速さで踏切を選ぶ）。"""
         for name, path in ami_way.specs().items():
@@ -434,6 +447,10 @@ class TrimEndsTest(unittest.TestCase):
     }
     KEPT = {(2, 5): ((206, 217), (195, 253)), (2, 7): ((305, 217), (323, 253)), (2, 8): ((180, 279), (331, 279), (266, 287))}  # 消してはいけない画素（斜めの隣に覆われない所と、道床の中）
 
+    def rail_only(self, name):
+        """レールだけの絵の道（profile.rail_only。#364）。下の位置を決めた画素の検査は道床の画素を指すので、この道には当てない。"""
+        return bool(ami_way.load_spec(ami_way.specs()[name]).get("profile", {}).get("rail_only"))
+
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_sheet_is_trimmed(self):
         """コミットしたシートの角が削れていて、もう 1 回かけても変わらない。"""
@@ -443,6 +460,8 @@ class TrimEndsTest(unittest.TestCase):
             again = sheet.copy()
             ami_way_trim.trim(again)  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
+            if self.rail_only(name):
+                continue
 
             def pixel(row, col, x, y):
                 return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
@@ -494,6 +513,10 @@ class TrimEndsTest(unittest.TestCase):
                         px = cell(1 + state + season, col + 5)
                         stray = [(x, y) for y in range(size) for x in range(size)
                                  if px[x, y] != ami_way_trim.CLEAR and all(m[x, y] == ami_way_trim.CLEAR for m in masks)]
+                        if self.rail_only(name):  # レールだけの道は、奥の角で横のレールの両端が 3〜5px ずつ直線より長い（2 行・各 10 画素。#364）
+                            self.assertLessEqual(len(stray), 20, (name, season, junction, state))
+                            self.assertTrue(all(222 <= y <= 223 for _, y in stray), (name, season, junction, state, stray))
+                            continue
                         self.assertEqual(stray, [], (name, season, junction, state))
 
     @unittest.skipUnless(Image, "Pillow が無い")

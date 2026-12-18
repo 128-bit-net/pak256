@@ -1,0 +1,30 @@
+A 狭軌だけ ok
+A 狭軌の車庫（端 108）= ok
+B 狭軌 ok 重ねる ok
+B 狭軌の車庫（端）= NG[Tile not empty.]
+B 線路の車庫（端）= NG[Tile not empty.]
+B 端 (108,304) narrow:pak256_narrow_rail/dirs8 rail:pak256_rail_overlay/dirs8 
+C 狭軌 ok 道路(NS x=104) ok
+C 交点 (104,310) narrow:pak256_narrow_rail/dirs10 road:pak256_road_city/dirs5 +crossing 
+D 狭軌 ok 重ねる ok 道路 NG(104,317)EMPTY(104,318)EMPTY
+D 交点 (104,318) narrow:pak256_narrow_rail/dirs10 rail:pak256_rail_overlay/dirs10  / 北隣 (104,317) road:pak256_road_city/dirs1  / 南隣 (104,319) road:pak256_road_city/dirs4 
+E 重ねる道だけ ok 道路 ok
+E 交点 (104,326) road:pak256_road_city/dirs5 rail:pak256_rail_overlay/dirs10 
+F 狭軌 ok 重ねる ok
+F 重ねた端から線路を直に NG(108,334)EMPTY
+F 端の先 (109,334) rail:pak256_rail/dirs2  (110,334) rail:pak256_rail/dirs10 
+G 狭軌 ok 重ねる（1 タイル延長 109） ok 線路 ok
+G (107,340) narrow:pak256_narrow_rail/dirs10 rail:pak256_rail_overlay/dirs10 
+G (108,340) narrow:pak256_narrow_rail/dirs8 rail:pak256_rail_overlay/dirs10 
+G (109,340) rail:pak256_rail/dirs10 
+G (110,340) rail:pak256_rail/dirs10 
+G (114,340) rail:pak256_rail/dirs8 
+H 線路 ok 重ねる ok
+H (102,346) rail:pak256_rail/dirs10 
+H (104,346) rail:pak256_rail_overlay/dirs10 
+H (107,346) rail:pak256_rail/dirs10 
+I 重ねる ok 線路 ok
+I (102,350) rail:pak256_rail_overlay/dirs10 
+I (104,350) rail:pak256_rail/dirs10 
+I (107,350) rail:pak256_rail_overlay/dirs10 
+ok
