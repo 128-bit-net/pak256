@@ -7,7 +7,8 @@
     "pak256_canal": "canal",
     "pak256_monorail": "monorail",
     "pak256_tram": "tram",
-    "pak256_narrow": "narrow"
+    "pak256_narrow": "narrow",
+    "pak256_wide": "wide"
   },
   "colors": {
     "rail": [[0, 196, 96], [0, 112, 56]],
@@ -15,6 +16,7 @@
     "road": [[96, 132, 196], [40, 64, 120]],
     "monorail": [[168, 72, 200], [96, 32, 120]],
     "narrow": [[232, 140, 24], [136, 76, 8]],
+    "wide": [[200, 48, 48], [120, 24, 24]],
     "canal": [[0, 170, 190], [0, 96, 112]]
   },
   "symbols": {
@@ -25,6 +27,7 @@
     {"dat": {"waytype": "track"}, "color": "rail"},
     {"dat": {"waytype": "tram_track"}, "color": "tram"},
     {"dat": {"waytype": "narrowgauge_track"}, "color": "narrow"},
+    {"dat": {"waytype": "maglev_track"}, "color": "wide"},
     {"dat": {"waytype": "road"}, "color": "road"},
     {"dat": {"waytype": "monorail_track"}, "color": "monorail"},
     {"dat": {"waytype": "water"}, "color": "canal"},

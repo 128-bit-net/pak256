@@ -199,6 +199,8 @@ pak256_crossing_narrow_rail
 Crossing (Standard Gauge, Narrow Gauge)
 pak256_narrow_rail
 Narrow Gauge Track
+pak256_wide_rail
+Broad Gauge Track
 pak256_narrow_rail_elev
 Narrow Gauge Elevated Track
 pak256_narrow_rail_bridge
