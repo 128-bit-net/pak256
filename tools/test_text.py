@@ -17,6 +17,33 @@ UNTRANSLATED = {"None"}
 # 既定の ja の訳は「モノレール/リニア…」だが、pak256 にリニアは無い（#483・#507）。
 # monorail vehicle は en の既定の訳が無く（キーがそのまま出る）、ja.tab と名前をそろえるため、キーと違う文にする
 OVERRIDES = {"MONORAILTOOLS": "gui", "NARROWGAUGETOOLS": "gui", "monorail vehicle": "gui"}
+# 広軌（maglev の枠）・狭軌（narrowgauge の枠）の表示名の上書き。本体の訳の「リニア」「ナロー」を含む名前（#367。tools/check_gauge_names.py）。
+OVERRIDES.update({
+    'Maglevhalt muss auf\\nMaglevschiene liegen!\\n': "gui",
+    'Narrowgaugehalt muss auf\\nNarrowgauge liegen!\\n': "gui",
+    'On narrowgauge track only!\\n': "gui",
+    'MAGLEVTOOLS': "gui",
+    'Build maglev depot': "gui",
+    'Build narrowgauge depot': "gui",
+    'clf_chk_maglev': "gui",
+    'clf_chk_narrowgauge': "gui",
+    'hlf_chk_maglevstop': "gui",
+    'hlf_chk_narrowgaugestop': "gui",
+    'Maglev': "gui",
+    'maglev vehicle': "gui",
+    'maglev_track': "gui",
+    'Maglevdepot': "gui",
+    'Narrowgauge': "gui",
+    'Narrowgauge are not available yet!': "gui",
+    'narrowgauge vehicle': "gui",
+    'narrowgauge_track': "gui",
+    'Narrowgaugedepot': "gui",
+    'remove maglev tracks': "gui",
+    'remove narrowgauge tracks': "gui",
+    'tram %i km/h, monorail %i km/h\\nmaglev %i km/h, narrowgauge %i km/h.': "gui",
+    'New world record for maglevs: %.1f km/h by %s.': "gui",
+    'New world record for narrowgauges: %.1f km/h by %s.': "gui",
+})
 # 一覧窓（dialog_tool 37〜40。OTRP の gui/infra_edit.cc ほか。#630）の文言。本体の英語の原文のまま ja.tab にだけ足す。
 # en.tab には足さない（en の訳は原文と同じで、本体は同じ訳を捨てるため）。種類は gui で、OVERRIDES の後に並べる
 JA_ONLY_OVERRIDES = ["way builder", "wayobj builder", "halt builder", "roadsign builder", "Filter names:", "Waytype", "Road", "Image", "Icon", "Cursor", "overheadlines", "unknown", "show ground", "show elevated", "show bridge", "show tunnel", "Min. speed", "Max. cost", "Min. cost", "Max. maintenance", "0 = no limit", "Min. level", "Max. level", "Level", "stop", "extension", "harbour", "for end", "for many tiles", "for diagonal", "for slope", "is_signal", "is_no_signal", "Type", "Pre-signal", "Priority signal", "Longblock signal", "Choose sign", "End of choose area", "One-way sign", "Private road", "No foreground", "Traffic light", "Plain sign", "Way", "Elevated way", "Bridge", "Tunnel", "Max. axle load", "Max. length", "Max. height", "Size", "Layouts", "Construction cost", "4 layouts", "more than 15 layouts", "more than 47 layouts", "more than 79 layouts", "Thumbnails"]

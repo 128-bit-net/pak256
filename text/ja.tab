@@ -77,6 +77,54 @@ NARROWGAUGETOOLS
 狭軌ツール
 monorail vehicle
 モノレール車両
+Maglevhalt muss auf\nMaglevschiene liegen!\n
+広軌は広軌軌道上にのみ\n停車することができます。
+Narrowgaugehalt muss auf\nNarrowgauge liegen!\n
+狭軌の駅は\n狭軌軌道上に\n設置してください！\n
+On narrowgauge track only!\n
+狭軌軌道上にのみ設置可能です!
+MAGLEVTOOLS
+広軌ツール
+Build maglev depot
+広軌車庫の建設
+Build narrowgauge depot
+狭軌車庫の建設
+clf_chk_maglev
+広軌
+clf_chk_narrowgauge
+狭軌
+hlf_chk_maglevstop
+広軌駅
+hlf_chk_narrowgaugestop
+狭軌駅
+Maglev
+広軌
+maglev vehicle
+広軌車両
+maglev_track
+広軌
+Maglevdepot
+広軌車庫
+Narrowgauge
+狭軌
+Narrowgauge are not available yet!
+狭軌は\nまだ利用できません。
+narrowgauge vehicle
+狭軌車両
+narrowgauge_track
+狭軌
+Narrowgaugedepot
+狭軌車庫
+remove maglev tracks
+広軌の撤去
+remove narrowgauge tracks
+狭軌の撤去
+tram %i km/h, monorail %i km/h\nmaglev %i km/h, narrowgauge %i km/h.
+路面電車 %ikm/h, モノレール %ikm/h\n広軌 %ikm/h, 狭軌 %ikm/h
+New world record for maglevs: %.1f km/h by %s.
+最高速度記録（広軌）\n　時速 %.1f km\n「%s」が達成
+New world record for narrowgauges: %.1f km/h by %s.
+最高速度記録（狭軌）\n　時速 %.1f km\n「%s」が達成
 way builder
 道の建設
 wayobj builder
