@@ -319,6 +319,12 @@ pak256_narrow_rail
 狭軌の線路
 pak256_wide_rail
 広軌の線路
+pak256_wide_rail_elev
+広軌の高架線路
+pak256_wide_rail_bridge
+広軌の鉄道橋
+pak256_wide_rail_tunnel
+広軌の鉄道トンネル
 pak256_narrow_rail_elev
 狭軌の高架線路
 pak256_narrow_rail_bridge

@@ -1,0 +1,30 @@
+{
+  "kind": "bridge",
+  "base": "ami_rail_ballast_bridge",
+  "drop": 4,
+  "pier_box": [
+    2.4,
+    2.4
+  ],
+  "profile": {
+    "diag_widths": {
+      "gauge": 0.7071067811865476,
+      "bed": 0.7071067811865476
+    },
+    "bake_walls": true,
+    "wear_cap": true
+  },
+  "weathering": {
+    "rail": 0.5,
+    "ballast": 0.85
+  },
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 160,
+    "cost": 70000,
+    "maintenance": 1500,
+    "pillar_distance": 2,
+    "waytype": "maglev_track"
+  },
+  "dims": "../dims.json"
+}
