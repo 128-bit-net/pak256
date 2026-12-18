@@ -1158,6 +1158,17 @@ class HooksTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ami_way.ami_way_hooks.water_first("waytype[0]=road\n")
 
+    def test_wide_crossings_waytypes(self):
+        """広軌の踏切の dat: 運河は水路が waytype[0]、道路・標準軌は広軌（maglev_track）が waytype[1]（#657）。"""
+        root = os.path.join(ami_way.ROOT, "infra", "crossing")
+        def lines(name):
+            with open(os.path.join(root, name, name + ".dat"), encoding="utf-8") as f:
+                return f.read().splitlines()
+        self.assertIn("waytype[0]=water", lines("pak256_crossing_wide_canal"))
+        self.assertIn("waytype[1]=maglev_track", lines("pak256_crossing_wide_canal"))
+        for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_rail"):
+            self.assertIn("waytype[1]=maglev_track", lines(name))
+
     def test_rail_crossing_takes_the_under_rail_dims(self):
         """狭軌 × 標準軌の交差は、下の標準軌（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
         with tempfile.TemporaryDirectory() as tmp:
