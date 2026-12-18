@@ -19,7 +19,7 @@ pak256 には次の 4 つがあります。絵は仮で、丸い粒を重ねた�
 | `pak256_smoke_chimney` | 石炭火力の発電所と製材所の煙突 | 6 |
 | `pak256_smoke_diesel` | 気動車（動力車だけ） | 5 |
 | `pak256_smoke_steam` | 蒸気機関車 | 5 |
-| `pak256_smoke_ship` | 旅客船・貨物船・大型フェリー | 5 |
+| `pak256_smoke_ship` | 旅客船・貨物船・大型フェリー・大型客船 | 5 |
 
 ![pak256 の仮の煙の 4 つの絵](/spec/smoke-frames.png)
 

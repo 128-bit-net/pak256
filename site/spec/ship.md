@@ -6,7 +6,7 @@
 
 | 種類 | `obj` と主なキー | pak256 の今の物 |
 |---|---|---|
-| 船 | `vehicle`、`waytype=water` | 旅客船、貨物船、大型フェリー |
+| 船 | `vehicle`、`waytype=water` | 旅客船、貨物船、大型フェリー、大型客船 |
 | 桟橋（水に面した坂に建てる） | `building`、`type=habour` | 桟橋、大型船の船着き場（1 升）、大型船の突堤（1×5） |
 | 岸壁（水に面した平らな土地に建てる） | `building`、`type=dock` | 岸壁 |
 | 運河の船着き場（運河の道の上に建てる） | `building`、`type=stop`、`waytype=water` | 運河の船着き場 |

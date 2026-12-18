@@ -9,7 +9,7 @@
 
 ## 1. 今ある車両
 
-`objects/vehicle/` の yaml 26 本（2026-12-19 に数えた。#668 で蒸気機関車と客車を足して 28 本、線路は 9 本になった。道路は見本のバスを含む）。**引退年（`retire_year`）を書いた車両は 1 つも無い**（dat の既定は 2999 年 1 月。サイトの [dat](https://128-bit-net.github.io/pak256/spec/dat)）。登場年は、大型旅客機の 1998 年を除いて全部 1930 年（`config/simuconf.tab` の `starting_year`）。
+`objects/vehicle/` の yaml 26 本（2026-12-19 に数えた。道路は見本のバスを含む。この数は #667 より前（#668 で線路に蒸気機関車と客車を足した）。以降の車両は 3 章の各順に「済」を書く）。**引退年（`retire_year`）を書いた車両は 1 つも無い**（#667 の船の世代 2 で `ferry`・`large_ferry` に 1958 年を書いた）（dat の既定は 2999 年 1 月。サイトの [dat](https://128-bit-net.github.io/pak256/spec/dat)）。登場年は、大型旅客機の 1998 年を除いて全部 1930 年（`config/simuconf.tab` の `starting_year`）。
 
 進捗管理が issue に書いた個数（線路 8・道路 7・路面電車 2・船 4・飛行機 3・モノレール 2・狭軌 4・広軌 4）は、数え直すと 1 種類ごとに 1 つずつ多かった（線路は 7）。種類のフォルダの直下のエントリ数（車両のフォルダ + 描く道具の `draw_*.py`）を数えたためと見られる（8 種類とも一致する）。手元では 26 本として扱う。
 
@@ -18,7 +18,7 @@
 | 線路（`track`） | 7 | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし |
 | 道路（`road`） | 6 | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし |
 | 路面電車（`tram_track`） | 1 | `tram` | 1930 | なし |
-| 船（`water`） | 3 | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし |
+| 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
 | 飛行機（`air`） | 2 | `airliner`（小型の旅客機） | 1930 | なし |
 | | | `airliner_large`（大型旅客機） | 1998 | なし |
 | モノレール（`monorail_track`） | 1 | `monorail` | 1930 | なし |
@@ -151,7 +151,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
-| 1 | 旅客船の世代 2（ディーゼルの大型客船） | 1950〜1965 | 旅客船の手本が 1933〜1935 年に引退（1.1）。pak128 は 1949 年の `MV_Balmoral`・1965 年の `Queen_Elisabeth_2` |
+| 1 | **済（[#667](https://github.com/128-bit-net/pak256/issues/667)）** 旅客船の世代 2（ディーゼルの大型客船）`liner`、登場 1950、`ferry`・`large_ferry` は 1958 年に引退 | 1950〜1965 | 旅客船の手本が 1933〜1935 年に引退（1.1）。pak128 は 1949 年の `MV_Balmoral`・1965 年の `Queen_Elisabeth_2` |
 | 2 | 貨物船の世代 2（石炭のほか、貨物ごとの船） | 貨物の段に従う（石油は 1933 年から） | pak128 の貨物船は 1950 年代に 13 台が登場。船の基準の速さは 1972 年に 33km/h で止まる |
 | 3 | 高速の旅客船・郵便船 | 1970〜2000 | pak128 の `MHz-C3P_Post_Barge`（1972）・`Ferry_yeu_128set`（2000） |
 
