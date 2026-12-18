@@ -329,7 +329,7 @@ class CommittedTest(unittest.TestCase):
                         sides.add((u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0)
                     self.assertEqual(sides, {False, True}, (name, face, season))
             checked += 1
-        self.assertEqual(checked, 3)
+        self.assertEqual(checked, 4)  # 線路・路面軌道・モノレール・狭軌
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
@@ -508,7 +508,7 @@ class TrimEndsTest(unittest.TestCase):
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_elevated_sheet_has_clean_back_corners(self):
         """高架の奥の角は、分岐器の絵も含めて直線か北西の曲がりの画素になっている（#527）。"""
-        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_rail_elev"])
+        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_narrow_rail_elev", "pak256_rail_elev"])
         for name, stem in self.trimmed("elevated"):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
@@ -1018,7 +1018,7 @@ class HooksTest(unittest.TestCase):
         手前を向く口の奥の絵（0 行の 2・5 列）の境の帯だけは、隣の道の季節の絵（#431）なので比べない。"""
         from PIL import Image, ImageChops
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 im = im.convert("RGB")
                 for row in (0, 1):
@@ -1038,7 +1038,7 @@ class HooksTest(unittest.TestCase):
         辺の画素が上下の面より暗い所を数える。直す前は 19、直した後は角の 1 つだけ。"""
         from PIL import Image
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 gray = im.convert("L")
             for row in (0, 2):
@@ -1061,7 +1061,7 @@ class HooksTest(unittest.TestCase):
         def median(im, row, xs, ys):
             return statistics.median(sum(im.getpixel((5 * 512 + x, row * 512 + y))) / 3 for x in xs for y in ys)
 
-        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 sheet = im.convert("RGB")
             for row in (0, 2):

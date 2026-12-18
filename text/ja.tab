@@ -261,6 +261,12 @@ pak256_crossing_road_inter_canal
 跳ね橋（街どうしの道路・運河）
 pak256_narrow_rail
 狭軌の線路
+pak256_narrow_rail_elev
+狭軌の高架線路
+pak256_narrow_rail_bridge
+狭軌の鉄道橋
+pak256_narrow_rail_tunnel
+狭軌の鉄道トンネル
 pak256_pedestrian_man
 男性の歩行者
 pak256_pedestrian_woman

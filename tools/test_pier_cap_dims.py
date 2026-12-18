@@ -17,6 +17,7 @@ import ami_way_hooks  # noqa: E402
 SPEC_PAGE = os.path.join(ami_way.ROOT, "site", "spec", "elevated.md")
 HEADER = ["値", "線路", "道路", "出どころ"]
 GROUPS = ("rail", "road")  # infra のフォルダ。表の「線路」「道路」の順
+ALIAS = {"narrow": "rail"}  # 狭軌は桁の幅が標準軌と同じなので、梁も線路の列と同じ値（#634）
 NUMBER = r"(\d+(?:\.\d+)?)"
 # dims のキー: (表の行の名前, 表の書き方, dims の値にする倍率)
 ROWS = {"pier.cap_across": ("柱の頭の梁の幅", "±" + NUMBER, 2),
@@ -69,7 +70,8 @@ def cap_errors(table, entries):
 
 def group_of(path):
     """way.json のある infra のフォルダ（rail・road など）。"""
-    return os.path.basename(os.path.dirname(os.path.dirname(path)))
+    group = os.path.basename(os.path.dirname(os.path.dirname(path)))
+    return ALIAS.get(group, group)
 
 
 def cap_entries():
@@ -94,7 +96,8 @@ class TestPierCapDims(unittest.TestCase):
         """比べる相手が拾えず、何も比べないまま通ることを防ぐ。"""
         entries = cap_entries()
         required = {name for name, _, _, needed in entries if needed}
-        self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_elev", "pak256_road_elev"},
+        self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_elev", "pak256_road_elev",
+                              "pak256_narrow_rail_elev"},
                              required)
         copies = {name for name, _, dims, _ in entries if "pier.cap_across" in dims}
         self.assertLessEqual({"pak256_road_elev", "pak256_road_bridge"}, copies)  # 値を way.json に写した物

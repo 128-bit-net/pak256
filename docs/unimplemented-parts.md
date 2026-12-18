@@ -80,7 +80,7 @@ B と C の境（1 章の基準の当てはめ）: 速さや車種の幅が減�
 | 車両の数（`road` 238 → 6、`air` 116 → 2、`water` 52 → 3、`monorail` 22 → 1） | | | 時代の幅。ほか、トラック・飛行機・船の積み荷ごとの種類 |
 | 産業の連鎖（65 → 6）と貨物（38 → 7） | | | 連鎖の数。1 本ずつ足せる |
 | 線路の速さの段（`way` の `track` 40 → 3。pak128 は平地 14・高架 14・路面軌道 12、60〜400 km/h。pak256 は平地・高架・路面軌道が各 1） | | | 速さの幅 |
-| リニア（maglev）の線路・橋 | 有（`maglevtrack_*`。pak128 の dat は `waytype=monorail_track` で書く） | 0 | 作らないと決めた物（判断 67。[roadmap.md](roadmap.md)）。狭軌（narrowgauge）の物は pak128 の dat に見つからなかったが、pak256 では作る（[#365](https://github.com/128-bit-net/pak256/issues/365)。地上の道は `infra/narrow/`） |
+| リニア（maglev）の線路・橋 | 有（`maglevtrack_*`。pak128 の dat は `waytype=monorail_track` で書く） | 0 | 作らないと決めた物（判断 67。[roadmap.md](roadmap.md)）。狭軌（narrowgauge）の物は pak128 の dat に見つからなかったが、pak256 では作る（[#365](https://github.com/128-bit-net/pak256/issues/365)。地上の道・橋・高架・トンネルは `infra/narrow/`） |
 | 空港・港の細かい物（空港の建物 `extension` 約 20、滑走路灯、港の貨物の桟橋 4 など） | | | pak256 は自前の空港・港が既にある（[airport.md](airport.md)） |
 | 運河の段（`canal_020`・`canal_030` → `pak256_canal`） | 2 | 1 | 幅だけ |
 | 環境の音（pak256 は車両と産業の音は有る） | | | [sound.md](sound.md)。本体の既定で鳴る分でよい |
