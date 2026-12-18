@@ -58,6 +58,17 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - **高架の駅**（`pak256_monorail_station_elev`、[#424](https://github.com/128-bit-net/pak256/issues/424)）: 本体は駅の絵を高架かどうかで替えられないので、高架専用の駅を別の物にした（判断 173）。ホームの下の短い柱は、高架の上では桁の高さで止まって宙に浮くので、前の絵に、ホームの四隅の脚（1 辺 0.9m）を描き、タイルの両端の門（`infra/monorail/pak256_monorail_track_elev`）の梁の上に立てる（判断 178・181）。脚の下端は桁の下面（地面から 8.40m）、上端はホームの上面 2.4m（床板が覆う）。値の出どころは[記録](records/2026-12-09_gate-station.md#数値の出どころ)の表。手前の角の脚はセルの下端を越えるので、絵を `ELEV_SHIFT` px 上へずらして描き、dat の画像の指定の `,0,<yoff>` で戻す。手前の向きは後ろの絵が無い。地上の駅は変えない。
 - **ホームの向き**（#481、判断 289）: 線路の駅と同じく、地上と高架の両方を 16 通りにした。8〜15 は桁の奥のホームで、全部を後ろの絵に描く。
 
+## 狭軌の駅（#635）
+
+置き場は `objects/station/narrow_stops/`。`draw_stops.py`（MIT）が、線路の駅の道具を読んで PNG と表を書き出す（`python -X utf8 objects/station/narrow_stops/draw_stops.py`）。旅客と貨物の 2 種で、地上だけ（高架の駅は作らない。ユーザーの決定、2026-12-17）。
+
+| `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
+|---|---|---|---|---|---|
+| `pak256_narrow_train_station` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の駅 / Narrow Gauge Station |
+| `pak256_narrow_freight_station` | `building` | `stop` | `narrowgauge_track` | 貨物（`enables_ware`）。旅客・郵便は扱わない | 狭軌の貨物の駅 / Narrow Gauge Freight Station |
+
+- 絵・向き 16 通り・`level` 2・登場年 1900 は線路の駅と同じ。ホームも標準軌と同じ位置（線路の中心から 2.1m）。標準軌のレールだけの道を重ねたとき、標準軌の車両がホームに触れないため。違うのは `waytype` と名前、道具の絵の地の色（緑）だけ。
+
 ## `level` の決め方
 
 建設費・維持費・容量は、dat に書かず `level` から本体が出す。`level` は、同じ `waytype` と役の pak128 の物に合わせる（[balance.md](balance.md) の 1.3。[#349](https://github.com/128-bit-net/pak256/issues/349)）。路面電車の停留所は pak128 に無いのでバス停と同じ、岸壁は桟橋と同じにした。比べた物の名前と、直す前と後の建設費・維持費・容量は [値を合わせた記録](records/2026-12-03_industry-station-values.md)。

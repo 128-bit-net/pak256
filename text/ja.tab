@@ -267,6 +267,8 @@ pak256_narrow_rail_bridge
 狭軌の鉄道橋
 pak256_narrow_rail_tunnel
 狭軌の鉄道トンネル
+pak256_narrow_rail_depot
+狭軌の車庫
 pak256_pedestrian_man
 男性の歩行者
 pak256_pedestrian_woman
@@ -321,6 +323,8 @@ pak256_tram_signal
 路面電車の信号
 pak256_monorail_signal
 モノレールの信号
+pak256_narrow_signal
+狭軌の信号
 pak256_bus_stop
 バス停
 pak256_truck_stop
@@ -345,6 +349,10 @@ pak256_monorail_station
 モノレールの駅
 pak256_monorail_station_elev
 高架のモノレールの駅
+pak256_narrow_train_station
+狭軌の駅
+pak256_narrow_freight_station
+狭軌の貨物の駅
 pak256_freight_station
 貨物の駅
 pak256_freight_station_elev

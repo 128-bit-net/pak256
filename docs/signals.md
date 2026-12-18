@@ -4,7 +4,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 
 線路の信号は、実物に寄せた 2 つの形で 5 種類ずつと、選択の終わりの標識がある（[#500](https://github.com/128-bit-net/pak256/issues/500)。2026-12-12、ユーザーの決定）。路面電車とモノレールは色灯式の閉塞信号だけ（[#482](https://github.com/128-bit-net/pak256/issues/482)）。
 
-置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`。`rail_signal/draw_signal.py`（MIT）が全部の PNG と表を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
+置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`・`narrow_signal/`（狭軌。#635）。`rail_signal/draw_signal.py`（MIT）が全部の PNG と表を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
 
 | `name` | `obj` | `waytype` | 種類 | 画面の名前（ja / en） |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 | `pak256_rail_end_of_choose` | `roadsign` | `track` | 選択の終わりの標識（`end_of_choose=1`。灯りなし） | 選択の終わりの標識 / End of Choose Signal Area |
 | `pak256_tram_signal` | `roadsign` | `tram_track` | 閉塞信号・色灯式 | 路面電車の信号 / Tram Signal |
 | `pak256_monorail_signal` | `roadsign` | `monorail_track` | 閉塞信号・色灯式 | モノレールの信号 / Monorail Signal |
+| `pak256_narrow_signal` | `roadsign` | `narrowgauge_track` | 閉塞信号・色灯式 | 狭軌の信号 / Narrow Gauge Signal |
 
 ## 見分け方
 
@@ -52,7 +53,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 
 ## 路面電車とモノレールの信号（#482）
 
-- 値（建設費・維持費）は線路の閉塞信号と同じ。登場年は 1900 で、引退しない。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶）。
+- 値（建設費・維持費）は線路の閉塞信号と同じ。登場年は 1900 で、引退しない。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶、狭軌の信号は緑）。
 - **路面電車**: 柱は軌道の中心から 9.4m（架線柱の列。c = 0.856 と 0.144。路側の線は 8.65m）。線路の信号の位置（4.75〜5.3m）は道路の車線の上になる。`offset_left=11`（信号を左に立てる地図で横 88px 移る）。
   - 東西の直線の奥側の信号は、架線柱と同じ位置の近くに立ち、柱が信号の頭と台座に重なる。
   - 斜め用の 4 枚は、柱の中心がタイルの外に少し出る（v/u = −0.022 か 1.022）。今の絵は切れていないが、`side` や台座を大きくすると切れる（`draw_signal.py` はセルの端に届くと止まる）。
