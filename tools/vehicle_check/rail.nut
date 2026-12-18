@@ -1,16 +1,19 @@
 // 線路の列車の確かめ（#46）。MIT License。tools/vehicle_check/rail_run.py が Game.sq で流す。
-// 先頭に足す変数: OX, OY（線路の西の端）, WAY（線路の名前）, CITIES（1 なら街を 2 つ置く）, CARS（編成の数）, TRAILER（1 なら気動車に付随車をつなぐ）, HEAD（先頭の車両の名前）, COACH（つなぐ客車の名前）, COACHES（客車の両数）。
+// 先頭に足す変数: OX, OY（線路の西の端）, WAY（線路の名前）, CITIES（1 なら街を 2 つ置く）, CARS（編成の数）, TRAILER（1 なら気動車に付随車をつなぐ）, HEAD（先頭の車両の名前）, COACH（つなぐ客車の名前）, COACHES（客車の両数）, CATENARY（1 なら架線を張る。省くと 0）。
 // 東西の直線の線路を敷き、両端の近くに 3 タイルの駅を置き、中ほどの南の脇に車庫を置く。気動車 + 付随車の 1 編成が 2 つの駅の間を往復する。
 // 線路の上に置いた駅は、tool_build_station で名前を渡す（道路の停留所と同じ）。
 // HEAD・COACH・COACHES は、渡さない呼び出し元（balance_run.py・sound_run.py）のために既定を持つ。
 if (!("HEAD" in getroottable())) HEAD <- "pak256_railcar";
 if (!("COACH" in getroottable())) COACH <- "pak256_railcar_trailer";
 if (!("COACHES" in getroottable())) COACHES <- TRAILER;
+if (!("CATENARY" in getroottable())) CATENARY <- 0;  // 1 なら線路と車庫に pak256_rail_catenary を張る（電気機関車の確かめ。#669）
 local pl = player_x(0);
 local s = "";
 function r(name, v) { if (v != null) s += name + "=[" + v + "]\n"; }
 local L = 60;
 r("track", command_x(tool_build_way).work(pl, coord3d(OX, OY, 0), coord3d(OX + L, OY, 0), WAY));
+local cat = function(x1, y1, x2, y2) { return command_x.build_wayobj(pl, coord3d(x1, y1, 0), coord3d(x2, y2, 0), wayobj_desc_x("pak256_rail_catenary")); };
+if (CATENARY == 1) r("cat_track", cat(OX, OY, OX + L, OY));
 if (CITIES == 1) {
   r("cityA", command_x(tool_add_city).work(pl, coord3d(OX + 8, OY - 4, 0)));
   r("cityB", command_x(tool_add_city).work(pl, coord3d(OX + L - 8, OY - 4, 0)));
@@ -35,6 +38,7 @@ local dx = OX + L / 2;
 r("depot_way", command_x(tool_build_way).work(pl, coord3d(dx, OY + 1, 0), coord3d(dx, OY, 0), WAY));
 local e = command_x.build_depot(pl, coord3d(dx, OY + 1, 0), depot_desc);
 if (e != null) return s + "depot: " + e;
+if (CATENARY == 1) r("cat_depot", cat(dx, OY + 1, dx, OY));
 local depot = depot_x(dx, OY + 1, 0);
 local pick = function(name) { foreach (v in vehicle_desc_x.get_available_vehicles(wt_rail)) if (v.get_name() == name) return v; return null; };
 local car = pick(HEAD), tr = pick(COACH);
