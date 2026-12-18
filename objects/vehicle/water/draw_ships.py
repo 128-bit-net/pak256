@@ -82,6 +82,23 @@ VEHICLES = [
         ],
         "funnel": (0.644, 0.720, 0.40, 10.4, 15.0, (224, 140, 40), (40, 42, 46)),
     },
+    {
+        # 値の手本は pak128 の Gripsholm（1925〜1966。docs/vehicles.md の「値の手本」）。実物 175m・幅 22.6m の 0.47 倍
+        "name": "pak256_liner", "dir": "liner", "stem": "liner", "title": "大型客船（世代 2）",
+        "real_length_m": 175.0, "scale": 0.47, "width_m": 10.6, "cell": 768, "bow": 0.16,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
+        "freight": "Passagiere", "payload": 1900, "power": 6800, "speed": 32, "gear": 100,
+        "weight": 1075, "cost": 33826100, "runningcost": 6288, "fixed_cost": 4000, "intro_year": 1950,
+        "hull_z": 4.2, "hull": (26, 28, 38), "stripe": (150, 38, 34), "deck": (150, 130, 104),
+        "house": [
+            (0.14, 0.93, 0.92, 4.2, 6.4, WHITE, (188, 192, 190), True),
+            (0.20, 0.84, 0.84, 6.4, 8.6, WHITE, (188, 192, 190), True),
+            (0.24, 0.72, 0.70, 8.6, 10.2, WHITE, (188, 192, 190), True),
+            (0.24, 0.33, 0.70, 10.2, 12.0, WHITE, (90, 110, 130), True),  # 船橋
+            (0.285, 0.291, 0.05, 12.0, 15.6, (200, 200, 196), (200, 200, 196), False),  # マスト
+        ],
+        "funnel": (0.50, 0.62, 0.36, 10.2, 14.6, (214, 176, 96), (30, 30, 34)),
+    },
 ]
 
 
