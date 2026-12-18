@@ -329,7 +329,7 @@ class CommittedTest(unittest.TestCase):
                         sides.add((u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0)
                     self.assertEqual(sides, {False, True}, (name, face, season))
             checked += 1
-        self.assertEqual(checked, 3)
+        self.assertEqual(checked, 4)  # 線路・路面軌道・モノレール・狭軌
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
@@ -508,7 +508,7 @@ class TrimEndsTest(unittest.TestCase):
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_elevated_sheet_has_clean_back_corners(self):
         """高架の奥の角は、分岐器の絵も含めて直線か北西の曲がりの画素になっている（#527）。"""
-        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_rail_elev"])
+        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_narrow_rail_elev", "pak256_rail_elev"])
         for name, stem in self.trimmed("elevated"):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")

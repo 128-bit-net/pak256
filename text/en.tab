@@ -143,6 +143,12 @@ pak256_crossing_road_inter_canal
 Bascule Bridge (Intercity Road, Canal)
 pak256_narrow_rail
 Narrow Gauge Track
+pak256_narrow_rail_elev
+Narrow Gauge Elevated Track
+pak256_narrow_rail_bridge
+Narrow Gauge Bridge
+pak256_narrow_rail_tunnel
+Narrow Gauge Tunnel
 pak256_pedestrian_man
 Pedestrian (man)
 pak256_pedestrian_woman

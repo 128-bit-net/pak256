@@ -17,6 +17,7 @@ import ami_way_hooks  # noqa: E402
 SPEC_PAGE = os.path.join(ami_way.ROOT, "site", "spec", "elevated.md")
 HEADER = ["値", "線路", "道路", "出どころ"]
 GROUPS = ("rail", "road")  # infra のフォルダ。表の「線路」「道路」の順
+ALIAS = {"narrow": "rail"}  # 狭軌は桁の幅が標準軌と同じなので、梁も線路の列と同じ値（#634）
 NUMBER = r"(\d+(?:\.\d+)?)"
 # dims のキー: (表の行の名前, 表の書き方, dims の値にする倍率)
 ROWS = {"pier.cap_across": ("柱の頭の梁の幅", "±" + NUMBER, 2),
@@ -69,7 +70,8 @@ def cap_errors(table, entries):
 
 def group_of(path):
     """way.json のある infra のフォルダ（rail・road など）。"""
-    return os.path.basename(os.path.dirname(os.path.dirname(path)))
+    group = os.path.basename(os.path.dirname(os.path.dirname(path)))
+    return ALIAS.get(group, group)
 
 
 def cap_entries():
