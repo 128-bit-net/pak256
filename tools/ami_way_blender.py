@@ -805,6 +805,19 @@ def crossing(name):
     return draw
 
 
+def rail_crossing(name):
+    """狭軌 × 標準軌の直角の交差。絵は、上に描かれる狭軌の道床に隠れる下の標準軌（ways[0]）のレールだけ（AMI の rail_crossing_sheet）。
+    レールの寸法と下げ幅は標準軌の way と同じ。描き直す長さは、狭軌の道床の裾の半幅（rail.ballast_bottom_half。pak256 は標準軌と同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。"""
+    (_, rail), _ = way_specs()
+    datum = R.Datum(rail["drop"], 0)
+
+    def draw():
+        R.rail_crossing_sheet(name, {"bed": datum, "rail": datum}, rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1),
+                              reach=render._BALLAST_BOTTOM + 0.2, side_rgb=render.RAIL_SIDE_RGB)
+
+    return draw
+
+
 def trim_deck(half_m):
     """差し替え: 踏板とレールの頭・溝を作る _deck。AMI はタイルの端から端まで敷くので、道路の外の草の上に板が出る。
     線路の向きの長さを道路の舗装の端（half_m）までにする。外は下の線路の way の絵が見える。
@@ -979,6 +992,8 @@ def target(name):
         if SPEC.get("weathering"):
             crossing_weathering(R.crossing_sheet, SPEC["weathering"], {"panel": ("_M_PANEL",)})
         return crossing(name)
+    if kind == "rail_crossing":
+        return rail_crossing(name)
     if kind == "canal_crossing":
         if SPEC.get("weathering"):
             # rail_top は線路の跳ね橋のレールの上面（drawbridge_track が使う）。部品の定数ではない

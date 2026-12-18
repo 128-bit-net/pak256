@@ -130,7 +130,7 @@ class KindTest(unittest.TestCase):
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
-            "crossing": ("ways",), "canal_crossing": ("ways",)})
+            "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)})
 
     def test_bad_pole_shift_stops(self):
         for shift in ("11.5", True, [11.5]):
@@ -220,6 +220,8 @@ class CommittedTest(unittest.TestCase):
                 lines = f.read().splitlines()
             self.assertIn(f"name={name}", lines)
             for key, value in spec["dat"].items():
+                if key == "waytype[0]" and spec["kind"] == "canal_crossing":
+                    key, value = "waytype[1]", value  # 狭軌 × 運河は入れ替わる（ami_way_hooks.water_first）
                 self.assertIn(f"{key}={value}", lines)
 
     def test_crossing_speeds_follow_the_ways(self):
@@ -230,7 +232,10 @@ class CommittedTest(unittest.TestCase):
                 continue
             with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
                 lines = f.read().splitlines()
+            water_first = "waytype[0]=water" in lines  # 狭軌 × 運河は水路が [0]（ami_way_hooks.water_first）
             for i, (way_name, folder, way) in enumerate(ami_way.way_files(path, spec)):
+                if water_first:
+                    i = 1 - i
                 self.assertIn(f"speed[{i}]={way['dat']['topspeed']}", lines, name)
                 # ways の順が逆だと、速さが相手の道に付く
                 with open(os.path.join(folder, way_name + ".dat"), encoding="utf-8") as f:
@@ -243,7 +248,7 @@ class CommittedTest(unittest.TestCase):
         checked = 0
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            if spec.get("kind") not in ami_way.CROSSING_KINDS:
+            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing":  # rail_crossing は道路の下地を写さない
                 continue
             folders = {n + ".png": d for n, d, _ in ami_way.way_files(path, spec)}
             with open(os.path.join(os.path.dirname(path), name + ".road_cells.txt"), encoding="utf-8") as f:
@@ -1127,6 +1132,28 @@ class HooksTest(unittest.TestCase):
                      'R.Datum(scope["ROAD_CY"] - scope["GROUND_CY"], 0)', 'if 0.0 in offsets:',
                      'near = road[axis] if road is not None else 0.0', 'ami_way_hooks.crossing_trim_range(shift, half, near)'):
             self.assertIn(line, text)
+
+    def test_narrow_canal_crossing_puts_water_first(self):
+        """狭軌 × 運河の跳ね橋は、番号の小さい水路を waytype[0] にし、向きの絵も入れ替える（さもないと狭軌の線が橋の升で切れる。#636）。"""
+        text = "\n".join(["name=x", "waytype[0]=narrowgauge_track", "speed[0]=60", "waytype[1]=water", "speed[1]=45",
+                          "openimage[ns][0]=x.0.0,1,2", "front_closedimage[ew][1]=x.3.3,1,2"]) + "\n"
+        out = ami_way.ami_way_hooks.water_first(text).splitlines()
+        self.assertEqual(out[1:5], ["waytype[0]=water", "speed[0]=45", "waytype[1]=narrowgauge_track", "speed[1]=60"])
+        self.assertEqual(out[5:], ["openimage[ew][0]=x.0.0,1,2", "front_closedimage[ns][1]=x.3.3,1,2"])
+        with self.assertRaises(ValueError):
+            ami_way.ami_way_hooks.water_first("waytype[0]=road\n")
+
+    def test_rail_crossing_takes_the_under_rail_dims(self):
+        """狭軌 × 標準軌の交差は、下の標準軌（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            for n, v in (("a", 0.7), ("b", 0.25)):
+                os.makedirs(os.path.join(tmp, "x", n))
+                with open(os.path.join(tmp, "x", n, "way.json"), "w", encoding="utf-8") as f:
+                    json.dump({"dims": {"rail.in": v}}, f)
+            ami_way.ami_way_hooks.pass_dims({"kind": "rail_crossing", "ways": ["a", "b"]}, os.path.join(tmp, "x", "way.json"), tmp, {})
+            # a が先（下の標準軌）。b を先に重ね、a が勝つ
+            with open(os.path.join(tmp, "dims.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"rail.in": 0.7})
 
     def test_crossing_trim_extends_only_the_near_end(self):
         trim = ami_way.ami_way_hooks.crossing_trim_range

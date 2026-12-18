@@ -73,7 +73,10 @@ def pass_dims(spec, spec_path, out, env):
     どちらも無ければ、親の環境に残った SHEET_DIMS を外すだけ。AMI の寸法は import render で決まるので、その前に呼ぶ。"""
     env.pop("SHEET_DIMS", None)
     dims = {}
-    for rel in spec.get("ways", ()):  # 踏切は、交わる 2 つの道の寸法に自分の dims を重ねる
+    ways = spec.get("ways", ())
+    if spec.get("kind") == "rail_crossing":
+        ways = ways[::-1]  # 描くのは下の標準軌（ways[0]）のレールだけ。同じキーは標準軌の値が勝つよう、狭軌を先に重ねる
+    for rel in ways:  # 踏切は、交わる 2 つの道の寸法に自分の dims を重ねる
         way_path = os.path.join(os.path.dirname(spec_path), rel, "way.json")
         with open(way_path, encoding="utf-8") as f:
             dims.update(dims_of(json.load(f), way_path))
@@ -226,6 +229,23 @@ def shift_mast_spots(spots, shift, viewer):
         return out
 
     return wrapped, hits
+
+
+def water_first(text):
+    """跳ね橋の dat で、waytype[0]（と speed[0]）を水路にして、狭軌を [1] にする。本体は踏切を waytype の番号の小さい方を
+    waytype[0] とする前提で選ぶ（水路 3 < 狭軌 8。AMI の docs/objects/crossing.md の狭軌の踏切）。狭軌を [0] にすると、狭軌の線が
+    跳ね橋の升で切れる（2026-12-18、#636）。[ns]・[ew] は waytype[0] の向きなので、絵の参照の向きも入れ替える（水路が南北のときは線が東西）。"""
+    lines = text.splitlines()
+    idx = {k: next((i for i, l in enumerate(lines) if l.startswith(k + "=")), None)
+           for k in ("waytype[0]", "speed[0]", "waytype[1]", "speed[1]")}
+    if None in idx.values() or lines[idx["waytype[1]"]] != "waytype[1]=water":
+        raise ValueError("跳ね橋の dat に waytype[0]・[1] の並びが無い")
+    for a, b in (("waytype[0]", "waytype[1]"), ("speed[0]", "speed[1]")):
+        va, vb = lines[idx[a]].split("=", 1)[1], lines[idx[b]].split("=", 1)[1]
+        lines[idx[a]], lines[idx[b]] = f"{a}={vb}", f"{b}={va}"
+    swap = {"[ns]": "[ew]", "[ew]": "[ns]"}
+    out = [re.sub(r"\[(ns|ew)\]", lambda m: swap[m.group(0)], l) if re.match(r"(front_)?(open|closed)image", l) else l for l in lines]
+    return "\n".join(out) + "\n"
 
 
 def crossing_trim_range(shift, half, near):

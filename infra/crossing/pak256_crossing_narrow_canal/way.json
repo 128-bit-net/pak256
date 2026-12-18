@@ -1,0 +1,11 @@
+{
+  "kind": "canal_crossing",
+  "base": "ami_crossing_rail_ballast_canal",
+  "ways": ["../../narrow/pak256_narrow_rail", "../../canal/pak256_canal"],
+  "dat": {
+    "intro_year": 1900,
+    "waytype[0]": "narrowgauge_track"
+  },
+  "dims": "../dims.json",
+  "weathering": {"railing": 0.8, "deck": 0.85, "rail_top": 1.9}
+}
