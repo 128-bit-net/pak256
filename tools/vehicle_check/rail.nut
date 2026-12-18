@@ -2,6 +2,10 @@
 // 先頭に足す変数: OX, OY（線路の西の端）, WAY（線路の名前）, CITIES（1 なら街を 2 つ置く）, CARS（編成の数）, TRAILER（1 なら気動車に付随車をつなぐ）, HEAD（先頭の車両の名前）, COACH（つなぐ客車の名前）, COACHES（客車の両数）。
 // 東西の直線の線路を敷き、両端の近くに 3 タイルの駅を置き、中ほどの南の脇に車庫を置く。気動車 + 付随車の 1 編成が 2 つの駅の間を往復する。
 // 線路の上に置いた駅は、tool_build_station で名前を渡す（道路の停留所と同じ）。
+// HEAD・COACH・COACHES は、渡さない呼び出し元（balance_run.py・sound_run.py）のために既定を持つ。
+if (!("HEAD" in getroottable())) HEAD <- "pak256_railcar";
+if (!("COACH" in getroottable())) COACH <- "pak256_railcar_trailer";
+if (!("COACHES" in getroottable())) COACHES <- TRAILER;
 local pl = player_x(0);
 local s = "";
 function r(name, v) { if (v != null) s += name + "=[" + v + "]\n"; }

@@ -98,6 +98,9 @@ class RailChecks(unittest.TestCase):
                 if spec.get("style") == "steam":  # 屋根が全長に続かない（煙突・運転室・炭水車）ので、箱の部品の外接で出す
                     groups = [(self.mod.box_corners(whole, *p[:4]), (p[4], p[5])) for p in spec["boxes_rows"][0]]
                     groups.append((bogie, (0.0,)))
+                    # 部品の外接が、辞書の高さ（煙突の上）と幅（台枠の全幅）と合うこと（部品だけで外接を出すと辞書の値が検査から外れるため）
+                    self.assertEqual(max(p[5] for p in spec["boxes_rows"][0]), height_m, name)
+                    self.assertEqual((min(p[2] for p in spec["boxes_rows"][0]), max(p[3] for p in spec["boxes_rows"][0])), (0.0, 1.0), name)
                 for corners, zs in groups:
                     for (x, y) in corners:
                         for z in zs:
@@ -176,7 +179,7 @@ class TestRailVehicles(RailChecks):
         mail = by_name["pak256_mail_van"]
         self.assertEqual(mail["freight"], "Post")
         self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van",
-                                                   "pak256_steam_loco"])
+                                                   "pak256_steam_loco", "pak256_passenger_coach"])
         self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
         for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
             spec = by_name[name]

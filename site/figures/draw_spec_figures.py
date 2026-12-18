@@ -832,10 +832,10 @@ def smoke_position():
 
 
 def smoke_frames():
-    """pak256 の煙の 3 つの絵。地面の色の上に、コマの順に並べる。"""
+    """pak256 の煙の 4 つの絵。地面の色の上に、コマの順に並べる。"""
     rows = (("chimney.png", "pak256_smoke_chimney", 6), ("diesel.png", "pak256_smoke_diesel", 5),
-            ("ship.png", "pak256_smoke_ship", 5))
-    img = Image.new("RGB", (128 * 6 + 20, 3 * 160), BG)
+            ("steam.png", "pak256_smoke_steam", 5), ("ship.png", "pak256_smoke_ship", 5))
+    img = Image.new("RGB", (128 * 6 + 20, 4 * 160), BG)
     d = ImageDraw.Draw(img)
     for r, (name, label, n) in enumerate(rows):
         sheet = Image.open(os.path.join(SMOKE_DIR, name)).convert("RGBA")
@@ -843,7 +843,7 @@ def smoke_frames():
         text(d, (10, oy + 6), label, 16)
         for i in range(n):
             frame = sheet.crop((i * 256, 0, i * 256 + 256, 256))
-            cy = (128, 192, 180)[r]  # 粒の中心の行
+            cy = (128, 192, 176, 180)[r]  # 粒の中心の行
             part = frame.crop((64, cy - 64, 192, cy + 64))
             ground = Image.new("RGBA", (128, 128), GROUND + (255,))
             ground.alpha_composite(part)
