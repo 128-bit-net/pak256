@@ -4,7 +4,7 @@
 
 ## 作った物
 
-- `text/ja.tab`・`text/en.tab` に 24 個の訳を足した。本体の `ja.tab` で「リニア」「ナロー」を含む訳は 27 個（`names.py` が出した一覧と同じ）で、うち 3 個（`MONORAILTOOLS`・`NARROWGAUGETOOLS`・`monorail vehicle`）は pak に既にあった。重複と食い違いは無い（`MONORAILTOOLS`・`monorail vehicle` の訳は「リニア」を含まないモノレール用で、本体の「モノレール/リニアツール」より狭い pak の訳のまま残した）。
+- `text/ja.tab`・`text/en.tab` に 24 個の訳を足した。本体の `ja.tab` で「リニア」「ナロー」を含む訳は 27 個（[`2026-12-04_gauge-screens/names.py`](2026-12-04_gauge-screens/names.py) が出した一覧と同じ）で、うち 3 個（`MONORAILTOOLS`・`NARROWGAUGETOOLS`・`monorail vehicle`）は pak に既にあった。重複と食い違いは無い（`MONORAILTOOLS`・`monorail vehicle` の訳は「リニア」を含まないモノレール用で、本体の「モノレール/リニアツール」より狭い pak の訳のまま残した）。
 - 置き換えは、「ナローゲージ」「ナロー」→「狭軌」、「リニア」→「広軌」。英語は、本体の英語が無い訳の名前は名前そのものが表示に出るので、全部書いた（`Maglev` → `Broad Gauge`、`Narrowgauge` → `Narrow Gauge`、`maglev` を含む文は `broad gauge`、`narrowgauge` を含む文は `narrow gauge`）。世界記録の知らせの英語は、本体の英語（`Levitating on magnets at…`）の形に合わせた。
 - 漏れの見つけ方（下の「漏れを見つける」）として `tools/check_gauge_names.py` と `tools/test_check_gauge_names.py` を足した。
 
@@ -18,10 +18,10 @@ pak256 は今 maglev の道具を置いていない（`config/menuconf.tab` に�
 
 | 面 | 結果 |
 |---|---|
-| ツールバーの窓の題 | 広軌の窓が「広軌ツール」、狭軌の窓が「狭軌ツール」（上の画面。置き換え前の本体の訳は「リニアツール」「ナローツール」） |
+| ツールバーの窓の題 | この変更で効くのは広軌の窓（狭軌の「狭軌ツール」は pak に既にあった）。広軌の窓が「広軌ツール」、狭軌の窓が「狭軌ツール」（上の画面。置き換え前の本体の訳は「リニアツール」「ナローツール」） |
 | 訳の関数（Squirrel の `translate`） | 27 個の名前すべてで、置き換えた訳（「広軌」「狭軌」。モノレール用の 3 個は pak の訳）を返した。世界記録の文は `最高速度記録（広軌）\n　時速 %.1f km\n「%s」が達成` と `最高速度記録（狭軌）…`。出力は下の表 |
-| ツールチップ | **見ていない**。`gui.click` はクリックの入力しか送らず、道具のボタンの上に止まって吹き出しを出す操作ができなかった（ツールバーのボタンを押した後・メニューの中のボタンを押した後に 3〜4 秒待って、生の `capture_screen` で撮っても吹き出しは出なかった）。吹き出しの文が `translate` の訳から作られるかは、本体のコードを読んでいない（未確認）。撤去の道具の吹き出しの元と見ている名前は `remove maglev tracks`・`remove narrowgauge tracks`（`translate` が「広軌の撤去」「狭軌の撤去」を返すことは確かめた） |
-| 世界記録の知らせ | **知らせそのものは出せなかった**。`records.cc` は、同じ編成が同じ升で速度の最高を 2 回、月をまたいで出したときだけ知らせる。狭軌の気動車を 40 升の線で往復させて、ゲームの中の約 4 年（速さ 32〜64）を回したが、知らせは出なかった（最高速度の升が往復ごとに変わるため、と見ているが確かめていない）。広軌は pak256 に広軌の車庫が無いので、車両を出せない。知らせの文が置き換えた訳で返ることは上の `translate` で確かめた。#360 の「確かめ 4」でも、既定の訳での知らせは出ていた |
+| ツールチップ | **見ていない**。`gui.click` はクリックの入力しか送らず、道具のボタンの上に止まって吹き出しを出す操作ができなかった（ツールバーのボタンを押した後・メニューの中のボタンを押した後に 3〜4 秒待って、生の `capture_screen` で撮っても吹き出しは出なかった）。吹き出しの文は、本体のコードを読むと `translate` の訳から作られる（`simtool.cc` の撤去の道具は `translate("remove maglev tracks")` などを返し、車庫は `tooltip_with_price_maintenance` が `translate` する。ゲームの吹き出しでは確かめていない）。撤去の道具の吹き出しの元と見ている名前は `remove maglev tracks`・`remove narrowgauge tracks`（`translate` が「広軌の撤去」「狭軌の撤去」を返すことは確かめた） |
+| 世界記録の知らせ | **知らせそのものは出せなかった**。`records.cc` は、速度の最高がほぼ同じ升で、月をまたいで再び出たときだけ知らせる。狭軌の気動車を 40 升の線で往復させて、ゲームの中の約 4 年（速さ 32〜64）を回したが、知らせは出なかった（最高速度の升が往復ごとに変わるため、と見ているが確かめていない）。広軌は pak256 に広軌の車庫が無いので、車両を出せない。知らせの文が置き換えた訳で返ることは上の `translate` で確かめた。#360 の「確かめ 4」でも、既定の訳での知らせは出ていた |
 | 編成一覧の絞り込み | 開いたが、車種の絞り込みの項目（`clf_chk_maglev`・`clf_chk_narrowgauge`）は出なかった（今の窓は特殊フィルター・旅客/貨物だけ）。この訳は今の窓から引かれない |
 | アイコン | 変わらない（AMI のアイコンのまま。#360 と同じ） |
 
@@ -29,7 +29,7 @@ pak256 は今 maglev の道具を置いていない（`config/menuconf.tab` に�
 
 | 名前 | 置き換えた訳 |
 |---|---|
-| `Maglevhalt muss auf\nMaglevschiene liegen!\n` | 広軌は広軌軌道上にのみ\n停車することができます。 |
+| `Maglevhalt muss auf\nMaglevschiene liegen!\n` | 広軌の駅は広軌軌道上にのみ\n設置できます。 |
 | `Narrowgaugehalt muss auf\nNarrowgauge liegen!\n` | 狭軌の駅は\n狭軌軌道上に\n設置してください！\n |
 | `On narrowgauge track only!\n` | 狭軌軌道上にのみ設置可能です! |
 | `MAGLEVTOOLS` | 広軌ツール |
@@ -81,3 +81,5 @@ python -X utf8 tools/check_gauge_names.py --base <本体の ja.tab> --base <docu
 - ツールチップの吹き出し、世界記録の知らせそのもの（上の表）。
 - `en.tab` のゲーム内の表示（言語 en で起動していない。ja と同じ 24 個の名前を `check_gauge_names.py` が見る）。
 - 広軌の車庫・駅・車両の窓（pak256 に広軌の物が無い）。
+
+- 対象は ja・en の 2 言語。de・fr など他の言語は本体の訳のまま（「リニア」相当）が出る。

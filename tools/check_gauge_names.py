@@ -22,6 +22,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORDS = ("リニア", "マグレブ", "ナロー")
+MIN_AFFECTED = 27  # 2026-12-18 の本体の ja.tab の対象の数。読み違えて 0 件で通るのを防ぐ
 BASE_URL = "repos/128na/simutrans/contents/simutrans/text/ja.tab?ref=OTRP-KUTAv6"
 
 
@@ -85,6 +86,8 @@ def main(argv=None):
     ja = read_pairs(open(os.path.join(ROOT, "text", "ja.tab"), encoding="utf-8").read())
     en = read_pairs(open(os.path.join(ROOT, "text", "en.tab"), encoding="utf-8").read())
     problems = check(base, ja, en)
+    if len(affected(base)) < MIN_AFFECTED:
+        problems.append(f"対象が {len(affected(base))} 個しか無い（{MIN_AFFECTED} 個以上のはず）。本体の ja.tab を読み違えている")
     for p in problems:
         print(p)
     print(f"本体の訳 {len(base)} 個のうち対象 {len(affected(base))} 個、問題 {len(problems)} 件")

@@ -112,8 +112,11 @@ class TextTest(unittest.TestCase):
 
     def test_overrides_without_maglev(self):
         table = pairs("ja")[0]
+        en = pairs("en")[0]
         for name in OVERRIDES:
-            self.assertNotIn("リニア", table[name], f"ja.tab: {name} の上書きに「リニア」が残る（pak256 にリニアは無い）")
+            for w in ("リニア", "マグレブ", "ナロー"):
+                self.assertNotIn(w, table[name], f"ja.tab: {name} の上書きに「{w}」が残る（広軌・狭軌にする。#367）")
+            self.assertIsNone(re.search(r"maglev|narrowgauge", en[name], re.I), f"en.tab: {name} の上書きに maglev・narrowgauge が残る")
 
     def test_same_names_in_all_languages(self):
         sets = [set(pairs(lang)[0]) for lang in LANGS]
