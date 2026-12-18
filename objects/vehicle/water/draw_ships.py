@@ -42,7 +42,7 @@ VEHICLES = [
         "real_length_m": 30.0, "width_m": 7.0,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 310, "power": 510, "speed": 26, "gear": 200,
-        "weight": 345, "cost": 1507848, "runningcost": 892, "fixed_cost": 200, "intro_year": 1930,
+        "weight": 345, "cost": 1507848, "runningcost": 892, "fixed_cost": 200, "intro_year": 1930, "retire_year": 1958,
         "hull_z": 1.6, "hull": (44, 84, 140), "stripe": (206, 70, 52),
         "house": [
             (0.30, 0.86, 0.80, 1.6, 4.0, WHITE, (190, 192, 186), True),
@@ -70,7 +70,7 @@ VEHICLES = [
         "real_length_m": 224.5, "scale": 0.47, "width_m": 12.7, "cell": 768, "bow": 0.152,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 1200, "power": 2400, "speed": 29, "gear": 100,
-        "weight": 990, "cost": 12070600, "runningcost": 3993, "fixed_cost": 3000, "intro_year": 1930,
+        "weight": 990, "cost": 12070600, "runningcost": 3993, "fixed_cost": 3000, "intro_year": 1930, "retire_year": 1958,
         "hull_z": 5.0, "hull": (28, 76, 84), "stripe": (224, 140, 40), "deck": (150, 154, 150),
         "house": [
             (0.123, 0.947, 0.94, 5.0, 7.8, WHITE, (188, 192, 190), True),
@@ -268,6 +268,7 @@ def yaml_lines(spec):
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
         f"intro_year: {spec['intro_year']}",
+        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
         f"cost: {spec['cost']}",
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",
