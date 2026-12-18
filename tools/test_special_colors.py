@@ -22,6 +22,7 @@ ALLOWED = {
     "infra/canal/pak256_canal_depot/pak256_canal_depot.png": _DEPOT,
     "infra/monorail/pak256_monorail_depot/pak256_monorail_depot.png": _DEPOT,
     "infra/rail/pak256_rail_depot/pak256_rail_depot.png": _DEPOT,
+    "infra/narrow/pak256_narrow_rail_depot/pak256_narrow_rail_depot.png": _DEPOT,
     "infra/road/pak256_road_depot/pak256_road_depot.png": _DEPOT,
     "infra/tram/pak256_tram_depot/pak256_tram_depot.png": _DEPOT,
     "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（AMI の track_parts.py の light_white。32 画素）

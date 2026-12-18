@@ -30,6 +30,7 @@
   本体は読み込むとき路面電車の信号を線路の信号に変える（roadsign_reader.cc）ので、線路と路面電車の両方のツールバーに
   線路と路面電車の信号が並ぶ。
 - モノレールの信号（#482）は、位置も形も線路の色灯式の閉塞信号と同じ。
+- 狭軌の信号（#635）も、位置も形も線路の色灯式の閉塞信号と同じ（道床・まくらぎは標準軌と同じ幅で、柱は中心から 0.18 タイル。軌間 0.60m でも柱は道床の外）。waytype だけが違う。
 - シートは max(状態 × 4, 8) 列 × (2 + 状態) 行。0 行 = 直線の絵（列 = 状態 × 4 + 向き）、1 行 = 道具の絵（0 列）と
   カーソル（1 列）、2 行目から = 斜めの絵（行 = 2 + 状態。列 = 曲がり × 2 + 曲がりの中の向き）。
   セルの名前は <名前>.<行>.<列>。
@@ -37,7 +38,7 @@
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/signal/rail_signal/draw_signal.py
-  rail_signal/・rail_semaphore/・tram_signal/・monorail_signal/ の 4 つのフォルダに書く。
+  rail_signal/・rail_semaphore/・tram_signal/・monorail_signal/・narrow_signal/ の 5 つのフォルダに書く。
 """
 import importlib.util
 import math
@@ -113,6 +114,7 @@ ARM = {"shape": "arm", "intro": 1900, "retire": 1960}
 RAIL = {"waytype": "track", "side": 0.18, "offset_left": 6, "bg": (84, 104, 134)}
 TRAM = {"waytype": "tram_track", "side": 9.4 / 26.4, "offset_left": 11, "bg": (126, 90, 134)}
 MONORAIL = {"waytype": "monorail_track", "side": 0.18, "offset_left": 6, "bg": (150, 106, 70)}
+NARROW = {"waytype": "narrowgauge_track", "side": 0.18, "offset_left": 6, "bg": (96, 124, 84)}
 
 
 def _spec(folder, key, kind, place, look, title):
@@ -135,6 +137,7 @@ SIGNALS = (
     _spec("rail_semaphore", "rail_semaphore_choosesignal", "choose", RAIL, ARM, "線路の選択信号（腕木式）"),
     _spec("tram_signal", "tram_signal", "block", TRAM, {**LIGHT, "intro": 1900}, "路面電車の閉塞信号"),
     _spec("monorail_signal", "monorail_signal", "block", MONORAIL, {**LIGHT, "intro": 1900}, "モノレールの閉塞信号"),
+    _spec("narrow_signal", "narrow_signal", "block", NARROW, {**LIGHT, "intro": 1900}, "狭軌の閉塞信号"),
 )
 
 

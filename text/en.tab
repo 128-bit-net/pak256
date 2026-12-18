@@ -149,6 +149,8 @@ pak256_narrow_rail_bridge
 Narrow Gauge Bridge
 pak256_narrow_rail_tunnel
 Narrow Gauge Tunnel
+pak256_narrow_rail_depot
+Narrow Gauge Depot
 pak256_pedestrian_man
 Pedestrian (man)
 pak256_pedestrian_woman
@@ -203,6 +205,8 @@ pak256_tram_signal
 Tram Signal
 pak256_monorail_signal
 Monorail Signal
+pak256_narrow_signal
+Narrow Gauge Signal
 pak256_bus_stop
 Bus Stop
 pak256_truck_stop
@@ -227,6 +231,10 @@ pak256_monorail_station
 Monorail Station
 pak256_monorail_station_elev
 Elevated Monorail Station
+pak256_narrow_train_station
+Narrow Gauge Station
+pak256_narrow_freight_station
+Narrow Gauge Freight Station
 pak256_freight_station
 Freight Station
 pak256_freight_station_elev

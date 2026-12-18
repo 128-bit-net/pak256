@@ -12,10 +12,10 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAYOUTS = 8  # 道路・路面電車の停留所の向きの数
-# 線路とモノレールの駅は 16 通り（8〜15 は線路の奥のホーム。#481）
-FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_stops": 16}
+# 線路・モノレール・狭軌の駅は 16 通り（8〜15 は線路の奥のホーム。#481）
+FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_stops": 16, "narrow_stops": 16}
 # 置き場（objects/station/ の下のフォルダ）と waytype の対応
-FOLDER_WAYTYPE = {"road_stops": "road", "rail_stops": "track", "tram_stops": "tram_track", "monorail_stops": "monorail_track"}
+FOLDER_WAYTYPE = {"road_stops": "road", "rail_stops": "track", "tram_stops": "tram_track", "monorail_stops": "monorail_track", "narrow_stops": "narrowgauge_track"}
 
 
 def stops():
@@ -161,8 +161,8 @@ class StationTest(unittest.TestCase):
         return [tuple(round(v, 6) for v in b) for b in out]
 
     def station_scripts(self):
-        """線路とモノレールの駅の (停留所の名前, 描く道具, 表の項目)。"""
-        for folder in ("rail_stops", "monorail_stops"):
+        """線路・モノレール・狭軌の駅の (停留所の名前, 描く道具, 表の項目)。"""
+        for folder in ("rail_stops", "monorail_stops", "narrow_stops"):
             spec = importlib.util.spec_from_file_location(
                 folder, os.path.join(ROOT, "objects", "station", folder, "draw_stops.py"))
             mod = importlib.util.module_from_spec(spec)
@@ -314,7 +314,7 @@ class LevelTest(unittest.TestCase):
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
               "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2,
-              "large_berth": 5, "large_jetty": 5}
+              "narrow_train_station": 2, "narrow_freight_station": 2, "large_berth": 5, "large_jetty": 5}
 
     def test_levels(self):
         found = {}
