@@ -94,7 +94,14 @@ class RailChecks(unittest.TestCase):
                 bogie = V.footprint(d, length - 3, bogie_width_m * kw, V.FRONT_UNITS - 1.5, centered=True)
                 pts = []
                 # 車体（床 〜 屋根）と、その下の台車（地面 〜 床。車体より狭い）
-                for corners, zs in ((whole, (floor_m, height_m)), (bogie, (0.0,))):
+                groups = [(whole, (floor_m, height_m)), (bogie, (0.0,))]
+                if spec.get("style") == "steam":  # 屋根が全長に続かない（煙突・運転室・炭水車）ので、箱の部品の外接で出す
+                    groups = [(self.mod.box_corners(whole, *p[:4]), (p[4], p[5])) for p in spec["boxes_rows"][0]]
+                    groups.append((bogie, (0.0,)))
+                    # 部品の外接が、辞書の高さ（煙突の上）と幅（台枠の全幅）と合うこと（部品だけで外接を出すと辞書の値が検査から外れるため）
+                    self.assertEqual(max(p[5] for p in spec["boxes_rows"][0]), height_m, name)
+                    self.assertEqual((min(p[2] for p in spec["boxes_rows"][0]), max(p[3] for p in spec["boxes_rows"][0])), (0.0, 1.0), name)
+                for corners, zs in groups:
                     for (x, y) in corners:
                         for z in zs:
                             sx, sy = V.to_screen(x, y, z * kh)
@@ -168,10 +175,11 @@ class TestRailVehicles(RailChecks):
         self.assertNotIn("constraint_prev", loco)  # 先頭になれる
         self.assertNotIn("freight_image", loco)
         wagons = ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon")
-        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons
+        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons + ("pak256_steam_loco",)  # 蒸気機関車は表の終わり（#668）
         mail = by_name["pak256_mail_van"]
         self.assertEqual(mail["freight"], "Post")
-        self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van"])
+        self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van",
+                                                   "pak256_steam_loco", "pak256_passenger_coach"])
         self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
         for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
             spec = by_name[name]
@@ -185,6 +193,26 @@ class TestRailVehicles(RailChecks):
         self.assertEqual({n: self.mod.rows_of(by_name[n]) for n in wagons},
                          {"pak256_coal_wagon": 2, "pak256_log_wagon": 3, "pak256_mixed_wagon": 2})
         self.assertEqual(by_name["pak256_log_wagon"]["freight_types"], ("Holz", "Bretter"))
+
+    def test_steam_loco_and_passenger_coach(self):
+        # 蒸気機関車（#668）: 動力は steam・煙と音を持つ・先頭になれる・炭水車を含む 1 両。客車: 旅客を積み、機関車（蒸気・ディーゼル）・郵便車・客車の後ろにつながる
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        steam = by_name["pak256_steam_loco"]
+        self.assertEqual((steam["freight"], steam["payload"], steam["engine_type"], steam["smoke"]),
+                         ("None", 0, "steam", "pak256_smoke_steam"))
+        self.assertNotIn("constraint_prev", steam)
+        self.assertEqual(steam["intro_year"], 1930)
+        self.assertNotIn("retire_year", steam)
+        coach = by_name["pak256_passenger_coach"]
+        self.assertEqual((coach["freight"], coach["power"]), ("Passagiere", 0))
+        self.assertEqual(coach["constraint_prev"],
+                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van"])
+        for key in ("engine_type", "sound", "smoke"):
+            self.assertNotIn(key, coach, key)
+        # 蒸気の煙が置き場に実在する
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "objects", "smoke", "smoke.dat"), encoding="utf-8") as f:
+            self.assertIn(f"name={steam['smoke']}", f.read().replace(" ", ""))
 
     def test_loaded_rows_differ_from_empty_and_from_each_other(self):
         # 積んだ絵が空の絵と同じ（荷が描かれていない）でも、検査が通ってしまわないように

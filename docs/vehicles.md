@@ -38,6 +38,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 気動車 | `CPH_Motorcar`（1923） | 1 | なし |
 | 気動車の付随車 | `Passanger_waggon_0`（1918） | 1 | `Passanger_waggon_MAITE39`・`caboose_2`・`caboose_3` |
 | ディーゼル機関車 | `EMD-FT_(A)`（1939） | 2 | `Renfe_Series_10200_(Player_Colors)`（速さ 30km/h で v0.7.0 の 120km/h から遠い。`EMD-FT_(B)`・`(C)` は先頭になれない） |
+| 蒸気機関車（#668） | `RVg-2-4-0`（1929） | 1 | `RVg-2-3-0`・`RVg-2-5-1`・`1Dampflokomotive`・`vsys_garatt_0`・`JNR_C11`・`1-3-1T_Sceccu`・`1-3-0_Cavallina`・`1-3-0_Cavallone`（1930 年に走る蒸気 9 台のうち。蒸気は v0.7.0 に比べる値が無いので、速さでは決められず、旅客の列車を引く速さ（112km/h）と登場年が 1930 に近い物で選んだ。炭水車は別の車両の pak128 の物だが、1 両にまとめるため値は機関車だけ。炭水車の分（重さ 53・費用 3117000・走る費用 31）は足していない。balance.md 1.1 の「写した値を変えない」に従った） |
+| 客車（#668） | `Passanger_waggon_MAITE39`（1929） | 1 | `Passanger_waggon_0`（今の付随車の手本のため外した） |
 | 郵便車 | `Post_waggon_0`（1918） | 1 | なし |
 | 石炭の貨車 | `RVg_Bulk_Waggon_00`（1850） | 1 | なし |
 | 長物用の貨車 | `Holzwagen_0`（1880） | 1 | `Plank_waggon_1` |
@@ -99,7 +101,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 線路の車両
 
-[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）・[#250](https://github.com/128-bit-net/pak256/issues/250)（機関車・郵便車・貨車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は `pak256_rail`（`infra/rail/`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon`）。描く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、道路の車両の道具（`draw_vehicles.py`）の箱を組む関数・色の決まりを読んで使う。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し（積む物 `freight`・動力と音と煙・連結 `constraint_prev`・積んだ絵の有無 `freight_image`・`standards` の行を辞書に書く。項目の意味は `draw_trains.py` の表の上の注釈）、この表に 1 行足す。検査は辞書から期待値を出すので、検査は直さない。検査は `tools/test_vehicle_rail.py` の `TestRailVehicles`（作り物の辞書で、郵便・貨物が書けることと、壊すと落ちることを `TestRailChecksOnSyntheticSpecs` が確かめる）。
+[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）・[#250](https://github.com/128-bit-net/pak256/issues/250)（機関車・郵便車・貨車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は `pak256_rail`（`infra/rail/`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon`・`steam_loco`・`passenger_coach`）。描く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、道路の車両の道具（`draw_vehicles.py`）の箱を組む関数・色の決まりを読んで使う。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し（積む物 `freight`・動力と音と煙・連結 `constraint_prev`・積んだ絵の有無 `freight_image`・`standards` の行を辞書に書く。項目の意味は `draw_trains.py` の表の上の注釈）、この表に 1 行足す。検査は辞書から期待値を出すので、検査は直さない。検査は `tools/test_vehicle_rail.py` の `TestRailVehicles`（作り物の辞書で、郵便・貨物が書けることと、壊すと落ちることを `TestRailChecksOnSyntheticSpecs` が確かめる）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -110,17 +112,20 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_coal_wagon` | 石炭の貨車 / Coal Wagon | `Kohle` | 8.25m（仮）・2.6m・2.1m | 5 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1930 |
 | `pak256_log_wagon` | 長物用の貨車 / Log Wagon | `Holz` | 13.2m（仮）・2.2m・2.4m | 8 | 12 | 50 | 0 | 100 | 4 | 258000 | 7 | 1930 |
 | `pak256_mixed_wagon` | 混載用の貨車 / Mixed Goods Wagon | `Moebel` | 13.2m（仮）・2.2m・2.4m | 8 | 20 | 90 | 0 | 100 | 16 | 999000 | 15 | 1930 |
+| `pak256_steam_loco` | 蒸気機関車 / Steam Locomotive | `None` | 16.5m・2.6m・4.5m | 10 | 0 | 112 | 1348 | 95 | 92 | 33722000 | 242 | 1930 |
+| `pak256_passenger_coach` | 客車 / Passenger Coach | `Passagiere` | 20m・2.8m・3.6m | 12 | 44 | 115 | 0 | 100 | 24 | 2969000 | 35 | 1930 |
 
 - 値の手本は上の「値の手本」。
 - 気動車は動力あり（`engine_type: diesel`。架線の要らない種類にした）、付随車は動力なし。#46 の時点の連結の指定は付随車の `constraint[prev]`（気動車と付随車）だけだった。#250 で、機関車と郵便車も付随車の前に付けてよいことにした（下の「連結」の表。先頭にはならない）。気動車 1 両だけの編成も、ゲームで走って往復した（`rail_run.py --trailer 0`）。気動車だけが煙 `pak256_smoke_diesel` を出す（[smoke.md](smoke.md)）。気動車の発車の音は [sound.md](sound.md)（付随車は先頭にならないので付けない）。
 - **大きさと描き方**: 20m → `length=12`、512 のセル。車輪の下端は地面の高さ（`tools/vehicles.py` の `RAIL_WHEEL_DROP_PX = 0`）。線路の中心に描く（`footprint(…, centered=True)`）。気動車は両端に運転席（前面ガラス）、付随車は両端に貫通扉の窓。クリーム色の車体に緑の帯、床の下に暗い台車の帯。幅と高さは、描いた値で 3.9m・4.3m。
-- **機関車・郵便車・貨車**（[#250](https://github.com/128-bit-net/pak256/issues/250)。機関車でけん引する編成。貨物は [goods.md](goods.md)）。絵は仮（箱を組んだ物）で、`draw_trains.py` の辞書に 1 件ずつ足した（`style` は `loco`・`mailvan`・`wagon`）。
+- **機関車・郵便車・貨車**（[#250](https://github.com/128-bit-net/pak256/issues/250)。機関車でけん引する編成。貨物は [goods.md](goods.md)）。絵は仮（箱を組んだ物）で、`draw_trains.py` の辞書に 1 件ずつ足した（`style` は `loco`・`mailvan`・`wagon`・`steam`。客車は `coach`）。
   - **積む物**: 機関車は貨物を積まない（`freight: None`・`payload: 0`）。郵便車は `Post`、石炭の貨車は `Kohle`、長物用の貨車は `Holz`（同じ分類の `Bretter` も積める。[goods.md](goods.md)）、混載用の貨車は `Moebel`。
-  - **連結**: 先頭になれるのは機関車と気動車（どちらも指定が無い）。郵便車・貨車・付随車は先頭にならない。次の組み合わせにした（`constraint[prev]`。本体は前後の両方の指定を見る）。
+  - **連結**: 先頭になれるのは機関車（ディーゼル・蒸気）と気動車（どれも指定が無い）。郵便車・貨車・付随車は先頭にならない。次の組み合わせにした（`constraint[prev]`。本体は前後の両方の指定を見る）。
     | 後ろにつなぐ車両 | 前に付けてよい車両 |
     |---|---|
-    | 郵便車 | 機関車・気動車・付随車・郵便車 |
-    | 付随車 | 気動車・付随車・機関車・郵便車 |
+    | 郵便車 | 機関車（ディーゼル・蒸気）・気動車・付随車・客車・郵便車 |
+    | 付随車 | 気動車・付随車・機関車（ディーゼル）・郵便車 |
+    | 客車（#668） | 蒸気機関車・客車・ディーゼル機関車・郵便車 |
     | 石炭・長物用・混載用の貨車 | 機関車・郵便車・3 種の貨車（貨車どうしは混ぜてよい） |
 
     機関車の後ろに、郵便車・付随車・貨車を続けられる（旅客の客車を引く編成も、貨物の編成も、機関車 + 郵便車 + 貨車の混合も組める）。貨車は気動車・付随車の後ろに直接はつながない（気動車 → 郵便車 → 貨車の並びは、指定の上では許される。3 両以上の並びはゲームで確かめていない）。気動車は指定が無いので、機関車・郵便車・貨車の後ろにも付く（本体の判定で確かめた。動力車を後ろに引く連結で、使い道は決めていない。仮）。気動車だけの編成・気動車 + 付随車の編成は今までのまま。
@@ -129,6 +134,10 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
   - **音と煙**: 機関車は気動車と同じ発車の音（`pak256_railcar.wav`。[sound.md](sound.md)）と煙（`pak256_smoke_diesel`。[smoke.md](smoke.md)）。郵便車・貨車は先頭にならないので付けない。
   - **検査**: 辞書の項目から期待値を出す `tools/test_vehicle_rail.py` の `TestRailVehicles`（`test_loco_mail_van_and_wagons` が連結と動力の割り振りを決めておく。積んだ絵は `test_loaded_rows_differ_from_empty_and_from_each_other`）。
   - **ゲームで確かめた結果**は[記録](records/2026-12-02_loco-wagons.md)。
+  - **蒸気機関車と客車**（[#668](https://github.com/128-bit-net/pak256/issues/668)。ゲームでの確かめは[記録](records/2026-12-19_steam-loco.md)。方針は [vehicle-eras.md](vehicle-eras.md) の 3.1 の順 1）。登場年は 1930、引退年は付けない（vehicle-eras.md の決まりで、後継（電気機関車・ディーゼル機関車の世代 2）が入るまで付けない）。
+    - 蒸気機関車（`style: steam`）は、炭水車を含む 1 両。実物 16.5m（`length` 10）、512 のセル。炭水車を別の車両にすると本体の連結の制約が増えるので 1 両にまとめた。箱を組んだ絵（ボイラー・煙突・蒸気ドーム・運転室・炭水車の石炭・赤い動輪）で、向きの前後が非対称（煙突側が進む向き。逆向きに走ると炭水車が前になる）。`engine_type: steam`・煙 `pak256_smoke_steam`（[smoke.md](smoke.md)）・音は仮に気動車と同じ（[sound.md](sound.md)）。先頭になれる（連結の指定なし）。値の手本は `RVg-2-4-0`（上の「値の手本」）。
+    - 客車（`pak256_passenger_coach`）は、気動車の付随車と同じ大きさ（20m・`length` 12）の濃い緑の客車。前に付けてよい車両は蒸気機関車・客車・ディーゼル機関車・郵便車。付随車の前に蒸気機関車は付けない（付随車は気動車の物）。
+    - 郵便車の前と貨車 3 種の前に蒸気機関車を足した（貨車は `couple_wagons` が役割から埋める）。
 - 旅客は、駅（`pak256_train_station`。[stations.md](stations.md)）で積み降ろす。信号（`pak256_rail_signal`。[signals.md](signals.md)）を置き、1 本の線路に複数の編成を走らせる試験は `tools/vehicle_check/signal.nut`（#73）。車庫は `pak256_rail_depot`。
 
 ## 路面電車

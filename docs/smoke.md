@@ -1,6 +1,6 @@
 # 煙
 
-工場の煙突と、ディーゼルの車両・船の煙（本体の `obj=smoke`）の pak256 の物。[#174](https://github.com/128-bit-net/pak256/issues/174) で足した。絵は仮（丸い粒を重ねた物）で、pak128 の絵は使っていない。
+工場の煙突と、ディーゼルの車両・蒸気機関車・船の煙（本体の `obj=smoke`）の pak256 の物。[#174](https://github.com/128-bit-net/pak256/issues/174) で足した。絵は仮（丸い粒を重ねた物）で、pak128 の絵は使っていない。
 
 作り方の決まり（出る位置・dat のキー・本体の動き）は、サイトの [煙](https://128-bit-net.github.io/pak256/spec/smoke)（元は [site/spec/smoke.md](../site/spec/smoke.md)）。この文書には pak256 の値と道具の手順を残す。ゲームでの確かめは [#174 の記録](records/2026-11-27_smoke.md) と [#212 の記録](records/2026-12-01_spec-smoke-sound.md)。
 
@@ -12,6 +12,7 @@
 |---|---|---|---|---|---|
 | `pak256_smoke_chimney` | 石炭火力の発電所・製材所 | 明るめの灰色 | 6 | 13 → 37px | (128, 128) |
 | `pak256_smoke_diesel` | 気動車（`pak256_railcar`）・ディーゼル機関車（`pak256_diesel_loco`）。動力車だけ | 濃い灰色 | 5 | 8 → 22px | (128, 192) |
+| `pak256_smoke_steam` | 蒸気機関車（`pak256_steam_loco`）。走っている間いつも出る（`engine_type: steam`） | 明るめの灰色 | 5 | 9 → 29px | (128, 176) |
 | `pak256_smoke_ship` | 旅客船・貨物船・大型フェリー・大型客船 | 濃い灰色 | 5 | 10 → 28px | (128, 180) |
 
 色は 3 色を「32 の倍数 + 6」にそろえる。モノレールは `engine_type: diesel` だが、電化しなくても走らせるための代わりなので付けていない。路面電車は `electric`。道路の車両（バス・トラック）にも付けていない。

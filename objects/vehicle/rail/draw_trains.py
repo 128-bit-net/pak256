@@ -98,6 +98,35 @@ MIX_ROWS = (
                  (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.1, dv.MIX_LOAD[2][5], "load")),
 )
 
+# 蒸気機関車（炭水車を含む 1 両）: 前（t=0）から煙室・ボイラー・運転室・炭水車。箱を組んだ物（貨車と同じ組み方）。
+# 位置は車体の長さ・幅の 0〜1、高さは m。煙突・ドーム・石炭の山・動輪（横の黒い円盤の代わりの薄い箱）で蒸気機関車に読ませる。
+STEAM_BLACK = (44, 44, 50)
+STEAM_BOILER = (84, 88, 100)
+STEAM_BRASS = (176, 142, 64)
+STEAM_CAB = (126, 52, 40)
+STEAM_WHEEL = (170, 40, 36)  # 動輪の縁（赤）
+_SZ = 1.0  # 台枠の上面（床の下面は 0.9。台車の帯の上）
+
+
+def _wheels(spans, z0, z1):
+    """動輪・従輪（両側の薄い箱）。spans は (前からの位置の始め, 終わり) の並び。"""
+    return tuple((t0, t1, s0, s1, z0, z1, STEAM_WHEEL, "wall")
+                 for t0, t1 in spans for s0, s1 in ((0.06, 0.12), (0.88, 0.94)))
+
+
+STEAM_BODY = (
+    (0.0, 1.0, 0.0, 1.0, 0.9, _SZ, STEAM_BLACK, "floor"),                       # 台枠
+    (0.02, 0.50, 0.18, 0.82, _SZ, 3.2, STEAM_BOILER, "wall"),                      # ボイラーと煙室
+    (0.02, 0.10, 0.16, 0.84, _SZ, 3.25, STEAM_BLACK, "wall"),                      # 煙室
+    (0.04, 0.12, 0.36, 0.64, 3.25, 4.5, STEAM_BLACK, "wall"),                       # 煙突
+    (0.26, 0.36, 0.34, 0.66, 3.2, 3.85, STEAM_BRASS, "wall"),                       # 蒸気ドーム
+    (0.50, 0.72, 0.08, 0.92, _SZ, 3.7, STEAM_CAB, "wall"),                         # 運転室
+    (0.48, 0.74, 0.05, 0.95, 3.7, 3.9, (60, 60, 68), "floor"),                     # 運転室の屋根
+    (0.72, 1.0, 0.10, 0.90, _SZ, 2.3, (66, 70, 82), "wall"),                        # 炭水車
+    (0.74, 0.98, 0.17, 0.83, 2.3, 2.75, dv.COAL[5], "load"),                       # 石炭の山
+) + _wheels(((0.10, 0.18), (0.26, 0.38), (0.40, 0.50), (0.78, 0.86), (0.90, 0.98)), 0.1, 1.0)
+STEAM_ROWS = (STEAM_BODY,)
+
 # 車両の表。値は pak128 の同じ時代の手本の機能上の数値に合わせた（手本の名前は docs/vehicles.md の表）。
 # 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
@@ -106,7 +135,7 @@ MIX_ROWS = (
 #   貨車（style: wagon）には書かない（couple_wagons が役割から埋める）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
-# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）。
+# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）。
 # - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
 #   （気動車の値）。検査は `dims(spec)` で同じ値を読む。
 # - boxes_rows（wagon）: シートの行ごとの箱の並び（0 行 = 空、1 行から積んだ絵）。箱は
@@ -147,7 +176,7 @@ VEHICLES = [
         "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
         "real_length_m": 13.2, "standards": "郵便車",
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
-        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van"],
+        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach"],
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
@@ -176,11 +205,28 @@ VEHICLES = [
         "payload": 20, "power": 0, "speed": 90, "gear": 100, "weight": 16,
         "cost": 999000, "runningcost": 15, "intro_year": 1930,
     },
+    # 以下は #668（蒸気機関車と客車。方針は docs/vehicle-eras.md の 3.1 の順 1）。
+    {
+        "name": "pak256_steam_loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
+        "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",
+        "width_m": 2.6, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 1.9, "boxes_rows": STEAM_ROWS,
+        "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
+        "payload": 0, "power": 1348, "speed": 112, "gear": 95, "weight": 92,
+        "cost": 33722000, "runningcost": 242, "intro_year": 1930,
+    },
+    {
+        "name": "pak256_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van"],
+        "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
+        "cost": 2969000, "runningcost": 35, "intro_year": 1930,
+        "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
+    },
 ]
 
 
 # 貨車の前につなげる役割（style）。気動車・付随車（coach）の後ろにはつながない
-WAGON_PULLERS = ("loco", "mailvan", "wagon")
+WAGON_PULLERS = ("loco", "steam", "mailvan", "wagon")
 
 
 def couple_wagons(vehicles):
@@ -272,7 +318,7 @@ def draw_wagon_parts(c, whole, direction, parts):
 
 
 def draw_cell(spec, direction, marker, loaded=0):
-    """1 方向のセル（512x512、RGBA）を描く。前後が同じ形なので、逆向きに走っても崩れない。
+    """1 方向のセル（512x512、RGBA）を描く。蒸気機関車（style: steam）以外は前後が同じ形で、逆向きに走っても崩れない（蒸気機関車は逆向きだと炭水車が前に出る）。
     loaded は行の番号（0 = 空の絵、1 から積んだ絵）。貨車（style: wagon）だけが行ごとに荷を描き分け、
     客車・機関車・郵便車は空の絵と同じ（積んだ絵を持たない）。"""
     length = length_of(spec)
@@ -286,7 +332,7 @@ def draw_cell(spec, direction, marker, loaded=0):
     # 台車のあたり（暗い帯）。車体より狭く、車体の下に隠れる
     for a, b, k, _ in dv.visible_faces(bogie, cx, cy):
         c.quad(a, b, 0.0, floor_m, dv.shade(CHASSIS, k))
-    if style == "wagon":
+    if "boxes_rows" in spec:
         draw_wagon_parts(c, whole, direction, spec["boxes_rows"][int(loaded)])
     else:
         draw_body(c, spec, whole, cx, cy, style, floor_m, height_m)

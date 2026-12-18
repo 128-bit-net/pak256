@@ -84,7 +84,8 @@ def drive_lines(spec):
     if "sound" in spec:
         lines.append(f"sound: {spec['sound']}  # 停留所から発車するときの音（docs/sound.md）")
     if "smoke" in spec:
-        lines.append(f"smoke: {spec['smoke']}  # 加速中に出る（objects/smoke/。docs/smoke.md）")
+        when = "走っている間いつも出る" if spec.get("engine_type") == "steam" else "加速中に出る"
+        lines.append(f"smoke: {spec['smoke']}  # {when}（objects/smoke/。docs/smoke.md）")
     return lines
 
 
