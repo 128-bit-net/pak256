@@ -18,7 +18,7 @@
 | 線路（`track`） | 7 | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし |
 | 道路（`road`） | 6 | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし |
 | 路面電車（`tram_track`） | 1 | `tram` | 1930 | なし |
-| 船（`water`） | 3 | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし |
+| 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
 | 飛行機（`air`） | 2 | `airliner`（小型の旅客機） | 1930 | なし |
 | | | `airliner_large`（大型旅客機） | 1998 | なし |
 | モノレール（`monorail_track`） | 1 | `monorail` | 1930 | なし |

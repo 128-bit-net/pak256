@@ -25,7 +25,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 値の手本
 
-値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は無い。登場年は pak256 の開始年の 1930 で、引退年は書かない。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
+値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は無い。登場年は pak256 の開始年の 1930 で、引退年は書かない（船の旅客船だけ、#667 で後継を足したので `ferry`・`large_ferry` に書いた。下の「船」）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
 
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
@@ -45,7 +45,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 路面電車 | `MHz_TRAM_1930`（1925） | 1 | `T_103`・`T_102`・`T_101`・`EM400_1` |
 | 旅客船 | `RVg-Steam_Passanger_Ship_0`（1867） | 3 | `Freya`・`brick_goelette`・`Gripsholm`・`RMS_Baltic` |
 | 貨物船 | `Eaglescliffe_Hall`（1928） | 3 | なし |
-| 大型客船（世代 2。[#667](https://github.com/128-bit-net/pak256/issues/667)） | `Gripsholm`（1925〜1966） | 3 | `MV_Balmoral`。登場 1950 年に走る旅客船はこの 2 台で、定員の v0.7.0 の値（大型フェリーの 1200）からの差は同じ（700）。大型の客船の役なので定員の多い `Gripsholm` を選んだ（ユーザー承認 2026-12-19）。`engine_type` は diesel |
+| 大型客船（世代 2。[#667](https://github.com/128-bit-net/pak256/issues/667)） | `Gripsholm`（1925〜1966） | 3 | `MV_Balmoral`。登場 1950 年に走る旅客船はこの 2 台で、定員の v0.7.0 の値（大型フェリーの 1200）からの差は同じ（700）。[balance.md](balance.md) の 1.1 の同点の決まり（登場年が近い物）では `MV_Balmoral`（1949）になるが、大型の客船の役なので定員の多い `Gripsholm` を選んだ。この決まりの例外（ユーザー承認 2026-12-19）。比べた定員の 1200 は新しい車種に元の値が無く、`large_ferry` の値を借りた。`engine_type` は diesel |
 | 大型フェリー（[#538](https://github.com/128-bit-net/pak256/issues/538)） | `RMS_Baltic`（1904） | 3 | `Gripsholm`・`RVg-Steam_Passanger_Ship_0`・`Freya`・`brick_goelette`。定員の基にする v0.7.0 の値が無いので、実物の長さが近い物を選んだ（手本の実船の長さは一般に知られる値で、ここでは確かめていない） |
 | モノレール | `yoshi_wup1900`（1901） | 3 | なし |
 | 旅客機（[airport.md](airport.md)） | `SAC-Junkers_Ju-52_128_set`（1930） | 1 | `SAC-Handley_Page_W8B_128_set`・`SAC-Rohrbach_Rocco_128_set` |
@@ -158,7 +158,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_liner` | 大型客船 / Ocean Liner | `Passagiere` | 175m・22.6m（0.47 倍で描く） | 50 | 1900 | 32 | 6800 | 100 | 1075 | 33826100 | 6288 | 1950 |
 
 - 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200`、大型フェリーは `fixed_cost: 3000`、大型客船は `fixed_cost: 4000` も持つ。
-- 大型客船（[#667](https://github.com/128-bit-net/pak256/issues/667)）は旅客船の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.4 の順 1）。登場 1950 年、引退年なし。速さ 32km/h は運河の制限（60km/h）以下。`ferry`・`large_ferry` は、後継の登場年 + 8 年の **1958 年に引退**（`retire_year`）する。これで 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（検査: `test_vehicle_ship.py` の `test_passenger_ship_every_year`）。実物の長さ 175m・幅 22.6m は一般に知られる値で、ここでは確かめていない。
+- 大型客船（[#667](https://github.com/128-bit-net/pak256/issues/667)）は旅客船の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.4 の順 1）。登場 1950 年、引退年なし。速さ 32km/h は運河の制限（60km/h）以下で、1950 年の基準の速さ（`config/speedbonus.tab` の `water=1900,24,1972,33` から約 30km/h）以上。`ferry`・`large_ferry` は、後継の登場年 + 8 年の **1958 年に引退**（`retire_year`）する。これで 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（検査: `test_vehicle_ship.py` の `test_passenger_ship_every_year`）。実物の長さ 175m・幅 22.6m は一般に知られる値で、ここでは確かめていない。年代設定を有効にしたときの買える船は、本体のコード（`descriptor/obj_base_desc.h` の `is_available` が引退年の月から外す）で読み、ゲームでの実測と収支の比（手本の値を写したので 1.1 の範囲に入る見込み）は測っていない。運河の通り抜け（幅 10.6m の大型船）も未確認。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・セルが違う（同じページ）。基準点はどれも胴の真ん中で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
 - 貨物船だけが `freightimage`（甲板の石炭の山）を持つ。
 - 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。
