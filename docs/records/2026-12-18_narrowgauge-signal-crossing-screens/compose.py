@@ -83,8 +83,8 @@ def main(work, out):
         for tag, pair in (("a", ("city", "inter")), ("b", ("city_ns", "rail"))):
             ps = []
             for nm in pair:
-                ps.append(cx(nm, "open", f"{cname}・{names[nm]}: 開（列車なし）"))
-                ps.append(cx(nm, "closed", f"{cname}・{names[nm]}: 閉（列車が踏切にかかる）"))
+                ps.append(cx(nm, "open", f"{cname}・{names[nm]}: " + ("列車なし" if nm == "rail" else "開（列車なし）")))
+                ps.append(cx(nm, "closed", f"{cname}・{names[nm]}: " + ("列車が交差の升にかかる" if nm == "rail" else "閉（列車が踏切にかかる）")))
             sheet(ps, 2, os.path.join(out, f"crossings_{clim}_{tag}.png"))
         # 遮断機の拡大（街の道路・東西）。開と閉を最近傍で 4 倍
         det = [panel(os.path.join(c, f"city_{k}_z0.png"), (790, 745), (260, 190), 4, f"{cname}・街の道路: {lab}", font)
