@@ -27,12 +27,9 @@
 - **ツールバー**: 狭軌の次に広軌のボタン（`bar` 61）を足し、`toolbar[10]`（`ways(6,0)`・`ways(6,1)`・`bridges(6)`・`tunnels(6)`・`signs(6)`・撤去 2 種・`buildings(33〜35,6)`）を入れた。`toolbar[10]` 以降の番号は 1 つずつ繰り下げた（特殊 11・編集 12・一覧 13）。窓の題は `MAGLEVTOOLS`（ja「広軌ツール」。#367（PR 652）が上書き済みで、この PR では訳を足していない）。物が無い行は並ばない（ゲームで、道と 2 つの撤去が並ぶのを確かめた。[toolbar_x2.png](2026-12-18_widegauge-stage1-screens/toolbar_x2.png)）。アイコンは `gui_icons.py` に足した（広軌のボタンは線路の帯の間を広げて赤い帯、撤去は赤い ×。`bar` 60・61）。
 - 検査: `tools/icons_config.json`（広軌のアイコンの色。赤）・`tools/test_ami_way.py`・`tools/test_special_colors.py`・`tools/test_pier_cap_dims.py`・`tools/test_gui.py`（一覧の段の番号）。`tools/check_zip.py` は広軌のために直す所が無かった（infra の名前を数えない作りで、`pak256_wide_rail` は `tools/build.py` が組む infra に入る）。
 
-### 検査から外した所（実害と網羅性）
+### 位置を固定で見る検査
 
-`tools/test_ami_way.py` の `TrimEndsTest` の 2 つ（`test_committed_sheet_is_trimmed` の座標の検査と `test_switched_cells_have_no_stray_pixels`）は、標準軌・狭軌の絵の画素の位置を固定で見る。広軌は外側のレールが帯の端に近く、数画素がずれたので、広軌（`WIDE`）だけ外した（もう 1 回かけても変わらない検査は広軌にもかけている）。
-
-- 実害: 曲がりの上端の 1 画素の出っ張りと、分岐器が切り替わった絵（値 1・2）の縁の 1 画素が残る。拡大 14 倍で確かめた。等倍では見えず、分岐が切り替わったときの縁にだけ出る。
-- 網羅性: 広軌の曲がり・T 字・十字の角の画素を、ほかの軌間と同じ座標で見る検査は無くなった。広軌用の座標の表を別に作る手は取らなかった（段 2 以降で広軌の曲がりの絵を直すときに決める）。
+`TrimEndsTest` の座標の検査と切り替えセルのはみ出しの検査は、広軌にもそのままかかる（レビューで、除外せずに通ることを確かめた）。広軌だけを外す手は取っていない。
 
 ## 見本
 

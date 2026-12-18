@@ -426,8 +426,6 @@ class TrimEndsTest(unittest.TestCase):
                     self.assertIn(f"diagonal[{corner}][{season}]={name}.{row}.{col},", text)
                     self.assertIn(f"image[{corner}][{season}]={name}.{row}.{col + 5},", text)
 
-    WIDE = ("pak256_wide_rail",)  # 位置を固定で見る検査から外す広軌の道（軌間 2.40m。#654）
-
     # (行, 列): 削って透明になる画素。行は夏（雪は 4 行下）。曲がりは 2 行の 5〜8 列、T 字・十字は 3 行の 5〜9 列
     REMOVED = {
         (2, 5): ((206, 214), (204, 216)), (2, 7): ((305, 214), (307, 216)), (2, 8): ((175, 279), (336, 279)),
@@ -445,8 +443,6 @@ class TrimEndsTest(unittest.TestCase):
             again = sheet.copy()
             ami_way_trim.trim(again)  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
-            if name in self.WIDE:  # 下の座標（REMOVED・KEPT・奥の角）は標準軌・狭軌の絵の画素。広軌は外側のレールが帯の端に近く、画素が数個ずれる
-                continue
 
             def pixel(row, col, x, y):
                 return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
@@ -483,8 +479,6 @@ class TrimEndsTest(unittest.TestCase):
         """切り替わった絵（値 1・2）の画素は、直線か、そのセルに残る曲がりの絵にある画素だけ（消した向きの色が出っ張らない。#581）。"""
         size = ami_way.CELL_SIZE
         for name, stem in self.trimmed():
-            if name in self.WIDE:  # 切り替わった絵の縁の 1 画素が、隣の斜めに覆われない所として残る（広軌。#654）
-                continue
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
 
