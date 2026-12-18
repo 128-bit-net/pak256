@@ -81,7 +81,7 @@ pak128（`refs/pak128`）の中身と、本体が起動に求める物（下の�
 - 産業の連鎖を増やす（pak128 の 7 分類に沿って）。
 - 線路・車庫・列車・駅（#46。線路は当時は AMI の 256 版で #335 から自前、駅と列車は仮の絵。済み）と、信号（pak256 の閉塞信号。#73、済み）。道路の停留所は pak256 の物（#94、済み）。
 - ツールバーのアイコンを、何の道具か分かる絵にする（[#66](https://github.com/128-bit-net/pak256/issues/66)。済み）。
-- 車両の顔ぶれと時代（登場年・引退年）。
+- 車両の顔ぶれと時代（登場年・引退年）。方針は [vehicle-eras.md](vehicle-eras.md)（[#665](https://github.com/128-bit-net/pak256/issues/665)。車両を足すのは、決まった後に子 issue で）。
 - 路面電車・船と港（仮の 2 種と港 3 つは [#154](https://github.com/128-bit-net/pak256/issues/154)）・飛行機と空港（仮の旅客機 1 種と空港の物は [#155](https://github.com/128-bit-net/pak256/issues/155)）・モノレール（α0.5。済み）。
 - 歩行者・街の車・煙・音（α0.6。済み。歩行者は [#172](https://github.com/128-bit-net/pak256/issues/172) で仮の 3 種。[pedestrians.md](pedestrians.md)。街の車は [#173](https://github.com/128-bit-net/pak256/issues/173) で仮の 3 種を入れた。煙は [#174](https://github.com/128-bit-net/pak256/issues/174) で仮の物を入れた。[smoke.md](smoke.md)。車両と産業の音は [#175](https://github.com/128-bit-net/pak256/issues/175) で合成の物を入れた。[sound.md](sound.md)）。
 - 街の建物の数（商業と工業は α0.4 の [#103](https://github.com/128-bit-net/pak256/issues/103)。数はこの後も足す）。
