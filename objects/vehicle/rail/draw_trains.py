@@ -113,7 +113,9 @@ MIX_ROWS = (
 #   (前からの位置の始め, 終わり, 横の位置の始め, 終わり, 下の高さ m, 上の高さ m, 色, 種類)。位置は車体の長さ・幅の 0〜1。
 #   種類は floor（床。上の面も描く）・wall（壁・柱）・load（積み荷）。
 # - freight_types（wagon）: 積み荷ごとに絵を分けるときの貨物の名前（1 行目から。表に freightimagetype が出る）。
-# - glass_z（loco）: 前面ガラスの下端・上端の高さ m（無ければ気動車と同じ 1.9〜3.1）。
+# - glass_z（loco・運転席のある coach）: 前面ガラスの下端・上端の高さ m（無ければ気動車と同じ 1.9〜3.1）。
+# - vent_z（loco）: 横の通風口の下端・上端（無ければ 1.6〜2.7）。window_z（coach）: 横の窓の下端・上端（無ければ 1.9〜3.0）。狭軌の車両（objects/vehicle/narrow/）が
+#   低い車体に合わせて書く（無い車両の絵は変わらない）。
 VEHICLES = [
     {
         "name": "pak256_railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
@@ -213,6 +215,8 @@ def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
     """客車（coach）・機関車（loco）・郵便車（mailvan）の車体。床から屋根まで車体の長さいっぱいの箱で、端と横の飾りだけが違う。
     coach の描き方は気動車・付随車の絵（git に入っている物）と同じに保つ。"""
     glass_lo, glass_hi = spec.get("glass_z", (1.9, 3.1))
+    vent_lo, vent_hi = spec.get("vent_z", (1.6, 2.7))
+    win_lo, win_hi = spec.get("window_z", (1.9, 3.0))
     band_top = 1.5 if style == "coach" else 1.3
     for a, b, k, is_front in dv.visible_faces(whole, cx, cy):
         rear = a is whole[2]
@@ -225,7 +229,7 @@ def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
                 c.quad(dv.lerp(a, b, 0.35), dv.lerp(a, b, 0.65), 1.7, 3.0, dv.shade(GLASS, k))  # 貫通扉の窓
         elif style == "loco":  # 横: 機関室の通風口（暗い）と、運転室の小さな窓
             for t0, t1 in ((0.28, 0.40), (0.44, 0.56), (0.60, 0.72)):
-                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), 1.6, 2.7, dv.shade(spec["band"], k))
+                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), vent_lo, vent_hi, dv.shade(spec["band"], k))
             for t0, t1 in ((0.05, 0.14), (0.86, 0.95)):
                 c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), glass_lo, glass_hi, dv.shade(GLASS, k))
         elif style == "mailvan":  # 横: 引き戸（暗い）と、端の小さな窓
@@ -235,7 +239,7 @@ def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
         else:  # 横の窓
             for i in range(SIDE_WINDOWS):
                 t0 = 0.08 + i * 0.84 / SIDE_WINDOWS
-                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t0 + 0.84 / SIDE_WINDOWS * 0.7), 1.9, 3.0, dv.shade(GLASS, k))
+                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t0 + 0.84 / SIDE_WINDOWS * 0.7), win_lo, win_hi, dv.shade(GLASS, k))
     c.top(whole, height_m, dv.shade(spec["body"], 1.1))  # 屋根
     if style == "loco":  # 屋根の真ん中の冷却ファン（屋根と同じ高さの暗い面）
         c.top(box_corners(whole, 0.28, 0.72, 0.25, 0.75), height_m, dv.shade(spec["band"], 1.2))

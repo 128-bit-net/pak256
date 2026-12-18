@@ -176,6 +176,23 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - **桁との合わせ方**: 桁は幅 2.24m・上面 1.85m。車体の裾（スカート）を地面まで下ろして桁の側面を隠し、床の下面を 2.4m にした。車体の端の面は桁の通る所を空けた。
 - **ゲームでの確かめ**: `tools/vehicle_check/monorail_run.py`（`monorail.nut`・`monorail_city.nut`）が、地上・高架・トンネル・曲がりの 4 本の線を作って撮り、運んだ数と収支を出す。画面と結果は[記録](records/2026-11-26_monorail.md)。
 
+## 狭軌の車両
+
+[#637](https://github.com/128-bit-net/pak256/issues/637)（親 [#365](https://github.com/128-bit-net/pak256/issues/365)。狭軌の道は `infra/narrow/`、駅・信号・車庫・踏切は同じ親の段 3・4）。軌間は 0.60m（判断 470）。`waytype` は `narrowgauge_track`（`narrowgauge` は本体の waytype 名で、アドオンの物の名前ではない）。絵は仮（箱を組んだ物）。置き場は `objects/vehicle/narrow/<名前>/`（`diesel_loco`・`railcar`・`mixed_wagon`）、描く道具は `objects/vehicle/narrow/draw_narrow.py`（MIT。標準軌の線路の車両の `draw_trains.py` を読んで使う。`python -X utf8 objects/vehicle/narrow/draw_narrow.py`。Pillow だけで動く）。検査は `tools/test_vehicle_narrow.py`。
+
+| `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `pak256_narrow_diesel_loco` | 狭軌の小型ディーゼル機関車 / Narrow Gauge Diesel Locomotive | `None` | 6.6m・1.8m・2.8m | 4 | 0 | 60 | 300 | 100 | 22 | 9200000 | 70 | 1930 |
+| `pak256_narrow_railcar` | 狭軌の気動車 / Narrow Gauge Railcar | `Passagiere` | 10m・2.0m・2.9m | 6 | 26 | 60 | 90 | 110 | 12 | 1800000 | 70 | 1930 |
+| `pak256_narrow_mixed_wagon` | 狭軌の混載貨車 / Narrow Gauge Mixed Goods Wagon | `Moebel` | 6.6m・1.8m・1.9m（柱の上） | 4 | 10 | 60 | 0 | 100 | 6 | 400000 | 8 | 1930 |
+
+- **値の手本は無い**（pak128 に狭軌の車両が見つからない。[unimplemented-parts.md](unimplemented-parts.md)）。上の「値の手本」の規則（pak128 の dat の値と同じ）から外れ、標準軌の自前の車両（気動車・ディーゼル機関車・混載用の貨車）を、実物の狭軌の車両の長さの比で縮めた物にした。
+- **大きさ**（決定: 2026-12-18。軌間が 0.88m から 0.60m になった後の見直し）: 長さは標準軌の対応する車両の約 0.5 倍（機関車・貨車 13.2m → 6.6m、気動車 20m → 10m。実物の 600mm 軌間の車両は標準軌の約半分）で、`length` は実物の長さ ÷ 1.65 を四捨五入（4・6・4）。幅と高さは実物の値（幅 1.8〜2.0m）に線路の車両の倍率（幅 ×1.40・高さ ×1.20）を掛けて描く。**描く幅の上限は、道床・まくらぎの幅（標準軌と同じ値の ±1.4 = 2.8m）**で、描いた幅は 2.52・2.80・2.52m（気動車が上限ちょうど）。標準軌の車両（機関車 3.08m・気動車 3.92m・貨車 3.08m）より細く低い。台車の幅は軌間（0.60m）に合わせて標準軌の 0.7 倍ほど。512 のセル（標準軌の線路の車両と同じ。検査と描く道具を共通にするため。length 4〜6 は 256 のセルにも収まるが、揃えた）。
+- **動力・連結**: 機関車と気動車は `engine_type: diesel`（狭軌は架線を作らない）で、先頭になれる（連結の指定が無い）。音と煙は標準軌の気動車と同じ（`pak256_railcar.wav`・`pak256_smoke_diesel`）。混載貨車は機関車と混載貨車の後ろにだけつながる（`constraint[prev]`）。標準軌の貨車・付随車は狭軌の車両ではなく、つながらない。
+- **速さ 60** は狭軌の道（`pak256_narrow_rail`）の上限に合わせた。
+- 狭軌の車両は標準軌の線に入らず、標準軌の車両は狭軌の線に入らない（`waytype` が違う。ゲームで確かめた結果は[記録](records/2026-12-18_narrowgauge-stage5.md)）。
+- **ゲームでの確かめ**: `tools/vehicle_check/narrow_run.py`（`narrow.nut`・`narrow_city.nut`）が、狭軌の周回線（旅客の駅 2 つ・車庫・信号・街の道路との踏切）に気動車と機関車 + 混載貨車を走らせて撮り、`--freight-chain` が木材の連鎖の最後の区間を狭軌の貨車で運び、`--reject` が標準軌の機関車を狭軌の車庫から出して走れないことを見る。結果は[記録](records/2026-12-18_narrowgauge-stage5.md)。
+
 ## 試験
 
 描画位置が道路に合うかを、ゲームで走らせて撮る道具が `tools/vehicle_check/`（MIT）にある。

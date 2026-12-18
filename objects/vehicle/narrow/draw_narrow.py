@@ -1,0 +1,115 @@
+"""狭軌の車両（小型ディーゼル機関車・気動車・混載貨車）の絵と表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
+絵は仮（箱を組んだ物）で、見た目は後から描き直す。
+
+- 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
+- 大きさは、標準軌の自前の車両の実物の長さ・幅・高さを、実物の狭軌（600mm 軌間）の車両の比で縮めた値（長さは約 0.5 倍）。
+  幅と高さは実物の値に tools/vehicles.py の `RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE` を掛けて描く（標準軌と同じ倍率）。
+  描く幅は道床・まくらぎの幅（標準軌と同じ ±1.4 = 2.8m）に収める。
+- 線路の中心に描く（`footprint(centered=True)`）。標準軌の車両が狭軌の線に入れないのは、dat の waytype が narrowgauge_track だから。
+- 8 方向を 512px のセルに横に並べたシート（4096x512）を車両ごとに `<名前>/<名前>.png` に、表を `<名前>.yaml` に書く。
+
+使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+    python -X utf8 objects/vehicle/narrow/draw_narrow.py
+試験の印（車体の地面の枠と基準点）を重ねた絵を別の場所に書くとき（git に入れない）:
+    python -X utf8 objects/vehicle/narrow/draw_narrow.py --marker --out build/narrow_marker
+"""
+import argparse
+import importlib.util
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+import vehicle_art  # noqa: E402
+import vehicles as V  # noqa: E402
+
+_DT = os.path.join(HERE, "..", "rail", "draw_trains.py")
+_spec = importlib.util.spec_from_file_location("draw_trains", _DT)
+dt = importlib.util.module_from_spec(_spec)
+sys.modules["draw_trains"] = dt
+_spec.loader.exec_module(dt)
+dv = dt.dv
+PAD = dt.PAD
+
+WAYTYPE = "narrowgauge_track"
+MAX_WIDTH_M = 2.8 / V.RAIL_WIDTH_SCALE  # 描く幅の上限 2.8m（まくらぎ ±1.4）に収まる実物の幅
+
+# 混載貨車: 低い側板と四隅の柱の平らな貨車に、色の違う箱を 3 つ並べる（標準軌の混載用の貨車と同じ並びを、低く）
+MIX_Z = 0.6  # 床の下面（m）
+MIX_TOP = 1.9  # 柱の上（m）
+_MZ = MIX_Z + dt._SLAB
+MIX_FRAME = (dt._floor(MIX_Z, dt.MIX_DECK),) + dt._posts(_MZ, MIX_TOP, dt.MIX_DECK) + dt._sides(_MZ, dt.MIX_DECK)
+MIX_ROWS = (
+    MIX_FRAME,
+    MIX_FRAME + ((0.06, 0.34, 0.14, 0.86, _MZ, _MZ + 0.9, dt.dv.MIX_LOAD[0][5], "load"),
+                 (0.37, 0.64, 0.17, 0.83, _MZ, _MZ + 0.6, dt.dv.MIX_LOAD[1][5], "load"),
+                 (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.0, dt.dv.MIX_LOAD[2][5], "load")),
+)
+
+# 車両の表。項目の意味は draw_trains.py の表の上の注釈と同じ。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を
+# 長さ比（約 0.5）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
+VEHICLES = [
+    {
+        "name": "pak256_narrow_diesel_loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",
+        "real_length_m": 6.6, "width_m": 1.8, "height_m": 2.8, "floor_m": 0.6, "bogie_width_m": 1.2,
+        "glass_z": (1.5, 2.4), "vent_z": (1.4, 2.4),
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 300, "speed": 60, "gear": 100, "weight": 22,
+        "cost": 9200000, "runningcost": 70, "intro_year": 1930,
+        "body": (140, 96, 52), "band": (44, 44, 52), "cab": True,
+    },
+    {
+        "name": "pak256_narrow_railcar", "dir": "railcar", "stem": "railcar", "title": "狭軌の気動車",
+        "real_length_m": 10.0, "width_m": 2.0, "height_m": 2.9, "floor_m": 0.6, "bogie_width_m": 1.4,
+        "glass_z": (1.5, 2.6), "window_z": (1.6, 2.6),
+        "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 26, "power": 90, "speed": 60, "gear": 110, "weight": 12,
+        "cost": 1800000, "runningcost": 70, "intro_year": 1930,
+        "body": (214, 196, 150), "band": (150, 72, 52), "cab": True,
+    },
+    {
+        "name": "pak256_narrow_mixed_wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "狭軌の混載貨車", "style": "wagon",
+        "real_length_m": 6.6, "width_m": 1.8, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.2,
+        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
+        "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 6,
+        "cost": 400000, "runningcost": 8, "intro_year": 1930,
+    },
+]
+dt.couple_wagons(VEHICLES)
+
+length_of = dt.length_of
+dims = dt.dims
+rows_of = dt.rows_of
+draw_cell = dt.draw_cell
+draw_sheet = dt.draw_sheet
+
+
+def yaml_lines(spec):
+    """標準軌の表（draw_trains.yaml_lines）の waytype と、車両の種類についての注釈だけを狭軌に替える。"""
+    text = dt.yaml_lines(spec)
+    lines = text.split("\n")
+    lines[0] = f"# {spec['title']}（絵は仮）。この表と PNG は draw_narrow.py が書き出す。直すときはスクリプトを直して流し直す。"
+    lines[2] = "# 狭軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。"
+    assert "waytype: track" in lines
+    lines[lines.index("waytype: track")] = f"waytype: {WAYTYPE}"
+    return "\n".join(lines)
+
+
+def write_vehicle(spec, out, marker=False):
+    os.makedirs(out, exist_ok=True)
+    draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
+    with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(yaml_lines(spec))
+    print("wrote", os.path.join(out, spec["stem"] + ".png"))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    vehicle_art.add_trial_args(ap)
+    args = ap.parse_args()
+    for spec in vehicle_art.select(VEHICLES, args.only):
+        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker)
+
+
+if __name__ == "__main__":
+    main()

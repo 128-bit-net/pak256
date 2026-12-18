@@ -9,7 +9,8 @@
 | 列車（気動車・電車・客車・貨車） | `track` | 気動車とその付随車、ディーゼル機関車、郵便車、貨車（石炭・長物用・混載用） |
 | 路面電車 | `tram_track` | 路面電車 1 種 |
 | モノレール（跨座式） | `monorail_track` | モノレール 1 種 |
-| リニア・狭軌 | `maglev_track`・`narrowgauge_track` | 車両は無い。大きさの目標は**未定** |
+| 狭軌 | `narrowgauge_track` | 小型ディーゼル機関車・気動車・混載貨車（標準軌の自前の車両の長さを約半分に、幅・高さを小さくした物）。大きさの目標は**未定** |
+| リニア | `maglev_track` | 車両は無い。大きさの目標は**未定** |
 
 軌道は pak256 の自前の物（`infra/`）を使います。この説明の軌道まわりの確かめは、2026-11-27 の時点で同梱していた AMI（CC BY 4.0、作者 128na）の 256 版の軌道でのものです（[#335](https://github.com/128-bit-net/pak256/issues/335) で同梱をやめました）。
 
@@ -178,6 +179,7 @@ emptyimage[nw]=tramcar.0.7
 - [気動車・付随車・機関車・郵便車・貨車](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E7%B7%9A%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)
 - [路面電車](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E8%B7%AF%E9%9D%A2%E9%9B%BB%E8%BB%8A)
 - [モノレール](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E3%83%A2%E3%83%8E%E3%83%AC%E3%83%BC%E3%83%AB%E3%81%AE%E8%BB%8A%E4%B8%A1)
+- [狭軌の車両](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E7%8B%AD%E8%BB%8C%E3%81%AE%E8%BB%8A%E4%B8%A1)
 - 駅は [駅・停留所](./station.md)、信号は [信号](./signal.md)
 
 ## 確かめていないこと
@@ -188,5 +190,5 @@ emptyimage[nw]=tramcar.0.7
 - 4 方向だけの絵の車両の見え方と、前後で形が違う車両が終点で折り返した見え方。
 - 画面で縦向きの斜めと、分岐のタイルで斜めになる瞬間の見え方（直線・90° の曲がり・横向きの斜め・分岐・1 段と 2 段の坂は、主に列車で撮りました。[記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-11-27_standards-8-2.md)）。
 - 逆向き運転（OTRP の機能）。前の端を基準点に置く描き方では、`simuconf.tab` に `reverse_base_offset_<向き>` が要る見込みです。
-- リニア・狭軌の車両。
+- リニアの車両。
 - ツールバーのボタンを押して架線を置く・撤去する操作（置いたのと撤去したのはスクリプト）と、車庫の窓で架線の無い車庫の電車が買えるか。
