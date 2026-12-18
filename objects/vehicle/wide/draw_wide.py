@@ -1,0 +1,118 @@
+"""広軌の車両（ディーゼル機関車・気動車・混載貨車）の絵と表を書き出す（docs/vehicles.md の「広軌の車両」・#658）。MIT License。
+絵は仮（箱を組んだ物）で、見た目は後から描き直す。
+
+- 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
+- 大きさは、標準軌の自前の車両の実物の長さを 1.25 倍にし（実物の広軌の車両は標準軌より大きい）、高さを上げる。
+  幅と高さは実物の値に tools/vehicles.py の `RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE` を掛けて描く（標準軌と同じ倍率）。
+  **描く幅は、ホームに触れない半幅 1.95m（3.90m）以内**（ホームの端は線路の中心から 2.1m。段 3 の記録）。実物の広軌の幅（3.1m 前後）に
+  倍率を掛けると超えるので、幅は上限（実物 2.78m・描く 3.89m）に張り付ける。標準軌の気動車（2.8m・描く 3.92m）が既に上限なので、気動車は幅では標準軌を超えない。
+- 線路の中心に描く（`footprint(centered=True)`）。標準軌・狭軌の車両が広軌の線に入れないのは、dat の waytype が maglev_track だから。
+- 8 方向を 512px のセルに横に並べたシート（4096x512）を車両ごとに `<名前>/<名前>.png` に、表を `<名前>.yaml` に書く。
+
+使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+    python -X utf8 objects/vehicle/wide/draw_wide.py
+試験の印（車体の地面の枠と基準点）を重ねた絵を別の場所に書くとき（git に入れない）:
+    python -X utf8 objects/vehicle/wide/draw_wide.py --marker --out build/wide_marker
+"""
+import argparse
+import importlib.util
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
+import vehicle_art  # noqa: E402
+import vehicles as V  # noqa: E402
+
+_DT = os.path.join(HERE, "..", "rail", "draw_trains.py")
+_spec = importlib.util.spec_from_file_location("draw_trains", _DT)
+dt = importlib.util.module_from_spec(_spec)
+sys.modules["draw_trains"] = dt
+_spec.loader.exec_module(dt)
+dv = dt.dv
+PAD = dt.PAD
+
+WAYTYPE = "maglev_track"
+MAX_HALF_WIDTH_M = 1.95  # 描く半幅の上限（ホームの端 2.1m の内側。docs/records/2026-12-18_widegauge-stage3.md）
+MAX_WIDTH_M = 2 * MAX_HALF_WIDTH_M / V.RAIL_WIDTH_SCALE  # 描く幅が 3.90m に収まる実物の幅（約 2.786m）
+WIDTH_M = 2.78  # 実物の幅（描く幅 3.892m）。3 台とも上限に近い値にそろえる
+
+# 混載貨車: 標準軌の混載用の貨車と同じ並びを、枠を高く・箱を大きく
+MIX_Z = 1.0  # 床の下面（m）
+MIX_TOP = 2.9  # 柱の上（m）
+_MZ = MIX_Z + dt._SLAB
+MIX_FRAME = (dt._floor(MIX_Z, dt.MIX_DECK),) + dt._posts(_MZ, MIX_TOP, dt.MIX_DECK) + dt._sides(_MZ, dt.MIX_DECK)
+MIX_ROWS = (
+    MIX_FRAME,
+    MIX_FRAME + ((0.06, 0.34, 0.14, 0.86, _MZ, _MZ + 1.2, dt.dv.MIX_LOAD[0][5], "load"),
+                 (0.37, 0.64, 0.17, 0.83, _MZ, _MZ + 0.85, dt.dv.MIX_LOAD[1][5], "load"),
+                 (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.35, dt.dv.MIX_LOAD[2][5], "load")),
+)
+
+# 車両の表。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を長さ比（1.25）で拡大した。
+# 速さは標準軌と同じ（広軌の道の上限は 160km/h で、車両はそれより遅い）。
+VEHICLES = [
+    {
+        "name": "pak256_wide_diesel_loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "広軌のディーゼル機関車", "style": "loco",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
+        "glass_z": (2.4, 3.8), "vent_z": (2.1, 3.3),
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 1250, "speed": 90, "gear": 100, "weight": 110,
+        "cost": 32810000, "runningcost": 220, "intro_year": 1930,
+        "body": (92, 64, 112), "band": (44, 44, 52), "cab": True,
+    },
+    {
+        "name": "pak256_wide_railcar", "dir": "railcar", "stem": "railcar", "title": "広軌の気動車",
+        "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
+        "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
+        "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 65, "power": 226, "speed": 60, "gear": 110, "weight": 29,
+        "cost": 5585000, "runningcost": 208, "intro_year": 1930,
+        "body": (214, 196, 150), "band": (150, 52, 72), "cab": True,
+    },
+    {
+        "name": "pak256_wide_mixed_wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "広軌の混載貨車", "style": "wagon",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 2.3,
+        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
+        "payload": 25, "power": 0, "speed": 90, "gear": 100, "weight": 20,
+        "cost": 1249000, "runningcost": 19, "intro_year": 1930,
+    },
+]
+dt.couple_wagons(VEHICLES)
+
+length_of = dt.length_of
+dims = dt.dims
+rows_of = dt.rows_of
+draw_cell = dt.draw_cell
+draw_sheet = dt.draw_sheet
+
+
+def yaml_lines(spec):
+    """標準軌の表（draw_trains.yaml_lines）の waytype と、車両の種類についての注釈だけを広軌に替える。"""
+    text = dt.yaml_lines(spec)
+    lines = text.split("\n")
+    lines[0] = f"# {spec['title']}（絵は仮）。この表と PNG は draw_wide.py が書き出す。直すときはスクリプトを直して流し直す。"
+    lines[2] = "# 広軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。"
+    assert "waytype: track" in lines
+    lines[lines.index("waytype: track")] = f"waytype: {WAYTYPE}"
+    return "\n".join(lines)
+
+
+def write_vehicle(spec, out, marker=False):
+    os.makedirs(out, exist_ok=True)
+    draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
+    with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(yaml_lines(spec))
+    print("wrote", os.path.join(out, spec["stem"] + ".png"))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    vehicle_art.add_trial_args(ap)
+    args = ap.parse_args()
+    for spec in vehicle_art.select(VEHICLES, args.only):
+        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker)
+
+
+if __name__ == "__main__":
+    main()

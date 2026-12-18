@@ -115,7 +115,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 
 ## `speedbonus.tab`
 
-乗り物の種類ごとの、その年の標準の速さ（`vehikelbauer.cc` の `speedbonus_init`）。運賃の基準になる。値は pak128 と同じ（実在の車両の速さの経過に合わせてあるので、縮尺を変えても動かさない）。書かない種類（`maglev_track`）は、動いている車両の平均の速さがあればそれが、無ければ本体の既定値が使われる。
+乗り物の種類ごとの、その年の標準の速さ（`vehikelbauer.cc` の `speedbonus_init`）。運賃の基準になる。値は pak128 と同じ（実在の車両の速さの経過に合わせてあるので、縮尺を変えても動かさない）。広軌（`maglev_track`）は pak128 に行が無く、標準軌（`track`）と同じ並びを書いた（広軌の車両の速さが標準軌と同じなので、運賃の基準も同じにする。#658。[記録](records/2026-12-18_widegauge-stage5.md)）。書かない種類は、年代設定が無効なら本体の既定値、有効なら使える動力車の最高速度の平均が使われる（`vehikelbauer.cc` の `get_speedbonus`）ので、他のアドオンの車両で動く。
 
 ## `menuconf.tab`
 

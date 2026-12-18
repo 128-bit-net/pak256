@@ -483,6 +483,12 @@ pak256_large_ferry
 大型フェリー
 pak256_cargo_ship
 貨物船
+pak256_wide_diesel_loco
+広軌のディーゼル機関車
+pak256_wide_railcar
+広軌の気動車
+pak256_wide_mixed_wagon
+広軌の混載貨車
 Passagiere
 旅客
 Post

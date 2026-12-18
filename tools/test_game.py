@@ -1430,7 +1430,7 @@ class DriveLangTest(unittest.TestCase):
     def test_vehicle_check_tools_take_the_options(self):
         # 走らせる道具のすべてが --drive・--lang を Game に渡す（古い注記「変えられない」も残さない）
         d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vehicle_check")
-        for name in ("air_run", "monorail_run", "narrow_run", "rail_curve_run", "rail_run", "run", "sound_run", "tram_run"):
+        for name in ("air_run", "monorail_run", "narrow_run", "rail_curve_run", "rail_run", "run", "sound_run", "tram_run", "wide_run"):
             with open(os.path.join(d, name + ".py"), encoding="utf-8") as f:
                 text = f.read()
             # 引数と起動は launch.py（add_drive_arguments・game_options はそこで呼ぶ）

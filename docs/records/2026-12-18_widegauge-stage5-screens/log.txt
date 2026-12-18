@@ -1,0 +1,25 @@
+# 広軌 段 5 のゲームの記録（抜き書き。作り直すときは tools/vehicle_check/wide_run.py）
+
+## 車庫の一覧・標準軌の機関車の拒否（--reject）
+[wide] wide_list=pak256_wide_diesel_loco,pak256_wide_railcar,pak256_wide_mixed_wagon, other_in_wide_list=0 wide_in_rail_list=0 wide_in_narrow_list=0 std_loco_found=true
+std_schedule change_schedule=true entries=0
+std_convoy_started
+[wide] 広軌の機関車（対照）: change_schedule=true entries=2
+[wide] 標準軌の機関車: (1) ディーゼル機関車 pos=99,101 speed=0 load=100 goods=0/0 revenue=0/0 cost=0/0 profit=0/0 | (1) ディーゼル機関車:0@99,101 
+[wide] 両方: (1) ディーゼル機関車 pos=99,101 speed=0 load=100 goods=0/0 revenue=0/0 cost=0/0 profit=0/0; (2) 広軌のディーゼル機関車 pos=101,100 speed=79 load=100 goods=0/0 revenue=0/0 cost=-454/0 profit=-454/0 | (1) ディーゼル機関車:0@99,101 (2) 広軌のディーゼル機関車:6@100,100 
+
+## 周回（既定）
+[wide] wide_list=pak256_wide_diesel_loco,pak256_wide_railcar,pak256_wide_mixed_wagon, other_in_wide_list=0 wide_in_rail_list=0 wide_in_narrow_list=0 std_loco_found=true
+[wide] signal (2) 広軌のディーゼル機関車 pos=100,106 speed=0 load=0
+[wide] station (3) 広軌のディーゼル機関車 pos=105,100 speed=0 load=0
+[wide] crossing (2) 広軌のディーゼル機関車 pos=109,108 speed=90 load=0
+[wide] 撮れた: {'station': (105, 100), 'crossing': (109, 108), 'signal': (100, 106)} 信号の手前で止まった所: [(100, 106, (100, 103))]
+[wide] (1) 広軌の気動車 pos=100,106 speed=0 load=0 goods=0/2 revenue=0/0 cost=-228/-1101 profit=-228/-1101; (2) 広軌のディーゼル機関車 pos=100,103 speed=48 load=0 goods=0/0 revenue=0/0 cost=-156/-667 profit=-156/-667; (3) 広軌のディーゼル機関車 pos=117,108 speed=0 load=0 goods=0/0 revenue=0/0 cost=-119/-644 profit=-119/-644; (
+
+## 木材チェーン・広軌（--freight-chain、年代設定なし）
+[wide] 運んだ（運んだ数・収入あり）: (3) 広軌のディーゼル機関車 pos=122,126 speed=0 load=12 goods=24/60 revenue=16/41 cost=-128/-288 profit=-112/-247
+[wide] final: (1) 長物用のトラック pos=111,131 speed=40 load=100 goods=27/54 revenue=81/162 cost=-31/-51 profit=49/110; (2) 長物用のトラック pos=122,130 speed=0 load=0 goods=30/40 revenue=34/45 cost=-30/-50 profit=2/-5; (3) 広軌のディーゼル機関車 pos=122,126 speed=0 load=12 goods=24/60 revenue=16/41 cost=-128/-288 profit=-112/-247
+
+## 年代設定あり（--timeline）。広軌・標準軌の最後の行
+[wide] 運んだ（運んだ数・収入あり）: (3) 広軌のディーゼル機関車 pos=122,126 speed=0 load=12 goods=24/60 revenue=65/163 cost=-125/-280 profit=-60/-117
+[wide] 運んだ（運んだ数・収入あり）: (3) ディーゼル機関車 pos=122,126 speed=0 load=15 goods=24/60 revenue=71/177 cost=-106/-228 profit=-35/-51
