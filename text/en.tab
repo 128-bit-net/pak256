@@ -201,6 +201,12 @@ pak256_narrow_rail
 Narrow Gauge Track
 pak256_wide_rail
 Broad Gauge Track
+pak256_wide_rail_elev
+Broad Gauge Elevated Track
+pak256_wide_rail_bridge
+Broad Gauge Bridge
+pak256_wide_rail_tunnel
+Broad Gauge Tunnel
 pak256_narrow_rail_elev
 Narrow Gauge Elevated Track
 pak256_narrow_rail_bridge
