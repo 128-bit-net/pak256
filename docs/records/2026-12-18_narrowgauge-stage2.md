@@ -14,7 +14,7 @@
 
 共通: `weathering.rail` 0.15（狭軌の地上の道と同じ暗いレール）、`profile.wear_clamp`（軌間 0.60m で汚れの帯が裏返るのを防ぐ。段 1）。形・幅は標準軌と同じで、`dims.json` は段 1 の物を共有する。速さ・費用・維持費は、標準軌の値に、狭軌の地上の道と標準軌の地上の道の比（60÷160・16000÷24000）を当てた案（段 1 と同じ決め方）。
 
-**梁（`pier.cap_*`）**: 段 1 の記録の「やり残し」。桁の幅が標準軌と同じなので、梁も同じ値（`pier.cap_across` 10.8・`pier.cap_d` 1.2・`pier.cap_end_d` 0.5）を `infra/narrow/dims.json` に足した。`tools/test_pier_cap_dims.py` が、高架の `dims` に 3 つの値が要ることを求め、規格の表（`site/spec/elevated.md`）と突き合わせる。
+**梁（`pier.cap_*`）**: 段 1 の CI で梁の値を狭軌の `dims` から外していた（理由は記録に無い）。桁の幅が標準軌と同じなので、梁も同じ値（`pier.cap_across` 10.8・`pier.cap_d` 1.2・`pier.cap_end_d` 0.5）を `infra/narrow/dims.json` に足した。`tools/test_pier_cap_dims.py` が、高架の `dims` に 3 つの値が要ることを求め、規格の表（`site/spec/elevated.md`）と突き合わせる。
 
 訳（`text/ja.tab`・`text/en.tab`）を足した。
 
@@ -42,6 +42,9 @@ OTRP v64（`sim-WinGDI64-OTRPv64.exe`）、`flat_1024_left_3`。標準軌のレ�
 
 ## 確かめていないこと
 
+- 重ね敷きの生ログ（`over x,y z.. [ok]`）は残していない。見本は縮小（0.6〜0.75 倍）で、4 本のレールは寄りで見るほうが読める。
+
+- 2 段の坂の橋・高架（場面は平地で、通ったのは 1 段の坂の絵だけ。`backramp2`・`imageup2` などは未確認）。
 - 斜め・曲がりの橋（橋は直線だけ）。高架の斜め・曲がり・坂は、場面に入れていない（標準軌と同じ作りで描いた）。
 - 車両が走ること（段 5）。
 - 重ねた橋・高架・トンネルの上の信号・駅・車庫（段 3 以降）。

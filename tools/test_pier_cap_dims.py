@@ -96,7 +96,8 @@ class TestPierCapDims(unittest.TestCase):
         """比べる相手が拾えず、何も比べないまま通ることを防ぐ。"""
         entries = cap_entries()
         required = {name for name, _, _, needed in entries if needed}
-        self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_elev", "pak256_road_elev"},
+        self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_elev", "pak256_road_elev",
+                              "pak256_narrow_rail_elev"},
                              required)
         copies = {name for name, _, dims, _ in entries if "pier.cap_across" in dims}
         self.assertLessEqual({"pak256_road_elev", "pak256_road_bridge"}, copies)  # 値を way.json に写した物

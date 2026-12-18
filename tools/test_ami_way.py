@@ -1018,7 +1018,7 @@ class HooksTest(unittest.TestCase):
         手前を向く口の奥の絵（0 行の 2・5 列）の境の帯だけは、隣の道の季節の絵（#431）なので比べない。"""
         from PIL import Image, ImageChops
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 im = im.convert("RGB")
                 for row in (0, 1):
@@ -1038,7 +1038,7 @@ class HooksTest(unittest.TestCase):
         辺の画素が上下の面より暗い所を数える。直す前は 19、直した後は角の 1 つだけ。"""
         from PIL import Image
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 gray = im.convert("L")
             for row in (0, 2):
@@ -1061,7 +1061,7 @@ class HooksTest(unittest.TestCase):
         def median(im, row, xs, ys):
             return statistics.median(sum(im.getpixel((5 * 512 + x, row * 512 + y))) / 3 for x in xs for y in ys)
 
-        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 sheet = im.convert("RGB")
             for row in (0, 2):
