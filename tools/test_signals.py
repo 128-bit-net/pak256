@@ -31,6 +31,7 @@ RAIL = ("track", 6, 0.18, 0.30)
 TRAM = ("tram_track", 11, 9.4 / 26.4, 0.5 - 9.4 / 26.4)
 MONORAIL = ("monorail_track", 6, 0.18, 0.30)
 NARROW = ("narrowgauge_track", 6, 0.18, 0.30)
+WIDE = ("maglev_track", 6, 0.18, 0.30)
 # 名前: (線路, 種類, 形, 登場年, 引退年)
 SPECS = {
     "pak256_rail_signal": (RAIL, "block", "light", 1950, None),
@@ -47,6 +48,7 @@ SPECS = {
     "pak256_tram_signal": (TRAM, "block", "light", 1900, None),
     "pak256_monorail_signal": (MONORAIL, "block", "light", 1900, None),
     "pak256_narrow_signal": (NARROW, "block", "light", 1900, None),
+    "pak256_wide_signal": (WIDE, "block", "light", 1900, None),
 }
 
 

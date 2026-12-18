@@ -207,6 +207,8 @@ pak256_wide_rail_bridge
 Broad Gauge Bridge
 pak256_wide_rail_tunnel
 Broad Gauge Tunnel
+pak256_wide_rail_depot
+Broad Gauge Depot
 pak256_narrow_rail_elev
 Narrow Gauge Elevated Track
 pak256_narrow_rail_bridge
@@ -271,6 +273,8 @@ pak256_monorail_signal
 Monorail Signal
 pak256_narrow_signal
 Narrow Gauge Signal
+pak256_wide_signal
+Broad Gauge Signal
 pak256_bus_stop
 Bus Stop
 pak256_truck_stop
@@ -299,6 +303,10 @@ pak256_narrow_train_station
 Narrow Gauge Station
 pak256_narrow_freight_station
 Narrow Gauge Freight Station
+pak256_wide_train_station
+Broad Gauge Station
+pak256_wide_freight_station
+Broad Gauge Freight Station
 pak256_freight_station
 Freight Station
 pak256_freight_station_elev

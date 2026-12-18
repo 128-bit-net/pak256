@@ -41,7 +41,8 @@ ci.env                CI の道具の版（makeobj など）
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
 | `objects/vehicle/narrow/` | 狭軌の車両（小型ディーゼル機関車・気動車・混載貨車。[vehicles.md](vehicles.md)） | #637 |
 | `objects/station/narrow_stops/` | 狭軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #635 |
-| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌は閉塞信号。狭軌は `narrow_signal/`）。[signals.md](signals.md) | #73・#482・#500 |
+| `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
+| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`）。[signals.md](signals.md) | #73・#482・#500 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
 - 物のフォルダ 1 つが、[CREDITS.md](../CREDITS.md) の「物（フォルダ）」の 1 行に当たる。作者が違う物は、別のフォルダにする。

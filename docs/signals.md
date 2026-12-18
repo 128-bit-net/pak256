@@ -1,10 +1,10 @@
-# 信号（pak256 の物。線路・路面電車・モノレール・狭軌）
+# 信号（pak256 の物。線路・路面電車・モノレール・狭軌・広軌）
 
 pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作る。[roadmap.md](roadmap.md) の「進め方」）。絵は箱と多角形を数式で描いた物で、pak128 の絵は使っていない。
 
-線路の信号は、実物に寄せた 2 つの形で 5 種類ずつと、選択の終わりの標識がある（[#500](https://github.com/128-bit-net/pak256/issues/500)。2026-12-12、ユーザーの決定）。路面電車・モノレール・狭軌は色灯式の閉塞信号だけ（[#482](https://github.com/128-bit-net/pak256/issues/482)）。
+線路の信号は、実物に寄せた 2 つの形で 5 種類ずつと、選択の終わりの標識がある（[#500](https://github.com/128-bit-net/pak256/issues/500)。2026-12-12、ユーザーの決定）。路面電車・モノレール・狭軌・広軌は色灯式の閉塞信号だけ（[#482](https://github.com/128-bit-net/pak256/issues/482)）。
 
-置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`・`narrow_signal/`（狭軌。#635）。`rail_signal/draw_signal.py`（MIT）が全部の PNG と表を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
+置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`・`narrow_signal/`（狭軌。#635）・`wide_signal/`（広軌。#656）。`rail_signal/draw_signal.py`（MIT）が全部の PNG と表を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
 
 | `name` | `obj` | `waytype` | 種類 | 画面の名前（ja / en） |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 | `pak256_tram_signal` | `roadsign` | `tram_track` | 閉塞信号・色灯式 | 路面電車の信号 / Tram Signal |
 | `pak256_monorail_signal` | `roadsign` | `monorail_track` | 閉塞信号・色灯式 | モノレールの信号 / Monorail Signal |
 | `pak256_narrow_signal` | `roadsign` | `narrowgauge_track` | 閉塞信号・色灯式 | 狭軌の信号 / Narrow Gauge Signal |
+| `pak256_wide_signal` | `roadsign` | `maglev_track` | 閉塞信号・色灯式 | 広軌の信号 / Broad Gauge Signal |
 
 ## 見分け方
 
@@ -51,9 +52,9 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 - ツールバー: 線路のツールバー（`toolbar[3]`）の `signs(2)` に並ぶ。信号の撤去は `general_tool[46]`（アイコンはバーの 47 番。赤い地に信号と ×）。この道具は信号だけを消すので、選択の終わりの標識は普通の撤去の道具で消す。設定は [config.md](config.md)。
 - 選択の終わりの標識は、置くと両側を向いた 2 本の柱になり、置き直しても片方向にはできない（本体の `simtool.cc`。片方向にできるのは一方通行の標識と選択の標識だけ）。
 
-## 路面電車・モノレール・狭軌の信号（#482・#635）
+## 路面電車・モノレール・狭軌・広軌の信号（#482・#635・#656）
 
-- 値（建設費・維持費）は線路の閉塞信号と同じ。登場年は 1900 で、引退しない。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶、狭軌の信号は緑）。
+- 値（建設費・維持費）は線路の閉塞信号と同じ。登場年は 1900 で、引退しない。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶、狭軌の信号は緑、広軌の信号は赤茶）。
 - **路面電車**: 柱は軌道の中心から 9.4m（架線柱の列。c = 0.856 と 0.144。路側の線は 8.65m）。線路の信号の位置（4.75〜5.3m）は道路の車線の上になる。`offset_left=11`（信号を左に立てる地図で横 88px 移る）。
   - 東西の直線の奥側の信号は、架線柱と同じ位置の近くに立ち、柱が信号の頭と台座に重なる。
   - 斜め用の 4 枚は、柱の中心がタイルの外に少し出る（v/u = −0.022 か 1.022）。今の絵は切れていないが、`side` や台座を大きくすると切れる（`draw_signal.py` はセルの端に届くと止まる）。
@@ -61,6 +62,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
   - 路面電車だけの一覧 `signs(7)` は空になる。路面電車のツールバーは `signs(2)` で、線路と路面電車の両方のツールバーに、線路の信号（色灯式・腕木式・標識）と路面電車の信号が並ぶ。
   - 路面電車の信号は線路にも、線路の信号は路面電車の軌道にも置ける。そのため、1950 年より前の線路にも、路面電車の信号（色灯式の形）は建てられる。
 - **モノレール**: 位置・形・`offset_left` は線路の色灯式の閉塞信号と同じ。ツールバーは `signs(5)`。高架では、桁の脇の台座が宙に浮いて見える（承知の上の選択。#482）。
+- **広軌**: 位置・形・`offset_left` は線路の色灯式の閉塞信号と同じ（柱は中心から 4.75m。広軌の道床・まくらぎは標準軌と同じ幅で、軌間 2.40m でも柱は道床の外）。本体の枠は `maglev_track`。
 - 信号の撤去はどれも `general_tool[46]`。
 
 ## 置いたときの動き（OTRP v64 で確かめた）

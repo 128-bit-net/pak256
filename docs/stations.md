@@ -69,6 +69,18 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 - 絵・向き 16 通り・`level` 2・登場年 1900 は線路の駅と同じ。ホームも標準軌と同じ位置（線路の中心から 2.1m）。標準軌のレールだけの道を重ねたとき、標準軌の車両がホームに触れないため。違うのは `waytype` と名前、道具の絵の地の色（緑）だけ。
 
+## 広軌の駅（#656）
+
+置き場は `objects/station/wide_stops/`。`draw_stops.py`（MIT）が、線路の駅の道具を読んで PNG と表を書き出す（`python -X utf8 objects/station/wide_stops/draw_stops.py`）。旅客と貨物の 2 種で、地上だけ。
+
+| `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
+|---|---|---|---|---|---|
+| `pak256_wide_train_station` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の駅 / Broad Gauge Station |
+| `pak256_wide_freight_station` | `building` | `stop` | `maglev_track` | 貨物（`enables_ware`）。旅客・郵便は扱わない | 広軌の貨物の駅 / Broad Gauge Freight Station |
+
+- 絵・向き 16 通り・`level` 2・登場年 1900・ホームの位置（線路の中心から 2.1m）は線路の駅と同じ。違うのは `waytype`（本体の枠の名前 `maglev_track`）と名前、道具の絵の地の色（赤茶）だけ。
+- 広軌の外側のレール（中心から 1.25m）とホームの端（2.1m）の間は 0.85m。ホームの位置は標準軌と同じなので、車体の半幅が標準軌の 1.95m（ホームとの間は約 0.15m。`draw_stops.py` の先頭の注）を超える広軌の車両はホームに触れる。広軌の車両の幅は段 5 で、この上限の中で決める。
+
 ## `level` の決め方
 
 建設費・維持費・容量は、dat に書かず `level` から本体が出す。`level` は、同じ `waytype` と役の pak128 の物に合わせる（[balance.md](balance.md) の 1.3。[#349](https://github.com/128-bit-net/pak256/issues/349)）。路面電車の停留所は pak128 に無いのでバス停と同じ、岸壁は桟橋と同じにした。比べた物の名前と、直す前と後の建設費・維持費・容量は [値を合わせた記録](records/2026-12-03_industry-station-values.md)。
