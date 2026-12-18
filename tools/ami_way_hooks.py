@@ -232,7 +232,7 @@ def shift_mast_spots(spots, shift, viewer):
 
 
 def water_first(text):
-    """跳ね橋の dat で、waytype[0]（と speed[0]）を水路にして、狭軌を [1] にする。本体は踏切を waytype の番号の小さい方を
+    """跳ね橋の dat で、waytype[0]（と speed[0]）を水路にして、狭軌・広軌を [1] にする。本体は踏切を waytype の番号の小さい方を
     waytype[0] とする前提で選ぶ（水路 3 < 狭軌 8。AMI の docs/objects/crossing.md の狭軌の踏切）。狭軌を [0] にすると、狭軌の線が
     跳ね橋の升で切れる（2026-12-18、#636）。[ns]・[ew] は waytype[0] の向きなので、絵の参照の向きも入れ替える（水路が南北のときは線が東西）。"""
     lines = text.splitlines()

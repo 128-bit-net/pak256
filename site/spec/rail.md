@@ -128,6 +128,10 @@ OTRP のコードを読んで確かめました（2026-12-09。ほかに `obj/wa
 | 狭軌 × 街どうしの道路 | `pak256_crossing_narrow_road_inter` | 120・60 | 1930 |
 | 狭軌 × 運河 | `pak256_crossing_narrow_canal` | 60・60 | 1900 |
 | 標準軌 × 狭軌（直角の交差） | `pak256_crossing_narrow_rail` | 160・60 | 1900 |
+| 広軌 × 街の道路 | `pak256_crossing_wide_road_city` | 40・160 | 1900 |
+| 広軌 × 街どうしの道路 | `pak256_crossing_wide_road_inter` | 120・160 | 1930 |
+| 広軌 × 運河 | `pak256_crossing_wide_canal` | 60・160 | 1900 |
+| 標準軌 × 広軌（直角の交差） | `pak256_crossing_wide_rail` | 160・160 | 1900 |
 | 路面軌道 × 道路、線路 × 路面軌道 | 作らない（本体が踏切を作らない） | — | — |
 
 - 標準軌の 5 つ（上の 5 行）は、それぞれ開・閉 × 向き 2 × 奥・手前の 8 枚と、雪の 8 枚です。
