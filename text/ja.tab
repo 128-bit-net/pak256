@@ -325,6 +325,8 @@ pak256_wide_rail_bridge
 広軌の鉄道橋
 pak256_wide_rail_tunnel
 広軌の鉄道トンネル
+pak256_wide_rail_depot
+広軌の車庫
 pak256_narrow_rail_elev
 狭軌の高架線路
 pak256_narrow_rail_bridge
@@ -389,6 +391,8 @@ pak256_monorail_signal
 モノレールの信号
 pak256_narrow_signal
 狭軌の信号
+pak256_wide_signal
+広軌の信号
 pak256_bus_stop
 バス停
 pak256_truck_stop
@@ -417,6 +421,10 @@ pak256_narrow_train_station
 狭軌の駅
 pak256_narrow_freight_station
 狭軌の貨物の駅
+pak256_wide_train_station
+広軌の駅
+pak256_wide_freight_station
+広軌の貨物の駅
 pak256_freight_station
 貨物の駅
 pak256_freight_station_elev
