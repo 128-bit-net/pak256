@@ -263,8 +263,8 @@ class GuiTest(unittest.TestCase):
         for n in sorted(allowed):
             self.assertGreaterEqual(n, lint_config.TOOL_ID_LIMITS["dialog_tool"])
             self.assertIn(n, used, f"dialog {n} が menuconf.tab で使われていない")
-            rows = [ln for ln in text if ln.startswith("toolbar[12][") and ln.endswith("=dialog_tool[%d]" % n)]
-            self.assertEqual(len(rows), 1, f"toolbar[12] に dialog_tool[{n}] が 1 つ無い")
+            rows = [ln for ln in text if ln.startswith("toolbar[13][") and ln.endswith("=dialog_tool[%d]" % n)]
+            self.assertEqual(len(rows), 1, f"toolbar[13] に dialog_tool[{n}] が 1 つ無い")
 
     def test_every_used_icon_has_a_picture(self):
         """使っているアイコンがすべて、番号でなく専用の絵を持つ（#66）。"""

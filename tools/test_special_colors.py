@@ -27,6 +27,7 @@ ALLOWED = {
     "infra/tram/pak256_tram_depot/pak256_tram_depot.png": _DEPOT,
     "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（AMI の track_parts.py の light_white。32 画素）
     "infra/narrow/pak256_narrow_rail/pak256_narrow_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を縮めて描く。#633）
+    "infra/wide/pak256_wide_rail/pak256_wide_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を広げて描く。#654）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
     "objects/station/road_stops/bus_stop.png": (0x6084A7, 0x88ABD3),  # 屋根の会社の色
     "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 帯の会社の色

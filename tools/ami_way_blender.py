@@ -51,12 +51,20 @@ def track_profile(name, base_name=None, **extra):
     options = dict(SPEC.get("profile", {}))
     rail_only = options.pop("rail_only", False)
     wear_clamp = options.pop("wear_clamp", False)
+    wear_cap = options.pop("wear_cap", False)
     profile.update(extra, **options)
     if wear_clamp:  # 軌間が狭いと、汚れの帯（さびの茶色）の内側の端 u0（RAIL_IN − 定数。AMI の単位）が負になり、帯が裏返って描かれない。0 に寄せる（#633）
         replace = dict(profile.get("replace") or {})
         for i, (part, (u0, u1), *_) in enumerate(R.TRACK_WEAR):
             if part in ("rust0", "rust1") and u0 < 0 and part in replace:
                 strip = R._wear_strip_shape(0.0, u1, R.BALLAST_H + 0.0015 * (i + 1), 0.001)
+                replace[part] = dataclasses.replace(replace[part], shape=render._lifted(strip, render.EMBED_TOP - R.BALLAST_H))
+        profile["replace"] = replace
+    if wear_cap:  # 軌間が広いと、汚れの帯（さびの茶色）の外側の端 u1（RAIL_OUT + 定数）がまくらぎの端（半長）を越え、道床の砕石の上まで茶色が広がる。まくらぎの端で止める（#654）
+        replace = dict(profile.get("replace") or {})
+        for i, (part, (u0, u1), *_) in enumerate(R.TRACK_WEAR):
+            if part in ("rust0", "rust1") and u1 > R.SLEEPER_LEN / 2 and part in replace:
+                strip = R._wear_strip_shape(max(u0, 0.0), R.SLEEPER_LEN / 2, R.BALLAST_H + 0.0015 * (i + 1), 0.001)
                 replace[part] = dataclasses.replace(replace[part], shape=render._lifted(strip, render.EMBED_TOP - R.BALLAST_H))
         profile["replace"] = replace
     if rail_only:  # 道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする（下の別の軌間の道に重ねる試し。#633）

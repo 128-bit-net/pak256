@@ -317,6 +317,8 @@ pak256_crossing_narrow_rail
 平面交差（標準軌・狭軌）
 pak256_narrow_rail
 狭軌の線路
+pak256_wide_rail
+広軌の線路
 pak256_narrow_rail_elev
 狭軌の高架線路
 pak256_narrow_rail_bridge
