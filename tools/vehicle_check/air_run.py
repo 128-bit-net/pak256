@@ -4,7 +4,7 @@ air.nut で空港 2 つ・街・旅客機 1 機を置き、往復する間の編
 
     python -X utf8 tools/vehicle_check/air_run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> --port 47880 [--plane pak256_airliner_jet]
 
---plane は飛ばす機の名前（既定は pak256_airliner。1965 年以降の日付の保存データでは買えないので、その年なら別の機を挙げる）。
+--plane は飛ばす機の名前（既定は pak256_airliner。1957 年以降の日付の保存データでは買えないので、その年なら別の機を挙げる）。
 
 ゲームの用意・起動・閉じ方は tools/game.py（docs/game-check.md）。pak は build/pak/ の物（先に tools/build.py）。--pak で別のフォルダの pak を使える。
 """
@@ -80,6 +80,10 @@ def main():
             game.capture(os.path.join(args.out, f"{name}.png"))
         game.dialog("finances")
         game.capture(os.path.join(args.out, "finances.png"))
+        game.sq("gui.close_all_windows(); return 1")
+        game.dialog("messages")  # 「停留所が短すぎる」などの知らせ（機が積まないとき）
+        time.sleep(0.5)
+        game.capture(os.path.join(args.out, "messages.png"))
     if game.left_over:
         sys.exit(1)
 

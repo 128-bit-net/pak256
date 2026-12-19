@@ -25,7 +25,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 値の手本
 
-値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は、中型ジェット旅客機の速さ（972 → 880km/h。下の表）だけ。登場年は pak256 の開始年の 1930 で、引退年は書かない（後継を足した船の旅客船 `ferry`・`large_ferry`〔#667。下の「船」〕、バス・郵便トラック〔#676・#677〕、旅客機 `airliner`〔1965 年。#678。[airport.md](airport.md)〕だけ書いた）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
+値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は、中型ジェット旅客機の速さ（972 → 880km/h。下の表）だけ。登場年は pak256 の開始年の 1930 で、引退年は書かない（後継を足した船の旅客船 `ferry`・`large_ferry`〔#667。下の「船」〕、バス・郵便トラック〔#676・#677〕、旅客機 `airliner`〔1957 年。#697。#678 では 1965 年だった〕・`airliner_prop`〔1965 年〕。[airport.md](airport.md)〕だけ書いた）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
 
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
@@ -52,7 +52,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 大型フェリー（[#538](https://github.com/128-bit-net/pak256/issues/538)） | `RMS_Baltic`（1904） | 3 | `Gripsholm`・`RVg-Steam_Passanger_Ship_0`・`Freya`・`brick_goelette`。定員の基にする v0.7.0 の値が無いので、実物の長さが近い物を選んだ（手本の実船の長さは一般に知られる値で、ここでは確かめていない） |
 | モノレール | `yoshi_wup1900`（1901） | 3 | なし |
 | 旅客機（[airport.md](airport.md)） | `SAC-Junkers_Ju-52_128_set`（1930） | 1 | `SAC-Handley_Page_W8B_128_set`・`SAC-Rohrbach_Rocco_128_set` |
-| 中型ジェット旅客機（世代 2。[#678](https://github.com/128-bit-net/pak256/issues/678)） | `SAC-Boeing_707-120_128_set`（1958〜1979） | 1 | 登場 1958 年に走る旅客のディーゼル機は 7 台（`SAC-Douglas_DC-3_128_set`・`SAC-Lockheed_Constellation_128_set`・`SAC-Boeing_B-377_Stratoliner`・`SAC-Douglas_DC-6_128_set`・`SAC-De_Havilland_Comet_128_set`・`SAC-Fokker_F-27_128_set`・手本）。ジェット機で、長さが小型（`length` 11）と大型（45）の間に入るのは 707-120 と Comet。実物の長さが 44.07m で、間（`length` 27）に収まる 707-120 を選んだ（Comet は 33.9m で小型寄り。810km/h で、速さを変えずに済む）。**速さだけ 972 → 880km/h に変えた**（issue の指定。今の大型旅客機 905km/h より遅くする。判断 516） |
+| 中型プロペラ旅客機（世代 2。[#697](https://github.com/128-bit-net/pak256/issues/697)） | `SAC-Douglas_DC-6_128_set`（1947〜1959） | 1 | 登場 1947 年に pak128 で走る旅客のディーゼル機は 6 台（`SAC-Junkers_Ju-52_128_set`・`SAC-Douglas_DC-3_128_set`・`SAC-Douglas_DC-5_128_set`・`SAC-Lockheed_Constellation_128_set`・`SAC-Boeing_B-377_Stratoliner`・手本）。人数と速さが、小型（18 人・211km/h）と中型ジェット（179 人・880km/h）の間をほぼ等間隔に埋め（18 → 102 → 179）、尾翼が 1 枚で描きやすい DC-6 を選んだ。Constellation（62 人・547km/h）は尾翼が 3 枚。値は手本のまま（速さも変えない） |
+| 中型ジェット旅客機（世代 2。[#678](https://github.com/128-bit-net/pak256/issues/678)） | `SAC-Boeing_707-120_128_set`（1958〜1979） | 1 | 登場 1958 年に走る旅客のディーゼル機は 7 台（`SAC-Douglas_DC-3_128_set`・`SAC-Lockheed_Constellation_128_set`・`SAC-Boeing_B-377_Stratoliner`・`SAC-Douglas_DC-6_128_set`・`SAC-De_Havilland_Comet_128_set`・`SAC-Fokker_F-27_128_set`・手本）。ジェット機で、長さが小型（胴 11 升）と大型（胴 45 升）の間に入るのは 707-120 と Comet。実物の長さが 44.07m で、間（胴 27 升）に収まる 707-120 を選んだ（Comet は 33.9m で小型寄り。810km/h で、速さを変えずに済む）。**速さだけ 972 → 880km/h に変えた**（issue の指定。今の大型旅客機 905km/h より遅くする。判断 516） |
 
 手本の動力の種類（蒸気・帆・蓄電池）は写さない。`engine_type` は今のまま。
 
@@ -241,6 +242,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 右側通行: 手元の右側通行の保存データは使えなかった（起動画面で止まる）。`draw_bus.py --emulate-right` で、左側通行のずれを先に引いた絵（名前に `_right_test`）を書き、左側通行の地図で走らせると、右側通行の地図での見え方と同じ所に出る（本体は左側通行で絵をずらすだけなので）。その後、左側通行の保存データの `drive_left` を設定の窓で 0 に切り替えて、右側通行で確かめた（OTRP v64。道路の車両・街の車・歩行者・道路の停留所と車庫・路面電車。[記録](records/2026-12-01_right-hand.md)）。
 - 線路の車両の試験は `tools/vehicle_check/rail_run.py` と `rail.nut`（#46）。東西の直線の線路に、駅 2 つ（3 タイルずつ）と `pak256_rail_depot` を置き、気動車 + 付随車の 1 編成を 2 つの駅の間で往復させて、一定の間隔で撮る（`--cities` で街を 2 つ置いて旅客を運ばせ、財務の窓も撮る。`--trailer 0` で 1 両だけ。`toolbar_rail.png` は線路のツールバー）。使い方は `rail_run.py` の先頭。曲がり・坂は `tools/vehicle_check/rail_curve_run.py` と `rail_curve.nut`（#71）。コの字の線路（東に 90° の曲がり 2 つ、北の辺に高さ 1 の丘）に、駅 2 つと車庫を置き、気動車 + 付随車が通るときに、先頭のタイルを真ん中にして撮る（使い方は `rail_curve_run.py` の先頭）。線路の丘は、先に地面を上げてから 1 タイルずつ敷く（線路を敷いた後では地面が上がらず、長く敷くと本体が丘をよける経路を選ぶ）。
 - 道路の停留所は pak256 の物（#94。`tools/vehicle_check/road_stop_bus.nut`・`road_stop_coal.nut` で確かめた）、車庫は `pak256_road_depot` を使う（借りる pak は要らない。#334）。
+- **車両を足したときの運ぶ確かめ**（2026-12-19、進捗管理の指示。[#697](https://github.com/128-bit-net/pak256/issues/697) で、`length` が 16 を超える飛行機が旅客を 1 人も積めないのを、着いて往復する確かめでは見逃していたため）: 運んだ人数（量）と収入が 0 でないことを数で確かめ、報告と PR に書く。着いた・往復しただけ、収支 0 では済ませない。収支は年代設定を有効にした写しで測る（検証の地図は年代設定が無効）。数は財務の窓の「旅客」（今年度・前年度）か、`convoy.get_transported_goods()`・`get_revenue()` で読む。飛行機は `tools/vehicle_check/air_run.py --plane <名前>`（[記録](records/2026-12-19_prop-airliner.md)）。
 
 路面電車の試験は `tools/vehicle_check/tram_run.py` と `tram.nut`・`tram_cities.nut`（#153）。走らせる車両は `--car`（既定 `pak256_tram`。市電は `pak256_city_tram`。記録は [records/2026-12-19_city-tram.md](records/2026-12-19_city-tram.md)、#679）。道路の上の軌道と専用の軌道（90° の曲がり 3 つ）に停留所 2 組と車庫を置き、軌道に架線を張って（`--catenary` で、0 は無し・2 は道路の区間と車庫だけ。#189）、1 編成を往復させて角と停留所を撮り、財務の窓を撮る（`--cars 2` で 2 両連結）。使い方は `tram_run.py` の先頭。
 

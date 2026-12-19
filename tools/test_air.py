@@ -181,7 +181,7 @@ class AirlinerTest(unittest.TestCase):
             return box[2] - box[0]
 
         px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT  # 画面で横向きの 1m
-        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
         span = self.spec["real_span_m"] * px_per_m
         self.assertAlmostEqual(width("sw"), length, delta=length * 0.08)
         self.assertAlmostEqual(width("se"), span, delta=span * 0.08)
@@ -215,7 +215,8 @@ class LargeAirlinerTest(unittest.TestCase):
         self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_large", "air", 1024))
         self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
         self.assertTrue(all(v.endswith(",-384,-384") for v in self.table["emptyimage"].values()))
-        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], self.table["length"]), (73.9, 64.8, 45))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (73.9, 64.8, 45))
+        self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
 
     def test_art_is_what_the_script_draws(self):
         self.assertEqual(self.img.tobytes(), aircraft.draw_sheet(self.spec).tobytes())
@@ -232,7 +233,7 @@ class LargeAirlinerTest(unittest.TestCase):
     def test_screen_size(self):
         """横向き（sw）の胴の長さと、正面向き（se）の翼の幅が、実物の大きさの ±8% に入る。"""
         px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
-        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
         span = self.spec["real_span_m"] * px_per_m
         for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
             box = self.cell(direction).getbbox()
@@ -266,7 +267,8 @@ class JetAirlinerTest(unittest.TestCase):
         self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_jet", "air", 512))
         self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
         self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
-        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], self.table["length"]), (44.07, 39.9, 27))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (44.07, 39.9, 27))
+        self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
         self.assertNotIn("retire_year", self.table)
 
     def test_values_are_the_reference_except_speed(self):
@@ -290,7 +292,7 @@ class JetAirlinerTest(unittest.TestCase):
     def test_screen_size(self):
         """横向き（sw・ne）の胴の長さと、正面向き（se・nw）の翼の幅が、実物の大きさの ±8% に入る。"""
         px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
-        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
         span = self.spec["real_span_m"] * px_per_m
         for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
             box = self.cell(direction).getbbox()
@@ -330,25 +332,130 @@ class JetAirlinerTest(unittest.TestCase):
                 self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
 
 
-class PassengerAirplaneEveryYearTest(unittest.TestCase):
-    """方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも旅客の飛行機が 1 つ以上買える（#678）。"""
+class PropAirlinerTest(unittest.TestCase):
+    """プロペラの旅客機の世代 2（#697）。DC-6 級の四発。胴の真ん中が基準点で、512 のセル。"""
 
     @classmethod
     def setUpClass(cls):
-        cls.planes = [yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml")) for d in ("airliner", "airliner_jet", "airliner_large")]
+        cls.spec = aircraft.PROP
+        cls.text = read(OBJ, "vehicle", "air", "airliner_prop", "airliner_prop.yaml")
+        cls.table = yaml.safe_load(cls.text)
+        cls.img = Image.open(os.path.join(OBJ, "vehicle", "air", "airliner_prop", "airliner_prop.png")).convert("RGBA")
+
+    def test_table(self):
+        self.assertEqual(self.text, aircraft.yaml_text(self.spec))
+        self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_prop", "air", 512))
+        self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
+        self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (32.18, 35.81, 20))
+        self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
+        self.assertEqual(self.table["retire_year"], 1965)
+
+    def test_values_are_the_reference(self):
+        """値は pak128 の Douglas DC-6 の機能上の数値のまま（速さも変えない）。小型（211）と中型ジェット（880）の間。"""
+        want = dict(payload=102, speed=507, power=6800, gear=65, weight=25, cost=18562300, runningcost=700, intro_year=1947)
+        self.assertEqual({k: self.table[k] for k in want}, want)
+        self.assertTrue(aircraft.SPEC["speed"] < self.table["speed"] < aircraft.JET["speed"])
+
+    def test_art_is_what_the_script_draws(self):
+        self.assertEqual(self.img.tobytes(), aircraft.draw_sheet(self.spec).tobytes())
+
+    def test_listed_in_docs(self):
+        cells = doc_rows()[self.spec["name"]]
+        keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
+        self.assertEqual(cells[2:11], [str(self.table[k]) for k in keys])
+
+    def cell(self, direction):
+        i = V.DIRECTIONS.index(direction)
+        return self.img.crop((i * 512, 0, (i + 1) * 512, 512))
+
+    def test_screen_size(self):
+        """横向き（sw・ne）の胴の長さと、正面向き（se・nw）の翼の幅が、実物の大きさの ±8% に入る。"""
+        px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
+        span = self.spec["real_span_m"] * px_per_m
+        for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
+            box = self.cell(direction).getbbox()
+            self.assertAlmostEqual(box[2] - box[0], want, delta=want * 0.08, msg=direction)
+
+    def test_inside_the_cell(self):
+        """どの向きも、絵がセルの端から 8px 以上離れる。"""
+        for direction in V.DIRECTIONS:
+            box = self.cell(direction).getbbox()
+            self.assertTrue(box[0] >= 8 and box[1] >= 8 and box[2] <= 504 and box[3] <= 504, f"{direction}: {box}")
+
+    def test_reference_is_mid_fuselage(self):
+        """基準点（セルの x 256）が、横向きでは胴の前後の真ん中、正面向きでは左右の真ん中に来る（判断 342）。"""
+        for direction in ("sw", "ne", "se", "nw"):
+            box = self.cell(direction).getbbox()
+            self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
+
+    def test_fin_is_inconspicuous_seen_from_ahead(self):
+        """正面・真後ろ（se・nw）では、大型機と同じく垂直尾翼が目立たない（胴の上に緑の棒として立たない。ユーザーの指示）。
+        大型機の se・nw は尾翼の色（TAIL）の画素が 0。プロペラ機の尾翼の緑（本色と、尾翼の厚みを足すと塗られる陰の面 0.78 倍）の画素は
+        40 個以下で、どの行も幅 2px 以下（中型ジェットと同じ決まり。#678）。操縦席の窓の色を拾わないよう、色の差は 30 未満で数える。
+        尾翼を厚くした絵は、この数え方で se 104・nw 80 個、幅 4px になり落ちる。"""
+        tails = (aircraft.PROP_TAIL, aircraft.shade(aircraft.PROP_TAIL, 0.78))
+        for direction in ("se", "nw"):
+            px = self.cell(direction).load()
+            rows = {}
+            for y in range(512):
+                for x in range(512):
+                    if px[x, y][3] and any(sum(abs(a - b) for a, b in zip(px[x, y][:3], t)) < 30 for t in tails):
+                        rows[y] = rows.get(y, 0) + 1
+            self.assertLessEqual(sum(rows.values()), 40, direction)
+            self.assertLessEqual(max(rows.values(), default=0), 2, direction)
+
+    def test_no_special_colors_and_binary_alpha(self):
+        for r, g, b, a in self.img.get_flattened_data():
+            self.assertIn(a, (0, 255))
+            if a:
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+
+
+class StopLengthTest(unittest.TestCase):
+    """飛行機の表の length は 16（1 升）以下（#697）。本体は停留所の長さに収まる車両だけを積み、飛行機の停留所は 1 升なので、
+    16 を超えると旅客を 1 人も積めない（中型プロペラ・中型ジェット・大型旅客機で、小型旅客機と同じ空港・同じ予定表では積まなかった）。"""
+
+    def test_table_length_fits_one_tile(self):
+        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large"):
+            table = yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
+            self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX, d)
+
+    def test_art_length_is_not_capped(self):
+        """絵の胴は実物の長さのまま（length_of）。上限は表の length だけ。"""
+        for spec, want in ((aircraft.SPEC, 11), (aircraft.PROP, 20), (aircraft.JET, 27), (aircraft.LARGE, 45)):
+            self.assertEqual(aircraft.length_of(spec), want, spec["name"])
+            self.assertEqual(aircraft.table_length(spec), min(want, 16), spec["name"])
+
+
+class PassengerAirplaneEveryYearTest(unittest.TestCase):
+    """方針 docs/vehicle-eras.md の 2.3: 1930〜2040 年のどの年にも旅客の飛行機が 1 つ以上買える（#678・#697）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.planes = {d: yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
+                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large")}
 
     def test_passenger_airplane_every_year(self):
         for year in range(1930, 2041):
             self.assertTrue(
-                [p["name"] for p in self.planes if p["intro_year"] <= year < p.get("retire_year", 3000)],
+                [p["name"] for p in self.planes.values() if p["intro_year"] <= year < p.get("retire_year", 3000)],
                 f"{year} 年に買える旅客の飛行機が無い")
 
-    def test_airliner_retires_after_its_successor(self):
-        """airliner は後継（pak256_airliner_jet）の登場年 + 5〜10 年に引退する。"""
-        jet = next(p for p in self.planes if p["name"] == "pak256_airliner_jet")
-        old = next(p for p in self.planes if p["name"] == "pak256_airliner")
-        self.assertTrue(5 <= old["retire_year"] - jet["intro_year"] <= 10)
-        self.assertEqual(old["retire_year"], 1965)
+    def test_at_most_two_generations_at_a_time(self):
+        """決まり 3: 同じ年に 1 つの役に 3 世代以上を重ねない（小型・プロペラ機・ジェット。大型機は別の段）。"""
+        line = [self.planes[d] for d in ("airliner", "airliner_prop", "airliner_jet")]
+        for year in range(1930, 2041):
+            self.assertLessEqual(len([p for p in line if p["intro_year"] <= year < p.get("retire_year", 3000)]), 2, year)
+
+    def test_each_generation_retires_after_its_successor(self):
+        """引退年は後継の登場年 + 5〜10 年: 小型 → プロペラ機 → ジェット（#697。小型は #678 では後継をジェットとして 1965 年だった）。"""
+        small, prop, jet = (self.planes[d] for d in ("airliner", "airliner_prop", "airliner_jet"))
+        self.assertTrue(5 <= small["retire_year"] - prop["intro_year"] <= 10)
+        self.assertTrue(5 <= prop["retire_year"] - jet["intro_year"] <= 10)
+        self.assertEqual((small["retire_year"], prop["retire_year"]), (1957, 1965))
+        self.assertNotIn("retire_year", jet)
 
 
 class OnewaySignTest(unittest.TestCase):
