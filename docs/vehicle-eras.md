@@ -16,7 +16,7 @@
 | 種類（`waytype`） | 数 | 車両（`pak256_` を省く） | 登場年 | 引退年 |
 |---|---|---|---|---|
 | 線路（`track`） | 7（#668・#669・#698・#699・#713・#714 の前。蒸気機関車・客車・電気機関車・`diesel_loco_2`・`passenger_coach_2`・`railcar_2`・`railcar_trailer_2`・`emu`・`emu_trailer` を足して今は 16） | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし（#698 で `diesel_loco` に 1968 年、#699 で `passenger_coach` に 1961 年、#713 で `railcar`・`railcar_trailer` に 1961 年） |
-| 道路（`road`） | 6（#676 の前。今は `city_bus`・`post_truck` を足して 8） | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし（#676 で `bus` に 1966 年、#677 で `mail_truck` に 1965 年） |
+| 道路（`road`） | 6（#676 の前。今は `city_bus`・`post_truck` を足して 8） | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし（#676 で `bus` に 1966 年 → #721 で 1963 年、#677 で `mail_truck` に 1965 年） |
 | 路面電車（`tram_track`） | 1（#679 の前。今は `city_tram` を足して 2） | `tram` | 1930 | なし（#679 で `tram` に 1963 年） |
 | 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
 | 飛行機（`air`） | 2（#678 の前。今は `airliner_jet`・`airliner_prop` を足して 4） | `airliner`（小型の旅客機） | 1930 | なし（#697 で 1957 年。#678 では 1965 年にした） |
@@ -131,7 +131,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
-| 1 | **済（[#676](https://github.com/128-bit-net/pak256/issues/676)）** バスの世代 2 `city_bus`（手本 `S_Kroytor_LiAZ-677`、60km/h）、登場 1958、`bus` は 1966 年に引退。`sample_bus`（見本）は引退させない | 1955〜1960 | 手本のバスの引退が 1955〜1956 年。1950 年の基準の速さが 50km/h で、今のバス（40km/h）が下回る。pak128 の道路の旅客は 1950 年代に 8 台が登場 |
+| 1 | **済（[#676](https://github.com/128-bit-net/pak256/issues/676)）** バスの世代 2 `city_bus`（手本 `S_Kroytor_LiAZ-677`、60km/h）、登場 1958、`bus` は 1966 年に引退（#721 で 1963 年に早めた。収支の上限のため）。`sample_bus`（見本）は引退させない | 1955〜1960 | 手本のバスの引退が 1955〜1956 年。1950 年の基準の速さが 50km/h で、今のバス（40km/h）が下回る。pak128 の道路の旅客は 1950 年代に 8 台が登場 |
 | 2 | **済（[#677](https://github.com/128-bit-net/pak256/issues/677)）** 郵便トラックの世代 2 `post_truck`（手本 `RVg_Post_Truck_1`、65km/h）、登場 1957、`mail_truck` は 1965 年に引退 | 1957〜1960 | 同上（手本の引退 1957 年）。郵便と旅客を別の車両にしている理由は [vehicles.md](vehicles.md) の「道路の車両」 |
 | 3 | 貨物トラックの世代 2（石炭・木材・家具） | 1950〜1970 | 手本の引退 1942〜1970 年。1970 年の基準の速さ 70km/h |
 | 4 | 連節バス | 1970〜1990 | [vehicles.md](vehicles.md) の「決めていないこと」で、まだ無いとしている。連結の曲がりの見え方の確かめを先にする |

@@ -293,6 +293,7 @@ class TestRoadVehicles(unittest.TestCase):
         city = next(s for s in buses if s["name"] == "pak256_city_bus")
         bus = next(s for s in buses if s["name"] == "pak256_bus")
         self.assertTrue(5 <= bus["retire_year"] - city["intro_year"] <= 10)
+        self.assertEqual((bus["retire_year"], city["runningcost"]), (1963, 77))  # 収支の上限（L* 80% 以内）のため。#721
 
     def test_post_truck_every_year(self):
         # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも郵便のトラックが 1 つ以上買える（#677）
