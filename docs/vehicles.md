@@ -25,7 +25,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 値の手本
 
-値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。**写した値の採算は、収支のレンジ（損益分岐の乗車率 `L*` の帯と、現役の間の上限）に入るかを確かめる**（[balance.md](balance.md) の 5 章、サイトの [値の釣り合い](https://128-bit-net.github.io/pak256/spec/balance)。#709）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は、中型ジェット旅客機の速さ（972 → 880km/h。下の表）と、旅客船 3 種・気動車 2 種（気動車・広軌の気動車）の `runningcost`（収支のレンジに入れるため。旅客船は #720、下の「船」。気動車は #722 で 0.6 倍: 166→100、208→125。[記録](records/2026-12-19_railcar-single-range.md)）だけ。登場年は pak256 の開始年の 1930 で、引退年は書かない（後継を足した船の旅客船 `ferry`・`large_ferry`〔#667。下の「船」〕、バス・郵便トラック〔#676・#677〕、旅客機 `airliner`〔1957 年。#697。#678 では 1965 年だった〕・`airliner_prop`〔1965 年〕。[airport.md](airport.md)〕だけ書いた）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
+値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。**写した値の採算は、収支のレンジ（損益分岐の乗車率 `L*` の帯と、現役の間の上限）に入るかを確かめる**（[balance.md](balance.md) の 5 章、サイトの [値の釣り合い](https://128-bit-net.github.io/pak256/spec/balance)。#709）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は、中型ジェット旅客機の速さ（972 → 880km/h。下の表）と、旅客船 3 種・気動車 2 種（気動車・広軌の気動車）・市バス（`pak256_city_bus`）の `runningcost`（収支のレンジに入れるため。旅客船は #720、下の「船」。気動車は #722 で 0.6 倍: 166→100、208→125。[記録](records/2026-12-19_railcar-single-range.md)。市バスは #721 で 0.7 倍: 110→77。[記録](records/2026-12-19_bus-range.md)）だけ。`pak256_bus` の引退年は #721 で 1966 → 1963（収支の上限のため）。登場年は pak256 の開始年の 1930 で、引退年は書かない（後継を足した船の旅客船 `ferry`・`large_ferry`〔#667。下の「船」〕、バス・郵便トラック〔#676・#677〕、旅客機 `airliner`〔1957 年。#697。#678 では 1965 年だった〕・`airliner_prop`〔1965 年〕。[airport.md](airport.md)〕だけ書いた）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
 
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
@@ -72,7 +72,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_bus` | バス / Bus | `Passagiere` | 12m・2.5m・3.2m | 9 | 69 | 40 | 64 | 95 | 15 | 984000 | 90 | 1930 |
-| `pak256_city_bus` | 路線バス / City Bus | `Passagiere` | 12m・2.5m・3.3m | 9 | 65 | 60 | 105 | 100 | 23 | 1792000 | 110 | 1958 |
+| `pak256_city_bus` | 路線バス / City Bus | `Passagiere` | 12m・2.5m・3.3m | 9 | 65 | 60 | 105 | 100 | 23 | 1792000 | 77 | 1958 |
 | `pak256_mail_truck` | 郵便のトラック / Mail Truck | `Post` | 7m・2.2m・3.0m（運転席 2.3m） | 6 | 30 | 45 | 55 | 50 | 3 | 573000 | 41 | 1930 |
 | `pak256_post_truck` | 郵便バン / Post Van | `Post` | 7m・2.2m・3.1m（運転席 2.5m） | 6 | 50 | 65 | 91 | 75 | 8 | 1008000 | 54 | 1957 |
 | `pak256_coal_truck` | 石炭トラック / Coal Truck | `Kohle` | 7m（仮。2 軸の貨物車の大きさ）・2.5m・2.7m（運転席の上） | 8 | 6 | 42 | 30 | 80 | 2 | 157000 | 12 | 1930 |
@@ -157,7 +157,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
     - **今の客車（`pak256_passenger_coach`）は引退年 1961**（後継 `pak256_passenger_coach_2` の登場 1951 + 10。決まりの幅は +5〜10 年の上端。蒸気機関車に引かせる客車が 1951〜1960 年に 2 世代になる）。`tools/test_vehicle_rail.py` が、1930〜2040 年のどの年にも買える客車があることを見る。
     - **気動車 2 形・付随車 2 形**（`pak256_railcar_2`・`pak256_railcar_trailer_2`。[#713](https://github.com/128-bit-net/pak256/issues/713)。方針は [vehicle-eras.md](vehicle-eras.md) の 3.1 の順 4 のうち、気動車の世代 2）。登場 1953。値の手本は pak128 の `Evil_P-100_(front_engine)`（56 人・100km/h・`power` 400・`gear` 116・`weight` 40・`cost` 11,498,000・`runningcost` 263）と `Evil_P-100_(carriage)`（102 人・100km/h・`weight` 25・`cost` 3,760,000・`runningcost` 51）。2 つとも速さ 100 で、編成も 100 で走る。大きさ（20m・`length` 12・512 のセル）と音・煙・先頭になれるかは世代 1 と同じ。**絵は Blender**（`objects/vehicle/rail/railcar_2/blender/`・`railcar_trailer_2/blender/`。形は共有の `parts_dmu.py`。観点と選んだ案は [art-style.md](art-style.md) の 4.3）。連結は、付随車 2 形の前に、気動車・付随車（1・2 形）・ディーゼル機関車（1・2 形）・郵便車を付けてよい。郵便車と世代 1 の付随車の `constraint[prev]` にも気動車 2 形・付随車 2 形を足した。ゲームでの確かめは[記録](records/2026-12-19_dmu-gen2.md)。
     - **今の気動車・付随車は引退年 1961**（後継の登場 1953 + 8。決まりの幅は +5〜10 年）。`tools/test_vehicle_rail.py` が、1930〜2040 年のどの年にも買える旅客の自走する車両と付随車（気動車・客車）があることを検査する。
-    - **今のディーゼル機関車（`pak256_diesel_loco`）は引退年 1968**（後継 `pak256_diesel_loco_2` の登場 1960 + 8。決まりの幅は +5〜10 年。バス 1958 → 1966 と同じ幅）。`tools/test_vehicle_rail.py` が、1930〜2040 年のどの年にも買えるディーゼル機関車があることを見る。
+    - **今のディーゼル機関車（`pak256_diesel_loco`）は引退年 1968**（後継 `pak256_diesel_loco_2` の登場 1960 + 8。決まりの幅は +5〜10 年。バスは 1958 → 1963 の +5 で、収支の上限のため幅の下限に寄せた）。`tools/test_vehicle_rail.py` が、1930〜2040 年のどの年にも買えるディーゼル機関車があることを見る。
     - 郵便車の前と貨車 3 種の前に蒸気機関車を足した（貨車は `couple_wagons` が役割から埋める）。
 - 旅客は、駅（`pak256_train_station`。[stations.md](stations.md)）で積み降ろす。信号（`pak256_rail_signal`。[signals.md](signals.md)）を置き、1 本の線路に複数の編成を走らせる試験は `tools/vehicle_check/signal.nut`（#73）。車庫は `pak256_rail_depot`。
 
