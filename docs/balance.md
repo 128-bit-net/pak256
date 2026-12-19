@@ -102,6 +102,7 @@ OTRP の fork（`128na/simutrans` の `OTRP-KUTAv6`、手元の本体のチェ�
 | 木材の道路 | `wood_run.py` | 植林地 → 製材所 → 家具工場 → 家具店をトラック |
 | 路面電車 | `tram_run.py` | 道路の上と専用の軌道 |
 | モノレール | `monorail_run.py` | 地上・高架・トンネル・曲がりの 4 本 |
+| 飛行機 | `air_run.py`（`balance_run.py --scene air --plane <名前> --year <登場年>`。[#704](https://github.com/128-bit-net/pak256/issues/704)、[記録](records/2026-12-19_air-balance.md)） | 空港 2 つ（90 升）の間を 1 機が往復 |
 
 - 地図は `flat_1024_left_3.sve`（右側通行に切り替える）、開始は 1930 年 1 月。元の保存データは年代設定が無効で、基準の速さが `speedbonus.tab` の値にならないので、`balance_run.py` は作業用の写しで有効にする。これより前（2026-12-15 より前）に測った値は `flat_512_left_v64.sve` の物で、新しい地図で測り直していない。2 つの地図の値を 1 つの比べに混ぜない（[game-check.md](game-check.md) の「検証の地図」）。
 - 走らせ始めてから 3 年回す（`debug.set_game_speed` で早送り。1 回の起動で約 5 分）。最初の 1 年は乗客が集まる途中なので捨て、2・3 年目の 24 か月を見る。

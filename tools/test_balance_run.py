@@ -94,6 +94,28 @@ class TimelineTest(unittest.TestCase):
                 balance_run.with_timeline(data)
 
 
+class AirSceneTest(unittest.TestCase):
+    """飛行機の場面（#704）: 飛ばす機は air の結果だけを分け、ほかの場面の済みの結果は変えない。"""
+
+    def args(self, scene, plane):
+        return types.SimpleNamespace(save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT,
+                                     scene=scene, plane=plane)
+
+    def test_plane_is_part_of_the_air_options_only(self):
+        small = balance_run.run_options(self.args("air", "pak256_airliner"))
+        jet = balance_run.run_options(self.args("air", "pak256_airliner_jet"))
+        self.assertNotEqual(small, jet)
+        self.assertEqual(small["plane"], "pak256_airliner")
+        # air 以外の場面には plane を入れない（前に書いた JSON の --skip-done が変わらない）
+        self.assertNotIn("plane", balance_run.run_options(self.args("rail", "pak256_airliner_jet")))
+        self.assertEqual(balance_run.run_options(self.args("rail", "a")), balance_run.run_options(self.args("rail", "b")))
+
+    def test_air_is_a_passenger_scene(self):
+        self.assertIn("air", balance_run.SCENES)
+        self.assertIn("air", balance_run.PASSENGER_SCENES)  # 停留所の届く範囲を共同住宅で埋める
+        self.assertTrue(callable(balance_run.air))
+
+
 class ResumeTest(unittest.TestCase):
     def test_skip_done_only_for_the_same_scene_and_year(self):
         with tempfile.TemporaryDirectory() as t:
