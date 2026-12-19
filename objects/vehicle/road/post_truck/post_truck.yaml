@@ -1,0 +1,27 @@
+# post_truck（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 6（docs/standards.md の 4 章）。
+obj: vehicle
+name: pak256_post_truck
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Post
+payload: 50
+engine_type: diesel
+sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 91
+speed: 65
+gear: 75
+intro_year: 1957
+cost: 1008000
+runningcost: 54
+weight: 8
+length: 6
+emptyimage:       # 向きごとの絵
+  s: post_truck.0.0
+  w: post_truck.0.1
+  sw: post_truck.0.2
+  se: post_truck.0.3
+  n: post_truck.0.4
+  e: post_truck.0.5
+  ne: post_truck.0.6
+  nw: post_truck.0.7

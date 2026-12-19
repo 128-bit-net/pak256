@@ -294,6 +294,17 @@ class TestRoadVehicles(unittest.TestCase):
         bus = next(s for s in buses if s["name"] == "pak256_bus")
         self.assertTrue(5 <= bus["retire_year"] - city["intro_year"] <= 10)
 
+    def test_post_truck_every_year(self):
+        # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも郵便のトラックが 1 つ以上買える（#677）
+        trucks = [s for s in self.mod.VEHICLES if s["freight"] == "Post"]
+        for year in range(1930, 2041):
+            self.assertTrue(
+                [s["name"] for s in trucks if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える郵便のトラックが無い")
+        # mail_truck は後継（pak256_post_truck）の登場年 + 5〜10 年に引退する
+        post = next(s for s in trucks if s["name"] == "pak256_post_truck")
+        old = next(s for s in trucks if s["name"] == "pak256_mail_truck")
+        self.assertTrue(5 <= old["retire_year"] - post["intro_year"] <= 10)
+
     def test_player_color_band(self):
         # 会社の色の帯（docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄りの細い帯（車体全体は塗らない）
         specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_band")]

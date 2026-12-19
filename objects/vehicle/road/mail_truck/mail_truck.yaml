@@ -12,6 +12,7 @@ power: 55
 speed: 45
 gear: 50
 intro_year: 1930
+retire_year: 1965
 cost: 573000
 runningcost: 41
 weight: 3

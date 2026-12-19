@@ -112,6 +112,22 @@ CITY_FRONT_WIN_Z = (1.55, 2.7)
 CITY_ROUND_Z = 0.32  # 屋根の縁の面取りの高さ
 CITY_ROUND_IN = 0.3  # 屋根の縁の面取りで内へ寄せる幅（m）
 
+# --- 郵便のトラックの世代 2（kind "post_cab"・"post_van"、#677）---
+# 郵便の黄色の箱。前の面が平らなキャブオーバーの運転席と荷台の箱がほぼ一続き（運転席の屋根を少しだけ低く）。
+# 箱の側面に細い赤の帯、後ろの面に観音開きの扉の合わせ目。高さ 1m は約 7px（scale 1.18）
+POST_YELLOW = (240, 200, 60)
+POST_ROOF = (246, 222, 128)  # 屋根は淡い黄色
+POST_RED = (196, 40, 36)
+POST_SEAM = (150, 118, 30)  # 扉の合わせ目（黄色を暗くした色）
+POST_LAMP = (250, 240, 190)
+POST_STRIPE_Z = (1.12, 1.30)  # 箱の側面の赤の帯（1px）
+POST_WIN_Z = (1.4, 2.1)  # 運転席の窓（上に屋根の面取りとの間の縁を 1px 残す）
+POST_ROUND_Z = 0.3  # 屋根の縁の面取りの高さ
+POST_ROUND_IN = 0.28  # 屋根の縁の面取りで内へ寄せる幅（m）
+POST_VAN_H = 3.1  # 荷台の箱の高さ。屋根の縁を丸めた分、外接枠を今の郵便のトラック（3.0m の角のある箱）にそろえる
+POST_CAB_H = 2.5  # 運転席の高さ。前が奥になる向き（w・n・nw）で、外接枠を今の郵便のトラックにそろえ、決まりの枠（部分の高さの箱）と ±2px に収まる上限
+POST_CAB_FRONT_IN = 0.3  # 運転席の屋根の前の縁を、ほかの縁より余分に後ろへ寄せる幅（m。前を丸く見せる）
+
 # 車両の表。値は pak128 の同じ種類を目安にした（docs/vehicles.md の表に理由）。
 # panel の parts: 車体の部分。(前からの位置の始め, 終わり, 高さ m, 車体の色, 帯の色 or None, 窓の種類)。位置は車体の長さの 0〜1。
 VEHICLES = [
@@ -143,10 +159,23 @@ VEHICLES = [
         # 手本は pak128 の Mail_Truck_2（34,12,11）の 2 倍
         "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
         "engine_type": "diesel", "freight": "Post", "payload": 30, "power": 55, "speed": 45, "gear": 50,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1930,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1930, "retire_year": 1965,
         "parts": [
             (0.0, 0.3, 2.3, (190, 52, 44), None, "cab"),  # 運転席
             (0.3, 1.0, 3.0, (200, 62, 52), (236, 220, 120), "van"),  # 荷台の箱
+        ],
+    },
+    {
+        # 郵便のトラックの世代 2（#677）。1957 年ごろの郵便バン: 黄色の箱・キャブオーバーの運転席・丸い屋根の縁（draw_post_truck）
+        "name": "pak256_post_truck", "dir": "post_truck", "stem": "post_truck", "title": "post_truck", "style": "panel",
+        "real_length_m": 7.0, "width_m": 2.2, "standards": "郵便のトラック",  # 大きさは今の郵便のトラックと同じ行
+        "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
+        # 値は pak128 の RVg_Post_Truck_1 の機能上の数値（絵は使っていない）
+        "engine_type": "diesel", "freight": "Post", "payload": 50, "power": 91, "speed": 65, "gear": 75,
+        "weight": 8, "sound": "pak256_truck.wav", "cost": 1008000, "runningcost": 54, "intro_year": 1957,
+        "parts": [
+            (0.0, 0.25, POST_CAB_H, POST_YELLOW, None, "post_cab"),  # 運転席（屋根は箱より少し低い）
+            (0.25, 1.0, POST_VAN_H, POST_YELLOW, POST_RED, "post_van"),  # 荷台の箱
         ],
     },
     {
@@ -304,6 +333,59 @@ def draw_city_bus(c, box, height, body, band, player):
     c.top(top, height, shade(CITY_ROOF, 1.05))
 
 
+def draw_post_truck(c, box, height, body, band, kind):
+    """郵便のトラックの世代 2（#677）の 1 つの部分（kind が post_cab = 運転席、post_van = 荷台の箱）。黄色の車体で、屋根の縁は面取りして丸く見せる。
+    運転席: 前の面に大きな窓と灯り、右の側面に運転席の扉（窓と後ろの合わせ目）、左の側面に窓。
+    荷台の箱: 左右の側面に細い赤の帯、後ろの面に観音開きの扉の合わせ目。"""
+    shoulder = height - POST_ROUND_Z
+    faces = list(box_faces(box))
+    for i, j, k, name, seen in faces:
+        if not seen:
+            continue
+        a, b = box[i], box[j]
+
+        def span(f0, f1):
+            """部分の前からの位置 f0〜f1（0〜1）を、この側面の a→b の位置にする。"""
+            return (f0, f1) if name == "left" else (1 - f1, 1 - f0)
+
+        def win(t0, t1, z0, z1, color=GLASS):
+            c.quad(lerp(a, b, t0), lerp(a, b, t1), z0, z1, shade(color, k))
+
+        c.quad(a, b, 0.0, 0.5, shade(SKIRT, k))
+        c.quad(a, b, 0.5, shoulder, shade(body, k))
+        if kind == "post_cab":
+            if name == "front":
+                win(0.07, 0.48, *POST_WIN_Z)  # 2 枚の大きな窓
+                win(0.52, 0.93, *POST_WIN_Z)
+                win(0.08, 0.2, 0.72, 0.95, color=POST_LAMP)
+                win(0.8, 0.92, 0.72, 0.95, color=POST_LAMP)
+            elif name == "right":
+                # 運転席の扉の窓と、扉の後ろの合わせ目（荷台の箱との境から離して、隙間に見えないようにする）
+                win(*span(0.12, 0.68), *POST_WIN_Z)
+                win(*span(0.73, 0.8), 0.62, POST_WIN_Z[1], color=POST_SEAM)
+            elif name == "left":
+                win(*span(0.12, 0.78), *POST_WIN_Z)
+        else:
+            if name in ("left", "right"):
+                c.quad(a, b, *POST_STRIPE_Z, shade(band, k))  # 細い赤の帯
+            elif name == "back":
+                win(0.47, 0.53, 0.62, shoulder - 0.08, color=POST_SEAM)  # 観音開きの扉の合わせ目
+    # 屋根の縁の面取り。見えない向きの面を先に塗る（箱は凸なので、見える面が後から正しく覆う）
+    top = inset_box(box, POST_ROUND_IN)
+    if kind == "post_cab":
+        # 運転席の前の縁は大きく丸める（前の上の角を後ろへ寄せる）。前が奥になる向き（w・n・nw）で、運転席の屋根が
+        # 今の郵便のトラックの外接枠より上に出ないようにする
+        fr, fl, bl, br = box
+        n = ((br[0] - fr[0]) ** 2 + (br[1] - fr[1]) ** 2) ** 0.5
+        d = POST_CAB_FRONT_IN / V.M_PER_TILE
+        ux, uy = (br[0] - fr[0]) / n * d, (br[1] - fr[1]) / n * d
+        top = ((top[0][0] + ux, top[0][1] + uy), (top[1][0] + ux, top[1][1] + uy), top[2], top[3])
+    for i, j, k, name, seen in sorted(faces, key=lambda f: f[4]):
+        c.poly([c.scr(box[i], shoulder), c.scr(box[j], shoulder), c.scr(top[j], height), c.scr(top[i], height)],
+               shade(body, (k + 1.15) / 2 if seen else 0.9))
+    c.top(top, height, shade(POST_ROOF, 1.0))
+
+
 def draw_panel(c, spec, direction, whole):
     """panel: 車体を前から割った部分を全幅の箱として描く。"""
     # 奥の部分から描く（画面の x + y の小さい方が奥）
@@ -313,6 +395,9 @@ def draw_panel(c, spec, direction, whole):
         box = part_corners(whole, t0, t1)
         if kind == "city_bus":
             draw_city_bus(c, box, height, body, band, spec.get("player_band"))
+            continue
+        if kind in ("post_cab", "post_van"):
+            draw_post_truck(c, box, height, body, band, kind)
             continue
         # 面の向きは部分の箱の中心から決める（車体全体の中心からだと、前の部分の後ろの面を手前向きと誤り、前の面に塗り重ねる。#116）
         cx = (box[0][0] + box[2][0]) / 2

@@ -68,6 +68,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_bus` | バス / Bus | `Passagiere` | 12m・2.5m・3.2m | 9 | 69 | 40 | 64 | 95 | 15 | 984000 | 90 | 1930 |
 | `pak256_city_bus` | 路線バス / City Bus | `Passagiere` | 12m・2.5m・3.3m | 9 | 65 | 60 | 105 | 100 | 23 | 1792000 | 110 | 1958 |
 | `pak256_mail_truck` | 郵便のトラック / Mail Truck | `Post` | 7m・2.2m・3.0m（運転席 2.3m） | 6 | 30 | 45 | 55 | 50 | 3 | 573000 | 41 | 1930 |
+| `pak256_post_truck` | 郵便バン / Post Van | `Post` | 7m・2.2m・3.1m（運転席 2.5m） | 6 | 50 | 65 | 91 | 75 | 8 | 1008000 | 54 | 1957 |
 | `pak256_coal_truck` | 石炭トラック / Coal Truck | `Kohle` | 7m（仮。2 軸の貨物車の大きさ）・2.5m・2.7m（運転席の上） | 8 | 6 | 42 | 30 | 80 | 2 | 157000 | 12 | 1930 |
 | `pak256_log_truck` | 長物用のトラック / Log Truck | `Holz` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 9 | 50 | 45 | 100 | 4 | 364000 | 23 | 1930 |
 | `pak256_furniture_truck` | 混載用のトラック / Furniture Truck | `Moebel` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 8 | 45 | 35 | 70 | 3 | 415000 | 30 | 1930 |
@@ -241,7 +242,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 路面電車の試験は `tools/vehicle_check/tram_run.py` と `tram.nut`・`tram_cities.nut`（#153）。道路の上の軌道と専用の軌道（90° の曲がり 3 つ）に停留所 2 組と車庫を置き、軌道に架線を張って（`--catenary` で、0 は無し・2 は道路の区間と車庫だけ。#189）、1 編成を往復させて角と停留所を撮り、財務の窓を撮る（`--cars 2` で 2 両連結）。使い方は `tram_run.py` の先頭。
 
-#40 で撮った画面は [records/2026-11-25_vehicle-rules.md](records/2026-11-25_vehicle-rules.md)。#41 のバスと郵便のトラックをゲームで走らせた記録は [records/2026-11-25_bus-mail.md](records/2026-11-25_bus-mail.md)。路線バス（`pak256_city_bus`、#676）の走りは [records/2026-12-19_city-bus.md](records/2026-12-19_city-bus.md)。
+#40 で撮った画面は [records/2026-11-25_vehicle-rules.md](records/2026-11-25_vehicle-rules.md)。#41 のバスと郵便のトラックをゲームで走らせた記録は [records/2026-11-25_bus-mail.md](records/2026-11-25_bus-mail.md)。路線バス（`pak256_city_bus`、#676）の走りは [records/2026-12-19_city-bus.md](records/2026-12-19_city-bus.md)。郵便バン（`pak256_post_truck`、#677）の走りは [records/2026-12-19_post-truck.md](records/2026-12-19_post-truck.md)。
 
 ## 決めていないこと
 
