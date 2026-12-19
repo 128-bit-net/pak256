@@ -231,6 +231,27 @@ def shift_mast_spots(spots, shift, viewer):
     return wrapped, hits
 
 
+def masts_behind(near_camera, names):
+    """手前の絵に入れる高さのある部品を選ぶ関数（AMI の near_camera。(部品の一覧, 手前/奥を測る枠) → 手前の絵の部品）を包み、
+    名前（部品の pname）が names の部品を手前の絵から外す（pak256 #680）。線路の架線の柱と腕は線路の奥の側に立つが、
+    AMI は部品の範囲の中心が手前に寄れば手前の絵にする。#405 で東西の直線の柱を手前の端へずらすと、奥の側の柱が手前の絵に入り、
+    車両の屋根の上に描かれた。奥の側の柱と腕は、位置に関わらず奥の絵（車両の奥）にする。
+    返すのは (包んだ関数, 外した部品の名前の記録)。"""
+    hits = set()
+
+    def wrapped(obs, frame):
+        out = []
+        for ob in near_camera(obs, frame):
+            name = ob.get("pname")
+            if name in names:
+                hits.add(name)
+            else:
+                out.append(ob)
+        return out
+
+    return wrapped, hits
+
+
 def water_first(text):
     """跳ね橋の dat で、waytype[0]（と speed[0]）を水路にして、狭軌・広軌を [1] にする。本体は踏切を waytype の番号の小さい方を
     waytype[0] とする前提で選ぶ（水路 3 < 狭軌 8。AMI の docs/objects/crossing.md の狭軌の踏切）。狭軌を [0] にすると、狭軌の線が

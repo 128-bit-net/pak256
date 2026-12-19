@@ -394,13 +394,10 @@ class CommittedTest(unittest.TestCase):
             if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
                 lines = [l for l in lines if not l.startswith("front")]
             # 架線の奥の絵（柱と腕）は、一部の曲がりと分岐では空。直線（ns・ew）の奥の絵は、柱と腕が要るので確かめる
-            # 線路の架線の柱を手前の端へずらした軸（pole_shift の負）は、柱が車両の手前になるので奥の絵が空（#405）
+            # 線路の架線の柱と腕は、東西の直線でも奥の絵に描く（#680。柱を手前の端へずらした #405 では手前の絵に入り、奥の絵が空だった）
             if ami_way.load_spec(path).get("kind") in ("catenary", "tram_catenary"):
-                shift = ami_way.load_spec(path).get("pole_shift")
-                straight = ["backimage[ns]", "backimage[ew]"]
-                if isinstance(shift, dict):  # x 軸の直線は ew、y 軸の直線は ns（way.json の注。docs/layout.md）
-                    straight = [k for k, axis in (("backimage[ew]", "x"), ("backimage[ns]", "y")) if shift[axis] >= 0]
-                lines = [l for l in lines if not l.startswith("back") or l.startswith(tuple(straight))]
+                straight = ("backimage[ns]", "backimage[ew]")
+                lines = [l for l in lines if not l.startswith("back") or l.startswith(straight)]
             # 跳ね橋の開いた絵（床を下ろした）の手前の絵は空
             if ami_way.load_spec(path).get("kind") == "canal_crossing":
                 lines = [l for l in lines if not l.startswith("front_openimage")]
@@ -1598,6 +1595,32 @@ class DiagonalPoleTest(unittest.TestCase):
         wrapped, hits = ami_way_hooks.shift_tram_poles(lambda paths: [(Vec((0, 0)), self.DIAGONAL, "side", None, False)], 4, self.VIEWER)
         self.assertEqual([tuple(s[0]) for s in wrapped(self.PATHS)], [(0, 0)])
         self.assertEqual(hits, set())
+
+    def test_masts_behind_drops_only_the_mast_parts(self):
+        """奥の側の柱と腕は、手前の絵から外す。ほかの部品（吊り金具・線）は残す（pak256 #680）。"""
+        obs = [{"pname": "cat_pole_mast"}, {"pname": "cat_arm_mast"}, {"pname": "cat_hanger"}, {"pname": "cat_wire"}]
+        seen = []
+
+        def near(o, frame):
+            seen.append(frame)
+            return list(o)
+
+        wrapped, hits = ami_way_hooks.masts_behind(near, ("cat_pole_mast", "cat_arm_mast"))
+        self.assertEqual([o["pname"] for o in wrapped(obs, "f")], ["cat_hanger", "cat_wire"])
+        self.assertEqual(hits, {"cat_pole_mast", "cat_arm_mast"})
+        self.assertEqual(seen, ["f"])
+        # 元の関数が選ばなかった部品は、当たりに数えない
+        wrapped, hits = ami_way_hooks.masts_behind(lambda o, f: [o[2]], ("cat_pole_mast",))
+        self.assertEqual(wrapped(obs, None), [obs[2]])
+        self.assertEqual(hits, set())
+
+    def test_masts_behind_is_wired(self):
+        """奥の側の柱を奥の絵にする差し替えが、線路の架線の描画に当たる（pak256 #680）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('names = ("cat_pole_mast", "cat_arm_mast")', 'cells.near_camera, hits = ami_way_hooks.masts_behind(cells.near_camera, names)',
+                     'behind = far_masts_back()\n        return lambda: (R.track_sheet(name), check and check(), behind())'):
+            self.assertIn(line, text)
 
     def test_pole_shift_units(self):
         """way.json の pole_shift（m）は AMI の単位（1 単位が unit_m m）にする。数は数、軸ごとの形は軸ごと。"""
