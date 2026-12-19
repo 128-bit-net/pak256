@@ -92,7 +92,13 @@ LIBRARIES = (
     "objects/industry/industry_art.py",
     "objects/city/town_buildings/blender/house_small.py",
     "objects/city/town_buildings/blender/office.py",
+    "objects/city/town_buildings/blender/house_wide.py",
+    "objects/city/town_buildings/blender/row_house.py",
+    "objects/city/town_buildings/blender/workshop.py",
+    "objects/city/town_buildings/blender/warehouse.py",
     "objects/city/town_buildings/blender/parts.py",
+    "objects/city/town_buildings/blender/parts_house.py",
+    "objects/city/town_buildings/blender/parts_industrial.py",
     "objects/vehicle/road/bus/blender/bus.py",
     "objects/vehicle/rail/diesel_loco/blender/diesel_loco.py",
 )
