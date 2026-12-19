@@ -43,6 +43,7 @@ WHEEL = (38, 38, 42)
 SPEC = dict(
     name="pak256_airliner", dir="airliner", stem="airliner", engine_type="diesel", sound="pak256_airplane.wav",
     payload=18, speed=211, power=1599, weight=7, gear=50, cost=2110146, runningcost=65, intro_year=1930,
+    retire_year=1965,  # 後継（pak256_airliner_jet）の登場年 1958 + 7 年（docs/vehicle-eras.md の 2.3。#678）
     real_length_m=18.9, real_span_m=29.25,  # Junkers Ju 52 の実物の長さと翼の幅
 )
 
@@ -250,8 +251,8 @@ def draw_large_cell(direction, spec=LARGE, marker=False):
     return p.finish()
 
 
-# 中型のジェット旅客機（#678。見本の絵だけで、本番の書き出しにはまだ入れない）。1958 年ごろの Boeing 707-120 級の実物の寸法
-# （長さ 44.07m・翼の幅 39.9m・高さ 12.93m）。機能上の数値は仮
+# 中型のジェット旅客機（#678）。1958 年ごろの Boeing 707-120 級の実物の寸法（長さ 44.07m・翼の幅 39.9m・高さ 12.93m）。
+# 値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h に下げた（今の大型旅客機 905km/h より遅くする。issue #678）
 JET = dict(
     name="pak256_airliner_jet", dir="airliner_jet", stem="airliner_jet", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
@@ -404,10 +405,16 @@ def draw_jet_cell(direction, spec=JET, marker=False):
     def fin():
         """垂直尾翼（後退 40 度）。厚みのある板として、両面の点の凸包を塗り、手前の面を重ねる。"""
         prof = [(33.0, zt - 0.02, 0.32), (length - 0.25, zc + 1.25, 0.18), (42.4, top, 0.1), (39.4, top, 0.1)]
-        hull = _hull([p.scr(a, s * t, z) for a, z, t in prof for s in (1, -1)])
-        p.d.polygon(hull, fill=shade(JET_TAIL, 0.78 if not sides_level else 1.0))
-        if sides_level:  # 真横から見えない向き（板を端から見る）は 1 色
+        if sides_level:
+            # 機首が画面の縦の向き（se・nw）は板を端から見て 1 本の線になるので、見た目を優先して厚みを足す
+            # （付け根を太く先を細く）。左右の面を明るさで分け、幅のある台形に見せる
+            fat = [(a, z, t * k) for (a, z, t), k in zip(prof, (3.5, 3.5, 3.0, 3.0))]
+            for sgn, k in ((1, 1.0), (-1, 0.80)):  # 右（主翼と同じく明るい側）と左
+                face = [p.scr(a, sgn * t, z) for a, z, t in fat] + [p.scr(a, 0.0, z) for a, z, t in fat]
+                p.d.polygon(_hull(face), fill=shade(JET_TAIL, k))
             return
+        hull = _hull([p.scr(a, s * t, z) for a, z, t in prof for s in (1, -1)])
+        p.d.polygon(hull, fill=shade(JET_TAIL, 0.78))
         sgn = 1 if near(1) else -1
         p.poly([(a, sgn * t, z) for a, z, t in prof], JET_TAIL)
 
@@ -417,9 +424,12 @@ def draw_jet_cell(direction, spec=JET, marker=False):
         stab(order[0])
         wing(order[0])
         fuselage()
-        fin()
+        if not sides_level:
+            fin()
         stab(order[1])
         wing(order[1])
+        if sides_level:  # se: 尾翼は水平尾翼より前（手前）にあり、厚みを足すと重なるので後で
+            fin()
     else:
         wing(order[0])
         stab(order[0])
@@ -440,7 +450,7 @@ def yaml_text(spec=SPEC):
     lines = [
         "# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。",
         "# 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md）。" if spec is SPEC else
-        "# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。見本で、機能上の数値は仮。" if spec is JET else
+        "# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（docs/airport.md）。" if spec is JET else
         "# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値（docs/airport.md）。",
         "obj: vehicle",
         f"name: {spec['name']}",
@@ -454,6 +464,7 @@ def yaml_text(spec=SPEC):
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
         f"intro_year: {spec['intro_year']}",
+        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
         f"cost: {spec['cost']}",
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",
@@ -477,8 +488,8 @@ def draw_sheet(spec=SPEC, marker=False):
     return sheet
 
 
-PRODUCTION = (SPEC, LARGE)
-TRIAL = (JET,)
+PRODUCTION = (SPEC, LARGE, JET)
+TRIAL = ()
 
 
 def main():

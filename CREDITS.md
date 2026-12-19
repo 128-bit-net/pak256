@@ -31,7 +31,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/station/monorail_stops`（モノレールの駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/narrow_stops`（狭軌の駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/wide_stops`（広軌の駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `objects/vehicle/air/airliner`・`objects/vehicle/air/airliner_large`（旅客機と大型旅客機。絵は仮。値は pak128 の Junkers Ju 52・Boeing 777-300 の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` は MIT） |
+| `objects/vehicle/air/airliner`・`objects/vehicle/air/airliner_large`・`objects/vehicle/air/airliner_jet`（旅客機・大型旅客機・中型ジェット旅客機。絵は仮。値は pak128 の Junkers Ju 52・Boeing 777-300・Boeing 707-120 の機能上の数値と同じ。ジェット旅客機の速さだけ 880km/h に下げた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` は MIT） |
 | `objects/vehicle/monorail/monorail`（跨座式モノレールの車両。絵は仮。値は pak128 のモノレールの機能上の数値と同じ。`draw_monorail.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/narrow/`（狭軌の小型ディーゼル機関車・気動車・混載貨車。絵は仮。値は pak256 の標準軌の自前の車両を長さ比で縮めた物。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/rail/railcar`・`objects/vehicle/rail/railcar_trailer`（気動車と付随車。絵は仮。値は pak128 の気動車の機能上の数値と同じ）。`objects/vehicle/rail/diesel_loco`（絵は Blender。`blender/` は MIT）・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon`（ディーゼル機関車・郵便車・石炭の貨車・長物用の貨車・混載用の貨車。絵は仮。値は pak128 の同じ種類の車両の機能上の数値と同じ。登場年と、長物用の貨車の貨物の名前（`Holz`）を除く）。`objects/vehicle/rail/steam_loco`・`passenger_coach`・`electric_loco`（蒸気機関車・客車・電気機関車。絵は仮。値は pak128 の `RVg-2-4-0`・`Passanger_waggon_MAITE39`・`Renfe_270` の機能上の数値と同じ。登場年を除く） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |

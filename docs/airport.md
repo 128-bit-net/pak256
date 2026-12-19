@@ -42,9 +42,11 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_airliner` | 旅客機 / Airliner | 18 | 211 | 1599 | 50 | 7 | 2110146 | 65 | 1930 | 11 |
 | `pak256_airliner_large` | 大型旅客機 / Large Airliner | 450 | 905 | 30200 | 80 | 161 | 170830700 | 1994 | 1998 | 45 |
+| `pak256_airliner_jet` | 中型ジェット旅客機 / Mid-size Jet Airliner | 179 | 880 | 10500 | 70 | 56 | 122154700 | 1945 | 1958 | 27 |
 
 - 値は pak128 の同じ時代の旅客機（Junkers Ju 52）の機能上の数値（dat の文・絵・作者名は写していない。[goods.md](goods.md) と同じ扱い）。登場年だけ pak256 の開始年にした。引退年は書かない。1 機で飛ぶ（前後につながない）。郵便の飛行機は無い。
 - 大型旅客機（[#525](https://github.com/128-bit-net/pak256/issues/525)）は 777-300ER 級（長さ 73.9m・翼の幅 64.8m・高さ 18.5m。Boeing の [777 の頁](https://www.boeing.com/commercial/777)・[SKYbrary](https://skybrary.aero/aircraft/b77w)、2026-12-13 に検索で確かめた）の仮の形（双発・低翼・後退翼の広胴機）。値は pak128 の Boeing 777-300 の機能上の数値のまま（判断 381。pak128 に 777-300ER は無い）。登場年も pak128 の 1998。胴の真ん中を基準点に描き（判断 342）、1024 のセル（位置合わせ -384,-384）に描く。3×3 の大型の駐機場（下の「大型の駐機場」）に止め、3×3 の格納庫（下の「3×3 の格納庫」）から出す（大型機用の 1 升の格納庫は廃止した。判断 437）。絵は判断 380 で見本のとおり。
+- 中型ジェット旅客機（[#678](https://github.com/128-bit-net/pak256/issues/678)）は旅客機の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.5 の順 1）。707-120 級（長さ 44.07m → `length` 27・翼の幅 39.9m・高さ 12.93m。胴の真ん中が基準点、512 のセル）。値は pak128 の `SAC-Boeing_707-120_128_set`（1958〜1979 年）の機能上の数値で、**速さだけ 972 → 880km/h に下げた**（今の大型旅客機 905km/h より遅くする。issue #678、判断 516）。登場 1958 年、引退年なし。後継ができたので、`pak256_airliner` に引退年 1965 年（後継の登場 + 7 年）を書いた。滑走路（`topspeed` 100・`max_weight` 20）は、本体の `air_vehicle_t::hop`（`vehicle/simvehicle.cc`）は、飛行機の速さの制限を道の `topspeed` ではなく機体の `topspeed` から決める（飛んでいる間は無制限、降りる・走るときは機体の速さの 1/3・1/4）ので、速さ 880km/h・重さ 56t でも変えない（905km/h・161t の大型旅客機が同じ滑走路で使われている）。ゲームでの確かめは [記録](records/2026-12-19_mid-jet.md)。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [飛行機・空港](https://128-bit-net.github.io/pak256/spec/air)（元は [site/spec/air.md](../site/spec/air.md)）。手本の実物は Junkers Ju 52/3m の長さ 18.9m・翼の幅 29.25m・高さ 4.5m（[SKYbrary](https://skybrary.aero/index.php/JU52)・[Warbirds Resource Group](https://warbirdsresourcegroup.org/LRG/luftwaffe_junkers_ju52_specifications.html)。2026-11-26 に検索で確かめた。高さは別の型や測り方で 5.55m・6.1m とする資料もある）。`length` は 11。
 - 置き場は `objects/vehicle/air/`。`draw_aircraft.py`（MIT）が書き出す。
 

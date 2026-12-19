@@ -52,6 +52,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 大型フェリー（[#538](https://github.com/128-bit-net/pak256/issues/538)） | `RMS_Baltic`（1904） | 3 | `Gripsholm`・`RVg-Steam_Passanger_Ship_0`・`Freya`・`brick_goelette`。定員の基にする v0.7.0 の値が無いので、実物の長さが近い物を選んだ（手本の実船の長さは一般に知られる値で、ここでは確かめていない） |
 | モノレール | `yoshi_wup1900`（1901） | 3 | なし |
 | 旅客機（[airport.md](airport.md)） | `SAC-Junkers_Ju-52_128_set`（1930） | 1 | `SAC-Handley_Page_W8B_128_set`・`SAC-Rohrbach_Rocco_128_set` |
+| 中型ジェット旅客機（世代 2。[#678](https://github.com/128-bit-net/pak256/issues/678)） | `SAC-Boeing_707-120_128_set`（1958〜1979） | 1 | 登場 1958 年に走る旅客のディーゼル機は 7 台（`SAC-Douglas_DC-3_128_set`・`SAC-Lockheed_Constellation_128_set`・`SAC-Boeing_B-377_Stratoliner`・`SAC-Douglas_DC-6_128_set`・`SAC-De_Havilland_Comet_128_set`・`SAC-Fokker_F-27_128_set`・手本）。ジェット機で、長さが小型（`length` 11）と大型（45）の間に入るのは 707-120 と Comet。実物の長さが 44.07m で、間（`length` 27）に収まる 707-120 を選んだ（Comet は 33.9m で小型寄り。810km/h で、速さを変えずに済む）。**速さだけ 972 → 880km/h に変えた**（issue の指定。今の大型旅客機 905km/h より遅くする。判断 516） |
 
 手本の動力の種類（蒸気・帆・蓄電池）は写さない。`engine_type` は今のまま。
 

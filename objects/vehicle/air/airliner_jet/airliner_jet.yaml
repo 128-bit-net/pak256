@@ -1,0 +1,31 @@
+# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（docs/airport.md）。
+obj: vehicle
+name: pak256_airliner_jet
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 512
+freight: Passagiere
+payload: 179
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 10500
+speed: 880
+gear: 70
+intro_year: 1958
+cost: 122154700
+runningcost: 1945
+weight: 56
+length: 27
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "airliner_jet.0.0,-128,-128"
+  w: "airliner_jet.0.1,-128,-128"
+  sw: "airliner_jet.0.2,-128,-128"
+  se: "airliner_jet.0.3,-128,-128"
+  n: "airliner_jet.0.4,-128,-128"
+  e: "airliner_jet.0.5,-128,-128"
+  ne: "airliner_jet.0.6,-128,-128"
+  nw: "airliner_jet.0.7,-128,-128"
