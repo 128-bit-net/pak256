@@ -28,7 +28,7 @@
 | | | `airliner_md90`（中型後部エンジンジェット旅客機。#732） | 1993 | 2021 |
 | モノレール（`monorail_track`） | 1 | `monorail` | 1930 | なし |
 | 狭軌（`narrowgauge_track`） | 3 | `narrow_railcar`・`narrow_diesel_loco`・`narrow_mixed_wagon` | 全部 1930 | なし |
-| 広軌（`maglev_track`） | 3（#726 の前。今は `wide_railcar_2`・`wide_diesel_loco_2` を足して 5） | `wide_railcar`・`wide_diesel_loco`・`wide_mixed_wagon` | 全部 1930 | なし（#726 で `wide_railcar` に 1961 年、`wide_diesel_loco` に 1968 年） |
+| 広軌（`maglev_track`） | 3（#726 の前。今は `wide_railcar_2`・`wide_diesel_loco_2`・`wide_passenger_coach` を足して 6） | `wide_railcar`・`wide_diesel_loco`・`wide_mixed_wagon` | 全部 1930 | なし（#726 で `wide_railcar` に 1961 年、`wide_diesel_loco` に 1968 年。#733 で `wide_railcar_2` に 1985 年） |
 
 - 動力は、気動車・ディーゼル機関車・バス・トラック・船・飛行機がディーゼル、路面電車が電気、モノレールがディーゼルの表記。線路の蒸気機関車・電気機関車は #668・#669 で足した（電車は無い）。
 - 旅客・郵便・貨物の分類（今ある貨物は旅客・郵便・石炭・木材・家具。[goods.md](goods.md)）には、線路と道路にそれぞれ、旅客・郵便・石炭・木材・混載（家具）が 1 世代ずつある。
@@ -197,7 +197,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
-| 1 | 機関車と客車の世代 2 | 標準軌の世代 2 に合わせる | 決まり 7。標準軌の順 3（ディーゼル機関車の世代 2）・順 4（旅客車の世代 2）の後。**気動車 2 形・ディーゼル機関車 2 形は済（[#726](https://github.com/128-bit-net/pak256/issues/726)）**: 登場 1953・1960 年、今の広軌の気動車は 1961 年・機関車は 1968 年に引退。気動車 2 形は引退年なし（客車の PR で入れる）。広軌の客車（世代 1 が無いので新規）は [#733](https://github.com/128-bit-net/pak256/issues/733) |
+| 1 | 機関車と客車の世代 2 | 標準軌の世代 2 に合わせる | 決まり 7。標準軌の順 3（ディーゼル機関車の世代 2）・順 4（旅客車の世代 2）の後。**気動車 2 形・ディーゼル機関車 2 形は済（[#726](https://github.com/128-bit-net/pak256/issues/726)）**: 登場 1953・1960 年、今の広軌の気動車は 1961 年・機関車は 1968 年に引退。気動車 2 形は 1985 年に引退（#733）。**広軌の客車は済（[#733](https://github.com/128-bit-net/pak256/issues/733)）**: 世代 2 の 1 形（`wide_passenger_coach`、登場 1951、引退年なし）。世代 1 の客車は足さない |
 | 2 | 電気機関車・高速の電車 | 標準軌の順 2・6 に合わせる | 広軌の架線は無い（[vehicles.md](vehicles.md)）。足すときに架線の要不要を決める |
 | 3 | 専用の貨車 | 貨物の段に従う | 2.3 の 6 |
 
