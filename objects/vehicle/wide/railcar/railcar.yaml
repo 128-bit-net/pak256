@@ -16,7 +16,7 @@ speed: 60
 gear: 110
 intro_year: 1930
 cost: 5585000
-runningcost: 208
+runningcost: 125
 weight: 29
 length: 15
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）

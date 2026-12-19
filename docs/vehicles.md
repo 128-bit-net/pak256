@@ -114,7 +114,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `pak256_railcar` | 気動車 / Railcar | `Passagiere` | 20m・2.8m・3.6m | 12 | 52 | 60 | 181 | 110 | 23 | 4468000 | 166 | 1930 |
+| `pak256_railcar` | 気動車 / Railcar | `Passagiere` | 20m・2.8m・3.6m | 12 | 52 | 60 | 181 | 110 | 23 | 4468000 | 100 | 1930 |
 | `pak256_railcar_trailer` | 気動車の付随車 / Railcar Trailer | `Passagiere` | 20m・2.8m・3.6m | 12 | 70 | 82 | 0 | 100 | 23 | 2582000 | 43 | 1930 |
 | `pak256_diesel_loco` | ディーゼル機関車 / Diesel Locomotive | `None` | 13.2m（仮）・2.2m・3.5m | 8 | 0 | 90 | 1000 | 100 | 89 | 26248000 | 176 | 1930 |
 | `pak256_mail_van` | 郵便車 / Mail Van | `Post` | 13.2m（仮）・2.4m・3.4m | 8 | 65 | 112 | 0 | 100 | 26 | 5294000 | 64 | 1930 |
@@ -234,7 +234,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_wide_diesel_loco` | 広軌のディーゼル機関車 / Broad Gauge Diesel Locomotive | `None` | 16.5m・2.78m・4.2m | 10 | 0 | 90 | 1250 | 100 | 110 | 32810000 | 220 | 1930 |
-| `pak256_wide_railcar` | 広軌の気動車 / Broad Gauge Railcar | `Passagiere` | 24.75m・2.78m・4.4m | 15 | 65 | 60 | 226 | 110 | 29 | 5585000 | 208 | 1930 |
+| `pak256_wide_railcar` | 広軌の気動車 / Broad Gauge Railcar | `Passagiere` | 24.75m・2.78m・4.4m | 15 | 65 | 60 | 226 | 110 | 29 | 5585000 | 125 | 1930 |
 | `pak256_wide_mixed_wagon` | 広軌の混載貨車 / Broad Gauge Mixed Goods Wagon | `Moebel` | 16.5m・2.78m・2.9m（柱の上） | 10 | 25 | 90 | 0 | 100 | 20 | 1249000 | 19 | 1930 |
 
 - **値の手本は無い**（pak128 に広軌の車両が見つからない。pak128 の dat に `maglev_track` の車両が無いことを確かめた）。標準軌の自前の車両（気動車・ディーゼル機関車・混載用の貨車）を、長さ比 1.25 で拡大した物にした（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。

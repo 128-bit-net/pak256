@@ -205,7 +205,7 @@ VEHICLES = [
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 52, "power": 181, "speed": 60, "gear": 110, "weight": 23,
-        "cost": 4468000, "runningcost": 166, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#713）
+        "cost": 4468000, "runningcost": 100, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
     },
     {
