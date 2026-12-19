@@ -1,5 +1,5 @@
 # 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
-# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値（docs/airport.md）。
+# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値。runningcost だけ 700 → 560（#731。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner_prop
 copyright: pak256.LongScale チーム
@@ -15,7 +15,7 @@ gear: 65
 intro_year: 1947
 retire_year: 1965
 cost: 18562300
-runningcost: 700
+runningcost: 560
 weight: 25
 length: 16  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）
 constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）

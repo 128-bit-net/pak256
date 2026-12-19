@@ -116,6 +116,45 @@ class AirSceneTest(unittest.TestCase):
         self.assertTrue(callable(balance_run.air))
 
 
+class ShipSceneTest(unittest.TestCase):
+    """船の場面: 替えた旅客船は ship の結果だけを分け、省くと今までの結果と同じ（--skip-done が変わらない）。"""
+
+    def args(self, scene, ship=None):
+        return types.SimpleNamespace(save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT,
+                                     scene=scene, ship=ship)
+
+    def test_ship_is_part_of_the_ship_options_only(self):
+        self.assertNotIn("ship", balance_run.run_options(self.args("ship")))
+        liner = balance_run.run_options(self.args("ship", "pak256_liner"))
+        self.assertEqual(liner["ship"], "pak256_liner")
+        self.assertNotEqual(liner, balance_run.run_options(self.args("ship")))
+        self.assertNotIn("ship", balance_run.run_options(self.args("rail", "pak256_liner")))
+
+    def test_ship_nut_picks_the_ferry_once(self):
+        with open(os.path.join(os.path.dirname(balance_run.__file__), "ship.nut"), encoding="utf-8") as f:
+            self.assertEqual(f.read().count('pick("pak256_ferry")'), 1)
+
+    def run_ship(self, name):
+        sent = []
+
+        class Game:
+            def sq(self, code, timeout=0, player_nr=0):
+                sent.append(code)
+                return "ok"
+
+        with mock.patch.dict(balance_run.SHIP_NAME, {"name": name}):
+            balance_run.ship(Game(), {"pak256_coal_mine": 50, "pak256_coal_kraftwerk": 50})
+        return sent[0]
+
+    def test_ship_replaces_only_the_passenger_ship(self):
+        default, liner = self.run_ship(None), self.run_ship("pak256_liner")
+        self.assertIn('pick("pak256_ferry")', default)
+        self.assertNotIn("pak256_liner", default)
+        self.assertNotIn('pick("pak256_ferry")', liner)
+        self.assertEqual(default.replace('pick("pak256_ferry")', 'pick("pak256_liner")'), liner)  # 差分はその 1 行だけ
+        self.assertIn('pick("pak256_cargo_ship")', liner)  # 貨物船は替えない
+
+
 class CoachSceneTest(unittest.TestCase):
     """客車の場面（#699）: 編成は coach の結果だけを分け、ほかの場面の済みの結果は変えない。"""
 

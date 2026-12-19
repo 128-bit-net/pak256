@@ -106,6 +106,7 @@ def run_nut(g, head, name, player_nr=0):
 
 
 # ---------------- 場面 ----------------
+SHIP_NAME = {}  # --ship で替える（ship の場面の旅客船。省くと pak256_ferry。貨物船は pak256_cargo_ship のまま。#731）
 RAIL_NAMES = {}  # --head・--coach で替える（rail・rail1 の場面の先頭の車両と客車。省くと rail.nut の既定の気動車と付随車。#713）
 
 
@@ -175,6 +176,9 @@ def monorail(g, prod):
 
 def ship(g, prod):
     nut = read("ship.nut")
+    if SHIP_NAME.get("name"):  # ship.nut の旅客船（pick("pak256_ferry")）だけ替える
+        assert nut.count('pick("pak256_ferry")') == 1
+        nut = nut.replace('pick("pak256_ferry")', f'pick("{SHIP_NAME["name"]}")')
     for name in ("pak256_coal_mine", "pak256_coal_kraftwerk"):
         nut = nut.replace(f'"0050,{name}"', f'"00{prod[name]},{name}"')
     result = g.sq(nut, timeout=180)
@@ -276,6 +280,8 @@ def run_options(args):
                "pak": folder(args.pak), "productivity_root": folder(args.productivity_root)}
     if getattr(args, "scene", None) in ("rail", "rail1", "bus", "wide") and (getattr(args, "head", None) or getattr(args, "coach", None)):  # 替えた車両は、rail の場面の結果だけを分ける
         options["head"], options["coach"] = getattr(args, "head", None), getattr(args, "coach", None)
+    if getattr(args, "scene", None) == "ship" and getattr(args, "ship", None):  # 替えた旅客船は ship の場面の結果だけを分ける（既定は入れない）
+        options["ship"] = args.ship
     if getattr(args, "scene", None) == "air":  # 飛ばす機は、air の場面の結果だけを分ける（ほかの場面の済みの結果を変えない）
         options["plane"] = args.plane
     if getattr(args, "scene", None) == "coach":  # 編成は coach の場面の結果だけを分ける
@@ -313,6 +319,7 @@ def main(argv=None):
     ap.add_argument("--year-timeout", type=int, default=900, help="--year まで早送りする待ちの上限（秒）。1998 年までは約 30 分（1 年約 25 秒）")
     ap.add_argument("--speed", type=int, default=64)
     ap.add_argument("--plane", default="pak256_airliner", help="air の場面で飛ばす機の名前")
+    ap.add_argument("--ship", help="ship の場面の旅客船の名前（省くと pak256_ferry。pak256_large_ferry・pak256_liner など。貨物船は替えない。--year は、その船が買える年にする（pak256_liner は 1950 年から）")
     ap.add_argument("--head", help="rail・rail1 の場面の先頭の車両の名前（省くと pak256_railcar）。bus の場面は走らせる 1 台（省くと pak256_bus）")
     ap.add_argument("--coach", help="rail の場面でつなぐ客車の名前（省くと pak256_railcar_trailer）")
     ap.add_argument("--consist", default=COACH_CONSIST["names"], help="coach の場面の編成（, で区切る。先頭が機関車か電動車）")
@@ -327,6 +334,7 @@ def main(argv=None):
     prod = productivity(args.productivity_root)
     patch_prepare()
     air_run.PLANE["name"] = args.plane
+    SHIP_NAME["name"] = args.ship
     RAIL_NAMES.update(head=args.head, coach=args.coach)
     COACH_CONSIST["names"] = args.consist
     COACH_CONSIST["catenary"] = args.catenary
