@@ -15,7 +15,7 @@ gear: 65
 intro_year: 1947
 retire_year: 1965
 cost: 18562300
-runningcost: 700
+runningcost: 560
 weight: 25
 length: 16  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）
 constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
