@@ -45,10 +45,10 @@ BLADE = (52, 52, 56)  # プロペラ（仕様の dict の PROP と名前を分�
 GLASS = (58, 72, 88)
 WHEEL = (38, 38, 42)
 
-# 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md の表）。登場年だけ pak256 の開始年
+# 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md の表）。登場年だけ pak256 の開始年。runningcost だけ手本の 65 から 55 に下げた（#731）
 SPEC = dict(
     name="pak256_airliner", dir="airliner", stem="airliner", engine_type="diesel", sound="pak256_airplane.wav",
-    payload=18, speed=211, power=1599, weight=7, gear=50, cost=2110146, runningcost=65, intro_year=1930,
+    payload=18, speed=211, power=1599, weight=7, gear=50, cost=2110146, runningcost=55, intro_year=1930,
     retire_year=1957,  # 後継（pak256_airliner_prop）の登場年 1947 + 10 年（docs/vehicle-eras.md の 2.3。#697。#678 では 1965 年だった）
     real_length_m=18.9, real_span_m=29.25,  # Junkers Ju 52 の実物の長さと翼の幅
 )
@@ -207,11 +207,11 @@ def draw_cell(direction, marker=False):
     return p.finish()
 
 
-# 大型機（#525）。777-300ER 級の実物の寸法（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）。値は pak128 の Boeing 777-300 の機能上の数値（判断 381）
+# 大型機（#525）。777-300ER 級の実物の寸法（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）。値は pak128 の Boeing 777-300 の機能上の数値（判断 381）。runningcost だけ手本の 1994 から 1440 に下げた（#731）
 LARGE = dict(
     name="pak256_airliner_large", dir="airliner_large", stem="airliner_large", cell=1024,
     engine_type="diesel", sound="pak256_airplane.wav",
-    payload=450, speed=905, power=30200, weight=161, gear=80, cost=170830700, runningcost=1994, intro_year=1998,
+    payload=450, speed=905, power=30200, weight=161, gear=80, cost=170830700, runningcost=1440, intro_year=1998,
     real_length_m=73.9, real_span_m=64.8, real_height_m=18.5,
 )
 NACELLE = (150, 156, 166)
@@ -285,11 +285,11 @@ def draw_large_cell(direction, spec=LARGE, marker=False):
 
 
 # 中型のジェット旅客機（#678）。1958 年ごろの Boeing 707-120 級の実物の寸法（長さ 44.07m・翼の幅 39.9m・高さ 12.93m）。
-# 値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h に下げた（今の大型旅客機 905km/h より遅くする。issue #678）
+# 値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h に下げた（今の大型旅客機 905km/h より遅くする。issue #678）。runningcost も手本の 1945 から 1250 に下げた（#731）
 JET = dict(
     name="pak256_airliner_jet", dir="airliner_jet", stem="airliner_jet", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
-    payload=179, speed=880, power=10500, weight=56, gear=70, cost=122154700, runningcost=1945, intro_year=1958,
+    payload=179, speed=880, power=10500, weight=56, gear=70, cost=122154700, runningcost=1250, intro_year=1958,
     real_length_m=44.07, real_span_m=39.9, real_height_m=12.93,
 )
 JET_SKIN = (204, 209, 216)  # 銀の胴
@@ -459,11 +459,11 @@ def draw_jet_cell(direction, spec=JET, marker=False):
 
 
 # プロペラの旅客機の世代 2（#697）。1947 年ごろの Douglas DC-6 級の実物の寸法（長さ 32.18m・翼の幅 35.81m・高さ 8.66m）。
-# 値は pak128 の Douglas DC-6 の機能上の数値（速さも手本のまま）
+# 値は pak128 の Douglas DC-6 の機能上の数値（速さは手本のまま）。runningcost だけ手本の 700 から 560 に下げた（#731）
 PROP = dict(
     name="pak256_airliner_prop", dir="airliner_prop", stem="airliner_prop", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
-    payload=102, speed=507, power=6800, weight=25, gear=65, cost=18562300, runningcost=700, intro_year=1947,
+    payload=102, speed=507, power=6800, weight=25, gear=65, cost=18562300, runningcost=560, intro_year=1947,
     retire_year=1965,  # 後継（pak256_airliner_jet）の登場年 1958 + 7 年（docs/vehicle-eras.md の 2.3。#697）
     real_length_m=32.18, real_span_m=35.81, real_height_m=8.66,
 )
@@ -648,10 +648,10 @@ def yaml_text(spec=SPEC):
     pad = (cell - V.CELL) // 2
     lines = [
         "# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。",
-        "# 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md）。" if spec is SPEC else
-        "# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（docs/airport.md）。" if spec is JET else
-        "# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値（docs/airport.md）。" if spec is PROP else
-        "# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値（docs/airport.md）。",
+        "# 値は pak128 の Junkers Ju 52 の機能上の数値。runningcost だけ 65 → 55（#731。docs/airport.md）。" if spec is SPEC else
+        "# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h、runningcost だけ 1945 → 1250（#731。docs/airport.md）。" if spec is JET else
+        "# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値。runningcost だけ 700 → 560（#731。docs/airport.md）。" if spec is PROP else
+        "# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値。runningcost だけ 1994 → 1440（#731。docs/airport.md）。",
         "obj: vehicle",
         f"name: {spec['name']}",
         "copyright: pak256.LongScale チーム",
