@@ -52,6 +52,8 @@ class TestWideVehicles(RailChecks):
 
     def test_sheet_is_what_the_script_draws(self):
         for spec, _, _, img in self.each():
+            if spec.get("blender"):  # Blender で描く 2 形（#726）の絵は Blender の絵。箱の絵とは一致しない（tools/test_blender_art.py が見る）
+                continue
             self.assertEqual(img.tobytes(), self.mod.draw_sheet(spec).tobytes(), spec["name"])
 
     def test_larger_than_the_standard_gauge_counterpart(self):
@@ -59,7 +61,8 @@ class TestWideVehicles(RailChecks):
         # （気動車は標準軌が既にこの上限なので、幅では標準軌を超えない）
         std = {s["name"]: s for s in self.rail.VEHICLES}
         pairs = {"pak256_wide_diesel_loco": "pak256_diesel_loco", "pak256_wide_railcar": "pak256_railcar",
-                 "pak256_wide_mixed_wagon": "pak256_mixed_wagon"}
+                 "pak256_wide_mixed_wagon": "pak256_mixed_wagon",
+                 "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2"}
         for spec in self.mod.VEHICLES:
             other = std[pairs[spec["name"]]]
             ratio = spec["real_length_m"] / other["real_length_m"]
@@ -75,13 +78,45 @@ class TestWideVehicles(RailChecks):
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         loco, car, wagon = (by_name[n] for n in ("pak256_wide_diesel_loco", "pak256_wide_railcar", "pak256_wide_mixed_wagon"))
         self.assertEqual(car["runningcost"], 125)  # 手本の 208 の 0.6 倍（収支のレンジ。#722）
-        for spec in (loco, car):  # 動力のある車両だけが先頭になれる（連結の指定が無い）
+        for spec in (loco, car, by_name["pak256_wide_diesel_loco_2"], by_name["pak256_wide_railcar_2"]):  # 動力のある車両だけが先頭になれる（連結の指定が無い）
             self.assertNotIn("constraint_prev", spec)
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（広軌は架線を作らない）
         self.assertNotIn("engine_type", wagon)
-        self.assertEqual(wagon["constraint_prev"], [loco["name"], wagon["name"]])  # 標準軌・狭軌の車両の名前は入らない
+        self.assertEqual(wagon["constraint_prev"], [loco["name"], wagon["name"], "pak256_wide_diesel_loco_2"])  # 表の並びの順（機関車・貨車・機関車 2 形）  # 標準軌・狭軌の車両の名前は入らない
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))
         self.assertEqual(self.mod.rows_of(wagon), 2)  # 空の絵と積んだ絵
+
+    def test_generation_2_is_the_standard_gauge_pair_scaled_by_the_length_ratio(self):
+        # 広軌の 2 形（#726）: 標準軌の 2 形の出力・積載・重さ・費用を長さ比 1.25 で拡げた値（速さ・gear・登場年は同じ）。
+        # 気動車 2 形の runningcost だけ、収支のレンジ（docs/records/2026-12-19_wide-gen2.md）で 0.5 倍（標準軌の 263 × 1.25 × 0.5）。
+        std = {s["name"]: s for s in self.rail.VEHICLES}
+        wide = {s["name"]: s for s in self.mod.VEHICLES}
+        for new, old in (("pak256_wide_diesel_loco_2", "pak256_diesel_loco_2"), ("pak256_wide_railcar_2", "pak256_railcar_2")):
+            w, s = wide[new], std[old]
+            self.assertEqual((w["speed"], w["gear"], w["intro_year"]), (s["speed"], s["gear"], s["intro_year"]), new)
+            for key in ("payload", "power", "weight", "cost"):
+                self.assertAlmostEqual(w[key], s[key] * 1.25, delta=max(1, s[key] * 1.25 * 0.0005), msg=f"{new} {key}")
+            self.assertEqual((w["engine_type"], w["freight"], w["sound"], w.get("smoke")), (s["engine_type"], s["freight"], s["sound"], s.get("smoke")), new)
+            self.assertNotIn("constraint_prev", w)  # 先頭になれる
+            self.assertTrue(w.get("blender"), new)
+        self.assertAlmostEqual(wide["pak256_wide_diesel_loco_2"]["runningcost"], std["pak256_diesel_loco_2"]["runningcost"] * 1.25, delta=1)
+        self.assertEqual(wide["pak256_wide_railcar_2"]["runningcost"], 165)
+        # 色は標準軌の 2 形と同じ朱と淡い灰
+        for new, old in (("pak256_wide_diesel_loco_2", "pak256_diesel_loco_2"), ("pak256_wide_railcar_2", "pak256_railcar_2")):
+            self.assertEqual((wide[new]["body"], wide[new]["band"]), (std[old]["body"], std[old]["band"]), new)
+        # 世代 1 は後継の登場年 + 8 で引退（標準軌と同じ）。気動車 2 形は引退年なし（広軌の客車の PR で入れる。#733）
+        self.assertEqual(wide["pak256_wide_railcar"]["retire_year"], wide["pak256_wide_railcar_2"]["intro_year"] + 8)
+        self.assertEqual(wide["pak256_wide_diesel_loco"]["retire_year"], wide["pak256_wide_diesel_loco_2"]["intro_year"] + 8)
+        self.assertNotIn("retire_year", wide["pak256_wide_railcar_2"])
+        # 貨車は 2 形の機関車にもつながる
+        self.assertEqual(wide["pak256_wide_mixed_wagon"]["constraint_prev"],
+                         ["pak256_wide_diesel_loco", "pak256_wide_mixed_wagon", "pak256_wide_diesel_loco_2"])
+
+    def test_a_wide_passenger_car_can_be_bought_in_every_year(self):
+        # 1930〜2040 年のどの年にも買える広軌の旅客の自走車（登場 ≦ 年 < 引退。引退年が無ければ 2040 年まで）がある（#726）
+        cars = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["power"] > 0]
+        for year in range(1930, 2041):
+            self.assertTrue([s["name"] for s in cars if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える広軌の旅客車が無い")
 
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:

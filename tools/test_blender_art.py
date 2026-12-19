@@ -248,7 +248,9 @@ class BuildingTest(unittest.TestCase):
                                                         "objects/vehicle/rail/railcar_2/blender/render_railcar_2.py",
                                                         "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py",
                                                         "objects/vehicle/rail/emu/blender/render_emu.py",
-                                                        "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py"))
+                                                        "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py",
+                                                        "objects/vehicle/wide/diesel_loco_2/blender/render_diesel_loco_2.py",
+                                                        "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py"))
         self.assertIn("objects/vehicle/road/bus/blender/bus.py", redraw_check.LIBRARIES)
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
@@ -396,6 +398,75 @@ class DieselLocoTest(unittest.TestCase):
                 cell.putpixel((1, 0), (10, 20, 30))
                 out = render_mod.to_rgba(cell)
                 self.assertEqual((out.mode, out.getpixel((0, 0)), out.getpixel((1, 0))), ("RGBA", (0, 0, 0, 0), (10, 20, 30, 255)))
+
+
+WIDE = ("diesel_loco_2", "railcar_2")  # Blender で描く広軌の車両（#726。標準軌の 2 形を長さ比 1.25 に拡げた物）
+WIDE_DIR = os.path.join(ROOT, "objects", "vehicle", "wide")
+
+
+class WideBlenderTest(unittest.TestCase):
+    """Blender で描く広軌の車両（ディーゼル機関車 2 形・気動車 2 形。#726）。モデルの決まり・draw_wide.py の表との食い違い・コミットした絵。"""
+
+    def draw_wide(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("draw_wide_for_blender_test", os.path.join(WIDE_DIR, "draw_wide.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def model_dir(self, stem):
+        return os.path.join(WIDE_DIR, stem, "blender")
+
+    def test_model_declares_the_eight_directions_and_the_512_cell(self):
+        import vehicles as V
+
+        for stem in WIDE:
+            with self.subTest(stem):
+                tree = read_tree(f"{stem}.py", self.model_dir(stem))
+                self.assertEqual(assigned(tree, "VARIANTS"), V.DIRECTIONS)
+                self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)])
+                self.assertEqual(assigned(tree, "CELL"), 512)
+                self.assertEqual(assigned(tree, "ORIGIN_Y"), V.ORIGIN[1] + 128)  # 512 のセルの原点 (256, 320)
+                script = read_tree(f"render_{stem}.py", self.model_dir(stem))
+                self.assertEqual(assigned(script, "DIRECTIONS"), V.DIRECTIONS)
+                self.assertEqual(assigned(script, "CELL"), 512)
+                self.assertEqual(assigned(script, "KEYS"), (stem,))
+
+    def test_model_size_matches_the_table(self):
+        dw = self.draw_wide()
+        for stem in WIDE:
+            with self.subTest(stem):
+                tree = read_tree(f"{stem}.py", self.model_dir(stem))
+                spec = next(s for s in dw.VEHICLES if s["name"] == f"pak256_wide_{stem}")
+                self.assertEqual(assigned(tree, "REAL_LENGTH_M"), spec["real_length_m"])
+                self.assertEqual(tuple(assigned(tree, k) for k in ("WIDTH_M", "HEIGHT_M", "FLOOR_M", "BOGIE_WIDTH_M")), dw.dims(spec))
+
+    def test_only_these_wide_vehicles_skip_the_pillow_sheet(self):
+        dw = self.draw_wide()
+        self.assertEqual([s["stem"] for s in dw.VEHICLES if s.get("blender")], list(WIDE))
+        for stem in WIDE:
+            self.assertIn(f"objects/vehicle/wide/{stem}/blender/{stem}.py", redraw_check.LIBRARIES)
+            self.assertIn(f"objects/vehicle/wide/{stem}/blender/render_{stem}.py", redraw_check.BLENDER_SCRIPTS)
+
+    def test_model_does_not_read_the_environment(self):
+        for stem in WIDE:
+            for name in (f"{stem}.py", f"render_{stem}.py"):
+                with open(os.path.join(self.model_dir(stem), name), encoding="utf-8") as f:
+                    text = f.read()
+                self.assertNotIn("os.environ", text, name)
+                self.assertNotIn("random", text, name)
+                self.assertIn("MIT License", text.split('"""')[1], name)
+
+    def test_committed_sheet_is_rgba_without_special_colors(self):
+        for stem in WIDE:
+            with self.subTest(stem):
+                im = Image.open(os.path.join(WIDE_DIR, stem, f"{stem}.png"))
+                self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512)))
+                colors = im.getcolors(im.width * im.height)
+                self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
+                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
+                self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
 if __name__ == "__main__":

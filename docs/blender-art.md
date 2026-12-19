@@ -21,6 +21,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
 | `objects/vehicle/rail/diesel_loco_2/blender/` | ディーゼル機関車 2 形のモデル（`diesel_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco_2.py`。#698） |
 | `objects/vehicle/rail/emu/blender/`・`objects/vehicle/rail/emu_trailer/blender/` | 電車の電動車（`emu.py`）と付随車（`emu_trailer.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu.py`・`render_emu_trailer.py`。#714）。2 つのモデルは `MOTOR` と大きさの値だけが違う |
+| `objects/vehicle/wide/diesel_loco_2/blender/`・`objects/vehicle/wide/railcar_2/blender/` | 広軌のディーゼル機関車 2 形・気動車 2 形のモデル（`diesel_loco_2.py`・`railcar_2.py`。標準軌の 2 形を広軌の寸法に拡げた物。各フォルダで完結。512 のセル・8 方向）と描くスクリプト（`render_*.py`。#726） |
 | `objects/vehicle/rail/passenger_coach_2/blender/` | 客車 2 形のモデル（`passenger_coach_2.py`。512 のセル・8 方向）と描くスクリプト（`render_passenger_coach_2.py`。#699） |
 | `objects/vehicle/rail/railcar_2/blender/`・`railcar_trailer_2/blender/` | 気動車 2 形・付随車 2 形のモデル（`railcar_2.py`・`railcar_trailer_2.py`。形は共有の `parts_dmu.py`。512 のセル・8 方向）と描くスクリプト（`render_railcar_2.py`・`render_railcar_trailer_2.py`。#713） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
