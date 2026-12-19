@@ -38,6 +38,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 気動車 | `CPH_Motorcar`（1923） | 1 | なし |
 | 気動車の付随車 | `Passanger_waggon_0`（1918） | 1 | `Passanger_waggon_MAITE39`・`caboose_2`・`caboose_3` |
 | ディーゼル機関車 | `EMD-FT_(A)`（1939） | 2 | `Renfe_Series_10200_(Player_Colors)`（速さ 30km/h で v0.7.0 の 120km/h から遠い。`EMD-FT_(B)`・`(C)` は先頭になれない） |
+| ディーゼル機関車 2 形（#698） | `Renfe_Series_316_(Player_Colors)`（1955） | 1 | `2Diesellokomotive`（1954〜1995。速さ 120 で同じだが、`power` 2060・`cost` 52,555,000 で購入費・維持費が約 2 倍。登場年は 316 の方が pak256 の 1960 に近い）・`1Benst134`（1952〜1969。125km/h）・`Haru_F7A`（110）・`Renfe_Series_318`（105）・`Haru-TEM2`（100）（1960 年に走るディーゼル機関車のうち。速さが今の機関車の v0.7.0 の 120km/h にいちばん近い 2 台（316 と `2Diesellokomotive`）から、登場年が 1960 に近い方を選んだ。`gear` は手本の dat に無く、makeobj の既定が 100 なので 100） |
 | 蒸気機関車（#668） | `RVg-2-4-0`（1929） | 1 | `RVg-2-3-0`・`RVg-2-5-1`・`1Dampflokomotive`・`vsys_garatt_0`・`JNR_C11`・`1-3-1T_Sceccu`・`1-3-0_Cavallina`・`1-3-0_Cavallone`（1930 年に走る蒸気 9 台のうち。蒸気は v0.7.0 に比べる値が無いので、速さでは決められず、旅客の列車を引く速さ（112km/h）と登場年が 1930 に近い物で選んだ。炭水車は別の車両の pak128 の物だが、1 両にまとめるため値は機関車だけ。炭水車の分（重さ 53・費用 3117000・走る費用 31）は足していない。balance.md 1.1 の「写した値を変えない」に従った） |
 | 客車（#668） | `Passanger_waggon_MAITE39`（1929） | 1 | `Passanger_waggon_0`（今の付随車の手本のため外した） |
 | 電気機関車（#669） | `Renfe_270`（1928） | 1 | `E_423`（1921〜1950。速さ 50。1930 年に走る先頭になれる電気の機関車はこの 2 台（電車は数えていない）。1930 年の線路の基準の速さ ≒ 69km/h（`speedbonus.tab` の `track=1903,48,1950,85` を 1930 年で直線にならした値）に近い方を選んだ） |
@@ -119,6 +120,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_mixed_wagon` | 混載用の貨車 / Mixed Goods Wagon | `Moebel` | 13.2m（仮）・2.2m・2.4m | 8 | 20 | 90 | 0 | 100 | 16 | 999000 | 15 | 1930 |
 | `pak256_steam_loco` | 蒸気機関車 / Steam Locomotive | `None` | 16.5m・2.6m・4.5m | 10 | 0 | 112 | 1348 | 95 | 92 | 33722000 | 242 | 1930 |
 | `pak256_electric_loco` | 電気機関車 / Electric Locomotive | `None` | 13.2m・2.4m・5.1m（パンタグラフ込み。画面の高さは ×1.20 で 6.1m 相当） | 8 | 0 | 70 | 1323 | 100 | 102 | 42400000 | 284 | 1930 |
+| `pak256_diesel_loco_2` | ディーゼル機関車 2 形 / Diesel Locomotive Mk II | `None` | 13.2m（仮）・2.2m・3.5m | 8 | 0 | 120 | 1195 | 100 | 101 | 23802000 | 129 | 1960 |
 | `pak256_passenger_coach` | 客車 / Passenger Coach | `Passagiere` | 20m・2.8m・3.6m | 12 | 44 | 115 | 0 | 100 | 24 | 2969000 | 35 | 1930 |
 
 - 値の手本は上の「値の手本」。
@@ -144,6 +146,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
     - 蒸気機関車（`style: steam`）は、炭水車を含む 1 両。実物 16.5m（`length` 10）、512 のセル。炭水車を別の車両にすると本体の連結の制約が増えるので 1 両にまとめた。箱を組んだ絵（ボイラー・煙突・蒸気ドーム・運転室・炭水車の石炭・赤い動輪）で、向きの前後が非対称（煙突側が進む向き。逆向きに走ると炭水車が前になる）。`engine_type: steam`・煙 `pak256_smoke_steam`（[smoke.md](smoke.md)）・音は仮に気動車と同じ（[sound.md](sound.md)）。先頭になれる（連結の指定なし）。値の手本は `RVg-2-4-0`（上の「値の手本」）。
     - 客車（`pak256_passenger_coach`）は、気動車の付随車と同じ大きさ（20m・`length` 12）の濃い緑の客車。前に付けてよい車両は蒸気機関車・客車・ディーゼル機関車・郵便車。付随車の前に蒸気機関車は付けない（付随車は気動車の物）。
     - 電気機関車（[#669](https://github.com/128-bit-net/pak256/issues/669)、`style: electric`。ゲームでの確かめは[記録](records/2026-12-19_electric-loco.md)）は、前後対称の箱形（両端の運転台・屋根のパンタグラフ 2 基）。13.2m（`length` 8）、512 のセル、`engine_type: electric`。**架線（`pak256_rail_catenary`）の下だけで走る**。煙は付けない。音は仮に気動車と同じ（[sound.md](sound.md)）。先頭になれる。値の手本は `Renfe_270`（上の「値の手本」）。速さは 70km/h のまま（issue の「1950 年の基準の速さ 85km/h を超える物」の条件は、1930 年登場の車両には当てはまらないので外した。ユーザー、2026-12-19、判断 501）。90km/h 以上の電気は世代 2 以降で足す。引退年は付けない。郵便車・客車の前と貨車 3 種の前に足した。
+    - **ディーゼル機関車 2 形**（`pak256_diesel_loco_2`。[#698](https://github.com/128-bit-net/pak256/issues/698)。方針は [vehicle-eras.md](vehicle-eras.md) の 3.1 の順 3。ゲームでの確かめは[記録](records/2026-12-19_diesel-loco-gen2.md)）。登場 1960、引退年なし。値の手本は `Renfe_Series_316_(Player_Colors)`（上の「値の手本」）: 速さ 120km/h（道の制限 `pak256_rail` の `topspeed` 160km/h 以下。1960 年の基準の速さ ≒ 99km/h より速い）・`power` 1195・`weight` 101・`cost` 23,802,000・`runningcost` 129。`gear` は手本の dat に無く、makeobj の既定が 100（`vehicle_writer.cc` の `get_int("gear", 100)`）なので 100。今のディーゼル機関車（世代 1。90km/h・1000kW）より購入費が安いのは、手本の値のままだから（速さ・出力は上）。大きさ（13.2m・`length` 8・512 のセル）と `engine_type: diesel`・煙・音は世代 1 と同じ。先頭になれる。絵は Blender（前に全幅の運転室、後ろへ幅を絞った機関室、両脇に歩み板。朱と淡い灰。2 軸台車 2 つ。`objects/vehicle/rail/diesel_loco_2/blender/`。[blender-art.md](blender-art.md)・[art-style.md](art-style.md) の 4 章）。郵便車・付随車・客車・貨車 3 種の前に足した（貨車は `couple_wagons` が役割から埋める）。
+    - **今のディーゼル機関車（`pak256_diesel_loco`）は引退年 1968**（後継 `pak256_diesel_loco_2` の登場 1960 + 8。決まりの幅は +5〜10 年。バス 1958 → 1966 と同じ幅）。`tools/test_vehicle_rail.py` が、1930〜2040 年のどの年にも買えるディーゼル機関車があることを見る。
     - 郵便車の前と貨車 3 種の前に蒸気機関車を足した（貨車は `couple_wagons` が役割から埋める）。
 - 旅客は、駅（`pak256_train_station`。[stations.md](stations.md)）で積み降ろす。信号（`pak256_rail_signal`。[signals.md](signals.md)）を置き、1 本の線路に複数の編成を走らせる試験は `tools/vehicle_check/signal.nut`（#73）。車庫は `pak256_rail_depot`。
 

@@ -211,7 +211,7 @@ VEHICLES = [
     {
         "name": "pak256_railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van"],
+        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2"],
         "payload": 70, "power": 0, "speed": 82, "gear": 100, "weight": 23,
         "cost": 2582000, "runningcost": 43, "intro_year": 1930,
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
@@ -223,7 +223,7 @@ VEHICLES = [
         "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1000, "speed": 90, "gear": 100, "weight": 89,
-        "cost": 26248000, "runningcost": 176, "intro_year": 1930,
+        "cost": 26248000, "runningcost": 176, "intro_year": 1930, "retire_year": 1968,  # 引退年 = 後継（diesel_loco_2）の登場年 1960 + 8（#698）
         "body": (64, 88, 120), "band": (44, 44, 52), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#683）。このスクリプトは表だけ書く
     },
@@ -231,7 +231,7 @@ VEHICLES = [
         "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
         "real_length_m": 13.2, "standards": "郵便車",
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
-        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco"],
+        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco", "pak256_diesel_loco_2"],
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
@@ -272,7 +272,7 @@ VEHICLES = [
     {
         "name": "pak256_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco"],
+        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2"],
         "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
         "cost": 2969000, "runningcost": 35, "intro_year": 1930,
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
@@ -285,6 +285,19 @@ VEHICLES = [
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 0, "power": 1323, "speed": 70, "gear": 100, "weight": 102,
         "cost": 42400000, "runningcost": 284, "intro_year": 1930,
+    },
+    {
+        # 世代 2（#698）。手本は pak128 の Renfe_Series_316_(Player_Colors)（1955〜1975。docs/vehicles.md の「値の手本」）。
+        # gear は手本の dat に書かれていない（makeobj の既定が 100 なので、手本のとおり 100）。大きさ・length は今のディーゼル機関車と同じ（standards.md の 4 章）。
+        # 色は朱と淡い灰（今の青の箱形と分ける。見本の承認 2026-12-19）。
+        "name": "pak256_diesel_loco_2", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "ディーゼル機関車 2 形", "style": "loco",
+        "real_length_m": 13.2, "standards": "ディーゼル機関車",
+        "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 1195, "speed": 120, "gear": 100, "weight": 101,
+        "cost": 23802000, "runningcost": 129, "intro_year": 1960,
+        "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
+        "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#698）。このスクリプトは表だけ書く
     },
 ]
 
@@ -449,6 +462,7 @@ def yaml_lines(spec):
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
         f"intro_year: {spec['intro_year']}",
+        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
         f"cost: {spec['cost']}",
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",

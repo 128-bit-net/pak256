@@ -7,6 +7,7 @@ Pillow と PyYAML が要る（tools/requirements.txt）。
 辞書で検査が書けることは、作り物の辞書（郵便車・貨車・機関車。表には載せない）で確かめる（TestRailChecksOnSyntheticSpecs）。
 """
 import copy
+import json
 import os
 import sys
 import unittest
@@ -157,7 +158,7 @@ class TestRailVehicles(RailChecks):
         self.assertNotIn("constraint_prev", railcar)
         # 付随車は、気動車・付随車・機関車・郵便車の後ろにつながる（機関車でけん引する旅客の編成。#250。先頭にはならない）
         self.assertEqual(trailer.get("constraint_prev"),
-                         ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van"])
+                         ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2"])
         for spec in (railcar, trailer):
             self.assertNotIn("freight_image", spec)  # 旅客車は空の絵だけ
         # 音と煙の名前が、置き場に実在する
@@ -175,11 +176,11 @@ class TestRailVehicles(RailChecks):
         self.assertNotIn("constraint_prev", loco)  # 先頭になれる
         self.assertNotIn("freight_image", loco)
         wagons = ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon")
-        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons + ("pak256_steam_loco", "pak256_electric_loco")  # 蒸気・電気の機関車は表の終わり（#668・#669）
+        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons + ("pak256_steam_loco", "pak256_electric_loco", "pak256_diesel_loco_2")  # 蒸気・電気・世代 2 のディーゼル機関車は表の終わり（#668・#669・#698）
         mail = by_name["pak256_mail_van"]
         self.assertEqual(mail["freight"], "Post")
         self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van",
-                                                   "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco"])
+                                                   "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco", "pak256_diesel_loco_2"])
         self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
         for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
             spec = by_name[name]
@@ -206,7 +207,7 @@ class TestRailVehicles(RailChecks):
         coach = by_name["pak256_passenger_coach"]
         self.assertEqual((coach["freight"], coach["power"]), ("Passagiere", 0))
         self.assertEqual(coach["constraint_prev"],
-                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco"])
+                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2"])
         for key in ("engine_type", "sound", "smoke"):
             self.assertNotIn(key, coach, key)
         # 蒸気の煙が置き場に実在する
@@ -226,6 +227,34 @@ class TestRailVehicles(RailChecks):
         self.assertEqual(loco["intro_year"], 1930)
         self.assertEqual(loco["style"], "electric")
         self.assertIn("pak256_electric_loco", by_name["pak256_coal_wagon"]["constraint_prev"])
+
+    def test_diesel_loco_gen2(self):
+        # ディーゼル機関車の世代 2（#698）: 手本は Renfe_Series_316（120km/h・1195kW）。先頭になれる・煙と音は世代 1 と同じ・引退年なし。
+        # 今の機関車（世代 1）は後継の登場年 + 5〜10 年で引退する。速さは道の制限（pak256_rail の topspeed）を超えない
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        old, new = by_name["pak256_diesel_loco"], by_name["pak256_diesel_loco_2"]
+        self.assertEqual((new["freight"], new["payload"], new["engine_type"], new["sound"], new["smoke"]),
+                         ("None", 0, "diesel", old["sound"], old["smoke"]))
+        self.assertNotIn("constraint_prev", new)
+        self.assertNotIn("retire_year", new)
+        self.assertEqual((new["speed"], new["power"], new["gear"], new["weight"], new["intro_year"]), (120, 1195, 100, 101, 1960))
+        self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10)
+        self.assertEqual((old["real_length_m"], old["standards"]), (new["real_length_m"], new["standards"]))  # 大きさは世代 1 と同じ
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
+            topspeed = json.load(f)["dat"]["topspeed"]
+        self.assertLessEqual(new["speed"], topspeed)
+        # 連結: 世代 2 の機関車も、世代 1 と同じ車両を引く
+        for name, spec in by_name.items():
+            if "pak256_diesel_loco" in spec.get("constraint_prev", ()):
+                self.assertIn("pak256_diesel_loco_2", spec["constraint_prev"], name)
+
+    def test_a_diesel_loco_can_be_bought_in_every_year(self):
+        # 1930〜2040 年のどの年にも、買えるディーゼル機関車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）
+        locos = [s for s in self.mod.VEHICLES if s.get("engine_type") == "diesel" and s["power"] > 0 and s["payload"] == 0 and s["freight"] == "None"]
+        self.assertEqual({s["name"] for s in locos}, {"pak256_diesel_loco", "pak256_diesel_loco_2"})
+        for year in range(1930, 2041):
+            self.assertTrue([s["name"] for s in locos if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買えるディーゼル機関車が無い")
 
     def test_loaded_rows_differ_from_empty_and_from_each_other(self):
         # 積んだ絵が空の絵と同じ（荷が描かれていない）でも、検査が通ってしまわないように
