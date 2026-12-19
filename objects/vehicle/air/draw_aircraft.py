@@ -946,7 +946,44 @@ MD90 = dict(
 )
 
 
-PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, MD90)
+COMET = dict(
+    name="pak256_airliner_comet", dir="airliner_comet", stem="airliner_comet", cell=512,
+    engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_comment="# ジェット機の最初の世代（Comet 級・胴の真ん中が基準点。#732）。値は pak128 の De Havilland Comet の機能上の数値。runningcost だけ 580 → 421 に（登場年の L*（90 升）80%。docs/airport.md）。",
+    payload=56, speed=810, power=7200, weight=34, gear=70, cost=63855460, runningcost=421, intro_year=1952,
+    retire_year=1960,  # 登場年の L*（90 升）80% から、100% を超え始める年（docs/airport.md。#732）
+    real_length_m=28.35, real_span_m=35.0, real_height_m=8.7,
+    gen=dict(r=1.5, z0=1.5, tail=(108, 72, 150), wing_le0=9.5, sweep=0.4, root_chord=6.0, tip_chord=2.4, dihedral=0.07,
+             engines=[dict(kind="pod", s=3.6, rad=0.62, len=5.2, fwd=0.6), dict(kind="pod", s=5.4, rad=0.62, len=5.2, fwd=0.6)],
+             gear_s=3.2, main_gear=3.2, stab=dict(a=0.86, half=4.8, rc=3.2, tc=1.4, sweep=0.5), fin_a=0.83, fin_chord=3.4,
+             fin_sweep=2.4, stripe=(60, 40, 100), taper=0.72),
+)
+B727 = dict(
+    name="pak256_airliner_727", dir="airliner_727", stem="airliner_727", cell=512,
+    engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_comment="# 中型ジェット機（727-100 級・胴の真ん中が基準点。#732）。値は pak128 の Boeing 727-100 の機能上の数値。登場年を 1966 年に、runningcost だけ 1202 → 833 に（登場年の L*（90 升）80%。docs/airport.md）。",
+    payload=149, speed=861, power=8000, weight=44, gear=75, cost=76034130, runningcost=833, intro_year=1966,
+    retire_year=1971,  # 登場年の L*（90 升）80% から、100% を超え始める年（docs/airport.md。#732）
+    real_length_m=40.59, real_span_m=32.92, real_height_m=10.36,
+    gen=dict(r=1.88, z0=1.9, tail=(34, 140, 150), wing_le0=15.0, sweep=0.62, root_chord=7.8, tip_chord=2.4, dihedral=0.1,
+             engines=[dict(kind="rear", rad=0.85, a0=0.74, a1=0.88, dz=0.5), dict(kind="tail", rad=0.8, a0=0.82, a1=0.95, dz=0.1)],
+             gear_s=3.0, main_gear=4.4, stab=dict(a=0.88, half=5.8, rc=3.8, tc=1.5, sweep=0.7, t_tail=True), fin_a=0.8, fin_chord=5.4,
+             fin_sweep=3.6, stripe=(20, 90, 100), taper=0.7, tail_up=1.6),
+)
+DC10 = dict(
+    name="pak256_airliner_dc10", dir="airliner_dc10", stem="airliner_dc10", cell=512,
+    engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_comment="# 広胴の 3 発機（DC-10 級・胴の真ん中が基準点。#732）。値は pak128 の McDonnell Douglas DC-10 の機能上の数値。runningcost だけ 1614 → 1168 に（登場年の L*（90 升）80%。docs/airport.md）。",
+    payload=250, speed=908, power=20500, weight=109, gear=80, cost=146814200, runningcost=1168, intro_year=1971,
+    retire_year=1976,  # 登場年の L*（90 升）80% から、100% を超え始める年（docs/airport.md。#732）
+    real_length_m=55.5, real_span_m=47.34, real_height_m=17.7,
+    gen=dict(r=3.0, z0=2.2, tail=(126, 90, 56), wing_le0=19.0, sweep=0.66, root_chord=10.5, tip_chord=3.0, dihedral=0.1,
+             engines=[dict(kind="pod", s=10.5, rad=1.3, len=6.5, fwd=3.2), dict(kind="tail", rad=1.3, a0=0.79, a1=0.95, dz=1.0)],
+             gear_s=5.0, main_gear=5.0, stab=dict(a=0.88, half=8.2, rc=5.0, tc=2.0, sweep=0.6), fin_a=0.8, fin_chord=7.0,
+             fin_sweep=3.8, stripe=(100, 70, 40), taper=0.78, tail_up=1.8),
+)
+
+PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, COMET, B727, DC10, MD90)
 
 
 def main():

@@ -414,12 +414,15 @@ class PropAirlinerTest(unittest.TestCase):
 
 
 class AddedAirlinerTest(unittest.TestCase):
-    """世代を足した機（#732）: A300・A350・MD-90。表・絵・docs の表・大きさの一致を、機ごとに調べる。
+    """世代を足した機（#732）: A300・A350・MD-90・Comet・727・DC-10。表・絵・docs の表・大きさの一致を、機ごとに調べる。
     値は pak128 の同じ機の機能上の数値（runningcost は登場年の L*（90 升）80% に下げた物がある。docs/airport.md）。"""
 
     PLANES = {
         "pak256_airliner_a300": dict(payload=266, speed=913, power=13500, gear=75, weight=90, cost=115664600, runningcost=1060, intro_year=1975, retire_year=2004),
         "pak256_airliner_a350": dict(payload=420, speed=903, power=24650, gear=80, weight=118, cost=126493200, runningcost=1060, intro_year=2018),
+        "pak256_airliner_comet": dict(payload=56, speed=810, power=7200, gear=70, weight=34, cost=63855460, runningcost=421, intro_year=1952, retire_year=1960),
+        "pak256_airliner_727": dict(payload=149, speed=861, power=8000, gear=75, weight=44, cost=76034130, runningcost=833, intro_year=1966, retire_year=1971),
+        "pak256_airliner_dc10": dict(payload=250, speed=908, power=20500, gear=80, weight=109, cost=146814200, runningcost=1168, intro_year=1971, retire_year=1976),
         "pak256_airliner_md90": dict(payload=172, speed=811, power=8235, gear=80, weight=35, cost=38632150, runningcost=439, intro_year=1993, retire_year=2021),
     }
 
@@ -517,7 +520,7 @@ class StopLengthTest(unittest.TestCase):
     16 を超えると旅客を 1 人も積めない（中型プロペラ・中型ジェット・大型旅客機で、小型旅客機と同じ空港・同じ予定表では積まなかった）。"""
 
     def test_table_length_fits_one_tile(self):
-        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90"):
+        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10"):
             table = yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
             self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX, d)
 
@@ -534,7 +537,7 @@ class PassengerAirplaneEveryYearTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.planes = {d: yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
-                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90")}
+                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10")}
 
     def test_passenger_airplane_every_year(self):
         for year in range(1930, 2041):
