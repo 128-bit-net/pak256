@@ -2,7 +2,7 @@
 
 このフォルダの electric_loco_2.py（Blender の中で動くモデル）を tools/blender で 8 方向描かせ、512 のセルを dat の emptyimage の順
 （s,w,sw,se,n,e,ne,nw）に横に並べた 4096x512 を、このフォルダの 1 つ上（objects/vehicle/rail/electric_loco_2/）の
-`electric_loco_2.png` に書く（--out で書く場所を替えられる）。表（.yaml）はまだ無い（見本のあいだは絵だけ）。
+`electric_loco_2.png` に書く（--out で書く場所を替えられる）。表（.yaml）は draw_trains.py が書く。
 PNG は、ほかの線路の車両と同じ RGBA（透明は α 0、不透明は α 255）にする（tools/test_vehicle_rail.py は α で外接枠を見る）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:

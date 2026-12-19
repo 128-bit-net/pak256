@@ -15,7 +15,7 @@
 
 | 種類（`waytype`） | 数 | 車両（`pak256_` を省く） | 登場年 | 引退年 |
 |---|---|---|---|---|
-| 線路（`track`） | 7（#668・#669・#698・#699・#713・#714 の前。蒸気機関車・客車・電気機関車・`diesel_loco_2`・`passenger_coach_2`・`railcar_2`・`railcar_trailer_2`・`emu`・`emu_trailer` を足して今は 16） | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし（#698 で `diesel_loco` に 1968 年、#699 で `passenger_coach` に 1961 年、#713 で `railcar`・`railcar_trailer` に 1961 年） |
+| 線路（`track`） | 7（#668・#669・#698・#699・#713・#714 の前。蒸気機関車・客車・電気機関車・`diesel_loco_2`・`passenger_coach_2`・`railcar_2`・`railcar_trailer_2`・`emu`・`emu_trailer`・`electric_loco_2` を足して今は 17） | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし（#698 で `diesel_loco` に 1968 年、#699 で `passenger_coach` に 1961 年、#713 で `railcar`・`railcar_trailer` に 1961 年、#734 で `electric_loco` に 1964 年） |
 | 道路（`road`） | 6（#676 の前。今は `city_bus`・`post_truck` を足して 8） | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし（#676 で `bus` に 1966 年 → #721 で 1963 年、#677 で `mail_truck` に 1965 年） |
 | 路面電車（`tram_track`） | 1（#679 の前。今は `city_tram` を足して 2） | `tram` | 1930 | なし（#679 で `tram` に 1963 年） |
 | 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
@@ -205,6 +205,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `passenger_coach` | 線路の順 4 ①（`passenger_coach_2`、1951。済） | 順 4 ① の登場 + 10 年 = 1961 年（#699） |
 | `railcar`・`railcar_trailer`・`mail_van` | 線路の順 4 ②③（旅客車の世代 2 の気動車・電車。#713・#714） | 後継の登場 + 5〜10 年 |
 | `diesel_loco` | 線路の順 3 | 同上 |
+| `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`mixed_wagon`（線路） | 線路の順 5 | 同上 |
 | `bus`・`sample_bus`・`mail_truck` | 道路の順 1・2 | 同上 |
 | `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3 | 同上 |
