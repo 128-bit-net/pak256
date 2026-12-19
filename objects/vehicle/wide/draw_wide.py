@@ -67,7 +67,7 @@ VEHICLES = [
         "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 65, "power": 226, "speed": 60, "gear": 110, "weight": 29,
-        "cost": 5585000, "runningcost": 208, "intro_year": 1930,
+        "cost": 5585000, "runningcost": 125, "intro_year": 1930,
         "body": (214, 196, 150), "band": (150, 52, 72), "cab": True,
     },
     {

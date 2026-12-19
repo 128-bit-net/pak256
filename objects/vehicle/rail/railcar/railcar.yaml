@@ -17,7 +17,7 @@ gear: 110
 intro_year: 1930
 retire_year: 1961
 cost: 4468000
-runningcost: 166
+runningcost: 100
 weight: 23
 length: 12
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）

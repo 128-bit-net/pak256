@@ -152,6 +152,7 @@ class TestRailVehicles(RailChecks):
         # 辞書と一緒に消しても落ちるように、今の 2 両は決めておく（船の検査と同じ。docs/vehicles.md の「線路の車両」）
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         railcar, trailer = by_name["pak256_railcar"], by_name["pak256_railcar_trailer"]
+        self.assertEqual(railcar["runningcost"], 100)  # 手本の 166 の 0.6 倍（収支のレンジ。#722）
         for key, value in (("engine_type", "diesel"), ("sound", "pak256_railcar.wav"), ("smoke", "pak256_smoke_diesel")):
             self.assertEqual(railcar.get(key), value, key)
             self.assertNotIn(key, trailer, key)

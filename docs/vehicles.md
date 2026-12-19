@@ -25,7 +25,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 値の手本
 
-値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。**写した値の採算は、収支のレンジ（損益分岐の乗車率 `L*` の帯と、現役の間の上限）に入るかを確かめる**（[balance.md](balance.md) の 5 章、サイトの [値の釣り合い](https://128-bit-net.github.io/pak256/spec/balance)。#709）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は、中型ジェット旅客機の速さ（972 → 880km/h。下の表）と、旅客船 3 種の `runningcost`（収支のレンジに入れるため。#720。下の「船」）だけ。登場年は pak256 の開始年の 1930 で、引退年は書かない（後継を足した船の旅客船 `ferry`・`large_ferry`〔#667。下の「船」〕、バス・郵便トラック〔#676・#677〕、旅客機 `airliner`〔1957 年。#697。#678 では 1965 年だった〕・`airliner_prop`〔1965 年〕。[airport.md](airport.md)〕だけ書いた）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
+値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。**写した値の採算は、収支のレンジ（損益分岐の乗車率 `L*` の帯と、現役の間の上限）に入るかを確かめる**（[balance.md](balance.md) の 5 章、サイトの [値の釣り合い](https://128-bit-net.github.io/pak256/spec/balance)。#709）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は、中型ジェット旅客機の速さ（972 → 880km/h。下の表）と、旅客船 3 種・気動車 2 種（気動車・広軌の気動車）の `runningcost`（収支のレンジに入れるため。旅客船は #720、下の「船」。気動車は #722 で 0.6 倍: 166→100、208→125。[記録](records/2026-12-19_railcar-single-range.md)）だけ。登場年は pak256 の開始年の 1930 で、引退年は書かない（後継を足した船の旅客船 `ferry`・`large_ferry`〔#667。下の「船」〕、バス・郵便トラック〔#676・#677〕、旅客機 `airliner`〔1957 年。#697。#678 では 1965 年だった〕・`airliner_prop`〔1965 年〕。[airport.md](airport.md)〕だけ書いた）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
 
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
@@ -114,7 +114,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `pak256_railcar` | 気動車 / Railcar | `Passagiere` | 20m・2.8m・3.6m | 12 | 52 | 60 | 181 | 110 | 23 | 4468000 | 166 | 1930 |
+| `pak256_railcar` | 気動車 / Railcar | `Passagiere` | 20m・2.8m・3.6m | 12 | 52 | 60 | 181 | 110 | 23 | 4468000 | 100 | 1930 |
 | `pak256_railcar_trailer` | 気動車の付随車 / Railcar Trailer | `Passagiere` | 20m・2.8m・3.6m | 12 | 70 | 82 | 0 | 100 | 23 | 2582000 | 43 | 1930 |
 | `pak256_diesel_loco` | ディーゼル機関車 / Diesel Locomotive | `None` | 13.2m（仮）・2.2m・3.5m | 8 | 0 | 90 | 1000 | 100 | 89 | 26248000 | 176 | 1930 |
 | `pak256_mail_van` | 郵便車 / Mail Van | `Post` | 13.2m（仮）・2.4m・3.4m | 8 | 65 | 112 | 0 | 100 | 26 | 5294000 | 64 | 1930 |
@@ -235,7 +235,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_wide_diesel_loco` | 広軌のディーゼル機関車 / Broad Gauge Diesel Locomotive | `None` | 16.5m・2.78m・4.2m | 10 | 0 | 90 | 1250 | 100 | 110 | 32810000 | 220 | 1930 |
-| `pak256_wide_railcar` | 広軌の気動車 / Broad Gauge Railcar | `Passagiere` | 24.75m・2.78m・4.4m | 15 | 65 | 60 | 226 | 110 | 29 | 5585000 | 208 | 1930 |
+| `pak256_wide_railcar` | 広軌の気動車 / Broad Gauge Railcar | `Passagiere` | 24.75m・2.78m・4.4m | 15 | 65 | 60 | 226 | 110 | 29 | 5585000 | 125 | 1930 |
 | `pak256_wide_mixed_wagon` | 広軌の混載貨車 / Broad Gauge Mixed Goods Wagon | `Moebel` | 16.5m・2.78m・2.9m（柱の上） | 10 | 25 | 90 | 0 | 100 | 20 | 1249000 | 19 | 1930 |
 
 - **値の手本は無い**（pak128 に広軌の車両が見つからない。pak128 の dat に `maglev_track` の車両が無いことを確かめた）。標準軌の自前の車両（気動車・ディーゼル機関車・混載用の貨車）を、長さ比 1.25 で拡大した物にした（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。
