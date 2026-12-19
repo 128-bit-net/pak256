@@ -198,91 +198,6 @@ def draw_townhall(cv):
     hip_roof(cv, tu0 - 0.01, tu1 + 0.01, tv0 - 0.01, tv1 + 0.01, H + 6.2, 2.0, (64, 78, 88))
 
 
-def draw_apartment(cv):
-    """集合住宅（level 3）。5 階建て（階高 3m）、幅 22m・奥行き 12m、平らな屋根。"""
-    u0, u1, v0, v1 = footprint(22, 12, 0.5, 0.5)
-    wall = (210, 206, 196)
-    floor_h = 3.0
-    flat_box(cv, u0, u1, v0, v1, 0, 15.0, wall, (128, 126, 120))
-    flat_box(cv, u0, u1, v0, v1, 15.0, 15.6, (180, 176, 166), (128, 126, 120))  # 屋上の縁
-    windows(cv, "sw", v1, u0, u1, 0, 5, floor_h, wall, GLASS, door=(0.5, 1.8, 2.3, (86, 90, 98)))
-    windows(cv, "se", u1, v0, v1, 0, 5, floor_h, wall, GLASS)
-
-
-def awning(cv, u0, u1, v, z, depth_m, rgb_a, rgb_b, stripes=6):
-    """左下の面（v = 一定）に張り出す縞の庇。高さ z（m）、張り出し depth_m。"""
-    step = (u1 - u0) / stripes
-    d = m2t(depth_m)
-    for i in range(stripes):
-        a, b = u0 + step * i, u0 + step * (i + 1)
-        c = rgb_a if i % 2 == 0 else rgb_b
-        cv.poly([P(a, v, z), P(b, v, z), P(b, v + d, z - 0.6), P(a, v + d, z - 0.6)], shade(c, LIT_SW))
-
-
-def sign_band(cv, face, fixed, a0, a1, z0, z1, rgb):
-    """壁の看板の帯。"""
-    if face == "sw":
-        face_sw(cv, a0, a1, fixed, z0, z1, rgb)
-    else:
-        face_se(cv, fixed, a0, a1, z0, z1, rgb)
-
-
-def draw_shop(cv):
-    """商店（com, level 1）。2 階建て、幅 11m・奥行き 8m、平らな屋根。1 階は大きな窓と縞の庇。"""
-    u0, u1, v0, v1 = footprint(11, 8, 0.5, 0.5)
-    wall = (226, 208, 176)
-    H = 7.0
-    flat_box(cv, u0, u1, v0, v1, 0, H, wall, (132, 126, 118))
-    flat_box(cv, u0, u1, v0, v1, H, H + 0.5, (190, 176, 150), (132, 126, 118))
-    # 1 階: 店先の大きな窓（左下の面）、庇、2 階の窓
-    face_sw(cv, u0 + 0.03, u1 - 0.03, v1, 0.5, 2.6, GLASS)
-    face_sw(cv, u0 + 0.12, u0 + 0.19, v1, 0, 2.2, (92, 62, 44))  # 戸
-    windows(cv, "sw", v1, u0, u1, 3.4, 1, 3.2, wall, GLASS)
-    windows(cv, "se", u1, v0, v1, 0.4, 2, 3.2, wall, GLASS)
-    awning(cv, u0 + 0.02, u1 - 0.02, v1, 3.0, 1.8, (196, 64, 52), (236, 228, 214))
-
-
-def draw_store(cv):
-    """量販店・雑居ビル（com, level 2）。4 階建て、幅 20m・奥行き 12m、平らな屋根。看板の帯が目立つ。"""
-    u0, u1, v0, v1 = footprint(20, 12, 0.5, 0.5)
-    wall = (188, 120, 98)
-    floor_h = 3.4
-    H = 13.6
-    flat_box(cv, u0, u1, v0, v1, 0, H, wall, (120, 118, 112))
-    flat_box(cv, u0, u1, v0, v1, H, H + 0.7, (170, 108, 88), (120, 118, 112))
-    face_sw(cv, u0 + 0.02, u1 - 0.02, v1, 0.4, 3.0, GLASS)
-    face_sw(cv, 0.5 - 0.03, 0.5 + 0.03, v1, 0, 2.4, (70, 70, 76))
-    sign_band(cv, "sw", v1, u0 + 0.05, u1 - 0.05, 3.1, 4.5, (232, 196, 60))
-    # 上の 3 段は右下の面の 2〜4 段目と同じ高さ（1 階の分を足した床）。看板の帯の上端を床にすると最上段が壁を超える
-    windows(cv, "sw", v1, u0, u1, 0.4 + floor_h, 3, floor_h, wall, GLASS)
-    windows(cv, "se", u1, v0, v1, 0.4, 4, floor_h, wall, GLASS)
-    # 屋上の看板塔（左奥）
-    su0, su1, sv0, sv1 = footprint(6, 1.2, 0.35, 0.62)
-    flat_box(cv, su0, su1, sv0, sv1, H + 0.7, H + 3.2, (232, 196, 60), (200, 170, 50))
-
-
-def draw_factory(cv):
-    """工場（ind, level 3）。幅 22m・奥行き 16m、高さ 9m、のこぎり屋根。煉瓦の煙突は 19m。"""
-    u0, u1, v0, v1 = footprint(22, 16, 0.5, 0.5)
-    wall = (176, 108, 86)
-    H = 9.0
-    flat_box(cv, u0, u1, v0, v1, 0, H, wall, (120, 118, 112))
-    # のこぎり屋根: 4 つの棟を並べる（棟は v の向き）
-    n = 4
-    step = (u1 - u0) / n
-    for i in range(n):
-        a, b = u0 + step * i, u0 + step * (i + 1)
-        # 緩い斜面（左上へ上がる）と、垂直の明かり取りの面（右下を向く）
-        cv.poly([P(a, v0, H), P(b, v0, H + 2.0), P(b, v1, H + 2.0), P(a, v1, H)], shade(R((110, 112, 116)), 0.9))
-        face_se(cv, b, v0, v1, H, H + 2.0, (150, 190, 205))
-    face_sw(cv, u0 + 0.06, u0 + 0.20, v1, 0, 4.4, (84, 90, 100))  # 搬入口
-    windows(cv, "sw", v1, u0 + 0.24, u1, 0, 1, 4.5, wall, GLASS_DARK)
-    windows(cv, "se", u1, v0, v1, 0.6, 1, 4.5, wall, GLASS_DARK)
-    # 煙突（奥の角寄り、1.8m 角で 19m）
-    cu0, cu1, cv0, cv1 = footprint(1.8, 1.8, 0.3, 0.32)
-    flat_box(cv, cu0, cu1, cv0, cv1, H, 19.0, (150, 82, 64), (70, 66, 64))
-
-
 # 物ごとの決め事: 描く関数、dat に書くもの
 #   type: tow（役場）・res（住宅）・com（商業）・ind（工業）
 BUILDINGS = {
@@ -307,17 +222,17 @@ BUILDINGS = {
         note="長屋・テラスハウス。3 階建て、棟高 11m",
     ),
     "apartment": dict(
-        name="pak256_apartment", draw=draw_apartment,
+        name="pak256_apartment", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "res", "level": 3, "chance": 100},
         note="集合住宅。5 階建て 15m",
     ),
     "shop": dict(
-        name="pak256_shop", draw=draw_shop,
+        name="pak256_shop", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "com", "level": 1, "chance": 100},
         note="商店。2 階建て 7.5m、縞の庇",
     ),
     "store": dict(
-        name="pak256_store", draw=draw_store,
+        name="pak256_store", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "com", "level": 2, "chance": 100},
         note="量販店・雑居ビル。4 階建て 14.3m、看板の帯",
     ),
@@ -337,7 +252,7 @@ BUILDINGS = {
         note="倉庫。高さ 8m、棟高 9.8m、巻き上げ戸",
     ),
     "factory": dict(
-        name="pak256_factory", draw=draw_factory,
+        name="pak256_factory", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "ind", "level": 3, "chance": 100},
         note="工場。高さ 9m、のこぎり屋根、煙突 19m",
     ),

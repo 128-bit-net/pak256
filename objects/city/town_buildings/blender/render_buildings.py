@@ -20,7 +20,8 @@ import post  # noqa: E402
 import render  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
-KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse")
+KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse",
+        "factory", "apartment", "shop", "store")
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
 
 
