@@ -6,6 +6,10 @@
 if (!("HEAD" in getroottable())) HEAD <- "pak256_railcar";
 if (!("COACH" in getroottable())) COACH <- "pak256_railcar_trailer";
 if (!("COACHES" in getroottable())) COACHES <- TRAILER;
+// 広軌の確かめ（balance_run.py の wide の場面。#726）は WT（wt_maglev）・STATION・DEPOT を替える。
+if (!("WT" in getroottable())) WT <- wt_rail;
+if (!("STATION" in getroottable())) STATION <- "pak256_train_station";
+if (!("DEPOT" in getroottable())) DEPOT <- "pak256_rail_depot";
 if (!("CATENARY" in getroottable())) CATENARY <- 0;  // 1 なら線路と車庫に pak256_rail_catenary を張る（電気機関車の確かめ。#669）
 local pl = player_x(0);
 local s = "";
@@ -23,15 +27,15 @@ if (CITIES == 1) {
 local A = OX + 6, B = OX + L - 8;
 foreach (x0 in [A, B]) {
   for (local i = 0; i < 3; i++) {
-    local e = command_x(tool_build_station).work(pl, coord3d(x0 + i, OY, 0), "pak256_train_station");
+    local e = command_x(tool_build_station).work(pl, coord3d(x0 + i, OY, 0), STATION);
     if (e != null) return s + "station " + (x0 + i) + ": " + e;
   }
 }
 // 車庫: 中ほどの南の脇
 local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) {
-  if (d.get_waytype() != wt_rail) continue;
-  if (d.get_name() == "pak256_rail_depot") { depot_desc = d; break; }
+  if (d.get_waytype() != WT) continue;
+  if (d.get_name() == DEPOT) { depot_desc = d; break; }
 }
 if (depot_desc == null) return s + "no rail depot";
 local dx = OX + L / 2;
@@ -40,7 +44,7 @@ local e = command_x.build_depot(pl, coord3d(dx, OY + 1, 0), depot_desc);
 if (e != null) return s + "depot: " + e;
 if (CATENARY == 1) r("cat_depot", cat(dx, OY + 1, dx, OY));
 local depot = depot_x(dx, OY + 1, 0);
-local pick = function(name) { foreach (v in vehicle_desc_x.get_available_vehicles(wt_rail)) if (v.get_name() == name) return v; return null; };
+local pick = function(name) { foreach (v in vehicle_desc_x.get_available_vehicles(WT)) if (v.get_name() == name) return v; return null; };
 local car = pick(HEAD), tr = pick(COACH);
 if (car == null || tr == null) return s + "no vehicles";
 for (local n = 0; n < CARS; n++) {
@@ -48,7 +52,7 @@ for (local n = 0; n < CARS; n++) {
   local list = depot.get_convoy_list();
   local cnv = list[list.len() - 1];
   for (local k = 0; k < COACHES; k++) depot.append_vehicle(pl, cnv, tr);
-  cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(coord3d(A + 1, OY, 0), 0, 0), schedule_entry_x(coord3d(B + 1, OY, 0), 0, 0)]));
+  cnv.change_schedule(pl, schedule_x(WT, [schedule_entry_x(coord3d(A + 1, OY, 0), 0, 0), schedule_entry_x(coord3d(B + 1, OY, 0), 0, 0)]));
   depot.start_convoy(pl, cnv);
   s += "[convoy]\n";
 }

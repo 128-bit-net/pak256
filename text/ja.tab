@@ -447,6 +447,22 @@ pak256_airliner_jet
 中型ジェット旅客機
 pak256_airliner_prop
 中型プロペラ旅客機
+pak256_airliner_a300
+中型広胴ジェット旅客機
+pak256_airliner_a350
+大型広胴ジェット旅客機
+pak256_airliner_dc3
+初期双発旅客機
+pak256_airliner_constellation
+大型四発旅客機
+pak256_airliner_comet
+初期ジェット旅客機
+pak256_airliner_727
+中型三発ジェット旅客機
+pak256_airliner_dc10
+広胴三発ジェット旅客機
+pak256_airliner_md90
+中型後部エンジンジェット旅客機
 pak256_monorail
 モノレール
 pak256_narrow_diesel_loco
@@ -525,6 +541,12 @@ pak256_wide_diesel_loco
 広軌のディーゼル機関車
 pak256_wide_railcar
 広軌の気動車
+pak256_wide_diesel_loco_2
+広軌のディーゼル機関車 2 形
+pak256_wide_railcar_2
+広軌の気動車 2 形
+pak256_wide_passenger_coach
+広軌の客車
 pak256_wide_mixed_wagon
 広軌の混載貨車
 Passagiere

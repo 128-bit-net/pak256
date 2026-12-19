@@ -155,6 +155,26 @@ class ShipSceneTest(unittest.TestCase):
         self.assertIn('pick("pak256_cargo_ship")', liner)  # 貨物船は替えない
 
 
+class WideSceneTest(unittest.TestCase):
+    """広軌の旅客車の単車の場面（#726）: 旅客の場面で、--head が wide の結果だけを分ける。"""
+
+    def args(self, scene, head):
+        return types.SimpleNamespace(save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT,
+                                     scene=scene, plane="pak256_airliner", head=head, coach=None)
+
+    def test_wide_is_a_passenger_scene(self):
+        self.assertIn("wide", balance_run.SCENES)
+        self.assertIn("wide", balance_run.PASSENGER_SCENES)
+        self.assertTrue(callable(balance_run.wide))
+
+    def test_head_is_part_of_the_wide_options(self):
+        a = balance_run.run_options(self.args("wide", "pak256_wide_railcar_2"))
+        b = balance_run.run_options(self.args("wide", "pak256_wide_railcar"))
+        self.assertNotEqual(a, b)
+        self.assertEqual(a["head"], "pak256_wide_railcar_2")
+        self.assertNotIn("head", balance_run.run_options(self.args("wide", None)))  # 省くと入れない（既定の車両）
+
+
 class CoachSceneTest(unittest.TestCase):
     """客車の場面（#699）: 編成は coach の結果だけを分け、ほかの場面の済みの結果は変えない。"""
 
@@ -180,6 +200,49 @@ class CoachSceneTest(unittest.TestCase):
         self.assertNotEqual(plain, wired)
         base.scene = "rail"
         self.assertNotIn("catenary", balance_run.run_options(base))
+
+    def test_wide_is_part_of_the_coach_options_only_when_set(self):
+        # 0（既定）は入れない（済みの結果の --skip-done が変わらない）。1 なら分ける（#733。広軌の機関車 + 客車）
+        base = self.args("coach", "a,b")
+        plain = balance_run.run_options(base)
+        self.assertNotIn("wide", plain)
+        base.wide = 1
+        wide = balance_run.run_options(base)
+        self.assertEqual(wide["wide"], 1)
+        self.assertNotEqual(plain, wide)
+        base.scene = "rail"
+        self.assertNotIn("wide", balance_run.run_options(base))
+
+    def test_coach_code_is_standard_gauge_unless_wide(self):
+        # 生成する Squirrel: 既定は標準軌（wt_rail・pak256_rail のまま）。--wide 1 は広軌の線路・駅・車庫と WT（wt_maglev）。置換が黙って外れたら落ちる（#733）
+        class FakeGame:
+            def __init__(self):
+                self.code = ""
+
+            def sq(self, code, **kw):
+                self.code = code
+                return "ok"
+
+        saved = dict(balance_run.COACH_CONSIST)
+        try:
+            for wide in (0, 1):
+                balance_run.COACH_CONSIST.update(names="a,b", catenary=0, wide=wide)
+                g = FakeGame()
+                balance_run.coach(g, {})
+                if wide:
+                    self.assertIn('WAY <- "pak256_wide_rail"', g.code)
+                    self.assertNotIn('WAY <- "pak256_rail"', g.code)
+                    self.assertIn("WT <- wt_maglev", g.code)
+                    self.assertIn("get_available_vehicles(WT)", g.code)
+                    self.assertIn("schedule_x(WT,", g.code)
+                    self.assertNotIn("schedule_x(wt_rail", g.code)
+                else:
+                    self.assertIn('WAY <- "pak256_rail"', g.code)
+                    self.assertNotIn("pak256_wide", g.code)
+                    self.assertIn("schedule_x(wt_rail,", g.code)
+        finally:
+            balance_run.COACH_CONSIST.clear()
+            balance_run.COACH_CONSIST.update(saved)
 
     def test_coach_is_a_passenger_scene(self):
         self.assertIn("coach", balance_run.SCENES)

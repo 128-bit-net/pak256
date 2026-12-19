@@ -40,7 +40,7 @@ ci.env                CI の道具の版（makeobj など）
 | `objects/station/` | 道路の停留所（`road_stops/`）・線路の駅（`rail_stops/`）・路面電車の停留所（`tram_stops/`。#153）・港（`ports/`。#154）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
 | `objects/vehicle/narrow/` | 狭軌の車両（小型ディーゼル機関車・気動車・混載貨車。[vehicles.md](vehicles.md)） | #637 |
-| `objects/vehicle/wide/` | 広軌の車両（ディーゼル機関車・気動車・混載貨車。[vehicles.md](vehicles.md)） | #658 |
+| `objects/vehicle/wide/` | 広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
 | `objects/station/narrow_stops/` | 狭軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #635 |
 | `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
 | `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`）。[signals.md](signals.md) | #73・#482・#500 |

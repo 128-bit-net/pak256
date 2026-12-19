@@ -15,6 +15,7 @@ power: 226
 speed: 60
 gear: 110
 intro_year: 1930
+retire_year: 1961
 cost: 5585000
 runningcost: 125
 weight: 29

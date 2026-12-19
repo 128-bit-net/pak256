@@ -329,6 +329,22 @@ pak256_airliner_jet
 Mid-size Jet Airliner
 pak256_airliner_prop
 Mid-size Propeller Airliner
+pak256_airliner_a300
+Mid-size Widebody Jet Airliner
+pak256_airliner_a350
+Large Widebody Jet Airliner
+pak256_airliner_dc3
+Early Twin-engine Airliner
+pak256_airliner_constellation
+Large Four-engine Propeller Airliner
+pak256_airliner_comet
+Early Jet Airliner
+pak256_airliner_727
+Mid-size Tri-jet Airliner
+pak256_airliner_dc10
+Widebody Tri-jet Airliner
+pak256_airliner_md90
+Mid-size Rear-engine Jet Airliner
 pak256_monorail
 Monorail
 pak256_narrow_diesel_loco
@@ -407,6 +423,12 @@ pak256_wide_diesel_loco
 Broad Gauge Diesel Locomotive
 pak256_wide_railcar
 Broad Gauge Railcar
+pak256_wide_diesel_loco_2
+Broad Gauge Diesel Locomotive 2
+pak256_wide_railcar_2
+Broad Gauge Railcar 2
+pak256_wide_passenger_coach
+Broad Gauge Passenger Coach
 pak256_wide_mixed_wagon
 Broad Gauge Mixed Goods Wagon
 Passagiere

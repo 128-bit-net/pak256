@@ -1,4 +1,4 @@
-"""広軌の車両（ディーゼル機関車・気動車・混載貨車）の絵と表を書き出す（docs/vehicles.md の「広軌の車両」・#658）。MIT License。
+"""広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形・客車）の絵と表を書き出す（docs/vehicles.md の「広軌の車両」・#658）。MIT License。
 絵は仮（箱を組んだ物）で、見た目は後から描き直す。
 
 - 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
@@ -58,7 +58,7 @@ VEHICLES = [
         "glass_z": (2.4, 3.8), "vent_z": (2.1, 3.3),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1250, "speed": 90, "gear": 100, "weight": 110,
-        "cost": 32810000, "runningcost": 220, "intro_year": 1930,
+        "cost": 32810000, "runningcost": 220, "intro_year": 1930, "retire_year": 1968,  # 引退年 = 後継（diesel_loco_2）の登場年 1960 + 8（#726。標準軌と同じ）
         "body": (92, 64, 112), "band": (44, 44, 52), "cab": True,
     },
     {
@@ -67,7 +67,7 @@ VEHICLES = [
         "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 65, "power": 226, "speed": 60, "gear": 110, "weight": 29,
-        "cost": 5585000, "runningcost": 125, "intro_year": 1930,
+        "cost": 5585000, "runningcost": 125, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#726。標準軌と同じ）
         "body": (214, 196, 150), "band": (150, 52, 72), "cab": True,
     },
     {
@@ -76,6 +76,43 @@ VEHICLES = [
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
         "payload": 25, "power": 0, "speed": 90, "gear": 100, "weight": 20,
         "cost": 1249000, "runningcost": 19, "intro_year": 1930,
+    },
+    # 世代 2（#726）。標準軌の 2 形（pak256_diesel_loco_2・pak256_railcar_2。手本は pak128 の Renfe_Series_316・Evil_P-100）を、世代 1 と同じ決まりで
+    # 長さ比 1.25 に拡げた物（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。色は標準軌の 2 形と同じ朱と淡い灰（見本の承認 2026-12-19。
+    # 見分けは大きさ）。大きさ・length は今の広軌の機関車・気動車と同じ。絵は Blender（<名前>/blender/）。
+    # 気動車 2 形の runningcost は、標準軌の 2 形の 263 × 1.25 = 329 の 0.5 倍（損益分岐の乗車率を現役の初めに 41% にする。docs/records/2026-12-19_wide-gen2.md）。
+    # 引退年は広軌の客車（#733）の PR で 1985 年に入れた（下の気動車 2 形）。
+    {
+        "name": "pak256_wide_diesel_loco_2", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "広軌のディーゼル機関車 2 形", "style": "loco",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
+        "glass_z": (2.4, 3.8), "vent_z": (2.1, 3.3),
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 1494, "speed": 120, "gear": 100, "weight": 126,
+        "cost": 29752000, "runningcost": 161, "intro_year": 1960,
+        "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
+        "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#726）。このスクリプトは表だけ書く
+    },
+    {
+        "name": "pak256_wide_railcar_2", "dir": "railcar_2", "stem": "railcar_2", "title": "広軌の気動車 2 形",
+        "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
+        "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
+        "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 70, "power": 500, "speed": 100, "gear": 116, "weight": 50,
+        "cost": 14372000, "runningcost": 165, "intro_year": 1953, "retire_year": 1985,  # 引退年 = 現役の間の最大 L* が 95%（1988 年に 100% 超の前）。広軌の客車（#733）の後も機関車 2 形 + 客車で客を運べる
+        "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
+        "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#726）。このスクリプトは表だけ書く
+    },
+    # 世代 2 の客車（#733）。標準軌の客車 2 形（pak256_passenger_coach_2。手本は pak128 の Passagierwagen）を長さ比 1.25 に拡げた物（積載・重さ・費用・運行費は長さ比、速さは標準軌と同じ）。
+    # 世代 1 の客車は足さない（1930〜1950 年は気動車で客を運べる。ユーザーの決定、2026-12-19）。色は標準軌の客車 2 形と同じ淡い灰に朱の帯（見本の承認 2026-12-19）。
+    # 大きさ・length は広軌の気動車と同じ（24.75m・length 15）。広軌のディーゼル機関車（世代 1・2）の後ろだけにつながる（気動車は引かない。広軌に郵便車・電気機関車は無い）。引退年なし。
+    {
+        "name": "pak256_wide_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "広軌の客車", "style": "coach",
+        "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
+        "freight": "Passagiere", "constraint_prev": ["pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"],
+        "payload": 125, "power": 0, "speed": 140, "gear": 100, "weight": 43,
+        "cost": 9328000, "runningcost": 90, "intro_year": 1951,
+        "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
+        "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#733）。このスクリプトは表だけ書く
     },
 ]
 dt.couple_wagons(VEHICLES)
@@ -91,19 +128,25 @@ def yaml_lines(spec):
     """標準軌の表（draw_trains.yaml_lines）の waytype と、車両の種類についての注釈だけを広軌に替える。"""
     text = dt.yaml_lines(spec)
     lines = text.split("\n")
-    lines[0] = f"# {spec['title']}（絵は仮）。この表と PNG は draw_wide.py が書き出す。直すときはスクリプトを直して流し直す。"
+    if spec.get("blender"):
+        lines[0] = f"# {spec['title']}。この表は draw_wide.py が、PNG は {spec['dir']}/blender/render_{spec['stem']}.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。"
+    else:
+        lines[0] = f"# {spec['title']}（絵は仮）。この表と PNG は draw_wide.py が書き出す。直すときはスクリプトを直して流し直す。"
     lines[2] = "# 広軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。"
     assert "waytype: track" in lines
     lines[lines.index("waytype: track")] = f"waytype: {WAYTYPE}"
     return "\n".join(lines)
 
 
-def write_vehicle(spec, out, marker=False):
+def write_vehicle(spec, out, marker=False, trial=False):
+    """表と PNG を書く。Blender で描く物（blender: True）は、表だけ書く（PNG は Blender の絵のまま。試し描きでは箱の絵も書く）。"""
     os.makedirs(out, exist_ok=True)
-    draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
+    if trial or not spec.get("blender"):
+        draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
     with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(yaml_lines(spec))
-    print("wrote", os.path.join(out, spec["stem"] + ".png"))
+    pillow = trial or not spec.get("blender")
+    print("wrote", os.path.join(out, spec["stem"] + (".png" if pillow else ".yaml（PNG は Blender）")))
 
 
 def main():
@@ -111,7 +154,7 @@ def main():
     vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
     for spec in vehicle_art.select(VEHICLES, args.only):
-        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker)
+        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker, trial=args.out is not None)
 
 
 if __name__ == "__main__":

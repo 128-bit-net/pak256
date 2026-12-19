@@ -1,0 +1,32 @@
+# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# プロペラの旅客機の世代（Constellation 級・胴の真ん中が基準点。#732）。値は pak128 の Lockheed Constellation の機能上の数値。登場年を 1942 年に、runningcost だけ 547 → 454 に（登場年の L*（90 升）80%。docs/airport.md）。
+obj: vehicle
+name: pak256_airliner_constellation
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 512
+freight: Passagiere
+payload: 62
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 9700
+speed: 547
+gear: 60
+intro_year: 1942
+retire_year: 1948
+cost: 27784230
+runningcost: 454
+weight: 36
+length: 16  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "airliner_constellation.0.0,-128,-128"
+  w: "airliner_constellation.0.1,-128,-128"
+  sw: "airliner_constellation.0.2,-128,-128"
+  se: "airliner_constellation.0.3,-128,-128"
+  n: "airliner_constellation.0.4,-128,-128"
+  e: "airliner_constellation.0.5,-128,-128"
+  ne: "airliner_constellation.0.6,-128,-128"
+  nw: "airliner_constellation.0.7,-128,-128"

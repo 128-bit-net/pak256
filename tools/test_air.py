@@ -269,7 +269,7 @@ class JetAirlinerTest(unittest.TestCase):
         self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
         self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (44.07, 39.9, 27))
         self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
-        self.assertNotIn("retire_year", self.table)
+        self.assertEqual(self.table["retire_year"], 1967)  # #732（後継は 1966 年の 727-100）
 
     def test_values_are_the_reference_except_speed(self):
         """値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（今の大型旅客機 905km/h より遅く。判断 516）。`runningcost` も 1945 → 1250（#731）。"""
@@ -349,7 +349,7 @@ class PropAirlinerTest(unittest.TestCase):
         self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
         self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (32.18, 35.81, 20))
         self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
-        self.assertEqual(self.table["retire_year"], 1965)
+        self.assertEqual(self.table["retire_year"], 1953)  # #732（#697 では 1965）
 
     def test_values_are_the_reference(self):
         """値は pak128 の Douglas DC-6 の機能上の数値のまま（速さも変えない）。`runningcost` だけ 700 → 560（#731）。小型（211）と中型ジェット（880）の間。"""
@@ -413,12 +413,116 @@ class PropAirlinerTest(unittest.TestCase):
                 self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
 
 
+class AddedAirlinerTest(unittest.TestCase):
+    """世代を足した機（#732）: A300・A350・MD-90・Comet・727・DC-10・DC-3・Constellation。表・絵・docs の表・大きさの一致を、機ごとに調べる。
+    値は pak128 の同じ機の機能上の数値（runningcost は登場年の L*（90 升）80% に下げた物がある。docs/airport.md）。"""
+
+    PLANES = {
+        "pak256_airliner_a300": dict(payload=266, speed=913, power=13500, gear=75, weight=90, cost=115664600, runningcost=1060, intro_year=1975, retire_year=2004),
+        "pak256_airliner_a350": dict(payload=420, speed=903, power=24650, gear=80, weight=118, cost=126493200, runningcost=1060, intro_year=2018),
+        "pak256_airliner_dc3": dict(payload=32, speed=274, power=1790, gear=55, weight=9, cost=3359493, runningcost=122, intro_year=1935, retire_year=1942),
+        "pak256_airliner_constellation": dict(payload=62, speed=547, power=9700, gear=60, weight=36, cost=27784230, runningcost=454, intro_year=1942, retire_year=1948),
+        "pak256_airliner_comet": dict(payload=56, speed=810, power=7200, gear=70, weight=34, cost=63855460, runningcost=421, intro_year=1952, retire_year=1960),
+        "pak256_airliner_727": dict(payload=149, speed=861, power=8000, gear=75, weight=44, cost=76034130, runningcost=833, intro_year=1966, retire_year=1971),
+        "pak256_airliner_dc10": dict(payload=250, speed=908, power=20500, gear=80, weight=109, cost=146814200, runningcost=1168, intro_year=1971, retire_year=1976),
+        "pak256_airliner_md90": dict(payload=172, speed=811, power=8235, gear=80, weight=35, cost=38632150, runningcost=439, intro_year=1993, retire_year=2021),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.specs = {s["name"]: s for s in aircraft.PRODUCTION if s["name"] in cls.PLANES}
+
+    def each(self):
+        out = []
+        for name, spec in self.specs.items():
+            d = spec["dir"]
+            text = read(OBJ, "vehicle", "air", d, spec["stem"] + ".yaml")
+            img = Image.open(os.path.join(OBJ, "vehicle", "air", d, spec["stem"] + ".png")).convert("RGBA")
+            out.append((name, spec, text, yaml.safe_load(text), img))
+        return out
+
+    def test_all_specs_are_produced(self):
+        self.assertEqual(set(self.specs), set(self.PLANES))
+
+    def test_table_and_values(self):
+        for name, spec, text, table, img in self.each():
+            self.assertEqual(text, aircraft.yaml_text(spec))
+            cell = spec["cell"]
+            self.assertEqual((table["name"], table["waytype"], table["cell_size"]), (name, "air", cell))
+            self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
+            off = (cell - 512) // -2 - 128  # 512 は -128、1024 は -384（基準点を胴の真ん中に）
+            self.assertTrue(all(v.endswith(f",{off},{off}") for v in table["emptyimage"].values()), name)
+            self.assertEqual(table["length"], aircraft.table_length(spec))
+            self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX)
+            want = self.PLANES[name]
+            self.assertEqual({k: table[k] for k in want}, want)
+            if "retire_year" not in want:
+                self.assertNotIn("retire_year", table)
+
+    def test_art_is_what_the_script_draws(self):
+        for name, spec, text, table, img in self.each():
+            self.assertEqual(img.tobytes(), aircraft.draw_sheet(spec).tobytes())
+
+    def test_listed_in_docs(self):
+        keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
+        for name, spec, text, table, img in self.each():
+            self.assertEqual(doc_rows()[name][2:11], [str(table[k]) for k in keys])
+
+    def test_screen_size(self):
+        """横向き（sw・ne）の胴の長さと、正面向き（se・nw）の翼の幅が、実物の大きさの ±8% に入る。"""
+        px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
+        for name, spec, text, table, img in self.each():
+            cell = spec["cell"]
+            length = aircraft.length_of(spec) * V.M_PER_UNIT * px_per_m
+            span = spec["real_span_m"] * px_per_m
+            for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
+                i = V.DIRECTIONS.index(direction)
+                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getbbox()
+                self.assertAlmostEqual(box[2] - box[0], want, delta=want * 0.08, msg=f"{name} {direction}")
+
+    def test_inside_the_cell_and_reference_is_mid_fuselage(self):
+        for name, spec, text, table, img in self.each():
+            cell = spec["cell"]
+            for direction in V.DIRECTIONS:
+                i = V.DIRECTIONS.index(direction)
+                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getbbox()
+                self.assertTrue(box[0] >= 8 and box[1] >= 8 and box[2] <= cell - 8 and box[3] <= cell - 8, f"{name} {direction}: {box}")
+                if direction in ("sw", "ne", "se", "nw"):
+                    self.assertAlmostEqual((box[0] + box[2]) / 2, cell / 2, delta=12, msg=f"{name} {direction}")
+
+    def test_tail_colour_is_not_shared(self):
+        """尾翼の色は機ごとに違う（今の機: 小型・大型の青・中型ジェットの赤・プロペラの緑。足した機はそれと重ならない）。"""
+        colours = {}
+        for s in aircraft.PRODUCTION:
+            g = s.get("gen", {})
+            c = s.get("tail", g.get("tail"))
+            if s is aircraft.JET:
+                c = aircraft.JET_TAIL
+            elif s is aircraft.PROP:
+                c = aircraft.PROP_TAIL
+            elif c is None:
+                c = aircraft.TAIL
+            colours[s["name"]] = c
+        names = list(colours)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                if {a, b} == {"pak256_airliner", "pak256_airliner_large"}:  # 小型・大型の青は #560 から同じ色
+                    continue
+                self.assertGreater(sum(abs(x - y) for x, y in zip(colours[a], colours[b])), 60, f"{a} と {b}")
+
+    def test_no_special_colors_and_binary_alpha(self):
+        for name, spec, text, table, img in self.each():
+            for r, g, b, a in img.get_flattened_data():
+                self.assertIn(a, (0, 255))
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+
+
 class StopLengthTest(unittest.TestCase):
     """飛行機の表の length は 16（1 升）以下（#697）。本体は停留所の長さに収まる車両だけを積み、飛行機の停留所は 1 升なので、
     16 を超えると旅客を 1 人も積めない（中型プロペラ・中型ジェット・大型旅客機で、小型旅客機と同じ空港・同じ予定表では積まなかった）。"""
 
     def test_table_length_fits_one_tile(self):
-        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large"):
+        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10", "airliner_dc3", "airliner_constellation"):
             table = yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
             self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX, d)
 
@@ -435,7 +539,7 @@ class PassengerAirplaneEveryYearTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.planes = {d: yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
-                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large")}
+                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10", "airliner_dc3", "airliner_constellation")}
 
     def test_passenger_airplane_every_year(self):
         for year in range(1930, 2041):
@@ -443,19 +547,32 @@ class PassengerAirplaneEveryYearTest(unittest.TestCase):
                 [p["name"] for p in self.planes.values() if p["intro_year"] <= year < p.get("retire_year", 3000)],
                 f"{year} 年に買える旅客の飛行機が無い")
 
-    def test_at_most_two_generations_at_a_time(self):
-        """決まり 3: 同じ年に 1 つの役に 3 世代以上を重ねない（小型・プロペラ機・ジェット。大型機は別の段）。"""
-        line = [self.planes[d] for d in ("airliner", "airliner_prop", "airliner_jet")]
-        for year in range(1930, 2041):
-            self.assertLessEqual(len([p for p in line if p["intro_year"] <= year < p.get("retire_year", 3000)]), 2, year)
+    NARROW = ("airliner", "airliner_dc3", "airliner_constellation", "airliner_prop", "airliner_comet", "airliner_jet", "airliner_727", "airliner_md90")
+    WIDE = ("airliner_dc10", "airliner_a300", "airliner_large", "airliner_a350")
 
-    def test_each_generation_retires_after_its_successor(self):
-        """引退年は後継の登場年 + 5〜10 年: 小型 → プロペラ機 → ジェット（#697。小型は #678 では後継をジェットとして 1965 年だった）。"""
-        small, prop, jet = (self.planes[d] for d in ("airliner", "airliner_prop", "airliner_jet"))
-        self.assertTrue(5 <= small["retire_year"] - prop["intro_year"] <= 10)
-        self.assertTrue(5 <= prop["retire_year"] - jet["intro_year"] <= 10)
-        self.assertEqual((small["retire_year"], prop["retire_year"]), (1957, 1965))
-        self.assertNotIn("retire_year", jet)
+    def alive(self, name, year):
+        p = self.planes[name]
+        return p["intro_year"] <= year < p.get("retire_year", 3000)
+
+    def test_at_most_two_generations_at_a_time(self):
+        """決まり 3: 同じ年に 1 つの役に 3 世代以上を重ねない。狭胴機の線と広胴機の線を別の役として数える（docs/vehicle-eras.md の 2.3。#732）。"""
+        for year in range(1930, 2041):
+            for line in (self.NARROW, self.WIDE):
+                self.assertLessEqual(len([d for d in line if self.alive(d, year)]), 2, year)
+
+    def test_every_plane_is_in_a_line(self):
+        self.assertEqual(sorted(self.NARROW + self.WIDE), sorted(self.planes))
+
+    def test_retire_years(self):
+        """引退年は L*（90 升）が 100% を超え始める年（docs/airport.md。#732）。引退する機には、その年かその前に登場する後継がある。
+        引退年が無いのは最後の世代（A350）だけ。今の 4 機の引退年は小型 1936・プロペラ 1953・ジェット 1967・大型 2021。"""
+        want = dict(airliner=1936, airliner_dc3=1942, airliner_constellation=1948, airliner_prop=1953, airliner_comet=1960,
+                    airliner_jet=1967, airliner_727=1971, airliner_dc10=1976, airliner_a300=2004, airliner_md90=2021, airliner_large=2021)
+        for d, year in want.items():
+            self.assertEqual(self.planes[d]["retire_year"], year, d)
+        self.assertEqual([d for d, p in self.planes.items() if "retire_year" not in p], ["airliner_a350"])
+        for d, year in want.items():  # 引退する年にも買える飛行機がある（後継が先に登場している）
+            self.assertTrue([e for e in self.planes if e != d and self.alive(e, year)], f"{d} の引退年 {year} に他の機が無い")
 
 
 class OnewaySignTest(unittest.TestCase):
