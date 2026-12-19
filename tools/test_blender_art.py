@@ -59,6 +59,19 @@ class DownsampleTest(unittest.TestCase):
         img, _ = post.downsample(im, 3)
         self.assertEqual([img.getpixel((0, y)) for y in range(3)], [CLEAR, CLEAR, (90, 90, 90)])
 
+    def test_rgba_keeps_transparent_as_zero(self):
+        # 車両の絵は RGBA（透明な所は (0, 0, 0, 0)。透明色は使わない）
+        im = Image.new("RGBA", (6, 6), (100, 150, 200, 255))
+        im.paste((0, 0, 0, 0), (3, 0, 6, 6))
+        img, opaque = post.downsample(im, 2, rgba=True)
+        self.assertEqual((img.mode, opaque), ("RGBA", 2))
+        self.assertEqual(img.getpixel((0, 0)), (100, 150, 200, 255))
+        self.assertEqual(img.getpixel((1, 0)), (0, 0, 0, 0))  # 6 画素を 2×2 に縮めた升（3 画素ずつ）の右は、半分が透明
+
+    def test_rgba_sheet_has_transparent_background(self):
+        a, _ = post.downsample(solid(4, 3, (9, 9, 9, 255)), 4, rgba=True)
+        self.assertEqual(post.sheet([a, a]).mode, "RGBA")
+
     def test_size_must_be_a_multiple(self):
         with self.assertRaises(ValueError):
             post.downsample(solid(8, 3, (1, 2, 3, 255)), 5)
@@ -109,6 +122,17 @@ class MaskTest(unittest.TestCase):
             self.assertEqual(img.getpixel((0, 0)), playercolor.PC1[5])
             self.assertEqual(img.getpixel((1, 3)), playercolor.PC1[5])
             self.assertEqual(img.getpixel((3, 0)), (120, 120, 120))
+
+    def test_masked_pixels_in_rgba(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Image.new("RGBA", (4, 4), (120, 120, 120, 255))
+            img.paste((0, 0, 0, 0), (0, 0, 1, 4))  # 透明な所は塗らない
+            post.apply_mask(img, self.mask_file(tmp, 3 + 1, 12), 3)
+            self.assertEqual(img.getpixel((0, 0)), (0, 0, 0, 0))
+            self.assertEqual(img.getpixel((1, 2)), playercolor.PC1[3] + (255,))
+            self.assertEqual(img.getpixel((3, 0)), (120, 120, 120, 255))
 
     def test_clear_pixels_are_not_painted(self):
         import tempfile
@@ -218,7 +242,9 @@ class BuildingTest(unittest.TestCase):
 
     def test_redraw_check_lists_the_blender_files(self):
         self.assertEqual(redraw_check.BLENDER_SCRIPTS, ("objects/city/town_buildings/blender/render_buildings.py",
+                                                        "objects/vehicle/road/bus/blender/render_bus.py",
                                                         "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py"))
+        self.assertIn("objects/vehicle/road/bus/blender/bus.py", redraw_check.LIBRARIES)
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
 
@@ -233,6 +259,46 @@ class BuildingTest(unittest.TestCase):
             for cell in (summer, winter):
                 hit = [p for p in cell.getdata() if (p[0] << 16 | p[1] << 8 | p[2]) in SPECIAL and p != CLEAR]
                 self.assertEqual(hit, [], f"{key}: 特別な色に当たる画素がある")
+
+
+BUS_DIR = os.path.join(ROOT, "objects", "vehicle", "road", "bus")
+
+
+class BusTest(unittest.TestCase):
+    """Blender で描くバス（#682）。モデルとコミットした絵の形（Blender は使わない）。"""
+
+    def test_model_has_the_eight_directions(self):
+        with open(os.path.join(BUS_DIR, "blender", "bus.py"), encoding="utf-8") as f:
+            text = f.read()
+        tree = ast.parse(text)
+        self.assertIn("VARIANTS = V.DIRECTIONS", text)
+        self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)])
+        self.assertNotIn("os.environ", text)
+        self.assertIn("MIT License", text.split('"""')[1])
+
+    def test_draw_vehicles_writes_only_the_table_for_the_bus(self):
+        sys.path.insert(0, os.path.join(ROOT, "objects", "vehicle", "road"))
+        try:
+            import draw_vehicles
+        finally:
+            sys.path.remove(os.path.join(ROOT, "objects", "vehicle", "road"))
+        by_name = {v["name"]: v for v in draw_vehicles.VEHICLES}
+        self.assertTrue(by_name["pak256_bus"].get("blender"))
+        self.assertTrue(by_name["pak256_bus"].get("player_band"))
+        self.assertFalse(by_name["pak256_city_bus"].get("blender"))  # 世代 2 のバスは Pillow のまま
+
+    def test_committed_sheet_has_eight_cells_with_a_player_band(self):
+        im = Image.open(os.path.join(BUS_DIR, "bus.png"))
+        self.assertEqual((im.mode, im.size), ("RGBA", (2048, 256)))
+        steps = {c: i for i, c in enumerate(playercolor.PC1)}
+        for i, d in enumerate(("s", "w", "sw", "se", "n", "e", "ne", "nw")):
+            cell = im.crop((i * 256, 0, i * 256 + 256, 256))
+            px = [p for p in cell.getdata() if p[3]]
+            self.assertGreater(len(px), 500, d)  # 車体が描かれている
+            self.assertEqual({p[3] for p in px}, {255}, d)  # 半透明の画素が無い
+            band = [steps[p[:3]] for p in px if p[:3] in steps]
+            self.assertGreater(len(band), 20, f"{d}: 会社の色の帯が無い")
+            self.assertTrue(set(band) <= {3, 4, 5}, f"{d}: 帯の段が 3〜5 の外: {sorted(set(band))}")
 
 
 class DieselLocoTest(unittest.TestCase):

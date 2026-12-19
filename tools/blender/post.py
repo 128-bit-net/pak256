@@ -31,39 +31,41 @@ def avoid_special(img):
     return out
 
 
-def downsample(img, cell):
-    """RGBA の絵（cell の整数倍の正方形）を cell × cell の RGB にする。(RGB 画像, 不透明な画素の数) を返す。
+def downsample(img, cell, rgba=False):
+    """RGBA の絵（cell の整数倍の正方形）を cell × cell にする。(画像, 不透明な画素の数) を返す。
+    画像は、既定は RGB（透明な所は透明色 #E7FFFF。建物）、rgba=True なら RGBA（透明な所は (0, 0, 0, 0)。車両）。
     乗算済み（Pillow の RGBa）にして BOX で縮める。α は 0〜255 で丸めるので、α ≥ 128（0.5 以上）を不透明にする。"""
     img = img.convert("RGBA")
     if img.width != img.height or img.width % cell:
         raise ValueError(f"絵の大きさ {img.size} が cell {cell} の整数倍の正方形でない")
     small = img.convert("RGBa").reduce(img.width // cell).convert("RGBA")
-    rgb = Image.new("RGB", small.size, CLEAR)
     opaque = small.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
-    rgb.paste(avoid_special(small.convert("RGB")), mask=opaque)  # 透明色は特別な色なので、避けるのは絵の色だけ
-    return rgb, sum(1 for v in opaque.getdata() if v)
+    colour = avoid_special(small.convert("RGB"))  # 透明色は特別な色なので、避けるのは絵の色だけ
+    out = Image.new("RGBA", small.size, (0, 0, 0, 0)) if rgba else Image.new("RGB", small.size, CLEAR)
+    out.paste(colour.convert("RGBA") if rgba else colour, mask=opaque)
+    return out, sum(1 for v in opaque.getdata() if v)
 
 
 def apply_mask(img, mask_path, ss):
-    """マスクの画像（L。値 0 = 塗らない、1〜8 = 段 + 1）の所を会社の色1 にする。img を書き換えて返す。"""
+    """マスクの画像（値 0 = 塗らない、1〜8 = 段 + 1）の所を会社の色1 にする。img（RGB か RGBA）を書き換えて返す。"""
     mask = playercolor.Mask()
     mask.im = Image.open(mask_path).convert("RGBA").getchannel("R")
-    return mask.apply(img, ss, CLEAR)
+    return mask.apply(img, ss, None if img.mode == "RGBA" else CLEAR)
 
 
-def cell(raw_path, cell_px=256, mask_path=None):
-    """`<変種>_raw.png`（と、あれば `<変種>_mask.png`）から 1 セルの RGB の絵を作る。"""
+def cell(raw_path, cell_px=256, mask_path=None, rgba=False):
+    """`<変種>_raw.png`（と、あれば `<変種>_mask.png`）から 1 セルの絵を作る（rgba は downsample と同じ）。"""
     raw = Image.open(raw_path)
-    img, _ = downsample(raw, cell_px)
+    img, _ = downsample(raw, cell_px, rgba)
     if mask_path and os.path.isfile(mask_path):
         apply_mask(img, mask_path, raw.width // cell_px)
     return img
 
 
 def sheet(cells):
-    """セルの絵（同じ大きさ）を左から順に並べた 1 枚（RGB）。"""
+    """セルの絵（同じ大きさ・同じモード）を左から順に並べた 1 枚。"""
     w, h = cells[0].size
-    out = Image.new("RGB", (w * len(cells), h), CLEAR)
+    out = Image.new(cells[0].mode, (w * len(cells), h), (0, 0, 0, 0) if cells[0].mode == "RGBA" else CLEAR)
     for i, c in enumerate(cells):
         out.paste(c, (w * i, 0))
     return out
