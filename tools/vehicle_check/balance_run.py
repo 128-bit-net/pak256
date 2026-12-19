@@ -155,7 +155,7 @@ def wood(g, prod):
 
 
 def tram(g, prod):
-    head = "OX <- 60; OY <- 60; CARS <- 1; CATENARY <- 1;\n"
+    head = 'OX <- 60; OY <- 60; CARS <- 1; CATENARY <- 1; CAR <- "pak256_tram";\n'
     run_nut(g, head, "tram.nut")
     print("[city]", g.sq(head + read("tram_cities.nut"), timeout=90, player_nr=1), flush=True)
 

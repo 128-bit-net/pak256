@@ -37,6 +37,18 @@ class LintConfigTest(unittest.TestCase):
     def test_current_config_passes(self):
         self.assertEqual(lint_config.lint(CONFIG), [])
 
+    def test_air_rows_must_match(self):
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(CONFIG, os.path.join(d, "c"))
+            p = os.path.join(d, "c", "speedbonus.tab")
+            with open(p, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("air_wt=", text)
+            with open(p, "w", encoding="utf-8", newline="") as f:
+                f.write(text.replace("air_wt=1925,150", "air_wt=1925,151"))
+            errs = lint_config.lint(os.path.join(d, "c"))
+            self.assertTrue(any("air_wt" in e for e in errs), errs)
+
     def test_mismatched_tool_id_definition(self):
         self.edit("menuconf.tab", lambda t: t + "simple_tool[40] = 40,\n")
         self.assertFails("番号が違う道具")
