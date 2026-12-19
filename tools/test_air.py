@@ -413,12 +413,111 @@ class PropAirlinerTest(unittest.TestCase):
                 self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
 
 
+class AddedAirlinerTest(unittest.TestCase):
+    """世代を足した機（#732）: A300・A350・MD-90。表・絵・docs の表・大きさの一致を、機ごとに調べる。
+    値は pak128 の同じ機の機能上の数値（runningcost は登場年の L*（90 升）80% に下げた物がある。docs/airport.md）。"""
+
+    PLANES = {
+        "pak256_airliner_a300": dict(payload=266, speed=913, power=13500, gear=75, weight=90, cost=115664600, runningcost=1060, intro_year=1975, retire_year=2004),
+        "pak256_airliner_a350": dict(payload=420, speed=903, power=24650, gear=80, weight=118, cost=126493200, runningcost=1060, intro_year=2018),
+        "pak256_airliner_md90": dict(payload=172, speed=811, power=8235, gear=80, weight=35, cost=38632150, runningcost=439, intro_year=1993, retire_year=2021),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.specs = {s["name"]: s for s in aircraft.PRODUCTION if s["name"] in cls.PLANES}
+
+    def each(self):
+        out = []
+        for name, spec in self.specs.items():
+            d = spec["dir"]
+            text = read(OBJ, "vehicle", "air", d, spec["stem"] + ".yaml")
+            img = Image.open(os.path.join(OBJ, "vehicle", "air", d, spec["stem"] + ".png")).convert("RGBA")
+            out.append((name, spec, text, yaml.safe_load(text), img))
+        return out
+
+    def test_all_specs_are_produced(self):
+        self.assertEqual(set(self.specs), set(self.PLANES))
+
+    def test_table_and_values(self):
+        for name, spec, text, table, img in self.each():
+            self.assertEqual(text, aircraft.yaml_text(spec))
+            cell = spec["cell"]
+            self.assertEqual((table["name"], table["waytype"], table["cell_size"]), (name, "air", cell))
+            self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
+            off = (cell - 512) // -2 - 128  # 512 は -128、1024 は -384（基準点を胴の真ん中に）
+            self.assertTrue(all(v.endswith(f",{off},{off}") for v in table["emptyimage"].values()), name)
+            self.assertEqual(table["length"], aircraft.table_length(spec))
+            self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX)
+            want = self.PLANES[name]
+            self.assertEqual({k: table[k] for k in want}, want)
+            if "retire_year" not in want:
+                self.assertNotIn("retire_year", table)
+
+    def test_art_is_what_the_script_draws(self):
+        for name, spec, text, table, img in self.each():
+            self.assertEqual(img.tobytes(), aircraft.draw_sheet(spec).tobytes())
+
+    def test_listed_in_docs(self):
+        keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
+        for name, spec, text, table, img in self.each():
+            self.assertEqual(doc_rows()[name][2:11], [str(table[k]) for k in keys])
+
+    def test_screen_size(self):
+        """横向き（sw・ne）の胴の長さと、正面向き（se・nw）の翼の幅が、実物の大きさの ±8% に入る。"""
+        px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
+        for name, spec, text, table, img in self.each():
+            cell = spec["cell"]
+            length = aircraft.length_of(spec) * V.M_PER_UNIT * px_per_m
+            span = spec["real_span_m"] * px_per_m
+            for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
+                i = V.DIRECTIONS.index(direction)
+                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getbbox()
+                self.assertAlmostEqual(box[2] - box[0], want, delta=want * 0.08, msg=f"{name} {direction}")
+
+    def test_inside_the_cell_and_reference_is_mid_fuselage(self):
+        for name, spec, text, table, img in self.each():
+            cell = spec["cell"]
+            for direction in V.DIRECTIONS:
+                i = V.DIRECTIONS.index(direction)
+                box = img.crop((i * cell, 0, (i + 1) * cell, cell)).getbbox()
+                self.assertTrue(box[0] >= 8 and box[1] >= 8 and box[2] <= cell - 8 and box[3] <= cell - 8, f"{name} {direction}: {box}")
+                if direction in ("sw", "ne", "se", "nw"):
+                    self.assertAlmostEqual((box[0] + box[2]) / 2, cell / 2, delta=12, msg=f"{name} {direction}")
+
+    def test_tail_colour_is_not_shared(self):
+        """尾翼の色は機ごとに違う（今の機: 小型・大型の青・中型ジェットの赤・プロペラの緑。足した機はそれと重ならない）。"""
+        colours = {}
+        for s in aircraft.PRODUCTION:
+            g = s.get("gen", {})
+            c = s.get("tail", g.get("tail"))
+            if s is aircraft.JET:
+                c = aircraft.JET_TAIL
+            elif s is aircraft.PROP:
+                c = aircraft.PROP_TAIL
+            elif c is None:
+                c = aircraft.TAIL
+            colours[s["name"]] = c
+        names = list(colours)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                if {a, b} == {"pak256_airliner", "pak256_airliner_large"}:  # 小型・大型の青は #560 から同じ色
+                    continue
+                self.assertGreater(sum(abs(x - y) for x, y in zip(colours[a], colours[b])), 60, f"{a} と {b}")
+
+    def test_no_special_colors_and_binary_alpha(self):
+        for name, spec, text, table, img in self.each():
+            for r, g, b, a in img.get_flattened_data():
+                self.assertIn(a, (0, 255))
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+
+
 class StopLengthTest(unittest.TestCase):
     """飛行機の表の length は 16（1 升）以下（#697）。本体は停留所の長さに収まる車両だけを積み、飛行機の停留所は 1 升なので、
     16 を超えると旅客を 1 人も積めない（中型プロペラ・中型ジェット・大型旅客機で、小型旅客機と同じ空港・同じ予定表では積まなかった）。"""
 
     def test_table_length_fits_one_tile(self):
-        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large"):
+        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90"):
             table = yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
             self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX, d)
 
@@ -435,7 +534,7 @@ class PassengerAirplaneEveryYearTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.planes = {d: yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
-                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large")}
+                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90")}
 
     def test_passenger_airplane_every_year(self):
         for year in range(1930, 2041):

@@ -1,0 +1,32 @@
+# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 中型ジェット機（MD-90 級・胴の真ん中が基準点。#732）。値は pak128 の McDonnell Douglas MD-90 の機能上の数値のまま（手本の値で登場年の L*（90 升）が 72%）。登場年は pak128 の 1993 年。
+obj: vehicle
+name: pak256_airliner_md90
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 512
+freight: Passagiere
+payload: 172
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 8235
+speed: 811
+gear: 80
+intro_year: 1993
+retire_year: 2021
+cost: 38632150
+runningcost: 439
+weight: 35
+length: 16  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "airliner_md90.0.0,-128,-128"
+  w: "airliner_md90.0.1,-128,-128"
+  sw: "airliner_md90.0.2,-128,-128"
+  se: "airliner_md90.0.3,-128,-128"
+  n: "airliner_md90.0.4,-128,-128"
+  e: "airliner_md90.0.5,-128,-128"
+  ne: "airliner_md90.0.6,-128,-128"
+  nw: "airliner_md90.0.7,-128,-128"
