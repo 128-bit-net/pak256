@@ -1,5 +1,7 @@
-"""#708 の測定結果（balance_run_scenes.py の JSON）を、運賃の式（docs/revenue.md）と並べる。使い方: python -I analyze.py <json> <速さ> <表の種類> <距離> [<距離>...] [--ref avg:<速さ,...>]
-種類 = track / road / tram_track / monorail_track / air（air は --air-ref 係数の基準を 'tab'（air= の行）か 'avg'（買える機の平均）で）"""
+"""#708 の測定結果（balance_run_scenes.py の JSON）を、運賃の式（docs/revenue.md）と並べる。使い方: python -I analyze.py <json> <速さ> <表の種類> <距離> [<距離>...] [--avg <速さ,...>]
+種類 = track / road / tram_track / monorail_track / air。air は --avg（買える機の平均の速さ）を付けると今の動き、付けないと air= の行（air_wt= を足した写し）で基準を取る。
+旅客用（value・speed_bonus を 14・18 に固定）なので、石炭・木材などの貨物の「式の収入」は意味のない値になる（貨物は表の運賃で見る）。
+"""
 import json
 import sys
 
