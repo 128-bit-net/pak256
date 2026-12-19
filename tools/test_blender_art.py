@@ -313,7 +313,7 @@ def loco_dirs(stem):
 
 
 class DieselLocoTest(unittest.TestCase):
-    """Blender で描くディーゼル機関車（#683・#698）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
+    """Blender で描く線路の車両（ディーゼル機関車 #683・#698、客車 2 形 #699）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
 
     def draw_trains(self):
         import importlib.util
