@@ -20,6 +20,11 @@
 - objects/ の .py は、全部が下の SCRIPTS（流す）か LIBRARIES（読み込まれるだけ）に載っていること。
   載っていないものがあれば、何も流さずに終了コード 2。
 
+--blender は、上の代わりに Blender で描く物（BLENDER_SCRIPTS。tools/blender と objects/city/town_buildings/blender/）を 1 本ずつ流して、
+コミット済みの絵と差が無いかを確かめる（Blender が要る。CI では流さない。--content は使える）:
+    python -X utf8 tools/redraw_check.py --blender
+    python -X utf8 tools/redraw_check.py --blender --content
+
 --infra は、上の代わりに自前のインフラ（infra/）を tools/ami_way.py render で描き直して確かめる（AMI の clone と Blender が要る。
 CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個を並べて描き、全部で約 5 分。分けて流すこともできる:
     python -X utf8 tools/redraw_check.py --infra --kind road,track
@@ -85,6 +90,14 @@ LIBRARIES = (
     "objects/gui/gui_marks.py",
     "objects/gui/logo.py",
     "objects/industry/industry_art.py",
+    "objects/city/town_buildings/blender/house_small.py",
+    "objects/city/town_buildings/blender/office.py",
+    "objects/city/town_buildings/blender/parts.py",
+)
+# Blender で描くスクリプト。CI は Blender を持たないので、引数なしの流し直し（上の SCRIPTS）には入れず、`--blender` のときだけ流す。
+# Blender の中で動くモデル・部品（.py）は LIBRARIES に載せる（読み込まれるだけ）
+BLENDER_SCRIPTS = (
+    "objects/city/town_buildings/blender/render_buildings.py",
 )
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
@@ -101,7 +114,7 @@ def unlisted(root, scripts=SCRIPTS, libraries=LIBRARIES):
                 found.add(os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/"))
     listed = set(scripts) | set(libraries)
     missing = [p for p in listed if not os.path.isfile(os.path.join(root, p))]
-    return sorted(found - listed), sorted(missing)
+    return sorted(found - listed - set(BLENDER_SCRIPTS)), sorted(missing)
 
 
 def git(root, *args):
@@ -319,6 +332,37 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
     return result
 
 
+def render_blender(root, script):
+    """Blender で描くスクリプトを流す（出力はそのまま流す）。終了コードを返す。"""
+    return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, script)], cwd=root,
+                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1")).returncode
+
+
+def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender):
+    """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
+    Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。"""
+    missing = [p for p in scripts if not os.path.isfile(os.path.join(root, p))]
+    if missing:
+        print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
+        return 2
+    before = changes(root, ("objects",))
+    if before:
+        print("[redraw] 流す前から変更のあるファイルがあるので止めた。コミットするか戻してから流す:")
+        for status, path in before:
+            print(f"    {status} {path}")
+        return 2
+    failed = []
+    start = time.monotonic()
+    for script in scripts:
+        t = time.monotonic()
+        code = render(root, script)
+        print(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）", flush=True)
+        if code:
+            failed.append(script)
+    print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
+    return report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
+
+
 def parse_infra_args(args):
     """check_infra に渡す引数（--infra を除いたもの）。読めない引数があれば None。"""
     options = {"names": [], "kind": None, "force": False, "content_only": False}
@@ -354,6 +398,12 @@ def parse_args(args):
 
 
 def main(args):
+    if "--blender" in args:
+        options = parse_args([a for a in args if a != "--blender"])
+        if options is None or options["jobs"] is not None or "--infra" in args:
+            print(__doc__)
+            return 2
+        return check_blender(content_only=options["content_only"])
     infra = "--infra" in args
     options = parse_infra_args([a for a in args if a != "--infra"]) if infra else parse_args(args)
     if options is None:

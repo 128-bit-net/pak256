@@ -1,0 +1,75 @@
+# Blender で描く絵
+
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。今 Blender で描いている物は、街の建物の戸建て（`pak256_house_small`）とオフィス（`pak256_office`）。バス・ディーゼル機関車は [#682](https://github.com/128-bit-net/pak256/issues/682)・[#683](https://github.com/128-bit-net/pak256/issues/683)。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
+
+## 何を目指しているか
+
+今の仮の絵は、ベタ塗りの面を並べた物。256px のセルは pak128 の 4 倍の画素があるので、質感（瓦の段・窓の枠とカーテン・汚れ・設備）を描ける。方式は、Blender（3D）に手続きの材質（写真は使わない）を付けて描く案 A に決めた（2026-12-19、ユーザー「アプローチはAでよさそう」）。比べた案: PIL に模様を足す案 B、写真のテクスチャを使う案 C（256px では差が小さく、写真の特徴が汚れに見えた）。試作の比べと精細化の記録は #670。
+
+## 置き場
+
+| 場所 | 中身 |
+|---|---|
+| `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・マスクの描き出し `render_mask` |
+| `tools/blender/run.py` | Blender の中の入口（`blender -b -P run.py -- <モデル> <出力（絶対パス）> [変種]`）。変種ごとに物と材質を消して、`<変種>_raw.png`（3 倍）と、会社の色の面があれば `<変種>_mask.png` を書く |
+| `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
+| `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする） |
+| `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`）、共有の部品（`parts.py`）、描くスクリプト（`render_buildings.py`） |
+| `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
+
+道具は MIT License。写真・pak128 の絵・ほかのアドオンの絵は使っていない。
+
+## 描き方
+
+- カメラは正射影（回転 60°, 0, 45°）。1 タイル = 26.4m の菱形が 2:1 になる。水平 1m ≒ 6.86px、高さ 1m = 5.94px（[buildings.md](buildings.md) の縮尺と同じ）。原点（足元の菱形の中心）は 256 のセルの (128, 192)。512 のセルは (256, 320)（`ORIGIN_Y`）。
+- 座標は「ゲームの座標」（x = 東 = 画面の右下、y = 南 = 画面の左下、z = 上。m）。Blender へは (x, −y, z)。
+- Cycles（CPU・48 サンプル・ノイズ除去）で **3 倍**（768px）に描き、縮める。背景は透明。
+- 縮め方（`post.py`）: 乗算済みの α で BOX 縮小（縁に暗い輪が出ない）→ α ≥ 0.5 を不透明・それ以外を透明色 #E7FFFF（半透明は残さない。本体が半透明の画素を別の色で描くため。[player-color.md](player-color.md)）。
+- 特別な色: 縮めた色が会社の色・光る色の RGB に完全に一致したら、青を 1 ずらす（`tools/specialcolors.py` の `safe` と同じ）。コミットした絵は `tools/test_special_colors.py` と `tools/test_blender_art.py` が見る。
+- 材質は手続きだけ（ノイズ・汚れの縦の勾配・細かい凹凸。物の座標で張るので UV は無い）。
+
+## 光の決まり
+
+光は太陽 1 つ（エネルギー 2.0、画面の左上から）と空（強さ 0.65）。**左下を向く面（SW）と右下を向く面（SE）の明るさの比が、今の仮の絵（`draw_buildings.py` の `LIT_SW = 1.0`・`LIT_SE = 0.78`）に近いこと**を決まりにする（0.75〜0.85）。確かめ: 同じ光で灰色の立方体を描き、2 つの壁の面の輝度の中央値の比を取る。2026-12-19 の結果は 0.815（SE ÷ SW）。建物は「光・色味が今の絵と大きく違わない」ことで、ほかの 9 つの PIL の建物と並べる（[buildings.md](buildings.md)）。インフラ（AMI の道・線路）の光とは別の決まり（インフラの値は未確認）。
+
+屋根の面は日向。窓ガラスは空を映すので、面の比には数えない。
+
+## モデルの決まり
+
+モデルは `.py` で、`run.py` が読む。
+
+```python
+CELL = 256        # セルの px（省略すると 256）
+ORIGIN_Y = 192    # セルの中の原点の y（省略すると 192）
+VARIANTS = ("summer", "winter")
+def build(variant): ...   # その変種の物を作る
+```
+
+- `from common import ...`（`tools/blender/common.py`）と、同じフォルダの部品を import できる。環境変数や乱数の種を読まない（描き直しが環境で変わるため。`tools/test_blender_art.py` が `os.environ` を見る）。
+- カメラ・光・縮尺（`common.setup`）は変えない。
+- 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
+- 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。
+
+## 冬の絵
+
+PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md) の季節の絵）。冬は、屋根に雪が載った絵: 戸建ては瓦と同じ 0.5m ごとの雪の塊で、棟と軒先に厚みと垂れを付け、瓦の段の線が浅く読める。オフィスは屋上の面・パラペット・設備の上に雪。壁・窓・庇・植え込みは夏と同じ（差は照り返しのノイズ程度）。地面は描かない。
+
+## 会社の色
+
+会社の色にする面は、材質に `common.player_mat(材質, 段)`（段 0〜7。暗い方から）で印を付ける。`run.py` は印のある物があれば、全部の面を発光の単色に替えて（会社の色の面は 段 + 1、ほかは 0）、1 サンプル・縁のぼかし無しで `<変種>_mask.png` を描く。1 画素が 1 つの面だけを映すので、`post.py` が縮めるときに `tools/playercolor.py` の `Mask.apply`（3×3 の多数決）に渡し、マスクの所を 8 段の色1 にする。決まりは [player-color.md](player-color.md) のとおり（半透明にしない・縁に混ざる下の色は灰色などにする）。
+
+- 面の向きで明るさが変わる面（日向と日陰）は、段が違う。材質を面ごとに分けて、段を渡す。
+- 戸建て・オフィスには、会社の色にする面は無い（今の PIL の絵も無い。街の建物は持ち主が無く、最初の会社の色で出る）。マスクの仕組みは、バス（#682）の帯で使う。仕組みの検査は `tools/test_blender_art.py`（縮めたマスクの段の色）。Blender でのマスクの描き出しは、灰色の立方体に段 5 の帯を巻いて確かめた（2026-12-19。マスクの値は 0 と 6 だけ、縮めた絵の帯が段 5 の色1 になった）。実際の絵に入れるのはバス（#682）から。
+
+## 描き直しの確かめ
+
+- Blender の絵は CI で再現できない（CI は Pillow と makeobj だけ。Cycles の画素は Blender の版・CPU で変わりうる）。PNG は git に入れ、描き直しの確かめは手元の `python -X utf8 tools/redraw_check.py --blender`（[layout.md](layout.md)）。
+- 描く: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。`SHEET_BLENDER` か PATH。約 2 分）。途中の絵とログは `build/blender/town_buildings/<名前>/`（git 無視）。
+- Blender はマシン全体で 16 まで（[`render.py`](../tools/blender/render.py) が AMI の枠を 1 つ取る）。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
+
+## 物を足すとき
+
+1. モデルを `objects/<種類>/<物>/blender/<名前>.py` に書く（部品は同じフォルダの `parts.py` か、複数の種類で使うなら `tools/blender/` に）。
+2. 描くスクリプト（`render_buildings.py` の形）を書き、`tools/redraw_check.py` の `BLENDER_SCRIPTS` に、モデルと部品を `LIBRARIES` に足す。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` の `draw=None`）。
+3. 今の絵と重ねて足元の位置と大きさが合うことを確かめる（足元の菱形と原点）。
+4. `tools/run_tests.py` を通し、`redraw_check.py --blender` で差が無いことを確かめる。

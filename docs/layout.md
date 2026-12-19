@@ -88,7 +88,7 @@ ci.env                CI の道具の版（makeobj など）
 
 - 描いた PNG は git に入れる。CI では描かない（CI は Python と makeobj だけで pak を作る。`infra/` も同じ）。PR で絵の差分が見える。
 - 256 のシートは pak128 の 4 倍の画素なので、リポジトリが太る。大きくなりすぎたら Git LFS を考える（今は入れない）。
-- 描く元は物のフォルダに置く。物をまたいで使う描画の道具は tools/blender/ に置く（MIT。まだ無い）。
+- 描く元は物のフォルダに置く。物をまたいで使う描画の道具は `tools/blender/` に置く（MIT。[blender-art.md](blender-art.md)）。
 - PNG は物のフォルダの下のフォルダ（`img/` など）に置いてもよい。dat からは `img/a.0.0` のように引く。表と dat は物のフォルダの直下に置く。
 - 描いた PNG と元がずれていないかは、CI の `redraw` ジョブが検査する（下の「全部を描き直して差を確かめる」）。
 
@@ -163,8 +163,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入・費用・利益（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない（Pillow が要る） |
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
-| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」） |
-| `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていることと、`--infra` の行の順で読まれる物が先に描かれることも。絵の比べは Pillow が要る） |
+| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」） |
+| `test_blender_art.py` | `tools/blender/` の検査（縮め方・特別な色・会社の色のマスク・Blender を起動するコマンド・モデルの決まり）と、Blender で描く街の建物とコミットした絵の形（[blender-art.md](blender-art.md)。Blender は使わない。Pillow だけで動く） |
+| `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていることと、`--infra` の行の順で読まれる物が先に描かれることも、`--blender` が 1 本ずつ流して差を挙げることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `shot_compare.py` | 直す前と後の pak で同じ場面を撮り、左右に並べてラベルを焼き込む（[game-check.md](game-check.md) の「前と後を撮って並べる」） |
 | `test_shot_compare.py` | `shot_compare.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
@@ -180,7 +181,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）。走らせる道具に共通の引数と起動は `launch.py`。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 | `poc_upscale_pak128.py` | pak128 を 2 倍にする試し（concept の 4 章）。組む道具ではない |
 
-物をまたいで使う描画の道具は tools/blender/ に置く（まだ無い）。
+物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`post.py` = 縮め方、`render.py` = Blender を流す部品）。
 
 ## 全部を描き直して差を確かめる
 
@@ -195,11 +196,19 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 - 描くスクリプトと `make_sounds.py` を引数なしで流し、`objects/`・`sound/` の `.py` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて失敗する。絵と音は、中身（画素・音の列）が違うのか、バイトだけが違うのかも出す。書き直されたファイルは残るので、`git diff` で見て、戻すときは `git restore` と、増えたファイルの削除で戻す。
 - スクリプトは並べて流す（[#312](https://github.com/128-bit-net/pak256/issues/312)）。`--jobs N` で同時に流す数を指定する（既定は CPU の数。`--jobs 1` は 1 本ずつ順）。並べられるのは、どのスクリプトもほかのスクリプトが書くファイルに書かず、読みもしないため（2026-12-03 に、25 本を 1 本ずつ流して開いたファイルを記録して確かめた。ほかのフォルダから読むのは、読み込む `.py` と `config/menuconf.tab` だけ）。ほかのスクリプトの出力を読むスクリプトや、同じファイルに書くスクリプトを足すときは、順に流す組に分ける（`redraw_check.py` を直す）。これを見つける検査は無いので、足すときに読み書きするファイルを確かめる。
 - 流す前から `objects/`・`sound/` の `.py` 以外に変更があれば、何も流さずに止まる。スクリプトの直しは、コミット前でも流せる。
-- **描くスクリプトを足したら、`redraw_check.py` の `SCRIPTS` に足す**（読み込まれるだけの物は `LIBRARIES`）。`objects/` の `.py` がどちらにも無いと、道具も `unittest`（CI）も失敗する。
+- **描くスクリプトを足したら、`redraw_check.py` の `SCRIPTS` に足す**（読み込まれるだけの物は `LIBRARIES`。Blender で描く物は `BLENDER_SCRIPTS`）。`objects/` の `.py` がどちらにも無いと、道具も `unittest`（CI）も失敗する。
 - 見るのは「流した後に差があるか」だけで、スクリプトが書かなくなったファイル（出力の名前や書き先を変えて残った古い物）は、差にならない。書き先を変えたときは、古いファイルが残っていないかを見る。`objects/` の外に描くスクリプトを足すときは、`SCRIPTS` に手で足す（一覧に無いことを見つけるのは `objects/` だけ）。
 - **`--content`: PNG のバイトだけの違いを差に数えない。** 画素・モード・大きさが同じで圧縮だけが違う PNG を通し、画素・大きさ・表・dat・音の違いは通さない。コミットした絵を描いた環境（Windows）と CI の Linux では PNG の圧縮が違い、全部が「中身は同じで、バイトだけが違う」になるため（2026-12-01、[#255](https://github.com/128-bit-net/pak256/issues/255)）。`--content` なしの流し方は、描いた環境で「1 バイトも変わらない」ことを確かめるときに使う。`--content` で通った PNG も、ファイルは書き直されて残る（Windows 以外で流すと約 100 枚が変更に出る）。コミットする前に `git restore` で戻す。
 - **CI の `redraw` ジョブで `--content` 付きで流す**（[#262](https://github.com/128-bit-net/pak256/issues/262)）。`build` とは別のジョブで、zip を作る流れには関わらない（`release` は `build` と `test` だけを待つので、`redraw` が落ちても Release の下書きは作られる）。落ちたら、ログの「変わった・増えた・消えた」の行が違うファイル。描くスクリプトを直したなら、手元で `python -X utf8 tools/redraw_check.py` を流して絵・表・dat・音を描き直し、コミットする。
 - サイトの図（`site/figures/draw_spec_figures.py`）は流さない（pak に入らず、文字の画素が環境の書体で変わる）。
+
+## Blender で描く物を描き直して差を確かめる
+
+`python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。今は `objects/city/town_buildings/blender/render_buildings.py`）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
+
+- **CI では流さない。** CI は Blender を持たず（Pillow と makeobj だけ）、Blender の絵は CI で再現できない（Cycles の画素は Blender の版・CPU で変わりうる）。絵は PNG と dat を git に入れ、描き直しの確かめは手元でする。引数なしの `redraw_check.py`（CI の `redraw` ジョブ）は、Blender で描く物を流さず、描き方の `.py`（モデルと描くスクリプト）が一覧に載っていることだけを見る。
+- Blender は環境変数 `SHEET_BLENDER`（AMI の道具と同じ）か PATH の `blender`。隣の `simutrans-addon-dev` があれば、マシン全体の Blender の枠（16）を 1 つ取って流す。
+- 描き方（モデル・`tools/blender/`）を直したら、描き直して PNG をコミットし、`--blender` で差が無いことを確かめる。
 
 ## 自前のインフラを描き直して差を確かめる
 

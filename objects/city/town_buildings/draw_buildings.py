@@ -198,16 +198,6 @@ def draw_townhall(cv):
     hip_roof(cv, tu0 - 0.01, tu1 + 0.01, tv0 - 0.01, tv1 + 0.01, H + 6.2, 2.0, (64, 78, 88))
 
 
-def draw_house_small(cv):
-    """小さな戸建て（level 1）。2 階建て、幅 9m・奥行き 7m、切妻の瓦屋根（棟は u の向き）。"""
-    u0, u1, v0, v1 = footprint(9, 7, 0.5, 0.52)
-    wall = (232, 226, 208)
-    floor_h = 3.0
-    gable_box(cv, u0, u1, v0, v1, 0, 6.0, 2.6, "u", wall, (128, 78, 62), (112, 68, 54))
-    windows(cv, "sw", v1, u0, u1, 0, 2, floor_h, wall, GLASS, door=(0.3, 1.0, 2.1, (96, 66, 48)))
-    windows(cv, "se", u1, v0, v1, 0, 2, floor_h, wall, GLASS)
-
-
 def draw_house_wide(cv):
     """やや大きな戸建て（level 1）。2 階建て、幅 12m・奥行き 9m、切妻の屋根（棟は v の向き）。"""
     u0, u1, v0, v1 = footprint(12, 9, 0.5, 0.5)
@@ -291,22 +281,6 @@ def draw_store(cv):
     flat_box(cv, su0, su1, sv0, sv1, H + 0.7, H + 3.2, (232, 196, 60), (200, 170, 50))
 
 
-def draw_office(cv):
-    """オフィスビル（com, level 3）。7 階建て、幅 16m・奥行き 14m、青灰色のガラスの壁。"""
-    u0, u1, v0, v1 = footprint(16, 14, 0.5, 0.5)
-    wall = (118, 140, 160)
-    floor_h = 3.2
-    H = 22.4
-    flat_box(cv, u0 - 0.01, u1 + 0.01, v0 - 0.01, v1 + 0.01, 0, 1.0, (150, 146, 138), (160, 156, 148))
-    flat_box(cv, u0, u1, v0, v1, 1.0, H, wall, (128, 126, 120))
-    windows(cv, "sw", v1, u0, u1, 1.0, 6, floor_h, wall, (186, 214, 232), door=(0.5, 2.4, 2.6, (60, 66, 76)))
-    windows(cv, "se", u1, v0, v1, 1.0, 6, floor_h, wall, (186, 214, 232))
-    flat_box(cv, u0, u1, v0, v1, H, H + 0.6, (96, 112, 128), (128, 126, 120))
-    # 屋上の機械室
-    mu0, mu1, mv0, mv1 = footprint(5, 4, 0.42, 0.44)
-    flat_box(cv, mu0, mu1, mv0, mv1, H + 0.6, H + 2.6, (160, 160, 156), (128, 126, 120))
-
-
 def draw_workshop(cv):
     """町工場（ind, level 1）。平屋、幅 13m・奥行き 10m、波板の切妻屋根（棟は u の向き）。"""
     u0, u1, v0, v1 = footprint(13, 10, 0.5, 0.5)
@@ -361,7 +335,7 @@ BUILDINGS = {
         note="役場。街が最初に建てる（住民 0 のとき）。3 階建て、屋上 13.2m、時計塔まで約 20m",
     ),
     "house_small": dict(
-        name="pak256_house_small", draw=draw_house_small,
+        name="pak256_house_small", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "res", "level": 1, "chance": 100},
         note="小さな戸建て。2 階建て、棟高 8.6m",
     ),
@@ -391,7 +365,7 @@ BUILDINGS = {
         note="量販店・雑居ビル。4 階建て 14.3m、看板の帯",
     ),
     "office": dict(
-        name="pak256_office", draw=draw_office,
+        name="pak256_office", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "com", "level": 3, "chance": 100},
         note="オフィスビル。7 階建て 23m、ガラスの壁",
     ),
@@ -430,7 +404,7 @@ def table(key):
         "needs_ground: 1",
         "# 季節は backimage の末尾の添字。本体は絵が 4 枚のとき、0 = 夏・1 = 秋・2 = 冬・3 = 春で選び、雪線の上・雪の気候では 2（冬）を使う",
         "# （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。",
-        "backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は draw_buildings.py が描く",
+        f"backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は {'blender/render_buildings.py（Blender）' if b['draw'] is None else 'draw_buildings.py'} が描く",
         f"  0: {{0: {{0: {{0: {{0: {{0: {key}.0.0, 1: {key}.0.0, 2: {key}.0.1, 3: {key}.0.0}}}}}}}}}}",
     ]
     return "\n".join(lines) + "\n"
@@ -443,6 +417,10 @@ def main():
         "# 1 タイル = 26.4m の縮尺（docs/buildings.md）。PNG は 2 枚並び（左 = 夏、右 = 冬）。\n"
     )
     for key, b in BUILDINGS.items():
+        if b["draw"] is None:  # Blender で描く物（blender/render_buildings.py）。表だけ書く
+            with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(header + table(key))
+            continue
         sheet = Image.new("RGB", (CELL * 2, CELL), CLEAR)
         for i, snow in enumerate((False, True)):
             SNOW = snow

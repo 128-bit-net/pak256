@@ -36,7 +36,7 @@
 
 ## 季節の絵（冬）
 
-決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「季節」。PNG は夏と冬の 2 枚並びで、dat の添字 0・1・3 が左、2 が右。冬の絵は屋根を雪の色にした物で、`draw_buildings.py` が `SNOW` を立てて同じ絵を描き直す。壁と窓はそのまま。添字の並びは `tools/test_town_buildings.py` が検査する。
+決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「季節」。PNG は夏と冬の 2 枚並びで、dat の添字 0・1・3 が左、2 が右。冬の絵は屋根を雪の色にした物で、`draw_buildings.py` が `SNOW` を立てて同じ絵を描き直す。壁と窓はそのまま。戸建て（`pak256_house_small`）とオフィス（`pak256_office`）は Blender で描いた絵で、冬は屋根に雪が載った絵（[blender-art.md](blender-art.md)）。添字の並びは `tools/test_town_buildings.py` が検査する。
 
 ## 縮尺
 
@@ -46,7 +46,8 @@
 
 - 256px のセル 2 枚（夏・冬。512×256 の 1 行、セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「足元の位置」（`draw_buildings.py` の `P()`）。
 - `draw_buildings.py`（MIT）が PNG と表（`.yaml`）を書き出す。書き出した物もコミットしてある。作り直すとき: `python -X utf8 objects/city/town_buildings/draw_buildings.py`（Pillow だけで動く）。
-- 光は左上から。左下を向く面を明るく、右下を向く面を暗くした。色は makeobj が別の意味に読む色を避ける（`draw_trees.py` と同じ表）。
+- **戸建てとオフィスの PNG だけは Blender で描く**（[#681](https://github.com/128-bit-net/pak256/issues/681)。[blender-art.md](blender-art.md)）。`draw_buildings.py` は、この 2 つの表（`.yaml`）だけを書き、PNG は書かない。描き直すとき: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。CI では流さない。確かめは `tools/redraw_check.py --blender`）。
+- 光は左上から。左下を向く面を明るく、右下を向く面を暗くした（Blender の 2 つも、面の明るさの比を 1 : 0.78 に近づけてある。[blender-art.md](blender-art.md)）。色は makeobj が別の意味に読む色を避ける（`draw_trees.py` と同じ表）。
 - 影は描いていない。
 
 ## 街の成長との合わせ
