@@ -1599,6 +1599,32 @@ class DiagonalPoleTest(unittest.TestCase):
         self.assertEqual([tuple(s[0]) for s in wrapped(self.PATHS)], [(0, 0)])
         self.assertEqual(hits, set())
 
+    def test_masts_behind_drops_only_the_mast_parts(self):
+        """奥の側の柱と腕は、手前の絵から外す。ほかの部品（吊り金具・線）は残す（pak256 #680）。"""
+        obs = [{"pname": "cat_pole_mast"}, {"pname": "cat_arm_mast"}, {"pname": "cat_hanger"}, {"pname": "cat_wire"}]
+        seen = []
+
+        def near(o, frame):
+            seen.append(frame)
+            return list(o)
+
+        wrapped, hits = ami_way_hooks.masts_behind(near, ("cat_pole_mast", "cat_arm_mast"))
+        self.assertEqual([o["pname"] for o in wrapped(obs, "f")], ["cat_hanger", "cat_wire"])
+        self.assertEqual(hits, {"cat_pole_mast", "cat_arm_mast"})
+        self.assertEqual(seen, ["f"])
+        # 元の関数が選ばなかった部品は、当たりに数えない
+        wrapped, hits = ami_way_hooks.masts_behind(lambda o, f: [o[2]], ("cat_pole_mast",))
+        self.assertEqual(wrapped(obs, None), [obs[2]])
+        self.assertEqual(hits, set())
+
+    def test_masts_behind_is_wired(self):
+        """奥の側の柱を奥の絵にする差し替えが、線路の架線の描画に当たる（pak256 #680）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('names = ("cat_pole_mast", "cat_arm_mast")', 'ami_way_hooks.masts_behind(cells.near_camera, names)',
+                     'behind = far_masts_back()\n        return lambda: (R.track_sheet(name), check and check(), behind())'):
+            self.assertIn(line, text)
+
     def test_pole_shift_units(self):
         """way.json の pole_shift（m）は AMI の単位（1 単位が unit_m m）にする。数は数、軸ごとの形は軸ごと。"""
         self.assertEqual(ami_way_hooks.to_ami_units(3.0, 1.5), 2.0)

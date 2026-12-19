@@ -665,6 +665,23 @@ def shift_rail_poles():
     return check
 
 
+def far_masts_back():
+    """差し替え: 線路の架線の柱と腕（AMI の部品 cat_pole_mast・cat_arm_mast）を、奥の絵（backimage。車両の奥）に描く（pak256 #680）。
+    柱は線路の奥の側に立つ。AMI は部品の範囲の中心が手前の向きに寄れば手前の絵（frontimage。車両の上）にするので、
+    #405 で東西の直線の柱を手前の端へずらすと、柱が車両の屋根の上に描かれた。手前/奥を選ぶ cells の near_camera を包んで、
+    この 2 つを外す（吊り金具と線は front 付きで、手前の絵のまま）。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    cells = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".cells")
+    if cells is None or not hasattr(cells, "near_camera"):
+        raise SystemExit("[ami_way] 架線の柱を奥の絵にする差し替えが当たらない: sheetlib の cells.near_camera")
+    names = ("cat_pole_mast", "cat_arm_mast")
+    cells.near_camera, hits = ami_way_hooks.masts_behind(cells.near_camera, names)
+
+    def check():
+        if hits != set(names):
+            raise SystemExit(f"[ami_way] 架線の柱を奥の絵にする差し替えが当たらない（AMI の部品の名前が変わった）: {sorted(hits)}")
+    return check
+
+
 def canal_bank():
     """差し替え: sheetlib の canal の canal_build。AMI に岸の道が無いので、笠石の外からタイルの端までの帯を、地面の高さに足す。
     返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
@@ -1078,7 +1095,8 @@ def target(name):
         wayobj_profile(name, catalog.profile("ami_rail_ballast"), datums=lowered(), groups=base["groups"] + ("catenary",),
                        cat_mast=True, wall_label="E")
         check = shift_rail_poles() if SPEC.get("pole_shift") else None
-        return lambda: (R.track_sheet(name), check and check())
+        behind = far_masts_back()
+        return lambda: (R.track_sheet(name), check and check(), behind())
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))
         return tunnel(name, profile)
