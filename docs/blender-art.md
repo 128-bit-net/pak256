@@ -19,6 +19,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`）、共有の部品（`parts.py`）、描くスクリプト（`render_buildings.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
+| `objects/vehicle/rail/diesel_loco_2/blender/` | ディーゼル機関車 2 形のモデル（`diesel_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco_2.py`。#698） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
 
 道具は MIT License。写真・pak128 の絵・ほかのアドオンの絵は使っていない。

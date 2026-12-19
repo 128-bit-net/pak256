@@ -95,6 +95,7 @@ LIBRARIES = (
     "objects/city/town_buildings/blender/parts.py",
     "objects/vehicle/road/bus/blender/bus.py",
     "objects/vehicle/rail/diesel_loco/blender/diesel_loco.py",
+    "objects/vehicle/rail/diesel_loco_2/blender/diesel_loco_2.py",
 )
 # Blender で描くスクリプト。CI は Blender を持たないので、引数なしの流し直し（上の SCRIPTS）には入れず、`--blender` のときだけ流す。
 # Blender の中で動くモデル・部品（.py）は LIBRARIES に載せる（読み込まれるだけ）
@@ -102,6 +103,7 @@ BLENDER_SCRIPTS = (
     "objects/city/town_buildings/blender/render_buildings.py",
     "objects/vehicle/road/bus/blender/render_bus.py",
     "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py",
+    "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py",
 )
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")

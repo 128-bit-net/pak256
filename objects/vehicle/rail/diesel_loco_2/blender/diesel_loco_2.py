@@ -1,0 +1,188 @@
+"""ディーゼル機関車の世代 2（pak256_diesel_loco_2。#698。1960 年ごろの本線・入換兼用の電気式ディーゼル機関車）の Blender モデル。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
+世代 1（diesel_loco.py。青の箱形・前後同形・両端に運転室・3 軸台車）と 1 目で分けるため、形を変える:
+- 前の端にだけ全幅の運転室。後ろへは幅の細い機関室（ボンネット）を後ろの端まで伸ばし、両脇に全幅の歩み板を出す（前後非対称）。
+- 台車は 2 軸 2 つ（B-B）。屋根のファンは機関室の後ろ（放熱器の上）に 2 つ。
+- 色は朱 + 淡い灰の 2 色塗り（車体は朱、屋根・機関室の上面と、車体の裾を巻く帯（0.42m。約 3px）は淡い灰）。会社の色の面は無い（世代 1 にも無い）。
+外接枠は世代 1 と同じ決まり（tools/test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）に合わせる:
+- どの向きでも、前後どちらかの端の屋根の角が枠の上端を決めるので、運転室も機関室も高さは H のまま。機関室は幅だけ絞る（片側 HOOD_IN）。
+- 枠の左右は床の高さの全幅の歩み板・台枠が決める。床より下の物は世代 1 と同じ台車の箱（前から 1.5 単位・長さ − 3 単位）の中。
+モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
+"""
+from common import box, cyl, mat, pivot
+
+import vehicles as V
+
+CELL = 512
+ORIGIN_Y = 320
+VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS（dat の emptyimage の順）。tools/test_blender_art.py が同じ値か見る
+
+# 実物の大きさ（世代 1 と同じ。docs/standards.md の 4 章の「ディーゼル機関車」の行）
+REAL_LENGTH_M = 13.2
+WIDTH_M = 2.2
+HEIGHT_M = 3.5
+FLOOR_M = 0.9
+BOGIE_WIDTH_M = 1.7   # 外接枠の検査の決まり（draw_trains.py の辞書の bogie_width_m）。この絵の台車の側枠は幅 WIDTH_M の中
+
+L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く長さ（連結のすき間を出さない長さ）
+HW = WIDTH_M / 2
+H = HEIGHT_M
+XE = 0.2              # 運転室の前面・機関室の後面の、車両の端から内側への距離（世代 1 と同じ）
+DECK = 1.2            # 歩み板の上面
+BAND = (DECK, 1.62)   # 車体の裾を巻く淡い灰の帯（0.42m。高さ 1m ≒ 7.1px なので約 3px。art-style.md 1.3 の「1px 未満は誇張」）
+CAB_BACK = -3.3       # 運転室の後ろの面（運転室の長さ 3.1m）
+HOOD_IN = 0.38        # 機関室の幅を片側で絞る量（枠の上端が s・e で約 1.3px 下がる。0.4 を超えると ±2px を外れる見込み）
+HHW = HW - HOOD_IN    # 機関室の幅の半分
+BOGIE_FRONT = -1.5 * V.M_PER_UNIT
+BOGIE_BACK = BOGIE_FRONT - (V.length_units(REAL_LENGTH_M) - 3) * V.M_PER_UNIT
+WHEEL_R = 0.5
+HALF_WB = 1.2         # 2 軸台車の軸距の半分（軸距 2.4m）
+# 前の台車の前の軸が台車の箱の前の端から 0.1m 内側に来るよう置く。後ろは前後対称
+BOGIE_X = (BOGIE_FRONT - 0.1 - HALF_WB, -L - (BOGIE_FRONT - 0.1 - HALF_WB))
+FANS = (-10.3, -11.8)   # 機関室の屋根の放熱器のファン（後ろ寄り）
+RADIATOR = (-12.75, -9.55)   # 機関室の側面の放熱器の格子（x の範囲）
+DOORS = ((-4.0, -5.7), (-5.95, -7.65), (-7.9, -9.3))   # 機関室の側面の点検扉（x の範囲。間は 0.25m）
+
+
+def _side_y(s, e, d0, d1):
+    """側面 s（+1 = 右、−1 = 左）の外面 e から外へ d0..d1 の y の範囲"""
+    return (e + d0, e + d1) if s > 0 else (-e - d1, -e - d0)
+
+
+def materials():
+    m = {}
+    m["body"] = mat("loco2_body", (0.80, 0.15, 0.028), rough=0.42, spec=0.6, noise=(2.5, 0.04), grime=0.15, height=3.5, coat=0.3)
+    m["body_d"] = mat("loco2_body_d", (0.60, 0.11, 0.021), rough=0.5, noise=(2.5, 0.04))   # 車体より 1 割強暗い（扉・格子の面）
+    m["grey"] = mat("loco2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・機関室の上面・帯）
+    m["deck"] = mat("loco2_deck", (0.10, 0.10, 0.105), rough=0.6, noise=(4.0, 0.06), bump=(60, 0.08))   # 歩み板の上面
+    m["glass"] = mat("loco2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
+    m["dark"] = mat("loco2_dark", (0.02, 0.02, 0.022), rough=0.7)
+    m["beam"] = mat("loco2_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))     # 緩衝梁（暗い灰。世代 1 と同じ）
+    m["steel"] = mat("loco2_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
+    m["rail"] = mat("loco2_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
+    m["lamp"] = mat("loco2_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（光らせない淡い面。世代 1 と同じ）
+    m["plate"] = mat("loco2_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)             # 数字板（暗い銀）
+    m["frame"] = mat("loco2_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
+    m["bogie"] = mat("loco2_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
+    m["tank"] = mat("loco2_tank", (0.05, 0.05, 0.055), rough=0.6)
+    m["fanmesh"] = mat("loco2_fanmesh", (0.15, 0.16, 0.17), rough=0.6, metal=0.3, bump=(120, 0.3))
+    return m
+
+
+def _front_face(P, m, x_face, sgn, tag, half, windows):
+    """端の面（運転室の前面か機関室の後面）の飾り。x_face は面の x、sgn は外の向き（+1 = 前）。half は面の幅の半分。
+    飾りは面から 0.03m までしか出さない（真横の向き sw・ne で、端に 1px の縦の筋にならないように。世代 1 と同じ）"""
+    def xr(a, b):
+        return (x_face + a, x_face + b) if sgn > 0 else (x_face - b, x_face - a)
+
+    if windows:   # 運転室の前面窓 2 枚
+        for sy in (-1, 1):
+            xa, xb = xr(-0.02, 0.025)
+            box(f"ws{tag}{sy}", xa, xb, sy * 0.52 - 0.45, sy * 0.52 + 0.45, 2.2, 3.15, m["dark"], bevel=0.03, parent=P)
+            xa, xb = xr(-0.01, 0.03)
+            box(f"wsg{tag}{sy}", xa, xb, sy * 0.52 - 0.4, sy * 0.52 + 0.4, 2.27, 3.08, m["glass"], parent=P)
+    # 前照灯 2 つ（暗い囲い + 淡い面）と数字板
+    lx = min(0.72, half - 0.3)
+    for sy in (-1, 1):
+        xa, xb = xr(-0.02, 0.025)
+        box(f"hlh{tag}{sy}", xa, xb, sy * lx - 0.24, sy * lx + 0.24, 1.68, 2.08, m["dark"], bevel=0.03, parent=P)
+        xa, xb = xr(0.0, 0.03)
+        box(f"hl{tag}{sy}", xa, xb, sy * lx - 0.15, sy * lx + 0.15, 1.76, 2.0, m["lamp"], bevel=0.03, parent=P)
+    xa, xb = xr(-0.02, 0.03)
+    if windows:
+        box(f"np{tag}", xa, xb, -0.3, 0.3, 1.7, 2.06, m["plate"], parent=P)
+    else:   # 機関室の後面: 数字板は灯りの上
+        box(f"np{tag}", xa, xb, -0.3, 0.3, 2.5, 2.86, m["plate"], parent=P)
+
+
+def build(variant):
+    heading = V.HEADING[variant]
+    front = V.FRONT_UNITS * V.M_PER_UNIT
+    drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
+    P = pivot("loco2", (heading[0] * front, heading[1] * front, -drop), heading)
+    P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
+    m = materials()
+
+    # 台枠（全幅）・歩み板（上面は暗い灰の板）・歩み板の縁の淡い灰の帯（2 色目。両端にも回す）
+    box("frame", -L + 0.1, -0.1, -HW + 0.12, HW - 0.12, 0.85, 1.05, m["frame"], parent=P)
+    box("sill", -L + 0.15, -0.15, -HW, HW, 1.05, DECK - 0.03, m["grey"], bevel=0.02, parent=P)
+    box("deck", -L + 0.17, -0.17, -HW + 0.02, HW - 0.02, DECK - 0.04, DECK, m["deck"], parent=P)
+    box("tank", -5.55, -7.65, -0.8, 0.8, 0.35, 0.85, m["tank"], bevel=0.08, parent=P)
+
+    # 運転室（全幅・全高）と屋根（淡い灰。上面が H で、前の角が決まりの箱の角に来る）。屋根の板は 0.32m の厚さにして、
+    # 機関室の丸めた縁の上に見える運転室の後ろの面の上端（1 画素）が、朱の点でなく屋根の灰になるようにする
+    box("cab", CAB_BACK, -XE, -HW + 0.05, HW - 0.05, DECK - 0.02, H - 0.1, m["body"], bevel=0.08, seg=3, parent=P)
+    box("cabroof", CAB_BACK - 0.005, -XE, -HW + 0.05, HW - 0.05, H - 0.32, H, m["grey"], bevel=0.04, parent=P)
+    # 機関室（幅を絞る。高さは H のまま、後ろの端まで）と上面の淡い灰の板
+    box("hood", -L + XE, CAB_BACK + 0.05, -HHW, HHW, DECK - 0.02, H - 0.1, m["body"], bevel=0.06, seg=3, parent=P)
+    box("hoodtop", -L + XE, CAB_BACK - 0.01, -HHW, HHW, H - 0.2, H, m["grey"], bevel=0.05, parent=P)   # 運転室の屋根と同じ面で重ねない
+    # 車体の裾の淡い灰の帯（運転室と機関室を 1 つずつ巻く箱。面から 0.02m だけ出し、同じ面に重ねない）
+    box("cabband", CAB_BACK + 0.01, -XE + 0.02, -HW + 0.03, HW - 0.03, BAND[0], BAND[1], m["grey"], bevel=0.02, parent=P)
+    box("hoodband", -L + XE - 0.02, CAB_BACK + 0.03, -HHW - 0.02, HHW + 0.02, BAND[0], BAND[1], m["grey"], bevel=0.02, parent=P)
+    # 屋根の放熱器のファン（鋼の輪 + 灰の網。世代 1 と同じ作り）と排気筒（機関室の中ほど）
+    for i, fx in enumerate(FANS):
+        cyl(f"fan{i}", fx, 0, H + 0.02, 0.55, 0.12, "z", m["steel"], verts=20, parent=P)
+        cyl(f"fanh{i}", fx, 0, H + 0.08, 0.48, 0.04, "z", m["fanmesh"], verts=20, parent=P)
+    box("exh", -6.0, -5.6, -0.2, 0.2, H - 0.02, H + 0.35, m["dark"], parent=P)
+
+    for s in (-1, 1):
+        e = HW - 0.04       # 運転室の側面
+        eh = HHW + 0.01     # 機関室の側面
+        # 運転室の側窓 2 枚（前寄りの大きい窓と、後ろ寄りの戸の窓）
+        for cx, half in ((-1.15, 0.6), (-2.6, 0.35)):
+            y0, y1 = _side_y(s, e, -0.02, 0.04)
+            box(f"cw{s}{cx}", cx - half, cx + half, y0, y1, 2.15, 3.1, m["dark"], bevel=0.03, parent=P)
+            ya, yb = _side_y(s, e, -0.02, 0.05)
+            box(f"cwg{s}{cx}", cx - half + 0.07, cx + half - 0.07, ya, yb, 2.22, 3.03, m["glass"], parent=P)
+        # 運転室の戸（後ろ寄りの窓の下まで。少し暗い面）
+        ya, yb = _side_y(s, e, 0.0, 0.03)
+        box(f"cdo{s}", -2.6 - 0.42, -2.6 + 0.42, ya, yb, BAND[1] + 0.03, 2.1, m["body_d"], parent=P)
+        # 機関室の点検扉（車体より 1 割強暗い面。間は車体の色）と、後ろ寄りの放熱器の格子（1 割強暗い面に車体の色の羽根 4 枚。世代 1 の通風口の「mid」と同じ作り。
+        # 暗い面にすると斜めの向きで網目（モアレ）に見えた）
+        for x0, x1 in DOORS:
+            ya, yb = _side_y(s, eh, 0.0, 0.03)
+            box(f"hd{s}{x0}", x1, x0, ya, yb, BAND[1] + 0.03, 3.1, m["body_d"], parent=P)
+        ya, yb = _side_y(s, eh, 0.0, 0.03)
+        box(f"rad{s}", RADIATOR[0], RADIATOR[1], ya, yb, 1.75, 3.1, m["body_d"], parent=P)
+        for k in range(4):
+            z = 1.9 + k * 0.3
+            ya, yb = _side_y(s, eh, 0.02, 0.05)   # 出を 0.05m までに（se・nw で機関室の上面の脇に朱の 1px の筋が出るのを減らす）
+            box(f"rs{s}{k}", RADIATOR[0] + 0.05, RADIATOR[1] - 0.05, ya, yb, z, z + 0.1, m["body"], parent=P)
+        # 台車: 灰の側枠と軸箱 2 つ、車輪 2 軸（鋼の輪 + 暗いハブ）
+        for bx in BOGIE_X:
+            yb0, yb1 = _side_y(s, HW, -0.22, -0.06)
+            box(f"sf{s}{bx}", bx - HALF_WB - 0.45, bx + HALF_WB + 0.45, yb0, yb1, 0.6, 0.98, m["bogie"], bevel=0.05, parent=P)
+            for k in (-HALF_WB, HALF_WB):
+                yb0, yb1 = _side_y(s, HW, -0.12, -0.05)
+                box(f"ab{s}{bx}{k}", bx + k - 0.24, bx + k + 0.24, yb0, yb1, 0.35, 0.72, m["bogie"], bevel=0.03, parent=P)
+                cyl(f"wh{s}{bx}{k}", bx + k, s * (HW - 0.45), WHEEL_R, WHEEL_R, 0.14, "y", m["steel"], verts=24, parent=P)
+                cyl(f"whh{s}{bx}{k}", bx + k, s * (HW - 0.37), WHEEL_R, 0.28, 0.04, "y", m["dark"], verts=16, parent=P)
+            # 台車の中ほどの、灰のばね箱（2 軸台車の目印）
+            yb0, yb1 = _side_y(s, HW, -0.2, -0.04)
+            box(f"sp{s}{bx}", bx - 0.35, bx + 0.35, yb0, yb1, 0.45, 0.9, m["bogie"], bevel=0.04, parent=P)
+        # 両端のステップ（台枠の下。踏み板だけ明るく。世代 1 と同じ）
+        for sx in (-0.5, -L + 0.5):
+            ya0, ya1 = _side_y(s, HW, -0.3, -0.04)
+            box(f"stepf{s}{sx}", sx - 0.25, sx + 0.25, ya0, ya1, 0.72, 0.86, m["frame"], parent=P)
+            box(f"stept{s}{sx}", sx - 0.25, sx + 0.25, ya0, ya1 + 0.02, 0.72, 0.77, m["rail"], parent=P)
+
+    # 運転室の後ろの面（機関室の両脇に出る所）: 歩み板へ出る戸（暗い面）
+    for s in (-1, 1):
+        yc = s * (HHW + (HW - 0.05 - HHW) / 2)
+        box(f"cbd{s}", CAB_BACK - 0.03, CAB_BACK + 0.01, yc - 0.12, yc + 0.12, 1.3, 2.9, m["body_d"], parent=P)
+
+    # 前面（運転室）と後面（機関室）の飾り
+    _front_face(P, m, -XE, 1, "f", HW - 0.05, True)
+    _front_face(P, m, -L + XE, -1, "r", HHW, False)
+
+    # 両端の緩衝梁（暗い灰）と連結器（世代 1 と同じ寸法）
+    for end, sgn in ((-XE, 1), (-L + XE, -1)):
+        def xr(a, b):
+            return (end + a, end + b) if sgn > 0 else (end - b, end - a)
+
+        xa, xb = xr(-0.3, XE - 0.03)
+        box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.04, m["beam"], bevel=0.04, parent=P)
+        xa, xb = xr(XE - 0.09, XE - 0.01)
+        box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    return P
