@@ -19,9 +19,10 @@
 | 道路（`road`） | 6（#676 の前。今は `city_bus`・`post_truck` を足して 8） | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし（#676 で `bus` に 1966 年、#677 で `mail_truck` に 1965 年） |
 | 路面電車（`tram_track`） | 1（#679 の前。今は `city_tram` を足して 2） | `tram` | 1930 | なし（#679 で `tram` に 1963 年） |
 | 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
-| 飛行機（`air`） | 2（#678 の前。今は `airliner_jet` を足して 3） | `airliner`（小型の旅客機） | 1930 | なし（#678 で 1965 年） |
+| 飛行機（`air`） | 2（#678 の前。今は `airliner_jet`・`airliner_prop` を足して 4） | `airliner`（小型の旅客機） | 1930 | なし（#697 で 1957 年。#678 では 1965 年にした） |
 | | | `airliner_large`（大型旅客機） | 1998 | なし |
 | | | `airliner_jet`（中型ジェット旅客機。#678） | 1958 | なし |
+| | | `airliner_prop`（中型プロペラ旅客機。#697） | 1947 | #697 で 1965 年 |
 | モノレール（`monorail_track`） | 1 | `monorail` | 1930 | なし |
 | 狭軌（`narrowgauge_track`） | 3 | `narrow_railcar`・`narrow_diesel_loco`・`narrow_mixed_wagon` | 全部 1930 | なし |
 | 広軌（`maglev_track`） | 3 | `wide_railcar`・`wide_diesel_loco`・`wide_mixed_wagon` | 全部 1930 | なし |
@@ -162,8 +163,8 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
-| 1 | **済（[#678](https://github.com/128-bit-net/pak256/issues/678)）** 中型のジェット旅客機 `airliner_jet`（手本 `SAC-Boeing_707-120_128_set`、速さは 972 → 880km/h に下げた）、登場 1958、`airliner` は 1965 年に引退。元の案: 中型のジェット旅客機（速さは今の大型旅客機 905km/h より低く、足すときに調整する） | 1958〜1960 | `Ju-52` の引退が 1952 年。pak128 は 1958 年の `Boeing_707-120`（速さ 972）、1952 年の `De_Havilland_Comet`（810）。1966 年の基準の速さ 400km/h を大きく超える。大型の滑走路・誘導路が要るかは、足すときに [airport.md](airport.md) で確かめる |
-| 2 | プロペラの旅客機の世代 2 | 1945〜1950 | pak128 は 1943 年の `Constellation`（547km/h）・1947 年の `DC-6`（507）。小型の 211km/h と中型のジェット機の間を埋める |
+| 1 | **済（[#678](https://github.com/128-bit-net/pak256/issues/678)）** 中型のジェット旅客機 `airliner_jet`（手本 `SAC-Boeing_707-120_128_set`、速さは 972 → 880km/h に下げた）、登場 1958、`airliner` は 1965 年に引退（#697 で 1957 年に変えた）。元の案: 中型のジェット旅客機（速さは今の大型旅客機 905km/h より低く、足すときに調整する） | 1958〜1960 | `Ju-52` の引退が 1952 年。pak128 は 1958 年の `Boeing_707-120`（速さ 972）、1952 年の `De_Havilland_Comet`（810）。1966 年の基準の速さ 400km/h を大きく超える。大型の滑走路・誘導路が要るかは、足すときに [airport.md](airport.md) で確かめる |
+| 2 | **済（[#697](https://github.com/128-bit-net/pak256/issues/697)）** プロペラの旅客機の世代 2 `airliner_prop`（手本 `SAC-Douglas_DC-6_128_set`、507km/h。値は手本のまま）、登場 1947、`airliner` は 1957 年に引退、`airliner_prop` は 1965 年に引退。元の案: プロペラの旅客機の世代 2 | 1945〜1950 | pak128 は 1943 年の `Constellation`（547km/h）・1947 年の `DC-6`（507）。小型の 211km/h と中型のジェット機の間を埋める |
 | 3 | 郵便機（貨物機は貨物の段で） | 1950〜 | pak128 の飛行機は郵便 17 台。空港の「旅客と郵便」（`level` 4。[airport.md](airport.md)）で扱える。貨物機は pak256 に無い貨物（`goods_` など）が多いので貨物の段に従う |
 | 4 | 広胴機（世代 3） | 1970〜1990 | 今の大型旅客機（1998 年）の前の世代。順 1 の次 |
 
@@ -209,7 +210,8 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `tram` | 路面電車の順 1 | 同上 |
 | `ferry`・`large_ferry` | 船の順 1 | 同上 |
 | `cargo_ship` | 船の順 2 | 同上 |
-| `airliner` | 飛行機の順 1（`airliner_jet`、1958。済）・2 | 順 1 の登場 + 7 年 = 1965 年（#678） |
+| `airliner` | 飛行機の順 2（`airliner_prop`、1947。済） | 順 2 の登場 + 10 年 = 1957 年（#697。#678 で順 1 の + 7 年の 1965 年にしたのを、1958〜1964 年に 3 世代が重なるので変えた） |
+| `airliner_prop` | 飛行機の順 1（`airliner_jet`、1958。済） | 順 1 の登場 + 7 年 = 1965 年（#697） |
 | `airliner_large` | 引退年なし（2040 年まで走る世代） | なし |
 | `airliner_jet` | 引退年なし（1958 年から 2040 年まで走る世代。1998 年に `airliner_large` が加わる） | なし |
 | `monorail` | モノレールの順 1 | 同上 |

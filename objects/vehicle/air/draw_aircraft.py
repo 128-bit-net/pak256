@@ -15,8 +15,8 @@
     python -X utf8 objects/vehicle/air/draw_aircraft.py --marker --out build/air_marker
 中型ジェット機（JET。#678）だけを試しに書き出す:
     python -X utf8 objects/vehicle/air/draw_aircraft.py --only pak256_airliner_jet --out build/air_jet
-プロペラの旅客機の世代 2（PROP。#697 の見本。TRIAL なので --only と --out を両方付けたときだけ書く）:
-    python -X utf8 objects/vehicle/air/draw_aircraft.py --only pak256_airliner_prop --out work/s697/prop
+プロペラの旅客機の世代 2（PROP。#697）だけを試しに書き出す:
+    python -X utf8 objects/vehicle/air/draw_aircraft.py --only pak256_airliner_prop --out build/air_prop
 """
 import argparse
 import math
@@ -46,7 +46,7 @@ WHEEL = (38, 38, 42)
 SPEC = dict(
     name="pak256_airliner", dir="airliner", stem="airliner", engine_type="diesel", sound="pak256_airplane.wav",
     payload=18, speed=211, power=1599, weight=7, gear=50, cost=2110146, runningcost=65, intro_year=1930,
-    retire_year=1965,  # 後継（pak256_airliner_jet）の登場年 1958 + 7 年（docs/vehicle-eras.md の 2.3。#678）
+    retire_year=1957,  # 後継（pak256_airliner_prop）の登場年 1947 + 10 年（docs/vehicle-eras.md の 2.3。#697。#678 では 1965 年だった）
     real_length_m=18.9, real_span_m=29.25,  # Junkers Ju 52 の実物の長さと翼の幅
 )
 
@@ -444,12 +444,13 @@ def draw_jet_cell(direction, spec=JET, marker=False):
     return p.finish()
 
 
-# プロペラの旅客機の世代 2（#697。見本の段で、本番には未登録）。1947 年ごろの Douglas DC-6 級の実物の寸法
-# （長さ 32.18m・翼の幅 35.81m・高さ 8.66m）。gear・cost・runningcost は仮
+# プロペラの旅客機の世代 2（#697）。1947 年ごろの Douglas DC-6 級の実物の寸法（長さ 32.18m・翼の幅 35.81m・高さ 8.66m）。
+# 値は pak128 の Douglas DC-6 の機能上の数値（速さも手本のまま）
 PROP = dict(
     name="pak256_airliner_prop", dir="airliner_prop", stem="airliner_prop", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
-    payload=102, speed=507, power=6800, weight=25, gear=70, cost=60000000, runningcost=900, intro_year=1947,
+    payload=102, speed=507, power=6800, weight=25, gear=65, cost=18562300, runningcost=700, intro_year=1947,
+    retire_year=1965,  # 後継（pak256_airliner_jet）の登場年 1958 + 7 年（docs/vehicle-eras.md の 2.3。#697）
     real_length_m=32.18, real_span_m=35.81, real_height_m=8.66,
 )
 PROP_SKIN = (206, 210, 216)  # 銀の胴
@@ -635,7 +636,7 @@ def yaml_text(spec=SPEC):
         "# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。",
         "# 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md）。" if spec is SPEC else
         "# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（docs/airport.md）。" if spec is JET else
-        "# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697 の見本）。gear・cost・runningcost は仮。" if spec is PROP else
+        "# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値（docs/airport.md）。" if spec is PROP else
         "# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値（docs/airport.md）。",
         "obj: vehicle",
         f"name: {spec['name']}",
@@ -674,20 +675,14 @@ def draw_sheet(spec=SPEC, marker=False):
     return sheet
 
 
-PRODUCTION = (SPEC, LARGE, JET)
-TRIAL = (PROP,)  # 見本の機（#697）。本番の書き出しに入れない
+PRODUCTION = (SPEC, LARGE, JET, PROP)
 
 
 def main():
     ap = argparse.ArgumentParser()
     vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
-    # 見本の機（TRIAL）は、--only で名前を挙げ、--out を付けたときだけ書く
-    specs = vehicle_art.select(PRODUCTION + TRIAL, args.only)
-    if not args.only:
-        specs = [s for s in specs if s in PRODUCTION]
-    if not args.out and any(s in TRIAL for s in specs):
-        sys.exit("見本の機は --out を付けて書く（本番のフォルダには書かない）")
+    specs = vehicle_art.select(PRODUCTION, args.only)
     for spec in specs:
         out = args.out or os.path.join(HERE, spec["dir"])
         os.makedirs(out, exist_ok=True)
