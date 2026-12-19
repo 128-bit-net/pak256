@@ -1,5 +1,5 @@
 # 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
-# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値（docs/airport.md）。
+# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値。runningcost だけ 1994 → 1440（#731。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner_large
 copyright: pak256.LongScale チーム

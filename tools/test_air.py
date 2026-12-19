@@ -272,7 +272,7 @@ class JetAirlinerTest(unittest.TestCase):
         self.assertNotIn("retire_year", self.table)
 
     def test_values_are_the_reference_except_speed(self):
-        """値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（今の大型旅客機 905km/h より遅く。判断 516）。"""
+        """値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（今の大型旅客機 905km/h より遅く。判断 516）。`runningcost` も 1945 → 1250（#731）。"""
         want = dict(payload=179, speed=880, power=10500, gear=70, weight=56, cost=122154700, runningcost=1250, intro_year=1958)
         self.assertEqual({k: self.table[k] for k in want}, want)
         self.assertLess(self.table["speed"], aircraft.LARGE["speed"])
@@ -352,7 +352,7 @@ class PropAirlinerTest(unittest.TestCase):
         self.assertEqual(self.table["retire_year"], 1965)
 
     def test_values_are_the_reference(self):
-        """値は pak128 の Douglas DC-6 の機能上の数値のまま（速さも変えない）。小型（211）と中型ジェット（880）の間。"""
+        """値は pak128 の Douglas DC-6 の機能上の数値のまま（速さも変えない）。`runningcost` だけ 700 → 560（#731）。小型（211）と中型ジェット（880）の間。"""
         want = dict(payload=102, speed=507, power=6800, gear=65, weight=25, cost=18562300, runningcost=560, intro_year=1947)
         self.assertEqual({k: self.table[k] for k in want}, want)
         self.assertTrue(aircraft.SPEC["speed"] < self.table["speed"] < aircraft.JET["speed"])
