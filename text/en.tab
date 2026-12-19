@@ -373,6 +373,8 @@ pak256_emu
 Electric Multiple Unit (Motor Car)
 pak256_emu_trailer
 Electric Multiple Unit Trailer
+pak256_electric_loco_2
+Electric Locomotive Mk II
 pak256_electric_loco
 Electric Locomotive
 pak256_sample_bus
@@ -407,6 +409,10 @@ pak256_wide_diesel_loco
 Broad Gauge Diesel Locomotive
 pak256_wide_railcar
 Broad Gauge Railcar
+pak256_wide_diesel_loco_2
+Broad Gauge Diesel Locomotive 2
+pak256_wide_railcar_2
+Broad Gauge Railcar 2
 pak256_wide_mixed_wagon
 Broad Gauge Mixed Goods Wagon
 Passagiere
