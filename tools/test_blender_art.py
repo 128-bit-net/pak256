@@ -251,7 +251,7 @@ class BuildingTest(unittest.TestCase):
                                                         "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py",
                                                         "objects/vehicle/rail/electric_loco_2/blender/render_electric_loco_2.py",
                                                         "objects/vehicle/rail/emu_2/blender/render_emu_2.py",
-                                                        "objects/vehicle/rail/emu_trailer_2/blender/render_emu_trailer_2.py"),
+                                                        "objects/vehicle/rail/emu_trailer_2/blender/render_emu_trailer_2.py",
                                                         "objects/vehicle/wide/diesel_loco_2/blender/render_diesel_loco_2.py",
                                                         "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py",
                                                         "objects/vehicle/wide/passenger_coach/blender/render_passenger_coach.py"))
