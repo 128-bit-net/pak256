@@ -303,7 +303,7 @@ class BusTest(unittest.TestCase):
             self.assertTrue(set(band) <= {3, 4, 5}, f"{d}: 帯の段が 3〜5 の外: {sorted(set(band))}")
 
 
-LOCOS = ("diesel_loco", "diesel_loco_2")  # Blender で描くディーゼル機関車（#683 の世代 1、#698 の世代 2）
+LOCOS = ("diesel_loco", "diesel_loco_2", "railcar_2", "railcar_trailer_2")  # Blender で描く線路の車両（#683 の機関車の世代 1、#698 の世代 2、#713 の気動車・付随車の世代 2）
 RAIL_DIR = os.path.join(ROOT, "objects", "vehicle", "rail")
 
 
@@ -314,7 +314,7 @@ def loco_dirs(stem):
 
 
 class DieselLocoTest(unittest.TestCase):
-    """Blender で描くディーゼル機関車（#683・#698）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
+    """Blender で描く線路の車両（ディーゼル機関車 #683・#698、気動車・付随車 #713）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
 
     def draw_trains(self):
         import importlib.util

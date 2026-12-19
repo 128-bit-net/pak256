@@ -1,8 +1,7 @@
 """Blender で描く気動車の世代 2（pak256_railcar_2。#713）の絵を書き出す（docs/blender-art.md・docs/vehicles.md の「線路の車両」）。MIT License。
 
 このフォルダの railcar_2.py（Blender の中で動くモデル。形は parts_dmu.py）を tools/blender で 8 方向描かせ、512 のセルを dat の emptyimage の順
-（s,w,sw,se,n,e,ne,nw）に横に並べた 4096x512 の RGBA を書く。**見本の段**なので、書く先は既定で work/713/（git 無視）で、objects/ には書かない
-（承認の後に、render_diesel_loco_2.py と同じく objects/vehicle/rail/railcar_2/railcar_2.png に書く形に統合する）。
+（s,w,sw,se,n,e,ne,nw）に横に並べた 4096x512 の RGBA を書く。`objects/vehicle/rail/railcar_2/railcar_2.png` に書く（表の .yaml は draw_trains.py が書く。このスクリプトは書かない）。
 PNG は、ほかの線路の車両と同じ RGBA（透明は α 0、不透明は α 255）にする（tools/test_vehicle_rail.py は α で外接枠を見る）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
@@ -24,6 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 import post  # noqa: E402
 import render  # noqa: E402
 
+stem_dir = "railcar_2"
 KEYS = ("railcar_2",)
 DIRECTIONS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")  # tools/vehicles.py の DIRECTIONS（dat の emptyimage の順）
 CELL = 512
@@ -56,8 +56,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("directions", nargs="*", help=f"描く方向（{' '.join(DIRECTIONS)}。省くと全部）")
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
-    ap.add_argument("--out", default=os.path.join(ROOT, "work", "713"), help="シートの置き場（既定は work/713。objects/ には書かない）")
-    ap.add_argument("--work", default=None, help="途中の絵とログの置き場（既定は <out>/blender）")
+    ap.add_argument("--out", default=os.path.dirname(HERE), help="シートの置き場（既定は物のフォルダ）")
+    ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", stem_dir), help="途中の絵とログの置き場（既定は build/blender/<物>。git 無視）")
     ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵からシートだけ組む")
     a = ap.parse_args(argv)
     unknown = [d for d in a.directions if d not in DIRECTIONS]
@@ -65,7 +65,7 @@ def main(argv=None):
         ap.error(f"知らない方向: {' '.join(unknown)}")
     dirs = tuple(d for d in DIRECTIONS if d in a.directions) or DIRECTIONS
     out = os.path.abspath(a.out)
-    work = os.path.abspath(a.work or os.path.join(out, "blender"))
+    work = os.path.abspath(a.work)
     os.makedirs(out, exist_ok=True)
     render.TIMEOUT = TIMEOUT
     for key in KEYS:

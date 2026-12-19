@@ -33,8 +33,9 @@ XE = 0.04              # 車体の端（前面・連結面）の、車両の端�
                        # 端の面の丸めが淡い桃色の 1px の縦の筋になった（0.2m の diesel_loco_2 は上端の余裕が足りない）
 BW = HW - 0.01         # 車体の側面の y
 ZB = 0.98              # 車体の下端
-ROOF_RISE = 0.38       # 屋根の肩から頂までの高さ（肩 = 側面の上端 3.22m）
-ROOF_P = 5             # 屋根の断面の超楕円の次数（大きいほど肩が角ばる。外接の上端の下がりは約 1.4px）
+ROOF_RISE = 0.35       # 屋根の肩から頂までの高さ（肩 = 側面の上端 3.25m）
+ROOF_P = 10            # 屋根の断面の超楕円の次数（大きいほど肩が角ばる）。5（肩 0.38m）では外接の上端が約 1.4px 下がり、
+                       # sw の縦が足りず高さの検査（test_screen_size_is_twice_the_reference。目標 24 ±2）で 21 になった
 BAND = (1.0, 1.42)     # 裾の淡い灰の帯（0.42m。約 3px。diesel_loco_2 と同じ）
 WIN = (1.95, 2.78)     # 側窓のガラスの下端・上端（0.83m。上下に朱が約 2.5px ずつ残る）
 CREAM = (1.8, 2.9)     # 窓の列の後ろのクリームの帯（ガラスの下 0.15m・上 0.12m がクリームの縁になる）
@@ -223,7 +224,7 @@ def _bogies(P, m):
             box(f"sp{s}{bx}", bx - 0.32, bx + 0.32, yb0, yb1, 0.38, 0.86, m["bogie"], bevel=0.04, parent=P)
             for k in (-HALF_WB, HALF_WB):
                 yb0, yb1 = _side_y(s, bh, -0.1, 0.02)
-                box(f"ab{s}{bx}{k}", bx + k - 0.2, bx + k + 0.2, yb0, yb1, 0.25, 0.6, m["bogie"], bevel=0.03, parent=P)
+                box(f"ab{s}{bx}{k}", bx + k - 0.2, bx + k + 0.2, yb0, yb1, 0.1, 0.6, m["bogie"], bevel=0.03, parent=P)
                 cyl(f"wh{s}{bx}{k}", bx + k, s * 0.76, WHEEL_R, WHEEL_R, 0.13, "y", m["steel"], verts=24, parent=P)
                 cyl(f"whh{s}{bx}{k}", bx + k, s * 0.84, WHEEL_R, 0.24, 0.04, "y", m["dark"], verts=16, parent=P)
 
