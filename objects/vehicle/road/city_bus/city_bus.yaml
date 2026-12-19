@@ -1,0 +1,27 @@
+# city_bus（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 12m。画面の大きさは pak128 の手本の 2 倍で、length 9（docs/standards.md の 4 章）。
+obj: vehicle
+name: pak256_city_bus
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Passagiere
+payload: 65
+engine_type: diesel
+sound: pak256_bus.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 105
+speed: 60
+gear: 100
+intro_year: 1958
+cost: 1792000
+runningcost: 110
+weight: 23
+length: 9
+emptyimage:       # 向きごとの絵
+  s: city_bus.0.0
+  w: city_bus.0.1
+  sw: city_bus.0.2
+  se: city_bus.0.3
+  n: city_bus.0.4
+  e: city_bus.0.5
+  ne: city_bus.0.6
+  nw: city_bus.0.7

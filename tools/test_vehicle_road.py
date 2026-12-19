@@ -283,10 +283,21 @@ class TestRoadVehicles(unittest.TestCase):
         for spec, _, img in self.each():
             assert_clean(self, img, spec["name"], PLAYER1 if spec.get("player_band") else ())
 
+    def test_passenger_bus_every_year(self):
+        # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも旅客のバスが 1 つ以上買える（#676）
+        buses = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere"]
+        for year in range(1930, 2041):
+            self.assertTrue(
+                [s["name"] for s in buses if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買えるバスが無い")
+        # bus は後継（pak256_city_bus）の登場年 + 5〜10 年に引退する
+        city = next(s for s in buses if s["name"] == "pak256_city_bus")
+        bus = next(s for s in buses if s["name"] == "pak256_bus")
+        self.assertTrue(5 <= bus["retire_year"] - city["intro_year"] <= 10)
+
     def test_player_color_band(self):
         # 会社の色の帯（docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄りの細い帯（車体全体は塗らない）
         specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_band")]
-        self.assertEqual([s["name"] for s, _ in specs], ["pak256_bus"])
+        self.assertEqual([s["name"] for s, _ in specs], ["pak256_bus", "pak256_city_bus"])
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
