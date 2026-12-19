@@ -243,7 +243,8 @@ class BuildingTest(unittest.TestCase):
         self.assertEqual(redraw_check.BLENDER_SCRIPTS, ("objects/city/town_buildings/blender/render_buildings.py",
                                                         "objects/vehicle/road/bus/blender/render_bus.py",
                                                         "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py",
-                                                        "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py"))
+                                                        "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py",
+                                                        "objects/vehicle/rail/passenger_coach_2/blender/render_passenger_coach_2.py"))
         self.assertIn("objects/vehicle/road/bus/blender/bus.py", redraw_check.LIBRARIES)
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
@@ -301,7 +302,7 @@ class BusTest(unittest.TestCase):
             self.assertTrue(set(band) <= {3, 4, 5}, f"{d}: 帯の段が 3〜5 の外: {sorted(set(band))}")
 
 
-LOCOS = ("diesel_loco", "diesel_loco_2")  # Blender で描くディーゼル機関車（#683 の世代 1、#698 の世代 2）
+LOCOS = ("diesel_loco", "diesel_loco_2", "passenger_coach_2")  # Blender で描く線路の車両（#683 の世代 1、#698 の世代 2、#699 の客車 2 形。名前は機関車の検査から続く）
 RAIL_DIR = os.path.join(ROOT, "objects", "vehicle", "rail")
 
 
@@ -312,7 +313,7 @@ def loco_dirs(stem):
 
 
 class DieselLocoTest(unittest.TestCase):
-    """Blender で描くディーゼル機関車（#683・#698）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
+    """Blender で描く線路の車両（ディーゼル機関車 #683・#698、客車 2 形 #699）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
 
     def draw_trains(self):
         import importlib.util

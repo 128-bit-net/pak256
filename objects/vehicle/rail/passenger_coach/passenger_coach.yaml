@@ -12,6 +12,7 @@ power: 0
 speed: 115
 gear: 100
 intro_year: 1930
+retire_year: 1961
 cost: 2969000
 runningcost: 35
 weight: 24
@@ -20,10 +21,11 @@ constraint:
   prev:
     0: pak256_steam_loco
     1: pak256_passenger_coach
-    2: pak256_diesel_loco
-    3: pak256_mail_van
-    4: pak256_electric_loco
-    5: pak256_diesel_loco_2
+    2: pak256_passenger_coach_2
+    3: pak256_diesel_loco
+    4: pak256_mail_van
+    5: pak256_electric_loco
+    6: pak256_diesel_loco_2
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "passenger_coach.0.0,-128,-128"
   w: "passenger_coach.0.1,-128,-128"

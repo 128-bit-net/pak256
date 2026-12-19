@@ -116,6 +116,26 @@ class AirSceneTest(unittest.TestCase):
         self.assertTrue(callable(balance_run.air))
 
 
+class CoachSceneTest(unittest.TestCase):
+    """客車の場面（#699）: 編成は coach の結果だけを分け、ほかの場面の済みの結果は変えない。"""
+
+    def args(self, scene, consist):
+        return types.SimpleNamespace(save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT,
+                                     scene=scene, plane="pak256_airliner", consist=consist)
+
+    def test_consist_is_part_of_the_coach_options_only(self):
+        a = balance_run.run_options(self.args("coach", "pak256_diesel_loco_2,pak256_passenger_coach"))
+        b = balance_run.run_options(self.args("coach", "pak256_diesel_loco_2,pak256_passenger_coach_2"))
+        self.assertNotEqual(a, b)
+        self.assertNotIn("consist", balance_run.run_options(self.args("rail", "x")))
+        self.assertNotIn("plane", a)
+
+    def test_coach_is_a_passenger_scene(self):
+        self.assertIn("coach", balance_run.SCENES)
+        self.assertIn("coach", balance_run.PASSENGER_SCENES)
+        self.assertTrue(callable(balance_run.coach))
+
+
 class ResumeTest(unittest.TestCase):
     def test_skip_done_only_for_the_same_scene_and_year(self):
         with tempfile.TemporaryDirectory() as t:
