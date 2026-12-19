@@ -201,6 +201,18 @@ class CoachSceneTest(unittest.TestCase):
         base.scene = "rail"
         self.assertNotIn("catenary", balance_run.run_options(base))
 
+    def test_wide_is_part_of_the_coach_options_only_when_set(self):
+        # 0（既定）は入れない（済みの結果の --skip-done が変わらない）。1 なら分ける（#733。広軌の機関車 + 客車）
+        base = self.args("coach", "a,b")
+        plain = balance_run.run_options(base)
+        self.assertNotIn("wide", plain)
+        base.wide = 1
+        wide = balance_run.run_options(base)
+        self.assertEqual(wide["wide"], 1)
+        self.assertNotEqual(plain, wide)
+        base.scene = "rail"
+        self.assertNotIn("wide", balance_run.run_options(base))
+
     def test_coach_is_a_passenger_scene(self):
         self.assertIn("coach", balance_run.SCENES)
         self.assertIn("coach", balance_run.PASSENGER_SCENES)

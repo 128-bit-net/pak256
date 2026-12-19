@@ -1,0 +1,32 @@
+# 広軌の客車。この表は draw_wide.py が、PNG は passenger_coach/blender/render_passenger_coach.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 24.75m ÷ 1.65 = 15.00 → length 15（docs/vehicles.md）。
+# 広軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_wide_passenger_coach
+copyright: pak256.LongScale チーム
+waytype: maglev_track
+cell_size: 512
+freight: Passagiere
+payload: 125
+power: 0
+speed: 140
+gear: 100
+intro_year: 1951
+cost: 9328000
+runningcost: 90
+weight: 43
+length: 15
+constraint:
+  prev:
+    0: pak256_wide_diesel_loco
+    1: pak256_wide_diesel_loco_2
+    2: pak256_wide_passenger_coach
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "passenger_coach.0.0,-128,-128"
+  w: "passenger_coach.0.1,-128,-128"
+  sw: "passenger_coach.0.2,-128,-128"
+  se: "passenger_coach.0.3,-128,-128"
+  n: "passenger_coach.0.4,-128,-128"
+  e: "passenger_coach.0.5,-128,-128"
+  ne: "passenger_coach.0.6,-128,-128"
+  nw: "passenger_coach.0.7,-128,-128"

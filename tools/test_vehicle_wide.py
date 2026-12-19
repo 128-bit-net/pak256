@@ -62,7 +62,8 @@ class TestWideVehicles(RailChecks):
         std = {s["name"]: s for s in self.rail.VEHICLES}
         pairs = {"pak256_wide_diesel_loco": "pak256_diesel_loco", "pak256_wide_railcar": "pak256_railcar",
                  "pak256_wide_mixed_wagon": "pak256_mixed_wagon",
-                 "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2"}
+                 "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2",
+                 "pak256_wide_passenger_coach": "pak256_passenger_coach_2"}
         for spec in self.mod.VEHICLES:
             other = std[pairs[spec["name"]]]
             ratio = spec["real_length_m"] / other["real_length_m"]
@@ -104,19 +105,35 @@ class TestWideVehicles(RailChecks):
         # 色は標準軌の 2 形と同じ朱と淡い灰
         for new, old in (("pak256_wide_diesel_loco_2", "pak256_diesel_loco_2"), ("pak256_wide_railcar_2", "pak256_railcar_2")):
             self.assertEqual((wide[new]["body"], wide[new]["band"]), (std[old]["body"], std[old]["band"]), new)
+        # 広軌の客車（#733）: 標準軌の客車 2 形の積載・費用・運行費を長さ比 1.25 で拡げた値（重さは 34 × 1.25 = 42.5 を 43 に切り上げ）。速さ・gear・登場年・色は同じ
+        c, o = wide["pak256_wide_passenger_coach"], std["pak256_passenger_coach_2"]
+        self.assertEqual((c["payload"], c["power"], c["weight"], c["cost"], c["runningcost"]), (125, 0, 43, 9328000, 90))
+        self.assertEqual((c["speed"], c["gear"], c["intro_year"], c["body"], c["band"]), (o["speed"], o["gear"], o["intro_year"], o["body"], o["band"]))
+        self.assertEqual((c["payload"], c["runningcost"]), (round(o["payload"] * 1.25), round(o["runningcost"] * 1.25)))
+        self.assertEqual(c["constraint_prev"], ["pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"])  # 気動車・標準軌の車両は入らない
         # 世代 1 は後継の登場年 + 8 で引退（標準軌と同じ）。気動車 2 形は引退年なし（広軌の客車の PR で入れる。#733）
         self.assertEqual(wide["pak256_wide_railcar"]["retire_year"], wide["pak256_wide_railcar_2"]["intro_year"] + 8)
         self.assertEqual(wide["pak256_wide_diesel_loco"]["retire_year"], wide["pak256_wide_diesel_loco_2"]["intro_year"] + 8)
-        self.assertNotIn("retire_year", wide["pak256_wide_railcar_2"])
+        # 気動車 2 形は 1985 年に引退（現役の間の最大 L* 95%。1988 年に 100% 超の前。#733）。機関車 2 形と客車は引退年なし
+        self.assertEqual(wide["pak256_wide_railcar_2"]["retire_year"], 1985)
+        for name in ("pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"):
+            self.assertNotIn("retire_year", wide[name])
         # 貨車は 2 形の機関車にもつながる
         self.assertEqual(wide["pak256_wide_mixed_wagon"]["constraint_prev"],
                          ["pak256_wide_diesel_loco", "pak256_wide_mixed_wagon", "pak256_wide_diesel_loco_2"])
 
     def test_a_wide_passenger_car_can_be_bought_in_every_year(self):
         # 1930〜2040 年のどの年にも買える広軌の旅客の自走車（登場 ≦ 年 < 引退。引退年が無ければ 2040 年まで）がある（#726）
+        # 自走する旅客車（気動車）か、機関車 + 客車（#733。1985 年に気動車 2 形が引退した後は機関車 2 形 + 客車）で客を運べる
+        by = {s["name"]: s for s in self.mod.VEHICLES}
+        alive = lambda s, y: s["intro_year"] <= y < s.get("retire_year", 3000)
         cars = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["power"] > 0]
+        coach = by["pak256_wide_passenger_coach"]
         for year in range(1930, 2041):
-            self.assertTrue([s["name"] for s in cars if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える広軌の旅客車が無い")
+            railcar = [s["name"] for s in cars if alive(s, year)]
+            hauled = [loco for loco in coach["constraint_prev"] if loco in by and by[loco]["power"] > 0 and alive(by[loco], year)] if alive(coach, year) else []
+            self.assertTrue(railcar or hauled, f"{year} 年に買える広軌の旅客車が無い")
+        self.assertTrue(all(alive(by["pak256_wide_diesel_loco_2"], y) and alive(coach, y) for y in range(1985, 2041)))  # 1985 年以降は機関車 2 形 + 客車
 
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:

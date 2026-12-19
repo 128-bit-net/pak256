@@ -33,7 +33,7 @@ import wood_run as wr  # noqa: E402
 
 SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
 PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
-COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach", "catenary": 0}  # --consist・--catenary で替える
+COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach", "catenary": 0, "wide": 0}  # --consist・--catenary で替える
 # 停留所の届く範囲（2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
 FILL = ('local pu = player_x(1); local n = 0; foreach (h in halt_list_x()) foreach (t in h.get_tile_list()) '
         'for (local dy = -2; dy <= 2; dy++) for (local dx = -2; dx <= 2; dx++) { local sq = square_x(t.x + dx, t.y + dy); if (!sq.is_valid()) continue; '
@@ -206,6 +206,10 @@ def coach(g, prod):
     cut = nut.index("local car = pick(")
     head = f'OX <- 40; OY <- 60; WAY <- "{fr.WAY}"; CITIES <- 1; CARS <- 1; TRAILER <- 0; CATENARY <- {COACH_CONSIST["catenary"]};\n'
     tail = fr.build_consist("depot", COACH_CONSIST["names"].split(","), [(47, 60, 0), (93, 60, 0)])
+    if COACH_CONSIST["wide"]:  # 広軌の編成（#733）: 広軌の線路・駅・車庫で組み、車両の一覧と予定表も広軌（wt_maglev）にする
+        head += ('WAY <- "pak256_wide_rail"; STATION <- "pak256_wide_train_station"; DEPOT <- "pak256_wide_rail_depot"; WT <- wt_maglev;\n')
+        head = head.replace('WAY <- "pak256_rail"; ', "", 1)
+        tail = tail.replace("wt_rail", "WT")
     print("[coach]", g.sq(head + nut[:cut] + tail.replace("local depot = depot;", ""), timeout=120), flush=True)
 
 
@@ -288,6 +292,8 @@ def run_options(args):
         options["consist"] = args.consist
         if getattr(args, "catenary", 0):  # 0（既定）は入れない（#699 の済みの結果の --skip-done を変えない）
             options["catenary"] = args.catenary
+        if getattr(args, "wide", 0):  # 0（既定）は入れない（済みの結果の --skip-done を変えない）
+            options["wide"] = args.wide
     return options
 
 
@@ -323,6 +329,7 @@ def main(argv=None):
     ap.add_argument("--head", help="rail・rail1 の場面の先頭の車両の名前（省くと pak256_railcar）。bus の場面は走らせる 1 台（省くと pak256_bus）。wide の場面は広軌の 1 台（省くと pak256_wide_railcar_2）")
     ap.add_argument("--coach", help="rail の場面でつなぐ客車の名前（省くと pak256_railcar_trailer）")
     ap.add_argument("--consist", default=COACH_CONSIST["names"], help="coach の場面の編成（, で区切る。先頭が機関車か電動車）")
+    ap.add_argument("--wide", type=int, default=0, help="coach の場面で 1 なら広軌の線路・駅・車庫で組む（広軌の機関車 + 客車。#733）")
     ap.add_argument("--catenary", type=int, default=0, help="coach の場面で 1 なら線路と車庫に架線を張る（電車・電気機関車。#714）")
     ap.add_argument("--productivity-root", default=ROOT)
     ap.set_defaults(drive="right")
@@ -338,6 +345,7 @@ def main(argv=None):
     RAIL_NAMES.update(head=args.head, coach=args.coach)
     COACH_CONSIST["names"] = args.consist
     COACH_CONSIST["catenary"] = args.catenary
+    COACH_CONSIST["wide"] = args.wide
     with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         if g.sq("return world.use_timeline()") != "true":
             sys.exit("年代設定が有効にならなかった")

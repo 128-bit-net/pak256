@@ -251,7 +251,8 @@ class BuildingTest(unittest.TestCase):
                                                         "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py",
                                                         "objects/vehicle/rail/electric_loco_2/blender/render_electric_loco_2.py",
                                                         "objects/vehicle/wide/diesel_loco_2/blender/render_diesel_loco_2.py",
-                                                        "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py"))
+                                                        "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py",
+                                                        "objects/vehicle/wide/passenger_coach/blender/render_passenger_coach.py"))
         self.assertIn("objects/vehicle/road/bus/blender/bus.py", redraw_check.LIBRARIES)
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
@@ -401,12 +402,12 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual((out.mode, out.getpixel((0, 0)), out.getpixel((1, 0))), ("RGBA", (0, 0, 0, 0), (10, 20, 30, 255)))
 
 
-WIDE = ("diesel_loco_2", "railcar_2")  # Blender で描く広軌の車両（#726。標準軌の 2 形を長さ比 1.25 に拡げた物）
+WIDE = ("diesel_loco_2", "railcar_2", "passenger_coach")  # Blender で描く広軌の車両（#726 の 2 形、#733 の客車。標準軌の物を長さ比 1.25 に拡げた物）
 WIDE_DIR = os.path.join(ROOT, "objects", "vehicle", "wide")
 
 
 class WideBlenderTest(unittest.TestCase):
-    """Blender で描く広軌の車両（ディーゼル機関車 2 形・気動車 2 形。#726）。モデルの決まり・draw_wide.py の表との食い違い・コミットした絵。"""
+    """Blender で描く広軌の車両（ディーゼル機関車 2 形・気動車 2 形・客車。#726・#733）。モデルの決まり・draw_wide.py の表との食い違い・コミットした絵。"""
 
     def draw_wide(self):
         import importlib.util
