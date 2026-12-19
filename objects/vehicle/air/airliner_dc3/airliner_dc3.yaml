@@ -1,0 +1,32 @@
+# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# プロペラの旅客機の世代（DC-3 級・胴の真ん中が基準点。#732）。値は pak128 の Douglas DC-3 の機能上の数値。登場年を 1935 年に、runningcost だけ 143 → 122 に（登場年の L*（90 升）80%。docs/airport.md）。
+obj: vehicle
+name: pak256_airliner_dc3
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 512
+freight: Passagiere
+payload: 32
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 1790
+speed: 274
+gear: 55
+intro_year: 1935
+retire_year: 1942
+cost: 3359493
+runningcost: 122
+weight: 9
+length: 12
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "airliner_dc3.0.0,-128,-128"
+  w: "airliner_dc3.0.1,-128,-128"
+  sw: "airliner_dc3.0.2,-128,-128"
+  se: "airliner_dc3.0.3,-128,-128"
+  n: "airliner_dc3.0.4,-128,-128"
+  e: "airliner_dc3.0.5,-128,-128"
+  ne: "airliner_dc3.0.6,-128,-128"
+  nw: "airliner_dc3.0.7,-128,-128"

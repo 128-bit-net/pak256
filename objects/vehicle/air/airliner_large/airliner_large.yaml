@@ -13,6 +13,7 @@ power: 30200
 speed: 905
 gear: 80
 intro_year: 1998
+retire_year: 2021
 cost: 170830700
 runningcost: 1440
 weight: 161
