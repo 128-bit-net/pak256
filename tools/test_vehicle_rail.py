@@ -180,7 +180,7 @@ class TestRailVehicles(RailChecks):
         mail = by_name["pak256_mail_van"]
         self.assertEqual(mail["freight"], "Post")
         self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van",
-                                                   "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco", "pak256_diesel_loco_2"])
+                                                   "pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_electric_loco", "pak256_diesel_loco_2"])
         self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
         for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
             spec = by_name[name]
@@ -207,7 +207,7 @@ class TestRailVehicles(RailChecks):
         coach = by_name["pak256_passenger_coach"]
         self.assertEqual((coach["freight"], coach["power"]), ("Passagiere", 0))
         self.assertEqual(coach["constraint_prev"],
-                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2"])
+                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2"])
         for key in ("engine_type", "sound", "smoke"):
             self.assertNotIn(key, coach, key)
         # 蒸気の煙が置き場に実在する
@@ -248,6 +248,37 @@ class TestRailVehicles(RailChecks):
         for name, spec in by_name.items():
             if "pak256_diesel_loco" in spec.get("constraint_prev", ()):
                 self.assertIn("pak256_diesel_loco_2", spec["constraint_prev"], name)
+
+    def test_passenger_coach_gen2(self):
+        # 旅客車の世代 2 ① 客車（#699）: 手本は pak128 の Passagierwagen（1951〜。100 人・140km/h）。値は手本のまま。
+        # 今の客車は後継の登場年 + 5〜10 年に引退する。速さは道の制限（pak256_rail の topspeed）を超えない
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        old, new = by_name["pak256_passenger_coach"], by_name["pak256_passenger_coach_2"]
+        self.assertEqual((new["freight"], new["power"], new["payload"], new["speed"], new["gear"], new["weight"]),
+                         ("Passagiere", 0, 100, 140, 100, 34))
+        self.assertEqual((new["cost"], new["runningcost"], new["intro_year"]), (7462000, 72, 1951))
+        for key in ("engine_type", "sound", "smoke", "retire_year"):
+            self.assertNotIn(key, new, key)
+        self.assertEqual(old["retire_year"], 1961)
+        self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10)
+        self.assertEqual((old["real_length_m"], old["standards"]), (new["real_length_m"], new["standards"]))  # 大きさは今の客車と同じ
+        self.assertEqual(new["constraint_prev"], old["constraint_prev"])  # 同じ車両の後ろにつながる（今の客車の後ろにも新しい客車が付く）
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
+            topspeed = json.load(f)["dat"]["topspeed"]
+        self.assertLessEqual(new["speed"], topspeed)
+        # 連結: 客車を前に付けてよい車両には、新しい客車も付けてよい
+        for name, spec in by_name.items():
+            if "pak256_passenger_coach" in spec.get("constraint_prev", ()):
+                self.assertIn("pak256_passenger_coach_2", spec["constraint_prev"], name)
+
+    def test_a_passenger_coach_can_be_bought_in_every_year(self):
+        # 1930〜2040 年のどの年にも、買える客車（動力の無い旅客車で、機関車がけん引する物）がある
+        coaches = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["power"] == 0 and "constraint_prev" in s
+                   and "pak256_steam_loco" in s["constraint_prev"]]
+        self.assertEqual({s["name"] for s in coaches}, {"pak256_passenger_coach", "pak256_passenger_coach_2"})
+        for year in range(1930, 2041):
+            self.assertTrue([s["name"] for s in coaches if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える客車が無い")
 
     def test_a_diesel_loco_can_be_bought_in_every_year(self):
         # 1930〜2040 年のどの年にも、買えるディーゼル機関車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）

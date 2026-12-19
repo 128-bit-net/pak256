@@ -31,8 +31,9 @@ import freight_run as fr  # noqa: E402
 import air_run  # noqa: E402
 import wood_run as wr  # noqa: E402
 
-SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air")
-PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air")
+SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air", "coach")
+PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air", "coach")
+COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach"}  # --consist で替える
 # 停留所の届く範囲（2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
 FILL = ('local pu = player_x(1); local n = 0; foreach (h in halt_list_x()) foreach (t in h.get_tile_list()) '
         'for (local dy = -2; dy <= 2; dy++) for (local dx = -2; dx <= 2; dx++) { local sq = square_x(t.x + dx, t.y + dy); if (!sq.is_valid()) continue; '
@@ -171,6 +172,15 @@ def ship(g, prod):
         sys.exit("ship.nut が最後まで通らなかった")
 
 
+def coach(g, prod):
+    """機関車 + 客車の旅客の編成（#699）。街 2 つの間（rail の場面と同じ。停留所の間 約 46 升）を、--consist の編成（先頭が機関車）が往復する。"""
+    nut = read("rail.nut")
+    cut = nut.index("local car = pick(")
+    head = f'OX <- 40; OY <- 60; WAY <- "{fr.WAY}"; CITIES <- 1; CARS <- 1; TRAILER <- 0;\n'
+    tail = fr.build_consist("depot", COACH_CONSIST["names"].split(","), [(47, 60, 0), (93, 60, 0)])
+    print("[coach]", g.sq(head + nut[:cut] + tail.replace("local depot = depot;", ""), timeout=120), flush=True)
+
+
 def air(g, prod):
     """空港 2 つ（air_run.py の air.nut。滑走路の西の端 (60,100) と (150,100)。90 升離れる）と街・共同住宅で、--plane の機 1 機を往復させる（#704）。"""
     air_run.setup(g)
@@ -242,6 +252,8 @@ def run_options(args):
                "pak": folder(args.pak), "productivity_root": folder(args.productivity_root)}
     if getattr(args, "scene", None) == "air":  # 飛ばす機は、air の場面の結果だけを分ける（ほかの場面の済みの結果を変えない）
         options["plane"] = args.plane
+    if getattr(args, "scene", None) == "coach":  # 編成は coach の場面の結果だけを分ける
+        options["consist"] = args.consist
     return options
 
 
@@ -273,6 +285,7 @@ def main(argv=None):
     ap.add_argument("--year-timeout", type=int, default=900, help="--year まで早送りする待ちの上限（秒）。1998 年までは約 30 分（1 年約 25 秒）")
     ap.add_argument("--speed", type=int, default=64)
     ap.add_argument("--plane", default="pak256_airliner", help="air の場面で飛ばす機の名前")
+    ap.add_argument("--consist", default=COACH_CONSIST["names"], help="coach の場面の編成（, で区切る。先頭が機関車）")
     ap.add_argument("--productivity-root", default=ROOT)
     ap.set_defaults(drive="right")
     args = ap.parse_args(argv)
@@ -283,6 +296,7 @@ def main(argv=None):
     prod = productivity(args.productivity_root)
     patch_prepare()
     air_run.PLANE["name"] = args.plane
+    COACH_CONSIST["names"] = args.consist
     with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         if g.sq("return world.use_timeline()") != "true":
             sys.exit("年代設定が有効にならなかった")

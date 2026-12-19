@@ -231,7 +231,7 @@ VEHICLES = [
         "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
         "real_length_m": 13.2, "standards": "郵便車",
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
-        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_electric_loco", "pak256_diesel_loco_2"],
+        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_electric_loco", "pak256_diesel_loco_2"],
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
@@ -272,9 +272,9 @@ VEHICLES = [
     {
         "name": "pak256_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2"],
+        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2"],
         "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
-        "cost": 2969000, "runningcost": 35, "intro_year": 1930,
+        "cost": 2969000, "runningcost": 35, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（passenger_coach_2）の登場年 1951 + 10（#699）
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
     },
     # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
@@ -298,6 +298,17 @@ VEHICLES = [
         "cost": 23802000, "runningcost": 129, "intro_year": 1960,
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#698）。このスクリプトは表だけ書く
+    },
+    {
+        # 旅客車の世代 2 ① 客車（#699）。手本は pak128 の Passagierwagen（1951〜。docs/vehicles.md の「値の手本」）。値は手本のまま（gear は手本の dat に無く、makeobj の既定 100）。
+        # 大きさ・length は今の客車と同じ（20m・2.8m・3.6m。standards.md の「気動車・付随車」）。色は淡い灰の車体に朱の帯（新しいディーゼル機関車 2 形と並んで一体に見える。見本の承認 2026-12-19）。
+        "name": "pak256_passenger_coach_2", "dir": "passenger_coach_2", "stem": "passenger_coach_2", "title": "客車 2 形", "style": "coach",
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2"],
+        "payload": 100, "power": 0, "speed": 140, "gear": 100, "weight": 34,
+        "cost": 7462000, "runningcost": 72, "intro_year": 1951,
+        "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
+        "blender": True,  # 絵は Blender（passenger_coach_2/blender/render_passenger_coach_2.py。#699）。このスクリプトは表だけ書く
     },
 ]
 
