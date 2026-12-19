@@ -198,26 +198,6 @@ def draw_townhall(cv):
     hip_roof(cv, tu0 - 0.01, tu1 + 0.01, tv0 - 0.01, tv1 + 0.01, H + 6.2, 2.0, (64, 78, 88))
 
 
-def draw_house_wide(cv):
-    """やや大きな戸建て（level 1）。2 階建て、幅 12m・奥行き 9m、切妻の屋根（棟は v の向き）。"""
-    u0, u1, v0, v1 = footprint(12, 9, 0.5, 0.5)
-    wall = (214, 214, 200)
-    floor_h = 3.0
-    gable_box(cv, u0, u1, v0, v1, 0, 6.0, 3.0, "v", wall, (74, 88, 104), (62, 74, 88))
-    windows(cv, "sw", v1, u0, u1, 0, 2, floor_h, wall, GLASS, door=(0.65, 1.0, 2.1, (80, 60, 46)))
-    windows(cv, "se", u1, v0, v1, 0, 2, floor_h, wall, GLASS)
-
-
-def draw_row_house(cv):
-    """長屋・テラスハウス（level 2）。3 階建て、幅 20m・奥行き 9m、勾配の浅い切妻（棟は u の向き）。"""
-    u0, u1, v0, v1 = footprint(20, 9, 0.5, 0.5)
-    wall = (222, 196, 168)
-    floor_h = 3.0
-    gable_box(cv, u0, u1, v0, v1, 0, 9.0, 2.0, "u", wall, (96, 90, 96), (84, 78, 84))
-    windows(cv, "sw", v1, u0, u1, 0, 3, floor_h, wall, GLASS, door=(0.15, 1.0, 2.1, (88, 62, 48)))
-    windows(cv, "se", u1, v0, v1, 0, 3, floor_h, wall, GLASS)
-
-
 def draw_apartment(cv):
     """集合住宅（level 3）。5 階建て（階高 3m）、幅 22m・奥行き 12m、平らな屋根。"""
     u0, u1, v0, v1 = footprint(22, 12, 0.5, 0.5)
@@ -281,29 +261,6 @@ def draw_store(cv):
     flat_box(cv, su0, su1, sv0, sv1, H + 0.7, H + 3.2, (232, 196, 60), (200, 170, 50))
 
 
-def draw_workshop(cv):
-    """町工場（ind, level 1）。平屋、幅 13m・奥行き 10m、波板の切妻屋根（棟は u の向き）。"""
-    u0, u1, v0, v1 = footprint(13, 10, 0.5, 0.5)
-    wall = (168, 166, 156)
-    gable_box(cv, u0, u1, v0, v1, 0, 4.5, 1.6, "u", wall, (112, 118, 126), (98, 104, 112))
-    face_sw(cv, u0 + 0.06, u0 + 0.20, v1, 0, 3.6, (84, 90, 100))  # 搬入口
-    face_sw(cv, u0 + 0.26, u1 - 0.06, v1, 2.2, 3.2, GLASS_DARK)  # 明かり取りの窓
-    windows(cv, "se", u1, v0, v1, 1.2, 1, 3.2, wall, GLASS_DARK)
-
-
-def draw_warehouse(cv):
-    """倉庫（ind, level 2）。幅 22m・奥行き 14m、高さ 8m、勾配の浅い切妻（棟は v の向き）。壁は青緑。"""
-    u0, u1, v0, v1 = footprint(22, 14, 0.5, 0.5)
-    wall = (112, 146, 144)
-    gable_box(cv, u0, u1, v0, v1, 0, 8.0, 1.8, "v", wall, (176, 176, 170), (160, 160, 154))
-    n = 3
-    step = (u1 - u0) / n
-    for i in range(n):  # 巻き上げ戸
-        c = u0 + step * (i + 0.5)
-        face_sw(cv, c - 0.06, c + 0.06, v1, 0, 4.2, (206, 196, 160))
-    face_se(cv, u1, v0 + 0.1, v1 - 0.1, 5.6, 7.0, (86, 100, 100))  # 高窓の帯
-
-
 def draw_factory(cv):
     """工場（ind, level 3）。幅 22m・奥行き 16m、高さ 9m、のこぎり屋根。煉瓦の煙突は 19m。"""
     u0, u1, v0, v1 = footprint(22, 16, 0.5, 0.5)
@@ -340,12 +297,12 @@ BUILDINGS = {
         note="小さな戸建て。2 階建て、棟高 8.6m",
     ),
     "house_wide": dict(
-        name="pak256_house_wide", draw=draw_house_wide,
+        name="pak256_house_wide", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "res", "level": 1, "chance": 100},
         note="やや大きな戸建て。2 階建て、棟高 9m",
     ),
     "row_house": dict(
-        name="pak256_row_house", draw=draw_row_house,
+        name="pak256_row_house", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "res", "level": 2, "chance": 100},
         note="長屋・テラスハウス。3 階建て、棟高 11m",
     ),
@@ -370,12 +327,12 @@ BUILDINGS = {
         note="オフィスビル。7 階建て 23m、ガラスの壁",
     ),
     "workshop": dict(
-        name="pak256_workshop", draw=draw_workshop,
+        name="pak256_workshop", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "ind", "level": 1, "chance": 100},
         note="町工場。平屋、棟高 6.1m、波板の切妻",
     ),
     "warehouse": dict(
-        name="pak256_warehouse", draw=draw_warehouse,
+        name="pak256_warehouse", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "ind", "level": 2, "chance": 100},
         note="倉庫。高さ 8m、棟高 9.8m、巻き上げ戸",
     ),

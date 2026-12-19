@@ -46,7 +46,7 @@
 
 - 256px のセル 2 枚（夏・冬。512×256 の 1 行、セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「足元の位置」（`draw_buildings.py` の `P()`）。
 - `draw_buildings.py`（MIT）が PNG と表（`.yaml`）を書き出す。書き出した物もコミットしてある。作り直すとき: `python -X utf8 objects/city/town_buildings/draw_buildings.py`（Pillow だけで動く）。
-- **戸建てとオフィスの PNG だけは Blender で描く**（[#681](https://github.com/128-bit-net/pak256/issues/681)。[blender-art.md](blender-art.md)）。`draw_buildings.py` は、この 2 つの表（`.yaml`）だけを書き、PNG は書かない。描き直すとき: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。CI では流さない。確かめは `tools/redraw_check.py --blender`）。
+- **Blender で描く街の建物**: 戸建て・オフィス（[#681](https://github.com/128-bit-net/pak256/issues/681)）・やや大きな戸建て・長屋・町工場・倉庫（[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）の PNG は Blender で描く（[blender-art.md](blender-art.md)・[art-style.md](art-style.md)）。`draw_buildings.py` は、この物の表（`.yaml`）だけを書き、PNG は書かない（残りは #691 で順に替える）。描き直すとき: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。CI では流さない。確かめは `tools/redraw_check.py --blender`）。
 - 光は左上から。左下を向く面を明るく、右下を向く面を暗くした（Blender の 2 つも、面の明るさの比を 1 : 0.78 に近づけてある。[blender-art.md](blender-art.md)）。色は makeobj が別の意味に読む色を避ける（`draw_trees.py` と同じ表）。
 - 影は描いていない。
 

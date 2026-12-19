@@ -1,0 +1,121 @@
+"""倉庫（pak256_warehouse）の Blender モデル。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
+- 大きさと位置は今の PIL の絵（draw_buildings.py の draw_warehouse）と同じ: 幅 22m（x）× 奥行き 14m（y）、壁 8m、棟まで 1.8m（棟高 9.8m）。
+  中心は原点。勾配の浅い切妻で、棟は y の向き。妻は y の両端で、画面の左の面（+y）が妻の表（巻き上げ戸 3 つ・通用口・荷捌きの庇・妻の換気口）、
+  右の面（+x）が軒の側（高窓の帯・縦樋）。
+- 屋根は波板（形の波。波の筋は軒から棟へ）。外壁は角波の鋼板（材質の縦の縞）。巻き上げ戸は横の筋の波板（スラット）。
+- 冬は、屋根の 2 枚の斜面・棟・荷捌きの庇に雪を載せる。壁・窓・戸は夏と同じ。
+"""
+import bpy
+
+from common import box, mat
+from parts import bmat, decal_mat, snow_mat, snow_cap, wbox
+from parts_industrial import (downpipe, gable, gutter, plate, roller_shutter, roof_sheet, steel_door, steel_window,
+                              stripe)
+
+CELL = 256
+ORIGIN_Y = 192
+VARIANTS = ("summer", "winter")
+
+W, D, H, RH = 22.0, 14.0, 8.0, 1.8     # 幅（x）・奥行き（y）・壁の高さ・棟の高さ（壁の上から）
+OV, EAVE = 0.25, 0.35                  # 妻の側の屋根の出・軒の出
+RIB, RIB_AMP = 0.75, 0.08              # 屋根の波板の波の間隔・高さ（m）。間隔は 256 で約 3.6px
+SIDING = 0.9                           # 外壁の角波の間隔（m。材質の縞。256 で約 4.4px）
+SLAT = 0.55                            # 巻き上げ戸のスラットの間隔（m。256 で約 3.3px。0.36m（約 2px）は戸の面で市松になった）
+DOORS = (-W / 3, 0.0, W / 3)           # 巻き上げ戸の中心（x）
+CANOPY = (-9.0, 9.0, 1.8, 5.0)         # 荷捌きの庇: x の範囲・出・下端の高さ
+
+
+def build(variant):
+    P = bpy.data.objects.new("warehouse", None)
+    bpy.context.scene.collection.objects.link(P)
+    x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+    xm = 0.0
+    drop = EAVE * RH / (W / 2)
+    ze = H - drop
+    zr = H + RH
+
+    # 材質。色は今の絵の壁 (112,146,144)・屋根 (176,176,170)・巻き上げ戸 (206,196,160) に寄せた
+    wall = bmat("h_wall", (0.18, 0.325, 0.315), P, rough=0.6, spec=0.35, noise=(1.2, 0.05), streak=(1.0, 0.10, True),
+                grime=(0.18, 0.4, 1.6))
+    # 角波の縞は x + y に沿う: +y の面では x、+x の面では y に沿って並ぶ（1 つの材質で 2 つの面と妻に効く）
+    stripe(wall, P, "xy", SIDING, 0.10)
+    conc = bmat("h_conc", (0.30, 0.29, 0.27), P, rough=0.95, noise=(6, 0.1), bump=(60, 0.3))
+    roofm = bmat("h_roof", (0.26, 0.26, 0.25), P, rough=0.5, spec=0.4, noise=(0.9, 0.06))
+    trim = bmat("h_trim", (0.52, 0.53, 0.52), P, rough=0.5, spec=0.4)
+    gut = bmat("h_gutter", (0.40, 0.41, 0.40), P, rough=0.5, spec=0.4)
+    slat = bmat("h_shutter", (0.72, 0.65, 0.41), P, rough=0.5, spec=0.4, noise=(2.5, 0.04), grime=(0.12, 0.2, 1.2))
+    rail = bmat("h_rail", (0.30, 0.31, 0.31), P, rough=0.5, metal=0.3)
+    dark = mat("h_dark", (0.02, 0.02, 0.022), rough=0.7)
+    sash = bmat("h_sash", (0.36, 0.38, 0.38), P, rough=0.45, metal=0.4)
+    g_lo = bmat("h_glass_lo", (0.05, 0.075, 0.10), P, rough=0.08, spec=0.5)
+    g_hi = bmat("h_glass_hi", (0.16, 0.21, 0.27), P, rough=0.08, spec=0.5)
+    leaf = bmat("h_door", (0.42, 0.43, 0.41), P, rough=0.45, metal=0.2, noise=(8, 0.05))
+    canm = bmat("h_canopy", (0.45, 0.46, 0.45), P, rough=0.5, spec=0.4, noise=(1.5, 0.05))
+
+    # 基礎・壁・妻
+    box("plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 + 0.04, 0, 0.4, conc, parent=P)
+    box("wall", x0, x1, y0, y1, 0.35, H, wall, parent=P)
+    gable("gable", "y", y0, y1, x0, x1, H, zr, wall, P)
+
+    # 屋根: 下地の板と波板（棟は y の向き。斜面は ±x へ下る）
+    for nm, bE in (("A", x0 - EAVE), ("B", x1 + EAVE)):
+        plate("roofbase" + nm, "y", y0 - OV, y1 + OV, bE, ze, xm, zr, -0.12, 0.02, roofm, P)
+        roof_sheet("roof" + nm, "y", y0 - OV, y1 + OV, bE, ze, xm, zr, 0.03, RIB, RIB_AMP, roofm, P, over=0.04)
+    box("ridge", xm - 0.3, xm + 0.3, y0 - OV, y1 + OV, zr - 0.06, zr + 0.16, trim, bevel=0.04, parent=P)
+    for ye in (y0 - OV - 0.03, y1 + OV - 0.05):
+        for bE in (x0 - EAVE, x1 + EAVE):
+            plate("verge", "y", ye, ye + 0.08, bE, ze, xm, zr, -0.26, 0.16, trim, P)
+    for sgn, xe in ((-1, x0 - EAVE), (1, x1 + EAVE)):
+        box("fascia", min(xe, xe - 0.05 * sgn), max(xe, xe - 0.05 * sgn), y0 - OV, y1 + OV, ze - 0.18, ze + 0.02, trim, parent=P)
+        gutter("y", y0 - OV, y1 + OV, xe + 0.1 * sgn, ze - 0.14, gut, P)
+    for yd in (y0 + 0.3, y1 - 0.3):
+        downpipe(P, "+x", x1, yd, 0.35, ze - 0.3, gut, EAVE + 0.1)
+
+    # 妻の表（+y）: 巻き上げ戸 3 つ（3.2×4.2m）・通用口・荷捌きの庇（x -9〜9m、1.8m 出、下端 5.0m）・妻の換気口
+    for xd in DOORS:
+        roller_shutter(P, "+y", y1, xd, 3.2, 4.2, slat, rail, trim, dark, period=SLAT, amp=0.05)
+    steel_door(P, "+y", y1, (DOORS[0] + DOORS[1]) / 2, 0.9, 2.1, sash, leaf, g_hi, step=conc)
+    cx0, cx1, cd, cz = CANOPY
+    wbox(P, "+y", y1, cx0, cx1, 0.0, cd, cz, cz + 0.22, canm, name="canopy")
+    wbox(P, "+y", y1, cx0, cx1, cd - 0.06, cd, cz - 0.1, cz, canm, name="canopylip")
+    # 妻の換気口: 枠＋暗い面＋上の水切り（羽根を 0.12m で描くと 1px 未満で市松の塊になったので、面 1 枚にした）
+    wbox(P, "+y", y1, -0.85, 0.85, -0.02, 0.1, 8.3, 9.1, sash, name="louvframe")
+    wbox(P, "+y", y1, -0.72, 0.72, -0.02, 0.12, 8.42, 8.98, dark, name="louv")
+    wbox(P, "+y", y1, -0.95, 0.95, 0.0, 0.3, 9.1, 9.2, trim, name="louvhood")
+
+    # 軒の側（+x）: 高窓の帯（y -4.36〜4.36m、z 5.6〜7.0m）に窓 4 つ
+    # 1 本の帯の窓を 8 つに割る（窓を 4 つ並べると、隣の水切りが同じ面で重なる）
+    band = D - 2 * 0.1 * 26.4
+    steel_window(P, "+x", x1, 0.0, 5.6, band - 0.24, 1.4, 8, 1, sash, g_lo, g_hi, trim)
+    wins = [-band / 2 + band / 4 * (i + 0.5) for i in range(4)]
+
+    # 窓の下の錆の垂れ（縦の面だけ）と、戸の脇の汚れ
+    rust = decal_mat("h_rust", (0.25, 0.16, 0.09), 0.30, 0.0, streaky=0.6)
+    for a in wins:
+        wbox(P, "+x", x1, a - 0.8, a + 0.8, 0.006, 0.012, 4.0, 5.4, rust, name="stain")
+    soil = decal_mat("h_soil", (0.12, 0.13, 0.12), 0.0, 0.35, streaky=0.3)
+    for xd in DOORS:
+        for s in (-1, 1):
+            a = xd + s * (1.6 + 0.16 + 0.35)
+            wbox(P, "+y", y1, a - 0.3, a + 0.3, 0.006, 0.012, 0.4, 1.4, soil, name="soil")
+
+    if variant == "winter":
+        add_snow(P, x0, x1, y0, y1, xm, ze, zr)
+    return P
+
+
+def add_snow(P, x0, x1, y0, y1, xm, ze, zr):
+    """屋根の雪（町工場と同じ作り）。波の山の上に雪の板と浅い波、軒先の垂れ。荷捌きの庇の上にも薄く"""
+    from common import cyl
+    snow = snow_mat(P)
+    ys0, ys1 = y0 - OV + 0.02, y1 + OV - 0.02
+    for nm, bE in (("A", x0 - EAVE), ("B", x1 + EAVE)):
+        plate("snow" + nm, "y", ys0, ys1, bE, ze, xm, zr, 0.10, 0.24, snow, P, s0=-0.08)
+        roof_sheet("snowW" + nm, "y", ys0, ys1, bE, ze, xm, zr, 0.245, RIB, 0.03, snow, P, over=0.08)
+        sgn = -1 if nm == "A" else 1
+        cyl("snowEave", bE + 0.02 * sgn, 0, ze + 0.06, 0.11, ys1 - ys0, "y", snow, verts=16, parent=P)
+    # 棟の塊は置かない（勾配が浅く、塊の日陰の側面が棟に灰の線として出た）。2 枚の雪の板が棟で交わる
+    cx0, cx1, cd, cz = CANOPY
+    snow_cap("snowCanopy", P, cx0, cx1, y1 + 0.02, y1 + cd, cz + 0.22, 0.14, snow, inset=0.04)
