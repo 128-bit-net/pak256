@@ -230,7 +230,7 @@ class TestRailVehicles(RailChecks):
         specs = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["payload"] > 0]
         cars = [s for s in specs if s["power"] > 0]
         trailers = [s for s in specs if s["power"] == 0]
-        self.assertEqual({s["name"] for s in cars}, {"pak256_railcar", "pak256_railcar_2"})
+        self.assertEqual({s["name"] for s in cars}, {"pak256_railcar", "pak256_railcar_2", "pak256_emu"})  # 電車（#714）も自走の旅客車
         for year in range(1930, 2041):
             for kind, group in (("気動車", cars), ("付随車・客車", trailers)):
                 self.assertTrue([s["name"] for s in group if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える旅客の{kind}が無い")
@@ -334,7 +334,7 @@ class TestRailVehicles(RailChecks):
         with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(motor["speed"], topspeed)
-        # ほかの車両の後ろに電車をつなげない（連結の指定に電車が入っていない。貨車は電動車に引かせない）
+        # ほかの車両の前に電車を付けられない（ほかの車両の連結の指定に電車が入っていない。貨車は電動車に引かせない）
         for name, spec in by_name.items():
             if name not in ("pak256_emu", "pak256_emu_trailer"):
                 self.assertNotIn("pak256_emu", spec.get("constraint_prev", ()), name)

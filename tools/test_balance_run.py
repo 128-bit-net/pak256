@@ -130,6 +130,18 @@ class CoachSceneTest(unittest.TestCase):
         self.assertNotIn("consist", balance_run.run_options(self.args("rail", "x")))
         self.assertNotIn("plane", a)
 
+    def test_catenary_is_part_of_the_coach_options_only_when_set(self):
+        # 0（既定）は入れない（#699 の済みの結果の --skip-done が変わらない）。1 なら分ける（#714）
+        base = self.args("coach", "a,b")
+        plain = balance_run.run_options(base)
+        self.assertNotIn("catenary", plain)
+        base.catenary = 1
+        wired = balance_run.run_options(base)
+        self.assertEqual(wired["catenary"], 1)
+        self.assertNotEqual(plain, wired)
+        base.scene = "rail"
+        self.assertNotIn("catenary", balance_run.run_options(base))
+
     def test_coach_is_a_passenger_scene(self):
         self.assertIn("coach", balance_run.SCENES)
         self.assertIn("coach", balance_run.PASSENGER_SCENES)

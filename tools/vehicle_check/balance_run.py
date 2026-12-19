@@ -260,7 +260,8 @@ def run_options(args):
         options["plane"] = args.plane
     if getattr(args, "scene", None) == "coach":  # 編成は coach の場面の結果だけを分ける
         options["consist"] = args.consist
-        options["catenary"] = getattr(args, "catenary", 0)
+        if getattr(args, "catenary", 0):  # 0（既定）は入れない（#699 の済みの結果の --skip-done を変えない）
+            options["catenary"] = args.catenary
     return options
 
 
@@ -320,7 +321,7 @@ def main(argv=None):
             slow = False
             while year < args.year and time.time() < end:
                 time.sleep(2)
-                if not slow and args.year - year <= 3:  # 目標の年を越えないよう、近づいたら遅くする（1000 だと 1 回の待ちで数年進む）
+                if not slow and args.year - year <= 1:  # 目標の年を越えないよう、近づいたら遅くする（1000 だと 1 回の待ちで数年進む）
                     g.sq("debug.set_game_speed(150); return 1")
                     slow = True
                 g.check_fatal()
