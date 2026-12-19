@@ -1,0 +1,201 @@
+"""役場（pak256_townhall）の Blender モデル。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
+- 大きさと位置は今の PIL の絵（draw_buildings.py の draw_townhall）と同じ: 幅 22m（x）× 奥行き 16m（y）、3 階建て（階高 4m）、
+  基壇 0〜0.6m（壁の外へ 0.26m）、壁 0.6〜12.25m と軒の蛇腹 12.2〜12.55m（出 0.24m）、パラペットの笠木の上 13.2m。中心は原点。平らな屋根。
+  屋上の時計塔は今の絵の足跡（5m 角、x −5.14〜−0.14・y −4.61〜0.39）で 18.2m まで、四角錐の屋根（軒の出 0.26m）の頂点 20.2m。
+  屋根の軒は瓦の段の浮きの分だけ 0.1m 下げた（18.1m。外接の上を今の絵に合わせる）。
+- 壁は石の色の漆喰（むら・縦の面の雨だれ・下の汚れ）。1 階は少し暗い石（基壇の上の段）、1 階と 2 階の間に蛇腹の帯、
+  壁の上に軒の蛇腹、角に付け柱。縁はパラペット（笠木。角で箱を重ねない）。
+- 窓は今の絵の列（+y は 6 列、+x は 5 列、3 階とも）。大きさは 1.4×2.0m（今の絵は 1.4×1.6m。中心の高さは同じ）。
+  引き違いの窓（2 段のガラス）に、上に石の水切り。階ごとにカーテンの色と掛け方の傾きを変え（1 階は事務室のブラインドを上から、
+  2 階は議場の暗い赤のカーテンを片側、3 階はまちまち）、窓ごとに種で選ぶ。
+- 正面（+y）の玄関は今の絵の戸の柱間（左から 4 つ目、x = +1.83m）: 木の両開きの戸・明かり取り・石の枠。前に 4 本の柱の玄関の
+  ポーチ（石の床・3 段の階段・梁・小さなペディメントと屋根）。今の絵の庇（2.4m 出す）の代わり。
+- 時計塔: 角に付け柱、中ほどに帯、上に蛇腹、+y と +x の面に時計（暗い縁・淡い文字盤 径 0.9m・針 2 本。字は描かない）。
+  屋根は四角錐で、瓦の段を形で作る（段 0.5m・浮き 0.12m）。
+  避雷針・旗は描かない（細い）。
+- 冬は、屋上の面・笠木・室外機・塔の屋根・ポーチの屋根に雪を載せる。壁・窓・柱は夏と同じ。
+"""
+import random
+
+import bpy
+
+from common import box, mat
+from parts import bmat, decal_mat, flat_shade_caps, shrub, snow_mat, wbox, window_cur
+from parts_industrial import downpipe
+from parts_town_b import parapet_ring, roof_snow, roof_unit
+from parts_town_c import clock, column, gable_y, hip_courses, hip_snow, slab_y, window_hood
+
+CELL = 256
+ORIGIN_Y = 192
+VARIANTS = ("summer", "winter")
+
+W, D = 22.0, 16.0                       # 幅（x）・奥行き（y）
+FL = 4.0                                # 階高
+BASE = 0.6                              # 基壇の上端（1 階の床）
+PLINTH_OUT = 0.26                       # 基壇の出（今の絵の 0.01 タイル。左右の外接を決める）
+WALL_TOP = 12.25                        # 壁の上端（軒の蛇腹の下）
+CORNICE = (12.2, 12.55, 0.24)           # 軒の蛇腹（下・上・出）。出は基壇より小さく（外接を変えない）
+TOP = 13.2                              # 屋上の縁（笠木の上）
+PAR_T = 0.3                             # パラペットの厚さ
+ZR = 12.68                              # 屋上の防水の面
+WIN_W, WIN_H = 1.4, 2.0                 # 窓（今の絵は 1.4×1.6m。中心の高さは今の絵と同じ）
+COLS_Y = [-W / 2 + W / 6 * (i + 0.5) for i in range(6)]    # +y の窓の列（今の絵）
+COLS_X = [-D / 2 + D / 5 * (i + 0.5) for i in range(5)]    # +x の窓の列（今の絵）
+DOOR_COL = 3                            # 玄関の柱間（今の絵の戸: 左から 4 つ目）
+TOWER = (-5.14, -0.14, -4.61, 0.39)     # 時計塔の足跡（今の絵）
+TOWER_TOP = 18.2                        # 塔の壁の上端（今の絵の屋根の軒）
+ROOF_OV = 0.26                          # 塔の屋根の軒の出（今の絵の 0.01 タイル）
+ROOF_DROP = 0.1                         # 塔の屋根の軒を壁の上端より下げる（瓦の段の浮きの分。外接の上を今の絵に合わせる）
+ROOF_RISE = 2.0 + ROOF_DROP             # 塔の屋根の高さ（頂点は今の絵の 20.2m）
+CLOCK_Z, CLOCK_R = 16.5, 0.9            # 時計の中心の高さ・文字盤の半径（径 1.8m、256 で約 10×12px。時計として一番はっきり読めた。半径 0.45m は丸い通気口にも見えた）
+UNITS = ((5.0, -5.2), (6.6, -5.2))      # 屋上の室外機
+# 階ごとのカーテン: (材質の番号, 掛け方の並び)。1 階 = 事務室（ブラインドを上から）、2 階 = 議場（厚いカーテンを両側）、3 階 = まちまち
+FLOORS = {0: (0, ("top", "top", "open", "top", "left")),
+          1: (1, ("left", "right", "left", "right", "open")),
+          2: (2, ("left", "open", "both", "right", "top", "open"))}
+SIDE_ID = {"+y": 1, "+x": 3}
+
+
+def build(variant):
+    P = bpy.data.objects.new("townhall", None)
+    bpy.context.scene.collection.objects.link(P)
+    x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+
+    # 材質。色は今の絵の壁 (206,198,180)・基壇 (150,146,138)・縁 (186,178,162)・屋上 (120,118,112)・塔の屋根 (64,78,88)・
+    # 戸 (92,62,44) に寄せた。汚れは地面から 0.6〜1.6m だけ、雨だれは縦の面だけ
+    wall = bmat("th_wall", (0.68, 0.62, 0.50), P, rough=0.9, spec=0.15, noise=(2.2, 0.05), bump=(60, 0.1),
+                streak=(1.4, 0.07, True), grime=(0.12, 0.6, 1.6))
+    wall1 = bmat("th_wall1", (0.60, 0.56, 0.47), P, rough=0.9, spec=0.15, noise=(2.5, 0.06), bump=(70, 0.15),
+                 streak=(1.4, 0.07, True), grime=(0.15, 0.6, 1.6))
+    trim = bmat("th_trim", (0.62, 0.58, 0.49), P, rough=0.8, spec=0.2, noise=(2, 0.05), streak=(0.9, 0.18, True))
+    plinth = bmat("th_plinth", (0.33, 0.32, 0.29), P, rough=0.95, noise=(6, 0.1), bump=(60, 0.3))
+    roofm = bmat("th_roof", (0.17, 0.165, 0.15), P, rough=0.85, noise=(0.8, 0.10), bump=(40, 0.15),
+                 noise2=(0.35, 0.14, 0.44, 0.56))
+    slate = bmat("th_slate", (0.056, 0.083, 0.105), P, rough=0.6, spec=0.3, noise=(2.5, 0.08), bump=(30, 0.2))
+    butt = bmat("th_slatebutt", (0.018, 0.025, 0.032), P, rough=0.8)
+    sash = bmat("th_sash", (0.42, 0.42, 0.40), P, rough=0.35, metal=0.6)
+    g_lo = bmat("th_glass_lo", (0.05, 0.075, 0.10), P, rough=0.08, spec=0.5)
+    g_hi = bmat("th_glass_hi", (0.16, 0.21, 0.27), P, rough=0.08, spec=0.5)
+    sill = bmat("th_sill", (0.66, 0.63, 0.55), P, rough=0.6)
+    curtains = (bmat("th_blind", (0.50, 0.50, 0.47), P, rough=0.8),
+                bmat("th_curtain_red", (0.26, 0.10, 0.075), P, rough=0.9),
+                bmat("th_curtain", (0.62, 0.56, 0.44), P, rough=0.9),
+                bmat("th_curtain2", (0.55, 0.57, 0.56), P, rough=0.9))
+    wood = bmat("th_door", (0.17, 0.085, 0.045), P, rough=0.55, noise=(20, 0.15))
+    gut = bmat("th_gutter", (0.36, 0.35, 0.34), P, rough=0.5, spec=0.4)
+    mech = bmat("th_mech", (0.60, 0.60, 0.57), P, rough=0.5, noise=(2, 0.05))
+    dark = mat("th_dark", (0.02, 0.02, 0.022), rough=0.7)
+
+    # 基壇・1 階の石の壁・2〜3 階の壁・角の付け柱・蛇腹（1〜2 階の間）・軒の蛇腹・パラペット・屋上の面
+    box("plinth", x0 - PLINTH_OUT, x1 + PLINTH_OUT, y0 - PLINTH_OUT, y1 + PLINTH_OUT, 0, BASE, plinth, parent=P)
+    box("wall1", x0, x1, y0, y1, BASE - 0.05, BASE + FL, wall1, parent=P)
+    box("wall", x0, x1, y0, y1, BASE + FL - 0.05, WALL_TOP, wall, parent=P)
+    for (cx_, cy_) in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+        sx, sy = (1 if cx_ > 0 else -1), (1 if cy_ > 0 else -1)
+        box("quoin", min(cx_ - sx * 0.7, cx_ + sx * 0.08), max(cx_ - sx * 0.7, cx_ + sx * 0.08),
+            min(cy_ - sy * 0.7, cy_ + sy * 0.08), max(cy_ - sy * 0.7, cy_ + sy * 0.08), BASE - 0.02, CORNICE[0] + 0.02,
+            trim, parent=P)
+    zb1 = BASE + FL - 0.12
+    box("string", x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, zb1, zb1 + 0.24, trim, parent=P)
+    zc0, zc1, co = CORNICE
+    box("cornice", x0 - co, x1 + co, y0 - co, y1 + co, zc0, zc1, trim, parent=P)
+    caps = parapet_ring(P, x0, x1, y0, y1, zc1 - 0.02, TOP, PAR_T, 0.0, wall, trim, cap_h=0.1, cap_out=0.06)
+    ri = PAR_T - 0.01
+    box("roof", x0 + ri, x1 - ri, y0 + ri, y1 - ri, zc1 - 0.05, ZR, roofm, parent=P)
+
+    # 窓: 今の絵の列。中心の高さは今の絵（各階の床 + 2.2m）。上に石の水切り
+    wins = []
+    for side, p, cols in (("+y", y1, COLS_Y), ("+x", x1, COLS_X)):
+        for fl in range(3):
+            ci, kinds = FLOORS[fl]
+            zb = BASE + fl * FL + 2.2 - WIN_H / 2
+            for i, a in enumerate(cols):
+                if side == "+y" and fl == 0 and i == DOOR_COL:
+                    continue
+                rnd = random.Random(7000 + 100 * SIDE_ID[side] + 10 * fl + i)
+                kind = kinds[rnd.randrange(len(kinds))]
+                cm = curtains[ci] if ci != 2 else curtains[2 + rnd.randrange(2)]
+                window_cur(P, side, p, a, zb, WIN_W, WIN_H, sash, g_lo, g_hi, sill, kind, cm)
+                window_hood(P, side, p, a, zb + WIN_H + 0.12, WIN_W, trim)
+                wins.append((side, p, a, zb, fl))
+
+    # 窓の下の染み（+x の 2〜3 階の半分の窓。縦の面だけ）
+    stain = decal_mat("th_stain", (0.38, 0.34, 0.28), 0.36, 0.0, streaky=0.55)
+    rs = random.Random(695)
+    for side, p, a, zb, fl in wins:
+        if side == "+x" and fl > 0 and rs.random() < 0.5:
+            wbox(P, side, p, a - 0.75, a + 0.75, 0.006, 0.012, zb - 1.3, zb - 0.2, stain, name="stain")
+
+    # 玄関（+y、今の絵の戸の柱間）: 石の枠・木の両開きの戸（中央の召し合わせ）・上の明かり取り
+    ea = COLS_Y[DOOR_COL]
+    wbox(P, "+y", y1, ea - 1.35, ea + 1.35, -0.02, 0.1, BASE, BASE + 3.1, trim, name="doorframe")
+    wbox(P, "+y", y1, ea - 1.1, ea + 1.1, -0.06, 0.12, BASE, BASE + 2.4, wood, name="door")
+    wbox(P, "+y", y1, ea - 0.05, ea + 0.05, -0.06, 0.14, BASE, BASE + 2.4, dark, name="doormeet")
+    wbox(P, "+y", y1, ea - 1.1, ea + 1.1, -0.06, 0.12, BASE + 2.4, BASE + 2.52, trim, name="doortr")
+    wbox(P, "+y", y1, ea - 1.1, ea + 1.1, -0.06, 0.11, BASE + 2.52, BASE + 2.95, g_hi, name="doorlight")
+
+    # 玄関のポーチ: 石の床（基壇の高さ）・3 段の階段・4 本の柱・梁・ペディメントと屋根
+    px0, px1 = ea - 2.7, ea + 2.7
+    py1 = y1 + 2.4                      # 梁の前の面（今の絵の庇の出 2.4m）
+    box("porchfloor", px0 + 0.1, px1 - 0.1, y1 + PLINTH_OUT, py1 + 0.1, 0, BASE, plinth, parent=P)
+    for k in range(3):
+        h = BASE * (3 - k) / 4
+        box("porchstep", px0 + 0.1 - 0.05 * k, px1 - 0.1 + 0.05 * k, py1 + 0.1 + 0.35 * k - 0.02, py1 + 0.1 + 0.35 * (k + 1),
+            0, h, plinth, parent=P)
+    zcol = BASE + 3.1
+    flat = []
+    for xc in (ea - 2.2, ea - 0.75, ea + 0.75, ea + 2.2):
+        flat.append(column(P, xc, py1 - 0.4, BASE, zcol, 0.26, trim, trim))
+    box("porchbeam", px0, px1, y1 - 0.02, py1, zcol, zcol + 0.6, trim, parent=P)
+    zp = zcol + 0.6
+    run = (px1 - px0) / 2
+    gable_y("pediment", P, px0 + 0.06, px1 - 0.06, y1 - 0.02, py1 - 0.06, zp, zp + 1.0 - 0.06 / run, trim)
+    ov, th = 0.12, 0.14
+    k = 1.0 / run
+    slab_y("porchroofL", P, px0 - ov, zp - ov * k + 0.02, ea, zp + 1.0 + 0.02, y1 - 0.02, py1 + ov, th, slate)
+    slab_y("porchroofR", P, px1 + ov, zp - ov * k + 0.02, ea, zp + 1.0 + 0.02, y1 - 0.02, py1 + ov, th, slate)
+
+    # 植え込み（ポーチの両脇、窓の下）
+    leaf = bmat("th_leaf", (0.07, 0.15, 0.045), P, rough=0.9, noise=(8, 0.25), bump=(25, 0.6))
+    for j, xs in enumerate((ea - 4.6, ea + 4.6)):        # 柱の後ろに隠れない位置（左の柱の左 2.4m）
+        shrub(P, xs, y1 + PLINTH_OUT + 0.5, 0.55, 0.85, leaf, 60 + j)
+
+    # 縦樋（+x の奥の窓の列の間、屋上の縁から。窓の枠・水切りに重ねない）
+    downpipe(P, "+x", x1, -4.8, BASE, zc0, gut, 0.17)
+
+    # 時計塔: 壁・角の付け柱・中ほどの帯・上の蛇腹・時計（+y と +x）・四角錐の屋根（瓦の段を形で）
+    tx0, tx1, ty0, ty1 = TOWER
+    tcx, tcy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
+    box("tower", tx0, tx1, ty0, ty1, ZR - 0.05, TOWER_TOP - 0.4, wall, parent=P)
+    for (cx_, cy_) in ((tx0, ty0), (tx1, ty0), (tx1, ty1), (tx0, ty1)):
+        sx, sy = (1 if cx_ > tcx else -1), (1 if cy_ > tcy else -1)
+        box("tquoin", min(cx_ - sx * 0.45, cx_ + sx * 0.07), max(cx_ - sx * 0.45, cx_ + sx * 0.07),
+            min(cy_ - sy * 0.45, cy_ + sy * 0.07), max(cy_ - sy * 0.45, cy_ + sy * 0.07), ZR, TOWER_TOP - 0.4,
+            trim, parent=P)
+    box("tband", tx0 - 0.12, tx1 + 0.12, ty0 - 0.12, ty1 + 0.12, 15.0, 15.22, trim, parent=P)
+    box("tcornice", tx0 - 0.2, tx1 + 0.2, ty0 - 0.2, ty1 + 0.2, TOWER_TOP - 0.42, TOWER_TOP - ROOF_DROP - 0.01, trim, parent=P)
+    dial = bmat("th_dial", (0.80, 0.78, 0.68), P, rough=0.5, spec=0.3)
+    bronze = bmat("th_bronze", (0.06, 0.055, 0.05), P, rough=0.5, metal=0.3)
+    clock(P, "+y", ty1, tcx, CLOCK_Z, CLOCK_R, bronze, dial, bronze, ring=0.08)
+    clock(P, "+x", tx1, tcy, CLOCK_Z, CLOCK_R, bronze, dial, bronze, ring=0.08)
+    h_eave = (tx1 - tx0) / 2 + ROOF_OV
+    hip_courses("troof", P, tcx, tcy, h_eave, TOWER_TOP - ROOF_DROP, ROOF_RISE, 0.5, 0.12, 0.1, slate, butt)
+
+    # 屋上の室外機（塔の右奥。少なめ）
+    for (ux, uy) in UNITS:
+        roof_unit(P, ux, uy, ZR, mech, dark, flat)
+    flat_shade_caps(flat)
+
+    if variant == "winter":
+        snow = snow_mat(P)
+        roof_snow(P, x0, x1, y0, y1, 0.0, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow,
+                  UNITS, ZR + 0.75, dark)
+        hip_snow("troofSnow", P, tcx, tcy, h_eave - 0.02, TOWER_TOP - ROOF_DROP, ROOF_RISE, 0.5, 0.02, 0.12, 0.03, 0.03, snow)
+        # ポーチの屋根の雪（斜面の上 0.12〜0.3m の板）
+        slab_y("porchSnowL", P, px0 - ov + 0.02, zp - ov * k + 0.02 + th, ea, zp + 1.0 + 0.02 + th, y1 + 0.02, py1 + ov - 0.02,
+               0.16, snow)
+        slab_y("porchSnowR", P, px1 + ov - 0.02, zp - ov * k + 0.02 + th, ea, zp + 1.0 + 0.02 + th, y1 + 0.02, py1 + ov - 0.02,
+               0.16, snow)
+    return P

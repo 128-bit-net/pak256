@@ -102,6 +102,8 @@ LIBRARIES = (
     "objects/city/town_buildings/blender/store.py",
     "objects/city/town_buildings/blender/parts_town_a.py",
     "objects/city/town_buildings/blender/parts_town_b.py",
+    "objects/city/town_buildings/blender/townhall.py",
+    "objects/city/town_buildings/blender/parts_town_c.py",
     "objects/city/town_buildings/blender/parts.py",
     "objects/city/town_buildings/blender/parts_house.py",
     "objects/city/town_buildings/blender/parts_industrial.py",

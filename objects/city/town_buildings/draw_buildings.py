@@ -173,36 +173,11 @@ GLASS_DARK = (58, 84, 108)
 
 # ---- 建物ごとの絵 ----
 
-def draw_townhall(cv):
-    """役場。3 階建て（階高 4m）、幅 22m・奥行き 16m の鉄筋コンクリート造。平らな屋根に小さな時計塔。"""
-    u0, u1, v0, v1 = footprint(22, 16)
-    wall = (206, 198, 180)
-    floor_h = 4.0
-    H = 12.0
-    # 基礎の段（0.6m）
-    flat_box(cv, u0 - 0.01, u1 + 0.01, v0 - 0.01, v1 + 0.01, 0, 0.6, (150, 146, 138), (160, 156, 148))
-    flat_box(cv, u0, u1, v0, v1, 0.6, H + 0.6, wall, (120, 118, 112))
-    # 屋上の縁（胸壁）
-    flat_box(cv, u0, u1, v0, v1, H + 0.6, H + 1.2, (186, 178, 162), (120, 118, 112))
-    # 窓と正面玄関
-    windows(cv, "sw", v1, u0, u1, 0.6, 3, floor_h, wall, GLASS, door=(0.5, 2.6, 2.4, (92, 62, 44)))
-    windows(cv, "se", u1, v0, v1, 0.6, 3, floor_h, wall, GLASS)
-    # 玄関の庇（1 階の上、2.4m 張り出す）
-    ux0, ux1 = 0.5 - m2t(2.2), 0.5 + m2t(2.2)
-    flat_box(cv, ux0, ux1, v1, v1 + m2t(2.4), 3.1, 3.4, (170, 164, 150), (140, 136, 128))
-    # 時計塔: 屋上の左奥に 5m 角で 5m 立ち上げ、寄棟の屋根
-    tu0, tu1, tv0, tv1 = footprint(5, 5, 0.40, 0.42)
-    flat_box(cv, tu0, tu1, tv0, tv1, H + 1.2, H + 6.2, (196, 188, 170), (120, 118, 112))
-    face_sw(cv, tu0 + 0.03, tu1 - 0.03, tv1, H + 3.6, H + 5.4, (236, 232, 218))  # 時計の文字盤
-    face_se(cv, tu1, tv0 + 0.03, tv1 - 0.03, H + 3.6, H + 5.4, (236, 232, 218))
-    hip_roof(cv, tu0 - 0.01, tu1 + 0.01, tv0 - 0.01, tv1 + 0.01, H + 6.2, 2.0, (64, 78, 88))
-
-
 # 物ごとの決め事: 描く関数、dat に書くもの
 #   type: tow（役場）・res（住宅）・com（商業）・ind（工業）
 BUILDINGS = {
     "townhall": dict(
-        name="pak256_townhall", draw=draw_townhall,
+        name="pak256_townhall", draw=None,  # 絵は Blender（blender/render_buildings.py）
         dat={"type": "tow", "build_time": 0, "passengers": 12, "chance": 100},
         note="役場。街が最初に建てる（住民 0 のとき）。3 階建て、屋上 13.2m、時計塔まで約 20m",
     ),
