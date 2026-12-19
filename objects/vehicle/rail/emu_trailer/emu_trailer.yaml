@@ -12,6 +12,7 @@ power: 0
 speed: 100
 gear: 100
 intro_year: 1950
+retire_year: 1979
 cost: 2924000
 runningcost: 39
 weight: 23
@@ -20,6 +21,8 @@ constraint:
   prev:
     0: pak256_emu
     1: pak256_emu_trailer
+    2: pak256_emu_2
+    3: pak256_emu_trailer_2
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "emu_trailer.0.0,-128,-128"
   w: "emu_trailer.0.1,-128,-128"

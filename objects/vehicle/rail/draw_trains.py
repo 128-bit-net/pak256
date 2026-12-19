@@ -348,16 +348,16 @@ VEHICLES = [
         "width_m": 2.8, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 2.2, "boxes_rows": EMU_ROWS,
         "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav", "train_set": True,  # 貨車を引かない（couple_wagons が除く）
         "payload": 64, "power": 550, "speed": 100, "gear": 110, "weight": 39,
-        "cost": 14531000, "runningcost": 252, "intro_year": 1950,
+        "cost": 14531000, "runningcost": 252, "intro_year": 1950, "retire_year": 1979,  # 引退年 = 後継（emu_2）の登場年 1971 + 8（#735）
         "blender": True,  # 絵は Blender（emu/blender/render_emu.py。#714）。このスクリプトは表だけ書く
     },
     {
         # 電車の付随車（#714）。手本は pak128 の SMC_XT-301_(car)。動力なし・運転台なし。電動車・付随車の後ろだけにつながる。
         "name": "pak256_emu_trailer", "dir": "emu_trailer", "stem": "emu_trailer", "title": "電車の付随車", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_emu", "pak256_emu_trailer"],
+        "freight": "Passagiere", "constraint_prev": ["pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"],
         "payload": 82, "power": 0, "speed": 100, "gear": 100, "weight": 23,
-        "cost": 2924000, "runningcost": 39, "intro_year": 1950,
+        "cost": 2924000, "runningcost": 39, "intro_year": 1950, "retire_year": 1979,  # 引退年 = 後継（emu_trailer_2）の登場年 1971 + 8（#735）
         "body": (96, 150, 170), "band": (230, 232, 236), "cab": False,
         "blender": True,  # 絵は Blender（emu_trailer/blender/render_emu_trailer.py。#714）。このスクリプトは表だけ書く
     },
@@ -372,6 +372,28 @@ VEHICLES = [
         "payload": 0, "power": 2208, "speed": 120, "gear": 100, "weight": 120,
         "cost": 57442000, "runningcost": 236, "intro_year": 1956,
         "blender": True,  # 絵は Blender（electric_loco_2/blender/render_electric_loco_2.py。#734）。このスクリプトは表だけ書く
+    },
+    {
+        # 電車の世代 2 の電動車（#735）。手本は pak128 の SMC_XT-500_Hot_Duck（1971〜。130km/h・620kW・length 12）。値は手本のまま（登場年は手本と同じ 1971）。
+        # 両端運転台・前後同形・屋根の真ん中にパンタグラフ 1 つ（先は今の電車と同じ 5.08m）。電気の動力種別なので、架線の下でしか走らない。連結の指定は書かない（先頭にも末尾にもなれる）。
+        # 色は灰緑の銀の車体に赤い帯・濃い灰の屋根（見本の承認 2026-12-20。今の淡い水色と別）。冷房の箱は屋根の色に寄せた（承認の条件）。
+        "name": "pak256_emu_2", "dir": "emu_2", "stem": "emu_2", "title": "電車 2 形（電動車）", "style": "electric",
+        "real_length_m": 20.0, "standards": "電車の電動車（パンタグラフ込み）",
+        "width_m": 2.8, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 2.2, "boxes_rows": EMU_ROWS,
+        "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav", "train_set": True,  # 貨車を引かない（couple_wagons が除く）
+        "payload": 87, "power": 620, "speed": 130, "gear": 110, "weight": 41,
+        "cost": 17865000, "runningcost": 247, "intro_year": 1971,
+        "blender": True,  # 絵は Blender（emu_2/blender/render_emu_2.py。#735）。このスクリプトは表だけ書く
+    },
+    {
+        # 電車の世代 2 の付随車（#735）。手本は pak128 の SMC_XT-501_(car)。動力なし・運転台なし。電動車・付随車（今のも 2 形も）の後ろだけにつながる。
+        "name": "pak256_emu_trailer_2", "dir": "emu_trailer_2", "stem": "emu_trailer_2", "title": "電車 2 形の付随車", "style": "coach",
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "constraint_prev": ["pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"],
+        "payload": 112, "power": 0, "speed": 130, "gear": 100, "weight": 25,
+        "cost": 4382000, "runningcost": 45, "intro_year": 1971,
+        "body": (150, 172, 160), "band": (170, 40, 44), "cab": False,
+        "blender": True,  # 絵は Blender（emu_trailer_2/blender/render_emu_trailer_2.py。#735）。このスクリプトは表だけ書く
     },
 ]
 
