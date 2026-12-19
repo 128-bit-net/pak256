@@ -181,7 +181,7 @@ class AirlinerTest(unittest.TestCase):
             return box[2] - box[0]
 
         px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT  # 画面で横向きの 1m
-        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
         span = self.spec["real_span_m"] * px_per_m
         self.assertAlmostEqual(width("sw"), length, delta=length * 0.08)
         self.assertAlmostEqual(width("se"), span, delta=span * 0.08)
@@ -215,7 +215,8 @@ class LargeAirlinerTest(unittest.TestCase):
         self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_large", "air", 1024))
         self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
         self.assertTrue(all(v.endswith(",-384,-384") for v in self.table["emptyimage"].values()))
-        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], self.table["length"]), (73.9, 64.8, 45))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (73.9, 64.8, 45))
+        self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
 
     def test_art_is_what_the_script_draws(self):
         self.assertEqual(self.img.tobytes(), aircraft.draw_sheet(self.spec).tobytes())
@@ -232,7 +233,7 @@ class LargeAirlinerTest(unittest.TestCase):
     def test_screen_size(self):
         """横向き（sw）の胴の長さと、正面向き（se）の翼の幅が、実物の大きさの ±8% に入る。"""
         px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
-        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
         span = self.spec["real_span_m"] * px_per_m
         for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
             box = self.cell(direction).getbbox()
@@ -266,7 +267,8 @@ class JetAirlinerTest(unittest.TestCase):
         self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_jet", "air", 512))
         self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
         self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
-        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], self.table["length"]), (44.07, 39.9, 27))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (44.07, 39.9, 27))
+        self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
         self.assertNotIn("retire_year", self.table)
 
     def test_values_are_the_reference_except_speed(self):
@@ -290,7 +292,7 @@ class JetAirlinerTest(unittest.TestCase):
     def test_screen_size(self):
         """横向き（sw・ne）の胴の長さと、正面向き（se・nw）の翼の幅が、実物の大きさの ±8% に入る。"""
         px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
-        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
         span = self.spec["real_span_m"] * px_per_m
         for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
             box = self.cell(direction).getbbox()
@@ -345,7 +347,8 @@ class PropAirlinerTest(unittest.TestCase):
         self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_prop", "air", 512))
         self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
         self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
-        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], self.table["length"]), (32.18, 35.81, 20))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (32.18, 35.81, 20))
+        self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
         self.assertEqual(self.table["retire_year"], 1965)
 
     def test_values_are_the_reference(self):
@@ -369,7 +372,7 @@ class PropAirlinerTest(unittest.TestCase):
     def test_screen_size(self):
         """横向き（sw・ne）の胴の長さと、正面向き（se・nw）の翼の幅が、実物の大きさの ±8% に入る。"""
         px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
-        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        length = aircraft.length_of(self.spec) * V.M_PER_UNIT * px_per_m
         span = self.spec["real_span_m"] * px_per_m
         for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
             box = self.cell(direction).getbbox()
@@ -407,6 +410,22 @@ class PropAirlinerTest(unittest.TestCase):
             self.assertIn(a, (0, 255))
             if a:
                 self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+
+
+class StopLengthTest(unittest.TestCase):
+    """飛行機の表の length は 16（1 升）以下（#697）。本体は停留所の長さに収まる車両だけを積み、飛行機の停留所は 1 升なので、
+    16 を超えると旅客を 1 人も積めない（中型プロペラ・中型ジェット・大型旅客機で、小型旅客機と同じ空港・同じ予定表では積まなかった）。"""
+
+    def test_table_length_fits_one_tile(self):
+        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large"):
+            table = yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
+            self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX, d)
+
+    def test_art_length_is_not_capped(self):
+        """絵の胴は実物の長さのまま（length_of）。上限は表の length だけ。"""
+        for spec, want in ((aircraft.SPEC, 11), (aircraft.PROP, 20), (aircraft.JET, 27), (aircraft.LARGE, 45)):
+            self.assertEqual(aircraft.length_of(spec), want, spec["name"])
+            self.assertEqual(aircraft.table_length(spec), min(want, 16), spec["name"])
 
 
 class PassengerAirplaneEveryYearTest(unittest.TestCase):

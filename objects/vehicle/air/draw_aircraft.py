@@ -2,8 +2,11 @@
 絵は仮（多角形を組んだ 3 発の単葉機と、4 発のジェット機と、双発の広胴機）で、見た目は後から描き直す。他の pak の絵は使わない。
 
 - 大きさは実物比例（docs/standards.md の 4 章「船・飛行機」。車両の「手本の 2 倍」は当てはめない）。手本の実物は Junkers Ju 52
-  （長さ 18.9m・翼の幅 29.25m・高さ 4.5m）。`length` は実物の長さ ÷ 1.65（`vehicles.length_units`）で、胴は `length` × 1.65m に描く。
+  （長さ 18.9m・翼の幅 29.25m・高さ 4.5m）。胴は実物の長さ ÷ 1.65（`vehicles.length_units`）× 1.65m に描く。
   翼の幅と高さも実物の値に倍率を掛けない。
+- 表の `length` は、その長さ（`length_of`）を STOP_LENGTH_MAX（16 = 1 升）で頭打ちにした値（#697）。本体は停留所の長さ（升の数 × 16）
+  より長い車両を積まず、`pak256_airport`・大型の駐機場の停留所は 1 升で並べて長くできないので、16 を超えると旅客を積めない。
+  絵の大きさ・基準点は `length_of` のまま（docs/airport.md・docs/standards.md の 4 章）。
 - 描画位置は、胴の真ん中を基準点に置く。飛行機は車線のずれが無いので、道の中心に描く。
   大型機（#525）は #501 の判断 342、小型機は #560 の判断 407 で、胴の真ん中にそろえた（小型機は前は機首が基準点だった）。
 - 翼の幅が 1 タイルを超えるので、512 のセルに描く（cell_size と位置合わせ -128,-128）。大型機は 1024 のセル（-384,-384）。
@@ -51,8 +54,19 @@ SPEC = dict(
 )
 
 
+# 表の length の上限。1 升（16）。停留所に積めるのは、停留所の長さに収まる車両だけ（本体の convoi_t::hat_gehalten）で、
+# 飛行機の停留所は 1 升（行き止まり型で並べて長くできない）。絵は length_of の実物の長さで描く（#697）
+STOP_LENGTH_MAX = 16
+
+
 def length_of(spec=SPEC):
+    """実物の長さ ÷ 1.65 を丸めた升の数（絵の胴の長さ。表の length ではない）。"""
     return V.length_units(spec["real_length_m"])
+
+
+def table_length(spec=SPEC):
+    """表の length: 絵の長さ（length_of）を 1 升（STOP_LENGTH_MAX）で頭打ちにした値。"""
+    return min(length_of(spec), STOP_LENGTH_MAX)
 
 
 def shade(c, k):
@@ -628,7 +642,7 @@ def draw_prop_cell(direction, spec=PROP, marker=False):
 
 
 def yaml_text(spec=SPEC):
-    length = length_of(spec)
+    length = table_length(spec)
     stem = spec["stem"]
     cell = spec.get("cell", CELL)
     pad = (cell - V.CELL) // 2
@@ -654,7 +668,7 @@ def yaml_text(spec=SPEC):
         f"cost: {spec['cost']}",
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",
-        f"length: {length}",
+        f"length: {length}" + ("  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）" if length < length_of(spec) else ""),
         "constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）",
         "  prev: {0: none}",
         "  next: {0: none}",

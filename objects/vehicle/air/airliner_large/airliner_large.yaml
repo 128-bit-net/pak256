@@ -16,7 +16,7 @@ intro_year: 1998
 cost: 170830700
 runningcost: 1994
 weight: 161
-length: 45
+length: 16  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）
 constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
   prev: {0: none}
   next: {0: none}
