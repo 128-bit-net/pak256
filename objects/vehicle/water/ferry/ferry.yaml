@@ -16,7 +16,7 @@ gear: 200
 intro_year: 1930
 retire_year: 1958
 cost: 1507848
-runningcost: 892
+runningcost: 676
 weight: 345
 fixed_cost: 200
 length: 18

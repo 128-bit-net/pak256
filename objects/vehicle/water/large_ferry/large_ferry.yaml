@@ -16,7 +16,7 @@ gear: 100
 intro_year: 1930
 retire_year: 1958
 cost: 12070600
-runningcost: 3993
+runningcost: 3170
 weight: 990
 fixed_cost: 3000
 length: 64
