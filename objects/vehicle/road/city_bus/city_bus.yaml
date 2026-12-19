@@ -13,7 +13,7 @@ speed: 60
 gear: 100
 intro_year: 1958
 cost: 1792000
-runningcost: 110
+runningcost: 77
 weight: 23
 length: 9
 emptyimage:       # 向きごとの絵
