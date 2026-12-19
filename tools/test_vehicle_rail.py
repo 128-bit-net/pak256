@@ -230,7 +230,7 @@ class TestRailVehicles(RailChecks):
         specs = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["payload"] > 0]
         cars = [s for s in specs if s["power"] > 0]
         trailers = [s for s in specs if s["power"] == 0]
-        self.assertEqual({s["name"] for s in cars}, {"pak256_railcar", "pak256_railcar_2", "pak256_emu"})  # 電車（#714）も自走の旅客車
+        self.assertEqual({s["name"] for s in cars}, {"pak256_railcar", "pak256_railcar_2", "pak256_emu", "pak256_emu_2"})  # 電車（#714。2 形は #735）も自走の旅客車
         for year in range(1930, 2041):
             for kind, group in (("気動車", cars), ("付随車・客車", trailers)):
                 self.assertTrue([s["name"] for s in group if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える旅客の{kind}が無い")
@@ -324,10 +324,10 @@ class TestRailVehicles(RailChecks):
         self.assertEqual((trailer["cost"], trailer["runningcost"], trailer["intro_year"]), (2924000, 39, 1950))
         self.assertEqual(motor["speed"], trailer["speed"])  # 動力車と付随車の速さがそろう（編成は一番遅い車両以下で決まる）
         for spec in (motor, trailer):
-            self.assertNotIn("retire_year", spec)
+            self.assertEqual(spec["retire_year"], 1979)  # 後継（emu_2）の登場年 1971 + 8（#735。収支の上限）
             self.assertNotIn("smoke", spec)  # 電気は煙が出ない
         self.assertNotIn("constraint_prev", motor)  # 先頭にも末尾にもなれる
-        self.assertEqual(trailer["constraint_prev"], ["pak256_emu", "pak256_emu_trailer"])  # 電車とだけつながる（機関車や客車と混ぜない）
+        self.assertEqual(trailer["constraint_prev"], ["pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"])  # 電車（今のも 2 形も）とだけつながる（機関車や客車と混ぜない）
         # 電動車の外接の高さ = 今の電気機関車のパンタグラフの先（集電舟の上）と同じ
         self.assertEqual(motor["height_m"], by_name["pak256_electric_loco"]["height_m"])
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -336,9 +336,47 @@ class TestRailVehicles(RailChecks):
         self.assertLessEqual(motor["speed"], topspeed)
         # ほかの車両の前に電車を付けられない（ほかの車両の連結の指定に電車が入っていない。貨車は電動車に引かせない）
         for name, spec in by_name.items():
-            if name not in ("pak256_emu", "pak256_emu_trailer"):
-                self.assertNotIn("pak256_emu", spec.get("constraint_prev", ()), name)
-                self.assertNotIn("pak256_emu_trailer", spec.get("constraint_prev", ()), name)
+            if name not in ("pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"):
+                for emu in ("pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"):
+                    self.assertNotIn(emu, spec.get("constraint_prev", ()), name)
+
+    def test_emu_gen2(self):
+        # 電車の世代 2（#735）: 電動車 + 付随車。手本は pak128 の SMC_XT-500_Hot_Duck（動力車）・SMC_XT-501_(car)（付随車）。値は手本のまま（登場年は手本と同じ 1971）。
+        # 今の電車は後継の登場年 + 5〜10 年に引退する。外接の枠は今の電車と同じ
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        old_m, old_t = by_name["pak256_emu"], by_name["pak256_emu_trailer"]
+        motor, trailer = by_name["pak256_emu_2"], by_name["pak256_emu_trailer_2"]
+        for spec in (motor, trailer):
+            self.assertTrue(spec.get("blender"))  # 絵は Blender
+            self.assertNotIn("retire_year", spec)
+            self.assertNotIn("smoke", spec)
+        self.assertEqual((motor["freight"], motor["engine_type"], motor["payload"], motor["power"], motor["speed"], motor["gear"], motor["weight"]),
+                         ("Passagiere", "electric", 87, 620, 130, 110, 41))
+        self.assertEqual((motor["cost"], motor["runningcost"], motor["intro_year"]), (17865000, 247, 1971))
+        self.assertEqual((trailer["freight"], trailer["payload"], trailer["power"], trailer["speed"], trailer["gear"], trailer["weight"]),
+                         ("Passagiere", 112, 0, 130, 100, 25))
+        self.assertEqual((trailer["cost"], trailer["runningcost"], trailer["intro_year"]), (4382000, 45, 1971))
+        self.assertNotIn("constraint_prev", motor)  # 先頭にも末尾にもなれる
+        self.assertTrue(motor.get("train_set"))  # 貨車を引かない
+        for old, new in ((old_m, motor), (old_t, trailer)):
+            self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10)
+        for key in ("real_length_m", "standards", "width_m", "height_m", "floor_m", "bogie_width_m", "boxes_rows"):
+            self.assertEqual(motor[key], old_m[key], key)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
+            topspeed = json.load(f)["dat"]["topspeed"]
+        self.assertLessEqual(motor["speed"], topspeed)
+
+    def test_an_emu_can_be_bought_in_every_year_from_its_start(self):
+        # 電車は 1950 年から 2040 年のどの年にも、買える電動車と付随車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）
+        emus = [s for s in self.mod.VEHICLES if s["name"].startswith("pak256_emu")]
+        motors = [s for s in emus if s["power"] > 0]
+        trailers = [s for s in emus if s["power"] == 0]
+        self.assertEqual(len(motors), 2)
+        self.assertEqual(len(trailers), 2)
+        for year in range(1950, 2041):
+            for kind, group in (("電動車", motors), ("付随車", trailers)):
+                self.assertTrue([s["name"] for s in group if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える電車の{kind}が無い")
 
     def test_electric_loco_gen2(self):
         # 電気機関車の世代 2（#734）: 手本は Renfe_276_(French)（1956・120km/h・2208kW・length 8）。値は手本のまま。先頭になれる・音は世代 1 と同じ・煙なし・引退年なし。
