@@ -1,16 +1,15 @@
 """Blender の 3 倍の絵を、ゲームのセル（RGB・透明色 #E7FFFF）にする後処理。MIT License。
 
-Blender の外（Pillow・numpy だけ）で動く。tools/blender/run.py が書いた `<変種>_raw.png`（RGBA）と `<変種>_mask.png`（会社の色の段のマスク）から、
+Blender の外（Pillow だけ。CI の requirements と同じ）で動く。tools/blender/run.py が書いた `<変種>_raw.png`（RGBA）と `<変種>_mask.png`（会社の色の段のマスク）から、
 `cell()` が 1 セルの絵を作り、`sheet()` が横に並べる。決まりは docs/blender-art.md。
 
-- 縮める: 乗算済みの α で BOX 縮小（縁に暗い輪や明るい輪が出ない）→ α ≥ 0.5 を不透明、それ以外を透明色にする（半透明を残さない。本体は半透明の画素を別の色で描くため。docs/player-color.md）。
+- 縮める: 乗算済み（Pillow の RGBa）の α で BOX 縮小（縁に暗い輪や明るい輪が出ない）→ α ≥ 0.5 を不透明、それ以外を透明色にする（半透明を残さない。本体は半透明の画素を別の色で描くため。docs/player-color.md）。
 - 特別な色: 縮めた色が会社の色・光る色の RGB に完全に一致したら、青を 1 ずらす（tools/specialcolors.py の `safe` と同じ）。
 - 会社の色: マスクを縮めるときの多数決は tools/playercolor.py の `Mask.apply` に任せる。その画素は 8 段の色1 になる。
 """
 import os
 import sys
 
-import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -18,36 +17,31 @@ import playercolor  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
 CLEAR = (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255)
-_SPECIAL_ARRAY = np.array(sorted(SPECIAL), dtype=np.int64)
 
 
-def avoid_special(rgb):
-    """RGB の配列（H, W, 3、uint8）で、特別な色に完全に一致した画素の青を 1 ずらす。新しい配列を返す。"""
-    out = rgb.copy()
-    key = (out[..., 0].astype(np.int64) << 16) | (out[..., 1].astype(np.int64) << 8) | out[..., 2].astype(np.int64)
-    hit = np.isin(key, _SPECIAL_ARRAY)
-    blue = out[..., 2]
-    out[..., 2] = np.where(hit, np.where(blue < 255, blue + 1, blue - 1), blue)
+def avoid_special(img):
+    """RGB の絵で、特別な色に完全に一致した画素の青を 1 ずらす。新しい画像を返す（Pillow だけ。CI は numpy を持たない）。"""
+    out = img.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b = px[x, y]
+            if (r << 16 | g << 8 | b) in SPECIAL:
+                px[x, y] = (r, g, b + 1 if b < 255 else b - 1)
     return out
 
 
 def downsample(img, cell):
-    """RGBA の絵（cell の整数倍の正方形）を cell × cell の RGB にする。(RGB 画像, 不透明の真偽の配列) を返す。"""
+    """RGBA の絵（cell の整数倍の正方形）を cell × cell の RGB にする。(RGB 画像, 不透明な画素の数) を返す。
+    乗算済み（Pillow の RGBa）にして BOX で縮める。α は 0〜255 で丸めるので、α ≥ 128（0.5 以上）を不透明にする。"""
     img = img.convert("RGBA")
     if img.width != img.height or img.width % cell:
         raise ValueError(f"絵の大きさ {img.size} が cell {cell} の整数倍の正方形でない")
-    ss = img.width // cell
-    a = np.asarray(img).astype(np.float32) / 255.0
-    pm = a.copy()
-    pm[..., :3] *= a[..., 3:4]
-    r = pm.reshape(cell, ss, cell, ss, 4).mean(axis=(1, 3))
-    alpha = r[..., 3:4]
-    rgb = np.where(alpha > 1e-4, r[..., :3] / np.maximum(alpha, 1e-4), 0.0)
-    opaque = alpha[..., 0] >= 0.5
-    out = np.clip(np.rint(rgb * 255), 0, 255).astype(np.uint8)
-    out = avoid_special(out)
-    out[~opaque] = CLEAR
-    return Image.fromarray(out, "RGB"), opaque
+    small = img.convert("RGBa").reduce(img.width // cell).convert("RGBA")
+    rgb = Image.new("RGB", small.size, CLEAR)
+    opaque = small.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+    rgb.paste(avoid_special(small.convert("RGB")), mask=opaque)  # 透明色は特別な色なので、避けるのは絵の色だけ
+    return rgb, sum(1 for v in opaque.getdata() if v)
 
 
 def apply_mask(img, mask_path, ss):

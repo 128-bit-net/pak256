@@ -12,7 +12,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 |---|---|
 | `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・マスクの描き出し `render_mask` |
 | `tools/blender/run.py` | Blender の中の入口（`blender -b -P run.py -- <モデル> <出力（絶対パス）> [変種]`）。変種ごとに物と材質を消して、`<変種>_raw.png`（3 倍）と、会社の色の面があれば `<変種>_mask.png` を書く |
-| `tools/blender/post.py` | Blender の外の後処理（Pillow・numpy）: 縮める・α を切る・特別な色を避ける・会社の色にする |
+| `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
 | `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする） |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`）、共有の部品（`parts.py`）、描くスクリプト（`render_buildings.py`） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |

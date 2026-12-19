@@ -1,4 +1,4 @@
-"""Blender で描く絵の道具（tools/blender/）と、Blender で描く街の建物の検査。Blender は使わない（Pillow・numpy・PyYAML が要る）。
+"""Blender で描く絵の道具（tools/blender/）と、Blender で描く街の建物の検査。Blender は使わない（Pillow・PyYAML だけ。CI と同じ）。
 
 見ること: 縮め方（縁・透明・特別な色・会社の色のマスク）、Blender を起動するコマンド、モデルの決まり（.py を読むだけ。bpy は読み込まない）、
 モデル・描くスクリプト・draw_buildings.py の表・redraw_check の一覧が食い違わないこと、コミットしてある絵の形。
@@ -9,7 +9,6 @@ import os
 import sys
 import unittest
 
-import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,31 +34,28 @@ class DownsampleTest(unittest.TestCase):
     def test_transparent_becomes_clear_color(self):
         img, opaque = post.downsample(solid(8, 3, (0, 0, 0, 0)), 8)
         self.assertEqual(set(img.getdata()), {CLEAR})
-        self.assertFalse(opaque.any())
+        self.assertEqual(opaque, 0)
 
     def test_opaque_keeps_color(self):
         img, opaque = post.downsample(solid(8, 3, (100, 150, 200, 255)), 8)
         self.assertEqual(set(img.getdata()), {(100, 150, 200)})
-        self.assertTrue(opaque.all())
+        self.assertEqual(opaque, 64)
 
     def test_edge_is_not_darkened_by_transparent_pixels(self):
-        # 左半分だけ不透明な明るい色。縁の画素（α 2/3）の色は、透明の黒に引かれて暗くならない
-        a = np.zeros((9, 9, 4), np.uint8)
-        a[:, :5] = (200, 200, 200, 255)
-        img, opaque = post.downsample(Image.fromarray(a, "RGBA"), 3)
-        self.assertEqual(img.getpixel((1, 0)), (200, 200, 200))
-        self.assertTrue(opaque[0, 1])
+        # 左の 5 列だけ不透明な明るい色。縁の升（α 2/3）の色は、透明の黒に引かれて暗くならない
+        im = Image.new("RGBA", (9, 9), (0, 0, 0, 0))
+        im.paste((200, 200, 200, 255), (0, 0, 5, 9))
+        img, _ = post.downsample(im, 3)
+        self.assertTrue(all(abs(c - 200) <= 1 for c in img.getpixel((1, 0))), img.getpixel((1, 0)))  # 乗算済みの丸めで 1 ずれうる
+        self.assertEqual(img.getpixel((2, 0)), CLEAR)  # 不透明 1/3 の升は透明
 
     def test_alpha_is_cut_at_half(self):
-        a = np.zeros((9, 9, 4), np.uint8)
-        a[:, :, 3] = 255
-        a[:, :, :3] = 90
-        a[0:2, 0:3] = (0, 0, 0, 0)  # 左上の升の 6/9 が透明 → 不透明は 3/9 で透明
-        a[3:5, 0:3] = (0, 0, 0, 0)  # 左中の升の 6/9 が透明
-        a[6:7, 0:3] = (0, 0, 0, 0)  # 左下の升の 3/9 が透明 → 不透明は 6/9 で不透明
-        img, opaque = post.downsample(Image.fromarray(a, "RGBA"), 3)
-        self.assertEqual(opaque[:, 0].tolist(), [False, False, True])
-        self.assertEqual(img.getpixel((0, 0)), CLEAR)
+        im = Image.new("RGBA", (9, 9), (90, 90, 90, 255))
+        im.paste((0, 0, 0, 0), (0, 0, 3, 2))  # 左上の升は 6/9 が透明 → 透明
+        im.paste((0, 0, 0, 0), (0, 3, 3, 5))  # 左中の升も 6/9 が透明
+        im.paste((0, 0, 0, 0), (0, 6, 3, 7))  # 左下の升は 3/9 が透明 → 不透明
+        img, _ = post.downsample(im, 3)
+        self.assertEqual([img.getpixel((0, y)) for y in range(3)], [CLEAR, CLEAR, (90, 90, 90)])
 
     def test_size_must_be_a_multiple(self):
         with self.assertRaises(ValueError):
@@ -69,22 +65,25 @@ class DownsampleTest(unittest.TestCase):
 class SpecialColorTest(unittest.TestCase):
     def test_every_special_color_is_moved(self):
         for c in sorted(SPECIAL):
-            rgb = np.array([[[c >> 16, c >> 8 & 255, c & 255]]], np.uint8)
-            out = post.avoid_special(rgb)
-            key = int(out[0, 0, 0]) << 16 | int(out[0, 0, 1]) << 8 | int(out[0, 0, 2])
-            self.assertNotIn(key, SPECIAL, hex(c))
-            self.assertEqual(out[0, 0, :2].tolist(), rgb[0, 0, :2].tolist())  # 青だけがずれる
+            rgb = (c >> 16, c >> 8 & 255, c & 255)
+            out = post.avoid_special(Image.new("RGB", (1, 1), rgb)).getpixel((0, 0))
+            self.assertNotIn(out[0] << 16 | out[1] << 8 | out[2], SPECIAL, hex(c))
+            self.assertEqual(out[:2], rgb[:2])  # 青だけがずれる
 
     def test_other_colors_are_kept(self):
-        rgb = np.array([[[10, 20, 30], [250, 250, 250]]], np.uint8)
-        self.assertEqual(post.avoid_special(rgb).tolist(), rgb.tolist())
+        img = Image.new("RGB", (2, 1))
+        img.putdata([(10, 20, 30), (250, 250, 250)])
+        self.assertEqual(list(post.avoid_special(img).getdata()), [(10, 20, 30), (250, 250, 250)])
 
     def test_downsampled_special_color_is_avoided(self):
         c = 0x6084A7
         img, _ = post.downsample(solid(4, 3, (c >> 16, c >> 8 & 255, c & 255, 255)), 4)
         self.assertNotIn(img.getpixel((0, 0)), [(c >> 16, c >> 8 & 255, c & 255)])
 
-    def test_clear_color_is_the_transparent_color(self):
+    def test_clear_color_is_kept_as_the_transparent_color(self):
+        # 透明な画素は透明色のまま（特別な色を避ける処理で青がずれない）
+        img, _ = post.downsample(solid(4, 3, (0, 0, 0, 0)), 4)
+        self.assertEqual(img.getpixel((0, 0)), (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255))
         self.assertEqual(post.CLEAR, (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255))
 
 
@@ -228,10 +227,9 @@ class BuildingTest(unittest.TestCase):
             self.assertNotEqual(summer.tobytes(), winter.tobytes(), key)
             # 足元の菱形（セルの下半分の中ほど）が絵で埋まっている = 原点が (128, 192)
             self.assertNotEqual(summer.getpixel((128, 190)), CLEAR, key)
-            data = np.asarray(summer).reshape(-1, 3)
-            key_ = (data[:, 0].astype(np.int64) << 16) | (data[:, 1].astype(np.int64) << 8) | data[:, 2].astype(np.int64)
-            hit = np.isin(key_, [c for c in SPECIAL if c != TRANSPARENT])
-            self.assertFalse(hit.any(), f"{key}: 特別な色に当たる画素がある")
+            for cell in (summer, winter):
+                hit = [p for p in cell.getdata() if (p[0] << 16 | p[1] << 8 | p[2]) in SPECIAL and p != CLEAR]
+                self.assertEqual(hit, [], f"{key}: 特別な色に当たる画素がある")
 
 
 if __name__ == "__main__":

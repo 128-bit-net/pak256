@@ -164,7 +164,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」） |
-| `test_blender_art.py` | `tools/blender/` の検査（縮め方・特別な色・会社の色のマスク・Blender を起動するコマンド・モデルの決まり）と、Blender で描く街の建物とコミットした絵の形（[blender-art.md](blender-art.md)。Blender は使わない。Pillow・numpy が要る） |
+| `test_blender_art.py` | `tools/blender/` の検査（縮め方・特別な色・会社の色のマスク・Blender を起動するコマンド・モデルの決まり）と、Blender で描く街の建物とコミットした絵の形（[blender-art.md](blender-art.md)。Blender は使わない。Pillow だけで動く） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていることと、`--infra` の行の順で読まれる物が先に描かれることも、`--blender` が 1 本ずつ流して差を挙げることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `shot_compare.py` | 直す前と後の pak で同じ場面を撮り、左右に並べてラベルを焼き込む（[game-check.md](game-check.md) の「前と後を撮って並べる」） |
