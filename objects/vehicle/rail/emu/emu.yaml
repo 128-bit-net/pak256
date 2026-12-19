@@ -1,0 +1,29 @@
+# 電車（電動車）。この表は draw_trains.py が、PNG は emu/blender/render_emu.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 20m ÷ 1.65 = 12.12 → length 12（docs/vehicles.md）。
+# 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_emu
+copyright: pak256.LongScale チーム
+waytype: track
+cell_size: 512
+freight: Passagiere
+payload: 64
+engine_type: electric
+sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 550
+speed: 100
+gear: 110
+intro_year: 1950
+cost: 14531000
+runningcost: 252
+weight: 39
+length: 12
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "emu.0.0,-128,-128"
+  w: "emu.0.1,-128,-128"
+  sw: "emu.0.2,-128,-128"
+  se: "emu.0.3,-128,-128"
+  n: "emu.0.4,-128,-128"
+  e: "emu.0.5,-128,-128"
+  ne: "emu.0.6,-128,-128"
+  nw: "emu.0.7,-128,-128"

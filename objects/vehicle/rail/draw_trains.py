@@ -165,6 +165,15 @@ ELEC_BODY = (
     (0.36, 0.64, 0.22, 0.78, ELEC_ROOF_Z, 4.0, ELEC_EQUIP, "wall"),                         # 屋根の機器
 ) + _pantograph(0.19) + _pantograph(0.81)
 ELEC_ROWS = (ELEC_BODY,)
+# 電車の電動車（#714。Blender の絵）。外接の検査の箱: 車体（床 〜 屋根 3.6m）・パンタグラフの菱形の枠・集電舟（今の電気機関車の ELEC_TOP と同じ高さ）。
+# 位置は前からの割合（20m の車体。パンタグラフは屋根の真ん中 9.9m）。窓・帯などは貼らない（絵は Blender。このスクリプトは表と検査の箱だけ）
+_EMU_L = 12 * 1.65  # 描く長さ 19.8m
+EMU_BODY = (
+    (0.0, 1.0, 0.0, 1.0, 0.9, 3.6, ELEC_FRAME, "wall"),  # 車体（台枠の下面 〜 屋根の頂）
+    ((9.9 - 1.254) / _EMU_L, (9.9 + 1.254) / _EMU_L, 0.5 - 0.41 / 2.8, 0.5 + 0.41 / 2.8, 3.6, 4.57, ELEC_PANTO, "wall"),  # 菱形の枠
+    ((9.9 - 0.21) / _EMU_L, (9.9 + 0.21) / _EMU_L, 0.5 - 0.77 / 2.8, 0.5 + 0.77 / 2.8, 4.9, ELEC_TOP, ELEC_PANTO, "wall"),  # 集電舟
+)
+EMU_ROWS = (EMU_BODY,)
 # 車体の面に貼る物。横: (前からの位置の始め, 終わり, 下, 上, 色)。端（前面・後面）: (横の位置の始め, 終わり, 下, 上, 色)。前後対称に置く
 ELEC_SIDE = (
     (0.0, 1.0, _EZ, 1.45, ELEC_FRAME),                                                     # 裾の暗い帯
@@ -330,6 +339,28 @@ VEHICLES = [
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": False,
         "blender": True,  # 絵は Blender（railcar_trailer_2/blender/render_railcar_trailer_2.py。#713）。このスクリプトは表だけ書く
     },
+    {
+        # 旅客車の世代 2 ③ 電車の電動車（#714）。手本は pak128 の SMC_XT-300_Toasted_Duck（1946〜1973。docs/vehicles.md の「値の手本」）。値は手本のまま（登場年だけ 1950）。
+        # 両端運転台・前後同形・屋根の真ん中にパンタグラフ 1 つ。電気の動力種別なので、架線の下でしか走らない。連結の指定は書かない（先頭にも末尾にもなれる。気動車と同じ）。
+        # 色は淡い水色の車体に白の帯（見本の承認 2026-12-19）。パンタグラフの先は今の電気機関車と同じ 5.08m（外接枠の高さ）。
+        "name": "pak256_emu", "dir": "emu", "stem": "emu", "title": "電車（電動車）", "style": "electric",
+        "real_length_m": 20.0, "standards": "電車の電動車（パンタグラフ込み）",
+        "width_m": 2.8, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 2.2, "boxes_rows": EMU_ROWS,
+        "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav", "train_set": True,  # 貨車を引かない（couple_wagons が除く）
+        "payload": 64, "power": 550, "speed": 100, "gear": 110, "weight": 39,
+        "cost": 14531000, "runningcost": 252, "intro_year": 1950,
+        "blender": True,  # 絵は Blender（emu/blender/render_emu.py。#714）。このスクリプトは表だけ書く
+    },
+    {
+        # 電車の付随車（#714）。手本は pak128 の SMC_XT-301_(car)。動力なし・運転台なし。電動車・付随車の後ろだけにつながる。
+        "name": "pak256_emu_trailer", "dir": "emu_trailer", "stem": "emu_trailer", "title": "電車の付随車", "style": "coach",
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "constraint_prev": ["pak256_emu", "pak256_emu_trailer"],
+        "payload": 82, "power": 0, "speed": 100, "gear": 100, "weight": 23,
+        "cost": 2924000, "runningcost": 39, "intro_year": 1950,
+        "body": (96, 150, 170), "band": (230, 232, 236), "cab": False,
+        "blender": True,  # 絵は Blender（emu_trailer/blender/render_emu_trailer.py。#714）。このスクリプトは表だけ書く
+    },
 ]
 
 
@@ -339,7 +370,7 @@ WAGON_PULLERS = ("loco", "steam", "electric", "mailvan", "wagon")
 
 def couple_wagons(vehicles):
     """貨車（style: wagon）の constraint_prev を、表の並びの順で役割から埋める。"""
-    names = [s["name"] for s in vehicles if s.get("style") in WAGON_PULLERS]
+    names = [s["name"] for s in vehicles if s.get("style") in WAGON_PULLERS and not s.get("train_set")]  # train_set: 電車の電動車（貨車を引かない。#714）
     for spec in vehicles:
         if spec.get("style") == "wagon":
             spec["constraint_prev"] = list(names)
