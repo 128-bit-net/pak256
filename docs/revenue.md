@@ -25,7 +25,7 @@ pak256 が遊ぶ本体（OTRP の fork `128na/simutrans` の `OTRP-KUTAv6`）で
 | 分子の速さ `v`（陸・水） | `v = min(出力で出せる最高速さ, 前の停車から通った升の道の制限の平均)`。**加減速・停車・信号待ちは入らない**。旅客・郵便は満員の重さで出力を計算する。制限には編成の最高速さ（全車両の `speed` の最小）・道の `topspeed`・架線の `topspeed` が入る | 車両の `speed`・`power`・`gear`・`weight`、道の `topspeed` | 例: ディーゼル機関車 2 形 + 客車 2 両は `min(120, 客車 115)` = 115（出力なら 129km/h まで出る） |
 | 分子の速さ `v`（飛行機） | `v` = 機の最高速さ（`speed` の最小）。出力・滑走路・平均は入らない | 機の `speed` | 小型 211・プロペラ 507・ジェット 880・大型 905 |
 | 基準の速さ `v_ref`（陸・水） | `speedbonus.tab` のその種類の行を、年月で直線に補う（最初より前は最初の値、最後より後は最後の値）。行が無ければ、**その月に買える動力つきの車両の `speed` の平均**。年代設定が無効なら種類ごとの既定値（鉄道 80 など） | `config/speedbonus.tab`、`bauer/vehikelbauer.cc` | `track=1903,48,1950,85,2040,210` → 1930 年 69・1960 年 98 |
-| **基準の速さ `v_ref`（飛行機）** | **行の名前が `air_wt`**（OTRP の `weg.cc` 113 行。本家 125.0.1 は `air`）なので、**pak256 の `air=` の行は読まれない**。その月に買える飛行機（`power` > 0）の最高速さの平均になる（1 つだけなら係数がちょうど 1000） | `speedbonus.tab` の `air_wt=` の行、買える飛行機の一覧 | `air=1925,150,…` は無効。pak のフォルダに入った**他のアドオンの機も平均に入る** |
+| **基準の速さ `v_ref`（飛行機）** | **行の名前が `air_wt`**（OTRP の `weg.cc` 113 行。本家 125.0.1 は `air`）なので、**pak256 の `air=` の行は読まれない**。その月に買える飛行機（`power` > 0）の最高速さの平均になる（1 つだけなら係数がちょうど 1000） | `speedbonus.tab` の `air_wt=` の行、買える飛行機の一覧 | `air=1925,150,…` は OTRP では無効。**2026-12-19（#709）から `air_wt=` の行も同じ値で書いた**ので、基準は 1925 年 150 → 2021 年 790km/h の線（1930 年 約 170km/h）。`air_wt=` の無い pak のフォルダに入った他のアドオンの機は、平均に入る |
 | 旅客・郵便の出る量（建物 1 つ・1 か月） | 1 か月に建物を `S = 2^bits_per_month × passenger_factor ÷ 2^21` 回回り、3/4 が旅客・1/4 が郵便。1 回の数は旅客 `(L + 6) >> 2`、郵便 `(M + 8) >> 3`（`L = level − 1`）。**旅客/月 ≈ S × 3/4 × ((L + 6) >> 2)** | `passenger_factor`・`bits_per_month`・建物の `level`（`mail_multiplier` などは出る数に**効かない**。街が育つ式の重み） | `S` = 4 回/月。集合住宅（`level` 3）は旅客 6・郵便 1、小さい家（`level` 1）は旅客 3・郵便 1 |
 | 出た客が乗れる条件 | 建物が届く範囲（±2 升）にある駅が**混んでいない**ときだけ、その駅に並ぶ。行き先まで経路が無ければ消える。経路は「乗り換えが少なく止まる駅が少ない道」で選ぶ（速さでは選ばない） | `station_coverage`・`max_transfers`・`avoid_overcrowding` | 2・7・0 |
 | 駅の待ちの上限 | 旅客の合計 > 駅の `capacity`（無ければ `level × 32`）× ホームの数 で「あふれ」。あふれた駅は街が出発の駅に選ばない。待っている客を**時間で消す仕組みは無い** | `capacity`・`level`・`separate_halt_capacities` | 駅 `level` 2 → 64/升 |
@@ -110,20 +110,20 @@ pak256 が遊ぶ本体（OTRP の fork `128na/simutrans` の `OTRP-KUTAv6`）で
 ## 8. 確かめていないこと
 
 - **ゲームの実行ファイル（OTRP v64、SHA256 `ed296001…`）が、読んだコミット `f201998` と同じ版かは確かめていない**。運賃と走る費用は実測と合うので、その範囲では裏付けがある。固定費の読み込み・`running_cost_multiplier` などの OTRP 固有の変数・`air_wt` の名前は、ソースを読んだ主張。
-- **飛行機の `air_wt=` の行が OTRP で読まれること**（ゲームで走らせていない。手順: pak の写しの `config/speedbonus.tab` に `air=` と同じ値で `air_wt=` の行を足して、1 機を走らせる）。本家は `air` を読むので、両方の行を書いても本家で害は無い見込み。**直すかどうかは別の issue で決める**（この文書は値を変えない）。
+- ~~飛行機の `air_wt=` の行が OTRP で読まれること~~ → #708 で確かめた。pak の写しに `air=` と同じ値の `air_wt=` の行を足すと、小型機（1930 年）の運賃が 0.0466 → 0.0614 に上がり、式（基準 約 170km/h）と合った（[記録](records/2026-12-19_revenue-range.md) の 1 章）。pak256 の `config/speedbonus.tab` に足した（#709）。本家は `air` を読むので、両方の行を書いても害は無い見込み（コードの読み。本家のゲームでは確かめていない）。
 - **鉄道で 2 両以上の編成の後ろの車両まで距離 48 升になる仕組み**（探した場所はメモ A の 4 章）。
 - **読み込み後に車両の固定費が 0 になること**（コードの読み。船で確かめられる）。
 - 場面の保存データ（`flat_1024_left_3`）に入っている設定の値（`passenger_factor`・`bits_per_month`・`station_coverage` など）。pak256 の `simuconf.tab` と同じとは限らない。運賃の実測は式と合ったので、`bonus_basefactor` と `pay_for_total_distance` は同じ値になっている。
 - 1 か月に出る旅客の数の式を、場面の実測と照らしていない。帰りの客・工場・名所の割合も数えていない。
 - 飛行機の経路の幾何（風向き・どちらの端から離着陸するか）と、飛行機の停留所を一直線に 2 升以上並べたときの数え方。
 - 119km/h が早送りの 1 歩の長さによること、早送りの粗い歩が測定（走った升・運行回数）に入っている可能性。
-- pak64 の `simuconf.tab`・`speedbonus.tab` と、pak128 の値（`speedbonus.tab`・荷の `value`）。[#707](https://github.com/128-bit-net/pak256/issues/707)。
+- pak64 の `simuconf.tab`・`speedbonus.tab` と、pak128 の値（`speedbonus.tab`・荷の `value`）。[#707](https://github.com/128-bit-net/pak256/issues/707)。 → 値の比べは [2026-12-19_pak-value-compare.md](records/2026-12-19_pak-value-compare.md)、`L*` の分布は [2026-12-19_revenue-range.md](records/2026-12-19_revenue-range.md)。
 - 本家 125.0.1 で、`used_vehicle_reduction`・破産の判定・建物の維持費が同じか。
 - 船の実測の 1 クレジットの差（月の区切りと道具が値を読む時刻のずれの見込み）。
 
-## 9. 他の文書に残る、飛行機の基準の速さの誤り（別 issue で直す）
+## 9. 他の文書に残っていた、飛行機の基準の速さの誤り（#709 で直した）
 
-`docs/vehicle-eras.md`（51 行・162 行の「基準の速さは 1966 年に 400km/h」など）・`docs/config.md` の `speedbonus.tab` の節・`docs/balance.md` 1.2 の 32 行・`config/speedbonus.tab` の頭の説明は、飛行機の基準の速さを `air=` の行の値としている。OTRP では読まれないので（2 章）、飛行機については誤り。この PR は直していない（値・設定を変えない範囲）。
+`docs/vehicle-eras.md`（51 行・162 行）・`docs/config.md` の `speedbonus.tab` の節・`docs/balance.md` 1.2 の 32 行・`config/speedbonus.tab` の頭の説明は、飛行機の基準の速さを `air=` の行の値としていた（OTRP では読まれないので、飛行機については誤り）。#709 で、`config/speedbonus.tab` に `air_wt=` の行を足し、これらの文書を直した。`records/` の古い記録（`econ.py` など）は、その時点の記録なので直していない。
 
 ## 10. `balance.md` の 2 章との関係
 
