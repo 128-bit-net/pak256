@@ -114,6 +114,7 @@ class TestWideVehicles(RailChecks):
         # 世代 1 は後継の登場年 + 8 で引退（標準軌と同じ）。気動車 2 形は引退年なし（広軌の客車の PR で入れる。#733）
         self.assertEqual(wide["pak256_wide_railcar"]["retire_year"], wide["pak256_wide_railcar_2"]["intro_year"] + 8)
         self.assertEqual(wide["pak256_wide_diesel_loco"]["retire_year"], wide["pak256_wide_diesel_loco_2"]["intro_year"] + 8)
+        # （retire_year の年は、引退年の 12 月まで数える L* では含み、買える年の検査では含まない）
         # 気動車 2 形は 1985 年に引退（現役の間の最大 L* 95%。1988 年に 100% 超の前。#733）。機関車 2 形と客車は引退年なし
         self.assertEqual(wide["pak256_wide_railcar_2"]["retire_year"], 1985)
         for name in ("pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"):

@@ -238,7 +238,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 広軌の車両
 
-[#658](https://github.com/128-bit-net/pak256/issues/658)（親 [#366](https://github.com/128-bit-net/pak256/issues/366)。広軌の道は `infra/wide/`、駅・信号・車庫・踏切は同じ親の段 3・4）。軌間は 2.40m（段 1 で決定）。`waytype` は `maglev_track`（`maglev` は本体の waytype 名で、アドオンの物の名前ではない）。絵は仮（箱を組んだ物）。置き場は `objects/vehicle/wide/<名前>/`（`diesel_loco`・`railcar`・`mixed_wagon`）、描く道具は `objects/vehicle/wide/draw_wide.py`（MIT。標準軌の線路の車両の `draw_trains.py` を読んで使う。`python -X utf8 objects/vehicle/wide/draw_wide.py`。Pillow だけで動く）。検査は `tools/test_vehicle_wide.py`。
+[#658](https://github.com/128-bit-net/pak256/issues/658)（親 [#366](https://github.com/128-bit-net/pak256/issues/366)。広軌の道は `infra/wide/`、駅・信号・車庫・踏切は同じ親の段 3・4）。軌間は 2.40m（段 1 で決定）。`waytype` は `maglev_track`（`maglev` は本体の waytype 名で、アドオンの物の名前ではない）。絵は仮（箱を組んだ物）。置き場は `objects/vehicle/wide/<名前>/`（`diesel_loco`・`railcar`・`mixed_wagon`・`diesel_loco_2`・`railcar_2`・`passenger_coach`）、描く道具は `objects/vehicle/wide/draw_wide.py`（MIT。標準軌の線路の車両の `draw_trains.py` を読んで使う。`python -X utf8 objects/vehicle/wide/draw_wide.py`。Pillow だけで動く）。検査は `tools/test_vehicle_wide.py`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

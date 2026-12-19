@@ -213,6 +213,37 @@ class CoachSceneTest(unittest.TestCase):
         base.scene = "rail"
         self.assertNotIn("wide", balance_run.run_options(base))
 
+    def test_coach_code_is_standard_gauge_unless_wide(self):
+        # 生成する Squirrel: 既定は標準軌（wt_rail・pak256_rail のまま）。--wide 1 は広軌の線路・駅・車庫と WT（wt_maglev）。置換が黙って外れたら落ちる（#733）
+        class FakeGame:
+            def __init__(self):
+                self.code = ""
+
+            def sq(self, code, **kw):
+                self.code = code
+                return "ok"
+
+        saved = dict(balance_run.COACH_CONSIST)
+        try:
+            for wide in (0, 1):
+                balance_run.COACH_CONSIST.update(names="a,b", catenary=0, wide=wide)
+                g = FakeGame()
+                balance_run.coach(g, {})
+                if wide:
+                    self.assertIn('WAY <- "pak256_wide_rail"', g.code)
+                    self.assertNotIn('WAY <- "pak256_rail"', g.code)
+                    self.assertIn("WT <- wt_maglev", g.code)
+                    self.assertIn("get_available_vehicles(WT)", g.code)
+                    self.assertIn("schedule_x(WT,", g.code)
+                    self.assertNotIn("schedule_x(wt_rail", g.code)
+                else:
+                    self.assertIn('WAY <- "pak256_rail"', g.code)
+                    self.assertNotIn("pak256_wide", g.code)
+                    self.assertIn("schedule_x(wt_rail,", g.code)
+        finally:
+            balance_run.COACH_CONSIST.clear()
+            balance_run.COACH_CONSIST.update(saved)
+
     def test_coach_is_a_passenger_scene(self):
         self.assertIn("coach", balance_run.SCENES)
         self.assertIn("coach", balance_run.PASSENGER_SCENES)
