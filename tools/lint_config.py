@@ -296,7 +296,24 @@ def lint(config_dir):
             normalized, errs = normalize(lines)
             found += errs + checks[name](normalized)
         errors += [f"{name}: {e}" for e in found]
+    errors += check_air_rows(config_dir)
     return errors
+
+
+def check_air_rows(config_dir):
+    """speedbonus.tab の `air=` と `air_wt=` の行が同じ値かを見る。本家は air、OTRP は air_wt を読む（docs/revenue.md の 2 章）。"""
+    path = os.path.join(config_dir, "speedbonus.tab")
+    if not os.path.exists(path):
+        return []
+    rows = {}
+    for _, line in read_lines(path):
+        if is_comment(line) or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        rows[key.strip()] = val.strip()
+    if "air" in rows and rows.get("air_wt") != rows["air"]:
+        return ["speedbonus.tab: `air=` と `air_wt=` の行が同じ値でない（本家は air、OTRP は air_wt を読む。docs/revenue.md の 2 章）"]
+    return []
 
 
 def main(argv):
