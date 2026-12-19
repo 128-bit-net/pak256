@@ -293,7 +293,7 @@ def draw_large_cell(direction, spec=LARGE, marker=False):
     wing(order[1])
     stab(order[1])
     # 垂直尾翼
-    p.poly([(length * 0.79, 0.0, zc + r), (length * 0.92, 0.0, top), (length * 0.97, 0.0, top), (length, 0.0, zc + r)],spec.get("tail", TAIL))
+    p.poly([(length * 0.79, 0.0, zc + r), (length * 0.92, 0.0, top), (length * 0.97, 0.0, top), (length, 0.0, zc + r)], spec.get("tail", TAIL))
     if marker:
         p.mark(length, half)
     return p.finish()
@@ -927,7 +927,7 @@ def draw_sheet(spec=SPEC, marker=False):
 A350 = dict(
     name="pak256_airliner_a350", dir="airliner_a350", stem="airliner_a350", cell=1024,
     engine_type="diesel", sound="pak256_airplane.wav",
-    yaml_comment="# 大型の広胴機（A350-900 級・胴の真ん中が基準点。#732）。値は pak128 の Airbus A350-900 の機能上の数値。登場年を 2018 年に、runningcost だけ 1753 → 1060 に（登場年の L*（90 升）68%。2021 年の基準の速さの跳ねの後も 100% 以下にするため。docs/airport.md）。",
+    yaml_comment="# 大型の広胴機（A350-900 級・胴の真ん中が基準点。#732）。値は pak128 の Airbus A350-900 の機能上の数値。登場年を 2018 年に、runningcost だけ 1753 → 1060 に（登場年の L*（90 升）68%（ゲームの実測では 69%）。2021 年の基準の速さの跳ねの後も 100% 以下にするため。docs/airport.md）。",
     payload=420, speed=903, power=24650, weight=118, gear=80, cost=126493200, runningcost=1060, intro_year=2018,
     real_length_m=66.8, real_span_m=64.75, real_height_m=17.05,
     tail=(112, 168, 52), r=3.2, z0=2.4, engine_k=1.1, engine_s=10.8, chord=12.5, stab_half=10.4, stab_chord=0.95,
