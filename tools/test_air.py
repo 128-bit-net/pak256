@@ -251,6 +251,106 @@ class LargeAirlinerTest(unittest.TestCase):
                 self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
 
 
+class JetAirlinerTest(unittest.TestCase):
+    """中型ジェット旅客機（#678）。707-120 級。胴の真ん中が基準点で、512 のセル。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = aircraft.JET
+        cls.text = read(OBJ, "vehicle", "air", "airliner_jet", "airliner_jet.yaml")
+        cls.table = yaml.safe_load(cls.text)
+        cls.img = Image.open(os.path.join(OBJ, "vehicle", "air", "airliner_jet", "airliner_jet.png")).convert("RGBA")
+
+    def test_table(self):
+        self.assertEqual(self.text, aircraft.yaml_text(self.spec))
+        self.assertEqual((self.table["name"], self.table["waytype"], self.table["cell_size"]), ("pak256_airliner_jet", "air", 512))
+        self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
+        self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
+        self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], self.table["length"]), (44.07, 39.9, 27))
+        self.assertNotIn("retire_year", self.table)
+
+    def test_values_are_the_reference_except_speed(self):
+        """値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（今の大型旅客機 905km/h より遅く。判断 516）。"""
+        want = dict(payload=179, speed=880, power=10500, gear=70, weight=56, cost=122154700, runningcost=1945, intro_year=1958)
+        self.assertEqual({k: self.table[k] for k in want}, want)
+        self.assertLess(self.table["speed"], aircraft.LARGE["speed"])
+
+    def test_art_is_what_the_script_draws(self):
+        self.assertEqual(self.img.tobytes(), aircraft.draw_sheet(self.spec).tobytes())
+
+    def test_listed_in_docs(self):
+        cells = doc_rows()[self.spec["name"]]
+        keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
+        self.assertEqual(cells[2:11], [str(self.table[k]) for k in keys])
+
+    def cell(self, direction):
+        i = V.DIRECTIONS.index(direction)
+        return self.img.crop((i * 512, 0, (i + 1) * 512, 512))
+
+    def test_screen_size(self):
+        """横向き（sw・ne）の胴の長さと、正面向き（se・nw）の翼の幅が、実物の大きさの ±8% に入る。"""
+        px_per_m = V.PX_PER_UNIT_SIDE / V.M_PER_UNIT
+        length = self.table["length"] * V.M_PER_UNIT * px_per_m
+        span = self.spec["real_span_m"] * px_per_m
+        for direction, want in (("sw", length), ("ne", length), ("se", span), ("nw", span)):
+            box = self.cell(direction).getbbox()
+            self.assertAlmostEqual(box[2] - box[0], want, delta=want * 0.08, msg=direction)
+
+    def test_inside_the_cell(self):
+        """どの向きも、絵がセルの端から 8px 以上離れる。"""
+        for direction in V.DIRECTIONS:
+            box = self.cell(direction).getbbox()
+            self.assertTrue(box[0] >= 8 and box[1] >= 8 and box[2] <= 504 and box[3] <= 504, f"{direction}: {box}")
+
+    def test_reference_is_mid_fuselage(self):
+        """基準点（セルの x 256）が、横向きでは胴の前後の真ん中、正面向きでは左右の真ん中に来る（判断 342）。"""
+        for direction in ("sw", "ne", "se", "nw"):
+            box = self.cell(direction).getbbox()
+            self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
+
+    def test_fin_is_inconspicuous_seen_from_ahead(self):
+        """正面・真後ろ（se・nw）では、大型機と同じく垂直尾翼が目立たない（胴の上に赤い棒として立たない。ユーザーの指示）。
+        大型機の se・nw は尾翼の色（TAIL）の画素が 0。中型ジェットの赤い画素は 40 個以下で、どの行も幅 2px 以下。
+        直す前の厚みを足した尾翼は、この数え方で se 767・nw 694 個、幅 16px だった。"""
+        tail = aircraft.JET_TAIL
+        for direction in ("se", "nw"):
+            px = self.cell(direction).load()
+            rows = {}
+            for y in range(512):
+                for x in range(512):
+                    if px[x, y][3] and sum(abs(a - b) for a, b in zip(px[x, y][:3], tail)) < 90:
+                        rows[y] = rows.get(y, 0) + 1
+            self.assertLessEqual(sum(rows.values()), 40, direction)
+            self.assertLessEqual(max(rows.values(), default=0), 2, direction)
+
+    def test_no_special_colors_and_binary_alpha(self):
+        for r, g, b, a in self.img.get_flattened_data():
+            self.assertIn(a, (0, 255))
+            if a:
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+
+
+class PassengerAirplaneEveryYearTest(unittest.TestCase):
+    """方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも旅客の飛行機が 1 つ以上買える（#678）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.planes = [yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml")) for d in ("airliner", "airliner_jet", "airliner_large")]
+
+    def test_passenger_airplane_every_year(self):
+        for year in range(1930, 2041):
+            self.assertTrue(
+                [p["name"] for p in self.planes if p["intro_year"] <= year < p.get("retire_year", 3000)],
+                f"{year} 年に買える旅客の飛行機が無い")
+
+    def test_airliner_retires_after_its_successor(self):
+        """airliner は後継（pak256_airliner_jet）の登場年 + 5〜10 年に引退する。"""
+        jet = next(p for p in self.planes if p["name"] == "pak256_airliner_jet")
+        old = next(p for p in self.planes if p["name"] == "pak256_airliner")
+        self.assertTrue(5 <= old["retire_year"] - jet["intro_year"] <= 10)
+        self.assertEqual(old["retire_year"], 1965)
+
+
 class OnewaySignTest(unittest.TestCase):
     """誘導路の一方通行の標識（#563）。"""
 

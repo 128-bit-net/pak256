@@ -1,7 +1,8 @@
 // 飛行機と空港の確かめ（docs/airport.md・#155）。MIT License。tools/vehicle_check/air_run.py が Game.sq で流す。
-// 先頭に足す変数: AX, AY（空港 A の滑走路の西の端）, BX, BY（空港 B の同じ所）, LEN（滑走路の長さ。タイル）。
+// 先頭に足す変数: AX, AY（空港 A の滑走路の西の端）, BX, BY（空港 B の同じ所）, LEN（滑走路の長さ。タイル）, PLANE（飛ばす機の名前）。
 // 空港は、東西の滑走路 1 本、3 タイル南の平行な誘導路、滑走路へつなぐ 2 本の短い誘導路、行き止まりの駅 1 つと格納庫 1 つ。
 // 旅客機 1 機を A の格納庫から出して A と B の駅を往復させる。街は air_run.py が公共のプレーヤーで置く（会社の建設費に混ぜないため）。
+if (!("PLANE" in getroottable())) PLANE <- "pak256_airliner";  // 飛ばす機の名前（air_run.py の --plane。無ければ小型の旅客機）
 local pl = player_x(0);
 local s = "";
 local cmd = command_x(tool_build_way);
@@ -41,7 +42,7 @@ foreach (a in airports) {
 }
 local depot = depot_x(AX + 11, AY + 5, 0);
 local plane = null;
-foreach (v in vehicle_desc_x.get_available_vehicles(wt_air)) if (v.get_name() == "pak256_airliner") plane = v;
+foreach (v in vehicle_desc_x.get_available_vehicles(wt_air)) if (v.get_name() == PLANE) plane = v;
 if (plane == null) return s + "no plane";
 depot.append_vehicle(pl, convoy_x(0), plane);
 local list = depot.get_convoy_list();
