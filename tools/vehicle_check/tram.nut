@@ -1,6 +1,6 @@
 // 路面電車の確かめ（#153）。MIT License。tools/vehicle_check/tram_run.py が Game.sq で流す。
 // 軌道と車庫の前には pak256 の架線（pak256_tram_catenary。#189・#334）を張る。
-// 先頭に足す変数: OX, OY（コースの西の端）, CARS（1 編成の両数）, CATENARY（0 なら架線なし・1 全部・2 道路の区間と車庫だけ）。街は、この後 tram_cities.nut を公共のプレーヤーで流して置く。
+// 先頭に足す変数: OX, OY（コースの西の端）, CARS（1 編成の両数）, CATENARY（0 なら架線なし・1 全部・2 道路の区間と車庫だけ）, CAR（走らせる車両の名前。tram_run.py の --car、既定 pak256_tram）。街は、この後 tram_cities.nut を公共のプレーヤーで流して置く。
 // コース: 道路（pak256_road_city）の上に軌道（pak256_tram_track）を敷いた区間（東へ 16 タイル、南へ 8 タイル。角 1 つ）の続きに、
 // 土の上の専用の軌道（南へ 6 タイル、東へ 20 タイル、北へ 6 タイル。角 2 つ）をつなぐ。停留所は 2 タイルずつ、道路の区間（西）と
 // 専用の区間（東の北へ向かう辺）に置き、車庫は西の端の先（土の上）に置く。1 編成が 2 つの停留所の間を往復する。
@@ -46,7 +46,7 @@ if (e != null) return s + "depot: " + e;
 if (CATENARY > 0) r("cat_depot", cat(dx, TOP, OX, TOP));
 local depot = depot_x(dx, TOP, 0);
 local car = null;
-foreach (v in vehicle_desc_x.get_available_vehicles(wt_tram)) if (v.get_name() == "pak256_tram") car = v;
+foreach (v in vehicle_desc_x.get_available_vehicles(wt_tram)) if (v.get_name() == CAR) car = v;
 if (car == null) return s + "no vehicle";
 depot.append_vehicle(pl, convoy_x(0), car);
 local list = depot.get_convoy_list();
