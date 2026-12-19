@@ -95,7 +95,7 @@ class TestWideVehicles(RailChecks):
             w, s = wide[new], std[old]
             self.assertEqual((w["speed"], w["gear"], w["intro_year"]), (s["speed"], s["gear"], s["intro_year"]), new)
             for key in ("payload", "power", "weight", "cost"):
-                self.assertAlmostEqual(w[key], s[key] * 1.25, delta=max(1, s[key] * 1.25 * 0.0005), msg=f"{new} {key}")
+                self.assertEqual(w[key], round(s[key] * 1.25, -3) if key == "cost" else round(s[key] * 1.25), f"{new} {key}")
             self.assertEqual((w["engine_type"], w["freight"], w["sound"], w.get("smoke")), (s["engine_type"], s["freight"], s["sound"], s.get("smoke")), new)
             self.assertNotIn("constraint_prev", w)  # 先頭になれる
             self.assertTrue(w.get("blender"), new)

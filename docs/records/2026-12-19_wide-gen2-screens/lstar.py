@@ -19,6 +19,8 @@ print(" "*28+" ".join(f"{y:5d}" for y in years))
 print("check railcar gen1 100:", [round(L(100,52,60,y)) for y in (1930,1953,1961)], "expect 55 101 157")
 for m in (1.0,0.8,0.6,0.5,0.4,0.3):
     row(f"wide railcar_2 single x{m}",263*1.25*m,70,100)
+row("rc=329 (1.0 倍の実値)",329,70,100)
+row("rc=165 (選んだ値)",165,70,100)
 # find max multiplier so max over 1953..2040 <= 100 / 80
 for lim in (100,80):
     m=1.0
