@@ -12,6 +12,7 @@ power: 0
 speed: 82
 gear: 100
 intro_year: 1930
+retire_year: 1961
 cost: 2582000
 runningcost: 43
 weight: 23
@@ -23,6 +24,8 @@ constraint:
     2: pak256_diesel_loco
     3: pak256_mail_van
     4: pak256_diesel_loco_2
+    5: pak256_railcar_2
+    6: pak256_railcar_trailer_2
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "railcar_trailer.0.0,-128,-128"
   w: "railcar_trailer.0.1,-128,-128"

@@ -1,0 +1,30 @@
+# 気動車 2 形。この表は draw_trains.py が、PNG は railcar_2/blender/render_railcar_2.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 20m ÷ 1.65 = 12.12 → length 12（docs/vehicles.md）。
+# 20m の車体は 256 のセルに収まらないので 512 のセルに描く（cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_railcar_2
+copyright: pak256.LongScale チーム
+waytype: track
+cell_size: 512
+freight: Passagiere
+payload: 56
+engine_type: diesel
+sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）
+smoke: pak256_smoke_diesel  # 加速中に出る（objects/smoke/。docs/smoke.md）
+power: 400
+speed: 100
+gear: 116
+intro_year: 1953
+cost: 11498000
+runningcost: 263
+weight: 40
+length: 12
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "railcar_2.0.0,-128,-128"
+  w: "railcar_2.0.1,-128,-128"
+  sw: "railcar_2.0.2,-128,-128"
+  se: "railcar_2.0.3,-128,-128"
+  n: "railcar_2.0.4,-128,-128"
+  e: "railcar_2.0.5,-128,-128"
+  ne: "railcar_2.0.6,-128,-128"
+  nw: "railcar_2.0.7,-128,-128"

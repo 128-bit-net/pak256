@@ -205,15 +205,15 @@ VEHICLES = [
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 52, "power": 181, "speed": 60, "gear": 110, "weight": 23,
-        "cost": 4468000, "runningcost": 166, "intro_year": 1930,
+        "cost": 4468000, "runningcost": 166, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
     },
     {
         "name": "pak256_railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2"],
+        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2", "pak256_railcar_2", "pak256_railcar_trailer_2"],
         "payload": 70, "power": 0, "speed": 82, "gear": 100, "weight": 23,
-        "cost": 2582000, "runningcost": 43, "intro_year": 1930,
+        "cost": 2582000, "runningcost": 43, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_trailer_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
     },
     # 以下は #250。値は pak128 の同じ種類の手本（docs/vehicles.md の表）の機能上の数値。手本の大きさは docs/standards.md の 4 章。
@@ -231,7 +231,7 @@ VEHICLES = [
         "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
         "real_length_m": 13.2, "standards": "郵便車",
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
-        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_electric_loco", "pak256_diesel_loco_2"],
+        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_electric_loco", "pak256_diesel_loco_2", "pak256_railcar_2", "pak256_railcar_trailer_2"],
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
@@ -309,6 +309,26 @@ VEHICLES = [
         "cost": 7462000, "runningcost": 72, "intro_year": 1951,
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach_2/blender/render_passenger_coach_2.py。#699）。このスクリプトは表だけ書く
+    },
+    # 世代 2（#713）。手本は pak128 の Evil_P-100_(front_engine)（動力車。1944〜1974。docs/vehicles.md の「値の手本」）と Evil_P-100_(carriage)（付随車）。
+    # 大きさ・length は今の気動車・付随車と同じ（standards.md の 4 章）。色は朱と淡い灰（#698 のディーゼル機関車 2 形と同じ組。見本の承認 2026-12-19）。
+    {
+        "name": "pak256_railcar_2", "dir": "railcar_2", "stem": "railcar_2", "title": "気動車 2 形",
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 56, "power": 400, "speed": 100, "gear": 116, "weight": 40,
+        "cost": 11498000, "runningcost": 263, "intro_year": 1953,
+        "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
+        "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#713）。このスクリプトは表だけ書く
+    },
+    {
+        "name": "pak256_railcar_trailer_2", "dir": "railcar_trailer_2", "stem": "railcar_trailer_2", "title": "気動車の付随車 2 形",
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2"],
+        "payload": 102, "power": 0, "speed": 100, "gear": 100, "weight": 25,
+        "cost": 3760000, "runningcost": 51, "intro_year": 1953,
+        "body": (160, 80, 52), "band": (172, 176, 176), "cab": False,
+        "blender": True,  # 絵は Blender（railcar_trailer_2/blender/render_railcar_trailer_2.py。#713）。このスクリプトは表だけ書く
     },
 ]
 
