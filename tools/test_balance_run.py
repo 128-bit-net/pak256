@@ -136,6 +136,26 @@ class CoachSceneTest(unittest.TestCase):
         self.assertTrue(callable(balance_run.coach))
 
 
+class BusSceneTest(unittest.TestCase):
+    """道路の旅客の場面（#721）: 走らせる 1 台（--head）は bus の結果だけを分け、ほかの場面の済みの結果は変えない。"""
+
+    def args(self, scene, head):
+        return types.SimpleNamespace(save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT,
+                                     scene=scene, plane="pak256_airliner", head=head, coach=None)
+
+    def test_head_is_part_of_the_bus_options_only(self):
+        city = balance_run.run_options(self.args("bus", "pak256_city_bus"))
+        old = balance_run.run_options(self.args("bus", "pak256_bus"))
+        self.assertNotEqual(city, old)
+        self.assertEqual(city["head"], "pak256_city_bus")
+        self.assertNotIn("head", balance_run.run_options(self.args("tram", "pak256_city_bus")))
+
+    def test_bus_is_a_passenger_scene(self):
+        self.assertIn("bus", balance_run.SCENES)
+        self.assertIn("bus", balance_run.PASSENGER_SCENES)
+        self.assertTrue(callable(balance_run.bus))
+
+
 class ResumeTest(unittest.TestCase):
     def test_skip_done_only_for_the_same_scene_and_year(self):
         with tempfile.TemporaryDirectory() as t:
