@@ -7,7 +7,8 @@
   実物の値に `tools/vehicles.py` の `RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE` を掛ける。手本の絵の高さは集電装置（屋根の上の
   ポール）を含むので高さの目標にせず、屋根の高さだけにする。集電装置は、pak256 の架線の線の高さに届くように描く。
 - 7 単位の車体は 256 のセルに収まる（`cell_size` は書かない）。
-- 8 方向のセルを横に並べたシート（2048x256）を `tramcar/tramcar.png` に、表を `tramcar.yaml` に書く。
+- 車両は `SPECS`（`SPEC` = 路面電車、`SPEC2` = 市電。路面電車の世代 2・#679）。車両ごとに 8 方向のセルを横に並べたシート
+  （2048x256）を `<dir>/<stem>.png` に、表を `<stem>.yaml` に書く（`tramcar/tramcar.png`・`city_tram/city_tram.png`）。
 - 面の向きや明るさの決まりは、道路の車両の道具（objects/vehicle/road/draw_vehicles.py）の関数を読んで使う。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
@@ -58,25 +59,53 @@ SPEC = {
     "real_length_m": 12.0,
     "engine_type": "electric", "sound": "pak256_tram.wav",
     "payload": 72, "power": 113, "speed": 50, "gear": 110, "weight": 18,
-    "cost": 1308000, "runningcost": 55, "intro_year": 1930,
+    "cost": 1308000, "runningcost": 55, "intro_year": 1930, "retire_year": 1963,
     "body": (226, 212, 170), "band": (176, 62, 48),
 }
+
+# 市電（路面電車の世代 2。#679）の色と高さ（m）
+CITY_CREAM = (234, 226, 200)  # 窓から上
+CITY_GREEN = (52, 118, 100)  # 窓から下
+CITY_ROOF = (182, 185, 190)  # 屋根は淡い灰色（クリームの車体と上から見分ける）
+CITY_DOOR = (40, 76, 66)  # 折り戸の合わせ目
+CITY_LAMP = (240, 228, 170)
+CITY_BELT_M = 1.62  # 下の色の上端（窓の下）
+CITY_WIN_M = (1.72, 2.78)  # 窓の下端と上端
+CITY_ROUND_Z = 0.32  # 屋根の縁の面取りの高さ
+CITY_ROUND_IN = 0.2  # 屋根の縁の面取りで内へ寄せる幅（m）。外接枠を路面電車と同じにする幅
+
+# 値は pak128 の T_105 の機能上の数値に合わせた（docs/vehicles.md の表）
+SPEC2 = {
+    "name": "pak256_city_tram", "dir": "city_tram", "stem": "city_tram", "title": "市電", "style": "city",
+    "real_length_m": 12.0, "height_m": 3.65,  # 屋根の面取りで下がる外接枠の上を、路面電車（3.5m）と同じにする高さ
+    "engine_type": "electric", "sound": "pak256_tram.wav",
+    "payload": 72, "power": 141, "speed": 65, "gear": 100, "weight": 18,
+    "cost": 1890000, "runningcost": 65, "intro_year": 1955,
+    "body": CITY_CREAM, "band": CITY_GREEN,
+}
+
+SPECS = [SPEC, SPEC2]
 
 
 def length_of(spec=SPEC):
     return V.length_units(spec["real_length_m"])
 
 
-def boxes(direction):
+def height_of(spec=SPEC):
+    """屋根の高さ（m）。"""
+    return spec.get("height_m", HEIGHT_M)
+
+
+def boxes(direction, spec=SPEC):
     """車体と台車の地面の四隅（前の右・前の左・後の左・後の右）。"""
-    length = length_of()
+    length = length_of(spec)
     whole = V.footprint(direction, length, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS, centered=True)
     bogie = V.footprint(direction, length - 2, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1, centered=True)
     return whole, bogie
 
 
-def draw_collector(c, direction, cx, cy):
-    """屋根の上の集電装置（くの字の腕と、線路を横切る舟）。舟は車体の中心の真上の、架線の高さ。"""
+def draw_collector(c, direction, cx, cy, height_m=HEIGHT_M):
+    """屋根の上の集電装置（くの字の腕と、線路を横切る舟）。舟は車体の中心の真上の、架線の高さ。height_m は屋根の高さ。"""
     hx, hy = V.HEADING[direction]
 
     def at(along, side, z_px):
@@ -84,7 +113,7 @@ def draw_collector(c, direction, cx, cy):
         p = (cx + hx * along - hy * side, cy + hy * along + hx * side)
         return c.scr(p, z_px / (V.PX_PER_M_Z * V.RAIL_HEIGHT_SCALE))
 
-    roof = HEIGHT_M * V.RAIL_HEIGHT_SCALE * V.PX_PER_M_Z
+    roof = height_m * V.RAIL_HEIGHT_SCALE * V.PX_PER_M_Z
     knee = (roof + WIRE_PX) / 2
     head = [at(0.0, -COLLECTOR_HALF, WIRE_PX), at(0.0, COLLECTOR_HALF, WIRE_PX)]
     base = [at(-0.02, -0.025, roof), at(-0.02, 0.025, roof)]
@@ -93,16 +122,68 @@ def draw_collector(c, direction, cx, cy):
     c.d.line(head, fill=CHASSIS, width=2 * SS)
 
 
-def draw_cell(direction, marker=False, collector=True):
+def draw_city_body(c, whole, spec):
+    """市電（#679）の車体。上はクリーム、下は緑の 2 色。両端の運転台は、角を丸めた（縁の色を側面との間にした）前面に 2 枚の窓と
+    前照灯。横は両端に折り戸、その間に細い柱の大きな連続窓。屋根の縁は面取りして丸く見せ、屋根は淡い灰色。"""
+    height = height_of(spec)
+    shoulder = height - CITY_ROUND_Z
+    faces = list(dv.box_faces(whole))
+    k_of = {name: k for _, _, k, name, _ in faces}
+    for i, j, k, name, seen in faces:
+        if not seen:
+            continue
+        a, b = whole[i], whole[j]
+
+        def part(t0, t1, z0, z1, color, kk=k):
+            c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), z0, z1, dv.shade(color, kk))
+
+        part(0.0, 1.0, FLOOR_M, CITY_BELT_M, spec["band"])
+        part(0.0, 1.0, CITY_BELT_M, shoulder, spec["body"])
+        if name in ("front", "back"):
+            # 角の丸み: 両端の細い帯を、隣の側面との間の明るさにする
+            side0, side1 = ("right", "left") if name == "front" else ("left", "right")
+            for t0, t1, other in ((0.0, 0.09, side0), (0.91, 1.0, side1)):
+                kk = (k + k_of[other]) / 2
+                part(t0, t1, FLOOR_M, CITY_BELT_M, spec["band"], kk)
+                part(t0, t1, CITY_BELT_M, shoulder, spec["body"], kk)
+            part(0.12, 0.47, *CITY_WIN_M, GLASS)  # 2 枚の前面の窓
+            part(0.53, 0.88, *CITY_WIN_M, GLASS)
+            part(0.32, 0.68, CITY_WIN_M[1] + 0.1, shoulder - 0.05, CHASSIS)  # 行き先の表示
+            part(0.42, 0.58, 1.05, 1.35, CITY_LAMP)  # 前照灯
+        else:
+            for t0, t1 in ((0.025, 0.115), (0.885, 0.975)):  # 折り戸（窓のある 2 枚の戸と、間の合わせ目）
+                part(t0, t1, FLOOR_M + 0.12, CITY_WIN_M[1], spec["band"], k * 0.8)
+                part(t0 + 0.008, t1 - 0.008, CITY_WIN_M[0], CITY_WIN_M[1] - 0.06, GLASS)
+                m = (t0 + t1) / 2
+                part(m - 0.004, m + 0.004, FLOOR_M + 0.12, CITY_WIN_M[1], CITY_DOOR)
+            n, f0, f1, gap = 7, 0.14, 0.86, 0.022  # 柱は 1px より太く（細いと半端な灰色に溶ける）
+            step = (f1 - f0 + gap) / n
+            for p in range(n):
+                part(f0 + p * step, f0 + p * step + step - gap, *CITY_WIN_M, GLASS)
+    # 屋根の縁の面取り。見えない向きの面を先に塗る（箱は凸なので、見える面が後から正しく覆う）
+    top = dv.inset_box(whole, CITY_ROUND_IN)
+    for i, j, k, name, seen in sorted(faces, key=lambda f: f[4]):
+        c.poly([c.scr(whole[i], shoulder), c.scr(whole[j], shoulder), c.scr(top[j], height), c.scr(top[i], height)],
+               dv.shade(CITY_ROOF, (k + 1.15) / 2 if seen else 0.9))
+    c.top(top, height, dv.shade(CITY_ROOF, 1.0))
+
+
+def draw_cell(direction, marker=False, collector=True, spec=SPEC):
     """1 方向のセル（256x256、RGBA）を描く。前後が同じ形なので、逆向きに走っても崩れない。
     collector=False は車体だけ（位置と大きさの検査が使う）。"""
-    spec = SPEC
-    whole, bogie = boxes(direction)
+    whole, bogie = boxes(direction, spec)
     cx = (whole[0][0] + whole[2][0]) / 2
     cy = (whole[0][1] + whole[2][1]) / 2
     c = vehicle_art.Canvas((0.0, V.RAIL_WHEEL_DROP_PX), V.RAIL_HEIGHT_SCALE)
     for a, b, k, _ in dv.visible_faces(bogie, cx, cy):
         c.quad(a, b, 0.0, FLOOR_M, dv.shade(CHASSIS, k))
+    if spec.get("style") == "city":
+        draw_city_body(c, whole, spec)
+        if collector:
+            draw_collector(c, direction, cx, cy, height_of(spec))
+        if marker:
+            vehicle_art.draw_marker(c.d, [c.scr(p, 0.0) for p in whole], c.scr((0.0, 0.0), 0.0))
+        return c.finish()
     for a, b, k, is_front in dv.visible_faces(whole, cx, cy):
         rear = a is whole[2]
         c.quad(a, b, FLOOR_M, BAND_M, dv.shade(spec["band"], k))
@@ -144,6 +225,7 @@ def yaml_lines(spec=SPEC):
         f"speed: {spec['speed']}",
         f"gear: {spec['gear']}",
         f"intro_year: {spec['intro_year']}",
+        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
         f"cost: {spec['cost']}",
         f"runningcost: {spec['runningcost']}",
         f"weight: {spec['weight']}",
@@ -163,27 +245,27 @@ def yaml_lines(spec=SPEC):
     return "\n".join(lines) + "\n"
 
 
-def draw_sheet(marker=False, collector=True):
+def draw_sheet(marker=False, collector=True, spec=SPEC):
     sheet = Image.new("RGBA", (V.CELL * len(V.DIRECTIONS), V.CELL), (0, 0, 0, 0))
     for i, direction in enumerate(V.DIRECTIONS):
-        sheet.paste(draw_cell(direction, marker, collector), (i * V.CELL, 0))
+        sheet.paste(draw_cell(direction, marker, collector, spec), (i * V.CELL, 0))
     return sheet
 
 
-def write_vehicle(out, marker=False):
+def write_vehicle(out, marker=False, spec=SPEC):
     os.makedirs(out, exist_ok=True)
-    draw_sheet(marker).save(os.path.join(out, SPEC["stem"] + ".png"))
-    with open(os.path.join(out, SPEC["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(yaml_lines())
-    print("wrote", os.path.join(out, SPEC["stem"] + ".png"))
+    draw_sheet(marker, spec=spec).save(os.path.join(out, spec["stem"] + ".png"))
+    with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(yaml_lines(spec))
+    print("wrote", os.path.join(out, spec["stem"] + ".png"))
 
 
 def main():
     ap = argparse.ArgumentParser()
     vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
-    if vehicle_art.select([SPEC], args.only):
-        write_vehicle(args.out or os.path.join(HERE, SPEC["dir"]), args.marker)
+    for spec in vehicle_art.select(SPECS, args.only):
+        write_vehicle(args.out or os.path.join(HERE, spec["dir"]), args.marker, spec)
 
 
 if __name__ == "__main__":

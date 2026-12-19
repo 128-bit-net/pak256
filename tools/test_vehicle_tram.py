@@ -83,12 +83,43 @@ class TestTram(unittest.TestCase):
     def test_no_special_colors_and_binary_alpha(self):
         assert_clean(self, self.img)
 
+    def test_city_tram(self):
+        # 世代 2（#679）。表・シート・集電装置・特別な色・連結・引退
+        spec = self.mod.SPEC2
+        d = os.path.join(TRAM_DIR, spec["dir"])
+        with open(os.path.join(d, spec["stem"] + ".yaml"), encoding="utf-8", newline="") as f:
+            raw = f.read()
+        self.assertEqual(raw, self.mod.yaml_lines(spec))
+        table = yaml.safe_load(raw)
+        self.assertEqual((table["length"], table["waytype"], table["engine_type"]), (7, "tram_track", "electric"))
+        for key in ("prev", "next"):
+            self.assertEqual(table["constraint"][key], {0: "none", 1: "pak256_city_tram"})
+        img = Image.open(os.path.join(d, spec["stem"] + ".png")).convert("RGBA")
+        self.assertEqual(img.tobytes(), self.mod.draw_sheet(spec=spec).tobytes())
+        assert_clean(self, img)
+        for dr in V.DIRECTIONS:  # 集電装置の舟が架線に届く
+            diff = ImageChops.difference(self.mod.draw_cell(dr, spec=spec), self.mod.draw_cell(dr, collector=False, spec=spec))
+            top = diff.getbbox(alpha_only=False)[1]
+            whole, _ = self.mod.boxes(dr, spec)
+            cx, cy = (whole[0][0] + whole[2][0]) / 2, (whole[0][1] + whole[2][1]) / 2
+            wire_y = V.to_screen(cx, cy)[1] - self.mod.WIRE_PX
+            self.assertTrue(wire_y - 8 <= top <= wire_y + TOL, f"{dr}: 絵の上端 {top} 架線 {wire_y:.1f}")
+
+    def test_tram_every_year(self):
+        # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも路面電車が 1 つ以上買える（#679）
+        specs = self.mod.SPECS
+        for year in range(1930, 2041):
+            self.assertTrue([s["name"] for s in specs if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える路面電車が無い")
+        # tram は後継（pak256_city_tram）の登場年 + 5〜10 年に引退する
+        self.assertTrue(5 <= self.mod.SPEC["retire_year"] - self.mod.SPEC2["intro_year"] <= 10)
+
     def test_docs_and_translations(self):
         spec = self.mod.SPEC
-        self.assertEqual({spec["name"]}, docs_names("路面電車"))
-        assert_docs_values(self, spec["name"], spec, self.mod.length_of())
+        self.assertEqual({s["name"] for s in self.mod.SPECS}, docs_names("路面電車"))
+        for s in self.mod.SPECS:
+            assert_docs_values(self, s["name"], s, self.mod.length_of(s))
+        assert_translated(self, [s["name"] for s in self.mod.SPECS])
         self.assertEqual(standards_rows()["路面電車"], (self.mod.TARGET_PX, self.mod.length_of()))
-        assert_translated(self, [spec["name"]])
 
 
 if __name__ == "__main__":
