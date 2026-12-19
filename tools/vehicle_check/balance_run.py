@@ -31,8 +31,8 @@ import freight_run as fr  # noqa: E402
 import air_run  # noqa: E402
 import wood_run as wr  # noqa: E402
 
-SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air", "coach", "bus")
-PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air", "coach", "bus")
+SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
+PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
 COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach", "catenary": 0}  # --consist・--catenary で替える
 # 停留所の届く範囲（2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
 FILL = ('local pu = player_x(1); local n = 0; foreach (h in halt_list_x()) foreach (t in h.get_tile_list()) '
@@ -117,6 +117,13 @@ def rail(g, prod, trailer=1):
 
 def rail1(g, prod):
     rail(g, prod, trailer=0)
+
+
+def wide(g, prod):
+    """広軌の旅客車の単車（#726）。rail1 と同じ場面（街 2 つの間・停留所の間 約 46 升）を広軌の線路・駅・車庫で組み、--head の広軌の車両（省くと pak256_wide_railcar_2）が往復する。"""
+    head = RAIL_NAMES.get("head") or "pak256_wide_railcar_2"
+    run_nut(g, f'OX <- 40; OY <- 60; WAY <- "pak256_wide_rail"; STATION <- "pak256_wide_train_station"; DEPOT <- "pak256_wide_rail_depot"; '
+               f'WT <- wt_maglev; CITIES <- 1; CARS <- 1; TRAILER <- 0; HEAD <- "{head}"; COACH <- "{head}";\n', "rail.nut")
 
 
 def mail(g, prod):
@@ -271,7 +278,7 @@ def run_options(args):
     folder = lambda p: p and hashlib.sha256(os.path.abspath(p).encode()).hexdigest()[:16]
     options = {"save": args.save, "drive": args.drive, "speed": args.speed,
                "pak": folder(args.pak), "productivity_root": folder(args.productivity_root)}
-    if getattr(args, "scene", None) in ("rail", "rail1", "bus") and (getattr(args, "head", None) or getattr(args, "coach", None)):  # 替えた車両は、rail の場面の結果だけを分ける
+    if getattr(args, "scene", None) in ("rail", "rail1", "bus", "wide") and (getattr(args, "head", None) or getattr(args, "coach", None)):  # 替えた車両は、rail の場面の結果だけを分ける
         options["head"], options["coach"] = getattr(args, "head", None), getattr(args, "coach", None)
     if getattr(args, "scene", None) == "ship" and getattr(args, "ship", None):  # 替えた旅客船は ship の場面の結果だけを分ける（既定は入れない）
         options["ship"] = args.ship
@@ -313,7 +320,7 @@ def main(argv=None):
     ap.add_argument("--speed", type=int, default=64)
     ap.add_argument("--plane", default="pak256_airliner", help="air の場面で飛ばす機の名前")
     ap.add_argument("--ship", help="ship の場面の旅客船の名前（省くと pak256_ferry。pak256_large_ferry・pak256_liner など。貨物船は替えない。--year は、その船が買える年にする（pak256_liner は 1950 年から）")
-    ap.add_argument("--head", help="rail・rail1 の場面の先頭の車両の名前（省くと pak256_railcar）。bus の場面は走らせる 1 台（省くと pak256_bus）")
+    ap.add_argument("--head", help="rail・rail1 の場面の先頭の車両の名前（省くと pak256_railcar）。bus の場面は走らせる 1 台（省くと pak256_bus）。wide の場面は広軌の 1 台（省くと pak256_wide_railcar_2）")
     ap.add_argument("--coach", help="rail の場面でつなぐ客車の名前（省くと pak256_railcar_trailer）")
     ap.add_argument("--consist", default=COACH_CONSIST["names"], help="coach の場面の編成（, で区切る。先頭が機関車か電動車）")
     ap.add_argument("--catenary", type=int, default=0, help="coach の場面で 1 なら線路と車庫に架線を張る（電車・電気機関車。#714）")

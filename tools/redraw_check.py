@@ -117,6 +117,8 @@ LIBRARIES = (
     "objects/vehicle/rail/emu/blender/emu.py",
     "objects/vehicle/rail/emu_trailer/blender/emu_trailer.py",
     "objects/vehicle/rail/electric_loco_2/blender/electric_loco_2.py",
+    "objects/vehicle/wide/diesel_loco_2/blender/diesel_loco_2.py",
+    "objects/vehicle/wide/railcar_2/blender/railcar_2.py",
 )
 # Blender で描くスクリプト。CI は Blender を持たないので、引数なしの流し直し（上の SCRIPTS）には入れず、`--blender` のときだけ流す。
 # Blender の中で動くモデル・部品（.py）は LIBRARIES に載せる（読み込まれるだけ）
@@ -131,6 +133,8 @@ BLENDER_SCRIPTS = (
     "objects/vehicle/rail/emu/blender/render_emu.py",
     "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py",
     "objects/vehicle/rail/electric_loco_2/blender/render_electric_loco_2.py",
+    "objects/vehicle/wide/diesel_loco_2/blender/render_diesel_loco_2.py",
+    "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py",
 )
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")

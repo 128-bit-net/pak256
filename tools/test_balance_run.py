@@ -155,6 +155,26 @@ class ShipSceneTest(unittest.TestCase):
         self.assertIn('pick("pak256_cargo_ship")', liner)  # 貨物船は替えない
 
 
+class WideSceneTest(unittest.TestCase):
+    """広軌の旅客車の単車の場面（#726）: 旅客の場面で、--head が wide の結果だけを分ける。"""
+
+    def args(self, scene, head):
+        return types.SimpleNamespace(save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT,
+                                     scene=scene, plane="pak256_airliner", head=head, coach=None)
+
+    def test_wide_is_a_passenger_scene(self):
+        self.assertIn("wide", balance_run.SCENES)
+        self.assertIn("wide", balance_run.PASSENGER_SCENES)
+        self.assertTrue(callable(balance_run.wide))
+
+    def test_head_is_part_of_the_wide_options(self):
+        a = balance_run.run_options(self.args("wide", "pak256_wide_railcar_2"))
+        b = balance_run.run_options(self.args("wide", "pak256_wide_railcar"))
+        self.assertNotEqual(a, b)
+        self.assertEqual(a["head"], "pak256_wide_railcar_2")
+        self.assertNotIn("head", balance_run.run_options(self.args("wide", None)))  # 省くと入れない（既定の車両）
+
+
 class CoachSceneTest(unittest.TestCase):
     """客車の場面（#699）: 編成は coach の結果だけを分け、ほかの場面の済みの結果は変えない。"""
 

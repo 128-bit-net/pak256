@@ -39,7 +39,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/road/bus`・`objects/vehicle/road/city_bus`・`objects/vehicle/road/mail_truck`・`objects/vehicle/road/post_truck`・`objects/vehicle/road/coal_truck`・`objects/vehicle/road/log_truck`・`objects/vehicle/road/furniture_truck`（バス・路線バス・郵便のトラック・郵便バン・石炭のトラック・長物用のトラック・混載用のトラック。絵は仮。値は、登場年を除いて pak128 の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/tram`（路面電車と市電。絵は仮。値は pak128 の路面電車の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` は MIT） |
 | `objects/vehicle/water/ferry`・`objects/vehicle/water/cargo_ship`・`objects/vehicle/water/large_ferry`・`objects/vehicle/water/liner`（旅客船・貨物船・大型フェリー・大型客船。絵は仮。値は pak128 の船の機能上の数値と同じ。ただし旅客船 3 種の `runningcost` は収支のレンジに合わせて下げた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` は MIT） |
-| `objects/vehicle/wide/`（広軌のディーゼル機関車・気動車・混載貨車。絵は仮。値は pak256 の標準軌の自前の車両を長さ比で拡大した物。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/vehicle/wide/`（広軌のディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）。世代 1 の絵は仮。2 形の絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両を長さ比で拡大した物。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/goods`（貨物 7 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `infra`（道路・線路・路面軌道・運河・モノレール・狭軌・広軌の way、標準軌のレールだけの重ねる道、高架、橋、トンネル、車庫、架線、踏切。絵は AMI の描く道具で描いた仮の物。dat は `tools/ami_way.py` が書き出す。建設費と維持費は、手本のある物は pak128 の機能上の数値と同じ） | 128na（AMI） | `128na/simutrans-addon-dev` | pak256.LongScale チーム（AMI の絵と寸法をもとに 256 の規格で描き直した） | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
