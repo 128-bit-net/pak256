@@ -15,7 +15,7 @@ gear: 50
 intro_year: 1930
 retire_year: 1957
 cost: 2110146
-runningcost: 65
+runningcost: 55
 weight: 7
 length: 11
 constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
