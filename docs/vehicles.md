@@ -177,11 +177,12 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅 | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `pak256_ferry` | 旅客船 / Passenger Ship | `Passagiere` | 30m・7m | 18 | 310 | 26 | 510 | 200 | 345 | 1507848 | 892 | 1930 |
+| `pak256_ferry` | 旅客船 / Passenger Ship | `Passagiere` | 30m・7m | 18 | 310 | 26 | 510 | 200 | 345 | 1507848 | 676 | 1930 |
 | `pak256_cargo_ship` | 貨物船 / Cargo Ship | `Kohle` | 36m・8m | 22 | 200 | 20 | 3800 | 100 | 680 | 3438700 | 764 | 1930 |
-| `pak256_large_ferry` | 大型フェリー / Large Ferry | `Passagiere` | 224.5m・27m（0.47 倍で描く） | 64 | 1200 | 29 | 2400 | 100 | 990 | 12070600 | 3993 | 1930 |
-| `pak256_liner` | 大型客船 / Ocean Liner | `Passagiere` | 175m・22.6m（0.47 倍で描く） | 50 | 1900 | 32 | 6800 | 100 | 1075 | 33826100 | 6288 | 1950 |
+| `pak256_large_ferry` | 大型フェリー / Large Ferry | `Passagiere` | 224.5m・27m（0.47 倍で描く） | 64 | 1200 | 29 | 2400 | 100 | 990 | 12070600 | 3170 | 1930 |
+| `pak256_liner` | 大型客船 / Ocean Liner | `Passagiere` | 175m・22.6m（0.47 倍で描く） | 50 | 1900 | 32 | 6800 | 100 | 1075 | 33826100 | 4910 | 1950 |
 
+- **`runningcost` は手本の値から下げた**（[#720](https://github.com/128-bit-net/pak256/issues/720)、2026-12-19。収支のレンジ。[balance.md](balance.md) の 5 章）。手本のままだと損益分岐の乗車率 `L*` が 63〜66% で、帯 31〜53% の上に出ていた。旅客船 892 → 676・大型フェリー 3993 → 3170・大型客船 6288 → 4910 で、登場年の `L*` が 50%（現役の間 67% 以下。[記録](records/2026-12-19_ship-range.md)）。`payload`・`speed`・`power`・`cost` などは手本のまま。
 - 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200`、大型フェリーは `fixed_cost: 3000`、大型客船は `fixed_cost: 4000` も持つ。
 - 大型客船（[#667](https://github.com/128-bit-net/pak256/issues/667)）は旅客船の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.4 の順 1）。登場 1950 年、引退年なし。速さ 32km/h は運河の制限（60km/h）以下で、1950 年の基準の速さ（`config/speedbonus.tab` の `water=1900,24,1972,33` から約 30km/h）以上。`ferry`・`large_ferry` は、後継の登場年 + 8 年の **1958 年に引退**（`retire_year`）する。これで 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（検査: `test_vehicle_ship.py` の `test_passenger_ship_every_year`）。実物の長さ 175m・幅 22.6m は一般に知られる値で、ここでは確かめていない。年代設定を有効にしたときの買える船は、本体のコード（`descriptor/obj_base_desc.h` の `is_available` が引退年の月から外す）で読み、ゲームでの実測と収支の比（手本の値を写したので 1.1 の範囲に入る見込み）は測っていない。運河の通り抜け（幅 10.6m の大型船）も未確認。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・セルが違う（同じページ）。基準点はどれも胴の真ん中で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
