@@ -1,0 +1,32 @@
+# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 広胴の 3 発機（DC-10 級・胴の真ん中が基準点。#732）。値は pak128 の McDonnell Douglas DC-10 の機能上の数値。runningcost だけ 1614 → 1168 に（登場年の L*（90 升）80%。docs/airport.md）。
+obj: vehicle
+name: pak256_airliner_dc10
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 512
+freight: Passagiere
+payload: 250
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 20500
+speed: 908
+gear: 80
+intro_year: 1971
+retire_year: 1976
+cost: 146814200
+runningcost: 1168
+weight: 109
+length: 16  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "airliner_dc10.0.0,-128,-128"
+  w: "airliner_dc10.0.1,-128,-128"
+  sw: "airliner_dc10.0.2,-128,-128"
+  se: "airliner_dc10.0.3,-128,-128"
+  n: "airliner_dc10.0.4,-128,-128"
+  e: "airliner_dc10.0.5,-128,-128"
+  ne: "airliner_dc10.0.6,-128,-128"
+  nw: "airliner_dc10.0.7,-128,-128"

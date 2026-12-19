@@ -19,13 +19,16 @@
 | 道路（`road`） | 6（#676 の前。今は `city_bus`・`post_truck` を足して 8） | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし（#676 で `bus` に 1966 年 → #721 で 1963 年、#677 で `mail_truck` に 1965 年） |
 | 路面電車（`tram_track`） | 1（#679 の前。今は `city_tram` を足して 2） | `tram` | 1930 | なし（#679 で `tram` に 1963 年） |
 | 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
-| 飛行機（`air`） | 2（#678 の前。今は `airliner_jet`・`airliner_prop` を足して 4。#732 で広胴機 3 機を足して 7。残りの世代は続く PR で足す） | `airliner`（小型の旅客機） | 1930 | なし（#697 で 1957 年。#678 では 1965 年にした） |
+| 飛行機（`air`） | 2（#678 の前。今は `airliner_jet`・`airliner_prop` を足して 4。#732 で広胴機 3 機・ジェット 3 機を足して 10。残りの世代は続く PR で足す） | `airliner`（小型の旅客機） | 1930 | なし（#697 で 1957 年。#678 では 1965 年にした） |
 | | | `airliner_large`（大型旅客機） | 1998 | なし |
 | | | `airliner_jet`（中型ジェット旅客機。#678） | 1958 | なし |
 | | | `airliner_prop`（中型プロペラ旅客機。#697） | 1947 | #697 で 1965 年 |
 | | | `airliner_a300`（中型広胴ジェット旅客機。#732） | 1975 | 2004（`L*` 80% → 100% の年） |
 | | | `airliner_a350`（大型広胴ジェット旅客機。#732） | 2018 | なし |
 | | | `airliner_md90`（中型後部エンジンジェット旅客機。#732） | 1993 | 2021 |
+| | | `airliner_comet`（初期ジェット旅客機。#732） | 1952 | 1960 |
+| | | `airliner_727`（中型三発ジェット旅客機。#732） | 1966 | 1971 |
+| | | `airliner_dc10`（広胴三発ジェット旅客機。#732） | 1971 | 1976 |
 | モノレール（`monorail_track`） | 1 | `monorail` | 1930 | なし |
 | 狭軌（`narrowgauge_track`） | 3 | `narrow_railcar`・`narrow_diesel_loco`・`narrow_mixed_wagon` | 全部 1930 | なし |
 | 広軌（`maglev_track`） | 3（#726 の前。今は `wide_railcar_2`・`wide_diesel_loco_2` を足して 5） | `wide_railcar`・`wide_diesel_loco`・`wide_mixed_wagon` | 全部 1930 | なし（#726 で `wide_railcar` に 1961 年、`wide_diesel_loco` に 1968 年） |
@@ -220,6 +223,9 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `airliner_large` | 引退年なし（2040 年まで走る世代） | なし |
 | `airliner_jet` | 引退年なし（1958 年から 2040 年まで走る世代。1998 年に `airliner_large` が加わる） | なし（#732 の最後の PR で 1967 年を入れる。それまでの 1993〜2003 年は jet・A300・MD-90・large が重なる中間状態で、決まり 3 の「3 世代以上を重ねない」は最後の PR で満たす） |
 | `airliner_a300` | 大型の広胴機の窓（#732） | `L*`（90 升）が 100% を超え始める 2004 年。後継は 1998 年の `airliner_large` |
+| `airliner_comet` | 飛行機の順 1（`airliner_jet`、1958 年）（#732） | `L*`（90 升）が 100% を超え始める 1960 年（後継の登場 + 2 年。決まり 2 の「5〜10 年」より短いが `L*` 100% 超えを優先した） |
+| `airliner_727` | `airliner_dc10`（1971 年）（#732） | `L*` が 100% を超え始める 1971 年（後継の登場と同じ年） |
+| `airliner_dc10` | `airliner_a300`（1975 年）（#732） | `L*` が 100% を超え始める 1976 年 |
 | `airliner_md90` | `airliner_a350`（2018 年） | `L*` が 100% を超え始める 2021 年（後継の登場 + 3 年。5〜10 年の決まりより短いが、`L*` 100% 超えの方を優先した。#732） |
 | `monorail` | モノレールの順 1 | 同上 |
 | 狭軌・広軌の 6 台 | 標準軌の対応する世代 | 標準軌の引退年に合わせる |
