@@ -481,6 +481,10 @@ pak256_passenger_coach
 客車
 pak256_passenger_coach_2
 客車 2 形
+pak256_emu
+電車（電動車）
+pak256_emu_trailer
+電車の付随車
 pak256_electric_loco
 電気機関車
 pak256_sample_bus

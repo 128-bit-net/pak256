@@ -246,7 +246,9 @@ class BuildingTest(unittest.TestCase):
                                                         "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py",
                                                         "objects/vehicle/rail/passenger_coach_2/blender/render_passenger_coach_2.py",
                                                         "objects/vehicle/rail/railcar_2/blender/render_railcar_2.py",
-                                                        "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py"))
+                                                        "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py",
+                                                        "objects/vehicle/rail/emu/blender/render_emu.py",
+                                                        "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py"))
         self.assertIn("objects/vehicle/road/bus/blender/bus.py", redraw_check.LIBRARIES)
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
@@ -304,7 +306,7 @@ class BusTest(unittest.TestCase):
             self.assertTrue(set(band) <= {3, 4, 5}, f"{d}: 帯の段が 3〜5 の外: {sorted(set(band))}")
 
 
-LOCOS = ("diesel_loco", "diesel_loco_2", "passenger_coach_2", "railcar_2", "railcar_trailer_2")  # Blender で描く線路の車両（#683 の世代 1、#698 の世代 2、#699 の客車 2 形、#713 の気動車・付随車の世代 2。名前は機関車の検査から続く）
+LOCOS = ("diesel_loco", "diesel_loco_2", "passenger_coach_2", "railcar_2", "railcar_trailer_2", "emu", "emu_trailer")  # Blender で描く線路の車両（#683 の世代 1、#698 の世代 2、#699 の客車 2 形、#713 の気動車・付随車の世代 2、#714 の電車。名前は機関車の検査から続く）
 RAIL_DIR = os.path.join(ROOT, "objects", "vehicle", "rail")
 
 
