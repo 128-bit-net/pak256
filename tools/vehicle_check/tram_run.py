@@ -33,6 +33,7 @@ def main():
     launch.add_run_arguments(ap)
     ap.add_argument("--origin", default="60,60")
     ap.add_argument("--cars", type=int, default=1, help="1 編成の両数")
+    ap.add_argument("--car", default="pak256_tram", help="走らせる路面電車の名前（pak256_city_tram など）")
     ap.add_argument("--no-cities", action="store_true")
     ap.add_argument("--catenary", type=int, choices=(0, 1, 2), default=1, help="架線: 0 無し・1 全部・2 道路の区間と車庫だけ（#189）")
     ap.add_argument("--timeout", type=float, default=300.0, help="曲がりを撮る全体の待ち（実時間の秒）")
@@ -46,7 +47,7 @@ def main():
     want = {name: (2 if "corner" in name else 1) for name, _, _ in spots}
     done = {}
     with launch.open_game(args, simuconf_extra=["show_names = 0"]) as game:
-        head = f'OX <- {ox}; OY <- {oy}; CARS <- {args.cars}; CATENARY <- {args.catenary};\n'
+        head = f'OX <- {ox}; OY <- {oy}; CARS <- {args.cars}; CATENARY <- {args.catenary}; CAR <- "{args.car}";\n'
         # 保存データの会社の残高は、置く前から大きくマイナスのことがある。置く前の残高を出しておく
         print("[cash before]", game.sq("return player_x(0).get_current_cash()"), flush=True)
         with open(os.path.join(HERE, "tram.nut"), encoding="utf-8") as f:

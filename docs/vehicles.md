@@ -152,13 +152,14 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_tram` | 路面電車 / Tram | `Passagiere` | 12m・2.2m・3.5m | 7 | 72 | 50 | 113 | 110 | 18 | 1308000 | 55 | 1930 |
+| `pak256_city_tram` | 市電 / City Tram | `Passagiere` | 12m・2.2m・3.65m | 7 | 72 | 65 | 141 | 100 | 18 | 1890000 | 65 | 1955 |
 
 - 値の手本は上の「値の手本」。
 - **架線**: `engine_type` は `electric`。電化した路面軌道の架線（`pak256_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。同梱していた AMI の架線は約 48px で、[#335](https://github.com/128-bit-net/pak256/issues/335) で自前の架線に替えるまでは舟が線に届かなかった）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
 - **#189 より前の保存データ**（v0.5.0 で確かめた）: 読めるが、架線の無い軌道の上の路面電車はその場で止まり「運行できる経路がありません」と出る。軌道と車庫の前に架線を張ると、車庫に戻さなくても走り出す。
 - **大きさ**: 画面で長さ 79px・幅 22px・高さ 23px（目標 82・22・25）。軌道の中心に描く（`footprint(centered=True)`）。
 - **連結**: `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
-- 煙・引退年は書かない。発車の音は [sound.md](sound.md)。郵便・貨物の路面電車は無い。曲がりと坂の見え方はサイトの「線路の車両」。
+- 煙は書かない。`pak256_tram` に引退年 1963（後継 `pak256_city_tram` の登場 1955 + 8。#679）。発車の音は [sound.md](sound.md)。郵便・貨物の路面電車は無い。曲がりと坂の見え方はサイトの「線路の車両」。
 
 ## 船
 
@@ -240,7 +241,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 線路の車両の試験は `tools/vehicle_check/rail_run.py` と `rail.nut`（#46）。東西の直線の線路に、駅 2 つ（3 タイルずつ）と `pak256_rail_depot` を置き、気動車 + 付随車の 1 編成を 2 つの駅の間で往復させて、一定の間隔で撮る（`--cities` で街を 2 つ置いて旅客を運ばせ、財務の窓も撮る。`--trailer 0` で 1 両だけ。`toolbar_rail.png` は線路のツールバー）。使い方は `rail_run.py` の先頭。曲がり・坂は `tools/vehicle_check/rail_curve_run.py` と `rail_curve.nut`（#71）。コの字の線路（東に 90° の曲がり 2 つ、北の辺に高さ 1 の丘）に、駅 2 つと車庫を置き、気動車 + 付随車が通るときに、先頭のタイルを真ん中にして撮る（使い方は `rail_curve_run.py` の先頭）。線路の丘は、先に地面を上げてから 1 タイルずつ敷く（線路を敷いた後では地面が上がらず、長く敷くと本体が丘をよける経路を選ぶ）。
 - 道路の停留所は pak256 の物（#94。`tools/vehicle_check/road_stop_bus.nut`・`road_stop_coal.nut` で確かめた）、車庫は `pak256_road_depot` を使う（借りる pak は要らない。#334）。
 
-路面電車の試験は `tools/vehicle_check/tram_run.py` と `tram.nut`・`tram_cities.nut`（#153）。道路の上の軌道と専用の軌道（90° の曲がり 3 つ）に停留所 2 組と車庫を置き、軌道に架線を張って（`--catenary` で、0 は無し・2 は道路の区間と車庫だけ。#189）、1 編成を往復させて角と停留所を撮り、財務の窓を撮る（`--cars 2` で 2 両連結）。使い方は `tram_run.py` の先頭。
+路面電車の試験は `tools/vehicle_check/tram_run.py` と `tram.nut`・`tram_cities.nut`（#153）。走らせる車両は `--car`（既定 `pak256_tram`。市電は `pak256_city_tram`。記録は [records/2026-12-19_city-tram.md](records/2026-12-19_city-tram.md)、#679）。道路の上の軌道と専用の軌道（90° の曲がり 3 つ）に停留所 2 組と車庫を置き、軌道に架線を張って（`--catenary` で、0 は無し・2 は道路の区間と車庫だけ。#189）、1 編成を往復させて角と停留所を撮り、財務の窓を撮る（`--cars 2` で 2 両連結）。使い方は `tram_run.py` の先頭。
 
 #40 で撮った画面は [records/2026-11-25_vehicle-rules.md](records/2026-11-25_vehicle-rules.md)。#41 のバスと郵便のトラックをゲームで走らせた記録は [records/2026-11-25_bus-mail.md](records/2026-11-25_bus-mail.md)。路線バス（`pak256_city_bus`、#676）の走りは [records/2026-12-19_city-bus.md](records/2026-12-19_city-bus.md)。郵便バン（`pak256_post_truck`、#677）の走りは [records/2026-12-19_post-truck.md](records/2026-12-19_post-truck.md)。
 

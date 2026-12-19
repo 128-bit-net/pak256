@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | 線路（`track`） | 7 | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし |
 | 道路（`road`） | 6（#676 の前。今は `city_bus`・`post_truck` を足して 8） | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし（#676 で `bus` に 1966 年、#677 で `mail_truck` に 1965 年） |
-| 路面電車（`tram_track`） | 1 | `tram` | 1930 | なし |
+| 路面電車（`tram_track`） | 1（#679 の前。今は `city_tram` を足して 2） | `tram` | 1930 | なし（#679 で `tram` に 1963 年） |
 | 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
 | 飛行機（`air`） | 2 | `airliner`（小型の旅客機） | 1930 | なし |
 | | | `airliner_large`（大型旅客機） | 1998 | なし |
@@ -141,7 +141,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
-| 1 | 世代 2（2 軸ボギーの電車） | 1950〜1960 | 手本の引退が 1955 年。pak128 は 1951 年に連結式（`DueWAG_GT6`）、1960 年代に速さ 65〜70km/h の車両 |
+| 1 | **済（[#679](https://github.com/128-bit-net/pak256/issues/679)）** 世代 2 `city_tram`（手本 `T_105`、65km/h）、登場 1955、`tram` は 1963 年に引退 | 1950〜1960 | 手本の引退が 1955 年。pak128 は 1951 年に連結式（`DueWAG_GT6`）、1960 年代に速さ 65〜70km/h の車両 |
 | 2 | 世代 3（高床の連結車） | 1978〜1990 | pak128 の `MHz_TRAM_1980`（1978）・`T_108`（1982）。1986 年の基準の速さ 76km/h |
 | 3 | 低床車（世代 4） | 1995〜2010 | pak128 の路面電車は 1990〜2010 年代に 57 台が集中。2025 年の基準の速さ 108km/h（道の制限は 80km/h） |
 

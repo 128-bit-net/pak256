@@ -1,0 +1,35 @@
+# 市電（絵は仮）。この表と PNG は draw_tram.py が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 12m ÷ 1.65 = 7.27 → length 7（docs/vehicles.md）。
+# 架線（pak256_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。
+obj: vehicle
+name: pak256_city_tram
+copyright: pak256.LongScale チーム
+waytype: tram_track
+freight: Passagiere
+payload: 72
+engine_type: electric
+sound: pak256_tram.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 141
+speed: 65
+gear: 100
+intro_year: 1955
+cost: 1890000
+runningcost: 65
+weight: 18
+length: 7
+constraint:
+  prev:
+    0: none
+    1: pak256_city_tram
+  next:
+    0: none
+    1: pak256_city_tram
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "city_tram.0.0"
+  w: "city_tram.0.1"
+  sw: "city_tram.0.2"
+  se: "city_tram.0.3"
+  n: "city_tram.0.4"
+  e: "city_tram.0.5"
+  ne: "city_tram.0.6"
+  nw: "city_tram.0.7"

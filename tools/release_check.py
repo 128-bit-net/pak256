@@ -107,7 +107,7 @@ def land(g):
     for x, name in TREES:
         code = f'return command_x(tool_plant_tree).work(player_x(1), coord3d({x},66,0), "11,{name}")'
         print("[tree]", name, g.sq(code, player_nr=1), flush=True)
-    tram_head = f"OX <- {TRAM['OX']}; OY <- {TRAM['OY']}; CARS <- 1; CATENARY <- 1;\n"
+    tram_head = f"OX <- {TRAM['OX']}; OY <- {TRAM['OY']}; CARS <- 1; CATENARY <- 1; CAR <- \"pak256_tram\";\n"
     nut(g, "tram.nut", head=tram_head)
     nut(g, "tram_cities.nut", head=tram_head, player_nr=1, ok=False)
     result = g.sq(signal_code(), timeout=120)
