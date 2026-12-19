@@ -28,6 +28,7 @@ export default defineConfig({
           { text: 'タイルとセル', link: '/spec/tile-and-cell' },
           { text: '絵の共通の決まり', link: '/spec/drawing' },
           { text: 'dat の共通のキー', link: '/spec/dat' },
+          { text: '値の釣り合い（収支のレンジ）', link: '/spec/balance' },
         ],
       },
       {

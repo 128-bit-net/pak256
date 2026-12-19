@@ -115,7 +115,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 
 ## `speedbonus.tab`
 
-乗り物の種類ごとの、その年の標準の速さ（`vehikelbauer.cc` の `speedbonus_init`）。運賃の基準になる。値は pak128 と同じ（実在の車両の速さの経過に合わせてあるので、縮尺を変えても動かさない）。広軌（`maglev_track`）は pak128 に行が無く、標準軌（`track`）と同じ並びを書いた（広軌の車両の速さが標準軌と同じなので、運賃の基準も同じにする。#658。[記録](records/2026-12-18_widegauge-stage5.md)）。書かない種類は、年代設定が無効なら本体の既定値、有効なら使える動力車の最高速度の平均が使われる（`vehikelbauer.cc` の `get_speedbonus`）ので、他のアドオンの車両で動く。
+乗り物の種類ごとの、その年の標準の速さ（`vehikelbauer.cc` の `speedbonus_init`）。運賃の基準になる。値は pak128 と同じ（実在の車両の速さの経過に合わせてあるので、縮尺を変えても動かさない）。広軌（`maglev_track`）は pak128 に行が無く、標準軌（`track`）と同じ並びを書いた（広軌の車両の速さが標準軌と同じなので、運賃の基準も同じにする。#658。[記録](records/2026-12-18_widegauge-stage5.md)）。飛行機は、本家が `air`、OTRP が `air_wt` の行を読み、OTRP は `air` を読まない（[revenue.md](revenue.md) の 2 章）ので、**同じ値の 2 行（`air=` と `air_wt=`）を書く**（#709。`air_wt` が無いと、OTRP では飛行機の基準が買える飛行機の最高速さの平均になり、運賃が下がる）。書かない種類は、年代設定が無効なら本体の既定値、有効なら使える動力車の最高速度の平均が使われる（`vehikelbauer.cc` の `get_speedbonus`）ので、他のアドオンの車両で動く。
 
 ## `menuconf.tab`
 
