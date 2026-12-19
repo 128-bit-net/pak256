@@ -116,6 +116,25 @@ class AirSceneTest(unittest.TestCase):
         self.assertTrue(callable(balance_run.air))
 
 
+class ShipSceneTest(unittest.TestCase):
+    """船の場面: 替えた旅客船は ship の結果だけを分け、省くと今までの結果と同じ（--skip-done が変わらない）。"""
+
+    def args(self, scene, ship=None):
+        return types.SimpleNamespace(save=balance_run.fr.SAVE, pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT,
+                                     scene=scene, ship=ship)
+
+    def test_ship_is_part_of_the_ship_options_only(self):
+        self.assertNotIn("ship", balance_run.run_options(self.args("ship")))
+        liner = balance_run.run_options(self.args("ship", "pak256_liner"))
+        self.assertEqual(liner["ship"], "pak256_liner")
+        self.assertNotEqual(liner, balance_run.run_options(self.args("ship")))
+        self.assertNotIn("ship", balance_run.run_options(self.args("rail", "pak256_liner")))
+
+    def test_ship_nut_picks_the_ferry_once(self):
+        nut = open(os.path.join(os.path.dirname(balance_run.__file__), "ship.nut"), encoding="utf-8").read()
+        self.assertEqual(nut.count('pick("pak256_ferry")'), 1)
+
+
 class CoachSceneTest(unittest.TestCase):
     """客車の場面（#699）: 編成は coach の結果だけを分け、ほかの場面の済みの結果は変えない。"""
 
