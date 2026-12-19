@@ -391,16 +391,17 @@ class PropAirlinerTest(unittest.TestCase):
             self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
 
     def test_fin_is_inconspicuous_seen_from_ahead(self):
-        """正面・真後ろ（se・nw）では、大型機と同じく垂直尾翼が目立たない（胴の上に赤い棒として立たない。ユーザーの指示）。
-        大型機の se・nw は尾翼の色（TAIL）の画素が 0。プロペラ機の緑の画素は 40 個以下で、どの行も幅 2px 以下
-        （中型ジェットと同じ決まり。#678）。"""
-        tail = aircraft.PROP_TAIL
+        """正面・真後ろ（se・nw）では、大型機と同じく垂直尾翼が目立たない（胴の上に緑の棒として立たない。ユーザーの指示）。
+        大型機の se・nw は尾翼の色（TAIL）の画素が 0。プロペラ機の尾翼の緑（本色と、尾翼の厚みを足すと塗られる陰の面 0.78 倍）の画素は
+        40 個以下で、どの行も幅 2px 以下（中型ジェットと同じ決まり。#678）。操縦席の窓の色を拾わないよう、色の差は 30 未満で数える。
+        尾翼を厚くした絵は、この数え方で se 104・nw 80 個、幅 4px になり落ちる。"""
+        tails = (aircraft.PROP_TAIL, aircraft.shade(aircraft.PROP_TAIL, 0.78))
         for direction in ("se", "nw"):
             px = self.cell(direction).load()
             rows = {}
             for y in range(512):
                 for x in range(512):
-                    if px[x, y][3] and sum(abs(a - b) for a, b in zip(px[x, y][:3], tail)) < 30:
+                    if px[x, y][3] and any(sum(abs(a - b) for a, b in zip(px[x, y][:3], t)) < 30 for t in tails):
                         rows[y] = rows.get(y, 0) + 1
             self.assertLessEqual(sum(rows.values()), 40, direction)
             self.assertLessEqual(max(rows.values(), default=0), 2, direction)

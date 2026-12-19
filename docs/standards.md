@@ -95,7 +95,7 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 
 決まりはサイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）と [飛行機・空港](https://128-bit-net.github.io/pak256/spec/air)（元は [site/spec/air.md](../site/spec/air.md)）。決めた経緯は [記録](records/2026-11-27_spec-ship-air.md)。
 
-**飛行機の `length` は最大 16 の例外**（2026-12-19、ユーザーの決定。[#697](https://github.com/128-bit-net/pak256/issues/697)）。絵の胴は実物の長さ ÷ 1.65 × 1.65m のまま描くが、表の `length` は 16（1 升）で頭打ちにする。本体は、停留所の長さ（その停留所の升の数 × 16）に収まる車両だけを積む（`simconvoi.cc` の `hat_gehalten`。船は無制限だが飛行機は無制限でない）。飛行機の停留所（`pak256_airport`・大型の駐機場）は 1 升で、行き止まり型（`simtool.cc` の `tool_station_aux`）なので並べて長くできず、`length` が 16 を超える機は旅客を 1 人も積めなかった（中型プロペラ 20 → 16、中型ジェット 27 → 16、大型旅客機 45 → 16。小型旅客機の 11 はそのまま）。`length` は停留所の判定にしか使わない。確かめは [記録](records/2026-12-19_prop-airliner.md)。仮の物は、船が [vehicles.md](vehicles.md) の「船」（#154）、飛行機が [airport.md](airport.md)（#155）。
+**飛行機の `length` は最大 16 の例外**（2026-12-19、ユーザーの決定。[#697](https://github.com/128-bit-net/pak256/issues/697)）。絵の胴は実物の長さ ÷ 1.65 × 1.65m のまま描くが、表の `length` は 16（1 升）で頭打ちにする。本体は、停留所の長さ（その停留所の升の数 × 16）に収まる車両だけを積む（`simconvoi.cc` の `hat_gehalten`。船は無制限だが飛行機は無制限でない）。飛行機の停留所（`pak256_airport`・大型の駐機場）は 1 升で、行き止まり型（`simtool.cc` の `tool_station_aux`）。誘導路を延ばして駅の隣に次の駅を置こうとすると「No terminal station here!」で置けず（試した）、長くする手が見つからなかったので、`length` が 16 を超える機は旅客を 1 人も積めなかった（中型プロペラ 20 → 16、中型ジェット 27 → 16、大型旅客機 45 → 16。小型旅客機の 11 はそのまま）。`length` は停留所の判定にしか使わない。確かめは [記録](records/2026-12-19_prop-airliner.md)。仮の物は、船が [vehicles.md](vehicles.md) の「船」（#154）、飛行機が [airport.md](airport.md)（#155）。
 
 ### 道路・線路の幅（2026-11-25、ユーザーの決定。道路・路面軌道・線路は 2026-12-03 に変え、道路の車線の数は 2026-12-08 に変えた）
 

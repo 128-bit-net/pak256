@@ -4,7 +4,7 @@ air.nut で空港 2 つ・街・旅客機 1 機を置き、往復する間の編
 
     python -X utf8 tools/vehicle_check/air_run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> --port 47880 [--plane pak256_airliner_jet]
 
---plane は飛ばす機の名前（既定は pak256_airliner。1965 年以降の日付の保存データでは買えないので、その年なら別の機を挙げる）。
+--plane は飛ばす機の名前（既定は pak256_airliner。1957 年以降の日付の保存データでは買えないので、その年なら別の機を挙げる）。
 
 ゲームの用意・起動・閉じ方は tools/game.py（docs/game-check.md）。pak は build/pak/ の物（先に tools/build.py）。--pak で別のフォルダの pak を使える。
 """
@@ -27,11 +27,11 @@ MONEY = ('local c = world.get_convoy_list(); local s = ""; foreach (v in c) { lo
          ' s += " cash=" + player_x(0).get_cash()[0];'
          ' foreach (p in [[AX + 6, AY + 5], [BX + 6, BY + 5]]) s += " waiting=" + tile_x(p[0], p[1], 0).get_halt().get_waiting()[0];'
          ' return s')
-PLANE = {"name": "pak256_airliner", "stoplen": 1}  # --plane・--stop-length で替える（飛ばす機の名前・駅の升を誘導路の向きに並べる数）
+PLANE = {"name": "pak256_airliner"}  # --plane で替える（飛ばす機の名前）
 
 
 def head():
-    return f'AX <- {AX}; AY <- {AY}; BX <- {BX}; BY <- {BY}; LEN <- {LEN}; PLANE <- "{PLANE["name"]}"; STOPLEN <- {PLANE["stoplen"]};\n'
+    return f'AX <- {AX}; AY <- {AY}; BX <- {BX}; BY <- {BY}; LEN <- {LEN}; PLANE <- "{PLANE["name"]}";\n'
 
 
 # 空港ごとに街を 1 つ置き、駅の範囲に街の建物を並べる（街が建てる建物は駅の近くに少なく、旅客がほとんど出ないため）。公共のプレーヤーで流す
@@ -51,13 +51,11 @@ def main():
     ap = argparse.ArgumentParser()
     launch.add_run_arguments(ap)
     ap.add_argument("--shots", type=int, default=30)
-    ap.add_argument("--stop-length", type=int, default=1, help="駅の升を誘導路の向きに並べる数（`length` が 16 を超える機は 2 以上）")
     ap.add_argument("--plane", default=PLANE["name"], help="飛ばす機の名前（既定 pak256_airliner）")
     ap.add_argument("--interval", type=float, default=2.0, help="撮る間隔（実時間の秒）")
     ap.add_argument("--speed", type=int, default=1, help="ゲームの速さ（1 が実時間）")
     args = ap.parse_args()
     PLANE["name"] = args.plane
-    PLANE["stoplen"] = args.stop_length
     launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
     with launch.open_game(args) as game:

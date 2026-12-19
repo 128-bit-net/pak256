@@ -1,8 +1,7 @@
 // 飛行機と空港の確かめ（docs/airport.md・#155）。MIT License。tools/vehicle_check/air_run.py が Game.sq で流す。
-// 先頭に足す変数: AX, AY（空港 A の滑走路の西の端）, BX, BY（空港 B の同じ所）, LEN（滑走路の長さ。タイル）, PLANE（飛ばす機の名前）, STOPLEN（駅の升を誘導路の向きに並べる数。1 升より長い機（`length` が 16 を超える）は、その長さの分の升を並べた停留所でないと積まない。docs/airport.md）。
+// 先頭に足す変数: AX, AY（空港 A の滑走路の西の端）, BX, BY（空港 B の同じ所）, LEN（滑走路の長さ。タイル）, PLANE（飛ばす機の名前）。
 // 空港は、東西の滑走路 1 本、3 タイル南の平行な誘導路、滑走路へつなぐ 2 本の短い誘導路、行き止まりの駅 1 つと格納庫 1 つ。
 // 旅客機 1 機を A の格納庫から出して A と B の駅を往復させる。街は air_run.py が公共のプレーヤーで置く（会社の建設費に混ぜないため）。
-if (!("STOPLEN" in getroottable())) STOPLEN <- 1;
 if (!("PLANE" in getroottable())) PLANE <- "pak256_airliner";  // 飛ばす機の名前（air_run.py の --plane。無ければ小型の旅客機）
 local pl = player_x(0);
 local s = "";
@@ -25,13 +24,9 @@ foreach (a in airports) {
   s += way(coord3d(x + 5, y + 3, 0), coord3d(x + 5, y + 5, 0), "pak256_taxiway");
   s += way(coord3d(x + 7, y + 3, 0), coord3d(x + 7, y + 5, 0), "pak256_taxiway");
   local e = null;
-  // 駅は行き止まりの升にしか置けないので、1 升ずつ「道を延ばす → 駅を置く」を STOPLEN 回
-  for (local k = 0; k < STOPLEN; k++) {
-    foreach (dx in [6, 5, 7]) {
-      if (k > 0) s += way(coord3d(x + dx, y + 4 + k, 0), coord3d(x + dx, y + 5 + k, 0), "pak256_taxiway");
-      e = command_x(tool_build_station).work(pl, coord3d(x + dx, y + 5 + k, 0), "pak256_airport");
-      if (e != null) return s + "stop: " + e;
-    }
+  foreach (dx in [6, 5, 7]) {
+    e = command_x(tool_build_station).work(pl, coord3d(x + dx, y + 5, 0), "pak256_airport");
+    if (e != null) return s + "stop: " + e;
   }
   local depot_desc = null;
   foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) {

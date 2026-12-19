@@ -36,7 +36,7 @@
 
 - 同じ空港・同じ予定表（`tools/vehicle_check/air_run.py`）で、小型旅客機（`length` 11）は旅客を積んだ。中型プロペラ（`length` 20）は停留所の升に着いて止まるが、ゲームの約 2 年ぶん走らせても運んだ人数 0・収入 0、待つ旅客は 194 人まで増え続けた。
 - 原因の切り分け（同じ pak で 1 つずつ変えた）: `length` だけを 11 にすると積む。重さだけを 7 にしても積まない。
-- 本体のコード: `convoi_t::hat_gehalten`（`simconvoi.cc`）は、停留所の長さ（`calc_available_halt_length_in_vehicle_steps`。停留所の升の数 × 1 升 16 単位）に収まる車両だけを積む。船は無制限（`water_wt`）だが飛行機は無制限でない。飛行機の停留所 `pak256_airport` は行き止まり型（`tool_station_aux` の `get_all_layouts()==4`）で、並べて長くできない（試すと「No terminal station here!」）。「停留所が短すぎる」の知らせは出ない。
+- 本体のコード: `convoi_t::hat_gehalten`（`simconvoi.cc`）は、停留所の長さ（`calc_available_halt_length_in_vehicle_steps`。停留所の升の数 × 1 升 16 単位）に収まる車両だけを積む。船は無制限（`water_wt`）だが飛行機は無制限でない。飛行機の停留所 `pak256_airport` は行き止まり型（`tool_station_aux` の `get_all_layouts()==4`）。駅を置いた升の先へ誘導路を延ばして次の駅を置こうとしたが、「No terminal station here!」で置けなかった（`air.nut` に試し用の引数を足して試し、動かないので外した）。2 升の停留所にして積むかは、確かめられていない。「停留所が短すぎる」の知らせは出ない。
 - 影響を受けた機: 中型プロペラ（20）・中型ジェット（27。#678 でマージ済み）・大型旅客機（45。#525 でマージ済み）。#678・#525 の確かめは、止める・出庫させるだけで、積む所は見ていなかった。
 - 直し方（ユーザーの決定）: 3 機の表の `length` を 16 に抑える。絵の大きさ・基準点・値は変えない（`draw_aircraft.py` の `STOP_LENGTH_MAX`・`table_length`。絵は `length_of` の実物の長さのまま）。決まりは [standards.md](../standards.md) の 4 章。大きさの検査は、表の `length` でなく絵の胴の升数で測る。
 
