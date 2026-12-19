@@ -33,7 +33,7 @@ import wood_run as wr  # noqa: E402
 
 SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air", "coach", "bus")
 PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air", "coach", "bus")
-COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach"}  # --consist で替える
+COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach", "catenary": 0}  # --consist・--catenary で替える
 # 停留所の届く範囲（2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
 FILL = ('local pu = player_x(1); local n = 0; foreach (h in halt_list_x()) foreach (t in h.get_tile_list()) '
         'for (local dy = -2; dy <= 2; dy++) for (local dx = -2; dx <= 2; dx++) { local sq = square_x(t.x + dx, t.y + dy); if (!sq.is_valid()) continue; '
@@ -193,7 +193,7 @@ def coach(g, prod):
     """機関車 + 客車の旅客の編成（#699）。街 2 つの間（rail の場面と同じ。停留所の間 約 46 升）を、--consist の編成（先頭が機関車）が往復する。"""
     nut = read("rail.nut")
     cut = nut.index("local car = pick(")
-    head = f'OX <- 40; OY <- 60; WAY <- "{fr.WAY}"; CITIES <- 1; CARS <- 1; TRAILER <- 0;\n'
+    head = f'OX <- 40; OY <- 60; WAY <- "{fr.WAY}"; CITIES <- 1; CARS <- 1; TRAILER <- 0; CATENARY <- {COACH_CONSIST["catenary"]};\n'
     tail = fr.build_consist("depot", COACH_CONSIST["names"].split(","), [(47, 60, 0), (93, 60, 0)])
     print("[coach]", g.sq(head + nut[:cut] + tail.replace("local depot = depot;", ""), timeout=120), flush=True)
 
@@ -273,6 +273,8 @@ def run_options(args):
         options["plane"] = args.plane
     if getattr(args, "scene", None) == "coach":  # 編成は coach の場面の結果だけを分ける
         options["consist"] = args.consist
+        if getattr(args, "catenary", 0):  # 0（既定）は入れない（#699 の済みの結果の --skip-done を変えない）
+            options["catenary"] = args.catenary
     return options
 
 
@@ -306,7 +308,8 @@ def main(argv=None):
     ap.add_argument("--plane", default="pak256_airliner", help="air の場面で飛ばす機の名前")
     ap.add_argument("--head", help="rail・rail1 の場面の先頭の車両の名前（省くと pak256_railcar）。bus の場面は走らせる 1 台（省くと pak256_bus）")
     ap.add_argument("--coach", help="rail の場面でつなぐ客車の名前（省くと pak256_railcar_trailer）")
-    ap.add_argument("--consist", default=COACH_CONSIST["names"], help="coach の場面の編成（, で区切る。先頭が機関車）")
+    ap.add_argument("--consist", default=COACH_CONSIST["names"], help="coach の場面の編成（, で区切る。先頭が機関車か電動車）")
+    ap.add_argument("--catenary", type=int, default=0, help="coach の場面で 1 なら線路と車庫に架線を張る（電車・電気機関車。#714）")
     ap.add_argument("--productivity-root", default=ROOT)
     ap.set_defaults(drive="right")
     args = ap.parse_args(argv)
@@ -319,6 +322,7 @@ def main(argv=None):
     air_run.PLANE["name"] = args.plane
     RAIL_NAMES.update(head=args.head, coach=args.coach)
     COACH_CONSIST["names"] = args.consist
+    COACH_CONSIST["catenary"] = args.catenary
     with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         if g.sq("return world.use_timeline()") != "true":
             sys.exit("年代設定が有効にならなかった")
@@ -327,8 +331,12 @@ def main(argv=None):
             # 年を進める道具（tool_step_year）はスクリプトから呼べないので、何も置く前の地図を早送りする
             g.sq("debug.set_game_speed(1000); return 1")
             end = time.time() + args.year_timeout
+            slow = False
             while year < args.year and time.time() < end:
                 time.sleep(2)
+                if not slow and args.year - year <= 1:  # 目標の年を越えないよう、近づいたら遅くする（1000 だと 1 回の待ちで数年進む）
+                    g.sq("debug.set_game_speed(150); return 1")
+                    slow = True
                 g.check_fatal()
                 year = int(g.sq("return world.get_time().year", timeout=60))
             g.sq("debug.set_game_speed(1); return 1")
