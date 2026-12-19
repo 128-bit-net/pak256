@@ -116,6 +116,7 @@ LIBRARIES = (
     "objects/vehicle/rail/railcar_trailer_2/blender/railcar_trailer_2.py",
     "objects/vehicle/rail/emu/blender/emu.py",
     "objects/vehicle/rail/emu_trailer/blender/emu_trailer.py",
+    "objects/vehicle/rail/electric_loco_2/blender/electric_loco_2.py",
     "objects/vehicle/wide/diesel_loco_2/blender/diesel_loco_2.py",
     "objects/vehicle/wide/railcar_2/blender/railcar_2.py",
 )
@@ -131,6 +132,7 @@ BLENDER_SCRIPTS = (
     "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py",
     "objects/vehicle/rail/emu/blender/render_emu.py",
     "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py",
+    "objects/vehicle/rail/electric_loco_2/blender/render_electric_loco_2.py",
     "objects/vehicle/wide/diesel_loco_2/blender/render_diesel_loco_2.py",
     "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py",
 )
