@@ -186,7 +186,7 @@ class ModelContractTest(unittest.TestCase):
     """tools/blender/run.py が読むモデルの決まり（docs/blender-art.md）。bpy は読み込まず、構文だけ見る。"""
 
     MODELS = ("house_small.py", "office.py", "house_wide.py", "row_house.py", "workshop.py", "warehouse.py",
-              "factory.py", "apartment.py", "shop.py", "store.py")
+              "factory.py", "apartment.py", "shop.py", "store.py", "townhall.py")
 
     def test_models_declare_variants_and_build(self):
         for name in self.MODELS:
@@ -198,7 +198,7 @@ class ModelContractTest(unittest.TestCase):
 
     def test_models_do_not_read_the_environment(self):
         # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
-        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py"):
+        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py"):
             with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertNotIn("os.environ", text, name)
