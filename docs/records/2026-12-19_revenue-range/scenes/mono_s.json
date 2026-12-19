@@ -1,0 +1,323 @@
+{
+ "options": {
+  "save": "flat_1024_left_3",
+  "drive": "right",
+  "speed": 64,
+  "pak": "17395c69d0654608",
+  "productivity_root": "0e9936621bc4bec4"
+ },
+ "scene": "mono_s",
+ "year": 1930,
+ "timeline": true,
+ "base_maintenance": 0.0,
+ "consists": {
+  "(1) モノレール": [
+   [
+    "pak256_monorail",
+    193000
+   ],
+   [
+    "pak256_monorail",
+    193000
+   ]
+  ]
+ },
+ "months": {
+  "(1) モノレール": {
+   "13": {
+    "revenue": 148.0,
+    "cost": -105.0,
+    "profit": 41.0,
+    "transported": 144.0,
+    "distance": 280.0
+   },
+   "14": {
+    "revenue": 119.0,
+    "cost": -106.0,
+    "profit": 12.0,
+    "transported": 116.0,
+    "distance": 281.0
+   },
+   "15": {
+    "revenue": 123.0,
+    "cost": -105.0,
+    "profit": 17.0,
+    "transported": 120.0,
+    "distance": 280.0
+   },
+   "16": {
+    "revenue": 123.0,
+    "cost": -105.0,
+    "profit": 17.0,
+    "transported": 120.0,
+    "distance": 279.0
+   },
+   "17": {
+    "revenue": 127.0,
+    "cost": -105.0,
+    "profit": 21.0,
+    "transported": 124.0,
+    "distance": 280.0
+   },
+   "18": {
+    "revenue": 131.0,
+    "cost": -105.0,
+    "profit": 25.0,
+    "transported": 128.0,
+    "distance": 279.0
+   },
+   "19": {
+    "revenue": 138.0,
+    "cost": -106.0,
+    "profit": 31.0,
+    "transported": 134.0,
+    "distance": 281.0
+   },
+   "20": {
+    "revenue": 131.0,
+    "cost": -105.0,
+    "profit": 25.0,
+    "transported": 128.0,
+    "distance": 279.0
+   },
+   "21": {
+    "revenue": 92.0,
+    "cost": -108.0,
+    "profit": -16.0,
+    "transported": 90.0,
+    "distance": 288.0
+   },
+   "22": {
+    "revenue": 113.0,
+    "cost": -107.0,
+    "profit": 5.0,
+    "transported": 110.0,
+    "distance": 283.0
+   },
+   "23": {
+    "revenue": 107.0,
+    "cost": -108.0,
+    "profit": -1.0,
+    "transported": 104.0,
+    "distance": 286.0
+   },
+   "24": {
+    "revenue": 138.0,
+    "cost": -106.0,
+    "profit": 30.0,
+    "transported": 134.0,
+    "distance": 282.0
+   },
+   "25": {
+    "revenue": 101.0,
+    "cost": -106.0,
+    "profit": -5.0,
+    "transported": 98.0,
+    "distance": 281.0
+   },
+   "26": {
+    "revenue": 115.0,
+    "cost": -105.0,
+    "profit": 9.0,
+    "transported": 112.0,
+    "distance": 278.0
+   },
+   "27": {
+    "revenue": 160.0,
+    "cost": -106.0,
+    "profit": 53.0,
+    "transported": 156.0,
+    "distance": 281.0
+   },
+   "28": {
+    "revenue": 84.0,
+    "cost": -107.0,
+    "profit": -23.0,
+    "transported": 82.0,
+    "distance": 285.0
+   },
+   "29": {
+    "revenue": 109.0,
+    "cost": -107.0,
+    "profit": 1.0,
+    "transported": 106.0,
+    "distance": 283.0
+   },
+   "30": {
+    "revenue": 119.0,
+    "cost": -107.0,
+    "profit": 11.0,
+    "transported": 116.0,
+    "distance": 284.0
+   },
+   "31": {
+    "revenue": 129.0,
+    "cost": -105.0,
+    "profit": 23.0,
+    "transported": 126.0,
+    "distance": 279.0
+   },
+   "32": {
+    "revenue": 140.0,
+    "cost": -105.0,
+    "profit": 34.0,
+    "transported": 136.0,
+    "distance": 278.0
+   },
+   "33": {
+    "revenue": 144.0,
+    "cost": -106.0,
+    "profit": 37.0,
+    "transported": 140.0,
+    "distance": 281.0
+   },
+   "34": {
+    "revenue": 131.0,
+    "cost": -106.0,
+    "profit": 24.0,
+    "transported": 128.0,
+    "distance": 282.0
+   },
+   "35": {
+    "revenue": 142.0,
+    "cost": -105.0,
+    "profit": 36.0,
+    "transported": 138.0,
+    "distance": 279.0
+   },
+   "36": {
+    "revenue": 123.0,
+    "cost": -105.0,
+    "profit": 18.0,
+    "transported": 120.0,
+    "distance": 278.0
+   }
+  }
+ },
+ "player": {
+  "13": {
+   "income": 148.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "14": {
+   "income": 119.0,
+   "vehicle_maint": -106.0,
+   "maintenance": -2229.0
+  },
+  "15": {
+   "income": 123.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "16": {
+   "income": 123.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "17": {
+   "income": 127.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "18": {
+   "income": 131.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "19": {
+   "income": 138.0,
+   "vehicle_maint": -106.0,
+   "maintenance": -2229.0
+  },
+  "20": {
+   "income": 131.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "21": {
+   "income": 92.0,
+   "vehicle_maint": -108.0,
+   "maintenance": -2229.0
+  },
+  "22": {
+   "income": 113.0,
+   "vehicle_maint": -107.0,
+   "maintenance": -2229.0
+  },
+  "23": {
+   "income": 107.0,
+   "vehicle_maint": -108.0,
+   "maintenance": -2229.0
+  },
+  "24": {
+   "income": 138.0,
+   "vehicle_maint": -106.0,
+   "maintenance": -2229.0
+  },
+  "25": {
+   "income": 101.0,
+   "vehicle_maint": -106.0,
+   "maintenance": -2229.0
+  },
+  "26": {
+   "income": 115.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "27": {
+   "income": 160.0,
+   "vehicle_maint": -106.0,
+   "maintenance": -2229.0
+  },
+  "28": {
+   "income": 84.0,
+   "vehicle_maint": -107.0,
+   "maintenance": -2229.0
+  },
+  "29": {
+   "income": 109.0,
+   "vehicle_maint": -107.0,
+   "maintenance": -2229.0
+  },
+  "30": {
+   "income": 119.0,
+   "vehicle_maint": -107.0,
+   "maintenance": -2229.0
+  },
+  "31": {
+   "income": 129.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "32": {
+   "income": 140.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "33": {
+   "income": 144.0,
+   "vehicle_maint": -106.0,
+   "maintenance": -2229.0
+  },
+  "34": {
+   "income": 131.0,
+   "vehicle_maint": -106.0,
+   "maintenance": -2229.0
+  },
+  "35": {
+   "income": 142.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  },
+  "36": {
+   "income": 123.0,
+   "vehicle_maint": -105.0,
+   "maintenance": -2229.0
+  }
+ },
+ "halts": "land stop 1 駅:47,60;46,60;48,60;|land stop 2 駅:67,60;66,60;68,60;|",
+ "load": {
+  "(1) モノレール": 6.549019607843137
+ }
+}

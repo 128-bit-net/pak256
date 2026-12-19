@@ -1,0 +1,319 @@
+{
+ "options": {
+  "save": "flat_1024_left_3",
+  "drive": "right",
+  "speed": 64,
+  "pak": "7d4e55bb0cebf54c",
+  "productivity_root": "0e9936621bc4bec4"
+ },
+ "scene": "air55",
+ "year": 1930,
+ "timeline": true,
+ "base_maintenance": 0.0,
+ "consists": {
+  "(1) pak256_airliner": [
+   [
+    "pak256_airliner",
+    2110146
+   ]
+  ]
+ },
+ "months": {
+  "(1) pak256_airliner": {
+   "13": {
+    "revenue": 87.0,
+    "cost": -334.0,
+    "profit": -247.0,
+    "transported": 34.0,
+    "distance": 516.0
+   },
+   "14": {
+    "revenue": 10.0,
+    "cost": -385.0,
+    "profit": -375.0,
+    "transported": 4.0,
+    "distance": 594.0
+   },
+   "15": {
+    "revenue": 51.0,
+    "cost": -337.0,
+    "profit": -286.0,
+    "transported": 20.0,
+    "distance": 520.0
+   },
+   "16": {
+    "revenue": 36.0,
+    "cost": -329.0,
+    "profit": -293.0,
+    "transported": 14.0,
+    "distance": 507.0
+   },
+   "17": {
+    "revenue": 10.0,
+    "cost": -357.0,
+    "profit": -347.0,
+    "transported": 4.0,
+    "distance": 551.0
+   },
+   "18": {
+    "revenue": 54.0,
+    "cost": -334.0,
+    "profit": -280.0,
+    "transported": 21.0,
+    "distance": 515.0
+   },
+   "19": {
+    "revenue": 39.0,
+    "cost": -330.0,
+    "profit": -291.0,
+    "transported": 15.0,
+    "distance": 509.0
+   },
+   "20": {
+    "revenue": 31.0,
+    "cost": -383.0,
+    "profit": -352.0,
+    "transported": 12.0,
+    "distance": 591.0
+   },
+   "21": {
+    "revenue": 51.0,
+    "cost": -329.0,
+    "profit": -278.0,
+    "transported": 20.0,
+    "distance": 508.0
+   },
+   "22": {
+    "revenue": 26.0,
+    "cost": -358.0,
+    "profit": -333.0,
+    "transported": 10.0,
+    "distance": 553.0
+   },
+   "23": {
+    "revenue": 46.0,
+    "cost": -331.0,
+    "profit": -284.0,
+    "transported": 18.0,
+    "distance": 510.0
+   },
+   "24": {
+    "revenue": 82.0,
+    "cost": -327.0,
+    "profit": -245.0,
+    "transported": 32.0,
+    "distance": 505.0
+   },
+   "25": {
+    "revenue": 62.0,
+    "cost": -375.0,
+    "profit": -313.0,
+    "transported": 24.0,
+    "distance": 578.0
+   },
+   "26": {
+    "revenue": 18.0,
+    "cost": -341.0,
+    "profit": -323.0,
+    "transported": 7.0,
+    "distance": 526.0
+   },
+   "27": {
+    "revenue": 44.0,
+    "cost": -330.0,
+    "profit": -286.0,
+    "transported": 17.0,
+    "distance": 509.0
+   },
+   "28": {
+    "revenue": 41.0,
+    "cost": -360.0,
+    "profit": -319.0,
+    "transported": 16.0,
+    "distance": 556.0
+   },
+   "29": {
+    "revenue": 87.0,
+    "cost": -333.0,
+    "profit": -246.0,
+    "transported": 34.0,
+    "distance": 514.0
+   },
+   "30": {
+    "revenue": 74.0,
+    "cost": -366.0,
+    "profit": -292.0,
+    "transported": 29.0,
+    "distance": 565.0
+   },
+   "31": {
+    "revenue": 72.0,
+    "cost": -345.0,
+    "profit": -273.0,
+    "transported": 28.0,
+    "distance": 532.0
+   },
+   "32": {
+    "revenue": 126.0,
+    "cost": -328.0,
+    "profit": -202.0,
+    "transported": 49.0,
+    "distance": 506.0
+   },
+   "33": {
+    "revenue": 46.0,
+    "cost": -362.0,
+    "profit": -316.0,
+    "transported": 18.0,
+    "distance": 559.0
+   },
+   "34": {
+    "revenue": 56.0,
+    "cost": -334.0,
+    "profit": -277.0,
+    "transported": 22.0,
+    "distance": 515.0
+   },
+   "35": {
+    "revenue": 77.0,
+    "cost": -353.0,
+    "profit": -276.0,
+    "transported": 30.0,
+    "distance": 545.0
+   },
+   "36": {
+    "revenue": 31.0,
+    "cost": -360.0,
+    "profit": -330.0,
+    "transported": 12.0,
+    "distance": 556.0
+   }
+  }
+ },
+ "player": {
+  "13": {
+   "income": 87.0,
+   "vehicle_maint": -334.0,
+   "maintenance": -3323.0
+  },
+  "14": {
+   "income": 10.0,
+   "vehicle_maint": -385.0,
+   "maintenance": -3323.0
+  },
+  "15": {
+   "income": 51.0,
+   "vehicle_maint": -337.0,
+   "maintenance": -3323.0
+  },
+  "16": {
+   "income": 36.0,
+   "vehicle_maint": -329.0,
+   "maintenance": -3323.0
+  },
+  "17": {
+   "income": 10.0,
+   "vehicle_maint": -357.0,
+   "maintenance": -3323.0
+  },
+  "18": {
+   "income": 54.0,
+   "vehicle_maint": -334.0,
+   "maintenance": -3323.0
+  },
+  "19": {
+   "income": 39.0,
+   "vehicle_maint": -330.0,
+   "maintenance": -3323.0
+  },
+  "20": {
+   "income": 31.0,
+   "vehicle_maint": -383.0,
+   "maintenance": -3323.0
+  },
+  "21": {
+   "income": 51.0,
+   "vehicle_maint": -329.0,
+   "maintenance": -3323.0
+  },
+  "22": {
+   "income": 26.0,
+   "vehicle_maint": -358.0,
+   "maintenance": -3323.0
+  },
+  "23": {
+   "income": 46.0,
+   "vehicle_maint": -331.0,
+   "maintenance": -3323.0
+  },
+  "24": {
+   "income": 82.0,
+   "vehicle_maint": -327.0,
+   "maintenance": -3323.0
+  },
+  "25": {
+   "income": 62.0,
+   "vehicle_maint": -375.0,
+   "maintenance": -3323.0
+  },
+  "26": {
+   "income": 18.0,
+   "vehicle_maint": -341.0,
+   "maintenance": -3323.0
+  },
+  "27": {
+   "income": 44.0,
+   "vehicle_maint": -330.0,
+   "maintenance": -3323.0
+  },
+  "28": {
+   "income": 41.0,
+   "vehicle_maint": -360.0,
+   "maintenance": -3323.0
+  },
+  "29": {
+   "income": 87.0,
+   "vehicle_maint": -333.0,
+   "maintenance": -3323.0
+  },
+  "30": {
+   "income": 74.0,
+   "vehicle_maint": -366.0,
+   "maintenance": -3323.0
+  },
+  "31": {
+   "income": 72.0,
+   "vehicle_maint": -345.0,
+   "maintenance": -3323.0
+  },
+  "32": {
+   "income": 126.0,
+   "vehicle_maint": -328.0,
+   "maintenance": -3323.0
+  },
+  "33": {
+   "income": 46.0,
+   "vehicle_maint": -362.0,
+   "maintenance": -3323.0
+  },
+  "34": {
+   "income": 56.0,
+   "vehicle_maint": -334.0,
+   "maintenance": -3323.0
+  },
+  "35": {
+   "income": 77.0,
+   "vehicle_maint": -353.0,
+   "maintenance": -3323.0
+  },
+  "36": {
+   "income": 31.0,
+   "vehicle_maint": -360.0,
+   "maintenance": -3323.0
+  }
+ },
+ "halts": "land stop 1 空港:66,105;65,105;67,105;|land stop 2 空港:121,105;120,105;122,105;|",
+ "load": {
+  "(1) pak256_airliner": 24.938144329896907
+ }
+}
