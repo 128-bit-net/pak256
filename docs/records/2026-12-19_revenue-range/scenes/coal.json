@@ -1,0 +1,512 @@
+{
+ "options": {
+  "save": "flat_1024_left_3",
+  "drive": "right",
+  "speed": 64,
+  "pak": "17395c69d0654608",
+  "productivity_root": "0e9936621bc4bec4"
+ },
+ "scene": "lines",
+ "year": 1930,
+ "timeline": true,
+ "base_maintenance": 0.0,
+ "consists": {
+  "(1) ディーゼル機関車": [
+   [
+    "pak256_diesel_loco",
+    26248000
+   ],
+   [
+    "pak256_coal_wagon",
+    350000
+   ],
+   [
+    "pak256_coal_wagon",
+    350000
+   ]
+  ],
+  "(2) ディーゼル機関車": [
+   [
+    "pak256_diesel_loco",
+    26248000
+   ],
+   [
+    "pak256_log_wagon",
+    258000
+   ],
+   [
+    "pak256_log_wagon",
+    258000
+   ]
+  ]
+ },
+ "months": {
+  "(1) ディーゼル機関車": {
+   "13": {
+    "revenue": 273.0,
+    "cost": -616.0,
+    "profit": -343.0,
+    "transported": 80.0,
+    "distance": 315.0
+   },
+   "14": {
+    "revenue": 273.0,
+    "cost": -605.0,
+    "profit": -332.0,
+    "transported": 80.0,
+    "distance": 309.0
+   },
+   "15": {
+    "revenue": 273.0,
+    "cost": -622.0,
+    "profit": -349.0,
+    "transported": 80.0,
+    "distance": 318.0
+   },
+   "16": {
+    "revenue": 273.0,
+    "cost": -616.0,
+    "profit": -343.0,
+    "transported": 80.0,
+    "distance": 315.0
+   },
+   "17": {
+    "revenue": 273.0,
+    "cost": -611.0,
+    "profit": -337.0,
+    "transported": 80.0,
+    "distance": 312.0
+   },
+   "18": {
+    "revenue": 273.0,
+    "cost": -611.0,
+    "profit": -337.0,
+    "transported": 80.0,
+    "distance": 312.0
+   },
+   "19": {
+    "revenue": 273.0,
+    "cost": -620.0,
+    "profit": -347.0,
+    "transported": 80.0,
+    "distance": 317.0
+   },
+   "20": {
+    "revenue": 273.0,
+    "cost": -622.0,
+    "profit": -349.0,
+    "transported": 80.0,
+    "distance": 318.0
+   },
+   "21": {
+    "revenue": 273.0,
+    "cost": -612.0,
+    "profit": -339.0,
+    "transported": 80.0,
+    "distance": 313.0
+   },
+   "22": {
+    "revenue": 273.0,
+    "cost": -620.0,
+    "profit": -347.0,
+    "transported": 80.0,
+    "distance": 317.0
+   },
+   "23": {
+    "revenue": 273.0,
+    "cost": -611.0,
+    "profit": -337.0,
+    "transported": 80.0,
+    "distance": 312.0
+   },
+   "24": {
+    "revenue": 273.0,
+    "cost": -612.0,
+    "profit": -339.0,
+    "transported": 80.0,
+    "distance": 313.0
+   },
+   "25": {
+    "revenue": 273.0,
+    "cost": -616.0,
+    "profit": -343.0,
+    "transported": 80.0,
+    "distance": 315.0
+   },
+   "26": {
+    "revenue": 273.0,
+    "cost": -616.0,
+    "profit": -343.0,
+    "transported": 80.0,
+    "distance": 315.0
+   },
+   "27": {
+    "revenue": 273.0,
+    "cost": -616.0,
+    "profit": -343.0,
+    "transported": 80.0,
+    "distance": 315.0
+   },
+   "28": {
+    "revenue": 273.0,
+    "cost": -622.0,
+    "profit": -349.0,
+    "transported": 80.0,
+    "distance": 318.0
+   },
+   "29": {
+    "revenue": 273.0,
+    "cost": -614.0,
+    "profit": -341.0,
+    "transported": 80.0,
+    "distance": 314.0
+   },
+   "30": {
+    "revenue": 273.0,
+    "cost": -620.0,
+    "profit": -347.0,
+    "transported": 80.0,
+    "distance": 317.0
+   },
+   "31": {
+    "revenue": 273.0,
+    "cost": -616.0,
+    "profit": -343.0,
+    "transported": 80.0,
+    "distance": 315.0
+   },
+   "32": {
+    "revenue": 273.0,
+    "cost": -620.0,
+    "profit": -347.0,
+    "transported": 80.0,
+    "distance": 317.0
+   },
+   "33": {
+    "revenue": 273.0,
+    "cost": -611.0,
+    "profit": -337.0,
+    "transported": 80.0,
+    "distance": 312.0
+   },
+   "34": {
+    "revenue": 273.0,
+    "cost": -611.0,
+    "profit": -337.0,
+    "transported": 80.0,
+    "distance": 312.0
+   },
+   "35": {
+    "revenue": 273.0,
+    "cost": -607.0,
+    "profit": -334.0,
+    "transported": 80.0,
+    "distance": 310.0
+   },
+   "36": {
+    "revenue": 273.0,
+    "cost": -609.0,
+    "profit": -335.0,
+    "transported": 80.0,
+    "distance": 311.0
+   }
+  },
+  "(2) ディーゼル機関車": {
+   "13": {
+    "revenue": 213.0,
+    "cost": -615.0,
+    "profit": -401.0,
+    "transported": 40.0,
+    "distance": 324.0
+   },
+   "14": {
+    "revenue": 160.0,
+    "cost": -617.0,
+    "profit": -457.0,
+    "transported": 30.0,
+    "distance": 325.0
+   },
+   "15": {
+    "revenue": 267.0,
+    "cost": -603.0,
+    "profit": -337.0,
+    "transported": 50.0,
+    "distance": 318.0
+   },
+   "16": {
+    "revenue": 213.0,
+    "cost": -618.0,
+    "profit": -405.0,
+    "transported": 40.0,
+    "distance": 326.0
+   },
+   "17": {
+    "revenue": 213.0,
+    "cost": -609.0,
+    "profit": -396.0,
+    "transported": 40.0,
+    "distance": 321.0
+   },
+   "18": {
+    "revenue": 160.0,
+    "cost": -620.0,
+    "profit": -460.0,
+    "transported": 30.0,
+    "distance": 327.0
+   },
+   "19": {
+    "revenue": 213.0,
+    "cost": -613.0,
+    "profit": -399.0,
+    "transported": 40.0,
+    "distance": 323.0
+   },
+   "20": {
+    "revenue": 267.0,
+    "cost": -609.0,
+    "profit": -342.0,
+    "transported": 50.0,
+    "distance": 321.0
+   },
+   "21": {
+    "revenue": 213.0,
+    "cost": -613.0,
+    "profit": -399.0,
+    "transported": 40.0,
+    "distance": 323.0
+   },
+   "22": {
+    "revenue": 213.0,
+    "cost": -613.0,
+    "profit": -399.0,
+    "transported": 40.0,
+    "distance": 323.0
+   },
+   "23": {
+    "revenue": 160.0,
+    "cost": -613.0,
+    "profit": -453.0,
+    "transported": 30.0,
+    "distance": 323.0
+   },
+   "24": {
+    "revenue": 213.0,
+    "cost": -611.0,
+    "profit": -397.0,
+    "transported": 40.0,
+    "distance": 322.0
+   },
+   "25": {
+    "revenue": 267.0,
+    "cost": -613.0,
+    "profit": -346.0,
+    "transported": 50.0,
+    "distance": 323.0
+   },
+   "26": {
+    "revenue": 213.0,
+    "cost": -620.0,
+    "profit": -407.0,
+    "transported": 40.0,
+    "distance": 327.0
+   },
+   "27": {
+    "revenue": 213.0,
+    "cost": -609.0,
+    "profit": -396.0,
+    "transported": 40.0,
+    "distance": 321.0
+   },
+   "28": {
+    "revenue": 160.0,
+    "cost": -617.0,
+    "profit": -457.0,
+    "transported": 30.0,
+    "distance": 325.0
+   },
+   "29": {
+    "revenue": 267.0,
+    "cost": -609.0,
+    "profit": -342.0,
+    "transported": 50.0,
+    "distance": 321.0
+   },
+   "30": {
+    "revenue": 213.0,
+    "cost": -622.0,
+    "profit": -409.0,
+    "transported": 40.0,
+    "distance": 328.0
+   },
+   "31": {
+    "revenue": 213.0,
+    "cost": -617.0,
+    "profit": -403.0,
+    "transported": 40.0,
+    "distance": 325.0
+   },
+   "32": {
+    "revenue": 160.0,
+    "cost": -632.0,
+    "profit": -472.0,
+    "transported": 30.0,
+    "distance": 333.0
+   },
+   "33": {
+    "revenue": 267.0,
+    "cost": -598.0,
+    "profit": -331.0,
+    "transported": 50.0,
+    "distance": 315.0
+   },
+   "34": {
+    "revenue": 213.0,
+    "cost": -613.0,
+    "profit": -399.0,
+    "transported": 40.0,
+    "distance": 323.0
+   },
+   "35": {
+    "revenue": 213.0,
+    "cost": -615.0,
+    "profit": -401.0,
+    "transported": 40.0,
+    "distance": 324.0
+   },
+   "36": {
+    "revenue": 213.0,
+    "cost": -611.0,
+    "profit": -397.0,
+    "transported": 40.0,
+    "distance": 322.0
+   }
+  }
+ },
+ "player": {
+  "13": {
+   "income": 486.0,
+   "vehicle_maint": -1232.0,
+   "maintenance": -1741.0
+  },
+  "14": {
+   "income": 433.0,
+   "vehicle_maint": -1222.0,
+   "maintenance": -1741.0
+  },
+  "15": {
+   "income": 540.0,
+   "vehicle_maint": -1226.0,
+   "maintenance": -1741.0
+  },
+  "16": {
+   "income": 486.0,
+   "vehicle_maint": -1236.0,
+   "maintenance": -1741.0
+  },
+  "17": {
+   "income": 486.0,
+   "vehicle_maint": -1220.0,
+   "maintenance": -1741.0
+  },
+  "18": {
+   "income": 433.0,
+   "vehicle_maint": -1232.0,
+   "maintenance": -1741.0
+  },
+  "19": {
+   "income": 486.0,
+   "vehicle_maint": -1234.0,
+   "maintenance": -1741.0
+  },
+  "20": {
+   "income": 540.0,
+   "vehicle_maint": -1232.0,
+   "maintenance": -1741.0
+  },
+  "21": {
+   "income": 486.0,
+   "vehicle_maint": -1226.0,
+   "maintenance": -1741.0
+  },
+  "22": {
+   "income": 486.0,
+   "vehicle_maint": -1234.0,
+   "maintenance": -1741.0
+  },
+  "23": {
+   "income": 433.0,
+   "vehicle_maint": -1224.0,
+   "maintenance": -1741.0
+  },
+  "24": {
+   "income": 486.0,
+   "vehicle_maint": -1224.0,
+   "maintenance": -1741.0
+  },
+  "25": {
+   "income": 540.0,
+   "vehicle_maint": -1230.0,
+   "maintenance": -1741.0
+  },
+  "26": {
+   "income": 486.0,
+   "vehicle_maint": -1238.0,
+   "maintenance": -1741.0
+  },
+  "27": {
+   "income": 486.0,
+   "vehicle_maint": -1226.0,
+   "maintenance": -1741.0
+  },
+  "28": {
+   "income": 433.0,
+   "vehicle_maint": -1240.0,
+   "maintenance": -1741.0
+  },
+  "29": {
+   "income": 540.0,
+   "vehicle_maint": -1224.0,
+   "maintenance": -1741.0
+  },
+  "30": {
+   "income": 486.0,
+   "vehicle_maint": -1244.0,
+   "maintenance": -1741.0
+  },
+  "31": {
+   "income": 486.0,
+   "vehicle_maint": -1234.0,
+   "maintenance": -1741.0
+  },
+  "32": {
+   "income": 433.0,
+   "vehicle_maint": -1253.0,
+   "maintenance": -1741.0
+  },
+  "33": {
+   "income": 540.0,
+   "vehicle_maint": -1209.0,
+   "maintenance": -1741.0
+  },
+  "34": {
+   "income": 486.0,
+   "vehicle_maint": -1224.0,
+   "maintenance": -1741.0
+  },
+  "35": {
+   "income": 486.0,
+   "vehicle_maint": -1222.0,
+   "maintenance": -1741.0
+  },
+  "36": {
+   "income": 486.0,
+   "vehicle_maint": -1220.0,
+   "maintenance": -1741.0
+  }
+ },
+ "halts": "land stop 1 駅:105,150;104,150;106,150;|land stop 2 駅:135,150;134,150;136,150;|land stop 3 駅:105,136;104,136;106,136;|land stop 4 駅:135,136;134,136;136,136;|",
+ "load": {
+  "(1) ディーゼル機関車": 19.523809523809526,
+  "(2) ディーゼル機関車": 17.18095238095238
+ }
+}
