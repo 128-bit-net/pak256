@@ -1,0 +1,238 @@
+"""Blender で描く絵の道具（tools/blender/）と、Blender で描く街の建物の検査。Blender は使わない（Pillow・numpy・PyYAML が要る）。
+
+見ること: 縮め方（縁・透明・特別な色・会社の色のマスク）、Blender を起動するコマンド、モデルの決まり（.py を読むだけ。bpy は読み込まない）、
+モデル・描くスクリプト・draw_buildings.py の表・redraw_check の一覧が食い違わないこと、コミットしてある絵の形。
+Blender で描いて同じ絵になるかは `tools/redraw_check.py --blender`（手元で流す。docs/blender-art.md）。
+"""
+import ast
+import os
+import sys
+import unittest
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "blender"))
+import playercolor  # noqa: E402
+import post  # noqa: E402
+import redraw_check  # noqa: E402
+import render  # noqa: E402
+from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
+
+BUILDING_DIR = os.path.join(ROOT, "objects", "city", "town_buildings")
+MODEL_DIR = os.path.join(BUILDING_DIR, "blender")
+CLEAR = (231, 255, 255)
+
+
+def solid(cell, ss, rgba):
+    return Image.new("RGBA", (cell * ss, cell * ss), rgba)
+
+
+class DownsampleTest(unittest.TestCase):
+    def test_transparent_becomes_clear_color(self):
+        img, opaque = post.downsample(solid(8, 3, (0, 0, 0, 0)), 8)
+        self.assertEqual(set(img.getdata()), {CLEAR})
+        self.assertFalse(opaque.any())
+
+    def test_opaque_keeps_color(self):
+        img, opaque = post.downsample(solid(8, 3, (100, 150, 200, 255)), 8)
+        self.assertEqual(set(img.getdata()), {(100, 150, 200)})
+        self.assertTrue(opaque.all())
+
+    def test_edge_is_not_darkened_by_transparent_pixels(self):
+        # 左半分だけ不透明な明るい色。縁の画素（α 2/3）の色は、透明の黒に引かれて暗くならない
+        a = np.zeros((9, 9, 4), np.uint8)
+        a[:, :5] = (200, 200, 200, 255)
+        img, opaque = post.downsample(Image.fromarray(a, "RGBA"), 3)
+        self.assertEqual(img.getpixel((1, 0)), (200, 200, 200))
+        self.assertTrue(opaque[0, 1])
+
+    def test_alpha_is_cut_at_half(self):
+        a = np.zeros((9, 9, 4), np.uint8)
+        a[:, :, 3] = 255
+        a[:, :, :3] = 90
+        a[0:2, 0:3] = (0, 0, 0, 0)  # 左上の升の 6/9 が透明 → 不透明は 3/9 で透明
+        a[3:5, 0:3] = (0, 0, 0, 0)  # 左中の升の 6/9 が透明
+        a[6:7, 0:3] = (0, 0, 0, 0)  # 左下の升の 3/9 が透明 → 不透明は 6/9 で不透明
+        img, opaque = post.downsample(Image.fromarray(a, "RGBA"), 3)
+        self.assertEqual(opaque[:, 0].tolist(), [False, False, True])
+        self.assertEqual(img.getpixel((0, 0)), CLEAR)
+
+    def test_size_must_be_a_multiple(self):
+        with self.assertRaises(ValueError):
+            post.downsample(solid(8, 3, (1, 2, 3, 255)), 5)
+
+
+class SpecialColorTest(unittest.TestCase):
+    def test_every_special_color_is_moved(self):
+        for c in sorted(SPECIAL):
+            rgb = np.array([[[c >> 16, c >> 8 & 255, c & 255]]], np.uint8)
+            out = post.avoid_special(rgb)
+            key = int(out[0, 0, 0]) << 16 | int(out[0, 0, 1]) << 8 | int(out[0, 0, 2])
+            self.assertNotIn(key, SPECIAL, hex(c))
+            self.assertEqual(out[0, 0, :2].tolist(), rgb[0, 0, :2].tolist())  # 青だけがずれる
+
+    def test_other_colors_are_kept(self):
+        rgb = np.array([[[10, 20, 30], [250, 250, 250]]], np.uint8)
+        self.assertEqual(post.avoid_special(rgb).tolist(), rgb.tolist())
+
+    def test_downsampled_special_color_is_avoided(self):
+        c = 0x6084A7
+        img, _ = post.downsample(solid(4, 3, (c >> 16, c >> 8 & 255, c & 255, 255)), 4)
+        self.assertNotIn(img.getpixel((0, 0)), [(c >> 16, c >> 8 & 255, c & 255)])
+
+    def test_clear_color_is_the_transparent_color(self):
+        self.assertEqual(post.CLEAR, (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255))
+
+
+class MaskTest(unittest.TestCase):
+    def mask_file(self, tmp, value, size=12):
+        m = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        px = m.load()
+        for y in range(size):
+            for x in range(size // 2):
+                px[x, y] = (value, value, value, 255)
+        path = os.path.join(tmp, "m.png")
+        m.save(path)
+        return path
+
+    def test_masked_pixels_become_player_color_step(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Image.new("RGB", (4, 4), (120, 120, 120))
+            post.apply_mask(img, self.mask_file(tmp, 5 + 1, 12), 3)  # 値 = 段 + 1
+            self.assertEqual(img.getpixel((0, 0)), playercolor.PC1[5])
+            self.assertEqual(img.getpixel((1, 3)), playercolor.PC1[5])
+            self.assertEqual(img.getpixel((3, 0)), (120, 120, 120))
+
+    def test_clear_pixels_are_not_painted(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Image.new("RGB", (4, 4), CLEAR)
+            post.apply_mask(img, self.mask_file(tmp, 1, 12), 3)
+            self.assertEqual(set(img.getdata()), {CLEAR})
+
+    def test_no_mask_file_changes_nothing(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = os.path.join(tmp, "v_raw.png")
+            solid(4, 3, (9, 8, 7, 255)).save(raw)
+            self.assertEqual(set(post.cell(raw, 4, os.path.join(tmp, "none.png")).getdata()), {(9, 8, 7)})
+
+    def test_sheet_puts_cells_side_by_side(self):
+        a, b = Image.new("RGB", (4, 4), (1, 2, 3)), Image.new("RGB", (4, 4), (4, 5, 6))
+        sheet = post.sheet([a, b])
+        self.assertEqual((sheet.size, sheet.getpixel((0, 0)), sheet.getpixel((4, 0))), ((8, 4), (1, 2, 3), (4, 5, 6)))
+
+
+class CommandTest(unittest.TestCase):
+    def test_paths_are_absolute_and_run_py_is_used(self):
+        cmd = render.command("blender", os.path.join("a", "m.py"), "out", ("summer",))
+        self.assertEqual(cmd[0], "blender")
+        self.assertIn("-b", cmd)
+        self.assertEqual(cmd[cmd.index("--python") + 1], render.RUN_PY)
+        tail = cmd[cmd.index("--") + 1:]
+        self.assertTrue(all(os.path.isabs(p) for p in tail[:2]), tail)
+        self.assertEqual(tail[2:], ["summer"])
+
+    def test_failure_exit_code_is_requested(self):
+        self.assertIn("--python-exit-code", render.command("blender", "m.py", "o"))
+
+
+def read_tree(name):
+    with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
+        return ast.parse(f.read())
+
+
+def assigned(tree, name):
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    return None
+
+
+class ModelContractTest(unittest.TestCase):
+    """tools/blender/run.py が読むモデルの決まり（docs/blender-art.md）。bpy は読み込まず、構文だけ見る。"""
+
+    MODELS = ("house_small.py", "office.py")
+
+    def test_models_declare_variants_and_build(self):
+        for name in self.MODELS:
+            tree = read_tree(name)
+            self.assertEqual(assigned(tree, "VARIANTS"), ("summer", "winter"), name)
+            self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], name)
+            for k in ("CELL", "ORIGIN_Y"):
+                self.assertIn(assigned(tree, k), (None, 256, 192), f"{name} の {k}")  # 建物は 256 のセル・原点 (128,192)
+
+    def test_models_do_not_read_the_environment(self):
+        # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
+        for name in self.MODELS + ("parts.py",):
+            with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertNotIn("os.environ", text, name)
+            self.assertNotIn("TEXMODE", text, name)
+
+    def test_tool_files_parse_and_are_licensed(self):
+        for name in ("common.py", "run.py", "post.py", "render.py"):
+            with open(os.path.join(HERE, "blender", name), encoding="utf-8") as f:
+                text = f.read()
+            ast.parse(text)
+            self.assertIn("MIT License", text.split('"""')[1], name)
+
+    def test_run_py_requires_an_absolute_output_folder(self):
+        with open(os.path.join(HERE, "blender", "run.py"), encoding="utf-8") as f:
+            self.assertIn("os.path.isabs(outdir)", f.read())
+
+
+class BuildingTest(unittest.TestCase):
+    def draw_module(self):
+        sys.path.insert(0, BUILDING_DIR)
+        try:
+            import draw_buildings
+        finally:
+            sys.path.remove(BUILDING_DIR)
+        return draw_buildings
+
+    def blender_script(self):
+        sys.path.insert(0, MODEL_DIR)
+        try:
+            with open(os.path.join(MODEL_DIR, "render_buildings.py"), encoding="utf-8") as f:
+                return assigned(ast.parse(f.read()), "KEYS")
+        finally:
+            sys.path.remove(MODEL_DIR)
+
+    def test_blender_buildings_match_the_pillow_table(self):
+        # draw_buildings.py が絵を描かない物（draw が None）と、Blender で描く物が同じ
+        buildings = self.draw_module().BUILDINGS
+        by_blender = sorted(k for k, b in buildings.items() if b["draw"] is None)
+        self.assertEqual(by_blender, sorted(self.blender_script()))
+        for key in by_blender:
+            self.assertTrue(os.path.isfile(os.path.join(MODEL_DIR, f"{key}.py")), key)
+
+    def test_redraw_check_lists_the_blender_files(self):
+        self.assertEqual(redraw_check.BLENDER_SCRIPTS, ("objects/city/town_buildings/blender/render_buildings.py",))
+        for key in self.blender_script():
+            self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
+
+    def test_committed_sheets_are_summer_and_winter_cells(self):
+        for key in self.blender_script():
+            im = Image.open(os.path.join(BUILDING_DIR, f"{key}.png"))
+            self.assertEqual((im.mode, im.size), ("RGB", (512, 256)), key)
+            summer, winter = im.crop((0, 0, 256, 256)), im.crop((256, 0, 512, 256))
+            self.assertNotEqual(summer.tobytes(), winter.tobytes(), key)
+            # 足元の菱形（セルの下半分の中ほど）が絵で埋まっている = 原点が (128, 192)
+            self.assertNotEqual(summer.getpixel((128, 190)), CLEAR, key)
+            data = np.asarray(summer).reshape(-1, 3)
+            key_ = (data[:, 0].astype(np.int64) << 16) | (data[:, 1].astype(np.int64) << 8) | data[:, 2].astype(np.int64)
+            hit = np.isin(key_, [c for c in SPECIAL if c != TRANSPARENT])
+            self.assertFalse(hit.any(), f"{key}: 特別な色に当たる画素がある")
+
+
+if __name__ == "__main__":
+    unittest.main()

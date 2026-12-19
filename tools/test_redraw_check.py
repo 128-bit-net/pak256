@@ -496,5 +496,69 @@ class InfraTest(TempRepo):
             self.assertIsNone(R.parse_infra_args(bad), bad)
 
 
+class BlenderTest(TempRepo):
+    """--blender: Blender の代わりの関数で確かめる（Blender は使わない）。"""
+
+    def run_blender(self, write=None, code=0, scripts=(SCRIPT,), **kw):
+        self.drawn = []
+
+        def render(root, script):
+            self.drawn.append(script)
+            for rel, text in (write or {}).items():
+                self.put(rel, text)
+            return code
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result = R.check_blender(self.root, scripts, render=render, **kw)
+        return result, out.getvalue()
+
+    def test_same_output_passes(self):
+        code, _ = self.run_blender()
+        self.assertEqual((code, self.drawn), (0, [SCRIPT]))
+
+    def test_scripts_run_one_at_a_time_in_order(self):
+        self.run_blender(scripts=(SCRIPT, SECOND))
+        self.assertEqual(self.drawn, [SCRIPT, SECOND])
+
+    def test_difference_is_listed(self):
+        code, out = self.run_blender(write={"objects/a/a.yaml": "new\n"})
+        self.assertEqual(code, 1)
+        self.assertIn("変わった: objects/a/a.yaml", out)
+
+    def test_failure_fails_and_is_named(self):
+        code, out = self.run_blender(code=3)
+        self.assertEqual(code, 1)
+        self.assertIn(SCRIPT, out.split("失敗したスクリプトがある")[-1])
+
+    def test_dirty_before_stops_without_running(self):
+        self.put("objects/a/a.yaml", "dirty\n")
+        code, _ = self.run_blender()
+        self.assertEqual((code, self.drawn), (2, []))
+
+    def test_listed_but_missing_stops(self):
+        code, out = self.run_blender(scripts=("objects/none.py",))
+        self.assertEqual((code, self.drawn), (2, []))
+        self.assertIn("objects/none.py", out)
+
+    def test_blender_script_is_not_run_by_default(self):
+        # 引数なしの流し直し（CI）は Blender を使わないので、BLENDER_SCRIPTS は一覧に入れて流さない
+        self.assertFalse(set(R.BLENDER_SCRIPTS) & set(R.SCRIPTS))
+        self.assertEqual(R.unlisted(R.ROOT), ([], []))
+        for p in R.BLENDER_SCRIPTS:
+            self.assertTrue(os.path.isfile(os.path.join(R.ROOT, p)), p)
+
+    def test_main_dispatches_blender(self):
+        with mock.patch.object(R, "check_blender", return_value=5) as blender:
+            self.assertEqual(R.main(["--blender", "--content"]), 5)
+        self.assertTrue(blender.call_args.kwargs["content_only"])
+
+    def test_main_rejects_blender_with_infra_or_jobs(self):
+        with mock.patch.object(R, "check_blender") as blender, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.main(["--blender", "--infra"]), 2)
+            self.assertEqual(R.main(["--blender", "--jobs", "2"]), 2)
+        blender.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
