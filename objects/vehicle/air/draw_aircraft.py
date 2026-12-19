@@ -1,5 +1,5 @@
 """旅客機の絵と表を書き出す（docs/airport.md・#155）。MIT License。
-絵は仮（多角形を組んだ 3 発の単葉機と、双発の広胴機）で、見た目は後から描き直す。他の pak の絵は使わない。
+絵は仮（多角形を組んだ 3 発の単葉機と、4 発のジェット機と、双発の広胴機）で、見た目は後から描き直す。他の pak の絵は使わない。
 
 - 大きさは実物比例（docs/standards.md の 4 章「船・飛行機」。車両の「手本の 2 倍」は当てはめない）。手本の実物は Junkers Ju 52
   （長さ 18.9m・翼の幅 29.25m・高さ 4.5m）。`length` は実物の長さ ÷ 1.65（`vehicles.length_units`）で、胴は `length` × 1.65m に描く。
@@ -13,8 +13,8 @@
     python -X utf8 objects/vehicle/air/draw_aircraft.py
 試験の印を重ねた絵（git に入れない。`--only <名前>` で 1 台だけ）:
     python -X utf8 objects/vehicle/air/draw_aircraft.py --marker --out build/air_marker
-見本の機（中型ジェット機 JET。#678）は本番の書き出しに入れず、名前と --out を挙げたときだけ書く:
-    python -X utf8 objects/vehicle/air/draw_aircraft.py --only pak256_airliner_jet --out work/s678/jet
+中型ジェット機（JET。#678）だけを試しに書き出す:
+    python -X utf8 objects/vehicle/air/draw_aircraft.py --only pak256_airliner_jet --out build/air_jet
 """
 import argparse
 import os
@@ -489,19 +489,13 @@ def draw_sheet(spec=SPEC, marker=False):
 
 
 PRODUCTION = (SPEC, LARGE, JET)
-TRIAL = ()
 
 
 def main():
     ap = argparse.ArgumentParser()
     vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
-    # 見本の機（TRIAL）は本番の書き出しに入れない。--only で名前を挙げ、--out を付けたときだけ書く
-    specs = vehicle_art.select(PRODUCTION + TRIAL, args.only)
-    if not args.only:
-        specs = [s for s in specs if s in PRODUCTION]
-    if not args.out and any(s in TRIAL for s in specs):
-        sys.exit("見本の機は --out を付けて書く（本番のフォルダには書かない）")
+    specs = vehicle_art.select(PRODUCTION, args.only)
     for spec in specs:
         out = args.out or os.path.join(HERE, spec["dir"])
         os.makedirs(out, exist_ok=True)

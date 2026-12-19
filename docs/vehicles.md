@@ -25,7 +25,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 値の手本
 
-値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は無い。登場年は pak256 の開始年の 1930 で、引退年は書かない（船の旅客船だけ、#667 で後継を足したので `ferry`・`large_ferry` に書いた。下の「船」）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
+値（`payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`・`fixed_cost`）は、[balance.md](balance.md) の 1.1 で選んだ pak128 の車両の dat の値（機能上の数値）と同じ（[#347](https://github.com/128-bit-net/pak256/issues/347)）。dat の文・コメント・絵・作者名・連結の指定・音・煙は写していない（名前と機能上の数値だけなので、元の作者の記載は要らないと判断した。[goods.md](goods.md) と同じ。法律の専門家には確かめていない）。**大きさ・`length` の手本は別**で、[standards.md](standards.md) の 4 章のまま。手本の値から変えた値は、中型ジェット旅客機の速さ（972 → 880km/h。下の表）だけ。登場年は pak256 の開始年の 1930 で、引退年は書かない（後継を足した船の旅客船 `ferry`・`large_ferry`〔#667。下の「船」〕、バス・郵便トラック〔#676・#677〕、旅客機 `airliner`〔1965 年。#678。[airport.md](airport.md)〕だけ書いた）。段は balance.md 1.1 の探す順の番号。前後の比べは [記録](records/2026-12-03_vehicle-values.md)。
 
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
