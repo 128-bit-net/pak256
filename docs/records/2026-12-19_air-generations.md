@@ -1,4 +1,4 @@
-# 飛行機に世代を足す（#732 ⑤-5b）: 第 1・2 弾
+# 飛行機に世代を足す（#732 ⑤-5b）: 第 1〜3 弾
 
 2026-12-19。親 [#705](https://github.com/128-bit-net/pak256/issues/705)、前の記録は [air-runningcost](2026-12-19_air-runningcost.md)・[air-kappa](2026-12-19_air-kappa.md)。方針と窓の表は共有ノートの提案（`air_gen_proposal.md`）と、このフォルダの `chain.py`・`chain_out.txt`。
 
