@@ -140,6 +140,7 @@ VEHICLES = [
         "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930, "retire_year": 1966,
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（bus/blender/render_bus.py。#682）。ここでは表だけ書く（--marker の試験の絵は Pillow で描く）
     },
     {
         # 路線バスの世代 2（#676）。1958 年ごろの形: 平らな前面・大きな窓・丸い屋根の縁・赤とクリームの 2 色（draw_city_bus）
@@ -490,7 +491,9 @@ def yaml_lines(spec, name=None):
     length = body_box(spec)
     stem = spec["stem"]
     lines = [
-        f"# {spec['title']}（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。",
+        (f"# {spec['title']}。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（{spec['dir']}/blender/render_{spec['stem']}.py。docs/blender-art.md）。"
+         if spec.get("blender") else
+         f"# {spec['title']}（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。"),
         f"# 実物 {spec['real_length_m']:g}m。画面の大きさは pak128 の手本の 2 倍で、length {length}（docs/standards.md の 4 章）。",
     ]
     if spec.get("note"):
@@ -531,10 +534,11 @@ def draw_sheet(spec, marker=False, emulate_right=False):
 
 def write_vehicle(spec, out, marker=False, emulate_right=False):
     os.makedirs(out, exist_ok=True)
-    draw_sheet(spec, marker, emulate_right).save(os.path.join(out, spec["stem"] + ".png"))
+    if not spec.get("blender") or marker or emulate_right:
+        draw_sheet(spec, marker, emulate_right).save(os.path.join(out, spec["stem"] + ".png"))
+        print("wrote", os.path.join(out, spec["stem"] + ".png"))
     with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(yaml_lines(spec, spec["name"] + ("_right_test" if emulate_right else "")))
-    print("wrote", os.path.join(out, spec["stem"] + ".png"))
 
 
 def main():

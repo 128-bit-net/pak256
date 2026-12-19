@@ -84,8 +84,8 @@ def run_blender(cmd, log):
         sys.exit(f"[blender] 失敗（終了コード {r.returncode}。ログ {log}）")
 
 
-def cells(model_path, workdir, variants=(), blender=None, cell=256):
-    """モデルを描かせて、変種ごとのセルの絵 {変種: RGB の PIL 画像} を返す。途中の絵とログは workdir（絶対パス）に残す。"""
+def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False):
+    """モデルを描かせて、変種ごとのセルの絵 {変種: PIL 画像} を返す（建物は RGB、車両は rgba=True の RGBA。post.downsample）。途中の絵とログは workdir（絶対パス）に残す。"""
     workdir = os.path.abspath(workdir)
     os.makedirs(workdir, exist_ok=True)
     cmd = command(find_blender(blender), model_path, workdir, variants)
@@ -96,5 +96,5 @@ def cells(model_path, workdir, variants=(), blender=None, cell=256):
         raw = os.path.join(workdir, f"{v}_raw.png")
         if not os.path.isfile(raw):
             sys.exit(f"[blender] 絵が無い: {raw}（ログ {os.path.join(workdir, 'blender.log')}）")
-        out[v] = post.cell(raw, cell, os.path.join(workdir, f"{v}_mask.png"))
+        out[v] = post.cell(raw, cell, os.path.join(workdir, f"{v}_mask.png"), rgba)
     return out
