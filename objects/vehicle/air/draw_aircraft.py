@@ -49,7 +49,7 @@ WHEEL = (38, 38, 42)
 SPEC = dict(
     name="pak256_airliner", dir="airliner", stem="airliner", engine_type="diesel", sound="pak256_airplane.wav",
     payload=18, speed=211, power=1599, weight=7, gear=50, cost=2110146, runningcost=55, intro_year=1930,
-    retire_year=1957,  # 後継（pak256_airliner_prop）の登場年 1947 + 10 年（docs/vehicle-eras.md の 2.3。#697。#678 では 1965 年だった）
+    retire_year=1936,  # L*（90 升）が 100% を超え始める年（1936 年 3 月。後継は 1935 年の DC-3。docs/vehicle-eras.md の 3.5。#732。#697 では 1957 年、#678 では 1965 年だった）
     real_length_m=18.9, real_span_m=29.25,  # Junkers Ju 52 の実物の長さと翼の幅
 )
 
@@ -212,6 +212,7 @@ LARGE = dict(
     name="pak256_airliner_large", dir="airliner_large", stem="airliner_large", cell=1024,
     engine_type="diesel", sound="pak256_airplane.wav",
     payload=450, speed=905, power=30200, weight=161, gear=80, cost=170830700, runningcost=1440, intro_year=1998,
+    retire_year=2021,  # L*（90 升）が 100% を超え始める年（2020 年 8 月。後継は 2018 年の A350-900。docs/vehicle-eras.md の 3.5。#732）
     real_length_m=73.9, real_span_m=64.8, real_height_m=18.5,
 )
 NACELLE = (150, 156, 166)
@@ -305,6 +306,7 @@ JET = dict(
     name="pak256_airliner_jet", dir="airliner_jet", stem="airliner_jet", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     payload=179, speed=880, power=10500, weight=56, gear=70, cost=122154700, runningcost=1250, intro_year=1958,
+    retire_year=1967,  # L*（90 升）が 100% を超え始める年（1966 年 9 月。後継は 1966 年の 727-100。docs/vehicle-eras.md の 3.5。#732）
     real_length_m=44.07, real_span_m=39.9, real_height_m=12.93,
 )
 JET_SKIN = (204, 209, 216)  # 銀の胴
@@ -479,7 +481,7 @@ PROP = dict(
     name="pak256_airliner_prop", dir="airliner_prop", stem="airliner_prop", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     payload=102, speed=507, power=6800, weight=25, gear=65, cost=18562300, runningcost=560, intro_year=1947,
-    retire_year=1965,  # 後継（pak256_airliner_jet）の登場年 1958 + 7 年（docs/vehicle-eras.md の 2.3。#697）
+    retire_year=1953,  # L*（90 升）が 100% を超え始める年（1953 年 3 月。後継は 1952 年の Comet・1958 年の jet。docs/vehicle-eras.md の 3.5。#732。#697 では 1965 年だった）
     real_length_m=32.18, real_span_m=35.81, real_height_m=8.66,
 )
 PROP_SKIN = (206, 210, 216)  # 銀の胴
@@ -983,7 +985,31 @@ DC10 = dict(
              fin_sweep=3.8, stripe=(100, 70, 40), taper=0.78, tail_up=1.8),
 )
 
-PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, COMET, B727, DC10, MD90)
+DC3 = dict(
+    name="pak256_airliner_dc3", dir="airliner_dc3", stem="airliner_dc3", cell=512,
+    engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_comment="# プロペラの旅客機の世代（DC-3 級・胴の真ん中が基準点。#732）。値は pak128 の Douglas DC-3 の機能上の数値。登場年を 1935 年に、runningcost だけ 143 → 122 に（登場年の L*（90 升）80%。docs/airport.md）。",
+    payload=32, speed=274, power=1790, weight=9, gear=55, cost=3359493, runningcost=122, intro_year=1935,
+    retire_year=1942,  # 登場年の L*（90 升）80% から、100% を超え始める年（docs/airport.md。#732）
+    real_length_m=19.66, real_span_m=28.96, real_height_m=5.16,
+    gen=dict(r=1.15, z0=1.1, tail=(150, 30, 80), wing_le0=6.4, sweep=0.04, root_chord=4.6, tip_chord=2.0, dihedral=0.06,
+             engines=[dict(kind="prop", s=3.9, rad=0.6, prop_r=1.65, fwd=2.6)], gear_s=3.9, main_gear=1.2,
+             stab=dict(a=0.82, half=3.5, rc=2.6, tc=1.3, sweep=0.15), fin_a=0.8, fin_chord=3.0, fin_sweep=1.2, taper=0.6, tail_up=0.8),
+)
+CONSTELLATION = dict(
+    name="pak256_airliner_constellation", dir="airliner_constellation", stem="airliner_constellation", cell=512,
+    engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_comment="# プロペラの旅客機の世代（Constellation 級・胴の真ん中が基準点。#732）。値は pak128 の Lockheed Constellation の機能上の数値。登場年を 1942 年に、runningcost だけ 547 → 454 に（登場年の L*（90 升）80%。docs/airport.md）。",
+    payload=62, speed=547, power=9700, weight=36, gear=60, cost=27784230, runningcost=454, intro_year=1942,
+    retire_year=1948,  # 登場年の L*（90 升）80% から、100% を超え始める年（docs/airport.md。#732）
+    real_length_m=29.03, real_span_m=37.49, real_height_m=7.19,
+    gen=dict(r=1.65, z0=1.4, tail=(206, 170, 56), wing_le0=10.0, sweep=0.1, root_chord=5.4, tip_chord=2.2, dihedral=0.08,
+             engines=[dict(kind="prop", s=4.8, rad=0.7, prop_r=1.8, fwd=3.0), dict(kind="prop", s=9.2, rad=0.7, prop_r=1.8, fwd=3.0)],
+             gear_s=4.8, main_gear=1.8, stab=dict(a=0.86, half=5.4, rc=3.4, tc=1.5, sweep=0.2), fin_a=0.84, fin_chord=3.2,
+             end_fins=3.0, taper=0.7, tail_up=1.0, stripe=(150, 40, 40)),
+)
+
+PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, DC3, CONSTELLATION, COMET, B727, DC10, MD90)
 
 
 def main():

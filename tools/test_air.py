@@ -269,7 +269,7 @@ class JetAirlinerTest(unittest.TestCase):
         self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
         self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (44.07, 39.9, 27))
         self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
-        self.assertNotIn("retire_year", self.table)
+        self.assertEqual(self.table["retire_year"], 1967)  # #732（後継は 1966 年の 727-100）
 
     def test_values_are_the_reference_except_speed(self):
         """値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h（今の大型旅客機 905km/h より遅く。判断 516）。`runningcost` も 1945 → 1250（#731）。"""
@@ -349,7 +349,7 @@ class PropAirlinerTest(unittest.TestCase):
         self.assertTrue(all(v.endswith(",-128,-128") for v in self.table["emptyimage"].values()))
         self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (32.18, 35.81, 20))
         self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
-        self.assertEqual(self.table["retire_year"], 1965)
+        self.assertEqual(self.table["retire_year"], 1953)  # #732（#697 では 1965）
 
     def test_values_are_the_reference(self):
         """値は pak128 の Douglas DC-6 の機能上の数値のまま（速さも変えない）。`runningcost` だけ 700 → 560（#731）。小型（211）と中型ジェット（880）の間。"""
@@ -414,12 +414,14 @@ class PropAirlinerTest(unittest.TestCase):
 
 
 class AddedAirlinerTest(unittest.TestCase):
-    """世代を足した機（#732）: A300・A350・MD-90・Comet・727・DC-10。表・絵・docs の表・大きさの一致を、機ごとに調べる。
+    """世代を足した機（#732）: A300・A350・MD-90・Comet・727・DC-10・DC-3・Constellation。表・絵・docs の表・大きさの一致を、機ごとに調べる。
     値は pak128 の同じ機の機能上の数値（runningcost は登場年の L*（90 升）80% に下げた物がある。docs/airport.md）。"""
 
     PLANES = {
         "pak256_airliner_a300": dict(payload=266, speed=913, power=13500, gear=75, weight=90, cost=115664600, runningcost=1060, intro_year=1975, retire_year=2004),
         "pak256_airliner_a350": dict(payload=420, speed=903, power=24650, gear=80, weight=118, cost=126493200, runningcost=1060, intro_year=2018),
+        "pak256_airliner_dc3": dict(payload=32, speed=274, power=1790, gear=55, weight=9, cost=3359493, runningcost=122, intro_year=1935, retire_year=1942),
+        "pak256_airliner_constellation": dict(payload=62, speed=547, power=9700, gear=60, weight=36, cost=27784230, runningcost=454, intro_year=1942, retire_year=1948),
         "pak256_airliner_comet": dict(payload=56, speed=810, power=7200, gear=70, weight=34, cost=63855460, runningcost=421, intro_year=1952, retire_year=1960),
         "pak256_airliner_727": dict(payload=149, speed=861, power=8000, gear=75, weight=44, cost=76034130, runningcost=833, intro_year=1966, retire_year=1971),
         "pak256_airliner_dc10": dict(payload=250, speed=908, power=20500, gear=80, weight=109, cost=146814200, runningcost=1168, intro_year=1971, retire_year=1976),
@@ -520,7 +522,7 @@ class StopLengthTest(unittest.TestCase):
     16 を超えると旅客を 1 人も積めない（中型プロペラ・中型ジェット・大型旅客機で、小型旅客機と同じ空港・同じ予定表では積まなかった）。"""
 
     def test_table_length_fits_one_tile(self):
-        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10"):
+        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10", "airliner_dc3", "airliner_constellation"):
             table = yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
             self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX, d)
 
@@ -537,7 +539,7 @@ class PassengerAirplaneEveryYearTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.planes = {d: yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
-                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10")}
+                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10", "airliner_dc3", "airliner_constellation")}
 
     def test_passenger_airplane_every_year(self):
         for year in range(1930, 2041):
@@ -545,19 +547,32 @@ class PassengerAirplaneEveryYearTest(unittest.TestCase):
                 [p["name"] for p in self.planes.values() if p["intro_year"] <= year < p.get("retire_year", 3000)],
                 f"{year} 年に買える旅客の飛行機が無い")
 
-    def test_at_most_two_generations_at_a_time(self):
-        """決まり 3: 同じ年に 1 つの役に 3 世代以上を重ねない（小型・プロペラ機・ジェット。大型機は別の段）。"""
-        line = [self.planes[d] for d in ("airliner", "airliner_prop", "airliner_jet")]
-        for year in range(1930, 2041):
-            self.assertLessEqual(len([p for p in line if p["intro_year"] <= year < p.get("retire_year", 3000)]), 2, year)
+    NARROW = ("airliner", "airliner_dc3", "airliner_constellation", "airliner_prop", "airliner_comet", "airliner_jet", "airliner_727", "airliner_md90")
+    WIDE = ("airliner_dc10", "airliner_a300", "airliner_large", "airliner_a350")
 
-    def test_each_generation_retires_after_its_successor(self):
-        """引退年は後継の登場年 + 5〜10 年: 小型 → プロペラ機 → ジェット（#697。小型は #678 では後継をジェットとして 1965 年だった）。"""
-        small, prop, jet = (self.planes[d] for d in ("airliner", "airliner_prop", "airliner_jet"))
-        self.assertTrue(5 <= small["retire_year"] - prop["intro_year"] <= 10)
-        self.assertTrue(5 <= prop["retire_year"] - jet["intro_year"] <= 10)
-        self.assertEqual((small["retire_year"], prop["retire_year"]), (1957, 1965))
-        self.assertNotIn("retire_year", jet)
+    def alive(self, name, year):
+        p = self.planes[name]
+        return p["intro_year"] <= year < p.get("retire_year", 3000)
+
+    def test_at_most_two_generations_at_a_time(self):
+        """決まり 3: 同じ年に 1 つの役に 3 世代以上を重ねない。狭胴機の線と広胴機の線を別の役として数える（docs/vehicle-eras.md の 2.3。#732）。"""
+        for year in range(1930, 2041):
+            for line in (self.NARROW, self.WIDE):
+                self.assertLessEqual(len([d for d in line if self.alive(d, year)]), 2, year)
+
+    def test_every_plane_is_in_a_line(self):
+        self.assertEqual(sorted(self.NARROW + self.WIDE), sorted(self.planes))
+
+    def test_retire_years(self):
+        """引退年は L*（90 升）が 100% を超え始める年（docs/airport.md。#732）。引退する機には、その年かその前に登場する後継がある。
+        引退年が無いのは最後の世代（A350）だけ。今の 4 機の引退年は小型 1936・プロペラ 1953・ジェット 1967・大型 2021。"""
+        want = dict(airliner=1936, airliner_dc3=1942, airliner_constellation=1948, airliner_prop=1953, airliner_comet=1960,
+                    airliner_jet=1967, airliner_727=1971, airliner_dc10=1976, airliner_a300=2004, airliner_md90=2021, airliner_large=2021)
+        for d, year in want.items():
+            self.assertEqual(self.planes[d]["retire_year"], year, d)
+        self.assertEqual([d for d, p in self.planes.items() if "retire_year" not in p], ["airliner_a350"])
+        for d, year in want.items():  # 引退する年にも買える飛行機がある（後継が先に登場している）
+            self.assertTrue([e for e in self.planes if e != d and self.alive(e, year)], f"{d} の引退年 {year} に他の機が無い")
 
 
 class OnewaySignTest(unittest.TestCase):

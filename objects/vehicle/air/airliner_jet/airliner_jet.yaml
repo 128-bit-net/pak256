@@ -13,6 +13,7 @@ power: 10500
 speed: 880
 gear: 70
 intro_year: 1958
+retire_year: 1967
 cost: 122154700
 runningcost: 1250
 weight: 56
