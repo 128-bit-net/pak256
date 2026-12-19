@@ -20,7 +20,7 @@
 - objects/ の .py は、全部が下の SCRIPTS（流す）か LIBRARIES（読み込まれるだけ）に載っていること。
   載っていないものがあれば、何も流さずに終了コード 2。
 
---blender は、上の代わりに Blender で描く物（BLENDER_SCRIPTS。tools/blender と objects/city/town_buildings/blender/）を 1 本ずつ流して、
+--blender は、上の代わりに Blender で描く物（BLENDER_SCRIPTS。tools/blender と objects/city/town_buildings/blender/・objects/vehicle/rail/diesel_loco/blender/）を 1 本ずつ流して、
 コミット済みの絵と差が無いかを確かめる（Blender が要る。CI では流さない。--content は使える）:
     python -X utf8 tools/redraw_check.py --blender
     python -X utf8 tools/redraw_check.py --blender --content
@@ -93,11 +93,13 @@ LIBRARIES = (
     "objects/city/town_buildings/blender/house_small.py",
     "objects/city/town_buildings/blender/office.py",
     "objects/city/town_buildings/blender/parts.py",
+    "objects/vehicle/rail/diesel_loco/blender/diesel_loco.py",
 )
 # Blender で描くスクリプト。CI は Blender を持たないので、引数なしの流し直し（上の SCRIPTS）には入れず、`--blender` のときだけ流す。
 # Blender の中で動くモデル・部品（.py）は LIBRARIES に載せる（読み込まれるだけ）
 BLENDER_SCRIPTS = (
     "objects/city/town_buildings/blender/render_buildings.py",
+    "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py",
 )
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")

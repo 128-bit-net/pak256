@@ -188,6 +188,8 @@ ELEC_END = (
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
 # - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
 #   electric（電気機関車。boxes_rows の箱に、窓・帯を車体の面に貼る。前後対称。draw_electric）。
+# - blender: True なら、絵（PNG）は Blender で描く（<dir>/blender/render_<stem>.py。docs/blender-art.md）。このスクリプトは表（.yaml）だけを書き、
+#   PNG は書かない（街の建物の draw_buildings.py の draw=None と同じ）。表の検査と絵の検査（tools/test_vehicle_rail.py）は、コミットした PNG を見る。
 # - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
 #   （気動車の値）。検査は `dims(spec)` で同じ値を読む。
 # - boxes_rows（wagon）: シートの行ごとの箱の並び（0 行 = 空、1 行から積んだ絵）。箱は
@@ -223,6 +225,7 @@ VEHICLES = [
         "payload": 0, "power": 1000, "speed": 90, "gear": 100, "weight": 89,
         "cost": 26248000, "runningcost": 176, "intro_year": 1930,
         "body": (64, 88, 120), "band": (44, 44, 52), "cab": True,
+        "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#683）。このスクリプトは表だけ書く
     },
     {
         "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
@@ -425,7 +428,9 @@ def yaml_lines(spec):
     length = length_of(spec)
     stem = spec["stem"]
     lines = [
-        f"# {spec['title']}（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。",
+        (f"# {spec['title']}。この表は draw_trains.py が、PNG は {spec['dir']}/blender/render_{stem}.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。"
+         if spec.get("blender") else
+         f"# {spec['title']}（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。"),
         f"# 実物 {spec['real_length_m']:g}m ÷ 1.65 = {spec['real_length_m'] / V.M_PER_UNIT:.2f} → length {length}（docs/vehicles.md）。",
         ("# 20m の車体は 256 のセルに収まらないので 512 のセルに描く（cell_size と、各絵の位置合わせ）。"
          if spec.get("style", "coach") == "coach" else
@@ -471,12 +476,16 @@ def draw_sheet(spec, marker=False):
     return sheet
 
 
-def write_vehicle(spec, out, marker=False):
+def write_vehicle(spec, out, marker=False, trial=False):
+    """表と PNG を書く。Blender で描く物（blender: True）は、表だけ書く（PNG は Blender の絵のまま）。
+    ただし試し描き（trial。--out で別の場所に書く）では、箱の絵に印を入れた PNG も書く。"""
     os.makedirs(out, exist_ok=True)
-    draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
+    pillow = trial or not spec.get("blender")
+    if pillow:
+        draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
     with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(yaml_lines(spec))
-    print("wrote", os.path.join(out, spec["stem"] + ".png"))
+    print("wrote", os.path.join(out, spec["stem"] + (".png" if pillow else ".yaml（PNG は Blender）")))
 
 
 def main():
@@ -484,7 +493,7 @@ def main():
     vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
     for spec in vehicle_art.select(VEHICLES, args.only):
-        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker)
+        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker, trial=args.out is not None)
 
 
 if __name__ == "__main__":
