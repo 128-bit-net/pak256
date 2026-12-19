@@ -403,15 +403,12 @@ def draw_jet_cell(direction, spec=JET, marker=False):
         p.poly([(2.7, 1.25, zt - 0.5), (2.7, -1.25, zt - 0.5), (3.9, -1.55, zt - 0.12), (3.9, 1.55, zt - 0.12)], GLASS)
 
     def fin():
-        """垂直尾翼（後退 40 度）。厚みのある板として、両面の点の凸包を塗り、手前の面を重ねる。"""
+        """垂直尾翼（後退 40 度）。厚みのある板として、両面の点の凸包を塗り、手前の面を重ねる。
+        機首が画面の縦の向き（se・nw）だけは大型機（draw_large_cell）と同じく厚みの無い板にする。端から見て 1 本の細い線になり、
+        仕上げ（vehicle_art.finish の半透明を切る所）でほぼ消え、胴の上に棒として立たない（ユーザーの指示。大型機と見た目をそろえる）。"""
         prof = [(33.0, zt - 0.02, 0.32), (length - 0.25, zc + 1.25, 0.18), (42.4, top, 0.1), (39.4, top, 0.1)]
         if sides_level:
-            # 機首が画面の縦の向き（se・nw）は板を端から見て 1 本の線になるので、見た目を優先して厚みを足す
-            # （付け根を太く先を細く）。左右の面を明るさで分け、幅のある台形に見せる
-            fat = [(a, z, t * k) for (a, z, t), k in zip(prof, (3.5, 3.5, 3.0, 3.0))]
-            for sgn, k in ((1, 1.0), (-1, 0.80)):  # 右（主翼と同じく明るい側）と左
-                face = [p.scr(a, sgn * t, z) for a, z, t in fat] + [p.scr(a, 0.0, z) for a, z, t in fat]
-                p.d.polygon(_hull(face), fill=shade(JET_TAIL, k))
+            p.poly([(a, 0.0, z) for a, z, t in prof], JET_TAIL)
             return
         hull = _hull([p.scr(a, s * t, z) for a, z, t in prof for s in (1, -1)])
         p.d.polygon(hull, fill=shade(JET_TAIL, 0.78))
@@ -428,7 +425,7 @@ def draw_jet_cell(direction, spec=JET, marker=False):
             fin()
         stab(order[1])
         wing(order[1])
-        if sides_level:  # se: 尾翼は水平尾翼より前（手前）にあり、厚みを足すと重なるので後で
+        if sides_level:  # se: 大型機と同じく尾翼を最後に描く
             fin()
     else:
         wing(order[0])
