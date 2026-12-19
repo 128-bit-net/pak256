@@ -74,6 +74,7 @@ class TestWideVehicles(RailChecks):
     def test_coupling_and_engines(self):
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         loco, car, wagon = (by_name[n] for n in ("pak256_wide_diesel_loco", "pak256_wide_railcar", "pak256_wide_mixed_wagon"))
+        self.assertEqual(car["runningcost"], 125)  # 手本の 208 の 0.6 倍（収支のレンジ。#722）
         for spec in (loco, car):  # 動力のある車両だけが先頭になれる（連結の指定が無い）
             self.assertNotIn("constraint_prev", spec)
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（広軌は架線を作らない）
