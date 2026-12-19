@@ -110,6 +110,7 @@ LIBRARIES = (
     "objects/vehicle/road/bus/blender/bus.py",
     "objects/vehicle/rail/diesel_loco/blender/diesel_loco.py",
     "objects/vehicle/rail/diesel_loco_2/blender/diesel_loco_2.py",
+    "objects/vehicle/rail/passenger_coach_2/blender/passenger_coach_2.py",
     "objects/vehicle/rail/railcar_2/blender/parts_dmu.py",
     "objects/vehicle/rail/railcar_2/blender/railcar_2.py",
     "objects/vehicle/rail/railcar_trailer_2/blender/railcar_trailer_2.py",
@@ -121,6 +122,7 @@ BLENDER_SCRIPTS = (
     "objects/vehicle/road/bus/blender/render_bus.py",
     "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py",
     "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py",
+    "objects/vehicle/rail/passenger_coach_2/blender/render_passenger_coach_2.py",
     "objects/vehicle/rail/railcar_2/blender/render_railcar_2.py",
     "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py",
 )
