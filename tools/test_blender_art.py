@@ -243,7 +243,9 @@ class BuildingTest(unittest.TestCase):
         self.assertEqual(redraw_check.BLENDER_SCRIPTS, ("objects/city/town_buildings/blender/render_buildings.py",
                                                         "objects/vehicle/road/bus/blender/render_bus.py",
                                                         "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py",
-                                                        "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py"))
+                                                        "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py",
+                                                        "objects/vehicle/rail/railcar_2/blender/render_railcar_2.py",
+                                                        "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py"))
         self.assertIn("objects/vehicle/road/bus/blender/bus.py", redraw_check.LIBRARIES)
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
