@@ -24,9 +24,13 @@ ORIGIN_Y = 192
 VARIANTS = V.DIRECTIONS
 
 SCALE = (9 * V.M_PER_UNIT / 12.0, 1.22, 1.30)
-L, W, H = 12.0, 2.5, 3.2          # 実物の長さ・幅・高さ（m）
+L, W = 12.0, 2.5                  # 実物の長さ・幅（m）
+H = 3.12                           # 車体（屋根の縁）の高さ。屋根の板と空調を載せた全体を、決まりの枠（3.2m × 1.30 倍）に収める
 HW = W / 2
-BAND_Z = (0.62, 1.12)              # 窓の下の帯の高さ
+BAND_Z = (0.62, 1.12)              # 窓の下の帯の高さ（側面・後ろ）
+FRONT_BAND_Z = (0.40, 1.12)        # 前の帯は下へ広げる（前から見える向き se で、帯の面積を車体の 3% より大きくする）
+SKIRT_Z = (0.02, 0.5)              # 車体の下の暗いスカート（今の PIL の絵の地面まである暗い帯。車輪のアーチの所は空ける）
+AC = (-7.4, -4.2, 0.85, H + 0.04, H + 0.28)   # 屋根の空調（前・後ろの x、半幅、下・上の z）。薄く載せる
 BAND_STEP = {"front": 5, "left": 4, "right": 4, "back": 3}
 
 # 右側面（扉の側）: 前の戸・窓 2・中の戸・窓 3。左側面は窓 6 枚。x は前の端からの位置（m、後ろが負）。
@@ -65,12 +69,17 @@ def materials():
 
 def body(P, m):
     box("body", -L, 0, -HW, HW, 0.45, H, m["body"], bevel=0.14, parent=P, seg=3)
-    box("chassis", -L + 0.3, -0.2, -HW + 0.15, HW - 0.15, 0.22, 0.5, m["dark"], parent=P)
-    box("roofcap", -L + 0.25, -0.25, -HW + 0.2, HW - 0.2, H - 0.02, H + 0.1, m["roof"], bevel=0.06, parent=P)
+    box("roofcap", -L + 0.25, -0.25, -HW + 0.2, HW - 0.2, H - 0.02, H + 0.06, m["roof"], bevel=0.04, parent=P)
     # 屋根の空調と、上の凝縮器の格子 2 つ（中ぐらいの灰の網。暗い穴に見せない）
-    box("ac", -7.4, -4.2, -0.95, 0.95, H + 0.08, H + 0.5, m["ac"], bevel=0.1, parent=P)
+    x0, x1, hw, z0, z1 = AC
+    box("ac", x0, x1, -hw, hw, z0, z1, m["ac"], bevel=0.08, parent=P)
     for i, x in enumerate((-6.6, -5.0)):
-        box(f"acg{i}", x - 0.5, x + 0.5, -0.55, 0.55, H + 0.5, H + 0.53, m["mesh"], parent=P)
+        box(f"acg{i}", x - 0.5, x + 0.5, -0.5, 0.5, z1 - 0.01, z1 + 0.02, m["mesh"], parent=P)
+    # 車体の下の暗いスカート: 前輪の前・軸の間・後輪の後ろの 3 つ。車体の幅と前後の端まで（地面の枠の角に届く）
+    arches = sorted((wx - 0.72, wx + 0.72) for wx in WHEELS)
+    edges = [-L] + [e for a in arches for e in a] + [0.0]
+    for k in range(0, len(edges), 2):
+        box(f"skirt{k}", max(edges[k], -L + 0.005), min(edges[k + 1], -0.005), -HW + 0.005, HW - 0.005, *SKIRT_Z, m["dark"], parent=P)
 
 
 def band(P, m):
@@ -80,7 +89,8 @@ def band(P, m):
     for s, face in ((1, "right"), (-1, "left")):
         y0, y1 = side_y(s, HW, -0.02, 0.025)
         box(f"band_{face}", -L - 0.02, 0.02, y0, y1, z0, z1, m["band_" + face], parent=P)
-    box("band_front", -0.02, 0.03, -HW - 0.02, HW + 0.02, z0, z1, m["band_front"], parent=P)
+    # 前の帯の左右の端は前照灯の囲い（車体の角まで）の内に収める。外へ出すと、側面の帯より下の分（0.40〜0.62m）が側面から見える
+    box("band_front", -0.02, 0.03, -HW + 0.03, HW - 0.03, *FRONT_BAND_Z, m["band_front"], parent=P)
     box("band_back", -L - 0.03, -L + 0.02, -HW - 0.02, HW + 0.02, z0, z1, m["band_back"], parent=P)
 
 
@@ -89,36 +99,36 @@ def sides(P, m):
     for s, windows, doors in ((-1, WINDOWS_LEFT, ()), (1, WINDOWS_RIGHT, DOORS)):
         for k, (x0, x1) in enumerate(windows):
             yf0, yf1 = side_y(s, e, -0.03, 0.0)
-            box(f"wf{s}{k}", x0 - 0.06, x1 + 0.06, yf0, yf1, 1.46, 2.74, m["dark"], bevel=0.03, parent=P)
+            box(f"wf{s}{k}", x0 - 0.06, x1 + 0.06, yf0, yf1, 1.46, 2.64, m["dark"], bevel=0.03, parent=P)
             yg0, yg1 = side_y(s, e, -0.03, 0.02)
-            box(f"wg{s}{k}", x0, x1, yg0, yg1, 1.52, 2.68, m["glass"], parent=P)
+            box(f"wg{s}{k}", x0, x1, yg0, yg1, 1.52, 2.58, m["glass"], parent=P)
         for k, (x0, x1) in enumerate(doors):
             # 戸（帯を切って下まで）と、2 枚の戸のガラス
             y0, y1 = side_y(s, e, -0.03, 0.035)
-            box(f"door{s}{k}", x0, x1, y0, y1, 0.5, 2.8, m["dark"], bevel=0.03, parent=P)
+            box(f"door{s}{k}", x0, x1, y0, y1, 0.5, 2.7, m["dark"], bevel=0.03, parent=P)
             xm = (x0 + x1) / 2
             y0, y1 = side_y(s, e, -0.02, 0.04)
-            box(f"dg{s}{k}", x0 + 0.09, xm - 0.04, y0, y1, 0.7, 2.7, m["glass"], parent=P)
-            box(f"dg2{s}{k}", xm + 0.04, x1 - 0.09, y0, y1, 0.7, 2.7, m["glass"], parent=P)
+            box(f"dg{s}{k}", x0 + 0.09, xm - 0.04, y0, y1, 0.7, 2.6, m["glass"], parent=P)
+            box(f"dg2{s}{k}", xm + 0.04, x1 - 0.09, y0, y1, 0.7, 2.6, m["glass"], parent=P)
 
 
 def front(P, m):
-    box("ws", -0.03, 0.03, -1.12, 1.12, 1.4, 2.82, m["dark"], bevel=0.03, parent=P)
-    box("wsg", -0.02, 0.05, -1.06, 1.06, 1.46, 2.76, m["glass"], parent=P)
+    box("ws", -0.03, 0.03, -1.12, 1.12, 1.4, 2.7, m["dark"], bevel=0.03, parent=P)
+    box("wsg", -0.02, 0.05, -1.06, 1.06, 1.46, 2.64, m["glass"], parent=P)
     # 行先表示（光らない淡い橙の面と暗い枠）
-    box("dest", -0.02, 0.05, -1.0, 1.0, 2.84, 3.14, m["dark"], parent=P)
-    box("destl", 0.0, 0.06, -0.88, 0.88, 2.88, 3.1, m["amber"], parent=P)
+    box("dest", -0.02, 0.05, -1.0, 1.0, 2.72, 2.96, m["dark"], parent=P)
+    box("destl", 0.0, 0.06, -0.88, 0.88, 2.75, 2.93, m["amber"], parent=P)
     # 前照灯: 暗い囲いの中の淡い面（光らせずに前照灯と読ませる）。囲いは帯の高さを全部覆い、車体の角まで寄せる。
     # 帯の残りが囲いの上下・外に 1px 未満の切れ端として出ない（前の帯は前照灯の間の 1 枚になる）。試作の格子は帯を隠すので省く
     for s in (-1, 1):
-        box(f"hlh{s}", -0.02, 0.05, s * 0.95 - 0.3, s * 0.95 + 0.3, BAND_Z[0] - 0.03, BAND_Z[1] + 0.03, m["dark"], bevel=0.03, parent=P)
-        box(f"hl{s}", -0.02, 0.06, s * 0.95 - 0.18, s * 0.95 + 0.18, 0.72, 1.02, m["lamp"], bevel=0.03, parent=P)
-    box("bumper", -0.1, 0.12, -HW + 0.1, HW - 0.1, 0.28, 0.55, m["dark"], bevel=0.06, parent=P)
+        box(f"hlh{s}", -0.02, 0.05, s * 1.0 - 0.25, s * 1.0 + 0.25, FRONT_BAND_Z[0] - 0.03, FRONT_BAND_Z[1] + 0.03, m["dark"], bevel=0.03, parent=P)
+        box(f"hl{s}", -0.02, 0.06, s * 1.0 - 0.16, s * 1.0 + 0.16, 0.64, 0.96, m["lamp"], bevel=0.03, parent=P)
+    box("bumper", -0.1, 0.12, -HW + 0.1, HW - 0.1, 0.2, FRONT_BAND_Z[0], m["dark"], bevel=0.04, parent=P)
 
 
 def back(P, m):
-    box("rw", -L - 0.03, -L + 0.03, -0.9, 0.9, 1.5, 2.6, m["dark"], bevel=0.03, parent=P)
-    box("rwg", -L - 0.05, -L + 0.02, -0.84, 0.84, 1.56, 2.54, m["glass"], parent=P)
+    box("rw", -L - 0.03, -L + 0.03, -0.9, 0.9, 1.5, 2.5, m["dark"], bevel=0.03, parent=P)
+    box("rwg", -L - 0.05, -L + 0.02, -0.84, 0.84, 1.56, 2.44, m["glass"], parent=P)
     for s in (-1, 1):
         box(f"tl{s}", -L - 0.06, -L + 0.0, s * 1.0 - 0.15, s * 1.0 + 0.15, 0.8, 1.3, m["tail"], parent=P)
     box("rbump", -L - 0.14, -L + 0.1, -HW + 0.1, HW - 0.1, 0.28, 0.55, m["dark"], bevel=0.06, parent=P)
@@ -130,8 +140,8 @@ def wheels(P, m):
         for s in (-1, 1):
             y0, y1 = side_y(s, HW, -0.04, 0.045)   # 帯（外面 +0.025）・戸（+0.04）より外に出し、帯を車輪の上で切る
             box(f"arch{s}{wx}", wx - 0.72, wx + 0.72, y0, y1, 0.4, 1.2, m["dark"], bevel=0.1, parent=P)
-            cyl(f"tire{s}{wx}", wx, s * (HW - 0.12), 0.5, 0.52, 0.34, "y", m["rubber"], parent=P)
-            cyl(f"hub{s}{wx}", wx, s * (HW + 0.03), 0.5, 0.3, 0.08, "y", m["steel"], verts=16, parent=P)
+            cyl(f"tire{s}{wx}", wx, s * (HW - 0.11), 0.5, 0.5, 0.34, "y", m["rubber"], parent=P)   # 下端は地面（z = 0）
+            cyl(f"hub{s}{wx}", wx, s * (HW + 0.04), 0.5, 0.3, 0.08, "y", m["steel"], verts=16, parent=P)
 
 
 def build(variant):
