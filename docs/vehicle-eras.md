@@ -15,7 +15,7 @@
 
 | 種類（`waytype`） | 数 | 車両（`pak256_` を省く） | 登場年 | 引退年 |
 |---|---|---|---|---|
-| 線路（`track`） | 7（#668・#669・#698・#699・#713・#714 の前。蒸気機関車・客車・電気機関車・`diesel_loco_2`・`passenger_coach_2`・`railcar_2`・`railcar_trailer_2`・`emu`・`emu_trailer` を足して今は 16） | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし（#698 で `diesel_loco` に 1968 年、#699 で `passenger_coach` に 1961 年、#713 で `railcar`・`railcar_trailer` に 1961 年） |
+| 線路（`track`） | 7（#668・#669・#698・#699・#713・#714 の前。蒸気機関車・客車・電気機関車・`diesel_loco_2`・`passenger_coach_2`・`railcar_2`・`railcar_trailer_2`・`emu`・`emu_trailer`・`electric_loco_2` を足して今は 17） | `railcar`（気動車）・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 全部 1930 | なし（#698 で `diesel_loco` に 1968 年、#699 で `passenger_coach` に 1961 年、#713 で `railcar`・`railcar_trailer` に 1961 年、#734 で `electric_loco` に 1964 年） |
 | 道路（`road`） | 6（#676 の前。今は `city_bus`・`post_truck` を足して 8） | `bus`・`sample_bus`（見本）・`mail_truck`・`coal_truck`・`log_truck`・`furniture_truck` | 全部 1930 | なし（#676 で `bus` に 1966 年 → #721 で 1963 年、#677 で `mail_truck` に 1965 年） |
 | 路面電車（`tram_track`） | 1（#679 の前。今は `city_tram` を足して 2） | `tram` | 1930 | なし（#679 で `tram` に 1963 年） |
 | 船（`water`） | 3（#667 の前。今は `liner` を足して 4） | `ferry`・`large_ferry`・`cargo_ship` | 全部 1930 | なし（#667 で `ferry`・`large_ferry` に 1958 年） |
@@ -119,7 +119,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
 | 1 | 蒸気機関車 + 旅客客車（機関車が引く客車。#668 で足した） | 1930 | 1930 年に pak128 で走る機関車の大半が蒸気。今の顔ぶれは 1930 年の線路に蒸気が無い。気動車だけでは旅客の編成が 1 つしか組めない。引退は 1950〜1960 年代（pak128 の蒸気の寿命の中央値 16 年。1930 年に走る蒸気 11 台の最後の引退は 1968 年） |
-| 2 | 電気機関車（#669 で世代 1 を足した） | 1930 から | 架線（`pak256_rail_catenary`）がすでにある。pak128 は 1930 年に電気機関車が 2 台走っている（`E_423` 1921〜1950・`Renfe_270` 1928〜1946）。1950 年の基準の速さ 85km/h を超える電気機関車は世代 2 以降で足す（世代 1 は 1930 年の基準 ≒ 69km/h に合う `Renfe_270` の 70km/h。ユーザー、2026-12-19、判断 501） |
+| 2 | 電気機関車（#669 で世代 1 を足した。**世代 2 済（[#734](https://github.com/128-bit-net/pak256/issues/734)）** `electric_loco_2`、手本 `Renfe_276_(French)`、120km/h、登場 1956、今の電気機関車は 1964 年に引退） | 1930 から | 架線（`pak256_rail_catenary`）がすでにある。pak128 は 1930 年に電気機関車が 2 台走っている（`E_423` 1921〜1950・`Renfe_270` 1928〜1946）。1950 年の基準の速さ 85km/h を超える電気機関車は世代 2 以降で足す（世代 1 は 1930 年の基準 ≒ 69km/h に合う `Renfe_270` の 70km/h。ユーザー、2026-12-19、判断 501） |
 | 3 | ディーゼル機関車の世代 2（#698 で足した。登場 1960、手本 `Renfe_Series_316_(Player_Colors)` 1955〜1975・120km/h、今の `diesel_loco` は引退 1968） | 1960（手本は 1952〜1955 年に出るので、足すときに 1955〜1960 で選び直す） | 今のディーゼル機関車は手本が 1939 年（引退 1957 年）。1950 年代から出力と速さが上がる（pak128 は 1952〜1955 年に速さ 120〜125km/h の物がある） |
 | 4 | 旅客車の世代 2。**① 客車 済（[#699](https://github.com/128-bit-net/pak256/issues/699)）** `passenger_coach_2`（手本 `Passagierwagen`、100 人・140km/h）、登場 1951、`passenger_coach` は 1961 年に引退。**② 気動車の世代 2 済（[#713](https://github.com/128-bit-net/pak256/issues/713)）** `railcar_2`・`railcar_trailer_2`（手本 `Evil_P-100`・`Evil_P-100_(carriage)`、100km/h）、登場 1953、`railcar`・`railcar_trailer` は 1961 年に引退。**③ 電車 済（[#714](https://github.com/128-bit-net/pak256/issues/714)）** `emu`（電動車）+ `emu_trailer`（付随車）（手本 `SMC_XT-300`・`SMC_XT-301`、100km/h）、登場 1950、引退年なし（置き換える車両が無い）。元の案: 旅客車の世代 2（客車と電車） | 1950〜1960 | pak128 の線路の旅客・郵便は 1940 年代に 37 台が登場し、1950 年に 56 台が走る。今の付随車は手本が 1918 年（引退 1936 年）で、1950 年の基準の速さに足りない |
 | 5 | 貨車の世代 2 と、貨物ごとの専用車 | 貨物の段に従う | 2.3 の 6 |
@@ -205,6 +205,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `passenger_coach` | 線路の順 4 ①（`passenger_coach_2`、1951。済） | 順 4 ① の登場 + 10 年 = 1961 年（#699） |
 | `railcar`・`railcar_trailer`・`mail_van` | 線路の順 4 ②③（旅客車の世代 2 の気動車・電車。#713・#714） | 後継の登場 + 5〜10 年 |
 | `diesel_loco` | 線路の順 3 | 同上 |
+| `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`mixed_wagon`（線路） | 線路の順 5 | 同上 |
 | `bus`・`sample_bus`・`mail_truck` | 道路の順 1・2 | 同上 |
 | `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3 | 同上 |
