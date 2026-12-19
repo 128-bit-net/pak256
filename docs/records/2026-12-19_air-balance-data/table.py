@@ -5,7 +5,7 @@ import json, glob
 PAY = {'pak256_airliner': 18, 'pak256_airliner_prop': 102, 'pak256_airliner_jet': 179, 'pak256_airliner_large': 450,
        'pak256_railcar': 52, 'pak256_railcar_trailer': 70, 'pak256_ferry': 310}
 RUN = {}  # 運行費は測った値から出す
-DIST = {'air': 90, 'rail': 46, 'rail1': 46, 'ship': 15}
+DIST = {'air': 90, 'rail': 46, 'rail1': 46, 'ship': {'(1)': 14, '(3)': 23}}  # 船は編成ごと: (1) 海の旅客船 桟橋 (49,79)-(49,93)、(3) 運河の旅客船 (75,104)-(97,104)
 rows = []
 for p in sorted(glob.glob('docs/records/2026-12-19_air-balance-data/*.json')):
     r = json.load(open(p, encoding='utf-8'))
@@ -17,6 +17,7 @@ for p in sorted(glob.glob('docs/records/2026-12-19_air-balance-data/*.json')):
         pay = sum(PAY[v] for v, _ in veh)
         price = sum(c for _, c in veh)
         d = DIST[r['scene']]
+        d = d[name[:3]] if isinstance(d, dict) else d
         rev_pt = tot['revenue'] / (tot['transported'] * d)
         c_tile = -tot['cost'] / tot['distance']
         be = c_tile / (rev_pt * pay)
