@@ -137,7 +137,7 @@ VEHICLES = [
         # 手本は pak128 の S_Kroytor_Ikarus-260（49,11,12）と Man_Lions_City（51,11,12）の平均の 2 倍
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
         "engine_type": "diesel", "freight": "Passagiere", "payload": 69, "power": 64, "speed": 40, "gear": 95,
-        "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930, "retire_year": 1966,
+        "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930, "retire_year": 1963,
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（bus/blender/render_bus.py。#682）。ここでは表だけ書く（--marker の試験の絵は Pillow で描く）
@@ -149,7 +149,7 @@ VEHICLES = [
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
         # 値は pak128 の S_Kroytor_LiAZ-677 の機能上の数値（絵は使っていない）
         "engine_type": "diesel", "freight": "Passagiere", "payload": 65, "power": 105, "speed": 60, "gear": 100,
-        "weight": 23, "sound": "pak256_bus.wav", "cost": 1792000, "runningcost": 110, "intro_year": 1958,
+        "weight": 23, "sound": "pak256_bus.wav", "cost": 1792000, "runningcost": 77, "intro_year": 1958,
         # 高さ 3.3m: 屋根の縁を丸めた分、外接枠が今のバス（3.2m の角のある箱）より 1px 低くなるので、天井を 0.1m 上げてそろえた
         "parts": [(0.0, 1.0, 3.3, CITY_RED, CITY_BAND, "city_bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
