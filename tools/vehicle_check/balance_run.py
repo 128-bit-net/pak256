@@ -28,10 +28,11 @@ import game  # noqa: E402
 import launch  # noqa: E402
 import convoy_stats  # noqa: E402
 import freight_run as fr  # noqa: E402
+import air_run  # noqa: E402
 import wood_run as wr  # noqa: E402
 
-SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship")
-PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship")
+SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air")
+PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air")
 # 停留所の届く範囲（2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
 FILL = ('local pu = player_x(1); local n = 0; foreach (h in halt_list_x()) foreach (t in h.get_tile_list()) '
         'for (local dy = -2; dy <= 2; dy++) for (local dx = -2; dx <= 2; dx++) { local sq = square_x(t.x + dx, t.y + dy); if (!sq.is_valid()) continue; '
@@ -170,6 +171,11 @@ def ship(g, prod):
         sys.exit("ship.nut が最後まで通らなかった")
 
 
+def air(g, prod):
+    """空港 2 つ（air_run.py の air.nut。滑走路の西の端 (60,100) と (150,100)。90 升離れる）と街・共同住宅で、--plane の機 1 機を往復させる（#704）。"""
+    air_run.setup(g)
+
+
 # ---------------- 測る ----------------
 # 1 回の答え: 年月の番号|積載率…;会社の収入,走行費,維持費…  金額は本体が換算したクレジット
 HISTORY = ('local t = world.get_time(); local s = "" + (t.year * 12 + t.month); '
@@ -232,8 +238,11 @@ def run_options(args):
     """結果を変える引数。--skip-done は、これが同じ結果だけを済みにする。
     フォルダは手元の絶対パスを JSON に残さないように、ハッシュで持つ。"""
     folder = lambda p: p and hashlib.sha256(os.path.abspath(p).encode()).hexdigest()[:16]
-    return {"save": args.save, "drive": args.drive, "speed": args.speed,
-            "pak": folder(args.pak), "productivity_root": folder(args.productivity_root)}
+    options = {"save": args.save, "drive": args.drive, "speed": args.speed,
+               "pak": folder(args.pak), "productivity_root": folder(args.productivity_root)}
+    if getattr(args, "scene", None) == "air":  # 飛ばす機は、air の場面の結果だけを分ける（ほかの場面の済みの結果を変えない）
+        options["plane"] = args.plane
+    return options
 
 
 def is_done(path, scene, year, options):
@@ -261,7 +270,9 @@ def main(argv=None):
     ap.add_argument("--scene", choices=SCENES, required=True)
     ap.add_argument("--skip-done", action="store_true", help="--out に同じ場面・年・引数の結果があれば、起動せずに終わる")
     ap.add_argument("--year", type=int, default=1930)
+    ap.add_argument("--year-timeout", type=int, default=900, help="--year まで早送りする待ちの上限（秒）。1998 年までは約 30 分（1 年約 25 秒）")
     ap.add_argument("--speed", type=int, default=64)
+    ap.add_argument("--plane", default="pak256_airliner", help="air の場面で飛ばす機の名前")
     ap.add_argument("--productivity-root", default=ROOT)
     ap.set_defaults(drive="right")
     args = ap.parse_args(argv)
@@ -271,6 +282,7 @@ def main(argv=None):
     launch.require_env(args)
     prod = productivity(args.productivity_root)
     patch_prepare()
+    air_run.PLANE["name"] = args.plane
     with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         if g.sq("return world.use_timeline()") != "true":
             sys.exit("年代設定が有効にならなかった")
@@ -278,7 +290,7 @@ def main(argv=None):
         if args.year > year:
             # 年を進める道具（tool_step_year）はスクリプトから呼べないので、何も置く前の地図を早送りする
             g.sq("debug.set_game_speed(1000); return 1")
-            end = time.time() + 900
+            end = time.time() + args.year_timeout
             while year < args.year and time.time() < end:
                 time.sleep(2)
                 g.check_fatal()
