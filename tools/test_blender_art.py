@@ -23,6 +23,8 @@ from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
 BUILDING_DIR = os.path.join(ROOT, "objects", "city", "town_buildings")
 MODEL_DIR = os.path.join(BUILDING_DIR, "blender")
+LOCO_DIR = os.path.join(ROOT, "objects", "vehicle", "rail", "diesel_loco")
+LOCO_MODEL_DIR = os.path.join(LOCO_DIR, "blender")
 CLEAR = (231, 255, 255)
 
 
@@ -144,8 +146,8 @@ class CommandTest(unittest.TestCase):
         self.assertIn("--python-exit-code", render.command("blender", "m.py", "o"))
 
 
-def read_tree(name):
-    with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
+def read_tree(name, folder=MODEL_DIR):
+    with open(os.path.join(folder, name), encoding="utf-8") as f:
         return ast.parse(f.read())
 
 
@@ -215,7 +217,8 @@ class BuildingTest(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(MODEL_DIR, f"{key}.py")), key)
 
     def test_redraw_check_lists_the_blender_files(self):
-        self.assertEqual(redraw_check.BLENDER_SCRIPTS, ("objects/city/town_buildings/blender/render_buildings.py",))
+        self.assertEqual(redraw_check.BLENDER_SCRIPTS, ("objects/city/town_buildings/blender/render_buildings.py",
+                                                        "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py"))
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
 
@@ -230,6 +233,75 @@ class BuildingTest(unittest.TestCase):
             for cell in (summer, winter):
                 hit = [p for p in cell.getdata() if (p[0] << 16 | p[1] << 8 | p[2]) in SPECIAL and p != CLEAR]
                 self.assertEqual(hit, [], f"{key}: 特別な色に当たる画素がある")
+
+
+class DieselLocoTest(unittest.TestCase):
+    """Blender で描くディーゼル機関車（#683）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
+
+    def draw_trains(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("draw_trains_for_blender_test", os.path.join(LOCO_DIR, "..", "draw_trains.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_model_declares_the_eight_directions_and_the_512_cell(self):
+        import vehicles as V
+
+        tree = read_tree("diesel_loco.py", LOCO_MODEL_DIR)
+        self.assertEqual(assigned(tree, "VARIANTS"), V.DIRECTIONS)  # 変種の順 = シートの並び = dat の emptyimage の順
+        self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)])
+        dt = self.draw_trains()
+        self.assertEqual(assigned(tree, "CELL"), dt.CELL)
+        self.assertEqual(assigned(tree, "ORIGIN_Y"), V.ORIGIN[1] + dt.PAD)  # 512 のセルの原点 (256, 320)。位置合わせ -128,-128
+        script = read_tree("render_diesel_loco.py", LOCO_MODEL_DIR)
+        self.assertEqual(assigned(script, "DIRECTIONS"), V.DIRECTIONS)
+        self.assertEqual(assigned(script, "CELL"), dt.CELL)
+
+    def test_model_size_matches_the_pillow_table(self):
+        # 大きさは draw_trains.py の辞書と同じ値（外接枠の検査 test_vehicle_rail.py は辞書の値で決まりを出す）
+        dt = self.draw_trains()
+        tree = read_tree("diesel_loco.py", LOCO_MODEL_DIR)
+        spec = next(s for s in dt.VEHICLES if s["name"] == "pak256_diesel_loco")
+        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), spec["real_length_m"])
+        self.assertEqual(tuple(assigned(tree, k) for k in ("WIDTH_M", "HEIGHT_M", "FLOOR_M", "BOGIE_WIDTH_M")), dt.dims(spec))
+
+    def test_only_blender_vehicles_skip_the_pillow_sheet(self):
+        dt = self.draw_trains()
+        by_blender = [s["stem"] for s in dt.VEHICLES if s.get("blender")]
+        self.assertEqual(by_blender, list(assigned(read_tree("render_diesel_loco.py", LOCO_MODEL_DIR), "KEYS")))
+        for stem in by_blender:
+            self.assertTrue(os.path.isfile(os.path.join(LOCO_MODEL_DIR, f"{stem}.py")), stem)
+            self.assertIn(f"objects/vehicle/rail/{stem}/blender/{stem}.py", redraw_check.LIBRARIES)
+
+    def test_model_does_not_read_the_environment(self):
+        for name in ("diesel_loco.py", "render_diesel_loco.py"):
+            with open(os.path.join(LOCO_MODEL_DIR, name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertNotIn("os.environ", text, name)
+            self.assertNotIn("random", text, name)
+            self.assertIn("MIT License", text.split('"""')[1], name)
+
+    def test_committed_sheet_is_rgba_without_special_colors(self):
+        # ほかの線路の車両と同じ RGBA（α は 0 か 255）。透明色 #E7FFFF を残さない（test_vehicle_rail.py は α で外接枠を見る）
+        im = Image.open(os.path.join(LOCO_DIR, "diesel_loco.png"))
+        self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512)))
+        colors = im.getcolors(im.width * im.height)
+        self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
+        hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
+        self.assertEqual(hit, [], "特別な色に当たる画素がある")
+
+    def test_to_rgba_turns_the_clear_color_transparent(self):
+        sys.path.insert(0, LOCO_MODEL_DIR)
+        try:
+            import render_diesel_loco
+        finally:
+            sys.path.remove(LOCO_MODEL_DIR)
+        cell = Image.new("RGB", (2, 1), CLEAR)
+        cell.putpixel((1, 0), (10, 20, 30))
+        out = render_diesel_loco.to_rgba(cell)
+        self.assertEqual((out.mode, out.getpixel((0, 0)), out.getpixel((1, 0))), ("RGBA", (0, 0, 0, 0), (10, 20, 30, 255)))
 
 
 if __name__ == "__main__":
