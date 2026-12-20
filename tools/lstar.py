@@ -10,7 +10,9 @@
   L* = κ × C ÷ (R × cap)
   C  = 編成の runningcost の和 ÷ 100
   R  = value × max(125, 1000 + (⌊100v / v_ref⌋ − 100) × speed_bonus) ÷ 3000 ÷ 100
-  v  = 編成の speed の最小（道の制限と、出力と重さで下がる分は入れない）
+  v  = 編成の speed の最小と、出力と重さで出せる速さの低い方（道の制限は入れない。飛行機は speed の最小だけ）
+       出せる速さは本体の convoi_t::calc_speedbonus_kmh と同じ整数の計算（平らな直線。本体は坂を運賃の速さに数えない）。
+       重さは、旅客・郵便（catg 0）はいつも満員、ほかの貨物は乗車率 L*（100% まで）の分。電化の機関車は架線がある前提
   v_ref = speedbonus.tab のその waytype の行を月で直線に補う（飛行機は air_wt。OTRP は air を読まない）
 
 編成・κ・見る期間の決めは、下の定数の所だけに書く。
@@ -114,6 +116,46 @@ def v_ref(points, ym):
     return points[-1][1]
 
 
+def res_power(speed, power, weight):
+    """本体の res_power（simconvoi.cc）。平らな直線で、摩擦の重さは全重量と同じ。speed は本体の内部の単位。"""
+    return power - (speed * (weight * speed // 3125 + 1) // 2048 + weight * 64 // 1000)
+
+
+def max_speed(power, weight, limit):
+    """本体の convoi_t::calc_max_speed（二分法。内部の単位）。"""
+    if res_power(limit, power, weight) >= 0:
+        return limit
+    low, high = 1, limit
+    p_low = res_power(low, power, weight)
+    if p_low <= 0:
+        return 1
+    while high - low > (64 // 5) // 2:  # kmh_to_speed(1) / 2
+        mid = (low + high) // 2
+        if mid == low:
+            break
+        p_mid = res_power(mid, power, weight)
+        if p_low * p_mid <= 0:
+            high = mid
+        else:
+            p_low, low = p_mid, mid
+    return low
+
+
+def speed_kmh(goods, members, load):
+    """members = [(車両, 両数), …] の、運賃に使う速さ（km/h）。load は乗車率（catg 0 でない貨物の重さだけに使う）。"""
+    top = min(v["speed"] for v, _ in members)
+    power = sum(v.get("power", 0) * (v.get("gear", 100) * 64 // 100) * n for v, n in members)  # makeobj の gear は 64 で 100%
+    weight = 0
+    for v, n in members:
+        unit = int(v.get("weight", 0) * 1000 + 0.5)  # kg
+        if v.get("payload", 0):
+            good = goods[v["freight"]]
+            cargo = v["payload"] * good["weight_per_unit"]
+            unit += cargo if good.get("catg", 0) == 0 else int(cargo * load)
+        weight += unit * n
+    return (max_speed(power, weight, top * 64 // 5) * 5 + 31) >> 6  # kmh_to_speed と speed_to_kmh
+
+
 def kappa(waytype, speed):
     if waytype != "air":
         return 1.0
@@ -178,12 +220,22 @@ def lstar(vehicles, goods, speedbonus, head, car, count, ym):
     good = goods[carrier["freight"]]
     cap = sum(m.get("payload", 0) * n for m, n in members)
     cost = sum(m.get("runningcost", 0) * n for m, n in members) / 100
-    speed = min(m["speed"] for m, _ in members)
     way = h["waytype"]
     base = v_ref(speedbonus["air_wt" if way == "air" else way], ym)
-    factor = max(125, 1000 + (100 * speed // base - 100) * good.get("speed_bonus", 0))
-    fare = good["value"] * factor / 3000 / 100
-    return kappa(way, speed) * cost / (fare * cap)
+
+    def at(speed):
+        factor = max(125, 1000 + (100 * speed // base - 100) * good.get("speed_bonus", 0))
+        return kappa(way, speed) * cost / (good["value"] * factor / 3000 / 100 * cap)
+
+    if way == "air":  # 本体は飛行機の速さを出力と重さで下げない
+        return at(min(m["speed"] for m, _ in members))
+    # 貨物の重さは L* の分なので、L* が落ち着くまで繰り返す（空の重さから始める。重いほど L* は上がる一方）
+    load = 0.0
+    while True:
+        x = at(speed_kmh(goods, members, load))
+        if min(x, 1.0) <= load:
+            return x
+        load = min(x, 1.0)
 
 
 def series(vehicles, goods, speedbonus, consist):
