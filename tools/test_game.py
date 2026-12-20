@@ -206,6 +206,67 @@ class GameToolTest(Base):
         self.assertEqual(self.read("pak", "config", "simuconf.tab"),
                          "show_names = 0\ntile_height = 8\na = 1\n\nday_night_shift = 0\n")
 
+    MENUCONF = (b"simple_tool[2] = 2,c\r\ntoolbar[0][0]=toolbar[1],29,,x\r\ntoolbar[0][1]=dialog_tool[2]\r\n")
+
+    def test_step_year_button_replaces_second_toolbar_slot(self):
+        menuconf = os.path.join(self.tmp.name, "menuconf.tab")
+        for before in (b"", b"simple_tool[6] = 6,\r\n"):  # 定義が無いときと、あるとき
+            with open(menuconf, "wb") as f:
+                f.write(before + self.MENUCONF)
+            game.add_step_year_button(menuconf)
+            with open(menuconf, "rb") as f:
+                lines = f.read().splitlines()
+            self.assertIn(b"toolbar[0][0]=toolbar[1],29,,x", lines)  # 下の段の参照は残す
+            self.assertIn(b"toolbar[0][1]=simple_tool[6]", lines)
+            self.assertEqual([x for x in lines if x.startswith(b"simple_tool[6]")], [b"simple_tool[6] = 2,"])
+
+    def test_step_year_button_without_toolbar_slot_fails(self):
+        menuconf = os.path.join(self.tmp.name, "menuconf.tab")
+        put(menuconf, "simple_tool[6] = 6,\n")
+        with self.assertRaises(RuntimeError):
+            game.add_step_year_button(menuconf)
+
+    def test_prepare_adds_step_year_button_only_when_asked_and_only_in_copy(self):
+        src = os.path.join(self.root, "config", "menuconf.tab")
+        with open(src, "wb") as f:
+            f.write(self.MENUCONF)
+        self.prepare()
+        self.assertNotIn("simple_tool[6]", self.read("pak", "config", "menuconf.tab"))
+        self.prepare(step_year=True)
+        self.assertIn("toolbar[0][1]=simple_tool[6]", self.read("pak", "config", "menuconf.tab"))
+        with open(src, "rb") as f:
+            self.assertEqual(f.read(), self.MENUCONF)
+
+    def test_game_passes_step_year_to_prepare(self):
+        g = game.Game(self.env, "map", 47880, work=self.work, client=__file__, root=self.root, step_year=True)
+        with mock.patch.object(game, "port_in_use", return_value=False), mock.patch.object(g, "alive_mcp", return_value=False), \
+                mock.patch.object(game, "prepare_workdir", side_effect=RuntimeError("stop")) as prepare:
+            with self.assertRaisesRegex(RuntimeError, "stop"):
+                g.start()
+        self.assertTrue(prepare.call_args.kwargs["step_year"])
+
+    def test_step_years_clicks_once_per_year_and_waits(self):
+        g = game.Game("e", "m", 47880, work="w", client=__file__, step_year=True)
+        years, sent = iter(["1930", "1931", "1933"]), []
+
+        def sq(code, **kw):
+            sent.append(code)
+            return next(years) if "get_time" in code else "1"
+
+        with mock.patch.object(g, "sq", sq), mock.patch.object(g, "check_fatal"), mock.patch.object(g, "_park_mouse"), \
+                mock.patch.object(game.time, "sleep"):
+            g.step_years(3)
+        clicks = [c for c in sent if "gui.click" in c]
+        self.assertEqual(clicks, [f"for (local i = 0; i < 3; i++) gui.click(72, 24); return 1"])
+        self.assertIsNone(next(years, None))  # 年が着くまで読み直した
+        with mock.patch.object(g, "sq", lambda code, **kw: next(over) if "get_time" in code else "1"), \
+                mock.patch.object(g, "check_fatal"):
+            over = iter(["1930", "1932"])
+            with self.assertRaisesRegex(RuntimeError, "年が合わない"):
+                g.step_years(1)
+        with self.assertRaisesRegex(RuntimeError, "step_year=True"):
+            game.Game("e", "m", 47880, work="w", client=__file__).step_years(1)
+
     def test_simuconf_extra_applies_at_night(self):
         self.prepare(night=True, simuconf_extra=("show_names = 0",))
         self.assertEqual(self.read("config", "simuconf.tab"), "show_names = 0\nbase = 1")
