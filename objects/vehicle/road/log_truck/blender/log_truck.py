@@ -1,0 +1,71 @@
+"""長物用のトラック（pak256_log_truck）の Blender モデル（#763）。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Holz・Bretter）。
+- 1930 年代の前の平らな運転台（緑）と、平らな板の荷台。運転台の後ろに荷台の前の板。
+- 積んだ絵: Holz は丸太の俵積み（下から 6・5・4・3 本。径 0.4m）と両側の杭、Bretter は淡い色の板の束（前後 2 束 × 2 段、下に敷き木）。
+- 大きさは今の PIL の絵（draw_vehicles.py の LOG_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.40, 1.87) で描く。
+  運転台 2.73m（描く長さ）・高さ 2.7m、荷台 1.0m、丸太の山 2.5m・板 2.3m。
+- 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
+"""
+import vehicles as V
+from common import box, mat
+from road_vehicle_parts import base_materials, flat_deck, headboard, lin, log_pile, paint, place, split_variant, stakes, truck_1930
+
+CELL = 256
+ORIGIN_Y = 192
+ROWS = ("empty", "Holz", "Bretter")
+VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
+
+L = 7.0
+DRAW_L = 8 * V.M_PER_UNIT
+SCALE = (DRAW_L / L, 1.40, 1.87)
+W = 2.5
+HW = W / 2
+CAB_X = -2.1 * 1.3 / SCALE[0]
+Z_FLOOR, Z_CAB, Z_DECK = 0.6, 2.7, 1.0
+FRAME_HW = 2.1 / 2
+AXLES = (-0.78, -5.75)
+GREEN = (62, 112, 72)
+DECK = (104, 90, 72)
+LOAD_X0, LOAD_X1 = CAB_X - 0.13, -L + 0.08    # 積み荷の前・後ろの端（今の絵の積み荷の箱と同じ）
+
+
+# 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
+def materials():
+    m = base_materials("log")
+    m["body"] = paint("log_body", GREEN, sat=0.2)
+    m["deck"] = mat("log_deck", lin(DECK, 1.2), rough=0.8, noise=(5.0, 0.12), bump=(30, 0.15))
+    m["edge"] = mat("log_edge", lin((70, 60, 50), 1.1), rough=0.75, noise=(5.0, 0.1))
+    m["bark"] = mat("log_bark", lin((92, 62, 38), 1.25), rough=0.9, noise=(12.0, 0.3), bump=(45, 0.6))
+    m["cut"] = mat("log_cut", lin((214, 176, 120), 1.05), rough=0.8, noise=(20.0, 0.12))
+    m["plank"] = mat("log_plank", lin((216, 182, 116), 1.08), rough=0.75, noise=(6.0, 0.08), bump=(80, 0.08))
+    m["dunnage"] = mat("log_dunnage", lin((80, 62, 44), 1.0), rough=0.85)
+    return m
+
+
+def planks(P, m):
+    """板の束: 前後 2 束 × 2 段。束の下と間に暗い敷き木、束ごとに 2 本の締め金。"""
+    mid = (LOAD_X0 + LOAD_X1) / 2
+    hw = 1.0
+    for t, (z0, z1) in enumerate(((Z_DECK + 0.08, 1.64), (1.72, 2.3))):
+        for b, (x0, x1) in enumerate(((LOAD_X0, mid + 0.08), (mid - 0.08, LOAD_X1))):
+            box(f"bundle{t}{b}", x1, x0, -hw, hw, z0, z1, m["plank"], bevel=0.015, parent=P)
+            for xs in (x0 - 0.45, x1 + 0.45):
+                box(f"dun{t}{b}{xs:.2f}", xs - 0.09, xs + 0.09, -hw - 0.02, hw + 0.02, z0 - 0.08, z0, m["dunnage"], parent=P)
+                box(f"strap{t}{b}{xs:.2f}", xs - 0.06, xs + 0.06, -hw - 0.012, hw + 0.012, z0 + 0.02, z1 + 0.012, m["frame"], parent=P)
+
+
+def build(variant):
+    row, d = split_variant(variant)
+    P = place("log_truck", d, SCALE)
+    m = materials()
+    # 下回りの側面は荷台の枠の外面（hw）にそろえる（張り出しの陰が荷台の下端の黒い筋に見えた）
+    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.0)
+    flat_deck(P, m, m["deck"], m["edge"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_DECK, rail=0.1)
+    headboard(P, m, m["edge"], CAB_X - 0.05, HW, Z_DECK, 2.45)
+    if row == "Holz":
+        log_pile(P, m, m["bark"], m["cut"], LOAD_X0, LOAD_X1, Z_DECK, (6, 5, 4, 3), d=0.4)
+        stakes(P, m, (-2.3, -4.3, -6.4), HW, Z_DECK, 1.85)
+    elif row == "Bretter":
+        planks(P, m)
+    return P

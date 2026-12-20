@@ -290,7 +290,11 @@ class BusTest(unittest.TestCase):
         by_name = {v["name"]: v for v in draw_vehicles.VEHICLES}
         self.assertTrue(by_name["pak256_bus"].get("blender"))
         self.assertTrue(by_name["pak256_bus"].get("player_band"))
-        self.assertFalse(by_name["pak256_city_bus"].get("blender"))  # 世代 2 のバスは Pillow のまま
+        # 道路の車両は、どれも絵を Blender で描く（#763）。描くスクリプトのある物と、"blender" の印がそろう
+        for spec in draw_vehicles.VEHICLES:
+            script = os.path.join(ROOT, "objects", "vehicle", "road", spec["dir"], "blender", f"render_{spec['stem']}.py")
+            self.assertEqual(bool(spec.get("blender")), os.path.isfile(script), spec["name"])
+            self.assertTrue(spec.get("blender"), spec["name"])
 
     def test_committed_sheet_has_eight_cells_with_a_player_band(self):
         im = Image.open(os.path.join(BUS_DIR, "bus.png"))
@@ -412,6 +416,27 @@ class VehicleDrawTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(SystemExit):
                 self.run_vehicle(tmp, ["--assemble", "sw"])
+
+    def test_road_scripts_write_one_row_per_sheet_row(self):
+        """道路の車両の描くスクリプト（render.road_vehicle。#763）: 行の数が表（draw_vehicles.py）の行の数と同じ。"""
+        import importlib.util
+        from unittest import mock
+
+        sys.path.insert(0, os.path.join(ROOT, "objects", "vehicle", "road"))
+        try:
+            import draw_vehicles
+        finally:
+            sys.path.remove(os.path.join(ROOT, "objects", "vehicle", "road"))
+        for i, spec in enumerate(v for v in draw_vehicles.VEHICLES if v["name"] != "pak256_bus"):
+            path = os.path.join(ROOT, "objects", "vehicle", "road", spec["dir"], "blender", f"render_{spec['stem']}.py")
+            loaded = importlib.util.spec_from_file_location(f"road_script_{i}", path)
+            mod = importlib.util.module_from_spec(loaded)
+            loaded.loader.exec_module(mod)
+            with mock.patch.object(render, "road_vehicle") as road:
+                mod.main([])
+            (script, _, key, *rows), kwargs = road.call_args
+            self.assertEqual((script, key, kwargs), (path, spec["stem"], {"argv": []}), path)
+            self.assertEqual(len(rows[0]) if rows and rows[0] else 1, draw_vehicles.sheet_rows(spec), spec["name"])
 
     def test_every_script_calls_vehicle_with_its_own_work_folder(self):
         import glob

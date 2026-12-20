@@ -1,0 +1,99 @@
+"""混載用のトラック（pak256_furniture_truck）の Blender モデル（#763）。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel）。
+- 1930 年代の前の平らな運転台（青）と、平らな板の荷台。運転台の後ろに荷台の前の板。
+- 積んだ絵（Moebel）: 前から、茶の衣装だんす（扉の板と上の飾りの縁）・緑の布張りの長椅子（背もたれと肘掛け）・
+  赤茶の木箱 2 段（縁の枠）。今の絵の 3 つの箱と同じ色・位置・高さ（2.5m・2.0m・2.6m）。
+- 大きさは今の PIL の絵（draw_vehicles.py の MIX_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.40, 1.80) で描く。
+- 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
+"""
+import vehicles as V
+from common import box, mat
+from road_vehicle_parts import base_materials, flat_deck, headboard, lin, paint, place, split_variant, truck_1930
+
+CELL = 256
+ORIGIN_Y = 192
+ROWS = ("empty", "Moebel")
+VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
+
+L = 7.0
+DRAW_L = 8 * V.M_PER_UNIT
+SCALE = (DRAW_L / L, 1.40, 1.80)
+W = 2.5
+HW = W / 2
+CAB_X = -2.1 * 1.3 / SCALE[0]
+Z_FLOOR, Z_CAB, Z_DECK = 0.6, 2.7, 1.0
+FRAME_HW = 2.1 / 2
+AXLES = (-0.78, -5.75)
+BLUE = (52, 86, 152)
+DECK = (104, 96, 88)
+_MB = -2.1 * 1.3                     # 描く長さでの運転台の後ろの端（draw_vehicles.py の _MB）
+# 今の絵の 3 つの箱（描く長さの前後の端を実物の長さに直す。幅は実物の半幅）
+WARDROBE = ((_MB - 0.2) / SCALE[0], (_MB - 3.5) / SCALE[0], (2.5 * 1.4 - 0.3) / 2.8, 2.5)
+SOFA = ((_MB - 3.7) / SCALE[0], (_MB - 7.0) / SCALE[0], (2.5 * 1.4 - 0.5) / 2.8, 2.0)
+CRATES = ((_MB - 7.2) / SCALE[0], (-DRAW_L + 0.15) / SCALE[0], (2.5 * 1.4 - 0.3) / 2.8, 2.6)
+
+
+# 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
+def materials():
+    m = base_materials("mix")
+    m["body"] = paint("mix_body", BLUE, sat=0.32)
+    m["deck"] = mat("mix_deck", lin(DECK, 1.2), rough=0.8, noise=(5.0, 0.12), bump=(30, 0.15))
+    m["edge"] = mat("mix_edge", lin((70, 64, 58), 1.1), rough=0.75, noise=(5.0, 0.1))
+    m["wood"] = mat("mix_wood", lin((176, 130, 80), 1.15), rough=0.45, spec=0.5, noise=(8.0, 0.08), bump=(60, 0.05))
+    m["wood_dk"] = mat("mix_wood_dk", lin((130, 92, 54), 1.15), rough=0.45, spec=0.5, noise=(8.0, 0.08))
+    m["cloth"] = mat("mix_cloth", lin((96, 132, 100), 1.2), rough=0.95, noise=(10.0, 0.08), bump=(90, 0.2))
+    m["crate"] = mat("mix_crate", lin((178, 100, 84), 1.15), rough=0.7, noise=(6.0, 0.1), bump=(50, 0.08))
+    m["crate_dk"] = mat("mix_crate_dk", lin((128, 70, 58), 1.1), rough=0.7)
+    return m
+
+
+def wardrobe(P, m):
+    """衣装だんす: 本体・上の飾りの縁・両側面に扉の板 2 枚（少し浮かせた暗い木）。"""
+    x0, x1, hw, top = WARDROBE
+    box("wardrobe", x1, x0, -hw, hw, Z_DECK, top - 0.1, m["wood"], bevel=0.02, parent=P)
+    box("cornice", x1 - 0.03, x0 + 0.03, -hw, hw, top - 0.12, top, m["wood_dk"], bevel=0.02, parent=P)
+    box("plinth", x1 + 0.03, x0 - 0.03, -hw + 0.02, hw - 0.02, Z_DECK, Z_DECK + 0.12, m["wood_dk"], parent=P)
+    for s in (-1, 1):
+        for k, (a, b) in enumerate(((x1 + 0.12, (x0 + x1) / 2 - 0.05), ((x0 + x1) / 2 + 0.05, x0 - 0.12))):
+            y0, y1 = (hw - 0.01, hw + 0.02) if s > 0 else (-hw - 0.02, -hw + 0.01)
+            box(f"wpanel{s}{k}", a, b, y0, y1, Z_DECK + 0.25, top - 0.3, m["wood_dk"], bevel=0.01, parent=P)
+
+
+def sofa(P, m):
+    """長椅子: 台（座面）・左の側面に背もたれ・前後に肘掛け。"""
+    x0, x1, hw, top = SOFA
+    box("sofabase", x1 + 0.15, x0 - 0.15, -hw, hw, Z_DECK, Z_DECK + 0.55, m["cloth"], bevel=0.08, seg=3, parent=P)
+    box("sofaback", x1 + 0.15, x0 - 0.15, -hw, -hw + 0.4, Z_DECK + 0.4, top, m["cloth"], bevel=0.1, seg=3, parent=P)
+    for k, x in enumerate((x0, x1)):
+        xa, xb = (x - 0.3, x) if k == 0 else (x, x + 0.3)
+        box(f"sofaarm{k}", xa, xb, -hw, hw, Z_DECK, Z_DECK + 0.78, m["cloth"], bevel=0.1, seg=3, parent=P)
+    for x in (x0 - 0.35, x1 + 0.35):
+        box(f"sofafoot{x:.2f}", x - 0.06, x + 0.06, -hw + 0.1, hw - 0.1, Z_DECK - 0.0, Z_DECK + 0.08, m["wood_dk"], parent=P)
+
+
+def crates(P, m):
+    """木箱 2 段: 箱ごとに上下の縁の帯と前後の柱（暗い色の板）。帯と箱の上の面を同じ高さに置かない（黒い面が出た）。"""
+    x0, x1, hw, top = CRATES
+    zm = (Z_DECK + top) / 2
+    for k, (z0, z1) in enumerate(((Z_DECK, zm - 0.01), (zm + 0.01, top))):
+        box(f"crate{k}", x1 + 0.03, x0 - 0.03, -hw + 0.03, hw - 0.03, z0, z1, m["crate"], parent=P)
+        for zz in (z0 + 0.02, z1 - 0.14):
+            box(f"crband{k}{zz:.2f}", x1, x0, -hw, hw, zz, zz + 0.1, m["crate_dk"], parent=P)
+        for x in (x1, x0 - 0.1):
+            box(f"crpost{k}{x:.2f}", x, x + 0.1, -hw + 0.01, hw - 0.01, z0 + 0.12, z1 - 0.14, m["crate_dk"], parent=P)
+
+
+def build(variant):
+    row, d = split_variant(variant)
+    P = place("furniture_truck", d, SCALE)
+    m = materials()
+    # 下回りの側面は荷台の枠の外面（hw）にそろえる（張り出しの陰が荷台の下端の黒い筋に見えた）
+    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.0)
+    flat_deck(P, m, m["deck"], m["edge"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_DECK, rail=0.1)
+    headboard(P, m, m["edge"], CAB_X - 0.05, HW, Z_DECK, 2.45)
+    if row == "Moebel":
+        wardrobe(P, m)
+        sofa(P, m)
+        crates(P, m)
+    return P

@@ -270,14 +270,10 @@ class TestRoadVehicles(unittest.TestCase):
 
     def test_nothing_painted_over_the_skirt(self):
         # 車輪の暗い帯はいちばん下なので、帯より下の画素に車体の赤は出ない。部分の後ろの面を手前向きと誤ると、前の面の上に塗り重なる（#116）
-        for spec, _, img in self.each():
-            if spec["name"] != "pak256_mail_truck":
-                continue
-            for i, d in enumerate(V.DIRECTIONS):
-                committed = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
-                # コミット済みの絵と、今の描く道具の絵の両方を見る（道具だけ戻して流し直していないときも落ちる）
-                for source, cell in (("png", committed), ("draw_cell", self.mod.draw_cell(spec, d, False))):
-                    self.assertEqual(painted_over(cell), 0, f"{spec['name']} {d} {source}")
+        # コミットした絵は Blender の物（#763。車輪や下回りがあるので、この見方は使わない）。試験の絵（draw_cell）の描く順を見る
+        spec = next(v for v in self.mod.VEHICLES if v["name"] == "pak256_mail_truck")
+        for d in V.DIRECTIONS:
+            self.assertEqual(painted_over(self.mod.draw_cell(spec, d, False)), 0, f"{spec['name']} {d}")
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, img in self.each():

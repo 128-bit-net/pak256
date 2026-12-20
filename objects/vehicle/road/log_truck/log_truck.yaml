@@ -1,4 +1,4 @@
-# 長物用のトラック（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
+# 長物用のトラック。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（log_truck/blender/render_log_truck.py。docs/blender-art.md）。
 # 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 8（docs/standards.md の 4 章）。
 # 値は pak128 の Wood_Truck_1 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。
 obj: vehicle
