@@ -1,0 +1,167 @@
+"""広軌のディーゼル機関車（世代 1。pak256_wide_diesel_loco。#760。標準軌のディーゼル機関車 pak256_diesel_loco の広軌版）の Blender モデル。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
+形は標準軌のディーゼル機関車（objects/vehicle/rail/diesel_loco/blender/diesel_loco.py）と同じ作り（前後同形の箱、両端の運転室、
+側面の通風口 3 つと屋根の冷却ファン 3 つ、排気筒、3 軸台車 2 つ、暗い灰の緩衝梁と黄の帯）で、大きさを広軌の寸法
+（objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ値）に拡げる（docs/art-style.md 4.6 の広軌の 2 形と同じ拡げ方）。
+標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
+色は今の広軌の絵の紫（draw_wide.py の body (92,64,112)）を保つ。屋根は車体の紫に寄せる（標準軌の 1 形の屋根と同じ考え）。会社の色の面は無い。
+
+拡げ方（広軌の 2 形と同じ）:
+- 高さは zf で写す（床より下は 1.1 / 0.9、床から屋根までは (4.2 − 1.1) / (3.5 − 0.9)。床と屋根が辞書の値に来る）。
+- 幅は 2.2m → 2.78m（KY）。前面の窓・灯り・台車・車輪の横の位置は KY で拡げる。側面に貼る物は車体の外面（HW − 0.05）から 0.04m までにし、
+  描く半幅をホームに触れない 1.95m 以内にする（全幅の裾の帯が HW = 1.39m、描く半幅 1.946m）。
+- 長さ方向は、運転室の窓・戸を高さの比（1.19）で、ファン・通風口・床下のタンクを長さの比（1.25）で置き直す。台車は 3 軸のまま、大きさを床より下の比で拡げる。
+外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
+モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
+"""
+from common import box, cyl, mat, pivot
+from vehicle_parts import side_y
+
+import vehicles as V
+
+CELL = 512
+ORIGIN_Y = 320
+VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS（dat の emptyimage の順）
+
+# 実物の大きさ（objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ。外接枠の検査はその値で決まりを出す）
+REAL_LENGTH_M = 16.5
+WIDTH_M = 2.78
+HEIGHT_M = 4.2
+FLOOR_M = 1.1
+BOGIE_WIDTH_M = 2.3
+
+# 標準軌の 1 形の大きさ（拡げる元）
+STD_HEIGHT_M = 3.5
+STD_FLOOR_M = 0.9
+STD_WIDTH_M = 2.2
+STD_LENGTH_M = 13.2
+KLOW = FLOOR_M / STD_FLOOR_M                                     # 床より下の高さの比（1.22）
+KUP = (HEIGHT_M - FLOOR_M) / (STD_HEIGHT_M - STD_FLOOR_M)        # 床から屋根までの比（1.19）
+KY = WIDTH_M / STD_WIDTH_M                                       # 幅の比（1.26）
+KX = REAL_LENGTH_M / STD_LENGTH_M                                # 長さの比（1.25）
+
+
+def zf(z):
+    """標準軌の 1 形の高さ z（m）を、この車両の高さにする"""
+    return z * KLOW if z <= STD_FLOOR_M else FLOOR_M + (z - STD_FLOOR_M) * KUP
+
+
+L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く長さ 16.5m（length 10）
+HW = WIDTH_M / 2
+H = HEIGHT_M
+BF = HW - 0.05        # 車体の側面の外面
+XE = 0.2              # 車体（運転室の前面）の、車両の端から内側への距離（標準軌と同じ）
+BOGIE_FRONT = -1.5 * V.M_PER_UNIT
+WHEEL_R = 0.48 * KLOW
+AXLE_PITCH = 1.38 * KLOW
+# 前の台車の前の車輪が台車の箱の前の端から 0.1m 内側に来るよう置く（標準軌と同じ）。後ろは前後対称
+BOGIE_X = (BOGIE_FRONT - 0.1 - AXLE_PITCH, -L - (BOGIE_FRONT - 0.1 - AXLE_PITCH))
+FANS = (-4.0 * KX, -L / 2, -L + 4.0 * KX)   # 屋根の冷却ファン（通風口もこの下）
+GRILLE = 1.1 * KX                           # 通風口の長さの半分
+TANK = (-L / 2 + 0.9 * KX, -L / 2 - 0.9 * KX)
+
+
+def materials():
+    """標準軌の 1 形と同じ作りの材質。車体と屋根の色だけ紫（今の広軌の絵 (92,64,112) に合わせて描いて測った値）"""
+    m = {}
+    m["body"] = mat("wloco1_body", (0.106, 0.025, 0.187), rough=0.42, spec=0.6, noise=(2.5, 0.04), grime=0.2, height=3.5, coat=0.3)
+    m["body_d"] = mat("wloco1_body_d", (0.078, 0.018, 0.137), rough=0.5, noise=(2.5, 0.04))   # 車体より 1 割強暗い（凹んだ面）
+    m["roof"] = mat("wloco1_roof", (0.10, 0.031, 0.168), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))
+    m["band"] = mat("wloco1_band", (0.03, 0.03, 0.035), rough=0.5, noise=(4.0, 0.05))
+    m["yellow"] = mat("wloco1_yellow", (0.75, 0.55, 0.02), rough=0.45)
+    m["beam"] = mat("wloco1_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))     # 緩衝梁（暗い灰）
+    m["glass"] = mat("wloco1_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
+    m["dark"] = mat("wloco1_dark", (0.02, 0.02, 0.022), rough=0.7)
+    m["steel"] = mat("wloco1_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
+    m["rail"] = mat("wloco1_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
+    m["lamp"] = mat("wloco1_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（光らせない淡い面）
+    m["plate"] = mat("wloco1_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)             # 数字板（暗い銀）
+    m["frame"] = mat("wloco1_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
+    m["bogie"] = mat("wloco1_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
+    m["tank"] = mat("wloco1_tank", (0.05, 0.05, 0.055), rough=0.6)
+    m["fanmesh"] = mat("wloco1_fanmesh", (0.15, 0.16, 0.17), rough=0.6, metal=0.3, bump=(120, 0.3))
+    return m
+
+
+def build(variant):
+    heading = V.HEADING[variant]
+    front = V.FRONT_UNITS * V.M_PER_UNIT
+    drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
+    P = pivot("wloco1", (heading[0] * front, heading[1] * front, -drop), heading)
+    P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
+    m = materials()
+
+    # 台枠・裾の黒い帯・車体・屋根（標準軌と同じ作り）
+    box("frame", -L + 0.1, -0.1, -HW + 0.12 * KY, HW - 0.12 * KY, zf(0.85), zf(1.05), m["frame"], parent=P)
+    box("tank", TANK[1], TANK[0], -0.8 * KY, 0.8 * KY, zf(0.3), zf(0.8), m["tank"], bevel=0.08, parent=P)
+    box("skirt", -L + 0.15, -0.15, -HW, HW, zf(1.05), zf(1.2), m["band"], bevel=0.03, parent=P)
+    box("body", -L + XE, -XE, -BF, BF, zf(1.05), H - 0.1 * KUP, m["body"], bevel=0.12, seg=3, parent=P)
+    # 屋根の板は車体の幅と長さいっぱい。上面が車体の高さ（H）で、四隅が決まりの箱の角に来る（外接枠を合わせる）
+    box("roofcap", -L + XE, -XE, -BF, BF, H - 0.18 * KUP, H, m["roof"], bevel=0.04, parent=P)
+    # 屋根の冷却ファン（鋼の輪 + 灰の網）と排気筒
+    for i, fx in enumerate(FANS):
+        cyl(f"fan{i}", fx, 0, H + 0.02, 0.62 * KLOW, 0.12, "z", m["steel"], verts=20, parent=P)
+        cyl(f"fanh{i}", fx, 0, H + 0.08, 0.55 * KLOW, 0.04, "z", m["fanmesh"], verts=20, parent=P)
+    box("exh", -3.0 * KX, -2.6 * KX, -0.2 * KY, 0.2 * KY, H - 0.02, H + 0.43 * KUP, m["dark"], parent=P)
+
+    for s in (-1, 1):
+        # 機関室の横の通風口: 車体より 1 割強暗い面に、車体の色の羽根 4 枚（0.3m × KUP おき）
+        for gc in FANS:
+            y0, y1 = side_y(s, BF, 0.0, 0.02)
+            box(f"gr{s}{gc}", gc - GRILLE, gc + GRILLE, y0, y1, zf(1.8), zf(3.05), m["body_d"], parent=P)
+            for k in range(4):
+                z = zf(1.95 + k * 0.3)
+                ya, yb = side_y(s, BF, 0.015, 0.04)
+                box(f"sl{s}{gc}{k}", gc - GRILLE + 0.05, gc + GRILLE - 0.05, ya, yb, z, z + 0.1 * KUP, m["body"], parent=P)
+        # 運転室の側窓（両端）と戸（側窓と機関室の間。凹んだ面 + 小窓）。前後の位置は高さの比で写す
+        for cx in (-1.0 * KUP, -L + 1.0 * KUP):
+            y0, y1 = side_y(s, BF, -0.02, 0.03)
+            box(f"cw{s}{cx}", cx - 0.6 * KUP, cx + 0.6 * KUP, y0, y1, zf(2.1), zf(3.1), m["dark"], bevel=0.03, parent=P)
+            ya, yb = side_y(s, BF, -0.02, 0.04)
+            box(f"cwg{s}{cx}", cx - 0.53 * KUP, cx + 0.53 * KUP, ya, yb, zf(2.17), zf(3.03), m["glass"], parent=P)
+        for dxc in (-2.3 * KUP, -L + 2.3 * KUP):
+            ya, yb = side_y(s, BF, 0.0, 0.02)
+            box(f"cdo{s}{dxc}", dxc - 0.42 * KUP, dxc + 0.42 * KUP, ya, yb, zf(1.25), zf(3.1), m["body_d"], parent=P)
+            ya, yb = side_y(s, BF, 0.0, 0.035)
+            box(f"cdw{s}{dxc}", dxc - 0.28 * KUP, dxc + 0.28 * KUP, ya, yb, zf(2.3), zf(2.95), m["glass"], parent=P)
+        # 台車: 灰の側枠と軸箱 3 つ、車輪 3 軸（鋼の輪 + 暗いハブ）。横の位置は標準軌の値を KY で写す
+        for bx in BOGIE_X:
+            yb0, yb1 = side_y(s, HW, -0.22 * KY, -0.06 * KY)
+            box(f"sf{s}{bx}", bx - AXLE_PITCH - 0.45 * KLOW, bx + AXLE_PITCH + 0.45 * KLOW, yb0, yb1, zf(0.6), zf(0.98), m["bogie"], bevel=0.05, parent=P)
+            for k in (-AXLE_PITCH, 0, AXLE_PITCH):
+                yb0, yb1 = side_y(s, HW, -0.12 * KY, -0.05 * KY)
+                box(f"ab{s}{bx}{k}", bx + k - 0.22 * KLOW, bx + k + 0.22 * KLOW, yb0, yb1, zf(0.35), zf(0.7), m["bogie"], bevel=0.03, parent=P)
+                cyl(f"wh{s}{bx}{k}", bx + k, s * (HW - 0.45 * KY), WHEEL_R, WHEEL_R, 0.14 * KY, "y", m["steel"], verts=24, parent=P)
+                cyl(f"whh{s}{bx}{k}", bx + k, s * (HW - 0.37 * KY), WHEEL_R, 0.27 * KLOW, 0.04, "y", m["dark"], verts=16, parent=P)
+        # 運転室の下のステップ（台枠の下。踏み板だけ明るく）
+        for sx in (-0.5, -L + 0.5):
+            ya0, ya1 = side_y(s, HW, -0.3 * KY, -0.04 * KY)
+            box(f"stepf{s}{sx}", sx - 0.25 * KLOW, sx + 0.25 * KLOW, ya0, ya1, zf(0.72), zf(0.86), m["frame"], parent=P)
+            box(f"stept{s}{sx}", sx - 0.25 * KLOW, sx + 0.25 * KLOW, ya0, ya1 + 0.02, zf(0.72), zf(0.77), m["rail"], parent=P)
+
+    # 両端: 前面窓・前照灯（暗い囲い + 淡い面）・数字板・緩衝梁（暗い灰）・黄の帯・連結器。
+    # 前面の飾りは前面から 0.03m までしか出さない（真横の向き sw・ne で、端に 1px の縦の筋にならないように）
+    for end, sgn in ((-XE, 1), (-L + XE, -1)):
+        def xr(a, b):   # 運転室の前面から外へ a..b
+            return (end + a, end + b) if sgn > 0 else (end - b, end - a)
+
+        for sy in (-1, 1):
+            xa, xb = xr(-0.02, 0.025)
+            box(f"ws{end}{sy}", xa, xb, sy * 0.52 * KY - 0.45 * KY, sy * 0.52 * KY + 0.45 * KY, zf(2.15), zf(3.2), m["dark"], bevel=0.03, parent=P)
+            xa, xb = xr(-0.01, 0.03)
+            box(f"wsg{end}{sy}", xa, xb, sy * 0.52 * KY - 0.4 * KY, sy * 0.52 * KY + 0.4 * KY, zf(2.22), zf(3.12), m["glass"], parent=P)
+            xa, xb = xr(-0.02, 0.025)
+            box(f"hlh{end}{sy}", xa, xb, sy * 0.72 * KY - 0.24 * KY, sy * 0.72 * KY + 0.24 * KY, zf(1.6), zf(2.0), m["dark"], bevel=0.03, parent=P)
+            xa, xb = xr(0.0, 0.03)
+            box(f"hl{end}{sy}", xa, xb, sy * 0.72 * KY - 0.15 * KY, sy * 0.72 * KY + 0.15 * KY, zf(1.68), zf(1.92), m["lamp"], bevel=0.03, parent=P)
+        xa, xb = xr(-0.02, 0.03)
+        box(f"np{end}", xa, xb, -0.3 * KY, 0.3 * KY, zf(1.62), zf(1.98), m["plate"], parent=P)
+        xa, xb = xr(-0.03, 0.03)
+        box(f"warn{end}", xa, xb, -BF + 0.07 * KY, BF - 0.07 * KY, zf(1.22), zf(1.45), m["yellow"], parent=P)
+        # 緩衝梁は車両の端から 0.03m 内側まで。連結器の頭は梁の前面から 0.02m だけ出す
+        xa, xb = xr(-0.3, XE - 0.03)
+        box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, zf(0.8), zf(1.22), m["beam"], bevel=0.04, parent=P)
+        xa, xb = xr(XE - 0.09, XE - 0.01)
+        box(f"cph{end}", xa, xb, -0.28 * KY, 0.28 * KY, zf(0.84), zf(1.0), m["dark"], bevel=0.01, parent=P)
+    return P

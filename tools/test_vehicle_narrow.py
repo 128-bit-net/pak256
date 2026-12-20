@@ -52,6 +52,8 @@ class TestNarrowVehicles(RailChecks):
 
     def test_sheet_is_what_the_script_draws(self):
         for spec, _, _, img in self.each():
+            if spec.get("blender"):  # 絵は Blender（#760）。箱の絵とは一致しない（tools/test_blender_art.py が見る）
+                continue
             self.assertEqual(img.tobytes(), self.mod.draw_sheet(spec).tobytes(), spec["name"])
 
     def test_smaller_than_the_standard_gauge_counterpart(self):
