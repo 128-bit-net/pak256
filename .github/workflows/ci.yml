@@ -86,7 +86,7 @@ jobs:
           if-no-files-found: error
 
   # tools の検査。build と並べる。落ちても build は zip を artifact に置くが、release は作られない（release の needs）。
-  # 待ちを縮めるため、検査のファイルを組に分けて別のジョブで流す（組の数は下の matrix と --shard の分母をそろえる。test_run_tests.py が見る）
+  # 待ちを縮めるため、検査のファイルを組に分けて別のジョブで流す（--shard の分母はジョブの数（strategy.job-total）なので、組を増やすときは matrix に番号を足すだけでよい）
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -126,7 +126,7 @@ jobs:
       - run: pip install -r tools/requirements.txt
 
       - name: tools の検査（datgen・木・道の描画の道具など）
-        run: python -X utf8 tools/run_tests.py --shard ${{ matrix.shard }}/2
+        run: python -X utf8 tools/run_tests.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # 描くスクリプトを直したのに絵・表・dat・音を描き直し忘れた PR を止める。build とは別のジョブ
   # （落ちたときにどのファイルが違うかをログで見る。zip を作る流れには関わらない）。

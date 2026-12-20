@@ -65,14 +65,13 @@ class RunTestsTest(unittest.TestCase):
             run_tests.main(["--shard", "3/2"])
 
     def test_ci_runs_every_shard(self):
-        """ci.yml の test の matrix の組の番号と、--shard の組の数が合う（合わないと流れないファイルが出る）。"""
+        """ci.yml の test の --shard の分母はジョブの数で、組の番号は 1 からの通し（ずれると流れないファイルが出る）。"""
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             text = f.read()
+        self.assertIn("run_tests.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}", text)
         shards = [int(s) for s in re.search(r"shard: \[([\d, ]+)\]", text)[1].split(",")]
-        count = int(re.search(r"run_tests\.py --shard \$\{\{ matrix\.shard \}\}/(\d+)", text)[1])
-        self.assertEqual(shards, list(range(1, count + 1)))
-
+        self.assertEqual(shards, list(range(1, len(shards) + 1)))
 
 if __name__ == "__main__":
     unittest.main()
