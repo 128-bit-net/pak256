@@ -245,6 +245,7 @@ class VehicleErasTest(unittest.TestCase):
         self.assertIn("pak256_new: role が決まっていない", self.broken(lambda by, vs: vs.append(new)))
         self.assertIn("pak256_new: 描くスクリプトの車両の辞書に無い", self.broken(lambda by, vs: vs.append(dict(new, spec=False))))
         self.assertIn("pak256_airliner: line", self.broken(lambda by, vs: by["pak256_airliner"].update(line=None)))
+        self.assertIn("pak256_emu_2: role railcar", self.broken(lambda by, vs: by["pak256_emu_2"].update(role="railcar")))
         self.assertIn("pak256_coal_wagon: role loco", self.broken(lambda by, vs: by["pak256_coal_wagon"].update(role="loco")))
 
     def test_three_generations_fail(self):
