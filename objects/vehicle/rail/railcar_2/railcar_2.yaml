@@ -15,8 +15,9 @@ power: 400
 speed: 100
 gear: 116
 intro_year: 1953
+retire_year: 1985
 cost: 11498000
-runningcost: 263
+runningcost: 132
 weight: 40
 length: 12
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）

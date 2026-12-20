@@ -89,7 +89,7 @@ class TestWideVehicles(RailChecks):
 
     def test_generation_2_is_the_standard_gauge_pair_scaled_by_the_length_ratio(self):
         # 広軌の 2 形（#726）: 標準軌の 2 形の出力・積載・重さ・費用を長さ比 1.25 で拡げた値（速さ・gear・登場年は同じ）。
-        # 気動車 2 形の runningcost だけ、収支のレンジ（docs/records/2026-12-19_wide-gen2.md）で 0.5 倍（標準軌の 263 × 1.25 × 0.5）。
+        # 気動車 2 形の runningcost だけ、収支のレンジ（docs/records/2026-12-19_wide-gen2.md）で 0.5 倍（手本の 263 × 1.25 × 0.5。標準軌の 2 形の値は #751 で 132）。
         std = {s["name"]: s for s in self.rail.VEHICLES}
         wide = {s["name"]: s for s in self.mod.VEHICLES}
         for new, old in (("pak256_wide_diesel_loco_2", "pak256_diesel_loco_2"), ("pak256_wide_railcar_2", "pak256_railcar_2")):
@@ -111,7 +111,7 @@ class TestWideVehicles(RailChecks):
         self.assertEqual((c["speed"], c["gear"], c["intro_year"], c["body"], c["band"]), (o["speed"], o["gear"], o["intro_year"], o["body"], o["band"]))
         self.assertEqual((c["payload"], c["runningcost"]), (round(o["payload"] * 1.25), round(o["runningcost"] * 1.25)))
         self.assertEqual(c["constraint_prev"], ["pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"])  # 気動車・標準軌の車両は入らない
-        # 世代 1 は後継の登場年 + 8 で引退（標準軌と同じ）。気動車 2 形は引退年なし（広軌の客車の PR で入れる。#733）
+        # 世代 1 は後継の登場年 + 8 で引退（標準軌と同じ）。気動車 2 形の引退年は下
         self.assertEqual(wide["pak256_wide_railcar"]["retire_year"], wide["pak256_wide_railcar_2"]["intro_year"] + 8)
         self.assertEqual(wide["pak256_wide_diesel_loco"]["retire_year"], wide["pak256_wide_diesel_loco_2"]["intro_year"] + 8)
         # （retire_year の年は、引退年の 12 月まで数える L* では含み、買える年の検査では含まない）
