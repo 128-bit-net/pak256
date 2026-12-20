@@ -1,6 +1,6 @@
-"""街の建物（戸建て・オフィス）の Blender モデルが共有する部品: 材質・窓・屋根の段・植え込み・雪。MIT License。
+"""街の建物の Blender モデルが共有する部品: 材質・窓・屋根の段・植え込み・雪。MIT License。
 
-tools/blender/run.py がモデル（house_small.py・office.py）を読むときに、同じフォルダのこのファイルを import する（bpy が要る）。
+tools/blender/run.py がモデルを読むときに、同じフォルダのこのファイルを import する（bpy が要る）。
 座標は tools/blender/common.py と同じ「ゲームの座標」（x = 東、y = 南、z = 上。m）。材質は手続きだけ（写真のテクスチャは使わない）。
 #670 の試作（work/proto670/rounds/models_r2b.py）で採った形を、切り替えを外して写した。夏の絵は試作と画素が同じになる。
 """
@@ -11,15 +11,11 @@ import bpy
 
 from common import G, box, mat, mul, scalar_to_color
 
-# 雪の色（線形）。今の PIL の冬の絵の屋根 (238,242,248) と同じ明るさ帯に、描いて測って合わせた。
+# 雪の色（線形）。Blender にする前の PIL の冬の絵の屋根 (238,242,248) と同じ明るさ帯に、描いて測って合わせた。
 SNOW_COLOR = (0.75, 0.78, 0.81)
 
 
 # ---------- 材質 ----------
-def M_glass():
-    return mat("glass", (0.025, 0.04, 0.055), rough=0.12, metal=0.0, spec=0.25)
-
-
 def M_dark():
     return mat("dark", (0.02, 0.02, 0.022), rough=0.7)
 

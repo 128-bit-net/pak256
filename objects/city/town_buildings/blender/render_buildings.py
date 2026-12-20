@@ -1,8 +1,7 @@
-"""Blender で描く街の建物（戸建て・オフィス）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
+"""Blender で描く街の建物（役場・住宅・商業・工業の 11 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
 
-このフォルダの house_small.py・office.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256）を
+このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256）を
 `objects/city/town_buildings/<名前>.png` に書く。表（.yaml）は draw_buildings.py が書く（このスクリプトは書かない）。
-ほかの建物 9 つは draw_buildings.py（Pillow）が描く。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH。書き出した PNG は git に入れる）:
     python -X utf8 objects/city/town_buildings/blender/render_buildings.py

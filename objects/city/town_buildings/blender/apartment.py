@@ -1,7 +1,7 @@
 """集合住宅（pak256_apartment）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。
-- 大きさと位置は今の PIL の絵（draw_buildings.py の draw_apartment）と同じ: 幅 22m（x）× 奥行き 12m（y）、5 階建て（階高 3m）15m、
+- 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_apartment）と同じ: 幅 22m（x）× 奥行き 12m（y）、5 階建て（階高 3m）15m、
   屋上の縁 15〜15.6m。中心は原点。画面の左の面（+y）が南のバルコニーの側、右の面（+x）が妻。
 - +y の 2〜5 階は、外形の中へ 1.0m 引っ込めたバルコニー（腰壁 1.1m の帯・戸境の隔て板・奥の掃き出し窓）。外接は今の絵と同じ。
   手すりは 256 で 1px 未満なので、腰壁にした。廊下は見えない −y の側にあるとして描かない。

@@ -199,7 +199,7 @@ ELEC_END = (
 # - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
 #   electric（電気機関車・電車の電動車。boxes_rows の箱に、窓・帯を車体の面に貼る。前後対称。draw_electric）。
 # - blender: True なら、絵（PNG）は Blender で描く（<dir>/blender/render_<stem>.py。docs/blender-art.md）。このスクリプトは表（.yaml）だけを書き、
-#   PNG は書かない（街の建物の draw_buildings.py の draw=None と同じ）。表の検査と絵の検査（tools/test_vehicle_rail.py）は、コミットした PNG を見る。
+#   PNG は書かない（街の建物の draw_buildings.py が表だけを書くのと同じ）。表の検査と絵の検査（tools/test_vehicle_rail.py）は、コミットした PNG を見る。
 # - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
 #   （気動車の値）。検査は `dims(spec)` で同じ値を読む。
 # - boxes_rows（wagon）: シートの行ごとの箱の並び（0 行 = 空、1 行から積んだ絵）。箱は

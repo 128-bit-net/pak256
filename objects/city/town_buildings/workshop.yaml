@@ -1,4 +1,4 @@
-# 街の建物（絵は仮）。この表と PNG は draw_buildings.py が書き出す。直すときはスクリプトを直して流し直す。
+# 街の建物。この表は draw_buildings.py が書き出す（絵は blender/render_buildings.py）。直すときはスクリプトを直して流し直す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。PNG は 2 枚並び（左 = 夏、右 = 冬）。
 obj: building
 name: pak256_workshop

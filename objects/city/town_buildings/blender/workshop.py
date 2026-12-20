@@ -1,7 +1,7 @@
 """町工場（pak256_workshop）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
-- 大きさと位置は今の PIL の絵（draw_buildings.py の draw_workshop）と同じ: 平屋、幅 13m（x）× 奥行き 10m（y）、壁 4.5m、棟まで 1.6m（棟高 6.1m）。
+- 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_workshop）と同じ: 平屋、幅 13m（x）× 奥行き 10m（y）、壁 4.5m、棟まで 1.6m（棟高 6.1m）。
   中心は原点。切妻の棟は x の向きで、妻は x の両端。画面の左の面（+y）が表（搬入口・通用口・明かり取りの窓）、右の面（+x）が妻（窓 3 つ・換気扇）。
 - 屋根は波板（正弦の波を形で作る。波の筋は軒から棟へ、0.75m ごと = 256 で約 3.6px に誇張。実物は 76mm）。
   軒樋・縦樋・けらばの水切り・棟の包みは戸建て（house_small.py）の作りを写した。
