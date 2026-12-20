@@ -55,7 +55,8 @@ VEHICLES = [
     {
         "name": "pak256_wide_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "広軌のディーゼル機関車", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
-        "glass_z": (2.4, 3.8), "vent_z": (2.1, 3.3),
+        "glass_z": (2.4, 3.8),
+        "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#760）。このスクリプトは表だけ書く
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1250, "speed": 90, "gear": 100, "weight": 110,
         "cost": 32810000, "runningcost": 220, "intro_year": 1930, "retire_year": 1968,  # 引退年 = 後継（diesel_loco_2）の登場年 1960 + 8（#726。標準軌と同じ）
@@ -85,7 +86,7 @@ VEHICLES = [
     {
         "name": "pak256_wide_diesel_loco_2", "role": "loco", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "広軌のディーゼル機関車 2 形", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
-        "glass_z": (2.4, 3.8), "vent_z": (2.1, 3.3),
+        "glass_z": (2.4, 3.8),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1494, "speed": 120, "gear": 100, "weight": 126,
         "cost": 29752000, "runningcost": 161, "intro_year": 1960,

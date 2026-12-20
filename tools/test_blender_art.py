@@ -423,7 +423,7 @@ class VehicleDrawTest(unittest.TestCase):
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
         scripts = [p for p in scripts if os.sep + "road" + os.sep not in p]
-        self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(AIR))
+        self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR))
         for i, path in enumerate(scripts):
             spec = importlib.util.spec_from_file_location(f"vehicle_script_{i}", path)
             mod = importlib.util.module_from_spec(spec)
@@ -590,27 +590,34 @@ class AirModelTest(unittest.TestCase):
 
 
 WIDE = blender_stems("wide")  # Blender で描く広軌の車両（標準軌の物を長さ比 1.25 に拡げた物。#726・#733）
-WIDE_DIR = os.path.join(ROOT, "objects", "vehicle", "wide")
+NARROW = blender_stems("narrow")  # Blender で描く狭軌の車両（#760）
 
 
 class WideBlenderTest(unittest.TestCase):
-    """Blender で描く広軌の車両（ディーゼル機関車 2 形・気動車 2 形・客車。#726・#733）。モデルの決まり・draw_wide.py の表との食い違い・コミットした絵。"""
+    """Blender で描く広軌の車両（#726・#733・#760）。モデルの決まり・draw_wide.py の表との食い違い・コミットした絵。狭軌は下の子クラス。"""
 
-    def draw_wide(self):
+    GAUGE = "wide"
+    STEMS = WIDE
+
+    @property
+    def gauge_dir(self):
+        return os.path.join(ROOT, "objects", "vehicle", self.GAUGE)
+
+    def draw_module(self):
         import importlib.util
 
-        spec = importlib.util.spec_from_file_location("draw_wide_for_blender_test", os.path.join(WIDE_DIR, "draw_wide.py"))
+        spec = importlib.util.spec_from_file_location(f"draw_{self.GAUGE}_for_blender_test", os.path.join(self.gauge_dir, f"draw_{self.GAUGE}.py"))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return mod
 
     def model_dir(self, stem):
-        return os.path.join(WIDE_DIR, stem, "blender")
+        return os.path.join(self.gauge_dir, stem, "blender")
 
     def test_model_declares_the_eight_directions_and_the_512_cell(self):
         import vehicles as V
 
-        for stem in WIDE:
+        for stem in self.STEMS:
             with self.subTest(stem):
                 tree = read_tree(f"{stem}.py", self.model_dir(stem))
                 self.assertEqual(assigned(tree, "VARIANTS"), V.DIRECTIONS)
@@ -620,23 +627,23 @@ class WideBlenderTest(unittest.TestCase):
                 self.assertEqual(assigned(read_tree(f"render_{stem}.py", self.model_dir(stem)), "KEYS"), (stem,))
 
     def test_model_size_matches_the_table(self):
-        dw = self.draw_wide()
-        for stem in WIDE:
+        dw = self.draw_module()
+        for stem in self.STEMS:
             with self.subTest(stem):
                 tree = read_tree(f"{stem}.py", self.model_dir(stem))
-                spec = next(s for s in dw.VEHICLES if s["name"] == f"pak256_wide_{stem}")
+                spec = next(s for s in dw.VEHICLES if s["name"] == f"pak256_{self.GAUGE}_{stem}")
                 self.assertEqual(assigned(tree, "REAL_LENGTH_M"), spec["real_length_m"])
                 self.assertEqual(tuple(assigned(tree, k) for k in ("WIDTH_M", "HEIGHT_M", "FLOOR_M", "BOGIE_WIDTH_M")), dw.dims(spec))
 
-    def test_only_these_wide_vehicles_skip_the_pillow_sheet(self):
-        dw = self.draw_wide()
-        self.assertEqual(sorted(s["stem"] for s in dw.VEHICLES if s.get("blender")), list(WIDE))
-        for stem in WIDE:
-            self.assertIn(f"objects/vehicle/wide/{stem}/blender/{stem}.py", redraw_check.LIBRARIES)
-            self.assertIn(f"objects/vehicle/wide/{stem}/blender/render_{stem}.py", redraw_check.BLENDER_SCRIPTS)
+    def test_only_these_vehicles_skip_the_pillow_sheet(self):
+        dw = self.draw_module()
+        self.assertEqual(sorted(s["stem"] for s in dw.VEHICLES if s.get("blender")), list(self.STEMS))
+        for stem in self.STEMS:
+            self.assertIn(f"objects/vehicle/{self.GAUGE}/{stem}/blender/{stem}.py", redraw_check.LIBRARIES)
+            self.assertIn(f"objects/vehicle/{self.GAUGE}/{stem}/blender/render_{stem}.py", redraw_check.BLENDER_SCRIPTS)
 
     def test_model_does_not_read_the_environment(self):
-        for stem in WIDE:
+        for stem in self.STEMS:
             for name in (f"{stem}.py", f"render_{stem}.py"):
                 with open(os.path.join(self.model_dir(stem), name), encoding="utf-8") as f:
                     text = f.read()
@@ -645,14 +652,19 @@ class WideBlenderTest(unittest.TestCase):
                 self.assertIn("MIT License", text.split('"""')[1], name)
 
     def test_committed_sheet_is_rgba_without_special_colors(self):
-        for stem in WIDE:
+        for stem in self.STEMS:
             with self.subTest(stem):
-                im = Image.open(os.path.join(WIDE_DIR, stem, f"{stem}.png"))
+                im = Image.open(os.path.join(self.gauge_dir, stem, f"{stem}.png"))
                 self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512)))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
                 hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
+
+
+class NarrowBlenderTest(WideBlenderTest):
+    GAUGE = "narrow"
+    STEMS = NARROW
 
 
 if __name__ == "__main__":
