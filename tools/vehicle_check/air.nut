@@ -3,6 +3,7 @@
 // 空港は、東西の滑走路 1 本、3 タイル南の平行な誘導路、滑走路へつなぐ 2 本の短い誘導路、行き止まりの駅 1 つと格納庫 1 つ。
 // 旅客機 1 機を A の格納庫から出して A と B の駅を往復させる。街は air_run.py が公共のプレーヤーで置く（会社の建設費に混ぜないため）。
 if (!("PLANE" in getroottable())) PLANE <- "pak256_airliner";  // 飛ばす機の名前（air_run.py の --plane。無ければ小型の旅客機）
+if (!("HANGAR" in getroottable())) HANGAR <- "pak256_hangar";  // 建てる格納庫の名前（release_gone.py が消える物の格納庫を渡す）
 local pl = player_x(0);
 local s = "";
 local cmd = command_x(tool_build_way);
@@ -30,7 +31,7 @@ foreach (a in airports) {
   }
   local depot_desc = null;
   foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) {
-    if (d.get_name() == "pak256_hangar") { depot_desc = d; break; }
+    if (d.get_name() == HANGAR) { depot_desc = d; break; }
   }
   if (depot_desc == null) return s + "no hangar";
   e = command_x.build_depot(pl, coord3d(x + 11, y + 5, 0), depot_desc);

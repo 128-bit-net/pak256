@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import launch  # noqa: E402
 import convoy_stats  # noqa: E402
+import narrow_run  # noqa: E402  駅の周りの建物（station_houses）
 import wood_run  # noqa: E402  木材の連鎖の置き方（freight）
 
 W, H = 24, 8
@@ -182,13 +183,12 @@ def compose_side(out, tag, snow, keep_raw=False):
             os.remove(os.path.join(out, f))
 
 
-def freight_chain(game, args):
-    """木材の連鎖を置き、最後の区間（家具工場 → 家具店）を広軌の機関車 + 混載貨車で運ぶ（--std なら同じ区間を標準軌の物で運ぶ。運賃の比べ用）。"""
-    std = args.std
+def place_freight_chain(game, ox, std=False):
+    """木材の連鎖を置き、最後の区間の機関車 + 混載貨車を出す（std なら標準軌）。(産業の表, 駅の西の端 2 つ, 線の y) を返す。"""
     way, depot_name, station_name, wt = (("pak256_rail", "pak256_rail_depot", "pak256_freight_station", "wt_rail") if std
                                          else ("pak256_wide_rail", "pak256_wide_rail_depot", "pak256_wide_freight_station", "wt_maglev"))
     loco, wagon = (("pak256_diesel_loco", "pak256_mixed_wagon") if std else (LOCO, WAGON))
-    ox, oy = args.ox, wood_run.OY
+    oy = wood_run.OY
     ns = argparse.Namespace(table_production=False, wait_full=False)
     fact, roads, stops = wood_run.layout("spur")
     wood_run.place(game, ns, ox, fact, roads, stops)
@@ -225,6 +225,13 @@ def freight_chain(game, args):
                f'cnv.change_schedule(pl, schedule_x({wt}, [schedule_entry_x(coord3d({sa + 1},{y},0),25,0), schedule_entry_x(coord3d({sb + 1},{y},0),0,0)])); '
                'depot.start_convoy(pl, cnv); return cnv.get_vehicles().len()')
     say("[chain] consist len: " + str(game.sq(consist, timeout=60)))
+    return fact, (sa, sb), y
+
+
+def freight_chain(game, args):
+    """木材の連鎖を置き、最後の区間（家具工場 → 家具店）を広軌の機関車 + 混載貨車で運ぶ（--std なら同じ区間を標準軌の物で運ぶ。運賃の比べ用）。"""
+    std, ox = args.std, args.ox
+    fact, (sa, sb), y = place_freight_chain(game, ox, std)
     game.sq("gui.close_all_windows(); gui.set_zoom(3); debug.set_game_speed(16); return 1")
     start = time.time()
     shot = False
@@ -542,6 +549,7 @@ def main():
         if not args.snow:
             # 街は線路を敷いた後に置く（先に置くと、街の建物が線の通り道をふさぐことがある）
             say("[city] " + game.sq_file(os.path.join(HERE, "wide_city.nut"), head=head, player_nr=1))
+            say("[houses] " + narrow_run.station_houses(game, (ox, oy - 2, ox + W, oy + H + 2)))
         game.settle(25)
         game.sq("debug.set_game_speed(1); gui.set_zoom(3); return 1")
         jump(game, args.out, "depot", ox - 1, oy + 1, z)
