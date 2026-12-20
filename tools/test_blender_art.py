@@ -190,6 +190,24 @@ def assigned(tree, name):
     return None
 
 
+def sheet_rows(spec):
+    """線路の車両のシートの行の名前（0 行 = 空、続いて積んだ絵。freightimagetype の順）。積んだ絵の無い車両は None（1 行だけ）"""
+    if not spec.get("freight_image"):
+        return None
+    return ("empty",) + tuple(spec.get("freight_types") or (spec["freight"],))
+
+
+def model_variants(tree):
+    """モデルの (ROWS, VARIANTS)。積んだ絵のある貨車は VARIANTS を ROWS と V から計算する（"<行>_<向き>"。#762）"""
+    rows = assigned(tree, "ROWS")
+    if rows is None:
+        return None, assigned(tree, "VARIANTS")
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "VARIANTS" for t in node.targets):
+            return rows, eval(compile(ast.Expression(node.value), "VARIANTS", "eval"), {"V": render.V, "ROWS": rows})
+    return rows, None
+
+
 class ModelContractTest(unittest.TestCase):
     """tools/blender/run.py が読むモデルの決まり（docs/blender-art.md）。bpy は読み込まず、構文だけ見る。"""
 
@@ -213,7 +231,7 @@ class ModelContractTest(unittest.TestCase):
             self.assertNotIn("TEXMODE", text, name)
 
     def test_tool_files_parse_and_are_licensed(self):
-        for name in ("common.py", "run.py", "post.py", "render.py", "vehicle_parts.py"):
+        for name in ("common.py", "run.py", "post.py", "render.py", "vehicle_parts.py", "wagon_parts.py"):
             with open(os.path.join(HERE, "blender", name), encoding="utf-8") as f:
                 text = f.read()
             ast.parse(text)
@@ -569,6 +587,9 @@ class VehicleDrawTest(unittest.TestCase):
             gauge, stem = os.path.relpath(path, os.path.join(ROOT, "objects", "vehicle")).split(os.sep)[:2]
             small = gauge in ("tram", "monorail")   # 路面電車とモノレールは 256 のセル（#764）
             named = kwargs.pop("work_name", None)
+            # 貨車は行の名前（0 行 = 空、続いて積んだ絵）を渡す。モデルの ROWS と同じ（#762）
+            rows = kwargs.pop("rows", None)
+            self.assertEqual(rows, assigned(read_tree(f"{stem}.py", os.path.dirname(path)), "ROWS"), path)
             want = {"argv": [], **({"cell": 256} if small else {})}
             if stem in AIR_LARGE:
                 want.update(cell=1024, timeout=2400)
@@ -615,7 +636,11 @@ class DieselLocoTest(unittest.TestCase):
             with self.subTest(stem):
                 _, model_dir = loco_dirs(stem)
                 tree = read_tree(f"{stem}.py", model_dir)
-                self.assertEqual(assigned(tree, "VARIANTS"), V.DIRECTIONS)  # 変種の順 = シートの並び = dat の emptyimage の順
+                spec = next(s for s in dt.VEHICLES if s["name"] == f"pak256_{stem}")
+                rows, variants = model_variants(tree)
+                self.assertEqual(rows, sheet_rows(spec))   # 貨車の行の順 = 表の freightimagetype の順（#762）
+                # 変種の順 = シートの並び = dat の emptyimage の順（貨車は行ごとに 8 方向）
+                self.assertEqual(variants, tuple(f"{r}_{d}" for r in rows for d in V.DIRECTIONS) if rows else V.DIRECTIONS)
                 self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)])
                 self.assertEqual(assigned(tree, "CELL"), dt.CELL)
                 self.assertEqual(assigned(tree, "ORIGIN_Y"), V.ORIGIN[1] + dt.PAD)  # 512 のセルの原点 (256, 320)。位置合わせ -128,-128
@@ -643,7 +668,8 @@ class DieselLocoTest(unittest.TestCase):
 
     def test_model_does_not_read_the_environment(self):
         parts = [os.path.join(loco_dirs("emu")[1], "parts_emu.py"), os.path.join(loco_dirs("emu_2")[1], "parts_emu_2.py"),
-                 os.path.join(loco_dirs("railcar_2")[1], "parts_dmu.py"), os.path.join(HERE, "blender", "vehicle_parts.py")]
+                 os.path.join(loco_dirs("railcar_2")[1], "parts_dmu.py"), os.path.join(HERE, "blender", "vehicle_parts.py"),
+                 os.path.join(HERE, "blender", "wagon_parts.py")]
         files = [os.path.join(loco_dirs(stem)[1], name) for stem in LOCOS for name in (f"{stem}.py", f"render_{stem}.py")]
         for name in files + parts:
             with open(name, encoding="utf-8") as f:
@@ -654,10 +680,12 @@ class DieselLocoTest(unittest.TestCase):
 
     def test_committed_sheet_is_rgba_without_special_colors(self):
         # ほかの線路の車両と同じ RGBA（α は 0 か 255）。透明色 #E7FFFF を残さない（test_vehicle_rail.py は α で外接枠を見る）
+        dt = self.draw_trains()
         for stem in LOCOS:
             with self.subTest(stem):
+                spec = next(s for s in dt.VEHICLES if s["name"] == f"pak256_{stem}")
                 im = Image.open(os.path.join(loco_dirs(stem)[0], f"{stem}.png"))
-                self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512)))
+                self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512 * dt.rows_of(spec))))   # 貨車は空と積んだ絵の行（#762）
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
                 hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
@@ -841,7 +869,10 @@ class WideBlenderTest(unittest.TestCase):
         for stem in self.STEMS:
             with self.subTest(stem):
                 tree = read_tree(f"{stem}.py", self.model_dir(stem))
-                self.assertEqual(assigned(tree, "VARIANTS"), V.DIRECTIONS)
+                spec = next(s for s in self.draw_module().VEHICLES if s["name"] == f"pak256_{self.GAUGE}_{stem}")
+                rows, variants = model_variants(tree)
+                self.assertEqual(rows, sheet_rows(spec))
+                self.assertEqual(variants, tuple(f"{r}_{d}" for r in rows for d in V.DIRECTIONS) if rows else V.DIRECTIONS)
                 self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)])
                 self.assertEqual(assigned(tree, "CELL"), 512)
                 self.assertEqual(assigned(tree, "ORIGIN_Y"), V.ORIGIN[1] + 128)  # 512 のセルの原点 (256, 320)
@@ -873,10 +904,12 @@ class WideBlenderTest(unittest.TestCase):
                 self.assertIn("MIT License", text.split('"""')[1], name)
 
     def test_committed_sheet_is_rgba_without_special_colors(self):
+        dw = self.draw_module()
         for stem in self.STEMS:
             with self.subTest(stem):
+                spec = next(s for s in dw.VEHICLES if s["name"] == f"pak256_{self.GAUGE}_{stem}")
                 im = Image.open(os.path.join(self.gauge_dir, stem, f"{stem}.png"))
-                self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512)))
+                self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512 * dw.rows_of(spec))))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
                 hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
