@@ -1,0 +1,95 @@
+"""郵便バン（pak256_post_truck。郵便のトラックの世代 2）の Blender モデル（#763）。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（tools/vehicles.py の DIRECTIONS）。
+- 1957 年ごろの郵便バン: 黄色の車体、前の平らなキャブオーバーの運転台（屋根は箱より少し低い）と荷台の箱。縁を丸めた屋根は淡い黄色。
+- 荷台の箱の側面に細い赤の帯、後ろは観音開きの扉（合わせ目・取っ手・尾灯）。運転台は前に 2 枚の大きな窓・前照灯・格子・
+  明るいバンパー。扉は右（進む向きの右）の側面。
+- 大きさは今の PIL の絵（draw_vehicles.py の pak256_post_truck）と同じ: 実物 7m × 2.2m を、親の拡大 (9.9 / 7, 1.62, 1.18) で描く。
+  運転台は前の 25%・高さ 2.5m、荷台の箱 3.1m（モデルは車体を 0.06m 細め、箱を 3.14m にして外接枠をそろえた）。
+- 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
+"""
+import vehicles as V
+from common import box, mat
+from road_vehicle_parts import arch_wheel, base_materials, head_lamp, paint, place, skirt
+
+CELL = 256
+ORIGIN_Y = 192
+VARIANTS = V.DIRECTIONS
+
+L = 7.0
+DRAW_L = 6 * V.M_PER_UNIT
+SCALE = (DRAW_L / L, 1.62, 1.18)
+W = 2.2
+HW = W / 2 - 0.06                     # 車体の半幅。車輪のアーチとホイール（外 0.085m）を今の絵の幅に収める
+CAB_X = -0.25 * L
+Z_FLOOR, Z_CAB, Z_VAN = 0.5, 2.5, 3.14   # 箱は 3.14m（車体を細くした分、後ろの上の角が下がるので外接枠をそろえる）
+ROUND = 0.26                          # 屋根の縁の丸み（m）
+AXLES = (-0.95, -5.5)
+YELLOW = (240, 200, 60)
+ROOF = (246, 222, 128)
+RED = (196, 40, 36)
+WIN_Z = (1.4, 2.1)
+PILLAR = (-0.07, 0.07)
+
+
+# 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
+def materials():
+    m = base_materials("post")
+    m["body"] = paint("post_body", YELLOW, gain=1.0, height=3.1, sat=0.95)
+    m["roof"] = paint("post_roof", ROOF, gain=0.98, grime=0.0, sat=0.3)
+    # 前照灯は光らせず、淡い黄色の塗りで今の絵の灯りに見えるようにする（灰色の小さい面では見えなかった）
+    m["lamp"] = mat("post_lampface", (0.92, 0.82, 0.50), rough=0.7, spec=0.2)
+    m["red"] = paint("post_red", RED, gain=1.2, sat=0.5)
+    m["chrome"] = mat("post_chrome", (0.40, 0.41, 0.43), rough=0.5, metal=0.5)   # 鏡面だと 1px の白い点が散った
+    return m
+
+
+def cab(P, m):
+    x0, x1 = 0.0, CAB_X
+    box("cab", x1, x0, -HW, HW, Z_FLOOR, Z_CAB - 0.06, m["body"], bevel=ROUND, seg=4, parent=P)
+    box("cabroof", x1 + 0.12, x0 - 0.2, -HW + 0.14, HW - 0.14, Z_CAB - 0.12, Z_CAB, m["roof"], bevel=0.1, seg=3, parent=P)
+    # 前: 2 枚の大きな窓（間に柱）・前照灯 2 つ・横の格子・明るいバンパー
+    box("wsf", -0.04, 0.012, -HW + 0.12, HW - 0.12, WIN_Z[0] - 0.05, WIN_Z[1] + 0.05, m["dark"], bevel=0.03, parent=P)
+    for s in (-1, 1):
+        y0, y1 = (0.05, HW - 0.18) if s > 0 else (-HW + 0.18, -0.05)
+        box(f"wsg{s}", -0.03, 0.02, y0, y1, WIN_Z[0], WIN_Z[1], m["glass"], parent=P)
+        head_lamp(P, m, f"{s}", 0.02, s * (HW - 0.3), 0.86, r=0.21)
+    # 2 枚の窓の間の柱（車体の色）。今の絵の 1px の柱に合わせ、画素の列にそろうように中心から少しずらす
+    box("wspost", -0.04, 0.03, PILLAR[0], PILLAR[1], WIN_Z[0] - 0.05, WIN_Z[1] + 0.05, m["body"], parent=P)
+    box("grillf", -0.03, 0.012, -0.55, 0.55, 0.7, 1.05, m["dark"], bevel=0.02, parent=P)
+    box("grill", -0.02, 0.02, -0.5, 0.5, 0.74, 1.01, m["mesh"], parent=P)
+    box("bumper", -0.1, 0.03, -HW + 0.06, HW - 0.06, 0.3, 0.5, m["chrome"], bevel=0.04, parent=P)
+    # 側面: 右は扉（窓と、後ろの合わせ目）、左は窓。運転台の後ろの壁に沿う
+    for s in (-1, 1):
+        ys = (HW - 0.02, HW + 0.012) if s > 0 else (-HW - 0.012, -HW + 0.02)
+        box(f"swg{s}", x1 + 0.35, -0.3, *ys, WIN_Z[0], WIN_Z[1], m["glass"], parent=P)
+    ys = (HW - 0.02, HW + 0.01)
+    box("doorseam", x1 + 0.2, x1 + 0.26, *ys, 0.62, WIN_Z[1], m["dark"], parent=P)
+    box("doorhandle", x1 + 0.32, x1 + 0.48, HW, HW + 0.025, 1.22, 1.3, m["chrome"], parent=P)
+
+
+def van(P, m):
+    x0, x1 = CAB_X - 0.02, -L
+    box("van", x1, x0, -HW, HW, Z_FLOOR, Z_VAN - 0.06, m["body"], bevel=ROUND, seg=4, parent=P)
+    box("vanroof", x1 + 0.12, x0 - 0.12, -HW + 0.14, HW - 0.14, Z_VAN - 0.12, Z_VAN, m["roof"], bevel=0.1, seg=3, parent=P)
+    for s in (-1, 1):
+        ys = (HW - 0.01, HW + 0.012) if s > 0 else (-HW - 0.012, -HW + 0.01)
+        box(f"stripe{s}", x1 + 0.3, x0 - 0.1, *ys, 1.12, 1.3, m["red"], parent=P)
+    # 後ろ: 観音開きの扉の合わせ目・取っ手・尾灯・バンパー
+    box("rdseam", x1 - 0.015, x1 + 0.01, -0.035, 0.035, 0.62, Z_VAN - 0.4, m["dark"], parent=P)
+    for s in (-1, 1):
+        box(f"rhandle{s}", x1 - 0.035, x1 + 0.0, s * 0.13 - 0.05, s * 0.13 + 0.05, 1.3, 1.5, m["chrome"], parent=P)
+        box(f"rtail{s}", x1 - 0.03, x1 + 0.01, s * (HW - 0.2) - 0.09, s * (HW - 0.2) + 0.09, 0.7, 0.95, m["tail"], parent=P)
+    box("rbumper", x1 - 0.06, x1 + 0.08, -HW + 0.08, HW - 0.08, 0.28, 0.48, m["dark"], bevel=0.04, parent=P)
+
+
+def build(variant):
+    P = place("post_truck", variant, SCALE)
+    m = materials()
+    cab(P, m)
+    van(P, m)
+    skirt(P, m, -0.12, -L + 0.06, HW - 0.04, 0.08, Z_FLOOR + 0.05, AXLES, arch=0.55)
+    for k, x in enumerate(AXLES):
+        for s in (-1, 1):
+            arch_wheel(P, m, f"{k}{s}", x, s, HW, r=0.42, arch=0.55)
+    return P

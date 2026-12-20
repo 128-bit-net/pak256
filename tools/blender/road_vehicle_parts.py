@@ -1,0 +1,313 @@
+"""Blender で描く道路の車両（トラック・バン・バス）のモデルが共有する部品（#763）。MIT License。
+
+`blender -b -P tools/blender/run.py -- ...` の中だけで読み込む（bpy が要る。モデルは `from road_vehicle_parts import ...`）。
+道路の車両だけが使う（線路の車両の部品は vehicle_parts.py）。座標はモデルの座標（親のローカル。m。拡大の前の実物の値）:
+x = 前（前の端が 0、後ろへ負）、y = 右（進む向きの右）、z = 上。親の拡大は (描く長さ / 実物の長さ, 幅の倍率, 高さの倍率)。
+形を変えると、読み込む車両の絵が全部変わる（直したら `tools/redraw_check.py --blender`）。
+
+置き方は tools/vehicles.py の決まりそのまま（`place`。右側の車線の基準点に前の端を置き、V.HEADING に前を向ける。bus.py と同じ）。
+外接枠は今の絵（objects/vehicle/road/draw_vehicles.py の箱）と ±2px に収める（tools/test_vehicle_road.py）。
+そのため部品は箱の外へ出さない: 前の端（x = 0）より前・幅の外・決まりの高さより上に出る物は置かない（鏡・アンテナは省く）。
+灯りは光らせない（docs/art-style.md の 1.3。暗い囲いの中の淡い面）。
+"""
+import math
+
+
+import vehicles as V
+from common import box, cyl, mat, pivot
+from vehicle_parts import side_y
+
+
+def lin(rgb, gain=1.0):
+    """sRGB（0〜255）の色を Blender の線形の色にする。gain は sRGB の値に掛ける（光で暗くなる分を先に足す）。"""
+    out = []
+    for c in rgb:
+        v = min(1.0, c * gain / 255)
+        out.append(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4)
+    return tuple(out)
+
+
+def place(name, direction, scale):
+    """親の空オブジェクト。右側の車線の基準点（V.lane_point）に前の端を置き、V.HEADING に前を向け、scale 倍する。"""
+    lx, ly = V.lane_point(direction)
+    P = pivot(name, (lx * V.M_PER_TILE, ly * V.M_PER_TILE, 0), V.HEADING[direction])
+    P.scale = scale
+    return P
+
+
+def split_variant(variant):
+    """変種の名前 "<行>_<向き>"（積み荷の行のある車両）か "<向き>" を (行, 向き) にする。"""
+    if "_" in variant:
+        row, d = variant.rsplit("_", 1)
+        return row, d
+    return "", variant
+
+
+def vivid(rgb, sat):
+    """sRGB の色の彩度（HSV）を、1 との差の sat の割合だけ上げる（色相と明度はそのまま）。sat = 0 で元の色。
+    空の光と鏡面で描いた色は今の絵より 0.1 ほど淡くなる（彩度 0.75 → 0.63〜0.68）ので、塗りの側で先に上げておく。"""
+    import colorsys
+    h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb))
+    s = s + sat * (1 - s)
+    return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(h, s, v))
+
+
+def paint(name, rgb, gain=1.25, rough=0.5, grime=0.22, height=2.8, coat=0.0, sat=0.0):
+    """車体の塗り（sRGB の色）。塗りのむらは弱く、下ほど少し暗い汚れ（今の絵の色に寄せる。art-style の 3 章のバスの観点）。
+    sat は vivid の彩度の上げ幅（既定 0 = 色をそのまま使う）。"""
+    if sat:
+        rgb = vivid(rgb, sat)
+    return mat(name, lin(rgb, gain), rough=rough, spec=0.4, noise=(3.0, 0.03), grime=grime, height=height, coat=coat)
+
+
+def base_materials(prefix):
+    """どの車両にもある材質: ガラス・暗い部品・タイヤ・ホイール・灯り（光らない）・尾灯・車台。"""
+    return {
+        "glass": mat(prefix + "_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25),
+        "dark": mat(prefix + "_dark", (0.02, 0.02, 0.022), rough=0.7),
+        "frame": mat(prefix + "_frame", (0.035, 0.035, 0.038), rough=0.6, bump=(40, 0.1)),
+        "rubber": mat(prefix + "_rubber", (0.015, 0.015, 0.016), rough=0.9),
+        "hub": mat(prefix + "_hub", (0.30, 0.31, 0.32), rough=0.45, metal=0.8, bump=(80, 0.05)),
+        "lamp": mat(prefix + "_lamp", (0.80, 0.78, 0.68), rough=0.25, spec=0.6),
+        "tail": mat(prefix + "_tail", (0.50, 0.05, 0.04), rough=0.3),
+        "mesh": mat(prefix + "_mesh", (0.20, 0.21, 0.22), rough=0.5, metal=0.6, bump=(140, 0.35)),
+    }
+
+
+def wheel(P, m, tag, x, s, hw, r=0.45, width=0.28, dual=False):
+    """車輪 1 つ（側面 s = +1 右・-1 左）。外面は車体の幅 hw の内 0.04m。下端は地面（z = 0）。
+    ホイールはタイヤの外へ少し出す（埋まると黒い塊に見える。バスの r0）。dual は後ろの複輪（タイヤを 2 本分の幅に）。"""
+    w = width * (1.9 if dual else 1.0)
+    y_out = hw - 0.04
+    yc = s * (y_out - w / 2)
+    cyl(f"tire{tag}", x, yc, r, r, w, "y", m["rubber"], parent=P)
+    cyl(f"hub{tag}", x, s * (y_out - 0.02), r, r * 0.55, 0.06, "y", m["hub"], verts=16, parent=P)
+    cyl(f"cap{tag}", x, s * (y_out - 0.005), r, r * 0.2, 0.04, "y", m["dark"], verts=12, parent=P)
+
+
+def ladder_frame(P, m, x0, x1, hw_frame, z0, z1, axles, arch=0.55, under_hw=None, under_z=(0.16, None)):
+    """車台: 縦の 2 本の梁と、車輪の間の暗い下回り（燃料のタンク・道具の箱・影）。x0 > x1（前・後ろ）。
+    下回りは車輪のアーチ（軸 ± arch）を避けて置く（車輪を読ませる）。"""
+    for s in (-1, 1):
+        y0, y1 = side_y(s, hw_frame - 0.12, 0.0, 0.12)
+        box(f"rail{s}", x1 + 0.02, x0 - 0.02, y0, y1, z0, z1, m["frame"], parent=P)
+    uh = under_hw if under_hw is not None else hw_frame
+    zt = under_z[1] if under_z[1] is not None else z0
+    edges = [x1 + 0.02] + [e for a in sorted((ax - arch, ax + arch) for ax in axles) for e in a] + [x0 - 0.02]
+    for k in range(0, len(edges), 2):
+        if edges[k + 1] - edges[k] > 0.05:
+            box(f"under{k}", edges[k], edges[k + 1], -uh, uh, under_z[0], zt, m["frame"], parent=P)
+
+
+def bumper(P, m, name, x0, x1, hw, z0, z1, mat_key="dark"):
+    box(name, x0, x1, -hw, hw, z0, z1, m[mat_key], bevel=0.035, parent=P)
+
+
+def head_lamp(P, m, tag, x, y, z, r=0.15):
+    """丸い前照灯（光らない）: 暗い囲いの中の淡い面。前の端 x から外へ出さない。"""
+    cyl(f"hlh{tag}", x - 0.07, y, z, r, 0.14, "x", m["dark"], verts=20, parent=P)
+    cyl(f"hl{tag}", x - 0.04, y, z, r * 0.72, 0.1, "x", m["lamp"], verts=20, parent=P)
+
+
+def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=None):
+    """1930 年代の前の平らな運転台（キャブオーバー。前の端 x = 0〜x_back）。
+    - 外接枠を今の絵の箱（前の端から決まりの高さ）に収めるため、ボンネットは付けず、屋根を前の端まで伸ばす。
+      代わりに、低い前の泥よけ（黒）・前照灯を泥よけの上に載せた形・縦の格子・2 枚の前の窓で 1930 年代に見せる。
+    - 扉は door_side（+1 = 右。進む向きの右）の側面: 扉の板を少し浮かせ、下に踏み段。反対の側面は窓だけ。
+    - 屋根は縁を丸めた板。後ろの壁に小さな窓。"""
+    roof = roof or body
+    z_body = z_floor + 0.38   # 車体の箱の下（その下は前の泥よけと格子の台）
+    box("cab", x_back, 0.0, -hw, hw, z_body, z_top - 0.12, body, bevel=0.12, seg=3, parent=P)
+    box("cabroof", x_back + 0.05, -0.05, -hw + 0.05, hw - 0.05, z_top - 0.16, z_top, roof, bevel=0.1, seg=3, parent=P)
+    # 下の段: 泥よけの間の車体（エンジンの覆い）。前の面は格子の台で、前のバンパーまで下ろす（バンパーを浮かせない）
+    box("cablow", x_back + 0.02, -0.01, -hw + 0.34, hw - 0.34, z_floor, z_body + 0.04, body, bevel=0.05, parent=P)
+    box("apron", -0.32, -0.015, -hw + 0.36, hw - 0.36, 0.3, z_floor + 0.02, m["dark"], parent=P)
+    # 前の泥よけ（黒）: 前輪の上を覆う丸い板。外面は車体の幅の内
+    for s in (-1, 1):
+        y0, y1 = side_y(s, hw - 0.36, 0.0, 0.34)
+        box(f"fender{s}", wheel_x - 0.62, -0.02, y0, y1, z_floor + 0.14, z_body + 0.02, m["dark"], bevel=0.12, seg=3, parent=P)
+        head_lamp(P, m, f"{s}", 0.0, s * (hw - 0.2), z_body + 0.16, r=0.15)
+    # 前の窓（2 枚。間の柱）
+    zw0, zw1 = z_top - 0.98, z_top - 0.24
+    box("wsf", -0.03, 0.02, -hw + 0.14, hw - 0.14, zw0 - 0.05, zw1 + 0.05, m["dark"], bevel=0.02, parent=P)
+    for s in (-1, 1):
+        y0, y1 = side_y(s, 0.05, 0.0, hw - 0.25)
+        box(f"wsg{s}", -0.02, 0.03, y0, y1, zw0, zw1, m["glass"], parent=P)
+    # 縦の格子（暗い枠の中の灰の網）
+    g_top = min(z_body + 0.62, zw0 - 0.1)   # 低い運転台（郵便のトラック）では前の窓の下で止める
+    box("grillf", -0.03, 0.025, -0.48, 0.48, z_floor + 0.06, g_top, m["dark"], bevel=0.03, parent=P)
+    box("grill", -0.02, 0.035, -0.4, 0.4, z_floor + 0.12, g_top - 0.07, m["mesh"], parent=P)
+    # 側面の窓（両側）と、扉の側の扉の板・踏み段
+    for s in (-1, 1):
+        yf0, yf1 = side_y(s, hw, -0.03, 0.0)
+        box(f"swf{s}", x_back + 0.22, -0.2, yf0, yf1, zw0 - 0.04, zw1 + 0.02, m["dark"], bevel=0.02, parent=P)
+        yg0, yg1 = side_y(s, hw, -0.03, 0.015)
+        box(f"swg{s}", x_back + 0.27, -0.25, yg0, yg1, zw0, zw1 - 0.02, m["glass"], parent=P)
+    y0, y1 = side_y(door_side, hw, -0.03, 0.012)
+    box("door", x_back + 0.16, -0.16, y0, y1, z_body + 0.02, zw0 - 0.07, body, bevel=0.03, parent=P)
+    y0, y1 = side_y(door_side, hw, 0.0, 0.03)
+    box("handle", x_back + 0.24, x_back + 0.42, y0, y1, zw0 - 0.2, zw0 - 0.14, m["hub"], parent=P)
+    y0, y1 = side_y(door_side, hw - 0.34, -0.05, 0.3)
+    box("step", x_back + 0.1, x_back + 0.55, y0, y1, z_floor - 0.02, z_floor + 0.04, m["dark"], parent=P)
+    # 後ろの壁の小さな窓
+    box("rwin", x_back - 0.02, x_back + 0.03, -0.55, 0.55, zw0 + 0.1, zw1 - 0.05, m["glass"], parent=P)
+
+
+def open_bed(P, m, steel, inside, x0, x1, hw, z0, z1, ribs=4, wall=0.07):
+    """上の開いた鉄の荷台（石炭）。x0 > x1（前・後ろ）。4 枚の壁・床・外の縦の補強・上の縁。
+    壁の外面は hw - 0.02、補強と縁の外面が hw（同じ面を重ねない）。内側の床は暗い（今の絵の空の荷台の内側）。"""
+    e = hw - 0.02
+    box("bedfloor", x1, x0, -e, e, z0, z0 + 0.16, steel, parent=P)
+    box("bedin", x1 + wall, x0 - wall, -e + wall, e - wall, z0 + 0.16, z0 + 0.3, inside, parent=P)
+    for s in (-1, 1):
+        y0, y1 = side_y(s, e, -wall, 0.0)
+        box(f"bedside{s}", x1, x0, y0, y1, z0, z1 - 0.07, steel, parent=P)
+        y0, y1 = side_y(s, e, -wall - 0.02, 0.02)
+        box(f"bedrim{s}", x1, x0, y0, y1, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
+        span = (x0 - x1)
+        for k in range(ribs):
+            xr = x1 + span * (k + 0.5) / ribs
+            y0, y1 = side_y(s, e, 0.0, 0.02)
+            box(f"rib{s}{k}", xr - 0.06, xr + 0.06, y0, y1, z0 + 0.2, z1 - 0.12, steel, parent=P)
+    box("bedfront", x0 - wall, x0, -e + wall, e - wall, z0, z1 - 0.07, steel, parent=P)
+    box("bedfrim", x0 - wall - 0.02, x0, -e + wall, e - wall, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
+    box("tailgate", x1, x1 + wall, -e + wall, e - wall, z0, z1 - 0.07, steel, parent=P)
+    box("tailrim", x1, x1 + wall + 0.02, -e + wall, e - wall, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
+    # 後ろの扉の 2 本の補強（後ろから見て扉と読ませる）
+    for yy in (-0.55, 0.55):
+        box(f"tgrib{yy}", x1 - 0.02, x1 + 0.0, yy - 0.06, yy + 0.06, z0 + 0.2, z1 - 0.12, steel, parent=P)
+
+
+def flat_deck(P, m, wood, edge, x0, x1, hw, z0, z1, rail=0.14):
+    """平らな板の荷台（長物・混載）。x0 > x1。板の床・縁の枠（外面 hw）・床の上に低い縁（rail の高さ。外接枠に響かない）。"""
+    e = hw
+    box("deckframe", x1, x0, -e, e, z0, z0 + 0.12, edge, parent=P)
+    box("deck", x1 + 0.03, x0 - 0.03, -e + 0.03, e - 0.03, z0 + 0.12, z1, wood, parent=P)
+    for s in (-1, 1):
+        y0, y1 = side_y(s, e, -0.08, 0.0)
+        box(f"deckrail{s}", x1, x0, y0, y1, z0 + 0.1, z1 + rail, edge, bevel=0.02, parent=P)
+    box("deckrailb", x1, x1 + 0.08, -e + 0.08, e - 0.08, z0 + 0.1, z1 + rail, edge, bevel=0.02, parent=P)
+
+
+def truck_1930(P, m, body, length, hw, cab_x, frame_hw, axles, z_floor=0.6, z_cab=2.7, sill_hw=None, rear_arch=False, under_inset=0.06, under_top=0.02):
+    """1930 年代のトラックの荷台より下と運転台: 運転台（cab_1930）・車台と暗い下回り・前のバンパー・後ろの端の横梁・車輪（後ろは複輪）。
+    下回りは車体の幅いっぱい（車輪のアーチは空ける。今の絵の暗い帯）。前後の端に地面近くまで下ろした暗い物を置き、
+    外接枠の下の端（決まりの枠の地面の角）を今の絵とそろえる。sill_hw は後ろの端の横梁の半幅（省くと frame_hw）。
+    rear_arch は後ろの車輪を車体（箱）に覆われた車輪（arch_wheel）にする（郵便の箱車。箱の半幅は運転台と同じ hw にする）。
+    under_inset は下回りの側面を車体の幅 hw から内へ下げる量。荷台の外面と面をそろえると、荷台の張り出しの陰が
+    荷台の下端に沿う黒い筋にならない（荷台の外面の位置を渡す）。
+    under_top は下回りの上の端を床（z_floor）より上げる量。荷台の壁が下回りより内にある（石炭の鉄の荷台）ときは、
+    下回りを荷台の下端に重ねて、境目の陰の黒い筋を隠す。"""
+    cab_1930(P, m, body, cab_x, hw, z_floor, z_cab, axles[0])
+    ladder_frame(P, m, cab_x + 0.3, -length + 0.05, frame_hw - 0.25, 0.42, z_floor + 0.02, axles,
+                 under_hw=hw - under_inset, under_z=(0.2, z_floor + under_top))
+    bumper(P, m, "fbump", -0.08, 0.02, frame_hw, 0.1, 0.34)
+    sh = sill_hw if sill_hw is not None else frame_hw
+    box("rsill", -length + 0.01, -length + 0.16, -sh, sh, 0.1, z_floor + 0.02, m["frame"], bevel=0.03, parent=P)
+    for k, x in enumerate(axles):
+        for s in (-1, 1):
+            if rear_arch and k == len(axles) - 1:
+                arch_wheel(P, m, f"{k}{s}", x, s, hw, r=0.45, arch=0.6, z_arch=(0.3, z_floor + 0.62))
+            else:
+                wheel(P, m, f"{k}{s}", x, s, hw, dual=(k == len(axles) - 1))
+
+
+def headboard(P, m, mat_, x, hw, z0, z1, thick=0.08):
+    """運転台の後ろの荷台の前の板（荷崩れから運転台を守る）。縦の補強 3 本。"""
+    box("headboard", x - thick, x, -hw + 0.04, hw - 0.04, z0, z1, mat_, bevel=0.02, parent=P)
+    for yy in (-hw + 0.12, 0.0, hw - 0.12):
+        box(f"hbpost{yy:.2f}", x - thick - 0.04, x - thick + 0.005, yy - 0.06, yy + 0.06, z0, z1 + 0.04, m["frame"], parent=P)
+
+
+def log_pile(P, m, bark, cut, x0, x1, z0, layers, d=0.38, seed=7):
+    """丸太を俵積みにした山（下の段から logs 本ずつ。上の段は下の段の谷に載る）。x0 > x1（前・後ろ）。
+    丸太の後ろの端に淡い切り口の円板。端は固定の種で少しずらす（切り揃えていない丸太）。"""
+    import random
+    rnd = random.Random(seed)
+    r = d / 2
+    for li, n in enumerate(layers):
+        zc = z0 + r + li * d * 0.866
+        for k in range(n):
+            y = (k - (n - 1) / 2) * d
+            a = rnd.uniform(0.0, 0.12)
+            b = rnd.uniform(0.0, 0.12)
+            rr = r * rnd.uniform(0.9, 1.0)
+            cyl(f"log{li}{k}", (x0 - a + x1 + b) / 2, y, zc, rr, (x0 - a) - (x1 + b), "x", bark, verts=14, parent=P)
+            cyl(f"logend{li}{k}", x1 + b - 0.01, y, zc, rr * 0.92, 0.03, "x", cut, verts=14, parent=P)
+            cyl(f"logendf{li}{k}", x0 - a + 0.01, y, zc, rr * 0.92, 0.03, "x", cut, verts=14, parent=P)
+
+
+def stakes(P, m, xs, hw, z0, z1):
+    """荷台の両側の杭（丸太を止める）。"""
+    for x in xs:
+        for s in (-1, 1):
+            y0, y1 = side_y(s, hw, -0.05, 0.0)
+            box(f"stake{s}{x:.2f}", x - 0.05, x + 0.05, y0, y1, z0, z1, m["frame"], parent=P)
+
+
+def arch_wheel(P, m, tag, x, s, hw, r=0.45, arch=0.62, z_arch=(0.35, None)):
+    """車体に覆われた車輪（バン・バス。bus.py の車輪と同じ作り）: 側面に暗いアーチの板、タイヤ、外へ出したホイール。
+    ホイールは hw の外 0.085m まで出る。幅を今の絵と 1px も違えない車両（郵便）は、車体を細くして hw を内へ寄せて渡す。"""
+    za1 = z_arch[1] if z_arch[1] is not None else 2 * r + 0.25
+    y0, y1 = side_y(s, hw, -0.04, 0.03)
+    box(f"arch{tag}", x - arch, x + arch, y0, y1, z_arch[0], za1, m["dark"], bevel=0.1, parent=P)
+    cyl(f"tire{tag}", x, s * (hw - 0.13), r, r, 0.3, "y", m["rubber"], parent=P)
+    cyl(f"hub{tag}", x, s * (hw + 0.03), r, r * 0.6, 0.06, "y", m["hub"], verts=16, parent=P)
+    cyl(f"cap{tag}", x, s * (hw + 0.055), r, r * 0.22, 0.03, "y", m["dark"], verts=12, parent=P)
+
+
+def skirt(P, m, x0, x1, hw, z0, z1, axles, arch=0.62):
+    """車体の下の暗いスカート（今の絵の地面まである暗い帯）。車輪のアーチは空ける。x0 > x1。"""
+    edges = [x1 + 0.005] + [e for a in sorted((ax - arch, ax + arch) for ax in axles) for e in a] + [x0 - 0.005]
+    for k in range(0, len(edges), 2):
+        if edges[k + 1] - edges[k] > 0.05:
+            box(f"skirt{k}", edges[k], edges[k + 1], -hw + 0.01, hw - 0.01, z0, z1, m["dark"], parent=P)
+
+
+def mound(name, x0, x1, hw, z_base, z_low, z_high, humps, m, P, nx=36, ny=14, lumps=0.0, seed=763):
+    """荷台に盛った山（石炭）を高さの格子で作る（凸包と違い、山と谷・粒のむらが残る）。x0 > x1（前・後ろ）。
+    高さ = z_low + (z_high - z_low) × 幅の向きの尾根 × 長さの向きの山（humps の位置 u（-1 = 後ろ〜1 = 前）・幅 w・高さ a の和）
+    + むら（±lumps。固定の種）。周りの縁は z_base まで下ろす（荷台の壁の内に隠れる）。面は平ら（粒の陰を出す）。"""
+    import random
+    from common import G
+    from vehicle_parts import mesh
+    rnd = random.Random(seed)
+    verts, faces = [], []
+    for i in range(nx + 1):
+        u = 2 * i / nx - 1
+        x = x1 + (x0 - x1) * i / nx
+        along = 0.0
+        for c, w, a in humps:
+            along = max(along, a * math.exp(-abs((u - c) / w) ** 3))   # 上の平らな山（後ろの端の高さを外接枠にそろえやすい）
+        for j in range(ny + 1):
+            v = 2 * j / ny - 1
+            y = hw * v
+            edge = i in (0, nx) or j in (0, ny)
+            if edge:
+                z = z_base
+            else:
+                z = z_low + (z_high - z_low) * (1 - abs(v) ** 1.6) * along + rnd.uniform(-lumps, lumps)
+            verts.append(G(x, y, z))
+    for i in range(nx):
+        for j in range(ny):
+            a = i * (ny + 1) + j
+            faces.append((a, a + 1, a + ny + 2, a + ny + 1))
+    return mesh(name, verts, faces, m, P)
+
+
+def extrude_roof_split(name, prof, x0, x1, m, parent):
+    """vehicle_parts.extrude_roof と同じ形の屋根で、両端の面と下の面の頂点を上の面と分けたもの（道路の車両用）。
+    extrude_roof は上の面と両端の面が端の頂点を共有するため、なめらかな上の面の端の頂点の法線に端の面の向き（前後）が
+    混ざり、それが全長に補間されて、長い屋根が長さの向きに明るい・暗いの陰を持つ（路線バスの真横で左端 231・右端 172）。
+    ここでは上の面だけで頂点を持ち、端と下の面は別の頂点にする（幅の向きの丸みの陰だけが残る）。"""
+    from common import G
+    from vehicle_parts import mesh
+    n = len(prof)
+    top = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]
+    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]       # 上の面（0..2n-1 の頂点）
+    o = 2 * n
+    caps = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]           # 端と下の面の頂点（2n..4n-1）
+    faces.append((o + n - 1, o, o + n, o + 2 * n - 1))                  # 下の面
+    faces.append(tuple(range(o, o + n)))                                # 後ろの端の面
+    faces.append(tuple(range(o + 2 * n - 1, o + n - 1, -1)))            # 前の端の面
+    return mesh(name, top + caps, faces, m, parent, smooth=range(n - 1))

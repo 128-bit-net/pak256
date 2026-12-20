@@ -1,4 +1,4 @@
-# city_bus（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
+# city_bus。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（city_bus/blender/render_city_bus.py。docs/blender-art.md）。
 # 実物 12m。画面の大きさは pak128 の手本の 2 倍で、length 9（docs/standards.md の 4 章）。
 obj: vehicle
 name: pak256_city_bus

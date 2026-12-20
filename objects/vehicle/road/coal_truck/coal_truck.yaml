@@ -1,4 +1,4 @@
-# 石炭のトラック（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
+# 石炭のトラック。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（coal_truck/blender/render_coal_truck.py。docs/blender-art.md）。
 # 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 8（docs/standards.md の 4 章）。
 # 値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。
 obj: vehicle
