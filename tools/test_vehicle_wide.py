@@ -83,7 +83,6 @@ class TestWideVehicles(RailChecks):
             self.assertNotIn("constraint_prev", spec)
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（広軌は架線を作らない）
         self.assertNotIn("engine_type", wagon)
-        self.assertEqual(wagon["constraint_prev"], [loco["name"], wagon["name"], "pak256_wide_diesel_loco_2"])  # 表の並びの順（機関車・貨車・機関車 2 形）  # 標準軌・狭軌の車両の名前は入らない
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))
         self.assertEqual(self.mod.rows_of(wagon), 2)  # 空の絵と積んだ絵
 
@@ -110,7 +109,6 @@ class TestWideVehicles(RailChecks):
         self.assertEqual((c["payload"], c["power"], c["weight"], c["cost"], c["runningcost"]), (125, 0, 43, 9328000, 90))
         self.assertEqual((c["speed"], c["gear"], c["intro_year"], c["body"], c["band"]), (o["speed"], o["gear"], o["intro_year"], o["body"], o["band"]))
         self.assertEqual((c["payload"], c["runningcost"]), (round(o["payload"] * 1.25), round(o["runningcost"] * 1.25)))
-        self.assertEqual(c["constraint_prev"], ["pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"])  # 気動車・標準軌の車両は入らない
         # 世代 1 は後継の登場年 + 8 で引退（標準軌と同じ）。気動車 2 形の引退年は下
         self.assertEqual(wide["pak256_wide_railcar"]["retire_year"], wide["pak256_wide_railcar_2"]["intro_year"] + 8)
         self.assertEqual(wide["pak256_wide_diesel_loco"]["retire_year"], wide["pak256_wide_diesel_loco_2"]["intro_year"] + 8)
@@ -119,23 +117,6 @@ class TestWideVehicles(RailChecks):
         self.assertEqual(wide["pak256_wide_railcar_2"]["retire_year"], 1985)
         for name in ("pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"):
             self.assertNotIn("retire_year", wide[name])
-        # 貨車は 2 形の機関車にもつながる
-        self.assertEqual(wide["pak256_wide_mixed_wagon"]["constraint_prev"],
-                         ["pak256_wide_diesel_loco", "pak256_wide_mixed_wagon", "pak256_wide_diesel_loco_2"])
-
-    def test_a_wide_passenger_car_can_be_bought_in_every_year(self):
-        # 1930〜2040 年のどの年にも買える広軌の旅客の自走車（登場 ≦ 年 < 引退。引退年が無ければ 2040 年まで）がある（#726）
-        # 自走する旅客車（気動車）か、機関車 + 客車（#733。1985 年に気動車 2 形が引退した後は機関車 2 形 + 客車）で客を運べる
-        by = {s["name"]: s for s in self.mod.VEHICLES}
-        alive = lambda s, y: s["intro_year"] <= y < s.get("retire_year", 3000)
-        cars = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["power"] > 0]
-        coach = by["pak256_wide_passenger_coach"]
-        for year in range(1930, 2041):
-            railcar = [s["name"] for s in cars if alive(s, year)]
-            hauled = [loco for loco in coach["constraint_prev"] if loco in by and by[loco]["power"] > 0 and alive(by[loco], year)] if alive(coach, year) else []
-            self.assertTrue(railcar or hauled, f"{year} 年に買える広軌の旅客車が無い")
-        self.assertTrue(all(alive(by["pak256_wide_diesel_loco_2"], y) and alive(coach, y) for y in range(1985, 2041)))  # 1985 年以降は機関車 2 形 + 客車
-
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:
             assert_docs_values(self, spec["name"], spec, V.length_units(spec["real_length_m"]))

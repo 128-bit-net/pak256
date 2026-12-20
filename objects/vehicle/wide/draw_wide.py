@@ -53,7 +53,7 @@ MIX_ROWS = (
 # 速さは標準軌と同じ（広軌の道の上限は 160km/h で、車両はそれより遅い）。
 VEHICLES = [
     {
-        "name": "pak256_wide_diesel_loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "広軌のディーゼル機関車", "style": "loco",
+        "name": "pak256_wide_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "広軌のディーゼル機関車", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
         "glass_z": (2.4, 3.8), "vent_z": (2.1, 3.3),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -62,7 +62,7 @@ VEHICLES = [
         "body": (92, 64, 112), "band": (44, 44, 52), "cab": True,
     },
     {
-        "name": "pak256_wide_railcar", "dir": "railcar", "stem": "railcar", "title": "広軌の気動車",
+        "name": "pak256_wide_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "広軌の気動車",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
         "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -71,7 +71,7 @@ VEHICLES = [
         "body": (214, 196, 150), "band": (150, 52, 72), "cab": True,
     },
     {
-        "name": "pak256_wide_mixed_wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "広軌の混載貨車", "style": "wagon",
+        "name": "pak256_wide_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "広軌の混載貨車", "style": "wagon",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 2.3,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
         "payload": 25, "power": 0, "speed": 90, "gear": 100, "weight": 20,
@@ -83,7 +83,7 @@ VEHICLES = [
     # 気動車 2 形の runningcost は、手本の 263 × 1.25 = 329 の 0.5 倍（損益分岐の乗車率を現役の初めに 41% にする。docs/records/2026-12-19_wide-gen2.md）。
     # 引退年は広軌の客車（#733）の PR で 1985 年に入れた（下の気動車 2 形）。
     {
-        "name": "pak256_wide_diesel_loco_2", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "広軌のディーゼル機関車 2 形", "style": "loco",
+        "name": "pak256_wide_diesel_loco_2", "role": "loco", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "広軌のディーゼル機関車 2 形", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
         "glass_z": (2.4, 3.8), "vent_z": (2.1, 3.3),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -93,7 +93,7 @@ VEHICLES = [
         "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#726）。このスクリプトは表だけ書く
     },
     {
-        "name": "pak256_wide_railcar_2", "dir": "railcar_2", "stem": "railcar_2", "title": "広軌の気動車 2 形",
+        "name": "pak256_wide_railcar_2", "role": "railcar", "dir": "railcar_2", "stem": "railcar_2", "title": "広軌の気動車 2 形",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
         "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -106,16 +106,16 @@ VEHICLES = [
     # 世代 1 の客車は足さない（1930〜1950 年は気動車で客を運べる。ユーザーの決定、2026-12-19）。色は標準軌の客車 2 形と同じ淡い灰に朱の帯（見本の承認 2026-12-19）。
     # 大きさ・length は広軌の気動車と同じ（24.75m・length 15）。広軌のディーゼル機関車（世代 1・2）の後ろだけにつながる（気動車は引かない。広軌に郵便車・電気機関車は無い）。引退年なし。
     {
-        "name": "pak256_wide_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "広軌の客車", "style": "coach",
+        "name": "pak256_wide_passenger_coach", "role": "coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "広軌の客車", "style": "coach",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
-        "freight": "Passagiere", "constraint_prev": ["pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"],
+        "freight": "Passagiere",
         "payload": 125, "power": 0, "speed": 140, "gear": 100, "weight": 43,
         "cost": 9328000, "runningcost": 90, "intro_year": 1951,
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#733）。このスクリプトは表だけ書く
     },
 ]
-dt.couple_wagons(VEHICLES)
+dt.couple(VEHICLES)
 
 length_of = dt.length_of
 dims = dt.dims

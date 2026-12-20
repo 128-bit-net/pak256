@@ -18,7 +18,7 @@
 - 流す前から objects/・sound/ の .py 以外に変更があれば、何も流さずに終了コード 2。
   描き方の直し（.py の変更）は、コミットしていなくても流せる。
 - objects/ の .py は、全部が下の SCRIPTS（流す）か LIBRARIES（読み込まれるだけ）に載っていること。
-  載っていないものがあれば、何も流さずに終了コード 2。
+  載っていないものがあれば、何も流さずに終了コード 2（blender/ の .py は置き場から出すので、載せなくてよい）。
 
 --blender は、上の代わりに Blender で描く物（BLENDER_SCRIPTS。tools/blender と、物のフォルダの blender/）を 1 本ずつ流して、
 コミット済みの絵と差が無いかを確かめる（Blender が要る。CI では流さない。--content は使える）:
@@ -90,60 +90,28 @@ LIBRARIES = (
     "objects/gui/gui_marks.py",
     "objects/gui/logo.py",
     "objects/industry/industry_art.py",
-    "objects/city/town_buildings/blender/house_small.py",
-    "objects/city/town_buildings/blender/office.py",
-    "objects/city/town_buildings/blender/house_wide.py",
-    "objects/city/town_buildings/blender/row_house.py",
-    "objects/city/town_buildings/blender/workshop.py",
-    "objects/city/town_buildings/blender/warehouse.py",
-    "objects/city/town_buildings/blender/factory.py",
-    "objects/city/town_buildings/blender/apartment.py",
-    "objects/city/town_buildings/blender/shop.py",
-    "objects/city/town_buildings/blender/store.py",
-    "objects/city/town_buildings/blender/parts_town_a.py",
-    "objects/city/town_buildings/blender/parts_town_b.py",
-    "objects/city/town_buildings/blender/townhall.py",
-    "objects/city/town_buildings/blender/parts_town_c.py",
-    "objects/city/town_buildings/blender/parts.py",
-    "objects/city/town_buildings/blender/parts_house.py",
-    "objects/city/town_buildings/blender/parts_industrial.py",
-    "objects/vehicle/road/bus/blender/bus.py",
-    "objects/vehicle/rail/diesel_loco/blender/diesel_loco.py",
-    "objects/vehicle/rail/diesel_loco_2/blender/diesel_loco_2.py",
-    "objects/vehicle/rail/passenger_coach_2/blender/passenger_coach_2.py",
-    "objects/vehicle/rail/railcar_2/blender/parts_dmu.py",
-    "objects/vehicle/rail/railcar_2/blender/railcar_2.py",
-    "objects/vehicle/rail/railcar_trailer_2/blender/railcar_trailer_2.py",
-    "objects/vehicle/rail/emu/blender/parts_emu.py",
-    "objects/vehicle/rail/emu/blender/emu.py",
-    "objects/vehicle/rail/emu_trailer/blender/emu_trailer.py",
-    "objects/vehicle/rail/electric_loco_2/blender/electric_loco_2.py",
-    "objects/vehicle/rail/emu_2/blender/parts_emu_2.py",
-    "objects/vehicle/rail/emu_2/blender/emu_2.py",
-    "objects/vehicle/rail/emu_trailer_2/blender/emu_trailer_2.py",
-    "objects/vehicle/wide/diesel_loco_2/blender/diesel_loco_2.py",
-    "objects/vehicle/wide/railcar_2/blender/railcar_2.py",
-    "objects/vehicle/wide/passenger_coach/blender/passenger_coach.py",
 )
-# Blender で描くスクリプト。CI は Blender を持たないので、引数なしの流し直し（上の SCRIPTS）には入れず、`--blender` のときだけ流す。
-# Blender の中で動くモデル・部品（.py）は LIBRARIES に載せる（読み込まれるだけ）
-BLENDER_SCRIPTS = (
-    "objects/city/town_buildings/blender/render_buildings.py",
-    "objects/vehicle/road/bus/blender/render_bus.py",
-    "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py",
-    "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py",
-    "objects/vehicle/rail/passenger_coach_2/blender/render_passenger_coach_2.py",
-    "objects/vehicle/rail/railcar_2/blender/render_railcar_2.py",
-    "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py",
-    "objects/vehicle/rail/emu/blender/render_emu.py",
-    "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py",
-    "objects/vehicle/rail/electric_loco_2/blender/render_electric_loco_2.py",
-    "objects/vehicle/rail/emu_2/blender/render_emu_2.py",
-    "objects/vehicle/rail/emu_trailer_2/blender/render_emu_trailer_2.py",
-    "objects/vehicle/wide/diesel_loco_2/blender/render_diesel_loco_2.py",
-    "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py",
-    "objects/vehicle/wide/passenger_coach/blender/render_passenger_coach.py",
-)
+
+
+def blender_files(root):
+    """物のフォルダの blender/ の .py を (描くスクリプト render_*.py, 読み込まれるだけのモデル・部品) に分ける。"""
+    renders, models = [], []
+    for dirpath, dirnames, filenames in os.walk(os.path.join(root, "objects")):
+        dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+        if os.path.basename(dirpath) != "blender":
+            continue
+        for name in filenames:
+            if name.endswith(".py"):
+                rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
+                (renders if name.startswith("render_") else models).append(rel)
+    return tuple(sorted(renders)), tuple(sorted(models))
+
+
+# Blender で描くスクリプトと、その中で動くモデル・部品は、置き場（物のフォルダの blender/）から出す。車両を足しても、ここには書き足さない。
+# Blender で描くスクリプト（render_*.py）は、CI が Blender を持たないので引数なしの流し直し（上の SCRIPTS）には入れず、`--blender` のときだけ流す。
+# ほかの .py は読み込まれるだけ（LIBRARIES に足す）
+BLENDER_SCRIPTS, _MODELS = blender_files(ROOT)
+LIBRARIES += _MODELS
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
 TIMEOUT = 600

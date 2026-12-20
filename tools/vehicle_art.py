@@ -93,6 +93,34 @@ def drive_lines(spec):
     return lines
 
 
+def dat_lines(spec, waytype, length, name=None, cell_size=None, freight=None):
+    """dat の共通の中身（obj: vehicle から length まで）。車両を描くスクリプトはみなこれを使う。
+
+    cell_size は 256 でないセルの表だけ（waytype の次に書く。船は length の後に書くので渡さない）。
+    name・freight は表と違う値を書くとき（試験の絵の名前・旅客だけの車両）。
+    """
+    return [
+        "obj: vehicle",
+        f"name: {name or spec['name']}",
+        "copyright: pak256.LongScale チーム",
+        f"waytype: {waytype}",
+        *([f"cell_size: {cell_size}"] if cell_size else []),
+        f"freight: {freight or spec['freight']}",
+        f"payload: {spec['payload']}",
+        *drive_lines(spec),
+        f"power: {spec['power']}",
+        f"speed: {spec['speed']}",
+        f"gear: {spec['gear']}",
+        f"intro_year: {spec['intro_year']}",
+        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
+        f"cost: {spec['cost']}",
+        f"runningcost: {spec['runningcost']}",
+        f"weight: {spec['weight']}",
+        *([f"fixed_cost: {spec['fixed_cost']}"] if "fixed_cost" in spec else []),
+        f"length: {length}",
+    ]
+
+
 def freight_lines(ref, types=None, has_image=False, comment="積み荷を積んだ絵（1 行）"):
     """dat の積んだ絵の行。ref(行, 向きの番号) はシートの行の絵の参照。
 

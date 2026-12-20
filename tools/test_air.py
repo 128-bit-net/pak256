@@ -523,7 +523,7 @@ class StopLengthTest(unittest.TestCase):
     16 を超えると旅客を 1 人も積めない（中型プロペラ・中型ジェット・大型旅客機で、小型旅客機と同じ空港・同じ予定表では積まなかった）。"""
 
     def test_table_length_fits_one_tile(self):
-        for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10", "airliner_dc3", "airliner_constellation"):
+        for d in [s["dir"] for s in aircraft.PRODUCTION]:
             table = yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
             self.assertLessEqual(table["length"], aircraft.STOP_LENGTH_MAX, d)
 
@@ -534,46 +534,21 @@ class StopLengthTest(unittest.TestCase):
             self.assertEqual(aircraft.table_length(spec), min(want, 16), spec["name"])
 
 
-class PassengerAirplaneEveryYearTest(unittest.TestCase):
-    """方針 docs/vehicle-eras.md の 2.3: 1930〜2040 年のどの年にも旅客の飛行機が 1 つ以上買える（#678・#697）。"""
+class AirlinerRetireYearTest(unittest.TestCase):
+    """引退年の値（#732）。どの年にも買える・3 世代を重ねないの決まりは test_vehicle_eras.py。"""
 
     @classmethod
     def setUpClass(cls):
-        cls.planes = {d: yaml.safe_load(read(OBJ, "vehicle", "air", d, d + ".yaml"))
-                      for d in ("airliner", "airliner_prop", "airliner_jet", "airliner_large", "airliner_a300", "airliner_a350", "airliner_md90", "airliner_comet", "airliner_727", "airliner_dc10", "airliner_dc3", "airliner_constellation")}
-
-    def test_passenger_airplane_every_year(self):
-        for year in range(1930, 2041):
-            self.assertTrue(
-                [p["name"] for p in self.planes.values() if p["intro_year"] <= year < p.get("retire_year", 3000)],
-                f"{year} 年に買える旅客の飛行機が無い")
-
-    NARROW = ("airliner", "airliner_dc3", "airliner_constellation", "airliner_prop", "airliner_comet", "airliner_jet", "airliner_727", "airliner_md90")
-    WIDE = ("airliner_dc10", "airliner_a300", "airliner_large", "airliner_a350")
-
-    def alive(self, name, year):
-        p = self.planes[name]
-        return p["intro_year"] <= year < p.get("retire_year", 3000)
-
-    def test_at_most_two_generations_at_a_time(self):
-        """決まり 3: 同じ年に 1 つの役に 3 世代以上を重ねない。狭胴機の線と広胴機の線を別の役として数える（docs/vehicle-eras.md の 2.3。#732）。"""
-        for year in range(1930, 2041):
-            for line in (self.NARROW, self.WIDE):
-                self.assertLessEqual(len([d for d in line if self.alive(d, year)]), 2, year)
-
-    def test_every_plane_is_in_a_line(self):
-        self.assertEqual(sorted(self.NARROW + self.WIDE), sorted(self.planes))
+        cls.planes = {s["dir"]: yaml.safe_load(read(OBJ, "vehicle", "air", s["dir"], s["stem"] + ".yaml")) for s in aircraft.PRODUCTION}
 
     def test_retire_years(self):
-        """引退年は L*（90 升）が 100% を超え始める年（docs/airport.md。#732）。引退する機には、その年かその前に登場する後継がある。
+        """引退年は L*（90 升）が 100% を超え始める年（docs/airport.md。#732）。
         引退年が無いのは最後の世代（A350）だけ。今の 4 機の引退年は小型 1936・プロペラ 1953・ジェット 1967・大型 2021。"""
         want = dict(airliner=1936, airliner_dc3=1942, airliner_constellation=1948, airliner_prop=1953, airliner_comet=1960,
                     airliner_jet=1967, airliner_727=1971, airliner_dc10=1976, airliner_a300=2004, airliner_md90=2021, airliner_large=2021)
         for d, year in want.items():
             self.assertEqual(self.planes[d]["retire_year"], year, d)
         self.assertEqual([d for d, p in self.planes.items() if "retire_year" not in p], ["airliner_a350"])
-        for d, year in want.items():  # 引退する年にも買える飛行機がある（後継が先に登場している）
-            self.assertTrue([e for e in self.planes if e != d and self.alive(e, year)], f"{d} の引退年 {year} に他の機が無い")
 
 
 class OnewaySignTest(unittest.TestCase):

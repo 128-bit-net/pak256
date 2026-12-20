@@ -191,12 +191,13 @@ ELEC_END = (
 # 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
 # - engine_type / sound / smoke: 動力のある車両だけに書く（無ければ dat にも書かない）。音と煙の名前は objects/smoke/・sound/ にあるもの。
-# - constraint_prev: 連結の指定（dat の constraint[prev]）の物の名前。先頭にならない車両だけに書く（無ければ先頭にもなれる）。
-#   貨車（style: wagon）には書かない（couple_wagons が役割から埋める）。
+# - role: 連結と時代の役。railcar（気動車）・railcar_trailer（気動車の付随車）・loco（機関車。engine_type で蒸気・ディーゼル・電気を分ける）・
+#   coach（客車）・mailvan（郵便車）・wagon（貨車）・emu（電車の電動車）・emu_trailer（電車の付随車）。連結の指定（dat の constraint[prev]）は、
+#   手で書かず couple が role から埋める（PREV_ROLES）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
 # - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
-#   electric（電気機関車。boxes_rows の箱に、窓・帯を車体の面に貼る。前後対称。draw_electric）。
+#   electric（電気機関車・電車の電動車。boxes_rows の箱に、窓・帯を車体の面に貼る。前後対称。draw_electric）。
 # - blender: True なら、絵（PNG）は Blender で描く（<dir>/blender/render_<stem>.py。docs/blender-art.md）。このスクリプトは表（.yaml）だけを書き、
 #   PNG は書かない（街の建物の draw_buildings.py の draw=None と同じ）。表の検査と絵の検査（tools/test_vehicle_rail.py）は、コミットした PNG を見る。
 # - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
@@ -210,7 +211,7 @@ ELEC_END = (
 #   低い車体に合わせて書く（無い車両の絵は変わらない）。
 VEHICLES = [
     {
-        "name": "pak256_railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
+        "name": "pak256_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 52, "power": 181, "speed": 60, "gear": 110, "weight": 23,
@@ -218,16 +219,16 @@ VEHICLES = [
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
     },
     {
-        "name": "pak256_railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
+        "name": "pak256_railcar_trailer", "role": "railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2", "pak256_railcar_2", "pak256_railcar_trailer_2"],
+        "freight": "Passagiere",
         "payload": 70, "power": 0, "speed": 82, "gear": 100, "weight": 23,
         "cost": 2582000, "runningcost": 43, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_trailer_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
     },
     # 以下は #250。値は pak128 の同じ種類の手本（docs/vehicles.md の表）の機能上の数値。手本の大きさは docs/standards.md の 4 章。
     {
-        "name": "pak256_diesel_loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "ディーゼル機関車", "style": "loco",
+        "name": "pak256_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "ディーゼル機関車", "style": "loco",
         "real_length_m": 13.2, "standards": "ディーゼル機関車",
         "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -237,16 +238,16 @@ VEHICLES = [
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#683）。このスクリプトは表だけ書く
     },
     {
-        "name": "pak256_mail_van", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
+        "name": "pak256_mail_van", "role": "mailvan", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
         "real_length_m": 13.2, "standards": "郵便車",
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
-        "freight": "Post", "constraint_prev": ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van", "pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_electric_loco", "pak256_diesel_loco_2", "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_electric_loco_2"],
+        "freight": "Post",
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
     },
     {
-        "name": "pak256_coal_wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "石炭の貨車", "style": "wagon",
+        "name": "pak256_coal_wagon", "role": "wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "石炭の貨車", "style": "wagon",
         "real_length_m": 8.25, "standards": "石炭の貨車",
         "width_m": 2.6, "height_m": COAL_TOP, "floor_m": _CZ, "bogie_width_m": 2.0,
         "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS,
@@ -254,7 +255,7 @@ VEHICLES = [
         "cost": 350000, "runningcost": 10, "intro_year": 1930,
     },
     {
-        "name": "pak256_log_wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "長物用の貨車", "style": "wagon",
+        "name": "pak256_log_wagon", "role": "wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "長物用の貨車", "style": "wagon",
         "real_length_m": 13.2, "standards": "長物用の貨車",
         "width_m": 2.2, "height_m": LOG_TOP, "floor_m": LOG_Z, "bogie_width_m": 1.8,
         "freight": "Holz", "freight_image": True, "boxes_rows": LOG_ROWS, "freight_types": ("Holz", "Bretter"),
@@ -262,7 +263,7 @@ VEHICLES = [
         "cost": 258000, "runningcost": 7, "intro_year": 1930,
     },
     {
-        "name": "pak256_mixed_wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "混載用の貨車", "style": "wagon",
+        "name": "pak256_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "混載用の貨車", "style": "wagon",
         "real_length_m": 13.2, "standards": "混載用の貨車",
         "width_m": 2.2, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.8,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
@@ -271,7 +272,7 @@ VEHICLES = [
     },
     # 以下は #668（蒸気機関車と客車。方針は docs/vehicle-eras.md の 3.1 の順 1）。
     {
-        "name": "pak256_steam_loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
+        "name": "pak256_steam_loco", "role": "loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
         "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",
         "width_m": 2.6, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 1.9, "boxes_rows": STEAM_ROWS,
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
@@ -279,16 +280,16 @@ VEHICLES = [
         "cost": 33722000, "runningcost": 242, "intro_year": 1930, "retire_year": 1968,  # 後継はディーゼル機関車 2 形（1960）・電気機関車 2 形（1956）（#751）
     },
     {
-        "name": "pak256_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
+        "name": "pak256_passenger_coach", "role": "coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2", "pak256_electric_loco_2"],
+        "freight": "Passagiere",
         "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
         "cost": 2969000, "runningcost": 35, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（passenger_coach_2）の登場年 1951 + 10（#699）
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
     },
     # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
     {
-        "name": "pak256_electric_loco", "dir": "electric_loco", "stem": "electric_loco", "title": "電気機関車", "style": "electric",
+        "name": "pak256_electric_loco", "role": "loco", "dir": "electric_loco", "stem": "electric_loco", "title": "電気機関車", "style": "electric",
         "real_length_m": 13.2, "standards": "電気機関車（パンタグラフ込み）",
         "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
@@ -299,7 +300,7 @@ VEHICLES = [
         # 世代 2（#698）。手本は pak128 の Renfe_Series_316_(Player_Colors)（1955〜1975。docs/vehicles.md の「値の手本」）。
         # gear は手本の dat に書かれていない（makeobj の既定が 100 なので、手本のとおり 100）。大きさ・length は今のディーゼル機関車と同じ（standards.md の 4 章）。
         # 色は朱と淡い灰（今の青の箱形と分ける。見本の承認 2026-12-19）。
-        "name": "pak256_diesel_loco_2", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "ディーゼル機関車 2 形", "style": "loco",
+        "name": "pak256_diesel_loco_2", "role": "loco", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "ディーゼル機関車 2 形", "style": "loco",
         "real_length_m": 13.2, "standards": "ディーゼル機関車",
         "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -311,9 +312,9 @@ VEHICLES = [
     {
         # 旅客車の世代 2 ① 客車（#699）。手本は pak128 の Passagierwagen（1951〜。docs/vehicles.md の「値の手本」）。値は手本のまま（gear は手本の dat に無く、makeobj の既定 100）。
         # 大きさ・length は今の客車と同じ（20m・2.8m・3.6m。standards.md の「気動車・付随車」）。色は淡い灰の車体に朱の帯（新しいディーゼル機関車 2 形と並んで一体に見える。見本の承認 2026-12-19）。
-        "name": "pak256_passenger_coach_2", "dir": "passenger_coach_2", "stem": "passenger_coach_2", "title": "客車 2 形", "style": "coach",
+        "name": "pak256_passenger_coach_2", "role": "coach", "dir": "passenger_coach_2", "stem": "passenger_coach_2", "title": "客車 2 形", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2", "pak256_electric_loco_2"],
+        "freight": "Passagiere",
         "payload": 100, "power": 0, "speed": 140, "gear": 100, "weight": 34,
         "cost": 7462000, "runningcost": 72, "intro_year": 1951,
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
@@ -322,7 +323,7 @@ VEHICLES = [
     # 世代 2（#713）。手本は pak128 の Evil_P-100_(front_engine)（動力車。1944〜1974。docs/vehicles.md の「値の手本」）と Evil_P-100_(carriage)（付随車）。
     # 大きさ・length は今の気動車・付随車と同じ（standards.md の 4 章）。色は朱と淡い灰（#698 のディーゼル機関車 2 形と同じ組。見本の承認 2026-12-19）。
     {
-        "name": "pak256_railcar_2", "dir": "railcar_2", "stem": "railcar_2", "title": "気動車 2 形",
+        "name": "pak256_railcar_2", "role": "railcar", "dir": "railcar_2", "stem": "railcar_2", "title": "気動車 2 形",
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 56, "power": 400, "speed": 100, "gear": 116, "weight": 40,
@@ -331,9 +332,9 @@ VEHICLES = [
         "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#713）。このスクリプトは表だけ書く
     },
     {
-        "name": "pak256_railcar_trailer_2", "dir": "railcar_trailer_2", "stem": "railcar_trailer_2", "title": "気動車の付随車 2 形",
+        "name": "pak256_railcar_trailer_2", "role": "railcar_trailer", "dir": "railcar_trailer_2", "stem": "railcar_trailer_2", "title": "気動車の付随車 2 形",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2"],
+        "freight": "Passagiere",
         "payload": 102, "power": 0, "speed": 100, "gear": 100, "weight": 25,
         "cost": 3760000, "runningcost": 51, "intro_year": 1953, "retire_year": 1985,  # 気動車 2 形とともに引退（#751）
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": False,
@@ -343,19 +344,19 @@ VEHICLES = [
         # 旅客車の世代 2 ③ 電車の電動車（#714）。手本は pak128 の SMC_XT-300_Toasted_Duck（1946〜1973。docs/vehicles.md の「値の手本」）。値は手本のまま（登場年だけ 1950）。
         # 両端運転台・前後同形・屋根の真ん中にパンタグラフ 1 つ。電気の動力種別なので、架線の下でしか走らない。連結の指定は書かない（先頭にも末尾にもなれる。気動車と同じ）。
         # 色は淡い水色の車体に白の帯（見本の承認 2026-12-19）。パンタグラフの先は今の電気機関車と同じ 5.08m（外接枠の高さ）。
-        "name": "pak256_emu", "dir": "emu", "stem": "emu", "title": "電車（電動車）", "style": "electric",
+        "name": "pak256_emu", "role": "emu", "dir": "emu", "stem": "emu", "title": "電車（電動車）", "style": "electric",
         "real_length_m": 20.0, "standards": "電車の電動車（パンタグラフ込み）",
         "width_m": 2.8, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 2.2, "boxes_rows": EMU_ROWS,
-        "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav", "train_set": True,  # 貨車を引かない（couple_wagons が除く）
+        "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 64, "power": 550, "speed": 100, "gear": 110, "weight": 39,
         "cost": 14531000, "runningcost": 252, "intro_year": 1950, "retire_year": 1979,  # 引退年 = 後継（emu_2）の登場年 1971 + 8（#735）
         "blender": True,  # 絵は Blender（emu/blender/render_emu.py。#714）。このスクリプトは表だけ書く
     },
     {
         # 電車の付随車（#714）。手本は pak128 の SMC_XT-301_(car)。動力なし・運転台なし。電動車・付随車の後ろだけにつながる。
-        "name": "pak256_emu_trailer", "dir": "emu_trailer", "stem": "emu_trailer", "title": "電車の付随車", "style": "coach",
+        "name": "pak256_emu_trailer", "role": "emu_trailer", "dir": "emu_trailer", "stem": "emu_trailer", "title": "電車の付随車", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"],
+        "freight": "Passagiere",
         "payload": 82, "power": 0, "speed": 100, "gear": 100, "weight": 23,
         "cost": 2924000, "runningcost": 39, "intro_year": 1950, "retire_year": 1979,  # 引退年 = 後継（emu_trailer_2）の登場年 1971 + 8（#735）
         "body": (96, 150, 170), "band": (230, 232, 236), "cab": False,
@@ -365,7 +366,7 @@ VEHICLES = [
         # 電気機関車の世代 2（#734）。手本は pak128 の Renfe_276_(French)（1956〜1997。120km/h・2208kW・length 8）。値は手本のまま（登場年は手本と同じ 1956）。
         # 前後対称・両端運転台・屋根にパンタグラフ 2 基（先は今の電気機関車と同じ 5.08m。外接枠・boxes_rows は今の電気機関車と同じ）。
         # 色はからし色の車体に濃い灰の帯と屋根（見本の承認 2026-12-19。今の赤茶と別）。電気の動力種別なので架線の下でしか走らない。煙は出ない。
-        "name": "pak256_electric_loco_2", "dir": "electric_loco_2", "stem": "electric_loco_2", "title": "電気機関車 2 形", "style": "electric",
+        "name": "pak256_electric_loco_2", "role": "loco", "dir": "electric_loco_2", "stem": "electric_loco_2", "title": "電気機関車 2 形", "style": "electric",
         "real_length_m": 13.2, "standards": "電気機関車（パンタグラフ込み）",
         "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
@@ -377,19 +378,19 @@ VEHICLES = [
         # 電車の世代 2 の電動車（#735）。手本は pak128 の SMC_XT-500_Hot_Duck（1971〜。130km/h・620kW・length 12）。値は手本のまま（登場年は手本と同じ 1971）。
         # 両端運転台・前後同形・屋根の真ん中にパンタグラフ 1 つ（先は今の電車と同じ 5.08m）。電気の動力種別なので、架線の下でしか走らない。連結の指定は書かない（先頭にも末尾にもなれる）。
         # 色は灰緑の銀の車体に赤い帯・濃い灰の屋根（見本の承認 2026-12-20。今の淡い水色と別）。冷房の箱は屋根の色に寄せた（承認の条件）。
-        "name": "pak256_emu_2", "dir": "emu_2", "stem": "emu_2", "title": "電車 2 形（電動車）", "style": "electric",
+        "name": "pak256_emu_2", "role": "emu", "dir": "emu_2", "stem": "emu_2", "title": "電車 2 形（電動車）", "style": "electric",
         "real_length_m": 20.0, "standards": "電車の電動車（パンタグラフ込み）",
         "width_m": 2.8, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 2.2, "boxes_rows": EMU_ROWS,
-        "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav", "train_set": True,  # 貨車を引かない（couple_wagons が除く）
+        "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 87, "power": 620, "speed": 130, "gear": 110, "weight": 41,
         "cost": 17865000, "runningcost": 247, "intro_year": 1971,
         "blender": True,  # 絵は Blender（emu_2/blender/render_emu_2.py。#735）。このスクリプトは表だけ書く
     },
     {
         # 電車の世代 2 の付随車（#735）。手本は pak128 の SMC_XT-501_(car)。動力なし・運転台なし。電動車・付随車（今のも 2 形も）の後ろだけにつながる。
-        "name": "pak256_emu_trailer_2", "dir": "emu_trailer_2", "stem": "emu_trailer_2", "title": "電車 2 形の付随車", "style": "coach",
+        "name": "pak256_emu_trailer_2", "role": "emu_trailer", "dir": "emu_trailer_2", "stem": "emu_trailer_2", "title": "電車 2 形の付随車", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
-        "freight": "Passagiere", "constraint_prev": ["pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"],
+        "freight": "Passagiere",
         "payload": 112, "power": 0, "speed": 130, "gear": 100, "weight": 25,
         "cost": 4382000, "runningcost": 45, "intro_year": 1971,
         "body": (150, 172, 160), "band": (170, 40, 44), "cab": False,
@@ -398,19 +399,31 @@ VEHICLES = [
 ]
 
 
-# 貨車の前につなげる役割（style）。気動車・付随車（coach）の後ろにはつながない
-WAGON_PULLERS = ("loco", "steam", "electric", "mailvan", "wagon")
+# 役（role）ごとの、前につなげる役。ここに無い役（loco・railcar・emu）は先頭になれる（連結の指定を書かない）。
+# 機関車は engine_type ごとに分ける（loco_steam・loco_diesel・loco_electric）。
+LOCO_KINDS = ("loco_steam", "loco_diesel", "loco_electric")
+PREV_ROLES = {
+    "railcar_trailer": ("railcar", "railcar_trailer", "loco_diesel", "mailvan"),  # 気動車の付随車は、蒸気・電気の機関車と客車の後ろにつながない
+    "coach": LOCO_KINDS + ("coach", "mailvan"),
+    "mailvan": LOCO_KINDS + ("railcar", "railcar_trailer", "coach", "mailvan"),
+    "wagon": LOCO_KINDS + ("mailvan", "wagon"),  # 気動車・付随車・客車の後ろにはつながない
+    "emu_trailer": ("emu", "emu_trailer"),  # 電車は電車だけ
+}
 
 
-def couple_wagons(vehicles):
-    """貨車（style: wagon）の constraint_prev を、表の並びの順で役割から埋める。"""
-    names = [s["name"] for s in vehicles if s.get("style") in WAGON_PULLERS and not s.get("train_set")]  # train_set: 電車の電動車（貨車を引かない。#714）
+def kind_of(spec):
+    """連結で区別する役。機関車は動力の種類を付ける。"""
+    return f"loco_{spec['engine_type']}" if spec["role"] == "loco" else spec["role"]
+
+
+def couple(vehicles):
+    """constraint_prev を、表の並びの順で役（role）から埋める。"""
     for spec in vehicles:
-        if spec.get("style") == "wagon":
-            spec["constraint_prev"] = list(names)
+        if spec["role"] in PREV_ROLES:
+            spec["constraint_prev"] = [s["name"] for s in vehicles if kind_of(s) in PREV_ROLES[spec["role"]]]
 
 
-couple_wagons(VEHICLES)
+couple(VEHICLES)
 
 
 def length_of(spec):
@@ -544,26 +557,8 @@ def yaml_lines(spec):
         ("# 20m の車体は 256 のセルに収まらないので 512 のセルに描く（cell_size と、各絵の位置合わせ）。"
          if spec.get("style", "coach") == "coach" else
          "# 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。"),
-        "obj: vehicle",
-        f"name: {spec['name']}",
-        "copyright: pak256.LongScale チーム",
-        "waytype: track",
-        "cell_size: 512",
-        f"freight: {spec['freight']}",
-        f"payload: {spec['payload']}",
     ]
-    lines += vehicle_art.drive_lines(spec)
-    lines += [
-        f"power: {spec['power']}",
-        f"speed: {spec['speed']}",
-        f"gear: {spec['gear']}",
-        f"intro_year: {spec['intro_year']}",
-        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
-        f"cost: {spec['cost']}",
-        f"runningcost: {spec['runningcost']}",
-        f"weight: {spec['weight']}",
-        f"length: {length}",
-    ]
+    lines += vehicle_art.dat_lines(spec, "track", length, cell_size=CELL)
     if "constraint_prev" in spec:  # 先頭にならない車両（連結の指定した物の後ろだけにつながる）
         lines += ["constraint:", "  prev:"]
         lines += [f"    {i}: {name}" for i, name in enumerate(spec["constraint_prev"])]

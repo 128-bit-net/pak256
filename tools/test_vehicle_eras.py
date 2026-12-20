@@ -1,0 +1,256 @@
+"""車両の登場と引退の検査（docs/vehicle-eras.md の 2.3）。objects/vehicle/ の表を全部読む。車両を足しても、ここには書き足さない。
+    python -X utf8 -m unittest discover -s tools -p "test_*.py"
+
+役の分け方:
+- 道路・船・路面電車・モノレール: waytype と積む物（freight）。
+- 線路・狭軌・広軌: 上に加えて、描くスクリプトの表の role（機関車・気動車・客車・電車など）。
+- 飛行機: 描くスクリプトの表の line（狭胴機 narrow・広胴機 wide）。
+表があるのに描くスクリプトの表に無い車両と、役の決まらない車両は落とす。
+"""
+import copy
+import glob
+import os
+import sys
+import unittest
+
+import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vehicle_testlib import VEHICLE_DIR, load_module  # noqa: E402
+
+YEARS = range(1930, 2041)
+NO_RETIRE = 3000
+SAMPLE = {"pak256_sample_bus"}  # 見本の車両は引退させず、役にも数えない（docs/vehicle-eras.md の 3.2）
+RAIL_LIKE = ("track", "narrowgauge_track", "maglev_track")
+RAIL_ROLES = ("railcar", "railcar_trailer", "loco", "mailvan", "coach", "wagon", "emu", "emu_trailer")
+WAYTYPES = RAIL_LIKE + ("road", "water", "tram_track", "monorail_track", "air")
+# 後継が無いまま引退する車両（docs/vehicle-eras.md の 2.3 の 2）。値は引退年
+NO_SUCCESSOR = {
+    "pak256_railcar_2": 1985,  # 収支の上限。役は電車と機関車 + 客車が受ける（#751）
+    "pak256_railcar_trailer_2": 1985,  # 同上
+    "pak256_wide_railcar_2": 1985,  # 収支の上限。役は機関車 2 形 + 客車が受ける（#733）
+}
+# 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
+LATER_ROLES = {"emu": 1950, "emu_trailer": 1950}
+# 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
+REQUIRED_GROUPS = (
+    "air の Passagiere", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel",
+    "water の Passagiere", "water の Kohle", "tram_track の Passagiere", "monorail_track の Passagiere",
+    "track の Passagiere", "track の Post", "track の Kohle", "track の Holz", "track の Moebel", "track の None",
+    "track の diesel の機関車", "track の electric の機関車", "track の客車", "track の旅客の付随車・客車",
+    "track の emu", "track の emu_trailer",
+    "narrowgauge_track の Passagiere", "narrowgauge_track の Moebel", "narrowgauge_track の diesel の機関車",
+    "maglev_track の Passagiere", "maglev_track の Moebel", "maglev_track の diesel の機関車",
+)
+# 描くスクリプトと、車両の辞書の並び
+SCRIPTS = (("rail", "draw_trains.py", "VEHICLES"), ("narrow", "draw_narrow.py", "VEHICLES"), ("wide", "draw_wide.py", "VEHICLES"),
+           ("road", "draw_vehicles.py", "VEHICLES"), ("monorail", "draw_monorail.py", "VEHICLES"), ("tram", "draw_tram.py", "SPECS"),
+           ("water", "draw_ships.py", "VEHICLES"), ("air", "draw_aircraft.py", "PRODUCTION"))
+
+
+def load_specs():
+    """車両の name → 描くスクリプトの辞書。"""
+    specs = {}
+    for folder, script, attr in SCRIPTS:
+        mod = load_module(f"eras_{folder}", "vehicle", folder, script)
+        for spec in getattr(mod, attr):
+            specs[spec["name"]] = spec
+    return specs
+
+
+def load_tables():
+    """objects/vehicle/ の表（yaml）の全部。"""
+    tables = []
+    for path in sorted(glob.glob(os.path.join(VEHICLE_DIR, "**", "*.yaml"), recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            tables.append(yaml.safe_load(f))
+    return tables
+
+
+def vehicles(tables, specs):
+    """表と辞書を合わせた、検査で使う形。辞書に無い車両は spec が None。"""
+    out = []
+    for t in tables:
+        if t["name"] in SAMPLE:
+            continue
+        spec = specs.get(t["name"])
+        out.append(dict(
+            name=t["name"], spec=spec is not None, waytype=t["waytype"], freight=t["freight"], power=t["power"], payload=t["payload"],
+            engine=t.get("engine_type"), intro=t["intro_year"], retire=t.get("retire_year", NO_RETIRE),
+            prev=list(t.get("constraint", {}).get("prev", {}).values()),
+            role=(spec or {}).get("role"), line=(spec or {}).get("line"),
+        ))
+    return out
+
+
+def on_sale(group, year):
+    """登場 ≦ 年 < 引退。"""
+    return [v for v in group if v["intro"] <= year < v["retire"]]
+
+
+def role_errors(v):
+    """役が決まらない・表の中身と役が合わない車両の理由。"""
+    name, way = v["name"], v["waytype"]
+    if not v["spec"]:
+        return [f"{name}: 描くスクリプトの車両の辞書に無い"]
+    if way not in WAYTYPES:
+        return [f"{name}: 知らない waytype {way}"]
+    if way == "air":
+        return [] if v["line"] in ("narrow", "wide") else [f"{name}: line が narrow か wide でない（{v['line']}）"]
+    if way not in RAIL_LIKE:
+        return []
+    role = v["role"]
+    if role not in RAIL_ROLES:
+        return [f"{name}: role が決まっていない（{role}）"]
+    powered = role in ("loco", "railcar", "emu")
+    ok = (v["power"] > 0) == powered
+    if role == "loco":
+        ok = ok and v["payload"] == 0 and v["freight"] == "None" and v["engine"] in ("steam", "diesel", "electric")
+    elif role == "mailvan":
+        ok = ok and v["freight"] == "Post"
+    elif role == "wagon":
+        ok = ok and v["freight"] not in ("Passagiere", "Post", "None")
+    else:
+        ok = ok and (role != "railcar" or v["engine"] == "diesel")  # 電気の旅客の自走車は emu
+        ok = ok and v["freight"] == "Passagiere" and (role not in ("emu", "emu_trailer") or v["power"] == 0 or v["engine"] == "electric")
+    return [] if ok else [f"{name}: role {role} と表の中身が合わない"]
+
+
+def groups(v):
+    """車両が入る役の (名前, 始まる年)。どの役も、始まる年から 2040 年まで買える車両が要る。"""
+    way = v["waytype"]
+    out = [(f"{way} の {v['freight']}", 1930)]
+    if way in RAIL_LIKE and v["role"] == "loco" and v["engine"] in ("diesel", "electric"):
+        out.append((f"{way} の {v['engine']} の機関車", 1930))
+    if way == "track" and v["freight"] == "Passagiere" and v["power"] == 0:
+        if v["role"] == "coach":
+            out.append(("track の客車", 1930))
+        out.append(("track の旅客の付随車・客車", 1930))
+    if way in RAIL_LIKE and v["role"] in LATER_ROLES:
+        out.append((f"{way} の {v['role']}", LATER_ROLES[v["role"]]))
+    return out
+
+
+def line_of(v):
+    """後継を探す範囲。"""
+    return (v["waytype"], v["role"] if v["waytype"] in RAIL_LIKE else v["freight"])
+
+
+def coverage_errors(vs):
+    out = []
+    by_group = {}
+    for v in vs:
+        for key in groups(v):
+            by_group.setdefault(key, []).append(v)
+    names = {name for name, _ in by_group}
+    out += [f"{name}: 買える車両が 1 つも無い" for name in REQUIRED_GROUPS if name not in names]
+    for (name, start), members in by_group.items():
+        missing = [y for y in YEARS if y >= start and not on_sale(members, y)]
+        if missing:
+            out.append(f"{name}: {missing[0]} 年に買える車両が無い")
+    # 旅客を運ぶ列車: 自走する旅客車か、機関車 + その後ろにつながる客車・付随車（気動車は 1985 年に無くなる。#751）
+    for way in RAIL_LIKE:
+        here = [v for v in vs if v["waytype"] == way]
+        if not here:
+            continue
+        passengers = [v for v in here if v["freight"] == "Passagiere"]
+        cars = [v for v in passengers if v["power"] > 0]
+        trailers = [v for v in passengers if v["power"] == 0]
+        locos = [v for v in here if v["role"] == "loco"]
+        for year in YEARS:
+            names = {v["name"] for v in on_sale(locos, year)}
+            if not on_sale(cars, year) and not any(names & set(t["prev"]) for t in on_sale(trailers, year)):
+                out.append(f"{way}: {year} 年に買える旅客を運ぶ動力のある列車が無い")
+                break
+    return out
+
+
+def retire_errors(vs):
+    """引退年は後継の登場年 + 5〜10 年で、同じ役・同じ動力の後継がある車両には引退年がある。飛行機は例外（L* で決める。test_air.py）。"""
+    out = []
+    for v in vs:
+        if v["waytype"] == "air":
+            continue
+        later = [s for s in vs if line_of(s) == line_of(v) and s["intro"] > v["intro"]]
+        if v["retire"] == NO_RETIRE:
+            if any(s["engine"] == v["engine"] for s in later):
+                out.append(f"{v['name']}: 後継があるのに引退年が無い")
+            continue
+        if NO_SUCCESSOR.get(v["name"]) == v["retire"]:
+            continue
+        if not any(5 <= v["retire"] - s["intro"] <= 10 for s in later):
+            out.append(f"{v['name']}: 引退年 {v['retire']} の 5〜10 年前に登場する後継が無い")
+    return out
+
+
+def generation_errors(vs):
+    """同じ年に 1 つの役に 3 世代以上を重ねない（飛行機の胴の線ごと。docs/vehicle-eras.md の 2.3 の 3）。"""
+    out = []
+    for line in ("narrow", "wide"):
+        planes = [v for v in vs if v["line"] == line]
+        crowded = [y for y in YEARS if len(on_sale(planes, y)) > 2]
+        if crowded:
+            out.append(f"飛行機の {line}: {crowded[0]} 年に 3 世代以上ある")
+    return out
+
+
+def errors(vs):
+    bad = [e for v in vs for e in role_errors(v)]
+    return bad or coverage_errors(vs) + retire_errors(vs) + generation_errors(vs)
+
+
+class VehicleErasTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.specs = load_specs()
+        cls.vehicles = vehicles(load_tables(), cls.specs)
+
+    def test_every_table_and_every_spec(self):
+        self.assertEqual({v["name"] for v in self.vehicles}, set(self.specs) - SAMPLE)
+
+    def test_eras(self):
+        self.assertEqual(errors(self.vehicles), [])
+
+    def test_exceptions_are_used(self):
+        by = {v["name"]: v for v in self.vehicles}
+        self.assertEqual({n: by[n]["retire"] for n in NO_SUCCESSOR}, NO_SUCCESSOR)
+
+    def broken(self, edit):
+        """壊した写しの失敗の理由。"""
+        vs = copy.deepcopy(self.vehicles)
+        edit({v["name"]: v for v in vs}, vs)
+        return "\n".join(errors(vs))
+
+    def test_removing_a_successor_fails(self):
+        for successor, old in (("pak256_city_bus", "pak256_bus"), ("pak256_liner", "pak256_ferry"), ("pak256_emu_2", "pak256_emu"),
+                               ("pak256_city_tram", "pak256_tram"), ("pak256_passenger_coach_2", "pak256_passenger_coach")):
+            out = self.broken(lambda by, vs: vs.remove(by[successor]))
+            self.assertIn(f"{old}: 引退年", out, successor)
+
+    def test_a_gap_fails(self):
+        out = self.broken(lambda by, vs: by["pak256_city_tram"].update(intro=1970))
+        self.assertIn("tram_track の Passagiere: 1963 年に買える車両が無い", out)
+
+    def test_removing_a_retire_year_fails(self):
+        for name in ("pak256_railcar_trailer", "pak256_large_ferry", "pak256_diesel_loco", "pak256_railcar", "pak256_mail_truck"):
+            self.assertIn(f"{name}: 後継があるのに引退年が無い", self.broken(lambda by, vs: by[name].update(retire=NO_RETIRE)), name)
+
+    def test_removing_a_whole_role_fails(self):
+        for key in (("air", "Passagiere"), ("road", "Post"), ("track", "Kohle")):
+            out = self.broken(lambda by, vs: vs.__setitem__(slice(None), [v for v in vs if (v["waytype"], v["freight"]) != key]))
+            self.assertIn(f"{key[0]} の {key[1]}: 買える車両が 1 つも無い", out, key)
+
+    def test_a_vehicle_without_a_role_fails(self):
+        new = dict(self.vehicles[0], name="pak256_new", waytype="track", spec=True, role=None)
+        self.assertIn("pak256_new: role が決まっていない", self.broken(lambda by, vs: vs.append(new)))
+        self.assertIn("pak256_new: 描くスクリプトの車両の辞書に無い", self.broken(lambda by, vs: vs.append(dict(new, spec=False))))
+        self.assertIn("pak256_airliner: line", self.broken(lambda by, vs: by["pak256_airliner"].update(line=None)))
+        self.assertIn("pak256_emu_2: role railcar", self.broken(lambda by, vs: by["pak256_emu_2"].update(role="railcar")))
+        self.assertIn("pak256_coal_wagon: role loco", self.broken(lambda by, vs: by["pak256_coal_wagon"].update(role="loco")))
+
+    def test_three_generations_fail(self):
+        self.assertIn("3 世代以上", self.broken(lambda by, vs: by["pak256_airliner"].update(retire=NO_RETIRE)))
+
+
+if __name__ == "__main__":
+    unittest.main()

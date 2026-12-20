@@ -283,28 +283,11 @@ class TestRoadVehicles(unittest.TestCase):
         for spec, _, img in self.each():
             assert_clean(self, img, spec["name"], PLAYER1 if spec.get("player_band") else ())
 
-    def test_passenger_bus_every_year(self):
-        # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも旅客のバスが 1 つ以上買える（#676）
-        buses = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere"]
-        for year in range(1930, 2041):
-            self.assertTrue(
-                [s["name"] for s in buses if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買えるバスが無い")
-        # bus は後継（pak256_city_bus）の登場年 + 5〜10 年に引退する
-        city = next(s for s in buses if s["name"] == "pak256_city_bus")
-        bus = next(s for s in buses if s["name"] == "pak256_bus")
-        self.assertTrue(5 <= bus["retire_year"] - city["intro_year"] <= 10)
+    def test_bus_retire_year(self):
+        # 登場と引退の決まりは test_vehicle_eras.py。ここは値
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        city, bus = by_name["pak256_city_bus"], by_name["pak256_bus"]
         self.assertEqual((bus["retire_year"], city["runningcost"]), (1963, 77))  # 収支の上限（L* 80% 以内）のため。#721
-
-    def test_post_truck_every_year(self):
-        # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも郵便のトラックが 1 つ以上買える（#677）
-        trucks = [s for s in self.mod.VEHICLES if s["freight"] == "Post"]
-        for year in range(1930, 2041):
-            self.assertTrue(
-                [s["name"] for s in trucks if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える郵便のトラックが無い")
-        # mail_truck は後継（pak256_post_truck）の登場年 + 5〜10 年に引退する
-        post = next(s for s in trucks if s["name"] == "pak256_post_truck")
-        old = next(s for s in trucks if s["name"] == "pak256_mail_truck")
-        self.assertTrue(5 <= old["retire_year"] - post["intro_year"] <= 10)
 
     def test_player_color_band(self):
         # 会社の色の帯（docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄りの細い帯（車体全体は塗らない）

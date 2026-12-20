@@ -499,22 +499,7 @@ def yaml_lines(spec, name=None):
     if spec.get("note"):
         lines.append(f"# {spec['note']}")
     lines += [
-        "obj: vehicle",
-        f"name: {name or spec['name']}",
-        "copyright: pak256.LongScale チーム",
-        "waytype: road",
-        f"freight: {spec['freight']}",
-        f"payload: {spec['payload']}",
-        *vehicle_art.drive_lines(spec),
-        f"power: {spec['power']}",
-        f"speed: {spec['speed']}",
-        f"gear: {spec['gear']}",
-        f"intro_year: {spec['intro_year']}",
-        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
-        f"cost: {spec['cost']}",
-        f"runningcost: {spec['runningcost']}",
-        f"weight: {spec['weight']}",
-        f"length: {length}",
+        *vehicle_art.dat_lines(spec, "road", length, name=name),
         "emptyimage:       # 向きごとの絵" + ("（0 行 = 空）" if sheet_rows(spec) > 1 else ""),
     ]
     for i, direction in enumerate(V.DIRECTIONS):

@@ -240,24 +240,18 @@ class BuildingTest(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(MODEL_DIR, f"{key}.py")), key)
 
     def test_redraw_check_lists_the_blender_files(self):
-        self.assertEqual(redraw_check.BLENDER_SCRIPTS, ("objects/city/town_buildings/blender/render_buildings.py",
-                                                        "objects/vehicle/road/bus/blender/render_bus.py",
-                                                        "objects/vehicle/rail/diesel_loco/blender/render_diesel_loco.py",
-                                                        "objects/vehicle/rail/diesel_loco_2/blender/render_diesel_loco_2.py",
-                                                        "objects/vehicle/rail/passenger_coach_2/blender/render_passenger_coach_2.py",
-                                                        "objects/vehicle/rail/railcar_2/blender/render_railcar_2.py",
-                                                        "objects/vehicle/rail/railcar_trailer_2/blender/render_railcar_trailer_2.py",
-                                                        "objects/vehicle/rail/emu/blender/render_emu.py",
-                                                        "objects/vehicle/rail/emu_trailer/blender/render_emu_trailer.py",
-                                                        "objects/vehicle/rail/electric_loco_2/blender/render_electric_loco_2.py",
-                                                        "objects/vehicle/rail/emu_2/blender/render_emu_2.py",
-                                                        "objects/vehicle/rail/emu_trailer_2/blender/render_emu_trailer_2.py",
-                                                        "objects/vehicle/wide/diesel_loco_2/blender/render_diesel_loco_2.py",
-                                                        "objects/vehicle/wide/railcar_2/blender/render_railcar_2.py",
-                                                        "objects/vehicle/wide/passenger_coach/blender/render_passenger_coach.py"))
+        self.assertIn("objects/city/town_buildings/blender/render_buildings.py", redraw_check.BLENDER_SCRIPTS)
+        self.assertIn("objects/vehicle/road/bus/blender/render_bus.py", redraw_check.BLENDER_SCRIPTS)
         self.assertIn("objects/vehicle/road/bus/blender/bus.py", redraw_check.LIBRARIES)
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
+
+    def test_only_render_scripts_run_on_their_own(self):
+        # redraw_check.py は blender/ の render_*.py を描くスクリプト、ほかを読み込まれるだけと扱う。名前を違えた描くスクリプトを見逃さない
+        for path in redraw_check.LIBRARIES:
+            if "/blender/" in path:
+                with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                    self.assertNotIn('__name__ == "__main__"', f.read(), path)
 
     def test_committed_sheets_are_summer_and_winter_cells(self):
         for key in self.blender_script():
@@ -312,7 +306,13 @@ class BusTest(unittest.TestCase):
             self.assertTrue(set(band) <= {3, 4, 5}, f"{d}: 帯の段が 3〜5 の外: {sorted(set(band))}")
 
 
-LOCOS = ("diesel_loco", "diesel_loco_2", "passenger_coach_2", "railcar_2", "railcar_trailer_2", "emu", "emu_trailer", "electric_loco_2", "emu_2", "emu_trailer_2")  # Blender で描く線路の車両（#683 の世代 1、#698 の世代 2、#699 の客車 2 形、#713 の気動車・付随車の世代 2、#714 の電車。名前は機関車の検査から続く）
+def blender_stems(gauge):
+    """objects/vehicle/<gauge>/ の、blender/render_<物>.py のある物（Blender で描く車両）。車両を足しても、ここには書き足さない。"""
+    base = os.path.join(ROOT, "objects", "vehicle", gauge)
+    return tuple(sorted(s for s in os.listdir(base) if os.path.isfile(os.path.join(base, s, "blender", f"render_{s}.py"))))
+
+
+LOCOS = blender_stems("rail")  # Blender で描く線路の車両（名前は機関車の検査から続く）
 RAIL_DIR = os.path.join(ROOT, "objects", "vehicle", "rail")
 
 
@@ -492,7 +492,7 @@ class DieselLocoTest(unittest.TestCase):
     def test_only_blender_vehicles_skip_the_pillow_sheet(self):
         dt = self.draw_trains()
         by_blender = [s["stem"] for s in dt.VEHICLES if s.get("blender")]
-        self.assertEqual(by_blender, list(LOCOS))
+        self.assertEqual(sorted(by_blender), list(LOCOS))
         for stem in by_blender:
             self.assertEqual(assigned(read_tree(f"render_{stem}.py", loco_dirs(stem)[1]), "KEYS"), (stem,))
             self.assertTrue(os.path.isfile(os.path.join(loco_dirs(stem)[1], f"{stem}.py")), stem)
@@ -522,7 +522,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
-WIDE = ("diesel_loco_2", "railcar_2", "passenger_coach")  # Blender で描く広軌の車両（#726 の 2 形、#733 の客車。標準軌の物を長さ比 1.25 に拡げた物）
+WIDE = blender_stems("wide")  # Blender で描く広軌の車両（標準軌の物を長さ比 1.25 に拡げた物。#726・#733）
 WIDE_DIR = os.path.join(ROOT, "objects", "vehicle", "wide")
 
 
@@ -563,7 +563,7 @@ class WideBlenderTest(unittest.TestCase):
 
     def test_only_these_wide_vehicles_skip_the_pillow_sheet(self):
         dw = self.draw_wide()
-        self.assertEqual([s["stem"] for s in dw.VEHICLES if s.get("blender")], list(WIDE))
+        self.assertEqual(sorted(s["stem"] for s in dw.VEHICLES if s.get("blender")), list(WIDE))
         for stem in WIDE:
             self.assertIn(f"objects/vehicle/wide/{stem}/blender/{stem}.py", redraw_check.LIBRARIES)
             self.assertIn(f"objects/vehicle/wide/{stem}/blender/render_{stem}.py", redraw_check.BLENDER_SCRIPTS)
