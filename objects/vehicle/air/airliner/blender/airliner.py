@@ -15,6 +15,7 @@ import os
 import sys
 
 from common import mat, pivot
+from vehicle_parts import bar
 
 import vehicles as V
 
@@ -53,6 +54,7 @@ NOSE_Z, NOSE_COWL = 1.75, 0.25
 PROP_R = 1.4
 # 脚（前の仮の絵: 主脚は 0.30L・s = 2.6、尾輪は 0.92L）。主輪は翼の前の縁の少し前（前の仮の絵の 0.30L は翼の下で、上から見て翼に隠れる。DC-3 で確かめた）
 GEAR_A, GEAR_S, GEAR_R = 4.25, 2.9, 0.55
+GEAR_LEG_W = 0.40               # 主脚の太い支柱の幅・厚さ（絵で 2px 以上。gear_braces）
 TAIL_WHEEL_A = 0.92 * L
 FIN_T, FIN_T_HEAD = 0.2, 0.42    # 垂直尾翼の厚さ（正面・真後ろ（se・nw）は端から見て 2〜3px に読める厚さ）
 LINE_W, BOOT_W = 0.34, 0.8
@@ -124,6 +126,7 @@ def materials(front=False):
     m["hub"] = mat("ju_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)
     m["tire"] = mat("ju_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("ju_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
+    m["leg"] = mat("ju_leg", (0.035, 0.035, 0.04), rough=0.5, metal=0.3)            # 主脚の太い支柱（羽根に近い暗い灰）
     return m
 
 
@@ -165,6 +168,19 @@ def engines(P, m):
         A.radial_engine(f"we{sign}", X, sign * ENG_S, ENG_Z, ENG_COWL, lambda a: A.interp(nac, a), [r[0] for r in nac],
                         (ENG_COWL + 3.25, ENG_Z - 0.15), m, P, PROP_R, cowl_r=0.6)
         A.gear_leg(f"mg{sign}", X(GEAR_A), sign * GEAR_S, GEAR_R, 0.42, wing_z(GEAR_S) - 0.05, m, P)   # 太いタイヤ（正面から 2px で細かった）
+        gear_braces(f"mg{sign}", sign * GEAR_S, m, P)
+
+
+def gear_braces(name, y, m, P, w=GEAR_LEG_W):
+    """主脚の太い支柱。車軸は翼の前の縁（a≈4.79）より前で、gear_leg の細い柱の上の端が何にも届かず、車輪が浮いて見えた（#766）。
+    車輪の上の端（上の半分は車輪の内に隠れる）から後ろへ、翼の前の縁の帯を越えて翼の中まで入る、
+    暗い色の角柱（幅・厚さ w。絵で 2px 以上。上から見て車輪と前の縁の帯の間をふさぐ）を足す。
+    カメラにだけ写し、影・照り返しには出さない（影・照り返しでほかの所の画素を変えない。
+    雑音取り（denoise）のため、脚の近くの画素が 1〜数段だけ変わるのは残る）"""
+    le = wing_edges(GEAR_S)[0]
+    z1 = wing_z(GEAR_S) - 0.08
+    o = bar(f"{name}leg", (X(GEAR_A), 2 * GEAR_R - w / 2 + 0.04), (le - 0.35, z1), y - w / 2, y + w / 2, m["leg"], P, t=w)
+    o.visible_diffuse = o.visible_glossy = o.visible_transmission = o.visible_volume_scatter = o.visible_shadow = False
 
 
 def tail(P, m, head_on):
