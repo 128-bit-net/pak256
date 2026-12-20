@@ -80,7 +80,7 @@ VEHICLES = [
     # 世代 2（#726）。標準軌の 2 形（pak256_diesel_loco_2・pak256_railcar_2。手本は pak128 の Renfe_Series_316・Evil_P-100）を、世代 1 と同じ決まりで
     # 長さ比 1.25 に拡げた物（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。色は標準軌の 2 形と同じ朱と淡い灰（見本の承認 2026-12-19。
     # 見分けは大きさ）。大きさ・length は今の広軌の機関車・気動車と同じ。絵は Blender（<名前>/blender/）。
-    # 気動車 2 形の runningcost は、標準軌の 2 形の 263 × 1.25 = 329 の 0.5 倍（損益分岐の乗車率を現役の初めに 41% にする。docs/records/2026-12-19_wide-gen2.md）。
+    # 気動車 2 形の runningcost は、手本の 263 × 1.25 = 329 の 0.5 倍（損益分岐の乗車率を現役の初めに 41% にする。docs/records/2026-12-19_wide-gen2.md）。
     # 引退年は広軌の客車（#733）の PR で 1985 年に入れた（下の気動車 2 形）。
     {
         "name": "pak256_wide_diesel_loco_2", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "広軌のディーゼル機関車 2 形", "style": "loco",

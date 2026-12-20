@@ -226,15 +226,20 @@ class TestRailVehicles(RailChecks):
         self.assertLessEqual(trailer["speed"], topspeed)
 
     def test_a_passenger_railcar_and_a_passenger_trailer_can_be_bought_in_every_year(self):
-        # 1930〜2040 年のどの年にも、買える旅客の自走する車両（気動車・電車。気動車は 1985 年に無くなり、後は電車 2 形。#751）と、
-        # 旅客の付随車・客車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）
+        # 1930〜2040 年のどの年にも、買える旅客を運ぶ動力のある列車（気動車・電車・機関車 + 客車。docs/vehicle-eras.md の 2.3 の 1）と、
+        # 旅客の付随車・客車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）。気動車は 1985 年に無くなる（#751）
         specs = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["payload"] > 0]
         cars = [s for s in specs if s["power"] > 0]
         trailers = [s for s in specs if s["power"] == 0]
         self.assertEqual({s["name"] for s in cars}, {"pak256_railcar", "pak256_railcar_2", "pak256_emu", "pak256_emu_2"})  # 電車（#714。2 形は #735）も自走の旅客車
+        def on_sale(group, year):
+            return [s for s in group if s["intro_year"] <= year < s.get("retire_year", 3000)]
+
         for year in range(1930, 2041):
-            for kind, group in (("気動車・電車", cars), ("付随車・客車", trailers)):
-                self.assertTrue([s["name"] for s in group if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える旅客の{kind}が無い")
+            self.assertTrue(on_sale(trailers, year), f"{year} 年に買える旅客の付随車・客車が無い")
+            locos = {s["name"] for s in on_sale([s for s in self.mod.VEHICLES if s.get("engine_type") and s["payload"] == 0], year)}
+            hauled = [c for c in on_sale(trailers, year) if locos & set(c.get("constraint_prev", ()))]
+            self.assertTrue(on_sale(cars, year) or hauled, f"{year} 年に買える旅客の動力のある列車が無い")
 
     def test_steam_loco_and_passenger_coach(self):
         # 蒸気機関車（#668）: 動力は steam・煙と音を持つ・先頭になれる・炭水車を含む 1 両。客車: 旅客を積み、機関車（蒸気・ディーゼル）・郵便車・客車の後ろにつながる
