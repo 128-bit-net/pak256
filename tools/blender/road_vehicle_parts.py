@@ -12,11 +12,10 @@ x = 前（前の端が 0、後ろへ負）、y = 右（進む向きの右）、z
 """
 import math
 
-import bpy
 
 import vehicles as V
 from common import box, cyl, mat, pivot
-from vehicle_parts import hull, side_y
+from vehicle_parts import side_y
 
 
 def lin(rgb, gain=1.0):
@@ -190,24 +189,6 @@ def flat_deck(P, m, wood, edge, x0, x1, hw, z0, z1, rail=0.14):
     box("deckrailb", x1, x1 + 0.08, -e + 0.08, e - 0.08, z0 + 0.1, z1 + rail, edge, bevel=0.02, parent=P)
 
 
-def heap(name, x0, x1, hw, z_edge, z_ridge, m, P, nx=14, ny=9, lumps=0.0, seed=763, smooth=True):
-    """荷台に盛った山（石炭）。長さの向きはほぼ平ら（壁で止まる）で、幅の向きに尾根。凸包で作る。
-    lumps は上の面の高さのむら（m。固定の種の乱数）。凸包なので、むらは面の折れ（光の当たり方の違い）として残る。"""
-    import random
-    rnd = random.Random(seed)
-    pts = []
-    for i in range(nx + 1):
-        x = x1 + (x0 - x1) * i / nx
-        u = abs(2 * i / nx - 1)
-        for j in range(ny + 1):
-            v = abs(2 * j / ny - 1)
-            y = -hw + 2 * hw * j / ny
-            z = z_edge + (z_ridge - z_edge) * (1 - v ** 2.2) * (1 - 0.1 * u ** 8) + rnd.uniform(-lumps, lumps)
-            pts.append((x, y, z))
-            pts.append((x, y, z_edge - 0.3))
-    return hull(name, pts, m, P, smooth=smooth)
-
-
 def truck_1930(P, m, body, length, hw, cab_x, frame_hw, axles, z_floor=0.6, z_cab=2.7, sill_hw=None, rear_arch=False, under_inset=0.06, under_top=0.02):
     """1930 年代のトラックの荷台より下と運転台: 運転台（cab_1930）・車台と暗い下回り・前のバンパー・後ろの端の横梁・車輪（後ろは複輪）。
     下回りは車体の幅いっぱい（車輪のアーチは空ける。今の絵の暗い帯）。前後の端に地面近くまで下ろした暗い物を置き、
@@ -306,7 +287,6 @@ def mound(name, x0, x1, hw, z_base, z_low, z_high, humps, m, P, nx=36, ny=14, lu
                 z = z_base
             else:
                 z = z_low + (z_high - z_low) * (1 - abs(v) ** 1.6) * along + rnd.uniform(-lumps, lumps)
-            from common import G
             verts.append(G(x, y, z))
     for i in range(nx):
         for j in range(ny):

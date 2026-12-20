@@ -10,7 +10,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import vehicles as V
 from common import box, mat
-from road_vehicle_parts import arch_wheel, base_materials, head_lamp, lin, paint, place, skirt
+from road_vehicle_parts import arch_wheel, base_materials, head_lamp, paint, place, skirt
 
 CELL = 256
 ORIGIN_Y = 192

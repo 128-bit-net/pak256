@@ -12,7 +12,7 @@ from road_vehicle_parts import base_materials, lin, mound, open_bed, paint, plac
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "coal")
+ROWS = ("empty", "Kohle")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 L = 7.0                              # 実物の長さ（m）
@@ -45,7 +45,7 @@ def build(variant):
     # 下回りは車体の幅いっぱいにし、上の端を荷台の下端に 0.12m 重ねる（荷台と下回りの境目が真っ黒な筋に見えた）
     truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.0, under_top=0.12)
     open_bed(P, m, m["steel"], m["inside"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_BED)
-    if row == "coal":
+    if row == "Kohle":
         # 3 つの山（ショベルで積んだ山）。後ろの端の高さは外接枠（今の絵の石炭の箱 2.55m）にそろえる
         mound("coalheap", CAB_X - 0.1, -L + 0.03, HW - 0.09, Z_BED - 0.25, Z_BED, Z_COAL + 0.25,
               ((-0.55, 0.35, 1.0), (0.1, 0.33, 0.95), (0.7, 0.3, 0.85), (-0.95, 0.3, 0.85)), m["coal"], P, lumps=0.05)

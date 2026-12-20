@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import render  # noqa: E402
 
-ROWS = ("empty", "coal")
+ROWS = ("empty", "Kohle")
 
 
 def main(argv=None):

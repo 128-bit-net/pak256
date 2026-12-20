@@ -119,7 +119,7 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
     ap = argparse.ArgumentParser(description=doc.splitlines()[0])
     ap.add_argument("variants", nargs="*", help=f"描く変種（{' '.join(variants)}。省くと全部で、PNG を書く）")
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
-    ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", f"road_{key}"), help="途中の絵とログの置き場（git 無視）")
+    ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "road"), help="途中の絵とログの置き場（git 無視）")
     ap.add_argument("--out", default=os.path.dirname(here), help="シートの置き場（既定は物のフォルダ）")
     ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（全部の変種）からシートだけ組む")
     a = ap.parse_args(argv)
@@ -129,7 +129,7 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
     if a.assemble and a.variants:
         ap.error("--assemble は変種と一緒に使わない")
     picked = [v for v in variants if v in a.variants] or variants
-    work = os.path.abspath(a.work)
+    work = os.path.join(os.path.abspath(a.work), key)  # 変種の名前は車両どうしで同じなので、--work を共有しても混ざらないように分ける
     if a.assemble:
         missing = [v for v in variants if not os.path.isfile(os.path.join(work, f"{v}_raw.png"))]
         if missing:
