@@ -113,6 +113,7 @@ def vehicle(script, doc, key, work_name=None, argv=None):
     横に並べた 4096x512 の RGBA（透明は α 0、不透明は α 255）を、物のフォルダの <key>.png に書く。表（.yaml）は書かない。
     doc はスクリプトの説明文（--help の 1 行目）、work_name は途中の絵の置き場の名前（build/blender/<work_name>。省くと key）。
     引数: 方向を絞ると途中の絵だけを描き、シートは書かない。分けて描いた後は --assemble で、途中の絵からシートを組む。
+    --assemble は置き場にある絵を新旧を問わず使う。形を直したら 8 方向とも描き直してから組む。
     """
     here = os.path.dirname(os.path.abspath(script))
     work_name = work_name or key
@@ -122,7 +123,7 @@ def vehicle(script, doc, key, work_name=None, argv=None):
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", work_name), help="途中の絵とログの置き場（git 無視）")
     ap.add_argument("--out", default=os.path.dirname(here), help="シートの置き場（既定は物のフォルダ）")
     ap.add_argument("--name", default=f"{key}.png", help="シートのファイル名")
-    ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（8 方向そろっていること）からシートだけ組む")
+    ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（8 方向そろっていること）からシートだけ組む。古い絵も使うので、形を直したら 8 方向とも描き直してから")
     a = ap.parse_args(argv)
     unknown = [d for d in a.directions if d not in V.DIRECTIONS]
     if unknown:
@@ -136,7 +137,7 @@ def vehicle(script, doc, key, work_name=None, argv=None):
         missing = [d for d, p in raws.items() if not os.path.isfile(p)]
         if missing:
             sys.exit(f"[{key}] 途中の絵が無い方向がある: {' '.join(missing)}（{work}）")
-        got = {d: post.cell(p, VEHICLE_CELL, rgba=True) for d, p in raws.items()}
+        got = {d: post.cell(p, VEHICLE_CELL, os.path.join(work, f"{d}_mask.png"), rgba=True) for d, p in raws.items()}
     else:
         got = cells(os.path.join(here, f"{key}.py"), work, dirs, a.blender, cell=VEHICLE_CELL, rgba=True, timeout=VEHICLE_TIMEOUT)
         if dirs != V.DIRECTIONS:

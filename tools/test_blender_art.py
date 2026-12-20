@@ -360,6 +360,100 @@ class VehicleScriptTest(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(tmp, "out", "v.png")))
 
 
+class VehicleDrawTest(unittest.TestCase):
+    """render.vehicle の引数と書き出し。Blender の代わりに render.cells を差し替える。"""
+
+    def run_vehicle(self, tmp, argv):
+        import contextlib
+        import io
+        from unittest import mock
+
+        calls = []
+
+        def fake_cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, timeout=None):
+            calls.append((model_path, workdir, tuple(variants), cell, rgba, timeout))
+            os.makedirs(workdir, exist_ok=True)
+            return {v: Image.new("RGBA", (cell, cell), (1, 2, 3, 255)) for v in variants}
+
+        script = os.path.join(tmp, "thing", "blender", "render_v.py")
+        with mock.patch.object(render, "cells", fake_cells), contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            render.vehicle(script, "説明", "v", argv=argv)
+        return calls
+
+    def test_all_directions_write_the_sheet_into_the_object_folder(self):
+        import tempfile
+        import vehicles as V
+
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")])
+            self.assertEqual(calls, [(os.path.join(tmp, "thing", "blender", "v.py"), os.path.join(tmp, "work", "v"),
+                                      V.DIRECTIONS, 512, True, render.VEHICLE_TIMEOUT)])
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "thing", "v.png")))
+
+    def test_some_directions_write_no_sheet(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_vehicle(tmp, ["sw", "se", "--work", os.path.join(tmp, "work")])
+            self.assertFalse(os.path.exists(os.path.join(tmp, "thing", "v.png")))
+            self.assertEqual(sorted(os.listdir(os.path.join(tmp, "work", "v"))), ["se_cell.png", "sw_cell.png"])
+
+    def test_out_and_name_choose_the_sheet_path(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work"), "--out", os.path.join(tmp, "out"), "--name", "a.png"])
+            self.assertEqual(os.listdir(os.path.join(tmp, "out")), ["a.png"])
+
+    def test_assemble_with_directions_is_an_error(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):
+                self.run_vehicle(tmp, ["--assemble", "sw"])
+
+    def test_every_script_calls_vehicle_with_its_own_work_folder(self):
+        import glob
+        import importlib.util
+        from unittest import mock
+
+        works = []
+        scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p]
+        self.assertEqual(len(scripts), len(LOCOS) + len(WIDE))
+        for i, path in enumerate(scripts):
+            spec = importlib.util.spec_from_file_location(f"vehicle_script_{i}", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            with mock.patch.object(render, "vehicle") as vehicle:
+                mod.main([])
+            (script, _, key, *work), kwargs = vehicle.call_args
+            gauge, stem = os.path.relpath(path, os.path.join(ROOT, "objects", "vehicle")).split(os.sep)[:2]
+            self.assertEqual((script, key, kwargs), (path, stem, {"argv": []}), path)
+            works.append(work[0] if work else key)
+            self.assertEqual(works[-1], stem if gauge == "rail" else f"{gauge}_{stem}", path)
+        self.assertEqual(len(works), len(set(works)), "途中の絵の置き場が重なる")
+
+
+class SharedPartsTest(unittest.TestCase):
+    """形を作る部品の大きさの定数が、モデルの定数（draw_trains.py の表と比べる値）と同じこと。"""
+
+    SIZES = ("REAL_LENGTH_M", "WIDTH_M", "FLOOR_M", "BOGIE_WIDTH_M")
+
+    def test_parts_constants_match_the_models(self):
+        for owner, parts, motor, trailer, height in (
+                ("emu", "parts_emu.py", "emu", "emu_trailer", "PANTO_TOP"),
+                ("emu_2", "parts_emu_2.py", "emu_2", "emu_trailer_2", "PANTO_TOP"),
+                ("railcar_2", "parts_dmu.py", "railcar_2", "railcar_trailer_2", "HEIGHT_M")):
+            tree = read_tree(parts, loco_dirs(owner)[1])
+            for stem in (motor, trailer):
+                model = read_tree(f"{stem}.py", loco_dirs(stem)[1])
+                for k in self.SIZES:
+                    self.assertEqual(assigned(tree, k), assigned(model, k), f"{parts} と {stem} の {k}")
+            self.assertEqual(assigned(tree, height), assigned(read_tree(f"{motor}.py", loco_dirs(motor)[1]), "HEIGHT_M"), parts)
+
+
 class DieselLocoTest(unittest.TestCase):
     """Blender で描く線路の車両（ディーゼル機関車 #683・#698、客車 2 形 #699、気動車・付随車 #713）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
 
@@ -406,13 +500,15 @@ class DieselLocoTest(unittest.TestCase):
             self.assertIn(f"objects/vehicle/rail/{stem}/blender/render_{stem}.py", redraw_check.BLENDER_SCRIPTS)
 
     def test_model_does_not_read_the_environment(self):
-        for stem in LOCOS:
-            for name in (f"{stem}.py", f"render_{stem}.py"):
-                with open(os.path.join(loco_dirs(stem)[1], name), encoding="utf-8") as f:
-                    text = f.read()
-                self.assertNotIn("os.environ", text, name)
-                self.assertNotIn("random", text, name)
-                self.assertIn("MIT License", text.split('"""')[1], name)
+        parts = [os.path.join(loco_dirs("emu")[1], "parts_emu.py"), os.path.join(loco_dirs("emu_2")[1], "parts_emu_2.py"),
+                 os.path.join(loco_dirs("railcar_2")[1], "parts_dmu.py"), os.path.join(HERE, "blender", "vehicle_parts.py")]
+        files = [os.path.join(loco_dirs(stem)[1], name) for stem in LOCOS for name in (f"{stem}.py", f"render_{stem}.py")]
+        for name in files + parts:
+            with open(name, encoding="utf-8") as f:
+                text = f.read()
+            self.assertNotIn("os.environ", text, name)
+            self.assertNotIn("random", text, name)
+            self.assertIn("MIT License", text.split('"""')[1], name)
 
     def test_committed_sheet_is_rgba_without_special_colors(self):
         # ほかの線路の車両と同じ RGBA（α は 0 か 255）。透明色 #E7FFFF を残さない（test_vehicle_rail.py は α で外接枠を見る）

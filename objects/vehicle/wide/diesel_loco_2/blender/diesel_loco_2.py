@@ -3,7 +3,7 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 形と色は標準軌のディーゼル機関車 2 形（objects/vehicle/rail/diesel_loco_2/blender/diesel_loco_2.py）と同じ作り（前の端にだけ全幅の運転室、
 幅を絞った機関室を後ろの端まで、両脇に全幅の歩み板、2 軸台車 2 つ、朱と淡い灰の 2 色塗り）で、大きさだけを広軌の寸法
-（objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ値）に拡げる。標準軌のファイルは読まず、このファイルの中で完結させる。
+（objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ値）に拡げる。標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
 見分けは大きさでつけ、色は標準軌と同じ朱と淡い灰（ユーザーの決定）。
 
 拡げ方:
