@@ -1,0 +1,141 @@
+"""損益分岐の乗車率 L* の道具（lstar.py）の検査と、現役の間の上限（docs/balance.md の 5.3）の検査。MIT License。"""
+import copy
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lstar  # noqa: E402
+
+# 上限（docs/balance.md の 5.3）。飛行機は引退年を整数の年に丸めたので、表の値（%、四捨五入）で 109 まで（#732）
+LIMIT = 100
+AIR_LIMIT = 109
+
+# 上限を超えている編成: ラベル → (今の現役の間の最大 %, 理由)。値は直していない（扱いはユーザーが決める。#705）。
+# 最大がこの数より大きくなったら落ちる。上限に収まったら、この一覧から外さないと落ちる
+EXCEPTIONS = {
+    "railcar": (147, "気動車の単車。1961 年に引退し、気動車 2 形が後継（#722）"),
+    "wide_railcar": (147, "広軌の気動車の単車。1961 年に引退し、広軌の気動車 2 形が後継（#722・#726）"),
+    "railcar_2": (805, "気動車 2 形の単車。引退年が無く、後継の気動車が無い（#705）"),
+    "railcar_2 + railcar_trailer_2": (341, "気動車 2 形 + 付随車 2 形。引退年が無く、後継の気動車が無い（#705）"),
+    "steam_loco + 客車×4": (184, "引退年が無い。後の世代の機関車はディーゼル・電気（#705）"),
+    "steam_loco + 郵便車×4": (122, "引退年が無い。後の世代の機関車はディーゼル・電気（#705）"),
+    "electric_loco_2 + 客車×4": (124, "引退年が無く、世代 3 が無い（#734・#705）"),
+    "electric_loco_2 + 郵便車×4": (120, "引退年が無く、世代 3 が無い（#734・#705）"),
+    "emu_2 + emu_trailer_2": (106, "2040 年だけ超える。引退年が無く、世代 3 が無い（#735・#705。2026-12-20、ユーザーが #705 へ）"),
+    "sample_bus": (270, "見本のバス。収支の対象外（ユーザー、2026-12-19: 不要になったら削除）"),
+}
+
+
+def problems(vehicles, goods, speedbonus, exceptions=EXCEPTIONS):
+    """上限の検査。直すべきことの一覧（空なら合格）。"""
+    out, seen = [], set()
+    for consist in lstar.consists(vehicles):
+        points = lstar.series(vehicles, goods, speedbonus, consist)
+        if not points:
+            out.append(f"{consist.label}: 数える月が無い")
+            continue
+        peak_ym, peak = max(points, key=lambda p: p[1])
+        pct, year = round(peak * 100), peak_ym // 12
+        limit = AIR_LIMIT if vehicles[consist.head]["waytype"] == "air" else LIMIT
+        over = pct > limit if limit == AIR_LIMIT else peak > 1.0
+        seen.add(consist.label)
+        known = exceptions.get(consist.label)
+        if known is None:
+            if over:
+                out.append(f"{consist.label}: 現役の間の最大の L* が {pct}%（{year} 年）。上限 {limit}%。"
+                           "引退年・後継・運行費を見直すか、tools/test_lstar.py の例外に理由つきで書く")
+        elif not over:
+            out.append(f"{consist.label}: 上限に収まった（{pct}%）。例外の一覧から外す")
+        elif pct > known[0]:
+            out.append(f"{consist.label}: 例外の最大 {known[0]}% より大きい {pct}%（{year} 年）")
+    out += [f"{label}: 例外の一覧にあるが、編成が無い" for label in exceptions if label not in seen]
+    return out
+
+
+class TestFormula(unittest.TestCase):
+    def setUp(self):
+        self.goods = {"Passagiere": {"value": 14, "speed_bonus": 18}}
+        self.bonus = {"track": [(1900 * 12, 50), (2000 * 12, 150)], "road": [(1900 * 12, 50)],
+                      "air_wt": [(1900 * 12, 200)]}
+        self.vehicles = {"head": dict(waytype="track", power=1, payload=100, speed=100, runningcost=200,
+                                      freight="Passagiere", intro_year=1950)}
+
+    def test_v_ref_is_interpolated_by_month_and_truncated(self):
+        points = self.bonus["track"]
+        self.assertEqual(lstar.v_ref(points, 1800 * 12), 50)
+        self.assertEqual(lstar.v_ref(points, 1950 * 12), 100)
+        self.assertEqual(lstar.v_ref(points, 1950 * 12 + 11), 100)  # 100.9 は切り捨て
+        self.assertEqual(lstar.v_ref(points, 2100 * 12), 150)
+
+    def test_value(self):
+        # v_ref 100 なので係数 1000。運賃 = 14 × 1000 / 3000 / 100、費用 2.00/升、定員 100
+        x = lstar.lstar(self.vehicles, self.goods, self.bonus, "head", None, 0, 1950 * 12)
+        self.assertAlmostEqual(x, 2.0 / (14 * 1000 / 3000 / 100 * 100))
+
+    def test_factor_has_a_floor_of_125(self):
+        self.vehicles["head"]["speed"] = 10
+        x = lstar.lstar(self.vehicles, self.goods, self.bonus, "head", None, 0, 2000 * 12)
+        self.assertAlmostEqual(x, 2.0 / (14 * 125 / 3000 / 100 * 100))
+
+    def test_consist_uses_the_slowest_speed_and_sums_cost_and_capacity(self):
+        self.vehicles["car"] = dict(waytype="track", payload=50, speed=60, runningcost=25, freight="Passagiere",
+                                    intro_year=1950)
+        x = lstar.lstar(self.vehicles, self.goods, self.bonus, "head", "car", 4, 1950 * 12)
+        fare = 14 * (1000 + (60 - 100) * 18) / 3000 / 100
+        self.assertAlmostEqual(x, 3.0 / (fare * 300))
+
+    def test_air_kappa_depends_on_speed(self):
+        self.assertEqual([lstar.kappa("air", s) for s in (399, 400, 699, 700)], [1.74, 1.87, 1.87, 2.05])
+        self.assertEqual(lstar.kappa("road", 900), 1.0)
+
+    def test_window_ends_before_the_retire_month(self):
+        self.assertEqual(lstar.months(dict(intro_year=1950, retire_year=1960)), (1950 * 12, 1960 * 12 - 1))
+        self.assertEqual(lstar.months(dict(intro_year=1950, intro_month=3, retire_year=1960, retire_month=7)),
+                         (1950 * 12 + 2, 1960 * 12 + 5))
+        self.assertEqual(lstar.months(dict(intro_year=1950)), (1950 * 12, lstar.LAST_YEAR * 12 + 11))
+
+
+class TestLimit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.vehicles, cls.goods, cls.bonus = lstar.load_vehicles(), lstar.load_goods(), lstar.load_speedbonus()
+
+    def test_no_vehicle_exceeds_the_limit_while_in_service(self):
+        self.assertEqual(problems(self.vehicles, self.goods, self.bonus), [])
+
+    def test_every_vehicle_is_in_a_consist(self):
+        used = set()
+        for c in lstar.consists(self.vehicles):
+            used.add(c.head)
+            used.update(c.cars)
+        self.assertEqual(sorted(set(self.vehicles) - used), [], "lstar.py の編成の表に足す")
+
+    def broken(self, name, change):
+        vehicles = copy.deepcopy(self.vehicles)
+        change(vehicles[name])
+        return problems(vehicles, self.goods, self.bonus)
+
+    def test_fails_when_running_cost_is_raised(self):
+        found = self.broken("pak256_bus", lambda v: v.update(runningcost=v["runningcost"] * 2))
+        self.assertTrue(any(p.startswith("bus:") for p in found), found)
+
+    def test_fails_when_a_retire_year_is_removed(self):
+        found = self.broken("pak256_bus", lambda v: v.pop("retire_year"))
+        self.assertTrue(any(p.startswith("bus:") for p in found), found)
+
+    def test_fails_when_an_air_retire_year_is_removed(self):
+        found = self.broken("pak256_airliner_prop", lambda v: v.pop("retire_year"))
+        self.assertTrue(any(p.startswith("airliner_prop:") for p in found), found)
+
+    def test_fails_when_an_excepted_vehicle_gets_worse(self):
+        found = self.broken("pak256_railcar_2", lambda v: v.update(runningcost=v["runningcost"] + 20))
+        self.assertTrue(any(p.startswith("railcar_2:") for p in found), found)
+
+    def test_fails_when_an_exception_is_no_longer_needed(self):
+        found = self.broken("pak256_emu_2", lambda v: v.update(runningcost=v["runningcost"] // 2))
+        self.assertTrue(any("例外の一覧から外す" in p for p in found), found)
+
+
+if __name__ == "__main__":
+    unittest.main()
