@@ -117,7 +117,7 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 - Blender の絵は CI で再現できない（CI は Pillow と makeobj だけ。Cycles の画素は Blender の版・CPU で変わりうる）。PNG は git に入れ、描き直しの確かめは手元の `python -X utf8 tools/redraw_check.py --blender`（[layout.md](layout.md)）。
 - 描く: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。`SHEET_BLENDER` か PATH。約 2 分）。途中の絵とログは `build/blender/town_buildings/<名前>/`（git 無視）。
 - 描いている間も端末やゲームが遅くならないように、Blender は優先度「低」で動く（Windows だけ。[`priority.py`](../tools/blender/priority.py)。道・橋の `tools/ami_way.py` も同じ）。環境変数 `SHEET_PRIORITY` で `below_normal`（通常以下）・`normal`（下げない）にできる（名前と値は AMI と同じ）。
-- Blender はマシン全体で 16 まで（[`render.py`](../tools/blender/render.py) が AMI の枠を 1 つ取る）。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
+- Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。道・橋の `tools/ami_way.py` は 1 本 1 枠のまま。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
 
 ## 物を足すとき
 
