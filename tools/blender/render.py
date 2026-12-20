@@ -27,7 +27,7 @@ import vehicles as V  # noqa: E402
 RUN_PY = os.path.join(HERE, "run.py")
 TIMEOUT = 1800
 VEHICLE_CELL = 512      # 線路の車両のセル（モデルの CELL と同じ。tools/test_blender_art.py が見る）
-VEHICLE_TIMEOUT = 600   # 線路の車両の 1 回の Blender の呼び出し（8 方向）
+VEHICLE_TIMEOUT = 1800  # 線路の車両の 1 回の Blender の呼び出し（8 方向）。混んだ機械で 664 秒かかった（#783）
 
 
 def find_blender(blender=None):
