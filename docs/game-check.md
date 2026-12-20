@@ -522,7 +522,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - 左側通行（`flat_512_left_v64` のまま）と右側通行（`--drive right`）の両方で、起動して `get_drive_on_left()` が `true`・`false` になること、右から左・左から右へ往復できることをゲームで確かめた（OTRP v64）。
 - `docs/records/` の古いスクリプトは窓の操作を自分で持っている。記録はそのままで、新しいスクリプトは `--drive`・`Game(drive=…)` を使う。
 - **右側通行と升の印は `Game` が行う。記録のスクリプトに写さない**（#305）。設定の窓を開いてチェックの画素を読む手（`open_settings`・`set_right_hand`）と、黄の画素を数えて撮り直す手（`has_yellow`）は、`Game(drive="right")` と `Game.capture` が持つ。写すと、本体の版で窓の位置が変わったとき（`game.DRIVE_BOXES`）に、`game.py` だけを直しても写しが古い位置を読む。
-- 収支の確かめ（`vehicle_check/balance_run.py --scene …`。[balance.md](balance.md) の 3 章）は、1 回の起動で 1 場面を作り、ゲームの年月で区切って 2・3 年目の収支を JSON に書く（約 5 分。ポートを変えれば並べて流せる）。検証の地図は年代設定が無効（`use_timeline` = 0。運賃の基準の速さは本体の固定の値になる）なので、この道具は作業用の写しで有効にしてから読み込む。`tool_step_year` はスクリプトの `command_x(…).work` から呼べないので、`--year` は何も置く前の早送りで年を進める。何場面も流すときは 1 場面ずつ呼んで `--skip-done` を付ける（`--out` に同じ場面・年・`--save`・`--pak`・`--drive`・`--speed`・`--productivity-root` の結果があれば起動せずに終わるので、止まった後も同じ並びを流し直せる。フォルダの中の pak や表だけを変えて測り直すときは `--out` の名前を変える。#398）。JSON と、`Game.capture` で撮る PNG は、一時の名前（`.tmp`・`.part.png`。止まると残ることがある）で作り終えてから置き換える。
+- 収支の確かめ（`vehicle_check/balance_run.py --scene …`。[balance.md](balance.md) の 3 章）は、1 回の起動で 1 場面を作り、ゲームの年月で区切って 2・3 年目の収支を JSON に書く（約 5 分。ポートを変えれば並べて流せる）。検証の地図は年代設定が無効（`use_timeline` = 0。運賃の基準の速さは本体の固定の値になる）なので、この道具は作業用の写しで有効にしてから読み込む。`--year` は、何も置く前の地図で「1 年進める」を押して年を進める（下の「年を進める」。68 年で 1 秒未満。前の早送りは 1998 年まで約 34 分）。街の形は起動ごとに違うので、旅客の場面の乗る人の数と収入は大きく揺れる（`--scene rail --year 1998` を同じ引数で 8 回流して、24 か月の収入は 2583〜4179、走る費用は 36784〜36975。2026-12-20、#753）。収入を版どうしで比べるときは、1 回の差を値の差と読まない。何場面も流すときは 1 場面ずつ呼んで `--skip-done` を付ける（`--out` に同じ場面・年・`--save`・`--pak`・`--drive`・`--speed`・`--productivity-root` の結果があれば起動せずに終わるので、止まった後も同じ並びを流し直せる。フォルダの中の pak や表だけを変えて測り直すときは `--out` の名前を変える。#398）。JSON と、`Game.capture` で撮る PNG は、一時の名前（`.tmp`・`.part.png`。止まると残ることがある）で作り終えてから置き換える。
 - 貨物の線路（`vehicle_check/freight_run.py --scene side|lines|mail`）と木材の連鎖（`wood_run.py`）は、この形で組んだ場面。どちらも既定が `--drive right` で、運んだ数・収入・費用・利益は今月 `[0]` と先月 `[1]` の両方を出す（`tools/convoy_stats.py`。月が替わった直後は今月が 0 に戻る）。`--pak` はフォルダだけを受ける。配布の zip は、先に展開してその `pak256/` を渡す（`unzip pak256-<版>.zip -d <展開先>`、または PowerShell の `Expand-Archive`）。
 
 ## 気候と月（`Game.climate`・`Game.wait_month`、#109）
@@ -622,6 +622,11 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - **カーソルを撮る手順**（道具のカーソルの絵・置いた物との位置）: (1) 道具のメニューを上のとおり開いて項目を押す。(2) `gui.set_zoom(3); gui.jump(coord3d(x,y,0))` で撮る升へ飛び、その升（飛んだタイルの画面の位置）を `gui.click` で 1 回押してカーソルを出す。(3) `g.capture(path, keep_mark=True)` で撮る。**`keep_mark=True` を付けない既定の `capture` は、世界の外へクリックして印とカーソルの絵を消してしまう**（[マウスの升の印が写らないようにする](#マウスの升の印が写らないようにする265)）。停留所は押した升に建つので、先に道を敷いておく。例: `docs/records/2026-12-17_sign-cursor-apart-screens/shoot.py`（信号・航空の標識。2026-12-17、#610・#617）、`docs/records/2026-12-10_ingame-shots-screens/shoot_bars2.py`（停留所。#426）。
 - **地図の回転は `command_x` では起こせない。上のツールバーの回転のボタン（丸い矢印）を `gui.click(1416, 24)` で押す**（1600x900、人のプレーヤー 0。位置は `config/menuconf.tab` の並びで変わるので、撮った画面で確かめる）。回転の道具 `TOOL_ROTATE90` は `SIMPLE_TOOL` で、`command_x` は受けない（`command_x(16 + 0x2000)` は `Invalid tool called`、定数 `tool_rotate90` は無い）。効いたかは画面で見る: **スクリプトの座標は回転しても変わらない**（回した後も、敷いた道は同じ `square_x(x,y)` で見つかる）ので、座標の読みでは分からない。左右非対称の物（L 字の道）を置いて、同じ升へ `gui.jump` して撮り比べる。1 回ごとに絵が 90 度回り、4 回で元の画面（状態の帯とツールバーを除いた範囲）と一致した（2026-12-12、#494、OTRP v64）。
 - 編集のサブメニュー（`EDITTOOLS`）は公共プレイヤーのときだけ出る。特別のサブメニューのプレイヤーの切り替え（`simple_tool[5]`）を押して公共プレイヤーにしてから開く（#66。記録は `docs/records/2026-11-25_toolbar-icons.md`）。
+
+## 年を進める（`Game.step_years`）
+
+- 「1 年進める」の道具（`TOOL_STEP_YEAR`）は `SIMPLE_TOOL` で、`command_x` が受けない。`Game(step_year=True)` は、作業フォルダの写しの `menuconf.tab` で上のツールバーの左端（`toolbar[0][0]`。元は設定の下の段）をこのボタンに替え、`g.step_years(<年数>)` がそこを `gui.click` で押して、年が進んだのを確かめる（[#753](https://github.com/128-bit-net/pak256/issues/753)）。
+- 本体の `karte_t::step_year`（`simworld.cc`。OTRP の f201998164 で読んだ）は、年月の数字・基準の速さ・距離の重み・街の行き先を進めるだけで、月ごとの処理（街の成長・収支の記録）は流さない。月は変わらない。**何も置く前の地図で使う**（置いた物の経過は作れない）。
 
 ## クリックが効いたかの確かめ方
 

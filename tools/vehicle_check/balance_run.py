@@ -5,7 +5,7 @@
 
     python -X utf8 tools/vehicle_check/balance_run.py --env <検証環境> --port 47920 --pak <config/ のある pak のフォルダ> --scene rail --out work/balance/now_rail.json
 
-場面は SCENES。何場面も流すときは 1 場面ずつ呼び、--skip-done を付ける（止まっても、済んだ場面を飛ばして続けられる）。--year を付けると、何も置く前に早送りで年を進める（手本が 1930 年に無い物の場面）。
+場面は SCENES。何場面も流すときは 1 場面ずつ呼び、--skip-done を付ける（止まっても、済んだ場面を飛ばして続けられる）。--year を付けると、何も置く前に「1 年進める」（Game.step_years。#753）で年を進める（手本が 1930 年に無い物の場面）。
 産業の生産量は、--productivity-root の objects/industry の表の値（既定はこのリポジトリ）。
 """
 import argparse
@@ -322,7 +322,6 @@ def main(argv=None):
     ap.add_argument("--scene", choices=SCENES, required=True)
     ap.add_argument("--skip-done", action="store_true", help="--out に同じ場面・年・引数の結果があれば、起動せずに終わる")
     ap.add_argument("--year", type=int, default=1930)
-    ap.add_argument("--year-timeout", type=int, default=900, help="--year まで早送りする待ちの上限（秒）。1998 年までは約 30 分（1 年約 25 秒）")
     ap.add_argument("--speed", type=int, default=64)
     ap.add_argument("--plane", default="pak256_airliner", help="air の場面で飛ばす機の名前")
     ap.add_argument("--ship", help="ship の場面の旅客船の名前（省くと pak256_ferry。pak256_large_ferry・pak256_liner など。貨物船は替えない。--year は、その船が買える年にする（pak256_liner は 1950 年から）")
@@ -346,23 +345,11 @@ def main(argv=None):
     COACH_CONSIST["names"] = args.consist
     COACH_CONSIST["catenary"] = args.catenary
     COACH_CONSIST["wide"] = args.wide
-    with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
+    with launch.open_game(args, simuconf_extra=["show_names = 0"], step_year=True) as g:
         if g.sq("return world.use_timeline()") != "true":
             sys.exit("年代設定が有効にならなかった")
+        g.step_years(args.year - int(g.sq("return world.get_time().year")))  # 何も置く前の地図で進める
         year = int(g.sq("return world.get_time().year"))
-        if args.year > year:
-            # 年を進める道具（tool_step_year）はスクリプトから呼べないので、何も置く前の地図を早送りする
-            g.sq("debug.set_game_speed(1000); return 1")
-            end = time.time() + args.year_timeout
-            slow = False
-            while year < args.year and time.time() < end:
-                time.sleep(2)
-                if not slow and args.year - year <= 1:  # 目標の年を越えないよう、近づいたら遅くする（1000 だと 1 回の待ちで数年進む）
-                    g.sq("debug.set_game_speed(150); return 1")
-                    slow = True
-                g.check_fatal()
-                year = int(g.sq("return world.get_time().year", timeout=60))
-            g.sq("debug.set_game_speed(1); return 1")
         if year != args.year:
             sys.exit(f"年が合わない: {year}")
         base = parse_history(g.sq(HISTORY))[2]["maintenance"][0]

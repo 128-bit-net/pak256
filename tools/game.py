@@ -120,6 +120,10 @@ FATAL_MARKS = (b"FATAL ERROR", b"dr_fatal_notify: ERROR:")
 # 世界の外を指す gui.click を送ると、move_cursor が印の位置を無効にして消える（CURSOR_OFF は世界の外の画面の座標）
 CURSOR_OFF = (-10_000_000, -10_000_000)  # 本体は画面の座標を線形に升へ直すので、大きな地図の端でも外れる値にする
 CURSOR_WAIT = 0.3  # クリックが本体のイベントの列から処理されて印が消えるのを待つ秒
+# 「1 年進める」の道具（simple_tool[6] = TOOL_STEP_YEAR）は SIMPLE_TOOL で command_x が受けないので、作業フォルダの写しの
+# menuconf.tab で上のツールバーの左端（toolbar[0][0]。元は設定の下の段）を差し替え、gui.click で押す（#753）。
+STEP_YEAR_POS = (24, 24)  # toolbar[0][0] のボタンの中心
+STEP_YEAR_DEF = "simple_tool[6] = 2,"  # アイコンは撮影の道具の番号を借りる（番号の絵が無いと、ボタンが帯に出ない）
 JUMP_WAIT = 0.5  # gui.jump の後、画面が描き直されるのを待つ秒
 CURSOR_TRIES = 3  # 印が写ったときの撮り直しの回数の上限（これを超えたら失敗）
 # 印の枠の色。本体の描画で 15 ビット色に丸められて (248, 224, 0) になる（記録の (255, 230, 0) も含めて受ける範囲）
@@ -503,14 +507,29 @@ def rewrite_save_roads(sve, simuconf):
     return f"保存データの写しの道路名を書き換えた（{names(old)} → {names(new)}）"
 
 
+def add_step_year_button(menuconf):
+    """menuconf.tab の toolbar[0][0] を「1 年進める」のボタンにする（STEP_YEAR_POS。作業フォルダの写しだけを書き換える）。"""
+    with open(menuconf, "rb") as f:
+        data = f.read()
+    data, n = re.subn(rb"(?m)^toolbar\[0\]\[0\][^\r\n]*", b"toolbar[0][0]=simple_tool[6]", data)
+    if n != 1:
+        raise RuntimeError(f"menuconf.tab の toolbar[0][0] の行が {n} 個: {menuconf}")
+    data, n = re.subn(rb"(?m)^simple_tool\[6\][^\r\n]*", STEP_YEAR_DEF.encode(), data)
+    if n == 0:  # 定義が無い。同じキーは先の行が勝つので、あれば上で置き換える
+        data += b"\n" + STEP_YEAR_DEF.encode() + b"\n"
+    with open(menuconf, "wb") as f:
+        f.write(data)
+
+
 def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=ROOT, build=None, simuconf_extra=(),
-                    rewrite_roads=True, pak_dir=None):
+                    rewrite_roads=True, pak_dir=None, step_year=False):
     """検証環境 env の一部を作業フォルダ work に写し、pak と保存データを入れる。work が既にあれば作り直す。
 
     写す物: 実行ファイル・DLL・ENV_DIRS（settings.xml は写さない）・指定の保存データ 1 つ。pak は work/pak/ に install_pak で入れる。
     simuconf_extra は、本体と pak の config/simuconf.tab の両方に足す行の一覧（例: ["show_names = 0"]。night でも足す）。
     rewrite_roads なら、保存データの写しの街の道路・街どうしの道路の名前を pak の config/simuconf.tab の指定にする（#151）。
     pak_dir は、build/pak/ の代わりに入れる pak のフォルダ（pak_dir_sources）。
+    step_year なら、pak の menuconf.tab に「1 年進める」のボタンを足す（add_step_year_button）。
     """
     simuconf_extra = check_simuconf_lines(simuconf_extra)  # 作業フォルダを消す前に止める
     if not os.path.isfile(os.path.join(env, exe)):
@@ -536,6 +555,8 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
             shutil.copytree(os.path.join(env, d), os.path.join(work, d))
     shutil.copyfile(sve, os.path.join(work, "save", save + ".sve"))
     placed = install_pak(os.path.join(work, PAK_DIR), root, build, extra_paks, pak_dir=pak_dir)
+    if step_year:
+        add_step_year_button(os.path.join(work, PAK_DIR, "config", "menuconf.tab"))
     # 本体の config/ と pak の config/ の両方に足す（pak の物が後に読まれる）
     for simuconf in (os.path.join(work, "config", "simuconf.tab"), os.path.join(work, PAK_DIR, "config", "simuconf.tab")):
         if not night:
@@ -882,13 +903,13 @@ class Game:
 
     def __init__(self, env, save, port, work=None, night=False, extra_paks=(), client=None, exe=EXE,
                  screensize=SCREENSIZE, keep=False, root=ROOT, build=None, simuconf_extra=(), port_range=None,
-                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG, front=None):
+                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG, front=None, step_year=False):
         check_port(port, port_range)
         self.front = resolve_front(front)  # False なら最小化して非アクティブで起動する（#522）
         self.drive, self.lang = check_drive(drive), check_lang(lang)  # drive は起動の後に設定の窓で切り替える（set_drive）
         self.sound, self.extra_args = sound, extra_args
         self.pak_dir = os.path.abspath(pak_dir) if pak_dir else pak_dir  # 空文字は abspath しない（今の場所になる）
-        self.rewrite_roads = rewrite_roads
+        self.rewrite_roads, self.step_year = rewrite_roads, step_year
         self.simuconf_extra = check_simuconf_lines(simuconf_extra)
         self.env, self.save, self.port = os.path.abspath(env), save, port
         self.work = os.path.abspath(work or os.path.join(root, "work", "game", str(port)))
@@ -922,7 +943,8 @@ class Game:
         check_work(self.work, self.env, self.root)
         self.prepared = True
         prepare_workdir(self.env, self.work, self.save, self.exe, self.night, self.extra_paks, self.root, self.build,
-                        simuconf_extra=self.simuconf_extra, rewrite_roads=self.rewrite_roads, pak_dir=self.pak_dir)
+                        simuconf_extra=self.simuconf_extra, rewrite_roads=self.rewrite_roads, pak_dir=self.pak_dir,
+                        step_year=self.step_year)
         cmd = launch_command(self.work, self.save, self.port, self.exe, self.screensize, self.sound, self.extra_args, self.lang)
         with open(os.path.join(self.work, "game.log"), "wb") as log:
             try:
@@ -1224,6 +1246,30 @@ class Game:
     def month(self):
         """今の月（0 始まり。0 = 1 月）。"""
         return int(self.sq("return world.get_time().month"))
+
+    def step_years(self, years, timeout=60):
+        """「1 年進める」のボタンを years 回押して、年が years 進むのを待つ（Game(step_year=True) で起動していること）。
+
+        本体の karte_t::step_year は年月の数字と基準の速さなどを進めるだけで、月ごとの処理（街の成長・収支の記録）は流さない。
+        月は変わらない。何も置く前の地図で使う。
+        """
+        if not self.step_year:
+            raise RuntimeError("step_years は Game(step_year=True) で起動したときだけ使える")
+        if years <= 0:
+            return
+        want = int(self.sq("return world.get_time().year")) + years
+        x, y = STEP_YEAR_POS
+        self.sq(f"for (local i = 0; i < {int(years)}; i++) gui.click({x}, {y}); return 1", timeout=timeout)
+        end = time.monotonic() + timeout
+        while True:
+            self.check_fatal()
+            year = int(self.sq("return world.get_time().year", timeout=timeout))
+            if year == want:
+                break
+            if year > want or time.monotonic() > end:
+                raise RuntimeError(f"「1 年進める」の後の年が合わない: {year}（期待 {want}）")
+            time.sleep(0.5)
+        self._park_mouse()
 
     def wait_month(self, target, timeout=420, speed=MONTH_SPEED, poll=0.4):
         """ゲームを進めて、月が target（0〜11。0 = 1 月）になったら速さを 1 に戻す。既にその月なら何もしない。

@@ -206,6 +206,21 @@ class GameToolTest(Base):
         self.assertEqual(self.read("pak", "config", "simuconf.tab"),
                          "show_names = 0\ntile_height = 8\na = 1\n\nday_night_shift = 0\n")
 
+    def test_step_year_button_replaces_first_toolbar_slot_only_in_copy(self):
+        menuconf = os.path.join(self.tmp.name, "menuconf.tab")
+        with open(menuconf, "w", encoding="utf-8", newline="") as f:
+            f.write("simple_tool[2] = 2,c\r\ntoolbar[0][0]=toolbar[1],29,,x\r\ntoolbar[0][1]=dialog_tool[2]\r\n")
+        game.add_step_year_button(menuconf)
+        with open(menuconf, "rb") as f:
+            self.assertEqual(f.read(), b"simple_tool[2] = 2,c\r\ntoolbar[0][0]=simple_tool[6]\r\n"
+                                       b"toolbar[0][1]=dialog_tool[2]\r\n\nsimple_tool[6] = 2,\n")
+
+    def test_step_year_button_without_toolbar_slot_fails(self):
+        menuconf = os.path.join(self.tmp.name, "menuconf.tab")
+        put(menuconf, "simple_tool[6] = 6,\n")
+        with self.assertRaises(RuntimeError):
+            game.add_step_year_button(menuconf)
+
     def test_simuconf_extra_applies_at_night(self):
         self.prepare(night=True, simuconf_extra=("show_names = 0",))
         self.assertEqual(self.read("config", "simuconf.tab"), "show_names = 0\nbase = 1")
