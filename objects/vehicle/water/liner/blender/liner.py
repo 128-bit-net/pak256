@@ -1,0 +1,127 @@
+"""大型客船（pak256_liner。前の仮の絵（Pillow）を #765 で描き直す）の Blender モデル。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS）。
+置き方は前の仮の絵（objects/vehicle/water/draw_ships.py）と同じ: 胴の真ん中が基準点で水路の中心、喫水線が z = 0。
+大型船は実物の 0.47 倍（site/spec/ship.md）。寸法は draw_ships.py の VEHICLES の pak256_liner の値（すでに描く値）:
+長さ length_units(175 × 0.47) × 1.65 = 82.5m・幅 10.6m、船首のとがり 0.16 の長さ。高さは船体 4.2m・客室 6.4m・8.6m・10.2m・
+船橋 12.0m・マスト 15.6m・煙突 14.6m。768 のセルの (384, 448) が原点（draw_ships.pad_of）。
+旅客船（案 A）の作りと質感: 窓は 1 枚ずつ・木の色の枠、甲板は板目、甲板の縁は低い白い壁（ブルワーク）。
+縮めた船なので、窓・壁は太く大きくして、窓の間隔を広げる（縮めても縞や点線にならない。窓は 0.9m × 1.4m、2.4m ごと）。
+色は前の仮の絵のまま: 黒い船体・赤い喫水線の帯・白い客室・青灰の屋根の船橋・黄土の煙突と黒い頭・茶の甲板。
+形の部品は船どうしで共有の objects/vehicle/water/blender/parts_ship.py。
+"""
+import os
+import sys
+
+from common import box, pivot
+
+import vehicles as V
+from road_vehicle_parts import vivid
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
+import parts_ship as S  # noqa: E402
+
+CELL = 768
+ORIGIN_Y = 448
+VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")
+
+L = V.length_units(175.0 * 0.47) * V.M_PER_UNIT   # 描く長さ（82.5m）
+HALF = 10.6 / 2
+BOW = 0.16 * L
+HULL_Z = 4.2
+TIER1 = (0.14, 0.93, 0.92, 4.2, 6.4)
+TIER2 = (0.20, 0.84, 0.84, 6.4, 8.6)
+TIER3 = (0.24, 0.72, 0.70, 8.6, 10.2)
+BRIDGE = (0.24, 0.33, 0.70, 10.2, 12.0)
+MAST = (0.285, 0.291, 0.05, 12.0, 15.6)
+FUNNEL = (0.50, 0.62, 0.36, 10.2, 14.6)
+
+HULL = (26, 28, 38)
+STRIPE = (150, 38, 34)
+DECK = (150, 130, 104)
+ROOF = (188, 192, 190)
+BRIDGE_ROOF = (90, 110, 130)
+GOLD = (214, 176, 96)
+BLACK = (30, 30, 34)
+MAST_C = (200, 200, 196)
+BOOT_Z = 1.18                # 喫水線の帯の上の端（前の仮の絵は船体の高さの 0.28）
+FUNNEL_CAP = 1.2             # 煙突の上の黒い帯
+WIN = dict(pitch=2.4, width=1.4, margin=0.9, frame=0.16)
+
+
+# 描くと空の映り込みで淡く・灰に寄るので、船体と船橋の屋根の色は先に濃く・彩度を上げる（今の絵の画素と比べて決めた）
+HULL_SAT, HULL_K = 0.3, 1.0   # 黒い船体は target で 0 に切れるので、映り込み（spec）を弱めて今の絵より淡くしない
+
+
+def materials():
+    side = 0.74 + 0.28 * 0.707
+    m = {}
+    m["hull"] = S.hull_paint("li_hull", S.srgb(vivid(HULL, HULL_SAT), HULL_K), S.target(STRIPE, k=side), BOOT_Z, plate=0.03, spec=0.12)
+    m["deck"] = S.deck_planks("li_deck", S.target(DECK, S.TOP))
+    m["white"] = S.paint("li_white", (0.98, 0.96, 0.88), rough=0.5)
+    m["roof"] = S.deck_planks("li_roof", S.target(DECK, S.TOP), plank=0.3)   # 各段の屋根は客の歩く板の甲板（船体の甲板と同じ色）
+    m["bridge_roof"] = S.paint("li_broof", S.target(vivid(BRIDGE_ROOF, 0.25), S.TOP), rough=0.6, spec=0.2)
+    m["funnel"] = S.two_tone("li_funnel", S.target(vivid(GOLD, 0.3), k=side), S.srgb(BLACK), FUNNEL[4] - FUNNEL_CAP)
+    m["mast"] = S.paint("li_mast", S.srgb(MAST_C, 1.1), rough=0.5)
+    m["glass"] = S.glass("li_glass", S.target((52, 68, 90)))
+    m["frame"] = S.paint("li_frame", S.srgb((128, 98, 70)), rough=0.4)
+    m["soot"] = S.paint("li_soot", S.srgb((26, 26, 28)), rough=0.9, spec=0.1)
+    m["dark"] = S.paint("li_dark", S.srgb((46, 46, 50)), rough=0.6)
+    m["hatch"] = S.paint("li_hatch", S.srgb((70, 84, 74)), rough=0.7)
+    return m
+
+
+def tier(name, X, spec, m, mw, P, win_z, faces="spfa", roof=None, eave=0.18, **win):
+    """1 段の客室（箱・屋根・窓）。spec は draw_ships の house の (始め, 終わり, 幅の割合, 下, 上)。(x0, x1, 幅の半分, 屋根の上) を返す"""
+    a, b, w, z0, z1 = spec
+    x0, x1, hw = X(b * L), X(a * L), w * HALF
+    S.deckhouse(name, x0, x1, hw, z0 - 0.1, z1, m["white"], roof or m["roof"], P, eave=eave, roof_t=0.14)
+    if win_z:
+        S.windows(f"{name}w", x0, x1, hw, *win_z, "framed", mw, P, faces=faces, **dict(WIN, **win))
+    return x0, x1, hw, z1 + 0.14
+
+
+def build(variant):
+    P = pivot("liner", (0.0, 0.0, 0.0), V.HEADING[variant])
+    m = materials()
+    hull = S.Hull(L, HALF, BOW, deck_z=HULL_Z, sheer=(1.0, 0.3), rake=2.2, counter=1.6, flare=(0.05, 0.3), stern_r=0.35,
+                  n_bow=16, n_side=16, n_arc=6)
+    X = hull.X
+    hull.build("hull", m["hull"], m["deck"], P, camber=0.12)
+    S.hawse("hawse", hull, 3.2, 3.6, 0.42, m["dark"], P)
+    mw = {"glass": m["glass"], "frame": m["frame"], "wall": m["white"]}
+
+    # 客室 3 段と船橋（窓は下の段の屋根の縁の壁より上に置く）
+    t1 = tier("t1", X, TIER1, m, mw, P, (5.0, 5.9))
+    t2 = tier("t2", X, TIER2, m, mw, P, (7.25, 8.15))
+    t3 = tier("t3", X, TIER3, m, mw, P, (9.25, 9.85), faces="spa", width=1.3)
+    tier("br", X, BRIDGE, m, mw, P, (11.0, 11.65), roof=m["bridge_roof"], eave=0.3, faces="fsp", pitch=1.6, width=1.15, margin=0.6)
+
+    # マスト（船橋の上）と灯りの台
+    a, b, w, z0, z1 = MAST
+    mx0, mx1, mhw = X(b * L), X(a * L), w * HALF
+    box("mast", mx0, mx1, -mhw, mhw, z0, z1, m["mast"], bevel=0.04, parent=P)
+    box("mast_top", mx0 - 0.15, mx1 + 0.15, -0.8, 0.8, z1 - 1.5, z1 - 0.95, m["mast"], bevel=0.03, parent=P)
+
+    # 煙突（黄土に黒い頭）
+    a, b, w, z0, z1 = FUNNEL
+    S.funnel("funnel", X(b * L), X(a * L), w * HALF, t3[3] - 0.1, z1, m["funnel"], P, rake=1.0, n=2.4, m_hole=m["soot"])
+
+    # 救命艇（3 段目の屋根の両舷。煙突の横に並ぶ）
+    roof3 = t3[3]
+    boat_z = roof3 + 0.6    # 艇体の白が屋根の縁の壁の上に見える高さ（台に載せる）
+    m_boat = S.two_tone("li_boat", S.srgb((236, 236, 230)), S.srgb((226, 222, 206)), boat_z + 0.42)   # 白い艇体と白い帆布の覆い（板の甲板の上で見えるように明るく）
+    for s in (-1, 1):
+        for i, bc in enumerate((30.5, 35.5, 40.5, 45.5)):
+            S.lifeboat(f"boat{s}_{i}", X(bc), s * 2.75, boat_z, 3.8, 1.25, 0.8, m_boat, m["white"], P, deck_z=roof3)
+
+    # 前の甲板: 揚錨機と倉口
+    box("windlass", X(6.4), X(5.0), -1.0, 1.0, HULL_Z + 0.25, HULL_Z + 0.9, m["dark"], bevel=0.06, parent=P)
+    box("hatch", X(10.4), X(8.2), -1.3, 1.3, HULL_Z + 0.2, HULL_Z + 0.75, m["hatch"], bevel=0.05, parent=P)
+
+    # 甲板の縁の低い白い壁（船体の縁・各段の屋根の縁）
+    S.bulwark("bulwark", hull.edge(), 0.8, 0.24, m["white"], P)
+    for k, t in (("u1", t1), ("u2", t2), ("u3", t3)):
+        x0, x1, hw, z = t
+        S.bulwark(k, S.rect_edge(x0 - 0.18, x1 + 0.18, hw + 0.18, z, step=1.5), 0.7, 0.22, m["white"], P, sink=0.05)
+    return P
