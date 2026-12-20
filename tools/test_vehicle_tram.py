@@ -2,10 +2,14 @@
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
+import contextlib
+import io
 import json
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 import yaml
 from PIL import Image
@@ -115,6 +119,14 @@ class TestTram(unittest.TestCase):
         for key in ("prev", "next"):
             self.assertEqual(table["constraint"][key], {0: "none", 1: "pak256_city_tram"})
         assert_clean(self, self.sheet(spec))
+
+    def test_table_script_writes_the_tables(self):
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(sys, "argv", ["draw", "--out", out, "--only", "pak256_city_tram"]):
+            self.mod.main()
+            self.assertEqual(os.listdir(out), ["city_tram.yaml"])
+            with open(os.path.join(out, "city_tram.yaml"), encoding="utf-8", newline="") as f:
+                self.assertEqual(f.read(), self.mod.yaml_lines(self.mod.SPEC2))
 
     def test_docs_and_translations(self):
         spec = self.mod.SPEC

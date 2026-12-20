@@ -37,17 +37,15 @@ SPEC = {
     "engine_type": "electric", "sound": "pak256_tram.wav",
     "payload": 72, "power": 113, "speed": 50, "gear": 110, "weight": 18,
     "cost": 1308000, "runningcost": 55, "intro_year": 1930, "retire_year": 1963,
-    "body": (226, 212, 170), "band": (176, 62, 48),
 }
 
 # 値は pak128 の T_105 の機能上の数値に合わせた（docs/vehicles.md の表）
 SPEC2 = {
-    "name": "pak256_city_tram", "dir": "city_tram", "stem": "city_tram", "title": "市電", "style": "city",
+    "name": "pak256_city_tram", "dir": "city_tram", "stem": "city_tram", "title": "市電",
     "real_length_m": 12.0, "height_m": 3.65,  # 屋根の面取りで下がる外接枠の上を、路面電車（3.5m）と同じにする高さ
     "engine_type": "electric", "sound": "pak256_tram.wav",
     "payload": 72, "power": 141, "speed": 65, "gear": 100, "weight": 18,
     "cost": 1890000, "runningcost": 65, "intro_year": 1955,
-    "body": (234, 226, 200), "band": (52, 118, 100),  # クリームと緑
 }
 
 SPECS = [SPEC, SPEC2]

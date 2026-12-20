@@ -160,8 +160,8 @@ def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL):
 
     cell はモデルの CELL と同じセルの一辺（既定 512。路面電車とモノレールは 256。シートの幅は cell x 8）。
 
-    script（呼んだスクリプトの __file__）と同じフォルダの <key>.py を 8 方向描かせ、512 のセルを dat の emptyimage の順（V.DIRECTIONS）に
-    横に並べた 4096x512 の RGBA（透明は α 0、不透明は α 255）を、物のフォルダの <key>.png に書く。表（.yaml）は書かない。
+    script（呼んだスクリプトの __file__）と同じフォルダの <key>.py を 8 方向描かせ、セル（cell）を dat の emptyimage の順（V.DIRECTIONS）に
+    横に並べた（cell x 8）x cell の RGBA（透明は α 0、不透明は α 255）を、物のフォルダの <key>.png に書く。表（.yaml）は書かない。
     doc はスクリプトの説明文（--help の 1 行目）、work_name は途中の絵の置き場の名前（build/blender/<work_name>。省くと key）。
     引数: 方向を絞ると途中の絵だけを描き、シートは書かない。分けて描いた後は --assemble で、途中の絵からシートを組む。
     --assemble は置き場にある絵を新旧を問わず使う。形を直したら 8 方向とも描き直してから組む。

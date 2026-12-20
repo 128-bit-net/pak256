@@ -175,6 +175,14 @@ def read_tree(name, folder=MODEL_DIR):
         return ast.parse(f.read())
 
 
+def computed(tree, name):
+    """モジュールの直下の name = 式 を、V（tools/vehicles.py）だけを渡して計算する。"""
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return eval(compile(ast.Expression(node.value), name, "eval"), {"V": render.V})
+    return None
+
+
 def assigned(tree, name):
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
@@ -419,7 +427,7 @@ class RoadVehicleDrawTest(unittest.TestCase):
 class VehicleDrawTest(unittest.TestCase):
     """render.vehicle の引数と書き出し。Blender の代わりに render.cells を差し替える。"""
 
-    def run_vehicle(self, tmp, argv):
+    def run_vehicle(self, tmp, argv, **kwargs):
         import contextlib
         import io
         from unittest import mock
@@ -434,7 +442,7 @@ class VehicleDrawTest(unittest.TestCase):
         script = os.path.join(tmp, "thing", "blender", "render_v.py")
         with mock.patch.object(render, "cells", fake_cells), contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()):
-            render.vehicle(script, "説明", "v", argv=argv)
+            render.vehicle(script, "説明", "v", argv=argv, **kwargs)
         return calls
 
     def test_all_directions_write_the_sheet_into_the_object_folder(self):
@@ -446,6 +454,29 @@ class VehicleDrawTest(unittest.TestCase):
             self.assertEqual(calls, [(os.path.join(tmp, "thing", "blender", "v.py"), os.path.join(tmp, "work", "v"),
                                       V.DIRECTIONS, 512, True, render.VEHICLE_TIMEOUT)])
             self.assertTrue(os.path.isfile(os.path.join(tmp, "thing", "v.png")))
+
+    def test_256_cell_writes_and_assembles_a_2048_sheet(self):
+        # 路面電車とモノレール（#764）。描く道と --assemble の道の両方
+        import contextlib
+        import io
+        import tempfile
+        import vehicles as V
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = os.path.join(tmp, "work")
+            calls = self.run_vehicle(tmp, ["--work", work], cell=256)
+            self.assertEqual(calls[0][3], 256)
+            sheet = os.path.join(tmp, "thing", "v.png")
+            with Image.open(sheet) as im:
+                self.assertEqual(im.size, (256 * 8, 256))
+            os.remove(sheet)
+            for d in V.DIRECTIONS:
+                Image.new("RGBA", (768, 768), (9, 20, 30, 255)).save(os.path.join(work, "v", f"{d}_raw.png"))
+            with contextlib.redirect_stdout(io.StringIO()):
+                render.vehicle(os.path.join(tmp, "thing", "blender", "render_v.py"), "説明", "v",
+                               argv=["--assemble", "--work", work], cell=256)
+            with Image.open(sheet) as im:
+                self.assertEqual(im.size, (256 * 8, 256))
 
     def test_some_directions_write_no_sheet(self):
         import tempfile
@@ -660,7 +691,9 @@ class AirModelTest(unittest.TestCase):
         """se・nw の垂直尾翼は、尾翼の色の細い線（Constellation 級は 3 枚）が見える（承認した絵。#766）。
         色相が尾翼の色に近く、彩度のある画素を数える。下限は消えた絵、上限は太い塊になった絵を落とす。"""
         limits = {"airliner": ((60, 96, 140), 10, 80), "airliner_dc3": ((150, 30, 80), 12, 100),
-                  "airliner_constellation": ((206, 170, 56), 60, 300), "airliner_prop": ((44, 122, 78), 20, 220)}
+                  "airliner_constellation": ((206, 170, 56), 60, 300), "airliner_prop": ((44, 122, 78), 20, 220),
+                  "airliner_jet": ((178, 54, 46), 40, 350), "airliner_comet": ((108, 72, 150), 20, 150),
+                  "airliner_727": ((34, 140, 150), 30, 200), "airliner_md90": ((184, 56, 120), 20, 180)}
         self.assertEqual(sorted(limits), list(AIR))
         for stem, (colour, low, high) in limits.items():
             want = colorsys.rgb_to_hsv(*(c / 255 for c in colour))[0]
@@ -720,7 +753,21 @@ class TramMonorailModelTest(unittest.TestCase):
         tree = read_tree("monorail.py", os.path.join(ROOT, "objects", "vehicle", "monorail", "monorail", "blender"))
         for key in ("WIDTH_M", "HEIGHT_M", "FLOOR_M"):
             self.assertEqual(assigned(tree, key), getattr(mod, key), key)
+        for key in ("BEAM_WIDTH_M", "BEAM_TOP_M"):   # 式で書いてあるので、V を渡して計算する
+            self.assertAlmostEqual(computed(tree, key), getattr(mod, key), msg=key)
         self.assertEqual(assigned(tree, "REAL_LENGTH_M"), mod.VEHICLES[0]["real_length_m"])
+
+    def test_tram_parts_match_the_table(self):
+        spec = importlib.util.spec_from_file_location(
+            "draw_tram_for_blender_test", os.path.join(ROOT, "objects", "vehicle", "tram", "draw_tram.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        tree = read_tree("parts_tram.py", os.path.join(ROOT, "objects", "vehicle", "tram", "tramcar", "blender"))
+        self.assertEqual(computed(tree, "L"), mod.length_of() * render.V.M_PER_UNIT)
+        self.assertEqual(computed(tree, "HW"), mod.WIDTH_M / 2)
+        self.assertEqual(computed(tree, "FLOOR"), mod.FLOOR_M)
+        self.assertEqual(computed(tree, "BOGIE_HW"), mod.BOGIE_WIDTH_M / 2)
+        self.assertAlmostEqual(computed(tree, "WIRE_Z"), mod.WIRE_PX / (render.V.PX_PER_M_Z * render.V.RAIL_HEIGHT_SCALE))
 
     def test_committed_sheets(self):
         for line, stem in self.CARS:

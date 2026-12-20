@@ -22,7 +22,6 @@ from vehicle_parts import bar, extrude_roof, mesh, roof_profile, side_y
 L = 7 * V.M_PER_UNIT    # 描く長さ 11.55m（length 7）
 HW = 2.2 / 2            # 幅の半分（拡大前）
 FLOOR = 0.7             # 床の下面（台車の上）
-COLLECTOR = True        # 集電装置を描くか（外接枠を車体だけで測るときに外す）
 WIRE_Z = 36 / (V.PX_PER_M_Z * V.RAIL_HEIGHT_SCALE)   # 架線の高さ（拡大前の m。draw_tram.WIRE_PX = 36px）
 SHOE_HALF = 0.055 * V.M_PER_TILE / V.RAIL_WIDTH_SCALE  # 舟の長さの半分（拡大前）
 ARM = (0.11, 0.18)     # 集電装置の腕の y の幅の半分と縦の太さ t（拡大前の m。拡大の後で約 2px）
@@ -274,6 +273,5 @@ def build_tram(variant, style):
     m = materials(style)
     underframe(P, m)
     top = body_city(P, m) if style == "city" else body_tramcar(P, m)
-    if COLLECTOR:
-        collector(P, m, top)
+    collector(P, m, top)
     return P

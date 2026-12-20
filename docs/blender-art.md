@@ -89,7 +89,7 @@ def build(variant): ...   # その変種の物を作る
 
 - 線路の車両と同じ 512 のセル・8 方向の RGBA。車両の拡大は掛けない（実物の大きさ）。胴の真ん中が基準点。影と会社の色の面は無い。
 - 表（`.yaml`）は `objects/vehicle/air/draw_aircraft.py` が書き、そのスクリプトの `BLENDER_DRAWN` に載せた機は PNG を書かない。
-- ジェット機を描くときは、`parts_air.py` の地肌・窓・翼・車輪を使う。選んだ案と値は [art-style.md](art-style.md) の 7 章。
+- ジェット機を描くときは、`parts_air.py` の地肌・窓・翼・車輪とエンジンの部品（`jet_nacelle`・`pylon`・`stub`・`bogie`・`twin_leg`）を使う。選んだ案と値は [art-style.md](art-style.md) の 7 章。
 
 ## 路面電車とモノレール
 
