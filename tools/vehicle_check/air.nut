@@ -4,6 +4,8 @@
 // 旅客機 1 機を A の格納庫から出して A と B の駅を往復させる。街は air_run.py が公共のプレーヤーで置く（会社の建設費に混ぜないため）。
 if (!("PLANE" in getroottable())) PLANE <- "pak256_airliner";  // 飛ばす機の名前（air_run.py の --plane。無ければ小型の旅客機）
 if (!("HANGAR" in getroottable())) HANGAR <- "pak256_hangar";  // 建てる格納庫の名前（release_gone.py が消える物の格納庫を渡す）
+if (!("WAIT_A" in getroottable())) WAIT_A <- 0;  // A の駅の積み込みの割合。100 なら出て行かない（vehicle_shot.py が撮るとき）
+if (!("HOLD" in getroottable())) HOLD <- false;  // true なら車庫から出さない（vehicle_shot.py が建設中の絵の後で出す）
 local pl = player_x(0);
 local s = "";
 local cmd = command_x(tool_build_way);
@@ -48,6 +50,6 @@ if (plane == null) return s + "no plane";
 depot.append_vehicle(pl, convoy_x(0), plane);
 local list = depot.get_convoy_list();
 local cnv = list[list.len() - 1];
-cnv.change_schedule(pl, schedule_x(wt_air, [schedule_entry_x(coord3d(AX + 6, AY + 5, 0), 0, 0), schedule_entry_x(coord3d(BX + 6, BY + 5, 0), 0, 0)]));
-depot.start_convoy(pl, cnv);
+cnv.change_schedule(pl, schedule_x(wt_air, [schedule_entry_x(coord3d(AX + 6, AY + 5, 0), WAIT_A, 0), schedule_entry_x(coord3d(BX + 6, BY + 5, 0), 0, 0)]));
+if (!HOLD) depot.start_convoy(pl, cnv);
 return s + "ok";
