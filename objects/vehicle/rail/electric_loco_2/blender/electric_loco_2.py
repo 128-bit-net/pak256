@@ -5,19 +5,19 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 色: からし色の車体（日向の側面の目安 sRGB (196,158,70)）に、濃い灰の帯（窓の下、0.4m ≒ 3px）と濃い灰の屋根。会社の色の面は無い。
 - 形: 前後対称・両端に運転台。平面で角を丸めた箱（隅の半径 CORNER）で、前面は帯の上から屋根へ後ろへ傾け（SLOPE）、
   前面窓の上に庇（屋根の色）。屋根は丸い断面（超楕円）で、両端も丸めて下げる。側面の上部に通風口（よろい戸）の列。
-  台車は 3 軸 2 つ（C-C）。パンタグラフは 2 基（今の電気機関車と同じ割合 0.19・0.81。形と高さは電車 emu.py の写し。先 5.08m）。
+  台車は 3 軸 2 つ（C-C）。パンタグラフは 2 基（今の電気機関車と同じ割合 0.19・0.81。形と高さは電車と同じ tools/blender/vehicle_parts.py の pantograph。先 5.08m）。
 外接枠: 今の電気機関車の箱（全長 13.2m = length 8・全幅 2.4m・パンタグラフの先 5.08m = ELEC_TOP。draw_trains.py の ELEC_ROWS）。
   傾斜・丸めは腰（帯の上）より上だけで、台枠・緩衝梁は全長・全幅のまま（sw・ne の左右端と下端はそこで決まる）。
-モデルは自分のフォルダで完結する決まりなので、電車（emu.py）の屋根の断面・パンタグラフ・運転台の前面の部品は写してある。
+パンタグラフ・傾いた板・凸包などの部品は tools/blender/vehicle_parts.py（屋根の断面と運転台の前面はこのファイルの中）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
+import functools
 import math
 
-import bmesh
-import bpy
+from common import box, cyl, mat, pivot
+from vehicle_parts import hull, mirror, pantograph, side_y
 
-from common import G, box, cyl, mat, pivot
-
+import vehicle_parts
 import vehicles as V
 
 CELL = 512
@@ -57,23 +57,8 @@ WHEEL_Y = 0.78        # 車輪の横の位置（台車の箱の幅 片側 0.9m �
 WHEEL_T = 0.14
 FRAME_Y = (0.86, 0.97)   # 台車の側枠（片側）
 
-# パンタグラフ（電車 emu.py の値を写す。もとは今の電気機関車 draw_trains.py の _pantograph を m に直した値）
+# パンタグラフの位置（形と値は vehicle_parts.py の pantograph）
 PANTO_XS = (-0.19 * L, -0.81 * L)   # 今の電気機関車と同じ割合（前から 0.19・0.81）
-PANTO_LO, PANTO_MID, PANTO_HI = 3.83, 4.45, 5.0
-PANTO_HALF = 0.095 * 13.2    # 菱形の半分の長さ 1.25m
-PANTO_FRAME_Y = (0.29, 0.41)
-PANTO_BAR = 0.24             # 腕の縦の太さ（約 1.7px。細いと α で点線になる）
-SHOE = (0.21, 0.77, 4.9, HEIGHT_M)   # 集電舟: 前後の半分・横の半分・下・上
-
-
-def _side_y(s, e, d0, d1):
-    """側面 s（+1 = 右、−1 = 左）の外面 e から外へ d0..d1 の y の範囲"""
-    return (e + d0, e + d1) if s > 0 else (-e - d1, -e - d0)
-
-
-def _mirror(spans):
-    """前の半分の (x0, x1) の並びに、前後対称の後ろの半分を足す"""
-    return tuple(spans) + tuple((-L - b, -L - a) for a, b in spans)
 
 
 def materials():
@@ -98,43 +83,6 @@ def materials():
     m["panto"] = mat("el2_panto", (0.04, 0.042, 0.05), rough=0.5, metal=0.4)
     m["insul"] = mat("el2_insul", (0.42, 0.40, 0.36), rough=0.4, spec=0.5)
     return m
-
-
-def _mesh(name, verts, faces, m, parent, smooth=False):
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(verts, [], faces)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    for p in me.polygons:
-        p.use_smooth = smooth
-    o = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(o)
-    o.data.materials.append(m)
-    o.parent = parent
-    return o
-
-
-def hull(name, pts, m, parent, smooth=False):
-    """点（モデルの座標）の凸包の立体"""
-    bm = bmesh.new()
-    for p in pts:
-        bm.verts.new(G(*p))
-    bmesh.ops.convex_hull(bm, input=bm.verts)
-    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=bm.verts, edges=bm.edges)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    for p in me.polygons:
-        p.use_smooth = smooth
-    o = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(o)
-    o.data.materials.append(m)
-    o.parent = parent
-    return o
 
 
 def plan(xf, xr, hw, r, z, segs=6):
@@ -173,40 +121,7 @@ def x_face(z, sgn, off=0.0):
     return (-XE - sb + off) if sgn > 0 else (-L + XE + sb - off)
 
 
-def slant_panel(name, sgn, y0, y1, z0, z1, off0, off1, m, P):
-    """前面の傾いた面に貼る板（y0..y1・z0..z1。面から外へ off0..off1）"""
-    pts = [(x_face(z, sgn, o), y, z) for z in (z0, z1) for y in (y0, y1) for o in (off0, off1)]
-    return hull(name, pts, m, P)
-
-
-def bar(name, p0, p1, y0, y1, m, parent, t=PANTO_BAR):
-    """x-z の面で p0 → p1 の斜めの腕（縦の太さ t）を y0..y1 に押し出した角柱（emu.py の写し）"""
-    (xa, za), (xb, zb) = p0, p1
-    quad = ((xa, za - t / 2), (xb, zb - t / 2), (xb, zb + t / 2), (xa, za + t / 2))
-    verts = [G(x, y, z) for y in (y0, y1) for (x, z) in quad]
-    faces = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
-    return _mesh(name, verts, faces, m, parent)
-
-
-def pantograph(P, m, c, tag):
-    """屋根の上のパンタグラフ 1 基（中心 x = c）: 碍子 4 つ + 台の枠、菱形の枠 2 枚（腕 4 本ずつ）、集電舟（emu.py の写し）"""
-    for sx in (-0.45, 0.45):
-        for sy in (-0.42, 0.42):
-            cyl(f"insul{tag}{sx}{sy}", c + sx, sy, 3.66, 0.09, 0.2, "z", m["insul"], verts=12, parent=P)
-    box(f"pbase{tag}", c - 0.53, c + 0.53, -0.53, 0.53, 3.75, PANTO_LO, m["panto"], parent=P)
-    lo = (c, PANTO_LO + PANTO_BAR / 2)
-    top = (c, SHOE[2] - 0.02)
-    for s in (-1, 1):
-        y0, y1 = (PANTO_FRAME_Y[0], PANTO_FRAME_Y[1]) if s > 0 else (-PANTO_FRAME_Y[1], -PANTO_FRAME_Y[0])
-        for k in (-1, 1):
-            knee = (c + k * PANTO_HALF, PANTO_MID)
-            bar(f"plo{tag}{s}{k}", lo, knee, y0, y1, m["panto"], P)
-            bar(f"phi{tag}{s}{k}", knee, top, y0, y1, m["panto"], P)
-    box(f"shoe{tag}", c - SHOE[0], c + SHOE[0], -SHOE[1], SHOE[1], SHOE[2], SHOE[3], m["panto"], parent=P)
-    # 屋根に落ちる影を描かない（emu.py と同じ。細い腕の影が屋根の上で灰のしみに見えた。今の電気機関車の PIL の絵にも影は無い）
-    for o in P.children:
-        if o.name.startswith((f"insul{tag}", f"pbase{tag}", f"plo{tag}", f"phi{tag}", f"shoe{tag}")):
-            o.visible_shadow = False
+slant_panel = functools.partial(vehicle_parts.slant_panel, x_face)
 
 
 def cab_face(P, m, sgn, tag):
@@ -269,41 +184,41 @@ def build(variant):
     # 屋根の機器（2 基のパンタグラフの間。屋根より明るい灰の低い箱）
     box("roofeq", -8.9, -4.3, -0.38, 0.38, H - 0.06, H + 0.14, m["equip"], bevel=0.05, parent=P)
     for i, c in enumerate(PANTO_XS):
-        pantograph(P, m, c, i)
+        pantograph(P, m, c, HEIGHT_M, i)
 
     for s in (-1, 1):
         e = HW
         # 運転台の側窓（前後）
-        for k, (x1, x0) in enumerate(_mirror((CAB_WIN,))):
-            y0, y1 = _side_y(s, e, -0.03, 0.02)
+        for k, (x1, x0) in enumerate(mirror((CAB_WIN,), L)):
+            y0, y1 = side_y(s, e, -0.03, 0.02)
             box(f"cw{s}{k}", x0, x1, y0, y1, WIN_Z[0], WIN_Z[1], m["dark"], bevel=0.03, parent=P)
-            ya, yb = _side_y(s, e, -0.03, 0.025)
+            ya, yb = side_y(s, e, -0.03, 0.025)
             box(f"cwg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, WIN_Z[0] + 0.06, WIN_Z[1] - 0.05, m["glass"], parent=P)
         # 乗務員の戸（車体より暗い面 + 窓。帯は戸で切る）
-        for k, (x1, x0) in enumerate(_mirror((CREW_DOOR,))):
-            ya, yb = _side_y(s, e, 0.0, 0.03)
+        for k, (x1, x0) in enumerate(mirror((CREW_DOOR,), L)):
+            ya, yb = side_y(s, e, 0.0, 0.03)
             box(f"crew{s}{k}", x0, x1, ya, yb, BODY_Z + 0.03, WIN_Z[1], m["body_d"], parent=P)
-            ya, yb = _side_y(s, e, -0.02, 0.04)
+            ya, yb = side_y(s, e, -0.02, 0.04)
             box(f"crewin{s}{k}", x0 + 0.12, x1 - 0.12, ya, yb, WIN_Z[0] + 0.05, WIN_Z[1] - 0.05, m["glass"], parent=P)
         # 側面の上部の通風口（よろい戸）: 車体より暗い面に、車体の色の羽根 2 枚を 0.3m おき（ディーゼル機関車の通風口と同じ作り）
         for k, (x1, x0) in enumerate(LOUVERS):
-            ya, yb = _side_y(s, e, 0.0, 0.01)
+            ya, yb = side_y(s, e, 0.0, 0.01)
             box(f"lv{s}{k}", x0, x1, ya, yb, WIN_Z[0], WIN_Z[1], m["louver"], parent=P)
             for j in range(2):
                 z = WIN_Z[0] + 0.14 + j * 0.3
-                ya, yb = _side_y(s, e, 0.01, 0.03)
+                ya, yb = side_y(s, e, 0.01, 0.03)
                 box(f"lvs{s}{k}{j}", x0 + 0.05, x1 - 0.05, ya, yb, z, z + 0.1, m["body"], parent=P)
         # 3 軸台車 2 つ: 灰の側枠・軸箱 3 つ・車輪 3 軸（鋼の輪 + 暗いハブ）・真ん中のばね箱
         for bx in BOGIE_X:
-            yb0, yb1 = _side_y(s, FRAME_Y[0], 0.0, FRAME_Y[1] - FRAME_Y[0])
+            yb0, yb1 = side_y(s, FRAME_Y[0], 0.0, FRAME_Y[1] - FRAME_Y[0])
             box(f"sf{s}{bx}", bx - AXLE - 0.55, bx + AXLE + 0.55, yb0, yb1, 0.5, 0.95, m["bogie"], bevel=0.05, parent=P)
             for k in (-AXLE, 0.0, AXLE):
-                ya, yb = _side_y(s, FRAME_Y[1], -0.03, 0.02)
+                ya, yb = side_y(s, FRAME_Y[1], -0.03, 0.02)
                 box(f"ab{s}{bx}{k}", bx + k - 0.22, bx + k + 0.22, ya, yb, 0.15, 0.62, m["bogie"], bevel=0.03, parent=P)
                 cyl(f"wh{s}{bx}{k}", bx + k, s * WHEEL_Y, WHEEL_R, WHEEL_R, WHEEL_T, "y", m["steel"], verts=24, parent=P)
                 cyl(f"whh{s}{bx}{k}", bx + k, s * (WHEEL_Y + WHEEL_T / 2 + 0.01), WHEEL_R, 0.28, 0.03, "y", m["dark"], verts=16, parent=P)
             for k in (-AXLE / 2, AXLE / 2):
-                ya, yb = _side_y(s, FRAME_Y[1], -0.02, 0.03)
+                ya, yb = side_y(s, FRAME_Y[1], -0.02, 0.03)
                 box(f"sp{s}{bx}{k}", bx + k - 0.3, bx + k + 0.3, ya, yb, 0.42, 0.88, m["bogie"], bevel=0.04, parent=P)
 
     # 両端（前後同形）: 運転台の前面、緩衝梁・連結器
