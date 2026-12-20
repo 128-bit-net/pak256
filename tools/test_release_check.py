@@ -341,6 +341,38 @@ class GoneTest(unittest.TestCase):
             rc.release_gone.parse_consist("no vehicle")
 
 
+class GoneGameTest(unittest.TestCase):
+    """ゲームの代わりの g で、置く段の架線と、読んだ後の「動いたか」を見る。"""
+
+    def test_each_convoy_is_judged_by_its_own_positions(self):
+        reads = {1: iter(["1,0 a"] + ["1,0 a"] * 6), 2: iter(["2,0 b"] + ["3,0 b"] * 6)}
+
+        def sq(code, **_kwargs):
+            for cid, values in reads.items():
+                if f"c.id=={cid})" in code and "start_convoy" not in code:
+                    return next(values)
+            return "ok"
+
+        items = [{"name": n, "kind": "depot", "convoy": i, "x": 0, "y": 0} for i, n in ((1, "still"), (2, "moves"))]
+        with mock.patch.object(rc.release_gone.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+            rows = rc.release_gone.check(mock.Mock(sq=sq), items, lambda i: "s")
+        self.assertEqual([r["moved"] for r in rows], [False, True])
+
+    def test_electric_vehicle_gets_the_catenary(self):
+        for flag, wanted in (("1", True), ("0", False)):
+            codes = []
+
+            def sq(code, **_kwargs):
+                codes.append(code)
+                if "needs_electrification" in code:
+                    return f"{flag} v"
+                return "7" if "change_schedule" in code else "ok"
+
+            item = {"name": "pak256_tram_depot", "kind": "depot", "wt": 7, "x": 60, "y": 60}
+            self.assertEqual(rc.release_gone._place_land(mock.Mock(sq=sq), item), 7)
+            self.assertEqual(any("pak256_tram_catenary" in c for c in codes), wanted)
+
+
 class GoneWorkTest(Base):
     def test_done_mark_follows_the_names(self):
         put(self.work.save("prev", "gone"))
@@ -367,6 +399,26 @@ class GoneWorkTest(Base):
         text, _missing = rc.summary_text(work)
         for want in ("[版で消える物: a]", "今で読む [new]", "Warning: gone"):
             self.assertIn(want, text)
+
+    def test_zero_revenue_is_listed_under_its_scene(self):
+        rc.write_json(self.work.result("new_narrow"), {"goods": {"a": 1}, "revenue": {"a": 0}})
+        self.work.mark("new-narrow", self.work.inputs("new-narrow"))
+        lines = rc.summary_text(self.work)[0].splitlines()
+        head = next(i for i, line in enumerate(lines) if line.startswith("[new で置く: narrow]"))
+        self.assertLess(head, lines.index("  収入 0 の編成 ['a']"))
+
+    def test_load_gone_fails_when_the_previous_version_cannot_move(self):
+        rows = [{"name": "a", "moved": False}]
+        put(self.work.save("prev", "gone"))
+        rc.write_json(self.work.result("prev_gone"), {"items": []})
+        args = mock.Mock(env="e", port=1)
+        with mock.patch.object(rc, "launch", return_value=contextlib.nullcontext(mock.Mock(left_over=False))), \
+                mock.patch.object(rc.release_gone, "check", return_value=rows), mock.patch.object(rc, "keep_log"), \
+                mock.patch.object(rc, "check_left"), mock.patch.object(rc.Work, "env_copy", return_value=self.tmp.name):
+            os.makedirs(os.path.join(self.tmp.name, "save"), exist_ok=True)
+            with self.assertRaises(RuntimeError):
+                rc.run_load_gone(self.work, "load-prev-gone", args)
+            rc.run_load_gone(self.work, "load-new-gone", args)  # 今の版で動かないのは、比べる結果として残す
 
     def test_houses_fail_when_the_script_does(self):
         with mock.patch.object(rc.narrow_run, "station_houses", return_value="1,2:0 no house at 1 halt(s)"), \

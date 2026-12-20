@@ -554,10 +554,10 @@ def summary_text(work):
                 data = read_json(work.result(f"{side}_{scene}"))
                 goods, revenue = data["goods"], data.get("revenue", {})
                 zero = [k for k, v in goods.items() if not v]
+                lines.append(f"[{side} で置く: {scene}] 編成 {len(goods)}、運んだ数 0 の編成 {zero or 'なし'}。最大 {goods}")
                 zero_money = [k for k, v in revenue.items() if not v]
                 if zero_money:
                     lines.append(f"  収入 0 の編成 {zero_money}")
-                lines.append(f"[{side} で置く: {scene}] 編成 {len(goods)}、運んだ数 0 の編成 {zero or 'なし'}。最大 {goods}")
                 lines.append(f"  収入の最大 {revenue}")
         if scene not in SCENES:
             continue
