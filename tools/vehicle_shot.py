@@ -25,7 +25,7 @@ import time
 
 import convoy_stats
 import shot_compare as sc
-from game import Game, add_drive_arguments, game_options
+from game import TILE_RASTER, ZOOM_RATIOS, Game, add_drive_arguments, game_options
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -44,10 +44,12 @@ ROW_KEYS = {"name", "kind", "vehicle", "tail", "way", "station", "depot", "caten
 OX, OY, BAND = 100, 100, 12  # 1 行目の線の西の端と、行の間隔（隣の行の車両が写らない広さ）
 LENGTH = 20  # 線の長さ。駅は両端の 3 升（撮る所に屋根がかからないように離す）
 WEST_STOP, EAST_STOP = 3, 19  # 予定表の升（OX からの数。駅の真ん中）
-SHOOT_AT = 10  # この升（OX からの数）を通る所で止める
+SHOOT_AT = 10  # この升（OX からの数）を越えた所で止める
+PASS_SPAN = 5  # 速い車両は問い合わせの間に数升進むので、越えた後この升数までは撮る（駅にかからない範囲）
 DIRECTIONS = (("e", 1), ("w", -1))
 ZOOMS = ((3, "x1"), (0, "x2"))
 CROP = (900, 560)
+LOW_ZOOM = 0  # 2 倍。飛んだ升は画面の下の方に来るので、1 升ぶん下を狙って車両を上へ寄せる（下が状態の帯で切れない）
 STALL = 60  # 位置がこの秒数変わらなければ落とす
 WAIT_LIMIT = 300  # 動いていても、この秒数で条件が来なければ落とす
 POLL = 0.05
@@ -203,8 +205,9 @@ def wait_for(g, cid, label, done, stall=STALL, limit=WAIT_LIMIT, clock=time.mono
 
 
 def passing(y, step, target=OX + SHOOT_AT):
-    """向き step（+1 は東、-1 は西）で、target の升（か次の升）を通っているか。"""
-    return lambda prev, cur: cur[1] == y and 0 <= (cur[0] - target) * step <= 1 and (cur[0] - prev[0]) * step > 0
+    """向き step（+1 は東、-1 は西）で、target の升を越えたところか（前の問い合わせでは手前にいた）。"""
+    return lambda prev, cur: (cur[1] == y and (prev[0] - target) * step < 0
+                              and 0 <= (cur[0] - target) * step <= PASS_SPAN)
 
 
 def parked(y):
@@ -219,9 +222,15 @@ def shot_names(row):
 
 
 def capture_zooms(g, folder, prefix, x, y):
-    """両方の拡大で (x, y) へ飛んで撮る。{名前: 中心の座標}。"""
-    return {f"{prefix}_{label}": g.capture_at(os.path.join(folder, f"{prefix}_{label}.png"), x, y, zoom)
-            for zoom, label in ZOOMS}
+    """両方の拡大で (x, y) の車両を撮る。{名前: 車両の升の中心が来る画面の座標}。"""
+    centers = {}
+    for zoom, label in ZOOMS:
+        name = f"{prefix}_{label}"
+        down = 1 if zoom == LOW_ZOOM else 0  # (+1, +1) は画面の真下の升
+        cx, cy = g.capture_at(os.path.join(folder, name + ".png"), x + down, y + down, zoom)
+        num, den = ZOOM_RATIOS[zoom]
+        centers[name] = (cx, cy - down * (TILE_RASTER * num // den // 2))
+    return centers
 
 
 def shoot_row(g, row, k, folder, stall):
@@ -269,7 +278,7 @@ def town_script(rows):
             'foreach (c in city_list_x()) c.change_size(3000); '
             f'foreach (a in [{listed}]) for (local dx = 0; dx < 5; dx++) for (local dy = 0; dy < 2; dy++) '
             'if (command_x(tool_build_house).work(player_x(1), coord3d(a[2] + dx, a[3] + dy, 0), "00pak256_apartment") == null) n++; '
-            'return "ok " + n')
+            'return n > 0 ? "ok " + n : "no house"')
 
 
 def measure_rows(g, rows, seconds, stall, clock=time.monotonic, sleep=time.sleep):
@@ -300,9 +309,10 @@ def measure_rows(g, rows, seconds, stall, clock=time.monotonic, sleep=time.sleep
 
 
 def run_side(args, rows, pak_dir, folder, work):
-    """1 つの pak でゲームを起動し、撮る（か測る）。撮るときは {名前: 中心}、測るときは {名前: (数, 収入)}。"""
+    """1 つの pak でゲームを起動し、撮る（か測る）。(結果, ゲームの月) を返す。
+    結果は、撮るときは {名前: 中心}、測るときは {名前: (数, 収入)}。"""
     with Game(args.env, args.save, args.port, work=work, pak_dir=pak_dir, port_range=args.port_range,
-              client=args.mcp_client, simuconf_extra=["show_names = 0", *args.simuconf], **game_options(args)) as g:
+              client=args.mcp_client, simuconf_extra=[*args.simuconf, "show_names = 0"], **game_options(args)) as g:
         build_all(g, rows, wait_full=not args.measure)
         if args.measure:
             towns = g.sq(town_script(rows), player_nr=1, timeout=120)
@@ -317,10 +327,11 @@ def run_side(args, rows, pak_dir, folder, work):
             for k, row in enumerate(rows):
                 say(f"{row['name']} を出す")
                 result.update(shoot_row(g, row, k, folder, args.stall))
+        month = g.month()
         g.check_fatal()
     if g.left_over:
         raise RuntimeError(f"ゲームが残った（作業フォルダ {g.work}）")
-    return result
+    return result, month
 
 
 def main(argv=None):
@@ -355,13 +366,16 @@ def main(argv=None):
             sc.clean_outputs(out, shots)
         extracted = tempfile.mkdtemp(prefix=sc.EXTRACTED, dir=out)
         paks = {side: sc.resolve_pak(getattr(args, side), os.path.join(extracted, side)) for side in sides}
-        results = {}
+        results, months = {}, {}
         for side in sides:
             folder = os.path.join(out, side)
             if shots:
                 os.makedirs(folder, exist_ok=True)
             print(f"[vehicle_shot] {sc.LABELS[side]}: {paks[side]}", flush=True)
-            results[side] = run_side(args, rows, paks[side], folder, os.path.join(out, f"_game_{args.port}"))
+            results[side], months[side] = run_side(args, rows, paks[side], folder, os.path.join(out, f"_game_{args.port}"))
+        if shots and months["before"] != months["after"]:
+            print(f"[vehicle_shot] 注意: 前と後でゲームの月が違う（{months['before']} と {months['after']}）。"
+                  "季節で変わる絵は比べられない", file=sys.stderr, flush=True)
         for name, in shots:
             path = os.path.join(out, name + ".png")
             sc.compose(os.path.join(out, "before", name + ".png"), os.path.join(out, "after", name + ".png"),
