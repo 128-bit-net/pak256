@@ -39,6 +39,14 @@ def table(folder, key):
     return yaml.safe_load(read(OBJ, "airport", folder, key + ".yaml"))
 
 
+def pixels_are_binary_and_not_special(case, img):
+    """絵の色の種類ごとに、α が 0 か 255 で、見える画素が特別な色でないことを見る（画素を 1 つずつ見るのと同じ）。"""
+    for _, (r, g, b, a) in img.getcolors(1 << 16) or img.getcolors(img.width * img.height):
+        case.assertIn(a, (0, 255))
+        if a:
+            case.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+
+
 def doc_rows():
     """docs/airport.md の表の行を {name: 欄の並び} にする。"""
     out = {}
@@ -194,10 +202,7 @@ class AirlinerTest(unittest.TestCase):
             self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
 
     def test_no_special_colors_and_binary_alpha(self):
-        for r, g, b, a in self.img.get_flattened_data():
-            self.assertIn(a, (0, 255))
-            if a:
-                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+        pixels_are_binary_and_not_special(self, self.img)
 
 
 class LargeAirlinerTest(unittest.TestCase):
@@ -246,10 +251,7 @@ class LargeAirlinerTest(unittest.TestCase):
             self.assertAlmostEqual((box[0] + box[2]) / 2, 512, delta=12, msg=direction)
 
     def test_no_special_colors_and_binary_alpha(self):
-        for r, g, b, a in self.img.get_flattened_data():
-            self.assertIn(a, (0, 255))
-            if a:
-                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+        pixels_are_binary_and_not_special(self, self.img)
 
 
 class JetAirlinerTest(unittest.TestCase):
@@ -326,10 +328,7 @@ class JetAirlinerTest(unittest.TestCase):
             self.assertLessEqual(max(rows.values(), default=0), 2, direction)
 
     def test_no_special_colors_and_binary_alpha(self):
-        for r, g, b, a in self.img.get_flattened_data():
-            self.assertIn(a, (0, 255))
-            if a:
-                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+        pixels_are_binary_and_not_special(self, self.img)
 
 
 class PropAirlinerTest(unittest.TestCase):
@@ -407,10 +406,7 @@ class PropAirlinerTest(unittest.TestCase):
             self.assertLessEqual(max(rows.values(), default=0), 2, direction)
 
     def test_no_special_colors_and_binary_alpha(self):
-        for r, g, b, a in self.img.get_flattened_data():
-            self.assertIn(a, (0, 255))
-            if a:
-                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+        pixels_are_binary_and_not_special(self, self.img)
 
 
 class AddedAirlinerTest(unittest.TestCase):
@@ -432,14 +428,19 @@ class AddedAirlinerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.specs = {s["name"]: s for s in aircraft.PRODUCTION if s["name"] in cls.PLANES}
 
+    loaded = None
+
     def each(self):
-        out = []
-        for name, spec in self.specs.items():
-            d = spec["dir"]
-            text = read(OBJ, "vehicle", "air", d, spec["stem"] + ".yaml")
-            img = Image.open(os.path.join(OBJ, "vehicle", "air", d, spec["stem"] + ".png")).convert("RGBA")
-            out.append((name, spec, text, yaml.safe_load(text), img))
-        return out
+        """(name, spec, 表の本文, 表, 絵)。絵と表は検査の間で使い回す（どの検査も読むだけ）。"""
+        if AddedAirlinerTest.loaded is None:
+            out = []
+            for name, spec in self.specs.items():
+                d = spec["dir"]
+                text = read(OBJ, "vehicle", "air", d, spec["stem"] + ".yaml")
+                img = Image.open(os.path.join(OBJ, "vehicle", "air", d, spec["stem"] + ".png")).convert("RGBA")
+                out.append((name, spec, text, yaml.safe_load(text), img))
+            AddedAirlinerTest.loaded = out
+        return AddedAirlinerTest.loaded
 
     def test_all_specs_are_produced(self):
         self.assertEqual(set(self.specs), set(self.PLANES))
@@ -512,9 +513,9 @@ class AddedAirlinerTest(unittest.TestCase):
 
     def test_no_special_colors_and_binary_alpha(self):
         for name, spec, text, table, img in self.each():
-            for r, g, b, a in img.get_flattened_data():
+            for _, (r, g, b, a) in img.getcolors(1 << 16) or img.getcolors(img.width * img.height):
                 self.assertIn(a, (0, 255))
-                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL, name)
 
 
 class StopLengthTest(unittest.TestCase):

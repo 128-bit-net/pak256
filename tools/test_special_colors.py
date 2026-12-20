@@ -41,8 +41,9 @@ def used_colors(img):
     """絵の中の、見える画素の特別な色（透明色は除く）。"""
     img = img.convert("RGBA")
     special = set(specialcolors.SPECIAL_COLORS)
-    return {v for _, (r, g, b, a) in img.getcolors(img.width * img.height)
-            if a and (v := r << 16 | g << 8 | b) in special}
+    # getcolors は上限が大きいほど遅いので、小さい上限で収まらないときだけ画素の数にする
+    colors = img.getcolors(1 << 16) or img.getcolors(img.width * img.height)
+    return {v for _, (r, g, b, a) in colors if a and (v := r << 16 | g << 8 | b) in special}
 
 
 def problems(root, allowed):

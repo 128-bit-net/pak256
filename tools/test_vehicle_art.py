@@ -28,6 +28,7 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(vehicle_art.finish(flat(special + (255,)), 4).getpixel((1, 1)), (0x61, 0x84, 0xA7, 255))
         self.assertEqual(vehicle_art.finish(flat(special + (255,)), 4, channel=2).getpixel((1, 1)), (0x60, 0x84, 0xA8, 255))
         self.assertEqual(vehicle_art.finish(flat((10, 20, 30, 100)), 4).getpixel((1, 1)), (0, 0, 0, 0))
+        self.assertEqual(vehicle_art.finish(flat((10, 20, 30, 200)), 4).getpixel((1, 1)), (10, 20, 30, 255))  # 半透明は残さない
         self.assertIn(0x6084A7, SPECIAL)
 
 

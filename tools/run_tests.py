@@ -2,9 +2,11 @@
 
     python -X utf8 tools/run_tests.py
     python -X utf8 tools/run_tests.py --jobs 1
+    python -X utf8 tools/run_tests.py --shard 1/2   # 2 組に分けた 1 組目（CI の test はジョブを分けて流す）
 
 - 流すのは tools/test_*.py の全部（unittest discover -s tools と同じ検査）。1 ファイルを 1 プロセスで流すので、
   モジュールの共有の状態（sys.modules など）はファイルをまたがない。
+- --shard i/n は、ファイルを n 組に分けた i 組目だけを流す。組は見つかった全部のファイルから作るので、新しいファイルもどれか 1 組に必ず入る。
 - 並べる数は --jobs（既定は CPU の数）。出力はファイルごとに、終わってから出す。
 - 最後の行に、流した検査の数と飛ばした数の合計を出す。検査が 0 件のファイル・失敗・時間切れがあれば終了コード 1。
 """
@@ -20,8 +22,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
-# 時間の掛かるファイルを先に流す（並べたときの全体の時間を縮めるためだけで、載せ忘れても検査は流れる）
-SLOW_FIRST = ("test_air_large.py", "test_ami_way.py", "test_game.py", "test_stations.py", "test_trees.py")
+# 時間の掛かるファイルのおよその秒。先に流す順と、--shard の組の分け方に使う（載せ忘れても検査は流れ、組にも入る）
+WEIGHTS = {"test_ami_way.py": 60, "test_air_large.py": 40, "test_redraw_check.py": 35, "test_game.py": 25,
+           "test_vehicle_art.py": 25, "test_air.py": 20, "test_stations.py": 15, "test_tool_art.py": 12,
+           "test_signals.py": 11}
 RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
 SKIP_RE = re.compile(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", re.M)
 
@@ -29,7 +33,24 @@ SKIP_RE = re.compile(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", re.M)
 def modules(folder=HERE):
     """流すファイル名。時間の掛かる物が先。"""
     names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(folder, "test_*.py")))
-    return sorted(names, key=lambda n: SLOW_FIRST.index(n) if n in SLOW_FIRST else len(SLOW_FIRST))
+    return sorted(names, key=lambda n: -WEIGHTS.get(n, 1))
+
+
+def shard(names, index, count):
+    """names を count 組に分けた index 組目（1 から）。重い物から順に、それまでの秒が一番少ない組へ入れる。"""
+    groups, loads = [[] for _ in range(count)], [0] * count
+    for name in names:
+        i = loads.index(min(loads))
+        groups[i].append(name)
+        loads[i] += WEIGHTS.get(name, 1)
+    return groups[index - 1]
+
+
+def parse_shard(text):
+    m = re.fullmatch(r"(\d+)/(\d+)", text)
+    if not m or not 1 <= int(m[1]) <= int(m[2]):
+        raise argparse.ArgumentTypeError(f"--shard は i/n（1 <= i <= n）: {text}")
+    return int(m[1]), int(m[2])
 
 
 def run_module(name, folder=HERE, timeout=TIMEOUT):
@@ -50,11 +71,12 @@ def run_module(name, folder=HERE, timeout=TIMEOUT):
 def main(argv=None, folder=HERE):
     ap = argparse.ArgumentParser(description="tools の検査をファイルごとに並べて流す")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="並べる数（既定は CPU の数）")
+    ap.add_argument("--shard", type=parse_shard, default=(1, 1), help="i/n: n 組に分けた i 組目だけを流す")
     args = ap.parse_args(argv)
     if args.jobs < 1:
         ap.error("--jobs は 1 以上")
     start = time.monotonic()
-    names = modules(folder)
+    names = shard(modules(folder), *args.shard)
     total, skipped, failed = 0, 0, []
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for future in as_completed([pool.submit(run_module, n, folder) for n in names]):
@@ -65,7 +87,8 @@ def main(argv=None, folder=HERE):
             if not ok:
                 failed.append(name)
                 print(out, flush=True)
-    print(f"[run_tests] {len(names)} ファイル、{total} 件（飛ばした {skipped}）、{args.jobs} 並列、{time.monotonic() - start:.1f} 秒")
+    part = "" if args.shard == (1, 1) else f"組 {args.shard[0]}/{args.shard[1]}: "
+    print(f"[run_tests] {part}{len(names)} ファイル、{total} 件（飛ばした {skipped}）、{args.jobs} 並列、{time.monotonic() - start:.1f} 秒")
     if failed or not names:
         print(f"[run_tests] 失敗: {', '.join(sorted(failed)) or '検査のファイルが無い'}")
         return 1

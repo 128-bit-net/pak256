@@ -1,6 +1,7 @@
 """大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（docs/airport.md・#523）。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import functools
 import importlib.util
 import os
 import re
@@ -26,6 +27,15 @@ def load(name, *path):
 
 large = load("draw_airport_large", "airport", "draw_airport_large.py")
 N, E, S, W = large.N, large.E, large.S, large.W
+
+# 描く関数は引数だけで絵が決まる。同じ絵を検査ごとに描き直さず使い回す（返る絵は読むだけにする）。
+# wide_tile は wide_sheet の中からも呼ぶので、モジュールの名前を差し替える
+large.wide_tile = functools.lru_cache(maxsize=None)(large.wide_tile)
+way_sheet = functools.lru_cache(maxsize=None)(large.way_sheet)
+building_sheet = functools.lru_cache(maxsize=None)(large.building_sheet)
+stop_sheet = functools.lru_cache(maxsize=None)(large.stop_sheet)
+wide_sheet = functools.lru_cache(maxsize=None)(large.wide_sheet)
+bay_sheet = functools.lru_cache(maxsize=None)(large.bay_sheet)
 
 
 def read(*path):
@@ -55,7 +65,7 @@ class LargeWayTest(unittest.TestCase):
     def test_art_is_what_the_script_draws(self):
         for key in large.WAYS:
             with Image.open(path_of(key, ".png")) as im:
-                self.assertEqual(im.convert("RGB").tobytes(), large.way_sheet(key).tobytes(), key)
+                self.assertEqual(im.convert("RGB").tobytes(), way_sheet(key).tobytes(), key)
 
     def test_table(self):
         for key, o in large.WAYS.items():
@@ -171,7 +181,7 @@ class LargeBuildingTest(unittest.TestCase):
     def test_art_is_what_the_script_draws(self):
         for key in large.BUILDINGS:
             with Image.open(path_of(key, ".png")) as im:
-                self.assertEqual(im.convert("RGB").tobytes(), large.building_sheet(key).tobytes(), key)
+                self.assertEqual(im.convert("RGB").tobytes(), building_sheet(key).tobytes(), key)
 
     def test_table(self):
         for key, o in large.BUILDINGS.items():
@@ -208,7 +218,7 @@ class LargeStopTest(unittest.TestCase):
     def test_art_is_what_the_script_draws(self):
         for key in large.STOPS:
             with Image.open(path_of(key, ".png")) as im:
-                self.assertEqual(im.convert("RGB").tobytes(), large.stop_sheet(key).tobytes(), key)
+                self.assertEqual(im.convert("RGB").tobytes(), stop_sheet(key).tobytes(), key)
 
     def test_table(self):
         for key, o in large.STOPS.items():
@@ -239,8 +249,8 @@ class HangarWideTest(unittest.TestCase):
     """3×3 の格納庫（付属の建物と口の升の車庫。#564）。"""
 
     def test_files_are_what_the_script_writes(self):
-        for key, sheet, table in (("hangar_3x3", large.wide_sheet, large.wide_table),
-                                  ("hangar_3x3_bay", large.bay_sheet, large.bay_table)):
+        for key, sheet, table in (("hangar_3x3", wide_sheet, large.wide_table),
+                                  ("hangar_3x3_bay", bay_sheet, large.bay_table)):
             self.assertEqual(read(path_of(key, ".yaml")), table(), key)
             with Image.open(path_of(key, ".png")) as im:
                 self.assertEqual(im.convert("RGB").tobytes(), sheet().tobytes(), key)
@@ -271,13 +281,13 @@ class HangarWideTest(unittest.TestCase):
             rgb = icon.convert("RGB")  # 札の左上と、「L」の縦棒（x=152..155）・札の余白
             return rgb.getpixel((144, 144)) == large.MARK_BADGE and rgb.getpixel((153, 150)) == large.WHITE and rgb.getpixel((162, 150)) == large.MARK_BADGE
         for key in large.WAYS:
-            self.assertTrue(badged(large.way_sheet(key).crop((0, 256 * 4, 256, 256 * 5))), key)
+            self.assertTrue(badged(way_sheet(key).crop((0, 256 * 4, 256, 256 * 5))), key)
         for key in large.BUILDINGS:
-            sheet = large.building_sheet(key)
+            sheet = building_sheet(key)
             self.assertTrue(badged(sheet.crop((0, sheet.height - 256, 256, sheet.height))), key)
-        self.assertTrue(badged(large.stop_sheet("air_stop_large").crop((0, 512, 256, 768))))
-        self.assertTrue(badged(large.wide_sheet().crop((0, 256 * 6, 256, 256 * 7))))
-        self.assertTrue(badged(large.bay_sheet().crop((0, 512, 256, 768))))
+        self.assertTrue(badged(stop_sheet("air_stop_large").crop((0, 512, 256, 768))))
+        self.assertTrue(badged(wide_sheet().crop((0, 256 * 6, 256, 256 * 7))))
+        self.assertTrue(badged(bay_sheet().crop((0, 512, 256, 768))))
 
     def cell(self, key, ref):
         """yaml の参照（key.行.列）が指すセル。"""
