@@ -182,7 +182,6 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）。走らせる道具に共通の引数と起動は `launch.py`。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
-| `poc_upscale_pak128.py` | pak128 を 2 倍にする試し（concept の 4 章）。組む道具ではない |
 
 物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`post.py` = 縮め方、`render.py` = Blender を流す部品と線路の車両の書き出し、`vehicle_parts.py` = 線路の車両のモデルの共通部品）。
 
@@ -207,7 +206,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 
 ## Blender で描く物を描き直して差を確かめる
 
-`python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。今は `objects/city/town_buildings/blender/render_buildings.py`）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
+`python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py` と車両の `blender/render_*.py`）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
 
 - **CI では流さない。** CI は Blender を持たず（Pillow と makeobj だけ）、Blender の絵は CI で再現できない（Cycles の画素は Blender の版・CPU で変わりうる）。絵は PNG と dat を git に入れ、描き直しの確かめは手元でする。引数なしの `redraw_check.py`（CI の `redraw` ジョブ）は、Blender で描く物を流さず、Blender の外の描き方の `.py` が一覧に載っていることだけを見る。
 - Blender は環境変数 `SHEET_BLENDER`（AMI の道具と同じ）か PATH の `blender`。隣の `simutrans-addon-dev` があれば、マシン全体の Blender の枠（16）を 1 つ取って流す。

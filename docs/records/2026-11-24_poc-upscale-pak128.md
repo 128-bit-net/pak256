@@ -4,7 +4,7 @@
 
 ## やったこと
 
-- pak128（`simutrans/pak128` の 2.10.3）のソースの絵を、最近傍で 2 倍にした。dat の絵の参照に付いた画素のずらし（`file.0.0,x,y`）も 2 倍にした。道具は [tools/poc_upscale_pak128.py](../../tools/poc_upscale_pak128.py)。
+- pak128（`simutrans/pak128` の 2.10.3）のソースの絵を、最近傍で 2 倍にした。dat の絵の参照に付いた画素のずらし（`file.0.0,x,y`）も 2 倍にした。道具は `tools/poc_upscale_pak128.py`（#749 で消した。git の履歴にある）。
   - GUI の小さなアイコン（`base/misc_GUI_64`）は拡大せず、元の `PAK64` のまま組んだ。
   - 煙の位置（`SmokeOffset`）と標識の `offset_left` は変えていない。本体が pak の大きさに合わせて縮尺すると読んだため（`simfab.cc` の 1649 行付近で `OBJECT_OFFSET_STEPS` を掛けている 1 行を読んだだけ）。どちらもゲームで確かめていない。
 - makeobj で、元が 128 の物は `PAK256`、176 の物は `PAK352`、250 の物は `PAK500` で組んだ。どのフォルダも makeobj は終了コード 0 で終わった（`quiet` で動かし、出力は残していないので、警告の有無は分からない）。
