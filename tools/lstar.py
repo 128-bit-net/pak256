@@ -216,7 +216,7 @@ def rows(root=ROOT):
             head = vehicles[consist.head]
             summary = summarize(points)
             yield dict(summary, consist=consist, points=points, band=band(vehicles, consist, summary["first"]),
-                       intro=head["intro_year"], retire=head.get("retire_year"))
+                       intro=points[0][0] // 12, retire=head.get("retire_year"))  # 付ける車両が後で出る編成は、その年
 
 
 def main(argv=None):

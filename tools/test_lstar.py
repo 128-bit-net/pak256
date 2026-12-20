@@ -12,7 +12,7 @@ LIMIT = 100
 AIR_LIMIT = 109
 
 # 上限を超えている編成: ラベル → (今の現役の間の最大 %, 理由)。値は直していない（扱いはユーザーが決める。#705）。
-# 最大がこの数より大きくなったら落ちる。上限に収まったら、この一覧から外さないと落ちる
+# 最大がこの数と違ったら落ちる（悪くなっても、良くなっても書き直す）。上限に収まったら、この一覧から外さないと落ちる
 EXCEPTIONS = {
     "railcar": (147, "気動車の単車。1961 年に引退し、気動車 2 形が後継（#722）"),
     "wide_railcar": (147, "広軌の気動車の単車。1961 年に引退し、広軌の気動車 2 形が後継（#722・#726）"),
@@ -37,8 +37,9 @@ def problems(vehicles, goods, speedbonus, exceptions=EXCEPTIONS):
             continue
         peak_ym, peak = max(points, key=lambda p: p[1])
         pct, year = round(peak * 100), peak_ym // 12
-        limit = AIR_LIMIT if vehicles[consist.head]["waytype"] == "air" else LIMIT
-        over = pct > limit if limit == AIR_LIMIT else peak > 1.0
+        air = vehicles[consist.head]["waytype"] == "air"
+        limit = AIR_LIMIT if air else LIMIT
+        over = pct > limit if air else peak * 100 > limit
         seen.add(consist.label)
         known = exceptions.get(consist.label)
         if known is None:
@@ -47,8 +48,8 @@ def problems(vehicles, goods, speedbonus, exceptions=EXCEPTIONS):
                            "引退年・後継・運行費を見直すか、tools/test_lstar.py の例外に理由つきで書く")
         elif not over:
             out.append(f"{consist.label}: 上限に収まった（{pct}%）。例外の一覧から外す")
-        elif pct > known[0]:
-            out.append(f"{consist.label}: 例外の最大 {known[0]}% より大きい {pct}%（{year} 年）")
+        elif pct != known[0]:
+            out.append(f"{consist.label}: 例外の最大が {known[0]}% でなく {pct}%（{year} 年）。例外の一覧と docs/balance.md の表を直す")
     out += [f"{label}: 例外の一覧にあるが、編成が無い" for label in exceptions if label not in seen]
     return out
 
@@ -79,11 +80,34 @@ class TestFormula(unittest.TestCase):
         self.assertAlmostEqual(x, 2.0 / (14 * 125 / 3000 / 100 * 100))
 
     def test_consist_uses_the_slowest_speed_and_sums_cost_and_capacity(self):
-        self.vehicles["car"] = dict(waytype="track", payload=50, speed=60, runningcost=25, freight="Passagiere",
+        self.vehicles["car"] = dict(waytype="track", payload=60, speed=60, runningcost=30, freight="Passagiere",
                                     intro_year=1950)
         x = lstar.lstar(self.vehicles, self.goods, self.bonus, "head", "car", 4, 1950 * 12)
         fare = 14 * (1000 + (60 - 100) * 18) / 3000 / 100
-        self.assertAlmostEqual(x, 3.0 / (fare * 300))
+        self.assertAlmostEqual(x, 3.2 / (fare * 340))
+
+    def test_series_uses_only_cars_that_can_be_bought_that_month(self):
+        car = dict(waytype="track", payload=100, speed=100, runningcost=0, freight="Passagiere", intro_year=1950)
+        self.vehicles["old"] = dict(car, retire_year=1951)
+        self.vehicles["new"] = dict(car, intro_year=1952, payload=50)
+        self.vehicles["head"]["retire_year"] = 1953
+        consist = lstar.Consist("x", "head", ("old", "new"), 1)
+        points = dict(lstar.series(self.vehicles, self.goods, self.bonus, consist))
+        self.assertEqual(sorted({ym // 12 for ym in points}), [1950, 1952])  # 1951 年は買える車両が無い
+        self.assertEqual(min(points), 1950 * 12)
+        self.assertEqual(max(points), 1953 * 12 - 1)
+
+    def test_summarize(self):
+        s = lstar.summarize([(1950 * 12, 0.5), (1960 * 12, 0.81), (1970 * 12, 1.2), (1980 * 12, 1.1)])
+        self.assertEqual(s, {"first": 0.5, "peak": 1.2, "peak_year": 1970, "over80": 1960, "over100": 1970})
+        self.assertIsNone(lstar.summarize([(1950 * 12, 0.8)])["over80"])
+
+    def test_band(self):
+        consist = lstar.Consist("x", "head")
+        self.assertEqual([lstar.band(self.vehicles, consist, x) for x in (0.22, 0.23, 0.67, 0.68)],
+                         ["下", "内", "内", "上"])
+        self.vehicles["head"]["freight"] = "Post"
+        self.assertIsNone(lstar.band(self.vehicles, consist, 0.5))
 
     def test_air_kappa_depends_on_speed(self):
         self.assertEqual([lstar.kappa("air", s) for s in (399, 400, 699, 700)], [1.74, 1.87, 1.87, 2.05])

@@ -120,6 +120,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `check_names.py` | 前の版の Release の物の名前が、`build/pak/` に全部あるかの検査（下の「物を消す・名前を変えるとき」。CI で流す） |
 | `removed_names.txt` | `check_names.py` が通す、消してよい物の一覧（理由つき） |
 | `test_check_names.py` | `check_names.py` の検査（前の版の選び方・比べ方・一覧の読み方・取れないときに失敗すること） |
+| `lstar.py` | 車両の yaml から、編成ごと・年ごとの損益分岐の乗車率 `L*` を出す（[balance.md](balance.md) の 5 章） |
+| `test_lstar.py` | `lstar.py` の検査と、現役の間の `L*` が上限を超える車両の検査（超えてよい物は理由つきの例外） |
 | `demo_citycar.py` | 初期マップの街の車の値を `config/simuconf.tab` に合わせる（下の「街の車の値を合わせる」）。値が違えば終了コード 1 なので、CI の `build` ジョブが `check_demo.py` の次に引数なしで流し、ずれを止める（#299） |
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
