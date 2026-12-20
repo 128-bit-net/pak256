@@ -658,7 +658,9 @@ class AirModelTest(unittest.TestCase):
         """se・nw の垂直尾翼は、尾翼の色の細い線（Constellation 級は 3 枚）が見える（承認した絵。#766）。
         色相が尾翼の色に近く、彩度のある画素を数える。下限は消えた絵、上限は太い塊になった絵を落とす。"""
         limits = {"airliner": ((60, 96, 140), 10, 80), "airliner_dc3": ((150, 30, 80), 12, 100),
-                  "airliner_constellation": ((206, 170, 56), 60, 300), "airliner_prop": ((44, 122, 78), 20, 220)}
+                  "airliner_constellation": ((206, 170, 56), 60, 300), "airliner_prop": ((44, 122, 78), 20, 220),
+                  "airliner_jet": ((178, 54, 46), 40, 350), "airliner_comet": ((108, 72, 150), 20, 150),
+                  "airliner_727": ((34, 140, 150), 30, 200), "airliner_md90": ((184, 56, 120), 20, 180)}
         self.assertEqual(sorted(limits), list(AIR))
         for stem, (colour, low, high) in limits.items():
             want = colorsys.rgb_to_hsv(*(c / 255 for c in colour))[0]

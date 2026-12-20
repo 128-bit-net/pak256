@@ -271,6 +271,60 @@ def wheel(name, x, y, z, r, width, m_tire, m_hub, parent, k=24):
     return t, hubs
 
 
+# ---------------- ジェット機の部品（#767。上の関数の動きは変えない）----------------
+def jet_nacelle(name, xf, y, z, length, r, m, parent, lip=0.86, back=0.72, fan=0.78, cone=0.5, k=32):
+    """ジェットのエンジンのナセル（軸が x の筒）。xf は前の口の x（後ろは xf − length）、(y, z) は軸、r は一番太い所の半径。
+    前の口: 縁（r·lip）から内へ巻き込み、奥に暗いファンの面（r·fan）。後ろ: 細った口（r·back）の奥に暗い排気の輪と、尾の円錐（r·cone）。
+    m は "skin"（外の面）・"engine"（ファンと排気の暗い面）・"hub"（尾の円錐）の材質。形の前後の割合は長さに比例させる"""
+    xb = xf - length
+    outer = [(xf - 0.28, r * fan + 0.02), (xf - 0.06, r * lip - 0.05), (xf, r * lip), (xf - 0.04 * length, r * 0.95),
+             (xf - 0.14 * length, r), (xf - 0.45 * length, r * 0.99), (xf - 0.8 * length, r * (back + (1 - back) * 0.45)),
+             (xb, r * back), (xb + 0.12, r * back - 0.06)]
+    loft(f"{name}n", [ring(x, y, z, rr, rr, 2.0, k) for x, rr in outer], m["skin"], parent)
+    # ファンの暗い面（口の奥。外の面の前の扇をふさぐ）
+    loft(f"{name}f", [ring(xf - 0.24, y, z, r * fan + 0.03, r * fan + 0.03, 2.0, k), ring(xf - 0.34, y, z, r * fan + 0.03, r * fan + 0.03, 2.0, k)],
+         m["engine"], parent)
+    # 排気: 暗い輪の面と、尾の円錐
+    loft(f"{name}x", [ring(xb + 0.2, y, z, r * back - 0.04, r * back - 0.04, 2.0, k), ring(xb + 0.08, y, z, r * back - 0.04, r * back - 0.04, 2.0, k)],
+         m["engine"], parent)
+    cr = r * cone
+    loft(f"{name}c", [ring(xb + 0.3, y, z, cr, cr, 2.0, 16), ring(xb - 0.1, y, z, cr * 0.85, cr * 0.85, 2.0, 16),
+                      ring(xb - 0.4, y, z, cr * 0.45, cr * 0.45, 2.0, 16)], m["hub"], parent, tip1=(xb - 0.62, y, z))
+
+
+def pylon(name, y, bottom, top, m, parent, t=0.16):
+    """エンジンを翼の下に吊る柱（パイロン）。縦の板（surface の vertical）。bottom・top は (z, 前の縁の x, 弦)。
+    下はナセルの中、上は翼の中へ入れて、隙間を作らない"""
+    st = [(z, xle, c, y, min(0.3, t / c)) for z, xle, c in (bottom, top)]
+    return surface(name, st, m, parent, vertical=True)
+
+
+def stub(name, x_le, chord, s0, s1, z0, z1, m, parent, t=0.14):
+    """胴の後ろのエンジンを胴につなぐ横の短い翼（s0 は胴の中、s1 はナセルの中）。z0・z1 はその高さ"""
+    st = [(s, x_le, chord, z, t) for s, z in ((s0, z0), (s1, z1))]
+    return surface(name, st, m, parent)
+
+
+def bogie(name, x, y, r, width, top, m, parent, pitch=1.3, twin=0.75, beam_z=None):
+    """主脚の台車（4 輪）: 前後 pitch・左右 twin の 4 つの車輪、前後の梁、梁から top（翼・胴の中）までの 1 本の柱（太さ 0.26m）。
+    m は "tire"・"hub"・"strut" の材質"""
+    for i, dx in enumerate((-pitch / 2, pitch / 2)):
+        for j, dy in enumerate((-twin / 2, twin / 2)):
+            wheel(f"{name}w{i}{j}", x + dx, y + dy, r, r, width, m["tire"], m["hub"], parent)
+        box(f"{name}a{i}", x + dx - 0.07, x + dx + 0.07, y - twin / 2, y + twin / 2, r - 0.07, r + 0.07, m["strut"], parent=parent)
+    bz = beam_z if beam_z is not None else r
+    box(f"{name}b", x - pitch / 2 - 0.1, x + pitch / 2 + 0.1, y - 0.1, y + 0.1, bz - 0.1, bz + 0.12, m["strut"], parent=parent)
+    box(f"{name}s", x - 0.13, x + 0.13, y - 0.13, y + 0.13, bz, top, m["strut"], parent=parent)
+
+
+def twin_leg(name, x, y, r, width, top, m, parent, twin=0.6):
+    """前脚・2 輪の主脚: 左右 2 つの車輪、車軸、2 輪の間から top までの 1 本の柱（太さ 0.22m）"""
+    for k, d in enumerate((-twin / 2, twin / 2)):
+        wheel(f"{name}w{k}", x, y + d, r, r, width, m["tire"], m["hub"], parent)
+    box(f"{name}a", x - 0.07, x + 0.07, y - twin / 2, y + twin / 2, r - 0.07, r + 0.07, m["strut"], parent=parent)
+    box(f"{name}s", x - 0.11, x + 0.11, y - 0.11, y + 0.11, r - 0.05, top, m["strut"], parent=parent)
+
+
 # ---------------- 材質 ----------------
 def _rgb(N, c):
     n = N.new("ShaderNodeRGB")

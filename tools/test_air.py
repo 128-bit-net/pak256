@@ -276,9 +276,6 @@ class JetAirlinerTest(unittest.TestCase):
         self.assertEqual({k: self.table[k] for k in want}, want)
         self.assertLess(self.table["speed"], aircraft.LARGE["speed"])
 
-    def test_art_is_what_the_script_draws(self):
-        self.assertEqual(self.img.tobytes(), aircraft.draw_sheet(self.spec).tobytes())
-
     def test_listed_in_docs(self):
         cells = doc_rows()[self.spec["name"]]
         keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
@@ -308,21 +305,6 @@ class JetAirlinerTest(unittest.TestCase):
         for direction in ("sw", "ne", "se", "nw"):
             box = self.cell(direction).getbbox()
             self.assertAlmostEqual((box[0] + box[2]) / 2, 256, delta=12, msg=direction)
-
-    def test_fin_is_inconspicuous_seen_from_ahead(self):
-        """正面・真後ろ（se・nw）では、大型機と同じく垂直尾翼が目立たない（胴の上に赤い棒として立たない。ユーザーの指示）。
-        大型機の se・nw は尾翼の色（TAIL）の画素が 0。中型ジェットの赤い画素は 40 個以下で、どの行も幅 2px 以下。
-        直す前の厚みを足した尾翼は、この数え方で se 767・nw 694 個、幅 16px だった。"""
-        tail = aircraft.JET_TAIL
-        for direction in ("se", "nw"):
-            px = self.cell(direction).load()
-            rows = {}
-            for y in range(512):
-                for x in range(512):
-                    if px[x, y][3] and sum(abs(a - b) for a, b in zip(px[x, y][:3], tail)) < 90:
-                        rows[y] = rows.get(y, 0) + 1
-            self.assertLessEqual(sum(rows.values()), 40, direction)
-            self.assertLessEqual(max(rows.values(), default=0), 2, direction)
 
     def test_no_special_colors_and_binary_alpha(self):
         pixels_are_binary_and_not_special(self, self.img)
