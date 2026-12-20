@@ -142,20 +142,24 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
+    write_sheet([got[v] for v in variants], 256, a.out, f"{key}.png", key)
+
+
+def write_sheet(cells_in_order, cell, out, name, key):
+    """8 方向ずつ並んだセル（行の順）を、8 列のシートにして out/name に書く。"""
     from PIL import Image
 
-    n = len(rows) if rows else 1
-    sheet = Image.new("RGBA", (256 * len(V.DIRECTIONS), 256 * n), (0, 0, 0, 0))
-    for r in range(n):
-        line = post.sheet([got[variants[r * len(V.DIRECTIONS) + i]] for i in range(len(V.DIRECTIONS))])
-        sheet.paste(line, (0, 256 * r))
-    os.makedirs(a.out, exist_ok=True)
-    path = os.path.join(os.path.abspath(a.out), f"{key}.png")
+    n = len(V.DIRECTIONS)
+    sheet = Image.new("RGBA", (cell * n, cell * (len(cells_in_order) // n)), (0, 0, 0, 0))
+    for r in range(len(cells_in_order) // n):
+        sheet.paste(post.sheet(cells_in_order[r * n:(r + 1) * n]), (0, cell * r))
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(os.path.abspath(out), name)
     sheet.save(path)
     print(f"[{key}] {path} を書いた", flush=True)
 
 
-def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, timeout=VEHICLE_TIMEOUT):
+def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, timeout=VEHICLE_TIMEOUT, rows=None):
     """線路の車両の描くスクリプト（objects/vehicle/*/<物>/blender/render_<物>.py）の中身（#748）。
 
     cell はモデルの CELL と同じセルの一辺（既定 512。路面電車とモノレールは 256、大型機は 1024。シートの幅は cell x 8）。
@@ -164,40 +168,39 @@ def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, time
     script（呼んだスクリプトの __file__）と同じフォルダの <key>.py を 8 方向描かせ、セル（cell）を dat の emptyimage の順（V.DIRECTIONS）に
     横に並べた（cell x 8）x cell の RGBA（透明は α 0、不透明は α 255）を、物のフォルダの <key>.png に書く。表（.yaml）は書かない。
     doc はスクリプトの説明文（--help の 1 行目）、work_name は途中の絵の置き場の名前（build/blender/<work_name>。省くと key）。
-    引数: 方向を絞ると途中の絵だけを描き、シートは書かない。分けて描いた後は --assemble で、途中の絵からシートを組む。
+    rows はシートの行の名前（貨車。0 行 = 空、続いて積んだ絵。モデルの変種は "<行>_<向き>"。road_vehicle と同じ）。None は 1 行だけ。
+    引数: 方向（rows があれば変種）を絞ると途中の絵だけを描き、シートは書かない。分けて描いた後は --assemble で、途中の絵からシートを組む。
     --assemble は置き場にある絵を新旧を問わず使う。形を直したら 8 方向とも描き直してから組む。
     """
     here = os.path.dirname(os.path.abspath(script))
     work_name = work_name or key
     ap = argparse.ArgumentParser(description=doc.splitlines()[0])
-    ap.add_argument("directions", nargs="*", help=f"描く方向（{' '.join(V.DIRECTIONS)}。省くと全部で、PNG を書く）")
+    variants = tuple(f"{r}_{d}" for r in rows for d in V.DIRECTIONS) if rows else tuple(V.DIRECTIONS)
+    ap.add_argument("directions", nargs="*", help=f"描く方向（{' '.join(variants)}。省くと全部で、PNG を書く）")
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", work_name), help="途中の絵とログの置き場（git 無視）")
     ap.add_argument("--out", default=os.path.dirname(here), help="シートの置き場（既定は物のフォルダ）")
     ap.add_argument("--name", default=f"{key}.png", help="シートのファイル名")
     ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（8 方向そろっていること）からシートだけ組む。古い絵も使うので、形を直したら 8 方向とも描き直してから")
     a = ap.parse_args(argv)
-    unknown = [d for d in a.directions if d not in V.DIRECTIONS]
+    unknown = [d for d in a.directions if d not in variants]
     if unknown:
         ap.error(f"知らない方向: {' '.join(unknown)}")
     if a.assemble and a.directions:
         ap.error("--assemble は方向と一緒に使わない")
-    dirs = tuple(d for d in V.DIRECTIONS if d in a.directions) or V.DIRECTIONS
+    dirs = tuple(d for d in variants if d in a.directions) or variants
     work = os.path.join(os.path.abspath(a.work), key)
     if a.assemble:
-        raws = {d: os.path.join(work, f"{d}_raw.png") for d in V.DIRECTIONS}
+        raws = {d: os.path.join(work, f"{d}_raw.png") for d in variants}
         missing = [d for d, p in raws.items() if not os.path.isfile(p)]
         if missing:
             sys.exit(f"[{key}] 途中の絵が無い方向がある: {' '.join(missing)}（{work}）")
         got = {d: post.cell(p, cell, os.path.join(work, f"{d}_mask.png"), rgba=True) for d, p in raws.items()}
     else:
         got = cells(os.path.join(here, f"{key}.py"), work, dirs, a.blender, cell=cell, rgba=True, timeout=timeout)
-        if dirs != V.DIRECTIONS:
+        if dirs != variants:
             for d in dirs:   # 試しの方向も RGBA のセルを残す（見て確かめるため）
                 got[d].save(os.path.join(work, f"{d}_cell.png"))
             print(f"[{key}] {' '.join(dirs)} を {work} に描いた（PNG は 8 方向そろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
-    os.makedirs(a.out, exist_ok=True)
-    path = os.path.join(os.path.abspath(a.out), a.name)
-    post.sheet([got[d] for d in V.DIRECTIONS]).save(path)
-    print(f"[{key}] {path} を書いた", flush=True)
+    write_sheet([got[v] for v in variants], cell, a.out, a.name, key)
