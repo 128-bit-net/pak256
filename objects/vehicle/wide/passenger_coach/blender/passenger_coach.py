@@ -23,6 +23,7 @@ import math
 import bmesh
 import bpy
 from common import G, box, cyl, mat, pivot
+from vehicle_parts import side_y
 
 import vehicles as V
 
@@ -67,11 +68,6 @@ WHEEL_T = 0.16 * KB              # 車輪の厚み
 FRAME_Y = (0.99 * KB, 1.12 * KB)   # 台車の側枠の横の範囲（車輪の外）
 N_VENT = 10                      # 屋根の通風器（中心線に。標準軌の 8 つを長さの比で）
 VENTS = tuple(-3.0 - i * (L - 6.0) / (N_VENT - 1) for i in range(N_VENT))
-
-
-def _side_y(s, e, d0, d1):
-    """側面 s（+1 = 右、−1 = 左）の外面 e から外へ d0..d1 の y の範囲"""
-    return (e + d0, e + d1) if s > 0 else (-e - d1, -e - d0)
 
 
 def _windows():
@@ -143,19 +139,19 @@ def _side(P, m, s):
     e = BW
     # 側窓（暗い窓の穴 + ガラス）
     for k, (x0, x1) in enumerate(_windows()):
-        y0, y1 = _side_y(s, e, -0.03, 0.02)
+        y0, y1 = side_y(s, e, -0.03, 0.02)
         box(f"w{s}{k}", x0, x1, y0, y1, WIN_Z[0], WIN_Z[1], m["dark"], bevel=0.03, parent=P)
-        ya, yb = _side_y(s, e, -0.03, 0.025)
+        ya, yb = side_y(s, e, -0.03, 0.025)
         box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, WIN_Z[0] + 0.06, WIN_Z[1] - 0.05, m["glass"], parent=P)
     # 両端の乗降口の戸（車体より暗い面 + 戸の窓）。帯は戸の上も通る（帯の箱が手前）
     for tag, (d0, d1) in (("f", DOOR), ("r", (-L - DOOR[1], -L - DOOR[0]))):
         xa, xb = min(d0, d1), max(d0, d1)
-        ya, yb = _side_y(s, e, 0.0, 0.01)
+        ya, yb = side_y(s, e, 0.0, 0.01)
         box(f"door{s}{tag}", xa, xb, ya, yb, BODY_Z + 0.03, WIN_Z[1], m["body_d"], parent=P)
-        ya, yb = _side_y(s, e, -0.02, 0.025)
+        ya, yb = side_y(s, e, -0.02, 0.025)
         box(f"dwin{s}{tag}", xa + 0.17 * KZ, xb - 0.17 * KZ, ya, yb, 2.15 * KZ, 2.85 * KZ, m["glass"], parent=P)
         # 戸の下のステップ（台枠の下。踏み板だけ明るく）
-        ya0, ya1 = _side_y(s, BW, -0.3, -0.05)
+        ya0, ya1 = side_y(s, BW, -0.3, -0.05)
         box(f"stepf{s}{tag}", xa + 0.1, xb - 0.1, ya0, ya1, 0.68 * KZ, 0.86 * KZ, m["frame"], parent=P)
         box(f"stept{s}{tag}", xa + 0.1, xb - 0.1, ya0, ya1 + 0.02, 0.68 * KZ, 0.73 * KZ, m["rail"], parent=P)
 

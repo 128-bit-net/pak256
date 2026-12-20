@@ -17,6 +17,7 @@ import importlib.util
 import os
 
 from common import box, cyl, mat, pivot
+from vehicle_parts import side_y
 
 _VEH = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "..", "tools", "vehicles.py"))
 _spec = importlib.util.spec_from_file_location("pak256_vehicles", _VEH)
@@ -46,11 +47,6 @@ AXLE_PITCH = 1.38
 BOGIE_X = (BOGIE_FRONT - 0.1 - AXLE_PITCH, -L - (BOGIE_FRONT - 0.1 - AXLE_PITCH))
 XE = 0.2            # 車体（運転室の前面）の、車両の端から内側への距離
 FANS = (-4.0, -L / 2, -L + 4.0)   # 屋根の冷却ファン（通風口もこの下）
-
-
-def _side_y(s, e, d0, d1):
-    """側面 s（+1 = 右、−1 = 左）の外面 e から外へ d0..d1 の y の範囲"""
-    return (e + d0, e + d1) if s > 0 else (-e - d1, -e - d0)
 
 
 def materials():
@@ -100,35 +96,35 @@ def build(variant):
         e = HW - 0.04
         # 機関室の横の通風口: 車体より 1 割強暗い面に、車体の色の羽根 4 枚（0.3m おき）
         for gc in FANS:
-            y0, y1 = _side_y(s, e, 0.0, 0.03)
+            y0, y1 = side_y(s, e, 0.0, 0.03)
             box(f"gr{s}{gc}", gc - 1.1, gc + 1.1, y0, y1, 1.8, 3.05, m["body_d"], parent=P)
             for k in range(4):
                 z = 1.95 + k * 0.3
-                ya, yb = _side_y(s, e, 0.02, 0.08)
+                ya, yb = side_y(s, e, 0.02, 0.08)
                 box(f"sl{s}{gc}{k}", gc - 1.05, gc + 1.05, ya, yb, z, z + 0.1, m["body"], parent=P)
         # 運転室の側窓（両端）と戸（側窓と機関室の間。凹んだ面 + 小窓）
         for cx in (-1.0, -L + 1.0):
-            y0, y1 = _side_y(s, e, -0.02, 0.04)
+            y0, y1 = side_y(s, e, -0.02, 0.04)
             box(f"cw{s}{cx}", cx - 0.6, cx + 0.6, y0, y1, 2.1, 3.1, m["dark"], bevel=0.03, parent=P)
-            ya, yb = _side_y(s, e, -0.02, 0.05)
+            ya, yb = side_y(s, e, -0.02, 0.05)
             box(f"cwg{s}{cx}", cx - 0.53, cx + 0.53, ya, yb, 2.17, 3.03, m["glass"], parent=P)
         for dxc in (-2.3, -L + 2.3):
-            ya, yb = _side_y(s, e, 0.0, 0.03)
+            ya, yb = side_y(s, e, 0.0, 0.03)
             box(f"cdo{s}{dxc}", dxc - 0.42, dxc + 0.42, ya, yb, 1.25, 3.1, m["body_d"], parent=P)
-            ya, yb = _side_y(s, e, 0.0, 0.045)
+            ya, yb = side_y(s, e, 0.0, 0.045)
             box(f"cdw{s}{dxc}", dxc - 0.28, dxc + 0.28, ya, yb, 2.3, 2.95, m["glass"], parent=P)
         # 台車: 灰の側枠（車体の面の近くまで）と軸箱 3 つ、車輪 3 軸（鋼の輪 + 暗いハブ）
         for bx in BOGIE_X:
-            yb0, yb1 = _side_y(s, HW, -0.22, -0.06)
+            yb0, yb1 = side_y(s, HW, -0.22, -0.06)
             box(f"sf{s}{bx}", bx - AXLE_PITCH - 0.45, bx + AXLE_PITCH + 0.45, yb0, yb1, 0.6, 0.98, m["bogie"], bevel=0.05, parent=P)
             for k in (-AXLE_PITCH, 0, AXLE_PITCH):
-                yb0, yb1 = _side_y(s, HW, -0.12, -0.05)
+                yb0, yb1 = side_y(s, HW, -0.12, -0.05)
                 box(f"ab{s}{bx}{k}", bx + k - 0.22, bx + k + 0.22, yb0, yb1, 0.35, 0.7, m["bogie"], bevel=0.03, parent=P)
                 cyl(f"wh{s}{bx}{k}", bx + k, s * (HW - 0.45), WHEEL_R, WHEEL_R, 0.14, "y", m["steel"], verts=24, parent=P)
                 cyl(f"whh{s}{bx}{k}", bx + k, s * (HW - 0.37), WHEEL_R, 0.27, 0.04, "y", m["dark"], verts=16, parent=P)
         # 運転室の下のステップ（台枠の下。踏み板だけ明るく）
         for sx in (-0.5, -L + 0.5):
-            ya0, ya1 = _side_y(s, HW, -0.3, -0.04)
+            ya0, ya1 = side_y(s, HW, -0.3, -0.04)
             box(f"stepf{s}{sx}", sx - 0.25, sx + 0.25, ya0, ya1, 0.72, 0.86, m["frame"], parent=P)
             for z in (0.72,):
                 box(f"stept{s}{sx}{z}", sx - 0.25, sx + 0.25, ya0, ya1 + 0.02, z, z + 0.05, m["rail"], parent=P)

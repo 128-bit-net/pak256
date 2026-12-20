@@ -20,6 +20,7 @@ import math
 import bmesh
 import bpy
 from common import G, box, cyl, mat, pivot
+from vehicle_parts import side_y
 
 import vehicles as V
 
@@ -59,11 +60,6 @@ HALF_WB = 1.05 * KZ    # 2 軸台車の軸距の半分
 # 前の台車の前の軸が台車の箱の前の端から 0.1m 内側に来るよう置く。後ろは前後対称
 BOGIE_X = (BOGIE_FRONT - 0.1 - HALF_WB, -L - (BOGIE_FRONT - 0.1 - HALF_WB))
 VENTS = tuple(-5.0 - i * (L - 10.0) / 3 for i in range(4))   # 屋根の通風器（中心線の上。両端から 5m の内に等間隔に 4 つ）
-
-
-def _side_y(s, e, d0, d1):
-    """側面 s（+1 = 右、−1 = 左）の外面 e から外へ d0..d1 の y の範囲"""
-    return (e + d0, e + d1) if s > 0 else (-e - d1, -e - d0)
 
 
 def materials():
@@ -172,32 +168,32 @@ def _side(P, m, s):
     for fx in ends:
         # 客室の戸（少し暗い面。裾の帯の下端まで）と戸の窓
         x0, x1 = fx(DOOR[1], DOOR[0])
-        ya, yb = _side_y(s, e, 0.0, 0.012)
+        ya, yb = side_y(s, e, 0.0, 0.012)
         box(f"dr{s}{x0}", x0, x1, ya, yb, BAND[0] + 0.02, TOP, m["body_d"], parent=P)
         x0, x1 = fx(DOOR[1] + 0.2 * KZ, DOOR[0] - 0.2 * KZ)
-        ya, yb = _side_y(s, e, 0.0, 0.024)
+        ya, yb = side_y(s, e, 0.0, 0.024)
         box(f"drw{s}{x0}", x0, x1, ya, yb, WIN[0] + 0.1 * KZ, WIN[1], m["glass"], parent=P)
         # 運転室の側窓と運転室の戸（小窓つき）
         x0, x1 = fx(-1.0 * KZ, -0.4 * KZ)
-        ya, yb = _side_y(s, e, 0.0, 0.012)
+        ya, yb = side_y(s, e, 0.0, 0.012)
         box(f"cwf{s}{x0}", x0 - 0.08, x1 + 0.08, ya, yb, CREAM[0], CREAM[1], m["cream"], parent=P)
-        ya, yb = _side_y(s, e, 0.0, 0.024)
+        ya, yb = side_y(s, e, 0.0, 0.024)
         box(f"cw{s}{x0}", x0, x1, ya, yb, WIN[0], WIN[1], m["glass"], parent=P)
         x0, x1 = fx(-1.7 * KZ, -1.12 * KZ)
-        ya, yb = _side_y(s, e, 0.0, 0.012)
+        ya, yb = side_y(s, e, 0.0, 0.012)
         box(f"cd{s}{x0}", x0, x1, ya, yb, BAND[1] + 0.02, TOP, m["body_d"], parent=P)
         x0, x1 = fx(-1.6 * KZ, -1.22 * KZ)
-        ya, yb = _side_y(s, e, 0.0, 0.024)
+        ya, yb = side_y(s, e, 0.0, 0.024)
         box(f"cdw{s}{x0}", x0, x1, ya, yb, WIN[0] + 0.1 * KZ, WIN[1], m["glass"], parent=P)
     # 客室の窓の列: クリームの帯の箱を 1 枚置き、その前にガラスを並べる（柱と上下の縁がクリームになる）
     x_hi, x_lo = WIN_ROW
-    ya, yb = _side_y(s, e, 0.0, 0.012)
+    ya, yb = side_y(s, e, 0.0, 0.012)
     box(f"cream{s}", x_lo, x_hi, ya, yb, CREAM[0], CREAM[1], m["cream"], parent=P)
     pitch = (x_hi - x_lo - PILLAR) / N_WIN
     for k in range(N_WIN):
         x1 = x_hi - PILLAR - k * pitch
         x0 = x1 - (pitch - PILLAR)
-        ya, yb = _side_y(s, e, 0.0, 0.024)
+        ya, yb = side_y(s, e, 0.0, 0.024)
         box(f"w{s}{k}", x0, x1, ya, yb, WIN[0], WIN[1], m["glass"], parent=P)
 
 
@@ -206,12 +202,12 @@ def _bogies(P, m):
     bh = BOGIE_WIDTH_M / 2
     for s in (-1, 1):
         for bx in BOGIE_X:
-            yb0, yb1 = _side_y(s, bh, -0.16 * KB, 0.0)
+            yb0, yb1 = side_y(s, bh, -0.16 * KB, 0.0)
             box(f"sf{s}{bx}", bx - HALF_WB - 0.4 * KZ, bx + HALF_WB + 0.4 * KZ, yb0, yb1, 0.42 * KZ, 0.74 * KZ, m["bogie"], bevel=0.05, parent=P)
-            yb0, yb1 = _side_y(s, bh, -0.12 * KB, 0.02)
+            yb0, yb1 = side_y(s, bh, -0.12 * KB, 0.02)
             box(f"sp{s}{bx}", bx - 0.32 * KZ, bx + 0.32 * KZ, yb0, yb1, 0.38 * KZ, 0.86 * KZ, m["bogie"], bevel=0.04, parent=P)
             for k in (-HALF_WB, HALF_WB):
-                yb0, yb1 = _side_y(s, bh, -0.1 * KB, 0.02)
+                yb0, yb1 = side_y(s, bh, -0.1 * KB, 0.02)
                 box(f"ab{s}{bx}{k}", bx + k - 0.2 * KZ, bx + k + 0.2 * KZ, yb0, yb1, 0.1, 0.6 * KZ, m["bogie"], bevel=0.03, parent=P)
                 cyl(f"wh{s}{bx}{k}", bx + k, s * 0.76 * KB, WHEEL_R, WHEEL_R, 0.13 * KB, "y", m["steel"], verts=24, parent=P)
                 cyl(f"whh{s}{bx}{k}", bx + k, s * 0.84 * KB, WHEEL_R, 0.24 * KZ, 0.04, "y", m["dark"], verts=16, parent=P)

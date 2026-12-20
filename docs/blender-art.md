@@ -15,14 +15,15 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・マスクの描き出し `render_mask` |
 | `tools/blender/run.py` | Blender の中の入口（`blender -b -P run.py -- <モデル> <出力（絶対パス）> [変種]`）。変種ごとに物と材質を消して、`<変種>_raw.png`（3 倍）と、会社の色の面があれば `<変種>_mask.png` を書く |
 | `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
-| `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする） |
+| `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、線路の車両の描くスクリプトの中身 `vehicle()`（引数・8 方向の絵・シートの書き出し。#748） |
+| `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
 | `objects/vehicle/rail/diesel_loco_2/blender/` | ディーゼル機関車 2 形のモデル（`diesel_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco_2.py`。#698） |
 | `objects/vehicle/rail/electric_loco_2/blender/` | 電気機関車 2 形のモデル（`electric_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_electric_loco_2.py`。#734） |
-| `objects/vehicle/rail/emu_2/blender/`・`objects/vehicle/rail/emu_trailer_2/blender/` | 電車 2 形の電動車（`emu_2.py`）と付随車（`emu_trailer_2.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu_2.py`・`render_emu_trailer_2.py`。#735） |
-| `objects/vehicle/rail/emu/blender/`・`objects/vehicle/rail/emu_trailer/blender/` | 電車の電動車（`emu.py`）と付随車（`emu_trailer.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu.py`・`render_emu_trailer.py`。#714）。2 つのモデルは `MOTOR` と大きさの値だけが違う |
+| `objects/vehicle/rail/emu_2/blender/`・`objects/vehicle/rail/emu_trailer_2/blender/` | 電車 2 形の電動車（`emu_2.py`）と付随車（`emu_trailer_2.py`）のモデル（形は共有の `emu_2/blender/parts_emu_2.py`）（512 のセル・8 方向）と描くスクリプト（`render_emu_2.py`・`render_emu_trailer_2.py`。#735） |
+| `objects/vehicle/rail/emu/blender/`・`objects/vehicle/rail/emu_trailer/blender/` | 電車の電動車（`emu.py`）と付随車（`emu_trailer.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu.py`・`render_emu_trailer.py`。#714）。形は共有の `emu/blender/parts_emu.py` の `build_car` で、2 つのモデルは大きさの値と `motor` の指定だけを持つ |
 | `objects/vehicle/wide/diesel_loco_2/blender/`・`objects/vehicle/wide/railcar_2/blender/`・`objects/vehicle/wide/passenger_coach/blender/` | 広軌のディーゼル機関車 2 形・気動車 2 形・客車のモデル（`diesel_loco_2.py`・`railcar_2.py`・`passenger_coach.py`。標準軌の 2 形を広軌の寸法に拡げた物。各フォルダで完結。512 のセル・8 方向）と描くスクリプト（`render_*.py`。#726） |
 | `objects/vehicle/rail/passenger_coach_2/blender/` | 客車 2 形のモデル（`passenger_coach_2.py`。512 のセル・8 方向）と描くスクリプト（`render_passenger_coach_2.py`。#699） |
 | `objects/vehicle/rail/railcar_2/blender/`・`railcar_trailer_2/blender/` | 気動車 2 形・付随車 2 形のモデル（`railcar_2.py`・`railcar_trailer_2.py`。形は共有の `parts_dmu.py`。512 のセル・8 方向）と描くスクリプト（`render_railcar_2.py`・`render_railcar_trailer_2.py`。#713） |
@@ -91,6 +92,6 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 0. **作業の前に [art-style.md](art-style.md) を読む**。似た物（建物・道路の車両・線路の車両）の観点と選んだ案・値・落とした案を下敷きにして、見た目をそろえる。ラウンドで新しく選んだ案は、作業の後に同じ表に足す（[art-style.md](art-style.md) の 6 章）。
 1. モデルを `objects/<種類>/<物>/blender/<名前>.py` に書く（部品は同じフォルダの `parts.py` か、複数の種類で使うなら `tools/blender/` に）。
-2. 描くスクリプト（`render_buildings.py` の形）を書き、`tools/redraw_check.py` の `BLENDER_SCRIPTS` に、モデルと部品を `LIBRARIES` に足す。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` の `draw=None`）。
+2. 描くスクリプト（建物は `render_buildings.py` の形。線路の車両は `render.vehicle()` を呼ぶだけの `render_<物>.py`。8 方向のうち一部だけを描くと PNG は書かず、分けて描いた後は `--assemble`）を書き、`tools/redraw_check.py` の `BLENDER_SCRIPTS` に、モデルと部品を `LIBRARIES` に足す。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` の `draw=None`）。
 3. 今の絵と重ねて足元の位置と大きさが合うことを確かめる（足元の菱形と原点）。
 4. `tools/run_tests.py` を通し、`redraw_check.py --blender` で差が無いことを確かめる。

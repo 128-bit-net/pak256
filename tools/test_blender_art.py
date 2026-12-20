@@ -203,7 +203,7 @@ class ModelContractTest(unittest.TestCase):
             self.assertNotIn("TEXMODE", text, name)
 
     def test_tool_files_parse_and_are_licensed(self):
-        for name in ("common.py", "run.py", "post.py", "render.py"):
+        for name in ("common.py", "run.py", "post.py", "render.py", "vehicle_parts.py"):
             with open(os.path.join(HERE, "blender", name), encoding="utf-8") as f:
                 text = f.read()
             ast.parse(text)
@@ -322,6 +322,44 @@ def loco_dirs(stem):
     return d, os.path.join(d, "blender")
 
 
+class VehicleScriptTest(unittest.TestCase):
+    """線路の車両の描くスクリプトの共通の道（render.vehicle）。--assemble は Blender を使わない。"""
+
+    def assemble(self, tmp, directions):
+        import contextlib
+        import io
+
+        work = os.path.join(tmp, "work", "v")
+        os.makedirs(work)
+        for i, d in enumerate(directions):
+            im = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+            im.paste((10 + i, 20, 30, 255), (0, 0, 512, 1024))
+            im.save(os.path.join(work, f"{d}_raw.png"))
+        script = os.path.join(tmp, "thing", "blender", "render_v.py")
+        with contextlib.redirect_stdout(io.StringIO()):
+            render.vehicle(script, "説明", "v", argv=["--assemble", "--work", os.path.join(tmp, "work"), "--out", os.path.join(tmp, "out")])
+        return os.path.join(tmp, "out", "v.png")
+
+    def test_assemble_puts_the_eight_cells_in_order_with_transparent_background(self):
+        import tempfile
+        import vehicles as V
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with Image.open(self.assemble(tmp, V.DIRECTIONS)) as sheet:
+                self.assertEqual((sheet.mode, sheet.size), ("RGBA", (512 * 8, 512)))
+                self.assertEqual([sheet.getpixel((i * 512, 0)) for i in range(8)], [(10 + i, 20, 30, 255) for i in range(8)])
+                self.assertEqual(sheet.getpixel((511, 0)), (0, 0, 0, 0))
+
+    def test_assemble_stops_when_a_direction_is_missing(self):
+        import tempfile
+        import vehicles as V
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):
+                self.assemble(tmp, V.DIRECTIONS[:-1])
+            self.assertFalse(os.path.exists(os.path.join(tmp, "out", "v.png")))
+
+
 class DieselLocoTest(unittest.TestCase):
     """Blender で描く線路の車両（ディーゼル機関車 #683・#698、客車 2 形 #699、気動車・付随車 #713）。モデルの決まり・draw_trains.py の表との食い違い・コミットした絵の形。"""
 
@@ -345,9 +383,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)])
                 self.assertEqual(assigned(tree, "CELL"), dt.CELL)
                 self.assertEqual(assigned(tree, "ORIGIN_Y"), V.ORIGIN[1] + dt.PAD)  # 512 のセルの原点 (256, 320)。位置合わせ -128,-128
-                script = read_tree(f"render_{stem}.py", model_dir)
-                self.assertEqual(assigned(script, "DIRECTIONS"), V.DIRECTIONS)
-                self.assertEqual(assigned(script, "CELL"), dt.CELL)
+                self.assertEqual(render.VEHICLE_CELL, dt.CELL)   # 描くスクリプトのセルは render.vehicle が持つ
 
     def test_model_size_matches_the_pillow_table(self):
         # 大きさは draw_trains.py の辞書と同じ値（外接枠の検査 test_vehicle_rail.py は辞書の値で決まりを出す）
@@ -389,20 +425,6 @@ class DieselLocoTest(unittest.TestCase):
                 hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
-    def test_to_rgba_turns_the_clear_color_transparent(self):
-        for stem in LOCOS:
-            with self.subTest(stem):
-                model_dir = loco_dirs(stem)[1]
-                sys.path.insert(0, model_dir)
-                try:
-                    render_mod = __import__(f"render_{stem}")
-                finally:
-                    sys.path.remove(model_dir)
-                cell = Image.new("RGB", (2, 1), CLEAR)
-                cell.putpixel((1, 0), (10, 20, 30))
-                out = render_mod.to_rgba(cell)
-                self.assertEqual((out.mode, out.getpixel((0, 0)), out.getpixel((1, 0))), ("RGBA", (0, 0, 0, 0), (10, 20, 30, 255)))
-
 
 WIDE = ("diesel_loco_2", "railcar_2", "passenger_coach")  # Blender で描く広軌の車両（#726 の 2 形、#733 の客車。標準軌の物を長さ比 1.25 に拡げた物）
 WIDE_DIR = os.path.join(ROOT, "objects", "vehicle", "wide")
@@ -432,10 +454,7 @@ class WideBlenderTest(unittest.TestCase):
                 self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)])
                 self.assertEqual(assigned(tree, "CELL"), 512)
                 self.assertEqual(assigned(tree, "ORIGIN_Y"), V.ORIGIN[1] + 128)  # 512 のセルの原点 (256, 320)
-                script = read_tree(f"render_{stem}.py", self.model_dir(stem))
-                self.assertEqual(assigned(script, "DIRECTIONS"), V.DIRECTIONS)
-                self.assertEqual(assigned(script, "CELL"), 512)
-                self.assertEqual(assigned(script, "KEYS"), (stem,))
+                self.assertEqual(assigned(read_tree(f"render_{stem}.py", self.model_dir(stem)), "KEYS"), (stem,))
 
     def test_model_size_matches_the_table(self):
         dw = self.draw_wide()
