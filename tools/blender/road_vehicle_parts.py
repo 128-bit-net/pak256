@@ -293,21 +293,3 @@ def mound(name, x0, x1, hw, z_base, z_low, z_high, humps, m, P, nx=36, ny=14, lu
             a = i * (ny + 1) + j
             faces.append((a, a + 1, a + ny + 2, a + ny + 1))
     return mesh(name, verts, faces, m, P)
-
-
-def extrude_roof_split(name, prof, x0, x1, m, parent):
-    """vehicle_parts.extrude_roof と同じ形の屋根で、両端の面と下の面の頂点を上の面と分けたもの（道路の車両用）。
-    extrude_roof は上の面と両端の面が端の頂点を共有するため、なめらかな上の面の端の頂点の法線に端の面の向き（前後）が
-    混ざり、それが全長に補間されて、長い屋根が長さの向きに明るい・暗いの陰を持つ（路線バスの真横で左端 231・右端 172）。
-    ここでは上の面だけで頂点を持ち、端と下の面は別の頂点にする（幅の向きの丸みの陰だけが残る）。"""
-    from common import G
-    from vehicle_parts import mesh
-    n = len(prof)
-    top = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]
-    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]       # 上の面（0..2n-1 の頂点）
-    o = 2 * n
-    caps = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]           # 端と下の面の頂点（2n..4n-1）
-    faces.append((o + n - 1, o, o + n, o + 2 * n - 1))                  # 下の面
-    faces.append(tuple(range(o, o + n)))                                # 後ろの端の面
-    faces.append(tuple(range(o + 2 * n - 1, o + n - 1, -1)))            # 前の端の面
-    return mesh(name, top + caps, faces, m, parent, smooth=range(n - 1))

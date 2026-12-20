@@ -87,14 +87,18 @@ def roof_profile(hw, eave, rise, n, segs=24):
 
 
 def extrude_roof(name, prof, x0, x1, m, parent):
-    """x0..x1（x0 < x1）に断面 prof（roof_profile）を押し出した屋根。上の面はなめらかに（丸みの陰を出す）、両端の面と下の面は平ら"""
+    """x0..x1（x0 < x1）に断面 prof（roof_profile）を押し出した屋根。上の面はなめらかに（丸みの陰を出す）、両端の面と下の面は平ら。
+    端と下の面は上の面と別の頂点にする。頂点を共有すると、なめらかな上の面の端の頂点の法線に端の面の向き（前後）が混ざり、
+    それが全長に補間されて、長い屋根が長さの向きに明るい・暗いの陰を持つ（#763 の路線バス、#774 の客車・電車）"""
     n = len(prof)
-    verts = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]
-    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]   # 上の面
-    faces.append((n - 1, 0, n, 2 * n - 1))                          # 下の面（肩と肩を結ぶ）
-    faces.append(tuple(range(n)))                                   # 後ろの端の面
-    faces.append(tuple(range(2 * n - 1, n - 1, -1)))                # 前の端の面
-    return mesh(name, verts, faces, m, parent, smooth=range(n - 1))
+    top = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]
+    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]       # 上の面（0..2n-1 の頂点）
+    o = 2 * n
+    caps = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]           # 端と下の面の頂点（2n..4n-1）
+    faces.append((o + n - 1, o, o + n, o + 2 * n - 1))                  # 下の面（肩と肩を結ぶ）
+    faces.append(tuple(range(o, o + n)))                                # 後ろの端の面
+    faces.append(tuple(range(o + 2 * n - 1, o + n - 1, -1)))            # 前の端の面
+    return mesh(name, top + caps, faces, m, parent, smooth=range(n - 1))
 
 
 def bar(name, p0, p1, y0, y1, m, parent, t=PANTO_BAR):

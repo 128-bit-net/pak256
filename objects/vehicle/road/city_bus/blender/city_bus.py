@@ -11,8 +11,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import vehicles as V
 from common import box, mat, player_mat
-from road_vehicle_parts import arch_wheel, base_materials, extrude_roof_split, lin, paint, place, skirt
-from vehicle_parts import roof_profile, side_y
+from road_vehicle_parts import arch_wheel, base_materials, lin, paint, place, skirt
+from vehicle_parts import extrude_roof, roof_profile, side_y
 
 CELL = 256
 ORIGIN_Y = 192
@@ -43,7 +43,7 @@ def materials():
     # 前照灯は光らせず、淡い黄色の塗りで今の絵の 2px の灯りに見えるようにする（灰色の小さい面では見えなかった）
     m["lamp"] = mat("city_lampface", (0.92, 0.80, 0.42), rough=0.7, spec=0.2)
     m["cream"] = paint("city_cream", CREAM, gain=1.05, grime=0.0)
-    m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))   # 屋根の長さの向きの陰と光の筋は extrude_roof の端の頂点の共有が原因だった（extrude_roof_split で直した）
+    m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))
     m["amber"] = mat("city_dest", (0.62, 0.42, 0.10), rough=0.4)
     m["chrome"] = mat("city_chrome", (0.55, 0.56, 0.58), rough=0.25, metal=0.9)
     for face, step in BAND_STEP.items():
@@ -56,8 +56,7 @@ def body(P, m):
     # 角の丸みは小さく（0.04m）。大きいと、角で帯の角が丸みの外に 1px 出て、細い線に見えた
     box("lower", -L, 0, -HW, HW, 0.45, BAND_Z[0] + 0.02, m["red"], bevel=0.04, parent=P)
     box("upper", -L, 0, -HW, HW, BAND_Z[1] - 0.02, EAVE, m["cream"], bevel=0.04, parent=P)
-    # 端の頂点を分けた押し出し（extrude_roof だと長さの向きに明るさの差が出た）
-    extrude_roof_split("roof", roof_profile(HW - 0.02, EAVE - 0.06, H - EAVE + 0.06, 3.2), -L + 0.06, -0.06, m["roof"], P)
+    extrude_roof("roof", roof_profile(HW - 0.02, EAVE - 0.06, H - EAVE + 0.06, 3.2), -L + 0.06, -0.06, m["roof"], P)
     skirt(P, m, 0.0, -L, HW, 0.02, 0.5, WHEELS, arch=0.72)
 
 
