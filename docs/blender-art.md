@@ -1,6 +1,6 @@
 # Blender で描く絵
 
-Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。今 Blender で描いている物は、街の建物の戸建て（`pak256_house_small`）とオフィス（`pak256_office`）、やや大きな戸建て・長屋・町工場・倉庫（`pak256_house_wide`・`pak256_row_house`・`pak256_workshop`・`pak256_warehouse`。[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）と、工場・集合住宅・商店・量販店（`pak256_factory`・`pak256_apartment`・`pak256_shop`・`pak256_store`。2 回目）、役場（`pak256_townhall`。3 回目）、バス（`pak256_bus`。[#682](https://github.com/128-bit-net/pak256/issues/682)）、ディーゼル機関車（`pak256_diesel_loco`。[#683](https://github.com/128-bit-net/pak256/issues/683)。会社の色の面は無い）、ディーゼル機関車 2 形（`pak256_diesel_loco_2`。[#698](https://github.com/128-bit-net/pak256/issues/698)）、気動車・付随車の 2 形（`pak256_railcar_2`・`pak256_railcar_trailer_2`。[#713](https://github.com/128-bit-net/pak256/issues/713)）、蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。今 Blender で描いている物は、街の建物の戸建て（`pak256_house_small`）とオフィス（`pak256_office`）、やや大きな戸建て・長屋・町工場・倉庫（`pak256_house_wide`・`pak256_row_house`・`pak256_workshop`・`pak256_warehouse`。[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）と、工場・集合住宅・商店・量販店（`pak256_factory`・`pak256_apartment`・`pak256_shop`・`pak256_store`。2 回目）、役場（`pak256_townhall`。3 回目）、バス（`pak256_bus`。[#682](https://github.com/128-bit-net/pak256/issues/682)）、ディーゼル機関車（`pak256_diesel_loco`。[#683](https://github.com/128-bit-net/pak256/issues/683)。会社の色の面は無い）、ディーゼル機関車 2 形（`pak256_diesel_loco_2`。[#698](https://github.com/128-bit-net/pak256/issues/698)）、気動車・付随車の 2 形（`pak256_railcar_2`・`pak256_railcar_trailer_2`。[#713](https://github.com/128-bit-net/pak256/issues/713)）、蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）、道路の路線バス・郵便・トラックの 6 台（[下](#車両郵便トラック路線バス)。#763）。一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
 
 ## 何を目指しているか
 
@@ -15,10 +15,11 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・マスクの描き出し `render_mask` |
 | `tools/blender/run.py` | Blender の中の入口（`blender -b -P run.py -- <モデル> <出力（絶対パス）> [変種]`）。変種ごとに物と材質を消して、`<変種>_raw.png`（3 倍）と、会社の色の面があれば `<変種>_mask.png` を書く |
 | `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
-| `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、線路の車両の描くスクリプトの中身 `vehicle()`（引数・8 方向の絵・シートの書き出し。#748） |
+| `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、車両の描くスクリプトの中身（引数・8 方向の絵・シートの書き出し。線路は `vehicle()`＝#748、道路は `road_vehicle()`＝#763） |
 | `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
+| `objects/vehicle/road/city_bus/blender/` ほか 5 つ | 路線バス・郵便・石炭・長物用・混載用のトラックのモデルと描くスクリプト（[下](#車両郵便トラック路線バス)。#763） |
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
 | `objects/vehicle/rail/steam_loco/blender/`・`objects/vehicle/rail/electric_loco/blender/` | 蒸気機関車（`steam_loco.py`）・電気機関車（`electric_loco.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`。#760） |
 | `objects/vehicle/wide/diesel_loco/blender/`・`objects/vehicle/narrow/diesel_loco/blender/` | 広軌・狭軌のディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#760） |
@@ -72,6 +73,16 @@ def build(variant): ...   # その変種の物を作る
 - 会社の色: 窓の下の帯だけ。帯を前・左・右・後ろの 4 枚の面に分け、材質ごとに `player_mat` の段を付ける（前 = 段 5、左右の側面 = 段 4、後ろ = 段 3。今の PIL の絵の `visible_faces` の明るさ 1.0・0.85・0.7 と同じ）。帯の下に残る色（縁で混ざる色）は緑。ゲームでの帯は会社の色（既定は青）で出る。
 - 扉は右側（進行方向の右。右側通行の道路で、停留所の側。判断 506）。前の戸が前輪のアーチにかぶらない配置にした。
 - 灯り（前照灯・尾灯・行先表示）は発光させない（判断 508。今の絵も光らない）。屋根は白（判断 508）。
+
+## 車両（郵便・トラック・路線バス）
+
+`pak256_city_bus`・`pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck`（#763）。
+
+- モデルは `objects/vehicle/road/<種類>/blender/<名前>.py`、描くスクリプトは `render_<名前>.py`（`tools/blender/render.py` の `road_vehicle`）。共通の部品は `tools/blender/road_vehicle_parts.py`（道路の車両だけが読む）。部品と `city_bus.py` は線路の車両の `vehicle_parts.py`（`hull`・`side_y`・`mesh`・`roof_profile`）も読むので、そちらを直すと道路の絵も変わりうる。
+- 8 方向を 2048×256 のシートに並べる。積み荷の絵がある車両は、0 行 = 空、1 行目から積んだ絵（石炭・混載は 2 行、長物用は 3 行）。表（`.yaml`）は `draw_vehicles.py` が書く。
+- 1 台の描き方: `python -X utf8 objects/vehicle/road/<種類>/blender/render_<名前>.py`（`--out` で出力先、変種を指定すると途中の絵だけを描く）。
+- 検査は `tools/test_vehicle_road.py`（外接枠 ±2px は `draw_vehicles.py` の `parts`・`boxes` の形と比べる）と `tools/test_blender_art.py`。
+- 屋根の丸みは `road_vehicle_parts.extrude_roof_split` を使う。`vehicle_parts.extrude_roof` は、なめらかにする上の面と両端の平らな面が端の頂点を共有し、長さ方向に明るさの差が出る（路線バスの屋根で、両端の明るさが (233,236,240)・(162,165,170) になった。分けると中ほどは 217〜219 にそろった）。
 
 ## 冬の絵
 

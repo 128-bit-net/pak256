@@ -106,6 +106,55 @@ def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, 
     return out
 
 
+def road_vehicle(script, doc, key, rows=None, argv=None):
+    """道路の車両の描くスクリプト（objects/vehicle/road/<物>/blender/render_<物>.py）の中身（#763）。
+
+    script と同じフォルダの <key>.py を描かせ、256 のセルを dat の emptyimage の順（V.DIRECTIONS）に横に並べた RGBA のシート
+    （2048 x 256 x 行の数。透明は α 0、不透明は α 255）を <key>.png に書く。表（.yaml）は書かない（draw_vehicles.py が書く）。
+    rows はシートの行の名前（0 行 = 空、続いて積んだ絵。モデルの変種は "<行>_<向き>"）。None は 1 行だけで、変種は向きの名前。
+    引数: 変種を絞ると途中の絵（<変種>_cell.png）だけを描き、シートは書かない。分けて描いた後は --assemble。
+    """
+    here = os.path.dirname(os.path.abspath(script))
+    variants = [f"{r}_{d}" for r in rows for d in V.DIRECTIONS] if rows else list(V.DIRECTIONS)
+    ap = argparse.ArgumentParser(description=doc.splitlines()[0])
+    ap.add_argument("variants", nargs="*", help=f"描く変種（{' '.join(variants)}。省くと全部で、PNG を書く）")
+    ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
+    ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "road"), help="途中の絵とログの置き場（git 無視）")
+    ap.add_argument("--out", default=os.path.dirname(here), help="シートの置き場（既定は物のフォルダ）")
+    ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（全部の変種）からシートだけ組む")
+    a = ap.parse_args(argv)
+    unknown = [v for v in a.variants if v not in variants]
+    if unknown:
+        ap.error(f"知らない変種: {' '.join(unknown)}")
+    if a.assemble and a.variants:
+        ap.error("--assemble は変種と一緒に使わない")
+    picked = [v for v in variants if v in a.variants] or variants
+    work = os.path.join(os.path.abspath(a.work), key)  # 変種の名前は車両どうしで同じなので、--work を共有しても混ざらないように分ける
+    if a.assemble:
+        missing = [v for v in variants if not os.path.isfile(os.path.join(work, f"{v}_raw.png"))]
+        if missing:
+            sys.exit(f"[{key}] 途中の絵が無い変種がある: {' '.join(missing)}（{work}）")
+        got = {v: post.cell(os.path.join(work, f"{v}_raw.png"), 256, os.path.join(work, f"{v}_mask.png"), rgba=True) for v in variants}
+    else:
+        got = cells(os.path.join(here, f"{key}.py"), work, picked, a.blender, cell=256, rgba=True)
+        if picked != variants:
+            for v in picked:
+                got[v].save(os.path.join(work, f"{v}_cell.png"))
+            print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
+            return
+    from PIL import Image
+
+    n = len(rows) if rows else 1
+    sheet = Image.new("RGBA", (256 * len(V.DIRECTIONS), 256 * n), (0, 0, 0, 0))
+    for r in range(n):
+        line = post.sheet([got[variants[r * len(V.DIRECTIONS) + i]] for i in range(len(V.DIRECTIONS))])
+        sheet.paste(line, (0, 256 * r))
+    os.makedirs(a.out, exist_ok=True)
+    path = os.path.join(os.path.abspath(a.out), f"{key}.png")
+    sheet.save(path)
+    print(f"[{key}] {path} を書いた", flush=True)
+
+
 def vehicle(script, doc, key, work_name=None, argv=None):
     """線路の車両の描くスクリプト（objects/vehicle/*/<物>/blender/render_<物>.py）の中身（#748）。
 

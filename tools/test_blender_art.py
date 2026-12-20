@@ -281,7 +281,7 @@ class BusTest(unittest.TestCase):
         self.assertNotIn("os.environ", text)
         self.assertIn("MIT License", text.split('"""')[1])
 
-    def test_draw_vehicles_writes_only_the_table_for_the_bus(self):
+    def test_every_road_vehicle_is_drawn_by_blender(self):
         sys.path.insert(0, os.path.join(ROOT, "objects", "vehicle", "road"))
         try:
             import draw_vehicles
@@ -290,7 +290,11 @@ class BusTest(unittest.TestCase):
         by_name = {v["name"]: v for v in draw_vehicles.VEHICLES}
         self.assertTrue(by_name["pak256_bus"].get("blender"))
         self.assertTrue(by_name["pak256_bus"].get("player_band"))
-        self.assertFalse(by_name["pak256_city_bus"].get("blender"))  # 世代 2 のバスは Pillow のまま
+        # 道路の車両は、どれも絵を Blender で描く（#763）。描くスクリプトのある物と、"blender" の印がそろう
+        for spec in draw_vehicles.VEHICLES:
+            script = os.path.join(ROOT, "objects", "vehicle", "road", spec["dir"], "blender", f"render_{spec['stem']}.py")
+            self.assertEqual(bool(spec.get("blender")), os.path.isfile(script), spec["name"])
+            self.assertTrue(spec.get("blender"), spec["name"])
 
     def test_committed_sheet_has_eight_cells_with_a_player_band(self):
         im = Image.open(os.path.join(BUS_DIR, "bus.png"))
@@ -360,6 +364,56 @@ class VehicleScriptTest(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(tmp, "out", "v.png")))
 
 
+def read_road_model(spec):
+    path = os.path.join(ROOT, "objects", "vehicle", "road", spec["dir"], "blender", f"{spec['stem']}.py")
+    with open(path, encoding="utf-8") as f:
+        return ast.parse(f.read())
+
+
+class RoadVehicleDrawTest(unittest.TestCase):
+    """render.road_vehicle の引数と書き出し（#763）。Blender の代わりに render.cells を差し替える。"""
+
+    ROWS = ("empty", "Holz")
+
+    def run_road(self, tmp, argv):
+        import contextlib
+        import io
+        from unittest import mock
+
+        import vehicles as V
+
+        def color(v):
+            row, d = v.rsplit("_", 1)
+            return (10 + self.ROWS.index(row), 20 + V.DIRECTIONS.index(d), 30, 255)
+
+        def fake_cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, timeout=None):
+            os.makedirs(workdir, exist_ok=True)
+            return {v: Image.new("RGBA", (cell, cell), color(v)) for v in variants}
+
+        script = os.path.join(tmp, "thing", "blender", "render_v.py")
+        with mock.patch.object(render, "cells", fake_cells), contextlib.redirect_stdout(io.StringIO()):
+            render.road_vehicle(script, "説明", "v", self.ROWS, argv=argv)
+
+    def test_sheet_has_one_line_per_row_in_direction_order(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_road(tmp, ["--work", os.path.join(tmp, "work")])
+            with Image.open(os.path.join(tmp, "thing", "v.png")) as sheet:
+                self.assertEqual(sheet.size, (256 * 8, 256 * 2))
+                for r in range(2):
+                    self.assertEqual([sheet.getpixel((i * 256, r * 256)) for i in range(8)],
+                                     [(10 + r, 20 + i, 30, 255) for i in range(8)])
+
+    def test_some_variants_write_no_sheet(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_road(tmp, ["Holz_sw", "--work", os.path.join(tmp, "work")])
+            self.assertFalse(os.path.exists(os.path.join(tmp, "thing", "v.png")))
+            self.assertEqual(os.listdir(os.path.join(tmp, "work", "v")), ["Holz_sw_cell.png"])
+
+
 class VehicleDrawTest(unittest.TestCase):
     """render.vehicle の引数と書き出し。Blender の代わりに render.cells を差し替える。"""
 
@@ -412,6 +466,49 @@ class VehicleDrawTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(SystemExit):
                 self.run_vehicle(tmp, ["--assemble", "sw"])
+
+    def test_road_scripts_write_one_row_per_sheet_row(self):
+        """道路の車両の描くスクリプト（render.road_vehicle。#763）: 行の名前と順が表（draw_vehicles.py）の積み荷の順と同じで、モデルとも同じ。"""
+        import importlib.util
+        from unittest import mock
+
+        sys.path.insert(0, os.path.join(ROOT, "objects", "vehicle", "road"))
+        try:
+            import draw_vehicles
+        finally:
+            sys.path.remove(os.path.join(ROOT, "objects", "vehicle", "road"))
+        for i, spec in enumerate(v for v in draw_vehicles.VEHICLES if v["name"] != "pak256_bus"):
+            path = os.path.join(ROOT, "objects", "vehicle", "road", spec["dir"], "blender", f"render_{spec['stem']}.py")
+            loaded = importlib.util.spec_from_file_location(f"road_script_{i}", path)
+            mod = importlib.util.module_from_spec(loaded)
+            loaded.loader.exec_module(mod)
+            with mock.patch.object(render, "road_vehicle") as road:
+                mod.main([])
+            (script, _, key, *rows), kwargs = road.call_args
+            self.assertEqual((script, key, kwargs), (path, spec["stem"], {"argv": []}), path)
+            names = rows[0] if rows and rows[0] else None
+            want = None
+            if draw_vehicles.sheet_rows(spec) > 1:  # 0 行 = 空、続いて積んだ絵（freightimagetype の順）
+                want = ("empty",) + tuple(spec.get("freight_types") or (spec["freight"],))
+            self.assertEqual(names, want, spec["name"])
+            model = read_road_model(spec)
+            self.assertEqual(assigned(model, "ROWS"), want, spec["name"])
+
+    def test_road_models_follow_the_model_rules(self):
+        """道路の車両のモデルと部品（#763）: build がある・環境変数を読まない・MIT の表記がある。"""
+        import glob
+
+        paths = glob.glob(os.path.join(ROOT, "objects", "vehicle", "road", "*", "blender", "*.py"))
+        paths.append(os.path.join(ROOT, "tools", "blender", "road_vehicle_parts.py"))
+        self.assertGreaterEqual(len(paths), 6 * 2 + 1)
+        for path in paths:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertNotIn("os.environ", text, path)
+            self.assertIn("MIT", ast.get_docstring(ast.parse(text)), path)
+            name = os.path.basename(path)
+            if not name.startswith(("render_", "road_vehicle_parts")):
+                self.assertIn("build", [n.name for n in ast.parse(text).body if isinstance(n, ast.FunctionDef)], path)
 
     def test_every_script_calls_vehicle_with_its_own_work_folder(self):
         import glob

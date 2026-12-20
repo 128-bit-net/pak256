@@ -1,0 +1,137 @@
+"""路線バス（pak256_city_bus。バスの世代 2）の Blender モデル（#763）。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（tools/vehicles.py の DIRECTIONS）。
+形の作りはバス（objects/vehicle/road/bus/blender/bus.py）を下敷きにした（置き方・帯の 4 面と段・灯り・車輪のアーチ）。
+- 1958 年ごろの路線バス: 平らな前面・大きな窓・丸い屋根の縁。下は赤、窓から上はクリームの 2 色、屋根は淡い灰色。
+- 窓の下の帯（1.2〜1.5m）は会社の色の面（common.player_mat）。前 = 段 5、左右 = 段 4、後ろ = 段 3（今の PIL の絵と同じ）。
+  帯の下に塗る色は今の PIL の帯と同じ灰色。会社の色の面はこの帯だけ。
+- 扉は右側（進む向きの右）の前の端（前輪の前。帯を切って下まで）。左の側面の前は運転席の窓。窓は両側とも 6 枚。
+- 灯り（前照灯・尾灯・行先表示）は光らせない。
+- 大きさは今の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
+"""
+import vehicles as V
+from common import box, mat, player_mat
+from road_vehicle_parts import arch_wheel, base_materials, extrude_roof_split, lin, paint, place, skirt
+from vehicle_parts import roof_profile, side_y
+
+CELL = 256
+ORIGIN_Y = 192
+VARIANTS = V.DIRECTIONS
+
+SCALE = (9 * V.M_PER_UNIT / 12.0, 1.22, 1.30)
+L, W = 12.0, 2.5
+HW = W / 2
+H = 3.3
+EAVE = 3.0                          # 屋根の丸みの始まり（今の絵の面取りの肩 3.3 - 0.32 にほぼ同じ）
+BAND_Z = (1.2, 1.5)
+WIN_Z = (1.58, 2.62)
+PILLAR = (-0.1, 0.1)    # 幅の倍率が 1.22 と小さいので、1px になるよう 0.2m にする
+FRONT_WIN_Z = (1.55, 2.7)
+BAND_STEP = {"front": 5, "left": 4, "right": 4, "back": 3}
+WHEELS = (-2.6, -8.7)
+DOOR = (-1.05, -0.12)               # 右の側面の前の扉（前の端からの x）
+RED = (176, 50, 44)
+CREAM = (234, 226, 204)
+ROOF = (204, 206, 208)
+BAND = (128, 128, 132)
+
+
+# 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
+def materials():
+    m = base_materials("city")
+    m["red"] = paint("city_red", RED, height=1.2, sat=0.9)
+    # 前照灯は光らせず、淡い黄色の塗りで今の絵の 2px の灯りに見えるようにする（灰色の小さい面では見えなかった）
+    m["lamp"] = mat("city_lampface", (0.92, 0.80, 0.42), rough=0.7, spec=0.2)
+    m["cream"] = paint("city_cream", CREAM, gain=1.05, grime=0.0)
+    m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))   # 屋根の長さの向きの陰と光の筋は extrude_roof の端の頂点の共有が原因だった（extrude_roof_split で直した）
+    m["amber"] = mat("city_dest", (0.62, 0.42, 0.10), rough=0.4)
+    m["chrome"] = mat("city_chrome", (0.55, 0.56, 0.58), rough=0.25, metal=0.9)
+    for face, step in BAND_STEP.items():
+        m["band_" + face] = player_mat(mat("city_band_" + face, lin(BAND, 1.1), rough=0.4, spec=0.5), step)
+    return m
+
+
+def body(P, m):
+    # 下の赤（スカートの上から帯まで）・上のクリーム（帯から屋根の肩まで）・丸い屋根（淡い灰色。屋根の板を別に載せると、縁が明るい線になった）
+    # 角の丸みは小さく（0.04m）。大きいと、角で帯の角が丸みの外に 1px 出て、細い線に見えた
+    box("lower", -L, 0, -HW, HW, 0.45, BAND_Z[0] + 0.02, m["red"], bevel=0.04, parent=P)
+    box("upper", -L, 0, -HW, HW, BAND_Z[1] - 0.02, EAVE, m["cream"], bevel=0.04, parent=P)
+    # 端の頂点を分けた押し出し（extrude_roof だと長さの向きに明るさの差が出た）
+    extrude_roof_split("roof", roof_profile(HW - 0.02, EAVE - 0.06, H - EAVE + 0.06, 3.2), -L + 0.06, -0.06, m["roof"], P)
+    skirt(P, m, 0.0, -L, HW, 0.02, 0.5, WHEELS, arch=0.72)
+
+
+def band(P, m):
+    """窓の下の帯（会社の色）を前・左・右・後ろの 4 枚で巻く（bus.py と同じ）。上下の赤・クリームより 0.02m 外。
+    側面の帯は車体の前後の端で止め、前後の帯は車体の幅で止める（前後・左右へはみ出すと、拡大で端に 1px の線が出た）。"""
+    z0, z1 = BAND_Z
+    for s, face in ((1, "right"), (-1, "left")):
+        y0, y1 = side_y(s, HW, -0.02, 0.02)
+        box(f"band_{face}", -L + 0.005, -0.005, y0, y1, z0, z1, m["band_" + face], parent=P)
+    # 前の帯は前照灯の囲いの上まで下へ広げる（前から見える向き se で、帯の面積を車体の 3% より大きくする。bus.py と同じ考え）
+    box("band_front", -0.02, 0.02, -HW + 0.005, HW - 0.005, 1.03, z1, m["band_front"], parent=P)
+    box("band_back", -L - 0.02, -L + 0.02, -HW + 0.005, HW - 0.005, z0, z1, m["band_back"], parent=P)
+
+
+def sides(P, m):
+    e = HW + 0.005
+    n, f0, f1, gap = 6, 1.2, L - 0.3, 0.17
+    step = (f1 - f0 + gap) / n
+    wins = [(-(f0 + k * step + step - gap), -(f0 + k * step)) for k in range(n)]
+    for s in (-1, 1):
+        for k, (x0, x1) in enumerate(wins):
+            yf0, yf1 = side_y(s, e, -0.03, 0.0)
+            box(f"wf{s}{k}", x0 - 0.05, x1 + 0.05, yf0, yf1, WIN_Z[0] - 0.05, WIN_Z[1] + 0.04, m["dark"], bevel=0.03, parent=P)
+            yg0, yg1 = side_y(s, e, -0.03, 0.02)
+            box(f"wg{s}{k}", x0, x1, yg0, yg1, WIN_Z[0], WIN_Z[1], m["glass"], parent=P)
+    # 左: 運転席の窓。右: 扉（帯を切って下まで。2 枚の戸のガラス）
+    yf0, yf1 = side_y(-1, e, -0.03, 0.02)
+    box("drvwin", -1.0, -0.18, yf0, yf1, WIN_Z[0], WIN_Z[1], m["glass"], parent=P)
+    x0, x1 = DOOR
+    y0, y1 = side_y(1, e, -0.03, 0.035)
+    box("door", x0, x1, y0, y1, 0.5, 2.7, m["dark"], bevel=0.03, parent=P)
+    xm = (x0 + x1) / 2
+    y0, y1 = side_y(1, e, -0.02, 0.04)
+    box("dg0", x0 + 0.07, xm - 0.03, y0, y1, 0.7, 2.6, m["glass"], parent=P)
+    box("dg1", xm + 0.03, x1 - 0.07, y0, y1, 0.7, 2.6, m["glass"], parent=P)
+
+
+def front(P, m):
+    box("ws", -0.03, 0.012, -HW + 0.12, HW - 0.12, FRONT_WIN_Z[0] - 0.06, FRONT_WIN_Z[1] + 0.06, m["dark"], bevel=0.03, parent=P)
+    for s in (-1, 1):
+        y0, y1 = (0.05, HW - 0.17) if s > 0 else (-HW + 0.17, -0.05)
+        box(f"wsg{s}", -0.02, 0.02, y0, y1, *FRONT_WIN_Z, m["glass"], parent=P)
+    # 2 枚の窓の間の柱（車体の色）。今の絵の 1px の柱に合わせ、画素の列にそろうように中心から少しずらす
+    box("wspost", -0.03, 0.03, PILLAR[0], PILLAR[1], FRONT_WIN_Z[0] - 0.06, FRONT_WIN_Z[1] + 0.06, m["cream"], parent=P)
+    # 行先表示（光らない淡い橙の面と暗い枠）
+    box("dest", -0.03, 0.015, -0.9, 0.9, 2.78, 3.0, m["dark"], parent=P)
+    box("destl", -0.01, 0.02, -0.8, 0.8, 2.81, 2.97, m["amber"], parent=P)
+    # 前の部品は前の端から 0.02m までしか出さない（w・e 向きで端に 1px の突起が出た）
+    # 前照灯: 暗い囲いの中の淡い面（帯の下の赤の面に。今の絵の 0.72〜0.95m）
+    for s in (-1, 1):
+        box(f"hlh{s}", -0.03, 0.015, s * 0.95 - 0.26, s * 0.95 + 0.26, 0.64, 1.02, m["dark"], bevel=0.03, parent=P)
+        box(f"hl{s}", -0.01, 0.02, s * 0.95 - 0.21, s * 0.95 + 0.21, 0.69, 0.97, m["lamp"], bevel=0.03, parent=P)
+    box("grill", -0.02, 0.02, -0.5, 0.5, 0.7, 0.98, m["mesh"], parent=P)
+    box("bumper", -0.1, 0.02, -HW + 0.08, HW - 0.08, 0.22, 0.45, m["chrome"], bevel=0.04, parent=P)   # 前の端から出さない（側面の向きで端の突起に見えた）
+
+
+def back(P, m):
+    box("rw", -L - 0.015, -L + 0.03, -0.75, 0.75, 1.85, 2.6, m["dark"], bevel=0.03, parent=P)
+    box("rwg", -L - 0.02, -L + 0.02, -0.68, 0.68, 1.9, 2.55, m["glass"], parent=P)
+    for s in (-1, 1):
+        box(f"tl{s}", -L - 0.02, -L + 0.0, s * 0.95 - 0.13, s * 0.95 + 0.13, 0.75, 1.1, m["tail"], parent=P)
+    box("rbump", -L - 0.02, -L + 0.1, -HW + 0.1, HW - 0.1, 0.25, 0.48, m["chrome"], bevel=0.04, parent=P)
+
+
+def build(variant):
+    P = place("city_bus", variant, SCALE)
+    m = materials()
+    body(P, m)
+    band(P, m)
+    sides(P, m)
+    front(P, m)
+    back(P, m)
+    for k, x in enumerate(WHEELS):
+        for s in (-1, 1):
+            arch_wheel(P, m, f"{k}{s}", x, s, HW, r=0.5, arch=0.72, z_arch=(0.4, 1.18))
+    return P

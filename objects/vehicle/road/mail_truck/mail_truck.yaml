@@ -1,4 +1,4 @@
-# mail_truck（絵は仮）。この表と PNG は draw_vehicles.py が書き出す。直すときはスクリプトを直して流し直す。
+# mail_truck。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（mail_truck/blender/render_mail_truck.py。docs/blender-art.md）。
 # 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 6（docs/standards.md の 4 章）。
 obj: vehicle
 name: pak256_mail_truck
