@@ -67,7 +67,7 @@ class TrialArgsTest(unittest.TestCase):
         for folder, name in scripts:
             mod = load_module("trial_" + folder.replace("/", "_"), "vehicle", *folder.split("/"), name)
             if folder == "air":
-                names = [mod.SPEC["name"], mod.LARGE["name"]]
+                names = [mod.JET["name"], mod.LARGE["name"]]  # SPEC は Blender で描くので、絵は書かない（#766）
             elif folder == "road/sample_bus":
                 names = [mod.NAME]
             else:

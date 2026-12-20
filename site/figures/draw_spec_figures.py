@@ -449,7 +449,7 @@ def ship_directions():
 
 def air_directions():
     sheet_directions(("objects", "vehicle", "air", "airliner", "airliner.png"), "air-directions.png", 440, 320, (220, 180),
-                     "pak256 の仮の旅客機（18.9m、length 11）。緑の菱形が 1 タイル")
+                     "pak256 の旅客機（Ju 52 級。18.9m、length 11）。緑の菱形が 1 タイル")
 
 
 def port_layouts():
