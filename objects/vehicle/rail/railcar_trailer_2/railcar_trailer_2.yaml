@@ -12,6 +12,7 @@ power: 0
 speed: 100
 gear: 100
 intro_year: 1953
+retire_year: 1985
 cost: 3760000
 runningcost: 51
 weight: 25
