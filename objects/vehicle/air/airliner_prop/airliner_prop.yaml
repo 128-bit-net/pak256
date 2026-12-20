@@ -1,4 +1,4 @@
-# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner_prop.py が書き出す（#766）。直すときはスクリプトを直して流し直す。
 # プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値。runningcost だけ 700 → 560（#731。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner_prop

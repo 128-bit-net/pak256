@@ -1,5 +1,6 @@
-"""旅客機の絵と表を書き出す（docs/airport.md・#155）。MIT License。
-絵は仮（多角形を組んだ 3 発の単葉機と、4 発のジェット機と、双発の広胴機）で、見た目は後から描き直す。他の pak の絵は使わない。
+"""旅客機の表と、仮の絵を書き出す（docs/airport.md・#155）。MIT License。
+ジェット機と広胴機の絵は仮（多角形を組んだ形）で、見た目は後から描き直す。プロペラの 4 機（BLENDER_DRAWN）の絵は
+Blender で描き（<dir>/blender/。docs/blender-art.md・#766）、ここでは表だけを書く。他の pak の絵は使わない。
 
 - 大きさは実物比例（docs/standards.md の 4 章「船・飛行機」。車両の「手本の 2 倍」は当てはめない）。手本の実物は Junkers Ju 52
   （長さ 18.9m・翼の幅 29.25m・高さ 4.5m）。胴は実物の長さ ÷ 1.65（`vehicles.length_units`）× 1.65m に描く。
@@ -18,11 +19,8 @@
     python -X utf8 objects/vehicle/air/draw_aircraft.py --marker --out build/air_marker
 中型ジェット機（JET。#678）だけを試しに書き出す:
     python -X utf8 objects/vehicle/air/draw_aircraft.py --only pak256_airliner_jet --out build/air_jet
-プロペラの旅客機の世代 2（PROP。#697）だけを試しに書き出す:
-    python -X utf8 objects/vehicle/air/draw_aircraft.py --only pak256_airliner_prop --out build/air_prop
 """
 import argparse
-import math
 import os
 import sys
 
@@ -41,7 +39,6 @@ SKIN = (196, 202, 210)
 WING = (178, 186, 196)
 TAIL = (60, 96, 140)
 ENGINE = (88, 90, 98)
-BLADE = (52, 52, 56)  # プロペラ（仕様の dict の PROP と名前を分ける）
 GLASS = (58, 72, 88)
 WHEEL = (38, 38, 42)
 
@@ -141,70 +138,6 @@ class Plane:
 
     def finish(self):
         return vehicle_art.finish(self.img, self.cell)
-
-
-def draw_cell(direction, marker=False):
-    """1 方向のセル（512x512、RGBA）。"""
-    length = length_of() * V.M_PER_UNIT  # 胴の長さ（m）
-    p = Plane(direction, ref=length / 2)  # 胴の真ん中が基準点（#560。大型機と同じ）
-    half = SPEC["real_span_m"] / 2
-    wing_z = 1.1
-    # プロペラはエンジンの前にある。前が奥を向く向き（w・n・nw）ではエンジンや胴に隠れるので、先に描く
-    prop_behind = p.hx + p.hy < -1e-9
-
-    def prop(a, s, z0, z1):
-        p.poly([(a, s - 1.45, z0), (a, s + 1.45, z0), (a, s + 1.45, z1), (a, s - 1.45, z1)], BLADE)
-
-    def wing_prop(sign):
-        prop(length * 0.19, sign * half * 0.30, wing_z + 0.1, wing_z + 0.4)
-
-    if prop_behind:
-        prop(-0.05, 0.0, 1.6, 1.9)  # 機首
-
-    # 車輪（主脚 2 つと尾輪）
-    for a, s in ((length * 0.30, 2.6), (length * 0.30, -2.6), (length * 0.92, 0.0)):
-        p.tube(a - 0.6, a + 0.6, 0.35, 0.35, 0.0, 0.9, WHEEL, at=s)
-
-    # 主翼（低翼）。左右を奥から
-    for sign in sorted((1, -1), key=lambda s: p.depth(length * 0.36, s * half / 2)):
-        if prop_behind:
-            wing_prop(sign)
-        p.poly([(length * 0.24, 0.0, wing_z), (length * 0.36, sign * half, wing_z),
-                (length * 0.46, sign * half, wing_z), (length * 0.50, 0.0, wing_z)], shade(WING, 1.0 if sign > 0 else 0.94))
-        # 翼のエンジンとプロペラ
-        s = sign * half * 0.30
-        p.tube(length * 0.20, length * 0.38, 0.65, 0.55, wing_z - 0.3, wing_z + 0.8, ENGINE, at=s)
-        if not prop_behind:
-            wing_prop(sign)
-
-    # 胴（機首から尾まで 3 つ）。奥の部分から描く
-    parts = [
-        (0.0, length * 0.14, 0.7, 1.15, 0.8, 2.6),
-        (length * 0.14, length * 0.66, 1.15, 1.15, 0.8, 3.0),
-        (length * 0.66, length, 1.15, 0.3, 1.3, 2.6),
-    ]
-    for a0, a1, w0, w1, z0, z1 in sorted(parts, key=lambda q: p.depth((q[0] + q[1]) / 2, 0.0)):
-        p.tube(a0, a1, w0, w1, z0, z1, SKIN)
-    # 窓（見える側の列）と操縦席
-    side = 1 if p.depth(length * 0.4, 1.5) > p.depth(length * 0.4, -1.5) else -1
-    for i in range(6):
-        a = length * (0.24 + i * 0.07)
-        p.poly([(a, side * 1.17, 1.9), (a + length * 0.035, side * 1.17, 1.9),
-                (a + length * 0.035, side * 1.17, 2.5), (a, side * 1.17, 2.5)], GLASS)
-    p.poly([(length * 0.10, 0.9, 2.7), (length * 0.10, -0.9, 2.7), (length * 0.16, -1.0, 3.05), (length * 0.16, 1.0, 3.05)], GLASS)
-    # 機首のエンジンとプロペラ
-    p.tube(0.0, length * 0.06, 0.65, 0.7, 1.1, 2.3, ENGINE)
-    if not prop_behind:
-        prop(-0.05, 0.0, 1.6, 1.9)
-
-    # 水平尾翼と垂直尾翼
-    for sign in sorted((1, -1), key=lambda s: p.depth(length * 0.9, s * half * 0.2)):
-        p.poly([(length * 0.82, 0.0, 2.3), (length * 0.90, sign * half * 0.34, 2.3),
-                (length * 0.98, sign * half * 0.34, 2.3), (length * 0.99, 0.0, 2.3)], shade(WING, 0.96))
-    p.poly([(length * 0.80, 0.0, 2.5), (length * 0.92, 0.0, 4.5), (length * 0.99, 0.0, 4.5), (length, 0.0, 2.5)], TAIL)
-    if marker:
-        p.mark(length, half)
-    return p.finish()
 
 
 # 大型機（#525）。777-300ER 級の実物の寸法（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）。値は pak128 の Boeing 777-300 の機能上の数値（判断 381）。runningcost だけ手本の 1994 から 1440 に下げた（#731）
@@ -484,189 +417,18 @@ PROP = dict(
     retire_year=1953,  # L*（90 升）が 100% を超え始める年（1953 年 3 月。後継は 1952 年の Comet・1958 年の jet。docs/vehicle-eras.md の 3.5。#732。#697 では 1965 年だった）
     real_length_m=32.18, real_span_m=35.81, real_height_m=8.66,
 )
-PROP_SKIN = (206, 210, 216)  # 銀の胴
 PROP_TAIL = (44, 122, 78)  # 尾翼（小型機・大型機の青、中型ジェットの赤と分ける緑）
-PROP_STRIPE = (36, 108, 66)  # 窓の下の緑の帯
-PROP_NACELLE = (170, 176, 186)
-
-
-def draw_prop_cell(direction, spec=PROP, marker=False):
-    """プロペラの旅客機（DC-6 級）の 1 方向のセル（512x512、RGBA）。胴の真ん中が基準点。
-    円筒の胴・ほぼ真っ直ぐで先が細い低翼・翼に 4 発のレシプロエンジン（3 枚羽根）・通常尾翼・前輪式の三車輪の仮の形。"""
-    length = length_of(spec) * V.M_PER_UNIT
-    p = Plane(direction, cell=spec["cell"], ref=length / 2)
-    half = spec["real_span_m"] / 2
-    top = spec["real_height_m"]
-    r, z0 = 1.7, 1.9  # 胴の半径（直径 3.4m）と、胴の下の高さ
-    zc, zt = z0 + r, z0 + 2 * r
-
-    def near(s):
-        """右（s > 0）が手前か。"""
-        return p.depth(length * 0.5, s) > p.depth(length * 0.5, -s)
-
-    order = sorted((1, -1), key=lambda s: p.depth(length * 0.5, s * 5))  # 奥の側から
-    sides_level = abs(p.depth(length * 0.5, 5) - p.depth(length * 0.5, -5)) < 1e-9  # 左右が同じ深さ（機首が画面の縦）
-    front_visible = p.hx + p.hy > 1e-9  # 前が手前を向く向き（s・se・e）
-    prop_behind = p.hx + p.hy < -1e-9  # 前が奥を向く向き（n・nw・w）。プロペラはナセルや翼に隠れるので先に描く
-    edge_on = not front_visible and not prop_behind  # 機首が画面の横（sw・ne）。プロペラの円盤が真横になる
-
-    # 主翼: 前の縁 le(s)・弦 chord(s)・高さ wz(s)（上反角 6 度）。前の縁はわずかに後退し、先が細い
-    wing_le0, root_chord, tip_chord = 11.6, 5.8, 2.2
-
-    def le(s):
-        return wing_le0 + (abs(s) - r) * 0.06
-
-    def chord(s):
-        return root_chord + (tip_chord - root_chord) * (abs(s) - r) / (half - r)
-
-    def wz(s):
-        return z0 + 0.45 + (abs(s) - r) * 0.11
-
-    # エンジン（内側と外側）。ナセルは翼の前の縁から前へ突き出し、翼を上下に貫く。翼より下を先に、上を翼の後に描く
-    pods = (4.9, 9.4)
-    prop_r = 1.95  # プロペラの半径（直径 3.9m）
-
-    def nacelle(s):
-        """(前, 胴の中心の高さ, 後)。"""
-        nf = le(s) - 3.3
-        nb = le(s) + chord(s) + (0.8 if abs(s) < 7 else -0.2)
-        return nf, wz(s) - 0.15, nb
-
-    def nacelle_part(s, upper):
-        nf, zn, nb = nacelle(s)
-        w = wz(s)
-        if upper:
-            p.tube(nf, nf + 3.0, 0.62, 0.76, w, zn + 0.7, PROP_NACELLE, at=s)
-            p.tube2(nf + 3.0, nb, 0.76, 0.3, (w, zn + 0.7), (w, w + 0.12), PROP_NACELLE, at=s)
-        else:
-            p.tube(nf, nf + 3.0, 0.62, 0.76, zn - 0.75, w, PROP_NACELLE, at=s)
-            p.tube2(nf + 3.0, nb, 0.76, 0.3, (zn - 0.75, w), (zn - 0.2, w), PROP_NACELLE, at=s)
-            if front_visible:  # 星形エンジンの前の面（カウルの口）
-                p.poly([(nf - 0.02, s - 0.5, zn - 0.5), (nf - 0.02, s + 0.5, zn - 0.5),
-                        (nf - 0.02, s + 0.5, zn + 0.5), (nf - 0.02, s - 0.5, zn + 0.5)], ENGINE)
-
-    def propeller(s):
-        """3 枚羽根のプロペラとスピナー。羽根は機首の向きに垂直な面（a 一定）の板。
-        機首が画面の横の向き（sw・ne）だけは円盤が真横になり、幅が無くなって仕上げで消えるので、ピッチ（前後の縁を ±0.15m ずらす）を付ける。"""
-        nf, zn, _ = nacelle(s)
-        a = nf - 0.25
-        pitch = 0.15 if edge_on else 0.0
-        for deg in (90, 210, 330):
-            t = math.radians(deg)
-            c, sn = math.cos(t), math.sin(t)
-            pts = []
-            for rr, ww in ((0.3, 0.16), (prop_r, 0.1)):
-                pts.append((a - pitch, rr * c - ww * sn, rr * sn + ww * c))
-            for rr, ww in ((prop_r, 0.1), (0.3, 0.16)):
-                pts.append((a + pitch, rr * c + ww * sn, rr * sn - ww * c))
-            p.poly([(pa, s + u, zn + v) for pa, u, v in pts], BLADE)
-        p.tube2(nf - 0.55, nf, 0.12, 0.4, (zn - 0.12, zn + 0.12), (zn - 0.4, zn + 0.4), shade(PROP_NACELLE, 0.85), at=s)
-
-    def gear(s, a):
-        top_z = (nacelle(s)[1] - 0.7) if s else z0 + 0.2
-        p.tube(a - 0.12, a + 0.12, 0.12, 0.12, 0.6, top_z, WHEEL, at=s)  # 脚
-        p.tube(a - 0.55, a + 0.55, 0.35 if s else 0.25, 0.35 if s else 0.25, 0.0, 1.1, WHEEL, at=s)  # 車輪
-
-    def wing(sign):
-        """片側の翼・ナセル・プロペラ・主脚（主脚は内側のナセルの下）。"""
-        pods_s = sorted((sign * pods[0], sign * pods[1]), key=lambda q: p.depth(le(q), q))
-        if prop_behind:
-            for s in pods_s:
-                propeller(s)
-        gear(sign * pods[0], le(pods[0]) + 1.8)
-        for s in pods_s:
-            nacelle_part(s, upper=False)
-        tip = sign * half
-        p.poly([(le(r), sign * r, wz(r)), (le(tip), tip, wz(tip)),
-                (le(tip) + chord(tip), tip, wz(tip)), (le(r) + chord(r), sign * r, wz(r))],
-               shade(WING, 1.0 if sign > 0 else 0.94))
-        for s in pods_s:
-            nacelle_part(s, upper=True)
-        if not prop_behind:
-            for s in pods_s:
-                propeller(s)
-
-    # 水平尾翼（胴の中ほどの高さ。わずかに後退し、先が細い）
-    st_root, st_half, st_rc, st_tc = 27.6, 7.0, 4.0, 1.8
-
-    def stab(sign):
-        rs, ts = sign * 1.0, sign * st_half
-        za, zb = zc + 0.3, zc + 0.3 + (st_half - 1.0) * 0.06
-        tle = st_root + (st_half - 1.0) * 0.25
-        p.poly([(st_root, rs, za), (tle, ts, zb), (tle + st_tc, ts, zb), (st_root + st_rc, rs, za)],
-               shade(WING, 0.96 if sign > 0 else 0.90))
-
-    # 胴: 丸い機首（3 つ）・円筒・絞っていく尾（2 つ）。(前, 後, 前の幅, 後の幅, 前の (下, 上), 後の (下, 上))
-    parts = [
-        (0.0, 0.8, 0.55, 1.15, (zc - 0.6, zc + 0.5), (z0 + 0.4, zt - 0.55)),
-        (0.8, 2.2, 1.15, 1.55, (z0 + 0.4, zt - 0.55), (z0 + 0.1, zt - 0.15)),
-        (2.2, 4.0, 1.55, r, (z0 + 0.1, zt - 0.15), (z0, zt)),
-        (4.0, 21.5, r, r, (z0, zt), (z0, zt)),
-        (21.5, 28.0, r, 1.1, (z0, zt), (z0 + 1.2, zt - 0.1)),
-        (28.0, length, 1.1, 0.3, (z0 + 1.2, zt - 0.1), (zc + 0.4, zc + 1.1)),
-    ]
-
-    def fuselage():
-        for a0, a1, w0, w1, zf, zb in sorted(parts, key=lambda q: p.depth((q[0] + q[1]) / 2, 0.0)):
-            p.tube2(a0, a1, w0, w1, zf, zb, PROP_SKIN)
-        if not sides_level:
-            side = 1 if near(1) else -1
-            sw = side * (r + 0.02)
-            # 窓（四角の列）と、その下の緑の帯（尾の絞りに沿って細くする）
-            for i in range(16):
-                a = 5.6 + i * 1.0
-                p.poly([(a, sw, zc + 0.2), (a + 0.5, sw, zc + 0.2), (a + 0.5, sw, zc + 0.75), (a, sw, zc + 0.75)], GLASS)
-            s2 = side * (r - (r - 1.1) * 4.5 / 6.5 + 0.02)
-            p.poly([(4.0, sw, zc - 0.5), (21.5, sw, zc - 0.5), (26.0, s2, zc - 0.5),
-                    (26.0, s2, zc - 0.05), (21.5, sw, zc - 0.05), (4.0, sw, zc - 0.05)], PROP_STRIPE)
-        # 操縦席の窓（機首の上の斜めの面）
-        p.poly([(1.3, 1.1, zt - 0.45), (1.3, -1.1, zt - 0.45), (2.3, -1.45, zt - 0.13), (2.3, 1.45, zt - 0.13)], GLASS)
-
-    def fin():
-        """垂直尾翼。中型ジェット（draw_jet_cell の fin）と同じ作り: 厚みのある板として両面の点の凸包を塗り、手前の面を重ねる。
-        機首が画面の縦の向き（se・nw）だけは厚みの無い板にする（端から見て細い線になり、仕上げでほぼ消える）。"""
-        prof = [(23.6, zt - 0.02, 0.28), (length - 0.15, zc + 1.0, 0.15), (31.4, top, 0.1), (29.3, top, 0.1)]
-        if sides_level:
-            p.poly([(a, 0.0, z) for a, z, t in prof], PROP_TAIL)
-            return
-        hull = _hull([p.scr(a, s * t, z) for a, z, t in prof for s in (1, -1)])
-        p.d.polygon(hull, fill=shade(PROP_TAIL, 0.78))
-        sgn = 1 if near(1) else -1
-        p.poly([(a, sgn * t, z) for a, z, t in prof], PROP_TAIL)
-
-    # 描く順は中型ジェットと同じ: 奥の側の翼と水平尾翼 → 胴 → 手前の側
-    gear(0.0, 3.2)  # 前脚（胴の下）
-    if front_visible:
-        stab(order[0])
-        wing(order[0])
-        fuselage()
-        if not sides_level:
-            fin()
-        stab(order[1])
-        wing(order[1])
-        if sides_level:
-            fin()
-    else:
-        wing(order[0])
-        stab(order[0])
-        fuselage()
-        wing(order[1])
-        fin()
-        stab(order[1])
-    if marker:
-        p.mark(length, half)
-    return p.finish()
 
 
 # ---------------- 足した機（#732）の共通の描き方 ----------------
-# 世代を足す機（DC-3・Constellation・Comet・727・DC-10・MD-90）の仮の絵。spec["gen"] の値で形を変える 1 つの描き方。
-# 今の 4 機（SPEC・PROP・JET・LARGE）の絵は変えない。A300・A350 は大型機（draw_large_cell）の寸法違い。
+# 世代を足す機（Comet・727・DC-10・MD-90）の仮の絵。spec["gen"] の値で形を変える 1 つの描き方。
+# 先にあった JET・LARGE の絵は変えない。A300・A350 は大型機（draw_large_cell）の寸法違い。
 GEN_SKIN = (204, 208, 214)
 
 
 def draw_gen_cell(direction, spec, marker=False):
     """足した機の 1 方向のセル（512x512、RGBA）。胴の真ん中が基準点。円筒の胴・低翼・尾翼の仮の形で、
-    エンジンは spec["gen"]["engines"] の並び（kind: prop 翼のレシプロ / pod 翼の下のジェット / rear 胴の後ろの横 / tail 胴の後ろの上）で置く。"""
+    エンジンは spec["gen"]["engines"] の並び（kind: pod 翼の下のジェット / rear 胴の後ろの横 / tail 胴の後ろの上）で置く。"""
     g = spec["gen"]
     length = length_of(spec) * V.M_PER_UNIT
     p = Plane(direction, cell=spec["cell"], ref=length / 2)
@@ -682,9 +444,6 @@ def draw_gen_cell(direction, spec, marker=False):
     order = sorted((1, -1), key=lambda s: p.depth(length * 0.5, s * 5))
     sides_level = abs(p.depth(length * 0.5, 5) - p.depth(length * 0.5, -5)) < 1e-9
     front_visible = p.hx + p.hy > 1e-9
-    prop_behind = p.hx + p.hy < -1e-9
-    edge_on = not front_visible and not prop_behind
-
     # 主翼: 前の縁 le(s)・弦 chord(s)・高さ wz(s)
     le0, sweep, rc, tc, dih = g["wing_le0"], g["sweep"], g["root_chord"], g["tip_chord"], g["dihedral"]
 
@@ -697,46 +456,9 @@ def draw_gen_cell(direction, spec, marker=False):
     def wz(s):
         return z0 + 0.5 + (abs(s) - r) * dih
 
-    wing_eng = [e for e in g["engines"] if e["kind"] in ("prop", "pod")]
+    wing_eng = [e for e in g["engines"] if e["kind"] == "pod"]
     rear_eng = [e for e in g["engines"] if e["kind"] == "rear"]
     tail_eng = [e for e in g["engines"] if e["kind"] == "tail"]
-
-    def nacelle_front(e, s):
-        return le(s) - e.get("fwd", 3.0)
-
-    def prop_engine(e, sign, upper):
-        s = sign * e["s"]
-        nf = nacelle_front(e, s)
-        w, zn = wz(s), wz(s) - 0.15
-        nb = le(s) + chord(s) * 0.6
-        rad = e.get("rad", 0.7)
-        if upper:
-            p.tube(nf, nf + 3.0, rad * 0.85, rad, w, zn + rad, PROP_NACELLE, at=s)
-            p.tube2(nf + 3.0, nb, rad, rad * 0.4, (w, zn + rad), (w, w + 0.12), PROP_NACELLE, at=s)
-        else:
-            p.tube(nf, nf + 3.0, rad * 0.85, rad, zn - rad, w, PROP_NACELLE, at=s)
-            p.tube2(nf + 3.0, nb, rad, rad * 0.4, (zn - rad, w), (zn - 0.2, w), PROP_NACELLE, at=s)
-            if front_visible:
-                p.poly([(nf - 0.02, s - rad * 0.7, zn - rad * 0.7), (nf - 0.02, s + rad * 0.7, zn - rad * 0.7),
-                        (nf - 0.02, s + rad * 0.7, zn + rad * 0.7), (nf - 0.02, s - rad * 0.7, zn + rad * 0.7)], ENGINE)
-
-    def propeller(e, sign):
-        s = sign * e["s"]
-        nf = nacelle_front(e, s)
-        zn = wz(s) - 0.15
-        pr = e.get("prop_r", 1.95)
-        a = nf - 0.25
-        pitch = 0.15 if edge_on else 0.0
-        for deg in (90, 210, 330):
-            t = math.radians(deg)
-            c, sn = math.cos(t), math.sin(t)
-            pts = []
-            for rr, ww in ((0.3, 0.16), (pr, 0.1)):
-                pts.append((a - pitch, rr * c - ww * sn, rr * sn + ww * c))
-            for rr, ww in ((pr, 0.1), (0.3, 0.16)):
-                pts.append((a + pitch, rr * c + ww * sn, rr * sn - ww * c))
-            p.poly([(pa, s + u, zn + v) for pa, u, v in pts], BLADE)
-        p.tube2(nf - 0.55, nf, 0.12, 0.4, (zn - 0.12, zn + 0.12), (zn - 0.4, zn + 0.4), shade(PROP_NACELLE, 0.85), at=s)
 
     def pod_engine(e, sign):
         s = sign * e["s"]
@@ -779,26 +501,15 @@ def draw_gen_cell(direction, spec, marker=False):
 
     def wing(sign):
         engs = sorted([(e, sign * e["s"]) for e in wing_eng], key=lambda q: p.depth(le(q[1]), q[1]))
-        if prop_behind:
-            for e, _ in engs:
-                if e["kind"] == "prop":
-                    propeller(e, sign)
         gear(sign * gs, main_a, wz(gs) if gs else z0 + 0.2)
         for e, _ in engs:
-            prop_engine(e, sign, upper=False) if e["kind"] == "prop" else pod_engine(e, sign)
+            pod_engine(e, sign)
         for e in rear_eng:
             rear_engine(e, sign)
         tip = sign * half
         p.poly([(le(r), sign * r, wz(r)), (le(tip), tip, wz(tip)),
                 (le(tip) + chord(tip), tip, wz(tip)), (le(r) + chord(r), sign * r, wz(r))],
                shade(WING, 1.0 if sign > 0 else 0.94))
-        for e, _ in engs:
-            if e["kind"] == "prop":
-                prop_engine(e, sign, upper=True)
-        if not prop_behind:
-            for e, _ in engs:
-                if e["kind"] == "prop":
-                    propeller(e, sign)
 
     st = g["stab"]
     st_root, st_half, st_rc, st_tc = length * st["a"], st["half"], st["rc"], st["tc"]
@@ -810,9 +521,6 @@ def draw_gen_cell(direction, spec, marker=False):
         tle = st_root + (st_half - 0.9) * st["sweep"]
         p.poly([(st_root, rs, za), (tle, ts, zb), (tle + st_tc, ts, zb), (st_root + st_rc, rs, za)],
                shade(WING, 0.96 if sign > 0 else 0.90))
-        if g.get("end_fins"):  # 端板の垂直尾翼（Constellation の 3 枚尾翼）
-            h = g["end_fins"]
-            p.poly([(tle, ts, zb), (tle + st_tc + 0.8, ts, zb), (tle + st_tc + 0.3, ts, zb + h), (tle + 0.4, ts, zb + h)], tail)
 
     # 胴: 丸い機首（3 つ）・円筒・絞っていく尾（2 つ）
     k = r / 1.8
@@ -880,6 +588,8 @@ def yaml_text(spec=SPEC):
     cell = spec.get("cell", CELL)
     pad = (cell - V.CELL) // 2
     lines = [
+        f"# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_{stem}.py が書き出す（#766）。直すときはスクリプトを直して流し直す。"
+        if spec in BLENDER_DRAWN else
         "# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。",
         spec["yaml_comment"] if "yaml_comment" in spec else
         "# 値は pak128 の Junkers Ju 52 の機能上の数値。runningcost だけ 65 → 55（#731。docs/airport.md）。" if spec is SPEC else
@@ -900,19 +610,20 @@ def yaml_text(spec=SPEC):
     return "\n".join(lines) + "\n"
 
 
-def draw_sheet(spec=SPEC, marker=False):
+def draw_sheet(spec, marker=False):
     cell = spec.get("cell", CELL)
-    draw = (draw_cell if spec is SPEC else draw_jet_cell if spec is JET else draw_prop_cell if spec is PROP
-            else draw_gen_cell if "gen" in spec else draw_large_cell)  # 足した機（#732）: gen 付きは draw_gen_cell、ほかは大型機の寸法違い
+    if spec in BLENDER_DRAWN:
+        raise ValueError(f"{spec['name']} の絵は Blender で描く（{spec['dir']}/blender/）")
+    draw = draw_jet_cell if spec is JET else draw_gen_cell if "gen" in spec else draw_large_cell  # 足した機（#732）: gen 付きは draw_gen_cell、ほかは大型機の寸法違い
     sheet = Image.new("RGBA", (cell * len(V.DIRECTIONS), cell), (0, 0, 0, 0))
     for i, direction in enumerate(V.DIRECTIONS):
-        sheet.paste(draw(direction, marker=marker) if spec is SPEC else draw(direction, spec=spec, marker=marker), (i * cell, 0))
+        sheet.paste(draw(direction, spec=spec, marker=marker), (i * cell, 0))
     return sheet
 
 
 # ---------------- 足した機（#732）の仕様 ----------------
 # 値は pak128 の同じ機の機能上の数値。登場年は、世代の窓をつなぐために pak256 の側で決めた（docs/airport.md）。runningcost は手本から下げた
-# 物がある（登場年の L*（90 升）が 80% になる値。#731 と同じ決まり。MD-90 だけ手本のまま）。絵は仮（今の機と同じ PIL）。
+# 物がある（登場年の L*（90 升）が 80% になる値。#731 と同じ決まり。MD-90 だけ手本のまま）。ジェット機の絵は仮（PIL）。DC-3・Constellation の絵は Blender（BLENDER_DRAWN）。
 A350 = dict(
     name="pak256_airliner_a350", line="wide", dir="airliner_a350", stem="airliner_a350", cell=1024,
     engine_type="diesel", sound="pak256_airplane.wav",
@@ -979,9 +690,7 @@ DC3 = dict(
     payload=32, speed=274, power=1790, weight=9, gear=55, cost=3359493, runningcost=122, intro_year=1935,
     retire_year=1942,  # 登場年の L*（90 升）80% から、100% を超え始める年（docs/airport.md。#732）
     real_length_m=19.66, real_span_m=28.96, real_height_m=5.16,
-    gen=dict(r=1.15, z0=1.1, tail=(150, 30, 80), wing_le0=6.4, sweep=0.04, root_chord=4.6, tip_chord=2.0, dihedral=0.06,
-             engines=[dict(kind="prop", s=3.9, rad=0.6, prop_r=1.65, fwd=2.6)], gear_s=3.9, main_gear=1.2,
-             stab=dict(a=0.82, half=3.5, rc=2.6, tc=1.3, sweep=0.15), fin_a=0.8, fin_chord=3.0, fin_sweep=1.2, taper=0.6, tail_up=0.8),
+    tail=(150, 30, 80),
 )
 CONSTELLATION = dict(
     name="pak256_airliner_constellation", line="narrow", dir="airliner_constellation", stem="airliner_constellation", cell=512,
@@ -990,13 +699,12 @@ CONSTELLATION = dict(
     payload=62, speed=547, power=9700, weight=36, gear=60, cost=27784230, runningcost=454, intro_year=1942,
     retire_year=1948,  # 登場年の L*（90 升）80% から、100% を超え始める年（docs/airport.md。#732）
     real_length_m=29.03, real_span_m=37.49, real_height_m=7.19,
-    gen=dict(r=1.65, z0=1.4, tail=(206, 170, 56), wing_le0=10.0, sweep=0.1, root_chord=5.4, tip_chord=2.2, dihedral=0.08,
-             engines=[dict(kind="prop", s=4.8, rad=0.7, prop_r=1.8, fwd=3.0), dict(kind="prop", s=9.2, rad=0.7, prop_r=1.8, fwd=3.0)],
-             gear_s=4.8, main_gear=1.8, stab=dict(a=0.86, half=5.4, rc=3.4, tc=1.5, sweep=0.2), fin_a=0.84, fin_chord=3.2,
-             end_fins=3.0, taper=0.7, tail_up=1.0, stripe=(150, 40, 40)),
+    tail=(206, 170, 56),
 )
 
 PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, DC3, CONSTELLATION, COMET, B727, DC10, MD90)
+# 絵を Blender で描く機（<dir>/blender/render_<stem>.py。#766）。このスクリプトは表だけを書く
+BLENDER_DRAWN = (SPEC, PROP, DC3, CONSTELLATION)
 
 
 def main():
@@ -1007,10 +715,11 @@ def main():
     for spec in specs:
         out = args.out or os.path.join(HERE, spec["dir"])
         os.makedirs(out, exist_ok=True)
-        draw_sheet(spec, args.marker).save(os.path.join(out, spec["stem"] + ".png"))
+        if spec not in BLENDER_DRAWN:
+            draw_sheet(spec, args.marker).save(os.path.join(out, spec["stem"] + ".png"))
         with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(yaml_text(spec))
-        print("wrote", os.path.join(out, spec["stem"] + ".png"))
+        print("wrote", os.path.join(out, spec["stem"] + (".yaml" if spec in BLENDER_DRAWN else ".png")))
 
 
 if __name__ == "__main__":
