@@ -126,7 +126,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
-| `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。CI の `test` ジョブが使う）と、その検査 |
+| `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う）と、その検査 |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
 | `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py` |
@@ -376,7 +376,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 
 - PR と main への push では、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
   - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」）。zip は artifact `pak256-zip` に置く。
-  - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。
+  - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。組の数は `ci.yml` の matrix と `--shard` の分母でそろえ、`test_run_tests.py` が見る。#746）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
 - `ci.yml` の checkout は `docs/records` を取らない（画像が大きい。どのジョブも読まない）。検査が記録のファイルを読むようにするときは、checkout も直す。

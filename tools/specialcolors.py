@@ -4,6 +4,7 @@
 表はここ 1 か所に置き、描くスクリプト・pak を読む道具・検査が読み込む。
 コミット済みの絵に、狙っていない特別な色が無いかは tools/test_special_colors.py が見る。
 """
+import functools
 
 # rgbtab の並び（pak の中の番号はこの順。並べ替えない）。先頭の 8 色が会社の色1（暗い方から）
 SPECIAL_COLORS = (
@@ -19,7 +20,12 @@ PLAYER1 = frozenset(SPECIAL_COLORS[:8])
 
 def safe(rgb):
     """色を整数にして、特別な色に当たれば青を 1 ずらす。"""
-    r, g, b = (max(0, min(255, int(round(v)))) for v in rgb)
+    return _safe(*rgb)
+
+
+@functools.lru_cache(maxsize=1 << 16)  # 描くスクリプトは同じ色を画素の数だけ呼ぶので、結果を使い回す
+def _safe(r, g, b):
+    r, g, b = (max(0, min(255, int(round(v)))) for v in (r, g, b))
     if (r << 16 | g << 8 | b) in SPECIAL:
         b = b + 1 if b < 255 else b - 1
     return (r, g, b)

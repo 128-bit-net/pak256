@@ -4,6 +4,7 @@
 import contextlib
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -19,14 +20,14 @@ SKIPPED_MODULE = "import unittest\ndef setUpModule(): raise unittest.SkipTest('x
 
 
 class RunTestsTest(unittest.TestCase):
-    def run_on(self, files):
+    def run_on(self, files, *extra):
         with tempfile.TemporaryDirectory() as folder:
             for name, body in files.items():
                 with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
                     f.write(body)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                code = run_tests.main(["--jobs", "2"], folder=folder)
+                code = run_tests.main(["--jobs", "2", *extra], folder=folder)
         return code, out.getvalue()
 
     def test_counts_are_summed(self):
@@ -44,6 +45,33 @@ class RunTestsTest(unittest.TestCase):
         here = os.path.dirname(os.path.abspath(__file__))
         expected = {n for n in os.listdir(here) if n.startswith("test_") and n.endswith(".py")}
         self.assertEqual(set(run_tests.modules()), expected)
+
+    def test_shards_cover_every_file_once(self):
+        names = run_tests.modules()
+        for count in range(1, 5):
+            parts = [run_tests.shard(names, i, count) for i in range(1, count + 1)]
+            self.assertEqual(sorted(n for p in parts for n in p), sorted(names), count)
+            self.assertTrue(all(parts), count)
+
+    def test_shard_runs_only_its_part(self):
+        files = {"test_one.py": PASS, "test_two.py": ONE, "test_three.py": ONE}
+        counts = 0
+        for i in (1, 2):
+            code, out = self.run_on(files, "--shard", f"{i}/2")
+            self.assertEqual(code, 0, out)
+            counts += int(re.search(r"ファイル、(\d+) 件", out)[1])
+        self.assertEqual(counts, 4)
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            run_tests.main(["--shard", "3/2"])
+
+    def test_ci_runs_every_shard(self):
+        """ci.yml の test の matrix の組の番号と、--shard の組の数が合う（合わないと流れないファイルが出る）。"""
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            text = f.read()
+        shards = [int(s) for s in re.search(r"shard: \[([\d, ]+)\]", text)[1].split(",")]
+        count = int(re.search(r"run_tests\.py --shard \$\{\{ matrix\.shard \}\}/(\d+)", text)[1])
+        self.assertEqual(shards, list(range(1, count + 1)))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
 import io
+import functools
 import json
 import hashlib
 import os
@@ -21,9 +22,9 @@ import build  # noqa: E402
 import package  # noqa: E402
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageChops
 except ImportError:  # pragma: no cover
-    Image = None
+    Image = ImageChops = None
 
 AMI_DAT = """# AMI: ami_road_local（CC BY 4.0）
 obj=way
@@ -278,6 +279,12 @@ class CommittedTest(unittest.TestCase):
     def test_crossing_copies_the_current_way_cells(self):
         """踏切の下地は道のシートのセルの写し。道を描き直したら踏切も描き直す（控えの .road_cells.txt と比べる）。"""
         checked = 0
+
+        @functools.lru_cache(maxsize=None)  # 控えの行の数だけ同じシートを開くので、使い回す
+        def rgb(path):
+            with Image.open(path) as im:
+                return im.convert("RGB")
+
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
             if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing":  # rail_crossing は道路の下地を写さない
@@ -287,8 +294,7 @@ class CommittedTest(unittest.TestCase):
                 for line in f.read().splitlines():
                     sheet, row, col, digest = line.split()
                     x, y, size = int(col) * ami_way.CELL_SIZE, int(row) * ami_way.CELL_SIZE, ami_way.CELL_SIZE
-                    with Image.open(os.path.join(folders[sheet], sheet)) as im:
-                        cell = im.convert("RGB").crop((x, y, x + size, y + size))
+                    cell = rgb(os.path.join(folders[sheet], sheet)).crop((x, y, x + size, y + size))
                     self.assertEqual(hashlib.sha256(cell.tobytes()).hexdigest(), digest, (name, line))
                     checked += 1
         self.assertTrue(checked)
@@ -409,7 +415,7 @@ class CommittedTest(unittest.TestCase):
                 self.assertTrue(box[2] <= sheet.width and box[3] <= sheet.height, (name, row, col))
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
-                    self.assertGreater(len(sheet.crop(box).getcolors(size * size)), 1, (name, row, col))
+                    self.assertIsNone(sheet.crop(box).getcolors(1), (name, row, col))  # 2 色以上ある（1 色を超えると None で、そこで数えるのをやめる）
 
 
 class TrimEndsTest(unittest.TestCase):
@@ -1551,10 +1557,12 @@ class SwitchMouthTest(unittest.TestCase):
                 sheet = im.convert("RGB")
 
             def shape(key):
+                """透明色でない画素が 255 の絵。"""
                 row, col = refs[key]
                 size = ami_way.CELL_SIZE
-                pixels = sheet.crop((col * size, row * size, (col + 1) * size, (row + 1) * size)).tobytes()
-                return bytes(pixels[i:i + 3] == bytes(ami_way_trim.CLEAR) for i in range(0, len(pixels), 3))
+                cell = sheet.crop((col * size, row * size, (col + 1) * size, (row + 1) * size))
+                diff = ImageChops.difference(cell, Image.new("RGB", cell.size, ami_way_trim.CLEAR))
+                return diff.point(lambda v: 255 if v else 0).convert("L").point(lambda v: 255 if v else 0).tobytes()
 
             for layer, junction, season in refs:
                 base = junction[:-1]

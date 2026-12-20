@@ -16,17 +16,21 @@ def finish(img, size, channel=0):
     """SS 倍で描いた絵を size 四方に縮め、半透明を切る（α ≥ 128 を不透明）。特別な色に当たった画素は channel の色を 1 ずらす
     （0 = 赤。船だけ 2 = 青。コミット済みの絵を変えないため、そのまま残す）。"""
     img = img.resize((size, size), Image.LANCZOS)
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            *rgb, a = px[x, y]
-            if a < 128:
-                px[x, y] = (0, 0, 0, 0)
-                continue
-            if (rgb[0] << 16 | rgb[1] << 8 | rgb[2]) in SPECIAL:
-                rgb[channel] += 1 if rgb[channel] < 255 else -1
-            px[x, y] = (*rgb, 255)
-    return img
+    opaque = img.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img.convert("RGB").convert("RGBA"), mask=opaque)
+    # 画素を 1 つずつ見るのは遅いので、特別な色があるときだけ置き換える
+    colors = out.getcolors(1 << 16) or out.getcolors(size * size)
+    bad = {c for _, c in colors if c[3] and (c[0] << 16 | c[1] << 8 | c[2]) in SPECIAL}
+    if bad:
+        px = out.load()
+        for y in range(size):
+            for x in range(size):
+                if px[x, y] in bad:
+                    rgb = list(px[x, y][:3])
+                    rgb[channel] += 1 if rgb[channel] < 255 else -1
+                    px[x, y] = (*rgb, 255)
+    return out
 
 
 class Canvas:
