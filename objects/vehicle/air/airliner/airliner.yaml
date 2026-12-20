@@ -1,4 +1,4 @@
-# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner.py が書き出す（#766）。直すときはスクリプトを直して流し直す。
 # 値は pak128 の Junkers Ju 52 の機能上の数値。runningcost だけ 65 → 55（#731。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner
