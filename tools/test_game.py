@@ -258,7 +258,13 @@ class GameToolTest(Base):
             g.step_years(3)
         clicks = [c for c in sent if "gui.click" in c]
         self.assertEqual(clicks, [f"for (local i = 0; i < 3; i++) gui.click(72, 24); return 1"])
-        with self.assertRaises(RuntimeError):
+        self.assertIsNone(next(years, None))  # 年が着くまで読み直した
+        with mock.patch.object(g, "sq", lambda code, **kw: next(over) if "get_time" in code else "1"), \
+                mock.patch.object(g, "check_fatal"):
+            over = iter(["1930", "1932"])
+            with self.assertRaisesRegex(RuntimeError, "年が合わない"):
+                g.step_years(1)
+        with self.assertRaisesRegex(RuntimeError, "step_year=True"):
             game.Game("e", "m", 47880, work="w", client=__file__).step_years(1)
 
     def test_simuconf_extra_applies_at_night(self):
