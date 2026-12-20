@@ -1,4 +1,4 @@
-"""跨座式モノレールの車両の検査（docs/vehicles.md の「モノレールの車両」。#156）。
+"""跨座式モノレールの車両の検査（docs/vehicles.md の「モノレールの車両」。#156）。絵は Blender で描くので（#764）、コミットした PNG を決まりと比べる。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
@@ -42,10 +42,6 @@ class TestMonorail(unittest.TestCase):
             self.assertNotEqual(table["engine_type"], "electric")  # 電化しなくても走る
             self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL))
-
-    def test_sheet_is_what_the_script_draws(self):
-        for spec, _, _, img in self.each():
-            self.assertEqual(img.tobytes(), self.mod.draw_sheet(spec).tobytes(), spec["name"])
 
     def test_cells_at_rule_position(self):
         for spec, _, _, img in self.each():

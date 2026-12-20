@@ -1,4 +1,4 @@
-# モノレール（跨座式。絵は仮）。この表と PNG は draw_monorail.py が書き出す。直すときはスクリプトを直して流し直す。
+# モノレール（跨座式）。この表は draw_monorail.py が書き出す（絵は blender/ の render_monorail.py）。直すときはスクリプトを直して流し直す。
 # 実物 15m ÷ 1.65 = 9.09 → length 9（docs/vehicles.md）。
 # 値は pak128 のモノレールの車両の機能上の数値に合わせた（docs/vehicles.md の表）。
 obj: vehicle

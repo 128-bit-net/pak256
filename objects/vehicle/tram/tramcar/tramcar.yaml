@@ -1,4 +1,4 @@
-# 路面電車（絵は仮）。この表と PNG は draw_tram.py が書き出す。直すときはスクリプトを直して流し直す。
+# 路面電車。この表は draw_tram.py が書き出す（絵は blender/ の render_*.py）。直すときはスクリプトを直して流し直す。
 # 実物 12m ÷ 1.65 = 7.27 → length 7（docs/vehicles.md）。
 # 架線（pak256_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。
 obj: vehicle

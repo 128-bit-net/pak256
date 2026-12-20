@@ -520,7 +520,7 @@ class VehicleDrawTest(unittest.TestCase):
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
         scripts = [p for p in scripts if os.sep + "road" + os.sep not in p]
-        self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR))
+        self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL))
         for i, path in enumerate(scripts):
             spec = importlib.util.spec_from_file_location(f"vehicle_script_{i}", path)
             mod = importlib.util.module_from_spec(spec)
@@ -529,8 +529,10 @@ class VehicleDrawTest(unittest.TestCase):
                 mod.main([])
             (script, _, key, *work), kwargs = vehicle.call_args
             gauge, stem = os.path.relpath(path, os.path.join(ROOT, "objects", "vehicle")).split(os.sep)[:2]
-            self.assertEqual((script, key, kwargs), (path, stem, {"argv": []}), path)
-            works.append(work[0] if work else key)
+            small = gauge in ("tram", "monorail")   # 路面電車とモノレールは 256 のセル（#764）
+            named = kwargs.pop("work_name", None)
+            self.assertEqual((script, key, kwargs), (path, stem, {"argv": [], **({"cell": 256} if small else {})}), path)
+            works.append(work[0] if work else named or key)
             self.assertEqual(works[-1], stem if gauge == "rail" else f"{gauge}_{stem}", path)
         self.assertEqual(len(works), len(set(works)), "途中の絵の置き場が重なる")
 
@@ -684,6 +686,52 @@ class AirModelTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
                 for i, d in enumerate(render.V.DIRECTIONS):
                     self.assertIsNotNone(im.crop((i * 512, 0, i * 512 + 512, 512)).getbbox(), d)
+
+
+TRAMS = blender_stems("tram")  # Blender で描く路面電車と市電（#764。部品は tramcar/blender/parts_tram.py）
+MONORAIL = blender_stems("monorail")  # Blender で描く跨座式モノレール（#764）
+
+
+class TramMonorailModelTest(unittest.TestCase):
+    """Blender で描く路面電車とモノレールのモデルの決まりと、コミットした絵の形（#764）。bpy は読み込まず、文字と構文だけ見る。"""
+
+    CARS = [("tram", s) for s in TRAMS] + [("monorail", s) for s in MONORAIL]
+
+    def test_model_rules(self):
+        self.assertEqual((TRAMS, MONORAIL), (("city_tram", "tramcar"), ("monorail",)))
+        for line, stem in self.CARS:
+            folder = os.path.join(ROOT, "objects", "vehicle", line, stem, "blender")
+            tree = read_tree(f"{stem}.py", folder)
+            self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")),
+                             (256, 192, render.V.DIRECTIONS), stem)
+            self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], stem)
+            for name in os.listdir(folder):
+                if name.endswith(".py"):
+                    with open(os.path.join(folder, name), encoding="utf-8") as f:
+                        text = f.read()
+                    self.assertNotIn("os.environ", text, name)
+                    self.assertIn("MIT", ast.get_docstring(ast.parse(text)), name)
+
+    def test_monorail_model_matches_the_table(self):
+        spec = importlib.util.spec_from_file_location(
+            "draw_monorail_for_blender_test", os.path.join(ROOT, "objects", "vehicle", "monorail", "draw_monorail.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        tree = read_tree("monorail.py", os.path.join(ROOT, "objects", "vehicle", "monorail", "monorail", "blender"))
+        for key in ("WIDTH_M", "HEIGHT_M", "FLOOR_M"):
+            self.assertEqual(assigned(tree, key), getattr(mod, key), key)
+        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), mod.VEHICLES[0]["real_length_m"])
+
+    def test_committed_sheets(self):
+        for line, stem in self.CARS:
+            with self.subTest(stem):
+                im = Image.open(os.path.join(ROOT, "objects", "vehicle", line, stem, f"{stem}.png"))
+                self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
+                colors = im.getcolors(im.width * im.height)
+                self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
+                self.assertEqual([(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL], [])
+                for i, d in enumerate(render.V.DIRECTIONS):
+                    self.assertIsNotNone(im.crop((i * 256, 0, i * 256 + 256, 256)).getbbox(), d)
 
 
 WIDE = blender_stems("wide")  # Blender で描く広軌の車両（標準軌の物を長さ比 1.25 に拡げた物。#726・#733）

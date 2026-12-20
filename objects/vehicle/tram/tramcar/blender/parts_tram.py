@@ -1,30 +1,31 @@
 """路面電車（pak256_tram）と市電（pak256_city_tram。世代 2）が共有する車体の部品（#764）。MIT License。
 
 `blender -b -P tools/blender/run.py -- ...` の中だけで読み込む（bpy が要る）。2 つのモデル（tramcar.py・city_tram.py）は
-`build_tram(variant, style)` を呼ぶだけ。大きさ・色・扉・窓・集電装置の決まりは今の Pillow の絵（objects/vehicle/tram/draw_tram.py）と同じ。
+`build_tram(variant, style)` を呼ぶだけ。大きさと位置の決まりは objects/vehicle/tram/draw_tram.py の表と同じ。
 
 - 置き方: 線路の車両の決まり（emu の build_car と同じ）。線路の中心に前の端を置き、V.HEADING に前を向け、親を
   (1, RAIL_WIDTH_SCALE, RAIL_HEIGHT_SCALE) 倍する。車輪の下端は V.RAIL_WHEEL_DROP_PX だけ下げる。
 - 大きさ: 長さ length 7 × 1.65m = 11.55m、幅 2.2m、床 0.7m、屋根 3.5m（市電は面取りの屋根の頂 3.65m）。台車（暗い下回り）は
-  前の端から 1 単位の内の 5 単位・幅 1.8m（draw_tram.boxes）。外接枠は今の絵と ±2px（tools/test_vehicle_tram.py）。
+  前の端から 1 単位の内の 5 単位・幅 1.8m（draw_tram.boxes）。外接枠は決まりと ±2px（tools/test_vehicle_tram.py）。
 - 前後同形。扉は両側面の両端（4 か所）。会社の色の面は無い。灯り（前照灯・行き先の表示）は光らせない。
 - 集電装置: 屋根の真ん中のくの字の腕と、線路を横切る舟。舟の上は架線の高さ（地面から WIRE_PX = 36px）。屋根に影を落とさない。
-- 色は今の絵に寄せる。描くと彩度が落ちるので、塗りの彩度を road_vehicle_parts.paint の sat で先に上げる（art-style の 3 章）。
+- 色は前の仮の絵に寄せる。描くと彩度が落ちるので、塗りの彩度を road_vehicle_parts.paint の sat で先に上げる（art-style の 3 章）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import math
 
 import vehicles as V
 from common import G, box, cyl, mat, pivot
-from road_vehicle_parts import extrude_roof_split, paint
-from vehicle_parts import bar, mesh, roof_profile, side_y
+from road_vehicle_parts import paint
+from vehicle_parts import bar, extrude_roof, mesh, roof_profile, side_y
 
 L = 7 * V.M_PER_UNIT    # 描く長さ 11.55m（length 7）
 HW = 2.2 / 2            # 幅の半分（拡大前）
 FLOOR = 0.7             # 床の下面（台車の上）
 COLLECTOR = True        # 集電装置を描くか（外接枠を車体だけで測るときに外す）
 WIRE_Z = 36 / (V.PX_PER_M_Z * V.RAIL_HEIGHT_SCALE)   # 架線の高さ（拡大前の m。draw_tram.WIRE_PX = 36px）
-SHOE_HALF = 0.055 * V.M_PER_TILE / V.RAIL_WIDTH_SCALE  # 舟の長さの半分（draw_tram.COLLECTOR_HALF。拡大前）
+SHOE_HALF = 0.055 * V.M_PER_TILE / V.RAIL_WIDTH_SCALE  # 舟の長さの半分（拡大前）
+ARM = (0.11, 0.18)     # 集電装置の腕の y の幅の半分と縦の太さ t（拡大前の m。拡大の後で約 2px）
 
 # 台車（draw_tram.boxes の bogie: 前の端から 1 単位の内、5 単位、幅 1.8m）
 BOGIE_X = (-V.M_PER_UNIT, -L + V.M_PER_UNIT)
@@ -33,7 +34,7 @@ WHEEL_R = 0.33
 WHEEL_BASE = 1.6
 
 # 路面電車（世代 1）
-T_EAVE = 3.32           # 側面の上（その上は浅い丸屋根で頂 3.55m。外接の上の端を今の絵にそろえる高さ）
+T_EAVE = 3.32           # 側面の上（その上は浅い丸屋根で頂 3.55m。外接の上の端を前の仮の絵にそろえる高さ）
 T_ROOF_TOP = 3.55
 T_BAND = 1.5            # 赤い帯（腰）の上
 T_WIN = (1.7, 2.8)      # 窓の下端と上端
@@ -146,17 +147,18 @@ def underframe(P, m):
 
 
 def collector(P, m, roof_z):
-    """屋根の真ん中のくの字の腕と舟（draw_tram.draw_collector と同じ位置: 台は真ん中の 0.53m 後ろ、膝は 1.45m 前、舟は真ん中の真上で
-    架線の高さ）。舟は 2px 前後の太さ。屋根に影を落とさない"""
+    """屋根の真ん中のくの字の腕と舟（位置: 台は真ん中の 0.53m 後ろ、膝は 1.45m 前、舟は真ん中の真上で
+    架線の高さ）。腕・舟は前の仮の絵と同じ 2px 前後の太さ（腕の間の屋根が 8 方向で見える）。屋根に影を落とさない"""
     c = -L / 2
     knee = (roof_z + WIRE_Z) / 2
     base_x = c - 0.53
+    arm_y, arm_t = ARM
     objs = [
-        box("cbase", base_x - 0.3, base_x + 0.3, -0.45, 0.45, roof_z - 0.06, roof_z + 0.14, m["pole"], bevel=0.03, parent=P),
-        box("cspring", base_x - 0.1, base_x + 0.45, -0.22, 0.22, roof_z + 0.1, roof_z + 0.3, m["pole"], bevel=0.03, parent=P),
-        bar("carm1", (base_x, roof_z + 0.22), (c + 1.45, knee), -0.2, 0.2, m["pole"], P, t=0.22),
-        bar("carm2", (c + 1.45, knee), (c, WIRE_Z - 0.18), -0.12, 0.12, m["pole"], P, t=0.2),
-        box("cshoe", c - 0.17, c + 0.17, -SHOE_HALF, SHOE_HALF, WIRE_Z - 0.24, WIRE_Z + 0.04, m["pole"], parent=P),
+        box("cbase", base_x - 0.3, base_x + 0.3, -0.45, 0.45, roof_z - 0.06, roof_z + 0.1, m["pole"], bevel=0.02, parent=P),
+        box("cspring", base_x - 0.1, base_x + 0.3, -0.1, 0.1, roof_z + 0.06, roof_z + 0.26, m["pole"], bevel=0.02, parent=P),
+        bar("carm1", (base_x, roof_z + 0.22), (c + 1.45, knee), -arm_y, arm_y, m["pole"], P, t=arm_t),
+        bar("carm2", (c + 1.45, knee), (c, WIRE_Z - 0.18), -arm_y, arm_y, m["pole"], P, t=arm_t),
+        box("cshoe", c - 0.15, c + 0.15, -SHOE_HALF, SHOE_HALF, WIRE_Z - 0.12, WIRE_Z + 0.04, m["pole"], parent=P),
     ]
     for o in objs:   # 影も、屋根に映る照り返しも出さない（屋根の上で灰のしみに見えた）
         o.visible_shadow = False
@@ -223,7 +225,7 @@ def body_tramcar(P, m):
     x_front = -0.04
     box("body", -L - x_front, x_front, -HW, HW, FLOOR, T_EAVE + 0.01, m["body"], bevel=0.04, parent=P)
     box("band", -L - x_front - 0.015, x_front + 0.015, -HW - 0.015, HW + 0.015, FLOOR, T_BAND, m["band"], bevel=0.02, parent=P)
-    extrude_roof_split("roof", roof_profile(HW + 0.03, T_EAVE, T_ROOF_TOP - T_EAVE, 3.0), -L, 0.0, m["roof"], P)
+    extrude_roof("roof", roof_profile(HW + 0.03, T_EAVE, T_ROOF_TOP - T_EAVE, 3.0), -L, 0.0, m["roof"], P)
     for s in (-1, 1):
         a = T_DOOR[1] + 0.32
         spans = window_row(a, L - a, T_WINS, 0.45)
