@@ -1,0 +1,172 @@
+"""跨座式モノレールの車両（pak256_monorail。#764）の Blender モデル。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
+大きさ・色・裾・桁の切り欠きは、今の絵の objects/vehicle/monorail/draw_monorail.py の値をそのまま使う（同じ値をここにも書く）。
+- 淡い灰白の車体に青の帯（床の上 0.6m を 1 周）、下は暗い灰の裾（地面まで下ろして AMI の跨座式の桁の側面を隠す）。
+- 前後同形。両端に大きな前面ガラスと、帯の上に前照灯・尾灯（光らせない。暗い囲いの中の淡い面）。
+- 側面: 両端に乗降口（車体より暗い灰の面に窓。帯を戸で切る。電車 emu と同じ作り）、その間に側窓 5 枚（乗降口の分を詰めた）。
+- 屋根に低い機器の箱 3 つ（屋根より少し暗い灰）。裾の側面に点検蓋 3 枚（裾より暗い面）。
+- 屋根は丸い肩の断面を押し出した物（road_vehicle_parts.extrude_roof_split。長い屋根の明るさを端から端までそろえる）。
+- 端の面の裾は、桁の通る所（今の絵の notch() と同じ幅・高さ）を空ける。裾の中の溝（桁の入る所）は「抜き」（holdout）の箱で埋め、
+  切り欠きから見える所を透明にする（ゲームでは、そこに桁の絵が見える）。
+- 会社の色の面は無い。線路の中心に描く（footprint centered=True）。車輪は地面より下げない（z = 0 が地面）。
+モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡大は (1, 幅の倍率, 高さの倍率)。
+"""
+import bpy
+
+import vehicles as V
+from common import box, mat, pivot
+from road_vehicle_parts import extrude_roof_split, lin
+from vehicle_parts import roof_profile, side_y
+
+CELL = 256
+ORIGIN_Y = 192
+VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS（dat の emptyimage の順）
+
+# 実物の大きさ（draw_monorail.py と同じ値）
+REAL_LENGTH_M = 15.0
+WIDTH_M = 3.0
+HEIGHT_M = 5.0        # 裾の下端（地面）から屋根の頂まで
+FLOOR_M = 2.0         # 客室の床の下面（裾の上端）。駅のホームと合わせてある
+BEAM_WIDTH_M = 0.85 / 10 * V.M_PER_TILE   # AMI の桁の幅（描いた m。約 2.24m）
+BEAM_TOP_M = 0.7 / 10 * V.M_PER_TILE      # AMI の桁の上面（描いた m。約 1.85m）
+
+L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く長さ 14.85m
+HW = WIDTH_M / 2
+NOTCH_HW = BEAM_WIDTH_M / V.RAIL_WIDTH_SCALE / 2    # 切り欠きの半幅（拡大前。今の絵の notch() と同じ）
+NOTCH_TOP = BEAM_TOP_M / V.RAIL_HEIGHT_SCALE        # 切り欠きの上（拡大前）
+XE = 0.03             # 車体の端の面の、車両の端から内側への距離（前面の飾りを端の内に収める）
+BAND = (FLOOR_M, FLOOR_M + 0.6)   # 青の帯（今の絵と同じ）
+ROOF_D = 0.30         # 屋根の肩から頂（外接の上端を決まりの ±2px に収める丸み）
+ROOF_N = 5.0          # 屋根の断面の超楕円の指数
+EAVE = HEIGHT_M - ROOF_D
+SIDE = HW + 0.015     # 側面（車体・屋根の肩・裾）の外の面。帯と同じ面に出す（端の向き（se・nw）で、帯・裾より車体・屋根が 1px 細い段を出さない）
+SIDE_WINDOWS = 5
+WIN_Z = (3.2, 4.4)    # 側窓（今の絵と同じ高さ）
+DOOR_W = 1.1          # 乗降口（両開き）の幅（電車 emu と同じ）
+DOOR_C = 1.05         # 乗降口の中心の、車両の端からの距離（両側面の両端。前後同形の車両の決まり）
+DOOR_Z = (FLOOR_M + 0.03, 4.5)    # 乗降口の下端・上端（帯を戸で切る。電車 emu と同じ作り）
+WIN_SPAN = (2.05, L - 2.05)       # 側窓の列（端からの距離）。乗降口の分を詰めた
+WIN_GAP = 0.65        # 窓の間の柱（約 4.5px。モアレを出さない）
+ROOF_BOX = ((3.2, 1.5), (L / 2, 2.0), (L - 3.2, 1.5))   # 屋根の機器の箱（端からの中心の距離, 長さ）。前後対称
+ROOF_BOX_HW = 0.55    # 屋根の機器の箱の半幅
+ROOF_BOX_TOP = HEIGHT_M + 0.22    # 屋根の機器の箱の上（外接の上端は奥の端の肩で決まるので、0.22m 上げても上端は動かない。画素で確かめた）
+LAMP_BOX = (0.88, 1.38)           # 前照灯の暗い囲いの y（片側。内・外）
+HEAD_Y = (0.95, 1.31)             # 前照灯の y（約 3.5px）
+SKIRT_LID = ((2.6, 1.8), (L / 2, 2.6), (L - 2.6, 1.8))  # 裾の点検蓋（端からの中心の距離, 長さ）。台車と床下の機器の位置
+SKIRT_LID_Z = (0.45, 1.5)         # 点検蓋の下端・上端（約 7.5px）
+FRONT_WIN = (3.1, 4.5, 0.1, 0.9)   # 前面ガラス: 下・上・幅の割合の始め・終わり（今の絵と同じ）
+
+
+def side_windows():
+    """側窓の (x0, x1)（x0 < x1）。片側 5 枚を、両端の乗降口の間（WIN_SPAN）に等間隔で並べる（前後対称）。
+    今の絵の窓（幅 1.8m）より 0.17m 狭い 1.63m（乗降口の分を詰めた）"""
+    span = WIN_SPAN[1] - WIN_SPAN[0]
+    w = (span - WIN_GAP * (SIDE_WINDOWS - 1)) / SIDE_WINDOWS
+    return [(-(WIN_SPAN[0] + i * (w + WIN_GAP) + w), -(WIN_SPAN[0] + i * (w + WIN_GAP))) for i in range(SIDE_WINDOWS)]
+
+
+def materials():
+    m = {}
+    # 色は今の絵（draw_monorail.py の body (232,232,228)・band (44,96,168)・SKIRT_COLOR）から。描くと光と空の映り込みで暗く・
+    # 彩度が落ちる分を値で寄せた（sw の向きの側面を今の monorail.png と画素で比べた。車体 (246,245,238)・帯の赤を下げて (10,90,172)・spec 0.4）
+    m["body"] = mat("mono_body", lin((246, 245, 238), 1.0), rough=0.4, spec=0.5, noise=(2.5, 0.02), coat=0.2)
+    m["roof"] = mat("mono_roof", lin((244, 244, 239), 1.0), rough=0.5, noise=(3.0, 0.02))
+    m["band"] = mat("mono_band", lin((10, 90, 172), 1.0), rough=0.4, spec=0.4, noise=(2.5, 0.02))
+    m["skirt"] = mat("mono_skirt", lin((96, 104, 116), 1.0), rough=0.55, noise=(3.0, 0.03))
+    m["lid"] = mat("mono_lid", lin((80, 87, 98), 1.0), rough=0.6, noise=(4.0, 0.04))        # 裾の点検蓋（裾より 1 割強暗い）
+    m["door"] = mat("mono_door", lin((168, 171, 172), 1.0), rough=0.45, noise=(2.5, 0.02))   # 乗降口（車体より暗い灰）
+    m["equip"] = mat("mono_equip", lin((196, 199, 203), 1.0), rough=0.55, noise=(4.0, 0.03))  # 屋根の機器（屋根より少し暗い灰）
+    m["grille"] = mat("mono_grille", lin((158, 162, 168), 1.0), rough=0.6)                    # 屋根の機器の上の送風口（暗くすると暗い四角に見えた）
+    m["glass"] = mat("mono_glass", (0.04, 0.065, 0.10), rough=0.12, spec=0.25)
+    m["dark"] = mat("mono_dark", (0.02, 0.02, 0.022), rough=0.7)
+    m["lamp"] = mat("mono_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（光らせない淡い面）
+    return m
+
+
+def holdout_mat():
+    """抜きの材質: この面が見える画素は透明になる（切り欠きの奥。桁の入る所）"""
+    m = bpy.data.materials.new("mono_holdout")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    h = nt.nodes.new("ShaderNodeHoldout")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(h.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def end_face(P, m, x_face, sgn, tag):
+    """端の面（x_face は面の x、sgn は外の向き）: 前面ガラス（暗い枠の中）と、帯の上の前照灯。
+    面から出すのは 0.003〜0.006m だけ（真横の向き（sw・ne）で、端の面から出た暗い板が縁の列を暗い縦の筋にした。0.03m 出すと約 25 暗い）"""
+    def xr(a, b):
+        return (x_face + a, x_face + b) if sgn > 0 else (x_face - b, x_face - a)
+
+    z0, z1, t0, t1 = FRONT_WIN
+    y0, y1 = -HW + WIDTH_M * t0, -HW + WIDTH_M * t1
+    xa, xb = xr(-0.02, 0.003)
+    box(f"fw{tag}", xa, xb, y0, y1, z0, z1, m["dark"], parent=P)
+    xa, xb = xr(-0.01, 0.006)
+    box(f"fwg{tag}", xa, xb, y0 + 0.08, y1 - 0.08, z0 + 0.08, z1 - 0.08, m["glass"], parent=P)
+    for sy in (-1, 1):   # 片側に前照灯 1 つ（暗い囲いの中）。尾灯も置くと、約 3px の点が横に 4 つ並んで点線に見えた
+        xa, xb = xr(-0.02, 0.003)
+        box(f"lh{tag}{sy}", xa, xb, sy * LAMP_BOX[0], sy * LAMP_BOX[1], 2.64, 3.0, m["dark"], parent=P)
+        xa, xb = xr(-0.01, 0.006)
+        box(f"hl{tag}{sy}", xa, xb, sy * HEAD_Y[0], sy * HEAD_Y[1], 2.69, 2.95, m["lamp"], parent=P)
+
+
+def build(variant):
+    heading = V.HEADING[variant]
+    front = V.FRONT_UNITS * V.M_PER_UNIT
+    P = pivot("monorail", (heading[0] * front, heading[1] * front, 0.0), heading)
+    P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
+    m = materials()
+    x0, x1 = -L + XE, -XE
+
+    # 裾: 桁の両脇の 2 つの箱と、桁の上の箱（端の面に切り欠きが空く）。溝は抜きの箱で埋める
+    for s in (-1, 1):
+        ya, yb = side_y(s, NOTCH_HW, 0.0, SIDE - NOTCH_HW)
+        box(f"skirt{s}", x0, x1, ya, yb, 0.0, FLOOR_M, m["skirt"], parent=P)
+        # 点検蓋（裾の側面に、裾より暗い面を 3 枚。面から 0.008m 出す。端の面と切り欠きには掛けない）
+        for k, (c, ln) in enumerate(SKIRT_LID):
+            ya, yb = side_y(s, SIDE, -0.01, 0.008)
+            box(f"lid{s}{k}", -c - ln / 2, -c + ln / 2, ya, yb, SKIRT_LID_Z[0], SKIRT_LID_Z[1], m["lid"], parent=P)
+    box("skirt_top", x0, x1, -NOTCH_HW, NOTCH_HW, NOTCH_TOP, FLOOR_M, m["skirt"], parent=P)
+    ho = box("channel", x0 + 0.002, x1 - 0.002, -NOTCH_HW, NOTCH_HW, -0.01, NOTCH_TOP, holdout_mat(), parent=P)
+    ho.visible_shadow = False
+    ho.visible_diffuse = False
+    ho.visible_glossy = False
+    ho.visible_transmission = False
+
+    # 車体と丸い屋根（頂が HEIGHT_M）、青の帯（1 周巻く箱。側面から 0.012m、端の面から 0.015m 出す）
+    box("body", x0, x1, -SIDE, SIDE, FLOOR_M, EAVE + 0.01, m["body"], parent=P)
+    extrude_roof_split("roof", roof_profile(SIDE, EAVE, ROOF_D, ROOF_N), x0, x1, m["roof"], P)
+    box("band", x0 - 0.015, x1 + 0.015, -SIDE - 0.012, SIDE + 0.012, BAND[0], BAND[1], m["band"], parent=P)
+
+    # 屋根の機器（低い箱 3 つ。屋根より少し暗い灰。上の面に暗い送風口）。前後対称
+    for k, (c, ln) in enumerate(ROOF_BOX):
+        box(f"equip{k}", -c - ln / 2, -c + ln / 2, -ROOF_BOX_HW, ROOF_BOX_HW, HEIGHT_M - 0.1, ROOF_BOX_TOP, m["equip"],
+            bevel=0.05, seg=2, parent=P)
+        box(f"grille{k}", -c - ln / 2 + 0.25, -c + ln / 2 - 0.25, -ROOF_BOX_HW + 0.15, ROOF_BOX_HW - 0.15,
+            ROOF_BOX_TOP - 0.01, ROOF_BOX_TOP + 0.005, m["grille"], parent=P)
+
+    for s in (-1, 1):
+        # 側窓（暗い枠 + ガラス）。片側 5 枚、前後対称。帯より外に出さない（端の向きで縁の列を作らない）
+        for k, (wa, wb) in enumerate(side_windows()):
+            ya, yb = side_y(s, SIDE, -0.03, 0.004)
+            box(f"w{s}{k}", wa, wb, ya, yb, WIN_Z[0], WIN_Z[1], m["dark"], parent=P)
+            ya, yb = side_y(s, SIDE, -0.03, 0.007)
+            box(f"wg{s}{k}", wa + 0.08, wb - 0.08, ya, yb, WIN_Z[0] + 0.08, WIN_Z[1] - 0.07, m["glass"], parent=P)
+        # 乗降口（両側面の両端。車体より暗い面 + 戸の窓。戸の面は帯より外に出して帯を戸で切る）。
+        # 戸の窓は 1 枚（両開きの 2 枚にすると、窓が 2.5px・間の柱が 1px の縦の線になった）
+        for tag, dc in (("f", -DOOR_C), ("r", -L + DOOR_C)):
+            xa, xb = dc - DOOR_W / 2, dc + DOOR_W / 2
+            ya, yb = side_y(s, SIDE, -0.01, 0.02)
+            box(f"door{s}{tag}", xa, xb, ya, yb, DOOR_Z[0], DOOR_Z[1], m["door"], parent=P)
+            ya, yb = side_y(s, SIDE, -0.01, 0.026)
+            box(f"dwin{s}{tag}", xa + 0.14, xb - 0.14, ya, yb, WIN_Z[0], WIN_Z[1] - 0.1, m["glass"], parent=P)
+
+    # 両端（前後同形）
+    for end, sgn in ((x1, 1), (x0, -1)):
+        end_face(P, m, end, sgn, "f" if sgn > 0 else "r")
+    return P

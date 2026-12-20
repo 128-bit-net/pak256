@@ -155,8 +155,10 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
     print(f"[{key}] {path} を書いた", flush=True)
 
 
-def vehicle(script, doc, key, work_name=None, argv=None):
+def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL):
     """線路の車両の描くスクリプト（objects/vehicle/*/<物>/blender/render_<物>.py）の中身（#748）。
+
+    cell はモデルの CELL と同じセルの一辺（既定 512。路面電車とモノレールは 256。シートの幅は cell x 8）。
 
     script（呼んだスクリプトの __file__）と同じフォルダの <key>.py を 8 方向描かせ、512 のセルを dat の emptyimage の順（V.DIRECTIONS）に
     横に並べた 4096x512 の RGBA（透明は α 0、不透明は α 255）を、物のフォルダの <key>.png に書く。表（.yaml）は書かない。
@@ -186,9 +188,9 @@ def vehicle(script, doc, key, work_name=None, argv=None):
         missing = [d for d, p in raws.items() if not os.path.isfile(p)]
         if missing:
             sys.exit(f"[{key}] 途中の絵が無い方向がある: {' '.join(missing)}（{work}）")
-        got = {d: post.cell(p, VEHICLE_CELL, os.path.join(work, f"{d}_mask.png"), rgba=True) for d, p in raws.items()}
+        got = {d: post.cell(p, cell, os.path.join(work, f"{d}_mask.png"), rgba=True) for d, p in raws.items()}
     else:
-        got = cells(os.path.join(here, f"{key}.py"), work, dirs, a.blender, cell=VEHICLE_CELL, rgba=True, timeout=VEHICLE_TIMEOUT)
+        got = cells(os.path.join(here, f"{key}.py"), work, dirs, a.blender, cell=cell, rgba=True, timeout=VEHICLE_TIMEOUT)
         if dirs != V.DIRECTIONS:
             for d in dirs:   # 試しの方向も RGBA のセルを残す（見て確かめるため）
                 got[d].save(os.path.join(work, f"{d}_cell.png"))
