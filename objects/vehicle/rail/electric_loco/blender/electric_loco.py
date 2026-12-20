@@ -1,7 +1,7 @@
 """電気機関車の世代 1（pak256_electric_loco。#760。1930 年代の箱形の本線用電気機関車）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
-今の PIL の絵（draw_trains.py の ELEC_BODY・ELEC_SIDE・ELEC_END）の形と色を保ち、写実の絵にする:
+描き直す前の PIL の絵の形と色を保ち、写実の絵にする（下の「PIL」はその絵。外接の箱は draw_trains.py の ELEC_BODY に残る。面の貼り物 ELEC_SIDE・ELEC_END は #760 で消した）:
 - 色: 濃い赤茶の車体（PIL (98,40,46)）に明るい帯（PIL (236,214,150)）、灰の平らな屋根（PIL (124,124,130)）、裾の暗い帯。会社の色の面は無い。
 - 形: 前後対称の角ばった箱（角の丸めは 0.04m だけ）。両端に運転台（平らな前面に窓 2 枚、窓の上の真ん中に前照灯 1 つ）。
   屋根は平らな板で、真ん中に機器の箱。パンタグラフは菱形 2 基（今と同じ割合 0.19・0.81。形と高さは電気機関車 2 形・電車と同じ

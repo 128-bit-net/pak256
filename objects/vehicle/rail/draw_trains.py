@@ -498,7 +498,10 @@ def draw_cell(spec, direction, marker, loaded=0):
     # 台車のあたり（暗い帯）。車体より狭く、車体の下に隠れる
     for a, b, k, _ in dv.visible_faces(bogie, cx, cy):
         c.quad(a, b, 0.0, floor_m, dv.shade(CHASSIS, k))
-    if "boxes_rows" in spec:
+    if style == "electric":  # 屋根の上の箱（パンタグラフ・機器）は車体の後に描く（奥行きの順だけだと屋根の板に潜る）
+        for above in (False, True):
+            draw_wagon_parts(c, whole, direction, [p for p in spec["boxes_rows"][int(loaded)] if (p[4] >= ELEC_ROOF_Z) == above])
+    elif "boxes_rows" in spec:
         draw_wagon_parts(c, whole, direction, spec["boxes_rows"][int(loaded)])
     else:
         draw_body(c, spec, whole, cx, cy, style, floor_m, height_m)

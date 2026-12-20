@@ -89,7 +89,7 @@ def build(variant):
     box("exh", -2.15, -1.75, -0.2, 0.2, H - 0.02, H + 0.32, m["dark"], parent=P)
 
     for s in (-1, 1):
-        # 真ん中の通風口: 車体より 1 割強暗い面に、車体の色の羽根 2 枚（0.42m ≒ 3px おき）
+        # 真ん中の通風口: 車体より 3 割暗い面に、車体の色の羽根 2 枚（0.42m ≒ 3px おき）
         ya, yb = side_y(s, BF, 0.0, 0.02)
         box(f"gr{s}", GRILLE[1], GRILLE[0], ya, yb, 1.25, 2.4, m["body_d"], parent=P)
         for k in range(2):
