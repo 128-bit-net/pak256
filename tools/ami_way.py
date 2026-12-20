@@ -37,6 +37,8 @@ import ami_env  # noqa: E402
 import ami_way_hooks  # noqa: E402
 import ami_way_trim  # noqa: E402
 import way_icons  # noqa: E402
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))  # 後ろに足す（AMI の同名の物を隠さない）
+import priority  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INFRA = os.path.join(ROOT, "infra")
@@ -310,6 +312,7 @@ def run_blender(cmd, cwd, env, log):
     import render_slots
     import sheet_settings
 
+    opts = priority.popen_opts()  # 知らない SHEET_PRIORITY は、枠を取って描く前に止める
     pool = render_slots.SlotPool(sheet_settings.SLOT_DIR, sheet_settings.SLOTS)
     while (slot := pool.try_acquire()) is None:
         time.sleep(5)
@@ -317,7 +320,7 @@ def run_blender(cmd, cwd, env, log):
         render_slots.kill_children_with_parent()
         with open(log, "wb") as f:
             try:
-                r = subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=RENDER_TIMEOUT)
+                r = subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=RENDER_TIMEOUT, **opts)
             except subprocess.TimeoutExpired:
                 die(f"{RENDER_TIMEOUT} 秒で描き終わらない（ログ {log}）")
     finally:
