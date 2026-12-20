@@ -9,6 +9,7 @@
 - 窓: 胴の面に沿わせた薄い面 `body_patch`（胴から off だけ外。同じ面に重ねない）。
 - 翼・尾翼: 翼型の断面を並べて張る `surface`（水平の翼と垂直の尾翼）。
 - プロペラ `propeller`・車輪 `wheel`。
+- ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`、4 輪の台車 `bogie`、2 輪の脚 `twin_leg`。
 - 材質: 地肌の仕上げ `skin`（磨いたアルミ・つや消しの銀・上半分が白の塗装）。
 """
 import math
@@ -305,14 +306,14 @@ def stub(name, x_le, chord, s0, s1, z0, z1, m, parent, t=0.14):
     return surface(name, st, m, parent)
 
 
-def bogie(name, x, y, r, width, top, m, parent, pitch=1.3, twin=0.75, beam_z=None):
+def bogie(name, x, y, r, width, top, m, parent, pitch=1.3, twin=0.75):
     """主脚の台車（4 輪）: 前後 pitch・左右 twin の 4 つの車輪、前後の梁、梁から top（翼・胴の中）までの 1 本の柱（太さ 0.26m）。
     m は "tire"・"hub"・"strut" の材質"""
     for i, dx in enumerate((-pitch / 2, pitch / 2)):
         for j, dy in enumerate((-twin / 2, twin / 2)):
             wheel(f"{name}w{i}{j}", x + dx, y + dy, r, r, width, m["tire"], m["hub"], parent)
         box(f"{name}a{i}", x + dx - 0.07, x + dx + 0.07, y - twin / 2, y + twin / 2, r - 0.07, r + 0.07, m["strut"], parent=parent)
-    bz = beam_z if beam_z is not None else r
+    bz = r
     box(f"{name}b", x - pitch / 2 - 0.1, x + pitch / 2 + 0.1, y - 0.1, y + 0.1, bz - 0.1, bz + 0.12, m["strut"], parent=parent)
     box(f"{name}s", x - 0.13, x + 0.13, y - 0.13, y + 0.13, bz, top, m["strut"], parent=parent)
 

@@ -1,4 +1,4 @@
-# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner_jet.py が書き出す（#766）。直すときはスクリプトを直して流し直す。
+# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner_jet.py が書き出す（#767）。直すときはスクリプトを直して流し直す。
 # 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h、runningcost だけ 1945 → 1250（#731。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner_jet

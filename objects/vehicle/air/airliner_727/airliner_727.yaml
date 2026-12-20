@@ -1,4 +1,4 @@
-# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner_727.py が書き出す（#766）。直すときはスクリプトを直して流し直す。
+# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner_727.py が書き出す（#767）。直すときはスクリプトを直して流し直す。
 # 中型ジェット機（727-100 級・胴の真ん中が基準点。#732）。値は pak128 の Boeing 727-100 の機能上の数値。登場年を 1966 年に、runningcost だけ 1202 → 833 に（登場年の L*（90 升）80%。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner_727
