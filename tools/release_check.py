@@ -1,8 +1,9 @@
 """版を出すときの、起動・運送・前の版の保存データの確かめ（docs/game-check.md の「版を出すときの確かめ」）。MIT License。
 
 確かめる版の配布の zip（--new）と、比べる前の版の zip（--prev）を引数で受ける。版ごとにこの道具を写して直さない。
-zip の中身だけで右側通行の場面（land・ship・freight）を置いて走らせ、前の版で保存したデータを両方の版で読み、
+zip の中身だけで右側通行の場面（land・ship・freight。確かめる版だけの narrow・wide も）を置いて走らせ、前の版で保存したデータを両方の版で読み、
 初期マップ demo.sve と起動の画面を撮り、値と本体の Warning・ERROR を比べて <作業フォルダ>/summary.txt に書く。
+--gone <物の名前,…> を渡すと、その物を前の版で置いて保存し、両方の版で読む段（gone）も流す（置き方は release_gone.py）。
 
     python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port <ポート>
 
@@ -16,8 +17,8 @@ summary は最後に流す。全部で 20 分ほどかかるので、背景で�
     --env は環境変数 PAK256_GAME_ENV でも渡せる（個人の絶対パスはリポジトリに書かない）。
 
 段: new-<場面>（確かめる版で置く）、prev-<場面>（前の版で置いて保存）、load-prev-<場面>・load-new-<場面>（前の版の保存データを
-各版で読む）、demo-prev・demo-new、title、summary。場面は land・ship・freight。前の版にだけある物を置いて消える様子を見る
-場面は版ごとなので、ここには入れない。
+各版で読む）、demo-prev・demo-new、title、summary。場面は land・ship・freight と、--gone を渡したときの gone。
+narrow・wide は new- だけ（比べる前の版に狭軌・広軌が無い版があるため）。
 """
 import argparse
 import collections
@@ -38,9 +39,13 @@ VC = os.path.join(HERE, "vehicle_check")
 sys.path[:0] = [HERE, VC]
 import convoy_stats  # noqa: E402
 import game  # noqa: E402
+import narrow_run  # noqa: E402
+import release_gone  # noqa: E402
 
 SAVE = "flat_1024_left_3"
 SCENES = ("land", "ship", "freight")
+NEW_SCENES = ("narrow", "wide")  # 確かめる版で置くだけの場面
+GAUGE_CHAIN_OX = 170  # 狭軌・広軌の貨物の連鎖の西の端（freight の場面の連鎖と同じ置き場）
 SIDES = ("prev", "new")
 STEP_TIMEOUT = 900  # 1 段の上限の秒
 RUN_SPEED = 16
@@ -71,9 +76,11 @@ LOADING = 'local s=""; foreach (c in world.get_convoy_list()) s += c.id+":"+c.ge
 # 場面を置いた後に撮る位置（升）の並び。最後の位置が <側>_<場面>.png になり、前の版の保存データにも残るので、読み込みの絵もそこになる。
 # land は路面電車・信号の周回・モノレール・飛行機場・道路と線路、ship は運河と海、freight は木材の道路と貨物の線路の 2 本の駅
 VIEWS = {"land": [(75, 157), (52, 205), (70, 242), (70, 362), (100, 62)], "ship": [(85, 104), (50, 88)],
-         "freight": [(190, 130), (105, 150), (105, 136)]}
+         "freight": [(190, 130), (105, 150), (105, 136)], "narrow": [(106, 100), (195, 126)], "wide": [(106, 100), (195, 126)]}
 VIEW_ZOOM = 5  # 等倍の 5/8
-EXPECTED = {"land": 11, "ship": 3, "freight": 5}  # 場面を置いた後の編成の数。足りなければ置き損ね
+EXPECTED = {"land": 11, "ship": 3, "freight": 5, "narrow": 4, "wide": 4}  # 場面を置いた後の編成の数。足りなければ置き損ね
+# 旅客の停留所の周りに建物を並べる範囲（[西, 北, 東, 南]）。建物が無いと客も行き先も無く、運んだ数が 0 になる（#771）
+HOUSE_BOXES = {"rail": (35, 105, 105, 115), "tram": (55, 140, 110, 170), "signal": (30, 190, 70, 215), "monorail": (35, 235, 100, 330), "narrow": (100, 95, 130, 112), "wide": (100, 95, 130, 112)}
 
 
 # ---------------- 場面 ----------------
@@ -92,6 +99,14 @@ def signal_code():
     if n != 1:
         raise RuntimeError("signal.nut の変数の行が見つからない（書き方が変わった）")
     return code
+
+
+def houses(g, key):
+    """HOUSE_BOXES[key] の中の旅客の停留所の周りに、街の建物を並べる。"""
+    result = narrow_run.station_houses(g, HOUSE_BOXES[key])
+    print(f"[houses {key}]", result, flush=True)
+    if not result.rstrip().endswith("ok"):
+        raise RuntimeError(f"station_houses.nut（{key}）が最後まで通らなかった: {result}")
 
 
 def land(g):
@@ -117,6 +132,27 @@ def land(g):
     rail_head = "OX <- 40; OY <- 240;\n"
     nut(g, "monorail.nut", head=rail_head)
     nut(g, "monorail_city.nut", head=rail_head, player_nr=1, ok=False)
+    for key in ("rail", "tram", "signal", "monorail"):
+        houses(g, key)
+
+
+def gauge(g, key, run):
+    """狭軌（narrow）・広軌（wide）の周回の旅客の列車と、貨物の連鎖の機関車 + 混載貨車を置く。"""
+    head = "OX <- 100; OY <- 100; Z <- 0; CARS <- 2; FREIGHT <- 0; EXTRA <- 0; REJECT <- 0;\n"
+    nut(g, f"{key}.nut", head=head)
+    nut(g, f"{key}_city.nut", head=head, player_nr=1)  # 街は線路を敷いた後に置く
+    houses(g, key)
+    run.place_freight_chain(g, GAUGE_CHAIN_OX)
+
+
+def narrow(g):
+    gauge(g, "narrow", narrow_run)
+
+
+def wide(g):
+    import wide_run
+
+    gauge(g, "wide", wide_run)
 
 
 def ship(g):
@@ -151,26 +187,29 @@ def freight(g):
     wr.trucks(g, args, ox, fact)
 
 
-PLACE = {"land": land, "ship": ship, "freight": freight}
+PLACE = {"land": land, "ship": ship, "freight": freight, "narrow": narrow, "wide": wide}
 
 
 # ---------------- 段 ----------------
-def steps():
-    """段の名前を、流す順に返す。"""
-    out = [f"{side}-{scene}" for side in ("new", "prev") for scene in SCENES]
-    out += [f"load-{side}-{scene}" for side in SIDES for scene in SCENES]
+def steps(gone=False):
+    """段の名前を、流す順に返す。gone は --gone を渡したとき（消える物の段を足す）。"""
+    scenes = SCENES + (("gone",) if gone else ())
+    out = [f"new-{scene}" for scene in SCENES + NEW_SCENES]
+    out += [f"prev-{scene}" for scene in scenes]
+    out += [f"load-{side}-{scene}" for side in SIDES for scene in scenes]
     return out + ["demo-prev", "demo-new", "title", "summary"]
 
 
-def select(only):
+def select(only, gone=False):
     """--only の並び（段の名前か、その頭の '-' の前まで）に当たる段を、流す順に返す。"""
+    all_steps = steps(gone)
     if not only:
-        return steps()
+        return all_steps
     wanted = [w.strip() for w in only.split(",") if w.strip()]
     for w in wanted:
-        if not any(s == w or s.startswith(w + "-") for s in steps()):
-            raise ValueError(f"--only の段が無い: {w}（{', '.join(steps())}）")
-    return [s for s in steps() if any(s == w or s.startswith(w + "-") for w in wanted)]
+        if not any(s == w or s.startswith(w + "-") for s in all_steps):
+            raise ValueError(f"--only の段が無い: {w}（{', '.join(all_steps)}）")
+    return [s for s in all_steps if any(s == w or s.startswith(w + "-") for w in wanted)]
 
 
 def sha(path):
@@ -184,7 +223,8 @@ def sha(path):
 class Work:
     """作業フォルダの中の置き場と、済んだ印。印には、その段の元になったファイルの SHA-256 を書く。"""
 
-    def __init__(self, root, zips, exe_path):
+    def __init__(self, root, zips, exe_path, gone=()):
+        self.gone = list(gone)
         self.root = os.path.abspath(root)
         self.zips = {side: os.path.abspath(z) for side, z in zips.items()}
         self.zip_sha = {side: sha(z) for side, z in self.zips.items()}
@@ -218,6 +258,8 @@ class Work:
             key[rest[0]] = self.zip_sha[rest[0]]
         elif kind == "title":
             key["new"] = self.zip_sha["new"]
+        if step.endswith("-gone"):
+            key["gone"] = self.gone
         return key
 
     def done(self, step):
@@ -300,10 +342,10 @@ def read_json(path):
 
 
 def read_convoys(g):
-    """編成を読んで行を出し、{名前: (位置 (x, y), 今月と先月の運んだ数の和)} を返す。"""
+    """編成を読んで行を出し、{名前: (位置 (x, y), 今月と先月の運んだ数の和, 収入の和)} を返す。"""
     rows = convoy_stats.convoys(g)
     print("; ".join(convoy_stats.describe(c) for c in rows), flush=True)
-    return {c.name: ((c.x, c.y), sum(c.goods) if c.goods else 0) for c in rows}
+    return {c.name: ((c.x, c.y), sum(c.goods) if c.goods else 0, sum(c.revenue) if c.revenue else 0) for c in rows}
 
 
 def print_ticks(g, before, since):
@@ -336,7 +378,9 @@ def shot(work, name):
 def run_place(work, step, args):
     side, scene = step.split("-")
     name = f"{side}_{scene}"
-    best = {}
+    if scene == "gone":
+        return run_place_gone(work, step, args)
+    best, money = {}, {}
     with launch(work, step, args.env, SAVE, args.port, side, drive="right") as g:
         PLACE[scene](g)
         g.settle(30)
@@ -344,8 +388,9 @@ def run_place(work, step, args):
         g.sq(f"debug.set_game_speed({RUN_SPEED}); return 1")
         for _ in range(PLACE_READS):
             time.sleep(15)
-            for convoy, (_pos, goods) in read_convoys(g).items():
+            for convoy, (_pos, goods, revenue) in read_convoys(g).items():
                 best[convoy] = max(goods, best.get(convoy, 0))
+                money[convoy] = max(revenue, money.get(convoy, 0))
         g.sq("debug.set_game_speed(1); return 1")
         print_ticks(g, ticks, since)
         print("[loading]", g.sq(LOADING), flush=True)
@@ -362,11 +407,38 @@ def run_place(work, step, args):
     if side == "prev":
         os.makedirs(work.path("saves"), exist_ok=True)
         shutil.copyfile(work.path("game", step, "save", name + ".sve"), work.save(side, scene))
-    write_json(work.result(name), {"goods": best})
+    write_json(work.result(name), {"goods": best, "revenue": money})
+
+
+def run_place_gone(work, step, args):
+    """--gone の物を前の版で置いて保存する。"""
+    name = step.replace("-", "_")
+    with launch(work, step, args.env, SAVE, args.port, "prev", drive="right") as g:
+        items = release_gone.place(g, work.gone, lambda i: shot(work, f"{name}_{i + 1}"))
+        print("[save]", g.sq(f'world.save_game("{name}"); return 1', timeout=90), flush=True)
+        time.sleep(8)
+    check_left(g)
+    os.makedirs(work.path("saves"), exist_ok=True)
+    shutil.copyfile(work.path("game", step, "save", name + ".sve"), work.save("prev", "gone"))
+    write_json(work.result(name), {"items": items})
+
+
+def run_load_gone(work, step, args):
+    side = step.split("-")[1]
+    env = work.env_copy(args.env, step)
+    shutil.copyfile(work.save("prev", "gone"), os.path.join(env, "save", "prev_gone.sve"))
+    name = f"load_{side}_gone"
+    with launch(work, step, env, "prev_gone", args.port, side, rewrite_roads=False, extra_args=FLAGS) as g:
+        rows = release_gone.check(g, read_json(work.result("prev_gone"))["items"], lambda i: shot(work, f"{name}_{i + 1}"))
+    check_left(g)
+    keep_log(work, step, name)
+    write_json(work.result(name), {"rows": rows})
 
 
 def run_load(work, step, args):
     _, side, scene = step.split("-")
+    if scene == "gone":
+        return run_load_gone(work, step, args)
     env = work.env_copy(args.env, step)
     save = f"prev_{scene}"
     shutil.copyfile(work.save("prev", scene), os.path.join(env, "save", save + ".sve"))
@@ -389,12 +461,12 @@ def run_load(work, step, args):
         for _ in range(LOAD_READS):
             time.sleep(10)
             now = read_convoys(g)
-            for convoy, (pos, _goods) in now.items():
+            for convoy, (pos, _goods, _revenue) in now.items():
                 seen.setdefault(convoy, set()).add(pos)
         g.sq("debug.set_game_speed(1); return 1")
         print_ticks(g, ticks, since)
         data["positions"] = {k: len(v) for k, v in sorted(seen.items())}
-        data["goods"] = {k: goods for k, (_pos, goods) in now.items()}
+        data["goods"] = {k: goods for k, (_pos, goods, _revenue) in now.items()}
         data["end_maintenance"] = g.sq(MAINTENANCE)
         g.capture(shot(work, name + "_end"))
     check_left(g)
@@ -470,15 +542,19 @@ def summary_text(work):
     lines = [f"exe SHA-256 {work.exe_sha[:12]}"]
     for side in SIDES:
         lines.append(f"{side}: {os.path.basename(work.zips[side])} SHA-256 {work.zip_sha[side][:12]}")
-    missing = [s for s in steps() if s != "summary" and not work.done(s)]
+    missing = [s for s in steps(bool(work.gone)) if s != "summary" and not work.done(s)]
     if missing:
         lines.append(f"済んでいない段（以下の比べは、ある物だけ）: {', '.join(missing)}")
-    for scene in SCENES:
-        for side in SIDES:
+    for scene in SCENES + NEW_SCENES:
+        for side in SIDES if scene in SCENES else ("new",):
             if work.done(f"{side}-{scene}"):
-                goods = read_json(work.result(f"{side}_{scene}"))["goods"]
+                data = read_json(work.result(f"{side}_{scene}"))
+                goods, revenue = data["goods"], data.get("revenue", {})
                 zero = [k for k, v in goods.items() if not v]
                 lines.append(f"[{side} で置く: {scene}] 編成 {len(goods)}、運んだ数 0 の編成 {zero or 'なし'}。最大 {goods}")
+                lines.append(f"  収入の最大 {revenue}")
+        if scene not in SCENES:
+            continue
         if work.done(f"prev-{scene}") and work.done(f"new-{scene}"):
             a, b = (set(read_json(work.result(f"{side}_{scene}"))["goods"]) for side in SIDES)
             if a != b:
@@ -488,6 +564,14 @@ def summary_text(work):
             lines += compare_load(read_json(work.result(f"load_prev_{scene}")), read_json(work.result(f"load_new_{scene}")))
             add = added_lines(work, f"load_prev_{scene}", f"load_new_{scene}", f"load-prev-{scene}", f"load-new-{scene}")
             lines.append(f"  今の版のログにだけ増えた Warning・ERROR: {dict(add) or 'なし'}")
+    if work.gone and all(work.done(s) for s in ("prev-gone", "load-prev-gone", "load-new-gone")):
+        lines.append(f"[版で消える物: {', '.join(work.gone)}]")
+        lines += release_gone.compare(read_json(work.result("prev_gone"))["items"],
+                                      *(read_json(work.result(f"load_{side}_gone"))["rows"] for side in SIDES))
+        with open(work.path("logs", "load_new_gone.simu.log"), encoding="utf-8", errors="replace") as f:
+            found = sorted({line.strip()[:200] for line in f if re.search("warning|error", line, re.I)
+                            and (any(n in line for n in work.gone) or "not found" in line)})
+        lines.append("  今の版のログの、名前か not found の行: " + (" | ".join(found[:12]) or "なし"))
     if work.done("demo-prev") and work.done("demo-new"):
         add = added_lines(work, "demo_prev", "demo_new", "demo-prev", "demo-new")
         new = log_lines(work.path("logs", "demo_new.simu.log"), "demo-new")
@@ -515,6 +599,7 @@ def parser():
                                              "ここから --jobs の数だけ使う）")
     ap.add_argument("--jobs", type=int, default=JOBS, help=f"並べて流す段の数（既定 {JOBS}。1 は 1 段ずつ）")
     ap.add_argument("--work", default=os.path.join(game.ROOT, "work", "release_check"), help="作業フォルダ")
+    ap.add_argument("--gone", help="版で消える物の名前（, で並べる）。前の版で置いて保存し、両方の版で読む段（gone）を足す")
     ap.add_argument("--only", help="流す段（名前か、その頭。例: new,load-prev-land）")
     ap.add_argument("--redo", action="store_true", help="済んだ段も流し直す")
     ap.add_argument("--list", action="store_true", help="段と済んでいるかを出して終わる")
@@ -524,7 +609,7 @@ def parser():
 
 def child_command(args, step, port):
     return [sys.executable, "-X", "utf8", os.path.abspath(__file__), "--env", args.env, "--new", args.new,
-            "--prev", args.prev, "--port", str(port), "--work", args.work, "--step", step]
+            "--prev", args.prev, "--port", str(port), "--work", args.work, "--step", step] + (["--gone", args.gone] if args.gone else [])
 
 
 def waits_for(step, chosen):
@@ -538,7 +623,7 @@ def waits_for(step, chosen):
 
 def priority(step):
     """空きができたときに先に流す順。後の段を待たせる prev-* が先。"""
-    return (0 if step.startswith("prev-") else 1, steps().index(step))
+    return (0 if step.startswith("prev-") else 1, steps(gone=True).index(step))
 
 
 def run_one(work, args, step, ports, run):
@@ -622,15 +707,15 @@ def main(argv=None):
         if not os.path.isfile(path):
             sys.exit(f"[release_check] ファイルが無い: {path}")
     try:
-        chosen = select(args.only)
+        chosen = select(args.only, gone=bool(args.gone))
     except ValueError as e:
         sys.exit(f"[release_check] {e}")
-    work = Work(args.work, {"new": args.new, "prev": args.prev}, exe)
+    work = Work(args.work, {"new": args.new, "prev": args.prev}, exe, gone=release_gone.names_of(args.gone))
     if args.step:
         run_step(work, args.step, args)
         return
     if args.list:
-        for step in steps():
+        for step in steps(bool(work.gone)):
             print(f"{step}: {'毎回作る' if step == 'summary' else '済み' if work.done(step) else 'まだ'}")
         return
     if args.port is None:

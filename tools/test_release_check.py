@@ -50,6 +50,21 @@ class StepTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             rc.select("loa")
 
+    def test_gone_steps_are_added_only_with_gone(self):
+        self.assertNotIn("prev-gone", rc.steps())
+        names = rc.steps(gone=True)
+        self.assertLess(names.index("prev-gone"), names.index("load-new-gone"))
+        self.assertEqual(rc.select("prev-gone,load", gone=True)[0], "prev-gone")
+        self.assertEqual(rc.waits_for("load-new-gone", names), ["prev-gone"])
+        with self.assertRaises(ValueError):
+            rc.select("prev-gone")
+
+    def test_gauge_scenes_are_placed_with_the_new_version_only(self):
+        for scene in rc.NEW_SCENES:
+            self.assertIn(f"new-{scene}", rc.steps())
+            self.assertNotIn(f"prev-{scene}", rc.steps())
+        self.assertEqual(rc.select("new"), [f"new-{s}" for s in rc.SCENES + rc.NEW_SCENES])
+
     def test_placing_comes_before_loading(self):
         names = rc.steps()
         for scene in rc.SCENES:
@@ -276,7 +291,7 @@ class ReadTest(unittest.TestCase):
         g = mock.Mock()
         g.sq.return_value = row
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(rc.read_convoys(g), {"(2) y": ((7, 8), 0), "(10) x": ((3, 4), 3)})
+            self.assertEqual(rc.read_convoys(g), {"(2) y": ((7, 8), 0, 0), "(10) x": ((3, 4), 3, 0)})
 
 
 class ScriptTest(unittest.TestCase):
@@ -289,6 +304,28 @@ class ScriptTest(unittest.TestCase):
         with open(os.path.join(VC, "release_land.nut"), encoding="utf-8") as f:
             code = f.read()
         self.assertNotIn("ami_", code)
+
+
+class GoneTest(unittest.TestCase):
+    def test_names_and_kinds(self):
+        self.assertEqual(rc.release_gone.names_of(" a, b ,,"), ["a", "b"])
+        self.assertEqual(rc.release_gone.names_of(None), [])
+        self.assertEqual(rc.release_gone.parse_kind("depot 16"), ("depot", 16))
+        self.assertEqual(rc.release_gone.parse_kind("building"), ("building", None))
+
+    def test_layout_puts_air_on_the_airport_and_one_row_each(self):
+        items = rc.release_gone.layout([("h", "depot", 16), ("p", "vehicle", 16), ("d", "depot", 2), ("b", "building", None)])
+        self.assertEqual(len({(i["x"], i["y"]) for i in items}), 4)
+        self.assertEqual(items[1]["y"] - items[0]["y"], rc.release_gone.AIR_STEP)
+        with self.assertRaises(ValueError):
+            rc.release_gone.layout([("s", "vehicle", 3)])
+
+    def test_compare_shows_each_item_and_the_convoy(self):
+        item = {"name": "n", "kind": "depot", "convoy": 1, "tile": "t"}
+        row = {"tile": "u", "convoy": "c", "start": "ok", "moved": True}
+        text = "\n".join(rc.release_gone.compare([item], [row], [row]))
+        for want in ("n（depot）", "[u]", "動いた=True"):
+            self.assertIn(want, text)
 
 
 if __name__ == "__main__":
