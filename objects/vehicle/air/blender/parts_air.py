@@ -9,7 +9,7 @@
 - 窓: 胴の面に沿わせた薄い面 `body_patch`（胴から off だけ外。同じ面に重ねない）。
 - 翼・尾翼: 翼型の断面を並べて張る `surface`（水平の翼と垂直の尾翼）。
 - プロペラ `propeller`・車輪 `wheel`。
-- ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`、4 輪の台車 `bogie`、2 輪の脚 `twin_leg`。
+- ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`、4 輪の台車 `bogie`、6 輪の台車 `bogie6`（777 級）、2 輪の脚 `twin_leg`。
 - 材質: 地肌の仕上げ `skin`（磨いたアルミ・つや消しの銀・上半分が白の塗装）。
 """
 import math
@@ -316,6 +316,17 @@ def bogie(name, x, y, r, width, top, m, parent, pitch=1.3, twin=0.75):
     bz = r
     box(f"{name}b", x - pitch / 2 - 0.1, x + pitch / 2 + 0.1, y - 0.1, y + 0.1, bz - 0.1, bz + 0.12, m["strut"], parent=parent)
     box(f"{name}s", x - 0.13, x + 0.13, y - 0.13, y + 0.13, bz, top, m["strut"], parent=parent)
+
+
+def bogie6(name, x, y, r, width, top, m, parent, pitch=1.45, twin=1.4):
+    """主脚の 3 軸の台車（6 輪。777 級。#767）: 前後 pitch ごとの 3 本の車軸・左右 twin の車輪、前後の梁、梁の真ん中から top
+    （翼・胴の中）までの 1 本の柱（太さ 0.3m）。m は bogie と同じ。4 輪の bogie の動きは変えない"""
+    for i, dx in enumerate((-pitch, 0.0, pitch)):
+        for j, dy in enumerate((-twin / 2, twin / 2)):
+            wheel(f"{name}w{i}{j}", x + dx, y + dy, r, r, width, m["tire"], m["hub"], parent)
+        box(f"{name}a{i}", x + dx - 0.07, x + dx + 0.07, y - twin / 2, y + twin / 2, r - 0.07, r + 0.07, m["strut"], parent=parent)
+    box(f"{name}b", x - pitch - 0.1, x + pitch + 0.1, y - 0.11, y + 0.11, r - 0.1, r + 0.14, m["strut"], parent=parent)
+    box(f"{name}s", x - 0.15, x + 0.15, y - 0.15, y + 0.15, r, top, m["strut"], parent=parent)
 
 
 def twin_leg(name, x, y, r, width, top, m, parent, twin=0.6):

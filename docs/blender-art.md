@@ -1,6 +1,6 @@
 # Blender で描く絵
 
-Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。今 Blender で描いている物は、街の建物の戸建て（`pak256_house_small`）とオフィス（`pak256_office`）、やや大きな戸建て・長屋・町工場・倉庫（`pak256_house_wide`・`pak256_row_house`・`pak256_workshop`・`pak256_warehouse`。[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）と、工場・集合住宅・商店・量販店（`pak256_factory`・`pak256_apartment`・`pak256_shop`・`pak256_store`。2 回目）、役場（`pak256_townhall`。3 回目）、バス（`pak256_bus`。[#682](https://github.com/128-bit-net/pak256/issues/682)）、ディーゼル機関車（`pak256_diesel_loco`。[#683](https://github.com/128-bit-net/pak256/issues/683)。会社の色の面は無い）、ディーゼル機関車 2 形（`pak256_diesel_loco_2`。[#698](https://github.com/128-bit-net/pak256/issues/698)）、気動車・付随車の 2 形（`pak256_railcar_2`・`pak256_railcar_trailer_2`。[#713](https://github.com/128-bit-net/pak256/issues/713)）、蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）、道路の路線バス・郵便・トラックの 6 台（[下](#車両郵便トラック路線バス)。#763）、プロペラの旅客機 4 機（`pak256_airliner`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_airliner_prop`。[#766](https://github.com/128-bit-net/pak256/issues/766)。会社の色の面は無い）。一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。今 Blender で描いている物は、街の建物の戸建て（`pak256_house_small`）とオフィス（`pak256_office`）、やや大きな戸建て・長屋・町工場・倉庫（`pak256_house_wide`・`pak256_row_house`・`pak256_workshop`・`pak256_warehouse`。[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）と、工場・集合住宅・商店・量販店（`pak256_factory`・`pak256_apartment`・`pak256_shop`・`pak256_store`。2 回目）、役場（`pak256_townhall`。3 回目）、バス（`pak256_bus`。[#682](https://github.com/128-bit-net/pak256/issues/682)）、ディーゼル機関車（`pak256_diesel_loco`。[#683](https://github.com/128-bit-net/pak256/issues/683)。会社の色の面は無い）、ディーゼル機関車 2 形（`pak256_diesel_loco_2`。[#698](https://github.com/128-bit-net/pak256/issues/698)）、気動車・付随車の 2 形（`pak256_railcar_2`・`pak256_railcar_trailer_2`。[#713](https://github.com/128-bit-net/pak256/issues/713)）、蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）、道路の路線バス・郵便・トラックの 6 台（[下](#車両郵便トラック路線バス)。#763）、プロペラの旅客機 4 機（`pak256_airliner`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_airliner_prop`。[#766](https://github.com/128-bit-net/pak256/issues/766)。会社の色の面は無い）と、ジェット旅客機 8 機（狭胴の `pak256_airliner_jet`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_md90` と、広胴の `pak256_airliner_dc10`・`pak256_airliner_a300`・`pak256_airliner_large`・`pak256_airliner_a350`。[#767](https://github.com/128-bit-net/pak256/issues/767)。会社の色の面は無い）。一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
 
 ## 何を目指しているか
 
@@ -87,9 +87,9 @@ def build(variant): ...   # その変種の物を作る
 
 ## 飛行機
 
-- 線路の車両と同じ 512 のセル・8 方向の RGBA。車両の拡大は掛けない（実物の大きさ）。胴の真ん中が基準点。影と会社の色の面は無い。
-- 表（`.yaml`）は `objects/vehicle/air/draw_aircraft.py` が書き、そのスクリプトの `BLENDER_DRAWN` に載せた機は PNG を書かない。
-- ジェット機を描くときは、`parts_air.py` の地肌・窓・翼・車輪とエンジンの部品（`jet_nacelle`・`pylon`・`stub`・`bogie`・`twin_leg`）を使う。選んだ案と値は [art-style.md](art-style.md) の 7 章。
+- 線路の車両と同じ 512 のセル・8 方向の RGBA。大型機（777-300ER 級・A350-900 級）は 1024 のセル（原点 (512, 576)・位置合わせ -384,-384）で、描くスクリプトが `render.vehicle` に `cell=1024`・`timeout=2400` を渡す。車両の拡大は掛けない（実物の大きさ）。胴の真ん中が基準点。影と会社の色の面は無い。
+- 表（`.yaml`）は `objects/vehicle/air/draw_aircraft.py` が書き、飛行機の絵は全部 Blender が描く（`draw_aircraft.py` は表だけを書く）。
+- ジェット機を描くときは、`parts_air.py` の地肌・窓・翼・車輪とエンジンの部品（`jet_nacelle`・`pylon`・`stub`・`bogie`・`bogie6`・`twin_leg`）を使う。選んだ案と値は [art-style.md](art-style.md) の 7 章。
 
 ## 冬の絵
 

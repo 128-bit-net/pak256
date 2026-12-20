@@ -220,9 +220,6 @@ class LargeAirlinerTest(unittest.TestCase):
         self.assertEqual((self.spec["real_length_m"], self.spec["real_span_m"], aircraft.length_of(self.spec)), (73.9, 64.8, 45))
         self.assertEqual(self.table["length"], aircraft.STOP_LENGTH_MAX)  # 表の length は 1 升で頭打ち（#697）
 
-    def test_art_is_what_the_script_draws(self):
-        self.assertEqual(self.img.tobytes(), aircraft.draw_sheet(self.spec).tobytes())
-
     def test_listed_in_docs(self):
         cells = doc_rows()[self.spec["name"]]
         keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
@@ -420,11 +417,6 @@ class AddedAirlinerTest(unittest.TestCase):
             if "retire_year" not in want:
                 self.assertNotIn("retire_year", table)
 
-    def test_art_is_what_the_script_draws(self):
-        for name, spec, text, table, img in self.each():
-            if spec not in aircraft.BLENDER_DRAWN:  # Blender の絵は CI で描けない（test_blender_art が形を見る。#766）
-                self.assertEqual(img.tobytes(), aircraft.draw_sheet(spec).tobytes(), name)
-
     def test_listed_in_docs(self):
         keys = ("payload", "speed", "power", "gear", "weight", "cost", "runningcost", "intro_year", "length")
         for name, spec, text, table, img in self.each():
@@ -451,26 +443,6 @@ class AddedAirlinerTest(unittest.TestCase):
                 self.assertTrue(box[0] >= 8 and box[1] >= 8 and box[2] <= cell - 8 and box[3] <= cell - 8, f"{name} {direction}: {box}")
                 if direction in ("sw", "ne", "se", "nw"):
                     self.assertAlmostEqual((box[0] + box[2]) / 2, cell / 2, delta=12, msg=f"{name} {direction}")
-
-    def test_tail_colour_is_not_shared(self):
-        """尾翼の色は機ごとに違う（今の機: 小型・大型の青・中型ジェットの赤・プロペラの緑。足した機はそれと重ならない）。"""
-        colours = {}
-        for s in aircraft.PRODUCTION:
-            g = s.get("gen", {})
-            c = s.get("tail", g.get("tail"))
-            if s is aircraft.JET:
-                c = aircraft.JET_TAIL
-            elif s is aircraft.PROP:
-                c = aircraft.PROP_TAIL
-            elif c is None:
-                c = aircraft.TAIL
-            colours[s["name"]] = c
-        names = list(colours)
-        for i, a in enumerate(names):
-            for b in names[i + 1:]:
-                if {a, b} == {"pak256_airliner", "pak256_airliner_large"}:  # 小型・大型の青は #560 から同じ色
-                    continue
-                self.assertGreater(sum(abs(x - y) for x, y in zip(colours[a], colours[b])), 60, f"{a} と {b}")
 
     def test_no_special_colors_and_binary_alpha(self):
         for name, spec, text, table, img in self.each():
