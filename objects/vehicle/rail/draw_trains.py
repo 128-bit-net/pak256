@@ -276,7 +276,7 @@ VEHICLES = [
         "width_m": 2.6, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 1.9, "boxes_rows": STEAM_ROWS,
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
         "payload": 0, "power": 1348, "speed": 112, "gear": 95, "weight": 92,
-        "cost": 33722000, "runningcost": 242, "intro_year": 1930,
+        "cost": 33722000, "runningcost": 242, "intro_year": 1930, "retire_year": 1968,  # 後継はディーゼル機関車 2 形（1960）・電気機関車 2 形（1956）（#751）
     },
     {
         "name": "pak256_passenger_coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
@@ -326,7 +326,7 @@ VEHICLES = [
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 56, "power": 400, "speed": 100, "gear": 116, "weight": 40,
-        "cost": 11498000, "runningcost": 263, "intro_year": 1953,
+        "cost": 11498000, "runningcost": 132, "intro_year": 1953, "retire_year": 1985,  # 運行費は手本の 263 の半分（切り上げ）。引退年は広軌の気動車 2 形と同じ（#751）
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#713）。このスクリプトは表だけ書く
     },
@@ -335,7 +335,7 @@ VEHICLES = [
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere", "constraint_prev": ["pak256_railcar", "pak256_railcar_trailer", "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2"],
         "payload": 102, "power": 0, "speed": 100, "gear": 100, "weight": 25,
-        "cost": 3760000, "runningcost": 51, "intro_year": 1953,
+        "cost": 3760000, "runningcost": 51, "intro_year": 1953, "retire_year": 1985,  # 気動車 2 形とともに引退（#751）
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": False,
         "blender": True,  # 絵は Blender（railcar_trailer_2/blender/render_railcar_trailer_2.py。#713）。このスクリプトは表だけ書く
     },

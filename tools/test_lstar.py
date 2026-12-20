@@ -16,10 +16,6 @@ AIR_LIMIT = 109
 EXCEPTIONS = {
     "railcar": (147, "気動車の単車。1961 年に引退し、気動車 2 形が後継（#722）"),
     "wide_railcar": (147, "広軌の気動車の単車。1961 年に引退し、広軌の気動車 2 形が後継（#722・#726）"),
-    "railcar_2": (805, "気動車 2 形の単車。引退年が無く、後継の気動車が無い（#705）"),
-    "railcar_2 + railcar_trailer_2": (341, "気動車 2 形 + 付随車 2 形。引退年が無く、後継の気動車が無い（#705）"),
-    "steam_loco + 客車×4": (184, "引退年が無い。後の世代の機関車はディーゼル・電気（#705）"),
-    "steam_loco + 郵便車×4": (122, "引退年が無い。後の世代の機関車はディーゼル・電気（#705）"),
     "electric_loco_2 + 客車×4": (124, "引退年が無く、世代 3 が無い（#734・#705）"),
     "electric_loco_2 + 郵便車×4": (120, "引退年が無く、世代 3 が無い（#734・#705）"),
     "emu_2 + emu_trailer_2": (106, "2040 年だけ超える。引退年が無く、世代 3 が無い（#735・#705。2026-12-20、ユーザーが #705 へ）"),
@@ -153,8 +149,8 @@ class TestLimit(unittest.TestCase):
         self.assertTrue(any(p.startswith("airliner_prop:") for p in found), found)
 
     def test_fails_when_an_excepted_vehicle_gets_worse(self):
-        found = self.broken("pak256_railcar_2", lambda v: v.update(runningcost=v["runningcost"] + 20))
-        self.assertTrue(any(p.startswith("railcar_2:") for p in found), found)
+        found = self.broken("pak256_electric_loco_2", lambda v: v.update(runningcost=v["runningcost"] + 20))
+        self.assertTrue(any(p.startswith("electric_loco_2 ") for p in found), found)
 
     def test_fails_when_an_exception_is_no_longer_needed(self):
         found = self.broken("pak256_emu_2", lambda v: v.update(runningcost=v["runningcost"] // 2))
