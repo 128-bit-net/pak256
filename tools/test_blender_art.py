@@ -232,9 +232,9 @@ class BuildingTest(unittest.TestCase):
             sys.path.remove(MODEL_DIR)
 
     def test_blender_buildings_match_the_pillow_table(self):
-        # draw_buildings.py が絵を描かない物（draw が None）と、Blender で描く物が同じ
+        # draw_buildings.py の表のある物と、Blender で描く物が同じ
         buildings = self.draw_module().BUILDINGS
-        by_blender = sorted(k for k, b in buildings.items() if b["draw"] is None)
+        by_blender = sorted(buildings)
         self.assertEqual(by_blender, sorted(self.blender_script()))
         for key in by_blender:
             self.assertTrue(os.path.isfile(os.path.join(MODEL_DIR, f"{key}.py")), key)

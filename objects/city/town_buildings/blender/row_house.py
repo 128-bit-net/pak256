@@ -1,7 +1,7 @@
 """長屋・テラスハウス（pak256_row_house）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
-- 大きさと位置は今の PIL の絵（draw_buildings.py の draw_row_house）と同じ: 幅 20m（x）× 奥行き 9m（y）、3 階建ての壁 9m、
+- 大きさと位置はBlender にする前の PIL の絵（当時の draw_buildings.py の draw_row_house）と同じ: 幅 20m（x）× 奥行き 9m（y）、3 階建ての壁 9m、
   棟まで 2.0m（勾配の浅い切妻）、中心は原点。棟は x の向きで、画面の左の面（+y）が表（軒の側）、右の面（+x）が妻。
 - 部品は戸建て（house_small.py）と同じ作り（parts.py・parts_house.py）。屋根は今の絵の灰色を瓦と同じ 0.5m の段で。
 - 長屋らしさ: 表を 3 戸（6.67m ずつ）に分け、各戸の 1 階の左の柱間に戸（今の絵の戸の位置と同じ割り）。戸ごとに色を変え、

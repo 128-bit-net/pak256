@@ -1,7 +1,7 @@
 """倉庫（pak256_warehouse）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
-- 大きさと位置は今の PIL の絵（draw_buildings.py の draw_warehouse）と同じ: 幅 22m（x）× 奥行き 14m（y）、壁 8m、棟まで 1.8m（棟高 9.8m）。
+- 大きさと位置はBlender にする前の PIL の絵（当時の draw_buildings.py の draw_warehouse）と同じ: 幅 22m（x）× 奥行き 14m（y）、壁 8m、棟まで 1.8m（棟高 9.8m）。
   中心は原点。勾配の浅い切妻で、棟は y の向き。妻は y の両端で、画面の左の面（+y）が妻の表（巻き上げ戸 3 つ・通用口・荷捌きの庇・妻の換気口）、
   右の面（+x）が軒の側（高窓の帯・縦樋）。
 - 屋根は波板（形の波。波の筋は軒から棟へ）。外壁は角波の鋼板（材質の縦の縞）。巻き上げ戸は横の筋の波板（スラット）。

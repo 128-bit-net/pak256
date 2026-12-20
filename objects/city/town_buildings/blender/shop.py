@@ -1,7 +1,7 @@
 """商店（pak256_shop）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。
-- 大きさと位置は今の PIL の絵（draw_buildings.py の draw_shop）と同じ: 幅 11m（x）× 奥行き 8m（y）、2 階建ての壁 7m、
+- 大きさと位置はBlender にする前の PIL の絵（当時の draw_buildings.py の draw_shop）と同じ: 幅 11m（x）× 奥行き 8m（y）、2 階建ての壁 7m、
   屋上の縁まで 7.5m。中心は原点。平らな屋根。画面の左の面（+y）が店先（ショーウィンドウ・ガラスの戸・縞の庇・看板・2 階の窓）、
   右の面（+x）が横の面（1・2 階の窓・室外機・縦樋）。
 - 縞の庇は布（赤白 9 本、1 本 1.1m = 256 で約 5px）。出 1.1m・下がり 0.55m、縞ごとに布がふくらみ、前の垂れの下端は縞ごとの弧。
