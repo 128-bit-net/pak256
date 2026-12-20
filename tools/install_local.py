@@ -8,7 +8,7 @@
     <dest>/save/ settings.xml ...   触らない
 
 使い方:
-    python -X utf8 tools/install_local.py <dest> --build   # build.py で組んでから、build/pak/ と config/・text/・sound/ を入れる
+    python -X utf8 tools/install_local.py <dest> --build   # build.py で組んでから、build/pak/ と config/・text/・sound/・demo.sve を入れる
     python -X utf8 tools/install_local.py <dest>       # 組み済みの build/pak/ を入れる（--build が無いとき）
     python -X utf8 tools/install_local.py <dest> --zip pak256-v0.1.0.zip   # 配布の zip（Release の物を含む）を入れる
 
