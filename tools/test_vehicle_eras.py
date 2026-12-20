@@ -32,6 +32,16 @@ NO_SUCCESSOR = {
 }
 # 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
 LATER_ROLES = {"emu": 1950, "emu_trailer": 1950}
+# 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
+REQUIRED_GROUPS = (
+    "air の Passagiere", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel",
+    "water の Passagiere", "water の Kohle", "tram_track の Passagiere", "monorail_track の Passagiere",
+    "track の Passagiere", "track の Post", "track の Kohle", "track の Holz", "track の Moebel", "track の None",
+    "track の diesel の機関車", "track の electric の機関車", "track の客車", "track の旅客の付随車・客車",
+    "track の emu", "track の emu_trailer",
+    "narrowgauge_track の Passagiere", "narrowgauge_track の Moebel", "narrowgauge_track の diesel の機関車",
+    "maglev_track の Passagiere", "maglev_track の Moebel", "maglev_track の diesel の機関車",
+)
 # 描くスクリプトと、車両の辞書の並び
 SCRIPTS = (("rail", "draw_trains.py", "VEHICLES"), ("narrow", "draw_narrow.py", "VEHICLES"), ("wide", "draw_wide.py", "VEHICLES"),
            ("road", "draw_vehicles.py", "VEHICLES"), ("monorail", "draw_monorail.py", "VEHICLES"), ("tram", "draw_tram.py", "SPECS"),
@@ -101,6 +111,7 @@ def role_errors(v):
     elif role == "wagon":
         ok = ok and v["freight"] not in ("Passagiere", "Post", "None")
     else:
+        ok = ok and (role != "railcar" or v["engine"] == "diesel")  # 電気の旅客の自走車は emu
         ok = ok and v["freight"] == "Passagiere" and (role not in ("emu", "emu_trailer") or v["power"] == 0 or v["engine"] == "electric")
     return [] if ok else [f"{name}: role {role} と表の中身が合わない"]
 
@@ -131,8 +142,9 @@ def coverage_errors(vs):
     for v in vs:
         for key in groups(v):
             by_group.setdefault(key, []).append(v)
+    names = {name for name, _ in by_group}
+    out += [f"{name}: 買える車両が 1 つも無い" for name in REQUIRED_GROUPS if name not in names]
     for (name, start), members in by_group.items():
-        start = 1930 if name.split()[-1] not in LATER_ROLES else start
         missing = [y for y in YEARS if y >= start and not on_sale(members, y)]
         if missing:
             out.append(f"{name}: {missing[0]} 年に買える車両が無い")
@@ -154,14 +166,18 @@ def coverage_errors(vs):
 
 
 def retire_errors(vs):
-    """引退年は後継の登場年 + 5〜10 年。飛行機は例外（L* で決める。test_air.py）。"""
+    """引退年は後継の登場年 + 5〜10 年で、同じ役・同じ動力の後継がある車両には引退年がある。飛行機は例外（L* で決める。test_air.py）。"""
     out = []
     for v in vs:
-        if v["waytype"] == "air" or v["retire"] == NO_RETIRE:
+        if v["waytype"] == "air":
+            continue
+        later = [s for s in vs if line_of(s) == line_of(v) and s["intro"] > v["intro"]]
+        if v["retire"] == NO_RETIRE:
+            if any(s["engine"] == v["engine"] for s in later):
+                out.append(f"{v['name']}: 後継があるのに引退年が無い")
             continue
         if NO_SUCCESSOR.get(v["name"]) == v["retire"]:
             continue
-        later = [s for s in vs if line_of(s) == line_of(v) and s["intro"] > v["intro"]]
         if not any(5 <= v["retire"] - s["intro"] <= 10 for s in later):
             out.append(f"{v['name']}: 引退年 {v['retire']} の 5〜10 年前に登場する後継が無い")
     return out
@@ -214,6 +230,15 @@ class VehicleErasTest(unittest.TestCase):
     def test_a_gap_fails(self):
         out = self.broken(lambda by, vs: by["pak256_city_tram"].update(intro=1970))
         self.assertIn("tram_track の Passagiere: 1963 年に買える車両が無い", out)
+
+    def test_removing_a_retire_year_fails(self):
+        for name in ("pak256_railcar_trailer", "pak256_large_ferry", "pak256_diesel_loco", "pak256_railcar", "pak256_mail_truck"):
+            self.assertIn(f"{name}: 後継があるのに引退年が無い", self.broken(lambda by, vs: by[name].update(retire=NO_RETIRE)), name)
+
+    def test_removing_a_whole_role_fails(self):
+        for key in (("air", "Passagiere"), ("road", "Post"), ("track", "Kohle")):
+            out = self.broken(lambda by, vs: vs.__setitem__(slice(None), [v for v in vs if (v["waytype"], v["freight"]) != key]))
+            self.assertIn(f"{key[0]} の {key[1]}: 買える車両が 1 つも無い", out, key)
 
     def test_a_vehicle_without_a_role_fails(self):
         new = dict(self.vehicles[0], name="pak256_new", waytype="track", spec=True, role=None)

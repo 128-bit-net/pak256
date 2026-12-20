@@ -246,6 +246,13 @@ class BuildingTest(unittest.TestCase):
         for key in self.blender_script():
             self.assertIn(f"objects/city/town_buildings/blender/{key}.py", redraw_check.LIBRARIES)
 
+    def test_only_render_scripts_run_on_their_own(self):
+        # redraw_check.py は blender/ の render_*.py を描くスクリプト、ほかを読み込まれるだけと扱う。名前を違えた描くスクリプトを見逃さない
+        for path in redraw_check.LIBRARIES:
+            if "/blender/" in path:
+                with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                    self.assertNotIn('__name__ == "__main__"', f.read(), path)
+
     def test_committed_sheets_are_summer_and_winter_cells(self):
         for key in self.blender_script():
             im = Image.open(os.path.join(BUILDING_DIR, f"{key}.png"))

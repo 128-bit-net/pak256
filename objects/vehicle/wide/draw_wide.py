@@ -108,7 +108,7 @@ VEHICLES = [
     {
         "name": "pak256_wide_passenger_coach", "role": "coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "広軌の客車", "style": "coach",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
-        "freight": "Passagiere", "constraint_prev": ["pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"],
+        "freight": "Passagiere",
         "payload": 125, "power": 0, "speed": 140, "gear": 100, "weight": 43,
         "cost": 9328000, "runningcost": 90, "intro_year": 1951,
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
