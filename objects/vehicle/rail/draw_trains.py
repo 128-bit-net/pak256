@@ -128,10 +128,8 @@ STEAM_BODY = (
 STEAM_ROWS = (STEAM_BODY,)
 
 # 電気機関車（#669）: 前後対称の箱形。両端に運転台（前面ガラス）、屋根の両端に菱形のパンタグラフ（上げた形）、真ん中に屋根の機器。
-# 車体と台枠・屋根の板は箱（boxes_rows。外接の検査もこの箱で出す）で、窓・帯・通風口は車体の箱の面に貼る（draw_body と同じ描き方。
-# 面に薄い箱を足すと、奥行きの順で端の窓が車体の下に潜るため）。屋根の上の箱（下の高さが ELEC_ROOF_Z 以上）は車体の後に描く。
+# 絵は Blender。ここの箱（boxes_rows）は外接の検査の箱で、試し描き（--out）もこの箱を描く。
 ELEC_BODY_COLOR = (98, 40, 46)  # ぶどう色に近い濃い赤茶（ディーゼル機関車の青灰・蒸気機関車の黒・気動車のクリームと見分ける）
-ELEC_STRIPE = (236, 214, 150)  # 明るい帯
 ELEC_ROOF = (124, 124, 130)
 ELEC_FRAME = (44, 44, 50)  # 台枠
 ELEC_PANTO = (52, 54, 60)  # パンタグラフ（暗い灰色）
@@ -174,19 +172,6 @@ EMU_BODY = (
     ((9.9 - 0.21) / _EMU_L, (9.9 + 0.21) / _EMU_L, 0.5 - 0.77 / 2.8, 0.5 + 0.77 / 2.8, 4.9, ELEC_TOP, ELEC_PANTO, "wall"),  # 集電舟
 )
 EMU_ROWS = (EMU_BODY,)
-# 車体の面に貼る物。横: (前からの位置の始め, 終わり, 下, 上, 色)。端（前面・後面）: (横の位置の始め, 終わり, 下, 上, 色)。前後対称に置く
-ELEC_SIDE = (
-    (0.0, 1.0, _EZ, 1.45, ELEC_FRAME),                                                     # 裾の暗い帯
-    (0.0, 1.0, 2.0, 2.18, ELEC_STRIPE),                                                     # 明るい帯
-    (0.04, 0.11, 2.45, 3.15, GLASS), (0.89, 0.96, 2.45, 3.15, GLASS),                       # 運転室の横の窓
-) + tuple((t, t + 0.08, 2.45, 3.05, (54, 26, 30)) for t in (0.24, 0.36, 0.56, 0.68))      # 機械室の通風口
-ELEC_END = (
-    (0.0, 1.0, _EZ, 1.45, ELEC_FRAME),
-    (0.0, 1.0, 2.0, 2.18, ELEC_STRIPE),
-    (0.10, 0.46, 2.45, 3.2, GLASS), (0.54, 0.90, 2.45, 3.2, GLASS),                         # 前面ガラス（2 枚）
-    (0.44, 0.56, 3.3, 3.5, (240, 230, 170)),                                                # 前照灯
-)
-
 # 車両の表。値は pak128 の同じ時代の手本の機能上の数値に合わせた（手本の名前は docs/vehicles.md の表）。
 # 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
@@ -197,7 +182,8 @@ ELEC_END = (
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
 # - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
-#   electric（電気機関車・電車の電動車。boxes_rows の箱に、窓・帯を車体の面に貼る。前後対称。draw_electric）。
+#   electric（電気機関車・電車の電動車。boxes_rows の箱を組む。前後対称）。loco・steam・electric の絵はすべて Blender で描くので、
+#   このスクリプトの箱は表と外接の検査、試し描きに使う。
 # - blender: True なら、絵（PNG）は Blender で描く（<dir>/blender/render_<stem>.py。docs/blender-art.md）。このスクリプトは表（.yaml）だけを書き、
 #   PNG は書かない（街の建物の draw_buildings.py が表だけを書くのと同じ）。表の検査と絵の検査（tools/test_vehicle_rail.py）は、コミットした PNG を見る。
 # - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
@@ -207,7 +193,7 @@ ELEC_END = (
 #   種類は floor（床。上の面も描く）・wall（壁・柱）・load（積み荷）。
 # - freight_types（wagon）: 積み荷ごとに絵を分けるときの貨物の名前（1 行目から。表に freightimagetype が出る）。
 # - glass_z（loco・運転席のある coach）: 前面ガラスの下端・上端の高さ m（無ければ気動車と同じ 1.9〜3.1）。
-# - vent_z（loco）: 横の通風口の下端・上端（無ければ 1.6〜2.7）。window_z（coach）: 横の窓の下端・上端（無ければ 1.9〜3.0）。狭軌の車両（objects/vehicle/narrow/）が
+# - window_z（coach）: 横の窓の下端・上端（無ければ 1.9〜3.0）。狭軌の車両（objects/vehicle/narrow/）が
 #   低い車体に合わせて書く（無い車両の絵は変わらない）。
 VEHICLES = [
     {
@@ -273,6 +259,7 @@ VEHICLES = [
     # 以下は #668（蒸気機関車と客車。方針は docs/vehicle-eras.md の 3.1 の順 1）。
     {
         "name": "pak256_steam_loco", "role": "loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
+        "blender": True,  # 絵は Blender（steam_loco/blender/render_steam_loco.py。#760）。このスクリプトは表だけ書く
         "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",
         "width_m": 2.6, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 1.9, "boxes_rows": STEAM_ROWS,
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
@@ -290,6 +277,7 @@ VEHICLES = [
     # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
     {
         "name": "pak256_electric_loco", "role": "loco", "dir": "electric_loco", "stem": "electric_loco", "title": "電気機関車", "style": "electric",
+        "blender": True,  # 絵は Blender（electric_loco/blender/render_electric_loco.py。#760）。このスクリプトは表だけ書く
         "real_length_m": 13.2, "standards": "電気機関車（パンタグラフ込み）",
         "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
@@ -447,7 +435,6 @@ def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
     """客車（coach）・機関車（loco）・郵便車（mailvan）の車体。床から屋根まで車体の長さいっぱいの箱で、端と横の飾りだけが違う。
     coach の描き方は気動車・付随車の絵（git に入っている物）と同じに保つ。"""
     glass_lo, glass_hi = spec.get("glass_z", (1.9, 3.1))
-    vent_lo, vent_hi = spec.get("vent_z", (1.6, 2.7))
     win_lo, win_hi = spec.get("window_z", (1.9, 3.0))
     band_top = 1.5 if style == "coach" else 1.3
     for a, b, k, is_front in dv.visible_faces(whole, cx, cy):
@@ -459,22 +446,15 @@ def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
                 c.quad(dv.lerp(a, b, 0.1), dv.lerp(a, b, 0.9), glass_lo, glass_hi, dv.shade(GLASS, k))  # 運転席の前面ガラス
             else:
                 c.quad(dv.lerp(a, b, 0.35), dv.lerp(a, b, 0.65), 1.7, 3.0, dv.shade(GLASS, k))  # 貫通扉の窓
-        elif style == "loco":  # 横: 機関室の通風口（暗い）と、運転室の小さな窓
-            for t0, t1 in ((0.28, 0.40), (0.44, 0.56), (0.60, 0.72)):
-                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), vent_lo, vent_hi, dv.shade(spec["band"], k))
-            for t0, t1 in ((0.05, 0.14), (0.86, 0.95)):
-                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), glass_lo, glass_hi, dv.shade(GLASS, k))
         elif style == "mailvan":  # 横: 引き戸（暗い）と、端の小さな窓
             c.quad(dv.lerp(a, b, 0.40), dv.lerp(a, b, 0.60), 1.3, 2.7, dv.shade(spec["body"], k * 0.7))
             for t0, t1 in ((0.10, 0.18), (0.82, 0.90)):
                 c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), 2.0, 2.7, dv.shade(GLASS, k))
-        else:  # 横の窓
+        elif style == "coach":  # 横の窓（loco は横に飾りを付けない。絵は Blender）
             for i in range(SIDE_WINDOWS):
                 t0 = 0.08 + i * 0.84 / SIDE_WINDOWS
                 c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t0 + 0.84 / SIDE_WINDOWS * 0.7), win_lo, win_hi, dv.shade(GLASS, k))
     c.top(whole, height_m, dv.shade(spec["body"], 1.1))  # 屋根
-    if style == "loco":  # 屋根の真ん中の冷却ファン（屋根と同じ高さの暗い面）
-        c.top(box_corners(whole, 0.28, 0.72, 0.25, 0.75), height_m, dv.shade(spec["band"], 1.2))
 
 
 def box_corners(whole, t0, t1, s0, s1):
@@ -503,23 +483,6 @@ def draw_wagon_parts(c, whole, direction, parts):
         c.top(box, z1, dv.shade(color, 1.0 if kind == "floor" else 1.3 if kind == "load" else 1.15))
 
 
-def draw_electric(c, whole, parts):
-    """電気機関車: 車体の高さまでの箱 → 車体の面に貼る窓・帯 → 屋根の上の箱（パンタグラフ・機器）の順に描く。"""
-    draw_wagon_parts(c, whole, None, [p for p in parts if p[4] < ELEC_ROOF_Z])
-    shell = box_corners(whole, *ELEC_SHELL)
-    cx = (shell[0][0] + shell[2][0]) / 2
-    cy = (shell[0][1] + shell[2][1]) / 2
-    for a, b, k, is_front in dv.visible_faces(shell, cx, cy):
-        if is_front or a is shell[2]:  # 前面・後面
-            for u0, u1, z0, z1, color in ELEC_END:
-                c.quad(dv.lerp(a, b, u0), dv.lerp(a, b, u1), z0, z1, dv.shade(color, k))
-        else:  # 横（前から後ろへの向きにそろえる）
-            front, rear = (a, b) if a is shell[1] else (b, a)
-            for u0, u1, z0, z1, color in ELEC_SIDE:
-                c.quad(dv.lerp(front, rear, u0), dv.lerp(front, rear, u1), z0, z1, dv.shade(color, k))
-    draw_wagon_parts(c, whole, None, [p for p in parts if p[4] >= ELEC_ROOF_Z])
-
-
 def draw_cell(spec, direction, marker, loaded=0):
     """1 方向のセル（512x512、RGBA）を描く。蒸気機関車（style: steam）以外は前後が同じ形で、逆向きに走っても崩れない（蒸気機関車は逆向きだと炭水車が前に出る）。
     loaded は行の番号（0 = 空の絵、1 から積んだ絵）。貨車（style: wagon）だけが行ごとに荷を描き分け、
@@ -535,9 +498,7 @@ def draw_cell(spec, direction, marker, loaded=0):
     # 台車のあたり（暗い帯）。車体より狭く、車体の下に隠れる
     for a, b, k, _ in dv.visible_faces(bogie, cx, cy):
         c.quad(a, b, 0.0, floor_m, dv.shade(CHASSIS, k))
-    if style == "electric":
-        draw_electric(c, whole, spec["boxes_rows"][int(loaded)])
-    elif "boxes_rows" in spec:
+    if "boxes_rows" in spec:
         draw_wagon_parts(c, whole, direction, spec["boxes_rows"][int(loaded)])
     else:
         draw_body(c, spec, whole, cx, cy, style, floor_m, height_m)

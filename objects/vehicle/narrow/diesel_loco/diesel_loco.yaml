@@ -1,4 +1,4 @@
-# 狭軌の小型ディーゼル機関車（絵は仮）。この表と PNG は draw_narrow.py が書き出す。直すときはスクリプトを直して流し直す。
+# 狭軌の小型ディーゼル機関車。この表は draw_narrow.py が、PNG は diesel_loco/blender/render_diesel_loco.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
 # 実物 6.6m ÷ 1.65 = 4.00 → length 4（docs/vehicles.md）。
 # 狭軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。
 obj: vehicle

@@ -52,7 +52,8 @@ VEHICLES = [
     {
         "name": "pak256_narrow_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": 2.8, "floor_m": 0.6, "bogie_width_m": 1.2,
-        "glass_z": (1.5, 2.4), "vent_z": (1.4, 2.4),
+        "glass_z": (1.5, 2.4),
+        "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#760）。このスクリプトは表だけ書く
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 300, "speed": 60, "gear": 100, "weight": 22,
         "cost": 9200000, "runningcost": 70, "intro_year": 1930,
@@ -88,19 +89,25 @@ def yaml_lines(spec):
     """標準軌の表（draw_trains.yaml_lines）の waytype と、車両の種類についての注釈だけを狭軌に替える。"""
     text = dt.yaml_lines(spec)
     lines = text.split("\n")
-    lines[0] = f"# {spec['title']}（絵は仮）。この表と PNG は draw_narrow.py が書き出す。直すときはスクリプトを直して流し直す。"
+    if spec.get("blender"):
+        lines[0] = f"# {spec['title']}。この表は draw_narrow.py が、PNG は {spec['dir']}/blender/render_{spec['stem']}.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。"
+    else:
+        lines[0] = f"# {spec['title']}（絵は仮）。この表と PNG は draw_narrow.py が書き出す。直すときはスクリプトを直して流し直す。"
     lines[2] = "# 狭軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。"
     assert "waytype: track" in lines
     lines[lines.index("waytype: track")] = f"waytype: {WAYTYPE}"
     return "\n".join(lines)
 
 
-def write_vehicle(spec, out, marker=False):
+def write_vehicle(spec, out, marker=False, trial=False):
+    """表と PNG を書く。Blender で描く物（blender: True）は、表だけ書く（PNG は Blender の絵のまま。試し描きでは箱の絵も書く）。"""
     os.makedirs(out, exist_ok=True)
-    draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
+    pillow = trial or not spec.get("blender")
+    if pillow:
+        draw_sheet(spec, marker).save(os.path.join(out, spec["stem"] + ".png"))
     with open(os.path.join(out, spec["stem"] + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(yaml_lines(spec))
-    print("wrote", os.path.join(out, spec["stem"] + ".png"))
+    print("wrote", os.path.join(out, spec["stem"] + (".png" if pillow else ".yaml（PNG は Blender）")))
 
 
 def main():
@@ -108,7 +115,7 @@ def main():
     vehicle_art.add_trial_args(ap)
     args = ap.parse_args()
     for spec in vehicle_art.select(VEHICLES, args.only):
-        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker)
+        write_vehicle(spec, args.out or os.path.join(HERE, spec["dir"]), args.marker, trial=args.out is not None)
 
 
 if __name__ == "__main__":
