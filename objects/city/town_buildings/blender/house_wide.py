@@ -1,7 +1,7 @@
 """やや大きな戸建て（pak256_house_wide）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
-- 大きさと位置はBlender にする前の PIL の絵（当時の draw_buildings.py の draw_house_wide）と同じ: 幅 12m（x）× 奥行き 9m（y）、2 階建ての壁 6m、
+- 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_house_wide）と同じ: 幅 12m（x）× 奥行き 9m（y）、2 階建ての壁 6m、
   棟まで 3.0m、中心は原点。切妻の棟は y の向きで、妻は画面の左の面（+y。玄関のある表）。画面の右の面（+x）は軒の側。
 - 部品は戸建て（house_small.py）と同じ作り（parts.py・parts_house.py）。屋根はスレート（今の絵の青灰）を瓦と同じ 0.5m の段で。
   違い: 妻の側が表で、玄関（深い庇・袖壁）は妻の中央。妻の上に換気口。軒の側の 2 階にバルコニー（腰壁）、その下に室外機。

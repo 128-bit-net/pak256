@@ -1,7 +1,7 @@
 """役場（pak256_townhall）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
-- 大きさと位置はBlender にする前の PIL の絵（当時の draw_buildings.py の draw_townhall）と同じ: 幅 22m（x）× 奥行き 16m（y）、3 階建て（階高 4m）、
+- 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_townhall）と同じ: 幅 22m（x）× 奥行き 16m（y）、3 階建て（階高 4m）、
   基壇 0〜0.6m（壁の外へ 0.26m）、壁 0.6〜12.25m と軒の蛇腹 12.2〜12.55m（出 0.24m）、パラペットの笠木の上 13.2m。中心は原点。平らな屋根。
   屋上の時計塔は今の絵の足跡（5m 角、x −5.14〜−0.14・y −4.61〜0.39）で 18.2m まで、四角錐の屋根（軒の出 0.26m）の頂点 20.2m。
   屋根の軒は瓦の段の浮きの分だけ 0.1m 下げた（18.1m。外接の上を今の絵に合わせる）。

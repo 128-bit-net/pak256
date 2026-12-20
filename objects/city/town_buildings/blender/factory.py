@@ -1,7 +1,7 @@
 """工場（pak256_factory）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
-- 大きさと位置はBlender にする前の PIL の絵（当時の draw_buildings.py の draw_factory）と同じ: 幅 22m（x）× 奥行き 16m（y）、壁 9m、中心は原点。
+- 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_factory）と同じ: 幅 22m（x）× 奥行き 16m（y）、壁 9m、中心は原点。
   のこぎり屋根は 4 連（5.5m ずつ）。斜面は x の向きに 9m → 11m へ上がり、垂直の明かり取りのガラスは x = −5.5・0・5.5・11 で
   +x（画面の右下）を向く（今の絵の向き）。棟は y の向きで、+y の端（画面の左の面）に直角三角形の妻が 4 つ並ぶ。
 - 壁は煉瓦（色のむらと、付け柱・帯・笠石の形で出す。目地は 256 で 0.4px なので描かない）。煙突は先細りの円柱（煉瓦。
