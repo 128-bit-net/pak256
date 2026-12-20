@@ -121,8 +121,9 @@ FATAL_MARKS = (b"FATAL ERROR", b"dr_fatal_notify: ERROR:")
 CURSOR_OFF = (-10_000_000, -10_000_000)  # 本体は画面の座標を線形に升へ直すので、大きな地図の端でも外れる値にする
 CURSOR_WAIT = 0.3  # クリックが本体のイベントの列から処理されて印が消えるのを待つ秒
 # 「1 年進める」の道具（simple_tool[6] = TOOL_STEP_YEAR）は SIMPLE_TOOL で command_x が受けないので、作業フォルダの写しの
-# menuconf.tab で上のツールバーの左端（toolbar[0][0]。元は設定の下の段）を差し替え、gui.click で押す（#753）。
-STEP_YEAR_POS = (24, 24)  # toolbar[0][0] のボタンの中心
+# menuconf.tab で上のツールバーの左から 2 つ目（toolbar[0][1]。元は地図の窓）を差し替え、gui.click で押す（#753）。
+# toolbar[0][0] は使わない。下の段を参照する行を消すと、本体はそれより後の下の段も作らない（simmenu.cc の段の読み込み）。
+STEP_YEAR_POS = (72, 24)  # toolbar[0][1] のボタンの中心
 STEP_YEAR_DEF = "simple_tool[6] = 2,"  # アイコンは撮影の道具の番号を借りる（番号の絵が無いと、ボタンが帯に出ない）
 JUMP_WAIT = 0.5  # gui.jump の後、画面が描き直されるのを待つ秒
 CURSOR_TRIES = 3  # 印が写ったときの撮り直しの回数の上限（これを超えたら失敗）
@@ -508,12 +509,12 @@ def rewrite_save_roads(sve, simuconf):
 
 
 def add_step_year_button(menuconf):
-    """menuconf.tab の toolbar[0][0] を「1 年進める」のボタンにする（STEP_YEAR_POS。作業フォルダの写しだけを書き換える）。"""
+    """menuconf.tab の toolbar[0][1] を「1 年進める」のボタンにする（STEP_YEAR_POS。作業フォルダの写しだけを書き換える）。"""
     with open(menuconf, "rb") as f:
         data = f.read()
-    data, n = re.subn(rb"(?m)^toolbar\[0\]\[0\][^\r\n]*", b"toolbar[0][0]=simple_tool[6]", data)
+    data, n = re.subn(rb"(?m)^toolbar\[0\]\[1\][^\r\n]*", b"toolbar[0][1]=simple_tool[6]", data)
     if n != 1:
-        raise RuntimeError(f"menuconf.tab の toolbar[0][0] の行が {n} 個: {menuconf}")
+        raise RuntimeError(f"menuconf.tab の toolbar[0][1] の行が {n} 個: {menuconf}")
     data, n = re.subn(rb"(?m)^simple_tool\[6\][^\r\n]*", STEP_YEAR_DEF.encode(), data)
     if n == 0:  # 定義が無い。同じキーは先の行が勝つので、あれば上で置き換える
         data += b"\n" + STEP_YEAR_DEF.encode() + b"\n"
