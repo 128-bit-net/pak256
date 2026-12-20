@@ -77,7 +77,6 @@ class TestNarrowVehicles(RailChecks):
             self.assertNotIn("constraint_prev", spec)
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（狭軌は架線を作らない）
         self.assertNotIn("engine_type", wagon)
-        self.assertEqual(wagon["constraint_prev"], [loco["name"], wagon["name"]])  # 標準軌の車両の名前は入らない
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))
         self.assertEqual(self.mod.rows_of(wagon), 2)  # 空の絵と積んだ絵
 

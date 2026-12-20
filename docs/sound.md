@@ -17,7 +17,7 @@
 |---|---|---|
 | `pak256_bus.wav` | `pak256_bus`・`pak256_city_bus`・`pak256_sample_bus` | 空気ブレーキを抜く音とディーゼルの発車 |
 | `pak256_truck.wav` | `pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck` | 低いディーゼルの発車 |
-| `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
+| `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_railcar`・`pak256_narrow_diesel_loco`・`pak256_narrow_railcar`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
 | `pak256_tram.wav` | `pak256_tram`・`pak256_city_tram` | 鐘を 2 回 |
 | `pak256_monorail.wav` | `pak256_monorail` | 上がっていくモーターの唸り |
 | `pak256_ship.wav` | `pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner` | 低い汽笛 |
@@ -39,7 +39,7 @@
 ## 音を直す・足す
 
 1. `tools/make_sounds.py` の音の関数を直すか足し、`python -X utf8 tools/make_sounds.py` で `sound/` を書き直す。乱数の種は固定なので、直していない音は変わらない（計算機が違うと、末尾の桁の丸めで数バイト違うことはある）。
-2. 車両・産業の表は、その物を描くスクリプト（`draw_*.py`）の `sound` を直して流し直す。
+2. 車両・産業の表は、その物を描くスクリプト（`draw_*.py`）の `sound` を直して流し直す。上の「今の音」の表の「使う物」にも名前を足す（`tools/test_sounds.py` が表と突き合わせる）。
 3. `python -X utf8 -m unittest discover -s tools -p "test_*.py"` を流す。
 4. ゲームで読めたかは、`-debug 3 -log` を付けて起動し、ログの `Successfully loaded sound` と `not found` を見る。起動の道具は `Game(sound="load", extra_args=("-log", "-debug", "3"))`（[game-check.md](game-check.md)）。耳で確かめるときは `--sound on`。
 

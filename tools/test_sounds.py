@@ -25,6 +25,15 @@ def no_sound_factories():
     return set(re.findall(r"^- `(\S+?)`", m.group(1), re.M))
 
 
+def sound_doc_users(text):
+    """docs/sound.md の「今の音」の表の、音のファイル → 使う物の名前。"""
+    section = text.split("## 今の音", 1)[1].split("\n## ", 1)[0]
+    out = {}
+    for row in re.findall(r"^\| `(\S+\.wav)` \| ([^|]*)\|", section, re.M):
+        out[row[0]] = sorted(re.findall(r"`(pak256_\w+)`", row[1]))
+    return out
+
+
 def tables():
     """objects/ の表の (パス, 物) を並べる。"""
     for path in sorted(glob.glob(os.path.join(ROOT, "objects", "**", "*.yaml"), recursive=True)):
@@ -82,6 +91,18 @@ class TableTest(unittest.TestCase):
         # docs/sound.md の「音を付けていない産業」の一覧は、音の無い産業と同じ（音を足したら一覧から外す）
         factories = {obj["name"]: obj for _, obj in tables() if obj.get("obj") == "factory"}
         self.assertEqual({n for n, o in factories.items() if "sound" not in o}, no_sound_factories())
+
+
+class SoundDocTest(unittest.TestCase):
+    def test_doc_lists_the_users_of_every_sound(self):
+        # 車両・産業を足したら、docs/sound.md の「今の音」の表にも名前を足す
+        used = {}
+        for _, obj in tables():
+            if "sound" in obj:
+                used.setdefault(obj["sound"], []).append(obj["name"])
+        with open(os.path.join(ROOT, "docs", "sound.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(sound_doc_users(text), {k: sorted(v) for k, v in used.items()})
 
 
 if __name__ == "__main__":

@@ -47,7 +47,7 @@ WHEEL = (38, 38, 42)
 
 # 値は pak128 の Junkers Ju 52 の機能上の数値（docs/airport.md の表）。登場年だけ pak256 の開始年。runningcost だけ手本の 65 から 55 に下げた（#731）
 SPEC = dict(
-    name="pak256_airliner", dir="airliner", stem="airliner", engine_type="diesel", sound="pak256_airplane.wav",
+    name="pak256_airliner", line="narrow", dir="airliner", stem="airliner", engine_type="diesel", sound="pak256_airplane.wav",
     payload=18, speed=211, power=1599, weight=7, gear=50, cost=2110146, runningcost=55, intro_year=1930,
     retire_year=1936,  # L*（90 升）が 100% を超え始める年（1936 年 3 月。後継は 1935 年の DC-3。docs/vehicle-eras.md の 3.5。#732。#697 では 1957 年、#678 では 1965 年だった）
     real_length_m=18.9, real_span_m=29.25,  # Junkers Ju 52 の実物の長さと翼の幅
@@ -209,7 +209,7 @@ def draw_cell(direction, marker=False):
 
 # 大型機（#525）。777-300ER 級の実物の寸法（長さ 73.9m・翼の幅 64.8m・高さ 18.5m）。値は pak128 の Boeing 777-300 の機能上の数値（判断 381）。runningcost だけ手本の 1994 から 1440 に下げた（#731）
 LARGE = dict(
-    name="pak256_airliner_large", dir="airliner_large", stem="airliner_large", cell=1024,
+    name="pak256_airliner_large", line="wide", dir="airliner_large", stem="airliner_large", cell=1024,
     engine_type="diesel", sound="pak256_airplane.wav",
     payload=450, speed=905, power=30200, weight=161, gear=80, cost=170830700, runningcost=1440, intro_year=1998,
     retire_year=2021,  # L*（90 升）が 100% を超え始める年（2020 年 8 月。後継は 2018 年の A350-900。docs/vehicle-eras.md の 3.5。#732）
@@ -220,7 +220,7 @@ NACELLE = (150, 156, 166)
 # 中型の広胴機（#732 の見本）。1974 年ごろの Airbus A300B4 級の実物の寸法（長さ 53.62m・翼の幅 44.84m・高さ 16.53m）。
 # 値は pak128 の Airbus A300-B4 の機能上の数値。登場年は窓をつなぐために 1975 年にした。runningcost だけ手本の 1518 から 1060 に下げた（#731 と同じ決まり。#732）
 A300 = dict(
-    name="pak256_airliner_a300", dir="airliner_a300", stem="airliner_a300", cell=512,
+    name="pak256_airliner_a300", line="wide", dir="airliner_a300", stem="airliner_a300", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav", family="large",
     yaml_comment="# 中型の広胴機（A300B4 級・胴の真ん中が基準点。#732）。値は pak128 の Airbus A300-B4 の機能上の数値。登場年を 1975 年に、runningcost だけ 1518 → 1060 に（登場年の L*（90 升）80%。#731 と同じ決まり。docs/airport.md）。",
     payload=266, speed=913, power=13500, weight=90, gear=75, cost=115664600, runningcost=1060, intro_year=1975,
@@ -303,7 +303,7 @@ def draw_large_cell(direction, spec=LARGE, marker=False):
 # 中型のジェット旅客機（#678）。1958 年ごろの Boeing 707-120 級の実物の寸法（長さ 44.07m・翼の幅 39.9m・高さ 12.93m）。
 # 値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h に下げた（今の大型旅客機 905km/h より遅くする。issue #678）。runningcost も手本の 1945 から 1250 に下げた（#731）
 JET = dict(
-    name="pak256_airliner_jet", dir="airliner_jet", stem="airliner_jet", cell=512,
+    name="pak256_airliner_jet", line="narrow", dir="airliner_jet", stem="airliner_jet", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     payload=179, speed=880, power=10500, weight=56, gear=70, cost=122154700, runningcost=1250, intro_year=1958,
     retire_year=1967,  # L*（90 升）が 100% を超え始める年（1966 年 9 月。後継は 1966 年の 727-100。docs/vehicle-eras.md の 3.5。#732）
@@ -478,7 +478,7 @@ def draw_jet_cell(direction, spec=JET, marker=False):
 # プロペラの旅客機の世代 2（#697）。1947 年ごろの Douglas DC-6 級の実物の寸法（長さ 32.18m・翼の幅 35.81m・高さ 8.66m）。
 # 値は pak128 の Douglas DC-6 の機能上の数値（速さは手本のまま）。runningcost だけ手本の 700 から 560 に下げた（#731）
 PROP = dict(
-    name="pak256_airliner_prop", dir="airliner_prop", stem="airliner_prop", cell=512,
+    name="pak256_airliner_prop", line="narrow", dir="airliner_prop", stem="airliner_prop", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     payload=102, speed=507, power=6800, weight=25, gear=65, cost=18562300, runningcost=560, intro_year=1947,
     retire_year=1953,  # L*（90 升）が 100% を超え始める年（1953 年 3 月。後継は 1952 年の Comet・1958 年の jet。docs/vehicle-eras.md の 3.5。#732。#697 では 1965 年だった）
@@ -886,28 +886,15 @@ def yaml_text(spec=SPEC):
         "# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h、runningcost だけ 1945 → 1250（#731。docs/airport.md）。" if spec is JET else
         "# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値。runningcost だけ 700 → 560（#731。docs/airport.md）。" if spec is PROP else
         "# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値。runningcost だけ 1994 → 1440（#731。docs/airport.md）。",
-        "obj: vehicle",
-        f"name: {spec['name']}",
-        "copyright: pak256.LongScale チーム",
-        "waytype: air",
-        f"cell_size: {cell}",
-        "freight: Passagiere",
-        f"payload: {spec['payload']}",
-        *vehicle_art.drive_lines(spec),
-        f"power: {spec['power']}",
-        f"speed: {spec['speed']}",
-        f"gear: {spec['gear']}",
-        f"intro_year: {spec['intro_year']}",
-        *([f"retire_year: {spec['retire_year']}"] if "retire_year" in spec else []),
-        f"cost: {spec['cost']}",
-        f"runningcost: {spec['runningcost']}",
-        f"weight: {spec['weight']}",
-        f"length: {length}" + ("  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）" if length < length_of(spec) else ""),
+        *vehicle_art.dat_lines(spec, "air", length, cell_size=cell, freight="Passagiere"),
         "constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）",
         "  prev: {0: none}",
         "  next: {0: none}",
         "emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）",
     ]
+    if length < length_of(spec):
+        i = lines.index(f"length: {length}")
+        lines[i] += "  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）"
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: \"{stem}.0.{i},{-pad},{-pad}\"")
     return "\n".join(lines) + "\n"
@@ -927,7 +914,7 @@ def draw_sheet(spec=SPEC, marker=False):
 # 値は pak128 の同じ機の機能上の数値。登場年は、世代の窓をつなぐために pak256 の側で決めた（docs/airport.md）。runningcost は手本から下げた
 # 物がある（登場年の L*（90 升）が 80% になる値。#731 と同じ決まり。MD-90 だけ手本のまま）。絵は仮（今の機と同じ PIL）。
 A350 = dict(
-    name="pak256_airliner_a350", dir="airliner_a350", stem="airliner_a350", cell=1024,
+    name="pak256_airliner_a350", line="wide", dir="airliner_a350", stem="airliner_a350", cell=1024,
     engine_type="diesel", sound="pak256_airplane.wav",
     yaml_comment="# 大型の広胴機（A350-900 級・胴の真ん中が基準点。#732）。値は pak128 の Airbus A350-900 の機能上の数値。登場年を 2018 年に、runningcost だけ 1753 → 1060 に（登場年の L*（90 升）68%（ゲームの実測では 69%）。2021 年の基準の速さの跳ねの後も 100% 以下にするため。docs/airport.md）。",
     payload=420, speed=903, power=24650, weight=118, gear=80, cost=126493200, runningcost=1060, intro_year=2018,
@@ -935,7 +922,7 @@ A350 = dict(
     tail=(112, 168, 52), r=3.2, z0=2.4, engine_k=1.1, engine_s=10.8, chord=12.5, stab_half=10.4, stab_chord=0.95,
 )
 MD90 = dict(
-    name="pak256_airliner_md90", dir="airliner_md90", stem="airliner_md90", cell=512,
+    name="pak256_airliner_md90", line="narrow", dir="airliner_md90", stem="airliner_md90", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     yaml_comment="# 中型ジェット機（MD-90 級・胴の真ん中が基準点。#732）。値は pak128 の McDonnell Douglas MD-90 の機能上の数値のまま（手本の値で登場年の L*（90 升）が 72%）。登場年は pak128 の 1993 年。",
     payload=172, speed=811, power=8235, weight=35, gear=80, cost=38632150, runningcost=439, intro_year=1993,
@@ -949,7 +936,7 @@ MD90 = dict(
 
 
 COMET = dict(
-    name="pak256_airliner_comet", dir="airliner_comet", stem="airliner_comet", cell=512,
+    name="pak256_airliner_comet", line="narrow", dir="airliner_comet", stem="airliner_comet", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     yaml_comment="# ジェット機の最初の世代（Comet 級・胴の真ん中が基準点。#732）。値は pak128 の De Havilland Comet の機能上の数値。runningcost だけ 580 → 421 に（登場年の L*（90 升）80%。docs/airport.md）。",
     payload=56, speed=810, power=7200, weight=34, gear=70, cost=63855460, runningcost=421, intro_year=1952,
@@ -961,7 +948,7 @@ COMET = dict(
              fin_sweep=2.4, stripe=(60, 40, 100), taper=0.72),
 )
 B727 = dict(
-    name="pak256_airliner_727", dir="airliner_727", stem="airliner_727", cell=512,
+    name="pak256_airliner_727", line="narrow", dir="airliner_727", stem="airliner_727", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     yaml_comment="# 中型ジェット機（727-100 級・胴の真ん中が基準点。#732）。値は pak128 の Boeing 727-100 の機能上の数値。登場年を 1966 年に、runningcost だけ 1202 → 833 に（登場年の L*（90 升）80%。docs/airport.md）。",
     payload=149, speed=861, power=8000, weight=44, gear=75, cost=76034130, runningcost=833, intro_year=1966,
@@ -973,7 +960,7 @@ B727 = dict(
              fin_sweep=3.6, stripe=(20, 90, 100), taper=0.7, tail_up=1.6),
 )
 DC10 = dict(
-    name="pak256_airliner_dc10", dir="airliner_dc10", stem="airliner_dc10", cell=512,
+    name="pak256_airliner_dc10", line="wide", dir="airliner_dc10", stem="airliner_dc10", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     yaml_comment="# 広胴の 3 発機（DC-10 級・胴の真ん中が基準点。#732）。値は pak128 の McDonnell Douglas DC-10 の機能上の数値。runningcost だけ 1614 → 1168 に（登場年の L*（90 升）80%。docs/airport.md）。",
     payload=250, speed=908, power=20500, weight=109, gear=80, cost=146814200, runningcost=1168, intro_year=1971,
@@ -986,7 +973,7 @@ DC10 = dict(
 )
 
 DC3 = dict(
-    name="pak256_airliner_dc3", dir="airliner_dc3", stem="airliner_dc3", cell=512,
+    name="pak256_airliner_dc3", line="narrow", dir="airliner_dc3", stem="airliner_dc3", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     yaml_comment="# プロペラの旅客機の世代（DC-3 級・胴の真ん中が基準点。#732）。値は pak128 の Douglas DC-3 の機能上の数値。登場年を 1935 年に、runningcost だけ 143 → 122 に（登場年の L*（90 升）80%。docs/airport.md）。",
     payload=32, speed=274, power=1790, weight=9, gear=55, cost=3359493, runningcost=122, intro_year=1935,
@@ -997,7 +984,7 @@ DC3 = dict(
              stab=dict(a=0.82, half=3.5, rc=2.6, tc=1.3, sweep=0.15), fin_a=0.8, fin_chord=3.0, fin_sweep=1.2, taper=0.6, tail_up=0.8),
 )
 CONSTELLATION = dict(
-    name="pak256_airliner_constellation", dir="airliner_constellation", stem="airliner_constellation", cell=512,
+    name="pak256_airliner_constellation", line="narrow", dir="airliner_constellation", stem="airliner_constellation", cell=512,
     engine_type="diesel", sound="pak256_airplane.wav",
     yaml_comment="# プロペラの旅客機の世代（Constellation 級・胴の真ん中が基準点。#732）。値は pak128 の Lockheed Constellation の機能上の数値。登場年を 1942 年に、runningcost だけ 547 → 454 に（登場年の L*（90 升）80%。docs/airport.md）。",
     payload=62, speed=547, power=9700, weight=36, gear=60, cost=27784230, runningcost=454, intro_year=1942,

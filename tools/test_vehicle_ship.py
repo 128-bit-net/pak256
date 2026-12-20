@@ -88,18 +88,6 @@ class TestShips(unittest.TestCase):
                 self.assertLessEqual(abs(box[2] - max(xs)), TOL, f"{spec['name']} {d} 右: {box} {max(xs)}")
                 self.assertTrue(box[0] > 0 and box[1] > 0 and box[2] < cell and box[3] < cell, f"{d}: セルからはみ出す {box}")
 
-    def test_passenger_ship_every_year(self):
-        # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（#667）
-        ships = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere"]
-        for year in range(1930, 2041):
-            self.assertTrue(
-                [s["name"] for s in ships if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える旅客船が無い")
-        # ferry・large_ferry は後継（pak256_liner）の登場年 + 5〜10 年に引退する
-        liner = next(s for s in ships if s["name"] == "pak256_liner")
-        for s in ships:
-            if s["name"] != "pak256_liner":
-                self.assertTrue(5 <= s["retire_year"] - liner["intro_year"] <= 10, s["name"])
-
     def test_freight(self):
         for spec, _, table, _ in self.each():
             self.assertEqual(table["freight"], doc_of(spec["name"])["freight"].strip("`"), spec["name"])

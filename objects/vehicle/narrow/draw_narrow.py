@@ -50,7 +50,7 @@ MIX_ROWS = (
 # 長さ比（約 0.5）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
 VEHICLES = [
     {
-        "name": "pak256_narrow_diesel_loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",
+        "name": "pak256_narrow_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": 2.8, "floor_m": 0.6, "bogie_width_m": 1.2,
         "glass_z": (1.5, 2.4), "vent_z": (1.4, 2.4),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -59,7 +59,7 @@ VEHICLES = [
         "body": (140, 96, 52), "band": (44, 44, 52), "cab": True,
     },
     {
-        "name": "pak256_narrow_railcar", "dir": "railcar", "stem": "railcar", "title": "狭軌の気動車",
+        "name": "pak256_narrow_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "狭軌の気動車",
         "real_length_m": 10.0, "width_m": 2.0, "height_m": 2.9, "floor_m": 0.6, "bogie_width_m": 1.4,
         "glass_z": (1.5, 2.6), "window_z": (1.6, 2.6),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
@@ -68,14 +68,14 @@ VEHICLES = [
         "body": (214, 196, 150), "band": (150, 72, 52), "cab": True,
     },
     {
-        "name": "pak256_narrow_mixed_wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "狭軌の混載貨車", "style": "wagon",
+        "name": "pak256_narrow_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "狭軌の混載貨車", "style": "wagon",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.2,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
         "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 6,
         "cost": 400000, "runningcost": 8, "intro_year": 1930,
     },
 ]
-dt.couple_wagons(VEHICLES)
+dt.couple(VEHICLES)
 
 length_of = dt.length_of
 dims = dt.dims

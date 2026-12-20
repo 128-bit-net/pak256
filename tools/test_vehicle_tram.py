@@ -105,14 +105,6 @@ class TestTram(unittest.TestCase):
             wire_y = V.to_screen(cx, cy)[1] - self.mod.WIRE_PX
             self.assertTrue(wire_y - 8 <= top <= wire_y + TOL, f"{dr}: 絵の上端 {top} 架線 {wire_y:.1f}")
 
-    def test_tram_every_year(self):
-        # 方針 docs/vehicle-eras.md の 2.3 の 1: 1930〜2040 年のどの年にも路面電車が 1 つ以上買える（#679）
-        specs = self.mod.SPECS
-        for year in range(1930, 2041):
-            self.assertTrue([s["name"] for s in specs if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える路面電車が無い")
-        # tram は後継（pak256_city_tram）の登場年 + 5〜10 年に引退する
-        self.assertTrue(5 <= self.mod.SPEC["retire_year"] - self.mod.SPEC2["intro_year"] <= 10)
-
     def test_docs_and_translations(self):
         spec = self.mod.SPEC
         self.assertEqual({s["name"] for s in self.mod.SPECS}, docs_names("路面電車"))

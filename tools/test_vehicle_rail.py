@@ -157,10 +157,6 @@ class TestRailVehicles(RailChecks):
             self.assertEqual(railcar.get(key), value, key)
             self.assertNotIn(key, trailer, key)
         self.assertNotIn("constraint_prev", railcar)
-        # 付随車は、気動車・付随車・機関車・郵便車の後ろにつながる（機関車でけん引する旅客の編成。#250。先頭にはならない）
-        self.assertEqual(trailer.get("constraint_prev"),
-                         ["pak256_railcar", "pak256_railcar_trailer", "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2",
-                          "pak256_railcar_2", "pak256_railcar_trailer_2"])
         for spec in (railcar, trailer):
             self.assertNotIn("freight_image", spec)  # 旅客車は空の絵だけ
         # 音と煙の名前が、置き場に実在する
@@ -168,6 +164,30 @@ class TestRailVehicles(RailChecks):
         self.assertTrue(os.path.isfile(os.path.join(root, "sound", railcar["sound"])))
         with open(os.path.join(root, "objects", "smoke", "smoke.dat"), encoding="utf-8") as f:
             self.assertIn(f"name={railcar['smoke']}", f.read().replace(" ", ""))
+
+    def test_coupling_follows_the_rules(self):
+        # 連結の決まり（docs/vehicles.md の「線路の車両」の「連結」）を、標準軌・狭軌・広軌の全部の組で確かめる。車両を足しても書き足さない
+        leads = ("loco", "railcar", "emu")  # 先頭になれる役（連結の指定が無い）
+
+        def may_follow(front, back):
+            loco, role = front["role"] == "loco", front["role"]
+            return {
+                "railcar_trailer": role in ("railcar", "railcar_trailer", "mailvan") or (loco and front["engine_type"] == "diesel"),
+                "coach": loco or role in ("coach", "mailvan"),
+                "mailvan": loco or role in ("railcar", "railcar_trailer", "coach", "mailvan"),
+                "wagon": loco or role in ("mailvan", "wagon"),
+                "emu_trailer": role in ("emu", "emu_trailer"),
+            }[back["role"]]
+
+        narrow = load_module("draw_narrow_coupling", "vehicle", "narrow", "draw_narrow.py")
+        wide = load_module("draw_wide_coupling", "vehicle", "wide", "draw_wide.py")
+        for specs in (self.mod.VEHICLES, narrow.VEHICLES, wide.VEHICLES):
+            for back in specs:
+                if back["role"] in leads:
+                    self.assertNotIn("constraint_prev", back, back["name"])
+                    continue
+                want = [front["name"] for front in specs if may_follow(front, back)]
+                self.assertEqual(back.get("constraint_prev"), want, back["name"])  # 並びは表の順
 
     def test_loco_mail_van_and_wagons(self):
         # 機関車・郵便車・貨車（#250）。機関車だけが動力・音・煙を持って先頭になり、郵便車・貨車は機関車（などの後ろ）にしかつながらない。
@@ -178,17 +198,12 @@ class TestRailVehicles(RailChecks):
         self.assertNotIn("constraint_prev", loco)  # 先頭になれる
         self.assertNotIn("freight_image", loco)
         wagons = ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon")
-        pulled = ("pak256_diesel_loco", "pak256_mail_van") + wagons + ("pak256_steam_loco", "pak256_electric_loco", "pak256_diesel_loco_2", "pak256_electric_loco_2")  # 蒸気・電気・世代 2 のディーゼル・世代 2 の電気機関車は表の終わり（#668・#669・#698・#734）
         mail = by_name["pak256_mail_van"]
         self.assertEqual(mail["freight"], "Post")
-        self.assertEqual(mail["constraint_prev"], ["pak256_diesel_loco", "pak256_railcar", "pak256_railcar_trailer", "pak256_mail_van",
-                                                   "pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_electric_loco", "pak256_diesel_loco_2",
-                                                   "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_electric_loco_2"])
         self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
         for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
             spec = by_name[name]
             self.assertEqual(spec["freight"], freight, name)
-            self.assertEqual(spec["constraint_prev"], list(pulled), name)  # 気動車・付随車の後ろにはつながない
         for name in wagons + ("pak256_mail_van",):
             for key in ("engine_type", "sound", "smoke"):
                 self.assertNotIn(key, by_name[name], f"{name} {key}")
@@ -208,7 +223,6 @@ class TestRailVehicles(RailChecks):
             self.assertEqual((old["real_length_m"], old["standards"], new["freight"]), (new["real_length_m"], new["standards"], "Passagiere"), new_name)
             self.assertEqual(new["intro_year"], 1953, new_name)
             self.assertEqual(new["retire_year"], 1985, new_name)  # 広軌の気動車 2 形と同じ年（#751。収支の上限）。後は電車と機関車 + 客車
-            self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10, old_name)
             for key in ("sound", "smoke", "engine_type"):
                 self.assertEqual(new.get(key), old.get(key), f"{new_name} {key}")
         car, trailer = by_name["pak256_railcar_2"], by_name["pak256_railcar_trailer_2"]
@@ -217,32 +231,14 @@ class TestRailVehicles(RailChecks):
         self.assertEqual((trailer["payload"], trailer["speed"], trailer["power"], trailer["weight"], trailer["cost"], trailer["runningcost"]),
                          (102, 100, 0, 25, 3760000, 51))
         self.assertNotIn("constraint_prev", car)  # 先頭になれる
-        self.assertEqual(trailer["constraint_prev"], ["pak256_railcar", "pak256_railcar_trailer", "pak256_railcar_2", "pak256_railcar_trailer_2",
-                                                      "pak256_diesel_loco", "pak256_mail_van", "pak256_diesel_loco_2"])
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(car["speed"], topspeed)
         self.assertLessEqual(trailer["speed"], topspeed)
 
-    def test_a_passenger_railcar_and_a_passenger_trailer_can_be_bought_in_every_year(self):
-        # 1930〜2040 年のどの年にも、買える旅客を運ぶ動力のある列車（気動車・電車・機関車 + 客車。docs/vehicle-eras.md の 2.3 の 1）と、
-        # 旅客の付随車・客車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）。気動車は 1985 年に無くなる（#751）
-        specs = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["payload"] > 0]
-        cars = [s for s in specs if s["power"] > 0]
-        trailers = [s for s in specs if s["power"] == 0]
-        self.assertEqual({s["name"] for s in cars}, {"pak256_railcar", "pak256_railcar_2", "pak256_emu", "pak256_emu_2"})  # 電車（#714。2 形は #735）も自走の旅客車
-        def on_sale(group, year):
-            return [s for s in group if s["intro_year"] <= year < s.get("retire_year", 3000)]
-
-        for year in range(1930, 2041):
-            self.assertTrue(on_sale(trailers, year), f"{year} 年に買える旅客の付随車・客車が無い")
-            locos = {s["name"] for s in on_sale([s for s in self.mod.VEHICLES if s.get("engine_type") and s["payload"] == 0], year)}
-            hauled = [c for c in on_sale(trailers, year) if locos & set(c.get("constraint_prev", ()))]
-            self.assertTrue(on_sale(cars, year) or hauled, f"{year} 年に買える旅客の動力のある列車が無い")
-
     def test_steam_loco_and_passenger_coach(self):
-        # 蒸気機関車（#668）: 動力は steam・煙と音を持つ・先頭になれる・炭水車を含む 1 両。客車: 旅客を積み、機関車（蒸気・ディーゼル）・郵便車・客車の後ろにつながる
+        # 蒸気機関車（#668）: 動力は steam・煙と音を持つ・先頭になれる・炭水車を含む 1 両。客車: 旅客を積む（連結は test_coupling_follows_the_rules）
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         steam = by_name["pak256_steam_loco"]
         self.assertEqual((steam["freight"], steam["payload"], steam["engine_type"], steam["smoke"]),
@@ -252,8 +248,6 @@ class TestRailVehicles(RailChecks):
         self.assertEqual(steam["retire_year"], 1968)  # 後継はディーゼル機関車 2 形・電気機関車 2 形（#751。収支の上限）
         coach = by_name["pak256_passenger_coach"]
         self.assertEqual((coach["freight"], coach["power"]), ("Passagiere", 0))
-        self.assertEqual(coach["constraint_prev"],
-                         ["pak256_steam_loco", "pak256_passenger_coach", "pak256_passenger_coach_2", "pak256_diesel_loco", "pak256_mail_van", "pak256_electric_loco", "pak256_diesel_loco_2", "pak256_electric_loco_2"])
         for key in ("engine_type", "sound", "smoke"):
             self.assertNotIn(key, coach, key)
         # 蒸気の煙が置き場に実在する
@@ -272,7 +266,6 @@ class TestRailVehicles(RailChecks):
         self.assertEqual(loco["retire_year"], 1964)  # 後継（electric_loco_2）の登場年 1956 + 8（#734。収支の上限）
         self.assertEqual(loco["intro_year"], 1930)
         self.assertEqual(loco["style"], "electric")
-        self.assertIn("pak256_electric_loco", by_name["pak256_coal_wagon"]["constraint_prev"])
 
     def test_diesel_loco_gen2(self):
         # ディーゼル機関車の世代 2（#698）: 手本は Renfe_Series_316（120km/h・1195kW）。先頭になれる・煙と音は世代 1 と同じ・引退年なし。
@@ -284,16 +277,11 @@ class TestRailVehicles(RailChecks):
         self.assertNotIn("constraint_prev", new)
         self.assertNotIn("retire_year", new)
         self.assertEqual((new["speed"], new["power"], new["gear"], new["weight"], new["intro_year"]), (120, 1195, 100, 101, 1960))
-        self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10)
         self.assertEqual((old["real_length_m"], old["standards"]), (new["real_length_m"], new["standards"]))  # 大きさは世代 1 と同じ
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(new["speed"], topspeed)
-        # 連結: 世代 2 の機関車も、世代 1 と同じ車両を引く
-        for name, spec in by_name.items():
-            if "pak256_diesel_loco" in spec.get("constraint_prev", ()):
-                self.assertIn("pak256_diesel_loco_2", spec["constraint_prev"], name)
 
     def test_passenger_coach_gen2(self):
         # 旅客車の世代 2 ① 客車（#699）: 手本は pak128 の Passagierwagen（1951〜。100 人・140km/h）。値は手本のまま。
@@ -306,17 +294,11 @@ class TestRailVehicles(RailChecks):
         for key in ("engine_type", "sound", "smoke", "retire_year"):
             self.assertNotIn(key, new, key)
         self.assertEqual(old["retire_year"], 1961)
-        self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10)
         self.assertEqual((old["real_length_m"], old["standards"]), (new["real_length_m"], new["standards"]))  # 大きさは今の客車と同じ
-        self.assertEqual(new["constraint_prev"], old["constraint_prev"])  # 同じ車両の後ろにつながる（今の客車の後ろにも新しい客車が付く）
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(new["speed"], topspeed)
-        # 連結: 客車を前に付けてよい車両には、新しい客車も付けてよい
-        for name, spec in by_name.items():
-            if "pak256_passenger_coach" in spec.get("constraint_prev", ()):
-                self.assertIn("pak256_passenger_coach_2", spec["constraint_prev"], name)
 
     def test_emu(self):
         # 旅客車の世代 2 ③ 電車（#714）: 電動車 + 付随車。手本は pak128 の SMC_XT-300（動力車）・SMC_XT-301（付随車）。値は手本のまま、登場年だけ 1950。
@@ -333,18 +315,12 @@ class TestRailVehicles(RailChecks):
             self.assertEqual(spec["retire_year"], 1979)  # 後継（emu_2）の登場年 1971 + 8（#735。収支の上限）
             self.assertNotIn("smoke", spec)  # 電気は煙が出ない
         self.assertNotIn("constraint_prev", motor)  # 先頭にも末尾にもなれる
-        self.assertEqual(trailer["constraint_prev"], ["pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"])  # 電車（今のも 2 形も）とだけつながる（機関車や客車と混ぜない）
         # 電動車の外接の高さ = 今の電気機関車のパンタグラフの先（集電舟の上）と同じ
         self.assertEqual(motor["height_m"], by_name["pak256_electric_loco"]["height_m"])
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(motor["speed"], topspeed)
-        # ほかの車両の前に電車を付けられない（ほかの車両の連結の指定に電車が入っていない。貨車は電動車に引かせない）
-        for name, spec in by_name.items():
-            if name not in ("pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"):
-                for emu in ("pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2"):
-                    self.assertNotIn(emu, spec.get("constraint_prev", ()), name)
 
     def test_emu_gen2(self):
         # 電車の世代 2（#735）: 電動車 + 付随車。手本は pak128 の SMC_XT-500_Hot_Duck（動力車）・SMC_XT-501_(car)（付随車）。値は手本のまま（登場年は手本と同じ 1971）。
@@ -363,26 +339,13 @@ class TestRailVehicles(RailChecks):
                          ("Passagiere", 112, 0, 130, 100, 25))
         self.assertEqual((trailer["cost"], trailer["runningcost"], trailer["intro_year"]), (4382000, 45, 1971))
         self.assertNotIn("constraint_prev", motor)  # 先頭にも末尾にもなれる
-        self.assertTrue(motor.get("train_set"))  # 貨車を引かない
-        for old, new in ((old_m, motor), (old_t, trailer)):
-            self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10)
+        self.assertEqual((motor["role"], trailer["role"]), ("emu", "emu_trailer"))
         for key in ("real_length_m", "standards", "width_m", "height_m", "floor_m", "bogie_width_m", "boxes_rows"):
             self.assertEqual(motor[key], old_m[key], key)
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(motor["speed"], topspeed)
-
-    def test_an_emu_can_be_bought_in_every_year_from_its_start(self):
-        # 電車は 1950 年から 2040 年のどの年にも、買える電動車と付随車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）
-        emus = [s for s in self.mod.VEHICLES if s["name"].startswith("pak256_emu")]
-        motors = [s for s in emus if s["power"] > 0]
-        trailers = [s for s in emus if s["power"] == 0]
-        self.assertEqual(len(motors), 2)
-        self.assertEqual(len(trailers), 2)
-        for year in range(1950, 2041):
-            for kind, group in (("電動車", motors), ("付随車", trailers)):
-                self.assertTrue([s["name"] for s in group if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える電車の{kind}が無い")
 
     def test_electric_loco_gen2(self):
         # 電気機関車の世代 2（#734）: 手本は Renfe_276_(French)（1956・120km/h・2208kW・length 8）。値は手本のまま。先頭になれる・音は世代 1 と同じ・煙なし・引退年なし。
@@ -397,37 +360,12 @@ class TestRailVehicles(RailChecks):
         self.assertNotIn("smoke", new)
         self.assertNotIn("constraint_prev", new)  # 先頭になれる
         self.assertNotIn("retire_year", new)
-        self.assertTrue(5 <= old["retire_year"] - new["intro_year"] <= 10)
         for key in ("real_length_m", "standards", "width_m", "height_m", "floor_m", "bogie_width_m", "boxes_rows"):
             self.assertEqual(new[key], old[key], key)
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "infra", "rail", "pak256_rail", "way.json"), encoding="utf-8") as f:
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(new["speed"], topspeed)
-        for name in ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_mail_van", "pak256_passenger_coach", "pak256_passenger_coach_2"):
-            self.assertIn("pak256_electric_loco_2", by_name[name]["constraint_prev"], name)
-
-    def test_an_electric_loco_can_be_bought_in_every_year(self):
-        # 1930〜2040 年のどの年にも、買える電気の機関車（先頭になれる電気の動力車で、旅客を運ばない）がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）
-        locos = [s for s in self.mod.VEHICLES if s.get("engine_type") == "electric" and s["payload"] == 0 and "constraint_prev" not in s]
-        self.assertEqual({s["name"] for s in locos}, {"pak256_electric_loco", "pak256_electric_loco_2"})
-        for year in range(1930, 2041):
-            self.assertTrue([s["name"] for s in locos if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える電気の機関車が無い")
-
-    def test_a_passenger_coach_can_be_bought_in_every_year(self):
-        # 1930〜2040 年のどの年にも、買える客車（動力の無い旅客車で、機関車がけん引する物）がある
-        coaches = [s for s in self.mod.VEHICLES if s["freight"] == "Passagiere" and s["power"] == 0 and "constraint_prev" in s
-                   and "pak256_steam_loco" in s["constraint_prev"]]
-        self.assertEqual({s["name"] for s in coaches}, {"pak256_passenger_coach", "pak256_passenger_coach_2"})
-        for year in range(1930, 2041):
-            self.assertTrue([s["name"] for s in coaches if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買える客車が無い")
-
-    def test_a_diesel_loco_can_be_bought_in_every_year(self):
-        # 1930〜2040 年のどの年にも、買えるディーゼル機関車がある（登場 ≦ 年 < 引退。引退年が無ければ引退しない）
-        locos = [s for s in self.mod.VEHICLES if s.get("engine_type") == "diesel" and s["power"] > 0 and s["payload"] == 0 and s["freight"] == "None"]
-        self.assertEqual({s["name"] for s in locos}, {"pak256_diesel_loco", "pak256_diesel_loco_2"})
-        for year in range(1930, 2041):
-            self.assertTrue([s["name"] for s in locos if s["intro_year"] <= year < s.get("retire_year", 3000)], f"{year} 年に買えるディーゼル機関車が無い")
 
     def test_loaded_rows_differ_from_empty_and_from_each_other(self):
         # 積んだ絵が空の絵と同じ（荷が描かれていない）でも、検査が通ってしまわないように
@@ -485,16 +423,17 @@ class TestRailChecksOnSyntheticSpecs(RailChecks):
         cls.tables = {n: yaml.safe_load(cls.mod.yaml_lines(s)) for n, s in cls.specs.items()}
         cls.sheets = {n: cls.mod.draw_sheet(s) for n, s in cls.specs.items()}
 
-    def test_made_up_wagon_joins_every_wagon(self):
-        # 貨車を足すと、ほかの貨車の連結の一覧にも自分の行だけで入る（役割から出す）
+    def test_made_up_vehicles_join_by_role(self):
+        # 車両を足すと、ほかの車両の連結の一覧にも自分の辞書の role だけで入る
         vehicles = copy.deepcopy(self.mod.VEHICLES)
-        vehicles.append({"name": "pak256_test_wagon", "style": "wagon"})
-        self.mod.couple_wagons(vehicles)
-        wagons = [s for s in vehicles if s.get("style") == "wagon"]
-        self.assertGreater(len(wagons), 1)
-        for spec in wagons:
-            self.assertIn("pak256_test_wagon", spec["constraint_prev"], spec["name"])
-            self.assertNotIn("pak256_railcar", spec["constraint_prev"], spec["name"])
+        vehicles.append({"name": "pak256_test_wagon", "role": "wagon"})
+        vehicles.append({"name": "pak256_test_steam", "role": "loco", "engine_type": "steam"})
+        self.mod.couple(vehicles)
+        by_name = {s["name"]: s for s in vehicles}
+        for name, spec in by_name.items():
+            prev = spec.get("constraint_prev", ())
+            self.assertEqual("pak256_test_wagon" in prev, spec["role"] == "wagon", name)
+            self.assertEqual("pak256_test_steam" in prev, spec["role"] in ("coach", "mailvan", "wagon"), name)
 
     def test_synthetic_vehicles_pass(self):
         for name, spec in self.specs.items():

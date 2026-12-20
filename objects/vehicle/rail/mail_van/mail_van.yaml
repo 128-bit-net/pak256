@@ -18,15 +18,15 @@ weight: 26
 length: 8
 constraint:
   prev:
-    0: pak256_diesel_loco
-    1: pak256_railcar
-    2: pak256_railcar_trailer
+    0: pak256_railcar
+    1: pak256_railcar_trailer
+    2: pak256_diesel_loco
     3: pak256_mail_van
     4: pak256_steam_loco
     5: pak256_passenger_coach
-    6: pak256_passenger_coach_2
-    7: pak256_electric_loco
-    8: pak256_diesel_loco_2
+    6: pak256_electric_loco
+    7: pak256_diesel_loco_2
+    8: pak256_passenger_coach_2
     9: pak256_railcar_2
     10: pak256_railcar_trailer_2
     11: pak256_electric_loco_2
