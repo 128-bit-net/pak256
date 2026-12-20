@@ -1,4 +1,4 @@
-# 旅客船（絵は仮）。この表と PNG は draw_ships.py が書き出す。直すときはスクリプトを直して流し直す。
+# 旅客船。この表は draw_ships.py が書き出す。絵は Blender で描く（blender/。docs/blender-art.md）。
 # 実物 30m。船は実物比例で、length 18（docs/standards.md の 4 章「船・飛行機」）。
 # 値は pak128 の同じ種類の船の機能上の数値に合わせた（docs/vehicles.md の「船」）。
 obj: vehicle

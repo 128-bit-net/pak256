@@ -444,7 +444,7 @@ def sheet_directions(path, name, w, h, base, title):
 
 def ship_directions():
     sheet_directions(("objects", "vehicle", "water", "ferry", "ferry.png"), "ship-directions.png", 480, 300, (240, 160),
-                     "pak256 の仮の旅客船（30m、length 18）。緑の菱形が 1 タイル")
+                     "pak256 の旅客船（30m、length 18）。緑の菱形が 1 タイル")
 
 
 def air_directions():
