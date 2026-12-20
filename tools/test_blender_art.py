@@ -445,6 +445,13 @@ class VehicleDrawTest(unittest.TestCase):
             render.vehicle(script, "説明", "v", argv=argv, **kwargs)
         return calls
 
+    def test_cell_and_timeout_reach_blender(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")], cell=1024, timeout=2400)
+            self.assertEqual([(c[3], c[5]) for c in calls], [(1024, 2400)])
+
     def test_all_directions_write_the_sheet_into_the_object_folder(self):
         import tempfile
         import vehicles as V
@@ -562,7 +569,10 @@ class VehicleDrawTest(unittest.TestCase):
             gauge, stem = os.path.relpath(path, os.path.join(ROOT, "objects", "vehicle")).split(os.sep)[:2]
             small = gauge in ("tram", "monorail")   # 路面電車とモノレールは 256 のセル（#764）
             named = kwargs.pop("work_name", None)
-            self.assertEqual((script, key, kwargs), (path, stem, {"argv": [], **({"cell": 256} if small else {})}), path)
+            want = {"argv": [], **({"cell": 256} if small else {})}
+            if stem in AIR_LARGE:
+                want.update(cell=1024, timeout=2400)
+            self.assertEqual((script, key, kwargs), (path, stem, want), path)
             works.append(work[0] if work else named or key)
             self.assertEqual(works[-1], stem if gauge == "rail" else f"{gauge}_{stem}", path)
         self.assertEqual(len(works), len(set(works)), "途中の絵の置き場が重なる")
@@ -656,6 +666,11 @@ class DieselLocoTest(unittest.TestCase):
 
 AIR = blender_stems("air")  # Blender で描く飛行機（#766。部品は objects/vehicle/air/blender/parts_air.py）
 AIR_DIR = os.path.join(ROOT, "objects", "vehicle", "air")
+AIR_LARGE = ("airliner_a350", "airliner_large")  # 1024 のセル（原点 (512, 576)）。ほかは 512
+
+
+def air_cell(stem):
+    return 1024 if stem in AIR_LARGE else 512
 
 
 class AirModelTest(unittest.TestCase):
@@ -674,18 +689,28 @@ class AirModelTest(unittest.TestCase):
             tree = ast.parse(open(os.path.join(AIR_DIR, stem, "blender", f"{stem}.py"), encoding="utf-8").read())
             values = {t.id: ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
                       for t in n.targets if isinstance(t, ast.Name) and t.id in ("CELL", "ORIGIN_Y", "VARIANTS")}
-            self.assertEqual(values, {"CELL": 512, "ORIGIN_Y": 320, "VARIANTS": render.V.DIRECTIONS}, stem)
+            cell = air_cell(stem)
+            self.assertEqual(values, {"CELL": cell, "ORIGIN_Y": cell // 2 + 64, "VARIANTS": render.V.DIRECTIONS}, stem)
 
     def test_blender_drawn_planes_and_models_match_the_table(self):
         spec = importlib.util.spec_from_file_location("draw_aircraft_for_blender_test", os.path.join(AIR_DIR, "draw_aircraft.py"))
         da = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(da)
-        self.assertEqual(sorted(s["stem"] for s in da.BLENDER_DRAWN), list(AIR))
-        for s in da.BLENDER_DRAWN:
+        self.assertEqual(sorted(s["stem"] for s in da.PRODUCTION), list(AIR))  # 飛行機の絵は全部 Blender
+        for s in da.PRODUCTION:
+            self.assertEqual(s["cell"] if "cell" in s else 512, air_cell(s["stem"]), s["stem"])
             tree = read_tree(f"{s['stem']}.py", os.path.join(AIR_DIR, s["stem"], "blender"))
             self.assertEqual((assigned(tree, "REAL_LENGTH_M"), assigned(tree, "SPAN_M")), (s["real_length_m"], s["real_span_m"]), s["stem"])
             if "real_height_m" in s:  # Ju 52 級の表に高さは無い
                 self.assertEqual(assigned(tree, "HEIGHT_M"), s["real_height_m"], s["stem"])
+
+    def test_tail_colour_is_not_shared(self):
+        """尾翼の色（モデルの TAIL。線形の値）は機ごとに違う（小型と大型の青だけは #560 から同じ色）。"""
+        tails = {s: assigned(read_tree(f"{s}.py", os.path.join(AIR_DIR, s, "blender")), "TAIL") for s in AIR}
+        for i, x in enumerate(AIR):
+            for y in AIR[i + 1:]:
+                if {x, y} != {"airliner", "airliner_large"}:
+                    self.assertGreater(sum(abs(p - q) for p, q in zip(tails[x], tails[y])), 0.15, f"{x} と {y}")
 
     def test_committed_tail_is_visible_from_ahead_and_behind(self):
         """se・nw の垂直尾翼は、尾翼の色の細い線（Constellation 級は 3 枚）が見える（承認した絵。#766）。
@@ -693,15 +718,18 @@ class AirModelTest(unittest.TestCase):
         limits = {"airliner": ((60, 96, 140), 10, 80), "airliner_dc3": ((150, 30, 80), 12, 100),
                   "airliner_constellation": ((206, 170, 56), 60, 300), "airliner_prop": ((44, 122, 78), 20, 220),
                   "airliner_jet": ((178, 54, 46), 40, 350), "airliner_comet": ((108, 72, 150), 20, 150),
-                  "airliner_727": ((34, 140, 150), 30, 200), "airliner_md90": ((184, 56, 120), 20, 180)}
+                  "airliner_727": ((34, 140, 150), 30, 200), "airliner_md90": ((184, 56, 120), 20, 180),
+                  "airliner_dc10": ((126, 90, 56), 40, 350), "airliner_a300": ((214, 128, 40), 50, 420),
+                  "airliner_large": ((60, 96, 140), 50, 500), "airliner_a350": ((112, 168, 52), 50, 420)}
         self.assertEqual(sorted(limits), list(AIR))
         for stem, (colour, low, high) in limits.items():
             want = colorsys.rgb_to_hsv(*(c / 255 for c in colour))[0]
             im = Image.open(os.path.join(AIR_DIR, stem, f"{stem}.png"))
+            cell = air_cell(stem)
             for d in ("se", "nw"):
                 i = render.V.DIRECTIONS.index(d)
                 count = 0
-                for n, (r, g, b, a) in im.crop((i * 512, 0, i * 512 + 512, 512)).getcolors(512 * 512):
+                for n, (r, g, b, a) in im.crop((i * cell, 0, i * cell + cell, cell)).getcolors(cell * cell):
                     h, sat, _ = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
                     if a and sat > 0.4 and min(abs(h - want), 1 - abs(h - want)) < 0.05:
                         count += n
@@ -712,13 +740,14 @@ class AirModelTest(unittest.TestCase):
         for stem in AIR:
             with self.subTest(stem):
                 im = Image.open(os.path.join(AIR_DIR, stem, f"{stem}.png"))
-                self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512)))
+                cell = air_cell(stem)
+                self.assertEqual((im.mode, im.size), ("RGBA", (cell * 8, cell)))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
                 hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
                 for i, d in enumerate(render.V.DIRECTIONS):
-                    self.assertIsNotNone(im.crop((i * 512, 0, i * 512 + 512, 512)).getbbox(), d)
+                    self.assertIsNotNone(im.crop((i * cell, 0, i * cell + cell, cell)).getbbox(), d)
 
 
 TRAMS = blender_stems("tram")  # Blender で描く路面電車と市電（#764。部品は tramcar/blender/parts_tram.py）
