@@ -102,6 +102,17 @@ class TestFormula(unittest.TestCase):
         members = [(head, 1), (car, 4)]
         self.assertGreater(lstar.speed_kmh(goods, members, 0), lstar.speed_kmh(goods, members, 1))
 
+    def test_lstar_counts_the_freight_weight_at_break_even(self):
+        goods = {"Kohle": {"value": 32, "speed_bonus": 12, "weight_per_unit": 1000, "catg": 2}}
+        vehicles = {"head": dict(waytype="track", power=1000, weight=50, speed=100, runningcost=1280, freight="None"),
+                    "car": dict(waytype="track", payload=60, weight=10, speed=100, freight="Kohle")}
+        x = lstar.lstar(vehicles, goods, self.bonus, "head", "car", 4, 1950 * 12)
+        fare = lambda speed: 32 * (1000 + (speed - 100) * 12) / 3000 / 100 * 240  # noqa: E731
+        speeds = [lstar.speed_kmh(goods, [(vehicles["head"], 1), (vehicles["car"], 4)], load) for load in (0, x, 1)]
+        self.assertGreater(speeds[0], speeds[1])
+        self.assertGreater(speeds[1], speeds[2])
+        self.assertAlmostEqual(x, 12.8 / fare(speeds[1]))
+
     def test_series_uses_only_cars_that_can_be_bought_that_month(self):
         car = dict(waytype="track", payload=100, speed=100, runningcost=0, freight="Passagiere", intro_year=1950)
         self.vehicles["old"] = dict(car, retire_year=1951)
