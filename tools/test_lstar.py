@@ -19,6 +19,9 @@ EXCEPTIONS = {
     "electric_loco_2 + 客車×4": (124, "引退年が無く、世代 3 が無い（#734・#705）"),
     "electric_loco_2 + 郵便車×4": (120, "引退年が無く、世代 3 が無い（#734・#705）"),
     "emu_2 + emu_trailer_2": (106, "2040 年だけ超える。引退年が無く、世代 3 が無い（#735・#705。2026-12-20、ユーザーが #705 へ）"),
+    "diesel_loco_2 + 客車×4": (179, "出力と重さで 92km/h に下がり、2005 年から超える。引退年が無く、世代 3 が無い（#752・#705）"),
+    "diesel_loco_2 + 郵便車×4": (111, "出力と重さで 106km/h に下がる。引退年が無く、世代 3 が無い（#752・#705）"),
+    "wide_diesel_loco_2 + 客車×4": (179, "広軌。出力と重さで 92km/h に下がり、2005 年から超える（#752・#705）"),
     "sample_bus": (270, "見本のバス。収支の対象外（ユーザー、2026-12-19: 不要になったら削除）"),
 }
 
@@ -52,10 +55,10 @@ def problems(vehicles, goods, speedbonus, exceptions=EXCEPTIONS):
 
 class TestFormula(unittest.TestCase):
     def setUp(self):
-        self.goods = {"Passagiere": {"value": 14, "speed_bonus": 18}}
+        self.goods = {"Passagiere": {"value": 14, "speed_bonus": 18, "weight_per_unit": 85, "catg": 0}}
         self.bonus = {"track": [(1900 * 12, 50), (2000 * 12, 150)], "road": [(1900 * 12, 50)],
                       "air_wt": [(1900 * 12, 200)]}
-        self.vehicles = {"head": dict(waytype="track", power=1, payload=100, speed=100, runningcost=200,
+        self.vehicles = {"head": dict(waytype="track", power=100000, payload=100, speed=100, runningcost=200,
                                       freight="Passagiere", intro_year=1950)}
 
     def test_v_ref_is_interpolated_by_month_and_truncated(self):
@@ -81,6 +84,34 @@ class TestFormula(unittest.TestCase):
         x = lstar.lstar(self.vehicles, self.goods, self.bonus, "head", "car", 4, 1950 * 12)
         fare = 14 * (1000 + (60 - 100) * 18) / 3000 / 100
         self.assertAlmostEqual(x, 3.2 / (fare * 340))
+
+    def test_weight_slows_the_train(self):
+        self.vehicles["head"].update(power=1000, weight=100, payload=0)
+        self.vehicles["car"] = dict(waytype="track", payload=100, weight=50, speed=100, freight="Passagiere")
+        members = [(self.vehicles["head"], 1), (self.vehicles["car"], 4)]
+        heavy = lstar.speed_kmh(self.goods, members, 0)
+        self.assertLess(heavy, 100)
+        self.assertEqual(heavy, lstar.speed_kmh(self.goods, members, 1))  # 旅客はいつも満員の重さ
+        self.vehicles["head"]["gear"] = 150
+        self.assertGreater(lstar.speed_kmh(self.goods, members, 0), heavy)
+
+    def test_freight_weight_follows_the_load(self):
+        goods = {"Kohle": {"value": 32, "speed_bonus": 0, "weight_per_unit": 1000, "catg": 2}}
+        head = dict(power=500, weight=50, speed=100, freight="None")
+        car = dict(payload=60, weight=10, speed=100, freight="Kohle")
+        members = [(head, 1), (car, 4)]
+        self.assertGreater(lstar.speed_kmh(goods, members, 0), lstar.speed_kmh(goods, members, 1))
+
+    def test_lstar_counts_the_freight_weight_at_break_even(self):
+        goods = {"Kohle": {"value": 32, "speed_bonus": 12, "weight_per_unit": 1000, "catg": 2}}
+        vehicles = {"head": dict(waytype="track", power=1000, weight=50, speed=100, runningcost=1280, freight="None"),
+                    "car": dict(waytype="track", payload=60, weight=10, speed=100, freight="Kohle")}
+        x = lstar.lstar(vehicles, goods, self.bonus, "head", "car", 4, 1950 * 12)
+        fare = lambda speed: 32 * (1000 + (speed - 100) * 12) / 3000 / 100 * 240  # noqa: E731
+        speeds = [lstar.speed_kmh(goods, [(vehicles["head"], 1), (vehicles["car"], 4)], load) for load in (0, x, 1)]
+        self.assertGreater(speeds[0], speeds[1])
+        self.assertGreater(speeds[1], speeds[2])
+        self.assertAlmostEqual(x, 12.8 / fare(speeds[1]))
 
     def test_series_uses_only_cars_that_can_be_bought_that_month(self):
         car = dict(waytype="track", payload=100, speed=100, runningcost=0, freight="Passagiere", intro_year=1950)
@@ -114,6 +145,24 @@ class TestFormula(unittest.TestCase):
         self.assertEqual(lstar.months(dict(intro_year=1950, intro_month=3, retire_year=1960, retire_month=7)),
                          (1950 * 12 + 2, 1960 * 12 + 5))
         self.assertEqual(lstar.months(dict(intro_year=1950)), (1950 * 12, lstar.LAST_YEAR * 12 + 11))
+
+
+class TestSpeed(unittest.TestCase):
+    """本体の式の速さが、記録の実測（収入から逆算した速さ）と合うこと。車両の値を変えたら数を直す。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.vehicles, cls.goods = lstar.load_vehicles(), lstar.load_goods()
+
+    def speed(self, head, car, count):
+        v = self.vehicles
+        return lstar.speed_kmh(self.goods, [(v["pak256_" + head], 1), (v["pak256_" + car], count)], 0)
+
+    def test_matches_the_measured_speeds(self):
+        self.assertEqual(self.speed("diesel_loco_2", "passenger_coach_2", 3), 103)  # 記録 2026-12-19_passenger-coach-gen2
+        self.assertEqual(self.speed("diesel_loco_2", "passenger_coach", 3), 115)    # 同上（今の客車）
+        self.assertEqual(self.speed("wide_diesel_loco_2", "wide_passenger_coach", 4), 92)  # 記録 2026-12-19_wide-coach（逆算 91）
+        self.assertEqual(self.speed("wide_diesel_loco", "wide_passenger_coach", 4), 84)    # 同上（逆算 83）
 
 
 class TestLimit(unittest.TestCase):
