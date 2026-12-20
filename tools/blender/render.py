@@ -9,6 +9,7 @@
 - 流す前に、マシン全体の Blender の枠（16。AMI の `render_slots.py`）を 1 つ取る。AMI の道具（隣の simutrans-addon-dev）が無ければ枠は見ずに流す。
 - 出力のフォルダは絶対パスにして渡す（run.py の決まり）。
 """
+import argparse
 import os
 import shutil
 import subprocess
@@ -18,10 +19,14 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
+import vehicles as V  # noqa: E402
 
 RUN_PY = os.path.join(HERE, "run.py")
 TIMEOUT = 1800
+VEHICLE_CELL = 512      # 線路の車両のセル（モデルの CELL と同じ。tools/test_blender_art.py が見る）
+VEHICLE_TIMEOUT = 600   # 線路の車両の 1 回の Blender の呼び出し（8 方向）
 
 
 def find_blender(blender=None):
@@ -58,8 +63,9 @@ def _slot_pool():
     return render_slots, render_slots.SlotPool(sheet_settings.SLOT_DIR, sheet_settings.SLOTS)
 
 
-def run_blender(cmd, log):
-    """枠を 1 つ取って Blender を流す。失敗（終了コード・ログの Traceback）なら止まる。"""
+def run_blender(cmd, log, timeout=None):
+    """枠を 1 つ取って Blender を流す。失敗（終了コード・ログの Traceback）なら止まる。timeout は秒（省くと TIMEOUT）。"""
+    timeout = timeout or TIMEOUT
     pool = _slot_pool()
     slot = None
     if pool:
@@ -72,9 +78,9 @@ def run_blender(cmd, log):
         env = dict(os.environ, PYTHONUTF8="1")
         with open(log, "wb") as f:
             try:
-                r = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, timeout=TIMEOUT)
+                r = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, timeout=timeout)
             except subprocess.TimeoutExpired:
-                sys.exit(f"[blender] {TIMEOUT} 秒で描き終わらない（ログ {log}）")
+                sys.exit(f"[blender] {timeout} 秒で描き終わらない（ログ {log}）")
     finally:
         if slot:
             slot.release()
@@ -84,12 +90,12 @@ def run_blender(cmd, log):
         sys.exit(f"[blender] 失敗（終了コード {r.returncode}。ログ {log}）")
 
 
-def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False):
+def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, timeout=None):
     """モデルを描かせて、変種ごとのセルの絵 {変種: PIL 画像} を返す（建物は RGB、車両は rgba=True の RGBA。post.downsample）。途中の絵とログは workdir（絶対パス）に残す。"""
     workdir = os.path.abspath(workdir)
     os.makedirs(workdir, exist_ok=True)
     cmd = command(find_blender(blender), model_path, workdir, variants)
-    run_blender(cmd, os.path.join(workdir, "blender.log"))
+    run_blender(cmd, os.path.join(workdir, "blender.log"), timeout)
     names = list(variants) or sorted(f[:-8] for f in os.listdir(workdir) if f.endswith("_raw.png"))
     out = {}
     for v in names:
@@ -98,3 +104,48 @@ def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False):
             sys.exit(f"[blender] 絵が無い: {raw}（ログ {os.path.join(workdir, 'blender.log')}）")
         out[v] = post.cell(raw, cell, os.path.join(workdir, f"{v}_mask.png"), rgba)
     return out
+
+
+def vehicle(script, doc, key, work_name=None, argv=None):
+    """線路の車両の描くスクリプト（objects/vehicle/*/<物>/blender/render_<物>.py）の中身（#748）。
+
+    script（呼んだスクリプトの __file__）と同じフォルダの <key>.py を 8 方向描かせ、512 のセルを dat の emptyimage の順（V.DIRECTIONS）に
+    横に並べた 4096x512 の RGBA（透明は α 0、不透明は α 255）を、物のフォルダの <key>.png に書く。表（.yaml）は書かない。
+    doc はスクリプトの説明文（--help の 1 行目）、work_name は途中の絵の置き場の名前（build/blender/<work_name>。省くと key）。
+    引数: 方向を絞ると途中の絵だけを描き、シートは書かない。分けて描いた後は --assemble で、途中の絵からシートを組む。
+    --assemble は置き場にある絵を新旧を問わず使う。形を直したら 8 方向とも描き直してから組む。
+    """
+    here = os.path.dirname(os.path.abspath(script))
+    work_name = work_name or key
+    ap = argparse.ArgumentParser(description=doc.splitlines()[0])
+    ap.add_argument("directions", nargs="*", help=f"描く方向（{' '.join(V.DIRECTIONS)}。省くと全部で、PNG を書く）")
+    ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
+    ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", work_name), help="途中の絵とログの置き場（git 無視）")
+    ap.add_argument("--out", default=os.path.dirname(here), help="シートの置き場（既定は物のフォルダ）")
+    ap.add_argument("--name", default=f"{key}.png", help="シートのファイル名")
+    ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（8 方向そろっていること）からシートだけ組む。古い絵も使うので、形を直したら 8 方向とも描き直してから")
+    a = ap.parse_args(argv)
+    unknown = [d for d in a.directions if d not in V.DIRECTIONS]
+    if unknown:
+        ap.error(f"知らない方向: {' '.join(unknown)}")
+    if a.assemble and a.directions:
+        ap.error("--assemble は方向と一緒に使わない")
+    dirs = tuple(d for d in V.DIRECTIONS if d in a.directions) or V.DIRECTIONS
+    work = os.path.join(os.path.abspath(a.work), key)
+    if a.assemble:
+        raws = {d: os.path.join(work, f"{d}_raw.png") for d in V.DIRECTIONS}
+        missing = [d for d, p in raws.items() if not os.path.isfile(p)]
+        if missing:
+            sys.exit(f"[{key}] 途中の絵が無い方向がある: {' '.join(missing)}（{work}）")
+        got = {d: post.cell(p, VEHICLE_CELL, os.path.join(work, f"{d}_mask.png"), rgba=True) for d, p in raws.items()}
+    else:
+        got = cells(os.path.join(here, f"{key}.py"), work, dirs, a.blender, cell=VEHICLE_CELL, rgba=True, timeout=VEHICLE_TIMEOUT)
+        if dirs != V.DIRECTIONS:
+            for d in dirs:   # 試しの方向も RGBA のセルを残す（見て確かめるため）
+                got[d].save(os.path.join(work, f"{d}_cell.png"))
+            print(f"[{key}] {' '.join(dirs)} を {work} に描いた（PNG は 8 方向そろったときだけ書く。分けて描いた後は --assemble）", flush=True)
+            return
+    os.makedirs(a.out, exist_ok=True)
+    path = os.path.join(os.path.abspath(a.out), a.name)
+    post.sheet([got[d] for d in V.DIRECTIONS]).save(path)
+    print(f"[{key}] {path} を書いた", flush=True)

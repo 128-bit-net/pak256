@@ -11,6 +11,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 from common import box, cyl, mat, pivot
+from vehicle_parts import side_y
 
 import vehicles as V
 
@@ -43,11 +44,6 @@ BOGIE_X = (BOGIE_FRONT - 0.1 - HALF_WB, -L - (BOGIE_FRONT - 0.1 - HALF_WB))
 FANS = (-10.3, -11.8)   # 機関室の屋根の放熱器のファン（後ろ寄り）
 RADIATOR = (-12.75, -9.55)   # 機関室の側面の放熱器の格子（x の範囲）
 DOORS = ((-4.0, -5.7), (-5.95, -7.65), (-7.9, -9.3))   # 機関室の側面の点検扉（x の範囲。間は 0.25m）
-
-
-def _side_y(s, e, d0, d1):
-    """側面 s（+1 = 右、−1 = 左）の外面 e から外へ d0..d1 の y の範囲"""
-    return (e + d0, e + d1) if s > 0 else (-e - d1, -e - d0)
 
 
 def materials():
@@ -131,39 +127,39 @@ def build(variant):
         eh = HHW + 0.01     # 機関室の側面
         # 運転室の側窓 2 枚（前寄りの大きい窓と、後ろ寄りの戸の窓）
         for cx, half in ((-1.15, 0.6), (-2.6, 0.35)):
-            y0, y1 = _side_y(s, e, -0.02, 0.04)
+            y0, y1 = side_y(s, e, -0.02, 0.04)
             box(f"cw{s}{cx}", cx - half, cx + half, y0, y1, 2.15, 3.1, m["dark"], bevel=0.03, parent=P)
-            ya, yb = _side_y(s, e, -0.02, 0.05)
+            ya, yb = side_y(s, e, -0.02, 0.05)
             box(f"cwg{s}{cx}", cx - half + 0.07, cx + half - 0.07, ya, yb, 2.22, 3.03, m["glass"], parent=P)
         # 運転室の戸（後ろ寄りの窓の下まで。少し暗い面）
-        ya, yb = _side_y(s, e, 0.0, 0.03)
+        ya, yb = side_y(s, e, 0.0, 0.03)
         box(f"cdo{s}", -2.6 - 0.42, -2.6 + 0.42, ya, yb, BAND[1] + 0.03, 2.1, m["body_d"], parent=P)
         # 機関室の点検扉（車体より 1 割強暗い面。間は車体の色）と、後ろ寄りの放熱器の格子（1 割強暗い面に車体の色の羽根 4 枚。世代 1 の通風口の「mid」と同じ作り。
         # 暗い面にすると斜めの向きで網目（モアレ）に見えた）
         for x0, x1 in DOORS:
-            ya, yb = _side_y(s, eh, 0.0, 0.03)
+            ya, yb = side_y(s, eh, 0.0, 0.03)
             box(f"hd{s}{x0}", x1, x0, ya, yb, BAND[1] + 0.03, 3.1, m["body_d"], parent=P)
-        ya, yb = _side_y(s, eh, 0.0, 0.03)
+        ya, yb = side_y(s, eh, 0.0, 0.03)
         box(f"rad{s}", RADIATOR[0], RADIATOR[1], ya, yb, 1.75, 3.1, m["body_d"], parent=P)
         for k in range(4):
             z = 1.9 + k * 0.3
-            ya, yb = _side_y(s, eh, 0.02, 0.05)   # 出を 0.05m までに（se・nw で機関室の上面の脇に朱の 1px の筋が出るのを減らす）
+            ya, yb = side_y(s, eh, 0.02, 0.05)   # 出を 0.05m までに（se・nw で機関室の上面の脇に朱の 1px の筋が出るのを減らす）
             box(f"rs{s}{k}", RADIATOR[0] + 0.05, RADIATOR[1] - 0.05, ya, yb, z, z + 0.1, m["body"], parent=P)
         # 台車: 灰の側枠と軸箱 2 つ、車輪 2 軸（鋼の輪 + 暗いハブ）
         for bx in BOGIE_X:
-            yb0, yb1 = _side_y(s, HW, -0.22, -0.06)
+            yb0, yb1 = side_y(s, HW, -0.22, -0.06)
             box(f"sf{s}{bx}", bx - HALF_WB - 0.45, bx + HALF_WB + 0.45, yb0, yb1, 0.6, 0.98, m["bogie"], bevel=0.05, parent=P)
             for k in (-HALF_WB, HALF_WB):
-                yb0, yb1 = _side_y(s, HW, -0.12, -0.05)
+                yb0, yb1 = side_y(s, HW, -0.12, -0.05)
                 box(f"ab{s}{bx}{k}", bx + k - 0.24, bx + k + 0.24, yb0, yb1, 0.35, 0.72, m["bogie"], bevel=0.03, parent=P)
                 cyl(f"wh{s}{bx}{k}", bx + k, s * (HW - 0.45), WHEEL_R, WHEEL_R, 0.14, "y", m["steel"], verts=24, parent=P)
                 cyl(f"whh{s}{bx}{k}", bx + k, s * (HW - 0.37), WHEEL_R, 0.28, 0.04, "y", m["dark"], verts=16, parent=P)
             # 台車の中ほどの、灰のばね箱（2 軸台車の目印）
-            yb0, yb1 = _side_y(s, HW, -0.2, -0.04)
+            yb0, yb1 = side_y(s, HW, -0.2, -0.04)
             box(f"sp{s}{bx}", bx - 0.35, bx + 0.35, yb0, yb1, 0.45, 0.9, m["bogie"], bevel=0.04, parent=P)
         # 両端のステップ（台枠の下。踏み板だけ明るく。世代 1 と同じ）
         for sx in (-0.5, -L + 0.5):
-            ya0, ya1 = _side_y(s, HW, -0.3, -0.04)
+            ya0, ya1 = side_y(s, HW, -0.3, -0.04)
             box(f"stepf{s}{sx}", sx - 0.25, sx + 0.25, ya0, ya1, 0.72, 0.86, m["frame"], parent=P)
             box(f"stept{s}{sx}", sx - 0.25, sx + 0.25, ya0, ya1 + 0.02, 0.72, 0.77, m["rail"], parent=P)
 

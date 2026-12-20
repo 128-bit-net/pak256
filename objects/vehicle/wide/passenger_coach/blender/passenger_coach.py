@@ -2,7 +2,7 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 形と色は標準軌の客車 2 形（objects/vehicle/rail/passenger_coach_2/blender/passenger_coach_2.py）と同じ作りで、大きさだけを広軌の寸法
-（広軌の気動車 2 形と同じ 24.75m・幅 2.78m・高さ 4.4m・床 1.1m・台車の幅 2.4m。`length` 15）に拡げる。標準軌のファイルは読まず、このファイルの中で完結させる。
+（広軌の気動車 2 形と同じ 24.75m・幅 2.78m・高さ 4.4m・床 1.1m・台車の幅 2.4m。`length` 15）に拡げる。標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
 色は標準軌の客車 2 形と同じ淡い灰の車体に朱の帯（ユーザーの決定。見分けは大きさ）。前後同形（両端とも連結面）。
 
 拡げ方（広軌の気動車 2 形 railcar_2.py と同じ考え方）:
@@ -18,11 +18,9 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py・test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-import math
 
-import bmesh
-import bpy
-from common import G, box, cyl, mat, pivot
+from common import box, cyl, mat, pivot
+from vehicle_parts import extrude_roof, roof_profile, side_y
 
 import vehicles as V
 
@@ -69,11 +67,6 @@ N_VENT = 10                      # 屋根の通風器（中心線に。標準軌
 VENTS = tuple(-3.0 - i * (L - 6.0) / (N_VENT - 1) for i in range(N_VENT))
 
 
-def _side_y(s, e, d0, d1):
-    """側面 s（+1 = 右、−1 = 左）の外面 e から外へ d0..d1 の y の範囲"""
-    return (e + d0, e + d1) if s > 0 else (-e - d1, -e - d0)
-
-
 def _windows():
     """側窓の (x0, x1) の並び（前から）"""
     pitch = (WIN_RUN[0] - WIN_RUN[1] - WIN_W) / (WIN_N - 1)
@@ -101,61 +94,24 @@ def materials():
     return m
 
 
-def roof_profile(segs=24):
-    """屋根の断面（y, z）。左の肩 (−BW, EAVE) から頂 (0, H) を通って右の肩 (BW, EAVE) まで。超楕円 |y/BW|^n + |(z−EAVE)/D|^n = 1"""
-    pts = []
-    for i in range(2 * segs + 1):
-        th = math.pi * i / (2 * segs)   # 0 = 左の肩、π/2 = 頂、π = 右の肩
-        c, s = math.cos(th), math.sin(th)
-        y = -BW * math.copysign(abs(c) ** (2 / ROOF_N), c)
-        z = EAVE + ROOF_D * abs(s) ** (2 / ROOF_N)
-        pts.append((y, z))
-    return pts
-
-
-def roof(name, x0, x1, m, parent):
-    """x0..x1（x0 < x1）に断面 roof_profile を押し出した屋根。上の面はなめらかに（丸みの陰を出す）、両端の面と下の面は平ら"""
-    prof = roof_profile()
-    n = len(prof)
-    verts = [G(x, y, z) for x in (x0, x1) for (y, z) in prof]
-    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]   # 上の面
-    faces.append((n - 1, 0, n, 2 * n - 1))                          # 下の面（肩と肩を結ぶ）
-    faces.append(tuple(range(n)))                                   # 後ろの端の面
-    faces.append(tuple(range(2 * n - 1, n - 1, -1)))                # 前の端の面
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(verts, [], faces)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    for k, p in enumerate(me.polygons):
-        p.use_smooth = k < n - 1
-    o = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(o)
-    o.data.materials.append(m)
-    o.parent = parent
-    return o
-
-
 def _side(P, m, s):
     """側面 s（+1 = 右、−1 = 左）の窓・戸・ステップ"""
     e = BW
     # 側窓（暗い窓の穴 + ガラス）
     for k, (x0, x1) in enumerate(_windows()):
-        y0, y1 = _side_y(s, e, -0.03, 0.02)
+        y0, y1 = side_y(s, e, -0.03, 0.02)
         box(f"w{s}{k}", x0, x1, y0, y1, WIN_Z[0], WIN_Z[1], m["dark"], bevel=0.03, parent=P)
-        ya, yb = _side_y(s, e, -0.03, 0.025)
+        ya, yb = side_y(s, e, -0.03, 0.025)
         box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, WIN_Z[0] + 0.06, WIN_Z[1] - 0.05, m["glass"], parent=P)
     # 両端の乗降口の戸（車体より暗い面 + 戸の窓）。帯は戸の上も通る（帯の箱が手前）
     for tag, (d0, d1) in (("f", DOOR), ("r", (-L - DOOR[1], -L - DOOR[0]))):
         xa, xb = min(d0, d1), max(d0, d1)
-        ya, yb = _side_y(s, e, 0.0, 0.01)
+        ya, yb = side_y(s, e, 0.0, 0.01)
         box(f"door{s}{tag}", xa, xb, ya, yb, BODY_Z + 0.03, WIN_Z[1], m["body_d"], parent=P)
-        ya, yb = _side_y(s, e, -0.02, 0.025)
+        ya, yb = side_y(s, e, -0.02, 0.025)
         box(f"dwin{s}{tag}", xa + 0.17 * KZ, xb - 0.17 * KZ, ya, yb, 2.15 * KZ, 2.85 * KZ, m["glass"], parent=P)
         # 戸の下のステップ（台枠の下。踏み板だけ明るく）
-        ya0, ya1 = _side_y(s, BW, -0.3, -0.05)
+        ya0, ya1 = side_y(s, BW, -0.3, -0.05)
         box(f"stepf{s}{tag}", xa + 0.1, xb - 0.1, ya0, ya1, 0.68 * KZ, 0.86 * KZ, m["frame"], parent=P)
         box(f"stept{s}{tag}", xa + 0.1, xb - 0.1, ya0, ya1 + 0.02, 0.68 * KZ, 0.73 * KZ, m["rail"], parent=P)
 
@@ -212,7 +168,7 @@ def build(variant):
 
     # 車体（側面と妻。肩の高さまで）と、丸い屋根（頂が H で、決まりの箱の上の面に来る）
     box("body", -L + XE, -XE, -BW, BW, BODY_Z, EAVE + 0.01, m["body"], bevel=0.05, seg=3, parent=P)
-    roof("roof", -L + XE_ROOF, -XE_ROOF, m["roof"], P)
+    extrude_roof("roof", roof_profile(BW, EAVE, ROOF_D, ROOF_N), -L + XE_ROOF, -XE_ROOF, m["roof"], P)
     # 窓の下の朱の帯（車体を 1 周巻く箱。面から 0.015m だけ出し、同じ面に重ねない）
     box("band", -L + XE - 0.015, -XE + 0.015, -BW - 0.015, BW + 0.015, BAND[0], BAND[1], m["band"], parent=P)
     # 屋根の通風器（中心線に。低く、端から 3m より内側。大きさは標準軌のまま）
