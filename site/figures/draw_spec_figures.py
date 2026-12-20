@@ -305,7 +305,7 @@ def pedestrian_foot():
 
 
 def road_directions():
-    """pak256 の仮のバスと石炭のトラックのシートの 8 方向に、キーと基準点を書き足す。"""
+    """pak256 のバスと石炭のトラックのシートの 8 方向に、キーと基準点を書き足す。"""
     keys = ("s", "w", "sw", "se", "n", "e", "ne", "nw")
     w, h = 256, 180  # 1 枠。256 のセルの基準点 (128, 192) を (128, 112) に置く
     img = Image.new("RGB", (w * 4, h * 4), BG)
@@ -607,7 +607,7 @@ def industry_sheet():
 
 
 def building_season():
-    """pak256 の仮の商店の PNG の 2 枚（夏・冬）と、backimage の末尾の季節の番号。"""
+    """pak256 の商店の PNG の 2 枚（夏・冬）と、backimage の末尾の季節の番号。"""
     path = os.path.join(ROOT, "objects", "city", "town_buildings", "shop.png")
     img = Image.new("RGB", (256 * 4, 220 + 40), BG)
     d = ImageDraw.Draw(img)

@@ -78,7 +78,7 @@ pak128（`refs/pak128`）の中身と、本体が起動に求める物（下の�
 - v0.12.0 を 2026-12-16 に公開した。次の段はマイルストーン「α0.13 プレーヤーカラーの試作」: 会社の色の試作 [#554](https://github.com/128-bit-net/pak256/issues/554)・誘導線付きのエプロン [#562](https://github.com/128-bit-net/pak256/issues/562)・誘導路の一方通行の標識 [#563](https://github.com/128-bit-net/pak256/issues/563)・3×3 の格納庫 [#564](https://github.com/128-bit-net/pak256/issues/564)。切り替えた分岐の角の直し [#581](https://github.com/128-bit-net/pak256/issues/581) も入る。α0.13（v0.13.0）を出すのは [#591](https://github.com/128-bit-net/pak256/issues/591)（[確かめの記録](records/2026-12-16_v0130-check.md)）。
 - v0.13.0 を 2026-12-16 に公開した。次の段はマイルストーン「α0.14 狭軌・広軌の線路」（狭軌 [#365](https://github.com/128-bit-net/pak256/issues/365)・広軌 [#366](https://github.com/128-bit-net/pak256/issues/366)）。Release を出さずに閉じた。
 - 続く段はマイルストーン「α0.15 車両の顔ぶれと時代」（[#665](https://github.com/128-bit-net/pak256/issues/665)。方針は [vehicle-eras.md](vehicle-eras.md)）。Release を出さずに閉じた。
-- その次はマイルストーン「α0.16 収支のレンジ」（[#705](https://github.com/128-bit-net/pak256/issues/705)。方針は [balance.md](balance.md) の 5 章）。α0.14〜α0.16 の分は、v0.16.0 にまとめて公開する。
+- その次はマイルストーン「α0.16 収支のレンジ」（[#705](https://github.com/128-bit-net/pak256/issues/705)。方針は [balance.md](balance.md) の 5 章）。
 - v0.16.0（α0.14〜α0.16）を出すのは [#759](https://github.com/128-bit-net/pak256/issues/759)（[確かめの記録](records/2026-12-20_v0160-check.md)）。
 - その後の段はマイルストーン「α0.17 残る車両の Blender 化」（#760〜#767）。
 
