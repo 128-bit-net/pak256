@@ -191,7 +191,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 船
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（多角形を押し出した物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`・`liner`）。描く道具は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`。Pillow だけで動く）。直すときはスクリプトの表（`VEHICLES`）を直して流し直す。検査は `tools/test_vehicle_ship.py` の `TestShips`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[blender-art.md](blender-art.md)・#765。観点は [art-style.md](art-style.md) の 8 章）。pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`・`liner`）。絵は各フォルダの `blender/render_<名前>.py`、表は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`）が書き出す。値は `draw_ships.py` の表（`VEHICLES`）を直して流し直す。大きさを変えるときは、表と模型の定数の両方を直す。検査は `tools/test_vehicle_ship.py` の `TestShips` と `tools/test_blender_art.py` の `ShipModelTest`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅 | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

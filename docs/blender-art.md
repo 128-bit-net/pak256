@@ -31,6 +31,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/rail/passenger_coach_2/blender/` | 客車 2 形のモデル（`passenger_coach_2.py`。512 のセル・8 方向）と描くスクリプト（`render_passenger_coach_2.py`。#699） |
 | `objects/vehicle/rail/railcar_2/blender/`・`railcar_trailer_2/blender/` | 気動車 2 形・付随車 2 形のモデル（`railcar_2.py`・`railcar_trailer_2.py`。形は共有の `parts_dmu.py`。512 のセル・8 方向）と描くスクリプト（`render_railcar_2.py`・`render_railcar_trailer_2.py`。#713） |
 | `objects/vehicle/air/{airliner,airliner_dc3,airliner_constellation,airliner_prop}/blender/` | プロペラの旅客機 4 機のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`）。胴・翼・プロペラ・脚・地肌の仕上げの部品は共有の `objects/vehicle/air/blender/parts_air.py`（#766） |
+| `objects/vehicle/water/{ferry,cargo_ship,large_ferry,liner}/blender/` | 船 4 隻のモデル（旅客船・貨物船は 512 のセル、大型の 2 隻は 768・8 方向。貨物船は空と石炭の 2 行）と描くスクリプト（`render_*.py`）。船体・甲板の縁・窓・煙突・救命艇などの部品は共有の `objects/vehicle/water/blender/parts_ship.py`（#765） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
 
 道具は MIT License。写真・pak128 の絵・ほかのアドオンの絵は使っていない。
@@ -90,6 +91,12 @@ def build(variant): ...   # その変種の物を作る
 - 線路の車両と同じ 512 のセル・8 方向の RGBA。車両の拡大は掛けない（実物の大きさ）。胴の真ん中が基準点。影と会社の色の面は無い。
 - 表（`.yaml`）は `objects/vehicle/air/draw_aircraft.py` が書き、そのスクリプトの `BLENDER_DRAWN` に載せた機は PNG を書かない。
 - ジェット機を描くときは、`parts_air.py` の地肌・窓・翼・車輪とエンジンの部品（`jet_nacelle`・`pylon`・`stub`・`bogie`・`twin_leg`）を使う。選んだ案と値は [art-style.md](art-style.md) の 7 章。
+
+## 船
+
+- 8 方向の RGBA。車両の拡大は掛けない（大型船は実物の 0.47 倍）。胴の真ん中が基準点、喫水線が z = 0。影と会社の色の面は無い。
+- `render.vehicle()` に `cell`（大型船は 768）と `rows`（貨物船は `("empty", "Kohle")`。モデルの変種は `"<行>_<向き>"`）を渡す。
+- 表（`.yaml`）は `objects/vehicle/water/draw_ships.py` が書く。大きさを変えるときは、表とモデルの定数の両方を直す。選んだ案と値は [art-style.md](art-style.md) の 8 章。
 
 ## 冬の絵
 
