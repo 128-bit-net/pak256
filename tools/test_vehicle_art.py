@@ -59,7 +59,7 @@ class TrialArgsTest(unittest.TestCase):
             vehicle_art.select(specs, ["c"])
 
     def test_every_vehicle_script_takes_the_trial_args(self):
-        """どの車両のスクリプトも --marker・--out・--only を受けて、書く絵の全部の行に印を入れる。
+        """絵を書くどの車両のスクリプトも --marker・--out・--only を受けて、書く絵の全部の行に印を入れる。
         書き出した表の動力のある車両には、動力の種類と音の行がある。"""
         scripts = [("road", "draw_vehicles.py"), ("road/sample_bus", "draw_bus.py"), ("rail", "draw_trains.py"),
                    ("narrow", "draw_narrow.py"), ("wide", "draw_wide.py"), ("water", "draw_ships.py")]

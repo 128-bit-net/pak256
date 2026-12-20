@@ -1,10 +1,13 @@
 """飛行機と空港の表・絵・ツールバーの検査（docs/airport.md・#155）。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import contextlib
 import importlib.util
+import io
 import os
 import re
 import sys
+import tempfile
 import unittest
 
 import yaml
@@ -449,6 +452,23 @@ class AddedAirlinerTest(unittest.TestCase):
             for _, (r, g, b, a) in img.getcolors(1 << 16) or img.getcolors(img.width * img.height):
                 self.assertIn(a, (0, 255))
                 self.assertNotIn(r << 16 | g << 8 | b, SPECIAL, name)
+
+
+class AircraftScriptTest(unittest.TestCase):
+    def test_writes_the_chosen_tables_with_power_lines(self):
+        """draw_aircraft.py は --out と --only を受けて表だけを書き、どの機の表にも動力の種類と音の行がある。"""
+        names = [s["name"] for s in aircraft.PRODUCTION]
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()):
+            argv, sys.argv = sys.argv, ["draw_aircraft.py", "--out", out] + [a for n in names for a in ("--only", n)]
+            try:
+                aircraft.main()
+            finally:
+                sys.argv = argv
+            self.assertEqual(sorted(os.listdir(out)), sorted(s["stem"] + ".yaml" for s in aircraft.PRODUCTION))
+            for f in os.listdir(out):
+                text = read(out, f)
+                self.assertRegex(text, r"(?m)^engine_type: ", f)
+                self.assertRegex(text, r"(?m)^sound: ", f)
 
 
 class StopLengthTest(unittest.TestCase):

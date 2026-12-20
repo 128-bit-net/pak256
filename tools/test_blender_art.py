@@ -445,6 +445,13 @@ class VehicleDrawTest(unittest.TestCase):
             render.vehicle(script, "説明", "v", argv=argv, **kwargs)
         return calls
 
+    def test_cell_and_timeout_reach_blender(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")], cell=1024, timeout=2400)
+            self.assertEqual([(c[3], c[5]) for c in calls], [(1024, 2400)])
+
     def test_all_directions_write_the_sheet_into_the_object_folder(self):
         import tempfile
         import vehicles as V
@@ -697,6 +704,14 @@ class AirModelTest(unittest.TestCase):
             if "real_height_m" in s:  # Ju 52 級の表に高さは無い
                 self.assertEqual(assigned(tree, "HEIGHT_M"), s["real_height_m"], s["stem"])
 
+    def test_tail_colour_is_not_shared(self):
+        """尾翼の色（モデルの TAIL。線形の値）は機ごとに違う（小型と大型の青だけは #560 から同じ色）。"""
+        tails = {s: assigned(read_tree(f"{s}.py", os.path.join(AIR_DIR, s, "blender")), "TAIL") for s in AIR}
+        for i, x in enumerate(AIR):
+            for y in AIR[i + 1:]:
+                if {x, y} != {"airliner", "airliner_large"}:
+                    self.assertGreater(sum(abs(p - q) for p, q in zip(tails[x], tails[y])), 0.15, f"{x} と {y}")
+
     def test_committed_tail_is_visible_from_ahead_and_behind(self):
         """se・nw の垂直尾翼は、尾翼の色の細い線（Constellation 級は 3 枚）が見える（承認した絵。#766）。
         色相が尾翼の色に近く、彩度のある画素を数える。下限は消えた絵、上限は太い塊になった絵を落とす。"""
@@ -707,12 +722,6 @@ class AirModelTest(unittest.TestCase):
                   "airliner_dc10": ((126, 90, 56), 40, 350), "airliner_a300": ((214, 128, 40), 50, 420),
                   "airliner_large": ((60, 96, 140), 50, 500), "airliner_a350": ((112, 168, 52), 50, 420)}
         self.assertEqual(sorted(limits), list(AIR))
-        # 尾翼の色は機ごとに違う（小型と大型の青だけは #560 から同じ色）
-        names = sorted(limits)
-        for i, x in enumerate(names):
-            for y in names[i + 1:]:
-                if {x, y} != {"airliner", "airliner_large"}:
-                    self.assertGreater(sum(abs(p - q) for p, q in zip(limits[x][0], limits[y][0])), 60, f"{x} と {y}")
         for stem, (colour, low, high) in limits.items():
             want = colorsys.rgb_to_hsv(*(c / 255 for c in colour))[0]
             im = Image.open(os.path.join(AIR_DIR, stem, f"{stem}.png"))
