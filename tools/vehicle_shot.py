@@ -11,7 +11,7 @@
         {"name": "dc3", "kind": "air", "vehicle": "pak256_airliner_dc3"},
     ]
 
-線路・道路は駅の外で一時停止して、手前へ来る向き（e = 画面の右下へ）と奥へ行く向き（w = 左上へ）を撮る。
+線路・道路（路面電車・モノレールを含む）は駅の外で一時停止して、手前へ来る向き（e = 画面の右下へ）と奥へ行く向き（w = 左上へ）を撮る。
 飛行機は駅（駐機場）に止めて撮る。--measure は撮らずに、運んだ数と収入だけを読む。
 待っている間、車両の位置が --stall 秒変わらなければ、名前と位置を出して落ちる。
 """
@@ -38,8 +38,13 @@ KINDS = {
     "narrow": ("wt_narrowgauge", "pak256_narrow_rail", "pak256_narrow_train_station", "pak256_narrow_rail_depot"),
     "wide": ("wt_maglev", "pak256_wide_rail", "pak256_wide_train_station", "pak256_wide_rail_depot"),
     "road": ("wt_road", "pak256_road_city", "pak256_bus_stop", "pak256_road_depot"),
+    "tram": ("wt_tram", "pak256_tram_track", "pak256_tram_stop", "pak256_tram_depot"),
+    "monorail": ("wt_monorail", "pak256_monorail_track", "pak256_monorail_station", "pak256_monorail_depot"),
     "air": ("wt_air", None, None, "pak256_hangar"),
 }
+# 路面電車は道路の上の軌道で撮る（軌道の下に敷く道路）。電車なので架線が要る
+STREET = {"tram": "pak256_road_city"}
+CATENARY = {"rail": "pak256_rail_catenary", "tram": "pak256_tram_catenary"}
 ROW_KEYS = {"name", "kind", "vehicle", "tail", "way", "station", "depot", "catenary"}
 OX, OY, BAND = 100, 100, 12  # 1 行目の線の西の端と、行の間隔（隣の行の車両が写らない広さ）
 LENGTH = 20  # 線の長さ。駅は両端の 3 升（撮る所に屋根がかからないように離す）
@@ -80,11 +85,11 @@ def load_table(path):
         if kind not in KINDS:
             raise ValueError(f"kind は {', '.join(KINDS)}: {kind!r}")
         _, way, station, depot = KINDS[kind]
-        full = dict({"tail": [], "way": way, "station": station, "depot": depot, "catenary": None}, **row)
+        full = dict({"tail": [], "way": way, "station": station, "depot": depot, "catenary": True if kind == "tram" else None}, **row)
         if kind == "air" and (full["tail"] or full["catenary"] or full["way"] or full["station"]):
             raise ValueError(f"{row['name']}: air は tail・catenary・way・station を指定できない")
         if full["catenary"] is True:
-            full["catenary"] = "pak256_rail_catenary"
+            full["catenary"] = CATENARY.get(kind, CATENARY["rail"])
         if not isinstance(full["tail"], (list, tuple)):
             raise ValueError(f"{row['name']}: tail は名前の一覧: {full['tail']!r}")
         texts = [full["name"], full["vehicle"], *full["tail"]]
@@ -109,9 +114,14 @@ def build_script(row, y):
     if row["catenary"]:
         catenary = (f'e = command_x.build_wayobj(pl, coord3d({OX},{y},0), coord3d({OX + LENGTH},{y},0), '
                     f'wayobj_desc_x("{row["catenary"]}")); if (e != null) return "catenary: " + e; ')
+    street = ""
+    if row["kind"] in STREET:  # 道路が先、軌道は後に重ねる。車庫の升（OX）は軌道だけ
+        street = (f'e = command_x(tool_build_way).work(pl, coord3d({OX + 1},{y},0), coord3d({OX + LENGTH},{y},0), '
+                  f'"{STREET[row["kind"]]}"); if (e != null) return "road: " + e; ')
     return (
-        'local pl = player_x(0); '
-        f'local e = command_x(tool_build_way).work(pl, coord3d({OX},{y},0), coord3d({OX + LENGTH},{y},0), "{row["way"]}"); '
+        'local pl = player_x(0); local e = null; '
+        + street +
+        f'e = command_x(tool_build_way).work(pl, coord3d({OX},{y},0), coord3d({OX + LENGTH},{y},0), "{row["way"]}"); '
         'if (e != null) return "way: " + e; '
         + catenary +
         f'foreach (x0 in [{OX + WEST_STOP - 1}, {OX + EAST_STOP - 1}]) for (local i = 0; i < 3; i++) {{ '

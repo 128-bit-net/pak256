@@ -126,6 +126,20 @@ class TableTest(Base):
         row, = vs.load_table(self.table('VEHICLES = [{"name": "e", "kind": "rail", "vehicle": "v", "catenary": True}]'))
         self.assertIn('wayobj_desc_x("pak256_rail_catenary")', vs.build_script(row, 100))
 
+    def test_tram_runs_on_a_street_with_catenary_and_monorail_on_its_beam(self):
+        tram, mono = vs.load_table(self.table(
+            'VEHICLES = [{"name": "t", "kind": "tram", "vehicle": "pak256_tram"}, '
+            '{"name": "m", "kind": "monorail", "vehicle": "pak256_monorail"}]'))
+        self.assertEqual(tram["catenary"], "pak256_tram_catenary")
+        code = vs.build_script(tram, 100)
+        self.assertLess(code.index("pak256_road_city"), code.index("pak256_tram_track"))  # 道路が先、軌道が後
+        self.assertIn('wayobj_desc_x("pak256_tram_catenary")', code)
+        code = vs.build_script(mono, 112)
+        game.check_squirrel(code)
+        self.assertNotIn("pak256_road_city", code)
+        self.assertNotIn("build_wayobj", code)
+        self.assertIn("wt_monorail", vs.start_script(mono, 112))
+
     def test_wrong_tables_are_refused(self):
         row = '"name": "a", "kind": "rail", "vehicle": "v"'
         for text in ("VEHICLES = []", "X = 1", f"VEHICLES = [{{{row}}}, {{{row}}}]",

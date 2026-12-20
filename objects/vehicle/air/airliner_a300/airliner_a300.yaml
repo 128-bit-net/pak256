@@ -1,4 +1,4 @@
-# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner_a300.py が書き出す（#767）。直すときはスクリプトを直して流し直す。
 # 中型の広胴機（A300B4 級・胴の真ん中が基準点。#732）。値は pak128 の Airbus A300-B4 の機能上の数値。登場年を 1975 年に、runningcost だけ 1518 → 1060 に（登場年の L*（90 升）80%。#731 と同じ決まり。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner_a300

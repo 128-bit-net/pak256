@@ -175,7 +175,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 路面電車
 
-[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は `infra/tram/` の `pak256_tram_track`・`pak256_tram_depot`（`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、描く道具は `objects/vehicle/tram/draw_tram.py`（MIT。道路の車両の道具の面の決まりを読んで使う）。直すときは `SPEC` を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。検査は `tools/test_vehicle_tram.py` の `TestTram`。
+[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は `infra/tram/` の `pak256_tram_track`・`pak256_tram_depot`（`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は Blender で描いた（[blender-art.md](blender-art.md)・[art-style.md](art-style.md) の 8 章。[#764](https://github.com/128-bit-net/pak256/issues/764)）。pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、表は `objects/vehicle/tram/draw_tram.py`（MIT）が書く。値を直すときは `SPEC` を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。絵は各物の `blender/render_*.py` が書く。検査は `tools/test_vehicle_tram.py` の `TestTram`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -191,7 +191,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 船
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[blender-art.md](blender-art.md)・#765。観点は [art-style.md](art-style.md) の 8 章）。pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`・`liner`）。絵は各フォルダの `blender/render_<名前>.py`、表は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`）が書き出す。値は `draw_ships.py` の表（`VEHICLES`）を直して流し直す。大きさを変えるときは、表と模型の定数の両方を直す。検査は `tools/test_vehicle_ship.py` の `TestShips` と `tools/test_blender_art.py` の `ShipModelTest`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[blender-art.md](blender-art.md)・#765。観点は [art-style.md](art-style.md) の 9 章）。pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`・`liner`）。絵は各フォルダの `blender/render_<名前>.py`、表は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`）が書き出す。値は `draw_ships.py` の表（`VEHICLES`）を直して流し直す。大きさを変えるときは、表と模型の定数の両方を直す。検査は `tools/test_vehicle_ship.py` の `TestShips` と `tools/test_blender_art.py` の `ShipModelTest`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅 | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -210,7 +210,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## モノレールの車両
 
-[#156](https://github.com/128-bit-net/pak256/issues/156)。軌道は `infra/monorail/` の跨座式の桁（`pak256_monorail_track`・高架 `pak256_monorail_track_elev`・トンネル `pak256_monorail_track_tunnel`）。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。置き場は `objects/vehicle/monorail/monorail/`、描く道具は `objects/vehicle/monorail/draw_monorail.py`（MIT。`python -X utf8 objects/vehicle/monorail/draw_monorail.py`。Pillow だけで動く）。検査は `tools/test_vehicle_monorail.py` の `TestMonorail`。
+[#156](https://github.com/128-bit-net/pak256/issues/156)。軌道は `infra/monorail/` の跨座式の桁（`pak256_monorail_track`・高架 `pak256_monorail_track_elev`・トンネル `pak256_monorail_track_tunnel`）。絵は Blender で描いた（[blender-art.md](blender-art.md)・[art-style.md](art-style.md) の 8 章。[#764](https://github.com/128-bit-net/pak256/issues/764)）。pak128 の絵は使っていない。置き場は `objects/vehicle/monorail/monorail/`、表は `objects/vehicle/monorail/draw_monorail.py`（MIT）が書き、絵は `blender/render_monorail.py` が書く。検査は `tools/test_vehicle_monorail.py` の `TestMonorail`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

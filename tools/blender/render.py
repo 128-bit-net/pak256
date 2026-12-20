@@ -21,6 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
+import priority  # noqa: E402
 import vehicles as V  # noqa: E402
 
 RUN_PY = os.path.join(HERE, "run.py")
@@ -66,6 +67,7 @@ def _slot_pool():
 def run_blender(cmd, log, timeout=None):
     """枠を 1 つ取って Blender を流す。失敗（終了コード・ログの Traceback）なら止まる。timeout は秒（省くと TIMEOUT）。"""
     timeout = timeout or TIMEOUT
+    priority.level()  # 知らない SHEET_PRIORITY は、枠を取って描く前に止める
     pool = _slot_pool()
     slot = None
     if pool:
@@ -155,11 +157,12 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
     print(f"[{key}] {path} を書いた", flush=True)
 
 
-def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, rows=None):
+def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, rows=None, timeout=None):
     """線路の車両・飛行機・船の描くスクリプト（objects/vehicle/*/<物>/blender/render_<物>.py）の中身（#748）。
 
-    script（呼んだスクリプトの __file__）と同じフォルダの <key>.py を 8 方向描かせ、cell（既定 512）のセルを dat の emptyimage の順
+    script（呼んだスクリプトの __file__）と同じフォルダの <key>.py を 8 方向描かせ、セルを dat の emptyimage の順
     （V.DIRECTIONS）に横に並べた RGBA（透明は α 0、不透明は α 255。既定は 4096x512）を、物のフォルダの <key>.png に書く。表（.yaml）は書かない。
+    timeout は Blender の 1 回の呼び出しの待ち時間（大型機は長い時間を渡す。#767）。None は、描く画素の数で伸ばした時間。
     doc はスクリプトの説明文（--help の 1 行目）、work_name は途中の絵の置き場の名前（build/blender/<work_name>。省くと key）。
     cell はモデルの CELL と同じ値を渡す（大型船は 768。#765）。rows はシートの行の名前（0 行 = 空、続いて積んだ絵。
     モデルの変種は "<行>_<向き>"。道路の車両の road_vehicle と同じ）。None は 1 行だけで、変種は向きの名前。
@@ -191,8 +194,8 @@ def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, rows
             sys.exit(f"[{key}] 途中の絵が無い変種がある: {' '.join(missing)}（{work}）")
         got = {v: post.cell(p, cell, os.path.join(work, f"{v}_mask.png"), rgba=True) for v, p in raws.items()}
     else:
-        # 1 回の呼び出しの時間の上限は、512 のセル 8 方向の VEHICLE_TIMEOUT を、描く画素の数で伸ばす（既定の車両は同じ値）
-        timeout = int(VEHICLE_TIMEOUT * max(1.0, len(picked) / 8 * (cell / VEHICLE_CELL) ** 2))
+        if timeout is None:  # 512 のセル 8 方向の VEHICLE_TIMEOUT を、描く画素の数で伸ばす（既定の車両は同じ値）
+            timeout = int(VEHICLE_TIMEOUT * max(1.0, len(picked) / 8 * (cell / VEHICLE_CELL) ** 2))
         got = cells(os.path.join(here, f"{key}.py"), work, picked, a.blender, cell=cell, rgba=True, timeout=timeout)
         if picked != variants:
             for v in picked:   # 試しの変種も RGBA のセルを残す（見て確かめるため）

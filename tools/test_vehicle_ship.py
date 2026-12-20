@@ -88,6 +88,19 @@ class TestShips(unittest.TestCase):
                 self.assertLessEqual(abs(box[2] - max(xs)), TOL, f"{spec['name']} {d} 右: {box} {max(xs)}")
                 self.assertTrue(box[0] > 0 and box[1] > 0 and box[2] < cell and box[3] < cell, f"{d}: セルからはみ出す {box}")
 
+    def test_laden_row_differs_and_fits_the_hull(self):
+        # 積んだ絵（1 行目）は、どの向きでも空の絵（0 行目）と違い、外接枠は同じ（倉の中に積むので輪郭は変わらない。#765）
+        laden = [x for x in self.each() if x[0].get("freight_image")]
+        self.assertTrue(laden)
+        for spec, _, _, img in laden:
+            cell, _ = self.cell_and_pad(spec)
+            for i, d in enumerate(V.DIRECTIONS):
+                empty, full = (img.crop((i * cell, r * cell, (i + 1) * cell, (r + 1) * cell)) for r in (0, 1))
+                self.assertIsNotNone(full.getchannel("A").getbbox(), f"{spec['name']} {d}")
+                self.assertNotEqual(empty.tobytes(), full.tobytes(), f"{spec['name']} {d}")
+                for a, b in zip(empty.getchannel("A").getbbox(), full.getchannel("A").getbbox()):
+                    self.assertLessEqual(abs(a - b), TOL, f"{spec['name']} {d}")
+
     def test_freight(self):
         for spec, _, table, _ in self.each():
             self.assertEqual(table["freight"], doc_of(spec["name"])["freight"].strip("`"), spec["name"])
