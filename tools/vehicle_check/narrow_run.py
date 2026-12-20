@@ -111,9 +111,15 @@ def side(game, args, ox, oy, z, out):
         game.capture(os.path.join(out, name + ".png"))
 
 
-def freight_chain(game, args):
-    """木材の連鎖を置き、最後の区間（家具工場 → 家具店）を狭軌の機関車 + 混載貨車で運ぶ。"""
-    ox, oy = args.ox, wood_run.OY
+def station_houses(game, box):
+    """旅客の駅の周りに街の建物を並べる（station_houses.nut）。box は (西, 北, 東, 南)。戻りはスクリプトの出力。"""
+    head = f"BOX <- [{', '.join(str(v) for v in box)}];\n"
+    return game.sq_file(os.path.join(HERE, "station_houses.nut"), head=head, player_nr=1, timeout=90)
+
+
+def place_freight_chain(game, ox):
+    """木材の連鎖を置き、最後の区間（家具工場 → 家具店）の狭軌の機関車 + 混載貨車を出す。(産業の表, 駅の西の端 2 つ, 線の y) を返す。"""
+    oy = wood_run.OY
     ns = argparse.Namespace(table_production=False, wait_full=False)
     fact, roads, stops = wood_run.layout("spur")
     wood_run.place(game, ns, ox, fact, roads, stops)
@@ -150,6 +156,13 @@ def freight_chain(game, args):
                f'cnv.change_schedule(pl, schedule_x(wt_narrowgauge, [schedule_entry_x(coord3d({sa + 1},{y},0),25,0), schedule_entry_x(coord3d({sb + 1},{y},0),0,0)])); '
                'depot.start_convoy(pl, cnv); return cnv.get_vehicles().len()')
     print("[chain] consist len:", game.sq(consist, timeout=60), flush=True)
+    return fact, (sa, sb), y
+
+
+def freight_chain(game, args):
+    """木材の連鎖を置き、最後の区間（家具工場 → 家具店）を狭軌の機関車 + 混載貨車で運ぶ。"""
+    ox = args.ox
+    fact, (sa, sb), y = place_freight_chain(game, ox)
     game.sq("gui.close_all_windows(); gui.set_zoom(3); debug.set_game_speed(16); return 1")
     start = time.time()
     shot = False
@@ -219,6 +232,7 @@ def main():
         if not args.snow:
             # 街は線路を敷いた後に置く（先に置くと、街の建物が線の通り道をふさぐことがある）
             print("[city]", game.sq_file(os.path.join(HERE, "narrow_city.nut"), head=head, player_nr=1), flush=True)
+            print("[houses]", station_houses(game, (ox, oy - 2, ox + W, oy + H + 2)), flush=True)
         if args.reject:
             game.sq("debug.set_game_speed(8); return 1")
             for _ in range(4):
