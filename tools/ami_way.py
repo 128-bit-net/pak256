@@ -656,6 +656,7 @@ def main():
     ap.add_argument("--ami-repo", default=os.environ.get("AMI_REPO"))
     ap.add_argument("--blender", help="省くと環境変数 SHEET_BLENDER、無ければ AMI の道具の既定（sheet_settings.BLENDER）")
     a = ap.parse_args()
+    priority.level()  # 知らない SHEET_PRIORITY は、途中の物や印を消す前に止める
 
     found = specs()
     unknown = [n for n in a.names if n not in found]

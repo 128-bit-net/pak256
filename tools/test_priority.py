@@ -79,5 +79,27 @@ class CallerTest(unittest.TestCase):
                 self.assertIn(call, f.read(), path)
 
 
+class AmiWayRunTest(unittest.TestCase):
+    """run.py を通らない起動（tools/ami_way.py の run_blender）が、subprocess に優先度を渡すこと。"""
+
+    def test_run_blender_passes_priority(self):
+        import tempfile
+
+        sys.path.insert(0, HERE)
+        try:
+            import ami_way
+        finally:
+            sys.path.remove(HERE)
+        slots, settings = mock.Mock(), mock.Mock(SLOT_DIR="x", SLOTS=1)
+        done = mock.Mock(returncode=0)
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(sys.modules, {"render_slots": slots, "sheet_settings": settings}), \
+                mock.patch.dict(os.environ, {"SHEET_PRIORITY": "below_normal"}), \
+                mock.patch.object(ami_way.subprocess, "run", return_value=done) as run:
+            ami_way.run_blender(["blender"], tmp, {}, os.path.join(tmp, "a.log"))
+        expected = 0x4000 if os.name == "nt" else None
+        self.assertEqual(run.call_args.kwargs.get("creationflags"), expected)
+
+
 if __name__ == "__main__":
     unittest.main()
