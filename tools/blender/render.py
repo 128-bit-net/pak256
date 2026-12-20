@@ -21,6 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
+import priority  # noqa: E402
 import vehicles as V  # noqa: E402
 
 RUN_PY = os.path.join(HERE, "run.py")
@@ -66,6 +67,7 @@ def _slot_pool():
 def run_blender(cmd, log, timeout=None):
     """枠を 1 つ取って Blender を流す。失敗（終了コード・ログの Traceback）なら止まる。timeout は秒（省くと TIMEOUT）。"""
     timeout = timeout or TIMEOUT
+    priority.level()  # 知らない SHEET_PRIORITY は、枠を取って描く前に止める
     pool = _slot_pool()
     slot = None
     if pool:
