@@ -1,4 +1,4 @@
-# 旅客機（絵は仮）。この表と PNG は ../draw_aircraft.py が書き出す。直すときはスクリプトを直して流し直す。
+# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_airliner_comet.py が書き出す（#767）。直すときはスクリプトを直して流し直す。
 # ジェット機の最初の世代（Comet 級・胴の真ん中が基準点。#732）。値は pak128 の De Havilland Comet の機能上の数値。runningcost だけ 580 → 421 に（登場年の L*（90 升）80%。docs/airport.md）。
 obj: vehicle
 name: pak256_airliner_comet
