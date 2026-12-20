@@ -9,7 +9,7 @@ zip の中身だけで右側通行の場面（land・ship・freight。確かめ�
 
 段ごとに別のプロセスで流し、済んだ段は飛ばす（zip・実行ファイル・前の段の保存データが変われば流し直す）。止まっても、同じ呼び出しで
 その段から続く。--jobs の数の段を並べて流す（既定 3。ポートは --port から --jobs の数だけ使う）。load-* は同じ場面の prev-* の後、
-summary は最後に流す。全部で 20 分ほどかかるので、背景で流すか --only で分ける。
+summary は最後に流す。全部で 25 分ほどかかるので、背景で流すか --only で分ける。
 
     --list                       段と、済んでいるかを出して終わる
     --only new,prev-land         段の名前（か、その頭）を並べて流す。summary を入れなければ、まとめは作らない
@@ -432,6 +432,9 @@ def run_load_gone(work, step, args):
         rows = release_gone.check(g, read_json(work.result("prev_gone"))["items"], lambda i: shot(work, f"{name}_{i + 1}"))
     check_left(g)
     keep_log(work, step, name)
+    still = [r["name"] for r in rows if r.get("moved") is False]
+    if side == "prev" and still:  # 前の版で動かなければ場面の作り損ねで、今の版との比べに意味が無い
+        raise RuntimeError(f"前の版で車庫の編成が動かなかった: {still}")
     write_json(work.result(name), {"rows": rows})
 
 
@@ -551,6 +554,9 @@ def summary_text(work):
                 data = read_json(work.result(f"{side}_{scene}"))
                 goods, revenue = data["goods"], data.get("revenue", {})
                 zero = [k for k, v in goods.items() if not v]
+                zero_money = [k for k, v in revenue.items() if not v]
+                if zero_money:
+                    lines.append(f"  収入 0 の編成 {zero_money}")
                 lines.append(f"[{side} で置く: {scene}] 編成 {len(goods)}、運んだ数 0 の編成 {zero or 'なし'}。最大 {goods}")
                 lines.append(f"  収入の最大 {revenue}")
         if scene not in SCENES:
@@ -568,10 +574,8 @@ def summary_text(work):
         lines.append(f"[版で消える物: {', '.join(work.gone)}]")
         lines += release_gone.compare(read_json(work.result("prev_gone"))["items"],
                                       *(read_json(work.result(f"load_{side}_gone"))["rows"] for side in SIDES))
-        with open(work.path("logs", "load_new_gone.simu.log"), encoding="utf-8", errors="replace") as f:
-            found = sorted({line.strip()[:200] for line in f if re.search("warning|error", line, re.I)
-                            and (any(n in line for n in work.gone) or "not found" in line)})
-        lines.append("  今の版のログの、名前か not found の行: " + (" | ".join(found[:12]) or "なし"))
+        add = added_lines(work, "load_prev_gone", "load_new_gone", "load-prev-gone", "load-new-gone")
+        lines.append(f"  今の版のログにだけ増えた Warning・ERROR: {dict(add) or 'なし'}")
     if work.done("demo-prev") and work.done("demo-new"):
         add = added_lines(work, "demo_prev", "demo_new", "demo-prev", "demo-new")
         new = log_lines(work.path("logs", "demo_new.simu.log"), "demo-new")
@@ -707,7 +711,7 @@ def main(argv=None):
         if not os.path.isfile(path):
             sys.exit(f"[release_check] ファイルが無い: {path}")
     try:
-        chosen = select(args.only, gone=bool(args.gone))
+        chosen = select(args.only, gone=bool(release_gone.names_of(args.gone)))
     except ValueError as e:
         sys.exit(f"[release_check] {e}")
     work = Work(args.work, {"new": args.new, "prev": args.prev}, exe, gone=release_gone.names_of(args.gone))

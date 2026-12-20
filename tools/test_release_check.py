@@ -287,11 +287,11 @@ class SummaryTest(Base):
 
 class ReadTest(unittest.TestCase):
     def test_convoys_are_keyed_by_name_with_position_and_goods(self):
-        row = "(10) x|3,4|5|0|1,2|0,0|0,0|0,0;(2) y|7,8|0|0|ERR|ERR|ERR|ERR;"
+        row = "(10) x|3,4|5|0|1,2|5,6|0,0|0,0;(2) y|7,8|0|0|ERR|ERR|ERR|ERR;"
         g = mock.Mock()
         g.sq.return_value = row
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(rc.read_convoys(g), {"(2) y": ((7, 8), 0, 0), "(10) x": ((3, 4), 3, 0)})
+            self.assertEqual(rc.read_convoys(g), {"(2) y": ((7, 8), 0, 0), "(10) x": ((3, 4), 3, 11)})
 
 
 class ScriptTest(unittest.TestCase):
@@ -321,11 +321,57 @@ class GoneTest(unittest.TestCase):
             rc.release_gone.layout([("s", "vehicle", 3)])
 
     def test_compare_shows_each_item_and_the_convoy(self):
-        item = {"name": "n", "kind": "depot", "convoy": 1, "tile": "t"}
-        row = {"tile": "u", "convoy": "c", "start": "ok", "moved": True}
-        text = "\n".join(rc.release_gone.compare([item], [row], [row]))
-        for want in ("n（depot）", "[u]", "動いた=True"):
+        item = {"name": "n", "kind": "depot", "convoy": 1, "tile": "placed"}
+        prev = {"tile": "old", "convoy": "c1", "start": "ok", "moved": True}
+        new = {"tile": "now", "convoy": "c2", "start": "ng", "moved": False}
+        text = "\n".join(rc.release_gone.compare([item], [prev], [new]))
+        for want in ("n（depot）", "置いた直後 [placed] / 前で読む [old] / 今で読む [now]",
+                     "前 [c1] 出す=ok 動いた=True / 今 [c2] 出す=ng 動いた=False"):
             self.assertIn(want, text)
+
+    def test_waytype_numbers_follow_the_game(self):
+        # 本体の waytype_t（simtypes.h）の値
+        names = {wt: v[0] for wt, v in rc.release_gone.LAND.items()}
+        self.assertEqual(names, {1: "wt_road", 2: "wt_rail", 5: "wt_monorail", 6: "wt_maglev", 7: "wt_tram", 8: "wt_narrowgauge"})
+
+    def test_consist_answer_is_read_and_a_bad_one_fails(self):
+        self.assertEqual(rc.release_gone.parse_consist("1 a,b"), (True, ["a", "b"]))
+        self.assertEqual(rc.release_gone.parse_consist("0 a"), (False, ["a"]))
+        with self.assertRaises(RuntimeError):
+            rc.release_gone.parse_consist("no vehicle")
+
+
+class GoneWorkTest(Base):
+    def test_done_mark_follows_the_names(self):
+        put(self.work.save("prev", "gone"))
+        work = rc.Work(self.work.root, self.zips, self.exe, gone=["a"])
+        work.mark("prev-gone", work.inputs("prev-gone"))
+        self.assertTrue(work.done("prev-gone"))
+        self.assertFalse(rc.Work(self.work.root, self.zips, self.exe, gone=["b"]).done("prev-gone"))
+
+    def test_child_gets_the_names(self):
+        args = rc.parser().parse_args(["--env", "e", "--new", "n", "--prev", "p", "--gone", "a,b"])
+        cmd = rc.child_command(args, "prev-gone", 1)
+        self.assertEqual(cmd[cmd.index("--gone") + 1], "a,b")
+
+    def test_summary_has_the_gone_section(self):
+        work = rc.Work(self.work.root, self.zips, self.exe, gone=["a"])
+        put(work.save("prev", "gone"))
+        item = {"name": "a", "kind": "building", "convoy": None, "tile": "t"}
+        rc.write_json(work.result("prev_gone"), {"items": [item]})
+        for side, line in (("prev", "same"), ("new", "Warning: gone")):
+            rc.write_json(work.result(f"load_{side}_gone"), {"rows": [{"tile": side}]})
+            put(work.path("logs", f"load_{side}_gone.simu.log"), line + "\n")
+        for step in ("prev-gone", "load-prev-gone", "load-new-gone"):
+            work.mark(step, work.inputs(step))
+        text, _missing = rc.summary_text(work)
+        for want in ("[版で消える物: a]", "今で読む [new]", "Warning: gone"):
+            self.assertIn(want, text)
+
+    def test_houses_fail_when_the_script_does(self):
+        with mock.patch.object(rc.narrow_run, "station_houses", return_value="1,2:0 no house at 1 halt(s)"), \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError):
+            rc.houses(None, "signal")
 
 
 if __name__ == "__main__":
