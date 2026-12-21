@@ -27,8 +27,8 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 | symbol | `Flags` | `sym_flags` | 32px | 言語を選ぶ窓の絵（A と あ の吹き出し） |
 | symbol | `TrainStop`・`CarStop`・`BusStop`・`ShipStop`・`AirStop`・`MonorailStop`・`MaglevStop`・`NarrowgaugeStop`・`TramStop` | `sym_*stop` | 16px | 駅の種類の記号（列車・トラック・バス・船・飛行機・モノレール・リニア・軽便鉄道・路面電車） |
 | symbol | `Message`・`NewWorld`・`NewYear` | `sym_message` など | 64px | 知らせの窓に出る絵（新聞・地球・花火） |
-| symbol | `Logo` | `sym_logo` | 128px | バナー（起動後の最初の窓）の絵。`BigLogo` と同じ意匠 |
-| symbol | `BigLogo` | `sym_biglogo` | 192px × 4 | 読み込み中の大きなロゴ。意匠は `logo.py`（#78、記録は [records/2026-11-25_logo-screens.md](records/2026-11-25_logo-screens.md)）。文字は Pillow が同梱するフォントで描いて、絵に焼き込んである |
+| symbol | `Logo` | `sym_logo` | 128px | バナー（起動後の最初の窓）の絵。`BigLogo` の等倍の切り取り（下の「起動のロゴ」） |
+| symbol | `BigLogo` | `sym_biglogo` | 192px × 4 | 読み込み中の大きなロゴ。意匠と描き方は下の「起動のロゴ」。文字は Pillow が同梱するフォントで描いて、絵に焼き込んである |
 | misc | `Construction` | `construction` | 256px | 0 は工事中の土と柵、1〜9 は色で分ける区画の地面 |
 | misc | `Sidewalk`・`TunnelTexture` | `sidewalk`・`tunnel_texture` | 256px | 坂ごとの地面（敷石・岩肌。下の「坂の番号」） |
 | misc | `RibiArrow` | `ribi_arrow` | 256px | 通れる向きごとの矢印（黄に濃い縁取り）。番号 = 向きの和、0 は空 |
@@ -55,6 +55,17 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 ### 坂の番号
 
 番号の決まりはサイトの GUI の絵の「坂の番号」。`Sidewalk` は夏と雪の 2 つを置き、雪線のすぐ下の番号は空きにしている（雪の絵は夏と同じ形で色を変える）。並びは `tools/test_gui.py` の `test_sidewalk_numbers` が検査する。`TunnelTexture` は 27 個の番号の全部に絵があるが、使われるのは 3 の倍数の 9 個。
+
+## 起動のロゴ
+
+[#807](https://github.com/128-bit-net/pak256/issues/807) で、簡単な図形の絵（[#78](https://github.com/128-bit-net/pak256/issues/78)。記録は [records/2026-11-25_logo-screens.md](records/2026-11-25_logo-screens.md)）から、Blender の絵に替えた。選んだ経緯は [records/2026-12-21_logo-scene.md](records/2026-12-21_logo-scene.md)。
+
+- **意匠**: 奥に役場・集合住宅・オフィス（街の建物）、手前を電車 4 両（約 80m）が走る。絵は**等倍**（ゲームの 1px = 絵の 1px。1 タイル = 256px）で、先頭の車両は 384px の幅に全部入る（80m は約 388px なので、4 両目の後ろの端だけ左で切れる）。車両の長さが実物に比例する pak256 の売りが、縮めずにそのまま見える。字は「pak256」（右上、白）と「LongScale」（左下、金）を絵に重ね、紺の縁取り（外へ 4px）で浮かせる。先頭の車両と役場の時計塔には字を重ねない。車の色は普通の赤（会社の色の面は特別な色のままにしない）。
+- **描き方**: 場面は `objects/gui/blender/logo_scene.py`（既存の電車・建物のモデルを読むだけで並べる。地面・線路・歩道は手続き。左右の端の外まで続ける）。`objects/gui/make_logo_scene.py` が Blender で 1152×1152（384 の 3 倍）の透明な絵 `objects/gui/logo_scene.png` に描く。紺の地・字・縮小・4 枚の切り分けは `objects/gui/logo.py`（Pillow だけ。CI でも流れる）が行い、`draw_gui.py` が `sym_biglogo.png`・`sym_logo.png` を書き出す。
+- **素材は固定する**: `logo_scene.png` を git に入れてあり、車両・建物のモデルが後で変わっても、ロゴは `make_logo_scene.py` を流し直すまで変わらない（理由: ロゴのためにモデルの変更ごとに検査が落ちたり、見た目が勝手に変わったりしないようにする）。`make_logo_scene.py` の名前を `render_` で始めないのは、`tools/redraw_check.py` の描き直しの検査に入れないため。ロゴを新しくするときだけ手で流す（GPU で描くので、流すたびに画素が少し変わる）。
+- **本体が出す位置と大きさ**（`simloadingscreen.cc`・`gui/banner.cc`。OTRP の `OTRP-KUTAv6` で 2026-12-21 に確認）: `BigLogo` は 4 枚を 2×2 に並べる。1 枚の幅を w とすると、x = 画面の幅/2 − w、y = 画面の高さ/4 − w（負なら 1）。大きさは本体が決めないので、384 より大きくできる。ただし画面の高さが足りないと、中央の進みの帯に重なる（384 なら高さ 900 で重ならない。512 なら 1100 前後が要る）。4 枚の継ぎ目は、1 枚めの高さで位置を決めるので、4 枚とも全面不透明の正方形にする（makeobj が透明な縁を切るとずれる）。`Logo` はバナーの右に等倍で出る。
+- **小さい Logo**（128px）は、大きい絵を縮めるのでなく、**等倍の切り取り**（先頭の車両とオフィスの一部）に、字を小さくして重ねた物。編成の長さは出ないが、車両の細部が残る。切り取りの位置は `logo.py` の `SMALL_BOX`。
+- **確かめ**: `tools/test_gui.py` が、4 枚が全面不透明・特別な色なし・字が絵の端に触れていないこと・場面の絵の大きさを見る。起動の画面（読み込み中とバナー）は `tools/title_shot.py` で撮る。読み込み中の画面は一瞬で終わるので、`PAK256_GAME_FRONT=1` で手前に出して起動し、窓を連続して読んで拾った（[記録](records/2026-12-21_logo-scene.md)）。サイトの `site/public/spec/gui-screen-biglogo.png` はその画面の撮り直し。
 
 ## 道のアイコン
 
