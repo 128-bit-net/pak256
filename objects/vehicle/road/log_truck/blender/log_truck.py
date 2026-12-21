@@ -30,8 +30,8 @@ FRAME_HW = 2.1 / 2
 AXLES = (-0.78, -5.75)
 GREEN = (62, 112, 72)
 DECK = (104, 90, 72)
-STAKE = (170, 175, 180)   # 支柱の色（会社の色にしない）
-STAKE_W = 0.24            # 支柱の太さ（x・y とも。どの向きでも 2px の線になる値）
+STAKE = (155, 160, 165)   # 支柱の色（会社の色にしない）
+STAKE_W = 0.16            # 支柱の太さ（x・y とも。どの向きでも 2px の線になる値）
 LOAD_X0, LOAD_X1 = CAB_X - 0.13, -L + 0.08    # 積み荷の前・後ろの端（今の絵の積み荷の箱と同じ）
 
 
@@ -45,7 +45,7 @@ def materials():
     m["bark"] = mat("log_bark", lin((92, 62, 38), 1.25), rough=0.9, noise=(12.0, 0.3), bump=(45, 0.6))
     m["cut"] = mat("log_cut", lin((214, 176, 120), 1.05), rough=0.8, noise=(20.0, 0.12))
     m["plank"] = mat("log_plank", lin((216, 182, 116), 1.08), rough=0.75, noise=(6.0, 0.08), bump=(80, 0.08))
-    m["stake"] = mat("log_stake", lin(STAKE, 1.25), rough=0.55, noise=(6.0, 0.03))   # 支柱は鋼材の明るい灰（路面と荷台の床のどちらよりも明るい。#844）
+    m["stake"] = mat("log_stake", lin(STAKE, 1.0), rough=0.55, noise=(6.0, 0.03))   # 支柱は鋼材の明るい灰（路面と荷台の床のどちらよりも明るい。#844）
     m["dunnage"] = mat("log_dunnage", lin((80, 62, 44), 1.0), rough=0.85)
     return m
 
