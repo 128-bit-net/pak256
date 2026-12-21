@@ -89,7 +89,7 @@ def build(variant):
     P = place("furniture_truck", d, SCALE)
     m = materials()
     # 下回りの側面は荷台の枠の外面（hw）にそろえる（張り出しの陰が荷台の下端の黒い筋に見えた）
-    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.0)
+    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.015)   # 下回りの側面は荷台の枠の外面（hw）より 1.5cm 内（枠と同じ平面で重ねない。#799）
     flat_deck(P, m, m["deck"], m["edge"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_DECK, rail=0.1)
     headboard(P, m, m["edge"], CAB_X - 0.05, HW, Z_DECK, 2.45)
     if row == "Moebel":

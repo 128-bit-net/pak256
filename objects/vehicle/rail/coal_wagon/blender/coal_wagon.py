@@ -45,7 +45,7 @@ def body(P, m, L, hw):
     """上の開いた鋼の箱: 床・4 枚の壁（外面 hw − 0.03）・縦の補強と上の縁（外面 hw）・側面の下ろし戸"""
     e = hw - 0.03
     z0, z1 = BODY_Z, HEIGHT_M
-    box("floor", -L + 0.03, -0.03, -e, e, z0, z0 + 0.15, m["body"], parent=P)
+    box("floor", -L + 0.04, -0.04, -e + 0.01, e - 0.01, z0, z0 + 0.15, m["body"], parent=P)   # 壁の外面・端より 1cm 内（同じ平面で重ねない。#799）
     # 側ばり（暗い鋼。壁の下の 0.22m。下の走り装置と一続きの暗い帯に見せ、車輪の上を区切る）
     for s in (-1, 1):
         y0, y1 = side_y(s, hw, -0.06, 0.0)
@@ -68,8 +68,8 @@ def body(P, m, L, hw):
             box(f"dpost{s}{x:.2f}", x - 0.09, x + 0.09, y0, y1, z0 + SOLE, z1 - 0.1, m["body"], parent=P)
     for tag, (a, b) in (("f", (-WALL - 0.03, -0.03)), ("r", (-L + 0.03, -L + WALL + 0.03))):
         box(f"endw{tag}", a, b, -e + WALL, e - WALL, z0, z1 - 0.08, m["body"], parent=P)
-        ra, rb = (a, b + 0.02) if tag == "f" else (a - 0.02, b)
-        box(f"endrim{tag}", ra, rb, -e, e, z1 - 0.1, z1, m["body"], bevel=0.02, parent=P)
+        ra, rb = (a, b + 0.01) if tag == "f" else (a - 0.01, b)   # 側の縁の端（0.01）より 1cm 内、上も 1cm 低い（同じ平面で重ねない。#799）
+        box(f"endrim{tag}", ra, rb, -e, e, z1 - 0.1, z1 - 0.01, m["body"], bevel=0.02, parent=P)
         for y in (-0.55, 0.55):
             xa, xb = (b, b + 0.02) if tag == "f" else (a - 0.02, a)
             box(f"endrib{tag}{y}", xa, xb, y - 0.08, y + 0.08, z0, z1 - 0.1, m["body"], parent=P)
