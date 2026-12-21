@@ -16,6 +16,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
     PLAYER1,
+    PLAYER2,
     TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_binary_alpha, assert_clean, assert_docs_values,
     assert_no_special_colors, assert_translated, doc_of, docs_names, load_module, screen_size, standards_rows,
 )
@@ -191,7 +192,21 @@ class TestBoxTrucks(unittest.TestCase):
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, img, *_ in self.each():
-            assert_clean(self, img, spec["name"])
+            assert_clean(self, img, spec["name"], PLAYER1 if spec.get("player_cab") else ())   # 運転台は会社の色1（#821）
+
+    def test_player_color_cab_in_every_row_and_direction(self):
+        # 運転台は会社の色1。8 方向すべて・全行（空と積んだ絵）にある。荷台と積み荷は塗らない（会社の色2 も出ない）
+        for spec, _, img, *_ in self.each():
+            self.assertTrue(spec.get("player_cab"), spec["name"])
+            rows = img.height // V.CELL
+            for r in range(rows):
+                for i, d in enumerate(V.DIRECTIONS):
+                    cell = img.crop((i * V.CELL, r * V.CELL, (i + 1) * V.CELL, (r + 1) * V.CELL))
+                    colors = {p[:3] for p in cell.getdata() if p[3]}
+                    keys = {c[0] << 16 | c[1] << 8 | c[2] for c in colors}
+                    n = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                    self.assertGreater(n, 40, f"{spec['name']} 行{r} {d}: 運転台の会社の色1 が少ない")
+                    self.assertFalse(keys & PLAYER2, f"{spec['name']} 行{r} {d}")
 
 
 def painted_over(cell):
@@ -277,7 +292,10 @@ class TestRoadVehicles(unittest.TestCase):
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, img in self.each():
-            assert_clean(self, img, spec["name"], PLAYER1 if spec.get("player_band") else ())
+            allow = PLAYER1 if spec.get("player_band") or spec.get("player_cab") else frozenset()
+            if spec.get("player_sub"):
+                allow = allow | PLAYER2   # 荷台の箱の車体は会社の色2（#821）
+            assert_clean(self, img, spec["name"], allow)
 
     def test_bus_retire_year(self):
         # 登場と引退の決まりは test_vehicle_eras.py。ここは値
@@ -286,7 +304,7 @@ class TestRoadVehicles(unittest.TestCase):
         self.assertEqual((bus["retire_year"], city["runningcost"]), (1963, 77))  # 収支の上限（L* 80% 以内）のため。#721
 
     def test_player_color_band(self):
-        # 会社の色の帯（docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄りの細い帯（車体全体は塗らない）
+        # 会社の色の面（バスは窓の下。docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄り（車体全体は塗らない。窓から上は淡い灰。#821）
         specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_band")]
         self.assertEqual([s["name"] for s, _ in specs], ["pak256_bus", "pak256_city_bus"])
         for spec, img in specs:
@@ -295,8 +313,21 @@ class TestRoadVehicles(unittest.TestCase):
                 px = cell.load()
                 body = [(x, y) for y in range(V.CELL) for x in range(V.CELL) if px[x, y][3]]
                 band = [y for x, y in body if (px[x, y][0] << 16 | px[x, y][1] << 8 | px[x, y][2]) in PLAYER1]
-                self.assertTrue(0.03 < len(band) / len(body) < 0.2, f"{spec['name']} {d}: 帯の面積 {len(band)}/{len(body)}")
+                self.assertTrue(0.05 < len(band) / len(body) < 0.4, f"{spec['name']} {d}: 帯の面積 {len(band)}/{len(body)}")
                 self.assertGreater(sum(band) / len(band), sum(y for _, y in body) / len(body), f"{spec['name']} {d}: 帯が下寄りでない")
+
+    def test_player_color_cab_and_box(self):
+        # 運転台は会社の色1、郵便の箱の車体は会社の色2（#821）。8 方向すべてに両方の色がある。バスと違い車体全体は塗らない
+        specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_cab")]
+        self.assertEqual([s["name"] for s, _ in specs], ["pak256_mail_truck", "pak256_post_truck"])
+        for spec, img in specs:
+            for i, d in enumerate(V.DIRECTIONS):
+                cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
+                colors = [p[:3] for p in cell.getdata() if p[3]]
+                one = sum(1 for c in colors if (c[0] << 16 | c[1] << 8 | c[2]) in PLAYER1)
+                two = sum(1 for c in colors if (c[0] << 16 | c[1] << 8 | c[2]) in PLAYER2)
+                self.assertGreater(one, 8, f"{spec['name']} {d}: 会社の色1（運転台・帯）が無い")
+                self.assertGreater(two, 100, f"{spec['name']} {d}: 会社の色2（箱の車体）が無い")
 
     def test_values_match_docs_table(self):
         # docs/vehicles.md の「道路の車両」の表の値と、VEHICLES の値が同じ

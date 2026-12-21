@@ -16,6 +16,7 @@ SPECIAL_COLORS = (
 TRANSPARENT = 0xE7FFFF  # RGB の絵の透明色
 SPECIAL = frozenset(SPECIAL_COLORS) | {TRANSPARENT}  # 描いた色が避ける色
 PLAYER1 = frozenset(SPECIAL_COLORS[:8])
+PLAYER2 = frozenset(SPECIAL_COLORS[8:16])  # 会社の色2（補助色。郵便の箱の車体）
 
 
 def safe(rgb):

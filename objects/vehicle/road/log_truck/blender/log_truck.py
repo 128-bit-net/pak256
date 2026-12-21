@@ -5,10 +5,11 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 積んだ絵: Holz は丸太の俵積み（下から 6・5・4・3 本。径 0.4m）と両側の杭、Bretter は淡い色の板の束（前後 2 束 × 2 段、下に敷き木）。
 - 大きさは今の PIL の絵（draw_vehicles.py の LOG_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.40, 1.87) で描く。
   運転台 2.73m（描く長さ）・高さ 2.7m、荷台 1.0m、丸太の山 2.5m・板 2.3m。
+- 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
-from common import box, mat
+from common import box, mat, player_paint
 from road_vehicle_parts import base_materials, flat_deck, headboard, lin, log_pile, paint, place, split_variant, stakes, truck_1930
 
 CELL = 256
@@ -34,6 +35,7 @@ LOAD_X0, LOAD_X1 = CAB_X - 0.13, -L + 0.08    # 積み荷の前・後ろの端�
 def materials():
     m = base_materials("log")
     m["body"] = paint("log_body", GREEN, sat=0.2)
+    m["door"] = paint("log_door", GREEN, sat=0.2)   # 運転台の戸（会社の色の段を車体より 2 段下にするため、材質を分ける）
     m["deck"] = mat("log_deck", lin(DECK, 1.2), rough=0.8, noise=(5.0, 0.12), bump=(30, 0.15))
     m["edge"] = mat("log_edge", lin((70, 60, 50), 1.1), rough=0.75, noise=(5.0, 0.1))
     m["bark"] = mat("log_bark", lin((92, 62, 38), 1.25), rough=0.9, noise=(12.0, 0.3), bump=(45, 0.6))
@@ -68,4 +70,5 @@ def build(variant):
         stakes(P, m, (-2.3, -4.3, -6.4), HW, Z_DECK, 1.85)
     elif row == "Bretter":
         planks(P, m)
+    player_paint(P, {m["body"]: 0, m["door"]: -2})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
     return P

@@ -5,10 +5,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 荷台の箱の下に黄色の帯（今の絵の 0.5〜1.0m）、側面と後ろに細い黄色の線（1.6〜1.9m）。後ろは観音開きの扉。
 - 大きさは今の PIL の絵（draw_vehicles.py の pak256_mail_truck）と同じ: 実物 7m × 2.2m を、親の拡大 (9.9 / 7, 1.62, 1.18) で描く。
   運転台 2.3m・荷台の箱 3.0m（モデルは箱を 3.05m・箱と運転台の半幅を 0.065m 細めて、外接枠と幅 24px をそろえた）。
+- 会社の色（#821。鉄道の郵便車と同じ決まり）: 荷台の箱の車体は色2、下の帯と細い線は色1、運転台は色1（戸は 2 段下。屋根の縁まで）。荷台の箱の屋根は淡い灰。
+  段は面の向きで決まる（common.player_paint）。下に塗る色は灰。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
-from common import box
+from common import box, player_paint
 from road_vehicle_parts import base_materials, paint, place, truck_1930
 
 CELL = 256
@@ -29,17 +31,19 @@ AXLES = (-0.8, -5.6)
 CAB_RED = (190, 52, 44)
 VAN_RED = (200, 62, 52)
 YELLOW = (236, 220, 120)
+ROOF = (208, 210, 212)
 
 
 # 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
 def materials():
     m = base_materials("mail")
     m["body"] = paint("mail_cab", CAB_RED, sat=0.6)
+    m["door"] = paint("mail_door", CAB_RED, sat=0.6)   # 運転台の戸（車体より 2 段下にするため、材質を分ける）
     # 箱の側面は屋根より暗い塗り（光の決まりのままだと e・w 向きで側面が屋根より明るく、箱の角が読めなかった。
     # 今の絵は屋根 0.90・側面 0.67 の明るさ）
     m["van"] = paint("mail_van", VAN_RED, gain=0.95, height=3.0, sat=0.6)
     m["yellow"] = paint("mail_yellow", YELLOW, gain=1.15, sat=0.16)
-    m["roof"] = paint("mail_roof", VAN_RED, grime=0.0, sat=0.6)   # 屋根は明るい赤（暗い赤茶にすると、今の明るい赤の屋根からくすんで見えた）
+    m["roof"] = paint("mail_roof", ROOF, grime=0.0)   # 荷台の箱の屋根は淡い灰（会社の色にしない）
     return m
 
 
@@ -68,4 +72,6 @@ def build(variant):
     m = materials()
     truck_1930(P, m, m["body"], L, CAB_HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, sill_hw=VAN_HW, rear_arch=True)
     van(P, m)
+    player_paint(P, {m["van"]: 0}, sub=True)                       # 荷台の箱の車体は色2
+    player_paint(P, {m["body"]: 0, m["door"]: -2, m["yellow"]: 0})   # 運転台・下の帯・細い線は色1
     return P

@@ -8,16 +8,16 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 置き方: 車体の前の端を右側の車線の基準点（V.lane_point × 26.4m）に置き、進む向き（V.HEADING）に前を向ける。
   親のローカルは x = 前（前の端が 0、後ろへ負）、y = 右、z = 上（m。拡大の前の実物の値）。
 - 扉は右側（進む向きの右。右側通行で歩道の側）に前の戸と中の戸。左の側面は窓だけ。
-- 窓の下の帯は会社の色の面（common.player_mat）。面の向きで段が違うので、前・左・右・後ろの 4 枚に分け、
+- 窓の下（帯の下から窓の枠の下端まで）は会社の色1 の面（common.player_mat。#821。路面電車・モノレールと同じ「窓の下だけ」）で、窓から上の車体は淡い灰。面の向きで段が違うので、前・左・右・後ろの 4 枚に分け、
   段は今の PIL の絵（draw_vehicles.py の visible_faces と playercolor.step）と同じ: 前 = 5、左右 = 4、後ろ = 3。
-  帯の下に塗る色は今の PIL の帯と同じ緑（縮めた縁に混ざる色）。会社の色の面はこの帯だけ。
+  帯の下に塗る色は灰（縮めた縁に混ざる色）。会社の色の面はこの帯だけ。
 - 灯り（前照灯・尾灯・行先表示）は光らせない（光らない今のゲームの絵に合わせ、暗い囲いの中の淡い面で読ませる）。
 - 屋根は白。空調の上に凝縮器の格子 2 つ。
 """
 import bpy
 
 import vehicles as V
-from common import box, cyl, mat, pivot, player_mat
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_mat
 
 CELL = 256
 ORIGIN_Y = 192
@@ -27,8 +27,8 @@ SCALE = (9 * V.M_PER_UNIT / 12.0, 1.22, 1.30)
 L, W = 12.0, 2.5                  # 実物の長さ・幅（m）
 H = 3.12                           # 車体（屋根の縁）の高さ。屋根の板と空調を載せた全体を、決まりの枠（3.2m × 1.30 倍）に収める
 HW = W / 2
-BAND_Z = (0.62, 1.12)              # 窓の下の帯の高さ（側面・後ろ）
-FRONT_BAND_Z = (0.40, 1.12)        # 前の帯は下へ広げる（前から見える向き se で、帯の面積を車体の 3% より大きくする）
+BAND_Z = (0.62, 1.44)              # 窓の下の帯の高さ（側面・後ろ。上の端は窓の枠の下端 1.46m の少し下。#821）
+FRONT_BAND_Z = (0.40, 1.44)        # 前の帯は下へ広げる（前から見える向き se で、帯の面積を車体の 3% より大きくする）
 SKIRT_Z = (0.02, 0.5)              # 車体の下の暗いスカート（今の PIL の絵の地面まである暗い帯。車輪のアーチの所は空ける）
 AC = (-7.4, -4.2, 0.85, H + 0.04, H + 0.28)   # 屋根の空調（前・後ろの x、半幅、下・上の z）。薄く載せる
 BAND_STEP = {"front": 5, "left": 4, "right": 4, "back": 3}
@@ -49,7 +49,7 @@ def side_y(s, e, d0, d1):
 
 def materials():
     m = {
-        "body": mat("bus_body", (0.76, 0.66, 0.43), rough=0.38, spec=0.6, noise=(3.0, 0.035), grime=0.30, height=3.2, coat=0.4),
+        "body": mat("bus_body", (0.62, 0.63, 0.64), rough=0.38, spec=0.6, noise=(3.0, 0.035), grime=0.30, height=3.2, coat=0.4),
         "roof": mat("bus_roof", (0.86, 0.86, 0.84), rough=0.55, noise=(2.0, 0.05), bump=(60, 0.04)),
         "ac": mat("bus_ac", (0.55, 0.56, 0.56), rough=0.5, metal=0.5, bump=(40, 0.1)),
         "mesh": mat("bus_ac_mesh", (0.15, 0.16, 0.17), rough=0.6, metal=0.3, bump=(120, 0.3)),
@@ -62,8 +62,8 @@ def materials():
         "amber": mat("bus_dest", (0.62, 0.42, 0.10), rough=0.4),
     }
     for face, step in BAND_STEP.items():
-        # 下の色は今の PIL の帯 (52,112,84)。材質は名前で使い回されるので、面ごとに名前を分ける
-        m["band_" + face] = player_mat(mat("bus_band_" + face, (0.035, 0.17, 0.10), rough=0.35, spec=0.6, coat=0.4), step)
+        # 下の色は灰（縮めた縁に混ざる色。どの会社の色にも合う）。材質は名前で使い回されるので、面ごとに名前を分ける
+        m["band_" + face] = player_mat(mat("bus_band_" + face, PLAYER_UNDER, rough=0.35, spec=0.6, coat=0.4), step)
     return m
 
 

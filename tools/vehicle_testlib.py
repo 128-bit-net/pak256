@@ -11,7 +11,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import vehicles as V  # noqa: E402
 # SPECIAL は makeobj が特別な色として読む色。PLAYER1 は会社の色1 の 8 段（指定した絵にだけ使う。docs/player-color.md）
-from specialcolors import PLAYER1, SPECIAL  # noqa: E402
+from specialcolors import PLAYER1, PLAYER2, SPECIAL  # noqa: E402
 
 VEHICLE_DIR = os.path.join(ROOT, "objects", "vehicle")
 TOL = 2

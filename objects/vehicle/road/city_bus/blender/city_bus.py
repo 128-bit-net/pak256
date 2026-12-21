@@ -3,14 +3,14 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（tools/vehicles.py の DIRECTIONS）。
 形の作りはバス（objects/vehicle/road/bus/blender/bus.py）を下敷きにした（置き方・帯の 4 面と段・灯り・車輪のアーチ）。
 - 1958 年ごろの路線バス: 平らな前面・大きな窓・丸い屋根の縁。下は赤、窓から上はクリームの 2 色、屋根は淡い灰色。
-- 窓の下の帯（1.2〜1.5m）は会社の色の面（common.player_mat）。前 = 段 5、左右 = 段 4、後ろ = 段 3（今の PIL の絵と同じ）。
-  帯の下に塗る色は今の PIL の帯と同じ灰色。会社の色の面はこの帯だけ。
+- 窓の下（下の赤の面と、窓の下の帯 1.2〜1.5m）は会社の色1 の面（#821。路面電車・モノレールと同じ「窓の下だけ」）。前 = 段 5、左右 = 段 4、後ろ = 段 3。
+  窓から上の車体（元のクリーム）は淡い灰。帯は common.player_mat、下の赤は build の末尾の common.player_paint で会社の色にする。下に塗る色は灰色。
 - 扉は右側（進む向きの右）の前の端（前輪の前。帯を切って下まで）。左の側面の前は運転席の窓。窓は両側とも 6 枚。
 - 灯り（前照灯・尾灯・行先表示）は光らせない。
 - 大きさは今の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
 """
 import vehicles as V
-from common import box, mat, player_mat
+from common import box, mat, player_mat, player_paint
 from road_vehicle_parts import arch_wheel, base_materials, lin, paint, place, skirt
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
@@ -31,7 +31,7 @@ BAND_STEP = {"front": 5, "left": 4, "right": 4, "back": 3}
 WHEELS = (-2.6, -8.7)
 DOOR = (-1.05, -0.12)               # 右の側面の前の扉（前の端からの x）
 RED = (176, 50, 44)
-CREAM = (234, 226, 204)
+UPPER = (208, 210, 212)             # 窓から上の車体（淡い灰。会社の色にしない）
 ROOF = (204, 206, 208)
 BAND = (128, 128, 132)
 
@@ -42,7 +42,7 @@ def materials():
     m["red"] = paint("city_red", RED, height=1.2, sat=0.9)
     # 前照灯は光らせず、淡い黄色の塗りで今の絵の 2px の灯りに見えるようにする（灰色の小さい面では見えなかった）
     m["lamp"] = mat("city_lampface", (0.92, 0.80, 0.42), rough=0.7, spec=0.2)
-    m["cream"] = paint("city_cream", CREAM, gain=1.05, grime=0.0)
+    m["cream"] = paint("city_cream", UPPER, gain=1.05, grime=0.0)
     m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))
     m["amber"] = mat("city_dest", (0.62, 0.42, 0.10), rough=0.4)
     m["chrome"] = mat("city_chrome", (0.55, 0.56, 0.58), rough=0.25, metal=0.9)
@@ -133,4 +133,5 @@ def build(variant):
     for k, x in enumerate(WHEELS):
         for s in (-1, 1):
             arch_wheel(P, m, f"{k}{s}", x, s, HW, r=0.5, arch=0.72, z_arch=(0.4, 1.18))
+    player_paint(P, {m["red"]: 0})   # 下の赤の面を会社の色1 に（面の向きで段が違う。帯と同じ段）
     return P
