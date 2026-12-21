@@ -412,9 +412,10 @@ class TestRailVehicles(RailChecks):
         specs = [(spec, img) for spec, _, _, img in every if spec.get("player_body")]
         names = {"pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2",   # 電車 4 形（#814）
                  "pak256_railcar", "pak256_railcar_trailer", "pak256_passenger_coach", "pak256_wide_railcar", "pak256_narrow_railcar",  # 旅客車の世代 1（#815）
-                 "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco"}  # ディーゼル機関車 5 形（#818）
+                 "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco",  # ディーゼル機関車 5 形（#818）
+                 "pak256_electric_loco", "pak256_electric_loco_2"}  # 電気機関車 2 形（#817）
         self.assertEqual({s["name"] for s, _ in specs}, names)
-        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 14 形だけ（足すときは、ここと docs/player-color.md を直す）
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 16 形だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):

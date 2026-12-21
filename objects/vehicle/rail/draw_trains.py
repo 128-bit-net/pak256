@@ -311,6 +311,10 @@ VEHICLES = [
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 0, "power": 1323, "speed": 70, "gear": 100, "weight": 102,
         "cost": 42400000, "runningcost": 284, "intro_year": 1930, "retire_year": 1964,  # 引退年 = 後継（electric_loco_2）の登場年 1956 + 8（#734）
+        "player_body": True,  # 車体の側面と前面が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.15,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（electric_loco.py の XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（electric_loco.py の cph）
     },
     {
         # 世代 2（#698）。手本は pak128 の Renfe_Series_316_(Player_Colors)（1955〜1975。docs/vehicles.md の「値の手本」）。
@@ -399,6 +403,10 @@ VEHICLES = [
         "payload": 0, "power": 2208, "speed": 120, "gear": 100, "weight": 120,
         "cost": 57442000, "runningcost": 236, "intro_year": 1956,
         "blender": True,  # 絵は Blender（electric_loco_2/blender/render_electric_loco_2.py。#734）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（electric_loco_2.py の XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（electric_loco_2.py の cph）
     },
     {
         # 電車の世代 2 の電動車（#735）。手本は pak128 の SMC_XT-500_Hot_Duck（1971〜。130km/h・620kW・length 12）。値は手本のまま（登場年は手本と同じ 1971）。
