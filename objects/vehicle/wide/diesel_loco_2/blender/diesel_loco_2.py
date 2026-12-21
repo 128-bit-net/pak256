@@ -4,7 +4,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 形と色は標準軌のディーゼル機関車 2 形（objects/vehicle/rail/diesel_loco_2/blender/diesel_loco_2.py）と同じ作り（前の端にだけ全幅の運転室、
 幅を絞った機関室を後ろの端まで、両脇に全幅の歩み板、2 軸台車 2 つ、朱と淡い灰の 2 色塗り）で、大きさだけを広軌の寸法
 （objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ値）に拡げる。標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
-見分けは大きさでつけ、色は標準軌と同じ朱と淡い灰（ユーザーの決定）。
+見分けは大きさでつけ、色は標準軌と同じ朱と淡い灰（ユーザーの決定）。車体の朱は #818 で会社の色1 になった（標準軌と同じ。連結のすき間は trim_ends と trim_rear）。
 
 拡げ方:
 - 高さは zf で写す（床より下は 1.1 / 0.9、床から屋根までは (4.2 − 1.1) / (3.5 − 0.9)。床と屋根が辞書の値に来る）。

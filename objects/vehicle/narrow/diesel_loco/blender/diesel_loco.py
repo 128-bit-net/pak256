@@ -4,7 +4,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 6.6m の小さな機関車。標準軌のディーゼル機関車（objects/vehicle/rail/diesel_loco/blender/diesel_loco.py）と同じ作りの前後同形の箱
 （両端の運転室、側面の通風口、屋根の冷却ファン、排気筒、暗い灰の緩衝梁と黄の帯）を、狭軌の寸法（objects/vehicle/narrow/draw_narrow.py の
 pak256_narrow_diesel_loco と同じ値）で描く。標準軌のモデルは読まない（共通の部品は tools/blender/vehicle_parts.py）。
-色は今の狭軌の絵の茶（draw_narrow.py の body (140,96,52)）を保つ。屋根は車体の茶に寄せる。会社の色の面は無い。
+色は今の狭軌の絵の茶（draw_narrow.py の body (140,96,52)）を保つ。車体は会社の色1（#818。下に描く色は灰。末尾の player_paint）で、旧の茶は会社の色に置き換わった。屋根は灰、連結のすき間は gap.trim_ends。
 
 小さいので、部品は画面で 3px 以上のものに絞る（docs/art-style.md 1.2 の ③）:
 - 通風口は真ん中に 1 つ（羽根 2 枚を約 3px おき）、屋根のファンは 1 つ、前照灯は前面の真ん中に 1 つ（暗い囲い 約 3×3px）。数字板は省く。

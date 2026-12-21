@@ -3,7 +3,7 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（s,w,sw,se,n,e,ne,nw。dat の emptyimage の順）。
 #670 の試作（精細化ラウンド 2 の build_loco）で採った形を、切り替えを外して写した: 青の車体と屋根、屋根に灰の網の冷却ファン 3 つと排気筒、
 側面の通風口（暗めの面に羽根）、両端の運転室（前面窓・側窓・戸）、3 軸の台車 2 つ、前後の緩衝梁（暗い灰）と黄の細い帯。前後同形。
-会社の色の面は無い（今の PIL の絵にも無い）。
+#818 で、車体（運転室の戸は 2 段下、通風口は 1 段下の 1 色）を会社の色1 にし（common.player_paint。旧の青は会社の色に置き換わった）、屋根は灰、車体を前後で GAP_TRIM_M ずつ短くした（gap.trim_ends。連結のすき間）。
 
 大きさと位置は draw_trains.py の PIL の絵と同じ決まり（tools/vehicles.py）:
 - 車体の長さは length × 1.65m（13.2m）。基準点から前の端までが FRONT_UNITS（0）で、車体は後ろへ伸びる。線路の中心に描く（centered）。

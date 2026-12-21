@@ -5,7 +5,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 側面の通風口 3 つと屋根の冷却ファン 3 つ、排気筒、3 軸台車 2 つ、暗い灰の緩衝梁と黄の帯）で、大きさを広軌の寸法
 （objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ値）に拡げる（docs/art-style.md 4.6 の広軌の 2 形と同じ拡げ方）。
 標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
-色は今の広軌の絵の紫（draw_wide.py の body (92,64,112)）を保つ。屋根は車体の紫に寄せる（標準軌の 1 形の屋根と同じ考え）。会社の色の面は無い。
+車体は #818 で会社の色1 になった（旧の紫は置き換わった。common.player_paint）。屋根は灰、連結のすき間は gap.trim_ends。
 
 拡げ方（広軌の 2 形と同じ）:
 - 高さは zf で写す（床より下は 1.1 / 0.9、床から屋根までは (4.2 − 1.1) / (3.5 − 0.9)。床と屋根が辞書の値に来る）。
