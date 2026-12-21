@@ -5,7 +5,7 @@ Blender の外（Pillow だけ。CI の requirements と同じ）で動く。too
 
 - 縮める: 乗算済み（Pillow の RGBa）の α で BOX 縮小（縁に暗い輪や明るい輪が出ない）→ α ≥ 0.5 を不透明、それ以外を透明色にする（半透明を残さない。本体は半透明の画素を別の色で描くため。docs/player-color.md）。
 - 特別な色: 縮めた色が会社の色・光る色の RGB に完全に一致したら、青を 1 ずらす（tools/specialcolors.py の `safe` と同じ）。
-- 会社の色: マスクを縮めるときの多数決は tools/playercolor.py の `Mask.apply` に任せる。その画素は 8 段の色1 になる。
+- 会社の色: マスクを縮めるときの多数決は tools/playercolor.py の `Mask.apply` に任せる。その画素は 8 段の色1 か色2 になる。
 """
 import os
 import sys
@@ -47,7 +47,7 @@ def downsample(img, cell, rgba=False):
 
 
 def apply_mask(img, mask_path, ss):
-    """マスクの画像（値 0 = 塗らない、1〜8 = 段 + 1）の所を会社の色1 にする。img（RGB か RGBA）を書き換えて返す。"""
+    """マスクの画像（値 0 = 塗らない、1〜8 = 色1 の段 + 1、9〜16 = 色2 の段 + 9）の所を会社の色1 か色2 にする。img（RGB か RGBA）を書き換えて返す。"""
     mask = playercolor.Mask()
     mask.im = Image.open(mask_path).convert("RGBA").getchannel("R")
     return mask.apply(img, ss, None if img.mode == "RGBA" else CLEAR)

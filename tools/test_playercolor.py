@@ -27,6 +27,19 @@ class PlayerColorTest(unittest.TestCase):
         band = playercolor.PC1[5]
         self.assertEqual([out.getpixel((x, 0)) for x in range(4)], [band, (10, 20, 30), band, (10, 20, 30)])
 
+    def test_color2_values_use_the_second_palette(self):
+        mask = playercolor.Mask()
+        mask.im = Image.new("L", (2 * SS, SS), 0)
+        for y in range(SS):
+            for x in range(SS):
+                mask.im.putpixel((x, y), 3 + 1)        # 色1 の段 3
+                mask.im.putpixel((SS + x, y), 8 + 6 + 1)  # 色2 の段 6
+        out = mask.apply(Image.new("RGB", (2, 1), (10, 20, 30)), SS, CLEAR)
+        self.assertEqual([out.getpixel((x, 0)) for x in range(2)], [playercolor.PC1[3], playercolor.PC2[6]])
+        self.assertEqual(playercolor.PC2[0], (0x7B, 0x58, 0x03))
+        self.assertEqual(playercolor.PALETTE[7], playercolor.PC1[7])  # 値 8 = 色1 の最後、9 = 色2 の最初、16 = 色2 の最後
+        self.assertEqual((playercolor.PALETTE[8], playercolor.PALETTE[15]), (playercolor.PC2[0], playercolor.PC2[7]))
+
     def test_clear_pixels_stay_clear(self):
         mask = playercolor.Mask()
         mask.polygon((SS, SS), square(0, 0, SS - 1, SS - 1), 1.0)
