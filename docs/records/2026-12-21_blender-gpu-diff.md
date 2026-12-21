@@ -1,10 +1,10 @@
 # #794: Blender の絵を GPU で描いた差の実測（2026-12-21）
 
-Blender で描く 50 本（60 枚の PNG）を GPU（RTX 4070 Ti・OptiX・ノイズ除去も GPU）で 1 本ずつ描き、コミット済みの絵（CPU）と比べた。コミット済みの絵は描き直していない。幅の決め方は [blender-art.md](../blender-art.md) の「検査の許す幅」。#799（面の重なりを直す）の材料。
+Blender で描く 55 本（65 枚の PNG）を GPU（RTX 4070 Ti・OptiX・ノイズ除去も GPU）で 1 本ずつ描き、コミット済みの絵（CPU）と比べた。コミット済みの絵は描き直していない。幅の決め方は [blender-art.md](../blender-art.md) の「検査の許す幅」。#799（面の重なりを直す）の材料。
 
 - 例外: 面の重なる 8 枚（`redraw_check.py` の `NEAR_EXCEPTIONS`）。既定の幅には収まらず、その物だけの幅で通す。#799 で直して表から消す。
 - 列: **違う画素** = 見える画素に対する、1 でも違う画素の割合。**最大の差** = R・G・B の差の最大。**8 超** = 差が 8 を超える画素の割合。**平均** = 見える画素の差の平均。**区画の大差** = 16 四方の区画に入る、差が 32 を超える画素の最大の数。**入れ替わり** = 透明と不透明が入れ替わった画素の数（括弧は 16 四方の区画の最大）。
-- 44 本・54 枚は 2026-12-21 の午前、#762 の 6 両（貨車・郵便車）は main の取り込みのあとに描いた。
+- 44 本・54 枚は 2026-12-21 の午前、#762 の 6 両（貨車・郵便車）と #761 の 5 両（旅客車・railcar 系）は、それぞれ main の取り込みのあとに描いた。#761 の 5 両は、すべて既定の幅に収まった。
 - 見た目は、差の大きい物の 6 倍の拡大図で確かめた（Opus と作業者）。等倍で見える差は無い。拡大すると、面が重なる縁に 1 画素の線が出る・消える（石炭トラックは後輪の上に黒い線が出る、ディーゼル機関車 2 形は運転室の屋根の下の暗い線が消える、narrow の mixed_wagon は縁の暗い線が消える）。これはモデルの面の重なりが原因と見ていて（推測）、#799 で直す。
 - GPU 同士の再現: 石炭トラック・ディーゼル機関車 2 形（rail）・電気機関車 2 形を 2 回描くと、最大の差は 2 以下で再現した。以前の測定で電気機関車 2 形が 48 と 129 になったことがあるが、今回は再現しなかった。
 
@@ -36,6 +36,7 @@ Blender で描く 50 本（60 枚の PNG）を GPU（RTX 4070 Ti・OptiX・ノ�
 | vehicle/monorail/monorail/monorail.png |  | 25.3% | 9 | 0.01% | 0.27 | 0 | 0（区画 0） |
 | vehicle/narrow/diesel_loco/diesel_loco.png |  | 17.3% | 2 | 0.00% | 0.18 | 0 | 0（区画 0） |
 | vehicle/narrow/mixed_wagon/mixed_wagon.png | **例外** | 47.5% | 89 | 10.03% | 2.77 | 15 | 0（区画 0） |
+| vehicle/narrow/railcar/railcar.png |  | 21.6% | 29 | 0.10% | 0.24 | 0 | 0（区画 0） |
 | vehicle/rail/coal_wagon/coal_wagon.png | **例外** | 25.5% | 85 | 2.00% | 0.84 | 13 | 0（区画 0） |
 | vehicle/rail/diesel_loco/diesel_loco.png |  | 18.2% | 27 | 0.07% | 0.20 | 0 | 0（区画 0） |
 | vehicle/rail/diesel_loco_2/diesel_loco_2.png | **例外** | 25.3% | 88 | 0.98% | 0.57 | 24 | 0（区画 0） |
@@ -48,8 +49,11 @@ Blender で描く 50 本（60 枚の PNG）を GPU（RTX 4070 Ti・OptiX・ノ�
 | vehicle/rail/log_wagon/log_wagon.png | **例外** | 42.7% | 82 | 4.63% | 1.61 | 8 | 2（区画 1） |
 | vehicle/rail/mail_van/mail_van.png |  | 22.7% | 56 | 0.90% | 0.44 | 4 | 0（区画 0） |
 | vehicle/rail/mixed_wagon/mixed_wagon.png | **例外** | 42.3% | 87 | 6.08% | 1.96 | 8 | 0（区画 0） |
+| vehicle/rail/passenger_coach/passenger_coach.png |  | 18.5% | 18 | 0.03% | 0.19 | 0 | 1（区画 1） |
 | vehicle/rail/passenger_coach_2/passenger_coach_2.png |  | 19.2% | 29 | 0.07% | 0.21 | 0 | 0（区画 0） |
+| vehicle/rail/railcar/railcar.png |  | 20.0% | 23 | 0.03% | 0.21 | 0 | 1（区画 1） |
 | vehicle/rail/railcar_2/railcar_2.png |  | 22.3% | 2 | 0.00% | 0.23 | 0 | 1（区画 1） |
+| vehicle/rail/railcar_trailer/railcar_trailer.png |  | 20.5% | 18 | 0.02% | 0.21 | 0 | 1（区画 1） |
 | vehicle/rail/railcar_trailer_2/railcar_trailer_2.png |  | 22.2% | 2 | 0.00% | 0.23 | 0 | 1（区画 1） |
 | vehicle/rail/steam_loco/steam_loco.png |  | 13.1% | 11 | 0.02% | 0.14 | 0 | 0（区画 0） |
 | vehicle/road/bus/bus.png |  | 21.6% | 2 | 0.00% | 0.22 | 0 | 0（区画 0） |
@@ -69,4 +73,5 @@ Blender で描く 50 本（60 枚の PNG）を GPU（RTX 4070 Ti・OptiX・ノ�
 | vehicle/wide/diesel_loco_2/diesel_loco_2.png | **例外** | 25.1% | 89 | 1.07% | 0.57 | 24 | 0（区画 0） |
 | vehicle/wide/mixed_wagon/mixed_wagon.png | **例外** | 36.4% | 70 | 4.77% | 1.36 | 7 | 0（区画 0） |
 | vehicle/wide/passenger_coach/passenger_coach.png |  | 18.1% | 36 | 0.05% | 0.19 | 1 | 0（区画 0） |
+| vehicle/wide/railcar/railcar.png |  | 22.4% | 46 | 0.10% | 0.26 | 3 | 1（区画 1） |
 | vehicle/wide/railcar_2/railcar_2.png |  | 22.6% | 2 | 0.00% | 0.23 | 0 | 0（区画 0） |
