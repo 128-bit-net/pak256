@@ -316,7 +316,7 @@ class GuiTest(unittest.TestCase):
             # 右の端の列は、絵が最初に始まる行から下が全部不透明（青い隙間が戻らない。#807）
             col = [a.getpixel((w - 1, y)) for y in range(h)]
             first = next(y for y, v in enumerate(col) if v)
-            self.assertEqual(min(col[first + 4:]), 255)   # 最初の数画素は縁の�ぼかし
+            self.assertEqual(min(col[first + 4:]), 255)   # 最初の数画素は縁のぼかし
         ox, oy = draw_gui.logo_art.SMALL_BOX
         self.assertLessEqual(max(ox, oy) + draw_gui.logo_art.SMALL, draw_gui.logo_art.BIG)   # 切り取りが絵の内側
         # 字（縁取りを含む）が絵の端に触れていない（LongScale の g の下が切れかけた。#807）
