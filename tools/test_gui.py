@@ -306,13 +306,26 @@ class GuiTest(unittest.TestCase):
             self.assertEqual({a for _, a in im.getchannel("A").getcolors()}, {255})
             self.assertFalse({c[1][:3] for c in im.getcolors(1 << 20)} & special)
         self.assertEqual({im.size for im in cells}, {(draw_gui.logo_art.BIG // 2,) * 2})
-        # ロゴの気動車は、ゲームの気動車と同じ長さの比（length ÷ 16 タイル）
-        with open(os.path.join(ROOT, "objects", "vehicle", "rail", "railcar", "railcar.yaml"), encoding="utf-8") as f:
-            length = int(re.search(r"^length:\s*(\d+)", f.read(), re.M).group(1))
-        self.assertEqual(length, draw_gui.logo_art.RAILCAR_LENGTH)
-        # 1 タイル = 16 単位（docs/standards.md）。菱形の 1 辺は 2 単位なので、車体は 2 × length / 16
-        self.assertEqual(draw_gui.logo_art.TILE_LENGTH_UNITS, 16)
-        self.assertAlmostEqual(draw_gui.logo_art.CAR_U, draw_gui.logo_art.TILE_EDGE * length / 16)
+        # 場面の絵は 384 の 3 倍で、背景が透明（紺の地は logo.py が敷く）
+        with Image.open(draw_gui.logo_art.SCENE) as scene:
+            self.assertEqual(scene.size, (draw_gui.logo_art.BIG * draw_gui.logo_art.SS,) * 2)
+            self.assertEqual(scene.mode, "RGBA")
+            a = scene.getchannel("A")
+            w, h = scene.size
+            self.assertEqual(a.getpixel((0, 0)), 0)   # 左上の隅は透明（紺の地が見える）
+            # 右の端の列は、絵が最初に始まる行から下が全部不透明（青い隙間が戻らない。#807）
+            col = [a.getpixel((w - 1, y)) for y in range(h)]
+            first = next(y for y, v in enumerate(col) if v)
+            self.assertEqual(min(col[first + 4:]), 255)   # 最初の数画素は縁のぼかし
+        ox, oy = draw_gui.logo_art.SMALL_BOX
+        self.assertLessEqual(max(ox, oy) + draw_gui.logo_art.SMALL, draw_gui.logo_art.BIG)   # 切り取りが絵の内側
+        # 字（縁取りを含む）が絵の端に触れていない（LongScale の g の下が切れかけた。#807）
+        for name, (x0, y0, x1, y1) in draw_gui.logo_art.label_boxes().items():
+            size = draw_gui.logo_art.SMALL if name.startswith("small") else draw_gui.logo_art.BIG
+            self.assertGreaterEqual(x0, 2, name)
+            self.assertGreaterEqual(y0, 2, name)
+            self.assertLessEqual(x1, size - 2, name)
+            self.assertLessEqual(y1, size - 2, name)
         with open(os.path.join(GUI, "sym_biglogo.dat"), encoding="utf-8") as f:
             self.assertIn(f"cell_size={draw_gui.logo_art.BIG // 2}", f.read())
 
