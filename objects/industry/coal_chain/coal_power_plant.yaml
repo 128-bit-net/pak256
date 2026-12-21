@@ -29,8 +29,8 @@ smokeoffset: {0: "2,-26"}
 smokeuplift: 14
 smokelifetime: 6000
 dims: 3,3
-backimage:        # backimage[配置][y][x][高さ][コマ]。絵は draw_industry.py が描く
+backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は draw_industry.py が描く
   0:
-    0: {0: {0: {0: coal_power_plant.0.0}}, 1: {0: {0: coal_power_plant.0.1}}, 2: {0: {0: coal_power_plant.0.2}}}
-    1: {0: {0: {0: coal_power_plant.1.0}}, 1: {0: {0: coal_power_plant.1.1}}, 2: {0: {0: coal_power_plant.1.2}}}
-    2: {0: {0: {0: coal_power_plant.2.0}}, 1: {0: {0: coal_power_plant.2.1}}, 2: {0: {0: coal_power_plant.2.2}}}
+    0: {0: {0: {0: {0: coal_power_plant.0.0, 1: coal_power_plant.3.0}}}, 1: {0: {0: {0: coal_power_plant.0.1, 1: coal_power_plant.3.1}}}, 2: {0: {0: {0: coal_power_plant.0.2, 1: coal_power_plant.3.2}}}}
+    1: {0: {0: {0: {0: coal_power_plant.1.0, 1: coal_power_plant.4.0}}}, 1: {0: {0: {0: coal_power_plant.1.1, 1: coal_power_plant.4.1}}}, 2: {0: {0: {0: coal_power_plant.1.2, 1: coal_power_plant.4.2}}}}
+    2: {0: {0: {0: {0: coal_power_plant.2.0, 1: coal_power_plant.5.0}}}, 1: {0: {0: {0: coal_power_plant.2.1, 1: coal_power_plant.5.1}}}, 2: {0: {0: {0: coal_power_plant.2.2, 1: coal_power_plant.5.2}}}}

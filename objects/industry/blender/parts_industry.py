@@ -21,6 +21,20 @@ from common import G, box, cyl, mat, mul, scalar_to_color  # noqa: E402,F401
 from parts import _make_consistent, _range, bmat, decal_mat, mesh_obj, snow_mat, wbox  # noqa: E402,F401
 
 
+# 雪の地面（敷地の舗装・砂利が雪に覆われた色）。製材所（#832）と同じ値にそろえる。屋根の雪は街の建物と同じ parts.snow_mat(P, name, drift=True)
+SNOW_GROUND = (213, 218, 224)   # sRGB 0〜255（今の雪の絵の地面と同じ。#233）
+
+
+def _lin(v):
+    v /= 255
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def snow_ground_mat(P, name="snow_ground"):
+    """雪の地面の材質（敷地の地面の箱・砂利の箱に使う）。屋根の雪より少しならす（細かい凹凸を弱く）"""
+    return bmat(name, tuple(_lin(c) for c in SNOW_GROUND), P, rough=0.9, spec=0.2, noise=(3.8, 0.03), bump=(14.0, 0.12))
+
+
 def site(name, cx, cy):
     """敷地の親。敷地の座標 (cx, cy) がカメラの原点（画面の中心の地面）に来る"""
     P = bpy.data.objects.new(name, None)
