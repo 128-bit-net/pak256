@@ -33,6 +33,7 @@ dv = dt.dv
 PAD = dt.PAD
 
 WAYTYPE = "maglev_track"
+COUPLER_WIDTH_M, COUPLER_Z = dt.COUPLER_WIDTH_M, dt.COUPLER_Z  # 連結器の頭の既定（draw_trains.py。辞書の coupler_width_m・coupler_z が優先）
 MAX_HALF_WIDTH_M = 1.95  # 描く半幅の上限（ホームの端 2.1m の内側。docs/records/2026-12-18_widegauge-stage3.md）
 MAX_WIDTH_M = 2 * MAX_HALF_WIDTH_M / V.RAIL_WIDTH_SCALE  # 描く幅が 3.90m に収まる実物の幅（約 2.786m）
 WIDTH_M = 2.78  # 実物の幅（描く幅 3.892m）。3 台とも上限に近い値にそろえる
@@ -69,6 +70,10 @@ VEHICLES = [
         "cost": 8042400, "runningcost": 125, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#726。標準軌と同じ）
         "body": (214, 196, 150), "band": (150, 52, 72), "cab": True,
         "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.05,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
+        "coupler_width_m": 0.5, "coupler_z": (1.002, 1.198),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
     },
     {
         "name": "pak256_wide_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "広軌の混載貨車", "style": "wagon",
