@@ -81,7 +81,7 @@
 - `topspeed` は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 > 曲がりの外側の路肩の端（9。路肩の端の升へ引くとき、路肩の升が残るように）の順にしてある。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（ctrl を押さないとき。`bauer/wegbauer.cc` の `build_track`）。下の組み方はこの順に頼る。
 - 大型の誘導路の `topspeed` は 25 で、今の誘導路（30）より少し遅い。旅客の AI は空港の誘導路を「`topspeed` が 25 以下で 25 に一番近い `system_type: 0` の飛行機の道」で選ぶ（`player/ai_passenger.cc`・`bauer/wegbauer.cc` の `weg_search`）。30 のままだと路肩（20）が選ばれ、AI の空港が路肩の絵の道になるので、25 にした（判断 368）。AI の空港は、路肩の無い 1 升幅の大型の誘導路になる。
 - 滑走路の端の飾りは付属の建物（`type: extension`）で、置く向き 4 通り（0 = 滑走路が南・1 = 東・2 = 北・3 = 西）。過走帯（約 60m）・赤の末端の灯・進入灯の始めの 3×4 升と、その先に続けて並べる進入灯の 1×4 升の 2 物。進入灯は柱の上に灯を並べた絵。
-- 置き場は `objects/airport/` の `runway_large`・`runway_shoulder`・`taxiway_large`・`taxiway_shoulder`・`runway_end`。`draw_airport_large.py`（MIT）が書き出す（`python -X utf8 objects/airport/draw_airport_large.py`）。検査は `tools/test_air_large.py`。
+- 置き場は `objects/airport/` の `runway_large`・`runway_shoulder`・`taxiway_large`・`taxiway_shoulder`・`taxiway_shoulder_outer`・`runway_end`。`draw_airport_large.py`（MIT）が書き出す（`python -X utf8 objects/airport/draw_airport_large.py`）。検査は `tools/test_air_large.py`。
 
 組み方（ゲームで確かめた順。[#523](https://github.com/128-bit-net/pak256/issues/523)）:
 
