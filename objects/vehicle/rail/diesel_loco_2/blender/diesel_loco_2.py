@@ -4,13 +4,14 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 世代 1（diesel_loco.py。青の箱形・前後同形・両端に運転室・3 軸台車）と 1 目で分けるため、形を変える:
 - 前の端にだけ全幅の運転室。後ろへは幅の細い機関室（ボンネット）を後ろの端まで伸ばし、両脇に全幅の歩み板を出す（前後非対称）。
 - 台車は 2 軸 2 つ（B-B）。屋根のファンは機関室の後ろ（放熱器の上）に 2 つ。
-- 色は朱 + 淡い灰の 2 色塗り（車体は朱、屋根・機関室の上面と、車体の裾を巻く帯（0.42m。約 3px）は淡い灰）。会社の色の面は無い（世代 1 にも無い）。
+- 色は朱 + 淡い灰の 2 色塗り（車体は朱、屋根・機関室の上面と、車体の裾を巻く帯（0.42m。約 3px）は淡い灰）。車体（運転室・機関室。戸・点検扉は 2 段下、放熱器の格子は 1 段下の 1 色）は #818 で会社の色1 になった（旧の朱は置き換わった。common.player_paint）。連結のすき間は gap.trim_ends と、機関室の後ろの端を縮める gap.trim_rear。
 外接枠は世代 1 と同じ決まり（tools/test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）に合わせる:
 - どの向きでも、前後どちらかの端の屋根の角が枠の上端を決めるので、運転室も機関室も高さは H のまま。機関室は幅だけ絞る（片側 HOOD_IN）。
 - 枠の左右は床の高さの全幅の歩み板・台枠が決める。床より下の物は世代 1 と同じ台車の箱（前から 1.5 単位・長さ − 3 単位）の中。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-from common import box, cyl, mat, pivot
+import gap
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -43,13 +44,15 @@ HALF_WB = 1.2         # 2 軸台車の軸距の半分（軸距 2.4m）
 BOGIE_X = (BOGIE_FRONT - 0.1 - HALF_WB, -L - (BOGIE_FRONT - 0.1 - HALF_WB))
 FANS = (-10.3, -11.8)   # 機関室の屋根の放熱器のファン（後ろ寄り）
 RADIATOR = (-12.75, -9.55)   # 機関室の側面の放熱器の格子（x の範囲）
-DOORS = ((-4.0, -5.7), (-5.95, -7.65), (-7.9, -9.3))   # 機関室の側面の点検扉（x の範囲。間は 0.25m）
+DOORS = ((-4.0, -5.7), (-5.95, -7.65), (-7.9, -9.3))   # 機関室の側面の点検扉（x の範囲。間は 0.25m。連結のすき間の trim_ends で 1・3 枚目が 0.146m 寄り、約 0.10m になる）
 
 
 def materials():
     m = {}
-    m["body"] = mat("loco2_body", (0.80, 0.15, 0.028), rough=0.42, spec=0.6, noise=(2.5, 0.04), grime=0.15, height=3.5, coat=0.3)
-    m["body_d"] = mat("loco2_body_d", (0.60, 0.11, 0.021), rough=0.5, noise=(2.5, 0.04))   # 車体より 1 割強暗い（扉・格子の面）
+    m["body"] = mat("loco2_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
+    m["body_d"] = mat("loco2_body_d", PLAYER_UNDER, rough=0.5)   # 戸・点検扉（会社の色1 の、車体より 2 段下の面。#818）
+    m["grille"] = mat("loco2_grille", PLAYER_UNDER, rough=0.5)   # 放熱器の格子。羽根も同じ 1 つの段の面（#818）
+    m["slat"] = mat("loco2_slat", PLAYER_UNDER, rough=0.5)  # 格子の羽根。どの向きの面も格子と同じ段にする（面の向きで段が違うと縦の点々に見えた。#818）
     m["grey"] = mat("loco2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・機関室の上面・帯）
     m["deck"] = mat("loco2_deck", (0.10, 0.10, 0.105), rough=0.6, noise=(4.0, 0.06), bump=(60, 0.08))   # 歩み板の上面
     m["glass"] = mat("loco2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
@@ -108,7 +111,7 @@ def build(variant):
     box("tank", -5.55, -7.65, -0.8, 0.8, 0.35, 0.85, m["tank"], bevel=0.08, parent=P)
 
     # 運転室（全幅・全高）と屋根（淡い灰。上面が H で、前の角が決まりの箱の角に来る）。屋根の板は 0.32m の厚さにして、
-    # 機関室の丸めた縁の上に見える運転室の後ろの面の上端（1 画素）が、朱の点でなく屋根の灰になるようにする
+    # 機関室の丸めた縁の上に見える運転室の後ろの面の上端（1 画素）が、会社の色の点でなく屋根の灰になるようにする
     box("cab", CAB_BACK, -XE - 0.02, -HW + 0.07, HW - 0.07, DECK - 0.02, H - 0.1, m["body"], bevel=0.08, seg=3, parent=P)   # 屋根の面より 2cm 内（前と両脇。同じ平面で重ねない。#799）
     # 屋根の縁の暗い帯（高さ 0.16m ≒ 1px。屋根の下の縁の 1 画素）。以前は運転室と屋根の同じ面が重なって偶然出ていた暗い線を、帯として明示する（#799）。
     # 外の面は屋根の面より 1cm 外（窓などの飾りと同じ 0.03m 以内。どの面とも同じ平面にならない）。色は決まった暗い色（会社の色に塗り替えても変わらない）
@@ -138,17 +141,17 @@ def build(variant):
         # 運転室の戸（後ろ寄りの窓の下まで。少し暗い面）
         ya, yb = side_y(s, e, 0.0, 0.03)
         box(f"cdo{s}", -2.6 - 0.42, -2.6 + 0.42, ya, yb, BAND[1] + 0.03, 2.1, m["body_d"], parent=P)
-        # 機関室の点検扉（車体より 1 割強暗い面。間は車体の色）と、後ろ寄りの放熱器の格子（1 割強暗い面に車体の色の羽根 4 枚。世代 1 の通風口の「mid」と同じ作り。
+        # 機関室の点検扉（車体の 2 段下の面。間は車体の色）と、後ろ寄りの放熱器の格子（1 段下の面に同じ段の羽根 4 枚。世代 1 の通風口の「mid」と同じ作り。
         # 暗い面にすると斜めの向きで網目（モアレ）に見えた）
         for x0, x1 in DOORS:
             ya, yb = side_y(s, eh, 0.0, 0.03)
             box(f"hd{s}{x0}", x1, x0, ya, yb, BAND[1] + 0.03, 3.1, m["body_d"], parent=P)
         ya, yb = side_y(s, eh, 0.0, 0.03)
-        box(f"rad{s}", RADIATOR[0], RADIATOR[1], ya, yb, 1.75, 3.1, m["body_d"], parent=P)
+        box(f"rad{s}", RADIATOR[0], RADIATOR[1], ya, yb, 1.75, 3.1, m["grille"], parent=P)
         for k in range(4):
             z = 1.9 + k * 0.3
-            ya, yb = side_y(s, eh, 0.02, 0.05)   # 出を 0.05m までに（se・nw で機関室の上面の脇に朱の 1px の筋が出るのを減らす）
-            box(f"rs{s}{k}", RADIATOR[0] + 0.05, RADIATOR[1] - 0.05, ya, yb, z, z + 0.1, m["body"], parent=P)
+            ya, yb = side_y(s, eh, 0.02, 0.05)   # 出を 0.05m までに（se・nw で機関室の上面の脇に会社の色の 1px の筋が出るのを減らす）
+            box(f"rs{s}{k}", RADIATOR[0] + 0.05, RADIATOR[1] - 0.05, ya, yb, z, z + 0.1, m["slat"], parent=P)
         # 台車: 灰の側枠と軸箱 2 つ、車輪 2 軸（鋼の輪 + 暗いハブ）
         for bx in BOGIE_X:
             yb0, yb1 = side_y(s, HW, -0.22, -0.06)
@@ -185,4 +188,8 @@ def build(variant):
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.04, m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
+    gap.trim_rear(P, L, ("hood", "hoodtop", "hoodband"))   # 機関室は後ろの端だけに届くので、後ろの端を縮める
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["grille"]: -1}, end_cap=(H - 0.47, m["grey"]))
+    player_paint(P, {m["slat"]: -1}, steps={c: 4 for c in FACE_STEPS})   # 羽根は向きによらず格子の側面と同じ段（4 − 1）
     return P

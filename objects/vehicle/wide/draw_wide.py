@@ -57,6 +57,10 @@ VEHICLES = [
         "name": "pak256_wide_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "広軌のディーゼル機関車", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#760）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#818）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転室の前面・屋根）の、車両の端からの引っ込み（Blender のモデルの XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.71, "coupler_z": (1.027, 1.219),  # 連結器の頭（広軌 diesel_loco.py の cph）
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1250, "speed": 90, "gear": 100, "weight": 110,
         "cost": 32810000, "runningcost": 220, "intro_year": 1930, "retire_year": 1968,  # 引退年 = 後継（diesel_loco_2）の登場年 1960 + 8（#726。標準軌と同じ）
@@ -96,6 +100,10 @@ VEHICLES = [
         "cost": 29752000, "runningcost": 161, "intro_year": 1960,
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#726）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#818）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転室の前面・屋根）の、車両の端からの引っ込み（Blender のモデルの XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.71, "coupler_z": (1.027, 1.219),  # 連結器の頭（広軌 diesel_loco_2.py の cph）
     },
     {
         "name": "pak256_wide_railcar_2", "role": "railcar", "dir": "railcar_2", "stem": "railcar_2", "title": "広軌の気動車 2 形",

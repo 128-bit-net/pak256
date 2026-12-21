@@ -7,7 +7,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 工場・集合住宅・商店・量販店（`pak256_factory`・`pak256_apartment`・`pak256_shop`・`pak256_store`。2 回目）
 - 役場（`pak256_townhall`。3 回目）
 - バス（`pak256_bus`。[#682](https://github.com/128-bit-net/pak256/issues/682)）
-- ディーゼル機関車（`pak256_diesel_loco`。[#683](https://github.com/128-bit-net/pak256/issues/683)。会社の色の面は無い）
+- ディーゼル機関車（`pak256_diesel_loco`。[#683](https://github.com/128-bit-net/pak256/issues/683)。会社の色の面は #818 で入れた。下の「ディーゼル機関車 5 形」の行）
 - ディーゼル機関車 2 形（`pak256_diesel_loco_2`。[#698](https://github.com/128-bit-net/pak256/issues/698)）
 - 気動車・付随車の 2 形（`pak256_railcar_2`・`pak256_railcar_trailer_2`。[#713](https://github.com/128-bit-net/pak256/issues/713)）
 - 蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）
@@ -19,6 +19,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 貨車と郵便車（`pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`・`pak256_wide_mixed_wagon`・`pak256_narrow_mixed_wagon`・`pak256_mail_van`。[#762](https://github.com/128-bit-net/pak256/issues/762)。会社の色の面は無い）
 - 旅客車の世代 1 の 5 両（`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。[#761](https://github.com/128-bit-net/pak256/issues/761)。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い。[#815](https://github.com/128-bit-net/pak256/issues/815)）
 - 旅客車の世代 2 の標準軌 3 両（`pak256_railcar_2`・`pak256_railcar_trailer_2`・`pak256_passenger_coach_2`。車体の側面と前面は会社の色1、帯は淡い灰、車体は前後で `GAP_TRIM_M` ずつ短い。[#816](https://github.com/128-bit-net/pak256/issues/816)。広軌の 2 両は次の PR）
+- ディーゼル機関車 5 形（`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`・`pak256_narrow_diesel_loco`）も同じ（車体は会社の色1、戸は 2 段下、放熱器の格子は 1 段下の 1 色、前後で `GAP_TRIM_M` ずつ短い。機関室が後ろの端だけに届く世代 2 は `gap.trim_rear` で機関室の後ろの端も縮める。[#818](https://github.com/128-bit-net/pak256/issues/818)）
 
 一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
 - 製材所（`pak256_sawmill`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#832](https://github.com/128-bit-net/pak256/issues/832)。夏と雪の 2 季節。経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）
