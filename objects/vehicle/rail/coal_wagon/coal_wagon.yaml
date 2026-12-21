@@ -1,4 +1,4 @@
-# 石炭の貨車（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。
+# 石炭の貨車。この表は draw_trains.py が、PNG は coal_wagon/blender/render_coal_wagon.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
 # 実物 8.25m ÷ 1.65 = 5.00 → length 5（docs/vehicles.md）。
 # 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
 obj: vehicle
