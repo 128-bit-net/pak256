@@ -113,6 +113,10 @@ VEHICLES = [
         "cost": 20695680, "runningcost": 165, "intro_year": 1953, "retire_year": 1985,  # 引退年 = 現役の間の最大 L* が 95%（1988 年に 100% 超の前）。広軌の客車（#733）の後も機関車 2 形 + 客車で客を運べる
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#726）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.04,  # 車体の端の、車両の端からの引っ込み（railcar_2.py の XE）
+        "coupler_width_m": 0.56, "coupler_z": (1.002, 1.198),  # 連結器の頭（cph。幅 0.56m、高さ KZ 倍）
     },
     # 世代 2 の客車（#733）。標準軌の客車 2 形（pak256_passenger_coach_2。手本は pak128 の Passagierwagen）を長さ比 1.25 に拡げた物（積載・重さ・費用・運行費は長さ比、速さは標準軌と同じ）。
     # 世代 1 の客車は足さない（1930〜1950 年は気動車で客を運べる。ユーザーの決定、2026-12-19）。色は標準軌の客車 2 形と同じ淡い灰に朱の帯（見本の承認 2026-12-19）。
@@ -125,6 +129,10 @@ VEHICLES = [
         "cost": 13432320, "runningcost": 90, "intro_year": 1951,
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#733）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.25,  # 車体の端の、車両の端からの引っ込み（passenger_coach.py の XE）
+        "coupler_width_m": 0.56, "coupler_z": (1.027, 1.222),  # 連結器の頭（cph。幅 0.56m、高さ KZ 倍）
     },
 ]
 dt.couple(VEHICLES)

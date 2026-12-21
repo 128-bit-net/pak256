@@ -3,7 +3,7 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 形と色は標準軌の気動車 2 形（objects/vehicle/rail/railcar_2/blender/parts_dmu.py の build_car(cab=True)）と同じ作りで、大きさだけを広軌の寸法
 （objects/vehicle/wide/draw_wide.py の pak256_wide_railcar と同じ値）に拡げる。標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
-見分けは大きさでつけ、色は標準軌と同じ朱と淡い灰（ユーザーの決定）。
+見分けは大きさでつける。色は車体の側面と前面が会社の色1（#816。標準軌の気動車 2 形と同じ作り）、屋根と裾の帯は淡い灰。
 
 拡げ方:
 - 高さは、標準軌の 2 形の値に KZ（= 4.4 / 3.6 = 1.1 / 0.9。屋根の高さの比と床の比が同じ）を掛ける。運転室の前面・戸・窓・台車・車輪も同じ比で拡げ、
@@ -19,10 +19,14 @@ import math
 
 import bmesh
 import bpy
-from common import G, box, cyl, mat, pivot
+import gap
+from common import G, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
+
+PLAYER_DOOR_SHIFT = -2   # 戸・貫通幕の面の会社の色の段（車体の段からのずらし）
+PLAYER_END_CAP_M = 0.15  # 妻・前面の、肩から下のこの幅を会社の色にせず灰にする（#814）
 
 CELL = 512
 ORIGIN_Y = 320
@@ -65,8 +69,9 @@ VENTS = tuple(-5.0 - i * (L - 10.0) / 3 for i in range(4))   # 屋根の通風�
 def materials():
     """標準軌の気動車 2 形（parts_dmu.py）と同じ値（朱と淡い灰。窓の縁と柱はクリーム）"""
     m = {}
-    m["body"] = mat("wdmu2_body", (0.60, 0.098, 0.016), rough=0.42, spec=0.6, noise=(2.5, 0.04), coat=0.3)
-    m["body_d"] = mat("wdmu2_body_d", (0.45, 0.074, 0.012), rough=0.5, noise=(2.5, 0.04))   # 戸（車体より 1 割強暗い）
+    # 車体・戸は会社の色1 の面（build の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
+    m["body"] = mat("wdmu2_body", PLAYER_UNDER, rough=0.42, spec=0.6)
+    m["body_d"] = mat("wdmu2_body_d", PLAYER_UNDER, rough=0.5)   # 戸（車体の 2 段下）
     m["grey"] = mat("wdmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・裾の帯）
     m["cream"] = mat("wdmu2_cream", (0.80, 0.70, 0.46), rough=0.45, spec=0.5)               # 窓の縁と柱
     m["glass"] = mat("wdmu2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
@@ -242,4 +247,6 @@ def build(variant):
     _end(P, m, 1)
     _end(P, m, -1)
     _bogies(P, m)
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(H - ROOF_RISE - PLAYER_END_CAP_M, m["grey"]))
     return P
