@@ -340,7 +340,7 @@ VEHICLES = [
     },
     {
         # 旅客車の世代 2 ① 客車（#699）。手本は pak128 の Passagierwagen（1951〜。docs/vehicles.md の「値の手本」）。値は手本のまま（gear は手本の dat に無く、makeobj の既定 100）。
-        # 大きさ・length は今の客車と同じ（20m・2.8m・3.6m。standards.md の「気動車・付随車」）。色は淡い灰の車体に朱の帯（新しいディーゼル機関車 2 形と並んで一体に見える。見本の承認 2026-12-19）。
+        # 大きさ・length は今の客車と同じ（20m・2.8m・3.6m。standards.md の「気動車・付随車」）。色は #699 の時点では淡い灰の車体に朱の帯（承認 2026-12-19）。#816 で車体は会社の色1、帯は淡い灰になった（"body"・"band" の値は広軌の検査が使う）。
         "name": "pak256_passenger_coach_2", "role": "coach", "dir": "passenger_coach_2", "stem": "passenger_coach_2", "title": "客車 2 形", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere",
@@ -348,9 +348,13 @@ VEHICLES = [
         "cost": 7462000, "runningcost": 72, "intro_year": 1951,
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach_2/blender/render_passenger_coach_2.py。#699）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.25,  # 車体の端の、車両の端からの引っ込み（passenger_coach_2.py の XE）
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（cph。幅 0.56m）
     },
     # 世代 2（#713）。手本は pak128 の Evil_P-100_(front_engine)（動力車。1944〜1974。docs/vehicles.md の「値の手本」）と Evil_P-100_(carriage)（付随車）。
-    # 大きさ・length は今の気動車・付随車と同じ（standards.md の 4 章）。色は朱と淡い灰（#698 のディーゼル機関車 2 形と同じ組。見本の承認 2026-12-19）。
+    # 大きさ・length は今の気動車・付随車と同じ（standards.md の 4 章）。色は #713 の時点では朱と淡い灰（承認 2026-12-19）。#816 で車体は会社の色1 になった（"body" の値は広軌の検査が使う）。
     {
         "name": "pak256_railcar_2", "role": "railcar", "dir": "railcar_2", "stem": "railcar_2", "title": "気動車 2 形",
         "real_length_m": 20.0, "standards": "気動車・付随車",
@@ -359,6 +363,10 @@ VEHICLES = [
         "cost": 11498000, "runningcost": 132, "intro_year": 1953, "retire_year": 1985,  # 運行費は手本の 263 の半分（切り上げ）。引退年は広軌の気動車 2 形と同じ（#751）
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#713）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.04,  # 車体の端の、車両の端からの引っ込み（parts_dmu.py の XE）
+        "coupler_width_m": 0.56, "coupler_z": (0.82, 0.98),  # 連結器の頭（cph。幅 0.56m）
     },
     {
         "name": "pak256_railcar_trailer_2", "role": "railcar_trailer", "dir": "railcar_trailer_2", "stem": "railcar_trailer_2", "title": "気動車の付随車 2 形",
@@ -368,6 +376,10 @@ VEHICLES = [
         "cost": 3760000, "runningcost": 51, "intro_year": 1953, "retire_year": 1985,  # 気動車 2 形とともに引退（#751）
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": False,
         "blender": True,  # 絵は Blender（railcar_trailer_2/blender/render_railcar_trailer_2.py。#713）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.04,  # 車体の端の、車両の端からの引っ込み（parts_dmu.py の XE）
+        "coupler_width_m": 0.56, "coupler_z": (0.82, 0.98),  # 連結器の頭（cph。幅 0.56m）
     },
     {
         # 旅客車の世代 2 ③ 電車の電動車（#714）。手本は pak128 の SMC_XT-300_Toasted_Duck（1946〜1973。docs/vehicles.md の「値の手本」）。値は手本のまま（登場年だけ 1950）。
