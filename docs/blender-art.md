@@ -20,7 +20,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 旅客車の世代 1 の 5 両（`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。[#761](https://github.com/128-bit-net/pak256/issues/761)。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い。[#815](https://github.com/128-bit-net/pak256/issues/815)）
 
 一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
-- 石炭火力発電所（`pak256_coal_kraftwerk`。3x3 タイルを 1 枚に描き、`tools/blender/cells.py` でタイルごとのセルに切る。[#831](https://github.com/128-bit-net/pak256/issues/831)。夏の 1 枚だけ。雪の絵は未）
+- 石炭火力発電所（`pak256_coal_kraftwerk`。3x3 タイルを 1 枚に描き、`tools/blender/cells.py` でタイルごとのセルに切る。[#831](https://github.com/128-bit-net/pak256/issues/831)。夏と雪の 2 季節）
 
 ## 何を目指しているか
 
@@ -87,6 +87,7 @@ VARIANTS = ("summer", "winter")
 def build(variant): ...   # その変種の物を作る
 ```
 
+- 複数のタイルにまたがる大きい物は、`TILES = (cx, cy, nx, ny)`（cx・cy は敷地の中心の座標、nx・ny はタイル数）を書く。`run.py` がタイル番号の絵（`<変種>_tiles.png`）も描き、`tools/blender/cells.py` がセルに切る。
 - `from common import ...`（`tools/blender/common.py`）と、同じフォルダの部品、`tools/blender/vehicle_parts.py`（線路の車両の共通部品）・`tools/blender/wagon_parts.py`（貨車と郵便車の共通部品）を import できる。隣の物の部品を読むときは `sys.path` にそのフォルダを足す（付随車が電動車の `parts_*.py` を読む形）。環境変数や乱数の種を読まない（描き直しが環境で変わるため。`tools/test_blender_art.py` が `os.environ` を見る）。
 - カメラ・光・縮尺（`common.setup`）は変えない。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。

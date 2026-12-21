@@ -31,6 +31,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     png = os.path.join(OUT, "coal_power_plant.png")
     keep = Image.open(png).convert("RGB") if os.path.isfile(png) and a.season != "both" else None
+    if keep is not None and keep.size != (768, 1536):
+        sys.exit(f"今の PNG が 768x1536（夏 3 行 + 雪 3 行）でない（{keep.size}）。--season both で両方描く")
     rows = {}
     for season, row in (("summer", 0), ("winter", 1)):
         if a.season in (season, "both"):

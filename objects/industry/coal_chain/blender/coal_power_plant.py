@@ -24,7 +24,7 @@ from parts import snow_cap  # noqa: E402
 
 CELL = 768
 ORIGIN_Y = 320
-VARIANTS = ("summer", "winter")   # 夏と雪。夏の絵は雪の変種を足しても変わらない（雪は物を足すだけ）
+VARIANTS = ("summer", "winter")   # 夏と雪。雪の変種は、夏の経路を変えない（地面の材質を替え、雪の物を足し、棟の笠を置かない）
 TILES = (79.2 / 2, 79.2 / 2, 3, 3)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
 
 S = 79.2
