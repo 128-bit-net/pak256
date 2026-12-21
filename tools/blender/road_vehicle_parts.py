@@ -144,7 +144,7 @@ def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=
         yg0, yg1 = side_y(s, hw, -0.03, 0.015)
         box(f"swg{s}", x_back + 0.27, -0.25, yg0, yg1, zw0, zw1 - 0.02, m["glass"], parent=P)
     y0, y1 = side_y(door_side, hw, -0.03, 0.012)
-    box("door", x_back + 0.16, -0.16, y0, y1, z_body + 0.02, zw0 - 0.07, body, bevel=0.03, parent=P)
+    box("door", x_back + 0.16, -0.16, y0, y1, z_body + 0.02, zw0 - 0.07, m.get("door", body), bevel=0.03, parent=P)   # 会社の色の車では戸の材質（m["door"]）を渡す（車体より 2 段下。#821）
     y0, y1 = side_y(door_side, hw, 0.0, 0.03)
     box("handle", x_back + 0.24, x_back + 0.42, y0, y1, zw0 - 0.2, zw0 - 0.14, m["hub"], parent=P)
     y0, y1 = side_y(door_side, hw - 0.34, -0.05, 0.29)   # 外の面はタイヤの外面（hw - 0.04）より 1cm 内（同じ平面で重ねない。#799）
