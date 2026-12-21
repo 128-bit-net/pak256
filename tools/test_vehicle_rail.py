@@ -424,6 +424,11 @@ class TestRailVehicles(RailChecks):
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
+                if spec.get("freight_image"):   # 積んだ絵（積み荷が側面の会社の色を隠さない。貨車。#819）も、空の絵の半分は会社の色1 がある
+                    loaded = img.crop((i * CELL, CELL, (i + 1) * CELL, 2 * CELL))
+                    n_all = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                    n_load = sum(1 for p in loaded.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                    self.assertGreater(n_load, n_all * 0.5, f"{spec['name']} {d}: 積んだ絵の会社の色1 が少ない（{n_load} / 空 {n_all}）")
                 px = [p for p in cell.getdata() if p[3]]
                 got = [steps[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1]
                 # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）。色2 も使う車両（郵便車）の色1 は裾の細い帯だけで、端から見ると約 26

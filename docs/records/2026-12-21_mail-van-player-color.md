@@ -1,6 +1,6 @@
 # 郵便車の会社の色と連結のすき間（#819 の郵便車の分）
 
-[#819](https://github.com/128-bit-net/pak256/issues/819)（親 [#809](https://github.com/128-bit-net/pak256/issues/809)）のうち、標準軌の郵便車（`pak256_mail_van`）。車体を会社の色2（アクセント色・郵便の色）、裾の帯を会社の色1 にし、連結のすき間 2px（[#808](https://github.com/128-bit-net/pak256/issues/808)）を入れた。貨車は別の PR で進める。作りは旅客車（[#815](https://github.com/128-bit-net/pak256/issues/815)・[#816](https://github.com/128-bit-net/pak256/issues/816)）・ディーゼル機関車（[記録](2026-12-21_diesel-player-color.md)）と同じ。2026-12-21。値と決まりは [player-color.md](../player-color.md)・[art-style.md](../art-style.md) の 4.13。
+[#819](https://github.com/128-bit-net/pak256/issues/819)（親 [#809](https://github.com/128-bit-net/pak256/issues/809)）のうち、標準軌の郵便車（`pak256_mail_van`）。車体を会社の色2（アクセント色・郵便の色）、裾の帯を会社の色1 にし、連結のすき間 2px（[#808](https://github.com/128-bit-net/pak256/issues/808)）を入れた。貨車は[別の記録](2026-12-21_wagon-player-color.md)。作りは旅客車（[#815](https://github.com/128-bit-net/pak256/issues/815)・[#816](https://github.com/128-bit-net/pak256/issues/816)）・ディーゼル機関車（[記録](2026-12-21_diesel-player-color.md)）と同じ。2026-12-21。値と決まりは [player-color.md](../player-color.md)・[art-style.md](../art-style.md) の 4.13。
 
 決めたこと: 車体は色2、裾の帯は色1（ユーザーの決定）。屋根は灰。`length` は変えない（すき間は車体の両端を 0.146m ずつ縮めて作る）。
 

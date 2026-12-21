@@ -93,8 +93,8 @@ def build(variant):
     gap.trim_ends(P, L)
     player_paint(P, {m["body"]: 0, m["rib"]: -1, m["door"]: -2})
     if row == "Kohle":
-        # 3 つの山（ショベルで積んだ山）。壁の内に収め、縁は壁の中に下ろす。頂は壁の上から 0.35m（今の絵の石炭の箱は 0.15m）
+        # 3 つの山（ショベルで積んだ山）。縮めた壁（前後 GAP_TRIM_M ずつ内側）の内に収め、縁は壁の中に下ろす。頂は壁の上から 0.35m（今の絵の石炭の箱は 0.15m）
         top = HEIGHT_M + 0.15
-        mound("coalheap", -0.12, -L + 0.12, hw - 0.14, HEIGHT_M - 0.3, HEIGHT_M - 0.05, top + 0.2,
+        mound("coalheap", -0.12 - V.GAP_TRIM_M, -L + 0.12 + V.GAP_TRIM_M, hw - 0.14, HEIGHT_M - 0.3, HEIGHT_M - 0.05, top + 0.2,
               ((-0.6, 0.35, 1.0), (0.0, 0.35, 0.95), (0.6, 0.35, 1.0)), m["coal"], P, lumps=0.05)
     return P
