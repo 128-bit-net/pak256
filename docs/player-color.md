@@ -48,7 +48,7 @@
 - 車庫（`infra/*/pak256_*_depot`。種類は `ls -d infra/*/pak256_*_depot` で出す）は AMI の絵で、青い帯がすでに色1。
 - 会社の色の面は、`tools/playercolor.py` の `Mask` に描いて `apply` で置き換える。段の番号は面の明るさから `step` で決める。
 - Blender で描く絵（`tools/blender/`）では、会社の色の材質に `player_mat` で段を付け、会社の色の面だけを段の値で描いたマスクを別に描いて、同じ `Mask.apply` に渡す（[blender-art.md](blender-art.md) の「会社の色」。仕組みは #681 で作った。絵に使うのはバス（#682）から）。
-- 曲がった船体のように面で分けられない物は、`player_zone` で画素ごとに段を決める（法線・高さ・前後の位置から。`tools/blender/common.py`。引数は [blender-art.md](blender-art.md) の「会社の色」）。会社の色の穴（舷窓・ホース穴）は `player_keep` で保つと、縮めても丸い点になる（`playercolor.KEEP_COLOR`。マスクの値 255）。
+- 曲がった船体のように面で分けられない物は、`player_zone` で画素ごとに段を決める（法線・高さ・前後の位置から。`tools/blender/common.py`。引数は [blender-art.md](blender-art.md) の「会社の色」）。会社の色の穴（舷窓・ホース穴）は `player_keep` で保つと、縮めても丸い点になる（`playercolor.KEEP_COLOR`。マスクの値 254）。
 
 ## 方針（パックに入れる物は、基本は会社の色に対応する）
 

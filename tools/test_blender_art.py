@@ -7,6 +7,7 @@ Blender で描いて同じ絵になるかは `tools/redraw_check.py --blender`�
 import ast
 import importlib.util
 import os
+import re
 import sys
 import unittest
 
@@ -820,9 +821,18 @@ class AirModelTest(unittest.TestCase):
             if "real_height_m" in s:  # Ju 52 級の表に高さは無い
                 self.assertEqual(assigned(tree, "HEIGHT_M"), s["real_height_m"], s["stem"])
 
+    def test_every_painted_tail_material_is_company_coloured(self):
+        """尾翼の材質（`A.paint(..., TAIL, ...)`）は、どれも続けて `company_tail` で会社の色1 にする（Constellation 級の端の尾翼の取りこぼしを防ぐ。#822）。"""
+        for stem in AIR:
+            text = open(os.path.join(AIR_DIR, stem, "blender", f"{stem}.py"), encoding="utf-8").read()
+            painted = re.findall(r'(m\["\w+"\]) = A\.paint\([^\n]*\bTAIL\b', text)
+            self.assertTrue(painted, stem)
+            for var in painted:
+                self.assertIn(f"A.company_tail({var}", text, f"{stem}: {var}")
+
     def test_committed_tail_is_visible_from_ahead_and_behind(self):
         """垂直尾翼（Constellation 級は 3 枚）と帯が会社の色1 で、8 方向すべてに見える（#822）。
-        下限は消えた絵、上限は太い塊になった絵を落とす（2026-12-22 の値は se・nw で 24〜376 画素）。"""
+        下限は消えた絵、上限は大きな塊になった絵を落とす（2026-12-22 の実測は 24〜5404 画素。上限はセルの面積の 2%）。"""
         for stem in AIR:
             im = Image.open(os.path.join(AIR_DIR, stem, f"{stem}.png"))
             cell = air_cell(stem)
