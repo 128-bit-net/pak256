@@ -172,7 +172,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `game.py` | ゲームの起動と後片付け（作業フォルダの写し・pak の導入・昼夜を止める・MCP・PID で閉じる）。[game-check.md](game-check.md) |
 | `mcp_utf8.py` | OTRP 本体の `mcp_client.py` を、コードの日本語を UTF-8 のまま送る形で流す（`game.py` が使う。[game-check.md](game-check.md)） |
 | `test_game.py` | `game.py` の検査（ゲームは起動しない）。通行の向きの切り替え（偽の設定の窓で、押す・押さない・切り替わらなければ止まる）と言語の引数（Pillow が要る） |
-| `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入・費用・利益（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない（Pillow が要る） |
+| `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入・費用・利益（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない（Pillow が要る）。`freight_run.py` の軌間・郵便の組み立てと、量か収入が 0 のときに終了コード 1 になる判定の検査も、このファイルにある。`wagon_parts.py` の bpy が要らない部品は `test_wagon_parts.py` |
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」。`--small-diff` で CPU の違いの小さな色の揺れを通す） |

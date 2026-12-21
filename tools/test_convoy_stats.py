@@ -161,10 +161,33 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(freight_run.report(bad, checks, 8), 1)  # 1 つでも 0 なら 1
         self.assertEqual(freight_run.report([], checks, 8), 1)
 
-    def test_mail_only_convoy_is_done_when_it_carried_mail_and_earned(self):
-        self.assertTrue(freight_run.mail_only_done(rows_of((2, (3, 0), (8, 0)))))
-        self.assertFalse(freight_run.mail_only_done(rows_of((1, (3, 0), (8, 0)), (2, (0, 0), (0, 0)))))
-        self.assertFalse(freight_run.mail_only_done(rows_of((1, (3, 0), (8, 0)))))
+    def test_remember_keeps_the_best_reading_so_two_empty_months_do_not_hide_a_delivery(self):
+        best = {}
+        freight_run.remember(best, rows_of((2, (40, 50), (211, 267))))
+        freight_run.remember(best, rows_of((2, (0, 0), (0, 0))))  # 2 か月何も運ばず、今月・先月が 0 に戻った
+        last = rows_of((2, (0, 0), (0, 0)), (5, (1, 0), (2, 0)))
+        merged = freight_run.settled(best, last)
+        self.assertEqual(merged[0].goods, (40, 50))
+        self.assertEqual(merged[1].goods, (1, 0))  # best に無い編成は最後の読みのまま
+        self.assertEqual(freight_run.report(merged, {2: "木材"}, 8), 0)
+        self.assertEqual(freight_run.report(last, {2: "木材"}, 8), 1)  # 残さなければ 0 の失敗になる
+
+    def test_remember_ignores_unreadable_rows_and_never_goes_down(self):
+        best = freight_run.remember({}, rows_of((1, None, None)))
+        self.assertEqual(best, {})
+        freight_run.remember(best, rows_of((1, (9, 0), (30, 0))))
+        freight_run.remember(best, rows_of((1, (3, 0), (10, 0))))
+        self.assertEqual(best[1].goods, (9, 0))
+
+    def test_mail_consists_differ_only_by_the_trailer(self):
+        self.assertEqual(freight_run.MAIL_CONSISTS["mail-only"], [freight_run.LOCO, freight_run.MAIL])
+        self.assertEqual(freight_run.MAIL_CONSISTS["mixed"], [freight_run.LOCO, freight_run.MAIL, freight_run.TRAILER])
+        self.assertEqual(set(freight_run.MAIL_LABELS), set(freight_run.MAIL_CONSISTS))
+
+    def test_mail_is_done_when_the_convoy_carried_and_earned(self):
+        self.assertTrue(freight_run.mail_done(rows_of((1, (3, 0), (8, 0)))))
+        self.assertFalse(freight_run.mail_done(rows_of((1, (0, 0), (0, 0)))))
+        self.assertFalse(freight_run.mail_done(rows_of((2, (3, 0), (8, 0)))))
 
     def test_minutes_default_per_scene_and_explicit_value_wins(self):
         for scene in freight_run.SCENES:

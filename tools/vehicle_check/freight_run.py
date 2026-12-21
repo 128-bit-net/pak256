@@ -5,6 +5,7 @@
     python -X utf8 tools/vehicle_check/freight_run.py --env <検証環境> --port 47940 --out <撮った絵の場所> --scene side
     python -X utf8 tools/vehicle_check/freight_run.py --env <検証環境> --port 47940 --out <撮った絵の場所> --scene lines --minutes 8
     python -X utf8 tools/vehicle_check/freight_run.py --env <検証環境> --port 47940 --out <撮った絵の場所> --scene mail --minutes 6
+    python -X utf8 tools/vehicle_check/freight_run.py --env <検証環境> --port 47940 --out <撮った絵の場所> --scene mail --mail mail-only
     python -X utf8 tools/vehicle_check/freight_run.py --env <検証環境> --port 47850 --out <撮った絵の場所> --scene furniture --minutes 25
     python -X utf8 tools/vehicle_check/freight_run.py --env <検証環境> --port 47850 --out <撮った絵の場所> --scene furniture --gauge wide
 
@@ -13,8 +14,9 @@
 - furniture: 植林地 → 製材所 → 家具工場 → 家具店の連鎖に線路を 3 本置き（木材・板は長物用の貨車、家具は混載用の貨車）、家具が運ばれて収入になるまで
   （--minutes が上限）走らせる。製材所と家具工場は、前の線路の東の駅と次の線路の西の駅の間に置く。板（2 番の編成）と家具（3 番）の積んだ姿を撮る。
   --gauge wide / narrow は、最後の「家具工場 → 家具店」だけを広軌・狭軌の機関車 + 混載貨車にする（木材と板は標準軌の長物用の貨車）。
-- mail: 街 2 つの間を、機関車 + 郵便車 + 付随車（1 番）と、機関車 + 郵便車だけ（2 番）が往復する。駅は旅客の駅（郵便も扱う）。
-  2 番の運んだ数は郵便だけの数（旅客を乗せる車両が無い）。
+- mail: 街 2 つの間を、機関車 + 郵便車 + 付随車が往復する。駅は旅客の駅（郵便も扱う）。数は旅客と郵便の合計。
+  `--mail mail-only` は機関車 + 郵便車だけで、運んだ数と収入が郵便だけの値になる（旅客を乗せる車両が無い）。
+  1 本の線に 2 編成を同時に入れると両端の駅で向かい合って止まるので、2 つの編成は別々の実行で測る。
 
 --minutes を省くと、場面ごとの既定（DEFAULT_MINUTES）で走らせる。終了コードは、測る編成の運んだ数か収入が 0 のとき 1
 （時間が足りないだけのときも 1。出力に「時間が足りない」と出る。--minutes を増やして流し直す）。
@@ -226,6 +228,27 @@ def verdict(rows, number, label, minutes):
     return False, f"{label}: 収入があるのに運んだ数が 0（{detail}。読み取りの食い違い）"
 
 
+def remember(best, rows):
+    """走っている間の読みのうち、運んだ数と収入が一番多かった行を、編成の番号ごとに best に残す。
+
+    運んだ数・収入は今月と先月の 2 か月分しか持たないので、長く走らせると、運んだ後に 2 か月何も運ばない間があれば
+    最後の読みは 0/0 に戻る（--minutes が長い lines で、木材が 0 に見えた。#796）。そのため、最後の読みだけで 0 と決めない。
+    """
+    for c in rows:
+        if c.goods is None or c.revenue is None:
+            continue
+        key = (sum(c.goods), sum(c.revenue))
+        old = best.get(c.number)
+        if old is None or key > (sum(old.goods), sum(old.revenue)):
+            best[c.number] = c
+    return best
+
+
+def settled(best, rows):
+    """最後の読み rows の各行を、best にもっと多い読みがあればそれに替えた並び。"""
+    return [best.get(c.number, c) if c.goods is not None else c for c in rows]
+
+
 def report(rows, checks, minutes):
     """checks は 編成の番号 → 名前。1 行ずつ出して、全部 0 でなければ 0、1 つでも 0 なら 1（終了コード）。"""
     ok = True
@@ -260,9 +283,11 @@ def run_scene(g, out, args, specs, items, links, prefix, overview, stop=None, wa
     g.sq("gui.set_zoom(3); debug.set_game_speed(16); return 1")
     start = time.time()
     after = 0
+    best = {}
     while time.time() - start < args.minutes * 60:
         time.sleep(20)
         rows = convoy_stats.convoys(g)
+        remember(best, rows)
         print(f"{int(time.time() - start)}s", "; ".join(convoy_stats.describe(c) for c in rows), flush=True)
         if stop and (after or stop(rows)):
             after += 1  # 条件を満たした後も 3 回（約 1 分）読んで、経過の表を数行にする
@@ -277,7 +302,7 @@ def run_scene(g, out, args, specs, items, links, prefix, overview, stop=None, wa
     time.sleep(2)
     g.capture(path(out, f"{prefix}_finances"))
     g.sq("gui.close_all_windows(); return 1")
-    return rows
+    return settled(remember(best, rows), rows)
 
 
 def lines(g, out, args):
@@ -335,12 +360,16 @@ def furniture(g, out, args):
 
 
 # ---------------- mail ----------------
-MAIL_ONLY = 2  # 機関車 + 郵便車だけの編成の番号（1 番は付随車つきの編成）
+MAIL_LABELS = {"mixed": "郵便と旅客（機関車 + 郵便車 + 付随車）", "mail-only": "郵便だけ（機関車 + 郵便車）"}
+MAIL_CONSISTS = {  # 編成の中身。mail-only は旅客を乗せる車両が無いので、運んだ数が郵便だけの数になる
+    "mixed": [LOCO, MAIL, TRAILER],
+    "mail-only": [LOCO, MAIL],
+}
 
 
-def mail_only_done(rows):
-    """郵便車だけの編成（2 番）が、郵便を運び（運んだ数）、収入を得た（今月か先月）。"""
-    c = {r.number: r for r in rows}.get(MAIL_ONLY)
+def mail_done(rows):
+    """編成（1 番）が、運び（運んだ数）、収入を得た（今月か先月）。"""
+    c = {r.number: r for r in rows}.get(1)
     return bool(c and c.goods and c.revenue and sum(c.goods) > 0 and sum(c.revenue) > 0)
 
 
@@ -349,19 +378,19 @@ def mail(g, out, args):
         nut = f.read()
     cut = nut.index("local car = pick(")
     head = f'OX <- 40; OY <- 60; WAY <- "{WAY}"; CITIES <- 1; CARS <- 1; TRAILER <- 0;\n'
-    tail = build_consist("depot", [LOCO, MAIL, TRAILER], [(47, 60, 0), (93, 60, 0)])
+    tail = build_consist("depot", MAIL_CONSISTS[args.mail], [(47, 60, 0), (93, 60, 0)])
     print("[mail]", g.sq(head + nut[:cut] + tail.replace("local depot = depot;", ""), timeout=90))
-    # 郵便だけの数が分かる編成: 同じ車庫（rail.nut が OX + 30, OY + 1 に置く）から、機関車 + 郵便車だけを出す
-    print("[mail only]", g.sq(build_consist("depot_x(70, 61, 0)", [LOCO, MAIL], [(47, 60, 0), (93, 60, 0)]), timeout=60))
     g.settle(25)
     g.sq("debug.set_game_speed(16); gui.set_zoom(3); return 1")
     start = time.time()
     after = 0
+    best = {}
     while time.time() - start < args.minutes * 60:
         time.sleep(20)
         rows = convoy_stats.convoys(g)
+        remember(best, rows)
         print(f"{int(time.time() - start)}s", "; ".join(convoy_stats.describe(c) for c in rows), flush=True)
-        if after or mail_only_done(rows):
+        if after or mail_done(rows):
             after += 1  # 条件を満たした後も 3 回（約 1 分）読んで、経過の表を数行にする
             if after > 3:
                 print("stop: 条件を満たした", flush=True)
@@ -372,7 +401,7 @@ def mail(g, out, args):
     time.sleep(2)
     g.capture(path(out, "mail_finances"))
     g.sq("gui.close_all_windows(); return 1")
-    return report(rows, {MAIL_ONLY: "郵便だけ（機関車 + 郵便車、2 番）"}, args.minutes)
+    return report(settled(remember(best, rows), rows), {1: MAIL_LABELS[args.mail]}, args.minutes)
 
 
 def main(argv=None):
@@ -381,6 +410,8 @@ def main(argv=None):
     ap.add_argument("--scene", choices=SCENES, default="lines")
     ap.add_argument("--minutes", type=int, default=None,
                     help="lines・mail・furniture で走らせる実時間の分の上限（速さ 16）。省くと場面ごとの既定（DEFAULT_MINUTES）")
+    ap.add_argument("--mail", choices=tuple(MAIL_CONSISTS), default="mixed",
+                    help="mail の編成。mixed は機関車 + 郵便車 + 付随車（数は旅客と郵便の合計）、mail-only は機関車 + 郵便車だけ（郵便だけの数）")
     ap.add_argument("--gauge", choices=tuple(GAUGES), default="std", help="furniture の最後の線路（家具工場 → 家具店）の軌間")
     ap.set_defaults(drive="right")  # 記録（freight_shoot.py）と同じ。左のままにするなら --drive left
     args = ap.parse_args(argv)
