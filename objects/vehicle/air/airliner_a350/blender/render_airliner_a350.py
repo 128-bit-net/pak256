@@ -21,7 +21,7 @@ KEYS = ("airliner_a350",)
 
 def main(argv=None):
     # 1024 のセル（大型機。位置合わせ -384,-384）。3 倍の絵は 3072px で、8 方向を 1 回の Blender で描くと 600 秒を超えうるので、待つ時間も延ばす
-    render.vehicle(__file__, __doc__, KEYS[0], "air_airliner_a350", argv=argv, cell=1024, timeout=2400)
+    render.vehicle(__file__, __doc__, KEYS[0], "air_airliner_a350", argv=argv, cell=1024, timeout=3600)
 
 
 if __name__ == "__main__":
