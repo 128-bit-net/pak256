@@ -143,6 +143,50 @@ def image_refs(d, problems):
     return out
 
 
+def _leaves(d):
+    """backimage の一番内側の値（絵の参照か季節の dict）を全部返す。"""
+    for rows in (d.get("backimage") or {}).values():
+        for cols in rows.values():
+            for heights in cols.values():
+                for phases in heights.values():
+                    yield from phases.values()
+
+
+def season_problems(d):
+    """季節の絵を持つ産業の表の添字の検査（街の建物と同じ並び。tools/test_town_buildings.py）。
+
+    本体は絵が 4 枚のとき backimage の末尾の添字 0〜3 を夏・秋・冬・春として選び、2 枚だと冬にも 0 番（夏）を出す。
+    絵が夏と雪の 2 枚のときは、0・1・3 = 夏、2 = 雪にして、雪の気候でない土地の冬にも雪の絵を出す。
+    夏と雪の絵は 1 枚のシートの行（夏の h 行の下に雪の h 行）で、参照は `<名前>.<行>.<列>`。
+    """
+    problems = []
+    layers = d.get("backimage") or {}
+    for l, rows in layers.items():
+        for y, cols in rows.items():
+            for x, heights in cols.items():
+                for z, phases in heights.items():
+                    for phase, leaf in phases.items():
+                        if not isinstance(leaf, dict):
+                            continue
+                        at = f"backimage[{l}][{y}][{x}][{z}][{phase}]"
+                        if sorted(int(k) for k in leaf) != [0, 1, 2, 3]:
+                            problems.append(f"{at}: 季節の添字が 0〜3 の 4 枚でない: {sorted(leaf)}")
+                            continue
+                        refs = {int(k): str(v).strip() for k, v in leaf.items()}
+                        if not (refs[0] == refs[1] == refs[3]):
+                            problems.append(f"{at}: 夏・秋・春（0・1・3）が同じ絵でない: {refs}")
+                        if refs[2] == refs[0]:
+                            problems.append(f"{at}: 冬（2）が夏と同じ絵: {refs[2]}")
+                        else:
+                            # 雪は同じ名前・同じ列で、行が夏の行 + h（夏の h 行の下に雪の h 行を続けるシートの並び）
+                            h = int(str(d["dims"]).split(",")[1])
+                            stem, row, *rest = refs[0].split(".")
+                            want = ".".join([stem, str(int(row) + h), *rest])
+                            if refs[2] != want:
+                                problems.append(f"{at}: 雪（2）が {refs[2]}（{want} のはず）")
+    return problems
+
+
 def drawn(img):
     """RGBA の絵に、透明でない点があるか。"""
     return any(a and (r, g, b) != CLEAR for _, (r, g, b, a) in img.getcolors(img.width * img.height))
@@ -226,6 +270,8 @@ class ScriptTest(unittest.TestCase):
                     self.assertEqual(f.read(), module.art.table(o, os.path.basename(path)), key)
                 with Image.open(os.path.join(folder, key + ".png")) as got:
                     if o.get("png_by"):  # Blender で描く物（#831）。PNG は別のスクリプトが書く。シートの大きさだけ見る
+                        self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
+                        self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
                         self.assertEqual(got.size, (256 * o["w"], 256 * o["h"] * o.get("seasons", 1)), key)
                         continue
                     want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
@@ -243,6 +289,15 @@ class IndustryTest(unittest.TestCase):
 
     def test_images(self):
         self.assertEqual(image_problems(list(factories())), [])
+
+    def test_season_indices(self):
+        """季節の絵（夏・雪）を持つ産業は、街の建物と同じに 0・1・3 = 夏、2 = 雪（冬に雪の絵が出る）。"""
+        seen = 0
+        for p, d in factories():
+            with self.subTest(name=os.path.basename(p)):
+                self.assertEqual(season_problems(d), [])
+                seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
+        self.assertEqual(seen, 5, "季節の絵を持つ産業は 5 つのはず")
 
 
 def made_up(name, w=1, h=1, layouts=None, seasons=1, cell=256, stem="a", **keys):
@@ -301,6 +356,21 @@ class CheckerSelfTest(unittest.TestCase):
         tables = self.real() + self.wood_chain()
         self.assertEqual(power_problems(tables), [])
         self.assertEqual(image_problems(tables), [])
+
+    def test_season_problems_fail(self):
+        def table(refs):
+            return {"dims": "1,1", "backimage": {0: {0: {0: {0: {0: refs}}}}}}
+
+        good = {0: "a.0.0", 1: "a.0.0", 2: "a.1.0", 3: "a.0.0"}
+        self.assertEqual(season_problems(table(good)), [])
+        for bad in ({0: "a.0.0", 1: "a.1.0"},  # 2 枚だと冬にも夏が出る
+                    {0: "a.0.0", 1: "a.1.0", 2: "a.1.0", 3: "a.0.0"},  # 秋が雪
+                    {0: "a.0.0", 1: "a.0.0", 2: "a.1.0", 3: "a.1.0"},  # 春が雪
+                    {0: "a.0.0", 1: "a.0.0", 2: "a.1.1", 3: "a.0.0"},  # 雪が別の列
+                    {0: "a.0.0", 1: "a.0.0", 2: "a.3.0", 3: "a.0.0"},  # 雪が別の行
+                    {0: "a.0.0", 1: "a.0.0", 2: "b.1.0", 3: "a.0.0"},  # 雪が別の絵
+                    {0: "a.0.0", 1: "a.0.0", 2: "a.0.0", 3: "a.0.0"}):  # 冬が夏と同じ
+            self.assertTrue(season_problems(table(bad)), bad)
 
     def test_seasons_layouts_and_big_cell_pass(self):
         tables = [self.table("pak256_a", w=2, h=2, seasons=2, stem="a"),
