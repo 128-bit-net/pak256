@@ -116,6 +116,7 @@ class StationTest(unittest.TestCase):
         """
         from PIL import Image
         ds = road_stop_script()
+        LIFT = 0.01  # 手前の歩道の上面（高さ 0.15m）は、縁石の線に接しても地面の座標では 0.007 だけ道路の側に寄って見える
         for p, d in stops():
             if d["waytype"] not in ("road", "tram_track"):
                 continue
@@ -132,7 +133,7 @@ class StationTest(unittest.TestCase):
                             a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64  # a = u - v, b = u + v
                             u, v = (b + a) / 2, (b - a) / 2
                             c = u if col % 2 == 0 else v  # 偶数の向きは NS の道路（c = u）、奇数は EW（c = v）
-                            if ds.LINE_FAR < c < ds.LINE_NEAR:
+                            if ds.LINE_FAR < c < ds.LINE_NEAR - LIFT:
                                 bad.append((x, y, round(c, 3)))
                     self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が道路に掛かる（{len(bad)} 画素）")
 

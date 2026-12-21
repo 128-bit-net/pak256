@@ -162,23 +162,30 @@ def sign_post(sc, a, c, z, disc_mat, ring_mat, r=0.6):
 
 # ---- 道路の奥の側の歩道と待合（バス停・路面電車の停留所が共有。値は draw_stops.py の bus_back と同じ） ----
 WZ = 0.15                      # 歩道の高さ
-FAR0, FAR1 = -13.2, -9.5       # 奥の歩道の c の範囲（タイルの端まで。#139）
-NEAR0, NEAR1 = 9.5, 13.0       # 手前の歩道（前の絵）
+FAR0, FAR1 = -13.2, -9.0       # 奥の歩道の c の範囲（タイルの端から車道の縁石の線 c = -9.0 まで。隙間を空けると草が線に見える。#139）
+NEAR0, NEAR1 = 9.0, 13.2       # 手前の歩道（前の絵。車道の縁石の線 c = 9.0 から）
 RC0, RC1 = -12.7, -9.7         # 待合の屋根の c の範囲
 RZ0, RZ1 = 2.6, 2.9            # 屋根の板の下面・上面
 
 
-def far_walk(sc, c0=FAR0, c1=FAR1, z=WZ, up=0.2):
-    a0, a1 = sc.walk(c0, c1, z, "hi", up, "walk_far")
+def joints(sc, c0, c1, z, a0, a1):
+    """歩道の目地（2.4m おき。縁石の帯 0.3m は除く）。c0〜c1 は目地を引く c の範囲。"""
     for k in range(-5, 6):
         a = k * 2.4 + 1.2
         if a0 + 0.1 < a < a1 - 0.1:
-            sc.B(a - 0.04, a + 0.04, c0, c1 - 0.3, z, z + 0.008, sc.M["seam"], name="joint")
+            sc.B(a - 0.04, a + 0.04, c0, c1, z, z + 0.008, sc.M["seam"], name="joint")
+
+
+def far_walk(sc, c0=FAR0, c1=FAR1, z=WZ, up=0.2):
+    a0, a1 = sc.walk(c0, c1, z, "hi", up, "walk_far")
+    joints(sc, c0, c1 - 0.3, z, a0, a1)
     return a0, a1
 
 
 def near_walk(sc):
-    sc.walk(NEAR0, NEAR1, WZ, "lo", 0.05, "walk_near")
+    a0, a1 = sc.walk(NEAR0, NEAR1, WZ, "lo", 0.05, "walk_near")
+    joints(sc, NEAR0 + 0.3, NEAR1, WZ, a0, a1)
+    return a0, a1
 
 
 def shelter(sc, a0, a1, post_inset=1.1, bench=True, rib_gap=0.9):

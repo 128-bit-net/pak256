@@ -9,7 +9,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
+import parts_station  # noqa: E402
 from parts_station import RC1, VARIANTS, WZ, Scene, far_walk, near_walk, shelter, sign_post  # noqa: E402,F401
+
+parts_station.ICON_PAINT = (0.045, 0.22, 0.106)   # 道具の絵の屋根は元の緑（前の絵の ROOF_TRAM (62, 128, 92)）
 
 CELL = 256
 ORIGIN_Y = 192
