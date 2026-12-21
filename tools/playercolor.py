@@ -11,6 +11,9 @@ from specialcolors import SPECIAL_COLORS
 
 # 色1 の 8 段（暗い方から。表は tools/specialcolors.py）
 PC1 = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[:8])
+# 色2（補助色）の 8 段（暗い方から）。マスクの値は 1〜8 が色1、9〜16 が色2（段 + 1 + 8）
+PC2 = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[8:16])
+PALETTE = PC1 + PC2
 
 
 def step(k):
@@ -25,7 +28,7 @@ def step(k):
 
 
 class Mask:
-    """会社の色にする所のマスク（値は 0 = 塗らない、1〜8 = 段 + 1）。
+    """会社の色にする所のマスク（値は 0 = 塗らない、1〜8 = 色1 の段 + 1、9〜16 = 色2 の段 + 9。`polygon` が書くのは色1 だけ）。
 
     絵と同じ順に全部の多角形を渡す（後から描いた面が、下の会社の色を隠す）。会社の色の面が 1 つも無ければ何もしない。
     """
@@ -43,7 +46,7 @@ class Mask:
             self.draw.polygon(pts, fill=0 if k is None else step(k) + 1)
 
     def apply(self, img, ss, clear=None):
-        """縮めた絵 img（RGBA か、透明色 clear の RGB）の、マスクが過半の画素を色1 にする。img を書き換えて返す。"""
+        """縮めた絵 img（RGBA か、透明色 clear の RGB）の、マスクが過半の画素を色1 か色2 にする。img を書き換えて返す。"""
         if self.im is None:
             return img
         src, px = self.im.load(), img.load()
@@ -54,6 +57,6 @@ class Mask:
                     continue
                 if (px[x, y][3] == 0) if img.mode == "RGBA" else (px[x, y] == clear):
                     continue
-                color = PC1[Counter(hit).most_common(1)[0][0] - 1]
+                color = PALETTE[Counter(hit).most_common(1)[0][0] - 1]
                 px[x, y] = color + (255,) if img.mode == "RGBA" else color
         return img

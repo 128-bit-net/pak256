@@ -123,6 +123,15 @@ class MaskTest(unittest.TestCase):
             self.assertEqual(img.getpixel((1, 3)), playercolor.PC1[5])
             self.assertEqual(img.getpixel((3, 0)), (120, 120, 120))
 
+    def test_masked_pixels_become_color2_step(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Image.new("RGB", (4, 4), (120, 120, 120))
+            post.apply_mask(img, self.mask_file(tmp, 8 + 2 + 1, 12), 3)  # 色2 の段 2 = 値 11
+            self.assertEqual(img.getpixel((0, 0)), playercolor.PC2[2])
+            self.assertEqual(img.getpixel((3, 0)), (120, 120, 120))
+
     def test_masked_pixels_in_rgba(self):
         import tempfile
 

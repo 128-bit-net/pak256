@@ -203,12 +203,13 @@ def render(path):
 
 
 # ---- 会社の色のマスク（docs/player-color.md）----
-def player_mat(m, step):
-    """材質 m を会社の色の面にする。step は会社の色1 の段（0〜7。暗い方から。tools/playercolor.py の PC1）。
+def player_mat(m, step, sub=False):
+    """材質 m を会社の色の面にする。step は会社の色の段（0〜7。暗い方から。tools/playercolor.py の PC1）。
+    sub=True なら色2（補助色。PC2）、既定は色1（基調色）。
     面の向きで明るさが変わる（日向・日陰）面は、段が違うので、材質を分けて渡す。"""
     if not 0 <= step <= 7:
         raise ValueError(f"step は 0〜7: {step}")
-    m["pc_step"] = step
+    m["pc_step"] = step + 8 if sub else step   # playercolor.PALETTE の添字（0〜7 が色1、8〜15 が色2）。材質は名前で使い回されるので、色1 用と色2 用は名前を分ける
     return m
 
 
