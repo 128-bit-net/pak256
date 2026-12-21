@@ -110,6 +110,27 @@ class TestMonorail(unittest.TestCase):
         stops = load_module("monorail_draw_stops", "station", "monorail_stops", "draw_stops.py")
         self.assertAlmostEqual(stops.PLATFORM_Z, self.mod.FLOOR_M * V.RAIL_HEIGHT_SCALE)
 
+    def test_gap_trims_the_body_ends(self):
+        # 連結のすき間（#820）: 車体を前後で GAP_TRIM_M ずつ短く描いたので、真横（sw・ne）の外接枠の幅は決まりより 1px 以上狭い
+        for spec, _, _, img in self.each():
+            for d in ("sw", "ne"):
+                i = V.DIRECTIONS.index(d)
+                whole = V.footprint(d, V.length_units(spec["real_length_m"]), self.mod.WIDTH_M * V.RAIL_WIDTH_SCALE,
+                                    V.FRONT_UNITS, centered=True)
+                pts = [V.to_screen(x, y, 0.0) for x, y in whole]
+                rule = max(p[0] for p in pts) - min(p[0] for p in pts)
+                box = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)).getchannel("A").getbbox()
+                self.assertGreaterEqual(rule - (box[2] - box[0]), 1, f"{spec['name']} {d}: 絵 {box} 決まりの幅 {rule:.1f}")
+
+    def test_color_band_top_is_window_sill(self):
+        # 会社の色1 の面の上は窓の下端と同じ高さ（窓の縁に色が残らない）
+        import re
+        with open(os.path.join(VEHICLE_DIR, "monorail", "monorail", "blender", "monorail.py"), encoding="utf-8") as f:
+            text = f.read()
+        band = re.search(r"^BAND = \(FLOOR_M, ([\d.]+)\)", text, re.M).group(1)
+        sill = re.search(r"^WIN_Z = \(([\d.]+),", text, re.M).group(1)
+        self.assertEqual(band, sill)
+
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
             assert_clean(self, img, spec["name"], PLAYER1)   # 窓の下は会社の色1（#820）

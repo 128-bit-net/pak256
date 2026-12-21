@@ -104,6 +104,26 @@ class TestTram(unittest.TestCase):
                 wire_y = self.wire_y(d, spec)
                 self.assertTrue(wire_y - 8 <= top <= wire_y + TOL, f"{spec['name']} {d}: 上端 {top} 架線 {wire_y:.1f}")
 
+    def test_gap_trims_the_body_ends(self):
+        # 連結のすき間（#820）: 車体を前後で GAP_TRIM_M ずつ短く描いたので、真横（sw・ne）の外接枠の幅は決まり（length × 1.65m）より 1px 以上狭い
+        for spec in self.mod.SPECS:
+            img = self.sheet(spec)
+            for d in ("sw", "ne"):
+                whole, _ = self.mod.boxes(d, spec)
+                pts = [V.to_screen(x, y, 0.0) for x, y in whole]
+                rule = max(p[0] for p in pts) - min(p[0] for p in pts)
+                box = self.cell(img, d).getchannel("A").getbbox()
+                self.assertGreaterEqual(rule - (box[2] - box[0]), 1, f"{spec['name']} {d}: 絵 {box} 決まりの幅 {rule:.1f}")
+
+    def test_color_band_top_is_window_sill(self):
+        # 会社の色1 の面の上は窓の下端と同じ高さ（窓の縁に色が残らない）。bpy が要るモデルは読み込まず、値を書いた行から読む
+        import re
+        with open(os.path.join(TRAM_DIR, "tramcar", "blender", "parts_tram.py"), encoding="utf-8") as f:
+            text = f.read()
+        value = lambda name: re.search(rf"^{name} = \(?([\d.]+)", text, re.M).group(1)
+        self.assertEqual(value("T_BAND"), value("T_WIN"))
+        self.assertEqual(value("C_BELT"), value("C_WIN"))
+
     def test_no_special_colors_and_binary_alpha(self):
         assert_clean(self, self.img, allow=PLAYER1)   # 窓の下は会社の色1（#820）
 
