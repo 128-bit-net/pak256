@@ -42,10 +42,11 @@ WIN_Z = (2.0, 2.7)
 def materials():
     m = gear_materials("mail")
     # 塗り（線形の値。描いた側面・屋根の色が今の絵の (173,53,45)・(223,69,58) に近くなるよう、測って合わせた）
-    # 側面は今の絵の落ち着いた赤（sw の側面 (170, 52, 44)）。屋根は淡く明るい赤にして側面と差をつける（ユーザーの決定、2026-12-21）
-    m["body"] = mat("mail_body", (0.78, 0.027, 0.012), rough=0.45, spec=0.45, noise=(2.5, 0.04), grime=0.12, height=3.4, coat=0.2)
+    # 側面は今の絵の落ち着いた赤。屋根は淡く明るい赤にして側面と差をつける（ユーザーの決定、2026-12-21）。
+    # 日の当たる側面（e・w の向き）でも屋根と見分けられるよう、側面を暗めにした（陰の側 約 (160, 50, 45)、日なた 約 (190, 62, 57)）
+    m["body"] = mat("mail_body", (0.65, 0.0225, 0.010), rough=0.45, spec=0.45, noise=(2.5, 0.04), grime=0.12, height=3.4, coat=0.2)
     m["door"] = mat("mail_door", (0.42, 0.022, 0.016), rough=0.5, spec=0.4, noise=(2.5, 0.04))
-    m["roof"] = mat("mail_roof", (0.69, 0.072, 0.046), rough=0.6, spec=0.35, noise=(3.0, 0.05), bump=(60, 0.04))
+    m["roof"] = mat("mail_roof", (0.76, 0.104, 0.063), rough=0.6, spec=0.35, noise=(3.0, 0.05), bump=(60, 0.04))
     m["band"] = mat("mail_band", lin(YELLOW, 1.0), rough=0.45, spec=0.45, noise=(2.5, 0.03))
     m["bellows"] = mat("mail_bellows", (0.035, 0.035, 0.04), rough=0.8, bump=(40, 0.2))
     m["rail"] = mat("mail_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
