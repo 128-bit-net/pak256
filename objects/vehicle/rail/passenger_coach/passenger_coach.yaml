@@ -1,4 +1,4 @@
-# 客車（絵は仮）。この表と PNG は draw_trains.py が書き出す。直すときはスクリプトを直して流し直す。
+# 客車。この表は draw_trains.py が、PNG は passenger_coach/blender/render_passenger_coach.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
 # 実物 20m ÷ 1.65 = 12.12 → length 12（docs/vehicles.md）。
 # 20m の車体は 256 のセルに収まらないので 512 のセルに描く（cell_size と、各絵の位置合わせ）。
 obj: vehicle
