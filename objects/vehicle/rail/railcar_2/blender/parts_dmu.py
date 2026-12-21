@@ -4,8 +4,8 @@
 違いは両端（運転室か、貫通幕の面か）と床下（機関と燃料タンクか、小さな水タンクか）だけ。屋根・連結面の高さ・外接枠がそろうよう、
 形は全部この `build_car` で作り、2 つのモデル（railcar_2.py・railcar_trailer_2.py）は大きさの定数と呼び出しだけを持つ。
 
-- 色は世代 2 のディーゼル機関車（diesel_loco_2.py。#698）と同じ朱と淡い灰の 2 色塗り（車体の側面と前面は朱、屋根と裾の帯は淡い灰）。
-  窓の列はクリームの帯の箱の前にガラスを並べ、柱と窓の上下の縁をクリームにする。会社の色の面は無い（世代 1 にも無い）。
+- 色: 車体の側面と前面は会社の色1（#816。段は面の向きで前 5・側 4・後ろ 3、戸・貫通幕の面は 2 段下。common.player_paint）。屋根と裾の帯は淡い灰（帯は会社の色にしない）。
+  窓の列はクリームの帯の箱の前にガラスを並べ、柱と窓の上下の縁をクリームにする。連結のすき間（#816）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。L は変えない）。
 - 車体は、丸い肩の屋根（超楕円の断面）を長手に押し出した 1 つの形（屋根と側面の継ぎ目が出ない。端は平ら）。
   長手の肩だけを丸め、端の角は丸めない（外接枠の上端は、奥の端の屋根の角で決まる。tools/test_vehicle_rail.py の check_sheet）。
 - 床より下の物は、世代 1 の PIL の台車の箱（前から 1.5 単位・長さ − 3 単位・台車の幅）の中に置く（diesel_loco_2.py と同じ作法）。
@@ -15,10 +15,14 @@ import math
 
 import bmesh
 import bpy
-from common import G, box, cyl, mat, pivot
+import gap
+from common import G, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
+
+PLAYER_DOOR_SHIFT = -2   # 戸・貫通幕の面の会社の色の段（車体の段からのずらし。docs/player-color.md の決定）
+PLAYER_END_CAP_M = 0.15  # 妻・前面の、肩から下のこの幅を会社の色にせず灰にする（連結の継ぎ目で、すき間から会社の色の点線がのぞかないように。#814）
 
 # 大きさ（世代 1 の気動車・付随車と同じ。draw_trains.py の既定の値。各モデルにも同じ値を書く）
 REAL_LENGTH_M = 20.0
@@ -54,11 +58,9 @@ VENTS = (-4.6, -L / 2, -L + 4.6)   # 屋根の通風器（中心線の上）
 
 def materials():
     m = {}
-    # 朱は、側面の色が diesel_loco_2 の機関室の側面（sw の最頻 (160,82,53)。運転室の側面は (171,92,64)）に近くなる値。
-    # diesel_loco_2 は (0.80,0.15,0.028) だが、汚れの縦の勾配が箱の中心の座標で効いて下半分が暗く描かれている。この車体は親の座標で、
-    # 車体の下端（0.98m）が勾配の範囲（0〜0.9m）より上なので勾配が効かず、同じ値だと (183,97,65) に明るくなった。汚れは付けない
-    m["body"] = mat("dmu2_body", (0.60, 0.098, 0.016), rough=0.42, spec=0.6, noise=(2.5, 0.04), coat=0.3)
-    m["body_d"] = mat("dmu2_body_d", (0.45, 0.074, 0.012), rough=0.5, noise=(2.5, 0.04))   # 戸（車体より 1 割強暗い）
+    # 車体・戸は会社の色1 の面（build_car の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
+    m["body"] = mat("dmu2_body", PLAYER_UNDER, rough=0.42, spec=0.6)
+    m["body_d"] = mat("dmu2_body_d", PLAYER_UNDER, rough=0.5)   # 戸・貫通幕の面（車体の 2 段下）
     m["grey"] = mat("dmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・裾の帯）
     m["cream"] = mat("dmu2_cream", (0.80, 0.70, 0.46), rough=0.45, spec=0.5)               # 窓の縁と柱
     m["glass"] = mat("dmu2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
@@ -259,4 +261,6 @@ def build_car(variant, cab):
     _end(P, m, 1, cab)
     _end(P, m, -1, cab)
     _bogies(P, m)
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(H - ROOF_RISE - PLAYER_END_CAP_M, m["grey"]))
     return P
