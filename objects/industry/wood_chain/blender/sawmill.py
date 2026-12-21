@@ -455,9 +455,9 @@ def monitor_roof(P, m):
     my0, my1 = MONITOR
     ridge = (my0 + my1) / 2
 
-    for name, wall_y, eave_y in (
-        ("monitor_back", my0, my0 - 0.15),
-        ("monitor_front", my1, my1 + 0.15),
+    for name, wall_y, eave_y, inset in (
+        ("monitor_back", my0, my0 - 0.15, 0.01),
+        ("monitor_front", my1, my1 + 0.15, 0.0),
     ):
         span = abs(ridge - eave_y)
         wall_z = 8.26 + 0.10 * abs(wall_y - eave_y) / span
@@ -469,19 +469,19 @@ def monitor_roof(P, m):
             -0.22, 0.0, m["wall"], P,
         )
         sheet(
-            P, name, x0 - 0.18, x1 + 0.18,
+            P, name, x0 - 0.18 + inset, x1 + 0.18 - inset,
             eave_y, 8.26, ridge, 8.36, m["upper_roof"],
         )
 
     block(
         P, "monitor_ridge",
-        x0 - 0.18, x1 + 0.18,
+        x0 - 0.16, x1 + 0.16,
         ridge - 0.21, ridge + 0.21,
         8.20, MONITOR_TOP, m["trim"], bevel=0.025,
     )
     block(
         P, "monitor_fascia",
-        x0 - 0.18, x1 + 0.18,
+        x0 - 0.17, x1 + 0.17,
         my1 + 0.095, my1 + 0.17,
         8.02, 8.21, m["trim"],
     )
@@ -513,7 +513,7 @@ def mill(P, doors, m):
         )
 
     block(
-        P, "monitor_wall", x0, x1, my0, my1,
+        P, "monitor_wall", x0 + 0.02, x1 - 0.02, my0, my1,
         6.45, 8.00, m["wall"],
     )
 
@@ -539,8 +539,8 @@ def mill(P, doors, m):
     )
     block(
         P, "mill_side_band",
-        x1 - 0.02, x1 + 0.08, y0, y1,
-        4.86, 5.12, m["post"],
+        x1 - 0.02, x1 + 0.07, y0, y1 - 0.01,
+        4.87, 5.11, m["post"],
     )
 
     roller_shutter(
@@ -567,11 +567,11 @@ def mill(P, doors, m):
 
     block(
         P, "mill_fascia",
-        x0 - 0.16, x1 + 0.16, y1 + 0.13, y1 + 0.23,
+        x0 - 0.15, x1 + 0.15, y1 + 0.13, y1 + 0.23,
         6.34, 6.59, m["trim"],
     )
     gutter(
-        "x", u(x0 - 0.16), u(x1 + 0.16),
+        "x", u(x0 - 0.14), u(x1 + 0.14),
         u(y1 + 0.30), 6.43, m["trim"], P,
     )
 
@@ -644,7 +644,7 @@ def boiler_house(P, doors, m):
     )
     block(
         P, "boiler_fascia",
-        x0 - 0.13, x1 + 0.13, y1 + 0.075, y1 + 0.17,
+        x0 - 0.12, x1 + 0.12, y1 + 0.075, y1 + 0.17,
         4.47, 4.72, m["trim"],
     )
 
@@ -793,15 +793,15 @@ def bundle_straps(P, m, x, y, length, width, layers, spacer_h):
         # 手前と奥の側面。段の間も連続して巻く。
         block(
             P, "strap_front",
-            xa, xb,
-            front - 0.012, front + t,
+            xa + 0.008, xb - 0.008,
+            front - 0.012, front + t - 0.008,
             bottom - 0.012, top + 0.012,
             m["strap"],
         )
         block(
             P, "strap_rear",
-            xa, xb,
-            rear - t, rear + 0.012,
+            xa + 0.008, xb - 0.008,
+            rear - t + 0.008, rear + 0.012,
             bottom - 0.012, top + 0.012,
             m["strap"],
         )
@@ -861,7 +861,7 @@ def shed_roof_seams(P, m, ye, ze, yh, zh):
 
         plate(
             "shed_seam_back", "x",
-            u(x - half), u(x + half),
+            u(x - half + 0.008), u(x + half - 0.008),
             u(y_join), z_join + height,
             u(y_back), min(z_back + 0.003, SHED_TOP),
             -(depth + height), 0.0,
@@ -917,7 +917,7 @@ def drying_shed(P, m):
 
     block(
         P, "shed_fascia",
-        x0 - 0.16, x1 + 0.16,
+        x0 - 0.15, x1 + 0.15,
         front + 0.17, front + 0.28,
         3.58, 3.79, m["trim"],
     )
