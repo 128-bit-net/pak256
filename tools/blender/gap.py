@@ -8,6 +8,7 @@
     import gap
     P = build(...)                       # 親（pivot）の下に、モデルの座標（x = 前。前の端 0、後ろの端 −L）で部品を並べた物
     gap.trim_ends(P, L)                  # 車体を前後で GAP_TRIM_M ずつ短くする
+    gap.trim_rear(P, L, ("hood",))      # 後ろの端だけに届く物（世代 2 の機関室）の後ろの端を縮める（#818）
 
 量は tools/vehicles.py の GAP_TRIM_M。決まりの文はサイトの「車両の大きさ」（site/spec/vehicle-size.md）、検査は tools/test_vehicle_rail.py（辞書の `gap_trim_m`）。
 """
@@ -79,3 +80,20 @@ def trim_ends(P, L, trim=GAP_TRIM_M, heads=("cph",), beams=("beam",), shank=(0.0
         zs = [(mb @ v.co).z for v in h.data.vertices]
         zc = (min(zs) + max(zs)) / 2
         box(f"shank_{h.name}", a, b, -shank[0], shank[0], zc - shank[1], zc + shank[1], h.data.materials[0], parent=P)
+
+
+def trim_rear(P, L, names, trim=GAP_TRIM_M):
+    """前後非対称の車両（前に運転室、後ろに機関室）で、後ろの端だけに届く長い物（機関室・その屋根・裾の帯）の後ろの端を trim 短くする（#818）。
+
+    名前が names で始まる物の頂点のうち、真ん中より後ろの物を trim 前へ動かす（前の端は動かさない）。
+    `trim_ends` は両端に届かない物を縮めないので、その後に呼ぶ。"""
+    bpy.context.view_layer.update()
+    mid = -L / 2
+    for o in P.children:
+        if o.type != "MESH" or not o.name.startswith(tuple(names)):
+            continue
+        mb = o.matrix_parent_inverse @ o.matrix_basis
+        inv = mb.inverted().to_3x3()
+        for v in o.data.vertices:
+            if (mb @ v.co).x < mid:
+                v.co += inv @ Vector((trim, 0.0, 0.0))

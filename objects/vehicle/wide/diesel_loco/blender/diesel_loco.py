@@ -5,7 +5,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 側面の通風口 3 つと屋根の冷却ファン 3 つ、排気筒、3 軸台車 2 つ、暗い灰の緩衝梁と黄の帯）で、大きさを広軌の寸法
 （objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ値）に拡げる（docs/art-style.md 4.6 の広軌の 2 形と同じ拡げ方）。
 標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
-色は今の広軌の絵の紫（draw_wide.py の body (92,64,112)）を保つ。屋根は車体の紫に寄せる（標準軌の 1 形の屋根と同じ考え）。会社の色の面は無い。
+車体は #818 で会社の色1 になった（旧の紫は置き換わった。common.player_paint）。屋根は灰、連結のすき間は gap.trim_ends。
 
 拡げ方（広軌の 2 形と同じ）:
 - 高さは zf で写す（床より下は 1.1 / 0.9、床から屋根までは (4.2 − 1.1) / (3.5 − 0.9)。床と屋根が辞書の値に来る）。
@@ -15,7 +15,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-from common import box, cyl, mat, pivot
+import gap
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -63,11 +64,13 @@ TANK = (-L / 2 + 0.9 * KX, -L / 2 - 0.9 * KX)
 
 
 def materials():
-    """標準軌の 1 形と同じ作りの材質。車体と屋根の色だけ紫（今の広軌の絵 (92,64,112) に合わせて描いて測った値）"""
+    """標準軌の 1 形と同じ作りの材質。車体は会社の色1（下に描く灰）、屋根は灰（#818。旧は紫 (92,64,112)）"""
     m = {}
-    m["body"] = mat("wloco1_body", (0.106, 0.025, 0.187), rough=0.42, spec=0.6, noise=(2.5, 0.04), grime=0.2, height=3.5, coat=0.3)
-    m["body_d"] = mat("wloco1_body_d", (0.078, 0.018, 0.137), rough=0.5, noise=(2.5, 0.04))   # 車体より 1 割強暗い（凹んだ面）
-    m["roof"] = mat("wloco1_roof", (0.10, 0.031, 0.168), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))
+    m["body"] = mat("wloco1_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
+    m["body_d"] = mat("wloco1_body_d", PLAYER_UNDER, rough=0.5)   # 運転室の戸（会社の色1 の、車体より 2 段下の面。#818）
+    m["grille"] = mat("wloco1_grille", PLAYER_UNDER, rough=0.5)   # 通風口。羽根も同じ 1 つの段の面（#818）
+    m["slat"] = mat("wloco1_slat", PLAYER_UNDER, rough=0.5)  # 格子の羽根。どの向きの面も格子と同じ段にする（面の向きで段が違うと縦の点々に見えた。#818）
+    m["roof"] = mat("wloco1_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))
     m["band"] = mat("wloco1_band", (0.03, 0.03, 0.035), rough=0.5, noise=(4.0, 0.05))
     m["yellow"] = mat("wloco1_yellow", (0.75, 0.55, 0.02), rough=0.45)
     m["beam"] = mat("wloco1_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))     # 緩衝梁（暗い灰）
@@ -106,14 +109,14 @@ def build(variant):
     box("exh", -3.0 * KX, -2.6 * KX, -0.2 * KY, 0.2 * KY, H - 0.02, H + 0.43 * KUP, m["dark"], parent=P)
 
     for s in (-1, 1):
-        # 機関室の横の通風口: 車体より 1 割強暗い面に、車体の色の羽根 4 枚（0.3m × KUP おき）
+        # 機関室の横の通風口: 1 段下の面に、同じ段の羽根 4 枚（0.3m × KUP おき）
         for gc in FANS:
             y0, y1 = side_y(s, BF, 0.0, 0.02)
-            box(f"gr{s}{gc}", gc - GRILLE, gc + GRILLE, y0, y1, zf(1.8), zf(3.05), m["body_d"], parent=P)
+            box(f"gr{s}{gc}", gc - GRILLE, gc + GRILLE, y0, y1, zf(1.8), zf(3.05), m["grille"], parent=P)
             for k in range(4):
                 z = zf(1.95 + k * 0.3)
                 ya, yb = side_y(s, BF, 0.015, 0.04)
-                box(f"sl{s}{gc}{k}", gc - GRILLE + 0.05, gc + GRILLE - 0.05, ya, yb, z, z + 0.1 * KUP, m["body"], parent=P)
+                box(f"sl{s}{gc}{k}", gc - GRILLE + 0.05, gc + GRILLE - 0.05, ya, yb, z, z + 0.1 * KUP, m["slat"], parent=P)
         # 運転室の側窓（両端）と戸（側窓と機関室の間。凹んだ面 + 小窓）。前後の位置は高さの比で写す
         for cx in (-1.0 * KUP, -L + 1.0 * KUP):
             y0, y1 = side_y(s, BF, -0.02, 0.03)
@@ -164,4 +167,7 @@ def build(variant):
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, zf(0.8), zf(1.22), m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28 * KY, 0.28 * KY, zf(0.84), zf(1.0), m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["grille"]: -1}, end_cap=(H - 0.18 * KUP - 0.15, m["roof"]))
+    player_paint(P, {m["slat"]: -1}, steps={c: 4 for c in FACE_STEPS})   # 羽根は向きによらず格子の側面と同じ段（4 − 1）
     return P

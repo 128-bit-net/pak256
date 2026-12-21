@@ -54,6 +54,10 @@ VEHICLES = [
         "name": "pak256_narrow_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": 2.8, "floor_m": 0.6, "bogie_width_m": 1.2,
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#760）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#818）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.15,  # 車体の端の面（運転室の前面・屋根）の、車両の端からの引っ込み（Blender のモデルの XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.44, "coupler_z": (0.5, 0.66),  # 連結器の頭（狭軌 diesel_loco.py の cph）
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 300, "speed": 60, "gear": 100, "weight": 22,
         "cost": 9200000, "runningcost": 70, "intro_year": 1930,

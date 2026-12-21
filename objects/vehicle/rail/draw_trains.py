@@ -237,6 +237,10 @@ VEHICLES = [
         "cost": 26248000, "runningcost": 176, "intro_year": 1930, "retire_year": 1968,  # 引退年 = 後継（diesel_loco_2）の登場年 1960 + 8（#698）
         "body": (64, 88, 120), "band": (44, 44, 52), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#683）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#818）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転室の前面・屋根）の、車両の端からの引っ込み（Blender のモデルの XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（diesel_loco.py の cph）
     },
     {
         "name": "pak256_mail_van", "role": "mailvan", "dir": "mail_van", "stem": "mail_van", "title": "郵便車", "style": "mailvan",
@@ -320,6 +324,10 @@ VEHICLES = [
         "cost": 23802000, "runningcost": 129, "intro_year": 1960,
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#698）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#818）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転室の前面・屋根）の、車両の端からの引っ込み（Blender のモデルの XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（diesel_loco_2.py の cph）
     },
     {
         # 旅客車の世代 2 ① 客車（#699）。手本は pak128 の Passagierwagen（1951〜。docs/vehicles.md の「値の手本」）。値は手本のまま（gear は手本の dat に無く、makeobj の既定 100）。
