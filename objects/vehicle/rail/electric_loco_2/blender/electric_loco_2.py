@@ -2,7 +2,7 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 世代 1（今の電気機関車 pak256_electric_loco。濃い赤茶の角ばった箱・屋根に菱形 2 基・PIL の絵）と 1 目で別の世代に見えるよう、形と色を替える:
-- 色: からし色の車体（日向の側面の目安 sRGB (196,158,70)）に、濃い灰の帯（窓の下、0.4m ≒ 3px）と濃い灰の屋根。会社の色の面は無い。
+- 色: 会社の色1 の車体（#817。旧はからし色）に、淡い灰の帯（窓の下、0.4m ≒ 3px）と濃い灰の屋根。車体（乗務員の戸は 2 段下、通風口は 1 段下の 1 色）は #817 で会社の色1 になった（common.player_paint。旧のからし色は会社の色に置き換わった）。連結のすき間は gap.trim_ends（車体を前後で GAP_TRIM_M ずつ短くする）。
 - 形: 前後対称・両端に運転台。平面で角を丸めた箱（隅の半径 CORNER）で、前面は帯の上から屋根へ後ろへ傾け（SLOPE）、
   前面窓の上に庇（屋根の色）。屋根は丸い断面（超楕円）で、両端も丸めて下げる。側面の上部に通風口（よろい戸）の列。
   台車は 3 軸 2 つ（C-C）。パンタグラフは 2 基（今の電気機関車と同じ割合 0.19・0.81。形と高さは電車と同じ tools/blender/vehicle_parts.py の pantograph。先 5.08m）。
@@ -14,7 +14,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 import functools
 import math
 
-from common import box, cyl, mat, pivot
+import gap
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import hull, mirror, pantograph, side_y
 
 import vehicle_parts
@@ -39,7 +40,7 @@ H = 3.6               # 屋根の頂（電車と同じ。パンタグラフの�
 ROOF_D = 0.4          # 屋根の高さ（肩から頂まで）
 ROOF_N = 4.0          # 屋根の断面の超楕円の指数（客車 2 形・電車と同じ）
 EAVE = H - ROOF_D     # 肩（側面の上端）3.2m
-BAND = (1.75, 2.15)   # 窓の下の濃い灰の帯（0.4m ≒ 3px）。前面にも回す
+BAND = (1.75, 2.15)   # 窓の下の淡い灰の帯（0.4m ≒ 3px）。前面にも回す
 SLOPE_Z = BAND[1]     # 前面の傾斜の始まり（帯の上の端）
 SLOPE = 0.38          # 肩の高さでの前面の後退（傾き約 20°）
 ROOF_END = 0.3        # 屋根の頂での、端のさらなる後退（屋根の端を丸めて下げる）
@@ -63,11 +64,12 @@ PANTO_XS = (-0.19 * L, -0.81 * L)   # 今の電気機関車と同じ割合（前
 
 def materials():
     m = {}
-    # からし色（側面の日向の目安 sRGB (196,158,70)。描いて測って合わせた値）。塗りのむら・汚れの勾配は電車と同じ
-    m["body"] = mat("el2_body", (0.61, 0.355, 0.028), rough=0.45, spec=0.55, noise=(2.5, 0.04), grime=0.12, height=3.6, coat=0.25)
-    m["body_d"] = mat("el2_body_d", (0.40, 0.232, 0.018), rough=0.5, noise=(2.5, 0.04))    # 乗務員の戸（車体より 3 割強暗い）
-    m["louver"] = mat("el2_louver", (0.43, 0.25, 0.02), rough=0.5, noise=(2.5, 0.04))     # 通風口の面（車体より 3 割暗い）
-    m["grey"] = mat("el2_grey", (0.11, 0.113, 0.118), rough=0.55, spec=0.5, noise=(3.0, 0.04))   # 濃い灰（帯・庇）
+    # 車体は会社の色1（#817。旧のからし色は置き換わった）。帯は淡い灰・屋根は濃い灰
+    m["body"] = mat("el2_body", PLAYER_UNDER, rough=0.45, spec=0.55)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#817）
+    m["body_d"] = mat("el2_body_d", PLAYER_UNDER, rough=0.5)    # 乗務員の戸（会社の色1 の、車体より 2 段下の面。#817）
+    m["louver"] = mat("el2_louver", PLAYER_UNDER, rough=0.5)     # 通風口の面（会社の色1 の、車体より 1 段下の 1 色。#817）
+    m["slat"] = mat("el2_slat", PLAYER_UNDER, rough=0.5)         # 通風口の羽根。どの向きの面も通風口と同じ段にする（面の向きで段が違うと縦の点々に見えた。#818 と同じ）
+    m["grey"] = mat("el2_grey", (0.60, 0.61, 0.62), rough=0.55, spec=0.5, noise=(3.0, 0.04))   # 淡い灰（窓の下の帯。会社の色にしない。#817）
     m["roof"] = mat("el2_roof", (0.11, 0.113, 0.118), rough=0.6, noise=(3.0, 0.05), bump=(60, 0.05))
     m["equip"] = mat("el2_equip", (0.19, 0.195, 0.2), rough=0.55, noise=(4.0, 0.05))   # 屋根の機器（屋根より明るい灰）
     m["glass"] = mat("el2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
@@ -176,7 +178,7 @@ def build(variant):
     for z in (EAVE - 0.07, EAVE + 0.02):
         pts += plan(x_face(EAVE, 1, VISOR), x_face(EAVE, -1, VISOR), HW - 0.12, CORNER - 0.1, z)
     hull("visor", pts, m["roof"], P)
-    # 窓の下の濃い灰の帯（前後にも回す。面から 0.015m 出す）
+    # 窓の下の淡い灰の帯（前後にも回す。面から 0.015m 出す）
     pts = []
     for z in BAND:
         pts += plan(x_face(BODY_Z, 1, 0.015), x_face(BODY_Z, -1, 0.015), HW + 0.015, CORNER + 0.015, z)
@@ -207,7 +209,7 @@ def build(variant):
             for j in range(2):
                 z = WIN_Z[0] + 0.14 + j * 0.3
                 ya, yb = side_y(s, e, 0.01, 0.03)
-                box(f"lvs{s}{k}{j}", x0 + 0.05, x1 - 0.05, ya, yb, z, z + 0.1, m["body"], parent=P)
+                box(f"lvs{s}{k}{j}", x0 + 0.05, x1 - 0.05, ya, yb, z, z + 0.1, m["slat"], parent=P)
         # 3 軸台車 2 つ: 灰の側枠・軸箱 3 つ・車輪 3 軸（鋼の輪 + 暗いハブ）・真ん中のばね箱
         for bx in BOGIE_X:
             yb0, yb1 = side_y(s, FRAME_Y[0], 0.0, FRAME_Y[1] - FRAME_Y[0])
@@ -233,4 +235,7 @@ def build(variant):
         box(f"beam{tag}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.1, m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{tag}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)   # 連結のすき間（#817）。車体を前後で GAP_TRIM_M ずつ短くする
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["louver"]: -1}, end_cap=(EAVE - 0.15, m["roof"]))
+    player_paint(P, {m["slat"]: -1}, steps={c: 4 for c in FACE_STEPS})   # 羽根は向きによらず通風口の側面と同じ段（4 − 1）
     return P

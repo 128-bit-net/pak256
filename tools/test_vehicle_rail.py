@@ -414,16 +414,20 @@ class TestRailVehicles(RailChecks):
                  "pak256_railcar", "pak256_railcar_trailer", "pak256_passenger_coach", "pak256_wide_railcar", "pak256_narrow_railcar",  # 旅客車の世代 1（#815）
                  "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_passenger_coach_2",  # 旅客車の世代 2（標準軌。#816）
                  "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco",  # ディーゼル機関車 5 形（#818）
-                 "pak256_wide_railcar_2", "pak256_wide_passenger_coach"}  # 旅客車の世代 2（広軌。#816）
+                 "pak256_wide_railcar_2", "pak256_wide_passenger_coach",  # 旅客車の世代 2（広軌。#816）
+                 "pak256_electric_loco", "pak256_electric_loco_2",  # 電気機関車 2 形（#817）
+                 "pak256_steam_loco"}  # 蒸気機関車（#817）
         self.assertEqual({s["name"] for s, _ in specs}, names)
-        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 19 形だけ（足すときは、ここと docs/player-color.md を直す）
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 22 形だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
                 px = [p for p in cell.getdata() if p[3]]
                 got = [steps[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1]
-                self.assertGreater(len(got), 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）
+                floor = spec.get("player_min_px", 30)
+                floor = floor.get(d, 30) if isinstance(floor, dict) else floor
+                self.assertGreater(len(got), floor, f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）。蒸気機関車は前と後ろの面に会社の色を塗らない（側面だけ。#817）ので、se・nw は 0 でよい（辞書の player_min_px に向きごとの下限を書く。-1 は「0 でもよい」）
                 self.assertTrue(set(got) <= set(range(1, 7)), f"{spec['name']} {d}: 段が 1〜6 の外: {sorted(set(got))}")
 
     def test_screen_size_is_twice_the_reference(self):
