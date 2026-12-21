@@ -821,37 +821,18 @@ class AirModelTest(unittest.TestCase):
             if "real_height_m" in s:  # Ju 52 級の表に高さは無い
                 self.assertEqual(assigned(tree, "HEIGHT_M"), s["real_height_m"], s["stem"])
 
-    def test_tail_colour_is_not_shared(self):
-        """尾翼の色（モデルの TAIL。線形の値）は機ごとに違う（小型と大型の青だけは #560 から同じ色）。"""
-        tails = {s: assigned(read_tree(f"{s}.py", os.path.join(AIR_DIR, s, "blender")), "TAIL") for s in AIR}
-        for i, x in enumerate(AIR):
-            for y in AIR[i + 1:]:
-                if {x, y} != {"airliner", "airliner_large"}:
-                    self.assertGreater(sum(abs(p - q) for p, q in zip(tails[x], tails[y])), 0.15, f"{x} と {y}")
-
     def test_committed_tail_is_visible_from_ahead_and_behind(self):
-        """se・nw の垂直尾翼は、尾翼の色の細い線（Constellation 級は 3 枚）が見える（承認した絵。#766）。
-        色相が尾翼の色に近く、彩度のある画素を数える。下限は消えた絵、上限は太い塊になった絵を落とす。"""
-        limits = {"airliner": ((60, 96, 140), 10, 80), "airliner_dc3": ((150, 30, 80), 12, 100),
-                  "airliner_constellation": ((206, 170, 56), 60, 300), "airliner_prop": ((44, 122, 78), 20, 220),
-                  "airliner_jet": ((178, 54, 46), 40, 350), "airliner_comet": ((108, 72, 150), 20, 150),
-                  "airliner_727": ((34, 140, 150), 30, 200), "airliner_md90": ((184, 56, 120), 20, 180),
-                  "airliner_dc10": ((126, 90, 56), 40, 350), "airliner_a300": ((214, 128, 40), 50, 420),
-                  "airliner_large": ((60, 96, 140), 50, 500), "airliner_a350": ((112, 168, 52), 50, 420)}
-        self.assertEqual(sorted(limits), list(AIR))
-        for stem, (colour, low, high) in limits.items():
-            want = colorsys.rgb_to_hsv(*(c / 255 for c in colour))[0]
+        """se・nw の垂直尾翼は、会社の色1 の細い線（Constellation 級は 3 枚）が見える（#822。尾翼は会社の色1）。
+        下限は消えた絵、上限は太い塊になった絵を落とす（2026-12-22 の値は se・nw で 24〜376 画素）。"""
+        for stem in AIR:
             im = Image.open(os.path.join(AIR_DIR, stem, f"{stem}.png"))
             cell = air_cell(stem)
             for d in ("se", "nw"):
                 i = render.V.DIRECTIONS.index(d)
-                count = 0
-                for n, (r, g, b, a) in im.crop((i * cell, 0, i * cell + cell, cell)).getcolors(cell * cell):
-                    h, sat, _ = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-                    if a and sat > 0.4 and min(abs(h - want), 1 - abs(h - want)) < 0.05:
-                        count += n
+                count = sum(n for n, (r, g, b, a) in im.crop((i * cell, 0, i * cell + cell, cell)).getcolors(cell * cell)
+                            if a and (r << 16 | g << 8 | b) in PLAYER1)
                 with self.subTest(f"{stem} {d}"):
-                    self.assertTrue(low <= count <= high, f"尾翼の色の画素 {count}")
+                    self.assertTrue(12 <= count <= 800, f"会社の色1 の画素 {count}")
 
     def test_committed_sheet_is_rgba_without_special_colors(self):
         for stem in AIR:
@@ -861,7 +842,7 @@ class AirModelTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (cell * 8, cell)))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
+                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1]   # 尾翼と帯は会社の色1（#822）
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
                 for i, d in enumerate(render.V.DIRECTIONS):
                     self.assertIsNotNone(im.crop((i * cell, 0, i * cell + cell, cell)).getbbox(), d)

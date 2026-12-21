@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import vehicles as V  # noqa: E402
-from specialcolors import SPECIAL  # noqa: E402
+from specialcolors import PLAYER1, SPECIAL  # noqa: E402
 
 
 def load(name, *path):
@@ -47,7 +47,7 @@ def pixels_are_binary_and_not_special(case, img):
     for _, (r, g, b, a) in img.getcolors(1 << 16) or img.getcolors(img.width * img.height):
         case.assertIn(a, (0, 255))
         if a:
-            case.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+            case.assertNotIn(r << 16 | g << 8 | b, SPECIAL - PLAYER1)   # 尾翼と帯は会社の色1（#822）
 
 
 def doc_rows():
@@ -451,7 +451,7 @@ class AddedAirlinerTest(unittest.TestCase):
         for name, spec, text, table, img in self.each():
             for _, (r, g, b, a) in img.getcolors(1 << 16) or img.getcolors(img.width * img.height):
                 self.assertIn(a, (0, 255))
-                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL, name)
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL - PLAYER1, name)   # 尾翼と帯は会社の色1（#822）
 
 
 class AircraftScriptTest(unittest.TestCase):
