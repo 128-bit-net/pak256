@@ -75,6 +75,7 @@ def materials():
     m["grey"] = mat("wloco2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・機関室の上面・帯）
     m["deck"] = mat("wloco2_deck", (0.10, 0.10, 0.105), rough=0.6, noise=(4.0, 0.06), bump=(60, 0.08))   # 歩み板の上面
     m["glass"] = mat("wloco2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
+    m["eave"] = mat("wloco2_eave", (0.10, 0.045, 0.03), rough=0.7)   # 屋根の縁の暗い帯（決まった暗い色。会社の色に塗り替えても変わらない。#799）
     m["dark"] = mat("wloco2_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["beam"] = mat("wloco2_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))
     m["steel"] = mat("wloco2_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
@@ -95,14 +96,14 @@ def _front_face(P, m, x_face, sgn, tag, half, windows):
 
     if windows:   # 運転室の前面窓 2 枚
         for sy in (-1, 1):
-            xa, xb = xr(-0.02, 0.025)
+            xa, xb = xr(-0.02, 0.02)   # 前の面はガラス（0.03）より 1cm 内（#799）
             box(f"ws{tag}{sy}", xa, xb, sy * 0.52 * KY - 0.45 * KY, sy * 0.52 * KY + 0.45 * KY, zf(2.2), zf(3.15), m["dark"], bevel=0.03, parent=P)
             xa, xb = xr(-0.01, 0.03)
             box(f"wsg{tag}{sy}", xa, xb, sy * 0.52 * KY - 0.4 * KY, sy * 0.52 * KY + 0.4 * KY, zf(2.27), zf(3.08), m["glass"], parent=P)
     # 前照灯 2 つ（暗い囲い + 淡い面）と数字板
     lx = min(0.72 * KY, half - 0.3 * KY)
     for sy in (-1, 1):
-        xa, xb = xr(-0.02, 0.025)
+        xa, xb = xr(-0.02, 0.02)   # 前の面は灯り（0.03）より 1cm 内（同じ平面で近づけない。#799）
         box(f"hlh{tag}{sy}", xa, xb, sy * lx - 0.24 * KY, sy * lx + 0.24 * KY, zf(1.68), zf(2.08), m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(0.0, 0.03)
         box(f"hl{tag}{sy}", xa, xb, sy * lx - 0.15 * KY, sy * lx + 0.15 * KY, zf(1.76), zf(2.0), m["lamp"], bevel=0.03, parent=P)
@@ -128,7 +129,10 @@ def build(variant):
     box("tank", TANK[1], TANK[0], -0.8 * KY, 0.8 * KY, zf(0.35), zf(0.85), m["tank"], bevel=0.08, parent=P)
 
     # 運転室（全幅・全高）と屋根（淡い灰。上面が H で、前の角が決まりの箱の角に来る）
-    box("cab", CAB_BACK, -XE, -HW + 0.05, HW - 0.05, DECK - 0.02, H - 0.1, m["body"], bevel=0.08, seg=3, parent=P)
+    box("cab", CAB_BACK, -XE - 0.02, -HW + 0.07, HW - 0.07, DECK - 0.02, H - 0.1, m["body"], bevel=0.08, seg=3, parent=P)   # 屋根の面より 2cm 内（前と両脇。同じ平面で重ねない。#799）
+    # 屋根の縁の暗い帯（高さ 0.16m ≒ 1px。屋根の下の縁の 1 画素）。以前は運転室と屋根の同じ面が重なって偶然出ていた暗い線を、帯として明示する（#799）。
+    # 外の面は屋根の面より 1cm 外（窓などの飾りと同じ 0.03m 以内。どの面とも同じ平面にならない）。色は決まった暗い色（会社の色に塗り替えても変わらない）
+    box("eave", CAB_BACK + 0.02, -XE + 0.01, -HW + 0.04, HW - 0.04, H - 0.32, H - 0.16, m["eave"], parent=P)
     box("cabroof", CAB_BACK - 0.005, -XE, -HW + 0.05, HW - 0.05, H - 0.32, H, m["grey"], bevel=0.04, parent=P)
     # 機関室（幅を絞る。高さは H のまま、後ろの端まで）と上面の淡い灰の板
     box("hood", -L + XE, CAB_BACK + 0.05, -HHW, HHW, DECK - 0.02, H - 0.1, m["body"], bevel=0.06, seg=3, parent=P)
@@ -182,7 +186,7 @@ def build(variant):
         for sx in (-0.5, -L + 0.5):
             ya0, ya1 = side_y(s, HW, -0.3 * KY, -0.04 * KY)
             box(f"stepf{s}{sx}", sx - 0.25 * KLOW, sx + 0.25 * KLOW, ya0, ya1, zf(0.72), zf(0.86), m["frame"], parent=P)
-            box(f"stept{s}{sx}", sx - 0.25 * KLOW, sx + 0.25 * KLOW, ya0, ya1 + 0.02, zf(0.72), zf(0.77), m["rail"], parent=P)
+            box(f"stept{s}{sx}", sx - 0.25 * KLOW + 0.01, sx + 0.25 * KLOW - 0.01, ya0 + 0.01, ya1 + 0.02, zf(0.72), zf(0.77), m["rail"], parent=P)
 
     # 運転室の後ろの面（機関室の両脇に出る所）: 歩み板へ出る戸（暗い面）
     for s in (-1, 1):

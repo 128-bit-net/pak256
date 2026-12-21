@@ -26,6 +26,11 @@ RAIL_HEIGHT_SCALE = 1.20
 # （way-addon.md の「線路の新描画位置」）。ゲームで走らせて決める（docs/vehicles.md の「線路の車両」）
 RAIL_WHEEL_DROP_PX = 0
 
+# 連結する車両の、車体を前後で短く描く量（1 端あたりの m。#808・#814、2026-12-21 のユーザーの決定）。`length` は変えず、
+# 2 両の向かい合う端で合わせて 2 × 0.146m = 画面で水平な向き（sw・ne。1px = 1/6.86m）の 2px のすき間になる。
+# 描くのは tools/blender/gap.py の trim_ends、決まりの文はサイトの「車両の大きさ」、検査は辞書の gap_trim_m（tools/test_vehicle_rail.py）
+GAP_TRIM_M = 0.146
+
 # 本体が左側通行のときに足すずれ（64px のタイルでの値。本家 125.0.1 の vehicle_base.cc の
 # driveleft_base_offsets と、OTRP の settings.cc の既定値。どちらも同じ）。本体はこれを タイルの幅 / 64 倍する
 DRIVELEFT_64 = {
@@ -90,7 +95,8 @@ def lane_point(direction):
 def footprint(direction, length, width_m, front_units, centered=False):
     """車体の地面の四隅（タイルの単位）。前の右・前の左・後の左・後の右の順。
 
-    length は dat の length（単位）。車体の長さは length × 1.65m に描く（実物の長さではない。連結のすき間を出さないため）。
+    length は dat の length（単位）。車体の長さは length × 1.65m に描く（実物の長さではない。本体の並べる間隔と同じ）。
+    連結する車両は、その車体を前後で GAP_TRIM_M ずつ短く描く（検査は length から 2 × GAP_TRIM_M を引いた車体で見る）。
     front_units は、基準点から車体の前の端までの距離（単位。前が正）。
     centered は線路の車両（#46）。本体は左側通行のずれを道路の車両（road_vehicle_t）にしか足さないので、
     線路の車両は車線のずれを付けず、線路の中心（基準点）に描く。

@@ -213,6 +213,79 @@ def player_mat(m, step, sub=False):
     return m
 
 
+# 面の向きごとの会社の色の段（docs/player-color.md の「車両の種類ごとの面」。前 5・側 4・後ろ 3・上 6。下は見えないので 2）
+FACE_STEPS = {"front": 5, "side": 4, "rear": 3, "top": 6, "bottom": 2}
+PLAYER_UNDER = (0.20, 0.20, 0.20)   # 会社の色の面の下に描く灰（縮めた縁に混ざる色。どの会社の色にも合う）
+
+
+def _face_class(n):
+    """親のローカルでの法線 n（x = 前・y = 右・z = 上）を、前・後ろ・側・上・下に分ける。"""
+    ax = max(range(3), key=lambda i: abs(n[i]))
+    if ax == 0:
+        return "front" if n[0] > 0 else "rear"
+    if ax == 1:
+        return "side"
+    return "top" if n[2] > 0 else "bottom"
+
+
+def _bisect_z(o, T, z):
+    """物 o のメッシュを、親のローカル（T = 親のローカルへの行列）の高さ z の水平な面で切る（形は変えず、辺を足すだけ）。"""
+    import bmesh
+    from mathutils import Vector
+
+    Ti = T.inverted()
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5,
+                           plane_co=Ti @ Vector((0.0, 0.0, z)), plane_no=(T.to_3x3().transposed() @ Vector((0.0, 0.0, 1.0))).normalized())
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def player_paint(P, shifts, sub=False, steps=FACE_STEPS, under=PLAYER_UNDER, end_cap=None):
+    """親 P の子の物の面のうち、材質が shifts（{材質: 段のずらし}）にある面を、面の向きごとの会社の色の材質に替える。
+
+    段は steps の向きの段にずらしを足した値（0〜7 に収める）。戸のように車体より暗い面は −2 など。
+    向きは P のローカル（x = 前）で決めるので、物の回転・平たい拡大があっても同じ。下の色は under（灰）。
+    材質の名前は「元の材質の名前_pc<段>」（色2 は _pcs<段>）。
+    end_cap = (z, 材質) を渡すと、前と後ろの向きの面（妻・運転台の前面）の、親のローカルで高さ z より上を、会社の色にせずその材質にする
+    （面は z で切る。形は変えない）。連結の継ぎ目で、次の車両の屋根とのすき間から妻の上端が会社の色の点線にのぞかないようにする（#814）。"""
+    from mathutils import Vector
+
+    bpy.context.view_layer.update()
+    pinv = P.matrix_world.inverted()
+    names = {m.name: off for m, off in shifts.items()}
+    for o in P.children:
+        if o.type != "MESH":
+            continue
+        me = o.data
+        slots = list(me.materials)
+        if not any(m is not None and m.name in names for m in slots):
+            continue
+        T = pinv @ o.matrix_world
+        if end_cap:
+            _bisect_z(o, T, end_cap[0])
+        nm = T.to_3x3().inverted().transposed()
+        added = {}
+        for p in me.polygons:
+            src = slots[p.material_index]
+            if src is None or src.name not in names:
+                continue
+            cls = _face_class((nm @ Vector(p.normal)).normalized())
+            if end_cap and cls in ("front", "rear") and (T @ p.center).z > end_cap[0]:
+                if "cap" not in added:
+                    me.materials.append(end_cap[1])
+                    added["cap"] = len(me.materials) - 1
+                p.material_index = added["cap"]
+                continue
+            step = max(0, min(7, steps[cls] + names[src.name]))
+            key = f"{src.name}_pc{'s' if sub else ''}{step}"
+            if key not in added:
+                me.materials.append(player_mat(mat(key, under, rough=0.45, spec=0.5), step, sub))
+                added[key] = len(me.materials) - 1
+            p.material_index = added[key]
+
+
 def _srgb_to_linear(v):
     return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 

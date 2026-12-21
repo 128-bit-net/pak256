@@ -105,7 +105,7 @@ def bumper(P, m, name, x0, x1, hw, z0, z1, mat_key="dark"):
 
 def head_lamp(P, m, tag, x, y, z, r=0.15):
     """丸い前照灯（光らない）: 暗い囲いの中の淡い面。前の端 x から外へ出さない。"""
-    cyl(f"hlh{tag}", x - 0.07, y, z, r, 0.14, "x", m["dark"], verts=20, parent=P)
+    cyl(f"hlh{tag}", x - 0.066, y, z, r, 0.14, "x", m["dark"], verts=20, parent=P)   # 前の面を運転台の前の面（x）より 4mm 出す（同じ平面で重ねない。#799）
     cyl(f"hl{tag}", x - 0.04, y, z, r * 0.72, 0.1, "x", m["lamp"], verts=20, parent=P)
 
 
@@ -139,7 +139,7 @@ def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=
     box("grill", -0.02, 0.035, -0.4, 0.4, z_floor + 0.12, g_top - 0.07, m["mesh"], parent=P)
     # 側面の窓（両側）と、扉の側の扉の板・踏み段
     for s in (-1, 1):
-        yf0, yf1 = side_y(s, hw, -0.03, 0.0)
+        yf0, yf1 = side_y(s, hw, -0.03, 0.006)   # 窓の枠は車体の面より 6mm 出す（同じ平面で重ねない。#799）
         box(f"swf{s}", x_back + 0.22, -0.2, yf0, yf1, zw0 - 0.04, zw1 + 0.02, m["dark"], bevel=0.02, parent=P)
         yg0, yg1 = side_y(s, hw, -0.03, 0.015)
         box(f"swg{s}", x_back + 0.27, -0.25, yg0, yg1, zw0, zw1 - 0.02, m["glass"], parent=P)
@@ -147,7 +147,7 @@ def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=
     box("door", x_back + 0.16, -0.16, y0, y1, z_body + 0.02, zw0 - 0.07, body, bevel=0.03, parent=P)
     y0, y1 = side_y(door_side, hw, 0.0, 0.03)
     box("handle", x_back + 0.24, x_back + 0.42, y0, y1, zw0 - 0.2, zw0 - 0.14, m["hub"], parent=P)
-    y0, y1 = side_y(door_side, hw - 0.34, -0.05, 0.3)
+    y0, y1 = side_y(door_side, hw - 0.34, -0.05, 0.29)   # 外の面はタイヤの外面（hw - 0.04）より 1cm 内（同じ平面で重ねない。#799）
     box("step", x_back + 0.1, x_back + 0.55, y0, y1, z_floor - 0.02, z_floor + 0.04, m["dark"], parent=P)
     # 後ろの壁の小さな窓
     box("rwin", x_back - 0.02, x_back + 0.03, -0.55, 0.55, zw0 + 0.1, zw1 - 0.05, m["glass"], parent=P)
@@ -157,22 +157,22 @@ def open_bed(P, m, steel, inside, x0, x1, hw, z0, z1, ribs=4, wall=0.07):
     """上の開いた鉄の荷台（石炭）。x0 > x1（前・後ろ）。4 枚の壁・床・外の縦の補強・上の縁。
     壁の外面は hw - 0.02、補強と縁の外面が hw（同じ面を重ねない）。内側の床は暗い（今の絵の空の荷台の内側）。"""
     e = hw - 0.02
-    box("bedfloor", x1, x0, -e, e, z0, z0 + 0.16, steel, parent=P)
+    box("bedfloor", x1 + 0.01, x0 - 0.01, -e + 0.015, e - 0.015, z0, z0 + 0.16, steel, parent=P)   # 壁の外面より 1.5cm 内（同じ平面で重ねない。壁の厚みの内に隠れる。ホイールの外面 hw - 0.03 とも重ねない。#799）
     box("bedin", x1 + wall, x0 - wall, -e + wall, e - wall, z0 + 0.16, z0 + 0.3, inside, parent=P)
     for s in (-1, 1):
         y0, y1 = side_y(s, e, -wall, 0.0)
         box(f"bedside{s}", x1, x0, y0, y1, z0, z1 - 0.07, steel, parent=P)
         y0, y1 = side_y(s, e, -wall - 0.02, 0.02)
-        box(f"bedrim{s}", x1, x0, y0, y1, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
+        box(f"bedrim{s}", x1 - 0.005, x0 + 0.005, y0, y1, z1 - 0.1, z1, steel, bevel=0.025, parent=P)   # 縁は壁の端より 5mm 長い（端の面を重ねない。#799）
         span = (x0 - x1)
         for k in range(ribs):
             xr = x1 + span * (k + 0.5) / ribs
             y0, y1 = side_y(s, e, 0.0, 0.02)
             box(f"rib{s}{k}", xr - 0.06, xr + 0.06, y0, y1, z0 + 0.2, z1 - 0.12, steel, parent=P)
     box("bedfront", x0 - wall, x0, -e + wall, e - wall, z0, z1 - 0.07, steel, parent=P)
-    box("bedfrim", x0 - wall - 0.02, x0, -e + wall, e - wall, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
+    box("bedfrim", x0 - wall - 0.02, x0 + 0.01, -e + wall, e - wall, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
     box("tailgate", x1, x1 + wall, -e + wall, e - wall, z0, z1 - 0.07, steel, parent=P)
-    box("tailrim", x1, x1 + wall + 0.02, -e + wall, e - wall, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
+    box("tailrim", x1 - 0.01, x1 + wall + 0.02, -e + wall, e - wall, z1 - 0.1, z1, steel, bevel=0.025, parent=P)
     # 後ろの扉の 2 本の補強（後ろから見て扉と読ませる）
     for yy in (-0.55, 0.55):
         box(f"tgrib{yy}", x1 - 0.02, x1 + 0.0, yy - 0.06, yy + 0.06, z0 + 0.2, z1 - 0.12, steel, parent=P)
@@ -195,7 +195,8 @@ def truck_1930(P, m, body, length, hw, cab_x, frame_hw, axles, z_floor=0.6, z_ca
     外接枠の下の端（決まりの枠の地面の角）を今の絵とそろえる。sill_hw は後ろの端の横梁の半幅（省くと frame_hw）。
     rear_arch は後ろの車輪を車体（箱）に覆われた車輪（arch_wheel）にする（郵便の箱車。箱の半幅は運転台と同じ hw にする）。
     under_inset は下回りの側面を車体の幅 hw から内へ下げる量。荷台の外面と面をそろえると、荷台の張り出しの陰が
-    荷台の下端に沿う黒い筋にならない（荷台の外面の位置を渡す）。
+    荷台の下端に沿う黒い筋にならない（荷台の外面の位置を渡す）。ただし 0 にすると、荷台の枠の外面と同じ平面で重なる（CPU と GPU で縁の線が出る・消える。#799）ので、
+    荷台の枠がある物は 0.015 を渡す。
     under_top は下回りの上の端を床（z_floor）より上げる量。荷台の壁が下回りより内にある（石炭の鉄の荷台）ときは、
     下回りを荷台の下端に重ねて、境目の陰の黒い筋を隠す。"""
     cab_1930(P, m, body, cab_x, hw, z_floor, z_cab, axles[0])
@@ -241,7 +242,7 @@ def stakes(P, m, xs, hw, z0, z1):
     """荷台の両側の杭（丸太を止める）。"""
     for x in xs:
         for s in (-1, 1):
-            y0, y1 = side_y(s, hw, -0.05, 0.0)
+            y0, y1 = side_y(s, hw - 0.015, -0.05, 0.0)   # 荷台の縁（外面 hw）より 1.5cm 内（同じ平面で重ねない。#799）
             box(f"stake{s}{x:.2f}", x - 0.05, x + 0.05, y0, y1, z0, z1, m["frame"], parent=P)
 
 

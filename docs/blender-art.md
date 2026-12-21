@@ -31,11 +31,12 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 
 | 場所 | 中身 |
 |---|---|
-| `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・マスクの描き出し `render_mask` |
+| `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・面の向きごとに段を付けて替える `player_paint`・マスクの描き出し `render_mask` |
 | `tools/blender/run.py` | Blender の中の入口（`blender -b -P run.py -- <モデル> <出力（絶対パス）> [変種]`）。変種ごとに物と材質を消して、`<変種>_raw.png`（3 倍）と、会社の色の面があれば `<変種>_mask.png` を書く |
 | `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
 | `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、車両の描くスクリプトの中身（引数・8 方向の絵・シートの書き出し。線路は `vehicle()`＝#748、道路は `road_vehicle()`＝#763） |
 | `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
+| `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
@@ -45,8 +46,8 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/wide/diesel_loco/blender/`・`objects/vehicle/narrow/diesel_loco/blender/` | 広軌・狭軌のディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#760） |
 | `objects/vehicle/rail/diesel_loco_2/blender/` | ディーゼル機関車 2 形のモデル（`diesel_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco_2.py`。#698） |
 | `objects/vehicle/rail/electric_loco_2/blender/` | 電気機関車 2 形のモデル（`electric_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_electric_loco_2.py`。#734） |
-| `objects/vehicle/rail/emu_2/blender/`・`objects/vehicle/rail/emu_trailer_2/blender/` | 電車 2 形の電動車（`emu_2.py`）と付随車（`emu_trailer_2.py`）のモデル（形は共有の `emu_2/blender/parts_emu_2.py`）（512 のセル・8 方向）と描くスクリプト（`render_emu_2.py`・`render_emu_trailer_2.py`。#735） |
-| `objects/vehicle/rail/emu/blender/`・`objects/vehicle/rail/emu_trailer/blender/` | 電車の電動車（`emu.py`）と付随車（`emu_trailer.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu.py`・`render_emu_trailer.py`。#714）。形は共有の `emu/blender/parts_emu.py` の `build_car` で、2 つのモデルは大きさの値と `motor` の指定だけを持つ |
+| `objects/vehicle/rail/emu_2/blender/`・`objects/vehicle/rail/emu_trailer_2/blender/` | 電車 2 形の電動車（`emu_2.py`）と付随車（`emu_trailer_2.py`）のモデル（形は共有の `emu_2/blender/parts_emu_2.py`）（512 のセル・8 方向）と描くスクリプト（`render_emu_2.py`・`render_emu_trailer_2.py`。#735）。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い（#814） |
+| `objects/vehicle/rail/emu/blender/`・`objects/vehicle/rail/emu_trailer/blender/` | 電車の電動車（`emu.py`）と付随車（`emu_trailer.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu.py`・`render_emu_trailer.py`。#714）。形は共有の `emu/blender/parts_emu.py` の `build_car` で、2 つのモデルは大きさの値と `motor` の指定だけを持つ。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い（#814） |
 | `objects/vehicle/wide/diesel_loco_2/blender/`・`objects/vehicle/wide/railcar_2/blender/`・`objects/vehicle/wide/passenger_coach/blender/` | 広軌のディーゼル機関車 2 形・気動車 2 形・客車のモデル（`diesel_loco_2.py`・`railcar_2.py`・`passenger_coach.py`。標準軌の 2 形を広軌の寸法に拡げた物。標準軌のモデルは読まない。512 のセル・8 方向）と描くスクリプト（`render_*.py`。#726） |
 | `objects/vehicle/rail/railcar/blender/`・`objects/vehicle/rail/railcar_trailer/blender/`・`objects/vehicle/rail/passenger_coach/blender/`・`objects/vehicle/wide/railcar/blender/`・`objects/vehicle/narrow/railcar/blender/` | 旅客車の世代 1 の 5 両（気動車・付随車・客車・広軌の気動車・狭軌の気動車）のモデル（`railcar.py`・`railcar_trailer.py`・`passenger_coach.py`。512 のセル・8 方向）と描くスクリプト（`render_*.py`。#761）。形は共有の `rail/railcar/blender/parts_gen1.py` の `Car`（大きさ・腰の帯の高さ・端の出 `end_out`・2 軸）と `build_car`（気動車・付随車・客車）、色は `palette_gen1.py`。モデルは大きさの値・色・`Car` の指定だけを持つ（世代 2 の広軌のモデルと違い、広軌・狭軌も標準軌のフォルダのこの共有部品を読む）。`end_out` は画素の半ばに乗ると端に 1px の出っ張りが出るので、変えたら `redraw_check.py --blender` で端を確かめる |
 | `objects/vehicle/rail/passenger_coach_2/blender/` | 客車 2 形のモデル（`passenger_coach_2.py`。512 のセル・8 方向）と描くスクリプト（`render_passenger_coach_2.py`。#699） |
@@ -137,8 +138,8 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 会社の色にする面は、材質に `common.player_mat(材質, 段)`（段 0〜7。暗い方から）で印を付ける。補助色（色2）の面は `player_mat(材質, 段, sub=True)`（マスクの値は 9〜16。置き換えは `playercolor.PALETTE`＝色1 の 8 段 + 色2 の 8 段。#809）。`run.py` は印のある物があれば、全部の面を発光の単色に替えて（会社の色の面は 段 + 1、ほかは 0）、1 サンプル・縁のぼかし無しで `<変種>_mask.png` を描く。1 画素が 1 つの面だけを映すので、`post.py` が縮めるときに `tools/playercolor.py` の `Mask.apply`（3×3 の多数決）に渡し、マスクの所を色1 か色2 の 8 段にする。決まりは [player-color.md](player-color.md) のとおり（半透明にしない・縁に混ざる下の色は灰色などにする）。
 
-- 面の向きで明るさが変わる面（日向と日陰）は、段が違う。材質を面ごとに分けて、段を渡す。
-- 戸建て・オフィスには、会社の色にする面は無い（前の PIL の絵にも無かった。街の建物は持ち主が無く、最初の会社の色で出る）。マスクの仕組みは、バス（#682）の帯で使う。仕組みの検査は `tools/test_blender_art.py`（縮めたマスクの段の色）。Blender でのマスクの描き出しは、灰色の立方体に段 5 の帯を巻いて確かめた（2026-12-19。マスクの値は 0 と 6 だけ、縮めた絵の帯が段 5 の色1 になった）。実際の絵に入れるのはバス（#682）から。色2（値 9〜16。#809）は、使い捨ての見本の描きで、値 11〜14 の面が混ざらず描けたのを確かめた（2026-12-21）。値 9・16 の実描画は、最初に色2 を使う PR で確かめる（計算上は 1〜16 が区別できる）。
+- 面の向きで明るさが変わる面（日向と日陰）は、段が違う。材質を面ごとに分けて、段を渡す。1 つの物（車体の箱・凸包）の面を向きで分けるときは、`common.player_paint(親, {材質: 段のずらし})` を形を作った後に呼ぶ。親のローカル（x = 前）での法線で、前 5・側 4・後ろ 3・上 6・下 2（`FACE_STEPS`）に段のずらし（戸は −2 など）を足した段の材質に替え、下に描く色は `PLAYER_UNDER`（灰 0.20）にする（電車 4 形。#814）。連結する車両は `end_cap=(高さ, 材質)` で、妻・前面の肩の下の帯を会社の色にせずその材質（屋根の灰か暗い色）にする（面をその高さで切る。形は変えない）。渡さないと、ゲームで連結の継ぎ目の屋根のすき間から、後ろの車両の妻の上端（段 5）が会社の色の 1px の点線にのぞいた（#814）。
+- 戸建て・オフィスには、会社の色にする面は無い（前の PIL の絵にも無かった。街の建物は持ち主が無く、最初の会社の色で出る）。マスクの仕組みは、バス（#682）の帯で使う。仕組みの検査は `tools/test_blender_art.py`（縮めたマスクの段の色）。Blender でのマスクの描き出しは、灰色の立方体に段 5 の帯を巻いて確かめた（2026-12-19。マスクの値は 0 と 6 だけ、縮めた絵の帯が段 5 の色1 になった）。実際の絵に入れるのはバス（#682）から。車体の主な塗りに入れたのは電車 4 形（`pak256_emu`・`pak256_emu_trailer`・`pak256_emu_2`・`pak256_emu_trailer_2`。#814）から。色2（値 9〜16。#809）は、使い捨ての見本の描きで、値 11〜14 の面が混ざらず描けたのを確かめた（2026-12-21）。値 9・16 の実描画は、最初に色2 を使う PR で確かめる（計算上は 1〜16 が区別できる）。
 
 ## 描き直しの確かめ
 
@@ -164,7 +165,7 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 - **GPU が使えないときは、黙って CPU に落とさない。** GPU が見えているのに OptiX が使えない・GPU のメモリ不足・ドライバのエラーなら、理由を出して終了コード 1 で止まる（Blender が終了コード 0 でもログのエラーで見る）。CPU で描くなら `PAK256_BLENDER_DEVICE=cpu`。
 - **GPU の描きは、マシン全体で一度に 1 本だけ**（AMI の枠置き場の `pak256-gpu` の鍵。2026-12-04 に Blender が動いている間に NVIDIA のドライバのエラーで PC が落ちたため）。CPU の枠は 2 個・`--threads 3` に減らす（GPU の描きが使う CPU は約 3 コア）。CPU の描きは今までの枠（4〜8 個）のまま。AMI の Eevee の描きは鍵を見ない（GPU の描きと重なると、GPU の描きは 3〜5 倍遅くなった。#787）。
 - **速さ**（#787。RTX 4070 Ti・i9-12900F）: GPU だけにしても、ノイズ除去（OIDN）が CPU のままだと CPU と同じ速さ。ノイズ除去も GPU にすると、電気機関車の 8 方向が 67.9 秒 → 11.8 秒。最初の 44 本を GPU で流し直して約 24 分（ほかの CPU の描きと同時）。GPU メモリは 256・512 セルの物で +2.3 GB、1024 セルの大型機で +3.05 GB（ピーク約 3.9 GB）。
-- **絵は変わる。** GPU の絵は CPU の絵と同じ画素にならない（GPU は同じ物を 2 回描いても少し違う）。**コミット済みの絵は描き直さない**（CPU の絵のまま）。CPU 固定で描き直した絵は、コミット済みの絵とバイトまで同じになる（#787・#794 で確かめた）。
+- **絵は変わる。** GPU の絵は CPU の絵と同じ画素にならない（GPU は同じ物を 2 回描いても少し違う）。**コミット済みの絵は描き直さない**（CPU の絵のまま。ただし #799 で直した 13 枚は GPU の絵で、`--exact` では差として出る。下の「コミットした 13 枚は GPU の絵」）。CPU 固定で描き直した絵は、コミット済みの絵とバイトまで同じになる（#787・#794 で確かめた）。
 - **クラウド**（[`tools/ci/bpy_blender.py`](../tools/ci/bpy_blender.py)、PyPI の bpy）は GPU が無いので、auto で CPU になる。
 
 ## 検査の許す幅
@@ -173,7 +174,7 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 
 幅は PNG 1 枚ごとに決める。見えない画素は、RGBA は α=0、RGB は #E7FFFF。差は**両方で見える画素**だけで数え、片方だけ見える画素は「入れ替わり」として別に数える。割合と平均の分母は、どちらかで見える画素の数。次のどれかを超えたら差。
 
-実測（65 枚）は、きれいに 2 つに分かれた。**面の重なる 8 枚**（下の例外の表）だけ差が大きく、残りの 57 枚は小さい。そこで、**既定の幅は 57 枚に合わせて狭くし、8 枚だけ物ごとの幅（例外の表）で通す**（全体を 8 枚に合わせて広げると、色の薄い変化を見逃すため）。
+実測（65 枚）は、きれいに 2 つに分かれた。**面の重なる 8 枚**だけ差が大きく、残りの 57 枚は小さかった。そこで、**既定の幅は 57 枚に合わせて狭くし**（全体を 8 枚に合わせて広げると、色の薄い変化を見逃すため）、面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) でモデルを直した（下の「面の重なり」）。今は全部が既定の幅で通る。
 
 | 見るもの | 既定の上限 | 57 枚の実測の最悪 |
 |---|---|---|
@@ -184,13 +185,14 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 | 透明と不透明の入れ替わり（見える画素に対する割合） | 0.05% | 0.0103%（electric_loco_2 の 2 画素。57 枚で 8 枚・計 9 画素。輪郭の画素が α の閾値をまたぐ） |
 | 16 四方の区画の中の、透明と不透明の入れ替わり | 4 | 1 |
 
-- **例外の表**（[`redraw_check.py`](../tools/redraw_check.py) の `NEAR_EXCEPTIONS`）: 面の重なる物の PNG のパスと、その物だけの幅（最大の差・8 超の割合・平均・区画の大差。測った値の 1.5 倍ほど。既定より狭くなる項目は既定の値。値は `NEAR_EXCEPTIONS` にある）。narrow・rail・wide の mixed_wagon、rail の log_wagon・coal_wagon、road の coal_truck、rail・wide の diesel_loco_2 の 8 枚。**面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) で直して、表から消す**（消したら既定の幅で通ることを確かめる）。表のパスが実物にあることと、表に無い物には既定の幅が使われることは、`tools/test_redraw_check.py` が見る。
+- **例外の表**（[`redraw_check.py`](../tools/redraw_check.py) の `NEAR_EXCEPTIONS`）: 今は**空**。既定の幅を広げずに通したい物を、PNG のパスとその物だけの幅（最大の差・8 超の割合・平均・区画の大差。どの項目も既定以上）で、物ごとの理由つきで載せる所。表が空であること、表のパスが実物にあること、表に無い物には既定の幅が使われることは、`tools/test_redraw_check.py` が見る。
 - **決め方**: 全 55 本・65 枚を GPU で描いてコミット済みの絵と比べた（2026-12-21、#794。PNG ごとの表は [records](records/2026-12-21_blender-gpu-diff.md)）。以前の測定で電気機関車 2 形の最大の差が 48 → 129 と揺れたことがあるので（今回の再測定は再現して差 2 以下）、最大の差の既定は 160 に置いた。
-- **見た目の違い**: 等倍で見える差は無い。拡大すると、面が重なる縁に 1 画素の線が出る・消える形の違いが、例外の 8 枚にある。石炭トラックは後輪の上に黒い線が出る。ディーゼル機関車 2 形は運転室の屋根の下の暗い線が消える。narrow の mixed_wagon は縁の暗い線が消える。モデルの面の重なりが元と見ている（推測）。
+- **コミットした 13 枚は GPU の絵**（#799。ユーザーの承認の図と同じ絵）。ほかの絵は CPU のままなので、`--exact`（CPU で描いて完全一致）は、この 13 枚の GPU の絵で差として出る（最大 2〜3。mail_truck は 67）。完全一致を確かめるときは、この 13 枚を除くか、既定の幅で見る。
+- **面の重なり**（#799）: 別の物の面が同じ平面で重なると、どちらが手前に出るかが CPU と GPU の交差の丸めで入れ替わり、縁の 1 画素の線が出る・消えた（石炭トラックの後輪の上の黒い線、貨車の下の縁の黒い点など）。モデルを直して、部品の面を 6mm〜3cm（画素の約 1/5 以下）ずらし、同じ平面で重ねない（検査の既定の幅 5mm より大きく離す）。見つけ方は下の「同じ平面の検査」。直した後の CPU と GPU の差は、最大 2〜3（石炭トラックなど 13 枚のうち 12 枚。mail_truck だけ 67 で、後ろ扉の合わせ目の画素の拾い方。面の重なり rdseam × stripeb を直しても 67 のままだった）。測りと前後の図は [records](records/2026-12-21_coplanar-faces.md)。
 - **限界**: 次の変化は通る（既定の幅の場合）。
   - 色の薄い変化: 差が 9〜32 の面は、見える画素の 1.5% まで通る（見える画素が 10000 なら 150 画素、35000 なら 525 画素）。差がそれより大きい面は、平均 0.7 の分まで（差 47 なら見える画素の 1.5%、差 100 なら 0.7%）。絵全体の色の変化は、平均 0.7 段まで。
   - 小さな欠け: 部品の外れは、1 区画に透明の入れ替わりが 5 画素以上あれば落ちる。色の変化は、差が 32 を超える画素が 1 区画に 9 画素以上入れば落ちる。8 画素以下の変化は通る。
-  - 例外の 8 枚は、その物の幅まで通る（既定より広い）。
-- **区画の検査**は、大きな絵の中の小さな部品の色の変化が、全体の統計に薄まって通るのを防ぐ。GPU の差は 1 画素幅の線に沿うので、例外でない物は区画で最大 4 画素、部品 1 つ（16 四方）の色が大きく変われば 144〜256 になる。
+- **区画の検査**は、大きな絵の中の小さな部品の色の変化が、全体の統計に薄まって通るのを防ぐ。GPU の差は 1 画素幅の線に沿うので、区画で最大 4 画素、部品 1 つ（16 四方）の色が大きく変われば 144〜256 になる。1 画素幅の線が 1 つの区画に 9 画素以上ぶん消えた絵（区画は 16 四方なので、16 画素以上の線は少なくとも 1 区画に 9 画素入る形が多い）は、この検査で落ちる（`test_redraw_check.py` が見る）。
+- **同じ平面の検査**（`tools/blender/coplanar.py`。Blender が要る手元の確かめ）: `blender -b -P tools/blender/coplanar.py -- <モデルの .py> --all` で、組み上がったモデルの別々の部品の面が同じ平面（法線が同じ向きで、平面の距離が 5mm 以内）で重なる所を探す。カメラから見える物（光線が重なりの位置に最初に当たる）だけを挙げ、重なりがあれば終了コード 1。新しい部品を足したら流して、0 組になるのを確かめる。直し方は、片方の面を既定の幅（5mm）より大きく、できれば 1cm 以上ずらす（内側に入れるか、外へ出す。外へ出すのは 0.03m 以内）。`--eps 0.012` で流すと 5〜12mm の近い組も挙がるが、直した 13 枚は CPU と GPU の差が最大 2〜3 だったので（mail_truck を除く）、そこまでは直していない。純粋な部分は `tools/test_coplanar.py` が見る。
 - 大きさ・モードが違う PNG と、PNG 以外（dat・表）の違いは、幅に関係なく差。幅の内の PNG は、違う画素の数・最大の差・8 超の割合・平均の差・入れ替わりを出して、差に数えない。
 - 定数は [`redraw_check.py`](../tools/redraw_check.py) の `NEAR_*`。GPU の機種・Blender の版・描き方を変えたら、全件を GPU で描き直して比べ、幅を見直す。
