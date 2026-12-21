@@ -1,7 +1,7 @@
 // 軌道の種類ごとの坂の確かめ（#811）。MIT License。tools/vehicle_check/slope_run.py が Game.sq_file で流す。
 // 先頭に足す変数: OX, OY（線の西の端）, HILL（0 平ら・1 坂 1 段・2 坂 2 段）, WT（waytype の定数）, WAY・STATION・DEPOT（名前）,
 // NAMES（編成の車両の名前の並び。先頭が動力車）, CATENARY（1 なら架線を張る）。
-// 東西の直線の線を 80 升敷く。中ほど（OX+34〜OX+45）の丘（HILL の高さ、線の幅の南北 7 升。slope_run.py が先に作る）を越える（降りる側・上る側の斜面は 1 升で、
+// 東西の直線の線を 80 升敷く。OX+18 から 9 升おきに 5 つ（slope_run.py の HUMPS）の丘（HILL の高さ、線の幅の南北 7 升。slope_run.py が先に作る）を越える（降りる側・上る側の斜面は 1 升で、
 // HILL 2 のときは 2 段の坂）。両端の近くに 3 タイルの駅、西寄り（OX+11）の南の脇に車庫を置き、編成が 2 つの駅の間を往復する。
 local pl = player_x(0);
 local s = "";

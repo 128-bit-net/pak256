@@ -73,7 +73,7 @@ class TestWideVehicles(RailChecks):
             self.assertGreaterEqual(height, oheight, spec["name"])
             self.assertGreaterEqual(width, owidth * 0.99, spec["name"])
             self.assertLessEqual(width * V.RAIL_WIDTH_SCALE, 2 * self.mod.MAX_HALF_WIDTH_M + 1e-9, f"{spec['name']}: 描く幅がホームに触れる")
-            self.assertLessEqual(spec["speed"], 160, spec["name"])  # 広軌の道の上限（infra/wide/pak256_wide_rail）
+            self.assertLessEqual(spec["speed"], 120, spec["name"])  # 広軌の道の上限（infra/wide/pak256_wide_rail。#811 で 160 から下げた）
 
     def test_coupling_and_engines(self):
         by_name = {s["name"]: s for s in self.mod.VEHICLES}

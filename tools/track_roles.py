@@ -21,6 +21,7 @@ P = "pak256_"
 # 軌道の種類 → (線路・高架・橋・トンネル・車庫の（cost, maintenance, topspeed）)。dat の値（1/100 クレジット）。今の値は infra/ から読む
 WAYS = {"narrow": "narrow_rail", "std": "rail", "wide": "wide_rail", "mono": "monorail_track"}
 
+# 案（2026-12-21 に承認され、infra/ と objects/ に入った）。値を入れた後に `--set proposal` を流すと、入った値にもう一度掛かる。入れる前の比べ用。
 PROPOSAL = {
     # 広軌: 線路・橋・高架・トンネル・車庫を 1.5 倍、最高速度を 160 → 120
     "way_scale": {"wide": 1.5},
@@ -140,4 +141,5 @@ def main():
               + "・".join("—" if p == float("inf") else f"{p:.0f}" for p in pay) + " |")
 
 
-main()
+if __name__ == "__main__":
+    main()

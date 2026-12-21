@@ -34,4 +34,5 @@ def main():
             print(f"| {gauge} | {name} | {speed[0]:.1f} | {speed[1]:.1f} | {speed[2]:.1f} | +{h[1][0]/h[0][0]*100-100:.0f}% | +{h[2][0]/h[0][0]*100-100:.0f}% | {h[1][2]}・{h[2][2]} |")
 
 
-main()
+if __name__ == "__main__":
+    main()
