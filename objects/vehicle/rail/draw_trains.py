@@ -1,5 +1,6 @@
-"""線路の車両（気動車・付随車）の絵と表を書き出す（docs/vehicles.md の「線路の車両」・#46）。MIT License。
-絵は仮（箱を組んだ物）で、見た目は後から描き直す。
+"""線路の車両の表を書き出す（docs/vehicles.md の「線路の車両」・#46）。MIT License。
+絵（PNG）はすべて Blender で描く（各車両の <名前>/blender/。docs/blender-art.md）。このスクリプトは表（.yaml）を書き、
+車体の箱は外接の検査と試し描き（--out）に使う。
 
 - 画面の大きさは pak128.Japan の手本（`yoshi_kiha35_m`）の 2 倍（docs/standards.md の 4 章「大きさ」）。長さは実物の換算のままで、
   幅と高さは実物の値に `tools/vehicles.py` の `RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE` を掛けて描く。
@@ -10,7 +11,7 @@
 - 道路の車両の描く道具（objects/vehicle/road/draw_vehicles.py）の箱を組む関数と色の決まりを読んで使う（道具を写して増やさない）。
 - 車輪の下端の高さは `V.RAIL_WHEEL_DROP_PX`（地面より何 px 下に描くか。今は 0 = 地面の高さ。docs/vehicles.md）。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/vehicle/rail/draw_trains.py
 試験の印（車体の地面の枠と基準点）を重ねた絵を別の場所に書くとき（git に入れない）:
     python -X utf8 objects/vehicle/rail/draw_trains.py --marker --out build/train_marker
@@ -36,8 +37,6 @@ _spec.loader.exec_module(dv)
 CELL = 512  # 20m の車体が収まるセル
 PAD = (CELL - V.CELL) // 2  # 256 のセルの絵を 512 のセルの真ん中に置く（256 のセルの座標 + PAD）。位置合わせは -PAD
 CHASSIS = (44, 44, 50)  # 台車のあたりの暗い帯
-GLASS = dv.GLASS
-SIDE_WINDOWS = 6  # 車体の横の窓の数
 
 WIDTH_M = 2.8
 HEIGHT_M = 3.6
@@ -181,9 +180,10 @@ EMU_ROWS = (EMU_BODY,)
 #   手で書かず couple が role から埋める（PREV_ROLES）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
-# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車。絵は Blender）・wagon（貨車。boxes_rows の箱を組む。絵は Blender）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
-#   electric（電気機関車・電車の電動車。boxes_rows の箱を組む。前後対称）。loco・steam・electric の絵はすべて Blender で描くので、
+# - style: 車体の描き方。coach（既定。客車・気動車）・loco（機関車）・mailvan（郵便車）は車体の色の箱（draw_body）、wagon（貨車）・
+#   steam（蒸気機関車。前後が非対称）・electric（電気機関車・電車の電動車。前後対称）は boxes_rows の箱を組む。絵はすべて Blender で描くので、
 #   このスクリプトの箱は表と外接の検査、試し描きに使う。
+# - body / band / cab: 車体の色・帯の色・運転室の有無。箱の色（body）のほかは描かない（Blender の絵の色の目安と、2 形・広軌の値の検査に残す）。
 # - blender: True なら、絵（PNG）は Blender で描く（<dir>/blender/render_<stem>.py。docs/blender-art.md）。このスクリプトは表（.yaml）だけを書き、
 #   PNG は書かない（街の建物の draw_buildings.py が表だけを書くのと同じ）。表の検査と絵の検査（tools/test_vehicle_rail.py）は、コミットした PNG を見る。
 # - width_m / height_m / floor_m / bogie_width_m: 車体の幅・屋根（壁の上）の高さ・床の下面・台車の幅（実物の m）。書かなければ上の既定
@@ -192,9 +192,6 @@ EMU_ROWS = (EMU_BODY,)
 #   (前からの位置の始め, 終わり, 横の位置の始め, 終わり, 下の高さ m, 上の高さ m, 色, 種類)。位置は車体の長さ・幅の 0〜1。
 #   種類は floor（床。上の面も描く）・wall（壁・柱）・load（積み荷）。
 # - freight_types（wagon）: 積み荷ごとに絵を分けるときの貨物の名前（1 行目から。表に freightimagetype が出る）。
-# - glass_z（loco・運転席のある coach）: 前面ガラスの下端・上端の高さ m（無ければ気動車と同じ 1.9〜3.1）。
-# - window_z（coach）: 横の窓の下端・上端（無ければ 1.9〜3.0）。狭軌の車両（objects/vehicle/narrow/）が
-#   低い車体に合わせて書く（無い車両の絵は変わらない）。
 VEHICLES = [
     {
         "name": "pak256_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
@@ -203,6 +200,7 @@ VEHICLES = [
         "payload": 52, "power": 181, "speed": 60, "gear": 110, "weight": 23,
         "cost": 4468000, "runningcost": 100, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
+        "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
     },
     {
         "name": "pak256_railcar_trailer", "role": "railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
@@ -211,12 +209,13 @@ VEHICLES = [
         "payload": 70, "power": 0, "speed": 82, "gear": 100, "weight": 23,
         "cost": 2582000, "runningcost": 43, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_trailer_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
+        "blender": True,  # 絵は Blender（railcar_trailer/blender/render_railcar_trailer.py。#761）。このスクリプトは表だけ書く
     },
     # 以下は #250。値は pak128 の同じ種類の手本（docs/vehicles.md の表）の機能上の数値。手本の大きさは docs/standards.md の 4 章。
     {
         "name": "pak256_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "ディーゼル機関車", "style": "loco",
         "real_length_m": 13.2, "standards": "ディーゼル機関車",
-        "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
+        "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7,
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1000, "speed": 90, "gear": 100, "weight": 89,
         "cost": 26248000, "runningcost": 176, "intro_year": 1930, "retire_year": 1968,  # 引退年 = 後継（diesel_loco_2）の登場年 1960 + 8（#698）
@@ -277,6 +276,7 @@ VEHICLES = [
         "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
         "cost": 2969000, "runningcost": 35, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（passenger_coach_2）の登場年 1951 + 10（#699）
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
+        "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#761）。このスクリプトは表だけ書く
     },
     # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
     {
@@ -294,7 +294,7 @@ VEHICLES = [
         # 色は朱と淡い灰（今の青の箱形と分ける。見本の承認 2026-12-19）。
         "name": "pak256_diesel_loco_2", "role": "loco", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "ディーゼル機関車 2 形", "style": "loco",
         "real_length_m": 13.2, "standards": "ディーゼル機関車",
-        "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7, "glass_z": (2.0, 3.2),
+        "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7,
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1195, "speed": 120, "gear": 100, "weight": 101,
         "cost": 23802000, "runningcost": 129, "intro_year": 1960,
@@ -435,25 +435,11 @@ def rows_of(spec):
     return 2 if spec.get("freight_image") else 1
 
 
-def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
-    """客車（coach）・機関車（loco）・郵便車（mailvan）の車体（郵便車と機関車の絵は Blender で、これは試し描きの箱）。床から屋根まで車体の長さいっぱいの箱で、横の窓だけが違う。
-    coach の描き方は気動車・付随車の絵（git に入っている物）と同じに保つ。"""
-    glass_lo, glass_hi = spec.get("glass_z", (1.9, 3.1))
-    win_lo, win_hi = spec.get("window_z", (1.9, 3.0))
-    band_top = 1.5 if style == "coach" else 1.3
-    for a, b, k, is_front in dv.visible_faces(whole, cx, cy):
-        rear = a is whole[2]
-        c.quad(a, b, floor_m, band_top, dv.shade(spec["band"], k))  # 下の帯
-        c.quad(a, b, band_top, height_m, dv.shade(spec["body"], k))
-        if is_front or rear:  # 車体の端
-            if spec["cab"]:
-                c.quad(dv.lerp(a, b, 0.1), dv.lerp(a, b, 0.9), glass_lo, glass_hi, dv.shade(GLASS, k))  # 運転席の前面ガラス
-            else:
-                c.quad(dv.lerp(a, b, 0.35), dv.lerp(a, b, 0.65), 1.7, 3.0, dv.shade(GLASS, k))  # 貫通扉の窓
-        elif style == "coach":  # 横の窓（loco・mailvan は横に飾りを付けない。絵は Blender）
-            for i in range(SIDE_WINDOWS):
-                t0 = 0.08 + i * 0.84 / SIDE_WINDOWS
-                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t0 + 0.84 / SIDE_WINDOWS * 0.7), win_lo, win_hi, dv.shade(GLASS, k))
+def draw_body(c, spec, whole, cx, cy, floor_m, height_m):
+    """客車（coach）・機関車（loco）・郵便車（mailvan）の車体の試し描きの箱（絵は Blender）。床から屋根まで車体の長さいっぱいの、車体の色の箱。
+    窓・運転室・帯は描かない（世代 1 の気動車・付随車・客車が Blender になって、Pillow の絵を描く車両が無くなった。#761）。"""
+    for a, b, k, _ in dv.visible_faces(whole, cx, cy):
+        c.quad(a, b, floor_m, height_m, dv.shade(spec["body"], k))
     c.top(whole, height_m, dv.shade(spec["body"], 1.1))  # 屋根
 
 
@@ -504,13 +490,14 @@ def draw_cell(spec, direction, marker, loaded=0):
     elif "boxes_rows" in spec:
         draw_wagon_parts(c, whole, direction, spec["boxes_rows"][int(loaded)])
     else:
-        draw_body(c, spec, whole, cx, cy, style, floor_m, height_m)
+        draw_body(c, spec, whole, cx, cy, floor_m, height_m)
     if marker:
         vehicle_art.draw_marker(c.d, [c.scr(p, 0.0) for p in whole], c.scr((0.0, 0.0), 0.0))
     return c.finish()
 
 
 def yaml_lines(spec):
+    # Blender でない車両（Pillow で描く物）を足すときの分岐も残してある（今の全車両は blender: True）
     length = length_of(spec)
     stem = spec["stem"]
     lines = [
