@@ -96,7 +96,7 @@ def build(variant):
         box("dash", 55.05, 55.35, y, y + 2.0, 0.23, 0.245, line, parent=P)
 
     boiler_house(P, brick, conc, coping, flat, sash, g_lo, g_hi)
-    turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra)
+    turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra, winter)
     chimney(P, cbrick, conc, coping, dark)
     coal_house(P, clad, conc, roofm, shut, rail, dark, steel)
     switchyard(P, gravel, steel, trgreen, porcelain, dark)
@@ -145,7 +145,7 @@ def boiler_house(P, brick, conc, coping, flat, sash, g_lo, g_hi):
             steel_window(P, side, p, a, 16.3, 2.0, 1.8, 2, 1, sash, g_lo, g_hi)
 
 
-def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra):
+def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra, winter=False):
     x0, x1, y0, y1, H = TURBINE
     rise = 1.4
     box("t_plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 + 0.04, 0.2, 0.7, conc, parent=P)
@@ -156,7 +156,8 @@ def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, da
         plate("t_roofbase", "x", x0 - 0.15, x1 + 0.15, bE + (-0.3 if bE == y0 else 0.3), H - 0.03, ym, H + rise, 0.0, 0.1, roofm, P)
         roof_sheet("t_roof", "x", x0 - 0.15, x1 + 0.15, bE + (-0.3 if bE == y0 else 0.3), H - 0.03, ym, H + rise, 0.11,
                    0.75, 0.08, roofm, P)
-    box("t_ridge", x0 - 0.2, x1 + 0.2, ym - 0.35, ym + 0.35, H + rise + 0.05, H + rise + 0.25, rail, parent=P)
+    if not winter:   # 雪では、棟の笠が雪の板の間から点線のように出るので置かない（2 枚の雪の板が棟で交わる）
+        box("t_ridge", x0 - 0.2, x1 + 0.2, ym - 0.35, ym + 0.35, H + rise + 0.05, H + rise + 0.25, rail, parent=P)
     # 付け柱 5.5m ごと（+y）・5m ごと（+x）と、上の帯。窓は柱の間の横長の帯（明かり取り）と、下の窓
     bays = {"+y": (y1, x0, x1, 8), "+x": (x1, y0, y1, 4)}
     for side, (p, a0, a1, n) in bays.items():
