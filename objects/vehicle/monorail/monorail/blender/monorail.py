@@ -9,9 +9,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 屋根は丸い肩の断面を押し出した物（vehicle_parts.extrude_roof。長い屋根の明るさを端から端までそろえる）。
 - 端の面の裾は、桁の通る所（前の仮の絵の 切り欠き と同じ幅・高さ）を空ける。裾の中の溝（桁の入る所）は「抜き」（holdout）の箱で埋め、
   切り欠きから見える所を透明にする（ゲームでは、そこに桁の絵が見える）。
+- 桁の向こう側（カメラから見て奥）の裾は描かない（#806。far_side）。手前側は残す。端が正面を向く向き（se・nw）は両方残す。
 - 会社の色の面は無い。線路の中心に描く（footprint centered=True）。車輪は地面より下げない（z = 0 が地面）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡大は (1, 幅の倍率, 高さの倍率)。
 """
+import math
+
 import bpy
 
 import vehicles as V
@@ -115,6 +118,18 @@ def end_face(P, m, x_face, sgn, tag):
         box(f"hl{tag}{sy}", xa, xb, sy * HEAD_Y[0], sy * HEAD_Y[1], 2.69, 2.95, m["lamp"], parent=P)
 
 
+CAM_DIR = (-1.0, 1.0)   # 場面のカメラ（tools/blender/common.py の setup_scene）から車両への水平の向き。描いた絵で確かめた。common.box は y を反転して置くので、下の far_side の n は本物の外向きの逆（逆だと手前の裾が消える）
+
+
+def far_side(P, s):
+    """側面 s（+1 = 右、−1 = 左）が、カメラから見て奥（桁の向こう側）なら True。
+    n は親の向き P で回した Blender の y 軸（box が y を反転するので、ゲームの右 s=+1 の外向きの逆）。n とカメラの向きの内積が負なら奥。端が正面を向く向き（se・nw）は内積が 0 で、
+    左右の裾は桁の両脇に同じ奥行きで並ぶので奥は無い（両方残す）。"""
+    a = P.rotation_euler.z
+    nx, ny = -math.sin(a) * s, math.cos(a) * s
+    return (nx * CAM_DIR[0] + ny * CAM_DIR[1]) / math.hypot(*CAM_DIR) < -0.1
+
+
 def build(variant):
     heading = V.HEADING[variant]
     front = V.FRONT_UNITS * V.M_PER_UNIT
@@ -125,6 +140,8 @@ def build(variant):
 
     # 裾: 桁の両脇の 2 つの箱と、桁の上の箱（端の面に切り欠きが空く）。溝は抜きの箱で埋める
     for s in (-1, 1):
+        if far_side(P, s):   # 桁の奥になる側の裾は描かない（桁の絵の手前に出てしまう。#806）。点検蓋も同じ側にあるので一緒に省く
+            continue
         ya, yb = side_y(s, NOTCH_HW, 0.0, SIDE - NOTCH_HW)
         box(f"skirt{s}", x0, x1, ya, yb, 0.0, FLOOR_M, m["skirt"], parent=P)
         # 点検蓋（裾の側面に、裾より暗い面を 3 枚。面から 0.008m 出す。端の面と切り欠きには掛けない）
