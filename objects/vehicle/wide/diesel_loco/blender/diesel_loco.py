@@ -64,7 +64,7 @@ TANK = (-L / 2 + 0.9 * KX, -L / 2 - 0.9 * KX)
 
 
 def materials():
-    """標準軌の 1 形と同じ作りの材質。車体と屋根の色だけ紫（今の広軌の絵 (92,64,112) に合わせて描いて測った値）"""
+    """標準軌の 1 形と同じ作りの材質。車体は会社の色1（下に描く灰）、屋根は灰（#818。旧は紫 (92,64,112)）"""
     m = {}
     m["body"] = mat("wloco1_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
     m["body_d"] = mat("wloco1_body_d", PLAYER_UNDER, rough=0.5)   # 運転室の戸（会社の色1 の、車体より 2 段下の面。#818）
@@ -109,7 +109,7 @@ def build(variant):
     box("exh", -3.0 * KX, -2.6 * KX, -0.2 * KY, 0.2 * KY, H - 0.02, H + 0.43 * KUP, m["dark"], parent=P)
 
     for s in (-1, 1):
-        # 機関室の横の通風口: 車体より 1 割強暗い面に、車体の色の羽根 4 枚（0.3m × KUP おき）
+        # 機関室の横の通風口: 1 段下の面に、同じ段の羽根 4 枚（0.3m × KUP おき）
         for gc in FANS:
             y0, y1 = side_y(s, BF, 0.0, 0.02)
             box(f"gr{s}{gc}", gc - GRILLE, gc + GRILLE, y0, y1, zf(1.8), zf(3.05), m["grille"], parent=P)

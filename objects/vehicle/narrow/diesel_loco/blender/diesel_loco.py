@@ -4,7 +4,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 6.6m の小さな機関車。標準軌のディーゼル機関車（objects/vehicle/rail/diesel_loco/blender/diesel_loco.py）と同じ作りの前後同形の箱
 （両端の運転室、側面の通風口、屋根の冷却ファン、排気筒、暗い灰の緩衝梁と黄の帯）を、狭軌の寸法（objects/vehicle/narrow/draw_narrow.py の
 pak256_narrow_diesel_loco と同じ値）で描く。標準軌のモデルは読まない（共通の部品は tools/blender/vehicle_parts.py）。
-色は今の狭軌の絵の茶（draw_narrow.py の body (140,96,52)）を保つ。車体は会社の色1（#818。下に描く色は灰。末尾の player_paint）で、旧の茶は会社の色に置き換わった。屋根は灰、連結のすき間は gap.trim_ends。
+車体は会社の色1（#818。下に描く色は灰。末尾の player_paint）で、旧の茶は会社の色に置き換わった。屋根は灰、連結のすき間は gap.trim_ends。
 
 小さいので、部品は画面で 3px 以上のものに絞る（docs/art-style.md 1.2 の ③）:
 - 通風口は真ん中に 1 つ（羽根 2 枚を約 3px おき）、屋根のファンは 1 つ、前照灯は前面の真ん中に 1 つ（暗い囲い 約 3×3px）。数字板は省く。
@@ -50,9 +50,9 @@ FRAME_Y = (0.56, 0.66)            # 側枠（片側。台車の箱の幅 片側 
 
 def materials():
     m = {}
-    # 茶（今の狭軌の絵 (140,96,52)。日向の側面で測って合わせた値）。材質の作りは標準軌の 1 形と同じ
+    # 車体の旧の色は茶（今の狭軌の絵 (140,96,52)）。#818 で会社の色になり、ここの色は下に描く灰
     m["body"] = mat("nloco_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
-    # 通風口・戸の面は車体より 3 割暗い（1 割強では、茶の上で 8 倍でも羽根と面が読めなかった。電気機関車 2 形の通風口と同じ考え）
+    # 戸は車体の 2 段下、通風口（羽根も含めて）は 1 段下の 1 色（#818）
     m["body_d"] = mat("nloco_body_d", PLAYER_UNDER, rough=0.5)   # 戸（会社の色1 の、車体より 2 段下の面。#818）
     m["grille"] = mat("nloco_grille", PLAYER_UNDER, rough=0.5)   # 通風口。羽根も同じ 1 つの段の面（#818）
     m["slat"] = mat("nloco_slat", PLAYER_UNDER, rough=0.5)  # 格子の羽根。どの向きの面も格子と同じ段にする（面の向きで段が違うと縦の点々に見えた。#818）
@@ -92,7 +92,7 @@ def build(variant):
     box("exh", -2.15, -1.75, -0.2, 0.2, H - 0.02, H + 0.32, m["dark"], parent=P)
 
     for s in (-1, 1):
-        # 真ん中の通風口: 車体より 3 割暗い面に、車体の色の羽根 2 枚（0.42m ≒ 3px おき）
+        # 真ん中の通風口: 1 段下の面に、同じ段の羽根 2 枚（0.42m ≒ 3px おき）
         ya, yb = side_y(s, BF, 0.0, 0.02)
         box(f"gr{s}", GRILLE[1], GRILLE[0], ya, yb, 1.25, 2.4, m["grille"], parent=P)
         for k in range(2):

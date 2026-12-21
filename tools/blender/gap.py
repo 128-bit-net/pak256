@@ -8,6 +8,7 @@
     import gap
     P = build(...)                       # 親（pivot）の下に、モデルの座標（x = 前。前の端 0、後ろの端 −L）で部品を並べた物
     gap.trim_ends(P, L)                  # 車体を前後で GAP_TRIM_M ずつ短くする
+    gap.trim_rear(P, L, ("hood",))      # 後ろの端だけに届く物（世代 2 の機関室）の後ろの端を縮める（#818）
 
 量は tools/vehicles.py の GAP_TRIM_M。決まりの文はサイトの「車両の大きさ」（site/spec/vehicle-size.md）、検査は tools/test_vehicle_rail.py（辞書の `gap_trim_m`）。
 """

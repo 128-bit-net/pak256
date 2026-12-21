@@ -97,7 +97,7 @@ def build(variant):
 
     for s in (-1, 1):
         e = HW - 0.04
-        # 機関室の横の通風口: 車体より 1 割強暗い面に、車体の色の羽根 4 枚（0.3m おき）
+        # 機関室の横の通風口: 1 段下の面に、同じ段の羽根 4 枚（0.3m おき）
         for gc in FANS:
             y0, y1 = side_y(s, e, 0.0, 0.03)
             box(f"gr{s}{gc}", gc - 1.1, gc + 1.1, y0, y1, 1.8, 3.05, m["grille"], parent=P)

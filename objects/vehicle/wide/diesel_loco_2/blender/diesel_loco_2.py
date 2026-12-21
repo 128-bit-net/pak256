@@ -163,7 +163,7 @@ def build(variant):
         dx = -XE - 2.4 * kc
         ya, yb = side_y(s, e, 0.0, 0.03)
         box(f"cdo{s}", dx - 0.42 * kc, dx + 0.42 * kc, ya, yb, BAND[1] + 0.03, zf(2.1), m["body_d"], parent=P)
-        # 機関室の点検扉（車体より 1 割強暗い面。間は車体の色）と、後ろ寄りの放熱器の格子（1 割強暗い面に車体の色の羽根 4 枚）
+        # 機関室の点検扉（車体の 2 段下の面。間は車体の色）と、後ろ寄りの放熱器の格子（1 割強暗い面に車体の色の羽根 4 枚）
         for x0, x1 in DOORS:
             ya, yb = side_y(s, eh, 0.0, 0.03)
             box(f"hd{s}{x0}", x1, x0, ya, yb, BAND[1] + 0.03, zf(3.1), m["body_d"], parent=P)
