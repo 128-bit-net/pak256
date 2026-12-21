@@ -99,13 +99,16 @@ class RailChecks(unittest.TestCase):
                 pts = []
                 # 車体（床 〜 屋根）と、その下の台車（地面 〜 床。車体より狭い）
                 groups = [(whole, (floor_m, height_m)), (bogie, (0.0,))]
-                if trim:  # 連結器の頭は車体を短くしても車両の端（length の長さ）に残る
-                    groups.append((V.footprint(d, length, self.mod.COUPLER_WIDTH_M * kw, V.FRONT_UNITS, centered=True), self.mod.COUPLER_Z))
+                # 連結器の頭は車体を短くしても車両の端（length の長さ）に残る。幅・高さは辞書の coupler_width_m・coupler_z（無ければ電車の値）
+                coupler = (V.footprint(d, length, spec.get("coupler_width_m", self.mod.COUPLER_WIDTH_M) * kw, V.FRONT_UNITS, centered=True),
+                           spec.get("coupler_z", self.mod.COUPLER_Z))
+                if trim:
+                    groups.append(coupler)
                 if spec.get("style") in ("steam", "electric"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
                     groups = [(self.mod.box_corners(whole, *p[:4]), (p[4], p[5])) for p in spec["boxes_rows"][0]]
                     groups.append((bogie, (0.0,)))
                     if trim:
-                        groups.append((V.footprint(d, length, self.mod.COUPLER_WIDTH_M * kw, V.FRONT_UNITS, centered=True), self.mod.COUPLER_Z))
+                        groups.append(coupler)
                     # 部品の外接が、辞書の高さ（煙突の上）と幅（台枠の全幅）と合うこと（部品だけで外接を出すと辞書の値が検査から外れるため）
                     self.assertEqual(max(p[5] for p in spec["boxes_rows"][0]), height_m, name)
                     self.assertEqual((min(p[2] for p in spec["boxes_rows"][0]), max(p[3] for p in spec["boxes_rows"][0])), (0.0, 1.0), name)
@@ -396,13 +399,22 @@ class TestRailVehicles(RailChecks):
             self.check_sheet(spec, img)
 
     def test_player_body_is_in_all_eight_directions(self):
-        # 車体を会社の色にした車両（#814）: 8 方向すべてに会社の色1 の画素がある。面の段は 1〜6（戸は車体の 2 段下、前 5・側 4・後ろ 3・上 6）。
+        # 車体を会社の色にした車両（#814・#815）: 8 方向すべてに会社の色1 の画素がある。面の段は 1〜6（戸は車体の 2 段下、前 5・側 4・後ろ 3・上 6）。
         # 会社の色の無い車両は assert_clean（check_sheet）が会社の色を許さない
         steps = {c: i for i, c in enumerate(SPECIAL_COLORS[:8])}  # 色1 の 8 段（暗い方から）
-        specs = [(spec, img) for spec, _, _, img in self.each() if spec.get("player_body")]
-        self.assertEqual({s["stem"] for s, _ in specs}, {"emu", "emu_trailer", "emu_2", "emu_trailer_2"})
-        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 4 形だけ（足すときは、ここと docs/player-color.md を直す）
-        self.assertEqual({s["stem"] for s, _, _, _ in self.each() if s.get("gap_trim_m")}, {"emu", "emu_trailer", "emu_2", "emu_trailer_2"})
+        # 広軌・狭軌の車両も同じ検査（同じ RailChecks の each を、広軌・狭軌の表で回す）
+        every = list(self.each())
+        for gauge, script in (("wide", "draw_wide.py"), ("narrow", "draw_narrow.py")):
+            mod = load_module(f"{script[:-3]}_player", "vehicle", gauge, script)
+            for spec in mod.VEHICLES:
+                with Image.open(os.path.join(VEHICLE_DIR, gauge, spec["dir"], spec["stem"] + ".png")) as im:
+                    every.append((spec, None, None, im.convert("RGBA")))
+        specs = [(spec, img) for spec, _, _, img in every if spec.get("player_body")]
+        names = {"pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2",   # 電車 4 形（#814）
+                 "pak256_railcar", "pak256_railcar_trailer", "pak256_passenger_coach", "pak256_wide_railcar", "pak256_narrow_railcar"}  # 旅客車の世代 1（#815）
+        self.assertEqual({s["name"] for s, _ in specs}, names)
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 9 形だけ（足すときは、ここと docs/player-color.md を直す）
+        self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
@@ -441,6 +453,9 @@ class TestRailChecksOnSyntheticSpecs(RailChecks):
         coal = copy.deepcopy(real["pak256_railcar_trailer"])
         coal.update(name="pak256_test_coal", dir="test_coal", stem="test_coal", freight="Kohle", payload=60, freight_image=True,
                     constraint_prev=["pak256_test_loco", "pak256_test_coal"])
+        for s in (loco, mail, coal):  # 作り物は箱の絵（Pillow）なので、会社の色・すき間の項目（#815 で手本の車両に付けた）を外す
+            for key in ("player_body", "gap_trim_m", "body_inset_m", "coupler_width_m", "coupler_z"):
+                s.pop(key, None)
         cls.specs = {s["name"]: s for s in (loco, mail, coal)}
         cls.known = set(real) | set(cls.specs)
         cls.tables = {n: yaml.safe_load(cls.mod.yaml_lines(s)) for n, s in cls.specs.items()}

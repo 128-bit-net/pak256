@@ -4,15 +4,19 @@
 世代 2（parts_dmu.py。朱と淡い灰・前面が平らな 2 枚窓・連続窓の帯）と 1 目で別に見える古い形にする:
 - 角ばった箱の車体（隅の丸めは小さい）。屋根は側面より少し外へ張り出した、丸みの強い（超楕円の指数 4）低い屋根で、灰。
   窓の上に車体の色の幕板（約 3px）を残し、窓は低い位置に、車体の色の太い柱（約 2〜3px）で分けた 1 枚ずつの窓を並べる。
-- 腰（車体の下端から窓の下 0.45m）は今の絵の帯の色（気動車はクリームに緑、客車は暗い緑に黄土）。
+- 色: 車体の側面と前面（妻）は会社の色1（#815。段は面の向きで前 5・側 4・後ろ 3、戸・貫通戸は 2 段下。common.player_paint。
+  下に描く色は灰）。腰（車体の下端から窓の下 0.45m）は淡い灰の決まった色（#761 の見本は、気動車はクリームに緑、客車は暗い緑に黄土）。
+  世代の見分けは帯の色でなく、屋根・窓・前面・黒い台車で付ける（docs/player-color.md）。
 - 気動車の前面は 3 枚窓で、前照灯は屋根の前の端の上に 1 つ（世代 2 は 2 枚窓・腰に 2 灯）。付随車・客車の端は貫通戸だけ（幌は無い）。
 - 台車は黒い（世代 2 は灰）。狭軌の気動車は台車を持たない 2 軸。屋根の真ん中に小さな通風器の列。
-会社の色の面は無い（今の絵にも無い）。大きさは各モデルの定数（今の辞書の値）から作り、標準軌の 20m の車体の値（下の z の値）を、
+連結のすき間（#815）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。連結器の頭は端に残す）。L（length × 1.65m）は変えない。
+大きさは各モデルの定数（今の辞書の値）から作り、標準軌の 20m の車体の値（下の z の値）を、
 床より下は床の比、床より上は「床〜屋根」の比で拡げ縮める（広軌は 1.22 倍、狭軌は 0.67 倍・0.85 倍）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
 import vehicles as V
@@ -24,12 +28,25 @@ ZB = 0.98            # 車体の下端
 WAIST = 1.55         # 腰の帯の上端（今の絵の帯 0.9〜1.5m を、車体の下端から）
 WIN = (2.0, 2.85)    # 側窓の下端・上端（上の幕板 2.85〜屋根の肩 3.28 が約 3px）
 XE = 0.06            # 車体の端の、車両の端から内側への距離
+WAIST_GRAY = (0.62, 0.62, 0.60)   # 腰の淡い灰（決まった色。電車 2 形の帯と同じ値。#815）
+PLAYER_DOOR_SHIFT = -2   # 戸・貫通戸の会社の色の段（車体の段からのずらし。docs/player-color.md の決定）
+# 二重屋根（客車だけ。Car(clerestory=True)。#815）: 屋根の真ん中を一段高くして、同じ色の付随車と遠くから見分ける。
+# 外接の上端（屋根の頂 c.H）は変えない。下の屋根は今の丸い屋根を CLERE_LOW_M の高さで平らに切った形（肩の近くの丸みは今のまま。
+# 真横の向きの外接の上端は、奥の肩の近くの屋根で決まるので、丸みを全部低くすると上端が下がって検査の許容を外れた）。
+# 段の側面は暗い面（明かり取りの窓は描かない。1px の点々になるので、段の陰だけ）。値は標準軌の 20m の車体での m
+CLERE_HW = 0.70          # 段の半幅（車体の半幅 1.37m の約半分）
+CLERE_LOW_M = 0.10       # 下の屋根を平らに切る高さ（肩から。今の屋根の頂は肩から rise = 0.3m）
+CLERE_WALL = 0.08        # 段の側面の下端の、肩からの高さ（下の屋根に埋める）
+CLERE_TOP_RISE = 0.04    # 段の上の屋根の、段の肩から頂までの高さ（頂は c.H。段の側面の見える高さは rise − CLERE_TOP_RISE − CLERE_LOW_M = 0.3 − 0.04 − 0.10 = 0.16m）
+CLERE_END_M = 1.25       # 段の端の、車体の端からの距離（両端のデッキの上は下の屋根だけ）
+PLAYER_END_CAP_M = 0.15  # 妻・前面の、肩（eave）から下のこの幅を会社の色にせず屋根の色にする（連結の継ぎ目で、すき間から会社の色の点線がのぞかないように。#814）
 
 
 class Car:
     """1 両の大きさと形の値。dims は各モデルの定数（実物の m）"""
 
-    def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None, end_out=0.03):
+    def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None, end_out=0.03,
+                 clerestory=False):
         self.L = V.length_units(length_m) * V.M_PER_UNIT
         self.HW = width_m / 2
         hw = self.HW if max_half_m is None else min(self.HW, max_half_m)
@@ -44,6 +61,7 @@ class Car:
         # 端の面から長さの向きに出す部品（屋根・前面の窓・梁・連結器）の出。真横の向き（sw・ne）で、出した端が 3 倍の絵の画素の半ばに
         # 乗ると、縮めたときの α が 0.5 の境で行ごとに揺れ、端に 1px のまばらな出っ張りが出る。広軌の気動車は 0.03 でそうなった（0.01 にする）
         self.end_out = end_out
+        self.clerestory = clerestory   # 二重屋根（客車。#815）
 
     def z(self, z):
         """標準軌の車体の高さ z を、この車両の高さに直す"""
@@ -51,12 +69,14 @@ class Car:
 
 
 def materials(colors):
-    """colors: body・waist・roof（線形の RGB。palette_gen1.py の値）"""
+    """colors: roof（線形の RGB。palette_gen1.py の値）。車体・戸は会社の色、腰は淡い灰（#815）"""
     m = {}
-    m["body"] = mat("g1_body", colors["body"], rough=0.5, spec=0.45, noise=(2.5, 0.04))
-    m["waist"] = mat("g1_waist", colors["waist"], rough=0.5, spec=0.45, noise=(2.5, 0.04))
-    m["door"] = mat("g1_door", tuple(c * 0.55 for c in colors["body"]), rough=0.55, noise=(2.5, 0.04))
+    # 車体・戸は会社の色1 の面（build_car の終わりの player_paint で面の向きごとの段に替える）。ここの色は下に描く灰
+    m["body"] = mat("g1_body", PLAYER_UNDER, rough=0.45, spec=0.5)
+    m["door"] = mat("g1_door", PLAYER_UNDER, rough=0.45, spec=0.5)   # 戸・貫通戸（車体の 2 段下。#761 では車体の色の 0.55 倍）
+    m["waist"] = mat("g1_waist", WAIST_GRAY, rough=0.45, spec=0.5)   # 腰の淡い灰（#761 では今の絵の帯の色）
     m["roof"] = mat("g1_roof", colors["roof"], rough=0.75, noise=(3.0, 0.05), bump=(60, 0.05))
+    m["clere"] = mat("g1_clere", (0.035, 0.035, 0.035), rough=0.7)   # 二重屋根の段の側面（暗い。段の陰に見せる。#815）
     m["vent"] = mat("g1_vent", tuple(c * 1.2 for c in colors["roof"]), rough=0.6)   # 屋根より少し明るい（暗いと屋根のしみに見える）
     m["glass"] = mat("g1_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("g1_dark", (0.02, 0.02, 0.022), rough=0.7)
@@ -201,7 +221,16 @@ def build_car(variant, c, kind, colors):
     box("body", -L + XE, -XE, -bw, bw, z(ZB), eave + 0.01, m["body"], bevel=0.03, parent=P)
     wo = min(0.015, c.end_out)
     box("waist", -L + XE - wo, -XE + wo, -bw - 0.015, bw + 0.015, z(ZB), c.waist, m["waist"], bevel=0.01, parent=P)
-    extrude_roof("roof", roof_profile(bw + 0.03, eave, rise, 4.0), -L + XE - c.end_out, -XE + c.end_out, m["roof"], P)
+    if c.clerestory:
+        # 二重屋根（#815）: 下の屋根は今の屋根を肩から CLERE_LOW_M で平らに切った形。真ん中に暗い側面の段と、その上の丸い屋根（頂は c.H）
+        low = [(y, min(z, eave + CLERE_LOW_M)) for y, z in roof_profile(bw + 0.03, eave, rise, 4.0)]
+        extrude_roof("roof", low, -L + XE - c.end_out, -XE + c.end_out, m["roof"], P)
+        cx0, cx1 = -L + XE + CLERE_END_M, -XE - CLERE_END_M
+        ctop = c.H - CLERE_TOP_RISE
+        box("clere", cx0, cx1, -CLERE_HW, CLERE_HW, eave + CLERE_WALL, ctop + 0.005, m["clere"], parent=P)
+        extrude_roof("clereroof", roof_profile(CLERE_HW + 0.03, ctop, CLERE_TOP_RISE, 4.0), cx0 - 0.03, cx1 + 0.03, m["roof"], P)
+    else:
+        extrude_roof("roof", roof_profile(bw + 0.03, eave, rise, 4.0), -L + XE - c.end_out, -XE + c.end_out, m["roof"], P)
     box("roofedge", -L + XE - c.end_out, -XE + c.end_out, -bw - 0.03, bw + 0.03, eave - 0.08, eave + 0.005, m["roof"], parent=P)
 
     # 屋根の通風器（中心線の上の小さな円柱。屋根より少し暗い灰）
@@ -225,4 +254,6 @@ def build_car(variant, c, kind, colors):
     _end(c, P, m, 1, kind == "railcar")
     _end(c, P, m, -1, kind == "railcar")
     _running_gear(c, P, m)
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["door"]: PLAYER_DOOR_SHIFT}, end_cap=(eave - PLAYER_END_CAP_M, m["roof"]))
     return P
