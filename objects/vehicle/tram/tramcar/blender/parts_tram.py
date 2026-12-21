@@ -7,13 +7,12 @@
   (1, RAIL_WIDTH_SCALE, RAIL_HEIGHT_SCALE) 倍する。車輪の下端は V.RAIL_WHEEL_DROP_PX だけ下げる。
 - 大きさ: 長さ length 7 × 1.65m = 11.55m、幅 2.2m、床 0.7m、屋根 3.5m（市電は面取りの屋根の頂 3.65m）。台車（暗い下回り）は
   前の端から 1 単位の内の 5 単位・幅 1.8m（draw_tram.boxes）。外接枠は決まりと ±2px（tools/test_vehicle_tram.py）。
-- 前後同形。扉は両側面の両端（4 か所）。会社の色の面は無い。灯り（前照灯・行き先の表示）は光らせない。
+- 前後同形。扉は両側面の両端（4 か所）。会社の色1 は窓の下（腰から窓の下端まで。窓の上の車体は淡い灰。戸は窓の下の半分が色1 の 2 段下、上は灰。#820）。連結のすき間は gap.trim_ends。灯り（前照灯・行き先の表示）は光らせない。
 - 集電装置: 屋根の真ん中のくの字の腕と、線路を横切る舟。舟の上は架線の高さ（地面から WIRE_PX = 36px）。屋根に影を落とさない。
 - 色は前の仮の絵に寄せる。描くと彩度が落ちるので、塗りの彩度を road_vehicle_parts.paint の sat で先に上げる（art-style の 3 章）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import math
-import os
 
 import gap
 import vehicles as V
@@ -37,12 +36,12 @@ WHEEL_BASE = 1.6
 # 路面電車（世代 1）
 T_EAVE = 3.32           # 側面の上（その上は浅い丸屋根で頂 3.55m。外接の上の端を前の仮の絵にそろえる高さ）
 T_ROOF_TOP = 3.55
-T_BAND = 1.5            # 赤い帯（腰）の上
+T_BAND = 1.7            # 会社の色の面（窓の下）の上。窓の下端と同じ
 T_WIN = (1.7, 2.8)      # 窓の下端と上端
 T_DOOR = (0.46, 1.88)   # 扉（前の端からの距離。前後対称）
 T_WINS = 4              # 扉の間の側窓
 # 市電（世代 2）
-C_BELT = 1.62           # 緑（腰）の上
+C_BELT = 1.72           # 会社の色の面（窓の下）の上。窓の下端と同じ
 C_WIN = (1.72, 2.78)
 C_SHOULDER = 3.33       # 屋根の縁の丸みの下
 C_ROOF_TOP = 3.65
@@ -56,27 +55,18 @@ C_PILLAR = 0.4          # 窓の柱（2〜3px。8 方向で同じ太さに読め
 def materials(style):
     m = {}
     if style == "city":
-        m["body"] = paint("ct_cream", (234, 226, 200), gain=1.0, sat=0.06, rough=0.45, grime=0.1, height=3.6, coat=0.2)
-        m["band"] = paint("ct_green", (52, 118, 100), gain=1.05, rough=0.5, grime=0.1, height=3.6, sat=0.5)
-        m["door"] = paint("ct_door", (40, 92, 78), gain=1.0, rough=0.5, grime=0.1, height=3.6, sat=0.25)
         m["roof"] = paint("ct_roof", (182, 185, 190), gain=1.0, rough=0.6, grime=0.0)
         m["lamp"] = mat("ct_lamp", (0.86, 0.78, 0.42), rough=0.25, spec=0.6)
     else:
-        m["body"] = paint("tr_cream", (226, 212, 170), gain=1.08, sat=0.05, rough=0.45, grime=0.1, height=3.6, coat=0.2)
-        m["band"] = paint("tr_red", (176, 64, 36), gain=1.08, rough=0.5, grime=0.1, height=3.6, sat=0.7)
-        m["door"] = paint("tr_door", (96, 104, 112), gain=1.0, rough=0.5, grime=0.1, height=3.6)
         m["roof"] = paint("tr_roof", (150, 152, 156), gain=1.1, rough=0.6, grime=0.0)
         m["lamp"] = mat("tr_lamp", (0.80, 0.76, 0.56), rough=0.25, spec=0.6)
-    # 会社の色の見本（#820）: PAK256_PC_SAMPLE = A（車体の主な塗りを色1、腰の帯は淡い灰）か B（腰の帯だけ色1、車体は淡い灰）
-    mode = os.environ.get("PAK256_PC_SAMPLE", "A")
-    pc = mat(f"{style}_pc", PLAYER_UNDER, rough=0.45, spec=0.55)
-    light = mat(f"{style}_light", (0.55, 0.56, 0.55), rough=0.42, spec=0.6)
-    if mode == "A":
-        m["body"], m["band"] = pc, light
-    else:
-        m["body"], m["band"] = light, pc
-    m["pc"] = pc
+    # 会社の色（#820。docs/player-color.md）: 窓の下だけ色1（面は build_tram の終わりの player_paint で面の向きごとの段に替える。ここの色は下に描く灰）。
+    # 窓の上の車体は淡い灰。戸は窓の下の半分だけ色1 の 2 段下で、上は戸の灰（窓の縁に色のかけらを残さない）
+    m["pc"] = mat(f"{style}_pc", PLAYER_UNDER, rough=0.45, spec=0.55)
+    m["body"] = mat(f"{style}_light", (0.55, 0.56, 0.55), rough=0.42, spec=0.6)
+    m["band"] = m["pc"]
     m["door"] = mat(f"{style}_pc_door", PLAYER_UNDER, rough=0.5)
+    m["door_up"] = mat(f"{style}_door_up", (0.40, 0.41, 0.42), rough=0.5)
     m["glass"] = mat("tram_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("tram_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["sign"] = mat("tram_sign", (0.62, 0.60, 0.52), rough=0.35, spec=0.4)     # 行き先の表示（光らない淡い面）
@@ -244,7 +234,8 @@ def body_tramcar(P, m):
         for k, (xa, xb) in enumerate(mirror_x(*T_DOOR)):
             x0, x1 = min(xa, xb), max(xa, xb)
             y0, y1 = side_y(s, HW, 0.0, 0.035)
-            box(f"door{s}{k}", x0, x1, y0, y1, FLOOR + 0.04, T_WIN[1] + 0.05, m["door"], parent=P)
+            box(f"door{s}{k}", x0, x1, y0, y1, FLOOR + 0.04, T_WIN[0], m["door"], parent=P)
+            box(f"doorup{s}{k}", x0, x1, y0, y1, T_WIN[0], T_WIN[1] + 0.05, m["door_up"], parent=P)
             y0, y1 = side_y(s, HW, 0.0, 0.05)
             box(f"dwin{s}{k}", x0 + 0.16, x1 - 0.16, y0, y1, T_WIN[0] + 0.05, T_WIN[1] - 0.05, m["glass"], parent=P)
     tram_ends(P, m, "tram", x_front)
@@ -265,7 +256,8 @@ def body_city(P, m):
             x0, x1 = min(xa, xb), max(xa, xb)
             mid = (x0 + x1) / 2
             y0, y1 = side_y(s, HW, 0.0, 0.03)
-            box(f"door{s}{k}", x0, x1, y0, y1, FLOOR + 0.1, C_WIN[1] + 0.04, m["door"], parent=P)
+            box(f"door{s}{k}", x0, x1, y0, y1, FLOOR + 0.1, C_WIN[0], m["door"], parent=P)
+            box(f"doorup{s}{k}", x0, x1, y0, y1, C_WIN[0], C_WIN[1] + 0.04, m["door_up"], parent=P)
             y0, y1 = side_y(s, HW, 0.0, 0.045)
             for j, (u0, u1) in enumerate(((x0 + 0.1, mid - 0.07), (mid + 0.07, x1 - 0.1))):
                 box(f"dwin{s}{k}{j}", u0, u1, y0, y1, C_WIN[0], C_WIN[1] - 0.06, m["glass"], parent=P)

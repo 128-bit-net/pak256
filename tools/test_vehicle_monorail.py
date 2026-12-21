@@ -15,7 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
+    PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
 )
 
 MONORAIL_DIR = os.path.join(VEHICLE_DIR, "monorail")
@@ -112,7 +112,11 @@ class TestMonorail(unittest.TestCase):
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
-            assert_clean(self, img, spec["name"])
+            assert_clean(self, img, spec["name"], PLAYER1)   # 窓の下は会社の色1（#820）
+            for i, d in enumerate(V.DIRECTIONS):   # 8 方向すべてに会社の色の画素がある
+                cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
+                got = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                self.assertGreater(got, 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{got}）")
 
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:

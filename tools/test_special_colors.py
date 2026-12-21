@@ -53,6 +53,9 @@ ALLOWED = {
     "objects/vehicle/narrow/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
     "objects/vehicle/wide/railcar_2/railcar_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）
     "objects/vehicle/wide/passenger_coach/passenger_coach.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）
+    "objects/vehicle/tram/tramcar/tramcar.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（戸は下の段。#820）
+    "objects/vehicle/tram/city_tram/city_tram.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（戸は下の段。#820）
+    "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）
 }
 
 

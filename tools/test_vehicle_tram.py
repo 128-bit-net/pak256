@@ -16,7 +16,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
+    PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
     standards_rows,
 )
 
@@ -105,7 +105,16 @@ class TestTram(unittest.TestCase):
                 self.assertTrue(wire_y - 8 <= top <= wire_y + TOL, f"{spec['name']} {d}: 上端 {top} 架線 {wire_y:.1f}")
 
     def test_no_special_colors_and_binary_alpha(self):
-        assert_clean(self, self.img)
+        assert_clean(self, self.img, allow=PLAYER1)   # 窓の下は会社の色1（#820）
+
+    def test_player_color_is_in_all_eight_directions(self):
+        # 路面電車・市電の窓の下は会社の色1（段は 1〜6。戸は 2 段下）。8 方向すべてに画素がある（#820）
+        for spec in self.mod.SPECS:
+            img = self.sheet(spec)
+            for i, d in enumerate(V.DIRECTIONS):
+                cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
+                got = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                self.assertGreater(got, 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{got}）")
 
     def test_city_tram(self):
         # 世代 2（#679）。表・特別な色・連結
@@ -118,7 +127,7 @@ class TestTram(unittest.TestCase):
         self.assertEqual((table["length"], table["waytype"], table["engine_type"]), (7, "tram_track", "electric"))
         for key in ("prev", "next"):
             self.assertEqual(table["constraint"][key], {0: "none", 1: "pak256_city_tram"})
-        assert_clean(self, self.sheet(spec))
+        assert_clean(self, self.sheet(spec), allow=PLAYER1)
 
     def test_table_script_writes_the_tables(self):
         with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()), \

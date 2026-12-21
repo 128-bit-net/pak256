@@ -13,7 +13,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）
 - 道路の路線バス・郵便・トラックの 6 台（[下](#車両郵便トラック路線バス)。#763）
 - プロペラの旅客機 4 機（`pak256_airliner`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_airliner_prop`。[#766](https://github.com/128-bit-net/pak256/issues/766)。会社の色の面は無い）
-- 路面電車・市電とモノレール（`pak256_tram`・`pak256_city_tram`・`pak256_monorail`。[#764](https://github.com/128-bit-net/pak256/issues/764)。会社の色の面は無い）
+- 路面電車・市電とモノレール（`pak256_tram`・`pak256_city_tram`・`pak256_monorail`。[#764](https://github.com/128-bit-net/pak256/issues/764)。会社の色1 は窓の下だけ。#820）
 - 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`。[#765](https://github.com/128-bit-net/pak256/issues/765)。会社の色の面は無い）
 - ジェット旅客機 8 機（狭胴の `pak256_airliner_jet`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_md90` と、広胴の `pak256_airliner_dc10`・`pak256_airliner_a300`・`pak256_airliner_large`・`pak256_airliner_a350`。[#767](https://github.com/128-bit-net/pak256/issues/767)。会社の色の面は無い）
 - 貨車と郵便車（`pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`・`pak256_wide_mixed_wagon`・`pak256_narrow_mixed_wagon`・`pak256_mail_van`。[#762](https://github.com/128-bit-net/pak256/issues/762)。会社の色の面は無い）
@@ -128,6 +128,7 @@ def build(variant): ...   # その変種の物を作る
 - 表（`.yaml`）は `draw_tram.py`・`draw_monorail.py` が書く（PNG は書かない）。途中の絵の置き場は `tram_<名前>`・`monorail_monorail`。
 - 集電装置は影と照り返しを出さない（屋根に黒い形や映りが乗る）。腕は拡大の後で約 2px（太いと腕の間の屋根がつぶれる）。
 - モノレールは、裾の溝を抜き（holdout）の箱で埋めて、桁の通る切り欠きを透明にする。
+- 会社の色（#820）: 窓の下の面を `player_paint` で色1 にし（路面電車・市電は `parts_tram.build_tram`、モノレールは `monorail.build` の終わり）、車体を `gap.trim_ends` で前後 0.146m 短くする。戸は窓の下の半分（色1 の 2 段下）と上（灰）の 2 つの箱に分けて、窓の縁に色のかけらを残さない。
 - 検査は `tools/test_vehicle_tram.py`・`test_vehicle_monorail.py`（外接枠 ±2px、集電装置が架線に届く）と `tools/test_blender_art.py`。
 - 選んだ形と値は [art-style.md](art-style.md) の 8 章。
 
