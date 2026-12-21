@@ -6,7 +6,7 @@
     cells = render.cells(model_path, work_dir)   # {変種: セルの RGB の絵}
 
 - Blender は、引数 → 環境変数 SHEET_BLENDER → PATH の `blender` の順で探す（AMI の道具と同じ変数）。
-- 流す前に、マシン全体の Blender の枠（16。AMI の `render_slots.py`）を 1 つ取る。AMI の道具（隣の simutrans-addon-dev）が無ければ枠は見ずに流す。
+- 流す前に、マシン全体の Blender の枠（16。AMI の `render_slots.py`）を 4〜8 個取り、数に合わせて `--threads` を渡す（slots.py）。AMI の道具（隣の simutrans-addon-dev）が無ければ、枠は見ずに、スレッドも決めずに流す。
 - 出力のフォルダは絶対パスにして渡す（run.py の決まり）。
 """
 import argparse
@@ -14,7 +14,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -22,12 +21,13 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
 import priority  # noqa: E402
+import slots  # noqa: E402
 import vehicles as V  # noqa: E402
 
 RUN_PY = os.path.join(HERE, "run.py")
 TIMEOUT = 1800
 VEHICLE_CELL = 512      # 線路の車両のセル（モデルの CELL と同じ。tools/test_blender_art.py が見る）
-VEHICLE_TIMEOUT = 600   # 線路の車両の 1 回の Blender の呼び出し（8 方向）
+VEHICLE_TIMEOUT = 1800  # 線路の車両の 1 回の Blender の呼び出し（8 方向）。混んだ機械で 664 秒かかった（#783）
 
 
 def find_blender(blender=None):
@@ -65,18 +65,23 @@ def _slot_pool():
 
 
 def run_blender(cmd, log, timeout=None):
-    """枠を 1 つ取って Blender を流す。失敗（終了コード・ログの Traceback）なら止まる。timeout は秒（省くと TIMEOUT）。"""
+    """枠をまとめて取って Blender を流す（slots.py）。失敗（終了コード・ログの Traceback）なら止まる。timeout は秒（省くと TIMEOUT）。"""
     timeout = timeout or TIMEOUT
     priority.level()  # 知らない SHEET_PRIORITY は、枠を取って描く前に止める
     pool = _slot_pool()
-    slot = None
+    held = []
     if pool:
-        while (slot := pool[1].try_acquire()) is None:
-            time.sleep(5)
-        pool[0].kill_children_with_parent()
+        render_slots, slot_pool = pool
+        gate = render_slots.SlotPool(os.path.join(slot_pool.directory, "pak256-gather"), 1)
+        held = slots.acquire(slot_pool, gate, report=lambda line: print(line, flush=True))
     else:
         print("[blender] AMI の道具が無いので、Blender の枠は見ずに流す", flush=True)
     try:
+        if held:
+            render_slots.kill_children_with_parent()
+            threads = slots.threads(len(held))
+            print(f"[blender] 枠 {len(held)} 個、--threads {threads}", flush=True)
+            cmd = [cmd[0], "--threads", str(threads), *cmd[1:]]
         env = dict(os.environ, PYTHONUTF8="1")
         with open(log, "wb") as f:
             try:
@@ -84,8 +89,7 @@ def run_blender(cmd, log, timeout=None):
             except subprocess.TimeoutExpired:
                 sys.exit(f"[blender] {timeout} 秒で描き終わらない（ログ {log}）")
     finally:
-        if slot:
-            slot.release()
+        slots.release(held)
     text = open(log, encoding="utf-8", errors="replace").read()
     # Blender は例外でも終了コード 0 のことがあるので、終了コードとログの Traceback の両方で見る
     if r.returncode != 0 or "Traceback" in text:
