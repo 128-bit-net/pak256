@@ -1,0 +1,25 @@
+"""気動車の付随車の世代 1（pak256_railcar_trailer。#761）の Blender モデル。MIT License。
+
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
+形は旅客車の世代 1 の 5 両が共有する objects/vehicle/rail/railcar/blender/parts_gen1.py の build_car（kind = trailer）。
+大きさは objects/vehicle/rail/draw_trains.py の pak256_railcar_trailer と同じ値。色は今の Pillow の絵の色の系統（材質の値は描いて測って合わせた値）。
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "railcar", "blender"))
+from parts_gen1 import Car, build_car  # noqa: E402
+from palette_gen1 import CREAM, ROOF, GREEN  # noqa: E402
+
+CELL = 512
+ORIGIN_Y = 320
+VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS（dat の emptyimage の順）
+
+# 実物の大きさ（objects/vehicle/rail/draw_trains.py の pak256_railcar_trailer）: 長さ・幅・高さ・床の下面・台車の幅
+REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M = 20.0, 2.8, 3.6, 0.9, 2.2
+CAR = Car(REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M)
+COLORS = {"body": CREAM, "waist": GREEN, "roof": ROOF}
+
+
+def build(variant):
+    return build_car(variant, CAR, "trailer", COLORS)
