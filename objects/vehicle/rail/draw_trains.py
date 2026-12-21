@@ -283,6 +283,11 @@ VEHICLES = [
     {
         "name": "pak256_steam_loco", "role": "loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
         "blender": True,  # 絵は Blender（steam_loco/blender/render_steam_loco.py。#760）。このスクリプトは表だけ書く
+        "player_body": True,  # 運転室と炭水車の車体が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
+        "player_min_px": 10,  # 前から見る se は、運転室の前面がボイラーの上にのぞく 12 画素だけ（検査の既定は 30）
+        "body_inset_m": 0.05,  # 前後の梁の、車両の端からの引っ込み（steam_loco.py の XE。連結器の頭だけが端まで出る）
+        "coupler_width_m": 0.44, "coupler_z": (0.98, 1.16),  # 連結器の頭（steam_loco.py の cplf・cplr）
         "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",
         "width_m": 2.6, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 1.9, "boxes_rows": STEAM_ROWS,
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
@@ -395,7 +400,7 @@ VEHICLES = [
     {
         # 電気機関車の世代 2（#734）。手本は pak128 の Renfe_276_(French)（1956〜1997。120km/h・2208kW・length 8）。値は手本のまま（登場年は手本と同じ 1956）。
         # 前後対称・両端運転台・屋根にパンタグラフ 2 基（先は今の電気機関車と同じ 5.08m。外接枠・boxes_rows は今の電気機関車と同じ）。
-        # 色はからし色の車体に濃い灰の帯と屋根（見本の承認 2026-12-19。今の赤茶と別）。電気の動力種別なので架線の下でしか走らない。煙は出ない。
+        # 色は、もとはからし色の車体に濃い灰の帯と屋根（見本の承認 2026-12-19）。今は会社の色1の車体と淡い灰の帯（#817）。電気の動力種別なので架線の下でしか走らない。煙は出ない。
         "name": "pak256_electric_loco_2", "role": "loco", "dir": "electric_loco_2", "stem": "electric_loco_2", "title": "電気機関車 2 形", "style": "electric",
         "real_length_m": 13.2, "standards": "電気機関車（パンタグラフ込み）",
         "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,

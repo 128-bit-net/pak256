@@ -413,16 +413,17 @@ class TestRailVehicles(RailChecks):
         names = {"pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2",   # 電車 4 形（#814）
                  "pak256_railcar", "pak256_railcar_trailer", "pak256_passenger_coach", "pak256_wide_railcar", "pak256_narrow_railcar",  # 旅客車の世代 1（#815）
                  "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco",  # ディーゼル機関車 5 形（#818）
-                 "pak256_electric_loco", "pak256_electric_loco_2"}  # 電気機関車 2 形（#817）
+                 "pak256_electric_loco", "pak256_electric_loco_2",  # 電気機関車 2 形（#817）
+                 "pak256_steam_loco"}  # 蒸気機関車（#817）
         self.assertEqual({s["name"] for s, _ in specs}, names)
-        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 16 形だけ（足すときは、ここと docs/player-color.md を直す）
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 17 形だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
                 px = [p for p in cell.getdata() if p[3]]
                 got = [steps[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1]
-                self.assertGreater(len(got), 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）
+                self.assertGreater(len(got), spec.get("player_min_px", 30), f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）。蒸気機関車は前から見ると運転室の前面がボイラーの上にのぞくだけ（se で 12）なので、辞書の player_min_px で下げる
                 self.assertTrue(set(got) <= set(range(1, 7)), f"{spec['name']} {d}: 段が 1〜6 の外: {sorted(set(got))}")
 
     def test_screen_size_is_twice_the_reference(self):

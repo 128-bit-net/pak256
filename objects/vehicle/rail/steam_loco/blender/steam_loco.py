@@ -3,14 +3,15 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 前（x = 0）から、煙室・ボイラー・運転室・炭水車の順（前後非対称。煙突が前）。軸の並びは 1C1（先輪 1・動輪 3・従輪 1）と、炭水車の 2 軸の台車 2 つ。
 - 色は今の PIL の絵（draw_trains.py の STEAM_*）の系統: 黒い車体（ボイラーは丸みが読める濃い灰、煙室・台枠は黒に近い灰）、真鍮の蒸気ドーム、
-  赤茶の運転室、赤い動輪。会社の色の面は無い（今の絵にも無い）。煙は別の物（pak256_smoke_steam）なので描かない。
+  赤い動輪。運転室と炭水車の車体は #817 で会社の色1 にした（旧の赤茶・青灰は会社の色に置き換わった。common.player_paint。戸は 2 段下、炭水車の側面の板は 1 段下）。連結のすき間は gap.trim_ends（車体を前後で GAP_TRIM_M ずつ短くする）。煙は別の物（pak256_smoke_steam）なので描かない。
 - 外接枠は今の絵と同じ決まり（tools/test_vehicle_rail.py の check_sheet の style: steam。STEAM_ROWS の箱の外接と台車の箱の ±2px）:
   前の端の緩衝梁と炭水車の後ろの梁を全幅・床の高さ（0.9m）に、煙突の上を 4.5m に置く。車輪は STEAM_ROWS の車輪の箱の中。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import math
 
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import bar, extrude_roof, hull, roof_profile, side_y
 
 import vehicles as V
@@ -63,9 +64,11 @@ def materials():
     m["black"] = mat("st_black", (0.03, 0.03, 0.034), rough=0.6, noise=(4.0, 0.08))          # 煙室・台枠・梁・歩み板（STEAM_BLACK (44,44,50)）
     m["smokebox"] = mat("st_smokebox", (0.028, 0.028, 0.03), rough=0.7, noise=(5.0, 0.1), bump=(40, 0.05))   # 煙室（つやの無い黒灰）
     m["brass"] = mat("st_brass", (0.56, 0.37, 0.07), rough=0.35, metal=0.8, noise=(4.0, 0.05))   # 真鍮（STEAM_BRASS (176,142,64)）
-    m["cab"] = mat("st_cab", (0.23, 0.022, 0.012), rough=0.5, spec=0.35, noise=(2.5, 0.05))   # 赤茶（STEAM_CAB (126,52,40)）
+    m["cab"] = mat("st_cab", PLAYER_UNDER, rough=0.5, spec=0.35)   # 運転室は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#817）
+    m["cab_d"] = mat("st_cab_d", PLAYER_UNDER, rough=0.5, spec=0.35)   # 運転室の戸（会社の色1 の、車体より 2 段下の面。#817）
     m["roof"] = mat("st_roof", (0.042, 0.042, 0.05), rough=0.6, noise=(3.0, 0.06))          # 運転室の屋根（(60,60,68)）
-    m["tender"] = mat("st_tender", (0.05, 0.055, 0.076), rough=0.5, spec=0.45, noise=(3.0, 0.05))   # 炭水車（(66,70,82)）
+    m["tender"] = mat("st_tender", PLAYER_UNDER, rough=0.5, spec=0.45)   # 炭水車は会社の色1 の面（#817）
+    m["tender_d"] = mat("st_tender_d", PLAYER_UNDER, rough=0.5, spec=0.45)   # 炭水車の側面の板（会社の色1 の、車体より 1 段下の面。#817）
     m["coal"] = mat("st_coal", (0.012, 0.012, 0.013), rough=0.45, spec=0.35, bump=(9, 1.0), noise=(7.0, 0.6))   # 石炭（塊の照り）
     m["wheel"] = mat("st_wheel", (0.52, 0.02, 0.016), rough=0.5, spec=0.5, noise=(5.0, 0.05))   # 動輪の縁・輻・心（STEAM_WHEEL (170,40,36)）
     m["wdark"] = mat("st_wdark", (0.018, 0.018, 0.02), rough=0.7)                           # 輻の間（奥の暗がり）
@@ -174,10 +177,15 @@ def build(variant):
             box(f"cwg{s}{k}", xb + 0.07, xa - 0.07, ya, yb, 2.57, 3.28, m["glass"], parent=P)
         ya, yb = side_y(s, 1.09, -0.03, 0.02)   # 後ろの出入口（運転室の後ろの端の暗い縦の口）
         box(f"cdoor{s}", cx1 + 0.12, cx1 + 0.62, ya, yb, 1.4, 3.2, m["dark"], parent=P)
+        ya, yb = side_y(s, 1.09, 0.0, 0.025)   # 運転室の戸（窓と後ろの出入口の間。車体より 2 段下の面。#817）
+        box(f"cdr{s}", cx1 + 0.72, cx1 + 1.2, ya, yb, 1.45, 3.3, m["cab_d"], parent=P)
 
     # ---- 炭水車 ----
     tx0, tx1 = TENDER_X
     box("tender", tx1, tx0, -1.04, 1.04, 1.22, 2.3, m["tender"], bevel=0.04, parent=P)
+    for s in (-1, 1):   # 炭水車の側面の板（車体より 1 段下の面。面の境を見せる。#817）
+        ya, yb = side_y(s, 1.04, 0.0, 0.02)
+        box(f"tpanel{s}", tx1 + 0.4, tx0 - 0.4, ya, yb, 1.5, 2.05, m["tender_d"], parent=P)
     box("trim", tx1 - 0.01, tx0 + 0.01, -1.06, 1.06, 2.22, 2.34, m["black"], parent=P)   # 上の縁（0.12m ≒ 1px。車体と屋根の境を締める）
     # 石炭の山（凸包）: 前は縁から斜めに盛り、後ろは縁の内いっぱいに 2.75m まで（外接の上端 s・e・se は STEAM_ROWS の石炭の箱の後ろの上の角で決まる）
     pts = [(x, y, 2.3) for x in (tx0 - 0.12, tx1 + 0.1) for y in (-0.95, 0.95)]
@@ -209,4 +217,6 @@ def build(variant):
             box(f"tb{s}{c}", c - 0.95, c + 0.95, ya, yb, 0.32, 0.8, m["black"], bevel=0.04, parent=P)
         for k, x in enumerate(TENDER_AXLES):
             wheel(P, m, f"tw{s}{k}", x, s, TENDER_R, 8)
+    gap.trim_ends(P, L, heads=("cpl",), beams=("beam",))   # 連結のすき間（#817）。車体を前後で GAP_TRIM_M ずつ短くする
+    player_paint(P, {m["cab"]: 0, m["cab_d"]: -2, m["tender"]: 0, m["tender_d"]: -1}, end_cap=(2.15, m["black"]))
     return P
