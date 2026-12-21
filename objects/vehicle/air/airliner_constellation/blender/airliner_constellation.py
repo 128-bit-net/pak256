@@ -34,8 +34,8 @@ HEIGHT_M = 7.19
 
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く胴の長さ（29.7m）
 HALF = SPAN_M / 2
-TAIL = (0.86, 0.56, 0.055)       # 尾翼 (206, 170, 56)（DC-3 と同じく、日陰で今の色になるよう線形の値を約 1.4 倍）
-STRIPE = (0.40, 0.028, 0.028)    # 窓の下の帯 (150, 40, 40)（約 1.3 倍）
+TAIL = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 尾翼 (206, 170, 56)（DC-3 と同じく、日陰で今の色になるよう線形の値を約 1.4 倍）
+STRIPE = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 窓の下の帯 (150, 40, 40)（約 1.3 倍）
 
 # 胴（前の仮の絵: 半径 1.65m、下 1.4m。円筒は 0.7L まで）。機首の先を下げ（ZN）、尾を上げる（実物のいるかの形に寄せる）
 R, Z0, ZT, ZN = 1.65, 1.4, 4.7, 2.75
@@ -129,8 +129,10 @@ def materials(front=False):
     m["wing"] = A.skin("con_wing", FINISH, marks=wing_marks)     # 主翼・水平尾翼
     sfx = "_front" if front else ""
     m["tail"] = A.paint("con_tail" + sfx, TAIL, marks=fin_marks)
+    A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["tail_end"] = A.paint("con_tail_end" + sfx, TAIL, marks=end_marks)   # 端の尾翼は印の位置が違うので材質を分ける
     m["stripe"] = A.paint("con_stripe", STRIPE)
+    A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("con_glass", (0.022, 0.032, 0.048))
     m["engine"] = mat("con_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["blade"] = mat("con_blade", (0.035, 0.035, 0.04), rough=0.45, metal=0.3)

@@ -56,18 +56,21 @@ HULL_SAT, HULL_K = 0.3, 1.0   # 黒い船体は target で 0 に切れるので�
 def materials():
     side = 0.74 + 0.28 * 0.707
     m = {}
-    m["hull"] = S.hull_paint("li_hull", S.srgb(vivid(HULL, HULL_SAT), HULL_K), S.target(STRIPE, k=side), BOOT_Z, plate=0.03, spec=0.12)
+    m["hull"] = S.hull_paint("li_hull", S.UNDER, S.target(STRIPE, k=side), BOOT_Z, plate=0.03, spec=0.12)   # 船体の側面は会社の色1（#822）
+    S.company_hull(m["hull"], BOOT_Z)
     m["deck"] = S.deck_planks("li_deck", S.target(DECK, S.TOP))
     m["white"] = S.paint("li_white", (0.98, 0.96, 0.88), rough=0.5)
     m["roof"] = S.deck_planks("li_roof", S.target(DECK, S.TOP), plank=0.3)   # 各段の屋根は客の歩く板の甲板（船体の甲板と同じ色）
     m["bridge_roof"] = S.paint("li_broof", S.target(vivid(BRIDGE_ROOF, 0.25), S.TOP), rough=0.6, spec=0.2)
-    m["funnel"] = S.two_tone("li_funnel", S.target(vivid(GOLD, 0.3), k=side), S.srgb(BLACK), FUNNEL[4] - FUNNEL_CAP)
+    m["funnel"] = S.two_tone("li_funnel", S.UNDER, S.srgb(BLACK), FUNNEL[4] - FUNNEL_CAP)   # 煙突の本体は会社の色2（#822）
+    S.company_funnel(m["funnel"], FUNNEL[4] - FUNNEL_CAP)
     m["mast"] = S.paint("li_mast", S.srgb(MAST_C, 1.1), rough=0.5)
     m["glass"] = S.glass("li_glass", S.target((52, 68, 90)))
     m["frame"] = S.paint("li_frame", S.srgb((128, 98, 70)), rough=0.4)
     m["soot"] = S.paint("li_soot", S.srgb((26, 26, 28)), rough=0.9, spec=0.1)
     m["dark"] = S.paint("li_dark", S.srgb((46, 46, 50)), rough=0.6)
     m["hatch"] = S.paint("li_hatch", S.srgb((70, 84, 74)), rough=0.7)
+    S.keep(m["dark"])   # 錨の穴は会社の色にしない
     return m
 
 

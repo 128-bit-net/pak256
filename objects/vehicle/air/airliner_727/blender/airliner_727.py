@@ -35,8 +35,8 @@ HEIGHT_M = 10.36
 
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く胴の長さ（41.25m）
 HALF = SPAN_M / 2
-TAIL = (0.027, 0.44, 0.52)       # 尾翼 (34, 140, 150)（日陰の側面で今の色になるよう、線形の値を約 1.7 倍）
-STRIPE = (0.011, 0.159, 0.197)   # 窓の下の帯 (20, 90, 100)（約 1.55 倍）
+TAIL = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 尾翼 (34, 140, 150)（日陰の側面で今の色になるよう、線形の値を約 1.7 倍）
+STRIPE = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 窓の下の帯 (20, 90, 100)（約 1.55 倍）
 
 # 胴（前の仮の絵: r = 1.88、z0 = 1.9。円筒は a = 5.0k〜0.7L、0.9L まで絞り（下を 1.6m 上げる）、尾へ）
 R, Z0 = 1.88, 1.9
@@ -146,7 +146,9 @@ def materials(front=False):
     m["skin"] = A.skin("b727_skin", FINISH)
     m["wing"] = A.skin("b727_wing", FINISH, marks=wing_marks)
     m["tail"] = A.paint("b727_tail_front" if front else "b727_tail", TAIL, marks=fin_marks)
+    A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["stripe"] = A.paint("b727_stripe", STRIPE)
+    A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("b727_glass", (0.022, 0.032, 0.048))
     m["engine"] = mat("b727_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("b727_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)

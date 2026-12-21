@@ -286,18 +286,33 @@ def player_paint(P, shifts, sub=False, steps=FACE_STEPS, under=PLAYER_UNDER, end
             p.material_index = added[key]
 
 
-def player_zone(m, step=4, sub=False, z=None, shade=True):
-    """材質 m を、曲面の物（船体・煙突・胴）の会社の色の面にする（マスクの描き出しで、面ごとでなく画素ごとに段を決める）。
-    step: 側面の段（既定 4）。shade=True なら面の法線で段を変える（前 = +1・後ろ = −1・上 = +2。FACE_STEPS の前 5・側 4・後ろ 3・上 6 と同じで、
-    曲面ではなめらかに変わる。法線は物のローカル。x = 前）。z = (下, 上) を渡すと、物の座標の高さがその範囲の所だけを会社の色にする。
-    sub=True なら色2。範囲外・材質が違う所はマスクの 0（会社の色にしない）。材質は名前で使い回されるので、色1 用と色2 用は名前を分ける。"""
+ZONE_EXTRA = {}   # 材質の名前 → 段を調整する関数（player_zone の extra）。同じ Blender の中だけで有効
+
+
+def player_zone(m, step=4, sub=False, z=None, x=None, shade=True, k=1.0, extra=None):
+    """材質 m を、曲面の物（船体・煙突・胴・尾翼）の会社の色の面にする（マスクの描き出しで、面ごとでなく画素ごとに段を決める）。
+    step: 側面の段（既定 4）。shade で段の変え方を選ぶ: True（物のローカルの法線。前 = +k・後ろ = −k・上 = +2。FACE_STEPS の前 5・側 4・後ろ 3・上 6 を
+    なめらかにした物。x = 前）、"screen"（画面の左右の向きの法線。右向き = −k・左向き = +k・上 = +2。縦の円柱を画面の縦の帯にする）、False（一定）。
+    z = (下, 上)・x = (後ろ, 前) を渡すと、物の座標の高さ・前後の位置がその範囲の所だけを会社の色にする。
+    extra(N, L, obj, v) は、段の節点（v。段 + 1（色2 は + 8））を受け取って、直した節点を返す関数（尾翼の区切り線を 1 段下げる、など。N・L は node_tree の nodes・links、
+    obj は物の座標の出力）。範囲外・材質が違う所はマスクの 0（会社の色にしない）。材質は名前で使い回されるので、色1 用と色2 用は名前を分ける。"""
     import json
 
-    m["pc_zone"] = json.dumps({"step": step, "sub": bool(sub), "z": list(z) if z else None, "shade": bool(shade)})
+    m["pc_zone"] = json.dumps({"step": step, "sub": bool(sub), "z": list(z) if z else None, "x": list(x) if x else None,
+                               "shade": shade, "k": k})
+    if extra:
+        ZONE_EXTRA[m.name] = extra
     return m
 
 
-def _zone_mask_material(name, spec):
+def player_keep(m):
+    """材質 m の面を、会社の色にしない所として守る（舷窓・錨の穴など、会社の色の面の上の小さな物）。マスクの値 255。
+    縮めた画素の 1/3 以上がこの面なら、その画素は会社の色に置き換えず描いた色のまま残る（playercolor.Mask.apply）。"""
+    m["pc_keep"] = 1
+    return m
+
+
+def _zone_mask_material(name, spec, extra=None):
     """player_zone の指定から、マスクを描く発光の材質を作る（値 = 段 + 1（色2 は + 8）を、決まった RGB の段差のある色にする）。"""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -318,28 +333,37 @@ def _zone_mask_material(name, spec):
                 L.new(v, n.inputs[i])
         return n.outputs[0]
 
-    geo = N.new("ShaderNodeNewGeometry")
-    vt = N.new("ShaderNodeVectorTransform")
-    vt.vector_type = "NORMAL"
-    vt.convert_from = "WORLD"
-    vt.convert_to = "OBJECT"
-    L.new(geo.outputs["Normal"], vt.inputs["Vector"])
-    sep = N.new("ShaderNodeSeparateXYZ")
-    L.new(vt.outputs[0], sep.inputs["Vector"])
+    def normal_in(space):
+        geo = N.new("ShaderNodeNewGeometry")
+        vt = N.new("ShaderNodeVectorTransform")
+        vt.vector_type = "NORMAL"
+        vt.convert_from = "WORLD"
+        vt.convert_to = space
+        L.new(geo.outputs["Normal"], vt.inputs["Vector"])
+        sep = N.new("ShaderNodeSeparateXYZ")
+        L.new(vt.outputs[0], sep.inputs["Vector"])
+        return sep
+
+    sep = normal_in("OBJECT")
     v = float(spec["step"] + 1 + (8 if spec["sub"] else 0))
-    if spec["shade"]:
+    shade, k = spec.get("shade", True), float(spec.get("k", 1.0))
+    if shade:
         up = math_node("MAXIMUM", sep.outputs["Z"], 0.0)
-        term = math_node("ADD", sep.outputs["X"], math_node("MULTIPLY", up, 2.0))
+        side = sep.outputs["X"] if shade is True else math_node("MULTIPLY", normal_in("CAMERA").outputs["X"], -1.0)
+        term = math_node("ADD", math_node("MULTIPLY", side, k), math_node("MULTIPLY", up, 2.0))
         v = math_node("ADD", term, v)
     else:
         v = math_node("ADD", 0.0, v)
-    if spec["z"]:
-        obj = N.new("ShaderNodeTexCoord")
-        zsep = N.new("ShaderNodeSeparateXYZ")
-        L.new(obj.outputs["Object"], zsep.inputs["Vector"])
-        lo = math_node("GREATER_THAN", zsep.outputs["Z"], float(spec["z"][0]))
-        hi = math_node("LESS_THAN", zsep.outputs["Z"], float(spec["z"][1]))
-        v = math_node("MULTIPLY", v, math_node("MULTIPLY", lo, hi))
+    obj = N.new("ShaderNodeTexCoord").outputs["Object"]
+    if extra:
+        v = extra(N, L, obj, v)
+    for axis, key in (("Z", "z"), ("X", "x")):
+        if spec.get(key):
+            zsep = N.new("ShaderNodeSeparateXYZ")
+            L.new(obj, zsep.inputs["Vector"])
+            lo = math_node("GREATER_THAN", zsep.outputs[axis], float(spec[key][0]))
+            hi = math_node("LESS_THAN", zsep.outputs[axis], float(spec[key][1]))
+            v = math_node("MULTIPLY", v, math_node("MULTIPLY", lo, hi))
     fac = math_node("DIVIDE", v, 17.0, clamp=True)
     ramp = N.new("ShaderNodeValToRGB")
     ramp.color_ramp.interpolation = "CONSTANT"
@@ -349,9 +373,9 @@ def _zone_mask_material(name, spec):
     els[1].position = 0.5 / 17
     lin = _srgb_to_linear(1 / 255)
     els[1].color = (lin, lin, lin, 1)
-    for k in range(2, 17):
-        e = els.new((k - 0.5) / 17)
-        lin = _srgb_to_linear(k / 255)
+    for kk in range(2, 17):
+        e = els.new((kk - 0.5) / 17)
+        lin = _srgb_to_linear(kk / 255)
         e.color = (lin, lin, lin, 1)
     L.new(fac, ramp.inputs["Fac"])
     em = N.new("ShaderNodeEmission")
@@ -397,8 +421,10 @@ def render_mask(path):
                 if m is not None and "pc_zone" in m:
                     if m.name not in zone_cache:
                         import json
-                        zone_cache[m.name] = _zone_mask_material(f"_zone_{m.name}", json.loads(m["pc_zone"]))
+                        zone_cache[m.name] = _zone_mask_material(f"_zone_{m.name}", json.loads(m["pc_zone"]), ZONE_EXTRA.get(m.name))
                     slot.material = zone_cache[m.name]
+                elif m is not None and "pc_keep" in m:
+                    slot.material = flat(255)
                 else:
                     slot.material = flat(int(m["pc_step"]) + 1 if m is not None and "pc_step" in m else 0)
         sc.cycles.samples = 1

@@ -35,9 +35,7 @@ HEIGHT_M = 18.5
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く胴の長さ（74.25m）
 HALF = SPAN_M / 2
 # 尾翼 (60, 96, 140)。線形の値を約 1.7 倍（狭胴のジェットと同じ）
-TAIL = (0.077, 0.199, 0.445)
-
-# 胴（前の仮の絵: 半径 3.1m、下 2.4m。円筒は a = 6.5〜0.78L、その後ろは下を 2.4m 上げながら尾へ絞る）
+TAIL = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 胴（前の仮の絵: 半径 3.1m、下 2.4m。円筒は a = 6.5〜0.78L、その後ろは下を 2.4m 上げながら尾へ絞る）
 R, Z0 = 3.1, 2.4
 ZC, ZT = Z0 + R, Z0 + 2 * R
 ZN = ZC + 1.0                    # 機首の先の高さ（前の仮の絵の箱の機首（下 z0 + 1.0・上 zt − 0.4）に寄せて、機首を太く高く丸める。細いと w・n・nw の外接枠の上が 8〜9px 下がった）
@@ -141,9 +139,11 @@ def materials(front=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("b777_fus", FINISH, upper_white=ZC + 0.08)
+    A.company_fus_band(m["fus"], (ZC - 0.5, ZC + 0.08), (X(MID), X(NOSE)))   # 窓の下の帯は会社の色1（#822。元の絵に帯は無い）
     m["skin"] = A.skin("b777_skin", FINISH)                       # ナセル・柱
     m["wing"] = A.skin("b777_wing", FINISH, marks=wing_marks)     # 主翼・水平尾翼
     m["tail"] = A.paint("b777_tail_front" if front else "b777_tail", TAIL, marks=fin_marks)
+    A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["glass"] = A.glass("b777_glass", (0.022, 0.032, 0.048))
     m["engine"] = mat("b777_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("b777_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)

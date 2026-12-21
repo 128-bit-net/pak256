@@ -12,6 +12,8 @@
 - 甲板の縁: 低い白い壁 `bulwark`（案 A）・柱と横棒の手すり `railing`（案 B）。どちらも閉じた点の輪に沿う。
 - 上部構造: 箱 `deckhouse`（屋根の張り出し付き）と、窓の列 `windows`（"framed" = 枠つきの 1 枚ずつ、"band" = 横長のガラスの帯と縦の方立）。
 - 煙突 `funnel`（楕円の断面・後ろへの傾き・上の暗い帯・口の穴）、舷窓 `portholes`、救命艇 `lifeboat`、救命浮き輪 `life_ring`、錨の穴 `hawse`。
+- 会社の色（#822）: `company_hull`（船体の側面。喫水線の帯より上を色1）・`company_funnel`（煙突の本体を色2）・`keep`（舷窓・錨の穴を会社の色から守る）。
+  会社の色の面の下は灰 `UNDER`（縮めた縁に混ざる色。どの会社の色にも合う）。
 - 材質: 船体の塗装 `hull_paint`（喫水線の帯と水際の汚れ）、甲板の板目 `deck_planks`、塗装 `paint`、上下で 2 色の塗装 `two_tone`、窓のガラス `glass`。
 細い物は 3px 前後の面になる太さに誇張する（docs/art-style.md の 1.3）。部品は同じ面に重ねない（0.01〜0.03m ずらす）。
 """
@@ -19,7 +21,7 @@ import math
 
 import bpy
 
-from common import G, box, mat, principled
+from common import G, box, mat, player_keep, player_zone, principled
 
 
 # ---------------- 形の下ごしらえ ----------------
@@ -516,6 +518,26 @@ def _step_z(N, L, obj, z, soft=0.0):
     gt.inputs[1].default_value = z
     L.new(sep.outputs["Z"], gt.inputs[0])
     return gt.outputs[0]
+
+
+UNDER = (0.2, 0.2, 0.2)   # 会社の色の面の下に描く灰（線形。common.PLAYER_UNDER と同じ）
+
+
+def company_hull(m, boot_z):
+    """船体の側面（喫水線の帯の上の端 boot_z より上）を会社の色1 にする。段は法線で決まり（前 +、後ろ −）、差は 0.7 に抑える
+    （1.0 だと船首で段の境が縦の直線で切れ、板を貼ったように見えた。#822 の見本）。"""
+    return player_zone(m, 4, False, z=(boot_z + 0.02, 99.0), shade=True, k=0.7)
+
+
+def company_funnel(m, z_top):
+    """煙突の本体（z_top より下。上の暗い帯は決まった色）を会社の色2 にする。段は画面の左右の向きで決め、縦の円柱が 2〜3 本の縦の帯になる。"""
+    return player_zone(m, 4, True, z=(0.0, z_top), shade="screen", k=1.0)
+
+
+def keep(*ms):
+    """舷窓・錨の穴の材質を、会社の色の面の上でも描いた色のまま残す。"""
+    for m in ms:
+        player_keep(m)
 
 
 def paint(name, color, rough=0.5, noise=(5.0, 0.03), spec=0.3):

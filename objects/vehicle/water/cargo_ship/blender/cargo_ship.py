@@ -53,18 +53,22 @@ WIN_Z = (2.75, 3.5)          # 船楼の窓
 def materials():
     side = 0.74 + 0.28 * 0.707   # 前の仮の絵の、真横から見た舷側の面の明るさ
     m = {}
-    m["hull"] = S.hull_paint("c_hull", S.target(HULL, k=side), S.target(STRIPE, k=side), BOOT_Z, streak=0.1)
-    m["coaming"] = S.paint("c_coaming", S.target(HULL, k=side), rough=0.6, noise=(4.0, 0.06))
+    m["hull"] = S.hull_paint("c_hull", S.UNDER, S.target(STRIPE, k=side), BOOT_Z, streak=0.1)   # 船体の側面は会社の色1（#822）
+    S.company_hull(m["hull"], BOOT_Z)
+    m["coaming"] = S.paint("c_coaming", S.UNDER, rough=0.6, noise=(4.0, 0.06))   # 倉の縁は船体と同じ会社の色1
+    S.company_hull(m["coaming"], -99.0)
     m["deck"] = S.deck_planks("c_deck", S.srgb((170, 141, 102)))
     m["hold"] = S.deck_planks("c_hold", S.target(HOLD_C, S.TOP), plank=0.4, tint=0.1, seam=0.8, rough=0.85)
     m["lining"] = S.paint("c_lining", S.target(HOLD_C, k=0.8), rough=0.85, noise=(5.0, 0.08))
     m["white"] = S.paint("c_white", (0.98, 0.96, 0.88), rough=0.5)
     m["roof"] = S.paint("c_roof", S.target(ROOF, S.TOP), rough=0.7, spec=0.2)
-    m["funnel"] = S.two_tone("c_funnel", S.srgb(FUNNEL_C), S.srgb(FUNNEL_TOP), FUNNEL[4] - 0.4, rough=0.6)
+    m["funnel"] = S.two_tone("c_funnel", S.UNDER, S.srgb(FUNNEL_TOP), FUNNEL[4] - 0.4, rough=0.6)   # 煙突の本体は会社の色2（#822）
+    S.company_funnel(m["funnel"], FUNNEL[4] - 0.4)
     m["glass"] = S.glass("c_glass", S.target((52, 68, 90)))
     m["frame"] = S.paint("c_frame", S.srgb((92, 94, 98)), rough=0.5)   # 鉄の窓枠（働く船は木の枠にしない）
     m["soot"] = S.paint("c_soot", S.srgb((26, 26, 28)), rough=0.9, spec=0.1)
     m["dark"] = S.paint("c_dark", S.srgb((46, 46, 50)), rough=0.6)
+    S.keep(m["dark"])   # 錨の穴は会社の色にしない
     m["coal"] = mat("c_coal", (0.004, 0.004, 0.005), rough=0.7, spec=0.12, noise=(14.0, 0.5), bump=(18, 0.8))
     return m
 
