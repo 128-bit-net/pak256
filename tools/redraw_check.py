@@ -24,6 +24,10 @@
 コミット済みの絵と差が無いかを確かめる（Blender が要る。CI では流さない。--content は使える）:
     python -X utf8 tools/redraw_check.py --blender
     python -X utf8 tools/redraw_check.py --blender --content
+    python -X utf8 tools/redraw_check.py --blender --small-diff
+- --small-diff: CPU の違いで出る 1〜2 段の色の揺れ（クラウドの絵とコミット済みの絵の違い。#786）を差に数えない。
+  PNG で、大きさ・モードが同じで、各画素の RGBA の差が 2 以下で、透明（α=0）と不透明の入れ替わりが 0 のものを「差なし」とし、
+  違う画素の数と最大の差を出す。それを超えたら今までどおり差にする。付けなければ完全一致（差 1 でも差）。
 
 --infra は、上の代わりに自前のインフラ（infra/）を tools/ami_way.py render で描き直して確かめる（AMI の clone と Blender が要る。
 CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個を並べて描き、全部で約 5 分。分けて流すこともできる:
@@ -193,6 +197,47 @@ def describe(root, status, path):
     return f"変わった: {path}{compare(root, status, path)[1]}"
 
 
+SMALL_DIFF_MAX = 2  # --small-diff が通す、1 画素の 1 チャンネルの差の最大
+
+
+def small_diff(root, status, path, limit=SMALL_DIFF_MAX):
+    """PNG の画素の違いが小さな揺れだけなら (違う画素の数, 最大の差)。そうでなければ None。
+    小さな揺れ: 大きさ・モードが同じ・各画素の R・G・B・A の差が limit 以下・透明（α=0）と不透明の入れ替わりが 0。
+    両方とも α=0 の画素の RGB は見ない（見えない画素）。"""
+    if not path.lower().endswith(".png") or added(status) or not os.path.exists(os.path.join(root, path)):
+        return None
+    try:
+        from PIL import Image, ImageChops
+        with open(os.path.join(root, path), "rb") as f:
+            new_bytes = f.read()
+        old_bytes = git(root, "show", f"HEAD:{path}")
+        with Image.open(io.BytesIO(old_bytes)) as a, Image.open(io.BytesIO(new_bytes)) as b:
+            if a.mode != b.mode or a.size != b.size:
+                return None
+            a, b = a.convert("RGBA"), b.convert("RGBA")
+            ar, ag, ab, aa = a.split()
+            br, bg, bb, ba = b.split()
+            # 透明か不透明かが入れ替わった画素（α=0 と α>0 の違い）
+            hidden_a = aa.point(lambda v: 255 if v == 0 else 0)
+            hidden_b = ba.point(lambda v: 255 if v == 0 else 0)
+            if ImageChops.difference(hidden_a, hidden_b).getbbox():
+                return None
+            alpha = ImageChops.difference(aa, ba)
+            # RGB は、見える（どちらかの α>0）画素だけ比べる。見えない画素は 0 にする
+            visible = ImageChops.invert(ImageChops.multiply(hidden_a, hidden_b))
+            rgb = ImageChops.lighter(ImageChops.lighter(ImageChops.difference(ar, br), ImageChops.difference(ag, bg)),
+                                     ImageChops.difference(ab, bb))
+            rgb = ImageChops.darker(rgb, visible)
+            worst = ImageChops.lighter(rgb, alpha)
+            hist = worst.histogram()
+            top = max((v for v, n in enumerate(hist) if n), default=0)
+            if top > limit:
+                return None
+            return sum(hist[1:]), top
+    except (OSError, EOFError, SyntaxError, ValueError):
+        return None
+
+
 def png_bytes_only(root, status, path):
     """PNG で、画素・モード・大きさが同じでバイトだけが違う（圧縮の違い）。"""
     return path.lower().endswith(".png") and compare(root, status, path)[0] is True
@@ -254,12 +299,22 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
     return report(root, after, content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
 
 
-def report(root, after, content_only, failure):
-    """差と失敗を出して、終了コード（0 か 1）を返す。"""
+def report(root, after, content_only, failure, small=False):
+    """差と失敗を出して、終了コード（0 か 1）を返す。
+    small: 小さな色の揺れ（small_diff）だけの PNG は、違う画素の数と最大の差を出して差に数えない。"""
     if content_only:
         passed = [(s, p) for s, p in after if png_bytes_only(root, s, p)]
         after = [d for d in after if d not in passed]
         print(f"[redraw] --content: PNG のバイトだけの違い {len(passed)} 枚は差に数えない")
+    if small:
+        passed = []
+        for status, path in after:
+            found = small_diff(root, status, path)
+            if found:
+                passed.append((status, path))
+                print(f"[redraw] --small-diff: {path}: 違う画素 {found[0]} 個・最大の差 {found[1]}（差に数えない）")
+        after = [d for d in after if d not in passed]
+        print(f"[redraw] --small-diff: 小さな差だけの PNG {len(passed)} 枚は差に数えない（RGBA の差 {SMALL_DIFF_MAX} 以下・透明の入れ替わり 0）")
 
     if after:
         print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
@@ -351,9 +406,10 @@ def render_blender(root, script):
                           env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1")).returncode
 
 
-def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender):
+def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, small=False):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
-    Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。"""
+    Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
+    small: --small-diff（CPU の違いの小さな色の揺れを差に数えない。report を見る）。"""
     missing = [p for p in scripts if not os.path.isfile(os.path.join(root, p))]
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
@@ -373,7 +429,8 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         if code:
             failed.append(script)
     print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
-    return report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
+    return report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
+                  small=small)
 
 
 def parse_infra_args(args):
@@ -412,11 +469,14 @@ def parse_args(args):
 
 def main(args):
     if "--blender" in args:
-        options = parse_args([a for a in args if a != "--blender"])
+        options = parse_args([a for a in args if a not in ("--blender", "--small-diff")])
         if options is None or options["jobs"] is not None or "--infra" in args:
             print(__doc__)
             return 2
-        return check_blender(content_only=options["content_only"])
+        return check_blender(content_only=options["content_only"], small="--small-diff" in args)
+    if "--small-diff" in args:  # --blender のときだけ使える
+        print(__doc__)
+        return 2
     infra = "--infra" in args
     options = parse_infra_args([a for a in args if a != "--infra"]) if infra else parse_args(args)
     if options is None:

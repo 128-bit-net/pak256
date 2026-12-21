@@ -129,7 +129,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `release_gone.py` | `release_check.py` の `--gone`（版で消える物を前の版で置いて保存し、各版で読む） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
 | `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う）と、その検査 |
-| `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する |
+| `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
+| `ci/setup_cloud.sh` | クラウドの Claude Code の環境のセットアップスクリプトから呼ぶ。`tools/requirements.txt`・makeobj・bpy（PyPI の Blender）を入れ、`blender` のふりをするスクリプトを PATH に置く（下の「クラウドの Claude Code」。#781） |
+| `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
 | `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py` |
 | `test_cityrules.py` | `cityrules.tab` の街の規則が、狙った盤面で当てはまる・当てはまらないことの検査（[buildings.md](buildings.md)） |
@@ -171,8 +173,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入・費用・利益（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない（Pillow が要る） |
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
-| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」） |
+| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」。`--small-diff` で CPU の違いの小さな色の揺れを通す） |
 | `test_priority.py` | `tools/blender/priority.py`（Blender の描画の優先度。#783）の検査（Blender は使わない） |
+| `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783）の検査（Blender も AMI の道具も使わない） |
 | `test_blender_art.py` | `tools/blender/` の検査（縮め方・特別な色・会社の色のマスク・Blender を起動するコマンド・モデルの決まり）と、Blender で描く街の建物とコミットした絵の形（[blender-art.md](blender-art.md)。Blender は使わない。Pillow だけで動く） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていること（blender/ の下は置き場から出す）と、`--infra` の行の順で読まれる物が先に描かれることも、`--blender` が 1 本ずつ流して差を挙げることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
@@ -192,7 +195,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 
-物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`post.py` = 縮め方、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品）。
+物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`post.py` = 縮め方、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品）。
 
 ## 全部を描き直して差を確かめる
 
@@ -220,6 +223,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 - **CI では流さない。** CI は Blender を持たず（Pillow と makeobj だけ）、Blender の絵は CI で再現できない（Cycles の画素は Blender の版・CPU で変わりうる）。絵は PNG と dat を git に入れ、描き直しの確かめは手元でする。引数なしの `redraw_check.py`（CI の `redraw` ジョブ）は、Blender で描く物を流さず、Blender の外の描き方の `.py` が一覧に載っていることだけを見る。
 - Blender は環境変数 `SHEET_BLENDER`（AMI の道具と同じ）か PATH の `blender`。隣の `simutrans-addon-dev` があれば、マシン全体の Blender の枠（16）を 4〜8 個取り、数に合わせて `--threads` を渡して流す（[blender-art.md](blender-art.md)）。
 - 描き方（モデル・`tools/blender/`）を直したら、描き直して PNG をコミットし、`--blender` で差が無いことを確かめる。
+- **`--small-diff`**（`--content` と併せてよい。[#781](https://github.com/128-bit-net/pak256/issues/781)）: クラウドの Blender（bpy）の絵は、CPU の違いで、コミット済みの絵と 1〜2 段だけ色が違う（違う画素は 0.07% 以下。#786）。付けたときだけ、PNG の大きさ・モードが同じで、各画素の RGBA の差が 2 以下で、透明（α=0）と不透明の入れ替わりが 0 のものを「差なし」とし、違う画素の数と最大の差を出す。超えたら今までどおり差にする（差 3、透明の入れ替わり 1 画素でも差）。付けなければ完全一致（差 1 でも差）。見えない画素（両方 α=0）の RGB は見ない。PNG 以外（dat・表）の違いは通さない。
 
 ## 自前のインフラを描き直して差を確かめる
 
@@ -395,6 +399,22 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
 - 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
 - `v*` のタグを打つと、同じ zip を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+
+### クラウドの Claude Code
+
+クラウドの Claude Code（Claude Code on the web。ゲームは無く、Linux）に issue を渡して作業を頼む（入口は [../AGENTS.md](../AGENTS.md)。渡す issue の雛形は `.github/ISSUE_TEMPLATE/cloud.md`。#781）。道具は、環境のセットアップスクリプト（リポジトリが並ぶフォルダで始まり、root で流れる）から次を呼んで前もって入れる。何度流しても同じ結果になる。
+
+```bash
+if [ -f pak256/tools/ci/setup_cloud.sh ]; then
+  bash pak256/tools/ci/setup_cloud.sh
+fi
+```
+
+- `tools/requirements.txt` の部品、makeobj（`ci.env` の `MAKEOBJ_TAG`。`/usr/local/bin/makeobj` にもリンクする）、bpy（`ci.env` の `BPY_VERSION`。PyPI。uv で作った Python 3.11 の venv に入れる）と、`blender` のふりをする `tools/ci/bpy_blender.py` を呼ぶ `/usr/local/bin/blender` を置く。`tools/blender/render.py` は PATH の `blender` を探すので、環境変数 `SHEET_BLENDER` は要らない。
+- クラウドでは `gh release download` が GraphQL の 403 で通らない見込みなので、`setup_makeobj.sh` は gh で取れないとき `MAKEOBJ_FALLBACK_URL`（本家 125.0 と同じ 60.12 の Linux 版。SourceForge）から curl で取る。CI（gh が使える）は今までどおり gh で取る。`MAKEOBJ_TAG` を変えたら `MAKEOBJ_FALLBACK_URL` も合わせる。
+- Blender の公式の配布元（`download.blender.org`）はクラウドから通信が拒まれる。PyPI の bpy 4.5.16 は、Cycles（CPU）で pak256 の建物・道路の車両・線路の車両が描けた（#786。4 コアで 道路の車両 1 両 約 40 秒・線路の車両 1 両 約 2 分・建物 約 16 秒）。クラウドの絵は、CPU の違いでコミット済みの絵と 1〜2 段だけ色が違う（違う画素は 0.07% 以下）。差を確かめるときは `redraw_check.py --blender --small-diff`（上の「Blender で描く物を描き直して差を確かめる」）。
+- 4 コアでは、Blender を 2 本並べても全部の時間は変わらず、メモリは倍近くになる（#786）。1 本ずつ流す。
+- クラウドで描くのは、issue に描画をすると書いてあるときだけ（[../AGENTS.md](../AGENTS.md)）。ゲームの起動はしない。
 
 ### 配布の zip の検査
 
