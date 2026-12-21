@@ -67,6 +67,7 @@ VEHICLES = [
         "payload": 26, "power": 90, "speed": 60, "gear": 110, "weight": 12,
         "cost": 1800000, "runningcost": 70, "intro_year": 1930,
         "body": (214, 196, 150), "band": (150, 72, 52), "cab": True,
+        "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
     },
     {
         "name": "pak256_narrow_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "狭軌の混載貨車", "style": "wagon",

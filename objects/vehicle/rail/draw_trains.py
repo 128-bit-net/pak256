@@ -203,6 +203,7 @@ VEHICLES = [
         "payload": 52, "power": 181, "speed": 60, "gear": 110, "weight": 23,
         "cost": 4468000, "runningcost": 100, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
+        "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
     },
     {
         "name": "pak256_railcar_trailer", "role": "railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
@@ -211,6 +212,7 @@ VEHICLES = [
         "payload": 70, "power": 0, "speed": 82, "gear": 100, "weight": 23,
         "cost": 2582000, "runningcost": 43, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_trailer_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
+        "blender": True,  # 絵は Blender（railcar_trailer/blender/render_railcar_trailer.py。#761）。このスクリプトは表だけ書く
     },
     # 以下は #250。値は pak128 の同じ種類の手本（docs/vehicles.md の表）の機能上の数値。手本の大きさは docs/standards.md の 4 章。
     {
@@ -277,6 +279,7 @@ VEHICLES = [
         "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
         "cost": 2969000, "runningcost": 35, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（passenger_coach_2）の登場年 1951 + 10（#699）
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
+        "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#761）。このスクリプトは表だけ書く
     },
     # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
     {
