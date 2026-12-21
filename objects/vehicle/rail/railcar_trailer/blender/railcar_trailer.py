@@ -15,8 +15,12 @@ CELL = 512
 ORIGIN_Y = 320
 VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS（dat の emptyimage の順）
 
-# 実物の大きさ（objects/vehicle/rail/draw_trains.py の pak256_railcar_trailer）: 長さ・幅・高さ・床の下面・台車の幅
-REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M = 20.0, 2.8, 3.6, 0.9, 2.2
+# 実物の大きさ（objects/vehicle/rail/draw_trains.py の pak256_railcar_trailer。長さ・幅・高さ・床の下面・台車の幅）
+REAL_LENGTH_M = 20.0
+WIDTH_M = 2.8
+HEIGHT_M = 3.6
+FLOOR_M = 0.9
+BOGIE_WIDTH_M = 2.2
 CAR = Car(REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M)
 COLORS = {"body": CREAM, "waist": GREEN, "roof": ROOF}
 

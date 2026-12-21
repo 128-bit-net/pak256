@@ -17,8 +17,12 @@ CELL = 512
 ORIGIN_Y = 320
 VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS（dat の emptyimage の順）
 
-# 実物の大きさ（objects/vehicle/wide/draw_wide.py の pak256_wide_railcar）: 長さ・幅・高さ・床の下面・台車の幅
-REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M = 24.75, 2.78, 4.4, 1.1, 2.4
+# 実物の大きさ（objects/vehicle/wide/draw_wide.py の pak256_wide_railcar。長さ・幅・高さ・床の下面・台車の幅）
+REAL_LENGTH_M = 24.75
+WIDTH_M = 2.78
+HEIGHT_M = 4.4
+FLOOR_M = 1.1
+BOGIE_WIDTH_M = 2.4
 CAR = Car(REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M, max_half_m=1.95 / V.RAIL_WIDTH_SCALE,
           waist_m=1.62)   # 腰の帯は今の絵（床 1.1〜1.5m の細い帯）に寄せて細く（約 0.5m）
 COLORS = {"body": CREAM, "waist": WINE, "roof": ROOF}
