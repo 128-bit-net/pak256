@@ -1,6 +1,8 @@
 # 産業の建物（発電所・製材所）の写実的な絵の案（#790）
 
-[#790](https://github.com/128-bit-net/pak256/issues/790) で、石炭火力発電所（`pak256_coal_kraftwerk`）と製材所（`pak256_sawmill`）を Blender で描いたときの案を 3 つずつ描いた。選ぶのはユーザー。本番の絵への差し替えとゲームでの確かめはしていない。今の絵（`objects/industry/**/*.png`）・表・描くスクリプトは変えていない。
+[#790](https://github.com/128-bit-net/pak256/issues/790) で、石炭火力発電所（`pak256_coal_kraftwerk`）と製材所（`pak256_sawmill`）を Blender で描いたときの案を 3 つずつ描いた。選ぶのはユーザー。本番の絵への差し替えとゲームでの確かめはしていない。
+
+**選んだ案**: 発電所・製材所とも **B**（2026-12-21、ユーザー「どちらもBで」）。製材所は、勧めた A ではなく B になった。本番にするときは、下の「気をつける所」（B のコンベヤーのタイルのまたぎ、クレーンなど細い材の線）を見る。今の絵（`objects/industry/**/*.png`）・表・描くスクリプトは変えていない。
 
 - 描いた所: クラウドの Claude Code（Blender 4.5.16 の bpy、CPU。`tools/ci/setup_cloud.sh` の用意）。2026-12-21。
 - 置き場: [2026-12-21_industry-ideas/](2026-12-21_industry-ideas/)。モデルは `plant.py`・`sawmill.py`（変種が案）、共有の部品は `parts_ideas.py`（街の建物の `parts*.py` を読む。そちらは変えていない）、描くのは `render_ideas.py`、比べの絵は `compose.py`。
