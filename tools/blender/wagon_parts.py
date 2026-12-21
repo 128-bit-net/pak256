@@ -10,9 +10,10 @@ x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡�
 - 車体の全幅の物は床の下面（floor_m）より下に出さない。床より下の物（台車・軸箱・下回り）は台車の箱（前から 1.5 単位・
   長さ − 3 単位・幅 bogie_width_m）の中に置く。車輪の下端は地面（z = 0）。
 - 積み荷の色と形は道路のトラック（tools/blender/road_vehicle_parts.py）と同じ材質・同じ部品（丸太の俵積み・石炭の山）にそろえる。
-灯りは光らせない（docs/art-style.md の 1.3）。会社の色の面は無い（今の絵にも無い）。
+灯りは光らせない（docs/art-style.md の 1.3）。会社の色1 は、貨車の側面（石炭車は壁、平らな貨車は側板と側ばり・柱。#819）。
 """
-from common import box, cyl, mat, pivot
+import gap
+from common import box, cyl, mat, pivot, player_paint
 from road_vehicle_parts import lin, log_pile
 from vehicle_parts import hull, side_y
 
@@ -183,6 +184,13 @@ def flat_wagon(P, m, L, hw, z_floor, slab, rail_h, top, post=0.3, stanchions=())
             box(f"stan{x:.2f}{s}", x - 0.1, x + 0.1, y0, y1, z_floor, top - 0.35, m["sill"], parent=P)
 
 
+def finish_flat(P, m, L):
+    """平らな貨車（長物用・混載用）の連結のすき間 2px（車体を前後で縮める）と会社の色1（#819）。積み荷を置く前に呼ぶ。
+    側板（side。前後の妻板も）は段 0、側ばり・柱・杭（sill）は 1 段暗くして、側板との境を見せる。床の板（deck）は茶のまま"""
+    gap.trim_ends(P, L)
+    player_paint(P, {m["side"]: 0, m["sill"]: -1})
+
+
 # ---- 積み荷（道路のトラックと同じ材質・同じ形）----
 
 def load_materials(prefix):
@@ -282,6 +290,7 @@ def build_mixed(variant, name, real_length_m, width_m, floor_m, top_m, gear, loa
     m.update(load_materials(name))
     running_gear(P, m, L, floor_m, gear)
     flat_wagon(P, m, L, hw, floor_m, SLAB, RAIL_H, top_m)
+    finish_flat(P, m, L)
     if row == "Moebel":
         furniture(P, m, L, floor_m + SLAB, [(a, b, f * width_m, h) for a, b, f, h in loads])
     return P

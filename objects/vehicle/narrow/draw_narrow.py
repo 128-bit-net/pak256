@@ -83,6 +83,10 @@ VEHICLES = [
         "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 6,
         "cost": 400000, "runningcost": 8, "intro_year": 1930,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.50, 0.66),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 0.6m − 0.12m + 0.02〜0.18m））
     },
 ]
 dt.couple(VEHICLES)

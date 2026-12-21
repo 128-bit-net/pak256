@@ -128,7 +128,7 @@ STEAM_ROWS = (STEAM_BODY,)
 
 # 電気機関車（#669）: 前後対称の箱形。両端に運転台（前面ガラス）、屋根の両端に菱形のパンタグラフ（上げた形）、真ん中に屋根の機器。
 # 絵は Blender。ここの箱（boxes_rows）は外接の検査の箱で、試し描き（--out）もこの箱を描く。
-ELEC_BODY_COLOR = (98, 40, 46)  # ぶどう色に近い濃い赤茶（ディーゼル機関車の青灰・蒸気機関車の黒・気動車のクリームと見分ける）
+ELEC_BODY_COLOR = (98, 40, 46)  # 外接の検査用の色。旧い絵の濃い赤茶（絵は #817 で会社の色に。ディーゼル機関車の青灰・蒸気機関車の黒・気動車のクリームと見分ける）
 ELEC_ROOF = (124, 124, 130)
 ELEC_FRAME = (44, 44, 50)  # 台枠
 ELEC_PANTO = (52, 54, 60)  # パンタグラフ（暗い灰色）
@@ -251,6 +251,11 @@ VEHICLES = [
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
         "blender": True,  # 絵は Blender（mail_van/blender/render_mail_van.py。#762）。このスクリプトは表だけ書く
+        "player_body": True,  # 裾の帯が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "player_sub": True,  # 車体の側面と妻が会社の色2（補助色。郵便を表す色。#819）。検査は色2 の画素も許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.12,  # 車体の端（妻・屋根）の、車両の端からの引っ込み（mail_van.py の XE）
+        "coupler_width_m": 0.52, "coupler_z": (0.80, 0.96),  # 連結器の頭（wagon_parts.ends の cph。幅 ±0.26m、床の下面 0.9m − 0.12m + 0.02〜0.18m）
     },
     {
         "name": "pak256_coal_wagon", "role": "wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "石炭の貨車", "style": "wagon",
@@ -260,6 +265,10 @@ VEHICLES = [
         "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
         "cost": 350000, "runningcost": 10, "intro_year": 1930,
         "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.72, 0.88),  # 連結器の頭（幅 ±0.26m、高さ coal_wagon.py の ends（床の下面 0.7m + 0.02〜0.18m））
     },
     {
         "name": "pak256_log_wagon", "role": "wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "長物用の貨車", "style": "wagon",
@@ -269,6 +278,10 @@ VEHICLES = [
         "payload": 12, "power": 0, "speed": 50, "gear": 100, "weight": 4,
         "cost": 258000, "runningcost": 7, "intro_year": 1930,
         "blender": True,  # 絵は Blender（log_wagon/blender/render_log_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.70, 0.86),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 0.8m − 0.12m + 0.02〜0.18m））
     },
     {
         "name": "pak256_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "混載用の貨車", "style": "wagon",
@@ -278,11 +291,20 @@ VEHICLES = [
         "payload": 20, "power": 0, "speed": 90, "gear": 100, "weight": 16,
         "cost": 999000, "runningcost": 15, "intro_year": 1930,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.70, 0.86),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 0.8m − 0.12m + 0.02〜0.18m））
     },
     # 以下は #668（蒸気機関車と客車。方針は docs/vehicle-eras.md の 3.1 の順 1）。
     {
         "name": "pak256_steam_loco", "role": "loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
         "blender": True,  # 絵は Blender（steam_loco/blender/render_steam_loco.py。#760）。このスクリプトは表だけ書く
+        "player_body": True,  # 運転室と炭水車の車体が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
+        "player_min_px": {"se": -1, "nw": -1},  # 前と後ろの面は会社の色にしない（側面だけ）ので、前後から見る se・nw は 0 画素でよい（検査の既定は 30）
+        "body_inset_m": 0.05,  # 前後の梁の、車両の端からの引っ込み（steam_loco.py の XE。連結器の頭だけが端まで出る）
+        "coupler_width_m": 0.44, "coupler_z": (0.98, 1.16),  # 連結器の頭（steam_loco.py の cplf・cplr）
         "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",
         "width_m": 2.6, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 1.9, "boxes_rows": STEAM_ROWS,
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
@@ -311,6 +333,10 @@ VEHICLES = [
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 0, "power": 1323, "speed": 70, "gear": 100, "weight": 102,
         "cost": 42400000, "runningcost": 284, "intro_year": 1930, "retire_year": 1964,  # 引退年 = 後継（electric_loco_2）の登場年 1956 + 8（#734）
+        "player_body": True,  # 車体の側面と前面が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.15,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（electric_loco.py の XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（electric_loco.py の cph）
     },
     {
         # 世代 2（#698）。手本は pak128 の Renfe_Series_316_(Player_Colors)（1955〜1975。docs/vehicles.md の「値の手本」）。
@@ -403,7 +429,7 @@ VEHICLES = [
     {
         # 電気機関車の世代 2（#734）。手本は pak128 の Renfe_276_(French)（1956〜1997。120km/h・2208kW・length 8）。値は手本のまま（登場年は手本と同じ 1956）。
         # 前後対称・両端運転台・屋根にパンタグラフ 2 基（先は今の電気機関車と同じ 5.08m。外接枠・boxes_rows は今の電気機関車と同じ）。
-        # 色はからし色の車体に濃い灰の帯と屋根（見本の承認 2026-12-19。今の赤茶と別）。電気の動力種別なので架線の下でしか走らない。煙は出ない。
+        # 色は、もとはからし色の車体に濃い灰の帯と屋根（見本の承認 2026-12-19）。今は会社の色1の車体と淡い灰の帯（#817）。電気の動力種別なので架線の下でしか走らない。煙は出ない。
         "name": "pak256_electric_loco_2", "role": "loco", "dir": "electric_loco_2", "stem": "electric_loco_2", "title": "電気機関車 2 形", "style": "electric",
         "real_length_m": 13.2, "standards": "電気機関車（パンタグラフ込み）",
         "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,
@@ -411,6 +437,10 @@ VEHICLES = [
         "payload": 0, "power": 2208, "speed": 120, "gear": 100, "weight": 120,
         "cost": 57442000, "runningcost": 236, "intro_year": 1956,
         "blender": True,  # 絵は Blender（electric_loco_2/blender/render_electric_loco_2.py。#734）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（electric_loco_2.py の XE。連結器と緩衝梁は端近くまで）
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（electric_loco_2.py の cph）
     },
     {
         # 電車の世代 2 の電動車（#735）。手本は pak128 の SMC_XT-500_Hot_Duck（1971〜。130km/h・620kW・length 12）。値は手本のまま（登場年は手本と同じ 1971）。
