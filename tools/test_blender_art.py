@@ -592,8 +592,9 @@ class VehicleDrawTest(unittest.TestCase):
             small = gauge in ("tram", "monorail")   # 路面電車とモノレールは 256 のセル（#764）
             named = kwargs.pop("work_name", None)
             # 貨車は行の名前（0 行 = 空、続いて積んだ絵）を渡す。モデルの ROWS と同じ（#762）
-            rows = kwargs.pop("rows", None)
-            self.assertEqual(rows, assigned(read_tree(f"{stem}.py", os.path.dirname(path)), "ROWS"), path)
+            if gauge != "water":   # 船の行は下で表と照らす
+                rows = kwargs.pop("rows", None)
+                self.assertEqual(rows, assigned(read_tree(f"{stem}.py", os.path.dirname(path)), "ROWS"), path)
             want = {"argv": [], **({"cell": 256} if small else {})}
             if stem in AIR_LARGE:
                 want.update(cell=1024, timeout=2400)
