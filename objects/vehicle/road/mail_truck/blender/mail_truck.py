@@ -43,7 +43,7 @@ def materials():
     # 今の絵は屋根 0.90・側面 0.67 の明るさ）
     m["van"] = paint("mail_van", VAN_RED, gain=0.95, height=3.0, sat=0.6)
     m["yellow"] = paint("mail_yellow", YELLOW, gain=1.15, sat=0.16)
-    m["roof"] = paint("mail_roof", ROOF, grime=0.0)   # 荷台の箱の屋根は淡い灰（会社の色にしない）
+    m["roof"] = paint("mail_roof", ROOF, gain=0.98, grime=0.0)   # 荷台の箱の屋根は淡い灰（会社の色にしない）（明るさは post_truck と同じ gain 0.98。既定の 1.25 だと白く飛ぶ）
     return m
 
 
