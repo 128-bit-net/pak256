@@ -11,7 +11,6 @@
 床より下は床の比、床より上は「床〜屋根」の比で拡げ縮める（広軌は 1.22 倍、狭軌は 0.67 倍・0.85 倍）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-import math
 
 from common import box, cyl, mat, pivot
 from vehicle_parts import extrude_roof, roof_profile, side_y

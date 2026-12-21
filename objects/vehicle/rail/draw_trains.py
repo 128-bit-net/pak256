@@ -497,6 +497,7 @@ def draw_cell(spec, direction, marker, loaded=0):
 
 
 def yaml_lines(spec):
+    # Blender でない車両（Pillow で描く物）を足すときの分岐も残してある（今の全車両は blender: True）
     length = length_of(spec)
     stem = spec["stem"]
     lines = [

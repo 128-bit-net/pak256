@@ -1,6 +1,6 @@
 # 旅客車の世代 1 の 5 両の絵を Blender で描き直したときの確かめ（#761）
 
-2026-12-21。`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。OTRP、`F:\Simutrans\addon_check` の `sim-WinGDI64-OTRPv64.exe`（SHA256 `ED296001D3049FB0FE48A50A6DE6CD20D9117B03EF237CE0A0DD90DD5DDA893C`）、`flat_1024_left_3` の写し（道具が作業フォルダに写した物で、年代設定を有効にした。画面は右側通行）。pak は `tools/build.py` で組んだ本番の絵の物。選んだ案と値は [art-style.md](../art-style.md) の 4.11。直したのは絵（PNG）と、yaml の先頭の注釈と、使わなくなった Pillow の描画だけで、値・大きさ・位置は変えていない。
+2026-12-21。`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。OTRP、検証環境（addon_check） の `sim-WinGDI64-OTRPv64.exe`（SHA256 `ED296001D3049FB0FE48A50A6DE6CD20D9117B03EF237CE0A0DD90DD5DDA893C`）、`flat_1024_left_3` の写し（道具が作業フォルダに写した物で、年代設定を有効にした。画面は右側通行）。pak は `tools/build.py` で組んだ本番の絵の物。選んだ案と値は [art-style.md](../art-style.md) の 4.11。直したのは絵（PNG）と、yaml の先頭の注釈と、使わなくなった Pillow の描画だけで、値・大きさ・位置は変えていない。
 
 ## 運んだ量と収入
 
