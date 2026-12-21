@@ -18,7 +18,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from specialcolors import SPECIAL_COLORS  # noqa: E402
 from vehicle_testlib import (  # noqa: E402
-    PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module,
+    PLAYER1, PLAYER2, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module, player_allow,
     screen_size, standards_rows,
 )
 
@@ -81,7 +81,7 @@ class RailChecks(unittest.TestCase):
         if spec.get("freight_types"):  # 空の絵 + 積み荷ごとの絵
             self.assertEqual(rows, 1 + len(spec["freight_types"]), name)
         self.assertEqual(img.size, (CELL * len(V.DIRECTIONS), CELL * rows), name)
-        assert_clean(self, img, name, PLAYER1 if spec.get("player_body") else ())
+        assert_clean(self, img, name, player_allow(spec))
         length = V.length_units(spec["real_length_m"])
         # 連結のすき間（#814）: 車体を前後で gap_trim_m 短く描く。その車両は、車体の端の面の引っ込み body_inset_m も外接の決まりに入れる（単位）
         trim = (spec.get("gap_trim_m", 0.0) + spec.get("body_inset_m", 0.0)) / V.M_PER_UNIT if spec.get("gap_trim_m") else 0.0
@@ -402,6 +402,7 @@ class TestRailVehicles(RailChecks):
         # 車体を会社の色にした車両（#814・#815）: 8 方向すべてに会社の色1 の画素がある。面の段は 1〜6（戸は車体の 2 段下、前 5・側 4・後ろ 3・上 6）。
         # 会社の色の無い車両は assert_clean（check_sheet）が会社の色を許さない
         steps = {c: i for i, c in enumerate(SPECIAL_COLORS[:8])}  # 色1 の 8 段（暗い方から）
+        steps2 = {c: i for i, c in enumerate(SPECIAL_COLORS[8:16])}  # 色2（補助色）の 8 段（暗い方から）
         # 広軌・狭軌の車両も同じ検査（同じ RailChecks の each を、広軌・狭軌の表で回す）
         every = list(self.each())
         for gauge, script in (("wide", "draw_wide.py"), ("narrow", "draw_narrow.py")):
@@ -416,19 +417,32 @@ class TestRailVehicles(RailChecks):
                  "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco",  # ディーゼル機関車 5 形（#818）
                  "pak256_wide_railcar_2", "pak256_wide_passenger_coach",  # 旅客車の世代 2（広軌。#816）
                  "pak256_electric_loco", "pak256_electric_loco_2",  # 電気機関車 2 形（#817）
-                 "pak256_steam_loco"}  # 蒸気機関車（#817）
+                 "pak256_steam_loco",  # 蒸気機関車（#817）
+                 "pak256_mail_van",  # 郵便車（裾の帯が色1、車体が色2。#819）
+                 "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_wide_mixed_wagon", "pak256_narrow_mixed_wagon"}  # 貨車 5 形（側面が色1。#819）
         self.assertEqual({s["name"] for s, _ in specs}, names)
-        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 22 形だけ（足すときは、ここと docs/player-color.md を直す）
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 28 形だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
+                if spec.get("freight_image"):   # 積んだ絵（積み荷が側面の会社の色を隠さない。貨車。#819）も、空の絵の半分は会社の色1 がある
+                    loaded = img.crop((i * CELL, CELL, (i + 1) * CELL, 2 * CELL))
+                    n_all = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                    n_load = sum(1 for p in loaded.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                    self.assertGreater(n_load, n_all * 0.5, f"{spec['name']} {d}: 積んだ絵の会社の色1 が少ない（{n_load} / 空 {n_all}）")
                 px = [p for p in cell.getdata() if p[3]]
                 got = [steps[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1]
-                floor = spec.get("player_min_px", 30)
+                # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）。色2 も使う車両（郵便車）の色1 は裾の細い帯だけで、端から見ると約 26。蒸気機関車は前と後ろの面に会社の色を塗らない（側面だけ。#817）ので、se・nw は 0 でよい（辞書の player_min_px に向きごとの下限を書く。-1 は「0 でもよい」）
+                floor = spec.get("player_min_px", 20 if spec.get("player_sub") else 30)
                 floor = floor.get(d, 30) if isinstance(floor, dict) else floor
-                self.assertGreater(len(got), floor, f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）。蒸気機関車は前と後ろの面に会社の色を塗らない（側面だけ。#817）ので、se・nw は 0 でよい（辞書の player_min_px に向きごとの下限を書く。-1 は「0 でもよい」）
+                self.assertGreater(len(got), floor, f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")
                 self.assertTrue(set(got) <= set(range(1, 7)), f"{spec['name']} {d}: 段が 1〜6 の外: {sorted(set(got))}")
+                if spec.get("player_sub"):   # 補助色（色2。#819）を使う車両は、8 方向すべてに色2 の画素がある。段は同じ 1〜6
+                    sub = [steps2[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER2]
+                    self.assertGreater(len(sub), 30, f"{spec['name']} {d}: 会社の色2 の画素が少ない（{len(sub)} / {len(px)}）")
+                    self.assertLess(len(got), len(sub), f"{spec['name']} {d}: 色1（帯）が色2（車体）より多い。役割が逆ではないか（{len(got)} / {len(sub)}）")
+                    self.assertTrue(set(sub) <= set(range(1, 7)), f"{spec['name']} {d}: 色2 の段が 1〜6 の外: {sorted(set(sub))}")
 
     def test_screen_size_is_twice_the_reference(self):
         # pak128.Japan の手本の 2 倍（長さは実物の換算のままで ±5px、幅・高さは ±2px）

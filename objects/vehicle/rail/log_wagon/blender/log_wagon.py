@@ -9,7 +9,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 外接枠は今の絵の箱（draw_trains.py の LOG_ROWS・辞書の大きさ）と ±2px。
 """
 import vehicles as V
-from wagon_parts import (RAIL_H, SLAB, flat_materials, flat_wagon, gear_materials, length_m, load_materials, logs, parse, place,
+from wagon_parts import (RAIL_H, SLAB, finish_flat, flat_materials, flat_wagon, gear_materials, length_m, load_materials, logs, parse, place,
                          planks, running_gear)
 
 CELL = 512
@@ -37,6 +37,7 @@ def build(variant):
     m.update(load_materials("logw"))
     running_gear(P, m, L, FLOOR_M, GEAR)
     flat_wagon(P, m, L, hw, FLOOR_M, SLAB, RAIL_H, HEIGHT_M, stanchions=tuple(-L * t for t in (0.27, 0.5, 0.73)))
+    finish_flat(P, m, L)
     z0 = FLOOR_M + SLAB
     x0, x1 = -0.06 * L, -0.94 * L   # 今の絵の積み荷の箱の前後
     if row == "Holz":

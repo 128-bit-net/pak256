@@ -2,15 +2,16 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 前の Pillow の絵（赤の車体・黄の帯・引き戸・端の小窓の箱）の形と色の系統を保つ:
-- 色: 赤の車体（今の絵 (200,62,52)）、裾に黄色の帯（今の絵 (236,220,120)。床の下面 0.9m 〜 1.3m）、屋根も赤（今の絵の上面は車体の色）。
-  会社の色の面は無い。
+- 色（#819）: 車体の側面と妻は会社の色2（補助色。郵便を表す色。前 5・側 4・後ろ 3・上 6、引き戸・貫通戸は 2 段下）、裾の帯（床の下面 0.9m 〜 1.3m）は会社の色1。
+  屋根・通風器は灰（決まった色）。妻の肩から下 0.15m は会社の色にせず屋根の灰（連結の継ぎ目に会社の色の点線を出さない）。
+  車体を前後で GAP_TRIM_M ずつ短くした（gap.trim_ends。連結のすき間 2px）。
 - 形: 前後同形の箱に丸い屋根（vehicle_parts.extrude_roof。超楕円 n=4）。側面の真ん中に暗い引き戸（今の絵の 0.40〜0.60・1.3〜2.7m）、
   両端寄りに小さな窓（今の絵の 0.10〜0.18・0.82〜0.90、2.0〜2.7m）。妻に貫通戸と窓・暗い幌・端ばり・連結器。2 軸台車 2 つ。
 外接枠は今の絵の箱（全長 13.2m × 全幅 2.4m × 床 0.9m 〜 屋根 3.4m、台車の箱）と ±2px（tools/test_vehicle_rail.py の check_sheet）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-from common import box, mat
-from road_vehicle_parts import lin
+import gap
+from common import PLAYER_UNDER, box, mat, player_paint
 from vehicle_parts import extrude_roof, mirror, roof_profile, side_y
 from wagon_parts import bogies, ends, fish_belly, gear_materials, length_m, place
 
@@ -25,9 +26,8 @@ HEIGHT_M = 3.4
 FLOOR_M = 0.9
 BOGIE_WIDTH_M = 1.8
 
-YELLOW = (236, 220, 120)
 XE = 0.12             # 妻の、車両の端から内側への距離。幌・端ばり・連結器はこの外（端まで）
-BAND_TOP = 1.3        # 黄色の帯の上（今の絵の band_top）
+BAND_TOP = 1.3        # 裾の帯（会社の色1）の上（今の絵の band_top）
 ROOF_D = 0.32         # 屋根の肩から頂まで
 ROOF_N = 4.0
 WHEEL_R = 0.43
@@ -40,13 +40,11 @@ WIN_Z = (2.0, 2.7)
 
 def materials():
     m = gear_materials("mail")
-    # 塗り（線形の値。描いた側面・屋根の色が今の絵の (173,53,45)・(223,69,58) に近くなるよう、測って合わせた）
-    # 側面は今の絵の落ち着いた赤。屋根は淡く明るい赤にして側面と差をつける（ユーザーの決定、2026-12-21）。
-    # 日の当たる側面（e・w の向き）でも屋根と見分けられるよう、側面を暗めにした（陰の側 約 (160, 50, 45)、日なた 約 (190, 62, 57)）
-    m["body"] = mat("mail_body", (0.65, 0.0225, 0.010), rough=0.45, spec=0.45, noise=(2.5, 0.04), grime=0.12, height=3.4, coat=0.2)
-    m["door"] = mat("mail_door", (0.42, 0.022, 0.016), rough=0.5, spec=0.4, noise=(2.5, 0.04))
-    m["roof"] = mat("mail_roof", (0.76, 0.104, 0.063), rough=0.6, spec=0.35, noise=(3.0, 0.05), bump=(60, 0.04))
-    m["band"] = mat("mail_band", lin(YELLOW, 1.0), rough=0.45, spec=0.45, noise=(2.5, 0.03))
+    # 車体・戸は会社の色2、帯は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える）。ここの色は下に描く灰（#819）
+    m["body"] = mat("mail_body", PLAYER_UNDER, rough=0.45, spec=0.45)
+    m["door"] = mat("mail_door", PLAYER_UNDER, rough=0.5, spec=0.4)
+    m["roof"] = mat("mail_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))   # 屋根の灰（決まった色。#819）
+    m["band"] = mat("mail_band", PLAYER_UNDER, rough=0.45, spec=0.45)
     m["bellows"] = mat("mail_bellows", (0.035, 0.035, 0.04), rough=0.8, bump=(40, 0.2))
     m["rail"] = mat("mail_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
     return m
@@ -64,7 +62,7 @@ def build(variant):
     fish_belly(P, m, c0 - HALF_WB - WHEEL_R - 0.1, c1 + HALF_WB + WHEEL_R + 0.1, BOGIE_WIDTH_M / 2 - 0.04, 0.4, FLOOR_M)
     ends(P, m, L, hw - 0.1, FLOOR_M - 0.12, FLOOR_M + 0.25)
 
-    # 車体: 裾の黄色の帯（0.01m 外の箱）と赤い箱、丸い屋根（肩は側面と同じ幅。両端は妻と同じ面）
+    # 車体: 裾の帯（会社の色1。0.01m 外の箱）と車体の箱（会社の色2）、丸い屋根（肩は側面と同じ幅。両端は妻と同じ面）
     box("band", -L + XE - 0.01, -XE + 0.01, -hw, hw, FLOOR_M, BAND_TOP, m["band"], parent=P)
     box("body", -L + XE, -XE, -hw + 0.01, hw - 0.01, BAND_TOP - 0.02, eave + 0.01, m["body"], parent=P)
     extrude_roof("roof", roof_profile(hw - 0.005, eave, ROOF_D, ROOF_N), -L + XE - 0.03, -XE + 0.03, m["roof"], P)
@@ -74,7 +72,7 @@ def build(variant):
 
     for s in (-1, 1):
         e = hw - 0.01
-        # 引き戸: 暗い赤の面（帯の上から）と、上の戸袋のレール・取っ手
+        # 引き戸: 車体より 2 段暗い会社の色2 の面（帯の上から）と、上の戸袋のレール・取っ手
         x0, x1 = -DOOR[1] * L, -DOOR[0] * L
         ya, yb = side_y(s, e, 0.0, 0.02)
         box(f"door{s}", x0, x1, ya, yb, BAND_TOP, 2.7, m["door"], parent=P)
@@ -101,4 +99,7 @@ def build(variant):
         box(f"gdoor{tag}", xa, xb, -0.4, 0.4, BAND_TOP, eave - 0.15, m["door"], parent=P)
         xa, xb = xr(0.0, XE)
         box(f"gwin{tag}", xa, xb, -0.25, 0.25, 2.2, 2.85, m["glass"], parent=P)
+    gap.trim_ends(P, L)   # 連結のすき間（#819）。車体を前後で GAP_TRIM_M ずつ短くする
+    player_paint(P, {m["body"]: 0, m["door"]: -2}, sub=True, end_cap=(eave - 0.15, m["roof"]))   # 車体は色2（補助色）
+    player_paint(P, {m["band"]: 0})   # 裾の帯は色1
     return P

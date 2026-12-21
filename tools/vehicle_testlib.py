@@ -11,7 +11,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import vehicles as V  # noqa: E402
 # SPECIAL は makeobj が特別な色として読む色。PLAYER1 は会社の色1 の 8 段（指定した絵にだけ使う。docs/player-color.md）
-from specialcolors import PLAYER1, SPECIAL  # noqa: E402
+from specialcolors import PLAYER1, PLAYER2, SPECIAL  # noqa: E402
 
 VEHICLE_DIR = os.path.join(ROOT, "objects", "vehicle")
 TOL = 2
@@ -31,6 +31,11 @@ def read_text(*path):
     """リポジトリの中のファイルを読む。改行は \\n にそろえる。"""
     with open(os.path.join(ROOT, *path), encoding="utf-8") as f:
         return f.read()
+
+
+def player_allow(spec):
+    """辞書 spec の車両の絵が使ってよい会社の色: player_body なら色1（基調色）、player_sub なら色2（補助色。#819）。"""
+    return (PLAYER1 if spec.get("player_body") else frozenset()) | (PLAYER2 if spec.get("player_sub") else frozenset())
 
 
 def assert_clean(case, img, msg="", allow=()):
