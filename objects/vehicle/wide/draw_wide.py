@@ -65,8 +65,8 @@ VEHICLES = [
         "name": "pak256_wide_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "広軌の気動車",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
-        "payload": 65, "power": 226, "speed": 60, "gear": 110, "weight": 29,
-        "cost": 5585000, "runningcost": 125, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#726。標準軌と同じ）
+        "payload": 78, "power": 226, "speed": 60, "gear": 110, "weight": 29,
+        "cost": 8042400, "runningcost": 125, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#726。標準軌と同じ）
         "body": (214, 196, 150), "band": (150, 52, 72), "cab": True,
         "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
     },
@@ -74,8 +74,8 @@ VEHICLES = [
         "name": "pak256_wide_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "広軌の混載貨車", "style": "wagon",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 2.3,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
-        "payload": 25, "power": 0, "speed": 90, "gear": 100, "weight": 20,
-        "cost": 1249000, "runningcost": 19, "intro_year": 1930,
+        "payload": 30, "power": 0, "speed": 90, "gear": 100, "weight": 20,
+        "cost": 1798560, "runningcost": 19, "intro_year": 1930,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
     },
     # 世代 2（#726）。標準軌の 2 形（pak256_diesel_loco_2・pak256_railcar_2。手本は pak128 の Renfe_Series_316・Evil_P-100）を、世代 1 と同じ決まりで
@@ -96,8 +96,8 @@ VEHICLES = [
         "name": "pak256_wide_railcar_2", "role": "railcar", "dir": "railcar_2", "stem": "railcar_2", "title": "広軌の気動車 2 形",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
-        "payload": 70, "power": 500, "speed": 100, "gear": 116, "weight": 50,
-        "cost": 14372000, "runningcost": 165, "intro_year": 1953, "retire_year": 1985,  # 引退年 = 現役の間の最大 L* が 95%（1988 年に 100% 超の前）。広軌の客車（#733）の後も機関車 2 形 + 客車で客を運べる
+        "payload": 84, "power": 500, "speed": 100, "gear": 116, "weight": 50,
+        "cost": 20695680, "runningcost": 165, "intro_year": 1953, "retire_year": 1985,  # 引退年 = 現役の間の最大 L* が 95%（1988 年に 100% 超の前）。広軌の客車（#733）の後も機関車 2 形 + 客車で客を運べる
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#726）。このスクリプトは表だけ書く
     },
@@ -108,8 +108,8 @@ VEHICLES = [
         "name": "pak256_wide_passenger_coach", "role": "coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "広軌の客車", "style": "coach",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
         "freight": "Passagiere",
-        "payload": 125, "power": 0, "speed": 140, "gear": 100, "weight": 43,
-        "cost": 9328000, "runningcost": 90, "intro_year": 1951,
+        "payload": 150, "power": 0, "speed": 120, "gear": 100, "weight": 43,
+        "cost": 13432320, "runningcost": 90, "intro_year": 1951,
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#733）。このスクリプトは表だけ書く
     },

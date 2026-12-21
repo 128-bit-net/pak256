@@ -5,7 +5,7 @@
 
     python -X utf8 tools/vehicle_check/slope_run.py --env <検証環境> --port 47800 --gauge narrow --out <書き出す JSON>
 
-編成の積み荷は空（旅客・貨物とも載せない）。載せた重さの効きは、同じ編成に重りの貨車（--ballast）をつないで見る。
+編成の積み荷は空（旅客・貨物とも載せない）。載せた重さの効きは、満載の重さに近い両数の空の編成で見る（積み荷を入れる手段が無いため。客車 4 両の満載 ≒ 5 両の空、貨車 6 両の満載 ≒ 9 両の空。#811）。
 ゲームの用意・起動・閉じ方は tools/game.py（docs/game-check.md）。pak は build/pak/（先に tools/build.py）。--pak で別のフォルダの pak を使える。
 """
 import argparse
@@ -48,7 +48,11 @@ CASES = {
     "wide": [
         ("railcar_2", [P + "wide_railcar_2"], 0),
         ("diesel_2+3coach", [P + "wide_diesel_loco_2"] + [P + "wide_passenger_coach"] * 3, 0),
-    ] + [(f"diesel_2+{n}wagon", [P + "wide_diesel_loco_2"] + [P + "wide_mixed_wagon"] * n, 0) for n in (3, 6, 9)],
+    ] + [(f"diesel_2+{n}wagon", [P + "wide_diesel_loco_2"] + [P + "wide_mixed_wagon"] * n, 0) for n in (3, 6, 9)]
+    # 満載の重さの確かめ（#811）。客車 1 両は空 43t・満載 55.75t（150 人 × 85kg）、混載貨車は空 20t・満載 29t。4 両の満載は、5 両の空とほぼ同じ重さ（機関車込みで 333t と 325t・349t と 341t）。重りに貨車を混ぜると編成が組めなかったので、客車を 1 両足す
+    + [(f"{h}+4coach", [P + f"wide_{h}"] + [P + "wide_passenger_coach"] * 4, 0) for h in ("diesel_loco", "diesel_loco_2")]
+    + [(f"{h}+5coach", [P + f"wide_{h}"] + [P + "wide_passenger_coach"] * 5, 0) for h in ("diesel_loco", "diesel_loco_2")]
+    + [(f"diesel_loco+{n}wagon", [P + "wide_diesel_loco"] + [P + "wide_mixed_wagon"] * n, 0) for n in (6, 9)],
     "mono": [(f"{n}car", [P + "monorail"] * n, 0) for n in (1, 2, 3)],
 }
 
@@ -92,7 +96,7 @@ def cross_times(samples, x_from, x_to):
 def main():
     ap = argparse.ArgumentParser()
     launch.add_run_arguments(ap, out=False)
-    ap.add_argument("--gauge", choices=sorted(GAUGES), required=True)
+    ap.add_argument("--gauge", choices=sorted(GAUGES), default="std", help="軌間（既定は標準軌）")
     ap.add_argument("--out", required=True, help="結果の JSON")
     ap.add_argument("--speed", type=int, default=8, help="ゲームの速さ")
     ap.add_argument("--timeout", type=int, default=420, help="測る時間の上限（秒）")

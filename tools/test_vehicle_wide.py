@@ -95,7 +95,10 @@ class TestWideVehicles(RailChecks):
             w, s = wide[new], std[old]
             self.assertEqual((w["speed"], w["gear"], w["intro_year"]), (s["speed"], s["gear"], s["intro_year"]), new)
             for key in ("payload", "power", "weight", "cost"):
-                self.assertEqual(w[key], round(s[key] * 1.25, -3) if key == "cost" else round(s[key] * 1.25), f"{new} {key}")
+                # 定員と購入費は、#811 で標準軌の長さ比 1.25 の拡大にさらに 1.2 倍・1.44 倍（定員 +20%、定員あたり +20%）を掛けた
+                carries = s["payload"] > 0  # 機関車の値は変えていない
+                want = {"cost": round(round(s[key] * 1.25, -3) * (1.44 if carries else 1)), "payload": round(round(s[key] * 1.25) * 1.2)}.get(key, round(s[key] * 1.25))
+                self.assertEqual(w[key], want, f"{new} {key}")
             self.assertEqual((w["engine_type"], w["freight"], w["sound"], w.get("smoke")), (s["engine_type"], s["freight"], s["sound"], s.get("smoke")), new)
             self.assertNotIn("constraint_prev", w)  # 先頭になれる
             self.assertTrue(w.get("blender"), new)
@@ -106,9 +109,9 @@ class TestWideVehicles(RailChecks):
             self.assertEqual((wide[new]["body"], wide[new]["band"]), (std[old]["body"], std[old]["band"]), new)
         # 広軌の客車（#733）: 標準軌の客車 2 形の積載・費用・運行費を長さ比 1.25 で拡げた値（重さは 34 × 1.25 = 42.5 を 43 に切り上げ）。速さ・gear・登場年・色は同じ
         c, o = wide["pak256_wide_passenger_coach"], std["pak256_passenger_coach_2"]
-        self.assertEqual((c["payload"], c["power"], c["weight"], c["cost"], c["runningcost"]), (125, 0, 43, 9328000, 90))
-        self.assertEqual((c["speed"], c["gear"], c["intro_year"], c["body"], c["band"]), (o["speed"], o["gear"], o["intro_year"], o["body"], o["band"]))
-        self.assertEqual((c["payload"], c["runningcost"]), (round(o["payload"] * 1.25), round(o["runningcost"] * 1.25)))
+        self.assertEqual((c["payload"], c["power"], c["weight"], c["cost"], c["runningcost"]), (150, 0, 43, 13432320, 90))  # #811: 定員 1.2 倍・購入費 1.44 倍
+        self.assertEqual((c["speed"], c["gear"], c["intro_year"], c["body"], c["band"]), (min(o["speed"], 120), o["gear"], o["intro_year"], o["body"], o["band"]))  # 広軌の最高速は 120km/h（#811）
+        self.assertEqual((c["payload"], c["runningcost"]), (round(round(o["payload"] * 1.25) * 1.2), round(o["runningcost"] * 1.25)))  # 定員は #811 でさらに 1.2 倍
         # 世代 1 は後継の登場年 + 8 で引退（標準軌と同じ）。気動車 2 形の引退年は下
         self.assertEqual(wide["pak256_wide_railcar"]["retire_year"], wide["pak256_wide_railcar_2"]["intro_year"] + 8)
         self.assertEqual(wide["pak256_wide_diesel_loco"]["retire_year"], wide["pak256_wide_diesel_loco_2"]["intro_year"] + 8)
