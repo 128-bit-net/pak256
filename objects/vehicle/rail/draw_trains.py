@@ -128,7 +128,7 @@ STEAM_ROWS = (STEAM_BODY,)
 
 # 電気機関車（#669）: 前後対称の箱形。両端に運転台（前面ガラス）、屋根の両端に菱形のパンタグラフ（上げた形）、真ん中に屋根の機器。
 # 絵は Blender。ここの箱（boxes_rows）は外接の検査の箱で、試し描き（--out）もこの箱を描く。
-ELEC_BODY_COLOR = (98, 40, 46)  # ぶどう色に近い濃い赤茶（ディーゼル機関車の青灰・蒸気機関車の黒・気動車のクリームと見分ける）
+ELEC_BODY_COLOR = (98, 40, 46)  # 外接の検査用の色。旧い絵の濃い赤茶（絵は #817 で会社の色に。ディーゼル機関車の青灰・蒸気機関車の黒・気動車のクリームと見分ける）
 ELEC_ROOF = (124, 124, 130)
 ELEC_FRAME = (44, 44, 50)  # 台枠
 ELEC_PANTO = (52, 54, 60)  # パンタグラフ（暗い灰色）
@@ -285,7 +285,7 @@ VEHICLES = [
         "blender": True,  # 絵は Blender（steam_loco/blender/render_steam_loco.py。#760）。このスクリプトは表だけ書く
         "player_body": True,  # 運転室と炭水車の車体が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
-        "player_min_px": 10,  # 前から見る se は、運転室の前面がボイラーの上にのぞく 12 画素だけ（検査の既定は 30）
+        "player_min_px": 10,  # 前から見る se は、運転室の前面のボイラーの両脇の低い部分の 12 画素だけ（検査の既定は 30）
         "body_inset_m": 0.05,  # 前後の梁の、車両の端からの引っ込み（steam_loco.py の XE。連結器の頭だけが端まで出る）
         "coupler_width_m": 0.44, "coupler_z": (0.98, 1.16),  # 連結器の頭（steam_loco.py の cplf・cplr）
         "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",
