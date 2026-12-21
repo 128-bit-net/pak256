@@ -16,7 +16,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -69,6 +69,7 @@ def materials():
     m["body"] = mat("wloco1_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
     m["body_d"] = mat("wloco1_body_d", PLAYER_UNDER, rough=0.5)   # 運転室の戸（会社の色1 の、車体より 2 段下の面。#818）
     m["grille"] = mat("wloco1_grille", PLAYER_UNDER, rough=0.5)   # 通風口。羽根も同じ 1 つの段の面（#818）
+    m["slat"] = mat("wloco1_slat", PLAYER_UNDER, rough=0.5)  # 格子の羽根。どの向きの面も格子と同じ段にする（面の向きで段が違うと縦の点々に見えた。#818）
     m["roof"] = mat("wloco1_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))
     m["band"] = mat("wloco1_band", (0.03, 0.03, 0.035), rough=0.5, noise=(4.0, 0.05))
     m["yellow"] = mat("wloco1_yellow", (0.75, 0.55, 0.02), rough=0.45)
@@ -115,7 +116,7 @@ def build(variant):
             for k in range(4):
                 z = zf(1.95 + k * 0.3)
                 ya, yb = side_y(s, BF, 0.015, 0.04)
-                box(f"sl{s}{gc}{k}", gc - GRILLE + 0.05, gc + GRILLE - 0.05, ya, yb, z, z + 0.1 * KUP, m["grille"], parent=P)
+                box(f"sl{s}{gc}{k}", gc - GRILLE + 0.05, gc + GRILLE - 0.05, ya, yb, z, z + 0.1 * KUP, m["slat"], parent=P)
         # 運転室の側窓（両端）と戸（側窓と機関室の間。凹んだ面 + 小窓）。前後の位置は高さの比で写す
         for cx in (-1.0 * KUP, -L + 1.0 * KUP):
             y0, y1 = side_y(s, BF, -0.02, 0.03)
@@ -168,4 +169,5 @@ def build(variant):
         box(f"cph{end}", xa, xb, -0.28 * KY, 0.28 * KY, zf(0.84), zf(1.0), m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
     player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["grille"]: -1}, end_cap=(H - 0.18 * KUP - 0.15, m["roof"]))
+    player_paint(P, {m["slat"]: -1}, steps={c: 4 for c in FACE_STEPS})   # 羽根は向きによらず格子の側面と同じ段（4 − 1）
     return P

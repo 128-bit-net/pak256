@@ -14,7 +14,7 @@ pak256_narrow_diesel_loco と同じ値）で描く。標準軌のモデルは読
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -55,6 +55,7 @@ def materials():
     # 通風口・戸の面は車体より 3 割暗い（1 割強では、茶の上で 8 倍でも羽根と面が読めなかった。電気機関車 2 形の通風口と同じ考え）
     m["body_d"] = mat("nloco_body_d", PLAYER_UNDER, rough=0.5)   # 戸（会社の色1 の、車体より 2 段下の面。#818）
     m["grille"] = mat("nloco_grille", PLAYER_UNDER, rough=0.5)   # 通風口。羽根も同じ 1 つの段の面（#818）
+    m["slat"] = mat("nloco_slat", PLAYER_UNDER, rough=0.5)  # 格子の羽根。どの向きの面も格子と同じ段にする（面の向きで段が違うと縦の点々に見えた。#818）
     m["roof"] = mat("nloco_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))
     m["band"] = mat("nloco_band", (0.03, 0.03, 0.035), rough=0.5, noise=(4.0, 0.05))
     m["yellow"] = mat("nloco_yellow", (0.75, 0.55, 0.02), rough=0.45)
@@ -97,7 +98,7 @@ def build(variant):
         for k in range(2):
             z = 1.55 + k * 0.42
             ya, yb = side_y(s, BF, 0.015, 0.04)
-            box(f"sl{s}{k}", GRILLE[1] + 0.06, GRILLE[0] - 0.06, ya, yb, z, z + 0.14, m["grille"], parent=P)
+            box(f"sl{s}{k}", GRILLE[1] + 0.06, GRILLE[0] - 0.06, ya, yb, z, z + 0.14, m["slat"], parent=P)
         # 両端の運転室: 側窓（暗い枠 + ガラス）と戸（少し暗い面 + 小窓）
         for sgn in (1, -1):
             def xs(a, b):   # 前からの範囲 (a, b)（a > b）を、前（sgn = 1）か後ろ（−1）の端へ
@@ -146,4 +147,5 @@ def build(variant):
         box(f"cph{end}", xa, xb, -0.22, 0.22, 0.5, 0.66, m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
     player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["grille"]: -1}, end_cap=(H - 0.3, m["roof"]))
+    player_paint(P, {m["slat"]: -1}, steps={c: 4 for c in FACE_STEPS})   # 羽根は向きによらず格子の側面と同じ段（4 − 1）
     return P
