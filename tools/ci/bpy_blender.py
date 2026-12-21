@@ -9,7 +9,7 @@ tools/blender/render.py は `blender -b --factory-startup --python-exit-code 1 -
     [--threads N] --python <スクリプト> -- <スクリプトへの引数…>
     <bpy のある python> tools/ci/bpy_blender.py --version
 
-- 知らない引数は、黙って流さず終了コード 2 で止まる（Blender の引数を足したときに、気づかず効かないのを避ける）。
+- 知らない引数は、黙って流さず、理由を出して終了コード 1 で止まる（Blender の引数を足したときに、気づかず効かないのを避ける）。
 - 描き終えた後は `os._exit` で終える。`--threads` を付けると、bpy の終わりの片付けで止まって戻らないことがあった（#786）。
 - `bpy.app.binary_path` に、環境変数 BPY_BLENDER_BIN（setup_cloud.sh が作る `blender` が入れる）か自分の場所を入れる（bpy では空で、別の Blender を起こす道具が使うため。#786）。
 """

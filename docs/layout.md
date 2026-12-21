@@ -17,7 +17,9 @@ site/                 公開する説明書のサイトの元（下の「公開�
 build/                作った dat・pak（git に入れない）
 dist/                 作った配布の zip（git に入れない）
 ci.env                CI の道具の版（makeobj など）
+AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の「クラウドの Claude Code」。#781）
 .github/workflows/    CI
+.github/ISSUE_TEMPLATE/  issue の雛形（手元用 `local.md`・クラウド用 `cloud.md`）
 ```
 
 許諾は拡張子で決まる（[LICENSE.md](../LICENSE.md)）。`objects/` の絵・dat・表・`.blend` は CC BY-SA 4.0、`objects/` の中でも描く・書き出すスクリプト（`.py` など）は MIT。
@@ -397,7 +399,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
-- 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
+- 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
 - `v*` のタグを打つと、同じ zip を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
 
 ### クラウドの Claude Code
@@ -411,7 +413,7 @@ fi
 ```
 
 - `tools/requirements.txt` の部品、makeobj（`ci.env` の `MAKEOBJ_TAG`。`/usr/local/bin/makeobj` にもリンクする）、bpy（`ci.env` の `BPY_VERSION`。PyPI。uv で作った Python 3.11 の venv に入れる）と、`blender` のふりをする `tools/ci/bpy_blender.py` を呼ぶ `/usr/local/bin/blender` を置く。`tools/blender/render.py` は PATH の `blender` を探すので、環境変数 `SHEET_BLENDER` は要らない。
-- クラウドでは `gh release download` が GraphQL の 403 で通らない見込みなので、`setup_makeobj.sh` は gh で取れないとき `MAKEOBJ_FALLBACK_URL`（本家 125.0 と同じ 60.12 の Linux 版。SourceForge）から curl で取る。CI（gh が使える）は今までどおり gh で取る。`MAKEOBJ_TAG` を変えたら `MAKEOBJ_FALLBACK_URL` も合わせる。
+- クラウドでは `gh release download` が GraphQL の 403 で通らない（AMI の PR 1022 のクラウドの実行で確かめた）ので、`setup_makeobj.sh` は gh で取れないとき `MAKEOBJ_FALLBACK_URL`（本家 125.0 と同じ 60.12 の Linux 版。SourceForge）から curl で取る。CI（gh が使える）は今までどおり gh で取る。`MAKEOBJ_TAG` を変えたら `MAKEOBJ_FALLBACK_URL` も合わせる。
 - Blender の公式の配布元（`download.blender.org`）はクラウドから通信が拒まれる。PyPI の bpy 4.5.16 は、Cycles（CPU）で pak256 の建物・道路の車両・線路の車両が描けた（#786。4 コアで 道路の車両 1 両 約 40 秒・線路の車両 1 両 約 2 分・建物 約 16 秒）。クラウドの絵は、CPU の違いでコミット済みの絵と 1〜2 段だけ色が違う（違う画素は 0.07% 以下）。差を確かめるときは `redraw_check.py --blender --small-diff`（上の「Blender で描く物を描き直して差を確かめる」）。
 - 4 コアでは、Blender を 2 本並べても全部の時間は変わらず、メモリは倍近くになる（#786）。1 本ずつ流す。
 - クラウドで描くのは、issue に描画をすると書いてあるときだけ（[../AGENTS.md](../AGENTS.md)）。ゲームの起動はしない。

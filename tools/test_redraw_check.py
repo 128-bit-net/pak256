@@ -613,6 +613,13 @@ class SmallDiffTest(TempRepo):
         self.assertIn("違う画素 2 個・最大の差 2", out)
         self.assertIn("差は無い", out)
 
+    def test_difference_of_three_in_any_channel_fails(self):
+        for color in ((100, 123, 140, 255), (100, 120, 143, 255)):
+            with self.subTest(color):
+                code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): color})
+                self.assertEqual(code, 1, out)
+                self.git("checkout", "--", "objects")
+
     def test_difference_of_three_fails(self):
         pixels = {"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (103, 120, 140, 255)}
         code, out = self.run_small(pixels)
