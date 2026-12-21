@@ -2,8 +2,9 @@
 
 1970 年代の 20m 級・4 扉の通勤形の電車（手本 pak128 の SMC_XT-500_Hot_Duck と SMC_XT-501_(car)）。電動車と付随車は同じ作りで、
 形は全部この `build_car` で作り、2 つのモデル（emu_2.py・emu_trailer_2.py）は大きさの定数と呼び出しだけを持つ。
-- 色: 緑がかった銀（淡い灰緑。日向の側面の目安 sRGB (150,172,160)）の車体に、窓の下の赤い帯（目安 (170,40,44)。
-  ディーゼル機関車 2 形の朱 (160,80,52) と混同しない、青みのある赤）。屋根は濃い灰、冷房の箱は明るい灰。会社の色の面は無い。
+- 色: 車体の側面と前面（妻）は会社の色1（#814 の案 B。段は面の向きで前 5・側 4・後ろ 3、戸は 2 段下。common.player_paint。
+  下に描く色は灰）。窓の下の帯は淡い灰、屋根は濃い灰、冷房の箱は屋根に寄せた灰（決まった色）。
+  #735 の見本は緑がかった銀の車体に赤い帯だった。
 - 形: 両開きの戸 4 つ（片側）、戸の間に 2 枚 1 組の広い窓。屋根の上に冷房の箱（通風器は無い）。
   電動車は両端に運転台。前面は帯の上から肩へ後ろへ傾け（窓の段）、黒い面の中に大きな窓 2 枚と貫通戸の窓・行先の表示。
   屋根（の頂の線）は端まで残すので、傾いた前面の上に屋根の端が庇として出る（外接の上端を今と変えない）。
@@ -11,12 +12,14 @@
   付随車は両端が妻（幌・貫通戸・緩衝梁・連結器）。
 外接枠: 世代 1 と同じ（車体は全長 × 全幅 × 床〜屋根 3.6m。電動車はパンタグラフの集電舟の上 PANTO_TOP を足した外接。
 tools/test_vehicle_rail.py の check_sheet の style: electric、draw_trains.py の EMU_ROWS）。腰より下（台枠・緩衝梁・連結器・台車）は世代 1 のまま。
+連結のすき間（#814）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。連結器の頭は端に残す）。L（length × 1.65m）は変えない。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import functools
 import math
 
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, hull, mirror, pantograph, roof_profile, side_y
 
 import vehicle_parts
@@ -28,7 +31,7 @@ WIDTH_M = 2.8
 FLOOR_M = 0.9
 BOGIE_WIDTH_M = 2.2
 
-L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く長さ 19.8m（連結のすき間を出さない長さ）
+L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 本体の並べる間隔 19.8m（length × 1.65m）。車体は trim_ends で前後を GAP_TRIM_M ずつ短くする
 HW = WIDTH_M / 2
 ROOF_TOP = 3.6        # 屋根の頂（世代 1 と同じ。決まりの車体の箱の上の面）
 H = ROOF_TOP
@@ -60,6 +63,9 @@ AC_TOP = H + 0.16
 
 PANTO_X = -L / 2      # パンタグラフの位置。屋根の真ん中（前後同形。形と値は vehicle_parts.py の pantograph）
 PANTO_TOP = 5.08      # 集電舟の上（電動車の外接枠の上）
+PLAYER_DOOR_SHIFT = -2   # 戸の会社の色の段（車体の段からのずらし。docs/player-color.md の決定）
+PLAYER_END_CAP_M = 0.15   # 妻・前面の、肩（EAVE）から下のこの幅を会社の色にせず暗い色（dark）にする（連結の継ぎ目で、すき間から会社の色の点線がのぞかないように。
+#                           屋根の濃い灰にすると、正面から日の当たる面なので屋根より明るい灰の点線になった。#814）
 
 
 def windows(motor):
@@ -69,10 +75,10 @@ def windows(motor):
 
 def materials():
     m = {}
-    # 緑がかった銀（淡い灰緑。日向の側面の目安 sRGB (150,172,160)）。金属にしない（映り込みで向きごとに色が動く）。塗りのむら・汚れの勾配は世代 1 と同じ
-    m["body"] = mat("emu2_body", (0.34, 0.47, 0.38), rough=0.4, spec=0.55, noise=(2.5, 0.03), grime=0.12, height=3.6, coat=0.25)
-    m["body_d"] = mat("emu2_body_d", (0.165, 0.225, 0.185), rough=0.45, noise=(2.5, 0.03))       # 戸（車体より約 5 割暗い。戸の面が読めるように）
-    m["band"] = mat("emu2_band", (0.42, 0.006, 0.009), rough=0.5, spec=0.3, noise=(2.5, 0.03))   # 赤い帯（朱より青みのある赤）
+    # 車体・戸は会社の色1 の面（build_car の終わりの player_paint で面の向きごとの段に替える）。ここの色は下に描く灰
+    m["body"] = mat("emu2_body", PLAYER_UNDER, rough=0.45, spec=0.5)
+    m["body_d"] = mat("emu2_body_d", PLAYER_UNDER, rough=0.45, spec=0.5)   # 戸（車体の 2 段下。#735 では車体より約 5 割暗い灰緑）
+    m["band"] = mat("emu2_band", (0.62, 0.62, 0.60), rough=0.45, spec=0.5)   # 窓の下の淡い灰の帯（#814 の案 B。#735 では赤い帯）
     m["roof"] = mat("emu2_roof", (0.11, 0.113, 0.118), rough=0.6, noise=(3.0, 0.05), bump=(60, 0.05))
     m["ac"] = mat("emu2_ac", (0.135, 0.138, 0.143), rough=0.55, noise=(4.0, 0.04))   # 冷房の箱（屋根の濃い灰に寄せる。#735 の見本の承認で、上からの向きで明るい四角に見えないよう）
     m["fan"] = mat("emu2_fan", (0.05, 0.05, 0.055), rough=0.6, bump=(80, 0.1))       # 冷房の箱の上の送風口（暗い網）
@@ -259,4 +265,6 @@ def build_car(variant, motor):
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.04, m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(xe - 0.09, xe - 0.01)
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(EAVE - PLAYER_END_CAP_M, m["dark"]))
     return P
