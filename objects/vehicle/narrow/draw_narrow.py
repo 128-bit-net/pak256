@@ -1,5 +1,5 @@
-"""狭軌の車両（小型ディーゼル機関車・気動車・混載貨車）の絵と表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
-絵は仮（箱を組んだ物）で、見た目は後から描き直す。
+"""狭軌の車両（小型ディーゼル機関車・気動車・混載貨車）の表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
+絵（PNG）はすべて Blender で描く（各車両の <名前>/blender/。docs/blender-art.md）。このスクリプトは表（.yaml）を書き、車体の箱は外接の検査と試し描きに使う。
 
 - 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
 - 大きさは、標準軌の自前の車両の実物の長さ・幅・高さを、実物の狭軌（600mm 軌間）の車両の比で縮めた値（長さは約 0.5 倍）。
@@ -8,7 +8,7 @@
 - 線路の中心に描く（`footprint(centered=True)`）。標準軌の車両が狭軌の線に入れないのは、dat の waytype が narrowgauge_track だから。
 - 8 方向を 512px のセルに横に並べたシート（4096x512）を車両ごとに `<名前>/<名前>.png` に、表を `<名前>.yaml` に書く。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/vehicle/narrow/draw_narrow.py
 試験の印（車体の地面の枠と基準点）を重ねた絵を別の場所に書くとき（git に入れない）:
     python -X utf8 objects/vehicle/narrow/draw_narrow.py --marker --out build/narrow_marker
@@ -52,7 +52,6 @@ VEHICLES = [
     {
         "name": "pak256_narrow_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": 2.8, "floor_m": 0.6, "bogie_width_m": 1.2,
-        "glass_z": (1.5, 2.4),
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#760）。このスクリプトは表だけ書く
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 300, "speed": 60, "gear": 100, "weight": 22,
@@ -62,7 +61,6 @@ VEHICLES = [
     {
         "name": "pak256_narrow_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "狭軌の気動車",
         "real_length_m": 10.0, "width_m": 2.0, "height_m": 2.9, "floor_m": 0.6, "bogie_width_m": 1.4,
-        "glass_z": (1.5, 2.6), "window_z": (1.6, 2.6),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 26, "power": 90, "speed": 60, "gear": 110, "weight": 12,
         "cost": 1800000, "runningcost": 70, "intro_year": 1930,

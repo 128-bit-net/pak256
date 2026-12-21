@@ -1,5 +1,5 @@
-"""広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形・客車）の絵と表を書き出す（docs/vehicles.md の「広軌の車両」・#658）。MIT License。
-絵は仮（箱を組んだ物）で、見た目は後から描き直す。
+"""広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形・客車）の表を書き出す（docs/vehicles.md の「広軌の車両」・#658）。MIT License。
+絵（PNG）はすべて Blender で描く（各車両の <名前>/blender/。docs/blender-art.md）。このスクリプトは表（.yaml）を書き、車体の箱は外接の検査と試し描きに使う。
 
 - 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
 - 大きさは、標準軌の自前の車両の実物の長さを 1.25 倍にし（実物の広軌の車両は標準軌より大きい）、高さを上げる。
@@ -9,7 +9,7 @@
 - 線路の中心に描く（`footprint(centered=True)`）。標準軌・狭軌の車両が広軌の線に入れないのは、dat の waytype が maglev_track だから。
 - 8 方向を 512px のセルに横に並べたシート（4096x512）を車両ごとに `<名前>/<名前>.png` に、表を `<名前>.yaml` に書く。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/vehicle/wide/draw_wide.py
 試験の印（車体の地面の枠と基準点）を重ねた絵を別の場所に書くとき（git に入れない）:
     python -X utf8 objects/vehicle/wide/draw_wide.py --marker --out build/wide_marker
@@ -55,7 +55,6 @@ VEHICLES = [
     {
         "name": "pak256_wide_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "広軌のディーゼル機関車", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
-        "glass_z": (2.4, 3.8),
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#760）。このスクリプトは表だけ書く
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1250, "speed": 90, "gear": 100, "weight": 110,
@@ -65,7 +64,6 @@ VEHICLES = [
     {
         "name": "pak256_wide_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "広軌の気動車",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
-        "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 65, "power": 226, "speed": 60, "gear": 110, "weight": 29,
         "cost": 5585000, "runningcost": 125, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#726。標準軌と同じ）
@@ -88,7 +86,6 @@ VEHICLES = [
     {
         "name": "pak256_wide_diesel_loco_2", "role": "loco", "dir": "diesel_loco_2", "stem": "diesel_loco_2", "title": "広軌のディーゼル機関車 2 形", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
-        "glass_z": (2.4, 3.8),
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1494, "speed": 120, "gear": 100, "weight": 126,
         "cost": 29752000, "runningcost": 161, "intro_year": 1960,
@@ -98,7 +95,6 @@ VEHICLES = [
     {
         "name": "pak256_wide_railcar_2", "role": "railcar", "dir": "railcar_2", "stem": "railcar_2", "title": "広軌の気動車 2 形",
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
-        "glass_z": (2.3, 3.8), "window_z": (2.3, 3.7),
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 70, "power": 500, "speed": 100, "gear": 116, "weight": 50,
         "cost": 14372000, "runningcost": 165, "intro_year": 1953, "retire_year": 1985,  # 引退年 = 現役の間の最大 L* が 95%（1988 年に 100% 超の前）。広軌の客車（#733）の後も機関車 2 形 + 客車で客を運べる
