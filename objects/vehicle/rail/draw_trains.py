@@ -285,7 +285,7 @@ VEHICLES = [
         "blender": True,  # 絵は Blender（steam_loco/blender/render_steam_loco.py。#760）。このスクリプトは表だけ書く
         "player_body": True,  # 運転室と炭水車の車体が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
-        "player_min_px": 10,  # 前から見る se は、運転室の前面のボイラーの両脇の低い部分の 12 画素だけ（検査の既定は 30）
+        "player_min_px": {"se": -1, "nw": -1},  # 前と後ろの面は会社の色にしない（側面だけ）ので、前後から見る se・nw は 0 画素でよい（検査の既定は 30）
         "body_inset_m": 0.05,  # 前後の梁の、車両の端からの引っ込み（steam_loco.py の XE。連結器の頭だけが端まで出る）
         "coupler_width_m": 0.44, "coupler_z": (0.98, 1.16),  # 連結器の頭（steam_loco.py の cplf・cplr）
         "real_length_m": 16.5, "standards": "蒸気機関車（炭水車を含む 1 両）",

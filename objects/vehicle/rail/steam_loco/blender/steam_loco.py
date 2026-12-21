@@ -168,7 +168,7 @@ def build(variant):
     extrude_roof("cabroof", roof_profile(1.17, 3.78, 0.12, 4.0), cx1 - 0.33, cx0 + 0.33, m["roof"], P)
     for sy in (-1, 1):   # 前の面の小窓（ボイラーの肩の両脇）
         ya, yb = sorted((sy * 0.6, sy * 0.98))
-        box(f"cfw{sy}", cx0 - 0.02, cx0 + 0.03, ya, yb, 2.95, 3.45, m["dark"], parent=P)
+        box(f"cfw{sy}", cx0 - 0.07, cx0, ya, yb, 2.95, 3.45, m["dark"], parent=P)
     for s in (-1, 1):
         for k, (xa, xb) in enumerate(((-8.55, -9.45), (-9.75, -10.65))):   # 側窓 2 枚
             ya, yb = side_y(s, 1.09, -0.03, 0.02)
@@ -218,5 +218,5 @@ def build(variant):
         for k, x in enumerate(TENDER_AXLES):
             wheel(P, m, f"tw{s}{k}", x, s, TENDER_R, 8)
     gap.trim_ends(P, L, heads=("cpl",), beams=("beam",))   # 連結のすき間（#817）。車体を前後で GAP_TRIM_M ずつ短くする
-    player_paint(P, {m["cab"]: 0, m["cab_d"]: -2, m["tender"]: 0, m["tender_d"]: -1}, end_cap=(2.15, m["black"]))
+    player_paint(P, {m["cab"]: 0, m["cab_d"]: -2, m["tender"]: 0, m["tender_d"]: -1}, end_cap=(0.5, m["black"]))
     return P

@@ -425,7 +425,9 @@ class TestRailVehicles(RailChecks):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
                 px = [p for p in cell.getdata() if p[3]]
                 got = [steps[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1]
-                self.assertGreater(len(got), spec.get("player_min_px", 30), f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）。蒸気機関車は前から見ると運転室の前面がボイラーの上にのぞくだけ（se で 12）なので、辞書の player_min_px で下げる
+                floor = spec.get("player_min_px", 30)
+                floor = floor.get(d, 30) if isinstance(floor, dict) else floor
+                self.assertGreater(len(got), floor, f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）。蒸気機関車は前と後ろの面に会社の色を塗らない（側面だけ。#817）ので、se・nw は 0 でよい（辞書の player_min_px に向きごとの下限を書く。-1 は「0 でもよい」）
                 self.assertTrue(set(got) <= set(range(1, 7)), f"{spec['name']} {d}: 段が 1〜6 の外: {sorted(set(got))}")
 
     def test_screen_size_is_twice_the_reference(self):
