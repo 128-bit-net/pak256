@@ -199,19 +199,14 @@ def radial_engine(name, X, y, z, cowl_a, prof, stations, tail_tip, m, parent, pr
     propeller(f"{name}p", X(pa), y, z, prop_r, m["blade"], parent, chord=chord, thick=thick, pitch=pitch)
 
 
-def gear_leg(name, x, y, r, width, top, m, parent, twin=0.0):
-    """脚: 車輪（車軸の高さ r）と、両脇の 2 本の柱（top の高さまで）と車軸。twin > 0 は 2 輪（車輪の中心の間隔）で、柱は 2 輪の間。
+def gear_leg(name, x, y, r, width, top, m, parent):
+    """固定脚（Ju 52 級の主脚と尾輪）: 車輪（車軸の高さ r）と、両脇の 2 本の柱（top の高さまで）と車軸。
     m は "tire"・"hub"・"strut" の材質"""
-    if twin:
-        for k, d in enumerate((-twin / 2, twin / 2)):
-            wheel(f"{name}w{k}", x, y + d, r, r, width, m["tire"], m["hub"], parent)
-        h = max(0.08, twin / 2 - width / 2 - 0.1)
-    else:
-        wheel(f"{name}w", x, y, r, r, width, m["tire"], m["hub"], parent)
-        h = width / 2 + 0.1
+    wheel(f"{name}w", x, y, r, r, width, m["tire"], m["hub"], parent)
+    h = width / 2 + 0.1
     for d in (-h, h):
         box(f"{name}s{d}", x - 0.08, x + 0.08, y + d - 0.07, y + d + 0.07, r - 0.05, top, m["strut"], parent=parent)
-    ax = twin / 2 if twin else h + 0.04
+    ax = h + 0.04
     box(f"{name}a", x - 0.06, x + 0.06, y - ax, y + ax, r - 0.05, r + 0.05, m["strut"], parent=parent)
 
 
