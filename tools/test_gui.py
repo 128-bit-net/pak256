@@ -307,9 +307,18 @@ class GuiTest(unittest.TestCase):
             self.assertFalse({c[1][:3] for c in im.getcolors(1 << 20)} & special)
         self.assertEqual({im.size for im in cells}, {(draw_gui.logo_art.BIG // 2,) * 2})
         # 場面の絵は 384 の 3 倍で、背景が透明（紺の地は logo.py が敷く）
-        scene = Image.open(draw_gui.logo_art.SCENE)
-        self.assertEqual(scene.size, (draw_gui.logo_art.BIG * draw_gui.logo_art.SS,) * 2)
-        self.assertEqual(scene.mode, "RGBA")
+        with Image.open(draw_gui.logo_art.SCENE) as scene:
+            self.assertEqual(scene.size, (draw_gui.logo_art.BIG * draw_gui.logo_art.SS,) * 2)
+            self.assertEqual(scene.mode, "RGBA")
+            a = scene.getchannel("A")
+            w, h = scene.size
+            self.assertEqual(a.getpixel((0, 0)), 0)   # 左上の隅は透明（紺の地が見える）
+            # 右の端の列は、絵が最初に始まる行から下が全部不透明（青い隙間が戻らない。#807）
+            col = [a.getpixel((w - 1, y)) for y in range(h)]
+            first = next(y for y, v in enumerate(col) if v)
+            self.assertEqual(min(col[first + 4:]), 255)   # 最初の数画素は縁の�ぼかし
+        ox, oy = draw_gui.logo_art.SMALL_BOX
+        self.assertLessEqual(max(ox, oy) + draw_gui.logo_art.SMALL, draw_gui.logo_art.BIG)   # 切り取りが絵の内側
         # 字（縁取りを含む）が絵の端に触れていない（LongScale の g の下が切れかけた。#807）
         for name, (x0, y0, x1, y1) in draw_gui.logo_art.label_boxes().items():
             size = draw_gui.logo_art.SMALL if name.startswith("small") else draw_gui.logo_art.BIG

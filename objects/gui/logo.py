@@ -4,8 +4,8 @@ draw_gui.py から使う。意匠（2026-12-21、#807）: 街の建物（役場�
 絵は **等倍**（ゲームの 1px = 絵の 1px。1 タイル = 256px）で、車両の長さが実物に比例する pak256 の売りがそのまま見える。
 字（pak256・LongScale）は絵に重ね、紺の縁取りで浮かせる。字は Pillow が同梱するフォントで描いて焼き込む。
 
-絵（logo_scene.png。背景が透明の 1152×1152）は Blender で描いて git に入れてある（blender/logo_scene.py を blender/make_scene.py が流す）。
-素材を固定してあるので、車両・建物のモデルが変わってもロゴは勝手に変わらない。ロゴを新しくするときだけ make_scene.py を流し直す。
+絵（logo_scene.png。背景が透明の 1152×1152）は Blender で描いて git に入れてある（blender/logo_scene.py を make_logo_scene.py が流す）。
+素材を固定してあるので、車両・建物のモデルが変わってもロゴは勝手に変わらない。ロゴを新しくするときだけ make_logo_scene.py を流し直す。
 このファイルは Pillow だけで動く（CI でも流れる）。
 本体は BigLogo を 4 枚（左上・右上・左下・右下）で 2×2 に並べる（simloadingscreen.cc）。
 絵は全面が不透明な四角（makeobj が透明な縁を切って 4 枚の位置がずれないように）。
@@ -59,7 +59,8 @@ def _stage(ss=SS):
     for y in range(w):
         t = y / (w - 1)
         d.line((0, y, w, y), fill=tuple(int(NAVY[i] * (1 - t) + NAVY2[i] * t) for i in range(3)) + (255,))
-    scene = Image.open(SCENE).convert("RGBA")
+    with Image.open(SCENE) as f:
+        scene = f.convert("RGBA")
     if scene.size != (w, w):
         raise ValueError(f"logo_scene.png は {w}×{w} のはず: {scene.size}")
     bg.alpha_composite(scene)
