@@ -177,6 +177,13 @@ def season_problems(d):
                             problems.append(f"{at}: 夏・秋・春（0・1・3）が同じ絵でない: {refs}")
                         if refs[2] == refs[0]:
                             problems.append(f"{at}: 冬（2）が夏と同じ絵: {refs[2]}")
+                        else:
+                            # 雪は同じ名前・同じ列で、行が夏の行 + h（夏の h 行の下に雪の h 行を続けるシートの並び）
+                            h = int(str(d["dims"]).split(",")[1])
+                            stem, row, *rest = refs[0].split(".")
+                            want = ".".join([stem, str(int(row) + h), *rest])
+                            if refs[2] != want:
+                                problems.append(f"{at}: 雪（2）が {refs[2]}（{want} のはず）")
     return problems
 
 
@@ -352,13 +359,16 @@ class CheckerSelfTest(unittest.TestCase):
 
     def test_season_problems_fail(self):
         def table(refs):
-            return {"backimage": {0: {0: {0: {0: {0: refs}}}}}}
+            return {"dims": "1,1", "backimage": {0: {0: {0: {0: {0: refs}}}}}}
 
         good = {0: "a.0.0", 1: "a.0.0", 2: "a.1.0", 3: "a.0.0"}
         self.assertEqual(season_problems(table(good)), [])
         for bad in ({0: "a.0.0", 1: "a.1.0"},  # 2 枚だと冬にも夏が出る
                     {0: "a.0.0", 1: "a.1.0", 2: "a.1.0", 3: "a.0.0"},  # 秋が雪
                     {0: "a.0.0", 1: "a.0.0", 2: "a.1.0", 3: "a.1.0"},  # 春が雪
+                    {0: "a.0.0", 1: "a.0.0", 2: "a.1.1", 3: "a.0.0"},  # 雪が別の列
+                    {0: "a.0.0", 1: "a.0.0", 2: "a.3.0", 3: "a.0.0"},  # 雪が別の行
+                    {0: "a.0.0", 1: "a.0.0", 2: "b.1.0", 3: "a.0.0"},  # 雪が別の絵
                     {0: "a.0.0", 1: "a.0.0", 2: "a.0.0", 3: "a.0.0"}):  # 冬が夏と同じ
             self.assertTrue(season_problems(table(bad)), bad)
 
