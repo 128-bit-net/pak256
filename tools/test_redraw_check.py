@@ -699,24 +699,51 @@ class NearDiffTest(TempRepo):
                 self.assertEqual(code, expected, out)
 
     def test_exception_widths_apply_only_to_the_listed_picture(self):
-        # 面の重なる物の表（NEAR_EXCEPTIONS）の幅は、表にある物だけに使う。表に無い物は既定の幅（全体 +3 段は平均 3 > 既定）
-        louder = self.pixels({}, base=(33, 43, 53, 255))
-        self.assertGreater(3, R.NEAR_MEAN)
+        # 面の重なる物の表（NEAR_EXCEPTIONS）の幅は、表にある物だけに使う。表に無い物は既定の幅
+        default = (R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX)
+        self.assertEqual(R.near_limits("objects/a/a.png"), default)
+        louder = self.pixels({}, base=(31, 41, 51, 255))   # 全体が 1 段明るい（平均 1 > 既定の 0.7）
         code, out = self.run_near(louder)
         self.assertEqual(code, 1, out)   # 表に無い（既定の幅）
-        with mock.patch.dict(R.NEAR_EXCEPTIONS, {"objects/a/a.png": (R.NEAR_MAX, R.NEAR_GT8, 4.0, R.NEAR_BLOCK_MAX)}):
+        with mock.patch.dict(R.NEAR_EXCEPTIONS, {"objects/a/a.png": (R.NEAR_MAX, R.NEAR_GT8, 1.5, R.NEAR_BLOCK_MAX)}):
             code, out = self.run_near(louder)
         self.assertEqual(code, 0, out)   # 表にある物は、その物の幅
         self.assertIn("面の重なる物の幅", out)
 
-    def test_exceptions_never_narrow_the_default_and_the_listed_pictures_exist(self):
+    def test_each_exception_limit_is_used_for_its_own_measure(self):
+        # 4 つの項目を 1 つずつ広げる。その項目だけを超える絵は、広げた物だけが通る（項目の取り違えを検出する）
+        total = self.SIZE[0] * self.SIZE[1]
+        default = [R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX]
+        cases = (
+            ("最大の差", 0, R.NEAR_MAX + 30, self.pixels({(1, 1): (30 + R.NEAR_MAX + 30, 40, 50, 255)})),
+            ("8 超の割合", 1, R.NEAR_GT8 * 3, self.pixels(self.spots(int(total * R.NEAR_GT8 * 1.5), (39, 40, 50, 255)))),
+            ("平均", 2, R.NEAR_MEAN * 2, self.pixels({}, base=(31, 41, 51, 255))),
+            ("区画の大差", 3, R.NEAR_BLOCK_MAX * 3, self.pixels({(40 + i, 50): (130, 140, 150, 255) for i in range(R.NEAR_BLOCK_MAX + 1)})),
+        )
+        for name, index, wide, pixels in cases:
+            with self.subTest(name):
+                code, out = self.run_near(pixels)
+                self.assertEqual(code, 1, out)   # 既定では落ちる
+                for other in range(4):
+                    limits = list(default)
+                    limits[other] = wide if other == index else limits[other] * 3
+                    with mock.patch.dict(R.NEAR_EXCEPTIONS, {"objects/a/a.png": tuple(limits)}):
+                        code, out = self.run_near(pixels)
+                    # 広げたのが、その絵を落とした項目のときだけ通る（ほかの項目を広げても落ちたまま）
+                    self.assertEqual(code, 0 if other == index else 1, f"{name}: 広げた項目 {other}\n{out}")
+
+    def test_exceptions_are_never_narrower_than_the_default_and_the_listed_pictures_exist(self):
+        tracked = set(subprocess.run(["git", "ls-files", "objects"], cwd=R.ROOT, capture_output=True, text=True,
+                                     encoding="utf-8").stdout.split())
+        default = (R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX)
         for path, limits in R.NEAR_EXCEPTIONS.items():
             with self.subTest(path):
-                self.assertTrue(os.path.isfile(os.path.join(R.ROOT, path)), "表のパスが実物に無い")
+                self.assertIn(path, tracked, "表のパスが git の管理下に無い（大文字小文字・書き間違い）")
                 self.assertTrue(path.endswith(".png"))
-                for got, default in zip(R.near_limits(path), (R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX)):
-                    self.assertGreaterEqual(got, default)
-        self.assertEqual(R.near_limits("objects/a/a.png"), (R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX))
+                self.assertEqual(len(limits), 4)
+                for got, base in zip(limits, default):
+                    self.assertGreaterEqual(got, base)   # 表の値は、どの項目も既定以上（既定より狭い幅の例外は作らない）
+        self.assertEqual(R.near_limits("objects/a/a.png"), default)
 
     def test_one_channel_beyond_the_maximum_fails(self):
         for color in ((30 + R.NEAR_MAX + 1, 40, 50, 255), (30, 40, 50 + R.NEAR_MAX + 1, 255)):
@@ -727,7 +754,7 @@ class NearDiffTest(TempRepo):
                 self.git("checkout", "--", "objects")
 
     def test_too_many_pixels_beyond_eight_fail(self):
-        # 差 9 を、見える画素の 15% 超（18%）にまばらに散らす。平均（約 1.6）・区画（差 32 超が 0）には掛からず、8 超の割合だけが上限を超える
+        # 差 9 を、見える画素の NEAR_GT8 の 1.2 倍にまばらに散らす。平均・区画（差 32 超が 0）には掛からず、8 超の割合だけが上限を超える
         n = int(self.SIZE[0] * self.SIZE[1] * R.NEAR_GT8 * 1.2) + 1
         code, out = self.run_near(self.pixels(self.spots(n, (39, 40, 50, 255))))
         self.assertEqual(code, 1, out)
