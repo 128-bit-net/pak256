@@ -139,7 +139,7 @@ class VerdictTest(unittest.TestCase):
     def test_goods_without_revenue_fail_without_blaming_the_time(self):
         ok, text = freight_run.verdict(rows_of((3, (5, 0), (0, 0))), 3, "家具", 25)
         self.assertFalse(ok)
-        self.assertIn("収入が 0", text)
+        self.assertIn("収入が 0 以下", text)
         self.assertNotIn("時間が足りない", text)
 
     def test_revenue_without_goods_fails(self):
@@ -172,6 +172,16 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(freight_run.report(merged, {2: "木材"}, 8), 0)
         self.assertEqual(freight_run.report(last, {2: "木材"}, 8), 1)  # 残さなければ 0 の失敗になる
 
+    def test_remember_prefers_a_reading_with_both_goods_and_revenue(self):
+        best = freight_run.remember({}, rows_of((1, (50, 0), (0, 0))))
+        freight_run.remember(best, rows_of((1, (3, 0), (9, 0))))
+        self.assertEqual(best[1].revenue, (9, 0))
+
+    def test_negative_revenue_without_goods_is_a_failure_with_a_clear_text(self):
+        ok, text = freight_run.verdict(rows_of((3, (0, 0), (-5, 0))), 3, "家具", 25)
+        self.assertFalse(ok)
+        self.assertIn("時間が足りない", text)
+
     def test_remember_ignores_unreadable_rows_and_never_goes_down(self):
         best = freight_run.remember({}, rows_of((1, None, None)))
         self.assertEqual(best, {})
@@ -195,6 +205,26 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(freight_run.resolve_minutes("furniture", 3), 3)
         self.assertEqual(freight_run.resolve_minutes("furniture", 0), 0)  # 0 を省略と取り違えない
         self.assertGreater(freight_run.DEFAULT_MINUTES["furniture"], freight_run.DEFAULT_MINUTES["lines"])
+
+
+class SceneReturnTest(unittest.TestCase):
+    """lines・furniture が、測りの判定（report）の戻りをそのまま返すこと（0 なら 1、あれば 0。#796）。"""
+
+    def run_scene_with(self, scene, rows):
+        import types
+        from unittest import mock
+
+        args = types.SimpleNamespace(minutes=8, gauge="wide")
+        with mock.patch.object(freight_run, "run_scene", return_value=rows), mock.patch("builtins.print"):
+            return getattr(freight_run, scene)(None, "out", args)
+
+    def test_lines_returns_one_when_a_line_carried_nothing(self):
+        self.assertEqual(self.run_scene_with("lines", rows_of((1, (4, 0), (10, 0)), (2, (0, 0), (0, 0)))), 1)
+        self.assertEqual(self.run_scene_with("lines", rows_of((1, (4, 0), (10, 0)), (2, (9, 0), (30, 0)))), 0)
+
+    def test_furniture_returns_one_when_the_wagon_carried_nothing(self):
+        self.assertEqual(self.run_scene_with("furniture", rows_of((3, (0, 0), (0, 0)))), 1)
+        self.assertEqual(self.run_scene_with("furniture", rows_of((3, (6, 48), (11, 84)))), 0)
 
 
 class ExitCodeTest(unittest.TestCase):

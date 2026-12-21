@@ -220,11 +220,11 @@ def verdict(rows, number, label, minutes):
     detail = f"運んだ数 {c.goods[0]}/{c.goods[1]}・収入 {c.revenue[0]}/{c.revenue[1]}（今月/先月）"
     if goods > 0 and revenue > 0:
         return True, f"{label}: {detail}"
-    if goods == 0 and revenue == 0:
+    if goods == 0 and revenue <= 0:
         return False, (f"{label}: 運んだ数も収入も 0（{minutes} 分では時間が足りないだけかもしれない。"
                        "経過の表で積んで走っていたかを見て、--minutes を増やして流し直す）")
     if goods > 0:
-        return False, f"{label}: 運んだが収入が 0（{detail}。運賃が付いていない）"
+        return False, f"{label}: 運んだが収入が 0 以下（{detail}。運賃が付いていない）"
     return False, f"{label}: 収入があるのに運んだ数が 0（{detail}。読み取りの食い違い）"
 
 
@@ -237,9 +237,9 @@ def remember(best, rows):
     for c in rows:
         if c.goods is None or c.revenue is None:
             continue
-        key = (sum(c.goods), sum(c.revenue))
+        key = (sum(c.goods) > 0 and sum(c.revenue) > 0, sum(c.goods), sum(c.revenue))  # 運んで収入もある読みを先に
         old = best.get(c.number)
-        if old is None or key > (sum(old.goods), sum(old.revenue)):
+        if old is None or key > (sum(old.goods) > 0 and sum(old.revenue) > 0, sum(old.goods), sum(old.revenue)):
             best[c.number] = c
     return best
 
