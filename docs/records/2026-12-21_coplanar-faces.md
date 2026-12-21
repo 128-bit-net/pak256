@@ -1,6 +1,6 @@
 # 面の重なりを直した後の CPU と GPU の差（#799）
 
-[#794](https://github.com/128-bit-net/pak256/issues/794) で、Blender の絵を GPU で描くようにしたとき、面の重なる 8 枚だけ CPU と GPU の差が大きかった（[2026-12-21_blender-gpu-diff.md](2026-12-21_blender-gpu-diff.md)）。原因は、別の部品の面が同じ平面で重なり、どちらが手前に出るかが CPU と GPU の交差の丸めで入れ替わることだった（2026-12-21 に `tools/blender/coplanar.py` で座標から確かめた。見える重なりを直したあと 0 組になる）。モデルの部品の面を 1〜3cm（画素の 1/5 以下）ずらして直した。外接枠・会社の色の面・数値は変えていない。
+[#794](https://github.com/128-bit-net/pak256/issues/794) で、Blender の絵を GPU で描くようにしたとき、面の重なる 8 枚だけ CPU と GPU の差が大きかった（[2026-12-21_blender-gpu-diff.md](2026-12-21_blender-gpu-diff.md)）。原因は、別の部品の面が同じ平面で重なり、どちらが手前に出るかが CPU と GPU の交差の丸めで入れ替わることだった（2026-12-21 に `tools/blender/coplanar.py` で座標から確かめた。見える重なりを直したあと 0 組になる）。モデルの部品の面を 6mm〜3cm（画素の 1/5 以下。検査の既定の幅 5mm より大きく）ずらして直した。外接枠・会社の色の面・数値は変えていない。
 
 ## 直した所
 
@@ -8,8 +8,12 @@
 - `tools/blender/wagon_parts.py`: 貨車の共通部品（台車の側枠・弦・軸箱、緩衝梁と連結器の頭、平らな貨車の側ばり・柱・側板・縁・杭）。
 - 物ごとの `blender/*.py`: 石炭貨車（床・妻の縁）、ディーゼル機関車 2 形の標準軌・広軌（運転室と屋根・前照灯・窓・踏み板）、log_truck・furniture_truck（下回りを荷台の枠の 1.5cm 内へ）。
 - ディーゼル機関車 2 形の運転室の屋根の下端の暗い線は、運転室と屋根の同じ面の重なりが偶然作っていた。`eave`（屋根の面の 1cm 外・高さ 0.14m の決まった暗い茶）の帯にして残した。標準軌・広軌とも CPU と GPU で同じに出る。会社の色に塗り替えても変わらない。
-- 共通の部品を直したので、8 枚のほかに log_truck・furniture_truck・post_truck・mail_van・mail_truck の 5 枚も変わった（同じ重なりを持つか、共通の部品の影響）。上記の 13 枚だけが変わり、ほかの 42 枚は `redraw_check.py --blender --exact` を全部流して、コミット済みと同じことを確かめた。
-- 触らなかった物: mail_truck の CPU と GPU の最大差 67 は、後ろの扉の合わせ目（幅 6cm で 1 画素に満たない）の画素の拾い方で、面の重なりではない（既定の幅の内）。electric_loco_2 には見える重なり（`phi × plo`・`body × roof`）があるが、CPU と GPU の差は 2 以下で幅の内なので触っていない。
+- 共通の部品を直したので、8 枚のほかに log_truck・furniture_truck・post_truck・mail_van・mail_truck の 5 枚も変わった（同じ重なりを持つか、共通の部品の影響）。上記の 13 枚だけが変わり、ほかの 52 枚の PNG（42 本）は `redraw_check.py --blender --exact` を全部流して、コミット済みと同じことを確かめた。
+- 触らなかった物: mail_truck の CPU と GPU の最大差 67 は、後ろの扉の合わせ目（幅 6cm で 1 画素に満たない）の画素の拾い方で、面の重なりではない（既定の幅の内。67 の画素は 4 つで、後ろの扉の縦線上。面の重なり `rdseam × stripeb` を直しても 67 のままだったので、この重なりが原因ではない）。mail_truck・mail_van には `rdseam × stripeb`・`roof × vent` などの重なりが残るが、CPU と GPU の差は 2 以下（mail_truck は上記の 67）なので触っていない。electric_loco_2 には見える重なり（`phi × plo`・`body × roof`）があるが、CPU と GPU の差は 2 以下で幅の内なので触っていない。
+
+## 見える重なりの検査（`coplanar.py --all`）
+
+直した物の全変種（8〜24）で 0 組（既定の幅 5mm）: 石炭トラック・log_truck・furniture_truck・post_truck・ディーゼル機関車 2 形（標準軌・広軌）・混載貨車 3 種・丸太貨車・石炭貨車。`--eps 0.012` では、5〜12mm の近い組（`cab × swf`・`hl × hlh`・`bedrim × bedside` など）が挙がるが、CPU と GPU の差が最大 2〜3 なので、そこまでは直していない。
 
 ## 測り
 
@@ -30,3 +34,15 @@
 | vehicle/road/post_truck/post_truck.png | 2 | 0.00% | 0.22 | 0 | 7 | 0.00% | 0.23 | 0 | 0（区画 0） |
 | vehicle/wide/diesel_loco_2/diesel_loco_2.png | 2 | 0.00% | 0.22 | 0 | 83 | 3.23% | 1.20 | 25 | 0（区画 0） |
 | vehicle/wide/mixed_wagon/mixed_wagon.png | 2 | 0.00% | 0.19 | 0 | 80 | 1.32% | 0.87 | 8 | 196（区画 12） |
+
+## 前後の図
+
+左から 今のコミット済みの絵・直した絵（CPU）・直した絵（GPU）・差（×8）。6 倍の拡大。
+
+![混載貨車 3 種・丸太貨車](2026-12-21_coplanar-faces/zoom6x-1.jpg)
+
+![石炭貨車・石炭トラック・ディーゼル機関車 2 形](2026-12-21_coplanar-faces/zoom6x-2.jpg)
+
+等倍の 2 倍の図（左 今の絵、右 直した絵 GPU）。
+
+![2 倍](2026-12-21_coplanar-faces/zoom2x.jpg)

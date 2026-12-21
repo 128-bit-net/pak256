@@ -75,7 +75,7 @@ def materials():
     m["grey"] = mat("wloco2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・機関室の上面・帯）
     m["deck"] = mat("wloco2_deck", (0.10, 0.10, 0.105), rough=0.6, noise=(4.0, 0.06), bump=(60, 0.08))   # 歩み板の上面
     m["glass"] = mat("wloco2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
-    m["eave"] = mat("loco2_eave", (0.10, 0.045, 0.03), rough=0.7)   # 屋根の縁の暗い帯（決まった暗い色。会社の色に塗り替えても変わらない。#799）
+    m["eave"] = mat("wloco2_eave", (0.10, 0.045, 0.03), rough=0.7)   # 屋根の縁の暗い帯（決まった暗い色。会社の色に塗り替えても変わらない。#799）
     m["dark"] = mat("wloco2_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["beam"] = mat("wloco2_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))
     m["steel"] = mat("wloco2_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
