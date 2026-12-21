@@ -251,6 +251,11 @@ VEHICLES = [
         "cost": 5294000, "runningcost": 64, "intro_year": 1930,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
         "blender": True,  # 絵は Blender（mail_van/blender/render_mail_van.py。#762）。このスクリプトは表だけ書く
+        "player_body": True,  # 裾の帯が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "player_sub": True,  # 車体の側面と妻が会社の色2（補助色。郵便を表す色。#819）。検査は色2 の画素も許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.12,  # 車体の端（妻・屋根）の、車両の端からの引っ込み（mail_van.py の XE）
+        "coupler_width_m": 0.52, "coupler_z": (0.80, 0.96),  # 連結器の頭（wagon_parts.ends の cph。幅 ±0.26m、床の下面 0.9m − 0.12m + 0.02〜0.18m）
     },
     {
         "name": "pak256_coal_wagon", "role": "wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "石炭の貨車", "style": "wagon",
