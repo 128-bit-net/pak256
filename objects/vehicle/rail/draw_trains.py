@@ -323,7 +323,7 @@ VEHICLES = [
     },
     {
         # 旅客車の世代 2 ① 客車（#699）。手本は pak128 の Passagierwagen（1951〜。docs/vehicles.md の「値の手本」）。値は手本のまま（gear は手本の dat に無く、makeobj の既定 100）。
-        # 大きさ・length は今の客車と同じ（20m・2.8m・3.6m。standards.md の「気動車・付随車」）。色は淡い灰の車体に朱の帯（新しいディーゼル機関車 2 形と並んで一体に見える。見本の承認 2026-12-19）。
+        # 大きさ・length は今の客車と同じ（20m・2.8m・3.6m。standards.md の「気動車・付随車」）。色は #699 の時点では淡い灰の車体に朱の帯（承認 2026-12-19）。#816 で車体は会社の色1、帯は淡い灰になった（"body"・"band" の値は広軌の検査が使う）。
         "name": "pak256_passenger_coach_2", "role": "coach", "dir": "passenger_coach_2", "stem": "passenger_coach_2", "title": "客車 2 形", "style": "coach",
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere",
@@ -337,7 +337,7 @@ VEHICLES = [
         "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（cph。幅 0.56m）
     },
     # 世代 2（#713）。手本は pak128 の Evil_P-100_(front_engine)（動力車。1944〜1974。docs/vehicles.md の「値の手本」）と Evil_P-100_(carriage)（付随車）。
-    # 大きさ・length は今の気動車・付随車と同じ（standards.md の 4 章）。色は朱と淡い灰（#698 のディーゼル機関車 2 形と同じ組。見本の承認 2026-12-19）。
+    # 大きさ・length は今の気動車・付随車と同じ（standards.md の 4 章）。色は #713 の時点では朱と淡い灰（承認 2026-12-19）。#816 で車体は会社の色1 になった（"body" の値は広軌の検査が使う）。
     {
         "name": "pak256_railcar_2", "role": "railcar", "dir": "railcar_2", "stem": "railcar_2", "title": "気動車 2 形",
         "real_length_m": 20.0, "standards": "気動車・付随車",

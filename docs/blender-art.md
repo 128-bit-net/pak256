@@ -18,6 +18,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - ジェット旅客機 8 機（狭胴の `pak256_airliner_jet`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_md90` と、広胴の `pak256_airliner_dc10`・`pak256_airliner_a300`・`pak256_airliner_large`・`pak256_airliner_a350`。[#767](https://github.com/128-bit-net/pak256/issues/767)。会社の色の面は無い）
 - 貨車と郵便車（`pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`・`pak256_wide_mixed_wagon`・`pak256_narrow_mixed_wagon`・`pak256_mail_van`。[#762](https://github.com/128-bit-net/pak256/issues/762)。会社の色の面は無い）
 - 旅客車の世代 1 の 5 両（`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。[#761](https://github.com/128-bit-net/pak256/issues/761)。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い。[#815](https://github.com/128-bit-net/pak256/issues/815)）
+- 旅客車の世代 2 の標準軌 3 両（`pak256_railcar_2`・`pak256_railcar_trailer_2`・`pak256_passenger_coach_2`。車体の側面と前面は会社の色1、帯は淡い灰、車体は前後で `GAP_TRIM_M` ずつ短い。[#816](https://github.com/128-bit-net/pak256/issues/816)。広軌の 2 両は次の PR）
 
 一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
 - 製材所（`pak256_sawmill`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#832](https://github.com/128-bit-net/pak256/issues/832)。夏と雪の 2 季節。経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）
