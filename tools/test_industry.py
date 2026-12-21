@@ -226,6 +226,8 @@ class ScriptTest(unittest.TestCase):
                     self.assertEqual(f.read(), module.art.table(o, os.path.basename(path)), key)
                 with Image.open(os.path.join(folder, key + ".png")) as got:
                     if o.get("png_by"):  # Blender で描く物（#831）。PNG は別のスクリプトが書く。シートの大きさだけ見る
+                        self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
+                        self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
                         self.assertEqual(got.size, (256 * o["w"], 256 * o["h"] * o.get("seasons", 1)), key)
                         continue
                     want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))

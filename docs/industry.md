@@ -1,13 +1,13 @@
 # 産業
 
-産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は仮（箱を数式で描いた物）で、見た目は後から描き直す。発電所は Blender の写実的な絵に差し替えた（[blender-art.md](blender-art.md)。#831。`draw_industry.py` は表だけを書く）。pak128 の絵は使っていない。
+産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は仮（箱を数式で描いた物）で、見た目は後から描き直す。発電所と製材所は Blender の写実的な絵に差し替えた（[blender-art.md](blender-art.md)。#831・#832。`draw_industry.py`・`draw_wood_chain.py` は表だけを書く）。pak128 の絵は使っていない。
 
 | 連鎖 | 置き場 | 足した issue | ゲームでの確かめ |
 |---|---|---|---|
 | 炭鉱 → 発電所 | `objects/industry/coal_chain/` | [#43](https://github.com/128-bit-net/pak256/issues/43) | [記録](records/2026-11-25_coal-industry.md) |
 | 植林地 → 製材所 → 家具工場 → 家具店 | `objects/industry/wood_chain/` | [#248](https://github.com/128-bit-net/pak256/issues/248) | [記録](records/2026-12-02_wood-chain.md) |
 
-各連鎖の `draw_*.py`（MIT）が PNG と表（`.yaml`）を書き出す。描く部品と表を書く部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表と絵がスクリプトの出す物と同じことを見る。
+各連鎖の `draw_*.py`（MIT）が PNG と表（`.yaml`）を書き出す。描く部品と表を書く部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表と絵がスクリプトの出す物と同じことを見る（`png_by` を持つ物は、表とシートの大きさだけ見る。絵の中身は `redraw_check.py --blender` が見る）。
 
 ## 種類
 
@@ -21,7 +21,7 @@
 | `pak256_furniture_store` | 家具店 / Furniture Store | 2x2 タイル | 看板の帯のある大きな店・駐車場 | 屋上の設備まで 10.4m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
-- 製材所の絵だけは Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。ほかの 3 つ（植林地・家具工場・家具店）は今も仮の絵。
+- 製材所の絵も、発電所に続いて Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。ほかの 3 つ（植林地・家具工場・家具店）は今も仮の絵。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`industry_art.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした。高い物は大きいセル（`cell_size`。[layout.md](layout.md)）に描き直す。
 - 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）・夜の灯りは付けていない。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
