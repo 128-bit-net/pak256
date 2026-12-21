@@ -16,8 +16,9 @@ import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from specialcolors import SPECIAL_COLORS  # noqa: E402
 from vehicle_testlib import (  # noqa: E402
-    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module,
+    PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module,
     screen_size, standards_rows,
 )
 
@@ -80,8 +81,10 @@ class RailChecks(unittest.TestCase):
         if spec.get("freight_types"):  # 空の絵 + 積み荷ごとの絵
             self.assertEqual(rows, 1 + len(spec["freight_types"]), name)
         self.assertEqual(img.size, (CELL * len(V.DIRECTIONS), CELL * rows), name)
-        assert_clean(self, img, name)
+        assert_clean(self, img, name, PLAYER1 if spec.get("player_body") else ())
         length = V.length_units(spec["real_length_m"])
+        # 連結のすき間（#814）: 車体を前後で gap_trim_m 短く描く。その車両は、車体の端の面の引っ込み body_inset_m も外接の決まりに入れる（単位）
+        trim = (spec.get("gap_trim_m", 0.0) + spec.get("body_inset_m", 0.0)) / V.M_PER_UNIT if spec.get("gap_trim_m") else 0.0
         for row in range(rows):
             for i, d in enumerate(V.DIRECTIONS):
                 box = img.crop((i * CELL, row * CELL, (i + 1) * CELL, (row + 1) * CELL)).getchannel("A").getbbox()
@@ -91,14 +94,18 @@ class RailChecks(unittest.TestCase):
                     continue
                 kw, kh = V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE
                 width_m, height_m, floor_m, bogie_width_m = self.mod.dims(spec)  # 車体の大きさは辞書の項目（無ければ気動車の値）
-                whole = V.footprint(d, length, width_m * kw, V.FRONT_UNITS, centered=True)
+                whole = V.footprint(d, length - 2 * trim, width_m * kw, V.FRONT_UNITS - trim, centered=True)
                 bogie = V.footprint(d, length - 3, bogie_width_m * kw, V.FRONT_UNITS - 1.5, centered=True)
                 pts = []
                 # 車体（床 〜 屋根）と、その下の台車（地面 〜 床。車体より狭い）
                 groups = [(whole, (floor_m, height_m)), (bogie, (0.0,))]
+                if trim:  # 連結器の頭は車体を短くしても車両の端（length の長さ）に残る
+                    groups.append((V.footprint(d, length, self.mod.COUPLER_WIDTH_M * kw, V.FRONT_UNITS, centered=True), self.mod.COUPLER_Z))
                 if spec.get("style") in ("steam", "electric"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
                     groups = [(self.mod.box_corners(whole, *p[:4]), (p[4], p[5])) for p in spec["boxes_rows"][0]]
                     groups.append((bogie, (0.0,)))
+                    if trim:
+                        groups.append((V.footprint(d, length, self.mod.COUPLER_WIDTH_M * kw, V.FRONT_UNITS, centered=True), self.mod.COUPLER_Z))
                     # 部品の外接が、辞書の高さ（煙突の上）と幅（台枠の全幅）と合うこと（部品だけで外接を出すと辞書の値が検査から外れるため）
                     self.assertEqual(max(p[5] for p in spec["boxes_rows"][0]), height_m, name)
                     self.assertEqual((min(p[2] for p in spec["boxes_rows"][0]), max(p[3] for p in spec["boxes_rows"][0])), (0.0, 1.0), name)
@@ -387,6 +394,22 @@ class TestRailVehicles(RailChecks):
     def test_sheets(self):
         for spec, _, _, img in self.each():
             self.check_sheet(spec, img)
+
+    def test_player_body_is_in_all_eight_directions(self):
+        # 車体を会社の色にした車両（#814）: 8 方向すべてに会社の色1 の画素がある。面の段は 1〜6（戸は車体の 2 段下、前 5・側 4・後ろ 3・上 6）。
+        # 会社の色の無い車両は assert_clean（check_sheet）が会社の色を許さない
+        steps = {c: i for i, c in enumerate(SPECIAL_COLORS[:8])}  # 色1 の 8 段（暗い方から）
+        specs = [(spec, img) for spec, _, _, img in self.each() if spec.get("player_body")]
+        self.assertEqual({s["stem"] for s, _ in specs}, {"emu", "emu_trailer", "emu_2", "emu_trailer_2"})
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 4 形だけ（足すときは、ここと docs/player-color.md を直す）
+        self.assertEqual({s["stem"] for s, _, _, _ in self.each() if s.get("gap_trim_m")}, {"emu", "emu_trailer", "emu_2", "emu_trailer_2"})
+        for spec, img in specs:
+            for i, d in enumerate(V.DIRECTIONS):
+                cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
+                px = [p for p in cell.getdata() if p[3]]
+                got = [steps[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1]
+                self.assertGreater(len(got), 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{len(got)} / {len(px)}）")  # 端から見る se・nw は前面だけ（2 形は黒い顔で約 50）
+                self.assertTrue(set(got) <= set(range(1, 7)), f"{spec['name']} {d}: 段が 1〜6 の外: {sorted(set(got))}")
 
     def test_screen_size_is_twice_the_reference(self):
         # pak128.Japan の手本の 2 倍（長さは実物の換算のままで ±5px、幅・高さは ±2px）
