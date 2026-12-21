@@ -12,6 +12,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 会社の色の面は無い。線路の中心に描く（footprint centered=True）。車輪は地面より下げない（z = 0 が地面）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡大は (1, 幅の倍率, 高さの倍率)。
 """
+import math
+
 import bpy
 
 import vehicles as V
@@ -115,6 +117,18 @@ def end_face(P, m, x_face, sgn, tag):
         box(f"hl{tag}{sy}", xa, xb, sy * HEAD_Y[0], sy * HEAD_Y[1], 2.69, 2.95, m["lamp"], parent=P)
 
 
+CAM_DIR = (-1.0, 1.0)   # 場面のカメラ（tools/blender/common.py の setup_scene）から車両への水平の向き。描いた絵で確かめた（逆だと手前の裾が消える）
+
+
+def far_side(P, s):
+    """側面 s（+1 = 右、−1 = 左）が、カメラから見て奥（桁の向こう側）なら True。
+    側面の外向きの法線（親の向き P で回した y 軸）と、カメラの向きの内積が負なら奥。端が正面を向く向き（se・nw）は内積が 0 で、
+    左右の裾は桁の両脇に同じ奥行きで並ぶので奥は無い（両方残す）。"""
+    a = P.rotation_euler.z
+    nx, ny = -math.sin(a) * s, math.cos(a) * s
+    return (nx * CAM_DIR[0] + ny * CAM_DIR[1]) / math.hypot(*CAM_DIR) < -0.1
+
+
 def build(variant):
     heading = V.HEADING[variant]
     front = V.FRONT_UNITS * V.M_PER_UNIT
@@ -125,6 +139,8 @@ def build(variant):
 
     # 裾: 桁の両脇の 2 つの箱と、桁の上の箱（端の面に切り欠きが空く）。溝は抜きの箱で埋める
     for s in (-1, 1):
+        if far_side(P, s):   # 桁の奥になる側の裾は描かない（桁の絵の手前に出てしまう。#806）。点検蓋も同じ側にあるので一緒に省く
+            continue
         ya, yb = side_y(s, NOTCH_HW, 0.0, SIDE - NOTCH_HW)
         box(f"skirt{s}", x0, x1, ya, yb, 0.0, FLOOR_M, m["skirt"], parent=P)
         # 点検蓋（裾の側面に、裾より暗い面を 3 枚。面から 0.008m 出す。端の面と切り欠きには掛けない）
