@@ -130,6 +130,8 @@ def path_problems(name, text, exists):
         p = re.sub(r"(:\d+|#L\d+)$", "", m.group(1).rstrip(".,:"))
         if re.search(r"[*<>{}$|\[\]…]|\.\.\.|YYYY", p):
             continue
+        if p.startswith("docs/records"):
+            continue  # 記録は見ない（CI の作業ツリーには無いことがある）
         if not exists(p):
             out.append(f"{name} の `{p}` が実在しない。パスを直すか、消す")
     return out
@@ -216,7 +218,7 @@ class FakeTest(unittest.TestCase):
         self.assertEqual(drive_problems(doc.replace("（", "(").replace("）", ")"), ["run", "a_run"], [], ["a_run"]), [])
 
     def test_path(self):
-        text = "`tools/a.py` と `tools/b.py` と `tools/*.py` と `docs/records/YYYY-x.md`"
+        text = "`tools/a.py` と `tools/b.py` と `tools/*.py` と `docs/records/x.md` と `tools/a.py:12`"
         (msg,) = path_problems("X.md", text, lambda p: p == "tools/a.py")
         self.assertIn("tools/b.py", msg)
 
