@@ -13,9 +13,11 @@
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import math
+import os
 
+import gap
 import vehicles as V
-from common import G, box, cyl, mat, pivot
+from common import G, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from road_vehicle_parts import paint
 from vehicle_parts import bar, extrude_roof, mesh, roof_profile, side_y
 
@@ -65,6 +67,16 @@ def materials(style):
         m["door"] = paint("tr_door", (96, 104, 112), gain=1.0, rough=0.5, grime=0.1, height=3.6)
         m["roof"] = paint("tr_roof", (150, 152, 156), gain=1.1, rough=0.6, grime=0.0)
         m["lamp"] = mat("tr_lamp", (0.80, 0.76, 0.56), rough=0.25, spec=0.6)
+    # 会社の色の見本（#820）: PAK256_PC_SAMPLE = A（車体の主な塗りを色1、腰の帯は淡い灰）か B（腰の帯だけ色1、車体は淡い灰）
+    mode = os.environ.get("PAK256_PC_SAMPLE", "A")
+    pc = mat(f"{style}_pc", PLAYER_UNDER, rough=0.45, spec=0.55)
+    light = mat(f"{style}_light", (0.55, 0.56, 0.55), rough=0.42, spec=0.6)
+    if mode == "A":
+        m["body"], m["band"] = pc, light
+    else:
+        m["body"], m["band"] = light, pc
+    m["pc"] = pc
+    m["door"] = mat(f"{style}_pc_door", PLAYER_UNDER, rough=0.5)
     m["glass"] = mat("tram_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("tram_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["sign"] = mat("tram_sign", (0.62, 0.60, 0.52), rough=0.35, spec=0.4)     # 行き先の表示（光らない淡い面）
@@ -274,4 +286,7 @@ def build_tram(variant, style):
     underframe(P, m)
     top = body_city(P, m) if style == "city" else body_tramcar(P, m)
     collector(P, m, top)
+    gap.trim_ends(P, L)
+    cap = (T_EAVE - 0.15, m["roof"]) if style == "tram" else (C_SHOULDER - 0.15, m["roof"])
+    player_paint(P, {m["pc"]: 0, m["door"]: -2}, end_cap=cap)
     return P

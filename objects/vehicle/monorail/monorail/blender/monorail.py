@@ -14,11 +14,13 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡大は (1, 幅の倍率, 高さの倍率)。
 """
 import math
+import os
 
 import bpy
 
+import gap
 import vehicles as V
-from common import box, mat, pivot
+from common import PLAYER_UNDER, box, mat, pivot, player_paint
 from road_vehicle_parts import lin
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
@@ -81,6 +83,16 @@ def materials():
     m["door"] = mat("mono_door", lin((168, 171, 172), 1.0), rough=0.45, noise=(2.5, 0.02))   # 乗降口（車体より暗い灰）
     m["equip"] = mat("mono_equip", lin((196, 199, 203), 1.0), rough=0.55, noise=(4.0, 0.03))  # 屋根の機器（屋根より少し暗い灰）
     m["grille"] = mat("mono_grille", lin((158, 162, 168), 1.0), rough=0.6)                    # 屋根の機器の上の送風口（暗くすると暗い四角に見えた）
+    # 会社の色の見本（#820）: PAK256_PC_SAMPLE = A（車体を色1、帯は淡い灰）か B（窓の下の半分だけ色1、車体は淡い灰）
+    mode = os.environ.get("PAK256_PC_SAMPLE", "A")
+    pc = mat("mono_pc", PLAYER_UNDER, rough=0.4, spec=0.5)
+    light = mat("mono_light", (0.55, 0.56, 0.55), rough=0.4, spec=0.5)
+    m["pc"] = pc
+    if mode == "A":
+        m["body"], m["band"] = pc, light
+    else:
+        m["body"], m["band"] = light, pc
+    m["door"] = mat("mono_pc_door", PLAYER_UNDER, rough=0.45)
     m["glass"] = mat("mono_glass", (0.04, 0.065, 0.10), rough=0.12, spec=0.25)
     m["dark"] = mat("mono_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["lamp"] = mat("mono_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（光らせない淡い面）
@@ -158,7 +170,8 @@ def build(variant):
     # 車体と丸い屋根（頂が HEIGHT_M）、青の帯（1 周巻く箱。側面から 0.012m、端の面から 0.015m 出す）
     box("body", x0, x1, -SIDE, SIDE, FLOOR_M, EAVE + 0.01, m["body"], parent=P)
     extrude_roof("roof", roof_profile(SIDE, EAVE, ROOF_D, ROOF_N), x0, x1, m["roof"], P)
-    box("band", x0 - 0.015, x1 + 0.015, -SIDE - 0.012, SIDE + 0.012, BAND[0], BAND[1], m["band"], parent=P)
+    top = BAND[1] if os.environ.get("PAK256_PC_SAMPLE", "A") == "A" else WIN_Z[0]   # 案 B は窓の下まで
+    box("band", x0 - 0.015, x1 + 0.015, -SIDE - 0.012, SIDE + 0.012, BAND[0], top, m["band"], parent=P)
 
     # 屋根の機器（低い箱 3 つ。屋根より少し暗い灰。上の面に暗い送風口）。前後対称
     for k, (c, ln) in enumerate(ROOF_BOX):
@@ -186,4 +199,6 @@ def build(variant):
     # 両端（前後同形）
     for end, sgn in ((x1, 1), (x0, -1)):
         end_face(P, m, end, sgn, "f" if sgn > 0 else "r")
+    gap.trim_ends(P, L)
+    player_paint(P, {m["pc"]: 0, m["door"]: -2}, end_cap=(EAVE - 0.15, m["roof"]))
     return P
