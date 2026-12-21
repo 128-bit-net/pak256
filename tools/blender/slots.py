@@ -23,13 +23,12 @@ def threads(count):
 def acquire(pool, gate, sleep=time.sleep, report=print):
     """枠を MIN〜MAX 個取って並びで返す（空くまで待つ）。合計が MIN より少なければ、全部の数で足りる。"""
     low, high = min(MIN, pool.total), min(MAX, pool.total)
-    said = False
+    said = set()
 
     def wait(what):
-        nonlocal said
-        if not said:
+        if what not in said:  # 待ちの種類ごとに 1 回だけ知らせる
             report(f"[blender] {what}ので待つ")
-            said = True
+            said.add(what)
         sleep(INTERVAL)
 
     while (turn := gate.try_acquire()) is None:

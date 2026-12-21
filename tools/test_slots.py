@@ -19,8 +19,14 @@ class Pool:
     def __init__(self, total, used=0):
         self.total, self.used, self.lock = total, used, threading.Lock()
         self.directory = "pool"
+        self.sync = None  # 2 本が 1 枠ずつ交互に取る順を作る（鍵が無ければ、必ず半分ずつ持って固まる）
 
     def try_acquire(self):
+        if self.sync:
+            try:
+                self.sync.wait(0.05)
+            except threading.BrokenBarrierError:
+                pass
         with self.lock:
             if self.used >= self.total:
                 return None
@@ -81,6 +87,43 @@ class AcquireTest(unittest.TestCase):
         self.assertEqual(done, [4, 4])
         self.assertEqual((pool.used, gate.used), (12, 0))
 
+    def test_gate_stops_two_gatherers_from_splitting_the_slots(self):
+        """空きが 6 個で、2 本が 1 枠ずつ交互に取る順でも、鍵のおかげで片方が 6 個を取って終わり、もう片方が続く。"""
+        pool, gate = Pool(16, used=10), Pool(1)
+        pool.sync = threading.Barrier(2)
+        done = []
+
+        def run():
+            held = slots.acquire(pool, gate, sleep=lambda s: threading.Event().wait(0.005), report=quiet)
+            done.append(len(held))
+            slots.release(held)
+
+        workers = [threading.Thread(target=run, daemon=True) for _ in range(2)]
+        for w in workers:
+            w.start()
+        for w in workers:
+            w.join(10)
+        self.assertEqual(done, [6, 6])
+
+    def test_wait_is_reported_once_per_kind(self):
+        pool, gate = Pool(16, used=13), Pool(1)
+        busy = gate.try_acquire()
+        lines, calls = [], []
+
+        def sleep(seconds):
+            calls.append(seconds)
+            if len(calls) == 3:
+                busy.release()  # 鍵が空く。この後は、枠が足りない待ち
+            elif len(calls) == 6:
+                with pool.lock:
+                    pool.used = 8
+
+        held = slots.acquire(pool, gate, sleep=sleep, report=lines.append)
+        self.assertEqual(len(held), 8)
+        self.assertEqual(len(lines), 2)
+        self.assertIn("集めている", lines[0])
+        self.assertIn("足りない", lines[1])
+
     def test_interrupted_wait_returns_every_slot(self):
         pool, gate = Pool(16, used=13), Pool(1)
 
@@ -112,7 +155,9 @@ class RunBlenderTest(unittest.TestCase):
 
     def found(self, used):
         pool, gate = Pool(16, used), Pool(1)
-        module = types.SimpleNamespace(SlotPool=lambda directory, total: gate, kill_children_with_parent=lambda: None)
+        self.made, self.killed = [], []
+        module = types.SimpleNamespace(SlotPool=lambda directory, total: self.made.append((directory, total)) or gate,
+                                       kill_children_with_parent=lambda: self.killed.append(1))
         return module, pool
 
     def test_threads_follow_slots(self):
@@ -120,6 +165,9 @@ class RunBlenderTest(unittest.TestCase):
             module, pool = self.found(used)
             self.assertEqual(self.run_blender((module, pool)), ["blender", "--threads", threads, "-b"])
             self.assertEqual(pool.used, used)
+            # 鍵は、枠の場所の下の 1 個だけの枠（プロセスごとの場所や 2 個以上にすると、待ちを 1 本にできない）
+            self.assertEqual(self.made, [(os.path.join("pool", "pak256-gather"), 1)])
+            self.assertEqual(self.killed, [1])
 
     def test_slots_return_when_blender_is_stopped(self):
         module, pool = self.found(0)
