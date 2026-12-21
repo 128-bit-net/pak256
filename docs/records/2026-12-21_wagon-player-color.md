@@ -1,6 +1,6 @@
 # 貨車の会社の色と連結のすき間（#819 の貨車の分）
 
-[#819](https://github.com/128-bit-net/pak256/issues/819)（親 [#809](https://github.com/128-bit-net/pak256/issues/809)）のうち、貨車 5 形（標準軌の `pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`、広軌の `pak256_wide_mixed_wagon`、狭軌の `pak256_narrow_mixed_wagon`）。**側面を全部、会社の色1**（ユーザーの選択「案 A：側面を全部」、2026-12-21。ほかの案は「枠・帯だけ」「小さな札だけ」）にし、連結のすき間 2px（[#808](https://github.com/128-bit-net/pak256/issues/808)）を入れた。郵便車は[別の記録](2026-12-21_mail-van-player-color.md)。値と決まりは [player-color.md](../player-color.md)・[art-style.md](../art-style.md) の 4.14。2026-12-21。
+[#819](https://github.com/128-bit-net/pak256/issues/819)（親 [#809](https://github.com/128-bit-net/pak256/issues/809)）のうち、貨車 5 形（標準軌の `pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`、広軌の `pak256_wide_mixed_wagon`、狭軌の `pak256_narrow_mixed_wagon`）。**側面を全部、会社の色1**（ユーザーの選択「案 A：側面を全部」、2026-12-21。ほかの案は「枠・帯だけ」「小さな札だけ」）にし、連結のすき間 2px（[#808](https://github.com/128-bit-net/pak256/issues/808)）を入れた。郵便車は[別の記録](2026-12-21_mail-van-player-color.md)。値と決まりは [player-color.md](../player-color.md)・[art-style.md](../art-style.md) の 4.16。2026-12-21。
 
 ## 決めたこと
 

@@ -2,15 +2,16 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 描き直す前の PIL の絵の形と色を保ち、写実の絵にする（下の「PIL」はその絵。外接の箱は draw_trains.py の ELEC_BODY に残る。面の貼り物 ELEC_SIDE・ELEC_END は #760 で消した）:
-- 色: 濃い赤茶の車体（PIL (98,40,46)）に明るい帯（PIL (236,214,150)）、灰の平らな屋根（PIL (124,124,130)）、裾の暗い帯。会社の色の面は無い。
+- 色: 濃い赤茶の車体（PIL (98,40,46)）に明るい帯（PIL (236,214,150)）、灰の平らな屋根（PIL (124,124,130)）、裾の暗い帯。#817 で車体（乗務員の戸は 2 段下）を会社の色1 にし（common.player_paint。旧の濃い赤茶は会社の色に置き換わった）、明るい帯は淡い灰、車体を前後で GAP_TRIM_M ずつ短くした（gap.trim_ends。連結のすき間）。
 - 形: 前後対称の角ばった箱（角の丸めは 0.04m だけ）。両端に運転台（平らな前面に窓 2 枚、窓の上の真ん中に前照灯 1 つ）。
   屋根は平らな板で、真ん中に機器の箱。パンタグラフは菱形 2 基（今と同じ割合 0.19・0.81。形と高さは電気機関車 2 形・電車と同じ
   tools/blender/vehicle_parts.py の pantograph）。側面は運転台の窓・乗務員の戸・機械室の小窓 4 つ（PIL の通風口の位置）。
-  台車は 2 軸 2 つ（B-B）。電気機関車 2 形（からし色・丸い屋根・傾いた前面・よろい戸・C-C）と 1 目で別の世代に見えるようにする。
+  台車は 2 軸 2 つ（B-B）。電気機関車 2 形（丸い屋根・傾いた前面・よろい戸・C-C）と 1 目で別の世代に見えるようにする。
 外接枠: 今の電気機関車の箱（draw_trains.py の ELEC_ROWS。全長 13.2m・全幅 2.4m・集電舟の上 5.08m）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import mirror, pantograph, side_y
 
 import vehicles as V
@@ -52,9 +53,9 @@ PANTO_XS = (-0.19 * L, -0.81 * L)   # 今と同じ割合
 def materials():
     m = {}
     # 濃い赤茶（PIL (98,40,46)。日向の側面で測って合わせた値）。塗りのむら・汚れの勾配はディーゼル機関車と同じ
-    m["body"] = mat("el1_body", (0.12, 0.003, 0.010), rough=0.5, spec=0.3, noise=(2.5, 0.04), grime=0.12, height=3.6)
-    m["body_d"] = mat("el1_body_d", (0.07, 0.002, 0.006), rough=0.5, spec=0.3, noise=(2.5, 0.04))   # 乗務員の戸（車体より 4 割暗い）
-    m["stripe"] = mat("el1_stripe", (0.80, 0.62, 0.26), rough=0.45, spec=0.5, noise=(3.0, 0.03))   # 明るい帯（PIL (236,214,150)）
+    m["body"] = mat("el1_body", PLAYER_UNDER, rough=0.5, spec=0.3)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#817）
+    m["body_d"] = mat("el1_body_d", PLAYER_UNDER, rough=0.5, spec=0.3)   # 乗務員の戸（会社の色1 の、車体より 2 段下の面。#817）
+    m["stripe"] = mat("el1_stripe", (0.60, 0.60, 0.58), rough=0.45, spec=0.5, noise=(3.0, 0.03))   # 明るい帯（淡い灰。会社の色にしない。#817）
     m["roof"] = mat("el1_roof", (0.17, 0.17, 0.18), rough=0.6, noise=(3.0, 0.05), bump=(60, 0.05))  # 灰の屋根（PIL (124,124,130)）
     m["equip"] = mat("el1_equip", (0.10, 0.105, 0.115), rough=0.55, noise=(4.0, 0.05))   # 屋根の機器（屋根より暗い灰。PIL (96,98,106)）
     m["skirt"] = mat("el1_skirt", (0.02, 0.02, 0.024), rough=0.6, spec=0.3, noise=(4.0, 0.05))    # 裾の暗い帯（PIL の台枠の色 (44,44,50)）
@@ -160,4 +161,6 @@ def build(variant):
         box(f"beam{tag}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.12, m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{tag}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)   # 連結のすき間（#817）。車体を前後で GAP_TRIM_M ずつ短くする
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2}, end_cap=(BODY_TOP - 0.15, m["roof"]))
     return P
