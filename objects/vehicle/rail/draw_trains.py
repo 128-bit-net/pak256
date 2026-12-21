@@ -171,6 +171,9 @@ EMU_BODY = (
     ((9.9 - 0.21) / _EMU_L, (9.9 + 0.21) / _EMU_L, 0.5 - 0.77 / 2.8, 0.5 + 0.77 / 2.8, 4.9, ELEC_TOP, ELEC_PANTO, "wall"),  # 集電舟
 )
 EMU_ROWS = (EMU_BODY,)
+# 連結器の頭（電車の parts_emu.py・parts_emu_2.py の cph。幅 0.56m・高さ 0.84〜1.0m）。gap_trim_m の車両は、車体を短くしても頭を車両の端に残す
+COUPLER_WIDTH_M = 0.56
+COUPLER_Z = (0.84, 1.0)
 # 車両の表。値は pak128 の同じ時代の手本の機能上の数値に合わせた（手本の名前は docs/vehicles.md の表）。
 # 表を書く所と検査（tools/test_vehicle_rail.py）は、次の項目から表と絵の期待値を出す。郵便・貨物の車両も同じ項目で足す。
 # - freight: 積む物（dat の freight）。docs/vehicles.md の表の freight と同じにする。
@@ -192,6 +195,11 @@ EMU_ROWS = (EMU_BODY,)
 #   (前からの位置の始め, 終わり, 横の位置の始め, 終わり, 下の高さ m, 上の高さ m, 色, 種類)。位置は車体の長さ・幅の 0〜1。
 #   種類は floor（床。上の面も描く）・wall（壁・柱）・load（積み荷）。
 # - freight_types（wagon）: 積み荷ごとに絵を分けるときの貨物の名前（1 行目から。表に freightimagetype が出る）。
+# - player_body: True なら、車体の主な塗りを会社の色1 で描く（docs/player-color.md の「車両の種類ごとの面」）。検査は会社の色1 の 8 段を許し、
+#   8 方向すべてに会社の色の画素を求める。
+# - gap_trim_m: 連結のすき間（#808・#814）。車体を前後でこの m ずつ短く描く（値は vehicles.GAP_TRIM_M。length は変えない）。
+#   外接枠の検査は、車体（床〜屋根）を前後で gap_trim_m + body_inset_m ずつ短くし、連結器の頭（車両の端の、幅 0.56m・高さ 0.84〜1.0m）を
+#   足した外接で見る。body_inset_m は、車体の端の面の、車両の端からの引っ込み（すき間を入れる前からある。書かなければ 0）。
 VEHICLES = [
     {
         "name": "pak256_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
@@ -343,6 +351,9 @@ VEHICLES = [
         "payload": 64, "power": 550, "speed": 100, "gear": 110, "weight": 39,
         "cost": 14531000, "runningcost": 252, "intro_year": 1950, "retire_year": 1979,  # 引退年 = 後継（emu_2）の登場年 1971 + 8（#735）
         "blender": True,  # 絵は Blender（emu/blender/render_emu.py。#714）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
     {
         # 電車の付随車（#714）。手本は pak128 の SMC_XT-301_(car)。動力なし・運転台なし。電動車・付随車の後ろだけにつながる。
@@ -353,6 +364,9 @@ VEHICLES = [
         "cost": 2924000, "runningcost": 39, "intro_year": 1950, "retire_year": 1979,  # 引退年 = 後継（emu_trailer_2）の登場年 1971 + 8（#735）
         "body": (96, 150, 170), "band": (230, 232, 236), "cab": False,
         "blender": True,  # 絵は Blender（emu_trailer/blender/render_emu_trailer.py。#714）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
     {
         # 電気機関車の世代 2（#734）。手本は pak128 の Renfe_276_(French)（1956〜1997。120km/h・2208kW・length 8）。値は手本のまま（登場年は手本と同じ 1956）。
@@ -377,6 +391,9 @@ VEHICLES = [
         "payload": 87, "power": 620, "speed": 130, "gear": 110, "weight": 41,
         "cost": 17865000, "runningcost": 247, "intro_year": 1971,
         "blender": True,  # 絵は Blender（emu_2/blender/render_emu_2.py。#735）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.2,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
     {
         # 電車の世代 2 の付随車（#735）。手本は pak128 の SMC_XT-501_(car)。動力なし・運転台なし。電動車・付随車（今のも 2 形も）の後ろだけにつながる。
@@ -387,6 +404,9 @@ VEHICLES = [
         "cost": 4382000, "runningcost": 45, "intro_year": 1971,
         "body": (150, 172, 160), "band": (170, 40, 44), "cab": False,
         "blender": True,  # 絵は Blender（emu_trailer_2/blender/render_emu_trailer_2.py。#735）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
 ]
 

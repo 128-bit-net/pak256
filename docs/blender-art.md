@@ -31,11 +31,12 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 
 | 場所 | 中身 |
 |---|---|
-| `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・マスクの描き出し `render_mask` |
+| `tools/blender/common.py` | Blender の中で動く共通部品: 場面（カメラ・光・縮尺）、材質 `mat`、箱 `box`、円柱 `cyl`、会社の色の面 `player_mat`・面の向きごとに段を付けて替える `player_paint`・マスクの描き出し `render_mask` |
 | `tools/blender/run.py` | Blender の中の入口（`blender -b -P run.py -- <モデル> <出力（絶対パス）> [変種]`）。変種ごとに物と材質を消して、`<変種>_raw.png`（3 倍）と、会社の色の面があれば `<変種>_mask.png` を書く |
 | `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
 | `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、車両の描くスクリプトの中身（引数・8 方向の絵・シートの書き出し。線路は `vehicle()`＝#748、道路は `road_vehicle()`＝#763） |
 | `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
+| `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
@@ -45,8 +46,8 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/wide/diesel_loco/blender/`・`objects/vehicle/narrow/diesel_loco/blender/` | 広軌・狭軌のディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#760） |
 | `objects/vehicle/rail/diesel_loco_2/blender/` | ディーゼル機関車 2 形のモデル（`diesel_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco_2.py`。#698） |
 | `objects/vehicle/rail/electric_loco_2/blender/` | 電気機関車 2 形のモデル（`electric_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_electric_loco_2.py`。#734） |
-| `objects/vehicle/rail/emu_2/blender/`・`objects/vehicle/rail/emu_trailer_2/blender/` | 電車 2 形の電動車（`emu_2.py`）と付随車（`emu_trailer_2.py`）のモデル（形は共有の `emu_2/blender/parts_emu_2.py`）（512 のセル・8 方向）と描くスクリプト（`render_emu_2.py`・`render_emu_trailer_2.py`。#735） |
-| `objects/vehicle/rail/emu/blender/`・`objects/vehicle/rail/emu_trailer/blender/` | 電車の電動車（`emu.py`）と付随車（`emu_trailer.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu.py`・`render_emu_trailer.py`。#714）。形は共有の `emu/blender/parts_emu.py` の `build_car` で、2 つのモデルは大きさの値と `motor` の指定だけを持つ |
+| `objects/vehicle/rail/emu_2/blender/`・`objects/vehicle/rail/emu_trailer_2/blender/` | 電車 2 形の電動車（`emu_2.py`）と付随車（`emu_trailer_2.py`）のモデル（形は共有の `emu_2/blender/parts_emu_2.py`）（512 のセル・8 方向）と描くスクリプト（`render_emu_2.py`・`render_emu_trailer_2.py`。#735）。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い（#814） |
+| `objects/vehicle/rail/emu/blender/`・`objects/vehicle/rail/emu_trailer/blender/` | 電車の電動車（`emu.py`）と付随車（`emu_trailer.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_emu.py`・`render_emu_trailer.py`。#714）。形は共有の `emu/blender/parts_emu.py` の `build_car` で、2 つのモデルは大きさの値と `motor` の指定だけを持つ。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い（#814） |
 | `objects/vehicle/wide/diesel_loco_2/blender/`・`objects/vehicle/wide/railcar_2/blender/`・`objects/vehicle/wide/passenger_coach/blender/` | 広軌のディーゼル機関車 2 形・気動車 2 形・客車のモデル（`diesel_loco_2.py`・`railcar_2.py`・`passenger_coach.py`。標準軌の 2 形を広軌の寸法に拡げた物。標準軌のモデルは読まない。512 のセル・8 方向）と描くスクリプト（`render_*.py`。#726） |
 | `objects/vehicle/rail/railcar/blender/`・`objects/vehicle/rail/railcar_trailer/blender/`・`objects/vehicle/rail/passenger_coach/blender/`・`objects/vehicle/wide/railcar/blender/`・`objects/vehicle/narrow/railcar/blender/` | 旅客車の世代 1 の 5 両（気動車・付随車・客車・広軌の気動車・狭軌の気動車）のモデル（`railcar.py`・`railcar_trailer.py`・`passenger_coach.py`。512 のセル・8 方向）と描くスクリプト（`render_*.py`。#761）。形は共有の `rail/railcar/blender/parts_gen1.py` の `Car`（大きさ・腰の帯の高さ・端の出 `end_out`・2 軸）と `build_car`（気動車・付随車・客車）、色は `palette_gen1.py`。モデルは大きさの値・色・`Car` の指定だけを持つ（世代 2 の広軌のモデルと違い、広軌・狭軌も標準軌のフォルダのこの共有部品を読む）。`end_out` は画素の半ばに乗ると端に 1px の出っ張りが出るので、変えたら `redraw_check.py --blender` で端を確かめる |
 | `objects/vehicle/rail/passenger_coach_2/blender/` | 客車 2 形のモデル（`passenger_coach_2.py`。512 のセル・8 方向）と描くスクリプト（`render_passenger_coach_2.py`。#699） |
@@ -137,8 +138,8 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 会社の色にする面は、材質に `common.player_mat(材質, 段)`（段 0〜7。暗い方から）で印を付ける。補助色（色2）の面は `player_mat(材質, 段, sub=True)`（マスクの値は 9〜16。置き換えは `playercolor.PALETTE`＝色1 の 8 段 + 色2 の 8 段。#809）。`run.py` は印のある物があれば、全部の面を発光の単色に替えて（会社の色の面は 段 + 1、ほかは 0）、1 サンプル・縁のぼかし無しで `<変種>_mask.png` を描く。1 画素が 1 つの面だけを映すので、`post.py` が縮めるときに `tools/playercolor.py` の `Mask.apply`（3×3 の多数決）に渡し、マスクの所を色1 か色2 の 8 段にする。決まりは [player-color.md](player-color.md) のとおり（半透明にしない・縁に混ざる下の色は灰色などにする）。
 
-- 面の向きで明るさが変わる面（日向と日陰）は、段が違う。材質を面ごとに分けて、段を渡す。
-- 戸建て・オフィスには、会社の色にする面は無い（前の PIL の絵にも無かった。街の建物は持ち主が無く、最初の会社の色で出る）。マスクの仕組みは、バス（#682）の帯で使う。仕組みの検査は `tools/test_blender_art.py`（縮めたマスクの段の色）。Blender でのマスクの描き出しは、灰色の立方体に段 5 の帯を巻いて確かめた（2026-12-19。マスクの値は 0 と 6 だけ、縮めた絵の帯が段 5 の色1 になった）。実際の絵に入れるのはバス（#682）から。色2（値 9〜16。#809）は、使い捨ての見本の描きで、値 11〜14 の面が混ざらず描けたのを確かめた（2026-12-21）。値 9・16 の実描画は、最初に色2 を使う PR で確かめる（計算上は 1〜16 が区別できる）。
+- 面の向きで明るさが変わる面（日向と日陰）は、段が違う。材質を面ごとに分けて、段を渡す。1 つの物（車体の箱・凸包）の面を向きで分けるときは、`common.player_paint(親, {材質: 段のずらし})` を形を作った後に呼ぶ。親のローカル（x = 前）での法線で、前 5・側 4・後ろ 3・上 6・下 2（`FACE_STEPS`）に段のずらし（戸は −2 など）を足した段の材質に替え、下に描く色は `PLAYER_UNDER`（灰 0.20）にする（電車 4 形。#814）。連結する車両は `end_cap=(高さ, 材質)` で、妻・前面の肩の下の帯を会社の色にせずその材質（屋根の灰か暗い色）にする（面をその高さで切る。形は変えない）。渡さないと、ゲームで連結の継ぎ目の屋根のすき間から、後ろの車両の妻の上端（段 5）が会社の色の 1px の点線にのぞいた（#814）。
+- 戸建て・オフィスには、会社の色にする面は無い（前の PIL の絵にも無かった。街の建物は持ち主が無く、最初の会社の色で出る）。マスクの仕組みは、バス（#682）の帯で使う。仕組みの検査は `tools/test_blender_art.py`（縮めたマスクの段の色）。Blender でのマスクの描き出しは、灰色の立方体に段 5 の帯を巻いて確かめた（2026-12-19。マスクの値は 0 と 6 だけ、縮めた絵の帯が段 5 の色1 になった）。実際の絵に入れるのはバス（#682）から。車体の主な塗りに入れたのは電車 4 形（`pak256_emu`・`pak256_emu_trailer`・`pak256_emu_2`・`pak256_emu_trailer_2`。#814）から。色2（値 9〜16。#809）は、使い捨ての見本の描きで、値 11〜14 の面が混ざらず描けたのを確かめた（2026-12-21）。値 9・16 の実描画は、最初に色2 を使う PR で確かめる（計算上は 1〜16 が区別できる）。
 
 ## 描き直しの確かめ
 

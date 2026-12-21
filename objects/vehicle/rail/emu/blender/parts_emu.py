@@ -2,16 +2,19 @@
 
 1950 年代の 20m 級の通勤形の電車。電動車と付随車は同じ作り（車体の断面・窓・戸・台車）で、形は全部この `build_car` で作り、
 2 つのモデル（emu.py・emu_trailer.py）は大きさの定数と呼び出しだけを持つ。
-- 色: 淡い水色の車体に、窓の下の白の帯。屋根はやや濃い灰、床下は暗い灰（客車 2 形と同じ考え）。会社の色の面は無い。
+- 色: 車体の側面と前面（妻）は会社の色1（#814。段は面の向きで前 5・側 4・後ろ 3、戸は 2 段下、機器の面は 1 段下。
+  common.player_paint。下に描く色は灰）。窓の下の白の帯・屋根のやや濃い灰・床下の暗い灰は決まった色。#714 の見本の車体は淡い水色だった。
 - 形: 客車 2 形と同じ丸い屋根（超楕円）。両側面に両開きの戸 3 つ、戸の間に等間隔の窓。
   電動車は両端に運転台（前面に大きな窓 2 枚・前照灯と尾灯・数字板）と、運転台の後ろに窓の無い機器の面（よろい戸）。前後同形。
   屋根の真ん中にパンタグラフ 1 つ（菱形の枠 + 集電舟。今の電気機関車の PIL の絵と同じ高さ。台（碍子）を高くして先を合わせる）。
   付随車は両端が妻（幌・貫通戸・緩衝梁・連結器。客車 2 形と同じ作り）。
 外接枠: 車体は今の客車と同じ箱（全長 × 全幅 × 床〜屋根 3.6m）、電動車はそれにパンタグラフの箱（集電舟の上 PANTO_TOP）を足した外接
 （電気機関車の検査と同じ考え。tools/test_vehicle_rail.py の check_sheet の style: electric）。
+連結のすき間（#814）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。連結器の頭は端に残す）。L（length × 1.65m）は変えない。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, mirror, pantograph, roof_profile, side_y
 
 import vehicles as V
@@ -22,7 +25,7 @@ WIDTH_M = 2.8
 FLOOR_M = 0.9
 BOGIE_WIDTH_M = 2.2
 
-L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く長さ 19.8m（連結のすき間を出さない長さ）
+L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 本体の並べる間隔 19.8m（length × 1.65m）。車体は trim_ends で前後を GAP_TRIM_M ずつ短くする
 HW = WIDTH_M / 2
 ROOF_TOP = 3.6        # 屋根の頂（客車 2 形の H と同じ。決まりの車体の箱の上の面）
 H = ROOF_TOP
@@ -49,6 +52,9 @@ WHEEL_T = 0.16
 FRAME_Y = (0.99, 1.12)
 PANTO_X = -L / 2      # パンタグラフの位置。屋根の真ん中（前後同形。形と値は vehicle_parts.py の pantograph）
 PANTO_TOP = 5.08      # 集電舟の上（電動車の外接枠の上。今の電気機関車の ELEC_TOP と同じ）
+PLAYER_DOOR_SHIFT = -2     # 戸の会社の色の段（車体の段からのずらし。docs/player-color.md の決定）
+PLAYER_END_CAP_M = 0.15   # 妻・前面の、肩（EAVE）から下のこの幅を会社の色にせず屋根の色にする（連結の継ぎ目で、すき間から会社の色の点線がのぞかないように。#814）
+PLAYER_LOUVER_SHIFT = -1   # 電動車の機器の面（よろい戸。羽根も同じ段）の段
 
 
 def windows(motor):
@@ -58,10 +64,10 @@ def windows(motor):
 
 def materials():
     m = {}
-    # 淡い水色（側面の日向の目安 (96,150,170)）。塗りのむら・汚れの勾配は客車 2 形と同じ
-    m["body"] = mat("emu_body", (0.16, 0.50, 0.66), rough=0.45, spec=0.55, noise=(2.5, 0.04), grime=0.12, height=3.6, coat=0.25)
-    m["body_d"] = mat("emu_body_d", (0.064, 0.20, 0.264), rough=0.5, noise=(2.5, 0.04))      # 戸（車体より 6 割暗い。4 割では水色の上で戸の面が読めず、戸の窓 2 枚だけが小窓に見えた）
-    m["louver"] = mat("emu_louver", (0.136, 0.425, 0.56), rough=0.5, noise=(2.5, 0.04))      # 機器の面（車体より 1 割強暗い。ディーゼル機関車の通風口と同じ）
+    # 車体・戸・機器の面は会社の色1 の面（build_car の終わりの player_paint で面の向きごとの段に替える）。ここの色は下に描く灰
+    m["body"] = mat("emu_body", PLAYER_UNDER, rough=0.45, spec=0.5)
+    m["body_d"] = mat("emu_body_d", PLAYER_UNDER, rough=0.45, spec=0.5)   # 戸（車体の 2 段下。#714 では車体より 6 割暗い水色）
+    m["louver"] = mat("emu_louver", PLAYER_UNDER, rough=0.45, spec=0.5)   # 機器の面（車体の 1 段下。#714 では車体より 1 割強暗い水色）
     m["band"] = mat("emu_band", (0.90, 0.91, 0.89), rough=0.42, spec=0.5, noise=(2.5, 0.03))   # 白に近い帯
     m["roof"] = mat("emu_roof", (0.20, 0.205, 0.21), rough=0.6, noise=(3.0, 0.05), bump=(60, 0.05))
     m["vent"] = mat("emu_vent", (0.32, 0.33, 0.335), rough=0.55, noise=(4.0, 0.05))
@@ -158,7 +164,9 @@ def build_car(variant, motor):
                 box(f"crew{s}{tag}", xa, xb, ya, yb, BODY_Z + 0.03, WIN_Z[1], m["body_d"], parent=P)
                 ya, yb = side_y(s, e, -0.02, 0.04)
                 box(f"crewin{s}{tag}", xa + 0.12, xb - 0.12, ya, yb, 2.15, 2.85, m["glass"], parent=P)
-            # 機器の面（車体より 1 割強暗い面に、車体の色の羽根 3 枚を 0.3m おき。ディーゼル機関車の通風口と同じ作り）
+            # 機器の面（車体より暗い面に、羽根 3 枚を 0.3m おき。ディーゼル機関車の通風口と同じ作り）。羽根も面と同じ材質にする:
+            # 会社の色は描いた陰でなく段の番号で塗るので、羽根を車体の段（側 4）にすると面（段 3）と 1px ずつの縞になり、点々に見えた（#814）。
+            # 同じ材質なら機器の面は 1 段暗い会社の色の 1 枚の四角になる（形は残す）
             for tag, (c0, c1) in (("f", EQUIP), ("r", (-L - EQUIP[1], -L - EQUIP[0]))):
                 xa, xb = min(c0, c1), max(c0, c1)
                 ya, yb = side_y(s, e, 0.0, 0.01)
@@ -166,7 +174,7 @@ def build_car(variant, motor):
                 for j in range(3):
                     z = 2.12 + j * 0.3
                     ya, yb = side_y(s, e, 0.01, 0.03)
-                    box(f"eqs{s}{tag}{j}", xa + 0.05, xb - 0.05, ya, yb, z, z + 0.1, m["body"], parent=P)
+                    box(f"eqs{s}{tag}{j}", xa + 0.05, xb - 0.05, ya, yb, z, z + 0.1, m["louver"], parent=P)
         # 台車（客車 2 形と同じ）
         for bx in BOGIE_X:
             yb0, yb1 = (FRAME_Y[0], FRAME_Y[1]) if s > 0 else (-FRAME_Y[1], -FRAME_Y[0])
@@ -195,4 +203,6 @@ def build_car(variant, motor):
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.04, m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(xe - 0.09, xe - 0.01)
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT, m["louver"]: PLAYER_LOUVER_SHIFT}, end_cap=(EAVE - PLAYER_END_CAP_M, m["roof"]))
     return P

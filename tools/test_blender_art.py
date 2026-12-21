@@ -21,7 +21,7 @@ import playercolor  # noqa: E402
 import post  # noqa: E402
 import redraw_check  # noqa: E402
 import render  # noqa: E402
-from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
+from specialcolors import PLAYER1, SPECIAL, TRANSPARENT  # noqa: E402
 
 BUILDING_DIR = os.path.join(ROOT, "objects", "city", "town_buildings")
 MODEL_DIR = os.path.join(BUILDING_DIR, "blender")
@@ -776,7 +776,8 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512 * dt.rows_of(spec))))   # 貨車は空と積んだ絵の行（#762）
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
+                allow = PLAYER1 if spec.get("player_body") else frozenset()   # 車体を会社の色にした車両（#814）は会社の色1 を許す
+                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - allow]
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
