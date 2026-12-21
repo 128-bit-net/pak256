@@ -118,12 +118,12 @@ def end_face(P, m, x_face, sgn, tag):
         box(f"hl{tag}{sy}", xa, xb, sy * HEAD_Y[0], sy * HEAD_Y[1], 2.69, 2.95, m["lamp"], parent=P)
 
 
-CAM_DIR = (-1.0, 1.0)   # 場面のカメラ（tools/blender/common.py の setup_scene）から車両への水平の向き。描いた絵で確かめた（逆だと手前の裾が消える）
+CAM_DIR = (-1.0, 1.0)   # 場面のカメラ（tools/blender/common.py の setup_scene）から車両への水平の向き。描いた絵で確かめた。common.box は y を反転して置くので、下の far_side の n は本物の外向きの逆（逆だと手前の裾が消える）
 
 
 def far_side(P, s):
     """側面 s（+1 = 右、−1 = 左）が、カメラから見て奥（桁の向こう側）なら True。
-    側面の外向きの法線（親の向き P で回した y 軸）と、カメラの向きの内積が負なら奥。端が正面を向く向き（se・nw）は内積が 0 で、
+    n は親の向き P で回した Blender の y 軸（box が y を反転するので、ゲームの右 s=+1 の外向きの逆）。n とカメラの向きの内積が負なら奥。端が正面を向く向き（se・nw）は内積が 0 で、
     左右の裾は桁の両脇に同じ奥行きで並ぶので奥は無い（両方残す）。"""
     a = P.rotation_euler.z
     nx, ny = -math.sin(a) * s, math.cos(a) * s
