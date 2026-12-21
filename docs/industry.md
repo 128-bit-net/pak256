@@ -16,11 +16,12 @@
 | `pak256_coal_mine` | 炭鉱 / Coal Mine | 2x2 タイル（52.8m 四方） | 立坑の櫓・巻上げ小屋・積込み小屋・石炭の山 | 櫓の上まで 17m |
 | `pak256_coal_kraftwerk`（名前の約束は下） | 石炭火力発電所 / Coal Power Plant | 3x3 タイル（79.2m 四方） | ボイラー棟・タービン棟・煙突・石炭の搬入棟・開閉所・石炭置き場 | 煙突 28m、ボイラー棟 20m |
 | `pak256_forest_plantation` | 植林地 / Forest Plantation | 3x3 タイル | 育ちの違う針葉樹の区画・作業の道・作業小屋・伐った丸太 | 木 11m |
-| `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突 | 煙突 16m |
+| `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突（Blender の絵。夏と雪） | 煙突 16m |
 | `pak256_furniture_factory` | 家具工場 / Furniture Factory | 2x2 タイル | 天窓の並ぶ工場の棟・事務所・積み出し場・板の束 | 天窓の上まで 9.6m |
 | `pak256_furniture_store` | 家具店 / Furniture Store | 2x2 タイル | 看板の帯のある大きな店・駐車場 | 屋上の設備まで 10.4m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
+- 製材所の絵だけは Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。ほかの 3 つ（植林地・家具工場・家具店）は今も仮の絵。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`industry_art.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした。高い物は大きいセル（`cell_size`。[layout.md](layout.md)）に描き直す。
 - 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）・夜の灯りは付けていない。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
