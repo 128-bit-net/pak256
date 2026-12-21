@@ -55,8 +55,9 @@ def materials():
     m = {}
     m["hull"] = S.hull_paint("c_hull", S.UNDER, S.target(STRIPE, k=side), BOOT_Z, streak=0.1)   # 船体の側面は会社の色1（#822）
     S.company_hull(m["hull"], BOOT_Z)
-    m["coaming"] = S.paint("c_coaming", S.UNDER, rough=0.6, noise=(4.0, 0.06))   # 倉の縁は船体と同じ会社の色1
-    S.company_hull(m["coaming"], -99.0)
+    m["coaming"] = S.paint("c_coaming", S.target(HULL, k=side), rough=0.6, noise=(4.0, 0.06))   # 倉の縁は元の暗い色（ユーザーの決定、2026-12-22。会社の色にしない）
+    m["bulwark"] = S.paint("c_bulwark", S.UNDER, rough=0.6, noise=(4.0, 0.06))   # 甲板の縁の低い壁は船体の側面の続きで会社の色1
+    S.company_hull(m["bulwark"], -99.0)
     m["deck"] = S.deck_planks("c_deck", S.srgb((170, 141, 102)))
     m["hold"] = S.deck_planks("c_hold", S.target(HOLD_C, S.TOP), plank=0.4, tint=0.1, seam=0.8, rough=0.85)
     m["lining"] = S.paint("c_lining", S.target(HOLD_C, k=0.8), rough=0.85, noise=(5.0, 0.08))
@@ -140,5 +141,5 @@ def build(variant):
 
     # 前の甲板の揚錨機、甲板の縁の低い壁（船体の色）
     box("windlass", X(3.6), X(2.7), -0.6, 0.6, HULL_Z + 0.15, HULL_Z + 0.75, m["dark"], bevel=0.05, parent=P)
-    S.bulwark("bulwark", hull.edge(), 0.75, 0.18, m["coaming"], P)
+    S.bulwark("bulwark", hull.edge(), 0.75, 0.18, m["bulwark"], P)
     return P
