@@ -229,7 +229,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 - **CI では流さない。** CI は Blender を持たず（Pillow と makeobj だけ）、Blender の絵は CI で再現できない（Cycles の画素は Blender の版・装置で変わりうる）。絵は PNG と dat を git に入れ、描き直しの確かめは手元でする。引数なしの `redraw_check.py`（CI の `redraw` ジョブ）は、Blender で描く物を流さず、Blender の外の描き方の `.py` が一覧に載っていることだけを見る。
 - Blender は環境変数 `SHEET_BLENDER`（AMI の道具と同じ）か PATH の `blender`。隣の `simutrans-addon-dev` があれば、マシン全体の Blender の枠（16）を 4〜8 個取り、数に合わせて `--threads` を渡して流す（[blender-art.md](blender-art.md)）。
 - 描き方（モデル・`tools/blender/`）を直したら、描き直して PNG をコミットし、`--blender` で差が無いことを確かめる。
-- **許す幅と `--exact`**（[#794](https://github.com/128-bit-net/pak256/issues/794)。`--content` と併せてよい）: Blender の絵は、GPU（既定）や bpy の CPU で、コミット済みの絵と少し違う画素ができる。`--blender` の既定は、PNG 1 枚ごとに、見える画素の差の最大・8 超の割合・平均・透明と不透明の入れ替わり・16 四方の区画の中の大きな差が上限の内なら「差なし」とし、違う画素の数と最大の差などを出す（上限と決め方は [blender-art.md](blender-art.md) の「検査の許す幅」。例外の表は空。面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) でモデルを直した）。`--exact` は `PAK256_BLENDER_DEVICE=cpu` で描き、画素の完全一致を求める（差 1 でも差）。大きさ・モードの違い、PNG 以外（dat・表）の違いは幅に関係なく差。以前の `--small-diff`（#781）は、この既定の幅に統合した。
+- **許す幅と `--exact`**（[#794](https://github.com/128-bit-net/pak256/issues/794)。`--content` と併せてよい）: Blender の絵は、GPU（既定）や bpy の CPU で、コミット済みの絵と少し違う画素ができる。`--blender` の既定は、PNG 1 枚ごとに、見える画素の差の最大・8 超の割合・平均・透明と不透明の入れ替わり・16 四方の区画の中の大きな差が上限の内なら「差なし」とし、違う画素の数と最大の差などを出す（上限と決め方は [blender-art.md](blender-art.md) の「検査の許す幅」。例外の表は空。面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) でモデルを直した）。`--exact` は `PAK256_BLENDER_DEVICE=cpu` で描き、画素の完全一致を求める（差 1 でも差。#799 で直した 13 枚のコミットした絵は GPU の絵なので、差として出る）。大きさ・モードの違い、PNG 以外（dat・表）の違いは幅に関係なく差。以前の `--small-diff`（#781）は、この既定の幅に統合した。
 
 ## 自前のインフラを描き直して差を確かめる
 
