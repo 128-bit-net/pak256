@@ -30,7 +30,7 @@ XE = 0.06            # 車体の端の、車両の端から内側への距離
 class Car:
     """1 両の大きさと形の値。dims は各モデルの定数（実物の m）"""
 
-    def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None):
+    def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None, end_out=0.03):
         self.L = V.length_units(length_m) * V.M_PER_UNIT
         self.HW = width_m / 2
         hw = self.HW if max_half_m is None else min(self.HW, max_half_m)
@@ -42,6 +42,9 @@ class Car:
         self.ka = (height_m - floor_m) / (STD_H - STD_FLOOR)  # 床〜屋根の比
         self.two_axle = two_axle
         self.waist = waist_m if waist_m is not None else self.z(WAIST)   # 腰の帯の上端（今の絵の帯の太さに寄せる車両は値を渡す）
+        # 端の面から長さの向きに出す部品（屋根・前面の窓・梁・連結器）の出。真横の向き（sw・ne）で、出した端が 3 倍の絵の画素の半ばに
+        # 乗ると、縮めたときの α が 0.5 の境で行ごとに揺れ、端に 1px のまばらな出っ張りが出る。広軌の気動車は 0.03 でそうなった（0.01 にする）
+        self.end_out = end_out
 
     def z(self, z):
         """標準軌の車体の高さ z を、この車両の高さに直す"""
@@ -109,7 +112,7 @@ def _side(c, P, m, s, kind):
 
 
 def _end(c, P, m, sgn, cab):
-    """車体の端（sgn = +1 が前、−1 が後ろ）。面から 0.03m までしか出さない（真横の向きで端に縦の筋を出さない）"""
+    """車体の端（sgn = +1 が前、−1 が後ろ）。面から c.end_out（既定 0.03m）までしか出さない（真横の向きで端に縦の筋・1px の出っ張りを出さない）"""
     face = -XE if sgn > 0 else -c.L + XE
     tag = "f" if sgn > 0 else "r"
     z = c.z
@@ -122,9 +125,9 @@ def _end(c, P, m, sgn, cab):
         # 前面の 3 枚窓（暗い枠 + ガラス。間の柱は車体の色）
         for i, yc in enumerate((-0.59 * bw, 0.0, 0.59 * bw)):
             hw = 0.215 * bw
-            xa, xb = xr(-0.02, 0.02)
+            xa, xb = xr(-0.02, c.end_out - 0.01)
             box(f"ws{tag}{i}", xa, xb, yc - hw, yc + hw, z(2.05), z(2.85), m["dark"], bevel=0.02, parent=P)
-            xa, xb = xr(-0.01, 0.03)
+            xa, xb = xr(-0.01, c.end_out)
             box(f"wsg{tag}{i}", xa, xb, yc - hw + 0.05, yc + hw - 0.05, z(2.1), z(2.8), m["glass"], parent=P)
         # 前照灯 1 つ。屋根の前の端の上に載せた筒（暗い）と、前を向く淡い面（発光なし）。1930 年ごろの屋根の上の前照灯で、
         # 世代 2（腰に 2 灯）と前面で分かれる。幕板に貼った案は、3 倍でも灯りと読めなかった
@@ -136,14 +139,14 @@ def _end(c, P, m, sgn, cab):
     else:
         # 貫通戸（車体より暗い面）と戸の窓
         gw = 0.4 * c.ka
-        xa, xb = xr(-0.02, 0.02)
+        xa, xb = xr(-0.02, c.end_out - 0.01)
         box(f"gd{tag}", xa, xb, -gw, gw, z(ZB) + 0.05, z(2.95), m["door"], parent=P)
-        xa, xb = xr(0.0, 0.03)
+        xa, xb = xr(0.0, c.end_out)
         box(f"gdw{tag}", xa, xb, -gw + 0.1, gw - 0.1, z(2.1), z(2.75), m["glass"], parent=P)
     # 緩衝梁（暗い）と連結器の頭
-    xa, xb = xr(-0.3, XE - 0.03)
+    xa, xb = xr(-0.3, c.end_out)
     box(f"beam{tag}", xa, xb, -c.HW + 0.05, c.HW - 0.05, z(0.8), z(ZB), m["beam"], bevel=0.03, parent=P)
-    xa, xb = xr(XE - 0.09, XE - 0.01)
+    xa, xb = xr(c.end_out - 0.08, c.end_out)
     box(f"cph{tag}", xa, xb, -0.25, 0.25, z(0.82), z(0.98), m["dark"], bevel=0.01, parent=P)
 
 
@@ -193,13 +196,14 @@ def build_car(variant, c, kind, colors):
     L, bw = c.L, c.BW
     rise = min(0.3, 0.3 * c.ka)   # 屋根の肩から頂。指数 4（世代 2 の 10 より丸い）。指数 3 は真横の向きで外接の上端が 2px 下がった
 
-    # 台枠・車体（角ばった箱）・腰の帯（車体を 1 周巻く箱。面から 0.015m）・屋根（側面と端より 0.03m 張り出す。肩の段）
+    # 台枠・車体（角ばった箱）・腰の帯（車体を 1 周巻く箱。面から 0.015m）・屋根（側面より 0.03m、端より c.end_out 張り出す。肩の段）
     box("frame", -L + 0.2, -0.2, -c.HW + 0.15, c.HW - 0.15, z(0.84), z(ZB) + 0.02, m["frame"], parent=P)
     eave = c.H - rise
     box("body", -L + XE, -XE, -bw, bw, z(ZB), eave + 0.01, m["body"], bevel=0.03, parent=P)
-    box("waist", -L + XE - 0.015, -XE + 0.015, -bw - 0.015, bw + 0.015, z(ZB), c.waist, m["waist"], bevel=0.01, parent=P)
-    extrude_roof("roof", roof_profile(bw + 0.03, eave, rise, 4.0), -L + XE - 0.03, -XE + 0.03, m["roof"], P)
-    box("roofedge", -L + XE - 0.03, -XE + 0.03, -bw - 0.03, bw + 0.03, eave - 0.08, eave + 0.005, m["roof"], parent=P)
+    wo = min(0.015, c.end_out)
+    box("waist", -L + XE - wo, -XE + wo, -bw - 0.015, bw + 0.015, z(ZB), c.waist, m["waist"], bevel=0.01, parent=P)
+    extrude_roof("roof", roof_profile(bw + 0.03, eave, rise, 4.0), -L + XE - c.end_out, -XE + c.end_out, m["roof"], P)
+    box("roofedge", -L + XE - c.end_out, -XE + c.end_out, -bw - 0.03, bw + 0.03, eave - 0.08, eave + 0.005, m["roof"], parent=P)
 
     # 屋根の通風器（中心線の上の小さな円柱。屋根より少し暗い灰）
     n_vent = max(2, int(L // 3.3))
