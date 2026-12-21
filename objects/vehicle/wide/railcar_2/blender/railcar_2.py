@@ -67,7 +67,7 @@ VENTS = tuple(-5.0 - i * (L - 10.0) / 3 for i in range(4))   # 屋根の通風�
 
 
 def materials():
-    """標準軌の気動車 2 形（parts_dmu.py）と同じ値（朱と淡い灰。窓の縁と柱はクリーム）"""
+    """標準軌の気動車 2 形（parts_dmu.py）と同じ作り（会社の色の車体と淡い灰の屋根・帯。窓の縁と柱はクリーム）"""
     m = {}
     # 車体・戸は会社の色1 の面（build の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
     m["body"] = mat("wdmu2_body", PLAYER_UNDER, rough=0.42, spec=0.6)
