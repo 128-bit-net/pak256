@@ -131,6 +131,17 @@ class TestMonorail(unittest.TestCase):
         sill = re.search(r"^WIN_Z = \(([\d.]+),", text, re.M).group(1)
         self.assertEqual(band, sill)
 
+    def test_head_lamp_is_kept_out_of_the_color_mask_and_in_front_of_the_band(self):
+        # 前照灯の材質は keep_color（縮めるときの多数決に塗り替えられない）。灯りと囲いは、帯の前の面（−0.015）より前へ出す（帯の裏に埋まって消えた。#820）
+        import re
+        with open(os.path.join(VEHICLE_DIR, "monorail", "monorail", "blender", "monorail.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertRegex(text, r'm\["lamp"\] = keep_color\(')
+        for name in ("lh", "hl"):
+            m = re.search(rf'xa, xb = xr\(([-\d.]+), ([\d.]+)\)[^\n]*\n\s*box\(f"{name}\{{tag\}}', text)
+            self.assertIsNotNone(m, name)
+            self.assertGreater(float(m.group(2)) - 0.03, -0.015, f"{name} の前の面は帯（−0.015）より前")
+
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
             assert_clean(self, img, spec["name"], PLAYER1)   # 窓の下は会社の色1（#820）

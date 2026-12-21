@@ -45,6 +45,14 @@ class PlayerColorTest(unittest.TestCase):
         mask.polygon((SS, SS), square(0, 0, SS - 1, SS - 1), 1.0)
         self.assertEqual(mask.apply(Image.new("RGB", (1, 1), CLEAR), SS, CLEAR).getpixel((0, 0)), CLEAR)
 
+    def test_keep_value_protects_small_lights(self):
+        # 前照灯のように会社の色の面の中にある小さな物（マスクの値 KEEP）が 1 点でも映る画素は、過半が色でも塗らない（#820）
+        mask = playercolor.Mask()
+        mask.im = Image.new("L", (2 * SS, SS), 4)   # 全面が色1 の段 3
+        mask.im.putpixel((SS, 0), playercolor.KEEP)
+        out = mask.apply(Image.new("RGB", (2, 1), (10, 20, 30)), SS, CLEAR)
+        self.assertEqual([out.getpixel((x, 0)) for x in range(2)], [playercolor.PC1[3], (10, 20, 30)])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,7 +16,7 @@ import math
 
 import gap
 import vehicles as V
-from common import G, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import G, PLAYER_UNDER, box, cyl, keep_color, mat, pivot, player_paint
 from road_vehicle_parts import paint
 from vehicle_parts import bar, extrude_roof, mesh, roof_profile, side_y
 
@@ -56,10 +56,10 @@ def materials(style):
     m = {}
     if style == "city":
         m["roof"] = paint("ct_roof", (182, 185, 190), gain=1.0, rough=0.6, grime=0.0)
-        m["lamp"] = mat("ct_lamp", (0.86, 0.78, 0.42), rough=0.25, spec=0.6)
+        m["lamp"] = keep_color(mat("ct_lamp", (0.86, 0.78, 0.42), rough=0.25, spec=0.6))
     else:
         m["roof"] = paint("tr_roof", (150, 152, 156), gain=1.1, rough=0.6, grime=0.0)
-        m["lamp"] = mat("tr_lamp", (0.80, 0.76, 0.56), rough=0.25, spec=0.6)
+        m["lamp"] = keep_color(mat("tr_lamp", (0.80, 0.76, 0.56), rough=0.25, spec=0.6))
     # 会社の色（#820。docs/player-color.md）: 窓の下だけ色1（面は build_tram の終わりの player_paint で面の向きごとの段に替える。ここの色は下に描く灰）。
     # 窓の上の車体は淡い灰。戸は窓の下の半分だけ色1 の 2 段下で、上は戸の灰（窓の縁に色のかけらを残さない）
     m["pc"] = mat(f"{style}_pc", PLAYER_UNDER, rough=0.45, spec=0.55)

@@ -124,6 +124,14 @@ class TestTram(unittest.TestCase):
         self.assertEqual(value("T_BAND"), value("T_WIN"))
         self.assertEqual(value("C_BELT"), value("C_WIN"))
 
+    def test_head_lamp_is_kept_out_of_the_color_mask(self):
+        # 前照灯の材質は keep_color（会社の色の面の中で、縮めるときの多数決に塗り替えられて欠けない。#820）
+        import re
+        with open(os.path.join(TRAM_DIR, "tramcar", "blender", "parts_tram.py"), encoding="utf-8") as f:
+            text = f.read()
+        lamps = re.findall(r'm\["lamp"\] = (\w+)\(', text)
+        self.assertEqual(lamps, ["keep_color", "keep_color"])
+
     def test_no_special_colors_and_binary_alpha(self):
         assert_clean(self, self.img, allow=PLAYER1)   # 窓の下は会社の色1（#820）
 

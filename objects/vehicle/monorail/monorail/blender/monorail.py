@@ -19,7 +19,7 @@ import bpy
 
 import gap
 import vehicles as V
-from common import PLAYER_UNDER, box, mat, pivot, player_paint
+from common import PLAYER_UNDER, box, keep_color, mat, pivot, player_paint
 from road_vehicle_parts import lin
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
@@ -86,7 +86,7 @@ def materials():
     m["door"] = mat("mono_pc_door", PLAYER_UNDER, rough=0.45)   # 乗降口の窓の下の半分（色1 の 2 段下）
     m["glass"] = mat("mono_glass", (0.04, 0.065, 0.10), rough=0.12, spec=0.25)
     m["dark"] = mat("mono_dark", (0.02, 0.02, 0.022), rough=0.7)
-    m["lamp"] = mat("mono_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（光らせない淡い面）
+    m["lamp"] = keep_color(mat("mono_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6))        # 前照灯（光らせない淡い面）
     return m
 
 
@@ -115,9 +115,9 @@ def end_face(P, m, x_face, sgn, tag):
     xa, xb = xr(-0.01, 0.006)
     box(f"fwg{tag}", xa, xb, y0 + 0.08, y1 - 0.08, z0 + 0.08, z1 - 0.08, m["glass"], parent=P)
     for sy in (-1, 1):   # 片側に前照灯 1 つ（暗い囲いの中）。尾灯も置くと、約 3px の点が横に 4 つ並んで点線に見えた
-        xa, xb = xr(-0.02, 0.003)
+        xa, xb = xr(-0.02, 0.02)   # 会社の色の帯（前の面は −0.015）より前へ出す。帯の裏に埋まると灯りが消える（#820）
         box(f"lh{tag}{sy}", xa, xb, sy * LAMP_BOX[0], sy * LAMP_BOX[1], 2.64, 3.0, m["dark"], parent=P)
-        xa, xb = xr(-0.01, 0.006)
+        xa, xb = xr(-0.01, 0.024)
         box(f"hl{tag}{sy}", xa, xb, sy * HEAD_Y[0], sy * HEAD_Y[1], 2.69, 2.95, m["lamp"], parent=P)
 
 

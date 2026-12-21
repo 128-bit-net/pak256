@@ -27,6 +27,9 @@ def step(k):
     return 3
 
 
+KEEP = 255   # マスクの値: 色にしない物（tools/blender/common.py の KEEP_VALUE と同じ）
+
+
 class Mask:
     """会社の色にする所のマスク（値は 0 = 塗らない、1〜8 = 色1 の段 + 1、9〜16 = 色2 の段 + 9。`polygon` が書くのは色1 だけ）。
 
@@ -52,7 +55,10 @@ class Mask:
         src, px = self.im.load(), img.load()
         for y in range(img.height):
             for x in range(img.width):
-                hit = [v for j in range(ss) for i in range(ss) if (v := src[x * ss + i, y * ss + j])]
+                vals = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
+                if KEEP in vals:   # 前照灯など、色にしない小さな物が 1 つでも映る画素は、そのまま残す（縁が色に食われて灯りが欠けた。#820）
+                    continue
+                hit = [v for v in vals if v]
                 if len(hit) * 2 <= ss * ss:
                     continue
                 if (px[x, y][3] == 0) if img.mode == "RGBA" else (px[x, y] == clear):
