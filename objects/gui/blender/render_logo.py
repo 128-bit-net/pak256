@@ -71,3 +71,76 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---- 案 B（等倍。#807）: 字を絵に重ねる 3 通り ----
+from PIL import ImageFilter  # noqa: E402
+
+SHIFT_X = -12   # 絵を左へ（等倍の px。整数なのでぼけない）。先頭の車両を全部見せる
+
+
+def _gradient(w):
+    bg = Image.new("RGBA", (w, w))
+    d = ImageDraw.Draw(bg)
+    for y in range(w):
+        t = y / (w - 1)
+        d.line((0, y, w, y), fill=tuple(int(NAVY[i] * (1 - t) + NAVY2[i] * t) for i in range(3)) + (255,))
+    return bg
+
+
+def compose_b(scene_rgba, style, ss=3):
+    """style: 1 縁取り / 2 縁取り + 影 / 3 字の後ろの帯。"""
+    w = BIG * ss
+    bg = _gradient(w)
+    sc = Image.new("RGBA", (w, w))
+    sc.paste(scene_rgba, (SHIFT_X * ss, 0))
+    bg.alpha_composite(sc)
+    texts = (("pak256", (372 * ss, 34 * ss), "rm", 60 * ss, WHITE), ("LongScale", (10 * ss, 352 * ss), "lm", 56 * ss, GOLD))
+    if style == 3:
+        band = Image.new("RGBA", (w, w), (0, 0, 0, 0))
+        px = band.load()
+        for y in range(w):
+            t = y / ss
+            a = 0.0
+            if t < 56:
+                a = 0.75 * (1 - t / 56)
+            elif t > 322:
+                a = 0.85 * min(1.0, (t - 322) / 40)
+            if a:
+                for x in range(w):
+                    px[x, y] = NAVY + (int(255 * a),)
+        bg.alpha_composite(band)
+    if style == 2:
+        sh = Image.new("RGBA", (w, w), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh)
+        for s, xy, anc, size, col in texts:
+            sd.text((xy[0] + 3 * ss, xy[1] + 4 * ss), s, font=_font(size), fill=(5, 12, 30, 200), anchor=anc, stroke_width=4 * ss, stroke_fill=(5, 12, 30, 200))
+        bg.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * ss)))
+    d = ImageDraw.Draw(bg)
+    stroke = {1: 4, 2: 3, 3: 0}[style]
+    for s, xy, anc, size, col in texts:
+        if style == 3:   # 金の LongScale は今と同じく縁取りで太らせる
+            d.text(xy, s, font=_font(size), fill=col, anchor=anc, stroke_width=2 * ss if col == GOLD else 0, stroke_fill=col)
+        else:
+            d.text(xy, s, font=_font(size), fill=col, anchor=anc, stroke_width=stroke * ss, stroke_fill=NAVY)
+            if col == GOLD:   # 縁取りの内側で金を太らせる（今と同じ）
+                d.text(xy, s, font=_font(size), fill=col, anchor=anc, stroke_width=2 * ss, stroke_fill=col)
+    return bg.resize((BIG, BIG), Image.LANCZOS).convert("RGB")
+
+
+def compose_small_crop(scene_rgba, box=(250, 215), size=128, ss=3):
+    """小さい Logo の (a): 等倍の絵を切り取る（box は等倍の px の左上）。先頭の車両と建物の一部。字は縮めて縁取りで重ねる。"""
+    w = BIG * ss
+    bg = _gradient(w)
+    sc = Image.new("RGBA", (w, w))
+    sc.paste(scene_rgba, (SHIFT_X * ss, 0))
+    bg.alpha_composite(sc)
+    x, y = box
+    c = bg.crop((x * ss, y * ss, (x + size) * ss, (y + size) * ss))
+    d = ImageDraw.Draw(c)
+    W = size * ss
+    for s_, xy, anc, sz, col in (("pak256", (W - 6 * ss, 15 * ss), "rm", 24 * ss, WHITE), ("LongScale", (6 * ss, size * ss - 14 * ss), "lm", 22 * ss, GOLD)):
+        d.text(xy, s_, font=_font(sz), fill=col, anchor=anc, stroke_width=2 * ss, stroke_fill=NAVY)
+        if col == GOLD:
+            d.text(xy, s_, font=_font(sz), fill=col, anchor=anc, stroke_width=1 * ss, stroke_fill=col)
+    return c.resize((size, size), Image.LANCZOS).convert("RGB")

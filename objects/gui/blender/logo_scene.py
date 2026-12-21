@@ -24,7 +24,7 @@ VARIANTS = ("a", "b", "c")
 # 場面ごとの縮尺（ゲームの 1px を何 px に描くか）と原点の画面の位置（画像の中の px）
 SCENES = {
     "a": dict(scale=1.22, origin=(192, 190)),
-    "b": dict(scale=0.52, origin=(180, 228)),
+    "b": dict(scale=1.0, origin=(180, 238)),
     "c": dict(scale=0.43, origin=(200, 176)),
 }
 
@@ -90,7 +90,7 @@ def camera(scale, origin):
     cam = bpy.context.scene.camera
     cd = cam.data
     cd.ortho_scale = CELL / (PXM * scale)
-    cd.shift_x = (origin[0] - CELL / 2) / CELL
+    cd.shift_x = -(origin[0] - CELL / 2) / CELL   # shift_x は +で場面が左へ動く（shift_y と符号が逆）
     cd.shift_y = (origin[1] - CELL / 2) / CELL
 
 
@@ -114,8 +114,8 @@ def build(variant):
         livery((205, 62, 48), 1.35)
         walk = mat("logo_walk", lin((150, 148, 142), 1.0), rough=0.9, spec=0.1, noise=(1.0, 0.1))
         box("walk", -45, 45, -9, -5, -0.5, -0.46, walk)
-        for rel, name, x, y in (("office.py", "office", -30, -16), ("apartment.py", "apartment", -6, -15),
-                                ("townhall.py", "townhall", 24, -16)):
+        for rel, name, x, y in (("townhall.py", "townhall", -28, -16), ("apartment.py", "apartment", -4, -15),
+                                ("office.py", "office", 20, -17)):
             put(_load("objects/city/town_buildings/blender/" + rel, "m_" + name), "summer", x, y, -0.5)
         return
     if variant == "c":   # 製材所と貨物列車
