@@ -1,13 +1,13 @@
 # 産業
 
-産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵はどれも仮（箱を数式で描いた物）で、見た目は後から描き直す。pak128 の絵は使っていない。
+産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は仮（箱を数式で描いた物）で、見た目は後から描き直す。発電所と製材所は Blender の写実的な絵に差し替えた（[blender-art.md](blender-art.md)。#831・#832。`draw_industry.py`・`draw_wood_chain.py` は表だけを書く）。pak128 の絵は使っていない。
 
 | 連鎖 | 置き場 | 足した issue | ゲームでの確かめ |
 |---|---|---|---|
 | 炭鉱 → 発電所 | `objects/industry/coal_chain/` | [#43](https://github.com/128-bit-net/pak256/issues/43) | [記録](records/2026-11-25_coal-industry.md) |
 | 植林地 → 製材所 → 家具工場 → 家具店 | `objects/industry/wood_chain/` | [#248](https://github.com/128-bit-net/pak256/issues/248) | [記録](records/2026-12-02_wood-chain.md) |
 
-各連鎖の `draw_*.py`（MIT）が PNG と表（`.yaml`）を書き出す。描く部品と表を書く部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表と絵がスクリプトの出す物と同じことを見る。
+各連鎖の `draw_*.py`（MIT）が PNG と表（`.yaml`）を書き出す。描く部品と表を書く部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表と絵がスクリプトの出す物と同じことを見る（`png_by` を持つ物は、表とシートの大きさだけ見る。絵の中身は `redraw_check.py --blender` が見る）。
 
 ## 種類
 
@@ -16,15 +16,16 @@
 | `pak256_coal_mine` | 炭鉱 / Coal Mine | 2x2 タイル（52.8m 四方） | 立坑の櫓・巻上げ小屋・積込み小屋・石炭の山 | 櫓の上まで 17m |
 | `pak256_coal_kraftwerk`（名前の約束は下） | 石炭火力発電所 / Coal Power Plant | 3x3 タイル（79.2m 四方） | ボイラー棟・タービン棟・煙突・石炭の搬入棟・開閉所・石炭置き場 | 煙突 28m、ボイラー棟 20m |
 | `pak256_forest_plantation` | 植林地 / Forest Plantation | 3x3 タイル | 育ちの違う針葉樹の区画・作業の道・作業小屋・伐った丸太 | 木 11m |
-| `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突 | 煙突 16m |
+| `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突（Blender の絵。夏と雪） | 煙突 16m |
 | `pak256_furniture_factory` | 家具工場 / Furniture Factory | 2x2 タイル | 天窓の並ぶ工場の棟・事務所・積み出し場・板の束 | 天窓の上まで 9.6m |
 | `pak256_furniture_store` | 家具店 / Furniture Store | 2x2 タイル | 看板の帯のある大きな店・駐車場 | 屋上の設備まで 10.4m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
+- 製材所の絵も、発電所に続いて Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。ほかの 3 つ（植林地・家具工場・家具店）は今も仮の絵。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`industry_art.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした。高い物は大きいセル（`cell_size`。[layout.md](layout.md)）に描き直す。
 - 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）・夜の灯りは付けていない。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
-- 季節の絵は、木材と家具の連鎖だけが持つ（夏と雪の 2 枚。雪の気候と雪線より上で雪の絵になる）。炭鉱と発電所は 1 枚だけ。2 枚にしたのは、雪で屋根と地面が白くなるのが主な違いで、仮の絵に秋と春の差を描かないため。ゲームで撮ったのは雪の気候だけで、雪線より上は撮っていない（切り替えは本体の `obj/gebaeude.cc` の読み）。
+- 季節の絵は、炭鉱以外の 5 つ（発電所・植林地・製材所・家具工場・家具店）が持つ（夏と雪の 2 枚。炭鉱は 1 枚だけ）。2 枚にしたのは、雪で屋根と地面が白くなるのが主な違いで、秋と春の差を描かないため。表の季節の添字は街の建物と同じ並びで、**0・1・3 = 夏、2 = 雪**（[buildings.md](buildings.md) の「季節の絵（冬）」）。本体は絵が 2 枚だと冬にも 0 番（夏）を出し、4 枚なら冬に 2 番を出すので、雪の気候でない土地でも冬には雪の絵になり、街の建物とそろう（`obj/gebaeude.cc` の `effective_season` の読み。[#832](https://github.com/128-bit-net/pak256/issues/832)）。添字の並びは `tools/test_industry.py` が検査する。ゲームでの確かめは [記録](records/2026-12-21_sawmill-astra-b.md)。
 
 ## 値
 
