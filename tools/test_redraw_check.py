@@ -699,7 +699,7 @@ class NearDiffTest(TempRepo):
                 self.assertEqual(code, expected, out)
 
     def test_exception_widths_apply_only_to_the_listed_picture(self):
-        # 面の重なる物の表（NEAR_EXCEPTIONS）の幅は、表にある物だけに使う。表に無い物は既定の幅
+        # 物ごとの幅の表（NEAR_EXCEPTIONS。今は空）の幅は、表にある物だけに使う。表に無い物は既定の幅
         default = (R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX)
         self.assertEqual(R.near_limits("objects/a/a.png"), default)
         louder = self.pixels({}, base=(31, 41, 51, 255))   # 全体が 1 段明るい（平均 1 > 既定の 0.7）
@@ -708,7 +708,7 @@ class NearDiffTest(TempRepo):
         with mock.patch.dict(R.NEAR_EXCEPTIONS, {"objects/a/a.png": (R.NEAR_MAX, R.NEAR_GT8, 1.5, R.NEAR_BLOCK_MAX)}):
             code, out = self.run_near(louder)
         self.assertEqual(code, 0, out)   # 表にある物は、その物の幅
-        self.assertIn("面の重なる物の幅", out)
+        self.assertIn("物ごとの幅", out)
 
     def test_each_exception_limit_is_used_for_its_own_measure(self):
         # 4 つの項目を 1 つずつ広げる。その項目だけを超える絵は、広げた物だけが通る（項目の取り違えを検出する）
@@ -752,6 +752,15 @@ class NearDiffTest(TempRepo):
                 self.assertEqual(code, 1, out)
                 self.assertIn("変わった: objects/a/a.png", out)
                 self.git("checkout", "--", "objects")
+
+    def test_exception_table_is_empty_and_every_picture_uses_the_default_width(self):
+        # 面の重なりは #799 でモデルを直した。物ごとの幅で通す物は無い（足すときは、物ごとの理由を表の上に書く）
+        self.assertEqual(R.NEAR_EXCEPTIONS, {})
+
+    def test_a_removed_one_pixel_line_fails_at_the_default_width(self):
+        # 1 画素幅の暗い線が 24 画素ぶん消えた形（#799 の「線を 1 本消した絵は落ちる」）。1 つの区画の大差（差 32 超）が 16 画素になり、上限 8 を超える
+        code, out = self.run_near(self.pixels({(40 + i, 50): (130, 140, 150, 255) for i in range(24)}))
+        self.assertEqual(code, 1, out)
 
     def test_too_many_pixels_beyond_eight_fail(self):
         # 差 9 を、見える画素の NEAR_GT8 の 1.2 倍にまばらに散らす。平均・区画（差 32 超が 0）には掛からず、8 超の割合だけが上限を超える

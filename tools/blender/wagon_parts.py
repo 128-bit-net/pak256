@@ -70,11 +70,12 @@ def bogie(P, m, tag, xc, half_wb, wheel_y, r, hw, z_top):
         y0, y1 = side_y(s, hw, -0.11, 0.0)
         box(f"bsf{tag}{s}", xc - half_wb - 0.42, xc + half_wb + 0.42, y0, y1, r * 0.85, r * 0.85 + 0.2, m["bogie"], bevel=0.03, parent=P)
         # 菱形の下の弦（軸箱から真ん中のばね箱の下へ）
+        y0, y1 = side_y(s, hw, -0.11, -0.012)   # 外面は側枠より 1.2cm 内（同じ平面で重ねない。#799）
         box(f"bsl{tag}{s}", xc - half_wb, xc + half_wb, y0, y1, r * 0.55, r * 0.55 + 0.1, m["bogie"], parent=P)
         for k in (-half_wb, half_wb):
-            y0, y1 = side_y(s, hw, -0.13, 0.0)
+            y0, y1 = side_y(s, hw, -0.13, -0.024)
             box(f"bab{tag}{s}{k}", xc + k - 0.17, xc + k + 0.17, y0, y1, r - 0.2, r + 0.17, m["bogie"], bevel=0.03, parent=P)
-        y0, y1 = side_y(s, hw, -0.13, 0.0)
+        y0, y1 = side_y(s, hw, -0.13, -0.036)
         box(f"bsp{tag}{s}", xc - 0.3, xc + 0.3, y0, y1, r * 0.55, z_top - 0.02, m["bogie"], bevel=0.03, parent=P)
     box(f"bbol{tag}", xc - 0.35, xc + 0.35, -hw + 0.12, hw - 0.12, r * 0.9, z_top, m["frame"], parent=P)
     for k in (-half_wb, half_wb):
@@ -99,7 +100,7 @@ def two_axle(P, m, L, wheel_y, r, hw, z_top):
         for s in (-1, 1):
             y0, y1 = side_y(s, hw, -0.1, 0.0)
             box(f"wiron{k}{s}", x - 0.42, x + 0.42, y0, y1, r + 0.12, z_top, m["frame"], parent=P)
-            y0, y1 = side_y(s, hw, -0.14, 0.0)
+            y0, y1 = side_y(s, hw, -0.14, -0.012)   # 軸箱守の外面より 1.2cm 内（同じ平面で重ねない。#799）
             box(f"axbox{k}{s}", x - 0.16, x + 0.16, y0, y1, r - 0.18, r + 0.16, m["bogie"], bevel=0.03, parent=P)
             y0, y1 = side_y(s, hw, -0.12, -0.02)
             box(f"spring{k}{s}", x - 0.6, x + 0.6, y0, y1, r + 0.18, r + 0.3, m["bogie"], bevel=0.02, parent=P)
@@ -117,8 +118,10 @@ def under(P, m, x0, x1, hw, z0, z1):
 def ends(P, m, L, hw, z0, z1, xe=0.0):
     """両端の端ばり（緩衝梁）と連結器の頭。車両の端（xe 内）から外へ出さない"""
     for tag, (a, b) in (("f", (-0.3 - xe, -xe)), ("r", (-L + xe, -L + 0.3 + xe))):
-        box(f"beam{tag}", a, b, -hw, hw, z0, z1, m["beam"], bevel=0.03, parent=P)
         ca, cb = (b - 0.1, b) if tag == "f" else (a, a + 0.1)
+        # 緩衝梁の外の端は連結器の頭より 2cm 内（同じ平面で重ねない。#799）
+        bb, ba = (b - 0.02, a) if tag == "f" else (b, a + 0.02)
+        box(f"beam{tag}", ba, bb, -hw, hw, z0, z1, m["beam"], bevel=0.03, parent=P)
         box(f"cph{tag}", ca, cb, -0.26, 0.26, z0 + 0.02, z0 + 0.18, m["dark"], bevel=0.01, parent=P)
 
 
@@ -155,19 +158,19 @@ def flat_wagon(P, m, L, hw, z_floor, slab, rail_h, top, post=0.3, stanchions=())
     zt = z_floor + slab
     # 側ばり（暗い鋼。全幅・床の下面から）と板の床
     for s in (-1, 1):
-        y0, y1 = side_y(s, hw, -0.08, 0.0)
-        box(f"sill{s}", -L, 0.0, y0, y1, z_floor, zt, m["sill"], parent=P)
-    for tag, (a, b) in (("f", (-0.08, 0.0)), ("r", (-L, -L + 0.08))):
+        y0, y1 = side_y(s, hw - 0.02, -0.06, 0.0)   # 外面は柱（hw）・側板（hw - 0.01）より 2cm・1cm 内、端は柱の端より 1cm 内（同じ平面で重ねない。#799）
+        box(f"sill{s}", -L + 0.01, -0.01, y0, y1, z_floor, zt, m["sill"], parent=P)
+    for tag, (a, b) in (("f", (-0.08, -0.01)), ("r", (-L + 0.01, -L + 0.08))):
         box(f"hs{tag}", a, b, -hw + 0.08, hw - 0.08, z_floor, zt, m["sill"], parent=P)
     box("deck", -L + 0.08, -0.08, -hw + 0.08, hw - 0.08, z_floor + 0.03, zt, m["deck"], parent=P)
     # 低い側板（外面は車体の幅 hw の 0.01 内。柱は外面 hw）と前後の妻板
     e = hw - 0.01
     for s in (-1, 1):
-        y0, y1 = side_y(s, e, -0.07, 0.0)
-        box(f"rail{s}", -L + post, -post, y0, y1, zt - 0.02, zt + rail_h, m["side"], parent=P)
+        y0, y1 = side_y(s, e, -0.06, 0.0)
+        box(f"rail{s}", -L + post, -post, y0, y1, zt - 0.02, zt + rail_h - 0.02, m["side"], parent=P)   # 上は縁（railtop）の下に隠れる（同じ平面で重ねない。#799）
         y0, y1 = side_y(s, e, -0.09, 0.012)
-        box(f"railtop{s}", -L + post, -post, y0, y1, zt + rail_h - 0.07, zt + rail_h, m["side"], bevel=0.015, parent=P)
-    for tag, (a, b) in (("f", (-0.08, -0.01)), ("r", (-L + 0.01, -L + 0.08))):
+        box(f"railtop{s}", -L + post - 0.01, -post + 0.01, y0, y1, zt + rail_h - 0.07, zt + rail_h, m["side"], bevel=0.015, parent=P)
+    for tag, (a, b) in (("f", (-0.07, -0.02)), ("r", (-L + 0.02, -L + 0.07))):   # 前後の梁（hs）の端より 1cm 内（同じ平面で重ねない。#799）
         box(f"endb{tag}", a, b, -e + post, e - post, zt - 0.02, zt + rail_h, m["side"], parent=P)
     # 四隅の柱（全高）と、側板の途中の杭
     for x0, x1 in ((-post, 0.0), (-L, -L + post)):
@@ -176,7 +179,7 @@ def flat_wagon(P, m, L, hw, z_floor, slab, rail_h, top, post=0.3, stanchions=())
             box(f"post{x0:.2f}{s}", x0, x1, y0, y1, z_floor, top, m["sill"], parent=P)
     for x in stanchions:
         for s in (-1, 1):
-            y0, y1 = side_y(s, hw, -0.16, 0.0)
+            y0, y1 = side_y(s, hw - 0.03, -0.16, 0.0)   # 外面は柱より 3cm 内（同じ平面で重ねない。#799）
             box(f"stan{x:.2f}{s}", x - 0.1, x + 0.1, y0, y1, z_floor, top - 0.35, m["sill"], parent=P)
 
 
