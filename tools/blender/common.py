@@ -290,6 +290,15 @@ def _srgb_to_linear(v):
     return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 
 
+KEEP_VALUE = 255   # マスクの値: 会社の色にしない小さな物（前照灯）。この値が 1 つでも入る画素は色にしない（playercolor.Mask.apply）
+
+
+def keep_color(m):
+    """材質 m を「会社の色の面の中でも、縮めるときの多数決で色に塗り替えない物」にする（前照灯。数画素の小さな物が縁の画素を色に食われる）。"""
+    m["pc_keep"] = 1
+    return m
+
+
 def render_mask(path):
     """会社の色の面だけを段の値（step + 1）で描いたマスクを path に書く。
     全部の面を発光の単色に替え（会社の色の面は (step + 1) / 255、ほかは 0）、1 サンプル・縁のぼかし無しで描く。
@@ -317,7 +326,7 @@ def render_mask(path):
     try:
         for o, mats in saved:
             for slot, m in zip(o.material_slots, mats):
-                slot.material = flat(int(m["pc_step"]) + 1 if m is not None and "pc_step" in m else 0)
+                slot.material = flat(int(m["pc_step"]) + 1 if m is not None and "pc_step" in m else (KEEP_VALUE if m is not None and "pc_keep" in m else 0))
         sc.cycles.samples = 1
         sc.cycles.use_denoising = False
         sc.cycles.filter_width = 0.01

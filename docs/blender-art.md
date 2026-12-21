@@ -15,7 +15,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）
 - 道路の路線バス・郵便・トラックの 6 台（[下](#車両郵便トラック路線バス)。#763）。バス 2 形は窓の下、貨物のトラック 3 形は運転台、郵便のトラック 2 形は箱の車体が色2・運転台と帯が色1の会社の色の面がある（#821）
 - プロペラの旅客機 4 機（`pak256_airliner`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_airliner_prop`。[#766](https://github.com/128-bit-net/pak256/issues/766)。会社の色の面は無い）
-- 路面電車・市電とモノレール（`pak256_tram`・`pak256_city_tram`・`pak256_monorail`。[#764](https://github.com/128-bit-net/pak256/issues/764)。会社の色の面は無い）
+- 路面電車・市電とモノレール（`pak256_tram`・`pak256_city_tram`・`pak256_monorail`。[#764](https://github.com/128-bit-net/pak256/issues/764)。会社の色1 は窓の下だけ。#820）
 - 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`。[#765](https://github.com/128-bit-net/pak256/issues/765)。会社の色の面は無い）
 - ジェット旅客機 8 機（狭胴の `pak256_airliner_jet`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_md90` と、広胴の `pak256_airliner_dc10`・`pak256_airliner_a300`・`pak256_airliner_large`・`pak256_airliner_a350`。[#767](https://github.com/128-bit-net/pak256/issues/767)。会社の色の面は無い）
 - 貨車と郵便車（`pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`・`pak256_wide_mixed_wagon`・`pak256_narrow_mixed_wagon`・`pak256_mail_van`。[#762](https://github.com/128-bit-net/pak256/issues/762)。会社の色の面は #819 で入れた〔郵便車は車体が色2・裾の帯が色1、貨車は側面が色1。下の行〕）
@@ -131,6 +131,7 @@ def build(variant): ...   # その変種の物を作る
 - 表（`.yaml`）は `draw_tram.py`・`draw_monorail.py` が書く（PNG は書かない）。途中の絵の置き場は `tram_<名前>`・`monorail_monorail`。
 - 集電装置は影と照り返しを出さない（屋根に黒い形や映りが乗る）。腕は拡大の後で約 2px（太いと腕の間の屋根がつぶれる）。
 - モノレールは、裾の溝を抜き（holdout）の箱で埋めて、桁の通る切り欠きを透明にする。
+- 会社の色（#820）: 窓の下の面を `player_paint` で色1 にし（路面電車・市電は `parts_tram.build_tram`、モノレールは `monorail.build` の終わり）、車体を `gap.trim_ends` で前後 0.146m 短くする。戸は窓の下の半分（色1 の 2 段下）と上（灰）の 2 つの箱に分けて、窓の縁に色のかけらを残さない。
 - 検査は `tools/test_vehicle_tram.py`・`test_vehicle_monorail.py`（外接枠 ±2px、集電装置が架線に届く）と `tools/test_blender_art.py`。
 - 選んだ形と値は [art-style.md](art-style.md) の 8 章。
 
@@ -150,6 +151,7 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 - 面の向きで明るさが変わる面（日向と日陰）は、段が違う。材質を面ごとに分けて、段を渡す。1 つの物（車体の箱・凸包）の面を向きで分けるときは、`common.player_paint(親, {材質: 段のずらし})` を形を作った後に呼ぶ。親のローカル（x = 前）での法線で、前 5・側 4・後ろ 3・上 6・下 2（`FACE_STEPS`）に段のずらし（戸は −2 など）を足した段の材質に替え、下に描く色は `PLAYER_UNDER`（灰 0.20）にする（電車 4 形。#814。旅客車の世代 1 の 5 両。#815）。連結する車両は `end_cap=(高さ, 材質)` で、妻・前面の肩の下の帯を会社の色にせずその材質（屋根の灰か暗い色）にする（面をその高さで切る。形は変えない）。渡さないと、ゲームで連結の継ぎ目の屋根のすき間から、後ろの車両の妻の上端（段 5）が会社の色の 1px の点線にのぞいた（#814）。
 - 戸建て・オフィスには、会社の色にする面は無い（前の PIL の絵にも無かった。街の建物は持ち主が無く、最初の会社の色で出る）。マスクの仕組みは、バス（#682）の帯で使う。仕組みの検査は `tools/test_blender_art.py`（縮めたマスクの段の色）。Blender でのマスクの描き出しは、灰色の立方体に段 5 の帯を巻いて確かめた（2026-12-19。マスクの値は 0 と 6 だけ、縮めた絵の帯が段 5 の色1 になった）。実際の絵に入れるのはバス（#682）から。車体の主な塗りに入れたのは電車 4 形（`pak256_emu`・`pak256_emu_trailer`・`pak256_emu_2`・`pak256_emu_trailer_2`。#814）から。旅客車の世代 1 の 5 両（#815）も同じ作り。色2（値 9〜16。#809）は、使い捨ての見本の描きで、値 11〜14 の面が混ざらず描けたのを確かめた（2026-12-21）。色2 を本番の絵に入れたのは郵便車（`pak256_mail_van`。#819）が最初で、郵便のトラック 2 形（#821。箱の車体。段 3〜6 が出る）も同じ。値 9・16 の実描画は確かめていない（計算上は 1〜16 が区別できる）。バス 2 形は窓の下（#821）、貨物のトラック 3 形は運転台（#821）に会社の色1 を入れた。
+- 会社の色の面の中にある小さな物（前照灯など。数画素）は、材質を `common.keep_color(材質)` にする。マスクの値 255（`playercolor.KEEP`）で描かれ、その物が 1 点でも映る画素は色に塗り替えない。付けないと、縮めるときの多数決で縁の画素が色に変わって灯りが欠ける（路面電車・市電で起きた。#820）。灯りは、会社の色の面の前の面より前へ出す（モノレールで、帯の裏に埋まって消えた）。
 
 ## 描き直しの確かめ
 

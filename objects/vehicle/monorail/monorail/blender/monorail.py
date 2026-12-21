@@ -1,24 +1,25 @@
 """跨座式モノレールの車両（pak256_monorail。#764）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
-大きさ・裾・桁の切り欠きは objects/vehicle/monorail/draw_monorail.py の値と同じにする（同じ値をここにも書く）。色は前の仮の絵の系統で、描いた後の見え方に合わせた値。
-- 淡い灰白の車体に青の帯（床の上 0.6m を 1 周）、下は暗い灰の裾（地面まで下ろして AMI の跨座式の桁の側面を隠す）。
-- 前後同形。両端に大きな前面ガラスと、帯の上に前照灯（光らせない。暗い囲いの中の淡い面）。
+大きさ・裾・桁の切り欠きは objects/vehicle/monorail/draw_monorail.py の値と同じにする（同じ値をここにも書く）。色は、会社の色1 の面（窓の下）以外は前の仮の絵の系統で、描いた後の見え方に合わせた値。
+- 淡い灰の車体の窓の下（床から窓の下端まで）を会社の色1（1 周。#820）、下は暗い灰の裾（地面まで下ろして AMI の跨座式の桁の側面を隠す）。
+- 前後同形。両端に大きな前面ガラスと、会社の色の面の中に前照灯（光らせない。暗い囲いの中の淡い面）。
 - 側面: 両端に乗降口（車体より暗い灰の面に窓。帯を戸で切る。電車 emu と同じ作り）、その間に側窓 5 枚（乗降口の分を詰めた）。
 - 屋根に低い機器の箱 3 つ（屋根より少し暗い灰）。裾の側面に点検蓋 3 枚（裾より暗い面）。
 - 屋根は丸い肩の断面を押し出した物（vehicle_parts.extrude_roof。長い屋根の明るさを端から端までそろえる）。
 - 端の面の裾は、桁の通る所（前の仮の絵の 切り欠き と同じ幅・高さ）を空ける。裾の中の溝（桁の入る所）は「抜き」（holdout）の箱で埋め、
   切り欠きから見える所を透明にする（ゲームでは、そこに桁の絵が見える）。
 - 桁の向こう側（カメラから見て奥）の裾は描かない（#806。far_side）。手前側は残す。端が正面を向く向き（se・nw）は両方残す。
-- 会社の色の面は無い。線路の中心に描く（footprint centered=True）。車輪は地面より下げない（z = 0 が地面）。
+- 会社の色の面は窓の下だけ（乗降口は窓の下の半分が色1 の 2 段下、上は灰。連結のすき間は gap.trim_ends）。線路の中心に描く（footprint centered=True）。車輪は地面より下げない（z = 0 が地面）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡大は (1, 幅の倍率, 高さの倍率)。
 """
 import math
 
 import bpy
 
+import gap
 import vehicles as V
-from common import box, mat, pivot
+from common import PLAYER_UNDER, box, keep_color, mat, pivot, player_paint
 from road_vehicle_parts import lin
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
@@ -39,7 +40,7 @@ HW = WIDTH_M / 2
 NOTCH_HW = BEAM_WIDTH_M / V.RAIL_WIDTH_SCALE / 2    # 切り欠きの半幅（拡大前。前の仮の絵の 切り欠き と同じ）
 NOTCH_TOP = BEAM_TOP_M / V.RAIL_HEIGHT_SCALE        # 切り欠きの上（拡大前）
 XE = 0.03             # 車体の端の面の、車両の端から内側への距離（前面の飾りを端の内に収める）
-BAND = (FLOOR_M, FLOOR_M + 0.6)   # 青の帯（前の仮の絵と同じ）
+BAND = (FLOOR_M, 3.2)   # 会社の色1 の面（床の上から窓の下まで。WIN_Z[0] と同じ）
 ROOF_D = 0.30         # 屋根の肩から頂（外接の上端を決まりの ±2px に収める丸み）
 ROOF_N = 5.0          # 屋根の断面の超楕円の指数
 EAVE = HEIGHT_M - ROOF_D
@@ -71,19 +72,21 @@ def side_windows():
 
 def materials():
     m = {}
-    # 色は前の仮の絵（body (232,232,228)・band (44,96,168)・裾の灰）から。描くと光と空の映り込みで暗く・
-    # 彩度が落ちる分を値で寄せた（sw の向きの側面を前の仮の monorail.png と画素で比べた。車体 (246,245,238)・帯の赤を下げて (10,90,172)・spec 0.4）
-    m["body"] = mat("mono_body", lin((246, 245, 238), 1.0), rough=0.4, spec=0.5, noise=(2.5, 0.02), coat=0.2)
+    # 屋根・裾・戸の上などの色は前の仮の絵の系統から。描くと光と空の映り込みで暗く・彩度が落ちる分を値で寄せた（sw の向きの側面を前の仮の monorail.png と画素で比べた）
     m["roof"] = mat("mono_roof", lin((244, 244, 239), 1.0), rough=0.5, noise=(3.0, 0.02))
-    m["band"] = mat("mono_band", lin((10, 90, 172), 1.0), rough=0.4, spec=0.4, noise=(2.5, 0.02))
     m["skirt"] = mat("mono_skirt", lin((96, 104, 116), 1.0), rough=0.55, noise=(3.0, 0.03))
     m["lid"] = mat("mono_lid", lin((80, 87, 98), 1.0), rough=0.6, noise=(4.0, 0.04))        # 裾の点検蓋（裾より 1 割強暗い）
-    m["door"] = mat("mono_door", lin((168, 171, 172), 1.0), rough=0.45, noise=(2.5, 0.02))   # 乗降口（車体より暗い灰）
+    m["door_up"] = mat("mono_door_up", lin((168, 171, 172), 1.0), rough=0.45, noise=(2.5, 0.02))   # 乗降口の窓の上（車体より暗い灰）
     m["equip"] = mat("mono_equip", lin((196, 199, 203), 1.0), rough=0.55, noise=(4.0, 0.03))  # 屋根の機器（屋根より少し暗い灰）
     m["grille"] = mat("mono_grille", lin((158, 162, 168), 1.0), rough=0.6)                    # 屋根の機器の上の送風口（暗くすると暗い四角に見えた）
+    # 会社の色（#820。docs/player-color.md）: 窓の下だけ色1（面は build の終わりの player_paint で面の向きごとの段に替える。ここの色は下に描く灰）。窓の上の車体は淡い灰
+    m["pc"] = mat("mono_pc", PLAYER_UNDER, rough=0.4, spec=0.5)
+    m["body"] = mat("mono_light", (0.55, 0.56, 0.55), rough=0.4, spec=0.5)
+    m["band"] = m["pc"]
+    m["door"] = mat("mono_pc_door", PLAYER_UNDER, rough=0.45)   # 乗降口の窓の下の半分（色1 の 2 段下）
     m["glass"] = mat("mono_glass", (0.04, 0.065, 0.10), rough=0.12, spec=0.25)
     m["dark"] = mat("mono_dark", (0.02, 0.02, 0.022), rough=0.7)
-    m["lamp"] = mat("mono_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（光らせない淡い面）
+    m["lamp"] = keep_color(mat("mono_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6))        # 前照灯（光らせない淡い面）
     return m
 
 
@@ -100,7 +103,7 @@ def holdout_mat():
 
 
 def end_face(P, m, x_face, sgn, tag):
-    """端の面（x_face は面の x、sgn は外の向き）: 前面ガラス（暗い枠の中）と、帯の上の前照灯。
+    """端の面（x_face は面の x、sgn は外の向き）: 前面ガラス（暗い枠の中）と、会社の色の面の中の前照灯。
     面から出すのは 0.003〜0.006m だけ（真横の向き（sw・ne）で、端の面から出た暗い板が縁の列を暗い縦の筋にした。0.03m 出すと約 25 暗い）"""
     def xr(a, b):
         return (x_face + a, x_face + b) if sgn > 0 else (x_face - b, x_face - a)
@@ -112,9 +115,9 @@ def end_face(P, m, x_face, sgn, tag):
     xa, xb = xr(-0.01, 0.006)
     box(f"fwg{tag}", xa, xb, y0 + 0.08, y1 - 0.08, z0 + 0.08, z1 - 0.08, m["glass"], parent=P)
     for sy in (-1, 1):   # 片側に前照灯 1 つ（暗い囲いの中）。尾灯も置くと、約 3px の点が横に 4 つ並んで点線に見えた
-        xa, xb = xr(-0.02, 0.003)
+        xa, xb = xr(-0.02, 0.02)   # 会社の色の帯（前の面は −0.015）より前へ出す。帯の裏に埋まると灯りが消える（#820）
         box(f"lh{tag}{sy}", xa, xb, sy * LAMP_BOX[0], sy * LAMP_BOX[1], 2.64, 3.0, m["dark"], parent=P)
-        xa, xb = xr(-0.01, 0.006)
+        xa, xb = xr(-0.01, 0.024)
         box(f"hl{tag}{sy}", xa, xb, sy * HEAD_Y[0], sy * HEAD_Y[1], 2.69, 2.95, m["lamp"], parent=P)
 
 
@@ -155,7 +158,7 @@ def build(variant):
     ho.visible_glossy = False
     ho.visible_transmission = False
 
-    # 車体と丸い屋根（頂が HEIGHT_M）、青の帯（1 周巻く箱。側面から 0.012m、端の面から 0.015m 出す）
+    # 車体と丸い屋根（頂が HEIGHT_M）、会社の色1 の面（窓の下を 1 周巻く箱。側面から 0.012m、端の面から 0.015m 出す）
     box("body", x0, x1, -SIDE, SIDE, FLOOR_M, EAVE + 0.01, m["body"], parent=P)
     extrude_roof("roof", roof_profile(SIDE, EAVE, ROOF_D, ROOF_N), x0, x1, m["roof"], P)
     box("band", x0 - 0.015, x1 + 0.015, -SIDE - 0.012, SIDE + 0.012, BAND[0], BAND[1], m["band"], parent=P)
@@ -179,11 +182,14 @@ def build(variant):
         for tag, dc in (("f", -DOOR_C), ("r", -L + DOOR_C)):
             xa, xb = dc - DOOR_W / 2, dc + DOOR_W / 2
             ya, yb = side_y(s, SIDE, -0.01, 0.02)
-            box(f"door{s}{tag}", xa, xb, ya, yb, DOOR_Z[0], DOOR_Z[1], m["door"], parent=P)
+            box(f"door{s}{tag}", xa, xb, ya, yb, DOOR_Z[0], WIN_Z[0], m["door"], parent=P)
+            box(f"doorup{s}{tag}", xa, xb, ya, yb, WIN_Z[0], DOOR_Z[1], m["door_up"], parent=P)
             ya, yb = side_y(s, SIDE, -0.01, 0.026)
             box(f"dwin{s}{tag}", xa + 0.14, xb - 0.14, ya, yb, WIN_Z[0], WIN_Z[1] - 0.1, m["glass"], parent=P)
 
     # 両端（前後同形）
     for end, sgn in ((x1, 1), (x0, -1)):
         end_face(P, m, end, sgn, "f" if sgn > 0 else "r")
+    gap.trim_ends(P, L)
+    player_paint(P, {m["pc"]: 0, m["door"]: -2}, end_cap=(EAVE - 0.15, m["roof"]))
     return P
