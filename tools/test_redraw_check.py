@@ -598,9 +598,6 @@ def rgba_png(path, pixels, size=(4, 4), mode="RGBA", level=9):
     im.save(path, compress_level=level)
 
 
-NEAR_BLOCK_LINE = 12   # 1 区画（16 画素幅）に収まる長さの線（GPU の差は最大 28 画素だった）
-
-
 class NearDiffTest(TempRepo):
     """--blender（既定）: GPU と CPU の描き方の差を許す（#794）。幅（NEAR_MAX・NEAR_GT8・NEAR_MEAN）の内は通り、
     透明の入れ替わり・大きな差・広く色が変わるもの・形の違いは通らない。--exact は 1 段の差でも差。"""
@@ -624,6 +621,7 @@ class NearDiffTest(TempRepo):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = R.check_blender(self.root, (SCRIPT,), render=render, content_only=content_only, exact=exact)
+        self.git("checkout", "--", ".")   # 流した結果を元に戻す（1 つの試験で何度も流せるように）
         return code, out.getvalue()
 
     def pixels(self, changes, base=None):
@@ -645,10 +643,12 @@ class NearDiffTest(TempRepo):
         self.assertEqual(code, 1, out)
 
     def test_seam_lines_of_the_gpu_pass_the_block_check(self):
-        # 1 画素幅の線に沿った大きな差（GPU の継ぎ目の差）は、区画の中の数が上限（NEAR_BLOCK_MAX）の内に収まる
-        line = {(x, 50): (130, 140, 150, 255) for x in range(40, 40 + NEAR_BLOCK_LINE)}
-        code, out = self.run_near(self.pixels(line))
-        self.assertEqual(code, 0, out)
+        # 1 画素幅の線に沿った大きな差（GPU の継ぎ目の差）は、区画の中の数が上限（NEAR_BLOCK_MAX）の内なら通り、1 つ超えれば落ちる
+        for length, expected in ((R.NEAR_BLOCK_MAX, 0), (R.NEAR_BLOCK_MAX + 1, 1)):
+            with self.subTest(length):
+                line = {(x, 50): (130, 140, 150, 255) for x in range(40, 40 + length)}
+                code, out = self.run_near(self.pixels(line))
+                self.assertEqual(code, expected, out)
 
     def test_flips_clustered_in_one_block_fail_even_when_few_overall(self):
         # 輪郭の入れ替わりが 16 四方の区画に固まる（全体では 0.05% 以下）。大きな絵の中で部品の縁が消えるのを通さない
@@ -685,8 +685,38 @@ class NearDiffTest(TempRepo):
 
     def test_a_few_big_points_within_the_limit_pass(self):
         n = int(NearDiffTest.SIZE[0] * NearDiffTest.SIZE[1] * R.NEAR_MEAN / R.NEAR_MAX * 0.5)   # 平均の差が幅の半分に収まる数
-        code, out = self.run_near(self.pixels(self.spots(n, (30 + R.NEAR_MAX, 40, 50, 255))))
+        points = {(10 + 20 * (i % 5), 10 + 20 * (i // 5)): (30 + R.NEAR_MAX, 40, 50, 255) for i in range(n)}   # 16 四方の区画に 1 つずつ
+        code, out = self.run_near(self.pixels(points))
         self.assertEqual(code, 0, out)
+
+    def test_thin_colour_change_just_under_the_limit_passes_and_just_over_fails(self):
+        # 差 9（8 を超える）の画素が、見える画素の NEAR_GT8 の 0.9 倍（通る）と 1.2 倍（落ちる）。色の薄い変化が通る限界
+        total = self.SIZE[0] * self.SIZE[1]
+        for factor, expected in ((0.9, 0), (1.2, 1)):
+            with self.subTest(factor):
+                n = int(total * R.NEAR_GT8 * factor)
+                code, out = self.run_near(self.pixels(self.spots(n, (39, 40, 50, 255))))
+                self.assertEqual(code, expected, out)
+
+    def test_exception_widths_apply_only_to_the_listed_picture(self):
+        # 面の重なる物の表（NEAR_EXCEPTIONS）の幅は、表にある物だけに使う。表に無い物は既定の幅（全体 +3 段は平均 3 > 既定）
+        louder = self.pixels({}, base=(33, 43, 53, 255))
+        self.assertGreater(3, R.NEAR_MEAN)
+        code, out = self.run_near(louder)
+        self.assertEqual(code, 1, out)   # 表に無い（既定の幅）
+        with mock.patch.dict(R.NEAR_EXCEPTIONS, {"objects/a/a.png": (R.NEAR_MAX, R.NEAR_GT8, 4.0, R.NEAR_BLOCK_MAX)}):
+            code, out = self.run_near(louder)
+        self.assertEqual(code, 0, out)   # 表にある物は、その物の幅
+        self.assertIn("面の重なる物の幅", out)
+
+    def test_exceptions_never_narrow_the_default_and_the_listed_pictures_exist(self):
+        for path, limits in R.NEAR_EXCEPTIONS.items():
+            with self.subTest(path):
+                self.assertTrue(os.path.isfile(os.path.join(R.ROOT, path)), "表のパスが実物に無い")
+                self.assertTrue(path.endswith(".png"))
+                for got, default in zip(R.near_limits(path), (R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX)):
+                    self.assertGreaterEqual(got, default)
+        self.assertEqual(R.near_limits("objects/a/a.png"), (R.NEAR_MAX, R.NEAR_GT8, R.NEAR_MEAN, R.NEAR_BLOCK_MAX))
 
     def test_one_channel_beyond_the_maximum_fails(self):
         for color in ((30 + R.NEAR_MAX + 1, 40, 50, 255), (30, 40, 50 + R.NEAR_MAX + 1, 255)):

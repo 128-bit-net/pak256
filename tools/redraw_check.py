@@ -203,18 +203,39 @@ def describe(root, status, path):
 
 # --blender の既定（GPU と CPU の差を許す形）の幅。#794 で、Blender で描く物を全部 GPU で描き、コミット済みの絵（CPU）と比べた数から決めた
 # （決め方と数は docs/blender-art.md の「検査の許す幅」）。比べるのは見える画素（どちらかが不透明）だけ。
-# 全部（60 枚）を GPU で描いた実測の最悪: 最大の差 129（同じ物を 2 回描くと 48 と 129 になったことがある）、8 を超える画素 10.0%（narrow の mixed_wagon。小さな物は縁の画素の割合が高い）、
-# 平均の差 2.77（同じ物）、透明の入れ替わり 2 画素（見える画素の 0.010%）、区画の大差 28・区画の入れ替わり 1。幅は、その約 1.4〜5 倍に置いた。
-# 面の重なりで縁に 1 画素の線が出る・消える差が元で、モデルを直す #799 のあとで狭める。
-NEAR_MAX = 192      # 1 画素の R・G・B・A の差の最大
-NEAR_GT8 = 0.15     # 差が 8 を超える画素の、見える画素に対する割合の上限（15%）
-NEAR_MEAN = 4.0     # 見える画素の差（R・G・B の最大）の平均の上限
+# 60 枚を GPU で描いた実測（docs/records/2026-12-21_blender-gpu-diff.md）は、きれいに 2 つに分かれた。
+#  - 面の重なる物（下の NEAR_EXCEPTIONS の 8 枚）以外の 52 枚: 最大の差 126 以下（coal_truck を除くと 89 以下）、8 を超える画素 1.0% 以下（最悪は mail_van）、
+#    平均の差 0.44 以下、区画の大差 4 以下、透明の入れ替わりは 1 枚で 2 画素（区画で 1 画素）。既定の幅はその約 1.5〜2 倍。
+#    最大の差だけは、同じ物を描き直すと 48 → 129 と揺れた前例があるので、160 に置く。
+#  - 面の重なる物: 面が重なる縁に 1 画素の線が出る・消えるので差が大きい（8 超は最大 10.0%・平均 2.77）。#799 で直して、表から消す。
+NEAR_MAX = 160      # 1 画素の R・G・B・A の差の最大
+NEAR_GT8 = 0.015    # 差が 8 を超える画素の、見える画素に対する割合の上限（1.5%）
+NEAR_MEAN = 0.7     # 見える画素の差（R・G・B の最大）の平均の上限
 NEAR_FLIP = 0.0005  # 透明と不透明が入れ替わった画素の、見える画素に対する割合の上限（0.05%）。輪郭の画素が α の閾値をまたぐ 1〜2 画素は出る
 NEAR_STEP = 8
 NEAR_BLOCK = 16     # 局所の見方: この大きさの区画（四方）で数える
 NEAR_BLOCK_STEP = 32  # 区画の中で「大きく違う」画素の差の下限（これを超える差）
 NEAR_BLOCK_FLIP = 4   # 1 つの区画の中の、透明と不透明が入れ替わった画素の上限（輪郭の 1〜2 画素は通し、固まって消えるのは通さない。測った最悪は 1 区画で 1 画素、1 枚で 2 画素）
-NEAR_BLOCK_MAX = 96   # 1 つの区画（256 画素）の中の大きく違う画素の上限。GPU 由来の差は最大 28 だった。部品 1 つの色が変われば 256 になる
+NEAR_BLOCK_MAX = 8    # 1 つの区画（256 画素）の中の大きく違う画素の上限。面の重なる物を除くと最大 4。部品 1 つの色が変われば 144〜256 になる
+
+# 面が重なる物だけの幅（最大の差・8 超の割合・平均・区画の大差）。測った値の 1.5 倍ほど。既定より狭い項目は既定を使う。
+# 面の重なり。#799 で直して消す（直ったら表から消し、既定の幅で通ることを確かめる）。
+NEAR_EXCEPTIONS = {
+    "objects/vehicle/narrow/mixed_wagon/mixed_wagon.png": (134, 0.151, 4.2, 23),
+    "objects/vehicle/rail/coal_wagon/coal_wagon.png": (128, 0.031, 1.3, 20),
+    "objects/vehicle/rail/diesel_loco_2/diesel_loco_2.png": (132, 0.015, 0.9, 36),
+    "objects/vehicle/rail/log_wagon/log_wagon.png": (123, 0.07, 2.5, 12),
+    "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (131, 0.092, 3.0, 12),
+    "objects/vehicle/road/coal_truck/coal_truck.png": (189, 0.039, 1.5, 42),
+    "objects/vehicle/wide/diesel_loco_2/diesel_loco_2.png": (134, 0.017, 0.9, 36),
+    "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (105, 0.072, 2.1, 11),
+}
+
+
+def near_limits(path):
+    """(最大の差, 8 超の割合, 平均, 区画の大差) の上限。NEAR_EXCEPTIONS の物は、その物の幅（既定より狭い項目は既定）。"""
+    default = (NEAR_MAX, NEAR_GT8, NEAR_MEAN, NEAR_BLOCK_MAX)
+    return tuple(max(a, b) for a, b in zip(default, NEAR_EXCEPTIONS.get(path, default)))
 
 
 def _hidden(img):
@@ -306,7 +327,8 @@ def near_diff(root, status, path):
     if found is None:
         return None
     differ, top, over, mean, flips, visible = found
-    if flips > NEAR_FLIP * visible or top > NEAR_MAX or over > NEAR_GT8 or mean > NEAR_MEAN or block[0] > NEAR_BLOCK_MAX or block[1] > NEAR_BLOCK_FLIP:
+    lim_max, lim_gt8, lim_mean, lim_block = near_limits(path)
+    if flips > NEAR_FLIP * visible or top > lim_max or over > lim_gt8 or mean > lim_mean or block[0] > lim_block or block[1] > NEAR_BLOCK_FLIP:
         return None
     return differ, top, over, mean, visible, flips
 
@@ -385,10 +407,10 @@ def report(root, after, content_only, failure, near=False):
             found = near_diff(root, status, path)
             if found:
                 passed.append((status, path))
-                print(f"[redraw] 幅の内: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
+                print(f"[redraw] 幅の内{'（面の重なる物の幅）' if path in NEAR_EXCEPTIONS else ''}: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
                       f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
         after = [d for d in after if d not in passed]
-        print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.0%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下）")
+        print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.0%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下。面の重なる {len(NEAR_EXCEPTIONS)} 枚は NEAR_EXCEPTIONS の幅）")
 
     if after:
         print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
