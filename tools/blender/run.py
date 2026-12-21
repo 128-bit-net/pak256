@@ -58,7 +58,7 @@ def main():
         common.render(os.path.join(outdir, f"{v}_raw.png"))
         if hasattr(mod, "TILES"):   # (cx, cy, nx, ny): 大きい物。タイル番号の絵も書く（cells.py）
             common.render_tile_ids(os.path.join(outdir, f"{v}_tiles.png"), *mod.TILES)
-        if any("pc_step" in m for m in bpy.data.materials):
+        if any("pc_step" in m or "pc_zone" in m for m in bpy.data.materials):
             common.render_mask(os.path.join(outdir, f"{v}_mask.png"))
 
 

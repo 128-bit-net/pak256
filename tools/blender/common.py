@@ -286,6 +286,82 @@ def player_paint(P, shifts, sub=False, steps=FACE_STEPS, under=PLAYER_UNDER, end
             p.material_index = added[key]
 
 
+def player_zone(m, step=4, sub=False, z=None, shade=True):
+    """材質 m を、曲面の物（船体・煙突・胴）の会社の色の面にする（マスクの描き出しで、面ごとでなく画素ごとに段を決める）。
+    step: 側面の段（既定 4）。shade=True なら面の法線で段を変える（前 = +1・後ろ = −1・上 = +2。FACE_STEPS の前 5・側 4・後ろ 3・上 6 と同じで、
+    曲面ではなめらかに変わる。法線は物のローカル。x = 前）。z = (下, 上) を渡すと、物の座標の高さがその範囲の所だけを会社の色にする。
+    sub=True なら色2。範囲外・材質が違う所はマスクの 0（会社の色にしない）。材質は名前で使い回されるので、色1 用と色2 用は名前を分ける。"""
+    import json
+
+    m["pc_zone"] = json.dumps({"step": step, "sub": bool(sub), "z": list(z) if z else None, "shade": bool(shade)})
+    return m
+
+
+def _zone_mask_material(name, spec):
+    """player_zone の指定から、マスクを描く発光の材質を作る（値 = 段 + 1（色2 は + 8）を、決まった RGB の段差のある色にする）。"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    N, L = nt.nodes, nt.links
+
+    def math_node(op, a, b=None, clamp=False):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        n.use_clamp = clamp
+        for i, v in enumerate((a, b)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                L.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    geo = N.new("ShaderNodeNewGeometry")
+    vt = N.new("ShaderNodeVectorTransform")
+    vt.vector_type = "NORMAL"
+    vt.convert_from = "WORLD"
+    vt.convert_to = "OBJECT"
+    L.new(geo.outputs["Normal"], vt.inputs["Vector"])
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(vt.outputs[0], sep.inputs["Vector"])
+    v = float(spec["step"] + 1 + (8 if spec["sub"] else 0))
+    if spec["shade"]:
+        up = math_node("MAXIMUM", sep.outputs["Z"], 0.0)
+        term = math_node("ADD", sep.outputs["X"], math_node("MULTIPLY", up, 2.0))
+        v = math_node("ADD", term, v)
+    else:
+        v = math_node("ADD", 0.0, v)
+    if spec["z"]:
+        obj = N.new("ShaderNodeTexCoord")
+        zsep = N.new("ShaderNodeSeparateXYZ")
+        L.new(obj.outputs["Object"], zsep.inputs["Vector"])
+        lo = math_node("GREATER_THAN", zsep.outputs["Z"], float(spec["z"][0]))
+        hi = math_node("LESS_THAN", zsep.outputs["Z"], float(spec["z"][1]))
+        v = math_node("MULTIPLY", v, math_node("MULTIPLY", lo, hi))
+    fac = math_node("DIVIDE", v, 17.0, clamp=True)
+    ramp = N.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    els = ramp.color_ramp.elements
+    els[0].position = 0.0
+    els[0].color = (0, 0, 0, 1)
+    els[1].position = 0.5 / 17
+    lin = _srgb_to_linear(1 / 255)
+    els[1].color = (lin, lin, lin, 1)
+    for k in range(2, 17):
+        e = els.new((k - 0.5) / 17)
+        lin = _srgb_to_linear(k / 255)
+        e.color = (lin, lin, lin, 1)
+    L.new(fac, ramp.inputs["Fac"])
+    em = N.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.0
+    L.new(ramp.outputs["Color"], em.inputs["Color"])
+    out = N.new("ShaderNodeOutputMaterial")
+    L.new(em.outputs[0], out.inputs["Surface"])
+    return m
+
+
 def _srgb_to_linear(v):
     return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 
@@ -298,6 +374,7 @@ def render_mask(path):
     saved = [(o, [s.material for s in o.material_slots]) for o in bpy.data.objects if o.type == "MESH"]
     old = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces, sc.render.dither_intensity)
     cache = {}
+    zone_cache = {}
 
     def flat(value):
         if value not in cache:
@@ -317,7 +394,13 @@ def render_mask(path):
     try:
         for o, mats in saved:
             for slot, m in zip(o.material_slots, mats):
-                slot.material = flat(int(m["pc_step"]) + 1 if m is not None and "pc_step" in m else 0)
+                if m is not None and "pc_zone" in m:
+                    if m.name not in zone_cache:
+                        import json
+                        zone_cache[m.name] = _zone_mask_material(f"_zone_{m.name}", json.loads(m["pc_zone"]))
+                    slot.material = zone_cache[m.name]
+                else:
+                    slot.material = flat(int(m["pc_step"]) + 1 if m is not None and "pc_step" in m else 0)
         sc.cycles.samples = 1
         sc.cycles.use_denoising = False
         sc.cycles.filter_width = 0.01
