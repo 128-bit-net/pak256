@@ -8,8 +8,8 @@
 - 胴・ナセル・スピナー: 断面（超楕円）を x に沿って並べて張る `body`。断面は prof(x) -> (中心の y, 幅の半分, 下, 上)。
 - 窓: 胴の面に沿わせた薄い面 `body_patch`（胴から off だけ外。同じ面に重ねない）。
 - 翼・尾翼: 翼型の断面を並べて張る `surface`（水平の翼と垂直の尾翼）。
-- プロペラ `propeller`・車輪 `wheel`。
-- ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`、4 輪の台車 `bogie`、6 輪の台車 `bogie6`（777 級）、2 輪の脚 `twin_leg`。
+- プロペラ `propeller`・車輪 `wheel`・脚 `gear_leg`。脚と車輪は、固定脚の機体（Ju 52 級の主脚と尾輪、DC-3 級の尾輪）だけが使う。格納式の機体は脚を描かない（#805。飛行中も絵に出るため）。
+- ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`。
 - 材質: 地肌の仕上げ `skin`（磨いたアルミ・つや消しの銀・上半分が白の塗装）。
 """
 import math
@@ -199,19 +199,14 @@ def radial_engine(name, X, y, z, cowl_a, prof, stations, tail_tip, m, parent, pr
     propeller(f"{name}p", X(pa), y, z, prop_r, m["blade"], parent, chord=chord, thick=thick, pitch=pitch)
 
 
-def gear_leg(name, x, y, r, width, top, m, parent, twin=0.0):
-    """脚: 車輪（車軸の高さ r）と、両脇の 2 本の柱（top の高さまで）と車軸。twin > 0 は 2 輪（車輪の中心の間隔）で、柱は 2 輪の間。
+def gear_leg(name, x, y, r, width, top, m, parent):
+    """固定脚（Ju 52 級の主脚と尾輪）: 車輪（車軸の高さ r）と、両脇の 2 本の柱（top の高さまで）と車軸。
     m は "tire"・"hub"・"strut" の材質"""
-    if twin:
-        for k, d in enumerate((-twin / 2, twin / 2)):
-            wheel(f"{name}w{k}", x, y + d, r, r, width, m["tire"], m["hub"], parent)
-        h = max(0.08, twin / 2 - width / 2 - 0.1)
-    else:
-        wheel(f"{name}w", x, y, r, r, width, m["tire"], m["hub"], parent)
-        h = width / 2 + 0.1
+    wheel(f"{name}w", x, y, r, r, width, m["tire"], m["hub"], parent)
+    h = width / 2 + 0.1
     for d in (-h, h):
         box(f"{name}s{d}", x - 0.08, x + 0.08, y + d - 0.07, y + d + 0.07, r - 0.05, top, m["strut"], parent=parent)
-    ax = twin / 2 if twin else h + 0.04
+    ax = h + 0.04
     box(f"{name}a", x - 0.06, x + 0.06, y - ax, y + ax, r - 0.05, r + 0.05, m["strut"], parent=parent)
 
 
@@ -304,37 +299,6 @@ def stub(name, x_le, chord, s0, s1, z0, z1, m, parent, t=0.14):
     """胴の後ろのエンジンを胴につなぐ横の短い翼（s0 は胴の中、s1 はナセルの中）。z0・z1 はその高さ"""
     st = [(s, x_le, chord, z, t) for s, z in ((s0, z0), (s1, z1))]
     return surface(name, st, m, parent)
-
-
-def bogie(name, x, y, r, width, top, m, parent, pitch=1.3, twin=0.75):
-    """主脚の台車（4 輪）: 前後 pitch・左右 twin の 4 つの車輪、前後の梁、梁から top（翼・胴の中）までの 1 本の柱（太さ 0.26m）。
-    m は "tire"・"hub"・"strut" の材質"""
-    for i, dx in enumerate((-pitch / 2, pitch / 2)):
-        for j, dy in enumerate((-twin / 2, twin / 2)):
-            wheel(f"{name}w{i}{j}", x + dx, y + dy, r, r, width, m["tire"], m["hub"], parent)
-        box(f"{name}a{i}", x + dx - 0.07, x + dx + 0.07, y - twin / 2, y + twin / 2, r - 0.07, r + 0.07, m["strut"], parent=parent)
-    bz = r
-    box(f"{name}b", x - pitch / 2 - 0.1, x + pitch / 2 + 0.1, y - 0.1, y + 0.1, bz - 0.1, bz + 0.12, m["strut"], parent=parent)
-    box(f"{name}s", x - 0.13, x + 0.13, y - 0.13, y + 0.13, bz, top, m["strut"], parent=parent)
-
-
-def bogie6(name, x, y, r, width, top, m, parent, pitch=1.45, twin=1.4):
-    """主脚の 3 軸の台車（6 輪。777 級。#767）: 前後 pitch ごとの 3 本の車軸・左右 twin の車輪、前後の梁、梁の真ん中から top
-    （翼・胴の中）までの 1 本の柱（太さ 0.3m）。m は bogie と同じ。4 輪の bogie の動きは変えない"""
-    for i, dx in enumerate((-pitch, 0.0, pitch)):
-        for j, dy in enumerate((-twin / 2, twin / 2)):
-            wheel(f"{name}w{i}{j}", x + dx, y + dy, r, r, width, m["tire"], m["hub"], parent)
-        box(f"{name}a{i}", x + dx - 0.07, x + dx + 0.07, y - twin / 2, y + twin / 2, r - 0.07, r + 0.07, m["strut"], parent=parent)
-    box(f"{name}b", x - pitch - 0.1, x + pitch + 0.1, y - 0.11, y + 0.11, r - 0.1, r + 0.14, m["strut"], parent=parent)
-    box(f"{name}s", x - 0.15, x + 0.15, y - 0.15, y + 0.15, r, top, m["strut"], parent=parent)
-
-
-def twin_leg(name, x, y, r, width, top, m, parent, twin=0.6):
-    """前脚・2 輪の主脚: 左右 2 つの車輪、車軸、2 輪の間から top までの 1 本の柱（太さ 0.22m）"""
-    for k, d in enumerate((-twin / 2, twin / 2)):
-        wheel(f"{name}w{k}", x, y + d, r, r, width, m["tire"], m["hub"], parent)
-    box(f"{name}a", x - 0.07, x + 0.07, y - twin / 2, y + twin / 2, r - 0.07, r + 0.07, m["strut"], parent=parent)
-    box(f"{name}s", x - 0.11, x + 0.11, y - 0.11, y + 0.11, r - 0.05, top, m["strut"], parent=parent)
 
 
 # ---------------- 材質 ----------------

@@ -191,6 +191,10 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - **連結**: `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
 - 煙は書かない。`pak256_tram` に引退年 1963（後継 `pak256_city_tram` の登場 1955 + 8。#679）。発車の音は [sound.md](sound.md)。郵便・貨物の路面電車は無い。曲がりと坂の見え方はサイトの「線路の車両」。
 
+## 飛行機
+
+- **格納式の機体は、脚・車輪を描かない**（[#805](https://github.com/128-bit-net/pak256/issues/805)）。絵は飛んでいる間も使われるので、描くと飛行中に車輪が見える。車輪だけ消すと脚の棒が残るので、車輪・柱・車軸・台車をまとめて消す。固定脚の機体（`pak256_airliner` の主脚と尾輪、`pak256_airliner_dc3` の尾輪）は描く。機体ごとの型と理由は [art-style.md](art-style.md) の 7 章の「脚と車輪」。新しい機を足すときは、実物の型で決める。
+
 ## 船
 
 [#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[blender-art.md](blender-art.md)・#765。観点は [art-style.md](art-style.md) の 9 章）。pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`・`liner`）。絵は各フォルダの `blender/render_<名前>.py`、表は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`）が書き出す。値は `draw_ships.py` の表（`VEHICLES`）を直して流し直す。大きさを変えるときは、表と模型の定数の両方を直す。検査は `tools/test_vehicle_ship.py` の `TestShips` と `tools/test_blender_art.py` の `ShipModelTest`。

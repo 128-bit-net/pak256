@@ -4,7 +4,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 置き方は前の仮の絵（Pillow。#767 で外した）と同じ: 胴の真ん中が基準点で道の中心。
 512 のセルの (256, 320) が原点。車両の拡大は掛けない（飛行機は実物の大きさ。docs/standards.md の 4 章）。
 長さ・翼の幅・高さは draw_aircraft.py の MD90 の値（長さは length_units(46.5) × 1.65 = 46.2m、翼の幅 32.87m、高さ 9.33m）。
-形: 丸い機首の細長い円筒の胴、浅い後退翼の低翼、胴の後ろの左右に短い横の柱で付く 2 発の太いナセル、T 字の尾翼、前輪式（主脚は 2 輪）、
+形: 丸い機首の細長い円筒の胴、浅い後退翼の低翼、胴の後ろの左右に短い横の柱で付く 2 発の太いナセル、T 字の尾翼、前輪式（脚は格納式なので描かない。#805）、
 客室の窓の列と帯。位置と大きさは前の仮の絵の値（下の値の注）。尾翼 (184, 56, 120) と帯 (150, 40, 100) の色は前の仮の絵と同じ。
 地肌と細部はプロペラの 4 機（#766）と同じ: 胴の上が白の塗装、下と翼は銀（FINISH "C"）、細部あり（DETAIL）。docs/art-style.md の 7 章。
 モデルの座標（親のローカル。m）: x = 前（機首が +L/2、尾が −L/2）、y = 右、z = 上。値の多くは機首から後ろへの距離 a で書き、X(a) で x にする。
@@ -48,8 +48,6 @@ TIP_ROUND = HALF - 0.6
 # 胴の後ろの横の 2 発（前の仮の絵: 半径 0.95、a = 0.74L〜0.9L、軸は zc + 0.4、横は r + 半径 + 0.15）
 SIDE_R, SIDE_A0, SIDE_A1, SIDE_Z = 0.95, 0.74 * L, 0.9 * L, ZC + 0.4
 SIDE_S = R + SIDE_R + 0.15
-# 脚（前の仮の絵: 主脚は s = 3.0・a = le0 + 4.4、前脚は a = 3.0k + 1.0）
-MAIN_S, MAIN_A, NOSE_A = 3.0, LE0 + 4.4, 3.0 * K + 1.0
 FIN_T, FIN_T_HEAD = 0.24, 0.45
 LINE_W, BOOT_W = 0.34, 0.8
 
@@ -184,8 +182,6 @@ def engines(P, m):
         A.jet_nacelle(f"e{sign}", X(SIDE_A0), y, SIDE_Z, SIDE_A1 - SIDE_A0, SIDE_R, m, P, back=0.76)
         # 胴とナセルをつなぐ横の短い柱（胴の中からナセルの軸まで）
         A.stub(f"st{sign}", X(SIDE_A0 + 1.3), 3.0, sign * 0.6, y, SIDE_Z, SIDE_Z, m["skin"], P)
-        A.twin_leg(f"mg{sign}", X(MAIN_A), sign * MAIN_S, 0.55, 0.3, wing_z(MAIN_S), m, P, twin=0.66)
-    A.twin_leg("ng", X(NOSE_A), 0.0, 0.48, 0.24, Z0 + 0.3, m, P, twin=0.5)
 
 
 def tail(P, m, head_on):

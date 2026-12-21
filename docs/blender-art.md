@@ -112,7 +112,7 @@ def build(variant): ...   # その変種の物を作る
 
 - 線路の車両と同じ 512 のセル・8 方向の RGBA。大型機（777-300ER 級・A350-900 級）は 1024 のセル（原点 (512, 576)・位置合わせ -384,-384）で、描くスクリプトが `render.vehicle` に `cell=1024`・`timeout=3600` を渡す。車両の拡大は掛けない（実物の大きさ）。胴の真ん中が基準点。影と会社の色の面は無い。
 - 表（`.yaml`）は `objects/vehicle/air/draw_aircraft.py` が書き、飛行機の絵は全部 Blender が描く（`draw_aircraft.py` は表だけを書く）。
-- ジェット機を描くときは、`parts_air.py` の地肌・窓・翼・車輪とエンジンの部品（`jet_nacelle`・`pylon`・`stub`・`bogie`・`bogie6`・`twin_leg`）を使う。選んだ案と値は [art-style.md](art-style.md) の 7 章。
+- ジェット機を描くときは、`parts_air.py` の地肌・窓・翼とエンジンの部品（`jet_nacelle`・`pylon`・`stub`）を使う。格納式の脚と車輪は描かない（固定脚の `wheel`・`gear_leg` は Ju 52 級・DC-3 級だけが使う。#805）。選んだ案と値は [art-style.md](art-style.md) の 7 章。
 
 ## 路面電車とモノレール
 
