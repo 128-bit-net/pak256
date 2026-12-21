@@ -2104,5 +2104,15 @@ class BridgeFrontTest(unittest.TestCase):
             ami_way_hooks.bridge_front("frontimage[ns][0]=a.0.9,-128,-64")
 
 
+class WithThreadsTest(unittest.TestCase):
+    """Blender の直後に --threads を足す（#798）。引数の残りは順番もそのまま。"""
+
+    def test_threads_follow_the_executable(self):
+        cmd = ["blender", "-b", "--factory-startup", "--python", "x.py", "--", "name"]
+        self.assertEqual(ami_way.with_threads(cmd, 1), ["blender", "--threads", "1", *cmd[1:]])
+        self.assertEqual(ami_way.with_threads(cmd, 4)[1:3], ["--threads", "6"])
+        self.assertEqual(cmd[0], "blender")  # 渡した物は変えない
+
+
 if __name__ == "__main__":
     unittest.main()

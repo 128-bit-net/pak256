@@ -97,6 +97,7 @@ class AmiWayRunTest(unittest.TestCase):
                 mock.patch.dict(os.environ, {"SHEET_PRIORITY": "below_normal"}), \
                 mock.patch.object(ami_way.subprocess, "run", return_value=done) as run:
             ami_way.run_blender(["blender"], tmp, {}, os.path.join(tmp, "a.log"))
+        self.assertEqual(run.call_args.args[0], ["blender", "--threads", "1"])  # 枠 1 つ分のスレッド（#798）
         expected = 0x4000 if os.name == "nt" else None
         self.assertEqual(run.call_args.kwargs.get("creationflags"), expected)
 

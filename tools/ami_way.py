@@ -39,6 +39,7 @@ import ami_way_trim  # noqa: E402
 import way_icons  # noqa: E402
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))  # 後ろに足す（AMI の同名の物を隠さない）
 import priority  # noqa: E402
+import slots  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INFRA = os.path.join(ROOT, "infra")
@@ -307,12 +308,19 @@ def check_icons_log(text, name, log):
         die(f"{name} のアイコンを書けない（ログ {log}）")
 
 
+def with_threads(cmd, held):
+    """Blender（cmd[0]）の直後に、取った枠の数に合わせた --threads を足す（#798）。AMI の描き（Eevee）は指定が無いと 1 本で 1.4 コアほど使う。
+    測り（4 個を並べた描き）: CPU の時間が約 15% 減り、全体の時間は変わらず、描いた絵は画素まで同じ。"""
+    return [cmd[0], "--threads", str(slots.threads(held)), *cmd[1:]]
+
+
 def run_blender(cmd, cwd, env, log):
     """描画の枠を 1 つ取って Blender を動かし、ログの中身を返す。枠は AMI の作業者と分け合う。"""
     import render_slots
     import sheet_settings
 
     opts = priority.popen_opts()  # 知らない SHEET_PRIORITY は、枠を取って描く前に止める
+    cmd = with_threads(cmd, 1)
     pool = render_slots.SlotPool(sheet_settings.SLOT_DIR, sheet_settings.SLOTS)
     while (slot := pool.try_acquire()) is None:
         time.sleep(5)
