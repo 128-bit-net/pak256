@@ -467,8 +467,8 @@ class VehicleDrawTest(unittest.TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmp:
-            calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")], cell=1024, timeout=2400)
-            self.assertEqual([(c[3], c[5]) for c in calls], [(1024, 2400)])
+            calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")], cell=1024, timeout=3600)
+            self.assertEqual([(c[3], c[5]) for c in calls], [(1024, 3600)])
             # timeout を省くと、描く画素の数で伸びる（大型船の 768 のセル。#765）
             calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")], cell=768)
             self.assertEqual([c[5] for c in calls], [int(render.VEHICLE_TIMEOUT * (768 / 512) ** 2)])
@@ -597,7 +597,7 @@ class VehicleDrawTest(unittest.TestCase):
                 self.assertEqual(rows, assigned(read_tree(f"{stem}.py", os.path.dirname(path)), "ROWS"), path)
             want = {"argv": [], **({"cell": 256} if small else {})}
             if stem in AIR_LARGE:
-                want.update(cell=1024, timeout=2400)
+                want.update(cell=1024, timeout=3600)
             if gauge == "water":   # 大きいセルと積んだ絵の行は、表（draw_ships.py）と同じ値を渡す
                 kwargs.setdefault("cell", 512)
                 kwargs.setdefault("rows", None)

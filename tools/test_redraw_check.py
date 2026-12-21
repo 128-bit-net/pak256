@@ -559,6 +559,116 @@ class BlenderTest(TempRepo):
             self.assertEqual(R.main(["--blender", "--jobs", "2"]), 2)
         blender.assert_not_called()
 
+    def test_main_passes_small_diff_only_with_blender(self):
+        with mock.patch.object(R, "check_blender", return_value=0) as blender:
+            R.main(["--blender", "--small-diff"])
+            self.assertTrue(blender.call_args.kwargs["small"])
+            R.main(["--blender"])
+            self.assertFalse(blender.call_args.kwargs["small"])
+        with mock.patch.object(R, "check") as check, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.main(["--small-diff"]), 2)
+        check.assert_not_called()
+
+
+def rgba_png(path, pixels, size=(4, 4), mode="RGBA", level=9):
+    """size の絵を、全画素 base にして、pixels（{(x, y): 色}）だけ変えて書く。base は pixels の "base"。"""
+    from PIL import Image
+    im = Image.new(mode, size, pixels["base"])
+    for xy, color in pixels.items():
+        if xy != "base":
+            im.putpixel(xy, color)
+    im.save(path, compress_level=level)
+
+
+class SmallDiffTest(TempRepo):
+    """--blender --small-diff: 1〜2 段の色の揺れだけを通す（#781）。差 2 は通り、差 3・透明の入れ替わり・形の違いは通らない。"""
+
+    BASE = (100, 120, 140, 255)
+
+    def setUp(self):
+        super().setUp()
+        self.png_path = os.path.join(self.root, "objects/a/a.png")
+        rgba_png(self.png_path, {"base": self.BASE, (0, 0): (0, 0, 0, 0)})
+        self.commit()
+
+    def run_small(self, pixels, small=True, content_only=False, **kw):
+        def render(root, script):
+            rgba_png(self.png_path, pixels, **kw)
+            return 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check_blender(self.root, (SCRIPT,), render=render, content_only=content_only, small=small)
+        return code, out.getvalue()
+
+    def test_without_the_option_one_step_is_a_difference(self):
+        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (101, 120, 140, 255)}, small=False)
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/a/a.png", out)
+
+    def test_difference_of_two_passes_and_reports_the_count_and_the_maximum(self):
+        pixels = {"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (102, 120, 140, 255), (2, 2): (100, 119, 140, 255)}
+        code, out = self.run_small(pixels)
+        self.assertEqual(code, 0, out)
+        self.assertIn("違う画素 2 個・最大の差 2", out)
+        self.assertIn("差は無い", out)
+
+    def test_difference_of_three_in_any_channel_fails(self):
+        for color in ((100, 123, 140, 255), (100, 120, 143, 255)):
+            with self.subTest(color):
+                code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): color})
+                self.assertEqual(code, 1, out)
+                self.git("checkout", "--", "objects")
+
+    def test_difference_of_three_fails(self):
+        pixels = {"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (103, 120, 140, 255)}
+        code, out = self.run_small(pixels)
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/a/a.png", out)
+
+    def test_one_pixel_changing_between_transparent_and_opaque_fails(self):
+        # 透明だった画素が不透明になる（RGB の差は 0 でも通さない）
+        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 255)})
+        self.assertEqual(code, 1, out)
+        self.git("checkout", "--", "objects")
+        # 不透明だった画素が透明になる
+        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (3, 3): (100, 120, 140, 0)})
+        self.assertEqual(code, 1, out)
+
+    def test_alpha_step_beyond_the_limit_fails(self):
+        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (100, 120, 140, 250)})
+        self.assertEqual(code, 1, out)
+
+    def test_rgb_of_invisible_pixels_is_not_compared(self):
+        # 両方 α=0 の画素の RGB は見えないので、違っても通す
+        code, out = self.run_small({"base": self.BASE, (0, 0): (90, 90, 90, 0)})
+        self.assertEqual(code, 0, out)
+
+    def test_size_and_mode_differences_fail(self):
+        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0)}, size=(5, 4))
+        self.assertEqual(code, 1, out)
+        self.git("checkout", "--", "objects")
+        code, out = self.run_small({"base": (100, 120, 140), (0, 0): (0, 0, 0)}, mode="RGB")
+        self.assertEqual(code, 1, out)
+
+    def test_other_files_still_fail(self):
+        def render(root, script):
+            self.put("objects/a/a.yaml", "new\n")
+            rgba_png(self.png_path, {"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (101, 120, 140, 255)})
+            return 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check_blender(self.root, (SCRIPT,), render=render, small=True)
+        self.assertEqual(code, 1)
+        self.assertIn("変わった: objects/a/a.yaml", out.getvalue())
+        self.assertNotIn("変わった: objects/a/a.png", out.getvalue())
+
+    def test_same_pixels_with_different_bytes_pass(self):
+        # 画素が同じでバイトだけが違う PNG は、違う画素 0 個として通る（--content と同じ扱い）
+        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0)}, level=0)
+        self.assertEqual(code, 0, out)
+
 
 if __name__ == "__main__":
     unittest.main()

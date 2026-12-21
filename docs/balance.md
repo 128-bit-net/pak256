@@ -17,7 +17,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 - 候補が複数あれば、定員（定員の無い機関車は速さ）が pak256 の車両の大きさ（[サイトの車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)）に近い物を選ぶ。近さが同じくらいなら、登場年が pak256 の登場年に近い物を選ぶ。どれを選んだかと、ほかの候補の名前を表に書く。
   - 「大きさに近い」は、v0.7.0 の定員（今の大きさを決めたときの値）に定員がいちばん近い物とし、同じなら登場年が pak256 の登場年に近い物とする（2026-12-03、#347 の進捗管理の判断）。定員の無い機関車は（#347 のレビューで足した決まり）、定員の代わりに v0.7.0 の速さにいちばん近い物とする（定員がどれも 0 で比べられないため）。先頭になれない車両（連結の指定で前に車両が要る物）は候補にしない。dat に `engine_type` が無い車両は、makeobj の既定の diesel と数える。
   - 2026-12-03 に見た例（決まりではない）: モノレールは `yoshi_wup1900`（1901〜1950 年）が 1 に当たる。ディーゼル機関車（1930 年）は、1930 年に走っているディーゼルが pak128 に無いので、2 のディーゼルの `EMD-FT_(A)`（1939 年・90km/h）と `Renfe_Series_10200_(Player_Colors)`（1935 年・30km/h）が候補になり、速さが近い前者を選ぶ。
-- 写す値: `payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`（と、手本にあれば `fixed_cost`）。dat の文・絵・作者名は写さない（今までと同じ扱い。[vehicles.md](vehicles.md) の「値の目安」）。
+- 写す値: `payload`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost`（と、手本にあれば `fixed_cost`）。dat の文・絵・作者名は写さない（今までと同じ扱い。[vehicles.md](vehicles.md) の「値の手本」）。
 - 写さない値: `length`（縮尺で決める。[standards.md](standards.md) の 4 章）、登場年・引退年（別の段で決める）、連結の指定・音・煙。
 - 写した値を変えてよいのは、道の制限に合わせて速さを下げるときと、手本の重さが pak256 の車両の大きさから見て明らかに合わないときだけ。変えたら表に理由を書く。#347 で手本を選び直した後に変えた値は、issue で指定した中型ジェット旅客機の速さ（972 → 880km/h。今の大型旅客機 905km/h より遅くする。#678、判断 516。[vehicles.md](vehicles.md) の表）だけ。その後、5 章のレンジに入れるために `runningcost` を下げた物は、旅客船・気動車（気動車 2 形を含む。#751）・市バス・飛行機（一覧は [vehicles.md](vehicles.md) の「値の手本」）。
 - 各車両の表（[vehicles.md](vehicles.md) など）に、手本の名前と登場年を書く。
@@ -105,6 +105,9 @@ OTRP の fork（`128na/simutrans` の `OTRP-KUTAv6`、手元の本体のチェ�
 | 木材の道路 | `wood_run.py` | 植林地 → 製材所 → 家具工場 → 家具店をトラック |
 | 路面電車 | `tram_run.py` | 道路の上と専用の軌道 |
 | モノレール | `monorail_run.py` | 地上・高架・トンネル・曲がりの 4 本 |
+| 気動車 1 両 | `balance_run.py --scene rail1 [--head <車両>]` | 旅客の線路と同じ場面を、付随車を付けない 1 両で |
+| 船 | `balance_run.py --scene ship [--ship <旅客船>]`（`ship.nut`） | 旅客船（海と運河）と貨物船 |
+| 道路の旅客 | `balance_run.py --scene bus [--head <車両>]`（#721） | 街 2 つ（東西 40 升）の間をバス 1 台 |
 | 機関車 + 客車の旅客の編成 | `balance_run.py --scene coach --consist "<機関車>,<客車>,…" [--catenary 1] [--wide 1] --year <年>`（電車・電気機関車は `--catenary 1` で架線を張る。#714。広軌の機関車 + 客車は `--wide 1` で広軌の線路・駅・車庫を組む。#733、[記録](records/2026-12-19_wide-coach.md)）（[#699](https://github.com/128-bit-net/pak256/issues/699)、[記録](records/2026-12-19_passenger-coach-gen2.md)） | 街 2 つの間（約 46 升）を機関車 + 客車 3 両が往復 |
 | 広軌の旅客車の単車 | `balance_run.py --scene wide --head <広軌の車両> --year <年>`（[#726](https://github.com/128-bit-net/pak256/issues/726)、[記録](records/2026-12-19_wide-gen2.md)） | 街 2 つの間（約 46 升）を広軌の単車が往復（広軌の線路・駅・車庫） |
 | 飛行機 | `air_run.py`（`balance_run.py --scene air --plane <名前> --year <登場年>`。[#704](https://github.com/128-bit-net/pak256/issues/704)、[記録](records/2026-12-19_air-balance.md)） | 空港 2 つ（90 升）の間を 1 機が往復 |
