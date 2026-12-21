@@ -175,9 +175,10 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `convoy_stats.py`・`test_convoy_stats.py` | 編成の位置・積載率と、運んだ数・収入・費用・利益（今月と先月の両方）を読む道具。`vehicle_check/freight_run.py`・`wood_run.py` が使う。検査はゲームを起動しない（Pillow が要る） |
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
-| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」。`--small-diff` で CPU の違いの小さな色の揺れを通す） |
+| `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」。既定は GPU と CPU の描き方の差を許し、`--exact` は CPU に固定して完全一致を求める） |
 | `test_priority.py` | `tools/blender/priority.py`（Blender の描画の優先度。#783）の検査（Blender は使わない） |
-| `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783）の検査（Blender も AMI の道具も使わない） |
+| `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783。GPU で描く 1 本は枠 2 個と GPU の鍵。#794）と、`render.py` の `run_blender`（装置の選び方の受け渡し・GPU の失敗で止まること・GPU の描きが同時に 2 本走らないこと）の検査（Blender も AMI の道具も使わない） |
+| `blender/device.py`・`test_device.py` | Blender を GPU（OptiX・ノイズ除去も GPU）か CPU で描くかを決める部品（環境変数 `PAK256_BLENDER_DEVICE`。#794。[blender-art.md](blender-art.md)）と、その検査（GPU は偽物で確かめる） |
 | `test_blender_art.py` | `tools/blender/` の検査（縮め方・特別な色・会社の色のマスク・Blender を起動するコマンド・モデルの決まり）と、Blender で描く街の建物とコミットした絵の形（[blender-art.md](blender-art.md)。Blender は使わない。Pillow だけで動く） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていること（blender/ の下は置き場から出す）と、`--infra` の行の順で読まれる物が先に描かれることも、`--blender` が 1 本ずつ流して差を挙げることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
@@ -222,10 +223,10 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 
 `python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py` と車両の `blender/render_*.py`）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
 
-- **CI では流さない。** CI は Blender を持たず（Pillow と makeobj だけ）、Blender の絵は CI で再現できない（Cycles の画素は Blender の版・CPU で変わりうる）。絵は PNG と dat を git に入れ、描き直しの確かめは手元でする。引数なしの `redraw_check.py`（CI の `redraw` ジョブ）は、Blender で描く物を流さず、Blender の外の描き方の `.py` が一覧に載っていることだけを見る。
+- **CI では流さない。** CI は Blender を持たず（Pillow と makeobj だけ）、Blender の絵は CI で再現できない（Cycles の画素は Blender の版・装置で変わりうる）。絵は PNG と dat を git に入れ、描き直しの確かめは手元でする。引数なしの `redraw_check.py`（CI の `redraw` ジョブ）は、Blender で描く物を流さず、Blender の外の描き方の `.py` が一覧に載っていることだけを見る。
 - Blender は環境変数 `SHEET_BLENDER`（AMI の道具と同じ）か PATH の `blender`。隣の `simutrans-addon-dev` があれば、マシン全体の Blender の枠（16）を 4〜8 個取り、数に合わせて `--threads` を渡して流す（[blender-art.md](blender-art.md)）。
 - 描き方（モデル・`tools/blender/`）を直したら、描き直して PNG をコミットし、`--blender` で差が無いことを確かめる。
-- **`--small-diff`**（`--content` と併せてよい。[#781](https://github.com/128-bit-net/pak256/issues/781)）: クラウドの Blender（bpy）の絵は、CPU の違いで、コミット済みの絵と 1〜2 段だけ色が違う（違う画素は 0.07% 以下。#786）。付けたときだけ、PNG の大きさ・モードが同じで、各画素の RGBA の差が 2 以下で、透明（α=0）と不透明の入れ替わりが 0 のものを「差なし」とし、違う画素の数と最大の差を出す。超えたら今までどおり差にする（差 3、透明の入れ替わり 1 画素でも差）。付けなければ完全一致（差 1 でも差）。見えない画素（両方 α=0）の RGB は見ない。PNG 以外（dat・表）の違いは通さない。
+- **許す幅と `--exact`**（[#794](https://github.com/128-bit-net/pak256/issues/794)。`--content` と併せてよい）: Blender の絵は、GPU（既定）や bpy の CPU で、コミット済みの絵と少し違う画素ができる。`--blender` の既定は、PNG 1 枚ごとに、見える画素の差の最大・8 超の割合・平均・透明と不透明の入れ替わり・16 四方の区画の中の大きな差が上限の内なら「差なし」とし、違う画素の数と最大の差などを出す（上限と決め方は [blender-art.md](blender-art.md) の「検査の許す幅」）。`--exact` は `PAK256_BLENDER_DEVICE=cpu` で描き、画素の完全一致を求める（差 1 でも差）。大きさ・モードの違い、PNG 以外（dat・表）の違いは幅に関係なく差。以前の `--small-diff`（#781）は、この既定の幅に統合した。
 
 ## 自前のインフラを描き直して差を確かめる
 
@@ -414,7 +415,7 @@ fi
 
 - `tools/requirements.txt` の部品、makeobj（`ci.env` の `MAKEOBJ_TAG`。`/usr/local/bin/makeobj` にもリンクする）、bpy（`ci.env` の `BPY_VERSION`。PyPI。uv で作った Python 3.11 の venv に入れる）と、`blender` のふりをする `tools/ci/bpy_blender.py` を呼ぶ `/usr/local/bin/blender` を置く。`tools/blender/render.py` は PATH の `blender` を探すので、環境変数 `SHEET_BLENDER` は要らない。
 - クラウドでは `gh release download` が GraphQL の 403 で通らない（AMI の PR 1022 のクラウドの実行で確かめた）ので、`setup_makeobj.sh` は gh で取れないとき `MAKEOBJ_FALLBACK_URL`（本家 125.0 と同じ 60.12 の Linux 版。SourceForge）から curl で取る。CI（gh が使える）は今までどおり gh で取る。`MAKEOBJ_TAG` を変えたら `MAKEOBJ_FALLBACK_URL` も合わせる。
-- Blender の公式の配布元（`download.blender.org`）はクラウドから通信が拒まれる。PyPI の bpy 4.5.16 は、Cycles（CPU）で pak256 の建物・道路の車両・線路の車両が描けた（#786。4 コアで 道路の車両 1 両 約 40 秒・線路の車両 1 両 約 2 分・建物 約 16 秒）。クラウドの絵は、CPU の違いでコミット済みの絵と 1〜2 段だけ色が違う（違う画素は 0.07% 以下）。差を確かめるときは `redraw_check.py --blender --small-diff`（上の「Blender で描く物を描き直して差を確かめる」）。
+- Blender の公式の配布元（`download.blender.org`）はクラウドから通信が拒まれる。PyPI の bpy 4.5.16 は、Cycles（CPU）で pak256 の建物・道路の車両・線路の車両が描けた（#786。4 コアで 道路の車両 1 両 約 40 秒・線路の車両 1 両 約 2 分・建物 約 16 秒）。クラウドの絵は、CPU の違いでコミット済みの絵と 1〜2 段だけ色が違う（違う画素は 0.07% 以下）。クラウドは GPU が無いので auto で CPU になる。差を確かめるときは `redraw_check.py --blender`（既定の幅に収まる。上の「Blender で描く物を描き直して差を確かめる」）。
 - 4 コアでは、Blender を 2 本並べても全部の時間は変わらず、メモリは倍近くになる（#786）。1 本ずつ流す。
 - クラウドで描くのは、issue に描画をすると書いてあるときだけ（[../AGENTS.md](../AGENTS.md)）。ゲームの起動はしない。
 

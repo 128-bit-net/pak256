@@ -501,9 +501,11 @@ class BlenderTest(TempRepo):
 
     def run_blender(self, write=None, code=0, scripts=(SCRIPT,), **kw):
         self.drawn = []
+        self.devices = []
 
-        def render(root, script):
+        def render(root, script, device=None):
             self.drawn.append(script)
+            self.devices.append(device)
             for rel, text in (write or {}).items():
                 self.put(rel, text)
             return code
@@ -559,15 +561,31 @@ class BlenderTest(TempRepo):
             self.assertEqual(R.main(["--blender", "--jobs", "2"]), 2)
         blender.assert_not_called()
 
-    def test_main_passes_small_diff_only_with_blender(self):
+    def test_main_passes_exact_only_with_blender(self):
         with mock.patch.object(R, "check_blender", return_value=0) as blender:
-            R.main(["--blender", "--small-diff"])
-            self.assertTrue(blender.call_args.kwargs["small"])
+            R.main(["--blender", "--exact"])
+            self.assertTrue(blender.call_args.kwargs["exact"])
             R.main(["--blender"])
-            self.assertFalse(blender.call_args.kwargs["small"])
+            self.assertFalse(blender.call_args.kwargs["exact"])
         with mock.patch.object(R, "check") as check, contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(R.main(["--small-diff"]), 2)
+            self.assertEqual(R.main(["--exact"]), 2)
+            self.assertEqual(R.main(["--blender", "--small-diff"]), 2)  # --small-diff は既定の幅に統合した（#794）
         check.assert_not_called()
+
+    def test_default_uses_the_default_device_and_exact_pins_the_cpu(self):
+        self.run_blender()
+        self.assertEqual(self.devices, [None])
+        self.run_blender(exact=True)
+        self.assertEqual(self.devices, ["cpu"])
+
+    def test_render_blender_pins_the_cpu_through_the_environment(self):
+        for device, expected in ((None, None), ("cpu", "cpu")):
+            with mock.patch.object(R.subprocess, "run", return_value=mock.Mock(returncode=0)) as run, \
+                    mock.patch.dict(os.environ, {"PAK256_BLENDER_DEVICE": "gpu"}):
+                if device is None:
+                    os.environ.pop("PAK256_BLENDER_DEVICE")
+                R.render_blender(self.root, SCRIPT, device)
+                self.assertEqual(run.call_args.kwargs["env"].get("PAK256_BLENDER_DEVICE"), expected)
 
 
 def rgba_png(path, pixels, size=(4, 4), mode="RGBA", level=9):
@@ -580,93 +598,158 @@ def rgba_png(path, pixels, size=(4, 4), mode="RGBA", level=9):
     im.save(path, compress_level=level)
 
 
-class SmallDiffTest(TempRepo):
-    """--blender --small-diff: 1〜2 段の色の揺れだけを通す（#781）。差 2 は通り、差 3・透明の入れ替わり・形の違いは通らない。"""
+NEAR_BLOCK_LINE = 12   # 1 区画（16 画素幅）に収まる長さの線（GPU の差は最大 28 画素だった）
 
-    BASE = (100, 120, 140, 255)
+
+class NearDiffTest(TempRepo):
+    """--blender（既定）: GPU と CPU の描き方の差を許す（#794）。幅（NEAR_MAX・NEAR_GT8・NEAR_MEAN）の内は通り、
+    透明の入れ替わり・大きな差・広く色が変わるもの・形の違いは通らない。--exact は 1 段の差でも差。"""
+
+    BASE = (30, 40, 50, 255)   # どのチャンネルも、NEAR_MAX を超える差を足せる暗さ
+    SIZE = (100, 100)   # 見える画素 9999（割合の検査に十分な数）
 
     def setUp(self):
         super().setUp()
         self.png_path = os.path.join(self.root, "objects/a/a.png")
-        rgba_png(self.png_path, {"base": self.BASE, (0, 0): (0, 0, 0, 0)})
+        rgba_png(self.png_path, {"base": self.BASE, (0, 0): (0, 0, 0, 0)}, size=self.SIZE)
         self.commit()
 
-    def run_small(self, pixels, small=True, content_only=False, **kw):
-        def render(root, script):
+    def run_near(self, pixels, exact=False, content_only=False, **kw):
+        kw.setdefault("size", self.SIZE)
+
+        def render(root, script, device=None):
             rgba_png(self.png_path, pixels, **kw)
             return 0
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = R.check_blender(self.root, (SCRIPT,), render=render, content_only=content_only, small=small)
+            code = R.check_blender(self.root, (SCRIPT,), render=render, content_only=content_only, exact=exact)
         return code, out.getvalue()
 
-    def test_without_the_option_one_step_is_a_difference(self):
-        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (101, 120, 140, 255)}, small=False)
+    def pixels(self, changes, base=None):
+        return {"base": base or self.BASE, (0, 0): (0, 0, 0, 0), **changes}
+
+    def spots(self, n, color, start=1):
+        """n 個の画素を color にする（(0, 0) は透明のまま）。"""
+        w = self.SIZE[0]
+        return {((start + i) % w, (start + i) // w): color for i in range(n)}
+
+    def test_one_part_changing_colour_fails_even_when_the_whole_picture_barely_changes(self):
+        # 大きな絵の中の 16x16 の部品 1 つの色が変わる。全体の統計（8 超 2.6%・平均 2.6）は幅の内でも、区画の中では 256 画素が大きく違う
+        size = (300, 300)
+        base = {"base": self.BASE, (0, 0): (0, 0, 0, 0)}
+        rgba_png(self.png_path, base, size=size)
+        self.commit()
+        part = {(x, y): (200, 200, 60, 255) for x in range(40, 56) for y in range(40, 56)}
+        code, out = self.run_near({**base, **part}, size=size)
+        self.assertEqual(code, 1, out)
+
+    def test_seam_lines_of_the_gpu_pass_the_block_check(self):
+        # 1 画素幅の線に沿った大きな差（GPU の継ぎ目の差）は、区画の中の数が上限（NEAR_BLOCK_MAX）の内に収まる
+        line = {(x, 50): (130, 140, 150, 255) for x in range(40, 40 + NEAR_BLOCK_LINE)}
+        code, out = self.run_near(self.pixels(line))
+        self.assertEqual(code, 0, out)
+
+    def test_exact_one_step_is_a_difference(self):
+        code, out = self.run_near(self.pixels({(1, 1): (31, 40, 50, 255)}), exact=True)
         self.assertEqual(code, 1, out)
         self.assertIn("変わった: objects/a/a.png", out)
 
-    def test_difference_of_two_passes_and_reports_the_count_and_the_maximum(self):
-        pixels = {"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (102, 120, 140, 255), (2, 2): (100, 119, 140, 255)}
-        code, out = self.run_small(pixels)
+    def test_small_scattered_differences_pass_and_report(self):
+        changes = self.spots(1500, (33, 41, 51, 255))   # 差 3 が散らばる。8 を超える画素は 0
+        code, out = self.run_near(self.pixels(changes))
         self.assertEqual(code, 0, out)
-        self.assertIn("違う画素 2 個・最大の差 2", out)
+        self.assertIn("幅の内", out)
+        self.assertIn("違う画素 1500 個", out)
+        self.assertIn("最大の差 3", out)
         self.assertIn("差は無い", out)
 
-    def test_difference_of_three_in_any_channel_fails(self):
-        for color in ((100, 123, 140, 255), (100, 120, 143, 255)):
+    def test_a_few_big_points_within_the_limit_pass(self):
+        n = int(NearDiffTest.SIZE[0] * NearDiffTest.SIZE[1] * R.NEAR_MEAN / R.NEAR_MAX * 0.5)   # 平均の差が幅の半分に収まる数
+        code, out = self.run_near(self.pixels(self.spots(n, (30 + R.NEAR_MAX, 40, 50, 255))))
+        self.assertEqual(code, 0, out)
+
+    def test_one_channel_beyond_the_maximum_fails(self):
+        for color in ((30 + R.NEAR_MAX + 1, 40, 50, 255), (30, 40, 50 + R.NEAR_MAX + 1, 255)):
             with self.subTest(color):
-                code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): color})
+                code, out = self.run_near(self.pixels({(1, 1): color}))
                 self.assertEqual(code, 1, out)
+                self.assertIn("変わった: objects/a/a.png", out)
                 self.git("checkout", "--", "objects")
 
-    def test_difference_of_three_fails(self):
-        pixels = {"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (103, 120, 140, 255)}
-        code, out = self.run_small(pixels)
+    def test_too_many_pixels_beyond_eight_fail(self):
+        n = int(self.SIZE[0] * self.SIZE[1] * R.NEAR_GT8 * 2) + 1
+        code, out = self.run_near(self.pixels(self.spots(n, (120, 120, 140, 255))))
         self.assertEqual(code, 1, out)
-        self.assertIn("変わった: objects/a/a.png", out)
 
-    def test_one_pixel_changing_between_transparent_and_opaque_fails(self):
-        # 透明だった画素が不透明になる（RGB の差は 0 でも通さない）
-        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 255)})
+    def test_the_whole_picture_a_little_lighter_fails(self):
+        # 色を少し変える（全部の画素を 3 段明るく）: 1 画素の差は小さいが、平均の差が幅を超える
+        shift = int(R.NEAR_MEAN) + 1
+        code, out = self.run_near(self.pixels({}, base=(30 + shift, 40 + shift, 50 + shift, 255)))
         self.assertEqual(code, 1, out)
+
+    def test_removing_a_part_fails(self):
+        # 部品を 1 つ外す: 画素の 1 割が背景の色（透明）になる
+        code, out = self.run_near(self.pixels(self.spots(1000, (0, 0, 0, 0))))
+        self.assertEqual(code, 1, out)
+
+    def test_a_few_outline_pixels_may_cross_the_transparent_edge_but_not_many(self):
+        # 輪郭の 1 画素が透明と不透明を入れ替わるのは通す（GPU と CPU で α の閾値をまたぐ。実測は 2 画素）。割合を超えたら通さない
+        code, out = self.run_near(self.pixels({(1, 1): (30, 40, 50, 0)}))
+        self.assertEqual(code, 0, out)
+        self.assertIn("透明の入れ替わり 1 画素", out)
         self.git("checkout", "--", "objects")
-        # 不透明だった画素が透明になる
-        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (3, 3): (100, 120, 140, 0)})
-        self.assertEqual(code, 1, out)
-
-    def test_alpha_step_beyond_the_limit_fails(self):
-        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (100, 120, 140, 250)})
+        many = int(self.SIZE[0] * self.SIZE[1] * R.NEAR_FLIP) + 3
+        code, out = self.run_near(self.pixels(self.spots(many, (30, 40, 50, 0))))
         self.assertEqual(code, 1, out)
 
     def test_rgb_of_invisible_pixels_is_not_compared(self):
-        # 両方 α=0 の画素の RGB は見えないので、違っても通す
-        code, out = self.run_small({"base": self.BASE, (0, 0): (90, 90, 90, 0)})
+        code, out = self.run_near(self.pixels({(0, 0): (90, 90, 90, 0)}))
         self.assertEqual(code, 0, out)
 
+    def test_rgb_picture_uses_the_clear_color_as_transparent(self):
+        clear = (0xE7, 0xFF, 0xFF)
+        rgba_png(self.png_path, {"base": (100, 120, 140), (0, 0): clear}, size=self.SIZE, mode="RGB")
+        self.commit()
+
+        def run(pixels):
+            def render(root, script, device=None):
+                rgba_png(self.png_path, pixels, size=self.SIZE, mode="RGB")
+                return 0
+
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                return R.check_blender(self.root, (SCRIPT,), render=render), out.getvalue()
+
+        code, out = run({"base": (100, 120, 140), (0, 0): clear, (1, 1): (103, 120, 140)})
+        self.assertEqual(code, 0, out)
+        self.git("checkout", "--", "objects")
+        many = int(self.SIZE[0] * self.SIZE[1] * R.NEAR_FLIP) + 3
+        code, out = run({"base": (100, 120, 140), (0, 0): clear, **{xy: clear for xy in self.spots(many, clear)}})   # 色のあった画素が透明色になる
+        self.assertEqual(code, 1, out)
+
     def test_size_and_mode_differences_fail(self):
-        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0)}, size=(5, 4))
+        code, out = self.run_near(self.pixels({}), size=(101, 100))
         self.assertEqual(code, 1, out)
         self.git("checkout", "--", "objects")
-        code, out = self.run_small({"base": (100, 120, 140), (0, 0): (0, 0, 0)}, mode="RGB")
+        code, out = self.run_near({"base": (100, 120, 140), (0, 0): (0, 0, 0)}, mode="RGB")
         self.assertEqual(code, 1, out)
 
     def test_other_files_still_fail(self):
-        def render(root, script):
+        def render(root, script, device=None):
             self.put("objects/a/a.yaml", "new\n")
-            rgba_png(self.png_path, {"base": self.BASE, (0, 0): (0, 0, 0, 0), (1, 1): (101, 120, 140, 255)})
+            rgba_png(self.png_path, self.pixels({(1, 1): (31, 40, 50, 255)}), size=self.SIZE)
             return 0
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = R.check_blender(self.root, (SCRIPT,), render=render, small=True)
+            code = R.check_blender(self.root, (SCRIPT,), render=render)
         self.assertEqual(code, 1)
         self.assertIn("変わった: objects/a/a.yaml", out.getvalue())
         self.assertNotIn("変わった: objects/a/a.png", out.getvalue())
 
     def test_same_pixels_with_different_bytes_pass(self):
-        # 画素が同じでバイトだけが違う PNG は、違う画素 0 個として通る（--content と同じ扱い）
-        code, out = self.run_small({"base": self.BASE, (0, 0): (0, 0, 0, 0)}, level=0)
+        code, out = self.run_near(self.pixels({}), level=0)
         self.assertEqual(code, 0, out)
 
 

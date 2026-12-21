@@ -6,11 +6,13 @@
     cells = render.cells(model_path, work_dir)   # {変種: セルの RGB の絵}
 
 - Blender は、引数 → 環境変数 SHEET_BLENDER → PATH の `blender` の順で探す（AMI の道具と同じ変数）。
-- 流す前に、マシン全体の Blender の枠（16。AMI の `render_slots.py`）を 4〜8 個取り、数に合わせて `--threads` を渡す（slots.py）。AMI の道具（隣の simutrans-addon-dev）が無ければ、枠は見ずに、スレッドも決めずに流す。
+- 装置は GPU（OptiX・ノイズ除去も GPU）が既定。使える GPU が無い所は知らせを出して CPU。環境変数 `PAK256_BLENDER_DEVICE=cpu` で CPU に固定（device.py）。
+- 流す前に、マシン全体の Blender の枠（16。AMI の `render_slots.py`）を取り、数に合わせて `--threads` を渡す（slots.py）。CPU は 4〜8 個、GPU は 2 個で、GPU の描画は鍵を取ってマシン全体で 1 本ずつ。AMI の道具（隣の simutrans-addon-dev）が無ければ、枠も鍵も見ずに、スレッドも決めずに流す。
 - 出力のフォルダは絶対パスにして渡す（run.py の決まり）。
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import device  # noqa: E402
 import post  # noqa: E402
 import priority  # noqa: E402
 import slots  # noqa: E402
@@ -64,25 +67,53 @@ def _slot_pool():
     return render_slots, render_slots.SlotPool(sheet_settings.SLOT_DIR, sheet_settings.SLOTS)
 
 
-def run_blender(cmd, log, timeout=None):
-    """枠をまとめて取って Blender を流す（slots.py）。失敗（終了コード・ログの Traceback）なら止まる。timeout は秒（省くと TIMEOUT）。"""
+GPU_ERRORS = re.compile(r"out of (device )?memory|CUDA error|OptiX error|OPTIX_ERROR|illegal memory access|device lost", re.I)
+
+
+def gpu_error_line(text):
+    """ログの中の GPU のエラーの行（無ければ None）。Blender は GPU のエラーでも終了コード 0 のことがあるので、ログも見る。"""
+    for line in text.splitlines():
+        if GPU_ERRORS.search(line):
+            return line.strip()
+    return None
+
+
+def exception_line(text):
+    """ログの最後の例外の行（`RuntimeError: …`）。無ければ None。"""
+    for line in reversed(text.splitlines()):
+        if re.match(r"[A-Za-z_.]*(Error|Exception): ", line) and not line.startswith("Error: script failed"):
+            return line.strip()
+    return None
+
+
+def run_blender(cmd, log, timeout=None, choice=None):
+    """装置（GPU か CPU）を決め、枠（GPU なら鍵も）をまとめて取って Blender を流す（device.py・slots.py）。
+    失敗（終了コード・ログの Traceback・GPU のエラー）なら、理由を出して止まる（GPU の失敗を黙って CPU に替えない）。
+    timeout は秒（省くと TIMEOUT）。choice は (装置, 理由)（省くと device.choose()。試験が差し替える）。"""
     timeout = timeout or TIMEOUT
     priority.level()  # 知らない SHEET_PRIORITY は、枠を取って描く前に止める
+    dev, why = choice or device.choose()
+    print(f"[blender] 装置: {dev.upper()}（{why}）", flush=True)
     pool = _slot_pool()
     held = []
-    if pool:
-        render_slots, slot_pool = pool
-        gate = render_slots.SlotPool(os.path.join(slot_pool.directory, "pak256-gather"), 1)
-        held = slots.acquire(slot_pool, gate, report=lambda line: print(line, flush=True))
-    else:
-        print("[blender] AMI の道具が無いので、Blender の枠は見ずに流す", flush=True)
+    key = None
     try:
+        if pool:
+            render_slots, slot_pool = pool
+            if dev == "gpu":  # GPU の描画はマシン全体で 1 本ずつ。鍵を先に取り、枠は 2 個
+                key = slots.acquire_gpu(render_slots.SlotPool(os.path.join(slot_pool.directory, "pak256-gpu"), 1),
+                                        report=lambda line: print(line, flush=True))
+            gate = render_slots.SlotPool(os.path.join(slot_pool.directory, "pak256-gather"), 1)
+            want = dict(low=slots.GPU_SLOTS, high=slots.GPU_SLOTS) if dev == "gpu" else {}
+            held = slots.acquire(slot_pool, gate, report=lambda line: print(line, flush=True), **want)
+        else:
+            print("[blender] AMI の道具が無いので、Blender の枠（GPU の鍵も）は見ずに流す", flush=True)
         if held:
             render_slots.kill_children_with_parent()
             threads = slots.threads(len(held))
             print(f"[blender] 枠 {len(held)} 個、--threads {threads}", flush=True)
             cmd = [cmd[0], "--threads", str(threads), *cmd[1:]]
-        env = dict(os.environ, PYTHONUTF8="1")
+        env = dict(os.environ, PYTHONUTF8="1", **{device.ENV: dev})  # 決めた装置を Blender の中の device.apply へ渡す
         with open(log, "wb") as f:
             try:
                 r = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, timeout=timeout)
@@ -90,10 +121,19 @@ def run_blender(cmd, log, timeout=None):
                 sys.exit(f"[blender] {timeout} 秒で描き終わらない（ログ {log}）")
     finally:
         slots.release(held)
-    text = open(log, encoding="utf-8", errors="replace").read()
+        if key:
+            key.release()
+    with open(log, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    hint = f"。CPU で描くなら環境変数 {device.ENV}=cpu" if dev == "gpu" else ""
+    err = gpu_error_line(text) if dev == "gpu" else None
     # Blender は例外でも終了コード 0 のことがあるので、終了コードとログの Traceback の両方で見る
-    if r.returncode != 0 or "Traceback" in text:
-        sys.exit(f"[blender] 失敗（終了コード {r.returncode}。ログ {log}）")
+    if r.returncode != 0 or "Traceback" in text or err:
+        reason = f"GPU のエラー「{err}」" if err else f"終了コード {r.returncode}"
+        last = exception_line(text)
+        if last and not err:
+            reason += f"、{last}"
+        sys.exit(f"[blender] 失敗（{reason}。ログ {log}）{hint}")
 
 
 def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, timeout=None):
