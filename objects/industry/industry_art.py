@@ -131,14 +131,17 @@ def table(o, script):
     seasons = o.get("seasons", 1)
     lines += [
         f"dims: {o['w']},{o['h']}",
-        f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節]' if seasons > 1 else ''}。絵は {script} が描く",
+        f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0〜3。0・1・3 = 夏、2 = 雪]' if seasons > 1 else ''}。絵は {script} が描く",
         "  0:",
     ]
     for y in range(o["h"]):
         cells = []
         for x in range(o["w"]):
             if seasons > 1:
-                leaf = "{" + ", ".join(f"{s}: {o['key']}.{s * o['h'] + y}.{x}" for s in range(seasons)) + "}"
+                # 本体は季節の絵が 4 枚のとき、冬（季節 2）に 2 番を出し、2 枚だと冬にも 0 番（夏）を出す
+                # （街の建物と同じ並び。docs/buildings.md の「季節の絵（冬）」）。0・1・3 = 夏、2 = 雪
+                refs = [f"{o['key']}.{(1 if s == 2 else 0) * o['h'] + y}.{x}" for s in range(4)]
+                leaf = "{" + ", ".join(f"{s}: {ref}" for s, ref in enumerate(refs)) + "}"
             else:
                 leaf = f"{o['key']}.{y}.{x}"
             cells.append(f"{x}: {{0: {{0: {leaf}}}}}")
