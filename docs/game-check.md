@@ -83,7 +83,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - **フォルダに `config/` があるとき**（配布の zip を展開した `pak256/`）は、`config/`・`text/`・`sound/`・`demo.sve` もそのフォルダの物を使う。リポジトリの物は混ぜない。
 - `config/` が無いとき（`build/pak/` の形）は、`config/`・`text/`・`sound/`・`demo/demo.sve` はリポジトリの物を使う。
 - フォルダが無い・直下に `*.pak` が無い・`config/` に `simuconf.tab` が無い・作業フォルダの中にある、のときは、作業フォルダを消す前に止まる。zip のファイルは渡せない（先に展開する）。
-- 受ける道具: `tools/game.py`（起動する呼び出し。`--send`・`--build` とは一緒に使えない）と、`tools/vehicle_check/` の `run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`、`tools/tree_check.py`（`--montage` とは一緒に使えない。#181）。`river_run.py` はゲームを起動しないので受けない（`game.py --interactive --pak <フォルダ>` で開いたゲームに流す）。
+- 受ける道具: `tools/game.py`（起動する呼び出し。`--send`・`--build` とは一緒に使えない）と、`tools/vehicle_check/` の `run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`・`slope_run.py`、`tools/tree_check.py`（`--montage` とは一緒に使えない。#181）。`river_run.py` はゲームを起動しないので受けない（`game.py --interactive --pak <フォルダ>` で開いたゲームに流す）。
 - 自分の道具からは `Game(…, pak_dir=<フォルダ>)`。
 
 ## 窓を出さない起動（#522）
@@ -203,6 +203,7 @@ AMI を同梱していた頃（#335 まで）の観察では、AMI の `ami_road
 ## スクリプトで物を置くときの癖
 
 - 検証の地図は x ≤ 507 が温帯（高さ 0）、x ≥ 512 が降雪の台地（高さ 8）。温帯の物は x ≤ 507 に置く（上の「検証の地図」）。
+- **地形を上げた直後に長い線路を敷かない**（#811）: `grid_raise` の直後に長い区間へ `build_way` すると、端の升だけ敷かれて途中が抜け、エラーも返らない。地形は別の呼び出しで上げ、線路は 10 升ずつ区切って、端の点の高さ z を地面の高さ（`square_x(x, y).get_ground_tile().z`）に合わせて敷く。高さが合わないと空文字のエラーになる。`tools/vehicle_check/slope.nut` がその組み方。
 - 雪の側は、温帯の並びを x+512 に置いて z=8 を渡す（x は 510 まで。地図の端の列は斜面）。
 - 検証の地図の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。
@@ -559,7 +560,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - 確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、窓のチェックを押したことしか確かめていない。
 - 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは `drive_left` だけなので、ほかの設定の誤変更は見ていない。
 - **`--drive` を使うと、起動の中で窓の撮影（`Game.capture`）と `gui.click` が入る。** 手前に出す起動（`--front`）では、クリックの後、マウスは窓のあった位置に残る（窓を閉じると、そこは地図の上）。最小化の起動では、切り替えの後に世界の外へ動かす（上の「窓を出さない起動」）。その後の `Game.capture` は、マウスの升の印を消して撮る（下の「マウスの升の印が写らないようにする」）。
-- `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`）も `--drive`・`--lang` を受ける（`narrow_run.py`・`wide_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
+- `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`・`slope_run.py`）も `--drive`・`--lang` を受ける（`narrow_run.py`・`wide_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
 - `--lang <コード>`・`Game(lang="en")`: 本体の `-lang`（2〜3 文字の英字）。省くと `ja`。`-lang` を付けないと起動の言語選びの画面で止まるので、必ず何かが付く。`en` で起動して、画面の下の状態の帯と窓が英語になることを確かめた。
 - 左側通行（`flat_512_left_v64` のまま）と右側通行（`--drive right`）の両方で、起動して `get_drive_on_left()` が `true`・`false` になること、右から左・左から右へ往復できることをゲームで確かめた（OTRP v64）。
 - `docs/records/` の古いスクリプトは窓の操作を自分で持っている。記録はそのままで、新しいスクリプトは `--drive`・`Game(drive=…)` を使う。

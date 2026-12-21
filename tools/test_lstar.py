@@ -15,13 +15,13 @@ AIR_LIMIT = 109
 # 最大がこの数と違ったら落ちる（悪くなっても、良くなっても書き直す）。上限に収まったら、この一覧から外さないと落ちる
 EXCEPTIONS = {
     "railcar": (147, "気動車の単車。1961 年に引退し、気動車 2 形が後継（#722）"),
-    "wide_railcar": (147, "広軌の気動車の単車。1961 年に引退し、広軌の気動車 2 形が後継（#722・#726）"),
+    "wide_railcar": (123, "広軌の気動車の単車（定員 1.2 倍。#811）。1961 年に引退し、広軌の気動車 2 形が後継（#722・#726）"),
     "electric_loco_2 + 客車×4": (124, "引退年が無く、世代 3 が無い（#734・#705）"),
     "electric_loco_2 + 郵便車×4": (120, "引退年が無く、世代 3 が無い（#734・#705）"),
     "emu_2 + emu_trailer_2": (106, "2040 年だけ超える。引退年が無く、世代 3 が無い（#735・#705）"),
     "diesel_loco_2 + 客車×4": (179, "出力と重さで 92km/h に下がり、2005 年から超える。引退年が無く、世代 3 が無い（#752・#705）"),
     "diesel_loco_2 + 郵便車×4": (111, "出力と重さで 106km/h に下がる。引退年が無く、世代 3 が無い（#752・#705）"),
-    "wide_diesel_loco_2 + 客車×4": (179, "広軌。出力と重さで 92km/h に下がり、2005 年から超える（#752・#705）"),
+    "wide_diesel_loco_2 + 客車×4": (149, "広軌。客車の定員を 1.2 倍にして重くなり、出力と重さで 90km/h に下がる。2006 年から超える（#811・#752・#705）"),
     "sample_bus": (270, "見本のバス。収支の対象外（ユーザー、2026-12-19: 不要になったら削除）"),
 }
 
@@ -161,8 +161,8 @@ class TestSpeed(unittest.TestCase):
     def test_matches_the_measured_speeds(self):
         self.assertEqual(self.speed("diesel_loco_2", "passenger_coach_2", 3), 103)  # 記録 2026-12-19_passenger-coach-gen2
         self.assertEqual(self.speed("diesel_loco_2", "passenger_coach", 3), 115)    # 同上（今の客車）
-        self.assertEqual(self.speed("wide_diesel_loco_2", "wide_passenger_coach", 4), 92)  # 記録 2026-12-19_wide-coach（逆算 91）
-        self.assertEqual(self.speed("wide_diesel_loco", "wide_passenger_coach", 4), 84)    # 同上（逆算 83）
+        self.assertEqual(self.speed("wide_diesel_loco_2", "wide_passenger_coach", 4), 90)  # 記録 2026-12-19_wide-coach は 92（逆算 91）。#811 で客車が重くなり 90
+        self.assertEqual(self.speed("wide_diesel_loco", "wide_passenger_coach", 4), 83)    # 同上（逆算 83。#811 で客車が重くなり 83）
 
 
 class TestLimit(unittest.TestCase):

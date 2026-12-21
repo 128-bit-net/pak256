@@ -32,7 +32,7 @@ VEHICLES = [
         "real_length_m": 15.0,
         "engine_type": "diesel", "sound": "pak256_monorail.wav",
         "payload": 65, "power": 60, "speed": 50, "gear": 150, "weight": 13,
-        "cost": 193000, "runningcost": 19, "intro_year": 1930,
+        "cost": 1300000, "runningcost": 19, "intro_year": 1930,
     },
 ]
 

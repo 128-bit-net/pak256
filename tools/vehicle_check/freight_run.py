@@ -413,10 +413,14 @@ def main(argv=None):
     ap.add_argument("--mail", choices=tuple(MAIL_CONSISTS), default="mixed",
                     help="mail の編成。mixed は機関車 + 郵便車 + 付随車（数は旅客と郵便の合計）、mail-only は機関車 + 郵便車だけ（郵便だけの数）")
     ap.add_argument("--gauge", choices=tuple(GAUGES), default="std", help="furniture の最後の線路（家具工場 → 家具店）の軌間")
+    ap.add_argument("--timeline", action="store_true", help="作業用の写しの年代設定を有効にする（収支・運賃は有効にして測る。docs/game-check.md。#811）")
     ap.set_defaults(drive="right")  # 記録（freight_shoot.py）と同じ。左のままにするなら --drive left
     args = ap.parse_args(argv)
     launch.require_env(args)
     args.minutes = resolve_minutes(args.scene, args.minutes)
+    if args.timeline:
+        import balance_run
+        balance_run.patch_prepare()
     os.makedirs(args.out, exist_ok=True)
     with launch.open_game(args, simuconf_extra=["show_names = 0"]) as g:
         code = {"side": side, "lines": lines, "mail": mail, "furniture": furniture}[args.scene](g, args.out, args)
