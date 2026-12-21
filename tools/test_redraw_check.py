@@ -635,7 +635,7 @@ class NearDiffTest(TempRepo):
         return {((start + i) % w, (start + i) // w): color for i in range(n)}
 
     def test_one_part_changing_colour_fails_even_when_the_whole_picture_barely_changes(self):
-        # 大きな絵の中の 16x16 の部品 1 つの色が変わる。全体の統計（8 超 2.6%・平均 2.6）は幅の内でも、区画の中では 256 画素が大きく違う
+        # 大きな絵の中の 16x16 の部品 1 つの色が変わる。全体の統計（8 超 0.3%・平均 0.5）は幅の内でも、区画の中では 256 画素が大きく違う
         size = (300, 300)
         base = {"base": self.BASE, (0, 0): (0, 0, 0, 0)}
         rgba_png(self.png_path, base, size=size)
@@ -697,7 +697,7 @@ class NearDiffTest(TempRepo):
                 self.git("checkout", "--", "objects")
 
     def test_too_many_pixels_beyond_eight_fail(self):
-        # 差 9 を、見える画素の 5% 超にまばらに散らす。平均（0.6）・区画（差 32 超が 0）には掛からず、8 超の割合だけが上限を超える
+        # 差 9 を、見える画素の 15% 超（18%）にまばらに散らす。平均（約 1.6）・区画（差 32 超が 0）には掛からず、8 超の割合だけが上限を超える
         n = int(self.SIZE[0] * self.SIZE[1] * R.NEAR_GT8 * 1.2) + 1
         code, out = self.run_near(self.pixels(self.spots(n, (39, 40, 50, 255))))
         self.assertEqual(code, 1, out)
