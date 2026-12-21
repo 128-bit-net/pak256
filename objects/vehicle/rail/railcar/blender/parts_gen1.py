@@ -2,10 +2,10 @@
 
 1930 年ごろの半鋼製の旅客車。今の Pillow の絵（draw_trains.py・draw_wide.py・draw_narrow.py の coach の描き方）の色の系統と大きさ・外接枠を保ち、
 世代 2（parts_dmu.py。朱と淡い灰・前面が平らな 2 枚窓・連続窓の帯）と 1 目で別に見える古い形にする:
-- 角ばった箱の車体（隅の丸めは小さい）。屋根は側面より少し外へ張り出した、丸みの強い（超楕円の指数 3）低い屋根で、灰。
+- 角ばった箱の車体（隅の丸めは小さい）。屋根は側面より少し外へ張り出した、丸みの強い（超楕円の指数 4）低い屋根で、灰。
   窓の上に車体の色の幕板（約 3px）を残し、窓は低い位置に、車体の色の太い柱（約 2〜3px）で分けた 1 枚ずつの窓を並べる。
 - 腰（車体の下端から窓の下 0.45m）は今の絵の帯の色（気動車はクリームに緑、客車は暗い緑に黄土）。
-- 気動車の前面は 3 枚窓で、前照灯は幕板の真ん中に 1 つ（世代 2 は 2 枚窓・腰に 2 灯）。付随車・客車の端は貫通戸だけ（幌は無い）。
+- 気動車の前面は 3 枚窓で、前照灯は屋根の前の端の上に 1 つ（世代 2 は 2 枚窓・腰に 2 灯）。付随車・客車の端は貫通戸だけ（幌は無い）。
 - 台車は黒い（世代 2 は灰）。狭軌の気動車は台車を持たない 2 軸。屋根の真ん中に小さな通風器の列。
 会社の色の面は無い（今の絵にも無い）。大きさは各モデルの定数（今の辞書の値）から作り、標準軌の 20m の車体の値（下の z の値）を、
 床より下は床の比、床より上は「床〜屋根」の比で拡げ縮める（広軌は 1.22 倍、狭軌は 0.67 倍・0.85 倍）。
@@ -30,7 +30,7 @@ XE = 0.06            # 車体の端の、車両の端から内側への距離
 class Car:
     """1 両の大きさと形の値。dims は各モデルの定数（実物の m）"""
 
-    def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False):
+    def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None):
         self.L = V.length_units(length_m) * V.M_PER_UNIT
         self.HW = width_m / 2
         hw = self.HW if max_half_m is None else min(self.HW, max_half_m)
@@ -41,6 +41,7 @@ class Car:
         self.kf = floor_m / STD_FLOOR                       # 床より下の比
         self.ka = (height_m - floor_m) / (STD_H - STD_FLOOR)  # 床〜屋根の比
         self.two_axle = two_axle
+        self.waist = waist_m if waist_m is not None else self.z(WAIST)   # 腰の帯の上端（今の絵の帯の太さに寄せる車両は値を渡す）
 
     def z(self, z):
         """標準軌の車体の高さ z を、この車両の高さに直す"""
@@ -48,7 +49,7 @@ class Car:
 
 
 def materials(colors):
-    """colors: body・waist・roof（sRGB の目安。材質の値は描いて測って合わせた値を各モデルが渡す）"""
+    """colors: body・waist・roof（線形の RGB。palette_gen1.py の値）"""
     m = {}
     m["body"] = mat("g1_body", colors["body"], rough=0.5, spec=0.45, noise=(2.5, 0.04))
     m["waist"] = mat("g1_waist", colors["waist"], rough=0.5, spec=0.45, noise=(2.5, 0.04))
@@ -59,6 +60,7 @@ def materials(colors):
     m["dark"] = mat("g1_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["beam"] = mat("g1_beam", (0.03, 0.03, 0.033), rough=0.6, noise=(4.0, 0.06))
     m["steel"] = mat("g1_steel", (0.40, 0.41, 0.43), rough=0.45, metal=0.9, bump=(80, 0.05))
+    m["lamph"] = mat("g1_lamph", (0.06, 0.06, 0.065), rough=0.5, metal=0.4)   # 前照灯の筒（真っ黒だと狭軌の小さな屋根で穴に見えた）
     m["lamp"] = mat("g1_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)
     m["frame"] = mat("g1_frame", (0.03, 0.03, 0.033), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("g1_bogie", (0.035, 0.035, 0.038), rough=0.6, noise=(5.0, 0.1))
@@ -124,12 +126,13 @@ def _end(c, P, m, sgn, cab):
             box(f"ws{tag}{i}", xa, xb, yc - hw, yc + hw, z(2.05), z(2.85), m["dark"], bevel=0.02, parent=P)
             xa, xb = xr(-0.01, 0.03)
             box(f"wsg{tag}{i}", xa, xb, yc - hw + 0.05, yc + hw - 0.05, z(2.1), z(2.8), m["glass"], parent=P)
-        # 前照灯 1 つ（幕板の真ん中。暗い囲い + 淡い面。発光なし）
-        hl = 0.22 * c.ka
-        xa, xb = xr(-0.02, 0.02)
-        box(f"hlh{tag}", xa, xb, -hl, hl, z(2.92), z(3.22), m["dark"], bevel=0.02, parent=P)
-        xa, xb = xr(0.0, 0.03)
-        box(f"hl{tag}", xa, xb, -hl + 0.07, hl - 0.07, z(2.97), z(3.17), m["lamp"], parent=P)
+        # 前照灯 1 つ。屋根の前の端の上に載せた筒（暗い）と、前を向く淡い面（発光なし）。1930 年ごろの屋根の上の前照灯で、
+        # 世代 2（腰に 2 灯）と前面で分かれる。幕板に貼った案は、3 倍でも灯りと読めなかった
+        r = 0.17 * min(1.0, c.ka)
+        xa, xb = xr(-0.45, -0.06)
+        cyl(f"hlh{tag}", (xa + xb) / 2, 0, c.H + 0.05, r, xb - xa, "x", m["lamph"], verts=16, parent=P)
+        xa, xb = xr(-0.07, -0.03)
+        cyl(f"hl{tag}", (xa + xb) / 2, 0, c.H + 0.05, r * 0.65, xb - xa, "x", m["lamp"], verts=16, parent=P)
     else:
         # 貫通戸（車体より暗い面）と戸の窓
         gw = 0.4 * c.ka
@@ -188,14 +191,14 @@ def build_car(variant, c, kind, colors):
     m = materials(colors)
     z = c.z
     L, bw = c.L, c.BW
-    rise = min(0.32, 0.32 * c.ka)
+    rise = min(0.3, 0.3 * c.ka)   # 屋根の肩から頂。指数 4（世代 2 の 10 より丸い）。指数 3 は真横の向きで外接の上端が 2px 下がった
 
     # 台枠・車体（角ばった箱）・腰の帯（車体を 1 周巻く箱。面から 0.015m）・屋根（側面と端より 0.03m 張り出す。肩の段）
     box("frame", -L + 0.2, -0.2, -c.HW + 0.15, c.HW - 0.15, z(0.84), z(ZB) + 0.02, m["frame"], parent=P)
     eave = c.H - rise
     box("body", -L + XE, -XE, -bw, bw, z(ZB), eave + 0.01, m["body"], bevel=0.03, parent=P)
-    box("waist", -L + XE - 0.015, -XE + 0.015, -bw - 0.015, bw + 0.015, z(ZB), z(WAIST), m["waist"], bevel=0.01, parent=P)
-    extrude_roof("roof", roof_profile(bw + 0.03, eave, rise, 3.0), -L + XE - 0.03, -XE + 0.03, m["roof"], P)
+    box("waist", -L + XE - 0.015, -XE + 0.015, -bw - 0.015, bw + 0.015, z(ZB), c.waist, m["waist"], bevel=0.01, parent=P)
+    extrude_roof("roof", roof_profile(bw + 0.03, eave, rise, 4.0), -L + XE - 0.03, -XE + 0.03, m["roof"], P)
     box("roofedge", -L + XE - 0.03, -XE + 0.03, -bw - 0.03, bw + 0.03, eave - 0.08, eave + 0.005, m["roof"], parent=P)
 
     # 屋根の通風器（中心線の上の小さな円柱。屋根より少し暗い灰）
