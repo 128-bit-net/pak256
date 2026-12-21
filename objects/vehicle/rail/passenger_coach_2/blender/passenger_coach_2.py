@@ -3,18 +3,22 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 今の客車（pak256_passenger_coach。暗い緑の車体にクリームの帯。draw_trains.py の多角形の絵）と 1 目で分け、
 ディーゼル機関車 2 形（diesel_loco_2.py。朱 + 淡い灰）と並べて一体に見えるよう、色は機関車 2 形の材質の値をそのまま使う:
-- 車体は淡い灰（機関車 2 形の 2 色目と同じ）、窓の下に朱の帯（機関車 2 形の車体と同じ朱。0.4m ≒ 3px）。屋根はやや濃い灰、床下は暗い灰。
+- 車体は会社の色1（#816）、窓の下に淡い灰の帯（0.4m ≒ 3px。会社の色にしない）。屋根はやや濃い灰、床下は暗い灰。連結のすき間: 車体を前後で gap.GAP_TRIM_M ずつ短く描く。
 - 形: 丸みのある屋根（断面は超楕円。肩を丸め、上はほぼ平ら）、側面に等間隔の大きな窓 10 枚、両端に乗降口の戸と貫通路の幌、
-  2 軸台車 2 つ、連結器、屋根の中心線に通風器の列。前後同形（どちらの端も同じ）。会社の色の面は無い。
+  2 軸台車 2 つ、連結器、屋根の中心線に通風器の列。前後同形（どちらの端も同じ）。
 外接枠は今の客車と同じ決まり（tools/test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅に ±2px）に合わせる:
 - 屋根の頂は H のまま。肩を丸めた分だけ、横から見える向き（s・w・n・e・sw・ne）で枠の上端が約 1.4px 下がる（se・nw は 0.5〜0.7px）（超楕円の指数 ROOF_N と高さ ROOF_D で決まる）。
 - 床より下の物（台車・ステップ）は、今の客車と同じ台車の箱（前から 1.5 単位・長さ − 3 単位）と床の高さの全幅の箱の中。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
 import vehicles as V
+
+PLAYER_DOOR_SHIFT = -2   # 戸の会社の色の段（車体の段からのずらし）
+PLAYER_END_CAP_M = 0.15  # 妻の、肩から下のこの幅を会社の色にせず屋根の灰にする（#814）
 
 CELL = 512
 ORIGIN_Y = 320
@@ -62,10 +66,10 @@ def _windows():
 def materials():
     # 色は機関車 2 形（diesel_loco_2.py の materials）と同じ値。編成で並べて一体に見えるように
     m = {}
-    m["body"] = mat("coach2_body", (0.42, 0.43, 0.42), rough=0.45, spec=0.55, noise=(2.5, 0.04), grime=0.12, height=3.6, coat=0.25)
-    # 戸（車体より 4 割暗い面）。0.33（2 割暗い）は縮めると車体と 4% しか違わず、戸の窓だけが小窓に見えた
-    m["body_d"] = mat("coach2_body_d", (0.25, 0.26, 0.25), rough=0.5, noise=(2.5, 0.04))
-    m["band"] = mat("coach2_band", (0.80, 0.15, 0.028), rough=0.42, spec=0.6, noise=(2.5, 0.04))  # 朱（機関車 2 形の車体）
+    # 車体・戸は会社の色1 の面（build の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
+    m["body"] = mat("coach2_body", PLAYER_UNDER, rough=0.45, spec=0.55)
+    m["body_d"] = mat("coach2_body_d", PLAYER_UNDER, rough=0.5)   # 戸（車体の 2 段下）
+    m["band"] = mat("coach2_band", (0.55, 0.56, 0.55), rough=0.42, spec=0.6, noise=(2.5, 0.04))  # 窓の下の帯は淡い灰（会社の色にしない）
     # 屋根は車体よりやや濃い灰。0.11 は編成で機関車 2 形の淡い灰の屋根と並べると、客車だけ黒い板が載って重く見えた
     m["roof"] = mat("coach2_roof", (0.20, 0.205, 0.21), rough=0.6, noise=(3.0, 0.05), bump=(60, 0.05))
     m["vent"] = mat("coach2_vent", (0.32, 0.33, 0.335), rough=0.55, noise=(4.0, 0.05))
@@ -154,4 +158,6 @@ def build(variant):
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.04, m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(EAVE - PLAYER_END_CAP_M, m["roof"]))
     return P
