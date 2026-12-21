@@ -149,6 +149,7 @@ def table(o, script):
 def write(folder, objects, script):
     """objects の PNG と表を folder に書き出す。"""
     for o in objects:
-        sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1)).save(os.path.join(folder, f"{o['key']}.png"))
+        if not o.get("png_by"):  # png_by: PNG を別のスクリプト（Blender）が書く物は、表だけ書く
+            sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1)).save(os.path.join(folder, f"{o['key']}.png"))
         with open(os.path.join(folder, f"{o['key']}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(o, script))

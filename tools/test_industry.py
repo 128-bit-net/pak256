@@ -224,8 +224,11 @@ class ScriptTest(unittest.TestCase):
                 keys.add(os.path.join(folder, key + ".yaml"))
                 with open(os.path.join(folder, key + ".yaml"), encoding="utf-8") as f:
                     self.assertEqual(f.read(), module.art.table(o, os.path.basename(path)), key)
-                want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
                 with Image.open(os.path.join(folder, key + ".png")) as got:
+                    if o.get("png_by"):  # Blender で描く物（#831）。PNG は別のスクリプトが書く。シートの大きさだけ見る
+                        self.assertEqual(got.size, (256 * o["w"], 256 * o["h"] * o.get("seasons", 1)), key)
+                        continue
+                    want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
                     self.assertEqual(got.size, want.size, key)
                     self.assertEqual(got.convert("RGB").tobytes(), want.tobytes(), key)
         self.assertEqual({p for p, _ in factories()}, keys, "スクリプトが書き出さない産業の表がある")
