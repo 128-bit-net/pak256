@@ -416,9 +416,10 @@ class TestRailVehicles(RailChecks):
                  "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_passenger_coach_2",  # 旅客車の世代 2（標準軌。#816）
                  "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco",  # ディーゼル機関車 5 形（#818）
                  "pak256_wide_railcar_2", "pak256_wide_passenger_coach",  # 旅客車の世代 2（広軌。#816）
-                 "pak256_mail_van"}  # 郵便車（裾の帯が色1、車体が色2。#819）
+                 "pak256_mail_van",  # 郵便車（裾の帯が色1、車体が色2。#819）
+                 "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_wide_mixed_wagon", "pak256_narrow_mixed_wagon"}  # 貨車 5 形（側面が色1。#819）
         self.assertEqual({s["name"] for s, _ in specs}, names)
-        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 20 形だけ（足すときは、ここと docs/player-color.md を直す）
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 25 形だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
@@ -432,6 +433,7 @@ class TestRailVehicles(RailChecks):
                 if spec.get("player_sub"):   # 補助色（色2。#819）を使う車両は、8 方向すべてに色2 の画素がある。段は同じ 1〜6
                     sub = [steps2[v] for p in px if (v := p[0] << 16 | p[1] << 8 | p[2]) in PLAYER2]
                     self.assertGreater(len(sub), 30, f"{spec['name']} {d}: 会社の色2 の画素が少ない（{len(sub)} / {len(px)}）")
+                    self.assertLess(len(got), len(sub), f"{spec['name']} {d}: 色1（帯）が色2（車体）より多い。役割が逆ではないか（{len(got)} / {len(sub)}）")
                     self.assertTrue(set(sub) <= set(range(1, 7)), f"{spec['name']} {d}: 色2 の段が 1〜6 の外: {sorted(set(sub))}")
 
     def test_screen_size_is_twice_the_reference(self):

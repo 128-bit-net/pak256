@@ -1,7 +1,7 @@
 """tools/blender/wagon_parts.py の、Blender（bpy）無しで流せる部品の検査（#796）。MIT License。
 
 wagon_parts.py は `blender -b -P tools/blender/run.py` の中で読む前提で、common・road_vehicle_parts・vehicle_parts（どれも bpy が要る）を
-import する。ここでは、その 3 つを置き換えの偽物にして読み込み、bpy が要らない parse・length_m・place の計算だけを確かめる。
+import する。ここでは、その 3 つ（と gap）を置き換えの偽物にして読み込み、bpy が要らない parse・length_m・place の計算だけを確かめる。
 Blender が要る部品（box・cyl を呼ぶ物。台車・荷・build_mixed）は、ここでは試験にしない（絵は redraw_check.py --blender が守る）。
 """
 import math
@@ -35,7 +35,8 @@ def stub(name, **attrs):
     sys.modules[name] = m
 
 
-stub("common", box=None, cyl=None, mat=None, pivot=fake_pivot)
+stub("common", box=None, cyl=None, mat=None, pivot=fake_pivot, player_paint=None)
+stub("gap")
 stub("road_vehicle_parts", lin=None, log_pile=None)
 stub("vehicle_parts", hull=None, side_y=None)
 import vehicles as V  # noqa: E402

@@ -51,6 +51,11 @@ ALLOWED = {
     "objects/vehicle/wide/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
     "objects/vehicle/wide/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
     "objects/vehicle/narrow/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
+    "objects/vehicle/rail/coal_wagon/coal_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 壁・縁の会社の色1（補強は 1 段、戸は 2 段下。#819）
+    "objects/vehicle/rail/log_wagon/log_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 側板・妻板の会社の色1（側ばり・柱・杭は 1 段下。#819）
+    "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（#819）
+    "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（#819）
+    "objects/vehicle/narrow/mixed_wagon/mixed_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（#819）
     "objects/vehicle/rail/mail_van/mail_van.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 裾の帯の会社の色1（段 3〜6）と車体の会社の色2（補助色。段 1〜5。戸は下の段。#819）
     "objects/vehicle/wide/railcar_2/railcar_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）
     "objects/vehicle/wide/passenger_coach/passenger_coach.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）

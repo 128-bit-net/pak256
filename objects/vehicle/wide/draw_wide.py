@@ -86,6 +86,10 @@ VEHICLES = [
         "payload": 30, "power": 0, "speed": 90, "gear": 100, "weight": 20,
         "cost": 1798560, "runningcost": 19, "intro_year": 1930,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 1.0m − 0.12m + 0.02〜0.18m））
     },
     # 世代 2（#726）。標準軌の 2 形（pak256_diesel_loco_2・pak256_railcar_2。手本は pak128 の Renfe_Series_316・Evil_P-100）を、世代 1 と同じ決まりで
     # 長さ比 1.25 に拡げた物（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。色は標準軌の 2 形と同じ朱と淡い灰（見本の承認 2026-12-19。

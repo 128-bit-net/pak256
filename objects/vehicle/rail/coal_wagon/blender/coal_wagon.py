@@ -6,8 +6,9 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 積んだ絵（Kohle）: 石炭の山（道路の石炭のトラックと同じ mound と材質）。壁の上から 0.35m 盛る（頂 2.45m。今の絵の箱は 2.25m）。
 外接枠は今の絵の箱（draw_trains.py の COAL_ROWS・辞書の大きさ）と ±2px。
 """
+import gap
 import vehicles as V
-from common import box, mat
+from common import box, mat, player_paint
 from road_vehicle_parts import lin, mound
 from vehicle_parts import side_y
 from wagon_parts import ends, gear_materials, length_m, parse, place, two_axle
@@ -36,6 +37,9 @@ BODY_Z = 0.95             # 車体（側ばり）の下端。辞書の床の下�
 def materials():
     m = gear_materials("coalw")
     m["body"] = mat("coalw_body", lin(STEEL, 1.4), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.1, bump=(30, 0.04))
+    # 縦の補強と下ろし戸は、壁と同じ鋼の色でも別の材質にする（会社の色にしたとき、壁より 1・2 段暗くして面の境を見せるため。#819）
+    for k in ("rib", "door"):
+        m[k] = mat(f"coalw_{k}", lin(STEEL, 1.4), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.1, bump=(30, 0.04))
     m["inside"] = mat("coalw_inside", lin(INSIDE, 1.15), rough=0.8, noise=(6.0, 0.12), bump=(60, 0.1))
     m["coal"] = mat("coalw_coal", (0.006, 0.006, 0.007), rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))   # 道路の石炭と同じ
     return m
@@ -59,20 +63,20 @@ def body(P, m, L, hw):
         # 縦の補強（両端に 2 本ずつ）と、真ん中の下ろし戸（板を少し浮かせ、両脇に補強の形の柱）
         for x in (-0.15, -1.3, -L + 1.3, -L + 0.15):
             y0, y1 = side_y(s, e, 0.0, 0.03)
-            box(f"rib{s}{x:.2f}", x - 0.1, x + 0.1, y0, y1, z0 + SOLE, z1 - 0.1, m["body"], parent=P)
+            box(f"rib{s}{x:.2f}", x - 0.1, x + 0.1, y0, y1, z0 + SOLE, z1 - 0.1, m["rib"], parent=P)
         y0, y1 = side_y(s, e, 0.0, 0.015)
         dx = (-L / 2 - 0.85, -L / 2 + 0.85)
-        box(f"door{s}", dx[0], dx[1], y0, y1, z0 + SOLE + 0.05, z1 - 0.18, m["body"], parent=P)
+        box(f"door{s}", dx[0], dx[1], y0, y1, z0 + SOLE + 0.05, z1 - 0.18, m["door"], parent=P)
         for x in dx:
             y0, y1 = side_y(s, e, 0.0, 0.03)
-            box(f"dpost{s}{x:.2f}", x - 0.09, x + 0.09, y0, y1, z0 + SOLE, z1 - 0.1, m["body"], parent=P)
+            box(f"dpost{s}{x:.2f}", x - 0.09, x + 0.09, y0, y1, z0 + SOLE, z1 - 0.1, m["rib"], parent=P)
     for tag, (a, b) in (("f", (-WALL - 0.03, -0.03)), ("r", (-L + 0.03, -L + WALL + 0.03))):
         box(f"endw{tag}", a, b, -e + WALL, e - WALL, z0, z1 - 0.08, m["body"], parent=P)
         ra, rb = (a, b + 0.01) if tag == "f" else (a - 0.01, b)   # 側の縁の端（0.01）より 1cm 内、上も 1cm 低い（同じ平面で重ねない。#799）
         box(f"endrim{tag}", ra, rb, -e, e, z1 - 0.1, z1 - 0.01, m["body"], bevel=0.02, parent=P)
         for y in (-0.55, 0.55):
             xa, xb = (b, b + 0.02) if tag == "f" else (a - 0.02, a)
-            box(f"endrib{tag}{y}", xa, xb, y - 0.08, y + 0.08, z0, z1 - 0.1, m["body"], parent=P)
+            box(f"endrib{tag}{y}", xa, xb, y - 0.08, y + 0.08, z0, z1 - 0.1, m["rib"], parent=P)
 
 
 def build(variant):
@@ -85,6 +89,9 @@ def build(variant):
     # 端ばりは全幅で、辞書の床の下面（0.7m）まで下ろす（斜めの向きの外接の下の端が、決まりの箱の床の角で決まる）
     ends(P, m, L, hw - 0.02, FLOOR_M, BODY_Z + 0.02, xe=0.02)
     body(P, m, L, hw)
+    # 連結のすき間 2px（車体を前後で縮める）と、会社の色1（壁・縁・端の壁。補強は 1 段、戸は 2 段暗い。#819）
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["rib"]: -1, m["door"]: -2})
     if row == "Kohle":
         # 3 つの山（ショベルで積んだ山）。壁の内に収め、縁は壁の中に下ろす。頂は壁の上から 0.35m（今の絵の石炭の箱は 0.15m）
         top = HEIGHT_M + 0.15

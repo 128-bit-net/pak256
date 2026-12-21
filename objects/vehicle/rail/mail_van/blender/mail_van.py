@@ -27,7 +27,7 @@ FLOOR_M = 0.9
 BOGIE_WIDTH_M = 1.8
 
 XE = 0.12             # 妻の、車両の端から内側への距離。幌・端ばり・連結器はこの外（端まで）
-BAND_TOP = 1.3        # 黄色の帯の上（今の絵の band_top）
+BAND_TOP = 1.3        # 裾の帯（会社の色1）の上（今の絵の band_top）
 ROOF_D = 0.32         # 屋根の肩から頂まで
 ROOF_N = 4.0
 WHEEL_R = 0.43
@@ -62,7 +62,7 @@ def build(variant):
     fish_belly(P, m, c0 - HALF_WB - WHEEL_R - 0.1, c1 + HALF_WB + WHEEL_R + 0.1, BOGIE_WIDTH_M / 2 - 0.04, 0.4, FLOOR_M)
     ends(P, m, L, hw - 0.1, FLOOR_M - 0.12, FLOOR_M + 0.25)
 
-    # 車体: 裾の黄色の帯（0.01m 外の箱）と赤い箱、丸い屋根（肩は側面と同じ幅。両端は妻と同じ面）
+    # 車体: 裾の帯（会社の色1。0.01m 外の箱）と車体の箱（会社の色2）、丸い屋根（肩は側面と同じ幅。両端は妻と同じ面）
     box("band", -L + XE - 0.01, -XE + 0.01, -hw, hw, FLOOR_M, BAND_TOP, m["band"], parent=P)
     box("body", -L + XE, -XE, -hw + 0.01, hw - 0.01, BAND_TOP - 0.02, eave + 0.01, m["body"], parent=P)
     extrude_roof("roof", roof_profile(hw - 0.005, eave, ROOF_D, ROOF_N), -L + XE - 0.03, -XE + 0.03, m["roof"], P)
@@ -72,7 +72,7 @@ def build(variant):
 
     for s in (-1, 1):
         e = hw - 0.01
-        # 引き戸: 暗い赤の面（帯の上から）と、上の戸袋のレール・取っ手
+        # 引き戸: 車体より 2 段暗い会社の色2 の面（帯の上から）と、上の戸袋のレール・取っ手
         x0, x1 = -DOOR[1] * L, -DOOR[0] * L
         ya, yb = side_y(s, e, 0.0, 0.02)
         box(f"door{s}", x0, x1, ya, yb, BAND_TOP, 2.7, m["door"], parent=P)
