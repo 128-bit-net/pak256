@@ -213,8 +213,8 @@ def switchyard(P, gravel, steel, trgreen, porc, dark):
     box("s_gravel", x0, x1, y0, y1, 0.2, 0.3, gravel, parent=P)
     transformer(P, x0 + 4.0, y0 + 6.0, trgreen, trgreen, porc, dark)
     transformer(P, x0 + 10.0, y0 + 6.0, trgreen, trgreen, porc, dark)
-    gantry(P, [x0 + 1.5, x0 + 7.0, x0 + 12.5], y0 + 1.2, y0 + 3.0, 7.0, steel)
-    fence(P, x0, x1, y0, y1, 2.0, steel)
+    gantry(P, [x0 + 1.5, x0 + 7.0, x0 + 12.5], y0 + 1.2, y0 + 3.0, 7.0, steel, t=1.7)
+    fence(P, x0, x1, y0, y1, 2.0, steel, t=1.8, gap=8.0, bottom=False)   # 細い材を減らす（等倍で 2px 未満の線にしない）
 
 
 def office(P, plaster, conc, coping, flat, sash, g_lo, g_hi, leaf):
@@ -242,13 +242,13 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
     for x in (ex0 + 0.4, ex1 - 0.4):
         for y in (ey0 + 0.4, ey1 - 0.4):
             box("esp_leg", x - 0.3, x + 0.3, y - 0.3, y + 0.3, 0.2, 5.0, steel, parent=P)
-    box("esp_hop", ex0 + 0.6, ex1 - 0.6, ey0 + 0.6, ey1 - 0.6, 3.6, 5.0, clad, parent=P)
+    box("esp_hop", ex0 + 0.6, ex1 - 0.6, ey0 + 0.6, ey1 - 0.6, 3.6, 4.95, clad, parent=P)
     box("esp_body", ex0, ex1, ey0, ey1, 5.0, 13.0, clad, parent=P)
     box("esp_roof", ex0 - 0.1, ex1 + 0.1, ey0 - 0.1, ey1 + 0.1, 13.0, 13.4, steel, parent=P)
     for k in range(1, 4):
         y = ey0 + (ey1 - ey0) * k / 4
         box("esp_rib", ex1, ex1 + 0.14, y - 0.15, y + 0.15, 5.0, 13.0, steel, parent=P)
-    ladder(P, "+x", ex1, ey1 - 1.2, 0.2, 13.4, steel, rail)
+    ladder(P, "+x", ex1, ey1 - 1.2, 0.2, 13.3, steel, rail)
     # 煙道: ボイラー棟 → 集じん器 → 煙突の基部
     box("flue1", 32.0, ex0, 12.5, 16.5, 10.0, 12.6, clad, parent=P)
     box("flue2", ex1, 39.9, 12.4, 15.6, 5.6, 8.0, clad, parent=P)
@@ -260,8 +260,8 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
         z = a[2] + (b[2] - a[2]) * (a[0] - xs) / (a[0] - b[0])
         for y in (16.9, 19.1):
             box("trestle", xs - 0.25, xs + 0.25, y - 0.25, y + 0.25, 0.2, z, steel, parent=P)
-        box("trestle_t", xs - 0.25, xs + 0.25, 16.9, 19.1, z - 0.6, z - 0.1, steel, parent=P)
-        box("trestle_t", xs - 0.25, xs + 0.25, 16.9, 19.1, z * 0.5, z * 0.5 + 0.4, steel, parent=P)
+        box("trestle_t", xs - 0.25, xs + 0.25, 17.15, 18.85, z - 0.6, z - 0.1, steel, parent=P)
+        box("trestle_t", xs - 0.25, xs + 0.25, 17.15, 18.85, z * 0.5, z * 0.5 + 0.4, steel, parent=P)
     box("conv_head", 55.0, 59.0, 15.8, 20.2, 7.8, 10.6, clad, parent=P)
     # 配管の橋（ボイラー棟とタービン棟の間、y 28〜31。蒸気の管 3 本）
     for i, (y, r) in enumerate(((29.0, 0.38), (29.9, 0.38), (30.7, 0.26))):
@@ -269,14 +269,14 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
     for x in (12.0, 20.0, 28.0):
         box("pipe_sup", x - 0.15, x + 0.15, 28.2, 31.0, 11.85, 12.0, steel, parent=P)
     # 梯子（煙突の基部、ボイラー棟の +y の面）と、ボイラー棟の屋上の換気筒・小屋
-    ladder(P, "+y", BOILER[3], BOILER[1] - 1.5, 0.7, BOILER[4] - 0.1, steel, rail)
+    ladder(P, "+y", BOILER[3], BOILER[1] - 1.5, 0.7, BOILER[4] - 0.1, steel, rail, t=2.0, step=1.2)
     box("b_penthouse", 10.0, 15.0, 10.0, 14.0, 19.0, 22.0, clad, parent=P)
     for vx, vy in ((20.0, 14.0), (25.0, 20.0), (19.0, 22.5)):
         ventilator(P, vx, vy, 19.05, rail, steel, dark, r=0.55, h=1.2)
     # 油のタンク 2 基（手前の中ほど）と、防油の低い堤
     for tx in (36.5, 47.0):
         tank(P, tx, 65.0, 4.2, 6.5, clad, steel, steel)
-        ladder(P, "+y", 65.0 + 4.2, tx + 1.2, 0.2, 6.7, steel, rail)
+        ladder(P, "+y", 65.0 + 4.2, tx + 1.2, 0.2, 6.7, steel, rail, t=2.0, step=1.2)
     for bx in ((30.5, 53.0, 58.8, 59.4), (30.5, 53.0, 70.6, 71.2), (30.5, 31.1, 59.4, 70.6), (52.4, 53.0, 59.4, 70.6)):
         box("bund", *bx, 0.2, 1.1, conc, parent=P)
 
