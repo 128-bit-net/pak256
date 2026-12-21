@@ -3,7 +3,7 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 形と色は標準軌の客車 2 形（objects/vehicle/rail/passenger_coach_2/blender/passenger_coach_2.py）と同じ作りで、大きさだけを広軌の寸法
 （広軌の気動車 2 形と同じ 24.75m・幅 2.78m・高さ 4.4m・床 1.1m・台車の幅 2.4m。`length` 15）に拡げる。標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
-色は標準軌の客車 2 形と同じ淡い灰の車体に朱の帯（ユーザーの決定。見分けは大きさ）。前後同形（両端とも連結面）。
+色は標準軌の客車 2 形と同じ作り: 車体は会社の色1、帯は淡い灰（#816。見分けは大きさ）。前後同形（両端とも連結面）。
 
 拡げ方（広軌の気動車 2 形 railcar_2.py と同じ考え方）:
 - 高さは、標準軌の値に KZ（= 4.4 / 3.6 = 1.1 / 0.9。屋根の高さの比と床の比が同じ）を掛ける。帯・窓・戸・妻の灯り・台車・車輪も同じ比で拡げる。
@@ -19,7 +19,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
 import vehicles as V
@@ -34,6 +35,9 @@ WIDTH_M = 2.78
 HEIGHT_M = 4.4
 FLOOR_M = 1.1
 BOGIE_WIDTH_M = 2.4
+
+PLAYER_DOOR_SHIFT = -2   # 戸の会社の色の段（車体の段からのずらし）
+PLAYER_END_CAP_M = 0.15  # 妻の、肩から下のこの幅を会社の色にせず屋根の灰にする（#814）
 
 KZ = HEIGHT_M / 3.6        # 標準軌の客車 2 形（高さ 3.6m・床 0.9m）に対する高さの比（床の比 1.1 / 0.9 も同じ）
 KB = BOGIE_WIDTH_M / 2.2   # 台車の幅の比（標準軌 2.2m）
@@ -50,7 +54,7 @@ BODY_Z = 1.0 * KZ          # 車体の側面の下端
 ROOF_D = 0.45              # 屋根の高さ（肩から頂まで。標準軌と同じ。比で上げると外接の上端が下がる）
 ROOF_N = 5.0               # 屋根の断面の超楕円の指数（標準軌は 4。4 のままだと s・w・n・e・sw・ne の上端が 2.0〜2.1px 下がり枠を外れた）
 EAVE = H - ROOF_D
-BAND = (1.45 * KZ, 1.85 * KZ)    # 窓の下の朱の帯
+BAND = (1.45 * KZ, 1.85 * KZ)    # 窓の下の淡い灰の帯
 WIN_Z = (2.05 * KZ, 2.95 * KZ)   # 側窓の下端・上端
 WIN_N = 11                       # 側窓の数（片側）。窓 1 枚は標準軌の窓の KZ 倍、間は標準軌とほぼ同じになる数
 WIN_W = 1.0 * KZ                 # 側窓の幅
@@ -74,11 +78,12 @@ def _windows():
 
 
 def materials():
-    """標準軌の客車 2 形と同じ値（淡い灰の車体・朱の帯・やや濃い灰の屋根）"""
+    """標準軌の客車 2 形と同じ作り（会社の色の車体・淡い灰の帯・やや濃い灰の屋根。#816）"""
     m = {}
-    m["body"] = mat("wcoach_body", (0.42, 0.43, 0.42), rough=0.45, spec=0.55, noise=(2.5, 0.04), grime=0.12, height=H, coat=0.25)
-    m["body_d"] = mat("wcoach_body_d", (0.25, 0.26, 0.25), rough=0.5, noise=(2.5, 0.04))   # 戸（車体より 4 割暗い面）
-    m["band"] = mat("wcoach_band", (0.80, 0.15, 0.028), rough=0.42, spec=0.6, noise=(2.5, 0.04))  # 朱
+    # 車体・戸は会社の色1 の面（build の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
+    m["body"] = mat("wcoach_body", PLAYER_UNDER, rough=0.45, spec=0.55)
+    m["body_d"] = mat("wcoach_body_d", PLAYER_UNDER, rough=0.5)   # 戸（車体の 2 段下）
+    m["band"] = mat("wcoach_band", (0.55, 0.56, 0.55), rough=0.42, spec=0.6, noise=(2.5, 0.04))  # 窓の下の帯は淡い灰（会社の色にしない）
     m["roof"] = mat("wcoach_roof", (0.20, 0.205, 0.21), rough=0.6, noise=(3.0, 0.05), bump=(60, 0.05))
     m["vent"] = mat("wcoach_vent", (0.32, 0.33, 0.335), rough=0.55, noise=(4.0, 0.05))
     m["glass"] = mat("wcoach_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
@@ -169,7 +174,7 @@ def build(variant):
     # 車体（側面と妻。肩の高さまで）と、丸い屋根（頂が H で、決まりの箱の上の面に来る）
     box("body", -L + XE, -XE, -BW, BW, BODY_Z, EAVE + 0.01, m["body"], bevel=0.05, seg=3, parent=P)
     extrude_roof("roof", roof_profile(BW, EAVE, ROOF_D, ROOF_N), -L + XE_ROOF, -XE_ROOF, m["roof"], P)
-    # 窓の下の朱の帯（車体を 1 周巻く箱。面から 0.015m だけ出し、同じ面に重ねない）
+    # 窓の下の淡い灰の帯（車体を 1 周巻く箱。面から 0.015m だけ出し、同じ面に重ねない）
     box("band", -L + XE - 0.015, -XE + 0.015, -BW - 0.015, BW + 0.015, BAND[0], BAND[1], m["band"], parent=P)
     # 屋根の通風器（中心線に。低く、端から 3m より内側。大きさは標準軌のまま）
     for i, vx in enumerate(VENTS):
@@ -179,4 +184,6 @@ def build(variant):
         _side(P, m, s)
     _bogies(P, m)
     _ends(P, m)
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(EAVE - PLAYER_END_CAP_M, m["roof"]))
     return P
