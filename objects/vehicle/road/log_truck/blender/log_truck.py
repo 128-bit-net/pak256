@@ -2,9 +2,10 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Holz・Bretter）。
 - 1930 年代の前の平らな運転台（緑）と、平らな板の荷台。運転台の後ろに荷台の前の板。
-- 積んだ絵: Holz は丸太の俵積み（下から 6・5・4・3 本。径 0.4m）と両側の杭、Bretter は淡い色の板の束（前後 2 束 × 2 段、下に敷き木）。
+- 積んだ絵: Holz は丸太の俵積み（下から 6・5・4・3 本。径 0.4m）、Bretter は淡い色の板の束（前後 2 束 × 2 段、下に敷き木）。
 - 大きさは今の PIL の絵（draw_vehicles.py の LOG_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.40, 1.87) で描く。
   運転台 2.73m（描く長さ）・高さ 2.7m、荷台 1.0m、丸太の山 2.5m・板 2.3m。
+- 荷台の両側に支柱を 3 本ずつ立てる（空・Holz・Bretter のどの絵にも。長物の貨車 log_wagon と同じ見分け方で、家具のトラック furniture_truck は立てない。#844）。
 - 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
@@ -65,9 +66,9 @@ def build(variant):
     truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.015)   # 下回りの側面は荷台の枠の外面（hw）より 1.5cm 内（枠と同じ平面で重ねない。#799）
     flat_deck(P, m, m["deck"], m["edge"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_DECK, rail=0.1)
     headboard(P, m, m["edge"], CAB_X - 0.05, HW, Z_DECK, 2.45)
+    stakes(P, m, (-2.3, -4.3, -6.4), HW, Z_DECK, 1.85)   # 荷台の両側の支柱は空の絵にも立てる（家具のトラックと、空でも形で見分ける。#844）
     if row == "Holz":
         log_pile(P, m, m["bark"], m["cut"], LOAD_X0, LOAD_X1, Z_DECK, (6, 5, 4, 3), d=0.4)
-        stakes(P, m, (-2.3, -4.3, -6.4), HW, Z_DECK, 1.85)
     elif row == "Bretter":
         planks(P, m)
     player_paint(P, {m["body"]: 0, m["door"]: -2})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）

@@ -72,8 +72,10 @@ LOG_LOGS = (
 )
 # 板: 淡い色の板の束を、幅を絞って高く積む
 LOG_PLANKS = ((-CAB_M - 0.25, -_L + 0.15, LOG_DRAW_WIDTH_M - 0.7, 1.0, 2.3, (216, 182, 116), "load"),)
+# 荷台の両側の支柱（#844。どの行にも立つ）。外接枠の決まりのための箱で、Blender の絵は細い支柱 3 本ずつ（log_truck.py の stakes）
+LOG_STAKES = ((-CAB_M - 0.25, -_L + 1.9, LOG_DRAW_WIDTH_M - 0.1, 1.0, 1.88, (40, 40, 44), "load"),)
 LOG_ROWS = (
-    (LOG_CHASSIS, LOG_CAB, LOG_DECK),  # 0 行 = 空
+    (LOG_CHASSIS, LOG_CAB, LOG_DECK) + LOG_STAKES,  # 0 行 = 空
     (LOG_CHASSIS, LOG_CAB, LOG_DECK) + LOG_LOGS,  # 1 行 = Holz
     (LOG_CHASSIS, LOG_CAB, LOG_DECK) + LOG_PLANKS,  # 2 行 = Bretter
 )
