@@ -16,7 +16,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 import importlib.util
 import os
 
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 _VEH = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "..", "tools", "vehicles.py"))
@@ -51,9 +52,10 @@ FANS = (-4.0, -L / 2, -L + 4.0)   # 屋根の冷却ファン（通風口もこ�
 
 def materials():
     m = {}
-    m["body"] = mat("loco_body", (0.075, 0.15, 0.30), rough=0.42, spec=0.6, noise=(2.5, 0.04), grime=0.2, height=3.5, coat=0.3)
-    m["body_d"] = mat("loco_body_d", (0.055, 0.11, 0.22), rough=0.5, noise=(2.5, 0.04))   # 車体より 1 割強暗い（凹んだ面）
-    m["roof"] = mat("loco_roof", (0.075, 0.13, 0.24), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))
+    m["body"] = mat("loco_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
+    m["body_d"] = mat("loco_body_d", PLAYER_UNDER, rough=0.5)   # 運転室の戸（会社の色1 の、車体より 2 段下の面。#818）
+    m["grille"] = mat("loco_grille", PLAYER_UNDER, rough=0.5)   # 通風口（放熱器の格子）。羽根も同じ 1 つの段の面（#818）
+    m["roof"] = mat("loco_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))   # 屋根の灰（決まった色。#818）
     m["band"] = mat("loco_band", (0.03, 0.03, 0.035), rough=0.5, noise=(4.0, 0.05))
     m["yellow"] = mat("loco_yellow", (0.75, 0.55, 0.02), rough=0.45)
     m["beam"] = mat("loco_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))     # 緩衝梁（暗い灰）
@@ -97,11 +99,11 @@ def build(variant):
         # 機関室の横の通風口: 車体より 1 割強暗い面に、車体の色の羽根 4 枚（0.3m おき）
         for gc in FANS:
             y0, y1 = side_y(s, e, 0.0, 0.03)
-            box(f"gr{s}{gc}", gc - 1.1, gc + 1.1, y0, y1, 1.8, 3.05, m["body_d"], parent=P)
+            box(f"gr{s}{gc}", gc - 1.1, gc + 1.1, y0, y1, 1.8, 3.05, m["grille"], parent=P)
             for k in range(4):
                 z = 1.95 + k * 0.3
                 ya, yb = side_y(s, e, 0.02, 0.08)
-                box(f"sl{s}{gc}{k}", gc - 1.05, gc + 1.05, ya, yb, z, z + 0.1, m["body"], parent=P)
+                box(f"sl{s}{gc}{k}", gc - 1.05, gc + 1.05, ya, yb, z, z + 0.1, m["grille"], parent=P)
         # 運転室の側窓（両端）と戸（側窓と機関室の間。凹んだ面 + 小窓）
         for cx in (-1.0, -L + 1.0):
             y0, y1 = side_y(s, e, -0.02, 0.04)
@@ -154,4 +156,6 @@ def build(variant):
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.22, m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["grille"]: -1}, end_cap=(H - 0.33, m["roof"]))
     return P

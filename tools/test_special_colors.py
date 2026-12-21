@@ -43,6 +43,11 @@ ALLOWED = {
     "objects/vehicle/rail/passenger_coach/passenger_coach.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）
     "objects/vehicle/wide/railcar/railcar.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）
     "objects/vehicle/narrow/railcar/railcar.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）
+    "objects/vehicle/rail/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
+    "objects/vehicle/rail/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
+    "objects/vehicle/wide/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
+    "objects/vehicle/wide/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
+    "objects/vehicle/narrow/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
 }
 
 

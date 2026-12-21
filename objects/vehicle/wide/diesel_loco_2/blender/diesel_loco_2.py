@@ -16,7 +16,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py・test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
-from common import box, cyl, mat, pivot
+import gap
+from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -70,8 +71,9 @@ TANK = (-6.6, -9.95)          # 床下のタンク（台車の間）
 def materials():
     """標準軌のディーゼル機関車 2 形と同じ値（朱と淡い灰）"""
     m = {}
-    m["body"] = mat("wloco2_body", (0.80, 0.15, 0.028), rough=0.42, spec=0.6, noise=(2.5, 0.04), grime=0.15, height=3.5, coat=0.3)
-    m["body_d"] = mat("wloco2_body_d", (0.60, 0.11, 0.021), rough=0.5, noise=(2.5, 0.04))   # 車体より 1 割強暗い（扉・格子の面）
+    m["body"] = mat("wloco2_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
+    m["body_d"] = mat("wloco2_body_d", PLAYER_UNDER, rough=0.5)   # 戸・点検扉（会社の色1 の、車体より 2 段下の面。#818）
+    m["grille"] = mat("wloco2_grille", PLAYER_UNDER, rough=0.5)   # 放熱器の格子。羽根も同じ 1 つの段の面（#818）
     m["grey"] = mat("wloco2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・機関室の上面・帯）
     m["deck"] = mat("wloco2_deck", (0.10, 0.10, 0.105), rough=0.6, noise=(4.0, 0.06), bump=(60, 0.08))   # 歩み板の上面
     m["glass"] = mat("wloco2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
@@ -165,11 +167,11 @@ def build(variant):
             ya, yb = side_y(s, eh, 0.0, 0.03)
             box(f"hd{s}{x0}", x1, x0, ya, yb, BAND[1] + 0.03, zf(3.1), m["body_d"], parent=P)
         ya, yb = side_y(s, eh, 0.0, 0.03)
-        box(f"rad{s}", RADIATOR[0], RADIATOR[1], ya, yb, zf(1.75), zf(3.1), m["body_d"], parent=P)
+        box(f"rad{s}", RADIATOR[0], RADIATOR[1], ya, yb, zf(1.75), zf(3.1), m["grille"], parent=P)
         for k in range(4):
             z = zf(1.9 + k * 0.3)
             ya, yb = side_y(s, eh, 0.02, 0.05)
-            box(f"rs{s}{k}", RADIATOR[0] + 0.05, RADIATOR[1] - 0.05, ya, yb, z, z + 0.1 * KUP, m["body"], parent=P)
+            box(f"rs{s}{k}", RADIATOR[0] + 0.05, RADIATOR[1] - 0.05, ya, yb, z, z + 0.1 * KUP, m["grille"], parent=P)
         # 台車: 灰の側枠と軸箱 2 つ、車輪 2 軸（鋼の輪 + 暗いハブ）。横の位置は標準軌の値を KY で写す
         for bx in BOGIE_X:
             yb0, yb1 = side_y(s, HW, -0.22 * KY, -0.06 * KY)
@@ -206,4 +208,7 @@ def build(variant):
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, zf(0.8), zf(1.04), m["beam"], bevel=0.04, parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28 * KY, 0.28 * KY, zf(0.84), zf(1.0), m["dark"], bevel=0.01, parent=P)
+    gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
+    gap.trim_rear(P, L, ("hood", "hoodtop", "hoodband"))   # 機関室は後ろの端だけに届くので、後ろの端を縮める
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["grille"]: -1}, end_cap=(H - 0.47, m["grey"]))
     return P
