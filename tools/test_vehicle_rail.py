@@ -401,6 +401,8 @@ class TestRailVehicles(RailChecks):
         steps = {c: i for i, c in enumerate(SPECIAL_COLORS[:8])}  # 色1 の 8 段（暗い方から）
         specs = [(spec, img) for spec, _, _, img in self.each() if spec.get("player_body")]
         self.assertEqual({s["stem"] for s, _ in specs}, {"emu", "emu_trailer", "emu_2", "emu_trailer_2"})
+        # すき間を入れた（外接の決まりを短くした）車両も、今はこの 4 形だけ（足すときは、ここと docs/player-color.md を直す）
+        self.assertEqual({s["stem"] for s, _, _, _ in self.each() if s.get("gap_trim_m")}, {"emu", "emu_trailer", "emu_2", "emu_trailer_2"})
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))

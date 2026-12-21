@@ -757,7 +757,7 @@ class DieselLocoTest(unittest.TestCase):
         parts = [os.path.join(loco_dirs("emu")[1], "parts_emu.py"), os.path.join(loco_dirs("emu_2")[1], "parts_emu_2.py"),
                  os.path.join(loco_dirs("railcar_2")[1], "parts_dmu.py"), os.path.join(HERE, "blender", "vehicle_parts.py"),
                  os.path.join(loco_dirs("railcar")[1], "parts_gen1.py"), os.path.join(loco_dirs("railcar")[1], "palette_gen1.py"),
-                 os.path.join(HERE, "blender", "wagon_parts.py")]
+                 os.path.join(HERE, "blender", "wagon_parts.py"), os.path.join(HERE, "blender", "gap.py")]
         files = [os.path.join(loco_dirs(stem)[1], name) for stem in LOCOS for name in (f"{stem}.py", f"render_{stem}.py")]
         for name in files + parts:
             with open(name, encoding="utf-8") as f:
