@@ -1,15 +1,58 @@
-"""駅・停留所の Blender モデルが共有する部品（#812 の見本）。MIT License。
+"""停留所の Blender モデルが共有する部品（#846）。MIT License。bpy の中だけで読み込む。
 
-座標は「線路・道路の軸 a（沿う向き）」と「軸に直交する c」を、タイルの中心からのメートルで書く（draw_stops.py の
-box_a_c と同じ考え方）。axis が "NS" なら a = y（左下）・c = x（右下）、"EW" なら a = x・c = y。
-会社の色の面は pbox で、面の向き（上・左下の面 SW・右下の面 SE）ごとに段を決めて描く（docs/player-color.md）。
+座標は「道路・線路の軸 a（沿う向き）」と「軸に直交する c」を、タイルの中心からのメートルで書く（draw_stops.py の box_a_c と同じ考え方）。
+axis が "NS" なら a = y（左下）・c = x（右下）、"EW" なら a = x・c = y。見える面は、a の大きい端（NS は +y の左下の面、EW は +x の右下の面）と
+c の大きい側（NS は +x、EW は +y）。
+変種の名前は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・`icon`（道具の絵の元。会社の色にせず描いた色）。向き 0〜7 は draw_stops.py の LAYOUT と同じ。
+会社の色の面は pbox で、面の向き（上・SW・SE）ごとに段を決めて描く（docs/player-color.md）。
 """
 import bpy
 
-from common import box, mat, player_mat
+from common import box, cyl, mat, player_mat
 
-STEP_TOP, STEP_SW, STEP_SE = 6, 5, 4   # 上・左下（+y）・右下（+x）の面の段（FACE_STEPS の上・前・側。SW:SE の明るさ 1 : 0.78）
+STEP_TOP, STEP_SW, STEP_SE = 6, 5, 4   # 上・左下（+y）・右下（+x）の面の段（FACE_STEPS の上・前・側。SW : SE の明るさ = 1 : 0.78）
 UNDER = (0.20, 0.20, 0.20)             # 会社の色の面の下に描く灰
+ICON_PAINT = (0.40, 0.045, 0.035)      # 道具の絵（会社の色にしない）の、会社の色の面の描いた色
+T = 13.2                               # タイルの半分（m）
+
+# 向きごとの (軸, 南か東が連なりの端か, 北か西が連なりの端か)。draw_stops.py の LAYOUT と同じ
+LAYOUT = (("NS", False, False), ("EW", False, False), ("NS", True, False), ("EW", True, False),
+          ("NS", False, True), ("EW", False, True), ("NS", True, True), ("EW", True, True))
+VARIANTS = tuple(f"{k}{i}" for k in "bf" for i in range(8)) + ("icon",)
+
+
+class Scene:
+    """1 つの変種の場面。layer は "b"（後ろ）か "f"（前）、player は会社の色にするか（道具の絵は False）。"""
+
+    def __init__(self, variant):
+        if variant == "icon":
+            self.layer, self.i, self.player = "b", 0, False
+        else:
+            self.layer, self.i, self.player = variant[0], int(variant[1]), True
+        self.axis, self.south, self.north = LAYOUT[self.i]
+        self.P = bpy.data.objects.new("stop", None)
+        bpy.context.scene.collection.objects.link(self.P)
+        self.M = materials()
+
+    def B(self, a0, a1, c0, c1, z0, z1, m, bevel=0.0, name="b"):
+        return sbox(self.axis, a0, a1, c0, c1, z0, z1, m, bevel, self.P, name)
+
+    def pc(self, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0.0, name="p"):
+        return pbox(self, a0, a1, c0, c1, z0, z1, base, top, sw, se, bevel, name)
+
+    def walk(self, c0, c1, z, kerb_edge, kerb_up, name="walk"):
+        """道路の脇の歩道の帯（c0〜c1）。連なりの端（北・南）では端の手前で止め、端に小さな縁を上げる。kerb_edge は縁石の側（"hi" = c の大きい側）。"""
+        M = self.M
+        a0 = -T + 1.32 if self.north else -T
+        a1 = T - 1.32 if self.south else T
+        self.B(a0, a1, c0, c1, 0.0, z, M["walk"], bevel=0.015, name=name)
+        ke = (c1 - 0.3, c1) if kerb_edge == "hi" else (c0, c0 + 0.3)
+        self.B(a0, a1, ke[0], ke[1], z - 0.02, z + 0.015, M["kerb"], name=name + "_kerb")
+        if self.north:
+            self.B(-T, -T + 1.32, c0, c1, 0.0, z + kerb_up, M["kerb"], bevel=0.01, name=name + "_end")
+        if self.south:
+            self.B(T - 1.32, T, c0, c1, 0.0, z + kerb_up, M["kerb"], bevel=0.01, name=name + "_end")
+        return a0, a1
 
 
 def sbox(axis, a0, a1, c0, c1, z0, z1, m, bevel=0.0, parent=None, name="b"):
@@ -23,9 +66,17 @@ def pc_mat(step, sub=False):
     return player_mat(mat(f"pc{'s' if sub else ''}{step}", UNDER, rough=0.5, spec=0.4), step, sub)
 
 
-def pbox(axis, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0.0, parent=None, name="p"):
+def paint_mat(step, sub=False):
+    """道具の絵（会社の色にしない）の、面の描いた色。段ごとに明るさを変える（SW : SE の比を保つ）。"""
+    k = {6: 1.0, 5: 0.92, 4: 0.78, 3: 0.65}.get(step, 0.8)
+    if sub:
+        return mat(f"paints{step}", (0.45 * k, 0.33 * k, 0.04 * k), rough=0.5)
+    return mat(f"paint{step}", tuple(c * k for c in ICON_PAINT), rough=0.5)
+
+
+def pbox(sc, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0.0, name="p"):
     """面ごとに材質を替えた箱。top・sw・se は (段, 色2 か) か None（None は base）。見えない面は base。"""
-    o = sbox(axis, a0, a1, c0, c1, z0, z1, base, bevel, parent, name)
+    o = sbox(sc.axis, a0, a1, c0, c1, z0, z1, base, bevel, sc.P, name)
     me = o.data
     slots = {}
 
@@ -33,7 +84,7 @@ def pbox(axis, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0
         if spec is None:
             return 0
         if spec not in slots:
-            me.materials.append(pc_mat(*spec))
+            me.materials.append(pc_mat(*spec) if sc.player else paint_mat(*spec))
             slots[spec] = len(me.materials) - 1
         return slots[spec]
 
@@ -48,21 +99,108 @@ def pbox(axis, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0
     return o
 
 
+def player_roof(sc, a0, a1, c0, c1, z0, z1, rib_gap=0.9):
+    """会社の色の屋根（案 A。広い面）。厚い板に、見える 2 辺の縁（色1。下に色2 の細い帯）、屋根の上の立ちはぜの筋（色1 の 1 段下）、雨どい、下の梁を付ける。
+
+    屋根の板は z0〜z1。筋は沿う向き a に rib_gap ごと、c の向き（屋根の傾き）に走る。
+    """
+    M = sc.M
+    top, sw, se = (STEP_TOP, False), (STEP_SW, False), (STEP_SE, False)
+    # 板（厚さは z1 - z0）。上と見える 2 面が色1
+    sc.pc(a0, a1, c0, c1, z0, z1, M["roof_grey"], top, sw, se, name="roof")
+    # 見える 2 辺の縁の帯（板より 0.12m 下へ。下に色2 の細い帯）
+    stripe = (0.10, 0.20)
+    sc.pc(a1 - 0.08, a1, c0, c1, z0 - stripe[1], z0, M["roof_grey"], (STEP_TOP, True), (STEP_SW, True), (STEP_SE, True), name="stripe_a")
+    sc.pc(a0, a1, c1 - 0.08, c1, z0 - stripe[1], z0, M["roof_grey"], (STEP_TOP, True), (STEP_SW, True), (STEP_SE, True), name="stripe_c")
+    # 立ちはぜの筋（色1 の 1 段下）。幅 0.26m・高さ 0.07m。縁から 0.4m 内側に収める
+    n = int((a1 - a0 - 0.8) // rib_gap)
+    start = (a0 + a1) / 2 - (n - 1) * rib_gap / 2
+    for k in range(n):
+        a = start + k * rib_gap
+        sc.pc(a - 0.13, a + 0.13, c0 + 0.12, c1 - 0.12, z1, z1 + 0.07, M["roof_grey"], (STEP_TOP - 1, False), (STEP_SW - 1, False), (STEP_SE - 1, False), name="rib")
+    # 雨どい（道路の側の縁の下）と、縦樋（連なりの端に近い柱）
+    m = M["steel_lt"]
+    if sc.axis == "NS":
+        cyl("gutter", c1 + 0.09, (a0 + a1) / 2, z0 - 0.04, 0.09, a1 - a0 - 0.1, "y", m, verts=10, parent=sc.P)
+    else:
+        cyl("gutter", (a0 + a1) / 2, c1 + 0.09, z0 - 0.04, 0.09, a1 - a0 - 0.1, "x", m, verts=10, parent=sc.P)
+    # 屋根の下の梁（柱の列ごとに c の向きへ）と、明るい裏面（影になる下を少し起こす）
+    sc.B(a0 + 0.15, a1 - 0.15, c0 + 0.1, c1 - 0.1, z0 - 0.04, z0, M["soffit"], name="soffit")
+
+
 def materials():
-    """共有の材質（線形の色）。"""
+    """共有の材質（線形の色）。歩道の色は、街の歩道（今の絵の CONCRETE = (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように決めた。"""
     return dict(
+        walk=mat("walk", (0.46, 0.45, 0.43), rough=0.95, spec=0.15, noise=(1.2, 0.05)),
+        kerb=mat("kerb", (0.56, 0.55, 0.52), rough=0.9, spec=0.15, noise=(1.5, 0.04)),
         concrete=mat("concrete", (0.38, 0.37, 0.35), rough=0.9, spec=0.2, noise=(1.2, 0.07), bump=(40, 0.12)),
-        concrete_lt=mat("concrete_lt", (0.55, 0.54, 0.52), rough=0.85, spec=0.2, noise=(1.5, 0.05)),
-        seam=mat("seam", (0.12, 0.12, 0.12), rough=0.95),
+        seam=mat("seam", (0.16, 0.16, 0.16), rough=0.95),
         steel=mat("steel", (0.07, 0.075, 0.085), rough=0.45, metal=0.5),
         steel_lt=mat("steel_lt", (0.30, 0.31, 0.33), rough=0.4, metal=0.6),
-        glass=mat("glass", (0.10, 0.15, 0.20), rough=0.08, spec=0.6),
+        glass=mat("glass", (0.16, 0.22, 0.28), rough=0.08, spec=0.6),
         wood=mat("wood", (0.30, 0.16, 0.07), rough=0.75, noise=(14, 0.18)),
-        yellow=mat("yellow", (0.70, 0.50, 0.02), rough=0.6),
         roof_grey=mat("roof_grey", (0.16, 0.17, 0.19), rough=0.55, metal=0.3, noise=(3, 0.04)),
+        soffit=mat("soffit", (0.62, 0.62, 0.60), rough=0.8),
         white=mat("white", (0.80, 0.80, 0.78), rough=0.5),
-        navy=mat("navy", (0.03, 0.06, 0.14), rough=0.4),
         red=mat("red", (0.45, 0.03, 0.02), rough=0.4),
+        green=mat("green", (0.03, 0.30, 0.10), rough=0.4),
+        yellow=mat("yellow", (0.70, 0.50, 0.02), rough=0.6),
         dark=mat("dark", (0.02, 0.02, 0.022), rough=0.7),
-        lamp=mat("lamp", (0.9, 0.85, 0.6), rough=0.3, emit=((0.9, 0.85, 0.6), 0.6)),
     )
+
+
+def sign_post(sc, a, c, z, disc_mat, ring_mat, r=0.6):
+    """停留所の標識: 柱と、両面（NS・EW どちらの向きからも見える）の丸板。丸板は直径 2r（既定 1.2m）。"""
+    M = sc.M
+    sc.B(a - 0.06, a + 0.06, c - 0.06, c + 0.06, z, z + 3.4, M["steel_lt"], name="signpole")
+    zc = z + 3.1
+    x, y = (c, a) if sc.axis == "NS" else (a, c)
+    for ax in ("x", "y"):
+        cyl("sign_" + ax, x, y, zc, r, 0.1, ax, ring_mat, verts=28, parent=sc.P)
+        cyl("signin_" + ax, x + (0.06 if ax == "x" else 0), y + (0.06 if ax == "y" else 0), zc, r * 0.72, 0.02, ax, disc_mat, verts=28, parent=sc.P)
+
+
+# ---- 道路の奥の側の歩道と待合（バス停・路面電車の停留所が共有。値は draw_stops.py の bus_back と同じ） ----
+WZ = 0.15                      # 歩道の高さ
+FAR0, FAR1 = -13.2, -9.5       # 奥の歩道の c の範囲（タイルの端まで。#139）
+NEAR0, NEAR1 = 9.5, 13.0       # 手前の歩道（前の絵）
+RC0, RC1 = -12.7, -9.7         # 待合の屋根の c の範囲
+RZ0, RZ1 = 2.6, 2.9            # 屋根の板の下面・上面
+
+
+def far_walk(sc, c0=FAR0, c1=FAR1, z=WZ, up=0.2):
+    a0, a1 = sc.walk(c0, c1, z, "hi", up, "walk_far")
+    for k in range(-5, 6):
+        a = k * 2.4 + 1.2
+        if a0 + 0.1 < a < a1 - 0.1:
+            sc.B(a - 0.04, a + 0.04, c0, c1 - 0.3, z, z + 0.008, sc.M["seam"], name="joint")
+    return a0, a1
+
+
+def near_walk(sc):
+    sc.walk(NEAR0, NEAR1, WZ, "lo", 0.05, "walk_near")
+
+
+def shelter(sc, a0, a1, post_inset=1.1, bench=True, rib_gap=0.9):
+    """屋根つきの待合（沿う向き a0〜a1。屋根の板は RZ0〜RZ1）。柱 4 本・会社の色の屋根・奥と両端のガラス・ベンチ。"""
+    M = sc.M
+    pa0, pa1 = a0 + post_inset, a1 - post_inset
+    for a in (pa0, pa1):
+        for c in (RC0 + 0.35, RC1 - 0.35):
+            sc.B(a - 0.07, a + 0.07, c - 0.07, c + 0.07, WZ, RZ0, M["steel"], name="post")
+            sc.B(a - 0.12, a + 0.12, c - 0.12, c + 0.12, WZ, WZ + 0.04, M["steel_lt"], name="base")
+    player_roof(sc, a0, a1, RC0, RC1, RZ0, RZ1, rib_gap)
+    sc.B(pa0, pa1, RC0 + 0.28, RC0 + 0.36, WZ + 0.45, RZ0 - 0.1, M["glass"], name="glass_back")
+    sc.B(pa0, pa1, RC0 + 0.26, RC0 + 0.38, WZ, WZ + 0.45, M["steel_lt"], name="kick")
+    sc.B(pa0, pa1, RC0 + 0.26, RC0 + 0.38, RZ0 - 0.2, RZ0 - 0.1, M["steel"], name="frame_top")
+    mid = (pa0 + pa1) / 2
+    for a in (mid - 1.4, mid + 1.4):
+        sc.B(a - 0.03, a + 0.03, RC0 + 0.26, RC0 + 0.38, WZ + 0.45, RZ0 - 0.1, M["steel"], name="mullion")
+    for a in (pa0, pa1):
+        sc.B(a - 0.04, a + 0.04, RC0 + 0.35, RC1 - 0.35, WZ + 0.45, RZ0 - 0.1, M["glass"], name="glass_end")
+    if bench:   # ベンチは道路の側の端（屋根の影に入りにくい所）に、道路を向けて置く
+        c = RC1 - 1.1
+        sc.B(mid - 1.1, mid + 1.1, c - 0.25, c + 0.25, WZ + 0.45, WZ + 0.52, M["wood"], name="seat")
+        sc.B(mid - 1.1, mid + 1.1, c - 0.29, c - 0.23, WZ + 0.52, WZ + 1.0, M["wood"], name="backrest")
+        for a in (mid - 0.95, mid + 0.95):
+            sc.B(a - 0.04, a + 0.04, c - 0.22, c + 0.22, WZ, WZ + 0.45, M["steel"], name="leg")

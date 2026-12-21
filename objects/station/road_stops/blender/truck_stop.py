@@ -1,0 +1,62 @@
+"""トラックの荷役所（pak256_truck_stop）の Blender モデル（#846）。MIT License。
+
+道路の奥の側に、荷台の高さ（1.0m）の積み降ろし場（c は −12.8〜−9.5m）と、小屋・木箱・標識。手前の側は低い歩道だけ（前の絵）。大きさと位置は
+前の絵（draw_stops.py の truck_back）と同じ: 小屋は a −5.3〜3.2・c −12.6〜−10.1・床から 3.2m、木箱は a 4.8〜7.9・c −11.9〜−9.9。
+バス停と形で見分ける（高い積み降ろし場・壁のある小屋・シャッター・木箱・四角い標識）。小屋の屋根は会社の色（バス停と同じ入れ方）。
+変種は parts_station.VARIANTS。
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
+from common import mat  # noqa: E402
+from parts_station import VARIANTS, Scene, near_walk, player_roof  # noqa: E402,F401
+
+CELL = 256
+ORIGIN_Y = 192
+
+DZ = 1.0                        # 積み降ろし場の高さ
+DC0, DC1 = -12.8, -9.5          # 積み降ろし場の c の範囲
+SA0, SA1, SC0, SC1, SH = -5.3, 3.2, -12.6, -10.1, 4.2   # 小屋（a・c の範囲と屋根の上端）
+WALL_TOP = 4.0                  # 壁の上端（屋根の板は 4.0〜4.2）
+
+
+def build(variant):
+    s = Scene(variant)
+    M = s.M
+    if s.layer == "f":
+        near_walk(s)
+        return s.P
+    a0, a1 = s.walk(DC0, DC1, DZ, "hi", 0.2, "dock")
+    wall = mat("shed_wall", (0.30, 0.34, 0.38), rough=0.7, metal=0.2, noise=(2, 0.05), bump=(60, 0.1))
+    door = mat("shed_door", (0.22, 0.24, 0.26), rough=0.5, metal=0.4)
+    bump = mat("bumper", (0.02, 0.02, 0.022), rough=0.9)
+    crate = mat("crate", (0.34, 0.20, 0.09), rough=0.8, noise=(10, 0.2))
+    crate2 = mat("crate2", (0.42, 0.27, 0.13), rough=0.8, noise=(10, 0.2))
+    # 荷台の高さの縁に、ゴムの当て（3m ごと）
+    for k in range(-4, 4):
+        a = k * 3.1 + 1.0
+        if a0 + 0.6 < a < a1 - 0.6:
+            s.B(a - 0.35, a + 0.35, DC1 - 0.06, DC1 + 0.0, 0.25, 0.75, bump, name="bumper")
+    # 小屋: 壁・足もと・道路の側のシャッターと戸
+    s.B(SA0, SA1, SC0, SC1, DZ, WALL_TOP, wall, name="shed")
+    s.B(SA0 - 0.05, SA1 + 0.05, SC0 - 0.05, SC1 + 0.05, DZ, DZ + 0.3, M["steel_lt"], name="shed_base")
+    s.B(SA0 + 0.8, SA0 + 5.2, SC1, SC1 + 0.08, DZ + 0.3, DZ + 3.0, door, name="shutter")
+    for k in range(7):                                   # シャッターの横の筋
+        z = DZ + 0.55 + k * 0.35
+        s.B(SA0 + 0.8, SA0 + 5.2, SC1 + 0.08, SC1 + 0.1, z, z + 0.05, M["steel"], name="slat")
+    s.B(SA0 + 6.0, SA0 + 7.1, SC1, SC1 + 0.07, DZ + 0.3, DZ + 2.3, M["steel_lt"], name="door")
+    s.B(SA0 + 6.2, SA0 + 6.9, SC1 + 0.07, SC1 + 0.09, DZ + 1.0, DZ + 1.9, M["glass"], name="door_glass")
+    # 屋根（会社の色）。小屋より少し大きく、c は −12.7〜−10.0
+    player_roof(s, SA0 - 0.2, SA1 + 0.2, -12.7, SC1 + 0.1, WALL_TOP, SH, rib_gap=1.0)
+    # 木箱（積み重ね。a 4.8〜7.9・c −11.9〜−9.9）
+    for a, c, z, m in ((5.3, -11.4, 0, crate), (6.9, -11.4, 0, crate2), (5.3, -10.5, 0, crate2), (6.9, -10.5, 0, crate),
+                       (5.3, -11.0, 0.8, crate), (6.9, -10.9, 0.8, crate2)):
+        s.B(a - 0.7, a + 0.7, c - 0.42, c + 0.42, DZ + z, DZ + z + 0.8, m, bevel=0.02, name="crate")
+    # 標識（四角い黄の板）
+    sa, sc = -9.5, -10.1
+    s.B(sa - 0.06, sa + 0.06, sc - 0.06, sc + 0.06, DZ, DZ + 3.0, M["steel_lt"], name="signpole")
+    s.B(sa - 0.06, sa + 0.06, sc - 0.7, sc + 0.7, DZ + 2.4, DZ + 3.3, M["yellow"], name="signplate")
+    s.B(sa - 0.075, sa + 0.075, sc - 0.5, sc + 0.5, DZ + 2.6, DZ + 3.1, M["dark"], name="signmark")
+    return s.P

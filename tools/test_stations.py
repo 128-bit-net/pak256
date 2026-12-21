@@ -58,6 +58,10 @@ def monorail_stop_script():
 ELEV_SHIFT = monorail_stop_script().ELEV_SHIFT
 
 
+PLAYER1_RGB = {(0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60, 0x84, 0xA7),
+               (0x74, 0x97, 0xBD), (0x88, 0xAB, 0xD3), (0x9C, 0xBE, 0xE9), (0xB0, 0xD2, 0xFF)}
+
+
 class StationTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(stops()), "停留所の表が見つからない")
@@ -227,54 +231,47 @@ class StationTest(unittest.TestCase):
                     top = 128 + abs(k) * 64 - 3  # この列の歩道（高さ 0.15m）の奥の端の画面の y。少し上まで許す
                     bad += [(x, y) for y in range(int(top)) if px[col * 256 + x, row * 256 + y] != (231, 255, 255)]
                 self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が架線の柱の列に掛かる（{len(bad)} 画素）")
-        # 屋根を消して通ることが無いように、後ろの絵には屋根の色の面がある（屋根の上面の色は ROOF_TRAM）
-        spec = importlib.util.spec_from_file_location(
-            "tram_draw_stops", os.path.join(ROOT, "objects", "station", "tram_stops", "draw_stops.py"))
-        ds = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(ds)
+        # 屋根を消して通ることが無いように、後ろの絵には屋根の会社の色の面がある（#846。屋根は Blender で描く）
         for col in range(LAYOUTS):
-            self.assertTrue(any(px[col * 256 + x, y] == ds.ROOF_TRAM for x in range(256) for y in range(256)), f"{sheet}: {col} 列に屋根が無い")
+            n = sum(1 for x in range(256) for y in range(256) if px[col * 256 + x, y] in PLAYER1_RGB)
+            self.assertGreater(n, 800, f"{sheet}: {col} 列に屋根が無い（会社の色 {n} 画素）")
 
     def test_bus_stop_back_edge(self):
         """バス停の後ろの絵の歩道は、タイルの端（c = 0）の近くまである（#139）。
 
-        歩道の上面の色（CONCRETE）の画素の中心を地面の座標に戻した c の最小で調べる。今の絵の値は、
-        c = 0 から描くと 0.010〜0.014、c = 0.015 から描くと 0.021〜0.029。タイルの外（c = -0.012）まで伸ばすと -0.006〜0.002（下限の 0.005 で落ちる）。
+        歩道の上面（高さ 0.15m）の、屋根・標識から離れた点（沿う向き a = 0.12。標識は a = 0.28 より奥）を画面の座標にして、
+        タイルの端から c = 0.02 の所に画素があり、タイルの外（c = −0.01）には無いことを見る（#846 で、描く道具が Blender になり、歩道の色で調べられなくなった）。
         """
         from PIL import Image
-        ds = road_stop_script()
         sheet = os.path.join(ROOT, "objects", "station", "road_stops", "bus_stop.png")
         with Image.open(sheet) as im:
             px = im.convert("RGB").load()
         for col in range(LAYOUTS):
-            cs = []
-            for y in range(256):
-                for x in range(256):
-                    if px[col * 256 + x, y] != ds.CONCRETE:
-                        continue
-                    a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
-                    cs.append((b + a) / 2 if col % 2 == 0 else (b - a) / 2)
-            self.assertTrue(cs, f"{sheet}: {col} 列に歩道が無い")
-            self.assertTrue(0.005 <= min(cs) < 0.018, f"{sheet}: {col} 列の歩道の奥の端 c = {min(cs):.4f}")
+            for c, want in ((0.02, True), (-0.01, False)):
+                a = 0.12
+                u, v = (c, a) if col % 2 == 0 else (a, c)
+                x = col * 256 + int(128 + (u - v) * 128)
+                y = int(128 + (u + v) * 64 - 0.15 * 5.94)
+                self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
 
-    def test_bus_stop_roof_player_color(self):
-        """バス停の屋根は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵と道具の絵には無い。"""
+    def test_stop_roof_player_color(self):
+        """バス停・トラックの荷役所・路面電車の停留所の屋根は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵と道具の絵には無い。"""
         from PIL import Image
-        player1 = {(0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60, 0x84, 0xA7),
-                   (0x74, 0x97, 0xBD), (0x88, 0xAB, 0xD3), (0x9C, 0xBE, 0xE9), (0xB0, 0xD2, 0xFF)}
-        with Image.open(os.path.join(ROOT, "objects", "station", "road_stops", "bus_stop.png")) as im:
-            im = im.convert("RGB")
-            for row, col, want in [(r, c, r == 0) for r in (0, 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
-                cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
-                px = cell.load()
-                roof = [y for y in range(256) for x in range(256) if px[x, y] in player1]
-                if not want:
-                    self.assertEqual(roof, [], f"{row} 行 {col} 列")
-                    continue
-                # 屋根の面の全部（今の絵は 875 画素）で、柱や歩道は塗らない。屋根は絵の上寄り
-                self.assertTrue(700 <= len(roof) <= 1100, f"{row} 行 {col} 列: {len(roof)} 画素")
-                body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
-                self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{row} 行 {col} 列")
+        for name, folder, low, high in (("bus_stop", "road_stops", 800, 1000), ("truck_stop", "road_stops", 550, 700),
+                                        ("tram_stop", "tram_stops", 1000, 1250)):
+            with Image.open(os.path.join(ROOT, "objects", "station", folder, name + ".png")) as im:
+                im = im.convert("RGB")
+                for row, col, want in [(r, c, r == 0) for r in (0, 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
+                    cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
+                    px = cell.load()
+                    roof = [y for y in range(256) for x in range(256) if px[x, y] in PLAYER1_RGB]
+                    if not want:
+                        self.assertEqual(roof, [], f"{name} {row} 行 {col} 列")
+                        continue
+                    # 屋根の面（今の絵は 840〜1160 画素）で、柱や歩道は塗らない。屋根は絵の上寄り
+                    self.assertTrue(low <= len(roof) <= high, f"{name} {row} 行 {col} 列: {len(roof)} 画素")
+                    body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
+                    self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{name} {row} 行 {col} 列")
 
     def test_rail_station_roles(self):
         """線路の駅は 2 つ（#282）。旅客の駅は旅客・郵便（貨物は扱わない）、貨物の駅は貨物だけ。絵は旅客の駅と違う。"""

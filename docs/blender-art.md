@@ -141,6 +141,17 @@ def build(variant): ...   # その変種の物を作る
 - `render.vehicle()` に `cell`（大型船は 768）と `rows`（貨物船は `("empty", "Kohle")`。モデルの変種は `"<行>_<向き>"`）を渡す。
 - 表（`.yaml`）は `objects/vehicle/water/draw_ships.py` が書く。大きさを変えるときは、表とモデルの定数の両方を直す。選んだ案と値は [art-style.md](art-style.md) の 9 章。
 
+## 停留所（バス停・トラックの荷役所・路面電車の停留所）
+
+[#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）のシート。
+
+- モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、シートを組むのは `objects/station/blender/render_common.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。
+- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元は会社の色にせず描いた色で描き（`Scene.player` が False）、`tools/tool_art.py` の `tool_icon` で 192px の四角にする。
+- 位置と大きさは前の絵（PIL）と同じ値（歩道の c の範囲・屋根の範囲・高さ）。縁石より内側（道路の中央の側）には何も置かない（`tools/test_stations.py`）。
+- 会社の色（案 A。屋根の広い面）: 屋根の板の上面を色1 の段 6、見える 2 辺（a の大きい端と c の大きい側）の縁を段 5・4、縁の下の細い帯を色2、屋根の上の立ちはぜの筋（幅 0.26m・間隔 0.9m）を段 5（上面の 1 段下。点々・ぎざぎざにならない太さ）にする。`parts_station.player_roof`。
+- 歩道の色は、街の道路の歩道（前の絵の `CONCRETE` (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように材質を決めた（つなぎ目が出ない）。
+- 屋根の下の影で奥のガラスとベンチが見えなくなるので、ベンチは道路の側の端に置き、時刻表は屋根の外の柱に立てる。標識の丸板は直径 1.2m。
+
 ## 冬の絵
 
 PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md) の季節の絵）。冬は、屋根に雪が載った絵: 戸建ては瓦と同じ 0.5m ごとの雪の塊で、棟と軒先に厚みと垂れを付け、瓦の段の線が浅く読める。オフィスは屋上の面・パラペット・設備の上に雪。壁・窓・庇・植え込みは夏と同じ（差は照り返しのノイズ程度）。地面は描かない。
