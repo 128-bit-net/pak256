@@ -13,7 +13,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
-import render_common as rc  # noqa: E402
+import stop_sheet as rc  # noqa: E402
 
 KEY = "truck_stop"
 

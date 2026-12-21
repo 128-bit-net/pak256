@@ -1,9 +1,9 @@
-# 道路の停留所（絵は簡単な物。docs/stations.md）。この表と PNG は draw_stops.py が書き出す。
+# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は blender/render_<物>.py（Blender）が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: building
 name: pak256_bus_stop
 copyright: pak256.LongScale チーム
-# バス停。旅客と郵便。道路の奥の側に屋根つきの待合（高さ 2.9m）のある歩道、手前の側に低い歩道
+# バス停。旅客と郵便。道路の奥の側に会社の色の屋根の待合（高さ 2.9m）のある歩道、手前の側に低い歩道
 type: stop
 waytype: road
 enables_pax: 1
