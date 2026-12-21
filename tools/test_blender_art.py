@@ -469,6 +469,9 @@ class VehicleDrawTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")], cell=1024, timeout=2400)
             self.assertEqual([(c[3], c[5]) for c in calls], [(1024, 2400)])
+            # timeout を省くと、描く画素の数で伸びる（大型船の 768 のセル。#765）
+            calls = self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work")], cell=768)
+            self.assertEqual([c[5] for c in calls], [int(render.VEHICLE_TIMEOUT * (768 / 512) ** 2)])
 
     def test_all_directions_write_the_sheet_into_the_object_folder(self):
         import tempfile
@@ -576,7 +579,8 @@ class VehicleDrawTest(unittest.TestCase):
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
         scripts = [p for p in scripts if os.sep + "road" + os.sep not in p]
-        self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL))
+        self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
+        ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
             spec = importlib.util.spec_from_file_location(f"vehicle_script_{i}", path)
             mod = importlib.util.module_from_spec(spec)
@@ -593,10 +597,83 @@ class VehicleDrawTest(unittest.TestCase):
             want = {"argv": [], **({"cell": 256} if small else {})}
             if stem in AIR_LARGE:
                 want.update(cell=1024, timeout=2400)
+            if gauge == "water":   # 大きいセルと積んだ絵の行は、表（draw_ships.py）と同じ値を渡す
+                kwargs.setdefault("cell", 512)
+                kwargs.setdefault("rows", None)
+                want.update(cell=ship_module().cell_of(ships[stem]), rows=SHIP_ROWS if ships[stem].get("freight_image") else None)
             self.assertEqual((script, key, kwargs), (path, stem, want), path)
             works.append(work[0] if work else named or key)
             self.assertEqual(works[-1], stem if gauge == "rail" else f"{gauge}_{stem}", path)
         self.assertEqual(len(works), len(set(works)), "途中の絵の置き場が重なる")
+
+
+SHIPS = blender_stems("water")   # Blender で描く船（#765。部品は objects/vehicle/water/blender/parts_ship.py）
+SHIP_DIR = os.path.join(ROOT, "objects", "vehicle", "water")
+SHIP_ROWS = ("empty", "Kohle")   # 貨物船の行（0 行 = 空、1 行 = 積んだ絵。dat の emptyimage・freightimage の順）
+
+
+def ship_module():
+    spec = importlib.util.spec_from_file_location("draw_ships_for_blender_test", os.path.join(SHIP_DIR, "draw_ships.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class ShipModelTest(unittest.TestCase):
+    """Blender で描く船（#765）。モデルの決まり・draw_ships.py の表との食い違い・描くスクリプトの書き出し。"""
+
+    # 表の house の順の、模型の定数の名前
+    HOUSES = {"ferry": ("HOUSE", "BRIDGE"), "cargo_ship": ("HOUSE",),
+              "large_ferry": ("TIER1", "TIER2", "BRIDGE", "TOP", "MAST", "HEAD"),
+              "liner": ("TIER1", "TIER2", "TIER3", "BRIDGE", "MAST")}
+
+    def test_models_match_the_table(self):
+        mod = ship_module()
+        self.assertEqual(sorted(s["stem"] for s in mod.VEHICLES), list(SHIPS))
+        for s in mod.VEHICLES:
+            stem = s["stem"]
+            with self.subTest(stem):
+                tree = read_tree(f"{stem}.py", os.path.join(SHIP_DIR, stem, "blender"))
+                self.assertEqual(assigned(tree, "CELL"), mod.cell_of(s))
+                self.assertEqual(assigned(tree, "ORIGIN_Y"), mod.pad_of(s) + 192)
+                self.assertEqual(assigned(tree, "HULL_Z"), s["hull_z"])
+                self.assertEqual([assigned(tree, n) for n in self.HOUSES[stem]], list(s["house"]))
+                self.assertEqual(assigned(tree, "FUNNEL"), s["funnel"])
+                self.assertEqual(assigned(tree, "HOLD"), s.get("hold"))
+        self.assertEqual(assigned(read_tree("cargo_ship.py", os.path.join(SHIP_DIR, "cargo_ship", "blender")), "ROWS"), SHIP_ROWS)
+
+    def test_scripts_write_the_sheet_with_rows_and_directions_in_order(self):
+        """4 隻の描くスクリプトを Blender 抜きで流し、シートの大きさと、行（空・石炭）と向きの並びを見る。"""
+        import contextlib
+        import io
+        import tempfile
+        from unittest import mock
+
+        import vehicles as V
+
+        def color(v):
+            row, d = v.rsplit("_", 1) if "_" in v else ("empty", v)
+            return (10 + SHIP_ROWS.index(row), 20 + V.DIRECTIONS.index(d), 30, 255)
+
+        def fake_cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, timeout=None):
+            os.makedirs(workdir, exist_ok=True)
+            return {v: Image.new("RGBA", (cell, cell), color(v)) for v in variants}
+
+        mod = ship_module()
+        for s in mod.VEHICLES:
+            stem, cell, rows = s["stem"], mod.cell_of(s), mod.sheet_rows(s)
+            with self.subTest(stem), tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(SHIP_DIR, stem, "blender", f"render_{stem}.py")
+                loaded = importlib.util.spec_from_file_location(f"ship_script_{stem}", path)
+                script = importlib.util.module_from_spec(loaded)
+                loaded.loader.exec_module(script)
+                with mock.patch.object(render, "cells", fake_cells), contextlib.redirect_stdout(io.StringIO()):
+                    script.main(["--work", os.path.join(tmp, "work"), "--out", tmp])
+                with Image.open(os.path.join(tmp, f"{stem}.png")) as sheet:
+                    self.assertEqual(sheet.size, (cell * 8, cell * rows))
+                    for r in range(rows):
+                        self.assertEqual([sheet.getpixel((i * cell, r * cell)) for i in range(8)],
+                                         [(10 + r, 20 + i, 30, 255) for i in range(8)])
 
 
 class SharedPartsTest(unittest.TestCase):
