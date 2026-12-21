@@ -5,6 +5,7 @@
 ## 図
 
 - 今と新しい絵（青+黄・赤系・緑系。向き s・e、2 倍。赤系・緑系は色1 の 8 段を別の組に置き換えた見本）: ![](2026-12-21_gen2-wide-player-color-screens/colors.jpg)
+- 標準軌の世代 2・広軌の世代 2・広軌の世代 1 を並べた図（向き s・e、2 倍。気動車と客車）: ![](2026-12-21_gen2-wide-player-color-screens/standard-vs-wide.jpg)
 - 8 方向（青+黄。2 倍。上が気動車 2 形、下が客車）: ![](2026-12-21_gen2-wide-player-color-screens/eight-directions.jpg)
 - ゲーム（前 = 直す前、後 = 新しい絵。広軌の気動車 3 両）: ![](2026-12-21_gen2-wide-player-color-screens/game-dmu.jpg)
 - ゲーム（広軌のディーゼル機関車 2 形 + 客車 2 両）: ![](2026-12-21_gen2-wide-player-color-screens/game-coach.jpg)
