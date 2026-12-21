@@ -199,7 +199,7 @@ COUPLER_Z = (0.84, 1.0)
 #   8 方向すべてに会社の色の画素を求める。
 # - gap_trim_m: 連結のすき間（#808・#814）。車体を前後でこの m ずつ短く描く（値は vehicles.GAP_TRIM_M。length は変えない）。
 #   外接枠の検査は、車体（床〜屋根）を前後で gap_trim_m + body_inset_m ずつ短くし、連結器の頭（車両の端の、幅 0.56m・高さ 0.84〜1.0m）を
-#   足した外接で見る（検査が見るのは、すき間を入れた車両の外接が全長より短いことと、端の位置。量の 0.146m は PNG とは照らさない。量の確かめは図と tools/blender/gap.py）。body_inset_m は、車体の端の面の、車両の端からの引っ込み（すき間を入れる前からある。書かなければ 0）。
+#   足した外接で見る。連結器の頭の幅・高さが電車と違う車両は coupler_width_m・coupler_z に書く（検査が見るのは、すき間を入れた車両の外接が全長より短いことと、端の位置。量の 0.146m は PNG とは照らさない。量の確かめは図と tools/blender/gap.py）。body_inset_m は、車体の端の面の、車両の端からの引っ込み（すき間を入れる前からある。書かなければ 0）。
 VEHICLES = [
     {
         "name": "pak256_railcar", "role": "railcar", "dir": "railcar", "stem": "railcar", "title": "気動車",
@@ -209,6 +209,10 @@ VEHICLES = [
         "cost": 4468000, "runningcost": 100, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
         "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
+        "coupler_width_m": 0.5, "coupler_z": (0.82, 0.98),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
     },
     {
         "name": "pak256_railcar_trailer", "role": "railcar_trailer", "dir": "railcar_trailer", "stem": "railcar_trailer", "title": "気動車の付随車",
@@ -218,6 +222,10 @@ VEHICLES = [
         "cost": 2582000, "runningcost": 43, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（railcar_trailer_2）の登場年 1953 + 8（#713）
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
         "blender": True,  # 絵は Blender（railcar_trailer/blender/render_railcar_trailer.py。#761）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
+        "coupler_width_m": 0.5, "coupler_z": (0.82, 0.98),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
     },
     # 以下は #250。値は pak128 の同じ種類の手本（docs/vehicles.md の表）の機能上の数値。手本の大きさは docs/standards.md の 4 章。
     {
@@ -285,6 +293,10 @@ VEHICLES = [
         "cost": 2969000, "runningcost": 35, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（passenger_coach_2）の登場年 1951 + 10（#699）
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#761）。このスクリプトは表だけ書く
+        "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
+        "coupler_width_m": 0.5, "coupler_z": (0.82, 0.98),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
     },
     # 以下は #669（電気機関車。手本は pak128 の Renfe_270）。煙は出ないので smoke を書かない。
     {

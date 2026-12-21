@@ -1001,7 +1001,8 @@ class WideBlenderTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512 * dw.rows_of(spec))))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL]
+                allow = PLAYER1 if spec.get("player_body") else frozenset()   # 車体を会社の色にした車両（#815）は会社の色1 を許す
+                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - allow]
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
