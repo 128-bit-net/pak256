@@ -73,6 +73,27 @@ class TestMonorail(unittest.TestCase):
                 x, y = V.to_screen(mid[0], mid[1], 0.7 * V.RAIL_HEIGHT_SCALE)
                 self.assertEqual(img.getpixel((i * V.CELL + round(x), round(y)))[3], 0, f"{d}: 切り欠きが塞がっている")
 
+    def test_far_skirt_is_not_drawn(self):
+        # 桁の向こう側（奥）の裾は描かない（#806）。画面の下にある端の面で、辺の両端の足を見る:
+        # 斜め 45° の 4 方向では、画面の上にある端（奥）の足が透明で、下にある端（手前）の足は塗ってある。
+        # 端が正面を向く se・nw は左右の足が同じ奥行きで並ぶので、両方塗ってある
+        for spec, _, _, img in self.each():
+            length = V.length_units(spec["real_length_m"])
+            for d in ("s", "w", "n", "e", "se", "nw"):
+                i = V.DIRECTIONS.index(d)
+                whole = V.footprint(d, length, self.mod.WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS, centered=True)
+                a, b = max(((whole[0], whole[1]), (whole[2], whole[3])), key=lambda e: V.to_screen(*e[0])[1] + V.to_screen(*e[1])[1])
+                feet = []  # (画面の y, 不透明か)
+                for t in (0.08, 0.92):  # 辺の端から 8% の所 = 足の中
+                    x, y = V.to_screen(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.7 * V.RAIL_HEIGHT_SCALE)
+                    feet.append((y, img.getpixel((i * V.CELL + round(x), round(y)))[3] > 0))
+                far, near = sorted(feet)
+                self.assertTrue(near[1], f"{d}: 手前の足が無い")
+                if d in ("se", "nw"):
+                    self.assertTrue(far[1], f"{d}: 両方の足を残す向きで、片方が消えている")
+                else:
+                    self.assertFalse(far[1], f"{d}: 奥の足が描かれている")
+
     def test_table_script_writes_the_table(self):
         with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()), \
                 mock.patch.object(sys, "argv", ["draw", "--out", out, "--only", "pak256_monorail"]):
