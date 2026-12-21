@@ -145,7 +145,7 @@ VEHICLES = [
             (0.0, 0.3, 2.3, (190, 52, 44), None, "cab"),  # 運転席
             (0.3, 1.0, 3.0, (200, 62, 52), (236, 220, 120), "van"),  # 荷台の箱
         ],
-        "player_cab": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "player_sub": True,  # 荷台の箱の車体を会社の色2 にする（#821）。検査は会社の色2 の画素を許し、8 方向すべてに求める
         "blender": True,  # 絵は Blender で描く（mail_truck/blender/render_mail_truck.py。#763）
     },
@@ -161,7 +161,7 @@ VEHICLES = [
             (0.0, 0.25, POST_CAB_H, POST_YELLOW, None, "post_cab"),  # 運転席（屋根は箱より少し低い）
             (0.25, 1.0, POST_VAN_H, POST_YELLOW, POST_RED, "post_van"),  # 荷台の箱
         ],
-        "player_cab": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "player_sub": True,  # 荷台の箱の車体を会社の色2 にする（#821）。検査は会社の色2 の画素を許し、8 方向すべてに求める
         "blender": True,  # 絵は Blender で描く（post_truck/blender/render_post_truck.py。#763）
     },
@@ -174,7 +174,7 @@ VEHICLES = [
         "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1930,
         "note": "値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": (PARTS_EMPTY, PARTS_LOADED),  # 0 行 = 空、1 行 = 積んだ（freightimage）
-        "player_cab": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（coal_truck/blender/render_coal_truck.py。#763）
     },
     {
@@ -187,7 +187,7 @@ VEHICLES = [
         "note": "値は pak128 の Wood_Truck_1 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
         "boxes_rows": LOG_ROWS,
         "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
-        "player_cab": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（log_truck/blender/render_log_truck.py。#763）
     },
     {
@@ -199,7 +199,7 @@ VEHICLES = [
         "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1930,
         "note": "値は pak128 の Goods_Truck_5 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": MIX_ROWS,
-        "player_cab": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（furniture_truck/blender/render_furniture_truck.py。#763）
     },
 ]

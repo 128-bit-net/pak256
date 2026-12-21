@@ -33,6 +33,11 @@ def read_text(*path):
         return f.read()
 
 
+def player_allow(spec):
+    """辞書 spec の車両の絵が使ってよい会社の色: player_body なら色1（基調色）、player_sub なら色2（補助色。#819）。"""
+    return (PLAYER1 if spec.get("player_body") else frozenset()) | (PLAYER2 if spec.get("player_sub") else frozenset())
+
+
 def assert_clean(case, img, msg="", allow=()):
     """特別な色が混じらず（allow の色は除く）、透明度が 0 か 255 だけ。"""
     assert_no_special_colors(case, img, msg, allow)
