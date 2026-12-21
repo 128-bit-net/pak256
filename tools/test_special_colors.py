@@ -32,8 +32,13 @@ ALLOWED = {
     "infra/wide/pak256_wide_rail/pak256_wide_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を広げて描く。#654）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
     "objects/station/road_stops/bus_stop.png": (0x6084A7, 0x88ABD3),  # 屋根の会社の色
-    "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 帯の会社の色
-    "objects/vehicle/road/city_bus/city_bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 帯の会社の色
+    "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（窓から上は淡い灰。#821）
+    "objects/vehicle/road/city_bus/city_bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（#821）
+    "objects/vehicle/road/coal_truck/coal_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）
+    "objects/vehicle/road/log_truck/log_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）
+    "objects/vehicle/road/furniture_truck/furniture_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）
+    "objects/vehicle/road/mail_truck/mail_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 運転台と帯は会社の色1、箱の車体は会社の色2（#821）
+    "objects/vehicle/road/post_truck/post_truck.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 運転台と帯は会社の色1、箱の車体は会社の色2（#821）
     "objects/vehicle/rail/emu/emu.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・機器の面は下の段。#814）
     "objects/vehicle/rail/emu_trailer/emu_trailer.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）
     "objects/vehicle/rail/emu_2/emu_2.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）
@@ -78,6 +83,9 @@ ALLOWED = {
     "objects/vehicle/water/large_ferry/large_ferry.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 船体の側面が会社の色1、煙突が色2（#822）
     "objects/vehicle/water/liner/liner.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 船体の側面が会社の色1、煙突が色2（#822）
     "objects/vehicle/water/cargo_ship/cargo_ship.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 同上（#822）
+    "objects/vehicle/tram/tramcar/tramcar.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（戸は下の段。#820）
+    "objects/vehicle/tram/city_tram/city_tram.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（戸は下の段。#820）
+    "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）
 }
 
 

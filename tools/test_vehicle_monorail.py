@@ -15,7 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
+    PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
 )
 
 MONORAIL_DIR = os.path.join(VEHICLE_DIR, "monorail")
@@ -110,9 +110,45 @@ class TestMonorail(unittest.TestCase):
         stops = load_module("monorail_draw_stops", "station", "monorail_stops", "draw_stops.py")
         self.assertAlmostEqual(stops.PLATFORM_Z, self.mod.FLOOR_M * V.RAIL_HEIGHT_SCALE)
 
+    def test_gap_trims_the_body_ends(self):
+        # 連結のすき間（#820）: 車体を前後で GAP_TRIM_M ずつ短く描いたので、真横（sw・ne）の外接枠の幅は決まりより 1px 以上狭い
+        for spec, _, _, img in self.each():
+            for d in ("sw", "ne"):
+                i = V.DIRECTIONS.index(d)
+                whole = V.footprint(d, V.length_units(spec["real_length_m"]), self.mod.WIDTH_M * V.RAIL_WIDTH_SCALE,
+                                    V.FRONT_UNITS, centered=True)
+                pts = [V.to_screen(x, y, 0.0) for x, y in whole]
+                rule = max(p[0] for p in pts) - min(p[0] for p in pts)
+                box = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)).getchannel("A").getbbox()
+                self.assertGreaterEqual(rule - (box[2] - box[0]), 1, f"{spec['name']} {d}: 絵 {box} 決まりの幅 {rule:.1f}")
+
+    def test_color_band_top_is_window_sill(self):
+        # 会社の色1 の面の上は窓の下端と同じ高さ（窓の縁に色が残らない）
+        import re
+        with open(os.path.join(VEHICLE_DIR, "monorail", "monorail", "blender", "monorail.py"), encoding="utf-8") as f:
+            text = f.read()
+        band = re.search(r"^BAND = \(FLOOR_M, ([\d.]+)\)", text, re.M).group(1)
+        sill = re.search(r"^WIN_Z = \(([\d.]+),", text, re.M).group(1)
+        self.assertEqual(band, sill)
+
+    def test_head_lamp_is_kept_out_of_the_color_mask_and_in_front_of_the_band(self):
+        # 前照灯の材質は keep_color（縮めるときの多数決に塗り替えられない）。灯りと囲いは、帯の前の面（−0.015）より前へ出す（帯の裏に埋まって消えた。#820）
+        import re
+        with open(os.path.join(VEHICLE_DIR, "monorail", "monorail", "blender", "monorail.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertRegex(text, r'm\["lamp"\] = keep_color\(')
+        for name in ("lh", "hl"):
+            m = re.search(rf'xa, xb = xr\(([-\d.]+), ([\d.]+)\)[^\n]*\n\s*box\(f"{name}\{{tag\}}', text)
+            self.assertIsNotNone(m, name)
+            self.assertGreater(float(m.group(2)) - 0.03, -0.015, f"{name} の前の面は帯（−0.015）より前")
+
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
-            assert_clean(self, img, spec["name"])
+            assert_clean(self, img, spec["name"], PLAYER1)   # 窓の下は会社の色1（#820）
+            for i, d in enumerate(V.DIRECTIONS):   # 8 方向すべてに会社の色の画素がある
+                cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
+                got = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
+                self.assertGreater(got, 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{got}）")
 
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:

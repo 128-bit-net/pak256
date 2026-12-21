@@ -5,7 +5,6 @@
 Blender で描いて同じ絵になるかは `tools/redraw_check.py --blender`（手元で流す。docs/blender-art.md）。
 """
 import ast
-import colorsys
 import importlib.util
 import os
 import sys
@@ -822,17 +821,16 @@ class AirModelTest(unittest.TestCase):
                 self.assertEqual(assigned(tree, "HEIGHT_M"), s["real_height_m"], s["stem"])
 
     def test_committed_tail_is_visible_from_ahead_and_behind(self):
-        """se・nw の垂直尾翼は、会社の色1 の細い線（Constellation 級は 3 枚）が見える（#822。尾翼は会社の色1）。
+        """垂直尾翼（Constellation 級は 3 枚）と帯が会社の色1 で、8 方向すべてに見える（#822）。
         下限は消えた絵、上限は太い塊になった絵を落とす（2026-12-22 の値は se・nw で 24〜376 画素）。"""
         for stem in AIR:
             im = Image.open(os.path.join(AIR_DIR, stem, f"{stem}.png"))
             cell = air_cell(stem)
-            for d in ("se", "nw"):
-                i = render.V.DIRECTIONS.index(d)
+            for i, d in enumerate(render.V.DIRECTIONS):   # 8 方向すべてに尾翼か帯の会社の色1 がある（#822）。正面・真後ろは尾翼の細い線だけ
                 count = sum(n for n, (r, g, b, a) in im.crop((i * cell, 0, i * cell + cell, cell)).getcolors(cell * cell)
                             if a and (r << 16 | g << 8 | b) in PLAYER1)
                 with self.subTest(f"{stem} {d}"):
-                    self.assertTrue(12 <= count <= 800, f"会社の色1 の画素 {count}")
+                    self.assertTrue(12 <= count <= cell * cell * 0.02, f"会社の色1 の画素 {count}")
 
     def test_committed_sheet_is_rgba_without_special_colors(self):
         for stem in AIR:
@@ -903,7 +901,7 @@ class TramMonorailModelTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                self.assertEqual([(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL], [])
+                self.assertEqual([(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1], [])   # 窓の下は会社の色1（#820）
                 for i, d in enumerate(render.V.DIRECTIONS):
                     self.assertIsNotNone(im.crop((i * 256, 0, i * 256 + 256, 256)).getbbox(), d)
 

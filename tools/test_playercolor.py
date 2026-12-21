@@ -27,6 +27,21 @@ class PlayerColorTest(unittest.TestCase):
         band = playercolor.PC1[5]
         self.assertEqual([out.getpixel((x, 0)) for x in range(4)], [band, (10, 20, 30), band, (10, 20, 30)])
 
+    def test_keep_blend_mixes_by_the_kept_fraction(self):
+        """守る面（KEEP_BLEND。舷窓・錨の穴）は、守る割合だけ暗い色を混ぜる。1 つでも映れば残す KEEP（255）とは別。"""
+        mask = playercolor.Mask()
+        mask.im = Image.new("L", (3 * SS, SS), 0)
+        for y in range(SS):
+            for x in range(SS):
+                mask.im.putpixel((x, y), 5 + 1)                       # 色1 の段 5 だけ
+                mask.im.putpixel((SS + x, y), 5 + 1 if x < 2 else playercolor.KEEP_BLEND)  # 3 分の 1 が守る面
+                mask.im.putpixel((2 * SS + x, y), 5 + 1 if x else playercolor.KEEP)         # 1 つでも KEEP が映る
+        out = mask.apply(Image.new("RGB", (3, 1), (10, 20, 30)), SS, CLEAR)
+        band, dark = playercolor.PC1[5], playercolor.KEEP_COLOR
+        self.assertEqual(out.getpixel((0, 0)), band)
+        self.assertEqual(out.getpixel((1, 0)), tuple(round(a * 2 / 3 + b / 3) for a, b in zip(band, dark)))
+        self.assertEqual(out.getpixel((2, 0)), (10, 20, 30))
+
     def test_color2_values_use_the_second_palette(self):
         mask = playercolor.Mask()
         mask.im = Image.new("L", (2 * SS, SS), 0)
@@ -44,6 +59,14 @@ class PlayerColorTest(unittest.TestCase):
         mask = playercolor.Mask()
         mask.polygon((SS, SS), square(0, 0, SS - 1, SS - 1), 1.0)
         self.assertEqual(mask.apply(Image.new("RGB", (1, 1), CLEAR), SS, CLEAR).getpixel((0, 0)), CLEAR)
+
+    def test_keep_value_protects_small_lights(self):
+        # 前照灯のように会社の色の面の中にある小さな物（マスクの値 KEEP）が 1 点でも映る画素は、過半が色でも塗らない（#820）
+        mask = playercolor.Mask()
+        mask.im = Image.new("L", (2 * SS, SS), 4)   # 全面が色1 の段 3
+        mask.im.putpixel((SS, 0), playercolor.KEEP)
+        out = mask.apply(Image.new("RGB", (2, 1), (10, 20, 30)), SS, CLEAR)
+        self.assertEqual([out.getpixel((x, 0)) for x in range(2)], [playercolor.PC1[3], (10, 20, 30)])
 
 
 if __name__ == "__main__":

@@ -4,10 +4,11 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 1930 年代の前の平らな運転台（赤）と、上の開いた鉄の荷台（灰）。積んだ絵は荷台に石炭の山。
 - 大きさは今の PIL の絵（draw_vehicles.py の COAL_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大
   (13.2 / 7, 1.22, 1.87) で描く。運転台 2.73m（描く長さ）・荷台はその後ろ全部、高さは運転台 2.7m・荷台 2.2m・石炭 2.55m。
+- 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
-from common import mat
+from common import mat, player_paint
 from road_vehicle_parts import base_materials, lin, mound, open_bed, paint, place, split_variant, truck_1930
 
 CELL = 256
@@ -32,6 +33,7 @@ STEEL = (118, 124, 132)
 def materials():
     m = base_materials("coal")
     m["body"] = paint("coal_body", RED, sat=0.9)
+    m["door"] = paint("coal_door", RED, sat=0.9)   # 運転台の戸（会社の色の段を車体より 2 段下にするため、材質を分ける）
     m["steel"] = mat("coal_steel", lin(STEEL, 1.25), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.2, bump=(30, 0.04))
     m["inside"] = mat("coal_inside", lin((84, 88, 96), 0.9), rough=0.8, noise=(6.0, 0.12), bump=(60, 0.1))
     m["coal"] = mat("coal_coal", (0.006, 0.006, 0.007), rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))   # 今の絵の石炭（30〜40 の黒）に合わせる
@@ -49,4 +51,5 @@ def build(variant):
         # 3 つの山（ショベルで積んだ山）。後ろの端の高さは外接枠（今の絵の石炭の箱 2.55m）にそろえる
         mound("coalheap", CAB_X - 0.1, -L + 0.03, HW - 0.09, Z_BED - 0.25, Z_BED, Z_COAL + 0.25,
               ((-0.55, 0.35, 1.0), (0.1, 0.33, 0.95), (0.7, 0.3, 0.85), (-0.95, 0.3, 0.85)), m["coal"], P, lumps=0.05)
+    player_paint(P, {m["body"]: 0, m["door"]: -2})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
     return P

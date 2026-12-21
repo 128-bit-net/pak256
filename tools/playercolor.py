@@ -15,7 +15,7 @@ PC1 = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[:8])
 PC2 = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[8:16])
 PALETTE = PC1 + PC2
 KEEP_COLOR = (40, 46, 56)   # 守る面（舷窓・錨の穴）の色（舷窓の黒ずんだガラス。ferry の porthole と同じ値）
-KEEP = 255   # マスクの値: 会社の色にしない小さな物を守る（common.player_keep）
+KEEP_BLEND = 254   # マスクの値: 縮めるとき、守る割合だけ KEEP_COLOR を混ぜる面（舷窓・錨の穴。common.player_keep）。255（KEEP）とは別
 
 
 def step(k):
@@ -27,6 +27,9 @@ def step(k):
     if k >= 0.8:
         return 4
     return 3
+
+
+KEEP = 255   # マスクの値: 色にしない物（tools/blender/common.py の KEEP_VALUE と同じ）
 
 
 class Mask:
@@ -54,9 +57,11 @@ class Mask:
         src, px = self.im.load(), img.load()
         for y in range(img.height):
             for x in range(img.width):
-                cell = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
-                hit = [v for v in cell if v and v != KEEP]
-                kept = cell.count(KEEP)   # 守る面（舷窓・錨の穴など。common.player_keep）の小画素の数
+                vals = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
+                if KEEP in vals:   # 前照灯など、色にしない小さな物が 1 つでも映る画素は、そのまま残す（縁が色に食われて灯りが欠けた。#820）
+                    continue
+                hit = [v for v in vals if v and v != KEEP_BLEND]
+                kept = vals.count(KEEP_BLEND)   # 守る面（舷窓・錨の穴など。common.player_keep）の小画素の数
                 if len(hit) * 2 <= ss * ss - kept or not hit:
                     continue
                 if (px[x, y][3] == 0) if img.mode == "RGBA" else (px[x, y] == clear):

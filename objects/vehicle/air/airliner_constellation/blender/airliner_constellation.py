@@ -131,6 +131,7 @@ def materials(front=False):
     m["tail"] = A.paint("con_tail" + sfx, TAIL, marks=fin_marks)
     A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["tail_end"] = A.paint("con_tail_end" + sfx, TAIL, marks=end_marks)   # 端の尾翼は印の位置が違うので材質を分ける
+    A.company_tail(m["tail_end"], end_marks)   # 端の尾翼も会社の色1（#822）
     m["stripe"] = A.paint("con_stripe", STRIPE)
     A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("con_glass", (0.022, 0.032, 0.048))
