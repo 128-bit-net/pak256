@@ -922,7 +922,7 @@ class TramMonorailModelTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                self.assertEqual([(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL], [])
+                self.assertEqual([(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1], [])   # 窓の下は会社の色1（#820）
                 for i, d in enumerate(render.V.DIRECTIONS):
                     self.assertIsNotNone(im.crop((i * 256, 0, i * 256 + 256, 256)).getbbox(), d)
 
