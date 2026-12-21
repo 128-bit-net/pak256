@@ -20,6 +20,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 旅客車の世代 1 の 5 両（`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。[#761](https://github.com/128-bit-net/pak256/issues/761)。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い。[#815](https://github.com/128-bit-net/pak256/issues/815)）
 
 一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
+- 石炭火力発電所（`pak256_coal_kraftwerk`。3x3 タイルを 1 枚に描き、`tools/blender/cells.py` でタイルごとのセルに切る。[#831](https://github.com/128-bit-net/pak256/issues/831)。夏と雪の 2 季節）
 
 ## 何を目指しているか
 
@@ -54,6 +55,8 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/rail/railcar_2/blender/`・`railcar_trailer_2/blender/` | 気動車 2 形・付随車 2 形のモデル（`railcar_2.py`・`railcar_trailer_2.py`。形は共有の `parts_dmu.py`。512 のセル・8 方向）と描くスクリプト（`render_railcar_2.py`・`render_railcar_trailer_2.py`。#713） |
 | `objects/vehicle/air/{airliner,airliner_dc3,airliner_constellation,airliner_prop}/blender/` | プロペラの旅客機 4 機のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`）。胴・翼・プロペラ・脚・地肌の仕上げの部品は共有の `objects/vehicle/air/blender/parts_air.py`（#766） |
 | `objects/vehicle/water/{ferry,cargo_ship,large_ferry,liner}/blender/` | 船 4 隻のモデル（旅客船・貨物船は 512 のセル、大型の 2 隻は 768・8 方向。貨物船は空と石炭の 2 行）と描くスクリプト（`render_*.py`）。船体・甲板の縁・窓・煙突・救命艇などの部品は共有の `objects/vehicle/water/blender/parts_ship.py`（#765） |
+| `tools/blender/cells.py` | 大きい物（複数のタイルにまたがる産業）の 1 枚の絵をタイルごとのセルに切る（Pillow だけ。#831）。モデルが `TILES = (cx, cy, nx, ny)` を持つと `run.py` が「見えている面の足元がどのタイルか」を画素の値にした絵（`common.render_tile_ids`）も描き、縮めた絵の画素を持つタイルのセルへ入れる。セルを戻すと 1 枚の絵と画素まで同じ（描くたびに確かめる）。タイルが持つ画素が 256 のセルの窓をはみ出すと止まる |
+| `objects/industry/blender/`・`objects/industry/coal_chain/blender/` | 産業のモデルの共有の部品（`parts_industry.py`。柵・鉄構・梯子の太さ `t` は既定 1、細い線を減らすときに上げる）と、発電所のモデル（`coal_power_plant.py`）・描くスクリプト（`render_coal_power_plant.py`。#831） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
 
 道具は MIT License。写真・pak128 の絵・ほかのアドオンの絵は使っていない。
@@ -84,6 +87,7 @@ VARIANTS = ("summer", "winter")
 def build(variant): ...   # その変種の物を作る
 ```
 
+- 複数のタイルにまたがる大きい物は、`TILES = (cx, cy, nx, ny)`（cx・cy は敷地の中心の座標、nx・ny はタイル数）を書く。`run.py` がタイル番号の絵（`<変種>_tiles.png`）も描き、`tools/blender/cells.py` がセルに切る。
 - `from common import ...`（`tools/blender/common.py`）と、同じフォルダの部品、`tools/blender/vehicle_parts.py`（線路の車両の共通部品）・`tools/blender/wagon_parts.py`（貨車と郵便車の共通部品）を import できる。隣の物の部品を読むときは `sys.path` にそのフォルダを足す（付随車が電動車の `parts_*.py` を読む形）。環境変数や乱数の種を読まない（描き直しが環境で変わるため。`tools/test_blender_art.py` が `os.environ` を見る）。
 - カメラ・光・縮尺（`common.setup`）は変えない。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。

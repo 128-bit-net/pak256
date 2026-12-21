@@ -54,7 +54,7 @@
 ## 本番に入れたこと（#832）
 
 - 絵は 512×512 の 1 枚で全体を描き、`tools/blender/cells.py`（#831）で 2×2 タイルのセルに切った。切ったセルを戻すと元の絵と同じになることを夏・雪の両方で確かめた。描くのは `objects/industry/wood_chain/blender/render_sawmill.py`、`sawmill.png` は夏の行の下に雪の行を重ねた 512×1024。
-- 雪の絵は、屋根に雪の板（`snow_mat` の吹きだまり付き）を載せ、砂利の地面を雪の地面（`SNOW_GROUND`）に替えただけ。壁・窓・積み荷は夏と同じ。
+- 雪の絵は、屋根に雪の板（街の建物と同じ `parts.snow_mat` の吹きだまり付き）、野外の丸太の山の上の段と出荷待ちの板の束の上に薄い雪、砂利の地面を雪の地面（`SNOW_GROUND` と同じ値。#831 の `snow_ground_mat` と同じ）に替えた。壁・窓・設備の細い所（梯子・配管・煙突）・乾燥の上屋の中の束は夏と同じ。夏の絵は変えていない（描き直しの差は最大 2）。冬の `coplanar.py` も 0 組。
 - 表（`sawmill.yaml`）は変えていない（足跡・高さ・煙突の位置・煙の値は同じ）。`draw_wood_chain.py` は `png_by` を付けて、製材所の PNG を上書きしない。
 - 選んだ絵（Astra の B の第 3 版）と本番の夏の絵（セルに切る前の全体）の差: 見える画素 69,072 のうち、差が 0 でない画素 7,469、8 を超える画素 36（1px の細い線。最大 146）、平均 0.13、透明と不透明の入れ替わり 2 画素。形と色は変えていない。差の場所: [diff_chosen_vs_prod.png](2026-12-21_sawmill-astra-b/diff_chosen_vs_prod.png)（赤 = 8 超、薄赤 = 1 以上、青 = 入れ替わり）。
 - 検査: `coplanar.py --all` 0 組、`test_cells`・`test_blender_art`・`test_smoke`・`test_special_colors`・`test_industry` が通る。

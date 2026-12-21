@@ -49,7 +49,7 @@ VARIANTS = ("summer", "winter")
 SITE = 52.8
 HALF = SITE / 2
 TILES = (HALF, HALF, 2, 2)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
-SNOW_GROUND = (213, 218, 224)  # 雪の地面（今の雪の絵と同じ色。#233）
+SNOW_GROUND = (213, 218, 224)  # 雪の地面（今の雪の絵と同じ色。#233。tools の snow_ground_mat（parts_industry.py）と同じ値）
 SNOW = {}                      # 冬の変種だけ、屋根の雪の材質を入れる（build が決める）
 GROUND = 0.2
 
@@ -442,7 +442,7 @@ def sheet(P, name, x0, x1, ye, ze, yh, zh, material, amp=RIB_AMP):
             name + "_snow", "x", u(x0) + 0.05, u(x1) - 0.05,
             u(ye), ze - offset, u(yh), zh - offset,
             offset - 0.015, offset + 0.09, SNOW["roof"], P,
-            s0=0.06, s1=ln - 0.06,
+            s0=0.09, s1=ln - 0.06,
         )
     roof_sheet(
         name + "_wave", "x", u(x0), u(x1),
@@ -1359,6 +1359,28 @@ def boiler_ladder(P, m):
         )
 
 
+def snow_caps(P):
+    """冬: 野外の丸太の山の上の段と、出荷待ちの板の束の上に雪を載せる（屋根の雪は sheet が足す）。
+    乾燥の上屋の中の束は屋根の下なので載せない。設備の細い所（梯子・配管・煙突）にも載せない。"""
+    snow = SNOW["roof"]
+    pitch, radius = 1.10, 0.54
+    rise = math.sqrt((2 * radius) ** 2 - (pitch / 2) ** 2)
+    for x0, x1, y0, count, rows in LOG_PILES:
+        top = GROUND + radius + rise * (rows - 1) + radius
+        first = y0 + radius + pitch * (rows - 1) / 2
+        last = first + pitch * (count - rows)
+        block(
+            P, "snow_logs", x0 + 0.25, x1 - 0.25, first - 0.2, last + 0.2,
+            top - 0.10, top + 0.09, snow, bevel=0.03,
+        )
+    for x, y, length, width, layers in FRONT_STACKS:
+        top = GROUND + layers * 0.90
+        block(
+            P, "snow_stack", x + 0.06, x + length - 0.06, y + 0.06, y + width - 0.06,
+            top - 0.03, top + 0.15, snow, bevel=0.03,
+        )
+
+
 def build(variant):
     if variant not in VARIANTS:
         raise ValueError(f"変種が無い: {variant}")
@@ -1395,6 +1417,9 @@ def build(variant):
 
     for i, stack in enumerate(FRONT_STACKS):
         shipping_stack(P, m, *stack, index=6 + i)
+
+    if SNOW:
+        snow_caps(P)
 
     if SHOW_DUST_SYSTEM:
         dust_system(P, m)

@@ -16,14 +16,15 @@ import bpy
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
 from parts_industry import (G, beam, bmat, box, cyl, decal_mat, dust_mat, fence, gantry, ground_mat, heap, ladder,  # noqa: E402
-                         mat, ruts, seg_cyl, site, tank, transformer, wbox, weather)
+                         mat, ruts, seg_cyl, site, snow_ground_mat, snow_mat, tank, transformer, wbox, weather)
 from parts_industrial import gable, plate, roller_shutter, roof_sheet, steel_door, steel_window, wall_sheet  # noqa: E402
 from parts_town_a import cone, ventilator  # noqa: E402
 from parts_town_b import parapet_ring  # noqa: E402
+from parts import snow_cap  # noqa: E402
 
 CELL = 768
 ORIGIN_Y = 320
-VARIANTS = ("summer",)
+VARIANTS = ("summer", "winter")   # 夏と雪。雪の変種は、夏の経路を変えない（地面の材質を替え、雪の物を足し、棟の笠を置かない）
 TILES = (79.2 / 2, 79.2 / 2, 3, 3)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
 
 S = 79.2
@@ -37,6 +38,7 @@ OFFICE = (12.0, 26.0, 61.0, 71.0, 7.4)
 
 
 def build(variant):
+    winter = variant == "winter"
     worn = False   # 案 c（汚れ）は採らなかった
     extra = True   # 案 B（設備を足した作り）
     P = site("plant", S / 2, S / 2)
@@ -69,6 +71,8 @@ def build(variant):
     dark = mat("p_dark", (0.02, 0.02, 0.022), rough=0.7)
     ground = ground_mat("p_ground", (0.36, 0.35, 0.33), P, worn=worn,
                         dust=((0.06, 0.06, 0.065), 0.25) if worn else None)
+    if winter:   # 雪: 地面と変電所の砂利が雪に覆われる（道は除雪されて舗装のまま）
+        ground = gravel = snow_ground_mat(P, "p_snow_ground")
     if worn:
         weather(brick, P, (0.10, 0.07, 0.06), 0.35, streak=0.55, low=0.3)
         weather(coping, P, (0.12, 0.11, 0.10), 0.5, scale=0.5, streak=0.5)
@@ -92,7 +96,7 @@ def build(variant):
         box("dash", 55.05, 55.35, y, y + 2.0, 0.23, 0.245, line, parent=P)
 
     boiler_house(P, brick, conc, coping, flat, sash, g_lo, g_hi)
-    turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra)
+    turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra, winter)
     chimney(P, cbrick, conc, coping, dark)
     coal_house(P, clad, conc, roofm, shut, rail, dark, steel)
     switchyard(P, gravel, steel, trgreen, porcelain, dark)
@@ -107,6 +111,8 @@ def build(variant):
         equipment(P, steel, clad, conc, dark, rail, trgreen)
     if worn:
         grime_marks(P)
+    if winter:
+        add_snow(P, snow_mat(P, "p_snow", drift=True))
     return P
 
 
@@ -139,7 +145,7 @@ def boiler_house(P, brick, conc, coping, flat, sash, g_lo, g_hi):
             steel_window(P, side, p, a, 16.3, 2.0, 1.8, 2, 1, sash, g_lo, g_hi)
 
 
-def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra):
+def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra, winter=False):
     x0, x1, y0, y1, H = TURBINE
     rise = 1.4
     box("t_plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 + 0.04, 0.2, 0.7, conc, parent=P)
@@ -150,7 +156,8 @@ def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, da
         plate("t_roofbase", "x", x0 - 0.15, x1 + 0.15, bE + (-0.3 if bE == y0 else 0.3), H - 0.03, ym, H + rise, 0.0, 0.1, roofm, P)
         roof_sheet("t_roof", "x", x0 - 0.15, x1 + 0.15, bE + (-0.3 if bE == y0 else 0.3), H - 0.03, ym, H + rise, 0.11,
                    0.75, 0.08, roofm, P)
-    box("t_ridge", x0 - 0.2, x1 + 0.2, ym - 0.35, ym + 0.35, H + rise + 0.05, H + rise + 0.25, rail, parent=P)
+    if not winter:   # 雪では、棟の笠が雪の板の間から点線のように出るので置かない（2 枚の雪の板が棟で交わる）
+        box("t_ridge", x0 - 0.2, x1 + 0.2, ym - 0.35, ym + 0.35, H + rise + 0.05, H + rise + 0.25, rail, parent=P)
     # 付け柱 5.5m ごと（+y）・5m ごと（+x）と、上の帯。窓は柱の間の横長の帯（明かり取り）と、下の窓
     bays = {"+y": (y1, x0, x1, 8), "+x": (x1, y0, y1, 4)}
     for side, (p, a0, a1, n) in bays.items():
@@ -213,8 +220,8 @@ def switchyard(P, gravel, steel, trgreen, porc, dark):
     box("s_gravel", x0, x1, y0, y1, 0.2, 0.3, gravel, parent=P)
     transformer(P, x0 + 4.0, y0 + 6.0, trgreen, trgreen, porc, dark)
     transformer(P, x0 + 10.0, y0 + 6.0, trgreen, trgreen, porc, dark)
-    gantry(P, [x0 + 1.5, x0 + 7.0, x0 + 12.5], y0 + 1.2, y0 + 3.0, 7.0, steel)
-    fence(P, x0, x1, y0, y1, 2.0, steel)
+    gantry(P, [x0 + 1.5, x0 + 7.0, x0 + 12.5], y0 + 1.2, y0 + 3.0, 7.0, steel, t=1.7)
+    fence(P, x0, x1, y0, y1, 2.0, steel, t=1.8, gap=8.0, bottom=False)   # 細い材を減らす（等倍で 2px 未満の線にしない）
 
 
 def office(P, plaster, conc, coping, flat, sash, g_lo, g_hi, leaf):
@@ -242,13 +249,13 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
     for x in (ex0 + 0.4, ex1 - 0.4):
         for y in (ey0 + 0.4, ey1 - 0.4):
             box("esp_leg", x - 0.3, x + 0.3, y - 0.3, y + 0.3, 0.2, 5.0, steel, parent=P)
-    box("esp_hop", ex0 + 0.6, ex1 - 0.6, ey0 + 0.6, ey1 - 0.6, 3.6, 5.0, clad, parent=P)
+    box("esp_hop", ex0 + 0.6, ex1 - 0.6, ey0 + 0.6, ey1 - 0.6, 3.6, 4.95, clad, parent=P)
     box("esp_body", ex0, ex1, ey0, ey1, 5.0, 13.0, clad, parent=P)
     box("esp_roof", ex0 - 0.1, ex1 + 0.1, ey0 - 0.1, ey1 + 0.1, 13.0, 13.4, steel, parent=P)
     for k in range(1, 4):
         y = ey0 + (ey1 - ey0) * k / 4
         box("esp_rib", ex1, ex1 + 0.14, y - 0.15, y + 0.15, 5.0, 13.0, steel, parent=P)
-    ladder(P, "+x", ex1, ey1 - 1.2, 0.2, 13.4, steel, rail)
+    ladder(P, "+x", ex1, ey1 - 1.2, 0.2, 13.3, steel, rail)
     # 煙道: ボイラー棟 → 集じん器 → 煙突の基部
     box("flue1", 32.0, ex0, 12.5, 16.5, 10.0, 12.6, clad, parent=P)
     box("flue2", ex1, 39.9, 12.4, 15.6, 5.6, 8.0, clad, parent=P)
@@ -260,8 +267,8 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
         z = a[2] + (b[2] - a[2]) * (a[0] - xs) / (a[0] - b[0])
         for y in (16.9, 19.1):
             box("trestle", xs - 0.25, xs + 0.25, y - 0.25, y + 0.25, 0.2, z, steel, parent=P)
-        box("trestle_t", xs - 0.25, xs + 0.25, 16.9, 19.1, z - 0.6, z - 0.1, steel, parent=P)
-        box("trestle_t", xs - 0.25, xs + 0.25, 16.9, 19.1, z * 0.5, z * 0.5 + 0.4, steel, parent=P)
+        box("trestle_t", xs - 0.25, xs + 0.25, 17.15, 18.85, z - 0.6, z - 0.1, steel, parent=P)
+        box("trestle_t", xs - 0.25, xs + 0.25, 17.15, 18.85, z * 0.5, z * 0.5 + 0.4, steel, parent=P)
     box("conv_head", 55.0, 59.0, 15.8, 20.2, 7.8, 10.6, clad, parent=P)
     # 配管の橋（ボイラー棟とタービン棟の間、y 28〜31。蒸気の管 3 本）
     for i, (y, r) in enumerate(((29.0, 0.38), (29.9, 0.38), (30.7, 0.26))):
@@ -269,14 +276,14 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
     for x in (12.0, 20.0, 28.0):
         box("pipe_sup", x - 0.15, x + 0.15, 28.2, 31.0, 11.85, 12.0, steel, parent=P)
     # 梯子（煙突の基部、ボイラー棟の +y の面）と、ボイラー棟の屋上の換気筒・小屋
-    ladder(P, "+y", BOILER[3], BOILER[1] - 1.5, 0.7, BOILER[4] - 0.1, steel, rail)
+    ladder(P, "+y", BOILER[3], BOILER[1] - 1.5, 0.7, BOILER[4] - 0.1, steel, rail, t=2.0, step=1.2)
     box("b_penthouse", 10.0, 15.0, 10.0, 14.0, 19.0, 22.0, clad, parent=P)
     for vx, vy in ((20.0, 14.0), (25.0, 20.0), (19.0, 22.5)):
         ventilator(P, vx, vy, 19.05, rail, steel, dark, r=0.55, h=1.2)
     # 油のタンク 2 基（手前の中ほど）と、防油の低い堤
     for tx in (36.5, 47.0):
         tank(P, tx, 65.0, 4.2, 6.5, clad, steel, steel)
-        ladder(P, "+y", 65.0 + 4.2, tx + 1.2, 0.2, 6.7, steel, rail)
+        ladder(P, "+y", 65.0 + 4.2, tx + 1.2, 0.2, 6.7, steel, rail, t=2.0, step=1.2)
     for bx in ((30.5, 53.0, 58.8, 59.4), (30.5, 53.0, 70.6, 71.2), (30.5, 31.1, 59.4, 70.6), (52.4, 53.0, 59.4, 70.6)):
         box("bund", *bx, 0.2, 1.1, conc, parent=P)
 
@@ -300,3 +307,34 @@ def grime_marks(P):
         a = y0 + (y1 - y0) * (k + 0.5) / 5
         for zb in (2.6, 10.2):
             wbox(P, "+x", x1, a - 1.1, a + 1.1, 0.006, 0.012, max(0.75, zb - 1.6), zb - 0.25, stain, name="stain")
+
+
+def add_snow(P, snow):
+    """雪の変種に足す物（屋根・タンク・コンベヤーの覆い・集じん器の上）。街の建物（warehouse.py・factory.py）と同じ雪の色・載せ方。
+    煙突の口には載せない。石炭の山にも載せない（搬入で毎日崩れ、熱も持つので積もらない）。"""
+    # 平らな屋根（ボイラー棟・事務所）: 立ち上がりの内側いっぱいに。越屋根・小屋・換気筒の下は箱の中に隠れる
+    x0, x1, y0, y1, H = BOILER
+    snow_cap("sn_boiler", P, x0 + 0.35, x1 - 0.35, y0 + 0.35, y1 - 0.35, H - 0.9, 0.26, snow, inset=0.0)
+    snow_cap("sn_moncap", P, x0 + 4.8, x1 - 4.8, y0 + 8.2, y1 - 8.2, H + 0.85, 0.14, snow, inset=0.05)
+    snow_cap("sn_penthouse", P, 10.0, 15.0, 10.0, 14.0, 22.0, 0.14, snow, inset=0.05)
+    x0, x1, y0, y1, H = OFFICE
+    snow_cap("sn_office", P, x0 + 0.25, x1 - 0.25, y0 + 0.25, y1 - 0.25, H - 0.52, 0.2, snow, inset=0.0)
+    # 切妻の屋根（タービン棟・搬入棟）: 波の山の上に雪の板と浅い波（町工場・倉庫と同じ作り）。棟の塊は置かない
+    for key, (bx0, bx1, by0, by1, H), rise, ox, oy in (("t", TURBINE, 1.4, 0.15, 0.3), ("h", COALHOUSE, 1.5, 0.2, 0.35)):
+        ym = (by0 + by1) / 2
+        for bE, sgn in ((by0, -1), (by1, 1)):
+            e = bE + sgn * oy
+            plate(f"sn_{key}", "x", bx0 - ox, bx1 + ox, e, H - 0.03, ym, H + rise, 0.10, 0.24, snow, P, s0=-0.08)
+            roof_sheet(f"sn_{key}W", "x", bx0 - ox, bx1 + ox, e, H - 0.03, ym, H + rise, 0.245, 0.75, 0.03, snow, P, over=0.08)
+    # 油のタンクの屋根
+    for tx in (36.5, 47.0):
+        cone("sn_tank", P, tx, 65.0, 0.2 + 6.5 + 0.03, 0.2 + 6.5 + 4.2 * 0.22 + 0.06, 4.2 + 0.03, 0.45, snow, verts=40)
+    # 集じん器の屋根・コンベヤーの覆いの上（斜めの板）・搬入の小屋・煙突の基部の笠・煙道
+    snow_cap("sn_esp", P, 32.9, 38.7, 8.5, 19.5, 13.4, 0.16, snow, inset=0.05)
+    a, b = (56.4, 18.0, 7.4), (32.0, 18.0, 17.4)
+    beam("sn_conv", P, (a[0], a[1], a[2] + 2.6), (b[0], b[1], b[2] + 2.6), 2.5, 0.14, snow)
+    snow_cap("sn_head", P, 55.0, 59.0, 15.8, 20.2, 10.6, 0.14, snow, inset=0.05)
+    cx, cy = CHIM[0], CHIM[1]
+    snow_cap("sn_chbase", P, cx - 3.1, cx + 3.1, cy - 3.1, cy + 3.1, 4.25, 0.14, snow, inset=0.05)
+    snow_cap("sn_flue1", P, 32.0, 33.0, 12.5, 16.5, 12.6, 0.1, snow, inset=0.03)
+    snow_cap("sn_flue2", P, 38.6, 39.9, 12.4, 15.6, 8.0, 0.1, snow, inset=0.03)

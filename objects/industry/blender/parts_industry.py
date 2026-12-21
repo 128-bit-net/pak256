@@ -21,6 +21,20 @@ from common import G, box, cyl, mat, mul, scalar_to_color  # noqa: E402,F401
 from parts import _make_consistent, _range, bmat, decal_mat, mesh_obj, snow_mat, wbox  # noqa: E402,F401
 
 
+# 雪の地面（敷地の舗装・砂利が雪に覆われた色）。製材所（#832）と同じ値にそろえる。屋根の雪は街の建物と同じ parts.snow_mat(P, name, drift=True)
+SNOW_GROUND = (213, 218, 224)   # sRGB 0〜255（今の雪の絵の地面と同じ。#233）
+
+
+def _lin(v):
+    v /= 255
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def snow_ground_mat(P, name="snow_ground"):
+    """雪の地面の材質（敷地の地面の箱・砂利の箱に使う）。屋根の雪より少しならす（細かい凹凸を弱く）"""
+    return bmat(name, tuple(_lin(c) for c in SNOW_GROUND), P, rough=0.9, spec=0.2, noise=(3.8, 0.03), bump=(14.0, 0.12))
+
+
 def site(name, cx, cy):
     """敷地の親。敷地の座標 (cx, cy) がカメラの原点（画面の中心の地面）に来る"""
     P = bpy.data.objects.new(name, None)
@@ -185,14 +199,14 @@ def lumber(P, x0, x1, y0, y1, layers, board, stick, lh=0.55, gap=0.12):
     return z
 
 
-def ladder(P, side, p, a, z0, z1, m_rail, m_rung):
+def ladder(P, side, p, a, z0, z1, m_rail, m_rung, t=1.0, step=0.6):
     """壁の梯子（幅 0.6m を 0.7m に誇張）。2 本の縦の材と、横の段の縞（段は 0.6m ごとの帯）"""
     for s in (-0.35, 0.29):
-        wbox(P, side, p, a + s, a + s + 0.08, 0.05, 0.3, z0, z1, m_rail, name="lrail")
+        wbox(P, side, p, a + s, a + s + 0.08 * t, 0.05, 0.3, z0, z1, m_rail, name="lrail")
     z = z0 + 0.3
     while z < z1 - 0.1:
-        wbox(P, side, p, a - 0.3, a + 0.3, 0.12, 0.22, z, z + 0.08, m_rung, name="lrung")
-        z += 0.6
+        wbox(P, side, p, a - 0.3, a + 0.3, 0.12, 0.22, z, z + 0.08 * t, m_rung, name="lrung")
+        z += step
 
 
 def tank(P, x, y, r, h, m, m_roof, m_ring=None):
@@ -221,36 +235,41 @@ def transformer(P, x, y, m_body, m_fin, m_bush, m_dark):
         cyl("tr_bush", x + i, y - 0.4, 4.5, 0.2, 1.4, "z", m_bush, verts=10, parent=P)
 
 
-def gantry(P, xs, y0, y1, h, m):
+def gantry(P, xs, y0, y1, h, m, t=1.0):
     """開閉所の鉄構（柱 0.45m 角・梁 0.45m 角に誇張）。xs の位置に、y0・y1 の 2 本の柱と上の梁"""
+    c, b, tw = 0.2 * t, 0.22 * t, 0.18 * t   # t: 材の太さの倍率（細い材を太くして数を減らすとき。既定 1）
     for x in xs:
         for y in (y0, y1):
-            box("g_col", x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0.2, h - 0.52, m, parent=P)   # 梁の下で止める（同じ面の頭が黒い点になった）
-        box("g_beam", x - 0.22, x + 0.22, y0 - 0.22, y1 + 0.22, h - 0.5, h, m, parent=P)
+            box("g_col", x - c, x + c, y - c, y + c, 0.2, h - 0.52 * t, m, parent=P)   # 梁の下で止める（同じ面の頭が黒い点になった）
+        box("g_beam", x - b, x + b, y0 - b, y1 + b, h - 0.5 * t, h, m, parent=P)
     for y in (y0, y1):
         for xa, xb in zip(xs, xs[1:]):
-            box("g_tie", xa + 0.23, xb - 0.23, y - 0.18, y + 0.18, h - 0.44, h - 0.08, m, parent=P)
+            box("g_tie", xa + b + 0.01, xb - b - 0.01, y - tw, y + tw, h - 0.44 * t, h - 0.08 * t, m, parent=P)
 
 
-def fence(P, x0, x1, y0, y1, h, m, sides=("+y", "+x", "-y", "-x")):
-    """低い柵（網の柵を、半透明でない細い帯と柱で）。上の横材 0.12m と柱 4m ごと"""
+def fence(P, x0, x1, y0, y1, h, m, sides=("+y", "+x", "-y", "-x"), t=1.0, gap=4.0, bottom=True):
+    """低い柵（網の柵を、半透明でない細い帯と柱で）。上の横材 0.12m と柱 4m ごと。
+    t: 材の太さの倍率、gap: 柱の間隔（m）、bottom: 下の横材を付けるか（細い線を減らすとき t を上げ、gap を広げ、bottom を False に）"""
+    r, pw = 0.12 * t, 0.08 * t
     segs = {"+y": ((x0 - 0.06, x1 + 0.06), y1, "x"), "-y": ((x0 - 0.06, x1 + 0.06), y0, "x"),
-            "+x": ((y0 + 0.07, y1 - 0.07), x1, "y"), "-x": ((y0 + 0.07, y1 - 0.07), x0, "y")}
+            "+x": ((y0 + r / 2 + 0.01, y1 - r / 2 - 0.01), x1, "y"), "-x": ((y0 + r / 2 + 0.01, y1 - r / 2 - 0.01), x0, "y")}
     for s in sides:
         (a0, a1), p, ax = segs[s]
         if ax == "x":
-            box("fn_top", a0, a1, p - 0.06, p + 0.06, h - 0.12, h, m, parent=P)
-            box("fn_bot", a0, a1, p - 0.06, p + 0.06, 0.2, 0.35, m, parent=P)
+            box("fn_top", a0, a1, p - r / 2, p + r / 2, h - r, h, m, parent=P)
+            if bottom:
+                box("fn_bot", a0, a1, p - 0.06, p + 0.06, 0.2, 0.35, m, parent=P)
         else:
-            box("fn_top", p - 0.06, p + 0.06, a0, a1, h - 0.12, h, m, parent=P)
-            box("fn_bot", p - 0.06, p + 0.06, a0, a1, 0.2, 0.35, m, parent=P)
-        n = max(1, round((a1 - a0) / 4))
+            box("fn_top", p - r / 2, p + r / 2, a0, a1, h - r, h, m, parent=P)
+            if bottom:
+                box("fn_bot", p - 0.06, p + 0.06, a0, a1, 0.2, 0.35, m, parent=P)
+        n = max(1, round((a1 - a0) / gap))
         for k in range(n + 1):
             a = a0 + (a1 - a0) * k / n
             if ax == "x":
-                box("fn_post", a - 0.08, a + 0.08, p - 0.08, p + 0.08, 0.35, h - 0.12, m, parent=P)
+                box("fn_post", a - pw, a + pw, p - pw, p + pw, 0.35, h - r, m, parent=P)
             else:
-                box("fn_post", p - 0.08, p + 0.08, a - 0.08, a + 0.08, 0.35, h - 0.12, m, parent=P)
+                box("fn_post", p - pw, p + pw, a - pw, a + pw, 0.35, h - r, m, parent=P)
 
 
 def ruts(P, pts, m, w=0.7, gauge=2.0, z=0.205):
