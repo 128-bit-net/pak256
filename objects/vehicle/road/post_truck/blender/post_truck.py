@@ -6,10 +6,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   明るいバンパー。扉は右（進む向きの右）の側面。
 - 大きさは今の PIL の絵（draw_vehicles.py の pak256_post_truck）と同じ: 実物 7m × 2.2m を、親の拡大 (9.9 / 7, 1.62, 1.18) で描く。
   運転台は前の 25%・高さ 2.5m、荷台の箱 3.1m（モデルは車体を 0.06m 細め、箱を 3.14m にして外接枠をそろえた）。
+- 会社の色（#821。鉄道の郵便車と同じ決まり）: 荷台の箱の車体は色2、箱の細い帯は色1、運転台は色1（屋根は含まない）。屋根は運転台・箱とも淡い灰。
+  段は面の向きで決まる（common.player_paint）。下に塗る色は灰。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
-from common import box, mat
+from common import box, mat, player_paint
 from road_vehicle_parts import arch_wheel, base_materials, head_lamp, paint, place, skirt
 
 CELL = 256
@@ -26,7 +28,7 @@ Z_FLOOR, Z_CAB, Z_VAN = 0.5, 2.5, 3.14   # 箱は 3.14m（車体を細くした�
 ROUND = 0.26                          # 屋根の縁の丸み（m）
 AXLES = (-0.95, -5.5)
 YELLOW = (240, 200, 60)
-ROOF = (246, 222, 128)
+ROOF = (208, 210, 212)               # 屋根は淡い灰（会社の色にしない）
 RED = (196, 40, 36)
 WIN_Z = (1.4, 2.1)
 PILLAR = (-0.07, 0.07)
@@ -35,8 +37,9 @@ PILLAR = (-0.07, 0.07)
 # 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
 def materials():
     m = base_materials("post")
-    m["body"] = paint("post_body", YELLOW, gain=1.0, height=3.1, sat=0.95)
-    m["roof"] = paint("post_roof", ROOF, gain=0.98, grime=0.0, sat=0.3)
+    m["body"] = paint("post_body", YELLOW, gain=1.0, height=3.1, sat=0.95)   # 荷台の箱の車体（色2）
+    m["cab"] = paint("post_cab", YELLOW, gain=1.0, height=3.1, sat=0.95)     # 運転台の車体（色1。箱と段を分けるため材質を分ける）
+    m["roof"] = paint("post_roof", ROOF, gain=0.98, grime=0.0)
     # 前照灯は光らせず、淡い黄色の塗りで今の絵の灯りに見えるようにする（灰色の小さい面では見えなかった）
     m["lamp"] = mat("post_lampface", (0.92, 0.82, 0.50), rough=0.7, spec=0.2)
     m["red"] = paint("post_red", RED, gain=1.2, sat=0.5)
@@ -46,7 +49,7 @@ def materials():
 
 def cab(P, m):
     x0, x1 = 0.0, CAB_X
-    box("cab", x1, x0, -HW, HW, Z_FLOOR, Z_CAB - 0.06, m["body"], bevel=ROUND, seg=4, parent=P)
+    box("cab", x1, x0, -HW, HW, Z_FLOOR, Z_CAB - 0.06, m["cab"], bevel=ROUND, seg=4, parent=P)
     box("cabroof", x1 + 0.12, x0 - 0.2, -HW + 0.14, HW - 0.14, Z_CAB - 0.12, Z_CAB, m["roof"], bevel=0.1, seg=3, parent=P)
     # 前: 2 枚の大きな窓（間に柱）・前照灯 2 つ・横の格子・明るいバンパー
     box("wsf", -0.04, 0.012, -HW + 0.12, HW - 0.12, WIN_Z[0] - 0.05, WIN_Z[1] + 0.05, m["dark"], bevel=0.03, parent=P)
@@ -55,7 +58,7 @@ def cab(P, m):
         box(f"wsg{s}", -0.03, 0.02, y0, y1, WIN_Z[0], WIN_Z[1], m["glass"], parent=P)
         head_lamp(P, m, f"{s}", 0.02, s * (HW - 0.3), 0.86, r=0.21)
     # 2 枚の窓の間の柱（車体の色）。今の絵の 1px の柱に合わせ、画素の列にそろうように中心から少しずらす
-    box("wspost", -0.04, 0.03, PILLAR[0], PILLAR[1], WIN_Z[0] - 0.05, WIN_Z[1] + 0.05, m["body"], parent=P)
+    box("wspost", -0.04, 0.03, PILLAR[0], PILLAR[1], WIN_Z[0] - 0.05, WIN_Z[1] + 0.05, m["cab"], parent=P)
     box("grillf", -0.03, 0.012, -0.55, 0.55, 0.7, 1.05, m["dark"], bevel=0.02, parent=P)
     box("grill", -0.02, 0.02, -0.5, 0.5, 0.74, 1.01, m["mesh"], parent=P)
     box("bumper", -0.1, 0.03, -HW + 0.06, HW - 0.06, 0.3, 0.5, m["chrome"], bevel=0.04, parent=P)
@@ -92,4 +95,6 @@ def build(variant):
     for k, x in enumerate(AXLES):
         for s in (-1, 1):
             arch_wheel(P, m, f"{k}{s}", x, s, HW, r=0.42, arch=0.55)
+    player_paint(P, {m["body"]: 0}, sub=True)             # 荷台の箱の車体は色2
+    player_paint(P, {m["cab"]: 0, m["red"]: 0})           # 運転台と箱の細い帯は色1
     return P
