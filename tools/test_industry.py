@@ -224,6 +224,8 @@ class ScriptTest(unittest.TestCase):
                 keys.add(os.path.join(folder, key + ".yaml"))
                 with open(os.path.join(folder, key + ".yaml"), encoding="utf-8") as f:
                     self.assertEqual(f.read(), module.art.table(o, os.path.basename(path)), key)
+                if o.get("png_by"):  # 絵は Blender の描くスクリプトが書く（描き直しの検査 redraw_check.py --blender が見る）
+                    continue
                 want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
                 with Image.open(os.path.join(folder, key + ".png")) as got:
                     self.assertEqual(got.size, want.size, key)

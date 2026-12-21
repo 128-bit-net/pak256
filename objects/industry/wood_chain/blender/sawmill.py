@@ -1,6 +1,6 @@
 """製材所（pak256_sawmill）の Blender モデル（#832。#790 の案 B の第 3 版。Astra が書いた物。形と色は選んだ絵のまま、置き場に合わせて部品の道だけ直した）。MIT License。
 
-夏だけ。2×2 タイルの敷地を一枚で描く。
+夏（変種 summer）と雪（winter）。2×2 タイルの敷地を一枚で描き、tools/blender/cells.py でタイルごとのセルに切る。
 512×512 のうち上384行を使用する。
 
 第2版からの変更
@@ -28,7 +28,7 @@ sys.path.insert(
 )
 
 from common import box, cyl, mat
-from parts import bmat
+from parts import bmat, snow_mat
 from parts_industrial import (
     downpipe,
     gutter,
@@ -44,10 +44,13 @@ from parts_town_a import cone, ventilator
 
 CELL = 512
 ORIGIN_Y = 256
-VARIANTS = ("summer",)
+VARIANTS = ("summer", "winter")
 
 SITE = 52.8
 HALF = SITE / 2
+TILES = (HALF, HALF, 2, 2)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
+SNOW_GROUND = (213, 218, 224)  # 雪の地面（今の雪の絵と同じ色。#233）
+SNOW = {}                      # 冬の変種だけ、屋根の雪の材質を入れる（build が決める）
 GROUND = 0.2
 
 GRAVEL = (162, 152, 132)
@@ -433,6 +436,14 @@ def sheet(P, name, x0, x1, ye, ze, yh, zh, material, amp=RIB_AMP):
         u(ye), ze - offset, u(yh), zh - offset,
         -0.12, 0.02, material, P,
     )
+    if SNOW:  # 冬: 波の山の上に雪の板（端と棟から少し引く。同じ平面で重ねない）
+        ln = math.hypot(dy, dz)
+        plate(
+            name + "_snow", "x", u(x0) + 0.05, u(x1) - 0.05,
+            u(ye), ze - offset, u(yh), zh - offset,
+            offset - 0.015, offset + 0.09, SNOW["roof"], P,
+            s0=0.06, s1=ln - 0.06,
+        )
     roof_sheet(
         name + "_wave", "x", u(x0), u(x1),
         u(ye), ze - offset, u(yh), zh - offset,
@@ -1350,12 +1361,19 @@ def boiler_ladder(P, m):
 
 def build(variant):
     if variant not in VARIANTS:
-        raise ValueError("この製材所の案は夏だけです")
+        raise ValueError(f"変種が無い: {variant}")
 
     P = bpy.data.objects.new("pak256_sawmill_b", None)
     bpy.context.scene.collection.objects.link(P)
 
     m = materials(P)
+    SNOW.clear()
+    if variant == "winter":
+        SNOW["roof"] = snow_mat(P, "saw_b_snow", drift=True)
+        m["gravel"] = bmat(
+            "saw_b_snow_ground", linear_rgb(SNOW_GROUND), P,
+            rough=0.9, spec=0.2, noise=(3.8, 0.03), bump=(14.0, 0.12),
+        )
 
     # 共通の戸の部品は足元が0m。砂利の上面まで持ち上げる。
     doors = group(P, "entrances", GROUND)
