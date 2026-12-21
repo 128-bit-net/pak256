@@ -5,8 +5,14 @@
 カメラは正射影（60°, 0, 45°）で、1 タイル = 26.4m の菱形が 2:1 になる。光は太陽 1 つと空（今の絵の日向 : 日陰 = 1 : 0.78 に合わせた。docs/blender-art.md）。
 """
 import math
+import os
+import sys
+
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import device  # noqa: E402
 
 TILE_M = 26.4
 PXM = 256 / (TILE_M * math.sqrt(2))   # 画面で水平の 1m の px（約 6.86）
@@ -21,7 +27,7 @@ def setup(cell=256, origin_y=192, ss=3, samples=48):
     sc = bpy.context.scene
     r = sc.render
     r.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    device.apply(sc)   # GPU（OptiX・ノイズ除去も GPU）か CPU。環境変数 PAK256_BLENDER_DEVICE（device.py）
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 4
@@ -188,8 +194,12 @@ def pivot(name, loc_game, heading_game):
 
 
 def render(path):
+    if os.path.isfile(path):   # 前回の絵が残っていると、描き出しに失敗しても通ってしまう（下の確かめが効かない）ので先に消す
+        os.remove(path)
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
+    if not os.path.isfile(path):   # GPU のエラー（メモリ不足など）で絵が書かれないときも、終了コード 0 で済ませない
+        raise RuntimeError(f"絵が書かれなかった: {path}（描き出しの失敗。ログの上のエラーを見る）")
 
 
 # ---- 会社の色のマスク（docs/player-color.md）----

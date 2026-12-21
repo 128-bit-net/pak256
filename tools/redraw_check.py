@@ -21,13 +21,17 @@
   載っていないものがあれば、何も流さずに終了コード 2（blender/ の .py は置き場から出すので、載せなくてよい）。
 
 --blender は、上の代わりに Blender で描く物（BLENDER_SCRIPTS。tools/blender と、物のフォルダの blender/）を 1 本ずつ流して、
-コミット済みの絵と差が無いかを確かめる（Blender が要る。CI では流さない。--content は使える）:
+コミット済みの絵と差が無いかを確かめる（Blender が要る。CI では流さない。装置は既定の GPU。#794）:
     python -X utf8 tools/redraw_check.py --blender
+    python -X utf8 tools/redraw_check.py --blender --exact
     python -X utf8 tools/redraw_check.py --blender --content
-    python -X utf8 tools/redraw_check.py --blender --small-diff
-- --small-diff: CPU の違いで出る 1〜2 段の色の揺れ（クラウドの絵とコミット済みの絵の違い。#786）を差に数えない。
-  PNG で、大きさ・モードが同じで、各画素の RGBA の差が 2 以下で、透明（α=0）と不透明の入れ替わりが 0 のものを「差なし」とし、
-  違う画素の数と最大の差を出す。それを超えたら今までどおり差にする。付けなければ完全一致（差 1 でも差）。
+- 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
+  見える画素の差が NEAR_MAX・NEAR_GT8・NEAR_MEAN に、透明と不透明の入れ替わりが NEAR_FLIP に収まるものを「差なし」とし、違う画素の割合と
+  最大の差を出す。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
+  幅の決め方は docs/blender-art.md の「検査の許す幅」。
+- --exact: CPU に固定して（PAK256_BLENDER_DEVICE=cpu）描き、画素まで完全一致（差 1 でも差）を確かめる。コミット済みの絵は CPU の絵と同じ物があるので、
+  描き方を変えていないことの確かめや、古い絵（CPU）の物に使う。
+- --content: PNG のバイトだけの違いを差に数えない（--exact のときに効く。既定の幅の中では元から差に数えない）。
 
 --infra は、上の代わりに自前のインフラ（infra/）を tools/ami_way.py render で描き直して確かめる（AMI の clone と Blender が要る。
 CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個を並べて描き、全部で約 5 分。分けて流すこともできる:
@@ -197,45 +201,135 @@ def describe(root, status, path):
     return f"変わった: {path}{compare(root, status, path)[1]}"
 
 
-SMALL_DIFF_MAX = 2  # --small-diff が通す、1 画素の 1 チャンネルの差の最大
+# --blender の既定（GPU と CPU の差を許す形）の幅。#794 で、Blender で描く物を全部 GPU で描き、コミット済みの絵（CPU）と比べた数から決めた
+# （決め方と数は docs/blender-art.md の「検査の許す幅」）。比べるのは見える画素（どちらかが不透明）だけ。
+# 65 枚を GPU で描いた実測（docs/records/2026-12-21_blender-gpu-diff.md）は、きれいに 2 つに分かれた。
+#  - 面の重なる物（下の NEAR_EXCEPTIONS の 8 枚）以外の 57 枚: 最大の差 67 以下（mail_truck）、8 を超える画素 0.90% 以下（最悪は mail_van）、
+#    平均の差 0.44 以下、区画の大差 4 以下、透明の入れ替わりは 1 枚で 2 画素（区画で 1 画素）。既定の幅はその約 1.7〜2.4 倍。
+#    最大の差だけは、同じ物を描き直すと 48 → 129 と揺れた前例があるので、160 に置く。
+#  - 面の重なる物: 面が重なる縁に 1 画素の線が出る・消えるので差が大きい（8 超は最大 10.0%・平均 2.77）。#799 で直して、表から消す。
+NEAR_MAX = 160      # 1 画素の R・G・B・A の差の最大
+NEAR_GT8 = 0.015    # 差が 8 を超える画素の、見える画素に対する割合の上限（1.5%）
+NEAR_MEAN = 0.7     # 見える画素の差（R・G・B の最大）の平均の上限
+NEAR_FLIP = 0.0005  # 透明と不透明が入れ替わった画素の、見える画素に対する割合の上限（0.05%）。輪郭の画素が α の閾値をまたぐ 1〜2 画素は出る
+NEAR_STEP = 8
+NEAR_BLOCK = 16     # 局所の見方: この大きさの区画（四方）で数える
+NEAR_BLOCK_STEP = 32  # 区画の中で「大きく違う」画素の差の下限（これを超える差）
+NEAR_BLOCK_FLIP = 4   # 1 つの区画の中の、透明と不透明が入れ替わった画素の上限（輪郭の 1〜2 画素は通し、固まって消えるのは通さない。測った最悪は 1 区画で 1 画素、1 枚で 2 画素）
+NEAR_BLOCK_MAX = 8    # 1 つの区画（256 画素）の中の大きく違う画素の上限。面の重なる物を除くと最大 4。部品 1 つの色が変われば 144〜256 になる
+
+# 面が重なる物だけの幅（最大の差・8 超の割合・平均・区画の大差）。測った値の 1.5 倍ほど（既定より狭くなる項目は既定の値。試験が、どの項目も既定以上であることを見る）。
+# 面の重なり。#799 で直して消す（直ったら表から消し、既定の幅で通ることを確かめる）。
+NEAR_EXCEPTIONS = {
+    "objects/vehicle/narrow/mixed_wagon/mixed_wagon.png": (160, 0.151, 4.2, 23),
+    "objects/vehicle/rail/coal_wagon/coal_wagon.png": (160, 0.031, 1.3, 20),
+    "objects/vehicle/rail/diesel_loco_2/diesel_loco_2.png": (160, 0.015, 0.9, 36),
+    "objects/vehicle/rail/log_wagon/log_wagon.png": (160, 0.07, 2.5, 12),
+    "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (160, 0.092, 3.0, 12),
+    "objects/vehicle/road/coal_truck/coal_truck.png": (189, 0.039, 1.5, 42),
+    "objects/vehicle/wide/diesel_loco_2/diesel_loco_2.png": (160, 0.017, 0.9, 36),
+    "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (160, 0.072, 2.1, 11),
+}
 
 
-def small_diff(root, status, path, limit=SMALL_DIFF_MAX):
-    """PNG の画素の違いが小さな揺れだけなら (違う画素の数, 最大の差)。そうでなければ None。
-    小さな揺れ: 大きさ・モードが同じ・各画素の R・G・B・A の差が limit 以下・透明（α=0）と不透明の入れ替わりが 0。
-    両方とも α=0 の画素の RGB は見ない（見えない画素）。"""
+def near_limits(path):
+    """(最大の差, 8 超の割合, 平均, 区画の大差) の上限。NEAR_EXCEPTIONS の物は、その物の幅。"""
+    return NEAR_EXCEPTIONS.get(path, (NEAR_MAX, NEAR_GT8, NEAR_MEAN, NEAR_BLOCK_MAX))
+
+
+def _hidden(img):
+    """見えない画素（RGBA は α=0、RGB は透明色 #E7FFFF）を 255 にした L の画像。"""
+    from PIL import ImageChops
+    if img.mode == "RGB":
+        r, g, b = img.split()
+        return ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 if v == 0xE7 else 0), g.point(lambda v: 255 if v == 0xFF else 0)),
+                                   b.point(lambda v: 255 if v == 0xFF else 0))
+    return img.getchannel("A").point(lambda v: 255 if v == 0 else 0)
+
+
+def near_stats(old, new):
+    """2 枚の PIL 画像の差の数え方。(違う画素, 最大の差, 8 を超える画素の割合, 平均の差, 透明の入れ替わり, 見える画素)、
+    大きさ・モードが違えば None。1 画素の差は R・G・B・A の最大で、両方で見える画素だけで数える（片方が見えない画素は、透明の入れ替わりとして数える）。"""
+    from PIL import ImageChops
+    if old.mode != new.mode or old.size != new.size or old.mode not in ("RGB", "RGBA"):
+        return None
+    ha, hb = _hidden(old), _hidden(new)
+    flips = ImageChops.difference(ha, hb).histogram()[255]
+    visible_mask = ImageChops.invert(ImageChops.multiply(ha, hb))
+    visible = visible_mask.histogram()[255]
+    worst = None
+    for ca, cb in zip(old.split(), new.split()):
+        d = ImageChops.difference(ca, cb)
+        worst = d if worst is None else ImageChops.lighter(worst, d)
+    worst = ImageChops.darker(worst, ImageChops.invert(ImageChops.lighter(ha, hb)))   # 差を数えるのは、両方で見える画素だけ（入れ替わりは flips で数える）
+    hist = worst.histogram()
+    differ = sum(hist[1:])
+    top = max((v for v, n in enumerate(hist) if n), default=0)
+    over = sum(hist[NEAR_STEP + 1:])
+    mean = sum(v * n for v, n in enumerate(hist)) / visible if visible else 0.0
+    return differ, top, (over / visible if visible else 0.0), mean, flips, visible
+
+
+def block_worst(old, new):
+    """(大きく違う画素, 透明と不透明が入れ替わった画素) が、NEAR_BLOCK 四方の区画に最大いくつ入るか。大きく違うのは差が NEAR_BLOCK_STEP を超える画素。
+    区画は NEAR_BLOCK/2 ずつずらした 4 通りの格子で見る（部品の変化が格子の境にまたがっても拾う）。
+    全体の統計では、大きな絵の中の小さな部品の色の変化が薄まって通ってしまうので、その穴を埋める。"""
+    from PIL import ImageChops
+    if old.mode != new.mode or old.size != new.size or old.mode not in ("RGB", "RGBA"):
+        return None
+    ha, hb = _hidden(old), _hidden(new)
+    worst = None
+    for ca, cb in zip(old.split(), new.split()):
+        d = ImageChops.difference(ca, cb)
+        worst = d if worst is None else ImageChops.lighter(worst, d)
+    worst = ImageChops.darker(worst, ImageChops.invert(ImageChops.lighter(ha, hb)))
+    return (_block_peak(worst.point(lambda v: 255 if v > NEAR_BLOCK_STEP else 0)),
+            _block_peak(ImageChops.difference(ha, hb)))
+
+
+def _block_peak(mask):
+    """255 の画素が NEAR_BLOCK 四方の区画に最大いくつ入るか（半区画ずらした 4 通りの格子）。"""
+    b, half, top = NEAR_BLOCK, NEAR_BLOCK // 2, 0
+    for ox in (0, half):
+        for oy in (0, half):
+            w = (mask.width - ox) // b * b
+            h = (mask.height - oy) // b * b
+            if w <= 0 or h <= 0:
+                continue
+            small = mask.crop((ox, oy, ox + w, oy + h)).resize((w // b, h // b), _box())
+            top = max(top, round(small.getextrema()[1] * b * b / 255))
+    return top
+
+
+def _box():
+    from PIL import Image
+    return Image.BOX
+
+
+def near_diff(root, status, path):
+    """PNG の画素の違いが、GPU と CPU の描き方の差の幅（NEAR_*）に収まるなら (違う画素, 最大の差, 8 超の割合, 平均の差, 見える画素)。
+    そうでなければ None。透明と不透明の入れ替わりは、輪郭の 1〜2 画素（NEAR_FLIP）だけ許す。"""
     if not path.lower().endswith(".png") or added(status) or not os.path.exists(os.path.join(root, path)):
         return None
     try:
-        from PIL import Image, ImageChops
+        from PIL import Image
         with open(os.path.join(root, path), "rb") as f:
             new_bytes = f.read()
         old_bytes = git(root, "show", f"HEAD:{path}")
         with Image.open(io.BytesIO(old_bytes)) as a, Image.open(io.BytesIO(new_bytes)) as b:
-            if a.mode != b.mode or a.size != b.size:
-                return None
-            a, b = a.convert("RGBA"), b.convert("RGBA")
-            ar, ag, ab, aa = a.split()
-            br, bg, bb, ba = b.split()
-            # 透明か不透明かが入れ替わった画素（α=0 と α>0 の違い）
-            hidden_a = aa.point(lambda v: 255 if v == 0 else 0)
-            hidden_b = ba.point(lambda v: 255 if v == 0 else 0)
-            if ImageChops.difference(hidden_a, hidden_b).getbbox():
-                return None
-            alpha = ImageChops.difference(aa, ba)
-            # RGB は、見える（どちらかの α>0）画素だけ比べる。見えない画素は 0 にする
-            visible = ImageChops.invert(ImageChops.multiply(hidden_a, hidden_b))
-            rgb = ImageChops.lighter(ImageChops.lighter(ImageChops.difference(ar, br), ImageChops.difference(ag, bg)),
-                                     ImageChops.difference(ab, bb))
-            rgb = ImageChops.darker(rgb, visible)
-            worst = ImageChops.lighter(rgb, alpha)
-            hist = worst.histogram()
-            top = max((v for v, n in enumerate(hist) if n), default=0)
-            if top > limit:
-                return None
-            return sum(hist[1:]), top
+            a.load()
+            b.load()
+            found = near_stats(a, b)
+            block = block_worst(a, b)
     except (OSError, EOFError, SyntaxError, ValueError):
         return None
+    if found is None:
+        return None
+    differ, top, over, mean, flips, visible = found
+    lim_max, lim_gt8, lim_mean, lim_block = near_limits(path)
+    if flips > NEAR_FLIP * visible or top > lim_max or over > lim_gt8 or mean > lim_mean or block[0] > lim_block or block[1] > NEAR_BLOCK_FLIP:
+        return None
+    return differ, top, over, mean, visible, flips
 
 
 def png_bytes_only(root, status, path):
@@ -299,22 +393,23 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
     return report(root, after, content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
 
 
-def report(root, after, content_only, failure, small=False):
+def report(root, after, content_only, failure, near=False):
     """差と失敗を出して、終了コード（0 か 1）を返す。
-    small: 小さな色の揺れ（small_diff）だけの PNG は、違う画素の数と最大の差を出して差に数えない。"""
+    near: GPU と CPU の描き方の差の幅（near_diff）に収まる PNG は、違う画素の割合と最大の差を出して差に数えない。"""
     if content_only:
         passed = [(s, p) for s, p in after if png_bytes_only(root, s, p)]
         after = [d for d in after if d not in passed]
         print(f"[redraw] --content: PNG のバイトだけの違い {len(passed)} 枚は差に数えない")
-    if small:
+    if near:
         passed = []
         for status, path in after:
-            found = small_diff(root, status, path)
+            found = near_diff(root, status, path)
             if found:
                 passed.append((status, path))
-                print(f"[redraw] --small-diff: {path}: 違う画素 {found[0]} 個・最大の差 {found[1]}（差に数えない）")
+                print(f"[redraw] 幅の内{'（面の重なる物の幅）' if path in NEAR_EXCEPTIONS else ''}: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
+                      f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
         after = [d for d in after if d not in passed]
-        print(f"[redraw] --small-diff: 小さな差だけの PNG {len(passed)} 枚は差に数えない（RGBA の差 {SMALL_DIFF_MAX} 以下・透明の入れ替わり 0）")
+        print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.0%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下。うち面の重なる物 {sum(1 for _, p in passed if p in NEAR_EXCEPTIONS)} 枚は NEAR_EXCEPTIONS の幅）")
 
     if after:
         print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
@@ -400,16 +495,18 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
     return result
 
 
-def render_blender(root, script):
-    """Blender で描くスクリプトを流す（出力はそのまま流す）。終了コードを返す。"""
-    return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, script)], cwd=root,
-                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1")).returncode
+def render_blender(root, script, device=None):
+    """Blender で描くスクリプトを流す（出力はそのまま流す）。終了コードを返す。device は "cpu"（CPU に固定）か None（既定の装置）。"""
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    if device:
+        env["PAK256_BLENDER_DEVICE"] = device
+    return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, script)], cwd=root, env=env).returncode
 
 
-def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, small=False):
+def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
     Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
-    small: --small-diff（CPU の違いの小さな色の揺れを差に数えない。report を見る）。"""
+    exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。"""
     missing = [p for p in scripts if not os.path.isfile(os.path.join(root, p))]
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
@@ -424,13 +521,13 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     start = time.monotonic()
     for script in scripts:
         t = time.monotonic()
-        code = render(root, script)
+        code = render(root, script, "cpu") if exact else render(root, script)
         print(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）", flush=True)
         if code:
             failed.append(script)
     print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
     return report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
-                  small=small)
+                  near=not exact)
 
 
 def parse_infra_args(args):
@@ -469,12 +566,12 @@ def parse_args(args):
 
 def main(args):
     if "--blender" in args:
-        options = parse_args([a for a in args if a not in ("--blender", "--small-diff")])
+        options = parse_args([a for a in args if a not in ("--blender", "--exact")])
         if options is None or options["jobs"] is not None or "--infra" in args:
             print(__doc__)
             return 2
-        return check_blender(content_only=options["content_only"], small="--small-diff" in args)
-    if "--small-diff" in args:  # --blender のときだけ使える
+        return check_blender(content_only=options["content_only"], exact="--exact" in args)
+    if "--exact" in args:  # --blender のときだけ使える
         print(__doc__)
         return 2
     infra = "--infra" in args

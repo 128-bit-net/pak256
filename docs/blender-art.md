@@ -42,7 +42,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 
 - カメラは正射影（回転 60°, 0, 45°）。1 タイル = 26.4m の菱形が 2:1 になる。水平 1m ≒ 6.86px、高さ 1m = 5.94px（[buildings.md](buildings.md) の縮尺と同じ）。原点（足元の菱形の中心）は 256 のセルの (128, 192)。512 のセルは (256, 320)（`ORIGIN_Y`）。
 - 座標は「ゲームの座標」（x = 東 = 画面の右下、y = 南 = 画面の左下、z = 上。m）。Blender へは (x, −y, z)。
-- Cycles（CPU・48 サンプル・ノイズ除去）で **3 倍**（768px）に描き、縮める。背景は透明。
+- Cycles（48 サンプル・ノイズ除去。既定は GPU、下の「描く装置（GPU・CPU）」）で **3 倍**（768px）に描き、縮める。背景は透明。
 - 縮め方（`post.py`）: 乗算済みの α で BOX 縮小（縁に暗い輪が出ない）→ α ≥ 0.5 を不透明・それ以外を透明色 #E7FFFF（半透明は残さない。本体が半透明の画素を別の色で描くため。[player-color.md](player-color.md)）。
 - 特別な色: 縮めた色が会社の色・光る色の RGB に完全に一致したら、青を 1 ずらす（`tools/specialcolors.py` の `safe` と同じ）。コミットした絵は `tools/test_special_colors.py` と `tools/test_blender_art.py` が見る。
 - 材質は手続きだけ（ノイズ・汚れの縦の勾配・細かい凹凸。物の座標で張るので UV は無い）。
@@ -123,10 +123,10 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 ## 描き直しの確かめ
 
-- Blender の絵は CI で再現できない（CI は Pillow と makeobj だけ。Cycles の画素は Blender の版・CPU で変わりうる）。PNG は git に入れ、描き直しの確かめは手元の `python -X utf8 tools/redraw_check.py --blender`（[layout.md](layout.md)）。
+- Blender の絵は CI で再現できない（CI は Pillow と makeobj だけ。Cycles の画素は Blender の版・装置（GPU・CPU）で変わりうる）。PNG は git に入れ、描き直しの確かめは手元の `python -X utf8 tools/redraw_check.py --blender`（[layout.md](layout.md)。許す幅は下の「検査の許す幅」）。
 - 描く: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。`SHEET_BLENDER` か PATH。約 2 分）。途中の絵とログは `build/blender/town_buildings/<名前>/`（git 無視）。
 - 描いている間も端末やゲームが遅くならないように、Blender は優先度「低」で動く（Windows だけ。[`priority.py`](../tools/blender/priority.py)。道・橋の `tools/ami_way.py` も同じ）。環境変数 `SHEET_PRIORITY` で `below_normal`（通常以下）・`normal`（下げない）にできる（名前と値は AMI と同じ）。
-- Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。道・橋の `tools/ami_way.py` は 1 本 1 枠のまま。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
+- Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は CPU で描く 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。GPU で描く 1 本は枠 2 個（`--threads 3`）と、マシン全体で 1 本だけの GPU の鍵を取る（下の「描く装置（GPU・CPU）」）。道・橋の `tools/ami_way.py` は 1 本 1 枠のまま。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
 
 ## 物を足すとき
 
@@ -135,3 +135,43 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 2. 描くスクリプト（建物は `render_buildings.py` の形。線路の車両は `render.vehicle()` を呼ぶだけの `render_<物>.py`。8 方向のうち一部だけを描くと PNG は書かず、分けて描いた後は `--assemble`）を書く（`tools/redraw_check.py` は `blender/` の置き場から見つけるので、一覧には足さない）。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` は表だけを書く）。
 3. 今の絵と重ねて足元の位置と大きさが合うことを確かめる（足元の菱形と原点）。
 4. `tools/run_tests.py` を通し、`redraw_check.py --blender` で差が無いことを確かめる。
+
+## 描く装置（GPU・CPU）
+
+Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で流れる（[#794](https://github.com/128-bit-net/pak256/issues/794)。実装は [`device.py`](../tools/blender/device.py)）。
+
+- **既定は auto**。NVIDIA の GPU が見つかれば GPU、見つからなければ（クラウドや CI など）「CPU で描く」と 1 行出して CPU で描く。毎回、使った装置を `[blender] 装置: …` の行に出す。
+- **環境変数 `PAK256_BLENDER_DEVICE`**: `auto`（既定）・`gpu`（GPU が使えなければ止まる）・`cpu`（CPU に固定）。ほかの値は止まる。
+- **GPU が使えないときは、黙って CPU に落とさない。** GPU が見えているのに OptiX が使えない・GPU のメモリ不足・ドライバのエラーなら、理由を出して終了コード 1 で止まる（Blender が終了コード 0 でもログのエラーで見る）。CPU で描くなら `PAK256_BLENDER_DEVICE=cpu`。
+- **GPU の描きは、マシン全体で一度に 1 本だけ**（AMI の枠置き場の `pak256-gpu` の鍵。2026-12-04 に Blender が動いている間に NVIDIA のドライバのエラーで PC が落ちたため）。CPU の枠は 2 個・`--threads 3` に減らす（GPU の描きが使う CPU は約 3 コア）。CPU の描きは今までの枠（4〜8 個）のまま。AMI の Eevee の描きは鍵を見ない（GPU の描きと重なると、GPU の描きは 3〜5 倍遅くなった。#787）。
+- **速さ**（#787。RTX 4070 Ti・i9-12900F）: GPU だけにしても、ノイズ除去（OIDN）が CPU のままだと CPU と同じ速さ。ノイズ除去も GPU にすると、電気機関車の 8 方向が 67.9 秒 → 11.8 秒。最初の 44 本を GPU で流し直して約 24 分（ほかの CPU の描きと同時）。GPU メモリは 256・512 セルの物で +2.3 GB、1024 セルの大型機で +3.05 GB（ピーク約 3.9 GB）。
+- **絵は変わる。** GPU の絵は CPU の絵と同じ画素にならない（GPU は同じ物を 2 回描いても少し違う）。**コミット済みの絵は描き直さない**（CPU の絵のまま）。CPU 固定で描き直した絵は、コミット済みの絵とバイトまで同じになる（#787・#794 で確かめた）。
+- **クラウド**（[`tools/ci/bpy_blender.py`](../tools/ci/bpy_blender.py)、PyPI の bpy）は GPU が無いので、auto で CPU になる。
+
+## 検査の許す幅
+
+`redraw_check.py --blender` の既定は、GPU と CPU の描き方の差を許す。`--exact` は `PAK256_BLENDER_DEVICE=cpu` で描き、画素が完全に同じことを求める（`--content` は PNG のバイトだけの違いを差に数えない。どちらにも付けられる）。以前の `--small-diff` は、この既定の幅に統合した。
+
+幅は PNG 1 枚ごとに決める。見えない画素は、RGBA は α=0、RGB は #E7FFFF。差は**両方で見える画素**だけで数え、片方だけ見える画素は「入れ替わり」として別に数える。割合と平均の分母は、どちらかで見える画素の数。次のどれかを超えたら差。
+
+実測（65 枚）は、きれいに 2 つに分かれた。**面の重なる 8 枚**（下の例外の表）だけ差が大きく、残りの 57 枚は小さい。そこで、**既定の幅は 57 枚に合わせて狭くし、8 枚だけ物ごとの幅（例外の表）で通す**（全体を 8 枚に合わせて広げると、色の薄い変化を見逃すため）。
+
+| 見るもの | 既定の上限 | 57 枚の実測の最悪 |
+|---|---|---|
+| 1 画素の差（R・G・B の最大）の最大 | 160 | 67（mail_truck。電気機関車 2 形を描き直して 48 → 129 と揺れた前例があるので、余裕を持たせた） |
+| 差が 8 を超える画素の割合 | 1.5% | 0.90%（mail_van） |
+| 差の平均 | 0.7 | 0.44（mail_van） |
+| 16 四方の区画の中の、差が 32 を超える画素の数 | 8 | 4（mail_van） |
+| 透明と不透明の入れ替わり（見える画素に対する割合） | 0.05% | 0.0103%（electric_loco_2 の 2 画素。57 枚で 8 枚・計 9 画素。輪郭の画素が α の閾値をまたぐ） |
+| 16 四方の区画の中の、透明と不透明の入れ替わり | 4 | 1 |
+
+- **例外の表**（[`redraw_check.py`](../tools/redraw_check.py) の `NEAR_EXCEPTIONS`）: 面の重なる物の PNG のパスと、その物だけの幅（最大の差・8 超の割合・平均・区画の大差。測った値の 1.5 倍ほど。既定より狭くなる項目は既定の値。値は `NEAR_EXCEPTIONS` にある）。narrow・rail・wide の mixed_wagon、rail の log_wagon・coal_wagon、road の coal_truck、rail・wide の diesel_loco_2 の 8 枚。**面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) で直して、表から消す**（消したら既定の幅で通ることを確かめる）。表のパスが実物にあることと、表に無い物には既定の幅が使われることは、`tools/test_redraw_check.py` が見る。
+- **決め方**: 全 55 本・65 枚を GPU で描いてコミット済みの絵と比べた（2026-12-21、#794。PNG ごとの表は [records](records/2026-12-21_blender-gpu-diff.md)）。以前の測定で電気機関車 2 形の最大の差が 48 → 129 と揺れたことがあるので（今回の再測定は再現して差 2 以下）、最大の差の既定は 160 に置いた。
+- **見た目の違い**: 等倍で見える差は無い。拡大すると、面が重なる縁に 1 画素の線が出る・消える形の違いが、例外の 8 枚にある。石炭トラックは後輪の上に黒い線が出る。ディーゼル機関車 2 形は運転室の屋根の下の暗い線が消える。narrow の mixed_wagon は縁の暗い線が消える。モデルの面の重なりが元と見ている（推測）。
+- **限界**: 次の変化は通る（既定の幅の場合）。
+  - 色の薄い変化: 差が 9〜32 の面は、見える画素の 1.5% まで通る（見える画素が 10000 なら 150 画素、35000 なら 525 画素）。差がそれより大きい面は、平均 0.7 の分まで（差 47 なら見える画素の 1.5%、差 100 なら 0.7%）。絵全体の色の変化は、平均 0.7 段まで。
+  - 小さな欠け: 部品の外れは、1 区画に透明の入れ替わりが 5 画素以上あれば落ちる。色の変化は、差が 32 を超える画素が 1 区画に 9 画素以上入れば落ちる。8 画素以下の変化は通る。
+  - 例外の 8 枚は、その物の幅まで通る（既定より広い）。
+- **区画の検査**は、大きな絵の中の小さな部品の色の変化が、全体の統計に薄まって通るのを防ぐ。GPU の差は 1 画素幅の線に沿うので、例外でない物は区画で最大 4 画素、部品 1 つ（16 四方）の色が大きく変われば 144〜256 になる。
+- 大きさ・モードが違う PNG と、PNG 以外（dat・表）の違いは、幅に関係なく差。幅の内の PNG は、違う画素の数・最大の差・8 超の割合・平均の差・入れ替わりを出して、差に数えない。
+- 定数は [`redraw_check.py`](../tools/redraw_check.py) の `NEAR_*`。GPU の機種・Blender の版・描き方を変えたら、全件を GPU で描き直して比べ、幅を見直す。
