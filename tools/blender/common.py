@@ -331,3 +331,66 @@ def render_mask(path):
         sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces, sc.render.dither_intensity = old
         for m in cache.values():
             bpy.data.materials.remove(m)
+
+
+# ---- 大きい物（複数のタイル）を、1 枚の絵からタイルごとのセルに切るための、タイル番号の絵（tools/blender/cells.py）----
+TILE_ID_STEP = 16   # 番号 i の画素の値は (i + 1) * 16（0 は何も無い所）
+
+
+def render_tile_ids(path, cx, cy, nx, ny, tile=TILE_M):
+    """見えている面の足元（ゲームの座標 x・y）が、nx x ny タイルのどのタイルかを、画素の値で描いた絵を path に書く。
+    番号 = タイル x + タイル y * nx（敷地の北の角が (0, 0)。cx・cy は、モデルが敷地の中心をカメラの原点に置くためにずらした量 = 敷地の中心の座標）。
+    全部の面を発光の単色に替え、1 サンプル・縁のぼかし無し・色の変換無し（Raw）で描く（render_mask と同じ。1 画素が 1 つの面だけを映す）。"""
+    sc = bpy.context.scene
+    vl = bpy.context.view_layer
+    old = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces,
+           sc.render.dither_intensity, sc.view_settings.view_transform)
+    m = bpy.data.materials.new("_tile_ids")
+    m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+
+    def math(op, a, b=None, clamp=False):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        if isinstance(a, (int, float)):
+            n.inputs[0].default_value = a
+        else:
+            L.new(a, n.inputs[0])
+        if b is not None:
+            if isinstance(b, (int, float)):
+                n.inputs[1].default_value = b
+            else:
+                L.new(b, n.inputs[1])
+        return n.outputs[0]
+
+    pos = N.new("ShaderNodeNewGeometry").outputs["Position"]
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(pos, sep.inputs[0])
+    gx = math("ADD", sep.outputs["X"], cx)                 # ゲームの x（敷地の北の角が 0）
+    gy = math("SUBTRACT", cy, sep.outputs["Y"])            # ゲームの y（Blender の y は符号が逆）
+    tx = math("MINIMUM", math("MAXIMUM", math("FLOOR", math("DIVIDE", gx, tile)), 0), nx - 1)
+    ty = math("MINIMUM", math("MAXIMUM", math("FLOOR", math("DIVIDE", gy, tile)), 0), ny - 1)
+    idx = math("ADD", tx, math("MULTIPLY", ty, nx))
+    val = math("MULTIPLY", math("ADD", idx, 1), TILE_ID_STEP / 255)
+    em = N.new("ShaderNodeEmission")
+    comb = N.new("ShaderNodeCombineXYZ")
+    for k in range(3):
+        L.new(val, comb.inputs[k])
+    L.new(comb.outputs[0], em.inputs["Color"])
+    out = N.new("ShaderNodeOutputMaterial")
+    L.new(em.outputs[0], out.inputs["Surface"])
+    try:
+        vl.material_override = m
+        sc.cycles.samples = 1
+        sc.cycles.use_denoising = False
+        sc.cycles.filter_width = 0.01
+        sc.cycles.max_bounces = 0
+        sc.render.dither_intensity = 0.0
+        sc.view_settings.view_transform = "Raw"
+        render(path)
+    finally:
+        vl.material_override = None
+        (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces,
+         sc.render.dither_intensity, sc.view_settings.view_transform) = old
+        bpy.data.materials.remove(m)
