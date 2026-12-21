@@ -32,5 +32,5 @@ def build(variant):
     ta = -RA - 1.6
     s.B(ta - 0.05, ta + 0.05, RC1 - 0.3, RC1 - 0.2, WZ, WZ + 2.2, M["steel"], name="ttpost")
     s.B(ta - 0.05, ta + 0.05, RC1 - 1.3, RC1 - 0.2, WZ + 1.0, WZ + 2.1, M["white"], name="timetable")
-    sign_post(s, -RA - 3.4, RC1 + 0.4, WZ, M["red"], M["white"])
+    sign_post(s, -RA - 3.4, RC1, WZ, M["red"], M["white"])
     return s.P

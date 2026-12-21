@@ -26,5 +26,5 @@ def build(variant):
     far_walk(s)
     for a0, a1 in ROOFS:
         shelter(s, a0, a1, post_inset=0.53, rib_gap=0.9)
-    sign_post(s, 0.1, RC1 + 0.2, WZ, M["green"], M["white"])
+    sign_post(s, 0.1, RC1, WZ, M["green"], M["white"])
     return s.P

@@ -273,6 +273,19 @@ class StationTest(unittest.TestCase):
                     body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
                     self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{name} {row} 行 {col} 列")
 
+    def test_stop_roof_player_color2(self):
+        """屋根の縁の帯は会社の色2（段 4・5）。後ろの絵の 8 向きの全部に 1 画素以上あり、前の絵と道具の絵には無い。"""
+        from PIL import Image
+        import playercolor
+        pc2 = {playercolor.PC2[4], playercolor.PC2[5]}
+        for name, folder in (("bus_stop", "road_stops"), ("truck_stop", "road_stops"), ("tram_stop", "tram_stops")):
+            with Image.open(os.path.join(ROOT, "objects", "station", folder, name + ".png")) as im:
+                im = im.convert("RGB")
+                px = im.load()
+                for row, col, want in [(r, c, r == 0) for r in (0, 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
+                    n = sum(1 for x in range(256) for y in range(256) if px[col * 256 + x, row * 256 + y] in pc2)
+                    self.assertEqual(n > 0, want, f"{name} {row} 行 {col} 列: {n} 画素")
+
     def test_rail_station_roles(self):
         """線路の駅は 2 つ（#282）。旅客の駅は旅客・郵便（貨物は扱わない）、貨物の駅は貨物だけ。絵は旅客の駅と違う。"""
         from PIL import Image
