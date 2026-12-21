@@ -1,7 +1,7 @@
 """郵便車（pak256_mail_van。#762。1930 年代の鋼製の 2 軸ボギーの郵便車）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
-今の Pillow の絵（draw_trains.py の draw_body の mailvan）の形と色を保つ:
+前の Pillow の絵（赤の車体・黄の帯・引き戸・端の小窓の箱）の形と色の系統を保つ:
 - 色: 赤の車体（今の絵 (200,62,52)）、裾に黄色の帯（今の絵 (236,220,120)。床の下面 0.9m 〜 1.3m）、屋根も赤（今の絵の上面は車体の色）。
   会社の色の面は無い。
 - 形: 前後同形の箱に丸い屋根（vehicle_parts.extrude_roof。超楕円 n=4）。側面の真ん中に暗い引き戸（今の絵の 0.40〜0.60・1.3〜2.7m）、

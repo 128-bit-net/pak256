@@ -181,7 +181,7 @@ EMU_ROWS = (EMU_BODY,)
 #   手で書かず couple が role から埋める（PREV_ROLES）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
-# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車）・wagon（貨車。boxes_rows の箱を組む）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
+# - style: 車体の描き方。coach（既定。窓の並ぶ客車）・loco（機関車）・mailvan（郵便車。絵は Blender）・wagon（貨車。boxes_rows の箱を組む。絵は Blender）・steam（蒸気機関車。boxes_rows の箱を組む。前後が非対称）・
 #   electric（電気機関車・電車の電動車。boxes_rows の箱を組む。前後対称）。loco・steam・electric の絵はすべて Blender で描くので、
 #   このスクリプトの箱は表と外接の検査、試し描きに使う。
 # - blender: True なら、絵（PNG）は Blender で描く（<dir>/blender/render_<stem>.py。docs/blender-art.md）。このスクリプトは表（.yaml）だけを書き、
@@ -436,7 +436,7 @@ def rows_of(spec):
 
 
 def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
-    """客車（coach）・機関車（loco）・郵便車（mailvan）の車体。床から屋根まで車体の長さいっぱいの箱で、端と横の飾りだけが違う。
+    """客車（coach）・機関車（loco）・郵便車（mailvan）の車体（郵便車と機関車の絵は Blender で、これは試し描きの箱）。床から屋根まで車体の長さいっぱいの箱で、横の窓だけが違う。
     coach の描き方は気動車・付随車の絵（git に入っている物）と同じに保つ。"""
     glass_lo, glass_hi = spec.get("glass_z", (1.9, 3.1))
     win_lo, win_hi = spec.get("window_z", (1.9, 3.0))
@@ -450,11 +450,7 @@ def draw_body(c, spec, whole, cx, cy, style, floor_m, height_m):
                 c.quad(dv.lerp(a, b, 0.1), dv.lerp(a, b, 0.9), glass_lo, glass_hi, dv.shade(GLASS, k))  # 運転席の前面ガラス
             else:
                 c.quad(dv.lerp(a, b, 0.35), dv.lerp(a, b, 0.65), 1.7, 3.0, dv.shade(GLASS, k))  # 貫通扉の窓
-        elif style == "mailvan":  # 横: 引き戸（暗い）と、端の小さな窓
-            c.quad(dv.lerp(a, b, 0.40), dv.lerp(a, b, 0.60), 1.3, 2.7, dv.shade(spec["body"], k * 0.7))
-            for t0, t1 in ((0.10, 0.18), (0.82, 0.90)):
-                c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t1), 2.0, 2.7, dv.shade(GLASS, k))
-        elif style == "coach":  # 横の窓（loco は横に飾りを付けない。絵は Blender）
+        elif style == "coach":  # 横の窓（loco・mailvan は横に飾りを付けない。絵は Blender）
             for i in range(SIDE_WINDOWS):
                 t0 = 0.08 + i * 0.84 / SIDE_WINDOWS
                 c.quad(dv.lerp(a, b, t0), dv.lerp(a, b, t0 + 0.84 / SIDE_WINDOWS * 0.7), win_lo, win_hi, dv.shade(GLASS, k))
