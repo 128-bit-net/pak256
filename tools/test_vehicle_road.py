@@ -179,6 +179,14 @@ class TestBoxTrucks(unittest.TestCase):
                     for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
                         self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} 行{row} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
 
+    def test_log_truck_stakes_rise_above_the_empty_deck(self):
+        # 長物用は荷台の両側に支柱が立つので、空の絵の上端が、支柱の無い混載用より 4px 以上高い（s・e 向き。#844。運転台が同じ会社の色になった後も、空で形で見分ける）
+        top = {}
+        for spec, _, img, *_ in self.each():
+            top[spec["name"]] = {d: img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)).getchannel("A").getbbox()[1] for i, d in enumerate(V.DIRECTIONS)}
+        for d in ("s", "e"):
+            self.assertGreaterEqual(top["pak256_furniture_truck"][d] - top["pak256_log_truck"][d], 4, d)
+
     def test_rows_differ(self):
         # どの積んだ絵も空の絵と違い、積み荷ごとの絵どうしも違う（8 方向のうち 6 方向以上）
         for spec, _, img, *_ in self.each():
