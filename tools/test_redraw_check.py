@@ -650,6 +650,25 @@ class NearDiffTest(TempRepo):
         code, out = self.run_near(self.pixels(line))
         self.assertEqual(code, 0, out)
 
+    def test_flips_clustered_in_one_block_fail_even_when_few_overall(self):
+        # 輪郭の入れ替わりが 16 四方の区画に固まる（全体では 0.05% 以下）。大きな絵の中で部品の縁が消えるのを通さない
+        size = (300, 300)
+        base = {"base": self.BASE, (0, 0): (0, 0, 0, 0)}
+        rgba_png(self.png_path, base, size=size)
+        self.commit()
+        gone = {(40 + i, 40): (0, 0, 0, 0) for i in range(R.NEAR_BLOCK_FLIP + 1)}   # 全体の 0.006%
+        code, out = self.run_near({**base, **gone}, size=size)
+        self.assertEqual(code, 1, out)
+
+    def test_flips_spread_over_the_picture_pass(self):
+        size = (300, 300)
+        base = {"base": self.BASE, (0, 0): (0, 0, 0, 0)}
+        rgba_png(self.png_path, base, size=size)
+        self.commit()
+        spread = {(20 + 40 * i, 20 + 40 * i): (0, 0, 0, 0) for i in range(5)}   # 離れた 5 画素（全体の 0.006%）
+        code, out = self.run_near({**base, **spread}, size=size)
+        self.assertEqual(code, 0, out)
+
     def test_exact_one_step_is_a_difference(self):
         code, out = self.run_near(self.pixels({(1, 1): (31, 40, 50, 255)}), exact=True)
         self.assertEqual(code, 1, out)
@@ -678,8 +697,9 @@ class NearDiffTest(TempRepo):
                 self.git("checkout", "--", "objects")
 
     def test_too_many_pixels_beyond_eight_fail(self):
-        n = int(self.SIZE[0] * self.SIZE[1] * R.NEAR_GT8 * 2) + 1
-        code, out = self.run_near(self.pixels(self.spots(n, (120, 120, 140, 255))))
+        # 差 9 を、見える画素の 5% 超にまばらに散らす。平均（0.6）・区画（差 32 超が 0）には掛からず、8 超の割合だけが上限を超える
+        n = int(self.SIZE[0] * self.SIZE[1] * R.NEAR_GT8 * 1.2) + 1
+        code, out = self.run_near(self.pixels(self.spots(n, (39, 40, 50, 255))))
         self.assertEqual(code, 1, out)
 
     def test_the_whole_picture_a_little_lighter_fails(self):

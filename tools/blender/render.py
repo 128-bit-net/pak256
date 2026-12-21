@@ -67,7 +67,9 @@ def _slot_pool():
     return render_slots, render_slots.SlotPool(sheet_settings.SLOT_DIR, sheet_settings.SLOTS)
 
 
-GPU_ERRORS = re.compile(r"out of (device )?memory|CUDA error|OptiX error|OPTIX_ERROR|illegal memory access|device lost", re.I)
+# Blender 4.5 の文言（blender.exe の中の文字列で確かめた）: "System is out of GPU memory"・"System is out of GPU and shared host memory"・
+# "Failed to create OptiX denoiser"・"Failed to build OptiX acceleration structure"。ほかは CUDA・OptiX のエラーの一般的な言い方
+GPU_ERRORS = re.compile(r"out of [A-Za-z ]{0,30}memory|Failed to (create|build) OptiX|CUDA error|OptiX error|OPTIX_ERROR|illegal memory access|device lost", re.I)
 
 
 def gpu_error_line(text):

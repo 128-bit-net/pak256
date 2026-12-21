@@ -295,7 +295,7 @@ class RunBlenderTest(unittest.TestCase):
         self.assertEqual(pool.used, 0)
 
     def test_gpu_error_in_the_log_fails_even_with_exit_code_zero(self):
-        for text in ("CUDA error: out of memory\n", "Fra:1 | Out of memory in CUDA queue\n", "OptiX error: Unknown error\n"):
+        for text in ("CUDA error: out of memory\n", "System is out of GPU memory\n", "System is out of GPU and shared host memory\n", "Failed to create OptiX denoiser\n", "OptiX error: Unknown error\n"):
             with self.subTest(text):
                 module, pool = self.found(0)
                 with self.assertRaises(SystemExit) as stop:

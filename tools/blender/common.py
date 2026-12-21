@@ -194,6 +194,8 @@ def pivot(name, loc_game, heading_game):
 
 
 def render(path):
+    if os.path.isfile(path):   # 前回の絵が残っていると、描き出しに失敗しても通ってしまう（下の確かめが効かない）ので先に消す
+        os.remove(path)
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     if not os.path.isfile(path):   # GPU のエラー（メモリ不足など）で絵が書かれないときも、終了コード 0 で済ませない

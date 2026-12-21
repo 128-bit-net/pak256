@@ -212,6 +212,7 @@ NEAR_FLIP = 0.0005  # 透明と不透明が入れ替わった画素の、見え�
 NEAR_STEP = 8
 NEAR_BLOCK = 16     # 局所の見方: この大きさの区画（四方）で数える
 NEAR_BLOCK_STEP = 32  # 区画の中で「大きく違う」画素の差の下限（これを超える差）
+NEAR_BLOCK_FLIP = 4   # 1 つの区画の中の、透明と不透明が入れ替わった画素の上限（輪郭の 1〜2 画素は通し、固まって消えるのは通さない。測った最悪は 1 枚で 2 画素）
 NEAR_BLOCK_MAX = 96   # 1 つの区画（256 画素）の中の大きく違う画素の上限。GPU 由来の差は最大 28 だった。部品 1 つの色が変われば 256 になる
 
 
@@ -249,7 +250,7 @@ def near_stats(old, new):
 
 
 def block_worst(old, new):
-    """大きく違う（差が NEAR_BLOCK_STEP を超える）画素が、NEAR_BLOCK 四方の区画に最大いくつ入るか。
+    """(大きく違う画素, 透明と不透明が入れ替わった画素) が、NEAR_BLOCK 四方の区画に最大いくつ入るか。大きく違うのは差が NEAR_BLOCK_STEP を超える画素。
     区画は NEAR_BLOCK/2 ずつずらした 4 通りの格子で見る（部品の変化が格子の境にまたがっても拾う）。
     全体の統計では、大きな絵の中の小さな部品の色の変化が薄まって通ってしまうので、その穴を埋める。"""
     from PIL import ImageChops
@@ -261,7 +262,12 @@ def block_worst(old, new):
         d = ImageChops.difference(ca, cb)
         worst = d if worst is None else ImageChops.lighter(worst, d)
     worst = ImageChops.darker(worst, ImageChops.invert(ImageChops.lighter(ha, hb)))
-    mask = worst.point(lambda v: 255 if v > NEAR_BLOCK_STEP else 0)
+    return (_block_peak(worst.point(lambda v: 255 if v > NEAR_BLOCK_STEP else 0)),
+            _block_peak(ImageChops.difference(ha, hb)))
+
+
+def _block_peak(mask):
+    """255 の画素が NEAR_BLOCK 四方の区画に最大いくつ入るか（半区画ずらした 4 通りの格子）。"""
     b, half, top = NEAR_BLOCK, NEAR_BLOCK // 2, 0
     for ox in (0, half):
         for oy in (0, half):
@@ -299,7 +305,7 @@ def near_diff(root, status, path):
     if found is None:
         return None
     differ, top, over, mean, flips, visible = found
-    if flips > NEAR_FLIP * visible or top > NEAR_MAX or over > NEAR_GT8 or mean > NEAR_MEAN or block > NEAR_BLOCK_MAX:
+    if flips > NEAR_FLIP * visible or top > NEAR_MAX or over > NEAR_GT8 or mean > NEAR_MEAN or block[0] > NEAR_BLOCK_MAX or block[1] > NEAR_BLOCK_FLIP:
         return None
     return differ, top, over, mean, visible, flips
 
@@ -381,7 +387,7 @@ def report(root, after, content_only, failure, near=False):
                 print(f"[redraw] 幅の内: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
                       f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
         after = [d for d in after if d not in passed]
-        print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.0%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下）")
+        print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.0%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下）")
 
     if after:
         print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
