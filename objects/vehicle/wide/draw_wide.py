@@ -77,6 +77,7 @@ VEHICLES = [
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
         "payload": 25, "power": 0, "speed": 90, "gear": 100, "weight": 20,
         "cost": 1249000, "runningcost": 19, "intro_year": 1930,
+        "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
     },
     # 世代 2（#726）。標準軌の 2 形（pak256_diesel_loco_2・pak256_railcar_2。手本は pak128 の Renfe_Series_316・Evil_P-100）を、世代 1 と同じ決まりで
     # 長さ比 1.25 に拡げた物（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。色は標準軌の 2 形と同じ朱と淡い灰（見本の承認 2026-12-19。
