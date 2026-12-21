@@ -74,6 +74,7 @@ VEHICLES = [
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
         "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 6,
         "cost": 400000, "runningcost": 8, "intro_year": 1930,
+        "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
     },
 ]
 dt.couple(VEHICLES)
