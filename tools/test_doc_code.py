@@ -49,8 +49,11 @@ def file_like(token):
 
 
 def section(text, start, end):
-    i = text.index(start)
-    return text[i:text.index(end, i)]
+    m = re.search(r"^" + re.escape(start) + r"$", text, re.M)
+    e = re.search(r"^" + re.escape(end) + r"$", text, re.M)
+    if not m or not e or e.start() < m.start():
+        raise AssertionError(f"docs/layout.md の `{start}` から `{end}` までの節が読めない。見出しを戻すか、この検査の SECTION_START・SECTION_END を直す")
+    return text[m.start():e.start()]
 
 
 def tools_table_problems(layout, files):
@@ -68,11 +71,17 @@ def tools_table_problems(layout, files):
     where = {"blender/": (blender, "「道具」の節の『" + BLENDER_PARA + "』の段落"),
              "vehicle_check/": (check_row, "「道具」の節の表の `vehicle_check/` の行")}
     problems = []
+    if not blender:
+        problems.append(f"docs/layout.md の「道具」の節に、『{BLENDER_PARA}』で始まる段落が無い。段落を戻すか、この検査の BLENDER_PARA を直す")
+    if not check_row:
+        problems.append("docs/layout.md の「道具」の表に 1 列目が `vehicle_check/` の行が無い。行を戻すか、この検査を直す")
     for f in files:
         folder = f.split("/")[0] + "/" if "/" in f else ""
         base = f.split("/")[-1]
         if folder in where:
             text, label = where[folder]
+            if not text:
+                continue  # 段落・行が無いことは上で 1 件だけ出す
             if base not in {t.split("/")[-1] for t in ticks(text) if file_like(t)}:
                 problems.append(f"tools/{f} が docs/layout.md の{label}に無い。`{base}` を足す")
         elif f not in first:
@@ -89,18 +98,19 @@ def tools_table_problems(layout, files):
 
 def drive_lists(game_check):
     """game-check.md の `--drive` を受ける道具の並び: (全部, 既定が right) の名前の集合。"""
-    m = re.search(r"`tools/vehicle_check/` の走らせる道具（([^）]*)）も `--drive`[^（]*（([^）]*)）", game_check)
-    if not m:
+    line = next((ln for ln in game_check.splitlines() if "tools/vehicle_check/" in ln and "--drive" in ln and "既定が" in ln), None)
+    if line is None:
         return None
-    names = {t[:-3] for t in ticks(m.group(1)) if t.endswith(".py")}
-    right = {t[:-3] for t in ticks(m.group(2)) if t.endswith(".py")}
+    names = {t[:-3] for t in ticks(line) if t.endswith(".py")}
+    head = line[:line.index("既定が")]
+    right = {t[:-3] for t in ticks(line[head.rindex("（") if "（" in head else head.rindex("("):line.index("既定が")]) if t.endswith(".py")}
     return names, right
 
 
 def drive_problems(game_check, launchers, scenes, right):
     got = drive_lists(game_check)
     if got is None:
-        return ["docs/game-check.md から `--drive` を受ける道具の並び（『`tools/vehicle_check/` の走らせる道具（…）も `--drive`』の文）が読めない。文の形を戻すか、この検査の正規表現を直す"]
+        return ["docs/game-check.md から `--drive` を受ける道具の並び（`tools/vehicle_check/`・`--drive`・「既定が」を含む行）が読めない。行を戻すか、この検査を直す"]
     names, doc_right = got
     out = []
     for label, want, have in (("道具の並び", set(launchers) | set(scenes), names), ("既定が right の並び", set(right), doc_right)):
@@ -117,7 +127,7 @@ PATH_RE = re.compile(r"`((?:tools|objects|infra|config|docs|text|sound|demo|site
 def path_problems(name, text, exists):
     out = []
     for m in PATH_RE.finditer(text):
-        p = m.group(1).rstrip(".,:")
+        p = re.sub(r"(:\d+|#L\d+)$", "", m.group(1).rstrip(".,:"))
         if re.search(r"[*<>{}$|\[\]…]|\.\.\.|YYYY", p):
             continue
         if not exists(p):
@@ -126,14 +136,13 @@ def path_problems(name, text, exists):
 
 
 def smoke_users(table_text):
-    """煙の表の行ごとの、`pak256_` で始まる使う物の名前（名前が書いてある行だけ）。"""
+    """煙の表の行ごとの、`pak256_` で始まる使う物の名前（名前が書いてある行だけ）。名前の無い行は空の集合。"""
     out = {}
     for ln in table_text.splitlines():
         cols = [c.strip() for c in ln.strip().strip("|").split("|")]
         if len(cols) >= 2 and re.fullmatch(r"`pak256_smoke_\w+`", cols[0]):
             names = {t for t in ticks(cols[1]) if t.startswith("pak256_")}
-            if names:
-                out[cols[0].strip("`")] = names
+            out[cols[0].strip("`")] = names
     return out
 
 
@@ -152,7 +161,14 @@ def yaml_smokes(root=ROOT):
 
 def smoke_problems(smoke_md, actual):
     out = []
-    for smoke, doc in smoke_users(smoke_md).items():
+    users = smoke_users(smoke_md)
+    if not users:
+        out.append("docs/smoke.md の煙の表（1 列目が `pak256_smoke_…` の行）が読めない。表を戻すか、この検査を直す")
+    for smoke in sorted(set(actual) - set(users)):
+        out.append(f"docs/smoke.md の煙の表に `{smoke}` の行が無い。足す（表に `smoke: {smoke}` がある）")
+    for smoke, doc in users.items():
+        if not doc:
+            continue  # 名前を書かない行（工場・船など）は、行があることだけ見る
         have = actual.get(smoke, set())
         for n in sorted(have - doc):
             out.append(f"docs/smoke.md の `{smoke}` の「使う物」に `{n}` が無い。足す（表に `smoke: {smoke}` がある）")
@@ -197,6 +213,7 @@ class FakeTest(unittest.TestCase):
         self.assertEqual(len(drive_problems(doc, ["run", "a_run"], [], [])), 1)
         self.assertEqual(drive_problems(doc.replace("を受ける", "を受けます"), ["run", "a_run"], [], ["a_run"]), [])
         self.assertEqual(len(drive_problems("無い", [], [], [])), 1)
+        self.assertEqual(drive_problems(doc.replace("（", "(").replace("）", ")"), ["run", "a_run"], [], ["a_run"]), [])
 
     def test_path(self):
         text = "`tools/a.py` と `tools/b.py` と `tools/*.py` と `docs/records/YYYY-x.md`"
