@@ -101,6 +101,7 @@ SCRIPTS = (
 )
 # ほかのスクリプトに読み込まれるだけで、単独では何も書かないもの
 LIBRARIES = (
+    "objects/airport/pavement.py",  # 舗装の質感（draw_airport.py・draw_airport_large.py・draw_airport_sign.py が読む）
     "objects/ground/temperate/ground_art.py",  # 気候・水・壁の模様（draw_ground.py・draw_river.py が読む）
     "objects/ground/temperate/ground_field.py",  # 周期つきの面・光・色の部品（ground_art.py・draw_river.py が読む）
     "objects/gui/gui_art.py",
@@ -108,6 +109,7 @@ LIBRARIES = (
     "objects/gui/gui_symbols.py",  # 画面の記号・枠・矢印
     "objects/gui/icon_parts.py",  # ツールバーのアイコンとカーソルの印の部品
     "objects/gui/logo.py",
+    "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
     "objects/industry/industry_art.py",
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）

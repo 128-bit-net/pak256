@@ -10,7 +10,7 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 検査は `tools/test_gui.py`（必須の物が dat にあること、`menuconf.tab` の番号が一覧に収まること、使うアイコンがすべて専用の絵を持ち同じ種類の中で重ならないこと、絵に半透明・特別な色が無いこと、カーソルの印が菱形の線に重ならないこと）。
 
-`python -X utf8 objects/gui/draw_gui.py`（Pillow だけで動く）が、PNG と dat を書き出す。書き出した物もコミットしてある。組むのは `python -X utf8 tools/build.py`（`build/pak/gui.pak` になる）。`objects/ground/temperate/draw_ground.py` の寸法の道具（`column_span` など）を使うので、その版と合わせて直す。
+`python -X utf8 objects/gui/draw_gui.py`（Pillow と numpy で動く）が、PNG と dat を書き出す。書き出した物もコミットしてある。組むのは `python -X utf8 tools/build.py`（`build/pak/gui.pak` になる）。`objects/ground/temperate/draw_ground.py` の寸法の道具（`column_span` など）を使うので、その版と合わせて直す。
 
 アイコンの番号は `config/menuconf.tab` から読み、使われる番号だけを描く（使わない番号は空き `-`）。絵は `objects/gui/gui_icons.py` の `ICONS`（種類, 番号 → 描く関数）に 1 つずつある。番号を足したのに絵が無いと、検査が落ちる（番号だけの絵は作らない）。
 
@@ -29,8 +29,8 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 | symbol | `Message`・`NewWorld`・`NewYear` | `sym_message` など | 64px | 知らせの窓に出る絵（電車の写真の載った新聞・地球・街の上の花火） |
 | symbol | `Logo` | `sym_logo` | 128px | バナー（起動後の最初の窓）の絵。`BigLogo` の等倍の切り取り（下の「起動のロゴ」） |
 | symbol | `BigLogo` | `sym_biglogo` | 192px × 4 | 読み込み中の大きなロゴ。意匠と描き方は下の「起動のロゴ」。文字は Pillow が同梱するフォントで描いて、絵に焼き込んである |
-| misc | `Construction` | `construction` | 256px | 0 は工事中の土と柵、1〜9 は色で分ける区画の地面 |
-| misc | `Sidewalk`・`TunnelTexture` | `sidewalk`・`tunnel_texture` | 256px | 坂ごとの地面（敷石・岩肌。下の「坂の番号」） |
+| misc | `Construction` | `construction` | 256px | 0 は工事中の敷地（白と橙の柵で囲った土）、1〜9 は色で分ける区画の地面。下の「升に敷く絵」 |
+| misc | `Sidewalk`・`TunnelTexture` | `sidewalk`・`tunnel_texture` | 256px | 坂ごとの地面（コンクリートの平板・岩肌。下の「坂の番号」と「升に敷く絵」） |
 | misc | `RibiArrow` | `ribi_arrow` | 256px | 通れる向きごとの矢印（黄の明るい面と右下の暗い面に、濃い縁取り）。番号 = 向きの和、0 は空 |
 | misc | `PowerSource`・`PowerDest` | `power_source`・`power_dest` | 256px | 送電網の稲妻の印（発電所は黄で上向き、使う側は水色で下向きの三角）。0 止まっている・1 動いている。冬の絵（2・3 番）は無い |
 
@@ -56,6 +56,21 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 番号の決まりはサイトの GUI の絵の「坂の番号」。`Sidewalk` は夏と雪の 2 つを置き、雪線のすぐ下の番号は空きにしている（雪の絵は夏と同じ形で色を変える）。並びは `tools/test_gui.py` の `test_sidewalk_numbers` が検査する。`TunnelTexture` は 27 個の番号の全部に絵があるが、使われるのは 3 の倍数の 9 個。
 
+## 升に敷く絵
+
+歩道・トンネルの岩肌・工事中・隠した建物の区画と、送電の印（[#941](https://github.com/128-bit-net/pak256/issues/941)。[案](records/2026-12-22_small-parts-ideas.md)・[描き直しの記録](records/2026-12-22_small-parts-redraw.md)）。数式の部品は `objects/gui/tile_art.py`（numpy）、工事中の 0 番だけ Blender。
+
+- **つなぎ目**: どの模様も升の 1 辺（26.4m）で一周する面から取るので、隣の升との境が合う。坂は同じ面を角の高さに合わせて傾ける（1 段も 2 段も同じ関数）。
+- **色**: 本体は 1 色 5 ビットで描く。R・G・B の差を 8 の倍数にそろえ、切り捨てても色味が動かないようにする（`paint` の `tint`）。
+- **坂の明るさ**: 街の道路の絵に合わせ、光の当たる坂は 1 段 1.04 倍・2 段 1.07 倍、陰の坂は 0.93 倍・0.87 倍（`SLOPE_LIGHT`）。雪の歩道は差を 6 割にする。
+- **歩道**: 1.32m の正方形の平板。升の辺もほかと同じ目地にして、升ごとの線を出さない。雪は目地をなまらせて薄く残す（`SNOW_JOINT`）。
+- **岩肌**: ゆるい凸凹に、割れ目で分かれた岩の段を 3 割の濃さで重ねる（`CRACK`）。濃くすると、升ごとに同じ割れ目が並んで見える。大きなむらは `even` でならす。
+- **工事中（0 番）**: モデルは `objects/gui/blender/construction.py`、描くのは `render_construction.py`（約 20 秒）。書き出す `construction_site.png` を `draw_gui.py` が `construction.png` に入れるので、描いたら `draw_gui.py` を続けて流す。2×2 升の敷地では同じ絵が 4 つ並ぶため、土の山・角材・管は小さく低く、色を土に近づける。1900 年に始まるので重機は置かない。土のノイズも升で一周させ、升の外へ落ちる柵の影は出さない。
+- **隠した建物の区画（1〜9 番）**: 種類の色を保ち、ならした地面と、縁から 1.3m 内側の区画の線を描く。本体が使うのは 0〜5 番と 7〜9 番で、6 番は使われない（OTRP の `obj/gebaeude.cc` の `get_image`）。
+- **送電の印**: 位置と形は前の印と同じで、角の丸い縁取りとふくらみを付ける。止まっているときはくすんだ色。
+
+検査は `tools/test_gui.py` の `TileArtTest`（つなぎ目・縁の線・目地・色味・坂の明るさ）。
+
 ## 起動のロゴ
 
 [#807](https://github.com/128-bit-net/pak256/issues/807) で、簡単な図形の絵（[#78](https://github.com/128-bit-net/pak256/issues/78)。記録は [records/2026-11-25_logo-screens.md](records/2026-11-25_logo-screens.md)）から、Blender の絵に替えた。選んだ経緯は [records/2026-12-21_logo-scene.md](records/2026-12-21_logo-scene.md)。
@@ -67,6 +82,15 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 - **小さい Logo**（128px）は、大きい絵を縮めるのでなく、**等倍の切り取り**（先頭の車両とオフィスの一部）に、字を小さくして重ねた物。編成の長さは出ないが、車両の細部が残る。切り取りの位置は `logo.py` の `SMALL_BOX`。
 - **確かめ**: `tools/test_gui.py` が、4 枚が全面不透明・特別な色なし・字が絵の端に触れていないこと・場面の絵の大きさを見る。起動の画面（読み込み中とバナー）は `tools/title_shot.py` で撮る。読み込み中の画面は一瞬で終わるので、`PAK256_GAME_FRONT=1` で手前に出して起動し、窓を連続して読んで拾った（[記録](records/2026-12-21_logo-scene.md)）。サイトの `site/public/spec/gui-screen-biglogo.png` はその画面の撮り直し。
 
+## 物のアイコン（道具の絵）
+
+信号・停留所・駅・港・空港の物のアイコンは、`tools/tool_art.py` の `tool_icon` が 192px で組み、物のシートの道具の絵のセルに入る（[#926](https://github.com/128-bit-net/pak256/issues/926)）。
+
+- **地**: 地の色（`bg`）を左上は明るく、右下は暗くした組にして、ツールバーのアイコンと同じ部品（`objects/gui/icon_parts.py`）の角丸の四角と縁で描く。地の色味は道の種類と物の種類の目印なので変えない。
+- **切り出し**: `FOCUS` に物ごとの切り出しの四角を書き、大きく切り出す（駅は屋根、停留所は小屋 1 つ）。書いていない物は、絵のある範囲いっぱいに収める。信号は、灯の下の札（矢印・しま・三角）が枠に入る。優先の色灯信号は、三角の板を道具の絵だけ 1.3 倍にする（置いた物と比が違う）。
+- **元の解像度**: 256 のセルの道具の絵の元は、Blender で 4 倍の解像度で描く（`tools/blender/iconsize.py`）。拡大してもぼけないようにするため。
+- 大型空港の物の「L」の印は、切り出した後で右下に足す（下の「アイコンの絵」）。
+
 ## 道のアイコン
 
 道と車庫のアイコン（48px）は、`tools/way_icons.py`（Pillow だけで動く）が置き場のシート（`infra/<種類>/<物>/`）のアイコンのセルに描き、コミットする。何を描くか（部品の位置・字・地の色・カーソルの札）はサイトの GUI の絵の「道のアイコンとカーソルの中身」。`tools/ami_way.py` の描画の最後にも呼ばれる。シートや `icons_config.json` を直したら `python -X utf8 tools/way_icons.py` を流す（流し忘れは `tools/test_way_icons.py` が落ちる）。カーソルは AMI の `icons.py` にこの決まりを渡して描く（[#553](https://github.com/128-bit-net/pak256/issues/553)）。自前の道は、[#335](https://github.com/128-bit-net/pak256/issues/335) より後に出した版の配布の zip に入る。
@@ -75,6 +99,7 @@ AMI（CC BY 4.0、作者 128na）のアイコンの決まり（四隅を固定�
 
 - 漢字を使わない。AMI が字で表す物（車庫の「庫」）は、ドットの絵記号にする。
 - 右下は使わない。pak256 の道には、AMI の版（単・後・中・前）の描き分けが無い。
+- 四角は角丸（半径 6）にして 1px の暗い縁を付け、字と記号は端から 3px に置く。ツールバーのアイコンと形をそろえるため（[#926](https://github.com/128-bit-net/pak256/issues/926)。`way_icons.py` の `framed`）。
 
 地の色は AMI の道の色と同じ。狭軌と広軌は AMI に無いので、pak256 で決めた橙と赤。構造の記号・稲妻・車庫の絵記号の形は `tools/way_icons.py` の `SYMBOLS`、カーソルの札の車庫の絵記号は `tools/icons_config.json` の `symbols`。
 

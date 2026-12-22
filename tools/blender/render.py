@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import device  # noqa: E402
+import iconsize  # noqa: E402
 import post  # noqa: E402
 import priority  # noqa: E402
 import slots  # noqa: E402
@@ -150,7 +151,7 @@ def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, 
         raw = os.path.join(workdir, f"{v}_raw.png")
         if not os.path.isfile(raw):
             sys.exit(f"[blender] 絵が無い: {raw}（ログ {os.path.join(workdir, 'blender.log')}）")
-        out[v] = post.cell(raw, cell, os.path.join(workdir, f"{v}_mask.png"), rgba)
+        out[v] = post.cell(raw, cell * iconsize.scale(v, cell), os.path.join(workdir, f"{v}_mask.png"), rgba)
     return out
 
 

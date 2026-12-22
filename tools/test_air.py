@@ -147,11 +147,11 @@ class AirportTest(unittest.TestCase):
             return im.convert("RGB").crop((x, y, x + 256, y + 256))
 
     def test_way_art_is_what_the_script_draws(self):
-        """コミットした道の絵（向き 16 通り）が、今のスクリプトの絵と画素まで同じ。"""
+        """コミットした道の絵（向き 16 通りの夏と雪・道具の絵・カーソル）が、今のスクリプトの絵と画素まで同じ。"""
         for key in airport.WAYS:
-            for ribi in range(16):
-                want = airport.ground_cell(lambda u, v: airport.way_colour(key, ribi, u, v))
-                self.assertEqual(self.way_cell(key, ribi).tobytes(), want.tobytes(), (key, ribi))
+            with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
+                self.assertEqual(im.size, (256 * 4, 256 * 9), key)
+                self.assertEqual(im.convert("RGB").tobytes(), airport.way_sheet(key).tobytes(), key)
 
     def test_way_art_stays_in_the_tile(self):
         """道の絵は地面の菱形の中の画素だけ（隣の升へはみ出さない・重ならない）。"""
@@ -296,7 +296,7 @@ class BuildingGreyTest(unittest.TestCase):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
         for name in ("air_stop/air_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
-                     "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay"):
+                     "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)
                         if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5
@@ -692,8 +692,28 @@ class OnewaySignTest(unittest.TestCase):
             off = sign.OFFSETS[0]
             a, c = sign.LENGTH / 2 - sign.HEAD_L + 0.001, off + sign.HEAD_W / 2 - 0.005
             u, v = {"s": (0.5 + c, 0.5 + a), "n": (0.5 + c, 0.5 - a), "e": (0.5 + a, 0.5 + c), "w": (0.5 - a, 0.5 + c)}[point]
-            self.assertEqual(sign.colour_at(sign.POINTS[i], u, v), sign.COLOUR, point)
+            self.assertGreater(sign.depth(sign.POINTS[i], u, v), 0, point)
             self.assertEqual(sign.POINTS[i], point)
+            # 尾の側の同じ所（反対向きの矢印なら頭の根元）は、矢印の外
+            self.assertLess(sign.depth(sign.POINTS[i], 1 - u, v) if point in "ew" else sign.depth(sign.POINTS[i], u, 1 - v), -sign.LINE, point)
+
+    def test_arrow_is_white_with_a_thin_dark_edge(self):
+        """矢印の中は白、縁は暗い線で、誘導路の舗装（升の真ん中から 0.20）と中心の黄色い線の間に収まる（#940）。"""
+        for i, point in enumerate(sign.POINTS):
+            with Image.open(os.path.join(OBJ, "airport", sign.NAME, sign.NAME + ".png")) as im:
+                cell = im.convert("RGB").crop((i * 256, 0, (i + 1) * 256, 256))
+            colours = cell.getcolors(1 << 16)
+            white = sum(n for n, c in colours if min(c) > 200 and c != airport.CLEAR)
+            dark = sum(n for n, c in colours if max(c) < 110)
+            self.assertGreater(white, 400, point)
+            self.assertTrue(80 < dark < white, (point, white, dark))
+            px = cell.load()
+            for y in range(256):
+                for x in range(256):
+                    if px[x, y] != airport.CLEAR:
+                        u, v = tile_uv(x, y)
+                        across = abs((u if point in "ns" else v) - 0.5)
+                        self.assertTrue(0.02 < across < airport.WAYS["taxiway"]["half"], (point, x, y))
 
 
 class ToolbarTest(unittest.TestCase):

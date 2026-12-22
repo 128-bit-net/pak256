@@ -30,5 +30,5 @@ def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=
     for i in range(LAYOUTS):
         out.paste(cells[f"b{i}"], (i * CELL, 0))
         out.paste(cells[f"f{i}"], (i * CELL, CELL))
-    out.paste(tool_art.tool_icon(cells["icon"], icon_bg), (0, CELL * 2))
+    out.paste(tool_art.tool_icon(cells["icon"], icon_bg, os.path.splitext(os.path.basename(model_path))[0]), (0, CELL * 2))
     return out

@@ -30,6 +30,7 @@ import cells  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import tool_art  # noqa: E402
+from greys import level_greys  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("draw_airport_large", os.path.join(AIRPORT, "draw_airport_large.py"))
 large = importlib.util.module_from_spec(_spec)
@@ -85,27 +86,12 @@ def cut(img, work, name):
     return out
 
 
-def icon(work, name, mark):
+def icon(work, name, mark, key):
     """道具の絵。大きい物も、元の絵から 1 回で縮める（透明色を縁に混ぜない）。"""
-    art = tool_art.tool_icon(full(work, name, CELL), large.da.ICON_BG)
+    with Image.open(os.path.join(work, f"{name}_raw.png")) as raw:
+        px = raw.width // 3  # 3 倍で描いた絵を、そのまま 1 倍にする（道具の絵の元は大きい。iconsize.py）
+    art = tool_art.tool_icon(full(work, name, px), large.da.ICON_BG, key)
     return large.large_mark(art) if mark else art
-
-
-def level_greys(img):
-    """灰色の面が、本体の 16 ビットの色（R・G・B とも 8 段きざみ）で赤紫や黄緑のまだらにならないようにする。
-    暖色寄りの灰色は R ≥ G > B で、8 段の境目をまたぐと 1 色だけ段がずれる。G が R より 1 段下がる画素は G を R の段の下限へ、
-    B が G より 2 段下がる画素は B を 1 段下の下限へ上げる。"""
-    px = img.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            r, g, b = px[x, y]
-            if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5:
-                if r >> 3 > g >> 3:
-                    g = r & 0xF8
-                if (g >> 3) - (b >> 3) >= 2:
-                    b = (g & 0xF8) - 8
-                px[x, y] = (r, g, b)
-    return img
 
 
 def paste_row(out, row, images):
@@ -122,13 +108,13 @@ def assemble(key, work):
         out = Image.new("RGB", (CELL * 4, CELL * 3), CLEAR)
         paste_row(out, 0, row("a"))
         paste_row(out, 1, row("a", "w"))
-        out.paste(icon(work, "icon", key == "air_stop_large"), (0, CELL * 2))
+        out.paste(icon(work, "icon", key == "air_stop_large", key), (0, CELL * 2))
         return {f"{key}/{key}.png": out}
     if key == "air_depot":
         out = Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
         for r, images in ((0, row("b")), (1, row("f")), (3, row("f", "w"))):
             paste_row(out, r, images)
-        out.paste(icon(work, "icon", False), (0, CELL * 2))
+        out.paste(icon(work, "icon", False, key), (0, CELL * 2))
         return {"air_depot/air_depot.png": out}
     wide, bay = Image.new("RGB", (CELL * 12, CELL * 10), CLEAR), Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
     for layout in range(4):
@@ -138,8 +124,8 @@ def assemble(key, work):
                     bay.paste(im, (layout * CELL, bay_row * CELL))
                 else:
                     wide.paste(im, ((layout * 3 + x) * CELL, (r + y) * CELL))
-    wide.paste(icon(work, "icon", True), (0, CELL * 6))
-    bay.paste(icon(work, "icon_dark", True), (0, CELL * 2))
+    wide.paste(icon(work, "icon", True, "hangar_3x3"), (0, CELL * 6))
+    bay.paste(icon(work, "icon_dark", True, "hangar_3x3_bay"), (0, CELL * 2))
     return {"hangar_3x3/hangar_3x3.png": wide, "hangar_3x3/hangar_3x3_bay.png": bay}
 
 

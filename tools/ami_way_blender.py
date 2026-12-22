@@ -21,6 +21,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
 import ami_way_hooks  # noqa: E402
 
 HERE_SPEC = os.environ["PAK256_WAY_SPEC"]
@@ -188,29 +189,23 @@ def crossing_weathering(func, setting, keys):
                         for constant in keys[key]})
 
 
-def monorail_weathering(profile, setting):
-    """差し替え: モノレールのコンクリートの色（way.json の weathering。#340）。beam は桁（走行面を含む）、pier は高架の柱の明るさの倍率。
-    雪の走行面の色は変えない（門型の雪の材質は、側面が夏の柱と同じ色になるように作り直される）。"""
+MONO_FILLS = []  # 高架のモノレールの門に足す部品（名前, 材質, 形）。monorail_parts が入れ、mono_gate_edges が門ごとに作る
+
+
+def monorail_parts(profile, setting):
+    """差し替え: モノレールの桁と門を、pak256 の部品と材質にする（tools/ami_way_mono.py。#942）。返すのは門に足す部品。
+    setting は way.json の weathering（#340）: beam は桁、pier は高架の柱の明るさの倍率。雪の走行面の色は変えない。"""
+    import ami_way_mono
+
     weathering_factors(setting, ("beam", "pier"))
+
     parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".monorail_parts")
-    if parts is None or not hasattr(parts, "mono_concrete"):
-        raise SystemExit("[ami_way] モノレールの weathering の差し替えが当たらない: sheetlib の monorail_parts")
-
-    def concrete(name, rgb, k, ground=None):
-        return parts.mono_concrete(f"pak256_{name}", tuple(min(1.0, x * k) for x in rgb), ground)
-
-    skin, snow = {}, {}
-    if "beam" in setting:
-        skin["mono_beam"] = concrete("mono_beam", parts.MONO_BEAM_RGB, setting["beam"])
-        skin["mono_top"] = concrete("mono_top", parts.MONO_BEAM_RGB, setting["beam"])
-        snow["mono_beam"] = skin["mono_beam"]
-    if "pier" in setting:
-        pier = concrete("mono_pier", parts.MONO_PIER_RGB, setting["pier"], -parts.ELEV_STEPS * parts.H - parts.PIER_FOOT)
-        skin.update(mono_pier=pier, mono_gate_pier=pier)
-        # 門型の雪の材質（sheetlib の _gate_snow_material）は、呼ばれた時の _M_MONO_PIER を写して作る
-        parts._M_MONO_PIER = pier
-        snow["mono_pier"] = pier
-    profile.update(skin=dict(profile.get("skin") or {}, **skin), snow_skin=dict(profile.get("snow_skin") or {}, **snow))
+    names = ("MONO_BEAM_W", "MONO_BEAM_TOP", "MONO_ELEV_BEAM_D", "MONO_GATE_POST", "MONO_GATE_BEAM_BOT", "_gate_geometry", "_M_MONO_PIER")
+    if parts is None or not all(hasattr(parts, n) for n in names):
+        raise SystemExit("[ami_way] モノレールの部品の差し替えが当たらない: sheetlib の monorail_parts")
+    mono = ami_way_mono.Mono(parts, SPEC["kind"] == "monorail_elevated", setting.get("beam", 1), setting.get("pier", 1))
+    mono.apply(profile)
+    return mono.gate_fills()
 
 
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
@@ -559,13 +554,41 @@ def switch_bed_on_rails():
     exec(compile(source, original.__code__.co_filename, "exec"), scope)
 
 
-def tunnel(name, profile):
-    """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。"""
+def tunnel(name, profile, mask=lambda draw: draw()):
+    """坑口のシートを描く関数。profile は name で登録した坑口の中の way の描き分け。mask は deck_target と同じ（モノレールは使わない）。"""
     check = tunnel_snow()
     walls = tunnel_mouth_walls()
     inside = tunnel_inside()
-    return lambda: (R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
-                                   **tunnel_split(SPEC["kind"])), check(), walls(), inside())
+    portal = tunnel_portal(f"pak256_portal_{SPEC['kind']}")
+    draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
+                                                **tunnel_split(SPEC["kind"]))), check(), walls(), inside())
+    return lambda: (draw(), portal())
+
+
+def tunnel_portal(name):
+    """差し替え: 坑口の躯体に、笠石・口の縁・水抜きの穴などを足し、材質を替える（tools/ami_way_portal.py。#942。線路と道路は、
+    隅の柱型なども足す ami_way_deck.portal。#953）。AMI が躯体を作った後、奥と手前の絵に分ける _split_portal の前に足す（足した物も同じ決まりで奥と手前に分かれる）。返す関数は、描いた後に呼んで、差し替えが 4 つの
+    向き × 夏・雪に当たったことを確かめる。"""
+    import ami_way_portal
+    dress = ami_way_portal.dress if SPEC["kind"] in ami_way_hooks.MONO_KINDS else ami_way_deck.portal
+    scope = R.tunnel_sheet.__globals__
+    split, wall = scope["_split_portal"], scope["_M_WALL"]
+    rgb = tuple(wall[1][1] * t for t in (1.0, 1.0, 0.90))  # 赤と緑をそろえた灰（8 段きざみで割れない。桁と同じ）
+    hits = set()
+
+    def dressed(cell, back_path, own, d, face, bore_w, *rest):
+        dress(name, d, face in scope["_TUNNEL_MOUTH_SEEN"], "_snow_" in cell, bore_w, scope["TUNNEL_BORE"][1],
+              scope["TUNNEL_HOOD"][1], rgb, half=scope["TUNNEL_HOOD"][0])
+        hits.add(cell)
+        return split(cell, back_path, own, d, face, bore_w, *rest)
+
+    scope["_split_portal"] = dressed
+
+    def check():
+        if len(hits) != 8:
+            raise SystemExit(f"[ami_way] 坑口の部品の差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: {sorted(hits)}")
+
+    return check
 
 
 def copy_track_profile(name, base_name):
@@ -574,8 +597,8 @@ def copy_track_profile(name, base_name):
     if base not in R.TRACK_PROFILES:
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base_name}")
     R.TRACK_PROFILES[name] = dict(R.TRACK_PROFILES[base], sheet=name, **SPEC.get("profile", {}))
-    if SPEC.get("weathering") and SPEC["kind"].startswith("monorail"):
-        monorail_weathering(R.TRACK_PROFILES[name], SPEC["weathering"])
+    if SPEC["kind"] in ami_way_hooks.MONO_KINDS:
+        MONO_FILLS[:] = monorail_parts(R.TRACK_PROFILES[name], SPEC.get("weathering") or {})
     return R.TRACK_PROFILES[name]
 
 
@@ -632,6 +655,7 @@ def pier_sheets(name):
     datums = R.FLAT
     if not road:
         kwargs["top_drop"] = SPEC["drop"] / (R.pier_sheet.__globals__["PX_PER_UNIT"] * math.sin(math.radians(60)))
+    heads = ami_way_deck.install_piers(R, road, kwargs)
     check = (lambda: None) if road else narrow_diag_pier_cap()
     scope = R.pier_sheet.__globals__["_pier_sheet"].__globals__
 
@@ -642,6 +666,7 @@ def pier_sheets(name):
         scope["_pier_top_bottom"], hits = ami_way_hooks.ground_foot(ends)
         R.pier_sheet(name + "_pier", datums, label="P", across=across, **kwargs)
         check()
+        heads()
         if not hits:
             raise SystemExit("[ami_way] 橋脚の下端を地面にする差し替えが当たらない（AMI の橋脚の描き方が変わった）")
         cap, scope["_pier_cap"] = scope["_pier_cap"], lambda *args: None
@@ -737,15 +762,15 @@ def mono_gate_edges():
         if z_beam is None:
             z_beam = parts["MONO_BEAM_TOP"] - parts["MONO_ELEV_BEAM_D"]
 
-        def maker(i):
+        def maker(i, geometry):
             def make(paths):
                 found = frames(paths, True)
-                if i >= len(found):
-                    return None
-                geo = parts["_gate_geometry"](*found[i], z_beam)
-                return lambda path, k: geo
+                geo = geometry(*found[i], z_beam) if i < len(found) else None
+                return None if geo is None else (lambda path, k: geo)
             return make
-        return tuple((parts["Part"]("mono_gate_pier", "rail", "gauge", parts["_M_MONO_PIER"], None), maker(i)) for i in range(4))
+        pieces = [("mono_gate_pier", parts["_M_MONO_PIER"], parts["_gate_geometry"]), *MONO_FILLS]
+        return tuple((parts["Part"](name, "rail", "gauge", material, None), maker(i, geometry))
+                     for name, material, geometry in pieces for i in range(4))
 
     sheetlib["monorail_gate_fills"] = fills
 
@@ -834,10 +859,10 @@ ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4  # 道路は街の道路の縁石�
 ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84  # 床の面から。線路は床がレールの頭の約 0.74 下なので、頭から 1.1（#438）
 PANEL_SKIN = 0.0005  # 踏切の踏板に残す厚み（描く単位 = 約 1mm）。0 だと上下の面が重なる。画面では見えない
 DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
-# 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
-# (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
-SIDEWALK_SUMMER = ("deck_sidewalk", (0.40, 0.40, 0.40))
-SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.97, 1.0, 1.0))
+# 歩道の色（床の基盤。材質の線形の値）。描いた結果が、夏 (170,170,162)・雪 (200,208,216)（site/spec/elevated.md の歩道の色）に合うよう、
+# 描いて測った値から決めた（#953）
+SIDEWALK_SUMMER = ("deck_sidewalk", (0.577, 0.577, 0.519))
+SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.828, 0.905, 0.985))
 
 
 def crossing(name):
@@ -1038,9 +1063,44 @@ def canal_crossing(name):
     return draw_road
 
 
+def deck_target(name, kind, mask):
+    """橋・高架・坑口のシートを描く関数（部品は ami_way_deck.py。#953）。mask は、絵と部品のマスクを続けて描く関数。"""
+    if kind in ("road_elevated", "road_bridge"):
+        # 縁石の外の床の基盤は歩道に見えるので、deck_curb の snow_base が歩道の色にする
+        profile = road_profile(name, front_row=4)
+        if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない
+            open_switch_mouths()
+        check = deck_curb() if SPEC.get("deck_curb") else None
+        deck = ami_way_deck.install(R, profile, True, kind == "road_bridge", (SIDEWALK_SUMMER, SIDEWALK_SNOW))
+        piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
+        return lambda: (mask(lambda: R.road_sheet(name)), check and check(), deck(), piers())
+    if kind in ("elevated", "bridge"):
+        profile = track_profile(name, front_row=4)
+        # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない
+        check = (lambda: None) if kind == "bridge" else lower_buffers(profile)
+        piers = pier_sheets(name) if kind == "elevated" else lambda: None
+        if kind != "bridge":  # 橋の dat は切り替わった絵を指さない
+            switch_bed_on_rails()
+        deck = ami_way_deck.install(R, profile, False, kind == "bridge")
+        return lambda: (mask(lambda: R.track_sheet(name)), check(), deck(), piers())
+    if kind == "road_tunnel":
+        profile = road_profile(name)
+        check = tunnel_snow()
+        walls = tunnel_mouth_walls()
+        inside = tunnel_inside(road=True)
+        portal = tunnel_portal(f"pak256_portal_{kind}")
+        return lambda: (mask(lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind))), check(), walls(),
+                        inside(), portal())
+    profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
+    return tunnel(name, profile, mask)
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC["kind"]
+    if kind in ami_way_hooks.DECK_KINDS:
+        mask = ami_way_deck.own_mask(R, name)
+        return deck_target(name, kind, mask)
     if kind == "crossing":
         if SPEC.get("weathering"):
             crossing_weathering(R.crossing_sheet, SPEC["weathering"], {"panel": ("_M_PANEL",)})
@@ -1057,32 +1117,10 @@ def target(name):
     if kind == "road":
         road_profile(name)
         return lambda: R.road_sheet(name)
-    if kind in ("road_elevated", "road_bridge"):
-        # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、deck_curb の snow_base が歩道の色にする（桁は青いまま）
-        road_profile(name, front_row=4)
-        if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない
-            open_switch_mouths()
-        check = deck_curb() if SPEC.get("deck_curb") else None
-        piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
-        return lambda: (R.road_sheet(name), check and check(), piers())
-    if kind == "road_tunnel":
-        profile = road_profile(name)
-        check = tunnel_snow()
-        walls = tunnel_mouth_walls()
-        inside = tunnel_inside(road=True)
-        return lambda: (R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind)), check(), walls(),
-                        inside())
-    if kind in ("track", "elevated", "bridge"):
-        profile = track_profile(name, **({} if kind == "track" else {"front_row": 4}))
-        # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない
-        check = (lambda: None) if kind == "bridge" else lower_buffers(profile)
-        piers = pier_sheets(name) if kind == "elevated" else lambda: None
-        if kind != "bridge":  # 橋の dat は切り替わった絵を指さない
-            switch_bed_on_rails()
-        return lambda: (R.track_sheet(name), check(), piers())
-    if kind == "tunnel":
-        profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
-        return tunnel(name, profile)
+    if kind == "track":
+        check = lower_buffers(track_profile(name))
+        switch_bed_on_rails()
+        return lambda: (R.track_sheet(name), check())
     if kind == "canal":
         check = canal_bank()
         if SPEC.get("weathering"):

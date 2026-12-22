@@ -24,7 +24,7 @@ ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
 # 時間の掛かるファイルのおよその秒。先に流す順と、--shard の組の分け方に使う（載せ忘れても検査は流れ、組にも入る）
 WEIGHTS = {"test_ami_way.py": 60, "test_air_large.py": 40, "test_redraw_check.py": 35, "test_game.py": 25,
-           "test_vehicle_art.py": 25, "test_air.py": 20, "test_stations.py": 15, "test_tool_art.py": 12,
+           "test_vehicle_art.py": 25, "test_air.py": 15, "test_pavement.py": 20, "test_stations.py": 15, "test_tool_art.py": 12,
            "test_signals.py": 11}
 RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
 SKIP_RE = re.compile(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", re.M)

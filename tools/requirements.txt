@@ -1,7 +1,7 @@
 # tools/ の Python の道具が使うライブラリ（docs/layout.md の「道具」）
 # PyYAML: 表（YAML）を読む（datgen.py・build.py）
 PyYAML==6.0.4
-# numpy: 地面と川の絵を描くスクリプト（objects/ground・objects/river）と、その検査。版が変わると画素が変わりうるので固定する
+# numpy: 地面・川・空港の舗装の絵を描くスクリプト（objects/ground・objects/river・objects/airport/pavement.py・objects/gui/tile_art.py）と、その検査。版が変わると画素が変わりうるので固定する
 numpy==2.5.3
 # Pillow: 絵を描くスクリプト（objects/ の draw.py など）。pak を組むだけなら要らない
 Pillow==13.0.0

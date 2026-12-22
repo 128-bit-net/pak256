@@ -32,10 +32,11 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground as dg  # noqa: E402  タイルの形（column_span など）を借りる
 
 sys.path.insert(0, HERE)
-import gui_art  # noqa: E402  カーソルの中身・送電の印・地面の模様
+import gui_art  # noqa: E402  カーソルの中身
 import gui_icons  # noqa: E402  ツールバーのアイコンの絵
 import gui_symbols  # noqa: E402  画面の記号・枠・矢印
 import logo as logo_art  # noqa: E402  起動のロゴ（BigLogo・Logo）
+import tile_art  # noqa: E402  升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印
 
 COPYRIGHT = dg.COPYRIGHT
 ICON = 128          # アイコンの元の絵
@@ -216,27 +217,18 @@ def build_cursors(outdir, count):
         write_dat(outdir, fname + ".dat", "cursor", name, image_lines(s, {0: True}, False), TILE)
 
 
-# 番号ごとの地面の色（0 は建てた直後の土）
-CONSTRUCTION_COLORS = [(150, 112, 72), (170, 140, 180), (128, 160, 100), (180, 178, 170), (140, 138, 140),
-                       (176, 128, 116), (140, 116, 92), (128, 164, 108), (112, 136, 170), (172, 148, 100)]
-
-
-def flat_ground(base, line, seed, amp):
-    return gui_art.noise(paved_tile((0, 0, 0, 0), base, line), seed, amp)
+CONSTRUCTION_SITE = os.path.join(HERE, "blender", "construction_site.png")     # 0 番。blender/render_construction.py が描く
 
 
 def construction_image(i):
-    base = CONSTRUCTION_COLORS[i]
-    im = flat_ground(base, tuple(v - 30 for v in base), 10 + i, 8 if i else 14)
     if i == 0:
-        im.alpha_composite(gui_art.site_overlay())
-    else:
-        im.alpha_composite(gui_art.grid_overlay(tuple(v - 16 for v in base)))
-    return safe(im)
+        with Image.open(CONSTRUCTION_SITE) as im:
+            return im.convert("RGBA")
+    return tile_art.plot(i)
 
 
 def build_construction(outdir):
-    # 0 建てた直後の地面・1〜5 建物をすべて隠したときの地面（1 観光地(街)・2 観光地(田舎)・3 記念物・4 産業・5 役場）・
+    # 0 建てた直後の地面（柵で囲った工事中の敷地）・1〜5 建物をすべて隠したときの地面（1 観光地(街)・2 観光地(田舎)・3 記念物・4 産業・5 役場）・
     # 6 本体が使う場面は見つかっていない・7〜9 街の建物を隠したときの地面（7 住宅・8 商業・9 工業）
     sheet = Sheet("construction", 10, TILE, cols=5)
     for i in range(10):
@@ -253,26 +245,6 @@ SINGLE_SLOPES = [0, 1, 3, 4, 9, 10, 12, 13, 27, 28, 30, 31, 36, 37, 39]   # 本�
 
 def slope_corners(code, mul=1):
     return (code % 3) * mul, ((code // 3) % 3) * mul, ((code // 9) % 3) * mul, (code // 27) * mul
-
-
-def paved_tile(corners, base, line):
-    """坂 corners=(sw, se, ne, nw) の面を base で塗り、縁に line の細い線を引く。"""
-    spans = dg.column_span(*corners)
-    pix = [(0, 0, 0, 0)] * (TILE * TILE)
-    for y in range(40, TILE):
-        for x in range(TILE):
-            if dg.covered(spans, x, y):
-                t, b = spans[x]
-                edge = (y - t < 4) or (b - y <= 4)
-                pix[y * TILE + x] = special_safe((*(line if edge else base), 255))
-    return dg.from_pixels(pix)
-
-
-def patterned_tile(corners, base, line, overlay):
-    """paved_tile に、平らな面の模様 overlay を坂の面へ移して重ねる。"""
-    if any(corners):
-        overlay = gui_art.on_slope(overlay, dg.column_span(0, 0, 0, 0), dg.column_span(*corners))
-    return safe(gui_art.clip_over(paved_tile(corners, base, line), overlay))
 
 
 def imageid_corners(i):
@@ -292,9 +264,9 @@ def build_sidewalk(outdir):
     images = {}
     for k, imageid in enumerate(WAY_IMAGEIDS):
         corners = imageid_corners(imageid)
-        for row, (base, line) in enumerate((((164, 160, 152), (130, 126, 118)), ((212, 220, 236), (178, 186, 202)))):
+        for row in (0, 1):
             n = row * len(WAY_IMAGEIDS) + k
-            sheet.put(n, patterned_tile(corners, base, line, gui_art.paving_overlay(line)))
+            sheet.put(n, tile_art.sidewalk(corners, bool(row)))
             images[imageid + row] = sheet.ref(n)
     sheet.save(outdir)
     lines = [f"Image[{i}]={images.get(i, '-')}" for i in range(27)]
@@ -302,13 +274,14 @@ def build_sidewalk(outdir):
               "歩道つきの道の下の地面。番号は 坂（0・3・…・24）+ 0 夏・1 雪・2 雪線のすぐ下（空き）。docs/gui.md の「坂の番号」")
 
 
-def build_ground_like(outdir, fname, name, base, line, note):
+def build_tunnel(outdir):
     """TunnelTexture。本体は坂の imageid の絵だけを引く（tunnelboden.cc）。雪の絵は無い。"""
-    sheet = Sheet(fname, 27, TILE, cols=9)
+    sheet = Sheet("tunnel_texture", 27, TILE, cols=9)
     for i in range(27):
-        sheet.put(i, patterned_tile(imageid_corners(i), base, line, gui_art.rock_overlay()))
+        sheet.put(i, tile_art.tunnel(imageid_corners(i)))
     sheet.save(outdir)
-    write_dat(outdir, fname + ".dat", "misc", name, image_lines(sheet, {i: True for i in range(27)}, False), TILE, note)
+    write_dat(outdir, "tunnel_texture.dat", "misc", "TunnelTexture", image_lines(sheet, {i: True for i in range(27)}, False), TILE,
+              "トンネルの中の地面。番号は坂の imageid（本体が引くのは 0・3・…・24）")
 
 
 # 矢印の向き（ribi の 1 ビット）ごとの、地面の上の「前」と「横」の 1 単位が画面で何 px か。
@@ -350,7 +323,7 @@ def build_power(outdir):
     for fname, name, source in (("power_source", "PowerSource", True), ("power_dest", "PowerDest", False)):
         s = Sheet(fname, 2, TILE, cols=2)
         for frame in (0, 1):
-            s.put(frame, safe(gui_art.power_mark(frame, source)))
+            s.put(frame, tile_art.power_mark(frame, source))
         s.save(outdir)
         write_dat(outdir, fname + ".dat", "misc", name, image_lines(s, {0: True, 1: True}, False), TILE,
                   "発電所と使う側の印（送電網の表示）。0 止まっている・1 動いている")
@@ -438,8 +411,7 @@ def main():
     build_cursors(outdir, 16)
     build_construction(outdir)
     build_sidewalk(outdir)
-    build_ground_like(outdir, "tunnel_texture", "TunnelTexture", (78, 68, 62), (46, 38, 34),
-                      "トンネルの中の地面。番号は坂の imageid（本体が引くのは 0・3・…・24）")
+    build_tunnel(outdir)
     build_ribi_arrow(outdir)
     build_power(outdir)
     build_symbols(outdir)

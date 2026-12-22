@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, PORTS_DIR)
 import render  # noqa: E402
 import tool_art  # noqa: E402
+from greys import level_art  # noqa: E402
 from draw_ports import PORTS, icon_row  # noqa: E402
 
 CELL = 256
@@ -34,10 +35,11 @@ def icon_art(key, cells):
     if key != "large_jetty":
         return cells["icon"]
     n = PORTS[key]["tiles"]
-    art = Image.new("RGB", (CELL + (n - 1) * CELL // 2, CELL + (n - 1) * CELL // 4), CLEAR)
+    c = cells["icon_0"].width  # 道具の絵の元は大きく描く（iconsize.py）
+    art = Image.new("RGB", (c + (n - 1) * c // 2, c + (n - 1) * c // 4), CLEAR)
     for k in range(n):  # 奥の升から
         part = cells[f"icon_{k}"]
-        art.paste(part, ((n - 1 - k) * CELL // 2, k * CELL // 4), tool_art.mask(part))
+        art.paste(part, ((n - 1 - k) * c // 2, k * c // 4), tool_art.mask(part))
     return art
 
 
@@ -64,7 +66,7 @@ def sheet(key, cells):
             out.paste(cells[back], (i * CELL, 0))
             if front:
                 out.paste(cells[front], (i * CELL, CELL))
-    out.paste(tool_art.tool_icon(icon_art(key, cells), ICON_BG), (0, CELL * rows))
+    out.paste(tool_art.tool_icon(icon_art(key, cells), ICON_BG, key), (0, CELL * rows))
     return out
 
 
@@ -76,7 +78,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     for key in a.keys or PORTS:
         cells = render.cells(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), blender=a.blender)
-        sheet(key, cells).save(os.path.join(PORTS_DIR, f"{key}.png"))
+        level_art(sheet(key, cells), f"station/ports/{key}").save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
 
 
