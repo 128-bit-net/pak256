@@ -1,6 +1,6 @@
 """空港の建物の本番の絵（#901）を、シートと表から並べて比べる絵を作る（Pillow だけ）。確かめの数も出す。MIT License。
 
-    python -X utf8 docs/records/2026-12-22_airport-building-redraw/compose.py [check|compare|winter|colors|planes ...]
+    python -X utf8 docs/records/2026-12-22_airport-building-redraw/compose.py [check|compare|winter|colors|planes|icons ...] [物 ...]
 
 - 絵は表（.yaml）の参照をたどって読む（ゲームが読む物と同じ）。「今」は比べる版（BEFORE）の表と PNG を git から読む。
 - 道（エプロン・誘導路）を先に全部描き、その上に、奥の升から 後ろの絵 → その升の飛行機 → 前の絵 の順に重ねる（同じ段は左から。本体の順のまね）。
@@ -245,8 +245,23 @@ def planes(thing):
         save(grid(rows), f"planes_{thing}.png")
 
 
+def icons(_=None):
+    """道具の絵（今と新しい絵。左は 2 倍、右は本体が縮めた大きさ）。"""
+    rows = []
+    for t, rev in (("今", BEFORE), ("新", None)):
+        cells, small = [], Image.new("RGB", (5 * 56, 384), (150, 150, 150))
+        for i, (folder, key) in enumerate((("air_stop",) * 2, ("air_depot",) * 2, ("air_stop_large",) * 2, ("hangar_3x3",) * 2, ("hangar_3x3", "hangar_3x3_bay"))):
+            _, row, col = table(folder, key, rev)["icon"].replace("> ", "").split(".")
+            im = cell(f"{A}{folder}/{key}.png", int(row), int(col), rev=rev).crop((0, 0, 192, 192))
+            cells.append(label(im, f"{t}: {key}", 2))
+            s = im.resize((48, 48), Image.BOX)
+            small.paste(s, (4 + i * 56, 160), s)
+        rows.append(cells + [label(small, "画面の大きさ")])
+    save(grid(rows), "icons.png")
+
+
 def check(thing):
-    """特別な色・前と後ろの絵の重なりを数える。"""
+    """会社の色の画素と、ほかの特別な色を数える。"""
     for key in (thing, thing + "_bay") if thing == "hangar_3x3" else (thing,):
         im = sheet(f"{A}{thing}/{key}.png")
         n = {}
@@ -258,8 +273,8 @@ def check(thing):
 
 
 if __name__ == "__main__":
-    kinds = {"check": check, "compare": compare, "winter": winter, "colors": colors, "planes": planes}
+    kinds = {"check": check, "compare": compare, "winter": winter, "colors": colors, "planes": planes, "icons": icons}
     args = sys.argv[1:]
     for kind in [a for a in args if a in kinds] or kinds:
-        for th in [a for a in args if a in THINGS] or THINGS:
+        for th in ("",) if kind == "icons" else [a for a in args if a in THINGS] or THINGS:
             kinds[kind](th)
