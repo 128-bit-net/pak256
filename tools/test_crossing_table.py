@@ -110,10 +110,11 @@ class TestChecker(unittest.TestCase):
 
     def test_wrong_value_on_either_side(self):
         for i, label in enumerate(("speed[0]", "speed[1]", "登場年")):
-            changed = list(DATS["pak256_crossing_a"])
-            changed[i] += 1
-            (error,) = crossing_errors(crossing_table(PAGE), dict(DATS, pak256_crossing_a=tuple(changed)))
-            self.assertIn(f"pak256_crossing_a: 表の {label}", error)
+            for delta in (-1, 1):  # 表が大きい場合と小さい場合
+                changed = list(DATS["pak256_crossing_a"])
+                changed[i] += delta
+                (error,) = crossing_errors(crossing_table(PAGE), dict(DATS, pak256_crossing_a=tuple(changed)))
+                self.assertIn(f"pak256_crossing_a: 表の {label}", error)
 
     def test_missing_on_either_side(self):
         table = crossing_table(PAGE)
@@ -126,7 +127,8 @@ class TestChecker(unittest.TestCase):
         row = "| 線路 × 道路 | `pak256_crossing_a` | 40・160 | 1900 |\n"
         for text in (PAGE.replace("| 登場 |", "| 年 |"), PAGE + PAGE, PAGE.replace("40・160", "40/160"),
                      PAGE.replace("| 1900 |", "| 1900 年 |"), PAGE.replace("`pak256_crossing_a`", "a"),
-                     PAGE.replace("| 40・160 |", "|"), PAGE.replace(row, row * 2)):
+                     PAGE.replace("| 40・160 |", "|"), PAGE.replace("| 1900 |", "| 1900 | 余り |"),
+                     PAGE.replace(row, row * 2)):
             with self.assertRaises(ValueError):
                 crossing_table(text)
 
