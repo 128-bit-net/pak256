@@ -10,7 +10,7 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 検査は `tools/test_gui.py`（必須の物が dat にあること、`menuconf.tab` の番号が一覧に収まること、使うアイコンがすべて専用の絵を持ち同じ種類の中で重ならないこと、絵に半透明・特別な色が無いこと、カーソルの印が菱形の線に重ならないこと）。
 
-`python -X utf8 objects/gui/draw_gui.py`（Pillow だけで動く）が、PNG と dat を書き出す。書き出した物もコミットしてある。組むのは `python -X utf8 tools/build.py`（`build/pak/gui.pak` になる）。`objects/ground/temperate/draw_ground.py` の寸法の道具（`column_span` など）を使うので、その版と合わせて直す。
+`python -X utf8 objects/gui/draw_gui.py`（Pillow と numpy で動く）が、PNG と dat を書き出す。書き出した物もコミットしてある。組むのは `python -X utf8 tools/build.py`（`build/pak/gui.pak` になる）。`objects/ground/temperate/draw_ground.py` の寸法の道具（`column_span` など）を使うので、その版と合わせて直す。
 
 アイコンの番号は `config/menuconf.tab` から読み、使われる番号だけを描く（使わない番号は空き `-`）。絵は `objects/gui/gui_icons.py` の `ICONS`（種類, 番号 → 描く関数）に 1 つずつある。番号を足したのに絵が無いと、検査が落ちる（番号だけの絵は作らない）。
 
@@ -29,8 +29,8 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 | symbol | `Message`・`NewWorld`・`NewYear` | `sym_message` など | 64px | 知らせの窓に出る絵（新聞・地球・花火） |
 | symbol | `Logo` | `sym_logo` | 128px | バナー（起動後の最初の窓）の絵。`BigLogo` の等倍の切り取り（下の「起動のロゴ」） |
 | symbol | `BigLogo` | `sym_biglogo` | 192px × 4 | 読み込み中の大きなロゴ。意匠と描き方は下の「起動のロゴ」。文字は Pillow が同梱するフォントで描いて、絵に焼き込んである |
-| misc | `Construction` | `construction` | 256px | 0 は工事中の土と柵、1〜9 は色で分ける区画の地面 |
-| misc | `Sidewalk`・`TunnelTexture` | `sidewalk`・`tunnel_texture` | 256px | 坂ごとの地面（敷石・岩肌。下の「坂の番号」） |
+| misc | `Construction` | `construction` | 256px | 0 は工事中の敷地（白と橙の柵で囲った土）、1〜9 は色で分ける区画の地面。下の「升に敷く絵」 |
+| misc | `Sidewalk`・`TunnelTexture` | `sidewalk`・`tunnel_texture` | 256px | 坂ごとの地面（コンクリートの平板・岩肌。下の「坂の番号」と「升に敷く絵」） |
 | misc | `RibiArrow` | `ribi_arrow` | 256px | 通れる向きごとの矢印（黄に濃い縁取り）。番号 = 向きの和、0 は空 |
 | misc | `PowerSource`・`PowerDest` | `power_source`・`power_dest` | 256px | 送電網の稲妻の印（発電所は黄で上向き、使う側は水色で下向きの三角）。0 止まっている・1 動いている。冬の絵（2・3 番）は無い |
 
@@ -55,6 +55,21 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 ### 坂の番号
 
 番号の決まりはサイトの GUI の絵の「坂の番号」。`Sidewalk` は夏と雪の 2 つを置き、雪線のすぐ下の番号は空きにしている（雪の絵は夏と同じ形で色を変える）。並びは `tools/test_gui.py` の `test_sidewalk_numbers` が検査する。`TunnelTexture` は 27 個の番号の全部に絵があるが、使われるのは 3 の倍数の 9 個。
+
+## 升に敷く絵
+
+歩道・トンネルの岩肌・工事中・隠した建物の区画と、送電の印（[#941](https://github.com/128-bit-net/pak256/issues/941)。[案](records/2026-12-22_small-parts-ideas.md)・[描き直しの記録](records/2026-12-22_small-parts-redraw.md)）。数式の部品は `objects/gui/tile_art.py`（numpy）、工事中の 0 番だけ Blender。
+
+- **つなぎ目**: どの模様も升の 1 辺（26.4m）で一周する面から取るので、隣の升との境が合う。坂は同じ面を角の高さに合わせて傾ける（1 段も 2 段も同じ関数）。
+- **色**: 本体は 1 色 5 ビットで描く。R・G・B の差を 8 の倍数にそろえ、切り捨てても色味が動かないようにする（`paint` の `tint`）。
+- **坂の明るさ**: 街の道路の絵に合わせ、光の当たる坂は 1 段 1.04 倍・2 段 1.07 倍、陰の坂は 0.93 倍・0.87 倍（`SLOPE_LIGHT`）。雪の歩道は差を 6 割にする。
+- **歩道**: 1.32m の正方形の平板。升の辺もほかと同じ目地にして、升ごとの線を出さない。雪は目地をなまらせて薄く残す（`SNOW_JOINT`）。
+- **岩肌**: ゆるい凸凹に、割れ目で分かれた岩の段を 3 割の濃さで重ねる（`CRACK`）。濃くすると、升ごとに同じ割れ目が並んで見える。大きなむらは `even` でならす。
+- **工事中（0 番）**: モデルは `objects/gui/blender/construction.py`、描くのは `render_construction.py`（約 20 秒）。書き出す `construction_site.png` を `draw_gui.py` が `construction.png` に入れるので、描いたら `draw_gui.py` を続けて流す。2×2 升の敷地では同じ絵が 4 つ並ぶため、土の山・角材・管は小さく低く、色を土に近づける。1900 年に始まるので重機は置かない。土のノイズも升で一周させ、升の外へ落ちる柵の影は出さない。
+- **隠した建物の区画（1〜9 番）**: 種類の色を保ち、ならした地面と、縁から 1.3m 内側の区画の線を描く。本体が使うのは 0〜5 番と 7〜9 番で、6 番は使われない（OTRP の `obj/gebaeude.cc` の `get_image`）。
+- **送電の印**: 位置と形は前の印と同じで、角の丸い縁取りとふくらみを付ける。止まっているときはくすんだ色。
+
+検査は `tools/test_gui.py` の `TileArtTest`（つなぎ目・縁の線・目地・色味・坂の明るさ）。
 
 ## 起動のロゴ
 

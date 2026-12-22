@@ -1,5 +1,5 @@
 """空港の道（滑走路・誘導路）の絵と、道・駅・格納庫の表を書き出す（docs/airport.md・#155）。MIT License。
-道の絵は仮（色を塗った地面）で、見た目は後から描き直す。他の pak の絵は使わない。
+道の絵は、形をこのスクリプトの way_colour、質感を pavement.py が決める（夏と雪。#940）。他の pak の絵は使わない。
 駅と格納庫の絵は Blender で描く（blender/render_airport.py。#901）。このスクリプトは表だけを書く。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
@@ -8,9 +8,10 @@
 - 駅・格納庫は誘導路の行き止まりに置く（向き 4 通り。本体の並びは 0 = 南につながる、1 = 東、2 = 北、3 = 西）。
 - 道のカーソルは、置く絵（南北の直線）を 16px 上げて描く。本体は道具のカーソルを地面の菱形より 16px 下げて描く（site/spec/gui.md）。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（numpy と Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/airport/draw_airport.py
 """
+import functools
 import importlib.util
 import os
 import sys
@@ -30,6 +31,7 @@ def _load(name, *path):
 
 
 db = _load("draw_buildings", "city", "town_buildings", "draw_buildings.py")
+pv = _load("pavement", "airport", "pavement.py")
 import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL = db.CELL
@@ -44,6 +46,7 @@ WAY_ICON_BG = (92, 150, 80)  # 道の道具の絵の地は草の色（灰色の�
 RIBI = ["-", "n", "e", "ne", "s", "ns", "se", "nse", "w", "nw", "ew", "new", "sw", "nsw", "sew", "nsew"]
 N, E, S, W = 1, 2, 4, 8
 
+# 形を描く関数が返す色。舗装の色は材料の目印で、絵の色と質感は pavement.py が決める
 ASPHALT = (96, 96, 100)
 ASPHALT_TAXI = (132, 130, 126)
 EDGE_LINE = (226, 226, 222)
@@ -154,33 +157,70 @@ def ground_cell(colour):
     return img
 
 
-def way_sheet(key):
-    """4 列 × 5 行。0〜3 行は ribi の番号順（行 = 番号 // 4、列 = 番号 % 4）、4 行は 道具の絵（4.0）とカーソル（4.1）。"""
-    out = Image.new("RGB", (CELL * 4, CELL * 5), CLEAR)
+MATERIALS = {ASPHALT: pv.ASPHALT, ASPHALT_TAXI: pv.TAXI, EDGE_LINE: pv.WHITE, YELLOW: pv.YELLOW}
+WINTER_ROW = 5          # 道のシートの、雪の絵の始めの行
+
+
+def pave_axis(ribi, corner="bend"):
+    """舗装の帯の向き。T 字・十字はまっすぐ抜ける向き（十字は南北）、曲がりは corner。"""
+    if ribi & (N | S) == N | S or ribi in (0, N, S):
+        return "ns"
+    if ribi & (E | W) == E | W or ribi in (E, W):
+        return "ew"
+    return corner
+
+
+def way_look(key, ribi):
+    """pavement.py に渡す、1 升の形と材料。"""
+    half = WAYS[key]["half"]
+    colour = functools.partial(way_colour, key, ribi)
+    if key == "taxiway":
+        return pv.Look(colour, MATERIALS, ribi, under=pv.TAXI)
+    return pv.Look(colour, MATERIALS, ribi, pave_axis(ribi), branch=pv.TAXI, rubber=(0.105, 0.055, 0.46, 0.80), guard=(0.015, half))
+
+
+@functools.lru_cache(maxsize=None)
+def way_tiles(key, ribi):
+    """1 升の絵 (夏, 雪)。"""
+    return pv.tiles(way_look(key, ribi))
+
+
+def lay_ways(tiles, straight, icon, winter=True, key=None, icon_art=None):
+    """道のシート。4 列で、0〜3 行 = 夏（ribi の番号順。行 = 番号 // 4、列 = 番号 % 4）、4 行 = 道具の絵（4.0）とカーソル（4.1）、
+    5〜8 行 = 雪（夏と同じ並び。winter = False の物には無い）。"""
+    out = Image.new("RGB", (CELL * 4, CELL * (9 if winter else 5)), CLEAR)
     for ribi in range(16):
-        out.paste(ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
-    straight = ground_cell(lambda u, v: way_colour(key, N | S, u, v))
-    out.paste(tool_art.tool_icon(straight, WAY_ICON_BG, key), (0, CELL * 4))
-    out.paste(tool_art.raised(straight), (CELL, CELL * 4))
+        for season in range(2 if winter else 1):
+            out.paste(tiles(ribi)[season], ((ribi % 4) * CELL, (ribi // 4 + WINTER_ROW * season) * CELL))
+    out.paste(icon(tool_art.tool_icon(icon_art or tiles(straight)[0], WAY_ICON_BG, key)), (0, CELL * 4))
+    out.paste(tool_art.raised(tiles(straight)[0]), (CELL, CELL * 4))
     return out
+
+
+def way_images(key, winter=True):
+    """道の表の、絵の行。雪の絵は image[向き][1]（書き方は infra/ の道と同じ）。"""
+    lines = ["image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵" + ("。0 = 夏、1 = 雪" if winter else "（雪でも同じ）")]
+    for i, r in enumerate(RIBI):
+        ref = f"{key}.{i // 4}.{i % 4}"
+        lines.append(f"  \"{r}\": " + (f"{{0: {ref}, 1: {key}.{i // 4 + WINTER_ROW}.{i % 4}}}" if winter else ref))
+    return lines + [f"icon: \"> {key}.4.0\"", f"cursor: {key}.4.1"]
+
+
+def way_sheet(key):
+    return lay_ways(functools.partial(way_tiles, key), N | S, lambda icon: icon, key=key)
 
 
 def way_table(key):
     o = WAYS[key]
     lines = [
-        "# 空港の道（絵は仮）。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。",
+        "# 空港の道。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。",
         f"# {o['note']}",
         "obj: way",
         f"name: {o['name']}",
         f"copyright: {COPYRIGHT}",
         "waytype: air",
     ]
-    lines += [f"{k}: {v}" for k, v in o["dat"].items()]
-    lines.append("image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵")
-    for i, r in enumerate(RIBI):
-        lines.append(f"  \"{r}\": {key}.{i // 4}.{i % 4}")
-    lines.append(f"icon: \"> {key}.4.0\"")
-    lines.append(f"cursor: {key}.4.1")
+    lines += [f"{k}: {v}" for k, v in o["dat"].items()] + way_images(key)
     return "\n".join(lines) + "\n"
 
 

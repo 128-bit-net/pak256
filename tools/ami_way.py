@@ -71,7 +71,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -412,14 +412,26 @@ def place_sheet(sheet, dst, finish=None):
     os.replace(stage, dst)
 
 
-def level_sheet(sheet):
-    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（greys.level_steps。#942）。"""
+def level_sheet(sheet, mask=None):
+    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（greys.level_steps。#942）。
+    mask（シートと同じ大きさの白黒の絵のパス）があれば、白い所だけをそろえる（床の線路・路面を変えない。#953）。"""
     import numpy as np
     from PIL import Image
 
+    if not os.path.isfile(sheet) or (mask and not os.path.isfile(mask)):
+        die(f"灰色をそろえるシートが描かれていない: {sheet} {mask or ''}")
     with Image.open(sheet) as img:
         rgb = np.asarray(img.convert("RGB"))
-    Image.fromarray(greys.level_steps(rgb)).save(sheet)
+    out = greys.level_steps(rgb)
+    if mask:
+        with Image.open(mask) as img:
+            own = np.asarray(img.convert("RGB"))
+        if own.shape != rgb.shape:
+            die(f"部品のマスクの大きさがシートと違う: {mask}")
+        # 透明の色（231,255,255）は白に近いので、3 色とも同じ画素だけを部品とみなす
+        own = (own[..., 0] >= 128) & (own[..., 0] == own[..., 2])
+        out = np.where(own[..., None], out, rgb)
+    Image.fromarray(out).save(sheet)
 
 
 def dat_cell(dat, key):
@@ -549,6 +561,12 @@ def render(ami, env, blender, name, found):
     icons = None if no_icons else (lambda stage: draw_icons(ami, env, blender, name, found, stage))
 
     def finish(stage):
+        if spec["kind"] in ami_way_hooks.DECK_KINDS:
+            # ほかの加工の前にそろえる（カーソルと、角の画素の写しも、そろえた色になる。マスクは描いたままのセルに合う）
+            level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"))
+            if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
+                for kind in ("pier", "legs"):
+                    level_sheet(os.path.join(out, "src256", f"{name}_{kind}.png"))
         if icons:
             icons(stage)
         if spec.get("trim_ends"):
