@@ -213,6 +213,23 @@ def monorail_weathering(profile, setting):
     profile.update(skin=dict(profile.get("skin") or {}, **skin), snow_skin=dict(profile.get("snow_skin") or {}, **snow))
 
 
+MONO_FILLS = []  # 高架のモノレールの門に足す部品（名前, 材質, 形）。monorail_style が入れ、mono_gate_edges が門ごとに作る
+
+
+def monorail_style(profile, style, setting):
+    """差し替え: モノレールの桁と門を、pak256 の精細な部品にする（tools/ami_way_mono.py。#942）。返すのは門に足す部品。"""
+    import ami_way_mono
+
+    parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".monorail_parts")
+    names = ("MONO_BEAM_W", "MONO_BEAM_TOP", "MONO_ELEV_BEAM_D", "MONO_GATE_POST", "MONO_GATE_BEAM_BOT", "_gate_geometry", "_M_MONO_PIER")
+    if parts is None or not all(hasattr(parts, n) for n in names):
+        raise SystemExit("[ami_way] モノレールの部品の差し替えが当たらない: sheetlib の monorail_parts")
+    mono = ami_way_mono.Mono(parts, style, setting.get("beam", 1), setting.get("pier", 1))
+    elevated = SPEC["kind"] == "monorail_elevated"
+    mono.apply(profile, elevated)
+    return mono.gate_fills() if elevated else ()
+
+
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
 # 道路の半幅だけは街どうしの道路の舗装の端 8.8 にする（追い越される車の外の端 8.73 が手前の絵に隠れないように。#438）
 TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8)}
@@ -576,6 +593,10 @@ def copy_track_profile(name, base_name):
     R.TRACK_PROFILES[name] = dict(R.TRACK_PROFILES[base], sheet=name, **SPEC.get("profile", {}))
     if SPEC.get("weathering") and SPEC["kind"].startswith("monorail"):
         monorail_weathering(R.TRACK_PROFILES[name], SPEC["weathering"])
+    MONO_FILLS.clear()
+    style = ami_way_hooks.mono_style(SPEC)
+    if style:
+        MONO_FILLS.extend(monorail_style(R.TRACK_PROFILES[name], style, SPEC.get("weathering") or {}))
     return R.TRACK_PROFILES[name]
 
 
@@ -737,15 +758,15 @@ def mono_gate_edges():
         if z_beam is None:
             z_beam = parts["MONO_BEAM_TOP"] - parts["MONO_ELEV_BEAM_D"]
 
-        def maker(i):
+        def maker(i, geometry):
             def make(paths):
                 found = frames(paths, True)
-                if i >= len(found):
-                    return None
-                geo = parts["_gate_geometry"](*found[i], z_beam)
-                return lambda path, k: geo
+                geo = geometry(*found[i], z_beam) if i < len(found) else None
+                return None if geo is None else (lambda path, k: geo)
             return make
-        return tuple((parts["Part"]("mono_gate_pier", "rail", "gauge", parts["_M_MONO_PIER"], None), maker(i)) for i in range(4))
+        pieces = [("mono_gate_pier", parts["_M_MONO_PIER"], parts["_gate_geometry"]), *MONO_FILLS]
+        return tuple((parts["Part"](name, "rail", "gauge", material, None), maker(i, geometry))
+                     for name, material, geometry in pieces for i in range(4))
 
     sheetlib["monorail_gate_fills"] = fills
 
