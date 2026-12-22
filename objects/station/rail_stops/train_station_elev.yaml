@@ -1,4 +1,4 @@
-# 駅（docs/stations.md）。この表は draw_stops.py、PNG は blender/render_rail.py が書き出す。
+# 駅（docs/stations.md）。この表は draw_stops.py、PNG は rail_stops/blender/render_rail.py が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: building
 name: pak256_train_station_elev

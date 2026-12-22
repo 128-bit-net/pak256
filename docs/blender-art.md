@@ -19,6 +19,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`。[#765](https://github.com/128-bit-net/pak256/issues/765)。船体の側面は会社の色1、煙突の本体は色2。[#822](https://github.com/128-bit-net/pak256/issues/822)）
 - ジェット旅客機 8 機（狭胴の `pak256_airliner_jet`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_md90` と、広胴の `pak256_airliner_dc10`・`pak256_airliner_a300`・`pak256_airliner_large`・`pak256_airliner_a350`。[#767](https://github.com/128-bit-net/pak256/issues/767)。尾翼と窓の下の帯は会社の色1。[#822](https://github.com/128-bit-net/pak256/issues/822)）
 - 貨車と郵便車（`pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`・`pak256_wide_mixed_wagon`・`pak256_narrow_mixed_wagon`・`pak256_mail_van`。[#762](https://github.com/128-bit-net/pak256/issues/762)。会社の色の面は #819 で入れた〔郵便車は車体が色2・裾の帯が色1、貨車は側面が色1。下の行〕）
+- 狭軌の石炭と木材の貨車（`pak256_narrow_coal_wagon`・`pak256_narrow_log_wagon`。[#826](https://github.com/128-bit-net/pak256/issues/826)。側面は会社の色1。石炭の貨車の形は標準軌と共有〔`wagon_parts.py` の `build_coal`〕）
 - 旅客車の世代 1 の 5 両（`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。[#761](https://github.com/128-bit-net/pak256/issues/761)。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い。[#815](https://github.com/128-bit-net/pak256/issues/815)）
 - 旅客車の世代 2 の標準軌 3 両（`pak256_railcar_2`・`pak256_railcar_trailer_2`・`pak256_passenger_coach_2`。車体の側面と前面は会社の色1、帯は淡い灰、車体は前後で `GAP_TRIM_M` ずつ短い。[#816](https://github.com/128-bit-net/pak256/issues/816)）。広軌の 2 両（`pak256_wide_railcar_2`・`pak256_wide_passenger_coach`）も同じ
 - ディーゼル機関車 5 形（`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`・`pak256_narrow_diesel_loco`）も同じ（車体は会社の色1、戸は 2 段下、放熱器の格子は 1 段下の 1 色、前後で `GAP_TRIM_M` ずつ短い。機関室が後ろの端だけに届く世代 2 は `gap.trim_rear` で機関室の後ろの端も縮める。[#818](https://github.com/128-bit-net/pak256/issues/818)）
@@ -156,14 +157,15 @@ def build(variant): ...   # その変種の物を作る
 
 ## 線路の駅
 
-[#847](https://github.com/128-bit-net/pak256/issues/847)。線路の駅 4 種（地上の旅客・貨物、高架の旅客・貨物）。16 列（向き）× 3 行のシートで、8〜15 は線路の奥のホーム。
+[#847](https://github.com/128-bit-net/pak256/issues/847)・[#848](https://github.com/128-bit-net/pak256/issues/848)。線路の駅 4 種（地上の旅客・貨物、高架の旅客・貨物）と、狭軌・広軌の駅（線路の地上の旅客・貨物と同じモデル。道具の絵の地の色だけが違う）、モノレールの駅 2 種。16 列（向き）× 3 行のシートで、8〜15 は線路の奥のホーム。描くのはすべて `rail_stops/blender/render_rail.py`。
 
 - モデルは `objects/station/rail_stops/blender/<物>.py`、共通の部品は `blender/parts_rail.py`（`parts_station.py` を使う）、描くスクリプトは `blender/render_rail.py`、寸法は `objects/station/rail_stops/layout.py`（Blender の外の検査も読む）。表（`.yaml`）は `draw_stops.py` が書く。
-- 手前の向き（0〜7）は、後ろの絵がホーム、前の絵がホームの上の物。奥の向きは c の符号を替えて全部を後ろの絵に描く。相手の層の物はカメラからだけ隠して置き、屋根や柱の影を落とす。
+- モノレールの駅のモデルは `monorail_stops/blender/`（共通の部品は `parts_monorail.py`）、寸法は `monorail_stops/layout.py`。車両の床の高さ（2.4m）のホームが車両より手前にあるので、手前の向きでも前の絵に入れる。後ろの絵は、地上は線路の側の柱だけ、高架は空。高架のモノレールの駅にも街灯がある。
+- 手前の向き（0〜7。以下はモノレール以外）は、後ろの絵がホーム、前の絵がホームの上の物。奥の向きは c の符号を替えて全部を後ろの絵に描く。相手の層の物はカメラからだけ隠して置き、屋根や柱の影を落とす。
 - 会社の色（案 B）: 屋根は灰、屋根の縁の帯が色1、駅名の板の面が色2。
 - 屋根は `parts_rail.roof` の引数で、端の帯と雨どいを外せる（隣のマスと屋根をつなぐ [#850](https://github.com/128-bit-net/pak256/issues/850) 用）。筋の間隔 1.2m はタイルを割り切る。
 - 手前の向きでは線路と反対の側の壁がベンチを隠すので、壁は中央の風よけだけにし、ベンチは屋根の両側の端に外向きで置く。
-- 高架の駅は、全部の物を欄干の内側（c ≦ 6.2m）に収める。街灯は置く幅が無いので付けない。
+- 線路の高架の駅は、全部の物を欄干の内側（c ≦ 6.2m）に収める。街灯は置く幅が無いので付けない。
 
 ## 港
 

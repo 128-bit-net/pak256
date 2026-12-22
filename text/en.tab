@@ -353,6 +353,10 @@ pak256_narrow_railcar
 Narrow Gauge Railcar
 pak256_narrow_mixed_wagon
 Narrow Gauge Mixed Goods Wagon
+pak256_narrow_coal_wagon
+Narrow Gauge Coal Wagon
+pak256_narrow_log_wagon
+Narrow Gauge Log Wagon
 pak256_railcar
 Railcar
 pak256_railcar_trailer
