@@ -21,6 +21,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_crossing  # noqa: E402  踏切と架線の部品（#955）
 import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
 import ami_way_hooks  # noqa: E402
 import ami_way_rail  # noqa: E402
@@ -629,7 +630,7 @@ def shift_rail_poles():
     return check
 
 
-def far_masts_back():
+def far_masts_back(names=None):
     """差し替え: 線路の架線の柱と腕（AMI の部品 cat_pole_mast・cat_arm_mast）を、奥の絵（backimage。車両の奥）に描く（pak256 #680）。
     柱は線路の奥の側に立つ。AMI は部品の範囲の中心が手前の向きに寄れば手前の絵（frontimage。車両の上）にするので、
     #405 で東西の直線の柱を手前の端へずらすと、柱が車両の屋根の上に描かれた。手前/奥を選ぶ cells の near_camera を包んで、
@@ -637,7 +638,8 @@ def far_masts_back():
     cells = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".cells")
     if cells is None or not hasattr(cells, "near_camera"):
         raise SystemExit("[ami_way] 架線の柱を奥の絵にする差し替えが当たらない: sheetlib の cells.near_camera")
-    names = ("cat_pole_mast", "cat_arm_mast")
+    if names is None:  # look の柱は、部品が増える（ami_way_crossing.Mast.NAMES。#955）
+        names = ("cat_pole_mast", "cat_arm_mast")
     cells.near_camera, hits = ami_way_hooks.masts_behind(cells.near_camera, names)
 
     def check():
@@ -812,6 +814,7 @@ def crossing(name):
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
     override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
     override(R.crossing_sheet, {"_M_RAIL_HEAD": lambda v: ami_way_rail.rail_colors(rail)[0]})
+    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"]).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 
@@ -819,6 +822,7 @@ def crossing(name):
         R.crossing_sheet(name, road + ".png", {"bed": datum, "rail": datum},
                          rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1))
         check()
+        lit()
 
     return draw
 
@@ -1094,7 +1098,12 @@ def target(name):
         wayobj_profile(name, catalog.profile("ami_rail_ballast"), datums=lowered(), groups=base["groups"] + ("catenary",),
                        cat_mast=True, wall_label="E")
         check = shift_rail_poles() if SPEC.get("pole_shift") else None
-        behind = far_masts_back()
+        if "look" in SPEC:  # 柱・腕・がいしと線の色（#955）
+            mast = ami_way_crossing.Mast(R.CAT_MAST_FILLS[0][1].__globals__, SPEC["look"])
+            R.TRACK_PROFILES[name]["skin"] = dict(R.TRACK_PROFILES[name].get("skin") or {}, **mast.install(R.track_sheet.__globals__))
+            behind = far_masts_back(mast.NAMES)
+        else:
+            behind = far_masts_back()
         return lambda: (R.track_sheet(name), check and check(), behind())
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))

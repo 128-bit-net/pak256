@@ -73,7 +73,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_crossing.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -106,8 +106,9 @@ def load_spec(path):
         optional.add("weathering")
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
-    if kind in RAIL_KINDS:
-        optional.add("look")  # 砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）
+    if kind in RAIL_KINDS + ("crossing", "catenary"):
+        # 砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・線路の架線の部品（ami_way_crossing.CROSSINGS・MASTS。省くと AMI の部品。#955）
+        optional.add("look")
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -610,6 +611,8 @@ def render(ami, env, blender, name, found):
         if icons:
             icons(stage)
         if spec["kind"] == "track":  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
+            level_sheet(stage, level=ami_way_hooks.level_track)
+        if spec["kind"] == "catenary" and "look" in spec:  # 柱と線の灰色（#955）
             level_sheet(stage, level=ami_way_hooks.level_track)
         if spec.get("trim_ends"):
             ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
