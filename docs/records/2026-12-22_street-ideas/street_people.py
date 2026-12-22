@@ -59,7 +59,7 @@ def build(variant):
     pose = WALK[int(key[4:])] if key.startswith("walk") else STAND
     who = "man" if key.startswith("walk") else key
     s = PEOPLE[who]
-    h = s["px"] / V.PX_PER_M_Z * 0.955
+    h = s["px"] / V.PX_PER_M_Z * 0.935
     P = pivot(who, (0, 0, 0), V.HEADING[direction])
     m = {k: mat(f"{who}_{k}", lin(v, 1.12), rough=0.85, spec=0.15) for k, v in s.items() if k != "px"}
     m["shirt"] = mat("shirt", lin((236, 236, 226)), rough=0.8, spec=0.1)

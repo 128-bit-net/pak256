@@ -194,16 +194,16 @@ def build(variant):
         cyl("sparecap", x - 0.08, 0, 1.06, 0.38, 0.16, "x", m["spare"], verts=24, parent=P)
         cyl("sparehub", x - 0.12, 0, 1.06, 0.12, 0.1, "x", m["chrome"], verts=12, parent=P)
         # 客室の後ろの下がり（予備の車輪まで続く車体）
-        loft("tailpan", [(c1 + 0.1, tub(bw - 0.12, 0.5, belt - 0.42, 0.26, 4)), (x + 0.12, tub(0.92, 0.5, 0.86, 0.2, 3))], m["body"], P)
+        loft("tailpan", [(c1 + 0.1, tub(bw - 0.12, 0.5, belt - 0.34, 0.26, 4)), (x + 0.12, tub(0.92, 0.5, 1.12, 0.2, 3))], m["body"], P)
     else:
         box("trunk", -L + 0.18, c1 + 0.02, -0.92, 0.92, 0.62, 1.42, m["trunk"], bevel=0.1, seg=3, parent=P)
         for y in (-0.5, 0.5):
             box(f"strap{y}", -L + 0.15, c1, y - 0.08, y + 0.08, 0.6, 1.45, m["line"], bevel=0.03, parent=P)
         for q in (-1, 1):   # 前の泥よけの後ろの予備の車輪
             x = xf - R * 1.28
-            cyl(f"spare{q}", x, q * (HW - 0.34), 0.98, 0.5, 0.24, "y", m["rubber"], verts=28, parent=P)
-            cyl(f"sparecap{q}", x, q * (HW - 0.3), 0.98, 0.36, 0.2, "y", m["spare"], verts=24, parent=P)
-            cyl(f"sparehub{q}", x, q * (HW - 0.2), 0.98, 0.12, 0.06, "y", m["chrome"], verts=12, parent=P)
+            cyl(f"spare{q}", x, q * (HW - 0.34), 0.88, 0.46, 0.24, "y", m["rubber"], verts=28, parent=P)
+            cyl(f"sparecap{q}", x, q * (HW - 0.34), 0.88, 0.36, 0.3, "y", m["spare"], verts=24, parent=P)
+            cyl(f"sparehub{q}", x, q * (HW - 0.2), 0.88, 0.12, 0.06, "y", m["chrome"], verts=12, parent=P)
     for q in (-1, 1):
         box(f"tail{q}", xr - R * 0.98, xr - R * 0.72, *side_y(q, 1.2, -0.13, 0.13), 0.98, 1.22, m["tail"], bevel=0.04, parent=P)
     bpy.context.view_layer.update()
