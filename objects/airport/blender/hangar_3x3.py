@@ -122,8 +122,8 @@ def build(variant):
             B(W, W + 0.6, y - 1.3, y + 1.3, 3.2, 3.45, "coping", name="sidehood")
     if not sc.near:
         back_gable(sc, wall)
-    # 雪: 屋根の上の方（裾は滑り落ちて屋根が出る。明かり取りと継ぎ目の帯は雪から頭を出す）と換気の笠
-    vault_snow(sc, -W + 0.1, YF - 0.75, W, ZS, RISE, 0.46, 0.24, base=0.24, k=0.35, edge=1.6, wave=2.0, step=0.5, taper=True)
+    # 雪: 屋根の上の方（裾は滑り落ちて屋根が出る。明かり取りは雪から頭を出す）と換気の笠
+    vault_snow(sc, -W + 0.1, YF - 0.75, W, ZS, RISE, 0.46, 0.22, base=0.24, k=0.35, edge=1.6, wave=2.0, step=0.5)
     for k in range(6):
         y = -W + 0.5 + (YF + W - 1.6) * (k + 0.5) / 6
         sc.cap(-2.0, 2.0, y - 4.0, y + 4.0, ZS + RISE + 1.3, 0.3)

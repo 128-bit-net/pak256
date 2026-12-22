@@ -86,7 +86,7 @@ def build(variant):
     if not sc.near:
         back_gable(sc, wall)
     # 雪: 屋根の上の方（裾は滑り落ちて屋根が出る。明かり取りは雪から頭を出す）と換気の笠
-    vault_snow(sc, YB, YF - 0.42, W, ZS, RISE, 0.50, 0.13, base=0.13)
+    vault_snow(sc, YB, YF - 0.42, W, ZS, RISE, 0.50, 0.10, base=0.13)
     for y in (-9.9, -5.0, 0.8, 6.6):
         sc.cap(-0.85, 0.85, y - 1.05, y + 1.05, ZS + RISE + 0.55, 0.16)
     return sc.finish()

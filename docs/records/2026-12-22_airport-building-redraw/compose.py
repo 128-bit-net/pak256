@@ -3,7 +3,7 @@
     python -X utf8 docs/records/2026-12-22_airport-building-redraw/compose.py [check|compare|winter|colors|planes ...]
 
 - 絵は表（.yaml）の参照をたどって読む（ゲームが読む物と同じ）。「今」は比べる版（BEFORE）の表と PNG を git から読む。
-- 升は、本体と同じに、奥の升から 後ろの絵 → その升の飛行機 → 前の絵 の順に重ねる（同じ段は左から）。
+- 道（エプロン・誘導路）を先に全部描き、その上に、奥の升から 後ろの絵 → その升の飛行機 → 前の絵 の順に重ねる（同じ段は左から。本体の順のまね）。
 - 会社の色の「赤 + 灰」は、本体の special_pal の 16 番と 1 番（案の比べと同じ組）。2 倍の絵は等倍の画素をそのまま拡大した物。
 """
 import functools
@@ -32,7 +32,6 @@ THINGS = {"air_stop": "空港の駅", "air_depot": "格納庫", "air_stop_large"
 SIDES = ("南（左下）", "東（右下）", "北（右上）", "西（左上）")     # 誘導路がつながる辺（格納庫は口）
 MOUTH = ((1, 2), (2, 1), (1, 0), (0, 1))
 OUT = ((0, 1), (1, 0), (0, -1), (-1, 0))                            # つながる辺の向き
-RIBI = (4, 2, 1, 8)
 HEAD_IN = ("n", "w", "s", "e")                                      # 入る機体の向き
 HEAD_OUT = ("s", "e", "n", "w")
 
@@ -116,7 +115,7 @@ class View:
             self.add((x, y), 2, front, (128, 192))
 
     def way(self, name, ribi, x, y):
-        self.add((x, y), 0, cell(f"{A}{name}.png", ribi // 4, ribi % 4), (128, 192))
+        self.add((-99, 0), 0, cell(f"{A}{name}.png", ribi // 4, ribi % 4), (128, 192), x, y)
 
     def plane(self, name, direction, x, y, tile):
         art = plane(name, direction)

@@ -380,9 +380,9 @@ def snow_sheet(sc, name, lu, lv, place, th, edge=0.6, wave=0.3, dip=0.12, step=0
     return o
 
 
-def vault_snow(sc, y0, y1, hw, zs, rise, a0, th, base=0.0, k=1.0, edge=0.8, wave=0.6, step=0.25, taper=False):
+def vault_snow(sc, y0, y1, hw, zs, rise, a0, th, base=0.0, k=1.0, edge=0.8, wave=0.6, step=0.25):
     """かまぼこ屋根の上の雪（弧の a0〜π−a0 の範囲。急な裾は滑り落ちて屋根が出る）。base は波板の高さ。
-    taper は、斜面の下ほど薄くする（明かり取りの枠は真上へ持ち上げてあり、下ほど面から低いので、そろえると一様に頭が出る）。"""
+    厚みは真上へ測る（明かり取りの枠・継ぎ目の帯と同じ測り方。斜面のどこでも、上下の順が入れ替わらない）。"""
     n = 200                                    # 弧の長さで等間隔に割る
     prof = arc(hw, zs, rise, n, a0, math.pi - a0)
     run = [0.0]
@@ -395,7 +395,7 @@ def vault_snow(sc, y0, y1, hw, zs, rise, a0, th, base=0.0, k=1.0, edge=0.8, wave
         nx, nz = math.cos(t) / hw, math.sin(t) / rise
         ln = math.hypot(nx, nz)
         h += base if h > 0 else 0.0
-        h *= math.sin(t) if taper and h > 0 else 1.0
+        h *= nz / ln if h > 0 else 1.0
         return hw * math.cos(t) + h * nx / ln, y0 + v, zs + rise * math.sin(t) + h * nz / ln
 
     return snow_sheet(sc, "sn_vault", run[-1], y1 - y0, place, th, edge=edge, wave=wave, step=step, k=k)
