@@ -108,7 +108,7 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 - **高架・橋・トンネル・坂**（[サイト](https://128-bit-net.github.io/pak256/spec/elevated)、元は [site/spec/elevated.md](../site/spec/elevated.md)）: `way_height_clearance = 2`（`config/simuconf.tab`）で、道をまたぐ高架・橋の道の面は下の道から 2 段（10.78m）。床は上に置く物が乗る幅にし、欄干を付ける。高架の柱は高架の道の絵に描く。トンネルの口は 2 段の坂だけ。運河とモノレールの橋は作らない。
 - **運河・モノレール・車庫**（[サイト](https://128-bit-net.github.io/pak256/spec/canal-monorail-depot)、元は [site/spec/canal-monorail-depot.md](../site/spec/canal-monorail-depot.md)）: 運河は 1 種で、水面の幅 19.0m、水面は地面の高さ。モノレールは跨座式の 1 種（懸垂式と電化は無し）で、地上と高架は台地でつなぎ、地上のモノレールと道路・線路の踏切は作らない。車庫はどれも 1×1・4 向き・高さ 2 段で、入口は中を通る物に合わせる。
 
-停留所と駅の位置はこの道に合わせてある（[stations.md](stations.md)。線路の駅と信号は、線路がタイルの中央を通ると見て置く）。
+停留所と駅の位置はこの道に合わせてある（[stations.md](stations.md)。ゲームで確かめた道路の停留所は街の道路だけ。[#334 の記録](records/2026-12-11_align-own-ways.md)。線路の駅と信号は、線路がタイルの中央を通ると見て置く）。
 
 ### 曲がりでのはみ出し（2026-11-25、ユーザーの決定）
 

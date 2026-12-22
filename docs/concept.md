@@ -70,7 +70,7 @@ CC BY-SA 4.0 で足りること（`https://creativecommons.org/licenses/by-sa/4.
 
 ### F. 対象の本体
 
-本家の最新版（今は 125.0.1）で動くことを条件にし、OTRP でも動かす。Extended は対象にしない（Pak256-Ex と分ける）。2026-11-24 の案で、以後この方針で作っている（[config.md](config.md) の「ツールの番号」など）。ゲームで確かめているのは OTRP だけで、本家での確かめは [roadmap.md](roadmap.md) の段階 4。
+本家の最新版（今は 125.0.1）で動くことを条件にし、OTRP でも動かす。Extended は対象にしない（Pak256-Ex と分ける）。2026-11-24 の案で、ユーザーの決定の記録は無いが、以後この方針で作っている（[config.md](config.md) の「ツールの番号」など）。ゲームで確かめているのは OTRP だけで、本家での確かめは [roadmap.md](roadmap.md) の段階 4。
 
 ### G. 「移行しやすい」の中身
 
