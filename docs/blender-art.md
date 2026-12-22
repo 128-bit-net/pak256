@@ -19,6 +19,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
+| `objects/smoke/blender/` | 煙 4 種のモデル（`smoke.py`）・煙だけの縮め方（`finish.py`。半透明を残す）・描くスクリプト（`render_smoke.py`）。[smoke.md](smoke.md) |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
 | `objects/vehicle/road/city_bus/blender/` ほか 5 つ | 路線バス・郵便・石炭・長物用・混載用のトラックのモデルと描くスクリプト（[下](#車両郵便トラック路線バス)。#763） |
@@ -46,7 +47,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - カメラは正射影（回転 60°, 0, 45°）。1 タイル = 26.4m の菱形が 2:1 になる。水平 1m ≒ 6.86px、高さ 1m = 5.94px（[buildings.md](buildings.md) の縮尺と同じ）。原点（足元の菱形の中心）は 256 のセルの (128, 192)。512 のセルは (256, 320)（`ORIGIN_Y`）。
 - 座標は「ゲームの座標」（x = 東 = 画面の右下、y = 南 = 画面の左下、z = 上。m）。Blender へは (x, −y, z)。
 - Cycles（48 サンプル・ノイズ除去。既定は GPU、下の「描く装置（GPU・CPU）」）で **3 倍**（768px）に描き、縮める。背景は透明。
-- 縮め方（`post.py`）: 乗算済みの α で BOX 縮小（縁に暗い輪が出ない）→ α ≥ 0.5 を不透明・それ以外を透明色 #E7FFFF（半透明は残さない。本体が半透明の画素を別の色で描くため。[player-color.md](player-color.md)）。
+- 縮め方（`post.py`）: 乗算済みの α で BOX 縮小（縁に暗い輪が出ない）→ α ≥ 0.5 を不透明・それ以外を透明色 #E7FFFF（半透明は残さない。本体が半透明の画素を別の色で描くため。[player-color.md](player-color.md)）。煙だけは半透明を残すので、`objects/smoke/blender/finish.py` で縮める（[smoke.md](smoke.md)）。
 - 特別な色: 縮めた色が会社の色・光る色の RGB に完全に一致したら、青を 1 ずらす（`tools/specialcolors.py` の `safe` と同じ）。コミットした絵は `tools/test_special_colors.py` と `tools/test_blender_art.py` が見る。
 - 材質は手続きだけ（ノイズ・汚れの縦の勾配・細かい凹凸。物の座標で張るので UV は無い）。
 
@@ -213,7 +214,7 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 
 `redraw_check.py --blender` の既定は、GPU と CPU の描き方の差を許す。`--exact` は `PAK256_BLENDER_DEVICE=cpu` で描き、画素が完全に同じことを求める（`--content` は PNG のバイトだけの違いを差に数えない。どちらにも付けられる）。以前の `--small-diff` は、この既定の幅に統合した。
 
-幅は PNG 1 枚ごとに決める。見えない画素は、RGBA は α=0、RGB は #E7FFFF。差は**両方で見える画素**だけで数え、片方だけ見える画素は「入れ替わり」として別に数える。割合と平均の分母は、どちらかで見える画素の数。次のどれかを超えたら差。
+幅は PNG 1 枚ごとに決める。見えない画素は、RGBA は α=0、RGB は #E7FFFF。差は**両方で見える画素**だけで数え、片方だけ見える画素は「入れ替わり」として別に数える。割合と平均の分母は、どちらかで見える画素の数。α 32 以下の画素が出る・消えるのは、入れ替わりでなく小さな差として数える（煙の縁）。次のどれかを超えたら差。
 
 実測（65 枚）は、きれいに 2 つに分かれた。**面の重なる 8 枚**だけ差が大きく、残りの 57 枚は小さかった。そこで、**既定の幅は 57 枚に合わせて狭くし**（全体を 8 枚に合わせて広げると、色の薄い変化を見逃すため）、面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) でモデルを直した（下の「面の重なり」）。今は全部が既定の幅で通る。
 
