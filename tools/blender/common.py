@@ -477,41 +477,13 @@ def light_mat(m, name):
     return c
 
 
-def light_ground(x0, x1, y0, y1, name, z=0.02, parent=None):
-    """地面の上の灯り（足元の光）。ゲーム座標の長方形。絵には映らず、灯りのマスクにだけ映る（建物などに隠れる所は隠れる）。"""
-    m = light_mat(mat("light_ground", (0.5, 0.5, 0.5)), name)
-    o = box("light_ground", x0, x1, y0, y1, z - 0.01, z, m, parent=parent)
-    o.hide_render = True
-    o["light_only"] = 1
-    return o
-
-
-def light_ellipse(x, y, rx, ry, name, z=0.02, parent=None):
-    """地面の上の楕円の灯り（足元の光）。light_ground と同じで、絵には映らない。"""
-    m = light_mat(mat("light_ground", (0.5, 0.5, 0.5)), name)
-    o = cyl("light_ground", 0, 0, 0, 1.0, 0.01, "z", m, verts=48, parent=parent)
-    o.scale = (rx, ry, 1.0)
-    o.location = G(x, y, z - 0.005)
-    o.hide_render = True
-    o["light_only"] = 1
-    return o
-
-
 def has_lights():
     return any("light" in m for m in bpy.data.materials)
 
 
 def render_light_mask(path):
-    """灯りの面だけを番号（lights.value）で描いたマスクを path に書く。render_mask と同じで、1 画素が 1 つの面だけを映す。
-    絵に映らない足元の光（light_ground）は、この間だけ映す。"""
-    hidden = [o for o in bpy.data.objects if o.get("light_only")]
-    try:
-        for o in hidden:
-            o.hide_render = False
-        _render_flat(path, lambda m: lights.value(m["light"]) if m is not None and "light" in m else 0)
-    finally:
-        for o in hidden:
-            o.hide_render = True
+    """灯りの面だけを番号（lights.value）で描いたマスクを path に書く。render_mask と同じで、1 画素が 1 つの面だけを映す。"""
+    _render_flat(path, lambda m: lights.value(m["light"]) if m is not None and "light" in m else 0)
 
 
 # ---- 大きい物（複数のタイル）を、1 枚の絵からタイルごとのセルに切るための、タイル番号の絵（tools/blender/cells.py）----

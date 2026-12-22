@@ -1,0 +1,100 @@
+"""tools/lights.py の決まり（灯りの色・α・昼の打ち消し・置き方）の検査。MIT License。"""
+import unittest
+
+from PIL import Image
+
+import lights
+import specialcolors
+
+SS = 3
+CLEAR = lights.CLEAR
+# 光る色の夜の色（本体の表。同じ灯りの候補は、夜の色が同じでなければならない）
+NIGHT = {0x57656F: 0xD3C380, 0x4D4D4D: 0xD3C380, 0xC1B1D1: 0xD3C380, 0xE3E3FF: 0xFFFFE3, 0x9B9B9B: 0x9B9B9B, 0xFF211D: 0xFF211D}
+GLASS = ((105, 125, 145), (60, 78, 96), (150, 165, 180), (30, 40, 55))
+
+
+def day_color(under, color, alpha):
+    """back の色 under に front の光る色を重ねた昼の色（画面の値）。"""
+    lv = lights.level(alpha)
+    return tuple(lights._blend(u, s, lv) for u, s in zip(lights._screen(under), lights._screen_light(color)))
+
+
+def mask_of(size, name, cells):
+    """size の絵の SS 倍のマスク。cells の画素を灯り name で塗る。"""
+    mask = Image.new("L", (size[0] * SS, size[1] * SS), 0)
+    for x, y in cells:
+        mask.paste(lights.value(name), (x * SS, y * SS, (x + 1) * SS, (y + 1) * SS))
+    return mask
+
+
+class LightsTest(unittest.TestCase):
+    def test_table(self):
+        self.assertEqual([lights.value(n) for n in lights.NAMES], list(range(1, len(lights.NAMES) + 1)))
+        for name, (colors, alpha, place, _) in lights.LIGHTS.items():
+            with self.subTest(name):
+                self.assertTrue(set(colors) <= set(specialcolors.SPECIAL_COLORS))
+                self.assertEqual(len({NIGHT[c] for c in colors}), 1)
+                self.assertIn(place, ("over", "opaque"))
+                if place != "opaque":
+                    self.assertFalse(lights.fast_path(lights.level(alpha)), f"α {alpha} は本体の速い経路を通り色がずれる")
+
+    def test_level_matches_makeobj(self):
+        self.assertEqual([lights.level(a) for a in (8, 64, 128, 254)], [0, 7, 15, 30])
+        for lv in range(31):
+            self.assertEqual(lights.level(lights.alpha_of(lv)), lv)
+        self.assertEqual([lv for lv in range(31) if lights.fast_path(lv)], [7, 15, 23])
+
+    def test_compensate_keeps_day_color(self):
+        for name, (colors, alpha, place, _) in lights.LIGHTS.items():
+            if place != "over":
+                continue
+            for rgb in GLASS:
+                color, a, under = lights.compensate(rgb, colors, alpha)
+                with self.subTest(name=name, rgb=rgb):
+                    self.assertIn(color, colors)
+                    self.assertLessEqual(lights.level(a), lights.level(alpha))
+                    self.assertFalse(lights.fast_path(lights.level(a)))
+                    got = day_color(under, color, a)
+                    for ch, (g, t) in enumerate(zip(got, lights._screen(rgb))):
+                        # 下の色を 0 にしても合わない暗い絵は、下限の段で一番近い色にするので、ずれは大きくてもよい
+                        if lights.level(a) > lights.MIN_LEVEL:
+                            self.assertLessEqual(abs(g - t), 2 if ch == 1 else 1)
+
+    def test_pick(self):
+        warm, lamp = lights.value("warm"), lights.value("lamp")
+        self.assertIsNone(lights.pick([0] * 9))
+        self.assertIsNone(lights.pick([warm] * 4 + [0] * 5))       # 過半でない
+        self.assertEqual(lights.pick([warm] * 5 + [0] * 4), "warm")
+        self.assertEqual(lights.pick([lamp] + [warm] * 8), "lamp")  # 小さな灯りは 1 点で選ぶ
+
+    def test_over_writes_front_and_keeps_corners(self):
+        img = Image.new("RGBA", (8, 8), (105, 125, 145, 255))
+        cells = [(x, y) for x in range(2, 6) for y in range(2, 6)]
+        back, front = lights.apply(img, mask_of(img.size, "warm", cells), SS)
+        self.assertEqual({(x, y) for x in range(8) for y in range(8) if front.getpixel((x, y))[3]}, set(cells))
+        # 角の画素は下の色を打ち消さず元のまま、灯りを薄くする（2 倍の表示で削れた所に下の色が出る）
+        self.assertEqual(back.getpixel((2, 2)), (105, 125, 145, 255))
+        self.assertEqual(front.getpixel((2, 2))[3], lights.CORNER_ALPHA)
+        self.assertNotEqual(back.getpixel((3, 3)), (105, 125, 145, 255))
+        self.assertEqual(back.getpixel((0, 0)), (105, 125, 145, 255))
+
+    def test_over_skips_transparent_and_needs_front(self):
+        img = Image.new("RGB", (2, 1), CLEAR)
+        img.putpixel((0, 0), (105, 125, 145))
+        mask = mask_of(img.size, "warm", [(0, 0), (1, 0)])
+        back, front = lights.apply(img, mask, SS)
+        self.assertEqual((back.getpixel((1, 0))[3], front.getpixel((1, 0))[3]), (0, 0))
+        with self.assertRaises(ValueError):
+            lights.apply(img, mask, SS, front=False)
+        with self.assertRaises(ValueError):
+            lights.apply(img, Image.new("L", (4, 3)), SS)
+
+    def test_opaque_picks_the_nearest_day_color(self):
+        img = Image.new("RGBA", (2, 1), (90, 100, 112, 255))
+        img.putpixel((1, 0), (50, 55, 70, 255))
+        back, _ = lights.apply(img, mask_of(img.size, "window", [(0, 0), (1, 0)]), SS, front=False)
+        self.assertEqual([back.getpixel((x, 0)) for x in (0, 1)], [(0x57, 0x65, 0x6F, 255), (0x4D, 0x4D, 0x4D, 255)])
+
+
+if __name__ == "__main__":
+    unittest.main()

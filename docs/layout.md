@@ -165,6 +165,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
 | `vehicle_art.py`・`test_vehicle_art.py` | 車両を描くスクリプト（`objects/vehicle/`）の共通の部品（描く面と仕上げ・試験の印・dat の動力と音と積んだ絵の行・試し描きの引数 `--marker`・`--out`・`--only`。飛行機の `draw_aircraft.py` は絵を書かないので `--out`・`--only` だけ）と、その検査 |
 | `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン）とカーソル（上げる・続けて押す物は下へずらす）を組む部品と、その検査（停留所・駅の道具の絵に会社の色が入らないこと。港は `test_stations.py`） |
+| `lights.py`・`test_lights.py` | 夜の灯り（光る色）を絵に重ねる部品（昼の打ち消し・置き方。[player-color.md](player-color.md) の「夜と灯りの色」）と、その検査 |
 | `playercolor.py`・`test_playercolor.py` | 会社の色の面を、縮めた後で決まった 8 段の色にする部品（[player-color.md](player-color.md)）と、その検査 |
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |
 | `test_vehicle_eras.py` | 全部の車両の登場と引退の決まり（どの年にも役の車両が買える・引退年は後継の登場 + 5〜10 年・飛行機は胴の線ごとに 2 世代まで）。`objects/vehicle/` の表を全部読み、役の決まらない車両は落とす（Pillow・PyYAML が要る） |

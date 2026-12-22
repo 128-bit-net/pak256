@@ -76,6 +76,16 @@ def build(variant): ...   # その変種の物を作る
 - 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
 - ガラス（半透明の板）の後ろの面の重なりは、重なりの確かめの道具（`tools/blender/coplanar.py` と `docs/records/2026-12-22_furniture-ideas/check_model.py`）の「カメラから見えるか」の確かめで落ちる。ガラスの物を外してもう一度流す。
 
+## 夜の灯り
+
+決まり（色・置き場所・割合・本体の癖）は [player-color.md](player-color.md) の「夜と灯りの色」。ここはモデルの書き方。
+
+- 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両の不透明）。昼の見た目は元の材質と同じ。
+- `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle` が呼ぶ）。
+- 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。
+- 動く部品は、建物なら back を 1 コマにして、動く所のコマを front に描く（`render_buildings.save_lit`）。本体は back の無いコマを 1 コマ目で代える（`descriptor/building_desc.h` の `get_background`）。表は `animation_time` と、`frontimage` のコマ（`draw_buildings.py` の `anim`）。
+- 灯りと動く部品は重ねない（重なると `save_lit` が止まる）。
+
 ## 車両（バス）
 
 - 8 方向（`V.DIRECTIONS`）を 1 変種ずつ描き、`render_bus.py` が 2048×256 の RGBA のシート（`bus.png`）に並べる。透明な所は (0, 0, 0, 0)（建物の透明色 #E7FFFF ではない。`post.downsample(rgba=True)`）。
@@ -83,7 +93,7 @@ def build(variant): ...   # その変種の物を作る
 - 検査は前の仮の絵と同じ（`tools/test_vehicle_road.py`: 外接矩形が決まりの位置の ±2px、全高 ±2px、帯の面積 5〜30%）。
 - 会社の色: 窓の下だけ（#821。窓から上は淡い灰）。窓の下の面を前・左・右・後ろの 4 枚の面に分け、材質ごとに `player_mat` の段を付ける（前 = 段 5、左右の側面 = 段 4、後ろ = 段 3。前の仮の絵（`draw_vehicles.py` の `visible_faces`）の明るさ 1.0・0.85・0.7 と同じ）。下に塗る色（縁で混ざる色）は灰（`PLAYER_UNDER`）。ゲームでの帯は会社の色（既定は青）で出る。
 - 扉は右側（進行方向の右。右側通行の道路で、停留所の側。判断 506）。前の戸が前輪のアーチにかぶらない配置にした。
-- 灯り（前照灯・尾灯・行先表示）は発光させない（判断 508。前の仮の絵も光らない）。屋根は白（判断 508）。
+- 灯り（前照灯・尾灯・行先表示）は昼に発光させて見せない（判断 508。前の仮の絵も光らない）。夜に灯すのは上の「夜の灯り」（路線バス `pak256_city_bus` から）。屋根は白（判断 508）。
 
 ## 車両（郵便・トラック・路線バス）
 

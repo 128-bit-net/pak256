@@ -12,13 +12,13 @@ import random
 
 import bpy
 
-from common import box, cyl, light_ellipse, light_mat, mat, pivot
+from common import box, cyl, light_mat, mat, pivot
 from parts import M_dark, bmat, flat_shade_caps, snow_cap, snow_mat, wbox
 
 CELL = 256
 ORIGIN_Y = 192
 PHASES = 4              # 冷却塔の羽根の回るコマ数（3 枚羽根なので 30° ずつ 4 コマで 1 周と同じに見える）
-VARIANTS = tuple(f"{s}_p{p}" for s in ("summer", "winter") for p in range(PHASES))
+VARIANTS = ("summer_p0", "summer_p1", "summer_p2", "summer_p3", "winter_p0", "winter_p1", "winter_p2", "winter_p3")   # 季節 x 羽根のコマ
 
 W, D, H = 16.0, 14.0, 22.4
 BASE_TOP = 1.0          # 基礎の石の上端
@@ -129,7 +129,7 @@ def build(variant):
     sign = bmat("o_sign", (0.75, 0.74, 0.70), P, rough=0.4)
     wbox(P, "+y", y1, -2.2, 2.2, -0.02, 0.18, BASE_TOP + 3.45, BASE_TOP + 4.05, light_mat(sign, "white"))
     wbox(P, "+y", y1, -1.8, 1.8, 0.18, 0.21, BASE_TOP + 3.6, BASE_TOP + 3.9, mat("o_signtxt", (0.05, 0.12, 0.30), rough=0.4))
-    wbox(P, "+y", y1, -2.4, 2.4, 0.1, 1.4, 0.0, 0.5, stone)
+    wbox(P, "+y", y1, -2.4, 2.4, 0.1, 1.4, 0.0, 0.5, light_mat(stone, "floor"))   # 入口の段。庇の下の灯りが当たる
 
     # 屋上の設備
     mech = bmat("o_mech", (0.52, 0.51, 0.48), P, rough=0.7, noise=(2, 0.06), grime=(0.15, zr, zr + 1.0))
@@ -158,12 +158,12 @@ def build(variant):
     if season == "winter":
         add_snow(P, x0, x1, y0, y1, zr, parapets, cus, dark)
     add_fan(zr + (2.37 if season == "winter" else 2.27), phase)
-    add_glow(y1)
     return P
 
 
 def lit_windows(faces):
-    """点く窓 {(面, 階, 柱間): 灯り}。階の中の 2〜4 窓の続いた区画（借り手）が点き、区画ごとに灯りを 1 つ選ぶ。"""
+    """点く窓 {(面, 階, 柱間): 灯り}。階の中の 2〜4 窓の続いた区画（借り手）が点き、区画ごとに灯りを 1 つ選ぶ。
+    白は明るい面（+y）だけ。暗い面の白は昼に打ち消しきれず、紫に寄って縮小で目立った（#938）。"""
     rg = random.Random(938)
     lit = {}
     for side, _, _, _, nb in faces:
@@ -173,7 +173,11 @@ def lit_windows(faces):
                 s_ = rg.randrange(0, nb - n_ + 1)
                 name = rg.choice(("white", "white", "white", "warm_dim", "warm", "warm_bright"))
                 for i in range(s_, s_ + n_):
-                    lit[(side, fl, i)] = name
+                    lit[(side, fl, i)] = "warm" if name == "white" and side != "+y" else name
+    # 見える 2 面に 1 区画ずつ足して、上の階の 2 割ほどを点ける（抽選だけでは少なく見えた）
+    for side, fl, s_, name in (("+y", 3, 2, "warm"), ("+x", 3, 1, "warm_dim")):
+        for i in range(s_, s_ + 2):
+            lit[(side, fl, i)] = name
     return lit
 
 
@@ -184,13 +188,6 @@ def add_fan(z, phase):
         a = math.radians(phase * 30 + k * 120)
         e = pivot(f"fan{k}", (5.0, -4.0, z), (math.cos(a), math.sin(a)))
         box("blade", 0.1, 0.9, -0.16, 0.16, 0.0, 0.03, blade, parent=e)
-
-
-def add_glow(y1):
-    """足元の光（絵には映らない）。入口の前だけ。楕円を 3 つ重ねて、中心は濃く、縁は薄くする。"""
-    light_ellipse(0.0, y1 + 1.6, 4.6, 3.4, "ground", z=0.01)
-    light_ellipse(0.0, y1 + 1.4, 3.4, 2.5, "ground_mid", z=0.015)
-    light_ellipse(0.0, y1 + 1.2, 2.2, 1.6, "ground_near", z=0.02)
 
 
 def add_snow(P, x0, x1, y0, y1, zr, parapets, cus, dark):

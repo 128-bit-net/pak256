@@ -48,10 +48,11 @@ def season_problems(stem, backimage):
     return problems
 
 
-def sheet_problems(img):
-    """2 枚並びの絵の大きさと、冬の絵が夏と違うことを見る。"""
-    if img.size != (CELL * 2, CELL):
-        return [f"シートの大きさが {img.size}（{CELL * 2}x{CELL} のはず）"]
+def sheet_problems(img, front_phases=0):
+    """2 枚並びの絵の大きさと、冬の絵が夏と違うことを見る。frontimage のある物は、下にコマの数だけ行がある。"""
+    size = (CELL * 2, CELL * (1 + front_phases))
+    if img.size != size:
+        return [f"シートの大きさが {img.size}（{size[0]}x{size[1]} のはず）"]
     rgb = img.convert("RGB")
     if rgb.crop((0, 0, CELL, CELL)).tobytes() == rgb.crop((CELL, 0, CELL * 2, CELL)).tobytes():
         return ["冬の絵（右）が夏の絵（左）と同じ"]
@@ -68,7 +69,8 @@ class TownBuildingSeasonTest(unittest.TestCase):
             with self.subTest(name=stem):
                 self.assertEqual(season_problems(stem, d["backimage"]), [])
                 with Image.open(os.path.join(os.path.dirname(p), stem + ".png")) as img:
-                    self.assertEqual(sheet_problems(img), [])
+                    front = d.get("frontimage")
+                    self.assertEqual(sheet_problems(img, len(front[0][0][0][0]) if front else 0), [])
 
 
 class CheckerSelfTest(unittest.TestCase):
@@ -96,6 +98,7 @@ class CheckerSelfTest(unittest.TestCase):
 
     def test_wrong_sheet_size_fails(self):
         self.assertTrue(sheet_problems(Image.new("RGB", (CELL, CELL))))
+        self.assertTrue(sheet_problems(Image.new("RGB", (CELL * 2, CELL)), front_phases=4))
 
 
 if __name__ == "__main__":

@@ -184,12 +184,12 @@ def table(key):
         "# 季節は backimage の末尾の添字。本体は絵が 4 枚のとき、0 = 夏・1 = 秋・2 = 冬・3 = 春で選び、雪線の上・雪の気候では 2（冬）を使う",
         "# （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。",
         "backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く",
-        "  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p)}" for p in range(phases)) + "}}}}",
+        "  0: {0: {0: {0: {0: " + _seasons(key, 0) + "}}}}",
     ]
-    if "anim" in b:   # front はシートの一番下の行。コマの数は back と合わせる
+    if "anim" in b:   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
         lines += [
-            "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）",
-            "  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, phases)}" for p in range(phases)) + "}}}}",
+            "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ",
+            "  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p + 1)}" for p in range(phases)) + "}}}}",
         ]
     return "\n".join(lines) + "\n"
 

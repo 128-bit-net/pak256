@@ -6,11 +6,11 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 窓の下（下の赤の面と、窓の下の帯 1.2〜1.5m）は会社の色1 の面（#821。路面電車・モノレールと同じ「窓の下だけ」）。前 = 段 5、左右 = 段 4、後ろ = 段 3。
   窓から上の車体（元のクリーム）は淡い灰。帯は common.player_mat、下の赤は build の末尾の common.player_paint で会社の色にする。下に塗る色は灰色。
 - 扉は右側（進む向きの右）の前の端（前輪の前。帯を切って下まで）。左の側面の前は運転席の窓。窓は両側とも 6 枚。
-- 灯り（前照灯・尾灯・行先表示）は光らせない。
+- 夜の灯り: 窓・前照灯・尾灯を不透明の光る色にする（車体の外の光は昼にも見えるので置かない）（docs/player-color.md「夜と灯りの色」）。行先表示は光らせない。
 - 大きさは Blender にする前の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
 """
 import vehicles as V
-from common import box, mat, player_mat, player_paint
+from common import box, light_mat, mat, player_mat, player_paint
 from road_vehicle_parts import arch_wheel, base_materials, lin, paint, place, skirt
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
@@ -49,6 +49,11 @@ def materials():
     for face, step in BAND_STEP.items():
         m["band_" + face] = player_mat(mat("city_band_" + face, lin(BAND, 1.1), rough=0.4, spec=0.5), step)
     return m
+
+
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。車両には front が無いので、不透明の光る色に置き換える）。"""
+    return dict(m, glass=light_mat(m["glass"], "window"), lamp=light_mat(m["lamp"], "lamp"), tail=light_mat(m["tail"], "tail"))
 
 
 def body(P, m):
@@ -124,7 +129,7 @@ def back(P, m):
 
 def build(variant):
     P = place("city_bus", variant, SCALE)
-    m = materials()
+    m = lit(materials())
     body(P, m)
     band(P, m)
     sides(P, m)

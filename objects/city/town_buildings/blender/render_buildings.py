@@ -39,24 +39,26 @@ def _moved(base, frame):
 
 
 def save_lit(model, work, out, phases, blender):
-    """灯りと動きのある物のシートを書く。上から back のコマ、一番下が front。コマ 1 以降は、コマ 0 に動いた画素だけを重ねる
-    （描画のノイズでほかの画素と打ち消しの色が毎コマ変わるのを防ぐ）。"""
+    """灯りと動きのある物のシートを書く。一番上が back（コマ 0 だけ。本体は無いコマを 1 コマ目で代える）、下の行が front のコマ。
+    front は灯りと、動く所（どのコマかで画素が変わる所）の絵。動く所を back の上に重ねて描き直すので、pak が太らない。"""
     names = [f"{s}_p{p}" for p in range(phases) for s in SEASONS]
     got = render.lit_cells(model, work, names, blender)
-    rows, front = [[] for _ in range(phases)], []
+    back, fronts = [], [[] for _ in range(phases)]
     for s in SEASONS:
         back0, over = got[f"{s}_p0"]
-        plain0 = post.cell(os.path.join(work, f"{s}_p0_raw.png"), 256)
-        front.append(over)
-        rows[0].append(back0)
+        plain = [post.cell(os.path.join(work, f"{s}_p{p}_raw.png"), 256) for p in range(phases)]
+        moved = Image.new("L", back0.size, 0)
         for p in range(1, phases):
-            moved = _moved(plain0, post.cell(os.path.join(work, f"{s}_p{p}_raw.png"), 256))
-            if ImageChops.multiply(moved, over.getchannel("A").point(lambda a: 255 if a else 0)).getbbox():
-                sys.exit(f"[buildings] 灯りが動く部品に重なっている: {s} コマ {p}")
-            frame = back0.copy()
-            frame.paste(got[f"{s}_p{p}"][0], (0, 0), moved)
-            rows[p].append(frame)
-    rows = [post.sheet(r) for r in rows] + [post.sheet(front)]
+            moved = ImageChops.lighter(moved, _moved(plain[0], plain[p]))
+        if ImageChops.multiply(moved, over.getchannel("A").point(lambda a: 255 if a else 0)).getbbox():
+            sys.exit(f"[buildings] 灯りが動く部品に重なっている: {s}")
+        back.append(back0)
+        for p in range(phases):
+            front = over.copy()
+            if p:   # コマ 0 は back の絵のまま
+                front.paste(got[f"{s}_p{p}"][0], (0, 0), moved)
+            fronts[p].append(front)
+    rows = [post.sheet(back)] + [post.sheet(f) for f in fronts]
     sheet = Image.new("RGBA", (rows[0].width, sum(r.height for r in rows)), (0, 0, 0, 0))
     y = 0
     for r in rows:

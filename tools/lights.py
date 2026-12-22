@@ -2,9 +2,8 @@
 
 灯りにする所は、描いた絵とは別のマスク（値 = 灯りの番号）に描き、縮めた後に合成する（会社の色と同じ考え。playercolor.Mask）。
 光る色は、昼は昼の色、夜は夜の色で、下の絵に不透明度（α）の分だけ混ざる（2026-12-22 にゲームで確かめた。#938）。
-置き方は 3 つ:
+置き方は 2 つ。灯りは自分の絵の上にだけ置く（草・雪の地面の上の光は、昼に染みに見え、夜は段の輪が見えた。#938）:
 - "over": 絵の上に半透明で重ねる（建物の front。画像 1 枚の高さまで）。下の暗いガラスの明るさを段で変えられる。
-- "ground": 絵の無い所（足元の地面）に半透明で置く（back）。絵の有る所には置かない。
 - "opaque": 絵の画素を不透明の光る色に置き換える（車両の窓・灯、画像 1 枚より上の階）。
 """
 from collections import Counter
@@ -32,11 +31,9 @@ LIGHTS = {
     "warm_bright": (_WARM, 230, "over", False),
     "white": ((0x9B9B9B,), 200, "over", False),      # 白い灯り（昼も夜も同じ灰色。夜は白く残る）
     "entrance": (_WARM, 200, "over", False),  # 入口・店先（夜は暖色）
-    "ground": ((0x4D4D4D,), 24, "ground", False),    # 足元の光の縁（昼は薄い影）
-    "ground_mid": ((0x4D4D4D,), 40, "ground", False),  # 足元の光の中ほど
-    "ground_near": ((0x4D4D4D,), 56, "ground", False),  # 足元の光の中心
-    "window": ((0x57656F,), 255, "opaque", False),   # 車両の窓・上の階の窓
-    "lamp": ((0xC1B1D1,), 255, "opaque", True),      # 前照灯（昼は淡い面、夜は暖色）
+    "floor": (_WARM, 140, "over", False),            # 入口の段・ポーチの床・敷地の舗装に当たる灯り（草・雪の地面には置かない）
+    "window": (_WARM, 255, "opaque", False),   # 車両の窓・上の階の窓
+    "lamp": ((0xE3E3FF,), 255, "opaque", True),      # 前照灯（昼は白い面、夜は淡い黄色の白。C1B1D1 は昼に紫に見えた）
     "tail": ((0xFF211D,), 255, "opaque", True),      # 尾灯（昼も赤）
 }
 MIN_LEVEL = 5   # 打ち消しで段を下げる下限（これより薄いと夜に灯りに見えない）
@@ -161,11 +158,10 @@ def apply(img, mask, ss, front=True):
                     raise ValueError(f"灯り {name} は front に重ねる。front の無い物には使えない")
                 if solid:
                     cells[(x, y)] = (colors, alpha)
-            elif place == "ground":
-                if not solid:
-                    bp[x, y] = _rgb(colors[0]) + (alpha,)
-            elif solid:
-                bp[x, y] = _rgb(colors[0]) + (alpha,)
+            elif solid:   # 不透明の置き換えは、昼の色が今の絵に近い方の候補を選ぶ
+                now = bp[x, y][:3]
+                color = min(colors, key=lambda c: sum((a - b) ** 2 for a, b in zip(_rgb(c), now)))
+                bp[x, y] = _rgb(color) + (alpha,)
     for (x, y), (colors, alpha) in cells.items():
         if corner(cells, x, y):
             op[x, y] = _rgb(colors[0]) + (min(alpha, CORNER_ALPHA),)
