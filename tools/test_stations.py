@@ -171,6 +171,29 @@ class StationTest(unittest.TestCase):
                     painted = px[x, y] != (231, 255, 255)  # ホームは後ろの絵（0 行）。前の絵の屋根は画面で重なるので見ない
                     self.assertEqual(painted, want, f"{sheet}: {axis} c={c}")
 
+    def test_rail_passenger_roof_joins(self):
+        """旅客の駅の屋根は、隣へ続く側はタイルの端まで届き、連なりの端の側は手前で終わる（#850）。くり返す物の間隔はタイルをまたいでも同じ。
+
+        手前の向き（0〜7）の前の絵の、屋根の上面の高さ・タイルの端の近くの画素で見る。
+        """
+        from PIL import Image
+        layout = rail_layout()
+        for repeat in (layout.TRAIN_POST_A, layout.TRAIN_BENCH_A):
+            gaps = {round(b - a, 3) for a, b in zip(repeat, repeat[1:])}
+            gaps.add(round(repeat[0] + layout.TILE - repeat[-1], 3))
+            self.assertEqual(len(gaps), 1, f"{repeat}: 間隔がそろわない {gaps}")
+        with Image.open(stop_sheet_path("rail_stops", "train_station")) as im:
+            px = im.convert("RGB").load()
+        c = 0.5 + sum(layout.ROOF_C) / 2 / layout.TILE
+        for col in range(8):
+            end = col // 2            # 0 中間・1 南か東の端・2 北か西の端・3 単独
+            for a_m, closed in ((12.7, end in (1, 3)), (-12.7, end in (2, 3))):
+                a = 0.5 + a_m / layout.TILE
+                u, v = (c, a) if col % 2 == 0 else (a, c)
+                x = col * 256 + int(128 + (u - v) * 128)
+                y = 256 + int(128 + (u + v) * 64 - layout.ROOF_Z[1] * 5.94)
+                self.assertEqual(px[x, y] != (231, 255, 255), not closed, f"向き {col}: a={a_m}m")
+
     def test_rail_elevated_station_inside_railing(self):
         """高架の線路の駅（#476）は、屋根・倉庫・標識を含む全部が、欄干の内側（中心から wall.u まで）に収まる。
 
