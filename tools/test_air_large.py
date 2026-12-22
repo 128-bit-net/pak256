@@ -56,6 +56,13 @@ def edge(colour, side, n=200):
 
 
 class LargeWayTest(unittest.TestCase):
+    def test_road_greys_do_not_turn_pink_in_16_bit(self):
+        """塗って描く道の灰色は、本体の 8 段きざみで赤と緑が同じ段になる（違うと赤紫か黄緑に寄る。#925）。"""
+        da = large.da
+        for name, (r, g, _) in (("SHOULDER", large.SHOULDER), ("ASPHALT", large.ASPHALT), ("CONCRETE", large.CONCRETE),
+                                ("JOINT", large.JOINT), ("small ASPHALT", da.ASPHALT), ("ASPHALT_TAXI", da.ASPHALT_TAXI)):
+            self.assertEqual(r >> 3, g >> 3, name)
+
     def test_yaml_is_what_the_script_writes(self):
         for key in large.WAYS:
             self.assertEqual(read(path_of(key, ".yaml")), large.way_table(key), key)
