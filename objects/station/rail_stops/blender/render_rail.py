@@ -1,6 +1,7 @@
-"""線路の駅の絵を Blender で書き出す（docs/stations.md・#847）。MIT License。
+"""線路・モノレール・狭軌・広軌の駅の絵を Blender で書き出す（docs/stations.md・#847・#848）。MIT License。
 
-`<物>.py`（このフォルダ）を描かせ、16 列（向き）× 3 行のシートを `objects/station/rail_stops/<物>.png` に書く。
+モデル（このフォルダか、monorail_stops/blender/）を描かせ、16 列（向き）× 3 行のシートを `objects/station/<置き場>/<物>.png` に書く（STOPS）。
+狭軌・広軌は線路の駅と同じモデルで、道具の絵の地の色だけが違う。
 0 行 = 後ろ（0〜7 はホーム、8〜15 は奥のホームの全部）、1 行 = 前（0〜7 だけ）、2 行 0 列 = 道具の絵。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
@@ -19,12 +20,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import stop_sheet as rc  # noqa: E402（tools/ と tools/blender/ の道も足す）
 
-KEYS = ("train_station", "freight_station", "train_station_elev", "freight_station_elev")
+STATION = os.path.dirname(os.path.dirname(HERE))   # objects/station
+ICON_RAIL = (84, 104, 134)
+ICON_NARROW = (96, 124, 84)   # 狭軌の信号の道具の絵と同じ地の色
+ICON_WIDE = (140, 74, 84)     # 広軌の信号の道具の絵と同じ地の色
+_MONO = os.path.join(STATION, "monorail_stops", "blender")
+# 名前 → (モデル, 書く置き場, 道具の絵の地の色)
+STOPS = {
+    **{k: (os.path.join(HERE, f"{k}.py"), "rail_stops", ICON_RAIL)
+       for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev")},
+    **{f"{g}_{k}": (os.path.join(HERE, f"{k}.py"), f"{g}_stops", bg)
+       for g, bg in (("narrow", ICON_NARROW), ("wide", ICON_WIDE))
+       for k in ("train_station", "freight_station")},
+    **{k: (os.path.join(_MONO, f"{k}.py"), "monorail_stops", ICON_RAIL)
+       for k in ("monorail_station", "monorail_station_elev")},
+}
 LAYOUTS = 16
-ICON_BG = (84, 104, 134)   # draw_stops.py の ICON_BG と同じ
 
 
-def sheet(cells):
+def sheet(cells, icon_bg):
     """変種の絵 {名前: 絵} をシートに組む。"""
     n = rc.CELL
     out = Image.new("RGB", (n * LAYOUTS, n * 3), rc.tool_art.CLEAR)
@@ -32,30 +46,31 @@ def sheet(cells):
         out.paste(cells[f"b{i}"], (i * n, 0))
         if i < 8:
             out.paste(cells[f"f{i}"], (i * n, n))
-    out.paste(rc.tool_art.tool_icon(cells["icon"], ICON_BG), (0, n * 2))
+    out.paste(rc.tool_art.tool_icon(cells["icon"], icon_bg), (0, n * 2))
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("keys", nargs="*", help=f"描く物（既定は全部: {' '.join(KEYS)}）")
+    ap.add_argument("keys", nargs="*", help=f"描く物（既定は全部: {' '.join(STOPS)}）")
     ap.add_argument("--blender", help="Blender の実行ファイル")
     ap.add_argument("--work", default=os.path.join(rc.ROOT, "build", "blender", "rail_stops"), help="途中の絵とログの置き場")
     ap.add_argument("--variants", nargs="+", help="試し: この変種だけを描き、シートは書かない")
     a = ap.parse_args(argv)
-    unknown = [k for k in a.keys if k not in KEYS]
+    unknown = [k for k in a.keys if k not in STOPS]
     if unknown:
-        ap.error(f"知らない名前: {unknown}（{list(KEYS)}）")
+        ap.error(f"知らない名前: {unknown}（{list(STOPS)}）")
     names = [f"b{i}" for i in range(LAYOUTS)] + [f"f{i}" for i in range(8)] + ["icon"]
-    for key in a.keys or KEYS:
+    for key in a.keys or STOPS:
+        model, folder, icon_bg = STOPS[key]
         work = os.path.join(os.path.abspath(a.work), key)
-        cells = rc.render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or names, a.blender)
+        cells = rc.render.cells(model, work, a.variants or names, a.blender)
         if a.variants:
             for name, im in cells.items():
                 im.save(os.path.join(work, f"{name}.png"))
             print(f"[rail_stops] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
-        sheet(cells).save(os.path.join(os.path.dirname(HERE), f"{key}.png"))
+        sheet(cells, icon_bg).save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
 
 

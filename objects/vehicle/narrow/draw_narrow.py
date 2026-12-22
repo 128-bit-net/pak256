@@ -1,4 +1,4 @@
-"""狭軌の車両（小型ディーゼル機関車・気動車・混載貨車）の表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
+"""狭軌の車両（小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）の表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
 絵（PNG）はすべて Blender で描く（各車両の <名前>/blender/。docs/blender-art.md）。このスクリプトは表（.yaml）を書き、車体の箱は外接の検査と試し描きに使う。
 
 - 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
@@ -47,6 +47,25 @@ MIX_ROWS = (
                  (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.0, dt.dv.MIX_LOAD[2][5], "load")),
 )
 
+# 石炭の貨車（#826）: 上の開いた鋼の箱。床の下面は端ばりの下の端（車体の下端は 0.66m。Blender のモデルの BODY_Z）
+COAL_Z, COAL_TOP = 0.5, 1.8
+COAL_EMPTY = (
+    dt._floor(COAL_Z, dt.dv.INSIDE),
+    (0.0, 0.06, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.94, 1.0, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"),
+    (0.06, 0.94, 0.0, 0.06, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.06, 0.94, 0.94, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"),
+)
+COAL_ROWS = (COAL_EMPTY, COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, COAL_Z + dt._SLAB, COAL_TOP + 0.15, dt.dv.COAL[5], "load"),))
+
+# 木材の貨車（#826）: 混載貨車と同じ枠（床の高さ・柱の高さも同じ）。丸太は 3・2・1 本の俵積み、板は束を高く積む
+LOG_FRAME = (dt._floor(MIX_Z, dt.LOG_DECK),) + dt._posts(_MZ, MIX_TOP, dt.LOG_DECK) + dt._sides(_MZ, dt.LOG_DECK)
+LOG_ROWS = (
+    LOG_FRAME,
+    LOG_FRAME + ((0.06, 0.94, 0.15, 0.85, _MZ, _MZ + 0.42, dt.dv.LOG_LOGS[0][5], "load"),
+                 (0.06, 0.94, 0.27, 0.73, _MZ + 0.42, _MZ + 0.78, dt.dv.LOG_LOGS[0][5], "load"),
+                 (0.06, 0.94, 0.38, 0.62, _MZ + 0.78, _MZ + 1.15, dt.dv.LOG_LOGS[1][5], "load")),
+    LOG_FRAME + ((0.06, 0.94, 0.16, 0.84, _MZ, _MZ + 1.0, dt.dv.LOG_PLANKS[0][5], "load"),),
+)
+
 # 車両の表。項目の意味は draw_trains.py の表の上の注釈と同じ。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を
 # 長さ比（約 0.5）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
 VEHICLES = [
@@ -87,6 +106,31 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
         "coupler_width_m": 0.52, "coupler_z": (0.50, 0.66),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 0.6m − 0.12m + 0.02〜0.18m））
+    },
+    # 石炭の貨車と木材の貨車（#826）。値は、標準軌の同じ貨車の値 × 混載貨車の狭軌 ÷ 標準軌の比（根拠と収支は docs/vehicles.md の「狭軌の車両」）
+    {
+        "name": "pak256_narrow_coal_wagon", "role": "wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "狭軌の石炭の貨車", "style": "wagon",
+        "real_length_m": 6.6, "width_m": 1.8, "height_m": COAL_TOP, "floor_m": COAL_Z, "bogie_width_m": 1.2,
+        "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS,
+        "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 5,
+        "cost": 140000, "runningcost": 5, "intro_year": 1930,
+        "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側面が会社の色1（docs/player-color.md の貨車の決まり）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.02,  # 車体の端（壁）の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.52, 0.68),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.build_coal の ends（床の下面 0.5m + 0.02〜0.18m））
+    },
+    {
+        "name": "pak256_narrow_log_wagon", "role": "wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "狭軌の木材の貨車", "style": "wagon",
+        "real_length_m": 6.6, "width_m": 1.8, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.2,
+        "freight": "Holz", "freight_image": True, "boxes_rows": LOG_ROWS, "freight_types": ("Holz", "Bretter"),
+        "payload": 6, "power": 0, "speed": 60, "gear": 100, "weight": 2,
+        "cost": 103000, "runningcost": 4, "intro_year": 1930,
+        "blender": True,  # 絵は Blender（log_wagon/blender/render_log_wagon.py）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側面が会社の色1（docs/player-color.md の貨車の決まり）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）。外接枠の検査は短くした車体で見る
+        "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.50, 0.66),  # 連結器の頭（混載貨車と同じ）
     },
 ]
 dt.couple(VEHICLES)

@@ -1,9 +1,9 @@
-# 駅（絵は簡単な物。docs/stations.md）。この表と PNG は draw_stops.py が書き出す。
+# 駅（docs/stations.md）。この表は draw_stops.py、PNG は rail_stops/blender/render_rail.py が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: building
 name: pak256_wide_freight_station
 copyright: pak256.LongScale チーム
-# 広軌の貨物の駅。線路の脇の高さ 0.9m のホームに、橙の屋根の倉庫と木箱
+# 広軌の貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷
 type: stop
 waytype: maglev_track
 enables_ware: 1

@@ -43,6 +43,12 @@ ALLOWED = {
     "objects/station/rail_stops/freight_station.png": _RAIL_STOP,
     "objects/station/rail_stops/train_station_elev.png": _RAIL_STOP,
     "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP,
+    "objects/station/monorail_stops/monorail_station.png": _RAIL_STOP,
+    "objects/station/monorail_stops/monorail_station_elev.png": _RAIL_STOP,
+    "objects/station/narrow_stops/narrow_train_station.png": _RAIL_STOP,
+    "objects/station/narrow_stops/narrow_freight_station.png": _RAIL_STOP,
+    "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP,
+    "objects/station/wide_stops/wide_freight_station.png": _RAIL_STOP,
     # 屋根の会社の色（上面は色1 の段 5・6、縁は 4・5、立ちはぜの筋は 1 段下、縁の下の細い帯は色2。#846）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF,
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF,
@@ -79,6 +85,8 @@ ALLOWED = {
     "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（#819）
     "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（#819）
     "objects/vehicle/narrow/mixed_wagon/mixed_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（#819）
+    "objects/vehicle/narrow/coal_wagon/coal_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 標準軌の石炭車と同じ（#826）
+    "objects/vehicle/narrow/log_wagon/log_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 標準軌の長物車と同じ（#826）
     "objects/vehicle/rail/mail_van/mail_van.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 裾の帯の会社の色1（段 3〜6）と車体の会社の色2（補助色。段 1〜5。戸は下の段。#819）
     "objects/vehicle/wide/railcar_2/railcar_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）
     "objects/vehicle/wide/passenger_coach/passenger_coach.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）
