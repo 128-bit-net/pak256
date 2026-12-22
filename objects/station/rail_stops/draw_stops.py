@@ -1,4 +1,5 @@
-"""駅（線路）の絵と表を書き出す（docs/stations.md）。道路の停留所は objects/station/road_stops/ にある（#94）。線路の駅は pak256 の物（#73）。MIT License。絵は簡単な物（箱を数式で描いた物）。
+"""駅（線路）の表を書き出す（docs/stations.md）。道路の停留所は objects/station/road_stops/ にある（#94）。線路の駅は pak256 の物（#73）。MIT License。
+線路の駅の PNG は blender/render_rail.py（Blender。#847）が描く。このファイルの箱を数式で描く関数は、狭軌・広軌・モノレールの駅の道具が読んで使う。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
 - 駅は 1x1 タイル。向きは 16 通り（本体の決まり）。0〜7 は線路の手前のホーム（0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、
@@ -8,7 +9,7 @@
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
 - 線路そのものは描かない（線路は道の物が持つ）。線路はタイルの中央を通ると見て、その脇にホームを置く。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/station/rail_stops/draw_stops.py
 """
 import importlib.util
@@ -133,7 +134,7 @@ STOPS = {
     "freight_station": dict(
         name="pak256_freight_station", back=freight_back, front=freight_front,
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
-        note="貨物の駅。線路の脇の高さ 0.9m のホームに、橙の屋根の倉庫と木箱",
+        note="貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷",
     ),
     "train_station_elev": dict(
         name="pak256_train_station_elev", back=elev_back, front=elev_station_front,
@@ -143,7 +144,7 @@ STOPS = {
     "freight_station_elev": dict(
         name="pak256_freight_station_elev", back=elev_back, front=elev_freight_front,
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
-        note="高架の貨物の駅。高架の床の中に収まる細いホームに、橙の屋根の倉庫と木箱",
+        note="高架の貨物の駅。高架の床の中に収まる細いホームに、れんがの壁の倉庫と荷",
     ),
 }
 
@@ -214,9 +215,9 @@ def table(key, o):
 
 def main():
     for key, o in STOPS.items():
-        sheet(o).save(os.path.join(HERE, f"{key}.png"))
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(table(key, o))
+            f.write(table(key, o).replace("# 駅（絵は簡単な物。docs/stations.md）。この表と PNG は draw_stops.py が書き出す。",
+                                          "# 駅（docs/stations.md）。この表は draw_stops.py、PNG は blender/render_rail.py が書き出す。"))
 
 
 if __name__ == "__main__":
