@@ -21,8 +21,6 @@ ORIGIN_Y = 192
 
 parts_station.ICON_PAINT = (0.045, 0.12, 0.27)   # 道具の絵の屋根の縁（前の絵の屋根の青）
 
-LAP = 0.2       # 屋根を隣のマスへ重ねる長さ（m）
-
 
 def build(variant):
     s = R.RailScene(variant)
@@ -35,12 +33,7 @@ def build(variant):
 
     def fixtures():
         """ホームの上の物。端の形は s.north・s.south（連なりの端か）で決まる。"""
-        # つながる南・東の側は、板を LAP、その先に端の帯を隣のマスへ出す。後から描く隣の屋根が上に重なって隠れ、境目に端の面の暗い色が出ない。
-        # 本体は隣の駅の種類を見ないので、屋根の無い貨物の駅が隣のときは、この帯で屋根が閉じて見える
-        over = LAP + R.BAND
-        a0 = -D.TRAIN_ROOF_END if s.north else -D.T + (over + 0.01 if s.ghost else 0.0)
-        a1 = D.TRAIN_ROOF_END if s.south else D.T + (0.0 if s.ghost else over)
-        R.roof(s, a0, a1, c0, c1, *D.ROOF_Z, end_lo=s.north, end_hi=not s.ghost)
+        R.joined_roof(s, c0, c1, *D.ROOF_Z)
         R.posts(s, post_a, (inner, outer), z, D.ROOF_Z[0] - 0.06)
         R.screen(s, post_a[1] + 0.15, post_a[2] - 0.15, outer, z, 2.1)
         for a in D.TRAIN_BENCH_A:

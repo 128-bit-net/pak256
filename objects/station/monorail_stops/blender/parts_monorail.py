@@ -21,11 +21,8 @@ _spec.loader.exec_module(D)
 ICON_PAINT = (0.040, 0.216, 0.162)     # 道具の絵の屋根の縁（前の絵の屋根の緑 (56, 128, 112) の線形の値）
 parts_station.ICON_PAINT = ICON_PAINT
 
-POST_A = (-7.8, -2.6, 2.6, 7.8)        # 屋根の柱（標準軌の駅と同じ）
 DECK_BOTTOM = D.PLATFORM_Z - D.DECK_M
 ROOF_MID = (D.ROOF_C[0] + D.ROOF_C[1]) / 2
-KERB_M = 0.3                           # ホームの外の縁（線路と反対の側）の幅と、ホームからの高さ
-KERB_UP = 0.12
 
 
 def deck(s):
@@ -37,27 +34,47 @@ def deck(s):
     R.platform(s, c0, c1, D.PLATFORM_Z, DECK_BOTTOM)
     a0 = -D.T + D.END_A if s.north else -D.T
     a1 = D.T - D.END_A if s.south else D.T
-    s.B(a0, a1, c1 - KERB_M, c1 - 0.02, D.PLATFORM_Z, D.PLATFORM_Z + KERB_UP, s.M["coping"], name="outer_kerb")
+    s.B(a0, a1, c1 - D.KERB_M, c1 - 0.02, D.PLATFORM_Z, D.PLATFORM_Z + D.KERB_UP, s.M["coping"], name="outer_kerb")
+
+
+def scene(variant):
+    """場面。道具の絵は、単独で置いた形（向き 6）。"""
+    s = R.RailScene(variant)
+    if s.icon:
+        s.south = s.north = True
+    return s
 
 
 def furniture(s):
-    """屋根とホームの上の物。並びは標準軌の旅客駅（rail_stops/blender/train_station.py）と同じ。
+    """屋根とホームの上の物。並びは標準軌の旅客駅（rail_stops/blender/train_station.py）と同じで、隣のマスと屋根をつなぐ（#850）。
 
-    街灯だけは場所が違う: 外の側は屋根の縁から 0.5m しか無いので、線路の側の、マスの中ほど（点字ブロックと屋根の間）に立てる。
-    手前の向きでは屋根の奥に頭が出て、奥の向きでは屋根の手前の、柱とベンチの無い所に立つ。マスの端に置くと、屋根の角・時計・隣のマスの駅名の板と画面で重なる。
+    街灯と駅名の板だけは c が違う: ホームの外の側は屋根の縁から 0.5m しか無い。
+    街灯は桁の側に立てる。手前の向きでは屋根の奥に頭が出て、奥の向きでは屋根の手前に立つ。
+    板は、手前の向きではホームの外の縁の上、奥の向きでは（外の縁だと屋根に隠れるので）桁の側の屋根の縁の外。
     """
     z = D.PLATFORM_Z
     c0, c1 = D.ROOF_C
-    R.roof(s, -D.ROOF_A, D.ROOF_A, c0, c1, *D.ROOF_Z)
     inner, outer = c0 + 0.7, c1 - 0.7
-    R.posts(s, POST_A, (inner, outer), z, D.ROOF_Z[0] - 0.06)
-    R.screen(s, POST_A[1] + 0.15, POST_A[2] - 0.15, outer, z, 2.1)
-    for a in (-5.2, 5.2):
-        R.bench(s, a, outer + 0.1, z, 1)
-        R.bench(s, a, inner - 0.1, z, -1)
-    R.name_board(s, D.SIGN_A, ROOF_MID + 1.5, z, D.SIGN_TOP)
-    R.clock(s, 11.2, ROOF_MID, z, z + 2.6)
-    R.lamp_post(s, 2.2, 4.8, z, 3.1, -1.2)
+    post_a = R.D.TRAIN_POST_A
+
+    def fixtures():
+        """1 マス分。端の形は s.north・s.south（連なりの端か）で決まる。"""
+        R.joined_roof(s, c0, c1, *D.ROOF_Z)
+        R.posts(s, post_a, (inner, outer), z, D.ROOF_Z[0] - 0.06)
+        R.screen(s, post_a[1] + 0.15, post_a[2] - 0.15, outer, z, 2.1)
+        for a in R.D.TRAIN_BENCH_A:
+            R.bench(s, a, outer + 0.1, z, 1)
+            R.bench(s, a, inner - 0.1, z, -1)
+        if s.far:
+            R.name_board_side(s, R.D.TRAIN_SIGN_A, D.SIGN_FAR_C, z, D.SIGN_TOP)
+        else:
+            R.name_board_side(s, R.D.TRAIN_SIGN_A, D.SIGN_C, z + D.KERB_UP, D.SIGN_TOP)
+        R.lamp_post(s, R.D.TRAIN_LAMP_A, D.LAMP_C, z, 3.1, -1.2)
+        if s.south:
+            R.clock(s, R.D.TRAIN_CLOCK_A, ROOF_MID, z, z + 2.15, 0.65)
+
+    fixtures()
+    s.neighbors(fixtures)
 
 
 def column(s, a, c0, c1):
