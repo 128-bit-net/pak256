@@ -38,7 +38,7 @@ pak256 の自前の物の `name` は、多くが `pak256_` で始まります（
 
 ## 費用と性能
 
-`cost`・`runningcost`・`maintenance`・`level` などの値の目安は**未定**です。pak256 の今の値は、[docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書の表にあります（車両と道の値の決め方は [docs/balance.md](https://github.com/128-bit-net/pak256/blob/main/docs/balance.md)）。車両の収支の目安は [値の釣り合い](./balance.md) を見てください。
+`cost`・`runningcost`・`maintenance`・`level` などの、アドオンが合わせる値の目安は**未定**です。pak256 の今の値は、[docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書の表にあります（車両と道の値の決め方は [docs/balance.md](https://github.com/128-bit-net/pak256/blob/main/docs/balance.md)）。車両の収支の目安は [値の釣り合い](./balance.md) を見てください。
 
 ## 画像の指定
 
