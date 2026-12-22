@@ -25,6 +25,13 @@
     python -X utf8 tools/redraw_check.py --blender
     python -X utf8 tools/redraw_check.py --blender --exact
     python -X utf8 tools/redraw_check.py --blender --content
+- 対象を絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す。
+  実物のフォルダ・ファイルのパスはその中・そのファイルだけ、ほかは部分一致（emu は emu_2・emu_trailer にも合う）。
+  合う物の無い名前が 1 つでもあれば、何も流さず終了コード 2 で、選べる名前を出す。--list は流さずに、流す物だけを出す。
+  絞ったときは、流した数と流していない数を出す（流していない物の差は確かめていない）。共通の部品（tools/blender/ や、
+  ほかの物も読むモデル）を直したときは、名前を付けずに全部を流す。
+    python -X utf8 tools/redraw_check.py --blender headquarters
+    python -X utf8 tools/redraw_check.py --blender objects/vehicle/rail/emu --list
 - 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
   見える画素の差が NEAR_MAX・NEAR_GT8・NEAR_MEAN に、透明と不透明の入れ替わりが NEAR_FLIP に収まるものを「差なし」とし、違う画素の割合と
   最大の差を出す。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
@@ -502,10 +509,56 @@ def render_blender(root, script, device=None):
     return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, script)], cwd=root, env=env).returncode
 
 
-def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False):
+def match_blender(root, name, scripts):
+    """name に合うスクリプト。root の中の実物のパス（絶対パスも）は、そのファイルかフォルダの中だけ。ほかは部分一致。"""
+    norm = name.replace("\\", "/")
+    if os.path.isabs(name):
+        try:
+            norm = os.path.relpath(name, root).replace(os.sep, "/")
+        except ValueError:  # Windows の別のドライブ
+            return []
+    while norm.startswith("./"):
+        norm = norm[2:]
+    norm = norm.rstrip("/")
+    if norm in ("", ".", ".."):
+        return []
+    path = os.path.join(root, norm)
+    if "/" in norm and os.path.isdir(path):
+        return [s for s in scripts if s.startswith(norm + "/")]
+    if "/" in norm and os.path.isfile(path):
+        return [s for s in scripts if s == norm]
+    return [s for s in scripts if norm.casefold() in s.casefold()]
+
+
+def select_blender(root, names, scripts):
+    """（流すスクリプト（scripts の順）, 合う物の無い名前）。names が空なら全部。"""
+    if not names:
+        return list(scripts), []
+    matched = {n: match_blender(root, n, scripts) for n in names}
+    picked = {s for found in matched.values() for s in found}
+    return [s for s in scripts if s in picked], [n for n, found in matched.items() if not found]
+
+
+def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False, names=(),
+                  list_only=False):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
     Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
-    exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。"""
+    exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。
+    names: 流すスクリプトを絞る（match_blender）。list_only: 流さずに、流す物を出す。"""
+    total = len(scripts)
+    picked, unmatched = select_blender(root, names, scripts)
+    if unmatched:
+        print(f"[redraw] 合う物が無い名前: {' '.join(repr(n) for n in unmatched)}（何も流さない）。選べるスクリプト:")
+        for script in scripts:
+            print(f"    {script}")
+        return 2
+    scripts = picked
+    skipped = total - len(scripts)
+    if list_only:
+        for script in scripts:
+            print(script)
+        print(f"[redraw] --list: {len(scripts)} 本を流す・{skipped} 本は流さない（何も流していない）")
+        return 0
     missing = [p for p in scripts if not os.path.isfile(os.path.join(root, p))]
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
@@ -516,6 +569,8 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         for status, path in before:
             print(f"    {status} {path}")
         return 2
+    if names:
+        print(f"[redraw] 対象を絞った: {len(scripts)} 本を流し、{skipped} 本は流さない", flush=True)
     failed = []
     start = time.monotonic()
     for script in scripts:
@@ -525,8 +580,26 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         if code:
             failed.append(script)
     print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
-    return report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
+    code = report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
+    if names:
+        print(f"[redraw] 絞って流した {len(scripts)} 本: {' '.join(scripts)}")
+        print(f"[redraw] {skipped} 本は流していない（その絵に差が無いかは確かめていない）")
+    return code
+
+
+def parse_blender_args(args):
+    """check_blender に渡す引数（--blender を除いたもの）。読めない引数があれば None。"""
+    options = {"names": [], "content_only": False, "exact": False, "list_only": False}
+    flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only"}
+    for arg in args:
+        if arg in flags:
+            options[flags[arg]] = True
+        elif not arg.startswith("-"):
+            options["names"].append(arg)
+        else:
+            return None
+    return options
 
 
 def parse_infra_args(args):
@@ -565,11 +638,11 @@ def parse_args(args):
 
 def main(args):
     if "--blender" in args:
-        options = parse_args([a for a in args if a not in ("--blender", "--exact")])
-        if options is None or options["jobs"] is not None or "--infra" in args:
+        options = parse_blender_args([a for a in args if a != "--blender"])
+        if options is None:
             print(__doc__)
             return 2
-        return check_blender(content_only=options["content_only"], exact="--exact" in args)
+        return check_blender(**options)
     if "--exact" in args:  # --blender のときだけ使える
         print(__doc__)
         return 2
