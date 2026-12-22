@@ -87,9 +87,10 @@ class TestCityCars(unittest.TestCase):
                 want = (min(p[0] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
                 box = bbox(cell(img, i))
                 got = (box[0], box[2], box[3])
-                for g, w in zip(got, want):
-                    # 丸い屋根・泥よけ・後ろの予備の車輪は、決まりの箱の角より内側になる（Blender の絵。最大 2.7px。#939）
-                    self.assertLessEqual(abs(g - w), TOL + 1, f"{spec['name']} {direction}: {got} != {want}")
+                inward = (got[0] - want[0], want[1] - got[1], want[2] - got[2])
+                # 丸い屋根・泥よけ・後ろの予備の車輪は、決まりの箱の角より内側になる（Blender の絵。最大 2.7px。#939）。はみ出しは ±2px のまま
+                for d in inward:
+                    self.assertTrue(-TOL <= d <= TOL + 1, f"{spec['name']} {direction}: {got} != {want}")
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec in D.CARS:

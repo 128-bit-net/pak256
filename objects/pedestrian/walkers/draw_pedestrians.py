@@ -56,13 +56,6 @@ WALKERS = [
 ]
 
 
-def shade(color, k):
-    c = tuple(max(0, min(255, int(v * k))) for v in color)
-    if (c[0] << 16 | c[1] << 8 | c[2]) in SPECIAL:
-        c = (c[0] + 1 if c[0] < 255 else c[0] - 1, c[1], c[2])
-    return c
-
-
 def foot_offset_px(direction, offset):
     """セルの基準点（タイルの中心）から足元までのずれ（px）。進む向きの右側、道路の端から offset/256 タイル。"""
     # 車線のずれ（道路の中心から 3/16 タイル = 48/256）を、道路の中心から (128 - offset)/256 タイルに引き伸ばす
