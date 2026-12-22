@@ -14,6 +14,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from PIL import Image
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
 import ami_way_hooks  # noqa: E402
@@ -416,6 +418,20 @@ class CommittedTest(unittest.TestCase):
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
                     self.assertIsNone(sheet.crop(box).getcolors(1), (name, row, col))  # 2 色以上ある（1 色を超えると None で、そこで数えるのをやめる）
+
+
+class LevelSheetTest(unittest.TestCase):
+    """灰色の段そろえ（greys.level_steps）が、道の描き方につながっていること（#953）。"""
+
+    def test_wiring(self):
+        self.assertIn("greys.py", ami_way.TOOL_FILES)
+        self.assertLessEqual(set(ami_way_hooks.MONO_KINDS), set(ami_way_hooks.LEVEL_KINDS))
+        with tempfile.TemporaryDirectory() as folder:
+            sheet = os.path.join(folder, "sheet.png")
+            Image.new("RGB", (9, 9), (103, 104, 101)).save(sheet)
+            ami_way.level_sheet(sheet)
+            with Image.open(sheet) as out:
+                self.assertEqual({c >> 3 for c in out.getpixel((4, 4))}, {104 >> 3})
 
 
 class TrimEndsTest(unittest.TestCase):
