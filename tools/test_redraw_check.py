@@ -528,6 +528,12 @@ class BlenderTest(TempRepo):
         self.assertEqual(code, 1)
         self.assertIn("変わった: objects/a/a.yaml", out)
 
+    def test_difference_in_infra_is_listed(self):
+        """車庫の絵は infra/ に書く（#956）。--blender が infra/ を見なくなったら落ちる。"""
+        code, out = self.run_blender(write={"infra/a/a.yaml": "new\n"})
+        self.assertEqual(code, 1)
+        self.assertIn("infra/a/a.yaml", out)
+
     def test_failure_fails_and_is_named(self):
         code, out = self.run_blender(code=3)
         self.assertEqual(code, 1)
