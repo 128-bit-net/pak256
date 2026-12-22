@@ -149,6 +149,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_needs_ground.py` | 道の上でない建物・産業の表に `needs_ground: 1` があることの検査（[buildings.md](buildings.md) の「下の地面」。PyYAML が要る） |
 | `test_frames.py` | 地面の印（`Marker`）・格子の線（`Borders`）・タイルのカーソルの枠が、地面の絵の縁と画素単位で一致し、両端の高さが同じ辺が横 2px・縦 1px の階段であることの検査（[ground.md](ground.md) の「枠の線」。Pillow が要る） |
 | `test_town_buildings.py` | 街の建物の季節の絵の添字（4 枚: 夏・秋・冬・春。冬だけが右の絵）の検査（[buildings.md](buildings.md)。Pillow・PyYAML が要る） |
+| `test_headquarters.py` | 本社 3 段の表と絵の検査: スクリプトの出力と同じか、`hq_level` が 0 から抜けなく並ぶか、値段が段ごとに上がるか、4 つの向き・全部の升・季節の絵、会社の色1・色2 のほかの特別な色が無いか、足跡、訳（[buildings.md](buildings.md) の「本社」。Pillow・PyYAML が要る） |
 | `docs-policy.json` | 文書の検査 docs-lint の設定（[../CONTRIBUTING.md](../CONTRIBUTING.md) の「文書の検査」） |
 | `test_air.py` | 飛行機と空港の表・絵（スクリプトの出力と同じか・道の絵がタイルからはみ出さないか・旅客機の大きさ）と飛行機のツールバーの検査（Pillow・PyYAML が要る） |
 | `test_air_large.py` | 大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（[airport.md](airport.md)。#523） |

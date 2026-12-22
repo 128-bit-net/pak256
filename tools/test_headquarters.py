@@ -1,0 +1,155 @@
+"""本社 3 段（objects/city/headquarters/）の表と絵の検査（docs/buildings.md の「本社」。#920）。MIT License。
+
+- 表（.yaml）が draw_headquarters.py の出力と同じ。hq_level が 0 から抜けなく並ぶ。登場年・引退年が無い。値段が段ごとに上がる。
+- 4 つの配置 × 敷地の全部の升 × 季節 4 枚の絵がそろい、シートの大きさが足跡・セルと合う。引く絵が空でない。
+- 冬の絵が夏と違い、4 つの配置の絵が互いに違う。
+- 特別な色は会社の色1・色2 だけで、どの配置・季節にも、両方が十分に出る。
+- 絵が敷地の菱形より下・左右へ出ない（足跡）。
+    python -X utf8 -m unittest tools/test_headquarters.py
+"""
+import functools
+import os
+import sys
+import unittest
+
+import yaml
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+FOLDER = os.path.join(ROOT, "objects", "city", "headquarters")
+sys.path[:0] = [HERE, os.path.join(HERE, "blender"), FOLDER]
+import cells  # noqa: E402
+import draw_headquarters as D  # noqa: E402
+from specialcolors import PLAYER1, PLAYER2, SPECIAL, TRANSPARENT  # noqa: E402
+
+CLEAR = (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255)
+HEIGHT = {1: 192, 2: 320, 3: 448}   # 全体の絵の中の、敷地の中心の y（blender/headquarters.py の frame）
+
+
+def load(st):
+    with open(os.path.join(FOLDER, f"{st['key']}.yaml"), encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+@functools.lru_cache(maxsize=None)
+def png(key):
+    with Image.open(os.path.join(FOLDER, f"{key}.png")) as im:
+        assert im.mode == "RGB", im.mode
+        return im.copy()
+
+
+def refs(st, d):
+    """{(配置, y, x, 季節): (行, 列)}。参照の形が違えば止まる"""
+    out = {}
+    for layout, rows in d["backimage"].items():
+        for y, cols in rows.items():
+            for x, leaf in cols.items():
+                for s, name in leaf[0][0].items():
+                    name, *offset = name.split(",")
+                    assert offset == ([] if st["cell"] == 256 else ["-128", "-128"]), (name, offset)
+                    stem, r, c = name.split(".")
+                    assert stem == st["key"], name
+                    out[(layout, y, x, s)] = (int(r), int(c))
+    return out
+
+
+def level_problems(levels):
+    return [] if sorted(levels) == list(range(len(levels))) else [f"hq_level が 0 から抜けなく並んでいない: {sorted(levels)}"]
+
+
+def site_image(st, layout, winter):
+    """シートのセルを敷地の位置に戻した 1 枚（中心は (幅 / 2, HEIGHT)）"""
+    n, cell = st["n"], st["cell"]
+    size = {1: 256, 2: 512, 3: 768}[n]
+    got = {}
+    for (d, y, x, s), (r, c) in refs(st, load(st)).items():
+        if d == layout and s == (2 if winter else 0):
+            got[(x, y)] = png(st["key"]).crop((c * cell, r * cell, (c + 1) * cell, (r + 1) * cell))
+    return cells.reassemble(got, size, n, n, (size // 2, HEIGHT[n]), cell, {256: (128, 192), 512: (256, 320)}[cell])
+
+
+class HeadquartersTableTest(unittest.TestCase):
+    def test_tables_match_the_script(self):
+        self.assertEqual({f for f in os.listdir(FOLDER) if f.endswith((".yaml", ".png"))}, {f"{st['key']}{e}" for st in D.STAGES for e in (".yaml", ".png")})
+        for i, st in enumerate(D.STAGES):
+            with open(os.path.join(FOLDER, f"{st['key']}.yaml"), encoding="utf-8", newline="") as f:
+                self.assertEqual(f.read(), D.table(i, st), st["key"])
+
+    def test_levels_and_values(self):
+        ds = [load(st) for st in D.STAGES]
+        self.assertEqual(level_problems([d["hq_level"] for d in ds]), [])
+        cost = []
+        for st, d in zip(D.STAGES, ds):
+            self.assertEqual((d["obj"], d["type"], d["name"]), ("building", "hq", f"pak256_{st['key']}"))
+            self.assertFalse({"intro_year", "retire_year", "passengers"} & set(d))   # passengers を書くと、level の代わりに使われる
+            x, y, layouts = map(int, d["dims"].split(","))
+            self.assertEqual((x, y, layouts), (st["n"], st["n"], 4))
+            cost.append((d["level"] - 1) * x * y)
+        self.assertTrue(0 < cost[0] < cost[1] < cost[2], cost)
+
+    def test_gap_in_levels_fails(self):
+        self.assertTrue(level_problems([0, 2]))
+        self.assertTrue(level_problems([1, 2, 3]))
+        self.assertTrue(level_problems([0, 1, 1]))
+
+    def test_every_tile_layout_and_season(self):
+        for st in D.STAGES:
+            n = st["n"]
+            got = refs(st, load(st))
+            self.assertEqual(set(got), {(d, y, x, s) for d in range(4) for y in range(n) for x in range(n) for s in range(4)})
+            for (d, y, x, s), at in got.items():
+                self.assertEqual(at, ((n if s == 2 else 0) + y, d * n + x), (st["key"], d, y, x, s))
+            self.assertEqual(png(st["key"]).size, (st["cell"] * n * 4, st["cell"] * n * 2))
+
+    def test_names_are_translated(self):
+        for lang in ("ja", "en"):
+            with open(os.path.join(ROOT, "text", f"{lang}.tab"), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            for st in D.STAGES:
+                self.assertIn(f"pak256_{st['key']}", lines, lang)
+
+
+class HeadquartersPictureTest(unittest.TestCase):
+    def test_pictures(self):
+        for st in D.STAGES:
+            n = st["n"]
+            seen = set()
+            for d in range(4):
+                for winter in (False, True):
+                    with self.subTest(stage=st["key"], layout=d, winter=winter):
+                        im = site_image(st, d, winter)
+                        seen.add(im.tobytes())
+                        count = {c: k for k, c in im.getcolors(1 << 24)}
+                        total = sum(k for c, k in count.items() if c != CLEAR)
+                        packed = {r << 16 | g << 8 | b: k for (r, g, b), k in count.items()}
+                        self.assertEqual({c for c in packed if c in SPECIAL} - PLAYER1 - PLAYER2 - {TRANSPARENT}, set())
+                        self.assertGreater(sum(packed.get(c, 0) for c in PLAYER1), total * 0.008)
+                        self.assertGreater(sum(packed.get(c, 0) for c in PLAYER2), 25)
+                        self.check_footprint(im, n)
+            self.assertEqual(len(seen), 8, st["key"])
+
+    def check_footprint(self, im, n):
+        """菱形の下の 2 辺より外に絵が無く、下の角と左右の角まで届いている（ずれは 2px まで）"""
+        w, cy = im.width, HEIGHT[n]
+        data = im.tobytes()
+        clear = bytes(CLEAR)
+        r = 128 * n
+        for x in range(w):
+            low = max((y for y in range(cy - 40, im.height) if data[(y * w + x) * 3:(y * w + x) * 3 + 3] != clear), default=None)
+            edge = cy + (r - abs(x + 0.5 - w // 2)) / 2
+            if low is None:
+                self.assertLessEqual(edge, cy + 2, x)
+            else:
+                self.assertLessEqual(abs(low + 1 - edge), 2.5, (x, low, edge))
+
+    def test_no_empty_cell(self):
+        for st in D.STAGES:
+            for at in set(refs(st, load(st)).values()):
+                r, c = at
+                box = png(st["key"]).crop((c * st["cell"], r * st["cell"], (c + 1) * st["cell"], (r + 1) * st["cell"]))
+                self.assertGreater(len(box.getcolors(1 << 20)), 50, (st["key"], at))
+
+
+if __name__ == "__main__":
+    unittest.main()

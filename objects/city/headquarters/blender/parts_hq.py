@@ -331,7 +331,7 @@ def canopy(k, x0, x1, y0, y1, z, posts, t=0.5):
     """駅の車寄せのような庇（正面 +y）: 会社の色の板・白い縁の下端・石の台の柱"""
     k.box("c1", x0, x1, y0, y1, z, z + t)
     k.box("white", x0 + 0.12, x1 - 0.12, y0, y1 - 0.12, z - 0.24, z)
-    k.cap(x0, x1, y0 + 0.3, y1, z + t, 0.16, 0.05)
+    k.cap(x0, x1, y0 - 0.35, y1, z + t, 0.16, 0.05)      # 奥の縁は壁の中まで（会社の色が壁ぎわに 1px の点線で残らないように）
     for x in posts:
         k.box("stone", x - 0.36, x + 0.36, y1 - 1.0, y1 - 0.28, 0, Z0 + 0.8)
         k.rod("white", x, y1 - 0.64, Z0 + 0.8, z - 0.2, 0.2, n=12)
@@ -364,15 +364,15 @@ def bins(k, x, y, n, axis="x"):
 
 
 # ---------- 会社の旗・庭 ----------
-def flag(k, x, y, h, w=2.6, fh=1.7):
+def flag(k, x, y, h, w=2.6, fh=1.7, z=Z0):
     """旗竿と、なびく旗（色2。3 枚の板を互い違いに折って、段の差でひだに見せる）。竿は径 0.26m（等倍で 1.5px）に太らせる"""
-    k.rod("stone_d", x, y, Z0 - 0.02, Z0 + 0.25, 0.42, n=12)
-    k.rod("pole", x, y, Z0 + 0.25, Z0 + h, 0.13, n=8)
-    k.rod("brass", x, y, Z0 + h, Z0 + h + 0.28, 0.2, n=8)
+    k.rod("stone_d", x, y, z - 0.02, z + 0.25, 0.42, n=12)
+    k.rod("pole", x, y, z + 0.25, z + h, 0.13, n=8)
+    k.rod("brass", x, y, z + h, z + h + 0.28, 0.2, n=8)
     xs = [x + 0.13 + w * i / 3 for i in range(4)]
     ys = [y, y + 0.28, y - 0.05, y + 0.22]
     dz = [0.0, -0.10, -0.12, -0.26]
-    top = Z0 + h - 0.15
+    top = z + h - 0.15
     for i in range(3):
         pts = [(xs[j], ys[j] + t, top + dz[j] - v) for t in (-0.05, 0.05) for j, v in ((i, fh), (i + 1, fh), (i + 1, 0), (i, 0))]
         k.convex("c2" if i % 2 else "c2+1", pts, QUADS)
@@ -454,7 +454,7 @@ def monument(k, x, y, d, bed_r):
     k.box("stone_d", x - w * 0.82, x + w * 0.82, y - w * 0.42, y + w * 0.42, Z0 + 0.6, Z0 + 1.25)
     k.cap(x - w * 0.82, x + w * 0.82, y - w * 0.42, y + w * 0.42, Z0 + 1.25, 0.15, 0.04)
     for side, p in (("+y", y + w * 0.42), ("-y", y - w * 0.42)):
-        k.wall("c1", side, p, x - w * 0.6, x + w * 0.6, -0.05, 0.06, Z0 + 0.80, Z0 + 1.16)
+        k.wall("c1", side, p, x - w * 0.6, x + w * 0.6, -0.05, 0.06, Z0 + 0.70, Z0 + 1.21)
     wheel(k, x, y, Z0 + 1.20, d, 0.30 + 0.05 * d)
 
 

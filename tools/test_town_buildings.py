@@ -12,7 +12,7 @@ import yaml
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUILDINGS = os.path.join(ROOT, "objects", "city")
+BUILDINGS = os.path.join(ROOT, "objects", "city", "town_buildings")   # 本社（headquarters/）は test_headquarters.py が見る
 CELL = 256
 SUMMER, AUTUMN, WINTER, SPRING = 0, 1, 2, 3
 
