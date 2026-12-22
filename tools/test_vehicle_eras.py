@@ -39,7 +39,8 @@ REQUIRED_GROUPS = (
     "track の Passagiere", "track の Post", "track の Kohle", "track の Holz", "track の Moebel", "track の None",
     "track の diesel の機関車", "track の electric の機関車", "track の客車", "track の旅客の付随車・客車",
     "track の emu", "track の emu_trailer",
-    "narrowgauge_track の Passagiere", "narrowgauge_track の Moebel", "narrowgauge_track の diesel の機関車",
+    "narrowgauge_track の Passagiere", "narrowgauge_track の Moebel", "narrowgauge_track の Kohle", "narrowgauge_track の Holz",
+    "narrowgauge_track の diesel の機関車",
     "maglev_track の Passagiere", "maglev_track の Moebel", "maglev_track の diesel の機関車",
 )
 # 描くスクリプトと、車両の辞書の並び
