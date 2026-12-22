@@ -28,6 +28,8 @@ class RailScene(Scene):
     """1 つの変種の場面。back()・front() で、この後に置く物の側を決め、最後に finish() を呼ぶ。"""
 
     ghost_inset = 0.0   # 後ろの絵で、カメラから隠した「ホームに立つ物」の足元を細くする量（m。front() が決める）
+    shift = 0.0         # 物を置く a のずらし（neighbors() が使う）
+    ghost = False       # True の間に置いた物は、カメラから隠す（影と照り返しだけが残る）
     wall = None         # 高架の駅は layout.ELEV_WALL。finish() が、全部の物の c がこの内側にあることを確かめる
 
     def __init__(self, variant):
@@ -60,8 +62,23 @@ class RailScene(Scene):
         for o in self.P.children:
             if o.name not in self._seen:
                 self._seen.add(o.name)
-                if not self.whole and self._side != self.layer:
+                if self.ghost or (not self.whole and self._side != self.layer):
                     o.visible_camera = False
+
+    def neighbors(self, place):
+        """隣のマスへ続く側に、隣の駅の物をカメラから隠して置く（#850）。マスごとに描くので、無いと境目の所だけ日が差す。
+
+        place は 1 マス分の物を置く関数。続く側が両側とも開いた（連なりの中間の）マスとして呼ぶ。
+        """
+        self._flush()
+        ends = self.south, self.north
+        self.ghost, self.south, self.north = True, False, False
+        for closed, d in zip(ends, (1, -1)):
+            if not closed:
+                self.shift = d * D.TILE
+                place()
+        self._flush()
+        self.shift, self.ghost, (self.south, self.north) = 0.0, False, ends
 
     def finish(self):
         self._flush()
@@ -83,6 +100,7 @@ class RailScene(Scene):
         return (-c1, -c0) if self.far else (c0, c1)
 
     def B(self, a0, a1, c0, c1, z0, z1, m, bevel=0.0, name="b"):
+        a0, a1 = a0 + self.shift, a1 + self.shift
         if self.ghost_inset and z0 < D.PLATFORM_Z + 0.3:
             da, dc = (min(self.ghost_inset, max(0.0, w / 2 - 0.05)) for w in (a1 - a0, c1 - c0))
             a0, a1, c0, c1 = a0 + da, a1 - da, c0 + dc, c1 - dc
@@ -91,11 +109,12 @@ class RailScene(Scene):
         return sbox(self.axis, a0, a1, *self.cc(c0, c1), z0, z1, m, bevel, self.P, name)
 
     def pc(self, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0.0, name="p"):
+        a0, a1 = a0 + self.shift, a1 + self.shift
         return pbox(self, a0, a1, *self.cc(c0, c1), z0, z1, base, top, sw, se, bevel, name)
 
     def rod(self, a, c, z, r, length, along, m, verts=12, name="rod"):
         """円柱。along は "a"・"c"・"z"（軸の向き）。"""
-        c = -c if self.far else c
+        a, c = a + self.shift, -c if self.far else c
         x, y = (c, a) if self.axis == "NS" else (a, c)
         ax = "z" if along == "z" else ("y" if (along == "a") == (self.axis == "NS") else "x")
         return cyl(name, x, y, z, r, length, ax, m, verts=verts, parent=self.P)
@@ -222,6 +241,16 @@ def name_board(sc, a, c, z, top, half=1.45, h=1.2):
     sc.B(a + 0.1, a + 0.12, c - half + 0.45, c + half - 0.45, top - h + 0.34, top - h + 0.86, M["white"], name="signtext")
 
 
+def name_board_side(sc, a, c, z, top, half=1.45, h=1.2):
+    """線路に平行な駅名の板（ホームの外端に立てる）。屋根を隣のマスとつなぐ駅で使う（#850）。色は name_board と同じ。"""
+    M = sc.M
+    for da in (-half + 0.3, half - 0.3):
+        sc.B(a + da - 0.1, a + da + 0.1, c - 0.1, c + 0.1, z, top - h, M["post"], name="signpost")
+    sc.pc(a - half, a + half, c - 0.1, c + 0.1, top - h, top, M["post"], (STEP_TOP, True), (STEP_SW, True), (STEP_SE, True), name="signboard")
+    lo, hi = (c - 0.12, c - 0.1) if sc.far else (c + 0.1, c + 0.12)     # 見える側（画面の手前）の面
+    sc.B(a - half + 0.45, a + half - 0.45, lo, hi, top - h + 0.34, top - h + 0.86, M["white"], name="signtext")
+
+
 def clock(sc, a, c, z, zc, r=0.72):
     """柱に載せた時計（白い文字盤と針）。文字盤は a の大きい側（どちらの軸でも見える面）を向く。"""
     M = sc.M
@@ -233,11 +262,11 @@ def clock(sc, a, c, z, zc, r=0.72):
     sc.B(a + 0.14, a + 0.16, lo, hi, zc - 0.08, zc + 0.08, M["dark"], name="hand_h")
 
 
-def lamp_post(sc, a, c, z, h, arm):
-    """街灯。腕は c の向きへ arm（符号つき）。"""
+def lamp_post(sc, a, c, z, h, arm, base=0.2):
+    """街灯。腕は c の向きへ arm（符号つき）。base は根元の台の、c の向きの半幅（台がタイルの外へ出る位置では細くする）。"""
     M = sc.M
     sc.B(a - 0.1, a + 0.1, c - 0.1, c + 0.1, z, z + h, M["post"], name="lamppost")
-    sc.B(a - 0.2, a + 0.2, c - 0.2, c + 0.2, z, z + 0.25, M["post"], name="lampbase")
+    sc.B(a - 0.2, a + 0.2, c - base, c + base, z, z + 0.25, M["post"], name="lampbase")
     lo, hi = sorted((c, c + arm))
     sc.B(a - 0.1, a + 0.1, lo, hi, z + h, z + h + 0.14, M["post"], name="lamparm")
     e0, e1 = sorted((c + arm, c + arm * 0.35))
