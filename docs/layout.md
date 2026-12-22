@@ -167,6 +167,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン）とカーソル（上げる・続けて押す物は下へずらす）を組む部品と、その検査（停留所・駅の道具の絵に会社の色が入らないこと。港は `test_stations.py`） |
 | `lights.py`・`test_lights.py` | 夜の灯り（光る色）を絵に重ねる部品（昼の打ち消し・置き方。[player-color.md](player-color.md) の「夜と灯りの色」）と、その検査 |
 | `playercolor.py`・`test_playercolor.py` | 会社の色の面を、縮めた後で決まった 8 段の色にする部品（[player-color.md](player-color.md)）と、その検査 |
+| `greys.py`・`test_greys.py` | 描いた後の灰色の面の段をそろえて、ゲームの 16 ビットの色で赤紫にならないようにする部品（建物・駅・港・産業・地面の断面の描くスクリプトが呼ぶ。空港は検査が `test_air.py`。物ごとの幅は `greys.py` の `EXCEPTIONS`）と、その検査 |
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |
 | `test_vehicle_eras.py` | 全部の車両の登場と引退の決まり（どの年にも役の車両が買える・引退年は後継の登場 + 5〜10 年・飛行機は胴の線ごとに 2 世代まで）。`objects/vehicle/` の表を全部読み、役の決まらない車両は落とす（Pillow・PyYAML が要る） |
 | `test_vehicle_rules.py` | `vehicles.py` の換算と車線の位置が、文書とサイトの数と合うことの検査 |

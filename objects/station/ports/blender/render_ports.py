@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, PORTS_DIR)
 import render  # noqa: E402
 import tool_art  # noqa: E402
+from greys import level_art  # noqa: E402
 from draw_ports import PORTS, icon_row  # noqa: E402
 
 CELL = 256
@@ -76,7 +77,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     for key in a.keys or PORTS:
         cells = render.cells(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), blender=a.blender)
-        sheet(key, cells).save(os.path.join(PORTS_DIR, f"{key}.png"))
+        level_art(sheet(key, cells), f"station/ports/{key}").save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
 
 

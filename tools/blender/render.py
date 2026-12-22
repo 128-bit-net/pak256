@@ -157,8 +157,9 @@ def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, 
     return out
 
 
-def lit_cells(model_path, workdir, variants=(), blender=None, cell=256, front=True, timeout=None):
-    """灯りのある建物を描かせて、変種ごとの {変種: (back, front)} の RGBA を返す（lights.apply）。"""
+def lit_cells(model_path, workdir, variants=(), blender=None, cell=256, front=True, timeout=None, level=None):
+    """灯りのある建物を描かせて、変種ごとの {変種: (back, front)} の RGBA を返す（lights.apply）。
+    level は灰色の段をそろえる後処理（tools/greys.py）。昼の打ち消しを崩さないよう、灯りを置く前にかける。"""
     plain = cells(model_path, workdir, variants, blender, cell, False, timeout)
     out = {}
     for v, img in plain.items():
@@ -166,7 +167,7 @@ def lit_cells(model_path, workdir, variants=(), blender=None, cell=256, front=Tr
         if not os.path.isfile(path):
             sys.exit(f"[blender] 灯りのマスクが無い: {path}")
         mask = Image.open(path).convert("RGBA").getchannel("R")
-        out[v] = lights.apply(img, mask, mask.width // cell, front)
+        out[v] = lights.apply(level(img) if level else img, mask, mask.width // cell, front)
     return out
 
 

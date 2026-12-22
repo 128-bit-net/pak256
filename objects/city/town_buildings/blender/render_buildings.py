@@ -17,14 +17,17 @@ from PIL import Image, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
+from greys import level_art  # noqa: E402
 import render  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
 KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse",
         "factory", "apartment", "shop", "store", "townhall")
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
-# 夜の灯りのある物: {名前: コマ数}。シートは上から back のコマ 0〜N-1、一番下が front（灯り。コマによらず同じ）
+GREY_KEYS = ("house_small", "office", "row_house", "factory", "apartment", "shop", "store", "townhall")  # 灰色の面の段をそろえる物（#949）
+# 夜の灯りのある物: {名前: コマ数}。シートは一番上が back（コマ 0）、下の行が front のコマ（save_lit）
 LIT = {"office": 4}
 
 
@@ -38,11 +41,11 @@ def _moved(base, frame):
     return ImageChops.lighter(ImageChops.lighter(diff[0], diff[1]), diff[2]).point(lambda v: 255 if v > MOVED else 0)
 
 
-def save_lit(model, work, out, phases, blender):
+def save_lit(model, work, out, phases, blender, level=None):
     """灯りと動きのある物のシートを書く。一番上が back（コマ 0 だけ。本体は無いコマを 1 コマ目で代える）、下の行が front のコマ。
     front は灯りと、動く所（どのコマかで画素が変わる所）の絵。動く所を back の上に重ねて描き直すので、pak が太らない。"""
     names = [f"{s}_p{p}" for p in range(phases) for s in SEASONS]
-    got = render.lit_cells(model, work, names, blender)
+    got = render.lit_cells(model, work, names, blender, level=level)
     back, fronts = [], [[] for _ in range(phases)]
     for s in SEASONS:
         back0, over = got[f"{s}_p0"]
@@ -79,11 +82,13 @@ def main(argv=None):
     for key in a.names or KEYS:
         model, work = os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key)
         out = os.path.join(OUT, f"{key}.png")
+        level = (lambda img: level_art(img, f"city/town_buildings/{key}")) if key in GREY_KEYS else None
         if key in LIT:
-            save_lit(model, work, out, LIT[key], a.blender)
+            save_lit(model, work, out, LIT[key], a.blender, level)
         else:
             cells = render.cells(model, work, SEASONS, a.blender)
-            post.sheet([cells[s] for s in SEASONS]).save(out)
+            img = post.sheet([cells[s] for s in SEASONS])
+            (level(img) if level else img).save(out)
         print(f"[buildings] {key}.png を書いた", flush=True)
 
 
