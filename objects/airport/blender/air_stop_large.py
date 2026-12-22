@@ -35,15 +35,15 @@ def build(variant):
     B(-11.7, -10.3, -4.3, -2.7, H - 0.13, H + 0.75, "steel_lt", name="aircon")
     sc.C(-11.0, -3.5, H + 0.78, 0.45, 0.12, "z", "dark", name="fan")
     # 正面（+x）: 待合の窓・地上の戸。妻（+y）: 窓と戸
-    windows(sc, "+x", X1, (1.35,), 2.3, 2.5, 3.9)
+    windows(sc, "+x", X1, (1.35,), 2.3, 2.5, 3.9, lit=(1.35,), light="warm")
     B(X1, X1 + 0.1, 0.2, 2.6, 0.2, 2.0, "white", name="shutterframe")
     B(X1, X1 + 0.14, 0.4, 2.4, 0.3, 1.85, "door", name="shutter")
-    windows(sc, "+y", Y1, (-10.8,), 2.2, 2.5, 3.9)
+    windows(sc, "+y", Y1, (-10.8,), 2.2, 2.5, 3.9, lit=(-10.8,), light="warm")
     B(-12.2, -11.2, Y1, Y1 + 0.09, 0.2, 2.1, "white", name="sideframe")
     B(-12.05, -11.35, Y1, Y1 + 0.12, 0.3, 1.98, "door", name="sidedoor")
     # 搭乗橋: 箱の胴・ガラスの帯・色1 の帯・先の丸い口
     B(X1, BX1 + 0.6, BY0, BY1, BZ0, BZ1 - 0.12, "offwhite", name="bridge")
-    B(X1 + 0.1, BX1 + 0.4, BY1, BY1 + 0.04, BZ0 + 0.62, BZ1 - 0.35, "glass_hi", name="bridgeglass")
+    B(X1 + 0.1, BX1 + 0.4, BY1, BY1 + 0.04, BZ0 + 0.62, BZ1 - 0.35, sc.lit("glass_hi", "warm_dim"), name="bridgeglass")
     for x in (-7.8, -6.6, -5.4, -4.2):
         B(x - 0.09, x + 0.09, BY1, BY1 + 0.07, BZ0 + 0.55, BZ1 - 0.3, "white", name="bridgepost")
     pc(X1 + 0.1, BX1 + 0.62, BY1 - 0.02, BY1 + 0.10, BZ0 - 0.05, BZ0 + 0.55, name="bridgeband")
@@ -67,7 +67,7 @@ def build(variant):
     B(mx - 0.24, mx + 0.24, my - 0.24, my + 0.24, 0.6, 12.4, "steel_lt", name="mast")
     B(mx - 1.5, mx + 1.5, my + 0.1, my + 0.45, 12.0, 13.2, "steel", name="lampframe")
     for k in range(3):
-        B(mx - 1.35 + k * 0.95, mx - 0.55 + k * 0.95, my + 0.44, my + 0.52, 12.15, 13.05, "lamp", name="lamp")
+        B(mx - 1.35 + k * 0.95, mx - 0.55 + k * 0.95, my + 0.44, my + 0.52, 12.15, 13.05, sc.lit("lamp", "lamp"), name="lamp")
     # 雪: ゲートの屋根（縁の色1 は出しておく）・空調・搭乗橋・板と灯りの上
     sc.cap(X0 + 0.28, X1 - 0.3, Y0 + 0.28, Y1 - 0.3, H - 0.12, 0.10, inset=0.02)
     sc.cap(-11.7, -10.3, -4.3, -2.7, H + 0.75, 0.22)

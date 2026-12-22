@@ -1,9 +1,10 @@
 """空港の駅（pak256_airport）のモデル: 跳ね上がる屋根のガラスのロビーと、8 角の高い管制塔（#885 の案 B。#901）。MIT License。
 会社の色は、塔の胴の壁と妻の大きな看板の面（色1）と、出入口の箱（色2）。変種は parts_airport.py（飛行機の上に描く物は無いので、層は全部 = 後ろの絵）。
+夜の灯り（#964）: 塔のガラスの部屋・ロビーのガラス・出入口の戸。昼の見た目は変えない（tools/lights.py。描くスクリプトが後ろの絵に重ねる）。
 """
 import math
 
-from common import G
+from common import G, light_mat
 from parts_airport import PLACE_EDGE, Site, bag_cart, extrude_xz, plane_icon, snow_sheet, stand_small, variants
 from parts import _make_consistent, mesh_obj
 
@@ -13,6 +14,8 @@ PAINT = (0.045, 0.115, 0.26)        # 道具の絵の、会社の色の面の色
 STOP = (0.50, 0.50, 0.97, 0.97)   # 停止の線（つながる辺からの距離。draw_airport.py の STOP_AT と同じ。tools/test_air.py が見る）
 X0, X1 = -12.94, -9.24            # 建物の足元は今の絵と同じ帯（奥行き 3.7m）
 Y0, Y1 = -6.2, 10.56              # ロビー（塔は北の端に別に建つ）
+# 光るガラス: (材質の名前, 元のガラス, 灯り)。暗いガラスは、昼の打ち消しで自動的に薄くなる
+LIT = (("lit_low", "glass", "warm_dim"), ("lit_high", "glass_hi", "warm_dim"), ("lit_door", "glass", "entrance"), ("lit_cab", "glass_hi", "warm_dim"))
 TX, TY, TR = -10.76, -8.80, 1.75   # 管制の塔の中心・半径
 
 
@@ -29,6 +32,12 @@ def prism8(sc, name, r0, r1, z0, z1, m, rot=math.pi / 8):
 def build(variant):
     sc = Site(variant, PLACE_EDGE, PAINT)
     B, pc = sc.B, sc.pc
+    if not sc.icon:                    # 光るガラス（道具の絵は光らせない）
+        for name, glass, light in LIT:
+            sc.M[name] = light_mat(sc.M[glass], light)
+    else:
+        for name, glass, _ in LIT:
+            sc.M[name] = sc.M[glass]
     stand_small(sc, STOP[sc.layout])
     B(X0 - 0.03, X1 + 0.06, Y0 - 0.06, Y1 + 0.06, 0, 0.3, "conc", name="plinth")
     # 屋根の形（奥が低く、乗り場の側へ跳ね上がって、外へ 2m 出る）
@@ -48,8 +57,8 @@ def build(variant):
     B(ex[0] - 0.02, ex[0] + 0.16, Y0 - 0.32, Y1 + 0.37, ex[1] - 0.42, ex[1] + 0.06, "white", name="roofedge")
     # ガラスの正面（柱 7 本・横桟 1 本）
     gz = zt(X1) - 0.32
-    B(X1 - 0.12, X1 - 0.02, Y0 + 0.25, Y1 - 0.25, 0.3, 2.75, "glass", name="glasslow")
-    B(X1 - 0.12, X1 - 0.02, Y0 + 0.25, Y1 - 0.25, 2.75, gz, "glass_hi", name="glasshigh")
+    B(X1 - 0.12, X1 - 0.02, Y0 + 0.25, Y1 - 0.25, 0.3, 2.75, "lit_low", name="glasslow")
+    B(X1 - 0.12, X1 - 0.02, Y0 + 0.25, Y1 - 0.25, 2.75, gz, "lit_high", name="glasshigh")
     B(X1 - 0.12, X1 + 0.06, Y0 + 0.2, Y1 - 0.2, 2.65, 2.9, "white", name="transom")
     for k in range(8):
         y = Y0 + 0.2 + k * (Y1 - Y0 - 0.4) / 7
@@ -60,7 +69,7 @@ def build(variant):
     # 出入口の箱（色2）
     for y in (Y0 + 4.95, Y0 + 9.8):
         pc(X1 - 0.02, X1 + 0.75, y - 1.35, y + 1.35, 0.0, 2.75, sub=True, name="porch")
-        B(X1 + 0.75, X1 + 0.79, y - 0.95, y + 0.95, 0.05, 2.25, "glass", name="porchglass")
+        B(X1 + 0.75, X1 + 0.79, y - 0.95, y + 0.95, 0.05, 2.25, "lit_door", name="porchglass")
         B(X1 + 0.75, X1 + 0.82, y - 0.09, y + 0.09, 0.03, 2.26, "white", name="porchmull")
     # 妻の看板（色1 の大きな面に白い飛行機）
     pc(X0 + 0.25, X1 - 0.35, Y1, Y1 + 0.14, 0.75, 4.15, faces=("+y",), base="offwhite", name="endsign")   # 上の面まで色にすると、向き 1・3 で縁が点線になる
@@ -70,7 +79,7 @@ def build(variant):
     sc.company(prism8(sc, "shaft", TR * 0.86, TR * 0.86, 0.5, 8.4, "offwhite"))
     prism8(sc, "corbel", TR * 0.9, TR * 1.35, 8.4, 9.3, "offwhite")
     prism8(sc, "deck", TR * 1.45, TR * 1.45, 9.3, 9.55, "white")
-    prism8(sc, "cab", TR * 1.12, TR * 1.32, 9.55, 11.35, "glass_hi")
+    prism8(sc, "cab", TR * 1.12, TR * 1.32, 9.55, 11.35, "lit_cab")
     prism8(sc, "cabroof", TR * 1.5, TR * 1.42, 11.35, 11.75, "white")
     prism8(sc, "cabtop", TR * 1.2, TR * 1.1, 11.75, 11.95, "roof")
     for k in range(8):                                  # ガラスの部屋の柱
