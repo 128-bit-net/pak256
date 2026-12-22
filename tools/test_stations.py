@@ -608,7 +608,7 @@ class PortTest(unittest.TestCase):
                         self.assertEqual(sheet.getpixel((i * 256 + 128, 256 + 128)), colors[front], (key, i))
             rows = tiles if tiles > 1 else 2
             got = set(sheet.crop((0, rows * 256, 256, rows * 256 + 256)).get_flattened_data())
-            want = set(tool_art.tool_icon(rp.icon_art(key, cells), rp.ICON_BG).get_flattened_data())
+            want = set(tool_art.tool_icon(rp.icon_art(key, cells), rp.ICON_BG, key).get_flattened_data())
             self.assertEqual(got, want, key)
             self.assertTrue(any(r > 150 and g < 100 and b < 100 for r, g, b in got), f"{key}: 道具の絵が icon から作られていない")
 

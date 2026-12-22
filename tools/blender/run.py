@@ -3,7 +3,7 @@
     blender -b -P tools/blender/run.py -- <モデルの .py> <出力のフォルダ（絶対パス）> [変種 ...]
 
 - モデルの .py が決めること（決まりは docs/blender-art.md の「モデルの決まり」）:
-  `CELL`（セルの px。既定 256）・`ORIGIN_Y`（セルの中の原点の y。既定 192）・`VARIANTS`（変種の名前の並び）・`build(variant)`（その変種の物を作る）。
+  `CELL`（セルの px。既定 256。`icon` の変種は iconsize.py の倍率で大きく描く）・`ORIGIN_Y`（セルの中の原点の y。既定 192）・`VARIANTS`（変種の名前の並び）・`build(variant)`（その変種の物を作る）。
 - 変種ごとに `<出力>/<変種>_raw.png`（3 倍の絵）を書く。モデルが `TILES = (cx, cy, nx, ny)` を持てば `<変種>_tiles.png`（タイル番号の絵）も書く。会社の色の面（`common.player_mat`）があれば `<変種>_mask.png` も書く。
 - 変種の間で、カメラと光以外の物と材質を全部消す（材質は名前で使い回されるので、変種ごとの違いが残らないようにする）。
 - 出力のフォルダは絶対パスで渡す（相対だと Blender の起動したフォルダの下に書く。#670 の試作で C:/out に書いた）。
@@ -19,6 +19,7 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # tools/（vehicles.py・playercolor.py をモデルが読める）
 import common  # noqa: E402
+import iconsize  # noqa: E402
 import priority  # noqa: E402
 
 
@@ -51,9 +52,12 @@ def main():
     if unknown:
         raise SystemExit(f"変種が無い: {unknown}（{list(mod.VARIANTS)}）")
     os.makedirs(outdir, exist_ok=True)
-    common.setup(getattr(mod, "CELL", 256), getattr(mod, "ORIGIN_Y", 192))
+    cell = getattr(mod, "CELL", 256)
+    render = common.setup(cell, getattr(mod, "ORIGIN_Y", 192)).render
+    base = render.resolution_x
     for v in variants:
         clear()
+        render.resolution_x = render.resolution_y = base * iconsize.scale(v, cell)   # 道具の絵の元は大きく描く
         mod.build(v)
         common.render(os.path.join(outdir, f"{v}_raw.png"))
         if hasattr(mod, "TILES"):   # (cx, cy, nx, ny): 大きい物。タイル番号の絵も書く（cells.py）
