@@ -144,34 +144,6 @@ def beam(name, P, a, b, w, h, m):
     return o
 
 
-def heap(name, P, x0, x1, y0, y1, h, m, seed, n=28, rough=0.08):
-    """山（石炭・おがくず）。矩形の中に、なめらかな丘（端で 0）と小さな凹凸。底は z = 0.18（舗装の上）"""
-    rnd = random.Random(seed)
-    bumps = [(rnd.uniform(0.2, 0.8), rnd.uniform(0.2, 0.8), rnd.uniform(0.1, 0.25), rnd.uniform(-1, 1)) for _ in range(6)]
-    verts, faces = [], []
-    for j in range(n + 1):
-        for i in range(n + 1):
-            u, v = i / n, j / n
-            eu, ev = min(u, 1 - u) * 2, min(v, 1 - v) * 2      # 端で 0、中央で 1
-            fu = math.sin(min(1.0, eu * 1.6) * math.pi / 2)
-            fv = math.sin(min(1.0, ev * 1.6) * math.pi / 2)
-            base = (fu * fv) ** 0.9
-            z = h * base
-            for bu, bv, br, ba in bumps:
-                dd = ((u - bu) ** 2 + (v - bv) ** 2) / (br * br)
-                z += h * rough * ba * math.exp(-dd) * base
-            verts.append(G(x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, 0.18 + max(0.0, z)))
-    for j in range(n):
-        for i in range(n):
-            k = j * (n + 1) + i
-            faces.append((k, k + n + 1, k + n + 2, k + 1))
-    o = mesh_obj(name, verts, faces, m, P)
-    for poly in o.data.polygons:
-        poly.use_smooth = True
-    _make_consistent(o)
-    return o
-
-
 def log_pile(P, x0, x1, y0, n, rows, bark, cut, r=0.42, seed=1):
     """x の向きに寝かせた丸太の山。下の段に n 本、上の段ほど 1 本ずつ減らす（俵積み）。+x の端（画面の右）に切り口"""
     rnd = random.Random(seed)
