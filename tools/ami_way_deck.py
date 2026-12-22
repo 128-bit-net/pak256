@@ -300,6 +300,16 @@ def install(R, profile, road, bridge, sidewalk=None):
             return core.box(at.x, at.y, (look.wh + POST_RISE) / 2, *size, look.wh + POST_RISE)
         return shape
 
+    def plate(s, end, move):
+        """升の辺の、主桁の端板（end は経路の始点の側が −1、終点の側が 1）。無いと、2 段の坂との境で、くぼんだ断面の脇から奥の床（雪で白い）がのぞく。
+        壁の形に混ぜると、断面と交わって切り抜きの結果が空になるので、別に切り抜いてから weld で足す"""
+        def shape(path, k):
+            t = (path[-1] - path[0]).to_2d().normalized()
+            n = Vector((t.y, -t.x)) * s
+            at = t * (end * (TILE / 2 + 0.2) - (t.dot(Vector((move.x, move.y))) if move else 0.0)) + n * (look.wu + look.ww / 2)
+            return core.box(at.x, at.y, look.wh / 2, 0.54, look.ww - 0.006, look.wh - 0.006, rot=math.atan2(t.y, t.x))
+        return shape
+
     def weld(ob, other):
         """other の形と材質を ob に足して、other を消す。1 つの部品にすると、手前の絵か奥の絵かが、壁と同じに決まる"""
         import bmesh
@@ -315,13 +325,29 @@ def install(R, profile, road, bridge, sidewalk=None):
         bm.free()
         bpy.data.objects.remove(other, do_unlink=True)
 
+    def footing(ob, edge):
+        """橋の端の親柱の下の、床の縁・桁・足元の線を、親柱と同じコンクリートにする（鋼の色が柱の脇に 2〜3px のぞかないように）"""
+        import bmesh
+        n, at = Vector((edge[0], edge[1], 0.0)), TILE / 2 - POST - 0.01
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=n * at, plane_no=n)
+        for f in bm.faces:
+            if f.normal.z < 0.5 and f.calc_center_median().dot(n) > at:
+                f.material_index = len(ob.data.materials)
+        ob.data.materials.append(look.post()())
+        bm.to_mesh(ob.data)
+        bm.free()
+        hits.add("footing")
+
     def extras(name, obs):
         """壁と同じ組み立て方で作る、足す部品。分岐では、壁と同じく、ほかの線路の通り道に入る所が削られる（corridor）"""
         part, paths, args, kw = last["call"]
         kw = {k: v for k, v in kw.items() if k not in ("tile", "paved")}
         flat = lambda tag, shape, material: dataclasses.replace(part, name=tag, tall=False, shape=to_edge(shape), material=material)
         inner = 0.09 if road else 0.13
-        made = [flat("lip", strip(lambda k: (look.wu + look.ww) * k - 0.097, lambda k: (look.wu + look.ww) * k + 0.003, -0.02, 0.005), look.lip())]
+        lip = (0.010, 0.035) if bridge else (0.003, 0.005)  # 外への出と高さ。橋は 2 段の坂で床の雪の縁がのぞくので、少し大きくする
+        made = [flat("lip", strip(lambda k: (look.wu + look.ww) * k - 0.097, lambda k: (look.wu + look.ww) * k + lip[0], -0.02, lip[1]), look.lip())]
         if look.panelled:
             made.append(flat("bracket", bracket, look.bracket()))
         if not last["snow"]:
@@ -331,8 +357,20 @@ def install(R, profile, road, bridge, sidewalk=None):
         for p in made:
             out += assemble([p], paths, *args, **kw)
         edge = LAND_EDGE.get(name.replace("up2_", "up").replace("start2_", "start_"))
+        move = core.datum_move(args[0]["bed"], args[1] if len(args) > 1 else None)
+        for s, side in ((-1, "wallL"), (1, "wallR")) if bridge else ():
+            beside = next(w for w in obs if w.get("pname") == side)
+            for end in (-1, 1):
+                t = (paths[0][-1] - paths[0][0]).to_2d().normalized() * end
+                if edge and t.dot(Vector(edge)) > 0.5:
+                    continue  # 陸の側は親柱が立つ
+                for ob in assemble([dataclasses.replace(part, name="plate", corridor=None, shape=plate(s, end, move), material=look.wall())], paths, *args, **kw):
+                    weld(beside, ob)
+                    hits.add("plate")
         if bridge and edge:
-            move = core.datum_move(args[0]["bed"], args[1] if len(args) > 1 else None)
+            for ob in obs + out:
+                if ob.name.startswith(("base", "elev_body", "lip")):
+                    footing(ob, edge)
             for s, side in ((-1, "wallL"), (1, "wallR")):
                 made = assemble([dataclasses.replace(part, name="post", corridor=None, shape=post(s, edge, move), material=look.post())], paths, *args, **kw)
                 for ob in made:
@@ -373,7 +411,7 @@ def install(R, profile, road, bridge, sidewalk=None):
         profile["mat_skin"] = dict(profile.get("mat_skin") or {}, pier=look.bridge_pier())
 
     def check():
-        if hits != {"wall", "body", "base"} | ({"post"} if bridge else set()):
+        if hits != {"wall", "body", "base"} | ({"post", "footing", "plate"} if bridge else set()):
             raise SystemExit(f"[ami_way] 床まわりの差し替えが当たらない（AMI の床の描き方が変わった）: {sorted(hits)}")
     return check
 
