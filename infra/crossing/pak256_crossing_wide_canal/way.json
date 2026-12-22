@@ -7,5 +7,5 @@
     "waytype[0]": "maglev_track"
   },
   "dims": "../dims.json",
-  "weathering": {"railing": 0.8, "deck": 0.85, "rail_top": 1.9}
+  "weathering": {"railing": 0.8, "deck": 0.85}
 }
