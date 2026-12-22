@@ -150,6 +150,19 @@ class ArtTest(unittest.TestCase):
                 self.assertGreaterEqual(min(seen), FINISH.ALPHA_MIN, (stem, i))
                 self.assertLessEqual(max(seen), FINISH.ALPHA_MAX, (stem, i))
 
+    def test_no_alpha_that_the_game_draws_darker(self):
+        """本体が 8・16・24 の段だけ別の計算で描くので、その段になる α を持たない（暗い緑の線になる）。"""
+        for stem, fs in self.frames.items():
+            for i, (alpha, _) in enumerate(fs):
+                self.assertFalse({v for v in alpha if v and v // 8 in (8, 16, 24)}, (stem, i))
+
+    def test_peak_alpha_follows_the_spec(self):
+        """値の表の alpha を変えて、PNG を組み直し忘れたら落ちる。"""
+        for spec in SPEC.SMOKES:
+            for i, ((alpha, _), peak) in enumerate(zip(self.frames[spec["stem"]], SPEC.frame_values(spec, "alpha"))):
+                top = min(FINISH.ALPHA_MAX, peak * 255)   # 陰影（VEIL）の分だけ、値より少し下がる
+                self.assertTrue(0.78 * top <= max(alpha) <= top + 4, (spec["stem"], i, max(alpha), top))
+
     def test_smoke_stays_on_its_centre(self):
         # 粒の重心が、出る位置を決める中心（docs/smoke.md の表）から 2px 以内
         for spec in SPEC.SMOKES:

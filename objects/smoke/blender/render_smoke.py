@@ -5,7 +5,7 @@
 使い方（Blender と Pillow が要る。CI では流さない。書き出した PNG は git に入れる）:
     python -X utf8 objects/smoke/blender/render_smoke.py               # 4 種
     python -X utf8 objects/smoke/blender/render_smoke.py steam ship    # 種類を絞る
-    python -X utf8 objects/smoke/blender/render_smoke.py --assemble    # 描かずに、途中の絵からシートだけ組む（濃さ・色だけを変えたとき）
+    python -X utf8 objects/smoke/blender/render_smoke.py --assemble    # 描かずに、途中の絵からシートだけ組む（不透明度・色だけを変えたとき。濃さ thick・模様 seed は描き直す）
 途中の絵とログは build/blender/smoke/<煙>/（git 無視）。
 """
 import argparse

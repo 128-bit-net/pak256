@@ -22,6 +22,17 @@ VEIL = 0.35         # 陰影で、不透明度をいちばん下げる割合
 SOFT = 0.85         # 縁の薄れ方（1 で描いたまま。小さいほど縁が残る）
 LOW, HIGH = 0.04, 0.97      # いちばん暗い所・明るい所と見なす、描いた明るさの順位（濃さで重みを付ける）
 ALPHA_MIN, ALPHA_MAX = 12, 247
+# 本体は不透明度を 31 段にして描き、8・16・24 の段だけは地面と煙の色を下の 2 ビットを捨ててから足す（colorpixcopy）。
+# そこだけ暗く緑がかった線が煙の縁に出るので、その段になる α は、隣の段へ寄せる。
+ALPHA_SKIP = ((64, 71), (128, 135), (192, 199))
+
+
+def avoid(v):
+    """本体が別の計算で描く段（ALPHA_SKIP）の α を、近い方の隣の値にする。"""
+    for lo, hi in ALPHA_SKIP:
+        if lo <= v <= hi:
+            return lo - 1 if v - lo < hi - v else hi + 1
+    return v
 
 
 def ink(color):
@@ -96,7 +107,7 @@ def alphas(spec, frames):
                 light = clip((q - lo) / (hi - lo) - TOP / 2 * down)
                 shade = 1 - VEIL * (1 - light if spec["thin"] == "dark" else light)
                 v = min(ALPHA_MAX, round(clip(a / full) ** SOFT * peak * shade * 255))
-                row.append(v if v >= ALPHA_MIN else 0)
+                row.append(avoid(v) if v >= ALPHA_MIN else 0)
             rows.append(row)
         out.append(rows)
     return out

@@ -2,7 +2,7 @@
 
 工場の煙突と、ディーゼルの車両・蒸気機関車・船の煙（本体の `obj=smoke`）の pak256 の物。[#174](https://github.com/128-bit-net/pak256/issues/174) で足し、[#922](https://github.com/128-bit-net/pak256/issues/922) で絵を Blender の物（縁がほどけて薄れる柔らかい煙）に差し替えた。pak128 の絵は使っていない。
 
-作り方の決まり（出る位置・dat のキー・本体の動き）は、サイトの [煙](https://128-bit-net.github.io/pak256/spec/smoke)（元は [site/spec/smoke.md](../site/spec/smoke.md)）。この文書には pak256 の値と道具の手順を残す。ゲームでの確かめは [#174 の記録](records/2026-11-27_smoke.md) と [#212 の記録](records/2026-12-01_spec-smoke-sound.md)。絵の選び方は [案の記録](records/2026-12-22_smoke-ideas.md) と [差し替えの記録](records/2026-12-22_smoke-redraw.md)。
+作り方の決まり（出る位置・dat のキー・本体の動き）は、サイトの [煙](https://128-bit-net.github.io/pak256/spec/smoke)（元は [site/spec/smoke.md](../site/spec/smoke.md)）。この文書には pak256 の値と道具の手順を残す。ゲームでの確かめは [#174 の記録](records/2026-11-27_smoke.md) と [#212 の記録](records/2026-12-01_spec-smoke-sound.md)。[差し替えた絵の確かめの記録](records/2026-12-22_smoke-check.md)。絵の選び方は [案の記録](records/2026-12-22_smoke-ideas.md) と [差し替えの記録](records/2026-12-22_smoke-redraw.md)。
 
 置き場は `objects/smoke/`。コードは MIT。検査は `tools/test_smoke.py`。
 
@@ -14,8 +14,8 @@
 | `blender/finish.py` | 煙の縮め方。`tools/blender/post.py` は半透明を切り捨てるので、煙だけはここで、半透明を残して縮める |
 | `blender/render_smoke.py` | 描いて PNG を書き出す。Blender が要る（CI では流さない） |
 
-- コマ数・半径・中心・名前を変えたら、`python -X utf8 objects/smoke/draw_smoke.py` と `python -X utf8 objects/smoke/blender/render_smoke.py` の両方を流し直す。
-- 色（`level`）と不透明度（`alpha`）だけを変えたら、描き直さずに `render_smoke.py --assemble` で、途中の絵（`build/blender/smoke/`）から組み直せる。
+- コマ数・半径・中心・名前・濃さ（`thick`）・模様の番号（`seed`）を変えたら、`python -X utf8 objects/smoke/draw_smoke.py` と `python -X utf8 objects/smoke/blender/render_smoke.py` の両方を流し直す。
+- 色（`color`）と不透明度（`alpha`）だけを変えたら、描き直さずに `render_smoke.py --assemble` で、途中の絵（`build/blender/smoke/`）から組み直せる。
 
 ## 煙の物
 
@@ -30,6 +30,7 @@
 - **灰色は 1 種に 1 段だけ。** 表の値は 32 の倍数で、PNG には 3 色とも「値 + 6」で書く。本体は半透明の画素の色を赤 3・緑 4・青 3 ビットに落とすので、段が粗い。段を混ぜると等倍でざらつきが見え、縮小表示では本体が半透明の画素を平均せず 1 つだけ拾うので色が片寄る。だから陰影は不透明度（31 段）で出す。
 - **コマの間は、値の表の値を直線で補う。** コマ数を変えても、時間あたりの広がり方と薄れ方は変わらない。本体はコマ数に制限を設けず、寿命をコマ数で割って進める。
 - **どの画素も不透明にしない。** 奥の車両や線路が透けて見えるようにするため。
+- **α が 64〜71・128〜135・192〜199 の画素を作らない**（`finish.py` の `ALPHA_SKIP`。隣の値へ寄せる）。本体は不透明度の 31 段のうち 8・16・24 の段だけを、地面と煙の色の下の 2 ビットを捨てて足す計算で描くので（`display/simgraph16.cc` の `colorpixcopy()`）、そこが暗く緑がかった線になる（[確かめの記録](records/2026-12-22_smoke-check.md)）。
 
 モノレールは `engine_type: diesel` だが、電化しなくても走らせるための代わりなので付けていない。路面電車は `electric`。道路の車両（バス・トラック）にも付けていない。
 
