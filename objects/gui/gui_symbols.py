@@ -147,7 +147,7 @@ CARGO = {   # Name → (地の色, 絵)。旅客は青、郵便は赤、貨物�
 
 # 地の色。道のアイコン（tools/icons_config.json）と同じ色相。バスとトラックは同じ道路の青で、明るさを変える
 WAY_COLOR = {"TrainStop": (0, 140, 70), "BusStop": (72, 108, 188), "CarStop": (42, 64, 116), "ShipStop": (0, 130, 150), "AirStop": (90, 100, 120),
-             "MonorailStop": (130, 50, 160), "MaglevStop": (40, 60, 90), "NarrowgaugeStop": (130, 90, 50), "TramStop": (184, 134, 0)}
+             "MonorailStop": (130, 50, 160), "MaglevStop": (160, 36, 36), "NarrowgaugeStop": (130, 90, 50), "TramStop": (184, 134, 0)}
 
 STOPS = {   # 本体の Name → 絵。MaglevStop は、この pak では広軌の鉄道の駅に出る
     "TrainStop": [
@@ -248,15 +248,15 @@ STOPS = {   # 本体の Name → 絵。MaglevStop は、この pak では広軌�
     ],
     "MaglevStop": [
         "..............",
-        ".rrrrrrrrrrrR.",
-        "rrrrrrrrrrrrrR",
-        "rddkkkrrddkkkR",
-        "rdkkkkrrdkkkkR",
-        "rkkkkkrrkkkkkR",
-        "rrrrrrrrrrrrrR",
+        ".wwwwwwwwwwwW.",
         "wwwwwwwwwwwwwW",
-        "ryyrrrrrrrryyR",
-        "RRRRRRRRRRRRRR",
+        "wddkkkwwddkkkW",
+        "wdkkkkwwdkkkkW",
+        "wkkkkkwwkkkkkW",
+        "wwwwwwwwwwwwwW",
+        "rrrrrrrrrrrrrR",
+        "woowwwwwwwwooW",
+        "WWWWWWWWWWWWWW",
         ".kk........kk.",
         "nnnnnnnnnnnnnn",
         ".ss........ss.",
@@ -376,13 +376,13 @@ STATION_TYPES = [
         "sssssssss",
     ]),
     ("MaglevStop", [
-        ".rrrrrrR.",
-        "rrrrrrrrR",
-        "rkkkrkkkR",
-        "rkkkrkkkR",
+        ".wwwwwwW.",
         "wwwwwwwwW",
-        "ryrrrrryR",
-        "RRRRRRRRR",
+        "wkkkwkkkW",
+        "wkkkwkkkW",
+        "rrrrrrrrR",
+        "wowwwwwoW",
+        "WWWWWWWWW",
         ".s.....s.",
         "nnnnnnnnn",
     ]),

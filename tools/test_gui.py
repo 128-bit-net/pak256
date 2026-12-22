@@ -202,15 +202,13 @@ class GuiTest(unittest.TestCase):
 
     def test_stop_colors_follow_the_way_icons(self):
         """駅の種類の地の色は、道のアイコンの色（tools/icons_config.json）と同じ色相（#943）。
-
-        広軌（MaglevStop）の紺だけは道のアイコンの赤と違う（前の絵の色のまま。docs/gui.md）。
         """
         with open(os.path.join(ROOT, "tools", "icons_config.json"), encoding="utf-8") as f:
             ways = json.load(f)["colors"]
         for stop, way in {"TrainStop": "rail", "TramStop": "tram", "BusStop": "road", "CarStop": "road", "ShipStop": "canal",
-                          "MonorailStop": "monorail", "NarrowgaugeStop": "narrow"}.items():
+                          "MonorailStop": "monorail", "NarrowgaugeStop": "narrow", "MaglevStop": "wide"}.items():
             a, b = (colorsys.rgb_to_hsv(*c)[0] * 360 for c in (gui_symbols.WAY_COLOR[stop], ways[way][0]))
-            self.assertLess(abs(a - b), 15, stop)
+            self.assertLess(min(abs(a - b), 360 - abs(a - b)), 15, stop)
 
     def test_symbol_alpha(self):
         """記号に半透明の画素が無い。16px の四角の記号は隅まで不透明で、本体が縁を切らない（#943）。"""
