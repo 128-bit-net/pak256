@@ -188,6 +188,28 @@ class LargeBuildingTest(unittest.TestCase):
             with Image.open(path_of(key, ".png")) as im:
                 self.assertEqual(im.convert("RGB").tobytes(), building_sheet(key).tobytes(), key)
 
+    def test_front_lamps(self):
+        """夜に点く灯の front は、生成の絵と同じで、表の指す先に絵があり、4 つの向きと雪の全部に灯がある（#964）。"""
+        for key, o in large.BUILDINGS.items():
+            t = yaml.safe_load(read(path_of(key, ".yaml")))
+            with Image.open(path_of(key, "_front.png")) as im:
+                front = im.convert("RGBA")
+            self.assertEqual(front.tobytes(), large.front_sheet(key).tobytes(), key)
+            self.assertEqual(list(t["frontimage"]), [0, 1, 2, 3], key)
+            rows = max(h for _, h, _ in large._frames(o["width"], o["length"]))
+            for rot, layout in t["frontimage"].items():
+                for season in (0, 1):
+                    lit = 0
+                    for y, line in layout.items():
+                        for x, cell in line.items():
+                            name, r, c = cell[0][0][season].split(".")
+                            self.assertEqual(name, f"{key}_front", (key, rot))
+                            self.assertEqual(int(r), y + season * (rows + 1), (key, rot))
+                            box = (int(c) * 256, int(r) * 256, int(c) * 256 + 256, int(r) * 256 + 256)
+                            self.assertTrue(box[2] <= front.width and box[3] <= front.height, (key, rot, cell))
+                            lit += sum(1 for a in front.crop(box).getchannel("A").tobytes() if a)
+                    self.assertGreater(lit, 0, (key, rot, season))
+
     def test_table(self):
         for key, o in large.BUILDINGS.items():
             t = yaml.safe_load(read(path_of(key, ".yaml")))
@@ -217,8 +239,11 @@ def drawn(im):
 
 @functools.lru_cache(maxsize=None)
 def picture(key):
-    with Image.open(path_of(key, ".png")) as im:
-        return im.convert("RGB")
+    with Image.open(os.path.join(OBJ, "airport", large.FOLDER.get(key, key), key + ".png")) as im:   # 1 升の格納庫は draw_airport.py の物
+        im = im.convert("RGBA")   # 夜の灯りのある物は、透明が α 0
+    out = Image.new("RGB", im.size, large.CLEAR)
+    out.paste(im.convert("RGB"), mask=im.getchannel("A").point(lambda a: 255 if a else 0))
+    return out
 
 
 def mean(colours):
@@ -240,6 +265,11 @@ def whiter_pixels(summer, winter):
                if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
 
 
+def glow_pixels(img, colors=frozenset({0x57656F, 0x4D4D4D})):
+    """不透明の光る色（既定は、夜に暖色になる窓）の画素の数。"""
+    return sum(n for n, c in img.convert("RGBA").getcolors(1 << 24) if c[3] == 255 and c[0] << 16 | c[1] << 8 | c[2] in colors)
+
+
 class LargeStopTest(unittest.TestCase):
     def test_yaml_is_what_the_script_writes(self):
         for key in large.STOPS:
@@ -255,8 +285,24 @@ class LargeStopTest(unittest.TestCase):
             self.assertNotIn("cell_size", t, key)   # 256 のセル
             for layout in t["backimage"].values():
                 small.check_seasons(self, layout)
-            self.assertEqual(picture(key).size, (256 * 4, 256 * 3), key)
+            self.assertEqual(picture(key).size, (256 * 4, 256 * 5), key)
             small.check_references(self, key, t, picture(key))
+
+    def test_night_lights(self):
+        """夜の灯りは、駅（tools/test_air.py）と同じ形で、4 つの向きと雪の全部にある。照明塔の灯具は、後ろの絵の置き換え（#964）。"""
+        t = yaml.safe_load(read(path_of("air_stop_large", ".yaml")))
+        self.assertEqual(t["height_clearance"], 1)   # 本体の決め方（一番上の行の高さ 64px ごとに 1 段）で、昼の絵から出る値
+        with Image.open(path_of("air_stop_large", ".png")) as im:
+            sheet = im.convert("RGBA")
+        tops = [small.cell_of(sheet.getchannel("A"), row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
+        self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
+        for i, layout in t["backimage"].items():
+            self.assertEqual(layout[0][0][1][0], {s: f"air_stop_large.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
+            for row in (0, 1):
+                under, light = (list(small.cell_of(sheet.getchannel("A"), r, i).tobytes()) for r in (row, row + 3))
+                self.assertGreater(sum(1 for a in light if a), 60, (i, row))
+                self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
+                self.assertGreater(glow_pixels(small.cell_of(sheet, row, i), {0xC9C9C9}), 20, (i, row))
 
     def test_winter_stand(self):
         """雪の行は、夏の行より白い所がある。"""
@@ -315,6 +361,22 @@ class LargeStopTest(unittest.TestCase):
                 self.assertGreater(one, 200, (row, layout))
                 self.assertGreater(two, 60, (row, layout))
         self.assertEqual(company_pixels(small.cell_of(picture("air_stop_large"), 2, 0)), [0, 0])
+
+
+class HangarLightTest(unittest.TestCase):
+    def test_front_windows_glow_without_a_second_layer(self):
+        """格納庫の夜の窓は、前の絵の画素を不透明の光る色に置き換える（半透明を重ねると、前を通る機体に透ける。#964）。
+        4 つの向きと雪の全部にあり、後ろの絵（機体の下）と道具の絵には無い。"""
+        depot, wide = picture("air_depot"), picture("hangar_3x3")
+        for layout in range(4):
+            self.assertEqual(glow_pixels(small.cell_of(depot, 0, layout)), 0)
+            for row in (1, 3):
+                self.assertGreater(glow_pixels(small.cell_of(depot, row, layout)), 40, (row, layout))
+            cells = lambda top: sum(glow_pixels(small.cell_of(wide, top + y, layout * 3 + x)) for y in range(3) for x in range(3))
+            self.assertEqual(cells(0), 0, layout)
+            for top in (3, 7):
+                self.assertGreater(cells(top), 200, (top, layout))
+        self.assertEqual(glow_pixels(small.cell_of(depot, 2, 0)) + glow_pixels(small.cell_of(wide, 6, 0)), 0)
 
 
 class HangarWideTest(unittest.TestCase):

@@ -1,0 +1,41 @@
+"""tools/zoom_preview.py（縮小表示の下見）の検査。MIT License。"""
+import unittest
+
+from PIL import Image
+
+import zoom_preview
+
+
+def sprite(x0, width, color=(80, 80, 80, 255)):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for x in range(x0, x0 + width):
+        for y in range(4):
+            img.putpixel((x, y), color)
+    return img
+
+
+class RezoomTest(unittest.TestCase):
+    def test_full_size_keeps_every_pixel(self):
+        self.assertEqual(len(zoom_preview.rezoom(sprite(0, 5), 1, 1)), 20)
+
+    def test_width_rounds_up_to_a_multiple(self):
+        # 幅 5 を半分にすると 3 列（本体は幅を den の倍数に切り上げる）
+        self.assertEqual({x for x, _ in zoom_preview.rezoom(sprite(0, 5), 1, 2)}, {0, 1, 2})
+
+    def test_odd_position_drops_the_right_column(self):
+        # 左端が奇数の位置にあると区画が 1px ずれ、右端の列が落ちる
+        img = sprite(1, 4)
+        for y in range(4):
+            img.putpixel((4, y), (240, 240, 240, 255))
+        out = zoom_preview.rezoom(img, 1, 2)
+        self.assertEqual({x for x, _ in out}, {0, 1})
+        self.assertEqual(set(out.values()), {(80, 80, 80, 255)})
+
+    def test_special_color_takes_the_whole_block(self):
+        img = sprite(0, 2)
+        img.putpixel((1, 1), (0x57, 0x65, 0x6F, 255))
+        self.assertEqual(zoom_preview.rezoom(img, 1, 2)[0, 0], (0x57, 0x65, 0x6F, 255))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -9,6 +9,8 @@
 
 シート（1 升 = 256px。列は向き 0〜3 = 誘導路が南・東・北・西）:
 - air_stop・air_stop_large: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
+  夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。
+  前の絵のある物（格納庫）の灯りは、窓の画素の置き換えなので、行は増えない。
 - air_depot・hangar_3x3_bay: 行 0 = 後ろの絵（夏と雪で共通）、1 = 前の絵（夏）、2 = 道具の絵（0 列）、3 = 前の絵（雪）。
 - hangar_3x3: 向きごとに 3 列。行 0〜2 = 後ろの絵、3〜5 = 前の絵（夏）、6 = 道具の絵（0 列）、7〜9 = 前の絵（雪）。口の升は空（車庫の物が持つ）。
 3×3 の格納庫は全体を 1 枚で描き、升ごとのセルに切る。戻した絵が元と画素まで同じことを、描くたびに確かめる。
@@ -27,6 +29,7 @@ AIRPORT = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(AIRPORT, "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")]
 import cells  # noqa: E402
+import lights  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import tool_art  # noqa: E402
@@ -49,6 +52,9 @@ THINGS = {
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
 }
 
+# 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
+LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp")}
+
 
 def draw(key, names, work, blender=None):
     """変種を描く。3×3 は 1 枚が長いので、1 枚ずつ Blender を呼ぶ（途中で止めても、描けた絵が残る）。"""
@@ -61,6 +67,44 @@ def draw(key, names, work, blender=None):
 
 def full(work, name, px):
     return post.cell(os.path.join(work, f"{name}_raw.png"), px, os.path.join(work, f"{name}_mask.png"))
+
+
+def inner(mask, ss, thin=()):
+    """灯りのマスク mask から、昼の絵を変える画素を外す（#964）。
+    - 不透明の置き換えと thin の灯りで、白い桟や枠が少しでも混ざる画素。ほかの半透明の灯りは、桟の上でも昼の色を打ち消せるので外さない。
+    - 上下左右のどれかが灯りでない画素（窓の縁の 1px）。縮小の表示は、区画に光る画素が 1 つでもあると区画全体を光らせるので、縁まで光らせると、
+      昼に隣の黄色い枠と白い柱が欠ける。thin の灯り（高さが 3px ほどの物）は、外すと無くなるので縁も残す。"""
+    px, w, h = mask.load(), mask.width // ss, mask.height // ss
+    on = {}
+    for y in range(h):
+        for x in range(w):
+            values = [px[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
+            name = lights.pick(values)
+            if name and (lights.LIGHTS[name][2] == "over" and name not in thin or all(values)):
+                on[(x, y)] = name
+    out = Image.new("L", mask.size, 0)
+    for (x, y), name in on.items():
+        if name in thin or {(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)} <= on.keys():
+            box = (x * ss, y * ss, (x + 1) * ss, (y + 1) * ss)
+            out.paste(mask.crop(box), box)
+    return out
+
+
+def lit(work, name, px=CELL, front=True, thin=()):
+    """灯りのある絵の (灯りを入れた絵, その上に重ねる灯りだけの絵)。front=False は、画素を不透明の光る色に置き換えるだけ（重ねる絵は None）。
+    灰色の段は、昼の打ち消しを崩さないように、灯りを置く前にそろえる。"""
+    img = level_greys(full(work, name, px))
+    mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
+    ss = mask.width // px
+    return lights.apply(img, inner(mask, ss, thin), ss, front=front)
+
+
+def lit_front(work, name, px=CELL):
+    """格納庫の前の絵。飛行機の手前に描くので、半透明の灯りは機体に透ける。窓の画素を不透明の光る色に置き換え、透明色の RGB で返す（#964）。"""
+    img, _ = lit(work, name, px, front=False)
+    out = Image.new("RGB", img.size, CLEAR)
+    out.paste(img.convert("RGB"), (0, 0), img.getchannel("A"))
+    return out
 
 
 def cut(img, work, name):
@@ -101,25 +145,25 @@ def paste_row(out, row, images):
 
 def assemble(key, work):
     """途中の絵からシートを組む。{書くファイル（objects/airport/ から）: 絵} を返す。"""
-    def row(k, w=""):
-        return [full(work, f"{k}{i}{w}", CELL) for i in range(4)]
-
-    if THINGS[key][0] is STOP:
-        out = Image.new("RGB", (CELL * 4, CELL * 3), CLEAR)
-        paste_row(out, 0, row("a"))
-        paste_row(out, 1, row("a", "w"))
-        out.paste(icon(work, "icon", key == "air_stop_large", key), (0, CELL * 2))
+    if key in LIT:
+        out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
+        for r, w in ((0, ""), (1, "w")):
+            pairs = [lit(work, f"a{i}{w}", thin=LIT[key]) for i in range(4)]
+            paste_row(out, r, [back for back, _ in pairs])
+            paste_row(out, r + 3, [light for _, light in pairs])
+        out.paste(level_greys(icon(work, "icon", key == "air_stop_large", key)), (0, CELL * 2))
         return {f"{key}/{key}.png": out}
     if key == "air_depot":
         out = Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
-        for r, images in ((0, row("b")), (1, row("f")), (3, row("f", "w"))):
+        for r, images in ((0, [full(work, f"b{i}", CELL) for i in range(4)]), (1, [lit_front(work, f"f{i}") for i in range(4)]),
+                          (3, [lit_front(work, f"f{i}w") for i in range(4)])):
             paste_row(out, r, images)
         out.paste(icon(work, "icon", False, key), (0, CELL * 2))
         return {"air_depot/air_depot.png": out}
     wide, bay = Image.new("RGB", (CELL * 12, CELL * 10), CLEAR), Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
     for layout in range(4):
         for r, bay_row, name in ((0, 0, f"b{layout}"), (3, 1, f"f{layout}"), (7, 3, f"f{layout}w")):
-            for (x, y), im in cut(full(work, name, CELL * 3), work, name).items():
+            for (x, y), im in cut((full if name[0] == "b" else lit_front)(work, name, CELL * 3), work, name).items():
                 if (x, y) == large.WIDE_MOUTH[layout]:
                     bay.paste(im, (layout * CELL, bay_row * CELL))
                 else:
@@ -148,7 +192,7 @@ def main(argv=None):
         if a.variants:
             continue
         for path, img in assemble(key, work).items():
-            level_greys(img).save(os.path.join(AIRPORT, path))
+            (img if key in LIT else level_greys(img)).save(os.path.join(AIRPORT, path))
             print(f"[airport] {path} を書いた {img.size}", flush=True)
 
 

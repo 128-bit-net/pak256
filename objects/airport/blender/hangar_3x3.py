@@ -17,6 +17,7 @@ TILES = (39.6, 39.6, 3, 3)
 S, W = 39.6, 38.6                 # 3×3 の半分・壁の面
 MW, HM = 13.2, 17.0               # 口の半幅・高さ（今の絵と同じ）
 ZS, RISE = 8.2, 13.8              # 弧の起点・盛り上がり（頂 22m）
+LIT_BAYS = (0, 1, 4, 7)           # 右の壁の、夜に窓の点く柱間（9 つの半分ほど）
 
 
 def build(variant):
@@ -122,7 +123,7 @@ def build(variant):
             for j in range(9):
                 B(W + 0.05, W + (0.2 if j % 2 else 0.25), y - 2.5, y + 2.5, 0.1 + j * 0.64, 0.1 + (j + 1) * 0.64, "door" if j % 2 else "silver2", name="slat")
             continue
-        windows(sc, "+x", W, (y - 1.75, y + 1.75), 2.8, 5.2, 7.6)
+        windows(sc, "+x", W, (y - 1.75, y + 1.75), 2.8, 5.2, 7.6, lit=(y - 1.75, y + 1.75) if k in LIT_BAYS else ())
         if k in (1, 4):
             B(W, W + 0.14, y - 0.9, y + 0.9, 0.0, 3.0, "white", name="sideframe")
             B(W, W + 0.18, y - 0.65, y + 0.65, 0.15, 2.7, "door", name="sidedoor")
@@ -163,7 +164,7 @@ def back_gable(sc, wall):
             for j in range(4):
                 B(s * x - 1.4, s * x + 1.4, p - 0.18, p - 0.05, 13.68 + j * 0.54, 14.02 + j * 0.54, "steel_lt", name="louver")
     # 1 階: 窓・荷の出し入れの戸・人の戸
-    windows(sc, "-y", p, (-31.0, -26.5, -9.0, -4.5, 4.5, 9.0, 26.5, 31.0), 3.0, 3.2, 5.9)
+    windows(sc, "-y", p, (-31.0, -26.5, -9.0, -4.5, 4.5, 9.0, 26.5, 31.0), 3.0, 3.2, 5.9, lit=(-9.0, -4.5, 26.5, 31.0))
     for x in (-18.0, 18.0):
         B(x - 3.4, x + 3.4, p - 0.14, p + 0.02, 0.9, 7.0, "white", name="shutterframe")
         for j in range(8):
