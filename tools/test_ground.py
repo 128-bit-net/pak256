@@ -280,13 +280,13 @@ class FenceTest(unittest.TestCase):
                 self.assertLessEqual(np.abs(a - b).max(), 1, f"{kind} {label}: {a} {b}")
 
     def test_stands_on_the_edge_and_is_low(self):
-        """柵の足元は升の奥の辺（高さ 0 の菱形）から 8px 以内の内側。高さは家の 1 階（約 3m = 18px）まで。"""
+        """柵の足元は升の奥の辺（高さ 0 の菱形）の上（辺より内側は地面の絵に隠れるので 1px まで）。高さは 22px まで。"""
         edge = np.array([t for t, _ in draw_ground.column_span(0, 0, 0, 0)])
         for key, cell in self.cells.items():
             for x in np.nonzero(cell[..., 3].any(0))[0]:
                 top, bottom = self.ends(cell[:, x])
-                self.assertLessEqual(bottom, edge[x] + 8, f"{key} 列 {x}")
-                self.assertGreaterEqual(top, edge[x] - 18, f"{key} 列 {x}")
+                self.assertLessEqual(bottom, edge[x] + 1, f"{key} 列 {x}")
+                self.assertGreaterEqual(top, edge[x] - 22, f"{key} 列 {x}")
 
     def test_natural_is_wood_and_built_is_stone(self):
         """0〜2 番は茶色の木、3〜5 番は灰色の石。"""

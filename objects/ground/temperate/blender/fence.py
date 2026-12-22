@@ -11,6 +11,10 @@ from common import box, mat
 VARIANTS = ("natural_left", "natural_back", "natural_both", "built_left", "built_back", "built_both")
 TILE = 26.4                 # 升の 1 辺（m）
 HALF = TILE / 2
+# 柵は地面より先に描かれ（本体の grund_t::display）、升の菱形の中に入った画素は地面の絵に隠れる。
+# そのため、一番内側の面が升の辺に来るように、縁の外（画面の上の側）に置く（値は内側が正。m）
+WOOD_IN = -0.45             # 木の柵: 柱の一番内側の面（0.45m）が辺
+STONE_IN = -0.73            # 石の壁: 手前の面（0.70m + 石の出入り 0.03m）が辺
 
 
 def lin(*rgb):
@@ -57,13 +61,13 @@ def wood(kind):
     for side, u0, u1 in run(kind):
         for k in range(u0 * n, u1 * n):
             i, s = k % n, (k + 0.5) * bay
-            place(side, 0.35, s - 0.21, s + 0.21, 0, 2.55 + jit[i][0], 0, 0.42, posts[i % 2], bevel=0.05)
+            place(side, WOOD_IN, s - 0.21, s + 0.21, 0, 2.55 + jit[i][0], 0, 0.42, posts[i % 2], bevel=0.05)
             for lv, z in enumerate((0.75, 1.72)):
                 dz = jit[i][1 + lv]
-                b0 = 0.35 if kind == "both" and k == 0 else s           # 角の柱から始める
-                place(side, 0.35, b0, s + bay, z + dz, z + 0.46 + dz, 0.42, 0.58, boards[pick[i][lv]])
+                b0 = WOOD_IN if kind == "both" and k == 0 else s           # 角の柱から始める
+                place(side, WOOD_IN, b0, s + bay, z + dz, z + 0.46 + dz, 0.42, 0.58, boards[pick[i][lv]])
         if kind == "both" and side == "left":
-            place(side, 0.35, 0.35, 0.80, 0, 2.6, 0, 0.45, posts[0], bevel=0.05)
+            place(side, WOOD_IN, WOOD_IN, WOOD_IN + 0.45, 0, 2.6, 0, 0.45, posts[0], bevel=0.05)
 
 
 def stone(kind):
@@ -85,22 +89,22 @@ def stone(kind):
         rows.append([(a + shift, b + shift, rnd.randrange(4), rnd.uniform(-0.03, 0.03)) for a, b in zip(cut, cut[1:])])
     for side, u0, u1 in run(kind):
         corner = kind == "both"
-        lo = 0.2 if corner else -TILE
-        place(side, 0.2, lo, u1 * TILE, 0, 1.2, 0.06, 0.60, gap)
+        lo = STONE_IN if corner else -TILE
+        place(side, STONE_IN, lo, u1 * TILE, 0, 1.2, 0.06, 0.60, gap)
         for r, row in enumerate(rows):
             for t in range(u0 - 1, u1):
                 for a, b, c, e in row:
                     a_, b_ = max(a + t * TILE + 0.05, lo), b + t * TILE - 0.05
                     if b_ - a_ > 0.25:
-                        place(side, 0.2, a_, b_, 0.02 + r * 0.62, 0.58 + r * 0.62, 0.0, 0.70 + e, stones[c], bevel=0.05)
+                        place(side, STONE_IN, a_, b_, 0.02 + r * 0.62, 0.58 + r * 0.62, 0.0, 0.70 + e, stones[c], bevel=0.05)
         for t in range(u0 * 8, u1 * 8):               # 笠石は 3.3m ずつ
             a, b = t * 3.3 + 0.04, (t + 1) * 3.3 - 0.04
-            place(side, 0.2, max(a, 0.12) if corner else a, b, 1.22, 1.44, -0.08, 0.80, cap, bevel=0.03)
+            place(side, STONE_IN, max(a, STONE_IN - 0.08) if corner else a, b, 1.22, 1.44, -0.08, 0.80, cap, bevel=0.03)
         for k in range(u0 * 6, u1 * 6):
             s = (k + 0.5) * 4.4
-            place(side, 0.2, s - 0.15, s + 0.15, 1.44, 2.62, 0.2, 0.5, iron)
-        place(side, 0.2, lo + 0.2, u1 * TILE, 2.55, 2.83, 0.17, 0.53, iron)
-        place(side, 0.2, lo + 0.2, u1 * TILE, 1.92, 2.12, 0.25, 0.45, iron)
+            place(side, STONE_IN, s - 0.15, s + 0.15, 1.44, 2.62, 0.2, 0.5, iron)
+        place(side, STONE_IN, lo + 0.2, u1 * TILE, 2.55, 2.83, 0.17, 0.53, iron)
+        place(side, STONE_IN, lo + 0.2, u1 * TILE, 1.92, 2.12, 0.25, 0.45, iron)
 
 
 def build(variant):
