@@ -77,6 +77,10 @@ def track_profile(name, base_name=None, **extra):
         profile["parts"] = tuple(p for p in profile.get("parts", ()) if p.name != "ballast_fill")
     if SPEC.get("weathering"):
         profile["skin"] = dict(profile.get("skin") or {}, **track_weathering(SPEC["weathering"]))
+    if SPEC.get("look"):  # 差し替え: 道床・まくらぎ・レールを pak256 の部品にする（tools/ami_way_rail.py。#954）
+        import ami_way_rail
+
+        ami_way_rail.Track(R, render, SPEC["look"]).apply(profile)
     R.TRACK_PROFILES[name] = profile
     return profile
 

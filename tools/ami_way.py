@@ -70,7 +70,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_hooks.py", "ami_way_trim.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_hooks.py", "ami_way_trim.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -103,6 +103,8 @@ def load_spec(path):
         optional.add("weathering")
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
+    if kind == "track":
+        optional.add("look")  # 道床・まくらぎ・レールの見た目の案（ami_way_rail.LOOKS。#954）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -411,14 +413,15 @@ def place_sheet(sheet, dst, finish=None):
     os.replace(stage, dst)
 
 
-def level_sheet(sheet):
-    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（ami_way_hooks.level_greys。#942）。"""
+def level_sheet(sheet, level=ami_way_hooks.level_greys):
+    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（level は ami_way_hooks の関数。モノレールは level_greys（#942）、
+    砂利の線路は level_track（#954））。"""
     import numpy as np
     from PIL import Image
 
     with Image.open(sheet) as img:
         rgb = np.asarray(img.convert("RGB"))
-    Image.fromarray(ami_way_hooks.level_greys(rgb)).save(sheet)
+    Image.fromarray(level(rgb)).save(sheet)
 
 
 def dat_cell(dat, key):
@@ -556,6 +559,8 @@ def render(ami, env, blender, name, found):
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         if spec["kind"] in ami_way_hooks.MONO_KINDS:
             level_sheet(stage)
+        if spec.get("look"):
+            level_sheet(stage, ami_way_hooks.level_track)
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
             extend_mouths(stage, name, found)

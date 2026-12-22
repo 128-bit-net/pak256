@@ -188,6 +188,20 @@ def level_greys(rgb, clear=(231, 255, 255)):
     return out.astype(np.uint8)
 
 
+def level_track(rgb, clear=(231, 255, 255)):
+    """砂利の線路の絵の灰色をそろえる（#954）。level_greys の後に残る赤紫（赤だけが緑より 1 段上で、青が緑以上）の画素の緑を、赤の段まで上げる。
+    砂利は石 1 個ごとに明るさと色味が違うので、差を 8 段に丸めるだけでは、差が境の近くの石が赤紫に寄る。さびや木の茶色（青が緑より下）は変えない。"""
+    import numpy as np
+
+    out = level_greys(rgb, clear).astype(np.int32)
+    r, g, b = (out[..., i] >> 3 for i in range(3))
+    pink = (out.max(axis=2) - out.min(axis=2) <= 24) & (r > g) & (b >= g) & (out != clear).any(axis=2)
+    out[..., 1] = np.where(pink, r * 8 + (out[..., 1] & 7), out[..., 1])
+    glow = np.isin(out[..., 1], GLOWING_GREYS) & (out[..., 0] == out[..., 1]) & (out[..., 1] == out[..., 2])
+    out[..., 2] = np.where(glow, out[..., 2] - 1, out[..., 2])
+    return out.astype(np.uint8)
+
+
 def straight_diagonal(paths):
     """paths（経路ごとの点の並び）が、1 本の 45 度の直線に乗っているか（斜めのタイル）。曲がりの弧、直線、丁字・十字は偽。"""
     points = [p for path in paths for p in path]
