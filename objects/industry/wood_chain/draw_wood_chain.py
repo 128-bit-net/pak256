@@ -1,9 +1,9 @@
-"""植林地・製材所・家具工場・家具店の絵と表を書き出す（docs/industry.md）。MIT License。絵は仮（箱を数式で描いた物）。
+"""植林地・製材所・家具工場・家具店の表を書き出す（docs/industry.md）。MIT License。絵は Blender が描く（blender/render_*.py）。
 
 - 連鎖は 植林地 → 製材所 → 家具工場 → 家具店（貨物は Holz・Bretter・Moebel。docs/goods.md）。
 - 座標とシートの並び、描く部品、表を書く部品は ../industry_art.py。夏と雪の 2 枚を持つ。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/industry/wood_chain/draw_wood_chain.py
 """
 import importlib.util

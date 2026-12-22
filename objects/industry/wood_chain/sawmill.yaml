@@ -1,4 +1,4 @@
-# 産業（絵は仮）。この表と PNG は draw_wood_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+# 産業。この表は draw_wood_chain.py が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。
 # 1 タイル = 26.4m の縮尺（docs/industry.md）。
 obj: factory
 name: pak256_sawmill
