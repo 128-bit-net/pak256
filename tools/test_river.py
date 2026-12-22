@@ -7,6 +7,7 @@ import re
 import sys
 import unittest
 
+import numpy as np
 import yaml
 from PIL import Image
 
@@ -92,16 +93,73 @@ class RiverTest(unittest.TestCase):
             self.assertEqual(got.tobytes(), river.cell(river.SLOPE_RIBI[3], tier["half"], 0, double).tobytes(), tier["name"])
 
     def test_edges_have_the_same_width(self):
-        """どの段も、つながる辺の中ほどは水で、つながらない辺の中ほどは何も無い（隣の升と幅がそろう）。"""
-        edges = {1: (0.5, 0.001), 2: (0.999, 0.5), 4: (0.5, 0.999), 8: (0.001, 0.5)}
+        """どの段も、つながる辺の中ほどは水で、つながらない辺の中ほどは何も無い（岸の凸凹がいちばん大きくても）。"""
+        edges = {1: (0.5, 0.0), 2: (1.0, 0.5), 4: (0.5, 1.0), 8: (0.0, 0.5)}
         for tier in river.TIERS:
             for ribi in range(1, 16):
                 for bit, (u, v) in edges.items():
-                    d = river.distance(ribi, u, v) + river._bank_noise(u, v)
+                    d = float(river.distance(ribi, u, v))
                     if ribi & bit:
-                        self.assertLess(d, 0.01, (tier["name"], ribi, bit))
+                        self.assertLess(d + river.WOBBLE, tier["half"], (tier["name"], ribi, bit))
                     else:
-                        self.assertGreater(d, tier["half"] + river.BANK, (tier["name"], ribi, bit))
+                        self.assertGreater(d - river.WOBBLE, tier["half"] + river.BANK, (tier["name"], ribi, bit))
+
+    def test_foam_fades_to_the_same_strength_at_both_ends(self):
+        """坂の白い筋は、升の両端でどの筋も同じ強さに弱める（同じ段数の坂どうしの境に段が出ない）。中ほどは弱めず、
+        弱める長さは筋ごとに違う。"""
+        noise = np.linspace(-3, 3, 13)
+        for t in (0.0, 1.0):
+            np.testing.assert_allclose(river.foam_fade(t, noise), river.FADE_FLOOR)
+        np.testing.assert_allclose(river.foam_fade(0.5, noise), 1.0)
+        self.assertLess(river.FADE_FLOOR, 0.5)
+        self.assertGreater(np.ptp(river.foam_fade(0.2, noise)), 0.1)
+
+    def test_snow_banks_have_no_soil(self):
+        """雪の岸は土や石の茶色を出さない（#911 のユーザーの決定）。雪の 3 行の平らな升は、どの画素も赤が青以下。"""
+        for tier in river.TIERS:
+            a = np.asarray(Image.open(os.path.join(river.HERE, tier["name"] + ".png")).convert("RGBA")).astype(int)
+            snow = a[3 * river.CELL:5 * river.CELL]
+            warm = (snow[..., 3] > 0) & (snow[..., 0] > snow[..., 2])
+            self.assertEqual(int(warm.sum()), 0, tier["name"])
+
+    def test_committed_art_joins_at_the_edges(self):
+        """コミットした絵の全部の向き・季節で: 地面の形からはみ出さない。つながらない辺に画素が無い。
+        つながる辺では、境の両側（北の辺と、北の隣の南の辺など）の川の端が 2px 以内でそろう。"""
+        y, x = np.mgrid[0:256, 0:256]
+        d, s = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
+        u, v = (s + d) / 2, (s - d) / 2
+        near = {river.N: v < 0.015, river.E: u > 0.985, river.S: v > 0.985, river.W: u < 0.015}
+        flat = self.shape((0, 0, 0, 0))
+        for tier in river.TIERS:
+            with Image.open(os.path.join(OBJ, tier["name"] + ".png")) as im:
+                alpha = np.asarray(im.convert("RGBA"))[..., 3]
+            self.assertEqual(set(np.unique(alpha)), {0, 255})
+            for snow in (0, 1):
+                ends = {k: [] for k in near}
+                for ribi in range(16):
+                    row = snow * 3 + ribi // river.COLS
+                    on = alpha[row * 256:row * 256 + 256, ribi % river.COLS * 256:(ribi % river.COLS + 1) * 256] > 0
+                    self.assertFalse((on & ~flat).any(), (tier["name"], snow, ribi))
+                    for k in near:
+                        along = (u if k in (river.N, river.S) else v)[on & near[k]] * 128   # 辺に沿った位置（横の px）
+                        if ribi & k:
+                            ends[k].append((along.min(), along.max()))
+                        else:
+                            self.assertEqual(len(along), 0, (tier["name"], snow, ribi, k))
+                gap = max(abs(p - q) for a, b in ((river.N, river.S), (river.W, river.E))
+                          for e in ends[a] for f in ends[b] for p, q in zip(e, f))
+                self.assertLessEqual(gap, 2, (tier["name"], snow))
+                for i, corners in enumerate(river.SLOPES.values()):
+                    for step in (1, 2):
+                        col, row = i + 4 * (step - 1), snow * 3 + 2
+                        on = alpha[row * 256:row * 256 + 256, col * 256:col * 256 + 256] > 0
+                        self.assertTrue(on.any())
+                        self.assertFalse((on & ~self.shape(tuple(c * step for c in corners))).any(), (tier["name"], snow, corners, step))
+
+    @staticmethod
+    def shape(corners):
+        spans = river.gr.column_span(*corners)
+        return np.array([[river.gr.covered(spans, x, y) for x in range(256)] for y in range(256)])
 
 
 if __name__ == "__main__":

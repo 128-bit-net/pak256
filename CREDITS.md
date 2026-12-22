@@ -14,13 +14,13 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/city/town_buildings`（役場・住宅・商業・工業 11 種。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_buildings.py` は MIT） |
 | `objects/citycar/citycars`（街の車 3 種。絵は仮。値は pak128 の街の車の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_citycars.py` は MIT） |
 | `objects/ground/Outside` | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `objects/ground/temperate`（地面一式。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ground.py` は MIT） |
+| `objects/ground/temperate`（地面一式） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
 | `objects/gui`（GUI の絵一式） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_gui.py`・`gui_art.py`・`gui_icons.py`・`gui_marks.py`・`logo.py`・`make_logo_scene.py`・`blender/` は MIT） |
 | `objects/industry/coal_chain`（炭鉱と石炭火力の発電所。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_industry.py` は MIT） |
 | `objects/industry/wood_chain`（植林地・製材所・家具工場・家具店。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_wood_chain.py` は MIT） |
 | `objects/industry/industry_art.py`（産業を描く部品） | pak256.LongScale チーム | | | MIT |
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
-| `objects/river`（川 3 段。絵は仮。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
+| `objects/river`（川 3 段。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
 | `objects/scenery/trees`（木 8 種。絵は Blender） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trees.py`・`blender/` の `.py` は MIT） |
 | `objects/signal/rail_signal`・`rail_semaphore`・`tram_signal`・`monorail_signal`・`narrow_signal`・`wide_signal`（線路・路面電車・モノレール・狭軌・広軌の信号と、選択の終わりの標識。絵は Blender で、`signal_layout.py`・`blender/`・`rail_signal/draw_signal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/smoke`（煙 4 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_smoke.py` は MIT） |

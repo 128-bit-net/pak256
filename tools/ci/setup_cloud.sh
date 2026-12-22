@@ -3,7 +3,7 @@
 # 環境のセットアップスクリプト（リポジトリが並ぶフォルダで始まり、root で流れる）から呼ぶ。何度流しても同じ結果になる。
 #   bash pak256/tools/ci/setup_cloud.sh
 # 入れる物（版は ci.env）:
-#   - tools/requirements.txt の Python の部品（PyYAML・Pillow）
+#   - tools/requirements.txt の Python の部品（PyYAML・Pillow・numpy）
 #   - makeobj（本家 MAKEOBJ_TAG の Linux 版）。/usr/local/bin/makeobj にもリンクする。gh が通らなければ MAKEOBJ_FALLBACK_URL から取る
 #   - bpy（PyPI の Blender。BPY_VERSION）と、`blender` のふりをするスクリプト（tools/ci/bpy_blender.py）を /usr/local/bin/blender に置く
 #     （tools/blender/render.py は PATH の `blender` を使う。ゲームは入れない）
