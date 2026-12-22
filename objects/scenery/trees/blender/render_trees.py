@@ -54,6 +54,8 @@ def main(argv=None):
     for s in a.species or SPECIES:
         looks = SPECIES[s]["looks"]
         names = [v for v in (f"{s}_{look}_{age}" for look in looks for age in range(AGES)) if not a.only or v.split("_", 1)[1] in a.only]
+        if not names:  # --only の指定がこの種類に無い（run.py は空を全部の変種に置き換えるので、呼ばない）
+            continue
         work = os.path.join(os.path.abspath(a.work), s)
         got = render.cells(os.path.join(HERE, "trees.py"), work, names, a.blender)
         lost = {v: n for v, img in got.items() if (n := keep_root(img))}
