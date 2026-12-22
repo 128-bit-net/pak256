@@ -1,9 +1,9 @@
-"""植林地・製材所・家具工場・家具店の絵と表を書き出す（docs/industry.md）。MIT License。絵は仮（箱を数式で描いた物）。
+"""植林地・製材所・家具工場・家具店の表を書き出す（docs/industry.md）。MIT License。絵は Blender が描く（blender/render_*.py）。
 
 - 連鎖は 植林地 → 製材所 → 家具工場 → 家具店（貨物は Holz・Bretter・Moebel。docs/goods.md）。
 - 座標とシートの並び、描く部品、表を書く部品は ../industry_art.py。夏と雪の 2 枚を持つ。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/industry/wood_chain/draw_wood_chain.py
 """
 import importlib.util
@@ -139,6 +139,7 @@ def scene_forest(t, snow):
 
 FOREST = dict(
     key="forest_plantation", name="pak256_forest_plantation", w=3, h=3, seasons=2, scene=scene_forest,
+    png_by="blender/render_forest_plantation.py",  # 絵は Blender（#883）。ここは表だけ書く（scene_forest は使わない）
     dat={
         "location": "Land", "mapcolor": 87, "distributionweight": 1,
         "outputgood": ["Holz"], "outputcapacity": [300],
@@ -148,7 +149,7 @@ FOREST = dict(
         "mail_demand": 0, "mail_boost": 0, "passenger_demand": 2, "passenger_boost": 500,
         "needs_ground": 1, "intro_year": 1600,
     },
-    note="植林地。区画ごとに育ちの違う針葉樹・作業小屋・伐った丸太。3x3 タイル。値は pak128 の ForestPlantation を目安にした（畑は付けない）",
+    note="植林地。育ちの違う針葉樹の区画・伐った跡・丸太の積み場・積み込み機とトラック・作業小屋。3x3 タイル。値は pak128 の ForestPlantation を目安にした（畑は付けない）",
 )
 
 
@@ -228,6 +229,7 @@ def scene_furniture_factory(t, snow):
 
 FURNITURE_FACTORY = dict(
     key="furniture_factory", name="pak256_furniture_factory", w=2, h=2, seasons=2, scene=scene_furniture_factory,
+    png_by="blender/render_furniture_factory.py",  # 絵は Blender（#887）。ここは表だけ書く（scene_furniture_factory は使わない）
     dat={
         "location": "City", "mapcolor": 186, "distributionweight": 1,
         "productivity": 180, "range": 300,
@@ -237,7 +239,7 @@ FURNITURE_FACTORY = dict(
         "outputgood": ["Moebel"], "outputcapacity": [200],
         "needs_ground": 1, "intro_year": 1836,
     },
-    note="家具工場。天窓の並ぶ工場の棟・2 階建ての事務所・積み出し場。2x2 タイル。値は pak128 の Moebelfabrik を目安にした",
+    note="家具工場。のこぎり屋根 5 連の棟・2 階建ての事務所・家具の並ぶ荷台・板の束。2x2 タイル。値は pak128 の Moebelfabrik を目安にした",
 )
 
 
@@ -271,6 +273,7 @@ def scene_furniture_store(t, snow):
 
 FURNITURE_STORE = dict(
     key="furniture_store", name="pak256_furniture_store", w=2, h=2, seasons=2, scene=scene_furniture_store,
+    png_by="blender/render_furniture_store.py",  # 絵は Blender（#887）。ここは表だけ書く（scene_furniture_store は使わない）
     dat={
         "location": "City", "mapcolor": 137, "distributionweight": 1,
         "productivity": 420, "range": 120,
@@ -279,7 +282,7 @@ FURNITURE_STORE = dict(
         "inputgood": ["Moebel"], "inputcapacity": [800], "inputsupplier": [0], "inputfactor": [100],
         "needs_ground": 1, "intro_year": 1940,
     },
-    note="家具店。街の大きな店と駐車場。2x2 タイル。値は pak128 の Moebelhaus を目安にした（受けるのは家具だけ）",
+    note="家具店。2 階建ての陳列窓の店・奥の倉庫と荷さばき場・大きな椅子の飾り・駐車場。2x2 タイル。値は pak128 の Moebelhaus を目安にした（受けるのは家具だけ）",
 )
 
 OBJECTS = [FOREST, SAWMILL, FURNITURE_FACTORY, FURNITURE_STORE]

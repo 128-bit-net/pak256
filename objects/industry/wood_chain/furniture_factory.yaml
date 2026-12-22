@@ -1,9 +1,9 @@
-# 産業（絵は仮）。この表と PNG は draw_wood_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+# 産業。この表は draw_wood_chain.py が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。
 # 1 タイル = 26.4m の縮尺（docs/industry.md）。
 obj: factory
 name: pak256_furniture_factory
 copyright: pak256.LongScale チーム
-# 家具工場。天窓の並ぶ工場の棟・2 階建ての事務所・積み出し場。2x2 タイル。値は pak128 の Moebelfabrik を目安にした
+# 家具工場。のこぎり屋根 5 連の棟・2 階建ての事務所・家具の並ぶ荷台・板の束。2x2 タイル。値は pak128 の Moebelfabrik を目安にした
 location: City
 mapcolor: 186
 distributionweight: 1

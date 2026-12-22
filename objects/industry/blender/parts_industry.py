@@ -6,7 +6,6 @@
 親の空オブジェクトを敷地の中心が原点に来るようにずらす（カメラの原点は敷地の中心）。
 材質は手続きだけ（写真・質感の画像は使わない）。
 """
-import math
 import os
 import random
 import sys
@@ -140,34 +139,6 @@ def beam(name, P, a, b, w, h, m):
     v = [A - side, A + side, A + side + up, A - side + up, B - side, B + side, B + side + up, B - side + up]
     f = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
     o = mesh_obj(name, [G(*p) for p in v], f, m, P)
-    _make_consistent(o)
-    return o
-
-
-def heap(name, P, x0, x1, y0, y1, h, m, seed, n=28, rough=0.08):
-    """山（石炭・おがくず）。矩形の中に、なめらかな丘（端で 0）と小さな凹凸。底は z = 0.18（舗装の上）"""
-    rnd = random.Random(seed)
-    bumps = [(rnd.uniform(0.2, 0.8), rnd.uniform(0.2, 0.8), rnd.uniform(0.1, 0.25), rnd.uniform(-1, 1)) for _ in range(6)]
-    verts, faces = [], []
-    for j in range(n + 1):
-        for i in range(n + 1):
-            u, v = i / n, j / n
-            eu, ev = min(u, 1 - u) * 2, min(v, 1 - v) * 2      # 端で 0、中央で 1
-            fu = math.sin(min(1.0, eu * 1.6) * math.pi / 2)
-            fv = math.sin(min(1.0, ev * 1.6) * math.pi / 2)
-            base = (fu * fv) ** 0.9
-            z = h * base
-            for bu, bv, br, ba in bumps:
-                dd = ((u - bu) ** 2 + (v - bv) ** 2) / (br * br)
-                z += h * rough * ba * math.exp(-dd) * base
-            verts.append(G(x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, 0.18 + max(0.0, z)))
-    for j in range(n):
-        for i in range(n):
-            k = j * (n + 1) + i
-            faces.append((k, k + n + 1, k + n + 2, k + 1))
-    o = mesh_obj(name, verts, faces, m, P)
-    for poly in o.data.polygons:
-        poly.use_smooth = True
     _make_consistent(o)
     return o
 

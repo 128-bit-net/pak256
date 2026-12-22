@@ -1,9 +1,9 @@
-# 産業（絵は仮）。この表と PNG は draw_wood_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+# 産業。この表は draw_wood_chain.py が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。
 # 1 タイル = 26.4m の縮尺（docs/industry.md）。
 obj: factory
 name: pak256_furniture_store
 copyright: pak256.LongScale チーム
-# 家具店。街の大きな店と駐車場。2x2 タイル。値は pak128 の Moebelhaus を目安にした（受けるのは家具だけ）
+# 家具店。2 階建ての陳列窓の店・奥の倉庫と荷さばき場・大きな椅子の飾り・駐車場。2x2 タイル。値は pak128 の Moebelhaus を目安にした（受けるのは家具だけ）
 location: City
 mapcolor: 137
 distributionweight: 1
