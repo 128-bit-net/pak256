@@ -35,6 +35,8 @@
 | `Water` | 深さ 0〜5 の行に 8 コマ |
 | `Slopes`・`Basement` | 128・64 の周期の模様 |
 
+`SlopeTrans` の境は、pak256 の絵では縁に小さな丸い突起が並ぶ。
+
 `Shore`（本体が重ねる海岸の絵）は作らなかった。
 
 川は地面でなく水の道なので、`objects/river/` にある（[config.md](config.md) の「川」）。地面の形と画素の置き方は `draw_ground.py` の関数を使う。

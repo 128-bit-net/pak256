@@ -73,6 +73,8 @@ example_ore
 
 - [置いた貨物](https://github.com/128-bit-net/pak256/blob/main/docs/goods.md#%E7%BD%AE%E3%81%84%E3%81%9F%E8%B2%A8%E7%89%A9)
 
+<!-- 確かめた場所: objects/goods/goods.yaml、docs/goods.md（2026-12-22） -->
+
 ## 確かめていないこと
 
 - 本家の Simutrans。

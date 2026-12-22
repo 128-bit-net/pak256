@@ -69,7 +69,47 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 ## 道のアイコン
 
-道と車庫のアイコン（48px）は、`tools/way_icons.py`（Pillow だけで動く）が置き場のシート（`infra/<種類>/<物>/`）のアイコンのセルに描き、コミットする。決まりはサイトの GUI の絵の「道のアイコンとカーソルの中身」。`tools/ami_way.py` の描画の最後にも呼ばれる。シートや `icons_config.json` を直したら `python -X utf8 tools/way_icons.py` を流す（流し忘れは `tools/test_way_icons.py` が落ちる）。カーソルは AMI の `icons.py` の物（[#553](https://github.com/128-bit-net/pak256/issues/553)）。
+道と車庫のアイコン（48px）は、`tools/way_icons.py`（Pillow だけで動く）が置き場のシート（`infra/<種類>/<物>/`）のアイコンのセルに描き、コミットする。何を描くか（部品の位置・字・地の色・カーソルの札）はサイトの GUI の絵の「道のアイコンとカーソルの中身」。`tools/ami_way.py` の描画の最後にも呼ばれる。シートや `icons_config.json` を直したら `python -X utf8 tools/way_icons.py` を流す（流し忘れは `tools/test_way_icons.py` が落ちる）。カーソルは AMI の `icons.py` にこの決まりを渡して描く（[#553](https://github.com/128-bit-net/pak256/issues/553)）。自前の道は、[#335](https://github.com/128-bit-net/pak256/issues/335) より後に出した版の配布の zip に入る。
+
+AMI（CC BY 4.0、作者 128na）のアイコンの決まり（四隅を固定する形）をもとに、次の 2 点を変えた（[#394](https://github.com/128-bit-net/pak256/issues/394)、[記録](records/2026-12-08_icon-spec.md)）。アイコンの大きさは AMI の 32px でなく 48px。
+
+- 漢字を使わない。AMI が字で表す物（車庫の「庫」）は、ドットの絵記号にする。
+- 右下は使わない。pak256 の道には、AMI の版（単・後・中・前）の描き分けが無い。
+
+地の色は AMI の道の色と同じ。狭軌と広軌は AMI に無いので、pak256 で決めた橙と赤。構造の記号・稲妻・車庫の絵記号の形は `tools/way_icons.py` の `SYMBOLS`、カーソルの札の車庫の絵記号は `tools/icons_config.json` の `symbols`。
+
+### 絵の切り方
+
+置き場のシートの道のコマから作る（タイルの幅は 256px、セルは 512px。[サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)）。
+
+- **way・高架**: 南北の直線の絵（`image[ns][0]` と、あれば `frontimage[ns][0]`）を、北と南の隣のタイルの位置（画面で右上・左下へ 128px・64px ずつ）にも奥から順に重ねて長い直線にし（高架は橋脚も入る）、道の面の真ん中（タイルのコマの中の高さ 256px。モノレールは桁の高さの 250px）を中心に **96px 四方** を切って、48px に縮める。2 分の 1 なので、レールと枕木が残る。
+- **橋**: 上と同じ形で、`backimage[ns][0]` と `frontimage[ns][0]` を重ねる。
+- **トンネル**: 中の way（dat の `way`）の絵を、上と同じ形で使う。
+- **架線**: 敷く先の道の絵の上に架線の絵を重ね、柱と線が入るように 128px 四方を切る。
+- **車庫**: 道が南へ出る向きの奥と手前の絵（`backimage[0][0][0][0][0][0]`・`frontimage[0][0][0][0][0][0]`）を重ね、絵のある範囲の四方を切って 48px に縮める。
+
+縮めるときは、透明な所を除いた平均にする。カーソルの札は物の形によらずセルの決まった位置に置く（AMI の 256 版と同じ。車庫などでは物から離れて見える）。
+
+### 名前と dat から種類を決める
+
+上から順に当てはめ、最初に当たった種類にする。
+
+| 順 | 種類 | dat | 名前（pak256 の物） | 地の色を決める物 |
+|---|---|---|---|---|
+| 1 | 車庫 | `obj=building`・`type=depot` | `pak256_<道>_depot` | `waytype` |
+| 2 | トンネル | `obj=tunnel` | `pak256_<道>_tunnel`（モノレールは `pak256_monorail_track_tunnel`） | `waytype` |
+| 3 | 橋 | `obj=bridge` | `pak256_<道>_bridge` | `waytype` |
+| 4 | 高架の way | `obj=way`・`system_type=1` | `pak256_<道>_elev`（モノレールは `pak256_monorail_track_elev`） | `waytype` |
+| 5 | 架線 | `obj=way-object` | `pak256_rail_catenary`・`pak256_tram_catenary` | 架線が載る道の `waytype` |
+| 6 | 地上の way | 上のどれでもない `obj=way` | `pak256_rail`・`pak256_road_city`・`pak256_road_inter`・`pak256_canal`・`pak256_monorail_track`・`pak256_tram_track` | `waytype` |
+
+- 種類は dat で決め、名前は確かめに使う。名前の `<道>` は `rail`・`road`・`canal`・`monorail`・`tram`。
+- AMI の道具は、名前（`ami_` で始まる名前や `_elev_` など）で種類と色を決める。pak256 の名前には当たらないので、この表の形で渡す。
+- 架線の最高速度を左上に出すこと、架線の絵の下に敷く道（架線と道の名前の組）は、AMI の道具にまだ無い物で、AMI へ渡す。
+
+### 路面電車のツールバーの架線
+
+路面電車のツールバー（`config/menuconf.tab` の `toolbar[5]`）には、軌道の次に `wayobjs(2)` と架線の撤去（`general_tool[33],,,2`）を置いている（[#335](https://github.com/128-bit-net/pak256/issues/335)）。線路の架線も一緒に並ぶ。この並びはゲームではまだ確かめていない。
 
 ## アイコンの絵
 
