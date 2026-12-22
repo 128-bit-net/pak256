@@ -58,7 +58,9 @@ sound_interval=8000
 
 ## この pak の値の例
 
-仮の値で、参考です（合わせる必要はありません）。音はどれも合成した自作の物で、録音や他人の素材は使っていません。
+仮の値で、参考です（合わせる必要はありません）。
+
+<!-- 確かめた場所: sound/ の WAV の形式と長さ（2026-12-22）。音の作り方は docs/sound.md（tools/make_sounds.py で合成） -->
 
 - [今の音](https://github.com/128-bit-net/pak256/blob/main/docs/sound.md#%E4%BB%8A%E3%81%AE%E9%9F%B3)
 
