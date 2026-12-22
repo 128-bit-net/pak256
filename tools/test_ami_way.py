@@ -1434,12 +1434,11 @@ class HooksTest(unittest.TestCase):
             if curb:  # 角の丸めの中心はタイルの半幅（13.2m）。舗装の半幅だけを変えると、角が内へ寄る
                 self.assertAlmostEqual(dims["road.paved_half"] + dims["road.edge_curb_corner_r"], 13.2, msg=name)
 
-    def test_canal_and_depot_are_wired(self):
+    def test_canal_is_wired(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         for line in ('check = canal_bank()', 'R.canal_sheet(name, label=render.CANAL_LABEL)\n            check()\n',
                      'if len(bank.data.polygons):', 'scope["canal_build"] = with_bank',
-                     'kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")',
                      'if kind == "monorail":\n        copy_track_profile(name, SPEC["base"])\n        return lambda: R.track_sheet(name)',
                      'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        return monorail_elevated(name)',
                      'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4 or 1 in hits:',
@@ -1910,8 +1909,9 @@ class RenderTest(IconFixture):
 
         with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
                 mock.patch.object(ami_way.way_icons, "write", small_icon), \
-                mock.patch("sys.stdout", new_callable=io.StringIO):
+                mock.patch("sys.stdout", new_callable=io.StringIO) as shown:
             ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
+        return shown.getvalue()
 
     def out(self, name):
         return os.path.join(self.work, "out", name)
@@ -1949,6 +1949,16 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[3][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
 
+    def test_depot_sheet_is_not_drawn_here(self):
+        """車庫の絵は objects/station/depots/blender/render_depots.py が描く（#956）。この道具はシートに触らず、描くスクリプトの名前を出す。"""
+        folder = self.thing("pak256_rail_depot", {"kind": "depot"})
+        before = self.read(folder, "pak256_rail_depot.png")
+        shown = self.render("pak256_rail_depot")
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.read(folder, "pak256_rail_depot.png"), before)
+        self.assertIn(ami_way.DEPOT_RENDER, shown)
+        self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ami_way.DEPOT_RENDER)))
+
     def test_pier_pictures_are_levelled_before_they_go_under_the_floor(self):
         self.thing("pak256_road_elev_x", {"kind": "road_elevated", "pier": {"base": "b"}})
         levelled = []
@@ -1960,18 +1970,6 @@ class RenderTest(IconFixture):
                 mock.patch.object(ami_way, "ami_dat_text", lambda *a: ""):
             self.render("pak256_road_elev_x")
         self.assertEqual(levelled[1:], ["pak256_road_elev_x_pier.png", "pak256_road_elev_x_legs.png"])
-
-    def test_depot_gets_icons(self):
-        self.thing("pak256_rail_depot", {"kind": "depot"})
-        self.render("pak256_rail_depot")
-        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "way_icons"])
-
-    def test_depot_has_no_floor_in_the_back_picture(self):
-        """車庫は奥の絵に床を描かない（判断 163・164）。AMI の _depot_layer を差し替え、4 つの向き全部に当たったことを描いた後に確かめる。"""
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
-            text = f.read()
-        self.assertIn('scope["_depot_layer"] = no_floor', text)
-        self.assertIn("if len(done) < 4:", text)
 
     def test_crossing_copies_ways_and_stamp_and_has_no_icons(self):
         folder = self.thing("pak256_crossing_x", {"kind": "crossing", "ways": ["../a", "../b"]})

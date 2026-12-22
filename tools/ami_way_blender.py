@@ -1,11 +1,11 @@
-"""Blender の中で、AMI のファイルを直さずに pak256 の道・橋・車庫のシートを 1 枚描く（tools/ami_way.py が起動する）。MIT License。
+"""Blender の中で、AMI のファイルを直さずに pak256 の道・橋のシートを 1 枚描く（tools/ami_way.py が起動する）。MIT License。
 
     blender -b --factory-startup --python-exit-code 1 --python tools/ami_way_blender.py -- <対象の名前>
 
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
-描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・depot・canal・monorail・monorail_elevated・monorail_tunnel・
-road_elevated・road_bridge・road_tunnel・tram・tram_catenary・catenary・crossing・canal_crossing・rail_crossing）。
+描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・canal・monorail・monorail_elevated・monorail_tunnel・
+road_elevated・road_bridge・road_tunnel・tram・tram_catenary・catenary・crossing・canal_crossing・rail_crossing）。車庫（depot）は描かない（objects/station/depots/blender/render_depots.py。#956）。
 way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
 
@@ -1166,38 +1166,7 @@ def target(name):
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))
         return tunnel(name, profile)
-    if kind == "depot":
-        return depot(name)
     raise SystemExit(f"[ami_way] 知らない kind: {kind}")
-
-
-def depot(name):
-    """車庫。奥の絵に床は描かず、壁だけにする（判断 163・164。OTRP は道 → 車庫の順に描くので、床を描くと線路の上に重なり、
-    ほかのアドオンの道と合わなくなる）。差し替え: sheetlib の depot の _depot_layer（床の面を描かない）。
-    床を描かないので、depot_sheet の引数の way（床から抜く下の絵）は呼ばれない。"""
-    scope = R.depot_sheet.__globals__
-    layer = scope["_depot_layer"]
-    done = []
-
-    def no_floor(tag, layout):
-        if tag == "floor":
-            done.append(layout)
-            return None
-        return layer(tag, layout)
-
-    scope["_depot_layer"] = no_floor
-
-    def way(layout, snow):
-        raise SystemExit("[ami_way] 車庫の床を描かないのに、床から抜く下の絵が呼ばれた（AMI の depot の作りが変わった）")
-
-    kind = SPEC["base"].removeprefix("ami_").removesuffix("_depot")  # 戸口の寸法は dims の depot.<種類>.door_w・door_h
-
-    def draw():
-        R.depot_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
-        if len(done) < 4:
-            raise SystemExit("[ami_way] 車庫の床を描かない差し替えが当たらない（AMI の depot の作りが変わった）")
-
-    return draw
 
 
 def main():
