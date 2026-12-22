@@ -236,7 +236,7 @@ def roof_snow(name, x0, x1, bE, zE, bR, zR, base, m, P, ridge=True):
     roof_sheet(name + "w", "x", x0 + 0.01, x1 - 0.01, bE, zE, bR, zR, top + 0.006, 0.75, 0.03, m, P, over=0.05)
 
 
-def log_snow(name, logs, m, P, thick=0.09, seed=1, z_fill=0.62):
+def log_snow(name, logs, m, P, thick=0.09, seed=1):
     """冬: 丸太の山の一番上の段に載る雪。logs は (x0, x1, y, z, r) の並び（y の順。z は丸太の芯）。
     丸太の丸みに沿ってうねり、谷を埋める 1 枚の面。両端は丸太ごとの長さに合わせて少し引き、縁は丸太の中まで下ろす"""
     rnd = random.Random(seed)
@@ -251,7 +251,7 @@ def log_snow(name, logs, m, P, thick=0.09, seed=1, z_fill=0.62):
         a, b, yc, zc, r = logs[k]
         lo = zc + math.sqrt(max(0.0, r * r - (y - yc) ** 2))         # 丸太の上の面
         e = min(1.0, min(j, ny - j) / 3)                               # 両脇の縁は薄く
-        hi = max(lo, zc + r * (0.55 + 0.45 * z_fill)) if 0.3 < abs(y - yc) / r and 3 < j < ny - 3 else lo
+        hi = max(lo, zc + r * 0.83) if 3 < j < ny - 3 else lo          # 丸太の間の谷を埋める
         ca, cb = cut[k]
         row = []
         for i in range(nx + 1):
@@ -572,7 +572,7 @@ class Ground:
             r = r * smooth(q, 1.4, 1.4 + fade)
         self.paint(r * amt, rut)
         self.z -= r * deep
-        self.tracks = np.maximum(self.tracks * (1 - k), r)
+        self.tracks = np.maximum(self.tracks, r)
         if crown is not None:
             self.paint((1 - smooth(d + 0.35 * self.w1, 0.15, 0.6)) * 0.6 * smooth(self.w2, -0.5, 0.3) * k, crown)
         return k
@@ -708,7 +708,7 @@ def pivot_at(P, name, x, y, ang, z=0.0, s=MACHINE):
 def log_truck(P, x, y, ang, m, m_vc, rows_=3, seed=9, snow=None):
     """丸太を積むトラック（全長 9.6m・3 軸。前 = ローカルの +x）。前の端が x = 4.8。
     snow: 冬の、荷の丸太の上の雪の材質"""
-    T = pivot_at(P, "truck", x, y, ang)
+    T = pivot_at(P, "truck", x, y, ang, -0.04)      # 車輪の跡で沈んだ地面に合わせる
     z = Z0 / MACHINE
     for s in (-1, 1):
         box("tframe", -4.7, 4.3, s * 0.45 - 0.12, s * 0.45 + 0.12, z + 0.62, z + 0.92, m["dark"], parent=T)
@@ -757,7 +757,7 @@ def log_truck(P, x, y, ang, m, m_vc, rows_=3, seed=9, snow=None):
 def loader(P, x, y, ang, m, m_vc, reach=5.6, tip=4.9, track=None, logs=3, log_ang=0.0):
     """丸太をつかむ積み込み機（履帯の台車・回る車体・運転室・2 つ折れの腕・つかみ）。腕の先 = ローカルの (reach, 0)、つかみの上の高さ tip。
     track は履帯の向き（車体と別の角度）、log_ang はつかんだ丸太の向き（ローカル）"""
-    U = pivot_at(P, "ld_low", x, y, ang if track is None else track)
+    U = pivot_at(P, "ld_low", x, y, ang if track is None else track, -0.02)
     z = Z0 / MACHINE
     for s in (-1, 1):
         yy = s * 1.12
@@ -768,7 +768,7 @@ def loader(P, x, y, ang, m, m_vc, reach=5.6, tip=4.9, track=None, logs=3, log_an
         for xx in (-1.1, -0.37, 0.37, 1.1):
             cyl("ld_rol", xx, yy, z + 0.30, 0.16, 0.66, "y", m["steel"], verts=10, parent=U)
     box("ld_frame", -1.1, 1.1, -0.84, 0.84, z + 0.42, z + 0.80, m["dark"], parent=U)
-    T = pivot_at(P, "ld_up", x, y, ang)
+    T = pivot_at(P, "ld_up", x, y, ang, -0.02)
     cyl("ld_turn", 0, 0, z + 0.93, 0.72, 0.28, "z", m["steel"], verts=20, parent=T)
     zb = z + 1.05
     box("ld_plate", -1.75, 1.45, -1.25, 1.25, zb, zb + 0.22, m["dark"], parent=T)

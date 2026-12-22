@@ -44,7 +44,10 @@ def verge(rnd, n, x0, x1, y0, y1):
     return [(rnd.uniform(x0, x1), rnd.uniform(y0, y1)) for _ in range(n)]
 
 
-def layout(P, leaf, vc, gm, arm, snow):
+def layout(P, mats, snow):
+    """敷地の全部を並べる。mats: 材質（leaf 立ち木・下草、lying 寝かせた木と枝の山、vc 丸太など、arm 積み込み機の腕、ground 地面）。
+    snow: 屋根・丸太の山・切り株に載せる雪の材質（夏は None）"""
+    leaf, lying, vc = mats["leaf"], mats["lying"], mats["vc"]
     trees, grass = F.tree_set(leaf), F.tuft_set(leaf)
     grid = [(i, j, 5.0 + i * 6.6, 5.0 + j * 6.6) for j in range(5) for i in range(5)]
     old = [(x, y, 11.0 * (1 - 0.08 * ((i + 2 * j) % 3))) for i, j, x, y in grid if i + j <= 4]
@@ -77,14 +80,14 @@ def layout(P, leaf, vc, gm, arm, snow):
     if snow:
         # 土が透ける所: 車輪の跡、機械が動く積み場の踏み跡、木の根元、伐った跡の薄い所
         bare = 0.62 * g.tracks
-        yard = g.rect(43.0, 57.0, 50.0, 66.0, soft=2.0, wob=2.0) * F.smooth(F.vnoise(g.x, g.y, 0.5, 97), 0.46, 0.66)
-        bare = np.maximum(bare, 0.5 * yard)
+        yard = g.rect(43.0, 57.0, 50.0, 66.0, soft=2.0, wob=2.0) * F.smooth(F.vnoise(g.x, g.y, 0.22, 97), 0.36, 0.72)
+        bare = np.maximum(bare, 0.36 * yard)
         for x, y, _ in old + front:
             bare = np.maximum(bare, 0.5 * g.disc(x, y, 1.1, 0.8, 0.5))
         for x, y, _ in young:
             bare = np.maximum(bare, 0.4 * g.disc(x, y, 0.6, 0.5, 0.4))
         g.snow(bare)
-    g.done(P, gm)
+    g.done(P, mats["ground"])
 
     F.plant(P, trees["old"], old, 11.0, 1, zf=g.height)
     F.plant(P, trees["young"], young, 6.0, 2, 0.2, zf=g.height)
@@ -103,26 +106,26 @@ def layout(P, leaf, vc, gm, arm, snow):
     y1 = F.log_deck(M, 52.6, 57.4, 43.9, 5, 3, 0.40, 23, tops=decks[2])                      # 短く切った丸太
     F.deck_stakes(M, (53.6, 56.4), 43.9, y1, 1.5, tint(WOOD, 0.8))
     # 倒して枝を払った丸太（集める前）
-    for a, b, r in (((22.0, 49.0, 0.55), (33.0, 49.6, 0.55), 0.36), ((22.5, 63.4, 0.55), (32.5, 64.6, 0.55), 0.34)):
+    for a, b, r in (((22.0, 49.0, 0.55), (33.0, 49.6, 0.47), 0.36), ((22.5, 63.4, 0.53), (32.5, 64.6, 0.45), 0.34)):
         M.tube(a, b, r, r * 0.8, tint(F.BARK, 1.02), 12, F.CUT)
     M.done("props", vc, P)
     if snow:
         caps.done("sn_stump", snow, P)
         for i, tops in enumerate(decks):
             F.log_snow(f"sn_deck{i}", tops, snow, P, seed=i + 1)
-    F.fallen_tree(P, leaf, 31.0, 23.2, math.radians(197), 41)
-    F.fallen_tree(P, leaf, 13.6, 34.2, math.radians(191), 42, 9.5)
-    F.brush("brush1", P, leaf, 33.4, 57.0, 1.9, 1.7, 1.1, 51)
-    F.brush("brush2", P, leaf, 26.6, 71.0, 2.8, 1.8, 1.3, 52)
-    F.brush("brush3", P, leaf, 46.0, 73.6, 2.4, 1.9, 1.2, 53)
+    F.fallen_tree(P, lying, 31.0, 23.2, math.radians(197), 41)
+    F.fallen_tree(P, lying, 13.6, 34.2, math.radians(191), 42, 9.5)
+    F.brush("brush1", P, lying, 33.4, 57.0, 1.9, 1.7, 1.1, 51)
+    F.brush("brush2", P, lying, 26.6, 71.0, 2.8, 1.8, 1.3, 52)
+    F.brush("brush3", P, lying, 46.0, 73.6, 2.4, 1.9, 1.2, 53)
     F.hut(P, 62.0, 70.6, 43.6, 50.0, porch=1.6, snow=snow)
 
     mc = F.machine_mats(P)
     if snow:
-        for key, amt in (("body", 0.9), ("cab", 0.9), ("steel", 0.6), ("dark", 0.55), ("track", 0.45)):
-            F.snowy(mc[key], P, amt)
+        for key, amt in (("body", 0.95), ("cab", 0.95), ("steel", 0.75), ("dark", 0.75), ("track", 0.5)):
+            F.snowy(mc[key], P, amt, bare=0.12)
     F.log_truck(P, 39.2, 61.0, math.pi / 2, mc, vc, rows_=2, snow=snow)
-    F.loader(P, 49.0, 58.6, math.pi - 0.05, mc, arm, reach=8.0, tip=3.9, track=math.pi / 2, log_ang=math.pi / 2 + 0.05)
+    F.loader(P, 49.0, 58.6, math.pi - 0.05, mc, mats["arm"], reach=8.0, tip=4.1, track=math.pi / 2, log_ang=math.pi / 2 + 0.05)
 
     spots = (verge(rnd, 24, 1, 78, 35.6, 36.4) + verge(rnd, 16, 44, 78, 41.6, 42.6) + verge(rnd, 26, 44, 76, 4, 35) + verge(rnd, 26, 21, 36, 44, 78)
              + verge(rnd, 10, 43, 66, 76, 78) + verge(rnd, 10, 74.5, 77.5, 44, 66) + verge(rnd, 10, 18, 35, 14, 35))
@@ -131,15 +134,22 @@ def layout(P, leaf, vc, gm, arm, snow):
 
 def build(variant):
     P = site("forest", SITE / 2, SITE / 2)
-    leaf = F.vc_mat("leaf", vary=0.10, warm=0.07, rough=0.85, spec=0.15)
-    vc = F.vc_mat("vcol", rough=0.88, spec=0.14, noise=(5.0, 0.10), P=P)
-    if variant == "winter":
-        F.snowy(leaf, P, 0.95, 0.30, 0.62, scale=0.9, bare=0.45, band=(0.36, 0.56), weight=(0.42, 0.80))
-        F.snowy(vc, P, 0.92, 0.45, 0.80)
-        arm = F.snowy(F.vc_mat("vcol_arm", rough=0.88, spec=0.14, noise=(5.0, 0.10), P=P), P, 0.55, 0.70, 0.95)      # 動いている腕は薄い雪
-        gm = F.vc_mat("ground", rough=0.9, spec=0.2, noise=(3.8, 0.03), bump=(14.0, 0.12), P=P)       # snow_ground_mat と同じ値
-        layout(P, leaf, vc, gm, arm, snow_mat(P, "fp_snow", drift=True))
+    winter = variant == "winter"
+
+    def leaves(name):
+        return F.vc_mat(name, vary=0.10, warm=0.07, rough=0.85, spec=0.15)
+
+    def wood(name):
+        return F.vc_mat(name, rough=0.88, spec=0.14, noise=(5.0, 0.10), P=P)
+    m = {"leaf": leaves("leaf"), "vc": wood("vcol")}
+    m["lying"], m["arm"] = (leaves("leaf_lying"), wood("vcol_arm")) if winter else (m["leaf"], m["vc"])
+    if winter:
+        m["ground"] = F.vc_mat("ground", rough=0.9, spec=0.2, noise=(3.8, 0.03), bump=(14.0, 0.12), P=P)       # snow_ground_mat と同じ値
+        F.snowy(m["leaf"], P, 0.96, 0.24, 0.55, scale=0.9, bare=0.35, band=(0.36, 0.56), weight=(0.34, 0.70))
+        F.snowy(m["lying"], P, 0.92, 0.20, 0.55, scale=1.3, bare=0.6, band=(0.40, 0.58), weight=(0.06, 0.30))   # 向きがばらばらなので、面の向きで載せる
+        F.snowy(m["vc"], P, 0.92, 0.45, 0.80)
+        F.snowy(m["arm"], P, 0.55, 0.70, 0.95)      # 動いている腕は薄い雪
     else:
-        gm = F.vc_mat("ground", rough=0.96, spec=0.08, noise=(3.0, 0.08), bump=(9.0, 0.35), P=P)
-        layout(P, leaf, vc, gm, vc, None)
+        m["ground"] = F.vc_mat("ground", rough=0.96, spec=0.08, noise=(3.0, 0.08), bump=(9.0, 0.35), P=P)
+    layout(P, m, snow_mat(P, "fp_snow", drift=True) if winter else None)
     return P
