@@ -214,7 +214,6 @@ def table(key, o):
 
 def main():
     for key, o in STOPS.items():
-        sheet(o).save(os.path.join(HERE, f"{key}.png"))
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))
 
