@@ -1,6 +1,6 @@
 # 地面の描き方
 
-地面一式（`objects/ground/`）の決め事。256px のタイルで、本体（OTRP）が地面をどう読むかをまとめた。[#5](https://github.com/128-bit-net/pak256/issues/5) で描いた。絵は仮（数式で描いた物）で、見た目は後から描き直す。
+地面一式（`objects/ground/`）の決め事。256px のタイルで、本体（OTRP）が地面をどう読むかをまとめた。[#5](https://github.com/128-bit-net/pak256/issues/5) で描いた。気候・水・壁の絵は、選ばれた案の写実的な絵（[#911](https://github.com/128-bit-net/pak256/issues/911)。[案](records/2026-12-22_ground-river-ideas.md)・[描き直しの記録](records/2026-12-22_ground-river-redraw.md)）。
 
 地面の決まり（タイルの寸法、物ごとの番号と並び、つなぎ目、本体の動き）は、[サイトの地面](https://128-bit-net.github.io/pak256/spec/ground)（元は [site/spec/ground.md](../site/spec/ground.md)）が本体。ここには pak256 の作り方と描いた中身を残す。経緯と確かめたことは [記録](records/2026-12-01_spec-tree-ground.md)。
 
@@ -11,9 +11,14 @@
 | 場所 | 中身 |
 |---|---|
 | `objects/ground/Outside/` | 地図の外のタイル 1 枚だけ。本体は `ground.Outside.pak` というファイルを先に探してタイルの幅を決めるので、別のフォルダにしてある（フォルダ名の大文字小文字もそのまま pak の名前になる） |
-| `objects/ground/temperate/` | それ以外の地面。`draw_ground.py`（元・MIT）が絵（PNG のシート）と dat を書き出す。書き出した物もコミットしてある |
+| `objects/ground/temperate/` | それ以外の地面。`draw_ground.py`（元・MIT）が絵（PNG のシート）と dat を書き出す。気候・水・壁の模様は `ground_art.py`、周期つきの面と光の部品は `ground_field.py`。書き出した物もコミットしてある |
+| `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass_base.png`）と、それを Blender で描く `render_grass.py`・`grass.py` |
 
-作り直すとき: `python -X utf8 objects/ground/temperate/draw_ground.py`（Pillow だけで動く。十数秒）。組むのは `python -X utf8 tools/build.py`。
+作り直すとき: `python -X utf8 objects/ground/temperate/draw_ground.py`（numpy と Pillow。十数秒）。組むのは `python -X utf8 tools/build.py`。
+
+- 草の房の形を直すときだけ、先に `python -X utf8 objects/ground/temperate/blender/render_grass.py`（Blender。クラウドの CPU で約 1 分）を流す。色と濃淡は `ground_art.py` の `GRASS`・`GRASS_CONTRAST` で決まり、Blender は要らない。
+- 数式の絵は CI の `redraw` が描き直して、画素が同じことを確かめる。草の元の絵は Blender の組（`redraw_check.py --blender`）。
+- 川（`objects/river/draw_river.py`）も同じ部品を使う。水の波か雪の模様を直したら、川も描き直す。
 
 ## タイルの寸法
 
@@ -29,11 +34,16 @@
 
 | Name | pak256 の絵 |
 |---|---|
-| `ClimateTexture` | 7 気候を気候ごとの式で描き分けた（[#101](https://github.com/128-bit-net/pak256/issues/101)）: 砂漠は砂丘のさざ波と小石、熱帯は濃い茂みと若葉、地中海は乾いた草と赤茶の土・石灰岩、温帯は草、ツンドラはこけと地衣類・湿った土・残雪、岩は割れ目のある岩盤、雪は吹きだまりの青い影（模様全体の明るさは `SNOW_LEVEL` = 0.92。光の当たる坂の面が真っ白にならないように抑えた。[#233](https://github.com/128-bit-net/pak256/issues/233)） |
+| `ClimateTexture` | 高さのある面を作り、太陽（画面の左）の光と影を付けて描く。砂漠は風の波、熱帯は丸い株の茂み、地中海は枯れ草（房は温帯と同じ絵）と赤茶の土と石のかけら、温帯は草の房（Blender）、ツンドラは低いこけと灰色の地衣類にこけの緑と枯れ草色の色むら、岩は砕けた石、雪は風が削った浅い段。平均の色は `ground_art.py` の `SAND`・`TROPIC` など。砂漠と雪は、光の当たる坂の面が真っ白にならない明るさに抑えた（[#233](https://github.com/128-bit-net/pak256/issues/233)）。波長 40px より長いむらは弱める（タイルごとに同じ染みが並んで見えるため） |
 | `LightTexture` | 平らが 134。光の当たる面は 1 段 152・2 段 160（`LIT`）、陰の面は 108・90（`SHADE_STEP`）。斜面は升を南西-北東の線で 2 面に分けて塗る。丘と凹みの奥と手前の角（3・27・6・54・13・37・26・74）だけは中央の縦の線で左右に分ける（[#232](https://github.com/128-bit-net/pak256/issues/232)・[#233](https://github.com/128-bit-net/pak256/issues/233)）。角の分け方と雪の面が真っ白にならないことは `tools/test_ground.py` が確かめる。特別な色（`0x6B6B6B` など）に当たる値は 1 ずらす |
 | `SlopeTrans` | 回転 0 の絵の四隅は `draw_ground.py` の `SLOPE_TRANS_CORNERS` |
-| `Water` | 深さ 0〜5 の行に 8 コマ |
-| `Slopes`・`Basement` | 128・64 の周期の模様 |
+| `Water` | 深さ 0〜5 の行に 8 コマ。波長 8〜24px の波を重ね、波の背に空が映る。波の数は斜め格子の整数、動きは 8 コマで整数回なので、周期も最後 → 最初のコマもつながる |
+| `Slopes` | 岩の混じった土の崖。模様は横 128px・縦 32px（1 段）の周期 |
+| `Basement` | コンクリートの擁壁。横 32px ごと・縦 16px ごとに継ぎ目。周期は `Slopes` と同じ |
+
+壁の明るさは建物の光に合わせ、奥の壁（左下を向く）が日なた、左の壁（右下を向く）が日陰（0.78 倍）。壁の上の縁に陰は付けない（2 段を超える壁は本体が 2 段の絵を積むので、途中に線が出る）。
+
+絵を 5 ビットに丸めたときに段の縞が出ないように、どの模様も細かい点に散らしてから整数にする（`ground_field.py` の `to_bytes`）。
 
 `SlopeTrans` の境は、pak256 の絵では縁に小さな丸い突起が並ぶ。
 
@@ -50,4 +60,4 @@
 - 地面の決まりを変えるときは、進捗管理から AMI の進捗管理へ知らせる（AMI の `check_ground_mask.py` が同じ決まりを持っている）。
 - 壁と柵は、地面の高さ 0 の菱形に合わせて描く。本体が段の分だけ上に動かす。
 - 絵の色は RGBA で、透明は α = 0。`0xE7FFFF` と、makeobj が特別な色にする物（`tools/specialcolors.py` の `SPECIAL`）は使わない。
-- 斜め格子の周期: ClimateTexture と Water は、`(128,64)` ずらしても `(128,-64)` ずらしても同じ模様になるように描く（隣のタイルとつなげるため）。`draw_ground.py` の `lattice()` と `vnoise()` がその座標。ClimateTexture は `tools/test_ground.py` が、コミットしてある PNG で確かめる（Water は菱形で、ずらした先が重ならないので対象外）。
+- 斜め格子の周期: ClimateTexture と Water は、`(128,64)` ずらしても `(128,-64)` ずらしても同じ模様になるように描く（隣のタイルとつなげるため）。`ground_field.py` の輪（256 × 128）の上で作ると、必ず合う。`tools/test_ground.py` が、ClimateTexture はコミットしてある PNG と元の色で、Water は菱形に切る前の模様と、並べた境の差で確かめる。

@@ -12,9 +12,9 @@
 
 ![太さの違う川が合流している画面](/spec/river-screen.png)
 
-太さの違う川が合流する所です（等倍）。絵はどれも仮です。
+太さの違う川が合流する所です（等倍）。
 
-<!-- 確かめた場所: OTRP の最新版、右側通行の地図（2026-12-01）。objects/river/river.yaml、config/simuconf.tab の river_type（2026-12-22） -->
+<!-- 確かめた場所: OTRP の最新版、右側通行の地図（2026-12-22）。objects/river/river.yaml、config/simuconf.tab の river_type（2026-12-22） -->
 
 ## 大きさと基準点
 
