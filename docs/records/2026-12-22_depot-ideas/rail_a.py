@@ -33,7 +33,7 @@ def facade(sc, side, p, bays, a0=-W, a1=W, skip=()):
             sc.on(side, p, a - 1.1, a + 0.6, 0.0, 0.40, 0.75, 2.75, "steel_lt", "cabinet")
             sc.on(side, p, a - 0.95, a - 0.30, 0.36, 0.44, 1.7, 2.45, "yellow", "cabmark")
             sc.pipe(side, p, a + 1.05, 0.5, 9.0)
-    sc.pc(*rect(side, p, a0 - 0.12, a1 + 0.12, 0.0, 0.27), 9.05, 10.34, faces=(side,), base="under", name="band")
+    sc.pc(*rect(side, p, a0 - 0.12, a1 + 0.12, 0.0, 0.27), 9.05, 10.47, faces=(side,), base="under", name="band")
     sc.on(side, p, a0 - 0.135, a1 + 0.135, 0.0, 0.31, 8.72, 9.06, "coping", "bandline")
 
 
@@ -107,13 +107,13 @@ def entry(sc):
         a, b = sorted((s * (W - 0.6), s * W))
         sc.on("+y", W, a, b, 0.0, 0.23, 0.3, 8.75, "steel2", "pilaster")
         a, b = sorted((s * (h - 0.012), s * (h + 0.42)))
-        sc.on("+y", W, a, b, -0.30, 0.46, FOOT, DH + 0.42, "iron", "jamb")
+        sc.on("+y", W, a, b, -0.30, 0.19, FOOT, DH + 0.42, "iron", "jamb")
         a, b = sorted((s * (h - 0.02), s * (h + 0.44)))
         for k in range(3):                  # 当たり防ぎの黄と黒
-            sc.on("+y", W, a, b, 0.30, 0.475, 0.25 + k * 0.72, 0.61 + k * 0.72, "yellow", "hazard")
+            sc.on("+y", W, a, b, 0.10, 0.205, 0.25 + k * 0.72, 0.61 + k * 0.72, "yellow", "hazard")
         c = s * (h + 0.55 + 1.95)
         leaf(sc, c, 3.8)
-    sc.on("+y", W, -h + 0.03, h - 0.03, -0.30, 0.45, DH, DH + 0.42, "iron", "lintel")
+    sc.on("+y", W, -h + 0.03, h - 0.03, -0.30, 0.18, DH, DH + 0.42, "iron", "lintel")
     sc.on("+y", W, -8.6, 8.6, 0.0, 0.40, DH + 0.46, DH + 0.80, "steel_lt", "rail")
     sc.lamp("+y", W + 0.02, -10.7, 6.6)
     sc.lamp("+y", W + 0.02, 10.7, 6.6)
@@ -121,7 +121,7 @@ def entry(sc):
     sc.on("+y", W, 10.15, 11.25, 0.05, 0.16, 3.8, 4.45, "blue", "boardmark")
     sc.on("+y", W, 10.15, 11.25, 0.05, 0.16, 3.05, 3.6, "yellow", "boardmark")
     sc.on("+y", W, -11.4, -10.0, 0.0, 0.34, 0.8, 2.5, "red", "hydrant")
-    sc.pc(-W - 0.12, W + 0.12, W, W + 0.27, 9.05, 10.34, faces=("+y",), base="under", name="band")
+    sc.pc(-W - 0.12, W + 0.12, W, W + 0.27, 9.05, 10.47, faces=("+y",), base="under", name="band")
     sc.on("+y", W, -W - 0.135, W + 0.135, 0.0, 0.31, 8.72, 9.06, "coping", "bandline")
 
 
@@ -160,7 +160,7 @@ def roof(sc):
     B(-lx - 0.32, lx + 0.32, -ly - 0.32, ly + 0.32, 10.62, 10.80, "coping", name="lantroof")
     for k in range(-4, 5):
         B(-lx - 0.2, lx + 0.2, k * 2.1 - 0.1, k * 2.1 + 0.1, 10.80, 10.88, "steel_lt", name="lantrib")
-    sc.cap(-lx - 0.32, lx + 0.32, -ly - 0.32, ly + 0.32, 10.86, 0.22)
+    sc.cap(-lx - 0.32, lx + 0.32, -ly - 0.32, ly + 0.32, 10.86, 0.22, inset=0.30)     # 縁の板を見せて、後ろの屋根の雪と分ける
     # 天窓・換気塔・室外機・点検の口
     for x in (7.6, -7.6):
         for y in (-7.4, -1.4, 4.6):

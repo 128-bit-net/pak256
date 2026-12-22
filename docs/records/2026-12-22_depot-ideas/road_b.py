@@ -27,8 +27,8 @@ def build(variant):
     M["clad"] = stripe(bmat("rb_clad", (0.62, 0.63, 0.61), sc.P, rough=0.65, spec=0.3, noise=(1.0, 0.04), streak=(1.0, 0.11, True), grime=(0.2, 0.3, 2.0)), sc.P, "xy", 0.9, 0.05)
 
     # ---- 床と中（入口の屋根の下は外と同じ床） ----
-    sc.floor(x=W)
-    for x, y, rx, ry, k in ((-10.4, 11.6, 0.7, 0.45, 0.3), (-10.8, 4.4, 0.6, 0.8, 1.4), (10.4, 12.2, 0.6, 0.4, 2.0)):
+    sc.floor(x=W, front=True)
+    for x, y, rx, ry, k in ((-10.4, 11.6, 0.7, 0.45, 0.3), (-10.8, 4.4, 0.6, 0.8, 1.4)):
         sc.stain(x, y, rx, ry, k=k)
     sc.inside(ZE - 0.2, w=12.3, y1=YF - T, bench=False, crane=False, back=X1 - T, bays=4)
     sc.bench_row(-11.85, 1.6)
@@ -45,12 +45,19 @@ def build(variant):
     sc.at("entry")
     h = DW / 2
     top = roofline(0.10 if sc.near else 0.0)
-    extrude_xz(sc, "entrywall", [(-W, FOOT), (-h, FOOT), (-h, DH + 0.1), (h, DH + 0.1), (h, FOOT), (X1, FOOT)] + top, YF - T, YF, "clad")
+    # 口がタイルの辺より奥にあるので、入口が手前の向きでは、口の -x の側の壁は奥の絵に入れる（手前の絵に入れると、口を出た車の上に重なる）
+    left = [(-W, DH + 0.1)] if sc.near else [(-W, FOOT), (-h, FOOT)]
+    extrude_xz(sc, "entrywall", left + [(-h, DH + 0.1), (h, DH + 0.1), (h, FOOT), (X1, FOOT)] + top, YF - T, YF, "clad")
     if sc.near:
+        sc.at("far")
+        extrude_xz(sc, "entryleft", [(-W, FOOT), (-h, FOOT), (-h, 7.2), (-W, 7.2)], YF - T, YF - 0.03, "clad")
         for s in (-1, 1):
+            sc.at("far" if s < 0 else "entry")
             a, b = sorted((s * (h - 0.012), s * (h + 0.4)))
             sc.on("+y", YF, a, b, -0.25, 0.22, FOOT, DH + 0.1, "iron", "jamb")
+        sc.at("far")
         sc.window("+y", YF, -h - 2.7, 1.7, 2.6, 2.2, 3, 2, frame="iron")
+        sc.at("entry")
         ring = roofline(0.32) + list(reversed(roofline(-0.18)))
         extrude_xz(sc, "rim", ring, YF - T - 0.06, YF + 0.16, "coping")
     sc.at("near")
@@ -106,7 +113,7 @@ def roof(sc):
     for p in o.data.polygons:
         p.use_smooth = True
     for y in (-9.6, -4.6, 0.4, 4.6):
-        for nm, m, lo, hi, d in (("skyframe", "coping", -0.1, 0.24, 0.0), ("skylight", "sky", 0.0, 0.30, 0.16)):
+        for nm, m, lo, hi, d in (("skyframe", "coping", -0.1, 0.15, 0.0), ("skylight", "sky", 0.0, 0.20, 0.16)):
             a0, a1 = 0.80 + d * 0.12, 1.22 - d * 0.12
             pts = roofline(hi, a0, a1, 10) + list(reversed(roofline(lo, a0, a1, 10)))
             extrude_xz(sc, nm, pts, y - 0.85 + d, y + 0.85 - d, m)

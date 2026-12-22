@@ -28,14 +28,15 @@ def build(variant):
     M["concr"] = bmat("m_conc", (0.40, 0.39, 0.36), sc.P, rough=0.95, spec=0.15, noise=(2.0, 0.07), streak=(1.0, 0.18, True), grime=(0.2, 0.0, 1.6))
 
     # ---- 地面の舗装・中の床（桁の両脇の高いホーム） ----
+    # 奥の側の舗装は、桁（高さ 1.85m）に隠れる幅を空ける（奥の絵は桁の絵の上に重なるので、描くと桁の上の面を消す）
     sc.at("far")
-    sc.plane(-E, -1.12, -E, E, 0.02, "slab", "pad")
+    sc.plane(-E, -3.45, -E, E, 0.02, "slab", "pad")
     sc.plane(1.35, E, -E, E, 0.02, "slab", "pad")
     for y in (-8.8, -4.4, 0.0, 4.4, 8.8):
-        for a, b in ((-E, -1.14), (1.35, E)):
+        for a, b in ((-E, -3.45), (1.35, E)):
             sc.plane(a, b, y - 0.09, y + 0.09, 0.034, "joint", "joint")
-    B(-W + 0.05, -2.75, Y0 + T, Y1 - T, 2.05, 2.45, "slab", name="deck")
-    B(-3.02, -2.72, Y0 + T + 0.012, Y1 - T - 0.012, 2.0, 2.5, "yellow", name="deckedge")
+    B(-W + 0.05, -3.05, Y0 + T, Y1 - T, 2.05, 2.45, "slab", name="deck")
+    B(-3.30, -3.02, Y0 + T + 0.012, Y1 - T - 0.012, 2.0, 2.5, "yellow", name="deckedge")
     B(-W, -W + T, Y0 + T, Y1 - T, Z0, Z1 - R, "skin", name="wallfar")
     on("+x", -W + T, Y0 + T, Y1 - T, 0.0, 0.05, 2.45, Z1 - 0.8, "inner", "innerface")
     on("+x", -W + T, Y0 + T, Y1 - T, 0.0, 0.10, 2.45, 3.6, "dado", "dado")
@@ -83,7 +84,7 @@ def build(variant):
     o = extrude_xz(sc, "shell", cut + list(reversed(cin)), Y0 + T + 0.01, Y1 - T - 0.01, "skin")
     for p in o.data.polygons:
         p.use_smooth = False
-    B(2.75, W - 0.32, Y0 + T, Y1 - T, 2.05, 2.45, "slab", name="deck")
+    B(3.02, W - 0.32, Y0 + T, Y1 - T, 2.05, 2.45, "slab", name="deck")
     n = 7
     for i in range(3):                     # 門の間の横長の窓と会社の色の帯
         a0, a1 = FRAMES[i] + 0.75, FRAMES[i + 1] - 0.75
@@ -120,8 +121,8 @@ def build(variant):
 
 def frame(sc, y):
     d = 0.52
-    for s, side in ((-1, "far"), (1, "near")):
-        sc.at(side)
+    sc.at("near")                          # 奥の側の柱も手前の絵に入れる（はりとの継ぎ目に点が出ない。桁の上の車両の手前には来ない所）
+    for s in (-1, 1):
         x0, x1 = sorted((s * (W + 0.18), s * (W + 1.45)))
         sc.B(x0, x1, y - d, y + d, FOOT, 9.4, "concr", bevel=0.08, name="pier")
         a, b = sorted((s * (W + 0.02), s * (W + 1.75)))

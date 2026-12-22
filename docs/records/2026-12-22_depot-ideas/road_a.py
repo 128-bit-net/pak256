@@ -36,7 +36,7 @@ def dress(sc, side, p, bays, a0=-W, a1=W):
             on(side, p, a + 0.3, a + 1.8, 0.0, 0.43, 0.45, 1.9, "red", "hydrant")
     faces = dict(faces=(side,), base="under", name="band")
     x = (p, p + 0.27, a0 - 0.12, a1 + 0.12) if side == "+x" else (a0 - 0.12, a1 + 0.12, p - 0.27, p)
-    sc.pc(*x, 9.05, 10.34, **faces)
+    sc.pc(*x, 9.05, 10.47, **faces)
     on(side, p, a0 - 0.135, a1 + 0.135, 0.0, 0.31, 8.72, 9.06, "coping", "bandline")
 
 
@@ -100,18 +100,18 @@ def entry(sc):
         a, b = sorted((s * (W - 0.52), s * W))
         on("+y", W, a, b, 0.0, 0.24, 0.3, 8.75, "pilas", "pilaster")
         a, b = sorted((s * (h - 0.012), s * (h + 0.50)))
-        on("+y", W, a, b, -0.30, 0.44, FOOT, DH + 0.60, "iron", "jamb")
+        on("+y", W, a, b, -0.30, 0.19, FOOT, DH + 0.60, "iron", "jamb")
         a, b = sorted((s * (h - 0.02), s * (h + 0.52)))
         for k in range(3):
-            on("+y", W, a, b, 0.30, 0.46, 0.25 + k * 0.72, 0.61 + k * 0.72, "yellow", "hazard")
+            on("+y", W, a, b, 0.10, 0.205, 0.25 + k * 0.72, 0.61 + k * 0.72, "yellow", "hazard")
         c = s * (h + 2.45)
         sc.window("+y", W, c, 6.55, 2.7, 1.65, 3, 1, frame="iron")
         sc.lamp("+y", W, c, 5.55)
     sc.door("+y", W, h + 2.45, 1.7, 2.9, leaf="blue")
     sc.window("+y", W, -h - 2.45, 2.0, 2.4, 2.4, 2, 2, frame="iron")
-    on("+y", W, -h + 0.03, h - 0.03, -0.32, 0.43, DH, DH + 0.60, "steel_lt", "shutbox")           # 巻き上げた戸の箱
+    on("+y", W, -h + 0.03, h - 0.03, -0.32, 0.18, DH, DH + 0.60, "steel_lt", "shutbox")           # 巻き上げた戸の箱
     for k in range(-3, 4):
-        on("+y", W, k * 2.3 - 0.10, k * 2.3 + 0.10, 0.40, 0.48, DH + 0.02, DH + 0.58, "iron", "shutrib")
+        on("+y", W, k * 2.3 - 0.10, k * 2.3 + 0.10, 0.10, 0.23, DH + 0.02, DH + 0.58, "iron", "shutrib")
     # 入口の上の広い板（会社の色）と、中央の丸い印（補助色）
     on("+y", W, -h - 0.05, h + 0.05, 0.0, 0.22, DH + 0.72, 8.66, "coping", "signframe")
     n = 6
@@ -121,9 +121,9 @@ def entry(sc):
     z = (DH + 0.72 + 8.66) / 2
     sc.C(0, W + 0.22, z, 1.12, 0.26, "y", "coping", verts=32, name="signrim")
     sc.company(sc.C(0, W + 0.27, z, 0.93, 0.26, "y", "under", verts=32, name="round"), sub=True, faces=("+y",))
-    for r, d, m in ((0.66, 0.03, "tyre"), (0.36, 0.06, "coping"), (0.16, 0.09, "iron")):       # タイヤの印
+    for r, d, m in ((0.66, 0.02, "tyre"), (0.36, 0.04, "coping"), (0.16, 0.06, "iron")):       # タイヤの印
         sc.C(0, W + 0.27 + d, z, r, 0.26, "y", m, verts=24, name="wheelmark")
-    sc.pc(-W - 0.12, W + 0.12, W, W + 0.27, 9.05, 10.34, faces=("+y",), base="under", name="band")
+    sc.pc(-W - 0.12, W + 0.12, W, W + 0.27, 9.05, 10.47, faces=("+y",), base="under", name="band")
     on("+y", W, -W - 0.135, W + 0.135, 0.0, 0.31, 8.72, 9.06, "coping", "bandline")
 
 

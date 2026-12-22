@@ -98,12 +98,13 @@ class Depot(Site):
         self.side({"entry": "f" if self.near else "b", "back": "b" if self.near else "f", "far": "b", "near": "f"}[where])
 
     # ---- 床 ----
-    def floor(self, y0=-12.3, y1=E, x=12.3, m="slab"):
+    def floor(self, y0=-12.3, y1=E, x=12.3, m="slab", front=False):
         """道の両脇の床（道の絵の上には描かない）。床を無くす案では、この呼び出しだけを外す。"""
-        self.at("far")
         t = self.track
         for a, b in ((-x, -t + self.lap), (t, x)):
+            self.at("near" if front and a > 0 else "far")    # front: 手前の側の床を、その上に立つ物と同じ手前の絵に入れる（足元に点が出ない）
             self.plane(a, b, y0, y1, 0.02, m, "floor")
+        self.at("far")
 
     def plane(self, x0, x1, y0, y1, z, m, name="plane"):
         o = mesh_obj(name, [G(x0, y0, z), G(x1, y0, z), G(x1, y1, z), G(x0, y1, z)], [(0, 1, 2, 3)], self.M[m] if isinstance(m, str) else m, self.P)

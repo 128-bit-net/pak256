@@ -35,8 +35,12 @@ def build(variant):
     # ---- 艇庫の入口の妻 ----
     sc.at("entry")
     h = DW / 2
-    extrude_xz(sc, "entrywall", [(-H, FOOT), (-h, FOOT), (-h, DH), (h, DH), (h, FOOT), (H, FOOT), (H, ZE), (0, ZR), (-H, ZE)], YF - T, YF, "board")
+    # 口がタイルの辺より奥にあるので、口の -x の側の壁は奥の絵に入れる（手前の絵に入れると、口を出た船の上に重なる。中の船の手前には来ない所）
+    extrude_xz(sc, "entrywall", [(-H, ZE - 0.02), (-h, ZE - 0.02), (-h, DH), (h, DH), (h, FOOT), (H, FOOT), (H, ZE), (0, ZR), (-H, ZE)], YF - T, YF, "board")
+    sc.at("far")
+    extrude_xz(sc, "entryleft", [(-H, FOOT), (-h, FOOT), (-h, 9.0), (-H, ZE)], YF - T, YF - 0.03, "board")
     for s in (-1, 1):
+        sc.at("far" if s < 0 else "entry")
         a, b = sorted((s * (h - 0.012), s * (h + 0.40)))
         on("+y", YF, a, b, -0.2, 0.22, FOOT, DH - 0.012, "blue", "jamb")
         a, b = sorted((s * (H - 0.5), s * H))

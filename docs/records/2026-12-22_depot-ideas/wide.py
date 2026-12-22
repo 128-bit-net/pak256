@@ -49,8 +49,8 @@ def build(variant):
             on("+y", p, a + 0.16, b - 0.16, 0.08, 0.22 + d, 5.5, 7.35, "glass_hi", "leafglass")
             sc.pc(a + 0.14, b - 0.14, p + 0.08, p + 0.24 + d, 7.6, ZD - 0.3, faces=("+y",), base="under", name="leafpc")
         a, b = sorted((s * (h - 0.012), s * (h + 0.32)))
-        on("+y", p, a, b, -0.3, 0.44, FOOT, DH - 0.012, "yellow", "jamb")
-    on("+y", p, -h - 0.32, h + 0.32, -0.3, 0.45, DH, DH + 0.36, "iron", "lintel")
+        on("+y", p, a, b, -0.3, 0.20, FOOT, DH - 0.012, "yellow", "jamb")
+    on("+y", p, -h - 0.32, h + 0.32, -0.3, 0.21, DH, DH + 0.36, "iron", "lintel")
     for k in range(5):                     # 口の上の窓
         a = -h + (k + 0.5) * DW / 5
         on("+y", p, a - 0.66, a + 0.66, 0.0, 0.12, DH + 0.62, ZD - 0.25, "glass_hi", "transom")

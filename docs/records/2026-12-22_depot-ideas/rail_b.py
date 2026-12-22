@@ -67,9 +67,9 @@ def build(variant):
     B(-W, -W + T, -W + T, W - T, FOOT, ZA, "brick", name="wallfar")
     sc.at("near")
     B(W - T, W, YT, W - T - 0.02, 0.3, ZA, "brick", name="wallnear")
-    B(N, W - T - 0.01, YT, YT + T, 0.3, ZA, "brick", name="aisleend")       # 脇の奥の端の壁（-y を向く）
+    B(N, W - T - 0.01, YT, YT + T, -0.02, ZA, "brick", name="aisleend")       # 脇の奥の端の壁（-y を向く）
     extrude_xz(sc, "aislegable", [(N, ZA), (W - 0.02, ZA), (N, ZB)], YT + 0.02, YT + T, "brick")
-    B(N - T, N, -W + T + 0.02, YT + T, 0.3, ZC, "brick", name="wallyard")    # 給水塔の置き場に面した身廊の壁
+    B(N - T, N, -W + T + 0.02, YT + T, -0.02, ZC, "brick", name="wallyard")    # 給水塔の置き場に面した身廊の壁
     side_dress(sc)
     B(N - T, N, YT + T, W - T - 0.02, ZB - 0.6, ZC, "brick", name="clerestory")
     B(-N, -N + T, -W + T, W - T, ZB - 0.6, ZC, "brick", name="clerestoryfar")
@@ -106,12 +106,14 @@ def build(variant):
     for y in (-3.3, 1.2, 5.7, 10.2) if not sc.winter else ():
         skylight(sc, y)
     monitor(sc)
-    far = [(-W, ZA), (-N, ZB), (-N - 0.01, ZC), (0, ZR), (N + 0.01, ZC)] + ([] if sc.near else [(N, ZB), (W, ZA)])     # 奥の妻の笠石（屋根の端に細く見える）
-    far = [(x, z + 0.12) for x, z in far]
-    if sc.near:
-        rake(sc, "-y", -W, far, -T - 0.03, 0.04, 0.5, "stone", "rakefar")
-    else:
-        rake(sc, "+y", W, far, -T - 0.03, 0.04, 0.5, "stone", "rakefar")
+    # 奥の妻の笠石（屋根の端に細く見える）。身廊と脇は別の帯にする（1 本の折れ線にすると、縦の段の所で面が三角に張られる）
+    side, p = ("-y", -W) if sc.near else ("+y", W)
+    lines = [[(-N - 0.02, ZC + 0.12), (0, ZR + 0.12), (N + 0.02, ZC + 0.12)], [(-W, ZA + 0.12), (-N - 0.03, ZB + 0.12)]]
+    if not sc.near:
+        lines.append([(N + 0.03, ZB + 0.12), (W, ZA + 0.12)])
+        B(N - T, N + 0.05, W - T - 0.04, W + 0.03, ZB - 0.3, ZC, "stone", name="clereend")      # 高窓の列の奥の端（奥の絵の壁の切り口を隠す）
+    for far in lines:
+        rake(sc, side, p, far, -T - 0.03, 0.04, 0.5, "stone", "rakefar")
     yard(sc)
     return sc.finish()
 
@@ -169,7 +171,7 @@ def entry(sc):
         sc.pc(a + 0.14, b - 0.14, p + 0.34, p + 0.47, 0.42, 5.0, faces=("+y",), base="under", name="leafpc")
         sc.on("+y", p, a + 0.16, b - 0.16, 0.34, 0.46, 5.25, DH - 0.55, "glass_hi", "leafglass")
         for z in (1.5, 3.7):
-            sc.on("+y", p, a - 0.012, b + 0.012, 0.40, 0.52, z, z + 0.24, "iron", "strap")
+            sc.on("+y", p, a - 0.012, b + 0.012, 0.40, 0.495, z, z + 0.24, "iron", "strap")
     # 口の上の扇の窓と石の輪
     rx, rz = h + 0.05, 1.75
     ring = ellipse(0, DH, rx + 0.45, rz + 0.42, 0, math.pi, 28)

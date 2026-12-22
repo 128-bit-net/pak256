@@ -1,6 +1,6 @@
 """車庫の案（#944）の比べの絵を作る（Pillow だけ。draw_ideas.py の後に流す）。MIT License。
 
-    python -X utf8 docs/records/2026-12-22_depot-ideas/compose.py [compare] [turns] [vehicles] [others] [inside] [town] [colors] [game]
+    python -X utf8 docs/records/2026-12-22_depot-ideas/compose.py [compare] [turns] [vehicles] [others] [inside] [town] [colors] [game] [icons]
 
 - 重ねる順はゲームと同じ: 道の絵 → 奥の絵 → 車両 → 手前の絵。道・車両・街・駅の絵はリポジトリの今の絵。地面は無地（ゲームの地面ではない）。
 - 3 倍の絵は等倍の画素をそのまま拡大した物。`game_*.png` は各色を 8 の倍数へ切り捨てた絵（本体は色を 8 段きざみに落とす）。
@@ -85,7 +85,7 @@ class View:
             self.im.alpha_composite(im.crop((l, t, im.width, im.height)), (px + l, py + t))
 
 
-def shot(kind, art, layout=0, snow=False, vehicle=None, at=0.0, size=(268, 196), org=(134, 122), extra=False):
+def shot(kind, art, layout=0, snow=False, vehicle=None, at=0.0, size=(268, 206), org=(134, 132), extra=False):
     """1 棟の絵。art(layer) が奥・手前の絵を返す。vehicle は車両の名前、at は升の中心から出口へ向かう位置（升）。extra = 出口の先の升も描く。"""
     v = View(*size, *org, SNOW if snow else GRASS)
     dx, dy, d, col = OUT[layout]
@@ -152,14 +152,13 @@ def turns():
 
 
 def vehicles():
+    """列 = 今・案 A・案 B、行 = 車両の位置。升の境（0.5）を越えた車両は、出た先の升の物として、手前の口では後から、奥の口では先に描く。"""
+    spots = ((0, -0.05, "南の口・中"), (0, 0.42, "南の口を出る"), (0, 0.56, "升の境を越えた所"), (0, 1.0, "南へ出た"), (1, 0.42, "東の口を出る"), (2, 0.9, "北へ出た"))
     for kind in ("rail", "road"):
         rows = []
-        for t, f in plans(kind):
-            r = []
-            for i, at, text in ((0, -0.05, "中にいる"), (0, 0.42, "口を出る"), (0, 1.0, "出た"), (1, 0.42, "東の口を出る"), (2, 0.0, "北の口・中")):
-                size, org = ((330, 270), (200, 132)) if i == 0 else ((330, 270), (130, 132)) if i == 1 else ((268, 270), (134, 160))
-                r.append(label(shot(kind, f(i, False), i, False, CAR[kind], at, size, org, True), f"{t}: {text}", 2, 18, 28))
-            rows.append(r)
+        for i, at, text in spots:
+            size, org = ((330, 236), (200, 132)) if i == 0 else ((330, 236), (130, 132)) if i == 1 else ((330, 236), (134, 158))
+            rows.append([label(shot(kind, f(i, False), i, False, CAR[kind], at, size, org, True), f"{t}: {text}", 2, 18, 28) for t, f in plans(kind)])
         save(grid(rows), f"vehicles_{kind}.png")
 
 
@@ -203,7 +202,7 @@ def cut8(im):
 
 def game():
     """8 段きざみに落とした絵。"""
-    rows = [[label(cut8(shot(k.split("_")[0], lambda q: idea(k, 0, q, s), 0, s)), f"{NAME[k.split('_')[0]]} 案 {k[-1].upper()}（8 段・{'雪' if s else '夏'}）", 3, 26, 40) for k in ("rail_a", "rail_b", "road_a", "road_b")] for s in (False, True)]
+    rows = [[label(cut8(shot(k.split("_")[0], lambda q: idea(k, 0, q, s), 0, s)), f"{NAME[k.split('_')[0]]} 案 {k[-1].upper()}（8 段・{'雪' if s else '夏'}）", 3, 26, 40) for k in ks] for ks in (("rail_a", "rail_b"), ("road_a", "road_b")) for s in (False, True)]
     save(grid(rows), "game_ab.png")
     save(grid([[label(cut8(shot(k, lambda q: idea(k, 0, q))), f"{NAME[k]} 案（8 段）", 2, 18, 28) for k, _ in OTHERS]]), "game_others.png")
 
@@ -228,8 +227,8 @@ def town():
                         v.put(way(kind, END_COL[0], 0, snow), x, y)
             b = {(0, 0): "office", (2, 0): "factory", (4, 0): "warehouse", (6, 0): "office", (7, 1): "apartment", (7, 0): "shop",
                  (0, 4): "house_small", (1, 4): "shop", (3, 4): "house_wide", (4, 4): "workshop", (6, 4): "house_small", (0, 1): "house_wide", (2, 2): "house_small", (6, 2): "workshop", (4, 2): "house_small"}
-            cars = {"rail": [(5, 1.45, "s", "rail/diesel_loco"), (3, 1.42, "s", "rail/diesel_loco"), (6.0, 3, "e", "rail/passenger_coach"), (6.62, 3, "e", "rail/passenger_coach")],
-                    "road": [(5, 1.5, "s", "road/bus"), (3, 1.42, "s", "road/mail_truck"), (6.0, 3, "e", "road/bus"), (1.8, 3, "w", "road/post_truck"), (1, 2.1, "s", "road/bus")]}[kind]
+            cars = {"rail": [(5, 1.45, "s", "rail/diesel_loco"), (3, 2.0, "s", "rail/diesel_loco"), (6.0, 3, "e", "rail/passenger_coach"), (6.62, 3, "e", "rail/passenger_coach")],
+                    "road": [(5, 2.0, "s", "road/bus"), (3, 2.0, "s", "road/mail_truck"), (6.0, 3, "e", "road/bus"), (1.8, 3, "w", "road/post_truck"), (1, 2.1, "s", "road/bus")]}[kind]
             for s in range(nx + ny - 1):
                 for x in range(nx):
                     y = s - x
@@ -267,7 +266,28 @@ def town():
             save(im, f"town_{kind}{'_snow' if snow else ''}.png")
 
 
+def icons():
+    """今の道具（tools/way_icons.py）で、案の絵からアイコン（48px）を作った見本。シートは手元で組むだけで、置き場には書かない。"""
+    import ami_way
+    import way_icons
+    found = ami_way.specs()
+    r = []
+    for key in ("rail_a", "rail_b", "road_a", "road_b", "canal", "tram", "narrow", "wide", "monorail"):
+        kind = key.split("_")[0]
+        sheet, dat = way_icons.load_thing(NOW[kind], found)
+        old = way_icons.make_icon(NOW[kind], sheet, dat, found)
+        for i, layer in enumerate("bf"):
+            sheet.paste(CLEAR, (0, i * 512, 512, i * 512 + 512))
+            im = Image.open(os.path.join(HERE, f"{key}_summer.png")).convert("RGB").crop((0, i * 256, 256, i * 256 + 256))
+            sheet.paste(im, (128, i * 512 + 192))
+        pair = Image.new("RGB", (104, 48), BG)
+        pair.paste(old.convert("RGB"), (0, 0))
+        pair.paste(way_icons.make_icon(NOW[kind], sheet, dat, found).convert("RGB"), (56, 0))
+        r.append(label(pair, f"{NAME[kind]}{' 案 ' + key[-1].upper() if '_' in key else ''}: 今 → 案", 3, 17, 28))
+    save(grid([r[:5], r[5:]]), "icons_3x.png")
+
+
 if __name__ == "__main__":
-    jobs = {f.__name__: f for f in (compare, turns, vehicles, others, inside, town, colors, game)}
+    jobs = {f.__name__: f for f in (compare, turns, vehicles, others, inside, town, colors, game, icons)}
     for n in sys.argv[1:] or jobs:
         jobs[n]()
