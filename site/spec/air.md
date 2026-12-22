@@ -137,7 +137,7 @@ pak256 の物と同じ道でつながるように、幅と中心を合わせま�
 | `length`・`cell_size` | 飛行機。上の「飛行機」 |
 | `constraint[prev][0]`・`constraint[next][0]` | 1 機で飛ぶ飛行機は `none` |
 | `emptyimage[向き]` | 飛行機の絵 |
-| `freight`・`payload`・`speed`・`power`・`gear`・`weight`・`runningcost` | 飛行機の性能。値の目安は**未定** |
+| `freight`・`payload`・`speed`・`power`・`gear`・`weight`・`runningcost` | 飛行機の性能。運行費・定員・速さの目安は [値の釣り合い](./balance.md) |
 | `type` | 駅は `stop`、格納庫は `depot` |
 | `enables_pax`・`enables_post`・`level` | 駅で扱う物と大きさ |
 | `dims` | `1,1,4` |
@@ -277,7 +277,7 @@ frontimage[3][0][0][0][0]=hangar.1.3
 
 ## この pak の値の例
 
-費用・性能・定員などは仮の値で、参考です（合わせる必要はありません）。
+費用・性能・定員などは参考です（合わせる必要はありません）。車両の値の目安は [値の釣り合い](./balance.md)。
 
 - [滑走路・誘導路・駅・格納庫・旅客機](https://github.com/128-bit-net/pak256/blob/main/docs/airport.md#%E7%89%A9)
 
