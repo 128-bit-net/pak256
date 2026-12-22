@@ -1,6 +1,6 @@
 # 産業
 
-産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は仮（箱を数式で描いた物）で、見た目は後から描き直す。発電所・製材所・炭鉱は Blender の写実的な絵に差し替えた（[blender-art.md](blender-art.md)。#831・#832・#866。`draw_industry.py` は表だけを書き、`draw_wood_chain.py` は製材所の表だけを書く）。pak128 の絵は使っていない。
+産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は仮（箱を数式で描いた物）で、見た目は後から描き直す。発電所・製材所・炭鉱・植林地は Blender の写実的な絵に差し替えた（[blender-art.md](blender-art.md)。#831・#832・#866・#883。`draw_industry.py` は表だけを書き、`draw_wood_chain.py` は製材所と植林地の表だけを書く）。pak128 の絵は使っていない。
 
 | 連鎖 | 置き場 | 足した issue | ゲームでの確かめ |
 |---|---|---|---|
@@ -15,13 +15,14 @@
 |---|---|---|---|---|
 | `pak256_coal_mine` | 炭鉱 / Coal Mine | 2x2 タイル（52.8m 四方） | 立坑の櫓・巻上げ小屋（煉瓦）・運搬廊・積込み小屋と貨車・張り出しコンベヤーと石炭の山・詰所・坑木（Blender の絵。夏と雪） | 櫓の滑車の上まで 17m |
 | `pak256_coal_kraftwerk`（名前の約束は下） | 石炭火力発電所 / Coal Power Plant | 3x3 タイル（79.2m 四方） | ボイラー棟・タービン棟・煙突・石炭の搬入棟・開閉所・石炭置き場 | 煙突 28m、ボイラー棟 20m |
-| `pak256_forest_plantation` | 植林地 / Forest Plantation | 3x3 タイル | 育ちの違う針葉樹の区画・作業の道・作業小屋・伐った丸太 | 木 11m |
+| `pak256_forest_plantation` | 植林地 / Forest Plantation | 3x3 タイル | 育った木・若木・苗の区画、伐った跡（切り株・倒した木・枝の山）、丸太の積み場・積み込み機・トラック・作業小屋、作業の道（Blender の絵。夏と雪） | 木 11m |
 | `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突（Blender の絵。夏と雪） | 煙突 16m |
 | `pak256_furniture_factory` | 家具工場 / Furniture Factory | 2x2 タイル | 天窓の並ぶ工場の棟・事務所・積み出し場・板の束 | 天窓の上まで 9.6m |
 | `pak256_furniture_store` | 家具店 / Furniture Store | 2x2 タイル | 看板の帯のある大きな店・駐車場 | 屋上の設備まで 10.4m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
-- 製材所の絵も、発電所に続いて Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。ほかの 3 つ（植林地・家具工場・家具店）は今も仮の絵。
+- 製材所の絵も、発電所に続いて Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。ほかの 2 つ（家具工場・家具店）は今も仮の絵。
+- 植林地の絵も Blender で描いた（[#883](https://github.com/128-bit-net/pak256/issues/883)。モデルは `objects/industry/wood_chain/blender/forest_plantation.py` と部品の `parts_forest.py`、描くのは `render_forest_plantation.py`。経緯は [記録](records/2026-12-22_forest-plantation-redraw.md)）。2 案から選ばれた案 B（伐り出しの場面）。足跡・木の高さ・表の値は仮の絵のまま。`draw_wood_chain.py` は表だけを書く。トラックと積み込み機は今の時代の形で、登場年（1600 年）に合わないことは承知の上で選んだ。雪は、枝の背・屋根・丸太の山・切り株・機械に載せ、枝の縁の緑と、道の車輪の跡の土を残した。
 - 炭鉱の絵も Blender で描いた（[#866](https://github.com/128-bit-net/pak256/issues/866)。モデルは `objects/industry/coal_chain/blender/coal_mine.py`、描くのは `render_coal_mine.py`。経緯は [記録](records/2026-12-22_coal-mine-redraw.md)）。10 案から選ばれた案 T7 の並びと色に、案 W6 の石炭（山・積荷の粒）を合わせた物。足跡・高さ・表の値は仮の絵のまま。雪は、屋根・地面に載せ、石炭の山と積荷は斑に載せる（道と巻上げ小屋の前の土間は除雪されている）。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`industry_art.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした。高い物は大きいセル（`cell_size`。[layout.md](layout.md)）に描き直す。
