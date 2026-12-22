@@ -89,9 +89,9 @@ def stages(p):
 def colors(p):
     keys = [p + "1", p + "3"]
     rows = [row(keys, s) for s in SCHEMES]
-    out = Image.new("RGB", (rows[0][0].width * (3 if p == "a" else 1), rows[0][0].height * (1 if p == "a" else 3)), BG)
+    out = Image.new("RGB", (rows[0][0].width, rows[0][0].height * 3), BG)
     for i, ((im, xs), s) in enumerate(zip(rows, SCHEMES)):
-        at = (im.width * i, 0) if p == "a" else (0, im.height * i)
+        at = (0, im.height * i)
         out.paste(im, at)
         label(out, (at[0] + xs[0] + 8, at[1] + 8), f"{TITLE[p][:3]}  色1 + 色2: {s[0]}", 16)
     out.save(os.path.join(HERE, f"colors_{p}.png"), optimize=True)
@@ -102,13 +102,15 @@ def town(p):
     road = Image.open(os.path.join(ROOT, "infra", "road", "pak256_road_city", "pak256_road_city.png"))
     ew = rgba(road.crop((3 * 512, 0, 4 * 512, 512)))
     place = {"a": ([("a1", 1, 1), ("a2", 4, 1), ("a3", 7, 1)],
-                   [("house_small", 0, 1), ("house_wide", 0, 2), ("house_small", 3, 1), ("shop", 3, 2), ("office", 6, 1), ("house_small", 6, 2), ("office", 9, 2), ("store", 9, 1),
-                    ("office", 2, 0), ("apartment", 4, 0), ("house_wide", 5, 0), ("office", 7, 0), ("townhall", 8, 0), ("house_small", 1, 0),
-                    ("house_small", 1, 4), ("house_wide", 3, 4), ("shop", 5, 4), ("house_small", 6, 4), ("office", 8, 4), ("townhall", 9, 4)]),
+                   [("house_small", 0, 1), ("house_wide", 0, 2), ("office", 0, 0), ("house_small", 1, 0), ("office", 2, 0), ("house_small", 3, 1), ("shop", 3, 2),
+                    ("apartment", 4, 0), ("house_wide", 5, 0), ("office", 6, 0), ("house_wide", 6, 1), ("house_small", 6, 2), ("office", 7, 0), ("townhall", 8, 0),
+                    ("office", 9, 0), ("store", 9, 1), ("house_small", 9, 2),
+                    ("house_small", 0, 4), ("house_wide", 1, 4), ("shop", 3, 4), ("house_small", 5, 4), ("office", 6, 4), ("house_small", 8, 4), ("office", 9, 4)]),
              "b": ([("b1", 1, 3), ("b2", 3, 2), ("b3", 6, 1)],
-                   [("house_small", 0, 3), ("office", 2, 3), ("house_wide", 2, 2), ("shop", 1, 2), ("house_small", 5, 3), ("office", 5, 2), ("townhall", 9, 3), ("office", 9, 2),
-                    ("house_small", 0, 2), ("apartment", 3, 1), ("house_wide", 4, 1), ("store", 5, 1), ("office", 7, 0), ("apartment", 8, 0), ("house_small", 9, 1),
-                    ("house_small", 1, 5), ("shop", 3, 5), ("house_wide", 4, 5), ("office", 6, 5), ("house_small", 8, 5), ("office", 9, 5)])}[p]
+                   [("house_small", 0, 3), ("house_wide", 0, 2), ("office", 1, 2), ("house_small", 2, 3), ("shop", 2, 2), ("apartment", 2, 1), ("house_small", 1, 1), ("office", 3, 1),
+                    ("house_wide", 4, 1), ("house_small", 5, 3), ("shop", 5, 2), ("office", 5, 1), ("house_small", 4, 0), ("store", 5, 0), ("office", 7, 0), ("apartment", 8, 0),
+                    ("office", 9, 1), ("house_wide", 9, 2), ("townhall", 9, 0), ("house_small", 9, 3),
+                    ("house_small", 0, 5), ("office", 2, 5), ("house_wide", 4, 5), ("shop", 5, 5), ("house_small", 7, 5), ("office", 9, 5)])}[p]
     nx, ny, ry = (10, 5, 3) if p == "a" else (10, 6, 4)
     ox, oy = ny * 128, 250                               # 升 (0, 0) の菱形の上の頂点
     out = Image.new("RGBA", ((nx + ny) * 128, (nx + ny) * 64 + oy), BG + (255,))
@@ -128,8 +130,17 @@ def town(p):
     items = [(x, y, "town", n) for n, x, y in place[1]]
     for k, x, y in place[0]:
         items.append((x, y, "hq", k))
-    # 重なる順: 列（y）の帯ごとに、x の小さい方から。本社は手前の列に入れる
-    items.sort(key=lambda t: (t[1] + (SIZE[t[3]] - 1 if t[2] == "hq" else 0), t[0]))
+    # 重なる順: 奥の物から。敷地の範囲が x か y で分かれる 2 つは、値の小さい方が奥
+    def behind(a, b):
+        na, nb = SIZE.get(a[3], 1), SIZE.get(b[3], 1)
+        lo = a[0] + na <= b[0] or a[1] + na <= b[1]
+        hi = b[0] + nb <= a[0] or b[1] + nb <= a[1]
+        return lo and not hi
+    left, items = items, []
+    while left:
+        t = next(t for t in left if not any(behind(o, t) for o in left if o is not t))
+        left.remove(t)
+        items.append(t)
     for x, y, kind, name in items:
         if kind == "town":
             tx, ty = top(x, y)
@@ -142,7 +153,7 @@ def town(p):
     for k, x, y in place[0]:
         n = SIZE[k]
         tx, ty = top(x + n, y + n)
-        label(res, (tx - 60, ty + 70), STAGE[k], 16)
+        label(res, (tx - 60, ty + 24), STAGE[k], 16)
     label(res, (12, 12), TITLE[p] + "（街の建物・道路は今の絵。等倍）", 18)
     res.save(os.path.join(HERE, f"town_{p}.png"), optimize=True)
 

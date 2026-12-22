@@ -149,6 +149,7 @@ def eaves(k, r, z, h=0.42, out=0.0, mt="c1", trim="stone"):
     """屋根の縁: 石の蛇腹の上に、会社の色の帯（軒どい）"""
     k.box(trim, *grow(r, out - 0.10), z - 0.55, z)
     k.box(mt, *grow(r, out), z, z + h)
+    k.box("slate_d", *grow(r, out - 0.006), z + h - 0.03, z + h + 0.025)     # 上の面を覆う（1px に満たない明るい段が、点々に見えるため）
 
 
 def parapet(k, r, z0, z1, wall, cap="coping", t=0.45, out=0.14, cap_h=0.18):
