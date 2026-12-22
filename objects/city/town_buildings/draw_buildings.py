@@ -139,6 +139,7 @@ BUILDINGS = {
         name="pak256_office",
         dat={"type": "com", "level": 3, "chance": 100},
         note="オフィスビル。7 階建て 23m、ガラスの壁",
+        anim=(4, 150),   # (コマ数, animation_time)。冷却塔の羽根。front は夜の灯り（render_buildings.py の LIT）
     ),
     "workshop": dict(
         name="pak256_workshop",
@@ -158,6 +159,10 @@ BUILDINGS = {
 }
 
 
+def _seasons(key, row):
+    return f"{{0: {key}.{row}.0, 1: {key}.{row}.0, 2: {key}.{row}.1, 3: {key}.{row}.0}}"
+
+
 def table(key):
     b = BUILDINGS[key]
     lines = [
@@ -168,6 +173,9 @@ def table(key):
     ]
     for k, v in b["dat"].items():
         lines.append(f"{k}: {v}")
+    phases = b["anim"][0] if "anim" in b else 1
+    if "anim" in b:
+        lines.append(f"animation_time: {b['anim'][1]}")
     lines += [
         "dims: 1,1,1",
         "intro_year: 1900",
@@ -176,8 +184,13 @@ def table(key):
         "# 季節は backimage の末尾の添字。本体は絵が 4 枚のとき、0 = 夏・1 = 秋・2 = 冬・3 = 春で選び、雪線の上・雪の気候では 2（冬）を使う",
         "# （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。",
         "backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く",
-        f"  0: {{0: {{0: {{0: {{0: {{0: {key}.0.0, 1: {key}.0.0, 2: {key}.0.1, 3: {key}.0.0}}}}}}}}}}",
+        "  0: {0: {0: {0: {0: " + _seasons(key, 0) + "}}}}",
     ]
+    if "anim" in b:   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
+        lines += [
+            "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ",
+            "  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p + 1)}" for p in range(phases)) + "}}}}",
+        ]
     return "\n".join(lines) + "\n"
 
 
@@ -188,7 +201,8 @@ def main():
     )
     for key in BUILDINGS:
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(header + table(key))
+            lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in BUILDINGS[key] else ""
+            f.write(header + lit + table(key))
 
 
 if __name__ == "__main__":

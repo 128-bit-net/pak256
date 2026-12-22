@@ -27,6 +27,9 @@ ART = (
     "industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
     "ground/temperate/basement",
 )
+# 夜の灯りを置いた絵（#938）。段は灯りを置く前にそろえる（render.lit_cells の level）。灯りの下の画素は昼の打ち消しで色を変えるので、
+# 書いた絵にもう一度後処理をかける比べ方（ART の test_no_step_mismatch_left）は合わない。赤紫の割合だけを見る。
+LIT_ART = ("city/town_buildings/office",)
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -60,7 +63,7 @@ class GreyArtTest(unittest.TestCase):
 
     def test_pink_ratio(self):
         """赤紫に寄る灰色の画素の割合が、上限より少ない。"""
-        for name in ART:
+        for name in ART + LIT_ART:
             with self.subTest(name), Image.open(os.path.join(ROOT, "objects", *name.split("/")) + ".png") as im:
                 self.assertLess(pink_ratio(im), ALLOW.get(name, LIMIT), name)
 

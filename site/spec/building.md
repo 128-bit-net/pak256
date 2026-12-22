@@ -64,7 +64,7 @@ pak256 の街の建物は **1 通り**の向きだけです。足跡が正方形
 
 ### 層
 
-- `backimage` は車両の奥、`frontimage` は車両の手前に描かれます。pak256 の街の建物は `backimage` だけです。
+- `backimage` は車両の奥、`frontimage` は車両の手前に描かれます。pak256 の街の建物は、ふつう `backimage` だけです。夜に灯る建物（今はオフィス）は、灯りと動く部品を `frontimage` に描きます。
 - `frontimage` の高さは 0 だけです。
 
 ### 下の地面

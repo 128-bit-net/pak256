@@ -66,7 +66,7 @@
 
 ## 季節の絵（冬）
 
-決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「季節」。PNG は夏と冬の 2 枚並びで、dat の添字 0・1・3 が左、2 が右。冬の絵は屋根に雪が載った絵で、Blender のモデルが描く（[blender-art.md](blender-art.md)）。添字の並びは `tools/test_town_buildings.py` が検査する。
+決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「季節」。PNG は夏と冬の 2 枚並び（夜の灯りのある物は、その下に `frontimage` のコマの行が足る）で、dat の添字 0・1・3 が左、2 が右。冬の絵は屋根に雪が載った絵で、Blender のモデルが描く（[blender-art.md](blender-art.md)）。添字の並びは `tools/test_town_buildings.py` が検査する。
 
 ## 縮尺
 
@@ -74,7 +74,7 @@
 
 ## 絵の形
 
-- 256px のセル 2 枚（夏・冬。512×256 の 1 行、セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「足元の位置」（`draw_buildings.py` の `P()`）。
+- 256px のセル 2 枚（夏・冬。512×256 の 1 行。夜の灯りのあるオフィスは、下に front の 4 行を足した 512×1280 の RGBA。[player-color.md](player-color.md) の「夜と灯りの色」。セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「足元の位置」（`draw_buildings.py` の `P()`）。
 - `draw_buildings.py`（MIT）は表（`.yaml`）を書き出す（PNG は次の項の Blender）。書き出した表もコミットしてある。作り直すとき: `python -X utf8 objects/city/town_buildings/draw_buildings.py`（Pillow だけで動く）。このスクリプトの部品（`Canvas`・`P`・`flat_box` など）は、空港・港・駅・信号・産業の描くスクリプトが読み込んで使う。
 - **Blender で描く街の建物**: 戸建て・オフィス（[#681](https://github.com/128-bit-net/pak256/issues/681)）・やや大きな戸建て・長屋・町工場・倉庫（[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）・工場・集合住宅・商店・量販店（2 回目）・役場（3 回目。これで 11 件すべて）の PNG は Blender で描く（[blender-art.md](blender-art.md)・[art-style.md](art-style.md)）。描き直すとき: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。CI では流さない。確かめは `tools/redraw_check.py --blender`）。
 - 光は左上から。左下を向く面を明るく、右下を向く面を暗くした（面の明るさの比は 1 : 0.78 に近づけてある。[blender-art.md](blender-art.md)）。色は makeobj が別の意味に読む色を避ける（[`tools/specialcolors.py`](../tools/specialcolors.py) の表）。

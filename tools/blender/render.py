@@ -17,12 +17,15 @@ import shutil
 import subprocess
 import sys
 
+from PIL import Image
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import device  # noqa: E402
 import iconsize  # noqa: E402
+import lights  # noqa: E402
 import post  # noqa: E402
 import priority  # noqa: E402
 import slots  # noqa: E402
@@ -155,6 +158,20 @@ def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, 
     return out
 
 
+def lit_cells(model_path, workdir, variants=(), blender=None, cell=256, front=True, timeout=None, level=None):
+    """灯りのある建物を描かせて、変種ごとの {変種: (back, front)} の RGBA を返す（lights.apply）。
+    level は灰色の段をそろえる後処理（tools/greys.py）。昼の打ち消しを崩さないよう、灯りを置く前にかける。"""
+    plain = cells(model_path, workdir, variants, blender, cell, False, timeout)
+    out = {}
+    for v, img in plain.items():
+        path = os.path.join(os.path.abspath(workdir), f"{v}_light.png")
+        if not os.path.isfile(path):
+            sys.exit(f"[blender] 灯りのマスクが無い: {path}")
+        mask = Image.open(path).convert("RGBA").getchannel("R")
+        out[v] = lights.apply(level(img) if level else img, mask, mask.width // cell, front)
+    return out
+
+
 def road_vehicle(script, doc, key, rows=None, argv=None):
     """道路の車両の描くスクリプト（objects/vehicle/road/<物>/blender/render_<物>.py）の中身（#763）。
 
@@ -191,8 +208,11 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
-    from PIL import Image
-
+    for v in got:   # 灯りのあるモデルは、窓・灯を光る色にする（車体の外には光を置かない。tools/lights.py）
+        path = os.path.join(work, f"{v}_light.png")
+        if os.path.isfile(path):
+            mask = Image.open(path).convert("RGBA").getchannel("R")
+            got[v] = lights.apply(got[v], mask, mask.width // 256, front=False)[0]
     n = len(rows) if rows else 1
     sheet = Image.new("RGBA", (256 * len(V.DIRECTIONS), 256 * n), (0, 0, 0, 0))
     for r in range(n):
@@ -249,8 +269,6 @@ def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, rows
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
-    from PIL import Image
-
     n = len(rows) if rows else 1
     sheet = Image.new("RGBA", (cell * len(V.DIRECTIONS), cell * n), (0, 0, 0, 0))
     for r in range(n):
