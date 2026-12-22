@@ -9,13 +9,17 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 作り: 街の工場（factory.py）とそろえた煉瓦のボイラー棟とタービン棟に、電気集じん器と煙道・石炭のコンベヤーの覆い・配管の橋・梯子・
   換気筒・油のタンク 2 基を足した（案 B）。案 A・C との比べは docs/records/2026-12-21_industry-ideas/。
 """
+import math
 import os
+import random
 import sys
 
 import bpy
+from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
-from parts_industry import (G, beam, bmat, box, cyl, decal_mat, dust_mat, fence, gantry, ground_mat, heap, ladder,  # noqa: E402
+from parts_coal import coal_heap, coal_materials, coal_snow, face_points, foot_points, pile_lumps  # noqa: E402
+from parts_industry import (G, beam, bmat, box, cyl, decal_mat, dust_mat, fence, gantry, ground_mat, ladder,  # noqa: E402
                          mat, ruts, seg_cyl, site, snow_ground_mat, snow_mat, tank, transformer, wbox, weather)
 from parts_industrial import gable, plate, roller_shutter, roof_sheet, steel_door, steel_window, wall_sheet  # noqa: E402
 from parts_town_a import cone, ventilator  # noqa: E402
@@ -62,7 +66,7 @@ def build(variant):
     rail = bmat("p_rail", (0.20, 0.21, 0.22), P, rough=0.5, metal=0.3)
     leaf = bmat("p_door", (0.12, 0.15, 0.15), P, rough=0.45, metal=0.3, noise=(8, 0.05))
     clad = bmat("p_clad", (0.25, 0.27, 0.29), P, rough=0.5, spec=0.4, metal=0.15, noise=(1.2, 0.05))
-    coal = bmat("p_coal", (0.022, 0.021, 0.022), P, rough=0.75, spec=0.35, noise=(1.5, 0.15), bump=(14, 0.6))
+    coal = coal_materials("p_", P)   # 炭鉱と同じ石炭（#881）
     gravel = bmat("p_gravel", (0.30, 0.28, 0.25), P, rough=0.95, noise=(9, 0.15), bump=(30, 0.4))
     plaster = bmat("p_office", (0.62, 0.58, 0.50), P, rough=0.85, noise=(1.5, 0.04), streak=(1.2, 0.05, True),
                    grime=(0.12, 0.3, 1.2))
@@ -73,6 +77,7 @@ def build(variant):
                         dust=((0.06, 0.06, 0.065), 0.25) if worn else None)
     if winter:   # 雪: 地面と変電所の砂利が雪に覆われる（道は除雪されて舗装のまま）
         ground = gravel = snow_ground_mat(P, "p_snow_ground")
+        coal_snow(coal, P)
     if worn:
         weather(brick, P, (0.10, 0.07, 0.06), 0.35, streak=0.55, low=0.3)
         weather(coping, P, (0.12, 0.11, 0.10), 0.5, scale=0.5, streak=0.5)
@@ -100,7 +105,7 @@ def build(variant):
     chimney(P, cbrick, conc, coping, dark)
     coal_house(P, clad, conc, roofm, shut, rail, dark, steel)
     switchyard(P, gravel, steel, trgreen, porcelain, dark)
-    heap("coalpile", P, *YARD[:4], YARD[4], coal, seed=790)
+    coal_yard(P, coal, winter)
     # 石炭置き場の縁の擁壁（低いコンクリート。山の裾を受ける）
     x0, x1, y0, y1, _ = YARD
     for bx in ((x0 - 0.6, x0, y0 - 0.6, y1 + 0.6), (x0, x1, y1, y1 + 0.6), (x1, x1 + 0.6, y0 - 0.6, y1 + 0.6)):
@@ -142,7 +147,8 @@ def boiler_house(P, brick, conc, coping, flat, sash, g_lo, g_hi):
             a = a0 + (a1 - a0) * (k + 0.5) / n
             steel_window(P, side, p, a, 2.6, 2.0, 5.6, 2, 4, sash, g_lo, g_hi, coping)
             steel_window(P, side, p, a, 10.2, 2.0, 4.6, 2, 3, sash, g_lo, g_hi, coping)
-            steel_window(P, side, p, a, 16.3, 2.0, 1.8, 2, 1, sash, g_lo, g_hi)
+            if (side, k) != ("+x", 2):   # コンベヤーが壁に入る所には窓を置かない（#881）
+                steel_window(P, side, p, a, 16.3, 2.0, 1.8, 2, 1, sash, g_lo, g_hi)
 
 
 def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra, winter=False):
@@ -198,9 +204,17 @@ def chimney(P, cbrick, conc, coping, dark):
 def coal_house(P, clad, conc, roofm, shut, rail, dark, steel):
     x0, x1, y0, y1, H = COALHOUSE
     rise = 1.5
-    box("h_plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 + 0.04, 0.2, 0.9, conc, parent=P)
+    doors, dw, dh = (x0 + 4.5, x0 + 11.5), 4.2, 4.8     # +y の面の搬入口 2 つ（石炭の車が入る）の中心と、幅・高さ
+    # 基礎。+y の面は戸の所を空ける（外へ出た基礎と波板が、巻き上げ戸を突き抜けないように。#881）
+    box("h_plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 - 0.02, 0.2, 0.9, conc, parent=P)
+    edges = [x0 - 0.04] + [d + s * (dw / 2 + 0.1) for d in doors for s in (-1, 1)] + [x1 + 0.04]
+    for a, b in zip(edges[::2], edges[1::2]):
+        wbox(P, "+y", y1, a, b, -0.02, 0.04, 0.2, 0.9, conc, name="h_plinthY")
     box("h_wall", x0, x1, y0, y1, 0.85, H, clad, parent=P)
-    wall_sheet("h_sheetY", P, "+y", y1, x0, x1, 0.9, H - 0.05, 0.01, 0.6, 0.07, clad)
+    sheet = wall_sheet("h_sheetY", P, "+y", y1, x0, x1, 0.9, H - 0.05, 0.01, 0.6, 0.07, clad)
+    for v in sheet.data.vertices:     # 戸の幅の波板は、下の端を巻き取りの箱の中まで上げる（境はガイドレールの裏に隠れる）
+        if v.co.z < 1.0 and any(abs(v.co.x - d) < dw / 2 + 0.1 for d in doors):
+            v.co.z = dh + 0.3
     wall_sheet("h_sheetX", P, "+x", x1, y0, y1, 0.9, H - 0.05, 0.01, 0.6, 0.07, clad)
     ym = (y0 + y1) / 2
     gable("h_gable", "x", x0, x1, y0, y1, H, H + rise, clad, P)
@@ -208,11 +222,11 @@ def coal_house(P, clad, conc, roofm, shut, rail, dark, steel):
         plate("h_roofbase", "x", x0 - 0.2, x1 + 0.2, bE + (-0.35 if bE == y0 else 0.35), H - 0.03, ym, H + rise, 0.0, 0.1, roofm, P)
         roof_sheet("h_roof", "x", x0 - 0.2, x1 + 0.2, bE + (-0.35 if bE == y0 else 0.35), H - 0.03, ym, H + rise, 0.11,
                    0.75, 0.08, roofm, P)
-    # 隅の柱（角の見切り）と、+y の面の搬入口 2 つ（石炭の車が入る）
+    # 隅の柱（角の見切り）と、搬入口の巻き上げ戸
     for side, p, a in (("+y", y1, x1 - 0.1), ("+y", y1, x0 + 0.1), ("+x", x1, y0 + 0.1)):
         wbox(P, side, p, a - 0.18, a + 0.18, 0.0, 0.16, 0.9, H, steel, name="corner")
-    for a in (x0 + 4.5, x0 + 11.5):
-        roller_shutter(P, "+y", y1, a, 4.2, 4.8, shut, rail, rail, dark, period=0.55, amp=0.05)
+    for a in doors:
+        roller_shutter(P, "+y", y1, a, dw, dh, shut, rail, rail, dark, period=0.55, amp=0.05)
 
 
 def switchyard(P, gravel, steel, trgreen, porc, dark):
@@ -222,6 +236,31 @@ def switchyard(P, gravel, steel, trgreen, porc, dark):
     transformer(P, x0 + 10.0, y0 + 6.0, trgreen, trgreen, porc, dark)
     gantry(P, [x0 + 1.5, x0 + 7.0, x0 + 12.5], y0 + 1.2, y0 + 3.0, 7.0, steel, t=1.7)
     fence(P, x0, x1, y0, y1, 2.0, steel, t=1.8, gap=8.0, bottom=False)   # 細い材を減らす（等倍で 2px 未満の線にしない）
+
+
+def yard_z(x, y):
+    """石炭置き場の山の高さ（地面から）。炭鉱の山（coal_mine.py の pile_z）と同じ作り: 斜面に、崩れた筋と塊のむらを足す。
+    形は擁壁の内側いっぱいの、角の丸い四角い山。擁壁のある 3 辺は壁に 0.9m ほど寄りかかり、壁の無い奥（-y）は地面まで下りる"""
+    x0, x1, y0, y1, h = YARD
+    u, v = (x - (x0 + x1) / 2) / ((x1 - x0) / 2), (y - (y0 + y1) / 2) / ((y1 - y0) / 2)
+    a = math.atan2(v, u)
+    r = (abs(u) ** 3.2 + abs(v) ** 3.2) ** (1 / 3.2) / (1 + 0.05 * noise.noise(Vector((math.cos(a) * 1.6, math.sin(a) * 1.6, 4.0))))
+    gully = noise.noise(Vector((math.cos(a) * 4.5, math.sin(a) * 4.5, 1.7))) * 0.6 * math.sin(math.pi * min(1, r))
+    raw = h * (1.62 - (1.49 + (0.15 * min(1.0, -v * 1.5) if v < 0 else 0.0)) * r) + gully     # 斜面。頂は h でならす（前の絵とかさをそろえる、広めの頂）
+    k = 1.6
+    t = max(0.0, min(1.0, 0.5 + 0.5 * (raw - h) / k))
+    z = raw + (h - raw) * t - k * t * (1 - t) * 0.5
+    lump = noise.noise(Vector((x * 0.9, y * 0.9, 2.0))) * 0.30 + noise.noise(Vector((x * 2.1, y * 2.1, 5.0))) * 0.20
+    return z + lump * max(0.0, min(1.0, (1.1 - r) * 5))
+
+
+def coal_yard(P, coal, winter):
+    """石炭置き場の山と塊（擁壁の内側だけ。構内の道にはこぼさない）"""
+    x0, x1, y0, y1, _ = YARD
+    coal_heap(P, "coalpile", yard_z, x0, x1, y0, y1, 0.2, 0.26, coal["coal"])
+    rnd = random.Random(881)
+    area = (x0 + 0.5, x1 - 0.5, y0 + 0.5, y1 - 0.5)
+    pile_lumps(P, coal, foot_points(rnd, yard_z, *area, 0.2, 24), face_points(rnd, yard_z, *area, 0.2, 250), winter)
 
 
 def office(P, plaster, conc, coping, flat, sash, g_lo, g_hi, leaf):
@@ -263,7 +302,7 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
     a, b = (56.4, 18.0, 7.4), (32.0, 18.0, 17.4)
     beam("conv", P, a, b, 2.6, 2.4, clad)
     beam("conv_roof", P, (a[0], a[1], a[2] + 2.4), (b[0], b[1], b[2] + 2.4), 2.9, 0.2, steel)
-    for xs in (50.0, 44.0):
+    for xs in (52.6, 48.0):   # 煙突の基部（x 45.1 まで）の外に立てる（#881）
         z = a[2] + (b[2] - a[2]) * (a[0] - xs) / (a[0] - b[0])
         for y in (16.9, 19.1):
             box("trestle", xs - 0.25, xs + 0.25, y - 0.25, y + 0.25, 0.2, z, steel, parent=P)
@@ -276,7 +315,8 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
     for x in (12.0, 20.0, 28.0):
         box("pipe_sup", x - 0.15, x + 0.15, 28.2, 31.0, 11.85, 12.0, steel, parent=P)
     # 梯子（煙突の基部、ボイラー棟の +y の面）と、ボイラー棟の屋上の換気筒・小屋
-    ladder(P, "+y", BOILER[3], BOILER[1] - 1.5, 0.7, BOILER[4] - 0.1, steel, rail, t=2.0, step=1.2)
+    # ボイラー棟の梯子は付け柱（x = 24）の面に付ける（柱の間は窓と帯があり、前を通ってしまう。#881）
+    ladder(P, "+y", BOILER[3] + 0.14, 24.15, 0.7, BOILER[4] - 0.1, steel, rail, t=2.0, step=1.2)
     box("b_penthouse", 10.0, 15.0, 10.0, 14.0, 19.0, 22.0, clad, parent=P)
     for vx, vy in ((20.0, 14.0), (25.0, 22.5), (19.0, 22.5)):
         ventilator(P, vx, vy, 19.05, rail, steel, dark, r=0.55, h=1.2)
@@ -311,7 +351,7 @@ def grime_marks(P):
 
 def add_snow(P, snow):
     """雪の変種に足す物（屋根・タンク・コンベヤーの覆い・集じん器の上）。街の建物（warehouse.py・factory.py）と同じ雪の色・載せ方。
-    煙突の口には載せない。石炭の山にも載せない（搬入で毎日崩れ、熱も持つので積もらない）。"""
+    煙突の口には載せない。石炭の山の雪は板でなく、材質にまだらに混ぜる（parts_coal.coal_snow。炭鉱と同じ。#881）。"""
     # 平らな屋根（ボイラー棟・事務所）: 立ち上がりの内側いっぱいに。越屋根・小屋・換気筒の下は箱の中に隠れる
     x0, x1, y0, y1, H = BOILER
     snow_cap("sn_boiler", P, x0 + 0.35, x1 - 0.35, y0 + 0.35, y1 - 0.35, H - 0.9, 0.26, snow, inset=0.0)
