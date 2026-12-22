@@ -252,14 +252,17 @@ class Head:
 
     # ---- 目印と標識 ----
 
-    def mark(self, kind, z):
+    def mark(self, kind, z, big=1.0):
         """種類の目印（2 つの形で同じ）。z はその上の端の高さ。"""
         M, d = self.M, 0.38
         if kind == "priority":   # 白い下向きの三角の板
-            tri = [(-0.95, z - 0.15), (0, z - 1.65), (0.95, z - 0.15)]
+            def t(u, down):   # big は道具の絵の元で板を大きくする倍率（上の端の高さは変えない）
+                return (u * big, z - 0.15 - (down - 0.15) * big)
+
+            tri = [t(-0.95, 0.15), t(0, 1.65), t(0.95, 0.15)]
             self.prism(tri, d, d + 0.05, M["edge"], name="mark_back")
             self.prism(tri, d + 0.05, d + 0.10, M["white"], name="mark")
-            self.prism([(-0.5, z - 0.4), (0, z - 1.15), (0.5, z - 0.4)], d + 0.10, d + 0.12, M["black"], name="mark_in")
+            self.prism([t(-0.5, 0.4), t(0, 1.15), t(0.5, 0.4)], d + 0.10, d + 0.12, M["black"], name="mark_in")
         elif kind == "long":     # 白地に黒い帯の四角い板
             # 白と黒は薄くする（厚いと、裏から見て板の縁に白い点が出る）
             self.box(-0.85, 0.85, d, d + 0.05, z - 1.9, z - 0.2, M["edge"], name="mark_back")

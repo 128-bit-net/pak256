@@ -44,6 +44,13 @@ def source(spec, row, col):
     return key, row, col
 
 
+def icon_name(spec, style):
+    """道具の絵の元の変種（面が見える n の向きの青。形が同じ物は使い回す）。"""
+    state = min(1, L.states(spec) - 1)
+    row, col = next(c[:2] for c in L.cells(spec) if c[3] == "n" and c[4] == state)
+    return f"{style}-{source(spec, row, col)[0]}-icon"
+
+
 def sheet(spec, drawn, style):
     out = Image.new("RGB", (CELL * L.columns(spec), CELL * (2 + L.states(spec))), tool_art.CLEAR)
     w = CELL - 1
@@ -52,11 +59,11 @@ def sheet(spec, drawn, style):
         edge = [art.getpixel(p) for i in range(CELL) for p in ((i, 0), (i, w), (0, i), (w, i))]
         assert all(c == tool_art.CLEAR for c in edge), f"{spec['key']}: 絵がセルの端に届いている（切れている）"
         out.paste(art, (col * CELL, row * CELL))
-    # 道具の絵とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）。カーソルは、同じ升を続けて押しても置いた絵と重ならないよう、置く絵から下へずらす（#610）
+    # 道具の絵（大きく描いた元）とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）。カーソルは、同じ升を続けて押しても置いた絵と重ならないよう、置く絵から下へずらす（#610）
     s = min(1, L.states(spec) - 1)
     x = s * len(L.DIRS) * CELL
     art = out.crop((x, 0, x + CELL, CELL))
-    out.paste(tool_art.tool_icon(art, spec["bg"]), (0, CELL))
+    out.paste(tool_art.tool_icon(drawn[icon_name(spec, style)], spec["bg"], spec["key"]), (0, CELL))
     out.paste(tool_art.raised_apart(art), (CELL, CELL))
     return out
 
@@ -72,7 +79,7 @@ def main(argv=None):
     if set(a.keys) - set(SPECS):
         ap.error(f"知らない物: {' '.join(sorted(set(a.keys) - set(SPECS)))}")
     specs = [SPECS[k] for k in a.keys or SPECS]
-    names = sorted({"-".join(map(str, (a.style, *source(s, row, col)))) for s in specs for row, col, *_ in L.cells(s)})
+    names = sorted({"-".join(map(str, (a.style, *source(s, row, col)))) for s in specs for row, col, *_ in L.cells(s)} | {icon_name(s, a.style) for s in specs})
     drawn = render.cells(os.path.join(HERE, "signals.py"), os.path.abspath(a.work), names, a.blender, timeout=7200)
     for s in specs:
         folder = os.path.abspath(a.out) if a.out else os.path.join(SIGNAL_ROOT, s["folder"])

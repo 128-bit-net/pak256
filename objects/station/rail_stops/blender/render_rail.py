@@ -39,7 +39,7 @@ STOPS = {
 LAYOUTS = 16
 
 
-def sheet(cells, icon_bg):
+def sheet(cells, icon_bg, key):
     """変種の絵 {名前: 絵} をシートに組む。"""
     n = rc.CELL
     out = Image.new("RGB", (n * LAYOUTS, n * 3), rc.tool_art.CLEAR)
@@ -47,7 +47,7 @@ def sheet(cells, icon_bg):
         out.paste(cells[f"b{i}"], (i * n, 0))
         if i < 8:
             out.paste(cells[f"f{i}"], (i * n, n))
-    out.paste(rc.tool_art.tool_icon(cells["icon"], icon_bg), (0, n * 2))
+    out.paste(rc.tool_art.tool_icon(cells["icon"], icon_bg, key), (0, n * 2))
     return out
 
 
@@ -71,7 +71,7 @@ def main(argv=None):
                 im.save(os.path.join(work, f"{name}.png"))
             print(f"[rail_stops] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
-        level_art(sheet(cells, icon_bg), f"station/{folder}/{key}").save(os.path.join(STATION, folder, f"{key}.png"))
+        level_art(sheet(cells, icon_bg, key), f"station/{folder}/{key}").save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
 
 
