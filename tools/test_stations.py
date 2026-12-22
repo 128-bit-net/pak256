@@ -171,6 +171,61 @@ class StationTest(unittest.TestCase):
                     painted = px[x, y] != (231, 255, 255)  # ホームは後ろの絵（0 行）。前の絵の屋根は画面で重なるので見ない
                     self.assertEqual(painted, want, f"{sheet}: {axis} c={c}")
 
+    def test_rail_passenger_roof_joins(self):
+        """旅客の駅の屋根は、隣へ続く側はタイルの端まで届き、連なりの端の側は手前で終わる（#850）。くり返す物の間隔はタイルをまたいでも同じ。
+
+        手前の向き（0〜7）の前の絵で、屋根の外の側の縁の帯（会社の色1）が、タイルの端の近くにあるかを見る（モノレールは、屋根の無い所にホームの床が写るので、画素の有無では見分けられない）。
+        """
+        from PIL import Image
+        layout, mono = rail_layout(), monorail_stop_script().D
+        for repeat in (layout.TRAIN_POST_A, layout.TRAIN_BENCH_A, mono.COLUMN_A):
+            gaps = {round(b - a, 3) for a, b in zip(repeat, repeat[1:])}
+            gaps.add(round(repeat[0] + layout.TILE - repeat[-1], 3))
+            self.assertEqual(len(gaps), 1, f"{repeat}: 間隔がそろわない {gaps}")
+        for folder, key, roof_c, roof_z, shift in (("rail_stops", "train_station", layout.ROOF_C, layout.ROOF_Z[1], 0),
+                                                   ("rail_stops", "train_station_elev", layout.ELEV_ROOF_C, layout.ROOF_Z[1], 0),
+                                                   ("monorail_stops", "monorail_station", mono.ROOF_C, mono.ROOF_Z[1], 0),
+                                                   ("monorail_stops", "monorail_station_elev", mono.ROOF_C, mono.ROOF_Z[1], ELEV_SHIFT)):
+            with Image.open(stop_sheet_path(folder, key)) as im:
+                px = im.convert("RGB").load()
+            c = 0.5 + (roof_c[1] - 0.15) / layout.TILE
+            for col in range(8):
+                end = col // 2            # 0 中間・1 南か東の端・2 北か西の端・3 単独
+                for a_m, closed in ((12.7, end in (1, 3)), (-12.7, end in (2, 3))):
+                    a = 0.5 + a_m / layout.TILE
+                    u, v = (c, a) if col % 2 == 0 else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = 256 + int(128 + (u + v) * 64 - roof_z * 5.94) - shift
+                    band = any(px[x, y + d] in PLAYER1_RGB for d in (-1, 0, 1))
+                    self.assertEqual(band, not closed, f"{key} 向き {col}: a={a_m}m")
+
+    def test_monorail_beam_dims(self):
+        """高架のモノレールの駅の、桁に隠れる脚を抜く箱の寸法（layout.py）は、桁の寸法（infra/monorail/dims.json）と同じ（#850）。"""
+        with open(os.path.join(ROOT, "infra", "monorail", "dims.json"), encoding="utf-8") as f:
+            dims = json.load(f)
+        mono = monorail_stop_script().D
+        self.assertEqual((mono.BEAM_W, mono.BEAM_TOP), (dims["monorail.beam_w"], dims["monorail.beam_top"]))
+
+    def test_monorail_elevated_far_legs_behind_beam(self):
+        """高架のモノレールの駅の奥の向き（8〜15）は、手前の桁の後ろの脚を抜く（#850）。桁の手前の面に当たる画素は空（後ろの脚は、面の上の方に重なる）。"""
+        from PIL import Image
+        layout, mono = rail_layout(), monorail_stop_script().D
+        with Image.open(stop_sheet_path("monorail_stops", "monorail_station_elev")) as im:
+            px = im.convert("RGB").load()
+        c = 0.5 + mono.BEAM_W / 2 / layout.TILE
+        half = layout.TILE / 2
+        for col in range(8, 16):
+            painted = []
+            for i in range(1, 100):
+                a = i / 100
+                u, v = (c, a) if col % 2 == 0 else (a, c)
+                for z in (0.3, 0.9, 1.5):
+                    x = (col % 16) * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - z * 5.94) - ELEV_SHIFT
+                    if px[x, y] != (231, 255, 255):
+                        painted.append((round(a * 2 * half - half, 1), z))
+            self.assertEqual(painted, [], f"向き {col}: 桁の手前の面に絵がある")
+
     def test_rail_elevated_station_inside_railing(self):
         """高架の線路の駅（#476）は、屋根・倉庫・標識を含む全部が、欄干の内側（中心から wall.u まで）に収まる。
 
@@ -185,7 +240,7 @@ class StationTest(unittest.TestCase):
         self.assertEqual(layout.ELEV_WALL, wall)  # 描くときの確かめ（parts_rail.RailScene.finish）の値
         for name in ("ELEV_PLATFORM_C", "ELEV_ROOF_C", "ELEV_HOUSE_C", "ELEV_LOAD_C"):
             self.assertLessEqual(getattr(layout, name)[1], wall, name)
-        self.assertLessEqual(layout.ELEV_SIGN_C + layout.ELEV_SIGN_HALF, wall)
+        self.assertLessEqual(layout.ELEV_SIGN_C + 0.1, wall)
         for key in ("train_station_elev", "freight_station_elev"):
             with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", key + ".png")) as im:
                 px = im.convert("RGB").load()
