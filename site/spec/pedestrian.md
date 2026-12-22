@@ -103,4 +103,4 @@ image[nw]=walker.0.7
 ## 変更履歴
 
 - v0.16.0
-  - `offset` を収める所を、同梱していた AMI の生活道路の路肩から、pak256 の街の道路の歩道に替えました（[#335](https://github.com/128-bit-net/pak256/issues/335)）。
+  - `offset` を収める所を、同梱していた AMI の生活道路の路肩から、pak256 の街の道路の歩道に替えました（[#598](https://github.com/128-bit-net/pak256/pull/598)）。

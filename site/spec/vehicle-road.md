@@ -166,3 +166,8 @@ freightimage[nw]=truck.1.7
 十字路で 2 台が重なる瞬間、2 両以上の連結。直線・曲がりと雪の気候は pak256 の道路で確かめた（docs/records/2026-12-16_road-view-pak256.md）。十字路・停留所での停まり方・車庫の出入り・直線の追い越しは、同梱していた AMI の道路で詳しく確かめた（docs/records/2026-12-01_right-hand.md）。pak256 の道路では、バス停でバスと郵便のトラックを走らせる道具が通ることを確かめ（docs/records/2026-12-11_align-own-ways.md）、斜めと追い越しも見た（docs/records/2026-12-08_road-1lane.md）。
 追い越しの途中の車線の位置（直線の停留所で待つ車を抜く場面のほか）。
 -->
+
+## 変更履歴
+
+- v0.9.0
+  - AMI の道路の同梱をやめ、pak256 の自前の道路にしました（[#335](https://github.com/128-bit-net/pak256/issues/335)）。

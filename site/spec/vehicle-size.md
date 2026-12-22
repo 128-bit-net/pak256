@@ -31,7 +31,7 @@
 
 <!--@include: ../../docs/standards.md#vehicle-size-table-->
 
-客車と電車の付随車は、表の「気動車・付随車」と同じ大きさです。
+標準軌の客車と電車の付随車は、表の「気動車・付随車」と同じ大きさです。
 
 <!-- 確かめた場所: objects/vehicle/rail/draw_trains.py の standards の指定 -->
 
