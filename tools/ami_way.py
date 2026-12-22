@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_env  # noqa: E402
 import ami_way_hooks  # noqa: E402
 import ami_way_trim  # noqa: E402
+import greys  # noqa: E402
 import way_icons  # noqa: E402
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))  # 後ろに足す（AMI の同名の物を隠さない）
 import priority  # noqa: E402
@@ -70,7 +71,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_hooks.py", "ami_way_trim.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -412,13 +413,13 @@ def place_sheet(sheet, dst, finish=None):
 
 
 def level_sheet(sheet):
-    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（ami_way_hooks.level_greys。#942）。"""
+    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（greys.level_steps。#942）。"""
     import numpy as np
     from PIL import Image
 
     with Image.open(sheet) as img:
         rgb = np.asarray(img.convert("RGB"))
-    Image.fromarray(ami_way_hooks.level_greys(rgb)).save(sheet)
+    Image.fromarray(greys.level_steps(rgb)).save(sheet)
 
 
 def dat_cell(dat, key):
@@ -554,7 +555,7 @@ def render(ami, env, blender, name, found):
             ami_way_trim.trim_file(stage, spec["kind"])
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
-        if spec["kind"] in ami_way_hooks.MONO_KINDS:
+        if spec["kind"] in ami_way_hooks.LEVEL_KINDS:
             level_sheet(stage)
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
