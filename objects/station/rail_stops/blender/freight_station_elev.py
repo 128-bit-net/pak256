@@ -28,5 +28,5 @@ def build(variant):
     s.front(inset=0.3)
     R.warehouse(s, *D.HOUSE_A, *D.ELEV_HOUSE_C, z, *D.HOUSE_Z, awning=0.6)
     R.loads(s, *D.LOAD_A, *D.ELEV_LOAD_C, z, D.LOAD_H, rows=1)
-    R.name_board(s, D.SIGN_A, D.ELEV_SIGN_C, z, D.SIGN_TOP, half=D.ELEV_SIGN_HALF)
+    R.name_board_side(s, D.TRAIN_SIGN_A, D.ELEV_SIGN_C, z, D.ELEV_SIGN_TOP)
     return s.finish()
