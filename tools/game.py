@@ -1294,7 +1294,7 @@ class Game:
             self.sq("debug.set_game_speed(1); return 1")
 
     def settle(self, seconds=15, speed=SETTLE_SPEED):
-        """建設中の絵（黄と黒の縞）が終わるまでゲームを進めて、速さを 1 に戻す（速さ 1 のままだと終わらない。#58）。
+        """建設中の絵（工事中の敷地）が終わるまでゲームを進めて、速さを 1 に戻す（速さ 1 のままだと終わらない。#58）。
 
         建物（車庫・停留所など）を置いた後、撮る前に呼ぶ。seconds は実時間の秒。
         待つ間も game.log を FATAL_POLL 秒ごとに見て、本体が止まったら秒数を待ち切らずに GameFatalError（#142）。

@@ -226,7 +226,9 @@ class ModelContractTest(unittest.TestCase):
     def test_models_declare_variants_and_build(self):
         for name in self.MODELS:
             tree = read_tree(name)
-            self.assertEqual(assigned(tree, "VARIANTS"), ("summer", "winter"), name)
+            phases = assigned(tree, "PHASES")   # 動きのある物は、季節 x コマ
+            want = ("summer", "winter") if phases is None else tuple(f"{s}_p{p}" for s in ("summer", "winter") for p in range(phases))
+            self.assertEqual(assigned(tree, "VARIANTS"), want, name)
             self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], name)
             for k in ("CELL", "ORIGIN_Y"):
                 self.assertIn(assigned(tree, k), (None, 256, 192), f"{name} の {k}")  # 建物は 256 のセル・原点 (128,192)
@@ -291,9 +293,17 @@ class BuildingTest(unittest.TestCase):
                     self.assertNotIn('__name__ == "__main__"', f.read(), path)
 
     def test_committed_sheets_are_summer_and_winter_cells(self):
+        buildings = self.draw_module().BUILDINGS
         for key in self.blender_script():
             im = Image.open(os.path.join(BUILDING_DIR, f"{key}.png"))
-            self.assertEqual((im.mode, im.size), ("RGB", (512, 256)), key)
+            anim = buildings[key].get("anim")
+            if anim:   # 灯りと動きのある物: RGBA で、1 行目が back、下の行が front のコマ（render_buildings.save_lit）
+                self.assertEqual((im.mode, im.size), ("RGBA", (512, 256 * (1 + anim[0]))), key)
+                flat = Image.new("RGB", (512, 256), CLEAR)
+                flat.paste(im.crop((0, 0, 512, 256)), (0, 0), im.crop((0, 0, 512, 256)).getchannel("A"))
+                im = flat
+            else:
+                self.assertEqual((im.mode, im.size), ("RGB", (512, 256)), key)
             summer, winter = im.crop((0, 0, 256, 256)), im.crop((256, 0, 512, 256))
             self.assertNotEqual(summer.tobytes(), winter.tobytes(), key)
             # 足元の菱形（セルの下半分の中ほど）が絵で埋まっている = 原点が (128, 192)
@@ -304,6 +314,29 @@ class BuildingTest(unittest.TestCase):
 
 
 BUS_DIR = os.path.join(ROOT, "objects", "vehicle", "road", "bus")
+
+
+class GroundPartsTest(unittest.TestCase):
+    """工事中の敷地（objects/gui/blender/）と崖の縁の柵（objects/ground/temperate/blender/）のモデル（#941）。"""
+
+    MODELS = {"objects/gui/blender/construction.py": ("site", "things"),
+              "objects/ground/temperate/blender/fence.py": ("natural_left", "natural_back", "natural_both", "built_left", "built_back", "built_both")}
+
+    def test_models_follow_the_rules(self):
+        for path, variants in self.MODELS.items():
+            with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                text = f.read()
+            tree = ast.parse(text)
+            self.assertEqual(assigned(tree, "VARIANTS"), variants, path)
+            self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], path)
+            for word in ("os.environ", "PIL", "numpy"):          # Blender の Python には Pillow が無いことがある
+                self.assertNotIn(word, text, path)
+            self.assertIn("MIT License", text.split('"""')[1], path)
+            self.assertIn(path, redraw_check.LIBRARIES)
+
+    def test_redraw_check_runs_the_scripts(self):
+        for path in ("objects/gui/blender/render_construction.py", "objects/ground/temperate/blender/render_fence.py"):
+            self.assertIn(path, redraw_check.BLENDER_SCRIPTS)
 
 
 class BusTest(unittest.TestCase):

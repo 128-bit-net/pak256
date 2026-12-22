@@ -109,6 +109,7 @@ LIBRARIES = (
     "objects/gui/gui_marks.py",
     "objects/gui/icon_parts.py",  # ツールバーのアイコンとカーソルの印の部品
     "objects/gui/logo.py",
+    "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
     "objects/industry/industry_art.py",
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）
