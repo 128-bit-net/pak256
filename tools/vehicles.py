@@ -28,7 +28,7 @@ RAIL_WHEEL_DROP_PX = 0
 
 # 連結する車両の、車体を前後で短く描く量（1 端あたりの m。#808・#814、2026-12-21 のユーザーの決定）。`length` は変えず、
 # 2 両の向かい合う端で合わせて 2 × 0.146m = 画面で水平な向き（sw・ne。1px = 1/6.86m）の 2px のすき間になる。
-# 描くのは tools/blender/gap.py の trim_ends、決まりの文はサイトの「車両の大きさ」、検査は辞書の gap_trim_m（tools/test_vehicle_rail.py）
+# 描くのは tools/blender/gap.py の trim_ends、決まりの文はサイトの「車両の大きさ」、検査は辞書の gap_trim_m（tools/test_vehicle_rail.py）と、絵の画素で量を見る tools/test_vehicle_gap.py
 GAP_TRIM_M = 0.146
 
 # 本体が左側通行のときに足すずれ（64px のタイルでの値。本家 125.0.1 の vehicle_base.cc の

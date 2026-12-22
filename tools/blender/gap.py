@@ -10,7 +10,7 @@
     gap.trim_ends(P, L)                  # 車体を前後で GAP_TRIM_M ずつ短くする
     gap.trim_rear(P, L, ("hood",))      # 後ろの端だけに届く物（世代 2 の機関室）の後ろの端を縮める（#818）
 
-量は tools/vehicles.py の GAP_TRIM_M。決まりの文はサイトの「車両の大きさ」（site/spec/vehicle-size.md）、検査は tools/test_vehicle_rail.py（辞書の `gap_trim_m`）。
+量は tools/vehicles.py の GAP_TRIM_M。決まりの文はサイトの「車両の大きさ」（site/spec/vehicle-size.md）、検査は tools/test_vehicle_rail.py（辞書の `gap_trim_m`）と、絵の画素で量を見る tools/test_vehicle_gap.py。
 """
 import bpy
 from mathutils import Vector
