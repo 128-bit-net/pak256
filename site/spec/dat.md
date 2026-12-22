@@ -21,6 +21,8 @@ pak256 の自前の物の `name` は、多くが `pak256_` で始まります（
 
 建物・車両・道などで読まれます。pak256 の物は、建物・駅・停留所・空港の部品などの設備はおもに 1900 年（信号の一部は 1950 年）、道路・線路などは 1900 年か 1930 年、産業は 1600〜1940 年、車両は開始年の 1930 年以降にしています。車両は世代ごとに登場年を置き、多くは引退年も置きます（引退年の無い車両もあります）（決め方は [docs/vehicle-eras.md](https://github.com/128-bit-net/pak256/blob/main/docs/vehicle-eras.md)）。
 
+<!-- 確かめた場所: objects/ と infra/ の dat と表の intro_year（2026-12-22） -->
+
 ## 気候と季節
 
 `climates` は、`water`・`desert`・`tropic`・`mediterran`・`temperate`・`tundra`・`rocky`・`arctic` をカンマで区切って並べます。
@@ -36,7 +38,7 @@ pak256 の自前の物の `name` は、多くが `pak256_` で始まります（
 
 ## 費用と性能
 
-`cost`・`runningcost`・`maintenance`・`level` などの値の目安は**未定**です。pak256 の今の値は仮で、[docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書の表にあります。
+`cost`・`runningcost`・`maintenance`・`level` などの、アドオンが合わせる値の目安は**未定**です。pak256 の今の値は、[docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書の表にあります（車両と道の値の決め方は [docs/balance.md](https://github.com/128-bit-net/pak256/blob/main/docs/balance.md)）。車両の収支の目安は [値の釣り合い](./balance.md) を見てください。
 
 ## 画像の指定
 
