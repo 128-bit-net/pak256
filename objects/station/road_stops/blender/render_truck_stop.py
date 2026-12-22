@@ -1,0 +1,32 @@
+"""トラックの荷役所（pak256_truck_stop）の絵を Blender で書き出す（docs/stations.md）。MIT License。
+
+blender/truck_stop.py を描かせ、8 列 × 3 行のシートを `objects/station/road_stops/truck_stop.png` に書く。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
+
+使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
+    python -X utf8 objects/station/road_stops/blender/render_truck_stop.py
+    python -X utf8 objects/station/road_stops/blender/render_truck_stop.py --work build/my_work
+CI では流さない。描き直して差が無いかは `tools/redraw_check.py --blender`。
+"""
+import argparse
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
+import stop_sheet as rc  # noqa: E402
+
+KEY = "truck_stop"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--blender", help="Blender の実行ファイル")
+    ap.add_argument("--work", default=os.path.join(rc.ROOT, "build", "blender", "road_stops"), help="途中の絵とログの置き場")
+    a = ap.parse_args(argv)
+    sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), os.path.join(os.path.abspath(a.work), KEY), a.blender)
+    sheet.save(os.path.join(os.path.dirname(HERE), f"{KEY}.png"))
+    print(f"[road_stops] {KEY}.png を書いた", flush=True)
+
+
+if __name__ == "__main__":
+    main()

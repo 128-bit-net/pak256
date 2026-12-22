@@ -1,4 +1,7 @@
-"""道路の停留所（バス停・トラックの荷役所）の絵と表を書き出す（docs/stations.md）。pak256 の物（#94。AMI の停留所には頼らない）。MIT License。絵は簡単な物（箱を数式で描いた物）。
+"""道路の停留所（バス停・トラックの荷役所）の表を書き出す（docs/stations.md）。pak256 の物（#94。AMI の停留所には頼らない）。MIT License。
+
+絵（PNG）は Blender で描く（blender/render_bus_stop.py・render_truck_stop.py。#846）。このスクリプトは表（.yaml）だけを書く。下の cell・sheet（箱を PIL で描く部品）は
+路面電車の停留所と、道具の絵の検査（tools/test_tool_art.py）が読むので残してある。置き場の決まり（LINE_FAR・FAR・NEAR など）は Blender のモデルもこれに合わせる。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
 - 停留所は 1x1 タイル。道路の向きごとに 8 通り（本体の決まり。0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、4 NS 北端、5 EW 西端、
@@ -111,12 +114,12 @@ STOPS = {
     "bus_stop": dict(
         name="pak256_bus_stop", back=bus_back, front=near_walk,
         dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
-        note="バス停。旅客と郵便。道路の奥の側に屋根つきの待合（高さ 2.9m）のある歩道、手前の側に低い歩道",
+        note="バス停。旅客と郵便。道路の奥の側に会社の色の屋根の待合（高さ 2.9m）のある歩道、手前の側に低い歩道",
     ),
     "truck_stop": dict(
         name="pak256_truck_stop", back=truck_back, front=near_walk,
         dat={"waytype": "road", "enables_ware": 1, "level": 3, "intro_year": 1900},
-        note="トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と小屋と木箱、手前の側に低い歩道",
+        note="トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と会社の色の屋根の小屋と木箱、手前の側に低い歩道",
     ),
 }
 
@@ -150,7 +153,7 @@ def fmt(v):
 
 def table(key, o):
     lines = [
-        "# 道路の停留所（絵は簡単な物。docs/stations.md）。この表と PNG は draw_stops.py が書き出す。",
+        "# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は blender/render_<物>.py（Blender）が書き出す。",
         "# 1 タイル = 26.4m の縮尺（docs/buildings.md）。",
         "obj: building",
         f"name: {o['name']}",
@@ -178,7 +181,6 @@ def table(key, o):
 def main():
     for key, o in STOPS.items():
         out = HERE
-        sheet(o).save(os.path.join(out, f"{key}.png"))
         with open(os.path.join(out, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))
 

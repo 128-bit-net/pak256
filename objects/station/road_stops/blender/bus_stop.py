@@ -1,0 +1,36 @@
+"""バス停（pak256_bus_stop）の Blender モデル（#846）。MIT License。
+
+道路の奥の側（c < 0）に、低い歩道（高さ 0.15m、タイルの端〜車道の縁石の線（中心から 9.0m））と屋根つきの待合（屋根の下 2.6m、c は −12.7〜−9.7m、沿う向きに
+±5.3m）。手前の側（c > 0）には低い歩道だけ（前の絵）。大きさと位置は前の絵（draw_stops.py の bus_back・near_walk）と同じ。
+屋根の上面と見える 2 辺の縁は会社の色1、縁の下の細い帯は色2、屋根の筋は色1 の 1 段下（docs/player-color.md の「建物」）。
+停留所の標識の赤は色に意味があるので会社の色にしない（例外）。
+変種は parts_station.VARIANTS（b0〜b7 後ろ・f0〜f7 前・icon 道具の絵の元）。
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
+from parts_station import (FAR0, RC1, VARIANTS, WZ, Scene, far_walk, near_walk, shelter, sign_post)  # noqa: E402,F401
+
+CELL = 256
+ORIGIN_Y = 192
+
+RA = 5.3                       # 屋根の沿う向きの半長
+
+
+def build(variant):
+    s = Scene(variant)
+    M = s.M
+    if s.layer == "f":
+        near_walk(s)
+        return s.P
+    far_walk(s)
+    shelter(s, -RA, RA, post_inset=1.1)
+    s.B(6.4, 6.9, RC1 - 0.4, RC1 - 0.05, WZ, WZ + 0.9, M["steel_lt"], bevel=0.03, name="bin")   # ごみ箱（屋根の外。縁石の外 c < −9.0 に収める）
+    # 時刻表の板は、屋根の外の柱に立てる（影に入らない）。停留所の標識（赤）はその手前
+    ta = -RA - 1.6
+    s.B(ta - 0.05, ta + 0.05, RC1 - 0.3, RC1 - 0.2, WZ, WZ + 2.2, M["steel"], name="ttpost")
+    s.B(ta - 0.05, ta + 0.05, RC1 - 1.3, RC1 - 0.2, WZ + 1.0, WZ + 2.1, M["white"], name="timetable")
+    sign_post(s, -RA - 3.4, RC1, WZ, M["red"], M["white"])
+    return s.P

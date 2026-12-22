@@ -1,9 +1,9 @@
-# 道路の停留所（絵は簡単な物。docs/stations.md）。この表と PNG は draw_stops.py が書き出す。
+# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は blender/render_<物>.py（Blender）が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: building
 name: pak256_truck_stop
 copyright: pak256.LongScale チーム
-# トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と小屋と木箱、手前の側に低い歩道
+# トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と会社の色の屋根の小屋と木箱、手前の側に低い歩道
 type: stop
 waytype: road
 enables_ware: 1
