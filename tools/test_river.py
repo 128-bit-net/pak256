@@ -114,6 +114,14 @@ class RiverTest(unittest.TestCase):
         self.assertLess(river.FADE_FLOOR, 0.5)
         self.assertGreater(np.ptp(river.foam_fade(0.2, noise)), 0.1)
 
+    def test_snow_banks_have_no_soil(self):
+        """雪の岸は土や石の茶色を出さない（#911 のユーザーの決定）。雪の 3 行の平らな升は、どの画素も赤が青以下。"""
+        for tier in river.TIERS:
+            a = np.asarray(Image.open(os.path.join(river.HERE, tier["name"] + ".png")).convert("RGBA")).astype(int)
+            snow = a[3 * river.CELL:5 * river.CELL]
+            warm = (snow[..., 3] > 0) & (snow[..., 0] > snow[..., 2])
+            self.assertEqual(int(warm.sum()), 0, tier["name"])
+
     def test_committed_art_joins_at_the_edges(self):
         """コミットした絵の全部の向き・季節で: 地面の形からはみ出さない。つながらない辺に画素が無い。
         つながる辺では、境の両側（北の辺と、北の隣の南の辺など）の川の端が 2px 以内でそろう。"""

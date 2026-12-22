@@ -154,6 +154,12 @@ class WallTest(unittest.TestCase):
                         mean[kind] = cell[shape > 0][:, :3].mean()
             self.assertTrue(0.7 < mean[0] / mean[1] < 0.9, (name, mean))
 
+    def test_tundra_is_greener_than_rocky(self):
+        """ツンドラは緑の苔の色むらで岩の地面と見分ける（#911 のユーザーの決定）。"""
+        green = {i: ground_art.climate(i).astype(float)[..., 1] - ground_art.climate(i)[..., 0] for i in (5, 6)}
+        self.assertGreater(green[5].mean() - green[6].mean(), 8)
+        self.assertGreater(green[5].std(), 1.5 * green[6].std())
+
     def test_no_shade_along_the_top_edge(self):
         """上の縁に陰を付けない。2 段を超える壁は 2 段の絵を積むので、陰があると壁の途中に暗い線が出る（#911）。"""
         for name in ("slope", "basement"):
