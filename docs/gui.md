@@ -93,7 +93,7 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 ## 道のアイコン
 
-道と車庫のアイコン（48px）は、`tools/way_icons.py`（Pillow だけで動く）が置き場のシート（`infra/<種類>/<物>/`）のアイコンのセルに描き、コミットする。何を描くか（部品の位置・字・地の色・カーソルの札）はサイトの GUI の絵の「道のアイコンとカーソルの中身」。`tools/ami_way.py` の描画の最後にも呼ばれる。シートや `icons_config.json` を直したら `python -X utf8 tools/way_icons.py` を流す（流し忘れは `tools/test_way_icons.py` が落ちる）。カーソルは AMI の `icons.py` にこの決まりを渡して描く（[#553](https://github.com/128-bit-net/pak256/issues/553)）。自前の道は、[#335](https://github.com/128-bit-net/pak256/issues/335) より後に出した版の配布の zip に入る。
+道と車庫のアイコン（48px）は、`tools/way_icons.py`（Pillow だけで動く）が置き場のシート（`infra/<種類>/<物>/`）のアイコンのセルに描き、コミットする。何を描くか（部品の位置・字・地の色・カーソルの札）はサイトの GUI の絵の「道のアイコンとカーソルの中身」。`tools/ami_way.py` の描画の最後にも呼ばれる。シートや `icons_config.json` を直したら `python -X utf8 tools/way_icons.py` を流す（流し忘れは `tools/test_way_icons.py` が落ちる）。カーソルは AMI の `icons.py` にこの決まりを渡して描く（[#553](https://github.com/128-bit-net/pak256/issues/553)。車庫のカーソルは `objects/station/depots/blender/render_depots.py` が、同じ札の並びで作る。#956）。自前の道は、[#335](https://github.com/128-bit-net/pak256/issues/335) より後に出した版の配布の zip に入る。
 
 AMI（CC BY 4.0、作者 128na）のアイコンの決まり（四隅を固定する形）をもとに、次の 2 点を変えた（[#394](https://github.com/128-bit-net/pak256/issues/394)、[記録](records/2026-12-08_icon-spec.md)）。アイコンの大きさは AMI の 32px でなく 48px。
 
