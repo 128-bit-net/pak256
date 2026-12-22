@@ -1,9 +1,11 @@
-"""路面電車の停留所の絵と表を書き出す（docs/stations.md の「路面電車の停留所」・#153）。pak256 の物。MIT License。絵は簡単な物。
+"""路面電車の停留所の表を書き出す（docs/stations.md の「路面電車の停留所」・#153）。pak256 の物。MIT License。
+
+絵（PNG）は Blender で描く（blender/render_tram_stop.py。#846）。このスクリプトは表（.yaml）だけを書く（下の tram_back・ROOFS は位置の決まりの元で、Blender のモデルが同じ値を使う）。
 
 - 道路の停留所（objects/station/road_stops/draw_stops.py）の作りに合わせる（#94・#115・#139）。タイルの座標・向きの 8 通り・
   後ろと前の 2 層・道具の絵・白線の外の帯は、そのスクリプトの関数と定数を読んで使う（写して増やさない）。
 - 路面軌道は道路の上にも土の上にも敷けるので、設備はタイルの両脇（道路の縁石の外）に置き、中央（軌道）は空ける。
-- 道路の停留所と見分けられるように、屋根を緑にする。
+- 道路の停留所と見分けられるように、待合を 2 つに分け、間に緑の標識を立てる（屋根は会社の色）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/station/tram_stops/draw_stops.py
@@ -43,7 +45,7 @@ STOPS = {
     "tram_stop": dict(
         name="pak256_tram_stop", back=tram_back, front=rs.near_walk,
         dat={"waytype": "tram_track", "enables_pax": 1, "level": 2, "intro_year": 1900},
-        note="路面電車の停留所。旅客。奥の側に緑の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、手前の側に低い歩道",
+        note="路面電車の停留所。旅客。奥の側に会社の色の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、手前の側に低い歩道",
     ),
 }
 
@@ -51,13 +53,12 @@ STOPS = {
 def table(key, o):
     lines = rs.table(key, o).split("\n")
     assert lines[0].startswith("# 道路の停留所")
-    lines[0] = "# 路面電車の停留所（絵は簡単な物。docs/stations.md）。この表と PNG は tram_stops/draw_stops.py が書き出す。"
+    lines[0] = "# 路面電車の停留所（docs/stations.md）。この表は tram_stops/draw_stops.py が、PNG は blender/render_tram_stop.py（Blender）が書き出す。"
     return "\n".join(lines)
 
 
 def main():
     for key, o in STOPS.items():
-        rs.sheet(o).save(os.path.join(HERE, f"{key}.png"))
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))
 

@@ -1,10 +1,10 @@
 # 道路の停留所・線路の駅（pak256 の物）
 
-停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
+停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は、バス停・荷役所・路面電車の停留所は Blender（屋根が会社の色）、それ以外は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
 
 ## 道路の停留所（pak256 の物）
 
-pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の停留所には頼らない）。置き場は `objects/station/road_stops/`。`draw_stops.py`（MIT）が PNG と表（`.yaml`）を書き出す（`python -X utf8 objects/station/road_stops/draw_stops.py`。Pillow が要る）。
+pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の停留所には頼らない）。置き場は `objects/station/road_stops/`。表（`.yaml`）は `draw_stops.py`（MIT。`python -X utf8 objects/station/road_stops/draw_stops.py`。Pillow が要る）が書き、絵（PNG）は Blender で描く（`blender/render_bus_stop.py`・`render_truck_stop.py`。[#846](https://github.com/128-bit-net/pak256/issues/846)。docs/blender-art.md の「停留所」）。
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
@@ -13,7 +13,8 @@ pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の
 
 - 値: `level` はバス停 2、トラックの荷役所 3（下の「`level` の決め方」）。登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は書かない。
 - 置き方と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。越えない線は pak256 の街の道路の縁石の外端の 0.159・0.841（[#334](https://github.com/128-bit-net/pak256/issues/334)）。描く帯は `draw_stops.py` の `FAR`・`BUS_FAR`・`NEAR`、線は `LINE_FAR`・`LINE_NEAR`。
-- 検査 `tools/test_stations.py`: どの向きの絵も画面で線の内側に画素を置かないこと。`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。
+- 会社の色（#846）: バス停・トラックの荷役所・路面電車の停留所は、屋根の広い面を色1（上面＝段 6、見える 2 辺の縁＝段 5・4、立ちはぜの筋＝上面の 1 段下）、縁の下の細い帯を色2 にする（ユーザーの決定: バス停は「屋根の全面」、2026-12-22）。標識（バス停は赤・路面電車は緑・荷役所は黄）・ガラス・ベンチ・歩道は会社の色にしない。荷役所はバス停と、高さ 1m の積み降ろし場・壁とシャッターのある小屋・木箱・四角い標識で見分ける。
+- 検査 `tools/test_stations.py`: どの向きの絵も画面で線の内側に画素を置かないこと。`test_stop_roof_player_color` が 3 種の屋根の会社の色（8 向きの後ろの絵だけ。前の絵と道具の絵には無い）、`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。
 - ゲームでの確かめは [道路の停留所](records/2026-11-26_road-stops.md)・[白線に重ならない並び](records/2026-11-26_stop-overlap.md)の記録。
 
 ### pak256 の道路との関係
@@ -118,7 +119,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 # 路面電車の停留所（pak256 の物）
 
-置き場は `objects/station/tram_stops/`（[#153](https://github.com/128-bit-net/pak256/issues/153)）。`draw_stops.py`（MIT）が PNG と表（`.yaml`）を書き出す。道路の停留所の `draw_stops.py` の関数と定数を読んで使う（写して増やさない）。
+置き場は `objects/station/tram_stops/`（[#153](https://github.com/128-bit-net/pak256/issues/153)）。表（`.yaml`）は `draw_stops.py`（MIT）が書き、絵（PNG）は Blender で描く（`blender/render_tram_stop.py`。#846。バス停と同じ共通部品）。道路の停留所の `draw_stops.py` の関数と定数を読んで使う（写して増やさない）。屋根は会社の色（バス停と同じ入れ方）、標識は緑。
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
