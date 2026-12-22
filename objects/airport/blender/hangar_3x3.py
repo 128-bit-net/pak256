@@ -73,7 +73,13 @@ def build(variant):
         a, b = sorted((s * (W - 0.7), s * (W + 0.4)))
         B(a, b, YF - 0.05, YF + 0.44, FOOT, ZS, "white", name="rimleg")
         a, b = sorted((s * MW, s * (MW + 0.7)))
-        B(a - 0.02, b + 0.02, YF - 0.82, YF + 0.10, FOOT, HM, "white", name="mouthside")
+        far = s < 0 and sc.near               # 口の奥側の縦枠は後ろの絵（前の絵だと、口の外へ出る翼の手前に描かれる。#901）
+        if far:
+            sc.side("b")
+        jamb = B(a - 0.02, b + 0.02, YF - 0.82, YF + 0.10, FOOT, HM, "white", name="mouthside")
+        sc.side("f")
+        if far and sc.layer == "f":           # 前の絵では縦枠の形を透明に抜き、後ろの絵の縦枠を見せる（壁を残すと縦枠の上に壁が重なる）
+            jamb.visible_camera = jamb.is_holdout = True
     B(-MW - 0.7, MW + 0.7, YF - 0.82, YF + 0.10, HM, HM + 0.7, "white", name="mouthtop")
     # 引き戸（口が奥を向く向きでは見えない）: 左右へ引いた 2 枚ずつ（口に近い板は高く、外の板は屋根に合わせて低い）。面の全部が色1、枠は白
     for s in (-1, 1) if sc.near else ():
