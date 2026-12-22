@@ -10,7 +10,7 @@
     symbol  Seasons / MessageOptions / ColorOptions / Logo / BigLogo / NewYear / NewWorld / Flags /
             Message / Electricity / InTown / Passagiere / Post / Waren
     symbol  Happy / Unhappy / NoRoute / timelinesym / networksym / pausesym / fastforwardsym / station_type /
-            CompassMap / CompassIso                                (gui_marks.py。無くても起動する小さい印。#568)
+            CompassMap / CompassIso                                (無くても起動する小さい印。#568)
     misc    RibiArrow / PowerSource / PowerDest / Construction / Sidewalk / TunnelTexture
 
 アイコンの番号は config/menuconf.tab が使う番号。menuconf.tab を読んで、使われる番号だけ描く。
@@ -32,9 +32,9 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground as dg  # noqa: E402  タイルの形（column_span など）を借りる
 
 sys.path.insert(0, HERE)
-import gui_art  # noqa: E402  記号・カーソルの中身
+import gui_art  # noqa: E402  カーソルの中身
 import gui_icons  # noqa: E402  ツールバーのアイコンの絵
-import gui_marks  # noqa: E402  駅の評価の顔・状態の行の印・方位の印など
+import gui_symbols  # noqa: E402  画面の記号・枠・矢印
 import logo as logo_art  # noqa: E402  起動のロゴ（BigLogo・Logo）
 import tile_art  # noqa: E402  升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印
 
@@ -189,10 +189,11 @@ def cursor_image(n, color=(255, 230, 0, 255)):
     return safe(im)
 
 
-def builder_image(color=(255, 160, 0, 255)):
+def builder_image():
     """Builder: 薄い塗りと細い枠に、4 隅の太いかぎ。"""
-    im = outline_diamond(color, 2, (*color[:3], 60))
-    im.alpha_composite(gui_art.corner_marks(outline_diamond(color, 14), outline_diamond(color, 2)))
+    frame = (*gui_symbols.BUILDER, 255)
+    im = outline_diamond(frame, 2, gui_symbols.BUILDER_FILL)
+    im.alpha_composite(gui_art.corner_marks(gui_symbols.ringed(outline_diamond, gui_symbols.HOOK), outline_diamond(frame, 2)))
     return safe(im)
 
 
@@ -208,7 +209,7 @@ def build_cursors(outdir, count):
     # Builder: 道などを引く 1 点目と、信号を並べる下見の印（橙の 4 隅のかぎ）。Marked: 印を付けた所（赤の菱形）
     for fname, name, image in (
         ("cursor_builder", "Builder", builder_image()),
-        ("cursor_marked", "Marked", outline_diamond((230, 40, 40, 255), 8, (230, 40, 40, 50))),
+        ("cursor_marked", "Marked", safe(gui_symbols.ringed(outline_diamond, gui_symbols.MARKED, gui_symbols.MARKED_FILL))),
     ):
         s = Sheet(fname, 1, TILE)
         s.put(0, image)
@@ -288,7 +289,6 @@ def build_tunnel(outdir):
 RIBI_AXES = {1: ((64, -32), (64, 32)), 2: ((64, 32), (-64, 32)), 4: ((-64, 32), (-64, -32)), 8: ((-64, -32), (64, -32))}
 # 矢印の形（前, 横）。中心と辺の間を空けるので、向きどうしも、隣のタイルの矢印とも離れる
 RIBI_SHAPE = [(0.20, -0.07), (0.48, -0.07), (0.48, -0.22), (0.76, 0), (0.48, 0.22), (0.48, 0.07), (0.20, 0.07)]
-RIBI_FILL, RIBI_LINE = (255, 208, 0), (24, 24, 24)
 RIBI_OUTLINE = 3    # 縁取りの幅（px）。暗い道でも雪でも形が読めるように
 
 
@@ -297,10 +297,7 @@ def arrow_image(bit):
     (fx, fy), (sx, sy) = RIBI_AXES[bit]
     mask = Image.new("L", (TILE, TILE), 0)
     ImageDraw.Draw(mask).polygon([(128 + u * fx + v * sx, 192 + u * fy + v * sy) for u, v in RIBI_SHAPE], fill=255)
-    im = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
-    im.paste(special_safe((*RIBI_LINE, 255)), mask=mask.filter(ImageFilter.MaxFilter(2 * RIBI_OUTLINE + 1)))
-    im.paste(special_safe((*RIBI_FILL, 255)), mask=mask)
-    return im
+    return safe(gui_symbols.arrow_faces(mask, mask.filter(ImageFilter.MaxFilter(2 * RIBI_OUTLINE + 1))))
 
 
 def ribi_image(r):
@@ -332,7 +329,7 @@ def build_power(outdir):
                   "発電所と使う側の印（送電網の表示）。0 止まっている・1 動いている")
 
 
-# ---------------------------------------------------------------- 記号（小さな絵。絵は gui_art.py）
+# ---------------------------------------------------------------- 記号（小さな絵。絵は gui_symbols.py）
 
 def build_symbols(outdir):
     def single(fname, name, im, note=""):
@@ -352,13 +349,13 @@ def build_symbols(outdir):
 
     for fname, name in (("sym_passengers", "Passagiere"), ("sym_mail", "Post"), ("sym_goods", "Waren"),
                         ("sym_electricity", "Electricity"), ("sym_intown", "InTown")):
-        single(fname, name, safe(gui_art.pixels(*gui_art.SMALL[name])))
+        single(fname, name, safe(gui_symbols.cargo(name)))
     # 色の設定の印はプレイヤーの色（特別な色）のまま書き出す
-    single("sym_coloroptions", "ColorOptions", gui_art.player_colors(PLAYER_PRIMARY, PLAYER_SECONDARY))
-    single("sym_flags", "Flags", safe(gui_art.language()))
-    single("sym_message", "Message", safe(gui_art.news()))
-    single("sym_newworld", "NewWorld", safe(gui_art.world()))
-    single("sym_newyear", "NewYear", safe(gui_art.new_year()))
+    single("sym_coloroptions", "ColorOptions", gui_symbols.player_colors(PLAYER_PRIMARY, PLAYER_SECONDARY))
+    single("sym_flags", "Flags", safe(gui_symbols.language()))
+    single("sym_message", "Message", safe(gui_symbols.news()))
+    single("sym_newworld", "NewWorld", safe(gui_symbols.world()))
+    single("sym_newyear", "NewYear", safe(gui_symbols.new_year()))
     single("sym_logo", "Logo", logo_art.small(128))
     # BigLogo: 起動の読み込み中の画面（本体は 4 枚を 2×2 に並べる。simloadingscreen.cc）
     cells = logo_art.big_cells()
@@ -371,37 +368,39 @@ def build_symbols(outdir):
               "0 左上・1 右上・2 左下・3 右下")
 
     # 駅の種類の記号。駅・車庫の窓が NULL を確かめずに使う（本体は無くても起動するが、窓を開くと落ちる）
-    for name, art in gui_art.STOPS.items():
-        single("sym_" + name.lower(), name, safe(gui_art.pixels(*art)))
+    for name in gui_symbols.STOPS:
+        single("sym_" + name.lower(), name, safe(gui_symbols.stop(name)))
 
     # 駅の窓の「旅客の評価」の顔と、状態の行の印（無ければ文字の表示になる）
-    for name, rows in list(gui_marks.FACES.items()) + list(gui_marks.STATUS.items()):
-        single("sym_" + name.lower(), name, safe(gui_marks.dots(rows)))
+    for name in gui_symbols.FACES:
+        single("sym_" + name.lower(), name, safe(gui_symbols.face(name)))
+    for name in gui_symbols.STATUS:
+        single("sym_" + name.lower(), name, safe(gui_symbols.status(name)))
     # 地図の駅の種類の印（番号 = 駅の種類のビット）
     s = Sheet("sym_station_type", 9, 16, cols=9)
-    for i in gui_marks.STATION_SHOWN:
-        s.put(i, safe(gui_marks.station_type(i)))
+    for i in gui_symbols.STATION_SHOWN:
+        s.put(i, safe(gui_symbols.station_type(i)))
     s.save(outdir)
     write_dat(outdir, "sym_station_type.dat", "symbol", "station_type",
-              image_lines(s, {i: True if i in gui_marks.STATION_SHOWN else None for i in range(9)}, True), 16,
+              image_lines(s, {i: True if i in gui_symbols.STATION_SHOWN else None for i in range(9)}, True), 16,
               "地図の駅の種類の印（番号 = 駅の種類のビット）。11×11 まで")
     # 方位の印。地図の隅と画面の隅
-    several("sym_compassiso", "CompassIso", [safe(gui_marks.compass(64, r, True)) for r in range(4)],
+    several("sym_compassiso", "CompassIso", [safe(gui_symbols.compass(64, r, True)) for r in range(4)],
             "画面の隅の方位の印（番号 = 回転。表示の設定で出すときだけ）")
     # 平面（番号 0〜3）だけ描く。斜め（4〜7）は空: 本体は回転の道具のアイコンの上に斜めの絵を重ねるので、
     # 描くと回転の矢印と重なる（#568）
     s = Sheet("sym_compassmap", 4, 48, cols=4)
     for r in range(4):
-        s.put(r, safe(gui_marks.compass(48, r, False)))
+        s.put(r, safe(gui_symbols.compass(48, r, False)))
     s.save(outdir)
     write_dat(outdir, "sym_compassmap.dat", "symbol", "CompassMap",
               image_lines(s, {**{r: True for r in range(4)}, **{r: None for r in range(4, 8)}}, True), 48,
               "地図の窓の隅の方位の印。0〜3 平面（番号 = 回転）。4〜7 斜めは空（回転のボタンに重なるため）")
 
     # Seasons: 状態の行に出る季節の印（番号 = 季節。0 夏・1 秋・2 冬・3 春）
-    several("sym_seasons", "Seasons", [safe(gui_art.pixels(*art)) for art in gui_art.SEASONS])
+    several("sym_seasons", "Seasons", [safe(gui_symbols.season(i)) for i in range(4)])
     # MessageOptions: 通知の窓の 3 つの印（番号 0〜2）
-    several("sym_messageoptions", "MessageOptions", [safe(gui_art.message_option(i)) for i in range(3)])
+    several("sym_messageoptions", "MessageOptions", [safe(gui_symbols.message_option(i)) for i in range(3)])
 
 
 def main():
