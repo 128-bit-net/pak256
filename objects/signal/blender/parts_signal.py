@@ -10,9 +10,9 @@ import math
 import bpy
 
 from common import mat
+from signal_layout import LIT_RGB   # 点いている灯りの色（描いた後、render_signals.py が夜に光る色に置き換える）
 
 STYLES = ("a", "b")
-LIT_RGB = {"R": (240, 40, 34), "Y": (250, 196, 20), "G": (34, 214, 108)}   # 点いている灯り（前の絵と同じ色。特別な色ではない）
 OFF_RGB = {"R": (86, 34, 34), "Y": (88, 72, 26), "G": (26, 72, 48)}
 FOOT = 1.6            # 土台の幅。検査（tools/test_signals.py）が土台の手前の角から立つ位置を読む
 FOOT_Z = 0.4

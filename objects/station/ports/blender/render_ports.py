@@ -20,9 +20,11 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, PORTS_DIR)
+sys.path.insert(0, os.path.join(os.path.dirname(PORTS_DIR), "blender"))
 import render  # noqa: E402
 import tool_art  # noqa: E402
 from greys import level_art  # noqa: E402
+from stop_sheet import lit_sheet  # noqa: E402
 from draw_ports import PORTS, icon_row  # noqa: E402
 
 CELL = 256
@@ -70,6 +72,21 @@ def sheet(key, cells):
     return out
 
 
+def places(key):
+    """夜の灯りを置く升 {変種: (列, 行)}。道具の絵は含めない。"""
+    o = PORTS[key]
+    out = {}
+    for i in range(o["layouts"]):
+        if o.get("tiles", 1) > 1:
+            out.update({names(key, i, k)[0]: (i, k) for k in range(o["tiles"])})
+        else:
+            back, front = names(key, i)
+            out[back] = (i, 0)
+            if front:
+                out[front] = (i, 1)
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("keys", nargs="*", choices=list(PORTS), help="描く物（既定は 5 種）")
@@ -77,8 +94,10 @@ def main(argv=None):
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "ports"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
     for key in a.keys or PORTS:
-        cells = render.cells(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), blender=a.blender)
-        level_art(sheet(key, cells), f"station/ports/{key}").save(os.path.join(PORTS_DIR, f"{key}.png"))
+        work = os.path.join(os.path.abspath(a.work), key)
+        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, blender=a.blender)
+        out = level_art(sheet(key, cells), f"station/ports/{key}")
+        lit_sheet(out, work, places(key)).save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
 
 

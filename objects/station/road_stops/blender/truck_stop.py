@@ -10,7 +10,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
-from common import mat  # noqa: E402
+from common import light_mat, mat  # noqa: E402
 import parts_station  # noqa: E402
 from parts_station import VARIANTS, Scene, near_walk, player_roof  # noqa: E402,F401
 
@@ -50,7 +50,7 @@ def build(variant):
         z = DZ + 0.55 + k * 0.35
         s.B(SA0 + 0.8, SA0 + 5.2, SC1 + 0.08, SC1 + 0.1, z, z + 0.05, M["steel"], name="slat")
     s.B(SA0 + 6.0, SA0 + 7.1, SC1, SC1 + 0.07, DZ + 0.3, DZ + 2.3, M["steel_lt"], name="door")
-    s.B(SA0 + 6.2, SA0 + 6.9, SC1 + 0.07, SC1 + 0.09, DZ + 1.0, DZ + 1.9, M["glass"], name="door_glass")
+    s.B(SA0 + 6.2, SA0 + 6.9, SC1 + 0.07, SC1 + 0.09, DZ + 1.0, DZ + 1.9, light_mat(M["glass"], "window"), name="door_glass")   # 事務所の戸のガラスは夜に点く（#964）
     # 屋根（会社の色）。小屋より少し大きく、c は −12.7〜−10.0
     player_roof(s, SA0 - 0.2, SA1 + 0.2, -12.7, SC1 + 0.1, WALL_TOP, SH, rib_gap=1.0)
     # 木箱（積み重ね。a 4.6〜7.6・c −11.8〜−10.1）

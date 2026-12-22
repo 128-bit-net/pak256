@@ -8,7 +8,7 @@ c の大きい側（NS は +x、EW は +y）。
 """
 import bpy
 
-from common import box, cyl, mat, player_mat
+from common import box, cyl, light_mat, mat, player_mat
 
 STEP_TOP, STEP_SW, STEP_SE = 6, 5, 4   # 上・左下（+y）・右下（+x）の面の段（FACE_STEPS の上・前・側。SW : SE の明るさ = 1 : 0.78）
 UNDER = (0.20, 0.20, 0.20)             # 会社の色の面の下に描く灰
@@ -150,8 +150,9 @@ def materials():
 
 
 def sign_post(sc, a, c, z, disc_mat, ring_mat, r=0.6):
-    """停留所の標識: 柱と、両面（NS・EW どちらの向きからも見える）の丸板。丸板は直径 2r（既定 1.2m）。"""
+    """停留所の標識: 柱と、両面（NS・EW どちらの向きからも見える）の丸板。丸板は直径 2r（既定 1.2m）。白い外の輪は夜も白く残る（#964）。"""
     M = sc.M
+    ring_mat = light_mat(ring_mat, "lamp")
     sc.B(a - 0.06, a + 0.06, c - 0.06, c + 0.06, z, z + 3.4, M["steel_lt"], name="signpole")
     zc = z + 3.1
     x, y = (c, a) if sc.axis == "NS" else (a, c)

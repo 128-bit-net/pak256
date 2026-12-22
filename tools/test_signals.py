@@ -180,6 +180,28 @@ class SignalTest(unittest.TestCase):
                 self.assertEqual(len({straight_cell(im, s, i).tobytes() for i in range(DIRS)}), DIRS,
                                  f"{d['name']}: 状態 {s} の向き 4 つの絵が重なる")
 
+    def test_lit_lamps_glow_at_night(self):
+        """点いた灯は、夜も同じ色で光る特別な色（赤・緑・黄）。面の見える向きの絵にだけあり、状態の色に合う（#964）。"""
+        night = ((255, 33, 29), (1, 221, 1), (255, 255, 83))   # 状態 0 = 赤・1 = 緑・2 = 黄
+        for p, d in signals():
+            _, kind, shape, _, _ = SPECS[d["name"]]
+            if shape == "board":
+                continue
+            im = load_sheet(p)
+            for state in range(KINDS[kind][1]):
+                cells = [("straight", i, straight_cell(im, state, i), i in FRONT_DIRS) for i in range(DIRS)]
+                cells += [("diagonal", i, diagonal_cell(im, state, i), i in FRONT_DIAGONALS) for i in range(DIAGONALS)]
+                for line, i, c, front in cells:
+                    colors = set(c.get_flattened_data())
+                    found = [s for s, rgb in enumerate(night) if rgb in colors]
+                    msg = f"{d['name']}: 状態 {state} の {line}[{i}] の夜に光る色"
+                    if not front:
+                        self.assertEqual(found, [], msg)
+                    elif shape == "light":
+                        self.assertEqual(found, [state], msg)
+                    else:   # 腕木式は、閉じた腕の灯も並ぶことがあるので、状態の色を含むことだけ
+                        self.assertIn(state, found, msg)
+
     def test_kinds_differ(self):
         """同じ形の種類は、赤の面の絵（n）が互いに違う（目印の描き落としを防ぐ）。"""
         seen = {}
