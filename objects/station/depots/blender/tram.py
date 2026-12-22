@@ -103,7 +103,7 @@ def build(variant):
         a = min(W - 0.30, max(-W + 0.30, -W + i * step))
         on("+x", W, a - 0.30, a + 0.30, 0.0, 0.28, FOOT, ZW - 0.1, "stone", "pilaster")
         if i < n:
-            arched_window(sc, "+x", W, -W + (i + 0.5) * step, 2.35, 2.7, 1.85, bars=3)
+            arched_window(sc, "+x", W, -W + (i + 0.5) * step, 2.35, 2.7, 1.85, bars=3, lit=i != 2)
     y0, y1 = (-W - 0.05, W + 0.02)
     sc.pc(W + 0.02, W + 0.32, y0, y1, 5.98, 6.52, faces=("+x",), base="under", name="eave")
     on("+x", W, y0, y1 + 0.01, -0.3, 0.44, 6.52, ZW + 0.17, "stone", "cornice")

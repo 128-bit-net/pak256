@@ -6,7 +6,8 @@
 変種の名前: `<層><向き>[w]`。層は b = 奥の絵（車両の下）・f = 手前の絵（車両の上）。w は雪。
 層の分け方は、奥の 2 面の壁の内側と床が b、手前の 2 面の壁と屋根が f。奥の壁の、屋根より上に出る所は f に入れる（境に暗い点を出さない）。
 入口の寸法は `door()` が infra/<種類>/dims.json から読む。高さは `TOP`（上を通る高架・橋の床の下面）に収める。どちらも check_depots.py が見る。
-夜に光らせる所の材質は名前を `night_` で始める（night_glass・night_glass_hi・night_sky・night_lamp。光らせ方は #938）。
+夜に光らせる所の材質は名前を `night_` で始める（night_glass・night_glass_hi・night_sky・night_lamp。光らせ方は #938）。今、夜に灯るのは `night_lit`（窓の上の段）だけで、
+render_depots.py が夜に灯る窓の色 #57656F にする。面積は前の車庫（1 つの向きで 364 画素）と同じ程度にする。昼の色は night_glass_hi と同じ。
 """
 import json
 import math
@@ -19,7 +20,7 @@ INFRA = os.path.join(OBJ, "..", "infra")
 sys.path[:0] = [os.path.join(OBJ, "airport", "blender"), os.path.join(OBJ, "city", "town_buildings", "blender"),
                 os.path.join(OBJ, "industry", "blender")]
 
-from common import G, mat  # noqa: E402
+from common import G, mat, player_mat  # noqa: E402
 from parts import _make_consistent, bmat, mesh_obj  # noqa: E402,F401
 from parts_airport import PLACE_OPEN, Site, arc, extrude_xz, extrude_yz  # noqa: E402,F401
 from parts_industrial import corrugated, stripe  # noqa: E402,F401
@@ -52,6 +53,7 @@ class Depot(Site):
         M.update(
             glass=mat("night_glass", (0.05, 0.085, 0.12), rough=0.1, spec=0.5),
             glass_hi=mat("night_glass_hi", (0.15, 0.21, 0.27), rough=0.1, spec=0.5),
+            lit=player_mat(mat("night_lit", (0.15, 0.21, 0.27), rough=0.1, spec=0.5), 0, sub=True),   # マスクの段（色2 の 0）は、窓の目印に借りる
             sky=mat("night_sky", (0.30, 0.42, 0.48), rough=0.35, spec=0.4),
             lampglass=mat("night_lamp", (0.62, 0.58, 0.42), rough=0.5),
             wall=bmat("d_wall", wall, P, rough=0.8, spec=0.2, noise=(1.0, 0.04), streak=(1.0, 0.10, True), grime=(0.18, 0.3, 2.4)),
@@ -165,11 +167,11 @@ class Depot(Site):
             return self.B(p + d0, p + d1, a0, a1, z0, z1, m, name=name, bevel=bevel)
         return self.B(p - d1, p - d0, a0, a1, z0, z1, m, name=name, bevel=bevel)
 
-    def window(self, side, p, a, z, w, h, nx, ny, frame="iron", sill="coping"):
-        """鋼製の窓（parts_industrial.steel_window と同じ割り。枠 0.12m・桟 0.1m、ガラスは下 60% を濃く）。"""
+    def window(self, side, p, a, z, w, h, nx, ny, frame="iron", sill="coping", lit=False):
+        """鋼製の窓（parts_industrial.steel_window と同じ割り。枠 0.12m・桟 0.1m、ガラスは下 60% を濃く）。lit = 上の段が夜に灯る（"all" は全部。小さい窓の車庫で、面積をそろえるため）。"""
         fw, on = 0.12, self.on
-        on(side, p, a - w / 2, a + w / 2, -0.1, 0.01, z, z + h * 0.6, "glass", "glass")
-        on(side, p, a - w / 2, a + w / 2, -0.1, 0.01, z + h * 0.6, z + h, "glass_hi", "glass")
+        on(side, p, a - w / 2, a + w / 2, -0.1, 0.01, z, z + h * 0.6, "lit" if lit == "all" else "glass", "glass")
+        on(side, p, a - w / 2, a + w / 2, -0.1, 0.01, z + h * 0.6, z + h, "lit" if lit else "glass_hi", "glass")
         for c in (a - w / 2 - fw, a + w / 2):
             on(side, p, c, c + fw, -0.04, 0.08, z - fw, z + h + fw, frame, "frame")
         for c in (z - fw, z + h):
@@ -331,8 +333,8 @@ def ellipse(cx, cz, rx, rz, a0, a1, n=20):
     return [(cx + rx * math.cos(a0 + (a1 - a0) * i / n), cz + rz * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
 
 
-def arched_window(sc, side, p, a, z, w, h, frame="coping", bars=2, rim="stone"):
-    """半円の頭の窓（縁の輪・ガラス・桟）。h は起点（矩形の所）の高さ。"""
+def arched_window(sc, side, p, a, z, w, h, frame="coping", bars=2, rim="stone", lit=False):
+    """半円の頭の窓（縁の輪・ガラス・桟）。h は起点（矩形の所）の高さ。lit = 上の段が夜に灯る。"""
     r = w / 2
 
     def ex(name, pts, d0, d1, m):
@@ -344,7 +346,7 @@ def arched_window(sc, side, p, a, z, w, h, frame="coping", bars=2, rim="stone"):
     out = [(-r - 0.26, z - 0.02), (r + 0.26, z - 0.02)] + ellipse(0, z + h, r + 0.26, r + 0.26, 0, math.pi, 16)
     ex("archrim", out, -0.05, 0.09, rim)
     ex("archglass", [(-r, z), (r, z)] + [(r, z + h * 0.6), (-r, z + h * 0.6)], 0.0, 0.12, "glass")
-    ex("archglass", [(-r, z + h * 0.6), (r, z + h * 0.6)] + ellipse(0, z + h, r, r, 0, math.pi, 16), 0.0, 0.12, "glass_hi")
+    ex("archglass", [(-r, z + h * 0.6), (r, z + h * 0.6)] + ellipse(0, z + h, r, r, 0, math.pi, 16), 0.0, 0.12, "lit" if lit else "glass_hi")
     for i in range(1, bars + 1):
         x = -r + w * i / (bars + 1)
         top = z + h + math.sqrt(max(0.0, r * r - x * x))

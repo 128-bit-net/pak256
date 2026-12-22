@@ -72,7 +72,7 @@ def build(variant):
     B(X1 - T, X1, -W + T + 0.01, YF - T - 0.01, ZX - 0.6, ZE + 0.05, "clad", name="wallupper")
     for k in range(6):
         a = -W + (k + 0.5) * (YF + W) / 6
-        sc.window("+x", X1, a, ZX + 0.42, 2.35, 0.78, 3, 1, frame="iron", sill="coping")
+        sc.window("+x", X1, a, ZX + 0.42, 2.35, 0.78, 3, 1, frame="iron", sill="coping", lit="all")
     roof(sc)
     bays(sc)
     canopy(sc)
@@ -86,7 +86,7 @@ def back_dress(sc):
     ring = roofline(0.32) + list(reversed(roofline(-0.18)))
     extrude_xz(sc, "rim", ring, -W - 0.16, -W + T + 0.06, "coping")
     for x in (-10.2, -6.6, 2.4, 6.0):
-        sc.window("-y", p, x, 2.0, 2.5, 2.3, 3, 2, frame="iron")
+        sc.window("-y", p, x, 2.0, 2.5, 2.3, 3, 2, frame="iron", lit=x in (-6.6, 6.0))
     sc.door("-y", p, -2.2, 1.8, 2.9, leaf="blue")
     sc.lamp("-y", p, -2.2, 3.8)
     sc.pc(-W, X1, p - 0.20, p, 5.20, 6.20, faces=("-y",), base="under", name="belt")

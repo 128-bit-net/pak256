@@ -121,7 +121,7 @@ def side_dress(sc):
                 sc.door("+x", p, c, 1.7, 2.6, leaf="green")
                 sc.lamp("+x", p, c, 3.2)
             else:
-                arched_window(sc, "+x", p, c, 1.20, 2.2, 0.95)
+                arched_window(sc, "+x", p, c, 1.20, 2.2, 0.95, lit=True)
 
 
 def back(sc):
@@ -135,7 +135,7 @@ def back(sc):
     gable_top(sc, "-y", -W, False)
     arched_window(sc, "-y", -W, -9.7, 1.20, 2.3, 0.95)
     for x in (-3.5, 3.5):
-        arched_window(sc, "-y", -W, x, 1.6, 2.6, 2.4)
+        arched_window(sc, "-y", -W, x, 1.6, 2.6, 2.4, lit=True)
     sc.door("-y", -W - 0.02, 0.0, 1.8, 3.0, leaf="green")
     sc.lamp("-y", -W, 0.0, 3.9)
     sc.pc(-N + 0.5, N - 0.5, -W - 0.22, -W - 0.02, 5.95, 6.65, faces=("-y",), base="under", name="beltpc")
@@ -157,7 +157,7 @@ def entry(sc):
             sc.on("+y", p, a - 0.1, b + 0.1, 0.0, 0.36, top - 0.02, top + 0.30, "stone", "buttresscap")
         a, b = sorted((s * (h - 0.012), s * (h + 0.50)))
         sc.on("+y", p, a, b, -0.34, 0.30, FOOT, DH - 0.012, "stone", "jamb")
-        arched_window(sc, "+y", p, s * 9.55, 1.20, 2.3, 0.95)
+        arched_window(sc, "+y", p, s * 9.55, 1.20, 2.3, 0.95, lit=True)
         sc.lamp("+y", p, s * 9.55, 4.05)
         # 外へ開いて壁に付けた開き戸（会社の色の板・黒い帯金・小窓）
         a, b = sorted((s * (h + 0.55), s * (h + 2.05)))

@@ -62,7 +62,7 @@ def build(variant):
                 sc.door("+x", W, c, 1.7, 2.7, leaf="orange")
                 sc.lamp("+x", W, c, 3.3)
             else:
-                sc.window("+x", W, c, 1.3, step - 1.6, 2.2, 3, 2, frame="frame")
+                sc.window("+x", W, c, 1.3, step - 1.6, 2.2, 3, 2, frame="frame", lit=True)
     sc.pc(W + 0.02, W + 0.24, -W - 0.05, W + 0.02, 4.12, 5.12, faces=("+x",), base="under", name="belt")
     on("+x", W, -W - 0.05, W + 0.02, 0.0, 0.42, ZS - 0.22, ZS + 0.12, "steel_lt", "gutter")
     y0, y1 = -W + T, W - T
@@ -152,7 +152,7 @@ def back(sc):
     on("-y", p, -W, W, -0.02, 0.38, FOOT, 0.7, "conc", "plinth")
     sc.pc(-W + 0.65, W - 0.65, p - 0.24, p - 0.02, 4.12, 5.12, faces=("-y",), base="under", name="belt")
     for x in (-9.6, -5.3, 5.3, 9.6):
-        sc.window("-y", p, x, 1.3, 3.0, 2.2, 3, 2, frame="frame")
+        sc.window("-y", p, x, 1.3, 3.0, 2.2, 3, 2, frame="frame", lit=x in (-5.3, 9.6))
     sc.shutter("-y", p, 0.0, 4.4, 3.35)
     for x in (-5.9, -3.55, -1.2, 1.2, 3.55, 5.9):
         on("-y", p, x - 1.0, x + 1.0, 0.0, 0.10, 5.75, 7.45, "glass" if x in (-3.55, 5.9) else "glass_hi", "gableglass")

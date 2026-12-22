@@ -28,6 +28,7 @@ import ami_way  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import way_icons  # noqa: E402
+import playercolor  # noqa: E402
 from greys import level_greys  # noqa: E402
 
 CELL, CLEAR = 256, post.CLEAR
@@ -43,6 +44,7 @@ THINGS = {
     "narrow": "pak256_narrow_rail_depot",
     "wide": "pak256_wide_rail_depot",
 }
+NIGHT_MARK, NIGHT_WINDOW = playercolor.PC2[0], (0x57, 0x65, 0x6F)    # 窓の目印に借りた色（parts_depot.py の night_lit）と、夜に灯る窓の色（site/spec/drawing.md）
 PLATE_SIZE, PLATE_AT = (32, 28), (240, 156)     # カーソルの札の大きさと、セルの中の左上（前のカーソルと同じ）
 
 
@@ -77,10 +79,18 @@ def plate(name, dat):
 
 
 def paste_over(out, img, at):
-    """透明色の所を除いて重ねる。"""
+    """透明色の所を除いて重ねる（カーソル用。会社の色や夜の色に変わらないよう、特別な色は 1 だけずらす）。"""
     mask = Image.new("L", img.size)
     mask.putdata([0 if p == CLEAR else 255 for p in zip(*[iter(img.tobytes())] * 3)])
-    out.paste(img, at, mask)
+    out.paste(post.avoid_special(img), at, mask)
+
+
+def light(img):
+    """目印の画素を、夜に灯る窓の色にする。"""
+    data = [NIGHT_WINDOW if p == NIGHT_MARK else p for p in zip(*[iter(img.tobytes())] * 3)]
+    out = Image.new("RGB", img.size)
+    out.putdata(data)
+    return out
 
 
 def assemble(key, work, sheet_path):
@@ -93,7 +103,7 @@ def assemble(key, work, sheet_path):
         raw = os.path.join(work, f"{v}_raw.png")
         if not os.path.isfile(raw):
             sys.exit(f"[depots] {key}: 途中の絵が無い: {raw}")
-        cells[v] = level_greys(post.cell(raw, CELL, os.path.join(work, f"{v}_mask.png")))
+        cells[v] = light(level_greys(post.cell(raw, CELL, os.path.join(work, f"{v}_mask.png"))))
     n = SHEET_CELL
     out = Image.new("RGB", (n * 5, n * 4), CLEAR)
     for r, (k, w) in enumerate((("b", ""), ("f", ""), ("b", "w"), ("f", "w"))):

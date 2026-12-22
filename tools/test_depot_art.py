@@ -4,7 +4,7 @@ Blender は使わない（Pillow だけ。CI と同じ）。見ること:
 - 描くスクリプトの一覧と infra の車庫、シートの形と dat の並び、カーソルの札とカーソルの絵。
 - 高さの上限（上を通る高架・橋の床の下面）とタイルの縁から、絵がはみ出さないこと。入口の寸法と上限を、モデルが infra の dims.json の値で持つこと。
 - 車両の通る口が手前の絵で塞がれず、道の絵の上に奥の絵が描かれていないこと。
-- 会社の色1 が 4 つの向き・夏と雪のどれでも見えること。昼に真っ白な点・8 段に落としたときの赤紫のまだらが無いこと。
+- 会社の色1 と、夜に灯る窓が、4 つの向き・夏と雪のどれでも見えること。昼に真っ白な点・8 段に落としたときの赤紫のまだらが無いこと。
 モデルの寸法そのものは check_depots.py（Blender の中で動く）が見る。
 """
 import ast
@@ -22,7 +22,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "blender"), MODELS]
 import ami_way  # noqa: E402
 import render_depots as rd  # noqa: E402
 import way_icons  # noqa: E402
-from specialcolors import PLAYER1  # noqa: E402
+from specialcolors import PLAYER1, SPECIAL, TRANSPARENT  # noqa: E402
 
 CLEAR = (231, 255, 255)
 CX, CY = 128, 192                    # モデルのセルの中の、タイルの中心
@@ -196,6 +196,22 @@ class DepotSheets(unittest.TestCase):
                 seen = self.cell(key, "f", layout, snow)
                 count = sum(n for n, (r, g, b) in seen.getcolors(1 << 16) if r << 16 | g << 8 | b in PLAYER1)
                 self.assertGreaterEqual(count, 500)
+
+    def test_windows_are_lit_at_night(self):
+        """夜に灯る窓の色が、どの向き・季節でも手前の絵にある（前の車庫は 1 つの向きで 364 画素。その 3 分の 1 から 1.5 倍）。奥の絵・カーソル・アイコンには無い。"""
+        window = 0x57656F
+        for key, layout, snow in self.each():
+            with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
+                counts = [sum(n for n, (r, g, b) in self.cell(key, k, layout, snow).getcolors(1 << 16) if r << 16 | g << 8 | b == window) for k in "bf"]
+                self.assertEqual(counts[0], 0)
+                self.assertTrue(120 <= counts[1] <= 546, counts[1])
+
+    def test_cursor_and_icon_have_no_special_colours(self):
+        n = rd.SHEET_CELL
+        for key in rd.THINGS:
+            with self.subTest(key):
+                colors = self.sheets[key].crop((4 * n, 0, 5 * n, 2 * n)).getcolors(1 << 20)
+                self.assertEqual([c for _, (r, g, b) in colors if (c := r << 16 | g << 8 | b) in SPECIAL and c != TRANSPARENT], [])
 
     def test_no_white_dots_by_day_and_no_purple_greys(self):
         for key, layout, snow in self.each():

@@ -52,7 +52,7 @@ def build(variant):
             sc.at("far")
         a, b = sorted((s * (H - 0.5), s * H))
         on("+y", YF, a, b, 0.0, 0.14, 0.3, ZE, "blue", "cornerpost")
-        sc.window("+y", YF, s * 8.75, 2.5, 2.5, 2.4, 3, 2, frame="coping")
+        sc.window("+y", YF, s * 8.75, 2.5, 2.5, 2.4, 3, 2, frame="coping", lit=s > 0)
         sc.C(s * 8.75, YF + 0.10, 5.95, 0.58, 0.2, "y", "orange", verts=20, name="lifebuoy")
         sc.C(s * 8.75, YF + 0.14, 5.95, 0.26, 0.2, "y", "board", verts=16, name="lifebuoyin")
     if sc.near:
@@ -74,7 +74,7 @@ def build(variant):
                 sc.lamp("+x", H, c, 3.7)
                 sc.window("+x", H, c, 4.3, 2.4, 1.2, 3, 1, frame="coping")
             else:
-                sc.window("+x", H, c, 2.2, 2.5, 3.2, 3, 3, frame="coping")
+                sc.window("+x", H, c, 2.2, 2.5, 3.2, 3, 3, frame="coping", lit=True)
     ya, yb = Y0 - 0.2, YF + 0.35
     slope_roof(sc, "far", -H - 0.6, ZE - 0.12, 0, ZR, ya, yb, "rust", thick=0.17, period=0.85)
     slope_roof(sc, "near", H + 0.6, ZE - 0.12, 0, ZR, ya, yb, "rust", thick=0.17, period=0.85)
@@ -124,7 +124,7 @@ def back(sc):
         on("-y", p, x - 0.22, x + 0.22, 0.0, 0.17, 0.4, ZE - 0.15, "blue", "post")
     sc.pc(-H + 0.5, H - 0.5, p - 0.22, p - 0.02, 5.85, 6.55, faces=("-y",), base="under", name="belt")
     for x in (-7.5, 7.5):
-        sc.window("-y", p, x, 2.2, 4.2, 2.9, 4, 3, frame="coping")
+        sc.window("-y", p, x, 2.2, 4.2, 2.9, 4, 3, frame="coping", lit=x > 0)
     sc.door("-y", p, 0.0, 3.4, 3.7, leaf="blue")
     for s in (-1, 1):
         sc.C(s * 2.75, p - 0.10, 2.7, 0.58, 0.2, "y", "orange", verts=20, name="lifebuoy")

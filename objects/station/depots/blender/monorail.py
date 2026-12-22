@@ -94,8 +94,8 @@ def build(variant):
     n = 7
     for i in range(3):                     # 門の間の横長の窓と会社の色の帯
         a0, a1 = FRAMES[i] + 0.75, FRAMES[i + 1] - 0.75
-        on("+x", W, a0, a1, -0.02, 0.06, 4.45, 6.0, "glass", "ribbon")
-        on("+x", W, a0, a1, -0.02, 0.07, 5.45, 6.0, "glass_hi", "ribbonhi")
+        on("+x", W, a0, a1, -0.02, 0.06, 4.45, 6.0, "lit" if i != 1 else "glass", "ribbon")
+        on("+x", W, a0, a1, -0.02, 0.07, 5.45, 6.0, "lit", "ribbonhi")
         for k in range(5):
             c = a0 + (a1 - a0) * k / 4
             c = min(a1 - 0.07, max(a0 + 0.07, c))

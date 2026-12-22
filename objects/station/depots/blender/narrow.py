@@ -65,7 +65,7 @@ def build(variant):
     for y in (Y0 + 0.2, -7.9, -3.1, 1.7, 6.5, Y1 - 0.2):
         on("+x", H, y - 0.17, y + 0.17, 0.0, 0.16, 0.3, ZE, "wood", "post")
     for y in (-10.2, 4.1, 9.4):
-        sc.window("+x", H, y, 2.7, 2.2, 1.9, 3, 2, frame="coping")
+        sc.window("+x", H, y, 2.45, 2.9, 2.5, 3, 2, frame="coping", lit="all")
     slide(sc, "+x", H, -0.7, 2.4, 3.6)
     # ---- 屋根（さびた波板。3 枚だけ新しい板） ----
     ya, yb = Y0 - 0.25, Y1 + 0.30
@@ -110,7 +110,7 @@ def back(sc):
     on("-y", p, -H, H, 0.0, 0.14, 5.55, 5.80, "wood", "tie")
     slide(sc, "-y", p, 0.0, 3.2, 4.4)
     for x in (-4.6, 4.6):
-        sc.window("-y", p, x, 2.5, 2.3, 2.0, 3, 2, frame="coping")
+        sc.window("-y", p, x, 2.5, 2.3, 2.0, 3, 2, frame="coping", lit="all" if x > 0 else True)
     sc.window("-y", p, 0.0, 6.35, 1.9, 0.95, 2, 1, frame="coping")
 
 
