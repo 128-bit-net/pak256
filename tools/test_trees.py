@@ -191,7 +191,7 @@ class DrawTableTest(unittest.TestCase):
     def test_blender_model_has_every_species(self):
         with open(os.path.join(TREES, "blender", "trees.py"), encoding="utf-8") as f:
             tree = ast.parse(f.read())
-        model = next(n.value for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "MODEL")
+        model = next(n.value for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == "MODEL")
         self.assertEqual({k.value for k in model.keys}, set(doc_species()))
 
 

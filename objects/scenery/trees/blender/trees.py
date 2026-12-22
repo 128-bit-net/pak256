@@ -87,7 +87,7 @@ def zelkova(T, k, look):
         n = (3, 5, 6, 7, 7)[age]
         prim = [np.array((0.52 * math.cos(a), 0.52 * math.sin(a), -0.10)) for a in [2 * math.pi * i / n + 0.35 for i in range(n)]] + [np.array((0.05, 0.05, 0.35))]
         T.twigs(c, R * (1.42, 1.42, 1.22), [fork - (0, 0, (0.8 - 0.25 * (i % 3)) * k) for i in range(n)] + [fork - (0, 0, 0.2 * k)], prim,
-                (0, 6, 13, 19, 24)[age], (8, 13, 24, 38, 54)[age], max(THIN * 1.3, r * 0.44), bark, cap=1.15 if look == "snow" else 0.0)
+                (0, 6, 13, 18, 21)[age], (8, 13, 24, 34, 42)[age], max(THIN * 1.3, r * 0.44), bark, cap=1.15 if look == "snow" else 0.0)
         return r
     T.limb([(0, 0, 0), (0.02 * k, 0, 2.2 * k), fork, (0, 0, 9 * k)], r, r * 0.45, bark)
     for i in range(6):
