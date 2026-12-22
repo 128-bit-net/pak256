@@ -1,6 +1,6 @@
 """空港の建物の本番の絵（#901）を、シートと表から並べて比べる絵を作る（Pillow だけ）。確かめの数も出す。MIT License。
 
-    python -X utf8 docs/records/2026-12-22_airport-building-redraw/compose.py [check|compare|winter|colors|planes|icons ...] [物 ...]
+    python -X utf8 docs/records/2026-12-22_airport-building-redraw/compose.py [check|compare|winter|colors|planes|icons|tail ...] [物 ...]
 
 - 絵は表（.yaml）の参照をたどって読む（ゲームが読む物と同じ）。「今」は比べる版（BEFORE）の表と PNG を git から読む。
 - 道（エプロン・誘導路）を先に全部描き、その上に、奥の升から 後ろの絵 → その升の飛行機 → 前の絵 の順に重ねる（同じ段は左から。本体の順のまね）。
@@ -245,6 +245,21 @@ def planes(thing):
         save(grid(rows), f"planes_{thing}.png")
 
 
+def tail(_=None):
+    """3×3 の格納庫の口の升にいる機体の尾が、屋根の上に描かれる所の、今と新しい絵の比べ。"""
+    rows = []
+    for t, rev in (("今", BEFORE), ("新", None)):
+        cells = []
+        for i in (0, 1):
+            v = View(1000, 720, 500, 372)
+            v.thing("hangar_3x3", i, 0, rev)
+            v.plane("airliner_large", HEAD_OUT[i], *OUT[i], OUT[i])
+            cells.append(label(v.draw(), f"3×3 の格納庫 {t}: 口の升の中にいる大型旅客機"))
+        rows.append(cells)
+    g = grid(rows)
+    save(g.resize((g.width * 2 // 3, g.height * 2 // 3), Image.LANCZOS), "tail_hangar_3x3.png")
+
+
 def icons(_=None):
     """道具の絵（今と新しい絵。左は 2 倍、右は本体が縮めた大きさ）。"""
     rows = []
@@ -273,8 +288,8 @@ def check(thing):
 
 
 if __name__ == "__main__":
-    kinds = {"check": check, "compare": compare, "winter": winter, "colors": colors, "planes": planes, "icons": icons}
+    kinds = {"check": check, "compare": compare, "winter": winter, "colors": colors, "planes": planes, "icons": icons, "tail": tail}
     args = sys.argv[1:]
     for kind in [a for a in args if a in kinds] or kinds:
-        for th in ("",) if kind == "icons" else [a for a in args if a in THINGS] or THINGS:
+        for th in ("",) if kind in ("icons", "tail") else [a for a in args if a in THINGS] or THINGS:
             kinds[kind](th)

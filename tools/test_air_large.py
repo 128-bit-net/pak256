@@ -332,7 +332,7 @@ class HangarWideTest(unittest.TestCase):
 
     def whole(self, part, layout, season=0):
         """升を元の位置に戻した 1 枚。升どうしの画素は重ならない（1 枚の絵から切ったので）。"""
-        out = Image.new("RGB", (768, 640), large.CLEAR)
+        out = Image.new("RGB", (768, 576), large.CLEAR)
         for y in range(3):
             for x in range(3):
                 im = self.tile(part, layout, x, y, season)
@@ -346,7 +346,7 @@ class HangarWideTest(unittest.TestCase):
 
     def site(self, x, y, z=0.0):
         """敷地の座標（m。真ん中が原点）の、whole の画素。"""
-        return round(384 + (x - y) * 128 / small.M), round(320 + (x + y) * 64 / small.M - z * small.Z)
+        return round(384 + (x - y) * 128 / small.M), round(384 + (x + y) * 64 / small.M - z * small.Z)
 
     def turned(self, side, along, across, z):
         """口の側へ along m・それに直交して across m の点の画素。"""
@@ -384,16 +384,16 @@ class HangarWideTest(unittest.TestCase):
         for season in (0, 2):
             for layout, side in enumerate(large.SIDES):
                 front, back = self.whole("frontimage", layout, season).load(), self.whole("backimage", layout, season).load()
-                for y in range(640):
+                for y in range(576):
                     for x in range(768):
                         if back[x, y] == large.CLEAR or front[x, y] != large.CLEAR:
                             continue
-                        a, b = (x + 0.5 - 384) * small.M / 128, (y + 0.5 - 320) * small.M / 64
+                        a, b = (x + 0.5 - 384) * small.M / 128, (y + 0.5 - 384) * small.M / 64
                         if max(abs(a + b), abs(b - a)) / 2 <= 39.6 + 0.4:
                             continue
                         self.assertIn(side, ("s", "e"), (season, layout, x, y))
                         across = yf + a if side == "s" else yf - a
-                        z = (320 + (yf + across) * 64 / small.M - (y + 0.5)) / small.Z
+                        z = (384 + (yf + across) * 64 / small.M - (y + 0.5)) / small.Z
                         self.assertTrue(abs(across) <= mw + 0.4 and z <= hm + 0.4, (season, layout, x, y, across, z))
 
     def test_company_colours(self):
@@ -410,7 +410,7 @@ class HangarWideTest(unittest.TestCase):
         """雪の絵は、屋根が夏より白い。"""
         for layout in range(4):
             a, b = self.whole("frontimage", layout, 0).load(), self.whole("frontimage", layout, 2).load()
-            n = sum(1 for y in range(640) for x in range(768) if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
+            n = sum(1 for y in range(576) for x in range(768) if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
             self.assertGreater(n, 30000, layout)
 
     def test_bay_icon_door_is_dark(self):
