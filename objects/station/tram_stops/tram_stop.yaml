@@ -1,9 +1,9 @@
-# 路面電車の停留所（絵は簡単な物。docs/stations.md）。この表と PNG は tram_stops/draw_stops.py が書き出す。
+# 路面電車の停留所（docs/stations.md）。この表は tram_stops/draw_stops.py が、PNG は blender/render_tram_stop.py（Blender）が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: building
 name: pak256_tram_stop
 copyright: pak256.LongScale チーム
-# 路面電車の停留所。旅客。奥の側に緑の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、手前の側に低い歩道
+# 路面電車の停留所。旅客。奥の側に会社の色の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、手前の側に低い歩道
 type: stop
 waytype: tram_track
 enables_pax: 1
