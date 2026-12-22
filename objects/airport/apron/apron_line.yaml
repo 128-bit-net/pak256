@@ -10,7 +10,7 @@ maintenance: 100
 topspeed: 17
 max_weight: 20
 intro_year: 1900
-image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵
+image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵（雪でも同じ）
   "-": apron_line.0.0
   "n": apron_line.0.1
   "e": apron_line.0.2
