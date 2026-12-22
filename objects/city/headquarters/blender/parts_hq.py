@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "wood_chain", "blender"))
 import parts_furniture as F  # noqa: E402
-from common import G, PLAYER_UNDER, mat, player_mat  # noqa: E402
+from common import G, PLAYER_UNDER, light_mat, mat, player_mat  # noqa: E402
 from parts_furniture import QUADS, Z0, Batch, Kit as _Kit, bmat, car, ground, hedge, tree, window  # noqa: E402,F401
 from parts_town_c import clock  # noqa: E402
 
@@ -141,10 +141,38 @@ def band(k, mt, r, z0, z1, d):
 
 
 def curtained(k, side, p, a, z, w, h, seed):
-    """窓のガラスの前のブラインド（種で選ぶ。約 3 割の窓）"""
+    """窓のガラスの前のブラインド（種で選ぶ。約 3 割の窓）。付けたら True"""
     r = (seed * 7919 + 13) % 10
     if r < 3:
         k.wall("blind", side, p, a - w / 2, a + w / 2, 0.0, 0.03, z + h * (0.62 - 0.1 * r), z + h)
+    return r < 3
+
+
+# 夜に点く窓（docs/player-color.md の「夜と灯りの色」）。ガラスのすぐ前に、同じ材質の薄い板を灯りの材質で重ねる（形と昼の見た目は変わらない）。
+# 板はガラスの縁から約 1px 内側に収め、窓枠に灯りを掛けない（横 1m = 4.85px、縦 1m = 5.94px）
+LIT_A, LIT_Z = 0.20, 0.17
+LIT_D = (-0.01, 0.002)
+
+
+def lit_glass(k, glass, name):
+    """ガラスの材質 glass に灯り name（tools/lights.py）の印を付けた材質を k.m に作って、その名前を返す"""
+    key = f"{glass}_{name}"
+    if key not in k.m:
+        k.m[key] = light_mat(k.m[glass], name)
+    return key
+
+
+def light_arch(k, side, p, a, z, w, h, name):
+    """arch_window の窓を点ける"""
+    zs = z + h - w / 2
+    k.wall(lit_glass(k, "glass_lo", name), side, p, a - w / 2 + LIT_A, a + w / 2 - LIT_A, 0.09 + LIT_D[0], 0.09 + LIT_D[1], z + LIT_Z, zs)
+    k.prism(lit_glass(k, "glass_hi", name), side, p, arch_pts(a, zs, w, w / 2, -LIT_A)[2:], 0.1 + LIT_D[0], 0.1 + LIT_D[1])
+
+
+def light_square(k, side, p, a, z, w, h, name):
+    """四角い窓（parts_furniture.window）を点ける。下 6 割は濃いガラス、上は明るいガラス"""
+    for glass, z0, z1 in (("glass_lo", z + LIT_Z, z + h * 0.6), ("glass_hi", z + h * 0.6, z + h - LIT_Z)):
+        k.wall(lit_glass(k, glass, name), side, p, a - w / 2 + LIT_A, a + w / 2 - LIT_A, 0.012 + LIT_D[0], 0.012 + LIT_D[1], z0, z1)
 
 
 def arch_pts(a, z, w, h, g=0.0, n=10):
@@ -170,9 +198,11 @@ def arch_window(k, side, p, a, z, w, h, nx, ny, bar=0.1):
     k.wall("wstone", side, p, a - w / 2 - 0.3, a + w / 2 + 0.3, -0.02, 0.2, z - 0.32, z - 0.1)
 
 
-def block(k, r, zf, floors, bays, seed, skip=()):
+def block(k, r, zf, floors, bays, seed, skip=(), lit=None):
     """煉瓦の棟。r = (x0, x1, y0, y1)、zf: 1 階の床の高さ、floors: 階ごとの高さ、bays = (y の面・x の面の窓の数)。4 つの面とも窓を並べる。
-    skip: 窓を置かない所 (面, 下限, 上限, 階の数)。壁の上端の高さを返す"""
+    skip: 窓を置かない所 (面, 下限, 上限, 階の数)。lit: 夜に点く窓 {(面, 階, 並びの番号): 灯りの名前}（番号は skip の窓も数える。0 から）。
+    壁の上端の高さを返す"""
+    lit = dict(lit or {})
     x0, x1, y0, y1 = r
     zt = zf + sum(floors)
     k.box("stone_d", *grow(r, 0.18), 0, zf)
@@ -185,12 +215,21 @@ def block(k, r, zf, floors, bays, seed, skip=()):
             for i, a in enumerate(spread(a0 + 0.5, a1 - 0.5, nb)):
                 if any(s == side and lo < a < hi and f < top for s, lo, hi, top in skip):
                     continue
+                light = lit.pop((side, f, i), None)
                 if f == 0:
                     arch_window(k, side, p, a, z + 0.75, 1.75, h - 1.45, 2, 3)
+                    if light:
+                        light_arch(k, side, p, a, z + 0.75, 1.75, h - 1.45, light)
                 else:
                     window(k, side, p, a, z + 0.85, 1.40, h - 1.75, 2, 2, frame="sash_w", sill="wstone", lintel="wstone", fw=0.14, bar=0.10)
-                    curtained(k, side, p, a, z + 0.85, 1.40, h - 1.75, seed + i * 5 + f * 3 + SIDES.index(side) * 11)
+                    blind = curtained(k, side, p, a, z + 0.85, 1.40, h - 1.75, seed + i * 5 + f * 3 + SIDES.index(side) * 11)
+                    if light and blind:      # 明るいブラインドに灯りを重ねると、昼の縮小で青緑に寄る（#962）
+                        raise ValueError(f"ブラインドのある窓は点けない: {(side, f, i)}")
+                    if light:
+                        light_square(k, side, p, a, z + 0.85, 1.40, h - 1.75, light)
             z += h
+    if lit:
+        raise ValueError(f"点ける窓が無い: {sorted(lit)}")
     z = zf
     for h in floors[:-1]:                                # 白い石の帯: 階の境
         z += h
