@@ -1,5 +1,6 @@
 # 街の建物。この表は draw_buildings.py が書き出す（絵は blender/render_buildings.py）。直すときはスクリプトを直して流し直す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。PNG は 2 枚並び（左 = 夏、右 = 冬）。
+# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。
 obj: building
 name: pak256_row_house
 copyright: pak256.LongScale チーム
@@ -15,3 +16,5 @@ needs_ground: 1
 # （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。
 backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く
   0: {0: {0: {0: {0: {0: row_house.0.0, 1: row_house.0.0, 2: row_house.0.1, 3: row_house.0.0}}}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ
+  0: {0: {0: {0: {0: {0: row_house.1.0, 1: row_house.1.0, 2: row_house.1.1, 3: row_house.1.0}}}}}

@@ -297,9 +297,10 @@ class BuildingTest(unittest.TestCase):
         buildings = self.draw_module().BUILDINGS
         for key in self.blender_script():
             im = Image.open(os.path.join(BUILDING_DIR, f"{key}.png"))
-            anim = buildings[key].get("anim")
-            if anim:   # 灯りと動きのある物: RGBA で、1 行目が back、下の行が front のコマ（render_buildings.save_lit）
-                self.assertEqual((im.mode, im.size), ("RGBA", (512, 256 * (1 + anim[0]))), key)
+            b = buildings[key]
+            phases = b["anim"][0] if "anim" in b else (1 if b.get("lit") else 0)
+            if phases:   # 灯りと動きのある物: RGBA で、1 行目が back、下の行が front のコマ（render_buildings.save_lit）
+                self.assertEqual((im.mode, im.size), ("RGBA", (512, 256 * (1 + phases))), key)
                 flat = Image.new("RGB", (512, 256), CLEAR)
                 flat.paste(im.crop((0, 0, 512, 256)), (0, 0), im.crop((0, 0, 512, 256)).getchannel("A"))
                 im = flat

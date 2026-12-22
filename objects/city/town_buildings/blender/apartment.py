@@ -1,6 +1,7 @@
 """集合住宅（pak256_apartment）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。
+夜の灯り（住戸の窓・玄関）は tools/lights.py。
 - 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_apartment）と同じ: 幅 22m（x）× 奥行き 12m（y）、5 階建て（階高 3m）15m、
   屋上の縁 15〜15.6m。中心は原点。画面の左の面（+y）が南のバルコニーの側、右の面（+x）が妻。
 - +y の 2〜5 階は、外形の中へ 1.0m 引っ込めたバルコニー（腰壁 1.1m の帯・戸境の隔て板・奥の掃き出し窓）。外接は今の絵と同じ。
@@ -17,7 +18,7 @@ import random
 import bpy
 
 from common import box
-from parts import ac_unit, bmat, decal_mat, shrub, snow_cap, snow_mat, wbox, window_cur
+from parts import ac_unit, bmat, decal_mat, light_inside, light_window, shrub, snow_cap, snow_mat, wbox, window_cur
 from parts_industrial import downpipe
 from parts_town_a import glass_doors
 
@@ -33,6 +34,14 @@ BAYS = 6                                # +y の柱間（今の絵の窓の列�
 ENTRANCE_BAY = 3                        # 玄関の柱間（今の絵の戸: 左から 4 つ目）
 WIN_X = (-4.0, 0.0, 4.0)                # +x の窓の中心 y（今の位置）
 CURTAINS = ("left", "open", "both", "right", "both", "top", "left", "right")
+# 夜に点く窓 {(面, 階, 柱間か窓): 灯り}（44 のうち 14）。住戸ごとに点く: +y は柱間 1 つが 1 戸、+x の手前の窓（2）は角の住戸、
+# 奥の窓（0・1）は裏の住戸。灯りの強さは住戸ごとに変える。光るのはカーテンの無いガラスだけなので、暗いガラスの広く見える窓を選ぶ
+# （明るいカーテンに灯りを重ねると、縮小で青緑に寄る）
+LIT = {("+y", 1, 0): "warm", ("+y", 1, 2): "warm", ("+y", 1, 3): "warm_dim",
+       ("+y", 2, 0): "warm_dim", ("+y", 2, 3): "warm", ("+y", 2, 4): "warm",
+       ("+y", 3, 0): "warm", ("+y", 3, 5): "warm",
+       ("+y", 4, 1): "warm", ("+y", 4, 4): "warm_dim",
+       ("+x", 2, 0): "warm", ("+x", 2, 1): "warm", ("+x", 3, 0): "warm_dim", ("+x", 4, 2): "warm"}
 
 
 def build(variant):
@@ -59,11 +68,18 @@ def build(variant):
     gut = bmat("a_gutter", (0.42, 0.42, 0.40), P, rough=0.5, spec=0.4)
     doorframe = bmat("a_doorframe", (0.10, 0.105, 0.115), P, rough=0.4, metal=0.5)
 
-    def win(side, p, a, zb, w, h, seed, glass=None):
+    def win(side, p, a, zb, w, h, seed, lit=None):
         rnd = random.Random(seed)
         kind = CURTAINS[rnd.randrange(len(CURTAINS))]
         cm = curtains[rnd.randrange(2)]
-        window_cur(P, side, p, a, zb, w, h, sash, glass or g_lo, g_hi, trim, kind, cm)
+        before = set(P.children)
+        window_cur(P, side, p, a, zb, w, h, sash, g_lo, g_hi, trim, kind, cm)
+        if lit:   # バルコニーの窓は、腰壁に隠れる所から 1px 上までを光らせない
+            cut = 0.7 if p == yb else 0.0
+            if p == yb and kind == "open":   # 角の住戸の窓の右端は、手前の袖の壁（x1 - 0.3）に隠れる
+                r = min(a + w / 2, x1 - 0.3 - BD)
+                a, w = (a - w / 2 + r) / 2, r - (a - w / 2)
+            light_window(P, before, side, a, zb + cut, w, h - cut, kind, {g_lo: lit, g_hi: lit})
 
     # 基礎・壁の芯（バルコニーの奥まで）・1 階の前の壁
     box("plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 + 0.04, 0, 0.35, conc, parent=P)
@@ -86,7 +102,7 @@ def build(variant):
             a = x0 + bay * (i + 0.5)
             # 掃き出し窓（1.8×2.0m）。ガラスは戸建てと同じ 2 段（下 62% を濃く）。引っ込んだ奥でカーテンもあるので、
             # やや大きな戸建て（art-style 2.6）のような黒い穴には見えず、明るいガラスだけより窓の列として読める（試しの比べ）
-            win("+y", yb, a, zf + 0.15, 1.8, 2.0, 5000 + 10 * f + i)
+            win("+y", yb, a, zf + 0.15, 1.8, 2.0, 5000 + 10 * f + i, LIT.get(("+y", f, i)))
     box("roofslab", bx0, bx1, yb, y1, H - 0.2, H, wall, parent=P)
 
     # 1 階（+y）: 窓 5 つと玄関
@@ -95,18 +111,20 @@ def build(variant):
         a = x0 + bay * (i + 0.5)
         if i == ENTRANCE_BAY:
             continue
-        win("+y", y1, a, 0.9, 1.4, 1.6, 4000 + i)
+        win("+y", y1, a, 0.9, 1.4, 1.6, 4000 + i, LIT.get(("+y", 0, i)))
     ea = x0 + bay * (ENTRANCE_BAY + 0.5)
+    before = set(P.children)
     glass_doors(P, "+y", y1, ea, 1.8, 2.3, doorframe, g_hi, doorframe)
+    light_inside(P, before, "+y", ea - 0.7, ea + 0.6, 0.27, 1.85, {g_hi: "warm_dim"})   # 灯りの下の端。強い灯りだと、縮小で下端の行が落ちたときに打ち消した紫の色が出る
     wbox(P, "+y", y1, ea - 1.5, ea + 1.5, -0.02, 1.4, 2.6, 2.8, trim, name="canopy")
     wbox(P, "+y", y1, ea + 1.51, ea + 1.67, 0.0, 1.45, 0.0, 2.6, wall, name="wing")
-    wbox(P, "+y", y1, ea - 1.3, ea + 1.3, 0.0, 1.2, 0.0, 0.15, conc, name="step")
+    wbox(P, "+y", y1, ea - 1.3, ea + 1.3, 0.0, 1.2, 0.0, 0.15, conc, name="step")   # 段は光らせない（昼に点々が出た）
 
     # +x の妻: 各階に窓 3 つ（1.4×1.6m、今の位置）
     for f in range(NF):
         zb = FL * f + 0.9
         for j, a in enumerate(WIN_X):
-            win("+x", x1, a, zb, 1.4, 1.6, 6000 + 10 * f + j)
+            win("+x", x1, a, zb, 1.4, 1.6, 6000 + 10 * f + j, LIT.get(("+x", f, j)))
             wins.append(("+x", x1, a, zb))
     # 縦樋は屋上のドレンから下ろす。上に集水器（0.36m 角）を付け、笠木の影で暗い点が出ないようにする
     downpipe(P, "+x", x1, y0 + 0.35, 0.35, H - 0.1, gut, 0.17)

@@ -7,9 +7,11 @@ tools/blender/run.py がモデルを読むときに、同じフォルダのこ�
 import math
 import random
 
+import bmesh
 import bpy
+from mathutils import Vector
 
-from common import G, box, mat, mul, scalar_to_color
+from common import G, box, light_mat, mat, mul, scalar_to_color
 
 # 雪の色（線形）。Blender にする前の PIL の冬の絵の屋根 (238,242,248) と同じ明るさ帯に、描いて測って合わせた。
 SNOW_COLOR = (0.75, 0.78, 0.81)
@@ -346,6 +348,57 @@ def window_cur(P, side, p, a, z, w, h, frame, glass, glass_hi, sill, kind, cmat)
         cb(a + w / 2 - 0.24, a + w / 2, z + h * 0.1, z + h)
     elif kind == "top":
         cb(a - w / 2, a + w / 2, z + h * 0.55, z + h)
+
+
+# 夜の灯りを置く範囲を、ガラスの縁から内側へ縮める幅（m）。256 の絵で、壁に沿って 1px = 約 0.21m、高さ 1px = 約 0.17m
+LIT_IN_A, LIT_IN_Z, LIT_IN_TOP = 0.26, 0.17, 0.27    # 上は、明るい上枠とカーテンの裾に接するので広く取る
+
+
+def light_inside(P, before, side, a0, a1, z0, z1, lights_of, d0=None, d1=None):
+    """before（部品を作る前の set(P.children)）より後に作った部品のうち、材質が lights_of（{材質: 灯りの名前}）にある物の面を、
+    範囲（面 side に沿った a0〜a1・高さ z0〜z1。d0〜d1 は壁と直交する座標）で切り、範囲の中の面だけを灯りの材質（common.light_mat）にする。
+    形と昼の見た目は変わらない。縁まで光らせると、縮小で隣の窓枠・カーテン・看板まで灯りの色が掛かる（光る画素が 1 つでもある区画は、
+    全体がその画素になる。docs/player-color.md の「本体の描き方の癖」。#962）。"""
+    along, across = (0, 1) if side in ("+y", "-y") else (1, 0)
+    cuts = [(ax, v) for ax, v in ((along, a0), (along, a1), (2, z0), (2, z1), (across, d0), (across, d1)) if v is not None]
+    limits = [(ax, lo, hi) for ax, lo, hi in ((along, a0, a1), (2, z0, z1), (across, d0, d1)) if lo is not None]
+    by_name = {m.name: (m, name) for m, name in lights_of.items()}
+    for o in set(P.children) - before:
+        if len(o.data.materials) != 1 or o.data.materials[0].name not in by_name:
+            continue
+        o.data.materials.append(light_mat(*by_name[o.data.materials[0].name]))
+        move = o.matrix_basis            # 親は原点に置いてあるので、これがそのまま世界の座標
+        back = move.inverted()
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        for ax, v in cuts:
+            at = Vector((0, 0, 0))
+            at[ax] = -v if ax == 1 else v    # ゲームの y は Blender で反転（common.G）
+            no = Vector((0, 0, 0))
+            no[ax] = 1
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=back @ at,
+                                   plane_no=(move.to_3x3().transposed() @ no).normalized())
+        for f in bm.faces:
+            c = move @ f.calc_center_median()
+            c.y = -c.y
+            if all(lo < c[ax] < hi for ax, lo, hi in limits):
+                f.material_index = 1
+        bm.to_mesh(o.data)
+        bm.free()
+
+
+def light_window(P, before, side, a, z, w, h, kind, lights_of):
+    """window_cur の窓を点ける（kind はカーテンの掛け方）。カーテンの無いガラスの内側だけが光り、カーテンと窓枠は光らない。"""
+    a0, a1, z1 = a - w / 2, a + w / 2, z + h
+    if kind == "left":
+        a0 = a
+    elif kind == "right":
+        a1 = a
+    elif kind == "both":
+        a0, a1 = a0 + 0.24, a1 - 0.24
+    elif kind == "top":
+        z1 = z + h * 0.55
+    light_inside(P, before, side, a0 + LIT_IN_A, a1 - LIT_IN_A, z + LIT_IN_Z, z1 - LIT_IN_TOP, lights_of)
 
 
 def shrub(P, x, y, r, h, m, seed):
