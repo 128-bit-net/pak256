@@ -22,6 +22,7 @@ sys.path.insert(0, OUT)
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
+import lights  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 from greys import level_art  # noqa: E402
@@ -33,14 +34,40 @@ VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
 
 
 def sheet(st, work):
-    """途中の絵から、段 st のシートを組む"""
-    n, cell = st["n"], st["cell"]
-    out = post.Image.new("RGB", (cell * n * LAYOUTS, cell * n * len(SEASONS)), post.CLEAR)
+    """途中の絵から、段 st のシートを組む。灯りのある段（lit）は RGBA で、下に front の行（back と同じ並び）を足す"""
+    n, cell, lit = st["n"], st["cell"], st.get("lit")
+    size = (cell * n * LAYOUTS, cell * n * len(SEASONS))
+    out = post.Image.new("RGBA", (size[0], size[1] * 2)) if lit else post.Image.new("RGB", size, post.CLEAR)
+    name = f"city/headquarters/{st['key']}"
     for v in VARIANTS:
         d, s = v.split("_")
-        full, _, part = cells.assemble(work, v, n, n, SITE_ORIGIN[n], cell, ORIGIN[cell], player=True)
+        full, parts, part = cells.assemble(work, v, n, n, SITE_ORIGIN[n], cell, ORIGIN[cell], player=True)
         full.save(os.path.join(work, f"full_{v}.png"))
-        out.paste(part, (int(d) * n * cell, SEASONS.index(s) * n * cell))
+        at = (int(d) * n * cell, SEASONS.index(s) * n * cell)
+        if lit:
+            for i, img in enumerate(lit_parts(level_art(full, name), parts, os.path.join(work, f"{v}_light.png"), n, cell)):
+                out.paste(img, (at[0], at[1] + i * size[1]))
+        else:
+            out.paste(part, at)
+    return out if lit else level_art(out, name)
+
+
+def lit_parts(full, parts, mask_path, n, cell):
+    """灰色の段をそろえた全体の絵 full に灯りを置き（lights.apply。昼の打ち消しを崩さないよう、段をそろえた後に置く）、
+    (back, front) を、どちらも parts（cells.assemble のセル）と同じ画素の分け方でタイルごとに切って並べる。
+    全体の絵で置いてから切るので、灯りはタイルの継ぎ目で切れない。"""
+    if not os.path.isfile(mask_path):
+        raise SystemExit(f"灯りのマスクが無い: {mask_path}")
+    mask = post.Image.open(mask_path).convert("RGBA").getchannel("R")
+    out = []
+    for layer in lights.apply(full, mask, mask.width // full.width):
+        img = post.Image.new("RGBA", (cell * n, cell * n))
+        for (tx, ty), part in parts.items():
+            wx, wy = cells.window(tx, ty, n, n, SITE_ORIGIN[n], cell, ORIGIN[cell])
+            own = post.Image.new("L", part.size)
+            own.putdata([0 if p == post.CLEAR else 255 for p in part.getdata()])
+            img.paste(layer.crop((wx, wy, wx + cell, wy + cell)), (tx * cell, ty * cell), own)
+        out.append(img)
     return out
 
 
@@ -68,7 +95,7 @@ def main(argv=None):
         if a.only:
             print(f"[headquarters] {st['key']} の {' '.join(a.only)} を {work} に描いた（PNG は --assemble で組む）", flush=True)
             continue
-        level_art(sheet(st, work), f"city/headquarters/{st['key']}").save(os.path.join(OUT, f"{st['key']}.png"), optimize=True)
+        sheet(st, work).save(os.path.join(OUT, f"{st['key']}.png"), optimize=True)
         print(f"[headquarters] {st['key']}.png を書いた", flush=True)
 
 
