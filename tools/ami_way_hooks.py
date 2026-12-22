@@ -152,29 +152,19 @@ def corner_cells(text):
     return new
 
 
-MONO_STYLES = ("a", "b", "c")
+MONO_KINDS = ("monorail", "monorail_elevated", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
+# 本体が夜に光らせる、R = G = B の特殊色。灰色をそろえた結果がちょうどこの色になると、桁が光る
+GLOWING_GREYS = (0x4D, 0x6B, 0x9B, 0xB3, 0xC9, 0xDF)
 
 
-def mono_style(spec):
-    """モノレールの桁と門の作り（way.json の style。環境変数 PAK256_MONO_STYLE が優先）。無ければ None で、AMI の部品のまま（#942）。"""
-    if spec.get("kind") not in ("monorail", "monorail_elevated"):
-        return None
-    style = os.environ.get("PAK256_MONO_STYLE") or spec.get("style")
-    if style and style not in MONO_STYLES:
-        raise ValueError(f"モノレールの style は {'・'.join(MONO_STYLES)}（{style}）")
-    return style or None
-
-
-def level_greys(rgb, clear=(231, 255, 255), keep=()):
+def level_greys(rgb, clear=(231, 255, 255)):
     """灰色の画素の色味を、本体の 8 段きざみの色でそろえる（#942）。rgb は (高さ, 幅, 3) の uint8 の配列。描いた後の安全網。
     本体は R・G・B を別々に 8 段へ切り捨てるので、灰色の濃淡の境で 1 色だけ段がずれ、赤紫や緑のまだらになる。明るさの段は緑で決め、
-    赤と青は、緑との差を 8 段に丸めて足す。差は面ごとにほぼ同じなので、色味は変わらず、段は 3 色そろって変わる。keep の色（特殊色）は触らない。"""
+    赤と青は、緑との差を 8 段に丸めて足す。差は面ごとにほぼ同じなので、色味は変わらず、段は 3 色そろって変わる。"""
     import numpy as np
 
     v = rgb.astype(np.int32)
     grey = (v.max(axis=2) - v.min(axis=2) <= 24) & (v != clear).any(axis=2)
-    for color in keep:
-        grey &= (v != color).any(axis=2)
     level = v[..., 1] >> 3
     for _ in range(2):  # 濃淡の境に散る 1 画素の点（1 段だけの差）を、周りの段にそろえる。線の上の画素（向かい合う隣が同じ段）は残す
         pad = np.pad(np.where(grey, level, -9), 1, constant_values=-9)
@@ -191,6 +181,8 @@ def level_greys(rgb, clear=(231, 255, 255), keep=()):
     for ch in (0, 2):
         out[..., ch] = np.clip(level + ((v[..., ch] - v[..., 1] + 4) // 8) * 8, 0, 248) + (v[..., 1] & 7)
     out[..., 1] = level + (v[..., 1] & 7)
+    glow = np.isin(out[..., 1], GLOWING_GREYS) & (out[..., 0] == out[..., 1]) & (out[..., 1] == out[..., 2])
+    out[..., 2] = np.where(glow, out[..., 2] - 1, out[..., 2])  # 8 段の中の 1 だけずらす（見える色は同じ）
     out = np.where(grey[..., None], out, v)
     return out.astype(np.uint8)
 

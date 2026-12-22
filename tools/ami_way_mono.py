@@ -1,7 +1,8 @@
 """モノレールの桁と門の、精細な部品（Blender の中で使う。#942）。MIT License。
 
 AMI の monorail_parts の部品を、pak256 の部品に差し替える。桁の幅・高さ・位置、門の位置、車両が乗る高さは AMI と同じ値を使う。
-見本の 3 案は STYLES（a・b・c）。way.json の "style"（環境変数 PAK256_MONO_STYLE が優先）で選ぶ。
+高架の桁は側面のくぼみと継ぎ目の鋼の板を持ち、地上（とトンネルの中）の桁は平らな側面で、受け台に載る。
+走行の帯・電車線・型枠の跡・桁の継ぎ目は同じで、地上と高架の境でつながる。
 """
 import math
 
@@ -14,7 +15,8 @@ from ami_way_concrete import concrete, snowed
 CHAMFER = 0.05       # 桁の上の角の面取り
 PANEL = 10 / 6       # 型枠 1 枚の長さ（4.4m）
 RAIL_DROP = 0.40     # 電車線の中心の、桁の上面からの下がり（地上・高架で同じ。境でつながる）
-RAIL_H, RAIL_OUT = 0.12, 0.08  # 電車線の高さ・桁の側面からの出（約 2px・1px）
+RAIL_H, RAIL_OUT = 0.12, 0.07  # 電車線の高さ・桁の外の面からの出（約 2px・1px）。くぼみのある高架でも同じ位置
+WAIST = 0.10         # 高架の桁の側面のくぼみの深さ
 SUPPORTS = 6         # 電車線の支えの数（升の直線 1 つあたり。4.4m おき。型枠の継ぎ目と半分ずらす）
 PAD_H = 0.15         # 地上の桁の受け台の高さ
 SNOW = (0.92, 0.94, 0.97)
@@ -33,16 +35,6 @@ def shadow_only():
         nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[2])
         nt.links.new(mix.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
     return m
-
-
-STYLES = {
-    # 控えめ: 色と質感・細い継ぎ目・面取り
-    "a": dict(),
-    # 標準: 電車線と碍子、門の頭の桁受け・柱の足元の基礎・隅のハンチ、地上の受け台
-    "b": dict(rail=True, gate=True),
-    # 作り込み: 側面のくぼみ、走行面の帯、継ぎ目の鋼の板、ケーブルの管と排水の管、濃いめの雨だれ
-    "c": dict(rail=True, gate=True, waist=True, run=True, plate=True, pipes=True, wear=True),
-}
 
 
 def _inside(path, half):
@@ -78,10 +70,11 @@ def _inside(path, half):
 
 
 class Mono:
-    """style の部品と材質を作る。parts は AMI の sheetlib.monorail_parts、level は桁の下面の高さ。"""
+    """部品と材質を作る。parts は AMI の sheetlib.monorail_parts、elevated は高架か、beam_k・pier_k は桁と柱の明るさの倍率。"""
 
-    def __init__(self, parts, style, beam_k, pier_k):
-        self.p, self.style, self.on = parts, style, STYLES[style]
+    def __init__(self, parts, elevated, beam_k, pier_k):
+        self.p, self.elevated, self.tag = parts, elevated, "elev" if elevated else "ground"
+        self.bottom = parts.MONO_BEAM_TOP - parts.MONO_ELEV_BEAM_D if elevated else 0.0
         self.top = parts.MONO_BEAM_TOP
         self.half = parts.MONO_BEAM_W / 2
         self.post = parts.MONO_GATE_POST
@@ -92,60 +85,75 @@ class Mono:
 
     # ---------------------------------------------------------------- 材質
     def joint(self):
-        on = self.on
         j = dict(inset=self.post / 2, width=0.11, dark=0.62, dirt=0.13, reach=0.9)
-        if on.get("plate"):
-            j.update(plate=0.36, plate_k=0.66, dark=0.70, dirt=0.20, reach=1.2)
+        if self.elevated:
+            j.update(plate=0.36, plate_k=0.66, dark=0.70)
         return j
 
-    def beam_material(self, bottom):
-        on, top = self.on, self.top
-        wear = on.get("wear")
+    def beam_material(self):
+        bottom, top = self.bottom, self.top
         # 高さごとの明暗: 上の角のすぐ下は明るく、下の縁へ行くほど少し暗い（地上は地際の土の汚れ）
-        if bottom >= 0:
-            bands = [(0.0, 0.66), (0.14, 0.88), (0.35, 1.0), (top, 1.03)]
-        else:
+        if self.elevated:
             bands = [(bottom, 0.80), (bottom + 0.14, 0.92), (bottom + 0.6, 0.98), (top, 1.03)]
-        return concrete(f"pak256_mono_beam_{self.style}_{'g' if bottom >= 0 else 'e'}", self.beam_rgb, cloud=0.05, mottle=0.025 if wear else 0.0,
-                        panel=dict(length=PANEL, tone=0.055 if wear else 0.04, line=0.15 if wear else 0.12, width=0.08),
-                        bands=bands, joint=self.joint(),
-                        streak=dict(top=top, length=1.5 if wear else 1.1, dark=0.24 if wear else 0.14, scale=2.2, cover=0.40 if wear else 0.3))
+        else:
+            bands = [(0.0, 0.66), (0.14, 0.88), (0.35, 1.0), (top, 1.03)]
+        return concrete(f"pak256_mono_beam_{self.tag}", self.beam_rgb, cloud=0.05, panel=dict(length=PANEL, tone=0.04, line=0.12, width=0.08),
+                        bands=bands, joint=self.joint(), streak=dict(top=top, length=1.1, dark=0.14, scale=2.2, cover=0.3))
 
     def top_material(self):
-        return concrete(f"pak256_mono_top_{self.style}", tuple(v * 1.02 for v in self.beam_rgb), cloud=0.05, joint=self.joint())
+        return concrete(f"pak256_mono_top_{self.tag}", tuple(v * 1.02 for v in self.beam_rgb), cloud=0.05, joint=self.joint())
 
     def run_material(self):
         # ゴムのタイヤが通る帯。桁の上面より少し暗い
-        return concrete(f"pak256_mono_run_{self.style}", tuple(v * 0.80 for v in self.beam_rgb), cloud=0.06, joint=self.joint())
+        return concrete(f"pak256_mono_run_{self.tag}", tuple(v * 0.80 for v in self.beam_rgb), cloud=0.06, joint=self.joint())
 
     def pier_material(self):
         g = self.ground
         bands = [(g - self.p.PIER_FOOT, 0.62), (g + 0.4, 0.82), (g + 1.6, 0.98), (g + 2.7, 1.04), (g + 3.2, 1.0)]
         third = (self.p.MONO_GATE_BEAM_BOT) / 3
-        return concrete(f"pak256_mono_pier_{self.style}", self.pier_rgb, cloud=0.035, bands=bands,
-                        lifts=(g + third, g + 2 * third) if self.on.get("gate") else (g + 1.5 * third,), lift_dark=0.16,
+        return concrete(f"pak256_mono_pier_{self.tag}", self.pier_rgb, cloud=0.035, bands=bands,
+                        lifts=(g + third, g + 2 * third), lift_dark=0.16,
                         panel=dict(length=PANEL, tone=0.04, line=0.20, width=0.09, at=PANEL / 2))
 
     def seat_material(self):
         # 桁受け・基礎・受け台: 桁と柱の間の明るさ
         rgb = tuple((a + 2 * b) / 3 for a, b in zip(self.beam_rgb, self.pier_rgb))
-        return concrete(f"pak256_mono_seat_{self.style}", rgb, cloud=0.05)
+        return concrete(f"pak256_mono_seat_{self.tag}", rgb, cloud=0.05)
 
     # ---------------------------------------------------------------- 桁
-    def section(self, bottom, k):
-        """桁の断面（右回り・左回りとも AMI の sweep が閉じる）。外の幅と上下の高さは AMI の桁と同じ"""
-        w, t, c = self.half * k, self.top, CHAMFER
+    def section(self, k):
+        """桁の断面。外の幅と上下の高さは AMI の桁と同じ"""
+        w, t, c, bottom = self.half * k, self.top, CHAMFER, self.bottom
         right = [(w, bottom + c), (w, t - c), (w - c * k, t)]
-        if self.on.get("waist"):
-            # 側面の中ほどのくぼみ（案内輪が走る上の帯と、下の帯の間）。電車線はこの中に納まる
-            d = 0.10 * k
-            low = max(0.10, bottom + 0.1)
+        if self.elevated:
+            # 側面の中ほどのくぼみ（案内輪が走る上の帯と、下の帯の間）
+            d, low = WAIST * k, bottom + 0.1
             right = [(w, bottom + c), (w, low), (w - d, low + 0.05), (w - d, t - 0.22), (w, t - 0.17), (w, t - c), (w - c * k, t)]
         right = [(w - c * k, bottom)] + right
         return right + [(-u, z) for u, z in reversed(right)]
 
-    def beam(self, bottom):
-        return lambda path, k: self.p.sweep(path, self.section(bottom, k))
+    def beam(self, path, k):
+        return self.p.sweep(path, self.section(k))
+
+    def bulkhead(self, path, k):
+        """升の辺で切った桁の口を、辺のすぐ内側でふさぐ板（AMI は切り口の面を取るので、隣に桁が無いと中が見える）。隣に桁があれば隠れる"""
+        at, total = _inside(path, self.p.TILE / 2)
+        edge, geo = self.p.TILE / 2, []
+        for q, d in (at(0.0), at(1.0)):
+            o = next((v for v in (Vector((1, 0)), Vector((-1, 0)), Vector((0, 1)), Vector((0, -1))) if abs(q.dot(v) - edge) < 1e-3), None)
+            if o is None:  # 升の中で終わる端は、sweep が閉じている
+                continue
+            n, ring = Vector((d.y, -d.x)), self.section(k)
+            verts = []
+            for back in (0.02, 0.10):
+                for u, z in ring:
+                    u, z = u * 0.98, min(max(z, self.bottom + 0.01), self.top - 0.005)
+                    s = (-back - u * n.dot(o)) / d.dot(o)
+                    p = q + n * u + d * s
+                    verts.append(Vector((p.x, p.y, z)))
+            m = len(ring)
+            geo.append((verts, [tuple(range(m))[::-1], tuple(range(m, 2 * m))] + [(i, (i + 1) % m, (i + 1) % m + m, i + m) for i in range(m)]))
+        return self.p.merge(geo) if geo else None
 
     def slab(self, half, z0, z1):
         def shape(path, k):
@@ -179,47 +187,49 @@ class Mono:
             return self.p.merge(geo)
         return shape
 
-    def track_parts(self, bottom):
-        Part, on, top = self.p.Part, self.on, self.top
-        tall = dict(tall=True, thin=True)
-        beam = self.beam_material(bottom)
-        out = [Part("mono_beam", "rail", "bed", beam, self.beam(bottom), **tall),
-               Part("mono_top", "rail", "bed", self.top_material(), self.slab(self.half - CHAMFER, top, top + self.p.MONO_TOP_T), **tall)]
-        if on.get("gate"):
-            # 桁は升の辺で切るので、辺のそばの桁受け・受け台に、隣の升の桁の影が落ちず、明るい点が残る。升の外まで延ばした、影だけの桁を足す
-            i, w = 0.04, self.half - (0.14 if on.get("waist") else 0.04)  # くぼみの中へはみ出すと、くぼみに影が落ちる
-            out.append(Part("mono_shadow", "rail", "bed", shadow_only, lambda path, k: self.p.sweep(
-                path, [(-w * k, bottom + i), (w * k, bottom + i), (w * k, top - i), (-w * k, top - i)]),
-                solid=True, **tall))
-        if on.get("run"):
-            out.append(Part("mono_run", "rail", "bed", self.run_material(),
-                            self.slab(self.half * 0.56, top + 0.01, top + self.p.MONO_TOP_T + 0.005), **tall))
-        if on.get("rail"):
-            face = self.half - (0.10 if on.get("waist") else 0.0)
-            z = top - RAIL_DROP
-            each = lambda total: [(i + 0.5) / n for n in [max(1, round(SUPPORTS * total / self.p.TILE))] for i in range(n)]
-            out += [Part("mono_rail", "rail", "bed", ("pak256_mono_rail", (0.075, 0.075, 0.075), 0.6),
-                         self.strips(face + 0.02, face + RAIL_OUT, z - RAIL_H / 2, z + RAIL_H / 2), **tall),
-                    Part("mono_insulator", "rail", "bed", ("pak256_mono_bracket", (0.17, 0.17, 0.16), 0.7),
-                         self.blocks(each, 0.14, face - 0.03, face + RAIL_OUT - 0.015, z - 0.19, z + 0.13), **tall)]
-        if on.get("gate") and bottom >= 0:
+    def track_parts(self):
+        Part, top, bottom, half = self.p.Part, self.top, self.bottom, self.half
+        thick = self.p.MONO_TOP_T
+        z = top - RAIL_DROP
+        face = half - (WAIST if self.elevated else 0.0)
+        # 桁は升の辺で切るので、辺のそばの桁受け・受け台に隣の升の桁の影が落ちず、明るい点が残る。升の外まで延ばした、影だけの桁を足す。
+        # くぼみの中へはみ出すと、くぼみに影が落ちるので、くぼみより内側にする
+        w, i = face - 0.04, 0.04
+
+        def shadow(path, k):
+            right = [(w * k, bottom + i), (w * k, top - i)]
+            if self.elevated:  # 上の縁の張り出しも延ばす。無いと、下の縁の光が升の辺のそばだけ強くなる
+                lip = (half - 0.03) * k
+                right[1:1] = [(w * k, top - 0.20), (lip, top - 0.15), (lip, top - 0.08)]
+            return self.p.sweep(path, right + [(-u, z) for u, z in reversed(right)])
+
+        def supports(total):
+            n = max(1, round(SUPPORTS * total / self.p.TILE))
+            return [(j + 0.5) / n for j in range(n)]
+
+        made = [("mono_beam", self.beam_material(), self.beam),
+                ("mono_bulkhead", concrete(f"pak256_mono_bulkhead_{self.tag}", tuple(v * 0.9 for v in self.beam_rgb), cloud=0.03), self.bulkhead),
+                ("mono_top", self.top_material(), self.slab(half - CHAMFER, top, top + thick)),
+                ("mono_run", self.run_material(), self.slab(half * 0.56, top + 0.01, top + thick + 0.005)),
+                ("mono_rail", ("pak256_mono_rail", (0.075, 0.075, 0.075), 0.6),
+                 self.strips(half + 0.01, half + RAIL_OUT, z - RAIL_H / 2, z + RAIL_H / 2)),
+                ("mono_bracket", ("pak256_mono_bracket", (0.17, 0.17, 0.16), 0.7),
+                 self.blocks(supports, 0.14, face - 0.03, half + RAIL_OUT - 0.015, z - 0.19, z + 0.13))]
+        if not self.elevated:
             # 地上の受け台: 升の辺（継ぎ目の下）と、その間の 2 か所
-            out.append(Part("mono_pad", "rail", "bed", self.seat_material(),
-                            self.blocks(lambda total: (0.0, 1 / 3, 2 / 3, 1.0), 0.75, -(self.half + 0.24), self.half + 0.24, 0.0, PAD_H), **tall))
-        if on.get("pipes") and bottom < 0:
-            z = bottom + 0.42
-            out.append(Part("mono_cable", "rail", "bed", ("pak256_mono_cable", (0.20, 0.20, 0.19), 0.7),
-                            self.strips(self.half - 0.01, self.half + 0.055, z, z + 0.075), **tall))
-        return tuple(out)
+            made.append(("mono_pad", self.seat_material(),
+                         self.blocks(lambda total: (0.0, 1 / 3, 2 / 3, 1.0), 0.75, -(half + 0.24), half + 0.24, 0.0, PAD_H)))
+        out = [Part(name, "rail", "bed", material, shape, tall=True, thin=True) for name, material, shape in made]
+        return tuple(out) + (Part("mono_shadow", "rail", "bed", shadow_only, shadow, tall=True, thin=True, solid=True),)
 
     # ---------------------------------------------------------------- 門
     def gate_geometry(self, c, o, z_beam):
         """門 1 つの形（AMI の _gate_geometry の代わり。脚の位置・太さ・梁の高さは同じで、隅にハンチを足す）"""
-        p, h = self.p, 0.42 if self.on.get("gate") else 0.0
+        p, h = self.p, 0.42
         top, beam_bot, post_bot = z_beam + p.MONO_ARM_EMBED, self.ground + p.MONO_GATE_BEAM_BOT, self.ground - p.PIER_FOOT
         a = self.inner(o)
         b = a + self.post
-        left = [(-b, post_bot), (-a, post_bot)] + ([(-a, beam_bot - h), (-a + h, beam_bot)] if h else [(-a, beam_bot)])
+        left = [(-b, post_bot), (-a, post_bot), (-a, beam_bot - h), (-a + h, beam_bot)]
         shape = left + [(-u, z) for u, z in reversed(left)] + [(b, top), (-b, top)]
         o, t, c = Vector((o.x, o.y, 0)), Vector((-o.y, o.x, 0)), Vector((c.x, c.y, 0))
         n = len(shape)
@@ -241,12 +251,9 @@ class Mono:
         return self.p.merge(geo)
 
     def seat(self, c, o, z_beam):
-        """桁受け: 梁の上で桁を下から受ける台と、桁を両側から挟む止め"""
+        """桁受け: 梁の上で桁を下から受ける台。桁の両側へ張り出す"""
         w, bot = self.half, self.ground + self.p.MONO_GATE_BEAM_BOT
-        deep = (-0.01, self.post + 0.12)
-        return self._boxes(c, o, [(deep, (-w - 0.44, w + 0.44), (bot - 0.10, z_beam - 0.001 + self.p.MONO_ARM_EMBED + 0.04)),
-                                  (deep, (w + 0.02, w + 0.26), (z_beam + self.p.MONO_ARM_EMBED + 0.05, z_beam + 0.38)),
-                                  (deep, (-w - 0.26, -w - 0.02), (z_beam + self.p.MONO_ARM_EMBED + 0.05, z_beam + 0.38))])
+        return self._boxes(c, o, [((-0.01, self.post + 0.12), (-w - 0.44, w + 0.44), (bot - 0.10, z_beam + self.p.MONO_ARM_EMBED + 0.04))])
 
     def foot(self, c, o, z_beam):
         """柱の足元の基礎。下端は柱と同じ（地面より PIER_FOOT 下。画面ではここまで見える）。横は升の外へ出さない"""
@@ -255,37 +262,22 @@ class Mono:
         z = (self.ground - self.p.PIER_FOOT, self.ground - 0.02)
         return self._boxes(c, o, [((-0.01, self.post + 0.14), side, z), ((-0.01, self.post + 0.14), (-side[1], -side[0]), z)])
 
-    def drain(self, c, o, z_beam):
-        """排水の管（柱の内向きの面。1 組の門に 1 本: 南か東を向く面が見える北・西の辺の門だけ）"""
-        if o.x > 0.1 or o.y < -0.1:
-            return None
-        a = self.inner(o) + self.post / 2
-        s = 1 if o.y > 0.5 else -1
-        return self._boxes(c, o, [((self.post + 0.002, self.post + 0.07), (s * a - 0.035, s * a + 0.035),
-                                   (self.ground - 0.01, self.ground + self.p.MONO_GATE_BEAM_BOT + 0.2))])
-
     def gate_fills(self):
         """門に足す部品の (名前, 材質, 形)"""
-        if not self.on.get("gate"):
-            return ()
         seat = self.seat_material()
-        out = [("mono_gate_seat", seat, self.seat), ("mono_gate_foot", seat, self.foot)]
-        if self.on.get("pipes"):
-            out.append(("mono_gate_drain", ("pak256_mono_cable", (0.20, 0.20, 0.19), 0.7), self.drain))
-        return tuple(out)
+        return (("mono_gate_seat", seat, self.seat), ("mono_gate_foot", seat, self.foot)) if self.elevated else ()
 
     # ---------------------------------------------------------------- 描き分けへ入れる
-    def apply(self, profile, elevated):
+    def apply(self, profile):
         """profile の部品と雪の材質を差し替える。門の部品は mono_gate_edges（ami_way_blender.py）が gate_fills を呼んで足す。"""
         p = self.p
-        bottom = p.MONO_BEAM_TOP - p.MONO_ELEV_BEAM_D if elevated else 0.0
         pier, seat = self.pier_material(), self.seat_material()
-        profile["track_parts"] = self.track_parts(bottom)
+        profile["track_parts"] = self.track_parts()
         names = tuple(x.name for x in profile["track_parts"])
         profile["junction_no_shadow"] = names
         snow = {"mono_top": ("mono_snow", SNOW, 0.9), "mono_run": ("pak256_mono_snow_run", (0.74, 0.76, 0.79), 0.9),
-                "mono_gate_pier": snowed(pier, f"pak256_mono_pier_snow_{self.style}")}
-        snow.update({n: snowed(seat, f"pak256_mono_seat_snow_{self.style}") for n in ("mono_pad", "mono_gate_seat", "mono_gate_foot")})
+                "mono_gate_pier": snowed(pier, f"pak256_mono_pier_snow_{self.tag}")}
+        snow.update({n: snowed(seat, f"pak256_mono_seat_snow_{self.tag}") for n in ("mono_pad", "mono_gate_seat", "mono_gate_foot")})
         profile["snow_skin"] = snow
         profile["skin"] = {}
         p._M_MONO_PIER = pier

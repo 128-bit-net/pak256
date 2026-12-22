@@ -75,12 +75,13 @@ class Nodes:
 
 
 def concrete(name, rgb, cloud=0.05, cloud_scale=0.9, mottle=0.0, mottle_scale=2.6, panel=None, lifts=(), lift_dark=0.12,
-             bands=(), streak=None, joint=None, rough=0.92):
+             bands=(), streak=None, joint=None, top_grid=None, rough=0.92):
     """材質を返す関数を返す（AMI の部品の材質の渡し方）。rgb は元の色（線形）、ほかは色に掛ける倍率を決める。
     cloud・mottle: 大きなむら・中くらいのむらの幅（±）。_scale は 1 単位あたりの細かさ
     panel: 型枠。dict(length=1 枚の長さ（10 の約数）, tone=1 枚ごとの明るさの差（±）, line=継ぎ目の暗さ, width=継ぎ目の幅, at=継ぎ目を置く位置)
     lifts: 横の打ち継ぎの線を引く高さ（縦の面だけ）。lift_dark は暗さ
     bands: 縦の面の、高さごとの倍率 [(高さ, 倍率), ...]（低い順。間は直線でつなぐ）
+    top_grid: 上を向いた面の縦横の目地 (間隔, 幅, 暗さ)。間隔は 10 の約数で、升の辺からは半分ずらす
     streak: 雨だれ。dict(top=垂れ始める高さ, length=いちばん長い垂れ, dark=暗さ, scale=横の細かさ, cover=筋のある割合)
     joint: 桁の継ぎ目。dict(inset=タイルの南・東の辺から内への距離, width=すき間の幅, dark=すき間の暗さ, plate=継ぎ目の板の半幅,
            plate_k=板の明るさの倍率, dirt=周りの汚れの暗さ, reach=汚れの届く距離)。升 1 つに 1 か所（桁の長さ 26.4m）"""
@@ -145,6 +146,13 @@ def concrete(name, rgb, cloud=0.05, cloud_scale=0.9, mottle=0.0, mottle_scale=2.
             ks.append(N.dark(panel["line"], N.mul(side, N.step(edge, half * 1.6, half * 0.4))))
             index = N.math("MODULO", N.math("FLOOR", N.add(t, 1e-4)), round(TILE / panel["length"]))
             ks.append(N.add(1.0, N.mul(N.mul(N.sub(N.white(index, faces_x), 0.5), 2 * panel["tone"]), side)))
+        if top_grid:
+            every, wide, dark = top_grid
+            lines = []
+            for v in (x, y):
+                f = N.math("FRACT", N.math("DIVIDE", N.add(v, TILE + every / 2), every))
+                lines.append(N.mul(N.math("MINIMUM", f, N.sub(1.0, f)), every))
+            ks.append(N.dark(dark, N.mul(N.sub(1.0, side), N.step(N.math("MINIMUM", *lines), wide * 0.8, wide * 0.2))))
         for h in lifts:
             ks.append(N.dark(lift_dark, N.mul(side, N.step(N.math("ABSOLUTE", N.sub(z, h)), 0.06, 0.02))))
         if bands:
