@@ -15,8 +15,8 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
-from parts import SNOW_COLOR, _range, slope  # noqa: E402
 from parts_industry import SNOW_GROUND, G, _lin, bmat, box, cyl, mesh_obj, wbox  # noqa: E402
+from parts import SNOW_COLOR, _range, slope  # noqa: E402
 from parts_industrial import gable, plate, roof_sheet, steel_window, stripe  # noqa: E402
 
 Z0 = 0.2          # 地面の高さ
