@@ -182,7 +182,7 @@ def vc_mat(name, vary=0.0, warm=0.0, rough=0.92, spec=0.12, noise=None, bump=Non
 
 
 # ---------- 針葉樹 ----------
-BARK = rgb(126, 86, 62)
+BARK = rgb(128, 90, 54)
 CUT = rgb(222, 184, 124)
 
 
@@ -285,12 +285,12 @@ def rows(x0, y0, cols, n, step, h, dh=0.08):
 # ---------- 下草・切り株・枝の山 ----------
 def tuft_set(m):
     out = []
-    for k, (a, b) in enumerate(((rgb(66, 84, 40), rgb(122, 138, 70)), (rgb(58, 82, 42), rgb(108, 134, 72)), (rgb(76, 84, 42), rgb(140, 142, 78)))):
+    for k, (a, b) in enumerate(((rgb(80, 92, 46), rgb(122, 132, 72)), (rgb(74, 92, 48), rgb(110, 130, 72)), (rgb(90, 94, 50), rgb(138, 138, 82)))):
         rnd = random.Random(50 + k)
         M = Mesh()
-        n = 9 + k
-        for j in range(n):
-            bough(M, 6.283 * (j + rnd.uniform(-0.3, 0.3)) / n, 0.0, 0.02, rnd.uniform(0.42, 0.62), 0.30, 1.3, 1.25, a, b, 1)
+        for n, ln, up in ((13, 0.62, 0.75), (10, 0.5, 1.3), (6, 0.36, 2.0)):      # 外へ寝る葉・中ほど・立つ葉の 3 重の株
+            for j in range(n):
+                bough(M, 6.283 * (j + rnd.uniform(-0.4, 0.4)) / n, 0.0, 0.03, ln * rnd.uniform(0.8, 1.15), 0.24, up, up * 0.8, a, b, 1)
         out.append(M.data(f"tuft{k}", m))
     return out
 
@@ -371,7 +371,7 @@ def log_deck(M, x0, x1, y0, n, rows_, r, seed, axis="x", z=Z0, bearers=True):
             zz = z + lift + r + lv * 2 * r * 0.866
             a, b = x0 + rnd.uniform(-0.25, 0.25), x1 + rnd.uniform(-0.3, 0.3)
             rr = r * rnd.uniform(0.90, 0.985)
-            c = tint(lerp(BARK, rgb(150, 112, 80), rnd.uniform(0, 0.7)), rnd.uniform(0.78, 1.05))
+            c = tint(lerp(BARK, rgb(152, 114, 70), rnd.uniform(0, 0.9)), rnd.uniform(0.74, 1.10))
             ends = (rr, rr * 0.9) if rnd.random() < 0.6 else (rr * 0.9, rr)
             M.tube(at(a, y, zz), at(b, y, zz), *ends, c, 12, tint(CUT, rnd.uniform(0.82, 1.06)))
     return y0 + 2 * r * n
@@ -387,8 +387,8 @@ def deck_stakes(M, xs, y0, y1, h, c, z=Z0):
 def fallen_tree(P, m, x, y, ang, seed, h=10.5, z=Z0):
     """伐り倒した木。(x, y) が根元（木口が見える）、ang が梢の向き。立ち木と同じ作りの木を寝かせ、上下につぶす（下の枝は地面に埋まる）"""
     me = conifer("fallen", m, seed, h, 2.6, 0.33, 10, 10, rgb(54, 80, 44), rgb(122, 150, 84), rise=0.3, droop=0.25, ragged=0.22, trunk=0.36, cut=CUT)
-    o = put(me, P, x, y, z + 0.42)
-    o.scale = (0.42, 0.95, 1.0)
+    o = put(me, P, x, y, z + 0.30)
+    o.scale = (0.55, 0.95, 1.0)
     o.rotation_euler = (0, math.radians(89), -ang)
     return o
 
@@ -572,12 +572,12 @@ def firewood(M, x0, x1, y, z, h, r=0.17, seed=5):
 
 def rail_fence(M, pts, c, h=1.15, gap=3.6, t=0.2):
     """丸太の柵（杭と横木 2 本）。細い線が散らないように、材は 0.2m に太らせ、杭の間を広く取る"""
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+    for i, ((ax, ay), (bx, by)) in enumerate(zip(pts, pts[1:])):
         lift = 0.03 if abs(by - ay) > abs(bx - ax) else 0.0      # 角で 2 辺の横木の上の面が重ならないように
         d = math.hypot(bx - ax, by - ay)
         n = max(1, round(d / gap))
         ux, uy = (bx - ax) / d, (by - ay) / d
-        for k in range(n + 1):
+        for k in range(1 if i else 0, n + 1):      # 角の杭は 1 本だけ
             x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
             M.tube((x, y, Z0 - 0.05), (x, y, Z0 + h), t * 0.62, t * 0.58, c, 8)
         for z in (0.48, 0.92):
@@ -609,6 +609,7 @@ def machine_mats(P):
         "cab": bmat("mc_cab", rgb(176, 66, 48), P, rough=0.42, spec=0.45, noise=(1.6, 0.04), grime=(0.2, 0.5, 1.6)),
         "steel": bmat("mc_steel", rgb(104, 108, 112), P, rough=0.55, spec=0.4, noise=(2.2, 0.06)),
         "dark": bmat("mc_dark", rgb(58, 58, 60), P, rough=0.8, spec=0.25, noise=(2.4, 0.08)),
+        "track": bmat("mc_track", rgb(84, 80, 76), P, rough=0.85, spec=0.2, noise=(3.0, 0.1)),
         "tyre": bmat("mc_tyre", rgb(46, 45, 45), P, rough=0.9, spec=0.15),
         "glass": bmat("mc_glass", (0.07, 0.10, 0.13), P, rough=0.1), "light": bmat("mc_light", rgb(214, 208, 190), P, rough=0.4),
     }
@@ -677,12 +678,12 @@ def loader(P, x, y, ang, m, m_vc, reach=5.6, tip=4.9, track=None, logs=3, log_an
     z = Z0 / MACHINE
     for s in (-1, 1):
         yy = s * 1.12
-        box("ld_track", -1.55, 1.55, yy - 0.30, yy + 0.30, z + 0.02, z + 0.84, m["dark"], parent=U)
-        for xx in (-1.55, 1.55):
-            cyl("ld_trk", xx, yy, z + 0.43, 0.41, 0.60, "y", m["dark"], verts=18, parent=U)
-            cyl("ld_spr", xx, yy, z + 0.43, 0.27, 0.70, "y", m["steel"], verts=12, parent=U)
-        for xx in (-0.8, 0.0, 0.8):
-            cyl("ld_rol", xx, yy, z + 0.30, 0.17, 0.70, "y", m["steel"], verts=10, parent=U)
+        box("ld_track", -1.85, 1.85, yy - 0.30, yy + 0.30, z + 0.02, z + 0.84, m["track"], parent=U)
+        for xx in (-1.85, 1.85):
+            cyl("ld_trk", xx, yy, z + 0.43, 0.408, 0.57, "y", m["track"], verts=18, parent=U)
+            cyl("ld_spr", xx, yy, z + 0.43, 0.20, 0.66, "y", m["dark"], verts=12, parent=U)
+        for xx in (-1.1, -0.37, 0.37, 1.1):
+            cyl("ld_rol", xx, yy, z + 0.30, 0.16, 0.66, "y", m["steel"], verts=10, parent=U)
     box("ld_frame", -1.1, 1.1, -0.84, 0.84, z + 0.42, z + 0.80, m["dark"], parent=U)
     T = pivot_at(P, "ld_up", x, y, ang)
     cyl("ld_turn", 0, 0, z + 0.93, 0.72, 0.28, "z", m["steel"], verts=20, parent=T)
