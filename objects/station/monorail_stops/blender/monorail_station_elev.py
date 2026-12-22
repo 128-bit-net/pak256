@@ -34,10 +34,24 @@ def frame(s):
         s.B(a, a + GIRDER_M, c0 + leg, c1 - leg, *GIRDER_Z, m, name="end_girder")
 
 
+def cut_by_beam(s):
+    """奥の向きだけ: 桁に隠れる脚を絵から抜く（#850）。後ろの絵は、同じマスの桁の後に描かれるので、抜かないと奥の脚が桁の上に出る。
+
+    桁の形の、カメラには映らず後ろの物を透明にする箱（holdout）を置く。影と照り返しには効かせない。
+    長さは、このマスの分だけ。隣のマスの桁に隠れる所は、後から描く隣の桁がそのまま隠す（隣に桁が無い行き止まりで、脚に穴が開かない）。
+    """
+    if not s.far:
+        return
+    o = s.B(-D.T, D.T, -D.BEAM_W / 2, D.BEAM_W / 2, D.LEG_BOTTOM, D.BEAM_TOP, s.M["post"], name="beam_cut")
+    o.is_holdout = True
+    o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+
+
 def build(variant):
-    s = P.R.RailScene(variant)
+    s = P.scene(variant)
     s.front()
     frame(s)
     P.deck(s)
     P.furniture(s)
+    cut_by_beam(s)
     return s.finish()

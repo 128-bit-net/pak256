@@ -14,23 +14,29 @@ PLATFORM_C = (round((NEAR[0] - 0.5) * TILE, 3), round((NEAR[1] - 0.5) * TILE, 3)
 END_A = 0.05 * TILE               # 連なりの端で、ホームを手前で止める長さ
 
 # 地上の駅の、ホームを支える柱（a の位置・太さ。c は線路の側と外の側の 2 列）
-COLUMN_A = tuple(round((a - 0.5) * TILE, 3) for a in (0.08, 0.5, 0.92))
+COLUMN_A = tuple(round((a - 0.5) * TILE, 3) for a in (1 / 6, 0.5, 5 / 6))   # 8.8m ごと（隣のマスとの間も同じ。#850）
 COLUMN_HALF = 0.015 * TILE        # 半分の太さ（約 0.4m）
 COLUMN_C = (PLATFORM_C[0] + 0.02 * TILE, PLATFORM_C[0] + 0.05 * TILE), (PLATFORM_C[1] - 0.05 * TILE, PLATFORM_C[1] - 0.02 * TILE)
 
-# 屋根（c = 0.74〜0.94、a = 0.12〜0.88）
+# 屋根（c = 0.74〜0.94）。沿う向きの長さと、柱・ベンチ・板・街灯・時計の a は、線路の旅客の駅（rail_stops/layout.py の TRAIN_*）と同じ（#850）
 ROOF_C = (6.336, 11.616)
-ROOF_A = 10.0
 ROOF_Z = (PLATFORM_Z + 2.7, PLATFORM_Z + 3.0)
 
-# 駅名の板（a = 0.04）
-SIGN_A = -12.1
-SIGN_TOP = PLATFORM_Z + 3.2
+KERB_M = 0.3                      # ホームの外の縁（線路と反対の側）の幅と、ホームからの高さ
+KERB_UP = 0.12
+
+# 駅名の板（桁に平行）と街灯
+SIGN_C = 11.98                    # 手前の向き。ホームの外の縁の上
+SIGN_FAR_C = 6.05                 # 奥の向き。外の縁だと屋根に隠れるので、桁の側の屋根の縁の外
+SIGN_TOP = PLATFORM_Z + 2.45      # 板の上端。屋根の縁の下
+LAMP_C = 4.8                      # 街灯。外の側は屋根の縁との間が狭いので、桁の側（点字ブロックと屋根の間）。島式で隣のホームの街灯と離れる
 
 # 高架の駅（#424）。ホームの四隅の脚が、タイルの両端の門（pak256_monorail_track_elev）の梁の上に立つ
 LEG_M = 0.9                       # 脚の 1 辺（門の脚と同じ）
 ELEV_HEIGHT_M = 10.78             # 高架の高さ（2 段）
 GIRDER_BOTTOM_M = 8.40            # 桁の下面（地面から）
-LEG_BOTTOM = GIRDER_BOTTOM_M - ELEV_HEIGHT_M   # 脚の下端（道の高さから。負）
+LEG_BOTTOM = GIRDER_BOTTOM_M - ELEV_HEIGHT_M   # 脚の下端（道の高さから。負）。桁の下面も同じ高さ
+BEAM_W = 2.24                     # 桁の幅と上面（道の高さから）。infra/monorail/dims.json の monorail.beam_w・beam_top（検査が突き合わせる）
+BEAM_TOP = 1.85
 # 手前の角の脚の下端は、セル（256px）の下端を越える。越える分だけ絵を上へずらして描き、dat の画像の指定（yoff）で戻す（検査が値を確かめる）
 ELEV_SHIFT = 12
