@@ -131,10 +131,10 @@ def player_roof(sc, a0, a1, c0, c1, z0, z1, rib_gap=0.9):
 def materials():
     """共有の材質（線形の色）。歩道の色は、街の歩道（今の絵の CONCRETE = (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように決めた。"""
     return dict(
-        walk=mat("walk", (0.46, 0.45, 0.43), rough=0.95, spec=0.15, noise=(1.2, 0.05)),
-        kerb=mat("kerb", (0.56, 0.55, 0.52), rough=0.9, spec=0.15, noise=(1.5, 0.04)),
+        walk=mat("walk", (0.37, 0.365, 0.315), rough=0.95, spec=0.15, noise=(1.2, 0.05)),
+        kerb=mat("kerb", (0.45, 0.445, 0.385), rough=0.9, spec=0.15, noise=(1.5, 0.04)),
         concrete=mat("concrete", (0.38, 0.37, 0.35), rough=0.9, spec=0.2, noise=(1.2, 0.07), bump=(40, 0.12)),
-        seam=mat("seam", (0.16, 0.16, 0.16), rough=0.95),
+        seam=mat("seam", (0.11, 0.095, 0.082), rough=0.95),
         steel=mat("steel", (0.07, 0.075, 0.085), rough=0.45, metal=0.5),
         steel_lt=mat("steel_lt", (0.30, 0.31, 0.33), rough=0.4, metal=0.6),
         glass=mat("glass", (0.16, 0.22, 0.28), rough=0.08, spec=0.6),

@@ -11,7 +11,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 from common import mat  # noqa: E402
+import parts_station  # noqa: E402
 from parts_station import VARIANTS, Scene, near_walk, player_roof  # noqa: E402,F401
+
+parts_station.ICON_PAINT = (0.18, 0.208, 0.239)   # 道具の絵の屋根は元の灰（前の絵の屋根 (117, 125, 133)）。バス停の赤・路面電車の緑と見分ける
 
 CELL = 256
 ORIGIN_Y = 192
