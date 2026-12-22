@@ -19,6 +19,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import stop_sheet as rc  # noqa: E402（tools/ と tools/blender/ の道も足す）
+from greys import level_art  # noqa: E402
 
 STATION = os.path.dirname(os.path.dirname(HERE))   # objects/station
 ICON_RAIL = (84, 104, 134)
@@ -70,7 +71,7 @@ def main(argv=None):
                 im.save(os.path.join(work, f"{name}.png"))
             print(f"[rail_stops] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
-        sheet(cells, icon_bg, key).save(os.path.join(STATION, folder, f"{key}.png"))
+        level_art(sheet(cells, icon_bg, key), f"station/{folder}/{key}").save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
 
 

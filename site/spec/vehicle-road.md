@@ -22,11 +22,11 @@
 
 ![バス停に停まるバスと、街の建物を並べた画面](/spec/road-vehicles.png)
 
-![郵便のトラックとバス、街の車と歩行者の画面](/spec/road-trucks.png)
+![郵便のトラックとバス、街の車の画面](/spec/road-trucks.png)
 
 画面は OTRP、等倍です。
 
-<!-- 確かめた場所: 撮ったのは 2026-12-22（#914）。撮り方と切り出しは docs/records/2026-12-22_spec-screens/ -->
+<!-- 確かめた場所: 画像は 2026-12-22 に撮り直した（#939）。撮り方は docs/records/2026-12-22_spec-screens/shoot.py -->
 
 ### 車線の位置
 
