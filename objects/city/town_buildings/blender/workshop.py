@@ -5,12 +5,13 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   中心は原点。切妻の棟は x の向きで、妻は x の両端。画面の左の面（+y）が表（搬入口・通用口・明かり取りの窓）、右の面（+x）が妻（窓 3 つ・換気扇）。
 - 屋根は波板（正弦の波を形で作る。波の筋は軒から棟へ、0.75m ごと = 256 で約 3.6px に誇張。実物は 76mm）。
   軒樋・縦樋・けらばの水切り・棟の包みは戸建て（house_small.py）の作りを写した。
+- 夜の灯り（tools/lights.py）は、通用口の小窓と、手前の角の事務所（明かり取りの右の 3 つと、妻の手前の窓）だけ。
 - 冬は、屋根の 2 枚の斜面・棟に雪を載せる。雪の上面にも浅い波を残し、波板の屋根と読ませる。壁・窓・戸は夏と同じ。
 """
 import bpy
 
 from common import box, cyl, mat
-from parts import bmat, decal_mat, snow_mat, wbox
+from parts import LIT_IN_A, LIT_IN_TOP, LIT_IN_Z, bmat, decal_mat, light_inside, light_window, snow_mat, wbox
 from parts_industrial import downpipe, gable, gutter, plate, roller_shutter, roof_sheet, steel_door, steel_window
 
 CELL = 256
@@ -71,13 +72,21 @@ def build(variant):
 
     # 表（+y）: 搬入口（巻き上げ戸 3.7×3.6m）・通用口・明かり取りの窓 3 つ（帯 x 0.36〜4.92m、z 2.2〜3.2m）
     roller_shutter(P, "+y", y1, -3.07, 3.7, 3.6, shut, rail, rail, dark, period=SLAT, amp=0.05)
+    before = set(P.children)
     steel_door(P, "+y", y1, -0.35, 0.85, 2.1, sash, leaf, g_hi, hood=trim, step=conc)
+    light_inside(P, before, "+y", -0.95, 0.25, 1.0, 2.1, {g_hi: "entrance"})   # 戸の小窓（2×3px）は全部。踏み段は細いので光らせない
     # 明かり取りは 1 本の帯の窓を 6 つに割る（窓を 3 つ並べると、隣の枠と水切りが同じ面で重なる）
+    before = set(P.children)
     steel_window(P, "+y", y1, 2.64, 2.2, 4.3, 1.0, 6, 1, sash, g_lo, g_hi, sill)
+    # 事務所の窓は warm にしない: 本体の縮小は front の右端の列・下端の行を落とすことがあり、強い灯りだと打ち消した紫の下の色が出る（#962）
+    light_inside(P, before, "+y", 2.64 + 0.05, 2.64 + 2.15 - LIT_IN_A, 2.2 + LIT_IN_Z, 3.2 - LIT_IN_TOP, {g_lo: "warm_dim", g_hi: "warm_dim", sash: "floor"})   # 桟も弱く光らせる（消すと点の並びに見えた）
     wins = [("+y", y1, 2.64 + d, 2.2, 0.7) for d in (-1.45, 0.0, 1.45)]
     # 妻（+x）: 窓 3 つ（1.4×1.6m、z 2.2〜3.8m）と、妻の三角の換気扇（フード付き）
     for a in (y0 + D / 6, 0.0, y1 - D / 6):
+        before = set(P.children)
         steel_window(P, "+x", x1, a, 2.2, 1.4, 1.6, 2, 2, sash, g_lo, g_hi, sill)
+        if a > 1:
+            light_window(P, before, "+x", a, 2.2, 1.4, 1.6, "open", {g_lo: "warm_dim", g_hi: "warm_dim", sash: "floor"})
         wins.append(("+x", x1, a, 2.2, 0.8))
     wbox(P, "+x", x1, -0.4, 0.4, -0.02, 0.1, 4.62, 5.32, sash, name="fanframe")
     wbox(P, "+x", x1, -0.3, 0.3, -0.02, 0.12, 4.7, 5.22, dark, name="fan")

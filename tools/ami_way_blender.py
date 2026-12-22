@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
 import ami_way_hooks  # noqa: E402
+import ami_way_rail  # noqa: E402
 
 HERE_SPEC = os.environ["PAK256_WAY_SPEC"]
 sys.path.insert(0, os.path.join(os.environ["AMI_ADDON"], "blender"))
@@ -51,73 +52,11 @@ def track_profile(name, base_name=None, **extra):
     profile = dict(R.TRACK_PROFILES[base], sheet=name, datums=lowered(), ex_switches=False)
     options = dict(SPEC.get("profile", {}))
     rail_only = options.pop("rail_only", False)
-    wear_clamp = options.pop("wear_clamp", False)
-    wear_cap = options.pop("wear_cap", False)
     profile.update(extra, **options)
-    if wear_clamp:  # 軌間が狭いと、汚れの帯（さびの茶色）の内側の端 u0（RAIL_IN − 定数。AMI の単位）が負になり、帯が裏返って描かれない。0 に寄せる（#633）
-        replace = dict(profile.get("replace") or {})
-        for i, (part, (u0, u1), *_) in enumerate(R.TRACK_WEAR):
-            if part in ("rust0", "rust1") and u0 < 0 and part in replace:
-                strip = R._wear_strip_shape(0.0, u1, R.BALLAST_H + 0.0015 * (i + 1), 0.001)
-                replace[part] = dataclasses.replace(replace[part], shape=render._lifted(strip, render.EMBED_TOP - R.BALLAST_H))
-        profile["replace"] = replace
-    if wear_cap:  # 軌間が広いと、汚れの帯（さびの茶色）の外側の端 u1（RAIL_OUT + 定数）がまくらぎの端（半長）を越え、道床の砕石の上まで茶色が広がる。まくらぎの端で止める（#654）
-        replace = dict(profile.get("replace") or {})
-        for i, (part, (u0, u1), *_) in enumerate(R.TRACK_WEAR):
-            if part in ("rust0", "rust1") and u1 > R.SLEEPER_LEN / 2 and part in replace:
-                strip = R._wear_strip_shape(max(u0, 0.0), R.SLEEPER_LEN / 2, R.BALLAST_H + 0.0015 * (i + 1), 0.001)
-                replace[part] = dataclasses.replace(replace[part], shape=render._lifted(strip, render.EMBED_TOP - R.BALLAST_H))
-        profile["replace"] = replace
-    if rail_only:  # 道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする（下の別の軌間の道に重ねる試し。#633）
-        gone = ("ballast", "sleeper", "sleeper_rust", "oil", "rust0", "rust1")
-        replace = dict(profile.get("replace") or {})
-        for part in gone:
-            replace[part] = dataclasses.replace(replace.get(part) or next(p for p in R.TRACK_PARTS + R.TRACK_EXTRAS if p.name == part),
-                                                shape=lambda path, k: None)
-        profile["replace"] = replace
-        profile["parts"] = tuple(p for p in profile.get("parts", ()) if p.name != "ballast_fill")
-    if SPEC.get("weathering"):
-        profile["skin"] = dict(profile.get("skin") or {}, **track_weathering(SPEC["weathering"]))
+    # 差し替え: 道床・まくらぎ・レールを pak256 の部品にする（tools/ami_way_rail.py。#954）。rail_only は、下の別の軌間の道に重ねるレールだけの絵（#633）
+    ami_way_rail.Track(R, render, SPEC.get("look", "standard")).apply(profile, rail_only=rail_only, deck=SPEC["kind"] != "track")
     R.TRACK_PROFILES[name] = profile
     return profile
-
-
-def track_weathering(setting):
-    """差し替え: 線路の色と汚れの濃さ（way.json の weathering。#340）。どのキーも AMI の色に対する倍率で、1 が AMI のまま。
-    rust・oil は帯の色を道床の色から離す倍率、ballast・sleeper・rail は砕石・まくらぎ・レールの側面の色の明るさ。
-    夏の絵の材質だけを部品の名前で差し替える（雪の絵は snow_skin のまま）。色の作りは AMI の render.py と同じ。"""
-    if set(setting) - {"rust", "oil", "ballast", "sleeper", "rail"} or any(
-            isinstance(k, bool) or not isinstance(k, (int, float)) or not 0 <= k <= 3 for k in setting.values()):
-        raise SystemExit(f"[ami_way] weathering の指定が違う: {setting}")
-
-    def times(color, k):
-        return tuple(min(1.0, x * k) for x in color)
-
-    def noise(part, lo, hi, scale):
-        return R.track_noise(f"pak256_track_{part}", lo, hi, scale)
-
-    skin = {}
-    if "rust" in setting or "oil" in setting:
-        for part, _, (lo, hi), t, _ in R.TRACK_WEAR:
-            key = part.rstrip("01")
-            if key not in setting:
-                continue
-            t = render.WEAR_T.get(part, t)
-            away = render.WEAR_K[part] * setting[key]
-            skin[part] = noise(part, *(render._away(R._mix(R._BALLAST_RGB, c, t), away) for c in (lo, hi)), 3.0)
-    if "ballast" in setting:
-        stone = noise("ballast", *(times(render._stone(c), setting["ballast"])
-                                   for c in (render.BALLAST_STONE_LO, render.BALLAST_STONE_HI)), render.BALLAST_GRAIN)
-        skin.update(ballast=stone, ballast_fill=stone)
-    if "sleeper" in setting:
-        k = setting["sleeper"]
-        skin["sleeper"] = noise("sleeper", *(times(c, k) for c in render.SLEEPER_RGB), 5.0)
-        skin["sleeper_rust"] = noise("sleeper_rust", times(R._mix(R._SLEEPER_RGB, R._RUST_LO, 0.45), k),
-                                     times(R._mix(R._SLEEPER_RGB, R._RUST_HI, 0.30), k), 4.0)
-    if "rail" in setting:
-        side = ("pak256_rail_side", times(render.RAIL_SIDE_RGB, setting["rail"])) + tuple(render._rail_mat[2:])
-        skin.update(railL=side, railR=side)
-    return skin
 
 
 def tram_weathering(setting):
@@ -872,6 +811,7 @@ def crossing(name):
     override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
     override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
+    override(R.crossing_sheet, {"_M_RAIL_HEAD": lambda v: ami_way_rail.rail_colors(rail)[0]})
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 
@@ -888,10 +828,12 @@ def rail_crossing(name):
     レールの寸法と下げ幅は標準軌の way と同じ。描き直す長さは、狭軌の道床の裾の半幅（rail.ballast_bottom_half。pak256 は標準軌と同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。"""
     (_, rail), _ = way_specs()
     datum = R.Datum(rail["drop"], 0)
+    head, side_rgb = ami_way_rail.rail_colors(rail)
+    override(R.rail_crossing_sheet, {"_M_RAIL_HEAD": lambda v: head})
 
     def draw():
         R.rail_crossing_sheet(name, {"bed": datum, "rail": datum}, rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1),
-                              reach=render._BALLAST_BOTTOM + 0.2, side_rgb=render.RAIL_SIDE_RGB)
+                              reach=render._BALLAST_BOTTOM + 0.2, side_rgb=side_rgb)
 
     return draw
 
@@ -951,19 +893,13 @@ def trim_deck(half_m):
     return check
 
 
-def drawbridge_track(way_png, rail_top=1.0):
+def drawbridge_track(way_png, colors):
     """差し替え: 線路の跳ね橋を地上の線路とつなぐ（#438 の判断 217）。岸（桁の軸の外）には床を描かず、線路の way の直線の絵を写す。
-    橋の上のレールは way のレールと同じ色にする。線路の way の weathering の rail は掛けない（暗いまくらぎの上で見えなくなる。#340）。
-    rail_top は橋のレールの上面だけの明るさの倍率（跳ね橋の weathering。判断 259）。返す関数は当たったことを確かめる。"""
+    橋の上のレールは way のレールと同じ色にする（colors は ami_way_rail.rail_colors の組。#954）。返す関数は当たったことを確かめる。"""
     import numpy as np
     func = R.canal_crossing_sheet
     scope = func.__globals__
-    parts = sys.modules.get(func.__module__.rsplit(".", 1)[0] + ".track_parts")
-    if parts is None or not hasattr(parts, "_M_RAIL"):
-        raise SystemExit("[ami_way] 跳ね橋のレールの色の差し替えが当たらない: track_parts._M_RAIL")
-    top = tuple(min(1.0, c * rail_top) for c in parts._M_RAIL[1])
-    override(func, {"_M_RAIL": lambda v: ("pak256_deck_rail_top", top, *parts._M_RAIL[2:]),
-                    "_M_RAIL_SIDE": lambda v: (v[0], *parts._M_RAIL[1:])})
+    override(func, {"_M_RAIL": lambda v: colors[0], "_M_RAIL_SIDE": lambda v: (v[0], colors[1], 0.8)})
     done = set()
 
     def no_bank(original):
@@ -1045,7 +981,7 @@ def canal_crossing(name):
         override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})
         datum = R.Datum(spec["drop"], 0)
         check_water = water_from_way(canal + ".png")
-        check = drawbridge_track(way + ".png", SPEC.get("weathering", {}).get("rail_top", 1.0))
+        check = drawbridge_track(way + ".png", ami_way_rail.rail_colors(spec))
 
         def draw():
             R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
@@ -1109,10 +1045,7 @@ def target(name):
         return rail_crossing(name)
     if kind == "canal_crossing":
         if SPEC.get("weathering"):
-            # rail_top は線路の跳ね橋のレールの上面（drawbridge_track が使う）。部品の定数ではない
-            parts = dict(weathering_factors(SPEC["weathering"], ("railing", "deck", "rail_top")))
-            parts.pop("rail_top", None)
-            crossing_weathering(R.canal_crossing_sheet, parts, {"railing": ("_M_RAILING",), "deck": ("_M_DECK",)})
+            crossing_weathering(R.canal_crossing_sheet, SPEC["weathering"], {"railing": ("_M_RAILING",), "deck": ("_M_DECK",)})
         return canal_crossing(name)
     if kind == "road":
         road_profile(name)

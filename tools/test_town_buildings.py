@@ -64,6 +64,11 @@ def sheet_problems(img, front_phases=0):
     size = (CELL * 2, CELL * (1 + front_phases))
     if img.size != size:
         return [f"シートの大きさが {img.size}（{size[0]}x{size[1]} のはず）"]
+    for row in range(1, 1 + front_phases):   # front の行は、夏（左）も冬（右）も灯りがある
+        for col, season in enumerate(("夏", "冬")):
+            cell = img.crop((CELL * col, CELL * row, CELL * (col + 1), CELL * (row + 1)))
+            if not cell.convert("RGBA").getchannel("A").getbbox():
+                return [f"front の {row} 行目の{season}の絵が空"]
     rgb = img.convert("RGB")
     if rgb.crop((0, 0, CELL, CELL)).tobytes() == rgb.crop((CELL, 0, CELL * 2, CELL)).tobytes():
         return ["冬の絵（右）が夏の絵（左）と同じ"]
@@ -111,6 +116,12 @@ class CheckerSelfTest(unittest.TestCase):
 
     def test_same_winter_picture_fails(self):
         self.assertTrue(sheet_problems(Image.new("RGB", (CELL * 2, CELL))))
+
+    def test_empty_winter_front_fails(self):
+        sheet = Image.new("RGBA", (CELL * 2, CELL * 2), (0, 0, 0, 0))
+        sheet.paste((255, 0, 0, 255), (0, 0, CELL, CELL * 2))       # 夏の back と front
+        sheet.paste((0, 0, 255, 255), (CELL, 0, CELL * 2, CELL))    # 冬の back
+        self.assertEqual(len(sheet_problems(sheet, 1)), 1)
 
     def test_wrong_sheet_size_fails(self):
         self.assertTrue(sheet_problems(Image.new("RGB", (CELL, CELL))))

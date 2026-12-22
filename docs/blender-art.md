@@ -82,10 +82,11 @@ def build(variant): ...   # その変種の物を作る
 
 - 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両の不透明）。昼の見た目は元の材質と同じ。
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle` が呼ぶ）。
-- 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。
+- 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
+- 小さい窓の街の建物は、部品を作った後に範囲で切って内側だけを灯りの材質にする（`town_buildings/blender/parts.py` の `light_inside`・`light_window`、`parts_house.py` の `lit_glass`・`lit_step`）。形と昼の見た目は変わらない。
 - 動く部品は、建物なら back を 1 コマにして、動く所のコマを front に描く（`render_buildings.save_lit`）。本体は back の無いコマを 1 コマ目で代える（`descriptor/building_desc.h` の `get_background`）。表は `animation_time` と、`frontimage` のコマ（`draw_buildings.py` の `anim`）。
 - 灯りと動く部品は重ねない（重なると `save_lit` が止まる）。
-- 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。
+- 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。 動く部品の無い物は、変種は `summer`・`winter` のままでよく、表を書くスクリプトの物に `lit=True` を足す（街の建物は `draw_buildings.py`）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
 
 ## 車庫
@@ -178,6 +179,16 @@ def build(variant): ...   # その変種の物を作る
 空港の建物 4 種（`pak256_airport`・`pak256_hangar`・`pak256_airport_large`・`pak256_hangar_3x3` と口の升の `pak256_hangar_3x3_bay`。[#901](https://github.com/128-bit-net/pak256/issues/901)。夏と雪の 2 季節）は、`objects/airport/blender/` のモデルと `render_airport.py` が描く。モデルは向き 0 だけを書き、`parts_airport.py` の `Site.finish` が残りの向きへ回す。3×3 の格納庫は全体を 1 枚で描いて升に切る。決まりは [airport.md](airport.md) の「建物の絵」。
 
 本体は色を R・G・B とも 8 段きざみに落とすので、暖色寄りの灰色の広い面は、境目をまたぐと赤紫や黄緑のまだらになる。元の PNG では見えないので、絵はゲームの画面か、8 段に落とした色で確かめる。空港の建物は、描いた後に `render_airport.py` の `level_greys` で段をそろえる（`tools/test_air.py` が見る。2026-12-22、[記録](records/2026-12-22_airport-building-redraw.md)の「舗装のまだら」）。そのほかの絵の共有の処理は `tools/greys.py`（建物・駅・港などは描いた後に `level_art`。幅の表も同じファイル。灯りのある物は、灯りを置く前にかける。`tools/test_greys.py` が見る）。赤紫に寄る画素は `level_greys`（建物など）、緑寄りのまだらも出るコンクリートの面は `level_steps` を使う（[#953](https://github.com/128-bit-net/pak256/issues/953)）。道の絵で掛かるのは、`ami_way_hooks.LEVEL_KINDS` の kind（モノレール。シートの全部）と `DECK_KINDS` の kind（橋・高架・坑口。足した部品のマスクの中だけ）。塗って描く道の灰色は、赤と緑が同じ段に入る値にする。大型の滑走路・誘導路の路肩の (152, 150, 144) は画面で (152, 144, 144) の赤紫に寄ったので (152, 152, 144) にした（`draw_airport_large.py` の `SHOULDER`。2026-12-22、[#925](https://github.com/128-bit-net/pak256/issues/925) でゲームの画面の画素を数えた）。
+
+## 砂利の線路
+
+部品は `tools/ami_way_rail.py`（地上の線路と、高架・橋・坑口の床の線路。[#954](https://github.com/128-bit-net/pak256/issues/954)、[記録](records/2026-12-23_rail-redraw.md)）。
+
+- 砕石は画面で 2〜3px の石を 1 個ずつ立体で並べる。1px の粒は、本体が色を 8 段きざみに落とすと虫食いの模様になる。
+- まくらぎは濃い茶色の木、砕石は明るい灰色。狭軌の砕石は土の色に寄せ、レールはくすませて、上に重ねる標準軌のレールと見分ける。
+- 床の上の線路の部品名は、床の部品（`tools/ami_way_deck.py`）の名前と重ねない。材質が名前で効くので、重なると壁の色が替わる。
+- 升の辺で切る部品は、坂に合わせて `assemble` でずらした後に切る。先に切ると、坂の上の端で砕石が桁の前へ垂れる。
+- 床の上の灰色のまだらは、床の部品のマスクの内と外で分けてそろえる。
 
 ## 冬の絵
 

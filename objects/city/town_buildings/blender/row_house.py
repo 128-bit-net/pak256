@@ -1,6 +1,7 @@
 """長屋・テラスハウス（pak256_row_house）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
+夜の灯り（窓の一部・玄関の上の段）は tools/lights.py。
 - 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_row_house）と同じ: 幅 20m（x）× 奥行き 9m（y）、3 階建ての壁 9m、
   棟まで 2.0m（勾配の浅い切妻）、中心は原点。棟は x の向きで、画面の左の面（+y）が表（軒の側）、右の面（+x）が妻。
 - 部品は戸建て（house_small.py）と同じ作り（parts.py・parts_house.py）。屋根は今の絵の灰色を瓦と同じ 0.5m の段で。
@@ -27,6 +28,12 @@ UNITS = 3                               # 戸の数
 BAY = W / 6                             # 柱間（今の絵の窓の間隔。6 つの窓）
 # 戸ごとの色（木・深緑・紺。線形）
 DOOR_COLORS = ((0.22, 0.11, 0.05), (0.05, 0.12, 0.075), (0.055, 0.075, 0.14))
+# 夜に点く窓 {(面, 階, 柱間か窓): 灯り}（見える 21 のうち 7 つ）。戸ごとに点く: 左の戸は 3 階の続きの 2 窓、
+# 中の戸は 1 階の居間と 2 階の 1 部屋、右（角）の戸は 2 階の角の部屋（角を回った妻の手前も）と 1 階の妻の奥。暗いガラスの広い窓を優先
+LIT = {("+y", 2, 0): "warm_dim", ("+y", 2, 1): "warm_dim",
+       ("+y", 0, 3): "warm", ("+y", 1, 3): "warm",
+       ("+y", 1, 5): "warm", ("+x", 1, 1): "warm", ("+x", 0, 0): "warm_dim"}
+LIT_DOORS = (0, 2)                      # 玄関の灯りが点く戸（中の戸は消えている）
 
 
 def build(variant):
@@ -67,12 +74,12 @@ def build(variant):
         for i, a in enumerate(bays):
             if fl == 0 and i % 2 == 0:
                 continue
-            window(P, "+y", y1, a, zb, WIN_W, WIN_H, m, 1000 + 10 * fl + i)
+            window(P, "+y", y1, a, zb, WIN_W, WIN_H, m, 1000 + 10 * fl + i, LIT.get(("+y", fl, i)))
             wins.append(("+y", y1, a, zb, WIN_W))
     # 妻（+x）: 各階 2 つ
     for fl, zb in enumerate(FLOORS):
         for i, a in enumerate((-2.25, 2.25)):
-            window(P, "+x", x1, a, zb, WIN_W, WIN_H, m, 3000 + 10 * fl + i)
+            window(P, "+x", x1, a, zb, WIN_W, WIN_H, m, 3000 + 10 * fl + i, LIT.get(("+x", fl, i)))
             wins.append(("+x", x1, a, zb, WIN_W))
     gable_vent(P, "+x", x1, 0.0, H + 0.55, m["trim"], dark)
 
@@ -83,7 +90,7 @@ def build(variant):
     for k in range(UNITS):
         ad = bays[2 * k]
         door = bmat(f"door{k}", DOOR_COLORS[k], P, rough=0.55, noise=(20, 0.12))
-        porch(P, "+y", y1, ad, m, door, wing=-1, canopy=(0.75, 0.8))
+        porch(P, "+y", y1, ad, m, door, wing=-1, canopy=(0.75, 0.8), lit=k in LIT_DOORS)
         ac_unit(P, "+y", y1, ad + 1.75, acb, acf)
         shrub(P, bays[2 * k + 1], y1 + 0.55, 0.55, 0.85, leaf, 60 + k)
     # 妻の前の植え込み

@@ -23,6 +23,16 @@ _HQ = (0x4C7191, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xE
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
 ALLOWED = {
     "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
+    "objects/city/town_buildings/shop.png": (0x57656F,),
+    "objects/city/town_buildings/store.png": (0x57656F,),
+    "objects/city/town_buildings/apartment.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/house_small.png": (0x57656F,),
+    "objects/city/town_buildings/house_wide.png": (0x57656F,),
+    "objects/city/town_buildings/row_house.png": (0x57656F,),
+    "objects/city/town_buildings/townhall.png": (0x57656F,),
+    "objects/city/town_buildings/factory.png": (0x57656F,),
+    "objects/city/town_buildings/workshop.png": (0x57656F,),
+    "objects/city/town_buildings/warehouse.png": (0x57656F,),
     "objects/city/headquarters/hq_1.png": _HQ,
     "objects/city/headquarters/hq_2.png": _HQ,
     "objects/city/headquarters/hq_3.png": _HQ,
