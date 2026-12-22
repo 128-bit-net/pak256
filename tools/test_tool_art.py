@@ -1,4 +1,5 @@
 """道具の絵の部品（tools/tool_art.py）と、道具の絵に会社の色が入らないことの検査。MIT License。"""
+import glob
 import os
 import sys
 import unittest
@@ -7,6 +8,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "blender"))
+import iconsize  # noqa: E402
 import specialcolors  # noqa: E402
 import tool_art  # noqa: E402
 from vehicle_testlib import load_module  # noqa: E402
@@ -45,6 +48,22 @@ class ToolArtTest(unittest.TestCase):
         icon = tool_art.tool_icon(art, (84, 104, 134))
         self.assertEqual(tool_art.mask(icon).getbbox(), (0, 0, tool_art.ICON_SIZE, tool_art.ICON_SIZE))
         self.assertEqual(icon.getpixel((0, 0)), CLEAR)  # 角は透明色
+
+    def test_focus_keys_are_sheets_and_change_the_crop(self):
+        # 綴り違いや改名のキーは、黙って「全体を収める」側に落ちる
+        for key in tool_art.FOCUS:
+            self.assertTrue(glob.glob(os.path.join(HERE, "..", "objects", "**", key + ".png"), recursive=True), key)
+        art = Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
+        art.paste((10, 120, 10), (100, 100, 900, 900))
+        plain = tool_art.tool_icon(art, (84, 104, 134))
+        for key in tool_art.FOCUS:
+            self.assertNotEqual(tool_art.tool_icon(art, (84, 104, 134), key).tobytes(), plain.tobytes(), key)
+
+    def test_icon_source_is_drawn_larger_only_for_icon_variants_of_one_cell(self):
+        for name in ("icon", "icon_0", "icon_dark", "b-rail_signal-icon"):
+            self.assertEqual(iconsize.scale(name, CELL), 4, name)
+        self.assertEqual(iconsize.scale("b0", CELL), 1)
+        self.assertEqual(iconsize.scale("icon", CELL * 3), 1)
 
     def test_raised_moves_up_and_refuses_to_cut(self):
         art = Image.new("RGB", (CELL, CELL), CLEAR)

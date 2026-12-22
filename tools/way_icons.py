@@ -21,11 +21,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground as dg  # noqa: E402  makeobj の特別な色を避ける
+sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
+import icon_parts  # noqa: E402  ツールバーのアイコンと同じ角の丸みと縁（#926）
 
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")
 ICON = 48  # config/menuconf.tab の icon_height と同じ（本体が拡大も縮小もしない大きさ）
 CELL = 512  # 道のシートのセル
 CLEAR = (231, 255, 255)  # makeobj の透明の色
+MARGIN = 3  # 隅の字と印を端から空ける px（1px の縁の内側に縁取りが入る）
 NS_STEP = (128, -64)  # 南北の直線で、北の隣のタイルの画面のずれ（タイルの幅 256・高さ 128）
 # 道の絵から切り出す四方（px）。96 → 48 は 2 分の 1 で、レールと枕木が残る
 REGION = 96
@@ -195,11 +198,20 @@ def form(item):
     return points, len(item) * 8 - 2, 15, WHITE
 
 
+def framed(icon, color):
+    """角を丸めて（半径 6px）1px の暗い縁を付ける。ツールバーのアイコン（objects/gui/icon_parts.py）と同じ形。角の外は透明色。"""
+    outer, inner = (icon_parts._rounded(m).resize((ICON, ICON), Image.BOX).point(lambda v: 255 if v >= 128 else 0) for m in (0, 1))
+    out = Image.new("RGB", (ICON, ICON), CLEAR)
+    out.paste(tuple(int(v * 0.72) for v in color), (0, 0), outer)
+    out.paste(icon, (0, 0), inner)
+    return out
+
+
 def stamp(icon, item, right, bottom):
-    """隅に 1px の暗い縁取りつきで置く（縁の分を 2px 空ける）。"""
+    """隅に 1px の暗い縁取りつきで置く（地の縁に重ならないよう、端から 3px 空ける）。"""
     points, w, h, color = form(item)
-    x0 = ICON - w - 2 if right else 2
-    y0 = ICON - h - 2 if bottom else 2
+    x0 = ICON - w - MARGIN if right else MARGIN
+    y0 = ICON - h - MARGIN if bottom else MARGIN
     px = icon.load()
     on = {(x0 + x, y0 + y) for x, y in points}
     edge = {(x + dx, y + dy) for x, y in on for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - on
@@ -210,12 +222,13 @@ def stamp(icon, item, right, bottom):
 
 
 def make_icon(name, sheet, dat, found):
-    """name の 48px のアイコン（RGB。透明の所は無い）。"""
+    """name の 48px のアイコン（RGB。角の丸みの外だけ透明色）。"""
     corners = resolve(name, dat)
     speed = dat.get("topspeed", "")
     out = gradient(*corners["colors"][corners["color"]])
     pic = picture(sheet, dat, corners, found)
     out.paste(pic, (0, 0), pic)
+    out = framed(out, corners["colors"][corners["color"]][1])
     for key, right, bottom in (("tl", False, False), ("tr", True, False), ("bl", False, True), ("br", True, True)):
         value = corners.get(key, [])
         for item in [value] if isinstance(value, str) else value:
@@ -223,7 +236,8 @@ def make_icon(name, sheet, dat, found):
     px = out.load()
     for y in range(ICON):
         for x in range(ICON):
-            px[x, y] = dg.rgba(*px[x, y])[:3]
+            if px[x, y] != CLEAR:
+                px[x, y] = dg.rgba(*px[x, y])[:3]
     return out
 
 

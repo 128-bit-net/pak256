@@ -54,7 +54,7 @@ class WayIcons(unittest.TestCase):
         with mock.patch.object(way_icons, "gradient", return_value=ground):  # 地の色が特別な色でもずらして描く
             icon = way_icons.make_icon("pak256_rail", sheet, dat, found)
         used = {r << 16 | g << 8 | b for _, (r, g, b) in icon.getcolors(way_icons.ICON ** 2)}
-        self.assertFalse(used & way_icons.dg._SPECIAL)
+        self.assertFalse((used - {0xE7FFFF}) & way_icons.dg._SPECIAL)
 
     def test_corner_rules(self):
         rail = way_icons.resolve("pak256_rail_catenary", {"obj": "way-object", "waytype": "track"})
