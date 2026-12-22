@@ -145,7 +145,7 @@ def materials(P):
         # 地面。大型は今のエプロン (170,168,160)・目地 (146,144,138)、小さい方は今の駅の舗装 (162,160,154) に合わせる
         apron=bmat("apron", (0.408, 0.390, 0.342), P, rough=0.95, spec=0.15, noise=(0.5, 0.025), noise2=(0.12, 0.015, 0.35, 0.65)),
         joint=mat("joint", (0.288, 0.274, 0.242), rough=0.95, spec=0.15),
-        pave=bmat("pave", (0.367, 0.350, 0.314), P, rough=0.95, spec=0.15, noise=(0.5, 0.04), noise2=(0.12, 0.035, 0.35, 0.65)),
+        pave=bmat("pave", (0.408, 0.390, 0.342), P, rough=0.95, spec=0.15, noise=(0.5, 0.04), noise2=(0.12, 0.035, 0.35, 0.65)),
         pavejoint=mat("pavejoint", (0.262, 0.255, 0.226), rough=0.95, spec=0.15),
         floor=bmat("floor", (0.30, 0.30, 0.285), P, rough=0.7, spec=0.3, noise=(0.4, 0.06)),
         yellow=mat("yellow", (0.76, 0.50, 0.03), rough=0.75),

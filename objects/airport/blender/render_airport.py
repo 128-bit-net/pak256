@@ -91,6 +91,23 @@ def icon(work, name, mark):
     return large.large_mark(art) if mark else art
 
 
+def level_greys(img):
+    """灰色の面が、本体の 16 ビットの色（R・G・B とも 8 段きざみ）で赤紫や黄緑のまだらにならないようにする。
+    暖色寄りの灰色は R ≥ G > B で、8 段の境目をまたぐと 1 色だけ段がずれる。G が R より 1 段下がる画素は G を R の段の下限へ、
+    B が G より 2 段下がる画素は B を 1 段下の下限へ上げる（本来の差は 1 段まで）。"""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b = px[x, y]
+            if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5:
+                if r >> 3 > g >> 3:
+                    g = r & 0xF8
+                if (g >> 3) - (b >> 3) >= 2 and g - b <= 12:
+                    b = (g & 0xF8) - 8
+                px[x, y] = (r, g, b)
+    return img
+
+
 def paste_row(out, row, images):
     for i, im in enumerate(images):
         out.paste(im, (i * CELL, row * CELL))
@@ -145,7 +162,7 @@ def main(argv=None):
         if a.variants:
             continue
         for path, img in assemble(key, work).items():
-            img.save(os.path.join(AIRPORT, path))
+            level_greys(img).save(os.path.join(AIRPORT, path))
             print(f"[airport] {path} を書いた {img.size}", flush=True)
 
 
