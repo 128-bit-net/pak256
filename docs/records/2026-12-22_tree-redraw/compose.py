@@ -5,7 +5,7 @@
 - compare_1x.png・compare_2x.png: 8 種の成木の夏の「今・新しい絵」。今の絵は now_summer.png（描き直す前のシートから切った成木の夏）。
   2 倍は、今の絵は等倍を広げた絵、新しい絵は 3 倍の描画（--cells の <種>/<変種>_raw.png）を 2 倍に縮めた絵（new_2x.png に残す。無ければそれを使う）。
 - sheet_<種>.png: 見た目（季節）× 育ち 5 段（等倍）。
-- forest_<場面>.png: 気候ごとの林（等倍。育ちを混ぜ、age 3 を多くする）と街の建物。forest_old_<場面>.png: 描き直す前の絵（--old にシートのフォルダを渡したときだけ）。
+- forest_<場面>.png: 気候ごとの林（等倍。育ちを混ぜ、age 3 を多くする）と街の建物。
 地面は今の地面の絵（texture-climate.png）を、ゲームと同じ格子で敷いた物。雪は雪の気候の地面。
 """
 import argparse
@@ -50,9 +50,9 @@ def row_of(sp, look):
     return looks.index(look) if look in looks else 0
 
 
-def cell(sp, look, age, folder=TREES):
+def cell(sp, look, age):
     r = row_of(sp, look)
-    with Image.open(os.path.join(folder, f"{sp}.png")) as im:
+    with Image.open(os.path.join(TREES, f"{sp}.png")) as im:
         return to_rgba(im.convert("RGB").crop((age * 256, r * 256, age * 256 + 256, r * 256 + 256)))
 
 
@@ -142,7 +142,7 @@ def sheets():
         join(rows, down=True).save(os.path.join(HERE, f"sheet_{sp}.png"), optimize=True)
 
 
-def forest(kinds, look, climate, folder, w=470, h=350, n=22):
+def forest(kinds, look, climate, w=470, h=350, n=22):
     """左に林、右に街の商店と 1 本立ちの木（#884 の案の林と同じ並び）"""
     r = random.Random(884)
     spots = []
@@ -151,10 +151,10 @@ def forest(kinds, look, climate, folder, w=470, h=350, n=22):
         if all((x - a) ** 2 / 900 + (y - b) ** 2 / 180 > 1 for a, b in spots):
             spots.append((x, y))
     r = random.Random(12)
-    items = [(x, y, cell(r.choice(kinds), look, r.choice(AGES), folder)) for x, y in sorted(spots, key=lambda p: p[1])]
+    items = [(x, y, cell(r.choice(kinds), look, r.choice(AGES))) for x, y in sorted(spots, key=lambda p: p[1])]
     s = 256 if climate == "arctic" else 0
     shop = to_rgba(Image.open(os.path.join(ROOT, "objects", "city", "town_buildings", "shop.png")).convert("RGB").crop((s, 0, s + 256, 256)))
-    items += [(w + 80, h - 90, shop), (w + 175, h - 30, cell(kinds[0], look, 4, folder))]
+    items += [(w + 80, h - 90, shop), (w + 175, h - 30, cell(kinds[0], look, 4))]
     g = ground(w + 230, h, climate)
     for x, y, im in sorted(items, key=lambda t: t[1]):
         put(g, im, x, y)
@@ -164,14 +164,11 @@ def forest(kinds, look, climate, folder, w=470, h=350, n=22):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--cells", default=os.path.join(ROOT, "build", "blender", "trees"))
-    ap.add_argument("--old", help="描き直す前のシートのフォルダ（渡すと、今の絵の林も作る）")
     a = ap.parse_args()
     compare(a.cells)
     sheets()
     for name, title, kinds, look, climate in SCENES:
-        label(forest(kinds, look, climate, TREES), f"{title}（等倍）").save(os.path.join(HERE, f"forest_{name}.png"), optimize=True)
-        if a.old:
-            label(forest(kinds, look, climate, a.old), f"{title} 今の絵（等倍）").save(os.path.join(HERE, f"forest_old_{name}.png"), optimize=True)
+        label(forest(kinds, look, climate), f"{title}（等倍）").save(os.path.join(HERE, f"forest_{name}.png"), optimize=True)
 
 
 if __name__ == "__main__":
