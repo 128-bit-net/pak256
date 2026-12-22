@@ -759,9 +759,6 @@ def mono_gate_edges():
     return check, mode
 
 
-ENDSTOP_INWARD = 0.1  # 高架のモノレールの車止めを端から内側へ寄せる量（描く単位）。灯箱の端の側のはみ出し 0.08 より大きくする
-
-
 def endstop_inward(profile):
     """差し替え: 高架のモノレールの車止め（AMI の group "endstop"）を内側へ寄せる（pak256 #888）。高架の行き止まりは桁をタイルの端まで
     延ばす（way.json の end_from_edge = 0）ので、灯箱の端の側がタイルの外へ出て切られ、切り口から灯の白い面が見えた（n・w の絵）。
@@ -770,7 +767,7 @@ def endstop_inward(profile):
     hits = set()
 
     def moved(part):
-        shape = ami_way_hooks.shift_from_end(part.shape, ENDSTOP_INWARD)
+        shape = ami_way_hooks.shift_from_end(part.shape, ami_way_hooks.ENDSTOP_INWARD)
 
         def counted(path, k):
             hits.add(part.name)

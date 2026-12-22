@@ -1657,7 +1657,8 @@ class DiagonalPoleTest(unittest.TestCase):
         """高架のモノレールの描画が、車止めを内側へ寄せる差し替えを掛けて、当たりを確かめる（pak256 #888）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('ami_way_hooks.shift_from_end(part.shape, ENDSTOP_INWARD)',
+        self.assertGreater(ami_way_hooks.ENDSTOP_INWARD, 0.08)  # AMI の灯箱の端の側のはみ出し
+        for line in ('ami_way_hooks.shift_from_end(part.shape, ami_way_hooks.ENDSTOP_INWARD)',
                      'endstop_check = endstop_inward(R.TRACK_PROFILES[name])', 'endstop_check()\n'):
             self.assertIn(line, text)
 

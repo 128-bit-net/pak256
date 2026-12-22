@@ -179,6 +179,11 @@ def scale_height(shape, z0, factor):
     return wrapped
 
 
+# 高架のモノレールの車止めを端から内側へ寄せる量（描く単位）。AMI の灯箱は端の側へ 0.08 はみ出す（endstop_parts の t=0.1・長さ 0.36）ので、
+# それより大きくする（pak256 #888）
+ENDSTOP_INWARD = 0.1
+
+
 def shift_from_end(shape, dist):
     """行き止まりの部品の形を作る関数（(経路, 横幅の倍率) → (頂点, 面) か None）を包み、閉じた端（経路の始点）から線路の側へ dist ずらす
     （pak256 #888）。"""
