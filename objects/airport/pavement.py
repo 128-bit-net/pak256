@@ -299,7 +299,12 @@ def screen(v, k, paint, w, on, mask):
     low = np.floor(vv / 8) * 8              # コンクリートは、段を変えない範囲で G と B を下げて、駅の舗装 (170, 168, 160) と同じ暖かい灰にする
     warm = np.where(kk < 0, np.maximum(vv - 2, low), vv)
     grey = np.stack([vv, warm, np.where(kk < 0, np.maximum(vv - 10, low - 8), vv)], -1)
-    return finish(grey * (1 - ww[..., None]) + pp, mask)
+    rgb = np.rint(grey * (1 - ww[..., None]) + pp + 1e-6)
+    # 線・雪の縁の混ざりで、灰色の G だけが R より下の段に落ちると、ゲームで赤紫の点になる。G を R の段の下限へ上げる
+    level = np.floor(rgb[..., 0] / 8) * 8
+    fix = (np.ptp(rgb, -1) <= 18) & (rgb[..., 1] < level)
+    rgb[..., 1] = np.where(fix, level, rgb[..., 1])
+    return finish(rgb, mask)
 
 
 def tiles(look):
