@@ -29,6 +29,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - 製材所（`pak256_sawmill`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#832](https://github.com/128-bit-net/pak256/issues/832)。夏と雪の 2 季節。経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）
 - 石炭火力発電所（`pak256_coal_kraftwerk`。3x3 タイルを 1 枚に描き、`tools/blender/cells.py` でタイルごとのセルに切る。[#831](https://github.com/128-bit-net/pak256/issues/831)。夏と雪の 2 季節）
 - 信号と標識 15 種（`objects/signal/`。[#856](https://github.com/128-bit-net/pak256/issues/856)）。部品は `objects/signal/blender/parts_signal.py`、位置と並びは `objects/signal/signal_layout.py`。点いている灯りは、光と影に左右されない発光の面（普通の色）。灯りのひさしは 0.2m まで（長いと灯りが欠けて読めない）。
+- 木 8 種（`objects/scenery/trees/`。[#896](https://github.com/128-bit-net/pak256/issues/896)）。256 のセルに、見た目（季節）× 育ち 5 段。部品は `blender/parts_tree.py`。作りは [trees.md](trees.md) の「絵の作り」
 - 炭鉱（`pak256_coal_mine`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#866](https://github.com/128-bit-net/pak256/issues/866)。夏と雪の 2 季節。経緯は [記録](records/2026-12-22_coal-mine-redraw.md)）
 
 ## 何を目指しているか
