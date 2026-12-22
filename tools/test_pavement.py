@@ -64,7 +64,7 @@ def ends():
             for y, row in rows.items():
                 for x, ref in row.items():
                     ref = ref[0][0]
-                    yield key, rot, x, y, cell(key, ref[0]), cell(key, ref[2])
+                    yield key, rot, x, y, cell(key, ref[0]), cell(key, ref[1])
 
 
 def painted(a):
@@ -226,9 +226,11 @@ class WinterTest(unittest.TestCase):
             for i, r in enumerate(da.RIBI):
                 want = {0: f"{key}.{i // 4}.{i % 4}", 1: f"{key}.{i // 4 + 5}.{i % 4}"}
                 self.assertEqual(image[r], want[0] if key.startswith("apron") else want, (key, r))
-        for key in large.BUILDINGS:
+        for key in large.BUILDINGS:                        # 地面に敷く物は季節 2 枚（夏・雪）。4 枚だと温帯の冬の月に雪の絵が出る
             for layout in table(key)["backimage"].values():
-                small.check_seasons(self, layout)
+                for row in layout.values():
+                    for ref in row.values():
+                        self.assertEqual(list(ref[0][0]), [0, 1], key)
 
     def test_snow_is_on_the_edge_only(self):
         """雪は舗装の外の縁と路肩だけ。飛行機の通る真ん中は、夏と同じ画素のまま。"""

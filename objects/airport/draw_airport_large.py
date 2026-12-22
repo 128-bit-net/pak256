@@ -605,7 +605,7 @@ def building_table(key):
         "intro_year: 1900",
         f"dims: {o['width']},{o['length']},4",
         f"icon: \"> {key}.{rows}.0\"",
-        "backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは 0 滑走路が南・1 東・2 北・3 西",
+        "backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪。地面に敷く物なので、道の絵と同じく雪のある所だけ雪の絵]。向きは 0 滑走路が南・1 東・2 北・3 西",
     ]
     col = 0
     for rot, (w, h, _) in enumerate(frames):
@@ -613,7 +613,7 @@ def building_table(key):
         for y in range(h):
             lines.append(f"    {y}:")
             for x in range(w):
-                lines.append(f"      {x}: {{0: {{0: {da.seasons(f'{key}.{y}.{col + x}', f'{key}.{y + rows + 1}.{col + x}')}}}}}")
+                lines.append(f"      {x}: {{0: {{0: {{0: {key}.{y}.{col + x}, 1: {key}.{y + rows + 1}.{col + x}}}}}}}")
         col += w
     return "\n".join(lines) + "\n"
 
