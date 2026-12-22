@@ -15,13 +15,16 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
+from greys import level_art  # noqa: E402
 import render  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
 KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse",
         "factory", "apartment", "shop", "store", "townhall")
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
+GREY_KEYS = ("house_small", "row_house", "factory", "apartment", "shop", "store", "townhall")  # 灰色の面の段をそろえる物（#949）
 
 
 def main(argv=None):
@@ -35,7 +38,10 @@ def main(argv=None):
         ap.error(f"知らない名前: {' '.join(unknown)}")
     for key in a.names or KEYS:
         cells = render.cells(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), SEASONS, a.blender)
-        post.sheet([cells[s] for s in SEASONS]).save(os.path.join(OUT, f"{key}.png"))
+        img = post.sheet([cells[s] for s in SEASONS])
+        if key in GREY_KEYS:
+            level_art(img, f"city/town_buildings/{key}")
+        img.save(os.path.join(OUT, f"{key}.png"))
         print(f"[buildings] {key}.png を書いた", flush=True)
 
 

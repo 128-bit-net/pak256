@@ -185,14 +185,14 @@ def way_tiles(key, ribi):
     return pv.tiles(way_look(key, ribi))
 
 
-def lay_ways(tiles, straight, icon, winter=True):
+def lay_ways(tiles, straight, icon, winter=True, key=None, icon_art=None):
     """道のシート。4 列で、0〜3 行 = 夏（ribi の番号順。行 = 番号 // 4、列 = 番号 % 4）、4 行 = 道具の絵（4.0）とカーソル（4.1）、
     5〜8 行 = 雪（夏と同じ並び。winter = False の物には無い）。"""
     out = Image.new("RGB", (CELL * 4, CELL * (9 if winter else 5)), CLEAR)
     for ribi in range(16):
         for season in range(2 if winter else 1):
             out.paste(tiles(ribi)[season], ((ribi % 4) * CELL, (ribi // 4 + WINTER_ROW * season) * CELL))
-    out.paste(icon(tool_art.tool_icon(tiles(straight)[0], WAY_ICON_BG)), (0, CELL * 4))
+    out.paste(icon(tool_art.tool_icon(icon_art or tiles(straight)[0], WAY_ICON_BG, key)), (0, CELL * 4))
     out.paste(tool_art.raised(tiles(straight)[0]), (CELL, CELL * 4))
     return out
 
@@ -207,7 +207,7 @@ def way_images(key, winter=True):
 
 
 def way_sheet(key):
-    return lay_ways(functools.partial(way_tiles, key), N | S, lambda icon: icon)
+    return lay_ways(functools.partial(way_tiles, key), N | S, lambda icon: icon, key=key)
 
 
 def way_table(key):

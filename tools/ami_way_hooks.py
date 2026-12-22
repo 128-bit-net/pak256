@@ -152,6 +152,10 @@ def corner_cells(text):
     return new
 
 
+MONO_KINDS = ("monorail", "monorail_elevated", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
+LEVEL_KINDS = MONO_KINDS  # 描いた後に灰色の段を緑にそろえる kind（greys.level_steps）
+
+
 def straight_diagonal(paths):
     """paths（経路ごとの点の並び）が、1 本の 45 度の直線に乗っているか（斜めのタイル）。曲がりの弧、直線、丁字・十字は偽。"""
     points = [p for path in paths for p in path]

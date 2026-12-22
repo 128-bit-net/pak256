@@ -73,7 +73,7 @@ def sheet():
     for i, point in enumerate(POINTS):
         out.paste(arrow_cell(point), (i * air.CELL, 0))
     art = arrow_cell("s")
-    out.paste(tool_art.tool_icon(art, air.ICON_BG), (0, air.CELL))
+    out.paste(tool_art.tool_icon(art, air.ICON_BG, "oneway_sign"), (0, air.CELL))
     out.paste(tool_art.raised_apart(art), (air.CELL, air.CELL))
     return out
 

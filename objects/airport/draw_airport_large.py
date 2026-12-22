@@ -405,8 +405,24 @@ def same_shape(key, r):
     return r
 
 
+def shoulder_icon_art(key):
+    """誘導路の肩の道具の絵の元: 肩の升を、大型の誘導路の升と並べる（肩の 4 種は、単独の升では 48px で同じ絵に見える。#940）。
+    北西の肩は誘導路の西隣、南東の肩は東隣の升。曲がりの外側の肩は、端の弧が出る 1 向きの升を使う。"""
+    o = WAYS[key]
+    r = N if o["kind"] == "txout" else N | S
+    west = o["side"] == "back"      # 肩が誘導路の西側にある
+    out = Image.new("RGB", (CELL * 2, CELL * 2), CLEAR)
+    shoulder, taxiway = way_tiles(key, r)[0], way_tiles("taxiway_large", N | S)[0]
+    # 画面では、東の升は右下（+128, +64）。奥の升から重ねる
+    pair = [(shoulder, (64, 96)), (taxiway, (192, 160))] if west else [(taxiway, (64, 96)), (shoulder, (192, 160))]
+    for tile, at in pair:
+        out.paste(tile, at, tool_art.mask(tile))
+    return out
+
+
 def way_sheet(key):
-    return da.lay_ways(functools.partial(way_tiles, key), straight_of(key), large_mark, not is_apron(key))
+    art = shoulder_icon_art(key) if WAYS[key]["kind"] in ("txsh", "txout") else None
+    return da.lay_ways(functools.partial(way_tiles, key), straight_of(key), large_mark, not is_apron(key), key, art)
 
 
 def way_table(key):
@@ -567,7 +583,7 @@ def building_sheet(key):
                     out.paste(img, ((col + x) * CELL, (y + (rows + 1) * season) * CELL))
         col += w
     front = building_tiles(key, 0, o["width"] // 2, o["length"] - 1)[0]
-    out.paste(large_mark(tool_art.tool_icon(front, da.ICON_BG)), (0, CELL * rows))
+    out.paste(large_mark(tool_art.tool_icon(front, da.ICON_BG, key)), (0, CELL * rows))
     return out
 
 

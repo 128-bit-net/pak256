@@ -1,0 +1,128 @@
+"""灰色の面の段をそろえた絵の検査（#949・#901）。空港の建物は tools/test_air.py が見る。MIT License。"""
+import os
+import sys
+import unittest
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from greys import DEFAULT, EXCEPTIONS, GLOWING_GREYS, level_art, level_greys, level_steps  # noqa: E402
+
+CLEAR = (231, 255, 255)
+
+# 段をそろえて描く絵（objects/ からの道）。幅は tools/greys.py の表
+ART = (
+    "city/town_buildings/row_house", "city/town_buildings/store", "city/town_buildings/shop",
+    "city/town_buildings/townhall", "city/town_buildings/apartment", "city/town_buildings/house_small",
+    "city/town_buildings/factory",
+    "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
+    "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
+    "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
+    "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
+    "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
+    "station/wide_stops/wide_train_station", "station/wide_stops/wide_freight_station",
+    "station/monorail_stops/monorail_station", "station/monorail_stops/monorail_station_elev",
+    "industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
+    "ground/temperate/basement",
+)
+
+# 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
+LIMIT = 1.0
+ALLOW = {
+    "station/ports/pier": 21.0,           # 杭と桁の暗い木の茶色
+    "station/ports/canal_wharf": 15.0,    # 板の側面の暗い木の茶色
+    "city/town_buildings/store": 5.0,     # れんがの壁に接する縦どい・窓の縁の混色
+    "city/town_buildings/factory": 2.0,   # れんがに接する縦どい・屋根の縁・ひさしの混色
+    "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
+    "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
+}
+
+
+def pink_ratio(img):
+    """灰色の画素（RGB の差が 14 以下・最大が 64 以上）のうち、8 段に落とすと赤が緑より上で青が緑以上の割合（%）。#949 の測り方。"""
+    grey = pink = 0
+    for n, (r, g, b) in img.convert("RGB").getcolors(1 << 24):
+        if max(r, g, b) - min(r, g, b) <= 14 and max(r, g, b) >= 64:
+            grey += n
+            pink += n * (r >> 3 > g >> 3 and b >> 3 >= g >> 3)
+    return 100 * pink / grey if grey else 0.0
+
+
+class GreyArtTest(unittest.TestCase):
+    def test_no_step_mismatch_left(self):
+        """描いた絵に、後処理をかけると変わる画素が残っていない（描き直しでかけ忘れていない）。"""
+        for name in ART:
+            with self.subTest(name), Image.open(os.path.join(ROOT, "objects", *name.split("/")) + ".png") as im:
+                im.load()
+                self.assertTrue(level_art(im.copy(), name).tobytes() == im.tobytes(), name)
+
+    def test_pink_ratio(self):
+        """赤紫に寄る灰色の画素の割合が、上限より少ない。"""
+        for name in ART:
+            with self.subTest(name), Image.open(os.path.join(ROOT, "objects", *name.split("/")) + ".png") as im:
+                self.assertLess(pink_ratio(im), ALLOW.get(name, LIMIT), name)
+
+    def test_exceptions_are_art(self):
+        """表の名前は、段をそろえる絵の名前で、幅が既定と違う。"""
+        for name, value in EXCEPTIONS.items():
+            self.assertIn(name, ART)
+            self.assertNotEqual(value, DEFAULT, name)
+
+    def test_exception_widths(self):
+        """表の幅が絵の名前で効く。本社の幅（差 18・R−G 7）で直る色は、表に無い絵では変わらない。"""
+        img = Image.new("RGB", (1, 1), (170, 163, 152))
+        self.assertEqual(level_art(img.copy(), "city/headquarters/hq_1").getpixel((0, 0)), (170, 168, 160))
+        self.assertEqual(level_art(img.copy(), "city/town_buildings/apartment").getpixel((0, 0)), (170, 163, 152))
+
+    def test_spread_and_alpha(self):
+        """差の上限を超える色は変えず、RGBA の透明度は保つ。"""
+        img = Image.new("RGBA", (2, 1))
+        img.putpixel((0, 0), (162, 159, 146, 128))
+        img.putpixel((1, 0), (162, 159, 146, 0))
+        self.assertEqual(level_greys(img.copy(), 12).tobytes(), img.tobytes())
+        out = level_greys(img.copy())
+        self.assertEqual([out.getpixel((x, 0)) for x in (0, 1)], [(162, 160, 152, 128), (162, 160, 152, 0)])
+
+
+def filled(rgb, size=9):
+    return np.full((size, size, 3), rgb, np.uint8)
+
+
+class LevelStepsTest(unittest.TestCase):
+    def test_three_channels_share_a_step(self):
+        out = level_steps(filled((104, 103, 100)))
+        self.assertEqual(set(np.unique(out >> 3)), {103 >> 3})
+
+    def test_greenish_grey_shares_a_step(self):
+        """緑だけが 1 段上の灰色（level_greys では直らない）も、3 色を同じ段にする。"""
+        out = level_steps(filled((103, 104, 101)))
+        self.assertEqual(set(np.unique(out >> 3)), {104 >> 3})
+
+    def test_lone_dot_is_smoothed_and_line_is_kept(self):
+        image = filled((100, 100, 100))
+        image[4, 4] = 108
+        self.assertEqual(level_steps(image)[4, 4, 1] >> 3, 100 >> 3)
+        image[4, :] = 108
+        self.assertEqual(set(level_steps(image)[4, :, 1] >> 3), {108 >> 3})
+
+    def test_never_makes_a_glowing_color(self):
+        for grey in GLOWING_GREYS:
+            with self.subTest(hex(grey)):
+                r, g, b = (int(c) for c in level_steps(filled((grey, grey, grey - 1)))[4, 4])
+                self.assertFalse(r == g == b and g in GLOWING_GREYS, (r, g, b))
+
+    def test_clear_inside_a_face_is_kept(self):
+        image = filled((244, 244, 244))
+        image[4, 4] = CLEAR
+        self.assertEqual(tuple(int(c) for c in level_steps(image)[4, 4]), CLEAR)
+
+    def test_leaves_colors_and_clear_untouched(self):
+        for rgb in (CLEAR, (200, 60, 40), (90, 130, 96)):
+            with self.subTest(rgb):
+                np.testing.assert_array_equal(level_steps(filled(rgb)), filled(rgb))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,4 @@
-# 歩行者（絵は仮）。この表と PNG は draw_pedestrians.py が書き出す。直すときはスクリプトを直して流し直す。
+# 歩行者。この表と PNG は draw_pedestrians.py が書き出す。直すときはスクリプトを直して流し直す。
 # offset は道路の端から歩く線までの距離（1/256 タイル）で、絵の足元の位置と組になる（docs/pedestrians.md）。
 - obj: pedestrian
   name: pak256_pedestrian_man   # 男性
