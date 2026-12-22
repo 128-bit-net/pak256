@@ -95,22 +95,26 @@ class GroundFrameTest(unittest.TestCase):
 class CursorFrameTest(unittest.TestCase):
     """カーソルは平らなタイルの菱形。GeneralTools は本体が 16px 下げて描くので、16px 上に描いてある。"""
 
-    def check(self, img, color, width, dy):
+    def check(self, img, rings, dy):
+        """rings = [(外の端からの行の数, 色)]（狭い順。外から内へ色の段が並ぶ）。"""
         top, bottom = ground_edges(0, 0, 0, 0)
-        rows = column_rows(img, color)
+        rows = column_rows(img, rings[0][1])
         for edge, front in ((top, False), (bottom, True)):
             got = [r[-1 if front else 0] if r else None for r in rows]
             self.assertEqual(got, [y + dy for y in edge])
             for start in (0, HALF):
                 self.assertEqual(stair_problems(got, start), [])
-        # 枠の色は上下の端から width 行ずつだけ（角の細い列は菱形の高さまで）。中央の列は中身の印があるので、埋まっていることだけ見る
-        for x in range(CELL):
-            n = min(width, bottom[x] - top[x] + 1)
-            want = set(range(top[x] + dy, top[x] + dy + n)) | set(range(bottom[x] + dy - n + 1, bottom[x] + dy + 1))
-            if NUMBER_COLUMNS[0] <= x < NUMBER_COLUMNS[1]:
-                self.assertLessEqual(want, set(rows[x]), x)
-            else:
-                self.assertEqual(set(rows[x]), want, x)
+        # 枠の色は上下の端から width 行ずつだけ（角の細い列は菱形の高さまで）。道具のカーソルの中央の列は中身の印があるので、埋まっていることだけ見る
+        outer = [set()] * CELL
+        for width, color in rings:
+            for x, got in enumerate(column_rows(img, color)):
+                n = min(width, bottom[x] - top[x] + 1)
+                band = set(range(top[x] + dy, top[x] + dy + n)) | set(range(bottom[x] + dy - n + 1, bottom[x] + dy + 1))
+                want, outer[x] = band - outer[x], band
+                if dy and NUMBER_COLUMNS[0] <= x < NUMBER_COLUMNS[1]:
+                    self.assertLessEqual(want, set(got), (x, color))
+                else:
+                    self.assertEqual(set(got), want, (x, color))
 
     def test_general_tools(self):
         with open(os.path.join(GUI, "cursor_general.dat"), encoding="utf-8") as f:
@@ -118,22 +122,28 @@ class CursorFrameTest(unittest.TestCase):
         self.assertGreater(count, 0)
         for i in range(count):
             with self.subTest(index=i):
-                self.check(cell(os.path.join(GUI, "cursor_general.png"), i, 8), (255, 230, 0, 255), 6, -16)
+                self.check(cell(os.path.join(GUI, "cursor_general.png"), i, 8), [(6, (255, 230, 0, 255))], -16)
 
     def test_marked(self):
-        self.check(cell(os.path.join(GUI, "cursor_marked.png"), 0, 10), (230, 40, 40, 255), 8, 0)
+        """Marked は、外から 濃い赤 2 行・赤 4 行・明るい赤 2 行の枠と、薄い塗りだけ（#943）。絵は地面の菱形からはみ出さない。"""
+        img = cell(os.path.join(GUI, "cursor_marked.png"), 0, 10)
+        self.check(img, [(2, (140, 24, 28, 255)), (6, (230, 40, 40, 255)), (8, (255, 132, 116, 255))], 0)
+        top, bottom = ground_edges(0, 0, 0, 0)
+        self.assertEqual([(r[0], r[-1]) for r in column_rows(img, None)], list(zip(top, bottom)))
+        self.assertEqual({c[3] for _, c in img.getcolors() if c[3] < 255}, {0, 50})
 
     def test_builder(self):
-        """Builder は細い枠（2 行）と、4 隅の太いかぎ（14 行まで）。橙の外の端は地面の縁のままで、濃い縁取りだけが外へ少し出る（#552）。"""
+        """Builder は細い枠（2 行）と、4 隅の太いかぎ（14 行まで。橙に、明るい段と暗い段。#943）。橙の外の端は地面の縁のままで、濃い縁取りだけが外へ少し出る（#552）。"""
         img = cell(os.path.join(GUI, "cursor_builder.png"), 0, 10)
         top, bottom = ground_edges(0, 0, 0, 0)
-        rows = column_rows(img, (255, 160, 0, 255))
+        frame = column_rows(img, (255, 160, 0, 255))
+        rows = [sorted(sum(r, [])) for r in zip(frame, column_rows(img, (255, 206, 104, 255)), column_rows(img, (198, 98, 22, 255)))]
         thick = 0
         for x, (orange, drawn) in enumerate(zip(rows, column_rows(img, None))):
             def band(width):
                 n = min(width, bottom[x] - top[x] + 1)
                 return set(range(top[x], top[x] + n)) | set(range(bottom[x] - n + 1, bottom[x] + 1))
-            self.assertLessEqual(band(2), set(orange), x)
+            self.assertLessEqual(band(2), set(frame[x]), x)
             self.assertLessEqual(set(orange), band(14), x)
             self.assertTrue(top[x] - 6 <= drawn[0] and drawn[-1] <= bottom[x] + 6, x)
             thick += len(orange) > 4

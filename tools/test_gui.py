@@ -7,7 +7,9 @@
 
 使い方: python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import colorsys
 import glob
+import json
 import os
 import re
 import sys
@@ -20,7 +22,7 @@ GUI = os.path.join(ROOT, "objects", "gui")
 sys.path.insert(0, GUI)
 import draw_gui  # noqa: E402
 import gui_icons  # noqa: E402
-import gui_marks  # noqa: E402
+import gui_symbols  # noqa: E402
 import lint_config  # noqa: E402
 
 REQUIRED = {
@@ -117,6 +119,8 @@ class GuiTest(unittest.TestCase):
         for r in range(1, 16):
             bits = [b for b in (1, 2, 4, 8) if r & b]
             self.assertEqual(pixels[r], set().union(*(pixels[b] for b in bits)), f"番号 {r}")
+        self.assertEqual({c for _, c in sheet.getcolors() if c[3]},
+                         {(*c, 255) for c in (gui_symbols.ARROW_LIT, gui_symbols.ARROW_DARK, gui_symbols.ARROW_LINE)})
         # 向きごとの矢印は、互いに 2px より離れる
         for a in (1, 2, 4, 8):
             self.assertGreater(len(pixels[a]), 300, f"番号 {a} が小さい")
@@ -187,9 +191,34 @@ class GuiTest(unittest.TestCase):
 
     def test_stop_symbols_differ(self):
         """駅の種類の記号は、種類ごとに違う絵（#552）。"""
-        art = draw_gui.gui_art.STOPS
+        art = gui_symbols.STOPS
         self.assertEqual(sorted(art), sorted(n for n in REQUIRED["symbol"] if n.endswith("Stop")))
-        self.assertEqual(len({draw_gui.gui_art.pixels(*a).tobytes() for a in art.values()}), len(art))
+        self.assertEqual(len({gui_symbols.stop(n).tobytes() for n in art}), len(art))
+        self.assertEqual(len({tuple(rows) for rows in art.values()}), len(art))      # 地の色だけでなく、形も違う
+        self.assertEqual(len(set(gui_symbols.WAY_COLOR.values())), len(art))
+
+    def test_stop_colors_follow_the_way_icons(self):
+        """駅の種類の地の色は、道のアイコンの色（tools/icons_config.json）と同じ色相（#943）。
+
+        広軌（MaglevStop）の紺だけは道のアイコンの赤と違う（前の絵の色のまま。docs/gui.md）。
+        """
+        with open(os.path.join(ROOT, "tools", "icons_config.json"), encoding="utf-8") as f:
+            ways = json.load(f)["colors"]
+        for stop, way in {"TrainStop": "rail", "TramStop": "tram", "BusStop": "road", "CarStop": "road", "ShipStop": "canal",
+                          "MonorailStop": "monorail", "NarrowgaugeStop": "narrow"}.items():
+            a, b = (colorsys.rgb_to_hsv(*c)[0] * 360 for c in (gui_symbols.WAY_COLOR[stop], ways[way][0]))
+            self.assertLess(abs(a - b), 15, stop)
+
+    def test_symbol_alpha(self):
+        """記号に半透明の画素が無い。16px の四角の記号は隅まで不透明で、本体が縁を切らない（#943）。"""
+        for path in glob.glob(os.path.join(GUI, "sym_*.png")):
+            with Image.open(path) as f:
+                alpha = {a for _, a in f.convert("RGBA").getchannel("A").getcolors()}
+            self.assertLessEqual(alpha, {0, 255}, os.path.basename(path))
+        for stem in ["passengers", "mail", "goods", "electricity", "intown", "coloroptions", "seasons"] + [n.lower() for n in gui_symbols.STOPS]:
+            with Image.open(os.path.join(GUI, f"sym_{stem}.png")) as f:
+                used = f.convert("RGBA").crop((0, 0, 64 if stem == "seasons" else 16, 16))
+            self.assertEqual(used.getchannel("A").getextrema(), (255, 255), stem)
 
     def test_optional_marks(self):
         """無くても起動する小さい印（#568）が dat にあり、本体の置き方に収まる。"""
@@ -198,29 +227,33 @@ class GuiTest(unittest.TestCase):
                      "station_type", "CompassIso", "CompassMap"]:
             self.assertIn(("symbol", name), found, name)
         # 状態の行は 14px 間隔・高さ 15px。顔は 12px、地図の駅の種類は 11px まで
-        for rows in gui_marks.STATUS.values():
-            self.assertLessEqual(max(len(r) for r in rows), 14)
-            self.assertLessEqual(len(rows), 15)
-        self.assertEqual(len({tuple(r) for r in (gui_marks.FACES[n] for n in gui_marks.FACES)}), 3)
+        for name in gui_symbols.STATUS:
+            box = gui_symbols.status(name).getchannel("A").getbbox()
+            self.assertLessEqual(box[2], 14, name)
+            self.assertLessEqual(box[3], 15, name)
+        for name in gui_symbols.FACES:
+            self.assertLessEqual(max(gui_symbols.face(name).getchannel("A").getbbox()), 12, name)
+        self.assertEqual(len({tuple(rows) for rows in gui_symbols.FACES.values()}), 3)
+        self.assertEqual(len({gui_symbols.status(n).tobytes() for n in gui_symbols.STATUS}), 4)
         for i in range(9):
-            im = gui_marks.station_type(i)
+            im = gui_symbols.station_type(i)
             box = im.getchannel("A").getbbox()
             self.assertLessEqual(box[2], 11, f"station_type {i}")
             self.assertLessEqual(box[3], 11, f"station_type {i}")
-        self.assertEqual(len({gui_marks.station_type(i).tobytes() for i in gui_marks.STATION_SHOWN}),
-                         len(gui_marks.STATION_SHOWN))
+        self.assertEqual(len({gui_symbols.station_type(i).tobytes() for i in gui_symbols.STATION_SHOWN}),
+                         len(gui_symbols.STATION_SHOWN))
         # dat の番号: 地図の方位は 8 行で斜め（4〜7）が空、駅の種類は 9 行で描く 6 つ以外が空
         self.assertEqual(found[("symbol", "CompassMap")], 8)
         self.assertEqual(found[("symbol", "station_type")], 9)
         self.assertEqual(_dat_empty("sym_compassmap"), [4, 5, 6, 7])
-        self.assertEqual(_dat_empty("sym_station_type"), [i for i in range(9) if i not in gui_marks.STATION_SHOWN])
+        self.assertEqual(_dat_empty("sym_station_type"), [i for i in range(9) if i not in gui_symbols.STATION_SHOWN])
         # 方位の北の向き: 針の赤い所の重心。平面は上・右・下・左、斜めは右上・右下・左下・左上（回転 0〜3）
         want_flat = [(0, -1), (1, 0), (0, 1), (-1, 0)]
         want_iso = [(1, -1), (1, 1), (-1, 1), (-1, -1)]
         for iso, want in ((False, want_flat), (True, want_iso)):
             for r in range(4):
-                im = gui_marks.compass(64, r, iso)
-                red = [(x, y) for y in range(64) for x in range(64) if im.getpixel((x, y))[:3] == (228, 62, 52)]
+                im = gui_symbols.compass(64, r, iso)
+                red = [(x, y) for y in range(64) for x in range(64) if im.getpixel((x, y))[:3] in gui_symbols.NEEDLE]
                 self.assertTrue(red, f"針の赤い画素が無い iso={iso} 回転{r}")
                 cx = sum(x for x, _ in red) / len(red) - 31.5
                 cy = sum(y for _, y in red) / len(red) - 31.5
@@ -228,7 +261,7 @@ class GuiTest(unittest.TestCase):
                 self.assertEqual((cy > 1) - (cy < -1), want[r][1], f"北の向き iso={iso} 回転{r}")
         # 方位: 回転ごとに違う絵（平面 0〜3・画面の隅 0〜3）
         for iso in (False, True):
-            self.assertEqual(len({gui_marks.compass(48, r, iso).tobytes() for r in range(4)}), 4)
+            self.assertEqual(len({gui_symbols.compass(48, r, iso).tobytes() for r in range(4)}), 4)
 
     def test_drawn_pngs(self):
         """書き出した PNG そのものが描き分けられている（番号の文字・同じ絵・模様の無い面に戻ると落ちる。#552）。"""
@@ -242,8 +275,9 @@ class GuiTest(unittest.TestCase):
         for n, im in enumerate(cells("cursor_general", 256, 16, 8)):
             dark = any(c[1] == (24, 24, 24, 255) for c in im.crop((86, 135, 171, 218)).getcolors(1 << 20))
             self.assertEqual(dark, n in draw_gui.gui_art.CURSORS, f"カーソル {n}")
-        stops = [cells("sym_" + n.lower(), 16, 1, 1)[0] for n in draw_gui.gui_art.STOPS]
+        stops = [cells("sym_" + n.lower(), 16, 1, 1)[0] for n in gui_symbols.STOPS]
         for label, images in (("駅の種類", stops), ("季節", cells("sym_seasons", 16, 4, 4)),
+                              ("積み荷", [cells("sym_" + n, 16, 1, 1)[0] for n in ("passengers", "mail", "goods")]),
                               ("通知の印", cells("sym_messageoptions", 32, 3, 3)),
                               ("発電所", cells("power_source", 256, 2, 2)), ("使う側", cells("power_dest", 256, 2, 2)),
                               ("Construction", cells("construction", 256, 10, 5))):

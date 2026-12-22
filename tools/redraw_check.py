@@ -105,7 +105,7 @@ LIBRARIES = (
     "objects/ground/temperate/ground_field.py",  # 周期つきの面・光・色の部品（ground_art.py・draw_river.py が読む）
     "objects/gui/gui_art.py",
     "objects/gui/gui_icons.py",
-    "objects/gui/gui_marks.py",
+    "objects/gui/gui_symbols.py",  # 画面の記号・枠・矢印
     "objects/gui/icon_parts.py",  # ツールバーのアイコンとカーソルの印の部品
     "objects/gui/logo.py",
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
