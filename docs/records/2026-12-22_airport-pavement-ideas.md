@@ -8,41 +8,41 @@
 
 ## 小さい空港
 
-![夏・今（等倍）](2026-12-22_airport-pavement-ideas/small_summer_now_1x.png)
+![夏・今（等倍）](2026-12-22_airport-pavement-ideas/sm_s_now_1x.png)
 
-![夏・案 A（等倍）](2026-12-22_airport-pavement-ideas/small_summer_a_1x.png)
+![夏・案 A（等倍）](2026-12-22_airport-pavement-ideas/sm_s_a_1x.png)
 
-![夏・案 B（等倍）](2026-12-22_airport-pavement-ideas/small_summer_b_1x.png)
+![夏・案 B（等倍）](2026-12-22_airport-pavement-ideas/sm_s_b_1x.png)
 
-![雪・今（等倍）](2026-12-22_airport-pavement-ideas/small_winter_now_1x.png)
+![雪・今（等倍）](2026-12-22_airport-pavement-ideas/sm_w_now_1x.png)
 
-![雪・案 A（等倍）](2026-12-22_airport-pavement-ideas/small_winter_a_1x.png)
+![雪・案 A（等倍）](2026-12-22_airport-pavement-ideas/sm_w_a_1x.png)
 
-![雪・案 B（等倍）](2026-12-22_airport-pavement-ideas/small_winter_b_1x.png)
+![雪・案 B（等倍）](2026-12-22_airport-pavement-ideas/sm_w_b_1x.png)
 
 | 2 倍（上から 今・A・B） | 夏 | 雪 | 夏・8 段きざみの色 | 雪・8 段きざみの色 |
 |---|---|---|---|---|
-| エプロン・駅・分かれ目 | [絵](2026-12-22_airport-pavement-ideas/small_summer_2x.png) | [絵](2026-12-22_airport-pavement-ideas/small_winter_2x.png) | [絵](2026-12-22_airport-pavement-ideas/small_summer_steps.png) | [絵](2026-12-22_airport-pavement-ideas/small_winter_steps.png) |
-| 滑走路の端 | [絵](2026-12-22_airport-pavement-ideas/small_summer_runway_2x.png) | [絵](2026-12-22_airport-pavement-ideas/small_winter_runway_2x.png) | [絵](2026-12-22_airport-pavement-ideas/small_summer_runway_steps.png) | [絵](2026-12-22_airport-pavement-ideas/small_winter_runway_steps.png) |
+| エプロン・駅・分かれ目 | [絵](2026-12-22_airport-pavement-ideas/sm_s_2x.png) | [絵](2026-12-22_airport-pavement-ideas/sm_w_2x.png) | [絵](2026-12-22_airport-pavement-ideas/sm_s_8step.png) | [絵](2026-12-22_airport-pavement-ideas/sm_w_8step.png) |
+| 滑走路の端 | [絵](2026-12-22_airport-pavement-ideas/sm_s_rwy_2x.png) | [絵](2026-12-22_airport-pavement-ideas/sm_w_rwy_2x.png) | [絵](2026-12-22_airport-pavement-ideas/sm_s_rwy_8step.png) | [絵](2026-12-22_airport-pavement-ideas/sm_w_rwy_8step.png) |
 
 ## 大型の空港（滑走路の端・過走帯と、誘導路の分かれ目）
 
-![夏・今（等倍）](2026-12-22_airport-pavement-ideas/large_summer_now_1x.png)
+![夏・今（等倍）](2026-12-22_airport-pavement-ideas/lg_s_now_1x.png)
 
-![夏・案 A（等倍）](2026-12-22_airport-pavement-ideas/large_summer_a_1x.png)
+![夏・案 A（等倍）](2026-12-22_airport-pavement-ideas/lg_s_a_1x.png)
 
-![夏・案 B（等倍）](2026-12-22_airport-pavement-ideas/large_summer_b_1x.png)
+![夏・案 B（等倍）](2026-12-22_airport-pavement-ideas/lg_s_b_1x.png)
 
-![雪・今（等倍）](2026-12-22_airport-pavement-ideas/large_winter_now_1x.png)
+![雪・今（等倍）](2026-12-22_airport-pavement-ideas/lg_w_now_1x.png)
 
-![雪・案 A（等倍）](2026-12-22_airport-pavement-ideas/large_winter_a_1x.png)
+![雪・案 A（等倍）](2026-12-22_airport-pavement-ideas/lg_w_a_1x.png)
 
-![雪・案 B（等倍）](2026-12-22_airport-pavement-ideas/large_winter_b_1x.png)
+![雪・案 B（等倍）](2026-12-22_airport-pavement-ideas/lg_w_b_1x.png)
 
 | 2 倍（上から 今・A・B） | 夏 | 雪 | 夏・8 段きざみの色 | 雪・8 段きざみの色 |
 |---|---|---|---|---|
-| 誘導路の分かれ目 | [絵](2026-12-22_airport-pavement-ideas/large_summer_junction_2x.png) | [絵](2026-12-22_airport-pavement-ideas/large_winter_junction_2x.png) | [絵](2026-12-22_airport-pavement-ideas/large_summer_junction_steps.png) | [絵](2026-12-22_airport-pavement-ideas/large_winter_junction_steps.png) |
-| 過走帯と進入灯 | [絵](2026-12-22_airport-pavement-ideas/large_summer_end_2x.png) | [絵](2026-12-22_airport-pavement-ideas/large_winter_end_2x.png) | [絵](2026-12-22_airport-pavement-ideas/large_summer_end_steps.png) | [絵](2026-12-22_airport-pavement-ideas/large_winter_end_steps.png) |
+| 誘導路の分かれ目 | [絵](2026-12-22_airport-pavement-ideas/lg_s_fork_2x.png) | [絵](2026-12-22_airport-pavement-ideas/lg_w_fork_2x.png) | [絵](2026-12-22_airport-pavement-ideas/lg_s_fork_8step.png) | [絵](2026-12-22_airport-pavement-ideas/lg_w_fork_8step.png) |
+| 過走帯と進入灯 | [絵](2026-12-22_airport-pavement-ideas/lg_s_end_2x.png) | [絵](2026-12-22_airport-pavement-ideas/lg_w_end_2x.png) | [絵](2026-12-22_airport-pavement-ideas/lg_s_end_8step.png) | [絵](2026-12-22_airport-pavement-ideas/lg_w_end_8step.png) |
 
 ## 同じ升を並べた面
 
@@ -101,7 +101,7 @@
 
 - **大型の誘導路をコンクリートの色にした**。issue の「誘導路とエプロンは目地のあるコンクリートの板」に従った。今は「滑走路と同じ色」にして分かれ目で色がずれないようにしてあるので、案では**滑走路の幅の外側 9.3m に、誘導路の升のコンクリートが四角く入り込む**（分かれ目の絵）。誘導路の升は、滑走路に接しているかを知らないので、絵だけでは消せない。気になるときは、大型の誘導路だけ今と同じアスファルトのままにできる（下の図の右。`IDEAS` の `a2`）。その場合、分かれ目の色は今と同じくつながるが、小さい誘導路とは材料が違うままになる。
 
-  ![大型の誘導路の材料](2026-12-22_airport-pavement-ideas/taxiway_material_1x.png)
+  ![大型の誘導路の材料](2026-12-22_airport-pavement-ideas/taxi_mat_1x.png)
 
 - **雪の絵を新しく考えた**。今の道には雪の絵が無い。飛行機の通る面は除雪した色のままにし、雪は舗装の外の縁の細い帯と、路肩の外寄りに残した。駅の舗装が雪でも夏と同じ色なので、エプロンの面には載せていない（案 B だけ、目地に薄く残る）。
 - 雪では、小さい滑走路の縁の白線のすぐ外が雪なので、線が雪の縁に溶けて見える（線の位置は同じ）。

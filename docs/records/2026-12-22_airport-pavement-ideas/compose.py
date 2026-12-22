@@ -3,8 +3,9 @@
     python -X utf8 docs/records/2026-12-22_airport-pavement-ideas/compose.py [small_summer|small_winter|large_summer|large_winter|field|wide|taxiway ...]
 
 - 道のつながる向きは、隣の升の道と「つなぐ」と書いた組から決める。建物・飛行機は objects/ の今の絵。
+- 絵の名前: sm = 小さい空港、lg = 大型の空港、s = 夏、w = 雪、rwy = 滑走路の端、fork = 誘導路の分かれ目、end = 過走帯。
 - 地面 → 道 → （奥の升から）建物の後ろの絵 → 飛行機 → 前の絵、の順に重ねる（本体の順のまね）。
-- 名前に steps が付く絵は、R・G・B を 8 の倍数へ切り捨てた色（ゲームの 16 ビットの色のまね）。
+- 名前に 8step が付く絵（と field・wide）は、R・G・B を 8 の倍数へ切り捨てた色（ゲームの 16 ビットの色のまね）。
 """
 import functools
 import os
@@ -206,9 +207,12 @@ def save(im, name):
 
 VIEWS = {
     # 名前: (場面, 等倍の枠, 2 倍で見る枠)
-    "small": ("小さい空港", small_airport, (-790, -190, 700, 790), {"": (-330, -120, 470, 400), "runway": (-790, 60, 10, 580)}),
-    "large": ("大型の空港", large_airport, (-560, -270, 940, 1110), {"junction": (-430, 200, 370, 720), "end": (120, 600, 920, 1100)}),
+    "small": ("小さい空港", small_airport, (-790, -190, 700, 790), {"": (-330, -120, 470, 400), "rwy": (-790, 60, 10, 580)}),
+    "large": ("大型の空港", large_airport, (-560, -270, 940, 1110), {"fork": (-430, 200, 370, 720), "end": (120, 600, 920, 1100)}),
 }
+
+
+SHORT = {"small": "sm", "large": "lg"}      # 絵のファイル名は短くする（PR の本文の画像は、URL が 150 文字を超えると出なかった）
 
 
 def scenes(which, season):
@@ -216,14 +220,14 @@ def scenes(which, season):
     s = make()
     shots = {i: s.draw(i, season, box) for i in NAMES}
     text = {i: f"{title} {SEASON[season]}: {NAMES[i]}" for i in NAMES}
-    tag = f"{which}_{season}"
+    tag = f"{SHORT[which]}_{season[0]}"
     for i in NAMES:
         save(label(shots[i], text[i] + "（等倍）"), f"{tag}_{i}_1x")
     for name, zoom in zooms.items():
         crop = tuple(zoom[k] - box[k % 2] for k in range(4))
         end = f"_{name}" if name else ""
         save(stack([label(shots[i].crop(crop), text[i] + "（2 倍）", 2) for i in NAMES]), f"{tag}{end}_2x")
-        save(stack([label(steps(shots[i]).crop(crop), text[i] + "（8 段きざみの色・2 倍）", 2) for i in NAMES]), f"{tag}{end}_steps")
+        save(stack([label(steps(shots[i]).crop(crop), text[i] + "（8 段きざみの色・2 倍）", 2) for i in NAMES]), f"{tag}{end}_8step")
 
 
 def field():
@@ -264,7 +268,7 @@ def wide():
 def taxiway():
     """大型の誘導路の材料の比べ（案 A の夏）。左 = コンクリート（案のとおり）、右 = 滑走路と同じアスファルト。"""
     s, box = large_airport(), (-430, 60, 370, 720)
-    save(stack([label(s.draw(i, "summer", box), f"大型の誘導路 案 A: {t}（等倍）") for i, t in (("a", "コンクリート"), ("a2", "アスファルトのまま"))], True), "taxiway_material_1x")
+    save(stack([label(s.draw(i, "summer", box), f"大型の誘導路 案 A: {t}（等倍）") for i, t in (("a", "コンクリート"), ("a2", "アスファルトのまま"))], True), "taxi_mat_1x")
 
 
 if __name__ == "__main__":
