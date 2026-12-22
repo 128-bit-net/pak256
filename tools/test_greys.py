@@ -3,11 +3,14 @@ import os
 import sys
 import unittest
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from greys import DEFAULT, EXCEPTIONS, level_art, level_greys  # noqa: E402
+from greys import DEFAULT, EXCEPTIONS, GLOWING_GREYS, level_art, level_greys, level_steps  # noqa: E402
+
+CLEAR = (231, 255, 255)
 
 # 段をそろえて描く絵（objects/ からの道）。幅は tools/greys.py の表
 ART = (
@@ -84,6 +87,44 @@ class GreyArtTest(unittest.TestCase):
         self.assertEqual(level_greys(img.copy(), 12).tobytes(), img.tobytes())
         out = level_greys(img.copy())
         self.assertEqual([out.getpixel((x, 0)) for x in (0, 1)], [(162, 160, 152, 128), (162, 160, 152, 0)])
+
+
+def filled(rgb, size=9):
+    return np.full((size, size, 3), rgb, np.uint8)
+
+
+class LevelStepsTest(unittest.TestCase):
+    def test_three_channels_share_a_step(self):
+        out = level_steps(filled((104, 103, 100)))
+        self.assertEqual(set(np.unique(out >> 3)), {103 >> 3})
+
+    def test_greenish_grey_shares_a_step(self):
+        """緑だけが 1 段上の灰色（level_greys では直らない）も、3 色を同じ段にする。"""
+        out = level_steps(filled((103, 104, 101)))
+        self.assertEqual(set(np.unique(out >> 3)), {104 >> 3})
+
+    def test_lone_dot_is_smoothed_and_line_is_kept(self):
+        image = filled((100, 100, 100))
+        image[4, 4] = 108
+        self.assertEqual(level_steps(image)[4, 4, 1] >> 3, 100 >> 3)
+        image[4, :] = 108
+        self.assertEqual(set(level_steps(image)[4, :, 1] >> 3), {108 >> 3})
+
+    def test_never_makes_a_glowing_color(self):
+        for grey in GLOWING_GREYS:
+            with self.subTest(hex(grey)):
+                r, g, b = (int(c) for c in level_steps(filled((grey, grey, grey - 1)))[4, 4])
+                self.assertFalse(r == g == b and g in GLOWING_GREYS, (r, g, b))
+
+    def test_clear_inside_a_face_is_kept(self):
+        image = filled((244, 244, 244))
+        image[4, 4] = CLEAR
+        self.assertEqual(tuple(int(c) for c in level_steps(image)[4, 4]), CLEAR)
+
+    def test_leaves_colors_and_clear_untouched(self):
+        for rgb in (CLEAR, (200, 60, 40), (90, 130, 96)):
+            with self.subTest(rgb):
+                np.testing.assert_array_equal(level_steps(filled(rgb)), filled(rgb))
 
 
 if __name__ == "__main__":
