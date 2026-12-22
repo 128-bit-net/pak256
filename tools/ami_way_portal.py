@@ -12,6 +12,7 @@ from mathutils import Vector
 from ami_way_concrete import concrete, snowed
 
 OUT = 0.03  # 口の面から外への出（画面で 1px 未満。面と重ならないだけの厚み）
+TILE = 10.0  # タイルの 1 辺。奥行きはこれで測る（躯体の半幅 half とは別）
 
 
 def dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, coping=(0.18, 0.13, 0.34), frame=0.34, weeps=None, weep_z=1.0):
@@ -38,17 +39,17 @@ def dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, coping=
     def part(tag, material, boxes):
         """(奥行き, 横, 高さ) の範囲の箱。奥行きは口の面（低い側の辺）から奥へ"""
         for i, ((s0, s1), (t0, t1), (z0, z1)) in enumerate(boxes):
-            s, t = (s0 + s1) / 2 - half, (t0 + t1) / 2
+            s, t = (s0 + s1) / 2 - TILE / 2, (t0 + t1) / 2
             shape = box(s * d.x - t * d.y, s * d.y + t * d.x, (z0 + z1) / 2, s1 - s0, t1 - t0, z1 - z0, rot=rot)
             # 1 つずつ切り抜く（接する箱をまとめて切り抜くと、結果が空になることがある）。口の面の外の面と、切り抜く箱の面も重ねない
             clip_to_tile(mesh_object(f"portal_{tag}_{i}", *shape, material()), 2 * OUT)
 
     top, fade = (height, height + rise), 0.8
     part("coping", stone, [((-OUT, deep), (-half, half), (height - drop, height + rise)),
-                           ((deep, 2 * half - fade), (half - 0.30, half), top), ((deep, 2 * half - fade), (-half, -half + 0.30), top)])
+                           ((deep, TILE - fade), (half - 0.30, half), top), ((deep, TILE - fade), (-half, -half + 0.30), top)])
     for i, (t0, t1) in enumerate(((half - 0.30, half), (-half, -half + 0.30))):  # 奥の端は高さ 0 まで下げて、切り口を見せない
-        ring = ((2 * half - fade, height), (2 * half - fade, height + rise), (2 * half, height))
-        verts = [Vector(((s - half) * d.x - t * d.y, (s - half) * d.y + t * d.x, z)) for t in (t0, t1) for s, z in ring]
+        ring = ((TILE - fade, height), (TILE - fade, height + rise), (TILE, height))
+        verts = [Vector(((s - TILE / 2) * d.x - t * d.y, (s - TILE / 2) * d.y + t * d.x, z)) for t in (t0, t1) for s, z in ring]
         clip_to_tile(mesh_object(f"portal_fade_{i}", verts, [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], stone()), 2 * OUT)
     if not seen:
         return

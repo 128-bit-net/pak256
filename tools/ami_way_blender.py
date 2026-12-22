@@ -577,7 +577,7 @@ def tunnel_portal(name):
 
     def dressed(cell, back_path, own, d, face, bore_w, *rest):
         ami_way_portal.dress(name, d, face in scope["_TUNNEL_MOUTH_SEEN"], "_snow_" in cell, bore_w, scope["TUNNEL_BORE"][1],
-                             scope["TUNNEL_HOOD"][1], rgb)
+                             scope["TUNNEL_HOOD"][1], rgb, half=scope["TUNNEL_HOOD"][0])
         hits.add(cell)
         return split(cell, back_path, own, d, face, bore_w, *rest)
 
