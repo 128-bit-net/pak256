@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 from common import box, cyl  # noqa: E402
-from parts_port import abox, axy, bollard, materials, plank_mat, set_player  # noqa: E402
+from parts_port import abox, axy, materials, plank_mat, set_player  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192

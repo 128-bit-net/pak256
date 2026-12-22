@@ -106,7 +106,7 @@ def deck_tile(P, M, edges, land=None, lamp=False):
         if kind not in ("berth", "open"):
             continue
         first, last = ends(side)
-        # 縁の笠石の帯。角で別の辺の帯と重ねない（重ねると色のかけらが出る）: 船が着く辺の帯は全長、ほかの辺は船が着く辺の幅だけ空ける
+        # 縁の笠石の帯。船が着く辺の帯は全長。ほかの辺の帯は、交わる船が着く辺の幅だけ空けて重ねない（重ねると色のかけらが出る）
         lo = 0.0 if kind == "berth" or edges[first] != "berth" else 0.05
         hi = 1.0 if kind == "berth" or edges[last] != "berth" else 0.95
         if kind == "berth":

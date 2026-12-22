@@ -3,7 +3,6 @@
 座標は draw_ports.py と同じ「水の向き water・陸の端 0 → 水の端 1 の s・岸に沿う t（どちらもタイルの幅を 1）」と、水面からの高さ z（m）。
 water は "s"（+y。画面の左下）・"e"（+x。右下）・"n"（-y）・"w"（-x）。会社の色の面は pcbox・pccyl で、面の向き（上・左下・右下）ごとに段を決める。
 """
-import math
 import os
 import sys
 
@@ -171,16 +170,15 @@ def plank_mat(M, i):
     return (M["timber"], M["timber2"], M["timber3"])[(i * 7 + i // 3) % 3]
 
 
-def bollard(water, s, t, z, M, head_player, sub=False, parent=None, big=False):
+def bollard(water, s, t, z, M, head_player, sub=False, parent=None):
     """鋳鉄の係船柱（台・首・頭）。頭は head_player なら会社の色。"""
     x, y = xy(water, s, t)
-    k = 1.35 if big else 1.0
-    cyl("boll_base", x, y, z + 0.09 * k, 0.40 * k, 0.18 * k, "z", M["iron"], verts=18, parent=parent)
-    cyl("boll_neck", x, y, z + 0.32 * k, 0.24 * k, 0.40 * k, "z", M["iron"], verts=18, parent=parent)
+    cyl("boll_base", x, y, z + 0.09, 0.40, 0.18, "z", M["iron"], verts=18, parent=parent)
+    cyl("boll_neck", x, y, z + 0.32, 0.24, 0.40, "z", M["iron"], verts=18, parent=parent)
     if head_player:
-        pccyl(x, y, z + 0.60 * k, 0.40 * k, 0.20 * k, M["iron"], sub, parent, "boll_head")
+        pccyl(x, y, z + 0.60, 0.40, 0.20, M["iron"], sub, parent, "boll_head")
     else:
-        cyl("boll_head", x, y, z + 0.60 * k, 0.40 * k, 0.20 * k, "z", M["iron"], verts=18, parent=parent)
+        cyl("boll_head", x, y, z + 0.60, 0.40, 0.20, "z", M["iron"], verts=18, parent=parent)
 
 
 def stop_sign(water, s, t, z, M, parent=None):

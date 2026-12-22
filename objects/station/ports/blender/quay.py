@@ -32,9 +32,9 @@ def build(variant):
     for x in (0.25, 0.5, 0.75):   # 目地
         wbox(water, x - 0.003, x + 0.003, 0, 1, Z, Z + 0.012, M["joint"], P, "joint")
         wbox(water, 0, 1, x - 0.003, x + 0.003, Z, Z + 0.012, M["joint"], P, "joint")
-    wbox(water, 0.95, 1.0, 0, 1, Z, Z + 0.12, M["coping"], P, "coping")   # 水の側の縁
+    wbox(water, 0.90, 1.0, 0, 1, Z, Z + 0.015, M["concrete_wall"], P, "coping")   # 水の側の端の暗い帯（前の絵と同じ幅）
     for t in (0.12, 0.38, 0.62, 0.88):
-        bollard(water, 0.94, t, Z + 0.12, M, False, parent=P)
+        bollard(water, 0.94, t, Z, M, False, parent=P)
     # 上屋（陸の側）
     s0, s1, t0, t1 = 0.08, 0.38, 0.12, 0.88
     wbox(water, s0, s1, t0, t1, Z, Z + 3.7, M["wall_shed"], P, "shed_wall")
@@ -46,6 +46,6 @@ def build(variant):
     wbox(water, 0.52, 0.64, 0.20, 0.34, Z, Z + 1.2, M["crate"], P, "crate", bevel=0.03)
     wbox(water, 0.56, 0.70, 0.62, 0.74, Z, Z + 1.0, M["crate"], P, "crate", bevel=0.03)
     x, y = xy(water, 0.8075, 0.9075)
-    box("signpole", x - 0.06, x + 0.06, y - 0.06, y + 0.06, Z, Z + 3.3, M["steel"], parent=P)
-    box("signboard", x - 0.5, x + 0.5, y - 0.5, y + 0.5, Z + 3.3, Z + 4.0, M["yellow"], parent=P)
+    box("signpole", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z, Z + 3.3, M["steel"], parent=P)
+    box("signhead", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 3.3, Z + 4.0, M["yellow"], parent=P)   # 大きさは前の絵と同じ
     return P

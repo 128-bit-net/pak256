@@ -33,7 +33,7 @@ def build(variant):
     P = bpy.data.objects.new("pier", None)
     bpy.context.scene.collection.objects.link(P)
     M = materials()
-    W = TILE_M = 26.4
+    W = 26.4
 
     # 杭（水の側の板の下）と桁・筋かい
     for s in (0.62, 0.80, 0.98):
@@ -94,7 +94,7 @@ def build(variant):
             cy - (0.35 if along[1] else 0.05), cy + (0.35 if along[1] else 0.05), z, z + 0.1, M["steel"], parent=P)
         z += 0.7
 
-    # 係船柱（水の側。高さ 0.6m）。案 a は頭が会社の色2
+    # 係船柱（水の側。高さ 0.7m）。小屋があるので会社の色にしない
     for t in (T0 + 0.12, T1 - 0.14):
         bollard(water, 0.945, t, DECK, M, False, parent=P)
 

@@ -428,6 +428,44 @@ class PortTest(unittest.TestCase):
                 got = {c[0] << 16 | c[1] << 8 | c[2] for c in icon.get_flattened_data()}
                 self.assertFalse(got & special, f"{key}: 道具の絵に会社の色が入っている")
 
+    def test_sheet_wiring(self):
+        """render_ports.sheet が、向き・升・前後の変種を表の位置に置き、道具の絵を icon の変種から作る（#849）。"""
+        from PIL import Image
+        import tool_art
+        spec = importlib.util.spec_from_file_location("render_ports", os.path.join(self.DIR, "blender", "render_ports.py"))
+        rp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rp)
+        for key, (kind, layouts, tiles) in self.PORTS.items():
+            variants = []
+            for i in range(layouts):
+                for k in range(tiles):
+                    variants += [n for n in rp.names(key, i, k) if n]
+            icons = [f"icon_{k}" for k in range(tiles)] if tiles > 1 else ["icon"]
+            colors = {n: (10 + j, 200, 30) for j, n in enumerate(variants)}
+            colors.update({n: (240, 10, 10) for n in icons})
+            cells = {n: Image.new("RGB", (256, 256), c) for n, c in colors.items()}
+            sheet = rp.sheet(key, cells)
+            for i in range(layouts):
+                for k in range(tiles):
+                    back, front = rp.names(key, i, k)
+                    self.assertEqual(sheet.getpixel((i * 256 + 128, k * 256 + 128)), colors[back], (key, i, k))
+                    if front:
+                        self.assertEqual(sheet.getpixel((i * 256 + 128, 256 + 128)), colors[front], (key, i))
+            rows = tiles if tiles > 1 else 2
+            got = set(sheet.crop((0, rows * 256, 256, rows * 256 + 256)).get_flattened_data())
+            want = set(tool_art.tool_icon(rp.icon_art(key, cells), rp.ICON_BG).get_flattened_data())
+            self.assertEqual(got, want, key)
+            self.assertTrue(any(r > 150 and g < 100 and b < 100 for r, g, b in got), f"{key}: 道具の絵が icon から作られていない")
+
+    def test_berth_joined_side_has_wall(self):
+        """隣へ続く脇にも手前の壁を描く（隣を壊しても本体は向きを替えないので、壁が抜けない。#537）。"""
+        from PIL import Image
+        with Image.open(os.path.join(self.DIR, "large_berth.png")) as im:
+            im = im.convert("RGB")
+            clear = (231, 255, 255)
+            for layout, x, y in ((9, 179, 214), (8, 77, 214)):   # 向き 9 は水が南で東の脇、向き 8 は水が東で南の脇がつながる
+                self.assertNotEqual(im.getpixel((layout * 256 + x, y)), clear, layout)
+
     def test_documented(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
             text = f.read()
