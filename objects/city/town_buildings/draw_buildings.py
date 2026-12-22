@@ -122,16 +122,19 @@ BUILDINGS = {
     ),
     "apartment": dict(
         name="pak256_apartment",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
         note="集合住宅。5 階建て 15m",
     ),
     "shop": dict(
         name="pak256_shop",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 1, "chance": 100},
         note="商店。2 階建て 7.5m、縞の庇",
     ),
     "store": dict(
         name="pak256_store",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 2, "chance": 100},
         note="量販店・雑居ビル。4 階建て 14.3m、看板の帯",
     ),
@@ -186,7 +189,7 @@ def table(key):
         "backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く",
         "  0: {0: {0: {0: {0: " + _seasons(key, 0) + "}}}}",
     ]
-    if "anim" in b:   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
+    if "anim" in b or b.get("lit"):   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
         lines += [
             "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ",
             "  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p + 1)}" for p in range(phases)) + "}}}}",
@@ -201,7 +204,8 @@ def main():
     )
     for key in BUILDINGS:
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
-            lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in BUILDINGS[key] else ""
+            b = BUILDINGS[key]
+            lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in b or b.get("lit") else ""
             f.write(header + lit + table(key))
 
 

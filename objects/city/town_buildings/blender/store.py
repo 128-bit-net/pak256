@@ -1,6 +1,7 @@
 """量販店・雑居ビル（pak256_store）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。
+夜の灯り（店先・1 階の窓・上の階の一部・入口の段）は tools/lights.py。
 - 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_store）と同じ: 幅 20m（x）× 奥行き 12m（y）、4 階建ての壁 13.6m（階高 3.4m）、
   屋上の縁まで 14.3m、屋上の看板塔（6×1.2m、x −6.96〜−0.96・y 2.57〜3.77）まで 16.8m。中心は原点。平らな屋根。
 - 壁は赤茶のタイル（材質のむらと縦の面の雨だれ。目地は 1px 未満なので描かない）。ガラスのカーテンウォールにしない。
@@ -15,7 +16,7 @@ import random
 
 import bpy
 
-from common import box, mat
+from common import box, light_mat, mat
 from parts import bmat, decal_mat, flat_shade_caps, snow_cap, snow_mat, wbox
 from parts_town_b import parapet_ring, roof_snow, roof_unit, sign_board, storefront, wall_pipe, window_alu
 
@@ -33,6 +34,12 @@ WIN_W, WIN_H = 1.6, 1.6
 # 階ごとの借り手: (ガラスの色の組の番号, ブラインドの掛け方)。blind = 全部（窓ごとに高さが違い、4 つに 1 つは開け）、
 # part = 一部（3 割の窓）、none = 無し。1 階は店の横の窓
 TENANTS = {0: (0, "none"), 1: (1, "blind"), 2: (2, "none"), 3: (3, "part")}
+# 夜に点く窓 {(面, 階, 窓): 灯り}。1 階は店なので全部。上は借り手の区画でまとまって点く（27 のうち 7 つ）:
+# 2 階は表の 2 つ、3 階は角の区画（表の 2 つと、角を回った横の 1 つ）、4 階は横の奥の 2 つ。灯りの強さは区画ごとに変える
+LIT = {**{("+x", 0, i): "warm" for i in range(3)},
+       ("+y", 1, 1): "warm_dim", ("+y", 1, 2): "warm_dim",
+       ("+y", 2, 4): "warm", ("+y", 2, 5): "warm", ("+x", 2, 2): "warm",
+       ("+x", 3, 0): "warm_dim", ("+x", 3, 1): "warm_dim"}
 
 
 def build(variant):
@@ -77,9 +84,12 @@ def build(variant):
 
     # 1 階の店先（+y）: 腰・ガラス 9 枚・中央の両開きの戸（枠が方立の位置に来る幅）・入口の前の段
     pw = 18.8 / 9
-    storefront(P, "+y", y1, -9.4, 9.4, 0.31, 2.8, alu, pal[:2], kick, 9, doors=((0.0, pw - 0.24, 2.2),), goods=goods,
-               seed=692)
-    wbox(P, "+y", y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, stone, name="step")
+    # 夜は店先を全部点ける。上のガラス（天井の灯りの側）を一番明るく、下はガラスの組で強弱を付け、
+    # 商品は一番薄い灯り（floor）で形と色を残す（全部同じ強さだと、幅 19m の店先が平らな明るい帯に見えた）
+    shop_glass = [(light_mat(lo, name), light_mat(hi, "warm_bright")) for (lo, hi), name in zip(pal[:2], ("warm", "warm_dim"))]
+    storefront(P, "+y", y1, -9.4, 9.4, 0.31, 2.8, alu, shop_glass, kick, 9, doors=((0.0, pw - 0.24, 2.2),),
+               goods=[light_mat(g, "floor") for g in goods], seed=692)
+    wbox(P, "+y", y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, light_mat(stone, "floor"), name="step")
     # 看板の帯（黄の地に濃い赤の帯。字は省く）
     sign_board(P, "+y", y1, -8.68, 8.68, 3.1, 4.5, yellow, signband, out=0.35, inset=(0.6, 0.35))
 
@@ -99,6 +109,10 @@ def build(variant):
                     bl, bh = blind, rnd.choice((0.4, 0.55, 0.7))
                 elif kind == "part" and r < 0.3:
                     bl, bh = blind, rnd.choice((0.3, 0.5))
+                lit = LIT.get((side, fl, i))
+                if lit:   # 点く窓はブラインドも光る
+                    g = tuple(light_mat(m, lit) for m in g)
+                    bl = bl and light_mat(bl, lit)
                 window_alu(P, side, p, a, zb, WIN_W, WIN_H, alu, g[0], g[1], sill, blind=bl, blind_h=bh)
                 wins.append((side, p, a, zb))
 
