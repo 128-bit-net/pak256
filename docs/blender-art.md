@@ -1,6 +1,6 @@
 # Blender で描く絵
 
-Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの物は、箱を塗った仮の絵（Pillow）のまま。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの物には、ほかのフォルダの `blender/` が描く物と、箱を塗った仮の絵（Pillow）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。
 
 ## 何を目指しているか
 
@@ -78,10 +78,10 @@ def build(variant): ...   # その変種の物を作る
 
 - 8 方向（`V.DIRECTIONS`）を 1 変種ずつ描き、`render_bus.py` が 2048×256 の RGBA のシート（`bus.png`）に並べる。透明な所は (0, 0, 0, 0)（建物の透明色 #E7FFFF ではない。`post.downsample(rgba=True)`）。
 - 置き方は `tools/vehicles.py` の決まりそのまま（`lane_point`・`HEADING`。右側の車線・前の端が基準点）。親の空オブジェクトに倍率 (長さ 14.85/12、幅 1.22、高さ 1.30)（`length` 9 × 1.65m、前の仮の絵と同じ）。
-- 検査は今の絵と同じ（`tools/test_vehicle_road.py`: 外接矩形が決まりの位置の ±2px、全高 ±2px、帯の面積 5〜30%）。
+- 検査は前の仮の絵と同じ（`tools/test_vehicle_road.py`: 外接矩形が決まりの位置の ±2px、全高 ±2px、帯の面積 5〜30%）。
 - 会社の色: 窓の下だけ（#821。窓から上は淡い灰）。窓の下の面を前・左・右・後ろの 4 枚の面に分け、材質ごとに `player_mat` の段を付ける（前 = 段 5、左右の側面 = 段 4、後ろ = 段 3。前の仮の絵（`draw_vehicles.py` の `visible_faces`）の明るさ 1.0・0.85・0.7 と同じ）。下に塗る色（縁で混ざる色）は灰（`PLAYER_UNDER`）。ゲームでの帯は会社の色（既定は青）で出る。
 - 扉は右側（進行方向の右。右側通行の道路で、停留所の側。判断 506）。前の戸が前輪のアーチにかぶらない配置にした。
-- 灯り（前照灯・尾灯・行先表示）は発光させない（判断 508。今の絵も光らない）。屋根は白（判断 508）。
+- 灯り（前照灯・尾灯・行先表示）は発光させない（判断 508。前の仮の絵も光らない）。屋根は白（判断 508）。
 
 ## 車両（郵便・トラック・路線バス）
 
