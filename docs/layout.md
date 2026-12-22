@@ -161,7 +161,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
 | `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py`・`ami_way_mono.py`・`ami_way_concrete.py`・`ami_way_portal.py`・`ami_way_deck.py`・`test_ami_way.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
 | `test_monorail_art.py` | モノレールの軌道・高架・トンネルの絵に灰色のまだらが無いことの検査（8 段に落とした灰色で、赤が緑より 1 段上の画素が 1% 未満。#942） |
-| `test_deck_art.py` | 線路・道路の高架・橋・坑口の絵の、同じ検査。床の線路・路面の灰色は数えない（#953） |
+| `test_deck_art.py` | 線路・道路の高架・橋・坑口の絵の、同じ検査。赤と緑の差が 1 以下の灰色だけを数え、まくらぎ・砕石の茶色寄りの灰色は数えない（#953） |
 | `test_depot_dims.py`・`test_pier_cap_dims.py` | 自前のインフラの車庫と坑口の入口の寸法（#430・#437・#438）と、高架の橋脚の頭の梁の寸法（#453）が、規格の表と同じことの検査（AMI・Blender は使わない） |
 | `way_icons.py`・`test_way_icons.py`・`icons_config.json` | 道と車庫のアイコン（48px）を置き場のシートに描く道具（[gui.md](gui.md)。#553。`ami_way.py` の描画の最後にも呼ばれる）と、その検査と、アイコン・カーソルの設定（下の「自前のインフラ」） |
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |

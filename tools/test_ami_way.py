@@ -1949,6 +1949,18 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[3][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
 
+    def test_pier_pictures_are_levelled_before_they_go_under_the_floor(self):
+        self.thing("pak256_road_elev_x", {"kind": "road_elevated", "pier": {"base": "b"}})
+        levelled = []
+
+        def level(stage, mask=None):
+            levelled.append(os.path.basename(stage))
+
+        with mock.patch.object(ami_way, "level_sheet", level), mock.patch.object(ami_way, "compose_piers", lambda *a: None), \
+                mock.patch.object(ami_way, "ami_dat_text", lambda *a: ""):
+            self.render("pak256_road_elev_x")
+        self.assertEqual(levelled[1:], ["pak256_road_elev_x_pier.png", "pak256_road_elev_x_legs.png"])
+
     def test_depot_gets_icons(self):
         self.thing("pak256_rail_depot", {"kind": "depot"})
         self.render("pak256_rail_depot")
