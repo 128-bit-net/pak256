@@ -21,10 +21,11 @@ CELL = {"hangar3_a": 768, "hangar3_b": 768}
 KEYS = ("station_a", "station_b", "hangar_a", "hangar_b", "hangar3_a", "hangar3_b", "stand_a", "stand_b")
 
 
-def draw(key, draft=False):
+def draw(key, draft=False, only=None):
     work = os.path.join(WORK, key)
     os.makedirs(work, exist_ok=True)
     variants = ("all",) if key.startswith(("station", "stand")) else ("all", "back", "front")
+    variants = tuple(only or variants)
     t = time.time()
     cmd = render.command(render.find_blender(), os.path.join(HERE, key + ".py"), work, variants)
     if os.environ.get("IDEAS_RUN_PY"):      # 試しに粗く描くときの入口（本番の描画では使わない）
@@ -42,6 +43,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("keys", nargs="*")
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--only", nargs="+", help="この層だけを描き直す（all・back・front）")
     a = ap.parse_args()
     for k in a.keys or KEYS:
-        draw(k, a.draft)
+        draw(k, a.draft, a.only)

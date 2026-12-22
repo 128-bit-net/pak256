@@ -20,8 +20,13 @@ for key in d.KEYS:
     seen = sum(k for c, k in n.items() if c != TRANSPARENT)
     print(f"{key}: 色1 {sum(n[c] for c in PLAYER1)}px・色2 {sum(n[c] for c in PLAYER2)}px（見える画素 {seen}）・ほかの特別な色 {other or 'なし'}")
 for key, oy in (("hangar3_a", 520), ("hangar3_b", 540)):
+    # 512 のセル（原点 (256, 320)）で切り、256 のセル（原点 (128, 192)）の窓からのはみ出しを数える。一致は戻した絵で見る
     w = os.path.join(d.WORK, key)
-    full, out = cells.cut(os.path.join(w, "all_raw.png"), os.path.join(w, "all_tiles.png"), 3, 3, (384, oy))
-    top = {t: im.convert("RGB") for t, im in out.items()}
-    rows = {t: min(y for y in range(256) for x in range(256) if im.getpixel((x, y)) != (231, 255, 255)) for t, im in top.items()}
-    print(f"{key}: {len(out)} セルに切れた。セルの上の余りは最小 {min(rows.values())}px")
+    full, out = cells.cut(os.path.join(w, "all_raw.png"), os.path.join(w, "all_tiles.png"), 3, 3, (384, oy), cell=512, origin=(256, 320))
+    same = cells.reassemble(out, full.width, 3, 3, (384, oy), cell=512, origin=(256, 320)).tobytes() == full.tobytes()
+    rows = {}
+    for tile, im in out.items():
+        px = im.load()
+        ys = [y for y in range(512) for x in range(512) if px[x, y] != (231, 255, 255)]
+        rows[tile] = min(ys) - 128
+    print(f"{key}: {len(out)} セルに切れ、戻した絵は{'同じ' if same else '違う'}。256 のセルの上の余り（負ははみ出し。px）: {rows}")

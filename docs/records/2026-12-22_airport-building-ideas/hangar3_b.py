@@ -37,6 +37,8 @@ def build(variant):
     for y in (20.0, 23.6):
         tool_chest(sc, -11.0, y)
 
+    rect(sc, -W + 0.6, W - 0.6, YF + 0.15, YF + 0.45, 0.068, "steel", "floorrail")   # 機体の下になるので、後ろの絵
+
     # ---- 前の絵 ----
     sc.side("front")
     B(W - 0.6, W, -W, YF - 0.8, 1.0, ZS, wall, name="wallright")
@@ -84,7 +86,6 @@ def build(variant):
         B(a, b, YF - 0.01, YF + 0.55, 16.0, 16.55, "steel_lt", name="track")
         a, b = sorted((s * (MW + 12.0), s * (MW + 21.9)))
         B(a, b, YF - 0.01, YF + 0.55, 13.0, 13.55, "steel_lt", name="track")
-    rect(sc, -W + 0.6, W - 0.6, YF + 0.15, YF + 0.45, 0.068, "steel", "floorrail")
     # 妻の丸い看板
     zc = 21.1
     sc.C(0, YF + 0.16, zc, 2.75, 0.5, "y", "white", verts=48, name="signrim")

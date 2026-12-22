@@ -141,7 +141,7 @@ def shot(thing, art):
 def compare(thing):
     arts = [("今", now(thing)), ("案 A", idea(thing + "_a")), ("案 B", idea(thing + "_b"))]
     for s in (1, 2):
-        save(row([label(shot(thing, a), f"{THINGS[thing]} {t}" if s == 2 or thing == "hangar3" else f"{THINGS[thing]} {t}", s) for t, a in arts]), f"compare_{thing}_{s}x.png")
+        save(row([label(shot(thing, a), f"{THINGS[thing]} {t}", s) for t, a in arts]), f"compare_{thing}_{s}x.png")
 
 
 def colors(thing):
@@ -175,10 +175,10 @@ def planes(thing):
                 v.put(idea(key, "front"))
                 if y >= 0.5:
                     v.put(plane(name, d), 0, y)
-                cells.append(label(v.im, f"{t}: {jp}", 1 if False else 2))
+                cells.append(label(v.im, f"{t}: {jp}", 2))
         elif thing == "hangar3":
             for d, y, name, c, jp in (("s", 1.45, "airliner_large", 1024, "大型旅客機が出る所（口の升）"), ("s", 2.6, "airliner_large", 1024, "出た後")):
-                v = View(900, 720, 540, 334)
+                v = View(940, 700, 540, 334)
                 for i in range(2, 5):
                     v.way("taxiway_large/taxiway_large", 5, 0, i)
                 v.put(idea(key, "back"))

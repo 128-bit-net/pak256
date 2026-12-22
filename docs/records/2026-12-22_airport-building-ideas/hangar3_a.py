@@ -30,6 +30,8 @@ def build(variant):
     for y in (20.0, 23.6):
         tool_chest(sc, -11.0, y)
 
+    rect(sc, -W + 0.3, W - 0.3, W + 0.18, W + 0.42, 0.068, "steel", "floorrail")   # 機体の下になるので、後ろの絵
+
     # ---- 前の絵: 屋根・右の壁・口のある壁・扉 ----
     sc.side("front")
     B(W - 0.6, W, -W, W - 0.8, 1.0, H - 0.6, wall, name="wallright")
@@ -60,7 +62,6 @@ def build(variant):
                 B(x - 0.85, x + 0.85, y1 - 0.02, y1 + 0.04, 12.4, 14.6, "glass_hi", name="doorwin")
         a, b = sorted((s * (MW + 0.9), s * (W - 0.4)))
         B(a, b, W - 0.01, W + 0.58, HM - 0.18, HM + 0.42, "steel_lt", name="track")
-    rect(sc, -W + 0.3, W - 0.3, W + 0.18, W + 0.42, 0.068, "steel", "floorrail")
     # 壁の上の帯（色1）と笠石
     zt0, zt1 = H - 1.55, H - 0.45
     pc(-W - 0.05, W + 0.12, W - 0.3, W + 0.12, zt0, zt1, name="band")
