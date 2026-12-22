@@ -26,6 +26,8 @@ BAND = 0.3                       # 屋根の縁の帯の、上から見た幅（
 class RailScene(Scene):
     """1 つの変種の場面。back()・front() で、この後に置く物の側を決め、最後に finish() を呼ぶ。"""
 
+    ghost_inset = 0.0   # 後ろの絵で、カメラから隠した「ホームに立つ物」の足元を細くする量（m。front() が決める）
+
     def __init__(self, variant):
         self.icon = variant == "icon"
         self.player = not self.icon
@@ -46,8 +48,10 @@ class RailScene(Scene):
         self._flush()
         self._side = "b"
 
-    def front(self):
+    def front(self, inset=0.0):
+        """inset は、後ろの絵の中で物の足元を細くする量。0 だと、物の下の真っ暗な床が、前の絵の足元の縁から黒い点線になって覗く（広い壁で目立つ）。"""
         self._flush()
+        self.ghost_inset = inset if self.layer == "b" and not self.whole else 0.0
         self._side = "f"
 
     def _flush(self):
@@ -66,6 +70,11 @@ class RailScene(Scene):
         return (-c1, -c0) if self.far else (c0, c1)
 
     def B(self, a0, a1, c0, c1, z0, z1, m, bevel=0.0, name="b"):
+        if self.ghost_inset and z0 < D.PLATFORM_Z + 0.3:
+            da, dc = (min(self.ghost_inset, max(0.0, w / 2 - 0.05)) for w in (a1 - a0, c1 - c0))
+            a0, a1, c0, c1 = a0 + da, a1 - da, c0 + dc, c1 - dc
+            if min(a1 - a0, c1 - c0) < 0.15:            # 扉の枠など、細くしても足元が残る薄い物は、床から浮かせる
+                z0 = min(z0 + 0.4, z1 - 0.01)
         return sbox(self.axis, a0, a1, *self.cc(c0, c1), z0, z1, m, bevel, self.P, name)
 
     def pc(self, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0.0, name="p"):
@@ -93,6 +102,12 @@ def rail_materials():
         bench=mat("bench", (0.46, 0.25, 0.10), rough=0.7),
         screen=mat("screen", (0.24, 0.33, 0.39), rough=0.25, spec=0.4),
         lamp=mat("lamp", (0.72, 0.69, 0.58), rough=0.5),
+        brick=mat("brick", (0.33, 0.155, 0.10), rough=0.9, spec=0.2, noise=(1.5, 0.08)),
+        door=mat("door", (0.50, 0.46, 0.36), rough=0.7),
+        door_frame=mat("door_frame", (0.27, 0.25, 0.20), rough=0.7),
+        crate=mat("crate", (0.50, 0.31, 0.14), rough=0.8),
+        crate_dk=mat("crate_dk", (0.27, 0.155, 0.065), rough=0.8),
+        tarp=mat("tarp", (0.13, 0.22, 0.17), rough=0.8),
     )
     return M
 
@@ -161,12 +176,13 @@ def posts(sc, aa, cc, z, z1, beam=True):
 
 
 # ---- ホームの上の物 ----
-def bench(sc, a, c, z, face, half=1.5):
-    """木のベンチ。face は座る人の向く側（+1 = c の大きい側、-1 = 小さい側）。"""
+def bench(sc, a, c, z, face, half=1.5, back=True):
+    """木のベンチ。face は座る人の向く側（+1 = c の大きい側、-1 = 小さい側）。back=False は背もたれなし（背中合わせの 2 つ目）。"""
     M = sc.M
     sc.B(a - half, a + half, c - 0.27, c + 0.27, z + 0.42, z + 0.54, M["bench"], name="seat")
     lo, hi = sorted((c - face * 0.27, c - face * 0.41))
-    sc.B(a - half, a + half, lo, hi, z + 0.42, z + 1.1, M["bench"], name="backrest")
+    if back:
+        sc.B(a - half, a + half, lo, hi, z + 0.42, z + 1.1, M["bench"], name="backrest")
     for da in (-half + 0.35, half - 0.35):
         sc.B(a + da - 0.1, a + da + 0.1, c - 0.2, c + 0.2, z, z + 0.42, M["steel"], name="leg")
 
@@ -213,3 +229,63 @@ def lamp_post(sc, a, c, z, h, arm):
     sc.B(a - 0.1, a + 0.1, lo, hi, z + h, z + h + 0.14, M["post"], name="lamparm")
     e0, e1 = sorted((c + arm, c + arm * 0.35))
     sc.B(a - 0.22, a + 0.22, e0 - 0.02, e1, z + h - 0.14, z + h - 0.001, M["lamp"], name="lamphead")
+
+
+# ---- 貨物の駅の物 ----
+def warehouse(sc, a0, a1, c0, c1, z, z0, z1, awning):
+    """れんがの壁の倉庫。a0〜a1・c0〜c1 は屋根の縁まで（壁は 0.3m 内側）、屋根の板は z0〜z1。
+
+    線路の側と反対の側の両方に、引き戸 2 つと荷さばきの庇（壁から awning だけ出る）。端の壁（a の大きい側）に通用口と窓。
+    """
+    M = sc.M
+    wa0, wa1, wc0, wc1 = a0 + 0.3, a1 - 0.3, c0 + 0.3, c1 - 0.3
+    roof(sc, a0, a1, c0, c1, z0, z1)
+    sc.B(wa0, wa1, wc0, wc1, z, z0 - 0.06, M["brick"], name="wall")
+    sc.B(wa0 - 0.06, wa1 + 0.06, wc0 - 0.06, wc1 + 0.06, z, z + 0.25, M["coping"], name="plinth")
+    mid = (wa0 + wa1) / 2
+    for side, w in ((-1, wc0), (1, wc1)):
+        def face(da0, da1, d0, d1, e0, e1, m, name):
+            """壁の面から外へ d0〜d1 の箱。"""
+            lo, hi = sorted((w + side * d0, w + side * d1))
+            sc.B(da0, da1, lo, hi, e0, e1, m, name=name)
+        for a in (mid - 2.7, mid + 2.7):
+            face(a - 1.6, a + 1.6, 0.0, 0.10, z + 0.02, z + 2.1, M["door_frame"], "door_frame")
+            for e0, e1 in ((a - 1.4, a - 0.1), (a + 0.1, a + 1.4)):
+                face(e0, e1, 0.10, 0.14, z + 0.04, z + 1.9, M["door"], "door")
+        face(wa0 + 0.4, wa1 - 0.4, 0.0, awning, z + 2.1, z + 2.26, M["roof_rib"], "awning")
+        for a in (wa0 + 0.12, wa1 - 0.12):              # 縦どい
+            face(a - 0.12, a + 0.12, 0.0, 0.2, z + 0.25, z0 - 0.3, M["steel_lt"], "downpipe")
+    cm, wide = (wc0 + wc1) / 2, wc1 - wc0 > 3.0
+    dc = cm - 0.8 if wide else cm
+    sc.B(wa1, wa1 + 0.1, dc - 0.6, dc + 0.6, z + 0.02, z + 2.0, M["door_frame"], name="side_frame")
+    sc.B(wa1 + 0.1, wa1 + 0.14, dc - 0.42, dc + 0.42, z + 0.04, z + 1.82, M["door"], name="side_door")
+    if wide:
+        sc.B(wa1, wa1 + 0.08, cm + 0.35, cm + 1.45, z + 0.9, z + 2.0, M["door_frame"], name="window_frame")
+        sc.B(wa1 + 0.08, wa1 + 0.11, cm + 0.52, cm + 1.28, z + 1.07, z + 1.83, M["screen"], name="window")
+
+
+def pallet_load(sc, a0, a1, c0, c1, z, h, kind):
+    """パレットに載せた荷（床から h まで）。kind は "crate"（縁と桟のある木箱）・"tarp"（覆いを掛けた荷）。"""
+    M = sc.M
+    sc.B(a0, a1, c0, c1, z + 0.06, z + 0.18, M["crate_dk"], name="pallet")
+    for a in (a0 + 0.12, a1 - 0.12):
+        sc.B(a - 0.1, a + 0.1, c0 + 0.03, c1 - 0.03, z, z + 0.06, M["dark"], name="skid")
+    a0, a1, c0, c1 = a0 + 0.08, a1 - 0.08, c0 + 0.08, c1 - 0.08
+    if kind == "tarp":
+        sc.B(a0, a1, c0, c1, z + 0.18, z + h, M["tarp"], bevel=0.12, name="tarp")
+        return
+    sc.B(a0 + 0.04, a1 - 0.04, c0 + 0.04, c1 - 0.04, z + 0.18, z + h - 0.03, M["crate"], name="crate")
+    sc.B(a0, a1, c0, c1, z + 0.18, z + 0.32, M["crate_dk"], name="crate_foot")
+    for e0, e1 in ((c0, c0 + 0.16), (c1 - 0.16, c1)):   # ふたの桟
+        sc.B(a0, a1, e0, e1, z + h - 0.16, z + h, M["crate_dk"], name="crate_batten")
+
+
+def loads(sc, a0, a1, c0, c1, z, h, rows):
+    """荷の置き場（a0〜a1・c0〜c1・高さ h まで）に、パレットの荷を 3 つずつ rows 列に並べる。"""
+    w, d, gap = (a1 - a0 - 0.5) / 3, (c1 - c0 - 0.3 * (rows - 1)) / rows, 0.25
+    plan = ((("crate", 0.75), ("crate", 1.0), ("tarp", 0.8)), (("tarp", 0.95), ("crate", 0.7), ("crate", 0.9)))
+    for r in range(rows):
+        for k in range(3):
+            kind, q = plan[r][k]
+            e0, f0 = a0 + k * (w + gap), c0 + r * (d + 0.3)
+            pallet_load(sc, e0, e0 + w, f0, f0 + d, z, h * q, kind)

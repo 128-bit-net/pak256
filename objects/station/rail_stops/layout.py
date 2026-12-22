@@ -21,3 +21,21 @@ ROOF_Z = (3.6, 3.9)              # 屋根の板の下面・上面
 SIGN_A = -12.1
 SIGN_C = 8.98
 SIGN_TOP = PLATFORM_Z + 3.2      # 板の上端
+
+# ---- 貨物の駅（draw_stops.py の freight_front） ----
+HOUSE_A = (-9.5, 2.11)           # 倉庫（屋根の縁まで）。a = 0.14〜0.58・c = 0.70〜0.86
+HOUSE_C = (5.28, 9.5)
+HOUSE_Z = (3.8, PLATFORM_Z + 3.2)   # 倉庫の屋根の板の下面・上面
+LOAD_A = (4.22, 8.98)            # 荷。a = 0.66〜0.84・c = 0.72〜0.84
+LOAD_C = (5.81, 8.98)
+LOAD_H = 1.0                     # 荷の高さの上限
+FREIGHT_SIGN_C = 8.45            # 駅名の板。c = 0.82
+
+# ---- 高架の駅（draw_stops.py の ELEV_NEAR・ELEV_FLOOR_Z・elev_*）。全部の物が欄干の内側（c ≦ 6.2m）に収まる ----
+ELEV_FLOOR_Z = -0.6              # 高架の床の上面（ホームの下面）
+ELEV_PLATFORM_C = (2.1, 6.2)     # c = 0.58〜0.735
+ELEV_ROOF_C = (3.17, 6.2)        # c = 0.62〜0.735
+ELEV_HOUSE_C = (3.17, 5.81)      # c = 0.62〜0.72
+ELEV_LOAD_C = (3.43, 5.54)       # c = 0.63〜0.71
+ELEV_SIGN_C = 5.0                # 板の幅 2.3m が 6.2m に収まるよう、今の標識（5.28）より線路の側へ寄せる
+ELEV_SIGN_HALF = 1.15

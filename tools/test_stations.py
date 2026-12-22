@@ -46,6 +46,15 @@ def road_stop_script():
     return mod
 
 
+def rail_layout():
+    """線路の駅の寸法（objects/station/rail_stops/layout.py。Blender のモデルが読む値）。"""
+    path = os.path.join(ROOT, "objects", "station", "rail_stops", "layout.py")
+    spec = importlib.util.spec_from_file_location("rail_station_layout", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def monorail_stop_script():
     """モノレールの駅を描くスクリプト（高架の駅の絵のずらし ELEV_SHIFT の持ち主）。"""
     path = os.path.join(ROOT, "objects", "station", "monorail_stops", "draw_stops.py")
@@ -176,7 +185,10 @@ class StationTest(unittest.TestCase):
                 yield key, getattr(mod, "rs", mod), stop
 
     def test_far_platform_mirrors_near(self):
-        """奥の向き（8〜15）は、手前の向き（0〜7）の後ろと前の箱を c = 1 - c に写し、全部を後ろの絵に描く（#481）。"""
+        """奥の向き（8〜15）は、手前の向き（0〜7）の後ろと前の箱を c = 1 - c に写し、全部を後ろの絵に描く（#481）。
+
+        箱で描く関数の検査。線路の駅の関数は、狭軌・広軌の駅が使う（線路の駅の絵は Blender。test_rail_far_platform）。
+        """
         for key, rs, stop in self.station_scripts():
             for i in range(8):
                 near = self.drawn_boxes(rs, stop, 0, i) + self.drawn_boxes(rs, stop, 1, i)
@@ -186,19 +198,67 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(self.drawn_boxes(rs, stop, 1, i + 8), [], f"{key}: 向き {i + 8} の前の絵")
 
     def test_rail_elevated_station_inside_railing(self):
-        """高架の線路の駅（#476）は、屋根・倉庫・標識を含む全部の箱が、欄干の内側（中心から wall.u まで）に収まる。"""
+        """高架の線路の駅（#476）は、屋根・倉庫・標識を含む全部が、欄干の内側（中心から wall.u まで）に収まる。
+
+        寸法（layout.py）と、書き出した絵の両方で見る。絵の画素は、床の上面（-0.6m）から屋根の上（4.3m）までのどれかの高さで、
+        欄干の内側の帯に当たること（タイルの端まで広げた物は落ちる）。
+        """
+        from PIL import Image
         with open(os.path.join(ROOT, "infra", "rail", "dims.json"), encoding="utf-8") as f:
-            half = json.load(f)["wall.u"] / 26.4
-        found = 0
-        for key, rs, stop in self.station_scripts():
-            if not key.endswith("_station_elev") or key.startswith("monorail"):
-                continue
-            found += 1
-            for i in range(16):
-                for row in (0, 1):
-                    for b in self.drawn_boxes(rs, stop, row, i):
-                        self.assertTrue(0.5 - half <= b[0] and b[1] <= 0.5 + half, f"{key}: 向き {i} の {row} 行の箱 c = {b[0]}〜{b[1]}")
-        self.assertEqual(found, 2)
+            wall = json.load(f)["wall.u"]
+        half = wall / 26.4
+        layout = rail_layout()
+        for name in ("ELEV_PLATFORM_C", "ELEV_ROOF_C", "ELEV_HOUSE_C", "ELEV_LOAD_C"):
+            self.assertLessEqual(getattr(layout, name)[1], wall, name)
+        self.assertLessEqual(layout.ELEV_SIGN_C + layout.ELEV_SIGN_HALF, wall)
+        for key in ("train_station_elev", "freight_station_elev"):
+            with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", key + ".png")) as im:
+                px = im.convert("RGB").load()
+            for row in (0, 1):
+                for col in range(16):
+                    bad = []
+                    for y in range(256):
+                        for x in range(256):
+                            if px[col * 256 + x, row * 256 + y] == (231, 255, 255):
+                                continue
+                            a = (x + 0.5 - 128) / 128  # u - v
+                            cs = []
+                            for z in (-0.6, 4.3):
+                                b = (y + 0.5 - 128 + z * 5.94) / 64  # u + v
+                                cs.append((b + a) / 2 if col % 2 == 0 else (b - a) / 2)
+                            if max(cs) < 0.5 - half - 0.01 or min(cs) > 0.5 + half + 0.01:
+                                bad.append((x, y))
+                    self.assertEqual(bad[:5], [], f"{key}: {row} 行 {col} 列が欄干の外（{len(bad)} 画素）")
+
+    def test_rail_far_platform(self):
+        """線路の奥のホーム（向き 8〜15。#481）は、手前を c = 1 - c に写した位置（c = 0〜0.42）にある。"""
+        from PIL import Image
+        for name in ("train_station", "freight_station"):
+            with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", name + ".png")) as im:
+                px = im.convert("RGB").load()
+            for col, axis in ((8, "NS"), (9, "EW")):
+                for c, want in ((0.02, True), (0.40, True), (0.50, False)):  # 線路の側は、c = 0.42 のホームの側面が少し下に見える
+                    a = 0.09
+                    u, v = (c, a) if axis == "NS" else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - 0.9 * 5.94)
+                    self.assertEqual(px[x, y] != (231, 255, 255), want, f"{name}: {axis} c={c}")
+
+    def test_rail_station_player_colors(self):
+        """線路の駅は、屋根の縁の帯が会社の色1、駅名の板が色2（案 B。#847）。屋根のある絵（手前は前の絵、奥は後ろの絵）にあり、
+        手前のホームだけの絵と道具の絵には無い。"""
+        from PIL import Image
+        import playercolor
+        pc2 = set(playercolor.PC2)
+        for key in ("train_station", "freight_station", "train_station_elev", "freight_station_elev"):
+            with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", key + ".png")) as im:
+                px = im.convert("RGB").load()
+            cells = [(row, col, (row == 1) == (col < 8)) for row in (0, 1) for col in range(16)] + [(2, 0, False)]
+            for row, col, want in cells:
+                found = [px[col * 256 + x, row * 256 + y] for x in range(256) for y in range(256)]
+                n1 = sum(1 for p in found if p in PLAYER1_RGB)
+                n2 = sum(1 for p in found if p in pc2)
+                self.assertEqual((n1 > 100, n2 > 0), (want, want), f"{key}: {row} 行 {col} 列（色1 {n1}・色2 {n2}）")
 
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。

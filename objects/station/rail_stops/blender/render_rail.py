@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import stop_sheet as rc  # noqa: E402（tools/ と tools/blender/ の道も足す）
 
-KEYS = ("train_station",)
+KEYS = ("train_station", "freight_station", "train_station_elev", "freight_station_elev")
 LAYOUTS = 16
 ICON_BG = (84, 104, 134)   # draw_stops.py の ICON_BG と同じ
 
