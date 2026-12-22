@@ -82,8 +82,8 @@ def _back_patch(piece, line, straight, turns):
     return piece in turns and ("nw" in turns or line in straight)
 
 
-def trim(sheet):
-    """RGB の線路のシートを書き換える。"""
+def trim(sheet, rail_only=False):
+    """RGB の線路のシートを書き換える。rail_only はレールだけの絵（レールの端を切らないよう、T 字・十字の外の画素も隣との境では戻す）。"""
     for season in SEASON_ROWS:
         diagonals = [_cell(sheet, 2 + season, col).load() for col in range(4)]
         lines = {name: _cell(sheet, row + season, col).load() for name, (row, col) in LINE_CELL.items()}
@@ -108,12 +108,14 @@ def trim(sheet):
                 turns = cell_turns(name, all_turns, state)
                 masks = [lines[k] for k in straight] + [corners[k] for k in turns]
                 cell = _cell(sheet, row + season, col)
-                orig = cell.copy().load()
                 px = cell.load()
+                before = cell.copy()
                 for y in range(CELL):
                     for x in range(CELL):
                         if px[x, y] != CLEAR and all(m[x, y] == CLEAR for m in masks):
                             px[x, y] = CLEAR
+                # 砂利は升の外まで石があり、T 字・十字では直線・曲がりに無い点が境に出るので、戻すのは直線か曲がりにある画素だけ（#954）
+                orig = (before if rail_only else cell.copy()).load()
                 for piece, x0, line in BACK_CORNERS:
                     if not _back_patch(piece, line, straight, turns):
                         continue
@@ -149,9 +151,12 @@ def trim_elevated(sheet):
             sheet.paste(cell, (col * CELL, (row + season) * CELL))
 
 
-def trim_file(path, kind):
+def trim_file(path, kind, rail_only=False):
     """path の線路のシートを書き換える。kind は way.json の track か elevated。"""
     with Image.open(path) as im:
         sheet = im.convert("RGB")
-    (trim_elevated if kind == "elevated" else trim)(sheet)
+    if kind == "elevated":
+        trim_elevated(sheet)
+    else:
+        trim(sheet, rail_only)
     sheet.save(path)

@@ -167,9 +167,29 @@ def level_track(rgb, clear=(231, 255, 255)):
     r, g, b = (out[..., i] >> 3 for i in range(3))
     pink = (out.max(axis=2) - out.min(axis=2) <= 24) & (r > g) & (b >= g) & (out != clear).any(axis=2)
     out[..., 1] = np.where(pink, r * 8 + (out[..., 1] & 7), out[..., 1])
-    glow = np.isin(out[..., 1], GLOWING_GREYS) & (out[..., 0] == out[..., 1]) & (out[..., 1] == out[..., 2])
+    glow = np.isin(out[..., 1], greys.GLOWING_GREYS) & (out[..., 0] == out[..., 1]) & (out[..., 1] == out[..., 2])
     out[..., 2] = np.where(glow, out[..., 2] - 1, out[..., 2])
     return out.astype(np.uint8)
+
+
+# 高架・橋の絵のセルと、同じ形の地上の線路のセル（夏は同じ行。雪は、手前の絵の行がある高架・橋が 8 行下、地上が 4 行下）
+DECK_SEASONS = ((0, 0), (8, 4))
+ELEVATED_CELLS = [((row + deck, col), (row + ground, col)) for deck, ground in DECK_SEASONS for row in range(4) for col in range(15)]
+# 橋の端（3 行。AMI の backstart・backstart2）の床は平らで、線路は直線と同じ所にある。列 0・1・5・6 が南北、ほかが東西
+BRIDGE_CELLS = [((row + deck, col), (row + ground, col)) for deck, ground in DECK_SEASONS
+                for row, col in ((0, 2), (0, 3), *((1, c) for c in (0, 1, 2, 3, 5, 6, 7, 8)))]
+BRIDGE_CELLS += [((3 + deck, col), (ground, 2 if col in (0, 1, 5, 6) else 3)) for deck, ground in DECK_SEASONS for col in (0, 1, 2, 3, 5, 6, 7, 8)]
+
+
+def level_track_in(rgb, ground, cells, size=512, clear=(231, 255, 255)):
+    """高架・橋・坑口の絵のうち、砂利の線路の所だけに level_track をかける（床・壁・桁の色は変えない。#954）。ground は同じ軌間の地上の線路の絵、
+    cells は [(絵のセル, 地上の線路のセル), ...]。線路はセルの中の同じ位置にあるので、地上の絵の描かれている画素を線路の範囲に使う。"""
+    out = rgb.copy()
+    for (row, col), (grow, gcol) in cells:
+        part = out[row * size:(row + 1) * size, col * size:(col + 1) * size]
+        mask = (ground[grow * size:(grow + 1) * size, gcol * size:(gcol + 1) * size] != clear).any(axis=2)
+        part[mask] = level_track(part, clear)[mask]
+    return out
 
 
 def straight_diagonal(paths):
@@ -342,9 +362,9 @@ def switch_bed_on_rails(source):
     路面軌道の T字のすき間埋め（tram_gore）も、切り替わった絵では敷かない（道床を消した角に小さい塗りが残る）。
     差し替える所がどれも 1 か所でなければ ValueError。"""
     edits = (
-        # tram_bed・tram_edge は路面軌道の床と縁の帯。AMI は道床と数えないので足す
+        # tram_bed・tram_edge は路面軌道の床と縁の帯、solid の部品は砂利の線路の石・斜面・裾・草（ami_way_rail.py。#954）。AMI は道床と数えないので足す
         ('on_bed = lambda p: p.name in bed_fills and p.group == "body"',
-         'on_bed = lambda p: p.name in (*(bed_fills or BED_FILLS), "tram_bed", "tram_edge") and p.group == "body"'),
+         'on_bed = lambda p: (p.name in (*(bed_fills or BED_FILLS), "tram_bed", "tram_edge") or p.solid) and p.group == "body"'),
         # fill が偽なのは分岐の絵の走行面の組だけ
         ("if not any(p.datum == fpart.datum for p in ps):",
          'if (not fill and fpart.name == "tram_gore") or not any(p.datum == fpart.datum for p in ps):'),

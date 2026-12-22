@@ -1,0 +1,101 @@
+"""砂利の線路の絵の灰色のまだら取り（#954）の検査。加工そのもの（ami_way_hooks.level_track）と、コミット済みの PNG を見る。MIT License。
+
+本体は色を 8 段きざみに落とす。石 1 個ごとに明るさと色味が違う砂利では、赤だけが 1 段上の画素が散ると赤紫のまだらに見える。
+"""
+import os
+import sys
+import unittest
+
+from PIL import Image
+
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import ami_way  # noqa: E402
+import ami_way_hooks  # noqa: E402
+
+CLEAR = (231, 255, 255)
+CELL = 512
+WAYS = {"pak256_rail": "infra/rail", "pak256_narrow_rail": "infra/narrow", "pak256_wide_rail": "infra/wide"}
+
+
+def pinkish(colors):
+    """(赤紫の画素の数, 灰色の画素の数)。赤紫は、8 段きざみで赤が緑より上、青が緑以上。colors は [(数, (r, g, b)), ...]"""
+    bad = total = 0
+    for count, (r, g, b) in colors:
+        if (r, g, b) == CLEAR or max(r, g, b) - min(r, g, b) > 24:
+            continue
+        total += count
+        if r >> 3 > g >> 3 and b >> 3 >= g >> 3:
+            bad += count
+    return bad, total
+
+
+def colors(image):
+    return image.getcolors(image.width * image.height)
+
+
+class LevelTrackTest(unittest.TestCase):
+    """level_track と level_track_in（numpy が要る）。"""
+
+    def setUp(self):
+        if np is None:
+            self.skipTest("numpy が無い")
+
+    def gravel(self):
+        """明るさと色味が 1 画素ごとに違う灰色の面（左の列は透明の色、右の列はさびの茶色）"""
+        rng = np.random.default_rng(954)
+        base = rng.integers(90, 170, (40, 40, 1))
+        rgb = (base + rng.integers(-7, 8, (40, 40, 3))).astype(np.uint8)
+        rgb[:, 0] = CLEAR
+        rgb[:, -1] = (110, 70, 50)
+        return rgb
+
+    def test_pink_goes_and_rust_and_clear_stay(self):
+        rgb = self.gravel()
+        self.assertGreater(pinkish(colors(Image.fromarray(rgb)))[0], 50)
+        out = ami_way_hooks.level_track(rgb)
+        self.assertEqual(pinkish(colors(Image.fromarray(out)))[0], 0)
+        self.assertTrue((out[:, 0] == CLEAR).all())
+        self.assertTrue((out[:, -1] == (110, 70, 50)).all())
+
+    def test_deck_and_walls_stay(self):
+        """高架の絵では、地上の線路の画素がある所だけが変わる"""
+        rgb = self.gravel()
+        rgb = np.concatenate([rgb] * 4)
+        ground = np.full((40, 40, 3), CLEAR, dtype=np.uint8)
+        ground[10:30, 10:30] = 0
+        out = ami_way_hooks.level_track_in(rgb, ground, [((0, 0), (0, 0)), ((3, 0), (0, 0))], size=40)
+        changed = (out != rgb).any(axis=2)
+        self.assertTrue(changed[10:30, 10:30].any())
+        self.assertTrue(changed[130:150, 10:30].any())
+        changed[10:30, 10:30] = changed[130:150, 10:30] = False
+        self.assertFalse(changed.any())
+        self.assertEqual(pinkish(colors(Image.fromarray(out[10:30, 10:30])))[0], 0)
+
+
+class CommittedRailTest(unittest.TestCase):
+    def test_ground_tracks_have_no_pink(self):
+        for name, folder in WAYS.items():
+            with self.subTest(name), Image.open(os.path.join(ROOT, folder, name, name + ".png")) as image:
+                # 0 行の 1 列まではアイコンとカーソル
+                bad, total = pinkish(colors(image.convert("RGB").crop((0, CELL, image.width, image.height))))
+                self.assertGreater(total, 10000, "灰色の画素が少なすぎる（読む絵が違う）")
+                self.assertLess(bad / total, 0.005, f"赤紫が {bad}/{total}")
+
+    def test_every_gravel_track_uses_known_look(self):
+        """look は ami_way_rail.LOOKS の名前（Blender の外では読めないので、ソースの表の名前で見る）"""
+        with open(os.path.join(ROOT, "tools", "ami_way_rail.py"), encoding="utf-8") as f:
+            text = f.read()
+        looks = text[text.index("\nLOOKS = {"):text.index("\n}\n", text.index("\nLOOKS = {"))]
+        for name, path in ami_way.specs().items():
+            look = ami_way.load_spec(path).get("look", "standard")
+            self.assertIn(f'\n    "{look}": dict(', looks, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

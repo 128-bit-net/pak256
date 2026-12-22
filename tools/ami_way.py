@@ -63,6 +63,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
 CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
+RAIL_KINDS = ("track", "elevated", "bridge", "tunnel")  # 砂利の線路を描く kind（ami_way_rail.py。#954）
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
 FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_elevated": "ami_monorail_straddle_elev_center",
@@ -97,15 +98,15 @@ def load_spec(path):
     required, optional = {"kind", "base", "dat"} | set(KINDS[kind]), {"profile", "dims"}
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
-    if kind in ("road", "road_elevated", "road_bridge", "road_tunnel", "track", "elevated", "bridge", "tunnel", "tram",
+    if kind in ("road", "road_elevated", "road_bridge", "road_tunnel", "tram",
                 "canal", "monorail", "monorail_elevated", "monorail_tunnel",
                 "crossing", "canal_crossing"):
-        # 路面の色と汚れ（ami_way_blender.road_weathering・track_weathering・tram_weathering。道路・線路・路面軌道でキーが違う。#340）
+        # 路面の色と汚れ（ami_way_blender.road_weathering・tram_weathering。道路・路面軌道でキーが違う。#340）
         optional.add("weathering")
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
-    if kind == "track":
-        optional.add("look")  # 道床・まくらぎ・レールの見た目の案（ami_way_rail.LOOKS。#954）
+    if kind in RAIL_KINDS:
+        optional.add("look")  # 砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -425,6 +426,25 @@ def level_sheet(sheet, level=greys.level_steps):
     Image.fromarray(level(rgb)).save(sheet)
 
 
+def rail_leveler(name, spec, found):
+    """砂利の線路の灰色をそろえる関数（level_sheet に渡す）。高架・橋・坑口は、線路の所だけにかける（#954）。"""
+    if spec["kind"] == "track":
+        return ami_way_hooks.level_track
+    import numpy as np
+    from PIL import Image
+
+    way = re.sub(r"_(elev|bridge|tunnel)$", "", name)
+    folder = os.path.dirname(found[way])
+    with Image.open(os.path.join(folder, way + ".png")) as img:
+        ground = np.asarray(img.convert("RGB"))
+    cells = ami_way_hooks.BRIDGE_CELLS if spec["kind"] == "bridge" else ami_way_hooks.ELEVATED_CELLS
+    if spec["kind"] == "tunnel":
+        dats = os.path.join(os.path.dirname(found[name]), name + ".dat"), os.path.join(folder, way + ".dat")
+        cells = [(dat_cell(dats[0], f"backimage[{face}][{season}]"), dat_cell(dats[1], f"image[{direction}][0]"))  # 口の中は雪の絵でも夏のまま
+                 for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items() for season in (0, 1)]
+    return lambda rgb: ami_way_hooks.level_track_in(rgb, ground, cells)
+
+
 def dat_cell(dat, key):
     """dat の絵の参照 key（例 backimage[w][0]）が指すシートのセル (行, 列)。"""
     with open(dat, encoding="utf-8") as f:
@@ -554,14 +574,14 @@ def render(ami, env, blender, name, found):
     def finish(stage):
         if icons:
             icons(stage)
+        if spec["kind"] in RAIL_KINDS:  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
+            level_sheet(stage, rail_leveler(name, spec, found))
         if spec.get("trim_ends"):
-            ami_way_trim.trim_file(stage, spec["kind"])
+            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         if spec["kind"] in ami_way_hooks.LEVEL_KINDS:
             level_sheet(stage)
-        if spec.get("look"):
-            level_sheet(stage, ami_way_hooks.level_track)
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
             extend_mouths(stage, name, found)

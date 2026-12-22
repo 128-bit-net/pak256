@@ -6,12 +6,20 @@ AMI の在来線の部品（道床・まくらぎ・レール・汚れの帯）�
 虫食いの模様になる）。汚れは、石の色を場所ごとの割合で選んで見せる（レールの脇は鉄粉の茶、レールの間は油の黒）。
 
 石の並びはタイルの 1 辺を周期にし、升の中の位置だけで決める。隣の升とつながり、分岐で経路が重なる所でも同じ石が同じ所に出る。
-見た目の案は LOOKS。way.json の look で選ぶ（どの案も形の寸法は同じ）。
+砕石の見た目は LOOKS（way.json の look。省くと standard）、まくらぎの作りは SLEEPERS。どれも形の寸法は同じ。
+
+使い方（線路の描き分け R.TRACK_PROFILES の 1 つ profile に重ねる）:
+    Track(R, render, "standard").apply(profile)                  # 道床・まくらぎ・レール
+    Track(R, render, "standard").apply(profile, deck=True)       # 高架・橋・坑口の床の上の線路
+    Track(R, render, "standard").apply(profile, rail_only=True)  # レールだけ（別の道の上に重ねる）
+レールだけを自分で描く物（踏切・跳ね橋）は、交わる線路の look の色を rail_colors(way.json の中身) で受け取る。
 """
 import dataclasses
 import math
 import random
 
+import bmesh
+import bpy
 from mathutils import Vector
 
 TILE = 10.0
@@ -27,32 +35,45 @@ def grey(v, tint=WARM):
     return tuple(v * t for t in tint)
 
 
-LOOKS = {
-    # A: 濃い茶色の木まくらぎと、明るい砕石
-    "timber": dict(
-        edge=0.05, crib=0.080,
-        tones=dict(light=grey(0.43), mid=grey(0.375), dark=grey(0.32), crib=grey(0.36), slope0=grey(0.235), slope1=grey(0.20), sunny=grey(0.155), rust=(0.30, 0.225, 0.155), oil=grey(0.27), soil=(0.20, 0.165, 0.11)),
-        share=(0.30, 0.45), rust=0.25, oil=0.20, soil=0.25, bed=grey(0.27), toe=(0.15, 0.125, 0.08), shade=(0.055, 0.045, 0.035),
-        sleeper="timber", wood=((0.150, 0.078, 0.038), (0.175, 0.092, 0.046), (0.128, 0.066, 0.032)), side=(0.155, 0.075, 0.042), plate=(0.030, 0.026, 0.024), weeds=0),
-    # B: 明るいコンクリートのまくらぎと、中ほどの明るさの砕石。整った肩
-    "concrete": dict(
-        edge=0.03, crib=0.076,
-        tones=dict(light=grey(0.275), mid=grey(0.235), dark=grey(0.195), crib=grey(0.150), slope0=grey(0.150), slope1=grey(0.128), sunny=grey(0.095), rust=(0.185, 0.125, 0.080), oil=grey(0.105), soil=(0.17, 0.145, 0.10)),
-        share=(0.30, 0.45), rust=0.30, oil=0.20, soil=0.08, bed=grey(0.125), toe=(0.15, 0.13, 0.095), shade=(0.045, 0.042, 0.037),
-        sleeper="concrete", wood=(grey(0.74), grey(0.79), grey(0.69)), side=(0.145, 0.075, 0.045), plate=(0.060, 0.045, 0.036), weeds=0),
-    # C: 使い込んだ線路。色のあせた木まくらぎ、油と鉄粉で暗い砕石、縁の草
-    "aged": dict(
-        edge=0.07, crib=0.076,
-        tones=dict(light=grey(0.200, (1.0, 0.955, 0.81)), mid=grey(0.170, (1.0, 0.955, 0.81)), dark=grey(0.142, (1.0, 0.95, 0.80)), crib=(0.088, 0.074, 0.054),
-                   slope0=grey(0.112, (1.0, 0.95, 0.80)), slope1=grey(0.092, (1.0, 0.95, 0.80)), sunny=grey(0.075, (1.0, 0.95, 0.80)), rust=(0.135, 0.078, 0.040), oil=(0.055, 0.050, 0.041), soil=(0.150, 0.118, 0.068)),
-        share=(0.25, 0.45), rust=0.70, oil=0.60, soil=0.45, bed=(0.075, 0.065, 0.049), toe=(0.140, 0.112, 0.064), shade=(0.028, 0.024, 0.018),
-        sleeper="timber", wood=((0.440, 0.385, 0.270), (0.490, 0.432, 0.305), (0.395, 0.343, 0.238)), side=(0.165, 0.072, 0.036), plate=(0.060, 0.035, 0.022), weeds=55),
+SIDE_RGB = (0.155, 0.075, 0.042)  # レールの腹（さび）
+HEAD = ("pak256_rail_head", (0.92, 0.91, 0.88), 0.4)  # 車輪で磨かれた頭。踏切・路面軌道のレールの頭（AMI）と同じ色
+
+# 列車の少ない線路の、くすんだレール（頭, 腹）。狭軌の上に標準軌のレールを重ねても、4 本を見分けられる
+DULL = ("pak256_rail_head_dull", (0.50, 0.46, 0.40), 0.5), (0.075, 0.042, 0.028)
+
+# まくらぎ。colors は 1 本ごとに変わる 3 色、plate はレールの下の受け板、frost は雪の日の上面（雪が薄く残る）
+SLEEPERS = {
+    # 濃い茶色の木
+    "timber": dict(colors=((0.150, 0.078, 0.038), (0.175, 0.092, 0.046), (0.128, 0.066, 0.032)), plate=(0.030, 0.026, 0.024), shade=(0.055, 0.045, 0.035), frost=(0.300, 0.215, 0.165)),
+    # 明るいコンクリート（レールの載る所が高い。今はどの線路も使っていない）
+    "concrete": dict(colors=(grey(0.74), grey(0.79), grey(0.69)), plate=(0.060, 0.045, 0.036), shade=(0.045, 0.042, 0.037), frost=grey(0.50)),
 }
+
+STONES = dict(light=grey(0.43), mid=grey(0.375), dark=grey(0.32), crib=grey(0.33), slope0=grey(0.235), slope1=grey(0.20), sunny=grey(0.155),
+              rust=(0.235, 0.180, 0.130), oil=grey(0.27), soil=grey(0.17))
+EARTH = (1.0, 0.985, 0.74)  # 狭軌の砕石の色合い（土ぼこりをかぶった砂利）
+
+# 砕石。edge は裾の縁の出入り、crib はまくらぎの間の面の高さ、share は明るい石と中ほどの石の割合、rust・oil・soil は汚れた石の割合、
+# bed は石のすき間の下地、toe は裾の縁、weeds は裾の草の株の割合（%）
+LOOKS = {
+    "standard": dict(sleeper="timber", rail=(HEAD, SIDE_RGB), edge=0.03, crib=0.080, tones=STONES, share=(0.30, 0.45), rust=0.60, oil=0.20, soil=0.25,
+                     bed=grey(0.27), toe=grey(0.13), weeds=0),
+    # 狭軌: 土の色に寄せた砕石と、縁の草、くすんだレール
+    "rural": dict(sleeper="timber", rail=DULL, edge=0.05, crib=0.080,
+                  tones={**{n: tuple(v * t for v, t in zip(c, EARTH)) for n, c in STONES.items()}, "rust": (0.235, 0.180, 0.115)},
+                  share=(0.25, 0.45), rust=0.60, oil=0.20, soil=0.40, bed=grey(0.25, EARTH), toe=grey(0.12, EARTH), weeds=90),
+}
+
+
+def rail_colors(spec):
+    """線路の way.json の中身 spec から、レールの (頭の材質, 腹の色)"""
+    return LOOKS[spec.get("look", "standard")]["rail"]
+
 
 STONE = 0.155  # 石の間隔（画面で 2〜3px）
 
-HEAD_RGB = (0.60, 0.60, 0.575)
-SNOW = ("pak256_rail_snow", (0.945, 0.945, 1.0), 0.9)
+SNOW = ("pak256_rail_snow", (0.76, 0.76, 0.81), 0.9, 0.0, 0.22)  # 少し光らせて、石の陰の灰色の点を消す
+SNOW_HEAD = ("pak256_rail_head_snow", (0.30, 0.30, 0.29), 0.5)  # 雪の中のレールの頭（白い雪の上で読めるように、夏より暗い）
 
 # 石 1 個の元の形（正二十面体）
 _G = (1 + math.sqrt(5)) / 2
@@ -60,6 +81,18 @@ _ICO = [Vector(v).normalized() for v in ((-1, _G, 0), (1, _G, 0), (-1, -_G, 0), 
                                          (0, -1, -_G), (0, 1, -_G), (_G, 0, -1), (_G, 0, 1), (-_G, 0, -1), (-_G, 0, 1))]
 _ICO_FACES = ((0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
               (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1))
+
+
+def invisible():
+    """何も写らず、影も落とさない材質（雪の日の草は雪の下）"""
+    m = bpy.data.materials.get("pak256_rail_invisible")
+    if m is None:
+        m = bpy.data.materials.new("pak256_rail_invisible")
+        m.use_nodes = True
+        nt = m.node_tree
+        clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+        nt.links.new(clear.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    return m
 
 
 def _wrap(v):
@@ -112,7 +145,9 @@ class Track:
             raise SystemExit(f"[ami_way] look は {'・'.join(LOOKS)}: {look}")
         from sheetlib import core
         self.R, self.render, self.name, self.look = R, render, look, LOOKS[look]
+        self.tie = SLEEPERS[self.look["sleeper"]]
         self.avoid = core.AVOID
+        self.edge = TILE / 2 + core.CLIP_PAD  # AMI が部品を切る所（升の辺より少し外）
         self.rail = (render.RAIL_IN, render.RAIL_OUT)
         self.top = render.RAIL_Z1
         self.half = R.SLEEPER_LEN / 2
@@ -122,6 +157,7 @@ class Track:
         self.crest = render.BALLAST_SHOULDER
         self.points = scatter(STONE, 954)
         self.memo = {}
+        self.deck = False  # 高架・橋・坑口の床の上か（apply が入れる）
 
     # ---------------------------------------------------------------- 断面
     def surface(self, u):
@@ -164,19 +200,23 @@ class Track:
     def stones(self, path, k):
         """この経路の道床の石を {色の種類: [(頂点, 面), ...]} で返す"""
         others = [p for p, _ in self.avoid]
-        key = (tuple((round(p.x, 4), round(p.y, 4)) for q in (path, *others) for p in q), round(k, 4))
+        ks = [(w - 0.1) / self.bottom for _, w in self.avoid]  # ほかの経路の横幅の倍率（assemble が corridor × 倍率 + 0.1 を入れる）
+        key = (tuple((round(p.x, 4), round(p.y, 4)) for q in (path, *others) for p in q), tuple(round(v, 4) for v in (k, *ks)))
         if key in self.memo:
             return self.memo[key]
         look, bed = self.look, self.whole(path)
-        beds = [self.whole(p) for p in others]
-        ties = [(p.x, p.y, math.cos(a), math.sin(a)) for q in (path, *others) for p, a in self.spots(q)]
+        beds = list(zip([bed, *map(self.whole, others)], [k, *ks]))
+        near_bed = lambda x, y: min(self.offset(b, x, y) / v for b, v in beds)
+        ties = [(p.x, p.y, math.cos(a), math.sin(a), self.half * v) for q, v in zip((path, *others), (k, *ks)) for p, a in self.spots(q)]
         rail = sum(self.rail) / 2
         out = {t: [] for t in TONES}
         for x, y, i in self.points:
             own = self.offset(bed, x, y) / k
             if own > self.bottom:
                 continue
-            u = min([own] + [self.offset(b, x, y) / k for b in beds])
+            u = near_bed(x, y)
+            if self.deck and u > self.crest:  # 床の上では裾が床に埋まって斜面が 2px しか見えないので、石を置かず、縁を 1 本の線に見せる
+                continue
             rnd = random.Random(i * 7919 + 13)
             r = STONE * rnd.uniform(0.60, 0.74)
             # 裾の出入りは内側へ 1px まで。石の縁は道床の底の幅から出ない
@@ -185,8 +225,8 @@ class Track:
                 continue
             r = min(r, room)
             near = 9.0
-            for a, b, c, s in ties:
-                along, across = (x - a) * c + (y - b) * s, abs((y - b) * c - (x - a) * s) - self.half * k
+            for a, b, c, s, half in ties:
+                along, across = (x - a) * c + (y - b) * s, abs((y - b) * c - (x - a) * s) - half - 0.03
                 lit = -along if self.dark_side(c, s) > 0 else along  # 影の側は、影の幅だけ広く空ける
                 near = min(near, max(lit - self.width / 2, -lit - self.width / 2 - SHADE, across))
             r = min(r, near)  # まくらぎの上に重ならない大きさまで縮める
@@ -195,12 +235,16 @@ class Track:
             h = rnd.uniform(0.018, 0.026)
             if u < self.half or abs(u - rail) < 0.10:  # まくらぎの間は細かく低い
                 r, h = r * 0.86, h * 0.75
-            if u > self.crest:
-                h *= 0.7
+            if u > self.crest - 0.10:
+                h *= 0.6
             tone = self.tone(x, y, u, rail, rnd)
             if tone in ("slope0", "slope1") and self.offset(bed, x - 0.01, y - 0.01) > self.offset(bed, x, y):
                 tone = "sunny"  # 光の来る側（影の反対）を向く斜面は明るく写り、上面と区別がつかなくなるので、暗い石にする
-            out[tone].append(stone(x, y, self.surface(u) - 0.008, r, h, rnd))
+            verts, faces = stone(x, y, self.surface(u) - 0.008, r, h, rnd)
+            if u + r > self.crest:  # 肩の石は斜面に沿わせる（水平のままだと、奥の縁の輪郭から 1px ずつ突き出る）
+                for v in verts:
+                    v.z += min(0.0, self.surface(near_bed(v.x, v.y)) - self.surface(u))
+            out[tone].append((verts, faces))
         self.memo = {key: out}
         return out
 
@@ -228,10 +272,27 @@ class Track:
         light, mid = look["share"]
         return "light" if v < light else "mid" if v < light + mid else "dark"
 
+    def trimmed(self, geo):
+        """床の上では、升の外を切り落とす。地上は、隣の升の石の影のために升の外まで作り、はみ出しは絵の持ち分が隠すが、
+        橋の端では、升の辺の下に見える床の側面の前に浮いて見える。"""
+        if not self.deck:
+            return geo
+        bm = bmesh.new()
+        verts = [bm.verts.new(v) for v in geo[0]]
+        for f in geo[1]:
+            bm.faces.new([verts[i] for i in f])
+        for axis in (Vector((1, 0, 0)), Vector((0, 1, 0))):
+            for side in (1, -1):
+                bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=axis * (side * self.edge), plane_no=axis * side, clear_outer=True)
+        bm.verts.index_update()
+        out = [v.co.copy() for v in bm.verts], [tuple(v.index for v in f.verts) for f in bm.faces]
+        bm.free()
+        return out if out[1] else None
+
     def stone_shape(self, tone):
         def shape(path, k):
             found = self.stones(path, k)[tone]
-            return self.R.merge(found) if found else None
+            return self.trimmed(self.R.merge(found)) if found else None
         return shape
 
     def bed(self, path, k):
@@ -252,7 +313,7 @@ class Track:
                 z = self.surface(self.crest) - 0.008
                 ring = [(a, z - 0.03), (b, 0.004), (b, 0.018), (a, z)]
                 geo.append(self.R.sweep(bed, [(side * u, h) for u, h in ring][::side]))
-            return self.R.merge(geo) if geo else None
+            return self.trimmed(self.R.merge(geo)) if geo else None
         return shape
 
     def toe(self, path, k):
@@ -274,21 +335,21 @@ class Track:
                     f = (4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j)
                     faces.append(f if side < 0 else f[::-1])
             geo.append((verts, faces))
-        return self.R.merge(geo)
+        return self.trimmed(self.R.merge(geo))
 
     def weeds(self, path, k):
         """裾の草の株（細い三角の葉）"""
         bed, geo = self.whole(path), []
-        for x, y, i in scatter_cached(0.42, 77):
+        for x, y, i in scatter_cached(0.34, 77):
             u = self.offset(bed, x, y) / k
             rnd = random.Random(i * 31 + 7)
-            if not self.crest + 0.03 < u < self.bottom - 0.06 or rnd.random() > self.look["weeds"] / 100 * (0.3 + 1.4 * _wave(x, y, 5)):
+            if not self.crest - 0.06 < u < self.bottom - 0.05 or rnd.random() > self.look["weeds"] / 100 * (0.3 + 1.4 * _wave(x, y, 5)):
                 continue
             z = self.surface(u)
             for _ in range(rnd.randint(7, 11)):
-                a, lean, tall = rnd.uniform(0, 2 * math.pi), rnd.uniform(0.02, 0.06), rnd.uniform(0.06, 0.11)
+                a, lean, tall = rnd.uniform(0, 2 * math.pi), rnd.uniform(0.02, 0.06), rnd.uniform(0.07, 0.13)
                 bx, by = x + rnd.uniform(-0.07, 0.07), y + rnd.uniform(-0.07, 0.07)
-                w = 0.045
+                w = 0.055
                 geo.append(([Vector((bx - w * math.sin(a), by + w * math.cos(a), z)), Vector((bx + w * math.sin(a), by - w * math.cos(a), z)),
                              Vector((bx + lean * math.cos(a), by + lean * math.sin(a), z + tall))], [(0, 1, 2)]))
         return self.R.merge(geo) if geo else None
@@ -328,7 +389,7 @@ class Track:
                 else:
                     # 木は 1 本ずつ、長さ・向き・沈みが少し違う
                     ang += math.radians(rnd.uniform(-1.0, 1.0))
-                    a, b = half * rnd.uniform(0.95, 1.0), half * rnd.uniform(0.95, 1.0)
+                    a, b = half * rnd.uniform(0.98, 1.0), half * rnd.uniform(0.98, 1.0)
                     w *= rnd.uniform(0.96, 1.0)
                     rows = [(-a, w, z - rnd.uniform(0.0, 0.012)), (b, w, z - rnd.uniform(0.0, 0.012))]
                 geo.append(self.prism(p, ang, rows))
@@ -336,12 +397,15 @@ class Track:
         return shape
 
     def shade(self, path, k):
-        """まくらぎの脇の影（日の当たらない側の、石の無い暗いすき間）"""
+        """まくらぎの脇と両端の影（石の無い暗いすき間）。奥の端はレールの陰から 2px しか出ないので、端の影で長さを読ませる"""
         geo = []
         for p, ang in self.spots(path):
             c, s = math.cos(ang), math.sin(ang)
             a = self.dark_side(c, s) * (self.width + SHADE) / 2
             geo.append(self.R.box(p.x + a * c, p.y + a * s, self.look["crib"], SHADE, 2 * self.half * k, 0.03, rot=ang))
+            for end in (1, -1):
+                v = end * (self.half * k + 0.02)
+                geo.append(self.R.box(p.x - v * s, p.y + v * c, self.look["crib"] + 0.02, self.width, 0.04, 0.05, rot=ang))
         return self.R.merge(geo)
 
     def plates(self, path, k):
@@ -374,42 +438,56 @@ class Track:
         return self.R.merge([self.R.sweep(path, [(side * (m * k + u), z) for u, z in ring][::side]) for side in (1, -1)])
 
     # ---------------------------------------------------------------- 描き分けへ入れる
-    def apply(self, profile):
-        """profile の部品と材質を差し替える"""
-        R, look, tag = self.R, self.look, f"pak256_rail_{self.name}"
+    def apply(self, profile, rail_only=False, deck=False):
+        """profile の部品と材質を差し替える。rail_only はレールだけを残す。deck は高架・橋・坑口の床の上（草を生やさず、升の外を切り落とす）。"""
+        self.deck = deck
+        R, look, tie, tag = self.R, self.look, self.tie, f"pak256_rail_{self.name}"
         gone = lambda path, k: None
         old = {p.name: p for p in tuple(R.TRACK_PARTS) + tuple(profile.get("parts", ())) + tuple(R.TRACK_EXTRAS)}
         replace = dict(profile.get("replace") or {})
         parts = {p.name: p for p in profile.get("parts", ())}
+        skin, snow = {}, {}
 
-        def swap(name, material, shape):
-            part = dataclasses.replace(replace.get(name) or old[name], material=material, shape=shape)
+        def swap(name, shape, summer, winter):
+            part = dataclasses.replace(replace.get(name) or old[name], material=summer, shape=shape)
             (parts if name in parts else replace)[name] = part
+            # 名前で当たる AMI の材質は、部品の材質より先に効くので、名前でも入れる
+            skin[name], snow[name] = summer, winter
 
-        for name in ("oil", "rust0", "rust1", "sleeper_rust", "ballast_fill"):
-            swap(name, SNOW, gone)
-        swap("ballast", (f"{tag}_bed", look["bed"], 0.95), self.bed)
-        swap("sleeper", (f"{tag}_sleeper0", look["wood"][0], 0.85), self.sleepers(0))
-        side = (f"{tag}_side", look["side"], 0.8)
-        swap("railL", side, self.rail_side(-1))
-        swap("railR", side, self.rail_side(1))
-        swap("rail_head", (f"{tag}_head", HEAD_RGB, 0.35), self.rail_head)
-        new = [R.Part(f"stone_{t}", "bed", "bed", (f"{tag}_{t}", look["tones"][t], 0.95), self.stone_shape(t), solid=True, corridor=self.bottom)
-               for t in TONES]
-        new += [R.Part(n, "bed", "bed", (f"{tag}_{n}", look["tones"][t], 0.95), self.slope(n == "slope_sunny"), solid=True)
-                for n, t in (("slope_shade", "slope1"), ("slope_sunny", "sunny"))]
-        new.append(R.Part("toe", "bed", "bed", (f"{tag}_toe", look["toe"], 0.95), self.toe, solid=True))
-        new += [R.Part(f"sleeper{i}", "rail", "gauge", (f"{tag}_sleeper{i}", look["wood"][i], 0.85), self.sleepers(i)) for i in (1, 2)]
-        new.append(R.Part("shade", "rail", "gauge", (f"{tag}_shade", look["shade"], 0.95), self.shade))
-        new.append(R.Part("plate", "rail", "gauge", (f"{tag}_plate", look["plate"], 0.7), self.plates))
-        if look["weeds"]:
-            new.append(R.Part("weeds", "bed", "bed", (f"{tag}_weeds", (0.135, 0.180, 0.050), 0.9, 0.0, 0.45), self.weeds, solid=True))
+        for name in ("oil", "rust0", "rust1", "sleeper_rust", "ballast_fill") + (("ballast", "sleeper") if rail_only else ()):
+            swap(name, gone, SNOW, SNOW)
+        head, side_rgb = look["rail"]
+        side = (f"{tag}_side", side_rgb, 0.8)
+        swap("railL", self.rail_side(-1), side, side)
+        swap("railR", self.rail_side(1), side, side)
+        swap("rail_head", self.rail_head, head, SNOW_HEAD)
+        new = []
+        if not rail_only:
+            wood = [(f"pak256_sleeper_{look['sleeper']}{i}", c, 0.85) for i, c in enumerate(tie["colors"])]
+            frost = (f"pak256_sleeper_{look['sleeper']}_snow", tie["frost"], 0.9)
+            plate = ("pak256_rail_plate", tie["plate"], 0.7)
+            swap("ballast", self.bed, (f"{tag}_bed", look["bed"], 0.95), SNOW)
+            swap("sleeper", self.sleepers(0), wood[0], frost)
+
+            def add(name, datum, width, shape, summer, winter=SNOW, **options):
+                new.append(R.Part(name, datum, width, summer, shape, **options))
+                skin[name], snow[name] = summer, winter
+
+            for t in TONES:
+                add(f"stone_{t}", "bed", "bed", self.stone_shape(t), (f"{tag}_{t}", look["tones"][t], 0.95), solid=True, corridor=self.bottom)
+            for name, t in (("slope_shade", "slope1"), ("slope_sunny", "sunny")):
+                add(name, "bed", "bed", self.slope(name == "slope_sunny"), (f"{tag}_{name}", look["tones"][t], 0.95), solid=True)
+            add("toe", "bed", "bed", self.toe, (f"{tag}_toe", look["toe"], 0.95), solid=True)
+            for i in (1, 2):
+                add(f"sleeper{i}", "rail", "gauge", self.sleepers(i), wood[i], frost)
+            add("shade", "rail", "gauge", self.shade, (f"pak256_sleeper_{look['sleeper']}_shade", tie["shade"], 0.95))
+            add("plate", "rail", "gauge", self.plates, plate, plate)
+            if not deck and look["weeds"]:
+                add("weeds", "bed", "bed", self.weeds, (f"{tag}_weeds", (0.190, 0.290, 0.065), 0.9, 0.0, 0.45), invisible, solid=True)
         profile["parts"] = tuple(parts.values()) + tuple(new)
         profile["replace"] = replace
-        mine = {p.name for p in new} | {"ballast", "ballast_fill", "sleeper", "railL", "railR", "rail_head"}
-        # 名前で当たる AMI と weathering の材質（夏）は、部品の材質より先に効くので外す
-        profile["skin"] = {n: m for n, m in {p.name: p.material for p in new + list(replace.values()) + list(parts.values())}.items() if n in mine}
-        profile["snow_skin"] = dict(profile.get("snow_skin") or {}, **{p.name: SNOW for p in new})
+        profile["skin"] = dict(profile.get("skin") or {}, **skin)
+        profile["snow_skin"] = dict(profile.get("snow_skin") or {}, **snow)
 
 
 _POINTS = {}

@@ -481,7 +481,7 @@ class TrimEndsTest(unittest.TestCase):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
-            ami_way_trim.trim(again)  # 切り替えの絵（10〜14 列）も含めて変わらない
+            ami_way_trim.trim(again, self.rail_only(name))  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
             if self.rail_only(name):
                 continue
@@ -496,6 +496,8 @@ class TrimEndsTest(unittest.TestCase):
             for season in (0, 4):
                 for (row, col), points in removed.items():
                     for x, y in points:
+                        if (row, col, x, y) == (2, 5, 204, 216) and pixel(season, 3, x, y) != ami_way_trim.CLEAR:
+                            continue  # 狭軌は、つながる直線の縁の草がこの点に出ていて、直線の帯の外ではない（#954）
                         self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
                 # 切り替えの絵の奥の角は、重なる曲がりと直線があるセル（値 1 の nse・sew・nsew）だけ、y=217 まで直線の画素になっている
                 for col, x0, source in ((10, 304, (0, 2)), (13, 204, (0, 3)), (14, 204, (0, 3)), (14, 304, (0, 2))):
@@ -506,6 +508,8 @@ class TrimEndsTest(unittest.TestCase):
                                 self.assertEqual(pixel(2 + season, col, x, y), want, (name, season, col, x, y))
                 for (row, col), points in self.KEPT.items():
                     for x, y in points:
+                        if pixel(row + season, col - 5, x, y) == ami_way_trim.CLEAR:
+                            continue  # 切る前の斜めのコマにも無い点（砂利の縁の出入り。#954）
                         self.assertNotEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
                 # 奥の角: 側面の色が重ならないよう、北西の曲がり（2 行 6 列）か直線の画素になっている
                 for col, x0, source in ((6, 304, (2, 6)), (7, 204, (2, 6)), (8, 204, (0, 3)), (9, 204, (2, 6)),
@@ -537,6 +541,12 @@ class TrimEndsTest(unittest.TestCase):
                         stray = [(x, y) for y in range(size) for x in range(size)
                                  if px[x, y] != ami_way_trim.CLEAR and all(m[x, y] == ami_way_trim.CLEAR for m in masks)]
                         if self.rail_only(name):  # レールだけの道は、新・北南西・十字の状態 2 の奥の角で、横のレールの両端が 3〜5px ずつ直線より長い（2 行・各 10 画素。#364）
+                            # 升の境のレールの端は、斜めと直線で 1 画素ずれることがある（セルごとに 3 つまで。描かれた画素の隣だけ。#954）
+                            ends = [(x, y) for x, y in stray if y > 280]
+                            self.assertLessEqual(len(ends), 3, (name, season, junction, state, ends))
+                            for x, y in ends:
+                                self.assertTrue(any(m[x + a, y + b] != ami_way_trim.CLEAR for m in masks for a in (-1, 0, 1) for b in (-1, 0, 1)), (name, junction, x, y))
+                            stray = [q for q in stray if q not in ends]
                             self.assertEqual(len(stray), 20 if junction in ("new", "nsw", "nsew") and state == 2 else 0, (name, season, junction, state))
                             self.assertTrue(all(222 <= y <= 223 for _, y in stray), (name, season, junction, state, stray))
                             continue
@@ -1279,8 +1289,8 @@ class HooksTest(unittest.TestCase):
                      "ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84 ",
                      "railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M",
                      # 線路の岸には線路の way の絵を写し、橋のレールは way の色（判断 217）。当たらなければ止める
-                     'check = drawbridge_track(way + ".png", SPEC.get("weathering", {}).get("rail_top", 1.0))', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\")\n            check()",
-                     'override(func, {"_bank": no_bank, "_road_cell": banks_only})', "(v[0], *parts._M_RAIL[1:])", "c * rail_top", '("pak256_deck_rail_top", top',
+                     'check = drawbridge_track(way + ".png", ami_way_rail.rail_colors(spec))', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\")\n            check()",
+                     'override(func, {"_bank": no_bank, "_road_cell": banks_only})', '"_M_RAIL": lambda v: colors[0], "_M_RAIL_SIDE": lambda v: (v[0], colors[1], 0.8)',
                      '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
             self.assertIn(line, hook)
 
@@ -1701,7 +1711,7 @@ class DiagonalPoleTest(unittest.TestCase):
         bed = '                on_bed = lambda p: p.name in bed_fills and p.group == "body"\n'
         gore = "                    if not any(p.datum == fpart.datum for p in ps):\n"
         out = ami_way_hooks.switch_bed_on_rails(bed + gore)
-        self.assertIn('p.name in (*(bed_fills or BED_FILLS), "tram_bed", "tram_edge")', out)
+        self.assertIn('(p.name in (*(bed_fills or BED_FILLS), "tram_bed", "tram_edge") or p.solid) and', out)
         self.assertIn('if (not fill and fpart.name == "tram_gore") or not any(', out)
         for broken in ("", bed, gore, bed + bed + gore):
             with self.assertRaises(ValueError):
@@ -1918,7 +1928,7 @@ class RenderTest(IconFixture):
         def extend(stage, name, found):
             self.calls.append(("extend", name, self.read(stage)))
 
-        with mock.patch.object(ami_way, "extend_mouths", extend):
+        with mock.patch.object(ami_way, "extend_mouths", extend), mock.patch.object(ami_way, "rail_leveler"), mock.patch.object(ami_way, "level_sheet"):
             self.render("pak256_rail_tunnel_x")
         self.assertEqual(self.calls[0][3]["SHEET_BOOL_CACHE"], "0")  # 坑口の雪（#558）
         self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "extend", "way_icons"])  # 48px のアイコンは加工の後
