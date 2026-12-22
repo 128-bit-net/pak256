@@ -306,6 +306,29 @@ class BuildingTest(unittest.TestCase):
 BUS_DIR = os.path.join(ROOT, "objects", "vehicle", "road", "bus")
 
 
+class GroundPartsTest(unittest.TestCase):
+    """工事中の敷地（objects/gui/blender/）と崖の縁の柵（objects/ground/temperate/blender/）のモデル（#941）。"""
+
+    MODELS = {"objects/gui/blender/construction.py": ("site", "things"),
+              "objects/ground/temperate/blender/fence.py": ("natural_left", "natural_back", "natural_both", "built_left", "built_back", "built_both")}
+
+    def test_models_follow_the_rules(self):
+        for path, variants in self.MODELS.items():
+            with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                text = f.read()
+            tree = ast.parse(text)
+            self.assertEqual(assigned(tree, "VARIANTS"), variants, path)
+            self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], path)
+            for word in ("os.environ", "PIL", "numpy"):          # Blender の Python には Pillow が無いことがある
+                self.assertNotIn(word, text, path)
+            self.assertIn("MIT License", text.split('"""')[1], path)
+            self.assertIn(path, redraw_check.LIBRARIES)
+
+    def test_redraw_check_runs_the_scripts(self):
+        for path in ("objects/gui/blender/render_construction.py", "objects/ground/temperate/blender/render_fence.py"):
+            self.assertIn(path, redraw_check.BLENDER_SCRIPTS)
+
+
 class BusTest(unittest.TestCase):
     """Blender で描くバス（#682）。モデルとコミットした絵の形（Blender は使わない）。"""
 

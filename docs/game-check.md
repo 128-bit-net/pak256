@@ -219,7 +219,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **橋は先に架けてから、approach（橋頭へ続く道）を敷く。** `tool_build_bridge` は始点の升に道があると `First click has side effects` と返して断る（#634、OTRP v64）。橋が架からなかったときは、戻りの文字列を見る。場面の例は [narrow_stage2_scene.nut](records/2026-12-18_narrowgauge-stage2-screens/narrow_stage2_scene.nut) の `bridge()`（橋を架けてから approach を敷く順）。
 - **台地の上に高架の端を置くときは、`coord3d` の z を始点・終点それぞれの升の地面の高さにする。** 違うと `work` は空文字 `""` を返して敷けない。始点と終点の高さが違うとき（片方が平地、片方が台地の上）は、同じ z を渡す `Game.road` では敷けないので、`command_x` を `Game.sq` で直に呼ぶ。地面の高さは `square_x(x,y).get_ground_tile().z`（#454）。#435 で「2 段の台地の上は敷けない」と見えたのは、台地の上にも z=0 を渡していたため。
 - **高架の升を z で探すときは、way の名前で絞る。** 高さ z に地面が無くても、`tile_x(x, y, z)` の `has_way` は下の地面の道を見つける（地面に敷いた道が z=0〜8 のどれでも見つかった）。返る升の `t.z` は渡した z のままなので、z の比べでは見分けられない。`t.get_way(wt).get_desc().get_name()` で高架の名前と比べる（#454）。
-- 建物（車庫・停留所など）は、置いた直後は建設中の縞。`debug.set_game_speed(64)` で進めてから撮る（2026-11-25、#58。`Game.settle`）。
+- 建物（車庫・停留所など）は、置いた直後は建設中の絵（工事中の敷地）。`debug.set_game_speed(64)` で進めてから撮る（2026-11-25、#58。`Game.settle`）。
 - **失敗の理由が `Call function failed` としか出ないときは、`try` で包んで返す**: `try { return <式> } catch(e) { return "catch: "+e }`（中で `return` しないと、`work` の戻りの失敗の文字列を捨てる）。道具が置くのを断ったときは、例外でなく `work` の戻りの文字列になることがある（下の街の建物・街の車の節）。
 - `run_squirrel` に渡す文字列の中に改行を入れない。呼ぶ側で書いた `\n` が本物の改行になって、コンパイルが通らない（`Game.sq` は流す前に止める。2026-11-25、#59）。
 - **文字列と数値の連結はエラーにならない**（#586）。`""+5` は `5` になり、小数・`true`・`null`・`coord`・`coord3d`・配列・テーブル・`player_x(0)` も文字列になる。`-` は文字列に使えない（`arith op - on between …` のエラー）。
@@ -368,7 +368,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - **位置は升の単位でしか読めない。** `convoy.get_pos()` は先頭の升で、升の中の位置は分からない。動いている列車を「口にかかった所」で撮るのは、升の中の位置が決まらないので、駅で止める。
 - **一時停止は `debug.pause()`、戻すのは `debug.set_game_speed(<速さ>)`。** `debug.pause()` を呼ぶと止まり（`debug.is_paused()` が `true`、ゲームの刻みが進まない）、戻す専用の命令は無いが、`debug.set_game_speed(1)` で動き出し `is_paused()` が `false` になった（#412）。止めている間も、`run_squirrel`（`gui.jump`・`get_pos`）と `@capture` は効いた。動く列車を `pause()` で狙って止める流れは試していない。`--send` 1 回ごとに Python の起動と見張りの待ち（約 0.3 秒）が挟まり、位置も先頭の升までしか読めないので、狙った升で止めるのは当てにしない（駅で止める）。ネットワークゲームでは効かない。
 - 駅の名札（`land stop 1 駅`）が写る。消すには起動のとき `Game(…, simuconf_extra=["show_names = 0"])`（`--interactive` の命令行には、この設定を渡す引数が無い。自作の Python から起動する）。
-- 場面を作った直後の絵は建設中の縞が残ることがある。上の手順の速さ 8 で、列車が着くまでの数秒回すと終わった。残っていたら `@settle` を送る。
+- 場面を作った直後の絵は建設中の絵が残ることがある。上の手順の速さ 8 で、列車が着くまでの数秒回すと終わった。残っていたら `@settle` を送る。
 - **動いている車両を続けて撮る**（口に入る瞬間の傷を探すとき）は、東の駅の積み込みの割合を 0 にして往復させ、`get_pos()` の升が範囲に入っているあいだ `capture` を繰り返す。撮れる間隔は約 0.3 秒（2026-12-10、#426。`docs/records/2026-12-10_ingame-shots-screens/shoot_tunnel426.py`・`portal_loop.nut`）。
 
 ## 分岐の切り替わった絵を撮る（`tool_set_switch_image`、#578）
@@ -527,7 +527,7 @@ with Game(env, "flat_1024_left_3", 47880) as g:
     g.capture("out/shot.png")              # capture_screen
 ```
 
-- 建物（車庫・停留所など）は、置いた直後は建設中の絵（黄と黒の縞）で、速さ 1 のままだと終わらない（#58）。撮る前に `g.settle(秒)` を呼ぶ（既定は実時間 15 秒、速さ 64。建物 1 つで約 12 秒、AMI の車庫では工事がゲーム内の約 100 秒かかったので、車庫は `g.settle(20)` にする（stations.md）。途中で止まっても速さ 1 に戻す）。待つ間に本体が止まったら、秒数を待ち切らずに `GameFatalError`（#142）。
+- 建物（車庫・停留所など）は、置いた直後は建設中の絵（工事中の敷地）で、速さ 1 のままだと終わらない（#58）。撮る前に `g.settle(秒)` を呼ぶ（既定は実時間 15 秒、速さ 64。建物 1 つで約 12 秒、AMI の車庫では工事がゲーム内の約 100 秒かかったので、車庫は `g.settle(20)` にする（stations.md）。途中で止まっても速さ 1 に戻す）。待つ間に本体が止まったら、秒数を待ち切らずに `GameFatalError`（#142）。
 - Squirrel の文字列の中に改行を入れると、本体でコンパイルが通らない。Python の通常の文字列に書いたバックスラッシュ n は本物の改行になるので、`sq`・`sq_file` は流す前に `ValueError` で止める（文字列の外の改行・注釈の中・`@"…"` は構わない）。区切りに改行を使わないか、raw 文字列で渡す。
 - 親が強制終了されても閉じる: ゲームは起動のとき Windows の Job Object（`KILL_ON_JOB_CLOSE`）に入れる。`tools/game.py` を動かす Python を `TaskStop` などで強制終了しても、OS がゲームを終わらせ、ポートを握ったまま残らない（#30 で 47810 が残った）。それでも、長い確かめは強制終了せず待つ。入れられなかったときは `[game] Job Object に入れられなかった` と出る（Python が別の Job の中で、入れ子にできない環境）。
 - `tools/vehicle_check/run.py`（[vehicles.md](vehicles.md) の「試験」）はこの上で動く。

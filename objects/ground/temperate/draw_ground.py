@@ -19,7 +19,7 @@ import math
 import os
 import sys
 
-from PIL import Image, ImageDraw  # ImageDraw は柵の絵が使う
+from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
 from specialcolors import SPECIAL as _SPECIAL  # noqa: E402
@@ -367,32 +367,6 @@ def wall(name, kind, h1, h2):
 WALL_SHAPES = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (0, 2), (1, 2), (2, 2), (-1, 1), (1, -1)]
 
 
-# ---------------------------------------------------------------- 柵（Fence）
-
-def fence(kind, artificial):
-    """kind: 0 = 左だけ、1 = 奥だけ、2 = 両方。"""
-    im = new_cell()
-    d = ImageDraw.Draw(im)
-    wood = rgba(122, 88, 52) if not artificial else rgba(120, 124, 130)
-    dark = rgba(86, 60, 36) if not artificial else rgba(84, 88, 94)
-
-    def edge(x0, y0, x1, y1):
-        n = 4
-        for i in range(n):
-            f = (i + 0.5) / n
-            px = x0 + (x1 - x0) * f
-            py = y0 + (y1 - y0) * f
-            d.rectangle([px - 2, py - 26, px + 1, py], fill=wood)
-        for hgt in (9, 19):
-            d.line([(x0 + 2, y0 - hgt), (x1 - 2, y1 - hgt)], fill=dark, width=3)
-
-    if kind in (0, 2):
-        edge(0, 192, 128, 128)
-    if kind in (1, 2):
-        edge(128, 128, 255, 192)
-    return im
-
-
 # ---------------------------------------------------------------- 印・境界（Marker・Borders）
 
 def edge_pixels(sw, se, ne, nw, front, width, dy=0):
@@ -531,14 +505,8 @@ def build_all(outdir):
         sheet.save(outdir)
         write_dat(outdir, fname + ".dat", objname, lines, note)
 
-    # Fence（自然の柵 3 枚 + 建物の柵 3 枚。左だけ・奥だけ・両方）
-    sheet = Sheet("fences", 3, 2)
-    lines = []
-    for art in (0, 1):
-        for kind in range(3):
-            sheet.put(art, kind, fence(kind, bool(art)))
-            lines.append(f"Image[{art * 3 + kind}][0]={sheet.ref(art, kind)}")
-    sheet.save(outdir)
+    # Fence（自然の柵 3 枚 + 建物の柵 3 枚。左だけ・奥だけ・両方）。絵は blender/render_fence.py が描き、ここは dat だけを書く
+    lines = [f"Image[{art * 3 + kind}][0]=fences.{art}.{kind}" for art in (0, 1) for kind in range(3)]
     write_dat(outdir, "fences.dat", "Fence", lines, "0〜2 が自然の柵（左・奥・両方）、3〜5 が建物の柵")
 
     # Marker（地面の印。前 27 枚 = sw + 3*se + 9*ne、奥 27 枚 = 27 + sw + 3*ne + 9*nw）
