@@ -112,6 +112,18 @@ def white():
     return mat("sym_white", lin((252, 252, 250)), rough=0.45, spec=0.4, emit=((1, 1, 1), 0.12))
 
 
+def question(cx, cy, r=4.6, w=3.5):
+    """? の形（弧と短い軸で 1 枚・点で 1 枚）。"""
+    y = cy - 3.6
+    a = [math.radians(t) for t in range(-190, 91, 10)]
+    out = [(cx + (r + w / 2) * math.cos(t), y + (r + w / 2) * math.sin(t)) for t in a]
+    inn = [(cx + (r - w / 2) * math.cos(t), y + (r - w / 2) * math.sin(t)) for t in a]
+    h, foot = w / 2, y + r + w / 2 + 1.7
+    # 弧の終わり（真下）から、軸を下へ伸ばす
+    hook = [p for p in out if not (p[1] > y and p[0] < cx + h)] + [(cx + h, y + r + 0.6), (cx + h, foot), (cx - h, foot), (cx - h, y + r - w / 2)]
+    return [hook + inn[::-1], ring(cx, foot + 3.0, 2.0)]
+
+
 def query():
     view(48)
     P = face()
@@ -120,7 +132,9 @@ def query():
     plate([bar(31.5, 31.5, 34, 34, 4.6)], steel, depth=4, bevel=1.4, z=-1.5, parent=P)
     plate([ring(19.5, 19.5, 16.2), ring(19.5, 19.5, 12.2)], steel, depth=5, bevel=1.7, parent=P)
     plate([ring(19.5, 19.5, 12.6)], mat("glass", lin((214, 238, 250)), rough=0.4, spec=0.3), depth=0.6, bevel=0.1, z=-0.5, parent=P)
-    text("?", 19.5, 19.8, 29, mat("ink", lin((22, 48, 84)), rough=0.6), z=0.4, depth=0.6, fat=0.05, parent=P)
+    ink = mat("ink", lin((18, 40, 76)), rough=0.8, spec=0.1)
+    for q in question(19.6, 19.8):
+        plate([q], ink, depth=0.8, bevel=0.1, z=0.6, parent=P)
 
 
 def remove(m=None):
@@ -130,7 +144,7 @@ def remove(m=None):
 
 def remove_red():
     """カーソルの × （赤）。"""
-    remove(mat("red", lin((234, 66, 54)), rough=0.45, spec=0.4))
+    remove(mat("red", lin((248, 74, 60)), rough=0.45, spec=0.4))
 
 
 def map_():

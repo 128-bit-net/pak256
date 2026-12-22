@@ -2,8 +2,8 @@
 
     python -X utf8 docs/records/2026-12-22_icon-ideas/plan_b.py [名前 ...]
 
-座標は画面の 48px。決まり: 絵は縁から 5px 以上空ける・主な線は 5px、細い線は 3px・角の丸みは四角 6px と形 1.5px・光は左上
-（面は明るい・暗いの 2 段、絵の右下に地の暗い色の影を 1.5px）・色は下の PAL だけ。
+座標は画面の 48px。決まり: 絵は縁から 3〜5px 空ける（線路と道路だけは縁の外まで続ける）・白の主な線は 5〜8px、細い線は 2〜3px・
+四角の角の丸みは 6px・光は左上（面は明るい・暗いの 2 段、絵の右下に地の暗い色の影を 1.4px）・色は下の 9 組を主にする。
 """
 import math
 import os
@@ -111,8 +111,8 @@ def question(c, x, y, col):
     c.rect(x - 1.6, y + 4.8, x + 1.6, y + 7.9, col)
 
 
-def remove(c):
-    for col, o in ((W2, 0.8), (W, 0)):
+def remove(c, lit=W, shade=W2):
+    for col, o in ((shade, 0.8), (lit, 0)):
         c.line([(12 + o, 12 + o), (36 + o, 36 + o)], 8, col)
         c.line([(36 + o, 12 + o), (12 + o, 36 + o)], 8, col)
 

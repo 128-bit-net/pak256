@@ -62,14 +62,6 @@ def drop_shadow(pic, dx=1.0, dy=1.2, blur=0.7, strength=0.45):
     return alpha_mix(Image.new("RGBA", pic.size, (8, 10, 16, 255)), a)
 
 
-def outline(pic, width, color=(18, 20, 26)):
-    """絵の外側の、濃い縁取り（48px の座標の太さ）。"""
-    n = max(3, int(width * U * 2) | 1)
-    small = pic.getchannel("A").resize((BIG // 4, BIG // 4), Image.BOX)
-    a = small.filter(ImageFilter.MaxFilter(max(3, (n // 4) | 1))).resize((BIG, BIG), Image.BICUBIC)
-    return alpha_mix(Image.new("RGBA", pic.size, (*color, 255)), a)
-
-
 def master(big, size=MASTER):
     """768px の下地を 128px の元にする（面積の平均 → 半透明を切る → 特別な色を避ける）。"""
     im = big.convert("RGBa").resize((size, size), Image.BOX).convert("RGBA")

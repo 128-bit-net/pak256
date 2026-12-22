@@ -28,6 +28,7 @@ BG = {   # 種類ごとの地の色（左上 → 右下。道のアイコンと�
 }
 # 物ごとに要る、model_a.py の場面
 SCENES = {n: (n,) for n in ("query", "remove", "map", "raise", "slope", "under", "money", "gear", "pause", "halt", "tram", "plane")}
+SCENES["remove"] = ("remove", "remove_red")      # 赤い × はカーソル用（cursors.py）
 SCENES.update(tree=("tree", "badge_plus"), railx=("badge_x",), rail=(), road=())
 GAIN = {"tree": 1.3, "tram": 1.12, "halt": 1.12, "money": 1.1, "road": 1.15}   # 小さく縮めると沈む物を明るくする倍率
 TREE_REF = "origin/claude/issue-896-tree-redraw"   # 木のモデル（PR 902）。main に入った後は objects/ の物を使う
