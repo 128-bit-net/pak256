@@ -1,6 +1,7 @@
 """やや大きな戸建て（pak256_house_wide）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
+夜の灯り（窓の一部・玄関の上の段）は tools/lights.py。
 - 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_house_wide）と同じ: 幅 12m（x）× 奥行き 9m（y）、2 階建ての壁 6m、
   棟まで 3.0m、中心は原点。切妻の棟は y の向きで、妻は画面の左の面（+y。玄関のある表）。画面の右の面（+x）は軒の側。
 - 部品は戸建て（house_small.py）と同じ作り（parts.py・parts_house.py）。屋根はスレート（今の絵の青灰）を瓦と同じ 0.5m の段で。
@@ -27,6 +28,8 @@ OV, EAVE = 0.45, 0.5                    # 妻の側の屋根の出・軒の出
 PITCH = 0.5                             # 瓦（スレート）の段（256 で約 4px に誇張）
 WIN_W, WIN_H = 1.4, 1.5                 # 窓（今の絵は 1.4×1.6m）
 FLOORS = (0.95, 3.75)                   # 窓の下端（1 階・2 階）
+# 夜に点く窓 {(局所の面, 階, 窓): 灯り}（見える 9 つのうち 3 つ）。1 階の左の部屋と、2 階の手前の角の部屋（表の右と、角を回った軒の側の手前）
+LIT = {("-x", 0, 0): "warm", ("-x", 1, 2): "warm_dim", ("+y", 1, 0): "warm_dim"}
 
 
 def build(variant):
@@ -67,7 +70,7 @@ def build(variant):
         for i, a in enumerate((-4.0, 0.0, 4.0)):
             if fl == 0 and i == 1:
                 continue
-            window(P, "-x", x0, a, zb, WIN_W, WIN_H, m, 4000 + 10 * fl + i)
+            window(P, "-x", x0, a, zb, WIN_W, WIN_H, m, 4000 + 10 * fl + i, LIT.get(("-x", fl, i)))
             wins.append(("-x", x0, a, zb, WIN_W))
     # 軒の側（局所の +y = ゲームの +x）: 各階 2 つ。2 階の奥（局所の x = +2.25）はバルコニーへの掃き出し窓
     for fl, zb in enumerate(FLOORS):
@@ -77,11 +80,11 @@ def build(variant):
                 # この窓はガラスを全部明るい側（空の映り）にする
                 window(P, "+y", y1, a, 3.1, 1.6, 2.0, dict(m, g_lo=m["g_hi"]), 1000 + 10 * fl + i)
                 continue
-            window(P, "+y", y1, a, zb, WIN_W, WIN_H, m, 1000 + 10 * fl + i)
+            window(P, "+y", y1, a, zb, WIN_W, WIN_H, m, 1000 + 10 * fl + i, LIT.get(("+y", fl, i)))
             wins.append(("+y", y1, a, zb, WIN_W))
 
     # 玄関（妻の中央）と、妻の上の換気口
-    porch(P, "-x", x0, 0.0, m, wood, wing=-1)
+    porch(P, "-x", x0, 0.0, m, wood, wing=-1, lit=True)
     gable_vent(P, "-x", x0, 0.0, H + 1.25, m["trim"], dark)
 
     # バルコニー（軒の側の 2 階、奥の窓の前。出 0.9m・腰壁 1.0m）

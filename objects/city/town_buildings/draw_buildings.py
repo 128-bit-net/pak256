@@ -102,36 +102,43 @@ def flat_box(cv, u0, u1, v0, v1, z0, z1, wall, roof, player=False):
 BUILDINGS = {
     "townhall": dict(
         name="pak256_townhall",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "tow", "build_time": 0, "passengers": 12, "chance": 100},
         note="役場。街が最初に建てる（住民 0 のとき）。3 階建て、屋上 13.2m、時計塔まで約 20m",
     ),
     "house_small": dict(
         name="pak256_house_small",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 1, "chance": 100},
         note="小さな戸建て。2 階建て、棟高 8.6m",
     ),
     "house_wide": dict(
         name="pak256_house_wide",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 1, "chance": 100},
         note="やや大きな戸建て。2 階建て、棟高 9m",
     ),
     "row_house": dict(
         name="pak256_row_house",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 2, "chance": 100},
         note="長屋・テラスハウス。3 階建て、棟高 11m",
     ),
     "apartment": dict(
         name="pak256_apartment",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
         note="集合住宅。5 階建て 15m",
     ),
     "shop": dict(
         name="pak256_shop",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 1, "chance": 100},
         note="商店。2 階建て 7.5m、縞の庇",
     ),
     "store": dict(
         name="pak256_store",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 2, "chance": 100},
         note="量販店・雑居ビル。4 階建て 14.3m、看板の帯",
     ),
@@ -143,16 +150,19 @@ BUILDINGS = {
     ),
     "workshop": dict(
         name="pak256_workshop",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 1, "chance": 100},
         note="町工場。平屋、棟高 6.1m、波板の切妻",
     ),
     "warehouse": dict(
         name="pak256_warehouse",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 2, "chance": 100},
         note="倉庫。高さ 8m、棟高 9.8m、巻き上げ戸",
     ),
     "factory": dict(
         name="pak256_factory",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 3, "chance": 100},
         note="工場。高さ 9m、のこぎり屋根、煙突 19m",
     ),
@@ -186,7 +196,7 @@ def table(key):
         "backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く",
         "  0: {0: {0: {0: {0: " + _seasons(key, 0) + "}}}}",
     ]
-    if "anim" in b:   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
+    if "anim" in b or b.get("lit"):   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
         lines += [
             "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ",
             "  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p + 1)}" for p in range(phases)) + "}}}}",
@@ -201,7 +211,8 @@ def main():
     )
     for key in BUILDINGS:
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
-            lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in BUILDINGS[key] else ""
+            b = BUILDINGS[key]
+            lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in b or b.get("lit") else ""
             f.write(header + lit + table(key))
 
 
