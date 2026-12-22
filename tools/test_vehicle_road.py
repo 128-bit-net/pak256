@@ -239,18 +239,28 @@ class TestRoadVehicles(unittest.TestCase):
     def test_cells_at_rule_position(self):
         for spec, table, img in self.each():
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL))
-            kw, kh = spec["scale"]
             for i, d in enumerate(V.DIRECTIONS):
-                whole = V.footprint(d, spec["length"], spec["width_m"] * kw, V.FRONT_UNITS)
-                pts = []
-                for t0, t1, height, *_ in spec["parts"]:
-                    for (x, y) in self.mod.part_corners(whole, t0, t1):
-                        pts += [V.to_screen(x, y, 0.0), V.to_screen(x, y, height * kh)]
-                ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
-                box = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)).getchannel("A").getbbox()
-                self.assertIsNotNone(box, d)
-                for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
-                    self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+                self.assert_at_rule_position(spec, d, img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)))
+
+    def assert_at_rule_position(self, spec, d, cell):
+        """cell の外接枠が、panel の車両 spec の d 向きの決まりの枠と ±TOL で合う。"""
+        kw, kh = spec["scale"]
+        whole = V.footprint(d, spec["length"], spec["width_m"] * kw, V.FRONT_UNITS)
+        pts = []
+        for t0, t1, height, *_ in spec["parts"]:
+            for (x, y) in self.mod.part_corners(whole, t0, t1):
+                pts += [V.to_screen(x, y, 0.0), V.to_screen(x, y, height * kh)]
+        ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+        box = cell.getchannel("A").getbbox()
+        self.assertIsNotNone(box, d)
+        for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
+            self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+
+    def test_trial_cells_at_rule_position(self):
+        # コミットした絵は Blender の物なので、--marker・--emulate-right で使う試験の絵（draw_cell）の位置はここで見る
+        spec = next(v for v in self.mod.VEHICLES if v["name"] == "pak256_bus")
+        for d in V.DIRECTIONS:
+            self.assert_at_rule_position(spec, d, self.mod.draw_cell(spec, d, False))
 
     def test_nothing_painted_over_the_skirt(self):
         # 車輪の暗い帯はいちばん下なので、帯より下の画素に車体の赤は出ない。部分の後ろの面を手前向きと誤ると、前の面の上に塗り重なる（#116）
