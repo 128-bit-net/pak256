@@ -158,7 +158,7 @@ def build(variant): ...   # その変種の物を作る
 
 空港の建物 4 種（`pak256_airport`・`pak256_hangar`・`pak256_airport_large`・`pak256_hangar_3x3` と口の升の `pak256_hangar_3x3_bay`。[#901](https://github.com/128-bit-net/pak256/issues/901)。夏と雪の 2 季節）は、`objects/airport/blender/` のモデルと `render_airport.py` が描く。モデルは向き 0 だけを書き、`parts_airport.py` の `Site.finish` が残りの向きへ回す。3×3 の格納庫は全体を 1 枚で描いて升に切る。決まりは [airport.md](airport.md) の「建物の絵」。
 
-本体は色を R・G・B とも 8 段きざみに落とすので、暖色寄りの灰色の広い面は、境目をまたぐと赤紫や黄緑のまだらになる。元の PNG では見えないので、絵はゲームの画面か、8 段に落とした色で確かめる。空港の建物は、描いた後に `render_airport.py` の `level_greys` で段をそろえる（`tools/test_air.py` が見る。2026-12-22、[記録](records/2026-12-22_airport-building-redraw.md)の「舗装のまだら」）。塗って描く道の灰色も同じで、赤と緑が同じ段に入る値にする。大型の滑走路・誘導路の路肩の (152, 150, 144) は画面で (152, 144, 144) の赤紫に寄ったので (152, 152, 144) にした（`draw_airport_large.py` の `SHOULDER`。2026-12-22、[#925](https://github.com/128-bit-net/pak256/issues/925) でゲームの画面の画素を数えた）。
+本体は色を R・G・B とも 8 段きざみに落とすので、暖色寄りの灰色の広い面は、境目をまたぐと赤紫や黄緑のまだらになる。元の PNG では見えないので、絵はゲームの画面か、8 段に落とした色で確かめる。空港の建物は、描いた後に `render_airport.py` の `level_greys` で段をそろえる（`tools/test_air.py` が見る。2026-12-22、[記録](records/2026-12-22_airport-building-redraw.md)の「舗装のまだら」）。そのほかの絵の共有の処理は `tools/greys.py`。赤紫に寄る画素は `level_greys`（建物など）、緑寄りのまだらも出るコンクリートの面は `level_steps` を使う（[#953](https://github.com/128-bit-net/pak256/issues/953)）。道の絵で掛かるのは、`ami_way_hooks.LEVEL_KINDS` の kind（今はモノレール）だけ。塗って描く道の灰色は、赤と緑が同じ段に入る値にする。大型の滑走路・誘導路の路肩の (152, 150, 144) は画面で (152, 144, 144) の赤紫に寄ったので (152, 152, 144) にした（`draw_airport_large.py` の `SHOULDER`。2026-12-22、[#925](https://github.com/128-bit-net/pak256/issues/925) でゲームの画面の画素を数えた）。
 
 ## 冬の絵
 
