@@ -2,9 +2,9 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 前（x = 0）から、煙室・ボイラー・運転室・炭水車の順（前後非対称。煙突が前）。軸の並びは 1C1（先輪 1・動輪 3・従輪 1）と、炭水車の 2 軸の台車 2 つ。
-- 色は今の PIL の絵（draw_trains.py の STEAM_*）の系統: 黒い車体（ボイラーは丸みが読める濃い灰、煙室・台枠は黒に近い灰）、真鍮の蒸気ドーム、
+- 色はBlender にする前の PIL の絵（draw_trains.py の STEAM_*）の系統: 黒い車体（ボイラーは丸みが読める濃い灰、煙室・台枠は黒に近い灰）、真鍮の蒸気ドーム、
   赤い動輪。運転室と炭水車の車体は #817 で会社の色1 にした（旧の赤茶・青灰は会社の色に置き換わった。common.player_paint。戸は 2 段下、炭水車の側面の板は 1 段下）。連結のすき間は gap.trim_ends（車体を前後で GAP_TRIM_M ずつ短くする）。煙は別の物（pak256_smoke_steam）なので描かない。
-- 外接枠は今の絵と同じ決まり（tools/test_vehicle_rail.py の check_sheet の style: steam。STEAM_ROWS の箱の外接と台車の箱の ±2px）:
+- 外接枠は前の PIL の絵と同じ決まり（tools/test_vehicle_rail.py の check_sheet の style: steam。STEAM_ROWS の箱の外接と台車の箱の ±2px）:
   前の端の緩衝梁と炭水車の後ろの梁を全幅・床の高さ（0.9m）に、煙突の上を 4.5m に置く。車輪は STEAM_ROWS の車輪の箱の中。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
@@ -31,7 +31,7 @@ L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く長さ 16.5m
 HW = WIDTH_M / 2
 XE = 0.05             # 前後の梁の、車両の端から内側への距離（連結器の頭だけが端まで出る）
 
-# 位置（x。今の絵の STEAM_BODY の割合 × L に合わせた）
+# 位置（x。前の PIL の絵の STEAM_BODY の割合 × L に合わせた）
 SMOKEBOX_X = (-0.35, -1.68)     # 煙室（前の面 〜 ボイラーとの継ぎ目）
 CAB_X = (-8.25, -11.88)         # 運転室（STEAM_BODY の 0.50〜0.72）
 TENDER_X = (-12.0, -16.2)       # 炭水車の車体（STEAM_BODY の 0.72〜1.0 の内）
@@ -59,7 +59,7 @@ CYL = (-1.35, -2.5, 1.0, 1.12, 0.3)   # シリンダー（x 前・後、横の�
 
 def materials():
     m = {}
-    # ボイラー: 黒い塗りだが真っ黒に潰さず、丸みの陰と照りが読める濃い灰（今の絵の STEAM_BOILER (84,88,100) の系統）
+    # ボイラー: 黒い塗りだが真っ黒に潰さず、丸みの陰と照りが読める濃い灰（前の PIL の絵の STEAM_BOILER (84,88,100) の系統）
     m["boiler"] = mat("st_boiler", (0.06, 0.064, 0.086), rough=0.5, spec=0.4, noise=(3.0, 0.05))
     m["black"] = mat("st_black", (0.03, 0.03, 0.034), rough=0.6, noise=(4.0, 0.08))          # 煙室・台枠・梁・歩み板（STEAM_BLACK (44,44,50)）
     m["smokebox"] = mat("st_smokebox", (0.028, 0.028, 0.03), rough=0.7, noise=(5.0, 0.1), bump=(40, 0.05))   # 煙室（つやの無い黒灰）

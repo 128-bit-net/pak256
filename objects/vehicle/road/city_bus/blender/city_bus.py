@@ -7,7 +7,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   窓から上の車体（元のクリーム）は淡い灰。帯は common.player_mat、下の赤は build の末尾の common.player_paint で会社の色にする。下に塗る色は灰色。
 - 扉は右側（進む向きの右）の前の端（前輪の前。帯を切って下まで）。左の側面の前は運転席の窓。窓は両側とも 6 枚。
 - 灯り（前照灯・尾灯・行先表示）は光らせない。
-- 大きさは今の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
+- 大きさはBlender にする前の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
 """
 import vehicles as V
 from common import box, mat, player_mat, player_paint
@@ -22,7 +22,7 @@ SCALE = (9 * V.M_PER_UNIT / 12.0, 1.22, 1.30)
 L, W = 12.0, 2.5
 HW = W / 2
 H = 3.3
-EAVE = 3.0                          # 屋根の丸みの始まり（今の絵の面取りの肩 3.3 - 0.32 にほぼ同じ）
+EAVE = 3.0                          # 屋根の丸みの始まり（前の PIL の絵の面取りの肩 3.3 - 0.32 にほぼ同じ）
 BAND_Z = (1.2, 1.5)
 WIN_Z = (1.58, 2.62)
 PILLAR = (-0.1, 0.1)    # 幅の倍率が 1.22 と小さいので、1px になるよう 0.2m にする
@@ -36,11 +36,11 @@ ROOF = (204, 206, 208)
 BAND = (128, 128, 132)
 
 
-# 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
+# 塗りの彩度（sat）は、描くと前の PIL の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
 def materials():
     m = base_materials("city")
     m["red"] = paint("city_red", RED, height=1.2, sat=0.9)
-    # 前照灯は光らせず、淡い黄色の塗りで今の絵の 2px の灯りに見えるようにする（灰色の小さい面では見えなかった）
+    # 前照灯は光らせず、淡い黄色の塗りで前の PIL の絵の 2px の灯りに見えるようにする（灰色の小さい面では見えなかった）
     m["lamp"] = mat("city_lampface", (0.92, 0.80, 0.42), rough=0.7, spec=0.2)
     m["cream"] = paint("city_cream", UPPER, gain=1.05, grime=0.0)
     m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))
@@ -100,13 +100,13 @@ def front(P, m):
     for s in (-1, 1):
         y0, y1 = (0.05, HW - 0.17) if s > 0 else (-HW + 0.17, -0.05)
         box(f"wsg{s}", -0.02, 0.02, y0, y1, *FRONT_WIN_Z, m["glass"], parent=P)
-    # 2 枚の窓の間の柱（車体の色）。今の絵の 1px の柱に合わせ、画素の列にそろうように中心から少しずらす
+    # 2 枚の窓の間の柱（車体の色）。前の PIL の絵の 1px の柱に合わせ、画素の列にそろうように中心から少しずらす
     box("wspost", -0.03, 0.03, PILLAR[0], PILLAR[1], FRONT_WIN_Z[0] - 0.06, FRONT_WIN_Z[1] + 0.06, m["cream"], parent=P)
     # 行先表示（光らない淡い橙の面と暗い枠）
     box("dest", -0.03, 0.015, -0.9, 0.9, 2.78, 3.0, m["dark"], parent=P)
     box("destl", -0.01, 0.02, -0.8, 0.8, 2.81, 2.97, m["amber"], parent=P)
     # 前の部品は前の端から 0.02m までしか出さない（w・e 向きで端に 1px の突起が出た）
-    # 前照灯: 暗い囲いの中の淡い面（帯の下の赤の面に。今の絵の 0.72〜0.95m）
+    # 前照灯: 暗い囲いの中の淡い面（帯の下の赤の面に。前の PIL の絵の 0.72〜0.95m）
     for s in (-1, 1):
         box(f"hlh{s}", -0.03, 0.015, s * 0.95 - 0.26, s * 0.95 + 0.26, 0.64, 1.02, m["dark"], bevel=0.03, parent=P)
         box(f"hl{s}", -0.01, 0.02, s * 0.95 - 0.21, s * 0.95 + 0.21, 0.69, 0.97, m["lamp"], bevel=0.03, parent=P)

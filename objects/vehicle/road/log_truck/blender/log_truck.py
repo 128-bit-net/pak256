@@ -3,7 +3,7 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Holz・Bretter）。
 - 1930 年代の前の平らな運転台（緑）と、平らな板の荷台。運転台の後ろに荷台の前の板。
 - 積んだ絵: Holz は丸太の俵積み（下から 6・5・4・3 本。径 0.4m）、Bretter は淡い色の板の束（前後 2 束 × 2 段、下に敷き木）。
-- 大きさは今の PIL の絵（draw_vehicles.py の LOG_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.40, 1.87) で描く。
+- 大きさはBlender にする前の PIL の絵（draw_vehicles.py の LOG_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.40, 1.87) で描く。
   運転台 2.73m（描く長さ）・高さ 2.7m、荷台 1.0m、丸太の山 2.5m・板 2.3m。
 - 荷台の両側に支柱を 3 本ずつ立てる（空・Holz・Bretter のどの絵にも。長物の貨車 log_wagon と同じ見分け方で、家具のトラック furniture_truck は立てない。#844）。
 - 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
@@ -32,10 +32,10 @@ GREEN = (62, 112, 72)
 DECK = (104, 90, 72)
 STAKE = (155, 160, 165)   # 支柱の色（会社の色にしない）
 STAKE_W = 0.16            # 支柱の太さ（x・y とも。どの向きでも 2px の線になる値）
-LOAD_X0, LOAD_X1 = CAB_X - 0.13, -L + 0.08    # 積み荷の前・後ろの端（今の絵の積み荷の箱と同じ）
+LOAD_X0, LOAD_X1 = CAB_X - 0.13, -L + 0.08    # 積み荷の前・後ろの端（前の PIL の絵の積み荷の箱と同じ）
 
 
-# 塗りの彩度（sat）は、描くと今の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
+# 塗りの彩度（sat）は、描くと前の PIL の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
 def materials():
     m = base_materials("log")
     m["body"] = paint("log_body", GREEN, sat=0.2)
