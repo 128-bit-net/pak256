@@ -34,8 +34,8 @@ HEIGHT_M = 8.66
 
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く胴の長さ（33.0m）
 HALF = SPAN_M / 2
-TAIL = (0.035, 0.273, 0.107)     # 尾翼 (44, 122, 78)（DC-3 と同じく、日陰で今の色になるよう線形の値を約 1.4 倍）
-STRIPE = (0.023, 0.195, 0.071)   # 窓の下の帯 (36, 108, 66)（胴の側面は日陰が多いので約 1.3 倍）
+TAIL = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 尾翼 (44, 122, 78)（DC-3 と同じく、日陰で今の色になるよう線形の値を約 1.4 倍）
+STRIPE = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 窓の下の帯 (36, 108, 66)（胴の側面は日陰が多いので約 1.3 倍）
 
 # 胴（前の仮の絵: 半径 1.7m、下 1.9m）
 R, Z0, ZT, ZN = 1.7, 1.9, 5.3, 3.5
@@ -122,7 +122,9 @@ def materials(front=False):
     m["skin"] = A.skin("dc6_skin", FINISH)                       # ナセル
     m["wing"] = A.skin("dc6_wing", FINISH, marks=wing_marks)     # 主翼・水平尾翼
     m["tail"] = A.paint("dc6_tail_front" if front else "dc6_tail", TAIL, marks=fin_marks)
+    A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["stripe"] = A.paint("dc6_stripe", STRIPE)
+    A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("dc6_glass", (0.022, 0.032, 0.048))
     m["engine"] = mat("dc6_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["blade"] = mat("dc6_blade", (0.035, 0.035, 0.04), rough=0.45, metal=0.3)

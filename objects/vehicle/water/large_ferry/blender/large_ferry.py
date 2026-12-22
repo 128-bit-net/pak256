@@ -57,18 +57,21 @@ HULL_SAT, HULL_K = 0.25, 1.0
 def materials():
     side = 0.74 + 0.28 * 0.707
     m = {}
-    m["hull"] = S.hull_paint("lf_hull", S.target(vivid(HULL, HULL_SAT), k=side * HULL_K), S.target(STRIPE, k=side), BOOT_Z, plate=0.05, spec=0.15)
+    m["hull"] = S.hull_paint("lf_hull", S.UNDER, S.target(STRIPE, k=side), BOOT_Z, plate=0.05, spec=0.15)   # 船体の側面は会社の色1（#822）
+    S.company_hull(m["hull"], BOOT_Z)
     m["deck"] = S.paint("lf_deck", S.target(DECK, S.TOP), rough=0.8, noise=(1.5, 0.05), spec=0.2)   # 車の甲板の塗装（灰）
     m["white"] = S.paint("lf_white", (0.98, 0.96, 0.88), rough=0.5)
     m["roof"] = S.paint("lf_roof", S.srgb(ROOF, 1.3), rough=0.7, spec=0.2)
     m["bridge_roof"] = S.paint("lf_broof", S.target(vivid(BRIDGE_ROOF, 0.25), S.TOP), rough=0.6, spec=0.2)
-    m["funnel"] = S.two_tone("lf_funnel", S.target(ORANGE, k=side), S.srgb(DARK), FUNNEL[4] - 0.5)
+    m["funnel"] = S.two_tone("lf_funnel", S.UNDER, S.srgb(DARK), FUNNEL[4] - 0.5)   # 煙突の本体は会社の色2（#822）
+    S.company_funnel(m["funnel"], FUNNEL[4] - 0.5)
     m["head"] = S.paint("lf_head", S.srgb(DARK), rough=0.6)
     m["mast"] = S.paint("lf_mast", S.srgb(MAST_C, 1.1), rough=0.5)
     m["glass"] = S.glass("lf_glass", S.target((52, 68, 90)))
     m["frame"] = S.paint("lf_frame", S.srgb((128, 98, 70)), rough=0.4)
     m["soot"] = S.paint("lf_soot", S.srgb((26, 26, 28)), rough=0.9, spec=0.1)
     m["dark"] = S.paint("lf_dark", S.srgb((46, 46, 50)), rough=0.6)
+    S.keep(m["dark"])   # 錨の穴は会社の色にしない
     return m
 
 

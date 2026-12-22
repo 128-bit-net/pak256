@@ -11,7 +11,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module,
+    PLAYER1, PLAYER2, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module, player_allow,
 )
 
 WATER_DIR = os.path.join(VEHICLE_DIR, "water")
@@ -114,7 +114,14 @@ class TestShips(unittest.TestCase):
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
-            assert_clean(self, img, spec["name"])
+            assert_clean(self, img, spec["name"], allow=player_allow(spec))
+            # 会社の色 1（船体）と色 2（煙突）が 8 方向すべてにある（#822）
+            cell, _ = self.cell_and_pad(spec)
+            for row in range(img.height // cell):
+                for i in range(8):
+                    cols = {(r << 16 | g << 8 | b) for _, (r, g, b, a) in img.crop((i * cell, row * cell, (i + 1) * cell, (row + 1) * cell)).getcolors(cell * cell) if a}
+                    self.assertTrue(cols & PLAYER1, f"{spec['name']} 行{row} 向き{i}: 色1 無し")
+                    self.assertTrue(cols & PLAYER2, f"{spec['name']} 行{row} 向き{i}: 色2 無し")
 
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:

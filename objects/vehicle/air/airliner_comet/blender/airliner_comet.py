@@ -34,8 +34,8 @@ HEIGHT_M = 8.7
 
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く胴の長さ（28.05m）
 HALF = SPAN_M / 2
-TAIL = (0.255, 0.110, 0.52)      # 尾翼 (108, 72, 150)（日陰の側面で今の色になるよう、線形の値を約 1.7 倍）
-STRIPE = (0.070, 0.033, 0.196)   # 窓の下の帯 (60, 40, 100)（約 1.55 倍）
+TAIL = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 尾翼 (108, 72, 150)（日陰の側面で今の色になるよう、線形の値を約 1.7 倍）
+STRIPE = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 窓の下の帯 (60, 40, 100)（約 1.55 倍）
 
 # 胴（前の仮の絵: r = 1.5、z0 = 1.5。円筒は a = 5.0k〜0.72L、0.9L まで絞り、尾へ）
 R, Z0 = 1.5, 1.5
@@ -142,7 +142,9 @@ def materials(front=False):
     m["skin"] = A.skin("comet_skin", FINISH)
     m["wing"] = A.skin("comet_wing", FINISH, marks=wing_marks)
     m["tail"] = A.paint("comet_tail_front" if front else "comet_tail", TAIL, marks=fin_marks)
+    A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["stripe"] = A.paint("comet_stripe", STRIPE)
+    A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("comet_glass", (0.022, 0.032, 0.048))
     m["engine"] = mat("comet_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("comet_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)

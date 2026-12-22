@@ -59,12 +59,14 @@ def materials():
     （舷側・壁は前の仮の絵の S の面の明るさ 0.94 倍の色、屋根・甲板は上の面の色に合わせる）"""
     side = 0.74 + 0.28 * 0.707     # 前の仮の絵の、真横から見た舷側の面の明るさ（Pillow の描画の面の明るさの式）
     m = {}
-    m["hull"] = S.hull_paint("f_hull", S.target(HULL, k=side), S.target(STRIPE, k=side), BOOT_Z)
+    m["hull"] = S.hull_paint("f_hull", S.UNDER, S.target(STRIPE, k=side), BOOT_Z)   # 船体の側面は会社の色1（下は灰。HULL の青は使わない。#822）
+    S.company_hull(m["hull"], BOOT_Z)
     m["deck"] = S.deck_planks("f_deck", S.srgb((170, 141, 102)))   # 甲板 (168,142,108) の彩度を少し上げた（描くと少し淡くなる）
     m["white"] = S.paint("f_white", (0.98, 0.96, 0.88), rough=0.5)   # 白い塗装（線形の上限に近い。縦の面は前の仮の絵より少し暗い）
     m["roof"] = S.paint("f_roof", S.srgb(HOUSE_ROOF, 1.3), rough=0.7, spec=0.2)
     m["bridge_roof"] = S.paint("f_broof", S.target(BRIDGE_ROOF, S.TOP), rough=0.6, spec=0.2)
-    m["funnel"] = S.two_tone("f_funnel", S.target(FUNNEL_RED, k=side), S.srgb(FUNNEL_TOP), FUNNEL[4] - FUNNEL_CAP)
+    m["funnel"] = S.two_tone("f_funnel", S.UNDER, S.srgb(FUNNEL_TOP), FUNNEL[4] - FUNNEL_CAP)   # 煙突の本体は会社の色2（下は灰。#822）
+    S.company_funnel(m["funnel"], FUNNEL[4] - FUNNEL_CAP)
     m["glass"] = S.glass("f_glass", S.target((52, 68, 90)))   # 窓 (58,72,88) を少し青く（描くと灰に寄る）
     m["frame"] = S.paint("f_frame", S.srgb((128, 98, 70)), rough=0.4)   # ニスを塗った木の窓枠
     m["porthole"] = S.glass("f_porthole", S.srgb((40, 48, 58)))
@@ -72,6 +74,7 @@ def materials():
     m["dark"] = S.paint("f_dark", S.srgb((46, 46, 50)), rough=0.6)
     m["hatch"] = S.paint("f_hatch", S.srgb((70, 84, 74)), rough=0.7)
     m["ring"] = S.paint("f_ring", S.target((232, 112, 40)), rough=0.5)
+    S.keep(m["porthole"], m["dark"])   # 舷窓・錨の穴は会社の色にしない
     return m
 
 
