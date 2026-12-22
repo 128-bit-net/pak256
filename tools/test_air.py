@@ -300,8 +300,19 @@ class BuildingGreyTest(unittest.TestCase):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)
                         if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5
-                        and (r >> 3 > g >> 3 or ((g >> 3) - (b >> 3) >= 2 and g - b <= 12))]
+                        and (r >> 3 > g >> 3 or (g >> 3) - (b >> 3) >= 2)]
             self.assertEqual(pink[:5], [], name)
+
+    def test_level_greys(self):
+        """段をそろえるのは灰色の面の G と B だけで、ほかの色（透明色・線の黄色）は変えない。"""
+        render = load("render_airport", "airport", "blender", "render_airport.py")
+        img = Image.new("RGB", (5, 1))
+        src = [(161, 159, 153), (162, 159, 146), (170, 168, 159), (231, 255, 255), (216, 184, 64)]
+        for x, c in enumerate(src):
+            img.putpixel((x, 0), c)
+        out = render.level_greys(img)
+        self.assertEqual([out.getpixel((x, 0)) for x in range(5)],
+                         [(161, 160, 153), (162, 160, 152), (170, 168, 160), (231, 255, 255), (216, 184, 64)])
 
 
 class AirlinerTest(unittest.TestCase):
