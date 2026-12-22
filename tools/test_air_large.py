@@ -123,7 +123,7 @@ class LargeWayTest(unittest.TestCase):
         """誘導線付きのエプロンの線は、大型の誘導路と同じ画素。線の無い所はエプロンと同じ舗装（#562）。"""
         for r in range(16):
             sheet = self.way_cell_colours(r)
-            self.assertEqual(large.YELLOW in sheet, bool(r), r)  # つながる升には線がある
+            self.assertEqual(any(small.is_line(c) for c in sheet), bool(r), r)  # つながる升には線がある
             for y in range(0, 100):
                 for x in range(0, 100):
                     u, v = (x + 0.5) / 100, (y + 0.5) / 100
@@ -485,7 +485,7 @@ class HangarWideTest(unittest.TestCase):
             self.assertTrue(badged(picture(key).crop((0, 256 * 4, 256, 256 * 5))), key)
         for key in large.BUILDINGS:
             sheet = picture(key)
-            self.assertTrue(badged(sheet.crop((0, sheet.height - 256, 256, sheet.height))), key)
+            self.assertTrue(badged(small.cell_of(sheet, max(large.BUILDINGS[key]["length"], large.BUILDINGS[key]["width"]), 0)), key)
         for key, row in (("air_stop_large", 2), ("hangar_3x3", 6), ("hangar_3x3_bay", 2)):
             self.assertTrue(badged(small.cell_of(picture(key), row, 0)), key)
 

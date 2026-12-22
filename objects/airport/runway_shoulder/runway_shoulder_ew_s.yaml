@@ -10,22 +10,22 @@ maintenance: 300
 topspeed: 20
 max_weight: 20
 intro_year: 1900
-image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵
-  "-": runway_shoulder_ew_s.0.0
-  "n": runway_shoulder_ew_s.0.1
-  "e": runway_shoulder_ew_s.0.2
-  "ne": runway_shoulder_ew_s.0.3
-  "s": runway_shoulder_ew_s.1.0
-  "ns": runway_shoulder_ew_s.1.1
-  "se": runway_shoulder_ew_s.1.2
-  "nse": runway_shoulder_ew_s.1.3
-  "w": runway_shoulder_ew_s.2.0
-  "nw": runway_shoulder_ew_s.2.1
-  "ew": runway_shoulder_ew_s.2.2
-  "new": runway_shoulder_ew_s.2.3
-  "sw": runway_shoulder_ew_s.3.0
-  "nsw": runway_shoulder_ew_s.3.1
-  "sew": runway_shoulder_ew_s.3.2
-  "nsew": runway_shoulder_ew_s.3.3
+image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵。0 = 夏、1 = 雪
+  "-": {0: runway_shoulder_ew_s.0.0, 1: runway_shoulder_ew_s.5.0}
+  "n": {0: runway_shoulder_ew_s.0.1, 1: runway_shoulder_ew_s.5.1}
+  "e": {0: runway_shoulder_ew_s.0.2, 1: runway_shoulder_ew_s.5.2}
+  "ne": {0: runway_shoulder_ew_s.0.3, 1: runway_shoulder_ew_s.5.3}
+  "s": {0: runway_shoulder_ew_s.1.0, 1: runway_shoulder_ew_s.6.0}
+  "ns": {0: runway_shoulder_ew_s.1.1, 1: runway_shoulder_ew_s.6.1}
+  "se": {0: runway_shoulder_ew_s.1.2, 1: runway_shoulder_ew_s.6.2}
+  "nse": {0: runway_shoulder_ew_s.1.3, 1: runway_shoulder_ew_s.6.3}
+  "w": {0: runway_shoulder_ew_s.2.0, 1: runway_shoulder_ew_s.7.0}
+  "nw": {0: runway_shoulder_ew_s.2.1, 1: runway_shoulder_ew_s.7.1}
+  "ew": {0: runway_shoulder_ew_s.2.2, 1: runway_shoulder_ew_s.7.2}
+  "new": {0: runway_shoulder_ew_s.2.3, 1: runway_shoulder_ew_s.7.3}
+  "sw": {0: runway_shoulder_ew_s.3.0, 1: runway_shoulder_ew_s.8.0}
+  "nsw": {0: runway_shoulder_ew_s.3.1, 1: runway_shoulder_ew_s.8.1}
+  "sew": {0: runway_shoulder_ew_s.3.2, 1: runway_shoulder_ew_s.8.2}
+  "nsew": {0: runway_shoulder_ew_s.3.3, 1: runway_shoulder_ew_s.8.3}
 icon: "> runway_shoulder_ew_s.4.0"
 cursor: runway_shoulder_ew_s.4.1
