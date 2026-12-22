@@ -43,6 +43,12 @@ ALLOWED = {
     "objects/station/rail_stops/freight_station.png": _RAIL_STOP,
     "objects/station/rail_stops/train_station_elev.png": _RAIL_STOP,
     "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP,
+    "objects/station/monorail_stops/monorail_station.png": _RAIL_STOP,
+    "objects/station/monorail_stops/monorail_station_elev.png": _RAIL_STOP,
+    "objects/station/narrow_stops/narrow_train_station.png": _RAIL_STOP,
+    "objects/station/narrow_stops/narrow_freight_station.png": _RAIL_STOP,
+    "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP,
+    "objects/station/wide_stops/wide_freight_station.png": _RAIL_STOP,
     # 屋根の会社の色（上面は色1 の段 5・6、縁は 4・5、立ちはぜの筋は 1 段下、縁の下の細い帯は色2。#846）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF,
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF,

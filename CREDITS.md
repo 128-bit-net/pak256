@@ -28,9 +28,9 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/station/rail_stops`（線路の駅。絵は Blender で、`blender/`・`layout.py`・`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/tram_stops`（路面電車の停留所。絵は Blender で、`blender/` と `draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/ports`（桟橋・岸壁・運河の船着き場・大型船の港。絵は Blender で描いた物） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ports.py`・`layout.py`・`blender/` は MIT） |
-| `objects/station/monorail_stops`（モノレールの駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `objects/station/narrow_stops`（狭軌の駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `objects/station/wide_stops`（広軌の駅。絵は簡単な物。`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/station/monorail_stops`（モノレールの駅。絵は Blender で、`blender/`・`layout.py`・`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/station/narrow_stops`（狭軌の駅。絵は線路の駅の Blender のモデルで描き、`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/station/wide_stops`（広軌の駅。絵は線路の駅の Blender のモデルで描き、`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/air/airliner`・`objects/vehicle/air/airliner_large`・`objects/vehicle/air/airliner_jet`・`objects/vehicle/air/airliner_prop`（旅客機・大型旅客機・中型ジェット旅客機・中型プロペラ旅客機。絵は Blender で描いた（小型と中型プロペラは #766、中型ジェットと大型は #767）。値は pak128 の Junkers Ju 52・Boeing 777-300・Boeing 707-120・Douglas DC-6 の機能上の数値と同じ。ジェット旅客機の速さだけ 880km/h に下げた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/air/airliner_a300`・`objects/vehicle/air/airliner_a350`・`objects/vehicle/air/airliner_md90`（中型広胴ジェット旅客機・大型広胴ジェット旅客機・中型後部エンジンジェット旅客機。絵は Blender で描いた（#767）。値は pak128 の Airbus A300-B4・Airbus A350-900・McDonnell Douglas MD-90 の機能上の数値と同じ。登場年は A300・A350 だけ決め直し（MD-90 は手本のまま）、`runningcost` も A300・A350 だけ手本から下げた。#732） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/air/airliner_comet`・`objects/vehicle/air/airliner_727`・`objects/vehicle/air/airliner_dc10`（初期ジェット旅客機・中型三発ジェット旅客機・広胴三発ジェット旅客機。絵は Blender で描いた（#767）。値は pak128 の De Havilland Comet・Boeing 727-100・McDonnell Douglas DC-10 の機能上の数値と同じ。登場年は 727 だけ手本の 1964 年から 1966 年に決め直し、`runningcost` は 3 機とも手本から下げた。#732） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |

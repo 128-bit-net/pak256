@@ -1,6 +1,6 @@
 """地上の標準軌の貨物駅（pak256_freight_station）の Blender モデル（#847）。MIT License。
 
-旅客駅と同じ高さ 0.9m のホームに、れんがの壁の倉庫（引き戸・荷さばきの庇）と、パレットの荷。寸法は layout.py（draw_stops.py の freight_front と同じ）。
+旅客駅と同じ高さ 0.9m のホームに、れんがの壁の倉庫（引き戸・荷さばきの庇）と、パレットの荷。寸法は layout.py。
 会社の色（案 B）: 倉庫の灰の屋根の縁の帯 = 色1、駅名の板の面 = 色2。
 """
 import os
