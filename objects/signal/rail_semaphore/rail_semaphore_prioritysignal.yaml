@@ -1,4 +1,4 @@
-# 線路の優先信号（腕木式）（docs/signals.md）。この表と PNG は ../rail_signal/draw_signal.py が書き出す。
+# 線路の優先信号（腕木式）（docs/signals.md）。この表は ../rail_signal/draw_signal.py、PNG は ../blender/render_signals.py が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: roadsign
 name: pak256_rail_semaphore_prioritysignal

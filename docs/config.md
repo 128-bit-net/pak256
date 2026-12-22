@@ -100,6 +100,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 
 - 太さの変わり方・船が通れる条件・`river_type[]` の注意は、サイトの [川](https://128-bit-net.github.io/pak256/spec/river)（元は [site/spec/river.md](../site/spec/river.md)）。根拠は [記録](records/2026-11-27_spec-ship-air.md)。`river_type[]` の名前が全部 pak にあることは `tools/test_river.py` が見る。
 - 川の数と長さは、新しい地図の窓の設定。`river_min_length`（8）だけを pak で指定している。
+- 運河の船着き場は運河の幅に合わせた絵なので、小川では板が水から離れて草の上に出る。
 - 費用と維持費は 0（pak128 と同じ）。ツールバーとアイコンは作らない（プレイヤーは川を敷かない）。
 - 運河（`pak256_canal`。`infra/canal/`）は川に使わない。`system_type=0` の石の岸の運河で、川は別の物。
 
