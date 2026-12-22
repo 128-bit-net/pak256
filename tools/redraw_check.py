@@ -100,6 +100,7 @@ LIBRARIES = (
     "objects/industry/industry_art.py",
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）
     "objects/station/ports/layout.py",  # 港の辺と向きの決まり（draw_ports.py・blender/ のモデルが読む）
+    "objects/station/monorail_stops/layout.py",  # モノレールの駅の寸法（blender/ のモデル・draw_stops.py・検査が読む）
     "objects/station/rail_stops/layout.py",  # 線路の駅の寸法（blender/ のモデルと検査が読む）
 )
 
