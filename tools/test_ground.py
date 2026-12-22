@@ -249,6 +249,57 @@ class SnowLightTest(unittest.TestCase):
         self.assertEqual(white_share(snow, 134), 0.0)
 
 
+class FenceTest(unittest.TestCase):
+    """崖の縁の柵（fences.png。blender/render_fence.py が描く。#941）。升の並び: 左・奥・両方、上の行が自然（木）、下の行が建物（石）。"""
+
+    def setUp(self):
+        with Image.open(os.path.join(os.path.dirname(PNG), "fences.png")) as f:
+            v = np.asarray(f.convert("RGBA")).astype(int)
+        self.assertEqual(v.shape, (512, 768, 4))
+        self.cells = {(k, e): v[r * 256:r * 256 + 256, c * 256:c * 256 + 256]
+                      for r, k in enumerate(("natural", "built")) for c, e in enumerate(("left", "back", "both"))}
+
+    @staticmethod
+    def ends(column):
+        rows = np.nonzero(column[:, 3])[0]
+        return np.array((rows[0], rows[-1]))
+
+    def test_opaque_and_on_its_own_side(self):
+        for key, cell in self.cells.items():
+            self.assertEqual(set(np.unique(cell[..., 3])), {0, 255}, key)
+            drawn = np.nonzero(cell[..., 3].any(0))[0]
+            self.assertEqual((drawn[0], drawn[-1]), {"left": (0, 127), "back": (128, 255), "both": (0, 255)}[key[1]], key)
+
+    def test_fences_join_the_next_tile(self):
+        """隣の升の柵と、上下の端の行が 1px 以内でつながる。両方の柵の外の端は、片方だけの柵の同じ列と合う。"""
+        for kind in ("natural", "built"):
+            left, back, both = (self.cells[kind, e] for e in ("left", "back", "both"))
+            pairs = {"左": (self.ends(left[:, 0]) - 64, self.ends(left[:, 127])), "奥": (self.ends(back[:, 128]) + 64, self.ends(back[:, 255])),
+                     "両方の左": (self.ends(both[:, 0]), self.ends(left[:, 0])), "両方の奥": (self.ends(both[:, 255]), self.ends(back[:, 255]))}
+            for label, (a, b) in pairs.items():
+                self.assertLessEqual(np.abs(a - b).max(), 1, f"{kind} {label}: {a} {b}")
+
+    def test_stands_on_the_edge_and_is_low(self):
+        """柵の足元は升の奥の辺（高さ 0 の菱形）から 8px 以内の内側。高さは家の 1 階（約 3m = 18px）まで。"""
+        edge = np.array([t for t, _ in draw_ground.column_span(0, 0, 0, 0)])
+        for key, cell in self.cells.items():
+            for x in np.nonzero(cell[..., 3].any(0))[0]:
+                top, bottom = self.ends(cell[:, x])
+                self.assertLessEqual(bottom, edge[x] + 8, f"{key} 列 {x}")
+                self.assertGreaterEqual(top, edge[x] - 18, f"{key} 列 {x}")
+
+    def test_natural_is_wood_and_built_is_stone(self):
+        """0〜2 番は茶色の木、3〜5 番は灰色の石。"""
+        for (kind, edge), cell in self.cells.items():
+            r, g, b = cell[cell[..., 3] > 0][:, :3].mean(0)
+            (self.assertGreater if kind == "natural" else self.assertLess)(r - b, 25, f"{kind} {edge}")
+
+    def test_dat_order(self):
+        with open(os.path.join(os.path.dirname(PNG), "fences.dat"), encoding="utf-8") as f:
+            lines = [ln.strip() for ln in f if ln.startswith("Image")]
+        self.assertEqual(lines, [f"Image[{i}][0]=fences.{i // 3}.{i % 3}" for i in range(6)])
+
+
 class CheckerSelfTest(unittest.TestCase):
     """検査そのものが、誤った入力で失敗することの確かめ。"""
 
