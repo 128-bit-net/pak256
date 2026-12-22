@@ -3,7 +3,7 @@
     blender -b -P docs/records/2026-12-22_headquarters-ideas/check_turns.py -- <モデルの .py（絶対パス）> <変種> ...
 
 升の中の位置 (u, v) と高さ h の点は、セルの上から 128 + (u + v) * 64 - h * 5.94 px（site/spec/building.md の「足元の位置」）。負なら入らない。
-見えない頂点も数えるので、入らない側に厳しい。セルの幅（左右）は見ない。
+目安の計算: 見えない頂点も数え、升の境をまたぐ大きな面は頂点しか見ない（数 px ずれうる）。セルの幅（左右）は見ない。
 """
 import importlib.util
 import math
