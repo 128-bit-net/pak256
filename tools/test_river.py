@@ -105,11 +105,14 @@ class RiverTest(unittest.TestCase):
                         self.assertGreater(d - river.WOBBLE, tier["half"] + river.BANK, (tier["name"], ribi, bit))
 
     def test_foam_fades_to_the_same_strength_at_both_ends(self):
-        """坂の白い筋は、升の両端でどの筋も同じ強さ（坂どうし・坂と平らの境に段が出ない）。中ほどは弱めない。"""
+        """坂の白い筋は、升の両端でどの筋も同じ強さに弱める（同じ段数の坂どうしの境に段が出ない）。中ほどは弱めず、
+        弱める長さは筋ごとに違う。"""
         noise = np.linspace(-3, 3, 13)
         for t in (0.0, 1.0):
             np.testing.assert_allclose(river.foam_fade(t, noise), river.FADE_FLOOR)
         np.testing.assert_allclose(river.foam_fade(0.5, noise), 1.0)
+        self.assertLess(river.FADE_FLOOR, 0.5)
+        self.assertGreater(np.ptp(river.foam_fade(0.2, noise)), 0.1)
 
     def test_committed_art_joins_at_the_edges(self):
         """コミットした絵の全部の向き・季節で: 地面の形からはみ出さない。つながらない辺に画素が無い。
