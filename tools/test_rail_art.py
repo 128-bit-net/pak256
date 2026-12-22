@@ -3,7 +3,9 @@
 本体は色を 8 段きざみに落とす。石 1 個ごとに明るさと色味が違う砂利では、赤だけが 1 段上の画素が散ると赤紫のまだらに見える。
 """
 import os
+import re
 import sys
+import tempfile
 import unittest
 
 from PIL import Image
@@ -77,6 +79,20 @@ class LevelTrackTest(unittest.TestCase):
         self.assertFalse(changed.any())
         self.assertEqual(pinkish(colors(Image.fromarray(out[10:30, 10:30])))[0], 0)
 
+    def test_mask_splits_parts_and_track(self):
+        """床の絵は、部品のマスクの中を level_steps、外を outside（線路の処理）でそろえる"""
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, mask = (os.path.join(folder, n) for n in ("a.png", "a_deck.png"))
+            Image.new("RGB", (8, 4), (104, 103, 98)).save(sheet)
+            own = Image.new("RGB", (8, 4), (0, 0, 0))
+            own.paste((255, 255, 255), (0, 0, 4, 4))
+            own.save(mask)
+            ami_way.level_sheet(sheet, mask, outside=lambda rgb: rgb // 2)
+            with Image.open(sheet) as out:
+                r, g, _ = out.getpixel((1, 1))
+                self.assertEqual(r >> 3, g >> 3)
+                self.assertEqual(out.getpixel((6, 1)), (52, 51, 49))
+
 
 class CommittedRailTest(unittest.TestCase):
     def test_ground_tracks_have_no_pink(self):
@@ -86,6 +102,16 @@ class CommittedRailTest(unittest.TestCase):
                 bad, total = pinkish(colors(image.convert("RGB").crop((0, CELL, image.width, image.height))))
                 self.assertGreater(total, 10000, "灰色の画素が少なすぎる（読む絵が違う）")
                 self.assertLess(bad / total, 0.005, f"赤紫が {bad}/{total}")
+
+    def test_part_names_differ_from_the_deck(self):
+        """線路の部品の材質は名前で効く（profile の skin）ので、床まわりの部品（ami_way_deck.py）と同じ名前だと、壁の部品の色まで替わる"""
+        names = []
+        for tool, pattern in (("ami_way_rail.py", r'\badd\("(\w+)"|\bswap\("(\w+)"'), ("ami_way_deck.py", r'\bflat\("(\w+)"|\bname="(\w+)"')):
+            with open(os.path.join(ROOT, "tools", tool), encoding="utf-8") as f:
+                names.append({a or b for a, b in re.findall(pattern, f.read())})
+        self.assertIn("tie_plate", names[0])
+        self.assertIn("plate", names[1])
+        self.assertEqual(names[0] & names[1], set())
 
     def test_every_gravel_track_uses_known_look(self):
         """look は ami_way_rail.LOOKS の名前（Blender の外では読めないので、ソースの表の名前で見る）"""

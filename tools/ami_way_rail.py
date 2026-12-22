@@ -147,7 +147,7 @@ class Track:
         self.R, self.render, self.name, self.look = R, render, look, LOOKS[look]
         self.tie = SLEEPERS[self.look["sleeper"]]
         self.avoid = core.AVOID
-        self.edge = TILE / 2 + core.CLIP_PAD  # AMI が部品を切る所（升の辺より少し外）
+        self.edge = TILE / 2 + core.CLIP_PAD  # AMI が部品を切る所（升の辺より少し外。床の板の端もここ）
         self.rail = (render.RAIL_IN, render.RAIL_OUT)
         self.top = render.RAIL_Z1
         self.half = R.SLEEPER_LEN / 2
@@ -177,7 +177,9 @@ class Track:
         inner = [max(abs(p.x), abs(p.y)) < TILE / 2 - 0.01 for p in (path[0], path[-1])]
         if inner[0] and not inner[1]:
             d = (path[1] - path[0]).normalized()
-            return [path[0] - d * TILE] + list(path)
+            # 床の上では、AMI と同じく端の壁の内側の面で止める（先まで延ばすと、壁の外の面の下に砕石がのぞく）
+            reach = TILE / 2 - self.R.WALL_W - max(abs(path[0].x), abs(path[0].y)) if self.deck else TILE
+            return [path[0] - d * reach] + list(path)
         return list(path)
 
     @staticmethod
@@ -224,6 +226,9 @@ class Track:
             if room < 0.045:
                 continue
             r = min(r, room)
+            if self.deck and len(bed) > len(path):  # 床の上の行き止まりでは、道床の端の線から石を出さない
+                d = (bed[1] - bed[0]).normalized()
+                r = min(r, (x - bed[0].x) * d.x + (y - bed[0].y) * d.y)
             near = 9.0
             for a, b, c, s, half in ties:
                 along, across = (x - a) * c + (y - b) * s, abs((y - b) * c - (x - a) * s) - half - 0.03
@@ -276,27 +281,32 @@ class Track:
         light, mid = look["share"]
         return "light" if v < light else "mid" if v < light + mid else "dark"
 
-    def trimmed(self, geo):
-        """床の上では、升の外を切り落とす。地上は、隣の升の石の影のために升の外まで作り、はみ出しは絵の持ち分が隠すが、
-        橋の端では、升の辺の下に見える床の側面の前に浮いて見える。"""
-        if not self.deck:
-            return geo
-        bm = bmesh.new()
-        verts = [bm.verts.new(v) for v in geo[0]]
-        for f in geo[1]:
-            bm.faces.new([verts[i] for i in f])
-        for axis in (Vector((1, 0, 0)), Vector((0, 1, 0))):
-            for side in (1, -1):
-                bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=axis * (side * self.edge), plane_no=axis * side, clear_outer=True)
-        bm.verts.index_update()
-        out = [v.co.copy() for v in bm.verts], [tuple(v.index for v in f.verts) for f in bm.faces]
-        bm.free()
-        return out if out[1] else None
+    def trim_on_deck(self):
+        """差し替え: 床の上では、升の外を切り落とす。地上は、隣の升の石の影のために升の外まで作り、はみ出しは絵の持ち分が隠すが、
+        橋の端では、升の辺の下に見える床の側面の前に浮いて見える。AMI が部品を手前へずらした後（assemble の後）に切る。
+        形を作る所で切ると、ずれの分だけ片側がはみ出し、反対側が足りなくなる。"""
+        scope = self.R.track_sheet.__globals__
+        assemble = scope["assemble"]
+
+        def trimmed(parts, paths, *args, clip=True, **kw):
+            obs = assemble(parts, paths, *args, clip=clip, **kw)
+            for ob in obs if clip else ():
+                if not ob.get("solid"):  # AMI が切っている
+                    continue
+                bm = bmesh.new()
+                bm.from_mesh(ob.data)
+                for axis in (Vector((1, 0, 0)), Vector((0, 1, 0))):
+                    for side in (1, -1):
+                        bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=axis * (side * self.edge), plane_no=axis * side, clear_outer=True)
+                bm.to_mesh(ob.data)
+                bm.free()
+            return obs
+        scope["assemble"] = trimmed
 
     def stone_shape(self, tone):
         def shape(path, k):
             found = self.stones(path, k)[tone]
-            return self.trimmed(self.R.merge(found)) if found else None
+            return self.R.merge(found) if found else None
         return shape
 
     def bed(self, path, k):
@@ -317,7 +327,7 @@ class Track:
                 z = self.surface(self.crest) - 0.008
                 ring = [(a, z - 0.03), (b, 0.004), (b, 0.018), (a, z)]
                 geo.append(self.R.sweep(bed, [(side * u, h) for u, h in ring][::side]))
-            return self.trimmed(self.R.merge(geo)) if geo else None
+            return self.R.merge(geo) if geo else None
         return shape
 
     def toe(self, path, k):
@@ -339,7 +349,7 @@ class Track:
                     f = (4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j)
                     faces.append(f if side < 0 else f[::-1])
             geo.append((verts, faces))
-        return self.trimmed(self.R.merge(geo))
+        return self.R.merge(geo)
 
     def weeds(self, path, k):
         """裾の草の株（細い三角の葉）"""
@@ -445,6 +455,8 @@ class Track:
     def apply(self, profile, rail_only=False, deck=False):
         """profile の部品と材質を差し替える。rail_only はレールだけを残す。deck は高架・橋・坑口の床の上（草を生やさず、升の外を切り落とす）。"""
         self.deck = deck
+        if deck:
+            self.trim_on_deck()
         R, look, tie, tag = self.R, self.look, self.tie, f"pak256_rail_{self.name}"
         gone = lambda path, k: None
         old = {p.name: p for p in tuple(R.TRACK_PARTS) + tuple(profile.get("parts", ())) + tuple(R.TRACK_EXTRAS)}
@@ -485,7 +497,7 @@ class Track:
             for i in (1, 2):
                 add(f"sleeper{i}", "rail", "gauge", self.sleepers(i), wood[i], frost)
             add("shade", "rail", "gauge", self.shade, (f"pak256_sleeper_{look['sleeper']}_shade", tie["shade"], 0.95))
-            add("plate", "rail", "gauge", self.plates, plate, plate)
+            add("tie_plate", "rail", "gauge", self.plates, plate, plate)  # 名前は ami_way_deck.py の部品と重ねない（skin は名前で効く）
             if not deck and look["weeds"]:
                 add("weeds", "bed", "bed", self.weeds, (f"{tag}_weeds", (0.190, 0.290, 0.065), 0.9, 0.0, 0.45), invisible, solid=True)
         profile["parts"] = tuple(parts.values()) + tuple(new)

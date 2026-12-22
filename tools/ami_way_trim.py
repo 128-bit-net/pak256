@@ -144,7 +144,8 @@ def trim_elevated(sheet):
                 if not _back_patch(piece, line, straight, turns):
                     continue
                 source = nw if "nw" in turns else lines[line]
-                for y in SWITCH_BACK_ROWS if col >= SWITCH_COLUMN else ELEVATED_BACK_ROWS:
+                # 曲がりのコマ（2 行目）も、直線の線路が無いので、床の見える行だけを写す（下の行まで写すと、直線のまくらぎの切れ端が角に出る。#954）
+                for y in SWITCH_BACK_ROWS if row == 2 or col >= SWITCH_COLUMN else ELEVATED_BACK_ROWS:
                     for x in range(x0, x0 + 4):
                         if px[x, y] != CLEAR and source[x, y] != CLEAR:
                             px[x, y] = source[x, y]

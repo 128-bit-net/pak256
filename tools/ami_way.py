@@ -72,7 +72,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -415,21 +415,31 @@ def place_sheet(sheet, dst, finish=None):
     os.replace(stage, dst)
 
 
-def level_sheet(sheet, level=greys.level_steps):
+def level_sheet(sheet, mask=None, level=greys.level_steps, outside=None):
     """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（level は灰色をそろえる関数。既定は greys.level_steps（#942）、
-    砂利の線路は ami_way_hooks.level_track（#954））。"""
+    砂利の線路は ami_way_hooks.level_track（#954））。mask（シートと同じ大きさの白黒の絵のパス）があれば、白い所だけをそろえ（#953）、
+    黒い所には outside（省くと何もしない。床の上の砂利の線路は rail_leveler の返す関数）をかける。"""
     import numpy as np
     from PIL import Image
 
+    if not os.path.isfile(sheet) or (mask and not os.path.isfile(mask)):
+        die(f"灰色をそろえるシートが描かれていない: {sheet} {mask or ''}")
     with Image.open(sheet) as img:
         rgb = np.asarray(img.convert("RGB"))
-    Image.fromarray(level(rgb)).save(sheet)
+    out = level(rgb)
+    if mask:
+        with Image.open(mask) as img:
+            own = np.asarray(img.convert("RGB"))
+        if own.shape != rgb.shape:
+            die(f"部品のマスクの大きさがシートと違う: {mask}")
+        # 透明の色（231,255,255）は白に近いので、3 色とも同じ画素だけを部品とみなす
+        own = (own[..., 0] >= 128) & (own[..., 0] == own[..., 2])
+        out = np.where(own[..., None], out, outside(rgb) if outside else rgb)
+    Image.fromarray(out).save(sheet)
 
 
 def rail_leveler(name, spec, found):
-    """砂利の線路の灰色をそろえる関数（level_sheet に渡す）。高架・橋・坑口は、線路の所だけにかける（#954）。"""
-    if spec["kind"] == "track":
-        return ami_way_hooks.level_track
+    """高架・橋・坑口の床の上の、砂利の線路の所だけの灰色をそろえる関数（level_sheet の outside に渡す。#954）。"""
     import numpy as np
     from PIL import Image
 
@@ -572,10 +582,17 @@ def render(ami, env, blender, name, found):
     icons = None if no_icons else (lambda stage: draw_icons(ami, env, blender, name, found, stage))
 
     def finish(stage):
+        if spec["kind"] in ami_way_hooks.DECK_KINDS:
+            # ほかの加工の前にそろえる（カーソルと、角の画素の写しも、そろえた色になる。マスクは描いたままのセルに合う）
+            outside = rail_leveler(name, spec, found) if spec["kind"] in RAIL_KINDS else None  # 床の上の線路（#954）
+            level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"), outside=outside)
+            if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
+                for kind in ("pier", "legs"):
+                    level_sheet(os.path.join(out, "src256", f"{name}_{kind}.png"))
         if icons:
             icons(stage)
-        if spec["kind"] in RAIL_KINDS:  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
-            level_sheet(stage, rail_leveler(name, spec, found))
+        if spec["kind"] == "track":  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
+            level_sheet(stage, level=ami_way_hooks.level_track)
         if spec.get("trim_ends"):
             ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
         if spec.get("kind") == "monorail_elevated":

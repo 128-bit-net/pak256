@@ -433,6 +433,26 @@ class LevelSheetTest(unittest.TestCase):
             with Image.open(sheet) as out:
                 self.assertEqual({c >> 3 for c in out.getpixel((4, 4))}, {104 >> 3})
 
+    def test_mask_limits_the_levelled_area(self):
+        """部品のマスク（#953）の白い所だけがそろい、黒と、マスクの透明の色の所は変わらない。マスクが無ければ止まる。"""
+        self.assertIn("ami_way_deck.py", ami_way.TOOL_FILES)
+        self.assertFalse(set(ami_way_hooks.DECK_KINDS) & set(ami_way_hooks.LEVEL_KINDS))
+        self.assertLessEqual(set(ami_way_hooks.DECK_KINDS), set(ami_way.KINDS))
+        before = (103, 104, 101)
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, mask = os.path.join(folder, "sheet.png"), os.path.join(folder, "mask.png")
+            Image.new("RGB", (30, 9), before).save(sheet)
+            with self.assertRaises(SystemExit), mock.patch("sys.stderr", new_callable=io.StringIO):
+                ami_way.level_sheet(sheet, mask)
+            own = Image.new("RGB", (30, 9), (255, 255, 255))
+            own.paste((0, 0, 0), (10, 0, 20, 9))
+            own.paste((231, 255, 255), (20, 0, 30, 9))
+            own.save(mask)
+            ami_way.level_sheet(sheet, mask)
+            with Image.open(sheet) as out:
+                self.assertEqual({c >> 3 for c in out.getpixel((4, 4))}, {104 >> 3})
+                self.assertEqual([out.getpixel((x, 4)) for x in (14, 24)], [before, before])
+
 
 class TrimEndsTest(unittest.TestCase):
     """曲がり・T 字・十字の角の道床のはみ出しを消したコミット済みのシートと dat（#506）。AMI・Blender は使わない。"""
@@ -598,7 +618,7 @@ class TrimEndsTest(unittest.TestCase):
             # ((行, 列), 左端の x, 画素の元の (行, 列))。行は夏（雪は 8 行下）
             for (row, col), x0, source in self.ELEVATED_SOURCES:
                 for season in (0, 8):
-                    for y in range(210, 218 if col >= 10 else 226):
+                    for y in range(210, 218 if row == 2 else 226):
                         for x in range(x0, x0 + 4):
                             want = pixel(source[0] + season, source[1], x, y)
                             got = pixel(row + season, col, x, y)
@@ -635,7 +655,7 @@ class TrimEndsTest(unittest.TestCase):
                                              color(row + season, col), (row + season, col, x0))
         for (row, col), x0, source in self.ELEVATED_SOURCES:
             for season in (0, 8):
-                copied = range(210, 218 if col >= 10 else 226)
+                copied = range(210, 218 if row == 2 else 226)
                 for y in range(206, 230):
                     for x in range(x0, x0 + 4):
                         want = color(source[0] + season, source[1]) if y in copied else color(row + season, col)
@@ -1169,8 +1189,8 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())',
-                     'road_profile=profile, **tunnel_split(kind)), check(), walls(),',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
+                     'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'dark.visible_camera = False', 'if len(hits) != 4:'):
             self.assertIn(line, text)
 
@@ -1180,9 +1200,9 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
         self.assertEqual(text.count("inside = tunnel_inside(road=True)\n"), 1)
-        for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())', 'if "_w_" in cell:',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())', 'if "_w_" in cell:',
                      'if not (len(walls) == 2 and len(floors) == (0 if road else 2)):',
-                     'road_profile=profile, **tunnel_split(kind)), check(), walls(),\n                        inside())'):
+                     'road_profile=profile, **tunnel_split(kind))), check(), walls(),\n                        inside(), portal())'):
             self.assertIn(line, text)
 
     def test_tunnel_is_split_by_ami(self):
@@ -1694,7 +1714,7 @@ class DiagonalPoleTest(unittest.TestCase):
             text = f.read()
         for line in ('BUFFER_Z_SCALE = 0.59\n', 'ami_way_hooks.scale_height(part.shape, render.RAIL_Z1, BUFFER_Z_SCALE)',
                      'check = (lambda: None) if kind == "bridge" else lower_buffers(profile)',
-                     'return lambda: (R.track_sheet(name), check(), piers())',
+                     'return lambda: (mask(lambda: R.track_sheet(name)), check(), deck(), piers())',
                      'if not parts or hits != {p.name for p in parts}:'):
             self.assertIn(line, text)
 
@@ -1755,8 +1775,8 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"])), check(), walls(), inside())',
-                     'road_profile=profile, **tunnel_split(kind)), check(), walls(),',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
+                     'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
                      'if not (roads and roofs):'):
             self.assertIn(line, text)
@@ -1928,12 +1948,29 @@ class RenderTest(IconFixture):
         def extend(stage, name, found):
             self.calls.append(("extend", name, self.read(stage)))
 
-        with mock.patch.object(ami_way, "extend_mouths", extend), mock.patch.object(ami_way, "rail_leveler"), mock.patch.object(ami_way, "level_sheet"):
+        def level(stage, mask=None, outside=None):
+            self.calls.append(("level", os.path.basename(mask), self.read(stage)))
+
+        with mock.patch.object(ami_way, "extend_mouths", extend), mock.patch.object(ami_way, "level_sheet", level), \
+                mock.patch.object(ami_way, "rail_leveler"):
             self.render("pak256_rail_tunnel_x")
         self.assertEqual(self.calls[0][3]["SHEET_BOOL_CACHE"], "0")  # 坑口の雪（#558）
-        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "extend", "way_icons"])  # 48px のアイコンは加工の後
-        self.assertEqual(self.calls[2][2], b"iconed")  # カーソルは写す前の口から描く
+        self.assertEqual([c[0] for c in self.calls], ["blender", "level", "icons", "extend", "way_icons"])  # 48px のアイコンは加工の後
+        self.assertEqual(self.calls[1][1:], ("pak256_rail_tunnel_x_deck.png", b"new"))  # 灰色は、部品のマスクの中だけを、アイコンの前にそろえる（#953）
+        self.assertEqual(self.calls[3][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
+
+    def test_pier_pictures_are_levelled_before_they_go_under_the_floor(self):
+        self.thing("pak256_road_elev_x", {"kind": "road_elevated", "pier": {"base": "b"}})
+        levelled = []
+
+        def level(stage, mask=None, outside=None):
+            levelled.append(os.path.basename(stage))
+
+        with mock.patch.object(ami_way, "level_sheet", level), mock.patch.object(ami_way, "compose_piers", lambda *a: None), \
+                mock.patch.object(ami_way, "ami_dat_text", lambda *a: ""):
+            self.render("pak256_road_elev_x")
+        self.assertEqual(levelled[1:], ["pak256_road_elev_x_pier.png", "pak256_road_elev_x_legs.png"])
 
     def test_depot_gets_icons(self):
         self.thing("pak256_rail_depot", {"kind": "depot"})
