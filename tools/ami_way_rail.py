@@ -1,7 +1,9 @@
 """砂利の道床・まくらぎ・レールの、精細な部品（Blender の中で使う。#954）。MIT License。
 
-AMI の在来線の部品（道床・まくらぎ・レール・汚れの帯）を、pak256 の部品に差し替える。道床の幅と高さ・まくらぎの間隔と長さ・
-軌間・レールの頭の高さは AMI の値（way.json の dims）をそのまま使う。
+AMI の在来線の部品（道床・まくらぎ・レール・汚れの帯）を、pak256 の部品に差し替える。道床の幅・まくらぎの間隔と長さ・
+軌間・レールの頭の高さは AMI の値（way.json の dims）をそのまま使う。道床の高さは AMI の BALLAST_H（rail.ballast_h）を読まず、
+ここで決める（肩はまくらぎの上面より 0.034 単位下で BALLAST_H の 0.12 とほぼ同じ約 0.118。まくらぎの間は LOOKS の crib で、それより低い）。
+dims に rail.ballast_h を足しても、この道床の高さは変わらない。
 砂利は、画面で 2〜3px の石を 1 個ずつ立体で並べる（面の明暗と影が本物の形から出る。1px の粒は本体が色を 8 段きざみに落とすと
 虫食いの模様になる）。汚れは、石の色を場所ごとの割合で選んで見せる（レールの脇は鉄粉の茶、レールの間は油の黒）。
 
@@ -169,6 +171,7 @@ class Track:
         return 0.0
 
     def stops(self):
+        # 高さは AMI の BALLAST_H を読まずにここで決める（crown は肩。単位は描く道具の 1 単位 = 2.64m）
         crib, crown = self.look["crib"], self.sleeper_top - 0.034
         return [(0.0, crib), (self.half, crib), (self.half + 0.10, crown), (self.crest, crown), (self.bottom, 0.0)]
 

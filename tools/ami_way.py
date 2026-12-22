@@ -280,6 +280,17 @@ def icon_deps(name, found):
     return deps
 
 
+def level_ground(name, found):
+    """name の床の上の砂利の線路の灰色をそろえるときに、シートを読む地上の線路の名前（rail_leveler。#954）。読まない物は None。
+    高架・橋の dat は地上の線路を指さず icon_deps に入らないので、描く順（render_order・waits_for）と描き直しの判定（done_state）で別に見る。"""
+    if load_spec(found[name]).get("kind") not in set(RAIL_KINDS) & set(ami_way_hooks.DECK_KINDS):
+        return None
+    way = re.sub(r"_(elev|bridge|tunnel)$", "", name)
+    if way not in found:
+        die(f"{name} の灰色をそろえる範囲を読む地上の線路が infra/ に無い: {way}")
+    return way
+
+
 def draw_icons(ami, env, blender, name, found, sheet):
     """name のシート sheet のアイコンとカーソルを、AMI の icons.py と icons_config.json（規格は site/spec/gui.md）で書く。
     icons.py はシートをその場で書き換えるので、描画の作業フォルダの写し（シートと dat）に書いてから sheet に戻す。"""
@@ -366,6 +377,7 @@ def done_state(name, found, commit):
     spec = load_spec(path)
     folder = os.path.dirname(path)
     sources = [os.path.join(os.path.dirname(found[d]), d) for d in icon_deps(name, found)]
+    ground = level_ground(name, found)
     if isinstance(spec.get("dims"), str):  # way.json からの相対のファイルは、中身を比べる
         with open(os.path.join(folder, spec["dims"]), encoding="utf-8") as f:
             spec["dims"] = json.load(f)
@@ -379,6 +391,8 @@ def done_state(name, found, commit):
         "tools": {n: file_hash(os.path.join(HERE, n)) for n in TOOL_FILES},
         "child_env": child_env_hash(),
         "icons_from": [[file_hash(s + ext) for ext in (".png", ".dat")] for s in sources],  # アイコンの絵を読む物
+        # 床の上の線路の灰色をそろえる範囲に読む、地上の線路のシート（rail_leveler。#954）
+        "ground": file_hash(os.path.join(os.path.dirname(found[ground]), ground + ".png")) if ground else None,
         "sheet": file_hash(os.path.join(folder, name + ".png")),
     }
 
@@ -444,7 +458,7 @@ def rail_leveler(name, spec, found):
     import numpy as np
     from PIL import Image
 
-    way = re.sub(r"_(elev|bridge|tunnel)$", "", name)
+    way = level_ground(name, found)
     folder = os.path.dirname(found[way])
     with Image.open(os.path.join(folder, way + ".png")) as img:
         ground = np.asarray(img.convert("RGB"))
@@ -624,9 +638,9 @@ def render(ami, env, blender, name, found):
 
 
 def render_order(names, found):
-    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）がある物、踏切（下地に使う道のシート）の順。"""
+    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）か地上の線路（level_ground）がある物、踏切（下地に使う道のシート）の順。"""
     return sorted(names, key=lambda n: 2 if load_spec(found[n]).get("kind") in CROSSING_KINDS
-                  else 1 if icon_deps(n, found) else 0)
+                  else 1 if icon_deps(n, found) or level_ground(n, found) else 0)
 
 
 def select(names, found, kinds):
@@ -642,9 +656,9 @@ def select(names, found, kinds):
 
 
 def waits_for(name, found, picked):
-    """name より先に描き終わっていなければならない、今回描く物（アイコンが読む物と、踏切の下地の道）。"""
+    """name より先に描き終わっていなければならない、今回描く物（アイコンが読む物、床の上の線路が読む地上の線路、踏切の下地の道）。"""
     spec = load_spec(found[name])
-    deps = set(icon_deps(name, found))
+    deps = set(icon_deps(name, found)) | {level_ground(name, found)}
     if spec.get("kind") in CROSSING_KINDS:
         deps |= {n for n, _, _ in way_files(found[name], spec)}
     return (deps & set(picked)) - {name}

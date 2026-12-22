@@ -69,15 +69,18 @@ class LevelTrackTest(unittest.TestCase):
         """高架の絵では、地上の線路の画素がある所だけが変わる"""
         rgb = self.gravel()
         rgb = np.concatenate([rgb] * 4)
-        ground = np.full((40, 40, 3), CLEAR, dtype=np.uint8)
-        ground[10:30, 10:30] = 0
-        out = ami_way_hooks.level_track_in(rgb, ground, [((0, 0), (0, 0)), ((3, 0), (0, 0))], size=40)
+        # 地上の線路のセルは、行と列を取り違えると別の場所になる位置に置く
+        ground = np.full((80, 80, 3), CLEAR, dtype=np.uint8)
+        ground[40 + 2:40 + 12, 40 + 20:40 + 30] = 0  # セル (1, 1)
+        ground[20:35, 40 + 5:40 + 15] = 0  # セル (0, 1)
+        out = ami_way_hooks.level_track_in(rgb, ground, [((0, 0), (1, 1)), ((3, 0), (0, 1))], size=40)
         changed = (out != rgb).any(axis=2)
-        self.assertTrue(changed[10:30, 10:30].any())
-        self.assertTrue(changed[130:150, 10:30].any())
-        changed[10:30, 10:30] = changed[130:150, 10:30] = False
+        self.assertTrue(changed[2:12, 20:30].any())
+        self.assertTrue(changed[140:155, 5:15].any())
+        self.assertEqual(pinkish(colors(Image.fromarray(out[2:12, 20:30])))[0], 0)
+        self.assertEqual(pinkish(colors(Image.fromarray(out[140:155, 5:15])))[0], 0)
+        changed[2:12, 20:30] = changed[140:155, 5:15] = False
         self.assertFalse(changed.any())
-        self.assertEqual(pinkish(colors(Image.fromarray(out[10:30, 10:30])))[0], 0)
 
     def test_mask_splits_parts_and_track(self):
         """床の絵は、部品のマスクの中を level_steps、外を outside（線路の処理）でそろえる"""
@@ -95,13 +98,46 @@ class LevelTrackTest(unittest.TestCase):
 
 
 class CommittedRailTest(unittest.TestCase):
+    def assert_no_pink(self, bad, total):
+        self.assertGreater(total, 10000, "灰色の画素が少なすぎる（読む絵が違う）")
+        self.assertLess(bad / total, 0.005, f"赤紫が {bad}/{total}")
+
     def test_ground_tracks_have_no_pink(self):
-        for name, folder in WAYS.items():
+        overlay = {"pak256_rail_overlay": "infra/rail"}  # 重ね敷き（レールだけ）
+        for name, folder in {**WAYS, **overlay}.items():
             with self.subTest(name), Image.open(os.path.join(ROOT, folder, name, name + ".png")) as image:
-                # 0 行の 1 列まではアイコンとカーソル
-                bad, total = pinkish(colors(image.convert("RGB").crop((0, CELL, image.width, image.height))))
-                self.assertGreater(total, 10000, "灰色の画素が少なすぎる（読む絵が違う）")
-                self.assertLess(bad / total, 0.005, f"赤紫が {bad}/{total}")
+                sheet = image.convert("RGB")
+                sheet.paste(CLEAR, (0, 0, 2 * CELL, CELL))  # 0 行の 0・1 列はアイコンとカーソル（2 列から後は直線などのコマ）
+                self.assert_no_pink(*pinkish(colors(sheet)))
+
+    def test_floor_tracks_have_no_pink(self):
+        """高架・橋・坑口の絵のうち、地上の線路の画素がある所（level_track_in をかける所）"""
+        found = ami_way.specs()
+        checked = []
+        for name, path in found.items():
+            way = ami_way.level_ground(name, found)
+            if way is None:
+                continue
+            folder, way_folder = os.path.dirname(path), os.path.dirname(found[way])
+            kind = ami_way.load_spec(path)["kind"]
+            cells = ami_way_hooks.BRIDGE_CELLS if kind == "bridge" else ami_way_hooks.ELEVATED_CELLS
+            if kind == "tunnel":
+                dats = os.path.join(folder, name + ".dat"), os.path.join(way_folder, way + ".dat")
+                cells = [(ami_way.dat_cell(dats[0], f"backimage[{face}][{season}]"), ami_way.dat_cell(dats[1], f"image[{direction}][0]"))
+                         for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items() for season in (0, 1)]
+            with self.subTest(name), Image.open(os.path.join(folder, name + ".png")) as deck, \
+                    Image.open(os.path.join(way_folder, way + ".png")) as ground:
+                deck, ground = deck.convert("RGB"), ground.convert("RGB")
+                bad = total = 0
+                for (row, col), (grow, gcol) in cells:
+                    part = deck.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).load()
+                    way_cell = ground.crop((gcol * CELL, grow * CELL, (gcol + 1) * CELL, (grow + 1) * CELL))
+                    inside = [part[x, y] for y in range(CELL) for x in range(CELL) if way_cell.getpixel((x, y)) != CLEAR]
+                    b, t = pinkish((1, color) for color in inside)
+                    bad, total = bad + b, total + t
+                self.assert_no_pink(bad, total)
+            checked.append(name)
+        self.assertEqual(len(checked), 9, checked)  # 3 つの軌間の高架・橋・坑口
 
     def test_part_names_differ_from_the_deck(self):
         """線路の部品の材質は名前で効く（profile の skin）ので、床まわりの部品（ami_way_deck.py）と同じ名前だと、壁の部品の色まで替わる"""

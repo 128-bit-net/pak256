@@ -517,7 +517,7 @@ class TrimEndsTest(unittest.TestCase):
                 for (row, col), points in removed.items():
                     for x, y in points:
                         if (row, col, x, y) == (2, 5, 204, 216) and pixel(season, 3, x, y) != ami_way_trim.CLEAR:
-                            continue  # 狭軌は、つながる直線の縁の草がこの点に出ていて、直線の帯の外ではない（#954）
+                            continue  # どの軌間も、直線のコマにも画素がある点は、直線の帯の外ではない（狭軌は直線の縁の草が出る。#954）
                         self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
                 # 切り替えの絵の奥の角は、重なる曲がりと直線があるセル（値 1 の nse・sew・nsew）だけ、y=217 まで直線の画素になっている
                 for col, x0, source in ((10, 304, (0, 2)), (13, 204, (0, 3)), (14, 204, (0, 3)), (14, 304, (0, 2))):
@@ -600,6 +600,18 @@ class TrimEndsTest(unittest.TestCase):
             for name, state, (row, col), turns in cells:
                 kept = {c for c, (x, y) in probes.items() if sheet.getpixel((col * size + x, (row + season) * size + y)) != clear}
                 self.assertEqual(kept, set(ami_way_trim.cell_turns(name, turns, state)), (name, state, season))
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_does_not_give_back_gravel_outside_a_junction(self):
+        """T 字・十字の、直線と曲がりを重ねた形の外の画素は、斜めの隣に覆われなくても、砂利の地上の線路では戻さない（#954）。
+        レールだけの絵は戻す。"""
+        size, clear, color = ami_way.CELL_SIZE, ami_way_trim.CLEAR, (10, 20, 30)
+        (row, col), x, y = ami_way_trim.JUNCTIONS["sew"][0], 170, 221  # w の辺の中点の窓の中
+        for rail_only, want in ((False, clear), (True, color)):
+            sheet = Image.new("RGB", (15 * size, 8 * size), clear)
+            sheet.putpixel((col * size + x, row * size + y), color)
+            ami_way_trim.trim(sheet, rail_only)
+            self.assertEqual(sheet.getpixel((col * size + x, row * size + y)), want, rail_only)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_elevated_sheet_has_clean_back_corners(self):
@@ -755,6 +767,18 @@ class OrderTest(unittest.TestCase):
                 for dep in ami_way.icon_deps(name, found):
                     self.assertLess(order.index(dep), order.index(name), name)
         self.assertIn("icons_config.json", ami_way.TOOL_FILES)
+
+    def test_floor_tracks_are_drawn_after_the_ground_track(self):
+        """高架・橋・坑口は、灰色をそろえる範囲に地上の線路のシートを読むので、後に描く（rail_leveler。#954）。"""
+        found = ami_way.specs()
+        for way in ("pak256_rail", "pak256_narrow_rail", "pak256_wide_rail"):
+            self.assertIsNone(ami_way.level_ground(way, found))
+            for suffix in ("_elev", "_bridge", "_tunnel"):
+                name = way + suffix
+                self.assertEqual(ami_way.level_ground(name, found), way)
+                self.assertEqual(ami_way.render_order([name, way], found), [way, name])
+                self.assertEqual(ami_way.waits_for(name, found, list(found)), {way}, name)
+                self.assertEqual(ami_way.waits_for(name, found, [name]), set())
 
     def test_crossings_are_last(self):
         kinds = {"a_depot": "depot", "b": "track", "c": "road", "a_crossing": "crossing", "a_bridge": "canal_crossing"}
@@ -994,7 +1018,8 @@ class RedrawSourcesTest(unittest.TestCase):
         self.thing("pak256_rail", {"kind": "track", "drop": 4})
         self.thing("pak256_cross", {"kind": "crossing", "ways": ["../pak256_road", "../pak256_rail"], "dat": {"intro_year": 1900}})
         self.thing("pak256_lift", {"kind": "canal_crossing", "ways": ["../pak256_road", "../pak256_rail"], "dat": {"intro_year": 1900}})
-        self.thing("pak256_tunnel",{"kind": "tunnel", "drop": 4, "dat": dict(VALUES, way="pak256_rail")})
+        self.thing("pak256_rail_tunnel",{"kind": "tunnel", "drop": 4, "dat": dict(VALUES, way="pak256_rail")})
+        self.thing("pak256_rail_elev", {"kind": "elevated", "drop": 4, "pier": {"base": "ami_x", "offset": 0}, "pier_box": [1, 1]})
         self.thing("pak256_wire", {"kind": "catenary", "drop": 4, "pole_shift": 1, "base": "ami_wall_rail_center_catenary"})
         self.thing("pak256_depot", {"kind": "depot", "base": "ami_rail_depot"})
         config = os.path.join(self.root, "icons_config.json")
@@ -1056,7 +1081,7 @@ class RedrawSourcesTest(unittest.TestCase):
         self.assert_redrawn_by(self.file("pak256_road", "pak256_road.png"), "手で変えた",
                                ["pak256_road", "pak256_cross", "pak256_lift", "pak256_wire"])
         self.assert_redrawn_by(self.file("pak256_rail", "pak256_rail.png"), "手で変えた",
-                               ["pak256_rail", "pak256_cross", "pak256_lift", "pak256_tunnel"])
+                               ["pak256_rail", "pak256_cross", "pak256_lift", "pak256_rail_tunnel", "pak256_rail_elev"])
         # 道を描き直す前から、踏切は描き直しになる（描き直した道のシートが同じでも描き直す）。2 本の道のどちらでも
         for name, values in (("pak256_road", {"dat": dict(VALUES, topspeed=90)}), ("pak256_rail", {"dims": {"rail.in": 0.7}})):
             self.edit_spec(name, **values)
@@ -1069,13 +1094,13 @@ class RedrawSourcesTest(unittest.TestCase):
         """アイコンが読む物（トンネルは中の way、架線は下に敷く道）のシートか dat が変われば描き直す。"""
         self.go()
         # dat は way.json から作るシートの元ではないので、読んでいる物だけが描き直る
-        self.assert_redrawn_by(self.file("pak256_rail", "pak256_rail.dat"), "new", ["pak256_tunnel"])
+        self.assert_redrawn_by(self.file("pak256_rail", "pak256_rail.dat"), "new", ["pak256_rail_tunnel"])
         self.assert_redrawn_by(self.file("pak256_road", "pak256_road.dat"), "new", ["pak256_wire"])
 
     def test_unread_things_are_not_redrawn(self):
         """車庫はほかの物の絵を読まない（#446 の後）。踏切とトンネルのシートが変わっても、ほかは描き直さない。"""
         self.go()
-        for name in ("pak256_depot", "pak256_cross", "pak256_lift", "pak256_tunnel"):
+        for name in ("pak256_depot", "pak256_cross", "pak256_lift", "pak256_rail_tunnel", "pak256_rail_elev"):
             self.assert_redrawn_by(self.file(name, name + ".png"), "手で変えた", [name])
 
 
@@ -1960,6 +1985,46 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[3][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
 
+    def finishing(self, name):
+        """name を描いて、灰色そろえと角の切り取りの呼び出しを記録する。返すのは rail_leveler の偽物と、その返り値。"""
+        leveled = object()
+
+        def level(stage, mask=None, level=None, outside=None):
+            self.calls.append(("level", mask and os.path.basename(mask), level, outside))
+
+        def trim(stage, kind, rail_only=False):
+            self.calls.append(("trim", kind, rail_only))
+
+        with mock.patch.object(ami_way, "level_sheet", level), mock.patch.object(ami_way.ami_way_trim, "trim_file", trim), \
+                mock.patch.object(ami_way.ami_way_hooks, "corner_cells", lambda text: text), \
+                mock.patch.object(ami_way, "rail_leveler", return_value=leveled) as leveler:
+            self.render(name)
+        return leveler, leveled
+
+    def test_ground_track_is_levelled_before_the_corners_are_trimmed(self):
+        for name, spec, rail_only in (("pak256_rail_x", {"kind": "track", "trim_ends": True}, False),
+                                      ("pak256_over_x", {"kind": "track", "trim_ends": True, "profile": {"rail_only": True}}, True)):
+            self.thing(name, spec)
+            self.calls.clear()
+            self.finishing(name)
+            self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "level", "trim", "way_icons"], name)
+            self.assertEqual(self.calls[2][1:], (None, ami_way_hooks.level_track, None), name)
+            self.assertEqual(self.calls[3][1:], ("track", rail_only), name)
+
+    def test_floor_track_is_levelled_outside_the_deck_parts(self):
+        self.thing("pak256_rail_elev_x", {"kind": "elevated"})
+        leveler, leveled = self.finishing("pak256_rail_elev_x")
+        self.assertEqual(leveler.call_args[0][0], "pak256_rail_elev_x")
+        self.assertEqual(self.calls[1][:2], ("level", "pak256_rail_elev_x_deck.png"))
+        self.assertIs(self.calls[1][3], leveled)
+        # 道路の高架には線路が無い
+        self.thing("pak256_road_elev_y", {"kind": "road_elevated"})
+        self.calls.clear()
+        leveler, _ = self.finishing("pak256_road_elev_y")
+        leveler.assert_not_called()
+        self.assertEqual(self.calls[1][:2], ("level", "pak256_road_elev_y_deck.png"))
+        self.assertIsNone(self.calls[1][3])
+
     def test_depot_sheet_is_not_drawn_here(self):
         """車庫の絵は objects/station/depots/blender/render_depots.py が描く（#956）。この道具はシートに触らず、描くスクリプトの名前を出す。"""
         folder = self.thing("pak256_rail_depot", {"kind": "depot"})
@@ -2004,6 +2069,63 @@ class RenderTest(IconFixture):
 
 
 @unittest.skipUnless(Image, "Pillow が無い")
+class RailLevelerTest(IconFixture):
+    """床の上の線路の灰色をそろえる範囲（rail_leveler と、セルの表。#954）。"""
+
+    def leveler_args(self, kind, name, dat="", ground_dat=""):
+        """rail_leveler の関数をかけて、level_track_in に渡る地上の絵の色とセルを返す。"""
+        stream = io.BytesIO()
+        Image.new("RGB", (4, 4), (1, 2, 3)).save(stream, "PNG")
+        self.thing("pak256_rail", {"kind": "track"}, png=stream.getvalue(), dat=ground_dat)
+        self.thing(name, {"kind": kind}, dat=dat)
+        with mock.patch.object(ami_way_hooks, "level_track_in", return_value="out") as level:
+            self.assertEqual(ami_way.rail_leveler(name, {"kind": kind}, self.sheet)("rgb"), "out")
+        rgb, ground, cells = level.call_args[0]
+        self.assertEqual((rgb, tuple(ground[0, 0])), ("rgb", (1, 2, 3)))
+        return cells
+
+    def test_elevated(self):
+        self.assertEqual(self.leveler_args("elevated", "pak256_rail_elev"), ami_way_hooks.ELEVATED_CELLS)
+
+    def test_bridge(self):
+        self.assertEqual(self.leveler_args("bridge", "pak256_rail_bridge"), ami_way_hooks.BRIDGE_CELLS)
+
+    def test_tunnel_reads_the_cells_from_both_dats(self):
+        faces = list(ami_way_hooks.MOUTH_FACES.items())
+        dat = "".join(f"backimage[{face}][{s}]=a.{s}.{i},0,0\n" for i, (face, _) in enumerate(faces) for s in (0, 1))
+        ground_dat = "".join(f"image[{direction}][0]=b.2.{i},0,0\n" for i, (_, (direction, _, _)) in enumerate(faces))
+        self.assertEqual(self.leveler_args("tunnel", "pak256_rail_tunnel", dat, ground_dat),
+                         [((s, i), (2, i)) for i in range(len(faces)) for s in (0, 1)])
+
+    def test_cell_tables_match_the_committed_dats(self):
+        """高架・橋の dat が指すセルと、地上の線路の dat の同じ形のセルが、表の組になっている。"""
+        def cells(name):
+            with open(os.path.splitext(ami_way.specs()[name])[0].removesuffix("way") + name + ".dat", encoding="utf-8") as f:
+                found = re.findall(r"^(\w+(?:\[[^\]]*\])+)=\S+?\.(\d+)\.(\d+)(?:,|$)", f.read(), re.M)
+            return {key: (int(row), int(col)) for key, row, col in found}
+
+        for way in ("pak256_rail", "pak256_narrow_rail", "pak256_wide_rail"):
+            ground, elevated, bridge = cells(way), cells(way + "_elev"), cells(way + "_bridge")
+            pairs = [(cell, ground[key]) for key, cell in elevated.items() if not key.startswith("front")]
+            self.assertEqual(len(pairs), 76, way)
+            self.assertEqual([p for p in pairs if p not in ami_way_hooks.ELEVATED_CELLS], [], way)
+            ramps = {cell for key, cell in ground.items() if key.startswith("imageup")}
+            back = dict(ami_way_hooks.BRIDGE_CELLS)
+            checked = 0
+            for key, cell in bridge.items():
+                m = re.match(r"back(image|start2?|ramp2?)\[(\w+)\]\[(\d)\]$", key)
+                if not m:
+                    continue
+                kind, direction, season = m.groups()
+                checked += 1
+                if kind.startswith("ramp"):
+                    self.assertIn(back.get(cell), ramps, (way, key))
+                else:
+                    axis = "ns" if direction in ("ns", "n", "s") else "ew"
+                    self.assertEqual(back.get(cell), ground[f"image[{axis}][{season}]"], (way, key))
+            self.assertEqual(checked, 36, way)
+
+
 class SheetTest(unittest.TestCase):
     def test_icons_log_is_checked(self):
         """icons.py が書いた行が無いか、読むシートが無くて飛ばした行があれば止める。"""
