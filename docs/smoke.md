@@ -23,6 +23,8 @@
 
 発電所と製材所の dat のキー（[industry.md](industry.md)）は `smoke`・`smoketile[0]`・`smokeoffset[0]`・`smokeuplift`・`smokelifetime`。位置は、煙突の口の画面の座標から `objects/industry/industry_art.py` の `smoke_place()` が出す（煙の粒の中心 (128, 128) を、口の 10px 上に合わせる）。煙突を動かしたら流し直す。炭鉱には煙突が無いので付けていない。街の建物には煙のキーが無いので、街の工場 `pak256_factory` の煙突からは出せない。
 
+発電所は置いただけでは煙が出ない。ゲームで煙を見るときは、炭鉱と発電所を置いて `tool_link_factory` でつなぎ、貨物列車で石炭を運ばせる（`tools/release_check.py` の `freight` の場面の置き方。#881）。
+
 ## 出る位置を確かめる印
 
 `python -X utf8 objects/smoke/draw_smoke.py --marker --out build/smoke_marker` が、煙の代わりに桃色の濃い粒を書き出す（git に入れない）。組んで `build/pak/` の煙の pak と入れ替えると、本体が煙を出す所が見える。
