@@ -1,0 +1,84 @@
+"""空港の駅の案 B: 丸い屋根のガラスのロビーと、8 角の高い管制塔の小さなターミナル。会社の色は、塔の胴の壁と妻の大きな看板の面（色1）と、出入口の箱（色2）。MIT License。"""
+import math
+
+from parts_airport import *  # noqa: F401,F403
+from parts_airport import (Site, VARIANTS, bag_cart, company, extrude_xz, extrude_yz, plane_icon, stand_small,  # noqa: F401
+                           windows)
+from common import G
+from parts import _make_consistent, mesh_obj
+
+CELL, ORIGIN_Y = 256, 192
+X0, X1 = -12.94, -9.24            # 建物の足元は今の絵と同じ帯（奥行き 3.7m）
+Y0, Y1 = -6.2, 10.56              # ロビー（塔は北の端に別に建つ）
+TX, TY, TR = -10.76, -8.80, 1.75   # 管制の塔の中心・半径
+
+
+def prism8(sc, name, r0, r1, z0, z1, m, rot=math.pi / 8):
+    """8 角の柱（下の半径 r0・上の半径 r1）。"""
+    v = [G(TX + r * math.cos(rot + k * math.pi / 4), TY + r * math.sin(rot + k * math.pi / 4), z)
+         for r, z in ((r0, z0), (r1, z1)) for k in range(8)]
+    f = [tuple(range(8)), tuple(reversed(range(8, 16)))] + [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)]
+    o = mesh_obj(name, v, f, sc.M[m], sc.P)
+    _make_consistent(o)
+    return o
+
+
+def build(variant):
+    sc = Site(variant)
+    B, pc = sc.B, sc.pc
+    stand_small(sc)
+    B(X0 - 0.03, X1 + 0.06, Y0 - 0.06, Y1 + 0.06, 0, 0.3, "conc", name="plinth")
+    # 屋根の形（奥が低く、乗り場の側へ跳ね上がって、外へ 2m 出る）
+    def zt(x):
+        t = (x - X0) / (X1 + 2.1 - X0)
+        return 4.5 + 1.9 * t ** 1.6
+    xs = [X0 - 0.15 + (X1 + 2.25 - X0) * i / 14 for i in range(15)]
+    top = [(x, zt(max(x, X0))) for x in xs]
+    # 壁: 妻（白）と奥。乗り場の側は全面のガラス
+    body = [(X0, 0.2), (X1 - 0.12, 0.2), (X1 - 0.12, zt(X1) - 0.30)] + [(x, z - 0.30) for x, z in reversed(top) if X0 < x < X1 - 0.12] + [(X0, zt(X0) - 0.30)]
+    extrude_xz(sc, "hall", body, Y0, Y1, "offwhite")
+    extrude_xz(sc, "roof", [(x, z - 0.28) for x, z in top] + [(x, z) for x, z in reversed(top)], Y0 - 0.3, Y1 + 0.35, "silver")
+    for k in range(9):                                  # 屋根の筋（奥から乗り場へ）
+        y = Y0 + 0.5 + k * 1.95
+        extrude_xz(sc, "rib", [(x, z - 0.02) for x, z in top] + [(x, z + 0.07) for x, z in reversed(top)], y - 0.13, y + 0.13, "rib")
+    ex = top[-1]
+    B(ex[0] - 0.02, ex[0] + 0.16, Y0 - 0.32, Y1 + 0.37, ex[1] - 0.42, ex[1] + 0.06, "white", name="roofedge")
+    # ガラスの正面（柱 7 本・横桟 1 本）
+    gz = zt(X1) - 0.32
+    B(X1 - 0.12, X1 - 0.02, Y0 + 0.25, Y1 - 0.25, 0.3, 2.75, "glass", name="glasslow")
+    B(X1 - 0.12, X1 - 0.02, Y0 + 0.25, Y1 - 0.25, 2.75, gz, "glass_hi", name="glasshigh")
+    B(X1 - 0.12, X1 + 0.06, Y0 + 0.2, Y1 - 0.2, 2.65, 2.9, "white", name="transom")
+    for k in range(8):
+        y = Y0 + 0.2 + k * (Y1 - Y0 - 0.4) / 7
+        B(X1 - 0.12, X1 + 0.10, y - 0.13, y + 0.13, 0.25, gz, "white", name="mullion")
+    # 屋根を支える斜めの柱
+    for y in (Y0 + 2.6, Y0 + 7.4, Y0 + 12.2):
+        extrude_xz(sc, "strut", [(X1 + 0.9, 0), (X1 + 1.2, 0), (X1 + 1.85, zt(X1 + 1.7) - 0.3), (X1 + 1.5, zt(X1 + 1.5) - 0.3)], y - 0.15, y + 0.15, "white")
+    # 出入口の箱（色2）
+    for y in (Y0 + 4.95, Y0 + 9.8):
+        pc(X1 - 0.02, X1 + 0.75, y - 1.35, y + 1.35, 0.0, 2.75, sub=True, name="porch")
+        B(X1 + 0.75, X1 + 0.79, y - 0.95, y + 0.95, 0.05, 2.25, "glass", name="porchglass")
+        B(X1 + 0.75, X1 + 0.82, y - 0.09, y + 0.09, 0.03, 2.26, "white", name="porchmull")
+    # 妻の看板（色1 の大きな面に白い飛行機）
+    pc(X0 + 0.25, X1 - 0.35, Y1, Y1 + 0.14, 0.75, 4.15, name="endsign")
+    plane_icon(sc, "+y", Y1 + 0.14, (X0 + X1) / 2 - 0.05, 2.45, 1.35)
+    # 管制の塔: 胴（色1 の面）・持ち送り・ガラスの部屋・屋根
+    prism8(sc, "tbase", TR + 0.12, TR + 0.12, 0, 0.5, "conc")
+    company(prism8(sc, "shaft", TR * 0.86, TR * 0.86, 0.5, 8.4, "offwhite"))
+    prism8(sc, "corbel", TR * 0.9, TR * 1.35, 8.4, 9.3, "offwhite")
+    prism8(sc, "deck", TR * 1.45, TR * 1.45, 9.3, 9.55, "white")
+    prism8(sc, "cab", TR * 1.12, TR * 1.32, 9.55, 11.35, "glass_hi")
+    prism8(sc, "cabroof", TR * 1.5, TR * 1.42, 11.35, 11.75, "white")
+    prism8(sc, "cabtop", TR * 1.2, TR * 1.1, 11.75, 11.95, "roof")
+    for k in range(8):                                  # ガラスの部屋の柱
+        t = math.pi / 8 + k * math.pi / 4
+        r0, r1 = TR * 1.14, TR * 1.34
+        a, b = (TX + r0 * math.cos(t), TY + r0 * math.sin(t)), (TX + r1 * math.cos(t), TY + r1 * math.sin(t))
+        w = 0.09
+        v = [G(x + dx, y + dy, z) for (x, y), z in ((a, 9.55), (b, 11.35)) for dx, dy in ((-w, -w), (w, -w), (w, w), (-w, w))]
+        o = mesh_obj("cabpost", v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], sc.M["white"], sc.P)
+        _make_consistent(o)
+    B(TX - 0.13, TX + 0.13, TY - 0.13, TY + 0.13, 11.95, 13.2, "red", name="beacon")
+    # 外の物
+    bag_cart(sc, -7.5, 9.7)
+    return sc.finish()

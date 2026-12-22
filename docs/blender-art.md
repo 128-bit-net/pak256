@@ -1,6 +1,6 @@
 # Blender で描く絵
 
-Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの物には、ほかのフォルダの `blender/` が描く物と、箱を塗った仮の絵（Pillow）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの物には、ほかのフォルダの `blender/` が描く物と、箱を塗った仮の絵（Pillow）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。地面は温帯の草の元の絵だけを Blender で描く（`objects/ground/temperate/blender/`）。ほかの地面・水・川・壁は numpy の数式で描き、光の向きは Blender の絵と同じ。
 
 ## 何を目指しているか
 
@@ -20,6 +20,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
+| `objects/city/headquarters/blender/` | 本社 3 段のモデル（`headquarters.py`。入口は `hq_1.py`〜`hq_3.py`）、部品（`parts_hq.py`）、描くスクリプト（`render_headquarters.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
 | `objects/vehicle/road/city_bus/blender/` ほか 5 つ | 路線バス・郵便・石炭・長物用・混載用のトラックのモデルと描くスクリプト（[下](#車両郵便トラック路線バス)。#763） |
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
@@ -71,7 +72,7 @@ def build(variant): ...   # その変種の物を作る
 - `from common import ...`（`tools/blender/common.py`）と、同じフォルダの部品、`tools/blender/vehicle_parts.py`（線路の車両の共通部品）・`tools/blender/wagon_parts.py`（貨車と郵便車の共通部品）を import できる。隣の物の部品を読むときは `sys.path` にそのフォルダを足す（付随車が電動車の `parts_*.py` を読む形）。環境変数や乱数の種を読まない（描き直しが環境で変わるため。`tools/test_blender_art.py` が `os.environ` を見る）。
 - カメラ・光・縮尺（`common.setup`）は変えない。例外は起動のロゴの場面（`objects/gui/blender/logo_scene.py`）で、384 四方の絵の中で車両を右へ寄せるため `shift_x` だけを足す（縮尺・`shift_y` は既定と同じ値）。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
-- 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。
+- 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
 - ガラス（半透明の板）の後ろの面の重なりは、重なりの確かめの道具（`tools/blender/coplanar.py` と `docs/records/2026-12-22_furniture-ideas/check_model.py`）の「カメラから見えるか」の確かめで落ちる。ガラスの物を外してもう一度流す。
 
 ## 車両（バス）
@@ -152,6 +153,12 @@ def build(variant): ...   # その変種の物を作る
 - 隣へ続く辺には笠石を置かず、半分の幅の目地を置く（笠石を置くと床の境目に明るい線が出る）。
 - 道具の絵は `icon` の変種（`parts_port.set_player(False)`）で、会社の色の面を描いた色にする。
 
+## 空港の建物
+
+空港の建物 4 種（`pak256_airport`・`pak256_hangar`・`pak256_airport_large`・`pak256_hangar_3x3` と口の升の `pak256_hangar_3x3_bay`。[#901](https://github.com/128-bit-net/pak256/issues/901)。夏と雪の 2 季節）は、`objects/airport/blender/` のモデルと `render_airport.py` が描く。モデルは向き 0 だけを書き、`parts_airport.py` の `Site.finish` が残りの向きへ回す。3×3 の格納庫は全体を 1 枚で描いて升に切る。決まりは [airport.md](airport.md) の「建物の絵」。
+
+本体は色を R・G・B とも 8 段きざみに落とすので、暖色寄りの灰色の広い面は、境目をまたぐと赤紫や黄緑のまだらになる。元の PNG では見えないので、絵はゲームの画面か、8 段に落とした色で確かめる。空港の建物は、描いた後に `render_airport.py` の `level_greys` で段をそろえる（`tools/test_air.py` が見る。2026-12-22、[記録](records/2026-12-22_airport-building-redraw.md)の「舗装のまだら」）。塗って描く道の灰色も同じで、赤と緑が同じ段に入る値にする。大型の滑走路・誘導路の路肩の (152, 150, 144) は画面で (152, 144, 144) の赤紫に寄ったので (152, 152, 144) にした（`draw_airport_large.py` の `SHOULDER`。2026-12-22、[#925](https://github.com/128-bit-net/pak256/issues/925) でゲームの画面の画素を数えた）。
+
 ## 冬の絵
 
 PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md) の季節の絵）。冬は、屋根に雪が載った絵: 戸建ては瓦と同じ 0.5m ごとの雪の塊で、棟と軒先に厚みと垂れを付け、瓦の段の線が浅く読める。オフィスは屋上の面・パラペット・設備の上に雪。壁・窓・庇・植え込みは夏と同じ（差は照り返しのノイズ程度）。地面は描かない。
@@ -200,7 +207,7 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 - **GPU が使えないときは、黙って CPU に落とさない。** GPU が見えているのに OptiX が使えない・GPU のメモリ不足・ドライバのエラーなら、理由を出して終了コード 1 で止まる（Blender が終了コード 0 でもログのエラーで見る）。CPU で描くなら `PAK256_BLENDER_DEVICE=cpu`。
 - **GPU の描きは、マシン全体で一度に 1 本だけ**（AMI の枠置き場の `pak256-gpu` の鍵。2026-12-04 に Blender が動いている間に NVIDIA のドライバのエラーで PC が落ちたため）。CPU の枠は 2 個・`--threads 3` に減らす（GPU の描きが使う CPU は約 3 コア）。CPU の描きは今までの枠（4〜8 個）のまま。AMI の Eevee の描きは鍵を見ない（GPU の描きと重なると、GPU の描きは 3〜5 倍遅くなった。#787）。
 - **速さ**（#787。RTX 4070 Ti・i9-12900F）: GPU だけにしても、ノイズ除去（OIDN）が CPU のままだと CPU と同じ速さ。ノイズ除去も GPU にすると、電気機関車の 8 方向が 67.9 秒 → 11.8 秒。最初の 44 本を GPU で流し直して約 24 分（ほかの CPU の描きと同時）。GPU メモリは 256・512 セルの物で +2.3 GB、1024 セルの大型機で +3.05 GB（ピーク約 3.9 GB）。
-- **絵は変わる。** GPU の絵は CPU の絵と同じ画素にならない（GPU は同じ物を 2 回描いても少し違う）。**コミット済みの絵は描き直さない**（CPU の絵のまま。ただし #799 で直した 13 枚は GPU の絵で、`--exact` では差として出る。下の「コミットした 13 枚は GPU の絵」）。CPU 固定で描き直した絵は、コミット済みの絵とバイトまで同じになる（#787・#794 で確かめた）。今ある絵を少しだけ直すときは、前の絵と同じ装置で描く（CPU の絵は `PAK256_BLENDER_DEVICE=cpu`）。
+- **絵は変わる。** GPU の絵は CPU の絵と同じ画素にならない（GPU は同じ物を 2 回描いても少し違う）。**コミット済みの絵は描き直さない**（CPU の絵のまま。ただし #799 で直した 13 枚と空港の建物の 5 枚（#901）は GPU の絵で、`--exact` では差として出る。下の「コミットした 13 枚は GPU の絵」）。CPU 固定で描き直した絵は、コミット済みの絵とバイトまで同じになる（#787・#794 で確かめた）。今ある絵を少しだけ直すときは、前の絵と同じ装置で描く（CPU の絵は `PAK256_BLENDER_DEVICE=cpu`）。
 - **クラウド**（[`tools/ci/bpy_blender.py`](../tools/ci/bpy_blender.py)、PyPI の bpy）は GPU が無いので、auto で CPU になる。
 
 ## 検査の許す幅
@@ -222,7 +229,7 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 
 - **例外の表**（[`redraw_check.py`](../tools/redraw_check.py) の `NEAR_EXCEPTIONS`）: 今は**空**。既定の幅を広げずに通したい物を、PNG のパスとその物だけの幅（最大の差・8 超の割合・平均・区画の大差。どの項目も既定以上）で、物ごとの理由つきで載せる所。表が空であること、表のパスが実物にあること、表に無い物には既定の幅が使われることは、`tools/test_redraw_check.py` が見る。
 - **決め方**: 全 55 本・65 枚を GPU で描いてコミット済みの絵と比べた（2026-12-21、#794。PNG ごとの表は [records](records/2026-12-21_blender-gpu-diff.md)）。以前の測定で電気機関車 2 形の最大の差が 48 → 129 と揺れたことがあるので（今回の再測定は再現して差 2 以下）、最大の差の既定は 160 に置いた。
-- **コミットした 13 枚は GPU の絵**（#799。ユーザーの承認の図と同じ絵）。ほかの絵は CPU のままなので、`--exact`（CPU で描いて完全一致）は、この 13 枚の GPU の絵で差として出る（最大 2〜3。mail_truck は 67）。完全一致を確かめるときは、この 13 枚を除くか、既定の幅で見る。
+- **コミットした 13 枚は GPU の絵**（#799。ユーザーの承認の図と同じ絵）。空港の建物の 5 枚（`objects/airport/` の駅・駐機場・格納庫 2 つと口の升。#901）も GPU の絵。ほかの絵は CPU のままなので、`--exact`（CPU で描いて完全一致）は、この 13 枚の GPU の絵で差として出る（最大 2〜3。mail_truck は 67）。完全一致を確かめるときは、この 13 枚を除くか、既定の幅で見る。
 - **面の重なり**（#799）: 別の物の面が同じ平面で重なると、どちらが手前に出るかが CPU と GPU の交差の丸めで入れ替わり、縁の 1 画素の線が出る・消えた（石炭トラックの後輪の上の黒い線、貨車の下の縁の黒い点など）。モデルを直して、部品の面を 6mm〜3cm（画素の約 1/5 以下）ずらし、同じ平面で重ねない（検査の既定の幅 5mm より大きく離す）。見つけ方は下の「同じ平面の検査」。直した後の CPU と GPU の差は、最大 2〜3（石炭トラックなど 13 枚のうち 12 枚。mail_truck だけ 67 で、後ろ扉の合わせ目の画素の拾い方。面の重なり rdseam × stripeb を直しても 67 のままだった）。測りと前後の図は [records](records/2026-12-21_coplanar-faces.md)。
 - **限界**: 次の変化は通る（既定の幅の場合）。
   - 色の薄い変化: 差が 9〜32 の面は、見える画素の 1.5% まで通る（見える画素が 10000 なら 150 画素、35000 なら 525 画素）。差がそれより大きい面は、平均 0.7 の分まで（差 47 なら見える画素の 1.5%、差 100 なら 0.7%）。絵全体の色の変化は、平均 0.7 段まで。

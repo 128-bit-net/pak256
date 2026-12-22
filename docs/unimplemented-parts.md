@@ -51,7 +51,7 @@ B と C の境（1 章の基準の当てはめ）: 速さや車種の幅が減�
 |---|---|---|---|
 | 観光地（`cur`） | 63 | 0 | 観光客は `simcity.cc` 2356 行の `target_attractions.get_sum_weight() > 0` のときだけ生まれ、無いと生まれない（`get_attractions()` に入るのは `is_attraction()` の物で、`cur` が当たる）。街の旅客は減らない。`factory_builder_t::distribute_attractions`（`bauer/fabrikbauer.cc` 436〜465 行）は `get_random_attraction` が `NULL` なら `continue` するだけ |
 | 記念碑（`mon`）・駅の建物（`station`） | 18・1 | 0 | 観光客の仕組みには入らない。記念碑が無くても動くことは [records/2026-12-01_spec-buildings.md](records/2026-12-01_spec-buildings.md) の読みと同じ |
-| 本社（`hq`） | 6 | 0 | 本体は `headquarter_pos`・`headquarter_level` を持つだけで、経営や運行の仕組みに使う所が `player/simplay.cc` に無い（保存と回転のみ）。本社の道具が出ないだけだが、財務の窓の「build HQ」ボタン（`gui/money_frame.cc`）は残り、押しても `next_level` が `NULL` で何も建たない（落ちない。`simtool.cc` 7864 行） |
+| 本社（`hq`） | 6 | 3 | **済**（[#920](https://github.com/128-bit-net/pak256/issues/920)。3 段。[buildings.md](buildings.md) の「本社」）。本体は `headquarter_pos`・`headquarter_level` を持つだけで、経営や運行の仕組みに使う所が `player/simplay.cc` に無い（保存と回転のみ） |
 | 道路の架線（`way-object` の `road` 2。`TrolleyBus_Electrification`・`trolleybus_catenary`）と、道路の速さの段（`way` の `road` 10 → 2、橋・高架・トンネルも 1 つずつ） | 有 | 0・2 | トロリーバスは道路の電気の車両 32 に含まれ、pak256 は 0 なので、架線だけ足しても用途が無い。道路の速さは市街 40・街道 120 の 2 択で、遊びは塞がれない（線路の速さの段と同じ扱い） |
 | 農地（`field`） | 10 | 0 | pak256 の産業は畑を使わない |
 | 地面の物（`ground_obj`。サボテンなど）・木の種類（40 → 8） | 15・40 | 0・8 | 景観の幅だけ |
@@ -84,7 +84,7 @@ B と C の境（1 章の基準の当てはめ）: 速さや車種の幅が減�
 | 8 | 住宅・商業・工業の建物と役場の数（C） | 街の見た目の繰り返しが目立つ。1 つずつ足せる |
 | 9 | 観光地・記念碑（C） | 観光客（観光地だけ）と街の見た目。数が要る物なので、街の建物の後 |
 | 10 | 車両（トラック・バス・飛行機・船）の種類、産業の連鎖、貨物（C） | 時代の幅と遊びの幅 |
-| 11 | 本社・農地・景観の物・地面の物・環境の音・`MonorailGround`（C） | 仕組みを塞がない。余裕があるとき |
+| 11 | 本社（C）**済**（[#920](https://github.com/128-bit-net/pak256/issues/920)）・農地・景観の物・地面の物・環境の音・`MonorailGround`（C） | 仕組みを塞がない。余裕があるとき |
 
 ## 5. 本体の直し（起票案）
 

@@ -1,5 +1,6 @@
-"""空港の物（滑走路・誘導路・駐機場の駅・格納庫）の絵と表を書き出す（docs/airport.md・#155）。MIT License。
-絵は仮（色を塗った地面と箱）で、見た目は後から描き直す。他の pak の絵は使わない。
+"""空港の道（滑走路・誘導路）の絵と、道・駅・格納庫の表を書き出す（docs/airport.md・#155）。MIT License。
+道の絵は仮（色を塗った地面）で、見た目は後から描き直す。他の pak の絵は使わない。
+駅と格納庫の絵は Blender で描く（blender/render_airport.py。#901）。このスクリプトは表だけを書く。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
   u は右下（東）、v は左下（南）。北の辺は v = 0（右上）、西の辺は u = 0（左上）。
@@ -14,7 +15,7 @@ import importlib.util
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OBJECTS = os.path.dirname(HERE)
@@ -190,17 +191,9 @@ SIDES = ["s", "e", "n", "w"]
 # 止まった飛行機の基準点（胴の真ん中。#560）の位置。つながる辺からの距離（タイル）。
 # 本体は、北・西へ向かう機体（南・東につながる駅）は升の真ん中で、南・東へ向かう機体（北・西につながる駅）は出口の辺で止める
 # （vehicle_t::hop。ゲームで 0.50 と 0.98 を測った）。行き止まりの駅では向かう向きが駅の向きで決まるので、向きごとに別の位置に描く。
-# 南・東へ向かう機体は、機首が約 0.33 升、行き止まりの先へ出る（判断 407）。線は出口の辺の手前 0.97 に描く
+# 南・東へ向かう機体は、機首が約 0.33 升、行き止まりの先へ出る（判断 407）。線は出口の辺の手前 0.97 に描く。
+# 駅の絵のモデル（blender/air_stop.py の STOP）も同じ値を持つ（tools/test_air.py が見る）
 STOP_AT = {"s": 0.50, "e": 0.50, "n": 0.97, "w": 0.97}
-# 格納庫の床の線。建物の下に隠れる位置（停止線の位置を変えても、格納庫の絵は変えない。#560）
-HANGAR_LINE = 0.90
-APRON = (162, 160, 154)
-WALL = (190, 184, 170)
-ROOF = (60, 96, 140)
-GLASS = (70, 88, 110)
-HANGAR_WALL = (150, 156, 166)
-HANGAR_ROOF = (142, 76, 62)
-DARK = (46, 46, 52)
 
 
 def from_open(side, along, across):
@@ -208,132 +201,45 @@ def from_open(side, along, across):
     return {"s": (across, 1 - along), "n": (across, along), "e": (1 - along, across), "w": (along, across)}[side]
 
 
-def box(cv, side, a0, a1, c0, c1, z0, z1, wall, roof):
-    p, q = from_open(side, a0, c0), from_open(side, a1, c1)
-    db.flat_box(cv, min(p[0], q[0]), max(p[0], q[0]), min(p[1], q[1]), max(p[1], q[1]), z0, z1, wall, roof)
-
-
-def apron_cell(side, stop=None):
-    """駐機場の地面: 舗装と、つながる辺から基準点（胴の真ん中）の止まる所までの黄色い線。stop は線の位置（既定は STOP_AT）。"""
-    stop = STOP_AT[side] if stop is None else stop
-
-    def colour(u, v):
-        along = {"s": 1 - v, "n": v, "e": 1 - u, "w": u}[side]
-        across = u if side in ("s", "n") else v
-        if not (0.02 <= u < 0.98 and 0.02 <= v < 0.98):
-            along_edge = along < 0.02 and 0.30 <= across <= 0.70
-            if not along_edge:
-                return None
-        if abs(across - 0.5) < 0.016 and along < stop:
-            return YELLOW
-        if stop - 0.02 <= along < stop + 0.02 and 0.30 <= across <= 0.70:
-            return YELLOW  # 停止の線（飛行機の胴の真ん中が止まる所）
-        return APRON
-
-    return ground_cell(colour)
-
-
-def terminal(cv, side):
-    """脇の奥の辺（誘導路が南北なら西、東西なら北）に沿った細長いターミナル。
-
-    手前の辺に置くと飛行機を隠し、行き止まりの端に置くと止まった機体と重なるので、脇に置く。
-    """
-    edge = {"s": "w", "n": "w", "e": "n", "w": "n"}[side]
-    tu, tv = (lambda a, c: (c, a)), (lambda a, c: (a, c))
-    to_uv = tu if edge == "n" else tv  # a = 奥の辺からの距離、c = 辺に沿う位置
-
-    def block(a0, a1, c0, c1, z0, z1, wall, roof):
-        p, q = to_uv(a0, c0), to_uv(a1, c1)
-        db.flat_box(cv, p[0], q[0], p[1], q[1], z0, z1, wall, roof)
-
-    block(0.01, 0.15, 0.10, 0.90, 0.0, 4.0, WALL, ROOF)
-    for i in range(6):
-        c = 0.15 + i * 0.12
-        block(0.15, 0.153, c, c + 0.07, 1.2, 2.8, GLASS, GLASS)
-    block(0.04, 0.12, 0.12, 0.22, 4.0, 7.5, WALL, ROOF)  # 管制の塔
-
-
-def paste_over(base, top):
-    base.paste(top, (0, 0), tool_art.mask(top))
-    return base
-
-
-def airstop_cells(layout):
-    """ターミナルは奥の辺にあるので、全部の向きが後ろの絵だけ（飛行機の下に描く）。"""
-    side = SIDES[layout]
-    cv = db.Canvas()
-    terminal(cv, side)
-    return paste_over(apron_cell(side), cv.finish()), Image.new("RGB", (CELL, CELL), CLEAR)
-
-
-def hangar(cv, side):
-    """つながる辺の側に口が開いた格納庫。"""
-    # 奥の壁と両側の壁、屋根。口の側（along が 0 に近い側）は開ける
-    walls = [
-        (0.92, 0.95, 0.08, 0.92),  # 奥
-        (0.12, 0.92, 0.08, 0.12),  # 片側
-        (0.12, 0.92, 0.88, 0.92),  # もう片側
-    ]
-    # 画面の奥（x + y の小さい方）から描く
-    def depth(w):
-        u, v = from_open(side, (w[0] + w[1]) / 2, (w[2] + w[3]) / 2)
-        return u + v
-
-    for a0, a1, c0, c1 in sorted(walls, key=depth):
-        box(cv, side, a0, a1, c0, c1, 0.0, 6.5, HANGAR_WALL, HANGAR_WALL)
-    if side in ("s", "e"):  # 口が見える向き: 中を暗く塗り、屋根は奥の半分
-        box(cv, side, 0.55, 0.92, 0.12, 0.88, 0.0, 0.05, DARK, DARK)
-        box(cv, side, 0.50, 0.95, 0.08, 0.92, 6.5, 7.2, HANGAR_ROOF, HANGAR_ROOF)
-        for c0, c1 in ((0.08, 0.13), (0.87, 0.92)):  # 口の柱
-            box(cv, side, 0.08, 0.13, c0, c1, 0.0, 6.5, HANGAR_WALL, HANGAR_WALL)
-        box(cv, side, 0.08, 0.13, 0.08, 0.92, 6.5, 7.2, HANGAR_ROOF, HANGAR_ROOF)  # 口の梁
-    else:
-        box(cv, side, 0.10, 0.95, 0.08, 0.92, 6.5, 7.2, HANGAR_ROOF, HANGAR_ROOF)
-
-
-def hangar_cells(layout):
-    """後ろの絵は地面（駐機場の舗装）だけ、建物は 4 つの向きとも前の絵（同じ升の飛行機の上）。
-
-    建物を後ろの絵にすると、格納庫の升にいる飛行機が屋根と壁の上に描かれる（口が南・東の向き。#529）。
-    本体は飛行機の絵を、いる升でまとめて描く。口が南・東の向きは、飛行機が手前の升へ移った後の、
-    まだ建物の中にある尾や翼が建物の上に描かれる（絵では避けられない）。
-    """
-    side = SIDES[layout]
-    cv = db.Canvas()
-    hangar(cv, side)
-    return apron_cell(side, HANGAR_LINE), cv.finish()
-
-
 BUILDINGS = {
     "air_stop": dict(
-        name="pak256_airport", cells=airstop_cells,
+        name="pak256_airport", front=False,
         dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1900", "noinfo: 1"],
         note="空港の駅（駐機場とターミナル）。誘導路の行き止まりに置く。向き 4 通り",
     ),
     "air_depot": dict(
-        name="pak256_hangar", cells=hangar_cells, front=(0, 1, 2, 3),  # 建物は 4 つの向きとも飛行機の上（#529）
+        name="pak256_hangar", front=True,  # 屋根・手前の壁・扉は 4 つの向きとも飛行機の上（#529・#901）
         dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],
         note="格納庫（飛行機の車庫）。誘導路の行き止まりに置く。向き 4 通り",
     ),
 }
 
 
-def building_sheet(key):
-    """4 列（向き）× 3 行（0 後ろ、1 前、2 道具の絵）。"""
-    out = Image.new("RGB", (CELL * 4, CELL * 3), CLEAR)
+SEASONS = 4   # 季節の絵の数。0〜3 = 夏・秋・冬・春で、雪の絵は 2 だけ（街の建物と同じ。docs/buildings.md の「季節の絵（冬）」）
+
+
+def seasons(summer, winter):
+    """季節ごとの絵の参照。雪の気候・雪線の上・冬の月は 2（雪）、ほかは夏の絵。"""
+    return "{" + ", ".join(f"{i}: {winter if i == 2 else summer}" for i in range(SEASONS)) + "}"
+
+
+def building_images(key, front):
+    """1 升の建物の絵の行（シートの並びは blender/render_airport.py）。
+    前の絵が無い物は行 0 = 夏・1 = 雪。ある物は、後ろの絵（行 0。舗装と口の中なので雪が無い）が季節で同じ、前の絵が行 1 = 夏・3 = 雪。"""
+    lines = ["backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは 0 南につながる・1 東・2 北・3 西"]
     for i in range(4):
-        back, front = BUILDINGS[key]["cells"](i)
-        out.paste(back, (i * CELL, 0))
-        out.paste(front, (i * CELL, CELL))
-    art = paste_over(out.crop((0, 0, CELL, CELL)), out.crop((0, CELL, CELL, CELL * 2)))
-    out.paste(tool_art.tool_icon(art, ICON_BG), (0, CELL * 2))
-    return out
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {seasons(f'{key}.0.{i}', f'{key}.0.{i}' if front else f'{key}.1.{i}')}}}}}}}}}")
+    if front:
+        lines.append("frontimage:       # 飛行機の上に描く")
+        for i in range(4):
+            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {seasons(f'{key}.1.{i}', f'{key}.3.{i}')}}}}}}}}}")
+    return lines
 
 
 def building_table(key):
     o = BUILDINGS[key]
     lines = [
-        "# 空港の建物（絵は仮）。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。",
+        "# 空港の建物。この表は ../draw_airport.py が、PNG は ../blender/render_airport.py（Blender）が書き出す（docs/airport.md）。",
         f"# {o['note']}",
         "obj: building",
         f"name: {o['name']}",
@@ -341,23 +247,15 @@ def building_table(key):
     ] + o["dat"] + [
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
-        "backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 南につながる・1 東・2 北・3 西",
-    ]
-    for i in range(4):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {key}.0.{i}}}}}}}}}")
-    # 前の絵（車の上）は、描いた物がある向きだけ
-    front = o.get("front", ())
-    if front:
-        lines.append("frontimage:")
-        for i in front:
-            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {key}.1.{i}}}}}}}}}")
+    ] + building_images(key, o["front"])
     return "\n".join(lines) + "\n"
 
 
 def write(folder, key, img, table):
     out = os.path.join(HERE, folder)
     os.makedirs(out, exist_ok=True)
-    img.save(os.path.join(out, key + ".png"))
+    if img is not None:   # None は、PNG を Blender で描く物（表だけを書く）
+        img.save(os.path.join(out, key + ".png"))
     with open(os.path.join(out, key + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(table)
     print("wrote", folder, key)
@@ -367,7 +265,7 @@ def main():
     for key in WAYS:
         write(key, key, way_sheet(key), way_table(key))
     for key in BUILDINGS:
-        write(key, key, building_sheet(key), building_table(key))
+        write(key, key, None, building_table(key))
 
 
 if __name__ == "__main__":

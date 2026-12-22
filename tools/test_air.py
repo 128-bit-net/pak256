@@ -1,6 +1,7 @@
-"""飛行機と空港の表・絵・ツールバーの検査（docs/airport.md・#155）。
+"""飛行機と空港の表・絵・ツールバーの検査（docs/airport.md・#155）。駅と格納庫の絵は Blender で描くので（#901）、描き直さずに、コミットした絵を見る。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import ast
 import contextlib
 import importlib.util
 import io
@@ -17,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import vehicles as V  # noqa: E402
-from specialcolors import PLAYER1, SPECIAL  # noqa: E402
+from specialcolors import PLAYER1, PLAYER2, SPECIAL  # noqa: E402
 
 
 def load(name, *path):
@@ -58,6 +59,72 @@ def doc_rows():
         if m:
             out[m.group(1)] = [c.strip() for c in line.strip("|").split("|")]
     return out
+
+
+M = 26.4      # 1 升の m
+Z = 5.94      # 高さ 1m の px
+
+
+def model_value(model, name):
+    """Blender のモデル（bpy が要るので読み込めない）の、モジュールの値を構文から読む。"""
+    for node in ast.parse(read(OBJ, "airport", "blender", model + ".py")).body:
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id == name:
+                    return ast.literal_eval(node.value)
+                if isinstance(t, ast.Tuple) and name in [e.id for e in t.elts]:
+                    return ast.literal_eval(node.value)[[e.id for e in t.elts].index(name)]
+    raise KeyError(name)
+
+
+def cell_of(im, row, col):
+    return im.crop((col * 256, row * 256, (col + 1) * 256, (row + 1) * 256))
+
+
+def tile_uv(x, y):
+    """セルの画素の、地面の上での升の座標 (u, v)。"""
+    a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
+    return (b + a) / 2, (b - a) / 2
+
+
+def point(u, v, z=0.0):
+    """升の座標と高さ（m）の、セルの画素。"""
+    return round(128 + (u - v) * 128), round(128 + (u + v) * 64 - z * Z)
+
+
+def is_line(c):
+    """舗装の黄色い線（影の中でも、青が弱い）。"""
+    return c[2] < 0.55 * c[0] and c[1] > 0.6 * c[0]
+
+
+def check_references(case, key, t, im):
+    """表が指すセルは全部空でなく、どこからも指されないセルは全部空（空のセルを指すと、その升が穴になる）。"""
+    used = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for w in v.values():
+                walk(w)
+        else:
+            name, row, col = str(v).replace("> ", "").split(".")
+            case.assertEqual(name, key)
+            used.add((int(row), int(col)))
+    for k in ("backimage", "frontimage", "icon"):
+        walk(t.get(k, {}))
+    for row in range(im.height // 256):
+        for col in range(im.width // 256):
+            empty = cell_of(im, row, col).getcolors(1 << 16) == [(256 * 256, airport.CLEAR)]
+            case.assertEqual(not empty, (row, col) in used, (key, row, col))
+
+
+def check_seasons(case, node):
+    """絵の参照は、どれも季節 4 枚（夏・秋・冬・春）で、冬だけが違ってよい（街の建物と同じ並び）。"""
+    if all(isinstance(v, str) for v in node.values()):
+        case.assertEqual(list(node), [0, 1, 2, 3])
+        case.assertEqual({node[0], node[1], node[3]}, {node[0]})
+        return
+    for v in node.values():
+        check_seasons(case, v)
 
 
 class AirportTest(unittest.TestCase):
@@ -108,48 +175,111 @@ class AirportTest(unittest.TestCase):
                     painted = px[round(128 + (u - v) * 128), round(128 + (u + v) * 64)] != airport.CLEAR
                     self.assertEqual(painted, bool(ribi & bit), (key, ribi, bit))
 
+    def building(self, key):
+        with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
+            return im.convert("RGB")
+
     def test_stop_line_is_at_the_far_end(self):
-        """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT[向き] の所にある。
+        """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT[向き] の所にある（夏と雪）。
 
         北・西へ向かう機体（南・東につながる駅）は升の真ん中、南・東へ向かう機体は出口の辺（本体の止まる所。#560）。"""
         self.assertEqual(airport.STOP_AT, {"s": 0.50, "e": 0.50, "n": 0.97, "w": 0.97})
-        with Image.open(os.path.join(OBJ, "airport", "air_stop", "air_stop.png")) as im:
-            px = im.convert("RGB").load()
-        for layout, side in enumerate(airport.SIDES):
-            found = []
-            for across in (0.38, 0.62):
-                u, v = airport.from_open(side, airport.STOP_AT[side], across)
-                found.append(px[layout * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)])
-            self.assertIn(airport.YELLOW, found, side)  # 片側はターミナルに隠れてもよい
+        self.assertEqual(model_value("air_stop", "STOP"), tuple(airport.STOP_AT[s] for s in airport.SIDES))
+        im = self.building("air_stop")
+        for row in (0, 1):
+            for layout, side in enumerate(airport.SIDES):
+                px = cell_of(im, row, layout).load()
+                at = lambda along, across: px[point(*airport.from_open(side, along, across))]
+                stop = airport.STOP_AT[side]
+                self.assertTrue(is_line(at(stop, 0.38)) and is_line(at(stop, 0.62)), (row, side))   # ターミナルは脇なので隠れない
+                self.assertFalse(is_line(at(1.47 - stop, 0.62)), (row, side))                        # もう一方の位置には無い
+                self.assertTrue(is_line(at(0.2, 0.5)) and is_line(at(stop - 0.1, 0.5)), (row, side))  # つながる辺からの線
+                self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind in (("air_stop", "stop"), ("air_depot", "depot")):
+        for key, kind, rows in (("air_stop", "stop", 3), ("air_depot", "depot", 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
             self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
-            # 格納庫は、4 つの向きとも建物を飛行機の上の絵に描く（#529）
+            # 格納庫は、4 つの向きとも屋根・壁・扉を飛行機の上の絵に描く（#529）
             self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
-            with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
-                self.assertEqual(im.size, (256 * 4, 256 * 3))
+            for k in ("backimage", "frontimage"):
+                for layout in t.get(k, {}).values():
+                    check_seasons(self, layout)
+            im = self.building(key)
+            self.assertEqual(im.size, (256 * 4, 256 * rows))
+            check_references(self, key, t, im)
 
-    def test_art_is_what_the_script_draws_for_buildings(self):
-        """駅と格納庫の PNG が、今のスクリプトの絵と画素まで同じ（格納庫の絵は停止線の位置を変えても変えない。#560）。"""
-        for key in airport.BUILDINGS:
-            with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
-                self.assertEqual(im.convert("RGB").tobytes(), airport.building_sheet(key).convert("RGB").tobytes(), key)
+    def test_winter_has_snow_on_the_buildings_and_none_on_the_ground(self):
+        """雪の絵は、屋根に雪が載り（夏より明るい画素が多い）、舗装は夏と同じ色（周りのエプロンに雪の絵が無いので、継ぎ目を出さない。#901）。"""
+        for key, summer, winter in (("air_stop", 0, 1), ("air_depot", 1, 3)):
+            im = self.building(key)
+            for layout in range(4):
+                a, b = cell_of(im, summer, layout), cell_of(im, winter, layout)
+                pa, pb = a.load(), b.load()
+                whiter = sum(1 for y in range(256) for x in range(256)
+                             if airport.CLEAR not in (pa[x, y], pb[x, y]) and min(pb[x, y]) > 200 and min(pb[x, y]) - min(pa[x, y]) > 25)
+                self.assertGreater(whiter, 800, (key, layout))
+                if key == "air_stop":   # 建物と影から離れた舗装（つながる辺の逆の手前の側）
+                    for u, v in ((0.62, 0.62), (0.80, 0.60), (0.60, 0.80), (0.75, 0.75)):
+                        p = point(u, v)
+                        self.assertLessEqual(max(abs(m - n) for m, n in zip(pa[p], pb[p])), 6, (layout, u, v))
 
-    def test_hangar_building_is_in_front(self):
-        """格納庫の後ろの絵は地面だけで、建物は前の絵（#529）。"""
-        for layout in range(4):
-            back, front = airport.hangar_cells(layout)
-            px = back.load()
-            for y in range(256):
-                for x in range(256):
-                    if px[x, y] == airport.CLEAR:
-                        continue
-                    a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64
-                    self.assertTrue(-0.02 <= (b + a) / 2 <= 1.02 and -0.02 <= (b - a) / 2 <= 1.02, (layout, x, y))
-            self.assertGreater(sum(n for n, c in front.getcolors(1 << 24) if c != airport.CLEAR), 256 * 32, layout)
+    def mouth_of(self, side, x, y):
+        """画素が口の面の上にあるとしたときの、(口に沿う位置（m。真ん中が 0）, 高さ（m）)。口の面は、つながる辺から近い側の妻。"""
+        front = 0.5 + model_value("air_depot", "YF") / M
+        a = (x + 0.5 - 128) / 128
+        u, v = (front + a, front) if side == "s" else (front, front - a)
+        across = u if side == "s" else v
+        return (across - 0.5) * M, (128 + (u + v) * 64 - (y + 0.5)) / Z
+
+    def test_hangar_layers(self):
+        """格納庫の前後の分け方（#529・#901）。後ろの絵（飛行機の下）に見えてよいのは、地面と、口の中だけ。
+        口は前の絵が開いていて（中の機体が見える）、口が奥を向く向きは前の絵が建物の全部を隠す。"""
+        im = self.building("air_depot")
+        half, top = model_value("air_depot", "WP"), model_value("air_depot", "HM")
+        for layout, side in enumerate(airport.SIDES):
+            back = cell_of(im, 0, layout).load()
+            for row in (1, 3):
+                front = cell_of(im, row, layout)
+                self.assertGreater(sum(n for n, c in front.getcolors(1 << 24) if c != airport.CLEAR), 256 * 64, (layout, row))
+                fp = front.load()
+                inside = 0
+                for y in range(256):
+                    for x in range(256):
+                        if back[x, y] == airport.CLEAR:
+                            continue
+                        u, v = tile_uv(x, y)
+                        if -0.02 <= u <= 1.02 and -0.02 <= v <= 1.02:
+                            continue
+                        self.assertIn(side, ("s", "e"), (layout, x, y))   # 口が奥の向きの後ろの絵は、地面だけ
+                        if fp[x, y] == airport.CLEAR:
+                            across, z = self.mouth_of(side, x, y)
+                            self.assertTrue(abs(across) <= half + 0.3 and z <= top + 0.3, (layout, row, x, y))
+                        inside += 1
+                for across in (-0.30, -0.15, 0.0, 0.15, 0.30):
+                    for z in (0.6, 2.0, 3.2):
+                        p = point(*airport.from_open(side, 0.5 - model_value("air_depot", "YF") / M, 0.5 + across), z)
+                        # 手前の口は開き、奥の口は屋根が隠す
+                        self.assertEqual(fp[p] == airport.CLEAR, side in ("s", "e"), (layout, row, across, z))
+                        self.assertNotEqual(back[p] == airport.CLEAR and fp[p] == airport.CLEAR, True, (layout, row, across, z))
+                self.assertEqual(inside > 0, side in ("s", "e"), layout)
+
+    def test_company_colours_show_in_every_direction(self):
+        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵には無い。"""
+        for key, rows in (("air_stop", (0, 1)), ("air_depot", (1, 3))):
+            im = self.building(key)
+            for row in rows:
+                for layout in range(4):
+                    n = [0, 0]
+                    for c, (r, g, b) in cell_of(im, row, layout).getcolors(1 << 16):
+                        v = r << 16 | g << 8 | b
+                        n[0] += c * (v in PLAYER1)
+                        n[1] += c * (v in PLAYER2)
+                    self.assertGreater(n[0], 300, (key, row, layout))
+                    self.assertGreater(n[1], 60, (key, row, layout))
+            icon = {r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)}
+            self.assertFalse(icon & (PLAYER1 | PLAYER2), key)
 
     def test_listed_in_docs(self):
         rows = doc_rows()
@@ -159,6 +289,30 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(cells[4:9], want, key)
         for o in airport.BUILDINGS.values():
             self.assertIn(o["name"], rows)
+
+
+class BuildingGreyTest(unittest.TestCase):
+    def test_grey_faces_do_not_turn_pink_in_16_bit(self):
+        """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
+        緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
+        for name in ("air_stop/air_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
+                     "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay"):
+            with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
+                pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)
+                        if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5
+                        and (r >> 3 > g >> 3 or (g >> 3) - (b >> 3) >= 2)]
+            self.assertEqual(pink[:5], [], name)
+
+    def test_level_greys(self):
+        """段をそろえるのは灰色の面の G と B だけで、ほかの色（透明色・線の黄色）は変えない。"""
+        render = load("render_airport", "airport", "blender", "render_airport.py")
+        img = Image.new("RGB", (5, 1))
+        src = [(161, 159, 153), (162, 159, 146), (170, 168, 159), (231, 255, 255), (216, 184, 64)]
+        for x, c in enumerate(src):
+            img.putpixel((x, 0), c)
+        out = render.level_greys(img)
+        self.assertEqual([out.getpixel((x, 0)) for x in range(5)],
+                         [(161, 160, 153), (162, 160, 152), (170, 168, 160), (231, 255, 255), (216, 184, 64)])
 
 
 class AirlinerTest(unittest.TestCase):

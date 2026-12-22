@@ -808,6 +808,7 @@ ICONS = {
 
 BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は見分けやすい色）
     ("general", 1): REMOVE_BG,
+    ("general", 33): REMOVE_BG,   # 架線の撤去も、ほかの撤去と同じ赤
     **{("bar", n): REMOVE_BG for n in (20, 46, 47, 49, 53, 56, 58, 60)},
     ("bar", 30): WATER_BG,
     ("bar", 31): WATER_BG,
