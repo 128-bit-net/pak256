@@ -23,7 +23,7 @@
 
 ## 産業の連鎖（仮）
 
-**炭鉱 → 発電所**。炭鉱が `Kohle` を出し、発電所が `Kohle` を受けて電気を出す（電気は貨物ではないので、貨物の dat は `Kohle` 1 つで足りる）。roadmap の「産業 1 本の連鎖（例: 炭鉱 → 発電所）」のとおり。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/coal_chain/` にある（[industry.md](industry.md)）。
+**炭鉱 → 発電所**。炭鉱が `Kohle` を出し、発電所が `Kohle` を受けて電気を出す（電気は貨物ではないので、貨物の dat は `Kohle` 1 つで足りる）。α0.2 の「産業 1 本の連鎖」（[記録](records/2026-12-16_roadmap-ami-history.md)）のとおり。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/coal_chain/` にある（[industry.md](industry.md)）。
 
 **植林地 → 製材所 → 家具工場 → 家具店**。植林地が `Holz` を出し、製材所が `Bretter`、家具工場が `Moebel` にして、家具店が受ける。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/wood_chain/` にある。`Holz`・`Bretter` は長物用のトラック（`pak256_log_truck`。分類 6）、`Moebel` は混載用のトラック（`pak256_furniture_truck`。分類 1）で運ぶ（[vehicles.md](vehicles.md) の「道路の車両」。[#249](https://github.com/128-bit-net/pak256/issues/249)）。
 
