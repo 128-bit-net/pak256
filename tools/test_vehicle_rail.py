@@ -17,7 +17,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from specialcolors import SPECIAL_COLORS  # noqa: E402
-from vehicle_testlib import (  # noqa: E402
+from vehicle_testlib import (NIGHT_LIGHTS,   # noqa: E402
     PLAYER1, PLAYER2, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module, player_allow,
     screen_size, standards_rows,
 )
@@ -81,7 +81,7 @@ class RailChecks(unittest.TestCase):
         if spec.get("freight_types"):  # 空の絵 + 積み荷ごとの絵
             self.assertEqual(rows, 1 + len(spec["freight_types"]), name)
         self.assertEqual(img.size, (CELL * len(V.DIRECTIONS), CELL * rows), name)
-        assert_clean(self, img, name, player_allow(spec))
+        assert_clean(self, img, name, player_allow(spec) | (NIGHT_LIGHTS if spec.get("night_lights") else frozenset()))
         length = V.length_units(spec["real_length_m"])
         # 連結のすき間（#814）: 車体を前後で gap_trim_m 短く描く。その車両は、車体の端の面の引っ込み body_inset_m も外接の決まりに入れる（単位）
         trim = (spec.get("gap_trim_m", 0.0) + spec.get("body_inset_m", 0.0)) / V.M_PER_UNIT if spec.get("gap_trim_m") else 0.0

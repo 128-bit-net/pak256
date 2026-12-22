@@ -210,6 +210,7 @@ VEHICLES = [
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": True,
         "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
         "coupler_width_m": 0.5, "coupler_z": (0.82, 0.98),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
@@ -223,6 +224,7 @@ VEHICLES = [
         "body": (214, 196, 150), "band": (52, 112, 84), "cab": False,
         "blender": True,  # 絵は Blender（railcar_trailer/blender/render_railcar_trailer.py。#761）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
         "coupler_width_m": 0.5, "coupler_z": (0.82, 0.98),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
@@ -334,6 +336,7 @@ VEHICLES = [
         "payload": 0, "power": 1323, "speed": 70, "gear": 100, "weight": 102,
         "cost": 42400000, "runningcost": 284, "intro_year": 1930, "retire_year": 1964,  # 引退年 = 後継（electric_loco_2）の登場年 1956 + 8（#734）
         "player_body": True,  # 車体の側面と前面が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.15,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（electric_loco.py の XE。連結器と緩衝梁は端近くまで）
         "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（electric_loco.py の cph）
@@ -410,6 +413,7 @@ VEHICLES = [
         "cost": 14531000, "runningcost": 252, "intro_year": 1950, "retire_year": 1979,  # 引退年 = 後継（emu_2）の登場年 1971 + 8（#735）
         "blender": True,  # 絵は Blender（emu/blender/render_emu.py。#714）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.2,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
@@ -423,6 +427,7 @@ VEHICLES = [
         "body": (96, 150, 170), "band": (230, 232, 236), "cab": False,
         "blender": True,  # 絵は Blender（emu_trailer/blender/render_emu_trailer.py。#714）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
