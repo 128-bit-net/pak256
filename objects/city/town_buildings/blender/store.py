@@ -16,8 +16,8 @@ import random
 
 import bpy
 
-from common import box, light_mat, mat
-from parts import bmat, decal_mat, flat_shade_caps, snow_cap, snow_mat, wbox
+from common import box, mat
+from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, snow_cap, snow_mat, wbox
 from parts_town_b import parapet_ring, roof_snow, roof_unit, sign_board, storefront, wall_pipe, window_alu
 
 CELL = 256
@@ -35,11 +35,12 @@ WIN_W, WIN_H = 1.6, 1.6
 # part = 一部（3 割の窓）、none = 無し。1 階は店の横の窓
 TENANTS = {0: (0, "none"), 1: (1, "blind"), 2: (2, "none"), 3: (3, "part")}
 # 夜に点く窓 {(面, 階, 窓): 灯り}。1 階は店なので全部。上は借り手の区画でまとまって点く（27 のうち 7 つ）:
-# 2 階は表の 2 つ、3 階は角の区画（表の 2 つと、角を回った横の 1 つ）、4 階は横の奥の 2 つ。灯りの強さは区画ごとに変える
+# 3 階は角の区画（表の 2 つと、角を回った横の 1 つ）、4 階は表の左の 2 つと横の 1 つ、2 階は横の奥の 1 つ。灯りの強さは区画ごとに変える。
+# 点けるのはブラインドの無い窓だけ（明るいブラインドに灯りを重ねると、縮小で青緑に寄る）
 LIT = {**{("+x", 0, i): "warm" for i in range(3)},
-       ("+y", 1, 1): "warm_dim", ("+y", 1, 2): "warm_dim",
+       ("+y", 3, 0): "warm_dim", ("+y", 3, 1): "warm_dim",
        ("+y", 2, 4): "warm", ("+y", 2, 5): "warm", ("+x", 2, 2): "warm",
-       ("+x", 3, 0): "warm_dim", ("+x", 3, 1): "warm_dim"}
+       ("+x", 1, 0): "warm_dim", ("+x", 3, 1): "warm"}
 
 
 def build(variant):
@@ -84,12 +85,16 @@ def build(variant):
 
     # 1 階の店先（+y）: 腰・ガラス 9 枚・中央の両開きの戸（枠が方立の位置に来る幅）・入口の前の段
     pw = 18.8 / 9
-    # 夜は店先を全部点ける。上のガラス（天井の灯りの側）を一番明るく、下はガラスの組で強弱を付け、
-    # 商品は一番薄い灯り（floor）で形と色を残す（全部同じ強さだと、幅 19m の店先が平らな明るい帯に見えた）
-    shop_glass = [(light_mat(lo, name), light_mat(hi, "warm_bright")) for (lo, hi), name in zip(pal[:2], ("warm", "warm_dim"))]
-    storefront(P, "+y", y1, -9.4, 9.4, 0.31, 2.8, alu, shop_glass, kick, 9, doors=((0.0, pw - 0.24, 2.2),),
-               goods=[light_mat(g, "floor") for g in goods], seed=692)
-    wbox(P, "+y", y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, light_mat(stone, "floor"), name="step")
+    before = set(P.children)
+    storefront(P, "+y", y1, -9.4, 9.4, 0.31, 2.8, alu, pal[:2], kick, 9, doors=((0.0, pw - 0.24, 2.2),),
+               goods=goods, seed=692)
+    # 夜は店先を全部点ける。ガラスの組で強弱を付け、商品は一番薄い灯りで形と色を残す（全部同じ強さだと、幅 19m の店先が平らな明るい帯に見えた）。
+    # 看板に接するガラスの上端と、端・腰に接する所は光らせない（縮小で白い点が並び、看板の黄色の縁が欠けた）
+    light_inside(P, before, "+y", -9.2, 9.2, 0.78, 2.55,
+                 {pal[0][0]: "warm", pal[0][1]: "warm", pal[1][0]: "warm_dim", pal[1][1]: "warm", **{m: "floor" for m in goods}})
+    before = set(P.children)
+    wbox(P, "+y", y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, stone, name="step")
+    light_inside(P, before, "+y", -1.1, 1.1, None, None, {stone: "floor"}, y1 + 0.1, y1 + 0.75)
     # 看板の帯（黄の地に濃い赤の帯。字は省く）
     sign_board(P, "+y", y1, -8.68, 8.68, 3.1, 4.5, yellow, signband, out=0.35, inset=(0.6, 0.35))
 
@@ -110,10 +115,10 @@ def build(variant):
                 elif kind == "part" and r < 0.3:
                     bl, bh = blind, rnd.choice((0.3, 0.5))
                 lit = LIT.get((side, fl, i))
-                if lit:   # 点く窓はブラインドも光る
-                    g = tuple(light_mat(m, lit) for m in g)
-                    bl = bl and light_mat(bl, lit)
+                before = set(P.children)
                 window_alu(P, side, p, a, zb, WIN_W, WIN_H, alu, g[0], g[1], sill, blind=bl, blind_h=bh)
+                if lit:
+                    light_window(P, before, side, a, zb, WIN_W, WIN_H, "open", {m: lit for m in g})
                 wins.append((side, p, a, zb))
 
     # 窓の下の染み（水切りから下へ、縦の筋。6 割の窓）。壁から 0.006〜0.012m 浮かせた半透明の薄い板（縦の面だけ）

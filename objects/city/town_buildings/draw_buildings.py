@@ -107,16 +107,19 @@ BUILDINGS = {
     ),
     "house_small": dict(
         name="pak256_house_small",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 1, "chance": 100},
         note="小さな戸建て。2 階建て、棟高 8.6m",
     ),
     "house_wide": dict(
         name="pak256_house_wide",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 1, "chance": 100},
         note="やや大きな戸建て。2 階建て、棟高 9m",
     ),
     "row_house": dict(
         name="pak256_row_house",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 2, "chance": 100},
         note="長屋・テラスハウス。3 階建て、棟高 11m",
     ),

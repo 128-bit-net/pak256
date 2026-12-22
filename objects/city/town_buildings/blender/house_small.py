@@ -1,6 +1,7 @@
 """小さな戸建て（pak256_house_small）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋根に雪）。
+夜の灯り（窓の一部・玄関の上の段）は tools/lights.py。
 - 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py）と同じ: 幅 9m（x）× 奥行き 7m（y）、2 階建ての壁 6m、棟まで 2.6m。
   中心は (0, 0.02 × 26.4m)。切妻の棟は x の向きで、妻は x の両端。画面の左の面（+y）が表（玄関）、右の面（+x）が妻。
 - 冬は、瓦の屋根・棟・煙突の笠に雪を載せる。壁・窓・庇・植え込みは夏と同じ。
@@ -13,6 +14,7 @@ import bpy
 from common import TILE_M, box, cyl
 from parts import (ac_unit, bmat, decal_mat, prism, roof_courses, shrub, slab, slope, snow_cap, snow_courses, snow_edge,
                    snow_mat, wbox, window_cur, window_sash)
+from parts_house import lit_glass, lit_step
 
 CELL = 256
 ORIGIN_Y = 192
@@ -24,6 +26,8 @@ PITCH = 0.5                             # 瓦の段（実物 0.3m を誇張。25
 # カーテンの掛け方。面ごとの種（面・階・窓の整数）で窓ごとに選ぶ
 CURTAINS = ("left", "open", "both", "right", "both", "top", "left", "right")
 SIDE_ID = {"+y": 1, "-y": 2, "+x": 3, "-x": 4}
+# 夜に点く窓 {(面, 階, 窓): 灯り}（見える 9 つのうち 3 つ）。1 階の表の居間（続きの 2 窓）と、妻の奥の台所
+LIT = {("+y", 0, 1): "warm", ("+y", 0, 2): "warm", ("+x", 0, 0): "warm_dim"}
 
 
 def build(variant):
@@ -83,21 +87,24 @@ def build(variant):
     g_hi = bmat("hglass_hi", (0.16, 0.21, 0.27), P, rough=0.08, spec=0.5)
     curtain = bmat("curtain", (0.62, 0.56, 0.44), P, rough=0.9)
 
-    def win(side, p, a, zb, i, fl):
+    def win(side, p, a, zb, i, fl, lit=None):
         kind = CURTAINS[random.Random(1000 * SIDE_ID[side] + 10 * fl + i).randrange(len(CURTAINS))]
+        before = set(P.children)
         window_cur(P, side, p, a, zb, 1.2, 1.5, sash, g_lo, g_hi, white, kind, curtain)
+        if lit:
+            lit_glass(P, before, side, a, zb, 1.2, 1.5, g_lo, g_hi, kind, lit)
 
     wins = []   # (面, 壁の位置, 面に沿った位置, 下端)。窓の下の染みを付けるため
     for fl, zb in enumerate((0.95, 3.65)):
         for i, a in enumerate((x0 + W * 0.2, x0 + W * 0.52, x0 + W * 0.82)):
             if fl == 0 and i == 0:
                 continue        # 1 階の左は玄関
-            win("+y", y1, a, zb, i + fl, fl)
+            win("+y", y1, a, zb, i + fl, fl, LIT.get(("+y", fl, i)))
             wins.append(("+y", y1, a, zb))
         for i, a in enumerate((x0 + W * 0.25, x0 + W * 0.75)):
             win("-y", y0, a, zb, i + fl, fl)
         for i, a in enumerate((cy - 1.7, cy + 1.7)):
-            win("+x", x1, a, zb, i + fl, fl)
+            win("+x", x1, a, zb, i + fl, fl, LIT.get(("+x", fl, i)))
             wins.append(("+x", x1, a, zb))
             if fl == 0:
                 continue        # -x の 1 階は勝手口と小窓（下）
@@ -129,7 +136,9 @@ def build(variant):
     wbox(P, "+y", y1, dx - 0.5, dx + 0.5, -0.06, 0.1, 0.5, 2.62, wood)
     wbox(P, "+y", y1, dx + 0.12, dx + 0.32, -0.06, 0.12, 0.8, 2.35, g_hi)
     wbox(P, "+y", y1, dx - 0.9, dx + 0.9, 0.0, 1.0, 0.0, 0.25, stone)
+    before = set(P.children)
     wbox(P, "+y", y1, dx - 0.75, dx + 0.75, 0.0, 0.6, 0.25, 0.45, stone)
+    lit_step(P, before, "+y", y1, dx, stone)
     wbox(P, "+y", y1, dx - 0.85, dx + 0.85, -0.02, 0.9, 2.9, 3.06, white)
     wbox(P, "+y", y1, dx - 1.02, dx - 0.86, 0.0, 0.95, 0.0, 2.9, plaster, name="wing")
 

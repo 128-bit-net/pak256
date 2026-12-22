@@ -17,8 +17,8 @@ import random
 
 import bpy
 
-from common import box, light_mat
-from parts import ac_unit, bmat, decal_mat, shrub, snow_cap, snow_mat, wbox, window_cur
+from common import box
+from parts import ac_unit, bmat, decal_mat, light_inside, light_window, shrub, snow_cap, snow_mat, wbox, window_cur
 from parts_industrial import downpipe
 from parts_town_a import glass_doors
 
@@ -34,14 +34,14 @@ BAYS = 6                                # +y の柱間（今の絵の窓の列�
 ENTRANCE_BAY = 3                        # 玄関の柱間（今の絵の戸: 左から 4 つ目）
 WIN_X = (-4.0, 0.0, 4.0)                # +x の窓の中心 y（今の位置）
 CURTAINS = ("left", "open", "both", "right", "both", "top", "left", "right")
-# 夜に点く窓 {(面, 階, 柱間か窓): 灯り}（44 のうち 16）。住戸ごとに点く: +y は柱間 1 つが 1 戸、角の住戸（柱間 5）は
-# +x の手前の窓（2）も同じ灯り、+x の奥の窓（0・1）は裏の住戸。灯りの強さは住戸ごとに変える
-LIT = {("+y", 0, 0): "warm_dim", ("+y", 0, 4): "warm",
-       ("+y", 1, 0): "warm", ("+y", 1, 3): "warm_dim", ("+y", 1, 4): "warm",
-       ("+y", 2, 1): "warm", ("+y", 2, 5): "warm_bright", ("+x", 2, 2): "warm_bright",
-       ("+y", 3, 2): "warm_dim", ("+y", 3, 3): "warm",
-       ("+y", 4, 0): "warm_dim", ("+y", 4, 5): "warm", ("+x", 4, 2): "warm",
-       ("+x", 1, 0): "warm", ("+x", 3, 0): "warm_dim", ("+x", 3, 1): "warm_dim"}
+# 夜に点く窓 {(面, 階, 柱間か窓): 灯り}（44 のうち 14）。住戸ごとに点く: +y は柱間 1 つが 1 戸、+x の手前の窓（2）は角の住戸、
+# 奥の窓（0・1）は裏の住戸。灯りの強さは住戸ごとに変える。光るのはカーテンの無いガラスだけなので、暗いガラスの広く見える窓を選ぶ
+# （明るいカーテンに灯りを重ねると、縮小で青緑に寄る）
+LIT = {("+y", 1, 0): "warm", ("+y", 1, 2): "warm", ("+y", 1, 3): "warm_dim",
+       ("+y", 2, 0): "warm_dim", ("+y", 2, 3): "warm", ("+y", 2, 4): "warm",
+       ("+y", 3, 0): "warm", ("+y", 3, 5): "warm",
+       ("+y", 4, 1): "warm", ("+y", 4, 4): "warm_dim",
+       ("+x", 2, 0): "warm", ("+x", 2, 1): "warm", ("+x", 3, 0): "warm_dim", ("+x", 4, 2): "warm"}
 
 
 def build(variant):
@@ -72,8 +72,14 @@ def build(variant):
         rnd = random.Random(seed)
         kind = CURTAINS[rnd.randrange(len(CURTAINS))]
         cm = curtains[rnd.randrange(2)]
-        lo, hi, cm = (light_mat(m, lit) if lit else m for m in (g_lo, g_hi, cm))   # 点く窓はカーテンも光る
-        window_cur(P, side, p, a, zb, w, h, sash, lo, hi, trim, kind, cm)
+        before = set(P.children)
+        window_cur(P, side, p, a, zb, w, h, sash, g_lo, g_hi, trim, kind, cm)
+        if lit:   # バルコニーの窓は、腰壁に隠れる所から 1px 上までを光らせない
+            cut = 0.7 if p == yb else 0.0
+            if p == yb and kind == "open":   # 角の住戸の窓の右端は、手前の袖の壁（x1 - 0.3）に隠れる
+                r = min(a + w / 2, x1 - 0.3 - BD)
+                a, w = (a - w / 2 + r) / 2, r - (a - w / 2)
+            light_window(P, before, side, a, zb + cut, w, h - cut, kind, {g_lo: lit, g_hi: lit})
 
     # 基礎・壁の芯（バルコニーの奥まで）・1 階の前の壁
     box("plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 + 0.04, 0, 0.35, conc, parent=P)
@@ -107,10 +113,14 @@ def build(variant):
             continue
         win("+y", y1, a, 0.9, 1.4, 1.6, 4000 + i, LIT.get(("+y", 0, i)))
     ea = x0 + bay * (ENTRANCE_BAY + 0.5)
-    glass_doors(P, "+y", y1, ea, 1.8, 2.3, doorframe, light_mat(g_hi, "entrance"), doorframe)
+    before = set(P.children)
+    glass_doors(P, "+y", y1, ea, 1.8, 2.3, doorframe, g_hi, doorframe)
+    light_inside(P, before, "+y", ea - 0.7, ea + 0.6, 0.27, 1.85, {g_hi: "entrance"})
     wbox(P, "+y", y1, ea - 1.5, ea + 1.5, -0.02, 1.4, 2.6, 2.8, trim, name="canopy")
     wbox(P, "+y", y1, ea + 1.51, ea + 1.67, 0.0, 1.45, 0.0, 2.6, wall, name="wing")
-    wbox(P, "+y", y1, ea - 1.3, ea + 1.3, 0.0, 1.2, 0.0, 0.15, light_mat(conc, "floor"), name="step")   # 庇の下の灯りが当たる
+    before = set(P.children)
+    wbox(P, "+y", y1, ea - 1.3, ea + 1.3, 0.0, 1.2, 0.0, 0.15, conc, name="step")
+    light_inside(P, before, "+y", ea - 1.1, ea + 1.1, None, None, {conc: "floor"}, y1 + 0.1, y1 + 1.0)   # 庇の下の灯りが当たる
 
     # +x の妻: 各階に窓 3 つ（1.4×1.6m、今の位置）
     for f in range(NF):
