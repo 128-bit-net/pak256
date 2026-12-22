@@ -111,7 +111,7 @@
 | 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`） | 船体の側面（喫水線の上）を色1、煙突を色2。曲面なので面ごとでなく画素ごとの段（`common.player_zone`。船首側が明るく船尾側が暗い）。下地は灰。舷窓・ホース穴・窓は決まった色（`player_keep`。丸い点を保つ）。煙突の段は縦の帯 2〜3 本。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 船体（色1）は路線の色になる見込み。煙突（色2）は会社の色のまま |
 | 飛行機 12 機（`pak256_airliner`〜`pak256_airliner_a350`） | 垂直尾翼と、胴の窓の下の細い帯を色1（尾翼の線・前縁は 1 段下）。帯を持たない機は胴に帯を足した（`company_fus_band`）。脚は描かない。同じ会社の色でも、形（胴の太さ・翼・エンジン・尾翼）で見分ける。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 色1 は路線の色になる見込み |
 
-停留所は屋根に入れる（[#554](https://github.com/128-bit-net/pak256/issues/554) で決めた）。上の方針（#809）で、車両は車体の主な塗りに広げた。まだ入れていないのは、空港の建物と本社などの建物（別の issue で決める）。
+停留所は屋根に入れる（[#554](https://github.com/128-bit-net/pak256/issues/554) で決めた）。上の方針（#809）で、車両は車体の主な塗りに広げた（塗る面が車体の一部の車種は上の表）。まだ入れていないのは、空港の建物と本社などの建物（別の issue で決める）。
 
 ## ゲームで確かめたこと
 

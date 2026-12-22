@@ -19,6 +19,6 @@ pak256.LongScale（256LS）は、中身の種類ごとに次の許諾で配布�
 - Code (generators, build tools, in-game scripts): MIT License.
 - Files or folders that state another license follow that license.
 - When you use or redistribute the assets, credit the authors, state CC BY-SA 4.0 and whether you changed them, and share changes under CC BY-SA 4.0.
-- The same licenses apply to the distributed `.pak` files, which include this file and `CREDITS.md`.
+- The same licenses apply to the distributed `.pak` files. The distributed packages include this file and `CREDITS.md`.
 - Copyright remains with each author listed in `CREDITS.md`.
 - The way objects under `infra/` are drawn with the tools and dimensions of AMI (by 128na, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://github.com/128na/simutrans-addon-dev) and are distributed under CC BY-SA 4.0 with that attribution.
