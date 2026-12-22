@@ -21,6 +21,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
 import ami_way_hooks  # noqa: E402
 
 HERE_SPEC = os.environ["PAK256_WAY_SPEC"]
@@ -558,8 +559,9 @@ def tunnel(name, profile):
     check = tunnel_snow()
     walls = tunnel_mouth_walls()
     inside = tunnel_inside()
-    # 坑口の部品と材質（#942）は、今はモノレールだけ
-    portal = tunnel_portal(f"pak256_portal_{SPEC['kind']}") if SPEC["kind"] in ami_way_hooks.MONO_KINDS else lambda: None
+    # 坑口の部品と材質（#942・#953）
+    portal = (tunnel_portal(f"pak256_portal_{SPEC['kind']}") if SPEC["kind"] in ami_way_hooks.MONO_KINDS or ami_way_deck.VARIANT
+              else lambda: None)
     draw = lambda: (R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
                                   **tunnel_split(SPEC["kind"])), check(), walls(), inside())
     return lambda: (draw(), portal())
@@ -570,14 +572,15 @@ def tunnel_portal(name):
     奥と手前の絵に分ける _split_portal の前に足す（足した物も同じ決まりで奥と手前に分かれる）。返す関数は、描いた後に呼んで、差し替えが 4 つの
     向き × 夏・雪に当たったことを確かめる。"""
     import ami_way_portal
+    dress = ami_way_deck.portal if SPEC["kind"] == "tunnel" and ami_way_deck.VARIANT else ami_way_portal.dress
     scope = R.tunnel_sheet.__globals__
     split, wall = scope["_split_portal"], scope["_M_WALL"]
     rgb = tuple(wall[1][1] * t for t in (1.0, 1.0, 0.90))  # 赤と緑をそろえた灰（8 段きざみで割れない。桁と同じ）
     hits = set()
 
     def dressed(cell, back_path, own, d, face, bore_w, *rest):
-        ami_way_portal.dress(name, d, face in scope["_TUNNEL_MOUTH_SEEN"], "_snow_" in cell, bore_w, scope["TUNNEL_BORE"][1],
-                             scope["TUNNEL_HOOD"][1], rgb, half=scope["TUNNEL_HOOD"][0])
+        dress(name, d, face in scope["_TUNNEL_MOUTH_SEEN"], "_snow_" in cell, bore_w, scope["TUNNEL_BORE"][1],
+              scope["TUNNEL_HOOD"][1], rgb, half=scope["TUNNEL_HOOD"][0])
         hits.add(cell)
         return split(cell, back_path, own, d, face, bore_w, *rest)
 
@@ -654,6 +657,7 @@ def pier_sheets(name):
     datums = R.FLAT
     if not road:
         kwargs["top_drop"] = SPEC["drop"] / (R.pier_sheet.__globals__["PX_PER_UNIT"] * math.sin(math.radians(60)))
+    ami_way_deck.install_piers(R, road, kwargs)
     check = (lambda: None) if road else narrow_diag_pier_cap()
     scope = R.pier_sheet.__globals__["_pier_sheet"].__globals__
 
@@ -858,8 +862,8 @@ PANEL_SKIN = 0.0005  # 踏切の踏板に残す厚み（描く単位 = 約 1mm�
 DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
 # 歩道の色（床の基盤。材質の線形の値）。地上の歩道（本体の Sidewalk の地面。site/public/spec/gui-screen-sidewalk.png の夏 (144,144,144)・雪
 # (216,224,232)）に、描いた結果の色が合うよう、描いて測った値（AMI の照明で描くと材質の値の約 0.86 倍の明るさになる）から決めた
-SIDEWALK_SUMMER = ("deck_sidewalk", (0.40, 0.40, 0.40))
-SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.97, 1.0, 1.0))
+SIDEWALK_SUMMER = ("deck_sidewalk", (0.577, 0.577, 0.519))
+SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.828, 0.905, 0.985))
 
 
 def crossing(name):
@@ -1081,12 +1085,13 @@ def target(name):
         return lambda: R.road_sheet(name)
     if kind in ("road_elevated", "road_bridge"):
         # 橋の床の基盤は AMI では桁と同じ青い鋼。縁石の外の歩道に見えるので、deck_curb の snow_base が歩道の色にする（桁は青いまま）
-        road_profile(name, front_row=4)
+        profile = road_profile(name, front_row=4)
         if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない
             open_switch_mouths()
         check = deck_curb() if SPEC.get("deck_curb") else None
+        deck = ami_way_deck.install(R, profile, True, kind == "road_bridge", (SIDEWALK_SUMMER, SIDEWALK_SNOW))
         piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
-        return lambda: (R.road_sheet(name), check and check(), piers())
+        return lambda: (R.road_sheet(name), check and check(), deck(), piers())
     if kind == "road_tunnel":
         profile = road_profile(name)
         check = tunnel_snow()
@@ -1101,7 +1106,8 @@ def target(name):
         piers = pier_sheets(name) if kind == "elevated" else lambda: None
         if kind != "bridge":  # 橋の dat は切り替わった絵を指さない
             switch_bed_on_rails()
-        return lambda: (R.track_sheet(name), check(), piers())
+        deck = ami_way_deck.install(R, profile, False, kind == "bridge") if kind != "track" else lambda: None
+        return lambda: (R.track_sheet(name), check(), deck(), piers())
     if kind == "tunnel":
         profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
         return tunnel(name, profile)
