@@ -125,7 +125,7 @@ def stack(name, title, make):
 # ---------------------------------------------------------------- 物ごと
 
 def job_construction():
-    table("compare_construction", IDEAS, [("工事中", "grass", lambda i: [art(i, "construction")])], (0, 100, 256, 256))
+    table("compare_site", IDEAS, [("工事中", "grass", lambda i: [art(i, "construction")])], (0, 100, 256, 256))
 
     def scene(idea):
         c = field("grass", 1200, 560, 610, 10)

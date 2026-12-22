@@ -22,9 +22,9 @@
 
 ### 工事中
 
-![工事中（等倍）](2026-12-22_small-parts-ideas/compare_construction_1x.png)
+![工事中（等倍）](2026-12-22_small-parts-ideas/compare_site_1x.png)
 
-![工事中（4 倍）](2026-12-22_small-parts-ideas/compare_construction_4x.png)
+![工事中（4 倍）](2026-12-22_small-parts-ideas/compare_site_4x.png)
 
 ![工事中を街に置いた絵](2026-12-22_small-parts-ideas/scene_construction.png)
 
