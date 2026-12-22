@@ -1,8 +1,8 @@
 """街の車（objects/citycar/citycars/。docs/vehicles.md の「街の車」）の検査。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 
-- 表（yaml）と絵（PNG）が draw_citycars.py の出力と同じで、citycar のキーと 8 方向の絵があること。
-- 画面の大きさが手本の 2 倍（docs/standards.md の 4 章）で、8 方向が決まりの位置（右側の車線・前の端が基準点）に描かれていること（±2px）。
+- 表（yaml）が draw_citycars.py の出力と同じで、citycar のキーと 8 方向の絵があること（絵は Blender で描くので、CI では描き直さない）。
+- 画面の大きさが手本の 2 倍（docs/standards.md の 4 章）で、8 方向が決まりの位置（右側の車線・前の端が基準点）に描かれていること（±3px）。
 - makeobj の特別な色が混じらず、透明は α = 0 であること。docs/vehicles.md の表と、訳（ja・en）があること。
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
@@ -59,9 +59,11 @@ class TestCityCars(unittest.TestCase):
             self.assertEqual(set(t["image"]), set(V.DIRECTIONS))
             self.assertNotIn("retire_year", t)
 
-    def test_sheet_is_what_the_script_draws(self):
+    def test_sheet_has_eight_different_cells(self):
         for spec in D.CARS:
-            self.assertEqual(sheet(spec).tobytes(), D.draw_sheet(spec).tobytes(), spec["name"])
+            img = sheet(spec)
+            self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL), spec["name"])
+            self.assertEqual(len({cell(img, i).tobytes() for i in range(len(V.DIRECTIONS))}), len(V.DIRECTIONS), spec["name"])
 
     def test_screen_size_is_twice_the_reference(self):
         for spec in D.CARS:
@@ -86,7 +88,8 @@ class TestCityCars(unittest.TestCase):
                 box = bbox(cell(img, i))
                 got = (box[0], box[2], box[3])
                 for g, w in zip(got, want):
-                    self.assertLessEqual(abs(g - w), TOL, f"{spec['name']} {direction}: {got} != {want}")
+                    # 丸い屋根・泥よけ・後ろの予備の車輪は、決まりの箱の角より内側になる（Blender の絵。最大 2.7px。#939）
+                    self.assertLessEqual(abs(g - w), TOL + 1, f"{spec['name']} {direction}: {got} != {want}")
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec in D.CARS:
