@@ -759,10 +759,40 @@ def mono_gate_edges():
     return check, mode
 
 
+ENDSTOP_INWARD = 0.1  # 高架のモノレールの車止めを端から内側へ寄せる量（描く単位）。灯箱の端の側のはみ出し 0.08 より大きくする
+
+
+def endstop_inward(profile):
+    """差し替え: 高架のモノレールの車止め（AMI の group "endstop"）を内側へ寄せる（pak256 #888）。高架の行き止まりは桁をタイルの端まで
+    延ばす（way.json の end_from_edge = 0）ので、灯箱の端の側がタイルの外へ出て切られ、切り口から灯の白い面が見えた（n・w の絵）。
+    返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    parts = [p for p in profile.get("parts", ()) if p.group == "endstop"]
+    hits = set()
+
+    def moved(part):
+        shape = ami_way_hooks.shift_from_end(part.shape, ENDSTOP_INWARD)
+
+        def counted(path, k):
+            hits.add(part.name)
+            return shape(path, k)
+
+        return dataclasses.replace(part, shape=counted)
+
+    profile["parts"] = tuple(moved(p) if p.group == "endstop" else p for p in profile.get("parts", ()))
+
+    def check():
+        if not parts or hits != {p.name for p in parts}:
+            raise SystemExit("[ami_way] 車止めを内側へ寄せる差し替えが当たらない（AMI の車止めの部品が変わった）: "
+                             f"部品 {sorted(p.name for p in parts)}・当たり {sorted(hits)}")
+
+    return check
+
+
 def monorail_elevated(name):
     """高架のモノレールのシートを描く関数。先に斜めのコマだけを辺ごとの門で描いて name.corners.png に残し（曲がりのコマの元。
     ami_way.py の paste_corner_cells が列 5〜8 へ写す）、次に全部を、斜めは直交の門で描く。"""
     check, mode = mono_gate_edges()
+    endstop_check = endstop_inward(R.TRACK_PROFILES[name])
 
     def draw():
         scope = R.track_sheet.__globals__
@@ -773,6 +803,7 @@ def monorail_elevated(name):
         scope["ONLY"], mode["diagonal"] = only, True
         R.track_sheet(name)
         check()
+        endstop_check()
 
     return draw
 

@@ -1642,6 +1642,25 @@ class DiagonalPoleTest(unittest.TestCase):
         self.assertEqual(shape(None, 1), ([(1, 2, 10.0), (3, 4, 12.0), (5, 6, 9.0)], ["face"]))
         self.assertIsNone(ami_way_hooks.scale_height(lambda path, k: None, 0, 0.5)(None, 1))
 
+    def test_shift_from_end_moves_along_the_track(self):
+        """高架のモノレールの車止めは、閉じた端から線路の側へずらし、高さは変えない（pak256 #888）。"""
+        class P:
+            def __init__(self, x, y):
+                self.x, self.y = x, y
+
+        shape = ami_way_hooks.shift_from_end(lambda path, k: ([(1.0, 1.0, 5.0)], ["face"]), 2.0)
+        self.assertEqual(shape([P(0, 0), P(0, 4)], 1), ([(1.0, 3.0, 5.0)], ["face"]))
+        self.assertEqual(shape([P(3, 0), P(1, 0)], 1), ([(-1.0, 1.0, 5.0)], ["face"]))
+        self.assertIsNone(ami_way_hooks.shift_from_end(lambda path, k: None, 1.0)(None, 1))
+
+    def test_endstop_inward_is_wired(self):
+        """高架のモノレールの描画が、車止めを内側へ寄せる差し替えを掛けて、当たりを確かめる（pak256 #888）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('ami_way_hooks.shift_from_end(part.shape, ENDSTOP_INWARD)',
+                     'endstop_check = endstop_inward(R.TRACK_PROFILES[name])', 'endstop_check()\n'):
+            self.assertIn(line, text)
+
     def test_buffer_hook_is_wired(self):
         """車止めの高さの差し替えが、地面と高架の線路の描画に当たる（pak256 #437）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
