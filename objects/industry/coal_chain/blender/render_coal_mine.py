@@ -16,14 +16,12 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
-from greys import level_greys  # noqa: E402
+from greys import level_art  # noqa: E402
 import post  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/industry/coal_chain/
 SITE_ORIGIN = (256, 256)     # 全体の絵の中の、敷地の中心の地面（モデルの CELL = 512・ORIGIN_Y = 256）
 SEASONS = ("summer", "winter")
-# 日陰の土は差 13〜16 の画素だけが直って灰緑の点が混ざるので、差を 12 にする（#949）
-GREY_SPREAD = 12
 
 
 def main(argv=None):
@@ -40,7 +38,7 @@ def main(argv=None):
     out = post.Image.new("RGB", (sheets[0].width, sheets[0].height * len(sheets)), post.CLEAR)
     for i, s in enumerate(sheets):  # 夏の h 行の下に雪の h 行（industry_art.sheet と同じ並び）
         out.paste(s, (0, i * s.height))
-    level_greys(out, GREY_SPREAD).save(os.path.join(OUT, "coal_mine.png"))
+    level_art(out, "industry/coal_chain/coal_mine").save(os.path.join(OUT, "coal_mine.png"))
     print("[coal_mine] coal_mine.png を書いた", flush=True)
 
 

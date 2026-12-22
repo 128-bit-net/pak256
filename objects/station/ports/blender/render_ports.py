@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, PORTS_DIR)
 import render  # noqa: E402
 import tool_art  # noqa: E402
-from greys import level_greys  # noqa: E402
+from greys import level_art  # noqa: E402
 from draw_ports import PORTS, icon_row  # noqa: E402
 
 CELL = 256
@@ -40,11 +40,6 @@ def icon_art(key, cells):
         part = cells[f"icon_{k}"]
         art.paste(part, ((n - 1 - k) * CELL // 2, k * CELL // 4), tool_art.mask(part))
     return art
-
-
-# 灰色とみなす RGB の差の上限（#949）。岸壁の倉庫の茶色の壁（差 15〜18）は、16 だと一部の画素だけが灰色に寄る。
-# 桟橋の杭と運河の岸壁の板の側面は暗い木の茶色で、色を変えないように 4 にする
-GREY_SPREAD = {"quay": 12, "pier": 4, "canal_wharf": 4}
 
 
 def names(key, i, k=0):
@@ -82,7 +77,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     for key in a.keys or PORTS:
         cells = render.cells(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), blender=a.blender)
-        level_greys(sheet(key, cells), GREY_SPREAD.get(key, 16)).save(os.path.join(PORTS_DIR, f"{key}.png"))
+        level_art(sheet(key, cells), f"station/ports/{key}").save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
 
 

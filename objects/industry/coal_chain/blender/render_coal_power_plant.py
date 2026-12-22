@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
-from greys import level_greys  # noqa: E402
+from greys import level_art  # noqa: E402
 from PIL import Image  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/industry/coal_chain/
@@ -47,7 +47,7 @@ def main(argv=None):
     out = Image.new("RGB", (768, 1536), (0, 0, 0))
     out.paste(rows["summer"], (0, 0))
     out.paste(rows["winter"], (0, 768))
-    level_greys(out).save(png)
+    level_art(out, "industry/coal_chain/coal_power_plant").save(png)
     print("[coal_power_plant] coal_power_plant.png を書いた（上 3 行 = 夏、下 3 行 = 雪）", flush=True)
 
 

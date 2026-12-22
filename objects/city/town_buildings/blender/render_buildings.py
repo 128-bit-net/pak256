@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
-from greys import level_greys  # noqa: E402
+from greys import level_art  # noqa: E402
 import render  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
@@ -25,8 +25,6 @@ KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehou
         "factory", "apartment", "shop", "store", "townhall")
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
 GREY_KEYS = ("house_small", "row_house", "factory", "apartment", "shop", "store", "townhall")  # 灰色の面の段をそろえる物（#949）
-# 役場はクリーム色の壁の差が 13〜16 の画素だけが直って、壁と柱型に灰色の点が混ざるので、差を 12 にする
-GREY_SPREAD = {"townhall": 12}
 
 
 def main(argv=None):
@@ -42,7 +40,7 @@ def main(argv=None):
         cells = render.cells(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), SEASONS, a.blender)
         img = post.sheet([cells[s] for s in SEASONS])
         if key in GREY_KEYS:
-            level_greys(img, GREY_SPREAD.get(key, 16))
+            level_art(img, f"city/town_buildings/{key}")
         img.save(os.path.join(OUT, f"{key}.png"))
         print(f"[buildings] {key}.png を書いた", flush=True)
 

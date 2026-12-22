@@ -24,13 +24,11 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
-from greys import level_greys  # noqa: E402
+from greys import level_art  # noqa: E402
 from draw_headquarters import LAYOUTS, SEASONS, STAGES  # noqa: E402
 
 SITE_ORIGIN = {1: (128, 192), 2: (256, 320), 3: (384, 448)}   # 全体の絵の中の、敷地の中心の地面（headquarters.frame の CELL / 2・ORIGIN_Y）
 ORIGIN = {256: (128, 192), 512: (256, 320)}                   # セルの中の、足元の菱形の中心
-# 敷石は R−G が 6〜7・差が 17〜18 の画素が桃色の点で残るので、灰色とみなす幅を広げる（#949）
-GREY_SPREAD, GREY_RG = 18, 7
 VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
 
 
@@ -70,7 +68,7 @@ def main(argv=None):
         if a.only:
             print(f"[headquarters] {st['key']} の {' '.join(a.only)} を {work} に描いた（PNG は --assemble で組む）", flush=True)
             continue
-        level_greys(sheet(st, work), GREY_SPREAD, GREY_RG).save(os.path.join(OUT, f"{st['key']}.png"), optimize=True)
+        level_art(sheet(st, work), f"city/headquarters/{st['key']}").save(os.path.join(OUT, f"{st['key']}.png"), optimize=True)
         print(f"[headquarters] {st['key']}.png を書いた", flush=True)
 
 
