@@ -25,6 +25,7 @@ from parts_industrial import steel_window, stripe  # noqa: E402,F401
 T = 13.2                               # タイルの半分（m）
 STEP_TOP, STEP_SW, STEP_SE = 6, 5, 4
 UNDER = (0.20, 0.20, 0.20)
+FOOT = -0.12                           # 前の絵の壁の足元を地面の下まで延ばす深さ（m。0.7px）。後ろの絵の、壁の下の暗い地面が縁に点線で出ないように覆う
 # 向き 0〜3（誘導路が南・東・北・西）へ回す行列（ゲームの x・y）。今までの絵（draw_airport.py の from_open）と同じ対応
 PLACE_OPEN = (((1, 0), (0, 1)), ((0, 1), (1, 0)), ((1, 0), (0, -1)), ((0, -1), (1, 0)))
 PLACE_EDGE = (PLACE_OPEN[0], PLACE_OPEN[1], PLACE_OPEN[0], PLACE_OPEN[1])

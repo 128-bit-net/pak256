@@ -5,7 +5,7 @@
 """
 import math
 
-from parts_airport import (PLACE_OPEN, Site, apron_full, arc, extrude_xz, plane_icon, rect, ring, skylight, stripe, tool_chest, tug, variants,
+from parts_airport import (FOOT, PLACE_OPEN, Site, apron_full, arc, extrude_xz, plane_icon, rect, ring, skylight, stripe, tool_chest, tug, variants,
                            vault, vault_snow, windows)
 from parts import bmat
 
@@ -49,7 +49,7 @@ def build(variant):
     # ---- 前の絵 ----
     sc.side("f")
     B(W - 0.6, W, -W, YF - 0.8, 1.0, ZS, wall, name="wallright")
-    B(W - 0.62, W + 0.12, -W - 0.05, YF - 0.81, 0, 1.0, "conc", name="plinth")
+    B(W - 0.62, W + 0.12, -W - 0.05, YF - 0.81, FOOT, 1.0, "conc", name="plinth")
     vault(sc, "vault", -W, YF - 0.6, W, ZS, RISE, "silver", period=2.2, amp=0.24, n=64)
     vault(sc, "vaultin", -W + 0.6, YF - 0.8, W - 0.5, ZS, RISE - 0.5, "silver2", period=200, amp=0.0)
     for k in range(4):                         # 屋根の継ぎ目の太い帯
@@ -66,14 +66,14 @@ def build(variant):
         B(-2.0, 2.0, y - 4.0, y + 4.0, ZS + RISE + 1.0, ZS + RISE + 1.3, "coping", name="ridgecap")
     sc.C(W + 0.22, -0.4, ZS - 0.05, 0.30, 2 * W - 1.2, "y", "steel_lt", verts=12, name="gutter")
     # 妻の壁と縁
-    pts = [(-W, 0), (-MW, 0), (-MW, HM), (MW, HM), (MW, 0), (W, 0)] + arc(W, ZS, RISE, 48)
+    pts = [(-W, FOOT), (-MW, FOOT), (-MW, HM), (MW, HM), (MW, FOOT), (W, FOOT)] + arc(W, ZS, RISE, 48)
     extrude_xz(sc, "gable", pts, YF - 0.8, YF, wall)
     ring(sc, "rim", YF - 0.85, YF + 0.45, (W + 0.4, ZS, RISE + 0.65), (W - 0.7, ZS, RISE - 0.75), "white")
     for s in (-1, 1):
         a, b = sorted((s * (W - 0.7), s * (W + 0.4)))
-        B(a, b, YF - 0.05, YF + 0.44, 0.0, ZS, "white", name="rimleg")
+        B(a, b, YF - 0.05, YF + 0.44, FOOT, ZS, "white", name="rimleg")
         a, b = sorted((s * MW, s * (MW + 0.7)))
-        B(a - 0.02, b + 0.02, YF - 0.82, YF + 0.10, 0, HM, "white", name="mouthside")
+        B(a - 0.02, b + 0.02, YF - 0.82, YF + 0.10, FOOT, HM, "white", name="mouthside")
     B(-MW - 0.7, MW + 0.7, YF - 0.82, YF + 0.10, HM, HM + 0.7, "white", name="mouthtop")
     # 引き戸（口が奥を向く向きでは見えない）: 左右へ引いた 2 枚ずつ（口に近い板は高く、外の板は屋根に合わせて低い）。面の全部が色1、枠は白
     for s in (-1, 1) if sc.near else ():
@@ -139,7 +139,7 @@ def back_gable(sc, wall):
     for s in (-1, 1):
         a, b = sorted((s * (W - 0.7), s * (W + 0.4)))
         B(a, b, -W - 0.44, -W + 0.1, 1.0, ZS, "white", name="backjamb")
-    B(-W - 0.12, W + 0.14, -W - 0.52, -W - 0.06, 0, 1.0, "conc", name="backplinth")
+    B(-W - 0.12, W + 0.14, -W - 0.52, -W - 0.06, FOOT, 1.0, "conc", name="backplinth")
     # 色1 の帯（扉と同じく、白い枠の中の板）
     B(-34.2, 34.2, p - 0.16, p + 0.02, 8.2, 11.9, "white", name="bandframe")
     for k in range(9):

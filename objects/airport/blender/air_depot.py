@@ -2,7 +2,7 @@
 会社の色は、口の上へ折り上げた大きな扉（色1）と、妻の丸い看板（色2）。口が奥を向く向き 2・3 では、奥の妻に色1 の帯と色2 の看板を付ける。
 後ろの絵 = 舗装と床（口が手前の向きは、口の中に見える奥の壁・左の壁の内側も）、前の絵 = ほかの全部（変種は parts_airport.py）。
 """
-from parts_airport import (PLACE_OPEN, Site, arc, extrude_xz, extrude_yz, plane_icon, rect, ring, skylight, stand_small,
+from parts_airport import (FOOT, PLACE_OPEN, Site, arc, extrude_xz, extrude_yz, plane_icon, rect, ring, skylight, stand_small,
                            stripe, variants, vault, vault_snow, windows)
 from parts import bmat
 
@@ -40,7 +40,7 @@ def build(variant):
     # ---- 前の絵: 屋根・右の壁・妻・扉 ----
     sc.side("f")
     B(W - 0.35, W, YB - 0.01, YF - 0.45, 0.4, ZS, wall, name="wallright")
-    B(W - 0.36, W + 0.05, YB - 0.04, YF - 0.46, 0, 0.41, "conc", name="plinth")
+    B(W - 0.36, W + 0.05, YB - 0.04, YF - 0.46, FOOT, 0.41, "conc", name="plinth")
     vault(sc, "vault", YB - 0.02, YF - 0.3, W, ZS, RISE, "silver", period=1.15, amp=0.13)
     vault(sc, "vaultin", YB + 0.3, YF - 0.45, W - 0.3, ZS, RISE - 0.3, "silver2", period=30, amp=0.0)
     # 明かり取り（弧に沿う帯）
@@ -65,7 +65,7 @@ def build(variant):
     for s in (-1, 1):
         a, b = sorted((s * WP, s * (W + 0.22)))
         B(a - 0.012, b + 0.012, YF - 0.02, YF + 0.15, 0.36, ZS, "white", name="jamb")
-        B(a - 0.03, b + 0.05, YF - 0.5, YF + 0.2, 0, 0.36, "conc", name="jambbase")
+        B(a - 0.03, b + 0.05, YF - 0.5, YF + 0.2, FOOT, 0.36, "conc", name="jambbase")
     # 折り上げた扉（2 つ折り。上の板と下の板。色1）
     y0, y1, zu, zm, zl = YF + 0.05, YF + 1.75, HM + 1.05, HM + 0.35, HM - 0.45
     # 口が奥を向く向きでは置かない（屋根の陰から、扉の角のかけらだけが壁の外にのぞくため）
@@ -100,12 +100,12 @@ def back_gable(sc, wall):
     for s in (-1, 1):
         a, b = sorted((s * (W - 0.32), s * (W + 0.22)))
         B(a, b, YB - 0.25, YB + 0.05, 0.36, ZS, "white", name="backjamb")
-    B(-W - 0.05, W + 0.07, YB - 0.30, YB - 0.05, 0, 0.36, "conc", name="backplinth")
+    B(-W - 0.05, W + 0.07, YB - 0.30, YB - 0.05, FOOT, 0.36, "conc", name="backplinth")
     p = YB - 0.10
     B(-9.75, 9.75, p - 0.10, p + 0.02, 3.42, 5.38, "white", name="bandframe")
     for k in range(5):                         # 帯は、折り上げた扉と同じ 5 枚の板
         x = -9.55 + k * 3.82
-        sc.pc(x + 0.06, x + 3.76, p - 0.16, p - 0.05, 3.58, 5.22, faces=("-y",), base="white", name="band")
+        sc.pc(x + 0.12, x + 3.70, p - 0.16, p - 0.05, 3.58, 5.22, faces=("-y",), base="white", name="band")
     zs = 7.35
     sc.C(0, p - 0.04, zs, 1.42, 0.26, "y", "white", verts=36, name="signrim")
     sc.company(sc.C(0, p - 0.10, zs, 1.22, 0.26, "y", "under", verts=36, name="sign"), sub=True, faces=("-y",))
