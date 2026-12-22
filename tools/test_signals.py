@@ -191,6 +191,26 @@ class SignalTest(unittest.TestCase):
             self.assertNotIn(key, seen, f"{d['name']} と {seen.get(key)} の絵が同じ")
             seen[key] = d["name"]
 
+    def test_marks_drawn(self):
+        """目印（優先の三角・長閉塞の板・選択の進路の灯）が、面の見える向きの灯りより下に白く出る。
+
+        配線の箱やはしごの有無でも絵は変わるので、test_kinds_differ だけでは目印の描き落としを見つけられない。
+        """
+        for p, d in signals():
+            rail, kind, shape, _, _ = SPECS[d["name"]]
+            if rail != RAIL or shape == "board":
+                continue
+            im, white = load_sheet(p), 0
+            for i in FRONT_DIRS:
+                px = straight_cell(im, 0, i).load()
+                lamp = max(y for y in range(256) for x in range(256) if is_red(*px[x, y]))
+                white += sum(min(px[x, y]) > 175 and max(px[x, y]) - min(px[x, y]) < 20 and px[x, y] != CLEAR
+                             for y in range(lamp + 6, 256) for x in range(256))
+            if kind in ("priority", "long", "choose"):
+                self.assertGreaterEqual(white, 5, f"{d['name']}: 目印の白い画素が無い")
+            else:
+                self.assertEqual(white, 0, f"{d['name']}: 目印の無い種類に白い画素がある")
+
     def test_semaphore_arms(self):
         """腕木の角度。赤い腕は青と黄で上、黄の腕は青だけで上（黄の状態は「赤が上・黄が水平」。#500）。"""
         def top(c, pred):
