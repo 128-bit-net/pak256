@@ -392,6 +392,18 @@ class HangarWideTest(unittest.TestCase):
                         z = zs + rise * (1 - (a / yf) ** 2) ** 0.5
                         self.assertNotEqual(front.getpixel(self.site(x, y, z)), large.CLEAR, (season, side, x, y))
 
+    def test_far_jamb_is_behind_the_aircraft(self):
+        """口が手前の向きでは、口の奥側の縦枠は後ろの絵で、前の絵はそこを抜く（前の絵だと翼の手前に描かれる。#901）。手前側は前の絵。"""
+        yf, mw = (small.model_value("hangar_3x3", k) for k in ("W", "MW"))
+        for season in (0, 2):
+            for layout, side in enumerate(large.SIDES[:2]):
+                front, back = self.whole("frontimage", layout, season), self.whole("backimage", layout, season)
+                for z in (2.0, 6.0, 10.0, 14.0):
+                    far = self.turned(side, yf, -(mw + 0.35), z)
+                    self.assertEqual(front.getpixel(far), large.CLEAR, (season, side, z))
+                    self.assertNotEqual(back.getpixel(far), large.CLEAR, (season, side, z))
+                    self.assertNotEqual(front.getpixel(self.turned(side, yf, mw + 0.35, z)), large.CLEAR, (season, side, z))
+
     def test_back_shows_only_the_ground_and_the_mouth(self):
         """後ろの絵が前の絵の外に見えるのは、地面と、手前を向いた口の中だけ（ほかに見えると、飛行機が壁や屋根の上に描かれる）。"""
         yf, mw, hm = (small.model_value("hangar_3x3", k) for k in ("W", "MW", "HM"))
