@@ -85,7 +85,6 @@ SCRIPTS = (
     "objects/vehicle/narrow/draw_narrow.py",
     "objects/vehicle/rail/draw_trains.py",
     "objects/vehicle/road/draw_vehicles.py",
-    "objects/vehicle/road/sample_bus/draw_bus.py",
     "objects/vehicle/tram/draw_tram.py",
     "objects/vehicle/water/draw_ships.py",
     "objects/vehicle/wide/draw_wide.py",
@@ -100,6 +99,7 @@ LIBRARIES = (
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
     "objects/industry/industry_art.py",
     "objects/station/ports/layout.py",  # 港の辺と向きの決まり（draw_ports.py・blender/ のモデルが読む）
+    "objects/station/rail_stops/layout.py",  # 線路の駅の寸法（blender/ のモデルと検査が読む）
 )
 
 
