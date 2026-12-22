@@ -14,7 +14,7 @@ x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡�
 """
 import gap
 from common import box, cyl, mat, pivot, player_paint
-from road_vehicle_parts import lin, log_pile
+from road_vehicle_parts import lin, log_pile, mound
 from vehicle_parts import hull, side_y
 
 import vehicles as V
@@ -293,4 +293,81 @@ def build_mixed(variant, name, real_length_m, width_m, floor_m, top_m, gear, loa
     finish_flat(P, m, L)
     if row == "Moebel":
         furniture(P, m, L, floor_m + SLAB, [(a, b, f * width_m, h) for a, b, f, h in loads])
+    return P
+
+
+# ---- 上の開いた鋼の箱の 2 軸の石炭車（標準軌・狭軌。#762・#826）----
+
+COAL_STEEL = (118, 124, 132)   # 今の絵の車体（draw_vehicles.py の BED の色）
+COAL_INSIDE = (84, 88, 96)     # 今の絵の空の中の床
+COAL_WALL = 0.07               # 壁の厚み
+
+
+def coal_materials(prefix):
+    m = gear_materials(prefix)
+    m["body"] = mat(prefix + "_body", lin(COAL_STEEL, 1.4), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.1, bump=(30, 0.04))
+    # 縦の補強と下ろし戸は、壁と同じ鋼の色でも別の材質にする（会社の色にしたとき、壁より 1・2 段暗くして面の境を見せるため。#819）
+    for k in ("rib", "door"):
+        m[k] = mat(f"{prefix}_{k}", lin(COAL_STEEL, 1.4), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.1, bump=(30, 0.04))
+    m["inside"] = mat(prefix + "_inside", lin(COAL_INSIDE, 1.15), rough=0.8, noise=(6.0, 0.12), bump=(60, 0.1))
+    m["coal"] = mat(prefix + "_coal", (0.006, 0.006, 0.007), rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))   # 道路の石炭と同じ
+    return m
+
+
+def coal_body(P, m, L, hw, z0, z1, sole, end_rib_y):
+    """上の開いた鋼の箱（z0〜z1）: 床・4 枚の壁（外面 hw − 0.03）・縦の補強と上の縁（外面 hw）・側面の下ろし戸。
+    sole は側ばりの高さ（z0 から）、end_rib_y は妻の縦の補強の横の位置（±）"""
+    WALL = COAL_WALL
+    e = hw - 0.03
+    box("floor", -L + 0.04, -0.04, -e + 0.01, e - 0.01, z0, z0 + 0.15, m["body"], parent=P)   # 壁の外面・端より 1cm 内（同じ平面で重ねない。#799）
+    # 側ばり（暗い鋼。壁の下の 0.22m。下の走り装置と一続きの暗い帯に見せ、車輪の上を区切る）
+    for s in (-1, 1):
+        y0, y1 = side_y(s, hw, -0.06, 0.0)
+        box(f"sole{s}", -L + 0.02, -0.02, y0, y1, z0, z0 + sole, m["frame"], parent=P)
+    box("inside", -L + WALL, -WALL, -e + WALL, e - WALL, z0 + 0.15, z0 + 0.25, m["inside"], parent=P)
+    for s in (-1, 1):
+        y0, y1 = side_y(s, e, -WALL, 0.0)
+        box(f"wall{s}", -L + 0.03, -0.03, y0, y1, z0, z1 - 0.08, m["body"], parent=P)
+        y0, y1 = side_y(s, e, -WALL - 0.02, 0.03)
+        box(f"rim{s}", -L + 0.01, -0.01, y0, y1, z1 - 0.1, z1, m["body"], bevel=0.02, parent=P)
+        # 縦の補強（両端に 2 本ずつ）と、真ん中の下ろし戸（板を少し浮かせ、両脇に補強の形の柱）
+        for x in (-0.15, -1.3, -L + 1.3, -L + 0.15):
+            y0, y1 = side_y(s, e, 0.0, 0.03)
+            box(f"rib{s}{x:.2f}", x - 0.1, x + 0.1, y0, y1, z0 + sole, z1 - 0.1, m["rib"], parent=P)
+        y0, y1 = side_y(s, e, 0.0, 0.015)
+        dx = (-L / 2 - 0.85, -L / 2 + 0.85)
+        box(f"door{s}", dx[0], dx[1], y0, y1, z0 + sole + 0.05, z1 - 0.18, m["door"], parent=P)
+        for x in dx:
+            y0, y1 = side_y(s, e, 0.0, 0.03)
+            box(f"dpost{s}{x:.2f}", x - 0.09, x + 0.09, y0, y1, z0 + sole, z1 - 0.1, m["rib"], parent=P)
+    for tag, (a, b) in (("f", (-WALL - 0.03, -0.03)), ("r", (-L + 0.03, -L + WALL + 0.03))):
+        box(f"endw{tag}", a, b, -e + WALL, e - WALL, z0, z1 - 0.08, m["body"], parent=P)
+        ra, rb = (a, b + 0.01) if tag == "f" else (a - 0.01, b)   # 側の縁の端（0.01）より 1cm 内、上も 1cm 低い（同じ平面で重ねない。#799）
+        box(f"endrim{tag}", ra, rb, -e, e, z1 - 0.1, z1 - 0.01, m["body"], bevel=0.02, parent=P)
+        for y in (-end_rib_y, end_rib_y):
+            xa, xb = (b, b + 0.02) if tag == "f" else (a - 0.02, a)
+            box(f"endrib{tag}{y}", xa, xb, y - 0.08, y + 0.08, z0, z1 - 0.1, m["rib"], parent=P)
+
+
+def build_coal(variant, name, prefix, real_length_m, width_m, floor_m, body_z, top_m, gear, sole, end_rib_y):
+    """石炭車 1 両（行 empty・Kohle）。gear は running_gear と同じ並びで、2 軸だけ（4 つ目は None）。
+    floor_m は辞書の床の下面（端ばりの下の端）、body_z は車体（側ばり）の下端、top_m は壁の上。prefix は材質の名前の頭"""
+    row, d = parse(variant)
+    P = place(name, d)
+    L = length_m(real_length_m)
+    hw = width_m / 2
+    m = coal_materials(prefix)
+    r, wheel_y, bogie_hw, _ = gear
+    two_axle(P, m, L, wheel_y, r, bogie_hw, body_z)
+    # 端ばりは全幅で、辞書の床の下面まで下ろす（斜めの向きの外接の下の端が、決まりの箱の床の角で決まる）
+    ends(P, m, L, hw - 0.02, floor_m, body_z + 0.02, xe=0.02)
+    coal_body(P, m, L, hw, body_z, top_m, sole, end_rib_y)
+    # 連結のすき間 2px（車体を前後で縮める）と、会社の色1（壁・縁・端の壁。補強は 1 段、戸は 2 段暗い。#819）
+    gap.trim_ends(P, L)
+    player_paint(P, {m["body"]: 0, m["rib"]: -1, m["door"]: -2})
+    if row == "Kohle":
+        # 3 つの山（ショベルで積んだ山）。縮めた壁（前後 GAP_TRIM_M ずつ内側）の内に収め、縁は壁の中に下ろす。頂は壁の上から 0.35m（今の絵の石炭の箱は 0.15m）
+        top = top_m + 0.15
+        mound("coalheap", -0.12 - V.GAP_TRIM_M, -L + 0.12 + V.GAP_TRIM_M, hw - 0.14, top_m - 0.3, top_m - 0.05, top + 0.2,
+              ((-0.6, 0.35, 1.0), (0.0, 0.35, 0.95), (0.6, 0.35, 1.0)), m["coal"], P, lumps=0.05)
     return P

@@ -20,6 +20,8 @@ constraint:
   prev:
     0: pak256_narrow_diesel_loco
     1: pak256_narrow_mixed_wagon
+    2: pak256_narrow_coal_wagon
+    3: pak256_narrow_log_wagon
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "mixed_wagon.0.0,-128,-128"
   w: "mixed_wagon.0.1,-128,-128"

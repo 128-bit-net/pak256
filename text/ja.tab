@@ -471,6 +471,10 @@ pak256_narrow_railcar
 狭軌の気動車
 pak256_narrow_mixed_wagon
 狭軌の混載貨車
+pak256_narrow_coal_wagon
+狭軌の石炭の貨車
+pak256_narrow_log_wagon
+狭軌の木材の貨車
 pak256_railcar
 気動車
 pak256_railcar_trailer

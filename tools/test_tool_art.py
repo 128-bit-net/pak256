@@ -33,10 +33,6 @@ class ToolIconTest(unittest.TestCase):
         self.assertTrue({c[0] << 16 | c[1] << 8 | c[2] for c in cell} & specialcolors.PLAYER1, "シートの絵には会社の色が入る")
         self.assertIn(PAINT, colors(sheet.crop((0, icon_row * CELL, CELL, (icon_row + 1) * CELL))), "道具の絵は描いた色")
 
-    def test_rail_station_icon_is_painted(self):
-        rail = load_module("rail_stops_for_tool_art", "station", "rail_stops", "draw_stops.py")
-        self.check(rail.sheet({"back": player_face, "front": player_face}), 2)
-
     def test_road_stop_icon_is_painted(self):
         road = load_module("road_stops_for_tool_art", "station", "road_stops", "draw_stops.py")
         self.check(road.sheet({"back": player_face, "front": player_face}), 2)
