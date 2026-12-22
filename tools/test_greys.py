@@ -15,7 +15,6 @@ CLEAR = (231, 255, 255)
 # 段をそろえて描く絵（objects/ からの道）。幅は tools/greys.py の表
 ART = (
     "city/town_buildings/townhall", "city/town_buildings/factory",
-    "city/headquarters/hq_2", "city/headquarters/hq_3",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
     "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
@@ -29,7 +28,7 @@ ART = (
 # 書いた絵にもう一度後処理をかける比べ方（ART の test_no_step_mismatch_left）は合わない。赤紫の割合だけを見る。
 LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
-           "city/headquarters/hq_1")
+           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3")
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0

@@ -14,12 +14,12 @@ LAYOUTS = 4
 SEASONS = ("summer", "winter")
 
 # n: 敷地の一辺（タイル）、cell: セルの px（256 に入らない高さの段は 512。時計台が奥の升に来る向きで、セルの上をはみ出すため）、
-# lit: 夜の窓の灯り（点ける窓は blender/headquarters.py の LIT1）。どのタイルも高さ 0 の 1 枚だけなので、タイルごとに frontimage を持てる（#965）、
+# lit: 夜の窓の灯り（点ける窓は blender/headquarters.py の LIT1〜LIT3）。どのタイルも高さ 0 の 1 枚だけなので、タイルごとに frontimage を持てる（#965）、
 # level: 建設費は (level − 1) × 升の数 × 10,000 クレジット、維持費は (level − 1) × 升の数 × 18 クレジット（docs/buildings.md）
 STAGES = (
     {"key": "hq_1", "n": 1, "cell": 256, "level": 6, "lit": True, "note": "1 段目。2 階建ての事務所の角に時計台（19.5m）。1x1 タイル"},
-    {"key": "hq_2", "n": 2, "cell": 512, "level": 10, "note": "2 段目。3 階建ての社屋と左の翼、時計台（29.7m）、丸い花壇の前庭。2x2 タイル"},
-    {"key": "hq_3", "n": 3, "cell": 512, "level": 15, "note": "3 段目。4 階建ての本社と左の翼・右の角の棟、時計台（36.0m）、広場。3x3 タイル"},
+    {"key": "hq_2", "n": 2, "cell": 512, "level": 10, "lit": True, "note": "2 段目。3 階建ての社屋と左の翼、時計台（29.7m）、丸い花壇の前庭。2x2 タイル"},
+    {"key": "hq_3", "n": 3, "cell": 512, "level": 15, "lit": True, "note": "3 段目。4 階建ての本社と左の翼・右の角の棟、時計台（36.0m）、広場。3x3 タイル"},
 )
 
 
