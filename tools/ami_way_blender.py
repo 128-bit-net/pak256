@@ -188,29 +188,23 @@ def crossing_weathering(func, setting, keys):
                         for constant in keys[key]})
 
 
-def monorail_weathering(profile, setting):
-    """差し替え: モノレールのコンクリートの色（way.json の weathering。#340）。beam は桁（走行面を含む）、pier は高架の柱の明るさの倍率。
-    雪の走行面の色は変えない（門型の雪の材質は、側面が夏の柱と同じ色になるように作り直される）。"""
+MONO_FILLS = []  # 高架のモノレールの門に足す部品（名前, 材質, 形）。monorail_parts が入れ、mono_gate_edges が門ごとに作る
+
+
+def monorail_parts(profile, setting):
+    """差し替え: モノレールの桁と門を、pak256 の部品と材質にする（tools/ami_way_mono.py。#942）。返すのは門に足す部品。
+    setting は way.json の weathering（#340）: beam は桁、pier は高架の柱の明るさの倍率。雪の走行面の色は変えない。"""
+    import ami_way_mono
+
     weathering_factors(setting, ("beam", "pier"))
+
     parts = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".monorail_parts")
-    if parts is None or not hasattr(parts, "mono_concrete"):
-        raise SystemExit("[ami_way] モノレールの weathering の差し替えが当たらない: sheetlib の monorail_parts")
-
-    def concrete(name, rgb, k, ground=None):
-        return parts.mono_concrete(f"pak256_{name}", tuple(min(1.0, x * k) for x in rgb), ground)
-
-    skin, snow = {}, {}
-    if "beam" in setting:
-        skin["mono_beam"] = concrete("mono_beam", parts.MONO_BEAM_RGB, setting["beam"])
-        skin["mono_top"] = concrete("mono_top", parts.MONO_BEAM_RGB, setting["beam"])
-        snow["mono_beam"] = skin["mono_beam"]
-    if "pier" in setting:
-        pier = concrete("mono_pier", parts.MONO_PIER_RGB, setting["pier"], -parts.ELEV_STEPS * parts.H - parts.PIER_FOOT)
-        skin.update(mono_pier=pier, mono_gate_pier=pier)
-        # 門型の雪の材質（sheetlib の _gate_snow_material）は、呼ばれた時の _M_MONO_PIER を写して作る
-        parts._M_MONO_PIER = pier
-        snow["mono_pier"] = pier
-    profile.update(skin=dict(profile.get("skin") or {}, **skin), snow_skin=dict(profile.get("snow_skin") or {}, **snow))
+    names = ("MONO_BEAM_W", "MONO_BEAM_TOP", "MONO_ELEV_BEAM_D", "MONO_GATE_POST", "MONO_GATE_BEAM_BOT", "_gate_geometry", "_M_MONO_PIER")
+    if parts is None or not all(hasattr(parts, n) for n in names):
+        raise SystemExit("[ami_way] モノレールの部品の差し替えが当たらない: sheetlib の monorail_parts")
+    mono = ami_way_mono.Mono(parts, SPEC["kind"] == "monorail_elevated", setting.get("beam", 1), setting.get("pier", 1))
+    mono.apply(profile)
+    return mono.gate_fills()
 
 
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
@@ -564,8 +558,36 @@ def tunnel(name, profile):
     check = tunnel_snow()
     walls = tunnel_mouth_walls()
     inside = tunnel_inside()
-    return lambda: (R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
-                                   **tunnel_split(SPEC["kind"])), check(), walls(), inside())
+    # 坑口の部品と材質（#942）は、今はモノレールだけ
+    portal = tunnel_portal(f"pak256_portal_{SPEC['kind']}") if SPEC["kind"] in ami_way_hooks.MONO_KINDS else lambda: None
+    draw = lambda: (R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
+                                  **tunnel_split(SPEC["kind"])), check(), walls(), inside())
+    return lambda: (draw(), portal())
+
+
+def tunnel_portal(name):
+    """差し替え: 坑口の躯体に、笠石・口の縁・水抜きの穴などを足し、材質を替える（tools/ami_way_portal.py。#942）。AMI が躯体を作った後、
+    奥と手前の絵に分ける _split_portal の前に足す（足した物も同じ決まりで奥と手前に分かれる）。返す関数は、描いた後に呼んで、差し替えが 4 つの
+    向き × 夏・雪に当たったことを確かめる。"""
+    import ami_way_portal
+    scope = R.tunnel_sheet.__globals__
+    split, wall = scope["_split_portal"], scope["_M_WALL"]
+    rgb = tuple(wall[1][1] * t for t in (1.0, 1.0, 0.90))  # 赤と緑をそろえた灰（8 段きざみで割れない。桁と同じ）
+    hits = set()
+
+    def dressed(cell, back_path, own, d, face, bore_w, *rest):
+        ami_way_portal.dress(name, d, face in scope["_TUNNEL_MOUTH_SEEN"], "_snow_" in cell, bore_w, scope["TUNNEL_BORE"][1],
+                             scope["TUNNEL_HOOD"][1], rgb, half=scope["TUNNEL_HOOD"][0])
+        hits.add(cell)
+        return split(cell, back_path, own, d, face, bore_w, *rest)
+
+    scope["_split_portal"] = dressed
+
+    def check():
+        if len(hits) != 8:
+            raise SystemExit(f"[ami_way] 坑口の部品の差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: {sorted(hits)}")
+
+    return check
 
 
 def copy_track_profile(name, base_name):
@@ -574,8 +596,8 @@ def copy_track_profile(name, base_name):
     if base not in R.TRACK_PROFILES:
         raise SystemExit(f"[ami_way] AMI の線路に無い base: {base_name}")
     R.TRACK_PROFILES[name] = dict(R.TRACK_PROFILES[base], sheet=name, **SPEC.get("profile", {}))
-    if SPEC.get("weathering") and SPEC["kind"].startswith("monorail"):
-        monorail_weathering(R.TRACK_PROFILES[name], SPEC["weathering"])
+    if SPEC["kind"] in ami_way_hooks.MONO_KINDS:
+        MONO_FILLS[:] = monorail_parts(R.TRACK_PROFILES[name], SPEC.get("weathering") or {})
     return R.TRACK_PROFILES[name]
 
 
@@ -737,15 +759,15 @@ def mono_gate_edges():
         if z_beam is None:
             z_beam = parts["MONO_BEAM_TOP"] - parts["MONO_ELEV_BEAM_D"]
 
-        def maker(i):
+        def maker(i, geometry):
             def make(paths):
                 found = frames(paths, True)
-                if i >= len(found):
-                    return None
-                geo = parts["_gate_geometry"](*found[i], z_beam)
-                return lambda path, k: geo
+                geo = geometry(*found[i], z_beam) if i < len(found) else None
+                return None if geo is None else (lambda path, k: geo)
             return make
-        return tuple((parts["Part"]("mono_gate_pier", "rail", "gauge", parts["_M_MONO_PIER"], None), maker(i)) for i in range(4))
+        pieces = [("mono_gate_pier", parts["_M_MONO_PIER"], parts["_gate_geometry"]), *MONO_FILLS]
+        return tuple((parts["Part"](name, "rail", "gauge", material, None), maker(i, geometry))
+                     for name, material, geometry in pieces for i in range(4))
 
     sheetlib["monorail_gate_fills"] = fills
 
