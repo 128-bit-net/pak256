@@ -7,7 +7,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   窓から上の車体（元のクリーム）は淡い灰。帯は common.player_mat、下の赤は build の末尾の common.player_paint で会社の色にする。下に塗る色は灰色。
 - 扉は右側（進む向きの右）の前の端（前輪の前。帯を切って下まで）。左の側面の前は運転席の窓。窓は両側とも 6 枚。
 - 灯り（前照灯・尾灯・行先表示）は光らせない。
-- 大きさはBlender にする前の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
+- 大きさは Blender にする前の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
 """
 import vehicles as V
 from common import box, mat, player_mat, player_paint

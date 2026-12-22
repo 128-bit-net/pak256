@@ -2,7 +2,7 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 前（x = 0）から、煙室・ボイラー・運転室・炭水車の順（前後非対称。煙突が前）。軸の並びは 1C1（先輪 1・動輪 3・従輪 1）と、炭水車の 2 軸の台車 2 つ。
-- 色はBlender にする前の PIL の絵（draw_trains.py の STEAM_*）の系統: 黒い車体（ボイラーは丸みが読める濃い灰、煙室・台枠は黒に近い灰）、真鍮の蒸気ドーム、
+- 色は Blender にする前の PIL の絵（draw_trains.py の STEAM_*）の系統: 黒い車体（ボイラーは丸みが読める濃い灰、煙室・台枠は黒に近い灰）、真鍮の蒸気ドーム、
   赤い動輪。運転室と炭水車の車体は #817 で会社の色1 にした（旧の赤茶・青灰は会社の色に置き換わった。common.player_paint。戸は 2 段下、炭水車の側面の板は 1 段下）。連結のすき間は gap.trim_ends（車体を前後で GAP_TRIM_M ずつ短くする）。煙は別の物（pak256_smoke_steam）なので描かない。
 - 外接枠は前の PIL の絵と同じ決まり（tools/test_vehicle_rail.py の check_sheet の style: steam。STEAM_ROWS の箱の外接と台車の箱の ±2px）:
   前の端の緩衝梁と炭水車の後ろの梁を全幅・床の高さ（0.9m）に、煙突の上を 4.5m に置く。車輪は STEAM_ROWS の車輪の箱の中。

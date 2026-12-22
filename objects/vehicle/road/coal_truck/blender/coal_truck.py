@@ -2,7 +2,7 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・coal、向きは V.DIRECTIONS）。
 - 1930 年代の前の平らな運転台（赤）と、上の開いた鉄の荷台（灰）。積んだ絵は荷台に石炭の山。
-- 大きさはBlender にする前の PIL の絵（draw_vehicles.py の COAL_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大
+- 大きさは Blender にする前の PIL の絵（draw_vehicles.py の COAL_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大
   (13.2 / 7, 1.22, 1.87) で描く。運転台 2.73m（描く長さ）・荷台はその後ろ全部、高さは運転台 2.7m・荷台 2.2m・石炭 2.55m。
 - 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。

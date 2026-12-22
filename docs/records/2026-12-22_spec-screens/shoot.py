@@ -4,7 +4,9 @@
     python -X utf8 docs/records/2026-12-22_spec-screens/shoot.py <検証環境> <ポート> <出力フォルダ> <組>
 組は road・stop・scaleroad・rail・scalerail・tram・gui・buildings・airlarge（時間がたつと冬になるので、組ごとに起動し直す）。MCP のクライアントは環境変数 MCP_CLIENT（docs/game-check.md）。
 保存データは flat_1024_left_3 の写しで、右側通行に切り替えて夏（7 月）に撮る。
-曲がりの線路・路面電車・モノレールの画面は tools/vehicle_check/ の rail_curve_run.py・tram_run.py・monorail_run.py で撮る。
+曲がりの線路・路面電車・モノレールの画面は tools/vehicle_check/ の道具で撮る（出力フォルダの名前は crop.py が読む）:
+    python -X utf8 tools/vehicle_check/rail_curve_run.py --env <検証環境> --save flat_1024_left_3 --port <ポート> --drive right --out <親フォルダ>/rail_curve_run
+    （tram_run.py・monorail_run.py も同じ形で、--out は <親フォルダ>/tram_run・<親フォルダ>/monorail_run）
 出力は撮ったままの画面全体で、ページに載せる切り出しは crop.py。
 """
 import os
@@ -42,7 +44,14 @@ def house(g, name, x, y):
 
 
 def plant(g, name, x, y):
-    say(g, name, f'return command_x(tool_plant_tree).work(player_x(1), coord3d({x},{y},0), "11,{name}")', player_nr=1)
+    """成木を植える。樹齢は乱数（"11," の 2 文字目の 1）なので、苗木や老木なら抜いて植え直す（樹齢は月。192 以上 576 未満）。"""
+    for _ in range(40):
+        say(g, name, f'return command_x(tool_plant_tree).work(player_x(1), coord3d({x},{y},0), "11,{name}")', player_nr=1)
+        age = g.sq(f"local t = square_x({x},{y}).get_ground_tile().find_object(mo_tree); return t ? t.get_age() : -1").strip()
+        if 192 <= int(age) < 576:
+            return
+        say(g, "remove tree", f"return command_x(tool_remover).work(player_x(1), coord3d({x},{y},0))", player_nr=1)
+    print("成木にならなかった:", name, x, y, flush=True)
 
 
 def nut(g, path, head=""):
@@ -146,7 +155,7 @@ def scale_road(g):
     for name, x, y in (("pak256_house_small", 157, 99), ("pak256_house_small", 158, 98), ("pak256_shop", 160, 99),
                        ("pak256_apartment", 162, 99), ("pak256_workshop", 163, 102), ("pak256_office", 161, 102)):
         house(g, name, x, y)
-    for name, x, y in (("pak256_broadleaf", 159, 98), ("pak256_cedar", 160, 102), ("pak256_birch", 163, 99)):
+    for name, x, y in (("pak256_broadleaf", 159, 98), ("pak256_cedar", 163, 101), ("pak256_birch", 163, 99)):
         plant(g, name, x, y)
     depot(g, "pak256_road_depot", 148, 101, "pak256_road_city")
     g.settle(25)

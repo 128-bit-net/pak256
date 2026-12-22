@@ -3,7 +3,8 @@
 リポジトリの直下で（Pillow が要る。見出しの文字は Windows のメイリオ）:
     python -X utf8 docs/records/2026-12-22_spec-screens/crop.py <出力の親フォルダ>
 親フォルダの下に、shoot.py の組ごとのフォルダ（road・stop・…・buildings）と、
-tools/vehicle_check/ の rail_curve_run・tram_run・monorail_run の出力を置いておく。
+tools/vehicle_check/ の rail_curve_run・tram_run・monorail_run の出力を置いておく（流し方は shoot.py の先頭）。
+near_NN・cars_NN・corner_se_NN は、流すたびに写る物が変わる連番。撮り直すときは画像を目で見て、使うコマと切り出しを選び直す。
 """
 import os
 import sys
