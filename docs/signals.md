@@ -87,10 +87,10 @@ Blender の絵の 15 種の見え方（並び・列車と架線との重なり�
 
 ## 確かめていないこと
 
-- 分岐の近くの信号。坂・斜めの線路で車両と重なる順（引いた: [site/spec/signal.md](../site/spec/signal.md) の確かめていないことにも同じ項目がある。斜めの絵は [#372](https://github.com/128-bit-net/pak256/issues/372) で足した。`signal_layout.py` の先頭）。
+- 分岐の近くの信号。坂・斜めの線路で車両と重なる順。
 - 本家 125.0.1。
 - 新しい地図が pak の既定（`drive_left`・`signals_on_left`）を受け取ること（コードを読んだだけ）。
-- 設定 `signal_reverse_front_back` を入れた地図での見え方。引いた: [site/spec/signal.md](../site/spec/signal.md) の「手前と奥が合わなくなる」（コードを読んだ結果で、ゲームでは見ていない）。
+- 設定 `signal_reverse_front_back` を入れた地図での見え方。コードを読んだ結果は [site/spec/signal.md](../site/spec/signal.md) の「手前と奥が合わなくなる」（ゲームでは見ていない）。
 - 画面からの置き方（ツールバーのボタンを押して置く操作）。スクリプトの `build_sign_at` で置いた。ボタンの絵と並びは画面で見た。
 - 信号の撤去の道具の動き（ボタンの絵だけ見た）。
 - 引退年を過ぎた腕木式が、ツールバーの表示から消えること（ゲームが読んだ引退年と、1960 年の `is_available` が偽になることは確かめた。年を進めた地図の画面は見ていない）。
