@@ -167,7 +167,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |
 | `test_vehicle_eras.py` | 全部の車両の登場と引退の決まり（どの年にも役の車両が買える・引退年は後継の登場 + 5〜10 年・飛行機は胴の線ごとに 2 世代まで）。`objects/vehicle/` の表を全部読み、役の決まらない車両は落とす（Pillow・PyYAML が要る） |
 | `test_vehicle_rules.py` | `vehicles.py` の換算と車線の位置が、文書とサイトの数と合うことの検査 |
-| `test_vehicle_road.py` | 道路の車両（見本のバス・バス・郵便と石炭と長物用と混載用のトラック）の表の `length`・絵の位置（±2px）・特別な色・訳の検査（Pillow・PyYAML が要る） |
+| `test_vehicle_road.py` | 道路の車両（バス・郵便と石炭と長物用と混載用のトラック）の表の `length`・絵の位置（±2px）・特別な色・訳の検査（Pillow・PyYAML が要る） |
+| `test_vehicle_gap.py` | 連結のすき間（#808）の検査: 線路・軌道の車両の真横の絵を `length` ずらして 2 両並べた時のすき間（px）が、車両ごとの表と 0.9px 以内で合うことと、`GAP_TRIM_M` が 2px 分であること（Pillow・PyYAML が要る） |
 | `test_vehicle_rail.py` | 線路の車両（#46・#250。気動車・付随車・機関車・郵便車・貨車）の検査: 辞書から期待値を出す表（積む物・動力・音・煙・連結・積んだ絵）・512 のセル・位置合わせ・車線のずれ無しの位置・特別な色・docs の表と訳・作り物の辞書（郵便・貨物）で書けることと壊すと落ちること（Pillow・PyYAML が要る） |
 | `test_vehicle_narrow.py` | 狭軌の車両（#637）の検査: `test_vehicle_rail.RailChecks` と同じ表・絵の位置・特別な色の検査に、waytype（`narrowgauge_track`）・標準軌の対応する車両との長さの比・描く幅がまくらぎの幅に収まること・連結・docs の表と訳を足す（Pillow・PyYAML が要る） |
 | `test_vehicle_wide.py` | 広軌の車両（#658）の検査: `test_vehicle_rail.RailChecks` と同じ表・絵の位置・特別な色の検査に、waytype（`maglev_track`）・標準軌の対応する車両との長さの比（1.2〜1.3）・高さが標準軌以上・描く幅がホームに触れない半幅 1.95m 以内・連結・docs の表と訳を足す（Pillow・PyYAML が要る） |
@@ -444,9 +445,20 @@ CI の `build` ジョブは、`package.py` の後に `tools/check_zip.py` で作
 - `.github/workflows/site.yml` が、PR で組めることを確かめ、main への push で公開する。公開には、リポジトリの設定の Pages の Source が「GitHub Actions」である必要がある。
 - 手元で見るときは `site/` で `npm ci` の後に `npm run dev`。切れた内部リンクは `npm run build` が失敗にする（docs-lint は `site/` を検査しない）。
 - 本文で `#RRGGBB` をコードとして書くと、前に色の見本の四角が付く（`site/.vitepress/color-chips.ts`）。
-- 版を公開したら、`site/index.md` の「今の版と状態」の版の名前と日付を直す。
+- 版を公開したら、`site/index.md` の「今の版と状態」の版の名前と絵の状態の表を直し、仕様の頁の「次の版」の記述を版の番号にする。`site/index.md` の収支の表の「次の版の値」の注記も直す。
 - **アドオン作者向けの仕様は `site/spec/` に置く**（#177）。同じ決まりを `docs/` に重ねて書かず、`docs/` はサイトへリンクする。`docs/` に残すのは、この pak の物の値の表（検査が読む）と、開発の手順。
 - 寸法の図は `site/figures/draw_spec_figures.py` で描き直す（Pillow と日本語の書体が要る。出力 `site/public/spec/` はコミットする）。画面の写真（`scale-road.png`・`scale-rail.png`）は [記録](records/2026-11-27_spec-common.md)。
+
+### サイトの書き方
+
+サイトに載せるのは、遊ぶ人とアドオンの作者に要る情報だけ（[#855](https://github.com/128-bit-net/pak256/issues/855)。見本は [線路・架線・踏切](../site/spec/rail.md)。ほかの仕様の頁は順に直す）。
+
+- 仕様の頁の読み手は、pak256 に合うアドオンを作る人。pak256 の道具の使い方や、pak256 の中で描くときの都合は書かない。開発者向けの内容は `docs/` に置く（AMI との違いは [ami-differences.md](ami-differences.md)）。
+- 本文は、今の仕様だけを結論から書く。
+- 「決定: 日付、issue の番号、判断の番号」のような注記は本文に書かない。
+- 過去の仕様（前はこうだった、いつ変わった）は、頁の終わりの `## 変更履歴` に、新しい順の箇条書きで書く。入った版が分かる物は版で、分からない物は日付で書き、issue か PR へのリンクを付ける。過去の仕様が無い物の決定日は書かなくてよい。
+- 確かめた場所（コードのファイル、記録、日付）は、その内容のそばに HTML コメント（`<!-- 確かめた場所: … -->`）で残し、消さない。コメントの中に `--` を書かない。
+- 「確かめていないこと」は、作者が作るときに困る物だけを短く本文に書く。それ以外は HTML コメントにする。
 
 ### サイトのページ全体を撮る
 

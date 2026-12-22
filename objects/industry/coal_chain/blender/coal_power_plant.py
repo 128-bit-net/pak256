@@ -5,7 +5,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   タイルごとのセルに切る（`TILES` を持つと run.py がタイル番号の絵も描く）。
 - 建物の足跡・高さ・煙突の位置は、前の仮の絵（draw_industry.py の scene_plant）のまま:
   ボイラー棟 x 8〜32・y 8〜28・20m、タービン棟 x 8〜52・y 31〜51・14m、煙突の中心 (42, 14)・口 28m（smoketile・smokeoffset が決まっている）、
-  石炭の搬入棟 x 56〜72・y 8〜26・8m、開閉所 x 58〜72・y 40〜50、石炭置き場 x 56〜72・y 54〜70・7m。
+  石炭の搬入棟 x 56〜72・y 8〜26・8m、開閉所 x 58〜72・y 40〜50、石炭置き場 x 58.2〜74.2・y 54〜70・7m（道に載らないよう、仮の絵より 2.2m 右。#859）。
 - 作り: 街の工場（factory.py）とそろえた煉瓦のボイラー棟とタービン棟に、電気集じん器と煙道・石炭のコンベヤーの覆い・配管の橋・梯子・
   換気筒・油のタンク 2 基を足した（案 B）。案 A・C との比べは docs/records/2026-12-21_industry-ideas/。
 """
@@ -33,7 +33,7 @@ TURBINE = (8.0, 52.0, 31.0, 51.0, 14.0)
 CHIM = (42.0, 14.0, 2.1, 1.45, 28.0)        # 中心 x・y・下の半径・上の半径・口の高さ（今の絵の 4m 角の幅に合わせた）
 COALHOUSE = (56.0, 72.0, 8.0, 26.0, 8.0)
 SWITCH = (58.0, 72.0, 40.0, 50.0)
-YARD = (56.0, 72.0, 54.0, 70.0, 7.0)
+YARD = (58.2, 74.2, 54.0, 70.0, 7.0)         # 囲いの外（x0 - 0.6）を構内の道（x 53.0〜57.4）に載せない
 OFFICE = (12.0, 26.0, 61.0, 71.0, 7.4)
 
 
@@ -170,7 +170,7 @@ def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, da
             a = a0 + (a1 - a0) * (k + 0.5) / n
             w = (a1 - a0) / n - 1.3
             steel_window(P, side, p, a, 7.4, w, 4.8, 4, 2, sash, g_lo, g_hi, coping)
-            if not (side == "+x" and k == 2):
+            if (side, k) not in (("+x", 2), ("+y", 0)):   # 巻き上げ戸と、+y の左端の扉の区画には 1 階の窓を置かない
                 steel_window(P, side, p, a, 2.2, min(w, 2.6), 2.2, 2, 2, sash, g_lo, g_hi, coping)
     # 搬入口（+x の面。機器を入れる大きな巻き上げ戸）
     roller_shutter(P, "+x", x1, y0 + 2.5 * (y1 - y0) / 4, 4.0, 5.0, shut, rail, rail, dark, period=0.55, amp=0.05)
@@ -278,7 +278,7 @@ def equipment(P, steel, clad, conc, dark, rail, trgreen):
     # 梯子（煙突の基部、ボイラー棟の +y の面）と、ボイラー棟の屋上の換気筒・小屋
     ladder(P, "+y", BOILER[3], BOILER[1] - 1.5, 0.7, BOILER[4] - 0.1, steel, rail, t=2.0, step=1.2)
     box("b_penthouse", 10.0, 15.0, 10.0, 14.0, 19.0, 22.0, clad, parent=P)
-    for vx, vy in ((20.0, 14.0), (25.0, 20.0), (19.0, 22.5)):
+    for vx, vy in ((20.0, 14.0), (25.0, 22.5), (19.0, 22.5)):
         ventilator(P, vx, vy, 19.05, rail, steel, dark, r=0.55, h=1.2)
     # 油のタンク 2 基（手前の中ほど）と、防油の低い堤
     for tx in (36.5, 47.0):
