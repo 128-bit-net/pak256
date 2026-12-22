@@ -58,8 +58,8 @@ def main():
         one.append(c.named(ground(a, 3, col), f"新しい絵（{ja}）", 18))
         raw = Image.open(os.path.join(WORK, key, f"{key}_raw.png")).convert("RGBA")
         two.append(c.named(ground(c.c790.to_rgba(draw2(raw).crop((0, 0, 1536, 1024))), 3, col, 2), f"新しい絵（{ja}）", 34))
-        for name, box in (("積み場", (240, 325, 525, 470)), ("木", (240, 85, 525, 230))):
-            p = Image.new("RGBA", (855, 435), c.c790.BG + (255,))
+        for name, box in (("積み場", (240, 305, 525, 475)), ("木", (240, 85, 525, 230))):
+            p = Image.new("RGBA", ((box[2] - box[0]) * 3, (box[3] - box[1]) * 3), c.c790.BG + (255,))
             p.alpha_composite(raw.crop(tuple(v * 3 for v in box)))
             det.append(c.named(p.convert("RGB"), f"{name}（{ja}・3 倍）", 26))
     c.row(one).save(os.path.join(HERE, "fig1_compare_1x.png"))
