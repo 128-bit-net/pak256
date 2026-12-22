@@ -1,4 +1,4 @@
-# 川（絵は仮）。この表と PNG は draw_river.py が書き出す（docs/config.md の「川」）。
+# 川。この表と PNG は draw_river.py が書き出す（docs/config.md の「川」）。
 # 太い順。simuconf.tab の river_type[0]〜 に同じ順で並べる。どの段も船が通れる。
 - obj: way
   name: pak256_river_30

@@ -145,7 +145,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_trees.py` | 木の絵の高さ・幅が [trees.md](trees.md) の表の ±5% に収まり、特別な色が混じらないこと、全セルで透明でない画素が根元を含む 1 つの塊になる（幹と樹冠が離れない）こと、表（.yaml）の気候・季節、各気候の木と `simuconf.tab` の食い違いの検査（Pillow・PyYAML が要る） |
 | `tree_check.py` | 木を各気候・各季節でゲームに撮る道具（[trees.md](trees.md)。`game.py` の上）。気候の区画を作って林を置き、月を進めて夏・秋・冬・春を撮り、`--montage` で PR に付ける画像を並べる |
 | `test_stations.py` | 停留所・駅・港の表の検査（港は `PortTest`: 型・向きの数・シート・`draw_ports.py` が書く表と同じこと・`stations.md` に載ること。#154。大型の港は 1×5 の並び、升ごとの辺の種類、隣につながる脇の壁。#537。港の絵の会社の色と、道具の絵の元が `icon` の変種であること。#849）: `type: stop`・`waytype`（`road_stops/` は `road`、`rail_stops/` は `track`）・向き（道路・路面電車は 8、線路・モノレールの駅は 16 通り）の絵が PNG にあること、`stations.md` の表に全部載っていること、道路の停留所の絵が画面で道路の縁石より内側に掛からないこと（#115・#334）（Pillow が要る） |
-| `test_ground.py` | コミットしてある気候の地面の模様（`texture-climate.png`）が、斜め格子の周期で隣のタイルとつながり、透明な画素が無いことの検査（[ground.md](ground.md)。Pillow が要る） |
+| `test_ground.py` | 地面の絵の検査（[ground.md](ground.md)。numpy・Pillow が要る）: 気候の模様（`texture-climate.png`）と水が、斜め格子の周期で隣のタイルとつながり、透明な画素が無いこと。水のコマが最後 → 最初も同じ動きなこと。坂の光で白く飛ばないこと。壁の形と光の向き |
 | `test_needs_ground.py` | 道の上でない建物・産業の表に `needs_ground: 1` があることの検査（[buildings.md](buildings.md) の「下の地面」。PyYAML が要る） |
 | `test_frames.py` | 地面の印（`Marker`）・格子の線（`Borders`）・タイルのカーソルの枠が、地面の絵の縁と画素単位で一致し、両端の高さが同じ辺が横 2px・縦 1px の階段であることの検査（[ground.md](ground.md) の「枠の線」。Pillow が要る） |
 | `test_town_buildings.py` | 街の建物の季節の絵の添字（4 枚: 夏・秋・冬・春。冬だけが右の絵）の検査（[buildings.md](buildings.md)。Pillow・PyYAML が要る） |
@@ -199,7 +199,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_goods.py` | 本体が必ず求める貨物が表にあることの検査（[goods.md](goods.md)） |
 | `test_text.py` | `text/` の訳の表と街の名前の検査（下の「物の名前の訳と街の名前」） |
 | `test_gui.py` | GUI の絵の検査: 本体が求める物と、`menuconf.tab` が使う番号（[gui.md](gui.md)） |
-| `test_river.py` | 川の表・絵・`simuconf.tab` の検査（[config.md](config.md) の「川」） |
+| `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |

@@ -90,7 +90,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 
 ## 川
 
-川は、水の道（`waytype=water`）で `system_type=255` の物。絵と表は `objects/river/`（`draw_river.py` が書き出す。MIT。絵は仮の数式の絵）。`simuconf.tab` の `river_type[0]`〜 に太い順に並べる（[#158](https://github.com/128-bit-net/pak256/issues/158)、ゲームの確かめは [記録](records/2026-11-27_river.md)）。
+川は、水の道（`waytype=water`）で `system_type=255` の物。絵と表は `objects/river/`（`draw_river.py` が書き出す。MIT。numpy が要る。水と雪の模様は地面と同じ部品で描く。[ground.md](ground.md)）。`simuconf.tab` の `river_type[0]`〜 に太い順に並べる（[#158](https://github.com/128-bit-net/pak256/issues/158)、ゲームの確かめは [記録](records/2026-11-27_river.md)）。
 
 | 順 | 名前 | 日本語名 | 水面の幅（タイル） | 速さの上限 |
 |---|---|---|---|---|

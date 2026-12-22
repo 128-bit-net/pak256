@@ -1,21 +1,22 @@
-"""川（水の道。system_type=255）の絵と表を書き出す（docs/config.md の「川」・#158）。MIT License。
-絵は仮（数式で描いた水面と土の岸）で、見た目は後から描き直す。他の pak の絵は使わない。
+"""川（水の道。system_type=255）の絵と表を書き出す（docs/config.md の「川」・#158・#911）。MIT License。
+絵は全部、数式で描く（numpy）。他の pak の絵は使わない。
 
-- 地面の形と画素の置き方は objects/ground/temperate/draw_ground.py と同じ（column_span・solve_uv）。
+- 地面の形は objects/ground/temperate/draw_ground.py の column_span と同じ。水は海（ground_art.py）と同じ波（コマ 0）。
   u は右下（東）、v は左下（南）。北の辺は v = 0（右上）、西の辺は u = 0（左上）。
 - 川の中心線は、まっすぐ・行き止まりは直線、角（隣り合う 2 辺）はタイルの角を中心にした半径 0.5 の円弧。
-  岸の細かい凸凹は、タイルの辺では 0 にして、隣のタイルと幅がそろうようにする。
-- 夏の絵は季節 0、雪の絵は季節 1（岸が雪）。
+- 岸の細かい凸凹・小石・波は、斜め格子の周期の面（ground_field.py）なので、辺の上でも隣の升と同じ値になり、つながる。
+- 坂の岸は、まわりの地面の坂と同じ明るさ（LightTexture の光 ÷ 16）を掛ける。
+- 夏の絵は季節 0、雪の絵は季節 1。雪の岸は、水ぎわの濡れた石の上に雪が積もり、外の端は雪の地面の模様（気候 7）と同じ色になる。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（numpy と Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/river/draw_river.py
 """
 import functools
 import importlib.util
-import math
 import os
 import sys
 
+import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +32,10 @@ def _load(name, *path):
 
 
 gr = _load("draw_ground", "ground", "temperate", "draw_ground.py")
+sys.path.insert(0, os.path.join(OBJECTS, "ground", "temperate"))
+import ground_art as art  # noqa: E402
+import ground_field as F  # noqa: E402
+from ground_field import band, mix, smooth  # noqa: E402
 
 CELL = gr.CELL
 COPYRIGHT = gr.COPYRIGHT
@@ -56,111 +61,155 @@ SLOPE_RIBI = {3: N | S, 6: E | W, 9: E | W, 12: N | S}
 BANK = 0.045  # 土の岸の幅（タイル）
 
 
-def _segment(u, v, a, b):
-    ax, ay = a
-    dx, dy = b[0] - ax, b[1] - ay
-    t = max(0.0, min(1.0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(u - ax - t * dx, v - ay - t * dy)
-
-
 def distance(ribi, u, v):
-    """(u, v) から川の中心線までの距離（タイル）。"""
-    sides = [b for b in (N, E, S, W) if ribi & b]
+    """(u, v) から川の中心線までの距離（タイル）。u・v は配列か数。"""
+    def seg(a, b):
+        ax, ay = a
+        dx, dy = b[0] - ax, b[1] - ay
+        t = np.clip(((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+        return np.hypot(u - ax - t * dx, v - ay - t * dy)
+
+    def arc(c):
+        return np.abs(np.hypot(u - c[0], v - c[1]) - 0.5)
+
+    sides = [s for s in (N, E, S, W) if ribi & s]
     if not sides:
-        return math.hypot(u - 0.5, v - 0.5)
-    if len(sides) == 1:
-        return _segment(u, v, MID[sides[0]], (0.5, 0.5))
-    if len(sides) == 2:
-        if ribi in CORNER:
-            cx, cy = CORNER[ribi]
-            return abs(math.hypot(u - cx, v - cy) - 0.5)
-        return _segment(u, v, MID[sides[0]], MID[sides[1]])
+        return np.hypot(u - 0.5, v - 0.5)
+    if ribi in CORNER:
+        return arc(CORNER[ribi])
     # 3・4 方向: 中央への直線と、隣り合う 2 辺の円弧（合流の内側を丸くする）
-    best = min(_segment(u, v, MID[s], (0.5, 0.5)) for s in sides)
-    for pair, (cx, cy) in CORNER.items():
+    best = np.minimum.reduce([seg(MID[s], (0.5, 0.5)) for s in sides])
+    for pair, c in CORNER.items():
         if ribi & pair == pair:
-            best = min(best, abs(math.hypot(u - cx, v - cy) - 0.5))
+            best = np.minimum(best, arc(c))
     return best
 
 
-def _bank_noise(u, v):
-    """岸の凸凹。タイルの辺では 0。"""
-    window = min(1.0, 6 * min(u, 1 - u, v, 1 - v))
-    return window * (gr.vnoise(u, v, 7, 7, 91) - 0.5) * 0.05
+SUB = 3          # 1 画素を 3 × 3 の点で描いて縮める
+WOBBLE = 0.035   # 岸の凸凹の上限（タイル）
 
 
 @functools.lru_cache(maxsize=None)
-def _grain(x, y):
-    return gr.grain(x, y, 57, 0.10)
+def fields():
+    """岸の凸凹（edge・fine）・小石（clod・grit）と、坂の流れの筋（川の向きごと）。どれも周期つき。"""
+    return dict(edge=band(81, 9, 40, tilt=0.4), fine=band(82, 3, 9), clod=band(83, 2.0, 6), grit=band(84, 0.8, 2.4),
+                streak={N | S: band(85, 2.2, 7, angle=135, stretch=7.0), E | W: band(86, 2.2, 7, angle=45, stretch=7.0)})
 
 
-def colour(ribi, half, snow, x, y, u, v, slope, d):
-    """画素 (x, y)（地面の点 (u, v)、中心線からの距離 d（岸の凸凹を足した値））の色。川でなければ None。"""
-    if d >= half + BANK:
-        return None
-    a, b = gr.lattice(x, y)
-    g = _grain(x, y)
-    if d >= half:  # 岸: 水ぎわは濃い土、外側は明るい土（雪の絵は雪）
-        k = (d - half) / BANK
-        near, far = ((176, 192, 208), (232, 236, 244)) if snow else ((100, 86, 60), (146, 128, 90))
-        return gr.rgba(*[c * g for c in gr.mix(near, far, k)])
-    depth = min(1.0, (half - d) / (half * 0.6))  # 中ほどほど濃い
-    shallow, deep = ((86, 126, 156), (50, 90, 130)) if snow else ((92, 142, 168), (60, 112, 160))
-    r, gg, bl = gr.mix(shallow, deep, depth)
-    wave = 0.6 * math.sin(2 * math.pi * (a + 2 * b)) + 0.4 * math.sin(2 * math.pi * (3 * a - 2 * b))
-    k = 1.0 + 0.045 * wave
-    r, gg, bl = r * k, gg * k, bl * k
-    if slope:  # 坂は流れの方向に沿った白い筋
-        along = v if ribi == (N | S) else u
-        across = u if ribi == (N | S) else v
-        streak = gr.vnoise(along, across, 3, 23, 63 + slope)
-        if streak > 0.62:
-            t = min(1.0, (streak - 0.62) * 3)
-            r, gg, bl = gr.mix((r, gg, bl), (214, 228, 236), t * (0.9 if slope > 1 else 0.6))
-    return gr.rgba(r, gg, bl)
+def sample(torus, x, y):
+    """輪の面（細かさ F.SS）を、画面の座標 (x, y) で引く。"""
+    h, w = torus.shape[:2]
+    return torus[np.floor(y * F.SS).astype(int) % h, np.floor(x * F.SS).astype(int) % w]
 
 
 @functools.lru_cache(maxsize=None)
-def _ground(corners):
-    """地面の形（corners の坂）の画素と、その地面の点の並び (x, y, u, v)。川の段と季節によらないので使い回す。"""
+def ground(corners):
+    """地面の形（四隅の高さ corners）の画素の、中の点 9 個ずつの地面の点と、そこの雑音・水の波。川の向き・太さ・季節によらない。"""
     sw, se, ne, nw = corners
-    steps = max(corners)
-
-    def height(u, v):
-        return nw * (1 - u) * (1 - v) + ne * u * (1 - v) + sw * (1 - u) * v + se * u * v
-
-    spans = gr.column_span(sw, se, ne, nw)
-    points = []
-    for y in range(40, CELL):
-        for x in range(CELL):
-            if not gr.covered(spans, x, y):
-                continue
-            if steps:
-                u, v = gr.solve_uv(x, y, height)
-            else:
-                a, b = (x + 0.5 - 128) / 128, (y + 0.5 - 128) / 64 - 1
-                u, v = (b + 1 + a) / 2, (b + 1 - a) / 2
-                if not (0 <= u <= 1 and 0 <= v <= 1):
-                    u, v = min(1.0, max(0.0, u)), min(1.0, max(0.0, v))
-            points.append((x, y, u, v))
-    return points
+    spans = gr.column_span(*corners)
+    land = np.array([[gr.covered(spans, x, y) for x in range(CELL)] for y in range(CELL)])
+    py, px = np.nonzero(land)
+    sub = (np.arange(SUB * SUB) % SUB + 0.5) / SUB, (np.arange(SUB * SUB) // SUB + 0.5) / SUB
+    x, y = px[:, None] + sub[0], py[:, None] + sub[1]
+    # 坂は平面なので、画面の点から地面の点 (u, v) が 1 回で求まる: y = 128 + 64(u + v) - 32 × 高さ
+    d, gu, gv = (x - 128) / 128, ne - nw, sw - nw
+    s = (y - 128 + 32 * nw + (gu - gv) * 16 * d) / (64 - 16 * (gu + gv))
+    u, v = (s + d) / 2, (s - d) / 2
+    # 模様は地面の点で引く（平らなときは画面と同じ場所。坂でも隣とつながる）
+    gx, gy = 128 + 128 * (u - v), 128 + 64 * (u + v)
+    f = fields()
+    hp, hq, _ = art.ripples(0.030, 0, gx, gy)
+    return dict(px=px, py=py, u=u, v=v, gx=gx, gy=gy, hp=hp, hq=hq,
+                **{k: sample(f[k], gx, gy) for k in ("edge", "fine", "clod", "grit")})
 
 
 @functools.lru_cache(maxsize=None)
-def _river_points(ribi, corners):
-    """_ground の並びに、ribi の川の中心線からの距離（岸の凸凹を足した値）を付けた並び。川の太さと季節によらない。"""
-    return [(x, y, u, v, distance(ribi, u, v) + _bank_noise(u, v)) for x, y, u, v in _ground(corners)]
+def course(ribi, corners):
+    """(中心線からの距離（岸の凸凹を足した値）, 岸が川の右側にある度合い)。後ろは、正なら岸の面が左の太陽を向く。"""
+    g = ground(corners)
+    u, v = g["u"], g["v"]
+    dist = distance(ribi, u, v) + np.clip(0.012 * g["edge"] + 0.006 * g["fine"], -WOBBLE, WOBBLE)
+    eps = 1 / 256
+    du = distance(ribi, u + eps, v) - distance(ribi, u - eps, v)
+    dv = distance(ribi, u, v + eps) - distance(ribi, u, v - eps)
+    return dist, (du - dv) / np.maximum(np.hypot(du, dv), 1e-6) / np.sqrt(2)
+
+
+@functools.lru_cache(maxsize=None)
+def snow_ground():
+    """雪の地面の模様（気候 7。256×256×3）。"""
+    return art.climate(7).astype(float)
+
+
+def bank_colour(g, k, right, snow):
+    """岸の色。k は水ぎわ 0 → 外の端 1。水ぎわへ下がる斜面なので、太陽（左）を向く側が明るい。"""
+    clod, grit, fine = g["clod"], g["grit"], g["fine"]
+    # 土と小石の岸: 水ぎわは濡れた砂利、上ほど乾いた土。小石の粒が見える
+    bank = mix((92, 80, 60), (142, 126, 94), smooth(0.05, 0.75, k))
+    stones = smooth(0.7, 1.3, clod) * (1 - 0.6 * k)
+    bank = bank * (1 + 0.10 * clod + 0.05 * grit)[..., None]
+    bank = bank + stones[..., None] * (np.array((168, 162, 146.)) - bank) * 0.55
+    bank = bank * (1 + 0.20 * right * smooth(0.0, 0.3, k) * smooth(1.05, 0.6, k))[..., None]
+    if not snow:
+        return bank
+    # 雪の岸: 水ぎわの石を残して雪が積もり、雪の縁が水へ向けて丸く落ちる（日なたは白く、日陰は青い）
+    flat = snow_ground()[g["py"], g["px"]][:, None, :]
+    edge = smooth(1.0, 0.35, k)
+    shade = np.where((right > 0)[..., None], np.array((212, 218, 226.)), np.array((142, 160, 190.)))
+    drift = flat + (edge * np.abs(right) * 0.75)[..., None] * (shade - flat) + (2.0 * edge * grit)[..., None]
+    cover = smooth(0.02, 0.18, k + 0.07 * fine)
+    return bank * 0.86 * (1 - cover[..., None]) + drift * cover[..., None]
+
+
+#        浅い所の底   中ほど
+BED = (((112, 112, 84), (52, 96, 112)), ((104, 112, 104), (46, 84, 106)))     # 夏・雪
+
+
+def water_colour(g, deep, ribi, steps, snow):
+    """水の色。deep は水ぎわ 0 → 中心 1。底は岸の近くで透ける。坂は流れの向きの白い筋。"""
+    clod, fine = g["clod"], g["fine"]
+    shallow, mid = BED[snow]
+    body = mix(shallow, mid, smooth(0.0, 0.42, deep)) * (1 + 0.07 * clod * smooth(0.4, 0.0, deep))[..., None]
+    water = art.reflect(body, g["hp"], g["hq"], 1.8)
+    water = water + smooth(0.030, 0.0, deep)[..., None] * smooth(-0.2, 1.2, fine)[..., None] * 34   # 水ぎわの細い白
+    if snow:                                              # 岸に張った薄い氷
+        ice = smooth(0.16, 0.05, deep + 0.05 * g["edge"]) * (0.55 if not steps else 0.25)
+        water = water + ice[..., None] * (np.array((168, 188, 202.)) - water)
+    if steps:
+        flow = sample(fields()["streak"][ribi], g["gx"], g["gy"])
+        foam = smooth(*((0.35, 1.5) if steps == 1 else (0.0, 1.2)), flow) * smooth(0.0, 0.10, deep)
+        water = water + foam[..., None] * (np.array((206, 218, 224.)) - water) * (0.72 if steps == 1 else 0.80)
+    return water
+
+
+@functools.lru_cache(maxsize=None)
+def slope_light(corners):
+    """坂の地面の明るさ（5 ビット。平らが 16）。"""
+    return gr.lightmap(*corners).getchannel("R").getextrema()[1] >> 3
 
 
 def cell(ribi, half, snow, corners=(0, 0, 0, 0)):
     """地面の形（corners の坂）に川を塗った 1 マス。"""
     steps = max(corners)
-    pix = [(0, 0, 0, 0)] * (CELL * CELL)
-    for x, y, u, v, d in _river_points(ribi, corners):
-        c = colour(ribi, half, snow, x, y, u, v, steps, d)
-        if c is not None:
-            pix[y * CELL + x] = c
-    return gr.from_pixels(pix)
+    dist, right = course(ribi, corners)
+    near = (dist < half + BANK).any(1)            # 川に掛かる画素だけを計算する
+    g = {k: v[near] for k, v in ground(corners).items()}
+    dist, right = dist[near], right[near]
+    bank = bank_colour(g, np.clip((dist - half) / BANK, 0, 1), right, snow)
+    if steps:
+        bank = bank * slope_light(corners) / 16
+    water = water_colour(g, np.clip((half - dist) / half, 0, 1), ribi, steps, snow)
+    wet = smooth(-0.0025, 0.0025, half - dist)[..., None]
+    inside = (dist < half + BANK).astype(float)
+    # 縮める。半分以上が川の画素だけを残す
+    share = inside.mean(1)
+    rgb = ((bank * (1 - wet) + water * wet) * inside[..., None]).mean(1) / np.maximum(share, 1e-6)[..., None]
+    keep = share >= 0.5
+    y, x = g["py"][keep], g["px"][keep]
+    out = np.zeros((CELL, CELL, 4), np.uint8)
+    out[y, x, :3] = F.to_bytes(rgb[keep], F.dither_mask()[y % F.H, x])
+    out[y, x, 3] = 255
+    return Image.fromarray(out)
 
 
 COLS = 8
@@ -207,7 +256,7 @@ def table(tier):
 
 
 def main():
-    head = ("# 川（絵は仮）。この表と PNG は draw_river.py が書き出す（docs/config.md の「川」）。\n"
+    head = ("# 川。この表と PNG は draw_river.py が書き出す（docs/config.md の「川」）。\n"
             "# 太い順。simuconf.tab の river_type[0]〜 に同じ順で並べる。どの段も船が通れる。\n")
     for tier in TIERS:
         sheet(tier).save(os.path.join(HERE, tier["name"] + ".png"))
