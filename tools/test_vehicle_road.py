@@ -20,7 +20,7 @@ from vehicle_testlib import (  # noqa: E402
 )
 
 ROAD_DIR = os.path.join(VEHICLE_DIR, "road")
-NIGHT_LIGHTS = frozenset((0x4D4D4D, 0x57656F, 0xE3E3FF, 0xFF211D))   # 夜の窓・前照灯・尾灯（tools/lights.py の window・lamp・tail）
+NIGHT_LIGHTS = frozenset((0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D))   # 夜の窓・前照灯・尾灯（tools/lights.py の window・lamp・tail）
 
 
 def load_draw_vehicles():

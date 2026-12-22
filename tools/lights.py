@@ -31,10 +31,10 @@ LIGHTS = {
     "warm_bright": (_WARM, 230, "over", False),
     "white": ((0x9B9B9B,), 200, "over", False),      # 白い灯り（昼も夜も同じ灰色。夜は白く残る）
     "entrance": (_WARM, 200, "over", False),  # 入口・店先（夜は暖色）
-    "floor": (_WARM, 140, "over", False),            # 入口の段・ポーチの床・敷地の舗装に当たる灯り（草・雪の地面には置かない）
+    "floor": (_WARM, 110, "over", False),            # 入口の段・ポーチの床・敷地の舗装に当たる灯り（草・雪の地面には置かない）
     "window": (_WARM, 255, "opaque", False),   # 車両の窓・上の階の窓
-    "lamp": ((0xE3E3FF,), 255, "opaque", True),      # 前照灯（昼は白い面、夜は淡い黄色の白。C1B1D1 は昼に紫に見えた）
-    "tail": ((0xFF211D,), 255, "opaque", True),      # 尾灯（昼も赤）
+    "lamp": ((0xC9C9C9,), 255, "opaque", True),      # 前照灯（昼も夜も淡い灰。E3E3FF は昼に点いて見え、C1B1D1 は紫に見えた）
+    "tail": ((0xFF211D,), 255, "opaque", False),     # 尾灯（昼も赤いので、過半の画素だけにして小さくする）
 }
 MIN_LEVEL = 5   # 打ち消しで段を下げる下限（これより薄いと夜に灯りに見えない）
 CORNER_ALPHA = 100   # front の角の画素の α（corner）
