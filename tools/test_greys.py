@@ -67,6 +67,12 @@ class GreyArtTest(unittest.TestCase):
             self.assertIn(name, ART)
             self.assertNotEqual(value, DEFAULT, name)
 
+    def test_exception_widths(self):
+        """表の幅が絵の名前で効く。本社の幅（差 18・R−G 7）で直る色は、表に無い絵では変わらない。"""
+        img = Image.new("RGB", (1, 1), (170, 163, 152))
+        self.assertEqual(level_art(img.copy(), "city/headquarters/hq_1").getpixel((0, 0)), (170, 168, 160))
+        self.assertEqual(level_art(img.copy(), "city/town_buildings/apartment").getpixel((0, 0)), (170, 163, 152))
+
     def test_spread_and_alpha(self):
         """差の上限を超える色は変えず、RGBA の透明度は保つ。"""
         img = Image.new("RGBA", (2, 1))

@@ -23,7 +23,7 @@ EXCEPTIONS = {
 }
 
 
-def level_greys(img, spread=16, rg=5):
+def level_greys(img, spread=DEFAULT[0], rg=DEFAULT[1]):
     """灰色の画素（RGB の差が spread 以下で R と G の差が rg 以下）だけを直す。物ごとに幅を変える絵は、下の level_art と EXCEPTIONS を使う。RGB か RGBA の絵を書き換えて返す。
     G が R より 1 段下がる画素は G を R の段の下限へ、B が G より 2 段下がる画素は B を 1 段下の下限へ上げる。"""
     px = img.load()
