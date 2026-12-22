@@ -10,22 +10,22 @@ maintenance: 150
 topspeed: 9
 max_weight: 20
 intro_year: 1900
-image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵
-  "-": taxiway_shoulder_outer_se.0.0
-  "n": taxiway_shoulder_outer_se.0.1
-  "e": taxiway_shoulder_outer_se.0.2
-  "ne": taxiway_shoulder_outer_se.0.3
-  "s": taxiway_shoulder_outer_se.1.0
-  "ns": taxiway_shoulder_outer_se.1.1
-  "se": taxiway_shoulder_outer_se.1.2
-  "nse": taxiway_shoulder_outer_se.1.3
-  "w": taxiway_shoulder_outer_se.2.0
-  "nw": taxiway_shoulder_outer_se.2.1
-  "ew": taxiway_shoulder_outer_se.2.2
-  "new": taxiway_shoulder_outer_se.2.3
-  "sw": taxiway_shoulder_outer_se.3.0
-  "nsw": taxiway_shoulder_outer_se.3.1
-  "sew": taxiway_shoulder_outer_se.3.2
-  "nsew": taxiway_shoulder_outer_se.3.3
+image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵。0 = 夏、1 = 雪
+  "-": {0: taxiway_shoulder_outer_se.0.0, 1: taxiway_shoulder_outer_se.5.0}
+  "n": {0: taxiway_shoulder_outer_se.0.1, 1: taxiway_shoulder_outer_se.5.1}
+  "e": {0: taxiway_shoulder_outer_se.0.2, 1: taxiway_shoulder_outer_se.5.2}
+  "ne": {0: taxiway_shoulder_outer_se.0.3, 1: taxiway_shoulder_outer_se.5.3}
+  "s": {0: taxiway_shoulder_outer_se.1.0, 1: taxiway_shoulder_outer_se.6.0}
+  "ns": {0: taxiway_shoulder_outer_se.1.1, 1: taxiway_shoulder_outer_se.6.1}
+  "se": {0: taxiway_shoulder_outer_se.1.2, 1: taxiway_shoulder_outer_se.6.2}
+  "nse": {0: taxiway_shoulder_outer_se.1.3, 1: taxiway_shoulder_outer_se.6.3}
+  "w": {0: taxiway_shoulder_outer_se.2.0, 1: taxiway_shoulder_outer_se.7.0}
+  "nw": {0: taxiway_shoulder_outer_se.2.1, 1: taxiway_shoulder_outer_se.7.1}
+  "ew": {0: taxiway_shoulder_outer_se.2.2, 1: taxiway_shoulder_outer_se.7.2}
+  "new": {0: taxiway_shoulder_outer_se.2.3, 1: taxiway_shoulder_outer_se.7.3}
+  "sw": {0: taxiway_shoulder_outer_se.3.0, 1: taxiway_shoulder_outer_se.8.0}
+  "nsw": {0: taxiway_shoulder_outer_se.3.1, 1: taxiway_shoulder_outer_se.8.1}
+  "sew": {0: taxiway_shoulder_outer_se.3.2, 1: taxiway_shoulder_outer_se.8.2}
+  "nsew": {0: taxiway_shoulder_outer_se.3.3, 1: taxiway_shoulder_outer_se.8.3}
 icon: "> taxiway_shoulder_outer_se.4.0"
 cursor: taxiway_shoulder_outer_se.4.1

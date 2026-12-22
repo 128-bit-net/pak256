@@ -1,4 +1,4 @@
-# 空港の道（絵は仮）。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。
+# 空港の道。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。
 # 滑走路（system_type=1）。離着陸する道
 obj: way
 name: pak256_runway
@@ -10,22 +10,22 @@ maintenance: 3000
 topspeed: 100
 max_weight: 20
 intro_year: 1900
-image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵
-  "-": runway.0.0
-  "n": runway.0.1
-  "e": runway.0.2
-  "ne": runway.0.3
-  "s": runway.1.0
-  "ns": runway.1.1
-  "se": runway.1.2
-  "nse": runway.1.3
-  "w": runway.2.0
-  "nw": runway.2.1
-  "ew": runway.2.2
-  "new": runway.2.3
-  "sw": runway.3.0
-  "nsw": runway.3.1
-  "sew": runway.3.2
-  "nsew": runway.3.3
+image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵。0 = 夏、1 = 雪
+  "-": {0: runway.0.0, 1: runway.5.0}
+  "n": {0: runway.0.1, 1: runway.5.1}
+  "e": {0: runway.0.2, 1: runway.5.2}
+  "ne": {0: runway.0.3, 1: runway.5.3}
+  "s": {0: runway.1.0, 1: runway.6.0}
+  "ns": {0: runway.1.1, 1: runway.6.1}
+  "se": {0: runway.1.2, 1: runway.6.2}
+  "nse": {0: runway.1.3, 1: runway.6.3}
+  "w": {0: runway.2.0, 1: runway.7.0}
+  "nw": {0: runway.2.1, 1: runway.7.1}
+  "ew": {0: runway.2.2, 1: runway.7.2}
+  "new": {0: runway.2.3, 1: runway.7.3}
+  "sw": {0: runway.3.0, 1: runway.8.0}
+  "nsw": {0: runway.3.1, 1: runway.8.1}
+  "sew": {0: runway.3.2, 1: runway.8.2}
+  "nsew": {0: runway.3.3, 1: runway.8.3}
 icon: "> runway.4.0"
 cursor: runway.4.1

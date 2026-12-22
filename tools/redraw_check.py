@@ -101,6 +101,7 @@ SCRIPTS = (
 )
 # ほかのスクリプトに読み込まれるだけで、単独では何も書かないもの
 LIBRARIES = (
+    "objects/airport/pavement.py",  # 舗装の質感（draw_airport.py・draw_airport_large.py・draw_airport_sign.py が読む）
     "objects/ground/temperate/ground_art.py",  # 気候・水・壁の模様（draw_ground.py・draw_river.py が読む）
     "objects/ground/temperate/ground_field.py",  # 周期つきの面・光・色の部品（ground_art.py・draw_river.py が読む）
     "objects/gui/gui_art.py",
