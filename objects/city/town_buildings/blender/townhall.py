@@ -15,6 +15,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 時計塔: 角に付け柱、中ほどに帯、上に蛇腹、+y と +x の面に時計（暗い縁・淡い文字盤 径 0.9m・針 2 本。字は描かない）。
   屋根は四角錐で、瓦の段を形で作る（段 0.5m・浮き 0.12m）。
   避雷針・旗は描かない（細い）。
+- 夜の灯り（tools/lights.py）は、一部の部屋の窓（LIT）と玄関の戸。時計の文字盤は昼の白が変わるので光らせない。
 - 冬は、屋上の面・笠木・室外機・塔の屋根・ポーチの屋根に雪を載せる。壁・窓・柱は夏と同じ。
 """
 import random
@@ -22,7 +23,7 @@ import random
 import bpy
 
 from common import box, mat
-from parts import bmat, decal_mat, flat_shade_caps, shrub, snow_mat, wbox, window_cur
+from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, shrub, snow_mat, wbox, window_cur
 from parts_industrial import downpipe
 from parts_town_b import parapet_ring, roof_snow, roof_unit
 from parts_town_c import clock, column, gable_y, hip_courses, hip_snow, slab_y, window_hood
@@ -56,6 +57,11 @@ FLOORS = {0: (0, ("top", "top", "open", "top", "left")),
           1: (1, ("left", "right", "left", "right", "open")),
           2: (2, ("left", "open", "both", "right", "top", "open"))}
 SIDE_ID = {"+y": 1, "+x": 3}
+# 夜に点く窓 {(面, 階, 窓): 灯り}（32 のうち 7。夜の役所で、残っている部屋だけ）: 3 階の角の部屋（表の 2 つと、角を回った横の 1 つ）、
+# 2 階の表の 1 部屋、1 階の玄関の脇の 1 つと横の当直の部屋の 2 つ。カーテン・ブラインドの無い（open の）窓だけを選ぶ
+LIT = {("+y", 2, 4): "warm", ("+y", 2, 5): "warm", ("+x", 2, 4): "warm",
+       ("+y", 1, 2): "warm_dim",
+       ("+y", 0, 1): "warm_dim", ("+x", 0, 3): "warm", ("+x", 0, 4): "warm"}
 
 
 def build(variant):
@@ -117,7 +123,11 @@ def build(variant):
                 rnd = random.Random(7000 + 100 * SIDE_ID[side] + 10 * fl + i)
                 kind = kinds[rnd.randrange(len(kinds))]
                 cm = curtains[ci] if ci != 2 else curtains[2 + rnd.randrange(2)]
+                lit = LIT.get((side, fl, i))
+                before = set(P.children)
                 window_cur(P, side, p, a, zb, WIN_W, WIN_H, sash, g_lo, g_hi, sill, kind, cm)
+                if lit:
+                    light_window(P, before, side, a, zb, WIN_W, WIN_H, kind, {g_lo: lit, g_hi: lit})
                 window_hood(P, side, p, a, zb + WIN_H + 0.12, WIN_W, trim)
                 wins.append((side, p, a, zb, fl))
 
@@ -131,7 +141,10 @@ def build(variant):
     # 玄関（+y、今の絵の戸の柱間）: 石の枠・木の両開きの戸（中央の召し合わせ）・上の明かり取り
     ea = COLS_Y[DOOR_COL]
     wbox(P, "+y", y1, ea - 1.35, ea + 1.35, -0.02, 0.1, BASE, BASE + 3.1, trim, name="doorframe")
+    before = set(P.children)
     wbox(P, "+y", y1, ea - 1.1, ea + 1.1, -0.06, 0.12, BASE, BASE + 2.4, wood, name="door")
+    # ポーチの灯りが当たる戸。床は光らせない（柱で切れて点線に見え、昼は石に緑の染みが出た）
+    light_inside(P, before, "+y", ea - 1.0, ea + 1.0, BASE + 0.1, BASE + 2.3, {wood: "entrance"})
     wbox(P, "+y", y1, ea - 0.05, ea + 0.05, -0.06, 0.14, BASE, BASE + 2.4, dark, name="doormeet")
     wbox(P, "+y", y1, ea - 1.1, ea + 1.1, -0.06, 0.12, BASE + 2.4, BASE + 2.52, trim, name="doortr")
     wbox(P, "+y", y1, ea - 1.1, ea + 1.1, -0.06, 0.11, BASE + 2.52, BASE + 2.95, g_hi, name="doorlight")

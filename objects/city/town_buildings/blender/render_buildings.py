@@ -28,7 +28,8 @@ KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehou
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
 GREY_KEYS = ("house_small", "office", "row_house", "factory", "apartment", "shop", "store", "townhall")  # 灰色の面の段をそろえる物（#949）
 # 夜の灯りのある物: {名前: コマ数}。シートは一番上が back（コマ 0）、下の行が front のコマ（save_lit）
-LIT = {"office": 4, "shop": 1, "store": 1, "apartment": 1, "house_small": 1, "house_wide": 1, "row_house": 1}
+LIT = {"office": 4, "shop": 1, "store": 1, "apartment": 1, "house_small": 1, "house_wide": 1, "row_house": 1,
+       "townhall": 1, "factory": 1, "workshop": 1, "warehouse": 1}
 
 
 # コマの間で、これより色が違う画素だけを動いた部品とする（それ以下は描画のノイズ。実測で 16 以下。2026-12-23）

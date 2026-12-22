@@ -8,6 +8,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   上に笠と暗い口、上ほど煤で暗い）で 19m。中心は今の絵と同じ (−5.28, −4.75)。
 - +y の面（画面の左）に搬入口（巻き上げ戸 3.7×4.4m）・通用口・鋼製の窓 4 つ（今の位置）と、その上の高窓。
   +x の面（画面の右）に鋼製の窓 4 つと高窓。屋根の斜面に換気筒 3 つ。
+- 夜の灯り（tools/lights.py）は、通用口の小窓と、その脇の事務所の窓（LIT）だけ。屋根の明かり取りと高窓は消えている。
 - 冬は、屋根の斜面に雪の板と浅い波（町工場と同じ作り）。垂直のガラス面には載せない。煙突の笠・換気筒の笠に薄く。
 """
 import math
@@ -15,7 +16,7 @@ import math
 import bpy
 
 from common import box, cyl, mat
-from parts import bmat, decal_mat, snow_mat, wbox
+from parts import bmat, decal_mat, light_inside, light_window, snow_mat, wbox
 from parts_industrial import downpipe, plate, roller_shutter, roof_sheet, steel_door, steel_window
 from parts_town_a import cone, sheet_span, tri_wall, ventilator
 
@@ -34,6 +35,8 @@ CHIM_TOP = 19.0
 WIN_Y = [-4.664 + 15.664 / 4 * (i + 0.5) for i in range(4)]     # +y の面の窓の中心 x
 WIN_X = [-6.0, -2.0, 2.0, 6.0]                                    # +x の面の窓の中心 y
 DOOR = (-7.568, 3.7, 4.4)                                         # 搬入口の中心 x・幅・高さ
+# 夜に点く窓 {(段, 窓): 灯り}（+y の面。17 のうち 3）: 通用口の脇の事務所（1 階の 2 つと、その上の 1 つ）
+LIT = {(0, 0): "warm", (0, 1): "warm", (1, 0): "warm_dim"}
 
 
 def build(variant):
@@ -102,13 +105,19 @@ def build(variant):
     dx, dw, dh = DOOR
     roller_shutter(P, "+y", y1, dx, dw, dh, shut, rail, rail, dark, period=SLAT, amp=0.05)
     # 通用口は搬入口と窓の間（−4.4。−4.1 だと小庇が窓の枠に 0.05m 重なった）
+    before = set(P.children)
     steel_door(P, "+y", y1, -4.4, 0.85, 2.1, sash, leaf, g_hi, hood=trim, step=conc)
+    light_inside(P, before, "+y", -5.0, -3.8, 1.0, 2.1, {g_hi: "entrance"})   # 戸の小窓（2×3px）は全部。踏み段は細いので光らせない
 
     # 鋼製の窓（今の位置。2×2 に割る）と、その上の高窓（帯の上、2×2）
     wins = []
-    for a in WIN_Y:
-        steel_window(P, "+y", y1, a, 1.65, 1.4, 1.6, 2, 2, sash, g_lo, g_hi, coping)
-        steel_window(P, "+y", y1, a, 5.7, 1.4, 1.9, 2, 2, sash, g_lo, g_hi, coping)
+    for i, a in enumerate(WIN_Y):
+        for row, (zb, h) in enumerate(((1.65, 1.6), (5.7, 1.9))):
+            before = set(P.children)
+            steel_window(P, "+y", y1, a, zb, 1.4, h, 2, 2, sash, g_lo, g_hi, coping)
+            lit = LIT.get((row, i))
+            if lit:
+                light_window(P, before, "+y", a, zb, 1.4, h, "open", {g_lo: lit, g_hi: lit, sash: "floor"})   # 桟も弱く光らせる（消すと、十字の桟で点の並びに見えた）
         wins += [("+y", y1, a, 1.65), ("+y", y1, a, 5.7)]
     for a in WIN_X:
         steel_window(P, "+x", x1, a, 2.25, 1.4, 1.6, 2, 2, sash, g_lo, g_hi, coping)

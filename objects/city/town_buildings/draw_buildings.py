@@ -102,6 +102,7 @@ def flat_box(cv, u0, u1, v0, v1, z0, z1, wall, roof, player=False):
 BUILDINGS = {
     "townhall": dict(
         name="pak256_townhall",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "tow", "build_time": 0, "passengers": 12, "chance": 100},
         note="役場。街が最初に建てる（住民 0 のとき）。3 階建て、屋上 13.2m、時計塔まで約 20m",
     ),
@@ -149,16 +150,19 @@ BUILDINGS = {
     ),
     "workshop": dict(
         name="pak256_workshop",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 1, "chance": 100},
         note="町工場。平屋、棟高 6.1m、波板の切妻",
     ),
     "warehouse": dict(
         name="pak256_warehouse",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 2, "chance": 100},
         note="倉庫。高さ 8m、棟高 9.8m、巻き上げ戸",
     ),
     "factory": dict(
         name="pak256_factory",
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 3, "chance": 100},
         note="工場。高さ 9m、のこぎり屋根、煙突 19m",
     ),
