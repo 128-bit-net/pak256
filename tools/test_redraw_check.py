@@ -572,6 +572,78 @@ class BlenderTest(TempRepo):
             self.assertEqual(R.main(["--blender", "--small-diff"]), 2)  # --small-diff は既定の幅に統合した（#794）
         check.assert_not_called()
 
+    EMU = "objects/rail/emu/blender/render_emu.py"
+    EMU2 = "objects/rail/emu_2/blender/render_emu_2.py"
+    HQ = "objects/city/hq/blender/render_hq.py"
+    THREE = (HQ, EMU, EMU2)
+
+    def put_three(self):
+        for rel in self.THREE:
+            self.put(rel, "")
+
+    def test_names_pick_only_the_matching_scripts_in_order(self):
+        self.put_three()
+        for names, expected in (
+            (["hq"], [self.HQ]),
+            (["emu"], [self.EMU, self.EMU2]),  # 部分一致
+            (["objects/rail/emu"], [self.EMU]),  # 実物のフォルダは、その中だけ
+            (["objects\\rail\\emu\\"], [self.EMU]),
+            (["./" + self.EMU2], [self.EMU2]),
+            ([os.path.join(self.root, self.HQ)], [self.HQ]),
+            (["emu", "hq", "objects/rail/emu"], [self.HQ, self.EMU, self.EMU2]),  # 重なっても 1 回
+            (["HQ"], [self.HQ]),
+        ):
+            with self.subTest(names):
+                code, out = self.run_blender(scripts=self.THREE, names=names)
+                self.assertEqual((code, self.drawn), (0, expected), out)
+                self.assertIn(f"絞って流した {len(expected)} 本", out)
+                self.assertIn(f"{3 - len(expected)} 本は流していない", out)
+
+    def test_unmatched_name_runs_nothing_and_shows_the_choices(self):
+        self.put_three()
+        for names in (["tram"], ["hq", "tram"], [""], ["."], ["tools"]):
+            with self.subTest(names):
+                code, out = self.run_blender(scripts=self.THREE, names=names)
+                self.assertEqual((code, self.drawn), (2, []), out)
+                for script in self.THREE:
+                    self.assertIn(script, out)
+
+    def test_list_shows_the_scripts_without_running(self):
+        self.put_three()
+        self.put("objects/a/a.yaml", "dirty\n")  # 流さないので、変更があっても出せる
+        code, out = self.run_blender(scripts=self.THREE, names=["emu"], list_only=True)
+        self.assertEqual((code, self.drawn), (0, []), out)
+        self.assertEqual(out.splitlines()[:2], [self.EMU, self.EMU2])
+        self.assertIn("2 本を流す・1 本は流さない", out)
+        code, out = self.run_blender(scripts=self.THREE, list_only=True)
+        self.assertEqual((code, out.splitlines()[:3]), (0, list(self.THREE)), out)
+
+    def test_filtered_difference_is_still_listed(self):
+        self.put_three()
+        self.commit()
+        code, out = self.run_blender(scripts=self.THREE, names=["hq"], write={"objects/a/a.yaml": "new\n"})
+        self.assertEqual(code, 1, out)
+        self.assertIn("変わった: objects/a/a.yaml", out)
+        self.assertIn("2 本は流していない", out)
+
+    def test_without_names_everything_runs_and_nothing_is_said_about_filtering(self):
+        self.put_three()
+        self.commit()
+        code, out = self.run_blender(scripts=self.THREE)
+        self.assertEqual((code, self.drawn), (0, list(self.THREE)), out)
+        self.assertNotIn("絞", out)
+        self.assertNotIn("流していない", out)
+
+    def test_main_passes_names_and_list_only_with_blender(self):
+        with mock.patch.object(R, "check_blender", return_value=0) as blender:
+            R.main(["--blender", "hq", "--list", "emu"])
+        self.assertEqual(blender.call_args.kwargs["names"], ["hq", "emu"])
+        self.assertTrue(blender.call_args.kwargs["list_only"])
+        with mock.patch.object(R, "check") as check, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.main(["--list"]), 2)
+            self.assertEqual(R.main(["hq"]), 2)
+        check.assert_not_called()
+
     def test_default_uses_the_default_device_and_exact_pins_the_cpu(self):
         self.run_blender()
         self.assertEqual(self.devices, [None])
