@@ -264,11 +264,14 @@ def scenes(which, season):
         save(label(steps(shots["new"]).crop(crop), text["new"] + "（8 段きざみの色・2 倍）", 2), f"{tag}{end}_8step")
 
 
-def strip(tiles, count):
+GRASS, SNOW = (88, 120, 56, 255), (187, 197, 212, 255)
+
+
+def strip(tiles, count, back=GRASS):
     """tiles（{横の升: 絵}。0 = 中央の升）を、斜めに count 升続けて並べた絵。"""
     side = sorted(tiles)
     h = (count + len(side)) * 64 + 64
-    out = Image.new("RGBA", (count * 128 + 128 * len(side) + 128, h), (88, 120, 56, 255))
+    out = Image.new("RGBA", (count * 128 + 128 * len(side) + 128, h), back)
     for c in side:
         for x in range(count):
             out.alpha_composite(tiles[c].crop((0, 128, 256, 256)), ((x - (c - side[0])) * 128 + 128 * (len(side) - 1), (x + (c - side[0])) * 64))
@@ -321,7 +324,7 @@ def long():
             c = {0: tile(key, E | W, "new", season)}
             if key == "runway_large":
                 c |= {-1: tile("runway_shoulder_ew_n", E | W, "new", season), 1: tile("runway_shoulder_ew_s", E | W, "new", season)}
-            save(label(steps(strip(c, 20)), f"{name} 20 升 {SEASON[season]}（8 段・等倍）"), f"long_{'sm' if key == 'runway' else 'lg'}_{season[0]}")
+            save(label(steps(strip(c, 20, SNOW if season == "winter" else GRASS)), f"{name} 20 升 {SEASON[season]}（8 段・等倍）"), f"long_{'sm' if key == 'runway' else 'lg'}_{season[0]}")
 
 
 def square():
