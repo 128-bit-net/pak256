@@ -313,8 +313,6 @@ def concrete():
 
 
 WALLS = {"slope": cliff, "basement": concrete}
-# 上の縁の陰の強さ。人工の壁に付けると、2 段を超える壁（本体が 2 段の絵を積む）の途中に、暗い線が 1 本出る
-WALL_EAVES = {"slope": 0.22, "basement": 0.0}
 
 
 @functools.lru_cache(maxsize=None)
@@ -324,12 +322,12 @@ def wall_pattern(name):
 
 def wall(name, kind, mask):
     """壁 1 枚（256×256×4）。kind は 0 = 左、1 = 奥。mask は壁の形（draw_ground.py の wall_shape）。
-    模様は、壁に沿って 128px・縦に 32px（1 段）の周期。自然の壁の上の縁は、上の地面の陰として少し暗くする。"""
+    模様は、壁に沿って 128px・縦に 32px（1 段）の周期。
+
+    上の縁には陰を付けない。2 段を超える壁は本体が 2 段の絵を積むので、縁の陰が壁の途中に暗い線になって出る。"""
     y, x = np.mgrid[0:256, 0:256]
     row = (y + x // 2 if kind == 0 else y - x // 2) % WALL_H
     c = wall_pattern(name)[row, x % WALL_W] * WALL_LIGHT[kind]
-    depth = y - np.argmax(mask, 0)[None, :]
-    c = c * (1 - WALL_EAVES[name] * smooth(4, 0, depth))[..., None]
     out = np.zeros((256, 256, 4), np.uint8)
     out[mask, :3] = F.to_bytes(c, np.tile(F.dither_mask(), (2, 1)))[mask]
     out[mask, 3] = 255
