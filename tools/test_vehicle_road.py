@@ -20,6 +20,7 @@ from vehicle_testlib import (  # noqa: E402
 )
 
 ROAD_DIR = os.path.join(VEHICLE_DIR, "road")
+NIGHT_LIGHTS = frozenset((0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D))   # 夜の窓・前照灯・尾灯（tools/lights.py の window・lamp・tail）
 
 
 def load_draw_vehicles():
@@ -272,6 +273,8 @@ class TestRoadVehicles(unittest.TestCase):
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, img in self.each():
             allow = player_allow(spec) | (PLAYER1 if spec.get("player_band") else frozenset())   # バスは帯が色1、郵便のトラックは運転台が色1・箱が色2（#821）
+            if spec.get("night_lights"):
+                allow |= NIGHT_LIGHTS
             assert_clean(self, img, spec["name"], allow)
 
     def test_bus_retire_year(self):
