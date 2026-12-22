@@ -17,7 +17,11 @@
 
 街を地図に置くには**役場**が、街が育つには**住宅**が要ります。商業と工業は無くても街は建ちますが、住宅だけの街になります。
 
-<!-- 確かめた場所: 本体のコードの読みは docs/records/2026-12-01_spec-buildings.md。画面の写真 building-town.png・building-winter.png は Blender で描き直す前の絵なので、頁から外した（#865） -->
+<!-- 確かめた場所: 本体のコードの読みは docs/records/2026-12-01_spec-buildings.md。画面は 2026-12-22 に撮った（#914。docs/records/2026-12-22_spec-screens/） -->
+
+![住宅・商業・工業の建物と役場を並べた街の画面（夏）](/spec/building-town.png)
+
+![同じ街の冬の画面](/spec/building-winter.png)
 
 ## 大きさと基準点
 

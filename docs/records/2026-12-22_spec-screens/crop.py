@@ -1,0 +1,73 @@
+"""#914: shoot.py の出力を切り出して site/public/spec/ に書く。MIT License。
+
+リポジトリの直下で（Pillow が要る。見出しの文字は Windows のメイリオ）:
+    python -X utf8 docs/records/2026-12-22_spec-screens/crop.py <出力の親フォルダ>
+親フォルダの下に、shoot.py の組ごとのフォルダ（road・stop・…・buildings）と、
+tools/vehicle_check/ の rail_curve_run・tram_run・monorail_run の出力を置いておく（流し方は shoot.py の先頭）。
+near_NN・cars_NN・corner_se_NN は、流すたびに写る物が変わる連番。撮り直すときは画像を目で見て、使うコマと切り出しを選び直す。
+"""
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.abspath(sys.argv[1])
+SITE = os.path.join("site", "public", "spec")
+FONT = ImageFont.truetype("C:/Windows/Fonts/meiryo.ttc", 18)
+BAR, GAP = 28, 6
+
+
+def crop(name, box, scale=1):
+    im = Image.open(os.path.join(ROOT, name + ".png")).convert("RGB").crop(box)
+    if scale != 1:
+        im = im.resize((im.width * scale, im.height * scale), Image.NEAREST)
+    return im
+
+
+def labelled(im, label):
+    out = Image.new("RGB", (im.width, im.height + BAR), (0, 0, 0))
+    out.paste(im, (0, BAR))
+    ImageDraw.Draw(out).text((7, 2), label, font=FONT, fill=(255, 255, 255))
+    return out
+
+
+def side(*ims):
+    out = Image.new("RGB", (sum(i.width for i in ims) + GAP * (len(ims) - 1), ims[0].height), (255, 255, 255))
+    x = 0
+    for i in ims:
+        out.paste(i, (x, 0))
+        x += i.width + GAP
+    return out
+
+
+def save(name, im):
+    im.save(os.path.join(SITE, name + ".png"), optimize=True)
+    print(name, im.size)
+
+
+save("road-vehicles", crop("stop/near_10", (496, 396, 1296, 876)))  # 上の建物の上の金額の表示を避けて下げる
+save("road-trucks", crop("stop/near_02", (496, 376, 1296, 856)))
+save("road-citycars", crop("road/cars_01", (406, 336, 1206, 816)))
+save("pedestrians", crop("stop/near_02", (815, 440, 1135, 640), 3))
+save("rail-curve", crop("rail_curve_run/corner_se_01_70_70", (580, 365, 1200, 685)))
+save("rail-tram", crop("tram_run/road_stop_0", (620, 420, 1300, 750)))
+save("rail-monorail", crop("monorail_run/elevated", (565, 322, 1185, 662)))
+save("road-tram", crop("tram/road_tram_z0c", (257, 69, 1377, 669)))
+save("rail-station", crop("rail/rail_station_z0c", (0, 60, 1148, 690)))
+save("scale-road", crop("scaleroad/scale_road_a", (170, 210, 1430, 848)))
+save("scale-rail", crop("scalerail/scale_rail_a", (145, 158, 1405, 754)))
+save("building-town", crop("buildings/summer_town", (0, 58, 1600, 855)))
+save("building-winter", crop("buildings/winter_town", (0, 58, 1600, 855)))
+save("industry-chain", crop("buildings/summer_industry", (100, 80, 1450, 860)))
+save("industry-wood-chain", crop("buildings/summer_chain5", (0, 60, 1600, 870)))
+save("gui-screen-construction", side(
+    labelled(crop("gui/construction", (214, 58, 1564, 867)), "停留所を建てた直後（0 番）"),
+    labelled(crop("gui/hide_city", (0, 58, 1350, 867)), "街の建物を隠した所（7〜9 番）")))
+save("gui-screen-sidewalk", side(
+    labelled(crop("gui/sidewalk", (0, 110, 560, 700)), "夏（番号 + 0）"),
+    labelled(crop("gui/sidewalk_snow", (0, 110, 560, 700)), "雪の気候（番号 + 1）")))
+save("gui-screen-tunnel", labelled(crop("gui/tunnel_2", (383, 248, 1383, 868)), "地下の表示（高さ 0）"))
+save("gui-screen-arrow", side(
+    labelled(crop("gui/arrow", (588, 397, 1188, 733)), "交差点と曲がり（夏）"),
+    labelled(crop("gui/arrow_snow", (775, 367, 1375, 703)), "一方通行の曲がり（雪の気候）")))
+save("air-large", crop("airlarge/air_large", (0, 58, 1600, 870)))
