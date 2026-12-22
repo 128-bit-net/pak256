@@ -1,6 +1,7 @@
 """大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り、大型の駐機場と 3×3 の格納庫）の絵と表を書き出す
 （docs/airport.md・#523・#524）。MIT License。
-絵は平らな地面の印だけ。他の pak の絵は使わない。大型の駐機場と 3×3 の格納庫の絵は Blender で描く（blender/render_airport.py。#901）。このスクリプトは表だけを書く。
+形はこのスクリプトの色の関数（way_colour など）、質感は pavement.py が決める（夏と雪。#940）。他の pak の絵は使わない。
+進入灯の灯の列は Blender で描いた blender/approach_lights.png（blender/render_lights.py）を重ねる。大型の駐機場と 3×3 の格納庫の絵は Blender で描く（blender/render_airport.py。#901）。このスクリプトは表だけを書く。
 
 - 縮尺・座標・地面の菱形の塗り方は ./draw_airport.py と同じ（1 升 = 26.4m。u は東、v は南。画素の中心が升の中にある画素だけを塗る）。
 - 滑走路は 3 升の幅（中央の升と、両脇の路肩の升）。舗装の幅 45m、路肩を含めて 60m。誘導路も 3 升の幅（舗装 44m）。
@@ -15,15 +16,16 @@
 - 3×3 の格納庫は 2 つの物（#564）。建物は付属の建物（type=extension）で、口の側の真ん中の升は絵を持たない（本体は絵の無い升に建物を建てない）。
   空いた升に誘導路を引いて、1 升の車庫を置く。車庫の絵は、建物のその 1 升分。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（numpy と Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/airport/draw_airport_large.py
 """
+import functools
 import importlib.util
 import math
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -39,7 +41,7 @@ def _load(name, path):
 
 
 da = _load("draw_airport", os.path.join(HERE, "draw_airport.py"))
-db = da.db
+db, pv = da.db, da.pv
 import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL, CLEAR = da.CELL, da.CLEAR
@@ -50,13 +52,17 @@ ARMS = (N, E, S, W)
 OPP = {N: S, S: N, E: W, W: E}
 
 M = 26.4  # 1 升の m
+# 形を描く関数が返す色。舗装の色は材料の目印で、絵の色と質感は pavement.py が決める
 ASPHALT = (78, 78, 82)   # 滑走路と誘導路の舗装は同じ色（分かれ目の隅で色がずれないように）。区別は白と黄色の線
 SHOULDER = (152, 152, 144)  # 本体は 8 段きざみに落とすので、R と G を同じ段にする（下の段だと赤紫に寄る。#925）
 WHITE = (228, 228, 224)
 YELLOW = (232, 196, 48)
 RED = (220, 50, 40)
-LIGHT = (250, 250, 236)
 LIGHT_BASE = (120, 120, 120)
+CONCRETE = (170, 168, 160)
+JOINT = (146, 144, 138)
+MATERIALS = {ASPHALT: pv.ASPHALT, SHOULDER: pv.SHOULDER, CONCRETE: pv.APRON, JOINT: pv.APRON, LIGHT_BASE: pv.BASE,
+             WHITE: pv.WHITE, YELLOW: pv.YELLOW, RED: pv.RED}
 
 RW_IN = 9.3 / M      # 路肩の升に入る滑走路の舗装の幅（45m − 26.4m の半分）
 RW_W = 16.8 / M      # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分）
@@ -359,16 +365,48 @@ def straight_of(key):
     return E | W if WAYS[key]["axis"] == "ew" else N | S
 
 
+def is_apron(key):
+    """エプロンは升の全面が舗装で、外の縁を描かない（隣が別のエプロンや駅のことがある）。雪の残る縁が無いので、雪の絵を持たない。"""
+    return WAYS[key]["kind"] in ("apron", "apron_line")
+
+
+def way_look(key, r):
+    """pavement.py に渡す、1 升の形と材料。"""
+    o = WAYS[key]
+    colour = functools.partial(way_colour, key, r)
+    if is_apron(key):
+        return pv.Look(colour, MATERIALS, r, under=pv.APRON)
+    if o["kind"] == "runway":
+        return pv.Look(colour, MATERIALS, r, da.pave_axis(r), rubber=(0.17, 0.085, 0.05, 0.42))
+    axis = {"taxiway": da.pave_axis(r, "arc"), "rwsh": o["axis"]}.get(o["kind"])
+    return pv.Look(colour, MATERIALS, r, axis)
+
+
+@functools.lru_cache(maxsize=None)
+def way_tiles(key, r):
+    """1 升の絵 (夏, 雪)。"""
+    same = same_shape(key, r)
+    return pv.tiles(way_look(key, r)) if same == r else way_tiles(key, same)
+
+
+def same_shape(key, r):
+    """r と形が同じ、代表の向き（同じ絵を何度も描かない。tools/test_air_large.py が全部の向きを確かめる）。"""
+    kind, side_ns = WAYS[key]["kind"], bool(r & (N | S))
+    if kind == "apron":
+        return 0                             # どのつながりでも同じ舗装
+    if not r or is_corner(r):
+        return r
+    if kind == "rwsh" and len(arms(r)) > 1:
+        return N | S if WAYS[key]["axis"] == "ns" else E | W
+    if kind == "txsh" or (kind == "txout" and len(arms(r)) > 1):
+        if len(arms(r)) >= 3:
+            side_ns = (r & (N | S)) == (N | S)
+        return N | S if side_ns else E | W
+    return r
+
+
 def way_sheet(key):
-    """4 列 × 5 行。0〜3 行は ribi の番号順（行 = 番号 // 4、列 = 番号 % 4）、4 行は 道具の絵（4.0）とカーソル（4.1）。"""
-    out = Image.new("RGB", (CELL * 4, CELL * 5), CLEAR)
-    for ribi in range(16):
-        out.paste(da.ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
-    straight = da.ground_cell(lambda u, v: way_colour(key, straight_of(key), u, v))
-    icon = tool_art.tool_icon(straight, da.WAY_ICON_BG)
-    out.paste(large_mark(icon), (0, CELL * 4))
-    out.paste(tool_art.raised(straight), (CELL, CELL * 4))
-    return out
+    return da.lay_ways(functools.partial(way_tiles, key), straight_of(key), large_mark, not is_apron(key))
 
 
 def way_table(key):
@@ -381,12 +419,7 @@ def way_table(key):
         f"copyright: {COPYRIGHT}",
         "waytype: air",
     ]
-    lines += [f"{k}: {v}" for k, v in o["dat"].items()]
-    lines.append("image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵")
-    for i, r in enumerate(RIBI):
-        lines.append(f"  \"{r}\": {key}.{i // 4}.{i % 4}")
-    lines.append(f"icon: \"> {key}.4.0\"")
-    lines.append(f"cursor: {key}.4.1")
+    lines += [f"{k}: {v}" for k, v in o["dat"].items()] + da.way_images(key, not is_apron(key))
     return "\n".join(lines) + "\n"
 
 
@@ -404,8 +437,9 @@ def dots(c, pitch, r):
 
 
 LIGHT_PITCH = 0.09       # 横の灯の間（升）
-POLE_PX = 10             # 灯の柱の高さ（px。約 1.7m）
-POLE = (96, 96, 96)
+POLE_M = 1.7             # 灯の横木の高さ（m）
+LAMPS = os.path.join(HERE, "blender", "approach_lights.png")   # 灯の列の絵。列 = 置く向き、行 = LAMP_ROWS の夏、続けて同じ行の雪
+LAMP_ROWS = "nlmrs"      # n = 狭い列、l・m・r = 3 升にわたる広い列の左・真ん中・右、s = 1 升に収めた広い列
 
 
 def approach_rows(a0, length):
@@ -419,7 +453,7 @@ def approach_rows(a0, length):
 
 
 def approach_colour(a, c):
-    """進入灯の地面の印（柱の根元の台）。灯は柱の上に、building_cells が描き足す。a は灯の帯の始めからの距離。"""
+    """進入灯の地面の印（柱の根元の台）。灯の列は building_tiles が重ねる。a は灯の帯の始めからの距離。"""
     f = a - int(a)
     if abs(c) < 0.03 and abs(f - 0.5) < 0.12:
         return LIGHT_BASE
@@ -476,62 +510,64 @@ BUILDINGS = {
 }
 
 
-def building_cells(key):
-    """{(向き, x, y): 絵}。"""
+@functools.lru_cache(maxsize=None)
+def lamp_cell(kind, rot, season):
+    with Image.open(LAMPS) as im:
+        row = LAMP_ROWS.index(kind) + len(LAMP_ROWS) * season
+        return im.convert("RGB").crop((rot * CELL, row * CELL, (rot + 1) * CELL, (row + 1) * CELL))
+
+
+def lamp_places(key, rot):
+    """{升 (x, y): 灯の列の種類}。"""
     o = BUILDINGS[key]
+    inv = _inverse(o["width"], o["length"])[rot]
     out = {}
-    for rot, (w, h, f) in enumerate(_frames(o["width"], o["length"])):
-        for y in range(h):
-            for x in range(w):
-                out[(rot, x, y)] = da.ground_cell(lambda u, v: o["colour"](*f(x + u, y + v)))
-    for rot, (w, h, _) in enumerate(_frames(o["width"], o["length"])):
-        inv = _inverse(o["width"], o["length"])[rot]
-        for (a, half) in approach_rows(o["lights_from"], o["length"]):
-            half = min(half, o["width"] / 2 - 0.02)
-            n = int(half / LIGHT_PITCH)
-            cs = [k * LIGHT_PITCH for k in range(-n, n + 1)]
-            for y in range(h):
-                for x in range(w):
-                    draw_light_row(out[(rot, x, y)], [inv(a, c) for c in cs], x, y)
+    for a, half in approach_rows(o["lights_from"], o["length"]):
+        kinds = {0: "n"} if half < 0.5 else {-1: "l", 0: "m", 1: "r"} if o["width"] == 3 else {0: "s"}
+        for c, kind in kinds.items():
+            gx, gy = inv(a, c)
+            out[(int(gx), int(gy))] = kind
     return out
 
 
-def draw_light_row(img, points, x, y):
-    """灯の列を柱の上に描く。points は物の中の (gx, gy) の並び。この升 (x, y) に入る灯だけを描く。
-    柱は列の中央と両端に立て、灯は横木でつなぐ。地面の点 (u, v) は画面の (128(u - v) + 128, 64(u + v) + 128)。"""
-    feet = {}  # 列の中の番号 -> この升の絵の中の柱の根元
-    for i, (gx, gy) in enumerate(points):
-        u, v = gx - x, gy - y
-        if 0 <= u < 1 and 0 <= v < 1:
-            feet[i] = (128 * (u - v) + 128, 64 * (u + v) + 128)
-    if not feet:
-        return
-    d = ImageDraw.Draw(img)
-    for i in {0, len(points) // 2, len(points) - 1} & set(feet):
-        sx, sy = feet[i]
-        d.line([(sx, sy), (sx, sy - POLE_PX)], fill=db.safe(POLE), width=2)
-    tops = [(sx, sy - POLE_PX) for _, (sx, sy) in sorted(feet.items())]
-    if len(tops) > 1:
-        d.line(tops, fill=db.safe(POLE), width=2)
-    for sx, sy in tops:
-        d.rectangle([sx - 2, sy - 3, sx + 2, sy], fill=db.safe(LIGHT))
+def building_look(key, rot, x, y):
+    o = BUILDINGS[key]
+    f = _frames(o["width"], o["length"])[rot][2]
+    return pv.Look(lambda u, v: o["colour"](*f(x + u, y + v)), MATERIALS, axis="ns" if rot % 2 == 0 else "ew")
+
+
+@functools.lru_cache(maxsize=None)
+def building_tiles(key, rot, x, y):
+    """端の飾りの 1 升の絵 (夏, 雪)。舗装に灯の列を重ねる。"""
+    kind = lamp_places(key, rot).get((x, y))
+    out = []
+    for season, img in enumerate(pv.tiles(building_look(key, rot, x, y))):
+        if kind:
+            lamp = lamp_cell(kind, rot, season)
+            back = ImageChops.difference(lamp, Image.new("RGB", lamp.size, CLEAR)).convert("RGB")
+            shape = functools.reduce(ImageChops.lighter, back.split()).point(lambda d: 255 if d else 0)
+            img = img.copy()
+            img.paste(lamp, (0, 0), shape)
+        out.append(img)
+    return tuple(out)
 
 
 def building_sheet(key):
-    """向き 0〜3 を左から並べ（向きごとに横の升の数だけ列を使う）、最後の行の 0 列に道具の絵。"""
+    """向き 0〜3 を左から並べ（向きごとに横の升の数だけ列を使う）、夏の行・道具の絵の行（0 列）・雪の行の順に置く。"""
     o = BUILDINGS[key]
-    cells = building_cells(key)
     frames = _frames(o["width"], o["length"])
     cols = sum(w for w, _, _ in frames)
     rows = max(h for _, h, _ in frames)
-    out = Image.new("RGB", (CELL * cols, CELL * (rows + 1)), CLEAR)
+    out = Image.new("RGB", (CELL * cols, CELL * (rows * 2 + 1)), CLEAR)
     col = 0
     for rot, (w, h, _) in enumerate(frames):
         for y in range(h):
             for x in range(w):
-                out.paste(cells[(rot, x, y)], ((col + x) * CELL, y * CELL))
+                for season, img in enumerate(building_tiles(key, rot, x, y)):
+                    out.paste(img, ((col + x) * CELL, (y + (rows + 1) * season) * CELL))
         col += w
-    out.paste(large_mark(tool_art.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG)), (0, CELL * rows))
+    front = building_tiles(key, 0, o["width"] // 2, o["length"] - 1)[0]
+    out.paste(large_mark(tool_art.tool_icon(front, da.ICON_BG)), (0, CELL * rows))
     return out
 
 
@@ -553,7 +589,7 @@ def building_table(key):
         "intro_year: 1900",
         f"dims: {o['width']},{o['length']},4",
         f"icon: \"> {key}.{rows}.0\"",
-        "backimage:        # backimage[向き][y][x][高さ][コマ]。向きは 0 滑走路が南・1 東・2 北・3 西",
+        "backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは 0 滑走路が南・1 東・2 北・3 西",
     ]
     col = 0
     for rot, (w, h, _) in enumerate(frames):
@@ -561,14 +597,12 @@ def building_table(key):
         for y in range(h):
             lines.append(f"    {y}:")
             for x in range(w):
-                lines.append(f"      {x}: {{0: {{0: {key}.{y}.{col + x}}}}}")
+                lines.append(f"      {x}: {{0: {{0: {da.seasons(f'{key}.{y}.{col + x}', f'{key}.{y + rows + 1}.{col + x}')}}}}}")
         col += w
     return "\n".join(lines) + "\n"
 
 
 # ---- 大型の駐機場（停留所とエプロン）と格納庫 ----
-CONCRETE = (170, 168, 160)
-JOINT = (146, 144, 138)
 JOINTS = 3               # 目地は 1/3 升ごと（約 8.8m）
 SIDES = ["s", "e", "n", "w"]  # 向き 0〜3 のつながる辺
 
