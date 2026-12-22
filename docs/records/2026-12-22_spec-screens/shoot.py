@@ -142,11 +142,11 @@ def scale_road(g):
     g.city_road(147, 100, 172, 100)
     for x, name in ((158, "pak256_bus_stop"), (168, "pak256_bus_stop"), (162, "pak256_truck_stop"), (166, "pak256_truck_stop")):
         g.station(x, 100, name)
-    say(g, "city", "return command_x(tool_add_city).work(player_x(1), coord3d(160,108,0))", player_nr=1)
+    say(g, "city", "return command_x(tool_add_city).work(player_x(1), coord3d(160,108,0))", player_nr=1)  # 街が無いと建物を置けない
     for name, x, y in (("pak256_house_small", 157, 99), ("pak256_house_small", 158, 98), ("pak256_shop", 160, 99),
-                       ("pak256_apartment", 162, 99), ("pak256_workshop", 159, 101), ("pak256_office", 161, 102)):
+                       ("pak256_apartment", 162, 99), ("pak256_workshop", 163, 102), ("pak256_office", 161, 102)):
         house(g, name, x, y)
-    for name, x, y in (("pak256_broadleaf", 159, 98), ("pak256_cedar", 158, 101), ("pak256_birch", 163, 99)):
+    for name, x, y in (("pak256_broadleaf", 159, 98), ("pak256_cedar", 160, 102), ("pak256_birch", 163, 99)):
         plant(g, name, x, y)
     depot(g, "pak256_road_depot", 148, 101, "pak256_road_city")
     g.settle(25)
@@ -155,6 +155,10 @@ def scale_road(g):
     g.sq("debug.set_game_speed(8); return 1")
     time.sleep(8)
     g.sq("debug.set_game_speed(1); return 1")
+    # 停留所の手前（南側）に街が建てた建物があると、バスが隠れる
+    for x in range(154, 161):
+        for y in (101, 102):
+            g.sq(f"if (square_x({x},{y}).get_ground_tile().find_object(mo_building)) command_x(tool_remover).work(player_x(1), coord3d({x},{y},0)); return 1", player_nr=1)
     summer(g)
     shot(g, "scale_road_a", 160, 100)
     shot(g, "scale_road_b", 161, 100)
@@ -187,6 +191,7 @@ def rails(g):
     summer(g)
     shot(g, "rail_station_z0", 111, 100, zoom=0)
     shot(g, "rail_station_z0b", 112, 100, zoom=0)
+    shot(g, "rail_station_z0c", 113, 101, zoom=0)  # 手前の角が下の帯にかからない位置
 
 
 # ---- scalerail: 縮尺の画面（線路） ----
@@ -233,19 +238,19 @@ def air_large(g):
 
     def ext(name, x, y, rot=None):
         n = name if rot is None else f"{name},{rot}"
-        say(g, n, f'return command_x(tool_build_station).work(player_x(0), coord3d({x},{y},0), "pak256_{n}")')
+        say(g, f"{n} {x},{y}", f'return command_x(tool_build_station).work(player_x(0), coord3d({x},{y},0), "pak256_{n}")')
 
-    # 仮の進入灯を駅から両端までつないで、端の飾りを置き、仮の物を取り除く
-    temp = [(x, 108) for x in range(70, 58, -1)] + [(59, y) for y in range(107, 100, -1)]
-    temp += [(x, 108) for x in range(71, 80)] + [(79, y) for y in range(107, 100, -1)]
-    for x, y in temp:
-        ext("approach_lights", x, y)
-    for end, lights, rot in ((59, (58, 57), 1), (79, (80, 81), 3)):
-        ext("runway_overrun", end, 100, rot)
-        for x in lights:
-            ext("approach_lights", x, 100, rot)
-    for x, y in temp:
+    # 進入灯は 4 升の長さ（向き 1・3 は東西、0 は南北）、端の飾り（過走帯）は 4×3 升。端の飾りは停留所の隣にしか置けないので、
+    # 仮の進入灯を駅から両端までつないで過走帯を置き、仮の物を取り除いてから、本物の進入灯を置く
+    temp = [(x, 108, 1) for x in (67, 63, 59, 55, 71, 75, 79)] + [(x, y, 0) for x in (55, 83) for y in (104, 100)]
+    for x, y, rot in temp:
+        ext("approach_lights", x, y, rot)
+    ext("runway_overrun", 56, 99, 1)
+    ext("runway_overrun", 79, 99, 3)
+    for x, y, _ in temp:
         say(g, "remove", f"return command_x(tool_remover).work(player_x(0), coord3d({x},{y},0))")
+    ext("approach_lights", 52, 100, 1)
+    ext("approach_lights", 83, 100, 3)
     g.settle(25)
     park(g, "wt_air", (75, 104), ["pak256_airliner"], ((70, 107), (70, 107)))
     g.sq("debug.set_game_speed(4); return 1")
@@ -272,6 +277,7 @@ def road_tram(g):
     g.sq("debug.set_game_speed(1); return 1")
     shot(g, "road_tram_z0", 107, 140, zoom=0)
     shot(g, "road_tram_z0b", 108, 140, zoom=0)
+    shot(g, "road_tram_z0c", 109, 141, zoom=0)  # 手前の停留所の端が下の帯にかからない位置
 
 
 def click(g, x, y, wait=1.5):
@@ -396,7 +402,7 @@ def buildings(g):
         shot(g, f"{season}_wood", 92, 202, zoom=3)
         shot(g, f"{season}_wood4", 92, 202, zoom=4)
         for z in (4, 5):
-            shot(g, f"{season}_chain{z}", 92, 202, zoom=z)
+            shot(g, f"{season}_chain{z}", 91, 201, zoom=z)
 
 
 GROUPS = {"road": road, "stop": stop_scene, "scaleroad": scale_road, "rail": rails, "scalerail": scale_rail, "tram": road_tram,
