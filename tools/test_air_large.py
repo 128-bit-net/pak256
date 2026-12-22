@@ -188,6 +188,28 @@ class LargeBuildingTest(unittest.TestCase):
             with Image.open(path_of(key, ".png")) as im:
                 self.assertEqual(im.convert("RGB").tobytes(), building_sheet(key).tobytes(), key)
 
+    def test_front_lamps(self):
+        """夜に点く灯の front は、生成の絵と同じで、表の指す先に絵があり、4 つの向きと雪の全部に灯がある（#964）。"""
+        for key, o in large.BUILDINGS.items():
+            t = yaml.safe_load(read(path_of(key, ".yaml")))
+            with Image.open(path_of(key, "_front.png")) as im:
+                front = im.convert("RGBA")
+            self.assertEqual(front.tobytes(), large.front_sheet(key).tobytes(), key)
+            self.assertEqual(list(t["frontimage"]), [0, 1, 2, 3], key)
+            rows = max(h for _, h, _ in large._frames(o["width"], o["length"]))
+            for rot, layout in t["frontimage"].items():
+                for season in (0, 1):
+                    lit = 0
+                    for y, line in layout.items():
+                        for x, cell in line.items():
+                            name, r, c = cell[0][0][season].split(".")
+                            self.assertEqual(name, f"{key}_front", (key, rot))
+                            self.assertEqual(int(r), y + season * (rows + 1), (key, rot))
+                            box = (int(c) * 256, int(r) * 256, int(c) * 256 + 256, int(r) * 256 + 256)
+                            self.assertTrue(box[2] <= front.width and box[3] <= front.height, (key, rot, cell))
+                            lit += sum(1 for a in front.crop(box).getchannel("A").tobytes() if a)
+                    self.assertGreater(lit, 0, (key, rot, season))
+
     def test_table(self):
         for key, o in large.BUILDINGS.items():
             t = yaml.safe_load(read(path_of(key, ".yaml")))
@@ -269,9 +291,11 @@ class LargeStopTest(unittest.TestCase):
     def test_night_lights(self):
         """夜の灯りは、駅（tools/test_air.py）と同じ形で、4 つの向きと雪の全部にある。照明塔の灯具は、後ろの絵の置き換え（#964）。"""
         t = yaml.safe_load(read(path_of("air_stop_large", ".yaml")))
-        self.assertEqual(t["height_clearance"], 2)
+        self.assertEqual(t["height_clearance"], 1)   # 本体の決め方（一番上の行の高さ 64px ごとに 1 段）で、昼の絵から出る値
         with Image.open(path_of("air_stop_large", ".png")) as im:
             sheet = im.convert("RGBA")
+        tops = [small.cell_of(sheet.getchannel("A"), row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
+        self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
         for i, layout in t["backimage"].items():
             self.assertEqual(layout[0][0][1][0], {s: f"air_stop_large.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
             for row in (0, 1):

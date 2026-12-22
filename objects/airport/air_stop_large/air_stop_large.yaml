@@ -10,7 +10,7 @@ enables_post: 1
 level: 4
 intro_year: 1900
 noinfo: 1
-height_clearance: 2  # 上に空けておく段数。2 枚目の絵があると本体が 1 升ぶん高く数えるので、絵の高さから決まる値に止める
+height_clearance: 1  # 上に空けておく段数。灯りを足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする）
 dims: 1,1,4
 icon: "> air_stop_large.2.0"
 backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは 0 南につながる・1 東・2 北・3 西

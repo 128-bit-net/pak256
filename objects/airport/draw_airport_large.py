@@ -554,8 +554,9 @@ def building_look(key, rot, x, y):
     return pv.Look(lambda u, v: o["colour"](*f(x + u, y + v)), MATERIALS, axis="ns" if rot % 2 == 0 else "ew")
 
 
-# 夜の灯り（docs/player-color.md の「夜と灯りの色」）: (光る色, α)。昼は下の色を打ち消して、重ねた後が元の色になる
-LAMP_LIGHT = (0xFFFF53, 160)   # 進入灯の灯（昼も夜も黄。下の色と混ざって昼は元の琥珀色）
+# 夜の灯り（docs/player-color.md の「夜と灯りの色」）: (光る色, α)。昼は下の色を半分だけ打ち消し、灯がわずかに明るくなる。
+# 全部打ち消すと、下の絵だけを描く向きを選ぶ窓で灯が赤紫に見える（#964）
+LAMP_LIGHT = (0xFFFF53, 112)   # 進入灯の灯（昼も夜も黄。下の色と混ざって昼は少し明るい琥珀色）
 END_LIGHT = (255, 33, 29, 150)   # 滑走路の末端の灯。昼も夜も赤の光る色（FF211D）を、下の絵に半分ほど重ねる（昼の赤の変化は小さい）
 
 
@@ -579,7 +580,7 @@ def lit(img, cells):
             continue
         _, a, under = lights.compensate(bp[x, y], (color,), alpha)
         fp[x, y] = (color >> 16, color >> 8 & 255, color & 255, a)
-        bp[x, y] = safe(under)
+        bp[x, y] = safe(tuple((u + o) // 2 for u, o in zip(under, bp[x, y])))
     return back, front
 
 
@@ -740,7 +741,7 @@ STOPS = {
         name="pak256_airport_large",
         lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
         dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1900", "noinfo: 1",
-             "height_clearance: 2  # 上に空けておく段数。2 枚目の絵があると本体が 1 升ぶん高く数えるので、絵の高さから決まる値に止める"],
+             "height_clearance: 1  # 上に空けておく段数。灯りを足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする）"],
         note="大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り",
     ),
 }

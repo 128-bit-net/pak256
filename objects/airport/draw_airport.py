@@ -245,7 +245,7 @@ BUILDINGS = {
     "air_stop": dict(
         name="pak256_airport", front=False, lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
         dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1900", "noinfo: 1",
-             "height_clearance: 1  # 上に空けておく段数。2 枚目の絵があると本体が 1 升ぶん高く数えるので、絵の高さから決まる値に止める"],
+             "height_clearance: 0  # 上に空けておく段数。灯りを足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする）"],
         note="空港の駅（駐機場とターミナル）。誘導路の行き止まりに置く。向き 4 通り",
     ),
     "air_depot": dict(

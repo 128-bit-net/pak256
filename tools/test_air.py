@@ -217,9 +217,11 @@ class AirportTest(unittest.TestCase):
         """駅の夜の灯りは、後ろの絵の高さ 1 に置いて 256px 下げる（飛行機より先に描かれ、駐機中の機体に透けない。#964）。
         4 つの向きと雪の全部にあり、自分の絵の上だけにある。空けておく段数は、2 枚目で増えないように表で止める。"""
         t = table("air_stop", "air_stop")
-        self.assertEqual(t["height_clearance"], 1)
+        self.assertEqual(t["height_clearance"], 0)   # 本体の決め方（一番上の行の高さ 64px ごとに 1 段）で、昼の絵から出る値
         with Image.open(os.path.join(OBJ, "airport", "air_stop", "air_stop.png")) as im:
             alpha = im.convert("RGBA").getchannel("A")
+        tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
+        self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
         for i, layout in t["backimage"].items():
             self.assertEqual(layout[0][0][1][0], {s: f"air_stop.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
             for row in (0, 1):
