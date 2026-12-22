@@ -12,12 +12,13 @@
 |---|---|
 | `objects/ground/Outside/` | 地図の外のタイル 1 枚だけ。本体は `ground.Outside.pak` というファイルを先に探してタイルの幅を決めるので、別のフォルダにしてある（フォルダ名の大文字小文字もそのまま pak の名前になる） |
 | `objects/ground/temperate/` | それ以外の地面。`draw_ground.py`（元・MIT）が絵（PNG のシート）と dat を書き出す。気候・水・壁の模様は `ground_art.py`、周期つきの面と光の部品は `ground_field.py`。書き出した物もコミットしてある |
-| `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass_base.png`）と、それを Blender で描く `render_grass.py`・`grass.py` |
+| `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass_base.png`）と、それを Blender で描く `render_grass.py`・`grass.py`。柵（`fences.png`）を Blender で描く `render_fence.py`・`fence.py` |
 
 作り直すとき: `python -X utf8 objects/ground/temperate/draw_ground.py`（numpy と Pillow。十数秒）。組むのは `python -X utf8 tools/build.py`。
 
 - 草の房の形を直すときだけ、先に `python -X utf8 objects/ground/temperate/blender/render_grass.py`（Blender。クラウドの CPU で約 1 分）を流す。色と濃淡は `ground_art.py` の `GRASS`・`GRASS_CONTRAST` で決まり、Blender は要らない。
-- 数式の絵は CI の `redraw` が描き直して、画素が同じことを確かめる。草の元の絵は Blender の組（`redraw_check.py --blender`）。
+- 柵の絵（`fences.png`）は `python -X utf8 objects/ground/temperate/blender/render_fence.py`（Blender。約 30 秒）が描く。`draw_ground.py` は `fences.dat` だけを書く。
+- 数式の絵は CI の `redraw` が描き直して、画素が同じことを確かめる。草の元の絵と柵は Blender の組（`redraw_check.py --blender`）。
 - 川（`objects/river/draw_river.py`）も同じ部品を使う。水の波か雪の模様を直したら、川も描き直す。
 
 ## タイルの寸法
@@ -40,8 +41,11 @@
 | `Water` | 深さ 0〜5 の行に 8 コマ。波長 8〜24px の波を重ね、波の背に空が映る。波の数は斜め格子の整数、動きは 8 コマで整数回なので、周期も最後 → 最初のコマもつながる |
 | `Slopes` | 岩の混じった土の崖。模様は横 128px・縦 32px（1 段）の周期 |
 | `Basement` | コンクリートの擁壁。横 32px ごと・縦 16px ごとに継ぎ目。周期は `Slopes` と同じ |
+| `Fence` | 0〜2 番（自然）は木の柵（柱 4.4m おきと横板 2 段、約 2.6m）、3〜5 番（建物）は石の低い壁と鉄の手すり（約 2.8m）。低くしてあるのは、家の 1 階より高く見えないように（[#941](https://github.com/128-bit-net/pak256/issues/941)）。隣の升の分まで続けて描いてから升の列で切るので、つなぎ目が合う |
 
 壁の明るさは建物の光に合わせ、奥の壁（左下を向く）が日なた、左の壁（右下を向く）が日陰（0.78 倍）。壁の上の縁に陰は付けない（2 段を超える壁は本体が 2 段の絵を積むので、途中に線が出る）。
+
+柵は、左か奥の隣の地面が低い升に本体が出す（道がその辺を越える所には出ない）。3〜5 番になるのは、柵の立つ升が建物の升（`fundament`）のとき。隣り合う升でも、草地と建物では柵の種類が替わる（OTRP の `boden/grund.cc` の `calc_back_image`・`display_boden`）。
 
 絵を 5 ビットに丸めたときに段の縞が出ないように、どの模様も細かい点に散らしてから整数にする（`ground_field.py` の `to_bytes`）。
 
