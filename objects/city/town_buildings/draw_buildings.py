@@ -201,7 +201,8 @@ def main():
     )
     for key in BUILDINGS:
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(header + table(key))
+            lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in BUILDINGS[key] else ""
+            f.write(header + lit + table(key))
 
 
 if __name__ == "__main__":

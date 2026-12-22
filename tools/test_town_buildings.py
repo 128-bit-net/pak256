@@ -48,6 +48,17 @@ def season_problems(stem, backimage):
     return problems
 
 
+def front_problems(stem, frontimage):
+    """frontimage の季節の添字の崩れを返す。コマ p の絵はシートの p+1 行目で、冬だけ右（列 1）。"""
+    problems = []
+    for phase, seasons in enumerate(frontimage[0][0][0][0].values() if frontimage else []):
+        for nr, name in seasons.items():
+            want = f"{stem}.{phase + 1}.{1 if nr == WINTER else 0}"
+            if name != want:
+                problems.append(f"front のコマ {phase} の季節 {nr} が {name}（{want} のはず）")
+    return problems
+
+
 def sheet_problems(img, front_phases=0):
     """2 枚並びの絵の大きさと、冬の絵が夏と違うことを見る。frontimage のある物は、下にコマの数だけ行がある。"""
     size = (CELL * 2, CELL * (1 + front_phases))
@@ -68,6 +79,7 @@ class TownBuildingSeasonTest(unittest.TestCase):
             stem = os.path.splitext(os.path.basename(p))[0]
             with self.subTest(name=stem):
                 self.assertEqual(season_problems(stem, d["backimage"]), [])
+                self.assertEqual(front_problems(stem, d.get("frontimage")), [])
                 with Image.open(os.path.join(os.path.dirname(p), stem + ".png")) as img:
                     front = d.get("frontimage")
                     self.assertEqual(sheet_problems(img, len(front[0][0][0][0]) if front else 0), [])
@@ -75,6 +87,10 @@ class TownBuildingSeasonTest(unittest.TestCase):
 
 class CheckerSelfTest(unittest.TestCase):
     """検査そのものが、誤った入力で失敗することの確かめ。"""
+
+    def test_front_winter_on_summer_cell_fails(self):
+        bad = {0: {0: {0: {0: {0: {0: "a.1.0", 1: "a.1.0", 2: "a.1.0", 3: "a.1.0"}}}}}}
+        self.assertEqual(len(front_problems("a", bad)), 1)
 
     @staticmethod
     def table(seasons):

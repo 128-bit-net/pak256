@@ -207,7 +207,7 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
-    for v in got:   # 灯りのあるモデルは、窓・灯を光る色にし、車体の外の地面に灯りの光を置く（tools/lights.py）
+    for v in got:   # 灯りのあるモデルは、窓・灯を光る色にする（車体の外には光を置かない。tools/lights.py）
         path = os.path.join(work, f"{v}_light.png")
         if os.path.isfile(path):
             mask = Image.open(path).convert("RGBA").getchannel("R")

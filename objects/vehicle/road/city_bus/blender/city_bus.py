@@ -42,7 +42,7 @@ BAND = (128, 128, 132)
 def materials():
     m = base_materials("city")
     m["red"] = paint("city_red", RED, height=1.2, sat=0.9)
-    # 前照灯は光らせず、淡い黄色の塗りで前の PIL の絵の 2px の灯りに見えるようにする（灰色の小さい面では見えなかった）
+    # 昼の前照灯は淡い黄色の塗りを下地にする（灰色の小さい面では見えなかった）。夜に光る色は build の lit で足す
     m["lamp"] = mat("city_lampface", (0.92, 0.80, 0.42), rough=0.7, spec=0.2)
     m["cream"] = paint("city_cream", UPPER, gain=1.05, grime=0.0)
     m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))

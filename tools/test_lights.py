@@ -1,8 +1,14 @@
 """tools/lights.py の決まり（灯りの色・α・昼の打ち消し・置き方）の検査。MIT License。"""
+import os
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 from PIL import Image
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "objects", "city", "town_buildings", "blender"))
 import lights
 import specialcolors
 
@@ -60,6 +66,13 @@ class LightsTest(unittest.TestCase):
                         if lights.level(a) > lights.MIN_LEVEL:
                             self.assertLessEqual(abs(g - t), 2 if ch == 1 else 1)
 
+    def test_compensate_keeps_level_on_bright_glass(self):
+        """明るいガラスでは、指定に近い段のまま打ち消せる（いつも下限の段になる退行を見つける）。"""
+        for name, (colors, alpha, place, _) in lights.LIGHTS.items():
+            if place == "over":
+                with self.subTest(name):
+                    self.assertGreater(lights.level(lights.compensate((200, 210, 220), colors, alpha)[1]), lights.MIN_LEVEL)
+
     def test_pick(self):
         warm, lamp = lights.value("warm"), lights.value("lamp")
         self.assertIsNone(lights.pick([0] * 9))
@@ -94,6 +107,48 @@ class LightsTest(unittest.TestCase):
         img.putpixel((1, 0), (50, 55, 70, 255))
         back, _ = lights.apply(img, mask_of(img.size, "window", [(0, 0), (1, 0)]), SS, front=False)
         self.assertEqual([back.getpixel((x, 0)) for x in (0, 1)], [(0x57, 0x65, 0x6F, 255), (0x4D, 0x4D, 0x4D, 255)])
+
+
+class SaveLitTest(unittest.TestCase):
+    """render_buildings.save_lit（動く部品を front に重ねる）を、Blender を流さずに確かめる。"""
+
+    def run_save(self, light_at):
+        import render_buildings as rb
+        moved_at = (10, 10)
+
+        def cell(path, size):
+            img = Image.new("RGB", (size, size), (90, 90, 90))
+            if path.endswith("_p1_raw.png"):
+                img.putpixel(moved_at, (200, 90, 90))   # コマ 1 で動く画素
+            return img
+
+        def lit_cells(model, work, names, blender, level=None):
+            got = {}
+            for n in names:
+                over = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+                over.putpixel(light_at, (87, 101, 111, 100))
+                back = cell(n + "_raw.png", 256).convert("RGBA")
+                got[n] = (back, over)
+            return got
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(rb.render, "lit_cells", lit_cells), mock.patch.object(rb.post, "cell", cell):
+            out = os.path.join(d, "a.png")
+            rb.save_lit("a.py", d, out, 2, None)
+            with Image.open(out) as img:
+                return img.convert("RGBA")
+
+    def test_rows_are_back_then_front_phases(self):
+        sheet = self.run_save((20, 20))
+        self.assertEqual(sheet.size, (512, 768))
+        self.assertEqual(sheet.getpixel((10, 10)), (90, 90, 90, 255))           # back はコマ 0
+        self.assertEqual(sheet.getpixel((10, 256 + 10))[3], 0)                  # front のコマ 0 は灯りだけ
+        self.assertEqual(sheet.getpixel((10, 512 + 10)), (200, 90, 90, 255))    # コマ 1 は動いた画素を重ねる
+        for y in (256, 512):
+            self.assertEqual(sheet.getpixel((256 + 20, y + 20))[3], 100)        # 灯りはどのコマにも、冬の列にもある
+
+    def test_light_on_moving_part_stops(self):
+        with self.assertRaises(SystemExit):
+            self.run_save((10, 10))
 
 
 if __name__ == "__main__":

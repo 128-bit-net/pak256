@@ -27,8 +27,8 @@ NFL = 6                 # 階の数（1 階はロビー、窓帯は 2〜6 階）
 
 
 def build(variant):
-    season, phase = variant.split("_p")
-    phase = int(phase)
+    season, _, phase = variant.partition("_p")   # 起動のロゴの場面（logo_scene.py）は季節だけで呼ぶ（コマ 0）
+    phase = int(phase or 0)
     P = bpy.data.objects.new("office", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
