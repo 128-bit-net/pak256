@@ -24,7 +24,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 | `--player-nr` | Squirrel（`--script`・`--send`・`--send-file`）を流すプレーヤー。公共は 1。省くと 0（下の「公共のプレーヤーで流す」） |
 | `--pak` | `build/pak/` の代わりに入れる pak のフォルダ（下の「pak の場所を指定する」） |
 | `--extra-pak` | 足りない物を別の pak から借りる（試験のときだけ。コミットしない） |
-| `--night` | 昼夜の切り替えを止めない（夜の灯りを確かめるとき） |
+| `--night` | 昼夜の切り替えを止めない（夜の灯りを確かめるとき）。画面を比べるときは、下の「夜の画面の時刻をそろえる」 |
 | `--front` | ゲームの窓を手前に出して起動する（画面で見たいとき）。省くと最小化して非アクティブで起動する（下の「窓を出さない起動」） |
 | `--keep` | 閉じた後も作業フォルダ（既定は `work/game/<ポート>/`）を残す |
 | `--keep-save-roads` | 保存データの写しの道路名を書き換えない（下の「保存データの道路名」） |
@@ -497,7 +497,7 @@ VEHICLES = [
 
 撮影を自分で組むときに踏むこと（この道具は避けてある）:
 
-- `debug.pause()` はもう一度呼んでも動き出さない。戻すのは `debug.set_game_speed(1)`（下の「車両を決まった位置に置いて撮る」）。待つループの前に戻さないと、車両が動かないまま待ち続ける。
+- `debug.pause()` はもう一度呼んでも動き出さない。戻すのは `debug.set_game_speed(1)`（上の「車両を決まった位置に置いて撮る」）。待つループの前に戻さないと、車両が動かないまま待ち続ける。
 - 走らせて撮る場面の駅は、積み込みの割合を 0 にする。100（満載待ち）だと車両が駅から出ない（飛行機を駐機場に止めるときは、この 100 を使う）。
 - 車庫の建設中の絵と駅の屋根が車両にかかる。建ててから `settle` し、そのあとで車両を出す。撮る所は駅の外にする。
 - 毎コマ撮るループは遅い（飛行機の 70 コマで 4 分半を超えた。#766）。運んだ量を測るだけのときは撮らない。
@@ -603,6 +603,39 @@ time.sleep(8)                            # 木などの絵が季節に合わせ�
 
 - `wait_month` は、既にその月なら何もしない。月の中の日付はそろえられない。目的の月が過ぎた直後なら約 1 年分を早送りする（本体の 1 か月は約 13 分で、速さ 64 なら 1 年は数分）。待ちの上限は `timeout`（実時間の秒。既定 420）。街の建物の絵の添字も、この季節の番号（[buildings.md](buildings.md)）。
 - 開いたまま使うときは `--send "@month 0" --timeout 480`。気候は Squirrel を直に流す（`command_x(tool_set_climate).work(...)`）。
+
+## 夜の画面の時刻をそろえる（`--night`、#914）
+
+`--night`（`Game(night=True)`）は昼夜の切り替えを止めないだけで、時刻はそろわない。起動してから撮るまでの時間で明るさが変わるので、前と後の夜の画面を比べるときは、ゲーム内の時刻が夜の間に入ったところで `debug.pause()` で止めてから撮る。一時停止の間は時刻が進まず、`run_squirrel` と撮影は効く（上の「車両を決まった位置に置いて撮る」）。
+
+```python
+import sys, time
+sys.path.insert(0, "tools")
+from game import Game
+
+DAYS = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+TIME = 'return world.get_time().ticks + " " + world.get_time().ticks_per_month + " " + world.get_time().month'
+
+
+def pause_at_night(g):
+    g.sq("debug.set_game_speed(8); return 1")
+    end = time.time() + 300
+    while time.time() < end:
+        ticks, per_month, month = (int(v) for v in g.sq(TIME).split())
+        # 本体（display/simview.cc）の時刻の数え方。1 日を 48 に割った 0〜11 と 42〜47 が夜の最も暗い明るさ
+        hour = ((((ticks % per_month) * DAYS[month % 12]) >> (per_month.bit_length() - 1 - 17)) * 3 // 8192) % 48
+        if 2 <= hour <= 7:
+            g.sq("debug.pause(); return 1")
+            return
+    raise RuntimeError("夜の時刻にならない")
+
+
+with Game(env, "flat_1024_left_3", 47880, night=True) as g:   # env は検証環境
+    pause_at_night(g)
+    g.capture_at("work/night.png", 100, 100)
+```
+
+この手順で、撮るまでの待ちを変えた 2 回の起動の画面が、画面の下の状態の帯を除いて画素まで一致した（2026-12-22、OTRP v64、`flat_1024_left_3`）。止めた後は建設中の絵が進まないので、置いた物がある場面は、止める前に `g.settle` を済ませる。日付を月まで出す表示の設定では時刻の数え方が違うので、上の式は合わない（`game.py` の作業フォルダの既定は日まで出す）。
 
 ## 開いたまま使う（`--interactive`・`--send`、#85）
 
