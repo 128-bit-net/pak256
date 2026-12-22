@@ -32,7 +32,7 @@ def build(variant):
     if spec["shape"] == "arm":
         z = h.semaphore(kind, lamp)
     else:
-        z = h.color_light("GYR" if L.states(spec) == 3 else "GR", lamp)
-        if style == "b" and kind not in ("long", "choose"):   # 目印の板・箱と重なる種類には置かない
+        z = h.color_light(kind, "GYR" if L.states(spec) == 3 else "GR", lamp)
+        if style == "b" and kind not in ("priority", "long", "choose"):   # 目印の板・箱と重なる種類には置かない
             h.cabinet()
     h.mark(kind, z)

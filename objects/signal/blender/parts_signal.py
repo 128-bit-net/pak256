@@ -159,8 +159,8 @@ class Head:
             self.box(-half + 0.06, half - 0.06, d - 0.05, d + 0.05, z, z + 0.17, M["steel_lt"], name="rung")
             z += 0.6
 
-    def platform(self, z, d0=-0.80, d1=-0.3, half=0.45, rail=0.75):
-        """背中の側の作業台と手すり。"""
+    def platform(self, z, d0=-0.70, d1=-0.3, half=0.32, rail=0.5):
+        """背中の側の作業台と手すり。低く、狭くする（大きいと、背板の丸い下の端の外へ出て、間に地面が 1〜3 画素だけ透ける）。"""
         M = self.M
         self.box(-half, half, d0, d1, z, z + 0.14, M["steel_lt"], name="deck")
         for x in (-half + 0.07, half - 0.07):
@@ -176,7 +176,7 @@ class Head:
 
     # ---- 色灯 ----
 
-    def color_light(self, lamps, lit):
+    def color_light(self, kind, lamps, lit):
         """lamps（上から下の色の並び）の灯り。lit の色だけを点ける。戻り値は背板の下の目印の高さ。"""
         M, b = self.M, self.style == "b"
         r, z0 = LAMP_R, HEAD_Z
@@ -188,7 +188,8 @@ class Head:
 
         if b:
             self.round_post(z0 - 0.4)   # 柱は背板の下の端まで（上げると背板の縁の前に出る）
-            self.ladder(z0 - 0.1, -0.36)
+            if kind != "choose":   # 選択は進路の箱が柱を包むので、はしごを置かない
+                self.ladder(z0 - 0.1, -0.36)
             self.platform(z0 - 0.1)
         else:
             self.square_post(z0 - 0.4)
@@ -224,11 +225,11 @@ class Head:
         pts = [q(0, -h)] + tip + [q(0, h)]
         s = length * 0.6
         band = [q(s, -h), q(s + 0.55, -h), q(s + 0.55, h), q(s, h)]
-        self.prism(pts, face, face + 0.03, M["white"], name="arm_back")
-        self.prism(pts, face + 0.03, face + 0.06, M["red" if kind == "R" else "yellow"], name="arm_face")
-        self.prism(band, face + 0.06, face + 0.075, M["white" if kind == "R" else "black"], name="band_face")
-        self.prism(band, face - 0.015, face, M["black"], name="band_back")
-        self.disc(0, z, 0.55, face + 0.075, face + 0.16, M["black"], name="pivot")
+        self.prism(pts, face, face + 0.01, M["white"], name="arm_back")   # 板は薄くする（厚いと、裏の縁に表の色が、表の縁に白が混じる）
+        self.prism(pts, face + 0.01, face + 0.02, M["red" if kind == "R" else "yellow"], name="arm_face")
+        self.prism(band, face + 0.02, face + 0.03, M["white" if kind == "R" else "black"], name="band_face")
+        self.prism(band, face - 0.01, face, M["black"], name="band_back")
+        self.disc(0, z, 0.55, face + 0.03, face + 0.16, M["black"], name="pivot")
         self.disc(0, z, 0.36, face + 0.16, face + 0.19, M["litG" if up else ("litR" if kind == "R" else "litY")], name="lens")
         self.disc(0, z, 0.48, -face - 0.10, -face + 0.02, M["black"], name="lamp_case")   # 裏の灯りの箱（光は裏へ出さない）
 
@@ -237,7 +238,8 @@ class Head:
         b = self.style == "b"
         if b:
             self.lattice_post(5.6)
-            self.ladder(4.3, -0.42, half=0.24)
+            # はしごは、裏の灯りの箱（2 本の腕では下の腕の箱）と、柱を包む進路の箱の下で止める
+            self.ladder({"pre": 2.3, "priority": 2.3, "choose": 2.1}.get(kind, 4.3), -0.42, half=0.24)
             face = 0.32
         else:
             self.square_post(5.6)
@@ -259,12 +261,13 @@ class Head:
             self.prism(tri, d + 0.05, d + 0.10, M["white"], name="mark")
             self.prism([(-0.5, z - 0.4), (0, z - 1.15), (0.5, z - 0.4)], d + 0.10, d + 0.12, M["black"], name="mark_in")
         elif kind == "long":     # 白地に黒い帯の四角い板
+            # 白と黒は薄くする（厚いと、裏から見て板の縁に白い点が出る）
             self.box(-0.85, 0.85, d, d + 0.05, z - 1.9, z - 0.2, M["edge"], name="mark_back")
-            self.box(-0.85, 0.85, d + 0.05, d + 0.10, z - 1.9, z - 0.2, M["white"], name="mark")
-            self.box(-0.85, 0.85, d + 0.10, d + 0.12, z - 1.3, z - 0.8, M["black"], name="mark_in")
-        elif kind == "choose":   # 進路を示す箱（白い灯の点が「∧」に並ぶ）
-            self.box(-1.15, 1.15, -0.2, d, z - 1.9, z - 0.15, M["black"], name="route_box")
-            self.box(-1.2, 1.2, -0.25, d + 0.05, z - 0.15, z - 0.07, M["edge"], name="route_roof")
+            self.box(-0.85, 0.85, d + 0.05, d + 0.06, z - 1.9, z - 0.2, M["white"], name="mark")
+            self.box(-0.85, 0.85, d + 0.06, d + 0.07, z - 1.3, z - 0.8, M["black"], name="mark_in")
+        elif kind == "choose":   # 進路を示す箱（白い灯の点が「∧」に並ぶ）。裏の面を柱より後ろに置き、柱を包む（裏で柱に割れて見えない）
+            self.box(-1.15, 1.15, -0.36, d, z - 1.9, z - 0.15, M["black"], name="route_box")
+            self.box(-1.2, 1.2, -0.41, d + 0.05, z - 0.15, z - 0.07, M["edge"], name="route_roof")
             for x, dz in ((0, -0.6), (-0.42, -1.0), (0.42, -1.0), (-0.8, -1.45), (0.8, -1.45)):
                 self.disc(x, z + dz, 0.24, d, d + 0.03, M["white"], name="route_lamp")
 
@@ -272,7 +275,7 @@ class Head:
         """選択の終わりの標識（灯りなし）。白い角板に黒い ×。"""
         M = self.M
         if self.style == "b":
-            self.round_post(5.9)
+            self.round_post(5.5)   # 上の横の材まで（板の上の端まで上げると、w の向きで板の上に出る）
         else:
             self.square_post(5.9)
         d = 0.30
