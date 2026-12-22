@@ -106,7 +106,7 @@ LIBRARIES = (
     "objects/ground/temperate/ground_field.py",  # 周期つきの面・光・色の部品（ground_art.py・draw_river.py が読む）
     "objects/gui/gui_art.py",
     "objects/gui/gui_icons.py",
-    "objects/gui/gui_marks.py",
+    "objects/gui/gui_symbols.py",  # 画面の記号・枠・矢印
     "objects/gui/icon_parts.py",  # ツールバーのアイコンとカーソルの印の部品
     "objects/gui/logo.py",
     "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印（draw_gui.py・blender/render_construction.py が読む）
