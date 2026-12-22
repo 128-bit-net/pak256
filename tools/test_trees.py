@@ -1,13 +1,16 @@
 """木の絵・表・設定の検査（docs/trees.md）。
-- 絵: 見た目（季節）の行ごとに、高さ・幅が表の値の ±5% に収まり、特別な色が混じらない。
+- 絵: 見た目（季節）の行ごとに、高さ・幅が表の値の ±5% に収まり、特別な色が混じらない。描くのは Blender（blender/render_trees.py）で、ここでは流さない。
+- 描く側の値（draw_trees.py の SPECIES）と docs/trees.md の表、シートの行の数、モデル（blender/trees.py）の種類がそろう。
 - 表（.yaml）: 気候・季節の数・画像の参照が docs/trees.md の表と合う。温帯の 3 種は 5 季節（冬・雪の絵がある）。
 - 設定: 水・岩を除く各気候に木が 1 種以上ある。config/simuconf.tab の tree_climates・no_tree_climates が木と食い違わない。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 
-縮尺は描くスクリプト（draw_trees.py）と同じ、高さ 1m = 5.9px、地面の距離 1m = 6.9px。規格の 5.94px・6.86px
+縮尺は描く側の値（draw_trees.py）と同じ、高さ 1m = 5.9px、地面の距離 1m = 6.9px。規格の 5.94px・6.86px
 （サイトの「縮尺と大きさ」）を丸めた値（#517）。育ち age 0〜4 は成木の 0.2〜1.0 倍。
 Pillow・PyYAML が要る（tools/requirements.txt）。
 """
+import ast
+import importlib.util
 import os
 import re
 import sys
@@ -156,6 +159,40 @@ def blob_problems(img):
             if left:
                 problems.append(f"行 {row} の age {age} に、根元とつながらない画素が {len(left)} 個ある")
     return problems
+
+
+def draw_trees():
+    """描く側の値を持つ draw_trees.py（表を書くだけで、読み込んでも何も書かない）"""
+    spec = importlib.util.spec_from_file_location("draw_trees", os.path.join(TREES, "draw_trees.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class DrawTableTest(unittest.TestCase):
+    """描く側の値（draw_trees.py の SPECIES。Blender のモデルも読む）が、文書・表・シートと合う。"""
+
+    def test_species_match_doc(self):
+        d = draw_trees()
+        self.assertEqual({k: (v["height"], v["width"]) for k, v in d.SPECIES.items()}, doc_species())
+        self.assertEqual((d.CELL, d.AGES, d.PX_H, d.PX_W, d.BASE), (CELL, AGES, PX_H, PX_W, (ROOT_PIXEL[0], ROOT_PIXEL[1] + 1)))
+
+    def test_yaml_is_what_the_script_writes(self):
+        d = draw_trees()
+        for name in d.SPECIES:
+            with self.subTest(name=name), open(os.path.join(TREES, f"{name}.yaml"), encoding="utf-8") as f:
+                self.assertTrue(f.read().endswith(d.table(name)))
+
+    def test_sheet_has_one_row_per_look(self):
+        for name, v in draw_trees().SPECIES.items():
+            with self.subTest(name=name), Image.open(os.path.join(TREES, f"{name}.png")) as img:
+                self.assertEqual((img.mode, img.size), ("RGB", (CELL * AGES, CELL * len(v["looks"]))))    # RGB なので半透明は無い
+
+    def test_blender_model_has_every_species(self):
+        with open(os.path.join(TREES, "blender", "trees.py"), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        model = next(n.value for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "MODEL")
+        self.assertEqual({k.value for k in model.keys}, set(doc_species()))
 
 
 class TreeSheetTest(unittest.TestCase):

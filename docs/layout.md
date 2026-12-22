@@ -553,4 +553,4 @@ pak256 は [#335](https://github.com/128-bit-net/pak256/issues/335) で、AMI �
 
 ## 見本の物
 
-表から dat → pak が通る形の見本は、木 `objects/scenery/trees/`（[trees.md](trees.md)）。絵は `draw_trees.py` が描き、表も書き出す。
+表から dat → pak が通る形の見本は、木 `objects/scenery/trees/`（[trees.md](trees.md)）。表は `draw_trees.py` が書き出し、絵は `blender/render_trees.py` が Blender で描く。
