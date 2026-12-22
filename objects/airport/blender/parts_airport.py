@@ -395,7 +395,7 @@ def vault_snow(sc, y0, y1, hw, zs, rise, a0, th, base=0.0, k=1.0, edge=0.8, wave
         t = a0 + (math.pi - 2 * a0) * (i + (u - run[i]) / (run[i + 1] - run[i])) / n
         nx, nz = math.cos(t) / hw, math.sin(t) / rise
         ln = math.hypot(nx, nz)
-        h += base if h > 0 else 0.0
+        h = h * math.sin(t) + base if h > 0 else h     # 枠と同じ減り方にする（下の方で枠と上下が入れ替わらないように）
         h *= nz / ln if h > 0 else 1.0
         return hw * math.cos(t) + h * nx / ln, y0 + v, zs + rise * math.sin(t) + h * nz / ln
 

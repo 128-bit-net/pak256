@@ -108,10 +108,11 @@
 | 線路の駅 4 種（`pak256_train_station`・`pak256_freight_station`・`pak256_train_station_elev`・`pak256_freight_station_elev`）と、狭軌・広軌の駅（旅客・貨物）・モノレールの駅（地上・高架。[#848](https://github.com/128-bit-net/pak256/issues/848)） | 屋根は灰のまま、屋根の縁の帯を色1、駅名の板の面を色2（ユーザーの決定、2026-12-22）。板の文字・壁・扉・ベンチ・荷・時計・灯りは会社の色にしない。道具の一覧の絵は会社の色にしない。Blender の絵（[#847](https://github.com/128-bit-net/pak256/issues/847)。[blender-art.md](blender-art.md) の「線路の駅」） | — |
 | 港の小屋のある 3 種（`pak256_pier`・`pak256_quay`・`pak256_canal_wharf`） | 小屋・上屋の屋根を色1、屋根の下の帯を色2（ユーザーの決定、2026-12-22）。床・壁・係船柱・標識・戸・窓は会社の色にしない。道具の一覧の絵は会社の色にしない。Blender の絵（[#849](https://github.com/128-bit-net/pak256/issues/849)。[blender-art.md](blender-art.md) の「港」。[記録](records/2026-12-22_ports-redraw.md)） | — |
 | 大型の港 2 種（`pak256_large_berth`・`pak256_large_jetty`。建物が無い） | 船が着く辺の縁の帯を色1、係船柱の頭を色2（同上）。床・壁・黄色い線・防舷材・照明は会社の色にしない | — |
+| 空港の建物（`pak256_airport`・`pak256_hangar`・`pak256_airport_large`・`pak256_hangar_3x3`） | 空港の駅は塔の胴と妻の看板が色1、出入口の箱が色2。格納庫と 3×3 の格納庫は扉が色1（口が奥を向く向きは、奥の妻の帯）、丸い看板が色2。大型の駐機場はゲートの屋根の縁と搭乗橋の帯が色1、飛行機の印の板が色2。道具の絵は会社の色にしない（[#901](https://github.com/128-bit-net/pak256/issues/901)） | — |
 | 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`） | 船体の側面（喫水線の上）を色1、煙突を色2。曲面なので面ごとでなく画素ごとの段（`common.player_zone`。船首側が明るく船尾側が暗い）。下地は灰。舷窓・ホース穴・窓は決まった色（`player_keep`。丸い点を保つ）。煙突の段は縦の帯 2〜3 本。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 船体（色1）は路線の色になる見込み。煙突（色2）は会社の色のまま |
 | 飛行機 12 機（`pak256_airliner`〜`pak256_airliner_a350`） | 垂直尾翼と、胴の窓の下の細い帯を色1（尾翼の線・前縁は 1 段下）。帯を持たない機は胴に帯を足した（`company_fus_band`）。脚は描かない。同じ会社の色でも、形（胴の太さ・翼・エンジン・尾翼）で見分ける。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 色1 は路線の色になる見込み |
 
-停留所は屋根に入れる（[#554](https://github.com/128-bit-net/pak256/issues/554) で決めた）。上の方針（#809）で、車両は車体の主な塗りに広げた（塗る面が車体の一部の車種は上の表）。まだ入れていないのは、空港の建物と本社などの建物（別の issue で決める）。
+停留所は屋根に入れる（[#554](https://github.com/128-bit-net/pak256/issues/554) で決めた）。上の方針（#809）で、車両は車体の主な塗りに広げた（塗る面が車体の一部の車種は上の表）。まだ入れていないのは、本社などの建物（別の issue で決める）。
 
 ## ゲームで確かめたこと
 

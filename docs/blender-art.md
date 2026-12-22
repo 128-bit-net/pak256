@@ -152,6 +152,10 @@ def build(variant): ...   # その変種の物を作る
 - 隣へ続く辺には笠石を置かず、半分の幅の目地を置く（笠石を置くと床の境目に明るい線が出る）。
 - 道具の絵は `icon` の変種（`parts_port.set_player(False)`）で、会社の色の面を描いた色にする。
 
+## 空港の建物
+
+空港の建物 4 種（`pak256_airport`・`pak256_hangar`・`pak256_airport_large`・`pak256_hangar_3x3` と口の升の `pak256_hangar_3x3_bay`。[#901](https://github.com/128-bit-net/pak256/issues/901)。夏と雪の 2 季節）は、`objects/airport/blender/` のモデルと `render_airport.py` が描く。モデルは向き 0 だけを書き、`parts_airport.py` の `Site.finish` が残りの向きへ回す。3×3 の格納庫は全体を 1 枚で描いて升に切る。決まりは [airport.md](airport.md) の「建物の絵」。
+
 ## 冬の絵
 
 PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md) の季節の絵）。冬は、屋根に雪が載った絵: 戸建ては瓦と同じ 0.5m ごとの雪の塊で、棟と軒先に厚みと垂れを付け、瓦の段の線が浅く読める。オフィスは屋上の面・パラペット・設備の上に雪。壁・窓・庇・植え込みは夏と同じ（差は照り返しのノイズ程度）。地面は描かない。
