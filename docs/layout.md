@@ -39,7 +39,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
 | `objects/smoke/` | 煙（`obj=smoke`。煙突・車両・船）。[smoke.md](smoke.md) | #174 |
 | `objects/river/` | 川（`system_type=255` の水の道。3 段）。[config.md](config.md) の「川」 | #158 |
-| `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
+| `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
 | `objects/vehicle/narrow/` | 狭軌の車両（小型ディーゼル機関車・気動車・混載貨車。[vehicles.md](vehicles.md)） | #637 |
 | `objects/vehicle/wide/` | 広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
@@ -167,7 +167,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |
 | `test_vehicle_eras.py` | 全部の車両の登場と引退の決まり（どの年にも役の車両が買える・引退年は後継の登場 + 5〜10 年・飛行機は胴の線ごとに 2 世代まで）。`objects/vehicle/` の表を全部読み、役の決まらない車両は落とす（Pillow・PyYAML が要る） |
 | `test_vehicle_rules.py` | `vehicles.py` の換算と車線の位置が、文書とサイトの数と合うことの検査 |
-| `test_vehicle_road.py` | 道路の車両（見本のバス・バス・郵便と石炭と長物用と混載用のトラック）の表の `length`・絵の位置（±2px）・特別な色・訳の検査（Pillow・PyYAML が要る） |
+| `test_vehicle_road.py` | 道路の車両（バス・郵便と石炭と長物用と混載用のトラック）の表の `length`・絵の位置（±2px）・特別な色・訳の検査（Pillow・PyYAML が要る） |
 | `test_vehicle_gap.py` | 連結のすき間（#808）の検査: 線路・軌道の車両の真横の絵を `length` ずらして 2 両並べた時のすき間（px）が、車両ごとの表と 0.9px 以内で合うことと、`GAP_TRIM_M` が 2px 分であること（Pillow・PyYAML が要る） |
 | `test_vehicle_rail.py` | 線路の車両（#46・#250。気動車・付随車・機関車・郵便車・貨車）の検査: 辞書から期待値を出す表（積む物・動力・音・煙・連結・積んだ絵）・512 のセル・位置合わせ・車線のずれ無しの位置・特別な色・docs の表と訳・作り物の辞書（郵便・貨物）で書けることと壊すと落ちること（Pillow・PyYAML が要る） |
 | `test_vehicle_narrow.py` | 狭軌の車両（#637）の検査: `test_vehicle_rail.RailChecks` と同じ表・絵の位置・特別な色の検査に、waytype（`narrowgauge_track`）・標準軌の対応する車両との長さの比・描く幅がまくらぎの幅に収まること・連結・docs の表と訳を足す（Pillow・PyYAML が要る） |

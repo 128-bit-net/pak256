@@ -20,7 +20,6 @@ from vehicle_testlib import VEHICLE_DIR, load_module  # noqa: E402
 
 YEARS = range(1930, 2041)
 NO_RETIRE = 3000
-SAMPLE = {"pak256_sample_bus"}  # 見本の車両は引退させず、役にも数えない（docs/vehicle-eras.md の 3.2）
 RAIL_LIKE = ("track", "narrowgauge_track", "maglev_track")
 RAIL_ROLES = ("railcar", "railcar_trailer", "loco", "mailvan", "coach", "wagon", "emu", "emu_trailer")
 WAYTYPES = RAIL_LIKE + ("road", "water", "tram_track", "monorail_track", "air")
@@ -71,8 +70,6 @@ def vehicles(tables, specs):
     """表と辞書を合わせた、検査で使う形。辞書に無い車両は spec が None。"""
     out = []
     for t in tables:
-        if t["name"] in SAMPLE:
-            continue
         spec = specs.get(t["name"])
         out.append(dict(
             name=t["name"], spec=spec is not None, waytype=t["waytype"], freight=t["freight"], power=t["power"], payload=t["payload"],
@@ -206,7 +203,7 @@ class VehicleErasTest(unittest.TestCase):
         cls.vehicles = vehicles(load_tables(), cls.specs)
 
     def test_every_table_and_every_spec(self):
-        self.assertEqual({v["name"] for v in self.vehicles}, set(self.specs) - SAMPLE)
+        self.assertEqual({v["name"] for v in self.vehicles}, set(self.specs))
 
     def test_eras(self):
         self.assertEqual(errors(self.vehicles), [])
