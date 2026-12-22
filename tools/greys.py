@@ -5,7 +5,7 @@
 
 呼び方: 描くスクリプトは `level_art(絵, "city/town_buildings/townhall")`（objects/ からの道。拡張子なし）を呼ぶ。
 その絵が既定の幅で直らないときは、下の EXCEPTIONS に値と理由を足す。表に無い絵は既定（差 16・R−G 5）。
-緑寄りのまだらも出る面（道のコンクリートなど）は、level_steps（RGB の配列を受け取る。numpy が要る）を使う。道は ami_way_hooks.LEVEL_KINDS に kind を足すと掛かる。
+緑寄りのまだらも出る面（道のコンクリートなど）は、level_steps（RGB の配列を受け取る。numpy が要る）を使う。道は ami_way_hooks の LEVEL_KINDS（シートの全部）か DECK_KINDS（部品のマスクの中）の kind に掛かる。
 """
 
 DEFAULT = (16, 5)  # (灰色とみなす RGB の差の上限, R と G の差の上限)

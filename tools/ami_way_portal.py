@@ -19,7 +19,7 @@ def dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, coping=
     """場面の躯体 "hood" の材質を替え、部品を足す。
     name: 材質の名前の頭。d: 坑口の高い側の向き。seen: 口の面が手前を向くか（向かなければ、面の部品は作らない）。snow: 雪の絵か
     bore_half・bore_h: 穴の半幅と高さ。height・half: 躯体の高さと半幅。rgb: 躯体の色（線形）
-    coping: 笠石の (躯体の上の縁から下へ垂れる高さ, 上への高さ, 奥行き)。frame: 口の縁の幅。weeps・weep_z: 水抜きの穴の横位置（中心から。省くと、穴の端と躯体の端の中ほど）と高さ"""
+    coping: 笠石の (躯体の上の縁から下へ垂れる高さ, 上への高さ, 奥行き)。frame: 口の縁の幅。weeps・weep_z: 水抜きの穴の横位置（中心から。省くと、穴の端と躯体の端の中ほど。空なら付けない）と高さ"""
     from sheetlib.core import box, clip_to_tile, mesh_object
 
     rot = math.atan2(d.y, d.x)
@@ -56,6 +56,6 @@ def dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, coping=
     w, f = bore_half, frame
     part("frame", edge, [((-OUT, 0.05), (-w - f, w + f), (bore_h, bore_h + f)),
                          ((-OUT, 0.05), (w, w + f), (0.0, bore_h)), ((-OUT, 0.05), (-w - f, -w), (0.0, bore_h))])
-    spots = [s * u for u in weeps or ((w + half) / 2,) for s in (1, -1)]
+    spots = [s * u for u in (((w + half) / 2,) if weeps is None else weeps) for s in (1, -1)]
     part("stain", stain, [((-OUT / 3, 0.02), (u - 0.09, u + 0.09), (0.12, weep_z)) for u in spots])
     part("weep", hole, [((-OUT, 0.02), (u - 0.09, u + 0.09), (weep_z, weep_z + 0.16)) for u in spots])
