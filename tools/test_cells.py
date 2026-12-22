@@ -65,6 +65,36 @@ class CellsTest(unittest.TestCase):
             ox, oy = cells.window(1, 0, 3, 3, (384, 320))
             self.assertEqual(cs[(1, 0)].getpixel((400 - ox, 200 - oy)), post.CLEAR)
 
+    def test_player_mask(self):
+        """会社の色のマスクを渡すと、全体の絵とセルの両方が同じ画素だけ会社の色になる。渡さなければ元のまま（#920）"""
+        with tempfile.TemporaryDirectory() as tmp:
+            rp, ip = self.make(tmp, [(300, 180, 330, 230, 0)])
+            mask = Image.new("RGBA", Image.open(rp).size, (0, 0, 0, 255))
+            mask.paste((5, 5, 5, 255), (310 * 3, 200 * 3, 340 * 3, 210 * 3))   # 段 4。右の 10px は透明な所
+            mp = os.path.join(tmp, "m.png")
+            mask.save(mp)
+            plain, _ = cells.cut(rp, ip, 3, 3, (384, 320))
+            full, cs = cells.cut(rp, ip, 3, 3, (384, 320), mask_path=mp)
+            blue = (0x74, 0x97, 0xBD)
+            wx, wy = cells.window(0, 0, 3, 3, (384, 320))
+            self.assertEqual({(x, y) for y in range(768) for x in range(768) if full.getpixel((x, y)) != plain.getpixel((x, y))},
+                             {(x, y) for y in range(200, 210) for x in range(310, 330)})
+            self.assertEqual((full.getpixel((315, 205)), cs[(0, 0)].getpixel((315 - wx, 205 - wy))), (blue, blue))
+            self.assertEqual(full.getpixel((335, 205)), post.CLEAR)
+            self.assertEqual(cells.reassemble(cs, 768, 3, 3, (384, 320)).tobytes(), full.tobytes())
+
+    def test_512_cells(self):
+        """512 のセル（足元の中心 (256, 320)）は、256 の窓より上へ 128px 高い所まで入る"""
+        with tempfile.TemporaryDirectory() as tmp:
+            wx, wy = cells.window(0, 0, 3, 3, (384, 448))
+            x, y = wx + 128, wy - 20                                     # 256 のセルの上から 20px 上
+            rp, ip = self.make(tmp, [(x, y, x + 6, y + 6, 0)])
+            with self.assertRaises(SystemExit):
+                cells.cut(rp, ip, 3, 3, (384, 448))
+            full, cs = cells.cut(rp, ip, 3, 3, (384, 448), 512, (256, 320))
+            self.assertEqual(cs[(0, 0)].getpixel((258, 110)), (200, 100, 50))
+            self.assertEqual(cells.reassemble(cs, 768, 3, 3, (384, 448), 512, (256, 320)).tobytes(), full.tobytes())
+
     def test_outside_window(self):
         with tempfile.TemporaryDirectory() as tmp:
             rp, ip = self.make(tmp, [(10, 10, 20, 20, 8)])   # タイル (2,2) の窓から遠い

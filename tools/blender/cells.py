@@ -8,6 +8,7 @@
 - 縮めるのは post.downsample と同じ（BOX・α ≥ 0.5・特別な色を避ける）。タイルの番号は、縮める前の 3 x 3 画素の多数決。
 - セルの窓: タイル (tx, ty) の足元の菱形の中心が、セルの (128, 192)（256 のセル）に来る。タイルが持つ画素が窓をはみ出したら止まる
   （セルの上をはみ出す高さは、cell_size を大きくして描く）。
+- 会社の色のマスク（`<変種>_mask.png`）を渡すと、縮めた全体の絵で会社の色に置き換えてから切る（本社。#920）。渡さなければ、置き換えない。
 """
 import os
 import sys
@@ -51,11 +52,14 @@ def tile_map(raw, ids, size):
     return out
 
 
-def cut(raw_path, ids_path, nx, ny, site_origin, cell=256, origin=ORIGIN):
-    """(縮めた全体の絵, {(tx, ty): セルの絵}) を返す。全体の絵はセルの整数倍の正方形（raw の大きさ ÷ 3）。"""
+def cut(raw_path, ids_path, nx, ny, site_origin, cell=256, origin=ORIGIN, mask_path=None):
+    """(縮めた全体の絵, {(tx, ty): セルの絵}) を返す。全体の絵はセルの整数倍の正方形（raw の大きさ ÷ 3）。
+    mask_path は会社の色のマスク（post.apply_mask。透明な画素は変えない）。"""
     raw = Image.open(raw_path)
     size = raw.width // 3
     full, _ = post.downsample(raw, size)
+    if mask_path:
+        post.apply_mask(full, mask_path, raw.width // size)
     tmap = tile_map(full, Image.open(ids_path), size)
     px = full.load()
     clear = post.CLEAR
@@ -102,15 +106,21 @@ def sheet(cells, nx, ny, cell=256):
     return out
 
 
-def render_site(model_path, workdir, variant, nx, ny, site_origin, blender=None, cell=256):
-    """モデルを描かせ（render.run_blender）、(全体の絵, セル, シート) を返す。組み直した絵が全体の絵と同じでなければ止まる。"""
+def render_site(model_path, workdir, variant, nx, ny, site_origin, blender=None, cell=256, origin=ORIGIN, player=False):
+    """モデルを描かせ（render.run_blender）、(全体の絵, セル, シート) を返す。組み直した絵が全体の絵と同じでなければ止まる。
+    player=True なら、run.py が書いた会社の色のマスクを重ねる（マスクが無ければ止まる）。"""
     import render
     workdir = os.path.abspath(workdir)
     os.makedirs(workdir, exist_ok=True)
     render.run_blender(render.command(render.find_blender(blender), model_path, workdir, (variant,)),
                        os.path.join(workdir, "blender.log"))
+    return assemble(workdir, variant, nx, ny, site_origin, cell, origin, player)
+
+
+def assemble(workdir, variant, nx, ny, site_origin, cell=256, origin=ORIGIN, player=False):
+    """render_site の後半。描いてある途中の絵（workdir の `<変種>_raw.png` など）から、(全体の絵, セル, シート) を組む。"""
     full, cells = cut(os.path.join(workdir, f"{variant}_raw.png"), os.path.join(workdir, f"{variant}_tiles.png"),
-                      nx, ny, site_origin, cell)
-    if reassemble(cells, full.width, nx, ny, site_origin, cell).tobytes() != full.tobytes():
+                      nx, ny, site_origin, cell, origin, os.path.join(workdir, f"{variant}_mask.png") if player else None)
+    if reassemble(cells, full.width, nx, ny, site_origin, cell, origin).tobytes() != full.tobytes():
         raise SystemExit("セルを組み直した絵が、1 枚の絵と違う")
     return full, cells, sheet(cells, nx, ny, cell)
