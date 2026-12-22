@@ -151,6 +151,16 @@ class ColourTest(unittest.TestCase):
                     odd = (grey[:, 0] != grey[:, 1]) | (grey[:, 2] > grey[:, 0]) | (grey[:, 0] - grey[:, 2] > 1)
                 self.assertLess(odd.sum(), 0.004 * max(len(grey), 1) + 1, (key, season))
 
+    def test_shoulder_icons_show_the_taxiway_and_differ(self):
+        """誘導路の肩 4 種の道具の絵は、誘導路（黄色の線）と並べて描くので、互いに違う（肩の升だけだと 48px で同じに見える。#940）。"""
+        icons = {}
+        for key in ("taxiway_shoulder_nw", "taxiway_shoulder_se", "taxiway_shoulder_outer_nw", "taxiway_shoulder_outer_se"):
+            c = sheet(key)[4 * 256:4 * 256 + 192, :192]
+            icons[key] = c.tobytes()
+            yellow = (c[..., 0] > 180) & (c[..., 1] > 140) & (c[..., 2] < 100) & painted(c)
+            self.assertGreater(yellow.sum(), 50, key)
+        self.assertEqual(len(set(icons.values())), 4)
+
     def test_apron_matches_the_stand(self):
         """エプロンの面の色は、駅・駐機場の舗装（CONCRETE）と同じくらい（目地は除く）。"""
         c = way("apron", 15).reshape(-1, 3)

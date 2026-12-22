@@ -1,6 +1,6 @@
 """進入灯（滑走路の端の飾りと、続けて並べる進入灯）の灯の列の Blender のモデル（docs/airport.md・#940）。舗装は描かず、灯の列だけ。MIT License。
 
-灯の位置・間隔・柱の高さは ../draw_airport_large.py の approach_rows・LIGHT_PITCH・POLE_M と同じ（tools/test_air_large.py が見る）。
+灯の位置・間隔・柱の高さは ../draw_airport_large.py の approach_rows・LIGHT_PITCH・POLE_M と同じ（tools/test_pavement.py が見る）。
 変種の名前は `<列><置く向き 0〜3>`、雪は後ろに `w`。列は次の 5 つで、どれも 1 升の絵:
 - n = 狭い列、l・m・r = 広い列（3 升にわたる）の左・真ん中・右の升、s = 1 升に収めた広い列
 モデルは向き 3（滑走路が西。東へ延びる）で書き、_frames と同じ順に回す。横木は升の辺で切る（隣の升の絵が続きを描く）。

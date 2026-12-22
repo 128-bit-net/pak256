@@ -17,6 +17,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 import post  # noqa: E402
 import render  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from greys import level_greys  # noqa: E402
 
 CELL = 256
 KINDS = "nlmrs"
@@ -37,7 +39,7 @@ def main(argv=None):
     out = Image.new("RGB", (CELL * 4, CELL * len(KINDS) * 2), post.CLEAR)
     for i, name in enumerate(names):
         out.paste(post.cell(os.path.join(work, f"{name}_raw.png"), CELL), (i % 4 * CELL, i // 4 * CELL))
-    out.save(os.path.join(HERE, "approach_lights.png"), optimize=True)
+    level_greys(out).save(os.path.join(HERE, "approach_lights.png"), optimize=True)    # 土台の灰色の赤紫のまだらを取る（建物と同じ。#949）
     print(f"[lights] approach_lights.png を書いた {out.size}")
 
 

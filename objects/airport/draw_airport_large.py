@@ -390,7 +390,7 @@ def way_tiles(key, r):
 
 
 def same_shape(key, r):
-    """r と形が同じ、代表の向き（同じ絵を何度も描かない。tools/test_air_large.py が全部の向きを確かめる）。"""
+    """r と形が同じ、代表の向き（同じ絵を何度も描かない。tools/test_pavement.py が全部の向きを確かめる）。"""
     kind, side_ns = WAYS[key]["kind"], bool(r & (N | S))
     if kind == "apron":
         return 0                             # どのつながりでも同じ舗装

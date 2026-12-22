@@ -107,8 +107,12 @@ def apron(g, planes):
                      (side(4, 0), mid)):
             way(g, a, b, "apron")
         station(g, "airport_large", cx, cy)
+    # 左の 3×3 の格納庫: 建物は停留所の隣にしか建たないので先に駅、次に建物、空いた口の升まで誘導路、そこへ車庫（docs/airport.md）
+    way(g, (97, 108), (97, 110), "taxiway_large")
+    station(g, "airport", 97, 110)
+    station(g, "hangar_3x3", 98, 109)
     way(g, (102, 110), (100, 110), "taxiway_large")
-    depot(g, "hangar", 100, 110)
+    depot(g, "hangar_3x3_bay", 100, 110)
     for (at, _), vehicle in zip(STANDS, planes):
         start(g, (100, 110), vehicle, ((at[0], at[1], 100), (at[0], at[1], 100)))
         run(g, 8, speed=8)
@@ -121,12 +125,8 @@ with Game(env, "flat_1024_left_3", port, drive="right", simuconf_extra=["show_na
     if group == "small":
         small(g)
     else:
-        big = g.sq('local n = ""; foreach (v in vehicle_desc_x.get_available_vehicles(wt_air)) '
-                   'if (v.get_name().find("airliner") != null) n += v.get_name() + " "; return n').strip().strip('"').split()
-        print("planes", big, flush=True)
-        planes = os.environ.get("APRON_PLANES", "").split(",") if os.environ.get("APRON_PLANES") else []
-        if not planes:
-            sys.exit(0)
+        large, small_ = "pak256_airliner_large", ("pak256_airliner", "pak256_airliner_dc3")
+        planes = (large,) * 4 if group == "apron" else (large, small_[0], small_[1], large)     # apron は大型 4 機、mixed は大型 2 機と小型 2 機
         apron(g, planes)
         shot(g, group, 110, 110, zoom=6)
     print("done", flush=True)

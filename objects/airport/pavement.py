@@ -80,7 +80,7 @@ def _uneven(grid):
 def shape(look):
     """(升の面 [v][u] の材料の番号, 塗る画素（centres の順の真偽。画素の中心が舗装の中にある所）)。
     粗い目（40cm、20cm）で調べ、まわりが全部同じ所はその材料で埋め、境目のそばだけを細かく調べる。線と印は一番細い物でも幅 60cm なので、
-    落とさない（tools/test_air_large.py が、全部の点を調べた物と比べる）。"""
+    落とさない（tools/test_pavement.py が、全部の点を調べた物と比べる）。"""
     f, cls = look.colour, look.classes
 
     def at(u, v):
