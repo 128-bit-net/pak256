@@ -101,3 +101,14 @@ python -X utf8 objects/airport/draw_airport_large.py
 python -X utf8 objects/airport/draw_airport_sign.py
 python -X utf8 docs/records/2026-12-22_airport-pavement-redraw/compose.py
 ```
+
+## ゲームでの確かめ（手元、2026-12-23）
+
+`flat_1024_left_3`（右側通行）の温帯（夏）と雪の台地に、大型の空港と小さい空港を同じ並びで組んで、等倍・縮小・夜で撮った。
+
+- 雪の切り替わり: 滑走路・誘導路・路肩・端の飾り・進入灯が雪の絵になる。小さい滑走路の外の白線は、雪の地面の上でも見える。
+- 縮小: 滑走路のタイヤの跡に、縞やちらつきは出ない。
+- 足元の色: エプロンと、大型の駐機場の駅・空港の駅・1 升の格納庫の足元の間に、段差は出ない（3×3 の格納庫と隣り合わせた画面は撮っていない）。
+- 一方通行の矢印: 4 向きとも、道の通れる向き（`get_dirs_masked`）と一致する。
+- 進入灯の夜: 灯は光らない（前の絵にも光る色は無い。発光は #938）。
+- 公開サイトの画面 5 枚は [site_shoot.py](2026-12-22_airport-pavement-redraw/site_shoot.py) と [site_crop.py](2026-12-22_airport-pavement-redraw/site_crop.py) で撮り直した。
