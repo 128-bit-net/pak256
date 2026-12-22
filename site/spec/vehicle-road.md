@@ -8,9 +8,9 @@
 
 | 運ぶ物 | pak256 の今の物 |
 |---|---|
-| 旅客（`Passagiere`） | バス |
+| 旅客（`Passagiere`） | バス・市バス |
 | 郵便（`Post`） | 郵便のトラック |
-| 貨物 | 石炭のトラック |
+| 貨物 | 石炭・長物用・混載用のトラック |
 
 道路と車庫は pak256 の自前の物を使います。
 
@@ -70,7 +70,7 @@
 | `length` | 省くと 8。[車両の大きさ](./vehicle-size.md) の「長さ」 |
 | `emptyimage[向き]`・`freightimage[向き]` | 絵 |
 | `freight`・`payload` | 運ぶ貨物の名前と量 |
-| `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。値の目安は**未定** |
+| `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。運行費・定員・速さの目安は [値の釣り合い](./balance.md) |
 | `intro_year`・`retire_year` | 登場と引退 |
 | `constraint[prev][N]`・`constraint[next][N]` | 連結できる車両。書き方は [線路の車両](./vehicle-rail.md) の「dat のキー」と同じ |
 | `smoke`・`sound` | [煙](./smoke.md) と発車の [音](./sound.md)（物があるとき） |
@@ -148,9 +148,9 @@ freightimage[nw]=truck.1.7
 
 ## この pak の値の例
 
-費用・性能・定員などは仮の値で、参考です（合わせる必要はありません）。
+費用・性能・定員などは pak128 の手本の値を元にしています。参考です（合わせる必要はありません）。
 
-- [バス・郵便のトラック・石炭のトラック](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E9%81%93%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)
+- [道路の車両](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E9%81%93%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)
 - 停留所は [駅・停留所](./station.md)
 
 ## 確かめていないこと
