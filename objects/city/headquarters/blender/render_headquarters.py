@@ -1,0 +1,74 @@
+"""本社 3 段の絵（4 つの向き × 夏・雪）を Blender で描いて書き出す（#920）。MIT License。
+
+敷地の全体を 1 枚に描き、タイル番号の絵でタイルごとのセルに切る（tools/blender/cells.py。会社の色のマスクも重ねる）。
+切ったセルを元の位置に戻した絵が全体の絵と同じであることも、描くたびに確かめる。
+
+使い方（Blender と Pillow が要る。CI では流さない。書き出した PNG は git に入れる）:
+    python -X utf8 objects/city/headquarters/blender/render_headquarters.py
+    python -X utf8 objects/city/headquarters/blender/render_headquarters.py hq_2                 # 1 つの段だけ
+    python -X utf8 objects/city/headquarters/blender/render_headquarters.py hq_2 --only 0_winter  # 途中の絵だけ描き直す（PNG は書かない）
+    python -X utf8 objects/city/headquarters/blender/render_headquarters.py hq_2 --assemble       # 描かずに、途中の絵から PNG を組む
+シートの並びは ../draw_headquarters.py の STAGES と同じ。途中の絵とログは build/blender/headquarters/<段>/（git 無視）。
+全体の 1 枚も、そこの full_<配置>_<季節>.png に書く。
+"""
+import argparse
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.dirname(HERE)  # objects/city/headquarters/
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+sys.path.insert(0, OUT)
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+import cells  # noqa: E402
+import post  # noqa: E402
+import render  # noqa: E402
+from draw_headquarters import LAYOUTS, SEASONS, STAGES  # noqa: E402
+
+SITE_ORIGIN = {1: (128, 192), 2: (256, 320), 3: (384, 448)}   # 全体の絵の中の、敷地の中心の地面（headquarters.frame の CELL / 2・ORIGIN_Y）
+ORIGIN = {256: (128, 192), 512: (256, 320)}                   # セルの中の、足元の菱形の中心
+VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
+
+
+def sheet(st, work):
+    """途中の絵から、段 st のシートを組む"""
+    n, cell = st["n"], st["cell"]
+    out = post.Image.new("RGB", (cell * n * LAYOUTS, cell * n * len(SEASONS)), post.CLEAR)
+    for v in VARIANTS:
+        d, s = v.split("_")
+        full, _, part = cells.assemble(work, v, n, n, SITE_ORIGIN[n], cell, ORIGIN[cell], player=True)
+        full.save(os.path.join(work, f"full_{v}.png"))
+        out.paste(part, (int(d) * n * cell, SEASONS.index(s) * n * cell))
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("stages", nargs="*", help="描く段（hq_1 hq_2 hq_3。省くと全部）")
+    ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
+    ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "headquarters"), help="途中の絵とログの置き場")
+    ap.add_argument("--only", nargs="+", choices=VARIANTS, help="描く変種（<配置>_<季節>）。途中の絵だけを描く")
+    ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（全部の変種）からシートを組む")
+    a = ap.parse_args(argv)
+    unknown = set(a.stages) - {st["key"] for st in STAGES}
+    if unknown:
+        ap.error(f"知らない段: {' '.join(sorted(unknown))}")
+    if a.only and a.assemble:
+        ap.error("--only と --assemble は一緒に使わない")
+    for st in STAGES:
+        if a.stages and st["key"] not in a.stages:
+            continue
+        work = os.path.join(os.path.abspath(a.work), st["key"])
+        os.makedirs(work, exist_ok=True)
+        if not a.assemble:
+            render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{st['key']}.py"), work, a.only or VARIANTS),
+                               os.path.join(work, "blender.log"))
+        if a.only:
+            print(f"[headquarters] {st['key']} の {' '.join(a.only)} を {work} に描いた（PNG は --assemble で組む）", flush=True)
+            continue
+        sheet(st, work).save(os.path.join(OUT, f"{st['key']}.png"), optimize=True)
+        print(f"[headquarters] {st['key']}.png を書いた", flush=True)
+
+
+if __name__ == "__main__":
+    main()
