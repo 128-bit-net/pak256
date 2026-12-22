@@ -14,7 +14,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
+from greys import level_greys  # noqa: E402
 import post  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/industry/coal_chain/
@@ -36,7 +38,7 @@ def main(argv=None):
     out = post.Image.new("RGB", (sheets[0].width, sheets[0].height * len(sheets)), post.CLEAR)
     for i, s in enumerate(sheets):  # 夏の h 行の下に雪の h 行（industry_art.sheet と同じ並び）
         out.paste(s, (0, i * s.height))
-    out.save(os.path.join(OUT, "coal_mine.png"))
+    level_greys(out).save(os.path.join(OUT, "coal_mine.png"))
     print("[coal_mine] coal_mine.png を書いた", flush=True)
 
 

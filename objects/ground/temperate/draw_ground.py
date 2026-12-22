@@ -23,6 +23,7 @@ from PIL import Image, ImageDraw  # ImageDraw は柵の絵が使う
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
 from specialcolors import SPECIAL as _SPECIAL  # noqa: E402
+from greys import level_greys  # noqa: E402
 
 CELL = 256          # 1 マス = 1 タイルの幅
 STEP = 32           # 高さ 1 段の画素（tile_height = 8 → 256/8）
@@ -525,6 +526,8 @@ def build_all(outdir):
                 sheet.put(kind, n, wall(fname, kind, h1, h2))
                 lines.append(f"# h1={h1} h2={h2}")
                 lines.append(f"Image[{idx}][0]={sheet.ref(kind, n)}")
+        if fname == "basement":
+            level_greys(sheet.im)  # コンクリートの灰色が赤紫に寄らないように（#949）
         sheet.save(outdir)
         write_dat(outdir, fname + ".dat", objname, lines, note)
 

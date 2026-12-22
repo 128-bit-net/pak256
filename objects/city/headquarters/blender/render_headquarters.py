@@ -20,9 +20,11 @@ OUT = os.path.dirname(HERE)  # objects/city/headquarters/
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, OUT)
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
+from greys import level_greys  # noqa: E402
 from draw_headquarters import LAYOUTS, SEASONS, STAGES  # noqa: E402
 
 SITE_ORIGIN = {1: (128, 192), 2: (256, 320), 3: (384, 448)}   # 全体の絵の中の、敷地の中心の地面（headquarters.frame の CELL / 2・ORIGIN_Y）
@@ -66,7 +68,7 @@ def main(argv=None):
         if a.only:
             print(f"[headquarters] {st['key']} の {' '.join(a.only)} を {work} に描いた（PNG は --assemble で組む）", flush=True)
             continue
-        sheet(st, work).save(os.path.join(OUT, f"{st['key']}.png"), optimize=True)
+        level_greys(sheet(st, work)).save(os.path.join(OUT, f"{st['key']}.png"), optimize=True)
         print(f"[headquarters] {st['key']}.png を書いた", flush=True)
 
 

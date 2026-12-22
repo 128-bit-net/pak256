@@ -30,6 +30,7 @@ import cells  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import tool_art  # noqa: E402
+from greys import level_greys  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("draw_airport_large", os.path.join(AIRPORT, "draw_airport_large.py"))
 large = importlib.util.module_from_spec(_spec)
@@ -89,23 +90,6 @@ def icon(work, name, mark):
     """道具の絵。大きい物も、元の絵から 1 回で縮める（透明色を縁に混ぜない）。"""
     art = tool_art.tool_icon(full(work, name, CELL), large.da.ICON_BG)
     return large.large_mark(art) if mark else art
-
-
-def level_greys(img):
-    """灰色の面が、本体の 16 ビットの色（R・G・B とも 8 段きざみ）で赤紫や黄緑のまだらにならないようにする。
-    暖色寄りの灰色は R ≥ G > B で、8 段の境目をまたぐと 1 色だけ段がずれる。G が R より 1 段下がる画素は G を R の段の下限へ、
-    B が G より 2 段下がる画素は B を 1 段下の下限へ上げる。"""
-    px = img.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            r, g, b = px[x, y]
-            if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5:
-                if r >> 3 > g >> 3:
-                    g = r & 0xF8
-                if (g >> 3) - (b >> 3) >= 2:
-                    b = (g & 0xF8) - 8
-                px[x, y] = (r, g, b)
-    return img
 
 
 def paste_row(out, row, images):
