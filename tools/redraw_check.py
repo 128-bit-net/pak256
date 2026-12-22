@@ -112,6 +112,7 @@ LIBRARIES = (
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）
     "objects/station/ports/layout.py",  # 港の辺と向きの決まり（draw_ports.py・blender/ のモデルが読む）
     "objects/station/monorail_stops/layout.py",  # モノレールの駅の寸法（blender/ のモデル・draw_stops.py・検査が読む）
+    "objects/smoke/smoke_spec.py",  # 煙の値の表（draw_smoke.py・blender/ のモデルと縮め方・検査が読む）
     "objects/station/rail_stops/layout.py",  # 線路の駅の寸法（blender/ のモデルと検査が読む）
 )
 
@@ -234,6 +235,9 @@ NEAR_BLOCK_STEP = 32  # 区画の中で「大きく違う」画素の差の下�
 NEAR_BLOCK_FLIP = 4   # 1 つの区画の中の、透明と不透明が入れ替わった画素の上限（輪郭の 1〜2 画素は通し、固まって消えるのは通さない。測った最悪は 1 区画で 1 画素、1 枚で 2 画素）
 NEAR_BLOCK_MAX = 8    # 1 つの区画（256 画素）の中の大きく違う画素の上限。測った最悪は 4。部品 1 つの色が変われば 144〜256 になる
 
+NEAR_FAINT = 32       # 半透明を残す絵（煙。#922）の、ごく薄い画素の α の上限。これ以下の画素が出る・消えるのは、入れ替わりでなく、α の分の差（最大・8 超・平均）として数える。区画の大差（32 を超える画素）には掛からない。
+#                       不透明か透明しか無い絵（煙のほかの全部）では、α は 0 か 255 なので、数え方は変わらない
+
 # 物ごとの幅（最大の差・8 超の割合・平均・区画の大差）。表に載せた物だけが、既定でなくこの幅で通る。表は、既定の幅を広げずに通したい物を、
 # 物ごとの理由つきで載せる所（どの項目も既定以上。試験が見る）。面の重なりは #799 でモデルを直して、表から消した（今は空）。
 NEAR_EXCEPTIONS = {}
@@ -254,14 +258,27 @@ def _hidden(img):
     return img.getchannel("A").point(lambda v: 255 if v == 0 else 0)
 
 
+def _flipped(old, new, ha, hb):
+    """片方だけで見える画素を、(入れ替わりの画素を 255 にした L の画像, ごく薄い画素の α の画像) に分ける。
+    見える側の α が NEAR_FAINT 以下なら薄い画素（α がそのまま差になる）、超えれば入れ替わり。"""
+    from PIL import Image, ImageChops
+    flips = ImageChops.difference(ha, hb)
+    if old.mode != "RGBA":
+        return flips, Image.new("L", old.size, 0)
+    alpha = ImageChops.lighter(old.getchannel("A"), new.getchannel("A"))
+    faint = ImageChops.darker(flips, alpha.point(lambda v: 255 if v <= NEAR_FAINT else 0))
+    return ImageChops.subtract(flips, faint), ImageChops.darker(faint, alpha)
+
+
 def near_stats(old, new):
     """2 枚の PIL 画像の差の数え方。(違う画素, 最大の差, 8 を超える画素の割合, 平均の差, 透明の入れ替わり, 見える画素)、
-    大きさ・モードが違えば None。1 画素の差は R・G・B・A の最大で、両方で見える画素だけで数える（片方が見えない画素は、透明の入れ替わりとして数える）。"""
+    大きさ・モードが違えば None。1 画素の差は R・G・B・A の最大で、両方で見える画素だけで数える（片方が見えない画素は、透明の入れ替わりか、ごく薄い画素の差として数える。_flipped）。"""
     from PIL import ImageChops
     if old.mode != new.mode or old.size != new.size or old.mode not in ("RGB", "RGBA"):
         return None
     ha, hb = _hidden(old), _hidden(new)
-    flips = ImageChops.difference(ha, hb).histogram()[255]
+    flipped, faint = _flipped(old, new, ha, hb)
+    flips = flipped.histogram()[255]
     visible_mask = ImageChops.invert(ImageChops.multiply(ha, hb))
     visible = visible_mask.histogram()[255]
     worst = None
@@ -269,6 +286,7 @@ def near_stats(old, new):
         d = ImageChops.difference(ca, cb)
         worst = d if worst is None else ImageChops.lighter(worst, d)
     worst = ImageChops.darker(worst, ImageChops.invert(ImageChops.lighter(ha, hb)))   # 差を数えるのは、両方で見える画素だけ（入れ替わりは flips で数える）
+    worst = ImageChops.lighter(worst, faint)
     hist = worst.histogram()
     differ = sum(hist[1:])
     top = max((v for v, n in enumerate(hist) if n), default=0)
@@ -289,9 +307,10 @@ def block_worst(old, new):
     for ca, cb in zip(old.split(), new.split()):
         d = ImageChops.difference(ca, cb)
         worst = d if worst is None else ImageChops.lighter(worst, d)
-    worst = ImageChops.darker(worst, ImageChops.invert(ImageChops.lighter(ha, hb)))
+    flipped, faint = _flipped(old, new, ha, hb)
+    worst = ImageChops.lighter(ImageChops.darker(worst, ImageChops.invert(ImageChops.lighter(ha, hb))), faint)
     return (_block_peak(worst.point(lambda v: 255 if v > NEAR_BLOCK_STEP else 0)),
-            _block_peak(ImageChops.difference(ha, hb)))
+            _block_peak(flipped))
 
 
 def _block_peak(mask):
