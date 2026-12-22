@@ -206,6 +206,26 @@ class StationTest(unittest.TestCase):
         mono = monorail_stop_script().D
         self.assertEqual((mono.BEAM_W, mono.BEAM_TOP), (dims["monorail.beam_w"], dims["monorail.beam_top"]))
 
+    def test_monorail_elevated_far_legs_behind_beam(self):
+        """高架のモノレールの駅の奥の向き（8〜15）は、手前の桁の後ろの脚を抜く（#850）。桁の手前の面に当たる画素は空（後ろの脚は、面の上の方に重なる）。"""
+        from PIL import Image
+        layout, mono = rail_layout(), monorail_stop_script().D
+        with Image.open(stop_sheet_path("monorail_stops", "monorail_station_elev")) as im:
+            px = im.convert("RGB").load()
+        c = 0.5 + mono.BEAM_W / 2 / layout.TILE
+        half = layout.TILE / 2
+        for col in range(8, 16):
+            painted = []
+            for i in range(1, 100):
+                a = i / 100
+                u, v = (c, a) if col % 2 == 0 else (a, c)
+                for z in (0.3, 0.9, 1.5):
+                    x = (col % 16) * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - z * 5.94) - ELEV_SHIFT
+                    if px[x, y] != (231, 255, 255):
+                        painted.append((round(a * 2 * half - half, 1), z))
+            self.assertEqual(painted, [], f"向き {col}: 桁の手前の面に絵がある")
+
     def test_rail_elevated_station_inside_railing(self):
         """高架の線路の駅（#476）は、屋根・倉庫・標識を含む全部が、欄干の内側（中心から wall.u まで）に収まる。
 
