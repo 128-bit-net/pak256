@@ -3,7 +3,6 @@
 システムのフォントは使わない（どの環境でも同じ絵になるように、図形と点の絵だけで描く）。
 makeobj の特別な色は、書き出す draw_gui が draw_ground.rgba で避ける（色の設定の印だけはプレイヤーの色をそのまま使う）。
 """
-import math
 import random
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -25,27 +24,20 @@ DRK = (40, 44, 52)
 
 
 class Cv:
-    """128 の座標で描く。xf で位置と倍率を変えると、小さな飾りを同じ関数で描ける。"""
+    """知らせの絵などの、角の丸い四角の地に描く下地。座標は 128。"""
 
     def __init__(self, bg):
-        self.bg = bg
         self.im = Image.new("RGBA", (ICON * S, ICON * S), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.im)
-        self.ox = self.oy = 64
-        self.k = 1.0
         dark = tuple(int(v * 0.65) for v in bg)
         self.d.rounded_rectangle((0, 0, ICON * S - 1, ICON * S - 1), 18 * S, fill=bg, outline=dark, width=4 * S)
 
-    def xf(self, ox=64, oy=64, k=1.0):
-        self.ox, self.oy, self.k = ox, oy, k
-        return self
-
     def P(self, p):
-        return ((self.ox + (p[0] - 64) * self.k) * S, (self.oy + (p[1] - 64) * self.k) * S)
+        return ((64 + (p[0] - 64)) * S, (64 + (p[1] - 64)) * S)     # 描いてある絵と画素まで同じにするため、計算の順を変えない
 
     def line(self, pts, w=8, col=W):
         q = [self.P(p) for p in pts]
-        ww = w * self.k * S
+        ww = w * S
         self.d.line(q, fill=col, width=int(ww), joint="curve")
         r = ww / 2
         for x, y in (q[0], q[-1]):
@@ -55,26 +47,16 @@ class Cv:
         q = [self.P(p) for p in pts]
         self.d.polygon(q, fill=col)
         if outline:
-            self.d.line(q + [q[0]], fill=outline, width=int(w * self.k * S), joint="curve")
+            self.d.line(q + [q[0]], fill=outline, width=int(w * S), joint="curve")
 
     def rect(self, x0, y0, x1, y1, col, r=0, outline=None, w=0):
         a, b = self.P((x0, y0)), self.P((x1, y1))
-        self.d.rounded_rectangle((a[0], a[1], b[0], b[1]), radius=r * self.k * S, fill=col, outline=outline,
-                                 width=int(w * self.k * S))
+        self.d.rounded_rectangle((a[0], a[1], b[0], b[1]), radius=r * S, fill=col, outline=outline,
+                                 width=int(w * S))
 
     def ell(self, x0, y0, x1, y1, col=None, outline=None, w=0):
         a, b = self.P((x0, y0)), self.P((x1, y1))
-        self.d.ellipse((a[0], a[1], b[0], b[1]), fill=col, outline=outline, width=int(w * self.k * S))
-
-    def arc(self, x0, y0, x1, y1, a0, a1, w=8, col=W):
-        a, b = self.P((x0, y0)), self.P((x1, y1))
-        self.d.arc((a[0], a[1], b[0], b[1]), a0, a1, fill=col, width=int(w * self.k * S))
-
-
-def rot(p, c, ang):
-    a = math.radians(ang)
-    dx, dy = p[0] - c[0], p[1] - c[1]
-    return (c[0] + dx * math.cos(a) - dy * math.sin(a), c[1] + dx * math.sin(a) + dy * math.cos(a))
+        self.d.ellipse((a[0], a[1], b[0], b[1]), fill=col, outline=outline, width=int(w * S))
 
 
 def shrink(cv, size):
@@ -86,39 +68,8 @@ def shrink(cv, size):
 
 # ---------------------------------------------------------------- 道具のカーソルの中身（部品と座標は icon_parts。画面の 48px の座標）
 
-def _query(c):
-    ip.magnifier(c, lambda k, x, y: ip.question(k, x, y, ip.W))
-
-
 def _remove(c):
-    for col, o in ((ip.RED2, 0.8), (ip.RED, 0)):
-        c.line([(12 + o, 12 + o), (36 + o, 36 + o)], 8, col)
-        c.line([(36 + o, 12 + o), (12 + o, 36 + o)], 8, col)
-
-
-def _raise(c):
-    ip.hill(c, 7.5)
-    ip.arrow(c, 24, 13.5, 0, 22, under=(40, 92, 62))
-
-
-def _lower(c):
-    ip.hill(c, -6)
-    ip.arrow(c, 24, 18, 180, 30, under=(40, 92, 62))
-
-
-def _slope(c):
-    """坂: 段のある地面と、上下の矢印（ツールバーの地形の入口と同じ）。"""
-    ip.cliff(c)
-    ip.arrow(c, 10.5, 9.8, 0, 13, 4.6, 6.6, 7.2, ip.YEL)
-    ip.arrow(c, 10.5, 21.4, 180, 13, 4.6, 6.6, 7.2, ip.YEL)
-
-
-def _tree(c):
-    ip.tree(c, 1, -1, 1.08)
-
-
-def _build(c):
-    ip.house(c, 1.5, 0.5, 0.94)
+    ip.cross(c, ip.RED, ip.RED2)
 
 
 def _climate(c):
@@ -150,14 +101,9 @@ def _schedule_insert(c):
     ip.arrow(c, 24, 17, 180, 28, 7, 10, 10.5, (92, 196, 100), (48, 132, 62))
 
 
-def _buy(c):
-    ip.house(c, 1, 1, 0.8)
-    ip.coin(c, 34.6, 34.6, 0.62)
-
-
 # カーソルの番号（menuconf.tab の general_tool の 2 つめ）→ 中身。ここに無い番号は枠だけ
-CURSORS = {0: _query, 1: _remove, 2: _raise, 3: _lower, 4: _slope, 5: ip.flag, 7: ip.padlock, 8: _build, 9: _tree,
-           11: _climate, 12: _schedule_add, 13: _buy, 14: _schedule_insert}
+CURSORS = {0: ip.query, 1: _remove, 2: ip.raise_land, 3: ip.lower_land, 4: ip.landform, 5: ip.flag, 7: ip.padlock, 8: ip.big_house, 9: ip.big_tree,
+           11: _climate, 12: _schedule_add, 13: ip.buy_house, 14: _schedule_insert}
 CURSOR_SIZE = 84    # 中身の一辺（px）
 
 
@@ -368,7 +314,7 @@ def new_year():
     cv = Cv((30, 30, 80))
     for cx, cy, col, r in ((44, 44, YEL, 30), (90, 56, RED, 24), (62, 92, GRN, 22)):
         for i in range(12):
-            cv.line([rot((cx, cy - r * 0.45), (cx, cy), i * 30), rot((cx, cy - r), (cx, cy), i * 30)], 5, col)
+            cv.line([ip.rot((cx, cy - r * 0.45), (cx, cy), i * 30), ip.rot((cx, cy - r), (cx, cy), i * 30)], 5, col)
     return shrink(cv, 64)
 
 

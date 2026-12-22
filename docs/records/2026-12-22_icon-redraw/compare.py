@@ -207,7 +207,7 @@ def cursors(old, new):
             out.paste(view.convert("RGB"), (x, y + 28 + j * h))
             if i % 4 == 0:
                 d.text((left / 2, y + 28 + j * h + h / 2), "今新"[j], font=ideas.font(15), fill=INK, anchor="mm")
-    out.quantize(256, dither=Image.Dither.NONE).save(os.path.join(HERE, "cursors.png"), optimize=True)      # 地面の模様でファイルが大きいので 256 色に落とす
+    out.save(os.path.join(HERE, "cursors.png"), optimize=True)
 
 
 def main():

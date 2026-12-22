@@ -6,7 +6,7 @@
 （makeobj の特別な色は、書き出す draw_gui.tool_icon が draw_ground.rgba で避ける）。
 """
 import icon_parts as ip
-from icon_parts import (ASP, BLU, BLU2, BRN, BRN2, GRN, GRN2, GRN3, GRY, GRY2, INK, INK2, ORG, ORG2, RED, RED2, STN, STN2, TXT, W, W2, YEL,
+from icon_parts import (BLU, BLU2, BRN, BRN2, GRN, GRN2, GRN3, INK, INK2, ORG, ORG2, RED, RED2, STN, STN2, TXT, W, W2, YEL,
                         YEL2, arrow, badge, block, mix, rot)
 
 ICON = 128
@@ -23,34 +23,10 @@ WATER_BG = ((48, 112, 196), (22, 66, 138))
 
 # ---------------------------------------------------------------- 一般の道具
 
-def g_query(c):
-    ip.magnifier(c, lambda k, x, y: ip.question(k, x, y, W))
-
-
-def cross(c, lit=W, shade=W2):
-    for col, o in ((shade, 0.8), (lit, 0)):
-        c.line([(12 + o, 12 + o), (36 + o, 36 + o)], 8, col)
-        c.line([(36 + o, 12 + o), (12 + o, 36 + o)], 8, col)
-
-
-def g_remove(c):
-    cross(c)
-
-
-def g_raise(c):
-    ip.hill(c, 7.5)
-    arrow(c, 24, 13.5, 0, 22, under=(40, 92, 62))
-
-
-def g_lower(c):
-    ip.hill(c, -6)
-    arrow(c, 24, 18, 180, 30, under=(40, 92, 62))
-
-
 def g_restore(c):
     """自然な坂に戻す: 坂と、元へ戻る矢印。"""
-    slope_block(c, 36, {0: 0, 1: 11}, cy=32, face=GRN)
-    ip.turn_arrow(c, 16, 15.5, 8.5, 20, -200, 4.4, 6.4, YEL, YEL2)
+    slope_block(c, 36, {0: 0, 1: 11}, cy=30.5, depth=4.5, face=GRN)
+    ip.turn_arrow(c, 17.4, 14.5, 8.5, 20, -200, 4.4, 6.4, YEL, YEL2)
 
 
 def g_marker(c):
@@ -69,10 +45,6 @@ def g_plant(c):
     badge(c, "plus")
 
 
-def g_lock(c):
-    ip.padlock(c)
-
-
 def g_car(c):
     """街の車を足す。"""
     ip.car(c, 0, -3, 0.98)
@@ -80,7 +52,7 @@ def g_car(c):
 
 
 def g_forest(c):
-    ip.tree(c, 14, -1, 0.62)
+    ip.tree(c, 14, 0.4, 0.62)
     ip.tree(c, -1.5, 9, 0.74)
     ip.tree(c, 19.5, 11, 0.74)
 
@@ -88,12 +60,6 @@ def g_forest(c):
 def g_wayobj_remove(c):
     ip.mast(c)
     badge(c, "x")
-
-
-def g_buy_house(c):
-    """街の建物（家）を買う道具（TOOL_BUY_HOUSE）。"""
-    ip.house(c, 1, 1, 0.8)
-    ip.coin(c, 34.6, 34.6, 0.62)
 
 
 # ---------------------------------------------------------------- 1 回押す道具
@@ -126,8 +92,8 @@ def g_undo(c):
 
 def g_player(c):
     """操作する会社を替える: 人と、入れ替えの矢印。"""
-    ip.person(c, 24, 31, 0.78)
-    for y, s in ((36, 1), (42.2, -1)):
+    ip.person(c, 24, 30, 0.78)
+    for y, s in ((34.8, 1), (41, -1)):
         c.line([(24 - 16 * s, y), (24 + 10 * s, y)], 2.6, YEL)
         c.poly([(24 + 19 * s, y), (24 + 10.5 * s, y - 4), (24 + 10.5 * s, y + 4)], YEL)
 
@@ -167,23 +133,11 @@ def g_names(c):
 
 
 def g_grid(c):
-    q = block(c, 23, 21, 5)
+    q = block(c, 23, 20, 5)
     c.line([q[0], q[1], q[2], q[3], q[0], q[1]], 2, W)
     for t in (1 / 3, 2 / 3):
         c.line([mix(q[0], q[1], t), mix(q[3], q[2], t)], 2, W)
         c.line([mix(q[0], q[3], t), mix(q[1], q[2], t)], 2, W)
-
-
-def g_trees(c):
-    ip.tree(c, 1, -1, 1.08)
-
-
-def g_houses(c):
-    ip.house(c, 1.5, 0.5, 0.94)
-
-
-def g_section_view(c):
-    ip.cut_ground(c)
 
 
 def g_rotate(c):
@@ -276,10 +230,6 @@ def g_messages(c):
         c.line([(10.5, y), (x1, y)], 3, TXT)
 
 
-def g_finance(c):
-    ip.coin(c)
-
-
 def g_players(c):
     ip.person(c, 33, 34, 0.74, STN, STN2)
     ip.person(c, 17.5, 41, 0.9)
@@ -356,10 +306,6 @@ def g_save(c):
         c.line([(15.5, y), (32.5, y)], 2.6, W)
 
 
-def g_halt(c):
-    ip.shelter(c)
-
-
 def g_convoys(c):
     """編成の一覧: 電車とバス。"""
     ip.train(c, 0.5, -3.6, 0.88)
@@ -382,7 +328,7 @@ def g_towns(c):
     ip.house(c, 1.5, 21, 0.52)
 
 
-def crate(c):
+def g_goods(c):
     """段ボールの箱。"""
     c.poly([(5, 15), (24, 24.5), (24, 45), (5, 35.5)], (204, 152, 90))
     c.poly([(43, 15), (24, 24.5), (24, 45), (43, 35.5)], (158, 108, 60))
@@ -391,10 +337,6 @@ def crate(c):
     c.poly([(12.4, 11.3), (16.6, 9.2), (35.6, 18.7), (31.4, 20.8)], (252, 232, 186))
     c.poly([(31.4, 20.8), (35.6, 18.7), (35.6, 25.2), (31.4, 27.3)], (226, 194, 140))
     c.poly([(9, 23.5), (17, 27.5), (17, 34), (9, 30)], W)
-
-
-def g_goods(c):
-    crate(c)
 
 
 def g_factory(c):
@@ -410,10 +352,6 @@ def g_factory(c):
     for x in (8.5, 17.5, 26.5):
         c.rect(x, 31, x + 5.5, 36, BLU)
     c.rect(35.5, 32.5, 41, 43, INK2)
-
-
-def g_tower(c):
-    ip.tower(c)
 
 
 def g_edit_attraction(c):
@@ -462,17 +400,13 @@ def g_info(c):
     c.rect(20.6, 20, 27.4, 36.5, (44, 92, 168), 1.4)
 
 
-def g_doc(c):
-    ip.page(c)
-
-
 def g_doc_info(c):
     ip.page(c, -2.5, -0.5, 0.96)
     badge(c, "info")
 
 
 def g_depot(c):
-    ip.depot(c)
+    ip.depot(c.at(1.2, 0.6, 0.95))
 
 
 def g_vehicles(c):
@@ -555,29 +489,14 @@ def dir_slope(code, letter):
     return f
 
 
-def g_slope_tool(c):
-    """地形の道具の入口: 段のある地面と、上下の矢印。"""
-    ip.cliff(c)
-    arrow(c, 10.5, 9.8, 0, 13, 4.6, 6.6, 7.2, YEL)
-    arrow(c, 10.5, 21.4, 180, 13, 4.6, 6.6, 7.2, YEL)
-
-
 def g_tile_up(c):
-    block(c, 29, 17, 9)
+    block(c, 28.5, 17, 8)
     arrow(c, 24, 15.5, 0, 25, 6.8, 9.6, 10, under=(40, 92, 62))
 
 
 def g_tile_down(c):
-    block(c, 35, 17, 3)
-    arrow(c, 24, 19.5, 180, 32, 6.8, 9.6, 10, under=(40, 92, 62))
-
-
-def g_road_tool(c):
-    ip.road(c)
-
-
-def g_rail_tool(c):
-    ip.rail(c)
+    block(c, 33.5, 17, 3)
+    arrow(c, 24, 18.5, 180, 31, 6.8, 9.6, 10, under=(40, 92, 62))
 
 
 NARROW = {"gauge": 3.2, "ballast": 10.5, "tie": 6.8}
@@ -594,22 +513,6 @@ def striped_rail(size, col, dark, x=False):
         if x:
             badge(c, "x")
     return f
-
-
-def g_tram_tool(c):
-    ip.tram(c)
-
-
-def g_ship_tool(c):
-    ip.ship(c)
-
-
-def g_air_tool(c):
-    ip.plane(c)
-
-
-def g_monorail_tool(c):
-    ip.monorail(c)
 
 
 def g_special(c):
@@ -635,12 +538,12 @@ def g_pencil(c):
 
 def g_view_up(c):
     ip.cut_ground(c.at(0, 6, 0.74))
-    arrow(c, 38.6, 24, 0, 36, 6, 7.4, 9, W, W2)
+    arrow(c, 38, 24, 0, 36, 6, 7.2, 9, W, W2)
 
 
 def g_view_down(c):
     ip.cut_ground(c.at(0, 6, 0.74))
-    arrow(c, 38.6, 24, 180, 36, 6, 7.4, 9, W, W2)
+    arrow(c, 38, 24, 180, 36, 6, 7.2, 9, W, W2)
 
 
 def g_city_plus(c):
@@ -666,13 +569,13 @@ def water_block(c, cy, depth):
 
 
 def g_water_up(c):
-    water_block(c, 28, 9)
-    arrow(c, 24, 15, 0, 25, 6.8, 9.6, 10, under=(24, 70, 130))
+    water_block(c, 27, 8)
+    arrow(c, 24, 14.5, 0, 24, 6.8, 9.6, 10, under=(24, 70, 130))
 
 
 def g_water_down(c):
-    water_block(c, 35, 3)
-    arrow(c, 24, 19.5, 180, 32, 6.8, 9.6, 10, under=(24, 70, 130))
+    water_block(c, 32, 3)
+    arrow(c, 24, 18, 180, 30, 6.8, 9.6, 10, under=(24, 70, 130))
 
 
 def g_cl_water(c):
@@ -683,9 +586,10 @@ def g_cl_water(c):
 
 def g_cl_desert(c):
     c.sell(36, 11, 6.4, YEL, YEL2, 1.2)
-    block(c, 34, 20, 3.5, (244, 216, 142), ((214, 172, 102), (172, 130, 72)))
+    block(c, 32.5, 18, 3.5, (244, 216, 142), ((214, 172, 102), (172, 130, 72)))
 
     def cactus(k, col):
+        k = k.at(1.2, -1, 0.94)
         k.line([(20, 8), (20, 36)], 6.4, col)
         k.line([(20, 25), (11, 25), (11, 16)], 4.8, col)
         k.line([(20, 28), (29, 28), (29, 20.5)], 4.8, col)
@@ -693,7 +597,8 @@ def g_cl_desert(c):
 
 
 def g_cl_tropic(c):
-    block(c, 36, 19, 3.5, (112, 188, 88))
+    block(c, 33.5, 17, 3, (112, 188, 88))
+    c = c.at(0.2, 0.4, 0.92)
     c.solid(lambda k, col: k.line([(27, 37), (25.5, 28), (23, 19), (21.5, 14)], 4, col), BRN, BRN2, 1.2)
     for pts, col in ((((21, 14), (30, 8), (38, 12), (42, 21), (34, 15.5), (28, 16)), GRN2),
                      (((21, 14), (14, 7), (7, 9), (2.5, 17), (10, 14), (16, 16)), GRN3),
@@ -709,8 +614,8 @@ def g_cl_tropic(c):
 def g_cl_medit(c):
     """地中海: 糸杉と太陽。"""
     c.sell(38, 10.5, 6.2, YEL, YEL2, 1.2)
-    block(c, 36, 19, 3.5, (206, 206, 120), ((196, 148, 92), (150, 106, 62)))
-    for x, y0, y1, r in ((27.5, 13, 34, 5.2), (16, 5, 38, 6.4)):
+    block(c, 33.5, 17, 3, (206, 206, 120), ((196, 148, 92), (150, 106, 62)))
+    for x, y0, y1, r in ((28, 11.5, 31.5, 5.2), (17, 4, 35, 6.2)):
         c.rect(x - 1.3, y1 - 4, x + 1.3, y1 + 2.4, BRN2)
 
         def cypress(k, col, x=x, y0=y0, y1=y1, r=r):
@@ -720,13 +625,13 @@ def g_cl_medit(c):
 
 
 def g_cl_temperate(c):
-    block(c, 36, 19, 3.5)
-    ip.tree(c, 4.4, -1.6, 0.94)
+    block(c, 33.5, 17, 3)
+    ip.tree(c, 6.3, -1.1, 0.86)
 
 
 def g_cl_tundra(c):
     """ツンドラ: まだらに雪の残る地面と、こけの低い茂み。"""
-    q = block(c, 30, 21, 5, (170, 178, 124), ((134, 120, 98), (102, 90, 76)))
+    q = block(c, 30, 20, 5, (170, 178, 124), ((134, 120, 98), (102, 90, 76)))
 
     def snow(k):
         for s, t, r in ((0.12, 0.42, 7), (0.3, 0.95, 7), (0.72, 0.15, 6), (0.95, 0.6, 7.5)):
@@ -745,7 +650,8 @@ def g_cl_tundra(c):
 
 def g_cl_rock(c):
     """岩: とがった山。"""
-    block(c, 35, 20, 3.5, (162, 164, 172), ((116, 116, 124), (86, 86, 94)))
+    block(c, 32.5, 18, 3.5, (162, 164, 172), ((116, 116, 124), (86, 86, 94)))
+    c = c.at(1.4, -1, 0.93)
     for x, top, a, base in ((32, 14, 11, 36), (19, 4.5, 14, 38)):
         c.poly([(x - a, base - 1), (x, top), (x + 2.5, base + 2)], (206, 208, 216))
         c.poly([(x, top), (x + a, base - 2), (x + 2.5, base + 2)], (118, 120, 130))
@@ -753,10 +659,6 @@ def g_cl_rock(c):
         p, q, m = mix((x, top), (x - a, base - 1), h), mix((x, top), (x + a, base - 2), h), mix((x, top), (x + 2.5, base + 2), h)
         c.poly([(x, top), p, (x - 1.6, m[1] - 2.4), (x + 0.4, m[1] + 1), m], W)
         c.poly([(x, top), m, (x + 3, m[1] - 2.2), q], W2)
-
-
-def g_cl_arctic(c):
-    ip.snowflake(c)
 
 
 def g_underground(c):
@@ -774,27 +676,26 @@ def g_underground(c):
 
 def g_newgame(c):
     ip.page(c, -2.5, -0.5, 0.96)
-    c.ell(35, 35, 0.1, W)
-    star_points = [rot((34.6, 34.8 - (13.4 if i % 2 == 0 else 6.4)), (34.6, 34.8), i * 36) for i in range(10)]
+    star_points = [rot((33.6, 34.4 - (12.8 if i % 2 == 0 else 6.1)), (33.6, 34.4), i * 36) for i in range(10)]
     c.poly(star_points, (58, 86, 142))
-    ip.star(c, 34.6, 34.8, 11)
+    ip.star(c, 33.6, 34.4, 10.4)
 
 
 ICONS = {
     # 一般の道具（本体の GENERAL_TOOL の番号）
-    ("general", 0): g_query,
-    ("general", 1): g_remove,
-    ("general", 2): g_raise,
-    ("general", 3): g_lower,
+    ("general", 0): ip.query,
+    ("general", 1): ip.cross,
+    ("general", 2): ip.raise_land,
+    ("general", 3): ip.lower_land,
     ("general", 5): g_restore,
     ("general", 6): g_marker,
     ("general", 9): g_add_city,
     ("general", 11): g_plant,
-    ("general", 28): g_lock,
+    ("general", 28): ip.padlock,
     ("general", 29): g_car,
     ("general", 30): g_forest,
     ("general", 33): g_wayobj_remove,
-    ("general", 35): g_buy_house,
+    ("general", 35): ip.buy_house,
     # 1 回押す道具（SIMPLE_TOOL）
     ("simple", 0): g_pause,
     ("simple", 1): g_ff,
@@ -806,9 +707,9 @@ ICONS = {
     ("simple", 10): g_coverage,
     ("simple", 11): g_names,
     ("simple", 12): g_grid,
-    ("simple", 13): g_trees,
-    ("simple", 14): g_houses,
-    ("simple", 15): g_section_view,
+    ("simple", 13): ip.big_tree,
+    ("simple", 14): ip.big_house,
+    ("simple", 15): ip.cut_ground,
     ("simple", 16): g_rotate,
     ("simple", 17): g_quit,
     ("simple", 20): g_tooltips,
@@ -820,7 +721,7 @@ ICONS = {
     ("dialog", 2): g_minimap,
     ("dialog", 3): g_lines,
     ("dialog", 4): g_messages,
-    ("dialog", 5): g_finance,
+    ("dialog", 5): ip.coin,
     ("dialog", 6): g_players,
     ("dialog", 7): g_display,
     ("dialog", 8): g_sound,
@@ -829,12 +730,12 @@ ICONS = {
     ("dialog", 11): g_jump,
     ("dialog", 12): g_load,
     ("dialog", 13): g_save,
-    ("dialog", 14): g_halt,
+    ("dialog", 14): ip.shelter,
     ("dialog", 15): g_convoys,
     ("dialog", 16): g_towns,
     ("dialog", 17): g_goods,
     ("dialog", 18): g_factory,
-    ("dialog", 19): g_tower,
+    ("dialog", 19): ip.tower,
     ("dialog", 21): g_edit_attraction,
     ("dialog", 22): g_edit_house,
     ("dialog", 23): g_edit_tree,
@@ -842,7 +743,7 @@ ICONS = {
     ("dialog", 25): g_label_list,
     ("dialog", 27): ip.gear,
     ("dialog", 28): g_info,
-    ("dialog", 30): g_doc,
+    ("dialog", 30): ip.page,
     ("dialog", 31): g_doc_info,
     ("dialog", 32): g_depot,
     ("dialog", 33): g_vehicles,
@@ -851,13 +752,13 @@ ICONS = {
     # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。37〜40 だけ menuconf.tab の一覧の段に入れた（docs/config.md の「ツールの番号」。#611・#626）
     ("dialog", 37): shifted(ip.rail, "edit"),
     ("dialog", 38): shifted(ip.mast, "edit", 0, 0),
-    ("dialog", 39): shifted(ip.shelter, "edit", -1.5, -1.5, 0.92),
+    ("dialog", 39): shifted(ip.shelter, "edit", -0.2, -1, 0.9),
     ("dialog", 40): shifted(ip.signal, "edit", -1.5, 0, 0.98),
     # ツールバーの行で指定する番号（BarTools）
-    ("bar", 0): g_slope_tool,
-    ("bar", 1): g_rail_tool,
-    ("bar", 3): g_tram_tool,
-    ("bar", 4): g_road_tool,
+    ("bar", 0): ip.landform,
+    ("bar", 1): ip.rail,
+    ("bar", 3): ip.tram,
+    ("bar", 4): ip.road,
     ("bar", 7): g_special,
     ("bar", 8): g_list,
     ("bar", 9): g_pencil,
@@ -883,7 +784,7 @@ ICONS = {
     ("bar", 36): g_cl_temperate,
     ("bar", 37): g_cl_tundra,
     ("bar", 38): g_cl_rock,
-    ("bar", 39): g_cl_arctic,
+    ("bar", 39): ip.snowflake,
     ("bar", 40): dir_slope(72, "S"),
     ("bar", 41): dir_slope(8, "N"),
     ("bar", 42): dir_slope(24, "W"),
@@ -892,12 +793,12 @@ ICONS = {
     ("bar", 45): g_newgame,
     ("bar", 46): shifted(ip.rail, "x"),
     ("bar", 47): shifted(ip.signal, "x", -1.5, 0, 0.98),
-    ("bar", 48): g_ship_tool,
+    ("bar", 48): ip.ship,
     ("bar", 49): shifted(ip.canal, "x"),
-    ("bar", 52): g_air_tool,
+    ("bar", 52): ip.plane,
     ("bar", 53): shifted(ip.runway, "x"),
     ("bar", 56): shifted(ip.monorail, "x", -2.5, -1, 0.9),
-    ("bar", 57): g_monorail_tool,
+    ("bar", 57): ip.monorail,
     ("bar", 58): striped_rail(NARROW, ORG, ORG2, x=True),
     ("bar", 59): striped_rail(NARROW, ORG, ORG2),
     ("bar", 60): striped_rail(WIDE, RED, RED2, x=True),
