@@ -139,6 +139,7 @@ def scene_forest(t, snow):
 
 FOREST = dict(
     key="forest_plantation", name="pak256_forest_plantation", w=3, h=3, seasons=2, scene=scene_forest,
+    png_by="blender/render_forest_plantation.py",  # 絵は Blender（#883）。ここは表だけ書く（scene_forest は使わない）
     dat={
         "location": "Land", "mapcolor": 87, "distributionweight": 1,
         "outputgood": ["Holz"], "outputcapacity": [300],
@@ -148,7 +149,7 @@ FOREST = dict(
         "mail_demand": 0, "mail_boost": 0, "passenger_demand": 2, "passenger_boost": 500,
         "needs_ground": 1, "intro_year": 1600,
     },
-    note="植林地。区画ごとに育ちの違う針葉樹・作業小屋・伐った丸太。3x3 タイル。値は pak128 の ForestPlantation を目安にした（畑は付けない）",
+    note="植林地。育ちの違う針葉樹の区画・伐った跡・丸太の積み場・積み込み機とトラック・作業小屋。3x3 タイル。値は pak128 の ForestPlantation を目安にした（畑は付けない）",
 )
 
 
