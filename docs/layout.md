@@ -150,7 +150,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_frames.py` | 地面の印（`Marker`）・格子の線（`Borders`）・タイルのカーソルの枠が、地面の絵の縁と画素単位で一致し、両端の高さが同じ辺が横 2px・縦 1px の階段であることの検査（[ground.md](ground.md) の「枠の線」。Pillow が要る） |
 | `test_town_buildings.py` | 街の建物の季節の絵の添字（4 枚: 夏・秋・冬・春。冬だけが右の絵）の検査（[buildings.md](buildings.md)。Pillow・PyYAML が要る） |
 | `docs-policy.json` | 文書の検査 docs-lint の設定（[../CONTRIBUTING.md](../CONTRIBUTING.md) の「文書の検査」） |
-| `test_air.py` | 飛行機と空港の表・絵（スクリプトの出力と同じか・道の絵がタイルからはみ出さないか・旅客機の大きさ）と飛行機のツールバーの検査（Pillow・PyYAML が要る） |
+| `test_air.py` | 飛行機と空港の表・絵（表と道の絵はスクリプトの出力と同じか、建物の絵はコミットした絵の作り・道の絵がタイルからはみ出さないか・旅客機の大きさ）と飛行機のツールバーの検査（Pillow・PyYAML が要る） |
 | `test_air_large.py` | 大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（[airport.md](airport.md)。#523） |
 | `test_smoke.py` | 煙の検査: 表が引く煙の名前が `smoke.dat` にあること、煙を出す物の一覧、`smoke.dat` がスクリプトの出力と同じこと、絵のコマ数、発電所の煙の位置（[smoke.md](smoke.md)） |
 | `test_pedestrians.py` | 歩行者の絵と表の検査: スクリプトの出力と同じ・8 方向の絵と背丈・足元の位置と `offset` の組・特別な色・`pedestrians.md` の表（Pillow が要る） |
@@ -233,7 +233,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 - **CI では流さない。** CI は Blender を持たず（Python の部品と makeobj だけ）、Blender の絵は CI で再現できない（Cycles の画素は Blender の版・装置で変わりうる）。絵は PNG と dat を git に入れ、描き直しの確かめは手元でする。引数なしの `redraw_check.py`（CI の `redraw` ジョブ）は、Blender で描く物を流さず、Blender の外の描き方の `.py` が一覧に載っていることだけを見る。
 - Blender は環境変数 `SHEET_BLENDER`（AMI の道具と同じ）か PATH の `blender`。隣の `simutrans-addon-dev` があれば、マシン全体の Blender の枠（16）を 4〜8 個取り、数に合わせて `--threads` を渡して流す（[blender-art.md](blender-art.md)）。
 - 描き方（モデル・`tools/blender/`）を直したら、描き直して PNG をコミットし、`--blender` で差が無いことを確かめる。
-- **許す幅と `--exact`**（[#794](https://github.com/128-bit-net/pak256/issues/794)。`--content` と併せてよい）: Blender の絵は、GPU（既定）や bpy の CPU で、コミット済みの絵と少し違う画素ができる。`--blender` の既定は、PNG 1 枚ごとに、見える画素の差の最大・8 超の割合・平均・透明と不透明の入れ替わり・16 四方の区画の中の大きな差が上限の内なら「差なし」とし、違う画素の数と最大の差などを出す（上限と決め方は [blender-art.md](blender-art.md) の「検査の許す幅」。例外の表は空。面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) でモデルを直した）。`--exact` は `PAK256_BLENDER_DEVICE=cpu` で描き、画素の完全一致を求める（差 1 でも差。#799 で直した 13 枚のコミットした絵は GPU の絵なので、差として出る）。大きさ・モードの違い、PNG 以外（dat・表）の違いは幅に関係なく差。以前の `--small-diff`（#781）は、この既定の幅に統合した。
+- **許す幅と `--exact`**（[#794](https://github.com/128-bit-net/pak256/issues/794)。`--content` と併せてよい）: Blender の絵は、GPU（既定）や bpy の CPU で、コミット済みの絵と少し違う画素ができる。`--blender` の既定は、PNG 1 枚ごとに、見える画素の差の最大・8 超の割合・平均・透明と不透明の入れ替わり・16 四方の区画の中の大きな差が上限の内なら「差なし」とし、違う画素の数と最大の差などを出す（上限と決め方は [blender-art.md](blender-art.md) の「検査の許す幅」。例外の表は空。面の重なりは [#799](https://github.com/128-bit-net/pak256/issues/799) でモデルを直した）。`--exact` は `PAK256_BLENDER_DEVICE=cpu` で描き、画素の完全一致を求める（差 1 でも差。#799 で直した 13 枚と空港の建物の 5 枚（#901）のコミットした絵は GPU の絵なので、差として出る）。大きさ・モードの違い、PNG 以外（dat・表）の違いは幅に関係なく差。以前の `--small-diff`（#781）は、この既定の幅に統合した。
 
 ## 自前のインフラを描き直して差を確かめる
 
