@@ -45,12 +45,6 @@ pak256_taxiway_oneway
 誘導路の一方通行の標識
 pak256_townhall
 役場
-pak256_hq_1
-本社（1 段目）
-pak256_hq_2
-本社（2 段目）
-pak256_hq_3
-本社（3 段目）
 pak256_house_small
 小さな家
 pak256_house_wide
@@ -71,6 +65,12 @@ pak256_warehouse
 倉庫
 pak256_factory
 工場
+pak256_hq_1
+本社（1 段目）
+pak256_hq_2
+本社（2 段目）
+pak256_hq_3
+本社（3 段目）
 pak256_citycar_small
 街の車（小型）
 pak256_citycar_sedan

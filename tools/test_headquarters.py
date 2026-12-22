@@ -87,6 +87,9 @@ class HeadquartersTableTest(unittest.TestCase):
             self.assertEqual((x, y, layouts), (st["n"], st["n"], 4))
             cost.append((d["level"] - 1) * x * y)
         self.assertTrue(0 < cost[0] < cost[1] < cost[2], cost)
+        # ユーザーが決めた値（2026-12-22。建設費 5 万・36 万・126 万）
+        self.assertEqual([d["level"] for d in ds], [6, 10, 15])
+        self.assertEqual(cost, [5, 36, 126])
 
     def test_gap_in_levels_fails(self):
         self.assertTrue(level_problems([0, 2]))
