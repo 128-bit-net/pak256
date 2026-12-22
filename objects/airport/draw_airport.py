@@ -160,7 +160,7 @@ def way_sheet(key):
     for ribi in range(16):
         out.paste(ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
     straight = ground_cell(lambda u, v: way_colour(key, N | S, u, v))
-    out.paste(tool_art.tool_icon(straight, WAY_ICON_BG), (0, CELL * 4))
+    out.paste(tool_art.tool_icon(straight, WAY_ICON_BG, key), (0, CELL * 4))
     out.paste(tool_art.raised(straight), (CELL, CELL * 4))
     return out
 

@@ -365,7 +365,7 @@ def way_sheet(key):
     for ribi in range(16):
         out.paste(da.ground_cell(lambda u, v: way_colour(key, ribi, u, v)), ((ribi % 4) * CELL, (ribi // 4) * CELL))
     straight = da.ground_cell(lambda u, v: way_colour(key, straight_of(key), u, v))
-    icon = tool_art.tool_icon(straight, da.WAY_ICON_BG)
+    icon = tool_art.tool_icon(straight, da.WAY_ICON_BG, key)
     out.paste(large_mark(icon), (0, CELL * 4))
     out.paste(tool_art.raised(straight), (CELL, CELL * 4))
     return out
@@ -531,7 +531,7 @@ def building_sheet(key):
             for x in range(w):
                 out.paste(cells[(rot, x, y)], ((col + x) * CELL, y * CELL))
         col += w
-    out.paste(large_mark(tool_art.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG)), (0, CELL * rows))
+    out.paste(large_mark(tool_art.tool_icon(cells[(0, o["width"] // 2, o["length"] - 1)], da.ICON_BG, key)), (0, CELL * rows))
     return out
 
 
