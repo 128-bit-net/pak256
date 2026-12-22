@@ -1,10 +1,16 @@
 # 信号（pak256 の物。線路・路面電車・モノレール・狭軌・広軌）
 
-pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作る。[roadmap.md](roadmap.md) の「進め方」）。絵は箱と多角形を数式で描いた物で、pak128 の絵は使っていない。
+pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作る。[roadmap.md](roadmap.md) の「進め方」）。絵は Blender で形を作って描いた物で（[#856](https://github.com/128-bit-net/pak256/issues/856)。[blender-art.md](blender-art.md)）、pak128 の絵は使っていない。
 
 線路の信号は、実物に寄せた 2 つの形で 5 種類ずつと、選択の終わりの標識がある（[#500](https://github.com/128-bit-net/pak256/issues/500)。2026-12-12、ユーザーの決定）。路面電車・モノレール・狭軌・広軌は色灯式の閉塞信号だけ（[#482](https://github.com/128-bit-net/pak256/issues/482)）。
 
-置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`・`narrow_signal/`（狭軌。#635）・`wide_signal/`（広軌。#656）。`rail_signal/draw_signal.py`（MIT）が全部の PNG と表を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/signal/rail_signal/draw_signal.py`。Pillow が要る）。
+置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`・`narrow_signal/`（狭軌。#635）・`wide_signal/`（広軌。#656）。種類・値・立つ位置・シートの並びは `signal_layout.py`、表（`.yaml`）は `rail_signal/draw_signal.py`、絵（PNG）は `blender/`（どれも MIT）が書き出す。
+
+- 絵を直すときは `python -X utf8 objects/signal/blender/render_signals.py`（Blender が要る。4 コアの CPU で 15 種 約 15 分。名前で絞れる）。モデルは `blender/signals.py`、柱・台座・はしご・背板・灯り・腕・目印の板の部品は `blender/parts_signal.py`。
+- 形の案は 2 つあり、`render_signals.py` の `STYLE` で切り替える。`b`（本番）は、ひさし・はしご・作業台・配線の箱・格子の柱を足した物。`a` は、前の数式の絵の形を立体にしただけの物。大きさと位置は 2 つで同じ。
+- 点いている灯りは、光と影に左右されない発光の面で、決まった普通の色（赤 (240, 40, 34)・黄 (250, 196, 20)・緑 (34, 214, 108)）。夜に光る特別な色は使っていない。
+- モノレール・狭軌・広軌の絵は、線路の閉塞信号（色灯式）の絵の使い回し（道具の絵の地の色だけが違う）。
+- 値を直すときは `signal_layout.py` を直して `python -X utf8 objects/signal/rail_signal/draw_signal.py`。
 
 | `name` | `obj` | `waytype` | 種類 | 画面の名前（ja / en） |
 |---|---|---|---|---|
@@ -57,7 +63,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 - 値（建設費・維持費）は線路の閉塞信号と同じ。登場年は 1900 で、引退しない。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶、狭軌の信号は緑、広軌の信号は赤茶）。
 - **路面電車**: 柱は軌道の中心から 9.4m（架線柱の列。c = 0.856 と 0.144。路側の線は 8.65m）。線路の信号の位置（4.75〜5.3m）は道路の車線の上になる。`offset_left=11`（信号を左に立てる地図で横 88px 移る）。
   - 東西の直線の奥側の信号は、架線柱と同じ位置の近くに立ち、柱が信号の頭と台座に重なる。
-  - 斜め用の 4 枚は、柱の中心がタイルの外に少し出る（v/u = −0.022 か 1.022）。今の絵は切れていないが、`side` や台座を大きくすると切れる（`draw_signal.py` はセルの端に届くと止まる）。
+  - 斜め用の 4 枚は、柱の中心がタイルの外に少し出る（v/u = −0.022 か 1.022）。今の絵は切れていないが、`side` や台座を大きくすると切れる（`render_signals.py` はセルの端に届くと止まる）。
 - **本体は路面電車の信号を線路の信号として読む**（OTRP の `descriptor/reader/roadsign_reader.cc` が `waytype` の `tram_track` を `track` に変える）。そのため:
   - 路面電車だけの一覧 `signs(7)` は空になる。路面電車のツールバーは `signs(2)` で、線路と路面電車の両方のツールバーに、線路の信号（色灯式・腕木式・標識）と路面電車の信号が並ぶ。
   - 路面電車の信号は線路にも、線路の信号は路面電車の軌道にも置ける。そのため、1950 年より前の線路にも、路面電車の信号（色灯式の形）は建てられる。
@@ -75,7 +81,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 
 ## 確かめていないこと
 
-- 分岐の近くの信号。坂・斜めの線路で車両と重なる順（斜めの絵は [#372](https://github.com/128-bit-net/pak256/issues/372) で足した。`draw_signal.py` の先頭）。
+- 分岐の近くの信号。坂・斜めの線路で車両と重なる順（斜めの絵は [#372](https://github.com/128-bit-net/pak256/issues/372) で足した。`signal_layout.py` の先頭）。
 - 夜の見え方、本家 125.0.1。
 - 新しい地図が pak の既定（`drive_left`・`signals_on_left`）を受け取ること（コードを読んだだけ）。
 - 設定 `signal_reverse_front_back` を入れた地図での見え方。
