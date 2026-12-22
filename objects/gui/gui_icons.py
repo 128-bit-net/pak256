@@ -143,15 +143,14 @@ def zoom(plus):
 
 def g_coverage(c):
     """停留所の範囲: 斜めの升目の、停留所のまわりだけを塗る。"""
-    block(c, 30, 21, 3.5)
-    inner = [(24 - 16, 30), (24, 22), (24 + 16, 30), (24, 38)]
+    block(c, 31, 21, 3.5)
+    inner = [(24 - 18, 31), (24, 22), (24 + 18, 31), (24, 40)]
     c.poly(inner, YEL)
-    c.line(inner + inner[:2], 1.8, W)
-    c.poly([(15, 31), (33, 31), (33, 33.4), (15, 33.4)], STN2)
-    c.srect(15, 28, 33, 32, W, W2, 1.2)
-    for x in (17.5, 28):
-        c.rect(x, 16, x + 2.6, 28, W)
-    c.spoly([(16.5, 8.5), (31.5, 8.5), (36, 16), (12, 16)], RED, RED2, 1.6)
+    c.line(inner + inner[:2], 2, W)
+    c.srect(16.5, 28.5, 31.5, 32.5, W, W2, 1.2)
+    for x in (18.5, 27.1):
+        c.rect(x, 17, x + 2.4, 29, W)
+    c.spoly([(17.5, 10), (30.5, 10), (35, 17.5), (13, 17.5)], RED, RED2, 1.6)
 
 
 def g_names(c):
@@ -536,7 +535,6 @@ def dir_slope(code, letter):
     """1 マスの坂の道具（#479）。道具が作る坂の形の地面と、下る向きの矢印・文字。2 段の坂は、壁が高く（1 段目の高さに線）、矢印が 2 つ並ぶ。"""
     high = {"S": ("up", "right", "left", "down"), "N": ("left", "down", "up", "right"),
             "E": ("left", "up", "down", "right"), "W": ("down", "right", "left", "up")}[letter]   # 高い辺の 2 角、続きの低い辺の 2 角
-    place = {"S": (3, 31), "E": (33, 31), "N": (33, 3), "W": (3, 3)}[letter]
     face = {"S": GRN, "W": GRN, "N": (104, 176, 80), "E": (92, 164, 74)}[letter]
 
     def f(c):
@@ -552,7 +550,7 @@ def dir_slope(code, letter):
             pts = [ip.quad(q, s, mid + t * k) for s, t in ((0.1, -0.13), (0.1, 0.13), (0.5, 0.13), (0.5, 0.31), (0.9, 0), (0.5, -0.31), (0.5, -0.13))]
             c.poly([(x + 0.8, y + 0.8) for x, y in pts], (52, 100, 50))
             c.poly(pts, W)
-        ip.dots(c, ip.LETTER[letter], *place)
+        ip.dots(c, ip.LETTER[letter], 3, 31)     # どの向きも左下（下る側の角に置くと、ツールバーで隣の字とつながって「NW」に見える）
     f.slope = (code, letter)   # test_gui が menuconf.tab と照らす
     return f
 
@@ -661,9 +659,9 @@ def g_city_road(c):
 
 
 def water_block(c, cy, depth):
-    q = block(c, cy, 20, depth, BLU2, ((58, 118, 186), (40, 90, 152)))
+    q = block(c, cy, 20, depth, (122, 188, 238), ((74, 138, 204), (52, 108, 174)))
     for s, t0, t1 in ((0.2, 0.2, 0.55), (0.42, 0.45, 0.85), (0.64, 0.12, 0.5), (0.84, 0.5, 0.82)):
-        c.line([ip.quad((q[0], q[1], q[2], q[3]), s, t0), ip.quad((q[0], q[1], q[2], q[3]), s, t1)], 1.6, (222, 240, 255))
+        c.line([ip.quad((q[0], q[1], q[2], q[3]), s, t0), ip.quad((q[0], q[1], q[2], q[3]), s, t1)], 1.6, W)
     return q
 
 

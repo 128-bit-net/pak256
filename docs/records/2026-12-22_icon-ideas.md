@@ -1,6 +1,6 @@
 # ツールバーのアイコンとカーソルの描き直しの案（2026-12-22）
 
-[#912](https://github.com/128-bit-net/pak256/issues/912)（親 [#812](https://github.com/128-bit-net/pak256/issues/812)）で、ツールバーのアイコンの代表 16 枚とカーソル 2 つを、作風の違う 2 つの組で描いた。選ぶのはユーザーで、まだ選んでいない。今の絵・描くスクリプト・`tools/`・`config/` は変えていない。ゲームでの確かめはしていない。
+[#912](https://github.com/128-bit-net/pak256/issues/912)（親 [#812](https://github.com/128-bit-net/pak256/issues/812)）で、ツールバーのアイコンの代表 16 枚とカーソル 2 つを、作風の違う 2 つの組で描いた。2026-12-22 に、ユーザーが**案 B（整えた図形）**を選んだ。本番は [#921](https://github.com/128-bit-net/pak256/issues/921)（[記録](2026-12-22_icon-redraw.md)）で描いた。この案の時点では、今の絵・描くスクリプト・`tools/`・`config/` は変えていない。ゲームでの確かめはしていない。
 
 - 描いた所: クラウドの Claude Code（Blender 4.5.16 の bpy、CPU 4 コア）。
 - 元の絵は今と同じ 128px。比べる絵は、本体と同じ計算で 48px に縮めた物（下の「縮め方」）。
@@ -15,7 +15,7 @@
 | `icon_game.py` | 共通の部品（地の色・本体と同じ縮め方・字） |
 | `compare.py`・`check.py` | 比べる絵と検査 |
 
-描き直すときは `plan_a.py` → `plan_b.py` → `cursors.py` → `compare.py` → `check.py` の順に `python -X utf8` で流す。途中の絵は `build/icon-ideas/`（git に入れない）。
+描き直すときは `plan_a.py` → `plan_b.py` → `cursors.py` → `compare.py` → `check.py` の順に `python -X utf8` で流す。途中の絵は `build/icon-ideas/`（git に入れない）。`compare.py` の「今」は、その時点の `objects/gui/` の絵を読むので、#921 の後に流すと「今」の段が新しい絵になる。
 
 ## 2 つの案
 
