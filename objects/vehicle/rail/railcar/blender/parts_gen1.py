@@ -169,7 +169,12 @@ def _end(c, P, m, sgn, cab):
         xa, xb = xr(-0.45, -0.06)
         cyl(f"hlh{tag}", (xa + xb) / 2, 0, c.H + 0.05, r, xb - xa, "x", m["lamph"], verts=16, parent=P)
         xa, xb = xr(-0.07, -0.03)
-        cyl(f"hl{tag}", (xa + xb) / 2, 0, c.H + 0.05, r * 0.65, xb - xa, "x", m["lamp_lit"] if c.lights and sgn > 0 else m["lamp"], verts=16, parent=P)
+        cyl(f"hl{tag}", (xa + xb) / 2, 0, c.H + 0.05, r * 0.65, xb - xa, "x", m["lamp"], verts=16, parent=P)
+        # 光る前照灯は屋根でなく腰の左右に置く（屋根の灯りは、後ろの動力車のものが編成の途中で白く浮く。腰なら隣の車両に隠れる。#963）
+        if c.lights and sgn > 0:
+            xa, xb = xr(-0.01, c.end_out)
+            for sy in (-1, 1):
+                box(f"hll{tag}{sy}", xa, xb, sy * 0.68 * bw - 0.13, sy * 0.68 * bw + 0.13, z(1.16), z(1.42), m["lamp_lit"], parent=P)
         if c.lights and sgn < 0:   # 尾灯 2 つ（腰の淡い灰の左右。後ろの端だけ。約 2px 角）
             xa, xb = xr(-0.01, c.end_out)
             for sy in (-1, 1):
