@@ -1,0 +1,51 @@
+"""岸壁（pak256_quay）の Blender モデル（#849）。MIT License。
+
+形・高さ・位置は#849 の前の数式の絵と同じ: 水に面した平らな土地の、敷き面（高さ 1m。タイル全体）、水の側の縁と係船柱 4 本、
+陸の側の上屋（s 0.08〜0.38・t 0.12〜0.88・敷き面の上 4.0m）、荷（木箱）2 つ、標識。
+会社の色: 上屋があるので案 B（ユーザーの決定、2026-12-22）。上屋の屋根 = 色1、屋根の下の帯 = 色2。縁と係船柱は会社の色にしない。
+変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0。会社の色にしない）。
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bpy  # noqa: E402
+from common import box  # noqa: E402
+from parts_port import bollard, materials, pcbox, set_player, wbox, xy  # noqa: E402
+
+CELL = 256
+ORIGIN_Y = 192
+VARIANTS = ("0", "1", "2", "3", "icon")
+WATER = ("s", "e", "n", "w")
+Z = 1.0
+
+
+def build(variant):
+    set_player(variant != "icon")
+    water = WATER[int(variant) if variant != "icon" else 0]
+    P = bpy.data.objects.new("quay", None)
+    bpy.context.scene.collection.objects.link(P)
+    M = materials()
+    wbox(water, 0, 1, 0, 1, 0.0, Z - 0.03, M["concrete_wall"], P, "quay_wall")
+    wbox(water, 0, 1, 0, 1, Z - 0.03, Z, M["concrete"], P, "quay_top")
+    for x in (0.25, 0.5, 0.75):   # 目地
+        wbox(water, x - 0.003, x + 0.003, 0, 1, Z, Z + 0.012, M["joint"], P, "joint")
+        wbox(water, 0, 1, x - 0.003, x + 0.003, Z, Z + 0.012, M["joint"], P, "joint")
+    wbox(water, 0.95, 1.0, 0, 1, Z, Z + 0.12, M["coping"], P, "coping")   # 水の側の縁
+    for t in (0.12, 0.38, 0.62, 0.88):
+        bollard(water, 0.94, t, Z + 0.12, M, False, parent=P)
+    # 上屋（陸の側）
+    s0, s1, t0, t1 = 0.08, 0.38, 0.12, 0.88
+    wbox(water, s0, s1, t0, t1, Z, Z + 3.7, M["wall_shed"], P, "shed_wall")
+    for t in (0.22, 0.46, 0.70):   # 水の側の荷役口（暗い戸）
+        wbox(water, s1, s1 + 0.002, t, t + 0.10, Z, Z + 2.8, M["door"], P, "shed_door")
+    pcbox(water, s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012, Z + 3.7, Z + 4.0, M["wall_shed"], parent=P, name="shed_roof")
+    pcbox(water, s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012, Z + 3.45, Z + 3.7, M["wall_shed"], sub=True, top=False, parent=P, name="shed_band")
+    # 荷（木箱）と標識
+    wbox(water, 0.52, 0.64, 0.20, 0.34, Z, Z + 1.2, M["crate"], P, "crate", bevel=0.03)
+    wbox(water, 0.56, 0.70, 0.62, 0.74, Z, Z + 1.0, M["crate"], P, "crate", bevel=0.03)
+    x, y = xy(water, 0.8075, 0.9075)
+    box("signpole", x - 0.06, x + 0.06, y - 0.06, y + 0.06, Z, Z + 3.3, M["steel"], parent=P)
+    box("signboard", x - 0.5, x + 0.5, y - 0.5, y + 0.5, Z + 3.3, Z + 4.0, M["yellow"], parent=P)
+    return P

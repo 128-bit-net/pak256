@@ -1,4 +1,4 @@
-# 港（絵は仮。docs/stations.md の「港」）。この表と PNG は draw_ports.py が書き出す。
+# 港（docs/stations.md の「港」）。この表は draw_ports.py が書き出し、PNG は render_ports.py が Blender で描く。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: building
 name: pak256_large_berth

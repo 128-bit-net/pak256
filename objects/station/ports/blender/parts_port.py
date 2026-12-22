@@ -86,7 +86,21 @@ def recolor_faces(o, spec_for_normal):
     return o
 
 
+PLAYER = True                          # False なら道具の絵: 会社の色にせず、描いた色（paint_mat）で描く
+ICON_PAINT = (0.40, 0.045, 0.035)      # 道具の絵の、色1 の面の描いた色（停留所の道具の絵と同じ）
+
+
+def set_player(flag):
+    global PLAYER
+    PLAYER = flag
+
+
 def pc_mat(step, sub=False):
+    if not PLAYER:
+        k = {6: 1.0, 5: 0.92, 4: 0.78, 3: 0.65}.get(step, 0.8)
+        if sub:
+            return mat(f"paints{step}", (0.45 * k, 0.33 * k, 0.04 * k), rough=0.5)
+        return mat(f"paint{step}", tuple(c * k for c in ICON_PAINT), rough=0.5)
     return player_mat(mat(f"pc{'s' if sub else ''}{step}", UNDER, rough=0.5, spec=0.4), step, sub)
 
 
@@ -126,9 +140,9 @@ def pccyl(x, y, z, r, length, base, sub=False, parent=None, name="pccyl", verts=
 
 def materials():
     return dict(
-        timber=mat("timber", (0.26, 0.17, 0.10), rough=0.85, noise=(9, 0.22), bump=(60, 0.15)),
-        timber2=mat("timber2", (0.22, 0.145, 0.085), rough=0.85, noise=(11, 0.22), bump=(60, 0.15)),
-        timber3=mat("timber3", (0.30, 0.20, 0.12), rough=0.85, noise=(7, 0.2), bump=(60, 0.15)),
+        timber=mat("timber", (0.26, 0.17, 0.10), rough=0.85, noise=(9, 0.12), bump=(60, 0.15)),
+        timber2=mat("timber2", (0.24, 0.157, 0.092), rough=0.85, noise=(11, 0.12), bump=(60, 0.15)),
+        timber3=mat("timber3", (0.28, 0.185, 0.108), rough=0.85, noise=(7, 0.12), bump=(60, 0.15)),
         pile=mat("pile", (0.10, 0.075, 0.055), rough=0.9, noise=(6, 0.25), grime=0.5, height=3.0, bump=(30, 0.3)),
         beam=mat("beam", (0.12, 0.09, 0.065), rough=0.9, noise=(5, 0.2)),
         iron=mat("iron", (0.035, 0.037, 0.042), rough=0.55, metal=0.6, noise=(8, 0.15)),
@@ -144,6 +158,10 @@ def materials():
         glass=mat("glass", (0.12, 0.17, 0.22), rough=0.08, spec=0.6),
         post=mat("post", (0.10, 0.11, 0.12), rough=0.5, metal=0.4),
         red=mat("red", (0.45, 0.03, 0.02), rough=0.4),
+        yellow=mat("yellow", (0.70, 0.50, 0.02), rough=0.6),
+        wall_shed=mat("wall_shed", (0.52, 0.46, 0.36), rough=0.8, noise=(5, 0.1), grime=0.3, height=4.0),
+        crate=mat("crate", (0.30, 0.18, 0.09), rough=0.8, noise=(10, 0.15)),
+        door=mat("door", (0.04, 0.045, 0.05), rough=0.7),
         white=mat("white", (0.80, 0.80, 0.78), rough=0.5),
         lamp=mat("lamp", (0.9, 0.85, 0.6), rough=0.3, emit=((0.9, 0.85, 0.6), 1.0)),
     )
@@ -166,9 +184,25 @@ def bollard(water, s, t, z, M, head_player, sub=False, parent=None, big=False):
 
 
 def stop_sign(water, s, t, z, M, parent=None):
-    """停留所の標識（赤。会社の色にしない。draw_ports.py の SIGN の位置に立てる）。"""
+    """停留所の標識（今の絵と同じ黄。会社の色にしない）。"""
     x, y = xy(water, s, t)
     box("signpole", x - 0.06, x + 0.06, y - 0.06, y + 0.06, z, z + 3.3, M["steel"], parent=parent)
     for ax in ("x", "y"):
         cyl("sign_" + ax, x, y, z + 3.0, 0.6, 0.1, ax, M["white"], verts=26, parent=parent)
-        cyl("signin_" + ax, x + (0.06 if ax == "x" else 0), y + (0.06 if ax == "y" else 0), z + 3.0, 0.43, 0.02, ax, M["red"], verts=26, parent=parent)
+        cyl("signin_" + ax, x + (0.06 if ax == "x" else 0), y + (0.06 if ax == "y" else 0), z + 3.0, 0.43, 0.02, ax, M["yellow"], verts=26, parent=parent)
+
+
+# ---- 道路の軸 a・c（運河の船着き場。draw_stops.py の box_a_c と同じ考え方）----
+def axy(axis, a, c):
+    """a・c（タイルの幅を 1）→ (x, y)（m）。NS は a = v（y）・c = u（x）、EW は a = u・c = v。"""
+    u, v = (c, a) if axis == "NS" else (a, c)
+    return (u - 0.5) * TILE, (v - 0.5) * TILE
+
+
+def abox(axis, a0, a1, c0, c1, z0, z1, m, parent=None, name="b", player=None, top=True):
+    x0, y0 = axy(axis, a0, c0)
+    x1, y1 = axy(axis, a1, c1)
+    o = box(name, min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1), z0, z1, m, parent=parent)
+    if player is not None:
+        recolor_faces(o, lambda n: face_step(n, player, top))
+    return o

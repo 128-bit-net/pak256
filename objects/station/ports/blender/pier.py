@@ -1,9 +1,10 @@
 """桟橋（pak256_pier）の Blender モデル（#849）。MIT License。
 
-形・高さ・位置は今の絵（draw_ports.py の pier_back）と同じ: 水に面した 1 段の坂に建て、坂の上の端（s = 0）から板の斜路で下り（s = 0.55 で平らな板の高さ 2.4m）、
+形・高さ・位置は#849 の前の数式の絵と同じ: 水に面した 1 段の坂に建て、坂の上の端（s = 0）から板の斜路で下り（s = 0.55 で平らな板の高さ 2.4m）、
 水の側（s 0.55〜1.0）は杭の上の平らな板。幅は t 0.22〜0.78。待合の小屋（s 0.60〜0.74、t 0.26〜0.42。板の上 2.6m）と標識は今の位置。
-質感: 板を 1 枚ずつ（幅 0.6m）、桁と杭と筋かい、係船柱、水の側の縁の板、防舷材のタイヤ、はしご。
-変種は `<案><向き>`。案 a = 係船柱の頭（色2）と縁の板（色1）、案 b = 待合の小屋の屋根（色1）と屋根の縁（色2）。向き 0〜3 は水が南・東・北・西。cur は会社の色なし（見比べ用）。
+質感: 板を 1 枚ずつ（幅 0.62m）、桁と杭と筋かい、係船柱、水の側の縁の板、防舷材のタイヤ、はしご。
+会社の色: 小屋があるので案 B（ユーザーの決定、2026-12-22）。小屋の屋根 = 色1、屋根の下の帯 = 色2。縁の板と係船柱は会社の色にしない。
+変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0。会社の色にしない）。
 """
 import os
 import sys
@@ -12,11 +13,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 from common import box, cyl  # noqa: E402
-from parts_port import (SLOPE_M, bollard, materials, pcbox, plank_mat, stop_sign, wbox, wslab, xy)  # noqa: E402
+from parts_port import (SLOPE_M, bollard, materials, pcbox, plank_mat, set_player, stop_sign, wbox, wslab, xy)  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = tuple(f"{p}{i}" for p in "ab" for i in range(4)) + ("cur0", "cur2")
+VARIANTS = ("0", "1", "2", "3", "icon")
 WATER = ("s", "e", "n", "w")
 DECK = 2.4          # 平らな板の高さ（m。水面から）
 RAMP_END = 0.55
@@ -26,7 +27,8 @@ GAP = 0.05
 
 
 def build(variant):
-    plan, layout = variant[:-1], int(variant[-1])
+    set_player(variant != "icon")
+    layout = 0 if variant == "icon" else int(variant)
     water = WATER[layout]
     P = bpy.data.objects.new("pier", None)
     bpy.context.scene.collection.objects.link(P)
@@ -68,12 +70,8 @@ def build(variant):
         sa = RAMP_END + i * sw_
         wbox(water, sa + GAP / W / 2, sa + sw_ - GAP / W / 2, T0, T1, DECK - 0.12, DECK, plank_mat(M, i + 1), P, "plank")
 
-    # 縁の板（水の側。案 a は会社の色1。上と見える面）
-    edge = dict(s0=0.965, s1=1.0, t0=T0, t1=T1, z0=DECK - 0.35, z1=DECK + 0.1)
-    if plan == "a":
-        pcbox(water, edge["s0"], edge["s1"], edge["t0"], edge["t1"], edge["z0"], edge["z1"], M["beam"], parent=P, name="edge")
-    else:
-        wbox(water, edge["s0"], edge["s1"], edge["t0"], edge["t1"], edge["z0"], edge["z1"], M["beam"], P, "edge")
+    # 縁の板（水の側）
+    wbox(water, 0.965, 1.0, T0, T1, DECK - 0.35, DECK + 0.1, M["beam"], P, "edge")
     # 防舷材（古タイヤ。水の側の縁に吊る）
     for t in (T0 + 0.10, (T0 + T1) / 2, T1 - 0.10):
         x, y = xy(water, 1.0, t)
@@ -81,38 +79,37 @@ def build(variant):
         ax = "y" if dx == 0 else "x"
         cyl("tyre", x + dx, y + dy, DECK - 0.55, 0.42, 0.36, ax, M["rubber"], verts=16, parent=P)
 
-    # はしご（水の側の縁。画面に見える面の側へ。端に近い所）
+    # はしご（水の側の縁。縦木 2 本と踏み木。等倍で線として読める太さ）
     ladder_t = T1 - 0.06 if water in ("s", "n") else T0 + 0.06
-    for sgn in (-0.045, 0.045):
-        x, y = xy(water, 1.0, ladder_t + sgn)
-        ex, ey = {"s": (0, 0.06), "n": (0, -0.06), "e": (0.06, 0), "w": (-0.06, 0)}[water]
-        box("ladder_rail", x + ex - 0.04, x + ex + 0.04, y + ey - 0.04, y + ey + 0.04, -0.6, DECK + 0.5, M["steel"], parent=P)
-    for k in range(7):
-        z = -0.4 + k * 0.45
-        x0, y0 = xy(water, 1.0, ladder_t - 0.045)
-        x1, y1 = xy(water, 1.0, ladder_t + 0.045)
-        ex, ey = {"s": (0, 0.06), "n": (0, -0.06), "e": (0.06, 0), "w": (-0.06, 0)}[water]
-        box("rung", min(x0, x1) + ex - 0.03, max(x0, x1) + ex + 0.03, min(y0, y1) + ey - 0.03, max(y0, y1) + ey + 0.03, z, z + 0.05, M["steel"], parent=P)
+    ex, ey = {"s": (0, 0.1), "n": (0, -0.1), "e": (0.1, 0), "w": (-0.1, 0)}[water]
+    lx, ly = xy(water, 1.0, ladder_t)
+    along = (1, 0) if water in ("s", "n") else (0, 1)   # 縁に沿う向き
+    for sg in (-0.35, 0.35):
+        cx, cy = lx + ex + along[0] * sg, ly + ey + along[1] * sg
+        box("ladder_rail", cx - 0.07, cx + 0.07, cy - 0.07, cy + 0.07, -0.6, DECK + 0.4, M["steel"], parent=P)
+    z = -0.3
+    while z < DECK - 0.2:
+        cx, cy = lx + ex, ly + ey
+        box("rung", cx - (0.35 if along[0] else 0.05), cx + (0.35 if along[0] else 0.05),
+            cy - (0.35 if along[1] else 0.05), cy + (0.35 if along[1] else 0.05), z, z + 0.1, M["steel"], parent=P)
+        z += 0.7
 
     # 係船柱（水の側。高さ 0.6m）。案 a は頭が会社の色2
     for t in (T0 + 0.12, T1 - 0.14):
-        bollard(water, 0.945, t, DECK, M, plan == "a", sub=True, parent=P)
+        bollard(water, 0.945, t, DECK, M, False, parent=P)
 
     # 待合の小屋（今の位置・大きさ）。案 b は屋根が色1・屋根の縁が色2
     hs0, hs1, ht0, ht1 = 0.60, 0.74, T0 + 0.04, T0 + 0.20
     hz = DECK
-    wbox(water, hs0, hs1, ht0, ht1, hz, hz + 2.2, M["wall_hut"], P, "hut_wall", bevel=0.02)
+    wbox(water, hs0, hs1, ht0, ht1, hz, hz + 2.3, M["wall_hut"], P, "hut_wall", bevel=0.02)
     # 戸と窓（水の側の面と、岸に沿う面）
     wbox(water, hs1, hs1 + 0.002, ht0 + 0.012, ht0 + 0.045, hz, hz + 1.9, M["beam"], P, "hut_door")
     wbox(water, hs1, hs1 + 0.002, ht0 + 0.06, ht1 - 0.012, hz + 1.0, hz + 1.8, M["glass"], P, "hut_win")
     wbox(water, hs0 + 0.015, hs1 - 0.015, ht1, ht1 + 0.002, hz + 1.0, hz + 1.8, M["glass"], P, "hut_win2")
-    roof = (hs0 - 0.012, hs1 + 0.012, ht0 - 0.012, ht1 + 0.012, hz + 2.2, hz + 2.6)
-    if plan == "b":
-        pcbox(water, *roof, M["roof_hut"], parent=P, name="hut_roof")
-        # 屋根の縁の帯（色2）: 屋根の下端の細い帯
-        pcbox(water, roof[0], roof[1], roof[2], roof[3], hz + 2.1, hz + 2.2, M["roof_hut"], sub=True, top=False, parent=P, name="hut_band")
-    else:
-        wbox(water, *roof, M["roof_hut"], P, "hut_roof")
+    # 屋根（色1。上と見える面）と、屋根の下の帯（色2。切れ目の無い 0.25m。屋根の縁に沿って回す）
+    roof = (hs0 - 0.012, hs1 + 0.012, ht0 - 0.012, ht1 + 0.012)
+    pcbox(water, *roof, hz + 2.3, hz + 2.6, M["roof_hut"], parent=P, name="hut_roof")
+    pcbox(water, *roof, hz + 2.05, hz + 2.3, M["roof_hut"], sub=True, top=False, parent=P, name="hut_band")
 
     # 標識（赤。会社の色にしない。今の位置）
     stop_sign(water, 0.9375, T1 - 0.052, DECK, M, P)

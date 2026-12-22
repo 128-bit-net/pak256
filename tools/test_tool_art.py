@@ -41,19 +41,6 @@ class ToolIconTest(unittest.TestCase):
         road = load_module("road_stops_for_tool_art", "station", "road_stops", "draw_stops.py")
         self.check(road.sheet({"back": player_face, "front": player_face}), 2)
 
-    def test_port_icon_is_painted(self):
-        ports = load_module("ports_for_tool_art", "station", "ports", "draw_ports.py")
-        self.check(ports.sheet({"type": "stop", "layouts": 8, "back": player_face, "front": None}), 2)
-
-    def test_long_port_icon_is_painted(self):
-        # 複数升の港は、道具の絵の元を升ごとに重ねる（1 升の港と別の道）
-        ports = load_module("long_ports_for_tool_art", "station", "ports", "draw_ports.py")
-
-        def back(cv, layout, k):
-            cv.poly(SQUARE, PAINT, player=1.0)
-
-        self.check(ports.sheet({"type": "habour", "layouts": 4, "tiles": 2, "by_tile": True, "back": back, "front": None}), 2)
-
 
 class ToolArtTest(unittest.TestCase):
     def test_icon_is_a_rounded_plate_at_the_top_left(self):
