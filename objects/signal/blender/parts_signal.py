@@ -40,6 +40,8 @@ def materials():
         door=paint("door", (43, 46, 53), rough=0.7, spec=0.12),
         edge=paint("edge", (66, 70, 79), rough=0.7, spec=0.15, noise=(3, 0.06)),
         white=paint("white", (232, 232, 227), rough=0.5, spec=0.2, noise=(2, 0.03)),
+        # 標識の板。灯りが無いので、日陰の向き（w）でも白く読めるように少しだけ起こす
+        board=paint("board", (232, 232, 227), rough=0.5, spec=0.2, emit=((1.0, 1.0, 0.97), 0.10)),
         red=paint("red", (212, 40, 32), rough=0.45, spec=0.05, noise=(2, 0.05)),
         yellow=paint("yellow", (238, 178, 16), rough=0.45, spec=0.05, noise=(2, 0.04)),
     )
@@ -276,7 +278,7 @@ class Head:
         d = 0.30
         self.box(-1.3, 1.3, d, d + 0.05, 3.6, 6.2, M["edge"], name="board_back")
         self.box(-1.3, 1.3, d + 0.05, d + 0.09, 3.6, 6.2, M["black"], name="board_rim")
-        self.box(-1.1, 1.1, d + 0.09, d + 0.12, 3.8, 6.0, M["white"], name="board")
+        self.box(-1.1, 1.1, d + 0.09, d + 0.12, 3.8, 6.0, M["board"], name="board")
         for k, s in enumerate((1, -1)):   # 2 本の線は同じ面で重ねない
             self.prism([(-1.0 * s, 3.95), (-0.65 * s, 3.95), (1.0 * s, 5.85), (0.65 * s, 5.85)],
                        d + 0.12, d + 0.135 + 0.012 * k, M["black"], name="cross")
