@@ -273,6 +273,10 @@ class ScriptTest(unittest.TestCase):
                         self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
                         self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
                         self.assertEqual(got.size, (256 * o["w"], 256 * o["h"] * o.get("seasons", 1)), key)
+                        if o.get("seasons", 1) == 2:  # 下の半分（雪）が夏と同じ絵でないこと
+                            half = got.height // 2
+                            self.assertNotEqual(got.crop((0, 0, got.width, half)).tobytes(),
+                                                got.crop((0, half, got.width, got.height)).tobytes(), f"{key}: 雪の行が夏と同じ")
                         continue
                     want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
                     self.assertEqual(got.size, want.size, key)
