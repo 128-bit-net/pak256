@@ -197,7 +197,7 @@ def vehicle_position():
 
 
 def vehicle_directions():
-    """pak256 の仮の気動車のシート（objects/vehicle/rail/railcar/railcar.png）の 8 方向に、キーと基準点を書き足す。"""
+    """pak256 の気動車のシート（objects/vehicle/rail/railcar/railcar.png）の 8 方向に、キーと基準点を書き足す。"""
     sheet = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                                     "objects", "vehicle", "rail", "railcar", "railcar.png")).convert("RGBA")
     keys = ("s", "w", "sw", "se", "n", "e", "ne", "nw")
