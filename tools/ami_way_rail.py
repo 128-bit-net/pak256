@@ -237,7 +237,9 @@ class Track:
                 r, h = r * 0.86, h * 0.75
             if u > self.crest - 0.10:
                 h *= 0.6
-            tone = self.tone(x, y, u, rail, rnd)
+            # 行き止まりの先（レールの無い所）の石には、鉄粉と油を付けない（まくらぎが透けて見える）
+            bare = len(bed) > len(path) and (path[1].x - path[0].x) * (x - path[0].x) + (path[1].y - path[0].y) * (y - path[0].y) < 0
+            tone = self.tone(x, y, u, rail, rnd, bare)
             if tone in ("slope0", "slope1") and self.offset(bed, x - 0.01, y - 0.01) > self.offset(bed, x, y):
                 tone = "sunny"  # 光の来る側（影の反対）を向く斜面は明るく写り、上面と区別がつかなくなるので、暗い石にする
             verts, faces = stone(x, y, self.surface(u) - 0.008, r, h, rnd)
@@ -253,12 +255,14 @@ class Track:
         """まくらぎの幅の向き (c, s) のどちら側に影が落ちるか（光は画面の左から来て、影は升の +x・+y の側へ伸びる）"""
         return 1 if c + s >= -1e-6 else -1
 
-    def tone(self, x, y, u, rail, rnd):
+    def tone(self, x, y, u, rail, rnd, bare=False):
         look = self.look
         patch = _wave(x, y, 21)
         rust = look["rust"] * max(0.0, 1 - abs(u - rail) / 0.26) * (0.65 + 0.7 * _wave(x, y, 33))
         oil = look["oil"] * max(0.0, 1 - u / 0.27) * (0.35 + 1.3 * patch)
         soil = look["soil"] * max(0.0, (u - self.crest) / (self.bottom - self.crest)) * (0.5 + patch)
+        if bare:
+            rust = oil = 0.0
         v = rnd.random()
         for name, share in (("oil", oil), ("rust", rust), ("soil", soil)):
             if v < share:
