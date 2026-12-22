@@ -15,7 +15,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 from draw_trees import AGES, PX_H, PX_W, SPECIES  # noqa: E402
-from parts_tree import THIN, Tree, leaf_mat, lerp, rgb, unit  # noqa: E402
+from parts_tree import THIN, Tree, leaf_mat, lerp, ramp, rgb, unit  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192
@@ -38,9 +38,13 @@ OTHER = {"zelkova": ((132, 92, 38), (206, 156, 70)), "birch": ((140, 116, 40), (
 # 雪（量, 雪が載り始める上向きの度合い, 全部載る度合い）
 SNOW = {
     "bare": {"winter": (0.62, 0.05, 0.75), "snow": (0.95, 0.05, 0.55)},
-    "conifer": {"winter": (0.88, 0.0, 0.5), "snow": (0.96, 0.0, 0.5)},
+    "conifer": {"winter": (0.96, 0.0, 0.5), "snow": (0.96, 0.0, 0.5)},
     "leafy": {"snow": (0.90, 0.10, 0.75)},
 }
+# 針葉樹の雪の色（線形）: 光の側の枝・陰の側の枝。1 色だと、雪の地面より暗い灰色の木に見える。陰の側は緑と青みを残す
+CONIFER_SNOW = (np.array((0.96, 0.98, 1.0)), np.array((0.40, 0.56, 0.53)))
+# ヤシの葉の色（暗・明）。夏は熱帯の地面から浮く明るい黄緑
+PALM_LEAF = {"summer": ((48, 112, 38), (114, 184, 66)), "snow": ((36, 88, 40), (104, 156, 68))}
 
 
 def shell(T, n, centre, radii, low, jit=0.12):
@@ -250,7 +254,7 @@ def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width
     T.limb([(0, 0, 0), (0, 0, H * 0.4), (0, 0, H * 0.85)], r, r * 0.3, bark)
     n = 10
     ring = [(math.cos(2 * math.pi * i / n) * core * k, math.sin(2 * math.pi * i / n) * core * k, zb + 0.3) for i in range(n)] + [(0, 0, H * 0.94)]
-    T.add(ring, [(i, (i + 1) % n, n) for i in range(n)], [ci * 0.75] * (n + 1), up=[0.5] * (n + 1), load=[0.28] * (n + 1))
+    T.add(ring, [(i, (i + 1) % n, n) for i in range(n)], [ci * 0.75] * (n + 1), up=[0.5] * (n + 1), load=[0.10] * (n + 1))
     for i in range(layers):
         s = i / layers
         z = zb + (H * 0.955 - zb) * s ** 0.97
@@ -260,8 +264,11 @@ def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width
         for j in range(per):
             g, q = T.rnd.uniform(0.9, 1.1), T.rnd.uniform(0.86, 1.10)
             full = 0.1 if look == "winter" and T.srnd.random() < 0.45 else 1.0      # 冬は、雪の少ない枝を混ぜて緑を残す
-            T.bough(off + 2 * math.pi * (j + T.rnd.uniform(-0.18, 0.18)) / per, z + T.rnd.uniform(-0.2, 0.2) * H / layers, 0.05, ln * q,
+            phi = off + 2 * math.pi * (j + T.rnd.uniform(-0.18, 0.18)) / per
+            T.white = lerp(*CONIFER_SNOW, ramp(math.cos(phi - math.pi / 4), -0.15, 0.65))      # 画面の右を向く枝ほど陰の色
+            T.bough(phi, z + T.rnd.uniform(-0.2, 0.2) * H / layers, 0.05, ln * q,
                     2 * math.pi * ln * 0.62 / per + width * k, rise + 0.5 * s, droop, ci * g, ct * g, 4, 0.8, edge, full)
+    T.white = CONIFER_SNOW[0]
     n = 7
     tip_w = max(tip_w, 0.20 / k) if k < 0.7 else tip_w            # 若木の梢が、縮めて途切れない太さ
     tip = [(math.cos(6.2832 * i / n) * tip_w * k, math.sin(6.2832 * i / n) * tip_w * k, H * 0.895) for i in range(n)] + [(0, 0, H)]
@@ -326,7 +333,7 @@ def palm(T, k, look):
                     b = (i - 1) * 2
                     faces.append((b, b + 1, b + 3, b + 2))
             T.card(pts, faces, cols, nrm, load=[0.95, 0.6] * len(mid))
-    dark, light = rgb(36, 88, 40), rgb(104, 156, 68)
+    dark, light = (rgb(*c) for c in PALM_LEAF[look])
     off = 0.2
     for n, ln, rise, droop, w, g in ((7, 4.0, 0.05, 0.62, 0.72, 0.80), (7, 4.3, 0.42, 0.66, 0.80, 0.95), (5, 3.9, 0.85, 0.72, 0.76, 1.06)):
         off += 0.42

@@ -54,6 +54,7 @@ class Tree:
     def __init__(self, seed, snow=None):
         """snow = (量, 上向きの度合いの下, 上)。None なら雪は無い"""
         self.snow = snow
+        self.white = SNOW                       # 載せる雪の色（針葉樹は、枝の向きごとに替える）
         self.srnd = random.Random(seed + 7)     # 雪の乱数（形の乱数と分ける。雪の絵も、形は夏と同じになる）
         self.v, self.f, self.c, self.n = [], [], [], []
         self.light = []          # 影を落とさない面か（calm の葉の房）
@@ -67,7 +68,7 @@ class Tree:
         if self.snow:
             amt, lo, hi = self.snow
             up = up if up is not None else [n[2] for n in normals] if normals is not None else [-1.0] * len(cols)
-            cols = [lerp(c, SNOW, amt * ramp(u, lo, hi) * (load[i] if load is not None else 1.0)) for i, (c, u) in enumerate(zip(cols, up))]
+            cols = [lerp(c, self.white, amt * ramp(u, lo, hi) * (load[i] if load is not None else 1.0)) for i, (c, u) in enumerate(zip(cols, up))]
         self.v += [tuple(p) for p in pts]
         for f in faces:
             self.f.append(tuple(b + i for i in f))
