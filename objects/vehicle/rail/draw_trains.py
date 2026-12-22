@@ -240,6 +240,7 @@ VEHICLES = [
         "body": (64, 88, 120), "band": (44, 44, 52), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco/blender/render_diesel_loco.py。#683）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#818）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.2,  # 車体の端の面（運転室の前面・屋根）の、車両の端からの引っ込み（Blender のモデルの XE。連結器と緩衝梁は端近くまで）
         "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（diesel_loco.py の cph）
@@ -303,6 +304,7 @@ VEHICLES = [
         "name": "pak256_steam_loco", "role": "loco", "dir": "steam_loco", "stem": "steam_loco", "title": "蒸気機関車", "style": "steam",
         "blender": True,  # 絵は Blender（steam_loco/blender/render_steam_loco.py。#760）。このスクリプトは表だけ書く
         "player_body": True,  # 運転室と炭水車の車体が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
         "player_min_px": {"se": -1, "nw": -1},  # 前と後ろの面は会社の色にしない（側面だけ）ので、前後から見る se・nw は 0 画素でよい（検査の既定は 30）
         "body_inset_m": 0.05,  # 前後の梁の、車両の端からの引っ込み（steam_loco.py の XE。連結器の頭だけが端まで出る）
@@ -322,6 +324,7 @@ VEHICLES = [
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#761）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
         "coupler_width_m": 0.5, "coupler_z": (0.82, 0.98),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
@@ -354,6 +357,7 @@ VEHICLES = [
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#698）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#818）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.2,  # 車体の端の面（運転室の前面・屋根）の、車両の端からの引っ込み（Blender のモデルの XE。連結器と緩衝梁は端近くまで）
         "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（diesel_loco_2.py の cph）
@@ -369,6 +373,7 @@ VEHICLES = [
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach_2/blender/render_passenger_coach_2.py。#699）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の、車両の端からの引っ込み（passenger_coach_2.py の XE）
         "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（cph。幅 0.56m）
@@ -384,6 +389,7 @@ VEHICLES = [
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（railcar_2/blender/render_railcar_2.py。#713）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.04,  # 車体の端の、車両の端からの引っ込み（parts_dmu.py の XE）
         "coupler_width_m": 0.56, "coupler_z": (0.82, 0.98),  # 連結器の頭（cph。幅 0.56m）
@@ -397,6 +403,7 @@ VEHICLES = [
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": False,
         "blender": True,  # 絵は Blender（railcar_trailer_2/blender/render_railcar_trailer_2.py。#713）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.04,  # 車体の端の、車両の端からの引っ込み（parts_dmu.py の XE）
         "coupler_width_m": 0.56, "coupler_z": (0.82, 0.98),  # 連結器の頭（cph。幅 0.56m）
@@ -443,6 +450,7 @@ VEHICLES = [
         "cost": 57442000, "runningcost": 236, "intro_year": 1956,
         "blender": True,  # 絵は Blender（electric_loco_2/blender/render_electric_loco_2.py。#734）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#817）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.2,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（electric_loco_2.py の XE。連結器と緩衝梁は端近くまで）
         "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),  # 連結器の頭（electric_loco_2.py の cph）
@@ -459,6 +467,7 @@ VEHICLES = [
         "cost": 17865000, "runningcost": 247, "intro_year": 1971,
         "blender": True,  # 絵は Blender（emu_2/blender/render_emu_2.py。#735）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.2,  # 車体の端の面（運転台の前面）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
@@ -472,6 +481,7 @@ VEHICLES = [
         "body": (150, 172, 160), "band": (170, 40, 44), "cab": False,
         "blender": True,  # 絵は Blender（emu_trailer_2/blender/render_emu_trailer_2.py。#735）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の窓（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
