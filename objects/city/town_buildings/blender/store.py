@@ -1,7 +1,7 @@
 """量販店・雑居ビル（pak256_store）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。
-夜の灯り（店先・1 階の窓・上の階の一部・入口の段）は tools/lights.py。
+夜の灯り（店先・1 階の窓・上の階の一部）は tools/lights.py。
 - 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_store）と同じ: 幅 20m（x）× 奥行き 12m（y）、4 階建ての壁 13.6m（階高 3.4m）、
   屋上の縁まで 14.3m、屋上の看板塔（6×1.2m、x −6.96〜−0.96・y 2.57〜3.77）まで 16.8m。中心は原点。平らな屋根。
 - 壁は赤茶のタイル（材質のむらと縦の面の雨だれ。目地は 1px 未満なので描かない）。ガラスのカーテンウォールにしない。
@@ -37,7 +37,8 @@ TENANTS = {0: (0, "none"), 1: (1, "blind"), 2: (2, "none"), 3: (3, "part")}
 # 夜に点く窓 {(面, 階, 窓): 灯り}。1 階は店なので全部。上は借り手の区画でまとまって点く（27 のうち 7 つ）:
 # 3 階は角の区画（表の 2 つと、角を回った横の 1 つ）、4 階は表の左の 2 つと横の 1 つ、2 階は横の奥の 1 つ。灯りの強さは区画ごとに変える。
 # 点けるのはブラインドの無い窓だけ（明るいブラインドに灯りを重ねると、縮小で青緑に寄る）
-LIT = {**{("+x", 0, i): "warm" for i in range(3)},
+# 右端の窓は warm_dim（本体の縮小は front の右端の列を落とすことがあり、強い灯りだと打ち消した紫の下の色が出る）
+LIT = {("+x", 0, 0): "warm_dim", ("+x", 0, 1): "warm", ("+x", 0, 2): "warm",
        ("+y", 3, 0): "warm_dim", ("+y", 3, 1): "warm_dim",
        ("+y", 2, 4): "warm", ("+y", 2, 5): "warm", ("+x", 2, 2): "warm",
        ("+x", 1, 0): "warm_dim", ("+x", 3, 1): "warm"}
@@ -89,12 +90,13 @@ def build(variant):
     storefront(P, "+y", y1, -9.4, 9.4, 0.31, 2.8, alu, pal[:2], kick, 9, doors=((0.0, pw - 0.24, 2.2),),
                goods=goods, seed=692)
     # 夜は店先を全部点ける。ガラスの組で強弱を付け、商品は一番薄い灯りで形と色を残す（全部同じ強さだと、幅 19m の店先が平らな明るい帯に見えた）。
-    # 看板に接するガラスの上端と、端・腰に接する所は光らせない（縮小で白い点が並び、看板の黄色の縁が欠けた）
-    light_inside(P, before, "+y", -9.2, 9.2, 0.78, 2.55,
-                 {pal[0][0]: "warm", pal[0][1]: "warm", pal[1][0]: "warm_dim", pal[1][1]: "warm", **{m: "floor" for m in goods}})
-    before = set(P.children)
-    wbox(P, "+y", y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, stone, name="step")
-    light_inside(P, before, "+y", -1.1, 1.1, None, None, {stone: "floor"}, y1 + 0.1, y1 + 0.75)
+    # 光らせるのは下の暗いガラスだけ。上の明るいガラスの途中で終わらせると、昼に上端の段の角が 1 画素おきの暗い点に見えた。白い商品（goods の最後）も
+    # 光らせない（昼に暗い点が出た）。戸のガラスは上まで暗いので、戸の上の端まで光らせる
+    doors = {o for o in set(P.children) - before if o.name.startswith("dglass")}
+    lit = {pal[0][0]: "warm", pal[1][0]: "warm_dim", **{m: "floor" for m in goods[:-1]}}
+    light_inside(P, before | doors, "+y", -9.2, 9.2, 0.78, 1.9, lit)
+    light_inside(P, set(P.children) - doors, "+y", -9.2, 9.2, 0.78, 2.35, lit)
+    wbox(P, "+y", y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, stone, name="step")   # 段は光らせない（昼に点々が出た）
     # 看板の帯（黄の地に濃い赤の帯。字は省く）
     sign_board(P, "+y", y1, -8.68, 8.68, 3.1, 4.5, yellow, signband, out=0.35, inset=(0.6, 0.35))
 

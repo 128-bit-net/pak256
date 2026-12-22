@@ -1,7 +1,7 @@
 """集合住宅（pak256_apartment）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。
-夜の灯り（住戸の窓・玄関・玄関の段）は tools/lights.py。
+夜の灯り（住戸の窓・玄関）は tools/lights.py。
 - 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_apartment）と同じ: 幅 22m（x）× 奥行き 12m（y）、5 階建て（階高 3m）15m、
   屋上の縁 15〜15.6m。中心は原点。画面の左の面（+y）が南のバルコニーの側、右の面（+x）が妻。
 - +y の 2〜5 階は、外形の中へ 1.0m 引っ込めたバルコニー（腰壁 1.1m の帯・戸境の隔て板・奥の掃き出し窓）。外接は今の絵と同じ。
@@ -115,12 +115,10 @@ def build(variant):
     ea = x0 + bay * (ENTRANCE_BAY + 0.5)
     before = set(P.children)
     glass_doors(P, "+y", y1, ea, 1.8, 2.3, doorframe, g_hi, doorframe)
-    light_inside(P, before, "+y", ea - 0.7, ea + 0.6, 0.27, 1.85, {g_hi: "entrance"})
+    light_inside(P, before, "+y", ea - 0.7, ea + 0.6, 0.27, 1.85, {g_hi: "warm_dim"})   # 灯りの下の端。強い灯りだと、縮小で下端の行が落ちたときに打ち消した紫の色が出る
     wbox(P, "+y", y1, ea - 1.5, ea + 1.5, -0.02, 1.4, 2.6, 2.8, trim, name="canopy")
     wbox(P, "+y", y1, ea + 1.51, ea + 1.67, 0.0, 1.45, 0.0, 2.6, wall, name="wing")
-    before = set(P.children)
-    wbox(P, "+y", y1, ea - 1.3, ea + 1.3, 0.0, 1.2, 0.0, 0.15, conc, name="step")
-    light_inside(P, before, "+y", ea - 1.1, ea + 1.1, None, None, {conc: "floor"}, y1 + 0.1, y1 + 1.0)   # 庇の下の灯りが当たる
+    wbox(P, "+y", y1, ea - 1.3, ea + 1.3, 0.0, 1.2, 0.0, 0.15, conc, name="step")   # 段は光らせない（昼に点々が出た）
 
     # +x の妻: 各階に窓 3 つ（1.4×1.6m、今の位置）
     for f in range(NF):

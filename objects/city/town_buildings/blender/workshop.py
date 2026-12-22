@@ -78,14 +78,15 @@ def build(variant):
     # 明かり取りは 1 本の帯の窓を 6 つに割る（窓を 3 つ並べると、隣の枠と水切りが同じ面で重なる）
     before = set(P.children)
     steel_window(P, "+y", y1, 2.64, 2.2, 4.3, 1.0, 6, 1, sash, g_lo, g_hi, sill)
-    light_inside(P, before, "+y", 2.64 + 0.05, 2.64 + 2.15 - LIT_IN_A, 2.2 + LIT_IN_Z, 3.2 - LIT_IN_TOP, {g_lo: "warm", g_hi: "warm", sash: "floor"})   # 桟も弱く光らせる（消すと点の並びに見えた）
+    # 事務所の窓は warm にしない: 本体の縮小は front の右端の列・下端の行を落とすことがあり、強い灯りだと打ち消した紫の下の色が出る（#962）
+    light_inside(P, before, "+y", 2.64 + 0.05, 2.64 + 2.15 - LIT_IN_A, 2.2 + LIT_IN_Z, 3.2 - LIT_IN_TOP, {g_lo: "warm_dim", g_hi: "warm_dim", sash: "floor"})   # 桟も弱く光らせる（消すと点の並びに見えた）
     wins = [("+y", y1, 2.64 + d, 2.2, 0.7) for d in (-1.45, 0.0, 1.45)]
     # 妻（+x）: 窓 3 つ（1.4×1.6m、z 2.2〜3.8m）と、妻の三角の換気扇（フード付き）
     for a in (y0 + D / 6, 0.0, y1 - D / 6):
         before = set(P.children)
         steel_window(P, "+x", x1, a, 2.2, 1.4, 1.6, 2, 2, sash, g_lo, g_hi, sill)
         if a > 1:
-            light_window(P, before, "+x", a, 2.2, 1.4, 1.6, "open", {g_lo: "warm", g_hi: "warm", sash: "floor"})
+            light_window(P, before, "+x", a, 2.2, 1.4, 1.6, "open", {g_lo: "warm_dim", g_hi: "warm_dim", sash: "floor"})
         wins.append(("+x", x1, a, 2.2, 0.8))
     wbox(P, "+x", x1, -0.4, 0.4, -0.02, 0.1, 4.62, 5.32, sash, name="fanframe")
     wbox(P, "+x", x1, -0.3, 0.3, -0.02, 0.12, 4.7, 5.22, dark, name="fan")

@@ -93,7 +93,8 @@ def build(variant):
     band = D - 2 * 0.1 * 26.4
     before, gw = set(P.children), band - 0.24
     steel_window(P, "+x", x1, 0.0, 5.6, gw, 1.4, 8, 1, sash, g_lo, g_hi, trim)
-    light_inside(P, before, "+x", gw / 4 + 0.05, gw / 2 - LIT_IN_A, 5.6 + LIT_IN_Z, 7.0 - LIT_IN_TOP, {g_lo: "warm", g_hi: "warm", sash: "floor"})
+    # warm にしない: 本体の縮小は front の右端の列を落とすことがあり、強い灯りだと打ち消した紫の下の色が出る（#962）
+    light_inside(P, before, "+x", gw / 4 + 0.05, gw / 2 - LIT_IN_A, 5.6 + LIT_IN_Z, 7.0 - LIT_IN_TOP, {g_lo: "warm_dim", g_hi: "warm_dim", sash: "floor"})
     wins = [-band / 2 + band / 4 * (i + 0.5) for i in range(4)]
 
     # 窓の下の錆の垂れ（縦の面だけ）と、戸の脇の汚れ
