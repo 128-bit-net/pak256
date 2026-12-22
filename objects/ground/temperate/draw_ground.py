@@ -4,7 +4,8 @@
     python -X utf8 draw_ground.py [出力先]     出力先の既定はこのフォルダ。Outside は出力先の隣の Outside/ に出る
 
 pak256.LongScale の地面は、タイルが 256px（菱形は幅 256・高さ 128）、高さ 1 段が 32px
-（simuconf.tab の tile_height = 8）。絵はすべてこのスクリプトが数式から描く（他の pak の絵は使わない）。
+（simuconf.tab の tile_height = 8）。形・光・つなぎ目・線はこのスクリプトが、気候・水・壁の模様は ground_art.py が描く
+（numpy が要る。温帯の草の元の絵だけは Blender。blender/render_grass.py）。他の pak の絵は使わない。
 どの絵も、タイルの並び方（斜め格子）の周期に合わせてあるので、隣のタイルと継ぎ目なく並ぶ。
 決め事は docs/ground.md にまとめてある。
 
@@ -68,38 +69,10 @@ def vnoise(u, v, nu, nv, seed):
     return (a + (b - a) * tu) * (1 - tv) + (c + (d - c) * tu) * tv
 
 
-def lattice(x, y):
-    """マス内の画素 (x, y) を、斜め格子の周期（(128,64) と (128,-64) で一周）の座標 (a, b)（0..1）にする。"""
-    return ((x + 2 * y) % 256) / 256.0, ((x - 2 * y) % 256) / 256.0
-
-
-def warp(a, b, seed):
-    """座標を周期つきの雑音でゆがめる（格子の向きが絵に出ないようにする）。"""
-    return (a + 0.07 * (vnoise(a, b, 3, 3, seed + 50) - 0.5), b + 0.07 * (vnoise(a, b, 3, 3, seed + 51) - 0.5))
-
-
 # ---------------------------------------------------------------- タイルの形
 
 def corner_ys(sw, se, ne, nw):
     return 192 - STEP * sw, 256 - STEP * se, 192 - STEP * ne, 128 - STEP * nw
-
-
-def by_lattice(color_fn):
-    """lattice の座標だけで色が決まる color_fn(x, y) を、同じ座標では 1 回だけ計算する関数にする。
-
-    256×256 の画素の中に lattice の座標は 1/4 しかない。color_fn は x, y を
-    (x + 2y) % 256 と (x - 2y) % 256 を通してだけ使うこと（それ以外で使うと、この覚えで周期の絵に化ける）。
-    """
-    memo = {}
-
-    def color(x, y):
-        key = ((x + 2 * y) % 256, (x - 2 * y) % 256)
-        c = memo.get(key)
-        if c is None:
-            c = memo[key] = color_fn(x, y)
-        return c
-
-    return color
 
 
 def column_span(sw, se, ne, nw):
@@ -211,158 +184,24 @@ def flat_diamond(color_fn):
 
 # ---------------------------------------------------------------- 気候の絵（ClimateTexture）
 
-# 本体の気候の番号の順（温帯が 4）。色と模様は、気候ごとの tex_* が持つ
+# 本体の気候の番号の順（温帯が 4）。色と模様は、ground_art.py の CLIMATES（同じ順）が持つ
 CLIMATES = [("water",), ("desert",), ("tropic",), ("mediterran",), ("temperate",),
             ("tundra",), ("rocky",), ("arctic",)]
 
 
-def fbm(a, b, seed, octaves=((4, 0.45), (8, 0.30), (16, 0.17), (32, 0.08))):
-    """周期つきの雑音を重ねる（0..1）。"""
-    return sum(w * vnoise(a, b, n, n, seed + i) for i, (n, w) in enumerate(octaves))
+def _art():
+    """模様を作る部品（numpy が要る）。ここの形の関数だけを使う物（GUI・検査）には読ませない。"""
+    import ground_art
+    return ground_art
 
 
-def worley(a, b, n, seed):
-    """周期 n の細胞雑音。(最も近い点までの距離, 2 番目までの距離, 最も近い細胞の乱数) を返す（細胞の大きさが 1）。"""
-    fa, fb = (a % 1.0) * n, (b % 1.0) * n
-    ia, ib = math.floor(fa), math.floor(fb)
-    best = [9.0, 9.0, 0.0]
-    for di in (-1, 0, 1):
-        for dj in (-1, 0, 1):
-            ci, cj = ia + di, ib + dj
-            hi, hj = ci % n, cj % n
-            px = ci + 0.15 + 0.7 * _hash(hi, hj, seed)
-            py = cj + 0.15 + 0.7 * _hash(hi, hj, seed + 1)
-            d = math.hypot(fa - px, fb - py)
-            if d < best[0]:
-                best[1] = best[0]
-                best[0], best[2] = d, _hash(hi, hj, seed + 2)
-            elif d < best[1]:
-                best[1] = d
-    return best[0], best[1], best[2]
-
-
-def mix(c0, c1, t):
-    t = min(1.0, max(0.0, t))
-    return tuple(c0[i] + (c1[i] - c0[i]) * t for i in range(3))
-
-
-def grain(x, y, seed, amp=0.07):
-    """細かい粒（周期は斜め格子と同じ）。明るさの倍率を返す。"""
-    f = _hash((x + 2 * y) % 256, (x - 2 * y) % 256, seed + 9)
-    return 1.0 - amp + 2 * amp * f
-
-
-def tex_temperate(x, y, seed):
-    dark, light = (72, 120, 52), (118, 160, 76)
-    a, b = warp(*lattice(x, y), seed)
-    n = fbm(a, b, seed)
-    n = min(1.0, max(0.0, (n - 0.5) * 1.5 + 0.5))
-    return [c * grain(x, y, seed, 0.07) for c in mix(dark, light, n)]
-
-
-def tex_desert(x, y, seed):
-    """砂丘のさざ波（うねる縞）と、ところどころの小石。"""
-    a, b = warp(*lattice(x, y), seed)
-    w = fbm(a, b, seed, ((2, 0.6), (4, 0.4)))
-    ripple = 0.5 + 0.5 * math.sin(2 * math.pi * (5 * (a + b) + 9 * w))
-    big = fbm(a, b, seed + 20, ((3, 0.4), (6, 0.3), (12, 0.2), (24, 0.1)))
-    sand = mix((206, 178, 114), (232, 208, 148), 0.25 * ripple + 0.75 * big)
-    d1, d2, r = worley(*lattice(x, y), 14, seed + 40)
-    if d1 < 0.2 and r > 0.78:
-        sand = mix(sand, (150, 124, 90), 0.8 - d1 * 3)
-    return [c * grain(x, y, seed, 0.06) for c in sand]
-
-
-def tex_tropic(x, y, seed):
-    """濃い緑の下草。暗い茂みの塊と、明るい若葉の点。"""
-    a, b = warp(*lattice(x, y), seed)
-    n = fbm(a, b, seed, ((4, 0.35), (8, 0.3), (16, 0.2), (32, 0.15)))
-    col = mix((34, 98, 40), (86, 160, 58), (n - 0.35) * 2.2)
-    d1, d2, r = worley(*lattice(x, y), 20, seed + 30)
-    if d1 < 0.28:
-        col = mix(col, (116, 188, 66) if r > 0.5 else (22, 74, 34), 0.45 * (1 - d1 / 0.28))
-    return [c * grain(x, y, seed, 0.08) for c in col]
-
-
-def tex_mediterran(x, y, seed):
-    """乾いたオリーブ色の草地に、赤茶の土と石のまだら。"""
-    a, b = warp(*lattice(x, y), seed)
-    n = fbm(a, b, seed)
-    grass = mix((112, 134, 64), (170, 168, 88), (n - 0.3) * 2.0)
-    soil_m = fbm(a, b, seed + 20, ((6, 0.45), (12, 0.35), (24, 0.2)))
-    col = mix(grass, (176, 124, 84), (soil_m - 0.6) * 3.5)
-    d1, d2, r = worley(*lattice(x, y), 16, seed + 40)
-    if d1 < 0.18 and r > 0.7:
-        col = mix(col, (196, 188, 170), 0.7)
-    return [c * grain(x, y, seed, 0.07) for c in col]
-
-
-def tex_tundra(x, y, seed):
-    """灰緑のこけ・地衣類と、茶色の湿った土、残った雪の斑点。"""
-    a, b = warp(*lattice(x, y), seed)
-    n = fbm(a, b, seed)
-    moss = mix((92, 108, 78), (146, 152, 112), (n - 0.3) * 2.0)
-    m2 = fbm(a, b, seed + 20, ((6, 0.45), (12, 0.35), (24, 0.2)))
-    col = mix(moss, (96, 80, 62), (m2 - 0.6) * 3.5)
-    d1, d2, r = worley(*lattice(x, y), 18, seed + 40)
-    if d1 < 0.2:
-        col = mix(col, (176, 176, 140) if r > 0.55 else (70, 80, 66), 0.5 * (1 - d1 / 0.2))
-    sn = fbm(a, b, seed + 60, ((5, 0.5), (10, 0.3), (20, 0.2)))
-    if sn > 0.74:
-        col = mix(col, (226, 230, 236), (sn - 0.74) * 4)
-    return [c * grain(x, y, seed, 0.07) for c in col]
-
-
-def tex_rocky(x, y, seed):
-    """割れ目のある岩盤。板状の石が並び、板ごとに色が違う。"""
-    a, b = warp(*lattice(x, y), seed)
-    d1, d2, r = worley(a, b, 6, seed)
-    edge = d2 - d1
-    base = mix((104, 98, 92), (158, 150, 138), 0.2 + 0.7 * r)
-    base = mix(base, (130, 118, 104), 0.4 * vnoise(a, b, 8, 8, seed + 5))
-    fine = fbm(a, b, seed + 10, ((12, 0.5), (24, 0.3), (48, 0.2)))
-    col = mix(base, (74, 70, 66), (fine - 0.5) * 1.2 + 0.2)
-    if edge < 0.09:
-        col = mix(col, (50, 46, 44), 1.0 - edge / 0.09)
-    return [c * grain(x, y, seed, 0.08) for c in col]
-
-
-SNOW_LEVEL = 0.92   # 雪の模様全体の明るさ。光の当たる坂の面（LIT）で真っ白にならない上限に抑える（#233）
-
-
-def tex_arctic(x, y, seed):
-    """雪原。ゆるい吹きだまりの青い影と、きらめく粒。"""
-    a, b = warp(*lattice(x, y), seed)
-    n = fbm(a, b, seed, ((2, 0.5), (4, 0.3), (8, 0.2)))
-    col = mix((190, 204, 226), (228, 236, 248), (n - 0.25) * 1.9)
-    r = 0.5 + 0.5 * math.sin(2 * math.pi * (3 * (a - b) + 3 * n))
-    col = mix(col, (172, 190, 218), 0.25 * r)
-    f = _hash((x + 2 * y) % 256, (x - 2 * y) % 256, seed + 9)
-    if f > 0.985:
-        col, shine = (240, 244, 252), 1.0
-    else:
-        shine = 0.97 + 0.06 * f
-    return [c * shine * SNOW_LEVEL for c in col]
-
-
-def tex_water_base(x, y, seed):
-    """気候番号 0（水）の下絵。本体は水に Water を使うので見えない。"""
-    a, b = warp(*lattice(x, y), seed)
-    n = fbm(a, b, seed)
-    return [c * grain(x, y, seed, 0.07) for c in mix((60, 110, 160), (76, 128, 176), n)]
-
-
-CLIMATE_FUNCS = [tex_water_base, tex_desert, tex_tropic, tex_mediterran, tex_temperate,
-                 tex_tundra, tex_rocky, tex_arctic]
+def from_array(v):
+    """RGB か RGBA の配列を、RGBA の絵にする。"""
+    return Image.fromarray(v).convert("RGBA")
 
 
 def climate_texture(index):
-    seed = 11 + index * 7
-    fn = CLIMATE_FUNCS[index]
-    color = by_lattice(lambda x, y: rgba(*fn(x, y, seed)))
-    im = Image.new("RGBA", (CELL, CELL))
-    im.putdata([color(x, y) for y in range(CELL) for x in range(CELL)])
-    return im
+    return from_array(_art().climate(index))
 
 
 # ---------------------------------------------------------------- つなぎ目の絵（SlopeTrans・ShoreTrans）
@@ -486,68 +325,41 @@ def shore_trans(index):
 
 WATER_FRAMES = 8
 WATER_DEPTHS = 6
-WATER_COLORS = [(72, 128, 174), (60, 112, 164), (50, 96, 152), (42, 82, 140), (34, 66, 124), (28, 54, 108)]
 
 
 def water_cell(depth, frame):
-    base = WATER_COLORS[depth]
-    waves = [(1, 0, 1, 0.5), (0, 2, 1, 0.3), (2, 1, 2, 0.25), (1, 3, 3, 0.2), (3, -2, 2, 0.15)]
-
-    def color(x, y):
-        a, b = lattice(x, y)
-        s = 0.0
-        for m, n, w, amp in waves:
-            s += amp * math.sin(2 * math.pi * (m * a + n * b + w * frame / WATER_FRAMES))
-        k = 1.0 + 0.045 * s
-        r, g, bl = base[0] * k, base[1] * k, base[2] * k
-        if depth == 0 and s > 0.85:         # 波の頭を少し明るく
-            t = min(1.0, (s - 0.85) * 1.5)
-            r, g, bl = r + 38 * t, g + 40 * t, bl + 34 * t
-        return rgba(r, g, bl)
-
-    return flat_diamond(color)
+    """水 1 コマ。平らなタイルの形に、水の模様を塗る。"""
+    im = from_array(_art().F.square(_art().water_torus(depth, frame)))
+    im.putalpha(flat_diamond(lambda x, y: (0, 0, 0, 255)).getchannel("A"))
+    return Image.composite(im, new_cell(), im.getchannel("A"))
 
 
 # ---------------------------------------------------------------- 壁（Slopes・Basement）
 
-def rock(q, p, artificial):
-    """壁の色。q は壁に沿った位置、p は壁の面の縦の位置（周期は 128 と 64。隣・上下に継ぎ目なく並ぶ）。"""
-    a, b = (q % 128) / 128.0, (p % 64) / 64.0
-    if artificial:
-        base = 150.0
-        line = 0.0
-        if (q % 32) < 2 or (p % 32) < 2:
-            line = -26.0
-        n = vnoise(a, b, 8, 4, 5) * 12
-        v = base + n + line
-        return rgba(v, v * 0.98, v * 0.94)
-    n = 0.5 * vnoise(a, b, 4, 4, 21) + 0.3 * vnoise(a, b, 8, 8, 22) + 0.2 * vnoise(a, b, 16, 8, 23)
-    strata = math.sin(2 * math.pi * (b * 4 + 0.8 * vnoise(a, b, 4, 2, 24)))
-    v = 0.52 + 0.34 * n + 0.07 * strata
-    return rgba(138 * v, 124 * v, 106 * v)
-
-
-def wall(kind, h1, h2, artificial):
-    """壁 1 枚。kind: 0 = 左（南西→北西）、1 = 奥（北西→北東）。h1・h2 は始めと終わりの高さ（段。負は下がる）。"""
+def wall_shape(kind, h1, h2):
+    """壁 1 枚の形（L モードの絵。壁の画素が 255）。kind: 0 = 左（南西→北西）、1 = 奥（北西→北東）。
+    h1・h2 は始めと終わりの高さ（段。負は下がる）。"""
     if kind == 0:
         x0, base0, x1, base1 = 0, 192, 128, 128
     else:
         x0, base0, x1, base1 = 128, 128, 256, 192
     top0 = base0 - STEP * h1
     top1 = base1 - STEP * h2
-    pix = [(0, 0, 0, 0)] * (CELL * CELL)
-    shade = 1.0 if kind == 0 else 0.82
+    im = Image.new("L", (CELL, CELL), 0)
     for x in range(x0, x1):
         f = (x + 0.5 - x0) / (x1 - x0)
         base = base0 + (base1 - base0) * f
         top = top0 + (top1 - top0) * f
         for y in range(max(0, int(top) - 1), min(CELL, int(base) + 1)):
             if top <= y < base:
-                q = x
-                p = x + 2 * y if kind == 0 else x - 2 * y
-                r, g, b, _ = rock(q, p, artificial)
-                pix[y * CELL + x] = rgba(r * shade, g * shade, b * shade)
-    return from_pixels(pix)
+                im.putpixel((x, y), 255)
+    return im
+
+
+def wall(name, kind, h1, h2):
+    """壁 1 枚。name は slope（自然の壁）か basement（人工の壁）。"""
+    import numpy as np
+    return from_array(_art().wall(name, kind, np.asarray(wall_shape(kind, h1, h2)) > 0))
 
 
 # 壁の絵の並び: 番号 = h1 + h2*3（h1・h2 は 0〜2）、9・10 は片方が下がる形（本体の grund.cc の get_back_image_from_diff）
@@ -698,9 +510,9 @@ def build_all(outdir):
     write_dat(outdir, "water.dat", "Water", lines, "深さ 0 が浅い水、1〜5 が深い水。どれも 8 コマで動く")
 
     # Slopes（自然の壁）・Basement（人工の壁）。左 11 枚 + 奥 11 枚
-    for fname, objname, artificial, note in (
-        ("slope", "Slopes", False, "自然の壁。番号 0〜10 が左（南西→北西）、11〜21 が奥（北西→北東）"),
-        ("basement", "Basement", True, "人工の壁（建物の基礎）。並びは Slopes と同じ"),
+    for fname, objname, note in (
+        ("slope", "Slopes", "自然の壁。番号 0〜10 が左（南西→北西）、11〜21 が奥（北西→北東）"),
+        ("basement", "Basement", "人工の壁（建物の基礎）。並びは Slopes と同じ"),
     ):
         sheet = Sheet(fname, 11, 2)
         lines = []
@@ -710,7 +522,7 @@ def build_all(outdir):
                 if n == 0:
                     lines.append(f"Image[{idx}][0]=-")
                     continue
-                sheet.put(kind, n, wall(kind, h1, h2, artificial))
+                sheet.put(kind, n, wall(fname, kind, h1, h2))
                 lines.append(f"# h1={h1} h2={h2}")
                 lines.append(f"Image[{idx}][0]={sheet.ref(kind, n)}")
         sheet.save(outdir)

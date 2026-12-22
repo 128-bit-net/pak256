@@ -2,23 +2,25 @@
 
 ClimateTexture（256x256 の模様 8 枚）は、斜め格子の周期（(128,64) と (128,-64)）でずらしても同じ絵にならないと、
 隣のタイルと継ぎ目が出る。コミットしてある PNG を見る（描き直しはしない）。透明な画素が無いことも見る。
-Water は菱形で、ずらした先が隣のタイルに当たって重ならないので、ここでは見ない（docs/ground.md）。
+Water は菱形で、ずらした先が隣のタイルに当たって重ならないので、菱形に切る前の模様の周期と、並べたときの境の差を見る。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import os
 import sys
 import unittest
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground  # noqa: E402
+import ground_art  # noqa: E402
 
 PNG = os.path.join(ROOT, "objects", "ground", "temperate", "texture-climate.png")
 CELL = 256
 CLIMATES = 8
-SHIFTS = ((128, 64), (128, -64))  # 隣のタイルへの並びの 2 つのずれ（draw_ground.py の lattice の周期）
+SHIFTS = ((128, 64), (128, -64))  # 隣のタイルへの並びの 2 つのずれ（ground_field.py の lattice の周期）
 
 
 def period_problems(cell):
@@ -48,16 +50,126 @@ class ClimateTextureTest(unittest.TestCase):
                 self.assertEqual(period_problems(sheet.crop((i * CELL, 0, (i + 1) * CELL, CELL))), [])
 
 
-class ClimateColorTest(unittest.TestCase):
-    """気候の絵は同じ lattice の座標の色を使い回すので、色の関数そのものが周期であることを見る（絵では分からない）。"""
+def torus_gap(rgb):
+    """128 行 × 256 列の輪の色（小数）を (128, 64) ずらしたときの、差の最大。(256, 0) と (0, 128) は輪なので元から合う。"""
+    return float(np.abs(rgb - np.roll(rgb, (64, 128), (0, 1))).max())
 
-    def test_every_color_function_is_periodic(self):
-        for i, fn in enumerate(draw_ground.CLIMATE_FUNCS):
+
+class ClimateColorTest(unittest.TestCase):
+    """整数の絵は半分の輪をもう半分に写して作る（ground_field.py の finish）ので、写す前の色そのものが周期であることを見る
+    （絵では分からない）。"""
+
+    def test_every_climate_is_periodic_before_the_copy(self):
+        self.assertEqual(len(ground_art.CLIMATES), CLIMATES)
+        for i, fn in enumerate(ground_art.CLIMATES):
             with self.subTest(climate=i):
-                for y in range(0, CELL, 17):
-                    for x in range(0, CELL, 13):
-                        for dx, dy in SHIFTS:
-                            self.assertEqual(list(fn(x + dx, y + dy, 11)), list(fn(x, y, 11)), (x, y, dx, dy))
+                rgb = fn()
+                self.assertEqual(rgb.shape, (128, 256, 3))
+                self.assertLess(torus_gap(rgb), 1e-6)
+
+    def test_blender_grass_is_periodic_up_to_render_noise(self):
+        """草の元の絵は 2 つの半分の平均を取って使うので、元の絵がずれていると上の検査では分からない。
+        半分どうしの差は描画の粒だけ（平均 1.1）。草 1 つ分ずれていれば 10 を超える。"""
+        with Image.open(os.path.join(os.path.dirname(PNG), "blender", "grass_base.png")) as f:
+            base = np.asarray(f.convert("RGB")).astype(float)
+        self.assertEqual(base.shape, (128, 256, 3))
+        self.assertLess(np.abs(base - np.roll(base, (64, 128), (0, 1))).mean(), 2)
+        self.assertGreater(np.abs(base - np.roll(base, (64, 126), (0, 1))).mean(), 10)
+
+
+def unfold(cell):
+    """菱形の絵を、周期のずれで 256×256 に広げる。(絵, 画素ごとに菱形が覆った回数) を返す。"""
+    out, count = np.zeros((CELL, CELL, 3), int), np.zeros((CELL, CELL), int)
+    for dx, dy in ((0, 0), *SHIFTS, (0, 128)):
+        r = np.roll(cell, (dy, dx), (0, 1))
+        on = r[..., 3] > 0
+        out[on] = r[on][:, :3]
+        count += on
+    return out, count
+
+
+def seam_ratio(cell):
+    """菱形を並べたときの、菱形の境をまたぐ左右の画素の差の平均 ÷ 中の左右の画素の差の平均。つながっていれば 1 に近い。"""
+    square, _ = unfold(cell)
+    step = np.abs(square - np.roll(square, -1, 1)).mean(-1)
+    owner = cell[..., 3] > 0                       # 境: 片方だけが元の菱形の画素
+    border = owner != np.roll(owner, -1, 1)
+    return float(step[border].mean() / step[~border].mean())
+
+
+class WaterTest(unittest.TestCase):
+    """水の模様の周期（#911）と、コマの動き。コミットしてある PNG を見る。"""
+
+    @classmethod
+    def setUpClass(cls):
+        with Image.open(os.path.join(os.path.dirname(PNG), "water.png")) as f:
+            cls.sheet = np.asarray(f.convert("RGBA")).astype(int)
+
+    def cell(self, depth, frame):
+        return self.sheet[depth * CELL:(depth + 1) * CELL, frame * CELL:(frame + 1) * CELL]
+
+    def test_pattern_is_periodic_and_is_what_is_committed(self):
+        for depth, frame in ((0, 0), (1, 3), (4, 7)):
+            with self.subTest(depth=depth, frame=frame):
+                self.assertLess(torus_gap(ground_art.water_raw(depth, frame)), 1e-6)
+                square = Image.fromarray(ground_art.F.square(ground_art.water_torus(depth, frame)))
+                self.assertEqual(period_problems(square), [])
+                cell = self.cell(depth, frame)
+                on = cell[..., 3] > 0
+                self.assertTrue((np.asarray(square)[on] == cell[on][:, :3]).all())
+
+    def test_diamonds_join_without_gap_or_seam(self):
+        self.assertEqual(self.sheet.shape[:2], (draw_ground.WATER_DEPTHS * CELL, draw_ground.WATER_FRAMES * CELL))
+        for depth in range(draw_ground.WATER_DEPTHS):
+            for frame in range(draw_ground.WATER_FRAMES):
+                with self.subTest(depth=depth, frame=frame):
+                    cell = self.cell(depth, frame)
+                    self.assertTrue((unfold(cell)[1] == 1).all())
+                    self.assertLess(seam_ratio(cell), 1.25)
+
+    def test_last_frame_returns_to_the_first(self):
+        """最後 → 最初の動きが、ほかのコマの間と同じくらい（そこだけ飛ばない・止まらない）。"""
+        for depth in range(draw_ground.WATER_DEPTHS):
+            frames = [self.cell(depth, f) for f in range(draw_ground.WATER_FRAMES)]
+            steps = [np.abs(a - b).sum() for a, b in zip(frames, frames[1:] + frames[:1])]
+            self.assertGreater(min(steps), 0)
+            self.assertLessEqual(steps[-1], 1.15 * max(steps[:-1]), depth)
+            self.assertGreaterEqual(steps[-1], 0.85 * min(steps[:-1]), depth)
+
+
+class WallTest(unittest.TestCase):
+    """壁の絵の形と、光の向き（奥の壁が日なた、左の壁が日陰。建物と同じ。#911）。"""
+
+    def test_shape_and_light(self):
+        for name in ("slope", "basement"):
+            with Image.open(os.path.join(os.path.dirname(PNG), name + ".png")) as f:
+                sheet = np.asarray(f.convert("RGBA")).astype(int)
+            mean = {}
+            for kind in (0, 1):
+                for n, (h1, h2) in enumerate(draw_ground.WALL_SHAPES[1:], 1):
+                    with self.subTest(name=name, kind=kind, h1=h1, h2=h2):
+                        cell = sheet[kind * CELL:(kind + 1) * CELL, n * CELL:(n + 1) * CELL]
+                        shape = np.asarray(draw_ground.wall_shape(kind, h1, h2))
+                        self.assertTrue((cell[..., 3] == shape).all())
+                        mean[kind] = cell[shape > 0][:, :3].mean()
+            self.assertTrue(0.7 < mean[0] / mean[1] < 0.9, (name, mean))
+
+    def test_tundra_is_greener_than_rocky(self):
+        """ツンドラは緑の苔の色むらで岩の地面と見分ける（#911 のユーザーの決定）。"""
+        green = {i: ground_art.climate(i).astype(float)[..., 1] - ground_art.climate(i)[..., 0] for i in (5, 6)}
+        self.assertGreater(green[5].mean() - green[6].mean(), 8)
+        self.assertGreater(green[5].std(), 1.5 * green[6].std())
+
+    def test_no_shade_along_the_top_edge(self):
+        """上の縁に陰を付けない。2 段を超える壁は 2 段の絵を積むので、陰があると壁の途中に暗い線が出る（#911）。"""
+        for name in ("slope", "basement"):
+            for kind in (0, 1):
+                shape = np.asarray(draw_ground.wall_shape(kind, 2, 2)) > 0
+                lit = ground_art.wall(name, kind, shape)
+                depth = np.arange(256)[:, None] - np.argmax(shape, 0)[None, :]
+                top = lit[shape & (depth < 4)][:, :3].mean()
+                body = lit[shape & (depth >= 4)][:, :3].mean()
+                self.assertGreater(top / body, 0.97, (name, kind))
 
 
 class CornerLightTest(unittest.TestCase):
@@ -116,13 +228,20 @@ class SnowLightTest(unittest.TestCase):
         with Image.open(os.path.join(ground, "texture-lightmap.png")) as f:
             sheet = f.convert("RGBA")
         # 番号 9（1 段）と 18（2 段）は、全部の画素が光の当たる面の 1 つの明るさ
-        # 上限は、模様の全画素の割合（1.4%・12.9%）に余裕を足した値。雪を暗くするだけの直し（#233 の比べた案）の
-        # 2 段の 18% ほどに戻っても落ちる
-        for number, limit in ((9, 0.03), (18, 0.15)):
+        # 今の模様は 1 段・2 段とも 0%（#911）。わずかな余裕だけを持たせる
+        for number, limit in ((9, 0.001), (18, 0.001)):
             with self.subTest(number=number):
                 light = max(CornerLightTest.greys(sheet, number, 0, CELL))
                 self.assertGreater(light, 134)
                 self.assertLessEqual(white_share(snow, light), limit)
+
+    def test_other_climates_never_turn_white(self):
+        with Image.open(PNG) as f:
+            sheet = f.convert("RGB")
+        for i in range(1, 7):
+            for light in draw_ground.LIT.values():
+                with self.subTest(climate=i, light=light):
+                    self.assertEqual(white_share(sheet.crop((i * CELL, 0, (i + 1) * CELL, CELL)), light), 0)
 
     def test_white_share_sees_blown_out_snow(self):
         snow = Image.new("RGB", (4, 4), (228, 236, 248))
@@ -154,6 +273,19 @@ class CheckerSelfTest(unittest.TestCase):
         img = self.periodic()
         img.putpixel((0, 0), (0, 0, 40, 0))
         self.assertIn("透明な画素がある", period_problems(img))
+
+    def test_torus_and_seam_checks_see_a_break(self):
+        y, x = np.mgrid[0:128, 0:256]
+        wave = np.stack([128 + 40 * np.sin(2 * np.pi * (x + 2 * y) / 256)] * 3, -1)
+        self.assertLess(torus_gap(wave), 1e-6)
+        self.assertGreater(torus_gap(np.stack([x.astype(float)] * 3, -1)), 1)
+        spans = draw_ground.column_span(0, 0, 0, 0)
+        on = np.array([[draw_ground.covered(spans, i, j) for i in range(CELL)] for j in range(CELL)])
+        good = np.dstack([np.concatenate([wave, wave]).astype(int), on * 255])
+        self.assertLess(seam_ratio(good), 1.25)
+        bad = good.copy()
+        bad[:, 128:, :3] += 30                       # 菱形の右半分だけ明るい: 隣と段が付く
+        self.assertGreater(seam_ratio(bad), 1.25)
 
     def test_wrong_size_fails(self):
         self.assertTrue(period_problems(Image.new("RGBA", (128, 128))))
