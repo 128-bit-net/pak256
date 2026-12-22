@@ -1,4 +1,4 @@
-# セダンの街の車（絵は仮）。この表と PNG は draw_citycars.py が書き出す。直すときはスクリプトを直して流し直す。
+# セダンの街の車。この表は draw_citycars.py が書き出し、絵は blender/render_citycars.py が描く。直すときはスクリプトを直して流し直す。
 # 画面の大きさは pak128 の手本（ms_1932_dodge_green）の 2 倍（docs/vehicles.md の「街の車」）。値は手本に合わせた。
 obj: citycar
 name: pak256_citycar_sedan

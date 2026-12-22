@@ -1,6 +1,6 @@
 # 歩行者
 
-街の道路の脇を歩く人（本体の `obj: pedestrian`。[#172](https://github.com/128-bit-net/pak256/issues/172)）の、この pak の値と道具。決まりはサイトの [歩行者](https://128-bit-net.github.io/pak256/spec/pedestrian)（元は [site/spec/pedestrian.md](../site/spec/pedestrian.md)）。絵は仮。置き場は `objects/pedestrian/walkers/` で、`draw_pedestrians.py`（MIT）が `walkers.png` と `walkers.yaml` を書き出す。
+街の道路の脇を歩く人（本体の `obj: pedestrian`。[#172](https://github.com/128-bit-net/pak256/issues/172)）の、この pak の値と道具。決まりはサイトの [歩行者](https://128-bit-net.github.io/pak256/spec/pedestrian)（元は [site/spec/pedestrian.md](../site/spec/pedestrian.md)）。絵は 1 画素ずつ決めた点の絵（[#939](https://github.com/128-bit-net/pak256/issues/939)。案の比べは[記録](records/2026-12-22_street-ideas.md)、差し替えは[記録](records/2026-12-22_street-redraw.md)）。置き場は `objects/pedestrian/walkers/` で、`draw_pedestrians.py`（MIT）が `walkers.png` と `walkers.yaml` を書き出す。大人の頭は 4px、子どもは 5px。
 
 ## 種類
 
@@ -16,7 +16,7 @@
 
 ## 大きさ
 
-サイトの [歩行者](https://128-bit-net.github.io/pak256/spec/pedestrian)の「大きさと基準点」（大人 16px。2026-11-27、ユーザーの決定。#172。3 案の比べは[記録](records/2026-11-27_pedestrians.md)）。大きさは `draw_pedestrians.py` の `ADULT_PX` の 1 か所で変えられる（`--adult` で試しに書き出せる）。
+サイトの [歩行者](https://128-bit-net.github.io/pak256/spec/pedestrian)の「大きさと基準点」（大人 16px。2026-11-27、ユーザーの決定。#172。3 案の比べは[記録](records/2026-11-27_pedestrians.md)）。背丈は `draw_pedestrians.py` の点の絵の行数で決まる（大人 16・女性 15・子ども 12）。変えるときは絵（`FIGURES`）を描き直す。
 
 ## 歩く位置
 
@@ -24,4 +24,4 @@
 
 ## 雪の気候
 
-歩行者の絵に季節・気候の差はない（サイトの「歩行者」の「絵」）。雪の気候の路肩は明るいので、どの種類も見分けられる。
+歩行者の絵に季節・気候の差はない（サイトの「歩行者」の「絵」）。雪の気候の路肩は明るいので、暗い服の色は見分けやすいはず（今の絵は雪の上のゲームの画面では撮っていない。[記録](records/2026-12-22_street-redraw.md)）。
