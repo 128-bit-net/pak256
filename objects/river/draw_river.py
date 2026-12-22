@@ -6,7 +6,7 @@
 - 川の中心線は、まっすぐ・行き止まりは直線、角（隣り合う 2 辺）はタイルの角を中心にした半径 0.5 の円弧。
 - 岸の細かい凸凹・小石・波は、斜め格子の周期の面（ground_field.py）なので、辺の上でも隣の升と同じ値になり、つながる。
 - 坂の岸は、まわりの地面の坂と同じ明るさ（LightTexture の光 ÷ 16）を掛ける。
-- 夏の絵は季節 0、雪の絵は季節 1。雪の岸は、水ぎわの濡れた石の上に雪が積もり、外の端は雪の地面の模様（気候 7）と同じ色になる。
+- 夏の絵は季節 0、雪の絵は季節 1。雪の岸は、水ぎわまで雪が積もり、外の端は雪の地面の模様（気候 7）と同じ色になる。
 
 使い方（numpy と Pillow が要る。書き出した PNG と表は git に入れる）:
     python -X utf8 objects/river/draw_river.py
@@ -156,17 +156,17 @@ def bank_colour(g, k, right, snow):
     bank = bank * (1 + 0.20 * right * smooth(0.0, 0.3, k) * smooth(1.05, 0.6, k))[..., None]
     if not snow:
         return bank
-    # 雪の岸: 水ぎわの石を残して雪が積もり、雪の縁が水へ向けて丸く落ちる（日なたは白く、日陰は青い）
+    # 雪の岸: 土と石を出さず、水ぎわまで雪。雪の縁が水へ向けて丸く落ちる（日なたは白く、日陰は薄い青灰）
     flat = snow_ground()[g["py"], g["px"]][:, None, :]
     edge = smooth(1.0, 0.35, k)
-    shade = np.where((right > 0)[..., None], np.array((212, 218, 226.)), np.array((142, 160, 190.)))
-    drift = flat + (edge * np.abs(right) * 0.75)[..., None] * (shade - flat) + (2.0 * edge * grit)[..., None]
-    cover = smooth(0.02, 0.18, k + 0.07 * fine)
-    return bank * 0.86 * (1 - cover[..., None]) + drift * cover[..., None]
+    shade = np.where((right > 0)[..., None], np.array((222, 227, 234.)), np.array((168, 186, 211.)))
+    drift = flat + (edge * np.abs(right) * 0.75)[..., None] * (shade - flat) + (1.0 * edge * grit)[..., None]
+    lip = smooth(0.55, 0.05, k) * np.where(right > 0, 0.85, 0.5)       # 水ぎわに盛り上がった雪の白い縁
+    return drift + lip[..., None] * (np.array((228, 233, 240.)) - drift)
 
 
 #        浅い所の底   中ほど
-BED = (((112, 112, 84), (52, 96, 112)), ((104, 112, 104), (46, 84, 106)))     # 夏・雪
+BED = (((112, 112, 84), (52, 96, 112)), ((92, 122, 144), (46, 84, 106)))     # 夏・雪
 
 
 def foam_fade(t, noise):
@@ -186,6 +186,8 @@ def water_colour(g, deep, ribi, steps, snow):
     if snow:                                              # 岸に張った薄い氷
         ice = smooth(0.16, 0.05, deep + 0.05 * g["edge"]) * (0.55 if not steps else 0.25)
         water = water + ice[..., None] * (np.array((168, 188, 202.)) - water)
+        rim = smooth(0.11, 0.04, deep + 0.02 * g["edge"]) * (0.9 if not steps else 0.55)   # 水ぎわまで積もった雪
+        water = water + rim[..., None] * (np.array((214, 223, 235.)) - water)
     if steps:
         flow = sample(fields()["streak"][ribi], g["gx"], g["gy"])
         foam = smooth(*((0.35, 1.5) if steps == 1 else (0.0, 1.2)), flow) * smooth(0.0, 0.10, deep)

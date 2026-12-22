@@ -131,11 +131,12 @@ def mediterran():
     return F.flatten(F.match_mean(F.shrink(c), MEDITERRAN), 40, 0.3)
 
 
-TUNDRA = (118, 118, 92)
+TUNDRA = (112, 120, 86)
+MOSS, PEAT = np.array((90, 116, 66.)), np.array((136, 128, 96.))   # こけの緑の所と、枯れた所
 
 
 def tundra():
-    """低いこけの塊と、灰色の地衣類の斑点、間の湿った暗い土。"""
+    """低いこけの塊と、灰色の地衣類の斑点、間の湿った暗い土。こけの緑と枯れ草色の色むら（岩の地面と見分ける）。"""
     fuzz = band(133, 1.0, 3.2)
     lump = band(134, 5, 14, tilt=0.3) + 0.35 * band(135, 2.5, 6)
     d1, _, i, _, _ = F.cells(300, 132)
@@ -147,7 +148,12 @@ def tundra():
     lichen = smooth(0.0, 0.5, dome(d1 + 0.7 * band(139, 1.5, 5), size)) * (1 - wet)
     c = c + lichen[..., None] * (np.array((166, 168, 148.)) - c) * 0.6
     c = c * F.lit(h, ambient=0.5)[..., None]
-    return calm(F.seen(h, c)[0], TUNDRA, 0.42)
+    c = calm(F.seen(h, c)[0], TUNDRA, 0.42)
+    # 色むらは、静かにする仕上げ（calm）の後に足す（前に足すと、色の違いも弱まる）
+    n = F.shrink(band(140, 14, 30) + 0.35 * band(141, 4, 9))
+    patch = PEAT + smooth(-0.9, 0.9, n / n.std())[..., None] * (MOSS - PEAT)
+    # 升の幅で緑の濃い所がくり返すと縦の縞に見えるので、長いむらを消す
+    return F.match_mean(F.flatten(c + 0.55 * (patch - patch.mean((0, 1))), 28, 0.0), TUNDRA)
 
 
 ROCKY = (132, 126, 116)
