@@ -12,6 +12,8 @@ import argparse
 import os
 import sys
 
+from PIL import Image, ImageChops
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
@@ -22,6 +24,45 @@ OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
 KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse",
         "factory", "apartment", "shop", "store", "townhall")
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
+# 夜の灯りのある物: {名前: コマ数}。シートは上から back のコマ 0〜N-1、一番下が front（灯り。コマによらず同じ）
+LIT = {"office": 4}
+
+
+# コマの間で、これより色が違う画素だけを動いた部品とする（それ以下は描画のノイズ。実測で 16 以下。2026-12-23）
+MOVED = 16
+
+
+def _moved(base, frame):
+    """コマ 0 と frame の RGB の絵で、動いた画素の L のマスク。"""
+    diff = ImageChops.difference(base, frame).split()
+    return ImageChops.lighter(ImageChops.lighter(diff[0], diff[1]), diff[2]).point(lambda v: 255 if v > MOVED else 0)
+
+
+def save_lit(model, work, out, phases, blender):
+    """灯りと動きのある物のシートを書く。上から back のコマ、一番下が front。コマ 1 以降は、コマ 0 に動いた画素だけを重ねる
+    （描画のノイズでほかの画素と打ち消しの色が毎コマ変わるのを防ぐ）。"""
+    names = [f"{s}_p{p}" for p in range(phases) for s in SEASONS]
+    got = render.lit_cells(model, work, names, blender)
+    rows, front = [[] for _ in range(phases)], []
+    for s in SEASONS:
+        back0, over = got[f"{s}_p0"]
+        plain0 = post.cell(os.path.join(work, f"{s}_p0_raw.png"), 256)
+        front.append(over)
+        rows[0].append(back0)
+        for p in range(1, phases):
+            moved = _moved(plain0, post.cell(os.path.join(work, f"{s}_p{p}_raw.png"), 256))
+            if ImageChops.multiply(moved, over.getchannel("A").point(lambda a: 255 if a else 0)).getbbox():
+                sys.exit(f"[buildings] 灯りが動く部品に重なっている: {s} コマ {p}")
+            frame = back0.copy()
+            frame.paste(got[f"{s}_p{p}"][0], (0, 0), moved)
+            rows[p].append(frame)
+    rows = [post.sheet(r) for r in rows] + [post.sheet(front)]
+    sheet = Image.new("RGBA", (rows[0].width, sum(r.height for r in rows)), (0, 0, 0, 0))
+    y = 0
+    for r in rows:
+        sheet.paste(r, (0, y))
+        y += r.height
+    sheet.save(out)
 
 
 def main(argv=None):
@@ -34,8 +75,13 @@ def main(argv=None):
     if unknown:
         ap.error(f"知らない名前: {' '.join(unknown)}")
     for key in a.names or KEYS:
-        cells = render.cells(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), SEASONS, a.blender)
-        post.sheet([cells[s] for s in SEASONS]).save(os.path.join(OUT, f"{key}.png"))
+        model, work = os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key)
+        out = os.path.join(OUT, f"{key}.png")
+        if key in LIT:
+            save_lit(model, work, out, LIT[key], a.blender)
+        else:
+            cells = render.cells(model, work, SEASONS, a.blender)
+            post.sheet([cells[s] for s in SEASONS]).save(out)
         print(f"[buildings] {key}.png を書いた", flush=True)
 
 

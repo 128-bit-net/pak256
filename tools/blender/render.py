@@ -17,11 +17,14 @@ import shutil
 import subprocess
 import sys
 
+from PIL import Image
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import device  # noqa: E402
+import lights  # noqa: E402
 import post  # noqa: E402
 import priority  # noqa: E402
 import slots  # noqa: E402
@@ -154,6 +157,19 @@ def cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, 
     return out
 
 
+def lit_cells(model_path, workdir, variants=(), blender=None, cell=256, front=True, timeout=None):
+    """灯りのある建物を描かせて、変種ごとの {変種: (back, front)} の RGBA を返す（lights.apply）。"""
+    plain = cells(model_path, workdir, variants, blender, cell, False, timeout)
+    out = {}
+    for v, img in plain.items():
+        path = os.path.join(os.path.abspath(workdir), f"{v}_light.png")
+        if not os.path.isfile(path):
+            sys.exit(f"[blender] 灯りのマスクが無い: {path}")
+        mask = Image.open(path).convert("RGBA").getchannel("R")
+        out[v] = lights.apply(img, mask, mask.width // cell, front)
+    return out
+
+
 def road_vehicle(script, doc, key, rows=None, argv=None):
     """道路の車両の描くスクリプト（objects/vehicle/road/<物>/blender/render_<物>.py）の中身（#763）。
 
@@ -190,8 +206,6 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
-    from PIL import Image
-
     n = len(rows) if rows else 1
     sheet = Image.new("RGBA", (256 * len(V.DIRECTIONS), 256 * n), (0, 0, 0, 0))
     for r in range(n):
@@ -248,8 +262,6 @@ def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, rows
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
-    from PIL import Image
-
     n = len(rows) if rows else 1
     sheet = Image.new("RGBA", (cell * len(V.DIRECTIONS), cell * n), (0, 0, 0, 0))
     for r in range(n):

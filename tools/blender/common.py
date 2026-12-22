@@ -13,6 +13,8 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import device  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import lights  # noqa: E402
 
 TILE_M = 26.4
 PXM = 256 / (TILE_M * math.sqrt(2))   # 画面で水平の 1m の px（約 6.86）
@@ -404,11 +406,27 @@ def render_mask(path):
     """会社の色の面だけを段の値（step + 1）で描いたマスクを path に書く。
     全部の面を発光の単色に替え（会社の色の面は (step + 1) / 255、ほかは 0）、1 サンプル・縁のぼかし無しで描く。
     1 画素が 1 つの面だけを映すので、縮めるときの多数決（playercolor.Mask.apply）にそのまま渡せる。描いた後、材質と設定を元に戻す。"""
+    zone_cache = {}
+
+    def value(m):
+        if m is not None and "pc_zone" in m:
+            import json
+            if m.name not in zone_cache:
+                zone_cache[m.name] = _zone_mask_material(f"_zone_{m.name}", json.loads(m["pc_zone"]), ZONE_EXTRA.get(m.name))
+            return zone_cache[m.name]
+        if m is not None and "pc_blend" in m:
+            return KEEP_BLEND
+        return int(m["pc_step"]) + 1 if m is not None and "pc_step" in m else (KEEP_VALUE if m is not None and "pc_keep" in m else 0)
+
+    _render_flat(path, value)
+
+
+def _render_flat(path, value_of):
+    """全部の面を発光の単色に替えて path に描き、材質と設定を元に戻す。value_of(材質) は値（0〜255）か、そのまま使う材質を返す。"""
     sc = bpy.context.scene
     saved = [(o, [s.material for s in o.material_slots]) for o in bpy.data.objects if o.type == "MESH"]
     old = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces, sc.render.dither_intensity)
     cache = {}
-    zone_cache = {}
 
     def flat(value):
         if value not in cache:
@@ -428,15 +446,8 @@ def render_mask(path):
     try:
         for o, mats in saved:
             for slot, m in zip(o.material_slots, mats):
-                if m is not None and "pc_zone" in m:
-                    if m.name not in zone_cache:
-                        import json
-                        zone_cache[m.name] = _zone_mask_material(f"_zone_{m.name}", json.loads(m["pc_zone"]), ZONE_EXTRA.get(m.name))
-                    slot.material = zone_cache[m.name]
-                elif m is not None and "pc_blend" in m:
-                    slot.material = flat(KEEP_BLEND)
-                else:
-                    slot.material = flat(int(m["pc_step"]) + 1 if m is not None and "pc_step" in m else (KEEP_VALUE if m is not None and "pc_keep" in m else 0))
+                v = value_of(m)
+                slot.material = flat(v) if isinstance(v, int) else v
         sc.cycles.samples = 1
         sc.cycles.use_denoising = False
         sc.cycles.filter_width = 0.01
@@ -450,6 +461,57 @@ def render_mask(path):
         sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces, sc.render.dither_intensity = old
         for m in cache.values():
             bpy.data.materials.remove(m)
+
+
+# ---- 夜の灯り（tools/lights.py。docs/blender-art.md の「夜の灯り」）----
+def light_mat(m, name):
+    """材質 m の写しに灯りの印を付けて返す（昼の見た目は m と同じ。名前は `<m>_lit_<灯り>`）。name は lights.LIGHTS の名前。
+    灯りにする部品にだけ、返った材質を使う。"""
+    lights.value(name)   # 知らない名前はここで止める
+    key = f"{m.name}_lit_{name}"
+    if key in bpy.data.materials:
+        return bpy.data.materials[key]
+    c = m.copy()
+    c.name = key
+    c["light"] = name
+    return c
+
+
+def light_ground(x0, x1, y0, y1, name, z=0.02, parent=None):
+    """地面の上の灯り（足元の光）。ゲーム座標の長方形。絵には映らず、灯りのマスクにだけ映る（建物などに隠れる所は隠れる）。"""
+    m = light_mat(mat("light_ground", (0.5, 0.5, 0.5)), name)
+    o = box("light_ground", x0, x1, y0, y1, z - 0.01, z, m, parent=parent)
+    o.hide_render = True
+    o["light_only"] = 1
+    return o
+
+
+def light_ellipse(x, y, rx, ry, name, z=0.02, parent=None):
+    """地面の上の楕円の灯り（足元の光）。light_ground と同じで、絵には映らない。"""
+    m = light_mat(mat("light_ground", (0.5, 0.5, 0.5)), name)
+    o = cyl("light_ground", 0, 0, 0, 1.0, 0.01, "z", m, verts=48, parent=parent)
+    o.scale = (rx, ry, 1.0)
+    o.location = G(x, y, z - 0.005)
+    o.hide_render = True
+    o["light_only"] = 1
+    return o
+
+
+def has_lights():
+    return any("light" in m for m in bpy.data.materials)
+
+
+def render_light_mask(path):
+    """灯りの面だけを番号（lights.value）で描いたマスクを path に書く。render_mask と同じで、1 画素が 1 つの面だけを映す。
+    絵に映らない足元の光（light_ground）は、この間だけ映す。"""
+    hidden = [o for o in bpy.data.objects if o.get("light_only")]
+    try:
+        for o in hidden:
+            o.hide_render = False
+        _render_flat(path, lambda m: lights.value(m["light"]) if m is not None and "light" in m else 0)
+    finally:
+        for o in hidden:
+            o.hide_render = True
 
 
 # ---- 大きい物（複数のタイル）を、1 枚の絵からタイルごとのセルに切るための、タイル番号の絵（tools/blender/cells.py）----

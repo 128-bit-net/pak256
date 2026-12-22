@@ -4,7 +4,7 @@
 
 - モデルの .py が決めること（決まりは docs/blender-art.md の「モデルの決まり」）:
   `CELL`（セルの px。既定 256）・`ORIGIN_Y`（セルの中の原点の y。既定 192）・`VARIANTS`（変種の名前の並び）・`build(variant)`（その変種の物を作る）。
-- 変種ごとに `<出力>/<変種>_raw.png`（3 倍の絵）を書く。モデルが `TILES = (cx, cy, nx, ny)` を持てば `<変種>_tiles.png`（タイル番号の絵）も書く。会社の色の面（`common.player_mat`）があれば `<変種>_mask.png` も書く。
+- 変種ごとに `<出力>/<変種>_raw.png`（3 倍の絵）を書く。モデルが `TILES = (cx, cy, nx, ny)` を持てば `<変種>_tiles.png`（タイル番号の絵）も書く。会社の色の面（`common.player_mat`）があれば `<変種>_mask.png` も、灯り（`common.light_mat`・`light_ground`）があれば `<変種>_light.png` も書く。
 - 変種の間で、カメラと光以外の物と材質を全部消す（材質は名前で使い回されるので、変種ごとの違いが残らないようにする）。
 - 出力のフォルダは絶対パスで渡す（相対だと Blender の起動したフォルダの下に書く。#670 の試作で C:/out に書いた）。
 - 始めに自分の優先度を下げる（Windows だけ。環境変数 `SHEET_PRIORITY`。priority.py）。
@@ -60,6 +60,8 @@ def main():
             common.render_tile_ids(os.path.join(outdir, f"{v}_tiles.png"), *mod.TILES)
         if any("pc_step" in m or "pc_zone" in m for m in bpy.data.materials):
             common.render_mask(os.path.join(outdir, f"{v}_mask.png"))
+        if common.has_lights():
+            common.render_light_mask(os.path.join(outdir, f"{v}_light.png"))
 
 
 main()
