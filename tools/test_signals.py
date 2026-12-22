@@ -4,6 +4,7 @@
 import glob
 import os
 import re
+import sys
 import unittest
 
 import yaml
@@ -13,7 +14,7 @@ CLEAR = (231, 255, 255)
 DIRS = 4  # n・s・w・e
 DIAGONALS = 8  # 曲がり NE・SE・NW・SW × 中の 2 向き（roadsign_t::calc_diagonal_index の順）
 FRONT_DIRS = (0, 2)  # 灯りの面がこちらから見える向き（n・w）
-FRONT_DIAGONALS = (0, 2, 3, 4, 5, 7)  # 面が見える斜めの絵。南東へ進む 1・6 だけが背中（draw_signal.py）
+FRONT_DIAGONALS = (0, 2, 3, 4, 5, 7)  # 面が見える斜めの絵。南東へ進む 1・6 だけが背中（objects/signal/signal_layout.py）
 FOOT_HALF = 0.8 / 26.4  # 土台（1.6m 角）の半分（タイル）
 
 FLAGS = ("is_signal", "is_presignal", "is_prioritysignal", "is_longblocksignal", "free_route", "end_of_choose")
@@ -190,6 +191,26 @@ class SignalTest(unittest.TestCase):
             self.assertNotIn(key, seen, f"{d['name']} と {seen.get(key)} の絵が同じ")
             seen[key] = d["name"]
 
+    def test_marks_drawn(self):
+        """目印（優先の三角・長閉塞の板・選択の進路の灯）が、面の見える向きの灯りより下に白く出る。
+
+        配線の箱やはしごの有無でも絵は変わるので、test_kinds_differ だけでは目印の描き落としを見つけられない。
+        """
+        for p, d in signals():
+            rail, kind, shape, _, _ = SPECS[d["name"]]
+            if rail != RAIL or shape == "board":
+                continue
+            im, white = load_sheet(p), 0
+            for i in FRONT_DIRS:
+                px = straight_cell(im, 0, i).load()
+                lamp = max(y for y in range(256) for x in range(256) if is_red(*px[x, y]))
+                white += sum(min(px[x, y]) > 175 and max(px[x, y]) - min(px[x, y]) < 20 and px[x, y] != CLEAR
+                             for y in range(lamp + 6, 256) for x in range(256))
+            if kind in ("priority", "long", "choose"):
+                self.assertGreaterEqual(white, 5, f"{d['name']}: 目印の白い画素が無い")
+            else:
+                self.assertEqual(white, 0, f"{d['name']}: 目印の無い種類に白い画素がある")
+
     def test_semaphore_arms(self):
         """腕木の角度。赤い腕は青と黄で上、黄の腕は青だけで上（黄の状態は「赤が上・黄が水平」。#500）。"""
         def top(c, pred):
@@ -241,6 +262,41 @@ class SignalTest(unittest.TestCase):
                     msg = f"{d['name']}: 状態 {s} の {name}"
                     self.assertAlmostEqual(got_a, a, delta=0.02, msg=msg + " の軸に沿う位置")
                     self.assertAlmostEqual(got_c, c, delta=0.02, msg=msg + " の立つ側")
+
+    def test_height(self):
+        """上端の高さが、決めた大きさ（docs/signals.md の「大きさ」）と合う。腕木は、腕を上げた青の絵が一番高い（#856）。"""
+        sys.path.insert(0, os.path.join(ROOT, "objects", "signal"))
+        import signal_layout as L
+        tops = {"light": {2: 6.41, 3: 7.79}, "board": {1: 6.2}}
+        for spec in L.SIGNALS:
+            im = load_sheet(os.path.join(L.HERE, spec["folder"], spec["key"] + ".yaml"))
+            states = L.states(spec)
+            for row, col, (u, v), direction, state in L.cells(spec):
+                px = cell(im, row, col).load()
+                got = min(y for y in range(256) if any(px[x, y] != CLEAR for x in range(256)))
+                msg = f"{spec['key']}: {row} 行 {col} 列の上端"
+                if spec["shape"] != "arm":   # 面は柱の中心から前後に少しずれる（1〜2px）
+                    want = 128 + (u + v) * 64 - tops[spec["shape"]][states] * 5.94
+                    if spec["shape"] == "board":   # 角板は、画面で上がる側の角が高い（半幅 1.3m）
+                        want -= 1.3 / 26.4 * 64
+                    self.assertAlmostEqual(got, want, delta=3, msg=msg)
+                elif state == 1:             # 上げた腕の先は、軸 4.9m + 長さ 3.4m × sin 45 度 + 幅。画面の上下は、腕の出る向きの分だけ動く
+                    axis, near = next((d[1], d[3]) for d in L.DIRS if d[0] == direction)
+                    x = (1 if near else -1) * 3.4 * 0.7071 / 26.4   # 線路と反対の側へ出る量（タイル。c の + が画面の下）
+                    want = 128 + (u + v + x) * 64 - (4.9 + (3.4 + 0.45) * 0.7071) * 5.94
+                    self.assertAlmostEqual(got, want, delta=4, msg=msg)
+
+    def test_drawing_files(self):
+        """描く元の決まり: 環境で変わらない・MIT・一覧の種類が検査の表とそろう。"""
+        folder = os.path.join(ROOT, "objects", "signal")
+        for rel in ("signal_layout.py", "blender/parts_signal.py", "blender/signals.py", "blender/render_signals.py", "rail_signal/draw_signal.py"):
+            with open(os.path.join(folder, rel), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("MIT License", text.split('"""')[1], rel)
+            self.assertNotIn("os.environ", text, rel)
+        sys.path.insert(0, folder)
+        import signal_layout as L
+        self.assertEqual(sorted(s["name"] for s in L.SIGNALS), sorted(SPECS))
 
     def test_diagonal_stands_beside_the_line(self):
         """斜めの絵の柱は、斜めの線（辺の中点どうし）の進む向きの右、直線の脇の距離 / √2 の所に立つ（#372）。"""
