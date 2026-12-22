@@ -127,7 +127,7 @@ def rail_materials():
 
 # ---- ホーム ----
 def platform(sc, c0=D.PLATFORM_C[0], c1=D.PLATFORM_C[1], z=D.PLATFORM_Z, z0=0.0, tactile=True):
-    """線路の脇のホーム（下面 z0・上面 z）。笠石・点字ブロック・目地。連なりの端では手前で止め、端に縁を上げる（draw_stops.py の platform）。"""
+    """線路の脇のホーム（下面 z0・上面 z）。笠石・点字ブロック・目地。連なりの端では手前で止め、端に縁を上げる。"""
     M = sc.M
     a0 = -D.T + D.END_A if sc.north else -D.T
     a1 = D.T - D.END_A if sc.south else D.T

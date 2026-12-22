@@ -67,6 +67,15 @@ def monorail_stop_script():
 ELEV_SHIFT = monorail_stop_script().ELEV_SHIFT
 
 
+# 線路の駅と同じ Blender のモデル・作りの駅: (置き場, 名前)
+TRACK_STOPS = [("rail_stops", k) for k in ("train_station", "freight_station")] + [
+    (f"{g}_stops", f"{g}_{k}") for g in ("narrow", "wide") for k in ("train_station", "freight_station")]
+
+
+def stop_sheet_path(folder, key):
+    return os.path.join(ROOT, "objects", "station", folder, key + ".png")
+
+
 PLAYER1_RGB = {(0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60, 0x84, 0xA7),
                (0x74, 0x97, 0xBD), (0x88, 0xAB, 0xD3), (0x9C, 0xBE, 0xE9), (0xB0, 0xD2, 0xFF)}
 
@@ -149,8 +158,8 @@ class StationTest(unittest.TestCase):
     def test_rail_platform_spans_from_track_to_tile_edge(self):
         """線路の駅のホームは c = 0.58（車体の脇）からタイルの端 c = 1.0 まで（#334）。ホームの上面（高さ 0.9m）の画素で見る。"""
         from PIL import Image
-        for name in ("train_station", "freight_station"):
-            sheet = os.path.join(ROOT, "objects", "station", "rail_stops", name + ".png")
+        for folder, name in TRACK_STOPS:
+            sheet = stop_sheet_path(folder, name)
             with Image.open(sheet) as im:
                 px = im.convert("RGB").load()
             for col, axis in ((0, "NS"), (1, "EW")):
@@ -161,41 +170,6 @@ class StationTest(unittest.TestCase):
                     y = int(128 + (u + v) * 64 - 0.9 * 5.94)
                     painted = px[x, y] != (231, 255, 255)  # ホームは後ろの絵（0 行）。前の絵の屋根は画面で重なるので見ない
                     self.assertEqual(painted, want, f"{sheet}: {axis} c={c}")
-
-    def drawn_boxes(self, rs, stop, row, layout):
-        """向き layout の row 行の絵で、描いた箱の (c の下限, c の上限, a の下限, a の上限, 高さ) を返す。"""
-        out, orig = [], rs.db.flat_box
-        ns = layout % 2 == 0  # 偶数の向きは NS（c = u）、奇数は EW（c = v）
-        rs.db.flat_box = lambda cv, u0, u1, v0, v1, *rest: out.append(
-            ((u0, u1, v0, v1) if ns else (v0, v1, u0, u1)) + tuple(rest[:2]))
-        try:
-            rs.cell(stop, row, layout)
-        finally:
-            rs.db.flat_box = orig
-        return [tuple(round(v, 6) for v in b) for b in out]
-
-    def station_scripts(self):
-        """線路・モノレール・狭軌の駅の (停留所の名前, 描く道具, 表の項目)。"""
-        for folder in ("rail_stops", "monorail_stops", "narrow_stops", "wide_stops"):
-            spec = importlib.util.spec_from_file_location(
-                folder, os.path.join(ROOT, "objects", "station", folder, "draw_stops.py"))
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            for key, stop in mod.STOPS.items():
-                yield key, getattr(mod, "rs", mod), stop
-
-    def test_far_platform_mirrors_near(self):
-        """奥の向き（8〜15）は、手前の向き（0〜7）の後ろと前の箱を c = 1 - c に写し、全部を後ろの絵に描く（#481）。
-
-        箱で描く関数の検査。線路の駅の関数は、狭軌・広軌の駅が使う（線路の駅の絵は Blender。test_rail_far_platform）。
-        """
-        for key, rs, stop in self.station_scripts():
-            for i in range(8):
-                near = self.drawn_boxes(rs, stop, 0, i) + self.drawn_boxes(rs, stop, 1, i)
-                want = [tuple(round(v, 6) for v in (1 - b[1], 1 - b[0]) + b[2:]) for b in near]
-                self.assertTrue(near, f"{key}: 向き {i} の箱が無い")
-                self.assertEqual(self.drawn_boxes(rs, stop, 0, i + 8), want, f"{key}: 向き {i + 8}")
-                self.assertEqual(self.drawn_boxes(rs, stop, 1, i + 8), [], f"{key}: 向き {i + 8} の前の絵")
 
     def test_rail_elevated_station_inside_railing(self):
         """高架の線路の駅（#476）は、屋根・倉庫・標識を含む全部が、欄干の内側（中心から wall.u まで）に収まる。
@@ -234,8 +208,8 @@ class StationTest(unittest.TestCase):
     def test_rail_far_platform(self):
         """線路の奥のホーム（向き 8〜15。#481）は、手前を c = 1 - c に写した位置（c = 0〜0.42）にある。"""
         from PIL import Image
-        for name in ("train_station", "freight_station"):
-            with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", name + ".png")) as im:
+        for folder, name in TRACK_STOPS:
+            with Image.open(stop_sheet_path(folder, name)) as im:
                 px = im.convert("RGB").load()
             for col, axis in ((8, "NS"), (9, "EW")):
                 for c, want in ((0.02, True), (0.40, True), (0.50, False)):  # 線路の側は、c = 0.42 のホームの側面が少し下に見える
@@ -245,14 +219,38 @@ class StationTest(unittest.TestCase):
                     y = int(128 + (u + v) * 64 - 0.9 * 5.94)
                     self.assertEqual(px[x, y] != (231, 255, 255), want, f"{name}: {axis} c={c}")
 
+    def test_monorail_far_platform(self):
+        """モノレールの奥の台（向き 8〜15。#481）は、高さ 2.4m で、手前を c = 1 - c に写した位置（c = 0.04〜0.38）にある。"""
+        from PIL import Image
+        for key in ("monorail_station", "monorail_station_elev"):
+            with Image.open(stop_sheet_path("monorail_stops", key)) as im:
+                px = im.convert("RGB").load()
+            shift = ELEV_SHIFT if key.endswith("_elev") else 0
+            for col, axis in ((8, "NS"), (9, "EW")):
+                for c, want in ((0.06, True), (0.36, True), (0.50, False)):
+                    a = 0.09
+                    u, v = (c, a) if axis == "NS" else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - 2.4 * 5.94) - shift
+                    self.assertEqual(px[x, y] != (231, 255, 255), want, f"{key}: {axis} c={c}")
+
+    def test_monorail_elevated_shift(self):
+        """高架のモノレールの駅の絵のずらし（ELEV_SHIFT）は、手前の角の脚の下端がセルに収まる最小の px。"""
+        import math
+        mono = monorail_stop_script()
+        below = 128 + (1.0 + mono.D.NEAR[1]) * 64 - mono.D.LEG_BOTTOM * 5.94 - 256
+        self.assertEqual(ELEV_SHIFT, math.ceil(below))
+
     def test_rail_station_player_colors(self):
-        """線路の駅は、屋根の縁の帯が会社の色1、駅名の板が色2（案 B。#847）。屋根のある絵（手前は前の絵、奥は後ろの絵）にあり、
+        """線路・モノレール・狭軌・広軌の駅は、屋根の縁の帯が会社の色1、駅名の板が色2（案 B。#847）。屋根のある絵（手前は前の絵、奥は後ろの絵）にあり、
         手前のホームだけの絵と道具の絵には無い。"""
         from PIL import Image
         import playercolor
         pc2 = set(playercolor.PC2)
-        for key in ("train_station", "freight_station", "train_station_elev", "freight_station_elev"):
-            with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", key + ".png")) as im:
+        stops_all = TRACK_STOPS + [("rail_stops", "train_station_elev"), ("rail_stops", "freight_station_elev"),
+                                   ("monorail_stops", "monorail_station"), ("monorail_stops", "monorail_station_elev")]
+        for folder, key in stops_all:
+            with Image.open(stop_sheet_path(folder, key)) as im:
                 px = im.convert("RGB").load()
             cells = [(row, col, (row == 1) == (col < 8)) for row in (0, 1) for col in range(16)] + [(2, 0, False)]
             for row, col, want in cells:

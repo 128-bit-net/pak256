@@ -1,6 +1,6 @@
 # 道路の停留所・線路の駅（pak256 の物）
 
-停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は、バス停・荷役所・路面電車の停留所・線路の駅（標準軌）・港が Blender（会社の色を持つ）、狭軌・広軌・モノレールの駅は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
+停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は、バス停・荷役所・路面電車の停留所・線路・モノレール・狭軌・広軌の駅・港が Blender（会社の色を持つ）で、pak128 の絵は使っていない。
 
 ## 道路の停留所（pak256 の物）
 
@@ -27,7 +27,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 線路の駅（pak256 の物）
 
-置き場は `objects/station/rail_stops/`。表（`.yaml`）は `draw_stops.py`（MIT。`python -X utf8 objects/station/rail_stops/draw_stops.py`。Pillow が要る）が書き、絵（PNG）は Blender で描く（`blender/render_rail.py`。[#847](https://github.com/128-bit-net/pak256/issues/847)。[blender-art.md](blender-art.md) の「線路の駅」）。`draw_stops.py` の箱を描く関数は、狭軌・広軌・モノレールの駅が使う。線路の信号は [signals.md](signals.md)。
+置き場は `objects/station/rail_stops/`。表（`.yaml`）は `draw_stops.py`（MIT。`python -X utf8 objects/station/rail_stops/draw_stops.py`。Pillow が要る）が書き、絵（PNG）は Blender で描く（`blender/render_rail.py`。[#847](https://github.com/128-bit-net/pak256/issues/847)。[blender-art.md](blender-art.md) の「線路の駅」）。狭軌・広軌・モノレールの駅の道具は、このファイルの表を書く関数を使う。線路の信号は [signals.md](signals.md)。
 
 ## 駅の表
 
@@ -47,7 +47,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## モノレールの駅
 
-置き場は `objects/station/monorail_stops/`（[#156](https://github.com/128-bit-net/pak256/issues/156)）。`draw_stops.py`（MIT）が、線路の駅の道具を読んで PNG と表を書き出す（`python -X utf8 objects/station/monorail_stops/draw_stops.py`）。
+置き場は `objects/station/monorail_stops/`（[#156](https://github.com/128-bit-net/pak256/issues/156)）。表は `draw_stops.py`（MIT。`python -X utf8 objects/station/monorail_stops/draw_stops.py`）が書き、絵は Blender で描く（モデルは `blender/`、寸法は `layout.py`、描くのは `rail_stops/blender/render_rail.py`。[#848](https://github.com/128-bit-net/pak256/issues/848)）。会社の色は線路の駅と同じ（屋根の縁の帯が色1、駅名の板が色2）。
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
@@ -61,7 +61,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 狭軌の駅（#635）
 
-置き場は `objects/station/narrow_stops/`。`draw_stops.py`（MIT）が、線路の駅の道具を読んで PNG と表を書き出す（`python -X utf8 objects/station/narrow_stops/draw_stops.py`）。旅客と貨物の 2 種で、地上だけ（高架の駅は作らない。ユーザーの決定、2026-12-17）。
+置き場は `objects/station/narrow_stops/`。表は `draw_stops.py`（MIT。`python -X utf8 objects/station/narrow_stops/draw_stops.py`）が書き、絵は線路の駅の Blender のモデルを `rail_stops/blender/render_rail.py` が描く（[#848](https://github.com/128-bit-net/pak256/issues/848)）。旅客と貨物の 2 種で、地上だけ（高架の駅は作らない。ユーザーの決定、2026-12-17）。
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
@@ -72,7 +72,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 広軌の駅（#656）
 
-置き場は `objects/station/wide_stops/`。`draw_stops.py`（MIT）が、線路の駅の道具を読んで PNG と表を書き出す（`python -X utf8 objects/station/wide_stops/draw_stops.py`）。旅客と貨物の 2 種で、地上だけ。
+置き場は `objects/station/wide_stops/`。表は `draw_stops.py`（MIT。`python -X utf8 objects/station/wide_stops/draw_stops.py`）が書き、絵は線路の駅の Blender のモデルを `rail_stops/blender/render_rail.py` が描く（[#848](https://github.com/128-bit-net/pak256/issues/848)）。旅客と貨物の 2 種で、地上だけ。
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
