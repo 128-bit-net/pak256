@@ -62,6 +62,7 @@ SCRIPTS = (
     "objects/airport/draw_airport.py",
     "objects/airport/draw_airport_large.py",
     "objects/airport/draw_airport_sign.py",
+    "objects/city/headquarters/draw_headquarters.py",
     "objects/city/town_buildings/draw_buildings.py",
     "objects/citycar/citycars/draw_citycars.py",
     "objects/ground/temperate/draw_ground.py",
