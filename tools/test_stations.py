@@ -598,7 +598,7 @@ class PortTest(unittest.TestCase):
             icons = [f"icon_{k}" for k in range(tiles)] if tiles > 1 else ["icon"]
             colors = {n: (10 + j, 200, 30) for j, n in enumerate(variants)}
             colors.update({n: (240, 10, 10) for n in icons})
-            cells = {n: Image.new("RGB", (256, 256), c) for n, c in colors.items()}
+            cells = {n: Image.new("RGB", (1024 if n.startswith("icon") else 256,) * 2, c) for n, c in colors.items()}  # 道具の絵の元は 4 倍
             sheet = rp.sheet(key, cells)
             for i in range(layouts):
                 for k in range(tiles):

@@ -3,7 +3,7 @@
     blender -b -P tools/blender/run.py -- <モデルの .py> <出力のフォルダ（絶対パス）> [変種 ...]
 
 - モデルの .py が決めること（決まりは docs/blender-art.md の「モデルの決まり」）:
-  `CELL`（セルの px。既定 256。`icon` の変種は iconsize.py の倍率で大きく描く）・`ORIGIN_Y`（セルの中の原点の y。既定 192）・`VARIANTS`（変種の名前の並び）・`build(variant)`（その変種の物を作る）。
+  `CELL`（セルの px。既定 256。`icon` の変種は iconsize.py の倍率で大きく描く。gui.md の「物のアイコン（道具の絵）」）・`ORIGIN_Y`（セルの中の原点の y。既定 192）・`VARIANTS`（変種の名前の並び）・`build(variant)`（その変種の物を作る）。
 - 変種ごとに `<出力>/<変種>_raw.png`（3 倍の絵）を書く。モデルが `TILES = (cx, cy, nx, ny)` を持てば `<変種>_tiles.png`（タイル番号の絵）も書く。会社の色の面（`common.player_mat`）があれば `<変種>_mask.png` も書く。
 - 変種の間で、カメラと光以外の物と材質を全部消す（材質は名前で使い回されるので、変種ごとの違いが残らないようにする）。
 - 出力のフォルダは絶対パスで渡す（相対だと Blender の起動したフォルダの下に書く。#670 の試作で C:/out に書いた）。
