@@ -5,7 +5,8 @@
 - 質感は 1 升（26.4m）で一周する面から取る。どの物・どの向きも同じ面の同じ位置を読むので、升の辺で必ずつながる。
 - 1 升の絵が並んでも繰り返しが目立たないように、真っすぐの升には「線に沿って一様な物」（舗装の帯・タイヤの跡・油の帯）と細かい粒だけを置き、
   形の分かる物（補修の四角・染み）は、並ばない升（端・曲がり・分かれ目・隅）にだけ置く。
-- 灰色は (v, v, v + 8k)（k は整数）にそろえる。本体が 8 段きざみに落としても R と G の段が必ず同じになり、赤紫や緑のまだらが出ない。
+- 灰色は、8 段きざみに落としたときに R と G が必ず同じ段、B が決まった段だけ下になるようにそろえる（アスファルトは同じ段、コンクリートと路肩は 1 段下）。
+  明るさの粒がどこで段をまたいでも、赤紫や緑のまだらが出ない。
 座標は draw_airport.py と同じ（u = 東、v = 南。1 升 = 26.4m）。
 """
 import functools
@@ -217,6 +218,7 @@ IDEAS = {
     "b": dict(asphalt=87.0, taxi=132.0, apron=171.2, shoulder=155.5, grain=3.0, mottle=1.2, slab=1.7, lanes=2.4, seam=8.0,
               joint_taxi=26, joint_apron=28, wear=0.32, rubber=17.0, oil=9.0, patch=1, edge=14.0),
 }
+IDEAS["a2"] = dict(IDEAS["a"], dark_taxi=1)  # 案 A で、大型の誘導路だけ今と同じく滑走路の材料にした物（分かれ目の比べだけに使う）
 TAXI_N, APRON_N, LANE_N = 4, 3, 6           # 目地の数（1 升に）: 誘導路 6.6m・エプロン 8.8m（駅の舗装と同じ）。滑走路の舗装の帯は 4.4m
 WHITE_RGB, YELLOW_RGB, RED_RGB = 228, (232, 194, 50), (216, 52, 42)
 SNOW_RGB = np.array((190, 200, 215), float)      # 雪の地面（平均 (187, 197, 212)）より少し明るい
@@ -299,9 +301,12 @@ def surface(key, r, idea, season):
     """1 升の (明るさ v, 青のずれ k, 上に塗る色, その割合)。"""
     o = IDEAS[idea]
     mat = material(key, r)
+    dark = o.get("dark_taxi") and key == "taxiway_large"
+    if dark:
+        mat = np.where(mat == TAXI, ASPHALT, mat)
     ground = mat.copy()
     # 線の下の材料: 近い舗装の材料で埋める
-    if key in ("runway", "runway_large", "runway_overrun") or key.startswith("runway_shoulder"):
+    if key in ("runway", "runway_large", "runway_overrun") or key.startswith("runway_shoulder") or dark:
         under = ASPHALT
     elif key in ("apron", "apron_line"):
         under = APRON
@@ -378,7 +383,7 @@ def surface(key, r, idea, season):
     w = np.zeros((Q, Q), np.float32)
     fade = np.ones((Q, Q), np.float32)
     if o["wear"]:
-        fade = 1 - np.clip(o["wear"] * (0.80 + 0.30 * noise(45, 0.5, 2.6) + 0.12 * noise(46, 1.5, 6.0)), 0.05, 0.85)
+        fade = 1 - np.clip(o["wear"] * (0.85 + 0.17 * noise(45, 0.6, 2.6) + 0.15 * noise(46, 1.5, 6.0)), 0.05, 0.85)
         if np.isin(ground, (ASPHALT,)).any() and o["rubber"]:
             fade = fade - 0.28 * np.clip(rubber(key, r, axis_of(key, r)), 0, 1)
     m = mat == WHITE
@@ -415,6 +420,10 @@ def snow(key, r, idea, mat, ground, edge):
         if (ground == TAXI).any() or (ground == APRON).any():
             gl = grid_lines(TAXI_N if (ground == TAXI).any() else APRON_N)
             s = np.maximum(s, np.where(np.isin(ground, (TAXI, APRON)), 0.55 * thin * (1 - smooth(0.12, 0.40, gl)), 0))
+    if key == "runway":                      # 小さい滑走路は、縁の線の外側だけを雪にして、線は隠さない
+        side = small.WAYS[key]["half"] - np.abs(across(axis_of(key, r)) - 0.5)
+        s = np.where((side >= 0) & (side < 0.015), 1.0, s)
+    s = np.where(np.isin(mat, (WHITE, YELLOW, RED)), 0, s)
     return np.where(mat == NONE, 0, s).astype(np.float32)
 
 
@@ -457,7 +466,10 @@ def tile(key, r, idea, season="summer"):
     vv, kk, ww = (_shrink(f[iv, iu] * on) / n for f in (v, k, w))
     pp = _shrink((paint * w[..., None])[iv, iu] * on[..., None]) / n[..., None]
     vv = np.rint(vv)
-    grey = np.stack([vv, vv, vv + 8 * np.rint(kk)], -1)
+    kk = np.rint(kk)
+    low = np.floor(vv / 8) * 8              # コンクリートは、段を変えない範囲で G と B を下げて、駅の舗装 (170, 168, 160) と同じ暖かい灰にする
+    warm = np.where(kk < 0, np.maximum(vv - 2, low), vv)
+    grey = np.stack([vv, warm, np.where(kk < 0, np.maximum(vv - 10, low - 8) + 8 * (kk + 1), vv + 8 * kk)], -1)
     out = finish(grey * (1 - ww[..., None]) + pp, mask)
     if key == "runway_overrun" and r[0] == 3 and r[1:] in LIGHTS:
         i, row = LIGHTS.index(r[1:]), int(season == "winter")

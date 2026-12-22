@@ -1,6 +1,6 @@
 """舗装の案（#930）を今の絵と並べる（numpy と Pillow）。ゲームの画面ではない。MIT License。
 
-    python -X utf8 docs/records/2026-12-22_airport-pavement-ideas/compose.py [small_summer|small_winter|large_summer|large_winter|field|wide ...]
+    python -X utf8 docs/records/2026-12-22_airport-pavement-ideas/compose.py [small_summer|small_winter|large_summer|large_winter|field|wide|taxiway ...]
 
 - 道のつながる向きは、隣の升の道と「つなぐ」と書いた組から決める。建物・飛行機は objects/ の今の絵。
 - 地面 → 道 → （奥の升から）建物の後ろの絵 → 飛行機 → 前の絵、の順に重ねる（本体の順のまね）。
@@ -206,7 +206,7 @@ def save(im, name):
 
 VIEWS = {
     # 名前: (場面, 等倍の枠, 2 倍で見る枠)
-    "small": ("小さい空港", small_airport, (-790, -190, 700, 790), {"": (-330, -120, 470, 400)}),
+    "small": ("小さい空港", small_airport, (-790, -190, 700, 790), {"": (-330, -120, 470, 400), "runway": (-790, 60, 10, 580)}),
     "large": ("大型の空港", large_airport, (-560, -270, 940, 1110), {"junction": (-430, 200, 370, 720), "end": (120, 600, 920, 1100)}),
 }
 
@@ -261,7 +261,13 @@ def wide():
     save(stack(rows), "wide_quarter")
 
 
+def taxiway():
+    """大型の誘導路の材料の比べ（案 A の夏）。左 = コンクリート（案のとおり）、右 = 滑走路と同じアスファルト。"""
+    s, box = large_airport(), (-430, 60, 370, 720)
+    save(stack([label(s.draw(i, "summer", box), f"大型の誘導路 案 A: {t}（等倍）") for i, t in (("a", "コンクリート"), ("a2", "アスファルトのまま"))], True), "taxiway_material_1x")
+
+
 if __name__ == "__main__":
-    kinds = {f"{w}_{t}": functools.partial(scenes, w, t) for w in VIEWS for t in SEASON} | {"field": field, "wide": wide}
+    kinds = {f"{w}_{t}": functools.partial(scenes, w, t) for w in VIEWS for t in SEASON} | {"field": field, "wide": wide, "taxiway": taxiway}
     for k in sys.argv[1:] or kinds:
         kinds[k]()
