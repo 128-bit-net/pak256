@@ -297,7 +297,7 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 5, "季節の絵を持つ産業は 5 つのはず")
+        self.assertEqual(seen, 6, "季節の絵を持つ産業は 6 つのはず")
 
 
 def made_up(name, w=1, h=1, layouts=None, seasons=1, cell=256, stem="a", **keys):

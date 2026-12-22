@@ -1,9 +1,9 @@
-"""炭鉱と石炭火力の発電所の絵と表を書き出す（docs/industry.md）。MIT License。絵は仮（箱を数式で描いた物）。
+"""炭鉱と石炭火力の発電所の表を書き出す（docs/industry.md）。MIT License。絵は Blender が描く（blender/render_*.py。#831・#866）。
 
 - 産業は複数のタイルにまたがる（炭鉱 2x2、発電所 3x3）。座標とシートの並び、描く部品、表を書く部品は
   ../industry_art.py。
 
-使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
+使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/industry/coal_chain/draw_industry.py
 """
 import importlib.util
@@ -37,7 +37,8 @@ def scene_mine(t):
 
 
 MINE = dict(
-    key="coal_mine", name="pak256_coal_mine", w=2, h=2, scene=scene_mine,
+    key="coal_mine", name="pak256_coal_mine", w=2, h=2, seasons=2, scene=scene_mine,
+    png_by="blender/render_coal_mine.py",  # 絵は Blender（#866）。ここは表だけ書く（scene_mine は使わない）
     dat={
         "location": "Land", "mapcolor": 176, "distributionweight": 1,
         "outputgood": ["Kohle"], "outputcapacity": [300],
