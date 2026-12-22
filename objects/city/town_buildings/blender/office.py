@@ -87,7 +87,8 @@ def build(variant):
                     # ブラインドを下ろした窓: 上から 50% か 70% を明るい灰に
                     bh = 2.0 * gh
                     wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb, zb + 2.0 - bh, g)
-                    wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb + 2.0 - bh, zb + 2.0, blind)
+                    shade = light_mat(blind, lit[(side, fl, i)]) if (side, fl, i) in lit else blind   # 点く窓はブラインドも光る
+                    wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb + 2.0 - bh, zb + 2.0, shade)
                 else:
                     wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb, zb + 2.0, g)
             # スパンドレル（不透明の濃いガラスの帯）と床の線（アルミ）
@@ -186,9 +187,10 @@ def add_fan(z, phase):
 
 
 def add_glow(y1):
-    """足元の光（絵には映らない）。入口の前だけ。楕円を 2 つ重ねて、中ほどは濃く、縁は薄くする。"""
+    """足元の光（絵には映らない）。入口の前だけ。楕円を 3 つ重ねて、中心は濃く、縁は薄くする。"""
     light_ellipse(0.0, y1 + 1.6, 4.6, 3.4, "ground", z=0.01)
-    light_ellipse(0.0, y1 + 1.2, 2.8, 2.0, "ground_near", z=0.02)
+    light_ellipse(0.0, y1 + 1.4, 3.4, 2.5, "ground_mid", z=0.015)
+    light_ellipse(0.0, y1 + 1.2, 2.2, 1.6, "ground_near", z=0.02)
 
 
 def add_snow(P, x0, x1, y0, y1, zr, parapets, cus, dark):

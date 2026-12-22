@@ -22,21 +22,25 @@ def _rgb(v):
 # 候補が複数のときは夜の色が同じ色を並べる（57656F・4D4D4D はどちらも夜に D3C380）。打ち消し（compensate）が下の絵に合う方を選ぶ。
 # α は、本体の合成で (段 + 1) が 8 の倍数（段 = 30 - (255 - α) // 8。α 64・128・192 など）にならない値にする。8 の倍数は下の絵と灯りの色の下位 2 ビットを
 # 捨てる速い経路を通り、色がずれる（display/simgraph16.cc の colorpixcopy。昼の窓が青緑に寄った。2026-12-22、#938）。
+# 縮小表示では、区画に光る画素が 1 つでもあると区画全体がその画素になる（display/simgraph16.cc の rezoom_img）。front の光る色は下の絵に近い明るさにする
+# （昼の色が明るい E3E3FF・C1B1D1 は、昼の縮小で窓に白い縁が出た。2026-12-23、#938）。
 # 小さな灯り（数画素）は、画素の中の 1 点でも映れば灯りにする。ほかは過半。
 _WARM = (0x57656F, 0x4D4D4D)
 LIGHTS = {
     "warm_dim": (_WARM, 140, "over", False),         # 窓の灯り 3 段（昼は下の絵のまま、夜は暖色）
     "warm": (_WARM, 180, "over", False),
     "warm_bright": (_WARM, 230, "over", False),
-    "white": ((0xE3E3FF,), 100, "over", False),      # 白い灯り（夜は淡い白）
-    "entrance": ((0xC1B1D1,) + _WARM, 200, "over", False),  # 入口・店先（夜は暖色）
-    "ground": ((0xC1B1D1,), 40, "ground", False),    # 足元の光の縁
-    "ground_near": ((0xC1B1D1,), 72, "ground", False),  # 足元の光の中ほど
+    "white": ((0x9B9B9B,), 200, "over", False),      # 白い灯り（昼も夜も同じ灰色。夜は白く残る）
+    "entrance": (_WARM, 200, "over", False),  # 入口・店先（夜は暖色）
+    "ground": ((0x4D4D4D,), 24, "ground", False),    # 足元の光の縁（昼は薄い影）
+    "ground_mid": ((0x4D4D4D,), 40, "ground", False),  # 足元の光の中ほど
+    "ground_near": ((0x4D4D4D,), 56, "ground", False),  # 足元の光の中心
     "window": ((0x57656F,), 255, "opaque", False),   # 車両の窓・上の階の窓
     "lamp": ((0xC1B1D1,), 255, "opaque", True),      # 前照灯（昼は淡い面、夜は暖色）
     "tail": ((0xFF211D,), 255, "opaque", True),      # 尾灯（昼も赤）
 }
 MIN_LEVEL = 5   # 打ち消しで段を下げる下限（これより薄いと夜に灯りに見えない）
+CORNER_ALPHA = 100   # front の角の画素の α（corner）
 NAMES = tuple(LIGHTS)
 
 
@@ -100,6 +104,13 @@ def compensate(rgb, colors, alpha):
     return fallback[1]
 
 
+def corner(cells, x, y):
+    """front の画素の並び cells の中で (x, y) が角か。本体は 2 倍の表示で、横・縦・斜めの 3 つの隣が透明な側の小画素を削る
+    （display/simgraph16.cc の zoomin_pixel）。削れた所に下の色が出るので、角は下の色を打ち消さず元のままにし、灯りを薄くする
+    （打ち消すと、昼の 2 倍の表示で窓の縁に黒や白の点が並んだ。2026-12-23、#938）。"""
+    return any((x + dx, y) not in cells and (x, y + dy) not in cells and (x + dx, y + dy) not in cells for dx in (-1, 1) for dy in (-1, 1))
+
+
 def pick(values):
     """1 画素に重なるマスクの値の並びから、その画素の灯りの名前（無ければ None）。
     小さな灯りは 1 点でもあれば選ぶ。ほかは灯りの点が過半のときだけ、いちばん多い灯り。"""
@@ -137,6 +148,7 @@ def apply(img, mask, ss, front=True):
     box = mask.getbbox()
     if not box:
         return back, over
+    cells = {}   # front に重ねる画素 → (光る色の候補, α)
     for y in range(box[1] // ss, (box[3] + ss - 1) // ss):
         for x in range(box[0] // ss, (box[2] + ss - 1) // ss):
             name = pick([src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)])
@@ -148,12 +160,17 @@ def apply(img, mask, ss, front=True):
                 if not front:
                     raise ValueError(f"灯り {name} は front に重ねる。front の無い物には使えない")
                 if solid:
-                    color, a, under = compensate(bp[x, y][:3], colors, alpha)
-                    op[x, y] = _rgb(color) + (a,)
-                    bp[x, y] = safe(under) + (255,)
+                    cells[(x, y)] = (colors, alpha)
             elif place == "ground":
                 if not solid:
                     bp[x, y] = _rgb(colors[0]) + (alpha,)
             elif solid:
                 bp[x, y] = _rgb(colors[0]) + (alpha,)
+    for (x, y), (colors, alpha) in cells.items():
+        if corner(cells, x, y):
+            op[x, y] = _rgb(colors[0]) + (min(alpha, CORNER_ALPHA),)
+        else:
+            color, a, under = compensate(bp[x, y][:3], colors, alpha)
+            op[x, y] = _rgb(color) + (a,)
+            bp[x, y] = safe(under) + (255,)
     return back, over
