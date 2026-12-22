@@ -1,21 +1,37 @@
 # 煙
 
-工場の煙突と、ディーゼルの車両・蒸気機関車・船の煙（本体の `obj=smoke`）の pak256 の物。[#174](https://github.com/128-bit-net/pak256/issues/174) で足した。絵は仮（丸い粒を重ねた物）で、pak128 の絵は使っていない。
+工場の煙突と、ディーゼルの車両・蒸気機関車・船の煙（本体の `obj=smoke`）の pak256 の物。[#174](https://github.com/128-bit-net/pak256/issues/174) で足し、[#922](https://github.com/128-bit-net/pak256/issues/922) で絵を Blender の物（縁がほどけて薄れる柔らかい煙）に差し替えた。pak128 の絵は使っていない。
 
-作り方の決まり（出る位置・dat のキー・本体の動き）は、サイトの [煙](https://128-bit-net.github.io/pak256/spec/smoke)（元は [site/spec/smoke.md](../site/spec/smoke.md)）。この文書には pak256 の値と道具の手順を残す。ゲームでの確かめは [#174 の記録](records/2026-11-27_smoke.md) と [#212 の記録](records/2026-12-01_spec-smoke-sound.md)。
+作り方の決まり（出る位置・dat のキー・本体の動き）は、サイトの [煙](https://128-bit-net.github.io/pak256/spec/smoke)（元は [site/spec/smoke.md](../site/spec/smoke.md)）。この文書には pak256 の値と道具の手順を残す。ゲームでの確かめは [#174 の記録](records/2026-11-27_smoke.md) と [#212 の記録](records/2026-12-01_spec-smoke-sound.md)。絵の選び方は [案の記録](records/2026-12-22_smoke-ideas.md) と [差し替えの記録](records/2026-12-22_smoke-redraw.md)。
 
-置き場は `objects/smoke/`。`draw_smoke.py`（MIT）が PNG と `smoke.dat` を書き出す。直すときはスクリプトを直して流し直す（`python -X utf8 objects/smoke/draw_smoke.py`。Pillow が要る）。煙の名前は画面に出ないので、表（`.yaml`）でなく dat を書き出す（`tools/test_text.py` は表の `name` を数える）。検査は `tools/test_smoke.py`。
+置き場は `objects/smoke/`。コードは MIT。検査は `tools/test_smoke.py`。
+
+| ファイル | すること |
+|---|---|
+| `smoke_spec.py` | 値の表（コマ数・半径・中心・灰色・不透明度・濃さ）。ほかの 4 つと検査が読む |
+| `draw_smoke.py` | `smoke.dat` を書き出す（絵は書かない）。`--marker` は出る位置の印。煙の名前は画面に出ないので、表（`.yaml`）でなく dat を書き出す（`tools/test_text.py` は表の `name` を数える） |
+| `blender/smoke.py` | Blender のモデル（手続きの模様で濃さを作るボリューム） |
+| `blender/finish.py` | 煙の縮め方。`tools/blender/post.py` は半透明を切り捨てるので、煙だけはここで、半透明を残して縮める |
+| `blender/render_smoke.py` | 描いて PNG を書き出す。Blender が要る（CI では流さない） |
+
+- コマ数・半径・中心・名前を変えたら、`python -X utf8 objects/smoke/draw_smoke.py` と `python -X utf8 objects/smoke/blender/render_smoke.py` の両方を流し直す。
+- 色（`level`）と不透明度（`alpha`）だけを変えたら、描き直さずに `render_smoke.py --assemble` で、途中の絵（`build/blender/smoke/`）から組み直せる。
 
 ## 煙の物
 
-| 名前 | 使う物 | 色 | コマ | 粒の半径（最初 → 最後） | 粒の中心（セル） |
-|---|---|---|---|---|---|
-| `pak256_smoke_chimney` | 石炭火力の発電所・製材所 | 明るめの灰色 | 6 | 13 → 37px | (128, 128) |
-| `pak256_smoke_diesel` | 気動車（`pak256_railcar`・`pak256_railcar_2`）・ディーゼル機関車（`pak256_diesel_loco`・`pak256_diesel_loco_2`）と、狭軌（`pak256_narrow_railcar`・`pak256_narrow_diesel_loco`）・広軌（`pak256_wide_railcar`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`）の同じ物。動力車だけ | 濃い灰色 | 5 | 8 → 22px | (128, 192) |
-| `pak256_smoke_steam` | 蒸気機関車（`pak256_steam_loco`）。走っている間いつも出る（`engine_type: steam`） | 明るめの灰色 | 5 | 9 → 29px | (128, 176) |
-| `pak256_smoke_ship` | 旅客船・貨物船・大型フェリー・大型客船 | 濃い灰色 | 5 | 10 → 28px | (128, 180) |
+| 名前 | 使う物 | 灰色 | コマ | 粒の半径（最初 → 最後） | いちばん濃い所の不透明度（最初 → 最後） | 粒の中心（セル） |
+|---|---|---|---|---|---|---|
+| `pak256_smoke_chimney` | 石炭火力の発電所・製材所 | 160 | 10 | 13 → 37px | 0.96 → 0.42 | (128, 128) |
+| `pak256_smoke_diesel` | 気動車（`pak256_railcar`・`pak256_railcar_2`）・ディーゼル機関車（`pak256_diesel_loco`・`pak256_diesel_loco_2`）と、狭軌（`pak256_narrow_railcar`・`pak256_narrow_diesel_loco`）・広軌（`pak256_wide_railcar`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`）の同じ物。動力車だけ | 64 | 8 | 8 → 22px | 0.90 → 0.22 | (128, 192) |
+| `pak256_smoke_steam` | 蒸気機関車（`pak256_steam_loco`）。走っている間いつも出る（`engine_type: steam`） | 160 | 8 | 9 → 29px | 0.96 → 0.48 | (128, 176) |
+| `pak256_smoke_ship` | 旅客船・貨物船・大型フェリー・大型客船 | 64 | 8 | 10 → 28px | 0.92 → 0.26 | (128, 180) |
 
-色は 3 色を「32 の倍数 + 6」にそろえる。モノレールは `engine_type: diesel` だが、電化しなくても走らせるための代わりなので付けていない。路面電車は `electric`。道路の車両（バス・トラック）にも付けていない。
+- **煙突と蒸気の灰色は、雪の上でも見える暗さ。** 雪の地面は明るい青みの灰色（平均 (192, 202, 218)）なので、192 や 224 の灰色は溶けて、黄みだけが見える。青へ寄せた色は、草の上で水色や紫に見えるので使わない（[差し替えの記録](records/2026-12-22_smoke-redraw.md)）。
+- **灰色は 1 種に 1 段だけ。** 表の値は 32 の倍数で、PNG には 3 色とも「値 + 6」で書く。本体は半透明の画素の色を赤 3・緑 4・青 3 ビットに落とすので、段が粗い。段を混ぜると等倍でざらつきが見え、縮小表示では本体が半透明の画素を平均せず 1 つだけ拾うので色が片寄る。だから陰影は不透明度（31 段）で出す。
+- **コマの間は、値の表の値を直線で補う。** コマ数を変えても、時間あたりの広がり方と薄れ方は変わらない。本体はコマ数に制限を設けず、寿命をコマ数で割って進める。
+- **どの画素も不透明にしない。** 奥の車両や線路が透けて見えるようにするため。
+
+モノレールは `engine_type: diesel` だが、電化しなくても走らせるための代わりなので付けていない。路面電車は `electric`。道路の車両（バス・トラック）にも付けていない。
 
 ## 工場の煙の値
 
@@ -27,4 +43,4 @@
 
 ## 出る位置を確かめる印
 
-`python -X utf8 objects/smoke/draw_smoke.py --marker --out build/smoke_marker` が、煙の代わりに桃色の濃い粒を書き出す（git に入れない）。組んで `build/pak/` の煙の pak と入れ替えると、本体が煙を出す所が見える。
+`python -X utf8 objects/smoke/draw_smoke.py --marker --out build/smoke_marker` が、煙の代わりに桃色の不透明な丸を書き出す（git に入れない）。組んで `build/pak/` の煙の pak と入れ替えると、本体が煙を出す所が見える。

@@ -1,4 +1,6 @@
-"""煙の物（obj=smoke）の絵と dat を書き出す（docs/smoke.md・#174）。MIT License。絵は仮（丸い粒を重ねた物）。
+"""煙の物（obj=smoke）の dat と、出る位置を確かめる印を書き出す（docs/smoke.md）。MIT License。
+
+絵（chimney.png など）は Blender で描く（blender/render_smoke.py）。このスクリプトは絵を書かない。値の表は smoke_spec.py。
 
 本体の煙は、絵のコマ（image[0]〜）を寿命の間に順に出し、少しずつ昇らせて左へ流す（obj/wolke.cc）。絵に向きは無い。
 256 のセルの中の粒の中心が、出る位置との差になる:
@@ -8,118 +10,35 @@
 
 yaml でなく dat を書き出すのは、煙の名前が画面に出ず、訳（text/）を置かないため（tools/test_text.py は yaml の名前を数える）。
 
-使い方（Pillow が要る。書き出した PNG と dat は git に入れる）:
+使い方（書き出した dat は git に入れる）:
     python -X utf8 objects/smoke/draw_smoke.py
-出る位置を確かめる印（桃色の濃い粒。git に入れない）:
+出る位置を確かめる印（桃色の不透明な丸。dat と PNG を別の場所に書く。git に入れない。Pillow が要る）:
     python -X utf8 objects/smoke/draw_smoke.py --marker --out build/smoke_marker
 """
 import argparse
 import os
-import random
 import sys
 
-from PIL import Image, ImageDraw
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-from specialcolors import SPECIAL  # noqa: E402
-
 HERE = os.path.dirname(os.path.abspath(__file__))
-CELL = 256
-SS = 3
+sys.path.insert(0, HERE)
+from smoke_spec import CELL, SMOKES, frame_values  # noqa: E402
 
-# 煙の種類。center: 粒の群れの中心（セルの px。出る位置を上下に合わせる）。frames: (粒の群れの半径 px, 不透明度 0〜255) をコマの順に
-SMOKES = [
-    {
-        "name": "pak256_smoke_chimney", "stem": "chimney", "title": "煙突の煙（工場）",
-        "center": (128, 128), "grey": 170, "puffs": 16,
-        "frames": [(13, 235), (18, 215), (23, 190), (28, 155), (33, 115), (37, 70)],
-    },
-    {
-        "name": "pak256_smoke_diesel", "stem": "diesel", "title": "ディーゼルの車両の排気",
-        "center": (128, 192), "grey": 100, "puffs": 11,
-        "frames": [(8, 210), (12, 180), (15, 145), (18, 110), (22, 70)],
-    },
-    {
-        "name": "pak256_smoke_steam", "stem": "steam", "title": "蒸気機関車の煙",
-        "center": (128, 176), "grey": 190, "puffs": 13,
-        "frames": [(9, 225), (14, 205), (19, 175), (24, 135), (29, 90)],
-    },
-    {
-        "name": "pak256_smoke_ship", "stem": "ship", "title": "船の排気",
-        "center": (128, 180), "grey": 100, "puffs": 14,
-        "frames": [(10, 215), (15, 190), (20, 160), (24, 115), (28, 70)],
-    },
-]
-
-MARKER = (255, 40, 200)
+MARKER = (255, 40, 200, 255)
 
 
-def safe(rgb):
-    r, g, b = (max(0, min(255, int(round(v)))) for v in rgb)
-    if (r << 16 | g << 8 | b) in SPECIAL:
-        b = b + 1 if b < 255 else b - 1
-    return (r, g, b)
-
-
-def neutral(v):
-    """灰色の明るさを、半透明の画素でも色が付かない値にそろえる。
-
-    makeobj は半透明の画素の色を赤 3・緑 4・青 3 ビットに落とすので、緑だけが細かく残って灰色が緑や紫に寄る。
-    32 の倍数 + 6 なら 3 色が同じ段に落ちる。
-    """
-    return min(6, max(1, int(v // 32))) * 32 + 6
-
-
-def draw_frame(spec, index, marker):
-    """1 コマ（256x256、RGBA）。小さい丸を群れにして重ね、縁を少し透かす。"""
-    radius, alpha = spec["frames"][index]
+def marker_sheet(spec):
+    """1 種の印。粒の中心に、コマごとの半径の丸を置く。"""
+    from PIL import Image, ImageDraw
+    out = Image.new("RGBA", (CELL * spec["frames"], CELL), (0, 0, 0, 0))
     cx, cy = spec["center"]
-    rnd = random.Random(f"{spec['name']}:{index}")  # 毎回同じ絵にする
-    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
-    puffs = []
-    for _ in range(spec["puffs"]):
-        while True:
-            dx, dy = rnd.uniform(-1, 1), rnd.uniform(-1, 1)
-            if dx * dx + dy * dy <= 1:
-                break
-        r = radius * rnd.uniform(0.40, 0.58)
-        puffs.append((cx + dx * (radius - r), cy + dy * (radius - r) * 0.85, r))
-    # 下の粒から塗る。上の粒ほど明るくして、丸みを出す
-    for px, py, r in sorted(puffs, key=lambda p: -p[1]):
-        for k, shift, grow in ((-18, 0.0, 1.0), (8, 0.18, 0.72), (28, 0.32, 0.40)):
-            grey = spec["grey"] + k + (cy - py) / max(1, radius) * 14
-            color = MARKER if marker else safe((grey, grey, grey + 3))
-            a = 255 if marker else int(alpha * (0.85 if k < 0 else 1.0))
-            layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-            ox, oy, rr = px - r * shift, py - r * shift, r * grow
-            ImageDraw.Draw(layer).ellipse(
-                [(ox - rr) * SS, (oy - rr) * SS, (ox + rr) * SS, (oy + rr) * SS], fill=color + (a,))
-            img = Image.alpha_composite(img, layer)
-    small = img.resize((CELL, CELL), Image.LANCZOS)
-    px_ = small.load()
-    for y in range(CELL):
-        for x in range(CELL):
-            r, g, b, a = px_[x, y]
-            # ほぼ透明な画素は消す（makeobj は不透明度を 30 段にする）
-            if a < 16:
-                px_[x, y] = (0, 0, 0, 0)
-                continue
-            if not marker:
-                v = neutral((r + g + b) / 3)
-                r, g, b = v, v, v
-            px_[x, y] = safe((r, g, b)) + (a,)
-    return small
-
-
-def sheet(spec, marker=False):
-    out = Image.new("RGBA", (CELL * len(spec["frames"]), CELL), (0, 0, 0, 0))
-    for i in range(len(spec["frames"])):
-        out.paste(draw_frame(spec, i, marker), (i * CELL, 0))
+    for i, r in enumerate(frame_values(spec, "radius")):
+        x = i * CELL + cx
+        ImageDraw.Draw(out).ellipse([x - r, cy - r, x + r, cy + r], fill=MARKER)
     return out
 
 
 def dat_text():
-    lines = ["# 煙の物（絵は仮）。この dat と PNG は draw_smoke.py が書き出す。直すときはスクリプトを直して流し直す。"]
+    lines = ["# 煙の物。この dat は draw_smoke.py が書き出す（絵は blender/render_smoke.py）。直すときはスクリプトを直して流し直す。"]
     for spec in SMOKES:
         lines += [
             "obj=smoke",
@@ -127,23 +46,24 @@ def dat_text():
             "copyright=pak256.LongScale チーム",
             f"# {spec['title']}",
         ]
-        lines += [f"image[{i}]={spec['stem']}.0.{i}" for i in range(len(spec["frames"]))]
+        lines += [f"image[{i}]={spec['stem']}.0.{i}" for i in range(spec["frames"])]
         lines.append("-")
     return "\n".join(lines) + "\n"
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--marker", action="store_true", help="出る位置を確かめる印にする（git に入れない）")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--marker", action="store_true", help="出る位置を確かめる印の PNG も書く（git に入れない）")
     ap.add_argument("--out", help="書き出す場所（省くとこのフォルダ。--marker では必ず渡す）")
     args = ap.parse_args()
-    if args.marker and not args.out:
+    if args.marker and (not args.out or os.path.abspath(args.out) == HERE):
         ap.error("--marker は --out で別の場所に書く（コミットした絵を上書きしないため）")
-    args.out = args.out or HERE
-    os.makedirs(args.out, exist_ok=True)
-    for spec in SMOKES:
-        sheet(spec, args.marker).save(os.path.join(args.out, spec["stem"] + ".png"))
-    with open(os.path.join(args.out, "smoke.dat"), "w", encoding="utf-8", newline="\n") as f:
+    out = args.out or HERE
+    os.makedirs(out, exist_ok=True)
+    if args.marker:
+        for spec in SMOKES:
+            marker_sheet(spec).save(os.path.join(out, spec["stem"] + ".png"))
+    with open(os.path.join(out, "smoke.dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(dat_text())
 
 

@@ -4,16 +4,23 @@
 つづりの違いは煙が出ないか読み込みの失敗になるので、ここで確かめる。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import contextlib
 import glob
 import importlib.util
+import io
 import os
 import re
+import sys
 import unittest
+from unittest import mock
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SMOKE = os.path.join(ROOT, "objects", "smoke")
+sys.path[:0] = [os.path.join(ROOT, "tools"), SMOKE]
+import smoke_spec as SPEC  # noqa: E402
+from specialcolors import SPECIAL  # noqa: E402
 
 
 def load(name, path):
@@ -21,6 +28,9 @@ def load(name, path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+FINISH = load("smoke_finish", os.path.join(SMOKE, "blender", "finish.py"))
 
 
 def read(path):
@@ -88,10 +98,151 @@ class SmokeTest(unittest.TestCase):
 
     def test_png_frames_match_dat(self):
         # 絵の幅がコマ数と合うこと（image[N] の分だけ 256px のセルが並ぶ）
+        for spec in SPEC.SMOKES:
+            with Image.open(png(spec)) as im:
+                self.assertEqual((im.mode, im.size), ("RGBA", (SPEC.CELL * spec["frames"], SPEC.CELL)), spec["name"])
+
+
+def png(spec):
+    return os.path.join(SMOKE, spec["stem"] + ".png")
+
+
+def frames(spec):
+    """コマごとの (不透明度の並び, 見える画素の色の集合)。"""
+    with Image.open(png(spec)) as im:
+        for i in range(spec["frames"]):
+            cell = im.crop((i * SPEC.CELL, 0, (i + 1) * SPEC.CELL, SPEC.CELL))
+            px = cell.tobytes()
+            alpha = list(px[3::4])
+            yield alpha, {c for c, a in zip(zip(px[0::4], px[1::4], px[2::4]), alpha) if a}
+
+
+class ArtTest(unittest.TestCase):
+    """コミットしてある絵（Blender で描いて finish.py で縮めた物）。Blender は使わない。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.frames = {s["stem"]: list(frames(s)) for s in SPEC.SMOKES}
+
+    def test_only_one_grey_that_survives_343(self):
+        # 半透明の色は、本体が赤 3・緑 4・青 3 ビットに落とす。落とした後に 3 色が同じ値になる灰色だけなら、緑や紫に寄らない。特別な色も出ない
+        for spec in SPEC.SMOKES:
+            r, g, b = FINISH.ink(spec["color"])
+            self.assertEqual((r & 0xE0, g & 0xF0, b & 0xE0), spec["color"], spec["stem"])
+            self.assertEqual(len(set(spec["color"])), 1, spec["stem"])
+            self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+            for i, (_, colours) in enumerate(self.frames[spec["stem"]]):
+                self.assertEqual(colours, {(r, g, b)}, f"{spec['stem']} の {i} 番目のコマ")
+
+    def test_chimney_and_steam_are_darker_than_snow(self):
+        # 雪の地面の絵と 32（色 1 段）以上暗さが離れていないと、煙が溶ける（#922）
+        with Image.open(os.path.join(ROOT, "objects", "ground", "temperate", "texture-climate.png")) as im:
+            snow = im.convert("L").crop((7 * 256, 0, 8 * 256, 256)).resize((1, 1), Image.BOX).getpixel((0, 0))
+        for stem in ("chimney", "steam"):
+            self.assertLess(SPEC.BY_STEM[stem]["color"][0], snow - 32, stem)
+
+    def test_every_pixel_is_translucent(self):
+        # 不透明な画素（奥の車両を隠す）と、消えるはずのごく薄い画素が無い
+        for stem, fs in self.frames.items():
+            for i, (alpha, _) in enumerate(fs):
+                seen = [a for a in alpha if a]
+                self.assertTrue(seen, f"{stem} の {i} 番目のコマが空")
+                self.assertGreaterEqual(min(seen), FINISH.ALPHA_MIN, (stem, i))
+                self.assertLessEqual(max(seen), FINISH.ALPHA_MAX, (stem, i))
+
+    def test_smoke_stays_on_its_centre(self):
+        # 粒の重心が、出る位置を決める中心（docs/smoke.md の表）から 2px 以内
+        for spec in SPEC.SMOKES:
+            for i, (alpha, _) in enumerate(self.frames[spec["stem"]]):
+                total = sum(alpha)
+                x = sum(a * (k % SPEC.CELL + 0.5) for k, a in enumerate(alpha)) / total
+                y = sum(a * (k // SPEC.CELL + 0.5) for k, a in enumerate(alpha)) / total
+                self.assertLess(max(abs(x - spec["center"][0]), abs(y - spec["center"][1])), 2, (spec["stem"], i, x, y))
+
+    def test_grows_and_fades_without_jumps(self):
+        # コマが進むほど広がり、後半は薄れるだけで、隣のコマで面積が 1.75 倍を超えて変わらない（大きさが急に飛んで見えない。前の絵は 2.5 倍まであった）
+        for stem, fs in self.frames.items():
+            peaks = [max(alpha) for alpha, _ in fs]
+            areas = [sum(a >= 0.15 * peak for a in alpha) for (alpha, _), peak in zip(fs, peaks)]
+            half = peaks[len(peaks) // 2:]
+            self.assertTrue(half == sorted(half, reverse=True) and half[-1] < 0.6 * max(peaks), (stem, peaks))      # 前半は濃さがほぼ同じ。後半は薄れるだけ
+            for a, b in zip(areas, areas[1:]):
+                self.assertTrue(0.95 * a < b <= 1.75 * a, (stem, areas))
+
+
+class SpecTest(unittest.TestCase):
+    def test_frame_values_keep_both_ends(self):
+        spec = {"frames": 5, "radius": (10, 20, 40)}
+        self.assertEqual(SPEC.frame_values(spec, "radius"), [10, 15, 20, 30, 40])
+
+    def test_doc_table_matches_the_spec(self):
+        # docs/smoke.md の「煙の物」の表のコマ数・半径・中心・灰色が、値の表と同じこと
+        doc = read(os.path.join(ROOT, "docs", "smoke.md"))
+        for s in SPEC.SMOKES:
+            row = next((ln for ln in doc.splitlines() if ln.startswith(f"| `{s['name']}` |")), "")
+            cols = [c.strip() for c in row.strip("|").split("|")]
+            self.assertEqual(cols[2:], [str(s["color"][0]), str(s["frames"]), f"{s['radius'][0]} → {s['radius'][-1]}px",
+                                        f"{s['alpha'][0]:.2f} → {s['alpha'][-1]:.2f}", f"({s['center'][0]}, {s['center'][1]})"], s["name"])
+
+    def test_marker_is_written_elsewhere(self):
         ds = load("draw_smoke", os.path.join(SMOKE, "draw_smoke.py"))
-        for spec in ds.SMOKES:
-            with Image.open(os.path.join(SMOKE, spec["stem"] + ".png")) as im:
-                self.assertEqual(im.size, (ds.CELL * len(spec["frames"]), ds.CELL), spec["name"])
+        for spec in SPEC.SMOKES:
+            im = ds.marker_sheet(spec)
+            self.assertEqual(im.size, (SPEC.CELL * spec["frames"], SPEC.CELL))
+            self.assertEqual(im.getpixel(spec["center"]), ds.MARKER)
+        with mock.patch.object(sys, "argv", ["draw_smoke.py", "--marker"]), contextlib.redirect_stderr(io.StringIO()):
+            self.assertRaises(SystemExit, ds.main)
+
+
+def raw(draw):
+    """描いた 1 コマの代わり（3 倍、384px 四方の RGBA）。draw は (x, y) → RGBA。"""
+    im = Image.new("RGBA", (FINISH.BOX * FINISH.SS,) * 2, (0, 0, 0, 0))
+    for (x0, y0, x1, y1), c in draw:
+        im.paste(c, (x0, y0, x1, y1))
+    return im
+
+
+class FinishTest(unittest.TestCase):
+    """煙の縮め方（objects/smoke/blender/finish.py）。Blender は使わない。"""
+
+    def test_translucent_edge_is_kept(self):
+        # 3 画素の升の 1/3 だけが不透明なら、α は 1/3 で残り、明るさは透明の黒に引かれない
+        c = FINISH.BOX * FINISH.SS // 2
+        lum, al = FINISH.shrink(raw([((c - 31, c - 30, c + 31, c + 30), (90, 90, 90, 255))]))
+        mid = FINISH.BOX // 2
+        self.assertAlmostEqual(al[mid][mid - 11], 1 / 3)
+        self.assertAlmostEqual(lum[mid][mid - 11], 90)
+        self.assertEqual(al[mid][mid - 12], 0)
+
+    def test_offset_is_moved_back_to_the_middle(self):
+        c = FINISH.BOX * FINISH.SS // 2
+        square = [((c - 30, c - 30, c + 30, c + 30), (90, 90, 90, 255))]
+        moved = [((c - 30 + 12, c - 30 - 9, c + 30 + 12, c + 30 - 9), (90, 90, 90, 255))]
+        self.assertTrue(FINISH.shrink(raw(square)) == FINISH.shrink(raw(moved)))    # assertEqual は、違うときに全画素の差を作って止まる
+
+    def test_empty_and_odd_sizes_stop(self):
+        self.assertRaises(ValueError, FINISH.shrink, raw([]))
+        self.assertRaises(ValueError, FINISH.shrink, Image.new("RGBA", (10, 10), (1, 1, 1, 255)))
+
+    def test_smoke_reaching_the_box_edge_stops(self):
+        rows = [[0] * FINISH.BOX for _ in range(FINISH.BOX)]
+        rows[5][FINISH.BOX - 1] = 40
+        self.assertRaises(ValueError, FINISH.cell, SPEC.SMOKES[0], rows)
+
+    def test_smoke_below_the_cell_stops(self):
+        spec = dict(SPEC.BY_STEM["diesel"], center=(128, 200))      # 四角の上の端が 136 なので、120 行目から下がはみ出す
+        rows = [[0] * FINISH.BOX for _ in range(FINISH.BOX)]
+        rows[119][60] = 40
+        self.assertEqual(FINISH.cell(spec, rows).getpixel((124, 255))[3], 40)
+        rows[120][60] = 40
+        self.assertRaises(ValueError, FINISH.cell, spec, rows)
+
+    def test_colour_that_is_not_kept_stops(self):
+        for color in ((170, 160, 160), (160, 168, 160), (160, 160, 176), (256, 256, 256)):
+            self.assertRaises(ValueError, FINISH.ink, color)
+
+    def test_wrong_number_of_frames_stops(self):
+        self.assertRaises(ValueError, FINISH.sheet, SPEC.SMOKES[0], [raw([])])
 
 
 if __name__ == "__main__":
