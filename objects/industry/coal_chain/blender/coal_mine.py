@@ -711,6 +711,8 @@ def winding_house(P, m):
         c = ym + s_ * 0.75
         bs["door"].prism("+x", x1, [(c - 0.68, 0.32), (c + 0.68, 0.32), (c + 0.68, 2.95), (c - 0.68, 2.95)], -0.05, 0.11)
     bs["glass_hi"].prism("+x", x1, arch(ym, 3.1, 2.8, 1.25), -0.05, 0.10)
+    # 欄間の下の横木。戸と欄間の隙間の奥の面だけだと 1px ほどの線になり、GPU の描きでは消える
+    bs["dark"].prism("+x", x1, [(ym - 1.4, 2.95), (ym + 1.4, 2.95), (ym + 1.4, 3.1), (ym - 1.4, 3.1)], -0.05, 0.115)
     circ = [(ym + 0.55 * math.cos(2 * math.pi * k / 16), 6.55 + 0.55 * math.sin(2 * math.pi * k / 16)) for k in range(16)]
     circ2 = [(ym + (a - ym) * 1.5, 6.55 + (z - 6.55) * 1.5) for a, z in circ]
     bs["coping"].prism("+x", x1, circ2, -0.05, 0.06)
