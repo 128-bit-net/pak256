@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import ROOT, V  # noqa: E402
 
 GROUPS = ("rail", "wide", "narrow", "tram", "monorail")   # 会社の色の描き直しで、すき間を入れた車両の置き場（objects/vehicle/）
-TOL_PX = 0.9   # 描き直しの 1px 未満の揺れは通し、片側だけ戻した 1px の差は落とす
+TOL_PX = 0.9   # 描き直しの 1px 未満の揺れは通し、すき間をやめた 2px の差は落とす
 # 車両ごとのすき間（px。2026-12-22 に測った値）
 JOINT_GAP_PX = {
     "pak256_coal_wagon": 2.6, "pak256_diesel_loco": 4.5, "pak256_diesel_loco_2": 4.5, "pak256_electric_loco": 3.5,
@@ -63,7 +63,8 @@ class TestCouplingGap(unittest.TestCase):
                     i = V.DIRECTIONS.index(d)
                     got.append(joint_gap(sheet.crop((i * size, 0, (i + 1) * size, size)), spec["length"]))
                 seen[spec["name"]] = got
-        self.assertEqual(set(seen), set(JOINT_GAP_PX))
+        measured = {name: [round(float(g), 1) for g in got] for name, got in sorted(seen.items()) if name not in JOINT_GAP_PX}
+        self.assertEqual(set(seen), set(JOINT_GAP_PX), f"表に無い車両の今のすき間（sw, ne）: {measured}")
         for name, got in sorted(seen.items()):
             for d, gap in zip(("sw", "ne"), got):
                 self.assertLessEqual(abs(gap - JOINT_GAP_PX[name]), TOL_PX,
