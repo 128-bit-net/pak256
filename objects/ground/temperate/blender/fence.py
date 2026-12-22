@@ -11,8 +11,8 @@ from common import box, mat
 VARIANTS = ("natural_left", "natural_back", "natural_both", "built_left", "built_back", "built_both")
 TILE = 26.4                 # 升の 1 辺（m）
 HALF = TILE / 2
-# 柵は地面より先に描かれ（本体の grund_t::display）、升の菱形の中に入った画素は地面の絵に隠れる。
-# そのため、一番内側の面が升の辺に来るように、縁の外（画面の上の側）に置く（値は内側が正。m）
+# 柵は地面より先に描かれ（本体の grund_t::display_boden）、升の菱形の中に入った画素は地面の絵に隠れる。
+# そのため、足元が升の辺に来るように、縁の外（画面の上の側）に置く（値は内側が正。m）
 WOOD_IN = -0.45             # 木の柵: 柱の一番内側の面（0.45m）が辺
 STONE_IN = -0.55            # 石の壁: 手前の面（0.70m + 石の出入り 0.03m）が辺の約 1px 内側（辺ちょうどだと、ゲームで壁の下に地面の色が 1px 出た）
 
@@ -99,6 +99,8 @@ def stone(kind):
                         place(side, STONE_IN, a_, b_, 0.02 + r * 0.62, 0.58 + r * 0.62, 0.0, 0.70 + e, stones[c], bevel=0.05)
         for t in range(u0 * 8, u1 * 8):               # 笠石は 3.3m ずつ
             a, b = t * 3.3 + 0.04, (t + 1) * 3.3 - 0.04
+            if corner and t == 0:
+                a = STONE_IN - 0.08                   # 角の笠石は外の面まで伸ばす
             place(side, STONE_IN, max(a, STONE_IN - 0.08) if corner else a, b, 1.22, 1.44, -0.08, 0.80, cap, bevel=0.03)
         for k in range(u0 * 6, u1 * 6):
             s = (k + 0.5) * 4.4
