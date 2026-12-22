@@ -5,38 +5,33 @@
 
 ![pak256.LongScale の起動画面。線路の駅と列車、道路とバス、工場のある街の上に、pak のロゴが出た起動の窓](docs/images/title.png)
 
-## リンク
+## 遊ぶ
 
-- [ドキュメントサイト](https://128-bit-net.github.io/pak256/)
-- [配布（Releases）](https://github.com/128-bit-net/pak256/releases)（タグが `vendor-` で始まる物は、AMI を同梱していた頃の組むための素材で、配布物ではありません）
-- [参加のしかた](CONTRIBUTING.md)
+- [配布（Releases）](https://github.com/128-bit-net/pak256/releases/latest) から zip を取り、[導入方法](https://128-bit-net.github.io/pak256/install) のとおりに置きます。
+- [ドキュメントサイト](https://128-bit-net.github.io/pak256/)（今の版の状態と、収支の目安）
 - [使用許諾](LICENSE.md)・[作者の一覧](CREDITS.md)
-- 文書の入口:
-  - [構想](docs/concept.md)
-  - [道筋](docs/roadmap.md)
-  - [アドオン作者向けの仕様](https://128-bit-net.github.io/pak256/spec/)
-  - [大きさの規格](docs/standards.md)
-  - [リポジトリの形](docs/layout.md)
-  - [ゲームでの確認](docs/game-check.md)
+
+## 作る
+
+- [アドオン作者向けの仕様](https://128-bit-net.github.io/pak256/spec/)
+- [参加のしかた](CONTRIBUTING.md)
+- [構想](docs/concept.md)・[道筋](docs/roadmap.md)
+- [大きさの規格](docs/standards.md)
+- [リポジトリの形](docs/layout.md)
+- [ゲームでの確認](docs/game-check.md)
 
 ## 開発
 
-コマンドはリポジトリの直下で実行します。Python 3 と makeobj（`PATH` に置くか、環境変数 `MAKEOBJ` で指定）が要ります。
-
-### ビルド
+Python 3 と makeobj が要ります。リポジトリの直下で次を実行すると、pak が `build/pak/` にできます。
 
 ```
 pip install -r tools/requirements.txt
 python -X utf8 tools/build.py
 ```
 
-pak は `build/pak/` にできます。詳しくは [docs/layout.md](docs/layout.md) の「組み方」。
-
-### 確かめ
+makeobj の指定と組み方の詳しくは [docs/layout.md](docs/layout.md) の「組み方」を見てください。確かめは次のとおりです（文書の検査は [CONTRIBUTING.md](CONTRIBUTING.md) の「文書の検査」）。
 
 ```
 python -X utf8 tools/lint_config.py
 python -X utf8 -m unittest discover -s tools -p "test_*.py"
 ```
-
-文書の検査（docs-lint）の流し方は [CONTRIBUTING.md](CONTRIBUTING.md) の「文書の検査」。
