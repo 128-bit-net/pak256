@@ -96,7 +96,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 街の車
 
-[#173](https://github.com/128-bit-net/pak256/issues/173)。街の中を勝手に走る自家用車（本体の `obj: citycar`）。決まりはサイトの [街の車](https://128-bit-net.github.io/pak256/spec/citycar)（元は [site/spec/citycar.md](../site/spec/citycar.md)）。置き場は `objects/citycar/citycars/`、描く道具は `draw_citycars.py`（MIT。道路の車両の道具の面の決まりを読んで使う）。直すときはスクリプトの表（`CARS`）を直して流し直す（`python -X utf8 objects/citycar/citycars/draw_citycars.py`。Pillow だけで動く）。検査は `tools/test_citycars.py`。絵は仮（箱を組んだ物）で、pak128 の絵は使っていない。
+[#173](https://github.com/128-bit-net/pak256/issues/173)。街の中を勝手に走る自家用車（本体の `obj: citycar`）。決まりはサイトの [街の車](https://128-bit-net.github.io/pak256/spec/citycar)（元は [site/spec/citycar.md](../site/spec/citycar.md)）。置き場は `objects/citycar/citycars/`。表（`.yaml`）は `draw_citycars.py`（MIT）、絵（`.png`）は `blender/render_citycars.py`（MIT）が Blender で描く（[#939](https://github.com/128-bit-net/pak256/issues/939)。車の形は `blender/street_car.py`、色は同じファイルの `COLORS`。前照灯・尾灯・窓は材質 `lamp`・`tail`・`glass`）。表を直すときは `draw_citycars.py` の `CARS` を直して流し直す。検査は `tools/test_citycars.py`。色は小型がクリームと赤、セダンが緑、大型が赤とクリーム（[記録](records/2026-12-22_street-redraw.md)）。pak128 の絵は使っていない。
 
 | `name` | 画面の名前（ja / en） | 手本（pak128 の `citycars`） | `distributionweight` | `speed` | `intro_year` |
 |---|---|---|---|---|---|
