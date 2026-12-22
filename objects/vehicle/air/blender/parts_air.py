@@ -10,13 +10,15 @@
 - 翼・尾翼: 翼型の断面を並べて張る `surface`（水平の翼と垂直の尾翼）。
 - プロペラ `propeller`・車輪 `wheel`・脚 `gear_leg`。脚と車輪は、固定脚の機体（Ju 52 級の主脚と尾輪、DC-3 級の尾輪）だけが使う。格納式の機体は脚を描かない（#805。飛行中も絵に出るため）。
 - ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`。
+- 会社の色（#822）: `company_tail`（尾翼を色1。区切り線・前の縁の帯は 1 段下で残す）・`company_band`（窓の下の帯の材質を色1）・`company_fus_band`（帯の無い機は、胴の窓の下に高さと前後の範囲で帯を入れる）。
+  会社の色の面の下は灰 `UNDER`。脚は描かない（#805）。
 - 材質: 地肌の仕上げ `skin`（磨いたアルミ・つや消しの銀・上半分が白の塗装）。
 """
 import math
 
 import bpy
 
-from common import G, box, principled
+from common import G, box, player_zone, principled
 from vehicle_parts import mesh
 
 
@@ -573,3 +575,47 @@ def _marks(N, L, obj, col, marks):
         mark = _mix(N, L, 1.0, col, _rgb(N, (LINE_K,) * 3), "MULTIPLY") if kind == LINE else _rgb(N, BOOT_COLOR)
         col = _mix(N, L, mask, col, mark)
     return col
+
+
+# ---------------- 会社の色（#822）----------------
+UNDER = (0.2, 0.2, 0.2)   # 会社の色の面の下に描く灰（線形。縮めた縁に混ざる色。common.PLAYER_UNDER と同じ）
+
+
+def _marks_down(marks):
+    """player_zone の extra: 印（区切り線・前の縁の帯。_marks と同じ指定）の所の段を 1 つ下げる（平たく消えないよう、線を残す）。"""
+    def extra(N, L, obj, v):
+        acc = None
+        for _kind, segs, width, plane in marks:
+            mk = _seg_mask(N, L, obj, segs, width, plane)
+            if acc is None:
+                acc = mk
+            else:
+                mx = N.new("ShaderNodeMath")
+                mx.operation = "MAXIMUM"
+                L.new(acc, mx.inputs[0])
+                L.new(mk, mx.inputs[1])
+                acc = mx.outputs[0]
+        if acc is None:
+            return v
+        sub = N.new("ShaderNodeMath")
+        sub.operation = "SUBTRACT"
+        L.new(v, sub.inputs[0])
+        L.new(acc, sub.inputs[1])
+        return sub.outputs[0]
+    return extra
+
+
+def company_tail(m, fin_marks):
+    """尾翼の材質 m（paint で作った物。色は UNDER）を会社の色1 にする。fin_marks の線は 1 段下の色で残す。"""
+    return player_zone(m, 4, False, shade=True, k=0.7, extra=_marks_down(fin_marks) if fin_marks else None)
+
+
+def company_band(m):
+    """窓の下の帯の材質 m（paint で作った物。色は UNDER）を会社の色1 にする。"""
+    return player_zone(m, 4, False, shade=True, k=0.7)
+
+
+def company_fus_band(m, z, x):
+    """帯の無い機の胴の材質 m（skin）に、高さ z = (下, 上)・前後 x = (後ろ, 前) の範囲の帯を会社の色1 で入れる。
+    x を窓の列に限ると、機首・尾の細る所で帯が横に広がって見えない。"""
+    return player_zone(m, 4, False, z=z, x=x, shade=True, k=0.7)

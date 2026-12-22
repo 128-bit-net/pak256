@@ -14,6 +14,8 @@ PC1 = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[:8])
 # 色2（補助色）の 8 段（暗い方から）。マスクの値は 1〜8 が色1、9〜16 が色2（段 + 1 + 8）
 PC2 = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[8:16])
 PALETTE = PC1 + PC2
+KEEP_COLOR = (40, 46, 56)   # 守る面（舷窓・錨の穴）の色（舷窓の黒ずんだガラス。ferry の porthole と同じ値）
+KEEP_BLEND = 254   # マスクの値: 縮めるとき、守る割合だけ KEEP_COLOR を混ぜる面（舷窓・錨の穴。common.player_keep）。255（KEEP）とは別
 
 
 def step(k):
@@ -58,11 +60,15 @@ class Mask:
                 vals = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
                 if KEEP in vals:   # 前照灯など、色にしない小さな物が 1 つでも映る画素は、そのまま残す（縁が色に食われて灯りが欠けた。#820）
                     continue
-                hit = [v for v in vals if v]
-                if len(hit) * 2 <= ss * ss:
+                hit = [v for v in vals if v and v != KEEP_BLEND]
+                kept = vals.count(KEEP_BLEND)   # 守る面（舷窓・錨の穴など。common.player_keep）の小画素の数
+                if len(hit) * 2 <= ss * ss - kept or not hit:
                     continue
                 if (px[x, y][3] == 0) if img.mode == "RGBA" else (px[x, y] == clear):
                     continue
                 color = PALETTE[Counter(hit).most_common(1)[0][0] - 1]
+                if kept:   # 守る面の割合だけ、会社の色に暗い色を混ぜる（元の絵の舷窓と同じ、縁がなめらかな丸い点）
+                    c = kept / (ss * ss)
+                    color = tuple(round(a * (1 - c) + b * c) for a, b in zip(color, KEEP_COLOR))
                 px[x, y] = color + (255,) if img.mode == "RGBA" else color
         return img

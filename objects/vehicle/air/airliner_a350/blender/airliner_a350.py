@@ -34,8 +34,8 @@ HEIGHT_M = 17.05
 
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く胴の長さ（66.0m）
 HALF = SPAN_M / 2
-# 尾翼 (112, 168, 52)。線形の値を約 1.7 倍（狭胴のジェットと同じ）。描いて測り、青を少し下げた
-TAIL = (0.276, 0.667, 0.047)
+# 尾翼 (112, 168, 52)。線形の値を約 1.7 倍（狭胴のジェットと同じ）。描いて測り、青を少し下げた（#822 で会社の色1 にした。下地は灰）
+TAIL = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: (0.276, 0.667, 0.047)
 
 # 胴（前の仮の絵: 半径 3.2m、下 2.4m。円筒は a = 6.5〜0.78L、その後ろは下を 2.4m 上げながら尾へ絞る）
 R, Z0 = 3.2, 2.4
@@ -141,9 +141,11 @@ def materials(front=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("a350_fus", FINISH, upper_white=ZC + 0.08)
+    A.company_fus_band(m["fus"], (ZC - 0.5, ZC + 0.08), (X(MID), X(NOSE)))   # 窓の下の帯は会社の色1（#822。元の絵に帯は無い）
     m["skin"] = A.skin("a350_skin", FINISH)                       # ナセル・柱
     m["wing"] = A.skin("a350_wing", FINISH, marks=wing_marks)     # 主翼・水平尾翼
     m["tail"] = A.paint("a350_tail_front" if front else "a350_tail", TAIL, marks=fin_marks)
+    A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["glass"] = A.glass("a350_glass", (0.022, 0.032, 0.048))
     m["engine"] = mat("a350_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("a350_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)

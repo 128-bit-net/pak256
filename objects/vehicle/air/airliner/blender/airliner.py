@@ -35,7 +35,7 @@ HEIGHT_M = 4.5                   # 前の仮の絵の垂直尾翼の上の端
 
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT   # 描く胴の長さ（18.15m）
 HALF = SPAN_M / 2
-TAIL = (0.063, 0.164, 0.367)     # 尾翼 (60, 96, 140)（DC-3 と同じく、日陰で今の色になるよう線形の値を約 1.4 倍）
+TAIL = A.UNDER   # 会社の色の面の下の灰（#822）。前の色: 尾翼 (60, 96, 140)（DC-3 と同じく、日陰で今の色になるよう線形の値を約 1.4 倍）
 
 # 胴（前の仮の絵: 幅 2.3m、下 0.8m・上 3.0m。尾で下が 1.3m・上が 2.6m へ）。角張った断面（超楕円の次数 N_FUS）
 HW, ZB, ZT = 1.15, 0.8, 3.0
@@ -117,9 +117,11 @@ def materials(front=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("ju_fus", FINISH, upper_white=1.75, corrugation=CORR)
+    A.company_fus_band(m["fus"], (1.62, 1.92), (X(11.8), X(3.8)))   # 窓の下の帯は会社の色1（#822。元の絵に帯は無い）
     m["skin"] = A.skin("ju_skin", FINISH, corrugation=CORR)                      # エンジンのナセル
     m["wing"] = A.skin("ju_wing", FINISH, marks=wing_marks, corrugation=CORR)    # 主翼・水平尾翼
     m["tail"] = A.paint("ju_tail_front" if front else "ju_tail", TAIL, marks=fin_marks)
+    A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["glass"] = A.glass("ju_glass", (0.022, 0.032, 0.048))
     m["engine"] = mat("ju_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["blade"] = mat("ju_blade", (0.035, 0.035, 0.04), rough=0.45, metal=0.3)
