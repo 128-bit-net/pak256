@@ -3,6 +3,7 @@
 - 本体（simskin.cc）が必ず求める cursor・symbol・misc の物と、駅・車庫の窓が NULL を確かめずに使う記号が、dat にあること。
 - menuconf.tab が使うアイコンの番号が、各一覧の Image の数に収まること（本体は範囲外の番号に警告を出して 0 番にする）。
 - 使うアイコンがすべて専用の絵を持ち、同じ種類の中で絵が重ならず、半透明・特別な色が無いこと（#66）。
+- 道具のカーソルの印が、菱形の輪郭に重ならないこと（#921）。
 
 使い方: python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
@@ -163,6 +164,15 @@ class GuiTest(unittest.TestCase):
             used = {int(n) for n in re.findall(r"^general_tool\[\d+\]\s*=[^,#\n]*,\s*(\d+)", f.read(), re.M)}
         self.assertEqual(sorted(used - set(draw_gui.gui_art.CURSORS)), [], "中身の無い番号")
         self.assertEqual(sorted(set(draw_gui.gui_art.CURSORS) - used), [], "使われない中身")
+
+    def test_cursor_symbols_stay_inside_the_diamond(self):
+        """道具のカーソルの印は、菱形の輪郭の線に重ならず、外へ出ない（#921）。"""
+        frame = draw_gui.outline_diamond((255, 230, 0, 255), dy=draw_gui.CURSOR_DY)
+        line = [(x, y) for y in range(256) for x in range(256) if frame.getpixel((x, y))[3]]
+        for n in draw_gui.gui_art.CURSORS:
+            im = draw_gui.cursor_image(n)
+            self.assertEqual(im.getbbox(), frame.getbbox(), f"カーソル {n} の印が菱形の外へ出ている")
+            self.assertEqual([p for p in line if im.getpixel(p) != frame.getpixel(p)], [], f"カーソル {n} の印が線に重なる")
 
     def test_symbols_colors(self):
         """記号は特別な色を使わない。色の設定の印だけは、本体が塗り替えるプレイヤーの色を持つ（#552）。"""

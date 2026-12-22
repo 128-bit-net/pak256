@@ -1,1042 +1,718 @@
 """ツールバーのアイコンの絵（128px）。MIT License。draw_gui.py から使う。
 
-道具ごとに、見て何をする道具か分かる簡単な図形の絵を描く（他の pak の絵は使わない）。
+道具ごとに、見て何をする道具か分かる整えた図形の絵を描く（#921。ほかの pak やアイコン集の絵は使わない）。
 番号 → 絵の対応は ICONS（種類, 番号）。番号の意味は本体の simmenu.h の列挙（docs/gui.md の「アイコンの絵」）。
-512px の絵に描いて 128px に縮め、縁の半透明を切る（makeobj の特別な色は、書き出す draw_gui.tool_icon が draw_ground.rgba で避ける）。
+座標は画面の 48px で、部品と決まりは icon_parts.py。768px の下地に描いて 128px に縮め、縁の半透明を切る
+（makeobj の特別な色は、書き出す draw_gui.tool_icon が draw_ground.rgba で避ける）。
 """
-import math
-
-from PIL import Image, ImageDraw, ImageFont
+import icon_parts as ip
+from icon_parts import (BLU, BLU2, BRN, BRN2, GRN, GRN2, GRN3, INK, INK2, ORG, ORG2, RED, RED2, STN, STN2, TXT, W, W2, YEL,
+                        YEL2, arrow, badge, block, mix, rot)
 
 ICON = 128
-S = 4  # 描くときの倍率（縮めて縁をなめらかにする）
 
-W = (255, 255, 255)
-YEL = (255, 214, 64)
-RED = (232, 84, 72)
-GRN = (96, 200, 110)
-DGRN = (50, 140, 70)
-BLU = (130, 195, 255)
-BRN = (160, 105, 60)
-GRY = (205, 205, 212)
-DRK = (40, 44, 52)
-ORG = (255, 160, 60)
-
-KIND_BG = {      # 種類ごとの地の色（絵の色が足りないときの手がかり。絵ごとに変えてもよい）
-    "general": (46, 125, 110),
-    "simple": (176, 100, 28),
-    "dialog": (52, 96, 170),
-    "bar": (120, 70, 150),
+KIND_BG = {      # 種類ごとの地の色（左上, 右下）。絵の色が足りないときの手がかり。絵ごとに変えてもよい（BG）
+    "general": ((46, 140, 118), (26, 94, 80)),
+    "simple": ((208, 124, 36), (150, 82, 18)),
+    "dialog": ((66, 118, 196), (38, 76, 146)),
+    "bar": ((140, 88, 176), (92, 52, 124)),
 }
+REMOVE_BG = ((196, 68, 58), (136, 38, 34))
+WATER_BG = ((48, 112, 196), (22, 66, 138))
 
 
-def _font(size):
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
-
-
-class Cv:
-    """128 の座標で描く。xf で位置と倍率を変えると、小さな飾りを同じ関数で描ける。"""
-
-    def __init__(self, bg):
-        self.bg = bg
-        self.im = Image.new("RGBA", (ICON * S, ICON * S), (0, 0, 0, 0))
-        self.d = ImageDraw.Draw(self.im)
-        self.ox = self.oy = 64
-        self.k = 1.0
-        dark = tuple(int(v * 0.65) for v in bg)
-        self.d.rounded_rectangle((0, 0, ICON * S - 1, ICON * S - 1), 18 * S, fill=bg, outline=dark, width=4 * S)
-
-    def xf(self, ox=64, oy=64, k=1.0):
-        self.ox, self.oy, self.k = ox, oy, k
-        return self
-
-    def P(self, p):
-        return ((self.ox + (p[0] - 64) * self.k) * S, (self.oy + (p[1] - 64) * self.k) * S)
-
-    def line(self, pts, w=8, col=W):
-        q = [self.P(p) for p in pts]
-        ww = w * self.k * S
-        self.d.line(q, fill=col, width=int(ww), joint="curve")
-        r = ww / 2
-        for x, y in (q[0], q[-1]):
-            self.d.ellipse((x - r, y - r, x + r, y + r), fill=col)
-
-    def poly(self, pts, col, outline=None, w=3):
-        q = [self.P(p) for p in pts]
-        self.d.polygon(q, fill=col)
-        if outline:
-            self.d.line(q + [q[0]], fill=outline, width=int(w * self.k * S), joint="curve")
-
-    def rect(self, x0, y0, x1, y1, col, r=0, outline=None, w=0):
-        a, b = self.P((x0, y0)), self.P((x1, y1))
-        self.d.rounded_rectangle((a[0], a[1], b[0], b[1]), radius=r * self.k * S, fill=col, outline=outline,
-                                 width=int(w * self.k * S))
-
-    def ell(self, x0, y0, x1, y1, col=None, outline=None, w=0):
-        a, b = self.P((x0, y0)), self.P((x1, y1))
-        self.d.ellipse((a[0], a[1], b[0], b[1]), fill=col, outline=outline, width=int(w * self.k * S))
-
-    def arc(self, x0, y0, x1, y1, a0, a1, w=8, col=W):
-        a, b = self.P((x0, y0)), self.P((x1, y1))
-        self.d.arc((a[0], a[1], b[0], b[1]), a0, a1, fill=col, width=int(w * self.k * S))
-
-    def text(self, xy, t, size, col=W):
-        x, y = self.P(xy)
-        self.d.text((x, y), t, font=_font(int(size * self.k * S)), fill=col, anchor="mm")
-
-    def done(self):
-        im = self.im.resize((ICON, ICON), Image.LANCZOS)
-        px = im.load()
-        for y in range(ICON):      # 半透明の縁は切る（pak の絵は半透明を持てない）
-            for x in range(ICON):
-                r, g, b, a = px[x, y]
-                px[x, y] = (r, g, b, 255) if a >= 128 else (0, 0, 0, 0)
-        return im
-
-
-def rot(p, c, ang):
-    a = math.radians(ang)
-    dx, dy = p[0] - c[0], p[1] - c[1]
-    return (c[0] + dx * math.cos(a) - dy * math.sin(a), c[1] + dx * math.sin(a) + dy * math.cos(a))
-
-
-# ---------------------------------------------------------------- 部品
-
-def arrow(c, x, y, ang, length, col=W, w=10, head=18):
-    """(x, y) を中心に、ang 度（0 = 上、時計回り）を向く矢印。"""
-    h = length / 2
-    pts = [(x - w / 2, y + h), (x - w / 2, y - h + head), (x - head, y - h + head), (x, y - h),
-           (x + head, y - h + head), (x + w / 2, y - h + head), (x + w / 2, y + h)]
-    c.poly([rot(p, (x, y), ang) for p in pts], col)
-
-
-def tile(c, cy=84, top=GRN, side=BRN, k=1.0):
-    """地面の 1 マス（菱形に厚み）。"""
-    a, b, d = 44 * k, 22 * k, 12 * k
-    c.poly([(64 - a, cy), (64, cy + b), (64, cy + b + d), (64 - a, cy + d)], side)
-    c.poly([(64 + a, cy), (64, cy + b), (64, cy + b + d), (64 + a, cy + d)], tuple(int(v * 0.8) for v in side))
-    c.poly([(64, cy - b), (64 + a, cy), (64, cy + b), (64 - a, cy)], top, outline=DRK, w=2)
-
-
-def house(c, x=64, y=64, k=1.0):
-    c.xf(x, y, k)
-    c.rect(34, 58, 94, 102, W)
-    c.poly([(24, 62), (64, 24), (104, 62)], RED)
-    c.rect(54, 76, 74, 102, BRN)
-    c.rect(78, 66, 88, 78, BLU)
-    c.xf()
-
-
-def tree(c, x=64, y=64, k=1.0, col=GRN):
-    c.xf(x, y, k)
-    c.rect(57, 76, 71, 108, BRN)
-    c.poly([(64, 14), (92, 50), (36, 50)], col)
-    c.poly([(64, 34), (100, 76), (28, 76)], col)
-    c.xf()
-
-
-def person(c, x=64, y=64, k=1.0, col=W):
-    c.xf(x, y, k)
-    c.ell(44, 18, 84, 58, col)
-    c.poly([(22, 108), (22, 84), (40, 66), (88, 66), (106, 84), (106, 108)], col)
-    c.xf()
-
-
-def bus(c, x=64, y=64, k=1.0, col=YEL):
-    c.xf(x, y, k)
-    c.rect(14, 38, 114, 88, col, r=10)
-    for i in range(4):
-        c.rect(22 + i * 22, 46, 38 + i * 22, 62, BLU)
-    c.ell(24, 78, 46, 100, DRK, outline=W, w=3)
-    c.ell(82, 78, 104, 100, DRK, outline=W, w=3)
-    c.xf()
-
-
-def magnifier(c, x=64, y=64, k=1.0, col=W):
-    c.xf(x, y, k)
-    c.ell(24, 20, 82, 78, outline=col, w=10)
-    c.line([(72, 70), (106, 104)], 14, col)
-    c.xf()
-
-
-def gear(c, x=64, y=64, k=1.0):
-    c.xf(x, y, k)
-    c.ell(30, 30, 98, 98, W)
-    for i in range(8):
-        t = [rot(p, (64, 64), i * 45) for p in ((54, 14), (74, 14), (74, 34), (54, 34))]
-        c.poly(t, W)
-    c.ell(48, 48, 80, 80, c.bg)
-    c.xf()
-
-
-def flag(c, x=64, y=64, k=1.0, col=RED):
-    c.xf(x, y, k)
-    c.line([(40, 108), (40, 18)], 9)
-    c.poly([(40, 20), (100, 40), (40, 62)], col)
-    c.xf()
-
-
-def coin(c, x=64, y=64, k=1.0):
-    c.xf(x, y, k)
-    c.ell(18, 18, 110, 110, YEL, outline=ORG, w=7)
-    c.text((64, 66), "$", 78, (130, 80, 0))
-    c.xf()
-
-
-def lines(c, x0=28, x1=100, y0=36, n=3, gap=26, w=9, col=W):
-    for i in range(n):
-        c.line([(x0, y0 + i * gap), (x1, y0 + i * gap)], w, col)
-
-
-def road(c, x=64, y=64, k=1.0):
-    c.xf(x, y, k)
-    c.poly([(48, 16), (80, 16), (116, 112), (12, 112)], (80, 84, 92), outline=W, w=3)
-    for y0, y1 in ((28, 42), (56, 76), (90, 108)):
-        c.poly([(62, y0), (66, y0), (67, y1), (61, y1)], YEL)
-    c.xf()
-
-
-def cube(c, y=64, k=1.0, hole=False):
-    c.xf(64, y, k)
-    c.poly([(64, 20), (108, 42), (64, 64), (20, 42)], GRN, outline=DRK, w=2)
-    c.poly([(20, 42), (64, 64), (64, 108), (20, 86)], BRN, outline=DRK, w=2)
-    c.poly([(108, 42), (64, 64), (64, 108), (108, 86)], (110, 70, 40), outline=DRK, w=2)
-    if hole:
-        c.poly([(32, 62), (52, 72), (52, 92), (32, 82)], DRK)
-    c.xf()
-
-
-def badge(c, kind):
-    """右下の飾り（足す・引く・消す・直す・情報）。"""
-    colors = {"plus": GRN, "minus": RED, "x": RED, "edit": ORG, "info": BLU}
-    c.xf()
-    c.ell(66, 66, 122, 122, colors[kind], outline=W, w=4)
-    if kind == "plus":
-        c.line([(78, 94), (110, 94)], 8)
-        c.line([(94, 78), (94, 110)], 8)
-    elif kind == "minus":
-        c.line([(78, 94), (110, 94)], 8)
-    elif kind == "x":
-        c.line([(80, 80), (108, 108)], 8)
-        c.line([(108, 80), (80, 108)], 8)
-    elif kind == "edit":
-        c.line([(82, 108), (106, 84)], 9)
-        c.poly([(76, 114), (80, 102), (88, 110)], W)
-    elif kind == "info":
-        c.text((94, 96), "i", 40)
-
-
-# ---------------------------------------------------------------- 絵
-
-def g_query(c):
-    magnifier(c, 56, 56, 0.95)
-    c.text((50, 49), "?", 40)
-
-
-def g_remove(c):
-    c.line([(28, 28), (100, 100)], 18)
-    c.line([(100, 28), (28, 100)], 18)
-
-
-def g_raise(c):
-    tile(c, 88, k=0.8)
-    arrow(c, 64, 46, 0, 62, W, 16, 22)
-
-
-def g_lower(c):
-    tile(c, 40, k=0.8)
-    arrow(c, 64, 82, 180, 62, W, 16, 22)
-
-
-def g_section(c):
-    """土地の断面（段のある地面）。"""
-    c.poly([(14, 104), (14, 78), (46, 78), (82, 42), (114, 42), (114, 104)], BRN, outline=W, w=4)
-    c.poly([(14, 78), (46, 78), (82, 42), (114, 42), (114, 52), (86, 52), (50, 88), (14, 88)], GRN)
-
+# ---------------------------------------------------------------- 一般の道具
 
 def g_restore(c):
-    g_section(c)
-    c.arc(34, 14, 86, 66, 200, 340, 8, YEL)
-    c.poly([(86, 40), (96, 22), (72, 26)], YEL)
+    """自然な坂に戻す: 坂と、元へ戻る矢印。"""
+    slope_block(c, 36, {0: 0, 1: 11}, cy=30.5, depth=4.5, face=GRN)
+    ip.turn_arrow(c, 17.4, 14.5, 8.5, 20, -200, 4.4, 6.4, YEL, YEL2)
 
 
 def g_marker(c):
-    flag(c)
+    c.ell(14, 41.5, 8, (22, 78, 66), ry=3)
+    ip.flag(c)
 
 
 def g_add_city(c):
-    house(c, 44, 70, 0.62)
-    house(c, 80, 56, 0.5)
+    ip.house(c, 20, 3, 0.52)
+    ip.house(c, 2, 13, 0.62)
     badge(c, "plus")
 
 
 def g_plant(c):
-    tree(c)
-
-
-def g_lock(c):
-    c.arc(38, 12, 90, 72, 180, 360, 11)
-    c.line([(38, 42), (38, 54)], 11)
-    c.line([(90, 42), (90, 54)], 11)
-    c.rect(26, 50, 102, 108, YEL, r=10)
-    c.ell(54, 68, 74, 88, DRK)
-    c.rect(60, 78, 68, 98, DRK)
+    ip.tree(c)
+    badge(c, "plus")
 
 
 def g_car(c):
-    c.rect(12, 62, 116, 92, RED, r=10)
-    c.poly([(34, 64), (48, 36), (86, 36), (100, 64)], RED)
-    c.poly([(42, 62), (52, 42), (62, 42), (62, 62)], BLU)
-    c.poly([(68, 62), (68, 42), (82, 42), (92, 62)], BLU)
-    c.ell(24, 78, 48, 102, DRK, outline=W, w=3)
-    c.ell(80, 78, 104, 102, DRK, outline=W, w=3)
+    """街の車を足す。"""
+    ip.car(c, 0, -3, 0.98)
+    badge(c, "plus")
 
 
 def g_forest(c):
-    tree(c, 36, 74, 0.6)
-    tree(c, 92, 74, 0.6)
-    tree(c, 64, 62, 0.8)
+    ip.tree(c, 14, 0.4, 0.62)
+    ip.tree(c, -1.5, 9, 0.74)
+    ip.tree(c, 19.5, 11, 0.74)
 
 
 def g_wayobj_remove(c):
-    c.line([(40, 108), (40, 24)], 9)
-    c.line([(40, 34), (96, 34)], 7)
-    c.line([(24, 52), (60, 52), (96, 52)], 4, GRY)
+    ip.mast(c)
     badge(c, "x")
 
 
-def g_buy_land(c):
-    """街の建物（家）を買う道具（TOOL_BUY_HOUSE）。"""
-    house(c, 52, 58, 0.85)
-    coin(c, 92, 96, 0.38)
-
+# ---------------------------------------------------------------- 1 回押す道具
 
 def g_pause(c):
-    c.rect(30, 24, 54, 104, W, r=4)
-    c.rect(74, 24, 98, 104, W, r=4)
+    for x in (12.5, 27):
+        c.rect(x, 9.5, x + 8.5, 38.5, W2, 1.5)
+        c.rect(x, 9.5, x + 7.3, 37.3, W, 1.5)
 
 
 def g_ff(c):
-    c.poly([(16, 26), (16, 102), (62, 64)], W)
-    c.poly([(60, 26), (60, 102), (108, 64)], W)
+    for x in (6.5, 23.5):
+        c.spoly([(x, 9), (x + 18.5, 24), (x, 39)], W, W2, 1.2, 1.2)
 
 
 def g_camera(c):
-    c.rect(14, 36, 114, 100, GRY, r=10)
-    c.rect(38, 26, 66, 40, GRY, r=3)
-    c.ell(40, 46, 88, 94, DRK, outline=W, w=6)
-    c.ell(54, 60, 74, 80, BLU)
-    c.ell(94, 44, 106, 54, YEL)
+    c.srect(14, 8, 28, 18, STN, STN2, 1.4, 2)
+    c.srect(4, 13, 44, 40, W, W2, 1.8, 4)
+    c.rect(4, 19, 44, 23, STN)
+    c.ell(24, 27.5, 11, STN2)
+    c.ell(24, 27.5, 9.6, INK)
+    c.ell(24, 27.5, 6.4, BLU2)
+    c.ell(22.2, 25.4, 2.4, (220, 240, 255))
+    c.rect(35.5, 15, 40.5, 18, YEL, 1)
 
 
 def g_undo(c):
-    c.arc(30, 32, 106, 108, 190, 360, 12)
-    c.poly([(14, 62), (48, 62), (30, 92)], W)
+    ip.turn_arrow(c, 25, 27.5, 13, 65, -165, 6.4, 10, W, W2)
 
 
 def g_player(c):
-    person(c, 64, 52, 0.8)
-    c.line([(22, 110), (106, 110)], 7, YEL)
-    c.poly([(22, 110), (36, 100), (36, 120)], YEL)
-    c.poly([(106, 110), (92, 100), (92, 120)], YEL)
+    """操作する会社を替える: 人と、入れ替えの矢印。"""
+    ip.person(c, 24, 30, 0.78)
+    for y, s in ((34.8, 1), (41, -1)):
+        c.line([(24 - 16 * s, y), (24 + 10 * s, y)], 2.6, YEL)
+        c.poly([(24 + 19 * s, y), (24 + 10.5 * s, y - 4), (24 + 10.5 * s, y + 4)], YEL)
 
 
-def g_zoom_in(c):
-    magnifier(c, 56, 56, 0.95)
-    c.line([(39, 49), (65, 49)], 7)
-    c.line([(52, 36), (52, 62)], 7)
-
-
-def g_zoom_out(c):
-    magnifier(c, 56, 56, 0.95)
-    c.line([(39, 49), (65, 49)], 7)
+def zoom(plus):
+    def f(c):
+        ip.magnifier(c)
+        c.rect(13, 18, 27, 22, W, 0.8)
+        if plus:
+            c.rect(18, 13, 22, 27, W, 0.8)
+    return f
 
 
 def g_coverage(c):
-    c.ell(14, 14, 114, 114, outline=W, w=7)
-    c.ell(36, 36, 92, 92, outline=W, w=7)
-    c.ell(54, 54, 74, 74, YEL)
+    """停留所の範囲: 斜めの升目の、停留所のまわりだけを塗る。"""
+    block(c, 31, 21, 3.5)
+    inner = [(24 - 18, 31), (24, 22), (24 + 18, 31), (24, 40)]
+    c.poly(inner, YEL)
+    c.line(inner + inner[:2], 2, W)
+    c.srect(16.5, 28.5, 31.5, 32.5, W, W2, 1.2)
+    for x in (18.5, 27.1):
+        c.rect(x, 17, x + 2.4, 29, W)
+    c.spoly([(17.5, 10), (30.5, 10), (35, 17.5), (13, 17.5)], RED, RED2, 1.6)
 
 
 def g_names(c):
-    c.rect(12, 34, 116, 94, W, r=10)
-    c.text((64, 64), "Ab", 56, DRK)
+    """地名の表示: 名札。"""
+    def plate(k, col):
+        k.rect(3.5, 9, 44.5, 34, col, 4)
+        k.poly([(18, 33), (30, 33), (24, 42)], col)
+    c.solid(plate, W, W2, 1.5)
+    # Ab
+    c.line([(9.5, 28), (15.5, 14.8), (21.5, 28)], 3.2, INK)
+    c.line([(12.4, 23.6), (18.6, 23.6)], 2.6, INK)
+    c.line([(27.5, 14.8), (27.5, 28)], 3.2, INK)
+    c.ell(32.6, 23.4, 6.2, INK, 3.0)
 
 
 def g_grid(c):
-    c.rect(18, 18, 110, 110, None, outline=W, w=7)
-    for t in (49, 80):
-        c.line([(t, 20), (t, 108)], 6)
-        c.line([(20, t), (108, t)], 6)
-
-
-def g_trees(c):
-    tree(c)
-
-
-def g_houses(c):
-    house(c)
-
-
-def g_underground(c):
-    cube(c, 62, 1.0, hole=True)
-
-
-def g_section_view(c):
-    """断面の表示（K。地面を横に切った面）。"""
-    cube(c, 62, 1.0)
-    c.poly([(8, 66), (64, 38), (120, 66), (64, 94)], YEL, outline=ORG, w=3)
+    q = block(c, 23, 20, 5)
+    c.line([q[0], q[1], q[2], q[3], q[0], q[1]], 2, W)
+    for t in (1 / 3, 2 / 3):
+        c.line([mix(q[0], q[1], t), mix(q[3], q[2], t)], 2, W)
+        c.line([mix(q[0], q[3], t), mix(q[1], q[2], t)], 2, W)
 
 
 def g_rotate(c):
-    c.arc(22, 22, 106, 106, 40, 330, 13)
-    c.poly([(98, 10), (118, 50), (74, 44)], W)
+    block(c, 25, 9.5, 3)
+    ip.turn_arrow(c, 24, 25, 16.5, 25, 300, 5.6, 8.6, W, W2)
 
 
 def g_quit(c):
-    c.arc(24, 26, 104, 106, 300, 240, 12)
-    c.line([(64, 14), (64, 62)], 12)
+    c.solid(lambda k, col: k.line(ip.arc_points(24, 26, 15, -52, 232), 6, col), W, W2, 1.1)
+    c.sline([(24, 7), (24, 24)], 6, W, W2, 1.1)
 
 
 def g_tooltips(c):
-    c.poly([(12, 18), (116, 18), (116, 84), (50, 84), (30, 108), (32, 84), (12, 84)], W)
-    bus(c, 64, 48, 0.55, col=ORG)
+    ip.bubble(c)
+    ip.bus(c, 8, 3.5, 0.68, ORG, ORG2)
 
 
 def g_reservation(c):
-    """線路の予約（ブロックの予約表示の切り替え）。2 本のレールと枕木のうち、予約された区間を赤く塗る。"""
-    for i in range(7):
-        c.line([(16 + i * 16, 30), (16 + i * 16, 98)], 7, BRN)
-    c.rect(36, 24, 92, 104, RED, r=8)
-    for x in (48, 64, 80):
-        c.line([(x, 34), (x, 94)], 6, (255, 190, 180))
-    c.line([(6, 48), (122, 48)], 9, W)
-    c.line([(6, 80), (122, 80)], 9, W)
+    """線路の予約（予約の表示の切り替え）: 線路のうち、予約された区間を赤く塗る。"""
+    ip.rail(c)
+
+    def zone(k, col):
+        k.poly([(11 - 14, 30.5 - 7), (37 - 14, 17.5 - 7), (37 + 14, 17.5 + 7), (11 + 14, 30.5 + 7)], col)
+
+    def red(k):
+        ip.band(k, 13.5, RED)
+        for i in range(-9, 13):
+            ip.along(k, i * 6 - 1.5, 3, 9.5, 0, RED2)
+        for s in (-5.2, 5.2):
+            ip.band(k, 1.5, (255, 226, 160), s)
+    c.clip(zone, red)
 
 
 def g_owner(c):
-    person(c, 52, 56, 0.8)
-    magnifier(c, 86, 84, 0.5)
+    """持ち主の表示: 人と虫めがね。"""
+    ip.person(c, 18, 40, 0.92)
+    ip.magnifier(c.at(20, 19, 0.62))
 
+
+# ---------------------------------------------------------------- 窓を開く道具
 
 def g_help(c):
-    c.text((64, 66), "?", 118)
+    def mark(k, col):
+        k.line(ip.arc_points(24, 16.4, 8.7, 180, 395) + [(26.2, 25.4), (24, 30)], 6.8, col)
+        k.ell(24, 39.8, 4.1, col)
+    c.solid(mark, W, W2, 1.2)
 
 
 def g_options(c):
-    for y, x in ((34, 40), (64, 78), (94, 52)):
-        c.line([(20, y), (108, y)], 7, GRY)
-        c.ell(x - 12, y - 12, x + 12, y + 12, W, outline=DRK, w=3)
+    for y, x in ((12, 15), (24, 32), (36, 20)):
+        c.line([(6, y), (42, y)], 3, STN)
+        c.sell(x, y, 5.6, W, W2, 1.3)
 
 
 def g_minimap(c):
-    c.rect(12, 20, 116, 108, BLU, r=6, outline=W, w=5)
-    c.poly([(22, 34), (60, 30), (68, 56), (40, 70), (24, 60)], GRN)
-    c.poly([(70, 66), (104, 60), (106, 98), (78, 96)], GRN)
-    c.rect(48, 44, 84, 76, None, outline=YEL, w=4)
+    """折り目のある地図（3 つ折り）。黄色い枠は、今見ている所。"""
+    xs, dy = [5, 17.7, 30.3, 43], [0, 4, 0, 4]
+    land = [[(5, 8), (17.7, 12), (22, 11), (20, 18), (15, 20), (14, 26), (5, 26)],
+            [(43, 21), (34, 19), (29, 24), (30, 30), (24, 33), (24, 40), (43, 40)]]
+    for i in range(3):
+        a, b, lit = dy[i], dy[i + 1], i % 2 == 0
+        c.poly([(xs[i], 8 + a), (xs[i + 1], 8 + b), (xs[i + 1], 36 + b), (xs[i], 36 + a)], W if lit else W2)
+    for i in range(3):
+        a, b, lit = dy[i], dy[i + 1], i % 2 == 0
+        x0, x1 = xs[i] + (1.8 if i == 0 else 0), xs[i + 1] - (1.8 if i == 2 else 0)
+        sea = [(x0, 9.8 + a), (x1, 9.8 + b), (x1, 34.2 + b), (x0, 34.2 + a)]
+        c.poly(sea, BLU if lit else BLU2)
+
+        def lands(k, col=GRN if lit else GRN2):
+            for pts in land:
+                k.poly(pts, col)
+        c.clip(lambda k, col, q=sea: k.poly(q, col), lands)
+    frame = [(16.5, 20.7), (17.7, 21.2), (30.3, 15.8), (32, 16.6), (32, 28), (30.3, 27.2), (17.7, 32.6), (16.5, 32.2)]
+    c.line(frame + [frame[0], frame[1]], 3.6, INK)
+    c.line(frame + [frame[0], frame[1]], 2.2, YEL)
 
 
 def g_lines(c):
-    c.line([(18, 100), (46, 40), (80, 80), (110, 26)], 8, YEL)
-    for p in ((18, 100), (46, 40), (80, 80), (110, 26)):
-        c.ell(p[0] - 11, p[1] - 11, p[0] + 11, p[1] + 11, W, outline=DRK, w=3)
+    pts = [(8, 38), (17, 15), (30, 30), (40, 10)]
+    c.line(pts, 4.4, YEL2)
+    c.line([(x - 0.5, y - 0.5) for x, y in pts], 3.4, YEL)
+    for x, y in pts:
+        c.ell(x, y, 5.2, INK)
+        c.ell(x, y, 3.7, W)
 
 
 def g_messages(c):
-    c.poly([(12, 18), (116, 18), (116, 88), (60, 88), (36, 112), (38, 88), (12, 88)], W)
-    lines(c, 30, 98, 40, 2, 24, 7, (120, 130, 150))
-
-
-def g_finance(c):
-    coin(c)
+    ip.bubble(c)
+    for y, x1 in ((14, 38), (20.5, 38), (27, 28)):
+        c.line([(10.5, y), (x1, y)], 3, TXT)
 
 
 def g_players(c):
-    person(c, 38, 56, 0.62, GRY)
-    person(c, 84, 60, 0.74, W)
+    ip.person(c, 33, 34, 0.74, STN, STN2)
+    ip.person(c, 17.5, 41, 0.9)
 
 
 def g_display(c):
-    c.rect(12, 20, 116, 90, GRY, r=8, outline=W, w=4)
-    c.rect(20, 28, 108, 82, DRK)
-    c.ell(48, 36, 80, 74, W)
-    c.ell(58, 46, 70, 64, BLU)
-    c.line([(64, 92), (64, 106)], 8)
-    c.line([(38, 108), (90, 108)], 8)
+    """表示の設定: 画面に景色。"""
+    c.srect(20, 34, 28, 41, STN, STN2, 1.4)
+    c.srect(12, 40, 36, 44, STN, STN2, 1.4, 1.2)
+    c.srect(3.5, 5, 44.5, 36, W, W2, 1.6, 3)
+
+    def screen(k, col):
+        k.rect(6.5, 8, 41.5, 32.5, col, 1.2)
+
+    def scene(k):
+        k.rect(0, 0, 48, 48, BLU)
+        k.ell(34, 14.5, 3.6, YEL)
+        k.poly([(0, 34), (0, 26), (16, 18), (32, 26), (32, 34)], GRN)
+        k.poly([(16, 34), (30, 22), (48, 31), (48, 34)], GRN2)
+    c.clip(screen, scene)
 
 
 def g_sound(c):
-    c.poly([(16, 48), (40, 48), (68, 22), (68, 106), (40, 80), (16, 80)], W)
-    c.arc(60, 40, 96, 88, 300, 60, 7)
-    c.arc(56, 24, 112, 104, 305, 55, 7)
+    c.spoly([(5, 17.5), (13, 17.5), (25, 7), (25, 41), (13, 30.5), (5, 30.5)], W, W2, 1.4)
+    for r in (9, 16.5):
+        c.line(ip.arc_points(24, 24, r + 1.5, -48, 48), 3.6, W)
 
 
 def g_language(c):
-    c.ell(16, 16, 112, 112, outline=W, w=7)
-    c.ell(44, 16, 84, 112, outline=W, w=6)
-    c.line([(16, 64), (112, 64)], 6)
-    c.line([(24, 40), (104, 40)], 5)
-    c.line([(24, 88), (104, 88)], 5)
+    """言語: 地球。"""
+    c.sell(24, 24, 19, BLU, BLU2, 2.4)
+    for draw in (lambda k: k.ell(24, 24, 19.6, W, 3), lambda k: k.ell(24, 24, 9.4, W, 2.6, 19.6), lambda k: k.line([(5, 24), (43, 24)], 2.6, W),
+                 lambda k: k.line([(8.6, 14.4), (39.4, 14.4)], 2.4, W), lambda k: k.line([(8.6, 33.6), (39.4, 33.6)], 2.4, W)):
+        draw(c)
 
 
 def g_colors(c):
-    for (x, y), col in zip(((14, 14), (68, 14), (14, 68), (68, 68)), (RED, YEL, GRN, BLU)):
-        c.rect(x, y, x + 46, y + 46, col, r=8, outline=W, w=3)
+    """会社の色: 絵の具の板。"""
+    def board(k, col):
+        k.ell(24, 24, 20, col, ry=17)
+    c.solid(board, W, W2, 1.8)
+    c.ell(30.5, 33, 4.4, (44, 84, 150), ry=3.6)
+    for x, y, col in ((12.5, 25, RED), (17.5, 15, YEL), (28.5, 13.2, (92, 188, 96)), (37, 20.5, (52, 128, 220))):
+        c.ell(x, y, 4.5, col)
 
 
 def g_jump(c):
-    c.ell(24, 24, 104, 104, outline=W, w=8)
-    c.line([(64, 8), (64, 46)], 8)
-    c.line([(64, 82), (64, 120)], 8)
-    c.line([(8, 64), (46, 64)], 8)
-    c.line([(82, 64), (120, 64)], 8)
-    c.ell(54, 54, 74, 74, RED)
+    """位置へ移る: 照準。"""
+    c.solid(lambda k, col: k.ell(24, 24, 15.5, col, 4.4), W, W2, 1.1)
+    for a in range(4):
+        p = [rot(q, (24, 24), a * 90) for q in ((24, 4.6), (24, 15.5))]
+        c.line(p, 4, W)
+    c.sell(24, 24, 4.2, RED, RED2, 1.2)
 
 
 def g_load(c):
-    c.poly([(12, 40), (46, 40), (56, 52), (116, 52), (116, 108), (12, 108)], YEL)
-    arrow(c, 64, 72, 180, 40, DRK, 12, 16)
+    """読み込み: 開いたフォルダから出した紙。"""
+    c.rect(4, 11, 38, 40, YEL2, 2)
+    c.poly([(4, 13), (6, 8.5), (17, 8.5), (20, 13)], YEL2)
+    c.srect(9.5, 5, 32.5, 34, W, W2, 1.2, 1)
+    for y in (10.5, 15.5):
+        c.line([(14, y), (28, y)], 2.4, TXT)
+    c.spoly([(11.5, 20), (45, 20), (38, 40.5), (4.5, 40.5)], YEL, YEL2, 1.4)
 
 
 def g_save(c):
-    c.rect(14, 14, 114, 114, W, r=10)
-    c.rect(34, 14, 88, 46, GRY)
-    c.rect(70, 18, 82, 40, DRK)
-    c.rect(30, 66, 98, 114, BLU)
-    lines(c, 40, 88, 82, 2, 18, 5)
-
-
-def halt_shelter(c):
-    """停留所: 屋根付きのホーム（赤い屋根・2 本の柱・ベンチ・黄色い縁のホーム）。文字は使わない（言語を選ばない。#611）。"""
-    c.rect(8, 92, 120, 112, GRY, r=3, outline=DRK, w=3)
-    c.rect(8, 92, 120, 99, YEL)
-    c.line([(28, 34), (28, 90)], 7)
-    c.line([(100, 34), (100, 90)], 7)
-    c.poly([(8, 34), (120, 34), (108, 14), (20, 14)], RED, outline=DRK, w=3)
-    c.rect(44, 70, 84, 78, BRN)
-    c.line([(50, 78), (50, 90)], 5, BRN)
-    c.line([(78, 78), (78, 90)], 5, BRN)
-
-
-def g_halt(c):
-    halt_shelter(c)
+    """保存: フロッピー。"""
+    c.solid(lambda k, col: k.poly([(6, 6), (37, 6), (42, 11), (42, 42), (6, 42)], col), W, W2, 1.7)
+    c.rect(13, 6, 33, 18, STN2)
+    c.rect(25.5, 8, 30, 16, INK)
+    c.rect(11, 24, 37, 42, BLU2)
+    c.rect(11, 24, 37, 26, (58, 110, 176))
+    for y in (30.5, 36):
+        c.line([(15.5, y), (32.5, y)], 2.6, W)
 
 
 def g_convoys(c):
-    bus(c, 64, 56, 0.9)
-    lines(c, 24, 104, 100, 1, 0, 8)
+    """編成の一覧: 電車とバス。"""
+    ip.train(c, 0.5, -3.6, 0.88)
+    ip.bus(c, 8, 15.6, 0.8)
+
+
+def building(c, x0, y0, x1, y1, cols, rows, lit=W, dark=W2, win=BLU2):
+    """窓の並ぶ建物の正面。"""
+    c.srect(x0, y0, x1, y1, lit, dark, 1.6)
+    w = (x1 - x0 - 2.2) / cols
+    for i in range(cols):
+        for j in range(rows):
+            x, y = x0 + 2 + i * w, y0 + 3.2 + j * 6.2
+            c.rect(x, y, x + w - 1.8, y + 3.6, win)
 
 
 def g_towns(c):
-    c.rect(14, 54, 50, 108, W)
-    c.rect(54, 28, 92, 108, GRY)
-    c.rect(96, 62, 116, 108, W)
-    for x, y in ((22, 64), (22, 84), (62, 38), (62, 58), (62, 78), (74, 38), (74, 58), (74, 78)):
-        c.rect(x, y, x + 8, y + 10, BLU)
+    building(c, 17, 5, 32, 43, 2, 6)
+    building(c, 30, 16, 44, 43, 2, 4, STN, STN2, INK2)
+    ip.house(c, 1.5, 21, 0.52)
 
 
 def g_goods(c):
-    c.poly([(64, 16), (112, 38), (64, 60), (16, 38)], (220, 170, 100), outline=DRK, w=3)
-    c.poly([(16, 38), (64, 60), (64, 112), (16, 90)], (190, 140, 80), outline=DRK, w=3)
-    c.poly([(112, 38), (64, 60), (64, 112), (112, 90)], (160, 110, 60), outline=DRK, w=3)
+    """段ボールの箱。"""
+    c.poly([(5, 15), (24, 24.5), (24, 45), (5, 35.5)], (204, 152, 90))
+    c.poly([(43, 15), (24, 24.5), (24, 45), (43, 35.5)], (158, 108, 60))
+    c.poly([(24, 5.5), (43, 15), (24, 24.5), (5, 15)], (236, 194, 132))
+    # 上の面の帯と、手前の左の面の荷札
+    c.poly([(12.4, 11.3), (16.6, 9.2), (35.6, 18.7), (31.4, 20.8)], (252, 232, 186))
+    c.poly([(31.4, 20.8), (35.6, 18.7), (35.6, 25.2), (31.4, 27.3)], (226, 194, 140))
+    c.poly([(9, 23.5), (17, 27.5), (17, 34), (9, 30)], W)
 
 
 def g_factory(c):
-    c.rect(14, 56, 114, 108, GRY)
-    c.poly([(14, 56), (14, 38), (46, 56)], GRY)
-    c.poly([(46, 56), (46, 38), (78, 56)], GRY)
-    c.rect(86, 18, 104, 56, (150, 80, 70))
-    c.ell(80, 6, 112, 24, (230, 230, 235))
-    c.rect(26, 74, 40, 90, BLU)
-    c.rect(52, 74, 66, 90, BLU)
+    c.srect(33.5, 9, 40.5, 30, (190, 104, 84), (138, 66, 54), 1.6)
+    for x, y, r in ((36, 6.4, 3.6), (30.5, 5.4, 2.9), (25.8, 6.2, 2.1)):
+        c.ell(x, y, r, W2)
 
-
-def g_tower(c):
-    c.rect(38, 36, 90, 108, GRY)
-    for x in (34, 54, 74):
-        c.rect(x, 20, x + 18, 40, GRY)
-    c.rect(54, 80, 74, 108, BRN, r=8)
-    c.rect(58, 52, 70, 68, DRK)
+    def hall(k, col):
+        k.rect(4, 27, 44, 43, col)
+        for x in (4, 14, 24):
+            k.poly([(x, 28), (x, 17), (x + 10, 27.4), (x + 10, 28)], col)
+    c.solid(hall, STN, STN2, 1.8)
+    for x in (8.5, 17.5, 26.5):
+        c.rect(x, 31, x + 5.5, 36, BLU)
+    c.rect(35.5, 32.5, 41, 43, INK2)
 
 
 def g_edit_attraction(c):
     """名所を建てる窓: 塔のある建物に鉛筆。"""
-    c.rect(24, 60, 88, 102, W)
-    c.rect(44, 30, 68, 60, W)
-    c.poly([(38, 32), (56, 12), (74, 32)], YEL)
-    c.rect(48, 80, 64, 102, BRN)
+    c.srect(5, 25, 33, 40, W, W2, 1.8)
+    c.srect(13, 13, 25, 40, W, W2, 1.8)
+    c.poly([(19, 2.5), (28, 14.5), (10, 14.5)], YEL2)
+    c.poly([(19, 2.5), (26, 12), (24, 13), (11, 13)], YEL)
+    c.ell(19, 20, 3, BLU2)
+    c.rect(15.6, 29, 22.4, 40, BRN2, 1)
     badge(c, "edit")
 
 
 def g_edit_house(c):
-    house(c, 56, 60, 0.85)
+    ip.house(c, 1, 1, 0.8)
     badge(c, "edit")
 
 
 def g_edit_tree(c):
-    tree(c, 56, 60, 0.85)
+    ip.tree(c)
     badge(c, "edit")
 
 
 def g_enlarge(c):
-    c.rect(36, 36, 92, 92, None, outline=W, w=6)
-    for ang in (45, 135, 225, 315):
-        a = math.radians(ang)
-        x, y = 64 + 46 * math.sin(a), 64 - 46 * math.cos(a)
-        arrow(c, x, y, ang, 36, YEL, 8, 14)
+    """地図を広げる: 小さい地図から外へ向く矢印。"""
+    c.rect(14, 14, 34, 34, W)
+    c.rect(15.6, 15.6, 32.4, 32.4, BLU)
+    c.poly([(15.6, 15.6), (25, 15.6), (23, 22), (15.6, 24)], GRN)
+    c.poly([(32.4, 32.4), (22, 32.4), (24, 26), (32.4, 23)], GRN)
+    for a in (45, 135, 225, 315):
+        x, y = rot((24, 6), (24, 24), a)
+        x, y = 24 + (x - 24) * 1.02, 24 + (y - 24) * 1.02
+        arrow(c, x, y, a, 11, 4.4, 6.8, 7.4, YEL)
 
 
 def g_label_list(c):
-    flag(c, 40, 62, 0.8)
-    lines(c, 70, 112, 40, 3, 24, 7)
+    c.srect(6, 5, 9.6, 43, W, W2, 1, 1.4)
+    c.spoly([(9.6, 7), (25, 13.5), (9.6, 21.5)], RED, RED2, 1.4)
+    for y, x0 in ((14, 30), (25, 17), (36, 17)):
+        c.line([(x0, y), (42, y)], 4, W)
 
 
 def g_info(c):
-    c.ell(14, 14, 114, 114, W)
-    c.text((64, 66), "i", 86, (52, 96, 170))
-
-
-def g_doc(c):
-    c.poly([(26, 10), (80, 10), (104, 34), (104, 118), (26, 118)], W)
-    c.poly([(80, 10), (80, 34), (104, 34)], GRY)
-    lines(c, 40, 90, 52, 3, 20, 7, (120, 130, 150))
+    c.sell(24, 24, 19, W, W2, 1.6)
+    c.ell(24, 13.6, 3.7, (44, 92, 168))
+    c.rect(20.6, 20, 27.4, 36.5, (44, 92, 168), 1.4)
 
 
 def g_doc_info(c):
-    g_doc(c)
+    ip.page(c, -2.5, -0.5, 0.96)
     badge(c, "info")
 
 
 def g_depot(c):
-    c.poly([(10, 54), (64, 18), (118, 54), (118, 112), (10, 112)], GRY)
-    c.rect(32, 62, 96, 112, DRK)
-    for y in (72, 86, 100):
-        c.line([(34, y), (94, y)], 4, GRY)
+    ip.depot(c.at(1.2, 0.6, 0.95))
 
 
 def g_vehicles(c):
-    bus(c, 50, 48, 0.8)
-    lines(c, 76, 112, 82, 3, 14, 6)
-    lines(c, 14, 62, 82, 3, 14, 6)
+    """車両の一覧: バスと、下に字の線。"""
+    ip.bus(c, 0, -3.5)
+    for x0, x1 in ((6, 21.5), (28, 42)):
+        for y in (36, 42):
+            c.line([(x0, y), (x1, y)], 3, W)
 
 
 def g_script(c):
-    c.text((64, 62), "{ }", 74)
-
-
-def g_bush(c):
-    for x, y, r in ((40, 74, 26), (88, 74, 26), (64, 56, 32)):
-        c.ell(x - r, y - r, x + r, y + r, GRN, outline=DGRN, w=3)
-    c.rect(56, 82, 72, 108, BRN)
+    """スクリプト: 波かっこ。"""
+    def brace(k, col, s):
+        def x(v):
+            return 24 + s * v
+        k.line([(x(7), 8), (x(9.5), 8.6), (x(11), 11), (x(11), 18), (x(12.4), 22), (x(16.5), 24), (x(12.4), 26), (x(11), 30), (x(11), 37), (x(9.5), 39.4),
+                (x(7), 40)], 4.4, col)
+    c.solid(lambda k, col: (brace(k, col, -1), brace(k, col, 1)), W, W2, 1.0)
+    for x in (18.5, 24, 29.5):
+        c.ell(x, 24, 2.1, YEL)
 
 
 def g_edit_bush(c):
-    g_bush(c)
+    ip.bush(c, 1, -3.5, 0.92)
     badge(c, "edit")
 
 
-def g_slope_tool(c):
-    g_section(c)
-    arrow(c, 78, 28, 0, 30, YEL, 8, 12)
-
-
-def g_tram_tool(c):
-    """路面電車の道具: 前から見た車体と、その下の 2 本のレール。"""
-    c.line([(64, 14), (64, 28)], 6, GRY)
-    c.line([(46, 14), (82, 14)], 6, GRY)
-    c.rect(34, 28, 94, 96, YEL, r=14, outline=W, w=3)
-    c.rect(44, 40, 84, 66, DRK, r=4)
-    c.rect(34, 76, 94, 86, RED)
-    for x in (48, 80):
-        c.ell(x - 5, 82, x + 5, 92, W)
-    for x0, x1 in ((46, 30), (82, 98)):
-        c.line([(x0, 98), (x1, 118)], 7, W)
-
-
-def g_road_tool(c):
-    road(c)
-
-
-def rail(c, x=64, y=64, k=1.0, gauge=8):
-    """線路の帯: 道床に、まくらぎと 2 本のレール。gauge はレールの間の半分（狭軌は標準軌より狭い）。"""
-    c.xf(x, y, k)
-    c.poly([(48, 16), (80, 16), (116, 112), (12, 112)], (112, 98, 84), outline=W, w=3)
-    for y0 in (30, 52, 76, 100):
-        c.poly([(46 - (y0 - 16) * 0.5, y0), (82 + (y0 - 16) * 0.5, y0), (82 + (y0 - 16) * 0.5, y0 + 6),
-                (46 - (y0 - 16) * 0.5, y0 + 6)], (70, 50, 36))
-    for dx in (-gauge, gauge):
-        c.poly([(64 + dx - 1, 16), (64 + dx + 1, 16), (64 + dx * 7 + 2, 112), (64 + dx * 7 - 2, 112)], (200, 204, 210))
-    c.xf()
-
-
-def g_rail_tool(c):
-    """線路の道具: 道床の帯に、まくらぎと 2 本のレール。"""
-    rail(c)
-
-
-def g_rail_x(c):
-    """線路の撤去: 線路の帯に赤い ×。"""
-    rail(c, 56, 56, 0.85)
-    badge(c, "x")
-
-
-def g_narrow_tool(c):
-    """狭軌の道具: 線路の帯（レールの間が狭い）に橙の帯。"""
-    rail(c, gauge=4)
-    c.rect(20, 118, 108, 124, ORG)
-
-
-def g_narrow_x(c):
-    """狭軌の撤去: 狭軌の線路の帯に赤い ×。"""
-    rail(c, 56, 56, 0.85, gauge=4)
-    badge(c, "x")
-
-
-def g_wide_tool(c):
-    """広軌の道具: 線路の帯（レールの間が標準軌より広い）に赤の帯。"""
-    rail(c, gauge=9)
-    c.rect(20, 118, 108, 124, RED)
-
-
-def g_wide_x(c):
-    """広軌の撤去: 広軌の線路の帯に赤い ×。"""
-    rail(c, 56, 56, 0.85, gauge=9)
-    badge(c, "x")
-
-
-def ship(c, x=64, y=64, k=1.0):
-    """船: 船体と上の船室・煙突、下に波。"""
-    c.xf(x, y, k)
-    c.poly([(14, 66), (114, 66), (96, 94), (30, 94)], (70, 120, 200), outline=W, w=3)
-    c.rect(40, 42, 82, 66, W)
-    for i in range(3):
-        c.rect(46 + i * 12, 48, 54 + i * 12, 58, BLU)
-    c.rect(66, 22, 78, 42, RED)
-    c.line([(16, 108), (36, 102), (56, 108), (76, 102), (96, 108), (112, 104)], 7, BLU)
-    c.xf()
-
-
-def g_ship_tool(c):
-    ship(c)
-
-
-def g_canal_x(c):
-    """運河の撤去: 水路に赤い ×。"""
-    c.poly([(34, 14), (62, 14), (90, 100), (14, 100)], (60, 110, 160), outline=W, w=3)
-    badge(c, "x")
-
-
-def monorail(c, x=64, y=64, k=1.0):
-    """跨座式モノレール: 桁と柱の上の車体（正面）。"""
-    c.xf(x, y, k)
-    c.rect(54, 76, 74, 116, GRY)
-    c.rect(24, 24, 104, 96, W, r=16, outline=DRK, w=3)
-    c.rect(36, 36, 92, 62, BLU, r=4)
-    c.rect(24, 70, 104, 78, (44, 96, 168))
-    c.rect(54, 82, 74, 98, GRY)
-    c.xf()
-
-
-def g_monorail_tool(c):
-    monorail(c)
-
-
-def g_monorail_x(c):
-    """モノレールの撤去: モノレールに赤い ×。"""
-    monorail(c, 56, 56, 0.85)
-    badge(c, "x")
-
-
-def g_signal_x(c):
-    """信号の撤去: 信号の柱と灯りに赤い ×。"""
-    c.line([(44, 112), (44, 40)], 9)
-    c.rect(26, 14, 62, 50, DRK, r=6, outline=W, w=3)
-    c.ell(34, 22, 54, 42, GRN)
-    c.line([(24, 112), (64, 112)], 7, GRY)
-    badge(c, "x")
-
-
-def plane(c, cx, cy, k):
-    """上から見た飛行機（右上を向く）。"""
-    c.xf(cx, cy, k)
-    c.line([(28, 100), (100, 28)], 15)
-    c.poly([(58, 70), (16, 52), (28, 40), (80, 48)], W)  # 左の翼
-    c.poly([(58, 70), (76, 112), (88, 100), (80, 48)], W)  # 右の翼
-    c.poly([(36, 92), (14, 86), (22, 78), (44, 84)], W)  # 左の尾翼
-    c.poly([(36, 92), (42, 114), (50, 106), (44, 84)], W)  # 右の尾翼
-    c.xf()
-
-
-def runway_strip(c, cx, cy, k):
-    """上へ細くなる滑走路の帯（中心の破線）。"""
-    c.xf(cx, cy, k)
-    c.poly([(40, 14), (88, 14), (114, 114), (14, 114)], DRK, outline=W, w=3)
-    for y in (24, 54, 86):
-        c.line([(64, y), (64, y + 16)], 7, YEL)
-    c.xf()
-
-
-def g_air_tool(c):
-    plane(c, 64, 64, 1.0)
-
-
-def g_airstrip_x(c):
-    """滑走路・誘導路の撤去。"""
-    runway_strip(c, 56, 56, 0.85)
-    badge(c, "x")
-
-
-def g_special(c):
-    pts = []
-    for i in range(10):
-        r = 52 if i % 2 == 0 else 22
-        a = math.radians(i * 36)
-        pts.append((64 + r * math.sin(a), 68 - r * math.cos(a)))
-    c.poly(pts, YEL, outline=ORG, w=4)
-
-
-def g_list(c):
-    for i in range(3):
-        c.ell(16, 24 + i * 32, 32, 40 + i * 32, YEL)
-        c.line([(44, 32 + i * 32), (112, 32 + i * 32)], 9)
-
-
-def g_pencil(c):
-    c.poly([(22, 104), (26, 78), (88, 16), (112, 40), (50, 102)], YEL, outline=DRK, w=3)
-    c.poly([(22, 104), (26, 78), (48, 100)], W)
-    c.poly([(88, 16), (112, 40), (102, 50), (78, 26)], (240, 130, 150))
-
-
-def _dir_slope(code, letter):
-    """1 マスの坂の道具（#479）。道具が作る坂の形の地面と、下る向きの文字。
-
-    code は menuconf.tab の坂の番号（sw + 3*se + 9*ne + 27*nw。値は角の段の数）。
-    菱形の左・下・右・上の角が sw・se・ne・nw（draw_ground.column_span と同じ）。
-    """
+def shifted(draw, mark, dx=-5.0, dy=-5.0, k=1.0):
+    """絵を左上へずらし、右下に丸の印を付ける。"""
     def f(c):
-        sw, se, ne, nw = code % 3, code // 3 % 3, code // 9 % 3, code // 27
-        # 角度はゲームの地面と同じ: 菱形は 2:1、1 段の高さはタイルの幅の 12.5%（simuconf.tab の tile_height = 8）
-        a, cy, thick = 50, 62, 9
-        b, step = a / 2, 2 * a / 8
+        draw(c.at(dx, dy, k))
+        badge(c, mark)
+    return f
 
-        def up(x, y, level):
-            return (x, y - level * step)
 
-        left, top = up(64 - a, cy, sw), up(64, cy - b, nw)
-        right, bottom = up(64 + a, cy, ne), up(64, cy + b, se)
-        # 手前の 2 つの側面（底は平らな菱形の下の辺）
-        c.poly([left, bottom, (64, cy + b + thick), (64 - a, cy + thick)], BRN, outline=DRK, w=2.5)
-        c.poly([bottom, right, (64 + a, cy + thick), (64, cy + b + thick)], tuple(int(v * 0.7) for v in BRN),
-               outline=DRK, w=2.5)
-        # 面の明るさ: 手前へ下る面は明るく、奥へ下る面は暗くする
-        k = 1.25 if sw < nw else 1.12 if ne < nw else 0.72 if nw < sw else 0.85
-        c.poly([top, right, bottom, left], tuple(min(255, int(v * k)) for v in GRN), outline=W, w=2.5)
-        c.text((64, 111), letter, 28, W)
+# ---------------------------------------------------------------- ツールバーの行
+
+def slope_block(c, code, level, cy=27, depth=5, face=GRN, half=10):
+    """坂の番号 code（menuconf.tab。sw + 3*se + 9*ne + 27*nw、値は角の段の数）の地面。level は段の数 → 持ち上げる px。
+
+    菱形の左・下・右・上の角が sw・se・ne・nw（draw_ground.column_span と同じ）。側面に、1 段ごとの線を引く。
+    """
+    lv = {"left": code % 3, "down": code // 3 % 3, "right": code // 9 % 3, "up": code // 27}
+    flat = {"left": (4, cy), "down": (24, cy + half), "right": (44, cy), "up": (24, cy - half)}
+    p = {k: (x, y - level[lv[k]]) for k, (x, y) in flat.items()}
+    for a, b, col in (("left", "down", BRN), ("down", "right", BRN2)):
+        c.poly([p[a], p[b], (flat[b][0], flat[b][1] + depth), (flat[a][0], flat[a][1] + depth)], col)
+        if max(lv.values()) == 2:       # 1 段目の高さの線
+            def step(k, a=a, b=b):
+                k.line([(flat[a][0], flat[a][1] - level[1]), (flat[b][0], flat[b][1] - level[1])], 1.6, (84, 54, 32))
+            c.clip(lambda k, col, a=a, b=b: k.poly([p[a], p[b], (flat[b][0], flat[b][1] + depth), (flat[a][0], flat[a][1] + depth)], col), step)
+    c.poly([p["left"], p["up"], p["right"], p["down"]], face)
+    return p, lv
+
+
+SLOPE_LEVEL = {0: 0, 1: 6, 2: 11}
+
+
+def dir_slope(code, letter):
+    """1 マスの坂の道具（#479）。道具が作る坂の形の地面と、下る向きの矢印・文字。2 段の坂は、壁が高く（1 段目の高さに線）、矢印が 2 つ並ぶ。"""
+    high = {"S": ("up", "right", "left", "down"), "N": ("left", "down", "up", "right"),
+            "E": ("left", "up", "down", "right"), "W": ("down", "right", "left", "up")}[letter]   # 高い辺の 2 角、続きの低い辺の 2 角
+    face = {"S": GRN, "W": GRN, "N": (104, 176, 80), "E": (92, 164, 74)}[letter]
+
+    def f(c):
+        narrow = letter in "NW" and code in (8, 24)     # 2 段の N・W は面が細いので、少し高く見せて矢印を面に収まる大きさにする
+        p, lv = slope_block(c, code, SLOPE_LEVEL, face=face, half=13 if narrow else 10)
+        if letter in "NW":      # 奥へ下る面は細く見えるので、矢印は平らな地面に描いた向き・大きさにして、面の真ん中に置く
+            mx, my = (sum(p[k][i] for k in p) / 4 for i in (0, 1))
+            flat = {"left": (mx - 17, my), "down": (mx, my + 8.5), "right": (mx + 17, my), "up": (mx, my - 8.5)}
+            if narrow:
+                flat = {k: (mx + (x - mx) * 0.96, my + (y - my) * 0.96) for k, (x, y) in flat.items()}
+            q = [flat[k] for k in (high[0], high[1], high[3], high[2])]
+        else:
+            q = [p[k] for k in (high[0], high[1], high[3], high[2])]
+        # (中心の t, 横の倍率)。1 段は矢印 1 つ、2 段は並べて 2 つ
+        for mid, k in ((0.5, 1),) if max(lv.values()) == 1 else ((0.23, 0.82), (0.77, 0.82)) if narrow else ((0.25, 0.72), (0.75, 0.72)):
+            pts = [ip.quad(q, s, mid + t * k) for s, t in ((0.1, -0.13), (0.1, 0.13), (0.5, 0.13), (0.5, 0.31), (0.9, 0), (0.5, -0.31), (0.5, -0.13))]
+            c.poly([(x + 0.8, y + 0.8) for x, y in pts], (52, 100, 50))
+            c.poly(pts, W)
+        ip.dots(c, ip.LETTER[letter], 3, 31)     # どの向きも左下（下る側の角に置くと、ツールバーで隣の字とつながって「NW」に見える）
     f.slope = (code, letter)   # test_gui が menuconf.tab と照らす
     return f
 
 
 def g_tile_up(c):
-    tile(c, 82, k=0.8)
-    arrow(c, 64, 42, 0, 56, W, 15, 20)
+    block(c, 28.5, 17, 8)
+    arrow(c, 24, 15.5, 0, 25, 6.8, 9.6, 10, under=(40, 92, 62))
 
 
 def g_tile_down(c):
-    tile(c, 40, k=0.8)
-    arrow(c, 64, 78, 180, 56, W, 15, 20)
+    block(c, 33.5, 17, 3)
+    arrow(c, 24, 18.5, 180, 31, 6.8, 9.6, 10, under=(40, 92, 62))
 
 
-def g_road_x(c):
-    road(c, 56, 56, 0.85)
-    badge(c, "x")
+NARROW = {"gauge": 3.2, "ballast": 10.5, "tie": 6.8}
+WIDE = {"gauge": 7.6, "ballast": 16.2, "tie": 12.4}
+
+
+def striped_rail(size, col, dark, x=False):
+    """狭軌・広軌の線路: レールの間を変え、線路の左上に軌間の色の帯を付ける。x は撤去。"""
+    def f(c):
+        q = c.at(-3, -3) if x else c.at(3, 3)
+        ip.band(q, 4.4, W, -size["ballast"] - 5.4)
+        ip.band(q, 2.9, col, -size["ballast"] - 5.4)
+        ip.rail(q, **size)
+        if x:
+            badge(c, "x")
+    return f
+
+
+def g_special(c):
+    ip.star(c, 24, 25.5, 20.5)
+
+
+def g_list(c):
+    for y in (12, 24, 36):
+        c.sell(9, y, 3.7, YEL, YEL2, 1)
+        c.line([(18.5, y), (41, y)], 5, W)
+
+
+def g_pencil(c):
+    def part(pts, col):
+        c.poly([rot((24 + x, 24 + y), (24, 24), 45) for x, y in pts], col)
+    part([(-6, -22), (6, -22), (6, -17), (-6, -17)], (244, 142, 160))
+    part([(-6, -17), (6, -17), (6, -13), (-6, -13)], STN)
+    part([(-6, -13), (6, -13), (6, 12), (-6, 12)], YEL2)
+    part([(-6, -13), (1.8, -13), (1.8, 12), (-6, 12)], YEL)
+    part([(-6, 12), (6, 12), (0, 24)], (252, 226, 186))
+    part([(-2.4, 19.2), (2.4, 19.2), (0, 24)], INK)
+
+
+def g_view_up(c):
+    ip.cut_ground(c.at(0, 6, 0.74))
+    arrow(c, 38, 24, 0, 36, 6, 7.2, 9, W, W2)
+
+
+def g_view_down(c):
+    ip.cut_ground(c.at(0, 6, 0.74))
+    arrow(c, 38, 24, 180, 36, 6, 7.2, 9, W, W2)
 
 
 def g_city_plus(c):
-    house(c, 54, 60, 0.85)
+    ip.house(c, 1, 1, 0.8)
     badge(c, "plus")
 
 
 def g_city_minus(c):
-    house(c, 54, 60, 0.85)
+    ip.house(c, 1, 1, 0.8)
     badge(c, "minus")
 
 
 def g_city_road(c):
-    road(c, 46, 66, 0.8)
-    house(c, 90, 44, 0.5)
+    ip.road(c.at(7, 7), 14, (-2, -1, 0, 1))
+    ip.house(c, 2, 1.5, 0.56)
 
 
-def _waves(c, y=60, col=W):
-    for dy in (0, 28, 56):
-        c.arc(8, y + dy - 12, 48, y + dy + 12, 180, 360, 7, col)
-        c.arc(40, y + dy - 12, 80, y + dy + 12, 180, 360, 7, col)
-        c.arc(72, y + dy - 12, 112, y + dy + 12, 180, 360, 7, col)
+def water_block(c, cy, depth):
+    q = block(c, cy, 20, depth, (122, 188, 238), ((74, 138, 204), (52, 108, 174)))
+    for s, t0, t1 in ((0.2, 0.2, 0.55), (0.42, 0.45, 0.85), (0.64, 0.12, 0.5), (0.84, 0.5, 0.82)):
+        c.line([ip.quad((q[0], q[1], q[2], q[3]), s, t0), ip.quad((q[0], q[1], q[2], q[3]), s, t1)], 1.6, W)
+    return q
 
 
 def g_water_up(c):
-    for dy in (0, 26):
-        c.arc(8, 64 + dy - 12, 48, 64 + dy + 12, 180, 360, 7)
-        c.arc(40, 64 + dy - 12, 80, 64 + dy + 12, 180, 360, 7)
-    arrow(c, 64, 34, 0, 40, W, 12, 16)
+    water_block(c, 27, 8)
+    arrow(c, 24, 14.5, 0, 24, 6.8, 9.6, 10, under=(24, 70, 130))
 
 
 def g_water_down(c):
-    for dy in (0, 26):
-        c.arc(8, 64 + dy - 12, 48, 64 + dy + 12, 180, 360, 7)
-        c.arc(40, 64 + dy - 12, 80, 64 + dy + 12, 180, 360, 7)
-    arrow(c, 64, 34, 180, 40, W, 12, 16)
+    water_block(c, 32, 3)
+    arrow(c, 24, 18, 180, 30, 6.8, 9.6, 10, under=(24, 70, 130))
 
 
 def g_cl_water(c):
-    _waves(c, 30)
+    """気候の水: 大きい波。"""
+    for y, col in ((11, W), (21, (214, 234, 252)), (31, BLU)):
+        c.solid(lambda k, a, y=y: ip.waves(k, 5, y, 3, 12.6, 5.4, 4.2, a), col, BLU2, 0.9)
 
 
 def g_cl_desert(c):
-    c.ell(70, 14, 108, 52, YEL)
-    c.poly([(8, 108), (40, 62), (66, 94), (92, 70), (120, 108)], (240, 210, 130))
-    c.rect(26, 40, 36, 74, GRN, r=5)
-    c.rect(18, 50, 26, 62, GRN, r=3)
-    c.rect(36, 46, 44, 58, GRN, r=3)
+    c.sell(36, 11, 6.4, YEL, YEL2, 1.2)
+    block(c, 32.5, 18, 3.5, (244, 216, 142), ((214, 172, 102), (172, 130, 72)))
+
+    def cactus(k, col):
+        k = k.at(1.2, -1, 0.94)
+        k.line([(20, 8), (20, 36)], 6.4, col)
+        k.line([(20, 25), (11, 25), (11, 16)], 4.8, col)
+        k.line([(20, 28), (29, 28), (29, 20.5)], 4.8, col)
+    c.solid(cactus, (92, 176, 92), (48, 118, 62), 1.4)
 
 
 def g_cl_tropic(c):
-    c.line([(64, 110), (60, 56)], 9, BRN)
-    for ang in (-70, -30, 20, 60):
-        a = math.radians(ang)
-        c.line([(60, 54), (60 + 44 * math.sin(a), 54 - 30 * math.cos(a) + 10)], 9, GRN)
-    c.ell(54, 52, 70, 68, BRN)
+    block(c, 33.5, 17, 3, (112, 188, 88))
+    c = c.at(0.2, 0.4, 0.92)
+    c.solid(lambda k, col: k.line([(27, 37), (25.5, 28), (23, 19), (21.5, 14)], 4, col), BRN, BRN2, 1.2)
+    for pts, col in ((((21, 14), (30, 8), (38, 12), (42, 21), (34, 15.5), (28, 16)), GRN2),
+                     (((21, 14), (14, 7), (7, 9), (2.5, 17), (10, 14), (16, 16)), GRN3),
+                     (((21, 14), (24, 5), (32, 3), (37, 5), (30, 8.5), (26, 13)), GRN),
+                     (((21, 14), (18, 5), (11, 2.5), (8, 4.5), (13.5, 7), (17, 12)), GRN),
+                     (((21, 14), (29, 17), (32, 24), (31, 29), (27, 22), (22, 18)), GRN),
+                     (((21, 14), (13, 17), (9.5, 24), (10.5, 29), (14.5, 22), (20, 18)), GRN2)):
+        c.poly(pts, col)
+    for x, y in ((20, 17.5), (24, 18)):
+        c.ell(x, y, 2.3, BRN2)
 
 
 def g_cl_medit(c):
-    c.rect(58, 70, 70, 112, BRN)
-    c.ell(28, 20, 100, 84, (170, 190, 90))
-    c.ell(76, 6, 114, 42, YEL)
+    """地中海: 糸杉と太陽。"""
+    c.sell(38, 10.5, 6.2, YEL, YEL2, 1.2)
+    block(c, 33.5, 17, 3, (206, 206, 120), ((196, 148, 92), (150, 106, 62)))
+    for x, y0, y1, r in ((28, 11.5, 31.5, 5.2), (17, 4, 35, 6.2)):
+        c.rect(x - 1.3, y1 - 4, x + 1.3, y1 + 2.4, BRN2)
+
+        def cypress(k, col, x=x, y0=y0, y1=y1, r=r):
+            m = (y0 + y1) / 2 + 3
+            k.poly([(x, y0), (x + r * 0.62, y0 + 8), (x + r, m), (x + r * 0.7, y1 - 1), (x - r * 0.7, y1 - 1), (x - r, m), (x - r * 0.62, y0 + 8)], col)
+        c.solid(cypress, (72, 140, 76), (40, 92, 56), 1.8)
 
 
 def g_cl_temperate(c):
-    c.rect(58, 70, 70, 112, BRN)
-    c.ell(24, 14, 104, 86, GRN, outline=DGRN, w=3)
+    block(c, 33.5, 17, 3)
+    ip.tree(c, 6.3, -1.1, 0.86)
 
 
 def g_cl_tundra(c):
-    for x in (30, 52, 74, 96):
-        c.line([(x, 104), (x - 6, 76)], 6, (190, 210, 160))
-        c.line([(x, 104), (x + 4, 72)], 6, (190, 210, 160))
-    for x, y in ((20, 28), (60, 20), (100, 34), (40, 52), (84, 54)):
-        c.ell(x - 7, y - 7, x + 7, y + 7, W)
+    """ツンドラ: まだらに雪の残る地面と、こけの低い茂み。"""
+    q = block(c, 30, 20, 5, (170, 178, 124), ((134, 120, 98), (102, 90, 76)))
+
+    def snow(k):
+        for s, t, r in ((0.12, 0.42, 7), (0.3, 0.95, 7), (0.72, 0.15, 6), (0.95, 0.6, 7.5)):
+            x, y = ip.quad(q, s, t)
+            k.ell(x, y, r, W, ry=r * 0.5)
+    c.clip(lambda k, col: k.poly(q, col), snow)
+    for x, y, w in ((14.5, 28.5, 5.6), (29, 24, 6.4), (30.5, 34.5, 6)):       # こけの低い茂み
+        def moss(k, col, x=x, y=y, w=w):
+            k.ell(x, y, w, col, ry=w * 0.72)
+            k.ell(x - w * 0.7, y + 1.6, w * 0.6, col, ry=w * 0.42)
+            k.ell(x + w * 0.7, y + 1.6, w * 0.6, col, ry=w * 0.42)
+        c.solid(moss, (122, 158, 78), (82, 110, 58), 1.4)
+    for x, y in ((8, 11), (18, 7), (30, 9), (40, 13)):
+        c.ell(x, y, 2, W)
 
 
 def g_cl_rock(c):
-    c.poly([(8, 108), (46, 28), (64, 60), (84, 36), (120, 108)], GRY, outline=DRK, w=3)
-    c.poly([(46, 28), (36, 50), (46, 46), (54, 52)], W)
-    c.poly([(84, 36), (76, 52), (84, 50), (92, 54)], W)
+    """岩: とがった山。"""
+    block(c, 32.5, 18, 3.5, (162, 164, 172), ((116, 116, 124), (86, 86, 94)))
+    c = c.at(1.4, -1, 0.93)
+    for x, top, a, base in ((32, 14, 11, 36), (19, 4.5, 14, 38)):
+        c.poly([(x - a, base - 1), (x, top), (x + 2.5, base + 2)], (206, 208, 216))
+        c.poly([(x, top), (x + a, base - 2), (x + 2.5, base + 2)], (118, 120, 130))
+        h = 0.34
+        p, q, m = mix((x, top), (x - a, base - 1), h), mix((x, top), (x + a, base - 2), h), mix((x, top), (x + 2.5, base + 2), h)
+        c.poly([(x, top), p, (x - 1.6, m[1] - 2.4), (x + 0.4, m[1] + 1), m], W)
+        c.poly([(x, top), m, (x + 3, m[1] - 2.2), q], W2)
 
 
-def g_cl_arctic(c):
-    for ang in (0, 60, 120):
-        p0, p1 = rot((64, 12), (64, 64), ang), rot((64, 116), (64, 64), ang)
-        c.line([p0, p1], 8)
-    for ang in (0, 60, 120, 180, 240, 300):
-        for t in (30, 44):
-            q = rot((64, t), (64, 64), ang)
-            c.line([q, rot((64 - 12, t - 12), (64, 64), ang)], 5)
-            c.line([q, rot((64 + 12, t - 12), (64, 64), ang)], 5)
+def g_underground(c):
+    """地下の表示: 地面を枠だけにして、下を通る線路を見せる。"""
+    floor = block(c, 32, 20, 3.5, (92, 70, 58), ((70, 52, 42), (52, 38, 32)))
 
-
-def g_cube_up(c):
-    cube(c, 56, 0.85)
-    arrow(c, 96, 96, 0, 40, GRN, 10, 15)
-
-
-def g_cube_down(c):
-    cube(c, 56, 0.85)
-    arrow(c, 96, 96, 180, 40, RED, 10, 15)
+    def shape(k, col):
+        k.poly(floor, col)
+    c.clip(shape, lambda k: ip.rail(k.at(0, 8), 4.4, 9.6, 7))
+    top = [(4, 14), (24, 4), (44, 14), (24, 24)]
+    for x, y in (top[0], top[2], top[3]):
+        c.line([(x, y), (x, y + 18)], 2, GRN2)
+    c.line(top + top[:2], 3, GRN)
 
 
 def g_newgame(c):
-    g_doc(c)
-    c.poly([(92, 70), (97, 84), (112, 84), (100, 94), (104, 108), (92, 100), (80, 108), (84, 94), (72, 84), (87, 84)],
-           YEL, outline=ORG, w=2)
-
-
-def _track(c, x, y, k):
-    """上から見た線路 1 本（道床・まくらぎ・レール）。"""
-    c.xf(x, y, k)
-    c.poly([(46, 10), (82, 10), (82, 118), (46, 118)], (110, 104, 98), outline=W, w=3)
-    for yy in range(18, 116, 16):
-        c.poly([(40, yy), (88, yy), (88, yy + 6), (40, yy + 6)], BRN)
-    c.line([(54, 8), (54, 120)], 6, GRY)
-    c.line([(74, 8), (74, 120)], 6, GRY)
-    c.xf()
-
-
-def g_edit_way(c):
-    """way の方位画像の一覧の窓（OTRP 専用の dialog 37）。線路に直しの印。"""
-    _track(c, 52, 58, 0.8)
-    badge(c, "edit")
-
-
-def g_edit_wayobj(c):
-    """wayobj の一覧の窓（dialog 38）。架線柱に直しの印。"""
-    c.xf(56, 60, 0.85)
-    c.line([(40, 112), (40, 20)], 10)
-    c.line([(40, 32), (100, 32)], 8)
-    c.line([(24, 54), (104, 54)], 5, GRY)
-    c.xf()
-    badge(c, "edit")
-
-
-def g_edit_halt(c):
-    """駅の一覧の窓（dialog 39）。屋根付きのホームに直しの印（14 の停留所の一覧と見分けるのは印）。"""
-    c.xf(56, 60, 0.85)
-    halt_shelter(c)
-    c.xf()
-    badge(c, "edit")
-
-
-def g_edit_roadsign(c):
-    """標識の一覧の窓（dialog 40）。信号機に直しの印。"""
-    c.xf(56, 60, 0.85)
-    c.line([(46, 114), (46, 40)], 10)
-    c.rect(24, 8, 72, 64, DRK, r=8, outline=W, w=3)
-    c.ell(32, 14, 64, 34, (90, 50, 50))
-    c.ell(32, 38, 64, 58, GRN)
-    c.xf()
-    badge(c, "edit")
+    ip.page(c, -2.5, -0.5, 0.96)
+    star_points = [rot((33.6, 34.4 - (12.8 if i % 2 == 0 else 6.1)), (33.6, 34.4), i * 36) for i in range(10)]
+    c.poly(star_points, (58, 86, 142))
+    ip.star(c, 33.6, 34.4, 10.4)
 
 
 ICONS = {
     # 一般の道具（本体の GENERAL_TOOL の番号）
-    ("general", 0): g_query,
-    ("general", 1): g_remove,
-    ("general", 2): g_raise,
-    ("general", 3): g_lower,
+    ("general", 0): ip.query,
+    ("general", 1): ip.cross,
+    ("general", 2): ip.raise_land,
+    ("general", 3): ip.lower_land,
     ("general", 5): g_restore,
     ("general", 6): g_marker,
     ("general", 9): g_add_city,
     ("general", 11): g_plant,
-    ("general", 28): g_lock,
+    ("general", 28): ip.padlock,
     ("general", 29): g_car,
     ("general", 30): g_forest,
     ("general", 33): g_wayobj_remove,
-    ("general", 35): g_buy_land,
+    ("general", 35): ip.buy_house,
     # 1 回押す道具（SIMPLE_TOOL）
     ("simple", 0): g_pause,
     ("simple", 1): g_ff,
     ("simple", 2): g_camera,
     ("simple", 4): g_undo,
     ("simple", 5): g_player,
-    ("simple", 8): g_zoom_in,
-    ("simple", 9): g_zoom_out,
+    ("simple", 8): zoom(True),
+    ("simple", 9): zoom(False),
     ("simple", 10): g_coverage,
     ("simple", 11): g_names,
     ("simple", 12): g_grid,
-    ("simple", 13): g_trees,
-    ("simple", 14): g_houses,
-    ("simple", 15): g_section_view,
+    ("simple", 13): ip.big_tree,
+    ("simple", 14): ip.big_house,
+    ("simple", 15): ip.cut_ground,
     ("simple", 16): g_rotate,
     ("simple", 17): g_quit,
     ("simple", 20): g_tooltips,
@@ -1048,7 +724,7 @@ ICONS = {
     ("dialog", 2): g_minimap,
     ("dialog", 3): g_lines,
     ("dialog", 4): g_messages,
-    ("dialog", 5): g_finance,
+    ("dialog", 5): ip.coin,
     ("dialog", 6): g_players,
     ("dialog", 7): g_display,
     ("dialog", 8): g_sound,
@@ -1057,51 +733,51 @@ ICONS = {
     ("dialog", 11): g_jump,
     ("dialog", 12): g_load,
     ("dialog", 13): g_save,
-    ("dialog", 14): g_halt,
+    ("dialog", 14): ip.shelter,
     ("dialog", 15): g_convoys,
     ("dialog", 16): g_towns,
     ("dialog", 17): g_goods,
     ("dialog", 18): g_factory,
-    ("dialog", 19): g_tower,
+    ("dialog", 19): ip.tower,
     ("dialog", 21): g_edit_attraction,
     ("dialog", 22): g_edit_house,
     ("dialog", 23): g_edit_tree,
     ("dialog", 24): g_enlarge,
     ("dialog", 25): g_label_list,
-    ("dialog", 27): gear,
+    ("dialog", 27): ip.gear,
     ("dialog", 28): g_info,
-    ("dialog", 30): g_doc,
+    ("dialog", 30): ip.page,
     ("dialog", 31): g_doc_info,
     ("dialog", 32): g_depot,
     ("dialog", 33): g_vehicles,
     ("dialog", 34): g_script,
     ("dialog", 35): g_edit_bush,
     # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。37〜40 だけ menuconf.tab の一覧の段に入れた（docs/config.md の「ツールの番号」。#611・#626）
-    ("dialog", 37): g_edit_way,
-    ("dialog", 38): g_edit_wayobj,
-    ("dialog", 39): g_edit_halt,
-    ("dialog", 40): g_edit_roadsign,
+    ("dialog", 37): shifted(ip.rail, "edit"),
+    ("dialog", 38): shifted(ip.mast, "edit", 0, 0),
+    ("dialog", 39): shifted(ip.shelter, "edit", -0.2, -1, 0.9),
+    ("dialog", 40): shifted(ip.signal, "edit", -1.5, 0, 0.98),
     # ツールバーの行で指定する番号（BarTools）
-    ("bar", 0): g_slope_tool,
-    ("bar", 1): g_rail_tool,
-    ("bar", 3): g_tram_tool,
-    ("bar", 4): g_road_tool,
+    ("bar", 0): ip.landform,
+    ("bar", 1): ip.rail,
+    ("bar", 3): ip.tram,
+    ("bar", 4): ip.road,
     ("bar", 7): g_special,
     ("bar", 8): g_list,
     ("bar", 9): g_pencil,
-    ("bar", 10): _dir_slope(36, "S"),
-    ("bar", 11): _dir_slope(4, "N"),
-    ("bar", 12): _dir_slope(12, "W"),
-    ("bar", 13): _dir_slope(28, "E"),
+    ("bar", 10): dir_slope(36, "S"),
+    ("bar", 11): dir_slope(4, "N"),
+    ("bar", 12): dir_slope(12, "W"),
+    ("bar", 13): dir_slope(28, "E"),
     ("bar", 14): g_tile_up,
     ("bar", 15): g_tile_down,
-    ("bar", 20): g_road_x,
-    ("bar", 22): g_cube_up,
-    ("bar", 23): g_cube_down,
+    ("bar", 20): shifted(lambda c: ip.road(c, dashes=(-1, 0, 1, 2)), "x"),
+    ("bar", 22): g_view_up,
+    ("bar", 23): g_view_down,
     ("bar", 25): g_city_plus,
     ("bar", 26): g_city_minus,
     ("bar", 27): g_city_road,
-    ("bar", 29): gear,
+    ("bar", 29): lambda c: ip.gear(c, (98, 58, 134)),
     ("bar", 30): g_water_up,
     ("bar", 31): g_water_down,
     ("bar", 32): g_cl_water,
@@ -1111,53 +787,45 @@ ICONS = {
     ("bar", 36): g_cl_temperate,
     ("bar", 37): g_cl_tundra,
     ("bar", 38): g_cl_rock,
-    ("bar", 39): g_cl_arctic,
-    ("bar", 40): _dir_slope(72, "S"),
-    ("bar", 41): _dir_slope(8, "N"),
-    ("bar", 42): _dir_slope(24, "W"),
-    ("bar", 43): _dir_slope(56, "E"),
+    ("bar", 39): ip.snowflake,
+    ("bar", 40): dir_slope(72, "S"),
+    ("bar", 41): dir_slope(8, "N"),
+    ("bar", 42): dir_slope(24, "W"),
+    ("bar", 43): dir_slope(56, "E"),
     ("bar", 44): g_underground,
     ("bar", 45): g_newgame,
-    ("bar", 46): g_rail_x,
-    ("bar", 47): g_signal_x,
-    ("bar", 48): g_ship_tool,
-    ("bar", 49): g_canal_x,
-    ("bar", 52): g_air_tool,
-    ("bar", 53): g_airstrip_x,
-    ("bar", 56): g_monorail_x,
-    ("bar", 57): g_monorail_tool,
-    ("bar", 58): g_narrow_x,
-    ("bar", 59): g_narrow_tool,
-    ("bar", 60): g_wide_x,
-    ("bar", 61): g_wide_tool,
+    ("bar", 46): shifted(ip.rail, "x"),
+    ("bar", 47): shifted(ip.signal, "x", -1.5, 0, 0.98),
+    ("bar", 48): ip.ship,
+    ("bar", 49): shifted(ip.canal, "x"),
+    ("bar", 52): ip.plane,
+    ("bar", 53): shifted(ip.runway, "x"),
+    ("bar", 56): shifted(ip.monorail, "x", -2.5, -1, 0.9),
+    ("bar", 57): ip.monorail,
+    ("bar", 58): striped_rail(NARROW, ORG, ORG2, x=True),
+    ("bar", 59): striped_rail(NARROW, ORG, ORG2),
+    ("bar", 60): striped_rail(WIDE, RED, RED2, x=True),
+    ("bar", 61): striped_rail(WIDE, RED, RED2),
 }
 
-BG = {      # 地の色を変える絵（気候は色で見分けやすくする）
-    ("general", 1): (170, 56, 50),
-    ("bar", 20): (170, 56, 50),
-    ("bar", 46): (170, 56, 50),
-    ("bar", 47): (170, 56, 50),
-    ("bar", 49): (170, 56, 50),
-    ("bar", 53): (170, 56, 50),
-    ("bar", 56): (170, 56, 50),
-    ("bar", 58): (170, 56, 50),
-    ("bar", 60): (170, 56, 50),
-    ("bar", 32): (30, 90, 170),
-    ("bar", 33): (190, 150, 60),
-    ("bar", 34): (30, 130, 80),
-    ("bar", 35): (120, 130, 60),
-    ("bar", 36): (60, 120, 60),
-    ("bar", 37): (100, 130, 140),
-    ("bar", 38): (95, 95, 105),
-    ("bar", 39): (90, 140, 190),
-    ("bar", 30): (30, 90, 170),
-    ("bar", 31): (30, 90, 170),
+
+BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は見分けやすい色）
+    ("general", 1): REMOVE_BG,
+    ("general", 33): REMOVE_BG,   # 架線の撤去も、ほかの撤去と同じ赤
+    **{("bar", n): REMOVE_BG for n in (20, 46, 47, 49, 53, 56, 58, 60)},
+    ("bar", 30): WATER_BG,
+    ("bar", 31): WATER_BG,
+    ("bar", 32): WATER_BG,
+    ("bar", 33): ((206, 160, 72), (150, 108, 38)),
+    ("bar", 34): ((36, 142, 92), (18, 92, 58)),
+    ("bar", 35): ((136, 146, 66), (90, 98, 38)),
+    ("bar", 36): ((66, 134, 66), (36, 88, 42)),
+    ("bar", 37): ((108, 140, 152), (66, 94, 108)),
+    ("bar", 38): ((104, 106, 122), (62, 64, 78)),
+    ("bar", 39): ((96, 152, 206), (54, 104, 160)),
 }
 
 
 def draw_icon(kind, n):
     """(種類, 番号) のアイコン。絵が無い番号は KeyError（番号だけの絵は作らない）。"""
-    fn = ICONS[(kind, n)]
-    c = Cv(BG.get((kind, n), KIND_BG[kind]))
-    fn(c)
-    return c.done()
+    return ip.shrink(ip.compose(ICONS[(kind, n)], BG.get((kind, n), KIND_BG[kind])), ICON)

@@ -7,10 +7,56 @@ import random
 
 from PIL import Image, ImageDraw, ImageFilter
 
-import gui_icons as gi
-from gui_icons import BLU, BRN, DRK, GRN, GRY, ORG, RED, W, YEL
+import icon_parts as ip
 
 T = 256
+
+# 32px・64px の記号の下地（128 の座標。512px に描いて縮める）と色
+ICON = 128
+S = 4
+W = (255, 255, 255)
+YEL = (255, 214, 64)
+RED = (232, 84, 72)
+GRN = (96, 200, 110)
+BLU = (130, 195, 255)
+GRY = (205, 205, 212)
+DRK = (40, 44, 52)
+
+
+class Cv:
+    """知らせの絵などの、角の丸い四角の地に描く下地。座標は 128。"""
+
+    def __init__(self, bg):
+        self.im = Image.new("RGBA", (ICON * S, ICON * S), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.im)
+        dark = tuple(int(v * 0.65) for v in bg)
+        self.d.rounded_rectangle((0, 0, ICON * S - 1, ICON * S - 1), 18 * S, fill=bg, outline=dark, width=4 * S)
+
+    def P(self, p):
+        return ((64 + (p[0] - 64)) * S, (64 + (p[1] - 64)) * S)     # 描いてある絵と画素まで同じにするため、計算の順を変えない
+
+    def line(self, pts, w=8, col=W):
+        q = [self.P(p) for p in pts]
+        ww = w * S
+        self.d.line(q, fill=col, width=int(ww), joint="curve")
+        r = ww / 2
+        for x, y in (q[0], q[-1]):
+            self.d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+
+    def poly(self, pts, col, outline=None, w=3):
+        q = [self.P(p) for p in pts]
+        self.d.polygon(q, fill=col)
+        if outline:
+            self.d.line(q + [q[0]], fill=outline, width=int(w * S), joint="curve")
+
+    def rect(self, x0, y0, x1, y1, col, r=0, outline=None, w=0):
+        a, b = self.P((x0, y0)), self.P((x1, y1))
+        self.d.rounded_rectangle((a[0], a[1], b[0], b[1]), radius=r * S, fill=col, outline=outline,
+                                 width=int(w * S))
+
+    def ell(self, x0, y0, x1, y1, col=None, outline=None, w=0):
+        a, b = self.P((x0, y0)), self.P((x1, y1))
+        self.d.ellipse((a[0], a[1], b[0], b[1]), fill=col, outline=outline, width=int(w * S))
 
 
 def shrink(cv, size):
@@ -20,94 +66,45 @@ def shrink(cv, size):
     return im
 
 
-# ---------------------------------------------------------------- 道具のカーソルの中身
-
-def _query(c):
-    gi.magnifier(c)
-
+# ---------------------------------------------------------------- 道具のカーソルの中身（部品と座標は icon_parts。画面の 48px の座標）
 
 def _remove(c):
-    c.line([(32, 32), (96, 96)], 20, RED)
-    c.line([(96, 32), (32, 96)], 20, RED)
-
-
-def _raise(c):
-    gi.tile(c, cy=96, k=0.9)
-    gi.arrow(c, 64, 42, 0, 64, W, 18, 30)
-
-
-def _lower(c):
-    gi.tile(c, cy=96, k=0.9)
-    gi.arrow(c, 64, 42, 180, 64, W, 18, 30)
-
-
-def _slope(c):
-    c.poly([(14, 96), (114, 96), (114, 40)], BRN, outline=W, w=5)
-    gi.arrow(c, 52, 46, 45, 54, W, 12, 20)
-
-
-def _marker(c):
-    c.line([(40, 16), (40, 112)], 10, W)
-    c.poly([(44, 18), (108, 38), (44, 62)], RED, outline=W, w=4)
-
-
-def _lock(c):
-    c.arc(38, 14, 90, 76, 180, 360, 12, W)
-    c.line([(44, 45), (44, 62)], 12, W)
-    c.line([(84, 45), (84, 62)], 12, W)
-    c.rect(26, 56, 102, 112, YEL, r=8)
-    c.ell(56, 70, 72, 86, DRK)
-    c.rect(60, 80, 68, 98, DRK)
-
-
-def _build(c):
-    gi.house(c, 64, 60, 1.2)
-
-
-def _tree(c):
-    gi.tree(c, 64, 62, 1.15)
+    ip.cross(c, ip.RED, ip.RED2)
 
 
 def _climate(c):
+    """気候: 太陽と雪の結晶。"""
     for i in range(8):
-        c.line([gi.rot((46, 4), (46, 46), i * 45), gi.rot((46, 16), (46, 46), i * 45)], 7, YEL)
-    c.ell(28, 28, 64, 64, YEL)
-    for i in range(3):
-        c.line([gi.rot((88, 62), (88, 88), i * 60), gi.rot((88, 114), (88, 88), i * 60)], 8, BLU)
+        c.line([ip.rot((17, 2), (17, 17), i * 45), ip.rot((17, 5.4), (17, 17), i * 45)], 3, ip.YEL)
+    c.sell(17, 17, 7.8, ip.YEL, ip.YEL2, 1.4)
+    ip.snowflake(c.at(18.6, 18.6, 0.6))
 
 
-def _plus(c, x, y):
-    c.line([(x - 18, y), (x + 18, y)], 13, GRN)
-    c.line([(x, y - 18), (x, y + 18)], 13, GRN)
+def _stop(c, x, y):
+    c.ell(x, y, 6, ip.W)
+    c.ell(x, y, 4.2, ip.ORG)
 
 
 def _schedule_add(c):
-    c.line([(20, 100), (58, 52)], 9, W)
-    c.ell(6, 86, 34, 114, ORG, outline=W, w=4)
-    c.ell(44, 38, 72, 66, ORG, outline=W, w=4)
-    _plus(c, 98, 92)
+    """ダイヤの編集の「駅を追加」: 経路の先に +。"""
+    c.sline([(9, 38), (21, 16)], 4.4, ip.W, ip.W2)
+    _stop(c, 9, 38)
+    _stop(c, 21, 16)
+    ip.badge(c, "plus")
 
 
 def _schedule_insert(c):
-    c.line([(20, 96), (108, 96)], 9, W)
-    c.ell(6, 82, 34, 110, ORG, outline=W, w=4)
-    c.ell(94, 82, 122, 110, ORG, outline=W, w=4)
-    gi.arrow(c, 64, 52, 180, 66, GRN, 18, 30)
-
-
-def _buy(c):
-    gi.house(c, 52, 52, 0.95)
-    c.ell(68, 68, 120, 120, YEL, outline=DRK, w=4)
-    c.line([(82, 78), (94, 94), (106, 78)], 7, DRK)
-    c.line([(94, 94), (94, 112)], 7, DRK)
-    c.line([(84, 97), (104, 97)], 5, DRK)
-    c.line([(84, 106), (104, 106)], 5, DRK)
+    """ダイヤの編集の「駅を挿入」: 2 つの駅の間へ下りる矢印。"""
+    c.sline([(9, 37), (39, 37)], 4.4, ip.W, ip.W2)
+    _stop(c, 9, 37)
+    _stop(c, 39, 37)
+    ip.arrow(c, 24, 17, 180, 28, 7, 10, 10.5, (92, 196, 100), (48, 132, 62))
 
 
 # カーソルの番号（menuconf.tab の general_tool の 2 つめ）→ 中身。ここに無い番号は枠だけ
-CURSORS = {0: _query, 1: _remove, 2: _raise, 3: _lower, 4: _slope, 5: _marker, 7: _lock, 8: _build, 9: _tree,
-           11: _climate, 12: _schedule_add, 13: _buy, 14: _schedule_insert}
-CURSOR_SIZE = 76    # 中身の一辺（px）
+CURSORS = {0: ip.query, 1: _remove, 2: ip.raise_land, 3: ip.lower_land, 4: ip.landform, 5: ip.flag, 7: ip.padlock, 8: ip.big_house, 9: ip.big_tree,
+           11: _climate, 12: _schedule_add, 13: ip.buy_house, 14: _schedule_insert}
+CURSOR_SIZE = 84    # 中身の一辺（px）
 
 
 def cursor_symbol(n, center):
@@ -115,11 +112,9 @@ def cursor_symbol(n, center):
     im = Image.new("RGBA", (T, T), (0, 0, 0, 0))
     if n not in CURSORS:
         return im
-    cv = gi.Cv((0, 0, 0))
-    cv.im = Image.new("RGBA", cv.im.size, (0, 0, 0, 0))     # 地の角丸の四角は描かない
-    cv.d = ImageDraw.Draw(cv.im)
+    cv = ip.Cv()
     CURSORS[n](cv)
-    sym = shrink(cv, CURSOR_SIZE)
+    sym = ip.shrink(cv.im, CURSOR_SIZE)
     a = sym.getchannel("A")
     pos = (center[0] - CURSOR_SIZE // 2, center[1] - CURSOR_SIZE // 2)
     mask = Image.new("L", (T, T), 0)
@@ -260,7 +255,7 @@ def player_colors(primary, secondary):
 
 def message_option(i):
     """通知の窓の 3 つの列の印（32px）。0 ティッカー・1 自動で閉じる窓・2 窓。"""
-    cv = gi.Cv([(60, 130, 80), (176, 100, 28), (52, 96, 170)][i])
+    cv = Cv([(60, 130, 80), (176, 100, 28), (52, 96, 170)][i])
     if i == 0:
         cv.rect(12, 30, 116, 98, GRY, r=4)
         cv.rect(18, 72, 110, 92, DRK)
@@ -279,7 +274,7 @@ def message_option(i):
 
 def language():
     """言語を選ぶ窓の絵（32px）: A と あ の 2 つの吹き出し。"""
-    cv = gi.Cv((52, 96, 170))
+    cv = Cv((52, 96, 170))
     cv.rect(10, 14, 82, 70, W, r=12)
     cv.poly([(24, 66), (22, 88), (44, 68)], W)
     cv.line([(30, 58), (46, 26), (62, 58)], 8, DRK)
@@ -295,7 +290,7 @@ def language():
 
 
 def news():
-    cv = gi.Cv((90, 96, 110))
+    cv = Cv((90, 96, 110))
     cv.rect(18, 18, 110, 110, (244, 240, 220), r=4)
     cv.rect(28, 26, 100, 42, DRK)
     cv.rect(28, 52, 62, 80, BLU)
@@ -307,7 +302,7 @@ def news():
 
 
 def world():
-    cv = gi.Cv((20, 40, 90))
+    cv = Cv((20, 40, 90))
     cv.ell(14, 14, 114, 114, (60, 130, 200))
     cv.poly([(36, 30), (62, 24), (70, 44), (54, 58), (56, 74), (42, 86), (28, 62)], GRN)
     cv.poly([(80, 52), (102, 48), (108, 68), (92, 96), (82, 80)], GRN)
@@ -316,10 +311,10 @@ def world():
 
 
 def new_year():
-    cv = gi.Cv((30, 30, 80))
+    cv = Cv((30, 30, 80))
     for cx, cy, col, r in ((44, 44, YEL, 30), (90, 56, RED, 24), (62, 92, GRN, 22)):
         for i in range(12):
-            cv.line([gi.rot((cx, cy - r * 0.45), (cx, cy), i * 30), gi.rot((cx, cy - r), (cx, cy), i * 30)], 5, col)
+            cv.line([ip.rot((cx, cy - r * 0.45), (cx, cy), i * 30), ip.rot((cx, cy - r), (cx, cy), i * 30)], 5, col)
     return shrink(cv, 64)
 
 
