@@ -1,6 +1,10 @@
 # ロードマップ（大まか）
 
-2026-11-24 に立てた。決めたことは [concept.md](concept.md)。この文書は道筋で、作業の単位は issue に起こす。段階 0 と 1 は、同じ名前のマイルストーン（「段階 0 土台」#1〜#4・#12・#17、「α0.1 起動できる」#5〜#11）に起こした。段階 0・1 は済んだ（v0.1.0 を 2026-11-25 に公開し、2 つのマイルストーンを閉じた）。段階 2 はマイルストーン「α0.2 遊べる」に起こし、v0.2.0 を 2026-11-25 に公開して閉じた。段階 3 はマイルストーン「α0.3 広げる」から起こしている（その後の版はマイルストーンと [Releases](https://github.com/128-bit-net/pak256/releases) を見る）。
+2026-11-24 に立てた。決めたことは [concept.md](concept.md)。この文書は道筋で、作業の単位は issue に起こし、段ごとに[マイルストーン](https://github.com/128-bit-net/pak256/milestones?state=all)にまとめる。版ごとの経緯は[記録](records/2026-12-22_roadmap-history.md)。
+
+## 今の段
+
+段階 3 の途中で、マイルストーン「[α0.18 テストプレイの気づき](https://github.com/128-bit-net/pak256/milestone/21)」。ユーザーのテストプレイ（2026-12-21）の気づきを直す段で、新しい物の追加より、描き直しと方針をそろえることを優先する。公開した版は [Releases](https://github.com/128-bit-net/pak256/releases)。
 
 ## 進め方（2026-11-24、ユーザー）
 
@@ -10,27 +14,15 @@
 
 ## 要る物の一覧
 
-pak128（`refs/pak128`）の中身と、本体が起動に求める物（下の「本体が必ず求める物」）から洗い出した。担当の「未定」は、まだ作らず分担も決めていない物。車両などの「入っている物」は α0.6（2026-12-01）の時点。
+担当が決まっている物は、道路・線路などのインフラ（`infra/`）も含めてすべて pak256 が作る。まだ無い物は次のとおり。pak128 と比べた細かい一覧（本社・記念碑・観光地など）と作る順は [unimplemented-parts.md](unimplemented-parts.md)。
 
-| 種類 | 中身 | 担当 | アルファに要るか・入っている物 |
-|---|---|---|---|
-| 設定 | `simuconf.tab`・`cityrules.tab`・`menuconf.tab`・`speedbonus.tab` | pak256 | 要る |
-| 地面 | 気候ごとの地面・光の向き・坂・海岸・水（動く絵）・基礎・柵・印・境界・地図の外 | pak256 | 要る |
-| GUI | ツールバーのアイコン（一般・簡単・ダイアログ・バー）・記号（季節・旅客・郵便・貨物など）・カーソル・建設中の絵・ロゴ | pak256 | 要る（記号と同じ大きさで足りる） |
-| 貨物 | `Passagiere`・`Post`・`None` と、pak128 に寄せた貨物（concept の E） | pak256 | 要る（産業の分だけ） |
-| 道路・線路など | 道路・線路・路面軌道・高架・橋・トンネル・車庫・架線・踏切・道路標識・運河・モノレール | pak256（`infra/`） | 要る（道路・線路）。道路 2 種と、線路・路面軌道・運河・モノレール各 1 種、架線・高架・橋・トンネル・車庫・踏切が入っている（判断 69）。道路標識は無い。リニアの物は作らない（判断 67）。狭軌は作る（2026-12-17 にユーザーが方針を変えた。[#365](https://github.com/128-bit-net/pak256/issues/365)。地上の道は [#633](https://github.com/128-bit-net/pak256/issues/633)、橋・高架・トンネルは [#634](https://github.com/128-bit-net/pak256/issues/634)、車庫・信号・駅は [#635](https://github.com/128-bit-net/pak256/issues/635)、踏切は #636、車両は #637 で作った）。広軌（本体の maglev の枠）も作る。地上の道は [#654](https://github.com/128-bit-net/pak256/issues/654)、橋・高架・トンネルは [#655](https://github.com/128-bit-net/pak256/issues/655)、車庫・信号・駅は [#656](https://github.com/128-bit-net/pak256/issues/656)、踏切と車両（#658）も作った（親は [#366](https://github.com/128-bit-net/pak256/issues/366)） |
-| 駅・停留所 | 駅・バス停・トラックの荷役所・港・空港の建物 | pak256 | 要る（バス停・荷役所・駅。どれも pak256 の物） |
-| 信号 | 線路の信号 | pak256 | 要る（1 種） |
-| 空港・港の道 | 滑走路・誘導路・船の航路の物 | 滑走路・誘導路は pak256（[#155](https://github.com/128-bit-net/pak256/issues/155)。[airport.md](airport.md)）。航路の物は未定 | α には要らなかった（滑走路・誘導路は α0.5 で入れた。航路の物は無い） |
-| 電線 | 電線・変電所 | 未定 | 要らない |
-| 街 | 役場・住宅・商業・工業の建物（`cityrules.tab` の段ごと）・記念物・本社 | pak256 | 要る（役場と、段ごとに数軒） |
-| 産業 | 工場・発電所と貨物のつながり | pak256 | 要る（1 本の連鎖）。炭鉱 → 発電所と、植林地 → 製材所 → 家具工場 → 家具店（[#248](https://github.com/128-bit-net/pak256/issues/248)）の仮の物がある |
-| 車両 | 列車（旅客・郵便・貨物）・バス・トラック・路面電車・船・飛行機・モノレール | pak256 | 要る（バス・トラックを少し）。バス・郵便と石炭と長物用と混載用のトラック（[#249](https://github.com/128-bit-net/pak256/issues/249)）、気動車と付随車（[#46](https://github.com/128-bit-net/pak256/issues/46)）、ディーゼル機関車・郵便車・貨車 3 種（石炭・長物用・混載用。[#250](https://github.com/128-bit-net/pak256/issues/250)）、路面電車・船 2 種・旅客機・モノレール（α0.5）の仮の物がある |
-| 景観 | 木・岩などの物・川 | pak256 | 要る（木を数種。川は [#158](https://github.com/128-bit-net/pak256/issues/158) で仮の 3 段） |
-| 街の動き | 歩行者・街の車・煙 | pak256 | 要らない。歩行者（#172）・街の車（#173）・煙（#174）の仮の物を入れた |
-| 音 | 車両・環境の音 | pak256 | 最初の版には要らない（本体の既定で鳴る分でよい）。車両と産業の音は α0.6 で入れた（[sound.md](sound.md)）。環境の音は無い |
-| 文言 | 物の名前の訳（日本語・英語）・街の名前 | pak256 | 要る（日本語・英語） |
-| 道具 | dat を表から作る道具・Blender の描画・CI での pak 作り・配布の zip | pak256 | 要る |
+| まだ無い物 | 担当・扱い |
+|---|---|
+| 道路標識 | pak256 |
+| 電線・変電所 | 未定（まだ作らず、分担も決めていない） |
+| 船の航路の物 | 未定（同上） |
+| リニアの物 | 作らない。本体の maglev の枠は広軌に使う（[#366](https://github.com/128-bit-net/pak256/issues/366)） |
+| 環境の音 | pak256。本体の既定で鳴る分でよい（[sound.md](sound.md)） |
 
 ### 本体が必ず求める物（OTRP の fork のコードで確かめた。2026-11-24）
 
@@ -46,12 +38,9 @@ pak128（`refs/pak128`）の中身と、本体が起動に求める物（下の�
 
 時期は 1 人で進める前提の目安。週に 1 回出すので、段階の中でも出来た物から出す。
 
-### 0. 土台（1〜2 週。済み）
+### 0. 土台（済み）
 
-- リポジトリの形を決める（物の種類ごとのフォルダ、表から dat を作る形、Blender の元データの置き場）。
-- CI で makeobj を回して pak を作り、配布の zip を作る。タグを打つと GitHub の Release に上がる形にする。
-- 設定ファイル 4 つを pak128 を元に作る（256 に合わせて直す所を洗い出す）。
-- 貨物の dat（必須の 3 つ + 最初の産業の分）。
+リポジトリの形・CI と配布の zip・設定ファイル・貨物の dat。当時の中身は[記録](records/2026-12-22_roadmap-history.md)。
 
 ### 1. 起動できる（α0.1、2〜3 週。済み）
 
@@ -65,33 +54,11 @@ pak128（`refs/pak128`）の中身と、本体が起動に求める物（下の�
 
 毎週 1〜2 つずつ足す。順番は遊んだ感触で決める。
 
-- v0.3.0 を 2026-11-25 に公開し、マイルストーン「α0.3 広げる」を閉じた。v0.3.0 を触った感想の直しは、マイルストーン「α0.3 の直し」に起こした（2026-11-26 の時点で #71・#72・#73・#76・#77・#78・#80・#81・#83・#84・#85・#94 は済み、v0.3.1 の公開 #99 も済み）。初期マップ（#79）はユーザーの保存データ待ちで、このマイルストーンから外した。v0.3.1 は 2026-11-26 に公開し、マイルストーンを閉じた。次の段はマイルストーン「α0.4 気候と街」に起こした（2026-11-26、ユーザーの決定）: 気候の地面 [#101](https://github.com/128-bit-net/pak256/issues/101)・木の気候と季節 [#102](https://github.com/128-bit-net/pak256/issues/102)・街の商業と工業の建物 [#103](https://github.com/128-bit-net/pak256/issues/103)・縮尺の確定 [#104](https://github.com/128-bit-net/pak256/issues/104)・α0.4 を出す [#105](https://github.com/128-bit-net/pak256/issues/105)。テストプレイの感想の直しは、届いたら同じマイルストーンに足す。
-- v0.4.0 を 2026-11-26 に公開した。次の段はマイルストーン「α0.5 運び方を広げる」に起こした（2026-11-26、ユーザーの決定）。入った物は、路面電車 [#153](https://github.com/128-bit-net/pak256/issues/153)・船と港 [#154](https://github.com/128-bit-net/pak256/issues/154)・飛行機と空港 [#155](https://github.com/128-bit-net/pak256/issues/155)・モノレール [#156](https://github.com/128-bit-net/pak256/issues/156)・川 [#158](https://github.com/128-bit-net/pak256/issues/158)・AMI の 256 版を `ami-256-alpha.8` に上げる [#159](https://github.com/128-bit-net/pak256/issues/159)・船と飛行機の大きさの比べ [#164](https://github.com/128-bit-net/pak256/issues/164)・初期マップ `demo.sve` [#79](https://github.com/128-bit-net/pak256/issues/79)。α0.5（v0.5.0）を出すのは [#157](https://github.com/128-bit-net/pak256/issues/157)（[確かめの記録](records/2026-11-27_v050-check.md)）。
-- v0.5.0 を 2026-11-27 に公開した。次の段はマイルストーン「α0.6 街のにぎわいと規格」: 歩行者 [#172](https://github.com/128-bit-net/pak256/issues/172)・街の車 [#173](https://github.com/128-bit-net/pak256/issues/173)（台数は [#182](https://github.com/128-bit-net/pak256/issues/182)、初期マップは [#194](https://github.com/128-bit-net/pak256/issues/194)）・煙 [#174](https://github.com/128-bit-net/pak256/issues/174)・音 [#175](https://github.com/128-bit-net/pak256/issues/175)・路面電車の電化 [#189](https://github.com/128-bit-net/pak256/issues/189) と停留所の屋根 [#195](https://github.com/128-bit-net/pak256/issues/195)・AMI の物の訳 [#196](https://github.com/128-bit-net/pak256/issues/196)・AMI の 256 版を `ami-256-alpha.11` に上げる [#219](https://github.com/128-bit-net/pak256/issues/219)・信号を右側通行にそろえる [#221](https://github.com/128-bit-net/pak256/issues/221)（2026-12-01、ユーザーの決定）・川の合流 [#224](https://github.com/128-bit-net/pak256/issues/224) と右側通行の見え方 [#226](https://github.com/128-bit-net/pak256/issues/226)・規格の未確認の前提 [#176](https://github.com/128-bit-net/pak256/issues/176)。公開の README とドキュメントサイト（[#200](https://github.com/128-bit-net/pak256/issues/200)・[#201](https://github.com/128-bit-net/pak256/issues/201)）、アドオン作者向けの仕様（[#177](https://github.com/128-bit-net/pak256/issues/177)・#204〜#209・#211・#212）と直し（#214・#223）、道具（#170・#181・#184・#188）。α0.6（v0.6.0）を出すのは [#178](https://github.com/128-bit-net/pak256/issues/178)（[確かめの記録](records/2026-12-01_v060-check.md)）。
-- 次の段はマイルストーン「α0.7 産業と貨物」（2026-12-01、ユーザーの決定）: 木材と家具の産業の連鎖 [#248](https://github.com/128-bit-net/pak256/issues/248)（植林地・製材所・家具工場・家具店。貨物の木材・板・家具）・長物用と混載用のトラック [#249](https://github.com/128-bit-net/pak256/issues/249)・ディーゼル機関車と貨車・郵便車 [#250](https://github.com/128-bit-net/pak256/issues/250)・線路の貨物の駅 [#282](https://github.com/128-bit-net/pak256/issues/282)（郵便は旅客の駅で扱う）・産業の敷地の雪 [#281](https://github.com/128-bit-net/pak256/issues/281)・v0.6.0 の既知の問題の直し（カーソル [#236](https://github.com/128-bit-net/pak256/issues/236)・矢印 [#237](https://github.com/128-bit-net/pak256/issues/237)・丘の角 [#232](https://github.com/128-bit-net/pak256/issues/232)・雪の坂 [#233](https://github.com/128-bit-net/pak256/issues/233)・木の幹 [#234](https://github.com/128-bit-net/pak256/issues/234)）・道具と検査（#240・#242〜#247・#255〜#265・#267・#269・#286・#287）。α0.7（v0.7.0）を出すのは [#251](https://github.com/128-bit-net/pak256/issues/251)（[確かめの記録](records/2026-12-02_v070-check.md)）。
-- v0.7.0 の後に起こしたマイルストーン「α0.7.1 直し」（コードの見直しの記録 [#298](https://github.com/128-bit-net/pak256/issues/298) と、道具と文書の直し #299・#300・#304・#305）は、Release を出さずに閉じた。
-- 次の段はマイルストーン「α0.8 値の釣り合い」（2026-12-03、ユーザーの決定）: 方針（[#346](https://github.com/128-bit-net/pak256/issues/346)。[balance.md](balance.md)）・車両の値（[#347](https://github.com/128-bit-net/pak256/issues/347)）・貨物の値と `speedbonus.tab`（[#348](https://github.com/128-bit-net/pak256/issues/348)）・産業と駅と信号の値（[#349](https://github.com/128-bit-net/pak256/issues/349)）・収支の確かめ（[#350](https://github.com/128-bit-net/pak256/issues/350)）。α0.8（v0.8.0）を出すのは [#351](https://github.com/128-bit-net/pak256/issues/351)（[確かめの記録](records/2026-12-03_v080-check.md)）。自前のインフラの段は、値の釣り合いの段を先に進めるので α0.9 にした。
-- 次の段はマイルストーン「α0.9 自前のインフラ」（2026-12-03、ユーザーの決定。判断 65〜71・81）: AMI の同梱をやめ、道路 2 種・線路・路面軌道・運河・モノレール各 1 種と、高架・橋・トンネル・車庫・架線・踏切を pak256 の自前の物（`infra/`）にする（[#335](https://github.com/128-bit-net/pak256/issues/335)・[#336](https://github.com/128-bit-net/pak256/issues/336)。規格は [standards.md](standards.md)）。α0.9（v0.9.0）を出すのは [#337](https://github.com/128-bit-net/pak256/issues/337)（[確かめの記録](records/2026-12-11_v090-check.md)）。
-- v0.9.0 を 2026-12-11 に公開した。次の段はマイルストーン「α0.10 フィードバックの直し」: 高架の線路の駅 [#476](https://github.com/128-bit-net/pak256/issues/476)・スロープの道具のアイコン [#479](https://github.com/128-bit-net/pak256/issues/479)・高架の道の橋脚 [#480](https://github.com/128-bit-net/pak256/issues/480)・駅の両側のホーム [#481](https://github.com/128-bit-net/pak256/issues/481)・路面電車とモノレールの信号 [#482](https://github.com/128-bit-net/pak256/issues/482)。α0.10（v0.10.0）を出すのは [#492](https://github.com/128-bit-net/pak256/issues/492)（[確かめの記録](records/2026-12-12_v0100-check.md)）。
-- v0.10.0 を 2026-12-12 に公開した。次の段はマイルストーン「α0.11 直しと大型の設備」: 川の絵と、線路と高架の脚の見た目の直し（[#496](https://github.com/128-bit-net/pak256/issues/496)〜[#499](https://github.com/128-bit-net/pak256/issues/499)・[#506](https://github.com/128-bit-net/pak256/issues/506)）・信号の形と種類 [#500](https://github.com/128-bit-net/pak256/issues/500)・大型機向けの空港 [#501](https://github.com/128-bit-net/pak256/issues/501)（[#523](https://github.com/128-bit-net/pak256/issues/523)〜[#525](https://github.com/128-bit-net/pak256/issues/525)）・大型船向けの港 [#502](https://github.com/128-bit-net/pak256/issues/502)（[#537](https://github.com/128-bit-net/pak256/issues/537)・[#538](https://github.com/128-bit-net/pak256/issues/538)）。公開の版には、次の段の [#527](https://github.com/128-bit-net/pak256/issues/527)・[#553](https://github.com/128-bit-net/pak256/issues/553) も入る。α0.11（v0.11.0）を出すのは [#565](https://github.com/128-bit-net/pak256/issues/565)（[確かめの記録](records/2026-12-15_v0110-check.md)）。
-- v0.11.0 を 2026-12-15 に公開した。次の段はマイルストーン「α0.12 仮の絵とアイコンの直し」: 仮の絵（カーソル・記号・地面）の描き直し [#552](https://github.com/128-bit-net/pak256/issues/552) と小さい印 [#568](https://github.com/128-bit-net/pak256/issues/568)・大型旅客機のエンジンの見え方 [#556](https://github.com/128-bit-net/pak256/issues/556)・高架の道路の分岐の口 [#557](https://github.com/128-bit-net/pak256/issues/557)・分岐の切り替わった絵の道床と描く道具の AMI [#558](https://github.com/128-bit-net/pak256/issues/558)・中型船と小型旅客機の基準点 [#559](https://github.com/128-bit-net/pak256/issues/559)・[#560](https://github.com/128-bit-net/pak256/issues/560)・規格の記述 [#561](https://github.com/128-bit-net/pak256/issues/561)・検証の地図の切り替え [#569](https://github.com/128-bit-net/pak256/issues/569)。[#527](https://github.com/128-bit-net/pak256/issues/527)・[#553](https://github.com/128-bit-net/pak256/issues/553) は v0.11.0 に入っている。α0.12（v0.12.0）を出すのは [#579](https://github.com/128-bit-net/pak256/issues/579)（[確かめの記録](records/2026-12-16_v0120-check.md)）。
-- v0.12.0 を 2026-12-16 に公開した。次の段はマイルストーン「α0.13 プレーヤーカラーの試作」: 会社の色の試作 [#554](https://github.com/128-bit-net/pak256/issues/554)・誘導線付きのエプロン [#562](https://github.com/128-bit-net/pak256/issues/562)・誘導路の一方通行の標識 [#563](https://github.com/128-bit-net/pak256/issues/563)・3×3 の格納庫 [#564](https://github.com/128-bit-net/pak256/issues/564)。切り替えた分岐の角の直し [#581](https://github.com/128-bit-net/pak256/issues/581) も入る。α0.13（v0.13.0）を出すのは [#591](https://github.com/128-bit-net/pak256/issues/591)（[確かめの記録](records/2026-12-16_v0130-check.md)）。
-- v0.13.0 を 2026-12-16 に公開した。次の段はマイルストーン「α0.14 狭軌・広軌の線路」（狭軌 [#365](https://github.com/128-bit-net/pak256/issues/365)・広軌 [#366](https://github.com/128-bit-net/pak256/issues/366)）。Release を出さずに閉じた。
-- 続く段はマイルストーン「α0.15 車両の顔ぶれと時代」（[#665](https://github.com/128-bit-net/pak256/issues/665)。方針は [vehicle-eras.md](vehicle-eras.md)）。Release を出さずに閉じた。
-- その次はマイルストーン「α0.16 収支のレンジ」（[#705](https://github.com/128-bit-net/pak256/issues/705)。方針は [balance.md](balance.md) の 5 章）。
-- v0.16.0（α0.14〜α0.16）を出すのは [#759](https://github.com/128-bit-net/pak256/issues/759)（[確かめの記録](records/2026-12-20_v0160-check.md)）。
-- その後の段はマイルストーン「α0.17 残る車両の Blender 化」（#760〜#767）。
-- v0.17.0（α0.17 と、α0.18 のうち先に済んだ分）を出すのは [#894](https://github.com/128-bit-net/pak256/issues/894)（[確かめの記録](records/2026-12-22_v0170-check.md)）。
-- 次の段はマイルストーン「α0.18 テストプレイの気づき」: ユーザーのテストプレイ（2026-12-21）の気づきを直す段。新しい物の追加より、描き直しと方針をそろえることを優先する。
+版ごとに足した物は[記録](records/2026-12-22_roadmap-history.md)。この後も足す物:
 
-- 気候（雪・砂漠など）と季節の絵（α0.4 の [#101](https://github.com/128-bit-net/pak256/issues/101)・[#102](https://github.com/128-bit-net/pak256/issues/102)。済み）。
 - 産業の連鎖を増やす（pak128 の 7 分類に沿って）。
-- 線路・車庫・列車・駅（#46。線路は当時は AMI の 256 版で #335 から自前、駅と列車は仮の絵。済み）と、信号（pak256 の閉塞信号。#73、済み）。道路の停留所は pak256 の物（#94、済み）。
-- ツールバーのアイコンを、何の道具か分かる絵にする（[#66](https://github.com/128-bit-net/pak256/issues/66)。済み）。
-- 車両の顔ぶれと時代（登場年・引退年）。方針は [vehicle-eras.md](vehicle-eras.md)（[#665](https://github.com/128-bit-net/pak256/issues/665)。車両を足すのは、決まった後に子 issue で）。
-- 路面電車・船と港（仮の 2 種と港 3 つは [#154](https://github.com/128-bit-net/pak256/issues/154)）・飛行機と空港（仮の旅客機 1 種と空港の物は [#155](https://github.com/128-bit-net/pak256/issues/155)）・モノレール（α0.5。済み）。
-- 歩行者・街の車・煙・音（α0.6。済み。歩行者は [#172](https://github.com/128-bit-net/pak256/issues/172) で仮の 3 種。[pedestrians.md](pedestrians.md)。街の車は [#173](https://github.com/128-bit-net/pak256/issues/173) で仮の 3 種を入れた。煙は [#174](https://github.com/128-bit-net/pak256/issues/174) で仮の物を入れた。[smoke.md](smoke.md)。車両と産業の音は [#175](https://github.com/128-bit-net/pak256/issues/175) で合成の物を入れた。[sound.md](sound.md)）。
-- 街の建物の数（商業と工業は α0.4 の [#103](https://github.com/128-bit-net/pak256/issues/103)。数はこの後も足す）。
+- 車両の顔ぶれと時代（登場年・引退年）。方針は [vehicle-eras.md](vehicle-eras.md)。
+- 街の建物の数。
 
 ### 4. ベータ
 
@@ -109,4 +76,4 @@ pak128（`refs/pak128`）の中身と、本体が起動に求める物（下の�
 ## 決めていないこと
 
 - 線路と道路が入ったときの、知らせる場所と文面。
-- 仮の建物（街・空港）の描き直し。
+- 仮の建物（空港）の描き直し。
