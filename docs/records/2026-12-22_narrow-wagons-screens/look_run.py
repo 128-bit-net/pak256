@@ -1,4 +1,4 @@
-"""#826: 8 方向の周回線と坂の線で、狭軌の石炭・木材の貨車を走らせて撮る。
+"""#826: 8 方向の周回線で、狭軌の石炭・木材の貨車を走らせて撮る。
     python -X utf8 docs/records/2026-12-22_narrow-wagons-screens/look_run.py --env <検証環境> --port 47821 --out <撮る場所> --kind coal
 """
 import argparse
