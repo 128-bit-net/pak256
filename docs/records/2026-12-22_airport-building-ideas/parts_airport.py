@@ -287,6 +287,28 @@ def bag_cart(sc, x, y, along="y"):
     b(0.6, 1.2, -0.5, 0.4, 0.58, 1.2, "case1")
 
 
+def tug(sc, x, y):
+    """機体を引く車（長さ 5m・幅 2.4m。前が +y）。"""
+    B = sc.B
+    B(x - 1.2, x + 1.2, y - 2.5, y + 2.5, 0.55, 1.25, "gsey", name="tug")
+    B(x - 1.05, x + 1.05, y - 0.6, y + 0.9, 1.25, 2.1, "glass_hi", name="tugcab")
+    B(x - 1.12, x + 1.12, y - 0.7, y + 1.0, 2.1, 2.28, "white", name="tugroof")
+    B(x - 0.9, x + 0.9, y - 2.3, y - 0.9, 1.25, 1.5, "steel", name="tugdeck")
+    for sx in (-1, 1):
+        for a in (-1.6, 1.6):
+            sc.C(x + sx * 1.02, y + a, 0.62, 0.55, 0.5, "x", "tyre", name="tugwheel")
+
+
+def tool_chest(sc, x, y):
+    """引き出しの付いた工具箱（幅 3m）。"""
+    sc.B(x - 0.7, x + 0.7, y - 1.5, y + 1.5, 0.15, 1.9, "red", name="chest")
+    for j in range(3):
+        for a in (-0.72, 0.72):
+            sc.B(x + 0.7, x + 0.76, y + a - 0.62, y + a + 0.62, 0.3 + j * 0.53, 0.72 + j * 0.53, "coping", name="drawer")
+    sc.B(x - 0.75, x + 0.75, y - 1.55, y + 1.55, 1.9, 2.02, "steel_lt", name="chesttop")
+    sc.B(x - 0.6, x + 0.6, y - 1.4, y + 1.4, 0.03, 0.15, "steel", name="chestfoot")
+
+
 def windows(sc, side, p, centers, w, z0, z1, frame="white", split=True):
     """窓（枠 0.12m・2 段のガラス・水切り）。"""
     M = sc.M

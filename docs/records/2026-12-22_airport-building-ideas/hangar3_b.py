@@ -2,7 +2,7 @@
 import math
 
 from parts_airport import *  # noqa: F401,F403
-from parts_airport import (Site, VARIANTS, apron_full, arc, company, extrude_xz, plane_icon, rect, ring, skylight, stripe,  # noqa: F401
+from parts_airport import (Site, VARIANTS, apron_full, arc, company, extrude_xz, plane_icon, rect, ring, skylight, stripe, tool_chest, tug,  # noqa: F401
                            vault, windows)
 from parts import bmat
 
@@ -33,8 +33,9 @@ def build(variant):
     extrude_xz(sc, "wallback", [(-W + 0.1, 0), (W - 0.1, 0)] + arc(W - 0.1, ZS, RISE - 0.1, 40), -W + 0.1, -W + 0.6, inner)
     B(-W, -W + 0.6, -W + 0.6, YF - 0.8, 0, ZS, inner, name="wallleft")
     sc.lights([(x, y) for x in (-24, 0, 24) for y in (-20, 4, 28)], 7.0, 15.0, 6.0)
-    for x, y, m in ((-10.5, 30.0, "red"), (-10.5, 26.5, "gsey"), (10.6, 22.0, "red")):
-        B(x - 1.0, x + 1.0, y - 1.4, y + 1.4, 0.05, 2.0, m, name="cabinet")
+    tug(sc, -9.0, 28.5)
+    for y in (20.0, 23.6):
+        tool_chest(sc, -11.0, y)
 
     # ---- 前の絵 ----
     sc.side("front")

@@ -1,6 +1,6 @@
 """3×3 の格納庫の案 A: 今の形（平らな屋根の箱）のまま、写実的に描き直した物。会社の色は、壁の上の帯と口の縁（色1）。建物と口の升を合わせた全体。MIT License。"""
 from parts_airport import *  # noqa: F401,F403
-from parts_airport import Site, VARIANTS, apron_full, corrugated, plane_icon, rect, stripe, windows  # noqa: F401
+from parts_airport import Site, VARIANTS, apron_full, corrugated, plane_icon, rect, stripe, tool_chest, tug, windows  # noqa: F401
 from parts import bmat
 
 CELL, ORIGIN_Y = 768, 520
@@ -26,8 +26,9 @@ def build(variant):
     B(-W, -W + 0.6, -W + 0.6, W - 0.8, 0, H - 1, inner, name="wallleft")
     sc.lights([(x, y) for x in (-24, 0, 24) for y in (-20, 4, 28)], 7.0, H - 1.6, 6.0)
     # 口から見える床の物
-    for x, y, m in ((-10.5, 30.0, "red"), (-10.5, 26.5, "gsey"), (10.6, 22.0, "red")):
-        B(x - 1.0, x + 1.0, y - 1.4, y + 1.4, 0.05, 2.0, m, name="cabinet")
+    tug(sc, -9.0, 28.5)
+    for y in (20.0, 23.6):
+        tool_chest(sc, -11.0, y)
 
     # ---- 前の絵: 屋根・右の壁・口のある壁・扉 ----
     sc.side("front")
