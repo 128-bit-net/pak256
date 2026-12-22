@@ -25,7 +25,7 @@ CELL = db.CELL
 TILE_M = db.TILE_M
 
 SMOKE_ABOVE_PX = 10  # 煙の粒の中心を、煙突の口より何 px 上に出すか
-SMOKE_CENTER = (128, 128)  # 煙の絵のセルの中の粒の中心（objects/smoke/draw_smoke.py の chimney）
+SMOKE_CENTER = (128, 128)  # 煙の絵のセルの中の粒の中心（objects/smoke/smoke_spec.py の chimney）
 
 
 class Tile:
