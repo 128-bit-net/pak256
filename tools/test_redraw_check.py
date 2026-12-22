@@ -669,6 +669,29 @@ class NearDiffTest(TempRepo):
         code, out = self.run_near({**base, **spread}, size=size)
         self.assertEqual(code, 0, out)
 
+    def faint(self, alpha, n):
+        """半透明の絵（煙）で、離れた n 画素が α alpha で現れる。(終了コード, 出力)。"""
+        size = (300, 300)
+        base = {"base": (70, 70, 70, 120), **{(x, y): (0, 0, 0, 0) for x in range(0, 300, 6) for y in range(0, 300, 6)}}
+        rgba_png(self.png_path, base, size=size)
+        self.commit()
+        spots = [(x, y) for x in range(0, 300, 6) for y in range(0, 300, 6)][:n]
+        return self.run_near({**base, **{p: (70, 70, 70, alpha) for p in spots}}, size=size)
+
+    def test_faint_pixels_appearing_count_as_a_small_difference(self):
+        # 煙の縁の、α が NEAR_FAINT 以下の画素が 100 個（0.1%。NEAR_FLIP の倍）現れても、入れ替わりには数えない
+        code, out = self.faint(R.NEAR_FAINT, 100)
+        self.assertEqual(code, 0, out)
+
+    def test_faint_pixels_are_still_bounded(self):
+        # 薄い画素も 8 を超える差には数えるので、NEAR_GT8 を超えて現れれば落ちる
+        code, out = self.faint(R.NEAR_FAINT, int(300 * 300 * R.NEAR_GT8) + 20)
+        self.assertEqual(code, 1, out)
+
+    def test_pixels_above_the_faint_limit_are_flips(self):
+        code, out = self.faint(R.NEAR_FAINT + 1, 100)
+        self.assertEqual(code, 1, out)
+
     def test_exact_one_step_is_a_difference(self):
         code, out = self.run_near(self.pixels({(1, 1): (31, 40, 50, 255)}), exact=True)
         self.assertEqual(code, 1, out)
