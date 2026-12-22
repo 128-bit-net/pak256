@@ -444,13 +444,13 @@ def shifted(draw, mark, dx=-5.0, dy=-5.0, k=1.0):
 
 # ---------------------------------------------------------------- ツールバーの行
 
-def slope_block(c, code, level, cy=27, depth=5, face=GRN):
+def slope_block(c, code, level, cy=27, depth=5, face=GRN, half=10):
     """坂の番号 code（menuconf.tab。sw + 3*se + 9*ne + 27*nw、値は角の段の数）の地面。level は段の数 → 持ち上げる px。
 
     菱形の左・下・右・上の角が sw・se・ne・nw（draw_ground.column_span と同じ）。側面に、1 段ごとの線を引く。
     """
     lv = {"left": code % 3, "down": code // 3 % 3, "right": code // 9 % 3, "up": code // 27}
-    flat = {"left": (4, cy), "down": (24, cy + 10), "right": (44, cy), "up": (24, cy - 10)}
+    flat = {"left": (4, cy), "down": (24, cy + half), "right": (44, cy), "up": (24, cy - half)}
     p = {k: (x, y - level[lv[k]]) for k, (x, y) in flat.items()}
     for a, b, col in (("left", "down", BRN), ("down", "right", BRN2)):
         c.poly([p[a], p[b], (flat[b][0], flat[b][1] + depth), (flat[a][0], flat[a][1] + depth)], col)
@@ -472,15 +472,18 @@ def dir_slope(code, letter):
     face = {"S": GRN, "W": GRN, "N": (104, 176, 80), "E": (92, 164, 74)}[letter]
 
     def f(c):
-        p, lv = slope_block(c, code, SLOPE_LEVEL, face=face)
+        narrow = letter in "NW" and code in (8, 24)     # 2 段の N・W は面が細いので、少し高く見せて矢印を面に収まる大きさにする
+        p, lv = slope_block(c, code, SLOPE_LEVEL, face=face, half=13 if narrow else 10)
         if letter in "NW":      # 奥へ下る面は細く見えるので、矢印は平らな地面に描いた向き・大きさにして、面の真ん中に置く
             mx, my = (sum(p[k][i] for k in p) / 4 for i in (0, 1))
             flat = {"left": (mx - 17, my), "down": (mx, my + 8.5), "right": (mx + 17, my), "up": (mx, my - 8.5)}
+            if narrow:
+                flat = {k: (mx + (x - mx) * 0.96, my + (y - my) * 0.96) for k, (x, y) in flat.items()}
             q = [flat[k] for k in (high[0], high[1], high[3], high[2])]
         else:
             q = [p[k] for k in (high[0], high[1], high[3], high[2])]
         # (中心の t, 横の倍率)。1 段は矢印 1 つ、2 段は並べて 2 つ
-        for mid, k in ((0.5, 1),) if max(lv.values()) == 1 else ((0.25, 0.72), (0.75, 0.72)):
+        for mid, k in ((0.5, 1),) if max(lv.values()) == 1 else ((0.23, 0.82), (0.77, 0.82)) if narrow else ((0.25, 0.72), (0.75, 0.72)):
             pts = [ip.quad(q, s, mid + t * k) for s, t in ((0.1, -0.13), (0.1, 0.13), (0.5, 0.13), (0.5, 0.31), (0.9, 0), (0.5, -0.31), (0.5, -0.13))]
             c.poly([(x + 0.8, y + 0.8) for x, y in pts], (52, 100, 50))
             c.poly(pts, W)
