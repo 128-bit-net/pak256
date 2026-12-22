@@ -24,7 +24,7 @@
 
 ## 1. 今ある車両
 
-`objects/vehicle/` の表（yaml）は 55 本（2026-12-20 に読んだ。見本のバスを含む）。引退年が「なし」の車両は、dat の既定（2999 年 1 月。サイトの [dat](https://128-bit-net.github.io/pak256/spec/dat)）のまま。
+`objects/vehicle/` の表（yaml）は 54 本（2026-12-22 に数えた）。引退年が「なし」の車両は、dat の既定（2999 年 1 月。サイトの [dat](https://128-bit-net.github.io/pak256/spec/dat)）のまま。
 
 | 種類（`waytype`） | 車両（`pak256_` を省く） | 登場年 | 引退年 | 後継 |
 |---|---|---|---|---|
@@ -45,7 +45,6 @@
 | 道路（`road`） | `mail_truck` | 1930 | 1965 | `post_truck` |
 | 道路（`road`） | `post_truck` | 1957 | なし | — |
 | 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1930 | なし | — |
-| 道路（`road`） | `sample_bus`（見本） | 1930 | なし | — |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 船（`water`） | `ferry`・`large_ferry` | 1930 | 1958 | `liner` |
@@ -178,7 +177,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
-| 1 | **済（[#676](https://github.com/128-bit-net/pak256/issues/676)）** バスの世代 2 `city_bus`（手本 `S_Kroytor_LiAZ-677`、60km/h）、登場 1958、`bus` は 1966 年に引退（#721 で 1963 年に早めた。収支の上限のため）。`sample_bus`（見本）は引退させない | 1955〜1960 | 手本のバスの引退が 1955〜1956 年。1950 年の基準の速さが 50km/h で、今のバス（40km/h）が下回る。pak128 の道路の旅客は 1950 年代に 8 台が登場 |
+| 1 | **済（[#676](https://github.com/128-bit-net/pak256/issues/676)）** バスの世代 2 `city_bus`（手本 `S_Kroytor_LiAZ-677`、60km/h）、登場 1958、`bus` は 1966 年に引退（#721 で 1963 年に早めた。収支の上限のため）。 | 1955〜1960 | 手本のバスの引退が 1955〜1956 年。1950 年の基準の速さが 50km/h で、今のバス（40km/h）が下回る。pak128 の道路の旅客は 1950 年代に 8 台が登場 |
 | 2 | **済（[#677](https://github.com/128-bit-net/pak256/issues/677)）** 郵便トラックの世代 2 `post_truck`（手本 `RVg_Post_Truck_1`、65km/h）、登場 1957、`mail_truck` は 1965 年に引退 | 1957〜1960 | 同上（手本の引退 1957 年）。郵便と旅客を別の車両にしている理由は [vehicles.md](vehicles.md) の「道路の車両」 |
 | 3 | 貨物トラックの世代 2（石炭・木材・家具） | 1950〜1970 | 手本の引退 1942〜1970 年。1970 年の基準の速さ 70km/h |
 | 4 | 連節バス | 1970〜1990 | [vehicles.md](vehicles.md) の「決めていないこと」で、まだ無いとしている。連結の曲がりの見え方の確かめを先にする |
@@ -259,7 +258,6 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
 | `bus`・`mail_truck` | 道路の順 1・2（`city_bus`・`post_truck`。済） | `bus` は 1963 年（#721）、`mail_truck` は 1965 年（#677） |
-| `sample_bus`（見本） | 無し | なし |
 | `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3（まだ無い） | なし |
 | `tram` | 路面電車の順 1（`city_tram`、1955。済。#679） | 1963 年（#679） |
 | `ferry`・`large_ferry` | 船の順 1（`liner`、1950。済。#667） | 1958 年（#667） |

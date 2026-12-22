@@ -28,6 +28,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
 - 製材所（`pak256_sawmill`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#832](https://github.com/128-bit-net/pak256/issues/832)。夏と雪の 2 季節。経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）
 - 石炭火力発電所（`pak256_coal_kraftwerk`。3x3 タイルを 1 枚に描き、`tools/blender/cells.py` でタイルごとのセルに切る。[#831](https://github.com/128-bit-net/pak256/issues/831)。夏と雪の 2 季節）
+- 炭鉱（`pak256_coal_mine`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#866](https://github.com/128-bit-net/pak256/issues/866)。夏と雪の 2 季節。経緯は [記録](records/2026-12-22_coal-mine-redraw.md)）
 
 ## 何を目指しているか
 
@@ -63,7 +64,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/air/{airliner,airliner_dc3,airliner_constellation,airliner_prop}/blender/` | プロペラの旅客機 4 機のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`）。胴・翼・プロペラ・脚・地肌の仕上げの部品は共有の `objects/vehicle/air/blender/parts_air.py`（#766） |
 | `objects/vehicle/water/{ferry,cargo_ship,large_ferry,liner}/blender/` | 船 4 隻のモデル（旅客船・貨物船は 512 のセル、大型の 2 隻は 768・8 方向。貨物船は空と石炭の 2 行）と描くスクリプト（`render_*.py`）。船体・甲板の縁・窓・煙突・救命艇などの部品は共有の `objects/vehicle/water/blender/parts_ship.py`（#765） |
 | `tools/blender/cells.py` | 大きい物（複数のタイルにまたがる産業）の 1 枚の絵をタイルごとのセルに切る（Pillow だけ。#831）。モデルが `TILES = (cx, cy, nx, ny)` を持つと `run.py` が「見えている面の足元がどのタイルか」を画素の値にした絵（`common.render_tile_ids`）も描き、縮めた絵の画素を持つタイルのセルへ入れる。セルを戻すと 1 枚の絵と画素まで同じ（描くたびに確かめる）。タイルが持つ画素が 256 のセルの窓をはみ出すと止まる |
-| `objects/industry/blender/`・`objects/industry/coal_chain/blender/`・`objects/industry/wood_chain/blender/`（製材所のモデル `sawmill.py` と描くスクリプト `render_sawmill.py`） | 産業のモデルの共有の部品（`parts_industry.py`。柵・鉄構・梯子の太さ `t` は既定 1、細い線を減らすときに上げる）と、発電所のモデル（`coal_power_plant.py`）・描くスクリプト（`render_coal_power_plant.py`。#831） |
+| `objects/industry/blender/`・`objects/industry/coal_chain/blender/`・`objects/industry/wood_chain/blender/`（製材所のモデル `sawmill.py` と描くスクリプト `render_sawmill.py`） | 産業のモデルの共有の部品（`parts_industry.py`。柵・鉄構・梯子の太さ `t` は既定 1、細い線を減らすときに上げる）と、発電所のモデル（`coal_power_plant.py`）・描くスクリプト（`render_coal_power_plant.py`。#831）、炭鉱のモデル（`coal_mine.py`）・描くスクリプト（`render_coal_mine.py`。#866） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
 
 道具は MIT License。写真・pak128 の絵・ほかのアドオンの絵は使っていない。
@@ -153,6 +154,17 @@ def build(variant): ...   # その変種の物を作る
 - 歩道の色は、街の道路の歩道（前の絵の `CONCRETE` (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように材質を決めた（つなぎ目が出ない）。
 - 屋根の下の影で奥のガラスとベンチが見えなくなるので、ベンチは道路の側の端に置き、時刻表は屋根の外の柱に立てる。標識の丸板は直径 1.2m。
 
+## 線路の駅
+
+[#847](https://github.com/128-bit-net/pak256/issues/847)。線路の駅 4 種（地上の旅客・貨物、高架の旅客・貨物）。16 列（向き）× 3 行のシートで、8〜15 は線路の奥のホーム。
+
+- モデルは `objects/station/rail_stops/blender/<物>.py`、共通の部品は `blender/parts_rail.py`（`parts_station.py` を使う）、描くスクリプトは `blender/render_rail.py`、寸法は `objects/station/rail_stops/layout.py`（Blender の外の検査も読む）。表（`.yaml`）は `draw_stops.py` が書く。
+- 手前の向き（0〜7）は、後ろの絵がホーム、前の絵がホームの上の物。奥の向きは c の符号を替えて全部を後ろの絵に描く。相手の層の物はカメラからだけ隠して置き、屋根や柱の影を落とす。
+- 会社の色（案 B）: 屋根は灰、屋根の縁の帯が色1、駅名の板の面が色2。
+- 屋根は `parts_rail.roof` の引数で、端の帯と雨どいを外せる（隣のマスと屋根をつなぐ [#850](https://github.com/128-bit-net/pak256/issues/850) 用）。筋の間隔 1.2m はタイルを割り切る。
+- 手前の向きでは線路と反対の側の壁がベンチを隠すので、壁は中央の風よけだけにし、ベンチは屋根の両側の端に外向きで置く。
+- 高架の駅は、全部の物を欄干の内側（c ≦ 6.2m）に収める。街灯は置く幅が無いので付けない。
+
 ## 港
 
 港 5 種（`objects/station/ports/`。[#849](https://github.com/128-bit-net/pak256/issues/849)）は、`blender/<物>.py` がモデル、`blender/render_ports.py` が描いてシートに組む。表（`.yaml`）は `draw_ports.py` が書く。冬の絵は持たない。
@@ -166,6 +178,8 @@ def build(variant): ...   # その変種の物を作る
 ## 冬の絵
 
 PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md) の季節の絵）。冬は、屋根に雪が載った絵: 戸建ては瓦と同じ 0.5m ごとの雪の塊で、棟と軒先に厚みと垂れを付け、瓦の段の線が浅く読める。オフィスは屋上の面・パラペット・設備の上に雪。壁・窓・庇・植え込みは夏と同じ（差は照り返しのノイズ程度）。地面は描かない。
+
+丸太・枕木・鉄骨・石炭の粒のように雪の板を載せられない物は、上を向く面に雪の色を混ぜる（炭鉱の `snowy`）。石炭の山は面の向きだけで混ぜると白と黒のざらつきになるので、数 m の斑で載せて粒を黒く残す。
 
 ## 会社の色
 
@@ -233,6 +247,7 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
   - 色の薄い変化: 差が 9〜32 の面は、見える画素の 1.5% まで通る（見える画素が 10000 なら 150 画素、35000 なら 525 画素）。差がそれより大きい面は、平均 0.7 の分まで（差 47 なら見える画素の 1.5%、差 100 なら 0.7%）。絵全体の色の変化は、平均 0.7 段まで。
   - 小さな欠け: 部品の外れは、1 区画に透明の入れ替わりが 5 画素以上あれば落ちる。色の変化は、差が 32 を超える画素が 1 区画に 9 画素以上入れば落ちる。8 画素以下の変化は通る。
 - **区画の検査**は、大きな絵の中の小さな部品の色の変化が、全体の統計に薄まって通るのを防ぐ。GPU の差は 1 画素幅の線に沿うので、区画で最大 4 画素、部品 1 つ（16 四方）の色が大きく変われば 144〜256 になる。1 画素幅の線が 1 つの区画に 9 画素以上ぶん消えた絵（区画は 16 四方なので、16 画素以上の線は少なくとも 1 区画に 9 画素入る形が多い）は、この検査で落ちる（`test_redraw_check.py` が見る）。
+- **1px ほどの隙間で出す線**: 部品の隙間から奥の面をのぞかせた細い線は、GPU の描きで消えることがある（炭鉱の大戸の欄間の下の線。CPU の絵とは区画の幅を超えて違った。2026-12-22、#866）。線にしたい所は部品にする（[記録](records/2026-12-22_coal-mine-redraw.md)）。
 - **同じ平面の検査**（`tools/blender/coplanar.py`。Blender が要る手元の確かめ）: `blender -b -P tools/blender/coplanar.py -- <モデルの .py> --all` で、組み上がったモデルの別々の部品の面が同じ平面（法線が同じ向きで、平面の距離が 5mm 以内）で重なる所を探す。カメラから見える物（光線が重なりの位置に最初に当たる）だけを挙げ、重なりがあれば終了コード 1。新しい部品を足したら流して、0 組になるのを確かめる。直し方は、片方の面を既定の幅（5mm）より大きく、できれば 1cm 以上ずらす（内側に入れるか、外へ出す。外へ出すのは 0.03m 以内）。`--eps 0.012` で流すと 5〜12mm の近い組も挙がるが、直した 13 枚は CPU と GPU の差が最大 2〜3 だったので（mail_truck を除く）、そこまでは直していない。純粋な部分は `tools/test_coplanar.py` が見る。
 - 大きさ・モードが違う PNG と、PNG 以外（dat・表）の違いは、幅に関係なく差。幅の内の PNG は、違う画素の数・最大の差・8 超の割合・平均の差・入れ替わりを出して、差に数えない。
 - 定数は [`redraw_check.py`](../tools/redraw_check.py) の `NEAR_*`。GPU の機種・Blender の版・描き方を変えたら、全件を GPU で描き直して比べ、幅を見直す。

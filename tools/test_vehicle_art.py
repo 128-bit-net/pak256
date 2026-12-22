@@ -61,14 +61,12 @@ class TrialArgsTest(unittest.TestCase):
     def test_every_vehicle_script_takes_the_trial_args(self):
         """絵を書くどの車両のスクリプトも --marker・--out・--only を受けて、書く絵の全部の行に印を入れる。
         書き出した表の動力のある車両には、動力の種類と音の行がある。"""
-        scripts = [("road", "draw_vehicles.py"), ("road/sample_bus", "draw_bus.py"), ("rail", "draw_trains.py"),
+        scripts = [("road", "draw_vehicles.py"), ("rail", "draw_trains.py"),
                    ("narrow", "draw_narrow.py"), ("wide", "draw_wide.py"), ("water", "draw_ships.py")]
         for folder, name in scripts:
             mod = load_module("trial_" + folder.replace("/", "_"), "vehicle", *folder.split("/"), name)
             if folder == "water":
                 names = []  # 船は全部 Blender で描くので、表だけを書く（#765）
-            elif folder == "road/sample_bus":
-                names = [mod.NAME]
             else:
                 names = [s["name"] for s in getattr(mod, "VEHICLES", None) or [mod.SPEC]]
             with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()):

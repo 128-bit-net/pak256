@@ -18,6 +18,8 @@ import specialcolors  # noqa: E402
 # 会社の色と、夜に灯る窓の色 57656F（AMI の道具が描く車庫の絵。site/spec/drawing.md。5 種類とも同じ）
 _DEPOT = (0x395E7C, 0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3)
 _STOP_ROOF = (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A)  # 停留所の屋根の会社の色1（段 3〜6）と色2（段 4・5）
+# 線路の駅の屋根の縁の会社の色1 と駅名の板の色2（#847）
+_RAIL_STOP = (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B)
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
 ALLOWED = {
     "infra/canal/pak256_canal_depot/pak256_canal_depot.png": _DEPOT,
@@ -37,6 +39,10 @@ ALLOWED = {
     "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）
     "objects/station/ports/large_berth.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
     "objects/station/ports/large_jetty.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
+    "objects/station/rail_stops/train_station.png": _RAIL_STOP,
+    "objects/station/rail_stops/freight_station.png": _RAIL_STOP,
+    "objects/station/rail_stops/train_station_elev.png": _RAIL_STOP,
+    "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP,
     # 屋根の会社の色（上面は色1 の段 5・6、縁は 4・5、立ちはぜの筋は 1 段下、縁の下の細い帯は色2。#846）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF,
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF,

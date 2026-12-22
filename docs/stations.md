@@ -1,6 +1,6 @@
 # 道路の停留所・線路の駅（pak256 の物）
 
-停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は、バス停・荷役所・路面電車の停留所は Blender（屋根が会社の色）、それ以外は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
+停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は、バス停・荷役所・路面電車の停留所・線路の駅（標準軌）・港が Blender（会社の色を持つ）、狭軌・広軌・モノレールの駅は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
 
 ## 道路の停留所（pak256 の物）
 
@@ -27,7 +27,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 線路の駅（pak256 の物）
 
-置き場は `objects/station/rail_stops/`。`draw_stops.py`（MIT）が PNG と表（`.yaml`）を書き出す（`python -X utf8 objects/station/rail_stops/draw_stops.py`。Pillow が要る）。線路の信号は [signals.md](signals.md)。
+置き場は `objects/station/rail_stops/`。表（`.yaml`）は `draw_stops.py`（MIT。`python -X utf8 objects/station/rail_stops/draw_stops.py`。Pillow が要る）が書き、絵（PNG）は Blender で描く（`blender/render_rail.py`。[#847](https://github.com/128-bit-net/pak256/issues/847)。[blender-art.md](blender-art.md) の「線路の駅」）。`draw_stops.py` の箱を描く関数は、狭軌・広軌・モノレールの駅が使う。線路の信号は [signals.md](signals.md)。
 
 ## 駅の表
 
@@ -38,7 +38,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_train_station_elev` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 高架の駅 / Elevated Train Station |
 | `pak256_freight_station_elev` | `building` | `stop` | `track` | 貨物（`enables_ware`。旅客・郵便は扱わない） | 高架の貨物の駅 / Elevated Freight Station |
 
-- 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、橙の屋根の倉庫と木箱を置き、青い屋根の旅客の駅と見分ける。
+- 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、れんがの壁の倉庫と荷（木箱と覆いのある荷）を置き、屋根つきの待合とベンチの旅客の駅と形で見分ける。屋根はどちらも灰で、縁の帯が会社の色1、駅名の板の面が色2（[player-color.md](player-color.md)）。
 - **ホームの向き**（[#481](https://github.com/128-bit-net/pak256/issues/481)、判断 287）: 線路の手前と奥の 16 通り。奥の線路の駅を先に、隣の手前の線路を後に建てると島式、逆の順なら対向式になる。1 マスは向きを変える道具で変えられる。線路に直交する向きの隣に、向きを持たない停留所（バス停など）があると、その停留所が手前にあっても奥のホームになる。
 - **高架の駅**（`pak256_train_station_elev`・`pak256_freight_station_elev`、[#476](https://github.com/128-bit-net/pak256/issues/476)、判断 288）: 地上の駅のホームはタイルの端まであり、高架の床（±6.6m）の外で浮くので、高架専用の駅を別の物にした。ホームは欄干の内側（中心から 6.2m）で止め、床の上面に立てる。床の規格は変えない。高架の線路に建て済みの地上用の駅は、`level` が同じなので、置き換えるには Ctrl を押す（本体のコードの読み）。
 - 値: `level` 2（容量 64。下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
