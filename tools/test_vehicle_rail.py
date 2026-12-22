@@ -398,6 +398,33 @@ class TestRailVehicles(RailChecks):
         for spec, _, _, img in self.each():
             self.check_sheet(spec, img)
 
+    def test_head_lamps_face_forward_and_tail_lamps_back(self):
+        # 本体は編成の中の位置で絵を変えないので、進む向きで前の端は前照灯だけ、後ろの端は尾灯だけを光らせる（#963）。
+        # 前が見える向き（s・se・e）は前照灯だけ、後ろが見える向き（w・n・nw）は尾灯だけ。客車・付随車は灯りを持たない
+        lamp, tail = (0xC9, 0xC9, 0xC9), (0xFF, 0x21, 0x1D)
+        seen = 0
+        for spec, _, _, img in self.each():
+            if not spec.get("night_lights"):
+                continue
+            seen += 1
+            bare = spec["role"] in ("coach", "emu_trailer", "railcar_trailer")
+            for i, d in enumerate(V.DIRECTIONS):
+                cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
+                colors = {p[:3] for p in cell.getdata() if p[3]}
+                with self.subTest(spec["name"], d=d):
+                    if bare:
+                        self.assertNotIn(lamp, colors)
+                        self.assertNotIn(tail, colors)
+                    elif d in ("s", "se", "e"):
+                        self.assertIn(lamp, colors)
+                        self.assertNotIn(tail, colors)
+                    elif d in ("w", "n", "nw"):
+                        self.assertIn(tail, colors)
+                        self.assertNotIn(lamp, colors)
+                    else:
+                        self.assertNotIn(tail, colors)
+        self.assertGreater(seen, 0)
+
     def test_player_body_is_in_all_eight_directions(self):
         # 車体を会社の色にした車両（#814・#815）: 8 方向すべてに会社の色1 の画素がある。面の段は 1〜6（戸は車体の 2 段下、前 5・側 4・後ろ 3・上 6）。
         # 会社の色の無い車両は assert_clean（check_sheet）が会社の色を許さない

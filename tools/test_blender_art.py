@@ -507,6 +507,26 @@ class VehicleDrawTest(unittest.TestCase):
             render.vehicle(script, "説明", "v", argv=argv, **kwargs)
         return calls
 
+    def test_light_masks_are_composed_into_the_sheet(self):
+        # <変種>_light.png のある車両は、灯りの面が光る色になる（tools/lights.py。#963）
+        import tempfile
+
+        import lights
+        import vehicles
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = os.path.join(tmp, "work", "v")
+            os.makedirs(work)
+            for d in vehicles.DIRECTIONS:
+                mask = Image.new("RGBA", (64 * 3, 64 * 3), (0, 0, 0, 255))
+                mask.paste((lights.value("window"), 0, 0, 255), (30, 30, 60, 60))
+                mask.save(os.path.join(work, f"{d}_light.png"))
+            self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work"), "--out", os.path.join(tmp, "out")], cell=64)
+            sheet = Image.open(os.path.join(tmp, "out", "v.png")).convert("RGBA")
+            for i in range(len(vehicles.DIRECTIONS)):
+                self.assertIn(sheet.getpixel((i * 64 + 15, 15))[:3], ((0x4D, 0x4D, 0x4D), (0x57, 0x65, 0x6F)))
+                self.assertEqual(sheet.getpixel((i * 64 + 40, 40))[:3], (1, 2, 3))
+
     def test_cell_and_timeout_reach_blender(self):
         import tempfile
 
