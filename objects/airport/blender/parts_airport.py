@@ -383,7 +383,7 @@ def snow_sheet(sc, name, lu, lv, place, th, edge=0.6, wave=0.3, dip=0.12, step=0
 
 def vault_snow(sc, y0, y1, hw, zs, rise, a0, th, base=0.0, k=1.0, edge=0.8, wave=0.6, step=0.25):
     """かまぼこ屋根の上の雪（弧の a0〜π−a0 の範囲。急な裾は滑り落ちて屋根が出る）。base は波板の高さ。
-    厚みは真上へ測る（明かり取りの枠・継ぎ目の帯と同じ測り方。斜面のどこでも、上下の順が入れ替わらない）。"""
+    厚みは真上へ測る。明かり取りの枠・継ぎ目の帯は下ほど薄いので、下の方で雪に埋まる。"""
     n = 200                                    # 弧の長さで等間隔に割る
     prof = arc(hw, zs, rise, n, a0, math.pi - a0)
     run = [0.0]
