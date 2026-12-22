@@ -21,6 +21,7 @@ parts_station.ICON_PAINT = (0.40, 0.117, 0.034)   # 道具の絵の屋根の縁�
 
 def build(variant):
     s = R.RailScene(variant)
+    s.wall = D.ELEV_WALL
     z = D.PLATFORM_Z
     s.back()
     R.platform(s, *D.ELEV_PLATFORM_C, z, D.ELEV_FLOOR_Z, tactile=False)

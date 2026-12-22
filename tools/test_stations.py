@@ -208,6 +208,7 @@ class StationTest(unittest.TestCase):
             wall = json.load(f)["wall.u"]
         half = wall / 26.4
         layout = rail_layout()
+        self.assertEqual(layout.ELEV_WALL, wall)  # 描くときの確かめ（parts_rail.RailScene.finish）の値
         for name in ("ELEV_PLATFORM_C", "ELEV_ROOF_C", "ELEV_HOUSE_C", "ELEV_LOAD_C"):
             self.assertLessEqual(getattr(layout, name)[1], wall, name)
         self.assertLessEqual(layout.ELEV_SIGN_C + layout.ELEV_SIGN_HALF, wall)

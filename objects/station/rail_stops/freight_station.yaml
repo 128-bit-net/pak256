@@ -3,7 +3,7 @@
 obj: building
 name: pak256_freight_station
 copyright: pak256.LongScale チーム
-# 貨物の駅。線路の脇の高さ 0.9m のホームに、橙の屋根の倉庫と木箱
+# 貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷
 type: stop
 waytype: track
 enables_ware: 1

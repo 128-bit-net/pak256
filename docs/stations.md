@@ -1,6 +1,6 @@
 # 道路の停留所・線路の駅（pak256 の物）
 
-停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は、バス停・荷役所・路面電車の停留所は Blender（屋根が会社の色）、それ以外は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
+停留所と駅の、この pak の値と道具。決まりはサイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)（元は [site/spec/station.md](../site/spec/station.md)）。経緯は [記録](records/2026-11-27_spec-stations.md)。絵は、バス停・荷役所・路面電車の停留所・線路の駅（標準軌）・港が Blender（会社の色を持つ）、狭軌・広軌・モノレールの駅は簡単な物（箱を数式で描いた物）で、pak128 の絵は使っていない。
 
 ## 道路の停留所（pak256 の物）
 

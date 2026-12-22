@@ -33,6 +33,7 @@ FREIGHT_SIGN_C = 8.45            # 駅名の板。c = 0.82
 
 # ---- 高架の駅（draw_stops.py の ELEV_NEAR・ELEV_FLOOR_Z・elev_*）。全部の物が欄干の内側（c ≦ 6.2m）に収まる ----
 ELEV_FLOOR_Z = -0.6              # 高架の床の上面（ホームの下面）
+ELEV_WALL = 6.3                  # 高架の欄干（infra/rail/dims.json の wall.u）。高架の駅の物はこの内側に置く
 ELEV_PLATFORM_C = (2.1, 6.2)     # c = 0.58〜0.735
 ELEV_ROOF_C = (3.17, 6.2)        # c = 0.62〜0.735
 ELEV_HOUSE_C = (3.17, 5.81)      # c = 0.62〜0.72

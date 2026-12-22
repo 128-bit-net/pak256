@@ -23,6 +23,7 @@ POST_A = (-7.8, -2.6, 2.6, 7.8)
 
 def build(variant):
     s = R.RailScene(variant)
+    s.wall = D.ELEV_WALL
     z = D.PLATFORM_Z
     c0, c1 = D.ELEV_ROOF_C
     s.back()

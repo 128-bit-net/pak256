@@ -9,6 +9,7 @@ import os
 import sys
 
 import bpy
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -27,6 +28,7 @@ class RailScene(Scene):
     """1 つの変種の場面。back()・front() で、この後に置く物の側を決め、最後に finish() を呼ぶ。"""
 
     ghost_inset = 0.0   # 後ろの絵で、カメラから隠した「ホームに立つ物」の足元を細くする量（m。front() が決める）
+    wall = None         # 高架の駅は layout.ELEV_WALL。finish() が、全部の物の c がこの内側にあることを確かめる
 
     def __init__(self, variant):
         self.icon = variant == "icon"
@@ -63,7 +65,18 @@ class RailScene(Scene):
 
     def finish(self):
         self._flush()
+        if self.wall is not None:
+            self._check_wall()
         return self.P
+
+    def _check_wall(self):
+        bpy.context.view_layer.update()
+        for o in self.P.children:
+            for v in o.bound_box:
+                p = o.matrix_world @ Vector(v)
+                c = p.x if self.axis == "NS" else -p.y     # ゲームの y は Blender の -y
+                if abs(c) > self.wall + 0.01:
+                    raise AssertionError(f"{o.name}: 欄干（{self.wall}m）の外（c = {c:.2f}）")
 
     # ---- 箱と円柱（奥の向きは c の符号を替える） ----
     def cc(self, c0, c1):

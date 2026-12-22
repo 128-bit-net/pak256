@@ -134,7 +134,7 @@ STOPS = {
     "freight_station": dict(
         name="pak256_freight_station", back=freight_back, front=freight_front,
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
-        note="貨物の駅。線路の脇の高さ 0.9m のホームに、橙の屋根の倉庫と木箱",
+        note="貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷",
     ),
     "train_station_elev": dict(
         name="pak256_train_station_elev", back=elev_back, front=elev_station_front,
@@ -144,7 +144,7 @@ STOPS = {
     "freight_station_elev": dict(
         name="pak256_freight_station_elev", back=elev_back, front=elev_freight_front,
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
-        note="高架の貨物の駅。高架の床の中に収まる細いホームに、橙の屋根の倉庫と木箱",
+        note="高架の貨物の駅。高架の床の中に収まる細いホームに、れんがの壁の倉庫と荷",
     ),
 }
 
