@@ -1,6 +1,4 @@
 """道路の車両の検査（docs/vehicles.md の「道路の車両」）。
-- 見本のバス（objects/vehicle/road/sample_bus/）の表の length が決まりどおりで、絵の 8 方向が決まりの位置に描かれていること
-  （車体の外接枠が、決まりから計算した枠と ±2px で合う）。特別な色が混じらないこと。
 - 石炭・長物用・混載用のトラック（TestBoxTrucks）の表（積み荷ごとの絵の貨物と分類）・各行の絵の位置・積み荷が荷台に収まること。
 - バス・郵便のトラックの表の length・貨物・絵の位置（部分ごとの高さを含む）・特別な色・訳・docs の表。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
@@ -17,55 +15,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
     PLAYER1,
     PLAYER2,
-    TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_binary_alpha, assert_clean, assert_docs_values,
-    assert_no_special_colors, assert_translated, doc_of, docs_names, load_module, player_allow, screen_size, standards_rows,
+    TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_clean, assert_docs_values,
+    assert_translated, doc_of, docs_names, load_module, player_allow, screen_size, standards_rows,
 )
 
 ROAD_DIR = os.path.join(VEHICLE_DIR, "road")
-BUS_DIR = os.path.join(ROAD_DIR, "sample_bus")
-
-
-def load_draw_bus():
-    return load_module("draw_bus", "vehicle", "road", "sample_bus", "draw_bus.py")
 
 
 def load_draw_vehicles():
     return load_module("draw_vehicles", "vehicle", "road", "draw_vehicles.py")
-
-
-class TestSampleBus(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.bus = load_draw_bus()
-        with open(os.path.join(BUS_DIR, "sample_bus.yaml"), encoding="utf-8") as f:
-            cls.table = yaml.safe_load(f)
-        cls.img = Image.open(os.path.join(BUS_DIR, "sample_bus.png")).convert("RGBA")
-
-    def test_table(self):
-        self.assertEqual(self.table["length"], self.bus.LENGTH)
-        self.assertEqual(self.table["name"], self.bus.NAME)
-        self.assertEqual(list(self.table["emptyimage"]), list(V.DIRECTIONS))
-
-    def test_sheet_size(self):
-        self.assertEqual(self.img.size, (V.CELL * len(V.DIRECTIONS), V.CELL))
-
-    def test_cells_at_rule_position(self):
-        for i, d in enumerate(V.DIRECTIONS):
-            corners = V.footprint(d, self.bus.LENGTH, self.bus.WIDTH_M * self.bus.SCALE[0], V.FRONT_UNITS)
-            pts = [V.to_screen(x, y, z) for (x, y) in corners for z in (0.0, self.bus.HEIGHT_M * self.bus.SCALE[1])]
-            ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
-            cell = self.img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
-            box = cell.getchannel("A").getbbox()
-            self.assertIsNotNone(box, d)
-            got = (box[0], box[1], box[2], box[3])
-            for g, e, name in zip(got, ex, ("left", "top", "right", "bottom")):
-                self.assertLessEqual(abs(g - e), TOL, f"{d} {name}: 絵 {got} 決まり {tuple(round(v, 1) for v in ex)}")
-
-    def test_no_special_colors(self):
-        assert_no_special_colors(self, self.img)
-
-    def test_alpha_is_binary(self):
-        assert_binary_alpha(self, self.img)
 
 
 class TestBoxTrucks(unittest.TestCase):
@@ -281,18 +239,28 @@ class TestRoadVehicles(unittest.TestCase):
     def test_cells_at_rule_position(self):
         for spec, table, img in self.each():
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL))
-            kw, kh = spec["scale"]
             for i, d in enumerate(V.DIRECTIONS):
-                whole = V.footprint(d, spec["length"], spec["width_m"] * kw, V.FRONT_UNITS)
-                pts = []
-                for t0, t1, height, *_ in spec["parts"]:
-                    for (x, y) in self.mod.part_corners(whole, t0, t1):
-                        pts += [V.to_screen(x, y, 0.0), V.to_screen(x, y, height * kh)]
-                ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
-                box = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)).getchannel("A").getbbox()
-                self.assertIsNotNone(box, d)
-                for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
-                    self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+                self.assert_at_rule_position(spec, d, img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)))
+
+    def assert_at_rule_position(self, spec, d, cell):
+        """cell の外接枠が、panel の車両 spec の d 向きの決まりの枠と ±TOL で合う。"""
+        kw, kh = spec["scale"]
+        whole = V.footprint(d, spec["length"], spec["width_m"] * kw, V.FRONT_UNITS)
+        pts = []
+        for t0, t1, height, *_ in spec["parts"]:
+            for (x, y) in self.mod.part_corners(whole, t0, t1):
+                pts += [V.to_screen(x, y, 0.0), V.to_screen(x, y, height * kh)]
+        ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+        box = cell.getchannel("A").getbbox()
+        self.assertIsNotNone(box, d)
+        for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
+            self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+
+    def test_trial_cells_at_rule_position(self):
+        # コミットした絵は Blender の物なので、--marker・--emulate-right で使う試験の絵（draw_cell）の位置はここで見る
+        spec = next(v for v in self.mod.VEHICLES if v["name"] == "pak256_bus")
+        for d in V.DIRECTIONS:
+            self.assert_at_rule_position(spec, d, self.mod.draw_cell(spec, d, False))
 
     def test_nothing_painted_over_the_skirt(self):
         # 車輪の暗い帯はいちばん下なので、帯より下の画素に車体の赤は出ない。部分の後ろの面を手前向きと誤ると、前の面の上に塗り重なる（#116）
@@ -352,13 +320,6 @@ class TestRoadVehicles(unittest.TestCase):
         for spec in self.mod.VEHICLES:  # 行は辞書の standards で引く（線路の車両と同じ）
             row = spec["standards"]
             self.assertEqual(rows[row], (spec["target_px"], spec["length"]), row)
-
-    def test_sample_bus_has_the_bus_size(self):
-        # 見本のバスは pak256_bus と同じ大きさ
-        sample = load_draw_bus()
-        bus = next(v for v in self.mod.VEHICLES if v["name"] == "pak256_bus")
-        self.assertEqual((sample.LENGTH, sample.SCALE), (bus["length"], bus["scale"]))
-        self.assertEqual((sample.WIDTH_M, sample.HEIGHT_M), (bus["width_m"], bus["parts"][0][2]))
 
     def test_screen_size_is_twice_the_reference(self):
         # 画面の大きさが、pak128 の手本の 2 倍の目標に合う（長さは length の丸めで ±6px、高さは ±2px）。幅は目標と同じ（2px の食い違いを見逃さない。#518）

@@ -3,7 +3,7 @@
 用意したゲームの作業フォルダで本体を起動し、tools/vehicle_check/course.nut で道路の輪と車庫と編成を置き、
 編成が走る間に、編成ごとに画面の真ん中へ飛んで撮る（本体はスクリプトから止めると戻せないので、止めずに撮る）。向き（8 方向）ごとに 1 枚ずつ残す。
 
-    python -X utf8 tools/vehicle_check/run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> \n        --port 47880 --vehicle pak256_sample_bus
+    python -X utf8 tools/vehicle_check/run.py --env <検証環境> --save flat_1024_left_3 --out <撮った絵の場所> \n        --port 47880 --vehicle pak256_bus
 
 - ゲームの用意・起動・閉じ方・後片付けは tools/game.py（docs/game-check.md）。検証環境を写した作業フォルダで走らせ、pak256 の
   pak は build/pak/ の物（先に tools/build.py。--pak で別のフォルダ）を入れる。昼夜は止めてある。
@@ -89,7 +89,7 @@ def keep_shot(path, dx=0, dy=0, threshold=60):
 def main():
     ap = argparse.ArgumentParser()
     launch.add_run_arguments(ap)
-    ap.add_argument("--vehicle", default="pak256_sample_bus")
+    ap.add_argument("--vehicle", default="pak256_bus")
     ap.add_argument("--depot", default="", help="道路の車庫の名前（空なら pak256_road_depot）")
     ap.add_argument("--extra-pak", action="append", default=[], help="借りる pak（別の車庫・停留所を試すときだけ）")
     ap.add_argument("--way", default="pak256_road_city", help="輪に敷く道路の名前（pak256 の道路。build/pak/）")
