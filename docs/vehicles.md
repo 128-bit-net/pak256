@@ -30,7 +30,6 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
 | バス | `RVg-KS_4510-69`（1930） | 1 | `Twin_Coach_40`・`RVg-KS_4510-45`・`RVg-KS_4510-33`・`S_Kroytor_Gaz-3`・`S_Kroytor_Gaz-2`・`RVg-B_101`・`Praga_Bus` |
-| 見本のバス | `Twin_Coach_40`（1930） | 1 | バスの欄の候補のうち `Twin_Coach_40` を除く 6 台と `RVg-KS_4510-69` |
 | 郵便のトラック | `RVg_Post_Truck_0`（1925） | 1 | `SK_Mail_Truck_1` |
 | 石炭のトラック | `Praga_N_bulk`（1930） | 1 | `Kord_TT_bulk` |
 | 長物用のトラック | `Wood_Truck_1`（1929） | 1 | `RVg-LK_Plank_Truck` |
@@ -66,13 +65,9 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 手本の動力の種類（蒸気・帆・蓄電池）は写さない。`engine_type` は今のまま。
 
-## 見本
-
-見本のバス `objects/vehicle/road/sample_bus/`（`pak256_sample_bus`、実物 12m・幅 2.5m・高さ 3.2m、描く大きさはバスと同じで `length=9`）。絵は仮（箱を組んだ物）。`draw_bus.py`（MIT）が絵と表を書き出す。作り直すとき: `python -X utf8 objects/vehicle/road/sample_bus/draw_bus.py`（Pillow だけで動く）。新しい車両は、このスクリプトのように `tools/vehicles.py` の `footprint`・`to_screen` で車体の四隅を出して描く。
-
 ## 道路の車両
 
-[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck`）。見本の `sample_bus` は別（`draw_bus.py` が書く。上の「見本」）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
+[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck`）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -277,8 +272,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 要る物: OTRP 本体（MCP のある版）の検証環境と、OTRP 本体のリポジトリの `mcp_client.py`。Windows で動かす前提。ゲームの用意・起動・閉じ方は [game-check.md](game-check.md) の道具（`tools/game.py`）。
 - `course.nut`: 道路の輪（道路は名前で選ぶ。既定は `pak256_road_city`）（直線の 4 方向・SE と SW の向きの斜め・直角の曲がり 2 つ）と、停留所・車庫を置き、時計回りの 1 両・2 両連結と反時計回りの 1 両を走らせる。
 - `run.py`: 検証環境を写した作業フォルダで本体を起動し、`course.nut` を流して、向きごとに撮る（夜は飛ばす）。ゲームは起動した PID で閉じる。使い方は `run.py` の先頭。
-- 試験の印: `draw_bus.py --marker --out <場所>` で、車体の地面の枠（桃色）・前の端（青の線）・基準点（青の点）・タイルの中心（桃色の十字）を重ねた絵を書く（git に入れない）。
-- 右側通行: 手元の右側通行の保存データは使えなかった（起動画面で止まる）。`draw_bus.py --emulate-right` で、左側通行のずれを先に引いた絵（名前に `_right_test`）を書き、左側通行の地図で走らせると、右側通行の地図での見え方と同じ所に出る（本体は左側通行で絵をずらすだけなので）。その後、左側通行の保存データの `drive_left` を設定の窓で 0 に切り替えて、右側通行で確かめた（OTRP v64。道路の車両・街の車・歩行者・道路の停留所と車庫・路面電車。[記録](records/2026-12-01_right-hand.md)）。
+- 試験の印: `objects/vehicle/road/draw_vehicles.py --marker --only pak256_bus --out <場所>` で、車体の地面の枠（桃色）・前の端（青の線）・基準点（青の点）・タイルの中心（桃色の十字）を重ねた絵を書く（git に入れない）。
+- 右側通行: 手元の右側通行の保存データは使えなかった（起動画面で止まる）。`draw_vehicles.py --emulate-right`（`--only`・`--out` は上と同じ）で、左側通行のずれを先に引いた絵（名前に `_right_test`）を書き、左側通行の地図で走らせると、右側通行の地図での見え方と同じ所に出る（本体は左側通行で絵をずらすだけなので）。その後、左側通行の保存データの `drive_left` を設定の窓で 0 に切り替えて、右側通行で確かめた（OTRP v64。道路の車両・街の車・歩行者・道路の停留所と車庫・路面電車。[記録](records/2026-12-01_right-hand.md)）。
 - 線路の車両の試験は `tools/vehicle_check/rail_run.py` と `rail.nut`（#46）。東西の直線の線路に、駅 2 つ（3 タイルずつ）と `pak256_rail_depot` を置き、気動車 + 付随車の 1 編成を 2 つの駅の間で往復させて、一定の間隔で撮る（`--cities` で街を 2 つ置いて旅客を運ばせ、財務の窓も撮る。`--trailer 0` で 1 両だけ。`toolbar_rail.png` は線路のツールバー）。使い方は `rail_run.py` の先頭。曲がり・坂は `tools/vehicle_check/rail_curve_run.py` と `rail_curve.nut`（#71）。コの字の線路（東に 90° の曲がり 2 つ、北の辺に高さ 1 の丘）に、駅 2 つと車庫を置き、気動車 + 付随車が通るときに、先頭のタイルを真ん中にして撮る（使い方は `rail_curve_run.py` の先頭）。線路の丘は、先に地面を上げてから 1 タイルずつ敷く（線路を敷いた後では地面が上がらず、長く敷くと本体が丘をよける経路を選ぶ）。
 - 道路の停留所は pak256 の物（#94。`tools/vehicle_check/road_stop_bus.nut`・`road_stop_coal.nut` で確かめた）、車庫は `pak256_road_depot` を使う（借りる pak は要らない。#334）。
 - **車両を足したときの運ぶ確かめ**（2026-12-19、進捗管理の指示。[#697](https://github.com/128-bit-net/pak256/issues/697) で、`length` が 16 を超える飛行機が旅客を 1 人も積めないのを、着いて往復する確かめでは見逃していたため）: 運んだ人数（量）と収入が 0 でないことを数で確かめ、報告と PR に書く。着いた・往復しただけ、収支 0 では済ませない。収支は年代設定を有効にした写しで測る（検証の地図は年代設定が無効）。数は財務の窓の「旅客」（今年度・前年度）か、`convoy.get_transported_goods()`・`get_revenue()` で読む。飛行機は `tools/vehicle_check/air_run.py --plane <名前>`（[記録](records/2026-12-19_prop-airliner.md)）。

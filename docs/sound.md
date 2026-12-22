@@ -15,7 +15,7 @@
 
 | ファイル | 使う物 | 中身 |
 |---|---|---|
-| `pak256_bus.wav` | `pak256_bus`・`pak256_city_bus`・`pak256_sample_bus` | 空気ブレーキを抜く音とディーゼルの発車 |
+| `pak256_bus.wav` | `pak256_bus`・`pak256_city_bus` | 空気ブレーキを抜く音とディーゼルの発車 |
 | `pak256_truck.wav` | `pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck` | 低いディーゼルの発車 |
 | `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_railcar`・`pak256_narrow_diesel_loco`・`pak256_narrow_railcar`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
 | `pak256_tram.wav` | `pak256_tram`・`pak256_city_tram` | 鐘を 2 回 |
