@@ -230,8 +230,8 @@ class GuiTest(unittest.TestCase):
         # 状態の行は 14px 間隔・高さ 15px。顔は 12px、地図の駅の種類は 11px まで
         for name in gui_symbols.STATUS:
             box = gui_symbols.status(name).getchannel("A").getbbox()
-            self.assertLessEqual(box[2], 14, name)
-            self.assertLessEqual(box[3], 15, name)
+            self.assertLessEqual(box[2], 13, name)
+            self.assertLessEqual(box[3], 13, name)
         for name in gui_symbols.FACES:
             self.assertLessEqual(max(gui_symbols.face(name).getchannel("A").getbbox()), 12, name)
         self.assertEqual(len({tuple(rows) for rows in gui_symbols.FACES.values()}), 3)

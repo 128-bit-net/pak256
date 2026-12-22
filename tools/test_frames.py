@@ -138,6 +138,8 @@ class CursorFrameTest(unittest.TestCase):
         top, bottom = ground_edges(0, 0, 0, 0)
         frame = column_rows(img, (255, 160, 0, 255))
         rows = [sorted(sum(r, [])) for r in zip(frame, column_rows(img, (255, 206, 104, 255)), column_rows(img, (198, 98, 22, 255)))]
+        for col in ((255, 160, 0, 255), (255, 206, 104, 255), (198, 98, 22, 255)):   # かぎの 3 色がそれぞれ出る（#943）
+            self.assertGreater(sum(len(r) for r in column_rows(img, col)), 100, col)
         thick = 0
         for x, (orange, drawn) in enumerate(zip(rows, column_rows(img, None))):
             def band(width):
