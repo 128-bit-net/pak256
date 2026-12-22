@@ -1,6 +1,7 @@
 {
   "kind": "bridge",
   "base": "ami_rail_ballast_bridge",
+  "look": "rural",
   "drop": 4,
   "pier_box": [
     2.4,
@@ -11,12 +12,7 @@
       "gauge": 0.7071067811865476,
       "bed": 0.7071067811865476
     },
-    "bake_walls": true,
-    "wear_clamp": true
-  },
-  "weathering": {
-    "rail": 0.15,
-    "ballast": 0.85
+    "bake_walls": true
   },
   "dat": {
     "intro_year": 1900,

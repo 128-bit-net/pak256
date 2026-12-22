@@ -4,16 +4,11 @@
   "drop": 4,
   "trim_ends": true,
   "profile": {
-    "wear_cap": true,
     "bed_fills": {},
     "diag_widths": {
       "gauge": 0.7071067811865476,
       "bed": 0.7071067811865476
     }
-  },
-  "weathering": {
-    "rail": 0.5,
-    "ballast": 0.85
   },
   "dat": {
     "intro_year": 1900,

@@ -5,7 +5,9 @@ AMI の描き分けは曲がりと斜めが同じコマで、画面の縦向き�
   曲がりのコマ（2 行目の 5〜8 列。dat の image[sw] などが指す。ami_way_hooks.corner_cells）に置く。diagonal[...] のコマは変えない。
 - T 字・十字（3 行目の 5〜9 列と、分岐器が切り替わった時の絵の 2・3 行目の 10〜14 列）: 直線と、上の曲がりを重ねた形の外の画素を消し、
   奥の角に重なる側面の色を置きかえる。切り替わった時の絵は、そのセルに残る曲がりだけを使う（道床が残る向きだけ。#581）。
-- 斜めの線路が隣に来る辺では、その辺に続く斜めのコマ（辺ごとに 1 通り）に覆われない画素は消さない（消すと地面の色の切れ込みになる）。
+- 斜めの線路が隣に来る辺では、曲がり（とレールだけの絵の T 字・十字）は、その辺に続く斜めのコマ（辺ごとに 1 通り）に覆われない画素を
+  消さない（消すと地面の色の切れ込みになる）。砂利の地上の T 字・十字は、形の外として消した画素は戻さず、戻すのは奥の角の置きかえで
+  消えた画素だけ（#954）。
 - 高架（trim_elevated）: 床があって画素を消せないので、奥の角の横 4px だけを直線（北西の曲がりがある分岐はその曲がり）のコマの画素に
   置きかえる。手前の絵（欄干）は変えない（判断 377）。
 雪は地上が 4 行下、高架が 8 行下。辺の中点などの座標は AMI の 256 版のセル（512px、タイルの中心が (256, 253)）のもの。
@@ -82,8 +84,8 @@ def _back_patch(piece, line, straight, turns):
     return piece in turns and ("nw" in turns or line in straight)
 
 
-def trim(sheet):
-    """RGB の線路のシートを書き換える。"""
+def trim(sheet, rail_only=False):
+    """RGB の線路のシートを書き換える。rail_only はレールだけの絵（レールの端を切らないよう、T 字・十字の外の画素も隣との境では戻す）。"""
     for season in SEASON_ROWS:
         diagonals = [_cell(sheet, 2 + season, col).load() for col in range(4)]
         lines = {name: _cell(sheet, row + season, col).load() for name, (row, col) in LINE_CELL.items()}
@@ -108,12 +110,15 @@ def trim(sheet):
                 turns = cell_turns(name, all_turns, state)
                 masks = [lines[k] for k in straight] + [corners[k] for k in turns]
                 cell = _cell(sheet, row + season, col)
-                orig = cell.copy().load()
                 px = cell.load()
+                before = cell.copy()
                 for y in range(CELL):
                     for x in range(CELL):
                         if px[x, y] != CLEAR and all(m[x, y] == CLEAR for m in masks):
                             px[x, y] = CLEAR
+                # 砂利は升の外まで石があり、T 字・十字では直線・曲がりに無い点が境に出るので、上で形の外として消した画素は戻さない
+                # （orig は消した後のコマ。下の _keep_joins が戻すのは奥の角の置きかえで消えた画素だけ。レールだけの絵は消す前に戻す。#954）
+                orig = (before if rail_only else cell.copy()).load()
                 for piece, x0, line in BACK_CORNERS:
                     if not _back_patch(piece, line, straight, turns):
                         continue
@@ -142,16 +147,20 @@ def trim_elevated(sheet):
                 if not _back_patch(piece, line, straight, turns):
                     continue
                 source = nw if "nw" in turns else lines[line]
-                for y in SWITCH_BACK_ROWS if col >= SWITCH_COLUMN else ELEVATED_BACK_ROWS:
+                # 曲がりのコマ（2 行目）も、直線の線路が無いので、床の見える行だけを写す（下の行まで写すと、直線のまくらぎの切れ端が角に出る。#954）
+                for y in SWITCH_BACK_ROWS if row == 2 or col >= SWITCH_COLUMN else ELEVATED_BACK_ROWS:
                     for x in range(x0, x0 + 4):
                         if px[x, y] != CLEAR and source[x, y] != CLEAR:
                             px[x, y] = source[x, y]
             sheet.paste(cell, (col * CELL, (row + season) * CELL))
 
 
-def trim_file(path, kind):
+def trim_file(path, kind, rail_only=False):
     """path の線路のシートを書き換える。kind は way.json の track か elevated。"""
     with Image.open(path) as im:
         sheet = im.convert("RGB")
-    (trim_elevated if kind == "elevated" else trim)(sheet)
+    if kind == "elevated":
+        trim_elevated(sheet)
+    else:
+        trim(sheet, rail_only)
     sheet.save(path)

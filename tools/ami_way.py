@@ -63,6 +63,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
 CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
+RAIL_KINDS = ("track", "elevated", "bridge", "tunnel")  # 砂利の線路を描く kind（ami_way_rail.py。#954）
 DEPOT_RENDER = "objects/station/depots/blender/render_depots.py"  # 車庫の絵を描くスクリプト（#956）。この道具は、車庫は dat だけを書く
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
@@ -72,7 +73,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -98,13 +99,15 @@ def load_spec(path):
     required, optional = {"kind", "base", "dat"} | set(KINDS[kind]), {"profile", "dims"}
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
-    if kind in ("road", "road_elevated", "road_bridge", "road_tunnel", "track", "elevated", "bridge", "tunnel", "tram",
+    if kind in ("road", "road_elevated", "road_bridge", "road_tunnel", "tram",
                 "canal", "monorail", "monorail_elevated", "monorail_tunnel",
                 "crossing", "canal_crossing"):
-        # 路面の色と汚れ（ami_way_blender.road_weathering・track_weathering・tram_weathering。道路・線路・路面軌道でキーが違う。#340）
+        # 路面の色と汚れ（ami_way_blender.road_weathering・tram_weathering。道路・路面軌道でキーが違う。#340）
         optional.add("weathering")
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
+    if kind in RAIL_KINDS:
+        optional.add("look")  # 砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -277,6 +280,17 @@ def icon_deps(name, found):
     return deps
 
 
+def level_ground(name, found):
+    """name の床の上の砂利の線路の灰色をそろえるときに、シートを読む地上の線路の名前（rail_leveler。#954）。読まない物は None。
+    高架・橋の dat は地上の線路を指さず icon_deps に入らないので、描く順（render_order・waits_for）と描き直しの判定（done_state）で別に見る。"""
+    if load_spec(found[name]).get("kind") not in set(RAIL_KINDS) & set(ami_way_hooks.DECK_KINDS):
+        return None
+    way = re.sub(r"_(elev|bridge|tunnel)$", "", name)
+    if way not in found:
+        die(f"{name} の灰色をそろえる範囲を読む地上の線路が infra/ に無い: {way}")
+    return way
+
+
 def draw_icons(ami, env, blender, name, found, sheet):
     """name のシート sheet のアイコンとカーソルを、AMI の icons.py と icons_config.json（規格は site/spec/gui.md）で書く。
     icons.py はシートをその場で書き換えるので、描画の作業フォルダの写し（シートと dat）に書いてから sheet に戻す。"""
@@ -363,6 +377,7 @@ def done_state(name, found, commit):
     spec = load_spec(path)
     folder = os.path.dirname(path)
     sources = [os.path.join(os.path.dirname(found[d]), d) for d in icon_deps(name, found)]
+    ground = level_ground(name, found)
     if isinstance(spec.get("dims"), str):  # way.json からの相対のファイルは、中身を比べる
         with open(os.path.join(folder, spec["dims"]), encoding="utf-8") as f:
             spec["dims"] = json.load(f)
@@ -376,6 +391,8 @@ def done_state(name, found, commit):
         "tools": {n: file_hash(os.path.join(HERE, n)) for n in TOOL_FILES},
         "child_env": child_env_hash(),
         "icons_from": [[file_hash(s + ext) for ext in (".png", ".dat")] for s in sources],  # アイコンの絵を読む物
+        # 床の上の線路の灰色をそろえる範囲に読む、地上の線路のシート（rail_leveler。#954）
+        "ground": file_hash(os.path.join(os.path.dirname(found[ground]), ground + ".png")) if ground else None,
         "sheet": file_hash(os.path.join(folder, name + ".png")),
     }
 
@@ -413,9 +430,10 @@ def place_sheet(sheet, dst, finish=None):
     os.replace(stage, dst)
 
 
-def level_sheet(sheet, mask=None):
-    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（greys.level_steps。#942）。
-    mask（シートと同じ大きさの白黒の絵のパス）があれば、白い所だけをそろえる（床の線路・路面を変えない。#953）。"""
+def level_sheet(sheet, mask=None, level=greys.level_steps, outside=None):
+    """シートの灰色を、本体の 8 段きざみでまだらにならない色へそろえる（level は灰色をそろえる関数。既定は greys.level_steps（#942）、
+    砂利の線路は ami_way_hooks.level_track（#954））。mask（シートと同じ大きさの白黒の絵のパス）があれば、白い所だけをそろえ（#953）、
+    黒い所には outside（省くと何もしない。床の上の砂利の線路は rail_leveler の返す関数）をかける。"""
     import numpy as np
     from PIL import Image
 
@@ -423,7 +441,7 @@ def level_sheet(sheet, mask=None):
         die(f"灰色をそろえるシートが描かれていない: {sheet} {mask or ''}")
     with Image.open(sheet) as img:
         rgb = np.asarray(img.convert("RGB"))
-    out = greys.level_steps(rgb)
+    out = level(rgb)
     if mask:
         with Image.open(mask) as img:
             own = np.asarray(img.convert("RGB"))
@@ -431,8 +449,25 @@ def level_sheet(sheet, mask=None):
             die(f"部品のマスクの大きさがシートと違う: {mask}")
         # 透明の色（231,255,255）は白に近いので、3 色とも同じ画素だけを部品とみなす
         own = (own[..., 0] >= 128) & (own[..., 0] == own[..., 2])
-        out = np.where(own[..., None], out, rgb)
+        out = np.where(own[..., None], out, outside(rgb) if outside else rgb)
     Image.fromarray(out).save(sheet)
+
+
+def rail_leveler(name, spec, found):
+    """高架・橋・坑口の床の上の、砂利の線路の所だけの灰色をそろえる関数（level_sheet の outside に渡す。#954）。"""
+    import numpy as np
+    from PIL import Image
+
+    way = level_ground(name, found)
+    folder = os.path.dirname(found[way])
+    with Image.open(os.path.join(folder, way + ".png")) as img:
+        ground = np.asarray(img.convert("RGB"))
+    cells = ami_way_hooks.BRIDGE_CELLS if spec["kind"] == "bridge" else ami_way_hooks.ELEVATED_CELLS
+    if spec["kind"] == "tunnel":
+        dats = os.path.join(os.path.dirname(found[name]), name + ".dat"), os.path.join(folder, way + ".dat")
+        cells = [(dat_cell(dats[0], f"backimage[{face}][{season}]"), dat_cell(dats[1], f"image[{direction}][0]"))  # 口の中は雪の絵でも夏のまま
+                 for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items() for season in (0, 1)]
+    return lambda rgb: ami_way_hooks.level_track_in(rgb, ground, cells)
 
 
 def dat_cell(dat, key):
@@ -567,14 +602,17 @@ def render(ami, env, blender, name, found):
     def finish(stage):
         if spec["kind"] in ami_way_hooks.DECK_KINDS:
             # ほかの加工の前にそろえる（カーソルと、角の画素の写しも、そろえた色になる。マスクは描いたままのセルに合う）
-            level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"))
+            outside = rail_leveler(name, spec, found) if spec["kind"] in RAIL_KINDS else None  # 床の上の線路（#954）
+            level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"), outside=outside)
             if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
                 for kind in ("pier", "legs"):
                     level_sheet(os.path.join(out, "src256", f"{name}_{kind}.png"))
         if icons:
             icons(stage)
+        if spec["kind"] == "track":  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
+            level_sheet(stage, level=ami_way_hooks.level_track)
         if spec.get("trim_ends"):
-            ami_way_trim.trim_file(stage, spec["kind"])
+            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         if spec["kind"] in ami_way_hooks.LEVEL_KINDS:
@@ -600,9 +638,9 @@ def render(ami, env, blender, name, found):
 
 
 def render_order(names, found):
-    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）がある物、踏切（下地に使う道のシート）の順。"""
+    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）か地上の線路（level_ground）がある物、踏切（下地に使う道のシート）の順。"""
     return sorted(names, key=lambda n: 2 if load_spec(found[n]).get("kind") in CROSSING_KINDS
-                  else 1 if icon_deps(n, found) else 0)
+                  else 1 if icon_deps(n, found) or level_ground(n, found) else 0)
 
 
 def select(names, found, kinds):
@@ -618,9 +656,9 @@ def select(names, found, kinds):
 
 
 def waits_for(name, found, picked):
-    """name より先に描き終わっていなければならない、今回描く物（アイコンが読む物と、踏切の下地の道）。"""
+    """name より先に描き終わっていなければならない、今回描く物（アイコンが読む物、床の上の線路が読む地上の線路、踏切の下地の道）。"""
     spec = load_spec(found[name])
-    deps = set(icon_deps(name, found))
+    deps = set(icon_deps(name, found)) | {level_ground(name, found)}
     if spec.get("kind") in CROSSING_KINDS:
         deps |= {n for n, _, _ in way_files(found[name], spec)}
     return (deps & set(picked)) - {name}
