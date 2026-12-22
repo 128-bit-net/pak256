@@ -27,13 +27,7 @@
 ![橋の端の画面](2026-12-23_rail-redraw/game-15-floor-bridge-end.png)
 ![坑口の画面](2026-12-23_rail-redraw/game-14-floor-portal-e.png)
 
-## 後で文書に足すこと
-
-[#938](https://github.com/128-bit-net/pak256/issues/938) が `docs/blender-art.md` を直すので、次の決まりはその後に足す。
-
-- 床の上の線路の部品名は、床の部品の名前と重ねない。
-- `solid` の部品を升の辺で切るのは、`assemble` でずらした後にする（先に切ると、坂の上の端で砕石が桁の前へ垂れる）。
-- 床の上のまだら取りは、部品のマスクの内と外で分ける。
+作り方の決まりは [絵の作り方](../blender-art.md) の「砂利の線路」にも書いた。
 
 ## 残っていること
 
