@@ -17,7 +17,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/ground/temperate`（地面一式。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ground.py` は MIT） |
 | `objects/gui`（GUI の絵一式） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_gui.py`・`gui_art.py`・`gui_icons.py`・`gui_marks.py`・`logo.py`・`make_logo_scene.py`・`blender/` は MIT） |
 | `objects/industry/coal_chain`（炭鉱と石炭火力の発電所。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_industry.py` は MIT） |
-| `objects/industry/wood_chain`（植林地・製材所・家具工場・家具店。植林地と製材所の絵は Blender で描いた物で、`blender/` は MIT。ほかは仮の絵。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_wood_chain.py` は MIT） |
+| `objects/industry/wood_chain`（植林地・製材所・家具工場・家具店。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_wood_chain.py` は MIT） |
 | `objects/industry/industry_art.py`（産業を描く部品） | pak256.LongScale チーム | | | MIT |
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は仮） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
 | `objects/river`（川 3 段。絵は仮。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |

@@ -3,7 +3,7 @@
 obj: factory
 name: pak256_furniture_factory
 copyright: pak256.LongScale チーム
-# 家具工場。天窓の並ぶ工場の棟・2 階建ての事務所・積み出し場。2x2 タイル。値は pak128 の Moebelfabrik を目安にした
+# 家具工場。のこぎり屋根 5 連の棟・2 階建ての事務所・家具の並ぶ荷台・板の束。2x2 タイル。値は pak128 の Moebelfabrik を目安にした
 location: City
 mapcolor: 186
 distributionweight: 1
