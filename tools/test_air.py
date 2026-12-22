@@ -106,7 +106,7 @@ def check_references(case, key, t, im):
             for w in v.values():
                 walk(w)
         else:
-            name, row, col = str(v).replace("> ", "").split(".")
+            name, row, col = str(v).replace("> ", "").split(",")[0].split(".")   # 「,x,y」は絵のずらし
             case.assertEqual(name, key)
             used.add((int(row), int(col)))
     for k in ("backimage", "frontimage", "icon"):
@@ -177,7 +177,10 @@ class AirportTest(unittest.TestCase):
 
     def building(self, key):
         with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
-            return im.convert("RGB")
+            im = im.convert("RGBA")   # 夜の灯りのある物は、透明が α 0
+            out = Image.new("RGB", im.size, airport.CLEAR)
+            out.paste(im.convert("RGB"), mask=im.getchannel("A").point(lambda a: 255 if a else 0))
+            return out
 
     def test_stop_line_is_at_the_far_end(self):
         """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT[向き] の所にある（夏と雪）。
@@ -197,7 +200,7 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows in (("air_stop", "stop", 3), ("air_depot", "depot", 4)):
+        for key, kind, rows in (("air_stop", "stop", 5), ("air_depot", "depot", 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
             self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
@@ -209,6 +212,22 @@ class AirportTest(unittest.TestCase):
             im = self.building(key)
             self.assertEqual(im.size, (256 * 4, 256 * rows))
             check_references(self, key, t, im)
+
+    def test_stop_night_lights(self):
+        """駅の夜の灯りは、後ろの絵の高さ 1 に置いて 256px 下げる（飛行機より先に描かれ、駐機中の機体に透けない。#964）。
+        4 つの向きと雪の全部にあり、自分の絵の上だけにある。空けておく段数は、2 枚目で増えないように表で止める。"""
+        t = table("air_stop", "air_stop")
+        self.assertEqual(t["height_clearance"], 0)   # 本体の決め方（一番上の行の高さ 64px ごとに 1 段）で、昼の絵から出る値
+        with Image.open(os.path.join(OBJ, "airport", "air_stop", "air_stop.png")) as im:
+            alpha = im.convert("RGBA").getchannel("A")
+        tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
+        self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
+        for i, layout in t["backimage"].items():
+            self.assertEqual(layout[0][0][1][0], {s: f"air_stop.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
+            for row in (0, 1):
+                under, light = (list(cell_of(alpha, r, i).tobytes()) for r in (row, row + 3))
+                self.assertGreater(sum(1 for a in light if a), 500, (i, row))
+                self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
 
     def test_winter_has_snow_on_the_buildings_and_none_on_the_ground(self):
         """雪の絵は、屋根に雪が載り（夏より明るい画素が多い）、舗装は夏と同じ色（周りのエプロンに雪の絵が無いので、継ぎ目を出さない。#901）。"""
