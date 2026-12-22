@@ -5,11 +5,13 @@
 - 冬の絵が夏と違い、4 つの配置の絵が互いに違う。
 - 特別な色は会社の色1・色2 だけで、どの配置・季節にも、両方が十分に出る。
 - 絵が敷地の菱形より下・左右へ出ない（足跡）。
+- 夜の灯りのある段は front を持ち、どの向き・季節にも灯りがある。タイルの継ぎ目で切れない（#965）。
     python -X utf8 -m unittest tools/test_headquarters.py
 """
 import functools
 import os
 import sys
+import tempfile
 import unittest
 
 import yaml
@@ -18,13 +20,16 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FOLDER = os.path.join(ROOT, "objects", "city", "headquarters")
-sys.path[:0] = [HERE, os.path.join(HERE, "blender"), FOLDER]
+sys.path[:0] = [HERE, os.path.join(HERE, "blender"), FOLDER, os.path.join(FOLDER, "blender")]
 import cells  # noqa: E402
 import draw_headquarters as D  # noqa: E402
+import lights  # noqa: E402
+import render_headquarters  # noqa: E402
 from specialcolors import PLAYER1, PLAYER2, SPECIAL, TRANSPARENT  # noqa: E402
 
 CLEAR = (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255)
 HEIGHT = {1: 192, 2: 320, 3: 448}   # 全体の絵の中の、敷地の中心の y（blender/headquarters.py の frame）
+LIT = {st["key"] for st in D.STAGES if st.get("lit")}   # 夜の灯りのある段（front を持つ。#965）
 
 
 def load(st):
@@ -34,15 +39,18 @@ def load(st):
 
 @functools.lru_cache(maxsize=None)
 def png(key):
+    """シートの絵を RGB で返す（灯りのある段は RGBA で、透明な画素を透明色にする）"""
     with Image.open(os.path.join(FOLDER, f"{key}.png")) as im:
-        assert im.mode == "RGB", im.mode
-        return im.copy()
+        assert im.mode == ("RGBA" if key in LIT else "RGB"), im.mode
+        out = Image.new("RGB", im.size, CLEAR)
+        out.paste(im, (0, 0), im.getchannel("A") if im.mode == "RGBA" else None)
+        return out
 
 
-def refs(st, d):
+def refs(st, d, image="backimage"):
     """{(配置, y, x, 季節): (行, 列)}。参照の形が違えば止まる"""
     out = {}
-    for layout, rows in d["backimage"].items():
+    for layout, rows in d[image].items():
         for y, cols in rows.items():
             for x, leaf in cols.items():
                 for s, name in leaf[0][0].items():
@@ -103,7 +111,11 @@ class HeadquartersTableTest(unittest.TestCase):
             self.assertEqual(set(got), {(d, y, x, s) for d in range(4) for y in range(n) for x in range(n) for s in range(4)})
             for (d, y, x, s), at in got.items():
                 self.assertEqual(at, ((n if s == 2 else 0) + y, d * n + x), (st["key"], d, y, x, s))
-            self.assertEqual(png(st["key"]).size, (st["cell"] * n * 4, st["cell"] * n * 2))
+            lit = st["key"] in LIT
+            self.assertEqual(png(st["key"]).size, (st["cell"] * n * 4, st["cell"] * n * (4 if lit else 2)))
+            self.assertEqual("frontimage" in load(st), lit, st["key"])
+            if lit:   # front は、back と同じ並びで 2n 行下
+                self.assertEqual(refs(st, load(st), "frontimage"), {k: (r + 2 * n, c) for k, (r, c) in got.items()})
 
     def test_names_are_translated(self):
         for lang in ("ja", "en"):
@@ -152,6 +164,45 @@ class HeadquartersPictureTest(unittest.TestCase):
                 r, c = at
                 box = png(st["key"]).crop((c * st["cell"], r * st["cell"], (c + 1) * st["cell"], (r + 1) * st["cell"]))
                 self.assertGreater(len(box.getcolors(1 << 20)), 50, (st["key"], at))
+
+    def test_lights(self):
+        """灯りのある段は、どの配置・季節にも灯りがあり、灯りは夜に暖色になる色の半透明で、back の絵の上にだけある。"""
+        for st in D.STAGES:
+            if st["key"] not in LIT:
+                continue
+            with Image.open(os.path.join(FOLDER, f"{st['key']}.png")) as im:
+                w, h = im.width // 4, im.height // 4
+                for d in range(4):
+                    for s in range(2):
+                        with self.subTest(stage=st["key"], layout=d, season=s):
+                            back, front = (im.crop((d * w, r * h, (d + 1) * w, (r + 1) * h)) for r in (s, s + 2))
+                            lit = [(b, f) for b, f in zip(back.get_flattened_data(), front.get_flattened_data()) if f[3]]
+                            self.assertGreater(len(lit), 50)
+                            self.assertEqual({f[:3] for _, f in lit} - {lights._rgb(c) for c in lights._WARM}, set())
+                            self.assertTrue(all(b[3] == 255 and f[3] < 255 for b, f in lit))
+
+    def test_lights_do_not_break_at_tile_seams(self):
+        """2x2 の敷地の継ぎ目をまたぐ灯りも、タイルに切って戻すと、全体の絵に置いた灯りと同じ。"""
+        full = Image.new("RGB", (512, 512), CLEAR)
+        full.paste((60, 70, 80), (156, 270, 356, 370))
+        parts = {(x, y): Image.new("RGB", (512, 512), CLEAR) for x in range(2) for y in range(2)}
+        for (x, y), part in parts.items():   # 絵を十字に 4 つのタイルへ分ける
+            wx, wy = cells.window(x, y, 2, 2, (256, 320), 512, (256, 320))
+            box = (156 + 100 * x, 270 + 50 * y, 256 + 100 * x, 320 + 50 * y)
+            part.paste((60, 70, 80), tuple(v - o for v, o in zip(box, (wx, wy, wx, wy))))
+        mask = Image.new("RGB", (1536, 1536))
+        mask.paste((lights.value("warm"),) * 3, (600, 900, 960, 1020))
+        want = lights.apply(full, mask.getchannel("R"), 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "light.png")
+            mask.save(path)
+            got = render_headquarters.lit_parts(full, parts, path, 2, 512)
+        for sheet, whole in zip(got, want):
+            joined = Image.new("RGBA", (512, 512))
+            for x, y in parts:
+                cell = sheet.crop((x * 512, y * 512, (x + 1) * 512, (y + 1) * 512))
+                joined.paste(cell, cells.window(x, y, 2, 2, (256, 320), 512, (256, 320)), cell.getchannel("A").point(lambda a: 255 if a else 0))
+            self.assertEqual(joined.tobytes(), whole.tobytes())
 
 
 if __name__ == "__main__":

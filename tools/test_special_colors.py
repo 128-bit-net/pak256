@@ -33,7 +33,7 @@ ALLOWED = {
     "objects/city/town_buildings/factory.png": (0x57656F,),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F,),
-    "objects/city/headquarters/hq_1.png": _HQ,
+    "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D),  # 夜の窓の灯り（tools/lights.py。#965）
     "objects/city/headquarters/hq_2.png": _HQ,
     "objects/city/headquarters/hq_3.png": _HQ,
     "infra/canal/pak256_canal_depot/pak256_canal_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（軒・妻の帯・クレーンのけた）、夜に灯る窓 57656F（#956）

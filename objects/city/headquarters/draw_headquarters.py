@@ -5,6 +5,7 @@
     python -X utf8 objects/city/headquarters/draw_headquarters.py
 
 シートの並び: 行 = 季節（夏・雪） × n + タイルの y、列 = 配置（0 南・1 東・2 北・3 西） × n + タイルの x。
+夜の灯りのある段（lit）は、下に同じ並びの front（半透明の光る色。tools/lights.py）の行が足る。
 """
 import os
 
@@ -13,18 +14,32 @@ LAYOUTS = 4
 SEASONS = ("summer", "winter")
 
 # n: 敷地の一辺（タイル）、cell: セルの px（256 に入らない高さの段は 512。時計台が奥の升に来る向きで、セルの上をはみ出すため）、
+# lit: 夜の窓の灯り（点ける窓は blender/headquarters.py の LIT1）。どのタイルも高さ 0 の 1 枚だけなので、タイルごとに frontimage を持てる（#965）、
 # level: 建設費は (level − 1) × 升の数 × 10,000 クレジット、維持費は (level − 1) × 升の数 × 18 クレジット（docs/buildings.md）
 STAGES = (
-    {"key": "hq_1", "n": 1, "cell": 256, "level": 6, "note": "1 段目。2 階建ての事務所の角に時計台（19.5m）。1x1 タイル"},
+    {"key": "hq_1", "n": 1, "cell": 256, "level": 6, "lit": True, "note": "1 段目。2 階建ての事務所の角に時計台（19.5m）。1x1 タイル"},
     {"key": "hq_2", "n": 2, "cell": 512, "level": 10, "note": "2 段目。3 階建ての社屋と左の翼、時計台（29.7m）、丸い花壇の前庭。2x2 タイル"},
     {"key": "hq_3", "n": 3, "cell": 512, "level": 15, "note": "3 段目。4 階建ての本社と左の翼・右の角の棟、時計台（36.0m）、広場。3x3 タイル"},
 )
 
 
-def ref(st, layout, y, x, winter):
+def ref(st, layout, y, x, winter, front=False):
     """絵の参照（<シート>.<行>.<列>。512 のセルは位置合わせ付き）"""
-    s = f"{st['key']}.{(st['n'] if winter else 0) + y}.{layout * st['n'] + x}"
+    s = f"{st['key']}.{(len(SEASONS) * front + winter) * st['n'] + y}.{layout * st['n'] + x}"
     return s if st["cell"] == 256 else f'"{s},-128,-128"'
+
+
+def images(st, front=False):
+    """backimage か frontimage の中身の行"""
+    out = []
+    for d in range(LAYOUTS):
+        out.append(f"  {d}:")
+        for y in range(st["n"]):
+            out.append(f"    {y}:")
+            for x in range(st["n"]):
+                leaf = ", ".join(f"{s}: {ref(st, d, y, x, s == 2, front)}" for s in range(4))
+                out.append(f"      {x}: {{0: {{0: {{{leaf}}}}}}}")
+    return out
 
 
 def table(i, st):
@@ -45,13 +60,10 @@ def table(i, st):
         out.append(f"cell_size: {st['cell']}")
     out += [f"dims: {n},{n},{LAYOUTS}",
             "backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]"]
-    for d in range(LAYOUTS):
-        out.append(f"  {d}:")
-        for y in range(n):
-            out.append(f"    {y}:")
-            for x in range(n):
-                leaf = ", ".join(f"{s}: {ref(st, d, y, x, s == 2)}" for s in range(4))
-                out.append(f"      {x}: {{0: {{0: {{{leaf}}}}}}}")
+    out += images(st)
+    if st.get("lit"):
+        out.append("frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ")
+        out += images(st, front=True)
     return "\n".join(out) + "\n"
 
 
