@@ -157,10 +157,10 @@ pak256 の標準軌の線路は **1 種** で、**車両と同じ倍率（幅 ×
 | 狭軌 × 街どうしの道路 | `pak256_crossing_narrow_road_inter` | 120・60 | 1930 |
 | 狭軌 × 運河 | `pak256_crossing_narrow_canal` | 60・60 | 1900 |
 | 標準軌 × 狭軌（直角の交差） | `pak256_crossing_narrow_rail` | 160・60 | 1900 |
-| 広軌 × 街の道路 | `pak256_crossing_wide_road_city` | 40・160 | 1900 |
-| 広軌 × 街どうしの道路 | `pak256_crossing_wide_road_inter` | 120・160 | 1930 |
-| 広軌 × 運河 | `pak256_crossing_wide_canal` | 60・160 | 1900 |
-| 標準軌 × 広軌（直角の交差） | `pak256_crossing_wide_rail` | 160・160 | 1900 |
+| 広軌 × 街の道路 | `pak256_crossing_wide_road_city` | 40・120 | 1900 |
+| 広軌 × 街どうしの道路 | `pak256_crossing_wide_road_inter` | 120・120 | 1930 |
+| 広軌 × 運河 | `pak256_crossing_wide_canal` | 60・120 | 1900 |
+| 標準軌 × 広軌（直角の交差） | `pak256_crossing_wide_rail` | 160・120 | 1900 |
 | 路面軌道 × 道路、線路 × 路面軌道 | 作らない（本体が踏切を作らない） | — | — |
 
 <!-- 確かめた場所: infra/crossing/ の dat の intro_year・speed（2026-12-22） -->
@@ -227,6 +227,8 @@ pak256 の標準軌の線路は **1 種** で、**車両と同じ倍率（幅 ×
 
 ## 変更履歴
 
+- 次の版
+  - 広軌の速さを下げ、広軌の踏切の広軌側の速さも 160 から 120 にしました（[#811](https://github.com/128-bit-net/pak256/issues/811)）。
 - v0.16.0
   - 東西の直線の架線の柱を、手前の絵から奥の絵に移しました。車両の屋根の上に描かれなくなりました（[#680](https://github.com/128-bit-net/pak256/issues/680)）。
   - 狭軌と広軌を足しました（[#633](https://github.com/128-bit-net/pak256/issues/633)〜[#637](https://github.com/128-bit-net/pak256/issues/637)、[#654](https://github.com/128-bit-net/pak256/issues/654)〜[#658](https://github.com/128-bit-net/pak256/issues/658)）。描く軌間は、作る途中で狭軌を 0.88m から 0.60m に、広軌を 2.12m から 2.40m に変えました（[狭軌の記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-18_narrowgauge-stage1.md)・[広軌の記録](https://github.com/128-bit-net/pak256/blob/main/docs/records/2026-12-18_widegauge-stage1.md)）。
