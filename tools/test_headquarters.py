@@ -203,6 +203,8 @@ class HeadquartersPictureTest(unittest.TestCase):
                 cell = sheet.crop((x * 512, y * 512, (x + 1) * 512, (y + 1) * 512))
                 joined.paste(cell, cells.window(x, y, 2, 2, (256, 320), 512, (256, 320)), cell.getchannel("A").point(lambda a: 255 if a else 0))
             self.assertEqual(joined.tobytes(), whole.tobytes())
+            # どの画素も 1 つのタイルだけが持つ（二重に持つと、ゲームで灯りが重なる）
+            self.assertEqual(sum(map(bool, sheet.getchannel("A").getdata())), sum(map(bool, whole.getchannel("A").getdata())))
 
 
 if __name__ == "__main__":
