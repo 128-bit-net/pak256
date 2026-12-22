@@ -88,6 +88,13 @@ def build(variant): ...   # その変種の物を作る
 - 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
 
+## 車庫
+
+- モデルは `objects/station/depots/blender/`（`render_depots.py` が描く。[layout.md](layout.md) の「自前のインフラ」）。入口が南の形だけを書き、ほかの向きは裏返しも含めて回す。字や左右で形の違う印は描かない（裏返ると読めない）。
+- 奥の絵の床は、道の絵の幅の外だけに描く（本体は道 → 車庫の順に描く）。
+- 一番高い所は、上を通る高架・橋の床の下面（9.18m。`parts_depot.py` の `TOP`）より低くする。`check_depots.py` が見る。
+- 夜に灯る窓は、材質を `night_lit` にする。`render_depots.py` が夜に灯る色（[player-color.md](player-color.md) の「夜と灯りの色」）を入れる。
+
 ## 車両（バス）
 
 - 8 方向（`V.DIRECTIONS`）を 1 変種ずつ描き、`render_bus.py` が 2048×256 の RGBA のシート（`bus.png`）に並べる。透明な所は (0, 0, 0, 0)（建物の透明色 #E7FFFF ではない。`post.downsample(rgba=True)`）。
