@@ -830,7 +830,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_release_check.py`（ゲームは起動しない）: `release_check.py` の段の選び方と順、並べて流すときの待ちの順とポート、済んだ印が zip・実行ファイル・保存データの変化で外れること、zip の展開と環境の写し（`settings.xml` を写さない）、まとめの比べ、`signal.nut` の変数の行の置き換えが当たること。狭軌・広軌の段が確かめる版だけであること、`--gone` の段の足し方・置き場・編成の読み方・まとめの節。
 
-`tools/test_frames.py`: 地面の印・格子の線・タイルのカーソルの枠が地面の縁の画素と一致する（[ground.md](ground.md) の「枠の線」）。`tools/test_ground.py`: コミットしてある `ClimateTexture` の模様 8 枚が、斜め格子の周期（(128,64)・(128,-64)）でずらしても同じで、透明な画素が無い（Water は菱形なので見ない）。丘の奥と手前の角の `LightTexture` 4 枚が左右の角の升と同じ明るさで、`draw_ground.py` が描く絵と一致する（[ground.md](ground.md) の「物ごとの決め事」）。`tools/test_town_buildings.py`: 街の建物の `backimage` の季節の添字が 4 枚（夏・秋・冬・春）で、冬だけが右の絵を指し、右の絵が左と違う。
+`tools/test_frames.py`: 地面の印・格子の線・タイルのカーソルの枠が地面の縁の画素と一致する（[ground.md](ground.md) の「枠の線」）。`tools/test_ground.py`: コミットしてある `ClimateTexture` の模様 8 枚が、斜め格子の周期（(128,64)・(128,-64)）でずらしても同じで、透明な画素が無い。水は色にする前の周期と境・8 コマのつながり、写す前の色の周期、壁は形・左右の明るさ・上の縁に陰が無いこと、坂の雪が白く飛ばないことも見る。丘の奥と手前の角の `LightTexture` 4 枚が左右の角の升と同じ明るさで、`draw_ground.py` が描く絵と一致する（[ground.md](ground.md) の「物ごとの決め事」）。`tools/test_town_buildings.py`: 街の建物の `backimage` の季節の添字が 4 枚（夏・秋・冬・春）で、冬だけが右の絵を指し、右の絵が左と違う。
 
 `tools/test_title_shot.py`（ゲームは起動しない）: `title_shot.py` の作業フォルダ（保存データと `settings.xml` を写さない・他の物を消さない）、起動の引数（`-load`・`-mcp-port` を付けない）、最小化して非アクティブで起動する指定と `front` で外れること、窓を戻すときに最前面にしない呼び方、黒い画面の撮り直し、本体の終了と `FATAL ERROR` で失敗すること、失敗しても閉じて片付けること。
 

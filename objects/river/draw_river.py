@@ -89,7 +89,7 @@ SUB = 3          # 1 画素を 3 × 3 の点で描いて縮める
 WOBBLE = 0.035   # 岸の凸凹の上限（タイル）
 FADE = 0.3           # 坂の白い筋を弱める、流れの両端の長さ（タイル）
 FADE_FLOOR = 0.2     # 端に残す筋の割合（0 にすると、坂が続く所のつなぎ目が帯に見える）
-FADE_STAGGER = 0.11  # 弱め始める位置を筋ごとにずらす幅（雑音の標準偏差あたりのタイル）
+FADE_STAGGER = 0.1   # 弱める長さを筋ごとにずらす幅（雑音の標準偏差あたりのタイル）
 
 
 @functools.lru_cache(maxsize=None)
@@ -169,6 +169,13 @@ def bank_colour(g, k, right, snow):
 BED = (((112, 112, 84), (52, 96, 112)), ((104, 112, 104), (46, 84, 106)))     # 夏・雪
 
 
+def foam_fade(t, noise):
+    """坂の白い筋の強さ。t は流れに沿った升の中の位置（0〜1）。両端（t = 0・1）はどの筋も FADE_FLOOR で、隣の升と
+    つながる。弱める長さは筋ごとに noise でずらす（境に沿って端がそろわないように）。"""
+    length = np.clip(FADE + FADE_STAGGER * noise, 0.12, 0.5)
+    return FADE_FLOOR + (1 - FADE_FLOOR) * smooth(0.0, length, t) * smooth(1.0, 1.0 - length, t)
+
+
 def water_colour(g, deep, ribi, steps, snow):
     """水の色。deep は水ぎわ 0 → 中心 1。底は岸の近くで透ける。坂は流れの向きの白い筋。"""
     clod, fine = g["clod"], g["fine"]
@@ -182,9 +189,8 @@ def water_colour(g, deep, ribi, steps, snow):
     if steps:
         flow = sample(fields()["streak"][ribi], g["gx"], g["gy"])
         foam = smooth(*((0.35, 1.5) if steps == 1 else (0.0, 1.2)), flow) * smooth(0.0, 0.10, deep)
-        # 升の境で筋が一直線に切れないように、流れの両端を弱める。弱め始める位置は筋ごとにずらす
-        t = (g["v"] if ribi == N | S else g["u"]) + FADE_STAGGER * sample(fields()["stagger"][ribi], g["gx"], g["gy"])
-        foam = foam * (FADE_FLOOR + (1 - FADE_FLOOR) * smooth(0.0, FADE, t) * smooth(1.0, 1.0 - FADE, t))
+        # 升の境で筋が一直線に切れないように、流れの両端を弱める
+        foam = foam * foam_fade(g["v"] if ribi == N | S else g["u"], sample(fields()["stagger"][ribi], g["gx"], g["gy"]))
         water = water + foam[..., None] * (np.array((206, 218, 224.)) - water) * (0.72 if steps == 1 else 0.80)
     return water
 

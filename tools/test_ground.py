@@ -154,6 +154,17 @@ class WallTest(unittest.TestCase):
                         mean[kind] = cell[shape > 0][:, :3].mean()
             self.assertTrue(0.7 < mean[0] / mean[1] < 0.9, (name, mean))
 
+    def test_no_shade_along_the_top_edge(self):
+        """上の縁に陰を付けない。2 段を超える壁は 2 段の絵を積むので、陰があると壁の途中に暗い線が出る（#911）。"""
+        for name in ("slope", "basement"):
+            for kind in (0, 1):
+                shape = np.asarray(draw_ground.wall_shape(kind, 2, 2)) > 0
+                lit = ground_art.wall(name, kind, shape)
+                depth = np.arange(256)[:, None] - np.argmax(shape, 0)[None, :]
+                top = lit[shape & (depth < 4)][:, :3].mean()
+                body = lit[shape & (depth >= 4)][:, :3].mean()
+                self.assertGreater(top / body, 0.97, (name, kind))
+
 
 class CornerLightTest(unittest.TestCase):
     """丘と凹みの奥と手前の角（LightTexture の 3・27・6・54 と 13・37・26・74）は、左半分が左の隣の斜面、
@@ -211,9 +222,8 @@ class SnowLightTest(unittest.TestCase):
         with Image.open(os.path.join(ground, "texture-lightmap.png")) as f:
             sheet = f.convert("RGBA")
         # 番号 9（1 段）と 18（2 段）は、全部の画素が光の当たる面の 1 つの明るさ
-        # 上限は、模様の全画素の割合（1.4%・12.9%）に余裕を足した値。雪を暗くするだけの直し（#233 の比べた案）の
-        # 2 段の 18% ほどに戻っても落ちる
-        for number, limit in ((9, 0.03), (18, 0.15)):
+        # 今の模様は 1 段・2 段とも 0%（#911）。わずかな余裕だけを持たせる
+        for number, limit in ((9, 0.001), (18, 0.001)):
             with self.subTest(number=number):
                 light = max(CornerLightTest.greys(sheet, number, 0, CELL))
                 self.assertGreater(light, 134)
