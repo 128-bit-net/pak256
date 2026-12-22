@@ -20,6 +20,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
+| `objects/city/headquarters/blender/` | 本社 3 段のモデル（`headquarters.py`。入口は `hq_1.py`〜`hq_3.py`）、部品（`parts_hq.py`）、描くスクリプト（`render_headquarters.py`） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
 | `objects/vehicle/road/city_bus/blender/` ほか 5 つ | 路線バス・郵便・石炭・長物用・混載用のトラックのモデルと描くスクリプト（[下](#車両郵便トラック路線バス)。#763） |
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
@@ -71,7 +72,7 @@ def build(variant): ...   # その変種の物を作る
 - `from common import ...`（`tools/blender/common.py`）と、同じフォルダの部品、`tools/blender/vehicle_parts.py`（線路の車両の共通部品）・`tools/blender/wagon_parts.py`（貨車と郵便車の共通部品）を import できる。隣の物の部品を読むときは `sys.path` にそのフォルダを足す（付随車が電動車の `parts_*.py` を読む形）。環境変数や乱数の種を読まない（描き直しが環境で変わるため。`tools/test_blender_art.py` が `os.environ` を見る）。
 - カメラ・光・縮尺（`common.setup`）は変えない。例外は起動のロゴの場面（`objects/gui/blender/logo_scene.py`）で、384 四方の絵の中で車両を右へ寄せるため `shift_x` だけを足す（縮尺・`shift_y` は既定と同じ値）。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
-- 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。
+- 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
 - ガラス（半透明の板）の後ろの面の重なりは、重なりの確かめの道具（`tools/blender/coplanar.py` と `docs/records/2026-12-22_furniture-ideas/check_model.py`）の「カメラから見えるか」の確かめで落ちる。ガラスの物を外してもう一度流す。
 
 ## 車両（バス）
@@ -156,7 +157,7 @@ def build(variant): ...   # その変種の物を作る
 
 空港の建物 4 種（`pak256_airport`・`pak256_hangar`・`pak256_airport_large`・`pak256_hangar_3x3` と口の升の `pak256_hangar_3x3_bay`。[#901](https://github.com/128-bit-net/pak256/issues/901)。夏と雪の 2 季節）は、`objects/airport/blender/` のモデルと `render_airport.py` が描く。モデルは向き 0 だけを書き、`parts_airport.py` の `Site.finish` が残りの向きへ回す。3×3 の格納庫は全体を 1 枚で描いて升に切る。決まりは [airport.md](airport.md) の「建物の絵」。
 
-本体は色を R・G・B とも 8 段きざみに落とすので、暖色寄りの灰色の広い面は、境目をまたぐと赤紫や黄緑のまだらになる。元の PNG では見えないので、絵はゲームの画面か、8 段に落とした色で確かめる。空港の建物は、描いた後に `render_airport.py` の `level_greys` で段をそろえる（`tools/test_air.py` が見る。2026-12-22、[記録](records/2026-12-22_airport-building-redraw.md)の「舗装のまだら」）。
+本体は色を R・G・B とも 8 段きざみに落とすので、暖色寄りの灰色の広い面は、境目をまたぐと赤紫や黄緑のまだらになる。元の PNG では見えないので、絵はゲームの画面か、8 段に落とした色で確かめる。空港の建物は、描いた後に `render_airport.py` の `level_greys` で段をそろえる（`tools/test_air.py` が見る。2026-12-22、[記録](records/2026-12-22_airport-building-redraw.md)の「舗装のまだら」）。塗って描く道の灰色も同じで、赤と緑が同じ段に入る値にする。大型の滑走路・誘導路の路肩の (152, 150, 144) は画面で (152, 144, 144) の赤紫に寄ったので (152, 152, 144) にした（`draw_airport_large.py` の `SHOULDER`。2026-12-22、[#925](https://github.com/128-bit-net/pak256/issues/925) でゲームの画面の画素を数えた）。
 
 ## 冬の絵
 
