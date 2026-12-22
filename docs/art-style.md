@@ -7,6 +7,7 @@ Blender で描く絵（[blender-art.md](blender-art.md)）を精細化したと�
 - 元は #670 の試作のラウンド（ラウンド 1・2。戸建て・オフィス・バス・ディーゼル機関車）の記録で、本番に入れた絵は #681（建物）・#682（バス）・#683（機関車）。経緯は [2026-12-19_blender-buildings.md](records/2026-12-19_blender-buildings.md)・[2026-12-19_blender-bus.md](records/2026-12-19_blender-bus.md)・[2026-12-19_blender-diesel-loco.md](records/2026-12-19_blender-diesel-loco.md)。記録は書いたら変えない。**使い回す決まりはここ**に置く。
 - 試作のラウンドの元の記録（`notes_*_r{1,2}.md`・`models_r2.py`）はリポジトリに入っていない。ここに写したのはそこから拾った決まりと値で、「試作」は #670 の試作、「本番」は #681〜#683 を指す。
 - 新しい物でラウンドを回して新しく選んだ案は、この表に足す（[blender-art.md](blender-art.md) の「物を足すとき」）。
+- ツールバーのアイコンとカーソルの印は、Blender でなく整えた図形で描く。決まりは [gui.md](gui.md) の「アイコンの絵」。
 
 ## 1. 共通
 
