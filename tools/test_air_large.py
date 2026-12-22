@@ -226,6 +226,13 @@ def company_pixels(im):
     return n
 
 
+def whiter_pixels(summer, winter):
+    """夏より雪の絵がはっきり白くなった画素の数。"""
+    a, b = summer.load(), winter.load()
+    return sum(1 for y in range(summer.height) for x in range(summer.width)
+               if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
+
+
 class LargeStopTest(unittest.TestCase):
     def test_yaml_is_what_the_script_writes(self):
         for key in large.STOPS:
@@ -243,6 +250,13 @@ class LargeStopTest(unittest.TestCase):
                 small.check_seasons(self, layout)
             self.assertEqual(picture(key).size, (256 * 4, 256 * 3), key)
             small.check_references(self, key, t, picture(key))
+
+    def test_winter_stand(self):
+        """雪の行は、夏の行より白い所がある。"""
+        for layout in range(4):
+            sheet = picture("air_stop_large")
+            n = whiter_pixels(small.cell_of(sheet, 0, layout), small.cell_of(sheet, 1, layout))
+            self.assertGreater(n, 300, layout)
 
     def test_stand_stays_in_the_tile(self):
         """停留所の絵は自分の升の中（周りの升へはみ出すと、帯の境目で切れる。#501）。
@@ -412,6 +426,13 @@ class HangarWideTest(unittest.TestCase):
             a, b = self.whole("frontimage", layout, 0).load(), self.whole("frontimage", layout, 2).load()
             n = sum(1 for y in range(576) for x in range(768) if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
             self.assertGreater(n, 30000, layout)
+
+    def test_winter_bay(self):
+        """口の升の車庫の雪の絵も、屋根が夏より白い（全体の合計だけでは、この升だけが夏に戻っても通る）。"""
+        for layout in range(4):
+            sheet = picture("hangar_3x3_bay")
+            n = whiter_pixels(small.cell_of(sheet, 1, layout), small.cell_of(sheet, 3, layout))
+            self.assertGreater(n, 6000, layout)
 
     def test_bay_icon_door_is_dark(self):
         """車庫の道具の絵（#590）は、口の中が暗い。建物の道具の絵と、そこで見分ける。ほかの所（屋根）は同じ。"""
