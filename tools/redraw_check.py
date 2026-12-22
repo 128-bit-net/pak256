@@ -93,6 +93,8 @@ SCRIPTS = (
 )
 # ほかのスクリプトに読み込まれるだけで、単独では何も書かないもの
 LIBRARIES = (
+    "objects/ground/temperate/ground_art.py",  # 気候・水・壁の模様（draw_ground.py・draw_river.py が読む）
+    "objects/ground/temperate/ground_field.py",  # 周期つきの面・光・色の部品（ground_art.py・draw_river.py が読む）
     "objects/gui/gui_art.py",
     "objects/gui/gui_icons.py",
     "objects/gui/gui_marks.py",

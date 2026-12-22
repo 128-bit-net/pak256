@@ -1,4 +1,5 @@
-"""大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（docs/airport.md・#523）。
+"""大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り、大型の駐機場、3×3 の格納庫）の表・絵の検査（docs/airport.md・#523・#524・#564）。
+駐機場と 3×3 の格納庫の絵は Blender で描くので（#901）、描き直さずに、コミットした絵を見る。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import functools
@@ -26,16 +27,13 @@ def load(name, *path):
 
 
 large = load("draw_airport_large", "airport", "draw_airport_large.py")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import test_air as small  # noqa: E402（セルの切り出し・表の参照・モデルの値を読む部品）
 N, E, S, W = large.N, large.E, large.S, large.W
 
 # 描く関数は引数だけで絵が決まる。同じ絵を検査ごとに描き直さず使い回す（返る絵は読むだけにする）。
-# wide_tile は wide_sheet の中からも呼ぶので、モジュールの名前を差し替える
-large.wide_tile = functools.lru_cache(maxsize=None)(large.wide_tile)
 way_sheet = functools.lru_cache(maxsize=None)(large.way_sheet)
 building_sheet = functools.lru_cache(maxsize=None)(large.building_sheet)
-stop_sheet = functools.lru_cache(maxsize=None)(large.stop_sheet)
-wide_sheet = functools.lru_cache(maxsize=None)(large.wide_sheet)
-bay_sheet = functools.lru_cache(maxsize=None)(large.bay_sheet)
 
 
 def read(*path):
@@ -58,6 +56,13 @@ def edge(colour, side, n=200):
 
 
 class LargeWayTest(unittest.TestCase):
+    def test_road_greys_do_not_turn_pink_in_16_bit(self):
+        """塗って描く道の灰色は、本体の 8 段きざみで赤と緑が同じ段になる（違うと赤紫か黄緑に寄る。#925）。"""
+        da = large.da
+        for name, (r, g, _) in (("SHOULDER", large.SHOULDER), ("ASPHALT", large.ASPHALT), ("CONCRETE", large.CONCRETE),
+                                ("JOINT", large.JOINT), ("small ASPHALT", da.ASPHALT), ("ASPHALT_TAXI", da.ASPHALT_TAXI)):
+            self.assertEqual(r >> 3, g >> 3, name)
+
     def test_yaml_is_what_the_script_writes(self):
         for key in large.WAYS:
             self.assertEqual(read(path_of(key, ".yaml")), large.way_table(key), key)
@@ -210,15 +215,35 @@ def drawn(im):
     return sum(n for n, c in im.getcolors(1 << 24) if c != large.CLEAR)
 
 
+@functools.lru_cache(maxsize=None)
+def picture(key):
+    with Image.open(path_of(key, ".png")) as im:
+        return im.convert("RGB")
+
+
+def mean(colours):
+    return tuple(sum(c[i] for c in colours) / len(colours) for i in range(3))
+
+
+def company_pixels(im):
+    n = [0, 0]
+    for c, (r, g, b) in im.getcolors(1 << 24):
+        n[0] += c * ((r << 16 | g << 8 | b) in small.PLAYER1)
+        n[1] += c * ((r << 16 | g << 8 | b) in small.PLAYER2)
+    return n
+
+
+def whiter_pixels(summer, winter):
+    """夏より雪の絵がはっきり白くなった画素の数。"""
+    a, b = summer.load(), winter.load()
+    return sum(1 for y in range(summer.height) for x in range(summer.width)
+               if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
+
+
 class LargeStopTest(unittest.TestCase):
     def test_yaml_is_what_the_script_writes(self):
         for key in large.STOPS:
             self.assertEqual(read(path_of(key, ".yaml")), large.stop_table(key), key)
-
-    def test_art_is_what_the_script_draws(self):
-        for key in large.STOPS:
-            with Image.open(path_of(key, ".png")) as im:
-                self.assertEqual(im.convert("RGB").tobytes(), stop_sheet(key).tobytes(), key)
 
     def test_table(self):
         for key, o in large.STOPS.items():
@@ -227,114 +252,247 @@ class LargeStopTest(unittest.TestCase):
                              ("building", o["name"], "stop", "air", "1,1,4"), key)
             self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
             self.assertNotIn("frontimage", t, key)  # 停留所は後ろの絵だけ
-            self.assertEqual(t.get("cell_size", 256), o["cell"], key)
+            self.assertNotIn("cell_size", t, key)   # 256 のセル
+            for layout in t["backimage"].values():
+                small.check_seasons(self, layout)
+            self.assertEqual(picture(key).size, (256 * 4, 256 * 3), key)
+            small.check_references(self, key, t, picture(key))
+
+    def test_winter_stand(self):
+        """雪の行は、夏の行より白い所がある。"""
+        for layout in range(4):
+            sheet = picture("air_stop_large")
+            n = whiter_pixels(small.cell_of(sheet, 0, layout), small.cell_of(sheet, 1, layout))
+            self.assertGreater(n, 300, layout)
 
     def test_stand_stays_in_the_tile(self):
         """停留所の絵は自分の升の中（周りの升へはみ出すと、帯の境目で切れる。#501）。
-        ゲートと搭乗橋の箱を、升の u・v（0〜1）の外へ出していないかを、箱を描く関数を差し替えて調べる。"""
-        boxes = []
-        orig = large.db.flat_box
-        large.db.flat_box = lambda cv, u0, u1, v0, v1, *a: boxes.append((u0, u1, v0, v1))
-        try:
-            for side in large.SIDES:
-                large.stand_gate(None, side)
-        finally:
-            large.db.flat_box = orig
-        self.assertEqual(len(boxes), 12)
-        for b in boxes:
-            self.assertTrue(all(0 <= c <= 1 for c in b), b)
+        升の手前の 2 辺より下に画素が無く、舗装は升の菱形をちょうど埋める（空の画素も、外の画素も無い）。"""
+        for row in (0, 1):
+            for layout in range(4):
+                px = small.cell_of(picture("air_stop_large"), row, layout).load()
+                for y in range(256):
+                    for x in range(256):
+                        u, v = small.tile_uv(x, y)
+                        if 0.01 <= u <= 0.99 and 0.01 <= v <= 0.99:
+                            self.assertNotEqual(px[x, y], large.CLEAR, (row, layout, x, y))
+                        elif u > 1.01 or v > 1.01:
+                            self.assertEqual(px[x, y], large.CLEAR, (row, layout, x, y))
+
+    def test_paving_joins_the_apron_without_a_seam(self):
+        """升の手前の 2 辺に沿う舗装の色が、周りのエプロン（CONCRETE）と同じ（夏と雪。雪の絵でも舗装は除雪した色。#901）。"""
+        for row in (0, 1):
+            for layout in range(4):
+                px = small.cell_of(picture("air_stop_large"), row, layout).load()
+                for edge_u in (True, False):
+                    got = []
+                    for i in range(8, 93):
+                        t = i / 100
+                        u, v = (0.985, t) if edge_u else (t, 0.985)
+                        c = px[small.point(u, v)]
+                        if large.apron_colour(u, v) == large.CONCRETE and min(abs(t * 3 % 1), abs(1 - t * 3 % 1)) > 0.06 and not small.is_line(c):
+                            got.append(c)
+                    self.assertGreater(len(got), 40)
+                    for m, w in zip(mean(got), large.CONCRETE):
+                        self.assertAlmostEqual(m, w, delta=4, msg=(row, layout, edge_u))
+
+    def test_stop_mark_is_where_the_aircraft_stops(self):
+        """胴の真ん中が止まる所の印が、向きごとの ref_along の所にある。"""
+        self.assertEqual(small.model_value("air_stop_large", "REF"), tuple(large.ref_along(s) for s in large.SIDES))
+        for row in (0, 1):
+            for layout, side in enumerate(large.SIDES):
+                px = small.cell_of(picture("air_stop_large"), row, layout).load()
+                at = lambda along, across: px[small.point(*large.da.from_open(side, along, across))]
+                ref = min(large.ref_along(side), 0.986)
+                self.assertTrue(small.is_line(at(ref, 0.60)), (row, side))
+                self.assertFalse(small.is_line(at(1.486 - ref, 0.60)), (row, side))
+                self.assertTrue(small.is_line(at(0.2, 0.5)) and small.is_line(at(0.9, 0.5)), (row, side))   # 誘導の線は升を通り抜ける
+
+    def test_company_colours(self):
+        for row in (0, 1):
+            for layout in range(4):
+                one, two = company_pixels(small.cell_of(picture("air_stop_large"), row, layout))
+                self.assertGreater(one, 200, (row, layout))
+                self.assertGreater(two, 60, (row, layout))
+        self.assertEqual(company_pixels(small.cell_of(picture("air_stop_large"), 2, 0)), [0, 0])
 
 
 class HangarWideTest(unittest.TestCase):
     """3×3 の格納庫（付属の建物と口の升の車庫。#564）。"""
 
+    def tables(self):
+        return {k: yaml.safe_load(read(path_of(k, ".yaml"))) for k in ("hangar_3x3", "hangar_3x3_bay")}
+
     def test_files_are_what_the_script_writes(self):
-        for key, sheet, table in (("hangar_3x3", wide_sheet, large.wide_table),
-                                  ("hangar_3x3_bay", bay_sheet, large.bay_table)):
+        for key, table, size in (("hangar_3x3", large.wide_table, (12, 10)), ("hangar_3x3_bay", large.bay_table, (4, 4))):
             self.assertEqual(read(path_of(key, ".yaml")), table(), key)
-            with Image.open(path_of(key, ".png")) as im:
-                self.assertEqual(im.convert("RGB").tobytes(), sheet().tobytes(), key)
+            self.assertEqual(picture(key).size, (size[0] * 256, size[1] * 256), key)
+
+    def test_references_point_at_drawn_cells(self):
+        """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 4 枚。"""
+        for key, t in self.tables().items():
+            small.check_references(self, key, t, picture(key))
+            for part in ("backimage", "frontimage"):
+                self.assertEqual(list(t[part]), [0, 1, 2, 3])
+                for layout in t[part].values():
+                    small.check_seasons(self, layout)
+
+    def tile(self, part, layout, x, y, season=0):
+        """組んだ 3×3 の (x, y) の升の絵。口の升は車庫の物から取る。"""
+        t = self.tables_cache()
+        if (x, y) == large.WIDE_MOUTH[layout]:
+            ref = t["hangar_3x3_bay"][part][layout][0][0][0][0][season]
+        else:
+            ref = t["hangar_3x3"][part][layout][y][x][0][0][season]
+        name, row, col = ref.split(".")
+        return small.cell_of(picture(name), int(row), int(col))
+
+    @functools.lru_cache(maxsize=None)
+    def tables_cache(self):
+        return self.tables()
+
+    def whole(self, part, layout, season=0):
+        """升を元の位置に戻した 1 枚。升どうしの画素は重ならない（1 枚の絵から切ったので）。"""
+        out = Image.new("RGB", (768, 576), large.CLEAR)
+        for y in range(3):
+            for x in range(3):
+                im = self.tile(part, layout, x, y, season)
+                pos = (256 + (x - y) * 128, (x + y) * 64 + 64)
+                mask = ImageChops.difference(im, Image.new("RGB", im.size, large.CLEAR)).convert("L", matrix=(1, 1, 1, 0)).point(lambda p: 255 if p else 0)
+                old = ImageChops.difference(out.crop((*pos, pos[0] + 256, pos[1] + 256)), Image.new("RGB", im.size, large.CLEAR))
+                old = old.convert("L", matrix=(1, 1, 1, 0)).point(lambda p: 255 if p else 0)
+                self.assertIsNone(ImageChops.multiply(mask, old).getbbox(), (part, layout, x, y))
+                out.paste(im, pos, mask)
+        return out
+
+    def site(self, x, y, z=0.0):
+        """敷地の座標（m。真ん中が原点）の、whole の画素。"""
+        return round(384 + (x - y) * 128 / small.M), round(384 + (x + y) * 64 / small.M - z * small.Z)
+
+    def turned(self, side, along, across, z):
+        """口の側へ along m・それに直交して across m の点の画素。"""
+        return self.site(*{"s": (across, along), "e": (along, across), "n": (across, -along), "w": (-along, across)}[side], z)
+
+    def test_only_the_mouth_is_open(self):
+        """前の絵（飛行機の上）で開いているのは、手前を向いた口だけ。口の位置と幅（1 升）は変えない。
+        口の両脇の壁・屋根・奥を向く口の側は、前の絵が隠す。口の中は後ろの絵（飛行機の下）が埋める。"""
+        yf, mw, hm = (small.model_value("hangar_3x3", k) for k in ("W", "MW", "HM"))
+        self.assertEqual((mw, hm), (13.2, 17.0))
+        for season in (0, 2):
+            for layout, side in enumerate(large.SIDES):
+                front, back = self.whole("frontimage", layout, season), self.whole("backimage", layout, season)
+                near = side in ("s", "e")
+                for across in range(-12, 13, 3):
+                    for z in (1.5, 5.0, 9.0, 13.0, 16.0):
+                        p = self.turned(side, yf, across, z)
+                        self.assertEqual(front.getpixel(p) == large.CLEAR, near, (season, side, across, z))
+                        if near:
+                            self.assertNotEqual(back.getpixel(p), large.CLEAR, (season, side, across, z))
+                for across in (-34, -28, -20, -15, 15, 20, 28, 34):
+                    for z in (2.0, 5.0, 8.0):
+                        self.assertNotEqual(front.getpixel(self.turned(side, yf, across, z)), large.CLEAR, (season, side, across, z))
+                for x in range(-36, 37, 6):
+                    for y in range(-36, 37, 6):
+                        # 屋根の面（弧の高さ）の点は、どの升でも前の絵が覆う
+                        a = x if side in ("s", "n") else y
+                        zs, rise = small.model_value("hangar_3x3", "ZS"), small.model_value("hangar_3x3", "RISE")
+                        z = zs + rise * (1 - (a / yf) ** 2) ** 0.5
+                        self.assertNotEqual(front.getpixel(self.site(x, y, z)), large.CLEAR, (season, side, x, y))
+
+    def test_far_jamb_is_behind_the_aircraft(self):
+        """口が手前の向きでは、口の奥側の縦枠は後ろの絵で、前の絵はそこを抜く（前の絵だと翼の手前に描かれる。#901）。手前側は前の絵。"""
+        yf, mw = (small.model_value("hangar_3x3", k) for k in ("W", "MW"))
+        for season in (0, 2):
+            for layout, side in enumerate(large.SIDES[:2]):
+                front, back = self.whole("frontimage", layout, season), self.whole("backimage", layout, season)
+                for z in (2.0, 6.0, 10.0, 14.0):
+                    far = self.turned(side, yf, -(mw + 0.35), z)
+                    self.assertEqual(front.getpixel(far), large.CLEAR, (season, side, z))
+                    self.assertNotEqual(back.getpixel(far), large.CLEAR, (season, side, z))
+                    self.assertNotEqual(front.getpixel(self.turned(side, yf, mw + 0.35, z)), large.CLEAR, (season, side, z))
+
+    def test_back_shows_only_the_ground_and_the_mouth(self):
+        """後ろの絵が前の絵の外に見えるのは、地面と、手前を向いた口の中だけ（ほかに見えると、飛行機が壁や屋根の上に描かれる）。"""
+        yf, mw, hm = (small.model_value("hangar_3x3", k) for k in ("W", "MW", "HM"))
+        for season in (0, 2):
+            for layout, side in enumerate(large.SIDES):
+                front, back = self.whole("frontimage", layout, season).load(), self.whole("backimage", layout, season).load()
+                for y in range(576):
+                    for x in range(768):
+                        if back[x, y] == large.CLEAR or front[x, y] != large.CLEAR:
+                            continue
+                        a, b = (x + 0.5 - 384) * small.M / 128, (y + 0.5 - 384) * small.M / 64
+                        if max(abs(a + b), abs(b - a)) / 2 <= 39.6 + 0.4:
+                            continue
+                        self.assertIn(side, ("s", "e"), (season, layout, x, y))
+                        across = yf + a if side == "s" else yf - a
+                        z = (384 + (yf + across) * 64 / small.M - (y + 0.5)) / small.Z
+                        self.assertTrue(abs(across) <= mw + 0.4 and z <= hm + 0.4, (season, layout, x, y, across, z))
+
+    def test_company_colours(self):
+        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く向きは、奥の妻の帯と看板。#901）。道具の絵には無い。"""
+        for season in (0, 2):
+            for layout in range(4):
+                one, two = company_pixels(self.whole("frontimage", layout, season))
+                self.assertGreater(one, 3000, (season, layout))
+                self.assertGreater(two, 150, (season, layout))
+        self.assertEqual(company_pixels(small.cell_of(picture("hangar_3x3"), 6, 0)), [0, 0])
+        self.assertEqual(company_pixels(small.cell_of(picture("hangar_3x3_bay"), 2, 0)), [0, 0])
+
+    def test_winter_roof(self):
+        """雪の絵は、屋根が夏より白い。"""
+        for layout in range(4):
+            a, b = self.whole("frontimage", layout, 0).load(), self.whole("frontimage", layout, 2).load()
+            n = sum(1 for y in range(576) for x in range(768) if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
+            self.assertGreater(n, 30000, layout)
+
+    def test_winter_bay(self):
+        """口の升の車庫の雪の絵も、屋根が夏より白い（全体の合計だけでは、この升だけが夏に戻っても通る）。"""
+        for layout in range(4):
+            sheet = picture("hangar_3x3_bay")
+            n = whiter_pixels(small.cell_of(sheet, 1, layout), small.cell_of(sheet, 3, layout))
+            self.assertGreater(n, 6000, layout)
 
     def test_bay_icon_door_is_dark(self):
-        """車庫の道具の絵（#590）は、口の中が暗い。置き換えを消すと、建物のアイコンと見分けが付かなくなる。"""
-        icon = large.bay_icon(False)
-        building = large.tool_art.tool_icon(large.wide_whole(0).resize((256, 256), Image.NEAREST), large.da.ICON_BG)
-        dark = [p for p in icon.getdata() if p in large.DOOR_DARK]
-        self.assertGreater(len(dark), 100)
-        self.assertEqual(sum(1 for p in building.getdata() if p in large.DOOR_DARK), 0)
+        """車庫の道具の絵（#590）は、口の中が暗い。建物の道具の絵と、そこで見分ける。ほかの所（屋根）は同じ。"""
+        building = small.cell_of(picture("hangar_3x3"), 6, 0)
+        bay = small.cell_of(picture("hangar_3x3_bay"), 2, 0)
+        pa, pb = building.load(), bay.load()
+        light = lambda c: sum(c) / 3
+        darker = [(x, y) for y in range(192) for x in range(192) if light(pa[x, y]) - light(pb[x, y]) > 40]
+        self.assertGreater(len(darker), 200)
+        self.assertLess(sum(light(pb[p]) for p in darker) / len(darker), 70)
+        # 暗いのは手前の左の壁（口は南）の口の 1 か所にまとまる
+        self.assertLess(max(x for x, _ in darker) - min(x for x, _ in darker), 50)
+        self.assertLess(max(x for x, _ in darker), 96)
 
-    def test_bay_icon_mark_is_on_the_pixel_grid(self):
+    def test_large_mark_is_on_the_pixel_grid(self):
         """印「L」の札は、本体が 1/4 に縮めても線の太さが変わらない（単位と原点が 4 の倍数）。"""
-        a, b = large.bay_icon(False).crop((0, 0, 192, 192)), large.bay_icon(True).crop((0, 0, 192, 192))
-        box = ImageChops.difference(a, b).convert("L").getbbox()
+        a = Image.new("RGB", (256, 256), large.da.ICON_BG)
+        box = ImageChops.difference(a, large.large_mark(a)).convert("L").getbbox()
         self.assertIsNotNone(box)
-        self.assertEqual(box[0] % 4, 0)
-        self.assertEqual(box[1] % 4, 0)
-        self.assertEqual(box[2] % 4, 0)
-        self.assertEqual(box[3] % 4, 0)
+        self.assertEqual([v % 4 for v in box], [0, 0, 0, 0])
         self.assertLessEqual(box[2], 192 - 8)
         self.assertLessEqual(box[3], 192 - 8)
 
     def test_large_mark_is_on_every_large_tool_icon(self):
-        """大型空港の物の道具の絵（#640）は全部、右下に同じ印（暗い札に白い記号）が付く。札の左上の画素で見る。"""
+        """大型空港の物の道具の絵（#640）は全部、右下に同じ印（暗い札に白い記号）が付く。印を描く前と後で札の画素が変わらないことで見る。"""
         def badged(icon):
-            rgb = icon.convert("RGB")  # 札の左上と、「L」の縦棒（x=152..155）・札の余白
-            return rgb.getpixel((144, 144)) == large.MARK_BADGE and rgb.getpixel((153, 150)) == large.WHITE and rgb.getpixel((162, 150)) == large.MARK_BADGE
+            box = (144, 144, 180, 180)
+            return icon.convert("RGB").crop(box).tobytes() == large.large_mark(icon.convert("RGB")).crop(box).tobytes()
+        self.assertFalse(badged(Image.new("RGB", (256, 256), large.da.ICON_BG)))
         for key in large.WAYS:
-            self.assertTrue(badged(way_sheet(key).crop((0, 256 * 4, 256, 256 * 5))), key)
+            self.assertTrue(badged(picture(key).crop((0, 256 * 4, 256, 256 * 5))), key)
         for key in large.BUILDINGS:
-            sheet = building_sheet(key)
+            sheet = picture(key)
             self.assertTrue(badged(sheet.crop((0, sheet.height - 256, 256, sheet.height))), key)
-        self.assertTrue(badged(stop_sheet("air_stop_large").crop((0, 512, 256, 768))))
-        self.assertTrue(badged(wide_sheet().crop((0, 256 * 6, 256, 256 * 7))))
-        self.assertTrue(badged(bay_sheet().crop((0, 512, 256, 768))))
-
-    def cell(self, key, ref):
-        """yaml の参照（key.行.列）が指すセル。"""
-        name, row, col = ref.split(".")
-        self.assertEqual(name, key)
-        with Image.open(path_of(key, ".png")) as im:
-            x, y = int(col) * 256, int(row) * 256
-            self.assertLessEqual(x + 256, im.width)
-            self.assertLessEqual(y + 256, im.height)
-            return im.convert("RGB").crop((x, y, x + 256, y + 256))
-
-    def test_references_point_at_the_tile(self):
-        """[向き][y][x] が指すセルは、その升の絵で、空でない（空のセルを指すと、その升は建たず穴になる）。"""
-        t = yaml.safe_load(read(path_of("hangar_3x3", ".yaml")))
-        bay = yaml.safe_load(read(path_of("hangar_3x3_bay", ".yaml")))
-        for part, image in enumerate(("backimage", "frontimage")):
-            for layout in range(4):
-                for y, row in t[image][layout].items():
-                    for x, v in row.items():
-                        got = self.cell("hangar_3x3", v[0][0])
-                        self.assertEqual(got.tobytes(), large.wide_tile(layout, x, y)[part].tobytes(), (image, layout, x, y))
-                        self.assertGreater(drawn(got), 0, (image, layout, x, y))
-                # 車庫の向き L は、建物の向き L の口の升
-                got = self.cell("hangar_3x3_bay", bay[image][layout][0][0][0][0])
-                self.assertEqual(got.tobytes(), large.wide_tile(layout, *large.WIDE_MOUTH[layout])[part].tobytes(), (image, layout))
-
-    def test_only_the_mouth_wall_is_open(self):
-        """開いているのは口の側の壁の口の升だけ。手前の壁と屋根は前の絵（飛行機の上）、奥の壁は後ろの絵。"""
-        # 側: (絵（0 後ろ・1 前）, その側の辺の升, 壁の面の真ん中の低い点（5m）)
-        faces = {"s": (1, lambda i: (i, 2), (0.5, 1.0)), "e": (1, lambda i: (2, i), (1.0, 0.5)),
-                 "n": (0, lambda i: (i, 0), (0.5, 0.0)), "w": (0, lambda i: (0, i), (0.0, 0.5))}
-        for layout, side in enumerate(large.SIDES):
-            for face, (part, tile, (u, v)) in faces.items():
-                for i in range(3):
-                    x, y = tile(i)
-                    point = tuple(int(c) for c in large.db.P(u, v, 5.0))
-                    # この点は舗装の菱形にも屋根にも掛からないので、壁が無ければ透明色
-                    opened = large.wide_tile(layout, x, y)[part].getpixel(point) == large.CLEAR
-                    self.assertEqual(opened, face == side and (x, y) == large.WIDE_MOUTH[layout], (side, face, i))
-            for x in range(3):
-                for y in range(3):
-                    roof = tuple(int(c) for c in large.db.P(0.45, 0.45, large.HANGAR_H))
-                    self.assertNotEqual(large.wide_tile(layout, x, y)[1].getpixel(roof), large.CLEAR, (side, x, y))
+        for key, row in (("air_stop_large", 2), ("hangar_3x3", 6), ("hangar_3x3_bay", 2)):
+            self.assertTrue(badged(small.cell_of(picture(key), row, 0)), key)
 
     def test_mouth_is_empty_and_in_the_middle_of_its_side(self):
-        t = yaml.safe_load(read(path_of("hangar_3x3", ".yaml")))
+        t = self.tables()["hangar_3x3"]
         self.assertEqual((t["type"], t["waytype"], str(t["dims"]), t["needs_ground"]), ("extension", "air", "3,3,4", 1))
+        self.assertNotIn("cell_size", t)   # 256 のセルに収める（#901）
         for image in ("backimage", "frontimage"):
             for layout in range(4):
                 have = {(x, y) for y, row in t[image][layout].items() for x in row}
@@ -348,7 +506,7 @@ class HangarWideTest(unittest.TestCase):
             self.assertEqual((2 - y, x), large.WIDE_MOUTH[(layout + 3) % 4], layout)
 
     def test_bay_is_a_depot_with_four_layouts(self):
-        t = yaml.safe_load(read(path_of("hangar_3x3_bay", ".yaml")))
+        t = self.tables()["hangar_3x3_bay"]
         self.assertEqual((t["type"], t["waytype"], str(t["dims"])), ("depot", "air", "1,1,4"))
         self.assertEqual(list(t["frontimage"]), [0, 1, 2, 3])
 
