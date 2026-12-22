@@ -26,6 +26,6 @@ def grid(name, box, panels):
 
 grid("smoke-screen-rail.png", (656, 370, 1216, 710), [
     ("右下へ", "rail_e_05.png"), ("左上へ", "rail_w_02.png"),
-    ("右上へ", "rail_n_06.png"), ("左下へ", "rail_s_04.png")])
+    ("右上へ", "rail_n_06.png"), ("左下へ", "rail_s_00.png")])
 grid("smoke-screen-truck.png", (656, 420, 1216, 700), [
     ("右下へ", "truck_e_04.png"), ("左上へ", "truck_w_00.png")])
