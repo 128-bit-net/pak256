@@ -1,42 +1,12 @@
 # Blender で描く絵
 
-Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。今 Blender で描いている物は次のとおり（1 物か 1 種類につき 1 行。足すときは、同じ種類の物の行の次に 1 行足す。最後の行に足すと、同時に進む PR とぶつかる）。
-
-- 街の建物の戸建て（`pak256_house_small`）とオフィス（`pak256_office`）
-- やや大きな戸建て・長屋・町工場・倉庫（`pak256_house_wide`・`pak256_row_house`・`pak256_workshop`・`pak256_warehouse`。[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）
-- 工場・集合住宅・商店・量販店（`pak256_factory`・`pak256_apartment`・`pak256_shop`・`pak256_store`。2 回目）
-- 役場（`pak256_townhall`。3 回目）
-- バス（`pak256_bus`。[#682](https://github.com/128-bit-net/pak256/issues/682)）
-- ディーゼル機関車（`pak256_diesel_loco`。[#683](https://github.com/128-bit-net/pak256/issues/683)。会社の色の面は #818 で入れた。下の「ディーゼル機関車 5 形」の行）
-- 蒸気機関車（`pak256_steam_loco`）の会社の色の面（運転室と炭水車）も #817 で入れた（運転室の戸は 2 段下、炭水車の側面のパネルは 1 段下、前後で `GAP_TRIM_M` ずつ短い）。
-- 電気機関車 2 形（`pak256_electric_loco`・`pak256_electric_loco_2`）の会社の色の面は #817 で入れた（車体は会社の色1、乗務員の戸は 2 段下、世代 2 のよろい戸は 1 段下の 1 色、前後で `GAP_TRIM_M` ずつ短い。[#817](https://github.com/128-bit-net/pak256/issues/817)）
-- ディーゼル機関車 2 形（`pak256_diesel_loco_2`。[#698](https://github.com/128-bit-net/pak256/issues/698)）
-- 気動車・付随車の 2 形（`pak256_railcar_2`・`pak256_railcar_trailer_2`。[#713](https://github.com/128-bit-net/pak256/issues/713)）
-- 蒸気機関車・電気機関車・広軌と狭軌のディーゼル機関車（`pak256_steam_loco`・`pak256_electric_loco`・`pak256_wide_diesel_loco`・`pak256_narrow_diesel_loco`。[#760](https://github.com/128-bit-net/pak256/issues/760)）
-- 道路の路線バス・郵便・トラックの 6 台（[下](#車両郵便トラック路線バス)。#763）。バス 2 形は窓の下、貨物のトラック 3 形は運転台、郵便のトラック 2 形は箱の車体が色2・運転台と帯が色1の会社の色の面がある（#821）
-- プロペラの旅客機 4 機（`pak256_airliner`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_airliner_prop`。[#766](https://github.com/128-bit-net/pak256/issues/766)。尾翼と窓の下の帯は会社の色1。[#822](https://github.com/128-bit-net/pak256/issues/822)）
-- 路面電車・市電とモノレール（`pak256_tram`・`pak256_city_tram`・`pak256_monorail`。[#764](https://github.com/128-bit-net/pak256/issues/764)。会社の色1 は窓の下だけ。#820）
-- 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`。[#765](https://github.com/128-bit-net/pak256/issues/765)。船体の側面は会社の色1、煙突の本体は色2。[#822](https://github.com/128-bit-net/pak256/issues/822)）
-- ジェット旅客機 8 機（狭胴の `pak256_airliner_jet`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_md90` と、広胴の `pak256_airliner_dc10`・`pak256_airliner_a300`・`pak256_airliner_large`・`pak256_airliner_a350`。[#767](https://github.com/128-bit-net/pak256/issues/767)。尾翼と窓の下の帯は会社の色1。[#822](https://github.com/128-bit-net/pak256/issues/822)）
-- 貨車と郵便車（`pak256_coal_wagon`・`pak256_log_wagon`・`pak256_mixed_wagon`・`pak256_wide_mixed_wagon`・`pak256_narrow_mixed_wagon`・`pak256_mail_van`。[#762](https://github.com/128-bit-net/pak256/issues/762)。会社の色の面は #819 で入れた〔郵便車は車体が色2・裾の帯が色1、貨車は側面が色1。下の行〕）
-- 狭軌の石炭と木材の貨車（`pak256_narrow_coal_wagon`・`pak256_narrow_log_wagon`。[#826](https://github.com/128-bit-net/pak256/issues/826)。側面は会社の色1。石炭の貨車の形は標準軌と共有〔`wagon_parts.py` の `build_coal`〕）
-- 旅客車の世代 1 の 5 両（`pak256_railcar`・`pak256_railcar_trailer`・`pak256_passenger_coach`・`pak256_wide_railcar`・`pak256_narrow_railcar`。[#761](https://github.com/128-bit-net/pak256/issues/761)。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い。[#815](https://github.com/128-bit-net/pak256/issues/815)）
-- 旅客車の世代 2 の標準軌 3 両（`pak256_railcar_2`・`pak256_railcar_trailer_2`・`pak256_passenger_coach_2`。車体の側面と前面は会社の色1、帯は淡い灰、車体は前後で `GAP_TRIM_M` ずつ短い。[#816](https://github.com/128-bit-net/pak256/issues/816)）。広軌の 2 両（`pak256_wide_railcar_2`・`pak256_wide_passenger_coach`）も同じ
-- ディーゼル機関車 5 形（`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`・`pak256_narrow_diesel_loco`）も同じ（車体は会社の色1、戸は 2 段下、放熱器の格子は 1 段下の 1 色、前後で `GAP_TRIM_M` ずつ短い。機関室が後ろの端だけに届く世代 2 は `gap.trim_rear` で機関室の後ろの端も縮める。[#818](https://github.com/128-bit-net/pak256/issues/818)）
-- 郵便車（`pak256_mail_van`）も同じ決まり（車体の側面と妻は色2（`player_paint(..., sub=True)`、前 5・側 4・後ろ 3・上 6、引き戸・貫通戸は 2 段下）、裾の帯は色1、屋根・通風器は灰、妻の肩から下 0.15m は屋根の灰。前後で `GAP_TRIM_M` ずつ短い。[#819](https://github.com/128-bit-net/pak256/issues/819)）
-
-一覧はこの段だけに頼らず、`blender/` のあるフォルダを見る。ほかの物は、箱を塗った仮の絵（Pillow）のまま。
-- 製材所（`pak256_sawmill`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#832](https://github.com/128-bit-net/pak256/issues/832)。夏と雪の 2 季節。経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）
-- 石炭火力発電所（`pak256_coal_kraftwerk`。3x3 タイルを 1 枚に描き、`tools/blender/cells.py` でタイルごとのセルに切る。[#831](https://github.com/128-bit-net/pak256/issues/831)。夏と雪の 2 季節）
-- 信号と標識 15 種（`objects/signal/`。[#856](https://github.com/128-bit-net/pak256/issues/856)）。部品は `objects/signal/blender/parts_signal.py`、位置と並びは `objects/signal/signal_layout.py`。点いている灯りは、光と影に左右されない発光の面（普通の色）。灯りのひさしは 0.2m まで（長いと灯りが欠けて読めない）。
-- 炭鉱（`pak256_coal_mine`。2x2 タイルを 1 枚に描き、`cells.py` でセルに切る。[#866](https://github.com/128-bit-net/pak256/issues/866)。夏と雪の 2 季節。経緯は [記録](records/2026-12-22_coal-mine-redraw.md)）
-- 植林地（`pak256_forest_plantation`。3x3 タイルを 1 枚に描き、`cells.py` でセルに切る。[#883](https://github.com/128-bit-net/pak256/issues/883)。夏と雪の 2 季節。経緯は [記録](records/2026-12-22_forest-plantation-redraw.md)）
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの物には、ほかのフォルダの `blender/` が描く物と、箱を塗った仮の絵（Pillow）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。
 
 ## 何を目指しているか
 
 観点ごとに選んだ案・理由・値・落とした案は、物の種類ごとに [art-style.md](art-style.md) にまとめてある（作業の前に読む）。
 
-今の仮の絵は、ベタ塗りの面を並べた物。256px のセルは pak128 の 4 倍の画素があるので、質感（瓦の段・窓の枠とカーテン・汚れ・設備）を描ける。方式は、Blender（3D）に手続きの材質（写真は使わない）を付けて描く案 A に決めた（2026-12-19、ユーザー「アプローチはAでよさそう」）。比べた案: PIL に模様を足す案 B、写真のテクスチャを使う案 C（256px では差が小さく、写真の特徴が汚れに見えた）。試作の比べと精細化の記録は #670。
+前の仮の絵は、ベタ塗りの面を並べた物だった。256px のセルは pak128 の 4 倍の画素があるので、質感（瓦の段・窓の枠とカーテン・汚れ・設備）を描ける。方式は、Blender（3D）に手続きの材質（写真は使わない）を付けて描く案 A に決めた（2026-12-19、ユーザー「アプローチはAでよさそう」）。比べた案: PIL に模様を足す案 B、写真のテクスチャを使う案 C（256px では差が小さく、写真の特徴が汚れに見えた）。試作の比べと精細化の記録は #670。
 
 ## 置き場
 
@@ -66,7 +36,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/air/{airliner,airliner_dc3,airliner_constellation,airliner_prop}/blender/` | プロペラの旅客機 4 機のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`）。胴・翼・プロペラ・脚・地肌の仕上げの部品は共有の `objects/vehicle/air/blender/parts_air.py`（#766） |
 | `objects/vehicle/water/{ferry,cargo_ship,large_ferry,liner}/blender/` | 船 4 隻のモデル（旅客船・貨物船は 512 のセル、大型の 2 隻は 768・8 方向。貨物船は空と石炭の 2 行）と描くスクリプト（`render_*.py`）。船体・甲板の縁・窓・煙突・救命艇などの部品は共有の `objects/vehicle/water/blender/parts_ship.py`（#765） |
 | `tools/blender/cells.py` | 大きい物（複数のタイルにまたがる産業）の 1 枚の絵をタイルごとのセルに切る（Pillow だけ。#831）。モデルが `TILES = (cx, cy, nx, ny)` を持つと `run.py` が「見えている面の足元がどのタイルか」を画素の値にした絵（`common.render_tile_ids`）も描き、縮めた絵の画素を持つタイルのセルへ入れる。セルを戻すと 1 枚の絵と画素まで同じ（描くたびに確かめる）。タイルが持つ画素が 256 のセルの窓をはみ出すと止まる |
-| `objects/industry/blender/`・`objects/industry/coal_chain/blender/`・`objects/industry/wood_chain/blender/`（製材所のモデル `sawmill.py` と描くスクリプト `render_sawmill.py`、植林地のモデル `forest_plantation.py`・部品 `parts_forest.py`・描くスクリプト `render_forest_plantation.py`） | 産業のモデルの共有の部品（`parts_industry.py`。柵・鉄構・梯子の太さ `t` は既定 1、細い線を減らすときに上げる。石炭の山・塊・雪の斑は炭鉱と発電所で使う `parts_coal.py`）と、発電所のモデル（`coal_power_plant.py`）・描くスクリプト（`render_coal_power_plant.py`。#831）、炭鉱のモデル（`coal_mine.py`）・描くスクリプト（`render_coal_mine.py`。#866） |
+| `objects/industry/blender/`・`objects/industry/coal_chain/blender/`・`objects/industry/wood_chain/blender/`（製材所のモデル `sawmill.py` と描くスクリプト `render_sawmill.py`、植林地のモデル `forest_plantation.py`・部品 `parts_forest.py`・描くスクリプト `render_forest_plantation.py`、家具工場・家具店のモデル `furniture_factory.py`・`furniture_store.py`・部品 `parts_furniture.py`・描くスクリプト `render_furniture_*.py`） | 産業のモデルの共有の部品（`parts_industry.py`。柵・鉄構・梯子の太さ `t` は既定 1、細い線を減らすときに上げる。石炭の山・塊・雪の斑は炭鉱と発電所で使う `parts_coal.py`）と、発電所のモデル（`coal_power_plant.py`）・描くスクリプト（`render_coal_power_plant.py`。#831）、炭鉱のモデル（`coal_mine.py`）・描くスクリプト（`render_coal_mine.py`。#866） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
 
 道具は MIT License。写真・pak128 の絵・ほかのアドオンの絵は使っていない。
@@ -102,15 +72,16 @@ def build(variant): ...   # その変種の物を作る
 - カメラ・光・縮尺（`common.setup`）は変えない。例外は起動のロゴの場面（`objects/gui/blender/logo_scene.py`）で、384 四方の絵の中で車両を右へ寄せるため `shift_x` だけを足す（縮尺・`shift_y` は既定と同じ値）。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
 - 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。
+- ガラス（半透明の板）の後ろの面の重なりは、重なりの確かめの道具（`tools/blender/coplanar.py` と `docs/records/2026-12-22_furniture-ideas/check_model.py`）の「カメラから見えるか」の確かめで落ちる。ガラスの物を外してもう一度流す。
 
 ## 車両（バス）
 
 - 8 方向（`V.DIRECTIONS`）を 1 変種ずつ描き、`render_bus.py` が 2048×256 の RGBA のシート（`bus.png`）に並べる。透明な所は (0, 0, 0, 0)（建物の透明色 #E7FFFF ではない。`post.downsample(rgba=True)`）。
-- 置き方は `tools/vehicles.py` の決まりそのまま（`lane_point`・`HEADING`。右側の車線・前の端が基準点）。親の空オブジェクトに倍率 (長さ 14.85/12、幅 1.22、高さ 1.30)（`length` 9 × 1.65m、今の PIL の絵と同じ）。
-- 検査は今の絵と同じ（`tools/test_vehicle_road.py`: 外接矩形が決まりの位置の ±2px、全高 ±2px、帯の面積 5〜30%）。
-- 会社の色: 窓の下だけ（#821。窓から上は淡い灰）。窓の下の面を前・左・右・後ろの 4 枚の面に分け、材質ごとに `player_mat` の段を付ける（前 = 段 5、左右の側面 = 段 4、後ろ = 段 3。今の PIL の絵の `visible_faces` の明るさ 1.0・0.85・0.7 と同じ）。下に塗る色（縁で混ざる色）は灰（`PLAYER_UNDER`）。ゲームでの帯は会社の色（既定は青）で出る。
+- 置き方は `tools/vehicles.py` の決まりそのまま（`lane_point`・`HEADING`。右側の車線・前の端が基準点）。親の空オブジェクトに倍率 (長さ 14.85/12、幅 1.22、高さ 1.30)（`length` 9 × 1.65m、前の仮の絵と同じ）。
+- 検査は前の仮の絵と同じ（`tools/test_vehicle_road.py`: 外接矩形が決まりの位置の ±2px、全高 ±2px、帯の面積 5〜30%）。
+- 会社の色: 窓の下だけ（#821。窓から上は淡い灰）。窓の下の面を前・左・右・後ろの 4 枚の面に分け、材質ごとに `player_mat` の段を付ける（前 = 段 5、左右の側面 = 段 4、後ろ = 段 3。前の仮の絵（`draw_vehicles.py` の `visible_faces`）の明るさ 1.0・0.85・0.7 と同じ）。下に塗る色（縁で混ざる色）は灰（`PLAYER_UNDER`）。ゲームでの帯は会社の色（既定は青）で出る。
 - 扉は右側（進行方向の右。右側通行の道路で、停留所の側。判断 506）。前の戸が前輪のアーチにかぶらない配置にした。
-- 灯り（前照灯・尾灯・行先表示）は発光させない（判断 508。今の絵も光らない）。屋根は白（判断 508）。
+- 灯り（前照灯・尾灯・行先表示）は発光させない（判断 508。前の仮の絵も光らない）。屋根は白（判断 508）。
 
 ## 車両（郵便・トラック・路線バス）
 
@@ -186,6 +157,8 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 木は、枝の房の頂点に雪の載りやすさ（背の中ほどが 1、縁の小枝が 0.12）を持たせ、上を向く面と掛けて雪の色を混ぜる。縁と先に緑が残る。丸太の山の一番上の段は、丸みに沿ってうねる 1 枚の雪にする（植林地の `log_snow`）。
 
+ひさしの下と、除雪した道には雪を載せない。夏だけの線（駐車の枠）は、冬に描かない。
+
 ## 会社の色
 
 会社の色にする面は、材質に `common.player_mat(材質, 段)`（段 0〜7。暗い方から）で印を付ける。補助色（色2）の面は `player_mat(材質, 段, sub=True)`（マスクの値は 9〜16。置き換えは `playercolor.PALETTE`＝色1 の 8 段 + 色2 の 8 段。#809）。`run.py` は印のある物があれば、全部の面を発光の単色に替えて（会社の色の面は 段 + 1、ほかは 0）、1 サンプル・縁のぼかし無しで `<変種>_mask.png` を描く。1 画素が 1 つの面だけを映すので、`post.py` が縮めるときに `tools/playercolor.py` の `Mask.apply`（3×3 の多数決）に渡し、マスクの所を色1 か色2 の 8 段にする。決まりは [player-color.md](player-color.md) のとおり（半透明にしない・縁に混ざる下の色は灰色などにする）。
@@ -224,7 +197,7 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 - **GPU が使えないときは、黙って CPU に落とさない。** GPU が見えているのに OptiX が使えない・GPU のメモリ不足・ドライバのエラーなら、理由を出して終了コード 1 で止まる（Blender が終了コード 0 でもログのエラーで見る）。CPU で描くなら `PAK256_BLENDER_DEVICE=cpu`。
 - **GPU の描きは、マシン全体で一度に 1 本だけ**（AMI の枠置き場の `pak256-gpu` の鍵。2026-12-04 に Blender が動いている間に NVIDIA のドライバのエラーで PC が落ちたため）。CPU の枠は 2 個・`--threads 3` に減らす（GPU の描きが使う CPU は約 3 コア）。CPU の描きは今までの枠（4〜8 個）のまま。AMI の Eevee の描きは鍵を見ない（GPU の描きと重なると、GPU の描きは 3〜5 倍遅くなった。#787）。
 - **速さ**（#787。RTX 4070 Ti・i9-12900F）: GPU だけにしても、ノイズ除去（OIDN）が CPU のままだと CPU と同じ速さ。ノイズ除去も GPU にすると、電気機関車の 8 方向が 67.9 秒 → 11.8 秒。最初の 44 本を GPU で流し直して約 24 分（ほかの CPU の描きと同時）。GPU メモリは 256・512 セルの物で +2.3 GB、1024 セルの大型機で +3.05 GB（ピーク約 3.9 GB）。
-- **絵は変わる。** GPU の絵は CPU の絵と同じ画素にならない（GPU は同じ物を 2 回描いても少し違う）。**コミット済みの絵は描き直さない**（CPU の絵のまま。ただし #799 で直した 13 枚は GPU の絵で、`--exact` では差として出る。下の「コミットした 13 枚は GPU の絵」）。CPU 固定で描き直した絵は、コミット済みの絵とバイトまで同じになる（#787・#794 で確かめた）。
+- **絵は変わる。** GPU の絵は CPU の絵と同じ画素にならない（GPU は同じ物を 2 回描いても少し違う）。**コミット済みの絵は描き直さない**（CPU の絵のまま。ただし #799 で直した 13 枚は GPU の絵で、`--exact` では差として出る。下の「コミットした 13 枚は GPU の絵」）。CPU 固定で描き直した絵は、コミット済みの絵とバイトまで同じになる（#787・#794 で確かめた）。今ある絵を少しだけ直すときは、前の絵と同じ装置で描く（CPU の絵は `PAK256_BLENDER_DEVICE=cpu`）。
 - **クラウド**（[`tools/ci/bpy_blender.py`](../tools/ci/bpy_blender.py)、PyPI の bpy）は GPU が無いので、auto で CPU になる。
 
 ## 検査の許す幅

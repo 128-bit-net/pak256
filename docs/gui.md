@@ -101,7 +101,7 @@ AMI（CC BY 4.0、作者 128na）のアイコンの決まり（四隅を固定�
 | 3 | 橋 | `obj=bridge` | `pak256_<道>_bridge` | `waytype` |
 | 4 | 高架の way | `obj=way`・`system_type=1` | `pak256_<道>_elev`（モノレールは `pak256_monorail_track_elev`） | `waytype` |
 | 5 | 架線 | `obj=way-object` | `pak256_rail_catenary`・`pak256_tram_catenary` | 架線が載る道の `waytype` |
-| 6 | 地上の way | 上のどれでもない `obj=way` | `pak256_rail`・`pak256_road_city`・`pak256_road_inter`・`pak256_narrow_rail`・`pak256_wide_rail`・`pak256_canal`・`pak256_monorail_track`・`pak256_tram_track` | `waytype` |
+| 6 | 地上の way | 上のどれでもない `obj=way` | `pak256_rail`・`pak256_road_city`・`pak256_road_inter`・`pak256_narrow_rail`・`pak256_wide_rail`・`pak256_canal`・`pak256_monorail_track`・`pak256_tram_track`・`pak256_rail_overlay` | `waytype` |
 
 - 種類は dat で決め、名前は確かめに使う。名前の `<道>` は `rail`・`road`・`canal`・`monorail`・`tram`・`narrow_rail`・`wide_rail`。
 - AMI の道具は、名前（`ami_` で始まる名前や `_elev_` など）で種類と色を決める。pak256 の名前には当たらないので、この表の形で渡す。
