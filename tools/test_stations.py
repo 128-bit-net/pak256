@@ -349,6 +349,12 @@ class PortTest(unittest.TestCase):
         spec.loader.exec_module(mod)
         return mod
 
+    def layout(self):
+        spec = importlib.util.spec_from_file_location("ports_layout", os.path.join(self.DIR, "layout.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
     def test_tables_and_sheets(self):
         from PIL import Image
         mod = self.script()
@@ -386,32 +392,79 @@ class PortTest(unittest.TestCase):
 
         向きの番号ごとの水の側と脇の開き方は、本体の隣の港を見て番号を替える決まりに合わせる。
         """
-        mod = self.script()
-        edges = []
-        mod.deck_tile = lambda cv, e, land=None: edges.append("".join(e[side][0].upper() for side in "nesw"))
+        mod = self.layout()
+
+        def letters(edges):
+            return "".join(edges[side][0].upper() for side in "nesw")
+
         berth = {15: "LOBO", 13: "LJBO", 11: "LOBJ", 9: "LJBJ", 14: "OBOL", 12: "OBJL", 10: "JBOL", 8: "JBJL",
                  7: "BOLO", 5: "BJLO", 3: "BOLJ", 1: "BJLJ", 6: "OLOB", 4: "OLJB", 2: "JLOB", 0: "JLJB"}
         for layout, want in berth.items():
-            edges.clear()
-            mod.cell(mod.PORTS["large_berth"], "back", layout)
-            self.assertEqual(edges, [want], layout)
+            self.assertEqual(letters(mod.berth_edges(layout)[0]), want, layout)
         # 突堤は坂の升（0）、中の升（1〜3）、先端（4）
         jetty = {0: ("LOJO", "JBJB", "JBBB"), 1: ("OJOL", "BJBJ", "BBBJ"),
                  2: ("JOLO", "JBJB", "BBJB"), 3: ("OLOJ", "BJBJ", "BJBB")}
         for layout, (first, middle, last) in jetty.items():
-            edges.clear()
-            for k in range(5):
-                mod.cell(mod.PORTS["large_jetty"], "back", layout, k)
-            self.assertEqual(edges, [first, middle, middle, middle, last], layout)
+            got = [letters(mod.jetty_edges(layout, k)[0]) for k in range(5)]
+            self.assertEqual(got, [first, middle, middle, middle, last], layout)
+
+    def test_sheets_have_player_colors_but_icons_do_not(self):
+        """絵は会社の色の画素を持ち、道具の絵は持たない（描いた色で描く。#849）。"""
+        from PIL import Image
+        import specialcolors
+        special = specialcolors.PLAYER1 | specialcolors.PLAYER2
+        for key, (kind, layouts, tiles) in self.PORTS.items():
+            with Image.open(os.path.join(self.DIR, key + ".png")) as im:
+                im = im.convert("RGB")
+                rows = tiles if tiles > 1 else 2
+                for i in range(layouts):   # 突堤の坂の升（0 番目）は船が着く辺が無いので、向きごとに全部の升を合わせて見る
+                    got = set()
+                    for k in range(tiles):
+                        cell = im.crop((i * 256, k * 256, i * 256 + 256, k * 256 + 256))
+                        got |= {c[0] << 16 | c[1] << 8 | c[2] for c in cell.get_flattened_data()}
+                    self.assertTrue(got & specialcolors.PLAYER1, f"{key}: 向き {i} に色1 が無い")
+                    self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 向き {i} に色2 が無い")
+                icon = im.crop((0, rows * 256, 256, rows * 256 + 256))
+                got = {c[0] << 16 | c[1] << 8 | c[2] for c in icon.get_flattened_data()}
+                self.assertFalse(got & special, f"{key}: 道具の絵に会社の色が入っている")
+
+    def test_sheet_wiring(self):
+        """render_ports.sheet が、向き・升・前後の変種を表の位置に置き、道具の絵を icon の変種から作る（#849）。"""
+        from PIL import Image
+        import tool_art
+        spec = importlib.util.spec_from_file_location("render_ports", os.path.join(self.DIR, "blender", "render_ports.py"))
+        rp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rp)
+        for key, (kind, layouts, tiles) in self.PORTS.items():
+            variants = []
+            for i in range(layouts):
+                for k in range(tiles):
+                    variants += [n for n in rp.names(key, i, k) if n]
+            icons = [f"icon_{k}" for k in range(tiles)] if tiles > 1 else ["icon"]
+            colors = {n: (10 + j, 200, 30) for j, n in enumerate(variants)}
+            colors.update({n: (240, 10, 10) for n in icons})
+            cells = {n: Image.new("RGB", (256, 256), c) for n, c in colors.items()}
+            sheet = rp.sheet(key, cells)
+            for i in range(layouts):
+                for k in range(tiles):
+                    back, front = rp.names(key, i, k)
+                    self.assertEqual(sheet.getpixel((i * 256 + 128, k * 256 + 128)), colors[back], (key, i, k))
+                    if front:
+                        self.assertEqual(sheet.getpixel((i * 256 + 128, 256 + 128)), colors[front], (key, i))
+            rows = tiles if tiles > 1 else 2
+            got = set(sheet.crop((0, rows * 256, 256, rows * 256 + 256)).get_flattened_data())
+            want = set(tool_art.tool_icon(rp.icon_art(key, cells), rp.ICON_BG).get_flattened_data())
+            self.assertEqual(got, want, key)
+            self.assertTrue(any(r > 150 and g < 100 and b < 100 for r, g, b in got), f"{key}: 道具の絵が icon から作られていない")
 
     def test_berth_joined_side_has_wall(self):
-        """隣につながる脇にも、手前の壁がある（隣を壊しても本体は向きを替えない。#537）。"""
-        mod = self.script()
-        # 9 は水が南で脇が両方つながり、8 は水が東で脇が両方つながる
-        for layout, point in ((9, (1, 0.6)), (8, (0.6, 1))):
-            x, y = mod.db.P(*point, mod.SLOPE_M / 2)
-            self.assertNotEqual(mod.cell(mod.PORTS["large_berth"], "back", layout).getpixel((round(x), round(y))),
-                                mod.CLEAR, layout)
+        """隣へ続く脇にも手前の壁を描く（隣を壊しても本体は向きを替えないので、壁が抜けない。#537）。"""
+        from PIL import Image
+        with Image.open(os.path.join(self.DIR, "large_berth.png")) as im:
+            im = im.convert("RGB")
+            clear = (231, 255, 255)
+            for layout, x, y in ((9, 179, 214), (8, 77, 214)):   # 向き 9 は水が南で東の脇、向き 8 は水が東で南の脇がつながる
+                self.assertNotEqual(im.getpixel((layout * 256 + x, y)), clear, layout)
 
     def test_documented(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:

@@ -99,7 +99,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 港（pak256 の物）
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は仮（箱を数式で描いた物）で、pak128 の絵は使っていない。同梱していた AMI の 256 版には港が無かったので pak256 の物にした。置き場は `objects/station/ports/`。`draw_ports.py`（MIT）が PNG と表を書き出す。検査は `tools/test_stations.py` の `PortTest`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[#849](https://github.com/128-bit-net/pak256/issues/849)）。pak128 の絵は使っていない。同梱していた AMI の 256 版には港が無かったので pak256 の物にした。置き場は `objects/station/ports/`。`draw_ports.py`（MIT）が表（`.yaml`）を書き、PNG は `blender/render_ports.py` が Blender で描く（[blender-art.md](blender-art.md) の「港」）。向きと升の辺の決まりは `layout.py`。検査は `tools/test_stations.py` の `PortTest`。
 
 | `name` | `type` | 建てる所 | 画面の名前（ja / en） |
 |---|---|---|---|
@@ -109,6 +109,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_large_berth` | `habour`（大型船の船着き場。1 升） | 水に面した 1 段の坂 | 大型船の船着き場 / Large Ship Berth |
 | `pak256_large_jetty` | `habour`（大型船の突堤。1×5） | 水に面した 1 段の坂と、その先の水 4 升 | 大型船の突堤 / Large Ship Jetty |
 
+- **会社の色**（ユーザーの決定、2026-12-22）: 小屋・上屋のある港（桟橋・岸壁・運河の船着き場）は屋根が色1・屋根の下の帯が色2。建物の無い港（大型船の船着き場・突堤）は船が着く辺の縁の帯が色1・係船柱の頭が色2。標識・黄色い線・灯り・戸・窓・水際の物は会社の色にしない。道具の絵は会社の色にせず描いた色で描く。
 - どれも旅客・郵便・貨物を扱う（`enables_pax`・`enables_post`・`enables_ware`）。大型船の突堤のほかは 1x1 タイル。`level` は桟橋 5・岸壁 5・大型船の船着き場 5・大型船の突堤 5（pak128 の港と同じく升ごとの値）・運河の船着き場 2（上の「`level` の決め方」）。登場年 1900（仮）、建設費・維持費は書いていない（本体の既定）。
 - **大型船の港 2 種**（[#537](https://github.com/128-bit-net/pak256/issues/537)、判断 347〜353）: 224.5m のフェリー（#538）向け。床は坂の上の地面と同じ高さで、上屋は置かない。大型フェリーは胴の真ん中が停留升に来るので、停め方は [船・港](https://128-bit-net.github.io/pak256/spec/ship) の「大型船の停め方」。船着き場は 16 通り（隣に並べると脇がつながる）、突堤は 4 通り。突堤を横に並べると継ぎ目に縁と係船柱が残る（判断 352 で許容）。ゲームでの確かめは [記録](records/2026-12-12_large-port.md)。
 - **岸壁の表の `level` は 6**。makeobj 60.12 は `type=dock` の `level` を 1 引いて書くので、ゲームでは 5 になる。makeobj を上げるときは見直す。
