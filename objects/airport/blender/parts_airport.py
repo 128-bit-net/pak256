@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "city", "town_buildings", "blender"))
 
-from common import G, box, cyl, mat, player_mat  # noqa: E402
+from common import G, box, cyl, light_mat, mat, player_mat  # noqa: E402
 from parts import _make_consistent, bmat, mesh_obj, snow_cap, snow_mat, wbox  # noqa: E402,F401
 from parts_industrial import steel_window, stripe  # noqa: E402,F401
 
@@ -60,6 +60,10 @@ class Site:
         self.M = materials(self.P)
         if self.winter:
             self.M["snow"] = snow_mat(self.P, "ap_snow", drift=True)
+
+    def lit(self, m, light):
+        """材質 m に夜の灯り light（tools/lights.py の名前）の印を付けた写し。道具の絵は光らせない（#964）。"""
+        return self.M[m] if self.icon else light_mat(self.M[m], light)
 
     def side(self, name):
         """この後に置く物の層（"b"・"f"）。"""
@@ -342,11 +346,12 @@ def tool_chest(sc, x, y):
     sc.B(x - 0.6, x + 0.6, y - 1.4, y + 1.4, 0.03, 0.15, "steel", name="chestfoot")
 
 
-def windows(sc, side, p, centers, w, z0, z1, frame="white", split=True):
-    """窓（枠 0.12m・2 段のガラス・水切り）。"""
+def windows(sc, side, p, centers, w, z0, z1, frame="white", split=True, lit=(), light="window"):
+    """窓（枠 0.12m・2 段のガラス・水切り）。lit は夜に灯りの点く窓（centers の中の位置）、light はその灯り。"""
     M = sc.M
     for a in centers:
-        steel_window(sc.P, side, p, a, z0, w, z1 - z0, 2 if split else 1, 1, M[frame], M["glass"], M["glass_hi"], M["coping"])
+        low, high = (sc.lit(g, light) if a in lit else M[g] for g in ("glass", "glass_hi"))
+        steel_window(sc.P, side, p, a, z0, w, z1 - z0, 2 if split else 1, 1, M[frame], low, high, M["coping"])
 
 
 # ---------- 雪 ----------

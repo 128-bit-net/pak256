@@ -42,7 +42,9 @@ def _load(name, path):
 
 da = _load("draw_airport", os.path.join(HERE, "draw_airport.py"))
 db, pv = da.db, da.pv
+import lights  # noqa: E402（tools/。夜の灯り）
 import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
+from specialcolors import safe  # noqa: E402
 
 CELL, CLEAR = da.CELL, da.CLEAR
 COPYRIGHT = da.COPYRIGHT
@@ -552,9 +554,44 @@ def building_look(key, rot, x, y):
     return pv.Look(lambda u, v: o["colour"](*f(x + u, y + v)), MATERIALS, axis="ns" if rot % 2 == 0 else "ew")
 
 
+# 夜の灯り（docs/player-color.md の「夜と灯りの色」）: (光る色, α)。昼は下の色を打ち消して、重ねた後が元の色になる
+LAMP_LIGHT = (0xFFFF53, 160)   # 進入灯の灯（昼も夜も黄。下の色と混ざって昼は元の琥珀色）
+END_LIGHT = (255, 33, 29, 150)   # 滑走路の末端の灯。昼も夜も赤の光る色（FF211D）を、下の絵に半分ほど重ねる（昼の赤の変化は小さい）
+
+
+def is_lamp(p):
+    """灯の列の絵の画素のうち、灯の琥珀色。"""
+    return p[0] - p[2] > 60 and p[0] > p[1]
+
+
+def is_end_light(p):
+    """舗装の絵の画素のうち、末端の灯の赤。"""
+    return p[0] > 150 and p[1] < 90 and p[2] < 90
+
+
+def lit(img, cells):
+    """絵 img（RGB）の cells {(x, y): (光る色, α)} に灯りを重ねた (下の絵, front の RGBA)。角の画素は 2 倍の表示で削れて
+    下の色が出るので、光らせない（昼の色を変えない）。"""
+    back, front = img.copy(), Image.new("RGBA", img.size, (0, 0, 0, 0))
+    bp, fp = back.load(), front.load()
+    for (x, y), (color, alpha) in cells.items():
+        if lights.corner(cells, x, y):
+            continue
+        _, a, under = lights.compensate(bp[x, y], (color,), alpha)
+        fp[x, y] = (color >> 16, color >> 8 & 255, color & 255, a)
+        bp[x, y] = safe(under)
+    return back, front
+
+
 @functools.lru_cache(maxsize=None)
 def building_tiles(key, rot, x, y):
     """端の飾りの 1 升の絵 (夏, 雪)。舗装に灯の列を重ねる。"""
+    return tuple(back for back, _ in building_lit(key, rot, x, y))
+
+
+@functools.lru_cache(maxsize=None)
+def building_day(key, rot, x, y):
+    """灯りを入れる前の絵 (夏, 雪)。道具の絵に使う。"""
     kind = lamp_places(key, rot).get((x, y))
     out = []
     for season, img in enumerate(pv.tiles(building_look(key, rot, x, y))):
@@ -565,6 +602,30 @@ def building_tiles(key, rot, x, y):
             img = img.copy()
             img.paste(lamp, (0, 0), shape)
         out.append(img)
+    return tuple(out)
+
+
+@functools.lru_cache(maxsize=None)
+def building_lit(key, rot, x, y):
+    """端の飾りの 1 升の ((下の絵, front) の夏, 雪)。"""
+    kind = lamp_places(key, rot).get((x, y))
+    out = []
+    for season, img in enumerate(building_day(key, rot, x, y)):
+        cells = {}
+        px = img.load()
+        lamp = lamp_cell(kind, rot, season).load() if kind else None
+        for yy in range(img.height):
+            for xx in range(img.width):
+                if lamp and is_lamp(lamp[xx, yy]):
+                    cells[(xx, yy)] = LAMP_LIGHT
+        back, front = lit(img, cells)
+        if key == "runway_overrun":
+            fp = front.load()
+            for yy in range(img.height):
+                for xx in range(img.width):
+                    if is_end_light(px[xx, yy]):
+                        fp[xx, yy] = END_LIGHT
+        out.append((back, front))
     return tuple(out)
 
 
@@ -582,8 +643,25 @@ def building_sheet(key):
                 for season, img in enumerate(building_tiles(key, rot, x, y)):
                     out.paste(img, ((col + x) * CELL, (y + (rows + 1) * season) * CELL))
         col += w
-    front = building_tiles(key, 0, o["width"] // 2, o["length"] - 1)[0]
+    front = building_day(key, 0, o["width"] // 2, o["length"] - 1)[0]
     out.paste(large_mark(tool_art.tool_icon(front, da.ICON_BG, key)), (0, CELL * rows))
+    return out
+
+
+def front_sheet(key):
+    """building_sheet と同じ並びの front（灯り）の RGBA。"""
+    o = BUILDINGS[key]
+    frames = _frames(o["width"], o["length"])
+    cols = sum(w for w, _, _ in frames)
+    rows = max(h for _, h, _ in frames)
+    out = Image.new("RGBA", (CELL * cols, CELL * (rows * 2 + 1)), (0, 0, 0, 0))
+    col = 0
+    for rot, (w, h, _) in enumerate(frames):
+        for y in range(h):
+            for x in range(w):
+                for season, (_, img) in enumerate(building_lit(key, rot, x, y)):
+                    out.paste(img, ((col + x) * CELL, (y + (rows + 1) * season) * CELL))
+        col += w
     return out
 
 
@@ -614,6 +692,15 @@ def building_table(key):
             lines.append(f"    {y}:")
             for x in range(w):
                 lines.append(f"      {x}: {{0: {{0: {{0: {key}.{y}.{col + x}, 1: {key}.{y + rows + 1}.{col + x}}}}}}}")
+        col += w
+    lines.append("frontimage:       # 夜に点く灯（backimage と同じ並び）")
+    col = 0
+    for rot, (w, h, _) in enumerate(frames):
+        lines.append(f"  {rot}:")
+        for y in range(h):
+            lines.append(f"    {y}:")
+            for x in range(w):
+                lines.append(f"      {x}: {{0: {{0: {{0: {key}_front.{y}.{col + x}, 1: {key}_front.{y + rows + 1}.{col + x}}}}}}}")
         col += w
     return "\n".join(lines) + "\n"
 
@@ -651,7 +738,9 @@ def ref_along(side):
 STOPS = {
     "air_stop_large": dict(
         name="pak256_airport_large",
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1900", "noinfo: 1"],
+        lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1900", "noinfo: 1",
+             "height_clearance: 2  # 上に空けておく段数。2 枚目の絵があると本体が 1 升ぶん高く数えるので、絵の高さから決まる値に止める"],
         note="大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り",
     ),
 }
@@ -668,7 +757,7 @@ def stop_table(key):
     ] + o["dat"] + [
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
-    ] + da.building_images(key, False)
+    ] + da.building_images(key, False, o["lit"])
     return "\n".join(lines) + "\n"
 
 
@@ -763,6 +852,7 @@ def main():
         write(FOLDER[key], key, way_sheet(key), way_table(key))
     for key in BUILDINGS:
         write(FOLDER[key], key, building_sheet(key), building_table(key))
+        front_sheet(key).save(os.path.join(HERE, FOLDER[key], key + "_front.png"), optimize=True)
     for key in STOPS:
         write(FOLDER[key], key, None, stop_table(key))
     write(FOLDER["hangar_3x3"], "hangar_3x3", None, wide_table())

@@ -243,8 +243,9 @@ def from_open(side, along, across):
 
 BUILDINGS = {
     "air_stop": dict(
-        name="pak256_airport", front=False,
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1900", "noinfo: 1"],
+        name="pak256_airport", front=False, lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1900", "noinfo: 1",
+             "height_clearance: 1  # 上に空けておく段数。2 枚目の絵があると本体が 1 升ぶん高く数えるので、絵の高さから決まる値に止める"],
         note="空港の駅（駐機場とターミナル）。誘導路の行き止まりに置く。向き 4 通り",
     ),
     "air_depot": dict(
@@ -263,12 +264,15 @@ def seasons(summer, winter):
     return "{" + ", ".join(f"{i}: {winter if i == 2 else summer}" for i in range(SEASONS)) + "}"
 
 
-def building_images(key, front):
+def building_images(key, front, lit=False):
     """1 升の建物の絵の行（シートの並びは blender/render_airport.py）。
-    前の絵が無い物は行 0 = 夏・1 = 雪。ある物は、後ろの絵（行 0。舗装と口の中なので雪が無い）が季節で同じ、前の絵が行 1 = 夏・3 = 雪。"""
+    前の絵が無い物は行 0 = 夏・1 = 雪。ある物は、後ろの絵（行 0。舗装と口の中なので雪が無い）が季節で同じ、前の絵が行 1 = 夏・3 = 雪。
+    lit の物は、後ろの絵の高さ 1 に、灯りだけの絵（行 3 = 夏・4 = 雪）が足る。本体は高さ 1 の絵を 256px 上に、飛行機より先に描くので、
+    256px 下げて高さ 0 の絵に重ねる。前の絵に置くと、駐機中の飛行機の翼と尾翼に灯りが透けて出る（#964）。"""
     lines = ["backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは 0 南につながる・1 東・2 北・3 西"]
     for i in range(4):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {seasons(f'{key}.0.{i}', f'{key}.0.{i}' if front else f'{key}.1.{i}')}}}}}}}}}")
+        light = ", 1: {0: " + seasons(f'"{key}.3.{i},0,{CELL}"', f'"{key}.4.{i},0,{CELL}"') + "}" if lit else ""   # 夜の灯り
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {seasons(f'{key}.0.{i}', f'{key}.0.{i}' if front else f'{key}.1.{i}')}}}{light}}}}}}}")
     if front:
         lines.append("frontimage:       # 飛行機の上に描く")
         for i in range(4):
@@ -287,7 +291,7 @@ def building_table(key):
     ] + o["dat"] + [
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
-    ] + building_images(key, o["front"])
+    ] + building_images(key, o["front"], o.get("lit", False))
     return "\n".join(lines) + "\n"
 
 
