@@ -14,9 +14,7 @@ CLEAR = (231, 255, 255)
 
 # 段をそろえて描く絵（objects/ からの道）。幅は tools/greys.py の表
 ART = (
-    "city/town_buildings/row_house", "city/town_buildings/store", "city/town_buildings/shop",
-    "city/town_buildings/townhall", "city/town_buildings/apartment", "city/town_buildings/house_small",
-    "city/town_buildings/factory",
+    "city/town_buildings/townhall", "city/town_buildings/factory",
     "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
@@ -29,14 +27,15 @@ ART = (
 )
 # 夜の灯りを置いた絵（#938）。段は灯りを置く前にそろえる（render.lit_cells の level）。灯りの下の画素は昼の打ち消しで色を変えるので、
 # 書いた絵にもう一度後処理をかける比べ方（ART の test_no_step_mismatch_left）は合わない。赤紫の割合だけを見る。
-LIT_ART = ("city/town_buildings/office",)
+LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
+           "city/town_buildings/house_small", "city/town_buildings/row_house")
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
 ALLOW = {
     "station/ports/pier": 21.0,           # 杭と桁の暗い木の茶色
     "station/ports/canal_wharf": 15.0,    # 板の側面の暗い木の茶色
-    "city/town_buildings/store": 5.0,     # れんがの壁に接する縦どい・窓の縁の混色
+    "city/town_buildings/store": 7.5,     # れんがの壁に接する縦どい・窓の縁の混色と、夜の灯りの昼の打ち消し（back の値。front を重ねると約 5.3%）
     "city/town_buildings/factory": 2.0,   # れんがに接する縦どい・屋根の縁・ひさしの混色
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色

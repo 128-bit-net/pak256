@@ -5,12 +5,13 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   中心は原点。勾配の浅い切妻で、棟は y の向き。妻は y の両端で、画面の左の面（+y）が妻の表（巻き上げ戸 3 つ・通用口・荷捌きの庇・妻の換気口）、
   右の面（+x）が軒の側（高窓の帯・縦樋）。
 - 屋根は波板（形の波。波の筋は軒から棟へ）。外壁は角波の鋼板（材質の縦の縞）。巻き上げ戸は横の筋の波板（スラット）。
+- 夜の灯り（tools/lights.py）は、通用口の小窓と、中 2 階の事務所（高窓の帯の、手前の 2 つ）だけ。
 - 冬は、屋根の 2 枚の斜面・棟・荷捌きの庇に雪を載せる。壁・窓・戸は夏と同じ。
 """
 import bpy
 
 from common import box, mat
-from parts import bmat, decal_mat, snow_mat, snow_cap, wbox
+from parts import LIT_IN_A, LIT_IN_TOP, LIT_IN_Z, bmat, decal_mat, light_inside, snow_mat, snow_cap, wbox
 from parts_industrial import (downpipe, gable, gutter, plate, roller_shutter, roof_sheet, steel_door, steel_window,
                               stripe)
 
@@ -76,7 +77,9 @@ def build(variant):
     # 妻の表（+y）: 巻き上げ戸 3 つ（3.2×4.2m）・通用口・荷捌きの庇（x -9〜9m、1.8m 出、下端 5.0m）・妻の換気口
     for xd in DOORS:
         roller_shutter(P, "+y", y1, xd, 3.2, 4.2, slat, rail, trim, dark, period=SLAT, amp=0.05)
-    steel_door(P, "+y", y1, (DOORS[0] + DOORS[1]) / 2, 0.9, 2.1, sash, leaf, g_hi, step=conc)
+    before, da = set(P.children), (DOORS[0] + DOORS[1]) / 2
+    steel_door(P, "+y", y1, da, 0.9, 2.1, sash, leaf, g_hi, step=conc)
+    light_inside(P, before, "+y", da - 0.6, da + 0.6, 1.0, 2.1, {g_hi: "entrance"})   # 戸の小窓（2×3px）は全部。踏み段は細いので光らせない
     cx0, cx1, cd, cz = CANOPY
     wbox(P, "+y", y1, cx0, cx1, 0.0, cd, cz, cz + 0.22, canm, name="canopy")
     wbox(P, "+y", y1, cx0, cx1, cd - 0.06, cd, cz - 0.1, cz, canm, name="canopylip")
@@ -88,7 +91,10 @@ def build(variant):
     # 軒の側（+x）: 高窓の帯（y -4.36〜4.36m、z 5.6〜7.0m）に窓 4 つ
     # 1 本の帯の窓を 8 つに割る（窓を 4 つ並べると、隣の水切りが同じ面で重なる）
     band = D - 2 * 0.1 * 26.4
-    steel_window(P, "+x", x1, 0.0, 5.6, band - 0.24, 1.4, 8, 1, sash, g_lo, g_hi, trim)
+    before, gw = set(P.children), band - 0.24
+    steel_window(P, "+x", x1, 0.0, 5.6, gw, 1.4, 8, 1, sash, g_lo, g_hi, trim)
+    # warm にしない: 本体の縮小は front の右端の列を落とすことがあり、強い灯りだと打ち消した紫の下の色が出る（#962）
+    light_inside(P, before, "+x", gw / 4 + 0.05, gw / 2 - LIT_IN_A, 5.6 + LIT_IN_Z, 7.0 - LIT_IN_TOP, {g_lo: "warm_dim", g_hi: "warm_dim", sash: "floor"})
     wins = [-band / 2 + band / 4 * (i + 0.5) for i in range(4)]
 
     # 窓の下の錆の垂れ（縦の面だけ）と、戸の脇の汚れ
