@@ -325,7 +325,7 @@ class TreeTableTest(unittest.TestCase):
                         self.assertLess(a, b * 0.5, f"{name} season {season} が葉を落としていない")
                     for season in (1, 3):  # 秋・春は葉があって、夏と色が違う
                         self.assertGreater(differing_pixels(img, rows[0], rows[season], AGES - 1), 500)
-                if name in ("cedar", "spruce"):  # 冬は雪の少ない枝を混ぜて、雪の絵より緑を多く残す
+                if name in ("cedar", "spruce"):  # 冬の行は、雪の行より緑を多く残す
                     for age in range(AGES):
                         winter, snow = (sum(1 for r, g, b in cell_pixels(img, rows[season], age)
                                             if (r, g, b) != CLEAR and g > r + 12 and g > b and r + g + b < 390)

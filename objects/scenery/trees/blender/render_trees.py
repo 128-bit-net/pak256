@@ -51,6 +51,10 @@ def main(argv=None):
     unknown = [s for s in a.species if s not in SPECIES]
     if unknown:
         ap.error(f"知らない種類: {' '.join(unknown)}")
+    ages = [f"{look}_{age}" for s in a.species or SPECIES for look in SPECIES[s]["looks"] for age in range(AGES)]
+    wrong = [v for v in a.only or [] if v not in ages]
+    if wrong:
+        ap.error(f"知らない見た目_age: {' '.join(wrong)}")
     for s in a.species or SPECIES:
         looks = SPECIES[s]["looks"]
         names = [v for v in (f"{s}_{look}_{age}" for look in looks for age in range(AGES)) if not a.only or v.split("_", 1)[1] in a.only]

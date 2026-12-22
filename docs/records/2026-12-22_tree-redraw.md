@@ -75,11 +75,11 @@
 - 同じ環境でもう一度 120 枚を描き、8 枚のシートとも画素まで同じだった。
 - `tools/run_tests.py`・`tools/build.py`・`tools/check_zip.py`・`tools/redraw_check.py --content`・docs-lint が通った。
 - 色を直した後は、手元で `tools/run_tests.py`・`tools/build.py`・`tools/redraw_check.py --content`・docs-lint を流した。
-- 手元の GPU で 8 種を描き直してコミット済みのシートと比べると、差は縁の丸め（最大 2〜3）で、ケヤキの冬の age 3 の 1 画素だけが大きく違った（透明と不透明の入れ替わり。最大の差 202 で、`redraw_check.py --blender` の既定の幅 160 を超える）。`redraw_check.py --blender` そのものは流していない。
+- 手元の GPU で 8 種を描き直してコミット済みのシートと比べると、差は縁の丸め（最大 2〜3）で、ケヤキの冬の age 3 の 1 画素だけが大きく違った（透明と不透明の入れ替わりで、`redraw_check.py` が許す入れ替わりの範囲）。`redraw_check.py --blender` そのものは流していない。
 - 面の重なりの検査（`tools/blender/coplanar.py`）は流していない。葉の房は互いに重なる作りで、0 組にならない。
 
 ## 確かめていないこと
 
 - ゲームでは、6 気候と雪線の上下の林の夏・秋・冬・春、縮めた表示の冬、夜、熱帯・北極の直す前との比べを撮った。明るさの設定を変えた画面と、縮めた表示で画面を動かしたときのちらつきは見ていない。
-- GPU で描いたときの差、手本（ほかの pak セット・写真）との比べ、葉どうしの面の重なり。
+- `redraw_check.py --blender` での判定、手本（ほかの pak セット・写真）との比べ、葉どうしの面の重なり。
 - サイトの画面の切り出しは [site_crop.py](2026-12-22_tree-redraw/site_crop.py)。撮影は 2026-12-01 の `shoot.py trees` を使った。
