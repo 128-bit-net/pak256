@@ -1,4 +1,5 @@
 """煙の縮め方（Blender の外。docs/smoke.md）。MIT License。Pillow だけで動く。
+Blender の中のモデル（smoke.py）も BOX を読むので、Pillow は絵を組む関数の中で読み込む（手元の Blender の Python には Pillow が無い）。
 
 ほかの物の縮め方（tools/blender/post.py）は半透明を切り捨てるので、煙だけここで縮める。Blender が描いた 1 コマ（<煙>_<コマ>_raw.png）から、
 半透明を残した 256 のセルを作り、横に並べる。
@@ -11,8 +12,6 @@
 """
 import bisect
 import os
-
-from PIL import Image
 
 from smoke_spec import CELL, frame_values
 
@@ -107,6 +106,8 @@ def cell(spec, rows):
     """1 コマの不透明度から 256 のセル（RGBA）を作る。粒の中心を spec["center"] に置く。"""
     if any(rows[0]) or any(rows[-1]) or any(r[0] or r[-1] for r in rows):
         raise ValueError(f"{spec['stem']}: 煙が描く四角の端に届いている")
+    from PIL import Image
+
     alpha = Image.frombytes("L", (BOX, BOX), bytes(a for r in rows for a in r))
     x, y = spec["center"][0] - BOX // 2, spec["center"][1] - BOX // 2
     if any(any(r) for r in rows[CELL - y:]):
@@ -123,6 +124,8 @@ def sheet(spec, raws):
     """描いたコマ（PIL の RGBA の並び）から、コマを横に並べたシートを作る。"""
     if len(raws) != spec["frames"]:
         raise ValueError(f"{spec['stem']}: コマが {len(raws)} 枚（{spec['frames']} 枚のはず）")
+    from PIL import Image
+
     out = Image.new("RGBA", (CELL * len(raws), CELL), (0, 0, 0, 0))
     for i, rows in enumerate(alphas(spec, [shrink(im) for im in raws])):
         out.paste(cell(spec, rows), (CELL * i, 0))
