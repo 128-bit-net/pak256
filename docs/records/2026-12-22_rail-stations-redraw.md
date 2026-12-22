@@ -23,7 +23,7 @@
 | 地上の貨物: 前後とゲーム | ![地上の貨物](2026-12-22_rail-stations-redraw-screens/02_freight.jpg) |
 | 高架の旅客: 前後とゲーム | ![高架の旅客](2026-12-22_rail-stations-redraw-screens/03_passenger_elev.jpg) |
 | 高架の貨物: 前後とゲーム | ![高架の貨物](2026-12-22_rail-stations-redraw-screens/04_freight_elev.jpg) |
-| 列車が停まった所 | ![停車](2026-12-22_rail-stations-redraw-screens/09_stopped.jpg) |
+| 列車が停まった所（地上の旅客は 1 行目の画面） | ![停車](2026-12-22_rail-stations-redraw-screens/09_stopped.jpg) |
 | 会社の色 3 組・16 の向き（地上の旅客） | ![色（地上の旅客）](2026-12-22_rail-stations-redraw-screens/05_colors_train_station.jpg) |
 | 同（地上の貨物） | ![色（地上の貨物）](2026-12-22_rail-stations-redraw-screens/06_colors_freight_station.jpg) |
 | 同（高架の旅客） | ![色（高架の旅客）](2026-12-22_rail-stations-redraw-screens/07_colors_train_station_elev.jpg) |
