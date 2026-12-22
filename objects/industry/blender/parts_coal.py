@@ -2,6 +2,7 @@
 
 炭鉱の本番の絵（#866。案 W6 の石炭）の部品を、そのまま移した物。値を変えると炭鉱の絵も変わる（変えたら両方を描き直す）。
 使い方: m = coal_materials(接頭辞, P) → coal_heap（高さの関数の山）→ foot_points・face_points（裾と斜面の塊の位置）→ pile_lumps。
+まとめて 1 つのメッシュにする Batch と、上を向く面に雪を混ぜる snowy は、石炭でない物（炭鉱の鉄の構造・丸太）にも使う。
 冬は形を作る前に coal_snow(m, P)。車両の積荷のような小さい山は coal_heap と heap_lumps。
 座標は parts_industry.py と同じ「ゲームの座標」（m）。
 """

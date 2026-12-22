@@ -6,7 +6,6 @@
 親の空オブジェクトを敷地の中心が原点に来るようにずらす（カメラの原点は敷地の中心）。
 材質は手続きだけ（写真・質感の画像は使わない）。
 """
-import math
 import os
 import random
 import sys
