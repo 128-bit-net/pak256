@@ -136,7 +136,12 @@ def concrete(name, rgb, cloud=0.05, cloud_scale=0.9, mottle=0.0, mottle_scale=2.
         dx, dy = N.wrap(N.sub(x, TILE / 2 - inset)), N.wrap(N.sub(y, inset - TILE / 2))
         d_side = N.math("ABSOLUTE", pick(dx, dy))
         d_top = N.math("MINIMUM", N.math("ABSOLUTE", dx), N.math("ABSOLUTE", dy))
+        # 斜めの桁の側面: 両端の辺（南・東）に、桁に沿う距離で引く（片方の座標だけで引くと、片端にだけ太い線が出る）
+        turn = N.math("ABSOLUTE", nor.outputs[0])
+        diag = N.mul(side, N.mul(N.math("GREATER_THAN", turn, 0.4), N.math("LESS_THAN", turn, 0.86)))
+        d_side = N.add(N.mul(d_side, N.sub(1.0, diag)), N.mul(N.mul(d_top, math.sqrt(2)), diag))
         near = N.add(N.mul(d_side, side), N.mul(d_top, N.sub(1.0, side)))
+        soft = N.sub(1.0, N.mul(diag, 0.55))  # 分岐では隣の桁の継ぎ目と並ぶので、斜めの側面は弱く引く
 
         if panel:
             t = N.math("DIVIDE", N.add(pick(dx, dy), panel.get("at", 0.0) + TILE), panel["length"])
@@ -182,16 +187,20 @@ def concrete(name, rgb, cloud=0.05, cloud_scale=0.9, mottle=0.0, mottle_scale=2.
         if joint:
             if joint.get("dirt"):
                 close = N.step(near, joint["reach"], joint["width"])
-                ks.append(N.dark(joint["dirt"], N.mul(close, N.step(thin, 0.36, 0.56))))
+                ks.append(N.dark(joint["dirt"], N.mul(N.mul(close, soft), N.step(thin, 0.36, 0.56))))
             if joint.get("plate"):
                 on = N.step(near, joint["plate"] + 0.02, joint["plate"] - 0.02)
-                ks.append(N.add(1.0, N.mul(on, joint["plate_k"] - 1.0)))
+                ks.append(N.add(1.0, N.mul(N.mul(on, soft), joint["plate_k"] - 1.0)))
             half = joint["width"] / 2
-            ks.append(N.dark(joint["dark"], N.step(near, half + 0.02, half - 0.02)))
+            ks.append(N.dark(joint["dark"], N.mul(soft, N.step(near, half + 0.02, half - 0.02))))
 
         total = ks[0] if ks else 1.0
         for k in ks[1:]:
             total = N.mul(total, k)
+        if joint:
+            # 線路の終わりの端の面（升の辺にある、辺を向いた面）には、側面の筋・型枠・継ぎ目を描かない
+            end = N.mul(side, N.math("GREATER_THAN", N.math("ABSOLUTE", pick(y, x)), TILE / 2 - 0.005))
+            total = N.add(N.mul(total, N.sub(1.0, end)), N.mul(end, 0.95))
         mix = tree.nodes.new("ShaderNodeCombineColor")
         for i in range(3):
             tree.links.new(N.mul(total, rgb[i]), mix.inputs[i])
@@ -201,8 +210,9 @@ def concrete(name, rgb, cloud=0.05, cloud_scale=0.9, mottle=0.0, mottle_scale=2.
     return make
 
 
-def snowed(make, name, rgb=(0.92, 0.94, 0.97)):
-    """make の材質の写しで、上を向いた面だけを雪の色にした材質を返す関数。"""
+def snowed(make, name, rgb=(0.92, 0.94, 0.97), glow=0.0):
+    """make の材質の写しで、上を向いた面だけを雪の色にした材質を返す関数。
+    glow: 雪の面に足す明るさ。桁の影の中の小さな面が、雪に見えない灰色になるのを防ぐ（日なたが明るくなりすぎない分、元の色を下げる）"""
     def snow():
         found = bpy.data.materials.get(name)
         if found:
@@ -216,9 +226,15 @@ def snowed(make, name, rgb=(0.92, 0.94, 0.97)):
         tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], nor.inputs[0])
         mix = tree.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
-        tree.links.new(N.math("GREATER_THAN", nor.outputs[2], 0.9), mix.inputs["Factor"])
+        up = N.math("GREATER_THAN", nor.outputs[2], 0.9)
+        tree.links.new(up, mix.inputs["Factor"])
+        if glow:
+            shader = tree.nodes["Principled BSDF"]
+            shader.inputs["Emission Color"].default_value = (*rgb, 1)
+            tree.links.new(N.mul(up, glow), shader.inputs["Emission Strength"])
+            rgb_lit = tuple(v * (1 - 1.25 * glow) for v in rgb)
         tree.links.new(color.links[0].from_socket, mix.inputs[6])
-        mix.inputs[7].default_value = (*rgb, 1)
+        mix.inputs[7].default_value = (*(rgb_lit if glow else rgb), 1)
         tree.links.new(mix.outputs[2], color)
         return m
     return snow

@@ -16,6 +16,7 @@ CHAMFER = 0.05       # 桁の上の角の面取り
 PANEL = 10 / 6       # 型枠 1 枚の長さ（4.4m）
 RAIL_DROP = 0.40     # 電車線の中心の、桁の上面からの下がり（地上・高架で同じ。境でつながる）
 RAIL_H, RAIL_OUT = 0.12, 0.07  # 電車線の高さ・桁の外の面からの出（約 2px・1px）。くぼみのある高架でも同じ位置
+RAIL_END = 0.30      # 線路の終わりで、電車線を桁の端の手前で止める長さ
 WAIST = 0.10         # 高架の桁の側面のくぼみの深さ
 SUPPORTS = 6         # 電車線の支えの数（升の直線 1 つあたり。4.4m おき。型枠の継ぎ目と半分ずらす）
 PAD_H = 0.15         # 地上の桁の受け台の高さ
@@ -126,9 +127,10 @@ class Mono:
         w, t, c, bottom = self.half * k, self.top, CHAMFER, self.bottom
         right = [(w, bottom + c), (w, t - c), (w - c * k, t)]
         if self.elevated:
-            # 側面の中ほどのくぼみ（案内輪が走る上の帯と、下の帯の間）
+            # 側面の中ほどのくぼみ（案内輪が走る上の帯と、下の帯の間）。上の縁の下は、電車線の裏までなだらかに引っ込める
+            # （急に引っ込めると、手前へ下る坂で縁の下の影が見え、電車線が二重に見える）
             d, low = WAIST * k, bottom + 0.1
-            right = [(w, bottom + c), (w, low), (w - d, low + 0.05), (w - d, t - 0.22), (w, t - 0.17), (w, t - c), (w - c * k, t)]
+            right = [(w, bottom + c), (w, low), (w - d, low + 0.05), (w - d, t - RAIL_DROP - 0.02), (w, t - 0.15), (w, t - c), (w - c * k, t)]
         right = [(w - c * k, bottom)] + right
         return right + [(-u, z) for u, z in reversed(right)]
 
@@ -166,9 +168,19 @@ class Mono:
         def shape(path, k):
             # 桁の側面からの出は、斜めでも同じ（幅の倍率は桁の半幅にだけ掛ける）
             w = self.half * k - self.half
+            path = self.short_of_end(path)
             return self.p.merge([self.p.sweep(path, [(s * (a + w), z) for a, z in ((u0, z0), (u1, z0), (u1, z1), (u0, z1))][::s])
                                  for s in (1, -1)])
         return shape
+
+    def short_of_end(self, path, back=RAIL_END):
+        """線路の終わり（升の中か辺ちょうどで止まる端）では、back だけ手前で止めた経路。隣へ続く端は升の外まで延びているので、そのまま"""
+        path = list(path)
+        for i, j in ((0, 1), (-1, -2)):
+            a, b = path[i], path[j]
+            if max(abs(a.x), abs(a.y)) < self.p.TILE / 2 + 1e-3 and (b - a).length > 2 * back:
+                path[i] = a + (b - a).normalized() * back
+        return path
 
     def blocks(self, spots, length, u0, u1, z0, z1):
         """経路に沿って並ぶ箱を、桁の両側に置く。spots(道のり) は道のりの割合の一覧"""
@@ -200,8 +212,9 @@ class Mono:
             right = [(w * k, bottom + i), (w * k, top - i)]
             if self.elevated:  # 上の縁の張り出しも延ばす。無いと、下の縁の光が升の辺のそばだけ強くなる
                 lip = (half - 0.03) * k
-                right[1:1] = [(w * k, top - 0.20), (lip, top - 0.15), (lip, top - 0.08)]
-            return self.p.sweep(path, right + [(-u, z) for u, z in reversed(right)])
+                right[1:1] = [(w * k, top - RAIL_DROP), (lip, top - 0.17), (lip, top - 0.08)]
+            # 線路の終わりでは少し手前で止める（端の面が桁の端と重なると、影の筋が出る）
+            return self.p.sweep(self.short_of_end(path, 0.08), right + [(-u, z) for u, z in reversed(right)])
 
         def supports(total):
             n = max(1, round(SUPPORTS * total / self.p.TILE))
@@ -277,7 +290,8 @@ class Mono:
         profile["junction_no_shadow"] = names
         snow = {"mono_top": ("mono_snow", SNOW, 0.9), "mono_run": ("pak256_mono_snow_run", (0.74, 0.76, 0.79), 0.9),
                 "mono_gate_pier": snowed(pier, f"pak256_mono_pier_snow_{self.tag}")}
-        snow.update({n: snowed(seat, f"pak256_mono_seat_snow_{self.tag}") for n in ("mono_pad", "mono_gate_seat", "mono_gate_foot")})
+        snow.update({n: snowed(seat, f"pak256_mono_seat_snow_{self.tag}") for n in ("mono_gate_seat", "mono_gate_foot")})
+        snow["mono_pad"] = snowed(seat, "pak256_mono_pad_snow", glow=0.2)
         profile["snow_skin"] = snow
         profile["skin"] = {}
         p._M_MONO_PIER = pier
