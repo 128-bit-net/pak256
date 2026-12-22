@@ -17,7 +17,7 @@
 
 ## 直さなかった所
 
-- 高架のモノレールの駅で線路が手前の向きのとき、脚がホームより手前の桁の上に描かれる。直す前の絵も同じ位置で同じ。前後の分け方を変えないために直していない。
+- 高架のモノレールの駅で線路が手前の向きのとき、脚がホームより手前の桁の上に描かれる。直す前の絵も同じ位置で同じ。脚は全部手前の層に置く作り（引いた: docs/records/2026-12-09_gate-station.md:39-40）で、前後の分け方は変えない決まりなので直していない。分け方を変えて直るかは試していない。
 
 ## 画面
 
@@ -27,9 +27,11 @@
 | 狭軌の貨物の停車 | ![狭軌の貨物](2026-12-22_other-gauge-stations-redraw-screens/zoom_narrow_stop_freight.jpg) |
 | 狭軌の島式（旅客と貨物が隣） | ![狭軌の島式](2026-12-22_other-gauge-stations-redraw-screens/zoom_narrow_island.jpg) |
 | 広軌の旅客の停車 | ![広軌の旅客](2026-12-22_other-gauge-stations-redraw-screens/zoom_wide_stop_pax.jpg) |
+| 広軌の貨物の停車 | ![広軌の貨物](2026-12-22_other-gauge-stations-redraw-screens/zoom_wide_stop_freight.jpg) |
 | モノレールの停車 | ![モノレール](2026-12-22_other-gauge-stations-redraw-screens/zoom_mono_stop_pax.jpg) |
 | モノレールの島式 | ![モノレールの島式](2026-12-22_other-gauge-stations-redraw-screens/zoom_mono_island.jpg) |
 | 高架のモノレールの停車 | ![高架のモノレール](2026-12-22_other-gauge-stations-redraw-screens/zoom_elev_stop_pax.jpg) |
+| 建てる順を逆にした並び、南北の 1 線・2 線（後） | ![向きと並び](2026-12-22_other-gauge-stations-redraw-screens/directions.jpg) |
 | ゲームの中の会社の色 3 組（狭軌） | ![色（狭軌）](2026-12-22_other-gauge-stations-redraw-screens/gamecolor_narrow.jpg) |
 | 同（広軌） | ![色（広軌）](2026-12-22_other-gauge-stations-redraw-screens/gamecolor_wide.jpg) |
 | 同（モノレール） | ![色（モノレール）](2026-12-22_other-gauge-stations-redraw-screens/gamecolor_mono.jpg) |

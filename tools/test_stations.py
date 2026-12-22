@@ -234,6 +234,47 @@ class StationTest(unittest.TestCase):
                     y = int(128 + (u + v) * 64 - 2.4 * 5.94) - shift
                     self.assertEqual(px[x, y] != (231, 255, 255), want, f"{key}: {axis} c={c}")
 
+    def test_monorail_near_platform(self):
+        """モノレールの手前の向き（0〜7）のホーム（高さ 2.4m、c = 0.62〜0.96）は前の絵に入る。高架の後ろの絵は空、地上の後ろの絵は線路の側の柱だけ。"""
+        from PIL import Image
+        for key in ("monorail_station", "monorail_station_elev"):
+            elev = key.endswith("_elev")
+            with Image.open(stop_sheet_path("monorail_stops", key)) as im:
+                px = im.convert("RGB").load()
+            shift = ELEV_SHIFT if elev else 0
+            for col, axis in ((0, "NS"), (1, "EW")):
+                for c, want in ((0.58, False), (0.63, True), (0.95, True)):
+                    a = 0.09
+                    u, v = (c, a) if axis == "NS" else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - 2.4 * 5.94) - shift
+                    self.assertEqual(px[x, 256 + y] != (231, 255, 255), want, f"{key}: {axis} c={c} の前の絵")
+                    if c > 0.9:
+                        self.assertEqual(px[x, y], (231, 255, 255), f"{key}: {axis} c={c} の後ろの絵にホームがある")
+            if elev:
+                for col in range(8):
+                    self.assertEqual({px[col * 256 + x, y] for x in range(256) for y in range(256)}, {(231, 255, 255)}, f"{key}: 後ろの絵 {col} 列")
+
+    def test_gauge_stations_match_rail(self):
+        """狭軌・広軌の駅は、標準軌の同じ役の駅と同じ絵（描画の誤差は 8 まで）。違うのは道具の絵の地の色だけ（緑・赤茶）。"""
+        from PIL import Image, ImageChops
+
+        def load(folder, key):
+            with Image.open(stop_sheet_path(folder, key)) as im:
+                return im.convert("RGB")
+
+        plates = {}
+        for role in ("train_station", "freight_station"):
+            base = load("rail_stops", role).crop((0, 0, 4096, 512))
+            for g in ("narrow", "wide"):
+                sheet = load(f"{g}_stops", f"{g}_{role}")
+                diff = ImageChops.difference(base, sheet.crop((0, 0, 4096, 512)))
+                self.assertLessEqual(max(hi for _, hi in diff.getextrema()), 8, f"{g}_{role}: 標準軌の {role} の絵と違う")
+                plates[g] = sheet.getpixel((96, 512 + 10))
+        (nr, ng, nb), (wr, wg, wb) = plates["narrow"], plates["wide"]
+        self.assertTrue(ng > nr and ng > nb, f"狭軌の道具の絵の地が緑でない {plates['narrow']}")
+        self.assertTrue(wr > wg and wr > wb, f"広軌の道具の絵の地が赤茶でない {plates['wide']}")
+
     def test_monorail_elevated_shift(self):
         """高架のモノレールの駅の絵のずらし（ELEV_SHIFT）は、手前の角の脚の下端がセルに収まる最小の px。"""
         import math

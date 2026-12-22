@@ -12,7 +12,6 @@ DECK_M = 0.4                      # ホームの床板の厚み
 NEAR = (0.62, 0.96)               # ホームの c の範囲（タイルの割合。0.5 が中心）。車両の車体は 0.42〜0.58
 PLATFORM_C = (round((NEAR[0] - 0.5) * TILE, 3), round((NEAR[1] - 0.5) * TILE, 3))   # 3.168〜12.144
 END_A = 0.05 * TILE               # 連なりの端で、ホームを手前で止める長さ
-END_UP = 0.2                      # 連なりの端の縁を、ホームより上げる高さ
 
 # 地上の駅の、ホームを支える柱（a の位置・太さ。c は線路の側と外の側の 2 列）
 COLUMN_A = tuple(round((a - 0.5) * TILE, 3) for a in (0.08, 0.5, 0.92))
@@ -33,6 +32,5 @@ LEG_M = 0.9                       # 脚の 1 辺（門の脚と同じ）
 ELEV_HEIGHT_M = 10.78             # 高架の高さ（2 段）
 GIRDER_BOTTOM_M = 8.40            # 桁の下面（地面から）
 LEG_BOTTOM = GIRDER_BOTTOM_M - ELEV_HEIGHT_M   # 脚の下端（道の高さから。負）
-LEG_TOP = PLATFORM_Z
 # 手前の角の脚の下端は、セル（256px）の下端を越える。越える分だけ絵を上へずらして描き、dat の画像の指定（yoff）で戻す（検査が値を確かめる）
 ELEV_SHIFT = 12
