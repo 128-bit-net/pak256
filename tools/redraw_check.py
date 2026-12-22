@@ -26,12 +26,13 @@
     python -X utf8 tools/redraw_check.py --blender --exact
     python -X utf8 tools/redraw_check.py --blender --content
 - 対象を絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す。
-  実物のフォルダ・ファイルのパスはその中・そのファイルだけ、ほかは部分一致（emu は emu_2・emu_trailer にも合う）。
+  実物のフォルダのパスはその中だけ、ほかは部分一致（emu は emu_2・emu_trailer にも合う）。
   合う物の無い名前が 1 つでもあれば、何も流さず終了コード 2 で、選べる名前を出す。--list は流さずに、流す物だけを出す。
-  絞ったときは、流した数と流していない数を出す（流していない物の差は確かめていない）。共通の部品（tools/blender/ や、
-  ほかの物も読むモデル）を直したときは、名前を付けずに全部を流す。
+  絞ったときは、流した数と流していない数を出す（流していない物の差は確かめていない）。合わせるのは描くスクリプトのパスだけで、
+  どの絵を描くかは見ない（モノレール・狭軌・広軌の駅は rail_stops の render_rail.py が描く）。共通の部品（tools/blender/ や、
+  ほかの物も読むモデル・部品）を直したときは、名前を付けずに全部を流す。
     python -X utf8 tools/redraw_check.py --blender headquarters
-    python -X utf8 tools/redraw_check.py --blender objects/vehicle/rail/emu --list
+    python -X utf8 tools/redraw_check.py --blender objects/city/headquarters --list
 - 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
   見える画素の差が NEAR_MAX・NEAR_GT8・NEAR_MEAN に、透明と不透明の入れ替わりが NEAR_FLIP に収まるものを「差なし」とし、違う画素の割合と
   最大の差を出す。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
@@ -510,7 +511,7 @@ def render_blender(root, script, device=None):
 
 
 def match_blender(root, name, scripts):
-    """name に合うスクリプト。root の中の実物のパス（絶対パスも）は、そのファイルかフォルダの中だけ。ほかは部分一致。"""
+    """name に合うスクリプト。root の中の実物のフォルダのパス（絶対パスも）は、その中だけ。ほかは部分一致。"""
     norm = name.replace("\\", "/")
     if os.path.isabs(name):
         try:
@@ -522,11 +523,8 @@ def match_blender(root, name, scripts):
     norm = norm.rstrip("/")
     if norm in ("", ".", ".."):
         return []
-    path = os.path.join(root, norm)
-    if "/" in norm and os.path.isdir(path):
+    if "/" in norm and os.path.isdir(os.path.join(root, norm)):
         return [s for s in scripts if s.startswith(norm + "/")]
-    if "/" in norm and os.path.isfile(path):
-        return [s for s in scripts if s == norm]
     return [s for s in scripts if norm.casefold() in s.casefold()]
 
 
