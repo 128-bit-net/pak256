@@ -105,9 +105,9 @@ def lumps(seed, f):
     for ring, (n, height, dist, size) in enumerate(((6, -0.22, 0.48, 0.38), (6, 0.16, 0.56, 0.36), (4, 0.52, 0.36, 0.33))):
         turn = rnd.uniform(0, math.tau)
         for k in range(n):
-            a = turn + math.tau * (k + rnd.uniform(-0.25, 0.25)) / n
+            a = turn + math.tau * (k + rnd.uniform(-0.45, 0.45)) / n
             d = dist * rnd.uniform(0.88, 1.12) * (1 + 0.10 * f)
-            out.append(((d * math.cos(a), d * math.sin(a), height + rnd.uniform(-0.08, 0.08)), size * rnd.uniform(0.82, 1.18) * (1 - 0.06 * f)))
+            out.append(((d * math.cos(a), d * math.sin(a), height + rnd.uniform(-0.08, 0.08)), size * rnd.uniform(0.72, 1.28) * (1 - 0.06 * f)))
     return out
 
 
@@ -117,7 +117,7 @@ def density_billow(g, p, seed, t, f, px):
     s = None
     for c, size in lumps(seed, f):
         d = g.math("SUBTRACT", g.vec("LENGTH", g.vec("SUBTRACT", p, c)), size)
-        s = d if s is None else g.math("SMOOTH_MIN", s, d, 0.07)
+        s = d if s is None else g.math("SMOOTH_MIN", s, d, 0.16)
     small = g.balls(p, seed + 5 + t * 0.4, 3.3, 0.1)
     fine = g.noise(p, seed + 9 + t, 3.6, 4.0, 0.6)
     s = g.math("ADD", s, g.math("MULTIPLY", g.math("SUBTRACT", small, 0.40), 0.20 * min(1, px / 30)))   # 小さい煙では 2px のこぶになり、しわに見えるので弱める
@@ -144,7 +144,7 @@ def cloud(idea, kind, i):
     tree.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     g = Graph(tree)
     p = g.vec("SCALE", g.N.new("GeometryNodeInputPosition").outputs[0], 1 / radius_m)
-    d = (density_soft if idea == "a" else density_billow)(g, p, k["seed"], f * spec["churn"], f, k["radius"][i])
+    d = (density_soft if idea == "a" else density_billow)(g, p, k["seed_" + idea], f * spec["churn"], f, k["radius"][i])
     cube = g.N.new("GeometryNodeVolumeCube")
     side = radius_m * SIZE
     for name, v in (("Density", d), ("Min", (-side,) * 3), ("Max", (side,) * 3),

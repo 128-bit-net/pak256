@@ -135,7 +135,7 @@ def plant(idea, snow, clock):
     return v.rgb()
 
 
-def ride(idea, kind, clock, speed, cars, ground, w=520, h=330):
+def ride(idea, kind, clock, speed, cars, ground, w=520, h=300):
     """右下（東）へ走る車両。speed は (加速 km/h 毎秒, 最高 km/h)。clock は発車からのミリ秒。"""
     def where(t):
         """発車から t ミリ秒の間に進む升（1 升 = 81920 ÷ 時速 ミリ秒）"""
@@ -143,7 +143,7 @@ def ride(idea, kind, clock, speed, cars, ground, w=520, h=330):
         t1 = min(t, top / acc * 1000)
         return (acc * t1 * t1 / 2000 + top * (t - t1)) / 81920
     start = 2.35 - where(clock) if where(clock) < 60 else 0
-    v = View(w, h, 70, -58, ground)
+    v = View(w, h, 70, 32, ground)
     if ground != "sea":
         for i in range(-6, 9):
             v.put(cell(3, 4 if ground == "snow" else 0, 512, "infra", "rail", "pak256_rail", "pak256_rail.png"), i, 0, -128, -64)
@@ -168,7 +168,7 @@ STEAM = [rail("steam_loco", 10)] + [rail("passenger_coach", 12)] * 2
 RIDES = {
     "diesel": ("ディーゼル機関車", (12, 60), DIESEL, "grass", ((1700, "発車から 1.7 秒"), (4000, "4 秒"))),
     "steam": ("蒸気機関車", (12, 50), STEAM, "grass", ((2600, "発車から 2.6 秒"), (9000, "時速 50km"))),
-    "ship": ("貨物船", (8, 20), [SHIP], "sea", ((1700, "発車から 1.7 秒"), (4000, "4 秒"))),
+    "ship": ("貨物船", (8, 20), [SHIP], "sea", ((1700, "出港から 1.7 秒"), (4000, "4 秒"))),
 }
 
 
@@ -182,7 +182,7 @@ def job_snow():
     rows = [[(f"雪　発電所　{t}", plant(i, 1, 20300)[:360]) for i, t in IDEAS]]
     for kind in ("diesel", "steam"):
         title, speed, cars, _, times = RIDES[kind]
-        rows.append([(f"雪　{title}　{t}", ride(i, kind, times[1][0], speed, cars, "snow", h=290)) for i, t in IDEAS])
+        rows.append([(f"雪　{title}　{t}", ride(i, kind, times[1][0], speed, cars, "snow")) for i, t in IDEAS])
     rows.append([(f"雪　船の煙　{t}", strip(i, "ship", "snow", n=5)) for i, t in IDEAS])
     grid(rows, "scene_snow")
 

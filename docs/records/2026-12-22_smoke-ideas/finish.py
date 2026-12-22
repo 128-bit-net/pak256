@@ -5,7 +5,7 @@
 - 縮め方は本番（tools/blender/post.py）と同じ、α を掛けた値での BOX。
 - 煙は灰色だけにする。描いた明るさを、煙ごとの範囲（smoke_spec.py の tone_*）へ延ばす。全部のコマで同じ延ばし方をする。
 - 半透明の画素は「32 の倍数 + 6」の灰色にする（本体が落とした後に 3 色が同じ値になる。objects/smoke/draw_smoke.py の neutral と同じ考え）。
-  段が 32 と粗いので、案 A は色を 1 段だけにして陰影を不透明度で出し、案 B は段の境目だけを細かい点で混ぜる（DITHER が混ぜる幅。1 で全部、0 で混ぜない）。
+  段が 32 と粗いので、案 A と、案 B の全体が半透明のコマは、色を 1 段だけにして陰影を不透明度で出す。案 B の縁は、段の境目だけを細かい点で混ぜる（DITHER が混ぜる幅。1 で全部、0 で混ぜない）。
 - 不透明の画素は 8 の倍数の灰色にする（本体の 5 ビットの色と同じ値。特別な灰色 #4D4D4D・#6B6B6B・#9B9B9B・#B3B3B3・#C9C9C9・#DFDFDF に当たらない）。
 """
 import os
@@ -23,7 +23,6 @@ TOP = {"a": 0.25, "b": 0.35}     # 上を明るく下を暗くする量（明る
 
 
 VEIL = 0.35         # 色を 1 段だけにした煙の陰影で、不透明度をいちばん下げる割合
-BEHIND = 100        # 案 B の半透明のコマで、下の絵の明るさとして見込む値（草・線路・屋根のあたり）
 
 
 def read(path):
@@ -32,6 +31,10 @@ def read(path):
     a = v[..., 3] / 255
     y = v[..., :3].mean(-1)
     n = v.shape[0] // SS
+    # 模様の偏りで寄った分を戻す（粒の重心を四角の真ん中へ。ゲームの 1px の単位でずらす）
+    at = np.arange(v.shape[0]) + 0.5 - v.shape[0] / 2
+    dy, dx = (int(round((a.sum(1 - k) * at).sum() / a.sum() / SS)) * SS for k in (0, 1))
+    y, a = (np.roll(q, (-dy, -dx), (0, 1)) for q in (y, a))
     box = lambda q: q.reshape(n, SS, n, SS).mean((1, 3))
     sa = box(a)
     return box(y * a) / np.maximum(sa, 1e-6), sa
@@ -73,27 +76,20 @@ def frames(raw, idea, kind):
     for i, (y, a) in enumerate(pairs):
         down = (np.arange(CELL)[:, None] - CELL / 2) / k["radius"][i]
         grey = dark + (light - dark) * np.clip((y - lo) / (hi - lo) - TOP[idea] / 2 * np.clip(down, -1, 1), 0, 1)
+        # 色を 1 段だけにする所は、陰影を不透明度の差で出す（31 段あるので、縞も粒も出ない）。
+        # 明るい煙は暗い側を、濃い煙は明るい側を、少し透かす
+        share = (grey - dark) / (light - dark)
+        shade = 1 - VEIL * ((1 - share) if light > 150 else share)
         if idea == "a":
-            # 色は 1 段だけにして、陰影は不透明度の差で出す（31 段あるので、縞も粒も出ない）。
-            # 明るい煙は暗い側を、濃い煙は明るい側を、少し透かす
-            share = (grey - dark) / (light - dark)
-            shade = 1 - VEIL * ((1 - share) if light > 128 else share)
             grey = np.full_like(grey, k["level_a"])
             a = np.clip(a / np.quantile(a[a > 0.05], 0.97), 0, 1) ** 0.85 * k["alpha_a"][i] * shade
             solid = np.zeros_like(a, bool)
         else:
             a = np.clip(a / 0.94, 0, 1) * k["alpha_b"][i]
             solid = a >= 0.97
-            if k["alpha_b"][i] < 1:
-                # 全体が半透明のコマ。段に丸めた色のずれを、不透明度で打ち消す（下の絵が BEHIND の明るさのときに元の明るさになる）
-                if light > 128:
-                    level = np.clip(np.round(grey / 32), 1, 7) * 32
-                    a = a * np.clip((grey - BEHIND) / np.maximum(level - BEHIND, 1), 0.7, 1.25)
-                else:       # 濃い煙は下の絵と明るさが近く、打ち消せない。色は 1 段だけにする
-                    a = a * (1 - VEIL * (grey - dark) / (light - dark))
-                    level = np.full_like(grey, k["level_a"])
-                grey, solid = level, np.zeros_like(solid)
-                a = np.minimum(a, 0.96)
+            if k["alpha_b"][i] < 1:       # 全体が半透明のコマは、案 A と同じ出し方
+                grey, solid = np.full_like(grey, k["level_b"]), np.zeros_like(solid)
+                a = np.minimum(a * shade, 0.96)
         out = np.zeros((CELL, CELL, 4), np.uint8)
         semi = np.clip(steps(grey, 32, DITHER, g), 1, 7) * 32 + 6
         full = np.clip(steps(grey, 8, 1.0, g), 1, 31) * 8
