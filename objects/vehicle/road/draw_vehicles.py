@@ -135,6 +135,7 @@ VEHICLES = [
         "parts": [(0.0, 1.0, 3.3, CITY_RED, CITY_BAND, "city_bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（city_bus/blender/render_city_bus.py。#763）
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#938）
     },
     {
         "name": "pak256_mail_truck", "dir": "mail_truck", "stem": "mail_truck", "title": "mail_truck", "style": "panel",

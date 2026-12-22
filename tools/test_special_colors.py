@@ -15,8 +15,6 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import specialcolors  # noqa: E402
 
-# 会社の色と、夜に灯る窓の色 57656F（AMI の道具が描く車庫の絵。site/spec/drawing.md。5 種類とも同じ）
-_DEPOT = (0x395E7C, 0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3)
 _STOP_ROOF = (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A)  # 停留所の屋根の会社の色1（段 3〜6）と色2（段 4・5）
 # 線路の駅の屋根の縁の会社の色1 と駅名の板の色2（#847）
 _RAIL_STOP = (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B)
@@ -24,16 +22,17 @@ _RAIL_STOP = (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B)
 _HQ = (0x4C7191, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B)
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
 ALLOWED = {
+    "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
     "objects/city/headquarters/hq_1.png": _HQ,
     "objects/city/headquarters/hq_2.png": _HQ,
     "objects/city/headquarters/hq_3.png": _HQ,
-    "infra/canal/pak256_canal_depot/pak256_canal_depot.png": _DEPOT,
-    "infra/monorail/pak256_monorail_depot/pak256_monorail_depot.png": _DEPOT,
-    "infra/rail/pak256_rail_depot/pak256_rail_depot.png": _DEPOT,
-    "infra/narrow/pak256_narrow_rail_depot/pak256_narrow_rail_depot.png": _DEPOT,
-    "infra/wide/pak256_wide_rail_depot/pak256_wide_rail_depot.png": _DEPOT,
-    "infra/road/pak256_road_depot/pak256_road_depot.png": _DEPOT,
-    "infra/tram/pak256_tram_depot/pak256_tram_depot.png": _DEPOT,
+    "infra/canal/pak256_canal_depot/pak256_canal_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（軒・妻の帯・クレーンのけた）、夜に灯る窓 57656F（#956）
+    "infra/monorail/pak256_monorail_depot/pak256_monorail_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（入口の縁・窓の下の帯）、夜に灯る窓 57656F（#956）
+    "infra/rail/pak256_rail_depot/pak256_rail_depot.png": (0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 会社の色1（給水塔・軒・戸と、裏の妻の丸い印の色2）、夜に灯る窓 57656F（#956）
+    "infra/narrow/pak256_narrow_rail_depot/pak256_narrow_rail_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 会社の色1（戸・破風板・軒）、夜に灯る窓 57656F（#956）
+    "infra/wide/pak256_wide_rail_depot/pak256_wide_rail_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 会社の色1（大扉・帯・巻き上げ戸）、夜に灯る窓 57656F（#956）
+    "infra/road/pak256_road_depot/pak256_road_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 会社の色1（屋根の縁・戸・帯と、看板の色2）、夜に灯る窓 57656F（#956）
+    "infra/tram/pak256_tram_depot/pak256_tram_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（腰のタイル・帯・軒）、夜に灯る窓 57656F（#956）
     "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（AMI の track_parts.py の light_white。32 画素）
     "infra/rail/pak256_rail_overlay/pak256_rail_overlay.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品。#364）
     "infra/narrow/pak256_narrow_rail/pak256_narrow_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を縮めて描く。#633）
@@ -69,7 +68,7 @@ ALLOWED = {
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF,
     "objects/station/tram_stops/tram_stop.png": _STOP_ROOF,
     "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（窓から上は淡い灰。#821）
-    "objects/vehicle/road/city_bus/city_bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（#821）
+    "objects/vehicle/road/city_bus/city_bus.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（#821）と、夜の窓・前照灯・尾灯（#938）
     "objects/vehicle/road/coal_truck/coal_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）
     "objects/vehicle/road/log_truck/log_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）
     "objects/vehicle/road/furniture_truck/furniture_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）

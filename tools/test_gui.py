@@ -4,15 +4,19 @@
 - menuconf.tab が使うアイコンの番号が、各一覧の Image の数に収まること（本体は範囲外の番号に警告を出して 0 番にする）。
 - 使うアイコンがすべて専用の絵を持ち、同じ種類の中で絵が重ならず、半透明・特別な色が無いこと（#66）。
 - 道具のカーソルの印が、菱形の輪郭に重ならないこと（#921）。
+- 升に敷く絵（歩道・岩肌・工事中・隠した建物の区画）が、隣の升と切れ目なくつながり、5 ビットに落としても色味が動かないこと（#941）。
 
 使い方: python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
+import colorsys
 import glob
+import json
 import os
 import re
 import sys
 import unittest
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,8 +24,9 @@ GUI = os.path.join(ROOT, "objects", "gui")
 sys.path.insert(0, GUI)
 import draw_gui  # noqa: E402
 import gui_icons  # noqa: E402
-import gui_marks  # noqa: E402
+import gui_symbols  # noqa: E402
 import lint_config  # noqa: E402
+import tile_art  # noqa: E402
 
 REQUIRED = {
     "cursor": ["Builder", "GeneralTools", "Marked"],
@@ -117,6 +122,8 @@ class GuiTest(unittest.TestCase):
         for r in range(1, 16):
             bits = [b for b in (1, 2, 4, 8) if r & b]
             self.assertEqual(pixels[r], set().union(*(pixels[b] for b in bits)), f"番号 {r}")
+        self.assertEqual({c for _, c in sheet.getcolors() if c[3]},
+                         {(*c, 255) for c in (gui_symbols.ARROW_LIT, gui_symbols.ARROW_DARK, gui_symbols.ARROW_LINE)})
         # 向きごとの矢印は、互いに 2px より離れる
         for a in (1, 2, 4, 8):
             self.assertGreater(len(pixels[a]), 300, f"番号 {a} が小さい")
@@ -187,9 +194,32 @@ class GuiTest(unittest.TestCase):
 
     def test_stop_symbols_differ(self):
         """駅の種類の記号は、種類ごとに違う絵（#552）。"""
-        art = draw_gui.gui_art.STOPS
+        art = gui_symbols.STOPS
         self.assertEqual(sorted(art), sorted(n for n in REQUIRED["symbol"] if n.endswith("Stop")))
-        self.assertEqual(len({draw_gui.gui_art.pixels(*a).tobytes() for a in art.values()}), len(art))
+        self.assertEqual(len({gui_symbols.stop(n).tobytes() for n in art}), len(art))
+        self.assertEqual(len({tuple(rows) for rows in art.values()}), len(art))      # 地の色だけでなく、形も違う
+        self.assertEqual(len(set(gui_symbols.WAY_COLOR.values())), len(art))
+
+    def test_stop_colors_follow_the_way_icons(self):
+        """駅の種類の地の色は、道のアイコンの色（tools/icons_config.json）と同じ色相（#943）。
+        """
+        with open(os.path.join(ROOT, "tools", "icons_config.json"), encoding="utf-8") as f:
+            ways = json.load(f)["colors"]
+        for stop, way in {"TrainStop": "rail", "TramStop": "tram", "BusStop": "road", "CarStop": "road", "ShipStop": "canal",
+                          "MonorailStop": "monorail", "NarrowgaugeStop": "narrow", "MaglevStop": "wide"}.items():
+            a, b = (colorsys.rgb_to_hsv(*c)[0] * 360 for c in (gui_symbols.WAY_COLOR[stop], ways[way][0]))
+            self.assertLess(min(abs(a - b), 360 - abs(a - b)), 15, stop)
+
+    def test_symbol_alpha(self):
+        """記号に半透明の画素が無い。16px の四角の記号は隅まで不透明で、本体が縁を切らない（#943）。"""
+        for path in glob.glob(os.path.join(GUI, "sym_*.png")):
+            with Image.open(path) as f:
+                alpha = {a for _, a in f.convert("RGBA").getchannel("A").getcolors()}
+            self.assertLessEqual(alpha, {0, 255}, os.path.basename(path))
+        for stem in ["passengers", "mail", "goods", "electricity", "intown", "coloroptions", "seasons"] + [n.lower() for n in gui_symbols.STOPS]:
+            with Image.open(os.path.join(GUI, f"sym_{stem}.png")) as f:
+                used = f.convert("RGBA").crop((0, 0, 64 if stem == "seasons" else 16, 16))
+            self.assertEqual(used.getchannel("A").getextrema(), (255, 255), stem)
 
     def test_optional_marks(self):
         """無くても起動する小さい印（#568）が dat にあり、本体の置き方に収まる。"""
@@ -198,29 +228,33 @@ class GuiTest(unittest.TestCase):
                      "station_type", "CompassIso", "CompassMap"]:
             self.assertIn(("symbol", name), found, name)
         # 状態の行は 14px 間隔・高さ 15px。顔は 12px、地図の駅の種類は 11px まで
-        for rows in gui_marks.STATUS.values():
-            self.assertLessEqual(max(len(r) for r in rows), 14)
-            self.assertLessEqual(len(rows), 15)
-        self.assertEqual(len({tuple(r) for r in (gui_marks.FACES[n] for n in gui_marks.FACES)}), 3)
+        for name in gui_symbols.STATUS:
+            box = gui_symbols.status(name).getchannel("A").getbbox()
+            self.assertLessEqual(box[2], 13, name)
+            self.assertLessEqual(box[3], 13, name)
+        for name in gui_symbols.FACES:
+            self.assertLessEqual(max(gui_symbols.face(name).getchannel("A").getbbox()), 12, name)
+        self.assertEqual(len({tuple(rows) for rows in gui_symbols.FACES.values()}), 3)
+        self.assertEqual(len({gui_symbols.status(n).tobytes() for n in gui_symbols.STATUS}), 4)
         for i in range(9):
-            im = gui_marks.station_type(i)
+            im = gui_symbols.station_type(i)
             box = im.getchannel("A").getbbox()
             self.assertLessEqual(box[2], 11, f"station_type {i}")
             self.assertLessEqual(box[3], 11, f"station_type {i}")
-        self.assertEqual(len({gui_marks.station_type(i).tobytes() for i in gui_marks.STATION_SHOWN}),
-                         len(gui_marks.STATION_SHOWN))
+        self.assertEqual(len({gui_symbols.station_type(i).tobytes() for i in gui_symbols.STATION_SHOWN}),
+                         len(gui_symbols.STATION_SHOWN))
         # dat の番号: 地図の方位は 8 行で斜め（4〜7）が空、駅の種類は 9 行で描く 6 つ以外が空
         self.assertEqual(found[("symbol", "CompassMap")], 8)
         self.assertEqual(found[("symbol", "station_type")], 9)
         self.assertEqual(_dat_empty("sym_compassmap"), [4, 5, 6, 7])
-        self.assertEqual(_dat_empty("sym_station_type"), [i for i in range(9) if i not in gui_marks.STATION_SHOWN])
+        self.assertEqual(_dat_empty("sym_station_type"), [i for i in range(9) if i not in gui_symbols.STATION_SHOWN])
         # 方位の北の向き: 針の赤い所の重心。平面は上・右・下・左、斜めは右上・右下・左下・左上（回転 0〜3）
         want_flat = [(0, -1), (1, 0), (0, 1), (-1, 0)]
         want_iso = [(1, -1), (1, 1), (-1, 1), (-1, -1)]
         for iso, want in ((False, want_flat), (True, want_iso)):
             for r in range(4):
-                im = gui_marks.compass(64, r, iso)
-                red = [(x, y) for y in range(64) for x in range(64) if im.getpixel((x, y))[:3] == (228, 62, 52)]
+                im = gui_symbols.compass(64, r, iso)
+                red = [(x, y) for y in range(64) for x in range(64) if im.getpixel((x, y))[:3] in gui_symbols.NEEDLE]
                 self.assertTrue(red, f"針の赤い画素が無い iso={iso} 回転{r}")
                 cx = sum(x for x, _ in red) / len(red) - 31.5
                 cy = sum(y for _, y in red) / len(red) - 31.5
@@ -228,7 +262,7 @@ class GuiTest(unittest.TestCase):
                 self.assertEqual((cy > 1) - (cy < -1), want[r][1], f"北の向き iso={iso} 回転{r}")
         # 方位: 回転ごとに違う絵（平面 0〜3・画面の隅 0〜3）
         for iso in (False, True):
-            self.assertEqual(len({gui_marks.compass(48, r, iso).tobytes() for r in range(4)}), 4)
+            self.assertEqual(len({gui_symbols.compass(48, r, iso).tobytes() for r in range(4)}), 4)
 
     def test_drawn_pngs(self):
         """書き出した PNG そのものが描き分けられている（番号の文字・同じ絵・模様の無い面に戻ると落ちる。#552）。"""
@@ -242,22 +276,13 @@ class GuiTest(unittest.TestCase):
         for n, im in enumerate(cells("cursor_general", 256, 16, 8)):
             dark = any(c[1] == (24, 24, 24, 255) for c in im.crop((86, 135, 171, 218)).getcolors(1 << 20))
             self.assertEqual(dark, n in draw_gui.gui_art.CURSORS, f"カーソル {n}")
-        stops = [cells("sym_" + n.lower(), 16, 1, 1)[0] for n in draw_gui.gui_art.STOPS]
+        stops = [cells("sym_" + n.lower(), 16, 1, 1)[0] for n in gui_symbols.STOPS]
         for label, images in (("駅の種類", stops), ("季節", cells("sym_seasons", 16, 4, 4)),
+                              ("積み荷", [cells("sym_" + n, 16, 1, 1)[0] for n in ("passengers", "mail", "goods")]),
                               ("通知の印", cells("sym_messageoptions", 32, 3, 3)),
                               ("発電所", cells("power_source", 256, 2, 2)), ("使う側", cells("power_dest", 256, 2, 2)),
                               ("Construction", cells("construction", 256, 10, 5))):
             self.assertEqual(len({im.tobytes() for im in images}), len(images), label)
-
-        # 歩道: 面の中に目地がある。北が 2 段高い坂（imageid 24）では、平らなタイルより上の行にもある
-        sidewalk = cells("sidewalk", 256, 18, 9)
-        for index, imageid, top in ((0, 0, 256), (8, 24, 128)):
-            spans = draw_gui.dg.column_span(*draw_gui.imageid_corners(imageid))
-            joint = sum(1 for x, (t, b) in enumerate(spans) for y in range(int(t) + 8, min(int(b) - 8, top))
-                        if sidewalk[index].getpixel((x, y)) == (130, 126, 118, 255))
-            self.assertGreater(joint, 100, f"imageid {imageid} の目地")
-        # トンネル: 面の中に石の色が散っている
-        self.assertGreater(len(cells("tunnel_texture", 256, 1, 9)[0].getcolors(1 << 20)), 4)
 
     def test_otrp_dialog_icons_in_toolbar(self):
         """OTRP の一覧の窓（dialog_tool 37〜40）は、menuconf.tab の一覧の段に並び、絵を持つ（#626。ユーザーの決定で、本家と番号が違う範囲の例外）。
@@ -338,6 +363,178 @@ class GuiTest(unittest.TestCase):
             self.assertLessEqual(y1, size - 2, name)
         with open(os.path.join(GUI, "sym_biglogo.dat"), encoding="utf-8") as f:
             self.assertIn(f"cell_size={draw_gui.logo_art.BIG // 2}", f.read())
+
+
+def tile_cells(name, cols, rows):
+    """コミットしたシートの 256px のセル（番号の順）。"""
+    with Image.open(os.path.join(GUI, name + ".png")) as f:
+        v = np.asarray(f.convert("RGBA")).astype(int)
+    return [v[r * 256:r * 256 + 256, c * 256:c * 256 + 256] for r in range(rows) for c in range(cols)]
+
+
+def seam_rows(cell, width=4):
+    """升の絵の、各列の上端と下端から width 行の画素（前の絵の縁の線と同じ所）。"""
+    on = cell[..., 3] > 0
+    up, down = np.cumsum(on, 0), np.cumsum(on[::-1], 0)[::-1]
+    return on & ((up <= width) | (down <= width))
+
+
+def seam(cell, corners=(0, 0, 0, 0), middle=False):
+    """隣の升（同じ絵。坂なら同じ坂の続き）との境をまたぐ上下の画素の明るさの差の平均。(境, 升の中)。隙間か重なりがあれば止まる。
+    middle は、升の中の代わりに、升の真ん中の線（歩道ではここも目地）をまたぐ所と比べる。"""
+    sw, se, ne, nw = corners
+    on, v = cell[..., 3] > 0, cell[..., :3].mean(-1)
+    pair = on[1:] & on[:-1]
+    if middle:
+        half = np.arange(tile_art.N) >= tile_art.N // 2
+        part = tile_art.sample(half[None, :] + 2.0 * half[:, None], corners).round()
+        pair &= part[1:] != part[:-1]
+    own = np.abs(np.diff(v, axis=0))[pair].mean()
+    cross = []
+    for dx, dy in ((128, 64 - 32 * (se - sw)), (-128, 64 - 32 * (sw - nw))):     # 東と南の隣
+        for x in range(max(0, dx), 256 + min(0, dx)):
+            if not (on[:, x].any() and on[:, x - dx].any()):         # 1px に満たない、升の左右の隅（形は test_sidewalk_numbers が見る）
+                continue
+            here, there = np.nonzero(on[:, x])[0][-1], np.nonzero(on[:, x - dx])[0][0]
+            if there + dy != here + 1:
+                raise AssertionError(f"列 {x} に隙間か重なり: {here} 行の次が {there + dy} 行")
+            cross.append(abs(v[here, x] - v[there, x - dx]))
+    return np.mean(cross), own
+
+
+class TileArtTest(unittest.TestCase):
+    """升に敷く絵（docs/gui.md の「升に敷く絵」。#941）。コミットした PNG を見る。"""
+
+    def setUp(self):
+        n = len(draw_gui.WAY_IMAGEIDS)
+        self.slopes = [draw_gui.imageid_corners(i) for i in draw_gui.WAY_IMAGEIDS]
+        sidewalk, tunnel = tile_cells("sidewalk", n, 2), tile_cells("tunnel_texture", 9, 3)
+        self.summer, self.snow = sidewalk[:n], sidewalk[n:]
+        self.rock = [tunnel[i] for i in draw_gui.WAY_IMAGEIDS]
+        self.site, *self.plots = tile_cells("construction", 5, 2)
+
+    def test_opaque_or_clear(self):
+        for name in ("sidewalk", "tunnel_texture", "construction", "power_source", "power_dest"):
+            with Image.open(os.path.join(GUI, name + ".png")) as f:
+                self.assertEqual(set(np.unique(np.asarray(f.convert("RGBA"))[..., 3])), {0, 255}, name)
+
+    def test_tiles_join_without_a_step(self):
+        """平らと坂の全部で、隣の升との境の差が、升の中の差と変わらない。歩道は升の辺も目地なので、升の中の目地と比べる
+        （目地の上に画素が乗る位置で 1.4 倍まで振れる）。"""
+        for label, cells, limit in (("歩道", self.summer, 1.5), ("雪の歩道", self.snow, 1.5), ("岩肌", self.rock, 1.2)):
+            for corners, cell in zip(self.slopes, cells):
+                cross, own = seam(cell, corners, middle=cells is not self.rock)
+                self.assertLess(cross, own * limit, f"{label} {corners}")
+        for i, cell in enumerate(self.plots, 1):
+            cross, own = seam(cell)
+            self.assertLess(cross, own * 1.2, f"Construction {i}")
+
+    @staticmethod
+    def edge_strip(cell, corners, spacing=None):
+        """升の縁から 0.4m までの帯の明るさ ÷ 比べる所の明るさ。比べる所は、spacing（m）を渡すと同じ幅の内側の目地の帯、渡さないと升の全部。"""
+        q = (np.arange(tile_art.N) + 0.5) / tile_art.M
+        far = np.minimum(q, tile_art.METRES - q)
+        edge = np.minimum(far[None, :], far[:, None])
+        on, v = cell[..., 3] > 0, cell[..., :3].mean(-1)
+        pick = lambda m: v[on & (tile_art.sample(m.astype(float), corners) > 0.6)].mean()
+        if spacing is None:
+            return pick(edge < 0.4) / v[on].mean()
+        near = np.abs((q + spacing / 2) % spacing - spacing / 2)
+        return pick(edge < 0.4) / pick((np.minimum(near[None, :], near[:, None]) < 0.4) & (edge > spacing / 2))
+
+    def test_no_line_along_the_edges(self):
+        """升の縁に、升ごとの線が見えない（前の絵は、縁に濃い線があった）。歩道の縁は、内側の目地と同じ濃さ。"""
+        slab = tile_art.METRES / tile_art.SLABS
+        for label, cells, spacing in (("歩道", self.summer, slab), ("雪の歩道", self.snow, slab), ("岩肌", self.rock, None)):
+            for corners, cell in zip(self.slopes, cells):
+                self.assertAlmostEqual(self.edge_strip(cell, corners, spacing), 1, delta=0.04, msg=f"{label} {corners}")
+        for i, cell in enumerate(self.plots, 1):
+            self.assertAlmostEqual(self.edge_strip(cell, (0, 0, 0, 0)), 1, delta=0.04, msg=f"Construction {i}")
+        # 工事中は、手前の 2 辺で土が隣と接する。どちらの辺も同じ明るさ
+        v = self.site[..., :3].mean(-1)
+        front = [v[np.nonzero(self.site[:, x, 3])[0][-1], x] for x in range(12, 244)]
+        self.assertAlmostEqual(np.mean(front[:116]) / np.mean(front[116:]), 1, delta=0.06)
+
+    def test_colour_does_not_shift_in_five_bits(self):
+        """本体は 1 色 5 ビットで描く。8 の倍数へ切り捨てても R・G・B の差が変わらない（赤紫や緑のまだらが出ない）。"""
+        for label, cells in (("歩道", self.summer), ("雪の歩道", self.snow), ("岩肌", self.rock)):
+            for corners, cell in zip(self.slopes, cells):
+                self.assertEqual(self.tints(cell), 1, f"{label} {corners}")
+        for i, cell in enumerate(self.plots, 1):
+            self.assertEqual(self.tints(cell), 1, f"Construction {i}")
+
+    @staticmethod
+    def tints(cell):
+        c = cell[cell[..., 3] > 0][:, :3] >> 3
+        return len(np.unique(np.stack([c[:, 0] - c[:, 1], c[:, 1] - c[:, 2]], 1), axis=0))
+
+    def test_sidewalk_has_a_grid_of_joints(self):
+        """どの坂にも平板の目地が見える。雪の目地は、地の明るさとの比で夏より薄いが、消えない。"""
+        n = tile_art.N
+        g = (np.arange(n) + 0.5) / n * tile_art.SLABS % 1
+        near = np.minimum(g, 1 - g)
+        joint = np.minimum(near[None, :], near[:, None]) < 0.06
+        centre = (near[None, :] > 0.25) & (near[:, None] > 0.25)
+        depth = {}
+        for label, cells in (("夏", self.summer), ("雪", self.snow)):
+            for corners, cell in zip(self.slopes, cells):
+                on, v = cell[..., 3] > 0, cell[..., :3].mean(-1)
+                dark = v[on & (tile_art.sample(joint.astype(float), corners) > 0.6)].mean()
+                light = v[on & (tile_art.sample(centre.astype(float), corners) > 0.9)].mean()
+                depth[label, corners] = 1 - dark / light
+        for corners in self.slopes:
+            self.assertGreater(depth["雪", corners], 0.07, corners)
+            self.assertLess(depth["雪", corners], depth["夏", corners], corners)
+            self.assertLess(depth["夏", corners], 0.16, corners)
+
+    def test_slopes_are_lit_from_the_left(self):
+        """画面の左から光の当たる坂が明るく、反対の坂が暗い。2 段は 1 段より差が大きい。"""
+        for label, cells in (("歩道", self.summer), ("雪の歩道", self.snow), ("岩肌", self.rock)):
+            v = {c: cell[cell[..., 3] > 0][:, :3].mean() for c, cell in zip(self.slopes, cells)}
+            for lit, shade in (((0, 0, 1, 1), (1, 1, 0, 0)), ((0, 1, 1, 0), (1, 0, 0, 1))):
+                lit2, shade2 = (tuple(2 * c for c in q) for q in (lit, shade))
+                order = [v[shade2], v[shade], v[0, 0, 0, 0], v[lit], v[lit2]]
+                self.assertEqual(order, sorted(order), label)
+
+    def test_rock_shows_cracks_without_a_landmark(self):
+        """岩肌には割れ目の暗い線があるが、升ごとに同じ斑が並んで見えるほどの大きなむらは無い。"""
+        flat = self.rock[0]
+        on, v = flat[..., 3] > 0, flat[..., :3].mean(-1)
+        mean = v[on].mean()
+        self.assertGreater((v[on] < mean * 0.8).mean(), 0.02, "割れ目が無い")
+        blocks = [v[y:y + 16, x:x + 16].mean() for y in range(128, 256, 16) for x in range(0, 256, 16) if on[y:y + 16, x:x + 16].all()]
+        self.assertGreater(len(blocks), 40)
+        self.assertLess(np.ptp(blocks) / mean, 0.14, "目立つ斑がある")
+
+    def test_construction_site(self):
+        """0 番は blender/construction_site.png そのもので、菱形に穴が無く、菱形の外は奥の柵だけ（低く、下へはみ出さない）。"""
+        with Image.open(draw_gui.CONSTRUCTION_SITE) as f:
+            self.assertTrue((np.asarray(f.convert("RGBA")) == self.site).all())
+        on, tile = self.site[..., 3] > 0, tile_art.shape()
+        self.assertTrue(on[tile].all())
+        self.assertFalse((on & ~tile)[192:].any())
+        self.assertGreaterEqual(np.nonzero(on.any(1))[0][0], 128 - 16)
+
+    def test_construction_plots_keep_their_colours(self):
+        """隠した建物の区画は、種類を色で見分ける（住宅 7 = 緑・商業 8 = 青・工業 9 = 黄。サイトの GUI の絵の説明）。"""
+        mean = [None] + [c[c[..., 3] > 0][:, :3].mean(0) for c in self.plots]
+        self.assertEqual([int(np.argmax(mean[i])) for i in (7, 8, 9)], [1, 2, 0])
+        for i in (7, 8, 9):
+            for j in range(i + 1, 10):
+                self.assertGreater(np.abs(mean[i] - mean[j]).max(), 30, f"{i} と {j}")
+
+    def test_checks_see_a_break(self):
+        """上の見方が、切れた絵を見つけられる。"""
+        broken = self.rock[0].copy()
+        broken[..., :3] += (np.arange(256)[None, :, None] // 32 * 8)
+        cross, own = seam(broken)
+        self.assertGreater(cross, own * 1.2)
+        lined = self.summer[0].copy()
+        lined[..., :3][seam_rows(lined)] -= 24
+        self.assertLess(self.edge_strip(lined, (0, 0, 0, 0), tile_art.METRES / tile_art.SLABS), 0.96)
+        self.assertGreater(self.tints(np.where(np.arange(4) == 1, self.rock[0] + 3, self.rock[0])), 1)
+        with self.assertRaises(AssertionError):
+            seam(np.repeat(np.where(tile_art.shape((0, 0, 1, 1)), 255, 0)[..., None], 4, -1))
 
 
 if __name__ == "__main__":

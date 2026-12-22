@@ -106,9 +106,10 @@ LIBRARIES = (
     "objects/ground/temperate/ground_field.py",  # 周期つきの面・光・色の部品（ground_art.py・draw_river.py が読む）
     "objects/gui/gui_art.py",
     "objects/gui/gui_icons.py",
-    "objects/gui/gui_marks.py",
+    "objects/gui/gui_symbols.py",  # 画面の記号・枠・矢印
     "objects/gui/icon_parts.py",  # ツールバーのアイコンとカーソルの印の部品
     "objects/gui/logo.py",
+    "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
     "objects/industry/industry_art.py",
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）
@@ -140,6 +141,7 @@ BLENDER_SCRIPTS, _MODELS = blender_files(ROOT)
 LIBRARIES += _MODELS
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
+BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
 TIMEOUT = 600
 
 
@@ -582,7 +584,7 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
         return 2
-    before = changes(root, ("objects",))
+    before = changes(root, BLENDER_OUTPUT_DIRS)
     if before:
         print("[redraw] 流す前から変更のあるファイルがあるので止めた。コミットするか戻してから流す:")
         for status, path in before:
@@ -599,7 +601,7 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         if code:
             failed.append(script)
     print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
-    code = report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
+    code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
     if names:
         print(f"[redraw] 絞って流した {len(scripts)} 本: {' '.join(scripts)}")

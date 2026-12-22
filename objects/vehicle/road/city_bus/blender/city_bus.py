@@ -6,11 +6,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 窓の下（下の赤の面と、窓の下の帯 1.2〜1.5m）は会社の色1 の面（#821。路面電車・モノレールと同じ「窓の下だけ」）。前 = 段 5、左右 = 段 4、後ろ = 段 3。
   窓から上の車体（元のクリーム）は淡い灰。帯は common.player_mat、下の赤は build の末尾の common.player_paint で会社の色にする。下に塗る色は灰色。
 - 扉は右側（進む向きの右）の前の端（前輪の前。帯を切って下まで）。左の側面の前は運転席の窓。窓は両側とも 6 枚。
-- 灯り（前照灯・尾灯・行先表示）は光らせない。
+- 夜の灯り: 左右と後ろの窓・前照灯・尾灯を不透明の光る色にする（車体の外の光は昼にも見えるので置かない。docs/player-color.md「夜と灯りの色」）。
+  光る窓は上の端の WIN_EDGE を元のガラスで残す。前の窓・運転席の横の窓・扉・行先表示は光らせない（昼の顔つきを変えず、扉が夜に一番明るくならないように）。
 - 大きさは Blender にする前の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
 """
 import vehicles as V
-from common import box, mat, player_mat, player_paint
+from common import box, light_mat, mat, player_mat, player_paint
 from road_vehicle_parts import arch_wheel, base_materials, lin, paint, place, skirt
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
@@ -27,6 +28,7 @@ BAND_Z = (1.2, 1.5)
 WIN_Z = (1.58, 2.62)
 PILLAR = (-0.1, 0.1)    # 幅の倍率が 1.22 と小さいので、1px になるよう 0.2m にする
 FRONT_WIN_Z = (1.55, 2.7)
+WIN_EDGE = 0.13                     # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように）
 BAND_STEP = {"front": 5, "left": 4, "right": 4, "back": 3}
 WHEELS = (-2.6, -8.7)
 DOOR = (-1.05, -0.12)               # 右の側面の前の扉（前の端からの x）
@@ -40,7 +42,7 @@ BAND = (128, 128, 132)
 def materials():
     m = base_materials("city")
     m["red"] = paint("city_red", RED, height=1.2, sat=0.9)
-    # 前照灯は光らせず、淡い黄色の塗りで前の PIL の絵の 2px の灯りに見えるようにする（灰色の小さい面では見えなかった）
+    # 昼の前照灯は淡い黄色の塗りを下地にする（灰色の小さい面では見えなかった）。夜に光る色は build の lit で足す
     m["lamp"] = mat("city_lampface", (0.92, 0.80, 0.42), rough=0.7, spec=0.2)
     m["cream"] = paint("city_cream", UPPER, gain=1.05, grime=0.0)
     m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))
@@ -49,6 +51,11 @@ def materials():
     for face, step in BAND_STEP.items():
         m["band_" + face] = player_mat(mat("city_band_" + face, lin(BAND, 1.1), rough=0.4, spec=0.5), step)
     return m
+
+
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。車両には front が無いので、不透明の光る色に置き換える）。"""
+    return dict(m, window=light_mat(m["glass"], "window"), lamp=light_mat(m["lamp"], "lamp"), tail=light_mat(m["tail"], "tail"))
 
 
 def body(P, m):
@@ -82,7 +89,8 @@ def sides(P, m):
             yf0, yf1 = side_y(s, e, -0.03, 0.0)
             box(f"wf{s}{k}", x0 - 0.05, x1 + 0.05, yf0, yf1, WIN_Z[0] - 0.05, WIN_Z[1] + 0.04, m["dark"], bevel=0.03, parent=P)
             yg0, yg1 = side_y(s, e, -0.03, 0.02)
-            box(f"wg{s}{k}", x0, x1, yg0, yg1, WIN_Z[0], WIN_Z[1], m["glass"], parent=P)
+            box(f"wg{s}{k}", x0, x1, yg0, yg1, WIN_Z[0], WIN_Z[1] - WIN_EDGE, m["window"], parent=P)
+            box(f"we{s}{k}", x0, x1, yg0, yg1, WIN_Z[1] - WIN_EDGE, WIN_Z[1], m["glass"], parent=P)
     # 左: 運転席の窓。右: 扉（帯を切って下まで。2 枚の戸のガラス）
     yf0, yf1 = side_y(-1, e, -0.03, 0.02)
     box("drvwin", -1.0, -0.18, yf0, yf1, WIN_Z[0], WIN_Z[1], m["glass"], parent=P)
@@ -116,7 +124,8 @@ def front(P, m):
 
 def back(P, m):
     box("rw", -L - 0.015, -L + 0.03, -0.75, 0.75, 1.85, 2.6, m["dark"], bevel=0.03, parent=P)
-    box("rwg", -L - 0.02, -L + 0.02, -0.68, 0.68, 1.9, 2.55, m["glass"], parent=P)
+    box("rwg", -L - 0.02, -L + 0.02, -0.68, 0.68, 1.9, 2.55 - WIN_EDGE, m["window"], parent=P)
+    box("rwe", -L - 0.02, -L + 0.02, -0.68, 0.68, 2.55 - WIN_EDGE, 2.55, m["glass"], parent=P)
     for s in (-1, 1):
         box(f"tl{s}", -L - 0.02, -L + 0.0, s * 0.95 - 0.13, s * 0.95 + 0.13, 0.75, 1.1, m["tail"], parent=P)
     box("rbump", -L - 0.02, -L + 0.1, -HW + 0.1, HW - 0.1, 0.25, 0.48, m["chrome"], bevel=0.04, parent=P)
@@ -124,7 +133,7 @@ def back(P, m):
 
 def build(variant):
     P = place("city_bus", variant, SCALE)
-    m = materials()
+    m = lit(materials())
     body(P, m)
     band(P, m)
     sides(P, m)

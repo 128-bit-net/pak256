@@ -1,22 +1,24 @@
 """オフィスビル（pak256_office）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）に冷却塔の羽根のコマ _p0〜_p3 を付けた名前。夜の灯り（窓・入口・社名の板・足元）は tools/lights.py。
 - 大きさは Blender にする前の PIL の絵（当時の draw_buildings.py）と同じ: 幅 16m（x）× 奥行き 14m（y）、7 階建て 22.4m。中心は原点。
 - 外壁はカーテンウォール（深い方立・不透明のスパンドレル・窓ごとに色のばらつくガラス・階ごとに続いたブラインド）。
   1 階は石張りの柱と高いガラスのロビー、正面（+y）の中央に入口と庇。最上階の上は笠木の帯とパラペット。屋上に塔屋・機械室・冷却塔・室外機。
 - 冬は、屋上の面・パラペットの上・屋上の設備の上に雪を載せる。冷却塔と室外機のファンの口は暗く残す（設備を読ませる）。
   壁・窓・庇は夏と同じ。
 """
+import math
 import random
 
 import bpy
 
-from common import box, cyl, mat
+from common import box, cyl, light_mat, mat, pivot
 from parts import M_dark, bmat, flat_shade_caps, snow_cap, snow_mat, wbox
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+PHASES = 4              # 冷却塔の羽根の回るコマ数（3 枚羽根なので 30° ずつ 4 コマで 1 周と同じに見える）
+VARIANTS = ("summer_p0", "summer_p1", "summer_p2", "summer_p3", "winter_p0", "winter_p1", "winter_p2", "winter_p3")   # 季節 x 羽根のコマ
 
 W, D, H = 16.0, 14.0, 22.4
 BASE_TOP = 1.0          # 基礎の石の上端
@@ -25,6 +27,8 @@ NFL = 6                 # 階の数（1 階はロビー、窓帯は 2〜6 階）
 
 
 def build(variant):
+    season, _, phase = variant.partition("_p")   # 起動のロゴの場面（logo_scene.py）は季節だけで呼ぶ（コマ 0）
+    phase = int(phase or 0)
     P = bpy.data.objects.new("office", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
@@ -63,6 +67,7 @@ def build(variant):
                 s_ = rg.randrange(0, nb - n_ + 1)
                 groups[(side, fl)] = (s_, s_ + n_, rg.choice((0.5, 0.7)))
 
+    lit = lit_windows(faces)
     rnd = random.Random(670)
     for side, p, a_start, length, nb in faces:
         fvar = rnd.randrange(4)
@@ -75,12 +80,15 @@ def build(variant):
                 # 試作の初めのブラインドの抽選。結果は使わないが、乱数を同じ回数引いて、後の窓のガラスの色をそろえる
                 if rnd.random() < 0.35:
                     rnd.choice((0.3, 0.5, 0.7))
+                if (side, fl, i) in lit:
+                    g = light_mat(g, lit[(side, fl, i)])
                 g0, g1, gh = groups.get((side, fl), (-1, -1, 0.5))
                 if g0 <= i < g1:
                     # ブラインドを下ろした窓: 上から 50% か 70% を明るい灰に
                     bh = 2.0 * gh
                     wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb, zb + 2.0 - bh, g)
-                    wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb + 2.0 - bh, zb + 2.0, blind)
+                    shade = light_mat(blind, lit[(side, fl, i)]) if (side, fl, i) in lit else blind   # 点く窓はブラインドも光る
+                    wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb + 2.0 - bh, zb + 2.0, shade)
                 else:
                     wbox(P, side, p, a - 0.88, a + 0.88, -0.05, 0.05, zb, zb + 2.0, g)
             # スパンドレル（不透明の濃いガラスの帯）と床の線（アルミ）
@@ -94,7 +102,7 @@ def build(variant):
         # 1 階: 引っ込んだ高いガラス（2.8m）と、2 柱間ごとの石張りの柱、上に床の帯
         for i in range(nb):
             a = a_start + (i + 0.5) * length / nb
-            wbox(P, side, p, a - 0.95, a + 0.95, -0.32, -0.26, BASE_TOP + 0.05, BASE_TOP + 2.95, gpal[(i + fvar) % 2])
+            wbox(P, side, p, a - 0.95, a + 0.95, -0.32, -0.26, BASE_TOP + 0.05, BASE_TOP + 2.95, light_mat(gpal[(i + fvar) % 2], "warm"))
         for i in range(0, nb + 1, 2 if nb % 2 == 0 else 1):
             a = a_start + i * length / nb
             if nb % 2 == 1 and i not in (0, nb) and i % 2:
@@ -115,13 +123,13 @@ def build(variant):
 
     # 入口（+y の中央、引っ込んだ面に）・庇・社名の板・入口の前の段
     wbox(P, "+y", y1, -1.6, 1.6, -0.32, -0.23, BASE_TOP, BASE_TOP + 2.6, dark)
-    wbox(P, "+y", y1, -1.5, 1.5, -0.32, -0.2, BASE_TOP, BASE_TOP + 2.5, gpal[3])
+    wbox(P, "+y", y1, -1.5, 1.5, -0.32, -0.2, BASE_TOP, BASE_TOP + 2.5, light_mat(gpal[3], "entrance"))
     wbox(P, "+y", y1, -0.04, 0.04, -0.32, -0.17, BASE_TOP, BASE_TOP + 2.5, alu)
     wbox(P, "+y", y1, -3.0, 3.0, -0.31, 2.6, BASE_TOP + 2.9, BASE_TOP + 3.25, cap, name="canopy")
     sign = bmat("o_sign", (0.75, 0.74, 0.70), P, rough=0.4)
-    wbox(P, "+y", y1, -2.2, 2.2, -0.02, 0.18, BASE_TOP + 3.45, BASE_TOP + 4.05, sign)
+    wbox(P, "+y", y1, -2.2, 2.2, -0.02, 0.18, BASE_TOP + 3.45, BASE_TOP + 4.05, light_mat(sign, "white"))
     wbox(P, "+y", y1, -1.8, 1.8, 0.18, 0.21, BASE_TOP + 3.6, BASE_TOP + 3.9, mat("o_signtxt", (0.05, 0.12, 0.30), rough=0.4))
-    wbox(P, "+y", y1, -2.4, 2.4, 0.1, 1.4, 0.0, 0.5, stone)
+    wbox(P, "+y", y1, -2.4, 2.4, 0.1, 1.4, 0.0, 0.5, light_mat(stone, "floor"))   # 入口の段。庇の下の灯りが当たる
 
     # 屋上の設備
     mech = bmat("o_mech", (0.52, 0.51, 0.48), P, rough=0.7, noise=(2, 0.06), grime=(0.15, zr, zr + 1.0))
@@ -147,9 +155,39 @@ def build(variant):
         flat.append(cyl("cufan", xx, 1.8, zr + 1.02, 0.5, 0.04, "z", dark, verts=16, parent=P))
     flat_shade_caps(flat)
 
-    if variant == "winter":
+    if season == "winter":
         add_snow(P, x0, x1, y0, y1, zr, parapets, cus, dark)
+    add_fan(zr + (2.37 if season == "winter" else 2.27), phase)
     return P
+
+
+def lit_windows(faces):
+    """点く窓 {(面, 階, 柱間): 灯り}。階の中の 2〜4 窓の続いた区画（借り手）が点き、区画ごとに灯りを 1 つ選ぶ。
+    白は明るい面（+y）だけ。暗い面の白は昼に打ち消しきれず、紫に寄って縮小で目立った（#938）。"""
+    rg = random.Random(938)
+    lit = {}
+    for side, _, _, _, nb in faces:
+        for fl in range(1, NFL):
+            if rg.random() < 0.55:
+                n_ = rg.choice((2, 3, 4))
+                s_ = rg.randrange(0, nb - n_ + 1)
+                name = rg.choice(("white", "white", "white", "warm_dim", "warm", "warm_bright"))
+                for i in range(s_, s_ + n_):
+                    lit[(side, fl, i)] = "warm" if name == "white" and side != "+y" else name
+    # 見える 2 面に 1 区画ずつ足して、上の階の 2 割ほどを点ける（抽選だけでは少なく見えた）
+    for side, fl, s_, name in (("+y", 3, 2, "warm"), ("+x", 3, 1, "warm_dim")):
+        for i in range(s_, s_ + 2):
+            lit[(side, fl, i)] = name
+    return lit
+
+
+def add_fan(z, phase):
+    """冷却塔の羽根 3 枚。phase ごとに 30° 回す。"""
+    blade = mat("o_blade", (0.45, 0.46, 0.47), rough=0.5)
+    for k in range(3):
+        a = math.radians(phase * 30 + k * 120)
+        e = pivot(f"fan{k}", (5.0, -4.0, z), (math.cos(a), math.sin(a)))
+        box("blade", 0.1, 0.9, -0.16, 0.16, 0.0, 0.03, blade, parent=e)
 
 
 def add_snow(P, x0, x1, y0, y1, zr, parapets, cus, dark):
