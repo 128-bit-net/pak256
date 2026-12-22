@@ -1,4 +1,4 @@
-"""AMI の Blender の道具で、pak256 の自前の道・橋・車庫などの絵と dat を作る（docs/layout.md の「自前のインフラ」）。MIT License。
+"""AMI の Blender の道具で、pak256 の自前の道・橋などの絵と dat を作る（車庫は dat だけ。絵は objects/station/depots/blender/render_depots.py）（docs/layout.md の「自前のインフラ」）。MIT License。
 
 物は infra/<種類>/<名前>/ に置く。元は way.json で、この道具が <名前>.png と <名前>.dat を書く（コミットする。CI では描かない）。
 way.json の書き方（kind ごとのキー）は docs/layout.md の「自前のインフラ」。
@@ -62,6 +62,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
 CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
+DEPOT_RENDER = "objects/station/depots/blender/render_depots.py"  # 車庫の絵を描くスクリプト（#956）。この道具は、車庫は dat だけを書く
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
 FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_elevated": "ami_monorail_straddle_elev_center",
@@ -522,12 +523,15 @@ def render_env(env, kind):
 
 def render(ami, env, blender, name, found):
     """Blender で name のシートを描き、物のフォルダに写す。"""
+    path = found[name]
+    spec = load_spec(path)
+    if spec["kind"] == "depot":
+        print(f"[ami_way] {name} の絵は {DEPOT_RENDER} が描く（ここでは dat だけを書く）", flush=True)
+        return
     sys.path.insert(0, os.path.join(ami, "..", "..", "tools", "blender"))
     out = os.path.join(WORK, "out", name)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    path = found[name]
-    spec = load_spec(path)
     env = render_env(env, spec["kind"])
     if spec.get("kind") in CROSSING_KINDS:
         # AMI の踏切は src256/ の道のシートを下地に写す

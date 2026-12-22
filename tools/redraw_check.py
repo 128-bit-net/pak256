@@ -139,6 +139,7 @@ BLENDER_SCRIPTS, _MODELS = blender_files(ROOT)
 LIBRARIES += _MODELS
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
+BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
 TIMEOUT = 600
 
 
@@ -581,7 +582,7 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
         return 2
-    before = changes(root, ("objects",))
+    before = changes(root, BLENDER_OUTPUT_DIRS)
     if before:
         print("[redraw] 流す前から変更のあるファイルがあるので止めた。コミットするか戻してから流す:")
         for status, path in before:
@@ -598,7 +599,7 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         if code:
             failed.append(script)
     print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
-    code = report(root, changes(root, ("objects",)), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
+    code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
     if names:
         print(f"[redraw] 絞って流した {len(scripts)} 本: {' '.join(scripts)}")
