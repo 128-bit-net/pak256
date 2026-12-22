@@ -6,6 +6,7 @@
 
 - モデルは `objects/industry/wood_chain/blender/` の `furniture_factory.py`・`furniture_store.py`、共有の部品は `parts_furniture.py`、描くのは `render_furniture_factory.py`・`render_furniture_store.py`。
 - 描いた所: クラウドの Claude Code（Blender 4.5.16 の bpy、CPU 4 コア）。
+- 描画の時間（夏と雪、タイル番号の絵を含む）: 家具工場 99 秒、家具店 92 秒。
 - 直す前に、本番の置き場で夏の絵を描き、案の絵と比べた。家具工場は違う画素の差が最大 2（CPU の違いの幅）。家具店は 18 画素だけ差が 8 を超え（最大 22）、全部が下の表の「窓の枠と柱」の重なりの所だった。
 
 ## 案から変えた所
