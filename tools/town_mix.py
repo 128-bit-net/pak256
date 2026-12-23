@@ -120,13 +120,15 @@ def apply_set(dats, spec):
 
 def big_dat(name, big):
     """複数の升の仮の建物の dat。絵は big_image の <名前>.png（向き → 奥行き → 幅の順のセル）。"""
-    if not set(BIG_KEYS) <= set(big) <= set(BIG_KEYS) | {"retire_year"}:
-        raise ValueError(f"big の {name} は {', '.join(BIG_KEYS)} を書く（retire_year は書いてもよい）")
+    if not set(BIG_KEYS) <= set(big) <= set(BIG_KEYS) | {"retire_year", "build_time"}:
+        raise ValueError(f"big の {name} は {', '.join(BIG_KEYS)} を書く（retire_year・build_time は書いてもよい）")
     w, h = big["dims"]
     lines = ["obj=building", f"name=pak256_{name}", "copyright=trial", f"type={big['type']}", f"level={big['level']}",
              f"chance={big['chance']}", f"dims={w},{h},4", f"intro_year={big['intro_year']}", "needs_ground=1"]
     if big.get("retire_year"):
         lines.append(f"retire_year={big['retire_year']}")
+    if big.get("build_time"):   # type=cur を街の中に建てる人口
+        lines.append(f"build_time={big['build_time']}")
     cell = 0
     for layout in range(4):
         sw, sh = (w, h) if layout % 2 == 0 else (h, w)

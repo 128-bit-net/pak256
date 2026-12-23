@@ -100,6 +100,12 @@ class SetTest(unittest.TestCase):
             self.assertEqual(sorted(n for n, t in applied[name].items() if years(t)[2]), kept, name)
         self.assertEqual(sorted(set(applied["E2"]) - set(dats)), ["house_small_b", "house_wide_b", "shop_b", "workshop_b"])
 
+    def test_big_writes_build_time_for_attractions(self):
+        big = {"type": "cur", "level": 4, "dims": [2, 2], "chance": 100, "intro_year": 1900, "build_time": 6000}
+        self.assertIn("\nbuild_time=6000\n", town_mix.big_dat("x", big))
+        del big["build_time"]
+        self.assertNotIn("build_time", town_mix.big_dat("x", big))
+
     def test_big_adds_a_multi_tile_building(self):
         big = {"type": "com", "level": 4, "dims": [2, 2], "chance": 30, "intro_year": 1930}
         out = town_mix.apply_set(DATS, {"big": {"mall": big}})
