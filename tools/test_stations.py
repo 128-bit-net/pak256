@@ -485,7 +485,7 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(key in cells[4], bool(d.get(key)), f"{p}: 表の扱う貨物と {key} が合わない")
 
 
-# 夜の灯り（#964）のある升。行ごとの列の並び（C = C9C9C9 の灯具・名板、w = 57656F か 4D4D4D の窓、C と w の両方は Cw、. = 無し）
+# 夜の灯り（#964）のある升。行ごとの列の並び（C = C9C9C9 の灯具・名板、w = 57656F か 4D4D4D の窓、C と w の両方は Cw、y = 標識の黄の印の FFFF53、. = 無し）
 _NONE8, _FAR = ["."] * 8, ["C"] * 8
 _RAIL = [_NONE8 + _FAR, _FAR + _NONE8, ["."] * 16]
 _FREIGHT = [_NONE8 + ["Cw"] * 8, ["Cw"] * 8 + _NONE8, ["."] * 16]
@@ -496,8 +496,8 @@ NIGHT_CELLS = {
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
     "road_stops/bus_stop": [["C"] * 8, _NONE8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
-    "ports/pier": [["Cw"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
-    "ports/canal_wharf": [["Cw"] * 8, _NONE8, _NONE8],
+    "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
+    "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
 }
 
@@ -514,7 +514,7 @@ class NightLightTest(unittest.TestCase):
                 row = []
                 for c in range(im.width // 256):
                     colors = set(im.crop((c * 256, r * 256, c * 256 + 256, r * 256 + 256)).get_flattened_data())
-                    mark = ("C" if (201, 201, 201) in colors else "") + ("w" if colors & {(87, 101, 111), (77, 77, 77)} else "")
+                    mark = ("C" if (201, 201, 201) in colors else "") + ("w" if colors & {(87, 101, 111), (77, 77, 77)} else "") + ("y" if (255, 255, 83) in colors else "")
                     row.append(mark or ".")
                 got.append(row)
             self.assertEqual(got, want + want[:-1], name)
