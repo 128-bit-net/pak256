@@ -30,6 +30,7 @@ from specialcolors import PLAYER1, PLAYER2, SPECIAL, TRANSPARENT  # noqa: E402
 
 CLEAR = (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255)
 HEIGHT = {1: 192, 2: 320, 3: 448}   # 全体の絵の中の、敷地の中心の y（blender/headquarters.py の frame）
+MIN_LIT = {"hq_1": 450, "hq_2": 1400, "hq_3": 2300}   # 1 つの向き・季節の front の灯りの画素の下限
 LIT = {st["key"] for st in D.STAGES if st.get("lit")}   # 夜の灯りのある段（front を持つ。#965）
 
 
@@ -212,7 +213,8 @@ class HeadquartersPictureTest(unittest.TestCase):
                         count = {c: k for k, c in im.getcolors(1 << 24)}
                         total = sum(k for c, k in count.items() if c != CLEAR)
                         packed = {r << 16 | g << 8 | b: k for (r, g, b), k in count.items()}
-                        self.assertEqual({c for c in packed if c in SPECIAL} - PLAYER1 - PLAYER2 - {TRANSPARENT}, set())
+                        self.assertEqual({c for c in packed if c in SPECIAL} - PLAYER1 - PLAYER2 - {TRANSPARENT}
+                                         - set(lights.LIGHTS["lamp_head"][0]), set())   # 街灯の頭は夜に光る色（#1028）
                         self.assertGreater(sum(packed.get(c, 0) for c in PLAYER1), total * 0.008)
                         self.assertGreater(sum(packed.get(c, 0) for c in PLAYER2), 25)
                         self.check_footprint(im, n)
@@ -255,7 +257,8 @@ class HeadquartersPictureTest(unittest.TestCase):
                         self.assertEqual(got, sorted(st["anim"]["tiles"][d], key=lambda t: (t[1], t[0])))
 
     def test_lights(self):
-        """灯りのある段は、どの配置・季節にも灯りがあり、灯りは夜に暖色になる色の半透明で、back の絵の上にだけある。"""
+        """灯りのある段は、どの配置・季節にも灯りがあり、front の灯りは夜に暖色になる色の半透明で、back の絵の上にだけある。
+        窓・入口・時計の文字盤（C1B1D1。#1028）が front で、街灯の頭（C9C9C9）は back の不透明。"""
         for st in D.STAGES:
             if st["key"] not in LIT:
                 continue
@@ -266,13 +269,34 @@ class HeadquartersPictureTest(unittest.TestCase):
                         with self.subTest(stage=st["key"], layout=d, season=s):
                             back, front = (im.crop((d * w, r * h, (d + 1) * w, (r + 1) * h)) for r in (s, s + 2))
                             lit = [(b, f) for b, f in zip(back.get_flattened_data(), front.get_flattened_data()) if 0 < f[3] < 255]   # 255 は動く旗
-                            self.assertGreater(len(lit), 50)
-                            self.assertEqual({f[:3] for _, f in lit} - {lights._rgb(c) for c in lights._WARM}, set())
+                            self.assertGreater(len(lit), MIN_LIT[st["key"]])   # 1 階の窓が消えると下回る（#1028）
+                            self.assertEqual({f[:3] for _, f in lit} - {lights._rgb(c) for c in lights._WARM + lights.LIGHTS["dial"][0]}, set())
+                            self.assertIn(lights._rgb(lights.LIGHTS["dial"][0][0]), {f[:3] for _, f in lit})       # 時計の文字盤
+                            self.assertIn(lights._rgb(lights.LIGHTS["lamp_head"][0][0]), {b[:3] for b in back.get_flattened_data() if b[3] == 255})
                             self.assertTrue(all(b[3] == 255 for b, f in lit))
                             for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）
                                 other = im.crop((d * w, (s + 2 + 2 * p) * h, (d + 1) * w, (s + 3 + 2 * p) * h))
                                 self.assertEqual([f for f in other.get_flattened_data() if 0 < f[3] < 255],
                                                  [f for f in front.get_flattened_data() if 0 < f[3] < 255], p)
+
+    def test_light_mask_drops_specks(self):
+        """4 画素以下の front の灯りは消し、5 画素（斜めにつながる物）と不透明の灯りは残す（#1028）。"""
+        over, opaque, ss = lights.value("warm_dim"), lights.value("lamp_head"), 4
+        small = [(1, 1), (2, 1), (3, 1), (4, 1)]
+        diagonal = [(1, 5), (2, 6), (3, 7), (4, 8), (5, 9)]
+        head = [(12, 2)]
+        mask = Image.new("RGBA", (16 * ss, 16 * ss), (0, 0, 0, 255))
+        for pixels, v in ((small, over), (diagonal, over), (head, opaque)):
+            for x, y in pixels:
+                mask.paste((v, 0, 0, 255), (x * ss, y * ss, (x + 1) * ss, (y + 1) * ss))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "light.png")
+            mask.save(path)
+            got = render_headquarters.light_mask(path, 16)
+        at = lambda x, y: got.getpixel((x * ss, y * ss))
+        self.assertEqual([at(*q) for q in small], [0] * 4)
+        self.assertEqual([at(*q) for q in diagonal], [over] * 5)
+        self.assertEqual(at(*head[0]), opaque)
 
     def test_lights_do_not_break_at_tile_seams(self):
         """2x2 の敷地の継ぎ目をまたぐ灯りも、タイルに切って戻すと、全体の絵に置いた灯りと同じ。"""
