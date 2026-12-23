@@ -39,6 +39,8 @@ def scene_mine(t):
 MINE = dict(
     key="coal_mine", name="pak256_coal_mine", w=2, h=2, seasons=2, scene=scene_mine,
     lit=True,
+    # 櫓の滑車の輻が回る。コマは 4 で、1 コマ animation_time ミリ秒。滑車があるのは (0, 0) のタイルだけ
+    anim={"phases": 4, "time": 200, "tiles": [(0, 0)]},
     png_by="blender/render_coal_mine.py",  # 絵は Blender（#866）。ここは表だけ書く（scene_mine は使わない）
     dat={
         "location": "Land", "mapcolor": 176, "distributionweight": 1,

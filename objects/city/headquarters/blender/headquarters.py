@@ -7,6 +7,7 @@
 - 3: 4 階建ての本社と左の翼・右の角の棟、36m の時計台、広場。
 変種は「<配置>_<季節>」（配置 0〜3 = 正面が南・東・北・西、季節 summer・winter）。敷地は 1 つの形で作り、配置の分だけ回す（parts_hq.place）ので、
 旗・車・木・裏口の位置は 4 つの向きで合う。会社の色の段は、回した後の面の向きで決める。
+旗は 4 コマでなびく（#1018）: 「<配置>_<季節>」がコマ 0、後ろに _p1〜_p3 を付けた名前がコマ 1〜3、_base は旗の布の無い絵（竿と影は残す）。
 敷地の大きさが段で違うので、run.py が読む入口は hq_1.py・hq_2.py・hq_3.py（CELL・ORIGIN_Y・TILES を持つ）。
 座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。正面は +y、裏は −y。
 """
@@ -20,7 +21,7 @@ from parts_hq import (Kit, Z0, back_door, bed, bench, bins, block, canopy, car, 
 from parts_industry import site  # noqa: E402
 
 TILE = 26.4
-VARIANTS = tuple(f"{d}_{s}" for d in range(4) for s in ("summer", "winter"))
+VARIANTS = tuple(f"{d}_{s}{p}" for d in range(4) for s in ("summer", "winter") for p in ("", "_base", "_p1", "_p2", "_p3"))
 
 
 def frame(n):
@@ -30,11 +31,12 @@ def frame(n):
 
 
 def build(n, variant):
-    layout, season = variant.split("_")
+    layout, season, *part = variant.split("_")
+    phase = 0 if not part else None if part[0] == "base" else int(part[0][1:])
     P = site(f"hq_{n}", 0, 0)
     H.place(P, n * TILE / 2, int(layout))
     m = H.materials(P, season == "winter")
-    k = Kit(P, m, f"hq_{n}", int(layout))
+    k = Kit(P, m, f"hq_{n}", int(layout), phase)
     k.box("paving", *clip(n * TILE), 0, Z0)
     (stage1, stage2, stage3)[n - 1](k, P, m)
     k.flush()
@@ -72,7 +74,7 @@ def stage1(k, P, m):
     bed(k, 13.2, 25.4, 19.4, 25.4)
     monument(k, 20.0, 22.4, 2.8, 0)
     flag(k, 5.6, 20.8, 8.2, 2.2, 1.5)
-    flag(k, 6.2, 12.6, 4.2, 2.2, 1.5, zr)                # 屋根の上の旗（地面の旗は、正面が西の向きで時計台に隠れる）
+    flag(k, 6.2, 12.6, 4.2, 2.2, 1.5, zr, lag=1)         # 屋根の上の旗（地面の旗は、正面が西の向きで時計台に隠れる）
     tree(k, P, m, 3.4, 23.2, 6.0, 1.9, 8)
     tree(k, P, m, 23.8, 5.6, 6.4, 1.9, 9)
     hedge(P, m, 22.0, 23.0, 9.6, 16.6, 0.95, 31)
@@ -133,8 +135,9 @@ def stage2(k, P, m):
             k.box("line", 43.4, 48.2, 25.6 + i * 2.8, 25.8 + i * 2.8, 0, Z0 + 0.06)
     for y, c in ((27.1, 1), (32.7, 3), (35.5, 2)):
         car(P, m, 45.8, y, (1, 0), f"car{c}")
-    for x in (26.4, 29.0, 37.0, 39.6):
-        flag(k, x, 49.6, 9.4)
+    # 布は 0.85 倍に縮め、隣の旗との間にすき間を残す（どのコマでも帯につながらないように。tools/test_headquarters.py が数える。#1018）
+    for i, (x, w) in enumerate(((26.4, 1.99), (29.6, 2.21), (36.4, 1.99), (39.6, 2.21))):
+        flag(k, x, 49.6, 9.4, w, lag=i * 1.3)
     for i, (x, y, h, q) in enumerate(((21.2, 33.6, 6.2, 2.1), (21.2, 40.2, 6.6, 2.2), (21.2, 46.8, 6.2, 2.1), (5.2, 42.0, 7.2, 2.5), (11.8, 46.6, 7.0, 2.4),
                                       (46.4, 44.0, 6.6, 2.2), (48.6, 48.2, 5.6, 1.7), (50.4, 12.0, 6.4, 1.7))):
         tree(k, P, m, x, y, h, q, 30 + i)
@@ -225,8 +228,10 @@ def stage3(k, P, m):
                 k.box("line", 62.0 + i * 2.8, 62.2 + i * 2.8, y, y + 4.8, 0, Z0 + 0.06)
     for x, y, c, d in ((63.5, 32.6, 3, 1), (69.1, 32.6, 1, 1), (71.9, 32.6, 2, 1), (66.3, 42.4, 5, -1), (74.7, 42.4, 3, -1), (69.1, 42.4, 0, -1)):
         car(P, m, x, y, (0, d), f"car{c}")
-    for x in (27.6, 30.8, 34.0, 48.0, 51.2, 54.4):
-        flag(k, x, 77.2, 10.4)
+    # 旗の布（竿の x + 0.10 から 2.24m。隣の旗との間にすき間を残す長さ）は 1 タイルに収める。タイルごとに始めのコマが違い、
+    # またぐと布が割れる（境は x = 26.4・52.8。#1018）
+    for i, x in enumerate((28.4, 31.6, 34.8, 47.2, 50.4, 53.6)):
+        flag(k, x, 77.2, 10.4, 2.21, lag=i * 1.3)
     spots = [(28.0, 68.2), (32.4, 70.6), (49.6, 68.2), (54.6, 70.6), (63.6, 52.0), (63.6, 59.4), (63.6, 66.8), (72.6, 52.0), (73.4, 59.4), (72.6, 66.8), (68.0, 72.4),
              (5.8, 60.0), (12.6, 60.8), (18.6, 60.2), (6.0, 67.4), (18.2, 68.0), (12.0, 72.4), (75.4, 12.0), (75.4, 19.6), (4.4, 30.0), (4.4, 38.0), (4.4, 46.0)]
     for i, (x, y) in enumerate(spots):

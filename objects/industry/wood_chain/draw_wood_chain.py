@@ -277,6 +277,8 @@ def scene_furniture_store(t, snow):
 FURNITURE_STORE = dict(
     key="furniture_store", name="pak256_furniture_store", w=2, h=2, seasons=2, scene=scene_furniture_store,
     lit=True,
+    # 屋上の室外機の羽根が回る。コマは 4。室外機のあるタイル（描いた絵でコマの違うタイル）
+    anim={"phases": 4, "time": 200, "tiles": [(0, 0), (1, 0)]},
     png_by="blender/render_furniture_store.py",  # 絵は Blender（#887）。ここは表だけ書く（scene_furniture_store は使わない）
     dat={
         "location": "City", "mapcolor": 137, "distributionweight": 1,
