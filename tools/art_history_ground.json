@@ -1,0 +1,166 @@
+{
+ "scale": 1,
+ "columns": 2,
+ "mark_changed": true,
+ "first_and_last": "pairs",
+ "items": [
+  {
+   "scene": {
+    "folder": "objects/ground/temperate",
+    "tiles": 7,
+    "hill": [
+     2,
+     3,
+     2,
+     3,
+     2
+    ],
+    "crop": {
+     "center": [
+      1024,
+      450
+     ],
+     "size": [
+      584,
+      460
+     ]
+    }
+   }
+  },
+  {
+   "scene": {
+    "folder": "objects/ground/temperate",
+    "tiles": 7,
+    "coast": 4,
+    "crop": {
+     "center": [
+      768,
+      650
+     ],
+     "size": [
+      584,
+      360
+     ]
+    }
+   }
+  },
+  {
+   "parts": [
+    {
+     "sheet": "objects/scenery/trees/birch.png",
+     "cell": 256,
+     "row": 0,
+     "col": 3
+    },
+    {
+     "sheet": "objects/scenery/trees/cedar.png",
+     "cell": 256,
+     "row": 0,
+     "col": 3
+    },
+    {
+     "sheet": "objects/scenery/trees/zelkova.png",
+     "cell": 256,
+     "row": 0,
+     "col": 3
+    }
+   ],
+   "gap": 12,
+   "zoom": 2,
+   "overrides": {
+    "v0.1.0": {
+     "parts": [
+      {
+       "sheet": "objects/scenery/temperate_trees/birch.png",
+       "cell": 256,
+       "row": 0,
+       "col": 3
+      },
+      {
+       "sheet": "objects/scenery/temperate_trees/cedar.png",
+       "cell": 256,
+       "row": 0,
+       "col": 3
+      },
+      {
+       "sheet": "objects/scenery/temperate_trees/zelkova.png",
+       "cell": 256,
+       "row": 0,
+       "col": 3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "parts": [
+    {
+     "sheet": "objects/smoke/chimney.png",
+     "cell": 256,
+     "row": 0,
+     "col": 0
+    },
+    {
+     "sheet": "objects/smoke/chimney.png",
+     "cell": 256,
+     "row": 0,
+     "col": 2
+    },
+    {
+     "sheet": "objects/smoke/chimney.png",
+     "cell": 256,
+     "row": 0,
+     "col": 3
+    },
+    {
+     "sheet": "objects/smoke/chimney.png",
+     "cell": 256,
+     "row": 0,
+     "col": 5
+    }
+   ],
+   "gap": 12,
+   "zoom": 2
+  }
+ ],
+ "versions": [
+  {
+   "name": "v0.1.0",
+   "ref": "v0.1.0"
+  },
+  {
+   "name": "v0.4.0",
+   "ref": "v0.4.0"
+  },
+  {
+   "name": "v0.6.0",
+   "ref": "v0.6.0"
+  },
+  {
+   "name": "v0.7.0",
+   "ref": "v0.7.0"
+  },
+  {
+   "name": "v0.18.0",
+   "ref": "origin/main"
+  }
+ ],
+ "slots": [
+  [
+   584,
+   460
+  ],
+  [
+   584,
+   360
+  ],
+  [
+   332,
+   226
+  ],
+  [
+   458,
+   124
+  ]
+ ]
+}
