@@ -1,4 +1,4 @@
-"""家具工場の絵（2x2 タイルのシート。夏の 2 行の下に雪の 2 行）を Blender で描いて書き出す（#887）。MIT License。
+"""家具工場の絵（2x2 タイルのシート。夏の 2 行の下に雪の 2 行、その下に夜の灯りの front の夏・雪）を Blender で描いて書き出す（#887）。MIT License。
 
 敷地の全体を 1 枚に描き、タイル番号の絵でタイルごとのセルに切る（tools/blender/cells.py）。
 切ったセルを元の位置に戻した絵が全体の絵と同じであることも、描くたびに確かめる。
@@ -14,14 +14,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-import cells  # noqa: E402
 from greys import level_art  # noqa: E402
-import post  # noqa: E402
+import lit  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/industry/wood_chain/
 SITE_ORIGIN = (256, 256)     # 全体の絵の中の、敷地の中心の地面（モデルの CELL = 512・ORIGIN_Y = 256）
-SEASONS = ("summer", "winter")
 
 
 def main(argv=None):
@@ -29,16 +28,8 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "furniture_factory"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheets = []
-    for season in SEASONS:
-        full, _, sheet = cells.render_site(os.path.join(HERE, "furniture_factory.py"), os.path.join(os.path.abspath(a.work), season),
-                                           season, 2, 2, SITE_ORIGIN, a.blender)
-        full.save(os.path.join(os.path.abspath(a.work), f"full_{season}.png"))
-        sheets.append(sheet)
-    out = post.Image.new("RGB", (sheets[0].width, sheets[0].height * len(sheets)), post.CLEAR)
-    for i, s in enumerate(sheets):  # 夏の h 行の下に雪の h 行（industry_art.sheet と同じ並び）
-        out.paste(s, (0, i * s.height))
-    level_art(out, "industry/wood_chain/furniture_factory").save(os.path.join(OUT, "furniture_factory.png"))
+    sheet = lit.render_seasons(os.path.join(HERE, "furniture_factory.py"), a.work, 2, SITE_ORIGIN, a.blender, level=lambda img: level_art(img, "industry/wood_chain/furniture_factory"))
+    sheet.save(os.path.join(OUT, "furniture_factory.png"), optimize=True)  # 夏・雪の back の下に、夏・雪の front
     print("[furniture_factory] furniture_factory.png を書いた", flush=True)
 
 

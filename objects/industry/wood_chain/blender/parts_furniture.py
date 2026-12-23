@@ -15,7 +15,7 @@ from mathutils import Vector, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
-from parts_industry import G, bmat, mat, site, snow_ground_mat, snow_mat  # noqa: E402,F401
+from parts_industry import G, bmat, light_mat, mat, site, snow_ground_mat, snow_mat  # noqa: E402,F401
 from parts_industrial import plate, roof_sheet  # noqa: E402
 from parts import SNOW_COLOR, _range, mesh_obj, slope  # noqa: E402
 
@@ -143,6 +143,28 @@ def window(k, side, p, a, z, w, h, nx, ny, frame="sash", lo="glass_lo", hi="glas
         k.wall(sill, side, p, a - w / 2 - 0.22, a + w / 2 + 0.22, -0.02, 0.18, z - fw - 0.16, z - fw + 0.01)
     if lintel:
         k.wall(lintel, side, p, a - w / 2 - 0.22, a + w / 2 + 0.22, -0.02, 0.07, z + h + fw - 0.01, z + h + fw + 0.3)
+
+
+def lit(k, key, name):
+    """材質 key に灯り name（tools/lights.py）の印を付けた材質を k.m に作って、その名前を返す"""
+    new = f"{key}_{name}"
+    if new not in k.m:
+        k.m[new] = light_mat(k.m[key], name)
+    return new
+
+
+def light_window(k, side, p, a, z, w, h, ny, name, frame="sash", lo="glass_lo", hi="glass_hi", g=0.18, nx=1):
+    """window の窓（引数は同じ）を夜に点ける。縁 g m は元のガラスのまま。横の桟も光らせる（残すと、斜めの細い線が点線に見える）。
+    nx: 縦の桟も弱く光らせる（桟が画素の境に掛かって、窓に黒い点が散るとき）"""
+    a0, a1, zm = a - w / 2 + g, a + w / 2 - g, z + h * 0.6
+    k.wall(lit(k, lo, name), side, p, a0, a1, 0.0, 0.014, z + g, zm)
+    k.wall(lit(k, hi, name), side, p, a0, a1, 0.0, 0.014, zm, z + h - g)
+    for i in range(1, ny):
+        c = z + i * h / ny
+        k.wall(lit(k, frame, name), side, p, a0 + 0.04, a1 + 0.04, 0.04, 0.057, c - 0.05, c + 0.05)
+    for i in range(1, nx):
+        c = a - w / 2 + i * w / nx
+        k.wall(lit(k, frame, "floor"), side, p, c - 0.05, c + 0.05, 0.04, 0.067, z + g, z + h - g)
 
 
 def plank_door(k, side, p, a, z, w, h, leaf="door", frame="sash", glass=None):

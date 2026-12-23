@@ -22,6 +22,12 @@ _RAIL_STOP = (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B)
 _HQ = (0x4C7191, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B)
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
 ALLOWED = {
+    "objects/industry/coal_chain/coal_power_plant.png": (0x57656F, 0x4D4D4D, 0xC9C9C9, 0xFF211D),  # 夜の窓・作業灯・煙突の赤い灯（#975）
+    "objects/industry/coal_chain/coal_mine.png": (0x57656F, 0xC9C9C9),  # 夜の窓・櫓と坑口の作業灯（#975）
+    "objects/industry/wood_chain/forest_plantation.png": (0x57656F, 0x4D4D4D),  # 夜の作業小屋の窓（#975）
+    "objects/industry/wood_chain/sawmill.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・積み場の作業灯（#975）
+    "objects/industry/wood_chain/furniture_factory.png": (0x57656F, 0x4D4D4D, 0x9B9B9B, 0xC9C9C9),  # 夜の窓・看板・荷台の作業灯（#975）
+    "objects/industry/wood_chain/furniture_store.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・看板（#975）
     "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
     "objects/city/town_buildings/shop.png": (0x57656F,),
     "objects/city/town_buildings/store.png": (0x57656F,),

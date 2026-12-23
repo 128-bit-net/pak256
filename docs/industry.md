@@ -27,8 +27,23 @@
 - 家具工場と家具店の絵も Blender で描いた（[#887](https://github.com/128-bit-net/pak256/issues/887)。モデルは `objects/industry/wood_chain/blender/furniture_factory.py`・`furniture_store.py`、共有の部品は `parts_furniture.py`、描くのは `render_furniture_factory.py`・`render_furniture_store.py`。経緯は [記録](records/2026-12-22_furniture-redraw.md)、案は [案の記録](records/2026-12-22_furniture-ideas.md)）。選ばれた案（工場 A・店 B）の並びと色のまま、雪の絵を足した。看板は文字でなく家具の形の印。足跡・表の値は仮の絵のまま。雪は、荷台の家具とひさしの下には載せず、店の車の通り道は除雪されている。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`tools/blender/cells.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした（[standards.md](standards.md) の 5 章）。
-- 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）・夜の灯りは付けていない。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
+- 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）は付けていない。夜の灯りは下の「夜の灯り」。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
 - 季節の絵は、6 つとも持つ（夏と雪の 2 枚）。2 枚にしたのは、雪で屋根と地面が白くなるのが主な違いで、秋と春の差を描かないため。表の季節の添字は街の建物と同じ並びで、**0・1・3 = 夏、2 = 雪**（[buildings.md](buildings.md) の「季節の絵（冬）」）。本体は絵が 2 枚だと冬にも 0 番（夏）を出し、4 枚なら冬に 2 番を出すので、雪の気候でない土地でも冬には雪の絵になり、街の建物とそろう（`obj/gebaeude.cc` の `effective_season` の読み。[#832](https://github.com/128-bit-net/pak256/issues/832)）。添字の並びは `tools/test_industry.py` が検査する。ゲームでの確かめは [記録](records/2026-12-21_sawmill-astra-b.md)。
+
+## 夜の灯り
+
+[#975](https://github.com/128-bit-net/pak256/issues/975)。色と置き方は [player-color.md](player-color.md) の「夜と灯りの色」。敷地の全体の絵に灯りを置いてからタイルごとのセルに切り（`objects/industry/blender/lit.py`）、表の `frontimage` に重ねる（作業灯 `C9C9C9` と煙突の赤い灯 `FF211D` は、`backimage` の不透明な画素）。シートは、夏・雪の back の行の下に、同じ並びの front の行がある。灯りの画素は `tools/test_industry.py` が数える。
+
+| 物 | 光る所 |
+|---|---|
+| 炭鉱 | 詰所・巻上げ小屋・積込み小屋の窓、運搬廊の窓の列、櫓の頭・坑口・積込み小屋の作業灯 |
+| 石炭火力発電所 | 窓 73 のうち 26（ボイラー棟は同じ階で続けて灯す）、構内の作業灯、煙突の赤い灯 |
+| 植林地 | 作業小屋の窓だけ（林は暗いまま） |
+| 製材所 | 製材の建屋の窓と越屋根、ボイラー室、上屋の板の束、作業灯 |
+| 家具工場 | のこぎり屋根と壁の窓の一部、事務所の窓、荷台のひさしの作業灯、看板 |
+| 家具店 | 1 階の陳列窓は全部、2 階は一部、看板の家具の印 |
+
+動き（コマ送り）は、煙のほかには足していない。効きそうなのは炭鉱の櫓の車輪だが数 px で、タイル × 季節 × コマでシートが太るため。
 
 ## 値
 
