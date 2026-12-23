@@ -38,6 +38,7 @@ def scene_mine(t):
 
 MINE = dict(
     key="coal_mine", name="pak256_coal_mine", w=2, h=2, seasons=2, scene=scene_mine,
+    lit=True,
     png_by="blender/render_coal_mine.py",  # 絵は Blender（#866）。ここは表だけ書く（scene_mine は使わない）
     dat={
         "location": "Land", "mapcolor": 176, "distributionweight": 1,
@@ -73,6 +74,7 @@ def scene_plant(t):
 
 PLANT = dict(
     key="coal_power_plant", name="pak256_coal_kraftwerk", w=3, h=3, seasons=2, scene=scene_plant,
+    lit=True,
     png_by="blender/render_coal_power_plant.py",  # 絵は Blender（#831）。ここは表だけ書く（scene_plant は使わない）
     chimney=CHIMNEY,  # 煙突を持つ物は寸法を持つ。tools/test_smoke.py が、表の煙の位置と合うかを見る
     dat={
