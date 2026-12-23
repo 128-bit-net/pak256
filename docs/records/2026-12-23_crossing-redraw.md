@@ -1,6 +1,24 @@
 # 踏切と架線の描き直し（2026-12-23、#955）
 
-[#955](https://github.com/128-bit-net/pak256/issues/955) で、踏切（道・運河・線路の交わる所）と架線の絵を、部品の分かる絵に描き直した。寸法・位置・車両が乗る高さ・継ぎ目・値段・性能・dat の画像の割り当ては変えていない。部品は `tools/ami_way_crossing.py`。
+[#955](https://github.com/128-bit-net/pak256/issues/955) で、踏切（道・運河・線路の交わる所）と架線の絵を、部品の分かる絵に描き直した。次の物は変えていない: 部品の位置、柱・標識・線の高さ、遮断かんの長さ、車両が乗る高さ、継ぎ目、値段、性能、dat の画像の割り当て。
+
+部品の太さは、画面で 2〜3px に見えるように変えた（値は [site/spec/rail.md](../../site/spec/rail.md) の表）。
+
+| 部品 | 前（m） | 後（m） |
+|---|---|---|
+| 警報機の柱の太さ | 0.32 | 0.42 |
+| 遮断かんの太さ | 0.26 | 0.36 |
+| 警標の板の幅・厚さ | 0.35・0.11 | 0.30・0.10 |
+| 灯の大きさ・中心から横への距離 | 0.32・0.51 | 直径 0.54・0.55 |
+| 灯の後ろの板 | 1.5 × 0.54 の横長 1 枚 | 直径 0.84 の丸 2 枚 |
+| レールの内側の溝 | 0.1 | 0.2 |
+| 架線の柱・腕の太さ | 0.4・0.3 | 直径 0.42・0.17 × 0.21 |
+
+足した部品の分、上端が少し高い。架線の柱はふたで 7.0 → 7.1、警報機はスピーカーで 4.2 → 4.54。高架の床の下面は 9.18、トンネルの穴は 8.0 なので当たらない。
+
+軌間どうしの交差（`pak256_crossing_narrow_rail`・`pak256_crossing_wide_rail`）はレールだけの絵で、#954 で描き直した物のまま。ここでは変えていない。
+
+部品は `tools/ami_way_crossing.py`。
 
 ## 決めたこと
 
@@ -12,15 +30,21 @@
 
 ## ゲームの画面（右側通行。左が前、右が後）
 
+![踏切の等倍と縮小](2026-12-23_crossing-redraw/10-crossing-sizes.png)
 ![夏の踏切](2026-12-23_crossing-redraw/12-crossing-summer.png)
 ![雪の踏切](2026-12-23_crossing-redraw/13-crossing-snow.png)
 ![夜の閉じた踏切](2026-12-23_crossing-redraw/16-night-closed.png)
 ![車両つき](2026-12-23_crossing-redraw/17-vehicles.png)
 ![上がった跳ね橋](2026-12-23_crossing-redraw/18-drawbridge-raised.png)
+![跳ね橋の等倍と縮小](2026-12-23_crossing-redraw/14-drawbridge-sizes.png)
 ![架線](2026-12-23_crossing-redraw/11-catenary-fixed.png)
+![線路の架線の雪](2026-12-23_crossing-redraw/20-catenary-snow.png)
 ![路面電車と架線](2026-12-23_crossing-redraw/19-tram.png)
+![架線の曲がり・斜め・坂・分岐](2026-12-23_crossing-redraw/15-catenary-kinds.png)
+
+架線の曲がり・斜め・坂・分岐・終わり（夏・雪）は 6 倍に拡大して見た。升の境に、線の切れ・段・色の差は無い。
 
 ## 残っていること
 
-- 狭軌・広軌の跳ね橋は、船が通っても上がらない（描き直しの前から同じ）。dat の waytype の並びが原因で、本体は waytype[1] の乗り物で閉じる。引いた: OTRP-KUTAv6 の dataobj/crossing_logic.cc（request_crossing）、infra/crossing/*canal*/*.dat
+- 狭軌・広軌の跳ね橋は、船が通っても上がらない（描き直しの前から同じ）。dat の waytype の並びが原因で、本体は waytype[1] の乗り物で閉じる。直しは [#974](https://github.com/128-bit-net/pak256/issues/974)。引いた: OTRP-KUTAv6 の dataobj/crossing_logic.cc の 88〜130 行（request_crossing・add_to_crossing）、infra/crossing/*canal*/*.dat
 - 公開サイトの画面は撮り直していない。変わる画面は issue #955 に一覧を書いた（最後にまとめて撮る）。

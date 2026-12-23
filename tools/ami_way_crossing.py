@@ -1,8 +1,9 @@
 """踏切（線路 × 道路）・運河の跳ね橋・架線（線路と路面電車）の、精細な部品（Blender の中で使う。#955）。MIT License。
 
-AMI の踏切の板・停止線・警報機・遮断機と、架線の片側の柱・腕を、pak256 の部品に差し替える。位置と高さ（警報機の柱・遮断機・遮断かんの長さ・
+AMI の踏切の板・警報機・遮断機と、架線の片側の柱・腕を、pak256 の部品に差し替える。位置と高さ（警報機の柱・遮断機・遮断かんの長さ・
 標識と灯の高さ・踏板の幅・停止線・架線の線と柱）は AMI の値（way.json の dims と ami_way_blender の SIGN_M など）をそのまま使う。
-柱・遮断かん・標識・灯の太さだけは、画面で 2〜3px の形に見えるようにここで決める（下の POST_R など。前は 1〜2px の線に見えた）。
+柱・遮断かん・標識・灯・溝・架線の柱の太さは、画面で 2〜3px の形に見える値にしてある（前は 1〜2px の線に見えた）。同じく dims と SIGN_M から読む。
+AMI に無い部品の大きさ（背板・腕の太さなど）はここで決める。規格の表は site/spec/rail.md、照らす検査は tools/test_crossing_art.py。
 見た目は way.json の look（踏切は CROSSINGS、跳ね橋は DRAWBRIDGES、架線は MASTS の名前）。省くと AMI の部品のまま。
 
 - 踏板の模様は、レールの頭と同じ高さの面の上に、板 1 枚ずつの平らな面を重ねて描く（車両が乗る高さは変わらない）。
@@ -24,8 +25,11 @@ import ami_way_hooks
 M = 1 / 2.64  # 1m（AMI の描く単位）
 UP = Vector((0, 0, 1))
 
-# 画面で 2〜3px に見せる太さ（m）
-POST_R, ARM_W, SIGN_W, LAMP_R, DISC_R = 0.21, 0.36, 0.30, 0.27, 0.42
+# AMI に無い部品の大きさ（m）
+DISC_D, DISC_T, LAMP_T = 0.84, 0.18, 0.12  # 灯の後ろの丸い板の直径と厚さ、板の面から灯の面まで
+CABINET, CABINET_OFF = (1.05, 0.65, 1.66), 2.4  # 制御の箱（幅・奥行き・屋根の上端）と、警報機の柱から道路と反対の側への距離
+PIVOT_DROP = 0.13  # 遮断かんの軸の、箱の上端からの下がり
+MAST_ARM_H = 0.21  # 架線の腕の高さ（縦の太さ。横は dims の catenary.beam_t）
 
 
 def grey(v, tint=(1.0, 0.985, 0.94)):
@@ -39,22 +43,13 @@ def snowy(rgb, k):
 
 
 SNOW = (0.80, 0.85, 0.92)
-YELLOW, BLACK, WHITE, RED = (0.95, 0.66, 0.035), grey(0.035), grey(0.80), (0.62, 0.045, 0.03)
+YELLOW, BLACK = (0.95, 0.66, 0.035), grey(0.035)
 DARK = grey(0.105)  # 遮断かんの黒い縞。路面（ほぼ黒）の上で竿が途切れて見えないように、柱の黒より明るくする
-STEEL = grey(0.42)
 
-# 踏切。deck は踏板の作り、stripes は警報機の柱、arm は遮断かんの縞（色, 長さ m）の組、sign は X 字の板、box は遮断機の箱、cabinet は制御の箱、
-# line は停止線の濃さの段（1 区切りごとに選ぶ）
+# 踏切。コンクリートの踏板（明るい板と鋼の縁）、黄黒の警報機、クリーム色の箱。stripes は警報機の柱、arm は遮断かんの縞（色, 長さ m）の組、
+# sign は X 字の板、box は遮断機の箱、cabinet は制御の箱
 CROSSINGS = {
-    # ゴムの踏板（黒灰のブロック）、黄黒の警報機、銀色の箱
-    "rubber": dict(deck="rubber", stripes=(YELLOW, BLACK), arm=((YELLOW, 1.0), (DARK, 0.65)), sign=YELLOW, box=grey(0.52), cabinet=grey(0.62),
-                   line=(1.0, 1.0, 0.86)),
-    # コンクリートの踏板（明るい板と鋼の縁）、黄黒の警報機、クリーム色の箱
-    "concrete": dict(deck="concrete", stripes=(YELLOW, BLACK), arm=((YELLOW, 1.0), (DARK, 0.65)), sign=YELLOW, box=(0.60, 0.53, 0.36), cabinet=(0.60, 0.53, 0.36),
-                     line=(1.0,)),
-    # 木の踏板（茶色の厚板）、白い柱と白赤の竿、緑の箱
-    "timber": dict(deck="timber", stripes=(WHITE, BLACK), arm=((WHITE, 1.0), (RED, 1.0)), sign=WHITE, box=(0.10, 0.20, 0.13), cabinet=(0.10, 0.20, 0.13),
-                   line=(0.90, 0.66, 0.45)),
+    "concrete": dict(stripes=(YELLOW, BLACK), arm=((YELLOW, 1.0), (DARK, 0.65)), sign=YELLOW, box=(0.60, 0.53, 0.36), cabinet=(0.60, 0.53, 0.36)),
 }
 
 
@@ -106,7 +101,7 @@ class Crossing:
         d = (track_path[1] - track_path[0]).normalized()
         d = Vector((d.x, d.y, 0))
         n = Vector((d.y, -d.x, 0))
-        base = {"rubber": grey(0.030), "concrete": grey(0.060), "timber": (0.045, 0.030, 0.020)}[self.look["deck"]]
+        base = grey(0.060)
         if snow:
             base = snowy(base, 0.15)
         panel = self.paint("gap_snow" if snow else "gap", base, 0.9)
@@ -120,8 +115,8 @@ class Crossing:
             faces.setdefault((rgb, level), []).append((s0 * M, s1 * M, u0 * M, u1 * M))
 
         a, b, w = rail[0] / M, rail[1] / M, half / M
-        groove = 0.20
-        getattr(self, "deck_" + self.look["deck"])(put, a - groove, b, w)
+        groove = s["FLANGE_W"] / M
+        self.deck_concrete(put, a - groove, b, w)
         for side in (-1, 1):
             put(grey(0.010), -20, 20, *sorted((side * (a - groove), side * a)), 4)
         for (rgb, level), quads in faces.items():
@@ -147,19 +142,6 @@ class Crossing:
         """道路の車輪の通る所（中心から 3.6〜6.2m）か"""
         return 3.6 < abs(at) < 6.2
 
-    def deck_rubber(self, put, a, b, w):
-        """黒灰のゴムのブロック。1 枚ごとに、すべり止めの高い所と目地。外の縁は鋼"""
-        rnd, size = random.Random(9551), 1.65
-        for u0, u1 in ((-w + 0.24, -b), (-a, a), (b, w - 0.24)):
-            for i in range(-8, 8):
-                x = i * size
-                v = (0.062 if self.worn(x + size / 2) else 0.082) * rnd.choice((0.90, 1.0, 1.10))
-                put(grey(v), x + 0.11, x + size - 0.11, u0 + 0.06, u1 - 0.06)
-                inset = 0.20 if u0 < 0 < u1 else 0.36  # レールの間は幅が狭い
-                put(grey(v * 1.55), x + 0.42, x + size - 0.42, u0 + inset, u1 - inset, 2)
-        for side in (-1, 1):
-            put(grey(0.20), -20, 20, *sorted((side * (w - 0.24), side * w)), 2)
-
     def deck_concrete(self, put, a, b, w):
         """明るいコンクリートの板。外の縁にさびた鋼のアングル。車輪の通る所は少しだけ暗い"""
         rnd, size = random.Random(9552), 2.2
@@ -172,39 +154,17 @@ class Crossing:
         for side in (-1, 1):
             put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w - 0.22), side * w)), 2)
 
-    def deck_timber(self, put, a, b, w):
-        """線路に沿って敷いた厚い木の板。長さと色が 1 枚ずつ違い、端を犬釘で留める"""
-        rnd = random.Random(9553)
-        tones = ((0.165, 0.100, 0.055), (0.235, 0.150, 0.088), (0.110, 0.064, 0.036))
-        for u0, u1, count in ((-w, -b, 3), (-a, a, 2), (b, w, 3)):
-            step = (u1 - u0) / count
-            for j in range(count):
-                x = -14 + rnd.uniform(0, 2.5)
-                while x < 12:
-                    long = rnd.uniform(3.2, 4.8)
-                    rgb = rnd.choice(tones)
-                    if self.worn(x + long / 2):
-                        rgb = tuple(v * 0.78 for v in rgb)
-                    put(rgb, x + 0.09, x + long - 0.09, u0 + j * step + 0.07, u0 + (j + 1) * step - 0.07)
-                    for h in (0.42, long - 0.42):
-                        c = u0 + (j + 0.5) * step
-                        put((0.035, 0.030, 0.028), x + h - 0.13, x + h + 0.13, c - 0.13, c + 0.13, 2)
-                    x += long
-
-    # ---------------------------------------------------------------- 停止線
     def stop_lines(self, assemblies):
-        """停止線。位置と太さは AMI と同じで、look の line の段が 2 つ以上なら 0.9m ごとに塗料の濃さを変える（concrete は全部同じ白）"""
-        s, rnd, obs = self.s, random.Random(9554), []
+        """停止線。位置・太さ・白は AMI と同じで、10 個の箱に分けて描く（1 個にすると、線の端の画素の色が 3 段までずれて絵が変わる）"""
+        s, n, obs = self.s, 10, []
         dist, wide, long = s["STOP_D"], s["STOP_W"], s["EDGE_LINE"]
         for _, a, f, _ in assemblies:
             a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
-            n = 10
             for i in range(n):
                 c = f * dist - a * (long * (i + 0.5) / n)
-                tone = rnd.choice(self.look["line"])
                 sx, sy = (wide, long / n) if f.x else (long / n, wide)
-                mat = s["make_material"](s["_M_LINE"], "road_line") if tone == 1.0 else self.paint(f"line{tone}", grey(tone * 0.8), 0.8)
-                obs.append(self.solid("crossing_stop_line", s["box"](c.x, c.y, s["LINE_TOP"] / 2, sx, sy, s["LINE_TOP"]), mat))
+                box = s["box"](c.x, c.y, s["LINE_TOP"] / 2, sx, sy, s["LINE_TOP"])
+                obs.append(self.solid("crossing_stop_line", box, s["make_material"](s["_M_LINE"], "road_line")))
         return obs
 
     # ---------------------------------------------------------------- 警報機・遮断機
@@ -230,7 +190,7 @@ class Crossing:
         # 警報機: コンクリートの根元、縞の柱、頭のスピーカー
         add("crossing_foot", block(p, 0.85 * M, 0.85 * M, 0, 0.28 * M), grey(0.36))
         long = s["POST_STRIPE"] / M
-        obs += self.striped("crossing_post", p + UP * 0.28 * M, UP, tall - 0.28 * M, POST_R * M, [(c, long) for c in look["stripes"]])
+        obs += self.striped("crossing_post", p + UP * 0.28 * M, UP, tall - 0.28 * M, s["POST_W"] / 2, [(c, long) for c in look["stripes"]])
         add("crossing_horn", cylinder(p + UP * tall, UP, 0.30 * M, 0.34 * M, r2=0.16 * M), grey(0.22))
         # X 字の標識: 柱の、画面の手前を向く側に 1 組だけ付ける（両側に付けると、ずれて重なり X に見えない）
         face = f if f.x - f.y > 0 else -f
@@ -240,26 +200,26 @@ class Crossing:
             t = math.radians(s["SIGN_ANGLE"]) * sgn
             v = (wide * math.cos(t) + UP * math.sin(t)) * (s["SIGN_L"] / 2)
             q = p + UP * s["SIGN_Z"] + face * (0.28 + 0.03 * sgn) * M
-            add("crossing_sign", beam(q - v, q + v, 0.10 * M, SIGN_W * M), look["sign"], 0.5)
+            add("crossing_sign", beam(q - v, q + v, s["SIGN_T"], s["SIGN_W"]), look["sign"], 0.5)
         # 赤い灯 2 つ: 黒い丸い背板と、両面の灯
         c = p + UP * s["LAMP_Z"]
-        gap = s["LAMP_GAP"] + 0.04 * M
+        gap = s["LAMP_GAP"]
         add("crossing_bar", beam(c - a * gap, c + a * gap, 0.12 * M), BLACK)
         glow = self.lamp(closed)
         for side in (-1, 1):
             q = c + a * side * gap
-            add("crossing_disc", cylinder(q - f * 0.09 * M, f, DISC_R * M, 0.18 * M, 12), BLACK)
+            add("crossing_disc", cylinder(q - f * (DISC_T / 2) * M, f, DISC_D / 2 * M, DISC_T * M, 12), BLACK)
             for face in (-1, 1):
-                obs.append(self.solid("crossing_lamp", cylinder(q + f * face * 0.09 * M, f * face, LAMP_R * M, 0.12 * M, 10), glow))
+                obs.append(self.solid("crossing_lamp", cylinder(q + f * face * (DISC_T / 2) * M, f * face, s["LAMP_SIZE"] / 2, LAMP_T * M, 10), glow))
         # 遮断機: 根元、箱、ふた、縞の帯、重り、竿
         g = p + a * s["GATE_IN"]
         bx, by, bz = s["GATE_BOX"]
         add("crossing_foot", block(g, bx + 0.2 * M, by + 0.2 * M, 0, 0.18 * M), grey(0.36))
         add("crossing_box", block(g, bx, by, 0.18 * M, bz), look["box"])
         add("crossing_lid", block(g, bx + 0.12 * M, by + 0.12 * M, bz, bz + 0.14 * M), tuple(v * 0.45 for v in look["box"]))
-        pivot = g + UP * (bz - s["ARM_W"] / 2)
+        pivot = g + UP * (bz - PIVOT_DROP * M)
         d = a if closed else UP
-        obs += self.striped("crossing_arm", pivot, d, s["ARM_LEN"], ARM_W * M / 2, look["arm"], square=True)
+        obs += self.striped("crossing_arm", pivot, d, s["ARM_LEN"], s["ARM_W"] / 2, look["arm"], square=True)
         if closed:
             add("crossing_weight", beam(pivot - d * 0.75 * M, pivot, 0.34 * M, 0.40 * M), grey(0.16))
         return obs
@@ -274,12 +234,13 @@ class Crossing:
     def cabinet(self, pos, a, f):
         """制御の箱（線路の奥の側だけ。車両に掛からない）。警報機から道路と反対の側へ離して立てる（近いと、警報灯の後ろに重なる）"""
         a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
-        c = Vector((*pos, 0.0)) - a * 2.4 * M
+        c = Vector((*pos, 0.0)) - a * CABINET_OFF * M
         block = lambda x, y, z0, z1, off=0.0: beam(c + f * off - a * (x / 2) + UP * ((z0 + z1) / 2), c + f * off + a * (x / 2) + UP * ((z0 + z1) / 2), y, z1 - z0)
         rgb = self.look["cabinet"]
-        parts = [("crossing_foot", block(1.25 * M, 0.85 * M, 0, 0.2 * M), grey(0.36)),
-                 ("crossing_cabinet", block(1.05 * M, 0.65 * M, 0.2 * M, 1.5 * M), rgb),
-                 ("crossing_roof", block(1.25 * M, 0.85 * M, 1.5 * M, 1.66 * M), tuple(v * 0.55 for v in rgb))]
+        x, y, top = (v * M for v in CABINET)
+        parts = [("crossing_foot", block(x + 0.2 * M, y + 0.2 * M, 0, 0.2 * M), grey(0.36)),
+                 ("crossing_cabinet", block(x, y, 0.2 * M, top - 0.16 * M), rgb),
+                 ("crossing_roof", block(x + 0.2 * M, y + 0.2 * M, top - 0.16 * M, top), tuple(v * 0.55 for v in rgb))]
         obs = [self.solid(n, g, self.paint(n, c, 0.7)) for n, g, c in parts]
         return obs
 
@@ -287,7 +248,7 @@ class Crossing:
     def layer(self, plain):
         def drawn(cname, obs_on, all_obs, mask=None, alpha=0):
             img = plain(cname, obs_on, all_obs, mask, alpha)
-            if cname.endswith("_stop"):
+            if cname.endswith("_stop"):  # 停止線は AMI の白のまま
                 return img
             img[..., :3] = ami_way_hooks.level_track(img[..., :3], clear=(-1, -1, -1))
             # 道路の絵の外では、縁の半透明を無くす（下が透明の色なので、混ぜると白い点が並ぶ）
@@ -360,14 +321,9 @@ def drawbridge(func, look, road):
 # ---------------------------------------------------------------- 架線の柱
 ZINC, WIRE, CONTACT = grey(0.40), grey(0.145), grey(0.115)  # 線は、AMI の茶色い線と同じ明るさの灰色（茶色だと、8 段の色で赤紫に寄る）
 TRAM_WIRE, TRAM_CONTACT = grey(0.40), grey(0.34)  # 路面電車の線は、黒い舗装の上で見えるように明るい（AMI と同じくらい）
-# pole は柱の作り、tone は柱、arm は腕、disc はがいし
+# 亜鉛めっきの鋼管。細い腕と斜めの支え、茶色のがいし。tone は柱、arm は腕、disc はがいし
 MASTS = {
-    # 亜鉛めっきの鋼管。細い腕と斜めの支え、茶色のがいし
-    "tube": dict(pole="tube", tone=ZINC, arm=ZINC, disc=(0.27, 0.095, 0.035)),
-    # 太いコンクリートの丸い柱。鋼の腕、白いがいし
-    "concrete": dict(pole="concrete", tone=grey(0.52), arm=grey(0.26), disc=grey(0.85)),
-    # 緑の塗装の、鉄骨を組んだ柱（2 本の山形鋼と斜めの材）。白いがいし
-    "lattice": dict(pole="lattice", tone=(0.115, 0.185, 0.140), arm=(0.115, 0.185, 0.140), disc=grey(0.85)),
+    "tube": dict(tone=ZINC, arm=ZINC, disc=(0.27, 0.095, 0.035)),
 }
 
 
@@ -384,25 +340,11 @@ class Mast:
     def pole(self, c, inward, u, d, k, merge):
         """c は柱の足元（高さ 0）、inward は線路の側への向き、u は柱から線路の中心まで、d は線路の向き"""
         z0, z1 = self.base, self.s["CAT_POLE_TOP"]
-        kind = self.look["pole"]
-        if kind == "tube":
-            return merge([cylinder(c + UP * z0, UP, 0.21 * M, z1 - z0, 10), cylinder(c + UP * z1, UP, 0.26 * M, 0.10 * M, 10)])
-        if kind == "concrete":
-            return cylinder(c + UP * z0, UP, 0.29 * M, z1 - z0, 12)
-        # 線路を横切る向きに 2 本の山形鋼を立て、斜めの材でつなぐ
-        half, parts, count = 0.45 * M, [], 5
-        for side in (-1, 1):
-            parts.append(beam(c + inward * side * half + UP * z0, c + inward * side * half + UP * z1, 0.17 * M))
-        step = (z1 - z0) / count
-        for i in range(count):
-            side = half if i % 2 else -half
-            parts.append(beam(c + inward * side + UP * (z0 + i * step), c - inward * side + UP * (z0 + (i + 1) * step), 0.27 * M))
-        parts.append(beam(c - inward * (half + 0.08 * M) + UP * z1, c + inward * (half + 0.08 * M) + UP * z1, 0.2 * M))
-        return merge(parts)
+        r = self.width / 2
+        return merge([cylinder(c + UP * z0, UP, r, z1 - z0, 10), cylinder(c + UP * z1, UP, r + 0.05 * M, 0.10 * M, 10)])
 
     def foot(self, c, inward, u, d, k, merge):
-        r = 0.68 if self.look["pole"] == "lattice" else 0.52  # 組んだ柱は幅が広い
-        return cylinder(c + UP * (self.base - 0.1 * M), UP, r * M, 0.42 * M, 8, r2=(r - 0.06) * M)
+        return cylinder(c + UP * (self.base - 0.1 * M), UP, 0.52 * M, 0.42 * M, 8, r2=0.46 * M)
 
     def stay(self, u):
         """(腕の高さ, 斜めの支えの柱の側の高さ, 支えが腕に届く所の柱からの距離)"""
@@ -411,7 +353,7 @@ class Mast:
 
     def arm(self, c, inward, u, d, k, merge):
         top, low, reach = self.stay(u)
-        parts = [beam(c + UP * top, c + inward * (u + self.over) + UP * top, 0.17 * M, 0.21 * M),
+        parts = [beam(c + UP * top, c + inward * (u + self.over) + UP * top, self.thick, MAST_ARM_H * M),
                  beam(c + UP * low, c + inward * reach + UP * (top - 0.02 * M), 0.15 * M, 0.19 * M)]
         if not self.tram:  # 曲引金具: 支えの途中から、トロリ線を横から押さえる（路面電車は柱が遠いので付けない）
             wire = self.s["_line_z"]([-d, d], k, self.s["CAT_WIRE_Z"]) + self.s["CAT_WIRE_H"]
@@ -436,6 +378,7 @@ class Mast:
         """差し替え: 路面電車の架線の柱・腕の部品（描き分け profile の cell_fills）と、線の色。柱を立てる所と、手前の絵・奥の絵の分けは AMI のまま"""
         s = self.s
         self.tram, self.base, self.over = True, 0.0, s["TRAM_CAT_ARM_OVER"]
+        self.width, self.thick = s["CAT_POLE_S"], s["CAT_BEAM_T"]
         old = profile.get("cell_fills") or ()
         if {part.name for part, _ in old} != {"cat_pole_tram", "cat_arm_tram", "cat_hanger", "cat_brace_tram"}:
             raise SystemExit("[ami_way] 路面電車の架線の柱の部品の差し替えが当たらない（AMI の部品の名前が変わった）")
@@ -456,6 +399,7 @@ class Mast:
         """差し替え: 片側の柱の部品の表（CAT_MAST_FILLS）と、線の材質。sheetlib は track_sheet のある所の名前の表"""
         s = self.s
         self.tram, self.base, self.over = False, s["CAT_MAST_BASE"], s["CAT_MAST_ARM_OVER"]
+        self.width, self.thick = s["CAT_MAST_S"], s["CAT_MAST_ARM_T"]
         old = {part.name: (part, make) for part, make in s["CAT_MAST_FILLS"]}
         if set(old) != {"cat_pole_mast", "cat_arm_mast", "cat_hanger"}:
             raise SystemExit("[ami_way] 架線の柱の部品の差し替えが当たらない（AMI の部品の名前が変わった）")
