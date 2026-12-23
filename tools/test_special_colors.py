@@ -45,9 +45,9 @@ ALLOWED = {
     "objects/city/town_buildings/factory.png": (0x57656F,),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F,),
-    "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D),  # 夜の窓の灯り（tools/lights.py。#965）
-    "objects/city/headquarters/hq_2.png": _HQ + (0x57656F, 0x4D4D4D),
-    "objects/city/headquarters/hq_3.png": _HQ + (0x57656F, 0x4D4D4D),
+    "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),  # 夜の窓・時計の文字盤・街灯の灯り（tools/lights.py。#965・#1028）
+    "objects/city/headquarters/hq_2.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),
+    "objects/city/headquarters/hq_3.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),
     "infra/canal/pak256_canal_depot/pak256_canal_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（軒・妻の帯・クレーンのけた）、夜に灯る窓 57656F（#956）
     "infra/monorail/pak256_monorail_depot/pak256_monorail_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（入口の縁・窓の下の帯）、夜に灯る窓 57656F（#956）
     "infra/rail/pak256_rail_depot/pak256_rail_depot.png": (0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 会社の色1（給水塔・軒・戸と、裏の妻の丸い印の色2）、夜に灯る窓 57656F（#956）

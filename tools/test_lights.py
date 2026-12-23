@@ -37,7 +37,7 @@ class LightsTest(unittest.TestCase):
     def test_table(self):
         self.assertEqual([lights.value(n) for n in lights.NAMES], list(range(1, len(lights.NAMES) + 1)))
         # マスクの値は描いた絵に残るので、灯りは末尾に足す
-        self.assertEqual(lights.NAMES[:10], ("warm_dim", "warm", "warm_bright", "white", "entrance", "floor", "window", "lamp", "tail", "worklamp"))
+        self.assertEqual(lights.NAMES[:12], ("warm_dim", "warm", "warm_bright", "white", "entrance", "floor", "window", "lamp", "tail", "worklamp", "lamp_head", "dial"))
         for name, (colors, alpha, place, _) in lights.LIGHTS.items():
             with self.subTest(name):
                 self.assertTrue(set(colors) <= set(specialcolors.SPECIAL_COLORS))
