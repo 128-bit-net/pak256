@@ -174,6 +174,42 @@ def level_track(rgb, clear=(231, 255, 255)):
     return out.astype(np.uint8)
 
 
+def level_canal(rgb, clear=(231, 255, 255)):
+    """運河の絵の色をそろえる（#988）。level_track の後、水面の画素を、濃さの違う同じ色合いの青へ寄せる。赤・緑・青が別々の所で段を下がると、
+    水面に緑のまだらが出るため。"""
+    import numpy as np
+
+    out = level_track(rgb, clear).astype(np.int32)
+    r, g, b = (out[..., i] for i in range(3))
+    water = (b - r >= 44) & (np.abs(g - r - 40) <= 12) & (out != clear).any(axis=2)
+    step = np.rint((out.sum(axis=2) - sum(WATER)) / 24).astype(np.int32)
+    return np.where(water[..., None], np.array(WATER) + 8 * step[..., None], out).clip(0, 255).astype(np.uint8)
+
+
+WATER = (60, 100, 116)  # 水面の色（8 段きざみの 7・12・14 の真ん中）
+PAVED_TOP = 8  # 舗装とみなす明るさの段（8 段きざみの値）の上限
+RED_AT_NIGHT = 7  # 夜の色の表で、隣の段より赤だけが 1 段上がる明るさの段
+PAVED_LOW = 5  # 舗装のいちばん暗い段。いちばん暗い夜に 6 の段と同じ色になる
+
+
+def level_pavement(rgb, clear=(231, 255, 255), only=False):
+    """道路・軌道の絵の灰色をそろえる（#988）。level_track の後、舗装の明るさのうち、夜に赤いまだらになる段を 1 つ下の段にする。
+    本体の夜の表は、赤・緑・青に掛けた後で赤と青を 8、緑を 4 きざみに切り捨てる。いちばん暗い夜は、5・6 の段が (8,12,16)、7 の段が (16,16,24) になり、
+    7 の段だけが赤紫に浮く。3・4 の段（ひび・跡の重なり）は 5 の段に上げる（4 の段は夜に (8,8,8) で、茶色い点に見える）。only が真なら、舗装の明るさの画素だけを変える（橋などの床。縁石・白線は変えない）。"""
+    import numpy as np
+
+    out = level_track(rgb, clear).astype(np.int32)
+    grey = out.max(axis=2) - out.min(axis=2) <= 24
+    out = np.where((grey & (out[..., 0] >> 3 == RED_AT_NIGHT))[..., None], out - 8, out)
+    low = (out[..., 0] >> 3 >= PAVED_LOW - 2) & (out[..., 0] >> 3 < PAVED_LOW)
+    out = np.where((grey & low)[..., None], out + 8 * (PAVED_LOW - (out[..., :1] >> 3)), out)
+    if only:
+        old = rgb.astype(np.int32)
+        paved = (old.max(axis=2) >> 3 <= PAVED_TOP) & (old.max(axis=2) - old.min(axis=2) <= 24)
+        out = np.where(paved[..., None], out, old)
+    return out.astype(np.uint8)
+
+
 # 高架・橋の絵のセルと、同じ形の地上の線路のセル（夏は同じ行。雪は、手前の絵の行がある高架・橋が 8 行下、地上が 4 行下）
 DECK_SEASONS = ((0, 0), (8, 4))
 ELEVATED_CELLS = [((row + deck, col), (row + ground, col)) for deck, ground in DECK_SEASONS for row in range(4) for col in range(15)]

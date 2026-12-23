@@ -1768,7 +1768,7 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         for line in ('if kind != "bridge":  # 橋の dat は切り替わった絵を指さない\n            switch_bed_on_rails()\n',
-                     'switch_bed_on_rails()\n        return lambda: R.track_sheet(name)',
+                     'switch_bed_on_rails()\n        surface = ami_way_surface.install_tram(R, SPEC["look"])',
                      "source = ami_way_hooks.switch_bed_on_rails(inspect.getsource(original))\n"):
             self.assertIn(line, text)
 
