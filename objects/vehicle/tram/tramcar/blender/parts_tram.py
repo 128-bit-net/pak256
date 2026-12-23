@@ -17,6 +17,7 @@
 import math
 
 import gap
+import litwin
 import vehicles as V
 from common import G, PLAYER_UNDER, box, cyl, keep_color, light_mat, mat, pivot, player_paint
 from road_vehicle_parts import paint
@@ -296,6 +297,7 @@ def build_tram(variant, style):
     top = body_city(P, m) if style == "city" else body_tramcar(P, m)
     collector(P, m, top)
     gap.trim_ends(P, L)
+    litwin.align(P, edge=False)   # 光る面を向きごとに画素の境にそろえる（斜めの向きで窓の列ごとの高さがそろわず、角が欠けていた。#1012）
     cap = (T_EAVE - 0.15, m["roof"]) if style == "tram" else (C_SHOULDER - 0.15, m["roof"])
     player_paint(P, {m["pc"]: 0, m["door"]: -2}, end_cap=cap)
     return P

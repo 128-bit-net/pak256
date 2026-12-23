@@ -10,6 +10,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   光る窓は上の端の WIN_EDGE を元のガラスで残す。前の窓・運転席の横の窓・扉・行先表示は光らせない（昼の顔つきを変えず、扉が夜に一番明るくならないように）。
 - 大きさは Blender にする前の PIL の絵（draw_vehicles.py の pak256_city_bus）と同じ: 実物 12m × 2.5m × 3.3m を親の拡大 (14.85/12, 1.22, 1.30) で描く。
 """
+import litwin
 import vehicles as V
 from common import box, light_mat, mat, player_mat, player_paint
 from road_vehicle_parts import arch_wheel, base_materials, lin, paint, place, skirt
@@ -125,8 +126,8 @@ def front(P, m):
 def back(P, m):
     box("rw", -L - 0.015, -L + 0.03, -0.75, 0.75, 1.85, 2.6, m["dark"], bevel=0.03, parent=P)
     top = 2.55 - WIN_EDGE + 0.043   # 光る窓の上の端。標本 1 つ分（0.043m）上げて画素の境にそろえる（端が画素の 2/3 だと、四隅が光らず、夜に角の欠けた窓になる。#963）
-    box("rwg", -L - 0.02, -L + 0.02, -0.68, 0.68, 1.9, top, m["window"], parent=P)
-    box("rwe", -L - 0.02, -L + 0.02, -0.68, 0.68, top, 2.55, m["glass"], parent=P)
+    box("rwg", -L - 0.02, -L + 0.02, -0.70, 0.70, 1.9, top, m["window"], parent=P)   # 半幅 0.70m = 真後ろで 12px（0.68m では 11px に丸まり、光る面が枠の中で片側に寄った。#1012）
+    box("rwe", -L - 0.02, -L + 0.02, -0.70, 0.70, top, 2.55, m["glass"], parent=P)
     for s in (-1, 1):
         box(f"tl{s}", -L - 0.02, -L + 0.0, s * 0.95 - 0.13, s * 0.95 + 0.13, 0.75, 1.1, m["tail"], parent=P)
     box("rbump", -L - 0.02, -L + 0.1, -HW + 0.1, HW - 0.1, 0.25, 0.48, m["chrome"], bevel=0.04, parent=P)
@@ -143,5 +144,6 @@ def build(variant):
     for k, x in enumerate(WHEELS):
         for s in (-1, 1):
             arch_wheel(P, m, f"{k}{s}", x, s, HW, r=0.5, arch=0.72, z_arch=(0.4, 1.18))
+    litwin.align(P, edge=False)   # 光る面を向きごとに画素の境にそろえる（斜めの向きで窓の列ごとの高さがそろわず、角が欠けていた。#1012）
     player_paint(P, {m["red"]: 0})   # 下の赤の面を会社の色1 に（面の向きで段が違う。帯と同じ段）
     return P

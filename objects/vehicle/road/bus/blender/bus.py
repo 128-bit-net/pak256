@@ -18,6 +18,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import bpy
 
+import litwin
 import vehicles as V
 from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_mat
 
@@ -35,6 +36,7 @@ SKIRT_Z = (0.02, 0.5)              # 車体の下の暗いスカート（前の 
 AC = (-7.4, -4.2, 0.85, H + 0.04, H + 0.28)   # 屋根の空調（前・後ろの x、半幅、下・上の z）。薄く載せる
 WIN_EDGE = 0.13                    # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。city_bus.py と同じ）
 LIT_Z = (1.52 - 0.043, 2.58 - WIN_EDGE + 0.043)   # 光る側窓の下・上の端。標本 1 つ分（0.043m）ずつ広げて画素の境にそろえる（端が画素の 2/3 だと、四隅が光らず、夜に角の欠けた窓になる。#963）
+LIT_W = 1.5                        # 右側面の光る面の幅の上限（m）。窓の幅（1.45〜1.6m）の差で夜の窓の幅が 1px ずつ違い、前の戸の出に端が隠れるのをなくす（#1012）
 BAND_STEP = {"front": 5, "left": 4, "right": 4, "back": 3}
 
 # 右側面（扉の側）: 前の戸・窓 2・中の戸・窓 3。左側面は窓 6 枚。x は前の端からの位置（m、後ろが負）。
@@ -113,7 +115,11 @@ def sides(P, m):
             if s < 0 and k == 0:   # 運転席の横の窓は光らせない
                 box(f"wg{s}{k}", x0, x1, yg0, yg1, 1.52, 2.58, m["glass"], parent=P)
                 continue
-            box(f"wg{s}{k}", x0, x1, yg0, yg1, *LIT_Z, m["window"], parent=P)
+            pad = max(0.0, (x1 - x0 - LIT_W) / 2) if s > 0 else 0.0
+            box(f"wg{s}{k}", x0 + pad, x1 - pad, yg0, yg1, *LIT_Z, m["window"], parent=P)
+            if pad:   # 光る面の左右に残る元のガラス
+                box(f"wa{s}{k}", x0, x0 + pad, yg0, yg1, *LIT_Z, m["glass"], parent=P)
+                box(f"wb{s}{k}", x1 - pad, x1, yg0, yg1, *LIT_Z, m["glass"], parent=P)
             box(f"we{s}{k}", x0, x1, yg0, yg1, LIT_Z[1], 2.58, m["glass"], parent=P)
         for k, (x0, x1) in enumerate(doors):
             # 戸（帯を切って下まで）と、2 枚の戸のガラス
@@ -169,5 +175,6 @@ def build(variant):
     front(P, m)
     back(P, m)
     wheels(P, m)
+    litwin.align(P, edge=False)   # 光る面を向きごとに画素の境にそろえる（斜めの向きで窓の列ごとの高さがそろわず、角が欠けていた。#1012）
     bpy.context.view_layer.update()
     return P

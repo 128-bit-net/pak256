@@ -14,8 +14,8 @@ import math
 
 
 import vehicles as V
-from common import box, cyl, light_mat, mat, pivot
-from vehicle_parts import side_y
+from common import G, box, cyl, light_mat, mat, pivot
+from vehicle_parts import mesh, side_y
 
 
 def lin(rgb, gain=1.0):
@@ -79,6 +79,19 @@ def lit_lamps(m):
     トラックは客室が無いので、窓は光らせない（運転台の窓は元のガラス。docs/player-color.md の「夜と灯りの色」）。
     tail_off は元の尾灯の材質（横の面が前の見える向きにも映る尾灯は、箱を tail_off にして後ろの面だけを tail で重ねる）。"""
     return dict(m, tail_off=m["tail"], lamp=light_mat(m["lamp"], "lamp"), tail=light_mat(m["tail"], "tail"))
+
+
+def mail_mark(P, prefix, tag, s, y, xm, half, z0, z1):
+    """郵便の印（白い封筒。物の画面の郵便の記号と同じ形）を側面 s（+1 右・-1 左）に付ける（#1012。郵便のトラック 2 形と郵便車）。
+    y = 印を付ける面の外面（中心線からの距離）、xm = 真ん中の x、half = 長さの半分。外へ 0.012m まで出す。
+    縮めた画面で会社の色に埋もれないように、縦横とも 9px ほどにする（1/4 で、印だけの区画が残る大きさ）。"""
+    cream = paint(f"{prefix}_markcream", (236, 233, 222), gain=1.05, grime=0.0)
+    flap = paint(f"{prefix}_markflap", (178, 92, 80), grime=0.0)
+    box(f"mark{tag}", xm - half, xm + half, *side_y(s, y, -0.01, 0.008), z0, z1, cream, parent=P)
+    yy, zc, t = s * (y + 0.012), z0 + (z1 - z0) * 0.42, 0.15
+    for q in (-1, 1):   # ふたの V の線
+        pts = [(xm + q * half, yy, z1), (xm + q * half, yy, z1 - t), (xm, yy, zc - t), (xm, yy, zc)]
+        mesh(f"markflap{tag}{q}", [G(*p) for p in pts], [(0, 1, 2, 3)], flap, P)
 
 
 def tail_lamps(P, m, x_back, y, z0=0.32, z1=0.6, half=0.15):

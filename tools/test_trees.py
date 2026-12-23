@@ -1,5 +1,6 @@
 """木の絵・表・設定の検査（docs/trees.md）。
-- 絵: 見た目（季節）の行ごとに、高さ・幅が表の値の ±5% に収まり、特別な色が混じらない。描くのは Blender（blender/render_trees.py）で、ここでは流さない。
+- 影: 根元の影は半透明の黒で、濃さの上限（tools/blender/shadow.py の CAP）を超えず、根元のまわりにあり、育ちと一緒に大きくなる（#1010）。
+- 絵: 見た目（季節）の行ごとに（木 = 不透明の画素だけを見て）、高さ・幅が表の値の ±5% に収まり、特別な色が混じらない。描くのは Blender（blender/render_trees.py）で、ここでは流さない。
 - 描く側の値（draw_trees.py の SPECIES）と docs/trees.md の表、シートの行の数、モデル（blender/trees.py）の種類がそろう。
 - 表（.yaml）: 気候・季節の数・画像の参照が docs/trees.md の表と合う。温帯の 3 種は 5 季節（冬・雪の絵がある）。
 - 設定: 水・岩を除く各気候に木が 1 種以上ある。config/simuconf.tab の tree_climates・no_tree_climates が木と食い違わない。
@@ -22,6 +23,9 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # makeobj が特別な色として読む色（透明の 0xE7FFFF は別に扱う）
 from specialcolors import SPECIAL_COLORS as SPECIAL  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))
+import shadow  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TREES = os.path.join(ROOT, "objects", "scenery", "trees")
@@ -83,9 +87,64 @@ def simuconf_int(key):
     raise KeyError(key)
 
 
+def tree_only(img):
+    """影（半透明の画素）を除いた、木だけの RGB の絵（透明は CLEAR）。"""
+    rgba = img.convert("RGBA")
+    out = Image.new("RGB", img.size, CLEAR)
+    out.paste(rgba.convert("RGB"), (0, 0), rgba.getchannel("A").point(lambda a: 255 if a == 255 else 0))
+    return out
+
+
+def shadow_problems(img):
+    """シートの各セルの根元の影の崩れを文字列の一覧で返す。"""
+    problems = []
+    for row in range(img.height // CELL):
+        before = 0
+        for age in range(AGES):
+            where = f"行 {row} の age {age}"
+            cell = img.convert("RGBA").crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL))
+            half = [(i % CELL, i // CELL, p) for i, p in enumerate(cell.get_flattened_data()) if 0 < p[3] < 255]
+            if not half:
+                problems.append(f"{where} に影が無い")
+                continue
+            if any(p[:3] != (0, 0, 0) for _, _, p in half):
+                problems.append(f"{where} に、黒でない半透明の画素がある")
+            if max(p[3] for _, _, p in half) > shadow.MAX_ALPHA:
+                problems.append(f"{where} の影が濃すぎる")
+            if min(y for _, y, _ in half) < 192 - CELL // 8 or max(y for _, y, _ in half) >= 192 + CELL // 8:
+                problems.append(f"{where} の影が根元から上下に離れている")
+            if len(half) <= before:
+                problems.append(f"{where} の影が、前の育ちより大きくない")
+            before = len(half)
+    return problems
+
+
+def add_shadow():
+    """描く側の影を付ける関数（blender/render_trees.py。Blender は要らない）。"""
+    path = os.path.join(TREES, "blender", "render_trees.py")
+    spec = importlib.util.spec_from_file_location("render_trees", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.add_shadow, module.SPECIES
+
+
+def redrawn_shadow_diffs(name, img, apply, looks):
+    """影を除いた木に影を付け直して、シートと違うセルを返す（影の大きさ・濃さ・重ね方が描く側と同じで、二重でない）。"""
+    bad = []
+    for row, look in enumerate(looks):
+        for age in range(AGES):
+            cell = img.crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).convert("RGBA")
+            tree = cell.copy()
+            tree.putalpha(cell.getchannel("A").point(lambda a: 255 if a == 255 else 0))
+            again = apply(tree, name, look, age)
+            if list(again.getchannel("A").get_flattened_data()) != list(cell.getchannel("A").get_flattened_data()):
+                bad.append((look, age))
+    return bad
+
+
 def cell_bbox(img, age):
-    """age 番目のセルの、透明でない画素の外接枠 (x0, y0, x1, y1)（x1・y1 は含まない）。無ければ None。"""
-    cell = img.crop((age * CELL, 0, (age + 1) * CELL, CELL)).convert("RGBA")
+    """age 番目のセルの、木（不透明の画素）の外接枠 (x0, y0, x1, y1)（x1・y1 は含まない）。無ければ None。"""
+    cell = tree_only(img.crop((age * CELL, 0, (age + 1) * CELL, CELL))).convert("RGBA")
     px = cell.load()
     xs, ys = [], []
     for y in range(CELL):
@@ -142,7 +201,7 @@ def blob_problems(img):
     problems = []
     for row in range(img.height // CELL):
         for age in range(AGES):
-            cell = img.crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).convert("RGBA")
+            cell = tree_only(img.crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL))).convert("RGBA")
             px = cell.load()
             left = {(x, y) for y in range(CELL) for x in range(CELL)
                     if px[x, y][3] != 0 and px[x, y][:3] != CLEAR}
@@ -186,7 +245,7 @@ class DrawTableTest(unittest.TestCase):
     def test_sheet_has_one_row_per_look(self):
         for name, v in draw_trees().SPECIES.items():
             with self.subTest(name=name), Image.open(os.path.join(TREES, f"{name}.png")) as img:
-                self.assertEqual((img.mode, img.size), ("RGB", (CELL * AGES, CELL * len(v["looks"]))))    # RGB なので半透明は無い
+                self.assertEqual((img.mode, img.size), ("RGBA", (CELL * AGES, CELL * len(v["looks"]))))
 
     def test_blender_model_has_every_species(self):
         with open(os.path.join(TREES, "blender", "trees.py"), encoding="utf-8") as f:
@@ -213,6 +272,17 @@ class TreeSheetTest(unittest.TestCase):
                 img = Image.open(os.path.join(TREES, f"{name}.png"))
                 self.assertEqual(size_problems(img, h, w), [])
 
+    def test_shadows(self):
+        for name in doc_species():
+            with self.subTest(name=name):
+                self.assertEqual(shadow_problems(Image.open(os.path.join(TREES, f"{name}.png"))), [])
+
+    def test_shadows_match_the_drawing_script(self):
+        apply, species = add_shadow()
+        for name in species:
+            with self.subTest(name=name), Image.open(os.path.join(TREES, f"{name}.png")) as img:
+                self.assertEqual(redrawn_shadow_diffs(name, img, apply, species[name]["looks"]), [])
+
     def test_no_special_colors(self):
         for name in doc_species():
             with self.subTest(name=name):
@@ -236,7 +306,7 @@ def season_rows(name, t):
 
 
 def cell_pixels(img, row, age):
-    return list(img.convert("RGB").crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).get_flattened_data())
+    return list(tree_only(img).crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).get_flattened_data())
 
 
 def differing_pixels(img, row_a, row_b, age):
@@ -399,6 +469,12 @@ class CheckerSelfTest(unittest.TestCase):
     def test_wrong_sheet_size_fails(self):
         self.assertTrue(size_problems(Image.new("RGB", (256, 256), CLEAR), 10, 5))
 
+    def test_wrong_shadow_size_is_found(self):
+        apply, species = add_shadow()
+        with Image.open(os.path.join(TREES, "cedar.png")) as img:
+            small = lambda tree, name, look, age: apply(tree, name, look, max(age - 1, 0))
+            self.assertTrue(redrawn_shadow_diffs("cedar", img, small, species["cedar"]["looks"]))
+
     def test_floating_part_is_found(self):
         hs, w = self.good()
         img = self.sheet(hs, w)
@@ -417,6 +493,27 @@ class CheckerSelfTest(unittest.TestCase):
         img = self.sheet(hs, w)
         img.putpixel((128, 191), CLEAR)
         self.assertEqual(len(blob_problems(img)), 1)
+
+    def shaded(self, peak=0.3, grow=1):
+        hs, w = self.good()
+        out = Image.new("RGBA", (CELL * AGES, CELL), (0, 0, 0, 0))
+        tree = tree_only(self.sheet(hs, w)).convert("RGBA")
+        tree.putdata([(0, 0, 0, 0) if p[:3] == CLEAR else p for p in tree.get_flattened_data()])
+        for age in range(AGES):
+            cell = tree.crop((age * CELL, 0, (age + 1) * CELL, CELL))
+            out.paste(shadow.under(shadow.picture(shadow.ellipse(128, 192, 20 + 8 * age * grow, peak)), cell), (age * CELL, 0))
+        return out
+
+    def test_shadow_checker(self):
+        self.assertEqual(shadow_problems(self.shaded()), [])
+        self.assertEqual(size_problems(self.shaded(), 10, 5), [])   # 影は木の大きさに数えない
+        self.assertTrue(shadow_problems(self.shaded(peak=0.6)))
+        self.assertTrue(shadow_problems(self.shaded(grow=0)))
+        hs, w = self.good()
+        self.assertEqual(len(shadow_problems(self.sheet(hs, w))), AGES)   # 影が無い
+        red = self.shaded()
+        red.putpixel((110, 195), (90, 0, 0, 60))
+        self.assertTrue(shadow_problems(red))
 
     def test_special_color_is_found(self):
         hs, w = self.good()
