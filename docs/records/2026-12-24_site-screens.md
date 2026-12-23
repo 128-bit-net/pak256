@@ -22,7 +22,7 @@
 | gui-infra-icons | gui | 線路のアイコン | [icon-check の site_shot.py](2026-12-22_icon-check/site_shot.py) の toolbar.png と crop.py | 撮り直した（架線の 2 つの絵が前と違う） |
 | tree-screen-4 枚・ground-screen-climates・coast | tree・ground | 木と地面 | [#209 の shoot.py・crop.py](2026-12-01_spec-tree-ground-screens/shoot.py) | 撮り直した |
 | ground-screen-slopes・snowline・walls | ground | 坂・雪線・壁 | [ground_shoot.py](2026-12-24_site-screens/ground_shoot.py) と crop.py | 撮り直した。雪線と壁は保存データを `flat_1024_left_3` にすると、前の画像と同じ気候の帯で写る（`flat_512_left_v64` では帯が違う）。坂と雪線は画面の高さを 1200 にして、丘が切れないようにした |
-| smoke-screen-rail・smoke-screen-truck | smoke | 発車の煙 | [smoke_screens.py](2026-12-24_site-screens/smoke_screens.py) | 撮り直した。コマを選び直した。トラックの「左上へ」の煙は、前の画像と同じく薄い（10 コマのうち煙が写るのは発車の 1 コマ） |
+| smoke-screen-rail・smoke-screen-truck | smoke | 発車の煙 | [smoke_screens.py](2026-12-24_site-screens/smoke_screens.py) | 撮り直した。コマを選び直した。トラックの「左上へ」の煙は、前の画像と同じく薄い（10 コマのうち煙が写るのは発車の 1 コマ。荷台に重なるので、拡大して確かめた） |
 | `docs/images/title.png` | README・トップ | 起動の画面 | `tools/title_shot.py` | 撮り直した。256 色に減らすとロゴの赤が変わるので、減らさずに保存した（約 1 MB） |
 | air・road・ship・vehicle の directions、signal-sheet、station-layouts、gui-icon-scale | 仕様の図 | 絵のシートの図 | `site/figures/draw_spec_figures.py` | 作り直した |
 

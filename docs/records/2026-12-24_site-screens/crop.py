@@ -3,7 +3,7 @@
 リポジトリの直下で（Pillow が要る。見出しの文字は Windows のメイリオ）:
     python -X utf8 docs/records/2026-12-24_site-screens/crop.py <出力の親フォルダ>
 親フォルダの下に、../2026-12-22_spec-screens/shoot.py の組ごとのフォルダ（road・stop・…・buildings）と、
-tools/vehicle_check/ の rail_curve_run・tram_run・monorail_run の出力を置いておく（流し方は shoot.py の先頭）。切り出しの箱は #914 の crop.py と同じで、連番のコマと歩行者の箱だけ選び直した。
+tools/vehicle_check/ の rail_curve_run・tram_run・monorail_run の出力を置いておく（流し方は shoot.py の先頭）。切り出しの箱は #914 の crop.py と同じで、連番のコマと、歩行者・road-trucks の箱だけ選び直した。
 near_NN・cars_NN・corner_se_NN は、流すたびに写る物が変わる連番。撮り直すときは画像を目で見て、使うコマと切り出しを選び直す。
 """
 import os
@@ -134,7 +134,7 @@ station("station-tram", "tram_run/own_stop_0", (560, 340, 1160, 700))
 station("station-monorail", "monorail_run/ground_station", (690, 480, 1290, 840))
 
 
-# ---- gui-infra-icons: icon-check の site_shot.py が撮った toolbar.png の、線路のツールバーの先頭 6 個を 2 倍にする ----
+# ---- gui-infra-icons: icon-check の site_shot.py が撮った toolbar.png（出力は親フォルダの icon/）の、線路のツールバーの先頭 6 個を 2 倍にする ----
 save("gui-infra-icons", crop("icon/toolbar", (0, 80, 288, 128), 2))
 
 
