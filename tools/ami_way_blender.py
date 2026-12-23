@@ -13,6 +13,7 @@ AMI の中の表を差し替える所には「差し替え:」と書く（判断
 pak256 だけに要る差し替えはここに置いたままにし、AMI に口は足してもらわない（docs/records/2026-12-09_ami-hooks.md）。
 """
 import dataclasses
+import functools
 import inspect
 import json
 import math
@@ -542,10 +543,12 @@ def keep_inner_wall(cell, back_path, own, face, sides, split):
 
 def tunnel_portal(name):
     """差し替え: 坑口の躯体に、笠石・口の縁・水抜きの穴などを足し、材質を替える（tools/ami_way_portal.py。#942。線路と道路は、
-    隅の柱型なども足す ami_way_deck.portal。#953）。AMI が躯体を作った後、奥と手前の絵に分ける _split_portal の前に足す（足した物も同じ決まりで奥と手前に分かれる）。返す関数は、描いた後に呼んで、差し替えが 4 つの
+    隅の柱型なども足す ami_way_deck.portal。#953。上の面の土と石積みは ami_way_portal_look。#1027）。AMI が躯体を作った後、奥と手前の絵に分ける _split_portal の前に足す（足した物も同じ決まりで奥と手前に分かれる）。返す関数は、描いた後に呼んで、差し替えが 4 つの
     向き × 夏・雪に当たったことを確かめる。"""
     import ami_way_portal
-    dress = ami_way_portal.dress if SPEC["kind"] in ami_way_hooks.MONO_KINDS else ami_way_deck.portal
+    # 線路（標準軌・狭軌・広軌）は石積み、道路とモノレールはコンクリート（#1027）
+    dress = (ami_way_portal.monorail if SPEC["kind"] in ami_way_hooks.MONO_KINDS
+             else functools.partial(ami_way_deck.portal, stone=SPEC["kind"] == "tunnel"))
     scope = R.tunnel_sheet.__globals__
     split, wall = scope["_split_portal"], scope["_M_WALL"]
     rgb = tuple(wall[1][1] * t for t in (1.0, 1.0, 0.90))  # 赤と緑をそろえた灰（8 段きざみで割れない。桁と同じ）
