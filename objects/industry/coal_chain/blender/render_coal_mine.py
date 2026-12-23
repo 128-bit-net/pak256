@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from greys import level_art  # noqa: E402
 import lit  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))
+from draw_industry import MINE  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/industry/coal_chain/
 SITE_ORIGIN = (256, 256)     # 全体の絵の中の、敷地の中心の地面（モデルの CELL = 512・ORIGIN_Y = 256）
@@ -28,8 +30,9 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "coal_mine"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheet = lit.render_seasons(os.path.join(HERE, "coal_mine.py"), a.work, 2, SITE_ORIGIN, a.blender, level=lambda img: level_art(img, "industry/coal_chain/coal_mine"))
-    sheet.save(os.path.join(OUT, "coal_mine.png"), optimize=True)  # 夏・雪の back の下に、夏・雪の front
+    sheet = lit.render_seasons(os.path.join(HERE, "coal_mine.py"), a.work, 2, SITE_ORIGIN, a.blender, level=lambda img: level_art(img, "industry/coal_chain/coal_mine"),
+                               anim=MINE["anim"])
+    sheet.save(os.path.join(OUT, "coal_mine.png"), optimize=True)  # 夏・雪の back の下に、夏・雪の front（コマの順）
     print("[coal_mine] coal_mine.png を書いた", flush=True)
 
 

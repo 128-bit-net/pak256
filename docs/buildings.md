@@ -55,7 +55,7 @@
 - 会社の色: 色1 は屋根の縁・時計台の帯・庇・記念碑の台の板、色2 は旗。会社の持ち物なので、持ち主の会社の色で出る。段は、画面の左下を向く面 4・右下を向く面 2・上の面 5（明るい壁の上の細い帯が薄く見えないように、車両の目安より 1〜2 段暗い）。
 - 冬は、屋根・庭・記念碑の台と動輪の上・庇・車・木に雪が載る。玄関の道と丸い広場・裏口の道は除雪してある。
 - シートの並び: 行は夏の n 行・雪の n 行（タイルの y）、列は配置 0〜3 ごとに n 列（タイルの x）。
-- 表は `draw_headquarters.py`（MIT）が、PNG は `blender/render_headquarters.py`（Blender。CI では流さない）が書き出す。検査は `tools/test_headquarters.py`。
+- 表は `draw_headquarters.py`（MIT）が、PNG は `blender/render_headquarters.py`（Blender。CI では流さない）が書き出す。検査は `tools/test_headquarters.py`。旗はコマ送りでなびく（[blender-art.md](blender-art.md) の「夜の灯り」の動く部品の項）。
 
 ## 街の成長との合わせ（商業・工業）
 

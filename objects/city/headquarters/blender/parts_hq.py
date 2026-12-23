@@ -40,9 +40,10 @@ class Kit(_Kit):
     """会社の色の面を足した Kit。材質 "c1"（色1）・"c2"（色2）を渡すと、回した後の面の向きごとに、段の違う材質に分ける。
     "c1-1" のように書くと、全部の段を 1 つ下げる。"""
 
-    def __init__(self, P, m, name, layout):
+    def __init__(self, P, m, name, layout, phase=0):
         super().__init__(P, m, name)
         self.layout = layout
+        self.phase = phase                                # 旗のコマの番号（None は旗の布を作らない）
         self.snowy = "snow" in m
 
     def convex(self, mt, pts, faces):
@@ -64,6 +65,12 @@ class Kit(_Kit):
             base = len(b.v)
             b.v += [tuple(q[i]) for i in f]
             b.f.append(tuple(range(base, base + len(f))))
+
+    def flush(self):
+        """まとめた物を作り、その並びを返す"""
+        out = [F.mesh_obj(f"{self.name}_{mt}", b.v, b.f, self.m[mt], self.P) for mt, b in self.b.items()]
+        self.b = {}
+        return out
 
 
 def company(m, c, step):
@@ -403,8 +410,36 @@ def bins(k, x, y, n, axis="x"):
 
 
 # ---------- 会社の旗・庭 ----------
-def flag(k, x, y, h, w=2.6, fh=1.7, z=Z0):
-    """旗竿と、なびく旗（色2。3 枚の板を互い違いに折って、段の差でひだに見せる）。竿は径 0.26m（等倍で 1.5px）に太らせる"""
+FLAG_PHASES = 4
+FLAG_N = 12          # 布の板の数（1 枚が等倍で約 1px）
+FLAG_WAVES = 1.35    # 布の長さに入る波の数
+FLAG_Y = 0.20        # 波の横の振れ（先の側。m）
+FLAG_Z = 0.14        # 波の上下の振れ（先の側。m）
+FLAG_SIDE = 0.14     # 先が横（+y）へ流れる量（m）。4 つの向きで旗の見かけの大きさをならす
+FLAG_TALL = 1.10     # 布の高さの倍率。波で布が縮んで見えるコマでも、折れ板の旗（影の布）より小さく見えないように
+
+
+def cloth_mat(k, step):
+    """旗の布の材質（色2 の段 step）。少し光らせて、縁の 1px が影の布の陰で黒い点にならないようにする（色の面は段の色に置き換わるので変わらない）"""
+    key = f"flag_{step}"
+    if key not in k.m:
+        k.m[key] = player_mat(mat("hq_" + key, PLAYER_UNDER, rough=0.9, spec=0.0, emit=(PLAYER_UNDER, 0.8)), step, sub=True)
+    return key
+
+
+def flag_wave(u, w, phase):
+    """布の竿からの割合 u（0〜1）の所の (横の振れ, 上下の振れ, 横の傾き)。竿の側は動かず、先ほど大きく振れ、波は竿から先へ進む。
+    FLAG_PHASES コマで 1 周期。上下は横と 1/4 周期ずらす（そろえると、向きによって画面の上で打ち消し合って縁が動かない）"""
+    a = 2 * math.pi * FLAG_WAVES
+    t = a * u - 2 * math.pi * phase / FLAG_PHASES
+    e = min(1.0, 1.6 * u)
+    return FLAG_SIDE * u + FLAG_Y * e * math.sin(t), FLAG_Z * e * math.cos(t) - 0.20 * u * u, FLAG_Y / w * (a * e * math.cos(t) + (1.6 if e < 1 else 0.0) * math.sin(t))
+
+
+def flag(k, x, y, h, w=2.6, fh=1.7, z=Z0, lag=0.0):
+    """旗竿と、なびく旗（色2。波の傾きの向きで 2 つの段に分けて、ひだに見せる。ひだは波と一緒に竿から先へ流れる）。竿は径 0.26m（等倍で 1.5px）に太らせる。
+    影と照り返しは、動かない布（カメラに映らない 3 枚の折れ板）が落とす。どのコマも、旗の無い絵（_base）も、旗のほかの画素がそろう（#1018）。
+    lag は波の遅れ（コマの数。並ぶ旗が 1 枚の板のようにそろって動かないように、旗ごとに変える）"""
     k.rod("stone_d", x, y, z - 0.02, z + 0.25, 0.42, n=12)
     k.rod("pole", x, y, z + 0.25, z + h, 0.13, n=8)
     k.rod("brass", x, y, z + h, z + h + 0.28, 0.2, n=8)
@@ -412,9 +447,25 @@ def flag(k, x, y, h, w=2.6, fh=1.7, z=Z0):
     ys = [y, y + 0.28, y - 0.05, y + 0.22]
     dz = [0.0, -0.10, -0.12, -0.26]
     top = z + h - 0.15
+    still = Kit(k.P, k.m, f"{k.name}_flag_shadow", k.layout)   # ほかの部品と別の物にして、カメラと光への見え方を変える
     for i in range(3):
         pts = [(xs[j], ys[j] + t, top + dz[j] - v) for t in (-0.05, 0.05) for j, v in ((i, fh), (i + 1, fh), (i + 1, 0), (i, 0))]
-        k.convex("c2" if i % 2 else "c2+1", pts, QUADS)
+        still.convex("c2" if i % 2 else "c2+1", pts, QUADS)
+    for o in still.flush():
+        o.visible_camera = False
+    if k.phase is None:
+        return
+    moving = Kit(k.P, k.m, f"{k.name}_flag", k.layout)
+    base = STEP_RIGHT if k.layout % 2 else STEP_LEFT      # 見える側の面の段。1 枚の板は、上や端の面も同じ段にする（分けると縁が 1px の点々に見える）
+    tall = fh * FLAG_TALL
+    us = [i / FLAG_N for i in range(FLAG_N + 1)]
+    q = [(x + 0.10 + (w + 0.03) * u, *flag_wave(u, w, k.phase - lag)) for u in us]
+    for i in range(FLAG_N):
+        light = q[i][3] + q[i + 1][3] > 0                 # 画面の左（光の来る側）を向くひだ。4 つの向きとも同じ
+        pts = [(q[j][0], y + q[j][1] + t, top + q[j][2] - v) for t in (-0.05, 0.05) for j, v in ((i, tall), (i + 1, tall), (i + 1, 0), (i, 0))]
+        moving.convex(cloth_mat(k, base + light), pts, QUADS)
+    for o in moving.flush():
+        o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
 
 
 def lamp(k, x, y, h=4.2):

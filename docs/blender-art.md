@@ -107,6 +107,12 @@ def build(variant): ...   # その変種の物を作る
 - 動く部品は、建物なら back を 1 コマにして、動く所のコマを front に描く（`render_buildings.save_lit`）。本体は back の無いコマを 1 コマ目で代える（`descriptor/building_desc.h` の `get_background`）。表は `animation_time` と、`frontimage` のコマ（`draw_buildings.py` の `anim`）。
 - 産業（複数のタイル）は、敷地の全体の絵に `lights.apply` をかけてから、タイルごとのセルに切る（`objects/industry/blender/lit.py`。灯りがタイルの境で切れない）。描くスクリプトは `lit.render_seasons` を呼び、表は `industry_art` の `lit=True`。
 - 灯りと動く部品は重ねない（重なると `save_lit` が止まる）。
+- 複数のタイルの物（炭鉱・本社・家具店。[#1018](https://github.com/128-bit-net/pak256/issues/1018)）は `tools/blender/motion.py` で組む。モデルは、コマ 0（今の名前）・動く部品の無い `<変種>_base`・`<変種>_p<コマ>` を持つ。動く所は back を `_base` の画素にし、全部のコマ（0 も）を front に描く。旗や車輪の輻は輪郭の外へ動くので、back に残すと前のコマの画素が消えないため。表は、動くタイルだけに front のコマを 4 つ書く（`draw_industry.py`・`draw_wood_chain.py`・`draw_headquarters.py` の `anim`）。
+  - 本体は建物をタイルごとに別の物として持ち、コマの始まりもタイルごとに違う。1 つの部品を 2 つのタイルにまたがせない（本社の旗の布は 1 タイルに収める）。並ぶ旗は、どの向き・コマでも布の間が 2px 以上空く長さにする（空かないと 1 本の帯に見える。`tools/test_headquarters.py` が数える）。
+  - 動く布の後ろが透明な縁の画素は、会社の色の面の標本が 1 つでもあれば会社の色にする（`motion.color_edges`。過半に届かず灰色の点が残るため）。
+  - 本社の旗の影は、カメラに映らない動かない布が落とす（影はコマで動かさない）。
+  - 本体は `animation_time`（ミリ秒。表の値）ごとに 1 コマ進む。1 回の描き直しで進むのは 1 コマまでなので、フレームより短い値は速くならない。値の型は 16 ビット（65535 まで）。重さは、コマのあるタイルだけが動きの一覧に入り（`welt->sync_eyecandy`）、1 件ごとに毎ステップ時間を足して、コマが進むときに front を描き直しの対象にする（`obj/gebaeude.cc` の `sync_step`）。本社は会社に 1 つ、産業は 1 軒に 1〜3 タイルなので件数は少ない。建物を多数置いたときの描画の時間は測っていない。
+    - 引いた: docs/trees.md の「重さ」の測り方 — 木の描画の測定で、建物のコマ送りの数字は無い
 - 灰色の段をそろえる物（`tools/test_greys.py` の `ART`）に灯りを置いて、昼の打ち消しで下の画素の色が変わり、`ART` の「もう一度かけても変わらない」の比べ方が合わなくなったら、名前を `LIT_ART`（産業は `LIT_INDUSTRY`）に移す。不透明の光る色に置き換える駅・停留所・港は、`ART` のままでよい。
 - 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。 動く部品の無い物は、変種は `summer`・`winter` のままでよく、表を書くスクリプトの物に `lit=True` を足す（街の建物は `draw_buildings.py`）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
