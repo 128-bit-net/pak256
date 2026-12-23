@@ -11,6 +11,9 @@ first-and-last.png は、何かの版を作るときに作り直す。手順は 
             無ければ全部の版の絵から決める。枠より大きい絵があれば、枠を広げて知らせる
   items     横に並べる物。sheet（絵のシートのパス）と、切り抜く場所。場所は cell（1 コマの px）・col・row か、
             rect（[x, y, 幅, 高さ]）。版で場所やパスが違う物は overrides に {版の name: {差し替えるキー}}
+            線路のように数マス並べる物は、layers（重ねる順のシート）と tiles（{x, y, cells: シートごとの [row, col]}）。
+            x は東、y は南のマス。cell はシートの 1 コマの px、tile はマスの幅の px。どれかのシートがその版に無ければ、その物は無い扱い
+  columns   横に並べる物の数。超えた分は下の段に回す（無ければ全部を 1 段）
   versions  並べる版（古い順）。name（ファイル名）、ref（git の版）、night（true なら夜の図も出す）
   mark_changed    true なら、前の版から絵の形か色が変わった物（初めて出る物も）の下に白い線を引く
   first_and_last  true なら「それぞれの最初の絵」と「最後の版の絵」の 2 段を first-and-last.png に出す
@@ -79,9 +82,31 @@ def cut(img, item):
     else:
         w = h = item["cell"]
         x, y = item["col"] * w, item["row"] * h
-    part = recolor(img.crop((x, y, x + w, y + h)), lambda p: (0, 0, 0, 0) if p[:3] == CLEAR or not p[3] else p)
+    return trim(clear(img.crop((x, y, x + w, y + h))))
+
+
+def clear(part):
+    return recolor(part, lambda p: (0, 0, 0, 0) if p[:3] == CLEAR or not p[3] else p)
+
+
+def trim(part):
     box = part.getbbox()
     return part.crop(box) if box else None
+
+
+def mosaic(images, item):
+    """数マスを並べた絵。images は layers の順のシート。1 マスは横 tile、縦 tile/2 の菱形で、東と南へ半分ずつずれる。"""
+    cell = item["cell"]
+    half, quarter = item["tile"] // 2, item["tile"] // 4
+    at = [((t["x"] - t["y"]) * half, (t["x"] + t["y"]) * quarter, t) for t in item["tiles"]]
+    left, top = min(x for x, _, _ in at), min(y for _, y, _ in at)
+    size = max(x for x, _, _ in at) - left + cell, max(y for _, y, _ in at) - top + cell
+    out = Image.new("RGBA", size)
+    for x, y, tile in sorted(at, key=lambda a: a[1]):   # 奥のマスから
+        for img, (row, col) in zip(images, tile["cells"]):
+            part = img.crop((col * cell, row * cell, (col + 1) * cell, (row + 1) * cell))
+            out.alpha_composite(clear(part), (x - left, y - top))
+    return trim(out)
 
 
 def night_of(img):
@@ -95,8 +120,12 @@ def frames(config):
         row = []
         for base in config["items"]:
             item = {**base, **base.get("overrides", {}).get(v["name"], {})}
-            img = sheet(v["ref"], item["sheet"])
-            row.append(None if img is None else cut(img, item))
+            if "tiles" in item:
+                images = [sheet(v["ref"], path) for path in item["layers"]]
+                row.append(None if any(i is None for i in images) else mosaic(images, item))
+            else:
+                img = sheet(v["ref"], item["sheet"])
+                row.append(None if img is None else cut(img, item))
         out[v["name"]] = row
     return out
 
@@ -107,12 +136,12 @@ def slots(config, data):
     for i, item in enumerate(config["items"]):
         found = [row[i].size for row in data.values() if row[i]]
         if not found:
-            raise SystemExit(f"どの版にも絵が無い: {item['sheet']}")
+            raise SystemExit(f"どの版にも絵が無い: {item.get('sheet') or item['layers']}")
         need = max(w for w, _ in found), max(h for _, h in found)
         if "slots" in config:
             pinned = config["slots"][i]
             if need[0] > pinned[0] or need[1] > pinned[1]:
-                print(f"注意: 枠より大きい絵がある（{item['sheet']}: {need}）。公開済みの版と並びがずれる")
+                print(f"注意: 枠より大きい絵がある（{item.get('sheet') or item['layers']}: {need}）。公開済みの版と並びがずれる")
             need = max(need[0], pinned[0]), max(need[1], pinned[1])
         out.append(need)
     return out
@@ -129,7 +158,22 @@ def changed(config, data):
     return out
 
 
-def compose(rows, sizes, scale, marks=None, night=False):
+def compose(rows, sizes, scale, marks=None, night=False, columns=None):
+    if columns and len(sizes) > columns:
+        # 段をまたいで枠がそろうように、列ごとの幅と全体の高さにする
+        widths = [max(w for w, _ in sizes[c::columns]) for c in range(columns)]
+        tall = max(h for _, h in sizes)
+        parts = [compose([row[a:a + columns] for row in rows[n:n + 1]],
+                         [(widths[c], tall) for c in range(len(sizes[a:a + columns]))], scale,
+                         None if marks is None else marks[a:a + columns], night)
+                 for n in range(len(rows)) for a in range(0, len(sizes), columns)]
+        out = Image.new("RGB", (max(p.width for p in parts), sum(p.height for p in parts)),
+                        darken(BACKGROUND) if night else BACKGROUND)
+        y = 0
+        for p in parts:
+            out.paste(p, (0, y))
+            y += p.height
+        return out
     height = max(h for _, h in sizes)
     step = TOP + height + BOTTOM
     width = SIDE * 2 + sum(w for w, _ in sizes) + GAP * (len(sizes) - 1)
@@ -171,13 +215,13 @@ def main(config_path, out_dir, only=()):
             if night and not v.get("night") or not only and path.exists():
                 continue
             marked = None if night else marks.get(name)
-            compose([data[name]], sizes, scale, marked, night).save(path, optimize=True)
+            compose([data[name]], sizes, scale, marked, night, config.get("columns")).save(path, optimize=True)
             print(path.name, "無い物:", [i for i, part in enumerate(data[name]) if part is None],
                   "線:", [i for i, m in enumerate(marked or []) if m])
             wrote = True
     if config.get("first_and_last") and wrote:
         first = [next((data[n][i] for n in names if data[n][i]), None) for i in range(len(config["items"]))]
-        compose([first, data[names[-1]]], sizes, scale).save(out / "first-and-last.png", optimize=True)
+        compose([first, data[names[-1]]], sizes, scale, columns=config.get("columns")).save(out / "first-and-last.png", optimize=True)
 
 
 if __name__ == "__main__":
