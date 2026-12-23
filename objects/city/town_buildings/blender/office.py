@@ -126,9 +126,10 @@ def build(variant):
     wbox(P, "+y", y1, -1.5, 1.5, -0.32, -0.2, BASE_TOP, BASE_TOP + 2.5, light_mat(gpal[3], "entrance"))
     wbox(P, "+y", y1, -0.04, 0.04, -0.32, -0.17, BASE_TOP, BASE_TOP + 2.5, alu)
     wbox(P, "+y", y1, -3.0, 3.0, -0.31, 2.6, BASE_TOP + 2.9, BASE_TOP + 3.25, cap, name="canopy")
+    # 看板は方立（0.35m 出る）の前に出す。壁に付けると、看板の線が方立で切れて読めない（#1010）
     sign = bmat("o_sign", (0.75, 0.74, 0.70), P, rough=0.4)
-    wbox(P, "+y", y1, -2.2, 2.2, -0.02, 0.18, BASE_TOP + 3.45, BASE_TOP + 4.05, light_mat(sign, "white"))
-    wbox(P, "+y", y1, -1.8, 1.8, 0.18, 0.21, BASE_TOP + 3.6, BASE_TOP + 3.9, mat("o_signtxt", (0.05, 0.12, 0.30), rough=0.4))
+    wbox(P, "+y", y1, -2.2, 2.2, -0.02, 0.48, BASE_TOP + 3.45, BASE_TOP + 4.05, light_mat(sign, "white"))
+    wbox(P, "+y", y1, -1.8, 1.8, 0.48, 0.51, BASE_TOP + 3.6, BASE_TOP + 3.9, mat("o_signtxt", (0.05, 0.12, 0.30), rough=0.4))
     wbox(P, "+y", y1, -2.4, 2.4, 0.1, 1.4, 0.0, 0.5, light_mat(stone, "floor"))   # 入口の段。庇の下の灯りが当たる
 
     # 屋上の設備

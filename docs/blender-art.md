@@ -21,7 +21,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/litwin.py` | Blender の中で動く、夜に灯る窓を画素の境にそろえる部品（`align`。飛行機の曲面の窓は `parts_air.cabin_windows` がここの計算を使う。#963）と、灯の光る面（`lamp_face`・`spot`） |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
 | `objects/smoke/blender/` | 煙 4 種のモデル（`smoke.py`）・煙だけの縮め方（`finish.py`。半透明を残す）・描くスクリプト（`render_smoke.py`）。[smoke.md](smoke.md) |
-| `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`） |
+| `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
 | `objects/citycar/citycars/blender/` | 街の車 3 種のモデル（`small.py`・`sedan.py`・`large.py`。形と色は共有の `street_car.py`）と描くスクリプト（`render_citycars.py`。#939） |
 | `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass.py`・`render_grass.py`）と、崖の縁の柵（`fence.py`・`render_fence.py`。[ground.md](ground.md)） |
 | `objects/gui/blender/` | 工事中の敷地（`construction.py`・`render_construction.py`。[gui.md](gui.md) の「升に敷く絵」）と、起動のロゴの場面（`logo_scene.py`） |
@@ -52,7 +52,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 - カメラは正射影（回転 60°, 0, 45°）。1 タイル = 26.4m の菱形が 2:1 になる。水平 1m ≒ 6.86px、高さ 1m = 5.94px（[buildings.md](buildings.md) の縮尺と同じ）。原点（足元の菱形の中心）は 256 のセルの (128, 192)。512 のセルは (256, 320)（`ORIGIN_Y`）。
 - 座標は「ゲームの座標」（x = 東 = 画面の右下、y = 南 = 画面の左下、z = 上。m）。Blender へは (x, −y, z)。
 - Cycles（48 サンプル・ノイズ除去。既定は GPU、下の「描く装置（GPU・CPU）」）で **3 倍**（768px）に描き、縮める。背景は透明。
-- 縮め方（`post.py`）: 乗算済みの α で BOX 縮小（縁に暗い輪が出ない）→ α ≥ 0.5 を不透明・それ以外を透明色 #E7FFFF（半透明は残さない。本体が半透明の画素を別の色で描くため。[player-color.md](player-color.md)）。煙だけは半透明を残すので、`objects/smoke/blender/finish.py` で縮める（[smoke.md](smoke.md)）。
+- 縮め方（`post.py`）: 乗算済みの α で BOX 縮小（縁に暗い輪が出ない）→ α ≥ 0.5 を不透明・それ以外を透明色 #E7FFFF（半透明は残さない。本体が半透明の画素を別の色で描くため。[player-color.md](player-color.md)）。例外は煙と地面の影。煙は半透明を残すので、`objects/smoke/blender/finish.py` で縮める（[smoke.md](smoke.md)）。影は縮めた後に別に重ねる（下の「地面の影」）。
 - 特別な色: 縮めた色が会社の色・光る色の RGB に完全に一致したら、青を 1 ずらす（`tools/specialcolors.py` の `safe` と同じ）。コミットした絵は `tools/test_special_colors.py` と `tools/test_blender_art.py` が見る。
 - 材質は手続きだけ（ノイズ・汚れの縦の勾配・細かい凹凸。物の座標で張るので UV は無い）。
 
@@ -61,6 +61,20 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 光は太陽 1 つ（エネルギー 2.0、画面の左上から）と空（強さ 0.65）。**左下を向く面（SW）と右下を向く面（SE）の明るさの比が、PIL の絵の面の明るさ（`draw_buildings.py` の `LIT_SW = 1.0`・`LIT_SE = 0.78`。空港・産業などの PIL の物が使う）に近いこと**を決まりにする（0.75〜0.85）。確かめ: 同じ光で灰色の立方体を描き、2 つの壁の面の輝度の中央値の比を取る。2026-12-19 の結果は 0.815（SE ÷ SW）。インフラ（AMI の道・線路）の光とは別の決まり（インフラの値は未確認）。
 
 屋根の面は日向。窓ガラスは空を映すので、面の比には数えない。
+
+## 地面の影
+
+街の建物と木は、地面に落ちる影を**半透明の黒**で描く（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。道具は `tools/blender/shadow.py`。経緯は[記録](records/2026-12-23_town-tree-ground.md)）。本体は半透明の黒を下の地面に掛け算で重ねるので、草の模様が残り、夜や雪の地面でも、その地面なりに暗くなる。
+
+- **色は (0, 0, 0) だけ。** 本体は半透明の色を赤 3・緑 4・青 3 ビットに落とすので、黒でない色は偏る。
+- **濃さは 0.42 まで**（`CAP`。PNG の α は `MAX_ALPHA`）。縮小の表示では、画素の区画の色が 1 つの半透明の画素で決まることがあり、根元の細い濃い影が黒い点に見えた。0.32 から先をなだらかに抑える。
+- **建物の影は升の菱形の中だけ。** 升の端の 1.8m でなだらかに消す。外に出すと、隣の升の道・線路・建物の上に重なる。長い影は升の端で終わる。
+- **作り方（建物）**: 灰色の地面だけの絵と、建物をカメラに写さずに影だけ落とした絵を描き、明るさの比を濃さにする。太陽は建物の絵と同じなので、向きと長さが合う。ごく薄い陰（濃さ 0.03〜0.10 より下）は消す（残すと升の菱形が見える）。
+- **作り方（木）**: 根元に、樹冠の幅に比例した楕円を少し右へずらして重ねる。木は升の中でずらして植わり、斜面にも立つので、描画の長い影は使わない。
+- **影は絵の一番後ろに置く。** 建物・木・敷地の画素の下だけにあり、それらの画素は変わらない。夜の灯り（front）には重ねない。
+- **升の端まで塗る舗装は、下の 2 辺の画素を全部塗る**（`fill_edge`）。地面と歩道の絵は、升の下の辺を全部塗り、上の辺を 1 画素おきに空ける。舗装をそのまま菱形で切ると、下の辺が 1 画素おきに空き、手前の歩道との間に芝が点線で見える。
+
+本社・産業の敷地は、不透明の敷地の絵の中に影も描いてある（別の作り）。
 
 ## モデルの決まり
 
