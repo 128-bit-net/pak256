@@ -2,10 +2,13 @@
 
 このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256。灯りのある物 LIT は、下に front の行を足す）を
 `objects/city/town_buildings/<名前>.png` に書く。表（.yaml）は draw_buildings.py が書く（このスクリプトは書かない）。
+足元の影と敷地（ground.py。#1010）は別に描き、back の行の建物の後ろに重ねる。影は半透明の黒で、升の中だけ（tools/blender/shadow.py）。
+足元の無い建物だけのシートは <作業フォルダ>/<名前>/building.png に残る。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH。書き出した PNG は git に入れる）:
     python -X utf8 objects/city/town_buildings/blender/render_buildings.py
     python -X utf8 objects/city/town_buildings/blender/render_buildings.py house_small --work build/my_work
+    python -X utf8 objects/city/town_buildings/blender/render_buildings.py shop --ground-only   # 足元だけ描き直す（建物は building.png のまま）
 CI では流さない（CI は Blender を持たない）。描き直して差が無いかは `tools/redraw_check.py --blender`。
 """
 import argparse
@@ -19,12 +22,14 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import post  # noqa: E402
-from greys import level_art  # noqa: E402
+from greys import level_art, level_greys  # noqa: E402
 import render  # noqa: E402
+import shadow  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
 KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse",
         "factory", "apartment", "shop", "store", "townhall")
+SITE_GREYS = (20, 12)  # 敷地の舗装の灰色の段をそろえる幅（tools/greys.py）。れんがの照り返しで赤く寄る所（R−G 9 まで）も直るよう、建物より広い
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
 GREY_KEYS = ("house_small", "office", "row_house", "factory", "apartment", "shop", "store", "townhall")  # 灰色の面の段をそろえる物（#949）
 # 夜の灯りのある物: {名前: コマ数}。シートは一番上が back（コマ 0）、下の行が front のコマ（save_lit）
@@ -74,11 +79,31 @@ def save_lit(model, work, out, phases, blender, level=None):
     sheet.save(out)
 
 
+def ground_cells(key, work, blender):
+    """足元（影と敷地）を描いて、季節ごとの {季節: RGBA のセル} を返す。敷地の物は不透明、影は半透明の黒。"""
+    names = [f"{key}_{what}_{s}" for what in ("shadow", "site") for s in SEASONS]
+    got = render.cells(os.path.join(HERE, "ground.py"), work, ["ref"] + names, blender, rgba=True)
+    out = {}
+    for s in SEASONS:
+        dark = shadow.from_renders(os.path.join(work, "ref_raw.png"), os.path.join(work, f"{key}_shadow_{s}_raw.png"))
+        out[s] = shadow.under(shadow.picture(dark), shadow.in_tile(level_greys(got[f"{key}_site_{s}"], *SITE_GREYS)))
+    return out
+
+
+def add_ground(building, grounds):
+    """建物だけのシート（一番上の行が back の夏・冬）の back の後ろに、足元を重ねたシートを返す。建物の画素と front の行は変わらない。"""
+    out = building.copy()
+    for i, s in enumerate(SEASONS):
+        out.paste(shadow.under(grounds[s], building.crop((256 * i, 0, 256 * (i + 1), 256))), (256 * i, 0))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("names", nargs="*", help=f"描く物（{' '.join(KEYS)}。省くと全部）")
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "town_buildings"), help="途中の絵とログの置き場")
+    ap.add_argument("--ground-only", action="store_true", help="建物は描かず、作業フォルダの building.png に足元だけを描いて重ねる")
     a = ap.parse_args(argv)
     unknown = [n for n in a.names if n not in KEYS]
     if unknown:
@@ -87,12 +112,14 @@ def main(argv=None):
         model, work = os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key)
         out = os.path.join(OUT, f"{key}.png")
         level = (lambda img: level_art(img, f"city/town_buildings/{key}")) if key in GREY_KEYS else None
-        if key in LIT:
-            save_lit(model, work, out, LIT[key], a.blender, level)
-        else:
-            cells = render.cells(model, work, SEASONS, a.blender)
-            img = post.sheet([cells[s] for s in SEASONS])
-            (level(img) if level else img).save(out)
+        building = os.path.join(work, "building.png")
+        if not a.ground_only:
+            os.makedirs(work, exist_ok=True)
+            save_lit(model, work, building, LIT[key], a.blender, level)
+        elif not os.path.isfile(building):
+            sys.exit(f"[buildings] 建物だけの絵が無い: {building}（--ground-only を付けずに流す）")
+        with Image.open(building) as img:
+            add_ground(img.convert("RGBA"), ground_cells(key, os.path.join(work, "ground"), a.blender)).save(out)
         print(f"[buildings] {key}.png を書いた", flush=True)
 
 

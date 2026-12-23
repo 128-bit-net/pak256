@@ -1,4 +1,4 @@
-"""街の建物の季節の絵の添字の検査（docs/buildings.md の「季節の絵」）。
+"""街の建物の絵の検査: 季節の絵の添字（docs/buildings.md の「季節の絵」）、影と敷地・夜の灯り（同じ文書の「影と敷地」。#1010）。
 
 本体は、絵が 4 枚のとき backimage の末尾の添字 0〜3 を夏・秋・冬・春として選ぶ（2 枚だと月の冬には使われない）。
 pak256 の街の建物の絵は 2 枚並び（左 = 夏、右 = 冬）で、夏・秋・春は左、冬だけ右を指す。
@@ -6,10 +6,15 @@ pak256 の街の建物の絵は 2 枚並び（左 = 夏、右 = 冬）で、夏�
 """
 import glob
 import os
+import sys
 import unittest
 
+import numpy as np
 import yaml
 from PIL import Image
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))
+import shadow  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDINGS = os.path.join(ROOT, "objects", "city", "town_buildings")   # 本社（headquarters/）は test_headquarters.py が見る
@@ -75,6 +80,74 @@ def sheet_problems(img, front_phases=0):
     return []
 
 
+def ground_problems(img):
+    """back の行（夏・冬）の影と敷地の崩れを文字列の一覧で返す。
+    影は半透明の黒・濃さの上限まで・升の菱形の中だけ。升の下の 2 辺より下には、何も描かない（手前の升の道や線路に重なるため）。"""
+    problems, inside = [], shadow.edge_distance() >= 0
+    below = ~inside & (np.arange(CELL)[:, None] >= shadow.ORIGIN_Y)
+    for col, season in enumerate(("夏", "冬")):
+        a = np.asarray(img.convert("RGBA").crop((CELL * col, 0, CELL * (col + 1), CELL)))
+        half = (a[..., 3] > 0) & (a[..., 3] < 255)
+        if half.sum() < 200:
+            problems.append(f"{season}の影が無い（半透明の画素 {half.sum()}）")
+            continue
+        if a[half][:, :3].any():
+            problems.append(f"{season}に、黒でない半透明の画素がある")
+        if a[half][:, 3].max() > shadow.MAX_ALPHA:
+            problems.append(f"{season}の影が濃すぎる（α {a[half][:, 3].max()}、上限 {shadow.MAX_ALPHA}）")
+        if (half & ~inside).any():
+            problems.append(f"{season}の影が升の外に {(half & ~inside).sum()} 画素ある")
+        if (below & (a[..., 3] > 0)).any():
+            problems.append(f"{season}の絵が升の下の辺からはみ出す（{(below & (a[..., 3] > 0)).sum()} 画素）")
+    return problems
+
+
+def light_pixels(img):
+    """front の行ごとの (夏, 冬) の画素の数。"""
+    a = np.asarray(img.convert("RGBA"))[CELL:, :, 3] > 0
+    return tuple((int(a[y:y + CELL, :CELL].sum()), int(a[y:y + CELL, CELL:].sum())) for y in range(0, a.shape[0], CELL))
+
+
+def lights_off_building(img):
+    """front の灯りのうち、back の不透明の画素の上に無い画素の数（草や影の上に灯りだけが浮く）。"""
+    a = np.asarray(img.convert("RGBA"))[..., 3]
+    return sum(int(((a[y:y + CELL] > 0) & (a[:CELL] < 255)).sum()) for y in range(CELL, a.shape[0], CELL))
+
+
+# 夜の灯りの画素の数（#1004 で決めた灯り。front の行ごとの (夏, 冬)）。影や敷地を直しても変わらない。灯りを変えるときは、ここも直す
+LIGHT_PIXELS = {
+    "apartment": ((206, 206),),
+    "factory": ((95, 95),),
+    "house_small": ((45, 45),),
+    "house_wide": ((58, 58),),
+    "office": ((3131, 3131), (3198, 3193), (3198, 3193), (3198, 3193)),   # 看板の線を方立の前に出して、50 画素増えた（#1010）
+    "row_house": ((95, 95),),
+    "shop": ((162, 162),),
+    "store": ((819, 819),),
+    "townhall": ((217, 217),),
+    "warehouse": ((57, 57),),
+    "workshop": ((71, 71),),
+}
+
+
+class TownBuildingGroundTest(unittest.TestCase):
+    def sheets(self):
+        for p, _ in buildings():
+            with Image.open(p[:-5] + ".png") as img:
+                yield os.path.basename(p)[:-5], img.convert("RGBA")
+
+    def test_shadow_and_site(self):
+        for name, img in self.sheets():
+            with self.subTest(name=name):
+                self.assertEqual(ground_problems(img), [])
+
+    def test_night_lights_are_kept(self):
+        self.assertEqual({name: light_pixels(img) for name, img in self.sheets()}, LIGHT_PIXELS)
+        for name, img in self.sheets():
+            with self.subTest(name=name):
+                self.assertEqual(lights_off_building(img), 0)
+
+
 class TownBuildingSeasonTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(buildings()), "街の建物の表が見つからない")
@@ -92,6 +165,32 @@ class TownBuildingSeasonTest(unittest.TestCase):
 
 class CheckerSelfTest(unittest.TestCase):
     """検査そのものが、誤った入力で失敗することの確かめ。"""
+
+    @staticmethod
+    def shaded(w=0.3, everywhere=False):
+        """影だけの 2 枚並びのシート。everywhere: 升の外まで塗る"""
+        cell = shadow.picture(np.where((shadow.edge_distance() >= 0) | everywhere, w, 0))
+        img = Image.new("RGBA", (CELL * 2, CELL * 2), (0, 0, 0, 0))
+        for x in (0, CELL):
+            img.paste(cell, (x, 0))
+        return img
+
+    def test_ground_checker(self):
+        self.assertEqual(ground_problems(self.shaded()), [])
+        self.assertEqual(len(ground_problems(self.shaded(0))), 2)                      # 影が無い
+        self.assertEqual(len(ground_problems(self.shaded(0.5))), 2)                    # 濃すぎる
+        self.assertEqual(len(ground_problems(self.shaded(everywhere=True))), 4)        # 升の外・下の辺の外
+        coloured = self.shaded()
+        coloured.putpixel((128, 192), (80, 0, 0, 60))
+        self.assertEqual(len(ground_problems(coloured)), 1)
+        low = self.shaded()
+        low.putpixel((20, 250), (80, 80, 80, 255))                                     # 敷地が手前の升に出る
+        self.assertEqual(len(ground_problems(low)), 1)
+
+    def test_light_on_shadow_is_found(self):
+        img = self.shaded()
+        img.putpixel((128, CELL + 192), (0x57, 0x65, 0x6F, 200))
+        self.assertEqual((light_pixels(img), lights_off_building(img)), (((1, 0),), 1))
 
     def test_front_winter_on_summer_cell_fails(self):
         bad = {0: {0: {0: {0: {0: {0: "a.1.0", 1: "a.1.0", 2: "a.1.0", 3: "a.1.0"}}}}}}
