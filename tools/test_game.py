@@ -67,26 +67,21 @@ def road_list(*roads):
 
 
 class NightTest(unittest.TestCase):
-    """pause_at_night: 昼より暗くならなければ失敗する（ゲームは起動しない）。"""
+    """pause_at_night: 止めて撮り、明るければ失敗する（ゲームは起動しない）。"""
 
-    def game(self, night_level, night=True):
+    def game(self, level, night=True):
         g = game.Game.__new__(game.Game)
-        g.night, g.work = night, self.tmp.name
-        g.sent, g.paused = [], []
+        g.night, g.work, g.sent = night, self.tmp.name, []
 
         def sq(code, timeout=30, player_nr=0):
             g.sent.append(code)
-            if "debug.pause" not in code:
-                return "1"
-            noon = f"h >= {game.NOON_HOURS[0]} &&" in code
-            g.paused.append("noon" if noon else "night")
-            return "stop " + ("24" if noon else "4")
+            return "1"
 
         def capture(path, **kw):
             from PIL import Image
-            Image.new("RGB", (100, 200), (100,) * 3 if g.paused[-1] == "noon" else (night_level,) * 3).save(path)
+            Image.new("RGB", (100, 200), (level,) * 3).save(path)
 
-        g.sq, g.capture, g.check_fatal = sq, capture, lambda: None
+        g.sq, g.capture = sq, capture
         return g
 
     def setUp(self):
@@ -95,13 +90,12 @@ class NightTest(unittest.TestCase):
 
     def test_dark_night_passes_and_stays_paused(self):
         g = self.game(30)
-        self.assertEqual(g.pause_at_night(), (100, 30))
-        self.assertEqual(g.paused, ["noon", "night"])
-        self.assertIn("return \"stop", g.sent[-1])   # 読みと一時停止は同じ Squirrel
+        self.assertEqual(g.pause_at_night(), 30)
+        self.assertEqual(g.sent, ["debug.pause(); return 1"])
 
-    def test_bright_night_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "昼の明るさのまま"):
-            self.game(100).pause_at_night()
+    def test_bright_screen_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "夜の画面が明るい"):
+            self.game(game.NIGHT_MAX + 1).pause_at_night()
 
     def test_needs_night_game(self):
         with self.assertRaises(ValueError):
@@ -234,10 +228,14 @@ class GameToolTest(Base):
         self.assertEqual(self.read("config", "simuconf.tab"), "base = 1\n\nday_night_shift = 0\n")
         self.assertEqual(self.read("pak", "config", "simuconf.tab"), "a = 1\n\nday_night_shift = 0\n")
 
-    def test_night_leaves_simuconf(self):
-        self.prepare(night=True)
-        self.assertEqual(self.read("config", "simuconf.tab"), "base = 1")
-        self.assertEqual(self.read("pak", "config", "simuconf.tab"), "a = 1\n")
+    def test_night_fixes_the_level_in_both_simuconf(self):
+        self.prepare(night=True, simuconf_extra=["daynight_level = 2"])
+        for parts, rest in ((("config", "simuconf.tab"), "base = 1"), (("pak", "config", "simuconf.tab"), "a = 1\n")):
+            text = self.read(*parts)
+            lines = text.splitlines()
+            # 呼ぶ側の行が先（同じキーは先の行が効く）
+            self.assertEqual(lines[:3], ["daynight_level = 2", "day_night_shift = 0", "daynight_level = 4"])
+            self.assertTrue(text.endswith(rest), text)
 
     def test_simuconf_extra_goes_before_existing_lines_in_both_files(self):
         # 本体は同じキーを先に書いた行から取るので、足した行はファイルの先頭に来る
@@ -311,13 +309,13 @@ class GameToolTest(Base):
 
     def test_simuconf_extra_applies_at_night(self):
         self.prepare(night=True, simuconf_extra=("show_names = 0",))
-        self.assertEqual(self.read("config", "simuconf.tab"), "show_names = 0\nbase = 1")
-        self.assertEqual(self.read("pak", "config", "simuconf.tab"), "show_names = 0\na = 1\n")
+        self.assertEqual(self.read("config", "simuconf.tab"), "show_names = 0\nday_night_shift = 0\ndaynight_level = 4\nbase = 1")
+        self.assertEqual(self.read("pak", "config", "simuconf.tab"), "show_names = 0\nday_night_shift = 0\ndaynight_level = 4\na = 1\n")
 
     def test_rebuilt_workdir_starts_from_fresh_simuconf(self):
         self.prepare(night=True, simuconf_extra=["show_names = 0"])
         self.prepare(night=True, simuconf_extra=["show_names = 0"])
-        self.assertEqual(self.read("pak", "config", "simuconf.tab"), "show_names = 0\na = 1\n")
+        self.assertEqual(self.read("pak", "config", "simuconf.tab"), "show_names = 0\nday_night_shift = 0\ndaynight_level = 4\na = 1\n")
 
     def test_prepend_creates_missing_file(self):
         p = os.path.join(self.tmp.name, "sub", "s.tab")
