@@ -33,7 +33,8 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
-           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3") + LIT_INDUSTRY
+           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
+           "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -78,6 +79,7 @@ def levelled_names():
     names.update(f"station/ports/{k}" for k in _load("station/ports/blender/render_ports.py").PORTS)
     names.update(f"station/{folder}/{k}" for k, (_, folder, _) in _load("station/rail_stops/blender/render_rail.py").STOPS.items())
     names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
+    names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
     return names
 
 
@@ -91,7 +93,8 @@ class GreyArtTest(unittest.TestCase):
 
     def test_every_level_art_caller_is_counted(self):
         """名前を文字列で書かない呼び方をするスクリプトが増えたら、levelled_names に足すまで落ちる（#1033）。"""
-        computed = {"city/headquarters/blender/render_headquarters.py", "city/town_buildings/blender/render_buildings.py",
+        computed = {"city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
+                    "city/town_buildings/blender/render_buildings.py",
                     "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
