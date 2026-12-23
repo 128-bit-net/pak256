@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import re
+import sys
 import unittest
 
 import yaml
@@ -471,6 +472,80 @@ class StationTest(unittest.TestCase):
             self.assertEqual(cells[1:4], [f"`{d['obj']}`", f"`{d['type']}`", f"`{d['waytype']}`"], p)
             for key in ("enables_pax", "enables_post", "enables_ware"):
                 self.assertEqual(key in cells[4], bool(d.get(key)), f"{p}: 表の扱う貨物と {key} が合わない")
+
+
+# 夜の灯り（#964）のある升。行ごとの列の並び（C = C9C9C9 の灯具・名板、w = 57656F か 4D4D4D の窓、C と w の両方は Cw、. = 無し）
+_NONE8, _FAR = ["."] * 8, ["C"] * 8
+_RAIL = [_NONE8 + _FAR, _FAR + _NONE8, ["."] * 16]
+_FREIGHT = [_NONE8 + ["Cw"] * 8, ["Cw"] * 8 + _NONE8, ["."] * 16]
+NIGHT_CELLS = {
+    **{f"rail_stops/{n}": _RAIL for n in ("train_station", "train_station_elev", "freight_station_elev")},
+    **{f"monorail_stops/{n}": _RAIL for n in ("monorail_station", "monorail_station_elev")},
+    "narrow_stops/narrow_train_station": _RAIL, "wide_stops/wide_train_station": _RAIL,
+    "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
+    "road_stops/bus_stop": [["C"] * 8, _NONE8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
+    "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
+    "ports/pier": [["w"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
+    "ports/canal_wharf": [["w"] * 8, _NONE8, _NONE8],
+    "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
+}
+
+
+class NightLightTest(unittest.TestCase):
+    def test_cells_with_lights(self):
+        """灯りのある升と、道具の絵の行に灯りが無いこと。前の絵の行や突堤の升を落として描き直すと落ちる。"""
+        from PIL import Image
+        for name, want in NIGHT_CELLS.items():
+            with Image.open(os.path.join(ROOT, "objects", "station", name + ".png")) as src:
+                im = src.convert("RGB")
+            got = []
+            for r in range(im.height // 256):
+                row = []
+                for c in range(im.width // 256):
+                    colors = set(im.crop((c * 256, r * 256, c * 256 + 256, r * 256 + 256)).get_flattened_data())
+                    mark = ("C" if (201, 201, 201) in colors else "") + ("w" if colors & {(87, 101, 111), (77, 77, 77)} else "")
+                    row.append(mark or ".")
+                got.append(row)
+            self.assertEqual(got, want, name)
+
+    def test_sign_colors(self):
+        """標識の灯りは、描いた板の白と印の画素を同じ位置で置き換え、歩道・支柱・透明は変えない（形が太らない）。"""
+        from PIL import Image
+        sys.path.insert(0, os.path.join(ROOT, "objects", "station", "blender"))
+        import stop_sheet
+        clear = stop_sheet.tool_art.CLEAR
+        before = [(230, 230, 230), (163, 164, 163), (127, 46, 42), (44, 105, 68), (150, 110, 109), (163, 163, 155), clear]
+        after = [(201, 201, 201), (179, 179, 179), (255, 33, 29), (1, 221, 1), (150, 110, 109), (179, 179, 179), clear]
+        cell = Image.new("RGB", (len(before), 1))
+        cell.putdata(before)
+        mask = Image.new("L", (len(before) * 3, 3), 1)
+        self.assertEqual(list(stop_sheet.sign_colors(cell, mask).get_flattened_data()), after)
+        few = Image.new("L", mask.size, 0)
+        few.paste(1, (0, 0, mask.width, 1))   # 3 x 3 のうち 1 行だけ（半分未満）は、板の外
+        self.assertEqual(list(stop_sheet.sign_colors(cell, few).get_flattened_data()), before)
+        self.assertEqual(list(stop_sheet.sign_colors(cell, Image.new("L", mask.size, 0)).get_flattened_data()), before)
+
+    def test_lit_sheet(self):
+        """lit_sheet は、指定した升の、灯りのマスクの所だけを光る色に置き換える。透明の所と、指定の無い升は変えない。"""
+        import tempfile
+
+        from PIL import Image
+        sys.path.insert(0, os.path.join(ROOT, "objects", "station", "blender"))
+        import lights
+        import stop_sheet
+        clear, grey = stop_sheet.tool_art.CLEAR, (190, 190, 190)
+        sheet = Image.new("RGB", (512, 512), clear)
+        for x, y in ((0, 0), (0, 256), (256, 0)):
+            sheet.paste(grey, (x, y, x + 256, y + 100))
+        with tempfile.TemporaryDirectory() as work:
+            mask = Image.new("L", (768, 768), 0)
+            mask.paste(lights.value("lamp"), (0, 0, 768, 600))   # 上の 200 画素。100〜199 は絵の無い所
+            mask.convert("RGBA").save(os.path.join(work, "b0_light.png"))
+            out = stop_sheet.lit_sheet(sheet, work, {"b0": (0, 0), "f0": (0, 1)})
+        self.assertEqual(out.getpixel((5, 5)), (201, 201, 201))
+        self.assertEqual(out.getpixel((5, 150)), clear)
+        self.assertEqual(out.crop((0, 256, 512, 512)).tobytes(), sheet.crop((0, 256, 512, 512)).tobytes())
+        self.assertEqual(out.crop((256, 0, 512, 256)).tobytes(), sheet.crop((256, 0, 512, 256)).tobytes())
 
 
 class LevelTest(unittest.TestCase):

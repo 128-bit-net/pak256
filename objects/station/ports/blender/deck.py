@@ -10,7 +10,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
-from common import box, cyl  # noqa: E402
+from common import box, cyl, light_mat  # noqa: E402
 from layout import OPPOSITE  # noqa: E402
 from parts_port import SLOPE_M, TILE, face_step, hexa, pccyl, recolor_faces  # noqa: E402
 
@@ -136,4 +136,4 @@ def deck_tile(P, M, edges, land=None, lamp=False):
             pccyl(x, y, TOP + 0.60 * k, 0.40 * k, 0.20 * k, M["iron"], True, P, "boll_head")
     if lamp:   # 突堤の照明の柱（升の中心。床の上 7.5m）
         cyl("lamp_post", 0, 0, TOP + 3.5, 0.1, 7.0, "z", M["post"], verts=10, parent=P)
-        box("lamp_head", -0.65, 0.65, -0.65, 0.65, TOP + 7.0, TOP + 7.5, M["lamp"], parent=P)
+        box("lamp_head", -0.65, 0.65, -0.65, 0.65, TOP + 7.0, TOP + 7.5, light_mat(M["lamp"], "lamp"), parent=P)   # 照明の頭は夜に点く（#964）

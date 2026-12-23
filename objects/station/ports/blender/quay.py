@@ -11,7 +11,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
-from common import box  # noqa: E402
+from common import box, light_mat  # noqa: E402
 from parts_port import bollard, materials, pcbox, set_player, wbox, xy  # noqa: E402
 
 CELL = 256
@@ -40,6 +40,7 @@ def build(variant):
     wbox(water, s0, s1, t0, t1, Z, Z + 3.7, M["wall_shed"], P, "shed_wall")
     for t in (0.22, 0.46, 0.70):   # 水の側の荷役口（暗い戸）
         wbox(water, s1, s1 + 0.002, t, t + 0.10, Z, Z + 2.8, M["door"], P, "shed_door")
+        wbox(water, s1, s1 + 0.008, t + 0.03, t + 0.07, Z + 2.9, Z + 3.2, light_mat(M["lamp"], "lamp"), P, "door_lamp")   # 荷役口の上の灯（夜に点く。#964）
     pcbox(water, s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012, Z + 3.7, Z + 4.0, M["wall_shed"], parent=P, name="shed_roof")
     pcbox(water, s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012, Z + 3.45, Z + 3.7, M["wall_shed"], sub=True, top=False, parent=P, name="shed_band")
     # 荷（木箱）と標識
@@ -48,4 +49,5 @@ def build(variant):
     x, y = xy(water, 0.8075, 0.9075)
     box("signpole", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z, Z + 3.3, M["steel"], parent=P)
     box("signhead", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 3.3, Z + 4.0, M["yellow"], parent=P)   # 大きさは前の絵と同じ
+    box("signlamp", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 4.0, Z + 4.3, light_mat(M["lamp"], "lamp"), parent=P)   # 柱の頭の灯（#964）
     return P

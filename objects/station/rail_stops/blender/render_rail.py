@@ -71,7 +71,9 @@ def main(argv=None):
                 im.save(os.path.join(work, f"{name}.png"))
             print(f"[rail_stops] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
-        level_art(sheet(cells, icon_bg, key), f"station/{folder}/{key}").save(os.path.join(STATION, folder, f"{key}.png"))
+        places = {**{f"b{i}": (i, 0) for i in range(LAYOUTS)}, **{f"f{i}": (i, 1) for i in range(8)}}
+        out = level_art(sheet(cells, icon_bg, key), f"station/{folder}/{key}")
+        rc.lit_sheet(out, work, places).save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
 
 

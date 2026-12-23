@@ -8,7 +8,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 
 - 絵を直すときは `python -X utf8 objects/signal/blender/render_signals.py`（Blender が要る。4 コアの CPU で 15 種 約 20 分。名前で絞れる）。モデルは `blender/signals.py`、柱・台座・はしご・背板・灯り・腕・目印の板の部品は `blender/parts_signal.py`。
 - 形の案は 2 つあり、`render_signals.py` の `STYLE` で切り替える。`b`（本番）は、ひさし・はしご・作業台・配線の箱・格子の柱を足した物。`a` は、前の数式の絵の形を立体にしただけの物。大きさと位置は 2 つで同じ。
-- 点いている灯りは、光と影に左右されない発光の面で、決まった普通の色（赤 (240, 40, 34)・黄 (250, 196, 20)・緑 (34, 214, 108)）。夜に光る特別な色は使っていない。
+- 点いている灯りは、光と影に左右されない発光の面で、決まった普通の色（赤 (240, 40, 34)・黄 (250, 196, 20)・緑 (34, 214, 108)）。灯の芯は、描いた後に夜も同じ色で光る特別な色（赤 `FF211D`・黄 `FFFF53`・緑 `01DD01`）に置き換える（`render_signals.py` の `glow`。縁のにじんだ画素は描いた色のまま。昼は緑がやや鮮やか、黄がレモン色寄りになる。[#964](https://github.com/128-bit-net/pak256/issues/964)、[記録](records/2026-12-23_signal-station-port-night-lights.md)）。
 - モノレール・狭軌・広軌の絵は、線路の閉塞信号（色灯式）の絵の使い回し（道具の絵の地の色だけが違う）。
 - 値を直すときは `signal_layout.py` を直して `python -X utf8 objects/signal/rail_signal/draw_signal.py`。
 
