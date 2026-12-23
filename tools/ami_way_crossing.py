@@ -345,8 +345,10 @@ def drawbridge(func, look, road):
     s["_M_ASPHALT"] = ("pak256_" + name, tuple(v * 0.9 for v in rgb), rough)  # 起こした桁の路面。明るさが 8 段の境に乗り、むらになるのを避ける
     plain = s["_layer"]
 
-    def layer(*args, **kwargs):
-        img = plain(*args, **kwargs)
+    def layer(tag, *args, **kwargs):
+        img = plain(tag, *args, **kwargs)
+        if tag.endswith("_bankmask"):  # 岸に写す路面の範囲（不透明度 1 以上で見る）。2 値にすると、隣の升との境の 1 列が欠けて地面が透ける
+            return img
         img[..., :3] = ami_way_hooks.level_track(img[..., :3], clear=(-1, -1, -1))
         img[..., 3] = np.where(img[..., 3] >= 128, 255, 0)  # 下の絵が透明の所で、透明の色と混ざって白い点になるのを防ぐ
         return img
