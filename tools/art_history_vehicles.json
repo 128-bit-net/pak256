@@ -1,0 +1,22 @@
+{
+  "scale": 2,
+  "mark_changed": true,
+  "first_and_last": true,
+  "items": [
+    {"sheet": "objects/vehicle/road/bus/bus.png", "cell": 256, "col": 0, "row": 0},
+    {"sheet": "objects/vehicle/rail/railcar/railcar.png", "cell": 512, "col": 0, "row": 0},
+    {"sheet": "objects/vehicle/water/ferry/ferry.png", "cell": 512, "col": 0, "row": 0},
+    {"sheet": "objects/vehicle/air/airliner/airliner.png", "cell": 512, "col": 0, "row": 0}
+  ],
+  "versions": [
+    {"name": "v0.2.0", "ref": "v0.2.0"},
+    {"name": "v0.3.0", "ref": "v0.3.0"},
+    {"name": "v0.4.0", "ref": "v0.4.0"},
+    {"name": "v0.5.0", "ref": "v0.5.0"},
+    {"name": "v0.12.0", "ref": "v0.12.0"},
+    {"name": "v0.13.0", "ref": "v0.13.0"},
+    {"name": "v0.16.0", "ref": "v0.16.0"},
+    {"name": "v0.17.0", "ref": "v0.17.0"},
+    {"name": "v0.18.0", "ref": "origin/main", "night": true}
+  ]
+}
