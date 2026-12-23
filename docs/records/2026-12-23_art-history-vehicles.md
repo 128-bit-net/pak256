@@ -37,6 +37,7 @@
 | v0.17.0 | 客船・旅客機 | #852 | Sonnet 5.5 | Sonnet 5.5 | medium |
 | v0.18.0 | 気動車 | #971 | Sonnet 5.6 | Opus 5.6 | medium |
 | v0.18.0 | バス | #995 | Sonnet 5.6 | Opus 5.6 | medium |
+| v0.18.0 | バス | #1006 | Sonnet 5.6 | Opus 5.6 | medium |
 | v0.18.0 | 客船・旅客機 | #1013 | Sonnet 5.6 | Opus 5.6 | medium |
 | v0.18.0 | バス・気動車 | #1023 | Sonnet 5.6 | Opus 5.6 | medium |
 
