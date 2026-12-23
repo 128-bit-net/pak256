@@ -19,6 +19,7 @@ LAMP = (0xFF, 0x21, 0x1D)
 WAY_KINDS = {"crossing": "CROSSINGS", "canal_crossing": "DRAWBRIDGES", "catenary": "MASTS", "tram_catenary": "MASTS"}
 # dat のキー（踏切の向きと開閉）ごとの、奥の絵のセルの列（AMI の並び）。奇数の列が閉じた絵
 CLOSED_COLUMNS = (1, 3)
+OPEN_COLUMNS = (0, 2)
 
 
 def source(*parts):
@@ -99,7 +100,7 @@ class CrossingArtTest(unittest.TestCase):
                         self.assertLess(bad / total, 0.01, f"{bad}/{total}")
 
     def test_drawbridge_banks_reach_the_far_edge(self):
-        """上がった跳ね橋の奥の岸の路面・線路（夏）に、隣の升との境で欠けが無い（1 列欠けると、下の地面が点々と透ける）。
+        """上がった跳ね橋（狭軌・広軌は床が上がらないので、下りた絵）の奥の岸の路面・線路（夏）に、隣の升との境で欠けが無い（1 列欠けると、下の地面が点々と透ける）。
         手前の境は、手前の隣の升の絵が上に重なるので見ない"""
         found = sheets("canal_crossing")
         self.assertEqual(len(found), 5)
@@ -107,7 +108,7 @@ class CrossingArtTest(unittest.TestCase):
             way = os.path.normpath(os.path.join(os.path.dirname(png), spec["ways"][0]))
             with Image.open(png) as a, Image.open(os.path.join(way, os.path.basename(way) + ".png")) as b:
                 bridge, plain = a.convert("RGB").load(), b.convert("RGB").load()
-            for column, way_column in zip(CLOSED_COLUMNS, (2, 3)):  # way のシートの列 2 は南北、列 3 は東西の直線
+            for column, way_column in zip(OPEN_COLUMNS if ami_way.ami_way_hooks.fixed_drawbridge(spec) else CLOSED_COLUMNS, (2, 3)):  # way のシートの列 2 は南北、列 3 は東西の直線
                 seen, holes = 0, []
                 for y in range(CELL):
                     for x in range(CELL):
@@ -120,6 +121,26 @@ class CrossingArtTest(unittest.TestCase):
                 with self.subTest(name, column=column):
                     self.assertGreater(seen, 300)
                     self.assertEqual(holes, [])
+
+    def test_fixed_drawbridges_hide_the_track_over_the_water(self):
+        """床が上がらない狭軌・広軌 × 運河の橋（#974）。本体は線路の way の絵を水の上に描くので、床が道床を全部隠す（隠れないと、砂利が水面に
+        はみ出す）。立った床の絵（列 1・3）はシートに残さない"""
+        found = [f for f in sheets("canal_crossing") if ami_way.ami_way_hooks.fixed_drawbridge(f[1])]
+        self.assertEqual(len(found), 2)
+        for name, spec, png in found:
+            way = os.path.normpath(os.path.join(os.path.dirname(png), spec["ways"][0]))
+            with Image.open(png) as a, Image.open(os.path.join(way, os.path.basename(way) + ".png")) as b:
+                sheet, track = a.convert("RGB"), b.convert("RGB")
+            for column in CLOSED_COLUMNS:
+                self.assertEqual(colors(sheet.crop((column * CELL, 0, (column + 1) * CELL, 4 * CELL))), [(4 * CELL * CELL, CLEAR)], (name, column))
+            for row, way_row in ((0, 0), (2, 4)):  # 夏・雪の奥の絵
+                for column, way_column in zip(OPEN_COLUMNS, (2, 3)):
+                    box = lambda r, c: (c * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL)
+                    bridge, plain = sheet.crop(box(row, column)).load(), track.crop(box(way_row, way_column)).load()
+                    seen = [(x, y) for y in range(CELL) for x in range(CELL) if plain[x, y] != CLEAR]
+                    with self.subTest(name, row=row, column=column):
+                        self.assertGreater(len(seen), 3000)
+                        self.assertEqual([p for p in seen if bridge[p] == CLEAR], [])
 
     def test_sizes_match_the_standard(self):
         """太さと灯・背板・溝・制御の箱・架線の柱と腕（site/spec/rail.md の表と文）、跳ね橋の欄干（site/spec/canal-monorail-depot.md）。
