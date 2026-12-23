@@ -8,7 +8,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   石炭の搬入棟 x 56〜72・y 8〜26・8m、開閉所 x 58〜72・y 40〜50、石炭置き場 x 58.2〜74.2・y 54〜70・7m（道に載らないよう、仮の絵より 2.2m 右。#859）。
 - 作り: 街の工場（factory.py）とそろえた煉瓦のボイラー棟とタービン棟に、電気集じん器と煙道・石炭のコンベヤーの覆い・配管の橋・梯子・
   換気筒・油のタンク 2 基を足した（案 B）。案 A・C との比べは docs/records/2026-12-21_industry-ideas/。
-- 夜の灯り（tools/lights.py。#975）: 建屋の窓の一部（LIT_*）、構内の作業灯（白。work_lights）、煙突の頭と中ほどの赤い灯（beacons）。
+- 夜の灯り（tools/lights.py。#975）: 建屋の窓の一部（LIT_*）、構内の作業灯（暖色。work_lights）、煙突の頭と中ほどの赤い灯（beacons）。
 """
 import math
 import os
@@ -21,7 +21,7 @@ from mathutils import Vector, noise
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
 from parts_coal import coal_heap, coal_materials, coal_snow, face_points, foot_points, pile_lumps  # noqa: E402
 from parts_industry import (G, beam, bmat, box, cyl, decal_mat, dust_mat, fence, gantry, ground_mat, ladder, lit_window,  # noqa: E402
-                         mat, ruts, seg_cyl, site, snow_ground_mat, snow_mat, tank, transformer, wbox, weather)
+                         mat, ruts, seg_cyl, site, snow_ground_mat, snow_mat, tank, transformer, wbox, weather, work_lamp_mat)
 from parts_industrial import gable, plate, roller_shutter, roof_sheet, steel_door, wall_sheet  # noqa: E402
 from parts_town_a import cone, ventilator  # noqa: E402
 from parts_town_b import parapet_ring  # noqa: E402
@@ -215,19 +215,20 @@ def chimney(P, cbrick, conc, coping, dark):
 
 
 def beacons(P):
-    """煙突の赤い灯（航空障害灯）。口の縁と中ほどの帯の、画面で見える側に置く（輪郭の外へは出さない）。昼も赤いので、1 つ 2〜3px に抑える"""
+    """煙突の赤い灯（航空障害灯）。口の縁と中ほどの帯の、画面で見える側に置く（輪郭の外へは出さない）。昼も赤いので、1 つ 2〜3px に抑える。
+    中ほどは 1 つ（2 つだと、1/8 の縮小でつながって赤い帯になった。口の縁も、真ん中を足した 3 つだと左右とつながって赤い輪になった。#1004）"""
     red = light_mat(mat("p_beacon", (0.75, 0.02, 0.015), rough=0.4), "tail")
     cx, cy, r0, r1, top = CHIM
-    for z, r, angles in ((top - 0.42, r1 + 0.15, (-8, 45, 98)), (20.36, 1.70, (8, 82))):
+    for z, r, angles in ((top - 0.42, r1 + 0.15, (-8, 98)), (20.36, 1.70, (45,))):
         for q in angles:
             x, y = cx + r * math.cos(math.radians(q)), cy + r * math.sin(math.radians(q))
             box("beacon", x - 0.15, x + 0.15, y - 0.15, y + 0.15, z, z + 0.26, red, parent=P)
 
 
 def work_lights(P):
-    """構内の作業灯（白い小さな灯具。lamp は 1 点でも映った画素を灯りにするので、約 2px に見えるよう 0.2m にする）。機械と搬入の動線に沿って置く: コンベヤーの覆いの側面・搬入口の上・開閉所の門形"""
-    lamp = light_mat(mat("p_worklamp", (0.58, 0.58, 0.57), rough=0.5), "lamp")
-    for x in (52.5, 47.5, 42.5, 37.5):      # コンベヤーの覆い（傾き 10 / 24.4）の +y の側面の上寄り
+    """構内の作業灯（parts_industry.work_lamp と同じ灯具。worklamp は 1 点でも映った画素を灯りにするので、約 2px に見えるよう 0.2m にする）。機械と搬入の動線に沿って置く: コンベヤーの覆いの側面・搬入口の上・開閉所の門形"""
+    lamp = work_lamp_mat()
+    for x in (50.0, 40.0):      # コンベヤーの覆い（傾き 10 / 24.4）の +y の側面の上寄り
         z = 7.4 + (56.4 - x) * 10.0 / 24.4 + 1.7
         box("worklamp", x - 0.09, x + 0.09, 19.28, 19.42, z, z + 0.16, lamp, parent=P)
     for x in (COALHOUSE[0] + 4.5, COALHOUSE[0] + 11.5):      # 搬入棟の戸の上

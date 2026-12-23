@@ -30,9 +30,9 @@ HATCH = (-3.6, -2.4, -2.9, -1.7)       # 屋上の点検口（x0, x1, y0, y1）
 HATCH_H = 0.8                          # 点検口の高さ（0.55m は冬に雪から 0.3m しか出ず、灰の L 字の形に見えた）
 # カーテンの掛け方（house_small.py と同じ並び）。窓ごとに、面・階・窓の整数の種で選ぶ
 CURTAINS = ("left", "open", "both", "right", "both", "top", "left", "right")
-# 夜に点く窓 {(面, 階, 窓): 灯り}。1 階は店なので全部、2 階は住まいなので、暗いガラスの広く見える 2 つ（5 つのうち）。
+# 夜に点く窓 {(面, 階, 窓): 灯り}。1 階は店なので全部、2 階は住まいなので、カーテンの無い 1 つ（5 つのうち。ほかは光る所が等倍で幅 1px の縦線になる。#1004）。
 # カーテンは光らせない（明るい面に灯りを重ねると、縮小で青緑に寄る）
-LIT = {("+x", 0, 0): "warm", ("+x", 0, 1): "warm", ("+y", 1, 0): "warm", ("+y", 1, 2): "warm_dim"}
+LIT = {("+x", 0, 0): "warm", ("+x", 0, 1): "warm", ("+y", 1, 0): "warm"}
 
 
 def build(variant):
@@ -98,7 +98,7 @@ def build(variant):
         before = set(P.children)
         window_cur(P, side, p, a, zb, 1.4, 1.5, sash, glasses[0][0], glasses[0][1], trim, kind, curtain)
         if lit:
-            light_window(P, before, side, a, zb, 1.4, 1.5, kind, {m: lit for m in glasses[0]})
+            light_window(P, before, side, a, zb, 1.4, 1.5, kind, {**{m: lit for m in glasses[0]}, sash: "floor"})   # 縦の桟は弱く（消すと縦線 2 本に見える。#1004）
 
     wins = []
     for i, a in enumerate((-3.67, 0.0, 3.67)):
