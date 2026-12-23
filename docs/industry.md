@@ -32,7 +32,7 @@
 
 ## 夜の灯り
 
-[#975](https://github.com/128-bit-net/pak256/issues/975)。色と置き方は [player-color.md](player-color.md) の「夜と灯りの色」。敷地の全体の絵に灯りを置いてからタイルごとのセルに切り（`objects/industry/blender/lit.py`）、表の `frontimage` に重ねる。シートは、夏・雪の back の行の下に、同じ並びの front の行がある。灯りの画素は `tools/test_industry.py` が数える。
+[#975](https://github.com/128-bit-net/pak256/issues/975)。色と置き方は [player-color.md](player-color.md) の「夜と灯りの色」。敷地の全体の絵に灯りを置いてからタイルごとのセルに切り（`objects/industry/blender/lit.py`）、表の `frontimage` に重ねる（作業灯 `C9C9C9` と煙突の赤い灯 `FF211D` は、`backimage` の不透明な画素）。シートは、夏・雪の back の行の下に、同じ並びの front の行がある。灯りの画素は `tools/test_industry.py` が数える。
 
 | 物 | 光る所 |
 |---|---|

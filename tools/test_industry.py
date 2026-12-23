@@ -348,6 +348,57 @@ class LightTest(unittest.TestCase):
                     self.assertGreaterEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), tail_min)
         self.assertEqual(seen, set(LIT_MIN))
 
+    def test_front_matches_back(self):
+        """front の参照は back と同じ列の 2h 行下で、front の画素は back の不透明な画素の上だけ（光は自分の絵の上）。"""
+        for p, d in factories():
+            with self.subTest(name=os.path.basename(p)):
+                h = int(str(d["dims"]).split(",")[1])
+                for y, cols in d["backimage"][0].items():
+                    for x, heights in cols.items():
+                        back, front = heights[0][0], d["frontimage"][0][y][x][0][0]
+                        for s, ref in back.items():
+                            stem, row, col = ref.split(".")
+                            self.assertEqual(front[s], f"{stem}.{int(row) + 2 * h}.{col}")
+                with Image.open(p[:-5] + ".png") as img:
+                    rgba = img.convert("RGBA")
+                half = rgba.height // 2
+                alpha_back = rgba.crop((0, 0, rgba.width, half)).getchannel("A").tobytes()
+                alpha_front = rgba.crop((0, half, rgba.width, 2 * half)).getchannel("A").tobytes()
+                self.assertEqual(sum(1 for b, f in zip(alpha_back, alpha_front) if f and not b), 0)
+
+    def test_lights_do_not_break_at_tile_seams(self):
+        """lit.layers は、灯りがタイルの境をまたいでも、全体の絵で置いた灯りをそのままタイルに分ける。"""
+        sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
+        import lit  # tools/blender を道に足すので、cells より先に読む
+        import cells
+        import lights
+
+        origin = (256, 256)
+        full = Image.new("RGB", (512, 512), lit.post.CLEAR)
+        full.paste((90, 90, 90), (150, 100, 420, 180))  # どちらのタイルの窓にも収まる範囲
+        owners = {(0, 0): (128, 256), (1, 0): (256, 420)}  # タイル → 持つ画素の x の範囲（境は x = 256）
+        parts = {}
+        for tile, (x0, x1) in owners.items():
+            wx, wy = cells.window(*tile, 2, 2, origin)
+            own = Image.new("RGB", (512, 512), lit.post.CLEAR)
+            own.paste(full.crop((x0, 0, x1, 512)), (x0, 0))
+            parts[tile] = own.crop((wx, wy, wx + 256, wy + 256))
+        mask = Image.new("L", (1536, 1536), 0)
+        mask.paste(lights.value("warm"), (600, 360, 900, 450))  # x = 200〜300・y = 120〜150。境をまたぐ
+        want = lights.apply(full, mask, 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "light.png")
+            Image.merge("RGB", (mask, mask, mask)).save(path)
+            got = lit.layers(full, parts, path, 2, 2, origin)
+        for layer, expected in zip(got, want):
+            out = Image.new("RGBA", (512, 512))
+            for tile in owners:
+                tx, ty = tile
+                cell = layer.crop((tx * 256, ty * 256, (tx + 1) * 256, (ty + 1) * 256))
+                wx, wy = cells.window(tx, ty, 2, 2, origin)
+                out.alpha_composite(cell, (wx, wy))
+            self.assertEqual(out.tobytes(), expected.tobytes())
+
 
 def made_up(name, w=1, h=1, layouts=None, seasons=1, cell=256, stem="a", **keys):
     """作り物の産業の表。絵は、行が (季節, 向き)、列がタイルの順に並ぶシート。返すのは (表, 行数, 列数)。"""

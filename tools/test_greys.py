@@ -23,12 +23,12 @@ ART = (
     "station/monorail_stops/monorail_station", "station/monorail_stops/monorail_station_elev",
     "ground/temperate/basement",
 )
-# 夜の灯りを置いた絵（#938）。段は灯りを置く前にそろえる（render.lit_cells の level）。灯りの下の画素は昼の打ち消しで色を変えるので、
+# 夜の灯りを置いた絵（#938）。段は灯りを置く前にそろえる（render.lit_cells・産業の lit.render_seasons の level）。灯りの下の画素は昼の打ち消しで色を変えるので、
 # 書いた絵にもう一度後処理をかける比べ方（ART の test_no_step_mismatch_left）は合わない。赤紫の割合だけを見る。
+LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant")
 LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
-           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
-           "industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant")
+           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -59,6 +59,16 @@ class GreyArtTest(unittest.TestCase):
             with self.subTest(name), Image.open(os.path.join(ROOT, "objects", *name.split("/")) + ".png") as im:
                 im.load()
                 self.assertTrue(level_art(im.copy(), name).tobytes() == im.tobytes(), name)
+
+    def test_no_step_mismatch_left_outside_lights(self):
+        """灯りのある産業のシート（back の夏・雪の下に front）は、front の無い back の画素に後処理をかけても変わらない。"""
+        for name in LIT_INDUSTRY:
+            with self.subTest(name), Image.open(os.path.join(ROOT, "objects", *name.split("/")) + ".png") as im:
+                rgba = np.array(im.convert("RGBA"))
+                half = rgba.shape[0] // 2
+                back, front = rgba[:half], rgba[half:]
+                levelled = np.array(level_art(Image.fromarray(back.copy()).copy(), name))
+                self.assertEqual(int(((levelled != back).any(axis=2) & (front[..., 3] == 0) & (back[..., 3] > 0)).sum()), 0)
 
     def test_pink_ratio(self):
         """赤紫に寄る灰色の画素の割合が、上限より少ない。"""

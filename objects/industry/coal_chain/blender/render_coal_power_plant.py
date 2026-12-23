@@ -48,7 +48,7 @@ def main(argv=None):
         else:
             seasons.append(tuple(keep.crop((0, 768 * r, 768, 768 * (r + 1))) for r in (row, row + 2)))
     lit.stack(seasons).save(png, optimize=True)
-    print("[coal_power_plant] coal_power_plant.png を書いた（上 3 行 = 夏、下 3 行 = 雪）", flush=True)
+    print("[coal_power_plant] coal_power_plant.png を書いた（back の夏・雪の下に front の夏・雪）", flush=True)
 
 
 if __name__ == "__main__":
