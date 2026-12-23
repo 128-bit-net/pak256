@@ -205,6 +205,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_shot_compare.py` | `shot_compare.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
 | `vehicle_shot.py` | 走る車両と飛行機を、直す前と後の pak で撮って並べる。運んだ量と収入だけも測る（[game-check.md](game-check.md) の「走る車両と飛行機を前後で撮る」） |
 | `test_vehicle_shot.py` | `vehicle_shot.py` の検査（ゲームは起動しない） |
+| `scene_shot.py` | 物を種類ごと・遊ぶ場面ごとに並べて置いて撮り、まとめの図にする。置けない物があれば名前を出して失敗する（[game-check.md](game-check.md) の「物を並べて撮る」） |
+| `scene_gallery.py` | `scene_shot.py` の既定の表（駅・建物・産業・車庫・信号・木・遊ぶ場面） |
+| `test_scene_shot.py` | `scene_shot.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
 | `page_shot.py` | 組んだサイトのページ全体を PNG にする道具（Edge の headless。[「サイトのページ全体を撮る」](#サイトのページ全体を撮る)。Windows だけ） |
 | `test_page_shot.py` | `page_shot.py` の検査（ブラウザは起動しない） |
 | `lint_config.py`・`test_lint_config.py` | `config/` の設定ファイルの書き方の検査（本体が黙って捨てる誤りを見つける。検査は `test_lint_config.py`） |
