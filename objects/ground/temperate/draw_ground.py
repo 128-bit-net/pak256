@@ -12,7 +12,7 @@ pak256.LongScale の地面は、タイルが 256px（菱形は幅 256・高さ 1
 書き出すもの（dat の Name ＝ 本体が探す名前。drawn する PNG は 256 マスのシート）:
     Outside / ClimateTexture / LightTexture / ShoreTrans / SlopeTrans / Water /
     Slopes / Basement / Fence / Marker / Borders
-Shore は pak128 にも無く、本体も無くて動くので作らない（docs/ground.md）。
+Shore は作らない（本体が坂の形だけで絵を選ぶので、描いた帯が水から外れる。docs/ground.md）。
 """
 import functools
 import math
@@ -230,7 +230,7 @@ SLOPE_TRANS_CORNERS = [
 
 # 境の乱れ: (格子の数, 大きさ) の重ね。大きい格子で境をうねらせ、小さい格子で縁をぎざぎざにする
 SLOPE_OCTAVES = ((14, 0.16), (36, 0.12), (80, 0.025))
-SHORE_OCTAVES = ((12, 0.08), (32, 0.06), (72, 0.02))
+SHORE_OCTAVES = ((12, 0.045), (32, 0.028), (72, 0.012))   # 岸の乱れ。大きくすると、草や雪の小さい島が水に残る（#1021）
 EDGE_BAND = 0.12    # 縁からこの幅（絵の 1 辺を 1）で、辺の乱れから内側の乱れへ移る
 
 
@@ -326,7 +326,9 @@ SHORE_TRANS_CORNERS = [
 ]
 
 
-SHORE_SHALLOW = 0.035    # 水の外に重ねる浅瀬の帯の幅（_field の値）
+# 水の外に重ねる浅瀬: (水ぎわから帯の端のぼかしの中央まで, ぼかしの幅の半分, 水の濃さ)。距離は _field の値。外へもっと薄い段を足すと、
+# 雪と砂漠の明るい地面で灰色の縁に見える（#1021）
+SHORE_SHALLOWS = ((0.028, 0.012, 0.55),)
 
 
 def shore_trans(index):
@@ -336,9 +338,10 @@ def shore_trans(index):
     else:
         pix = []
         for h, e in zip(_field(SHORE_TRANS_CORNERS[index], radial=(1.6, 0.5)), noise):
-            w = 1.0 - _step(h + e, 0.3, 0.035)                      # 水（不透明）
-            shallow = 1.0 - _step(h + e, 0.3 + SHORE_SHALLOW, 0.04)  # 浅瀬（半分だけ水を重ねる）
-            pix.append(rgba(max(w, shallow * 0.45) * 255, 0, 0))
+            a = 1.0 - _step(h + e, 0.3, 0.025)                      # 水（不透明）
+            for out, width, depth in SHORE_SHALLOWS:                # 浅瀬（水を薄く重ねる）
+                a = max(a, depth * (1.0 - _step(h + e, 0.3 + out, width)))
+            pix.append(rgba(a * 255, 0, 0))
     im = Image.new("RGBA", (CELL, CELL))
     im.putdata(pix)
     return im
