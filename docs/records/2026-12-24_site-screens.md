@@ -5,7 +5,7 @@
 ## 撮った条件
 
 - 本体: OTRP v64 の検証用の実行ファイル（SHA-256 の頭 `ed296001d3049fb0`）
-- pak: main（`be218e81`）から組んだ物。撮影の第 1 組は取り込みの前（`ebeb211b`）の pak で撮った。#1026（雪の駅・停留所・港）と #1029（気動車 2・ディーゼル機関車 2）は、ここで撮った夏の画面の絵を変えない
+- pak: main（`be218e81`）から組んだ物（ship-sea・ship-canal・port-layouts・smoke-screen-marker は #1028 の後の `c3771f73`）。撮影の第 1 組は取り込みの前（`ebeb211b`）の pak で撮った。#1026（雪の駅・停留所・港）と #1029（気動車 2・ディーゼル機関車 2）は、ここで撮った夏の画面の絵を変えない
 - 夜の画面は無い。雪（冬の建物・雪の気候の歩道と矢印・雪線）と地下（トンネル）は、撮った画像で雪の絵と地下の表示になっていることを目で確かめた
 
 ## 画像と撮り方
@@ -24,13 +24,15 @@
 | ground-screen-slopes・snowline・walls | ground | 坂・雪線・壁 | [ground_shoot.py](2026-12-24_site-screens/ground_shoot.py) と crop.py | 撮り直した。雪線と壁は保存データを `flat_1024_left_3` にすると、前の画像と同じ気候の帯で写る（`flat_512_left_v64` では帯が違う）。坂と雪線は画面の高さを 1200 にして、丘が切れないようにした |
 | smoke-screen-rail・smoke-screen-truck | smoke | 発車の煙 | [smoke_screens.py](2026-12-24_site-screens/smoke_screens.py) | 撮り直した。コマを選び直した。トラックの「左上へ」の煙は、前の画像と同じく薄い（10 コマのうち煙が写るのは発車の 1 コマ。荷台に重なるので、拡大して確かめた） |
 | `docs/images/title.png` | README・トップ | 起動の画面 | `tools/title_shot.py` | 撮り直した。256 色に減らすとロゴの赤が変わるので、減らさずに保存した（約 1 MB） |
+| ship-sea・ship-canal | ship | 桟橋・岸壁・運河と旅客船 | [#207 の shoot.py](2026-11-27_spec-ship-air-screens/shoot.py) ・[sea_shoot.py](2026-12-24_site-screens/sea_shoot.py) と [port_crop.py](2026-12-24_site-screens/port_crop.py) | 撮り直した。船の位置は撮るたびに変わるので、コマと箱を選び直した。桟橋と旅客船は、船を追うと貨物船と重なるので、カメラを桟橋に固定し、貨物船を走らせずに撮った |
+| smoke-screen-marker | smoke | 桃色の印の煙 | [smoke_screens.py](2026-12-24_site-screens/smoke_screens.py) `--marker` と port_crop.py | 撮り直した。頁の AMI の注記と、印が船首の上にあるという文は、今の画面に当たらないので消した |
+| port-layouts | ship | 桟橋と岸壁の向き | `site/figures/draw_spec_figures.py` | 作り直した |
 | air・road・ship・vehicle の directions、signal-sheet、station-layouts、gui-icon-scale | 仕様の図 | 絵のシートの図 | `site/figures/draw_spec_figures.py` | 作り直した |
 
 撮り直していない画像:
 
 | 画像 | 理由 |
 |---|---|
-| ship-sea・ship-canal・port-layouts・smoke-screen-marker | 桟橋・運河の標識が写る。[#1028](https://github.com/128-bit-net/pak256/issues/1028)（夜の灯り）の後に撮る。smoke-screen-marker の下の AMI の注記は、撮り直すまで残す |
 | signal-screen | 線路と信号の絵は今の物と同じ。今の画像の手前の先行信号は黄で、同じ置き方（西向きの 2 回置き・置く順・回数を変えた 4 通り）では赤になり、黄にできなかった |
 | gui-screen-symbols・gui-screen-biglogo・river-screen | 写る絵に、挙がった差し替えが無い |
 | 断面と寸法の図（tile-and-cell・scale・road-lane・air-layout など） | 画面ではなく、平らな色の図 |
