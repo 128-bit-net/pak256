@@ -1,4 +1,4 @@
-"""街の建物 11 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
+"""街の建物 17 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
 
 render_buildings.py が、建物の絵とは別に描かせて、建物の後ろに重ねる（建物の画素は変わらない）。変種は次の 3 つ。
 - ref: 何も無い灰色の地面。
@@ -172,7 +172,99 @@ def factory(s):
     s.pallets(-2.9, 9.4, 2, 1.1)
 
 
-SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory)}
+# ---------- 2 つめの絵（#1025）。建物の寸法はモデル（load）から読む ----------
+def apartment_tile(s):
+    """タイル張りの集合住宅: 廊下の前の植え込みの帯、塔の玄関から道への道、左に駐輪場、道沿いの植え込み、右に木の庭"""
+    m = load("apartment_tile")
+    s.box("pave", -IN, IN, -8.6, IN, 0.04)
+    s.box("soil", m.X0, m.TX0 - 0.1, m.Y1, m.Y1 + 1.5, 0.07)
+    s.box("kerb", m.X0, m.TX0 - 0.1, m.Y1 + 1.5, m.Y1 + 1.84, 0.13)
+    s.box("walk", m.TC - 1.9, m.TC + 1.9, m.TY1, H, 0.065)
+    s.kerb((-EDGE, EDGE, -8.62, EDGE), gaps=(("+y", m.TC - 1.9, m.TC + 1.9),))
+    s.box("soil", m.TX1 + 0.6, 11.9, m.Y1, 11.9, 0.07)
+    s.planter(-11.9, m.TC - 2.4, 10.3, 12.2, z=0.2)
+    for k in range(6):                                                   # 駐輪場の白い枠
+        x = -10.4 + 1.5 * k
+        s.box("line", x - 0.17, x + 0.17, 6.0, 8.2, 0.052)
+    s.bench(-0.9, 8.6)
+    for i, (x, y) in enumerate(((7.2, 10.9), (8.6, 11.1), (10.1, 10.9), (11.2, 9.8))):
+        s.bush(x, y, 0.75, 0.85, i)
+
+
+def apartment_gable(s):
+    """切妻の集合住宅: 棟の形に沿った舗装、玄関から道への道、雁行の角に土の庭（木・低い植え込み・ベンチ）"""
+    m = load("apartment_gable")
+    s.box("pave", -IN, IN, -10.6, IN, 0.04)
+    s.kerb((-EDGE, EDGE, -10.62, EDGE), gaps=(("+y", m.SC - 1.7, m.SC + 1.7),))
+    s.box("walk", m.SC - 1.7, m.SC + 1.7, m.SY, H, 0.065)
+    for x0, x1 in ((-10.4, m.SC - 1.75), (m.SC + 1.75, 5.0)):
+        s.box("soil", x0, x1, 8.4, 9.75, 0.07)
+        s.box("kerb", x0, x1, 9.75, 10.05, 0.13)
+    s.planter(-11.9, m.SC - 2.2, 10.7, 12.2, z=0.2)
+    s.planter(m.SC + 2.2, 6.4, 10.7, 12.2, z=0.2)
+    s.box("soil", 7.4, 11.9, 3.0, 11.9, 0.07)
+    s.planter(10.0, 11.9, -2.9, 2.2, z=0.2)
+    s.bench(8.7, 9.3)
+    for i, (x, y) in enumerate(((8.1, 11.0), (9.5, 11.2), (10.9, 11.0), (11.2, 9.4), (11.2, 4.0))):
+        s.bush(x, y, 0.75, 0.85, i)
+
+
+def store_terrace(s):
+    """屋上テラスの雑居ビル: 角まで回り込む舗装。入口の道、道沿いの花と鉢、右の脇に低い木の帯"""
+    m = load("store_terrace")
+    s.box("pave", -IN, IN, -9.38, IN, 0.04)
+    s.box("walk", -1.9, 1.9, m.Y1, H, 0.065)
+    s.kerb((-EDGE, EDGE, -9.4, EDGE), gaps=(("+y", -1.9, 1.9),))
+    s.planter(-11.7, -2.7, 10.2, 11.9, 0.5, seed=12)
+    s.planter(2.7, 7.4, 10.2, 11.9, 0.5, seed=13)
+    s.planter(10.3, 11.9, -8.6, 4.6)
+    s.bench(-5.4, 8.9)
+    s.bench(5.0, 8.9)
+
+
+def store_round(s):
+    """円い塔の量販店: 店の前いっぱいの舗装。広い入口の道と、左に長い植え込み、右に短い植え込み"""
+    m = load("store_round")
+    s.box("pave", -IN, IN, -10.4, IN, 0.04)
+    s.box("walk", -1.4, 3.5, m.Y1, H, 0.065)
+    s.kerb((-EDGE, EDGE, -10.42, EDGE), gaps=(("+y", -1.4, 3.5),))
+    s.planter(-11.8, -2.2, 10.3, 11.9, 0.5, seed=21)
+    s.planter(4.3, 11.8, 10.3, 11.9, 0.5, seed=22)
+    s.bench(-8.6, 9.2)
+    s.bench(-5.2, 9.2)
+
+
+def office_stone(s):
+    """石造りのオフィス: 石の縁の舗装。玄関から道へ石の道、両脇に四角い刈り込みと花、+x の面に沿った植え込み"""
+    m = load("office_stone")
+    ea = m.BY[m.DOOR]
+    s.box("pave", -IN, IN, -IN, IN, 0.04)
+    s.box("walk", ea - 2.6, ea + 2.6, m.Y1, H, 0.065)
+    s.kerb((-EDGE, EDGE, -EDGE, EDGE), gaps=(("+y", ea - 2.6, ea + 2.6),))
+    s.planter(-11.8, ea - 3.2, 9.9, 11.9, 0.6, seed=6)
+    s.planter(ea + 3.2, 11.8, 9.9, 11.9, 0.6, seed=9)
+    s.planter(10.2, 11.9, -10.5, 3.2)
+    s.bench(10.9, 6.6)
+    s.bench(4.0, 9.2)
+
+
+def office_brick(s):
+    """れんがのオフィス: 建物の際に細い植え込み、手前は舗装。玄関から道へ広い道"""
+    m = load("office_brick")
+    s.box("pave", -IN, IN, -IN, IN, 0.04)
+    s.box("walk", -2.7, 2.7, m.Y1, H, 0.065)
+    s.kerb((-EDGE, EDGE, -EDGE, EDGE), gaps=(("+y", -2.7, 2.7),))
+    s.planter(-8.0, -3.3, 8.2, 9.4, z=0.25)
+    s.planter(3.3, 8.0, 8.2, 9.4, z=0.25)
+    s.planter(8.8, 10.2, -7.0, 6.6, z=0.25)
+    s.planter(-11.9, -8.6, 10.2, 11.9, 0.55, seed=11)
+    s.planter(8.6, 11.9, 10.2, 11.9, 0.55, seed=12)
+    s.bench(-5.6, 11.0)
+    s.bench(5.6, 11.0)
+
+
+SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory,
+                             apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick)}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in SITES for what in ("shadow", "site") for season in SEASONS)
 
 
