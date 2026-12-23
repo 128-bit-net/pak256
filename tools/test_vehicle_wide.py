@@ -10,9 +10,9 @@ import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from test_vehicle_rail import RailChecks  # noqa: E402
+from test_vehicle_rail import CELL, RailChecks  # noqa: E402
 from vehicle_testlib import (  # noqa: E402
-    V, VEHICLE_DIR, assert_docs_values, assert_translated, docs_names, doc_of, load_module,
+    V, VEHICLE_DIR, assert_docs_values, assert_night_lights, assert_translated, docs_names, doc_of, load_module,
 )
 
 WIDE_DIR = os.path.join(VEHICLE_DIR, "wide")
@@ -49,6 +49,15 @@ class TestWideVehicles(RailChecks):
     def test_sheets(self):
         for spec, _, _, img in self.each():
             self.check_sheet(spec, img)
+
+    def test_night_lights(self):
+        # 前の端は前照灯だけ、後ろの端は尾灯だけ。側窓が光るのは客を乗せる車両だけで、客車に灯りは無い。貨車は光らせない（#963）
+        for spec, _, _, img in self.each():
+            with self.subTest(spec["name"]):
+                self.assertEqual(bool(spec.get("night_lights")), spec["role"] != "wagon")
+            if spec.get("night_lights"):   # 無い車両に光る色が混じらないことは test_sheets（assert_clean）が見る
+                assert_night_lights(self, img, CELL, spec["height_m"], spec["name"], windows=spec["freight"] == "Passagiere",
+                                    lamps=spec["role"] != "coach", low=spec["role"] == "railcar")
 
     def test_sheet_is_what_the_script_draws(self):
         for spec, _, _, img in self.each():
