@@ -1,10 +1,10 @@
 {
   "kind": "canal_crossing",
   "base": "ami_crossing_road_general_canal",
+  "look": "concrete",
   "ways": ["../../road/pak256_road_inter", "../../canal/pak256_canal"],
   "dat": {
     "intro_year": 1930
   },
-  "dims": "../dims.json",
-  "weathering": {"railing": 0.8}
+  "dims": "../dims.json"
 }

@@ -21,6 +21,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_crossing  # noqa: E402  踏切と架線の部品（#955）
 import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
 import ami_way_hooks  # noqa: E402
 import ami_way_rail  # noqa: E402
@@ -629,7 +630,7 @@ def shift_rail_poles():
     return check
 
 
-def far_masts_back():
+def far_masts_back(names=None):
     """差し替え: 線路の架線の柱と腕（AMI の部品 cat_pole_mast・cat_arm_mast）を、奥の絵（backimage。車両の奥）に描く（pak256 #680）。
     柱は線路の奥の側に立つ。AMI は部品の範囲の中心が手前の向きに寄れば手前の絵（frontimage。車両の上）にするので、
     #405 で東西の直線の柱を手前の端へずらすと、柱が車両の屋根の上に描かれた。手前/奥を選ぶ cells の near_camera を包んで、
@@ -637,7 +638,8 @@ def far_masts_back():
     cells = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".cells")
     if cells is None or not hasattr(cells, "near_camera"):
         raise SystemExit("[ami_way] 架線の柱を奥の絵にする差し替えが当たらない: sheetlib の cells.near_camera")
-    names = ("cat_pole_mast", "cat_arm_mast")
+    if names is None:  # look の柱は、部品が増える（ami_way_crossing.Mast.NAMES。#955）
+        names = ("cat_pole_mast", "cat_arm_mast")
     cells.near_camera, hits = ami_way_hooks.masts_behind(cells.near_camera, names)
 
     def check():
@@ -789,10 +791,10 @@ def override(func, values):
 
 
 # 踏切の部品の、寸法のキーが無い大きさ（m。値と出どころは site/spec/rail.md の「踏切」）。運河の床は pak256 の道の幅に合わせる（m）
-SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.35, "LAMP_GAP": 0.51, "LAMP_SIZE": 0.32}  # 警標の板の長さ・幅、灯の横の距離・大きさ
-SIGN_BOX_M = {"LAMP_PLATE": (1.5, 0.54, 0.06), "GATE_BOX": (0.48, 0.48, 1.35)}  # 灯の後ろの板、遮断機の箱
+SIGN_M = {"SIGN_L": 2.06, "SIGN_W": 0.30, "LAMP_GAP": 0.55, "LAMP_SIZE": 0.54}  # 警標の板の長さ・幅、灯の横の距離・直径
+SIGN_BOX_M = {"GATE_BOX": (0.48, 0.48, 1.35)}  # 遮断機の箱。灯の後ろの板は ami_way_crossing.DISC_D
 # 出どころの無い AMI の値を、判断で決めた値として固定する（#452、判断 236）。単位は m、SIGN_ANGLE だけは度
-SIGN_M.update({"POST_W": 0.32, "POST_STRIPE": 0.79, "SIGN_T": 0.11, "ARM_W": 0.26, "ARM_STRIPE": 1.06})
+SIGN_M.update({"POST_W": 0.42, "POST_STRIPE": 0.79, "SIGN_T": 0.10, "ARM_W": 0.36})  # 遮断かんの縞は ami_way_crossing.CROSSINGS の arm
 SIGN_ANGLE_DEG = 30  # X 字の板の、水平からの傾き
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4  # 道路は街の道路の縁石の外の端（街どうしの舗装の端 8.8 の外）
 ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84  # 床の面から。線路は床がレールの頭の約 0.74 下なので、頭から 1.1（#438）
@@ -812,6 +814,7 @@ def crossing(name):
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
     override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
     override(R.crossing_sheet, {"_M_RAIL_HEAD": lambda v: ami_way_rail.rail_colors(rail)[0]})
+    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"]).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 
@@ -819,6 +822,7 @@ def crossing(name):
         R.crossing_sheet(name, road + ".png", {"bed": datum, "rail": datum},
                          rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1))
         check()
+        lit()
 
     return draw
 
@@ -969,6 +973,7 @@ def canal_crossing(name):
     override(R.canal_crossing_sheet, {"ROAD_DECK_HALF": lambda v: ROAD_DECK_HALF_M / UNIT_M,
                                       "RAIL_DECK_HALF": lambda v: RAIL_DECK_HALF_M / UNIT_M,
                                       "RAILING_H": lambda v: railing / UNIT_M})
+    parts = ami_way_crossing.drawbridge(R.canal_crossing_sheet, SPEC["look"], not rail_kind) if "look" in SPEC else {}  # #955
     if not rail_kind and set(SPEC.get("weathering", {})) - {"railing"}:
         raise SystemExit(f"[ami_way] 道路の跳ね橋の weathering は railing だけ: {SPEC['weathering']}")
     if rail_kind:
@@ -985,7 +990,7 @@ def canal_crossing(name):
 
         def draw():
             R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
-                                   rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + ".png")
+                                   rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + ".png", **parts)
             check()
             check_water()
 
@@ -993,7 +998,7 @@ def canal_crossing(name):
     check_water = water_from_way(canal + ".png")
 
     def draw_road():
-        R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png")
+        R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png", **parts)
         check_water()
 
     return draw_road
@@ -1085,7 +1090,9 @@ def target(name):
         switch_bed_on_rails()
         return lambda: R.track_sheet(name)
     if kind == "tram_catenary":
-        wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
+        profile = wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
+        if "look" in SPEC:  # 柱・腕・がいしと線の色（#955）
+            ami_way_crossing.Mast(R.TRAM_CAT_DROPPER.shape.__globals__, SPEC["look"]).install_tram(profile)
         check = shift_tram_poles()
         return lambda: (R.track_sheet(name), check())
     if kind == "catenary":
@@ -1094,7 +1101,12 @@ def target(name):
         wayobj_profile(name, catalog.profile("ami_rail_ballast"), datums=lowered(), groups=base["groups"] + ("catenary",),
                        cat_mast=True, wall_label="E")
         check = shift_rail_poles() if SPEC.get("pole_shift") else None
-        behind = far_masts_back()
+        if "look" in SPEC:  # 柱・腕・がいしと線の色（#955）
+            mast = ami_way_crossing.Mast(R.CAT_MAST_FILLS[0][1].__globals__, SPEC["look"])
+            R.TRACK_PROFILES[name]["skin"] = dict(R.TRACK_PROFILES[name].get("skin") or {}, **mast.install(R.track_sheet.__globals__))
+            behind = far_masts_back(mast.NAMES)
+        else:
+            behind = far_masts_back()
         return lambda: (R.track_sheet(name), check and check(), behind())
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))

@@ -359,7 +359,7 @@ class StationTest(unittest.TestCase):
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。
 
-        柱は pak256_tram_catenary（infra/tram/dims.json の pole_u 9.4m・pole_w 0.4m、way.json の pole_shift 11.5m）:
+        柱は pak256_tram_catenary（infra/tram/dims.json の pole_u 9.4m・pole_w 0.42m、way.json の pole_shift 11.5m）:
         軌道の中心から 9.4m 奥（c = 0.144）、升の中央から 11.5m 奥の端側（a = 0.064）。画面の横位置は
         a - c = -0.08 タイル（128px 倍）の列で、偶数の向き（NS）はセルの中央の右、奇数（EW）は左。
         """

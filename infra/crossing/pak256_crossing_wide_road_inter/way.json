@@ -1,11 +1,11 @@
 {
   "kind": "crossing",
   "base": "ami_crossing_rail_ballast_road_general",
+  "look": "concrete",
   "ways": ["../../road/pak256_road_inter", "../../wide/pak256_wide_rail"],
   "dat": {
     "intro_year": 1930,
     "waytype[1]": "maglev_track"
   },
-  "dims": "../dims.json",
-  "weathering": {"panel": 0.5}
+  "dims": "../dims.json"
 }

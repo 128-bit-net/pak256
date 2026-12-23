@@ -1,6 +1,7 @@
 {
   "kind": "catenary",
   "base": "ami_wall_rail_center_catenary",
+  "look": "tube",
   "drop": 4,
   "pole_shift": {"x": -11.5, "y": 11.5},
   "profile": {
@@ -17,9 +18,9 @@
     "catenary.pole_u": 3.3,
     "catenary.pole_base": 0.6,
     "catenary.pole_top": 7.6,
-    "catenary.pole_w": 0.4,
+    "catenary.pole_w": 0.42,
     "catenary.beam_h": 0.3,
-    "catenary.beam_t": 0.3,
+    "catenary.beam_t": 0.17,
     "catenary.arm_over": 0.4,
     "catenary.wire_z": 6.6,
     "catenary.messenger_z": 7.2
