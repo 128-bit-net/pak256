@@ -11,7 +11,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    PLAYER1, PLAYER2, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module, player_allow,
+    HEAD_LIGHT, NIGHT_LIGHTS, PLAYER1, PLAYER2, TAIL_LIGHT, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_even_windows, assert_translated,
+    doc_of, docs_names, lit_windows, load_module, player_allow,
 )
 
 WATER_DIR = os.path.join(VEHICLE_DIR, "water")
@@ -112,9 +113,28 @@ class TestShips(unittest.TestCase):
             if table["freight"] == "Passagiere":
                 self.assertNotIn("freightimage", table, spec["name"])
 
+    def test_night_lights(self):
+        """夜の灯り（#963）: 前が見える向きは白い灯だけ、後ろが見える向きは赤い灯だけ、真横はどちらも無い。客室の窓は角が欠けない。"""
+        for spec, _, _, img in self.each():
+            self.assertTrue(spec["night_lights"], spec["name"])
+            cell, _ = self.cell_and_pad(spec)
+            for row in range(img.height // cell):
+                for i, d in enumerate(V.DIRECTIONS):
+                    one = img.crop((i * cell, row * cell, (i + 1) * cell, (row + 1) * cell))
+                    with self.subTest(spec["name"], row=row, d=d):
+                        colors = [p[:3] for p in one.getdata() if p[3]]
+                        head, tail = colors.count(HEAD_LIGHT), colors.count(TAIL_LIGHT)
+                        self.assertTrue(4 <= head <= 9 if d in ("s", "se", "e") else head == 0, f"前の灯 {head}")
+                        self.assertTrue(4 <= tail <= 9 if d in ("w", "n", "nw") else tail == 0, f"船尾の灯 {tail}")
+                        if spec["name"] == "pak256_cargo_ship" and d == "se":
+                            self.assertEqual(lit_windows(one), [])   # 前の窓は操舵室
+                        else:
+                            self.assertTrue(lit_windows(one))
+                        assert_even_windows(self, one, f"{spec['name']} {d}")
+
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
-            assert_clean(self, img, spec["name"], allow=player_allow(spec))
+            assert_clean(self, img, spec["name"], allow=player_allow(spec) | (NIGHT_LIGHTS if spec.get("night_lights") else frozenset()))
             # 会社の色 1（船体）と色 2（煙突）が 8 方向すべてにある（#822）
             cell, _ = self.cell_and_pad(spec)
             for row in range(img.height // cell):

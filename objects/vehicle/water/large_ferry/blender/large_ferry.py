@@ -19,6 +19,7 @@ import vehicles as V
 from road_vehicle_parts import vivid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
+import litwin  # noqa: E402
 import parts_ship as S  # noqa: E402
 
 CELL = 768
@@ -87,19 +88,20 @@ def tier(name, X, spec, m, mw, P, win_z, faces="spfa", roof=None, eave=0.18, **w
 
 def build(variant):
     P = pivot("large_ferry", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = materials()
+    m = S.night(materials())
     hull = S.Hull(L, HALF, BOW, deck_z=HULL_Z, sheer=(1.0, 0.25), rake=2.6, counter=0.3, flare=(0.04, 0.3), stern_r=0.5,
                   n_bow=16, n_side=16)
     X = hull.X
     hull.build("hull", m["hull"], m["deck"], P, camber=0.15)
     S.hawse("hawse", hull, 4.0, 4.3, 0.5, m["dark"], P)
     mw = {"glass": m["glass"], "frame": m["frame"], "wall": m["white"]}
+    lit = dict(mw, glass=m["window"])   # 客室の窓は夜に灯る（#963）
 
     # 客室 2 段・船橋・上の小屋（窓は下の段の屋根の縁の壁より上に置く）
-    t1 = tier("t1", X, TIER1, m, mw, P, (5.95, 6.95))
-    t2 = tier("t2", X, TIER2, m, mw, P, (8.65, 9.65))
+    t1 = tier("t1", X, TIER1, m, lit, P, (5.95, 6.95))
+    t2 = tier("t2", X, TIER2, m, lit, P, (8.65, 9.65))
     tier("br", X, BRIDGE, m, mw, P, (11.25, 12.0), roof=m["bridge_roof"], eave=0.3, faces="fsp", pitch=1.9, width=1.4, margin=0.7)
-    tier("top", X, TOP, m, mw, P, (10.85, 11.4), faces="fa", pitch=2.6, width=1.5)   # 両舷は救命艇に隠れるので窓を置かない
+    tier("top", X, TOP, m, lit, P, (10.85, 11.4), faces="fa", pitch=2.6, width=1.5)   # 両舷は救命艇に隠れるので窓を置かない
 
     # マスト（船橋の後ろ）と、上の見張りの台
     a, b, w, z0, z1 = MAST
@@ -132,4 +134,11 @@ def build(variant):
     for k, t in (("u1", t1), ("u2", t2)):
         x0, x1, hw, z = t
         S.bulwark(k, S.rect_edge(x0 - 0.18, x1 + 0.18, hw + 0.18, z, step=1.5), 0.7, 0.22, m["white"], P, sink=0.05)
+
+    # 夜の灯り（#963）: 前の灯はマストの横木、尾灯は船尾の壁の外の面。操舵室・船橋の窓は光らせない（車両の運転台と同じ）
+    S.lamp("head", mx1 + 0.2, MAST[4] - 2.02, 1, m["lamp"], m["dark"], P, rim=0.06)
+    S.lamp("stern", -L / 2 + 0.01, hull.zd(L) + 0.42, -1, m["tail"], m["dark"], P)   # 船尾の灯（後ろが見える向きだけ）
+    # 船首の側の舷側の壁に下が隠れる 1 段目の先の 4 枚と、煙突の陰から細くのぞく上の小屋の後ろの窓は光らせない
+    bow = t1[1] - WIN["margin"] - 4 * WIN["pitch"]
+    litwin.align(P, skip=lambda name, x: name.startswith("topwa") or (name.startswith(("t1wp", "t1ws")) and x > bow))
     return P

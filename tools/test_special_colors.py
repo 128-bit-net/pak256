@@ -141,22 +141,22 @@ ALLOWED = {
     "objects/vehicle/rail/mail_van/mail_van.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 裾の帯の会社の色1（段 3〜6）と車体の会社の色2（補助色。段 1〜5。戸は下の段。#819）
     "objects/vehicle/wide/railcar_2/railcar_2.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#816）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/wide/passenger_coach/passenger_coach.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）と、夜の窓（#963）
-    "objects/vehicle/air/airliner/airliner.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_dc3/airliner_dc3.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_constellation/airliner_constellation.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_prop/airliner_prop.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_jet/airliner_jet.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_comet/airliner_comet.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_727/airliner_727.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_md90/airliner_md90.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_dc10/airliner_dc10.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_a300/airliner_a300.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_large/airliner_large.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/air/airliner_a350/airliner_a350.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
-    "objects/vehicle/water/ferry/ferry.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 船体の側面が会社の色1、煙突が色2（#822）
-    "objects/vehicle/water/large_ferry/large_ferry.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 船体の側面が会社の色1、煙突が色2（#822）
-    "objects/vehicle/water/liner/liner.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 船体の側面が会社の色1、煙突が色2（#822）
-    "objects/vehicle/water/cargo_ship/cargo_ship.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 同上（#822）
+    "objects/vehicle/air/airliner/airliner.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_dc3/airliner_dc3.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_constellation/airliner_constellation.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_prop/airliner_prop.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_jet/airliner_jet.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_comet/airliner_comet.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_727/airliner_727.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_md90/airliner_md90.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_dc10/airliner_dc10.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_a300/airliner_a300.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_large/airliner_large.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/air/airliner_a350/airliner_a350.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
+    "objects/vehicle/water/ferry/ferry.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体の側面が会社の色1、煙突が色2（#822）、夜の窓・灯（#963）
+    "objects/vehicle/water/large_ferry/large_ferry.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体の側面が会社の色1、煙突が色2（#822）、夜の窓・灯（#963）
+    "objects/vehicle/water/liner/liner.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体の側面が会社の色1、煙突が色2（#822）、夜の窓・灯（#963）
+    "objects/vehicle/water/cargo_ship/cargo_ship.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 同上（#822）、夜の窓・灯（#963）
     "objects/vehicle/tram/tramcar/tramcar.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/city_tram/city_tram.png": (0x4D4D4D, 0x57656F, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）と、夜の窓・前照灯・尾灯（#963）

@@ -100,6 +100,19 @@ def lit_windows(cell):
     return out
 
 
+def assert_even_windows(case, cell, msg=""):
+    """光る窓の角が欠けていない（#963）: どの窓も、光る画素の数が全部の列で同じで、列ごとの上の端のずれが隣どうしで 1 画素まで
+    （真横・正面・真後ろは長方形、斜めは傾いた四角）。何かに遮られる窓は、モデルで消灯にしてあること。"""
+    for w in lit_windows(cell):
+        cols = {}
+        for x, y in w:
+            cols.setdefault(x, []).append(y)
+        xs = sorted(cols)
+        case.assertEqual({len(cols[x]) for x in xs}, {len(cols[xs[0]])}, f"{msg}: x = {xs[0]} の窓の角が欠けている")
+        case.assertTrue(all(max(cols[x]) - min(cols[x]) + 1 == len(cols[x]) for x in xs), f"{msg}: x = {xs[0]} の窓に穴がある")
+        case.assertTrue(all(abs(min(cols[a]) - min(cols[b])) <= 1 for a, b in zip(xs, xs[1:])), f"{msg}: x = {xs[0]} の窓の段")
+
+
 def assert_night_lights(case, img, size, height_m, msg, windows, lamps=True, low=False):
     """1 行のシート（8 方向。size はセルの大きさ）の夜の灯り（#963）。height_m は車体の高さ（実物の m）。
     lamps=False（客車）はどの向きにも前照灯・尾灯が無く、側窓だけ。真横の向き（sw・ne）は、灯りが前後の面にあるので 1 つも見えない。

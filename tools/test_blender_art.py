@@ -905,7 +905,7 @@ class AirModelTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (cell * 8, cell)))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1]   # 尾翼と帯は会社の色1（#822）
+                hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS]   # 尾翼と帯は会社の色1（#822）、夜の灯り（#963）
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
                 for i, d in enumerate(render.V.DIRECTIONS):
                     self.assertIsNotNone(im.crop((i * cell, 0, i * cell + cell, cell)).getbbox(), d)

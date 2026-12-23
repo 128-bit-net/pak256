@@ -19,6 +19,7 @@ import vehicles as V
 from road_vehicle_parts import vivid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
+import litwin  # noqa: E402
 import parts_ship as S  # noqa: E402
 
 CELL = 768
@@ -86,18 +87,19 @@ def tier(name, X, spec, m, mw, P, win_z, faces="spfa", roof=None, eave=0.18, **w
 
 def build(variant):
     P = pivot("liner", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = materials()
+    m = S.night(materials())
     hull = S.Hull(L, HALF, BOW, deck_z=HULL_Z, sheer=(1.0, 0.3), rake=2.2, counter=1.6, flare=(0.05, 0.3), stern_r=0.35,
                   n_bow=16, n_side=16, n_arc=6)
     X = hull.X
     hull.build("hull", m["hull"], m["deck"], P, camber=0.12)
     S.hawse("hawse", hull, 3.2, 3.6, 0.42, m["dark"], P)
     mw = {"glass": m["glass"], "frame": m["frame"], "wall": m["white"]}
+    lit = dict(mw, glass=m["window"])   # 客室の窓は夜に灯る（#963）
 
     # 客室 3 段と船橋（窓は下の段の屋根の縁の壁より上に置く）
-    t1 = tier("t1", X, TIER1, m, mw, P, (5.0, 5.9))
-    t2 = tier("t2", X, TIER2, m, mw, P, (7.25, 8.15))
-    t3 = tier("t3", X, TIER3, m, mw, P, (9.25, 9.85), faces="spa", width=1.3)
+    t1 = tier("t1", X, TIER1, m, lit, P, (5.0, 5.9))
+    t2 = tier("t2", X, TIER2, m, lit, P, (7.25, 8.15))
+    t3 = tier("t3", X, TIER3, m, lit, P, (9.25, 9.85), faces="spa", width=1.3)
     tier("br", X, BRIDGE, m, mw, P, (11.0, 11.65), roof=m["bridge_roof"], eave=0.3, faces="fsp", pitch=1.6, width=1.15, margin=0.6)
 
     # マスト（船橋の上）と灯りの台
@@ -127,4 +129,11 @@ def build(variant):
     for k, t in (("u1", t1), ("u2", t2), ("u3", t3)):
         x0, x1, hw, z = t
         S.bulwark(k, S.rect_edge(x0 - 0.18, x1 + 0.18, hw + 0.18, z, step=1.5), 0.7, 0.22, m["white"], P, sink=0.05)
+
+    # 夜の灯り（#963）: 前の灯はマストの横木、尾灯は船尾の壁の外の面。操舵室・船橋の窓は光らせない（車両の運転台と同じ）
+    S.lamp("head", mx1 + 0.15, MAST[4] - 1.22, 1, m["lamp"], m["dark"], P, rim=0.06)
+    S.lamp("stern", -L / 2 + 0.01, hull.zd(L) + 0.42, -1, m["tail"], m["dark"], P)   # 船尾の灯（後ろが見える向きだけ）
+    # 1 段目の側の窓は、舷側の壁の反りに下の端の 1 画素が所々隠れるので、光る面の下を 1 画素上げる。もっと隠れる船首の側の 2 枚は光らせない
+    bow = t1[1] - WIN["margin"] - 2 * WIN["pitch"]
+    litwin.align(P, skip=lambda name, x: name.startswith(("t1wp", "t1ws")) and x > bow, low=("t1wp", "t1ws"))
     return P

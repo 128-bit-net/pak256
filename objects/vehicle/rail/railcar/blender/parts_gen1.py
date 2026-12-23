@@ -18,6 +18,7 @@
 """
 
 import gap
+import litwin
 from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
@@ -49,7 +50,7 @@ class Car:
     """1 両の大きさと形の値。dims は各モデルの定数（実物の m）"""
 
     def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None, end_out=0.03,
-                 clerestory=False, lights=False, lit_grow=0.0):
+                 clerestory=False, lights=False, lit_grow=0.0, lit_align=False):
         self.L = V.length_units(length_m) * V.M_PER_UNIT
         self.HW = width_m / 2
         hw = self.HW if max_half_m is None else min(self.HW, max_half_m)
@@ -68,6 +69,7 @@ class Car:
         self.lights = lights           # 夜の灯り（#963）
         # 光る窓の上下の端を外へ広げる量（m）。端が画素の 2/3 だけを覆う高さの車両は、四隅が画素の 4/9 になって光らず、夜に角の欠けた窓になるので、標本 1 つ分（0.047m）広げて画素の境にそろえる
         self.lit_grow = lit_grow
+        self.lit_align = lit_align     # 光る面を向きごとに画素の境へそろえる（tools/blender/litwin.py）。小さな窓が斜めの向きで欠ける狭軌で使う
 
     def z(self, z):
         """標準軌の車体の高さ z を、この車両の高さに直す"""
@@ -289,5 +291,7 @@ def build_car(variant, c, kind, colors):
     _end(c, P, m, -1, kind == "railcar")
     _running_gear(c, P, m)
     gap.trim_ends(P, L)
+    if c.lit_align:
+        litwin.align(P, edge=False)
     player_paint(P, {m["body"]: 0, m["door"]: PLAYER_DOOR_SHIFT}, end_cap=(eave - PLAYER_END_CAP_M, m["roof"]))
     return P
