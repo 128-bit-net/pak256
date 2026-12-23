@@ -81,7 +81,7 @@ def build(variant): ...   # その変種の物を作る
 決まり（色・置き場所・割合・本体の癖）は [player-color.md](player-color.md) の「夜と灯りの色」。ここはモデルの書き方。
 
 - 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明）。昼の見た目は元の材質と同じ。
-- `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
+- `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を足す。決めるのはゲームの画面）。
 - 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
 - 小さい窓の街の建物は、部品を作った後に範囲で切って内側だけを灯りの材質にする（`town_buildings/blender/parts.py` の `light_inside`・`light_window`、`parts_house.py` の `lit_glass`・`lit_step`）。形と昼の見た目は変わらない。
@@ -89,6 +89,7 @@ def build(variant): ...   # その変種の物を作る
 - 灯りと動く部品は重ねない（重なると `save_lit` が止まる）。
 - 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。 動く部品の無い物は、変種は `summer`・`winter` のままでよく、表を書くスクリプトの物に `lit=True` を足す（街の建物は `draw_buildings.py`）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
+- 線路の車両は、`night_lights: True` を表を書くスクリプト（`draw_trains.py`）の辞書に足し、`tools/test_special_colors.py` の `ALLOWED` に絵に出る灯りの色を足す。前の端と後ろの端で光らせる物を分けるときは、部品を作る向き（`sgn`）で材質を替える（`parts_emu.py` の `cab_face`）。
 
 ## 車庫
 

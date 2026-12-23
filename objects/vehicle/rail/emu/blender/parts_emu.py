@@ -10,11 +10,13 @@
   付随車は両端が妻（幌・貫通戸・緩衝梁・連結器。客車 2 形と同じ作り）。
 外接枠: 車体は今の客車と同じ箱（全長 × 全幅 × 床〜屋根 3.6m）、電動車はそれにパンタグラフの箱（集電舟の上 PANTO_TOP）を足した外接
 （電気機関車の検査と同じ考え。tools/test_vehicle_rail.py の check_sheet の style: electric）。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 客室の側窓（上の端の WIN_EDGE は元のガラス）と、前の端の前照灯・後ろの端の尾灯だけを光らせる。
+  前面・運転台の側窓・乗務員の戸・乗降口の窓は光らせない。
 連結のすき間（#814）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。連結器の頭は端に残す）。L（length × 1.65m）は変えない。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, mirror, pantograph, roof_profile, side_y
 
 import vehicles as V
@@ -35,6 +37,7 @@ ROOF_N = 4.0          # 屋根の断面の超楕円の指数（客車 2 形と�
 EAVE = H - ROOF_D
 BAND = (1.45, 1.85)   # 窓の下の白の帯（0.4m ≒ 3px。客車 2 形の帯と同じ高さ）
 WIN_Z = (2.05, 2.95)  # 側窓の下端・上端（客車 2 形と同じ）
+WIN_EDGE = 0.10       # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
 DOOR_W = 1.1          # 乗降口（両開き）の幅
 DOOR_C = (-3.65, -L / 2, -L + 3.65)   # 乗降口の中心（前から。前後対称）
 # 側窓 (x0, x1)（前の半分。後ろの半分は前後対称に写す）。柱は 0.4〜0.6m（2〜4px）でモアレを出さない
@@ -76,8 +79,8 @@ def materials():
     m["bellows"] = mat("emu_bellows", (0.035, 0.035, 0.04), rough=0.8, bump=(40, 0.2))
     m["beam"] = mat("emu_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))
     m["steel"] = mat("emu_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
-    m["lamp"] = mat("emu_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（光らせない淡い面）
-    m["tail"] = mat("emu_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)        # 尾灯（光らせない暗い赤）
+    m["lamp"] = mat("emu_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（淡い面。光る方は lit）
+    m["tail"] = mat("emu_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)        # 尾灯（暗い赤。光る方は lit）
     m["plate"] = mat("emu_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)     # 数字板（暗い銀）
     m["frame"] = mat("emu_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("emu_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
@@ -87,9 +90,17 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit・window を使う。"""
+    return dict(m, window=light_mat(m["glass"], "window"), lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(m["tail"], "tail"))
+
+
 def cab_face(P, m, x_face, sgn, tag):
     """運転台の前面（x_face は面の x、sgn は外の向き）: 大きな窓 2 枚・前照灯と尾灯（暗い囲いの中）・数字板（帯の上）。
-    飾りは面から 0.03m までしか出さない（ディーゼル機関車 2 形と同じ。真横の向きで端に縦の筋を出さない）"""
+    飾りは面から 0.03m までしか出さない（ディーゼル機関車 2 形と同じ。真横の向きで端に縦の筋を出さない）。
+    前の端（sgn > 0）は前照灯だけ、後ろの端は尾灯だけを光らせる（#963）"""
+    lamp, tail = (m["lamp_lit"], m["tail"]) if sgn > 0 else (m["lamp"], m["tail_lit"])
+
     def xr(a, b):
         return (x_face + a, x_face + b) if sgn > 0 else (x_face - b, x_face - a)
 
@@ -101,8 +112,9 @@ def cab_face(P, m, x_face, sgn, tag):
         xa, xb = xr(-0.02, 0.025)
         box(f"hlh{tag}{sy}", xa, xb, sy * 0.95 - 0.27, sy * 0.95 + 0.27, 1.06, 1.42, m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(0.0, 0.03)
-        box(f"hl{tag}{sy}", xa, xb, sy * 1.05 - 0.13, sy * 1.05 + 0.13, 1.12, 1.36, m["lamp"], bevel=0.03, parent=P)
-        box(f"tl{tag}{sy}", xa, xb, sy * 0.79 - 0.08, sy * 0.79 + 0.08, 1.14, 1.34, m["tail"], parent=P)
+        box(f"hl{tag}{sy}", xa, xb, sy * 1.05 - 0.13, sy * 1.05 + 0.13, 1.12, 1.36, lamp, bevel=0.03, parent=P)
+        # 尾灯は、縮めても画素の過半を占めるように 0.16 × 0.20m から少し広げた（#963）
+        box(f"tl{tag}{sy}", xa, xb, sy * 0.8 - 0.11, sy * 0.8 + 0.11, 1.11, 1.37, tail, parent=P)
     xa, xb = xr(-0.02, 0.035)
     box(f"np{tag}", xa, xb, -0.28, 0.28, 1.5, 1.8, m["plate"], parent=P)
 
@@ -114,7 +126,7 @@ def build_car(variant, motor):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("emu", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
     xe = 0.2 if motor else 0.25   # 端の面（運転台の前面か妻）の、車両の端から内側への距離
     if motor:   # 屋根の通風器（中心線。パンタグラフの前後を空ける）
         vents = (-3.0, -5.0, -7.0, -12.8, -14.8, -16.8)
@@ -142,12 +154,17 @@ def build_car(variant, motor):
 
     for s in (-1, 1):
         e = HW
-        wins = windows(motor) + (mirror((CAB_WIN,), L) if motor else ())
+        cabin = windows(motor)   # 客室の窓（夜に灯る。運転台の側窓は灯らない）
+        wins = cabin + (mirror((CAB_WIN,), L) if motor else ())
         for k, (x1, x0) in enumerate(wins):   # (前の端, 後の端) → x0 < x1
             y0, y1 = side_y(s, e, -0.03, 0.02)
             box(f"w{s}{k}", x0, x1, y0, y1, WIN_Z[0], WIN_Z[1], m["dark"], bevel=0.03, parent=P)
             ya, yb = side_y(s, e, -0.03, 0.025)
-            box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, WIN_Z[0] + 0.06, WIN_Z[1] - 0.05, m["glass"], parent=P)
+            z0, z1 = WIN_Z[0] + (0.03 if k < len(cabin) else 0.06), WIN_Z[1] - 0.05
+            if k < len(cabin):
+                box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, z0, z1 - WIN_EDGE, m["window"], parent=P)
+                z0 = z1 - WIN_EDGE
+            box(f"we{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, z0, z1, m["glass"], parent=P)
         # 乗降口（両開き。車体より暗い面 + 戸の窓 2 枚）。戸の面は帯より 0.015m 外に出して帯を戸で切る（帯が戸の上を通ると、
         # 水色の上では戸の面が 1px しか見えず、戸の窓 2 枚が小窓に見えた）
         for k, dc in enumerate(DOOR_C):

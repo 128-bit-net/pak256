@@ -172,6 +172,15 @@ def lit_cells(model_path, workdir, variants=(), blender=None, cell=256, front=Tr
     return out
 
 
+def light_vehicle(got, work, cell):
+    """灯りのあるモデル（<変種>_light.png がある）の車両のセル {変種: RGBA} の窓・灯を光る色にする（車体の外には光を置かない。tools/lights.py）。"""
+    for v in got:
+        path = os.path.join(work, f"{v}_light.png")
+        if os.path.isfile(path):
+            mask = Image.open(path).convert("RGBA").getchannel("R")
+            got[v] = lights.apply(got[v], mask, mask.width // cell, front=False)[0]
+
+
 def road_vehicle(script, doc, key, rows=None, argv=None):
     """道路の車両の描くスクリプト（objects/vehicle/road/<物>/blender/render_<物>.py）の中身（#763）。
 
@@ -208,11 +217,7 @@ def road_vehicle(script, doc, key, rows=None, argv=None):
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
-    for v in got:   # 灯りのあるモデルは、窓・灯を光る色にする（車体の外には光を置かない。tools/lights.py）
-        path = os.path.join(work, f"{v}_light.png")
-        if os.path.isfile(path):
-            mask = Image.open(path).convert("RGBA").getchannel("R")
-            got[v] = lights.apply(got[v], mask, mask.width // 256, front=False)[0]
+    light_vehicle(got, work, 256)
     n = len(rows) if rows else 1
     sheet = Image.new("RGBA", (256 * len(V.DIRECTIONS), 256 * n), (0, 0, 0, 0))
     for r in range(n):
@@ -265,10 +270,12 @@ def vehicle(script, doc, key, work_name=None, argv=None, cell=VEHICLE_CELL, rows
             timeout = int(VEHICLE_TIMEOUT * max(1.0, len(picked) / 8 * (cell / VEHICLE_CELL) ** 2))
         got = cells(os.path.join(here, f"{key}.py"), work, picked, a.blender, cell=cell, rgba=True, timeout=timeout)
         if picked != variants:
+            light_vehicle(got, work, cell)
             for v in picked:   # 試しの変種も RGBA のセルを残す（見て確かめるため）
                 got[v].save(os.path.join(work, f"{v}_cell.png"))
             print(f"[{key}] {' '.join(picked)} を {work} に描いた（PNG は全部の変種がそろったときだけ書く。分けて描いた後は --assemble）", flush=True)
             return
+    light_vehicle(got, work, cell)
     n = len(rows) if rows else 1
     sheet = Image.new("RGBA", (cell * len(V.DIRECTIONS), cell * n), (0, 0, 0, 0))
     for r in range(n):

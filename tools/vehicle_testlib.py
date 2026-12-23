@@ -38,6 +38,9 @@ def player_allow(spec):
     return (PLAYER1 if spec.get("player_body") else frozenset()) | (PLAYER2 if spec.get("player_sub") else frozenset())
 
 
+NIGHT_LIGHTS = frozenset((0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D))   # 夜の窓・前照灯・尾灯（tools/lights.py の window・lamp・tail）
+
+
 def assert_clean(case, img, msg="", allow=()):
     """特別な色が混じらず（allow の色は除く）、透明度が 0 か 255 だけ。"""
     assert_no_special_colors(case, img, msg, allow)
