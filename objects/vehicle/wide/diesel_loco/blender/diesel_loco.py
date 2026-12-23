@@ -12,11 +12,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 幅は 2.2m → 2.78m（KY）。前面の窓・灯り・台車・車輪の横の位置は KY で拡げる。側面に貼る物は車体の外面（HW − 0.05）から 0.04m までにし、
   描く半幅をホームに触れない 1.95m 以内にする（全幅の裾の帯が HW = 1.39m、描く半幅 1.946m）。
 - 長さ方向は、運転室の窓・戸を高さの比（1.19）で、ファン・通風口・床下のタンクを長さの比（1.25）で置き直す。台車は 3 軸のまま、大きさを床より下の比で拡げる。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 標準軌と同じ。前の端の前照灯と、後ろの端の緩衝梁の尾灯だけを光らせる。運転室の窓・戸の窓は光らせない（機械室の窓は無い）。
 外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -78,7 +79,7 @@ def materials():
     m["dark"] = mat("wloco1_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["steel"] = mat("wloco1_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
     m["rail"] = mat("wloco1_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
-    m["lamp"] = mat("wloco1_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（光らせない淡い面）
+    m["lamp"] = mat("wloco1_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（淡い面。光る方は lit）
     m["plate"] = mat("wloco1_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)             # 数字板（暗い銀）
     m["frame"] = mat("wloco1_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("wloco1_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
@@ -87,13 +88,20 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit を使う。
+    尾灯は元の形に無かったので、光る面だけを後ろの端に足す。"""
+    tail = mat("wloco1_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(tail, "tail"))
+
+
 def build(variant):
     heading = V.HEADING[variant]
     front = V.FRONT_UNITS * V.M_PER_UNIT
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("wloco1", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠・裾の黒い帯・車体・屋根（標準軌と同じ作り）
     box("frame", -L + 0.1, -0.1, -HW + 0.12 * KY, HW - 0.12 * KY, zf(0.85), zf(1.05), m["frame"], parent=P)
@@ -157,7 +165,7 @@ def build(variant):
             xa, xb = xr(-0.02, 0.025)
             box(f"hlh{end}{sy}", xa, xb, sy * 0.72 * KY - 0.24 * KY, sy * 0.72 * KY + 0.24 * KY, zf(1.6), zf(2.0), m["dark"], bevel=0.03, parent=P)
             xa, xb = xr(0.0, 0.03)
-            box(f"hl{end}{sy}", xa, xb, sy * 0.72 * KY - 0.15 * KY, sy * 0.72 * KY + 0.15 * KY, zf(1.68), zf(1.92), m["lamp"], bevel=0.03, parent=P)
+            box(f"hl{end}{sy}", xa, xb, sy * 0.72 * KY - 0.15 * KY, sy * 0.72 * KY + 0.15 * KY, zf(1.68), zf(1.92), m["lamp_lit"] if sgn > 0 else m["lamp"], bevel=0.03, parent=P)
         xa, xb = xr(-0.02, 0.03)
         box(f"np{end}", xa, xb, -0.3 * KY, 0.3 * KY, zf(1.62), zf(1.98), m["plate"], parent=P)
         xa, xb = xr(-0.03, 0.03)
@@ -165,6 +173,10 @@ def build(variant):
         # 緩衝梁は車両の端から 0.03m 内側まで。連結器の頭は梁の前面から 0.02m だけ出す
         xa, xb = xr(-0.3, XE - 0.03)
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, zf(0.8), zf(1.22), m["beam"], bevel=0.04, parent=P)
+        if sgn < 0:   # 尾灯 2 つ（緩衝梁の左右。後ろの端だけ。約 2px 角。#963）
+            xa, xb = xr(XE - 0.05, XE - 0.01)
+            for sy in (-1, 1):
+                box(f"tl{end}{sy}", xa, xb, sy * 0.73 * KY - 0.12 * KY, sy * 0.73 * KY + 0.12 * KY, zf(0.94), zf(1.2), m["tail_lit"], parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28 * KY, 0.28 * KY, zf(0.84), zf(1.0), m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする

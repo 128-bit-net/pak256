@@ -15,12 +15,13 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   床下の機器箱は長さの比で置き直す。
 - 床下の物と台車の横の位置は台車の幅（BOGIE_WIDTH_M。標準軌 2.2m → 2.4m）の比 KB で拡げる。
 - 幅: 側面の外面を HW − 0.03 に置く（帯・窓の出を足しても、描く半幅が上限 1.95m（draw_wide.py）を超えないよう）。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 標準軌と同じ。客室の側窓だけを光らせる（上の端の WIN_EDGE は元のガラス）。戸の窓と、妻の灯り（両端とも淡い面。編成の途中にも出る）は光らせない。
 外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py・test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
 import vehicles as V
@@ -56,6 +57,7 @@ ROOF_N = 5.0               # 屋根の断面の超楕円の指数（標準軌は
 EAVE = H - ROOF_D
 BAND = (1.45 * KZ, 1.85 * KZ)    # 窓の下の淡い灰の帯
 WIN_Z = (2.05 * KZ, 2.95 * KZ)   # 側窓の下端・上端
+WIN_EDGE = 0.12                  # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
 WIN_N = 11                       # 側窓の数（片側）。窓 1 枚は標準軌の窓の KZ 倍、間は標準軌とほぼ同じになる数
 WIN_W = 1.0 * KZ                 # 側窓の幅
 WIN_RUN = (-2.3 * KZ, -L + 2.3 * KZ)   # 窓の列の前の端・後の端
@@ -99,6 +101,11 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る窓（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに window を使う。"""
+    return dict(m, window=light_mat(m["glass"], "window"))
+
+
 def _side(P, m, s):
     """側面 s（+1 = 右、−1 = 左）の窓・戸・ステップ"""
     e = BW
@@ -107,7 +114,10 @@ def _side(P, m, s):
         y0, y1 = side_y(s, e, -0.03, 0.02)
         box(f"w{s}{k}", x0, x1, y0, y1, WIN_Z[0], WIN_Z[1], m["dark"], bevel=0.03, parent=P)
         ya, yb = side_y(s, e, -0.03, 0.025)
-        box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, WIN_Z[0] + 0.06, WIN_Z[1] - 0.05, m["glass"], parent=P)
+        z0, z1 = WIN_Z[0] + 0.06, WIN_Z[1] - 0.05
+        box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, z0, z1 - WIN_EDGE, m["window"], parent=P)
+        ya, yb = side_y(s, e, -0.02, 0.025)   # 内の面は窓の枠（−0.03）とずらす（同じ平面で重ねない）
+        box(f"we{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, z1 - WIN_EDGE, z1, m["glass"], parent=P)
     # 両端の乗降口の戸（車体より暗い面 + 戸の窓）。帯は戸の上も通る（帯の箱が手前）
     for tag, (d0, d1) in (("f", DOOR), ("r", (-L - DOOR[1], -L - DOOR[0]))):
         xa, xb = min(d0, d1), max(d0, d1)
@@ -163,7 +173,7 @@ def build(variant):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("wcoach", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠（暗い）と床下の機器箱（台車の間。標準軌の位置を長さの比で置き直す）
     box("frame", -L + 0.1, -0.1, -BW + 0.12, BW - 0.12, 0.85 * KZ, BODY_Z + 0.02, m["frame"], parent=P)

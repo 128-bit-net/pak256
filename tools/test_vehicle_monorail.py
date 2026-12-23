@@ -15,7 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
+    NIGHT_LIGHTS, PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_night_lights, assert_translated, docs_names, load_module,
 )
 
 MONORAIL_DIR = os.path.join(VEHICLE_DIR, "monorail")
@@ -142,9 +142,14 @@ class TestMonorail(unittest.TestCase):
             self.assertIsNotNone(m, name)
             self.assertGreater(float(m.group(2)) - 0.03, -0.015, f"{name} の前の面は帯（−0.015）より前")
 
+    def test_night_lights(self):
+        # 前の端は前照灯だけ、後ろの端は尾灯だけ。側窓も光る。編成の途中に入るので、灯りは低い所（#963）
+        for spec, _, _, img in self.each():
+            assert_night_lights(self, img, V.CELL, self.mod.HEIGHT_M, spec["name"], windows=True, low=True)
+
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():
-            assert_clean(self, img, spec["name"], PLAYER1)   # 窓の下は会社の色1（#820）
+            assert_clean(self, img, spec["name"], PLAYER1 | NIGHT_LIGHTS)   # 窓の下は会社の色1（#820）、夜の窓・前照灯・尾灯（#963）
             for i, d in enumerate(V.DIRECTIONS):   # 8 方向すべてに会社の色の画素がある
                 cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
                 got = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)

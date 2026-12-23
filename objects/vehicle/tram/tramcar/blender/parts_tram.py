@@ -31,6 +31,7 @@ TAIL_Y, TAIL_HALF = 0.62, 0.15   # 尾灯の中心と幅の半分（拡大前の
 ARM = (0.11, 0.18)     # 集電装置の腕の y の幅の半分と縦の太さ t（拡大前の m。拡大の後で約 2px）
 
 WIN_EDGE = 0.13         # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
+C_LIT_DROP = 0.047      # 市電の光る窓の下の端を下げる量（標本 1 つ分。画素の境にそろえる。下の端が画素の 2/3 だと、四隅が光らず、夜に角の欠けた窓になる。#963）
 
 # 台車（draw_tram.boxes の bogie: 前の端から 1 単位の内、5 単位、幅 1.8m）
 BOGIE_X = (-V.M_PER_UNIT, -L + V.M_PER_UNIT)
@@ -223,12 +224,12 @@ def tram_ends(P, m, style, x_front):
         box(f"beam{tag}", xa, xb, -bw, bw, FLOOR - 0.06, FLOOR + 0.12, m["dark"], bevel=0.02, parent=P)
 
 
-def side_windows(P, m, s, e, spans, zw, tag):
+def side_windows(P, m, s, e, spans, zw, tag, drop=0.0):
     for k, (x0, x1) in enumerate(spans):
         y0, y1 = side_y(s, e, -0.03, 0.02)
         box(f"w{tag}{s}{k}", x0, x1, y0, y1, zw[0], zw[1], m["dark"], bevel=0.02, parent=P)
         ya, yb = side_y(s, e, -0.03, 0.03)
-        box(f"wg{tag}{s}{k}", x0 + 0.07, x1 - 0.07, ya, yb, zw[0] + 0.06, zw[1] - 0.05 - WIN_EDGE, m["window"], parent=P)
+        box(f"wg{tag}{s}{k}", x0 + 0.07, x1 - 0.07, ya, yb, zw[0] + 0.06 - drop, zw[1] - 0.05 - WIN_EDGE, m["window"], parent=P)
         box(f"we{tag}{s}{k}", x0 + 0.07, x1 - 0.07, ya, yb, zw[1] - 0.05 - WIN_EDGE, zw[1] - 0.05, m["glass"], parent=P)
 
 
@@ -267,7 +268,7 @@ def body_city(P, m):
     for s in (-1, 1):
         a = C_DOOR[1] + 0.24
         spans = window_row(a, L - a, C_WINS, C_PILLAR)
-        side_windows(P, m, s, HW, spans, C_WIN, "c")
+        side_windows(P, m, s, HW, spans, C_WIN, "c", C_LIT_DROP)
         for k, (xa, xb) in enumerate(mirror_x(*C_DOOR)):
             x0, x1 = min(xa, xb), max(xa, xb)
             mid = (x0 + x1) / 2
