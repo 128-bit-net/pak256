@@ -213,7 +213,9 @@ class DepotSheets(unittest.TestCase):
         for key, layout, snow in self.each():
             with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
                 back, front = (self.cell(key, k, layout, snow) for k in "bf")
-                self.assertEqual(rd.cover(back, front).tobytes(), back.tobytes())
+                pairs = zip(zip(*[iter(back.tobytes())] * 3), zip(*[iter(front.tobytes())] * 3))
+                clear = bytes(rd.CLEAR)
+                self.assertEqual(sum(1 for p, q in pairs if bytes(q) != clear and p != q), 0)
 
     def test_cursor_and_icon_have_no_special_colours(self):
         n = rd.SHEET_CELL

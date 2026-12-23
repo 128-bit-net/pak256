@@ -233,6 +233,7 @@ class AirportTest(unittest.TestCase):
         """駅の舗装は升の端まで（エプロンが塗る画素を全部塗る）。端を残すと、並べた駅の継ぎ目に芝が出る（#992）。"""
         with Image.open(os.path.join(OBJ, "airport", "apron", "apron.png")) as im:
             apron = [p != airport.CLEAR for p in zip(*[iter(im.convert("RGB").crop((0, 0, 256, 256)).tobytes())] * 3)]
+        self.assertGreater(sum(apron), 16000)
         im = self.building("air_stop")
         for row in (0, 1):
             for layout in range(4):
