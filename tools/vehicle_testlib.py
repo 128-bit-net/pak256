@@ -68,7 +68,9 @@ def assert_lamps_by_direction(case, cell, direction, msg="", windows=False, rear
         case.assertEqual(lit, 0, f"{msg} {direction}: 光らせない窓が光る")
     elif direction == "se" or (direction == "nw" and not rear_windows):
         case.assertEqual(lit, 0, f"{msg} {direction}: 運転台の窓が光る")
-    elif direction != "nw":   # 正面・真後ろの向きは側窓が見えない
+    elif direction == "nw":
+        case.assertGreater(lit, 10, f"{msg} {direction}: 後ろの窓")
+    else:   # 正面の向きは側窓が見えない
         case.assertGreater(lit, 30, f"{msg} {direction}: 側窓")
     if windows and direction in ("sw", "ne", "nw"):
         assert_square_windows(case, cell, f"{msg} {direction}")
