@@ -28,8 +28,8 @@ python -X utf8 tools/art_history.py tools/art_history_ground.json docs/records/2
 | v0.4.0 | #107 | Sonnet 5.5 | Sonnet 5.5 |
 | v0.6.0 | #183 | Sonnet 5.5 | Sonnet 5.5 |
 | v0.7.0 | #253・#266 | Sonnet 5.5 | Sonnet 5.5 |
-| v0.18.0 | #902・#918・#924・#973 | 木・地面・水・煙: Opus 5.6、岸の形（#973）: Sonnet 5.6 | 木・地面・水・煙: Opus 5.6（色の直しは Sonnet 5.6）、岸の形: Sonnet 5.6 |
+| v0.18.0 | #902・#918・#924・#973 | 描き直し: Opus 5.6、その後の仕上げとゲームでの確かめと岸の形: Sonnet 5.6 | 描き直し: Opus 5.6、煙の縁の直しと岸の形: Sonnet 5.6 |
 
-effort は v0.1.0〜v0.7.0 と #973 が medium。#902・#918・#924 は手元に会話の記録が無いので `Co-Authored-By` を使った（effort は記録なし）。
+effort は v0.1.0〜v0.7.0・#973・仕上げが medium。#902・#918・#924 の描き直しはクラウドのセッションで、手元に会話の記録が無いので `Co-Authored-By` を使った（effort は記録なし）。仕上げは手元の会話で、木の色（ヤシ・トウヒ・スギ）と地面・川の直しもあるが、並べた図の絵は変わっていない。
 
 v0.18.0 は公開前の `origin/main` から作った。公開のときに絵が変わっていれば、設定の `ref` を `v0.18.0` のタグに替えてから、`--version v0.18.0` で作り直す。
