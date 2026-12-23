@@ -71,6 +71,71 @@ class ArtHistoryTest(unittest.TestCase):
             self.assertNotEqual(old.read_bytes(), b"old")
             self.assertEqual((Path(tmp) / "v2.png").read_bytes(), b"old")
 
+    def test_mosaic_shifts_tiles_and_crops_a_fixed_window(self):
+        # cell 8・tile 8: 東のマスは右下へ (4, 2)。切り抜きは、中身に関係なく決まった大きさと位置になる
+        img = Image.new("RGBA", (16, 8), art_history.CLEAR + (255,))
+        img.paste((200, 0, 0, 255), (3, 3, 5, 5))     # 1 コマ目の中心
+        img.paste((0, 0, 200, 255), (11, 3, 13, 5))   # 2 コマ目の中心
+        item = {"cell": 8, "tile": 8, "tiles": [{"x": 0, "y": 0, "cells": [[0, 0]]}, {"x": 1, "y": 0, "cells": [[0, 1]]}]}
+        whole = art_history.mosaic([img], item)
+        self.assertEqual(whole.size, (6, 4))
+        self.assertEqual((whole.getpixel((0, 0)), whole.getpixel((5, 3))), ((200, 0, 0, 255), (0, 0, 200, 255)))
+        part = art_history.mosaic([img], {**item, "crop": {"tile": [1, 0], "size": [10, 6]}})
+        self.assertEqual(part.size, (10, 6))
+        self.assertEqual(part.getpixel((4, 2)), (0, 0, 200, 255))
+
+    def test_frames_places_southern_tiles_shades_layers_and_skips_missing_sheets(self):
+        def one(color):
+            img = Image.new("RGBA", (8, 8), art_history.CLEAR + (255,))
+            img.paste(color + (255,), (3, 3, 5, 5))
+            return img
+        sheets = {"a": one((200, 0, 0)), "b": one((0, 0, 200))}
+        item = {"cell": 8, "tile": 8, "layers": ["a", "b"],
+                "tiles": [{"x": 0, "y": 0, "cells": [[0, 0], [0, 0]]}, {"x": 0, "y": 1, "cells": [[0, 0], [0, 0]]}]}
+        config = {"items": [item], "versions": [{"name": "v1", "ref": "r"}]}
+        with mock.patch.object(art_history, "sheet", lambda ref, path: sheets.get(path)):
+            got = art_history.frames(config, art_history.night_of)["v1"][0]
+            self.assertEqual(got.size, (6, 4))   # 南のマスは左下
+            self.assertEqual(got.getpixel((4, 0))[:3], art_history.darken((0, 0, 200)))   # 後の層が上
+            self.assertEqual(got.getpixel((0, 2))[:3], art_history.darken((0, 0, 200)))
+            del sheets["b"]
+            self.assertIsNone(art_history.frames(config)["v1"][0])
+
+    def test_wrapped_rows_take_their_own_height(self):
+        low, high = Image.new("RGBA", (4, 2), (200, 0, 0, 255)), Image.new("RGBA", (6, 8), (0, 0, 200, 255))
+        out = art_history.compose([[low, high]], [(4, 2), (6, 8)], 1, columns=1)
+        self.assertEqual(out.height, 2 + 8 + 2 * (art_history.TOP + art_history.BOTTOM))
+        self.assertEqual(out.width, art_history.SIDE * 2 + 6)
+
+    def test_night_lights_a_translucent_window_over_its_wall(self):
+        img = Image.new("RGBA", (16, 8), art_history.CLEAR + (255,))
+        img.paste((200, 200, 200, 255), (0, 0, 8, 8))          # 1 コマ目は壁
+        img.paste((0x57, 0x65, 0x6F, 128), (10, 2, 14, 6))     # 2 コマ目は半透明の窓の灯り
+        item = {"cell": 8, "tile": 8, "tiles": [{"x": 0, "y": 0, "cells": [[0, 0], [0, 1]]}]}
+        r, g, b, _ = art_history.mosaic([img, img], item, art_history.night_of).getpixel((3, 3))
+        self.assertGreater(r, art_history.darken((200, 200, 200))[0] + 50)
+        self.assertGreater(r, b)   # 窓の灯りは黄色
+
+    def test_pairs_and_columns_wrap_items(self):
+        parts = [Image.new("RGBA", (4, 4), (200, 0, 0, 255))] * 3
+        sizes = [(4, 4)] * 3
+        one = art_history.compose([parts], sizes, 1)
+        wrapped = art_history.compose([parts], sizes, 1, marks=[False, False, True], columns=2)
+        self.assertEqual(wrapped.height, one.height * 2)
+        self.assertEqual(wrapped.width, art_history.SIDE * 2 + 8 + art_history.GAP)
+        line = one.height + art_history.TOP + 4 + art_history.LINE_DROP
+        self.assertEqual(wrapped.getpixel((art_history.SIDE + 1, line)), (255, 255, 255))
+        config = {"items": [{"cell": 32, "col": 0, "row": 0, "sheet": "s.png"}] * 2, "first_and_last": "pairs",
+                  "versions": [{"name": "v1", "ref": "a"}, {"name": "v2", "ref": "b"}]}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(art_history, "sheet", lambda ref, path: sheet_with(2, (200, 0, 0) if ref == "a" else (0, 0, 200))):
+            path = Path(tmp) / "c.json"
+            path.write_text(json.dumps(config), encoding="utf-8")
+            art_history.main(path, tmp)
+            with Image.open(Path(tmp) / "first-and-last.png") as both:
+                y = art_history.TOP + 3
+                self.assertEqual(both.getpixel((art_history.SIDE + 3, y)), (200, 0, 0))                        # 左が最初
+                self.assertEqual(both.getpixel((art_history.SIDE + 6 + art_history.GAP + 3, y)), (0, 0, 200))  # 右が最後
+
 
 if __name__ == "__main__":
     unittest.main()
