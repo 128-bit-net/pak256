@@ -13,10 +13,13 @@ first-and-last.png は、何かの版を作るときに作り直す。手順は 
             rect（[x, y, 幅, 高さ]）。版で場所やパスが違う物は overrides に {版の name: {差し替えるキー}}
             線路のように数マス並べる物は、layers（重ねる順のシート）と tiles（{x, y, cells: シートごとの [row, col]}）。
             x は東、y は南のマス。cell はシートの 1 コマの px、tile はマスの幅の px。どれかのシートがその版に無ければ、その物は無い扱い
+            crop（{tile: [x, y], size: [w, h], shift: [dx, dy]}）があれば、そのマスの地面の中心を
+            shift だけずらした所を中心に、決まった大きさで切り抜く（版で位置がそろう）
   columns   横に並べる物の数。超えた分は下の段に回す（無ければ全部を 1 段）
   versions  並べる版（古い順）。name（ファイル名）、ref（git の版）、night（true なら夜の図も出す）
   mark_changed    true なら、前の版から絵の形か色が変わった物（初めて出る物も）の下に白い線を引く
-  first_and_last  true なら「それぞれの最初の絵」と「最後の版の絵」の 2 段を first-and-last.png に出す
+  first_and_last  true なら「それぞれの最初の絵」と「最後の版の絵」の 2 段を first-and-last.png に出す。
+                  "pairs" なら 1 段に 1 つの物で、左が最初、右が最後
 
 物ごとに 1 つの大きさの枠を取り、絵の外枠の中心を枠の中央に合わせる（倍率は変えない）。
 位置だけが変わった版は、同じ画像になり、線も付かない。その版に無い物は場所を空ける。
@@ -106,7 +109,15 @@ def mosaic(images, item):
         for img, (row, col) in zip(images, tile["cells"]):
             part = img.crop((col * cell, row * cell, (col + 1) * cell, (row + 1) * cell))
             out.alpha_composite(clear(part), (x - left, y - top))
-    return trim(out)
+    crop = item.get("crop")
+    if not crop:
+        return trim(out)
+    tx, ty = crop["tile"]
+    w, h = crop["size"]
+    dx, dy = crop.get("shift", (0, 0))
+    cx = (tx - ty) * half - left + cell // 2 + dx
+    cy = (tx + ty) * quarter - top + cell // 2 + dy
+    return out.crop((cx - w // 2, cy - h // 2, cx - w // 2 + w, cy - h // 2 + h))
 
 
 def night_of(img):
@@ -221,7 +232,13 @@ def main(config_path, out_dir, only=()):
             wrote = True
     if config.get("first_and_last") and wrote:
         first = [next((data[n][i] for n in names if data[n][i]), None) for i in range(len(config["items"]))]
-        compose([first, data[names[-1]]], sizes, scale, columns=config.get("columns")).save(out / "first-and-last.png", optimize=True)
+        last = data[names[-1]]
+        if config["first_and_last"] == "pairs":
+            widest = max(w for w, _ in sizes), max(h for _, h in sizes)
+            picture = compose([list(pair) for pair in zip(first, last)], [widest, widest], scale)
+        else:
+            picture = compose([first, last], sizes, scale, columns=config.get("columns"))
+        picture.save(out / "first-and-last.png", optimize=True)
 
 
 if __name__ == "__main__":
