@@ -131,6 +131,8 @@ class CrossingArtTest(unittest.TestCase):
         for key in ("SIGN_W", "SIGN_T", "LAMP_GAP", "LAMP_SIZE", "POST_W", "ARM_W"):  # 直書きに戻ると、dims と表だけが古くなる
             self.assertIn(f's["{key}"]', parts)
             self.assertIn(f'"{key}": ', blender)
+        for line in ('self.width, self.thick = s["CAT_POLE_S"], s["CAT_BEAM_T"]', 'self.width, self.thick = s["CAT_MAST_S"], s["CAT_MAST_ARM_T"]'):
+            self.assertIn(line, parts)
         rail = json.loads(source("infra", "rail", "pak256_rail_catenary", "way.json"))["dims"]
         for dims in (rail, json.loads(source("infra", "tram", "dims.json"))):
             self.assertEqual((dims["catenary.pole_w"], dims["catenary.beam_t"]), (0.42, 0.17))
@@ -139,6 +141,7 @@ class CrossingArtTest(unittest.TestCase):
                      "| レールの内側の溝 | 0.2 |", "| 警報機の柱の太さ・黄黒の縞の長さ | 0.42・0.79 |", "| 遮断かんの太さ・黄黒の縞の長さ | 0.36・黄 1.0、黒 0.65 |",
                      "柱は直径 0.42 の鋼管です。", "腕は幅 0.17・高さ 0.21 で"):
             self.assertIn(text, spec)
+        self.assertIn("| 欄干の柱・手すりの太さ | 道路 0.16・線路 0.28 |", source("site", "spec", "canal-monorail-depot.md"))
 
 
 if __name__ == "__main__":

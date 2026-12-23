@@ -51,6 +51,19 @@ def icon_name(spec, style):
     return f"{style}-{source(spec, row, col)[0]}-icon"
 
 
+def glow(art):
+    """点いた灯の芯を、夜も光る色にした絵（signal_layout の NIGHT_RGB）。"""
+    out = art.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            for c, rgb in L.LIT_RGB.items():
+                if all(abs(px[x, y][i] - rgb[i]) <= L.LIT_TOLERANCE for i in range(3)):
+                    px[x, y] = L.NIGHT_RGB[c]
+                    break
+    return out
+
+
 def sheet(spec, drawn, style):
     out = Image.new("RGB", (CELL * L.columns(spec), CELL * (2 + L.states(spec))), tool_art.CLEAR)
     w = CELL - 1
@@ -58,7 +71,7 @@ def sheet(spec, drawn, style):
         art = drawn["-".join(map(str, (style, *source(spec, row, col))))]
         edge = [art.getpixel(p) for i in range(CELL) for p in ((i, 0), (i, w), (0, i), (w, i))]
         assert all(c == tool_art.CLEAR for c in edge), f"{spec['key']}: 絵がセルの端に届いている（切れている）"
-        out.paste(art, (col * CELL, row * CELL))
+        out.paste(glow(art), (col * CELL, row * CELL))
     # 道具の絵（大きく描いた元）とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）。カーソルは、同じ升を続けて押しても置いた絵と重ならないよう、置く絵から下へずらす（#610）
     s = min(1, L.states(spec) - 1)
     x = s * len(L.DIRS) * CELL
