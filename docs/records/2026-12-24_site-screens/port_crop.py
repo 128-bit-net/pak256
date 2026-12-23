@@ -3,6 +3,7 @@
 リポジトリの直下で（Pillow が要る。tools/build.py を流してから撮る）:
     python -X utf8 docs/records/2026-11-27_spec-ship-air-screens/shoot.py <検証環境> <ポート> work/1048/port/ship ship
     python -X utf8 docs/records/2026-12-24_site-screens/smoke_screens.py <ポート> --marker   （環境変数 SIM_ENV に検証環境）
+    python -X utf8 docs/records/2026-12-24_site-screens/sea_shoot.py <検証環境> <ポート> work/1048/port/sea
     python -X utf8 docs/records/2026-12-24_site-screens/port_crop.py
 船と煙のコマの番号は撮るたびに変わるので、開いて選び直す（箱は撮り方が同じなら使える）。
 port-layouts.png は画面でなく site/figures/draw_spec_figures.py が作る。
@@ -18,6 +19,7 @@ from draw_spec_figures import font  # noqa: E402
 from PIL import ImageDraw  # noqa: E402
 
 SHIP = os.path.join("work", "1048", "port", "ship")
+SEA = os.path.join("work", "1048", "port", "sea")
 MARK = os.path.join("work", "1048", "smoke", "screens_marker")
 OUT = os.path.join("site", "public", "spec")
 BG = (250, 250, 248)
@@ -46,7 +48,7 @@ def grid(name, cols, gap, top, size, panels):
 
 
 # 箱の大きさと並びは ../2026-11-27_spec-ship-air-screens/crop.py と同じ
-grid("ship-sea", 2, 20, 36, 18, [(crop(SHIP, "ship1_01_49_80", (660, 360, 1220, 720)), "桟橋と旅客船"),
+grid("ship-sea", 2, 20, 36, 18, [(crop(SEA, "sea_054_81", (880, 240, 1440, 600)), "桟橋と旅客船"),
                                  (crop(SHIP, "quay_still", (560, 480, 1120, 840)), "岸壁")])
 save(crop(SHIP, "ship2_32_97_104", (470, 300, 1190, 660)), "ship-canal")
 # 並びと箱の大きさは ../2026-12-01_spec-smoke-sound-screens/crop.py の smoke-screen-marker と同じ
