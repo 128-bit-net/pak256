@@ -31,6 +31,21 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 
 公開前の版の行は `"ref": "origin/main"` で作ってよい。
 
+## 高さのある物（橋の坂・橋脚）
+
+`tiles` の 1 マスに `"z": <段>` を書くと、その分だけ上に描く（省くと 0）。地面の高さの端と、高さを上げた中の桁を分けて並べる。重ねない層のあるマスは、`cells` のその層を `null` にする。
+
+pak256 の道路の橋は、平地からの坂が 2 段（`backramp2`・`frontramp2`）なので、両端は `z` 無しで坂のコマ、中の桁は `"z": 2` にする（コマの番号は `infra/road/pak256_road_bridge/pak256_road_bridge.dat`）:
+
+```json
+{"cell": 512, "tile": 256,
+ "layers": ["infra/road/pak256_road_bridge/pak256_road_bridge.png", "infra/road/pak256_road_bridge/pak256_road_bridge.png"],
+ "tiles": [{"x": 0, "y": 0, "cells": [[1, 8], [5, 8]]},
+           {"x": 1, "y": 0, "z": 2, "cells": [[0, 3], [4, 3]]},
+           {"x": 2, "y": 0, "z": 2, "cells": [[0, 3], [4, 3]]},
+           {"x": 3, "y": 0, "cells": [[1, 6], [5, 6]]}]}
+```
+
 ## 版を足す
 
 1. 前の版の `ref` が `origin/main` なら、その版のタグに替える（替えないと、新しい版と同じ絵を読んで白い線が出ない）。公開のときに絵が変わっていたら、`--version` を付けて作り直す。
