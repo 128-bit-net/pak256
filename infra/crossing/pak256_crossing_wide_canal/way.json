@@ -1,11 +1,12 @@
 {
   "kind": "canal_crossing",
   "base": "ami_crossing_rail_ballast_canal",
+  "look": "concrete",
   "ways": ["../../wide/pak256_wide_rail", "../../canal/pak256_canal"],
   "dat": {
     "intro_year": 1900,
     "waytype[0]": "maglev_track"
   },
   "dims": "../dims.json",
-  "weathering": {"railing": 0.8, "deck": 0.85}
+  "weathering": {"deck": 0.85}
 }
