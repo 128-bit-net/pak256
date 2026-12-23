@@ -203,12 +203,31 @@ def era_gaps(tables):
     return gaps
 
 
+# 同じ年に建つ種類がちょうど 1 つでなければならない段。2 つ以上だと、建て替えの歯止め（同じ建物が隣にあると建て替えない）が
+# 効かなくなり、家と長屋が高い段に建て替わる（docs/buildings.md）。
+SINGLE_LEVELS = (("res", 2), ("res", 3))
+
+
+def single_problems(tables):
+    """SINGLE_LEVELS の段で、建てられる種類が 1 つでない年を (type, level, 年, 種類の数) の一覧で返す。数が変わりうる年だけを見る。"""
+    problems = []
+    for kind, level in SINGLE_LEVELS:
+        spans = [(d.get("intro_year", FIRST_YEAR), d.get("retire_year", END_YEAR))
+                 for d in tables if d["type"] == kind and d.get("level") == level]
+        years = {FIRST_YEAR} | {y for span in spans for y in span if FIRST_YEAR <= y < END_YEAR}
+        for year in sorted(years):
+            count = sum(intro <= year < retire for intro, retire in spans)
+            if count != 1:
+                problems.append((kind, level, year, count))
+    return problems
+
+
 # 名前: (type, level, chance, 登場年, 引退年)。値は、同じ段の元の建物と同じ（旅客と level を変えない）。
 # 年は、同じ段で建つ種類が同じ年に増えないように決めた（docs/buildings.md）。変えるときは割合を測り直す。
 ERAS = {
     "pak256_house_small": ("res", 1, 100, 1900, None), "pak256_house_wide": ("res", 1, 100, 1900, None),
-    "pak256_row_house": ("res", 2, 100, 1900, None), "pak256_apartment": ("res", 3, 100, 1900, 1980),
-    "pak256_apartment_gable": ("res", 3, 100, 1950, None), "pak256_apartment_tile": ("res", 3, 100, 1980, None),
+    "pak256_row_house": ("res", 2, 100, 1900, None), "pak256_apartment": ("res", 3, 100, 1900, 1950),
+    "pak256_apartment_gable": ("res", 3, 100, 1950, 1980), "pak256_apartment_tile": ("res", 3, 100, 1980, None),
     "pak256_shop": ("com", 1, 100, 1900, None), "pak256_store": ("com", 2, 100, 1900, 1960),
     "pak256_store_terrace": ("com", 2, 100, 1950, None), "pak256_store_round": ("com", 2, 100, 1960, None),
     "pak256_office_stone": ("com", 3, 100, 1900, 1950), "pak256_office_brick": ("com", 3, 100, 1900, 1980),
@@ -221,6 +240,18 @@ class TownBuildingEraTest(unittest.TestCase):
     def test_types_levels_and_years(self):
         self.assertEqual({d["name"]: (d["type"], d["level"], d["chance"], d["intro_year"], d.get("retire_year"))
                           for _, d in buildings() if d["type"] in ("res", "com", "ind")}, ERAS)
+
+    def test_one_kind_per_year(self):
+        self.assertEqual(single_problems([d for _, d in buildings()]), [])
+
+    def test_second_kind_is_found(self):
+        def res(level, intro, retire=None):
+            return {"type": "res", "level": level, "intro_year": intro, **({"retire_year": retire} if retire else {})}
+        row = res(2, 1900)
+        self.assertEqual(single_problems([row, res(3, 1900, 1950), res(3, 1950)]), [])
+        self.assertEqual(single_problems([row, res(3, 1900, 1951), res(3, 1950)]), [("res", 3, 1950, 2)])
+        self.assertEqual(single_problems([row, res(3, 1900, 1949), res(3, 1950)]), [("res", 3, 1949, 0)])
+        self.assertEqual(single_problems([row, res(2, 1980), res(3, 1900)]), [("res", 2, 1980, 2)])
 
     def test_no_year_without_a_building(self):
         tables = [d for _, d in buildings()]
