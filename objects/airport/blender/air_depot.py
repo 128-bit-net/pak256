@@ -24,7 +24,7 @@ def build(variant):
     inner = bmat("inner", (0.42, 0.43, 0.43), sc.P, rough=0.8, spec=0.2, noise=(1.0, 0.05), grime=(0.2, 0.2, 1.4))
 
     # ---- 後ろの絵: 舗装・床・奥の壁と左の壁の内側 ----
-    stand_small(sc, stop=0.90)
+    stand_small(sc, stop=0.90, full=not sc.icon)
     rect(sc, -W + 0.3, W - 0.3, YB + 0.3, YF - 0.45, 0.050, "floor", "hallfloor")
     rect(sc, -0.42, 0.42, -8.0, YF - 0.45, 0.062, "yellow", "line")
     if not sc.near:                            # 口が奥を向くと、内側は屋根に隠れて見えない。建物は全部を前の絵にする

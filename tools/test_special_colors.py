@@ -22,11 +22,11 @@ _RAIL_STOP = (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B)
 _HQ = (0x4C7191, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B)
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
 ALLOWED = {
-    "objects/industry/coal_chain/coal_power_plant.png": (0x57656F, 0x4D4D4D, 0xC9C9C9, 0xFF211D),  # 夜の窓・作業灯・煙突の赤い灯（#975）
-    "objects/industry/coal_chain/coal_mine.png": (0x57656F, 0xC9C9C9),  # 夜の窓・櫓と坑口の作業灯（#975）
+    "objects/industry/coal_chain/coal_power_plant.png": (0x57656F, 0x4D4D4D, 0xFF211D),  # 夜の窓・作業灯・煙突の赤い灯（#975・#1004）
+    "objects/industry/coal_chain/coal_mine.png": (0x57656F, 0x4D4D4D),  # 夜の窓・櫓と坑口の作業灯（#975・#1004）
     "objects/industry/wood_chain/forest_plantation.png": (0x57656F, 0x4D4D4D),  # 夜の作業小屋の窓（#975）
-    "objects/industry/wood_chain/sawmill.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・積み場の作業灯（#975）
-    "objects/industry/wood_chain/furniture_factory.png": (0x57656F, 0x4D4D4D, 0x9B9B9B, 0xC9C9C9),  # 夜の窓・看板・荷台の作業灯（#975）
+    "objects/industry/wood_chain/sawmill.png": (0x57656F, 0x4D4D4D),  # 夜の窓・ボイラー室の作業灯（#975・#1004）
+    "objects/industry/wood_chain/furniture_factory.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・看板・荷台の作業灯（#975・#1004）
     "objects/industry/wood_chain/furniture_store.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・看板（#975）
     "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
     "objects/city/town_buildings/shop.png": (0x57656F,),
@@ -114,20 +114,20 @@ ALLOWED = {
     "objects/vehicle/rail/emu/emu.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・機器の面は下の段。#814）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/emu_trailer/emu_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）と、夜の窓（#963）
     "objects/vehicle/rail/emu_2/emu_2.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#814）と、夜の窓・前照灯・尾灯（#963）
-    "objects/vehicle/rail/emu_trailer_2/emu_trailer_2.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）と、夜の窓（#963）
+    "objects/vehicle/rail/emu_trailer_2/emu_trailer_2.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）と、夜の窓（#963）
     "objects/vehicle/rail/railcar/railcar.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸は下の段。#815）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar_trailer/railcar_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）
     "objects/vehicle/rail/passenger_coach/passenger_coach.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）
-    "objects/vehicle/wide/railcar/railcar.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）
-    "objects/vehicle/narrow/railcar/railcar.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）
+    "objects/vehicle/wide/railcar/railcar.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#815）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/narrow/railcar/railcar.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#815）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar_2/railcar_2.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸は下の段。#816）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar_trailer_2/railcar_trailer_2.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）と、夜の窓（#963）
     "objects/vehicle/rail/passenger_coach_2/passenger_coach_2.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）と、夜の窓（#963）
     "objects/vehicle/rail/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/rail/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
-    "objects/vehicle/wide/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
-    "objects/vehicle/wide/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
-    "objects/vehicle/narrow/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（戸・格子は下の段。#818）
+    "objects/vehicle/wide/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
+    "objects/vehicle/wide/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
+    "objects/vehicle/narrow/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/rail/electric_loco/electric_loco.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・通風口は下の段。#817）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/electric_loco_2/electric_loco_2.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・通風口は下の段。#817）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/rail/steam_loco/steam_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0xC9C9C9, 0xFF211D),  # 運転室と炭水車の会社の色（戸は 2 段下、炭水車の板は 1 段下。#817）と、夜の前照灯・尾灯（#963）
@@ -139,8 +139,8 @@ ALLOWED = {
     "objects/vehicle/narrow/coal_wagon/coal_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 標準軌の石炭車と同じ（#826）
     "objects/vehicle/narrow/log_wagon/log_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 標準軌の長物車と同じ（#826）
     "objects/vehicle/rail/mail_van/mail_van.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 裾の帯の会社の色1（段 3〜6）と車体の会社の色2（補助色。段 1〜5。戸は下の段。#819）
-    "objects/vehicle/wide/railcar_2/railcar_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）
-    "objects/vehicle/wide/passenger_coach/passenger_coach.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）
+    "objects/vehicle/wide/railcar_2/railcar_2.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#816）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/wide/passenger_coach/passenger_coach.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）と、夜の窓（#963）
     "objects/vehicle/air/airliner/airliner.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
     "objects/vehicle/air/airliner_dc3/airliner_dc3.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
     "objects/vehicle/air/airliner_constellation/airliner_constellation.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）
@@ -159,7 +159,7 @@ ALLOWED = {
     "objects/vehicle/water/cargo_ship/cargo_ship.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xD9CB0A),  # 同上（#822）
     "objects/vehicle/tram/tramcar/tramcar.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/city_tram/city_tram.png": (0x4D4D4D, 0x57656F, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
-    "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）
+    "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）と、夜の窓・前照灯・尾灯（#963）
 }
 
 

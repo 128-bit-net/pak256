@@ -225,6 +225,28 @@ class SeamTest(unittest.TestCase):
             self.assertLess(abs(a - b), 3.0, rot)
 
 
+class OverrunTest(unittest.TestCase):
+    def test_no_chips_of_chevrons(self):
+        """過走帯の山形に、離れた小さな切れ端が無い（#992）。1 升 = 100 分割で塗り、つながった黄色の面の広さを見る。"""
+        step, o = 0.01, large.BUILDINGS["runway_overrun"]
+        half = o["width"] / 2
+        left = {(i, j) for i in range(int(o["length"] / step)) for j in range(int(o["width"] / step))
+                if o["colour"]((i + 0.5) * step, (j + 0.5) * step - half) == large.YELLOW}
+        areas = []
+        while left:
+            stack, n = [left.pop()], 0
+            while stack:
+                i, j = stack.pop()
+                n += 1
+                for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    if q in left:
+                        left.remove(q)
+                        stack.append(q)
+            areas.append(n * step * step)
+        self.assertGreater(len(areas), 3)
+        self.assertGreater(min(areas), 0.02, sorted(areas))
+
+
 class WinterTest(unittest.TestCase):
     def snowy(self, summer, winter):
         return painted(winter) & (winter.min(-1) > 175) & (winter[..., 2] - winter[..., 0] > 8) & (np.abs(winter - summer).max(-1) > 12)

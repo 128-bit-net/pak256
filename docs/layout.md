@@ -218,7 +218,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `art_history_rail.json` | `art_history.py` の線路と架線の設定（並べる形と版） |
 | `art_history_stations.json` | `art_history.py` の駅・港・空港の設定（並べる物と版） |
 | `art_history_ground.json` | `art_history.py` の地面・水・木・煙の設定（並べる図と版） |
+| `art_history_city.json` | `art_history.py` の街と産業の建物の設定（並べる物と版） |
 | `art_history_icons.json` | `art_history.py` のアイコンとメニューの設定（並べる物と版） |
+| `art_history_signals.json` | `art_history.py` の信号と踏切の設定（並べる物と版） |
 | `test_art_history.py` | `art_history.py` の検査（中央合わせ・白線・夜の色） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、坂を 0・1・2 段にした直線の線路で編成を往復させ、通過時間から坂での速さと遅れを測る試験（`slope.nut`・`slope_run.py`・`slope_table.py`。#811）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
@@ -355,6 +357,7 @@ python -X utf8 tools/build.py
     - 入口の幅と高さは、モデルが `dims.json` の `depot.<種類>.door_w`・`door_h` から読む。一番高い所は、上を通る高架・橋の床の下面（9.18m。`parts_depot.py` の `TOP`）より低くする。寸法を直したら `blender -b -P objects/station/depots/blender/check_depots.py --` で、上端・タイルの外・車両の空間を見る。
     - 奥の絵の床は、道の絵の幅を避けた両脇だけに描く（OTRP は道 → 車庫の順に描くので、道の上に描くと線路が隠れる。`dataobj/objlist.cc`。前は、ほかのアドオンの道と合わせるために床を描かなかった。判断 163・164。幅の広いほかのアドオンの道では、床が道の縁に掛かる）。
     - 向き 1〜3 は、入口が南の形を裏返しも含めて回す。字や、左右で形の違う印は描かない。
+    - 奥の絵の、手前の絵に隠れる画素は、手前の絵と同じにする（`render_depots.py` の `cover`。[#992](https://github.com/128-bit-net/pak256/issues/992)）。上を高架が通る升は本体が高架の高さで切る（`simplan.cc` の `display_obj`）が、道がつながる北・西の隣の升は車庫の奥の絵を切らずに描き足す（`boden/grund.cc` の「display background s/e」）。高架の向こうに奥の絵が見え、壁の上の面（屋根の影で黒い）が黒い線になった。手前の絵が不透明な所は、ふだんは手前の絵しか見えないので、見た目は変わらない。
     - アイコンは `way_icons.py`、カーソル（入口が南の絵と札）は `render_depots.py` が、新しい絵から作る。
   - まくらぎをタイルの境に合わせるのは AMI がする（pak256 の差し替えは、版を上げたときに外した。[#558](https://github.com/128-bit-net/pak256/issues/558)）。
   - 分岐の切り替わった絵の道床（地面・高架の線路と路面軌道）: レールの無い向きの道床を描かない。AMI はこれを道床の部品の名前が `bed_fills` にあるかで見分けるが、pak256 は三角の塗りをやめるために `bed_fills` を空にしていて、路面軌道の床（`tram_bed`・`tram_edge`）は AMI の対象に無い。そのため AMI の版を上げただけでは道床が残るので、`sheetlib.py` の `_track_sheet` の行を書き換えて組み直す。路面軌道の T字の角を埋める小さい塗り（`tram_gore`）も、切り替わった絵には敷かない（`ami_way_blender.switch_bed_on_rails`・`ami_way_hooks.switch_bed_on_rails`。[#558](https://github.com/128-bit-net/pak256/issues/558)）。差し替える所が 1 か所でなければ描くときに止まる。高架は、道床を消した所に下の床が見える。

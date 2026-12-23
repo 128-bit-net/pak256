@@ -62,9 +62,10 @@ def roof_snow(P, x0, x1, y0, y1, OV, EAVE, PITCH, ym, ze, zr):
 LIT_GAP = 0.08      # 光る面をカーテン・縦の桟から離す幅（m）。窓が小さいので parts.light_window（0.2m）より狭くする
 
 
-def lit_glass(P, before, side, a, zb, w, h, g_lo, g_hi, kind, lit):
+def lit_glass(P, before, side, a, zb, w, h, g_lo, g_hi, sash, kind, lit):
     """点く窓: before（窓を作る前の set(P.children)）より後に作ったガラスのうち、カーテンの無い暗い所の、窓枠から離れた内側だけを光らせる
-    （parts.light_inside）。カーテンは光らせない（夜は引いたカーテンに見える）。kind は parts.window_cur と同じ。"""
+    （parts.light_inside）。カーテンは光らせない（夜は引いたカーテンに見える）。kind は parts.window_cur と同じ。
+    左右のガラスが両方光る窓（open・both・top）は、間の縦の桟 sash も弱く光らせる（消すと、等倍で幅 1px の縦線 2 本に見えた。#1004）。"""
     a0, a1, z1 = a - w / 2 + LIT_IN_A, a + w / 2 - LIT_IN_A, zb + h - LIT_IN_Z
     if kind == "left":
         a0 = a + LIT_GAP
@@ -74,7 +75,7 @@ def lit_glass(P, before, side, a, zb, w, h, g_lo, g_hi, kind, lit):
         a0, a1 = a - w / 2 + 0.24 + LIT_GAP, a + w / 2 - 0.24 - LIT_GAP
     elif kind == "top":
         z1 = zb + h * 0.55 - LIT_GAP
-    light_inside(P, before, side, a0, a1, zb + LIT_IN_Z, z1, {g_lo: lit, g_hi: lit})
+    light_inside(P, before, side, a0, a1, zb + LIT_IN_Z, z1, {g_lo: lit, g_hi: lit, sash: "floor"})
 
 
 def lit_step(P, before, side, p, a, stone):
@@ -91,7 +92,7 @@ def window(P, side, p, a, zb, w, h, m, seed, lit=None):
     before = set(P.children)
     window_cur(P, side, p, a, zb, w, h, m["sash"], m["g_lo"], m["g_hi"], m["trim"], kind, m["curtain"])
     if lit:
-        lit_glass(P, before, side, a, zb, w, h, m["g_lo"], m["g_hi"], kind, lit)
+        lit_glass(P, before, side, a, zb, w, h, m["g_lo"], m["g_hi"], m["sash"], kind, lit)
 
 
 def porch(P, side, p, a, m, door_mat, wing=-1, canopy=(0.85, 0.9), steps=True, lit=False):

@@ -124,8 +124,9 @@ def front(P, m):
 
 def back(P, m):
     box("rw", -L - 0.015, -L + 0.03, -0.75, 0.75, 1.85, 2.6, m["dark"], bevel=0.03, parent=P)
-    box("rwg", -L - 0.02, -L + 0.02, -0.68, 0.68, 1.9, 2.55 - WIN_EDGE, m["window"], parent=P)
-    box("rwe", -L - 0.02, -L + 0.02, -0.68, 0.68, 2.55 - WIN_EDGE, 2.55, m["glass"], parent=P)
+    top = 2.55 - WIN_EDGE + 0.043   # 光る窓の上の端。標本 1 つ分（0.043m）上げて画素の境にそろえる（端が画素の 2/3 だと、四隅が光らず、夜に角の欠けた窓になる。#963）
+    box("rwg", -L - 0.02, -L + 0.02, -0.68, 0.68, 1.9, top, m["window"], parent=P)
+    box("rwe", -L - 0.02, -L + 0.02, -0.68, 0.68, top, 2.55, m["glass"], parent=P)
     for s in (-1, 1):
         box(f"tl{s}", -L - 0.02, -L + 0.0, s * 0.95 - 0.13, s * 0.95 + 0.13, 0.75, 1.1, m["tail"], parent=P)
     box("rbump", -L - 0.02, -L + 0.1, -HW + 0.1, HW - 0.1, 0.25, 0.48, m["chrome"], bevel=0.04, parent=P)

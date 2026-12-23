@@ -10,11 +10,12 @@ pak256_narrow_diesel_loco と同じ値）で描く。標準軌のモデルは読
 - 通風口は真ん中に 1 つ（羽根 2 枚を約 3px おき）、屋根のファンは 1 つ、前照灯は前面の真ん中に 1 つ（暗い囲い 約 3×3px）。数字板は省く。
 - 走り装置は台車を持たない 2 軸（側枠 1 枚に軸箱と車輪 2 つ）。車輪は台車の箱（前から 1.5 単位・長さ 1 単位）の近くに置く。
 - 運転室の窓・戸は両端に 1 組ずつ。黄の帯と裾の黒い帯は約 2px（線の帯で、点にならない）。ステップは省く（端の下に 1px の暗い点になった）。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 前の端の前照灯と、後ろの端の緩衝梁の尾灯だけを光らせる。運転室の窓・戸の窓は光らせない（機械室の窓は無い）。
 外接枠は標準軌と同じ決まり（tools/test_vehicle_narrow.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -72,13 +73,20 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit を使う。
+    尾灯は元の形に無かったので、光る面だけを後ろの端に足す。"""
+    tail = mat("nloco_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(tail, "tail"))
+
+
 def build(variant):
     heading = V.HEADING[variant]
     front = V.FRONT_UNITS * V.M_PER_UNIT
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("nloco", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠・床下のタンク（2 軸の間）・裾の黒い帯・車体・屋根の板
     box("frame", -L + 0.1, -0.1, -HW + 0.1, HW - 0.1, 0.55, BODY_Z, m["frame"], parent=P)
@@ -135,14 +143,19 @@ def build(variant):
             box(f"ws{end}{sy}", xa, xb, ya, yb, WIN_Z[0], WIN_Z[1] + 0.05, m["dark"], bevel=0.02, parent=P)
             xa, xb = xr(-0.01, 0.03)
             box(f"wsg{end}{sy}", xa, xb, ya + 0.06, yb - 0.06, WIN_Z[0] + 0.07, WIN_Z[1] - 0.02, m["glass"], parent=P)
-        xa, xb = xr(-0.02, 0.025)
+        # 光る前の端の灯りは、出を 0.027m までにする（0.03m では真横の向き（sw・ne）で横の面が 1 点だけ掛かり、端に 2px の白い点が光った。#963）
+        xa, xb = xr(-0.02, 0.02 if sgn > 0 else 0.025)
         box(f"hlh{end}", xa, xb, -0.24, 0.24, 1.22, 1.62, m["dark"], bevel=0.03, parent=P)
-        xa, xb = xr(0.0, 0.03)
-        box(f"hl{end}", xa, xb, -0.15, 0.15, 1.3, 1.54, m["lamp"], bevel=0.03, parent=P)
+        xa, xb = xr(0.0, 0.027 if sgn > 0 else 0.03)
+        box(f"hl{end}", xa, xb, -0.15, 0.15, 1.3, 1.54, m["lamp_lit"] if sgn > 0 else m["lamp"], bevel=0.03, parent=P)
         xa, xb = xr(-0.03, 0.03)
         box(f"warn{end}", xa, xb, -BF + 0.05, BF - 0.05, SKIRT[1] + 0.02, SKIRT[1] + 0.28, m["yellow"], parent=P)
         xa, xb = xr(-0.3, XE - 0.03)
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.45, 0.8, m["beam"], bevel=0.04, parent=P)
+        if sgn < 0:   # 尾灯 2 つ（緩衝梁の左右。後ろの端だけ。約 2px 角。#963）
+            xa, xb = xr(XE - 0.05, XE - 0.01)
+            for sy in (-1, 1):
+                box(f"tl{end}{sy}", xa, xb, sy * 0.6 - 0.12, sy * 0.6 + 0.12, 0.52, 0.77, m["tail_lit"], parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.22, 0.22, 0.5, 0.66, m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする

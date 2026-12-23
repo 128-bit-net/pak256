@@ -18,7 +18,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from specialcolors import SPECIAL_COLORS  # noqa: E402
 from vehicle_testlib import (NIGHT_LIGHTS,   # noqa: E402
-    PLAYER1, PLAYER2, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, doc_of, docs_names, load_module, player_allow,
+    PLAYER1, PLAYER2, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_square_windows, assert_translated, doc_of, docs_names, lit_windows, load_module, player_allow,
     screen_size, standards_rows,
 )
 
@@ -397,6 +397,17 @@ class TestRailVehicles(RailChecks):
     def test_sheets(self):
         for spec, _, _, img in self.each():
             self.check_sheet(spec, img)
+
+    def test_side_windows_are_square(self):
+        # 真横から見た光る窓は、角の欠けない長方形（#963）。客を運ぶ車両は必ず窓が光る
+        for spec, _, _, img in self.each():
+            for d in ("sw", "ne"):
+                i = V.DIRECTIONS.index(d)
+                cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
+                with self.subTest(spec["name"], d=d):
+                    if spec["freight"] == "Passagiere":
+                        self.assertTrue(lit_windows(cell))
+                    assert_square_windows(self, cell, f"{spec['name']} {d}")
 
     def test_head_lamps_face_forward_and_tail_lamps_back(self):
         # 本体は編成の中の位置で絵を変えないので、進む向きで前の端は前照灯だけ、後ろの端は尾灯だけを光らせる（#963）。
