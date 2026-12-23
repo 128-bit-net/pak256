@@ -119,6 +119,12 @@ class LevelStepsTest(unittest.TestCase):
         image[4, :] = 108
         self.assertEqual(set(level_steps(image)[4, :, 1] >> 3), {108 >> 3})
 
+    def test_tidy_puts_a_smoothed_dot_next_to_its_surroundings(self):
+        """そろえた点の端数: 省くと元のまま（104 → 96 で、周りの 103 から離れる）、tidy では周りに近い側の端（103）。"""
+        image = filled((103, 103, 103))
+        image[4, 4] = 104
+        self.assertEqual([int(level_steps(image, tidy=t)[4, 4, 1]) for t in (False, True)], [96, 103])
+
     def test_never_makes_a_glowing_color(self):
         for grey in GLOWING_GREYS:
             with self.subTest(hex(grey)):

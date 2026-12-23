@@ -314,6 +314,16 @@ class AirportTest(unittest.TestCase):
             icon = {r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)}
             self.assertFalse(icon & (PLAYER1 | PLAYER2), key)
 
+    def test_air_stop_tower_band(self):
+        """空港の駅の塔に会社の色1 の帯がある（#1011）。妻の看板より上の画素を数える。"""
+        im = self.building("air_stop")
+        for row in (0, 1):
+            for layout in range(4):
+                cell = cell_of(im, row, layout).convert("RGB")
+                top = cell.crop((0, 0, cell.width, 130))
+                n = sum(c for c, (r, g, b) in top.getcolors(1 << 16) if (r << 16 | g << 8 | b) in PLAYER1)
+                self.assertGreater(n, 100, (row, layout))
+
     def test_listed_in_docs(self):
         rows = doc_rows()
         for key, o in airport.WAYS.items():
