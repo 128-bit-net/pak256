@@ -42,7 +42,6 @@ KNOWN_CALLS = {
     },
     "objects/city/town_buildings/blender/ground.py": {
         "importlib.util.spec_from_file_location('building_' + key, os.path.join(HERE, key + '.py'))",
-        'load(key)',
     },
     "objects/city/town_buildings/blender/render_buildings.py": {
         'Image.open(building)',
@@ -251,7 +250,7 @@ class Module:
         self.imports, self.strings, self.calls, self.path_dirs = set(), set(), set(), set()
         tree = ast.parse(source, path)
         env = {}
-        local = {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        local = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         docstrings = set()
         for node in ast.walk(tree):
             if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)) and node.body:

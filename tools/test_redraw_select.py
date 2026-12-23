@@ -68,8 +68,9 @@ class RealGraphTest(unittest.TestCase):
         self.assertEqual(everything, [])
 
     def test_output_png_selects_its_script(self):
-        picked, _ = self.pick(VEHICLE + "rail/emu_trailer/emu_trailer.png")
+        picked, everything = self.pick(VEHICLE + "rail/emu_trailer/emu_trailer.png")
         self.assertIn(RENDER["emu_trailer"], picked)
+        self.assertEqual(everything, [])
 
     def test_untraceable_file_selects_every_script(self):
         picked, everything = self.pick("tools/requirements.txt")
@@ -91,8 +92,9 @@ class RealGraphTest(unittest.TestCase):
                 ("objects/station/wide_stops/wide_train_station.png", RENDER["rail"]),
                 ("objects/airport/air_stop/air_stop.png", RENDER["airport"])):
             with self.subTest(png):
-                picked, _ = self.pick(png)
+                picked, everything = self.pick(png)
                 self.assertIn(script, picked)
+                self.assertEqual(everything, [])
 
 
 # 仮のリポジトリの描くスクリプトと、そのつながり
@@ -166,6 +168,17 @@ class SelectTest(TempRepo):
         self.put(RENDER_A, 'import os\nOTHER = os.path.join("objects", "b")\ndef draw(k):\n    return os.path.join(OTHER, f"{k}.py")\n')
         picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
         self.assertEqual(list(picked), [RENDER_A])
+
+    def test_method_name_does_not_hide_the_builtin_read(self):
+        self.put(RENDER_A, "class C:\n    def open(self):\n        pass\nopen('x' + 'y')\n")
+        picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [RENDER_A])
+
+    def test_same_name_in_another_folder_is_followed(self):
+        self.put(RENDER_A, "NAME = 'render_a.py'\n")
+        self.put("objects/b/blender/render_a.py", "")
+        graph = S.Graph(self.root, S.repo_files(self.root), known_calls={}, inputs={})
+        self.assertIn("objects/b/blender/render_a.py", graph.closure(RENDER_A))
 
     def test_call_of_a_local_function_is_not_a_read(self):
         self.put(RENDER_A, "def load(k):\n    return k\nload('x')\n")
