@@ -203,12 +203,13 @@
 ## 変更履歴
 
 - 次の版
+  - 狭軌と広軌の橋の名前を「跳ね橋」から「橋」に直しました（[#974](https://github.com/128-bit-net/pak256/issues/974)）。
   - 運河の絵を描き直しました。水面に弱い波、笠石に石の目地、岸の道に石畳と草を描きました。寸法・値段・性能は変わりません（[#988](https://github.com/128-bit-net/pak256/issues/988)）。
   - 狭軌と広軌の橋の床を、いつも下りたままにしました。列車が来ると床が立ち、列車が立った床を突き抜けていました（[#974](https://github.com/128-bit-net/pak256/issues/974)）。
   - 跳ね橋の欄干と床の色を直し、立った床の裏に桁の骨組み、道路の床の表に白線を描きました（[#955](https://github.com/128-bit-net/pak256/issues/955)）。
   - 車庫 7 つの絵を、種類ごとに形の違う絵に描き直しました。一番高い所は、2 段（10.78）から 9.18 より低くなりました（[#956](https://github.com/128-bit-net/pak256/issues/956)）。
 - v0.16.0
-  - 狭軌と広軌が運河を渡る橋を足しました（[#636](https://github.com/128-bit-net/pak256/issues/636)、[#657](https://github.com/128-bit-net/pak256/issues/657)）。
+  - 狭軌と広軌が運河を渡る跳ね橋を足しました（[#636](https://github.com/128-bit-net/pak256/issues/636)、[#657](https://github.com/128-bit-net/pak256/issues/657)）。
 - v0.11.0
   - 運河の跳ね橋の下地から水の絵を抜き、川を渡る線路・道路が運河の絵にならないようにしました（[#496](https://github.com/128-bit-net/pak256/issues/496)）。
 - v0.9.0

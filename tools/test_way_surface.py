@@ -170,6 +170,13 @@ class CommittedPavementTest(unittest.TestCase):
                 bad, total = pinkish(colors)
                 self.assertLess(bad / total, 0.005)
 
+    def test_floors_at_night(self):
+        """橋・高架の床は、赤紫に浮く段（RED_AT_NIGHT）の画素がほとんど無い（坑口はコンクリートがこの段を使うので見ない）"""
+        for name in ("pak256_road_bridge", "pak256_road_elev"):
+            with self.subTest(name):
+                found = levels(name)[0]
+                self.assertLess(found.get(ami_way_hooks.RED_AT_NIGHT, 0), sum(found.values()) * 0.01)
+
     def test_raised_leaf(self):
         """起こした跳ね橋の路面が、道路のわだちと同じ明るさの段（白線・欄干・桁を除いて、いちばん多い色）"""
         for road in ("city", "inter"):
