@@ -311,14 +311,14 @@ class IndustryTest(unittest.TestCase):
         self.assertEqual(seen, 6, "季節の絵を持つ産業は 6 つのはず")
 
 
-# 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 C9C9C9 の下限, back の赤い灯 FF211D の下限)。季節ごと
+# 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
 LIT_MIN = {
-    "coal_mine": (300, 40, 0),
-    "coal_power_plant": (3000, 30, 15),
+    "coal_mine": (300, 20, 0),
+    "coal_power_plant": (3000, 28, 10),
     "forest_plantation": (25, 0, 0),
-    "furniture_factory": (2500, 15, 0),
+    "furniture_factory": (2500, 6, 0),
     "furniture_store": (2500, 0, 0),
-    "sawmill": (1500, 30, 0),
+    "sawmill": (1500, 4, 0),
 }
 
 
@@ -344,7 +344,7 @@ class LightTest(unittest.TestCase):
                     self.assertGreaterEqual(sum(n for n, _ in drawn_px), front_min)
                     back = rgba.crop((0, season * block, rgba.width, (season + 1) * block))
                     counts = {c: n for n, c in back.getcolors(back.width * back.height)}
-                    self.assertGreaterEqual(counts.get((0xC9, 0xC9, 0xC9, 255), 0), lamp_min)
+                    self.assertGreaterEqual(counts.get((0x4D, 0x4D, 0x4D, 255), 0), lamp_min)
                     self.assertGreaterEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), tail_min)
         self.assertEqual(seen, set(LIT_MIN))
 
