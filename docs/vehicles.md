@@ -189,6 +189,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 ## 飛行機
 
 - **格納式の機体は、脚・車輪を描かない**（[#805](https://github.com/128-bit-net/pak256/issues/805)）。絵は飛んでいる間も使われるので、描くと飛行中に車輪が見える。車輪だけ消すと脚の棒が残るので、車輪・柱・車軸・台車をまとめて消す。固定脚の機体（`pak256_airliner` の主脚と尾輪、`pak256_airliner_dc3` の尾輪）は描く。機体ごとの型と理由は [art-style.md](art-style.md) の 7 章の「脚と車輪」。新しい機を足すときは、実物の型で決める。
+- 夜の灯り（[#963](https://github.com/128-bit-net/pak256/issues/963)）: 客室の窓が暖色、翼の端は左が赤・右が白（灯りの色の表に緑が無いため）、尾の先が白。操縦席の窓は光らせない。決まりは [player-color.md](player-color.md) の「夜と灯りの色」。
 
 ## 船
 
@@ -206,6 +207,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 大型客船（[#667](https://github.com/128-bit-net/pak256/issues/667)）は旅客船の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.4 の順 1）。登場 1950 年、引退年なし。速さ 32km/h は運河の制限（60km/h）以下で、1950 年の基準の速さ（`config/speedbonus.tab` の `water=1900,24,1972,33` から約 30km/h）以上。`ferry`・`large_ferry` は、後継の登場年 + 8 年の **1958 年に引退**（`retire_year`）する。これで 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（検査: `tools/test_vehicle_eras.py`）。実物の長さ 175m・幅 22.6m は一般に知られる値で、ここでは確かめていない。年代設定を有効にしたときの買える船は、本体のコード（`descriptor/obj_base_desc.h` の `is_available` が引退年の月から外す）で読み、ゲームでの実測と収支の比（運行費を下げて `L*` を 50% にした。[記録](records/2026-12-19_ship-range.md)。κ は仮定）は、船では測っていない。運河の通り抜け（幅 10.6m の大型船）も未確認。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・セルが違う（同じページ）。基準点はどれも胴の真ん中で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
 - 貨物船だけが `freightimage`（甲板の石炭の山）を持つ。
+- 夜の灯り（[#963](https://github.com/128-bit-net/pak256/issues/963)）: 客室の窓が暖色、前の灯が白、後ろの灯が赤。貨物船は横と後ろの船室の窓と前後の灯り。操舵室・船橋の窓と舷窓は光らせない。決まりは [player-color.md](player-color.md) の「夜と灯りの色」。
 - 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。
 - 車庫は `pak256_canal_depot`。港は [stations.md](stations.md) の「港」。試験は `tools/vehicle_check/ship.nut`（`pak256_canal_depot` を使う。#334）。
 
