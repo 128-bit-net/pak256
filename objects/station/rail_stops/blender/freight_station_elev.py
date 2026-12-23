@@ -12,7 +12,7 @@ import parts_rail as R  # noqa: E402
 import parts_station  # noqa: E402
 
 D = R.D
-VARIANTS = R.VARIANTS
+VARIANTS = R.SN.with_snow(R.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
 
@@ -24,9 +24,14 @@ def build(variant):
     s.wall = D.ELEV_WALL
     z = D.PLATFORM_Z
     s.back()
-    R.platform(s, *D.ELEV_PLATFORM_C, z, D.ELEV_FLOOR_Z, tactile=False)
+    R.platform(s, *D.ELEV_PLATFORM_C, z, D.ELEV_FLOOR_Z, tactile=False, snow_back=0.0)
+    if s.snow:                  # 倉庫の無い所だけ、荷の後ろの縁に寄せる
+        c1 = D.ELEV_PLATFORM_C[1]
+        for a0, a1, ends in ((-D.T + (D.END_A if s.north else 0.0), D.HOUSE_A[0] - 0.2, (False, True, True, False)),
+                             (D.HOUSE_A[1] + 0.2, D.T - D.END_A if s.south else D.T + s.lap, (True, False, True, False))):
+            s.pile(a0, a1, c1 - 0.75, c1 - 0.01, z, R.SN.AMOUNT["bank"], ends, edge=0.3, sway=0.15, step=0.12, name="snowbank")
     s.front(inset=0.3)
     R.warehouse(s, *D.HOUSE_A, *D.ELEV_HOUSE_C, z, *D.HOUSE_Z, awning=0.6)
     R.loads(s, *D.LOAD_A, *D.ELEV_LOAD_C, z, D.LOAD_H, rows=1)
-    R.name_board_side(s, D.TRAIN_SIGN_A, D.ELEV_SIGN_C, z, D.ELEV_SIGN_TOP)
+    R.name_board_side(s, D.TRAIN_SIGN_A, D.ELEV_SIGN_C, z, D.ELEV_SIGN_TOP)   # 雪の山は脚の所に無いので、脚は床まで
     return s.finish()

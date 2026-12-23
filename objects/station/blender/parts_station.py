@@ -3,11 +3,12 @@
 座標は「道路・線路の軸 a（沿う向き）」と「軸に直交する c」を、タイルの中心からのメートルで書く（draw_stops.py の box_a_c と同じ考え方）。
 axis が "NS" なら a = y（左下）・c = x（右下）、"EW" なら a = x・c = y。見える面は、a の大きい端（NS は +y の左下の面、EW は +x の右下の面）と
 c の大きい側（NS は +x、EW は +y）。
-変種の名前は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・`icon`（道具の絵の元。会社の色にせず描いた色）。向き 0〜7 は draw_stops.py の LAYOUT と同じ。
+変種の名前は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・`icon`（道具の絵の元。会社の色にせず描いた色）。雪の変種は `_snow` を足した名前（parts_snow.py）。向き 0〜7 は draw_stops.py の LAYOUT と同じ。
 会社の色の面は pbox で、面の向き（上・SW・SE）ごとに段を決めて描く（docs/player-color.md）。
 """
 import bpy
 
+import parts_snow as SN
 from common import box, cyl, light_mat, mat, player_mat
 
 STEP_TOP, STEP_SW, STEP_SE = 6, 5, 4   # 上・左下（+y）・右下（+x）の面の段（FACE_STEPS の上・前・側。SW : SE の明るさ = 1 : 0.78）
@@ -28,6 +29,7 @@ class Scene:
     """1 つの変種の場面。layer は "b"（後ろ）か "f"（前）、player は会社の色にするか（道具の絵は False）。"""
 
     def __init__(self, variant):
+        variant, self.snow = SN.split(variant)
         if variant == "icon":
             self.layer, self.i, self.player = "b", 0, False
         else:
@@ -36,6 +38,44 @@ class Scene:
         self.P = bpy.data.objects.new("stop", None)
         bpy.context.scene.collection.objects.link(self.P)
         self.M = materials()
+        self.start_snow()
+
+    # ---- 雪（#1026）。夏の変種では何も置かない ----
+    far = False      # c の符号を逆にして描くか（駅の奥のホーム）
+
+    def start_snow(self):
+        """雪の材質と、床を隣の升へかぶせる長さ lap（夏は 0）。材質の辞書 M を作った後に呼ぶ。"""
+        self.lap = SN.LAP if self.snow else 0.0
+        if self.snow:
+            self.M["snow"] = SN.material(self.P)
+
+    def spot(self, a, c):
+        """(a, c) → ゲームの (x, y)。"""
+        return (c, a) if self.axis == "NS" else (a, c)
+
+    def pile(self, a0, a1, c0, c1, z, th, ends=(True, True, True, True), **kw):
+        """高さ z の面に積もった雪（parts_snow.sheet）。ends は (a の小さい側, 大きい側, c の小さい側, 大きい側) の縁を潜らせるか。"""
+        if self.snow:
+            SN.sheet(self.P, (a0, a1), (c0, c1), lambda a, c: (*self.spot(a, c), z), th, ends, **kw)
+
+    def cap(self, a0, a1, c0, c1, z, inset=0.03, k=1.0):
+        """小さい物の上の雪（角を丸めた薄い箱）。"""
+        if self.snow:
+            self.B(a0 + inset, a1 - inset, c0 + inset, c1 - inset, z - 0.02, z + SN.AMOUNT["cap"] * k, self.M["snow"], bevel=0.03, name="snowcap")
+
+    def swept(self, names, stops):
+        """寄せた雪のすそ。names の材質に、c の位置ごとの残る量 stops（parts_snow.dust）で雪を混ぜる。"""
+        if self.snow:
+            for n in names:
+                SN.dust(self.M[n], self.P, stops, (1, 0) if self.axis == "NS" else (0, 1))
+
+    def roof_snow(self, a0, a1, c0, c1, z, rib, ends=(True, True, True, True)):
+        """縁の帯の内側の、筋のある屋根の雪。rib は筋の (間隔, 1 本の位置)。帯（会社の色1）は残す。"""
+        if self.snow:
+            # 閉じる縁のうち手前の側は、帯へ 0.1m かぶせる（筋の端が帯の内側に灰の点線で残らない）。奥の側は雪の厚みで帯が隠れるので、逆に 0.1m 空ける
+            back = (True, False, not self.far, self.far)
+            a0, a1, c0, c1 = (v + ((-0.1 if b else 0.1) * g if on else 0.0) for v, g, on, b in zip((a0, a1, c0, c1), (-1, 1, -1, 1), ends, back))
+            self.pile(a0, a1, c0, c1, z, SN.AMOUNT["roof"], ends, edge=0.22, sway=0.04, ribs=(*rib, 0.17, SN.AMOUNT["rib"]), step=0.15, name="snowroof")
 
     def B(self, a0, a1, c0, c1, z0, z1, m, bevel=0.0, name="b"):
         return sbox(self.axis, a0, a1, c0, c1, z0, z1, m, bevel, self.P, name)
@@ -48,9 +88,9 @@ class Scene:
         M = self.M
         a0 = -T + 1.32 if self.north else -T
         a1 = T - 1.32 if self.south else T
-        self.B(a0, a1, c0, c1, 0.0, z, M["walk"], bevel=0.015, name=name)
+        self.B(a0, a1 + (0.0 if self.south else self.lap), c0, c1, 0.0, z, M["walk"], bevel=0.015, name=name)
         ke = (c1 - 0.3, c1) if kerb_edge == "hi" else (c0, c0 + 0.3)
-        self.B(a0, a1, ke[0], ke[1], z - 0.02, z + 0.015, M["kerb"], name=name + "_kerb")
+        self.B(a0, a1 + (0.0 if self.south else self.lap), ke[0], ke[1], z - 0.02, z + 0.015, M["kerb"], name=name + "_kerb")
         if self.north:
             self.B(-T, -T + 1.32, c0, c1, 0.0, z + kerb_up, M["kerb"], bevel=0.01, name=name + "_end")
         if self.south:
@@ -128,6 +168,7 @@ def player_roof(sc, a0, a1, c0, c1, z0, z1, rib_gap=0.9, gutter=True):
     for k in range(n):
         a = start + k * ROOF_RIB_GAP
         sc.B(a - 0.13, a + 0.13, d0, d1, z1 - 0.03, z1 + 0.05, rib, name="rib")
+    sc.roof_snow(b0, b1, d0, d1, z1 - 0.03, (ROOF_RIB_GAP, start))
     if gutter:
         x, y = (c1 - 0.14, (a0 + a1) / 2) if sc.axis == "NS" else ((a0 + a1) / 2, c1 - 0.14)
         cyl("gutter", x, y, z0 - 0.28, 0.1, a1 - a0 - 0.1, "y" if sc.axis == "NS" else "x", M["steel_lt"], verts=10, parent=sc.P)
@@ -211,15 +252,35 @@ def joints(sc, c0, c1, z, a0, a1):
             sc.B(a - 0.04, a + 0.04, c0, c1, z, z + 0.008, sc.M["seam"], name="joint")
 
 
+def walk_snow(sc, a0, a1, c0, c1, z, up, side, width, names=("walk", "seam", "kerb")):
+    """歩道の雪。道路の側の通る帯は除雪し、道路と反対の縁に幅 width（m）の雪を寄せる。連なりの端の縁の上にも積もる。
+    side は道路と反対の側（-1 = c0、1 = c1）。床の材質 names のすそに薄い雪を残す。"""
+    if not sc.snow:
+        return
+    if side < 0:
+        lo, hi = c0 + 0.01, c0 + width
+        sc.swept(names, ((c0, 1.0), (hi - 0.15, 1.0), (hi + 0.45, 0.0), (c1, 0.0)))
+    else:
+        lo, hi = c1 - width, c1 - 0.01
+        sc.swept(names, ((c0, 0.0), (lo - 0.45, 0.0), (lo + 0.15, 1.0), (c1, 1.0)))
+    sc.pile(a0, a1 + (0.0 if sc.south else sc.lap), lo, hi, z, SN.AMOUNT["bank"] * 0.8, (False, False, side > 0, side < 0), edge=0.35, sway=0.25, name="snowbank")
+    for on, e0, e1 in ((sc.north, -T, a0), (sc.south, a1, T)):
+        if on:      # 縁の道路の側 0.6m は空けて、縁石の線を残す
+            k0, k1 = (c0 + 0.15, c1 - 0.6) if side < 0 else (c0 + 0.6, c1 - 0.15)
+            sc.pile(e0 + 0.12, e1 - 0.12, k0, k1, z + up, SN.AMOUNT["cap"], edge=0.25, sway=0.15, step=0.12, name="snowend")
+
+
 def far_walk(sc, c0=FAR0, c1=FAR1, z=WZ, up=0.2):
     a0, a1 = sc.walk(c0, c1, z, "hi", up, "walk_far")
     joints(sc, c0, c1 - 0.3, z, a0, a1)
+    walk_snow(sc, a0, a1, c0, c1, z, up, -1, 0.95)
     return a0, a1
 
 
 def near_walk(sc):
     a0, a1 = sc.walk(NEAR0, NEAR1, WZ, "lo", 0.05, "walk_near")
     joints(sc, NEAR0 + 0.3, NEAR1, WZ, a0, a1)
+    walk_snow(sc, a0, a1, NEAR0, NEAR1, WZ, 0.05, 1, 1.6)
     return a0, a1
 
 

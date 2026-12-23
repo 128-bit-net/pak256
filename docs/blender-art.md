@@ -181,10 +181,10 @@ def build(variant): ...   # その変種の物を作る
 
 ## 停留所（バス停・トラックの荷役所・路面電車の停留所）
 
-[#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）のシート。
+[#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）のシート。
 
 - モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、シートを組むのは `objects/station/blender/stop_sheet.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。
-- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元は会社の色にせず描いた色で描き（`Scene.player` が False）、`tools/tool_art.py` の `tool_icon` で 192px の四角にする。
+- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元は会社の色にせず描いた色で描き（`Scene.player` が False）、`tools/tool_art.py` の `tool_icon` で 192px の四角にする。
 - 位置と大きさは前の絵（PIL）と同じ値（歩道の c の範囲・屋根の範囲・高さ）。縁石より内側（道路の中央の側）には何も置かない（`tools/test_stations.py`）。
 - 屋根と会社の色（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）: 灰の折板（筋の間隔 1.2375m）で、縁だけを色1 にする（手前の 2 辺の縁は幅 0.45m、奥の 2 辺は 0.3m）。色2 は無い。`parts_station.player_roof`。道具の絵の屋根は前の塗りの屋根（`icon_roof`。バス停は赤、荷役所は灰、路面電車は緑）。
 - 歩道の色は、街の道路の歩道（前の絵の `CONCRETE` (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように材質を決めた（つなぎ目が出ない）。
@@ -192,7 +192,7 @@ def build(variant): ...   # その変種の物を作る
 
 ## 線路の駅
 
-[#847](https://github.com/128-bit-net/pak256/issues/847)・[#848](https://github.com/128-bit-net/pak256/issues/848)。線路の駅 4 種（地上の旅客・貨物、高架の旅客・貨物）と、狭軌・広軌の駅（線路の地上の旅客・貨物と同じモデル。道具の絵の地の色だけが違う）、モノレールの駅 2 種。16 列（向き）× 3 行のシートで、8〜15 は線路の奥のホーム。描くのはすべて `rail_stops/blender/render_rail.py`。
+[#847](https://github.com/128-bit-net/pak256/issues/847)・[#848](https://github.com/128-bit-net/pak256/issues/848)。線路の駅 4 種（地上の旅客・貨物、高架の旅客・貨物）と、狭軌・広軌の駅（線路の地上の旅客・貨物と同じモデル。道具の絵の地の色だけが違う）、モノレールの駅 2 種。16 列（向き）× 5 行（雪の行は停留所と同じ）のシートで、8〜15 は線路の奥のホーム。描くのはすべて `rail_stops/blender/render_rail.py`。
 
 - モデルは `objects/station/rail_stops/blender/<物>.py`、共通の部品は `blender/parts_rail.py`（`parts_station.py` を使う）、描くスクリプトは `blender/render_rail.py`、寸法は `objects/station/rail_stops/layout.py`（Blender の外の検査も読む）。表（`.yaml`）は `draw_stops.py` が書く。
 - モノレールの駅のモデルは `monorail_stops/blender/`（共通の部品は `parts_monorail.py`）、寸法は `monorail_stops/layout.py`。車両の床の高さ（2.4m）のホームが車両より手前にあるので、手前の向きでも前の絵に入れる。後ろの絵は、地上は線路の側の柱だけ、高架は空。高架のモノレールの駅にも街灯がある。
@@ -207,7 +207,7 @@ def build(variant): ...   # その変種の物を作る
 
 ## 港
 
-港 5 種（`objects/station/ports/`。[#849](https://github.com/128-bit-net/pak256/issues/849)）は、`blender/<物>.py` がモデル、`blender/render_ports.py` が描いてシートに組む。表（`.yaml`）は `draw_ports.py` が書く。冬の絵は持たない。
+港 5 種（`objects/station/ports/`。[#849](https://github.com/128-bit-net/pak256/issues/849)）は、`blender/<物>.py` がモデル、`blender/render_ports.py` が描いてシートに組む。表（`.yaml`）は `draw_ports.py` が書く。夏と雪の 2 枚を持つ（下の「駅・停留所・港の雪」）。
 
 - 共通の部品は `blender/parts_port.py`（板・係船柱・会社の色の面・道路の軸の座標）、大型の港の床と壁は `blender/deck.py`。向きと升の辺の決まりは `layout.py`（Blender の外の検査と共有）。
 - 大きさ・位置・向きは、#849 の前の数式の絵に合わせる（サイトの「船・港」の寸法の表）。桟橋の杭と係船柱、大型の港の係船柱と防舷材の形は、見本で見てもらった形に変えた（寸法は表のとおり）。
@@ -215,6 +215,14 @@ def build(variant): ...   # その変種の物を作る
 - 隣へ続く辺には笠石を置かず、半分の幅の目地を置く（笠石を置くと床の境目に明るい線が出る）。
 - 道具の絵は `icon` の変種（`parts_port.set_player(False)`）で、会社の色の面を描いた色にする。
 - 岸壁の上屋と木箱の細かい部品（下見板の壁・シャッター・窓・戸・縦樋・屋根の筋・軒樋・木箱の板）は `blender/parts_quay.py`（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）。描き込みの細かさは運河の車庫に合わせ、1px より細い線は作らない（窓の桟は車庫と同じく細い）。窓は夜も灯さない（灯りの数を前と同じに保つ）。
+
+## 駅・停留所・港の雪
+
+[#1026](https://github.com/128-bit-net/pak256/issues/1026)。絵は夏と雪の 2 枚で、雪の絵は雪の気候と雪線の上でだけ出る（下の線路・道路・地面の雪と同じ時に切り替わる。4 枚にして暦の冬にも出すと、まわりの地面と合わない）。雪の量は、街の建物の冬の屋根にそろう多めの案にした（少なめの案は、屋根の筋に雪がまだらに残って傷みに見えた）。
+
+- 通る所は床を出し、雪は縁と裏に寄せる。船が両側に着く大型の突堤は真ん中に寄せる。同じ太さの帯はロープに見えたので、大きさの違う山を突堤の全体で 1 つの配置にした（`ports/blender/deck.py` の `JETTY_HEAPS`）。
+- 雪の部品は `objects/station/blender/parts_snow.py`。モデルは `with_snow` で変種に雪を足す。夏の変種の場面は変えない。
+- 夏の升の画素は変えない。シートを描き直すと GPU の揺れで夏の画素も少し変わるので、雪の行だけを足すときは、夏の行を前の PNG から写す。
 
 ## 空港の建物
 

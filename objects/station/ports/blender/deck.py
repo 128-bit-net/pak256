@@ -12,7 +12,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 from common import box, cyl, light_mat  # noqa: E402
 from layout import OPPOSITE  # noqa: E402
-from parts_port import SLOPE_M, TILE, face_step, hexa, pccyl, recolor_faces  # noqa: E402
+from parts_port import SLOPE_M, SN, TILE, Snow, face_step, hexa, pccyl, recolor_faces  # noqa: E402
 
 T = TILE
 H = T / 2
@@ -85,8 +85,51 @@ def wall(P, M, side, kind, land):
         z += 0.75
 
 
-def deck_tile(P, M, edges, land=None, lamp=False):
-    """1 升の床と壁。edges の値は layout.py。"""
+# 突堤の雪の山: (坂の次の升の始まりからの距離, 真ん中からのずれ, 半分の長さ, 半分の幅, 高さ)（m）。1 升 = 26.4m、全体で 105.6m。
+# 照明の柱（39.6m と 92.4m）の根元に大きい山、ほかは不ぞろいに置き、間は人と荷が横切れるように床を出す
+JETTY_HEAPS = (
+    (9.5, 0.7, 3.4, 1.9, 1.20), (13.6, -0.3, 4.2, 2.6, 1.90),
+    (34.2, -0.8, 3.6, 2.1, 1.30), (38.6, 0.2, 4.6, 3.1, 2.40), (44.0, 0.9, 3.2, 2.0, 1.10),
+    (56.0, -0.6, 4.6, 2.4, 1.50), (61.4, 0.5, 3.4, 2.8, 2.00),
+    (74.6, 0.4, 2.6, 1.9, 1.00),
+    (87.6, 0.7, 3.8, 2.2, 1.40), (91.8, -0.4, 4.2, 3.0, 2.30),
+)
+
+
+def deck_snow(P, M, edges, land, ridge):
+    """大型の港の床の雪（#1026）。船が着く辺（会社の色の縁・係船柱・黄色い線）と荷の通る所は除雪し、陸の側と、隣の無い脇の縁に寄せる。
+
+    ridge は突堤の升の (突堤の水の向き, 升の番号)。船が両側に着くので、雪は真ん中（照明の柱の列）に、大きさの違う山（JETTY_HEAPS）に寄せる。"""
+    th = SN.AMOUNT["bank"]
+    if ridge:
+        water, k = ridge
+        sn = Snow(water, True, P)
+        lap = sn.lap if water in ("s", "e") else 0.0
+        pile = SN.heaps(JETTY_HEAPS)
+        half = 0.2                                    # 山と裾が収まる幅。黄色い線（真ん中から 0.35）には届かない
+        sn.sheet(lap - sn.lap, 1.0 + lap, 0.5 - half, 0.5 + half, TOP, 0.0, (False, False, True, True), step=0.15, name="snowheap",
+                 field=lambda u, v: pile(u - T / 2, v + (k - 1) * T))
+        return
+    wide = 0.115 if land is not None and "berth" in edges.values() else 0.0
+    if wide:                                          # 船着き場: 陸の側（突堤の坂の升は、陸からの入口なので空ける）
+        sn = Snow(OPPOSITE[land], True, P)
+        sn.swept((M["concrete"], M["joint"]), ((0.0, 1.0), (wide - 0.015, 1.0), (wide + 0.02, 0.0), (1.0, 0.0)))
+        t0, t1 = (0.0 if edges[ends(land)[0]] == "join" else 0.0004), (1.0 + sn.lap if edges[ends(land)[1]] == "join" else 0.9996)
+        sn.sheet(0.0004, wide, t0, t1, TOP, th, (False, True, False, False), edge=0.7, sway=0.45, name="snowbank")
+    for side, kind in edges.items():
+        if kind != "open":
+            continue
+        first, last = ends(side)
+        b0 = {"land": wide * 0.5, "berth": 0.17}.get(edges[first], 0.03)
+        b1 = 1 - {"land": wide * 0.5, "berth": 0.17}.get(edges[last], 0.03)
+        cut = (land == first and not wide, land == last and not wide)      # 陸の地面へ続く端は切る
+        Snow(OPPOSITE[side], True, P).sheet(0.0004, 0.085, b0, b1, TOP, th, (False, True, not cut[0], not cut[1]), edge=0.6, sway=0.35, name="snowside")
+
+
+def deck_tile(P, M, edges, land=None, lamp=False, snow=False, ridge=None):
+    """1 升の床と壁。edges の値は layout.py。snow・ridge は雪の変種（deck_snow）。"""
+    if snow:
+        deck_snow(P, M, edges, land, ridge)
     for side in ("e", "s"):
         if edges[side] != "land":
             wall(P, M, side, edges[side], land)

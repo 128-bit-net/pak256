@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 import parts_monorail as P  # noqa: E402
 
 D = P.D
-VARIANTS = P.R.VARIANTS
+VARIANTS = P.R.SN.with_snow(P.R.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
 

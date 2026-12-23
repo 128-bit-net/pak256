@@ -13,7 +13,7 @@ import parts_rail as R  # noqa: E402
 import parts_station  # noqa: E402
 
 D = R.D
-VARIANTS = R.VARIANTS
+VARIANTS = R.SN.with_snow(R.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
 
@@ -28,6 +28,6 @@ def build(variant):
     s.front(inset=0.3)
     R.warehouse(s, *D.HOUSE_A, *D.HOUSE_C, z, *D.HOUSE_Z, awning=1.1)
     R.loads(s, *D.LOAD_A, *D.LOAD_C, z, D.LOAD_H, rows=2)
-    R.name_board_side(s, D.TRAIN_SIGN_A, D.TRAIN_EDGE_C, z, D.TRAIN_SIGN_TOP)
-    R.lamp_post(s, D.TRAIN_LAMP_A, D.TRAIN_EDGE_C, z, 3.1, -1.5, base=0.1)
+    R.name_board_side(s, D.TRAIN_SIGN_A, D.TRAIN_EDGE_C, z, D.TRAIN_SIGN_TOP, foot=s.foot)
+    R.lamp_post(s, D.TRAIN_LAMP_A, D.TRAIN_EDGE_C, z, 3.1, -1.5, base=0.1, foot=s.foot)
     return s.finish()

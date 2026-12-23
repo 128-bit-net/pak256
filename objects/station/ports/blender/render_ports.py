@@ -6,6 +6,7 @@
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/ports/blender/render_ports.py                 # 5 種
     python -X utf8 objects/station/ports/blender/render_ports.py pier quay       # 名前を絞る
+    python -X utf8 objects/station/ports/blender/render_ports.py quay --variants 0 0_snow   # 試し（シートは書かず、--work に <変種>.png を書く）
 CI では流さない。
 """
 import argparse
@@ -24,7 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(PORTS_DIR), "blender"))
 import render  # noqa: E402
 import tool_art  # noqa: E402
 from greys import level_art  # noqa: E402
-from stop_sheet import lit_sheet  # noqa: E402
+from stop_sheet import SNOW, lit_sheet  # noqa: E402
 from draw_ports import PORTS, icon_row  # noqa: E402
 
 CELL = 256
@@ -58,22 +59,15 @@ def sheet(key, cells):
     o = PORTS[key]
     n = o["layouts"]
     rows = icon_row(o)
-    out = Image.new("RGB", (CELL * n, CELL * (rows + 1)), CLEAR)
-    for i in range(n):
-        if o.get("tiles", 1) > 1:
-            for k in range(o["tiles"]):
-                out.paste(cells[names(key, i, k)[0]], (i * CELL, k * CELL))
-        else:
-            back, front = names(key, i)
-            out.paste(cells[back], (i * CELL, 0))
-            if front:
-                out.paste(cells[front], (i * CELL, CELL))
+    out = Image.new("RGB", (CELL * n, CELL * (rows + 1 + rows)), CLEAR)
+    for name, (col, row) in places(key).items():
+        out.paste(cells[name], (col * CELL, row * CELL))
     out.paste(tool_art.tool_icon(icon_art(key, cells), ICON_BG, key), (0, CELL * rows))
     return out
 
 
 def places(key):
-    """夜の灯りを置く升 {変種: (列, 行)}。道具の絵は含めない。"""
+    """変種を置く升 {変種: (列, 行)}。雪の絵は道具の絵の行の下に、夏と同じ並びで置く。道具の絵は含めない。"""
     o = PORTS[key]
     out = {}
     for i in range(o["layouts"]):
@@ -84,6 +78,8 @@ def places(key):
             out[back] = (i, 0)
             if front:
                 out[front] = (i, 1)
+    top = icon_row(o) + 1
+    out.update({f"{name}{SNOW}": (col, row + top) for name, (col, row) in list(out.items())})
     return out
 
 
@@ -92,10 +88,17 @@ def main(argv=None):
     ap.add_argument("keys", nargs="*", choices=list(PORTS), help="描く物（既定は 5 種）")
     ap.add_argument("--blender", help="Blender の実行ファイル")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "ports"), help="途中の絵とログの置き場")
+    ap.add_argument("--variants", nargs="+", help="試し: この変種だけを描き、シートは書かない")
     a = ap.parse_args(argv)
     for key in a.keys or PORTS:
         work = os.path.join(os.path.abspath(a.work), key)
-        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, blender=a.blender)
+        icons = [f"icon_{k}" for k in range(PORTS[key]["tiles"])] if key == "large_jetty" else ["icon"]
+        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or [*places(key), *icons], a.blender)
+        if a.variants:
+            for name, im in cells.items():
+                im.save(os.path.join(work, f"{name}.png"))
+            print(f"[ports] {key}: 試しの絵を {work} に書いた", flush=True)
+            continue
         out = level_art(sheet(key, cells), f"station/ports/{key}")
         lit_sheet(out, work, places(key)).save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
