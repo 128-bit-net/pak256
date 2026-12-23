@@ -7,11 +7,13 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   屋根は平らな板で、真ん中に機器の箱。パンタグラフは菱形 2 基（今と同じ割合 0.19・0.81。形と高さは電気機関車 2 形・電車と同じ
   tools/blender/vehicle_parts.py の pantograph）。側面は運転台の窓・乗務員の戸・機械室の小窓 4 つ（PIL の通風口の位置）。
   台車は 2 軸 2 つ（B-B）。電気機関車 2 形（丸い屋根・傾いた前面・よろい戸・C-C）と 1 目で別の世代に見えるようにする。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 機械室の小窓（上の端の WIN_EDGE は元のガラス）と、前の端の前照灯・後ろの端の尾灯だけを光らせる。
+  前面・運転台の側窓・乗務員の戸の窓は光らせない。
 外接枠: 今の電気機関車の箱（draw_trains.py の ELEC_ROWS。全長 13.2m・全幅 2.4m・集電舟の上 5.08m）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import mirror, pantograph, side_y
 
 import vehicles as V
@@ -37,6 +39,7 @@ BODY_TOP = 3.6        # 車体の上（屋根の板の下）
 ROOF_Z = 3.75         # 屋根の板の上面（PIL の ELEC_ROOF_Z）
 STRIPE = (1.95, 2.25) # 明るい帯（PIL は 2.0〜2.18 の 0.18m ≒ 1.3px。0.3m ≒ 2px に誇張）
 WIN_Z = (2.45, 3.15)  # 窓の下端・上端（PIL と同じ）
+WIN_EDGE = 0.07       # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。#963）
 CAB_WIN = (-0.5, -1.4)          # 運転台の側窓（前から。後ろは前後対称。PIL の 0.04〜0.11）
 CREW_DOOR = (-1.6, -2.3)        # 乗務員の戸
 ROOM_WIN = tuple((-t * 13.2, -(t + 0.08) * 13.2) for t in (0.24, 0.36))   # 機械室の小窓（PIL の通風口の位置。前の半分の 2 つ）
@@ -64,8 +67,8 @@ def materials():
     m["beam"] = mat("el1_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))
     m["steel"] = mat("el1_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
     m["rail"] = mat("el1_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
-    m["lamp"] = mat("el1_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（光らせない淡い面）
-    m["tail"] = mat("el1_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)        # 尾灯（光らせない暗い赤）
+    m["lamp"] = mat("el1_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（淡い面。光る方は lit）
+    m["tail"] = mat("el1_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)        # 尾灯（暗い赤。光る方は lit）
     m["plate"] = mat("el1_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)     # 数字板（暗い銀）
     m["frame"] = mat("el1_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("el1_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
@@ -75,13 +78,18 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit・window を使う。"""
+    return dict(m, window=light_mat(m["glass"], "window"), lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(m["tail"], "tail"))
+
+
 def build(variant):
     heading = V.HEADING[variant]
     front = V.FRONT_UNITS * V.M_PER_UNIT
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("eloco1", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠（全幅）と床下の機器箱（台車の間）
     box("frame", -L + 0.1, -0.1, -HW + 0.03, HW - 0.03, 0.9, BODY_Z + 0.01, m["frame"], parent=P)
@@ -114,7 +122,9 @@ def build(variant):
             ya, yb = side_y(s, e, -0.02, 0.025)
             box(f"rw{s}{k}", x0, x1, ya, yb, WIN_Z[0], WIN_Z[1] - 0.1, m["dark"], bevel=0.02, parent=P)
             ya, yb = side_y(s, e, -0.02, 0.03)
-            box(f"rwg{s}{k}", x0 + 0.08, x1 - 0.08, ya, yb, WIN_Z[0] + 0.07, WIN_Z[1] - 0.17, m["glass"], parent=P)
+            z0, z1 = WIN_Z[0] + 0.03, WIN_Z[1] - 0.16
+            box(f"rwg{s}{k}", x0 + 0.08, x1 - 0.08, ya, yb, z0, z1 - WIN_EDGE, m["window"], parent=P)
+            box(f"rwe{s}{k}", x0 + 0.08, x1 - 0.08, ya, yb, z1 - WIN_EDGE, z1, m["glass"], parent=P)
         # 2 軸台車 2 つ: 灰の側枠・軸箱 2 つ・ばね箱・車輪 2 軸（鋼の輪 + 暗いハブ）
         for bx in BOGIE_X:
             yb0, yb1 = side_y(s, FRAME_Y[0], 0.0, FRAME_Y[1] - FRAME_Y[0])
@@ -136,6 +146,8 @@ def build(variant):
     # 緩衝梁・連結器。前面の飾りは面から 0.03m までしか出さない（真横の向きで端に縦の筋を出さない）
     for sgn, tag in ((1, "f"), (-1, "r")):
         end = -XE if sgn > 0 else -L + XE
+        # 前の端は前照灯だけ、後ろの端は尾灯だけを光らせる（#963）
+        lamp, tail = (m["lamp_lit"], m["tail"]) if sgn > 0 else (m["lamp"], m["tail_lit"])
 
         def xr(a, b, end=end, sgn=sgn):
             return (end + a, end + b) if sgn > 0 else (end - b, end - a)
@@ -149,11 +161,11 @@ def build(variant):
             xa, xb = xr(-0.02, 0.025)
             box(f"tlh{tag}{sy}", xa, xb, sy * 0.8 - 0.17, sy * 0.8 + 0.17, 1.55, 1.85, m["dark"], bevel=0.02, parent=P)
             xa, xb = xr(0.0, 0.03)
-            box(f"tl{tag}{sy}", xa, xb, sy * 0.8 - 0.1, sy * 0.8 + 0.1, 1.61, 1.79, m["tail"], parent=P)
+            box(f"tl{tag}{sy}", xa, xb, sy * 0.8 - 0.12, sy * 0.8 + 0.12, 1.56, 1.84, tail, parent=P)
         xa, xb = xr(-0.02, 0.025)
         box(f"hlh{tag}", xa, xb, -0.25, 0.25, 3.24, 3.56, m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(0.0, 0.03)
-        box(f"hl{tag}", xa, xb, -0.15, 0.15, 3.3, 3.5, m["lamp"], bevel=0.03, parent=P)
+        box(f"hl{tag}", xa, xb, -0.15, 0.15, 3.3, 3.5, lamp, bevel=0.03, parent=P)
         xa, xb = xr(-0.02, 0.03)
         box(f"np{tag}", xa, xb, -0.3, 0.3, 1.55, 1.85, m["plate"], parent=P)
         # 緩衝梁は車両の端から 0.03m 内側まで。連結器の頭は梁の前面から 0.02m だけ出す
