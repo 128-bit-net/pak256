@@ -95,8 +95,10 @@ class FakeGame:
     def capture_at(self, path, x, y, zoom=3):
         self.shots.append((os.path.basename(path), x, y, zoom, self.running))
         red = os.path.exists(os.path.join(self.kw["pak_dir"], "red.pak"))
-        level = 40 if self.kw.get("night") and not FakeGame.bright else 255
-        Image.new("RGB", (400, 300), (level, 0, 0) if red else (0, 0, level)).save(path)
+        green = os.path.exists(os.path.join(self.kw["pak_dir"], "green.pak"))
+        level = 40 if self.kw.get("night") else 255
+        colour = (level, 0, 0) if red else (0, level, 0) if green else (0, 0, level)
+        Image.new("RGB", (400, 300), (255, 255, 255) if FakeGame.bright else colour).save(path)
         return (200, 150)
 
 
@@ -256,14 +258,14 @@ class MainTest(Base):
 
     def test_night_zoom_and_variant_reach_the_game(self):
         FakeGame.track, FakeGame.calls = self.tracks(), []
-        put(os.path.join(self.t, "case", "red.pak"))
+        put(os.path.join(self.t, "case", "green.pak"))
         out = self.run_main("--before", os.path.join(self.t, "before"), "--night", "--zoom", "half", "quarter",
                             "--variant", "案B=" + os.path.join(self.t, "case"))
         self.assertEqual([g.kw["night"] for g in FakeGame.calls], [True] * 3)
         zooms = {n: zoom for g in FakeGame.calls for n, x, y, zoom, _ in g.shots}
         self.assertEqual((zooms["steam_e_half.png"], zooms["steam_e_quarter.png"]), (6, 8))
         with Image.open(os.path.join(out, "steam_e_half.png")) as im:
-            self.assertEqual(im.getpixel((im.width - 100, 100)), (40, 0, 0))  # 右端が案
+            self.assertEqual(im.getpixel((im.width - 100, 100)), (0, 40, 0))  # 右端が案
 
     def test_night_shots_that_stay_bright_fail(self):
         FakeGame.track = self.tracks()

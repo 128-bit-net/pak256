@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build  # noqa: E402
 import datgen  # noqa: E402
 
-# 絵を指すキー。値はセルの参照か `-`（絵なし）。数だけの値（pillar_distance など）は絵でない
+# 絵を指すキー。値はセルの参照か `-`（絵なし）。絵でないキー（貨物の名前・数）は NOT_PICTURES に名指しする
 PICTURE_KEY = re.compile(r"(?i)^[a-z_]*(image|icon|cursor|pillar|ramp|start|diagonal)")
 NOT_PICTURES = ("freightimagetype", "pillar_distance")  # 値は貨物の名前・橋脚の間隔
 REF_RE = re.compile(r"^(?:>\s*)?((?:[\w\-]+/|\./)*[\w\-]+)\.(\d+)\.(\d+)(?:,\s*-?\d+\s*,\s*-?\d+)?$")
@@ -162,10 +162,10 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(len(errors), 3, errors)
 
     def test_every_picture_key_is_read(self):
-        keys = ("icon", "cursor", "ramp[n]", "start[n]", "frontpillar[s]", "backdiagonal[ne]", "openimage[n]")
+        keys = ("icon", "cursor", "ramp[n]", "start[n]", "frontpillar[s]", "backdiagonal[ne]", "openimage[n]", "image[n]")
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "t.dat"), "w", encoding="utf-8") as f:
-                f.write("obj=bridge\nname=t\npillar_distance=2\n" + "".join(f"{k}=bad\n" for k in keys))
+                f.write("obj=bridge\nname=t\npillar_distance=2\n" + "".join(f"{k}={0 if k == 'image[n]' else 'bad'}\n" for k in keys))
             _, errors, _ = scan([tmp])
         self.assertEqual(len(errors), len(keys), errors)
 
