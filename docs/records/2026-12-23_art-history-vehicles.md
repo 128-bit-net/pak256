@@ -4,17 +4,14 @@
 
 ## 画像の作り方
 
-```bash
-python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records/2026-12-23_art-history-vehicles-screens
-```
+作り方と、版を足す手順は [art-history.md](../art-history.md)。車両の設定は `tools/art_history_vehicles.json`、画像は `docs/records/2026-12-23_art-history-vehicles-screens/`。
 
 - 版のタグの絵のシートから、斜め前の向きの 1 コマ（シートの先頭）を切り抜き、2 倍にして横に並べる。
 - 物ごとの枠の中央に絵の外枠の中心を合わせる。ゲームの中の位置（基準点）の違いは画像に出ない。
 - 前の版から形か色が変わった物の下に白い線を引く。
 - 会社の色は、何も選んでいない最初の会社の色がシートの色と同じ（[player-color.md](../player-color.md)）なので、置き換えない。
 - 夜の図は、本体の夜の計算（`display/simgraph16.cc` の `calc_base_pal_from_night_shift` を読んで、夜の深さ 4・明るさの設定 0）と夜に光る色をスクリプトで当てた物で、ゲームの画面ではない。
-- v0.18.0 の行は `origin/main` を読む。公開までに車両の絵が変わったら、上のコマンドで作り直す。
-- ほかの種類の頁では、設定の JSON の `items`（シートと切り抜く場所）と `versions` を差し替える。
+- v0.18.0 の行は公開前の `origin/main` を読んで作った。公開までに車両の絵が変わったら `--version v0.18.0` で作り直す。
 
 ![最初の絵と今の絵](2026-12-23_art-history-vehicles-screens/first-and-last.png)
 
@@ -30,8 +27,6 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 | v0.4.0 | バス・気動車 | #113 | Sonnet 5.5 | Sonnet 5.5 | medium |
 | v0.5.0 | 客船 | #162 | Sonnet 5.5 | Sonnet 5.5 | medium |
 | v0.5.0 | 旅客機 | #163 | Sonnet 5.5 | Sonnet 5.5 | medium |
-| v0.12.0 | 旅客機 | #566・#575 | Sonnet 5.5 | Sonnet 5.5 | medium |
-| v0.12.0 | 客船 | #571 | Sonnet 5.5 | Sonnet 5.5 | medium |
 | v0.13.0 | バス | #584 | Sonnet 5.5 | Sonnet 5.5 | medium |
 | v0.16.0 | バス | #690 | Sonnet 5.5 | Opus 5.5 | medium |
 | v0.17.0 | バス | #843 | Sonnet 5.5 | Sonnet 5.5 | medium |
@@ -42,4 +37,4 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 | v0.17.0 | 客船・旅客機 | #852 | Sonnet 5.5 | Sonnet 5.5 | medium |
 | v0.18.0 | 気動車 | #971 | Sonnet 5.6 | Opus 5.6 | medium |
 
-- v0.12.0 の #571・#575 は基準点（絵の位置）の直し、#566 のプロペラは並べた向きと別の向きの直し。車両の絵は v0.5.0 の行と同じで、v0.12.0 の行には白い線が付かない。
+- v0.12.0 の行は置かない。客船と旅客機の位置（#571・#575）と、ほかの向きのプロペラ（#566）だけの直しで、並べる向きの絵は v0.5.0 と同じ。

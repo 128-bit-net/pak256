@@ -212,7 +212,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
-| `art_history.py` | 版のタグの絵のシートから同じコマを切り抜いて並べる（絵の移り変わりの画像。[記録](records/2026-12-23_art-history-vehicles.md)） |
+| `art_history.py` | 版のタグの絵のシートから同じコマを切り抜いて並べる（絵の移り変わりの画像。[art-history.md](art-history.md)） |
 | `art_history_vehicles.json` | `art_history.py` の車両の設定（並べる物と版） |
 | `test_art_history.py` | `art_history.py` の検査（中央合わせ・白線・夜の色） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |

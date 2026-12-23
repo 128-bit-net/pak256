@@ -1,18 +1,24 @@
 """版のタグの絵のシートから同じコマを切り抜いて並べる（絵の移り変わりの画像。#976）。MIT License。
 
-使い方: python -X utf8 tools/art_history.py <設定の JSON> <出力のフォルダ>
+使い方: python -X utf8 tools/art_history.py <設定の JSON> <出力のフォルダ> [--version <name>]...
+
+--version を付けなければ、まだ無い画像だけを作る。付けると、その版の画像（夜の図も）を上書きする。ほかの版の画像は触らない。
+first-and-last.png は、何かの版を作るときに作り直す。手順は docs/art-history.md。
 
 設定の JSON:
   scale     拡大の倍率（最近傍）
+  slots     物ごとの枠の大きさ [幅, 高さ]（拡大する前の px）。公開した版と後から作る版の並びをそろえるために書く。
+            無ければ全部の版の絵から決める。枠より大きい絵があれば、枠を広げて知らせる
   items     横に並べる物。sheet（絵のシートのパス）と、切り抜く場所。場所は cell（1 コマの px）・col・row か、
             rect（[x, y, 幅, 高さ]）。版で場所やパスが違う物は overrides に {版の name: {差し替えるキー}}
   versions  並べる版（古い順）。name（ファイル名）、ref（git の版）、night（true なら夜の図も出す）
   mark_changed    true なら、前の版から絵の形か色が変わった物（初めて出る物も）の下に白い線を引く
   first_and_last  true なら「それぞれの最初の絵」と「最後の版の絵」の 2 段を first-and-last.png に出す
 
-物ごとに、全部の版の絵が入る大きさの枠を取り、絵の外枠の中心を枠の中央に合わせる（倍率は変えない）。
+物ごとに 1 つの大きさの枠を取り、絵の外枠の中心を枠の中央に合わせる（倍率は変えない）。
 位置だけが変わった版は、同じ画像になり、線も付かない。その版に無い物は場所を空ける。
 """
+import argparse
 import io
 import json
 import subprocess
@@ -102,7 +108,13 @@ def slots(config, data):
         found = [row[i].size for row in data.values() if row[i]]
         if not found:
             raise SystemExit(f"どの版にも絵が無い: {item['sheet']}")
-        out.append((max(w for w, _ in found), max(h for _, h in found)))
+        need = max(w for w, _ in found), max(h for _, h in found)
+        if "slots" in config:
+            pinned = config["slots"][i]
+            if need[0] > pinned[0] or need[1] > pinned[1]:
+                print(f"注意: 枠より大きい絵がある（{item['sheet']}: {need}）。公開済みの版と並びがずれる")
+            need = max(need[0], pinned[0]), max(need[1], pinned[1])
+        out.append(need)
     return out
 
 
@@ -137,29 +149,40 @@ def compose(rows, sizes, scale, marks=None, night=False):
     return out.resize((out.width * scale, out.height * scale), Image.NEAREST)
 
 
-def main(config_path, out_dir):
+def main(config_path, out_dir, only=()):
     config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    names = [v["name"] for v in config["versions"]]
+    unknown = sorted(set(only) - set(names))
+    if unknown:
+        raise SystemExit(f"設定に無い版: {', '.join(unknown)}")
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     data = frames(config)
     sizes = slots(config, data)
     marks = changed(config, data) if config.get("mark_changed") else {}
     scale = config.get("scale", 1)
+    wrote = False
     for v in config["versions"]:
         name = v["name"]
-        print(name, "無い物:", [i for i, part in enumerate(data[name]) if part is None])
-        compose([data[name]], sizes, scale, marks.get(name)).save(out / f"{name}.png", optimize=True)
-        if v.get("night"):
-            compose([data[name]], sizes, scale, night=True).save(out / f"{name}-night.png", optimize=True)
-        if marks:
-            print(name, "変わった物:", [i for i, m in enumerate(marks[name]) if m])
-    if config.get("first_and_last"):
-        names = [v["name"] for v in config["versions"]]
+        if only and name not in only:
+            continue
+        for night, path in ((False, out / f"{name}.png"), (True, out / f"{name}-night.png")):
+            if night and not v.get("night") or not only and path.exists():
+                continue
+            marked = None if night else marks.get(name)
+            compose([data[name]], sizes, scale, marked, night).save(path, optimize=True)
+            print(path.name, "無い物:", [i for i, part in enumerate(data[name]) if part is None],
+                  "線:", [i for i, m in enumerate(marked or []) if m])
+            wrote = True
+    if config.get("first_and_last") and wrote:
         first = [next((data[n][i] for n in names if data[n][i]), None) for i in range(len(config["items"]))]
         compose([first, data[names[-1]]], sizes, scale).save(out / "first-and-last.png", optimize=True)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit(__doc__)
-    main(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("config")
+    parser.add_argument("out_dir")
+    parser.add_argument("--version", action="append", default=[], help="この版の画像だけを作り直す（何度でも）")
+    args = parser.parse_args()
+    main(args.config, args.out_dir, args.version)

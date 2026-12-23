@@ -1,5 +1,9 @@
 """tools/art_history.py の検査: 位置だけの違いは同じ画像になり、変わった物にだけ線が付く。MIT License。"""
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -42,6 +46,22 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertEqual(lit.getpixel((2, 4))[:3], (0xD3, 0xC3, 0x80))
         plain = art_history.night_of(sheet_with(2, (200, 100, 200)))
         self.assertEqual(plain.getpixel((2, 4))[:3], (63, 31, 94))
+
+    def test_main_keeps_published_images_unless_the_version_is_named(self):
+        config = {"items": [{"cell": 32, "col": 0, "row": 0, "sheet": "s.png"}], "first_and_last": True,
+                  "versions": [{"name": "v1", "ref": "a"}, {"name": "v2", "ref": "b"}]}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(art_history, "sheet", lambda ref, path: sheet_with(2, (200, 0, 0))):
+            path = Path(tmp) / "c.json"
+            path.write_text(json.dumps(config), encoding="utf-8")
+            old = Path(tmp) / "v1.png"
+            old.write_bytes(b"old")
+            art_history.main(path, tmp)
+            self.assertEqual(old.read_bytes(), b"old")
+            self.assertTrue((Path(tmp) / "v2.png").exists())
+            (Path(tmp) / "v2.png").write_bytes(b"old")
+            art_history.main(path, tmp, ["v1"])
+            self.assertNotEqual(old.read_bytes(), b"old")
+            self.assertEqual((Path(tmp) / "v2.png").read_bytes(), b"old")
 
 
 if __name__ == "__main__":
