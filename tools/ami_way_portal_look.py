@@ -37,6 +37,7 @@ MOSS = lit(98, 106, 68)
 # 雪: 雪の気候の地面（texture-climate の 8 番目。平均 187,197,212・明るさのばらつき 4.5）。8 段きざみで、赤が緑の 1 段下・青が 2 段上にそろう色
 SNOW = dict(dark=lit(178, 184, 195), mid=lit(188, 194, 205), light=lit(195, 201, 212))  # 差を 24 以下にして greys.level_steps がそろえる灰色に入れ、空の光の青さの分だけ赤に寄せる
 SNOW_RIM = lit(203, 208, 218)  # 笠石の上の雪（縁が読めるように、少し明るい）
+SNOW_SIDE = lit(163, 169, 180)  # 笠石の内側の面の雪（上の面の暗い方の色。日陰で黒い線にならないように光る色で塗る。描く明るさの設定で約 1.13 倍に写る）
 ASHLAR = (0.620, 0.545, 0.385)  # 切石（砂岩の色。青を下げて灰色から離す。灰色に近いと、8 段きざみで桃色か緑に寄る）
 
 
@@ -280,6 +281,10 @@ def earth(name, d, height, half, deep, rise, opened, copies, snow):
         for u in (1, -1):
             if u not in opened:
                 edge = np.minimum(edge, half - RIM - tt * u)
+        if snow:  # 笠石のきわは吹きだまりにして、笠石の影が細い線に見えないようにする（笠石より高くはしない）
+            rim = rise * np.clip((TILE / 2 - ss) / 0.8, 0, 1) - 0.01  # 笠石の高さ。奥の 0.8 で 0 まで下がる（ami_way_portal.dress の fade）
+            drift = height + np.minimum(rim, _room(d, x, y) + 0.004)
+            z = np.maximum(z, z + (drift - z) * (1 - ease(edge, 0.0, 0.45)))
         rgb = (_snow_rgb if snow else _soil_rgb)(x, y, edge)
         n, m = x.shape
         index = np.arange(n * m).reshape(n, m)
@@ -382,6 +387,34 @@ def cover(objects, d, half, height, mat):
                 f.material_index = index
 
 
+def snow_side(name, d, half, deep):
+    """雪の絵の笠石の、上の面を向いた内側の面を、雪の影の色にする（元のコンクリートのままだと、日陰で割れ目のような暗い線に見える）"""
+    key = f"{name}_snow_side"
+    mat = bpy.data.materials.get(key)
+    if mat is None:
+        mat = bpy.data.materials.new(key)
+        mat.use_nodes = True
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        bsdf.inputs["Base Color"].default_value = (0, 0, 0, 1)
+        bsdf.inputs["Specular IOR Level"].default_value = 0.0
+        bsdf.inputs["Emission Color"].default_value = (*SNOW_SIDE, 1)
+        bsdf.inputs["Emission Strength"].default_value = 1.0
+    hits = 0
+    for ob in bpy.context.scene.objects:
+        if ob.type != "MESH" or not ob.data.materials or ob.data.materials[0].name != f"{name}_stone_snow":
+            continue
+        ob.data.materials.append(mat)
+        for f in ob.data.polygons:
+            c, n = f.center, f.normal
+            s, t = c.x * d.x + c.y * d.y + TILE / 2, c.y * d.x - c.x * d.y
+            back, across = n.x * d.x + n.y * d.y, n.y * d.x - n.x * d.y
+            if (back > 0.9 and abs(s - deep) < 0.02) or (across * t < 0 and abs(across) > 0.9 and abs(abs(t) - (half - RIM)) < 0.02):
+                f.material_index = len(ob.data.materials) - 1
+                hits += 1
+    if not hits:
+        raise SystemExit("[ami_way] 雪の笠石の内側の面が見つからない（ami_way_portal.dress の部品が変わった）")
+
+
 def blend(name, d, snow, height, rgb, half, deep, rise, opened, copies, hoods, stone_from=None):
     """躯体の外の面の材質を替え、上の面に土（雪の絵では雪）をかぶせる。deep・rise は正面の笠石の奥行きと高さ。
     stone_from: 石積みにするとき、口の中心から石積みの始まる所（口の縁の外の端）まで。省くと全部コンクリート"""
@@ -395,5 +428,7 @@ def blend(name, d, snow, height, rgb, half, deep, rise, opened, copies, hoods, s
         name_wall = f"{name}_weathered"
     cover(hoods, d, half, height, paint(name_wall, wall)())
     earth(name, d, height, half, deep, rise, opened, copies, snow)
-    if not snow:
+    if snow:
+        snow_side(name, d, half, deep)
+    else:
         scattered(name, d, height, half, deep, rise, opened, copies)
