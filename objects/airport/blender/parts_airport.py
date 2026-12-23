@@ -201,7 +201,7 @@ def uv(t):
 
 def stand_small(sc, stop=0.50, full=False):
     """小さい駅・格納庫の舗装（タイルの 0.02〜0.98 と、誘導路の側の 0.30〜0.70）。stop は停止の線の位置（つながる辺から）。
-    full（駅）はタイルの端まで塗る。端を残すと、並べた駅の継ぎ目に芝が出る（#992）。"""
+    full（駅・格納庫。道具の絵でないとき）はタイルの端まで塗る。端を残すと、並べた継ぎ目に芝が出る（#992・#1001）。"""
     lo, hi, a, b = uv(0.0 if full else 0.02), uv(1.0 if full else 0.98), uv(0.30), uv(0.70)
     pts = [(lo, lo), (hi, lo), (hi, hi), (b, hi), (b, T), (a, T), (a, hi), (lo, hi)]
     flat(sc, [(lo, lo), (hi, lo), (hi, hi), (lo, hi)] if full else pts, 0.0, "pave", "pave")
