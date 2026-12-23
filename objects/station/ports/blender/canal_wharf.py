@@ -87,9 +87,10 @@ def build(variant):
     # 標識（今の位置: a 0.14・c 0.10〜0.115）と係船柱
     x, y = axy(axis, 0.1425, 0.1075)
     box("signpole", x - 0.06, x + 0.06, y - 0.06, y + 0.06, Z, Z + 3.0, M["steel"], parent=P)
+    ring, disc = light_mat(M["white"], "lamp"), light_mat(M["yellow"], "lamp")   # 丸板は停留所の標識と同じ決まりで夜に灯る（#1028）
     for ax in ("x", "y"):
-        cyl("sign_" + ax, x, y, Z + 2.7, 0.55, 0.1, ax, M["white"], verts=26, parent=P)
-        cyl("signin_" + ax, x + (0.06 if ax == "x" else 0), y + (0.06 if ax == "y" else 0), Z + 2.7, 0.4, 0.02, ax, M["yellow"], verts=26, parent=P)
+        cyl("sign_" + ax, x, y, Z + 2.7, 0.55, 0.1, ax, ring, verts=26, parent=P)
+        cyl("signin_" + ax, x + (0.06 if ax == "x" else 0), y + (0.06 if ax == "y" else 0), Z + 2.7, 0.4, 0.02, ax, disc, verts=26, parent=P)
     for a in (0.24, 0.76):
         x, y = axy(axis, a, 0.125)
         for k, (r, h, zc) in enumerate(((0.4, 0.14, 0.07), (0.24, 0.3, 0.29), (0.4, 0.15, 0.5))):

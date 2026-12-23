@@ -23,19 +23,20 @@ SNOW_ROW = 3     # シートの雪の絵の最初の行（道具の絵の行の�
 # 標識の灯り（sign_colors）のしきい値（描いた画素の値）
 SIGN_GREY_CHROMA = 16   # これ以下の色味の差は白・灰
 SIGN_WHITE = 0xC0       # これ以上は板の白、下は陰の縁
-SIGN_MARK = 50          # 赤・緑の印とみなす色の差
+SIGN_MARK = 50          # 赤・緑・黄の印とみなす色の差
 LAYOUTS = 8
 
 
 def sign_colors(cell, mask):
     """停留所の標識の灯り。ふつうの灯り（lamp）は 1 点でも掛かった画素を塗るので、数 px の丸い板が四角に太る。
     代わりに、画素の半分以上が板（マスク）の所だけを対象にし、描いた絵の白と灰を非減光の灰色（明るい所は C9C9C9、陰の縁は B3B3B3）に、
-    赤と緑の印を FF211D・01DD01 に、同じ位置で置き換える。白と印の混ざった画素は変えない。板と印の形は描いた絵のまま。#964"""
+    赤と緑の印を FF211D・01DD01 に、黄の印を FFFF53 に、同じ位置で置き換える。白と印の混ざった画素は変えない。板と印の形は描いた絵のまま。#964"""
     out = cell.copy()
     if not mask.getbbox():
         return out
     ss = mask.width // cell.width
     px, m = out.load(), mask.load()
+    yellow = lights._rgb(lights.LIGHTS["sign_yellow"][0][0])
     for y in range(cell.height):
         for x in range(cell.width):
             hit = sum(1 for j in range(ss) for i in range(ss) if m[x * ss + i, y * ss + j])
@@ -48,11 +49,14 @@ def sign_colors(cell, mask):
                 px[x, y] = (0xFF, 0x21, 0x1D)
             elif g - r >= SIGN_MARK:
                 px[x, y] = (0x01, 0xDD, 0x01)
+            elif min(r, g) - b >= SIGN_MARK:
+                px[x, y] = yellow
     return out
 
 
 def lit_sheet(sheet, work, places, sign=False):
     """組んだシートに、夜の灯り（tools/lights.py。不透明の置き換え）を置く。places は {変種: (列, 行)}。灯りのマスク（<変種>_light.png）の無い変種はそのまま。
+    sign=True の物は、lamp の印の所を標識の灯り（sign_colors）にし、ほかの印（小屋の窓など）はふつうに置く。
     灰色の段をそろえる後処理（tools/greys.py）は、光る灰色をずらさないように、この前にかける。道具の絵の元は昼の色のまま（places に入れない）。#964"""
     out = sheet.copy()
     for name, (col, row) in places.items():
@@ -61,10 +65,15 @@ def lit_sheet(sheet, work, places, sign=False):
             continue
         box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
         mask = Image.open(path).convert("RGBA").getchannel("R")
+        cell = out.crop(box)
         if sign:
-            out.paste(sign_colors(out.crop(box), mask), box[:2])
-            continue
-        got = lights.apply(out.crop(box), mask, mask.width // CELL, front=False)[0]
+            lamp = lights.value("lamp")
+            out.paste(sign_colors(cell, mask.point(lambda v: 255 if v == lamp else 0)), box[:2])
+            cell = out.crop(box)
+            mask = mask.point(lambda v: 0 if v == lamp else v)
+            if not mask.getbbox():
+                continue
+        got = lights.apply(cell, mask, mask.width // CELL, front=False)[0]
         flat = Image.new("RGB", (CELL, CELL), tool_art.CLEAR)
         flat.paste(got.convert("RGB"), mask=got.getchannel("A").point(lambda a: 255 if a else 0))
         out.paste(flat, box[:2])

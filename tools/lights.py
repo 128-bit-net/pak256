@@ -39,6 +39,7 @@ LIGHTS = {
     "lamp_head": ((0xC9C9C9,), 255, "opaque", False),  # 本社の街灯の頭（色は lamp と同じ。過半の画素だけにして、柱や笠の暗い画素を塗らない。#1028）
     # 時計の文字盤。明るい文字盤は暖色の 57656F だと昼を打ち消せる段が低く、面の明るさで夜の色が変わるので、昼が明るい C1B1D1（夜は D3C380）を低い α で重ねる（#1028）
     "dial": ((0xC1B1D1,), 110, "over", False),
+    "sign_yellow": ((0xFFFF53,), 255, "opaque", False),  # 桟橋・運河の船着き場の標識の黄の印（昼も夜も黄。stop_sheet.sign_colors がこの色を使う。#1028）
 }
 MIN_LEVEL = 5   # 打ち消しで段を下げる下限（これより薄いと夜に灯りに見えない）
 CORNER_ALPHA = 100   # front の角の画素の α（corner）
