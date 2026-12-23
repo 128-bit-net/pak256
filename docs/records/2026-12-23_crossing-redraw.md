@@ -18,9 +18,9 @@
 ![車両つき](2026-12-23_crossing-redraw/17-vehicles.png)
 ![上がった跳ね橋](2026-12-23_crossing-redraw/18-drawbridge-raised.png)
 ![架線](2026-12-23_crossing-redraw/11-catenary-fixed.png)
+![路面電車と架線](2026-12-23_crossing-redraw/19-tram.png)
 
 ## 残っていること
 
 - 狭軌・広軌の跳ね橋は、船が通っても上がらない（描き直しの前から同じ）。dat の waytype の並びが原因で、本体は waytype[1] の乗り物で閉じる。引いた: OTRP-KUTAv6 の dataobj/crossing_logic.cc（request_crossing）、infra/crossing/*canal*/*.dat
-- 路面電車が新しい架線の下を走る画面は撮っていない。架線の高さは変えていない。引いた: なし（tools/vehicle_check の場面に、路面電車を架線の下で走らせる組み方を探した tram_run.py はあるが、この回は流していない）
 - 公開サイトの画面は撮り直していない。変わる画面は issue #955 に一覧を書いた（最後にまとめて撮る）。
