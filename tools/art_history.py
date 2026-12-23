@@ -13,6 +13,8 @@ first-and-last.png は、何かの版を作るときに作り直す。手順は 
             rect（[x, y, 幅, 高さ]）。版で場所やパスが違う物は overrides に {版の name: {差し替えるキー}}
             線路のように数マス並べる物は、layers（重ねる順のシート）と tiles（{x, y, cells: シートごとの [row, col]}）。
             x は東、y は南のマス。cell はシートの 1 コマの px、tile はマスの幅の px。どれかのシートがその版に無ければ、その物は無い扱い
+            tiles の 1 マスに z（高さの段。省くと 0。1 段は tile/8 px）を書くと、その分だけ上に描く。橋の坂（地面の高さの
+            端と、高さを上げた中の桁）や橋脚を並べるのに使う。cells の 1 つを null にすると、そのマスではその層を描かない
             crop（{tile: [x, y], size: [w, h], shift: [dx, dy]}）があれば、そのマスの地面の中心を
             shift だけずらした所を中心に、決まった大きさで切り抜く（版で位置がそろう）
             木や煙のように別々のコマを横に並べる物は parts（{sheet, cell, col, row} の並び）と gap（間の px）
@@ -109,13 +111,24 @@ def mosaic(images, item, shade=None):
     at = [((t["x"] - t["y"]) * half, (t["x"] + t["y"]) * quarter, t) for t in item["tiles"]]
     left, top = min(x for x, _, _ in at), min(y for _, y, _ in at)
     size = max(x for x, _, _ in at) - left + cell, max(y for _, y, _ in at) - top + cell
-    out = Image.new("RGBA", size)
-    for x, y, tile in sorted(at, key=lambda a: a[1]):   # 奥のマスから
-        for img, (row, col) in zip(images, tile["cells"]):
+    unknown = sorted({k for t in item["tiles"] for k in t} - {"x", "y", "z", "cells"})
+    if unknown:
+        raise SystemExit(f"tiles のマスに無いキー: {', '.join(unknown)}（x, y, z, cells）")
+    step = item["tile"] // 8     # 高さ 1 段の px
+    rise = max(t.get("z", 0) for t in item["tiles"]) * step     # 一番高いマスが入るように上を空ける
+    out = Image.new("RGBA", (size[0], size[1] + rise))
+    top -= rise
+    # 奥のマスから。同じマスに高さの違う物があれば、低い方から
+    for x, y, tile in sorted(at, key=lambda a: (a[1], a[2].get("z", 0))):
+        lift = tile.get("z", 0) * step
+        for img, at_cell in zip(images, tile["cells"]):
+            if at_cell is None:
+                continue
+            row, col = at_cell
             part = img.crop((col * cell, row * cell, (col + 1) * cell, (row + 1) * cell))
             part = clear(part)
             # 夜の色は重ねる前の 1 枚ずつに当てる。半透明の灯りの色は、重ねた後では元の色が分からない
-            out.alpha_composite(shade(part) if shade else part, (x - left, y - top))
+            out.alpha_composite(shade(part) if shade else part, (x - left, y - top - lift))
     crop = item.get("crop")
     if not crop:
         return trim(out)

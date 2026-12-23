@@ -66,6 +66,48 @@ def road_list(*roads):
     return out
 
 
+class NightTest(unittest.TestCase):
+    """pause_at_night: 昼より暗くならなければ失敗する（ゲームは起動しない）。"""
+
+    def game(self, night_level, night=True):
+        g = game.Game.__new__(game.Game)
+        g.night, g.work = night, self.tmp.name
+        g.sent, g.paused = [], []
+
+        def sq(code, timeout=30, player_nr=0):
+            g.sent.append(code)
+            if "debug.pause" not in code:
+                return "1"
+            noon = f"h >= {game.NOON_HOURS[0]} &&" in code
+            g.paused.append("noon" if noon else "night")
+            return "stop " + ("24" if noon else "4")
+
+        def capture(path, **kw):
+            from PIL import Image
+            Image.new("RGB", (100, 200), (100,) * 3 if g.paused[-1] == "noon" else (night_level,) * 3).save(path)
+
+        g.sq, g.capture, g.check_fatal = sq, capture, lambda: None
+        return g
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_dark_night_passes_and_stays_paused(self):
+        g = self.game(30)
+        self.assertEqual(g.pause_at_night(), (100, 30))
+        self.assertEqual(g.paused, ["noon", "night"])
+        self.assertIn("return \"stop", g.sent[-1])   # 読みと一時停止は同じ Squirrel
+
+    def test_bright_night_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "昼の明るさのまま"):
+            self.game(100).pause_at_night()
+
+    def test_needs_night_game(self):
+        with self.assertRaises(ValueError):
+            self.game(30, night=False).pause_at_night()
+
+
 class SaveRoadTest(Base):
     # 一覧の前後は、道路の一覧に読めない中身
     HEAD = b"Simutrans 0.122.0.64-pak128\n\x00" + bytes(40)

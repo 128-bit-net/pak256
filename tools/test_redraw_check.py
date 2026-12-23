@@ -361,12 +361,24 @@ class InfraTest(TempRepo):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.drawn, [["pak256_a"]])
 
+    def test_conclusion_does_not_claim_no_diff_for_skipped_sheets(self):
+        """飛ばしたシートがあれば、結論を「差は無い」にしないで、確かめていない数を入れる（#1033）。"""
+        self.mark(self.A)
+        code, out = self.run_infra()
+        self.assertEqual(code, 0, out)
+        self.assertIn("描き直した 1 個に差は無い（1 個は描き直していないので確かめていない", out)
+        self.assertNotIn("[redraw] 差は無い", out)
+        self.mark(self.B)
+        out = self.run_infra()[1]
+        self.assertIn("2 個すべて描き直していないので、差は確かめていない", out)
+        self.assertNotIn("差は無い", out)
+
     def test_skipped_are_counted_and_force_removes_the_marks(self):
         name = self.mark(self.A)
         code, out = self.run_infra()
         self.assertEqual(code, 0, out)
         self.assertIn("描く 1 個・描き終えていて飛ばす 1 個", out)
-        self.assertIn("1 個のシートは今回描き直していない", out)
+        self.assertIn("1 個は描き直していないので確かめていない", out)
         code, out = self.run_infra(force=True, code=1)  # 描く前に失敗しても、印は残らない
         self.assertIn("描く 2 個", out)
         self.assertFalse(os.path.exists(ami_way.done_path(name)))
@@ -391,6 +403,16 @@ class InfraTest(TempRepo):
         with mock.patch.object(R.subprocess, "run", return_value=mock.Mock(returncode=7)) as run:
             self.assertEqual(R.render_infra(self.root, ["pak256_a"]), 7)
         self.assertEqual(run.call_args[0][0][-2:], ["render", "pak256_a"])
+
+    def test_main_accepts_ami_repo(self):
+        """--ami-repo は、ほかの道具と同じ引数。環境変数 AMI_REPO にして描く側へ渡す（#1033）。"""
+        with mock.patch.dict(os.environ, {}), mock.patch.object(R, "check_infra", return_value=0) as infra:
+            self.assertEqual(R.main(["--infra", "--ami-repo", "some/dir", "pak256_a"]), 0)
+            self.assertEqual(os.environ["AMI_REPO"], os.path.abspath("some/dir"))
+        self.assertEqual(infra.call_args.kwargs["names"], ["pak256_a"])
+        with mock.patch.object(R, "check_infra") as infra, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.main(["--infra", "--ami-repo"]), 2)
+        infra.assert_not_called()
 
     def test_main_dispatches_infra(self):
         with mock.patch.object(R, "check_infra", return_value=5) as infra:

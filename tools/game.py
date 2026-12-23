@@ -15,7 +15,7 @@
     python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47900 --interactive   # 起動して待つ（背景で動かす）
     python -X utf8 tools/game.py --port 47900 --send "return 1"            # Squirrel を流して結果を見る
     python -X utf8 tools/game.py --port 47900 --send "@capture_at 100,100 out/b.png"  # 飛んで撮る
-    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@quit も）
+    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@night・@quit も）
     python -X utf8 tools/game.py --port 47900 --player-nr 1 --send "return 1"  # 公共のプレーヤーで流す（#142）
 
 別の道具（tools/tree_check.py など）から使う（tools/vehicle_check/ の道具は launch.open_game で作る）:
@@ -35,8 +35,8 @@
 - 検証環境には書かない。写した作業フォルダ（既定は work/game/<ポート>/）だけを使う。
 - settings.xml は写さない（本体が送信用の記録を持っていて、起動のたびに使用状況を外へ送るため）。
 - config/simuconf.tab の末尾に day_night_shift = 0 を足して昼夜の切り替えを止める（夜の絵になって撮り直すのを防ぐ）。
-  夜の灯りを見るときだけ --night。
-- ほかの設定を足すときは Game(..., simuconf_extra=["show_names = 0"])（本体と pak の simuconf.tab の先頭に足す。#122）。
+  夜の灯りを見るときだけ --night。--night の --capture は、撮る前に夜の時刻で一時停止し、昼より暗いことを確かめる（Game.pause_at_night。#1033）。
+- ほかの設定を足すときは --simuconf "show_names = 0"（何度でも）・Game(..., simuconf_extra=["show_names = 0"])（本体と pak の simuconf.tab の先頭に足す。#122）。
 - 保存データの写しの街の道路・街どうしの道路の名前は、pak の config/simuconf.tab の指定に書き換える（新しい地図と同じ道路にする。#151）。
   保存された名前そのものを確かめるときは --keep-save-roads・Game(..., rewrite_roads=False)。
 - 起動に -singleuser・-set_workdir・-lang ja・-objects・-load・-mcp-port を付ける。言語は --lang・Game(lang=…)（#245）。
@@ -836,6 +836,23 @@ def alive(pid):
     return f'"{pid}"' in out.stdout.decode("utf-8", errors="replace")  # 日本語の Windows は cp932 で出す。PID の数字だけ見る
 
 
+# 本体（display/simview.cc）の時刻の数え方。1 日を 48 に割った番号（0〜11 と 42〜47 が夜の最も暗い明るさ）。
+NIGHT_HOURS, NOON_HOURS = (2, 7), (22, 26)
+HOUR_SQUIRREL = ("local t=world.get_time(); local d=[31,28,31,30,31,30,31,31,30,31,30,31]; local b=0; local v=t.ticks_per_month; "
+                 "while (v > 1) { v = v >> 1; b++ } "
+                 "local h=((((t.ticks % t.ticks_per_month) * d[t.month % 12]) >> (b - 17)) * 3 / 8192) % 48; ")
+NIGHT_RATIO = 0.7  # 夜の画面の明るさが昼のこの割合以上なら、暗くなっていない（実測は約 0.3。#1033）
+NIGHT_WAIT = 90  # 時刻を待つ実時間の秒（速さ 1 の 1 日は約 25 秒）
+
+
+def map_brightness(path):
+    """画面の PNG の、地図の部分（上の道具の帯と下の状態の帯を除く）の明るさの平均。"""
+    from PIL import Image, ImageStat
+    with Image.open(path) as im:
+        gray = im.convert("L")
+        return ImageStat.Stat(gray.crop((0, 80, gray.width, max(81, gray.height - 50)))).mean[0]
+
+
 class JobObject:
     """親が終わったら子も終わらせる Windows の Job Object（JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE。#59）。
 
@@ -1121,6 +1138,46 @@ class Game:
         with open(path, encoding="utf-8") as f:
             return self.sq(head + f.read(), timeout=timeout, player_nr=player_nr)
 
+    def pause_at_hour(self, hours, timeout=NIGHT_WAIT, poll=0.3):
+        """ゲーム内の時刻（1 日を 48 に割った番号）が hours（下限, 上限）に入ったら一時停止する。戻りは止めた番号。
+
+        時刻を読むのと止めるのは 1 つの Squirrel で行う（別々に呼ぶと、間に時刻が進む。#1001・#1022）。速さは 1 で進める。
+        """
+        lo, hi = hours
+        code = HOUR_SQUIRREL + f'if (h >= {lo} && h <= {hi}) {{ debug.pause(); return "stop " + h }} return "" + h'
+        self.sq("debug.set_game_speed(1); return 1")
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            out = self.sq(code)
+            if out.startswith("stop "):
+                return int(out.split()[1])
+            time.sleep(poll)
+            self.check_fatal()
+        raise RuntimeError(f"{timeout} 秒たっても時刻が {lo}〜{hi}（48 分割）にならなかった")
+
+    def pause_at_night(self, x=None, y=None, zoom=3):
+        """夜の時刻で一時停止して、画面が昼より暗いことを確かめる。戻りは (昼, 夜) の明るさ。止めたまま戻る。
+
+        昼に一時停止して撮り、夜に一時停止して撮って、地図の部分の明るさを比べる。昼の明るさのままなら RuntimeError。
+        x, y を渡すとそこへ飛んでから（省くと今の画面で）撮る。Game(night=True) で起動していること（違えば昼夜が
+        切り替わらない）。夜の絵でも建設中の絵は進まないので、置いた物がある場面は先に settle する。
+        """
+        if not self.night:
+            raise ValueError("pause_at_night は Game(night=True)（--night）で起動したときに使う")
+        if x is not None:
+            self.jump(x, y, zoom)
+            time.sleep(JUMP_WAIT)
+        probes = []
+        for name, hours in (("noon", NOON_HOURS), ("night", NIGHT_HOURS)):
+            self.pause_at_hour(hours)
+            path = os.path.join(self.work, f"probe_{name}.png")
+            self.capture(path)
+            probes.append(map_brightness(path))
+        noon, night = probes
+        if night > noon * NIGHT_RATIO:
+            raise RuntimeError(f"夜の画面が昼の明るさのまま（昼 {noon:.0f}・夜 {night:.0f}）。昼夜の切り替えが効いていない")
+        return noon, night
+
     def capture(self, path, timeout=30, keep_mark=False, tries=CURSOR_TRIES):
         """画面を PNG に撮る（capture_screen）。
 
@@ -1333,7 +1390,7 @@ class Game:
 # --- 開いたままのゲームへ命令を流す（#85） ---
 # 作業フォルダの inbox/ に <番号>.cmd を置くと、見張っている側（--interactive）が流して <番号>.out に結果を書く。
 # .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前か番号>・@settle [秒]・@month <月>・
-# @player <番号> <Squirrel>・@quit）。命令を流している間は inbox/busy にその 1 行目を置き、順番が来なかった送りがそれを理由にする（#142）。
+# @night・@player <番号> <Squirrel>・@quit）。命令を流している間は inbox/busy にその 1 行目を置き、順番が来なかった送りがそれを理由にする（#142）。
 INBOX = "inbox"
 BUSY = "busy"
 CMD_TIMEOUT = 300  # 1 つの Squirrel の待ち秒（AMI の game.sh の RUN と同じ。長い見本のため）
@@ -1373,12 +1430,15 @@ def run_command(g, text):
     if name == "settle":
         g.settle(float(arg) if arg else 15)
         return "settled"
+    if name == "night":
+        noon, night = g.pause_at_night()
+        return f"夜で一時停止した（明るさ 昼 {noon:.0f}・夜 {night:.0f}）"
     if name == "month":
         if not arg.isdigit():
             raise ValueError("@month には月（0〜11。0 = 1 月）を渡す")
         g.wait_month(int(arg))
         return str(int(arg))
-    raise ValueError(f"知らない指示: @{name}（@capture・@capture_at・@dialog・@settle・@month・@player・@quit）")
+    raise ValueError(f"知らない指示: @{name}（@capture・@capture_at・@dialog・@settle・@month・@night・@player・@quit）")
 
 
 def write_result(out, body):
@@ -1521,6 +1581,8 @@ def main():
     add_pak_argument(ap)
     add_drive_arguments(ap)
     ap.add_argument("--night", action="store_true", help="昼夜の切り替えを止めない（夜の灯りを見るとき）")
+    ap.add_argument("--simuconf", action="append", default=[],
+                    help="simuconf.tab に足す行（例: \"show_names = 0\"。何度でも）")
     ap.add_argument("--keep", action="store_true", help="閉じた後も作業フォルダを残す")
     ap.add_argument("--sound", choices=("load", "on"),
                     help="音を読む（省くと -mute）。load は読むだけで鳴らさない。on はスピーカーから鳴る")
@@ -1530,7 +1592,7 @@ def main():
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     ap.add_argument("--interactive", action="store_true", help="起動して、命令を待つ（--send で流す）。@quit・無音・Ctrl+C で閉じる")
     ap.add_argument("--idle-limit", type=int, default=IDLE_LIMIT, help="--interactive で命令が来ない秒（超えたら閉じる）")
-    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前>・@settle [秒]・@month <月>・@player <番号> <Squirrel>・@quit")
+    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前>・@settle [秒]・@month <月>・@night・@player <番号> <Squirrel>・@quit")
     ap.add_argument("--player-nr", type=int, help=f"Squirrel（--script・--send・--send-file）を流すプレーヤー（公共は {PUBLIC_PLAYER}。省くと 0）")
     ap.add_argument("--send-file", help="--send の代わりに、Squirrel のファイルを流す")
     ap.add_argument("--timeout", type=int, default=120, help="--send の答えを待つ秒")
@@ -1554,6 +1616,12 @@ def main():
             view = parse_view(args.at)
         except ValueError as e:
             sys.exit(f"--at: {e}")
+    if args.simuconf and (args.send is not None or args.send_file):
+        sys.exit("--simuconf は起動する呼び出し（--interactive など）に付ける")
+    try:
+        check_simuconf_lines(args.simuconf)
+    except ValueError as e:
+        sys.exit(f"--simuconf: {e}")
     if args.pak is not None and (args.send is not None or args.send_file):
         sys.exit("--pak は起動する呼び出し（--interactive など）に付ける")
     if args.pak is not None and args.build:
@@ -1586,7 +1654,8 @@ def main():
     try:
         with Game(args.env, args.save, args.port, work=args.work, night=args.night, extra_paks=args.extra_pak,
                   client=args.mcp_client, keep=args.keep, port_range=args.port_range,
-                  rewrite_roads=not args.keep_save_roads, pak_dir=args.pak, sound=args.sound, **game_options(args)) as g:
+                  rewrite_roads=not args.keep_save_roads, pak_dir=args.pak, sound=args.sound, simuconf_extra=args.simuconf,
+                  **game_options(args)) as g:
             if args.interactive:
                 print(f"[interactive] 待っている。別の窓から: python -X utf8 tools/game.py --port {args.port} --send \"return 1\"", flush=True)
                 try:
@@ -1595,6 +1664,9 @@ def main():
                     pass
             for s in args.script:
                 print("[script]", g.sq_file(s, player_nr=args.player_nr or 0), flush=True)
+            if args.capture and args.night:
+                noon, night = g.pause_at_night(*(view or ()))
+                print(f"[night] 明るさ 昼 {noon:.0f}・夜 {night:.0f}", flush=True)
             if args.capture:
                 if view is None:
                     g.capture(args.capture)
@@ -1603,7 +1675,7 @@ def main():
                     cx, cy = g.capture_at(args.capture, *view)
                     print(f"[capture] {args.capture} 中心=({cx},{cy})", flush=True)
             g.check_fatal()  # 最後の命令の後に止まっていても、成功にしない
-    except GameFatalError as e:  # with を抜けるときに閉じてある
+    except RuntimeError as e:  # GameFatalError も。with を抜けるときに閉じてある
         sys.exit(f"[game] {e}")
     if g.left_over:
         sys.exit(1)
