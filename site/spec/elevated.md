@@ -25,7 +25,7 @@
 - **高架・橋の床は、下の地面のマスの物（木・建物・道）を床の高さで切って描きます。** dat の `clip_below`（way と橋。`0` は切らない、`1` は切る。書かないと `1`）で替えられ、効くのはプレーヤーの表示の設定（no cut・all cut・pak dependence）が「pak dependence」（pak に従う。既定）のときだけです。橋の上には道・線路が載るので、橋の dat でなく上の道・線路の値が効きます。本家の makeobj はこのキーを pak に書きますが、OTRP の makeobj は書きません。詳しくは AMI の [床の下の切り取り](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md#床の下の切り取りclip_below)。
 - **pak256 はどの高架も切ります**（dat に `clip_below` を書きません）。切らないと、床より高い建物の屋根が、床や走る車両の手前に描かれるためです。
   - 切ると、床の下の建物や木の上が水平に切れて見えます。`0` にすると丸ごと描かれますが、pak256 は建物が高く（2 段の高架の下に、絵が地面の線から 90px まで上に出る建物が建つ。床は 64px）、モノレールの高架の下の切妻の屋根が、走る車両を貫いて見えました（[#1044](https://github.com/128-bit-net/pak256/issues/1044)）。線路と道路の高架は床が広く、屋根が線路や車道の上に乗って見えます。
-  - 自分の高架を作るときの目安: 下に床より高い物が建つなら切ります。下に建つ物がどれも床より低いなら、`0` にできます（AMI は在来線の高架を `0` にしています）。
+  - 自分の高架を作るときの目安: `0` は建物が丸ごと見える代わりに、床より高い部分が床や車両に重なります。下に建つ建物の高さと床の幅で決めてください（AMI は在来線の高架で、重なりを承知で `0` にしています）。
 - **絵が 96px（3 段）以上上に出る建物の上には、2 段の高架を通せません。** pak256 の街の建物では、事務所の 3 種（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）です。
 
 <!-- 確かめた場所: 撮り比べ（建物・木・走る車両）は docs/records/2026-12-24_clip-below.md（#1044）。本体の読みと makeobj 60.12 の pak の比べは AMI の docs/reference/way-addon.md（2026-12-24）。建物の高さは本体の descriptor/building_desc.cc の get_drawn_height（1 段 32px で切り捨て）と bauer/wegbauer.cc の check_fixed_height_clearance の読みと、pak256 の街の建物の pak の値（#1044 のコメントの表） -->

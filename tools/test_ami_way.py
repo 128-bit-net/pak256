@@ -53,6 +53,10 @@ class ConvertTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertNotIn("ami_road_local.", "\n".join(out))
 
+    def test_ami_clip_below_is_dropped(self):
+        out = ami_way.convert_dat(AMI_DAT + "clip_below=0\n", "ami_road_local", "pak256_road_x", VALUES)
+        self.assertNotIn("clip_below", out)
+
     def test_leftover_ami_ref_stops(self):
         with self.assertRaises(SystemExit):
             ami_way.convert_dat(AMI_DAT + "image[ew][0]=ami_road_other.0.3,-128,-64\n", "ami_road_local", "pak256_road_x", VALUES)
