@@ -82,6 +82,8 @@ PLAYER1_RGB = {(0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60
 
 
 SNOW_ROW = 3  # シートの雪の絵の最初の行（draw_stops.py）
+# 雪が載らず、雪の季節も夏の絵を指す後ろの絵の向き（モノレールは柱の脚だけ、高架の旅客の駅はホームの床だけ）
+SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), "train_station_elev": (0, 1)}
 
 
 class StationTest(unittest.TestCase):
@@ -122,8 +124,8 @@ class StationTest(unittest.TestCase):
                     for i in range(layouts):
                         n = names(d[key][i])
                         shift = f",0,{ELEV_SHIFT}" if elev else ""  # 絵を上へずらした分の戻し（yoff）
-                        # 雪の季節の行。モノレールの手前のホームの向きの後ろの絵は柱の脚か空で雪が載らないので、夏の絵を指す
-                        snow = row if row == 0 and i < 8 and "monorail" in os.path.basename(p) else row + SNOW_ROW
+                        # 雪の季節の行。雪の載らない後ろの絵（SUMMER_BACK）は、夏の絵を指す
+                        snow = row if row == 0 and i in SUMMER_BACK.get(os.path.basename(p)[:-5], ()) else row + SNOW_ROW
                         want = [f"{os.path.basename(p)[:-5]}.{r}.{i}{shift}" for r in (row, snow)]  # 夏と雪
                         self.assertEqual(n, want, f"{p}: {key}[{i}] の絵")
                         self.assertEqual(has_art(row + SNOW_ROW, i), has_art(row, i), f"{sheet}: {row} 行 {i} 列の雪の絵の有無が夏と違う")
@@ -555,6 +557,38 @@ class NightLightTest(unittest.TestCase):
         self.assertEqual(out.getpixel((5, 150)), clear)
         self.assertEqual(out.crop((0, 256, 512, 512)).tobytes(), sheet.crop((0, 256, 512, 512)).tobytes())
         self.assertEqual(out.crop((256, 0, 512, 256)).tobytes(), sheet.crop((256, 0, 512, 256)).tobytes())
+
+
+class SnowArtTest(unittest.TestCase):
+    """雪の絵（#1026）。シートの雪の行は道具の絵の行の下（突堤は 6 行、ほかは 3 行下）に、夏と同じ並びで置く。"""
+
+    def pairs(self):
+        """(物, 夏のセル, 雪のセル, 行, 列)。夏に絵のある升だけ。雪が載らず夏の絵を指す升（SUMMER_BACK）は除く。"""
+        from PIL import Image
+        for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.png"), recursive=True)):
+            name = os.path.basename(p)[:-4]
+            with Image.open(p) as src:
+                im = src.convert("RGB")
+            rows, top = (range(5), 6) if name == "large_jetty" else (range(2), SNOW_ROW)
+            self.assertIn(im.height // 256, (top * 2 - 1, top + 2), name)
+            for r in rows:
+                for c in range(im.width // 256):
+                    summer, snow = (im.crop((c * 256, y * 256, c * 256 + 256, y * 256 + 256)) for y in (r, r + top))
+                    if len(set(summer.get_flattened_data())) > 1 and not (r == 0 and c in SUMMER_BACK.get(name, ())):
+                        yield name, summer, snow, r, c
+
+    def test_snow_differs_from_summer(self):
+        """雪の升は夏の写しでない（雪の部品が足されないまま描き直すと落ちる）。"""
+        for name, summer, snow, r, c in self.pairs():
+            changed = sum(1 for a, b in zip(summer.get_flattened_data(), snow.get_flattened_data()) if max(abs(x - y) for x, y in zip(a, b)) > 24)
+            self.assertGreater(changed, 20, f"{name} {r} 行 {c} 列の雪の絵が夏と同じ")
+
+    def test_snow_lamps_match_summer(self):
+        """灯りの色の画素は夏と同じ位置。標識の縁の 1 画素は、後ろが透明か雪かで板の白に数えるかが変わる。"""
+        lamps = {(201, 201, 201), (87, 101, 111), (77, 77, 77)}
+        for name, summer, snow, r, c in self.pairs():
+            a, b = ({i for i, px in enumerate(cell.get_flattened_data()) if px in lamps} for cell in (summer, snow))
+            self.assertLessEqual(len(a ^ b), 1, f"{name} {r} 行 {c} 列の灯りが夏と違う")
 
 
 class LevelTest(unittest.TestCase):

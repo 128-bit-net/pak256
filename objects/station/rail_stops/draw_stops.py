@@ -31,6 +31,7 @@ STOPS = {
         name="pak256_train_station_elev",
         dat={"waytype": "track", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
         note="高架の駅（旅客・郵便）。高架の床の中に収まる細いホームに、屋根つきの待合",
+        summer_back=(0, 1),  # この向きの後ろの絵はホームの床だけで雪が載らないので、雪の季節も夏の絵を指す
     ),
     "freight_station_elev": dict(
         name="pak256_freight_station_elev",
@@ -47,9 +48,10 @@ def fmt(v):
 SNOW_ROW = 3  # シートの雪の絵の最初の行（道具の絵の行の下）
 
 
-def image(key, row, i):
+def image(key, row, i, share=False):
     """夏（0）と雪（1）の 2 枚。雪の絵は、雪の気候と雪線の上で使われる（本体の季節の絵の選び方）。"""
-    return f"{{0: {key}.{row}.{i}, 1: {key}.{row + SNOW_ROW}.{i}}}"
+    snow = row if share else row + SNOW_ROW
+    return f"{{0: {key}.{row}.{i}, 1: {key}.{snow}.{i}}}"
 
 
 def table(key, o):
@@ -72,7 +74,7 @@ def table(key, o):
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
     for i in range(LAYOUTS):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i, i in o.get('summer_back', ()))}}}}}}}}}")
     lines.append("frontimage:")
     for i in range(LAYOUTS):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
