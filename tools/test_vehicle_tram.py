@@ -137,7 +137,7 @@ class TestTram(unittest.TestCase):
         for spec in self.mod.SPECS:
             img = self.sheet(spec)
             for d in V.DIRECTIONS:
-                assert_lamps_by_direction(self, self.cell(img, d), d, spec["name"], windows=True)
+                assert_lamps_by_direction(self, self.cell(img, d), d, spec["name"], windows=True, rear_windows=False)
 
     def test_no_special_colors_and_binary_alpha(self):
         assert_clean(self, self.img, allow=PLAYER1 | NIGHT_LIGHTS)   # 窓の下は会社の色1（#820）、夜の窓・前照灯・尾灯（#963）

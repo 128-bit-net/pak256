@@ -44,9 +44,10 @@ HEAD_LIGHT, TAIL_LIGHT = (0xC9, 0xC9, 0xC9), (0xFF, 0x21, 0x1D)
 WINDOW_LIGHT = ((0x4D, 0x4D, 0x4D), (0x57, 0x65, 0x6F))
 
 
-def assert_lamps_by_direction(case, cell, direction, msg="", windows=False):
+def assert_lamps_by_direction(case, cell, direction, msg="", windows=False, rear_windows=True):
     """1 セルの灯り（#963）: 前が見える向き（s・se・e）は前照灯だけ、後ろが見える向き（w・n・nw）は尾灯だけ。どれも 4 画素以上（等倍で見える大きさ）。
-    windows=True なら側窓の光る色が横の見える向きにあり、False ならどの向きにも無い。"""
+    windows=True なら側窓の光る色が横の見える向きにあり、False ならどの向きにも無い。
+    前の窓は光らせないので正面（se）は 0。rear_windows=False（後ろも運転台の路面電車）なら真後ろ（nw）も 0。"""
     colors = [p[:3] for p in cell.getdata() if p[3]]
     head, tail = colors.count(HEAD_LIGHT), colors.count(TAIL_LIGHT)
     if direction in ("s", "se", "e"):
@@ -58,7 +59,9 @@ def assert_lamps_by_direction(case, cell, direction, msg="", windows=False):
     lit = sum(colors.count(c) for c in WINDOW_LIGHT)
     if not windows:
         case.assertEqual(lit, 0, f"{msg} {direction}: 光らせない窓が光る")
-    elif direction not in ("se", "nw"):   # 正面・真後ろの向きは側窓が見えない
+    elif direction == "se" or (direction == "nw" and not rear_windows):
+        case.assertEqual(lit, 0, f"{msg} {direction}: 運転台の窓が光る")
+    elif direction != "nw":   # 正面・真後ろの向きは側窓が見えない
         case.assertGreater(lit, 30, f"{msg} {direction}: 側窓")
 
 

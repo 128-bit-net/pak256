@@ -16,14 +16,11 @@ from vehicle_testlib import (NIGHT_LIGHTS,   # noqa: E402
     PLAYER1,
     PLAYER2,
     TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_clean, assert_docs_values, assert_lamps_by_direction,
+    HEAD_LIGHT, TAIL_LIGHT,
     assert_translated, doc_of, docs_names, load_module, player_allow, screen_size, standards_rows,
 )
 
 ROAD_DIR = os.path.join(VEHICLE_DIR, "road")
-
-
-# 前照灯・尾灯の光る色（tools/lights.py の lamp・tail）
-LAMP_COLORS = ((0xC9, 0xC9, 0xC9), (0xFF, 0x21, 0x1D))
 
 
 def load_draw_vehicles():
@@ -299,7 +296,7 @@ class TestRoadVehicles(unittest.TestCase):
                     cell = img.crop((i * V.CELL, r * V.CELL, (i + 1) * V.CELL, (r + 1) * V.CELL))
                     px = cell.load()
                     lamps.append({(x, y, px[x, y][:3]) for y in range(V.CELL) for x in range(V.CELL)
-                                  if px[x, y][3] and px[x, y][:3] in LAMP_COLORS})
+                                  if px[x, y][3] and px[x, y][:3] in (HEAD_LIGHT, TAIL_LIGHT)})
                 for r in range(1, len(lamps)):
                     self.assertEqual(lamps[r], lamps[0], f"{spec['name']} {r} 行 {d}")
 
