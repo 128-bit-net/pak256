@@ -356,6 +356,7 @@ python -X utf8 tools/build.py
     - 入口の幅と高さは、モデルが `dims.json` の `depot.<種類>.door_w`・`door_h` から読む。一番高い所は、上を通る高架・橋の床の下面（9.18m。`parts_depot.py` の `TOP`）より低くする。寸法を直したら `blender -b -P objects/station/depots/blender/check_depots.py --` で、上端・タイルの外・車両の空間を見る。
     - 奥の絵の床は、道の絵の幅を避けた両脇だけに描く（OTRP は道 → 車庫の順に描くので、道の上に描くと線路が隠れる。`dataobj/objlist.cc`。前は、ほかのアドオンの道と合わせるために床を描かなかった。判断 163・164。幅の広いほかのアドオンの道では、床が道の縁に掛かる）。
     - 向き 1〜3 は、入口が南の形を裏返しも含めて回す。字や、左右で形の違う印は描かない。
+    - 奥の絵の、手前の絵に隠れる画素は、手前の絵と同じにする（`render_depots.py` の `cover`。[#992](https://github.com/128-bit-net/pak256/issues/992)）。上を高架が通る升は本体が高架の高さで切る（`simplan.cc` の `display_obj`）が、道がつながる北・西の隣の升は車庫の奥の絵を切らずに描き足す（`boden/grund.cc` の「display background s/e」）。高架の向こうに奥の絵が見え、壁の上の面（屋根の影で黒い）が黒い線になった。手前の絵が不透明な所は、ふだんは手前の絵しか見えないので、見た目は変わらない。
     - アイコンは `way_icons.py`、カーソル（入口が南の絵と札）は `render_depots.py` が、新しい絵から作る。
   - まくらぎをタイルの境に合わせるのは AMI がする（pak256 の差し替えは、版を上げたときに外した。[#558](https://github.com/128-bit-net/pak256/issues/558)）。
   - 分岐の切り替わった絵の道床（地面・高架の線路と路面軌道）: レールの無い向きの道床を描かない。AMI はこれを道床の部品の名前が `bed_fills` にあるかで見分けるが、pak256 は三角の塗りをやめるために `bed_fills` を空にしていて、路面軌道の床（`tram_bed`・`tram_edge`）は AMI の対象に無い。そのため AMI の版を上げただけでは道床が残るので、`sheetlib.py` の `_track_sheet` の行を書き換えて組み直す。路面軌道の T字の角を埋める小さい塗り（`tram_gore`）も、切り替わった絵には敷かない（`ami_way_blender.switch_bed_on_rails`・`ami_way_hooks.switch_bed_on_rails`。[#558](https://github.com/128-bit-net/pak256/issues/558)）。差し替える所が 1 か所でなければ描くときに止まる。高架は、道床を消した所に下の床が見える。

@@ -229,6 +229,18 @@ class AirportTest(unittest.TestCase):
                 self.assertGreater(sum(1 for a in light if a), 500, (i, row))
                 self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
 
+    def test_stop_pavement_reaches_the_tile_edges(self):
+        """駅の舗装は升の端まで（エプロンが塗る画素を全部塗る）。端を残すと、並べた駅の継ぎ目に芝が出る（#992）。"""
+        with Image.open(os.path.join(OBJ, "airport", "apron", "apron.png")) as im:
+            apron = [p != airport.CLEAR for p in zip(*[iter(im.convert("RGB").crop((0, 0, 256, 256)).tobytes())] * 3)]
+        self.assertGreater(sum(apron), 16000)
+        im = self.building("air_stop")
+        for row in (0, 1):
+            for layout in range(4):
+                cell = cell_of(im, row, layout).convert("RGB").tobytes()
+                holes = sum(1 for tile, p in zip(apron, zip(*[iter(cell)] * 3)) if tile and p == airport.CLEAR)
+                self.assertEqual(holes, 0, (row, layout))
+
     def test_winter_has_snow_on_the_buildings_and_none_on_the_ground(self):
         """雪の絵は、屋根に雪が載り（夏より明るい画素が多い）、舗装は夏と同じ色（周りのエプロンに雪の絵が無いので、継ぎ目を出さない。#901）。"""
         for key, summer, winter in (("air_stop", 0, 1), ("air_depot", 1, 3)):

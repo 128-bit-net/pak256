@@ -97,6 +97,7 @@ def build(variant): ...   # その変種の物を作る
 
 - モデルは `objects/station/depots/blender/`（`render_depots.py` が描く。[layout.md](layout.md) の「自前のインフラ」）。入口が南の形だけを書き、ほかの向きは裏返しも含めて回す。字や左右で形の違う印は描かない（裏返ると読めない）。
 - 奥の絵の床は、道の絵の幅の外だけに描く（本体は道 → 車庫の順に描く）。
+- 奥の絵は、手前の絵が不透明な画素を手前の絵と同じにする（`render_depots.py` の `cover`）。上を高架が通る升では本体が手前も奥も高架の高さで切る（`simplan.cc` の `display_obj`）が、道がつながる北・西の隣の升が奥の絵だけを切らずに描き足す（`boden/grund.cc` の「display background s/e」の `display_obj_bg`。本体 `OTRP-KUTAv6` の f20199816 で確かめた）。奥の絵に屋根の裏の黒い面が残っていると、高架の向こうに黒い線が出る（[#992](https://github.com/128-bit-net/pak256/issues/992)）。
 - 一番高い所は、上を通る高架・橋の床の下面（9.18m。`parts_depot.py` の `TOP`）より低くする。`check_depots.py` が見る。
 - 夜に灯る窓は、材質を `night_lit` にする。`render_depots.py` が夜に灯る色（[player-color.md](player-color.md) の「夜と灯りの色」）を入れる。
 
