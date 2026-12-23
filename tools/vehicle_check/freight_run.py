@@ -181,7 +181,10 @@ def lines_items(specs):
 
 
 def shoot_loaded(g, out, prefix, want=None, labels=None, seconds=240):
-    """積んだ編成が走っている所を 1 枚ずつ撮る。want が None なら線ごとに 2 枚、番号の集合なら編成の番号ごとに 1 枚。"""
+    """積んだ編成が走っている所を 1 枚ずつ撮る。want が None なら線ごとに 2 枚、番号の集合なら編成の番号ごとに 1 枚。
+
+    撮る前に一時停止して荷の数と位置を読み直す（読んでから撮るまでに荷を降ろすことがある。#1012・#1033）。
+    """
     seen = {}
     end = time.time() + seconds
     g.sq("debug.set_game_speed(2); return 1")
@@ -192,12 +195,19 @@ def shoot_loaded(g, out, prefix, want=None, labels=None, seconds=240):
             key = c.number if want else (c.name[:10], "loaded" if c.load > 0 else "empty", c.y)
             if key in seen or c.speed == 0 or c.load == 0:
                 continue
-            g.sq(f"gui.close_all_windows(); gui.jump({at(c.x, c.y)}); return 1")
-            time.sleep(0.3)
-            label = (labels or {}).get(c.number, len(seen))
-            g.capture(path(out, f"{prefix}_loaded_{label}_{c.x}_{c.y}"))
-            seen[key] = 1
-            print("[shot]", key, flush=True)
+            g.sq("debug.pause(); return 1")
+            try:
+                now = next((n for n in convoy_stats.convoys(g) if n.number == c.number), None)
+                if now is None or now.speed == 0 or now.load == 0:
+                    continue    # 止めるまでに降ろした・停まった。次の回で探し直す
+                g.sq(f"gui.close_all_windows(); gui.jump({at(now.x, now.y)}); return 1")
+                time.sleep(0.3)
+                label = (labels or {}).get(c.number, len(seen))
+                g.capture(path(out, f"{prefix}_loaded_{label}_{now.x}_{now.y}"))
+                seen[key] = 1
+                print("[shot]", key, flush=True)
+            finally:
+                g.sq("debug.set_game_speed(2); return 1")
     return seen
 
 

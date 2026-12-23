@@ -53,7 +53,9 @@ CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個�
     python -X utf8 tools/redraw_check.py --infra --kind road,track
     python -X utf8 tools/redraw_check.py --infra pak256_road_city
     python -X utf8 tools/redraw_check.py --infra --force pak256_road_city
-- 描き終えた物は飛ばす（ami_way.py の印）。止まったら同じコマンドで続きから流す。描き直すには --force。
+- 描き終えた物は飛ばす（ami_way.py の印）。止まったら同じコマンドで続きから流す。描き直すには --force。飛ばした物があれば、最後の行に
+  確かめていない数を出す（「差は無い」とは書かない）。
+- AMI の clone の場所は --ami-repo <フォルダ> か環境変数 AMI_REPO（--blender でも同じ）。
 - 比べるのは、対象の物のフォルダの way.json 以外のファイル（シートと dat）。--content も使える。
 - 流す前からシートや dat に変更があっても止めない（続きから流せるようにするため）。対象の dat は書き直す。
 - 終了コード: 0 = 差が無い、1 = 差か描画の失敗（AMI の clone や Blender が無いときも）がある、
@@ -430,9 +432,10 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
     return report(root, after, content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
 
 
-def report(root, after, content_only, failure, near=False):
+def report(root, after, content_only, failure, near=False, unchecked=None):
     """差と失敗を出して、終了コード（0 か 1）を返す。
-    near: GPU と CPU の描き方の差の幅（near_diff）に収まる PNG は、違う画素の割合と最大の差を出して差に数えない。"""
+    near: GPU と CPU の描き方の差の幅（near_diff）に収まる PNG は、違う画素の割合と最大の差を出して差に数えない。
+    unchecked: (描き直した数, 描き直していない数)。描き直していない物があれば、結論を「差は無い」にしない（#1033）。"""
     if content_only:
         passed = [(s, p) for s, p in after if png_bytes_only(root, s, p)]
         after = [d for d in after if d not in passed]
@@ -456,6 +459,11 @@ def report(root, after, content_only, failure, near=False):
         print(f"[redraw] {failure}")
     if after or failure:
         return 1
+    if unchecked and unchecked[1]:
+        drawn, skipped = unchecked
+        print(f"[redraw] 描き直した {drawn} 個に差は無い（{skipped} 個は描き直していないので確かめていない。描き直すには --force）" if drawn
+              else f"[redraw] {skipped} 個すべて描き直していないので、差は確かめていない（描き直すには --force）")
+        return 0
     print("[redraw] 差は無い")
     return 0
 
@@ -520,14 +528,14 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
     code = render(root, picked)
     print(f"[redraw] {time.monotonic() - start:.1f} 秒で流した")
     failure = f"描画が失敗した（終了コード {code}）。直して、--force を外して流すと続きから描く" if code else None
-    result = report(root, changes(root, dirs, inputs), content_only, failure)
     # 描き直した物は印の中身が変わる。読む物の絵が変わると、描き終えていた物も ami_way.py が描き直す。
     # 描画が失敗した物は印が消えるだけなので、描き直したに数えない
     redrawn = sum(read_mark(ami_way.done_path(n)) not in (None, mark) for n, mark in done.items())
     skipped = len(done) - redrawn
+    result = report(root, changes(root, dirs, inputs), content_only, failure, unchecked=(len(picked) - skipped, skipped))
     if redrawn:
         print(f"[redraw] 描き終えていた {redrawn} 個は、読む物が変わったので描き直した")
-    if skipped:
+    if skipped and result:
         print(f"[redraw] {skipped} 個のシートは今回描き直していない（描き直すには --force）")
     return result
 
@@ -704,7 +712,24 @@ def parse_args(args):
     return options
 
 
+def take_ami_repo(args):
+    """--ami-repo <フォルダ> を args から抜いて、環境変数 AMI_REPO にする（描く子プロセスが読む。ほかの道具と同じ引数）。
+    残りの引数を返す。値が無ければ None。"""
+    args = list(args)
+    while "--ami-repo" in args:
+        i = args.index("--ami-repo")
+        if i + 1 >= len(args) or args[i + 1].startswith("-"):
+            return None
+        os.environ["AMI_REPO"] = os.path.abspath(args[i + 1])
+        del args[i:i + 2]
+    return args
+
+
 def main(args):
+    args = take_ami_repo(args)
+    if args is None:
+        print(__doc__)
+        return 2
     if "--blender" in args:
         options = parse_blender_args([a for a in args if a != "--blender"])
         if options is None:

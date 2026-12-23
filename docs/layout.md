@@ -207,6 +207,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_shot_compare.py` | `shot_compare.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
 | `vehicle_shot.py` | 走る車両と飛行機を、直す前と後の pak で撮って並べる。運んだ量と収入だけも測る（[game-check.md](game-check.md) の「走る車両と飛行機を前後で撮る」） |
 | `test_vehicle_shot.py` | `vehicle_shot.py` の検査（ゲームは起動しない） |
+| `scene_shot.py` | 物を種類ごと・遊ぶ場面ごとに並べて置いて撮り、まとめの図にする。置けない物があれば名前を出して失敗する（[game-check.md](game-check.md) の「物を並べて撮る」） |
+| `scene_gallery.py` | `scene_shot.py` の既定の表（駅・建物・産業・車庫・信号・木・遊ぶ場面） |
+| `test_scene_shot.py` | `scene_shot.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
 | `page_shot.py` | 組んだサイトのページ全体を PNG にする道具（Edge の headless。[「サイトのページ全体を撮る」](#サイトのページ全体を撮る)。Windows だけ） |
 | `test_page_shot.py` | `page_shot.py` の検査（ブラウザは起動しない） |
 | `lint_config.py`・`test_lint_config.py` | `config/` の設定ファイルの書き方の検査（本体が黙って捨てる誤りを見つける。検査は `test_lint_config.py`） |
@@ -281,7 +284,7 @@ python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,rail
 引数なしの `redraw_check.py` は `infra/` を見ないので、自前のインフラのシートと dat は `--infra` で確かめる（[#406](https://github.com/128-bit-net/pak256/issues/406)）。`tools/ami_way.py render`（下の「自前のインフラ」）で描き直し、対象の物のフォルダの `way.json` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて終了コード 1 にする。AMI の clone と Blender が要る。
 
 - 1 個で約 30 秒かかり、4 個を並べて描く（下の「自前のインフラ」の `--jobs`）。26 個で約 5 分（`--infra --force`。2026-12-17、CPU 24 スレッド。今は 45 個。[記録](records/2026-12-16_wait-time.md)）。上の 4 本に分けても流せる。kind を足したら、どれかの行に足す。名前でも指定できる（`--infra pak256_road_city`）。
-- 描き終えた物は飛ばす。止まったときは同じコマンドを流せば続きから描く。始めに「描く N 個・飛ばす M 個」を出す。読む物（アイコンが読む物・踏切の道）の絵が変わると飛ばすはずの物も描くので、描いた後に、描き直した数と描き直していない数を出し直す。飛ばす印は Blender の版を見ないので、受け入れの確かめのように、全部を描き直して確かめるときは `--force` を付ける（途中で止まったら `--force` を外して流し直す）。
+- 描き終えた物は飛ばす。止まったときは同じコマンドを流せば続きから描く。始めに「描く N 個・飛ばす M 個」を出す。読む物（アイコンが読む物・踏切の道）の絵が変わると飛ばすはずの物も描くので、描いた後に、描き直した数と描き直していない数を出し直す。描き直していない物があれば、結論は「差は無い」と書かず、確かめていない数を出す（終了コードは 0 のまま）。AMI の clone の場所は `--ami-repo` でも渡せる（`--blender` も同じ）。飛ばす印は Blender の版を見ないので、受け入れの確かめのように、全部を描き直して確かめるときは `--force` を付ける（途中で止まったら `--force` を外して流し直す）。
 - 流す前からシートや dat に変更があっても止めない（挙げたうえで流す）。dat は書き直すので、手で直した内容は残らない。
 - `--content` は上の道具と同じ（PNG のバイトだけの違いを数えない）。
 - CI では流さない。CI の runner には Blender と AMI の clone を用意しておらず、全部の描画は `redraw` ジョブの時間の上限（15 分）に収まらない。Linux で描いた画素がコミットした絵と一致するかは確かめていない。

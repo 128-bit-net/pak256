@@ -1,5 +1,8 @@
 """灰色の面の段をそろえた絵の検査（#949・#901）。空港の建物は tools/test_air.py が見る。MIT License。"""
+import glob
+import importlib.util
 import os
+import re
 import sys
 import unittest
 
@@ -55,7 +58,49 @@ def pink_ratio(img):
     return 100 * pink / grey if grey else 0.0
 
 
+def _load(rel):
+    """objects/ の描くスクリプトを読み込む（Blender は起動しない。描く物の一覧を読むだけ）。"""
+    path = os.path.join(ROOT, "objects", *rel.split("/"))
+    sys.path.insert(0, os.path.dirname(path))
+    spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def levelled_names():
+    """描くスクリプトが level_art で灰色の段をそろえる絵の名前。名前を組み立てる物は、そのスクリプトの一覧から作る。"""
+    names = set()
+    for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            names.update(re.findall(r'level_art\(.*?, "([a-z0-9_/]+)"\)', f.read()))
+    names.update(f"city/town_buildings/{k}" for k in _load("city/town_buildings/blender/render_buildings.py").GREY_KEYS)
+    names.update(f"station/ports/{k}" for k in _load("station/ports/blender/render_ports.py").PORTS)
+    names.update(f"station/{folder}/{k}" for k, (_, folder, _) in _load("station/rail_stops/blender/render_rail.py").STOPS.items())
+    names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
+    return names
+
+
 class GreyArtTest(unittest.TestCase):
+    def test_every_levelled_art_is_listed(self):
+        """段をそろえて描く絵が、ART か LIT_ART にある（手で足す一覧の漏れ。#975・#1033）。"""
+        found = levelled_names()
+        for name in ("industry/coal_chain/coal_mine", "ground/temperate/basement", "city/town_buildings/office"):
+            self.assertIn(name, found)   # 拾い方が壊れて空になっていないこと
+        self.assertEqual(sorted(found - set(ART + LIT_ART)), [])
+
+    def test_every_level_art_caller_is_counted(self):
+        """名前を文字列で書かない呼び方をするスクリプトが増えたら、levelled_names に足すまで落ちる（#1033）。"""
+        computed = {"city/headquarters/blender/render_headquarters.py", "city/town_buildings/blender/render_buildings.py",
+                    "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py"}
+        for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
+            rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            if rel not in computed:
+                with self.subTest(rel):
+                    self.assertEqual(text.count("level_art("), len(re.findall(r'level_art\(.*?, "[a-z0-9_/]+"\)', text)))
+
     def test_no_step_mismatch_left(self):
         """描いた絵に、後処理をかけると変わる画素が残っていない（描き直しでかけ忘れていない）。"""
         for name in ART:

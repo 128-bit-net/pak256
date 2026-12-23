@@ -84,6 +84,22 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertEqual(part.size, (10, 6))
         self.assertEqual(part.getpixel((4, 2)), (0, 0, 200, 255))
 
+    def test_height_lifts_a_tile_and_null_skips_a_layer(self):
+        img = Image.new("RGBA", (16, 8), art_history.CLEAR + (255,))
+        img.paste((200, 0, 0, 255), (3, 3, 5, 5))
+        img.paste((0, 0, 200, 255), (11, 3, 13, 5))
+        # tile 8 は 1 段が 1px。同じマスの高さ 2 の物は 2px 上で、低い方より手前に描く
+        item = {"cell": 8, "tile": 8, "tiles": [{"x": 0, "y": 0, "z": 2, "cells": [[0, 1]]}, {"x": 0, "y": 0, "cells": [[0, 0]]}]}
+        got = art_history.mosaic([img], item)
+        self.assertEqual(got.size, (2, 4))
+        self.assertEqual((got.getpixel((0, 0)), got.getpixel((0, 3))), ((0, 0, 200, 255), (200, 0, 0, 255)))
+        near = art_history.mosaic([img], {**item, "tiles": [{"x": 0, "y": 0, "z": 1, "cells": [[0, 1]]}, item["tiles"][1]]})
+        self.assertEqual(near.getpixel((0, 1)), (0, 0, 200, 255))   # 重なる画素は高い方
+        layered = {"cell": 8, "tile": 8, "tiles": [{"x": 0, "y": 0, "cells": [[0, 0], None]}]}
+        self.assertEqual(art_history.mosaic([img, img], layered).getpixel((0, 0)), (200, 0, 0, 255))
+        with self.assertRaises(SystemExit):
+            art_history.mosaic([img], {**item, "tiles": [{"x": 0, "y": 0, "height": 2, "cells": [[0, 0]]}]})
+
     def test_frames_places_southern_tiles_shades_layers_and_skips_missing_sheets(self):
         def one(color):
             img = Image.new("RGBA", (8, 8), art_history.CLEAR + (255,))
