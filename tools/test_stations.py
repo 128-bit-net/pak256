@@ -412,7 +412,7 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
 
     def test_stop_roof_player_color(self):
-        """バス停・トラックの荷役所・路面電車の停留所の屋根は縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵と道具の絵には無い。"""
+        """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵と道具の絵には無い。"""
         from PIL import Image
         for name, folder, low, high in (("bus_stop", "road_stops", 400, 470), ("truck_stop", "road_stops", 300, 350),
                                         ("tram_stop", "tram_stops", 570, 650)):
@@ -434,7 +434,7 @@ class StationTest(unittest.TestCase):
         """停留所の屋根に会社の色2 は使わない（#1011。鉄道の駅と同じ作り）。"""
         from PIL import Image
         import playercolor
-        pc2 = {playercolor.PC2[4], playercolor.PC2[5]}
+        pc2 = set(playercolor.PC2)
         for name, folder in (("bus_stop", "road_stops"), ("truck_stop", "road_stops"), ("tram_stop", "tram_stops")):
             with Image.open(os.path.join(ROOT, "objects", "station", folder, name + ".png")) as im:
                 im = im.convert("RGB")
