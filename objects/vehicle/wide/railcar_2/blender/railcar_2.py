@@ -3,14 +3,14 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 形と色は標準軌の気動車 2 形（objects/vehicle/rail/railcar_2/blender/parts_dmu.py の build_car(cab=True)）と同じ作りで、大きさだけを広軌の寸法
 （objects/vehicle/wide/draw_wide.py の pak256_wide_railcar と同じ値）に拡げる。標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
-見分けは大きさでつける。色は車体の側面と前面が会社の色1（#816。標準軌の気動車 2 形と同じ作り）、屋根と裾の帯は淡い灰。
+見分けは大きさでつける。色は車体の側面と前面が会社の色1（#816。標準軌の気動車 2 形と同じ作り）、屋根は中くらいの灰（継ぎ目・通風器・排気筒と煤。#1029）、裾の帯は淡い灰。
 
 拡げ方:
 - 高さは、標準軌の 2 形の値に KZ（= 4.4 / 3.6 = 1.1 / 0.9。屋根の高さの比と床の比が同じ）を掛ける。運転室の前面・戸・窓・台車・車輪も同じ比で拡げ、
   前面の顔と窓の形（縦横の比）を標準軌とそろえる。外接枠や画素で決めた値（屋根の肩から頂 0.35m と次数 10、端の引っ込み 0.04m、側面の出、柱 0.3m、
   軸箱の下端 0.10m）は標準軌の値のまま。
 - 長さ方向は、両端（運転室・客室の戸）を KZ で拡げ、間の窓の列を長くして窓を 12 → 13 枚に増やす（窓 1 枚の形は標準軌を KZ 倍した物）。
-  屋根の通風器は長さの比で 3 → 4 つ。床下の機関・燃料タンクは台車の間の中ほどに置き直す。
+  屋根の通風器は間隔 2.5m のまま 6 → 8 つ。床下の機関・燃料タンクは台車の間の中ほどに置き直す。
 - 床下の物の横の位置は台車の幅（BOGIE_WIDTH_M。標準軌 2.2m → 2.4m）の比 KB で拡げる。
 夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 標準軌と同じ。客室の側窓（上の端の WIN_EDGE は元のガラス）と、前の端の前照灯・後ろの端の尾灯だけを光らせる。前面・運転室の側窓・戸の窓は光らせない。
 外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py・test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
@@ -23,6 +23,7 @@ import bpy
 import gap
 import litwin
 from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
+from roof_parts import SLOT, VENT, disc, roof_mat
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -67,16 +68,23 @@ WHEEL_R = 0.43 * KZ
 HALF_WB = 1.05 * KZ    # 2 軸台車の軸距の半分
 # 前の台車の前の軸が台車の箱の前の端から 0.1m 内側に来るよう置く。後ろは前後対称
 BOGIE_X = (BOGIE_FRONT - 0.1 - HALF_WB, -L - (BOGIE_FRONT - 0.1 - HALF_WB))
-VENTS = tuple(-5.0 - i * (L - 10.0) / 3 for i in range(4))   # 屋根の通風器（中心線の上。両端から 5m の内に等間隔に 4 つ）
+MID = -L / 2
+# 屋根の通風器は真ん中から 2.5m おき（真ん中は排気筒）。継ぎ目はその間（標準軌と同じ作り。形と色は tools/blender/roof_parts.py。#1029）
+VENTS = tuple(MID + k * 2.5 for k in (-4, -3, -2, -1, 1, 2, 3, 4))
+SEAMS = tuple(MID + k * 2.5 for k in (-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5))
+SOOT = (MID, 3.0 * KZ, 1.25, 0.5)   # 排気筒のまわりの煤（真ん中・前後の半径・左右の半径・濃さ）
 
 
 def materials():
-    """標準軌の気動車 2 形（parts_dmu.py）と同じ作り（会社の色の車体と淡い灰の屋根・帯。窓の縁と柱はクリーム）"""
+    """標準軌の気動車 2 形（parts_dmu.py）と同じ作り（会社の色の車体・中くらいの灰の屋根・淡い灰の帯。窓の縁と柱はクリーム）"""
     m = {}
     # 車体・戸は会社の色1 の面（build の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
     m["body"] = mat("wdmu2_body", PLAYER_UNDER, rough=0.42, spec=0.6)
     m["body_d"] = mat("wdmu2_body_d", PLAYER_UNDER, rough=0.5)   # 戸（車体の 2 段下）
-    m["grey"] = mat("wdmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・裾の帯）
+    m["grey"] = mat("wdmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（裾の帯）
+    m["roof"] = roof_mat("wdmu2_roof", seams=SEAMS, soot=(SOOT,))
+    m["vent"] = mat("wdmu2_vent", VENT, rough=0.6, spec=0.3)     # 通風器
+    m["slot"] = mat("wdmu2_slot", SLOT, rough=0.7)                # 排気筒
     m["cream"] = mat("wdmu2_cream", (0.80, 0.70, 0.46), rough=0.45, spec=0.5)               # 窓の縁と柱
     m["glass"] = mat("wdmu2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("wdmu2_dark", (0.02, 0.02, 0.022), rough=0.7)
@@ -244,12 +252,13 @@ def build(variant):
 
     # 台枠・車体（丸い屋根の 1 つの形）・裾の淡い灰の帯（車体を 1 周巻く箱。面から 0.02m だけ出す）
     box("frame", -L + 0.25, -0.25, -HW + 0.15, HW - 0.15, 0.86 * KZ, ZB + 0.02, m["frame"], parent=P)
-    shell("body", -XE, -L + XE, m["body"], m["grey"], P)
+    shell("body", -XE, -L + XE, m["body"], m["roof"], P)
     box("band", -L + XE - 0.02, -XE + 0.02, -BW - 0.02, BW + 0.02, BAND[0], BAND[1], m["grey"], bevel=0.02, parent=P)
 
-    # 屋根の通風器（中心線の上の低い円柱。屋根と同じ灰）
+    # 屋根の丸い通風器の列と、真ん中の排気筒（継ぎ目と煤は材質）
     for i, vx in enumerate(VENTS):
-        cyl(f"vb{i}", vx, 0, H + 0.08 * KZ, 0.3 * KZ, 0.24 * KZ, "z", m["grey"], verts=24, parent=P)
+        disc(P, L, f"vb{i}", vx, 0.42 * KZ, H - 0.04, H + 0.2 * KZ, m["vent"])
+    box("exh", MID - 0.42 * KZ, MID + 0.42 * KZ, -0.3, 0.3, H - 0.04, H + 0.2 * KZ, m["slot"], bevel=0.04, parent=P)
 
     # 床下: 機関（暗い箱）・放熱器と燃料タンク・空気だめ（横置きの円柱）。台車の間の中ほどに置き、手前の面を台車の幅の近くまで出す
     mid = -L / 2
@@ -265,5 +274,5 @@ def build(variant):
     _bogies(P, m)
     gap.trim_ends(P, L)
     litwin.align(P, edge=False)   # 光る面を画素の境にそろえ、隣の窓との間を夜も 1px 空ける（#963）
-    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(H - ROOF_RISE - PLAYER_END_CAP_M, m["grey"]))
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(H - ROOF_RISE - PLAYER_END_CAP_M, m["roof"]))
     return P

@@ -17,6 +17,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
 | `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、車両の描くスクリプトの中身（引数・8 方向の絵・シートの書き出し。線路は `vehicle()`＝#748、道路は `road_vehicle()`＝#763） |
 | `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
+| `tools/blender/roof_parts.py` | Blender の中で動く、線路の車両の屋根の描き込みの共通部品（屋根の灰・継ぎ目と煤の塗り `roof_marks`・丸い通風器 `disc`・放熱器の箱とファン `fan_box`・並びの間隔を保つ `hold`。気動車 2 形・付随車 2 形・ディーゼル機関車 2 形・郵便車。#1029） |
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/litwin.py` | Blender の中で動く、夜に灯る窓を画素の境にそろえる部品（`align`。飛行機の曲面の窓は `parts_air.cabin_windows` がここの計算を使う。#963）と、灯の光る面（`lamp_face`・`spot`） |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
@@ -93,6 +94,7 @@ def build(variant): ...   # その変種の物を作る
 - カメラ・光・縮尺（`common.setup`）は変えない。例外は起動のロゴの場面（`objects/gui/blender/logo_scene.py`）で、384 四方の絵の中で車両を右へ寄せるため `shift_x` だけを足す（縮尺・`shift_y` は既定と同じ値）。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
 - 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
+- 線路の車両の側面に横線（よろい戸など）を並べるときは、**間隔を 6px（0.84m）以上にして、線は 3px ほどの太さにする**。斜めの向きは横線が 2:1 の階段になるので、間隔 2〜3px はれんが積みに、4px（1 組が暗い 2px と明るい 2px）は 1/2 の縮小で市松に見える。会社の色は縮小で平均されず 1 画素が選ばれる。6px・太さ 3.2px は標準軌のディーゼル機関車 2 形の値（広軌は 7px・3.8px）で、1/4 では斜めの向きの線が途切れた濃淡になる（[#1029](https://github.com/128-bit-net/pak256/issues/1029)、2026-12-24。[art-style.md](art-style.md) の 4.17）。
 - ガラス（半透明の板）の後ろの面の重なりは、重なりの確かめの道具（`tools/blender/coplanar.py` と `docs/records/2026-12-22_furniture-ideas/check_model.py`）の「カメラから見えるか」の確かめで落ちる。ガラスの物を外してもう一度流す。
 
 ## 夜の灯り
