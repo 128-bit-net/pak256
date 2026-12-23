@@ -22,6 +22,7 @@ import post  # noqa: E402
 import redraw_check  # noqa: E402
 import render  # noqa: E402
 from specialcolors import PLAYER1, PLAYER2, SPECIAL, TRANSPARENT  # noqa: E402
+from vehicle_testlib import NIGHT_LIGHTS  # noqa: E402
 
 BUILDING_DIR = os.path.join(ROOT, "objects", "city", "town_buildings")
 MODEL_DIR = os.path.join(BUILDING_DIR, "blender")
@@ -506,6 +507,26 @@ class VehicleDrawTest(unittest.TestCase):
             render.vehicle(script, "説明", "v", argv=argv, **kwargs)
         return calls
 
+    def test_light_masks_are_composed_into_the_sheet(self):
+        # <変種>_light.png のある車両は、灯りの面が光る色になる（tools/lights.py。#963）
+        import tempfile
+
+        import lights
+        import vehicles
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = os.path.join(tmp, "work", "v")
+            os.makedirs(work)
+            for d in vehicles.DIRECTIONS:
+                mask = Image.new("RGBA", (64 * 3, 64 * 3), (0, 0, 0, 255))
+                mask.paste((lights.value("window"), 0, 0, 255), (30, 30, 60, 60))
+                mask.save(os.path.join(work, f"{d}_light.png"))
+            self.run_vehicle(tmp, ["--work", os.path.join(tmp, "work"), "--out", os.path.join(tmp, "out")], cell=64)
+            sheet = Image.open(os.path.join(tmp, "out", "v.png")).convert("RGBA")
+            for i in range(len(vehicles.DIRECTIONS)):
+                self.assertIn(sheet.getpixel((i * 64 + 15, 15))[:3], ((0x4D, 0x4D, 0x4D), (0x57, 0x65, 0x6F)))
+                self.assertEqual(sheet.getpixel((i * 64 + 40, 40))[:3], (1, 2, 3))
+
     def test_cell_and_timeout_reach_blender(self):
         import tempfile
 
@@ -810,7 +831,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512 * dt.rows_of(spec))))   # 貨車は空と積んだ絵の行（#762）
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                allow = (PLAYER1 if spec.get("player_body") else frozenset()) | (PLAYER2 if spec.get("player_sub") else frozenset())   # 車体を会社の色にした車両（#814）は会社の色1、補助色も使う車両（#819）は色2 も許す
+                allow = (PLAYER1 if spec.get("player_body") else frozenset()) | (PLAYER2 if spec.get("player_sub") else frozenset()) | (NIGHT_LIGHTS if spec.get("night_lights") else frozenset())   # 車体を会社の色にした車両（#814）は会社の色1、補助色も使う車両（#819）は色2 も許す
                 hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - allow]
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
@@ -1024,7 +1045,7 @@ class WideBlenderTest(unittest.TestCase):
                 self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512 * dw.rows_of(spec))))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
-                allow = PLAYER1 if spec.get("player_body") else frozenset()   # 車体を会社の色にした車両（#815）は会社の色1 を許す
+                allow = (PLAYER1 if spec.get("player_body") else frozenset()) | (NIGHT_LIGHTS if spec.get("night_lights") else frozenset())   # 車体を会社の色にした車両（#815）は会社の色1 を許す
                 hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - allow]
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 

@@ -6,6 +6,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 形: 前後対称・両端に運転台。平面で角を丸めた箱（隅の半径 CORNER）で、前面は帯の上から屋根へ後ろへ傾け（SLOPE）、
   前面窓の上に庇（屋根の色）。屋根は丸い断面（超楕円）で、両端も丸めて下げる。側面の上部に通風口（よろい戸）の列。
   台車は 3 軸 2 つ（C-C）。パンタグラフは 2 基（今の電気機関車と同じ割合 0.19・0.81。形と高さは電車と同じ tools/blender/vehicle_parts.py の pantograph。先 5.08m）。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 前の端の前照灯と後ろの端の尾灯だけを光らせる。前面・運転台の側窓・乗務員の戸の窓は光らせない（機械室は通風口だけで窓は無い）。
 外接枠: 今の電気機関車の箱（全長 13.2m = length 8・全幅 2.4m・パンタグラフの先 5.08m = ELEC_TOP。draw_trains.py の ELEC_ROWS）。
   傾斜・丸めは腰（帯の上）より上だけで、台枠・緩衝梁は全長・全幅のまま（sw・ne の左右端と下端はそこで決まる）。
 パンタグラフ・傾いた板・凸包などの部品は tools/blender/vehicle_parts.py（屋根の断面と運転台の前面はこのファイルの中）。
@@ -15,7 +16,7 @@ import functools
 import math
 
 import gap
-from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import hull, mirror, pantograph, side_y
 
 import vehicle_parts
@@ -76,8 +77,8 @@ def materials():
     m["dark"] = mat("el2_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["beam"] = mat("el2_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))
     m["steel"] = mat("el2_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
-    m["lamp"] = mat("el2_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（光らせない淡い面）
-    m["tail"] = mat("el2_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)        # 尾灯（光らせない暗い赤）
+    m["lamp"] = mat("el2_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)        # 前照灯（淡い面。光る方は lit）
+    m["tail"] = mat("el2_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)        # 尾灯（暗い赤。光る方は lit）
     m["plate"] = mat("el2_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)     # 数字板（暗い銀）
     m["frame"] = mat("el2_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("el2_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
@@ -85,6 +86,11 @@ def materials():
     m["panto"] = mat("el2_panto", (0.04, 0.042, 0.05), rough=0.5, metal=0.4)
     m["insul"] = mat("el2_insul", (0.42, 0.40, 0.36), rough=0.4, spec=0.5)
     return m
+
+
+def lit(m):
+    """夜に灯る灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit を使う。"""
+    return dict(m, lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(m["tail"], "tail"))
 
 
 def plan(xf, xr, hw, r, z, segs=6):
@@ -128,7 +134,10 @@ slant_panel = functools.partial(vehicle_parts.slant_panel, x_face)
 
 def cab_face(P, m, sgn, tag):
     """運転台の前面: 傾いた面に大きな窓 2 枚、腰（帯の下）に前照灯と尾灯（暗い囲いの中）と数字板。
-    腰の飾りは面から 0.03m までしか出さない（真横の向きで端に縦の筋を出さない）"""
+    腰の飾りは面から 0.03m までしか出さない（真横の向きで端に縦の筋を出さない）。
+    前の端（sgn > 0）は前照灯だけ、後ろの端は尾灯だけを光らせる（#963）"""
+    lamp, tail = (m["lamp_lit"], m["tail"]) if sgn > 0 else (m["lamp"], m["tail_lit"])
+
     for sy in (-1, 1):
         ya, yb = sorted((sy * 0.07, sy * 0.70))
         slant_panel(f"fw{tag}{sy}", sgn, ya, yb, WIN_Z[0] - 0.04, WIN_Z[1] + 0.04, -0.02, 0.02, m["dark"], P)
@@ -142,8 +151,9 @@ def cab_face(P, m, sgn, tag):
         xa, xb = xr(-0.02, 0.025)
         box(f"hlh{tag}{sy}", xa, xb, sy * 0.52 - 0.25, sy * 0.52 + 0.25, 1.24, 1.6, m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(0.0, 0.03)
-        box(f"hl{tag}{sy}", xa, xb, sy * 0.6 - 0.12, sy * 0.6 + 0.12, 1.3, 1.54, m["lamp"], bevel=0.03, parent=P)
-        box(f"tl{tag}{sy}", xa, xb, sy * 0.38 - 0.07, sy * 0.38 + 0.07, 1.32, 1.52, m["tail"], parent=P)
+        box(f"hl{tag}{sy}", xa, xb, sy * 0.6 - 0.12, sy * 0.6 + 0.12, 1.3, 1.54, lamp, bevel=0.03, parent=P)
+        g = 0.0 if sgn > 0 else 0.03   # 光る後ろの尾灯だけ、縮めても画素の過半を占めるように 0.14 × 0.20m から少し広げる（#963）
+        box(f"tl{tag}{sy}", xa, xb, sy * 0.38 - 0.07 - g, sy * 0.38 + 0.07 + g, 1.32 - g, 1.52 + g, tail, parent=P)
     xa, xb = xr(-0.02, 0.035)
     box(f"np{tag}", xa, xb, -0.2, 0.2, 1.3, 1.58, m["plate"], parent=P)
 
@@ -154,7 +164,7 @@ def build(variant):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("eloco2", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠（全長・全幅。暗い）と床下の機器箱（台車の間）
     box("frame", -L + 0.1, -0.1, -HW + 0.05, HW - 0.05, 0.85, BODY_Z + 0.02, m["frame"], parent=P)
