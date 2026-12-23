@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (NIGHT_LIGHTS,   # noqa: E402
     PLAYER1,
     PLAYER2,
-    TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_clean, assert_docs_values,
+    TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_clean, assert_docs_values, assert_lamps_by_direction,
     assert_translated, doc_of, docs_names, load_module, player_allow, screen_size, standards_rows,
 )
 
@@ -158,7 +158,7 @@ class TestBoxTrucks(unittest.TestCase):
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, img, *_ in self.each():
-            assert_clean(self, img, spec["name"], player_allow(spec))   # 運転台は会社の色1（#821）
+            assert_clean(self, img, spec["name"], player_allow(spec) | NIGHT_LIGHTS)   # 運転台は会社の色1（#821）、夜の前照灯・尾灯（#963）
 
     def test_player_color_cab_in_every_row_and_direction(self):
         # 運転台は会社の色1。8 方向すべて・全行（空と積んだ絵）にある。荷台と積み荷は塗らない（会社の色2 も出ない）
@@ -275,6 +275,15 @@ class TestRoadVehicles(unittest.TestCase):
             if spec.get("night_lights"):
                 allow |= NIGHT_LIGHTS
             assert_clean(self, img, spec["name"], allow)
+
+    def test_night_lights_by_direction(self):
+        # どの道路の車両も、前照灯は前・尾灯は後ろに見える。側窓を光らせるのは客席のあるバスだけ（#963）
+        for spec in self.mod.VEHICLES:
+            img = Image.open(os.path.join(ROAD_DIR, spec["dir"], spec["stem"] + ".png")).convert("RGBA")
+            for r in range(img.height // V.CELL):
+                for i, d in enumerate(V.DIRECTIONS):
+                    cell = img.crop((i * V.CELL, r * V.CELL, (i + 1) * V.CELL, (r + 1) * V.CELL))
+                    assert_lamps_by_direction(self, cell, d, f"{spec['name']} {r} 行", windows=spec["freight"] == "Passagiere")
 
     def test_bus_retire_year(self):
         # 登場と引退の決まりは test_vehicle_eras.py。ここは値

@@ -16,7 +16,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_translated, docs_names, load_module,
+    NIGHT_LIGHTS, PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_lamps_by_direction, assert_translated, docs_names, load_module,
     standards_rows,
 )
 
@@ -132,8 +132,15 @@ class TestTram(unittest.TestCase):
         lamps = re.findall(r'm\["lamp"\] = (\w+)\(', text)
         self.assertEqual(lamps, ["keep_color", "keep_color"])
 
+    def test_night_lights_by_direction(self):
+        # 前の端は前照灯だけ、後ろの端は尾灯だけを光らせる。側窓も光る（#963）
+        for spec in self.mod.SPECS:
+            img = self.sheet(spec)
+            for d in V.DIRECTIONS:
+                assert_lamps_by_direction(self, self.cell(img, d), d, spec["name"], windows=True)
+
     def test_no_special_colors_and_binary_alpha(self):
-        assert_clean(self, self.img, allow=PLAYER1)   # 窓の下は会社の色1（#820）
+        assert_clean(self, self.img, allow=PLAYER1 | NIGHT_LIGHTS)   # 窓の下は会社の色1（#820）、夜の窓・前照灯・尾灯（#963）
 
     def test_player_color_is_in_all_eight_directions(self):
         # 路面電車・市電の窓の下は会社の色1（段は 1〜6。戸は 2 段下）。8 方向すべてに画素がある（#820）
@@ -155,7 +162,7 @@ class TestTram(unittest.TestCase):
         self.assertEqual((table["length"], table["waytype"], table["engine_type"]), (7, "tram_track", "electric"))
         for key in ("prev", "next"):
             self.assertEqual(table["constraint"][key], {0: "none", 1: "pak256_city_tram"})
-        assert_clean(self, self.sheet(spec), allow=PLAYER1)
+        assert_clean(self, self.sheet(spec), allow=PLAYER1 | NIGHT_LIGHTS)
 
     def test_table_script_writes_the_tables(self):
         with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()), \
