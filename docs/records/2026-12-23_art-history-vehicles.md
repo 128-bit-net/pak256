@@ -42,5 +42,6 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 | v0.17.0 | 客船・旅客機 | #852 | Sonnet 5.5 | Sonnet 5.5 | medium |
 | v0.18.0 | 気動車 | #971 | Sonnet 5.6 | Opus 5.6 | medium |
 
-- #801 は、作業の大半をサブエージェント（Opus 5.5）が進め、コミットの `Co-Authored-By` も Opus 5.5 になっている。
-- #843 と #852 は、絵のコードをスクリプトでまとめて書き換えていて、形を作らせたサブエージェントは無い（起動したのはレビューだけ）。
+- #801 は、コミットの `Co-Authored-By` が Opus 5.5。
+- #843・#852 の形を作ったのは、作業を進めたのと同じ Sonnet 5.5。
+- v0.12.0 の #571・#575 は基準点（絵の位置）の直し、#566 のプロペラは並べた向きと別の向きの直し。画像は v0.5.0 と同じで、白い線は付かない。

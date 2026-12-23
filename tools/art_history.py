@@ -147,6 +147,7 @@ def main(config_path, out_dir):
     scale = config.get("scale", 1)
     for v in config["versions"]:
         name = v["name"]
+        print(name, "無い物:", [i for i, part in enumerate(data[name]) if part is None])
         compose([data[name]], sizes, scale, marks.get(name)).save(out / f"{name}.png", optimize=True)
         if v.get("night"):
             compose([data[name]], sizes, scale, night=True).save(out / f"{name}-night.png", optimize=True)
