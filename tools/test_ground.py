@@ -394,12 +394,13 @@ class GroundTransitionEdgeTest(unittest.TestCase):
         for edge in (c[0], c[-1], c[:, 0], c[:, -1]):
             self.assertEqual(int(edge.min()), 255)
 
-    def test_shore_has_two_shallows_and_few_islands(self):
-        """浅瀬は 2 段で薄くなり、岸から離れた草の小さい島は少ない（#1021。直す前は島が 2485px、直した後は 410px）。"""
+    def test_shore_has_one_shallow_and_few_islands(self):
+        """浅瀬は 1 段で、岸から離れた草の小さい島は少ない（#1021。直す前は島が 2485px、直した後は 410px）。"""
         with Image.open(os.path.join(os.path.dirname(os.path.abspath(draw_ground.__file__)), "texture-shore.png")) as f:
             sheet = np.asarray(f.convert("RGBA"), int)[:, :, 0]
-        for _, _, depth in draw_ground.SHORE_SHALLOWS:
-            self.assertGreater(int((sheet == int(depth * 255)).sum()), 5000, depth)
+        self.assertEqual(len(draw_ground.SHORE_SHALLOWS), 1)    # 2 段は、雪と砂漠で灰色の縁に見えた
+        depth = draw_ground.SHORE_SHALLOWS[0][2]
+        self.assertGreater(int((sheet == int(depth * 255)).sum()), 5000, depth)
         islands = 0
         for i in range(11):                                   # 11 番は中央の陸だけの絵
             land = sheet[i // 4 * CELL:(i // 4 + 1) * CELL, i % 4 * CELL:(i % 4 + 1) * CELL] < 128
