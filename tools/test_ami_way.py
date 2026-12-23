@@ -53,11 +53,26 @@ class ConvertTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertNotIn("ami_road_local.", "\n".join(out))
 
-    def test_clip_below_is_added_after_system_type(self):
-        out = ami_way.add_clip_below("obj=way\nsystem_type=1\nimage=a\n", "pak256_x_elev", 0)
-        self.assertEqual(out, "obj=way\nsystem_type=1\nclip_below=0\nimage=a\n")
-        with self.assertRaises(SystemExit):
-            ami_way.add_clip_below("obj=way\nsystem_type=0\n", "pak256_x", 0)
+    def test_clip_below_follows_way_json(self):
+        dat = "obj=way\nsystem_type=1\nimage=a\nclip_below=0\n"  # AMI の行は持ち込まない
+        self.assertEqual(ami_way.set_clip_below(dat, "pak256_x_elev", None), "obj=way\nsystem_type=1\nimage=a\n")
+        self.assertEqual(ami_way.set_clip_below(dat, "pak256_x_elev", 0), "obj=way\nsystem_type=1\nclip_below=0\nimage=a\n")
+        for text, clip in ((dat, True), (dat, 2), ("obj=way\nsystem_type=0\n", 0)):
+            with self.assertRaises(SystemExit):
+                ami_way.set_clip_below(text, "pak256_x", clip)
+
+    def test_write_dat_sets_clip_below(self):
+        ami = AMI_DAT + "system_type=1\nclip_below=0\n"
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "way.json")
+            out = os.path.join(folder, "pak256_x_elev.dat")
+            for values, want in ((VALUES, []), (dict(VALUES, clip_below=0), ["clip_below=0"])):
+                spec = {"kind": "road_elevated", "base": "ami_road_local", "dat": dict(values)}
+                with mock.patch.object(ami_way, "load_spec", return_value=spec), mock.patch.object(ami_way, "ami_dat_text", return_value=ami), \
+                        mock.patch.object(ami_way, "WORK", folder), mock.patch.object(ami_way, "ROOT", folder):
+                    ami_way.write_dat("ami", {}, "pak256_x_elev", path)
+                with open(out, encoding="utf-8") as f:
+                    self.assertEqual([line for line in f.read().splitlines() if line.startswith("clip_below")], want)
 
     def test_leftover_ami_ref_stops(self):
         with self.assertRaises(SystemExit):

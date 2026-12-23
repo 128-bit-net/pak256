@@ -29,7 +29,7 @@
   - AMI は在来線の高架も `0` です。pak256 は建物が高く（2 段の高架の下に、絵が地面の線から 90px まで上に出る建物が建つ。床は 64px）、床も広く見えるので、違う値にしています。自分の高架を作るときは、下に建つ建物の高さと床の幅で決めてください。
 - **絵が 96px（3 段）以上上に出る建物の上には、2 段の高架を通せません。** pak256 の街の建物では、事務所の 3 種（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）です。
 
-<!-- 確かめた場所: 撮り比べは docs/records/2026-12-24_clip-below.md（#1044）。本体の読みと makeobj 60.12 の pak の比べは AMI の docs/reference/way-addon.md（2026-12-24） -->
+<!-- 確かめた場所: 撮り比べは docs/records/2026-12-24_clip-below.md（#1044）。本体の読みと makeobj 60.12 の pak の比べは AMI の docs/reference/way-addon.md（2026-12-24）。建物の高さは本体の descriptor/building_desc.cc の get_drawn_height（1 段 32px で切り捨て）と bauer/wegbauer.cc の check_fixed_height_clearance の読みと、pak256 の街の建物の pak の値（#1044 のコメントの表） -->
 
 ## 共通の決まり
 
