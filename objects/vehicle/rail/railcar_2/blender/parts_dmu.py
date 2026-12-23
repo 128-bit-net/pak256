@@ -4,7 +4,8 @@
 違いは両端（運転室か、貫通幕の面か）と床下（機関と燃料タンクか、小さな水タンクか）だけ。屋根・連結面の高さ・外接枠がそろうよう、
 形は全部この `build_car` で作り、2 つのモデル（railcar_2.py・railcar_trailer_2.py）は大きさの定数と呼び出しだけを持つ。
 
-- 色: 車体の側面と前面は会社の色1（#816。段は面の向きで前 5・側 4・後ろ 3、戸・貫通幕の面は 2 段下。common.player_paint）。屋根と裾の帯は淡い灰（帯は会社の色にしない）。
+- 色: 車体の側面と前面は会社の色1（#816。段は面の向きで前 5・側 4・後ろ 3、戸・貫通幕の面は 2 段下。common.player_paint）。屋根は中くらいの灰（#1029）、裾の帯は淡い灰（帯は会社の色にしない）。
+  屋根には丸い通風器の列と継ぎ目。気動車だけ、真ん中に排気筒と煤（付随車はそこも通風器）。
   窓の列はクリームの帯の箱の前にガラスを並べ、柱と窓の上下の縁をクリームにする。連結のすき間（#816）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。L は変えない）。
 - 車体は、丸い肩の屋根（超楕円の断面）を長手に押し出した 1 つの形（屋根と側面の継ぎ目が出ない。端は平ら）。
   長手の肩だけを丸め、端の角は丸めない（外接枠の上端は、奥の端の屋根の角で決まる。tools/test_vehicle_rail.py の check_sheet）。
@@ -19,7 +20,8 @@ import bmesh
 import bpy
 import gap
 import litwin
-from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, mul, pivot, player_paint, scalar_to_color
+from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
+from roof_parts import SLOT, VENT, disc, roof_mat
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -57,54 +59,11 @@ WHEEL_R = 0.43
 HALF_WB = 1.05         # 2 軸台車の軸距の半分（軸距 2.1m）
 # 前の台車の前の軸が台車の箱の前の端から 0.1m 内側に来るよう置く。後ろは前後対称
 BOGIE_X = (BOGIE_FRONT - 0.1 - HALF_WB, -L - (BOGIE_FRONT - 0.1 - HALF_WB))
-PLAN = "A"             # 屋根の案（#1029 の見本）。"A" = 丸い通風器の列 + 継ぎ目 + 排気筒と煤、"B" = 冷房と放熱器の箱の並び + 点検の蓋
 MID = -L / 2
-ROOF = (0.253, 0.250, 0.243)   # 屋根の灰。空の青みを打ち消し、描いた色が R・G・B とも 8 段の真ん中（140 前後）に来る値（まだらが出ない）
-# 案 A: 通風器は真ん中から 2.5m おき（真ん中は、気動車は排気筒、付随車は通風器）。継ぎ目はその間
-A_VENTS = tuple(MID + k * 2.5 for k in (-3, -2, -1, 1, 2, 3))
-A_SEAMS = tuple(MID + k * 2.5 for k in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5))
-# 案 B: 分散式の冷房の箱 4 つ（真ん中は、気動車は放熱器、付随車は同じ冷房の箱）。蓋はその間
-B_BOXES = tuple(MID + k * 3.5 for k in (-2, -1, 1, 2))
-B_LIDS = tuple(MID + k * 3.5 for k in (-1.5, 1.5))
-
-
-def hold(x0, x1):
-    """gap.trim_ends が前後の半分の部品を寄せる分を先に戻した x の範囲（描いた絵で x0..x1 に来る。並びの間隔を真ん中で詰めない）。"""
-    x0, x1 = min(x0, x1), max(x0, x1)
-    d = gap.GAP_TRIM_M if x0 >= -L / 2 else -gap.GAP_TRIM_M if x1 <= -L / 2 else 0.0
-    return x0 + d, x1 + d
-
-
-def roof_marks(seams=(), soot=(), origin=0.0, seam_k=0.72, half=0.14):
-    """屋根の材質の模様（mat の base_node に渡す）。屋根の面に塗るので、肩の丸みに沿い、縁で途切れない。
-    seams: 継ぎ目の x（幅 half × 2。真横で約 2px、正面で約 1px）。soot: 煤 (x, 前後の半径, 左右の半径, 真ん中の濃さ)。origin は物の原点の x。"""
-    def paint(color):
-        def node(N, L_, tc, sep):
-            def calc(op, a, b):
-                n = N.new("ShaderNodeMath")
-                n.operation = op
-                for i, v in enumerate((a, b)):
-                    if isinstance(v, (int, float)):
-                        n.inputs[i].default_value = v
-                    else:
-                        L_.new(v, n.inputs[i])
-                return n.outputs[0]
-
-            x, y = calc("ADD", sep.outputs["X"], origin), sep.outputs["Y"]
-            k = calc("ADD", 1.0, 0.0)
-            for c in seams:
-                on = calc("LESS_THAN", calc("ABSOLUTE", calc("SUBTRACT", x, c), 0.0), half)
-                k = calc("MULTIPLY", k, calc("SUBTRACT", 1.0, calc("MULTIPLY", on, 1 - seam_k)))
-            for c, rx, ry, dark in soot:   # 楕円の中心からなだらかに薄くなる 1 つの汚れ（むらや筋にしない）
-                u, v = calc("DIVIDE", calc("SUBTRACT", x, c), rx), calc("DIVIDE", y, ry)
-                r2 = calc("ADD", calc("MULTIPLY", u, u), calc("MULTIPLY", v, v))
-                fade = calc("MAXIMUM", calc("SUBTRACT", 1.0, r2), 0.0)
-                k = calc("MULTIPLY", k, calc("SUBTRACT", 1.0, calc("MULTIPLY", fade, dark)))
-            rgb = N.new("ShaderNodeRGB")
-            rgb.outputs[0].default_value = (*color, 1)
-            return mul(N, L_, rgb.outputs[0], scalar_to_color(N, L_, k))
-        return node
-    return paint
+# 屋根の通風器は真ん中から 2.5m おき（真ん中は、気動車は排気筒、付随車は通風器）。継ぎ目はその間（形と色は tools/blender/roof_parts.py。#1029）
+VENTS = tuple(MID + k * 2.5 for k in (-3, -2, -1, 1, 2, 3))
+SEAMS = tuple(MID + k * 2.5 for k in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5))
+SOOT = (MID, 3.0, 1.25, 0.5)   # 排気筒のまわりの煤（真ん中・前後の半径・左右の半径・濃さ）
 
 
 def materials(cab):
@@ -112,14 +71,10 @@ def materials(cab):
     # 車体・戸は会社の色1 の面（build_car の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
     m["body"] = mat("dmu2_body", PLAYER_UNDER, rough=0.42, spec=0.6)
     m["body_d"] = mat("dmu2_body_d", PLAYER_UNDER, rough=0.5)   # 戸・貫通幕の面（車体の 2 段下）
-    m["grey"] = mat("dmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・裾の帯）
-    marks = roof_marks(A_SEAMS, ((MID, 3.0, 1.25, 0.5),) if cab else ()) if PLAN == "A" else roof_marks(())
-    m["roof"] = mat("dmu2_roof", ROOF, rough=0.7, spec=0.3, base_node=marks(ROOF))
-    m["vent"] = mat("dmu2_vent", (0.40, 0.39, 0.383) if PLAN == "A" else (0.35, 0.341, 0.336), rough=0.6, spec=0.3)     # 通風器・冷房の箱（屋根より明るい灰。広い箱は控えめに）
-    m["lid"] = mat("dmu2_lid", (0.31, 0.306, 0.298), rough=0.65, spec=0.3)     # 点検の蓋・放熱器の箱（屋根より少し明るい）
-    m["rim"] = mat("dmu2_rim", (0.13, 0.129, 0.125), rough=0.7, spec=0.3)      # 点検の蓋の縁（暗い灰。約 1px）
-    m["grid"] = mat("dmu2_grid", (0.10, 0.099, 0.097), rough=0.7, spec=0.3)    # 冷房の箱の送風口（黒くしない。並ぶと点の列に見える）
-    m["slot"] = mat("dmu2_slot", (0.05, 0.05, 0.055), rough=0.7)                # 送風口・ファン・蓋の縁
+    m["grey"] = mat("dmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（裾の帯）
+    m["roof"] = roof_mat("dmu2_roof", seams=SEAMS, soot=(SOOT,) if cab else ())
+    m["vent"] = mat("dmu2_vent", VENT, rough=0.6, spec=0.3)     # 通風器
+    m["slot"] = mat("dmu2_slot", SLOT, rough=0.7)                # 排気筒
     m["cream"] = mat("dmu2_cream", (0.80, 0.70, 0.46), rough=0.45, spec=0.5)               # 窓の縁と柱
     m["glass"] = mat("dmu2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("dmu2_dark", (0.02, 0.02, 0.022), rough=0.7)
@@ -299,37 +254,12 @@ def _bogies(P, m):
                 cyl(f"whh{s}{bx}{k}", bx + k, s * 0.84, WHEEL_R, 0.24, 0.04, "y", m["dark"], verts=16, parent=P)
 
 
-def _disc(name, x, r, z0, z1, m, P):
-    """屋根の上の丸い物。親の幅の拡大（RAIL_WIDTH_SCALE）を戻して、上から見て円にする。"""
-    xa, xb = hold(x - r, x + r)
-    o = cyl(name, (xa + xb) / 2, 0, (z0 + z1) / 2, r, z1 - z0, "z", m, verts=24, parent=P)
-    o.scale = (1.0, 1 / V.RAIL_WIDTH_SCALE, 1.0)
-
-
-def _roof_a(P, m, cab):
-    """案 A: 丸い通風器の列（継ぎ目と煤は材質の roof_marks）。気動車は真ん中に排気筒、付随車はそこも通風器。"""
-    for i, x in enumerate(A_VENTS if cab else A_VENTS + (MID,)):
-        _disc(f"vb{i}", x, 0.42, H - 0.04, H + 0.2, m["vent"], P)
+def _roof(P, m, cab):
+    """屋根の上の物: 丸い通風器の列（継ぎ目と煤は材質）。気動車は真ん中に排気筒、付随車はそこも通風器。"""
+    for i, x in enumerate(VENTS if cab else VENTS + (MID,)):
+        disc(P, L, f"vb{i}", x, 0.42, H - 0.04, H + 0.2, m["vent"])
     if cab:
         box("exh", MID - 0.42, MID + 0.42, -0.3, 0.3, H - 0.04, H + 0.2, m["slot"], bevel=0.04, parent=P)
-
-
-def _roof_b(P, m, cab):
-    """案 B: 冷房の箱の並びと点検の蓋。気動車は真ん中に、長い格子の放熱器の箱と、その両脇の排気筒。"""
-    for i, x in enumerate(B_BOXES if cab else B_BOXES + (MID,)):
-        xa, xb = hold(x - 0.95, x + 0.95)
-        box(f"ac{i}", xa, xb, -0.7, 0.7, H - 0.04, H + 0.17, m["vent"], bevel=0.07, parent=P)
-        box(f"acs{i}", xa + 0.45, xb - 0.45, -0.36, 0.36, H + 0.1, H + 0.18, m["grid"], parent=P)
-    for i, x in enumerate(B_LIDS if cab else B_LIDS + (MID - 1.75, MID + 1.75)):
-        xa, xb = hold(x - 0.5, x + 0.5)
-        box(f"lidr{i}", xa, xb, -0.56, 0.56, H - 0.04, H + 0.03, m["rim"], parent=P)
-        box(f"lid{i}", xa + 0.16, xb - 0.16, -0.4, 0.4, H, H + 0.06, m["lid"], parent=P)
-    if cab:
-        box("rad", MID - 1.42, MID + 1.42, -0.75, 0.75, H - 0.04, H + 0.17, m["lid"], bevel=0.05, parent=P)
-        box("radg", MID - 1.0, MID + 1.0, -0.42, 0.42, H + 0.1, H + 0.18, m["slot"], parent=P)   # 丸いファン 2 つにすると、排気筒と並んで縮小で点の列に見えた
-        for i, x in enumerate((MID - 2.0, MID + 2.0)):
-            xa, xb = hold(x - 0.2, x + 0.2)
-            box(f"exh{i}", xa, xb, -0.22, 0.22, H - 0.04, H + 0.2, m["grid"], parent=P)
 
 
 def build_car(variant, cab):
@@ -346,7 +276,7 @@ def build_car(variant, cab):
     shell("body", -XE, -L + XE, m["body"], m["roof"], P)
     box("band", -L + XE - 0.02, -XE + 0.02, -BW - 0.02, BW + 0.02, BAND[0], BAND[1], m["grey"], bevel=0.02, parent=P)
 
-    (_roof_a if PLAN == "A" else _roof_b)(P, m, cab)
+    _roof(P, m, cab)
 
     # 床下: 気動車は機関（暗い箱）・放熱器と燃料タンク・空気だめ（横置きの円柱）、付随車は水タンクと蓄電池の箱。
     # どちらも台車の間で、手前の面を台車の幅（BOGIE_WIDTH_M）の近くまで出す（内側に寄せると、真横の向きで車体の裾に隠れて見えない）

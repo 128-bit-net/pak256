@@ -14,6 +14,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 import gap
 from common import FACE_STEPS, PLAYER_UNDER, box, mat, player_paint
 from road_vehicle_parts import mail_mark
+from roof_parts import hold
 from vehicle_parts import extrude_roof, mirror, roof_profile, side_y
 from wagon_parts import bogies, ends, fish_belly, gear_materials, length_m, place
 
@@ -51,6 +52,7 @@ def materials():
     m["gdoor"] = mat("mail_gdoor", PLAYER_UNDER, rough=0.5, spec=0.4)   # 妻の貫通戸
     m["line"] = mat("mail_line", PLAYER_UNDER, rough=0.5, spec=0.4)     # 戸の縁・継ぎ目
     m["roof"] = mat("mail_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))   # 屋根の灰（決まった色。#819）
+    m["vent"] = mat("mail_vent", (0.32, 0.316, 0.307), rough=0.55)   # 屋根の通風器（客車 2 形と同じ明るさの灰。#1029）
     m["band"] = mat("mail_band", PLAYER_UNDER, rough=0.45, spec=0.45)
     m["bellows"] = mat("mail_bellows", (0.035, 0.035, 0.04), rough=0.8, bump=(40, 0.2))
     m["rail"] = mat("mail_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
@@ -73,9 +75,11 @@ def build(variant):
     box("band", -L + XE - 0.01, -XE + 0.01, -hw, hw, FLOOR_M, BAND_TOP, m["band"], parent=P)
     box("body", -L + XE, -XE, -hw + 0.01, hw - 0.01, BAND_TOP - 0.02, eave + 0.01, m["body"], parent=P)
     extrude_roof("roof", roof_profile(hw - 0.005, eave, ROOF_D, ROOF_N), -L + XE - 0.03, -XE + 0.03, m["roof"], P)
-    # 屋根の通風器（低い円柱の代わりの小さな箱 3 つ。屋根より明るくしない）
-    for k, x in enumerate((-L * 0.25, -L * 0.5, -L * 0.75)):
-        box(f"vent{k}", x - 0.25, x + 0.25, -0.2, 0.2, HEIGHT_M - 0.06, HEIGHT_M, m["roof"], bevel=0.04, parent=P)
+    # 屋根の通風器（中心線に 5 つ、約 2m おき。形と大きさは客車 2 形 passenger_coach_2.py と同じ。#1029）
+    for k in range(5):
+        x = -L / 2 + (k - 2) * 2.1
+        xa, xb = hold(L, x - 0.28, x + 0.28)
+        box(f"vent{k}", xa, xb, -0.2, 0.2, HEIGHT_M - 0.04, HEIGHT_M + 0.16, m["vent"], bevel=0.07, seg=3, parent=P)
 
     for s in (-1, 1):
         e = hw - 0.01
