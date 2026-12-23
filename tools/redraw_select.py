@@ -9,12 +9,12 @@
 - 組み立てた名前で読むリポジトリのファイルは、INPUTS に「読む .py → ファイルの型」で足す。
 - どこからも読まれていない、.py 以外の変わったファイル（OUTPUT と IGNORED を除く）があれば、全部を選ぶ。redraw_check.py の NEAR_* が変わっても全部。
 
-読み方・呼び方を足して tools/test_redraw_select.py が落ちたら、KNOWN_CALLS（と、リポジトリのファイルを読むなら INPUTS）に足す。
+読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。何を読むかを確かめて KNOWN_CALLS
+（リポジトリのファイルを組み立てた名前で読むなら INPUTS も）に足すと、絞れる。
 """
 import ast
 import fnmatch
 import os
-import re
 import subprocess
 import sys
 
@@ -197,10 +197,18 @@ INPUTS = {
     "objects/station/depots/blender/check_depots.py": ("objects/station/depots/blender/*.py",),
 }
 
+# 描くスクリプトが、自分の物のフォルダの外に書く絵の置き場
+OUTPUTS = {
+    "objects/station/rail_stops/blender/render_rail.py": (
+        "objects/station/monorail_stops", "objects/station/narrow_stops", "objects/station/wide_stops"),
+}
+
 # 読まれていなくても、絵に関わらないと分かるもの（文書・サイト・CI・検査が読む表）
 IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".gitattributes", "demo/*", "sound/*", "config/*",
            "tools/art_history*", "tools/removed_names.txt", "tools/docs-policy.json", "tools/vehicle_check/*",
-           "objects/*.yaml", "objects/*.dat", "objects/*.png")  # objects/ の表・dat・絵は、Pillow の道具が書く物（CI が確かめる）。blender/ の中の絵は別
+           "objects/*.yaml", "objects/*.dat",   # objects/ の表・dat は描くスクリプトが読まない（読めば closure に出る）
+           # Pillow の道具だけが書く絵（CI が確かめる）。ほかの絵は、書くか読むスクリプトが分からなければ全部
+           "objects/ground/Outside/*.png", "objects/pedestrian/*.png", "objects/river/*.png")
 
 # 文書とサイトは、描くスクリプトが名前だけで読む物ではない（同じ名前の run.py・common.py が多いので、名前の一致では数えない）
 RECORDS = ("docs/", "site/")
@@ -210,11 +218,13 @@ RUN_ATTRS = {"spec_from_file_location", "run_path", "run_module", "import_module
              "system", "popen", "Popen", "check_call", "check_output", "startfile"}
 
 
-def _is_read(node):
+def _is_read(node, local=frozenset()):
     """node（ast.Call）が、ファイルを読むか、別の .py・別の処理を流す呼び出しか。"""
     f = node.func
     name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
     if name is None:
+        return False
+    if isinstance(f, ast.Name) and name in local:  # 同じファイルの関数（load(key) など）。中の読み込みを数える
         return False
     if name in RUN_ATTRS:
         return True
@@ -241,6 +251,7 @@ class Module:
         self.imports, self.strings, self.calls, self.path_dirs = set(), set(), set(), set()
         tree = ast.parse(source, path)
         env = {}
+        local = {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         docstrings = set()
         for node in ast.walk(tree):
             if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)) and node.body:
@@ -264,7 +275,7 @@ class Module:
             elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
                 self.strings.add(node.value)
             elif isinstance(node, ast.Call):
-                if _is_read(node):
+                if _is_read(node, local):
                     self.calls.add(ast.unparse(node))
                 self._sys_path(node, env)
                 self._assembled(node, env)
@@ -367,7 +378,7 @@ class Graph:
             base = s.replace("\\", "/").rsplit("/", 1)[-1]
             found = [p for p in self.by_name.get(base, []) if not p.startswith(RECORDS)]
             if base.endswith(".py"):
-                near = [p for p in found if os.path.dirname(p) == os.path.dirname(path)]
+                near = [p for p in found if os.path.dirname(p) == os.path.dirname(path) and p != path]
                 found = near or found
             for p in found:
                 if p != path and ("/" not in s or p.endswith(s.replace("\\", "/").lstrip("./"))):
@@ -429,9 +440,7 @@ def chain(closure, target):
 
 
 def ignored(path):
-    """読まれていなくても全部を流さなくてよい物か。blender/ の中の絵（テクスチャ・元の絵）は、読む所が追えないと全部。"""
-    if "/blender/" in path and path.endswith(".png"):
-        return False
+    """読まれていなくても全部を流さなくてよい物か。"""
     return any(fnmatch.fnmatchcase(path, p) for p in IGNORED)
 
 
@@ -464,13 +473,13 @@ def select(graph, scripts, changed, outputs=()):
 
 
 def output_files(files, scripts):
-    """描くスクリプトが書く絵。物のフォルダ（blender/ の 1 つ上）の直下の PNG は、その blender/ の render_*.py の全部が書くとみなす。"""
+    """描くスクリプトが書く絵 {ファイル: [スクリプト, ...]}。物のフォルダ（blender/ の 1 つ上）の下の PNG は、下の階も含めて、
+    その blender/ の render_*.py の全部が書くとみなす（多めに選ぶ）。ほかのフォルダに書く物は OUTPUTS に載せる。"""
     out = {}
-    for path in files:
-        if not path.endswith(".png"):
-            continue
-        for s in scripts:
-            if os.path.dirname(os.path.dirname(s)) == os.path.dirname(path):
+    for s in scripts:
+        folders = [os.path.dirname(os.path.dirname(s)), *OUTPUTS.get(s, ())]
+        for path in files:
+            if path.endswith(".png") and any(path.startswith(f + "/") for f in folders):
                 out.setdefault(path, []).append(s)
     return out
 
@@ -497,11 +506,10 @@ def repo_files(root):
     return [p for p in _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z").split("\0") if p]
 
 
-_NEAR = re.compile(r"^NEAR_\w+\s*=\s*[^#\n]*", re.M)
-
-
 def near_values(source):
-    return sorted(m.strip() for m in _NEAR.findall(source))
+    """NEAR_* の代入の値（表が複数行でも全体）。"""
+    return sorted(ast.unparse(n) for n in ast.parse(source).body
+                  if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id.startswith("NEAR_") for t in n.targets))
 
 
 def widths_changed(root, base, path="tools/redraw_check.py"):

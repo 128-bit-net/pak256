@@ -77,7 +77,22 @@ class RealGraphTest(unittest.TestCase):
         self.assertIn("tools/requirements.txt", everything[0])
 
     def test_documents_and_tables_select_nothing(self):
-        self.assertEqual(self.pick("docs/layout.md", "README.md", "objects/goods/goods.yaml", "tools/redraw_check.py"), (set(), []))
+        changed = ("docs/layout.md", "README.md", "objects/goods/goods.yaml", "tools/redraw_check.py")
+        picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
+        self.assertEqual(everything, [])
+        # 新しい読み方が足されて「いつも選ぶ」物があっても落ちない。つながりで選ばれた物が無いことを見る
+        self.assertEqual([w for why in picked.values() for w in why if not w.startswith("追いきれない読み方")], [])
+
+    def test_every_picture_of_blender_selects_its_script(self):
+        # 描くスクリプトが物のフォルダの外や下の階に書く絵も、書くスクリプトを選ぶ
+        for png, script in (
+                ("objects/signal/rail_signal/rail_signal.png", "objects/signal/blender/render_signals.py"),
+                ("objects/station/monorail_stops/monorail_station.png", RENDER["rail"]),
+                ("objects/station/wide_stops/wide_train_station.png", RENDER["rail"]),
+                ("objects/airport/air_stop/air_stop.png", RENDER["airport"])):
+            with self.subTest(png):
+                picked, _ = self.pick(png)
+                self.assertIn(script, picked)
 
 
 # 仮のリポジトリの描くスクリプトと、そのつながり
@@ -142,6 +157,27 @@ class SelectTest(TempRepo):
         picked, _ = self.pick("tools/part.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
         self.assertEqual(list(picked), [RENDER_A])
 
+    def test_unmapped_picture_selects_every_script(self):
+        self.put("objects/a/blender/unread.png", "x")
+        picked, everything = self.pick("objects/a/blender/unread.png", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual((len(picked), len(everything)), (2, 1))
+
+    def test_assembled_model_name_from_another_folder_is_always_selected(self):
+        self.put(RENDER_A, 'import os\nOTHER = os.path.join("objects", "b")\ndef draw(k):\n    return os.path.join(OTHER, f"{k}.py")\n')
+        picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [RENDER_A])
+
+    def test_call_of_a_local_function_is_not_a_read(self):
+        self.put(RENDER_A, "def load(k):\n    return k\nload('x')\n")
+        picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [])
+
+    def test_table_value_change_is_a_width_change(self):
+        self.put("tools/redraw_check.py", "NEAR_EXCEPTIONS = {\n    'a': (1,),\n}\n")
+        self.commit()
+        self.put("tools/redraw_check.py", "NEAR_EXCEPTIONS = {\n    'a': (2,),\n}\n")
+        self.assertTrue(S.widths_changed(self.root, "HEAD"))
+
     def test_changed_files_include_uncommitted_new_and_deleted(self):
         self.put(MODEL, "TEXTURE = None\n")
         self.put("objects/a/blender/new.py", "")
@@ -187,6 +223,11 @@ class CommandTest(TempRepo):
         code, out = self.run_changed(list_only=True)
         self.assertEqual((code, self.drawn), (0, []))
         self.assertIn(f"選んだ: {RENDER_A}", out)
+
+    def test_width_change_draws_everything(self):
+        self.put("tools/redraw_check.py", "NEAR_MAX = 170\n")
+        code, out = self.run_changed(list_only=True)
+        self.assertIn("全部の 2 本を選ぶ", out)
 
     def test_nothing_to_draw(self):
         code, out = self.run_changed()
