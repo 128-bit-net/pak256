@@ -240,8 +240,9 @@ def write_dat(ami, env, name, path):
         for i, (_, _, way) in enumerate(way_files(path, spec)):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
     text = convert_dat(text, spec["base"], name, values)
-    if spec.get("kind") == "canal_crossing" and values.get("waytype[0]") in ("narrowgauge_track", "maglev_track"):
-        text = ami_way_hooks.water_first(text)  # 狭軌 × 運河は水路を waytype[0] にする（番号の小さい方が [0]。#636）
+    if ami_way_hooks.fixed_drawbridge(spec):  # 狭軌・広軌 × 運河
+        # 水路を waytype[0] にし（番号の小さい方が [0]。#636）、閉じた絵も下りた床にする（#974）
+        text = ami_way_hooks.always_down(ami_way_hooks.water_first(text))
     if spec.get("kind") in ("bridge", "road_bridge"):
         try:
             text = ami_way_hooks.bridge_front(text.rstrip("\n")) + "\n"

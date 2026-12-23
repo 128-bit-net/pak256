@@ -164,7 +164,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_monorail_art.py` | モノレールの軌道・高架・トンネルの絵に灰色のまだらが無いことの検査（8 段に落とした灰色で、赤が緑より 1 段上の画素が 1% 未満。#942） |
 | `test_deck_art.py` | 線路・道路の高架・橋・坑口の絵の、同じ検査。赤と緑の差が 1 以下の灰色だけを数え、まくらぎ・砕石の茶色寄りの灰色は数えない（#953） |
 | `test_rail_art.py` | 砂利の線路の灰色のまだら取り（`ami_way_hooks.level_track`・`level_track_in`）と、地上の線路（重ね敷きも）の絵と、高架・橋・坑口の床の上の線路の範囲に、赤紫のまだらが無いこと（8 段に落とした灰色の 0.5% 未満）の検査（#954） |
-| `test_crossing_art.py` | 踏切・跳ね橋・架線のコミット済みの絵に、灰色のまだら（赤紫・緑、夏と雪）が無いこと、上がった跳ね橋の奥の岸に欠けが無いこと、太さ・灯・背板・溝などの値が規格の表と同じこと、警報灯の光る赤 `FF211D` が閉じた絵だけにあること、`look` が `ami_way_crossing.py` の表の名前であること（#955） |
+| `test_crossing_art.py` | 踏切・跳ね橋・架線のコミット済みの絵に、灰色のまだら（赤紫・緑、夏と雪）が無いこと、上がった跳ね橋の奥の岸に欠けが無いこと、狭軌・広軌の橋の床が線路の道床を隠すこと（#974）、太さ・灯・背板・溝などの値が規格の表と同じこと、警報灯の光る赤 `FF211D` が閉じた絵だけにあること、`look` が `ami_way_crossing.py` の表の名前であること（#955） |
 | `test_depot_dims.py`・`test_pier_cap_dims.py` | 自前のインフラの車庫と坑口の入口の寸法（#430・#437・#438）と、高架の橋脚の頭の梁の寸法（#453）が、規格の表と同じことの検査（AMI・Blender は使わない） |
 | `test_depot_art.py` | 車庫 7 種の絵の検査（Blender は使わない）: シートの並びと dat、タイルと高架の床の下面からはみ出さないこと、口が塞がらないこと、奥の絵の床が道の絵に掛からないこと、会社の色が 4 つの向きで見えること、昼の白い点と灰色のまだらが無いこと（#956） |
 | `way_icons.py`・`test_way_icons.py`・`icons_config.json` | 道と車庫のアイコン（48px）を置き場のシートに描く道具（[gui.md](gui.md)。#553。`ami_way.py` の描画の最後にも呼ばれる）と、その検査と、アイコン・カーソルの設定（下の「自前のインフラ」） |
@@ -218,6 +218,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `art_history_rail.json` | `art_history.py` の線路と架線の設定（並べる形と版） |
 | `art_history_stations.json` | `art_history.py` の駅・港・空港の設定（並べる物と版） |
 | `art_history_ground.json` | `art_history.py` の地面・水・木・煙の設定（並べる図と版） |
+| `art_history_city.json` | `art_history.py` の街と産業の建物の設定（並べる物と版） |
 | `art_history_icons.json` | `art_history.py` のアイコンとメニューの設定（並べる物と版） |
 | `test_art_history.py` | `art_history.py` の検査（中央合わせ・白線・夜の色） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
@@ -322,7 +323,7 @@ python -X utf8 tools/build.py
     | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
     | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop`・`pole_shift`（数か軸ごとの {"x", "y"}） |
     | `crossing` | 線路と道路の踏切 | `ways`（道路・線路の `way.json` があるフォルダ 2 つ。踏切の `way.json` からの相対パス） |
-    | `canal_crossing` | 運河の跳ね橋 | `ways`（道路か線路と、運河のフォルダ 2 つ。同上）。狭軌・広軌 × 運河は、dat の `waytype[0]` を水路にする（番号の小さい方が `[0]`。`dat` に `"waytype[0]": "narrowgauge_track"`（広軌は `"maglev_track"`）を書くと `ami_way_hooks.water_first` が入れ替える） |
+    | `canal_crossing` | 運河の跳ね橋 | `ways`（道路か線路と、運河のフォルダ 2 つ。同上）。狭軌・広軌 × 運河は、dat の `waytype[0]` を水路にする（番号の小さい方が `[0]`。`dat` に `"waytype[0]": "narrowgauge_track"`（広軌は `"maglev_track"`）を書くと `ami_way_hooks.water_first` が入れ替える）。この 2 つは床が上がらない橋（[#974](https://github.com/128-bit-net/pak256/issues/974)）: dat の閉じた絵も下りた床を指し（`ami_way_hooks.always_down`）、立った床の絵はシートに書かず（`ami_way_blender.open_cells_only`）、床の半幅を 3.8 に広げて、水の上に描かれる線路の道床を隠す |
     | `rail_crossing` | 狭軌 × 標準軌の直角の交差 | `ways`（標準軌・狭軌の順のフォルダ 2 つ。絵は狭軌の道床に隠れる標準軌のレールだけで、開閉・雪で同じ） |
 
     踏切は、`ways` の道のシートを読んで路面を写し、速さ（`speed[0]`・`speed[1]`）を `ways` の dat の `topspeed` から書く。寸法は `ways` の `dims` に、踏切の `dims` を重ねる。道の絵を描き直したら踏切も描き直す。道路と運河の升は写しなので、古いままだと `test_ami_way.py` が止める（写した升は `<名前>.road_cells.txt`）。線路の絵や寸法を変えたときは検査で分からないので、`redraw_check.py --infra` で確かめる。`dat` は `intro_year` だけ要る。
@@ -365,7 +366,7 @@ python -X utf8 tools/build.py
   - トンネルの口の穴の中の明るさ: 口 x（`w`）は、躯体の内側の壁と穴の幅の床の材質を暗くする（道路は床の板が無いので壁だけで、半幅は `TUNNEL_EXPWY_BORE`）（光の倍率 `TUNNEL_INSIDE_LIGHT`。壁は画面の明るさで口の面の約 0.6 倍、床は同じ倍率で面の約 0.9 倍。道の絵は変えない。`ami_way_blender.tunnel_inside`。[#465](https://github.com/128-bit-net/pak256/issues/465)、[記録](records/2026-12-10_tunnel-mouth-grass.md)）。壁 × 夏・雪と、道路以外は床 × 夏・雪に当たらなければ描くときに止まる。
   - トンネルの口の穴の中の暗い壁: 手前を向く口（n・w）の奥の絵を描くとき、AMI の暗い壁（`dark`）をカメラに写さない（影は残る。`ami_way_blender.tunnel_mouth_walls`。[#457](https://github.com/128-bit-net/pak256/issues/457)、[記録](records/2026-12-10_tunnel-mouth-walls.md)）。写すと、壁の下の端の暗い画素が 1 画素おきの点の線になる。2 つの向き × 夏・雪に当たらなければ描くときに止まる。
   - 踏切の標識・灯・遮断機の箱の大きさ、柱・かんの太さ、標識の厚さと傾き: 規格の m の値に差し替える（`ami_way_blender.SIGN_M`・`SIGN_BOX_M`・`SIGN_ANGLE_DEG`。太さと灯は #955 で画面に 2〜3px で見える値にした）。灯の背板・遮断かんの縞・制御の箱は `ami_way_crossing` が持つ。高さ・箱の位置・かんの長さ・停止線の位置は `infra/crossing/dims.json` の `crossing.*` で固定する。踏板はレールの基準面を下げて手前へずれる分も合わせて道路の舗装の端で切り（手前の端は、道路の絵が地面より下に描かれる AMI の `ROAD_CY`−`GROUND_CY` の分だけ伸ばし、縁石・外側線がレールを横切らないようにする。[#467](https://github.com/128-bit-net/pak256/issues/467)）、上の面だけを描く（AMI の踏板は下の端が固定の値で、レールを下げる pak256 では側面が路面の上に出る。[#447](https://github.com/128-bit-net/pak256/issues/447)）（`ami_way_blender.crossing`・`trim_deck`。当たらなければ描くときに止まる）。
-  - 跳ね橋の床と欄干の寸法: 道路の半幅 9.0・線路の半幅 2.4・欄干の高さ 道路 1.1・線路 1.84・線路の床のまくらぎは線路の道の長さ（`ami_way_blender.canal_crossing`）。踏切の下地の運河の絵は抜き、水は下の way の絵に任せる（踏切は川にも出るため。`water_from_way`。#496）。線路の岸は線路の道の直線のセルを写し、橋の上のレールは線路の道と同じ色にする（`ami_way_rail.rail_colors`。`drawbridge_track`）。
+  - 跳ね橋の床と欄干の寸法: 道路の半幅 9.0・線路の半幅 2.4（狭軌・広軌は 3.8）・欄干の高さ 道路 1.1・線路 1.84・線路の床のまくらぎは線路の道の長さ（`ami_way_blender.canal_crossing`）。踏切の下地の運河の絵は抜き、水は下の way の絵に任せる（踏切は川にも出るため。`water_from_way`。#496）。線路の岸は線路の道の直線のセルを写し、橋の上のレールは線路の道と同じ色にする（`ami_way_rail.rail_colors`。`drawbridge_track`）。
   - 運河: 岸の道（笠石の外に沿う、地面の高さの帯。直線ではタイルの端まで。色は `BANK_RGB`、雪の絵は AMI の雪の材質）を `canal_build` に足す（`ami_way_blender.canal_bank`）。pak256 の運河の作りとして残す（判断 165・174。AMI には口を頼まない。AMI の `AMI_COMMIT` を上げても、`canal_build` の呼び方が変わらない限り要らない）。シートの全コマ（直線・曲がり・丁字・十字・行き止まり・斜め・坂 1 段と 2 段、夏と雪）に帯があるのを確かめた（#424）。帯が 1 面も出ないと描くときに止まる。
   - 高架のモノレールの曲がり・丁字・十字・行き止まりの門: AMI は曲がり・丁字・十字の門をタイルの中央付近に 1 つ置き、行き止まりも中央に 1 つ置くので、隣の直線の端の門と近くに並ぶ。`way.json` の `profile` の `end_from_edge`（AMI の口）を 0 にして行き止まりの桁を閉じた側のタイルの端まで延ばし、AMI の `_gate_frames` と `monorail_gate_fills` を包んで、桁が出入りする辺ごとに 1 つずつ（辺から脚の太さの半分内側）置く。曲がり・丁字・十字・行き止まりが、直線と同じ置き方になる。斜めのタイル（経路が 1 本の 45 度の直線。`ami_way_hooks.straight_diagonal`）は包まず、AMI の中央の直交の門を残す。AMI のシートは曲がりと斜めが同じコマなので、曲がりのコマ（辺ごとの門）は列 5〜8 に分けて写し、dat の `image[sw]` などをそこへ向ける（`ami_way.paste_corner_cells`・`ami_way_hooks.corner_cells`。#333）（`ami_way_blender.mono_gate_edges`・`ami_way_hooks.edge_gate_frames`。#424）。直線と坂も同じ置き方で、両端の 2 つになる。当たらなければ描くときに止まる。直さないのは、台地の際で隠れた脚が崖の左に 3px 出る件（隣が台地かはシートから分からない）、雪の坂の境で門の片方だけ白い件（坂のタイルは本体が夏の絵にする）。
   - モノレールの桁と門（`monorail`・`monorail_elevated`・`monorail_tunnel`。[#942](https://github.com/128-bit-net/pak256/issues/942)）: 桁の幅・高さ・位置と門の位置は AMI のまま、形と材質を `ami_way_mono.Mono` に替える（`ami_way_blender.monorail_parts`）。部品は桁・走行の帯・電車線と支え・升の辺で桁の口をふさぐ板で、高架は側面のくぼみ・継ぎ目の鋼の板・桁受け・基礎、地上は受け台を足す。升の外まで延ばした影だけの桁（`mono_shadow`）は、隣の桁の影が辺のそばの部品に落ちるようにするため。描いた後、灰色の赤と青を緑の段にそろえ、濃淡の境に散る 1 段だけの 1 画素の点は周りの段にそろえる（緑も変わる。`ami_way.level_sheet`・`greys.level_steps`。掛ける kind は `ami_way_hooks.LEVEL_KINDS`）。本体が 8 段きざみに落とすときに色が割れて、まだらになるのを防ぐ。`tools/test_monorail_art.py` が検査する。
