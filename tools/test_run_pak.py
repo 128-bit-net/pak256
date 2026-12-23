@@ -195,7 +195,7 @@ class GameCommandTest(unittest.TestCase):
                                              "--capture", "a.png"]), mock.patch.object(game, "Game") as made:
             g = made.return_value.__enter__.return_value
             g.left_over = False
-            g.pause_at_night.return_value = (100, 30)
+            g.pause_at_night.return_value = 30
             game.main()
         calls = [c[0] for c in g.method_calls]
         self.assertLess(calls.index("pause_at_night"), calls.index("capture"))

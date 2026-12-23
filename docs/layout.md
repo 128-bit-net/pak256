@@ -205,6 +205,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `shot_compare.py` | 直す前と後の pak で同じ場面を撮り、左右に並べてラベルを焼き込む（[game-check.md](game-check.md) の「前と後を撮って並べる」） |
 | `test_shot_compare.py` | `shot_compare.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
+| `art_diff.py` | 絵の案を土台と比べて、外形の差と変わった画素を数える（[game-check.md](game-check.md) の「絵の案の差を数える」） |
+| `test_art_diff.py` | `art_diff.py` の検査（Pillow が要る） |
+| `test_dat_cells.py` | 全部の dat が全部透明のセルを指していないかの検査（意図した分は理由つきで載せる） |
 | `vehicle_shot.py` | 走る車両と飛行機を、直す前と後の pak で撮って並べる。運んだ量と収入だけも測る（[game-check.md](game-check.md) の「走る車両と飛行機を前後で撮る」） |
 | `test_vehicle_shot.py` | `vehicle_shot.py` の検査（ゲームは起動しない） |
 | `scene_shot.py` | 物を種類ごと・遊ぶ場面ごとに並べて置いて撮り、まとめの図にする。置けない物があれば名前を出して失敗する（[game-check.md](game-check.md) の「物を並べて撮る」） |
