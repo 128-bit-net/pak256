@@ -406,9 +406,10 @@ class CommittedTest(unittest.TestCase):
             if ami_way.load_spec(path).get("kind") in ("catenary", "tram_catenary"):
                 straight = ("backimage[ns]", "backimage[ew]")
                 lines = [l for l in lines if not l.startswith("back") or l.startswith(straight)]
-            # 跳ね橋の開いた絵（床を下ろした）の手前の絵は空
+            # 跳ね橋の開いた絵（床を下ろした）の手前の絵は空。床が上がらない狭軌・広軌の橋（#974）は、閉じた絵も同じ
             if ami_way.load_spec(path).get("kind") == "canal_crossing":
-                lines = [l for l in lines if not l.startswith("front_openimage")]
+                empty = "front_" if ami_way.ami_way_hooks.fixed_drawbridge(ami_way.load_spec(path)) else "front_openimage"
+                lines = [l for l in lines if not l.startswith(empty)]
             drawn = set(REF_RE.findall("\n".join(lines)))
             size = ami_way.CELL_SIZE
             for ref, row, col in refs:
@@ -1259,6 +1260,24 @@ class HooksTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ami_way.ami_way_hooks.water_first("waytype[0]=road\n")
 
+    def test_fixed_drawbridges_point_closed_pictures_at_the_lowered_deck(self):
+        """狭軌・広軌 × 運河は床が上がらない（#974）: 閉じた絵の行が、同じ向き・季節の開いた絵のセルを指す。標準軌・道路は別のセル（立った床）のまま。"""
+        fixed = []
+        for name, path in ami_way.specs().items():
+            spec = ami_way.load_spec(path)
+            if spec.get("kind") != "canal_crossing":
+                continue
+            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
+                refs = dict(l.split("=", 1) for l in f.read().splitlines() if "image[" in l)
+            self.assertEqual(len(refs), 16, name)
+            same = {refs[k] == refs[k.replace("closed", "open")] for k in refs if "closed" in k}
+            self.assertEqual(same, {ami_way.ami_way_hooks.fixed_drawbridge(spec)}, name)
+            if same == {True}:
+                fixed.append(name)
+        self.assertEqual(sorted(fixed), ["pak256_crossing_narrow_canal", "pak256_crossing_wide_canal"])
+        with self.assertRaises(ValueError):
+            ami_way.ami_way_hooks.always_down("closedimage[ns][0]=x.0.1,1,2\n")
+
     def test_wide_crossings_waytypes(self):
         """広軌の踏切の dat: 運河は水路が waytype[0]、道路・標準軌は広軌（maglev_track）が waytype[1]（#657）。"""
         root = os.path.join(ami_way.ROOT, "infra", "crossing")
@@ -1330,7 +1349,8 @@ class HooksTest(unittest.TestCase):
         """跳ね橋の床・欄干・まくらぎ（site/spec/canal-monorail-depot.md の「踏切」。#438）。変えるときは規格の表も直す。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             hook = f.read()
-        for line in ("ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4 ",
+        for line in ("ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4 ", "FIXED_DECK_HALF_M = 3.8 ",
+                     "(FIXED_DECK_HALF_M if fixed else RAIL_DECK_HALF_M) / UNIT_M",
                      "ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84 ",
                      "railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M",
                      # 線路の岸には線路の way の絵を写し、橋のレールは way の色（判断 217）。当たらなければ止める
