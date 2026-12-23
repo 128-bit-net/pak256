@@ -1,0 +1,316 @@
+{
+ "scale": 2,
+ "columns": 2,
+ "mark_changed": true,
+ "first_and_last": "pairs",
+ "items": [
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "infra/rail/pak256_rail/pak256_rail.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       2
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     1,
+     0
+    ],
+    "size": [
+     280,
+     200
+    ],
+    "shift": [
+     0,
+     -12
+    ]
+   }
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "infra/rail/pak256_rail/pak256_rail.png",
+    "infra/rail/pak256_rail_catenary/pak256_rail_catenary.png",
+    "infra/rail/pak256_rail_catenary/pak256_rail_catenary.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       4,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       3,
+       8
+      ],
+      [
+       3,
+       8
+      ],
+      [
+       7,
+       8
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       4,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     1,
+     0
+    ],
+    "size": [
+     280,
+     200
+    ],
+    "shift": [
+     0,
+     -12
+    ]
+   }
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "infra/monorail/pak256_monorail_track/pak256_monorail_track.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       2
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     1,
+     0
+    ],
+    "size": [
+     280,
+     200
+    ],
+    "shift": [
+     0,
+     -12
+    ]
+   }
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "infra/narrow/pak256_narrow_rail/pak256_narrow_rail.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       2
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     1,
+     0
+    ],
+    "size": [
+     280,
+     200
+    ],
+    "shift": [
+     0,
+     -12
+    ]
+   }
+  }
+ ],
+ "versions": [
+  {
+   "name": "v0.9.0",
+   "ref": "v0.9.0"
+  },
+  {
+   "name": "v0.11.0",
+   "ref": "v0.11.0"
+  },
+  {
+   "name": "v0.12.0",
+   "ref": "v0.12.0"
+  },
+  {
+   "name": "v0.16.0",
+   "ref": "v0.16.0"
+  },
+  {
+   "name": "v0.18.0",
+   "ref": "origin/main"
+  }
+ ]
+}

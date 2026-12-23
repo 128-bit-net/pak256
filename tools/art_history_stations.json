@@ -1,0 +1,199 @@
+{
+ "scale": 2,
+ "columns": 2,
+ "mark_changed": true,
+ "first_and_last": "pairs",
+ "items": [
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/station/rail_stops/train_station.png",
+    "objects/station/rail_stops/train_station.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     0,
+     0
+    ],
+    "size": [
+     280,
+     120
+    ],
+    "shift": [
+     0,
+     75
+    ]
+   }
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/station/road_stops/bus_stop.png",
+    "objects/station/road_stops/bus_stop.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     0,
+     0
+    ],
+    "size": [
+     280,
+     144
+    ],
+    "shift": [
+     0,
+     62
+    ]
+   }
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/station/ports/quay.png",
+    "objects/station/ports/quay.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     0,
+     0
+    ],
+    "size": [
+     280,
+     158
+    ],
+    "shift": [
+     0,
+     55
+    ]
+   }
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/airport/air_stop/air_stop.png",
+    "objects/airport/air_stop/air_stop.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ]
+    }
+   ],
+   "crop": {
+    "tile": [
+     0,
+     0
+    ],
+    "size": [
+     280,
+     200
+    ],
+    "shift": [
+     0,
+     32
+    ]
+   }
+  }
+ ],
+ "versions": [
+  {
+   "name": "v0.2.0",
+   "ref": "v0.2.0"
+  },
+  {
+   "name": "v0.3.0",
+   "ref": "v0.3.0"
+  },
+  {
+   "name": "v0.4.0",
+   "ref": "v0.4.0"
+  },
+  {
+   "name": "v0.5.0",
+   "ref": "v0.5.0"
+  },
+  {
+   "name": "v0.9.0",
+   "ref": "v0.9.0"
+  },
+  {
+   "name": "v0.12.0",
+   "ref": "v0.12.0"
+  },
+  {
+   "name": "v0.13.0",
+   "ref": "v0.13.0"
+  },
+  {
+   "name": "v0.17.0",
+   "ref": "v0.17.0"
+  },
+  {
+   "name": "v0.18.0",
+   "ref": "origin/main",
+   "night": true
+  }
+ ]
+}
