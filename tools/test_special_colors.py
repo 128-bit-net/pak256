@@ -15,7 +15,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import specialcolors  # noqa: E402
 
-_STOP_ROOF = (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A)  # 停留所の屋根の会社の色1（段 3〜6）と色2（段 4・5）
+_STOP_ROOF = (0x7497BD, 0x88ABD3, 0x9CBEE9)  # 停留所の屋根の縁の帯の会社の色1（段 4〜6）
 # 線路の駅の屋根の縁の会社の色1 と駅名の板の色2（#847）
 _RAIL_STOP = (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B)
 # 本社の屋根の縁・庇・時計台の帯の会社の色1（日なた 段 4・日陰 段 2・上 段 5）と、旗の色2（#920）
@@ -60,7 +60,7 @@ ALLOWED = {
     "infra/wide/pak256_wide_rail_elev/pak256_wide_rail_elev.png": (0xE3E3FF,),  # 同上
     "infra/monorail/pak256_monorail_track/pak256_monorail_track.png": (0xE3E3FF,),  # モノレールの行き止まりの車止めの灯り（AMI #685・#726。#888）
     "infra/monorail/pak256_monorail_track_elev/pak256_monorail_track_elev.png": (0xE3E3FF,),  # 同上
-    "objects/airport/air_stop/air_stop.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 塔の胴・妻の看板の会社の色1 と出入口の箱の色2（#901）、夜の灯り 4D4D4D・57656F（#964）
+    "objects/airport/air_stop/air_stop.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408),  # 塔の胴の帯・妻の看板の会社の色1 と出入口のひさしの縁の色2（段 2〜4。#901）、夜の灯り 4D4D4D・57656F（#964）
     "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
     "objects/airport/air_stop_large/air_stop_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 屋根の縁・搭乗橋の帯の会社の色1 と飛行機の印の板の色2（#901）、夜の窓 4D4D4D・57656F と照明塔の灯具 C9C9C9（#964）
     "objects/airport/hangar_3x3/hangar_3x3.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 引き戸・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
@@ -97,7 +97,7 @@ ALLOWED = {
     "objects/station/narrow_stops/narrow_freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
     "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/wide_stops/wide_freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
-    # 屋根の会社の色（上面は色1 の段 5・6、縁は 4・5、立ちはぜの筋は 1 段下、縁の下の細い帯は色2。#846）
+    # 屋根の縁の帯の会社の色1（上面は段 6、見える 2 辺の側面は段 5・4。屋根の面は灰。#1011）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
     "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 標識の板の白と緑の印の夜の灯り（#964）

@@ -1,7 +1,7 @@
 """路面電車の停留所（pak256_tram_stop）の Blender モデル（#846）。MIT License。
 
 バス停と同じ作り（奥の側の低い歩道・手前の側の低い歩道）に、屋根つきの待合 2 つ（a −9.5〜−2.9 と 2.9〜9.5。間に停留所の標識）。位置と大きさは前の絵
-（tram_stops/draw_stops.py の ROOFS）と同じ。屋根は会社の色（バス停と同じ入れ方）。標識は緑（バス停の赤と見分ける）。
+（tram_stops/draw_stops.py の ROOFS）と同じ。屋根は灰の折板で、縁の帯が会社の色（バス停と同じ作り）。標識は緑（バス停の赤と見分ける）。
 変種は parts_station.VARIANTS。
 """
 import os

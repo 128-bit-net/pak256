@@ -14,6 +14,9 @@ STEP_TOP, STEP_SW, STEP_SE = 6, 5, 4   # 上・左下（+y）・右下（+x）�
 UNDER = (0.20, 0.20, 0.20)             # 会社の色の面の下に描く灰
 ICON_PAINT = (0.40, 0.045, 0.035)      # 道具の絵（会社の色にしない）の、会社の色の面の描いた色
 T = 13.2                               # タイルの半分（m）
+ROOF_BAND = 0.45                       # 屋根の手前の 2 辺の縁の帯の、上から見た幅（m。線路の駅は 0.3）
+ROOF_BACK = 0.3                        # 奥の 2 辺の縁の帯の幅（線路の駅と同じ）
+ROOF_RIB_GAP = 1.2375                  # 屋根の筋の間隔（線路の駅の 1.2m に近い、画面でちょうど横 6px・縦 3px の値。どの筋も同じ形に描ける）
 
 # 向きごとの (軸, 南か東が連なりの端か, 北か西が連なりの端か)。draw_stops.py の LAYOUT と同じ
 LAYOUT = (("NS", False, False), ("EW", False, False), ("NS", True, False), ("EW", True, False),
@@ -99,8 +102,39 @@ def pbox(sc, a0, a1, c0, c1, z0, z1, base, top=None, sw=None, se=None, bevel=0.0
     return o
 
 
-def player_roof(sc, a0, a1, c0, c1, z0, z1, rib_gap=0.9):
-    """会社の色の屋根（案 A。広い面）。厚い板に、見える 2 辺の縁（色1。下に色2 の細い帯）、屋根の上の立ちはぜの筋（色1 の 1 段下）、雨どい、下の梁を付ける。
+def player_roof(sc, a0, a1, c0, c1, z0, z1, rib_gap=0.9, gutter=True):
+    """停留所の屋根。線路の駅（parts_rail.roof）と同じ、灰の折板に明るい灰の立ちはぜの筋、縁の帯が会社の色1。
+
+    屋根の板は z0〜z1、縁の帯はその 0.2m 下まで。屋根が線路の駅より小さいので、縁の帯は太くする（ROOF_BAND）。
+    rib_gap は道具の絵（会社の色にしない。icon_roof）の筋の間隔。gutter は手前の縁の下の雨どい（壁のある小屋では付けない）。
+    """
+    if not sc.player:
+        icon_roof(sc, a0, a1, c0, c1, z0, z1, rib_gap)
+        return
+    M = sc.M
+    metal = mat("roof", (0.235, 0.245, 0.26), rough=0.7, spec=0.3)         # parts_rail.rail_materials の roof・roof_rib と同じ
+    rib = mat("roof_rib", (0.36, 0.37, 0.385), rough=0.7, spec=0.3)
+    top, sw, se = (STEP_TOP, False), (STEP_SW, False), (STEP_SE, False)
+    b0, b1, d0, d1 = a0 + ROOF_BACK, a1 - ROOF_BAND, c0 + ROOF_BACK, c1 - ROOF_BAND
+    sc.B(b0, b1, d0, d1, z0, z1 - 0.03, metal, name="roof")
+    sc.B(b0, b1, d0, d1, z0 - 0.06, z0, M["soffit"], name="soffit")
+    # 縁の帯。長い辺は端から端まで、端の帯はその間
+    for e0, e1 in ((c0, d0), (d1, c1)):
+        sc.pc(a0, a1, e0, e1, z0 - 0.2, z1, M["roof_grey"], top, sw, se, name="fascia_c")
+    for e0, e1 in ((a0, b0), (b1, a1)):
+        sc.pc(e0, e1, d0, d1, z0 - 0.2, z1, M["roof_grey"], top, sw, se, name="fascia_a")
+    n = int((b1 - b0 - 0.6) // ROOF_RIB_GAP) + 1
+    start = (b0 + b1 - (n - 1) * ROOF_RIB_GAP) / 2
+    for k in range(n):
+        a = start + k * ROOF_RIB_GAP
+        sc.B(a - 0.13, a + 0.13, d0, d1, z1 - 0.03, z1 + 0.05, rib, name="rib")
+    if gutter:
+        x, y = (c1 - 0.14, (a0 + a1) / 2) if sc.axis == "NS" else ((a0 + a1) / 2, c1 - 0.14)
+        cyl("gutter", x, y, z0 - 0.28, 0.1, a1 - a0 - 0.1, "y" if sc.axis == "NS" else "x", M["steel_lt"], verts=10, parent=sc.P)
+
+
+def icon_roof(sc, a0, a1, c0, c1, z0, z1, rib_gap=0.9):
+    """道具の絵の屋根。全面を描いた色（ICON_PAINT。バス停 = 赤・荷役所 = 灰・路面電車 = 緑で見分ける）で塗り、縁の下に黄の細い帯を付ける。
 
     屋根の板は z0〜z1。筋は沿う向き a に rib_gap ごと、c の向き（屋根の傾き）に走る。
     """
@@ -190,7 +224,7 @@ def near_walk(sc):
 
 
 def shelter(sc, a0, a1, post_inset=1.1, bench=True, rib_gap=0.9):
-    """屋根つきの待合（沿う向き a0〜a1。屋根の板は RZ0〜RZ1）。柱 4 本・会社の色の屋根・奥と両端のガラス・ベンチ。"""
+    """屋根つきの待合（沿う向き a0〜a1。屋根の板は RZ0〜RZ1）。柱 4 本・縁が会社の色の屋根・奥と両端のガラス・ベンチ。"""
     M = sc.M
     pa0, pa1 = a0 + post_inset, a1 - post_inset
     for a in (pa0, pa1):
