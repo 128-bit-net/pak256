@@ -15,14 +15,14 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 時計塔: 角に付け柱、中ほどに帯、上に蛇腹、+y と +x の面に時計（暗い縁・淡い文字盤 径 0.9m・針 2 本。字は描かない）。
   屋根は四角錐で、瓦の段を形で作る（段 0.5m・浮き 0.12m）。
   避雷針・旗は描かない（細い）。
-- 夜の灯り（tools/lights.py）は、一部の部屋の窓（LIT）だけ。時計の文字盤は昼の白が変わるので光らせない。
+- 夜の灯り（tools/lights.py）は、一部の部屋の窓（LIT）と、時計の文字盤（本社の時計と同じ dial。昼の色は打ち消して変えない。針と縁は光らせない。#1028）。
 - 冬は、屋上の面・笠木・室外機・塔の屋根・ポーチの屋根に雪を載せる。壁・窓・柱は夏と同じ。
 """
 import random
 
 import bpy
 
-from common import box, mat
+from common import box, light_mat, mat
 from parts import bmat, decal_mat, flat_shade_caps, light_window, shrub, snow_mat, wbox, window_cur
 from parts_industrial import downpipe
 from parts_town_b import parapet_ring, roof_snow, roof_unit
@@ -188,7 +188,7 @@ def build(variant):
             trim, parent=P)
     box("tband", tx0 - 0.12, tx1 + 0.12, ty0 - 0.12, ty1 + 0.12, 15.0, 15.22, trim, parent=P)
     box("tcornice", tx0 - 0.2, tx1 + 0.2, ty0 - 0.2, ty1 + 0.2, TOWER_TOP - 0.42, TOWER_TOP - ROOF_DROP - 0.01, trim, parent=P)
-    dial = bmat("th_dial", (0.80, 0.78, 0.68), P, rough=0.5, spec=0.3)
+    dial = light_mat(bmat("th_dial", (0.80, 0.78, 0.68), P, rough=0.5, spec=0.3), "dial")
     bronze = bmat("th_bronze", (0.06, 0.055, 0.05), P, rough=0.5, metal=0.3)
     clock(P, "+y", ty1, tcx, CLOCK_Z, CLOCK_R, bronze, dial, bronze, ring=0.08)
     clock(P, "+x", tx1, tcy, CLOCK_Z, CLOCK_R, bronze, dial, bronze, ring=0.08)
