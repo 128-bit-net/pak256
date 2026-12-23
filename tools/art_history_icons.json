@@ -1,0 +1,195 @@
+{
+ "scale": 1,
+ "columns": 2,
+ "mark_changed": true,
+ "first_and_last": "pairs",
+ "items": [
+  {
+   "parts": [
+    {
+     "sheet": "objects/gui/menu_general.png",
+     "cell": 128,
+     "row": 0,
+     "col": 0
+    },
+    {
+     "sheet": "objects/gui/menu_general.png",
+     "cell": 128,
+     "row": 0,
+     "col": 1
+    },
+    {
+     "sheet": "objects/gui/menu_general.png",
+     "cell": 128,
+     "row": 0,
+     "col": 2
+    },
+    {
+     "sheet": "objects/gui/menu_general.png",
+     "cell": 128,
+     "row": 0,
+     "col": 3
+    }
+   ],
+   "gap": 12
+  },
+  {
+   "parts": [
+    {
+     "sheet": "objects/gui/menu_simple.png",
+     "cell": 128,
+     "row": 0,
+     "col": 0
+    },
+    {
+     "sheet": "objects/gui/menu_simple.png",
+     "cell": 128,
+     "row": 0,
+     "col": 2
+    },
+    {
+     "sheet": "objects/gui/menu_simple.png",
+     "cell": 128,
+     "row": 1,
+     "col": 3
+    },
+    {
+     "sheet": "objects/gui/menu_simple.png",
+     "cell": 128,
+     "row": 1,
+     "col": 4
+    }
+   ],
+   "gap": 12
+  },
+  {
+   "parts": [
+    {
+     "sheet": "objects/gui/cursor_general.png",
+     "cell": 256,
+     "row": 0,
+     "col": 0
+    },
+    {
+     "sheet": "objects/gui/cursor_general.png",
+     "cell": 256,
+     "row": 0,
+     "col": 2
+    }
+   ],
+   "gap": 8
+  },
+  {
+   "parts": [
+    {
+     "sheet": "objects/gui/sym_busstop.png",
+     "rect": [
+      0,
+      0,
+      160,
+      16
+     ]
+    },
+    {
+     "sheet": "objects/gui/sym_trainstop.png",
+     "rect": [
+      0,
+      0,
+      160,
+      16
+     ]
+    },
+    {
+     "sheet": "objects/gui/sym_flags.png",
+     "rect": [
+      0,
+      0,
+      320,
+      32
+     ]
+    },
+    {
+     "sheet": "objects/gui/sym_message.png",
+     "rect": [
+      0,
+      0,
+      640,
+      64
+     ]
+    },
+    {
+     "sheet": "objects/gui/sym_electricity.png",
+     "rect": [
+      0,
+      0,
+      160,
+      16
+     ]
+    }
+   ],
+   "gap": 8,
+   "zoom": 3
+  },
+  {
+   "sheet": "objects/gui/sym_biglogo.png",
+   "rect": [
+    0,
+    0,
+    384,
+    384
+   ]
+  }
+ ],
+ "versions": [
+  {
+   "name": "v0.1.0",
+   "ref": "v0.1.0"
+  },
+  {
+   "name": "v0.3.0",
+   "ref": "v0.3.0"
+  },
+  {
+   "name": "v0.3.1",
+   "ref": "v0.3.1"
+  },
+  {
+   "name": "v0.4.0",
+   "ref": "v0.4.0"
+  },
+  {
+   "name": "v0.12.0",
+   "ref": "v0.12.0"
+  },
+  {
+   "name": "v0.17.0",
+   "ref": "v0.17.0"
+  },
+  {
+   "name": "v0.18.0",
+   "ref": "origin/main"
+  }
+ ],
+ "slots": [
+  [
+   548,
+   128
+  ],
+  [
+   548,
+   128
+  ],
+  [
+   520,
+   132
+  ],
+  [
+   528,
+   192
+  ],
+  [
+   384,
+   384
+  ]
+ ]
+}

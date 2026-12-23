@@ -11,13 +11,15 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 窓の下（帯の下から窓の枠の下端まで）は会社の色1 の面（common.player_mat。#821。路面電車・モノレールと同じ「窓の下だけ」）で、窓から上の車体は淡い灰。面の向きで段が違うので、前・左・右・後ろの 4 枚に分け、
   段は前の PIL の仮の絵（draw_vehicles.py の visible_faces と playercolor.step）と同じ: 前 = 5、左右 = 4、後ろ = 3。
   帯の下に塗る色は灰（縮めた縁に混ざる色）。会社の色の面はこの帯だけ。
-- 灯り（前照灯・尾灯・行先表示）は光らせない（前の仮の絵と同じく光らせず、暗い囲いの中の淡い面で読ませる）。
+- 灯り（前照灯・尾灯・行先表示）は昼に光らせない（前の仮の絵と同じく、暗い囲いの中の淡い面で読ませる）。
+- 夜の灯り（#963。路線バス city_bus.py と同じ決まり）: 客席の側窓・後ろの窓・前照灯・尾灯を光らせる。光る窓は上の端の WIN_EDGE を元のガラスで残す。
+  前の窓・左の側面のいちばん前の窓（運転席の横）・扉・行先表示は光らせない。
 - 屋根は白。空調の上に凝縮器の格子 2 つ。
 """
 import bpy
 
 import vehicles as V
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_mat
+from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_mat
 
 CELL = 256
 ORIGIN_Y = 192
@@ -31,6 +33,7 @@ BAND_Z = (0.62, 1.44)              # 窓の下の帯の高さ（側面・後ろ�
 FRONT_BAND_Z = (0.40, 1.44)        # 前の帯は下へ広げる（前から見える向き se で、色1 の面積を車体の 5% より大きくする）
 SKIRT_Z = (0.02, 0.5)              # 車体の下の暗いスカート（前の PIL の仮の絵の地面まである暗い帯。車輪のアーチの所は空ける）
 AC = (-7.4, -4.2, 0.85, H + 0.04, H + 0.28)   # 屋根の空調（前・後ろの x、半幅、下・上の z）。薄く載せる
+WIN_EDGE = 0.13                    # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。city_bus.py と同じ）
 BAND_STEP = {"front": 5, "left": 4, "right": 4, "back": 3}
 
 # 右側面（扉の側）: 前の戸・窓 2・中の戸・窓 3。左側面は窓 6 枚。x は前の端からの位置（m、後ろが負）。
@@ -67,6 +70,11 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。車両には front が無いので、不透明の光る色に置き換える）。"""
+    return dict(m, window=light_mat(m["glass"], "window"), lamp=light_mat(m["lamp"], "lamp"), tail=light_mat(m["tail"], "tail"))
+
+
 def body(P, m):
     box("body", -L, 0, -HW, HW, 0.45, H, m["body"], bevel=0.14, parent=P, seg=3)
     box("roofcap", -L + 0.25, -0.25, -HW + 0.2, HW - 0.2, H - 0.02, H + 0.06, m["roof"], bevel=0.04, parent=P)
@@ -101,7 +109,11 @@ def sides(P, m):
             yf0, yf1 = side_y(s, e, -0.03, 0.0)
             box(f"wf{s}{k}", x0 - 0.06, x1 + 0.06, yf0, yf1, 1.46, 2.64, m["dark"], bevel=0.03, parent=P)
             yg0, yg1 = side_y(s, e, -0.03, 0.02)
-            box(f"wg{s}{k}", x0, x1, yg0, yg1, 1.52, 2.58, m["glass"], parent=P)
+            if s < 0 and k == 0:   # 運転席の横の窓は光らせない
+                box(f"wg{s}{k}", x0, x1, yg0, yg1, 1.52, 2.58, m["glass"], parent=P)
+                continue
+            box(f"wg{s}{k}", x0, x1, yg0, yg1, 1.52, 2.58 - WIN_EDGE, m["window"], parent=P)
+            box(f"we{s}{k}", x0, x1, yg0, yg1, 2.58 - WIN_EDGE, 2.58, m["glass"], parent=P)
         for k, (x0, x1) in enumerate(doors):
             # 戸（帯を切って下まで）と、2 枚の戸のガラス
             y0, y1 = side_y(s, e, -0.03, 0.035)
@@ -118,7 +130,7 @@ def front(P, m):
     # 行先表示（光らない淡い橙の面と暗い枠）
     box("dest", -0.02, 0.05, -1.0, 1.0, 2.72, 2.96, m["dark"], parent=P)
     box("destl", 0.0, 0.06, -0.88, 0.88, 2.75, 2.93, m["amber"], parent=P)
-    # 前照灯: 暗い囲いの中の淡い面（光らせずに前照灯と読ませる）。囲いは帯の高さを全部覆い、車体の角まで寄せる。
+    # 前照灯: 暗い囲いの中の淡い面（昼は光らせずに前照灯と読ませる）。囲いは帯の高さを全部覆い、車体の角まで寄せる。
     # 帯の残りが囲いの上下・外に 1px 未満の切れ端として出ない（前の帯は前照灯の間の 1 枚になる）。試作の格子は帯を隠すので省く
     for s in (-1, 1):
         box(f"hlh{s}", -0.02, 0.05, s * 1.0 - 0.25, s * 1.0 + 0.25, FRONT_BAND_Z[0] - 0.03, FRONT_BAND_Z[1] + 0.03, m["dark"], bevel=0.03, parent=P)
@@ -128,7 +140,8 @@ def front(P, m):
 
 def back(P, m):
     box("rw", -L - 0.03, -L + 0.03, -0.9, 0.9, 1.5, 2.5, m["dark"], bevel=0.03, parent=P)
-    box("rwg", -L - 0.05, -L + 0.02, -0.84, 0.84, 1.56, 2.44, m["glass"], parent=P)
+    box("rwg", -L - 0.05, -L + 0.02, -0.84, 0.84, 1.56, 2.44 - WIN_EDGE, m["window"], parent=P)
+    box("rwe", -L - 0.05, -L + 0.02, -0.84, 0.84, 2.44 - WIN_EDGE, 2.44, m["glass"], parent=P)
     for s in (-1, 1):
         box(f"tl{s}", -L - 0.06, -L + 0.0, s * 1.0 - 0.15, s * 1.0 + 0.15, 0.8, 1.3, m["tail"], parent=P)
     box("rbump", -L - 0.14, -L + 0.1, -HW + 0.1, HW - 0.1, 0.28, 0.55, m["dark"], bevel=0.06, parent=P)
@@ -148,7 +161,7 @@ def build(variant):
     lx, ly = V.lane_point(variant)
     P = pivot("bus", (lx * V.M_PER_TILE, ly * V.M_PER_TILE, 0), V.HEADING[variant])
     P.scale = SCALE
-    m = materials()
+    m = lit(materials())
     body(P, m)
     band(P, m)
     sides(P, m)

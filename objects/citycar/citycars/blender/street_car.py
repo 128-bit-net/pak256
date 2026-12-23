@@ -5,7 +5,7 @@ small.py・sedan.py・large.py が `build(car, direction)` を呼ぶ（docs/blen
   x = 前（前の端が 0、後ろへ負）、y = 右、z = 上。1px は横へ約 0.146m、高さで約 0.168m。
 - 1930 年ごろの形: 細い長い鼻と縦の格子、丸い前照灯、前から後ろへ続く泥よけと踏み板、四角い客室、外に出た予備の車輪。
 - 小さく描くため、泥よけの厚み・灯り・飾りの線は実物より太い（2px 以上の面にする）。
-- 前照灯・尾灯・窓は、材質を lamp・tail・glass に分けてある（夜に光らせる対応の準備。今は光らせない）。
+- 夜の灯り（#963）: 前照灯と尾灯だけを光らせる（road_vehicle_parts.lit_lamps）。自家用車なので、客室の窓は光らせない。
 - 色は車ごとに COLORS。案は記録 docs/records/2026-12-22_street-ideas.md の案 B。セダンは水色が会社の色の青と紛れるので緑にした（#939）。
 """
 import math
@@ -14,7 +14,7 @@ import bpy
 
 import vehicles as V
 from common import G, box, cyl, mat
-from road_vehicle_parts import lin, place
+from road_vehicle_parts import lin, lit_lamps, place
 from vehicle_parts import mesh, roof_profile, side_y
 
 M_PX = V.M_PER_UNIT / V.PX_PER_UNIT_SIDE   # 横向きの 1px の m
@@ -112,7 +112,7 @@ def build(car, direction):
     H = s["px"][2] / V.PX_PER_M_Z
     HW, r, belt = W / 2, s["r"], s["belt"]
     P = place(car, direction, (1, 1, 1))
-    m = materials(car)
+    m = lit_lamps(materials(car))
     R = r + 0.2
     rear_gap = 0.38 if s["spare"] == "rear" else 0.16
     xf, xr = -0.1 - R, -L + rear_gap + R
@@ -193,6 +193,8 @@ def build(car, direction):
             cyl(f"sparecap{q}", x, q * (HW - 0.34), 0.88, 0.36, 0.3, "y", m["spare"], verts=24, parent=P)
             cyl(f"sparehub{q}", x, q * (HW - 0.2), 0.88, 0.12, 0.06, "y", m["chrome"], verts=12, parent=P)
     for q in (-1, 1):
-        box(f"tail{q}", xr - R * 0.98, xr - R * 0.72, *side_y(q, 1.2, -0.13, 0.13), 0.98, 1.22, m["tail"], bevel=0.04, parent=P)
+        box(f"tail{q}", xr - R * 0.98, xr - R * 0.72, *side_y(q, 1.2, -0.13, 0.13), 0.98, 1.22, m["tail_off"], bevel=0.04, parent=P)
+        # 夜に光るのは後ろの面だけ（箱の横の面は、前の見える向きにも映る。#963）
+        box(f"tailf{q}", xr - R * 0.98 - 0.006, xr - R * 0.98 - 0.001, *side_y(q, 1.2, -0.17, 0.15), 0.94, 1.24, m["tail"], parent=P)
     bpy.context.view_layer.update()
     return P

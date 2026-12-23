@@ -6,11 +6,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   赤茶の木箱 2 段（縁の枠）。前の PIL の絵の 3 つの箱と同じ色・位置・高さ（2.5m・2.0m・2.6m）。
 - 大きさは Blender にする前の PIL の絵（draw_vehicles.py の MIX_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.40, 1.80) で描く。
 - 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
+- 夜の灯り（#963）: 前照灯と尾灯だけを光らせる（road_vehicle_parts.lit_lamps）。運転台の窓は光らせない。尾灯は後ろの端の横梁に足した。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
 from common import box, mat, player_paint
-from road_vehicle_parts import base_materials, flat_deck, headboard, lin, paint, place, split_variant, truck_1930
+from road_vehicle_parts import base_materials, flat_deck, headboard, lin, lit_lamps, paint, place, split_variant, tail_lamps, truck_1930
 
 CELL = 256
 ORIGIN_Y = 192
@@ -89,9 +90,10 @@ def crates(P, m):
 def build(variant):
     row, d = split_variant(variant)
     P = place("furniture_truck", d, SCALE)
-    m = materials()
+    m = lit_lamps(materials())
     # 下回りの側面は荷台の枠の外面（hw）にそろえる（張り出しの陰が荷台の下端の黒い筋に見えた）
     truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.015)   # 下回りの側面は荷台の枠の外面（hw）より 1.5cm 内（枠と同じ平面で重ねない。#799）
+    tail_lamps(P, m, -L, FRAME_HW - 0.2)
     flat_deck(P, m, m["deck"], m["edge"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_DECK, rail=0.1)
     headboard(P, m, m["edge"], CAB_X - 0.05, HW, Z_DECK, 2.45)
     if row == "Moebel":

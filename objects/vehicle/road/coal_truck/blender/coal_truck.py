@@ -5,11 +5,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 大きさは Blender にする前の PIL の絵（draw_vehicles.py の COAL_* の箱）と同じ: 実物 7m × 2.5m を、親の拡大
   (13.2 / 7, 1.22, 1.87) で描く。運転台 2.73m（描く長さ）・荷台はその後ろ全部、高さは運転台 2.7m・荷台 2.2m・石炭 2.55m。
 - 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
+- 夜の灯り（#963）: 前照灯と尾灯だけを光らせる（road_vehicle_parts.lit_lamps）。運転台の窓は光らせない。尾灯は後ろの端の横梁に足した。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
 from common import mat, player_paint
-from road_vehicle_parts import base_materials, lin, mound, open_bed, paint, place, split_variant, truck_1930
+from road_vehicle_parts import base_materials, lin, lit_lamps, mound, open_bed, paint, place, split_variant, tail_lamps, truck_1930
 
 CELL = 256
 ORIGIN_Y = 192
@@ -43,9 +44,10 @@ def materials():
 def build(variant):
     row, d = split_variant(variant)
     P = place("coal_truck", d, SCALE)
-    m = materials()
+    m = lit_lamps(materials())
     # 下回りは車体の幅いっぱいにし、上の端を荷台の下端に 0.12m 重ねる（荷台と下回りの境目が真っ黒な筋に見えた）
     truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.0, under_top=0.12)
+    tail_lamps(P, m, -L, FRAME_HW - 0.2)
     open_bed(P, m, m["steel"], m["inside"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_BED)
     if row == "Kohle":
         # 3 つの山（ショベルで積んだ山）。後ろの端の高さは外接枠（前の PIL の絵の石炭の箱 2.55m）にそろえる

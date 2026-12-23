@@ -122,6 +122,7 @@ VEHICLES = [
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（bus/blender/render_bus.py。#682）。ここでは表だけ書く（--marker の試験の絵は Pillow で描く）
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
     },
     {
         # 路線バスの世代 2（#676）。1958 年ごろの形: 平らな前面・大きな窓・丸い屋根の縁・赤とクリームの 2 色
@@ -151,6 +152,7 @@ VEHICLES = [
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "player_sub": True,  # 荷台の箱の車体を会社の色2 にする（#821）。検査は会社の色2 の画素を許し、8 方向すべてに求める
         "blender": True,  # 絵は Blender で描く（mail_truck/blender/render_mail_truck.py。#763）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
         # 郵便のトラックの世代 2（#677）。1957 年ごろの郵便バン: 黄色の箱・キャブオーバーの運転席・丸い屋根の縁
@@ -167,6 +169,7 @@ VEHICLES = [
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "player_sub": True,  # 荷台の箱の車体を会社の色2 にする（#821）。検査は会社の色2 の画素を許し、8 方向すべてに求める
         "blender": True,  # 絵は Blender で描く（post_truck/blender/render_post_truck.py。#763）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
         "name": "pak256_coal_truck", "dir": "coal_truck", "stem": "coal_truck", "title": "石炭のトラック", "style": "boxes",
@@ -179,6 +182,7 @@ VEHICLES = [
         "boxes_rows": (PARTS_EMPTY, PARTS_LOADED),  # 0 行 = 空、1 行 = 積んだ（freightimage）
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（coal_truck/blender/render_coal_truck.py。#763）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
         "name": "pak256_log_truck", "dir": "log_truck", "stem": "log_truck", "title": "長物用のトラック", "style": "boxes",
@@ -192,6 +196,7 @@ VEHICLES = [
         "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（log_truck/blender/render_log_truck.py。#763）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
         "name": "pak256_furniture_truck", "dir": "furniture_truck", "stem": "furniture_truck", "title": "混載用のトラック", "style": "boxes",
@@ -204,6 +209,7 @@ VEHICLES = [
         "boxes_rows": MIX_ROWS,
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（furniture_truck/blender/render_furniture_truck.py。#763）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
 ]
 
