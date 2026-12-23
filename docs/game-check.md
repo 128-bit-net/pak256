@@ -24,7 +24,8 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 | `--player-nr` | Squirrel（`--script`・`--send`・`--send-file`）を流すプレーヤー。公共は 1。省くと 0（下の「公共のプレーヤーで流す」） |
 | `--pak` | `build/pak/` の代わりに入れる pak のフォルダ（下の「pak の場所を指定する」） |
 | `--extra-pak` | 足りない物を別の pak から借りる（試験のときだけ。コミットしない） |
-| `--night` | 昼夜の切り替えを止めない（夜の灯りを確かめるとき）。画面を比べるときは、下の「夜の画面の時刻をそろえる」 |
+| `--night` | 昼夜の切り替えを止めない（夜の灯りを確かめるとき）。`--capture` があれば、撮る前に夜の時刻で止めて、昼より暗いことを確かめる（下の「夜の画面の時刻をそろえる」） |
+| `--simuconf` | `simuconf.tab` の先頭に足す行（例 `"show_names = 0"`。何度でも。下の「設定を足す」） |
 | `--front` | ゲームの窓を手前に出して起動する（画面で見たいとき）。省くと最小化して非アクティブで起動する（下の「窓を出さない起動」） |
 | `--keep` | 閉じた後も作業フォルダ（既定は `work/game/<ポート>/`）を残す |
 | `--keep-save-roads` | 保存データの写しの道路名を書き換えない（下の「保存データの道路名」） |
@@ -542,7 +543,7 @@ with Game(env, "flat_1024_left_3", 47880, simuconf_extra=["show_names = 0"]) as 
     ...
 ```
 
-- 起動の前に、作業フォルダの本体と pak の両方の `config/simuconf.tab` の**先頭**へ、渡した行を足す。1 要素が「キー = 値」の 1 行（違う形は `ValueError`）。`--night` でも足す。`prepare_workdir` にも同じ引数がある。コマンドの引数は無い。
+- 起動の前に、作業フォルダの本体と pak の両方の `config/simuconf.tab` の**先頭**へ、渡した行を足す。1 要素が「キー = 値」の 1 行（違う形は `ValueError`）。`--night` でも足す。`prepare_workdir` にも同じ引数がある。`game.py` のコマンドは `--simuconf "show_names = 0"`（何度でも）。
 - 先頭に足すのは、本体が 1 つのファイルの中の同じキーを先に書いた行から取るため（`tabfile.cc` の `tabfileobj_t::put`）。末尾に足すと、元からその行があるファイルの中では効かない（検証環境の本体の `simuconf.tab` の `show_names = 3`、pak の `simuconf.tab` の `tile_height = 8` など）。本体の物の後に pak の物が読まれるので、両方にあるキーは pak の側が決める。
 - ゲームの画面で確かめたのは `show_names = 0` だけ（`--night` との組み合わせは `tools/test_game.py` のファイルの中身まで）。
 - 保存データが持つ設定は、保存データの値が使われることがある（足した行が効いたかは画面で確かめる）。
@@ -605,40 +606,21 @@ time.sleep(8)                            # 木などの絵が季節に合わせ�
 - 開いたまま使うときは `--send "@month 0" --timeout 480`。気候は Squirrel を直に流す（`command_x(tool_set_climate).work(...)`）。
 - 夏の絵を撮るときは、夏の月で早送りを止めてから撮る。早送りを続けると冬や雪の絵に移る（月と季節は上の表。#1000）。
 
-## 夜の画面の時刻をそろえる（`--night`、#914）
+## 夜の画面の時刻をそろえる（`--night`、#914・#1033）
 
-夜の絵は、例外が出ないまま昼の明るさで撮れることがある。撮った後に画面の明るさを昼の絵と比べ、暗くなっていることを確かめる（#1000）。
+`--night`（`Game(night=True)`）は昼夜の切り替えを止めないだけで、時刻はそろわない。起動した直後は昼の明るさのことがあり、例外は出ない（2026-12-24、`flat_1024_left_3` の読み込み直後は昼と同じ明るさだった。#1033）。**夜の絵は `Game.pause_at_night()` で撮る**（`--night` と `--capture` を一緒に使うと自分で呼ぶ。開いたまま使うときは `--send "@night"`）。
 
-`--night`（`Game(night=True)`）は昼夜の切り替えを止めないだけで、時刻はそろわない。起動してから撮るまでの時間で明るさが変わるので、前と後の夜の画面を比べるときは、ゲーム内の時刻が夜の間に入ったところで `debug.pause()` で止めてから撮る。一時停止の間は時刻が進まず、`run_squirrel` と撮影は効く（上の「車両を決まった位置に置いて撮る」）。
+- 昼の時刻で一時停止して撮り、夜の時刻で一時停止して撮って、地図の部分（道具の帯と状態の帯を除く）の明るさの平均を比べる。夜が昼の 7 割以上なら「昼の明るさのまま」で失敗し、画像は撮らない（実測は昼 104・夜 31。2026-12-24）。
+- 時刻を読むのと一時停止するのは 1 つの Squirrel で、速さ 1 で行う（別々に呼ぶと、その間に時刻が進む。#1001・#1022）。
+- 止めたまま戻るので、続けて撮る絵は同じ明るさになる。建設中の絵は進まないので、置いた物がある場面は先に `g.settle` を済ませる。
+- 日付を月まで出す表示の設定では時刻の数え方が違う（`game.py` の作業フォルダの既定は日まで出す）。
 
 ```python
-import sys, time
-sys.path.insert(0, "tools")
-from game import Game
-
-DAYS = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-TIME = 'return world.get_time().ticks + " " + world.get_time().ticks_per_month + " " + world.get_time().month'
-
-
-def pause_at_night(g):
-    g.sq("debug.set_game_speed(8); return 1")
-    end = time.time() + 300
-    while time.time() < end:
-        ticks, per_month, month = (int(v) for v in g.sq(TIME).split())
-        # 本体（display/simview.cc）の時刻の数え方。1 日を 48 に割った 0〜11 と 42〜47 が夜の最も暗い明るさ
-        hour = ((((ticks % per_month) * DAYS[month % 12]) >> (per_month.bit_length() - 1 - 17)) * 3 // 8192) % 48
-        if 2 <= hour <= 7:
-            g.sq("debug.pause(); return 1")
-            return
-    raise RuntimeError("夜の時刻にならない")
-
-
 with Game(env, "flat_1024_left_3", 47880, night=True) as g:   # env は検証環境
-    pause_at_night(g)
+    g.pause_at_night(100, 100)          # 昼と夜の明るさを (100,100) で比べて、夜で止める
     g.capture_at("work/night.png", 100, 100)
+    g.capture_at("work/night2.png", 130, 100)   # 止まっているので同じ時刻
 ```
-
-この手順で、撮るまでの待ちを変えた 2 回の起動の画面が、画面の下の状態の帯を除いて画素まで一致した（2026-12-22、OTRP v64、`flat_1024_left_3`）。止めた後は建設中の絵が進まないので、置いた物がある場面は、止める前に `g.settle` を済ませる。日付を月まで出す表示の設定では時刻の数え方が違うので、上の式は合わない（`game.py` の作業フォルダの既定は日まで出す）。
 
 ## 開いたまま使う（`--interactive`・`--send`、#85）
 
@@ -664,6 +646,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 | `@dialog <名前か番号>` | 窓を開く（下の表） |
 | `@settle [秒]` | 建設中の絵が終わるまで進める（既定 15 秒） |
 | `@month <月>` | 月が 0〜11（0 = 1 月）になるまで早送りする（上の「気候と月」。`--timeout` を長くする） |
+| `@night` | 夜の時刻で一時停止し、昼より暗いことを確かめる（`--night` で起動したときだけ。上の「夜の画面の時刻をそろえる」） |
 | `@player <番号> <Squirrel>` | そのプレーヤーで Squirrel を流す（`--send` の `--player-nr` はこれになる） |
 | `@quit` | ゲームを閉じて終わる |
 
