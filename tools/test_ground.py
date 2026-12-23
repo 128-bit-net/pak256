@@ -363,12 +363,19 @@ class GroundTransitionEdgeTest(unittest.TestCase):
         return seen
 
     def test_slope_edges(self):
-        for channel in (1, 2):
-            self.check("texture-slope", draw_ground.SLOPE_TRANS_CORNERS[:14], channel)
+        for channel, full in ((1, 1), (2, 2)):      # G は 1 段目、B は 2 段目
+            seen = self.check("texture-slope", draw_ground.SLOPE_TRANS_CORNERS[:14], channel)
+            self.assertEqual(int(seen[(0, 0)].max()), 0)
+            self.assertEqual(int(seen[(full, full)].min()), 248)
 
     def test_shore_edges(self):
         seen = self.check("texture-shore", draw_ground.SHORE_TRANS_CORNERS, 0)
         self.assertEqual(int(seen[(0, 0)].min()), 255)      # 両端とも水の辺は、海と筋なくつながる
+        self.assertEqual(int(seen[(1, 1)].max()), 0)
+        with Image.open(os.path.join(os.path.dirname(os.path.abspath(draw_ground.__file__)), "texture-shore.png")) as f:
+            c = np.asarray(f.convert("RGBA"), int)[2 * CELL:3 * CELL, 3 * CELL:4 * CELL, 0]     # 11 番: 四隅とも水
+        for edge in (c[0], c[-1], c[:, 0], c[:, -1]):
+            self.assertEqual(int(edge.min()), 255)
 
 
 if __name__ == "__main__":
