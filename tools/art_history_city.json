@@ -1,0 +1,173 @@
+{
+ "scale": 1,
+ "columns": 2,
+ "mark_changed": true,
+ "first_and_last": "pairs",
+ "items": [
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_buildings/house_small.png",
+    "objects/city/town_buildings/house_small.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_buildings/office.png",
+    "objects/city/town_buildings/office.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_buildings/townhall.png",
+    "objects/city/town_buildings/townhall.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/industry/coal_chain/coal_mine.png",
+    "objects/industry/coal_chain/coal_mine.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       5,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       1
+      ],
+      [
+       5,
+       1
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "versions": [
+  {
+   "name": "v0.1.0",
+   "ref": "v0.1.0"
+  },
+  {
+   "name": "v0.2.0",
+   "ref": "v0.2.0"
+  },
+  {
+   "name": "v0.4.0",
+   "ref": "v0.4.0"
+  },
+  {
+   "name": "v0.16.0",
+   "ref": "v0.16.0"
+  },
+  {
+   "name": "v0.17.0",
+   "ref": "v0.17.0"
+  },
+  {
+   "name": "v0.18.0",
+   "ref": "origin/main",
+   "night": true
+  }
+ ]
+}
