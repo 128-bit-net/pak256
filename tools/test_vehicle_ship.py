@@ -113,6 +113,10 @@ class TestShips(unittest.TestCase):
             if table["freight"] == "Passagiere":
                 self.assertNotIn("freightimage", table, spec["name"])
 
+    # 向き（V.DIRECTIONS の順）ごとの、灯る窓の数。光らせない窓（操舵室・船橋・舷窓・隠れる窓）が光っても、窓が減っても落ちる
+    LIT_WINDOWS = {"pak256_ferry": (11, 11, 8, 3, 11, 11, 8, 3), "pak256_cargo_ship": (3, 6, 3, 0, 6, 3, 3, 3),
+                   "pak256_large_ferry": (63, 61, 54, 9, 61, 63, 54, 7), "pak256_liner": (67, 69, 61, 6, 69, 67, 61, 8)}
+
     def test_night_lights(self):
         """夜の灯り（#963）: 前が見える向きは白い灯だけ、後ろが見える向きは赤い灯だけ、真横はどちらも無い。客室の窓は角が欠けない。"""
         for spec, _, _, img in self.each():
@@ -126,10 +130,7 @@ class TestShips(unittest.TestCase):
                         head, tail = colors.count(HEAD_LIGHT), colors.count(TAIL_LIGHT)
                         self.assertTrue(4 <= head <= 9 if d in ("s", "se", "e") else head == 0, f"前の灯 {head}")
                         self.assertTrue(4 <= tail <= 9 if d in ("w", "n", "nw") else tail == 0, f"船尾の灯 {tail}")
-                        if spec["name"] == "pak256_cargo_ship" and d == "se":
-                            self.assertEqual(lit_windows(one), [])   # 前の窓は操舵室
-                        else:
-                            self.assertTrue(lit_windows(one))
+                        self.assertEqual(len(lit_windows(one)), self.LIT_WINDOWS[spec["name"]][i])
                         assert_even_windows(self, one, f"{spec['name']} {d}")
 
     def test_no_special_colors_and_binary_alpha(self):

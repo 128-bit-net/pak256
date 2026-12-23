@@ -641,8 +641,26 @@ class AddedAirlinerTest(unittest.TestCase):
                 self.assertNotIn(r << 16 | g << 8 | b, SPECIAL - PLAYER1 - NIGHT_LIGHTS, name)   # 尾翼と帯は会社の色1（#822）、夜の灯り（#963）
 
 
+def spots(pixels):
+    """斜めも含めて隣り合う画素を 1 つと数えた、かたまりの数。"""
+    rest, n = set(pixels), 0
+    while rest:
+        stack, n = [rest.pop()], n + 1
+        while stack:
+            x, y = stack.pop()
+            near = rest & {(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)}
+            rest -= near
+            stack.extend(near)
+    return n
+
+
 class AircraftLightTest(unittest.TestCase):
     """飛行機の夜の灯り（#963）: 客室の窓、左の翼の端の赤、右の翼の端の白、尾の白（後ろが見える向きだけ）。"""
+
+    # 片側の、灯る窓の数（真横と斜めの 6 向き）
+    LIT_WINDOWS = {"pak256_airliner": 6, "pak256_airliner_727": 22, "pak256_airliner_a300": 32, "pak256_airliner_a350": 42,
+                   "pak256_airliner_comet": 15, "pak256_airliner_constellation": 15, "pak256_airliner_dc10": 33, "pak256_airliner_dc3": 7,
+                   "pak256_airliner_jet": 25, "pak256_airliner_large": 48, "pak256_airliner_md90": 27, "pak256_airliner_prop": 16}
 
     def test_night_lights(self):
         left_is_right_side = {"s": True, "e": True, "se": True, "n": False, "w": False, "nw": False}   # 左の翼の端が画面の右に来るか
@@ -660,6 +678,7 @@ class AircraftLightTest(unittest.TestCase):
                     self.assertLessEqual(len(red), 6)
                     self.assertGreaterEqual(len(white), 4)
                     self.assertLessEqual(len(white), 10 if d in ("w", "n", "nw") else 6)
+                    self.assertEqual(spots(white), 2 if d in ("w", "n", "nw") else 1, "白は右の翼の端と、後ろが見える向きの尾")
                     box = cell.getbbox()
                     mid = (box[0] + box[2]) / 2
                     if d in left_is_right_side:
@@ -669,7 +688,7 @@ class AircraftLightTest(unittest.TestCase):
                     if d in ("se", "nw"):
                         self.assertEqual(lit_windows(cell), [])   # 胴の側面が線になる
                     else:
-                        self.assertGreaterEqual(len(lit_windows(cell)), 5)
+                        self.assertEqual(len(lit_windows(cell)), self.LIT_WINDOWS[spec["name"]])
                         assert_even_windows(self, cell, spec["name"])
 
 
