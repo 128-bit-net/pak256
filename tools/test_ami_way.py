@@ -53,27 +53,6 @@ class ConvertTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertNotIn("ami_road_local.", "\n".join(out))
 
-    def test_clip_below_follows_way_json(self):
-        dat = "obj=way\nsystem_type=1\nimage=a\nclip_below=0\n"  # AMI の行は持ち込まない
-        self.assertEqual(ami_way.set_clip_below(dat, "pak256_x_elev", None), "obj=way\nsystem_type=1\nimage=a\n")
-        self.assertEqual(ami_way.set_clip_below(dat, "pak256_x_elev", 0), "obj=way\nsystem_type=1\nclip_below=0\nimage=a\n")
-        for text, clip in ((dat, True), (dat, 2), ("obj=way\nsystem_type=0\n", 0)):
-            with self.assertRaises(SystemExit):
-                ami_way.set_clip_below(text, "pak256_x", clip)
-
-    def test_write_dat_sets_clip_below(self):
-        ami = AMI_DAT + "system_type=1\nclip_below=0\n"
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "way.json")
-            out = os.path.join(folder, "pak256_x_elev.dat")
-            for values, want in ((VALUES, []), (dict(VALUES, clip_below=0), ["clip_below=0"])):
-                spec = {"kind": "road_elevated", "base": "ami_road_local", "dat": dict(values)}
-                with mock.patch.object(ami_way, "load_spec", return_value=spec), mock.patch.object(ami_way, "ami_dat_text", return_value=ami), \
-                        mock.patch.object(ami_way, "WORK", folder), mock.patch.object(ami_way, "ROOT", folder):
-                    ami_way.write_dat("ami", {}, "pak256_x_elev", path)
-                with open(out, encoding="utf-8") as f:
-                    self.assertEqual([line for line in f.read().splitlines() if line.startswith("clip_below")], want)
-
     def test_leftover_ami_ref_stops(self):
         with self.assertRaises(SystemExit):
             ami_way.convert_dat(AMI_DAT + "image[ew][0]=ami_road_other.0.3,-128,-64\n", "ami_road_local", "pak256_road_x", VALUES)
@@ -248,17 +227,6 @@ class CommittedTest(unittest.TestCase):
                     key, value = "waytype[1]", value  # 狭軌 × 運河は入れ替わる（ami_way_hooks.water_first）
                 self.assertIn(f"{key}={value}", lines)
 
-    def test_only_the_monorail_deck_does_not_clip_below(self):
-        """床の下の物を切らない（clip_below=0）のは、モノレールの高架だけ（#1044）。ほかの道は書かない（本体は切る）。"""
-        found = ami_way.specs()
-        clips = {}
-        for name, path in found.items():
-            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
-                lines = [line for line in f.read().splitlines() if line.startswith("clip_below")]
-            if lines:
-                clips[name] = lines
-        self.assertEqual(clips, {"pak256_monorail_track_elev": ["clip_below=0"]})
-
     def test_wide_rail_has_no_front_image_and_the_gauge(self):
         """広軌の道（#654）は手前の絵（frontimage）を持たず、軌間 2.40m（レールの中心 1.2m）の値で描く。
         手前の絵があると、上に重ねる標準軌のレールを隠す（docs/records/2026-12-04_gauge.md の S03）。"""
@@ -290,6 +258,12 @@ class CommittedTest(unittest.TestCase):
         self.assertIn("waytype=track", lines)
         self.assertIn("system_type=7", lines)
         self.assertFalse([l for l in lines if l.startswith("frontimage")])
+
+    def test_no_deck_sets_clip_below(self):
+        """高架の下の物は切る（dat に clip_below を書かない）。0 にすると、床より高い建物の屋根が走る車両の手前に描かれる（#1044）。"""
+        for name, path in ami_way.specs().items():
+            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
+                self.assertNotIn("clip_below", f.read(), name)
 
     def test_crossing_speeds_follow_the_ways(self):
         """踏切の速さは、交わる道の way.json の topspeed（本体は道の組と速さで踏切を選ぶ）。"""

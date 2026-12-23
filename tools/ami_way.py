@@ -186,22 +186,6 @@ def convert_dat(text, base, name, values):
     return "\n".join(lines) + "\n"
 
 
-def set_clip_below(text, name, clip):
-    """床の下の物を切るかの指定（0 は切らない。#1044）を way.json のとおりにする。
-
-    AMI の dat の clip_below の行は落とし（AMI は自分の絵で決めるので持ち込まない）、clip があるときだけ、
-    高架の dat の system_type の行の後に足す。
-    """
-    lines = [line for line in text.splitlines() if not line.startswith("clip_below=")]
-    if clip is not None:
-        if type(clip) is not int or clip not in (0, 1):
-            die(f"{name}: clip_below は 0（切らない）か 1（切る）: {clip!r}")
-        if "system_type=1" not in lines:
-            die(f"{name}: clip_below は高架（system_type=1）の道にだけ書ける")
-        lines.insert(lines.index("system_type=1") + 1, f"clip_below={clip}")
-    return "\n".join(lines) + "\n"
-
-
 def has_commit(repo, commit):
     return subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}^{{commit}}"], capture_output=True).returncode == 0
 
@@ -255,9 +239,7 @@ def write_dat(ami, env, name, path):
     if spec.get("kind") in CROSSING_KINDS:
         for i, (_, _, way) in enumerate(way_files(path, spec)):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
-    clip = values.pop("clip_below", None)  # AMI の dat に無いことがあるので、差し替えでなく下で足す
     text = convert_dat(text, spec["base"], name, values)
-    text = set_clip_below(text, name, clip)
     if ami_way_hooks.fixed_drawbridge(spec):  # 狭軌・広軌 × 運河
         # 水路を waytype[0] にし（番号の小さい方が [0]。#636）、閉じた絵も下りた床にする（#974）
         text = ami_way_hooks.always_down(ami_way_hooks.water_first(text))
