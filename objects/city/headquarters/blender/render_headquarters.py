@@ -32,6 +32,36 @@ from draw_headquarters import LAYOUTS, SEASONS, STAGES  # noqa: E402
 SITE_ORIGIN = {1: (128, 192), 2: (256, 320), 3: (384, 448)}   # 全体の絵の中の、敷地の中心の地面（headquarters.frame の CELL / 2・ORIGIN_Y）
 ORIGIN = {256: (128, 192), 512: (256, 320)}                   # セルの中の、足元の菱形の中心
 VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
+SPECK = 4   # これ以下の画素しか灯らない灯りは消す（木・柱・庇に大半が隠れた窓が、夜に点のかけらになる。#1028）
+
+
+def light_mask(path, width):
+    """灯りのマスク（R の値 = 灯りの番号）を読み、front に重ねる灯りのかけら（斜めも含めてつながる SPECK 画素以下の塊）を消して返す。
+    width は全体の絵の幅（マスクはその整数倍）。"""
+    mask = post.Image.open(path).convert("RGBA").getchannel("R")
+    ss = mask.width // width
+    src = mask.load()
+    over = set()
+    box = mask.getbbox() or (0, 0, 0, 0)
+    for y in range(box[1] // ss, (box[3] + ss - 1) // ss):
+        for x in range(box[0] // ss, (box[2] + ss - 1) // ss):
+            name = lights.pick([src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)])
+            if name and lights.LIGHTS[name][2] == "over":
+                over.add((x, y))
+    while over:
+        stack = [over.pop()]
+        blob = list(stack)
+        while stack:
+            x, y = stack.pop()
+            for q in ((x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)):
+                if q in over:
+                    over.remove(q)
+                    stack.append(q)
+                    blob.append(q)
+        if len(blob) <= SPECK:
+            for x, y in blob:
+                mask.paste(0, (x * ss, y * ss, (x + 1) * ss, (y + 1) * ss))
+    return mask
 
 
 def motion_names(v, phases):
@@ -80,7 +110,7 @@ def moving_parts(st, work, v, full, name):
     base = f"{v}_base"
     for w in frames:
         motion.color_edges(fulls[base], fulls[w], os.path.join(work, f"{w}_mask.png"))
-    mask = post.Image.open(os.path.join(work, f"{v}_light.png")).convert("RGBA").getchannel("R")
+    mask = light_mask(os.path.join(work, f"{v}_light.png"), fulls[base].width)
     moved, back, fronts = motion.split(fulls[base], [fulls[w] for w in frames], mask)
     still = motion.owners(maps[v], maps[base], moved)
     out = [motion.cut(back, still, n, n, SITE_ORIGIN[n], cell, ORIGIN[cell])]
@@ -95,7 +125,7 @@ def lit_parts(full, parts, mask_path, n, cell):
     全体の絵で置いてから切るので、灯りはタイルの継ぎ目で切れない。"""
     if not os.path.isfile(mask_path):
         raise SystemExit(f"灯りのマスクが無い: {mask_path}")
-    mask = post.Image.open(mask_path).convert("RGBA").getchannel("R")
+    mask = light_mask(mask_path, full.width)
     out = []
     for layer in lights.apply(full, mask, mask.width // full.width):
         img = post.Image.new("RGBA", (cell * n, cell * n))

@@ -53,12 +53,24 @@ pak256_row_house
 Row House
 pak256_apartment
 Apartment Block
+pak256_apartment_tile
+Tiled Apartments
+pak256_apartment_gable
+Gabled Apartments
 pak256_shop
 Shop
 pak256_store
 Store
+pak256_store_terrace
+Terrace Arcade
+pak256_store_round
+Rotunda Store
 pak256_office
 Office Building
+pak256_office_stone
+Stone Office
+pak256_office_brick
+Brick Office
 pak256_workshop
 Workshop
 pak256_warehouse
