@@ -5,6 +5,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 側面の通風口（暗めの面に羽根）、両端の運転室（前面窓・側窓・戸）、3 軸の台車 2 つ、前後の緩衝梁（暗い灰）と黄の細い帯。前後同形。
 #818 で、車体（運転室の戸は 2 段下、通風口は 1 段下の 1 色）を会社の色1 にし（common.player_paint。旧の青は会社の色に置き換わった）、屋根は灰、車体を前後で GAP_TRIM_M ずつ短くした（gap.trim_ends。連結のすき間）。
 
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 前の端の前照灯と、後ろの端の緩衝梁の尾灯だけを光らせる。運転室の窓・戸の窓は光らせない（機械室の窓は無い）。
+
 大きさと位置は draw_trains.py の PIL の絵と同じ決まり（tools/vehicles.py）:
 - 車体の長さは length × 1.65m（13.2m）。基準点から前の端までが FRONT_UNITS（0）で、車体は後ろへ伸びる。線路の中心に描く（centered）。
 - 幅・高さは実物（2.2m・3.5m）に RAIL_WIDTH_SCALE（1.40）・RAIL_HEIGHT_SCALE（1.20）を掛ける（親の拡大で掛ける）。
@@ -17,7 +19,7 @@ import importlib.util
 import os
 
 import gap
-from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 _VEH = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "..", "tools", "vehicles.py"))
@@ -64,7 +66,7 @@ def materials():
     m["dark"] = mat("loco_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["steel"] = mat("loco_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
     m["rail"] = mat("loco_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
-    m["lamp"] = mat("loco_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（光らせない淡い面）
+    m["lamp"] = mat("loco_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（淡い面。光る方は lit）
     m["plate"] = mat("loco_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)             # 数字板（暗い銀）
     m["frame"] = mat("loco_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("loco_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
@@ -73,13 +75,20 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit を使う。
+    尾灯は元の形に無かったので、光る面だけを後ろの端に足す。"""
+    tail = mat("loco_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(tail, "tail"))
+
+
 def build(variant):
     heading = V.HEADING[variant]
     front = V.FRONT_UNITS * V.M_PER_UNIT
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("loco", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠・走り板・車体・屋根
     box("frame", -L + 0.1, -0.1, -HW + 0.12, HW - 0.12, 0.85, 1.05, m["frame"], parent=P)
@@ -146,7 +155,7 @@ def build(variant):
             xa, xb = xr(-0.02, 0.025)
             box(f"hlh{end}{sy}", xa, xb, sy * 0.72 - 0.24, sy * 0.72 + 0.24, 1.6, 2.0, m["dark"], bevel=0.03, parent=P)
             xa, xb = xr(0.0, 0.03)
-            box(f"hl{end}{sy}", xa, xb, sy * 0.72 - 0.15, sy * 0.72 + 0.15, 1.68, 1.92, m["lamp"], bevel=0.03, parent=P)
+            box(f"hl{end}{sy}", xa, xb, sy * 0.72 - 0.15, sy * 0.72 + 0.15, 1.68, 1.92, m["lamp_lit"] if sgn > 0 else m["lamp"], bevel=0.03, parent=P)
         xa, xb = xr(-0.02, 0.03)
         box(f"np{end}", xa, xb, -0.3, 0.3, 1.62, 1.98, m["plate"], parent=P)
         xa, xb = xr(-0.03, 0.03)
@@ -155,6 +164,10 @@ def build(variant):
         # （細い物が梁より前に出ると、真横の向きで 1 画素だけ飛び出す）
         xa, xb = xr(-0.3, XE - 0.03)
         box(f"beam{end}", xa, xb, -HW + 0.02, HW - 0.02, 0.8, 1.22, m["beam"], bevel=0.04, parent=P)
+        if sgn < 0:   # 尾灯 2 つ（緩衝梁の左右。後ろの端だけ。約 2px 角。#963）
+            xa, xb = xr(XE - 0.05, XE - 0.01)
+            for sy in (-1, 1):
+                box(f"tl{end}{sy}", xa, xb, sy * 0.73 - 0.12, sy * 0.73 + 0.12, 0.94, 1.2, m["tail_lit"], parent=P)
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする

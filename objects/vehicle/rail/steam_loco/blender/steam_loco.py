@@ -6,12 +6,13 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   赤い動輪。運転室と炭水車の車体は #817 で会社の色1 にした（旧の赤茶・青灰は会社の色に置き換わった。common.player_paint。戸は 2 段下、炭水車の側面の板は 1 段下）。連結のすき間は gap.trim_ends（車体を前後で GAP_TRIM_M ずつ短くする）。煙は別の物（pak256_smoke_steam）なので描かない。
 - 外接枠は前の PIL の絵と同じ決まり（tools/test_vehicle_rail.py の check_sheet の style: steam。STEAM_ROWS の箱の外接と台車の箱の ±2px）:
   前の端の緩衝梁と炭水車の後ろの梁を全幅・床の高さ（0.9m）に、煙突の上を 4.5m に置く。車輪は STEAM_ROWS の車輪の箱の中。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 煙室の上の前照灯と、炭水車の後ろの梁の尾灯だけを光らせる。運転室の窓は光らせない。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import math
 
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import bar, extrude_roof, hull, roof_profile, side_y
 
 import vehicles as V
@@ -75,8 +76,15 @@ def materials():
     m["steel"] = mat("st_steel", (0.50, 0.50, 0.52), rough=0.35, metal=0.85)                # 主連棒・連結棒・滑り棒
     m["dark"] = mat("st_dark", (0.015, 0.015, 0.017), rough=0.7)                            # 窓の穴・煙突の口
     m["glass"] = mat("st_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
-    m["lamp"] = mat("st_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                    # 前照灯（光らせない淡い面）
+    m["lamp"] = mat("st_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                    # 前照灯（淡い面。光る方は lit）
     return m
+
+
+def lit(m):
+    """夜に灯る灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit を使う。
+    尾灯は元の形に無かったので、光る面だけを後ろの端に足す。"""
+    tail = mat("st_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(tail, "tail"))
 
 
 def dome(name, x, r, z0, top, m, P):
@@ -122,7 +130,7 @@ def build(variant):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("steam", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # ---- 台枠・梁・歩み板 ----
     box("frame", SMOKEBOX_X[0], TENDER_X[0] + 0.05, -0.55, 0.55, 0.9, DECK[0], m["black"], parent=P)   # 機関車の板台枠（動輪の内）
@@ -136,6 +144,8 @@ def build(variant):
     box("frontframe", SMOKEBOX_X[0] - 0.01, -3.4, -0.92, 0.92, 0.82, DECK[0], m["black"], parent=P)     # 前の台枠（先輪・シリンダーの奥）
     box("leadbox", LEAD[0] - 0.6, LEAD[0] + 0.6, -1.15, 1.15, 0.66, 0.84, m["black"], bevel=0.03, parent=P)   # 先台車の枠（先輪の上を隠してつなぐ）
     box("beamr", -L + XE, TENDER_X[1] + 0.01, -HW + 0.02, HW - 0.02, 0.9, 1.4, m["black"], bevel=0.03, parent=P)   # 後ろの梁（全幅）
+    for sy in (-1, 1):   # 尾灯 2 つ（後ろの梁の左右。約 2px 角。#963）
+        box(f"tl{sy}", -L + XE - 0.03, -L + XE + 0.01, sy * 0.73 - 0.12, sy * 0.73 + 0.12, 1.1, 1.36, m["tail_lit"], parent=P)
     box("cplr", -L, -L + XE + 0.1, -0.22, 0.22, 0.98, 1.16, m["dark"], bevel=0.01, parent=P)
 
     # ---- 煙室・ボイラー・上の物 ----
@@ -146,7 +156,7 @@ def build(variant):
     cyl("doorhub", sx0 + 0.06, 0.0, BOILER_Z - 0.04, 0.12, 0.04, "x", m["smokebox"], verts=12, parent=P)     # 戸の真ん中の締め金（暗く。明るい点にしない）
     box("numplate", sx0 + 0.035, sx0 + 0.07, -0.24, 0.24, BOILER_Z - 0.56, BOILER_Z - 0.34, m["brass"], parent=P)   # 数字板
     box("hlbox", sx0 - 0.42, sx0 - 0.02, -0.2, 0.2, 3.12, 3.46, m["black"], bevel=0.03, parent=P)            # 前照灯（暗い箱）
-    box("hl", sx0 - 0.04, sx0 + 0.0, -0.13, 0.13, 3.18, 3.4, m["lamp"], parent=P)                            # 前照灯の面（光らせない）
+    box("hl", sx0 - 0.04, sx0 + 0.0, -0.13, 0.13, 3.18, 3.4, m["lamp_lit"], parent=P)                        # 前照灯の面（夜の灯り。#963）
     bx0, bx1 = sx1 + 0.02, CAB_X[0] - 0.02
     cyl("boiler", (bx0 + bx1) / 2, 0.0, BOILER_Z, BOILER_R, bx0 - bx1, "x", m["boiler"], verts=40, parent=P)
     # 煙突（黒い筒 + 上の縁 + 暗い口）

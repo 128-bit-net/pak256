@@ -6,13 +6,14 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 車体は会社の色1（#816）、窓の下に淡い灰の帯（0.4m ≒ 3px。会社の色にしない）。屋根はやや濃い灰、床下は暗い灰。連結のすき間: 車体を前後で gap.GAP_TRIM_M ずつ短く描く。
 - 形: 丸みのある屋根（断面は超楕円。肩を丸め、上はほぼ平ら）、側面に等間隔の大きな窓 10 枚、両端に乗降口の戸と貫通路の幌、
   2 軸台車 2 つ、連結器、屋根の中心線に通風器の列。前後同形（どちらの端も同じ）。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 客室の側窓だけを光らせる（上の端の WIN_EDGE は元のガラス）。戸の窓と、妻の灯り（両端とも淡い面。編成の途中にも出る）は光らせない。
 外接枠は今の客車と同じ決まり（tools/test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅に ±2px）に合わせる:
 - 屋根の頂は H のまま。肩を丸めた分だけ、横から見える向き（s・w・n・e・sw・ne）で枠の上端が約 1.4px 下がる（se・nw は 0.5〜0.7px）（超楕円の指数 ROOF_N と高さ ROOF_D で決まる）。
 - 床より下の物（台車・ステップ）は、今の客車と同じ台車の箱（前から 1.5 単位・長さ − 3 単位）と床の高さの全幅の箱の中。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
 import vehicles as V
@@ -42,6 +43,7 @@ ROOF_N = 4.0          # 屋根の断面の超楕円の指数（2 = 楕円。大�
 EAVE = H - ROOF_D
 BAND = (1.45, 1.85)   # 窓の下の淡い灰の帯（0.4m ≒ 3px。art-style.md 1.3 の「1px 未満は誇張」）
 WIN_Z = (2.05, 2.95)  # 側窓の下端・上端（帯との間は 0.2m ≒ 1.4px の灰）
+WIN_EDGE = 0.10       # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
 WIN_N = 10            # 側窓の数（20m 級の客車の、等間隔の大きな窓）
 WIN_W = 1.0           # 側窓の幅（約 5px（s・w）〜 7px（sw・ne））
 WIN_RUN = (-2.3, -L + 2.3)   # 窓の列の前の端・後の端
@@ -86,13 +88,18 @@ def materials():
     return m
 
 
+def lit(m):
+    """夜に灯る窓（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに window を使う。"""
+    return dict(m, window=light_mat(m["glass"], "window"))
+
+
 def build(variant):
     heading = V.HEADING[variant]
     front = V.FRONT_UNITS * V.M_PER_UNIT
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("coach2", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠（暗い）と床下の機器箱（台車の間）
     box("frame", -L + 0.1, -0.1, -HW + 0.12, HW - 0.12, 0.85, BODY_Z + 0.02, m["frame"], parent=P)
@@ -116,7 +123,9 @@ def build(variant):
             y0, y1 = side_y(s, e, -0.03, 0.02)
             box(f"w{s}{k}", x0, x1, y0, y1, WIN_Z[0], WIN_Z[1], m["dark"], bevel=0.03, parent=P)
             ya, yb = side_y(s, e, -0.03, 0.025)
-            box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, WIN_Z[0] + 0.06, WIN_Z[1] - 0.05, m["glass"], parent=P)
+            z0, z1 = WIN_Z[0] + 0.03, WIN_Z[1] - 0.05
+            box(f"wg{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, z0, z1 - WIN_EDGE, m["window"], parent=P)
+            box(f"we{s}{k}", x0 + 0.06, x1 - 0.06, ya, yb, z1 - WIN_EDGE, z1, m["glass"], parent=P)
         # 両端の乗降口の戸（車体より暗い面 + 戸の窓）。帯は戸の上も通る（帯の箱が手前）
         for tag, (d0, d1) in (("f", DOOR), ("r", (-L - DOOR[1], -L - DOOR[0]))):
             xa, xb = min(d0, d1), max(d0, d1)

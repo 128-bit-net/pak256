@@ -7,8 +7,10 @@
 - 色: 車体の側面と前面（妻）は会社の色1（#815。段は面の向きで前 5・側 4・後ろ 3、戸・貫通戸は 2 段下。common.player_paint。
   下に描く色は灰）。腰（車体の下端から窓の下 0.45m）は淡い灰の決まった色（#761 の見本は、気動車はクリームに緑、客車は暗い緑に黄土）。
   世代の見分けは帯の色でなく、屋根・窓・前面・黒い台車で付ける（docs/player-color.md）。
-- 気動車の前面は 3 枚窓で、前照灯は屋根の前の端の上に 1 つ（世代 2 は 2 枚窓・腰に 2 灯）。付随車・客車の端は貫通戸だけ（幌は無い）。
+- 気動車の前面は 3 枚窓で、前照灯は屋根の前の端の上に 1 つ（夜に光るのは前の端の腰の小さい 2 灯。屋根の灯具は光らせない。#963。世代 2 は 2 枚窓・腰に 2 灯）。付随車・客車の端は貫通戸だけ（幌は無い）。
 - 台車は黒い（世代 2 は灰）。狭軌の気動車は台車を持たない 2 軸。屋根の真ん中に小さな通風器の列。
+夜の灯り（#963。Car(lights=True)。標準軌の気動車・付随車・客車だけ）: 客室の側窓（上の端の WIN_EDGE は元のガラス）と、気動車の前の端の前照灯・
+  後ろの端の尾灯を光らせる。前面・運転室の側窓・戸の窓は光らせない。ほかの車両（広軌・狭軌）の絵は変えない。
 連結のすき間（#815）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。連結器の頭は端に残す）。L（length × 1.65m）は変えない。
 大きさは各モデルの定数（今の辞書の値）から作り、標準軌の 20m の車体の値（下の z の値）を、
 床より下は床の比、床より上は「床〜屋根」の比で拡げ縮める（広軌は 1.22 倍、狭軌は 0.67 倍・0.85 倍）。
@@ -16,7 +18,7 @@
 """
 
 import gap
-from common import PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
 import vehicles as V
@@ -27,6 +29,7 @@ STD_H = 3.6
 ZB = 0.98            # 車体の下端
 WAIST = 1.55         # 腰の帯の上端（今の絵の帯 0.9〜1.5m を、車体の下端から）
 WIN = (2.0, 2.85)    # 側窓の下端・上端（上の幕板 2.85〜屋根の肩 3.28 が約 3px）
+WIN_EDGE = 0.14      # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
 XE = 0.06            # 車体の端の、車両の端から内側への距離
 WAIST_GRAY = (0.62, 0.62, 0.60)   # 腰の淡い灰（決まった色。電車 2 形の帯と同じ値。#815）
 PLAYER_DOOR_SHIFT = -2   # 戸・貫通戸の会社の色の段（車体の段からのずらし。docs/player-color.md の決定）
@@ -46,7 +49,7 @@ class Car:
     """1 両の大きさと形の値。dims は各モデルの定数（実物の m）"""
 
     def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None, end_out=0.03,
-                 clerestory=False):
+                 clerestory=False, lights=False):
         self.L = V.length_units(length_m) * V.M_PER_UNIT
         self.HW = width_m / 2
         hw = self.HW if max_half_m is None else min(self.HW, max_half_m)
@@ -62,6 +65,7 @@ class Car:
         # 乗ると、縮めたときの α が 0.5 の境で行ごとに揺れ、端に 1px のまばらな出っ張りが出る。広軌の気動車は 0.03 でそうなった（0.01 にする）
         self.end_out = end_out
         self.clerestory = clerestory   # 二重屋根（客車。#815）
+        self.lights = lights           # 夜の灯り（#963）
 
     def z(self, z):
         """標準軌の車体の高さ z を、この車両の高さに直す"""
@@ -90,6 +94,13 @@ def materials(colors):
     return m
 
 
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit・window を使う。
+    尾灯は元の形に無かったので、光る面だけを後ろの端に足す（_end）。"""
+    tail = mat("g1_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, window=light_mat(m["glass"], "window"), lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(tail, "tail"))
+
+
 def _windows(x_hi, x_lo, w, pillar):
     """x_hi..x_lo（x_hi > x_lo）に、幅 w の窓を柱 pillar 以上の間で等間隔に並べた (x0, x1) の並び"""
     run = x_hi - x_lo
@@ -105,11 +116,15 @@ def _side(c, P, m, s, kind):
     z = c.z
     ends = (lambda a, b: (a, b), lambda a, b: (-c.L - b, -c.L - a))
 
-    def window(tag, x0, x1, z0, z1):
+    def window(tag, x0, x1, z0, z1, cabin=True):
         ya, yb = side_y(s, e, -0.03, 0.02)
         box(f"wf{tag}", x0, x1, ya, yb, z0, z1, m["dark"], bevel=0.02, parent=P)
         ya, yb = side_y(s, e, -0.03, 0.025)
-        box(f"wg{tag}", x0 + 0.06, x1 - 0.06, ya, yb, z0 + 0.06, z1 - 0.05, m["glass"], parent=P)
+        g0, g1 = z0 + 0.06, z1 - 0.05
+        if c.lights and cabin:   # 客室の窓は夜に灯る（上の端だけ元のガラス）
+            box(f"wl{tag}", x0 + 0.06, x1 - 0.06, ya, yb, g0, g1 - WIN_EDGE, m["window"], parent=P)
+            g0 = g1 - WIN_EDGE
+        box(f"wg{tag}", x0 + 0.06, x1 - 0.06, ya, yb, g0, g1, m["glass"], parent=P)
 
     if kind == "coach":
         door = (-0.35 * k, -1.15 * k)     # 両端の乗降口（デッキ）
@@ -125,7 +140,7 @@ def _side(c, P, m, s, kind):
         box(f"drw{s}{x0:.2f}", x0 + 0.13 * k, x1 - 0.13 * k, ya, yb, z(2.1), z(2.75), m["glass"], parent=P)
         if kind != "coach":
             x0, x1 = fx(-0.85 * k, -0.3 * k)   # 運転室の側窓（付随車は客室の端の窓）
-            window(f"{s}e{x0:.2f}", x0, x1, z(WIN[0]), z(WIN[1]))
+            window(f"{s}e{x0:.2f}", x0, x1, z(WIN[0]), z(WIN[1]), cabin=kind == "trailer")
     for i, (x0, x1) in enumerate(_windows(first, -c.L - first, 0.72 * k, 0.4 * k)):
         window(f"{s}{i}", x0, x1, z(WIN[0]), z(WIN[1]))
 
@@ -155,6 +170,15 @@ def _end(c, P, m, sgn, cab):
         cyl(f"hlh{tag}", (xa + xb) / 2, 0, c.H + 0.05, r, xb - xa, "x", m["lamph"], verts=16, parent=P)
         xa, xb = xr(-0.07, -0.03)
         cyl(f"hl{tag}", (xa + xb) / 2, 0, c.H + 0.05, r * 0.65, xb - xa, "x", m["lamp"], verts=16, parent=P)
+        # 光る前照灯は屋根でなく腰の左右に置く（屋根の灯りは、後ろの動力車のものが編成の途中で白く浮く。腰なら隣の車両に隠れる。#963）
+        if c.lights and sgn > 0:
+            xa, xb = xr(-0.01, c.end_out)
+            for sy in (-1, 1):
+                box(f"hll{tag}{sy}", xa, xb, sy * 0.68 * bw - 0.13, sy * 0.68 * bw + 0.13, z(1.16), z(1.42), m["lamp_lit"], parent=P)
+        if c.lights and sgn < 0:   # 尾灯 2 つ（腰の淡い灰の左右。後ろの端だけ。約 2px 角）
+            xa, xb = xr(-0.01, c.end_out)
+            for sy in (-1, 1):
+                box(f"tl{tag}{sy}", xa, xb, sy * 0.68 * bw - 0.13, sy * 0.68 * bw + 0.13, z(1.16), z(1.42), m["tail_lit"], parent=P)
     else:
         # 貫通戸（車体より暗い面）と戸の窓
         gw = 0.4 * c.ka
@@ -210,7 +234,7 @@ def build_car(variant, c, kind, colors):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("gen1", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials(colors)
+    m = lit(materials(colors)) if c.lights else materials(colors)
     z = c.z
     L, bw = c.L, c.BW
     rise = min(0.3, 0.3 * c.ka)   # 屋根の肩から頂。指数 4（世代 2 の 10 より丸い）。指数 3 は真横の向きで外接の上端が 2px 下がった

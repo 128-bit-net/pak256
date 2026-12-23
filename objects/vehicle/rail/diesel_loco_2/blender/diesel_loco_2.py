@@ -5,13 +5,14 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 前の端にだけ全幅の運転室。後ろへは幅の細い機関室（ボンネット）を後ろの端まで伸ばし、両脇に全幅の歩み板を出す（前後非対称）。
 - 台車は 2 軸 2 つ（B-B）。屋根のファンは機関室の後ろ（放熱器の上）に 2 つ。
 - 色は朱 + 淡い灰の 2 色塗り（車体は朱、屋根・機関室の上面と、車体の裾を巻く帯（0.42m。約 3px）は淡い灰）。車体（運転室・機関室。戸・点検扉は 2 段下、放熱器の格子は 1 段下の 1 色）は #818 で会社の色1 になった（旧の朱は置き換わった。common.player_paint）。連結のすき間は gap.trim_ends と、機関室の後ろの端を縮める gap.trim_rear。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 運転室の前面の前照灯と、機関室の後面の尾灯（裾の帯の左右）だけを光らせる。運転室の窓は光らせない（機関室の窓は無い）。
 外接枠は世代 1 と同じ決まり（tools/test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）に合わせる:
 - どの向きでも、前後どちらかの端の屋根の角が枠の上端を決めるので、運転室も機関室も高さは H のまま。機関室は幅だけ絞る（片側 HOOD_IN）。
 - 枠の左右は床の高さの全幅の歩み板・台枠が決める。床より下の物は世代 1 と同じ台車の箱（前から 1.5 単位・長さ − 3 単位）の中。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import FACE_STEPS, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -61,13 +62,20 @@ def materials():
     m["beam"] = mat("loco2_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))     # 緩衝梁（暗い灰。世代 1 と同じ）
     m["steel"] = mat("loco2_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
     m["rail"] = mat("loco2_rail", (0.55, 0.56, 0.58), rough=0.4, metal=0.8)
-    m["lamp"] = mat("loco2_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（光らせない淡い面。世代 1 と同じ）
+    m["lamp"] = mat("loco2_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（淡い面。光る方は lit。世代 1 と同じ）
     m["plate"] = mat("loco2_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)             # 数字板（暗い銀）
     m["frame"] = mat("loco2_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("loco2_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
     m["tank"] = mat("loco2_tank", (0.05, 0.05, 0.055), rough=0.6)
     m["fanmesh"] = mat("loco2_fanmesh", (0.15, 0.16, 0.17), rough=0.6, metal=0.3, bump=(120, 0.3))
     return m
+
+
+def lit(m):
+    """夜に灯る灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに *_lit を使う。
+    尾灯は元の形に無かったので、光る面だけを後ろの端に足す。"""
+    tail = mat("loco2_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(tail, "tail"))
 
 
 def _front_face(P, m, x_face, sgn, tag, half, windows):
@@ -88,7 +96,10 @@ def _front_face(P, m, x_face, sgn, tag, half, windows):
         xa, xb = xr(-0.02, 0.02)   # 前の面は灯り（0.03）より 1cm 内（同じ平面で近づけない。#799）
         box(f"hlh{tag}{sy}", xa, xb, sy * lx - 0.24, sy * lx + 0.24, 1.68, 2.08, m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(0.0, 0.03)
-        box(f"hl{tag}{sy}", xa, xb, sy * lx - 0.15, sy * lx + 0.15, 1.76, 2.0, m["lamp"], bevel=0.03, parent=P)
+        box(f"hl{tag}{sy}", xa, xb, sy * lx - 0.15, sy * lx + 0.15, 1.76, 2.0, m["lamp_lit"] if sgn > 0 else m["lamp"], bevel=0.03, parent=P)
+        if sgn < 0:   # 尾灯 2 つ（裾の淡い灰の帯の左右。後ろの端だけ。約 2px 角。#963）
+            xa, xb = xr(-0.01, 0.03)
+            box(f"tl{tag}{sy}", xa, xb, sy * lx - 0.13, sy * lx + 0.13, 1.28, 1.54, m["tail_lit"], parent=P)
     xa, xb = xr(-0.02, 0.03)
     if windows:
         box(f"np{tag}", xa, xb, -0.3, 0.3, 1.7, 2.06, m["plate"], parent=P)
@@ -102,7 +113,7 @@ def build(variant):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("loco2", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠（全幅）・歩み板（上面は暗い灰の板）・歩み板の縁の淡い灰の帯（2 色目。両端にも回す）
     box("frame", -L + 0.1, -0.1, -HW + 0.12, HW - 0.12, 0.85, 1.05, m["frame"], parent=P)
