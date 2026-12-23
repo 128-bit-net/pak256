@@ -344,6 +344,23 @@ class CheckerSelfTest(unittest.TestCase):
         self.assertTrue(period_problems(Image.new("RGBA", (128, 128))))
 
 
+def component_sizes(mask):
+    """True の画素の、上下左右でつながった塊ごとの画素数。"""
+    left = set(zip(*(a.tolist() for a in np.nonzero(mask))))
+    sizes = []
+    while left:
+        stack, size = [left.pop()], 0
+        while stack:
+            y, x = stack.pop()
+            size += 1
+            for n in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if n in left:
+                    left.remove(n)
+                    stack.append(n)
+        sizes.append(size)
+    return sizes
+
+
 class GroundTransitionEdgeTest(unittest.TestCase):
     """境の型（SlopeTrans・ShoreTrans）は本体が回して使うので、辺の画素は両端の高さだけで決まり、
     向きを逆にしても同じでないと、隣のタイルと境がつながらない（#970）。"""
@@ -376,6 +393,18 @@ class GroundTransitionEdgeTest(unittest.TestCase):
             c = np.asarray(f.convert("RGBA"), int)[2 * CELL:3 * CELL, 3 * CELL:4 * CELL, 0]     # 11 番: 四隅とも水
         for edge in (c[0], c[-1], c[:, 0], c[:, -1]):
             self.assertEqual(int(edge.min()), 255)
+
+    def test_shore_has_two_shallows_and_few_islands(self):
+        """浅瀬は 2 段で薄くなり、岸から離れた草の小さい島は少ない（#1021。直す前は島が 2485px、直した後は 410px）。"""
+        with Image.open(os.path.join(os.path.dirname(os.path.abspath(draw_ground.__file__)), "texture-shore.png")) as f:
+            sheet = np.asarray(f.convert("RGBA"), int)[:, :, 0]
+        for _, _, depth in draw_ground.SHORE_SHALLOWS:
+            self.assertGreater(int((sheet == int(depth * 255)).sum()), 5000, depth)
+        islands = 0
+        for i in range(11):                                   # 11 番は中央の陸だけの絵
+            land = sheet[i // 4 * CELL:(i // 4 + 1) * CELL, i % 4 * CELL:(i % 4 + 1) * CELL] < 128
+            islands += sum(sorted(component_sizes(land))[:-1])    # いちばん大きい陸（岸）を除く
+        self.assertLess(islands, 1000)
 
 
 if __name__ == "__main__":

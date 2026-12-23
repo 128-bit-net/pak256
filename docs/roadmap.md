@@ -29,7 +29,7 @@
 無いと起動しない、または遊べない物。名前は dat の `name=`。
 
 - 貨物: `Passagiere`・`Post`・`None`（`bauer/goods_manager.cc` の 32 行）。
-- 地面: `ClimateTexture`・`LightTexture`・`ShoreTrans`・`SlopeTrans`・`Basement`・`Slopes`・`Fence`・`Marker`・`Borders`・`Water`・`Outside`（`descriptor/ground_desc.cc` の 357 行）。海岸の絵 `Shore` は、無くても動くので作っていない（[ground.md](ground.md)）。
+- 地面: `ClimateTexture`・`LightTexture`・`ShoreTrans`・`SlopeTrans`・`Basement`・`Slopes`・`Fence`・`Marker`・`Borders`・`Water`・`Outside`（`descriptor/ground_desc.cc` の 357 行）。海岸の絵 `Shore` は作らない（本体は無くても動く。理由は [ground.md](ground.md)）。
 - GUI: `simskin.cc` の 89〜166 行の、その他（`RibiArrow`・`Construction`・`Sidewalk`・`TunnelTexture` など）・メニュー（`GeneralTools`・`SimpleTools`・`DialogeTools`・`BarTools` など）・記号（`Seasons`・`Passagiere`・`Post`・`Waren` など）・カーソル（`Builder`・`GeneralTools`・`Marked`）。`BigLogo`・`Mouse`・駅の種類の記号などは無くても起動する（同じファイルの「fakultative」）。ただし駅の種類の記号が無いと駅・車庫の窓を開くと落ちるので置いた（[gui.md](gui.md)）。
 - 道路が 1 つ以上（`bauer/wegbauer.cc` の 103 行）。`cityrules.tab`（`simcity.cc` の 301 行）。
 - 本家 125.0.1 でも同じかは確かめていない。
