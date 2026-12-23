@@ -1,0 +1,34 @@
+# town_mix.py の組の例（MIT License）。書き方は town_mix.py の先頭の説明。組 now（今の dat のまま）は書かなくてもある。
+# P0・P1・P4 は #1025、E2 は #1032 で数えた組（値は docs/records/2026-12-23_town-mix.md・2026-12-24_town-eras.md）。
+# この後で建物を足すと P0・P1・P4 はその建物も含む（含めないなら only に並べる）。
+
+# #1025 の前の 11 種
+P0:
+  reset_years: true
+  only: [townhall, house_small, house_wide, row_house, apartment, shop, store, office, workshop, warehouse, factory]
+
+# 全部の種類を 1900 年から
+P1:
+  reset_years: true
+
+# #1025 の年の分け方
+P4:
+  reset_years: true
+  years:
+    apartment: [1900, 1980]
+    apartment_gable: [1950, null]
+    apartment_tile: [1980, null]
+    office_stone: [1900, 1950]
+    office_brick: [1900, 1980]
+    office: [1950, null]
+    store: [1900, 1960]
+    store_terrace: [1950, null]
+    store_round: [1960, null]
+
+# 今の dat に、低い段の仮の建物を足す
+E2:
+  copies:
+    house_small_b: house_small
+    house_wide_b: house_wide
+    shop_b: shop
+    workshop_b: workshop

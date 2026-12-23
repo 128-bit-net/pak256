@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-FILE_EXT = (".py", ".json", ".txt", ".nut", ".sh")
+FILE_EXT = (".py", ".json", ".txt", ".nut", ".sh", ".yaml")
 SECTION_START = "## 道具"
 SECTION_END = "## 全部を描き直して差を確かめる"
 BLENDER_PARA = "物をまたいで使う Blender の描画の道具は"
