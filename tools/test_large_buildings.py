@@ -1,12 +1,14 @@
 """2x2 升の大きな市内建築物（objects/city/large_buildings/。#1052）の表と絵の検査。MIT License。
 
 - 表（.yaml）が draw_large_buildings.py の出力と同じ。種別・段・登場年・大きさと、訳がある。
+- 段 4 の商業の建物が 1 種も建てられない年が無い（最初の登場の年より後）。
 - 4 つの配置 × 4 升 × 季節 4 枚の参照がそろい、引くセルが空でない。4 つの配置・夏と雪の絵が互いに違う。
 - 特別な色が無い（夜の灯りは front の半透明だけ）。絵が敷地の菱形より下・左右へ出ず、下の 2 辺は全部塗ってある。
 - 夜の灯りが、どの配置・季節の front にもあり、back の絵の上だけにある。升に切って戻すと、元の絵と同じになる（灯りが升の境で切れない）。
     python -X utf8 -m unittest tools/test_large_buildings.py
 """
 import functools
+import glob
 import os
 import sys
 import unittest
@@ -25,8 +27,9 @@ import lights  # noqa: E402
 import render_large_buildings as R  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
-VALUES = {"department_store_arcade": (4, 100, 1936), "office_tower_white": (4, 100, 1970)}   # level・chance・登場年（引退年は書かない）
-MIN_LIT = {"department_store_arcade": 3000, "office_tower_white": 900}   # 1 つの配置・季節の front の画素の下限
+VALUES = {"department_store_arcade": (4, 100, 1936, 1965), "office_tower_white": (4, 100, 1970, 2000),
+          "department_store_rooftop": (4, 100, 1956, None), "office_tower_twin": (4, 100, 1988, None)}   # level・chance・登場年・引退年
+MIN_LIT = {"department_store_arcade": 3000, "office_tower_white": 900, "department_store_rooftop": 1200, "office_tower_twin": 1500}   # 1 つの配置・季節の front の画素の下限
 WARM = {lights._rgb(c) for c in lights._WARM}
 CELL, N = D.CELL, D.N
 VIEWS = [(d, w) for d in range(D.LAYOUTS) for w in (0, 1)]
@@ -90,9 +93,21 @@ class LargeBuildingsTableTest(unittest.TestCase):
         for b in D.BUILDINGS:
             d = load(b)
             self.assertEqual((d["obj"], d["type"], d["name"]), ("building", "com", f"pak256_{b['key']}"))
-            self.assertEqual((d["level"], d["chance"], d["intro_year"]), VALUES[b["key"]])
+            self.assertEqual((d["level"], d["chance"], d["intro_year"], d.get("retire_year")), VALUES[b["key"]])
             self.assertEqual((d["dims"], d["cell_size"], d["needs_ground"]), ("2,2,4", 512, 1))
-            self.assertFalse({"retire_year", "climates", "passengers"} & set(d))
+            self.assertFalse({"climates", "passengers"} & set(d))
+
+    def test_level_4_is_always_buildable(self):
+        """段 4 の商業（com）は、最初の種類が登場した後のどの年も、1 種以上が建てられる（引退年の年にはもう建たない）。"""
+        spans = []
+        for path in glob.glob(os.path.join(ROOT, "objects", "city", "*", "*.yaml")):
+            with open(path, encoding="utf-8") as f:
+                d = yaml.safe_load(f)
+            if (d.get("obj"), d.get("type"), d.get("level")) == ("building", "com", 4):
+                spans.append((d["intro_year"], d.get("retire_year", 9999)))
+        self.assertGreaterEqual(len(spans), len(D.BUILDINGS))
+        years = range(min(a for a, _ in spans), max(b if b < 9999 else a for a, b in spans) + 2)
+        self.assertEqual([y for y in years if not any(a <= y < b for a, b in spans)], [])
 
     def test_every_tile_layout_and_season(self):
         for b in D.BUILDINGS:

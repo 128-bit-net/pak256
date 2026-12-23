@@ -39,6 +39,8 @@ _LAYERS = "向きごとに、絵を奥か手前の片方の層だけに描く"
 INTENTIONAL = [
     ("pak256_department_store_arcade", "frontimage", 4, "一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
     ("pak256_office_tower_white", "frontimage", 16, "一番奥の升に見えるのは塔の屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_department_store_rooftop", "frontimage", 16, "一番奥の升に見えるのは上の階と屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_office_tower_twin", "frontimage", 2, "右向きと裏向きの一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail", "road", "wide_rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),

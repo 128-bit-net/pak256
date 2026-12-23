@@ -1,6 +1,6 @@
 """2x2 升の大きな市内建築物（#1052）の Blender モデルが共有する部品: 敷地・壁の面・窓の格子・飾り窓・屋根・屋上と地上の物・夜の灯り・雪。MIT License。
 
-department_store_arcade.py・office_tower_white.py が読む（bpy が要る）。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
+同じフォルダの建物のモデル（department_store_*.py・office_tower_*.py）が読む（bpy が要る）。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
 敷地は 52.8m 四方で、正面が +y（配置 0 = 南向き）。ほかの向きは、本社と同じ parts_hq.place で敷地ごと回して作る。
 夜の灯りは材質の写し（parts_hq.lit_glass）で付ける。冬は、上を向く面に雪を混ぜ（parts_furniture.snowy）、平らな屋根と庭に雪を載せる。
 """
@@ -40,11 +40,11 @@ def start(name, variant):
     m = H.materials(P, winter)
     k = H.Kit(P, m, name, int(layout))
 
-    def add(key, color, snow=0.92, lo=0.62, hi=0.86, **kw):
-        """snow: 冬に、上を向く面（法線の z が lo〜hi で 0 → 1）に混ぜる雪の量"""
+    def add(key, color, snow=0.92, lo=0.62, hi=0.86, bare=0.25, **kw):
+        """snow: 冬に、上を向く面（法線の z が lo〜hi で 0 → 1）に混ぜる雪の量。bare: 雪の薄い斑の量（0 で一様）"""
         m[key] = bmat("lb_" + key, color, P, **kw)
         if winter and snow:
-            F.snowy(m[key], P, snow, lo, hi)
+            F.snowy(m[key], P, snow, lo, hi, bare=bare)
     k.add = add
     add("kerb", (0.50, 0.48, 0.43), rough=0.85, noise=(2.5, 0.05))
     add("rooft", (0.150, 0.147, 0.138), rough=0.88, noise=(0.8, 0.09), noise2=(0.35, 0.12, 0.44, 0.56), bump=(40, 0.15))
@@ -77,11 +77,12 @@ def lit(k, mt, name):
 class Line:
     """平らな壁。上から見た端 p0 → p1、外向きの法線は n。a は p0 から測った長さ、d は壁から外への深さ"""
 
-    def __init__(self, k, p0, p1, n):
+    def __init__(self, k, p0, p1, n, ext=None):
+        """ext: 両端で、出の分だけ横へ延ばすか（省くと y の面だけ、両端とも。丸い角や面取りにつながる端は False にする）"""
         self.k, self.p0, self.n = k, p0, n
         # 直角の出隅では、y の面の箱を、出（d1）の分だけ横へ延ばす（x の面はその裏に収まる）。面ごとに上端を少しずらし、出隅で同じ平面を重ねない
-        self.ext = n[0] == 0
-        self.dz = {(0, 1): 0.0, (1, 0): -0.012, (0, -1): -0.006, (-1, 0): -0.018}[tuple(n)]
+        self.ext = (n[0] == 0,) * 2 if ext is None else ext
+        self.dz = {(0, 1): 0.0, (1, 0): -0.012, (0, -1): -0.006, (-1, 0): -0.018}.get(tuple(n), -0.024)
         self.L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
         self.u = ((p1[0] - p0[0]) / self.L, (p1[1] - p0[1]) / self.L)
 
@@ -91,9 +92,9 @@ class Line:
     def box(self, mt, a0, a1, d0, d1, z0, z1):
         e = 0.015
         if a0 <= 0.001:
-            a0 = min(-(d1 - e), e) if self.ext and d1 > e else e
+            a0 = min(-(d1 - e), e) if self.ext[0] and d1 > e else e
         if a1 >= self.L - 0.001:
-            a1 = self.L + max(d1 - e, -e) if self.ext and d1 > e else self.L - e
+            a1 = self.L + max(d1 - e, -e) if self.ext[1] and d1 > e else self.L - e
         z0, z1 = z0 + self.dz, z1 + self.dz
         self.k.convex(mt, [self.pt(a, d, z) for z in (z0, z1) for a, d in ((a0, d0), (a1, d0), (a1, d1), (a0, d1))], QUADS)
 
@@ -107,6 +108,24 @@ class Line:
         """庇などの平らな上面の雪"""
         x, y = zip(self.pt(a0, d0, 0)[:2], self.pt(a1, d1, 0)[:2])
         self.k.cap(min(x), max(x), min(y), max(y), z, t, 0.05)
+
+
+class Arc:
+    """円筒の壁（丸い角）。角度 t0 → t1（x から y へ。ラジアン）。a は半径 R の所の弧の長さ、d は壁から外への深さ"""
+
+    def __init__(self, k, cx, cy, R, t0, t1):
+        self.k, self.cx, self.cy, self.R, self.t0 = k, cx, cy, R, t0
+        self.L = R * (t1 - t0)
+
+    def pt(self, a, d, z):
+        t = self.t0 + a / self.R
+        return (self.cx + (self.R + d) * math.cos(t), self.cy + (self.R + d) * math.sin(t), z)
+
+    def box(self, mt, a0, a1, d0, d1, z0, z1):
+        n = max(1, math.ceil((a1 - a0) / self.R / math.radians(5)))
+        for i in range(n):
+            b0, b1 = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
+            self.k.convex(mt, [self.pt(a, d, z) for z in (z0, z1) for a, d in ((b0, d0), (b1, d0), (b1, d1), (b0, d1))], QUADS)
 
 
 def rect_faces(k, r):
@@ -124,9 +143,10 @@ def poly(k, mt, pts, z0, z1):
 
 # ---------- 外壁 ----------
 def grid(k, f, z0, nfl, fh, nb, pier, span, T=0.35, seed=1, shade=0.12, a0=None, a1=None, end=None, mull=None, sill=0.0,
-         pal=(0, 1, 2, 3), head=None, light=None, doors=()):
+         pal=(0, 1, 2, 3), head=None, light=None, doors=(), endmt=None):
     """窓の格子。階 nfl（高さ fh）× 柱間 nb。ガラスは壁の面から T 引っ込む。
     pier = (幅, 出, 材質): 柱型。span = (高さ, 出, 材質): 階ごとの下の腰壁。end: 両端の柱型の幅。mull = (幅, 出, 材質): 柱間の真ん中の縦桟。
+    endmt: 両端の柱型の材質（省くと pier と同じ）。
     shade: ブラインドを下ろす割合（続いた 2〜3 間の塊）。head = (高さ, 材質): 一番上の帯。
     doors: 1 階の、入口にする柱間（腰壁を置かない）。light: 夜に点く窓 {(階, 柱間): 灯りの名前}。点く窓にはブラインドを下ろさない（明るい面に灯りを重ねると、昼の縮小で色が寄る。#962）"""
     rnd = random.Random(seed)
@@ -169,7 +189,8 @@ def grid(k, f, z0, nfl, fh, nb, pier, span, T=0.35, seed=1, shade=0.12, a0=None,
         w = end if i in (0, nb) else pier[0]
         c = a0 + i * bw
         c0, c1 = (c, c + w) if i == 0 else (c - w, c) if i == nb else (c - w / 2, c + w / 2)
-        f.box(pier[2], c0, c1, -T - 0.1, pier[1], z0, zt)
+        wall = endmt if endmt and i in (0, nb) else pier[2]
+        f.box(wall, c0, c1, -T - 0.1, pier[1] + (0.04 if wall is endmt else 0), z0, zt)
     if head:
         f.box(head[1], a0, a1, -T - 0.1, pier[1] + 0.05, zt, zt + head[0])
 
@@ -181,9 +202,9 @@ def awning(k, f, mt, b0, b1, out, za):
     f.box(mt, b0, b1, out - 0.12, out + 0.02, za - 0.32, za + 0.05)
 
 
-def shops(k, f, z0, h, nb, pier, seed=1, a0=None, a1=None, awnings=None, T=0.9, light="warm_dim"):
+def shops(k, f, z0, h, nb, pier, seed=1, a0=None, a1=None, awnings=None, T=0.9, light="warm_dim", doors=()):
     """1 階の飾り窓: 引っ込んだ明るい店内・色の塊の品物・上の明かり取り・柱。awnings = (材質の並び, 出, 下端の高さ)。
-    夜は、飾り窓の中（店内と品物）が light で灯る"""
+    doors: 入口にする柱間（真ちゅうの枠のガラスの戸と段。布の庇は付けない）。夜は、飾り窓の中（店内と品物）が light で灯る"""
     rnd = random.Random(seed)
     a0, a1 = 0.0 if a0 is None else a0, f.L if a1 is None else a1
     bw = (a1 - a0) / nb
@@ -191,6 +212,12 @@ def shops(k, f, z0, h, nb, pier, seed=1, a0=None, a1=None, awnings=None, T=0.9, 
     zh = z0 + min(3.0, h * 0.62)
     for i in range(nb):
         b0, b1 = a0 + i * bw + pier[0] / 2, a0 + (i + 1) * bw - pier[0] / 2
+        if i in doors:
+            glass_doors(k, f, (b0 + b1) / 2, b1 - b0, z0, zh - z0, -0.5, max(2, round((b1 - b0) / 1.5)))
+            f.box("g3", b0, b1, -0.7, -0.5, zh + 0.25, z0 + h)
+            e0, e1 = (pier[0] / 2 if j in doors else 0.2 for j in (i - 1, i + 1))   # 隣も入口なら、段をつなぐ
+            f.box("stone_s", b0 - e0, b1 + e1, -0.8, 0.9, 0, z0 + 0.02)
+            continue
         f.box("shopin", b0, b1, -T - 0.2, -T, zg, zh)
         f.box(lit(k, "shopin", light), b0 + LIT_A, b1 - LIT_A, -T - 0.01, -T + LIT_D, zg + 0.05, zh - LIT_Z)
         f.box(pier[2], b0, b1, -T, 0.02, z0 - 0.3, zg)
@@ -222,6 +249,12 @@ def glass_doors(k, f, a, w, z0, h, d, n, frame="brass", light="warm"):
         c = a - w / 2 + i * bw
         f.box(frame, c - 0.1, c + 0.1, d - 0.05, d + 0.12, z0, z0 + h)
     f.box(frame, a - w / 2 - 0.1, a + w / 2 + 0.1, d - 0.05, d + 0.14, z0 + h, z0 + h + 0.25)
+
+
+def canopy(k, f, mt, band, a, w, out, z, t=0.6):
+    """入口の上の平らな庇（中心 a・幅 w・出 out・下端の高さ z・厚さ t）と、縁の細い帯 band"""
+    f.box(mt, a - w / 2, a + w / 2, -0.4, out, z, z + t)
+    f.box(band, a - w / 2 - 0.1, a + w / 2 + 0.1, -0.4, out + 0.1, z + t * 0.3, z + t * 0.7)
 
 
 def core(k, mt, r, z0, z1, d=0.4):

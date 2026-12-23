@@ -7,6 +7,7 @@ type: com
 level: 4
 chance: 100
 intro_year: 1936
+retire_year: 1965
 # 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
 needs_ground: 1
 cell_size: 512
