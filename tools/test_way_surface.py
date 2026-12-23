@@ -1,0 +1,201 @@
+"""道路・軌道・運河の質感（ami_way_surface.py。#988）の検査。Blender は使わない。MIT License。"""
+import json
+import os
+import unittest
+
+import numpy as np
+from PIL import Image
+
+import ami_way
+import ami_way_hooks
+import ami_way_surface as surface
+from test_rail_art import pinkish
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HALF_ROAD, BANK = 9.0 * surface.M, 5 - 9.5 * surface.M
+P = 6.5
+NS, EW = [(0, -P), (0, P)], [(-P, 0), (P, 0)]
+CORNERS = ((5, 5), (5, -5), (-5, 5), (-5, -5))
+STEP = 1.6 / 255  # 目で分からない差（線形の値）
+CELL, CLEAR = 512, (231, 255, 255)
+PAVED = {"pak256_road_city": "infra/road", "pak256_road_inter": "infra/road", "pak256_tram_track": "infra/tram"}
+FLOORS = {name: "infra/road" for name in ("pak256_road_bridge", "pak256_road_elev", "pak256_road_tunnel")}  # 街どうしの道路と同じ舗装の床
+
+
+def at_night(level):
+    """灰色の段（8 段きざみの値）が、いちばん暗い夜に見える (赤, 緑, 青)。本体の calc_base_pal_from_night_shift と、16 ビットの色への切り捨て"""
+    r, b = int(level * 8 * 0.75 ** 4), int(level * 8 * 0.83 ** 4)
+    return r & ~7, r & ~3, b & ~7
+
+
+def levels(name):
+    """シートの道のコマの画素の (灰色の段, 数) と、色の並び。舗装は、灰色で段が PAVED_TOP 以下の画素"""
+    with Image.open(os.path.join(ROOT, {**PAVED, **FLOORS}[name], name, name + ".png")) as image:
+        sheet = image.convert("RGB")
+    sheet.paste(CLEAR, (0, 0, 2 * CELL, CELL))  # アイコンとカーソル
+    colors = sheet.getcolors(sheet.width * sheet.height)
+    found = {}
+    for n, c in colors:
+        if c != CLEAR and max(c) - min(c) <= 24 and max(c) >> 3 <= ami_way_hooks.PAVED_TOP:
+            found[c[1] >> 3] = found.get(c[1] >> 3, 0) + n
+    return found, colors
+
+
+def band(image, side):
+    """升の辺（"n" など）の線の上の色"""
+    lo, hi = (int((v + surface.REACH) * surface.DENSITY) for v in (-5, 5))
+    return {"s": image[lo, lo:hi], "n": image[hi, lo:hi], "w": image[lo:hi, lo], "e": image[lo:hi, hi]}[side]
+
+
+class WaySurfaceTest(unittest.TestCase):
+    def test_changing_the_tool_redraws(self):
+        self.assertIn("ami_way_surface.py", ami_way.TOOL_FILES)
+
+    def test_way_json_uses_a_known_look(self):
+        for group, names in (("road", surface.ROADS), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
+            for folder in os.listdir(os.path.join(ROOT, "infra", group)):
+                path = os.path.join(ROOT, "infra", group, folder, "way.json")
+                if os.path.exists(path):
+                    with open(path, encoding="utf-8") as f:
+                        spec = json.load(f)
+                    if spec["kind"] in (group, "road_bridge", "road_elevated", "road_tunnel") and "look" in spec:
+                        self.assertIn(spec["look"], names, folder)
+
+    def test_road_tiles_join(self):
+        """直線・十字・斜めの、隣り合う升の辺の色が同じ"""
+        for name, look in surface.ROADS.items():
+            draw = lambda paths, corners=(), half=HALF_ROAD: surface.road_image(look, paths, corners, half, paths, 1.0, False)
+            straight, cross = draw([NS]), draw([NS, EW], CORNERS)
+            for a, b in ((band(straight, "n"), band(straight, "s")), (band(straight, "n"), band(cross, "s")), (band(cross, "n"), band(straight, "s"))):
+                road = slice(int((5 - HALF_ROAD + 0.1) * surface.DENSITY), int((5 + HALF_ROAD - 0.1) * surface.DENSITY))
+                self.assertLess(np.abs(a - b)[road].mean(), STEP, name)
+
+    def test_canal_tiles_join(self):
+        for name, look in surface.CANALS.items():
+            def draw(cell, arms):
+                edge = surface.canal_edge(cell, arms, BANK, look["stone"][1])
+                bank = np.where((edge.into > -0.5 * surface.M)[..., None], surface.coping_image(look, edge), surface.bank_image(look, edge))
+                return np.where((edge.into > 0)[..., None], surface.water_image(look, edge), bank)
+            straight, tee, side = draw("ns", "ns"), draw("nse", "nse"), draw("ew", "ew")
+            for a, b in ((band(straight, "n"), band(straight, "s")), (band(straight, "n"), band(tee, "s")), (band(side, "w"), band(tee, "e"))):
+                self.assertLess(np.abs(a - b).mean(), STEP, name)
+
+    def test_manholes_only_where_ways_meet(self):
+        """直線の升にはマンホールを置かない（同じ絵が並んで列に見える）"""
+        at = int((1.0 + surface.REACH) * surface.DENSITY)
+        for name, look in ((n, v) for n, v in surface.ROADS.items() if v["gutter"]):
+            ring = lambda paths, corners=(): surface.road_image(look, paths, corners, HALF_ROAD, paths, 1.0, False)[at, at + int(0.22 * surface.DENSITY)].mean()
+            self.assertGreater(ring([NS, EW], CORNERS), 1.2 * ring([NS]), name)
+
+    def test_trench_fades_before_the_crossing(self):
+        """掘り返しの跡は、丁字・十字の真ん中では地の舗装と同じ明るさ"""
+        look = surface.ROADS["patched"]
+        plain = dict(look, trench=None)
+        draw = lambda v, paths, corners=(): surface.road_image(v, paths, corners, HALF_ROAD, paths, 1.0, False)
+        mid = slice(int((surface.REACH - 2.4) * surface.DENSITY), int((surface.REACH + 2.4) * surface.DENSITY))
+        self.assertTrue(np.array_equal(draw(look, [NS, EW], CORNERS)[mid, mid], draw(plain, [NS, EW], CORNERS)[mid, mid]))
+        self.assertFalse(np.array_equal(draw(look, [NS])[mid, mid], draw(plain, [NS])[mid, mid]))
+
+    def test_ruts_fade_inside_the_crossing(self):
+        """わだちが、丁字・十字の真ん中では消え、升の辺では隣と同じ濃さになる"""
+        look, bare = surface.ROADS["smooth"], dict(surface.ROADS["smooth"], rut=0.0)
+        lo, hi = (int((v + surface.REACH) * surface.DENSITY) for v in (-2.4, 2.4))
+        for paths in ([NS, EW], [EW, [(0, -P), (0, 0)]]):
+            draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)
+            made, plain = draw(look), draw(bare)
+            self.assertLess(np.abs(made - plain)[lo:hi, lo:hi].max(), STEP)
+            self.assertGreater(np.abs(band(made, "e") - band(plain, "e")).max(), 4 * STEP)
+
+    def test_snow_goes_around_square_corners(self):
+        """角を丸めない十字でも、路肩の雪が升の辺で直線の道とつながる"""
+        draw = lambda paths: surface.road_image(surface.ROADS["smooth"], paths, (), HALF_ROAD, paths, 1.0, True)
+        side = slice(int((5 - HALF_ROAD) * surface.DENSITY), int((5 - HALF_ROAD + 0.8) * surface.DENSITY))
+        straight, cross = band(draw([NS]), "n"), band(draw([NS, EW]), "n")
+        self.assertGreater(straight[side].mean(), 0.15)
+        self.assertLess(np.abs(straight - cross)[side].mean(), 0.02)
+
+    def test_every_way_has_the_same_pavement(self):
+        """街の道路・街どうしの道路の真ん中（わだち・継ぎはぎの無い所）と、軌道のレールの間の色が同じ"""
+        quiet = dict(rut=0.0, trench=None, crack=(0.0, 0.0), patches={})
+        at = slice(int((surface.REACH - 0.15) * surface.DENSITY), int((surface.REACH + 0.15) * surface.DENSITY))
+        tram = surface.tram_image(surface.TRAMS["setts"], [NS], 1.0)[:, at]
+        for name, look in surface.ROADS.items():
+            road = surface.road_image(dict(look, **quiet), [NS], (), HALF_ROAD, [NS], 1.0, False)[:, at]
+            self.assertLess(np.abs(road - tram).max(), 1e-6, name)
+
+    def test_tram_stones_join(self):
+        """直線・曲がりの軌道の、升の辺の色が同じ"""
+        arc = [(5 - 5 * np.cos(t), 5 - 5 * np.sin(t)) for t in np.radians(np.linspace(-8, 98, 28))]
+        look = surface.TRAMS["setts"]
+        straight, curve = surface.tram_image(look, [NS], 1.0), surface.tram_image(look, [arc], 1.0)
+        mid = slice(int((5 - 1.6 * surface.M) * surface.DENSITY), int((5 + 1.6 * surface.M) * surface.DENSITY))
+        self.assertLess(np.abs(band(straight, "n") - band(straight, "s"))[mid].mean(), STEP)
+        self.assertLess(np.abs(band(straight, "s") - band(curve, "n"))[mid].mean(), 3 * STEP)
+
+    def test_level_pavement(self):
+        """7 の段は 6 に下がる。明るい所・草の色・透明の色は変わらず、only では舗装の明るさの画素だけが変わる"""
+        rgb = np.array([[(60, 58, 57)] * 4 + [CLEAR, (60, 90, 40), (120, 120, 118), (200, 196, 190)]] * 4, np.uint8)
+        out = ami_way_hooks.level_pavement(rgb)
+        self.assertEqual(set((out[:, :4] >> 3).ravel()), {6})
+        self.assertTrue((out[:, 4:6] == rgb[:, 4:6]).all())
+        self.assertTrue((out[:, 6:, 1] >> 3 == rgb[:, 6:, 1] >> 3).all())
+        crack = ami_way_hooks.level_pavement(np.full((2, 2, 3), 35, np.uint8))
+        self.assertEqual(set((crack >> 3).ravel()), {ami_way_hooks.PAVED_LOW})
+        shade = np.full((2, 2, 3), 27, np.uint8)
+        self.assertTrue((ami_way_hooks.level_pavement(shade, only=True, lift=False) >> 3 == shade >> 3).all())  # 坑口の中の影は残す
+        only = ami_way_hooks.level_pavement(rgb, only=True)
+        self.assertTrue((only[:, 4:] == rgb[:, 4:]).all())
+        self.assertEqual(set((only[:, :4] >> 3).ravel()), {6})
+
+    def test_level_canal(self):
+        """水面は、赤・緑・青が一緒に段を上り下りする（緑のまだらが出ない）。草・石・透明の色は変わらない"""
+        water = [(54, 97, 113), (54, 97, 110), (57, 97, 113), (52, 92, 108), (68, 108, 124)]
+        rest = [CLEAR, (90, 120, 60), (150, 150, 148)]
+        out = ami_way_hooks.level_canal(np.array([water + rest], np.uint8))[0]
+        self.assertEqual({(int(g) - int(r), int(b) - int(r)) for r, g, b in out[:len(water)]}, {(40, 56)})
+        self.assertEqual([tuple(int(v) >> 3 for v in c) for c in out[len(water):]], [tuple(v >> 3 for v in c) for c in rest])
+
+
+class CommittedPavementTest(unittest.TestCase):
+    def test_grey_day_and_night(self):
+        """舗装の画素が、昼は赤紫にならず、夜は隣の段と赤だけがずれる段（RED_AT_NIGHT）を使わない"""
+        night = {n: at_night(n) for n in (5, 6, 7)}
+        self.assertEqual(night[5], night[6])
+        self.assertGreater(night[7][0] - night[6][0], night[7][1] - night[6][1])  # 7 の段だけ赤が浮く
+        for name in PAVED:
+            with self.subTest(name):
+                found, colors = levels(name)
+                self.assertGreater(sum(found.values()), 10000)
+                self.assertEqual([found.get(n, 0) for n in (3, 4, ami_way_hooks.RED_AT_NIGHT)], [0, 0, 0])
+                bad, total = pinkish(colors)
+                self.assertLess(bad / total, 0.005)
+
+    def test_floors_at_night(self):
+        """橋・高架の床は、赤紫に浮く段（RED_AT_NIGHT）の画素がほとんど無い（坑口はコンクリートがこの段を使うので見ない）"""
+        for name in ("pak256_road_bridge", "pak256_road_elev"):
+            with self.subTest(name):
+                found = levels(name)[0]
+                self.assertLess(found.get(ami_way_hooks.RED_AT_NIGHT, 0), sum(found.values()) * 0.01)
+
+    def test_raised_leaf(self):
+        """起こした跳ね橋の路面が、道路のわだちと同じ明るさの段（白線・欄干・桁を除いて、いちばん多い色）"""
+        for road in ("city", "inter"):
+            name = f"pak256_crossing_road_{road}_canal"
+            with Image.open(os.path.join(ROOT, "infra", "crossing", name, name + ".png")) as image:
+                sheet = image.convert("RGB")
+            for row, col in ((1, 1), (1, 3), (3, 1), (3, 3)):  # 手前の桁（夏・雪 × 2 向き）
+                cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
+                top = max((n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR)[1]
+                self.assertEqual([v >> 3 for v in top], [5, 5, 5], (name, row, col))
+
+    def test_same_tone(self):
+        """どの道も、舗装でいちばん多い明るさの段が同じ"""
+        top = {}
+        for name in (*PAVED, *FLOORS):
+            found = levels(name)[0]
+            top[name] = max(found, key=found.get)
+        self.assertEqual(set(top.values()), {6}, top)
+
+
+if __name__ == "__main__":
+    unittest.main()

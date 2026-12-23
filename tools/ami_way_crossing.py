@@ -289,8 +289,26 @@ class Crossing:
 
 
 # ---------------------------------------------------------------- 運河の跳ね橋
+LEAF_RGB = (0.0252, 0.0252, 0.0252)  # 起こした桁の路面の、描いた後の色（線形）。わだちと同じ明るさの段（8 段きざみの 5）。道路と同じ 6 だと、折れ目が見えない
 # railing は欄干、girder は縁の桁、thick は欄干の太さ（m。道路は欄干が低いので、太くすると手すりの間が埋まる）
 DRAWBRIDGES = {"concrete": dict(railing=grey(0.56), girder=(0.10, 0.165, 0.225), thick={"road": 0.16, "rail": 0.28})}
+
+
+def leaf_face():
+    """起こした桁の路面の材質。立つと、日の当たる向きは道路より明るく、陰の向きは黒く見えるので、光によらず、道路のわだちと同じ色に描く（#988）"""
+    import bpy
+    name = "pak256_surface_leaf"
+    found = bpy.data.materials.get(name)
+    if found:
+        return found
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    tree = m.node_tree
+    tree.nodes.clear()
+    light, out = tree.nodes.new("ShaderNodeEmission"), tree.nodes.new("ShaderNodeOutputMaterial")
+    light.inputs["Color"].default_value = (*LEAF_RGB, 1)
+    tree.links.new(light.outputs[0], out.inputs["Surface"])
+    return m
 
 
 def drawbridge(func, look, road):
@@ -302,8 +320,7 @@ def drawbridge(func, look, road):
     if {"RAILING_W", "_layer", "_M_ASPHALT"} - set(s):
         raise SystemExit("[ami_way] 跳ね橋の部品の差し替えが当たらない（AMI の跳ね橋の作りが変わった）")
     s["RAILING_W"] = look["thick"]["road" if road else "rail"] * M
-    name, rgb, rough = s["_M_ASPHALT"]
-    s["_M_ASPHALT"] = ("pak256_" + name, tuple(v * 0.9 for v in rgb), rough)  # 起こした桁の路面。明るさが 8 段の境に乗り、むらになるのを避ける
+    s["_M_ASPHALT"] = leaf_face
     plain = s["_layer"]
 
     def layer(tag, *args, **kwargs):

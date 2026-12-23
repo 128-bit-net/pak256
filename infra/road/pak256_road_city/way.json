@@ -11,7 +11,7 @@
     "ex_switches": false,
     "label": "40"
   },
-  "weathering": {"asphalt": "street", "rut_k": 0.8},
+  "look": "patched",
   "dat": {
     "intro_year": 1900,
     "topspeed": 40,
