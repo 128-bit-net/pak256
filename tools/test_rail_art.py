@@ -156,7 +156,7 @@ class CommittedRailTest(unittest.TestCase):
         looks = text[text.index("\nLOOKS = {"):text.index("\n}\n", text.index("\nLOOKS = {"))]
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            if spec["kind"] in ("crossing", "canal_crossing", "catenary", "tram_catenary"):  # 別の表（tools/test_crossing_art.py が見る）
+            if spec["kind"] not in ami_way.RAIL_KINDS:  # 別の表（tools/test_crossing_art.py・test_way_surface.py が見る）
                 continue
             look = spec.get("look", "standard")
             self.assertIn(f'\n    "{look}": dict(', looks, name)

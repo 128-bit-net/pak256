@@ -1,0 +1,560 @@
+"""道路の路面・側溝・縁石、路面電車の軌道の敷石、運河の水面・笠石・岸の道の質感（Blender の中で使う。#988）。MIT License。
+
+形（舗装の幅・縁石・白線・レール・水面の高さ・笠石・岸の道）は AMI の部品のまま変えず、材質だけを差し替える。模様は升ごとに、升を真上から見た
+平面の絵を numpy で描き、部品の座標（x, y）で貼る。1px の粒は本体が色を 8 段きざみに落とすと虫食いになるので、どの模様も 2px 以上か、
+1 段だけの弱い差にする。
+
+- 隣の升とつながるように、むら・ひび・波は升の 1 辺を周期にした関数で作り、掘り返しの跡（溝）は升の辺の決まった点を通す。
+- 縁の物（側溝・笠石の目地）は、縁からの距離と縁に沿う距離で決める。升の辺は、いつも石 1 つの真ん中に来る。
+- 舗装の地（asphalt）は、街の道路・街どうしの道路・橋などの床・軌道の間で同じ物を使う。境で色が変わらない。
+- 舗装の色は、描いた後に level_pavement でも整える（夜に赤く浮く明るさの段を使わない）。
+- マンホールは丁字・十字だけに置く（直線は同じ絵が並ぶので、置くと列に見える）。
+
+見た目は way.json の look（道路は ROADS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
+長さは描く単位（1 = 2.64m、升の 1 辺 = 10。画面では横 12.8px・縦 6.4px）。色は線形の値。
+"""
+import functools
+import inspect
+import math
+
+import numpy as np
+
+TILE, HALF = 10.0, 5.0
+M = 1 / 2.64
+REACH, DENSITY = 6.0, 48  # 平面の絵の範囲（升の中心から）と、1 単位の画素数（画面の約 3 倍）
+SIZE = int(2 * REACH * DENSITY)
+WARM = (1.0, 0.985, 0.93)  # 空の光が青いので、描いた色が灰色になるように少し暖かくする（ami_way_rail.py と同じ）
+STONE = (1.0, 0.985, 0.90)
+JOINT = (0.13, 0.05)  # 石の目地: 端からこの距離で暗くなり始め、ここで暗くなりきる（両側を合わせて画面の 2px）
+
+# 舗装の地の明るさと、粒の濃さ（どの道も同じ）。地は、描いた後の 6・7 の段（level_pavement で 6 にそろう）の真ん中に置き、わだち・跡・継ぎはぎは
+# 0.6 倍ほどにして 5 の段に入れる。地が段の境の近くだと、粒で境をまたいだ画素が虫食いのまだらになる
+BASE, GRAIN = 0.061, 0.06
+# 道路。rut はわだちの暗さ、trench は掘り返しの跡（中心線からの距離, 幅, 明るさの倍率）、
+# patches は直線の升の四角い継ぎはぎ（横の位置, 沿う位置, 幅, 長さ, 倍率）、crack はひびの（暗さ, 出る割合）、
+# gutter は側溝の（幅 m, 明るさ, 目地の暗さ）、curb は縁石の明るさ。None の物は描かない（縁石は AMI のまま）
+ROADS = {
+    # 街の道路: 掘り返しの跡と継ぎはぎのある舗装、コンクリートの L 形の側溝
+    "patched": dict(rut=0.18, trench=(1.0, 0.50, 0.62), crack=(0.50, 0.36), gutter=(0.5, 0.215, 0.50), curb=0.60,
+                    patches={"ns": ((-2.35, 1.6, 0.85, 2.3, 0.60),), "ew": ((2.3, -1.2, 0.9, 1.9, 0.60),)}),
+    # 街どうしの道路と、橋・高架・坑口の床: 新しめの舗装。わだちと細かいひびだけ
+    "smooth": dict(rut=0.44, trench=None, crack=(0.40, 0.18), gutter=None, curb=None, patches={}),
+}
+# 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
+TRAMS = {
+    "setts": dict(sett=(0.115, 0.625, 0.14, 0.34), edge=1.25),
+}
+# 運河。water は水面の色、ripple は波の明るさの幅、shoal は岸の近くの水の色・幅・強さ、stone は笠石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、
+# wet は笠石の水に面した側の色の倍率、bank は岸の道の色、paved は笠石の外に並ぶ敷石の（幅 m, 明るさ, 目地のずれ（石の長さが 1）, 石ごとの差, 目地の暗さ）、
+# weeds は岸の草の割合
+CANALS = {
+    # 切り石の笠石と、水の中へ続く石積み。岸は踏み固めた土に草
+    "stone": dict(water=(0.058, 0.178, 0.232), ripple=0.075, shoal=((0.150, 0.235, 0.200), 0.62, 0.80, 0.30), stone=(0.42, 1.25, 0.10, 0.26),
+                  wet=(0.52, 0.55, 0.42), bank=(0.236, 0.217, 0.150), paved=(0.75, 0.250, 0.5, 0.10, 0.24), weeds=0.18),
+}
+
+
+# ---------------------------------------------------------------- 平面の絵の道具
+_axis = (np.arange(SIZE) + 0.5) / DENSITY - REACH
+X, Y = np.meshgrid(_axis, _axis)  # 行が y、列が x（bpy の画像は下の行から並ぶ）
+
+
+def clamp(v, lo=0.0, hi=1.0):
+    return np.minimum(hi, np.maximum(lo, v))
+
+
+def ramp(v, a, b):
+    """v が a で 0、b で 1（a > b なら逆向き）"""
+    t = clamp((v - a) / (b - a))
+    return t * t * (3 - 2 * t)
+
+
+@functools.cache
+def noise(cells, seed):
+    """升の 1 辺を周期にした、なだらかなむら（0〜1）。cells は 1 辺の山谷の数"""
+    grid = np.random.default_rng(seed).random((cells, cells))
+    u, v = (X + HALF) / TILE * cells, (Y + HALF) / TILE * cells
+    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+    a, b = u - i, v - j
+    a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+    at = lambda p, q: grid[q % cells, p % cells]
+    return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b
+
+
+@functools.cache
+def cracks(cells, seed, width):
+    """舗装の割れ目（0〜1）。散らした点の勢力の境（ボロノイ図の辺）を、少し揺らして引く。升の境でも切れない。width は線の幅"""
+    rnd = np.random.default_rng(seed)
+    jitter = 0.15 + 0.7 * rnd.random((cells, cells, 2))  # 点が近づきすぎると、割れ目が太い黒い塊になる
+    size = TILE / cells
+    x = X + HALF + 0.35 * size * (noise(cells * 4, seed + 1) - 0.5)
+    y = Y + HALF + 0.35 * size * (noise(cells * 4, seed + 2) - 0.5)
+    i, j = np.floor(x / size).astype(int), np.floor(y / size).astype(int)
+    points = []
+    for di in range(-2, 3):
+        for dj in range(-2, 3):
+            o = jitter[(i + di) % cells, (j + dj) % cells]
+            points.append(((i + di + o[..., 0]) * size - x, (j + dj + o[..., 1]) * size - y))
+    px, py = (np.stack(v) for v in zip(*points))
+    far = np.hypot(px, py)
+    first = far.argmin(axis=0)[None]
+    qx, qy, near = (np.take_along_axis(v, first, 0) for v in (px, py, far))
+    gap = np.hypot(px - qx, py - qy)
+    # いちばん近い点との垂直二等分線までの距離
+    border = np.where(gap > 1e-6, (far ** 2 - near ** 2) / (2 * np.maximum(gap, 1e-6)), 1e9).min(axis=0)
+    return ramp(border, width, width * 0.3)
+
+
+@functools.cache
+def waves(seed, ks, js, count):
+    """画面で横に長い波（おおよそ −1〜1）。どの波も升の 1 辺の整数分の 1"""
+    rnd = np.random.default_rng(seed)
+    total = np.zeros_like(X)
+    for _ in range(count):
+        k, j = rnd.integers(*ks), rnd.integers(*js)
+        total += np.sin(2 * math.pi * (((k + j) * X + (j - k) * Y) / TILE + rnd.random()))
+    return total / math.sqrt(count)
+
+
+def segment(a, b):
+    """線分までの距離と、a からの沿う距離（端の外は端で止める）"""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    long = math.hypot(dx, dy)
+    t = clamp(((X - a[0]) * dx + (Y - a[1]) * dy) / long, 0.0, long)
+    return np.hypot(X - a[0] - dx / long * t, Y - a[1] - dy / long * t), t
+
+
+def distance(path):
+    """折れ線までの距離"""
+    return np.minimum.reduce([segment(a, b)[0] for a, b in zip(path, path[1:])])
+
+
+class Edge:
+    """舗装か水面の縁。lines は縁の折れ線、inside は中かどうか。
+    into は縁から中への距離（外は負）、along は縁に沿う距離（升の辺で 0 か整数になるように伸び縮みさせ、unit で割った値）"""
+
+    def __init__(self, lines, inside, unit):
+        self.into, self.along = np.full_like(X, 1e9), np.zeros_like(X)
+        self.count = np.ones_like(X)
+        for line in lines:
+            inner = self.inner_length(line)
+            n = max(1, round(inner[1] / unit))
+            at = -inner[0]
+            for a, b in zip(line, line[1:]):
+                d, t = segment(a, b)
+                near = d < self.into
+                self.into = np.where(near, d, self.into)
+                self.along = np.where(near, (at + t) / inner[1] * n, self.along)
+                self.count = np.where(near, n, self.count)
+                at += math.hypot(b[0] - a[0], b[1] - a[1])
+        self.into = np.where(inside, self.into, -self.into)
+
+    @staticmethod
+    def inner_length(line):
+        """(升の中に入るまでの長さ, 升の中の長さ)"""
+        before = inner = 0.0
+        for a, b in zip(line, line[1:]):
+            long = math.hypot(b[0] - a[0], b[1] - a[1])
+            ts = [0.0, 1.0]
+            for p, q in ((a[0], b[0]), (a[1], b[1])):
+                if abs(q - p) > 1e-9:
+                    lo, hi = sorted(((-HALF - p) / (q - p), (HALF - p) / (q - p)))
+                    ts = [max(ts[0], lo), min(ts[1], hi)]
+                elif abs(p) > HALF + 1e-6:
+                    ts = [1.0, 0.0]
+            if ts[1] > ts[0]:
+                if not inner:
+                    before += ts[0] * long
+                inner += (ts[1] - ts[0]) * long
+            elif not inner:
+                before += long
+        return before, max(inner, 1e-3)
+
+    def blocks(self, seed, shift=0.0):
+        """縁に沿って並ぶ石の (目地までの距離（石の長さが 1）, 石ごとの乱数 −1〜1)。shift は石の列のずれ。
+        ずれが 0 なら、升の辺に掛かる石は、どの升でも同じ値"""
+        at = np.floor(self.along + 0.5 + shift) - shift
+        index = np.mod(np.round(at + shift), self.count).astype(int)
+        tones = np.random.default_rng(seed).uniform(-1, 1, 64)
+        tones[0] = 0.0
+        return 0.5 - np.abs(self.along - at), tones[index % 64]
+
+
+# ---------------------------------------------------------------- Blender の材質
+def material(name, paint, rough=0.9, wet=None):
+    """paint() が返す平面の絵（SIZE × SIZE × 3）を、部品の x・y で貼った材質。wet は縦の面に掛ける色の倍率"""
+    import bpy
+    found = bpy.data.materials.get(name)
+    if found:
+        return found
+    image = bpy.data.images.new(name, SIZE, SIZE, float_buffer=True, is_data=True)
+    image.pixels.foreach_set(np.dstack([clamp(paint()), np.ones_like(X)]).astype(np.float32).ravel())
+    image.pack()
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    tree = m.node_tree
+    bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Specular IOR Level"].default_value = 0.0
+    place = tree.nodes.new("ShaderNodeMapping")
+    place.inputs["Scale"].default_value = (1 / (2 * REACH), 1 / (2 * REACH), 0)
+    place.inputs["Location"].default_value = (0.5, 0.5, 0)
+    tree.links.new(tree.nodes.new("ShaderNodeTexCoord").outputs["Object"], place.inputs[0])
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image, tex.extension = image, "EXTEND"
+    tree.links.new(place.outputs[0], tex.inputs[0])
+    color = tex.outputs[0]
+    if wet:
+        nor = tree.nodes.new("ShaderNodeSeparateXYZ")
+        tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], nor.inputs[0])
+        side = tree.nodes.new("ShaderNodeMath")
+        side.operation = "LESS_THAN"
+        tree.links.new(nor.outputs[2], side.inputs[0])
+        side.inputs[1].default_value = 0.5
+        mix = tree.nodes.new("ShaderNodeMix")
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        tree.links.new(side.outputs[0], mix.inputs["Factor"])
+        tree.links.new(color, mix.inputs[6])
+        mix.inputs[7].default_value = (*wet, 1)
+        color = mix.outputs[2]
+    tree.links.new(color, bsdf.inputs["Base Color"])
+    return m
+
+
+def tint(value, rgb=WARM):
+    return np.dstack([value * v for v in rgb])
+
+
+def blend(a, b, t):
+    return a + (np.asarray(b) - a) * t[..., None]
+
+
+# ---------------------------------------------------------------- 道路
+MANHOLE = (1.0, 1.0)  # 白線と車輪の通る所を避けた位置
+SNOW_LO, SNOW_HI = np.array((0.62, 0.63, 0.66)), np.array((0.80, 0.81, 0.84))  # 路肩に残る雪
+
+
+def road_edge(paths, corners, half, unit=1.0):
+    """舗装の縁。half は舗装の半幅（斜めは縮めた値）"""
+    if len(paths) == 1:
+        a, b = paths[0][0], paths[0][-1]
+        d = np.array((b[0] - a[0], b[1] - a[1])) / math.hypot(b[0] - a[0], b[1] - a[1])
+        n = np.array((d[1], -d[0])) * half
+        a, b = np.array(a[:2]), np.array(b[:2])
+        across, along = (X - a[0]) * n[0] / half + (Y - a[1]) * n[1] / half, (X - a[0]) * d[0] + (Y - a[1]) * d[1]
+        dead = max(abs(a)) < HALF - 0.01  # 行き止まり（始点が升の中）
+        lines = [[b + n, a + n, a - n, b - n]] if dead else [[a + n, b + n], [a - n, b - n]]
+        return Edge(lines, (np.abs(across) < half) & ((along > 0) | (not dead)), unit)
+    far = HALF + 2
+    ends = {tuple(int(round(v / HALF)) if abs(v) >= HALF else 0 for v in p[:2]) for path in paths for p in (path[0], path[-1])}
+    lines, inside = [], np.ones_like(X, bool)
+    for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        if (dx, dy) not in ends:
+            lines.append([(dx * half - dy * far, dy * half - dx * far), (dx * half + dy * far, dy * half + dx * far)])
+            inside &= X * dx + Y * dy < half
+    square = {(sx, sy) for sx in (-1, 1) for sy in (-1, 1) if (sx, 0) in ends and (0, sy) in ends}  # 角を丸めない道（街どうしの道路）
+    for cx, cy in (c[:2] for c in corners):
+        r = abs(cx) - half
+        if r < 0.05:
+            continue
+        square.discard((int(math.copysign(1, cx)), int(math.copysign(1, cy))))
+        turn = math.atan2(-cy, -cx)
+        lines.append([(cx + r * math.cos(turn + t), cy + r * math.sin(turn + t)) for t in np.linspace(-math.pi / 4, math.pi / 4, 13)])
+        inside &= np.hypot(X - cx, Y - cy) > r
+    for sx, sy in square:
+        lines.append([(sx * half, sy * far), (sx * half, sy * half), (sx * far, sy * half)])
+        inside &= (X * sx < half) | (Y * sy < half)
+    return Edge(lines, inside, unit)
+
+
+def exits(paths):
+    """経路が升の辺へ出る点の向き"""
+    out = []
+    for path in paths:
+        for p in (path[0], path[-1]):
+            q = path[1] if p is path[0] else path[-2]
+            if max(abs(p[0]), abs(p[1])) < HALF - 0.01:
+                continue
+            # 斜めの経路は升の外まで延びているので、升の辺の中点に戻す
+            for ex, ey in ((0, HALF), (0, -HALF), (HALF, 0), (-HALF, 0)):
+                on = abs((q[0] - p[0]) * (ey - p[1]) - (q[1] - p[1]) * (ex - p[0])) < 1e-3 * math.hypot(q[0] - p[0], q[1] - p[1])
+                if on and math.hypot(ex - p[0], ey - p[1]) < math.hypot(ex - q[0], ey - q[1]) and (ex, ey) not in out:
+                    out.append((ex, ey))
+    return out
+
+
+def asphalt():
+    """舗装の地の明るさ（倍率）。どの道でも同じ所に同じ模様が出る"""
+    k = 1 + 0.05 * (noise(4, 11) - 0.5) + 0.06 * (noise(11, 12) - 0.5)
+    return k + GRAIN * (ramp(noise(60, 13), 0.62, 0.74) - ramp(noise(60, 14), 0.66, 0.78))
+
+
+def road_image(look, paths, corners, half, wear, lane, snow):
+    """路面の平面の絵。half は舗装の半幅、wear は車輪の通る経路、lane は車線の横の倍率"""
+    edge = road_edge(paths, corners, half)
+    into = edge.into
+    k = asphalt()
+    # わだち: 車輪の通る 2 本の帯（中心から 4.0m・5.9m）。縁はなだらかに消す
+    rut = np.zeros_like(X)
+    for path in wear:
+        d = distance(path) / lane
+        fade = 1.0
+        if getattr(path, "fade", False):
+            fade = ramp(np.hypot(X - path[0][0], Y - path[0][1]), 0.3, 2.0)
+        if len(paths) == 1 and max(abs(path[0][0]), abs(path[0][1])) < HALF - 0.01:  # 行き止まり: 端の手前で消す（帯が輪になってつながらない）
+            (ax, ay), (bx, by) = path[0][:2], path[-1][:2]
+            fade = fade * ramp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / math.hypot(bx - ax, by - ay), 0.0, 1.6)
+        for u in (4.0 * M, 5.9 * M):
+            rut = np.maximum(rut, fade * ramp(np.abs(d - u), 0.42, 0.08))
+    if len(exits(paths)) > 2:  # 丁字・十字: 真ん中では消す（経路が重なって、花のような斑点になる）。升の辺（5）では隣とそろえる
+        rut = rut * ramp(np.maximum(np.abs(X), np.abs(Y)), 2.6, 4.2)
+    k *= 1 - look["rut"] * rut * (0.70 + 0.60 * noise(5, 15))  # 濃さを長いむらで変え、所々でかすれさせる
+    ends = exits(paths)
+    seam = np.zeros_like(X)
+    hole = len(paths) > 1 or len(ends) < 2  # 丁字・十字・行き止まり
+    if look["trench"]:
+        u, wide, tone = look["trench"]
+        # 升の辺の (u, 辺) を必ず通し、辺の外まで延ばす（隣の升の跡とつながる）
+        spots = [[(u, ey * 1.4), (u, ey)] if ex == 0 else [(ex * 1.4, u), (ex, u)] for ex, ey in ends]
+        # 丁字・十字・行き止まりでは、交わる所の手前でぼかして消す（2 本が出会うと、V の字に見える）
+        runs = [[*p, (u, 0.0) if ex == 0 else (0.0, u)] for p, (ex, _) in zip(spots, ends)] if hole else [[*spots[0], *spots[1][::-1]]]
+        for run in runs:
+            d = distance(run) + 0.05 * (noise(22, 31) - 0.5)
+            stay = ramp(np.abs(Y if abs(run[0][1]) > HALF else X), 2.6, 4.2) if hole else 1.0
+            k *= 1 + (tone - 1) * ramp(d, wide / 2 + 0.02, wide / 2 - 0.02) * stay
+            seam = np.maximum(seam, ramp(np.abs(d - wide / 2), 0.05, 0.015) * 0.35 * stay)
+    axis = {(0, HALF): "ns", (HALF, 0): "ew"}.get(next((e for e in ends if e in ((0, HALF), (HALF, 0))), None)) if len(ends) == 2 and len(paths) == 1 else None
+    if axis and abs(ends[0][0] + ends[1][0]) + abs(ends[0][1] + ends[1][1]) < 1e-6:
+        across, along = (X, Y) if axis == "ns" else (Y, X)
+        for u, s, wide, long, tone in look["patches"].get(axis, ()):
+            d = np.maximum(np.abs(across - u) - wide / 2, np.abs(along - s) - long / 2) + 0.05 * (noise(22, 32) - 0.5)
+            k *= 1 + (tone - 1) * ramp(d, 0.02, -0.02)
+            seam = np.maximum(seam, ramp(np.abs(d), 0.05, 0.015) * 0.6)
+    dark, share = look["crack"]
+    net = np.maximum(cracks(4, 41, 0.040) * ramp(noise(7, 46), 0.40, 0.55), cracks(13, 43, 0.034) * ramp(noise(5, 45), 0.60, 0.72))
+    k *= 1 - dark * net * ramp(noise(5, 47), 0.9 - share, 1.05 - share)
+    k *= 1 - 0.34 * seam
+    rgb = tint(BASE * k)
+
+    if look["gutter"]:
+        wide, tone, joint = look["gutter"]
+        b = (0.2 + wide) * M * half / (9.0 * M)
+        gap, block = edge.blocks(988)
+        g = tone * (1 + 0.10 * block + 0.16 * (noise(17, 51) - 0.5))
+        g = g * (1 - joint * ramp(gap, 0.075, 0.03))
+        rgb = blend(rgb, tint(g), ramp(into, b + 0.012, b - 0.012))
+        rgb *= (1 - 0.40 * ramp(np.abs(into - b), 0.045, 0.01))[..., None]  # 路面との境
+        if hole:  # マンホール: 鉄のふたと、周りのコンクリートの輪
+            d = np.hypot(X - MANHOLE[0], Y - MANHOLE[1])
+            rgb = blend(rgb, tint(0.105 + 0 * X), ramp(d, 0.27, 0.23))
+            rgb = blend(rgb, tint(0.028 + 0.034 * (np.mod(np.floor((X - MANHOLE[0]) / 0.13) + np.floor((Y - MANHOLE[1]) / 0.13), 2))), ramp(d, 0.20, 0.17))
+    if snow:  # 路肩に残る雪: 縁ほど濃い。まだらの境は波打たせる
+        w = into + 0.20 * (noise(7, 61) - 0.5) + 0.12 * (noise(19, 62) - 0.5)
+        cover = 0.20 * ramp(w, 1.02, 0.86) + 0.22 * ramp(w, 0.62, 0.46) + 0.24 * ramp(w, 0.32, 0.18)
+        flake = noise(26, 63)[..., None]
+        rgb = blend(rgb, SNOW_LO + (SNOW_HI - SNOW_LO) * flake, cover)
+    return rgb
+
+
+def curb_image(look, paths, corners, half):
+    edge = road_edge(paths, corners, half)
+    gap, block = edge.blocks(988)
+    return tint(look["curb"] * (1 + 0.09 * block) * (1 - 0.45 * ramp(gap, 0.07, 0.03)), (1.0, 0.985, 0.95))
+
+
+def install_road(R, name, least=30):
+    """差し替え: 道路の組み立て（AMI の build_road）に渡す材質。形は変えない。返す関数は、描いた後に呼んで、当たったことを
+    確かめる。least は、違う形の路面の数の下限（夏と雪 × 直線・行き止まり・斜め・丁字・十字）"""
+    if name not in ROADS:
+        raise SystemExit(f"[ami_way] 道路の look は {'・'.join(ROADS)}: {name}")
+    look, scope = ROADS[name], R.road_sheet.__globals__
+    build, keys = scope["build_road"], {}
+    form = inspect.signature(build)
+
+    def dressed(*args, **kw):
+        bound = form.bind(*args, **kw)
+        bound.apply_defaults()
+        v = bound.arguments
+        paths, corners, scale = v["paths"], v["corners"] or (), v["scale"]
+        half = scope["PAVED_HALF"] * v["hw"] / scope["ROAD_HW"] * scale
+        snow = "snow" in (v["groups"] or ())
+        wear = paths if v["wear_paths"] is None else v["wear_paths"]
+        key = (tuple(tuple((round(p[0], 3), round(p[1], 3)) for p in q) for ps in (paths, wear) for q in ps), len(corners), round(half, 3), snow)
+        tag = f"pak256_surface_{name}_{keys.setdefault(key, len(keys))}"
+        top = lambda: material(tag, lambda: road_image(look, paths, corners, half, wear, 1.0 if scale == 1.0 else scope["DIAG_EDGE"], snow))
+        skin = dict(v["skin"] or {}, **{n: top for n in ("asphalt", "oil", "wear0", "wear1", "wear2", "slush0", "slush1", "slush2")})
+        if not snow and look["curb"]:
+            skin["edge_curb"] = lambda: material(tag + "_curb", lambda: curb_image(look, paths, corners, half))
+        v["skin"] = skin
+        return build(*bound.args, **bound.kwargs)
+
+    scope["build_road"] = dressed
+
+    def check():
+        if len(keys) < least:
+            raise SystemExit(f"[ami_way] 道路の路面の差し替えが当たらない（AMI の build_road の呼び方が変わった）: {len(keys)}")
+    return check
+
+
+# ---------------------------------------------------------------- 路面電車の軌道
+def tram_image(look, paths, k):
+    """軌道の床の平面の絵。レールの間と、経路に囲まれた所は道路と同じ舗装、レールの外は敷石。k は横幅の倍率（斜めは 1/√2）"""
+    tone, unit, vary, joint = look["sett"]
+    edge = Edge([[tuple(p[:2]) for p in path] for path in paths], np.ones_like(X, bool), unit)
+    u = edge.into / (k * M)  # 経路の中心からの距離（m）
+    rgb = tint(BASE * asphalt())
+    gap, block = edge.blocks(954)
+    g = tone * (1 + vary * block + 0.12 * (noise(17, 52) - 0.5)) * (1 - joint * ramp(gap * unit, 0.09, 0.03))
+    g *= 1 + (look["edge"] - 1) * ramp(u, 1.16, 1.24)
+    return blend(rgb, tint(g), ramp(u, 0.72, 0.76) * ramp(u, 1.68, 1.62))
+
+
+def install_tram(R, name):
+    """差し替え: 軌道の組み立て（AMI の assemble）に渡す、床・縁・さびの帯の材質。レールと溝は変えない。返す関数は、描いた後に呼んで、
+    当たったことを確かめる"""
+    if name not in TRAMS:
+        raise SystemExit(f"[ami_way] 軌道の look は {'・'.join(TRAMS)}: {name}")
+    look, scope = TRAMS[name], R.track_sheet.__globals__
+    build, keys, last, hits = scope["assemble"], {}, [], set()
+    floor = ("tram_edge", "tram_bed", "tram_gore", "rust0", "rust1")
+
+    def dressed(parts, paths, *args, **kw):
+        names = {p.name for p in parts}
+        if names != {"tram_gore"}:  # すき間を埋める部品は、経路を 1 本だけ渡して作られる。升の経路の全部を使う
+            last[:] = paths
+        k = (kw.get("widths") or {}).get("bed", 1.0)
+        key = (tuple(tuple((round(p[0], 3), round(p[1], 3)) for p in q) for q in last), round(k, 3))
+        tag, lines = f"pak256_surface_{name}_{keys.setdefault(key, len(keys))}", list(last)
+        hits.update(names & set(floor))
+        kw["skin"] = dict(kw.get("skin") or {}, **{n: lambda: material(tag, lambda: tram_image(look, lines, k)) for n in floor})
+        return build(parts, paths, *args, **kw)
+
+    scope["assemble"] = dressed
+
+    def check():
+        if hits != set(floor) or len(keys) < 15:  # 直線・行き止まり・斜め・曲がり・丁字・十字
+            raise SystemExit(f"[ami_way] 軌道の敷石の差し替えが当たらない（AMI の軌道の部品が変わった）: {sorted(hits)}・{len(keys)}")
+    return check
+
+
+# ---------------------------------------------------------------- 運河
+DIAGONALS = {"diag_sw": [(-1, -1)], "diag_nw": [(-1, 1)], "diag_ne": [(1, 1)], "diag_se": [(1, -1)],
+             "close1": [(-1, 1), (1, -1)], "close2": [(1, 1), (-1, -1)]}
+
+
+def canal_edge(name, arms, bank, unit):
+    """水面の縁。arms はつながる辺（nsew の文字）、bank は升の辺から水面の縁まで"""
+    w, far = HALF - bank, HALF + 2
+    if name in DIAGONALS:
+        lines, inside = [], np.zeros_like(X, bool)
+        for dx, dy in DIAGONALS[name]:
+            t = X * dx + Y * dy
+            inside |= (t > bank) & (t < TILE - bank)
+            for c in (bank, TILE - bank):  # 直線 dx·x + dy·y = c
+                p, q = np.array((dx, dy)) * c / 2, np.array((dy, -dx)) * far
+                lines.append([p - q, p + q])
+        return Edge(lines, inside, unit)
+    sides = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
+    inside = (np.abs(X) < w) & (np.abs(Y) < w)
+    for d in arms:
+        dx, dy = sides[d]
+        inside |= (X * dx + Y * dy > 0) & (np.abs(X * dy + Y * dx) < w)
+    lines = []
+    for (a, b) in (("n", "e"), ("e", "s"), ("s", "w"), ("w", "n")):  # 角ごとに、両側の腕の有無で縁の形が決まる
+        (ax, ay), (bx, by) = sides[a], sides[b]
+        corner = np.array((ax + bx, ay + by)) * w
+        to_a = corner + np.array((ax, ay)) * (far - w) if a in arms else np.array((ax, ay)) * w
+        to_b = corner + np.array((bx, by)) * (far - w) if b in arms else np.array((bx, by)) * w
+        lines.append([to_a, corner, to_b])
+    # まっすぐな縁は 1 本につなぐ（目地の間隔を通しで取る）
+    for a, b, c in (("n", "s", "e"), ("n", "s", "w"), ("e", "w", "n"), ("e", "w", "s")):
+        if a in arms and b in arms and c not in arms:
+            (ax, ay), (cx, cy) = sides[a], sides[c]
+            lines = [q for q in lines if not all(abs(p[0] * cx + p[1] * cy - w) < 1e-6 for p in q)]
+            lines.append([(cx * w - ax * far, cy * w - ay * far), (cx * w + ax * far, cy * w + ay * far)])
+    return Edge(lines, inside, unit)
+
+
+def water_image(look, edge):
+    into = edge.into
+    ripple = waves(71, (9, 17), (-2, 3), 22)
+    broad = noise(3, 72) + 0.6 * noise(7, 73) - 0.8
+    k = 1 + look["ripple"] * (0.60 * clamp(ripple, -1.6, 1.6) + 0.10 * broad)  # 大きいむらは升ごとの繰り返しが目につくので弱く
+    k += 0.9 * look["ripple"] * ramp(ripple, 1.35, 1.9)  # 波の頭の光
+    k *= 1 - 0.03 * ramp(into, 1.2, 3.2)  # 中ほどは深い
+    rgb = np.dstack([k * v for v in look["water"]])
+    # 岸の近く: 水の中に見える護岸（石積みなら石が並ぶ）が、深くなって消える
+    color, wide, strong, courses = look["shoal"]
+    gap, block = edge.blocks(977)
+    stones = 1 + courses * block * 0.8
+    if courses:
+        stones = stones * (1 - courses * ramp(gap, 0.12, 0.04)) * (1 - 0.7 * courses * ramp(np.abs(into - 0.20), 0.05, 0.02))
+    t = strong * ramp(into + 0.10 * (noise(15, 74) - 0.5), wide, 0.02)
+    rgb = blend(rgb, np.dstack([stones * v for v in color]), t)
+    return rgb * (1 - 0.42 * ramp(into, 0.10, 0.03))[..., None]  # 笠石の下の影
+
+
+def coping_image(look, edge):
+    tone, _, vary, joint = look["stone"]
+    gap, block = edge.blocks(977)
+    length = look["stone"][1]
+    k = 1 + vary * block + 0.16 * (noise(15, 81) - 0.5)
+    k *= 1 - joint * ramp(gap * length, *JOINT)
+    k *= 1 - 0.22 * ramp(-edge.into, 0.07, 0.02)  # 水際の濡れ
+    return tint(tone * k, STONE)
+
+
+def bank_image(look, edge):
+    out = -edge.into - 0.5 * M  # 笠石の外の縁からの距離
+    k = 1 + 0.24 * (noise(9, 91) - 0.5) + 0.20 * (noise(24, 92) - 0.5)
+    k *= 1 + 0.10 * ramp(np.abs(out - 0.55), 0.30, 0.10)  # 人の歩く真ん中は踏まれて明るい
+    k *= 1 - 0.26 * ramp(out, 0.09, 0.02)
+    rgb = np.dstack([k * v for v in look["bank"]])
+    wide, tone, shift, vary, joint = look["paved"]
+    wide *= M
+    gap, block = edge.blocks(955, shift)
+    g = tone * (1 + vary * block + 0.12 * (noise(13, 93) - 0.5)) * (1 - joint * ramp(gap * look["stone"][1], *JOINT))
+    g *= 1 - 0.34 * ramp(np.abs(out - wide), 0.06, 0.02)
+    rgb = blend(rgb, tint(g, STONE), ramp(out, wide + 0.02, wide - 0.02))
+    near = ramp(out, 0.62, 1.05)  # 草: 外の縁に多い
+    tuft = ramp(noise(30, 94) + 0.5 * noise(10, 95), 1.12 - 0.6 * look["weeds"], 1.24 - 0.6 * look["weeds"]) * near
+    return blend(rgb, np.dstack([(0.150 + 0.05 * noise(30, 96)) * v for v in (0.66, 1.0, 0.28)]), tuft)
+
+
+def install_canal(R, name):
+    """差し替え: 運河の部品（AMI の canal_build と、ami_way_blender.canal_bank の足す岸の道）の材質。canal_bank の後に呼ぶ。
+    雪の日の笠石と岸は雪のまま。返す関数は、描いた後に呼んで、当たったことを確かめる"""
+    if name not in CANALS:
+        raise SystemExit(f"[ami_way] 運河の look は {'・'.join(CANALS)}: {name}")
+    look, scope = CANALS[name], R.canal_sheet.__globals__
+    build, exits_of, hits = scope["canal_build"], scope["exits_of"], set()
+    edges = {}
+
+    def dressed(cell, slope, snow, st=scope["ROAD_STYLE"], slope_name=None):
+        obs = build(cell, slope, snow, st, slope_name)
+        arms = exits_of(cell)
+        shape = cell if cell in DIAGONALS else "".join(sorted(arms)) or "single"
+        if shape not in edges:
+            edges[shape] = canal_edge(cell, arms, st["bank"], look["stone"][1])
+        edge = edges[shape]
+        tag = f"pak256_surface_{name}_{shape}"
+        make = {"canal_water": lambda: material(tag + "_water", lambda: water_image(look, edge), 0.5)}
+        if not snow:
+            stone = lambda: material(tag + "_coping", lambda: coping_image(look, edge), 0.9, look["wet"])
+            make.update(canal_coping=stone, canal_wall=stone, canal_bank=lambda: material(tag + "_bank", lambda: bank_image(look, edge), 0.95))
+        for ob in obs:
+            part = next((p for p in make if ob.name.startswith(p)), None)
+            if part:
+                m = make[part]()
+                for i in range(len(ob.data.materials)):
+                    ob.data.materials[i] = m
+                hits.add((part, shape))
+        return obs
+
+    scope["canal_build"] = dressed
+
+    def check():
+        missing = {(p, s) for p in ("canal_water", "canal_coping", "canal_bank") for s in ("ns", "ew", "ens", "diag_sw")} - hits
+        if missing:
+            raise SystemExit(f"[ami_way] 運河の材質の差し替えが当たらない（AMI の運河の部品の名前が変わった）: {sorted(missing)}")
+    return check

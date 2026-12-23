@@ -1,6 +1,7 @@
 {
   "kind": "canal",
   "base": "ami_canal",
+  "look": "stone",
   "weathering": {"wall": 0.8, "coping": 0.8, "bank": 0.85},
   "dat": {
     "intro_year": 1900,

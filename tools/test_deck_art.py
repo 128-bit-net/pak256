@@ -3,6 +3,8 @@
 本体は色を 8 段きざみに落とす。灰色の赤が緑より 1 段上に出る画素が散ると、まだらに見える（test_monorail_art.py と同じ）。
 この絵には、段をそろえない床の線路・路面も入る（そろえるのは部品だけ。ami_way.level_sheet のマスク）。部品の灰色は赤と緑が同じ値なので、
 赤と緑の差が 1 以下の灰色だけを数える。まくらぎと砕石の茶色寄りの灰色は、差が大きいので数えない。
+道路の床の舗装（#988 から赤・緑・青が同じ暗い灰色）も、まだらになる画素ではないので分母に入れない（入れると部品のまだらが薄まる）。
+舗装そのもののまだらは test_way_surface.py が見る。
 """
 import os
 import sys
@@ -11,6 +13,7 @@ import unittest
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ami_way_hooks import RED_AT_NIGHT  # noqa: E402
 from test_monorail_art import CLEAR, GREY_RANGE, LIMIT, ROOT  # noqa: E402
 
 SHEETS = [f"infra/{folder}/pak256_{way}_{part}/pak256_{way}_{part}.png"
@@ -22,6 +25,8 @@ def reddish(colors):
     bad = total = 0
     for count, (r, g, b) in colors:
         if (r, g, b) == CLEAR or max(r, g, b) - min(r, g, b) > GREY_RANGE or abs(r - g) > 1:
+            continue
+        if r == g == b and r >> 3 < RED_AT_NIGHT:
             continue
         total += count
         if r >> 3 > g >> 3:
