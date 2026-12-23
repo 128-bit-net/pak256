@@ -3,8 +3,7 @@
   python -X utf8 tab.py <mix.py の出力のフォルダ>
 """
 import collections, glob, json, os, sys
-L={'house_small':('r',1),'house_wide':('r',1),'row_house':('r',2),'apartment':('r',3),'shop':('c',1),'store':('c',2),'office':('c',3),'workshop':('i',1),'warehouse':('i',2),'factory':('i',3),'townhall':('t',0)}
-COL=[('住1',['house_small','house_wide']),('住2',['row_house']),('住3',['apartment']),('商1',['shop']),('商2',['store']),('商3',['office']),('工1',['workshop']),('工2',['warehouse']),('工3',['factory'])]
+COL=[('住1','res1'),('住2','res2'),('住3','res3'),('商1','com1'),('商2','com2'),('商3','com3'),('工1','ind1'),('工2','ind2'),('工3','ind3')]
 data=collections.defaultdict(dict)
 for f in sorted(glob.glob(os.path.join(sys.argv[1], '*.json'))):
     s,t,r=os.path.basename(f)[:-5].split('_')
@@ -17,8 +16,8 @@ for st in ('small','medium','large'):
         for r,d in sorted(runs.items()):
             d=d[st]; b=d['buildings']; tot=sum(b.values())
             c=d['centre']; ct=sum(c.values())
-            low=sum(c.get(k,0) for k in ('house_small','house_wide','row_house'))
-            vals.append([d['pop'],tot,d['level_sum'],100*d['same']/d['pairs'],100*low/ct]+[100*sum(b.get(k,0) for k in ks)/tot for _,ks in COL])
+            low=c.get('res1',0)+c.get('res2',0)
+            vals.append([d['pop'],tot,d['level_sum'],100*d['same']/d['pairs'],100*low/ct]+[100*b.get(k,0)/tot for _,k in COL])
         m=[sum(v)/len(v) for v in zip(*vals)]
         diff=[abs(vals[0][i]-vals[-1][i]) for i in range(len(m))]
         print(s,t,'|',' '.join(f'{x:.0f}' if x>100 else f'{x:.1f}' for x in m),'| 幅 bld',diff[1],'住1',round(diff[5],1),'住3',round(diff[7],1))

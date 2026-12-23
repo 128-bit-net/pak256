@@ -2,6 +2,7 @@
 
 先に tools/build.py を流し、リポジトリの根で実行する。
   python -X utf8 <この道具> paks <出力>                                   組ごとの pak のフォルダを作る
+組 now は、今の dat のまま（年も建物も変えない）。P0〜P4 は #1025 で比べた組で、建物と年は道具の中で決めている。
   python -X utf8 <この道具> run <出力> <組> <on|off|on1990|shift> <回> <検証環境> <ポート> [--shots x,y ...]
 on は年代設定が入で 1930 年、on1990 は 1990 年に進めてから育てる。shift は 1930 年に中くらいまで育て、1990 年に進めて大きくし、保存して読み直す。off は年代設定が切。回 2 以降は都市の位置をずらす。数えた値は <出力>/<組>_<on|off>_<回>.json。
 街は輸送なしで、道路の格子を先に敷き、change_size で人口を足して育てる。
@@ -16,6 +17,8 @@ import game
 from game import Game
 
 SAVE = "flat_1024_left_3"
+# #1025 の前の 11 種
+OLD = ("townhall", "house_small", "house_wide", "row_house", "apartment", "shop", "store", "office", "workshop", "warehouse", "factory")
 ADDED = ("apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick")
 # 組: 足す建物と、建て替えない（preservation_year）建物
 SETS = {
@@ -26,6 +29,7 @@ SETS = {
     "P3b": (ADDED, ("house_wide", "row_house")),
     "P3c": (ADDED, ("house_small", "house_wide", "row_house")),
     "P4": (ADDED, ()),
+    "now": ((), ()),   # 今の dat のまま
 }
 # 組 P4 の登場年と引退年（書かない建物は 1900 年からで引退しない）
 YEARS = {"P4": {"apartment": (1900, 1980), "apartment_gable": (1950, None), "apartment_tile": (1980, None),
@@ -35,14 +39,16 @@ YEARS = {"P4": {"apartment": (1900, 1980), "apartment_gable": (1950, None), "apa
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
 # 足す人口の区切り。区切りの終わりごとに数える
 STAGES = (("small", []), ("medium", [4000, 3000]), ("large", [4000] * 6 + [1000]))
-LEVEL = {"house_small": ("res", 1), "house_wide": ("res", 1), "row_house": ("res", 2), "apartment": ("res", 3),
-         "shop": ("com", 1), "store": ("com", 2), "office": ("com", 3),
-         "workshop": ("ind", 1), "warehouse": ("ind", 2), "factory": ("ind", 3), "townhall": ("tow", 0)}
 
 
-def base_name(name):
-    key = name.replace("pak256_", "", 1)
-    return next((b for b in ("apartment", "store", "office") if key.startswith(b + "_")), key)
+def town_types():
+    """build/dat の街の建物の、name → (type, level)。建物を足しても数え落とさないように、dat から読む。"""
+    types = {}
+    for path in glob.glob(os.path.join(ROOT, "build", "dat", "city", "town_buildings", "*.dat")):
+        with open(path, encoding="utf-8") as f:
+            d = dict(line.split("=", 1) for line in f.read().splitlines() if "=" in line)
+        types[d["name"]] = (d["type"], int(d.get("level", 0)))
+    return types
 
 
 def make_paks(out):
@@ -52,8 +58,8 @@ def make_paks(out):
         dats = os.path.join(out, "dat_" + name)
         shutil.rmtree(dats, ignore_errors=True)
         shutil.copytree(src, dats)
-        # 今の dat に入っている年は外し、どの組も 1900 年からにしてから組の指定を足す（P4 の年は今の表と同じ）
-        for path in glob.glob(os.path.join(dats, "*.dat")):
+        # 今の dat に入っている年は外し、どの組も 1900 年からにしてから組の指定を足す（now は変えない）
+        for path in ([] if name == "now" else glob.glob(os.path.join(dats, "*.dat"))):
             with open(path, encoding="utf-8") as f:
                 text = re.sub(r"(?m)^retire_year=.*\n", "", f.read())
             with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -76,7 +82,7 @@ def make_paks(out):
         pak = os.path.join(out, "pak_" + name)
         shutil.rmtree(pak, ignore_errors=True)
         shutil.copytree(os.path.join(ROOT, "build", "pak"), pak)
-        use = [os.path.join(dats, k + ".dat") for k in every if k not in ADDED or k in added]
+        use = [os.path.join(dats, k + ".dat") for k in every if name == "now" or k in OLD or k in added]
         subprocess.run([build.MAKEOBJ, "pak256", os.path.join(pak, "city.town_buildings.pak").replace(os.sep, "/")]
                        + [d.replace(os.sep, "/") for d in use], check=True, capture_output=True)
         print(name, len(use))
@@ -98,6 +104,7 @@ def grow_roads(g, places):
 
 
 def count(g, places):
+    types = town_types()
     grid, centre = {}, {}
     for x0, y0, _ in places:
         for y in range(y0 - 70, y0 + 71, 11):
@@ -106,7 +113,7 @@ def count(g, places):
             for item in g.sq(code, timeout=120).split(";"):
                 if item.strip():
                     x, yy, name = item.split()
-                    if base_name(name) in LEVEL:
+                    if name in types:
                         grid[(int(x), int(yy))] = name
                         if max(abs(int(x) - x0), abs(int(yy) - y0)) <= 6:
                             centre[(int(x), int(yy))] = name
@@ -117,9 +124,10 @@ def count(g, places):
                 pairs += 1
                 same += other == name
     pop = g.sq('local n = 0; foreach (c in city_list_x()) n += c.get_citizens()[0]; return n', timeout=60)
-    return {"pop": int(pop), "buildings": dict(collections.Counter(map(base_name, grid.values()))),
-            "centre": dict(collections.Counter(map(base_name, centre.values()))),
-            "names": dict(collections.Counter(grid.values())), "level_sum": sum(LEVEL[base_name(n)][1] for n in grid.values()), "pairs": pairs, "same": same}
+    by_level = lambda names: dict(collections.Counter(f"{types[n][0]}{types[n][1]}" for n in names))
+    return {"pop": int(pop), "buildings": by_level(grid.values()), "centre": by_level(centre.values()),
+            "names": dict(collections.Counter(grid.values())), "level_sum": sum(types[n][1] for n in grid.values()),
+            "pairs": pairs, "same": same}
 
 
 def run(out, name, timeline, index, env, port, shots):

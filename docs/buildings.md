@@ -1,6 +1,6 @@
 # 街の建物の描き方（役場・住宅・商業・工業・本社）
 
-役場 1 種・住宅 4 種（[#8](https://github.com/128-bit-net/pak256/issues/8)）と、商業 3 種・工業 3 種・全部の冬の絵（[#103](https://github.com/128-bit-net/pak256/issues/103)）の決め事（`objects/city/town_buildings/`）。絵は Blender で描いた物（下の「絵の形」。最初は箱と屋根を数式で描いた PIL の仮の絵で、#681・#691 で差し替えた）。pak128・pak128.Japan の絵は使っていない。ゲームでの確かめは [記録 #8](records/2026-11-25_town-buildings.md)・[記録 #103](records/2026-11-26_town-commerce.md)。
+役場 1 種・住宅 4 種（[#8](https://github.com/128-bit-net/pak256/issues/8)）と、商業 3 種・工業 3 種・全部の冬の絵（[#103](https://github.com/128-bit-net/pak256/issues/103)）の決め事（`objects/city/town_buildings/`。[#1025](https://github.com/128-bit-net/pak256/issues/1025) で 6 種を足して 17 種）。絵は Blender で描いた物（下の「絵の形」。最初は箱と屋根を数式で描いた PIL の仮の絵で、#681・#691 で差し替えた）。pak128・pak128.Japan の絵は使っていない。ゲームでの確かめは [記録 #8](records/2026-11-25_town-buildings.md)・[記録 #103](records/2026-11-26_town-commerce.md)。
 
 ## 本体が街を作るのに要る建物（OTRP の fork のコードで確かめた）
 
@@ -48,6 +48,8 @@
 | 1930 年に中くらいまで育てて 1990 年に続ける | 12% | 56% | 16184 |
 | 年代設定が切 | 11% | 58% | 16320 |
 
+同じ組を 2 回流した差は、割合で 1 ポイント前後。小さな差（段の合計の 13443 と 13150 など）は、ぶれの範囲と読む。
+
 - **年代が進むほど家と長屋が減り、旅客は増える。** 年代設定が切だと 17 種が全部建ち、家と長屋は 1 割ほどになる。新しく始めるゲームの年代設定は、本体の `config/simuconf.tab` の `use_timeline = 3`（始めるときに選び、既定は入）で、pak256 は上書きしていない。
 - 1950 年より前は集合住宅が 1 種なので、同じ絵の隣り合いは前の版とほとんど変わらない。
 - 引退した建物は、建っている物は街に残り、建て替えで次の種類になることがある。
@@ -84,7 +86,7 @@
 - 会社の色: 色1 は屋根の縁・時計台の帯・庇・記念碑の台の板、色2 は旗。会社の持ち物なので、持ち主の会社の色で出る。段は、画面の左下を向く面 4・右下を向く面 2・上の面 5（明るい壁の上の細い帯が薄く見えないように、車両の目安より 1〜2 段暗い）。
 - 冬は、屋根・庭・記念碑の台と動輪の上・庇・車・木に雪が載る。玄関の道と丸い広場・裏口の道は除雪してある。
 - シートの並び: 行は夏の n 行・雪の n 行（タイルの y）、列は配置 0〜3 ごとに n 列（タイルの x）。
-- 表は `draw_headquarters.py`（MIT）が、PNG は `blender/render_headquarters.py`（Blender。CI では流さない）が書き出す。検査は `tools/test_headquarters.py`。
+- 表は `draw_headquarters.py`（MIT）が、PNG は `blender/render_headquarters.py`（Blender。CI では流さない）が書き出す。検査は `tools/test_headquarters.py`。旗はコマ送りでなびく（[blender-art.md](blender-art.md) の「夜の灯り」の動く部品の項）。
 
 ## 街の成長との合わせ（商業・工業）
 

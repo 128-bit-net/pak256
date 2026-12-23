@@ -203,7 +203,25 @@ def era_gaps(tables):
     return gaps
 
 
+# 名前: (type, level, chance, 登場年, 引退年)。値は、同じ段の元の建物と同じ（旅客と level を変えない）。
+# 年は、同じ段で建つ種類が同じ年に増えないように決めた（docs/buildings.md）。変えるときは割合を測り直す。
+ERAS = {
+    "pak256_house_small": ("res", 1, 100, 1900, None), "pak256_house_wide": ("res", 1, 100, 1900, None),
+    "pak256_row_house": ("res", 2, 100, 1900, None), "pak256_apartment": ("res", 3, 100, 1900, 1980),
+    "pak256_apartment_gable": ("res", 3, 100, 1950, None), "pak256_apartment_tile": ("res", 3, 100, 1980, None),
+    "pak256_shop": ("com", 1, 100, 1900, None), "pak256_store": ("com", 2, 100, 1900, 1960),
+    "pak256_store_terrace": ("com", 2, 100, 1950, None), "pak256_store_round": ("com", 2, 100, 1960, None),
+    "pak256_office_stone": ("com", 3, 100, 1900, 1950), "pak256_office_brick": ("com", 3, 100, 1900, 1980),
+    "pak256_office": ("com", 3, 100, 1950, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
+    "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 3, 100, 1900, None),
+}
+
+
 class TownBuildingEraTest(unittest.TestCase):
+    def test_types_levels_and_years(self):
+        self.assertEqual({d["name"]: (d["type"], d["level"], d["chance"], d["intro_year"], d.get("retire_year"))
+                          for _, d in buildings() if d["type"] in ("res", "com", "ind")}, ERAS)
+
     def test_no_year_without_a_building(self):
         tables = [d for _, d in buildings()]
         self.assertEqual(era_gaps(tables), [])
@@ -215,6 +233,8 @@ class TownBuildingEraTest(unittest.TestCase):
         self.assertEqual(era_gaps([old, {"type": "res", "level": 3, "intro_year": 1981}]), [("res", 3, 1980)])
         self.assertEqual(era_gaps([old, {"type": "res", "level": 3, "intro_year": 1980}]), [])
         self.assertEqual(era_gaps([{"type": "com", "level": 2, "intro_year": 1950}]), [("com", 2, 1900)])
+        # 空白の無い組が先にあっても、後の組の空白は見つかる
+        self.assertEqual(era_gaps([{"type": "com", "level": 1}, old]), [("res", 3, 1980)])
 
 
 class TownBuildingSeasonTest(unittest.TestCase):
