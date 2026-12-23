@@ -107,6 +107,48 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertEqual(out.height, 2 + 8 + 2 * (art_history.TOP + art_history.BOTTOM))
         self.assertEqual(out.width, art_history.SIDE * 2 + 6)
 
+    def test_parts_stand_on_one_line_and_zoom(self):
+        def one(h):
+            img = Image.new("RGBA", (8, 8), art_history.CLEAR + (255,))
+            img.paste((200, 0, 0, 255), (0, 0, 2, h))
+            return img
+        sheets = {"low": one(2), "high": one(5)}
+        item = {"parts": [{"sheet": n, "cell": 8, "row": 0, "col": 0} for n in ("low", "high")], "gap": 1, "zoom": 2}
+        config = {"items": [item], "versions": [{"name": "v1", "ref": "r"}]}
+        with mock.patch.object(art_history, "sheet", lambda ref, path: sheets.get(path)):
+            got = art_history.frames(config)["v1"][0]
+            self.assertEqual(got.size, (10, 10))
+            self.assertEqual(got.getpixel((0, 0))[3], 0)           # 低い方は下にそろう
+            self.assertEqual(got.getpixel((0, 9))[3], 255)
+            self.assertEqual(got.getpixel((4, 9))[3], 0)           # 間
+            del sheets["high"]
+            self.assertIsNone(art_history.frames(config)["v1"][0])
+
+    def test_scene_lights_the_climate_and_lays_water_on_the_shore(self):
+        def diamond(color):
+            img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+            for y in range(128, 256):
+                half = 2 * min(y - 128, 255 - y)
+                img.paste(color + (255,), (128 - half, y, 128 + half, y + 1))
+            return img
+        light = Image.new("RGBA", (2304, 2304), (0, 0, 0, 0))
+        for n in (0, 36):                       # 平らな坂の形と、南の 2 隅が低い坂の形
+            light.paste(diamond((64, 64, 64)), (n % 9 * 256, n // 9 * 256))
+        water = Image.new("RGBA", (2048, 1536), (0, 0, 0, 0))
+        water.paste(diamond((0, 0, 200)), (0, 0))
+        sheets = {"g/texture-climate.png": Image.new("RGBA", (2048, 256), (100, 200, 50, 255)),
+                  "g/texture-lightmap.png": light, "g/water.png": water,
+                  "g/texture-shore.png": Image.new("RGBA", (1024, 768), (248, 0, 0, 255))}
+        spec = {"folder": "g", "tiles": 2, "coast": 0, "crop": {"center": [384, 300], "size": [768, 600]}}
+        with mock.patch.object(art_history, "sheet", lambda ref, path: sheets.get(path)):
+            got = art_history.scene("r", spec)
+            colors = {c[:3] for _, c in got.getcolors(1 << 16) if c[3]}
+            self.assertIn((50, 100, 25), colors)        # 陸: 明るさ 64 は 8/16
+            self.assertIn((0, 0, 200), colors)          # 水のマスと、赤い所に水を重ねた海岸
+            self.assertNotIn((100, 200, 50), colors)
+            del sheets["g/water.png"]
+            self.assertIsNone(art_history.scene("r", spec))
+
     def test_night_lights_a_translucent_window_over_its_wall(self):
         img = Image.new("RGBA", (16, 8), art_history.CLEAR + (255,))
         img.paste((200, 200, 200, 255), (0, 0, 8, 8))          # 1 コマ目は壁

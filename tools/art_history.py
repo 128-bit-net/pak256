@@ -124,6 +124,102 @@ def mosaic(images, item, shade=None):
     return out.crop((cx - w // 2, cy - h // 2, cx - w // 2 + w, cy - h // 2 + h))
 
 
+def parts(ref, item, shade=None):
+    """別々のコマを横に並べ、下をそろえた絵（木や煙）。どれかのシートが無ければ None。"""
+    found = []
+    for part in item["parts"]:
+        img = sheet(ref, part["sheet"])
+        if img is None:
+            return None
+        found.append(cut(img, part, shade))
+    found = [f for f in found if f]
+    if not found:
+        return None
+    gap = item.get("gap", 0)
+    out = Image.new("RGBA", (sum(f.width for f in found) + gap * (len(found) - 1), max(f.height for f in found)))
+    x = 0
+    for f in found:
+        out.alpha_composite(f, (x, out.height - f.height))
+        x += f.width + gap
+    return out
+
+
+TILE, STEP = 256, 32    # 地面の 1 マスの幅と、高さ 1 段の画素
+
+
+def scene(ref, spec):
+    """地面の絵を本体に似た重ね方で数マス並べた図（温帯。ゲームの画面ではない）。シートが無ければ None。
+
+    各マスは、気候の模様に坂の形ごとの光を掛ける。水のマスは深さ 0 の水の 1 コマ。海岸の坂は南の側が水で、
+    ShoreTrans の 0 番の赤い所に水を重ねる。spec の hill は平らな頂上の丘（マスの範囲 [i0, i1, j0, j1] と段の数）、
+    coast はそのマスの列（j）から先が水。crop は切り抜く中心と大きさ。
+    """
+    images = [sheet(ref, f"{spec['folder']}/{name}.png")
+              for name in ("texture-climate", "texture-lightmap", "water", "texture-shore")]
+    if any(i is None for i in images):
+        return None
+    climate, light, water, shore = images
+    climate = climate.crop((4 * TILE, 0, 5 * TILE, TILE)).load()     # 4 番が温帯
+    water = clear(water.crop((0, 0, TILE, TILE)))
+    wpx, shore = water.load(), shore.crop((0, 0, TILE, TILE)).load()
+    count, coast, hill = spec["tiles"], spec.get("coast"), spec.get("hill")
+
+    def height(i, j):
+        if coast is not None and j > coast:
+            return 0
+        if not hill:
+            return 1
+        i0, i1, j0, j1, top = hill
+        return 1 + max(0, top - max(i0 - i, i - i1, j0 - j, j - j1, 0))
+
+    def ground(slope, on_coast):
+        sw, se, ne, nw = slope
+        n = sw + 3 * se + 9 * ne + 27 * nw
+        x0, y0 = n % 9 * TILE, n // 9 * TILE
+        cell = clear(light.crop((x0, y0, x0 + TILE, y0 + TILE)))
+        px = cell.load()
+        for y in range(TILE):
+            for x in range(TILE):
+                p = px[x, y]
+                if not p[3]:
+                    continue
+                k = (p[1] >> 3) / 16
+                c = [min(255, int(v * k)) for v in climate[x, y][:3]]
+                if on_coast:
+                    # 画面の画素から、シートの中の位置（fx は海から陸へ、fy は岸に沿う）を逆に解く
+                    a = x / (TILE // 2)
+                    fx = (192 + 64 * a - y) / (128 + STEP)
+                    fy = a - fx
+                    at = [min(TILE - 1, max(0, int(v * TILE))) for v in (fx, fy)]
+                    m = min(1, shore[at[0], at[1]][0] / 248)
+                    w = wpx[x, min(TILE - 1, max(TILE // 2, y))]
+                    if not w[3]:
+                        w = wpx[(x + 128) % TILE, 128 + (y - 64) % 128]
+                    if w[3]:
+                        c = [int(c[t] * (1 - m) + w[t] * m) for t in range(3)]
+                px[x, y] = (*c, p[3])
+        return cell
+
+    out = Image.new("RGBA", (count * TILE + TILE, count * TILE // 2 + 384))
+    cache = {}
+    span = range(-1, count + 1)
+    for i, j in sorted(((i, j) for i in span for j in span), key=sum):     # 奥のマスから
+        nw, ne, se, sw = height(i, j), height(i + 1, j), height(i + 1, j + 1), height(i, j + 1)
+        base = min(nw, ne, se, sw)
+        if max(nw, ne, se, sw) == 0:
+            tile = water
+        else:
+            key = (sw - base, se - base, ne - base, nw - base), coast is not None and base == 0
+            if key not in cache:
+                cache[key] = ground(*key)
+            tile = cache[key]
+        layer = Image.new("RGBA", out.size)     # 左や上にはみ出るマスも置けるように
+        layer.paste(tile, ((i - j + count) * TILE // 2, (i + j) * TILE // 4 + 64 - base * STEP))
+        out.alpha_composite(layer)
+    (cx, cy), (w, h) = spec["crop"]["center"], spec["crop"]["size"]
+    return out.crop((cx - w // 2, cy - h // 2, cx - w // 2 + w, cy - h // 2 + h))
+
+
 def night_of(img):
     return recolor(img, lambda p: (NIGHT_LIGHTS.get(p[:3]) or darken(p[:3])) + (p[3],))
 
@@ -135,12 +231,20 @@ def frames(config, shade=None):
         row = []
         for base in config["items"]:
             item = {**base, **base.get("overrides", {}).get(v["name"], {})}
-            if "tiles" in item:
+            if "scene" in item:
+                part = scene(v["ref"], item["scene"])
+            elif "parts" in item:
+                part = parts(v["ref"], item, shade)
+            elif "tiles" in item:
                 images = [sheet(v["ref"], path) for path in item["layers"]]
-                row.append(None if any(i is None for i in images) else mosaic(images, item, shade))
+                part = None if any(i is None for i in images) else mosaic(images, item, shade)
             else:
                 img = sheet(v["ref"], item["sheet"])
-                row.append(None if img is None else cut(img, item, shade))
+                part = None if img is None else cut(img, item, shade)
+            zoom = item.get("zoom", 1)
+            if part and zoom > 1:
+                part = part.resize((part.width * zoom, part.height * zoom), Image.NEAREST)
+            row.append(part)
         out[v["name"]] = row
     return out
 
@@ -151,12 +255,12 @@ def slots(config, data):
     for i, item in enumerate(config["items"]):
         found = [row[i].size for row in data.values() if row[i]]
         if not found:
-            raise SystemExit(f"どの版にも絵が無い: {item.get('sheet') or item['layers']}")
+            raise SystemExit(f"どの版にも絵が無い: {item}")
         need = max(w for w, _ in found), max(h for _, h in found)
         if "slots" in config:
             pinned = config["slots"][i]
             if need[0] > pinned[0] or need[1] > pinned[1]:
-                print(f"注意: 枠より大きい絵がある（{item.get('sheet') or item['layers']}: {need}）。公開済みの版と並びがずれる")
+                print(f"注意: 枠より大きい絵がある（{item.get('sheet') or item.get('layers')}: {need}）。公開済みの版と並びがずれる")
             need = max(need[0], pinned[0]), max(need[1], pinned[1])
         out.append(need)
     return out
