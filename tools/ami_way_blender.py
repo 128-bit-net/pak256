@@ -25,6 +25,7 @@ import ami_way_crossing  # noqa: E402  踏切と架線の部品（#955）
 import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
 import ami_way_hooks  # noqa: E402
 import ami_way_rail  # noqa: E402
+import ami_way_surface  # noqa: E402  道路の路面と運河の水面・岸（#988）
 
 HERE_SPEC = os.environ["PAK256_WAY_SPEC"]
 sys.path.insert(0, os.path.join(os.environ["AMI_ADDON"], "blender"))
@@ -1069,7 +1070,8 @@ def target(name):
         return canal_crossing(name)
     if kind == "road":
         road_profile(name)
-        return lambda: R.road_sheet(name)
+        surface = ami_way_surface.install_road(R, SPEC["look"]) if "look" in SPEC else lambda: None  # 路面の材質（#988）
+        return lambda: (R.road_sheet(name), surface())
     if kind == "track":
         check = lower_buffers(track_profile(name))
         switch_bed_on_rails()
@@ -1082,10 +1084,12 @@ def target(name):
             global BANK_RGB
             BANK_RGB = tuple(tuple(min(1.0, x * bank) for x in c) for c in BANK_RGB)
             canal_weathering(weathering)
+        surface = ami_way_surface.install_canal(R, SPEC["look"]) if "look" in SPEC else lambda: None  # 水面・笠石・岸の材質（#988）
 
         def draw_canal():
             R.canal_sheet(name, label=render.CANAL_LABEL)
             check()
+            surface()
 
         return draw_canal
     if kind == "monorail_elevated":
