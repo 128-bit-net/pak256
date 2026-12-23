@@ -36,6 +36,8 @@ def mask_of(size, name, cells):
 class LightsTest(unittest.TestCase):
     def test_table(self):
         self.assertEqual([lights.value(n) for n in lights.NAMES], list(range(1, len(lights.NAMES) + 1)))
+        # マスクの値は描いた絵に残るので、灯りは末尾に足す
+        self.assertEqual(lights.NAMES[:10], ("warm_dim", "warm", "warm_bright", "white", "entrance", "floor", "window", "lamp", "tail", "worklamp"))
         for name, (colors, alpha, place, _) in lights.LIGHTS.items():
             with self.subTest(name):
                 self.assertTrue(set(colors) <= set(specialcolors.SPECIAL_COLORS))
@@ -79,6 +81,15 @@ class LightsTest(unittest.TestCase):
         self.assertIsNone(lights.pick([warm] * 4 + [0] * 5))       # 過半でない
         self.assertEqual(lights.pick([warm] * 5 + [0] * 4), "warm")
         self.assertEqual(lights.pick([lamp] + [warm] * 8), "lamp")  # 小さな灯りは 1 点で選ぶ
+
+    def test_worklamp_is_a_small_dim_grey_point(self):
+        # 作業灯は 1 点でも映れば灯りにし、昼は暗い灰の 4D4D4D（夜は暖色）の不透明の画素にする（#1004）
+        img = Image.new("RGB", (4, 4), (200, 200, 200))
+        mask = Image.new("L", (4 * SS, 4 * SS), 0)
+        mask.putpixel((SS, SS), lights.value("worklamp"))
+        back, _ = lights.apply(img, mask, SS, front=False)
+        self.assertEqual(back.getpixel((1, 1)), (0x4D, 0x4D, 0x4D, 255))
+        self.assertEqual(back.getpixel((0, 0)), (200, 200, 200, 255))
 
     def test_over_writes_front_and_keeps_corners(self):
         img = Image.new("RGBA", (8, 8), (105, 125, 145, 255))

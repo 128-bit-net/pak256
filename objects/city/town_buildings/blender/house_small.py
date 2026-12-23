@@ -26,8 +26,10 @@ PITCH = 0.5                             # 瓦の段（実物 0.3m を誇張。25
 # カーテンの掛け方。面ごとの種（面・階・窓の整数）で窓ごとに選ぶ
 CURTAINS = ("left", "open", "both", "right", "both", "top", "left", "right")
 SIDE_ID = {"+y": 1, "-y": 2, "+x": 3, "-x": 4}
-# 夜に点く窓 {(面, 階, 窓): 灯り}（見える 9 つのうち 3 つ）。1 階の表の居間（続きの 2 窓）と、妻の奥の台所
-LIT = {("+y", 0, 1): "warm", ("+y", 0, 2): "warm", ("+x", 0, 0): "warm_dim"}
+# 夜に点く窓 {(面, 階, 窓): 灯り}（見える 9 つのうち 2 つ）。妻の 1 階の奥の台所と、2 階の手前の部屋。
+# カーテンが両端だけで、左右のガラスが両方見える窓を選ぶ。表（+y）の窓は、片側だけのカーテン（光る所が等倍で幅 1px の縦線になる）か
+# 上だけのカーテン（小さな点になる）なので点けず、表は玄関の段だけが光る（#1004）
+LIT = {("+x", 0, 0): "warm", ("+x", 1, 1): "warm_dim"}
 
 
 def build(variant):
@@ -92,7 +94,7 @@ def build(variant):
         before = set(P.children)
         window_cur(P, side, p, a, zb, 1.2, 1.5, sash, g_lo, g_hi, white, kind, curtain)
         if lit:
-            lit_glass(P, before, side, a, zb, 1.2, 1.5, g_lo, g_hi, kind, lit)
+            lit_glass(P, before, side, a, zb, 1.2, 1.5, g_lo, g_hi, sash, kind, lit)
 
     wins = []   # (面, 壁の位置, 面に沿った位置, 下端)。窓の下の染みを付けるため
     for fl, zb in enumerate((0.95, 3.65)):

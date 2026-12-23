@@ -57,9 +57,14 @@ def lit_window(P, lit, side, p, a, z, w, h, nx, ny, sash, g_lo, g_hi, sill=None,
         light_inside(P, set(P.children) - rows, side, a0 + 0.04, a1 + 0.04, z0, z1, {sash: lit})   # ガラスより 0.04m 前にある分をずらし、画面で端をそろえる
 
 
+def work_lamp_mat():
+    """作業灯の灯具の材質。昼の色は、光る色 4D4D4D と同じ暗い灰"""
+    return light_mat(mat("p_worklamp", (0.074, 0.074, 0.074), rough=0.5), "worklamp")
+
+
 def work_lamp(P, x, y, z):
-    """作業灯（白い小さな灯具。中心 x・y・z）。lamp は 1 点でも映った画素を灯りにするので、約 2px に見えるよう 0.2m にする"""
-    m = light_mat(mat("p_worklamp", (0.58, 0.58, 0.57), rough=0.5), "lamp")
+    """作業灯（暗い灰の小さな灯具。夜だけ暖色に光る。中心 x・y・z）。白い灯具は、昼も点に見え、縮小で白い塊になった（#1004）。worklamp は 1 点でも映った画素を灯りにするので、約 2px に見えるよう 0.2m にする"""
+    m = work_lamp_mat()
     box("worklamp", x - 0.09, x + 0.09, y - 0.09, y + 0.09, z - 0.08, z + 0.08, m, parent=P)
 
 

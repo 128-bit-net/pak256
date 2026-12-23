@@ -35,6 +35,7 @@ LIGHTS = {
     "window": (_WARM, 255, "opaque", False),   # 車両の窓・上の階の窓
     "lamp": ((0xC9C9C9,), 255, "opaque", True),      # 前照灯（昼も夜も淡い灰。E3E3FF は昼に点いて見え、C1B1D1 は紫に見えた）
     "tail": ((0xFF211D,), 255, "opaque", False),     # 尾灯（昼も赤いので、過半の画素だけにして小さくする）
+    "worklamp": ((0x4D4D4D,), 255, "opaque", True),  # 産業の作業灯（昼は暗い灰、夜は暖色。白は昼も点に見え、縮小で白い塊になった。#1004）
 }
 MIN_LEVEL = 5   # 打ち消しで段を下げる下限（これより薄いと夜に灯りに見えない）
 CORNER_ALPHA = 100   # front の角の画素の α（corner）
