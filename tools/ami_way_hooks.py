@@ -332,6 +332,20 @@ def water_first(text):
     return "\n".join(out) + "\n"
 
 
+def fixed_drawbridge(spec):
+    """床が上がらない運河の橋か（狭軌・広軌 × 運河。#974）。本体は waytype[1] の乗り物で「閉じた」絵に切り替える。狭軌・広軌は水路を
+    waytype[0] にするしかない（water_first）ので、床の立つ絵にすると、船でなく列車が来たときに床が立つ。"""
+    return spec.get("kind") == "canal_crossing" and spec["dat"].get("waytype[0]") in ("narrowgauge_track", "maglev_track")
+
+
+def always_down(text):
+    """跳ね橋の dat で、閉じた絵（列 1・3）の行に、同じ向きの開いた絵（列 0・2。下りた床）を指させる（#974）。"""
+    out, count = re.subn(r"(?m)^((?:front_)?closedimage\[.*?=.*\.\d+\.)([13]),", lambda m: f"{m.group(1)}{int(m.group(2)) - 1},", text)
+    if count != 8:  # 奥・手前 × 向き 2 × 夏・雪
+        raise ValueError(f"跳ね橋の dat の閉じた絵の行が 8 行でない: {count}")
+    return out
+
+
 def crossing_trim_range(shift, half, near):
     """踏切の踏板を切る範囲 (下限, 上限)。中心 shift（レールの下げの分の手前へのずれ）から半幅 half で、
     手前の端だけを near（道路の絵の下げの分。符号が手前の向き）伸ばす。奥の端は動かさない（pak256 #467）。"""
