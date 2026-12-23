@@ -4,7 +4,7 @@
 水の側（s 0.55〜1.0）は杭の上の平らな板。幅は t 0.22〜0.78。待合の小屋（s 0.60〜0.74、t 0.26〜0.42。板の上 2.6m）と標識は前の絵と同じ位置。
 質感: 板を 1 枚ずつ（幅 0.62m）、桁と杭と筋かい、係船柱、水の側の縁の板、防舷材のタイヤ、はしご。
 会社の色: 小屋があるので案 B（ユーザーの決定、2026-12-22）。小屋の屋根 = 色1、屋根の下の帯 = 色2。縁の板と係船柱は会社の色にしない。
-変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0。会社の色にしない）。
+変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0。会社の色にしない）。雪の変種は `_snow` を足した名前（#1026）。
 """
 import os
 import sys
@@ -13,11 +13,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 from common import box, cyl, light_mat  # noqa: E402
-from parts_port import (SLOPE_M, bollard, materials, pcbox, plank_mat, set_player, stop_sign, wbox, wslab, xy)  # noqa: E402
+from parts_port import (SLOPE_M, SN, Snow, bollard, materials, pcbox, plank_mat, set_player, stop_sign, wbox, wslab, xy)  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("0", "1", "2", "3", "icon")
+VARIANTS = SN.with_snow(("0", "1", "2", "3", "icon"))
 WATER = ("s", "e", "n", "w")
 DECK = 2.4          # 平らな板の高さ（m。水面から）
 RAMP_END = 0.55
@@ -26,14 +26,36 @@ PLANK = 0.62        # 板の幅（m）。細かすぎると等倍でちらつく
 GAP = 0.05
 
 
+def snow_deck(snow, M, z0):
+    """桟橋の雪。中央の通る所は除雪し、両脇に寄せる（斜路から平らな板まで続く）。水の側の縁の板と係船柱には載せない。"""
+    if not snow:
+        return
+
+    def top(s):                                       # 板の上面
+        return DECK if s >= RAMP_END else z0 + (DECK - z0) * s / RAMP_END
+
+    w = 0.07
+    snow.swept((M["timber"], M["timber2"], M["timber3"], M["cleat"]),
+               ((T0, 1.0), (T0 + w - 0.01, 1.0), (T0 + w + 0.025, 0.0), (T1 - w - 0.025, 0.0), (T1 - w + 0.01, 1.0), (T1, 1.0)), along="t")
+    for a, b, ends in ((T0 + 0.001, T0 + w, (False, True, False, True)), (T1 - w, T1 - 0.001, (False, True, True, False))):
+        snow.sheet(0.0, 0.955, a, b, top, SN.AMOUNT["bank"], ends, edge=0.4, sway=0.45, name="snowbank")
+
+
 def build(variant):
+    variant, on = SN.split(variant)
     set_player(variant != "icon")
     layout = 0 if variant == "icon" else int(variant)
     water = WATER[layout]
     P = bpy.data.objects.new("pier", None)
     bpy.context.scene.collection.objects.link(P)
     M = materials()
+    M["cleat"] = M["beam"]
     W = 26.4
+    snow = Snow(water, on, P)
+    if snow:                       # 横桟だけに雪の斑を付ける（桁・縁の板と材質を分ける）
+        M["cleat"] = M["beam"].copy()
+        M["cleat"].name = "cleat_snow"
+    snow_deck(snow, M, SLOPE_M + 0.1)
 
     # 杭（水の側の板の下）と桁・筋かい
     for s in (0.62, 0.80, 0.98):
@@ -61,7 +83,7 @@ def build(variant):
     for k in range(1, 9):
         s = RAMP_END * k / 9
         z = z0 + (DECK - z0) * k / 9
-        wslab(water, s, s + 0.008, T0, T1, z + 0.08, z + 0.08, 0.04, M["beam"], P, "cleat")
+        wslab(water, s, s + 0.008, T0, T1, z + 0.08, z + 0.08, 0.04, M["cleat"], P, "cleat")
 
     # 水の側の平らな板（t の向きに走る板）
     m = int((1.0 - RAMP_END) * W / (PLANK + GAP))
@@ -109,6 +131,7 @@ def build(variant):
     # 屋根（色1。上と見える面）と、屋根の下の帯（色2。切れ目の無い 0.25m。屋根の縁に沿って回す）
     roof = (hs0 - 0.012, hs1 + 0.012, ht0 - 0.012, ht1 + 0.012)
     pcbox(water, *roof, hz + 2.3, hz + 2.6, M["roof_hut"], parent=P, name="hut_roof")
+    snow.hut_roof(*roof, hz + 2.6)
     pcbox(water, *roof, hz + 2.05, hz + 2.3, M["roof_hut"], sub=True, top=False, parent=P, name="hut_band")
 
     # 標識（黄。会社の色にしない。位置は前の絵と同じ）

@@ -4,7 +4,8 @@
 違いは両端（運転室か、貫通幕の面か）と床下（機関と燃料タンクか、小さな水タンクか）だけ。屋根・連結面の高さ・外接枠がそろうよう、
 形は全部この `build_car` で作り、2 つのモデル（railcar_2.py・railcar_trailer_2.py）は大きさの定数と呼び出しだけを持つ。
 
-- 色: 車体の側面と前面は会社の色1（#816。段は面の向きで前 5・側 4・後ろ 3、戸・貫通幕の面は 2 段下。common.player_paint）。屋根と裾の帯は淡い灰（帯は会社の色にしない）。
+- 色: 車体の側面と前面は会社の色1（#816。段は面の向きで前 5・側 4・後ろ 3、戸・貫通幕の面は 2 段下。common.player_paint）。屋根は中くらいの灰（#1029）、裾の帯は淡い灰（帯は会社の色にしない）。
+  屋根には丸い通風器の列と継ぎ目。気動車だけ、真ん中に排気筒と煤（付随車はそこも通風器）。
   窓の列はクリームの帯の箱の前にガラスを並べ、柱と窓の上下の縁をクリームにする。連結のすき間（#816）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。L は変えない）。
 - 車体は、丸い肩の屋根（超楕円の断面）を長手に押し出した 1 つの形（屋根と側面の継ぎ目が出ない。端は平ら）。
   長手の肩だけを丸め、端の角は丸めない（外接枠の上端は、奥の端の屋根の角で決まる。tools/test_vehicle_rail.py の check_sheet）。
@@ -20,6 +21,7 @@ import bpy
 import gap
 import litwin
 from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
+from roof_parts import SLOT, VENT, disc, roof_mat
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -57,15 +59,23 @@ WHEEL_R = 0.43
 HALF_WB = 1.05         # 2 軸台車の軸距の半分（軸距 2.1m）
 # 前の台車の前の軸が台車の箱の前の端から 0.1m 内側に来るよう置く。後ろは前後対称
 BOGIE_X = (BOGIE_FRONT - 0.1 - HALF_WB, -L - (BOGIE_FRONT - 0.1 - HALF_WB))
-VENTS = (-4.6, -L / 2, -L + 4.6)   # 屋根の通風器（中心線の上）
+MID = -L / 2
+# 屋根の通風器は真ん中から 2.5m おき（真ん中は、気動車は排気筒、付随車は通風器）。継ぎ目はその間（形と色は tools/blender/roof_parts.py。#1029）
+VENTS = tuple(MID + k * 2.5 for k in (-3, -2, -1, 1, 2, 3))
+SEAMS = tuple(MID + k * 2.5 for k in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5))
+SOOT = (MID, 3.0, 1.25, 0.5)   # 排気筒のまわりの煤（真ん中・前後の半径・左右の半径・濃さ）
 
 
-def materials():
+def materials(cab):
     m = {}
     # 車体・戸は会社の色1 の面（build_car の終わりの player_paint で面の向きごとの段に替える。#816）。ここの色は下に描く灰
     m["body"] = mat("dmu2_body", PLAYER_UNDER, rough=0.42, spec=0.6)
     m["body_d"] = mat("dmu2_body_d", PLAYER_UNDER, rough=0.5)   # 戸・貫通幕の面（車体の 2 段下）
-    m["grey"] = mat("dmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（屋根・裾の帯）
+    m["grey"] = mat("dmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（裾の帯）
+    m["roof"] = roof_mat("dmu2_roof", seams=SEAMS, soot=(SOOT,) if cab else ())
+    m["vent"] = mat("dmu2_vent", VENT, rough=0.6, spec=0.3)     # 通風器
+    if cab:
+        m["slot"] = mat("dmu2_slot", SLOT, rough=0.7)                # 排気筒
     m["cream"] = mat("dmu2_cream", (0.80, 0.70, 0.46), rough=0.45, spec=0.5)               # 窓の縁と柱
     m["glass"] = mat("dmu2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("dmu2_dark", (0.02, 0.02, 0.022), rough=0.7)
@@ -245,6 +255,14 @@ def _bogies(P, m):
                 cyl(f"whh{s}{bx}{k}", bx + k, s * 0.84, WHEEL_R, 0.24, 0.04, "y", m["dark"], verts=16, parent=P)
 
 
+def _roof(P, m, cab):
+    """屋根の上の物: 丸い通風器の列（継ぎ目と煤は材質）。気動車は真ん中に排気筒、付随車はそこも通風器。"""
+    for i, x in enumerate(VENTS if cab else VENTS + (MID,)):
+        disc(P, L, f"vb{i}", x, 0.42, H - 0.04, H + 0.2, m["vent"])
+    if cab:
+        box("exh", MID - 0.42, MID + 0.42, -0.3, 0.3, H - 0.04, H + 0.2, m["slot"], bevel=0.04, parent=P)
+
+
 def build_car(variant, cab):
     """1 方向（variant）の車両を作る。cab=True が気動車（両端に運転室・床下に機関）、False が付随車。"""
     heading = V.HEADING[variant]
@@ -252,16 +270,14 @@ def build_car(variant, cab):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("dmu2", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = lit(materials())
+    m = lit(materials(cab))
 
     # 台枠・車体（丸い屋根の 1 つの形）・裾の淡い灰の帯（車体を 1 周巻く箱。面から 0.02m だけ出す）
     box("frame", -L + 0.25, -0.25, -HW + 0.15, HW - 0.15, 0.86, ZB + 0.02, m["frame"], parent=P)
-    shell("body", -XE, -L + XE, m["body"], m["grey"], P)
+    shell("body", -XE, -L + XE, m["body"], m["roof"], P)
     box("band", -L + XE - 0.02, -XE + 0.02, -BW - 0.02, BW + 0.02, BAND[0], BAND[1], m["grey"], bevel=0.02, parent=P)
 
-    # 屋根の通風器（中心線の上の低い円柱。屋根と同じ灰。笠を広げたり暗い灰にしたりすると、下の暗い輪が屋根のしみに見えた）
-    for i, vx in enumerate(VENTS):
-        cyl(f"vb{i}", vx, 0, H + 0.08, 0.3, 0.24, "z", m["grey"], verts=24, parent=P)
+    _roof(P, m, cab)
 
     # 床下: 気動車は機関（暗い箱）・放熱器と燃料タンク・空気だめ（横置きの円柱）、付随車は水タンクと蓄電池の箱。
     # どちらも台車の間で、手前の面を台車の幅（BOGIE_WIDTH_M）の近くまで出す（内側に寄せると、真横の向きで車体の裾に隠れて見えない）
@@ -281,5 +297,5 @@ def build_car(variant, cab):
     _bogies(P, m)
     gap.trim_ends(P, L)
     litwin.align(P, edge=False)   # 光る面を画素の境にそろえる（すき間の分だけ寄せて柱の消えた真ん中の 2 枚も、夜は 1px 空ける。#963）
-    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(H - ROOF_RISE - PLAYER_END_CAP_M, m["grey"]))
+    player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(H - ROOF_RISE - PLAYER_END_CAP_M, m["roof"]))
     return P

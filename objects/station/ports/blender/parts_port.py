@@ -9,6 +9,8 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "tools", "blender"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
+import parts_snow as SN  # noqa: E402
 from common import G, box, cyl, mat, player_mat  # noqa: E402
 
 TILE = 26.4
@@ -135,6 +137,46 @@ def pccyl(x, y, z, r, length, base, sub=False, parent=None, name="pccyl", verts=
             return (STEP_SE, sub)
         return (3, sub)
     return recolor_faces(o, spec)
+
+
+class Snow:
+    """港の雪（#1026）。on が False（夏）なら何も置かない。位置は s・t（タイルの幅を 1）。"""
+
+    def __init__(self, water, on, P):
+        self.water, self.on, self.P = water, on, P
+        self.lap = SN.LAP / TILE if on else 0.0       # 床の上面を、t の大きい側（南・東）の隣の升へかぶせる長さ
+
+    def __bool__(self):
+        return self.on
+
+    def sheet(self, s0, s1, t0, t1, z, th, ends=(True, True, True, True), ribs=None, **kw):
+        """高さ z（数か、s の関数）の面に積もった雪。ends は (s の小さい側, 大きい側, t の小さい側, 大きい側) の縁を潜らせるか。
+        ribs は、t の向きに並ぶ筋の (間隔, 1 本の位置, 半幅, 足す厚み)（m。位置は t × TILE）。"""
+        if not self:
+            return
+        height = z if callable(z) else (lambda s: z)
+        e = (ends[2], ends[3], ends[0], ends[1])       # sheet の u = t、v = s（筋の並ぶ向きが u）
+        SN.sheet(self.P, (t0 * TILE, t1 * TILE), (s0 * TILE, s1 * TILE),
+                 lambda u, v: (*xy(self.water, v / TILE, u / TILE), height(v / TILE)), th, e, ribs=ribs, **kw)
+
+    def swept(self, mats, stops, along="s"):
+        """寄せた雪のすそ。材質 mats に、along（s か t）の位置ごとの残る量 stops（parts_snow.dust）で雪を混ぜる。"""
+        if not self:
+            return
+        (x0, y0), (x1, y1) = xy(self.water, 0, 0), xy(self.water, *((1, 0) if along == "s" else (0, 1)))
+        k = ((x1 - x0) / TILE, (y1 - y0) / TILE)
+        for m in mats:
+            SN.dust(m, self.P, [(k[0] * x0 + k[1] * y0 + q * TILE, v) for q, v in stops], k)
+
+    def cap(self, s0, s1, t0, t1, z, k=1.0, inset=0.10):
+        """荷の上の雪。縁は inset m だけ空けて、下の物の縁を見せる。"""
+        i = inset / TILE
+        self.sheet(s0 + i, s1 - i, t0 + i, t1 - i, z, SN.AMOUNT["cap"] * k, edge=0.22, sway=0.18, step=0.12, name="snowcap")
+
+    def hut_roof(self, s0, s1, t0, t1, z):
+        """待合の小屋の平らな屋根の雪。縁は会社の色1 の屋根を残す。"""
+        k = 0.42 / TILE
+        self.sheet(s0 + k, s1 - k, t0 + k, t1 - k, z, SN.AMOUNT["roof"], edge=0.35, sway=0.15, step=0.12, name="snowroof")
 
 
 def materials():

@@ -2,8 +2,8 @@
 
 絵（PNG）は Blender で描く（`render_ports.py`。モデルは `blender/`。docs/blender-art.md の「港」）。この道具は表だけを書く。
 向きの決まりは `layout.py`、シートの並びは次のとおり:
-- シートは 向きの数の列 × 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）。前の絵があるのは運河の船着き場だけで、ほかは 1 行が空。
-  突堤（1×5）は升ごとの 5 行と道具の絵の行。セルの名前は <名前>.<行>.<列>。
+- シートは 向きの数の列 × 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。前の絵があるのは運河の船着き場だけで、ほかは 1 行が空。
+  突堤（1×5）は升ごとの 5 行と道具の絵の行と、雪の 5 行。セルの名前は <名前>.<行>.<列>。
 - 向き（桟橋・岸壁・突堤は 4 通り）は水のある側。本体の決まりで 0 = 南（+v。画面の左下）、1 = 東（+u。右下）、2 = 北（-v。右上）、
   3 = 西（-u。左上）。大型船の船着き場は 16 通り（layout.py）。
 
@@ -44,6 +44,11 @@ def icon_row(port):
     return port.get("tiles", 1) if port.get("tiles", 1) > 1 else 2
 
 
+def image(key, row, i):
+    """夏（0）と雪（1）の 2 枚。雪の絵は道具の絵の行の下に、夏と同じ並びで置く。"""
+    return f"{{0: {key}.{row}.{i}, 1: {key}.{icon_row(PORTS[key]) + 1 + row}.{i}}}"
+
+
 def table(key, o):
     lines = [
         "# 港（docs/stations.md の「港」）。この表は draw_ports.py が書き出し、PNG は render_ports.py が Blender で描く。",
@@ -65,19 +70,19 @@ def table(key, o):
         "noinfo: 1",
         f"dims: 1,{o.get('tiles', 1)},{o['layouts']}",
         f"icon: \"> {key}.{icon_row(o)}.0\"",
-        "backimage:        # backimage[向き][y][x][高さ][コマ]",
+        "backimage:        # backimage[向き][y][x][高さ][コマ][季節]",
     ]
     tiles = o.get("tiles", 1)
     for i in range(o["layouts"]):
         if tiles == 1:
-            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {key}.0.{i}}}}}}}}}")
+            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
             continue
         # 長い港は、奇数の向きで本体が縦横を入れ替える。北・西の向きは、坂の升が並びの終わりになる
         cells = {}
         for k in range(tiles):
             pos = k if i < 2 else tiles - 1 - k
             y, x = (pos, 0) if i % 2 == 0 else (0, pos)
-            cells.setdefault(y, {})[x] = f"{key}.{k}.{i}"
+            cells.setdefault(y, {})[x] = image(key, k, i)
         rows = ", ".join(
             f"{y}: {{" + ", ".join(f"{x}: {{0: {{0: {name}}}}}" for x, name in sorted(row.items())) + "}"
             for y, row in sorted(cells.items()))
@@ -85,7 +90,7 @@ def table(key, o):
     if o["front"]:
         lines.append("frontimage:")
         for i in range(o["layouts"]):
-            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {key}.1.{i}}}}}}}}}")
+            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
 

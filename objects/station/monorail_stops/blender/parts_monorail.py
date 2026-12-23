@@ -31,10 +31,11 @@ def deck(s):
     外の側はタイルの端まで届かず、下が空いているので、低い縁を付ける（ホームの側面から 0.02m 内側。目地の端と同じ平面にしない）。
     """
     c0, c1 = D.PLATFORM_C
-    R.platform(s, c0, c1, D.PLATFORM_Z, DECK_BOTTOM)
+    R.platform(s, c0, c1, D.PLATFORM_Z, DECK_BOTTOM, snow_back=0.0)
     a0 = -D.T + D.END_A if s.north else -D.T
     a1 = D.T - D.END_A if s.south else D.T
     s.B(a0, a1, c1 - D.KERB_M, c1 - 0.02, D.PLATFORM_Z, D.PLATFORM_Z + D.KERB_UP, s.M["coping"], name="outer_kerb")
+    s.pile(a0, a1, c1 - D.KERB_M + 0.03, c1 - 0.05, D.PLATFORM_Z + D.KERB_UP, R.SN.AMOUNT["cap"], (False, False, False, False), name="snowkerb")   # 屋根の外の縁の雪
 
 
 def scene(variant):

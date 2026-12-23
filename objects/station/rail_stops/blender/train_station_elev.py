@@ -12,7 +12,7 @@ import parts_rail as R  # noqa: E402
 import parts_station  # noqa: E402
 
 D = R.D
-VARIANTS = R.VARIANTS
+VARIANTS = R.SN.with_snow(R.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
 
@@ -43,7 +43,7 @@ def build(variant):
             R.clock(s, D.TRAIN_CLOCK_A, mid, z, z + 2.15, 0.65)
 
     s.back()
-    R.platform(s, *D.ELEV_PLATFORM_C, z, D.ELEV_FLOOR_Z)
+    R.platform(s, *D.ELEV_PLATFORM_C, z, D.ELEV_FLOOR_Z, snow_back=0.0)
     s.front(inset=0.3)
     fixtures()
     s.neighbors(fixtures)

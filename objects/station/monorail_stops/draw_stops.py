@@ -9,6 +9,7 @@ PNG は blender/monorail_station*.py を objects/station/rail_stops/blender/rend
 """
 import importlib.util
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -30,11 +31,13 @@ STOPS = {
         name="pak256_monorail_station",
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
         note="モノレールの駅（旅客）。跨座式の桁の脇の、高さ 2.4m の柱の上のホームと屋根",
+        summer_back=range(8),  # 手前のホームの向きの後ろの絵は柱の脚だけで雪が載らないので、夏の絵を指す
     ),
     "monorail_station_elev": dict(
         name="pak256_monorail_station_elev",
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
         note="高架のモノレールの駅（旅客）。ホームの四隅の脚が、タイルの両端の門の梁の上に立つ",
+        summer_back=range(8),  # 同じ並びで、後ろの絵は空
     ),
 }
 
@@ -43,9 +46,8 @@ def table(key, stop):
     """表の全文。高架の駅は、絵を上へずらした分（ELEV_SHIFT）を画像の指定で下げて戻す。"""
     text = rs.table(key, stop)
     if stop is STOPS["monorail_station_elev"]:
-        for row in (0, 1):
-            for i in range(rs.LAYOUTS):
-                text = text.replace(f": {key}.{row}.{i}}}", f': "{key}.{row}.{i},0,{ELEV_SHIFT}"}}')
+        # 夏と雪の絵の指定（道具の絵の「"> 名前"」は当たらない）
+        text = re.sub(rf": ({key}\.\d\.\d+)(?=[,}}])", rf': "\1,0,{ELEV_SHIFT}"', text)
     return text.replace("# 駅（docs/stations.md）", "# モノレールの駅（docs/stations.md）", 1)
 
 

@@ -81,6 +81,11 @@ PLAYER1_RGB = {(0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60
                (0x74, 0x97, 0xBD), (0x88, 0xAB, 0xD3), (0x9C, 0xBE, 0xE9), (0xB0, 0xD2, 0xFF)}
 
 
+SNOW_ROW = 3  # シートの雪の絵の最初の行（draw_stops.py）
+# 雪が載らず、雪の季節も夏の絵を指す後ろの絵の向き（モノレールは柱の脚だけ、高架の旅客の駅はホームの床だけ）
+SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), "train_station_elev": (0, 1)}
+
+
 class StationTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(stops()), "停留所の表が見つからない")
@@ -98,7 +103,7 @@ class StationTest(unittest.TestCase):
             sheet = os.path.join(os.path.dirname(p), os.path.basename(p)[:-5] + ".png")
             with Image.open(sheet) as im:
                 im = im.convert("RGB")
-                self.assertEqual(im.size, (256 * layouts, 256 * 3), f"{sheet}: シートの大きさ")
+                self.assertEqual(im.size, (256 * layouts, 256 * (SNOW_ROW + 2)), f"{sheet}: シートの大きさ")
 
                 def has_art(row, col):
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
@@ -113,13 +118,17 @@ class StationTest(unittest.TestCase):
                         self.assertTrue(corner or px[x, y] != (231, 255, 255), f"{sheet}: 道具の絵の四角に透明色 ({x}, {y})")
                 self.assertEqual(icon.crop((192, 0, 256, 256)).getcolors(), [(64 * 256, (231, 255, 255))], f"{sheet}: 道具の絵が 192px の外にはみ出す")
                 self.assertEqual(icon.crop((0, 192, 192, 256)).getcolors(), [(192 * 64, (231, 255, 255))], f"{sheet}: 道具の絵が 192px の外にはみ出す")
-                # 後ろの絵は 0 行、前の絵は 1 行、道具の絵は 2 行 0 列
+                # 後ろの絵は 0 行、前の絵は 1 行、道具の絵は 2 行 0 列、雪の絵は 3・4 行
                 for key, row in (("backimage", 0), ("frontimage", 1)):
                     self.assertEqual(sorted(d[key]), list(range(layouts)), f"{p}: {key} の向きが {layouts} 通りにならない")
                     for i in range(layouts):
                         n = names(d[key][i])
-                        want = f"{os.path.basename(p)[:-5]}.{row}.{i}" + (f",0,{ELEV_SHIFT}" if elev else "")  # 絵を上へずらした分の戻し（yoff）
-                        self.assertEqual(n, [want], f"{p}: {key}[{i}] の絵")
+                        shift = f",0,{ELEV_SHIFT}" if elev else ""  # 絵を上へずらした分の戻し（yoff）
+                        # 雪の季節の行。雪の載らない後ろの絵（SUMMER_BACK）は、夏の絵を指す
+                        snow = row if row == 0 and i in SUMMER_BACK.get(os.path.basename(p)[:-5], ()) else row + SNOW_ROW
+                        want = [f"{os.path.basename(p)[:-5]}.{r}.{i}{shift}" for r in (row, snow)]  # 夏と雪
+                        self.assertEqual(n, want, f"{p}: {key}[{i}] の絵")
+                        self.assertEqual(has_art(row + SNOW_ROW, i), has_art(row, i), f"{sheet}: {row} 行 {i} 列の雪の絵の有無が夏と違う")
                         if i >= 8:  # 線路の奥のホーム: 全部が後ろの絵（車の下）。前の絵は空
                             self.assertEqual(has_art(row, i), row == 0, f"{sheet}: {row} 行 {i} 列")
                         else:
@@ -142,7 +151,7 @@ class StationTest(unittest.TestCase):
             sheet = os.path.join(os.path.dirname(p), os.path.basename(p)[:-5] + ".png")
             with Image.open(sheet) as im:
                 px = im.convert("RGB").load()
-            for row in (0, 1):
+            for row in (0, 1, SNOW_ROW, SNOW_ROW + 1):
                 for col in range(LAYOUTS):
                     bad = []
                     for y in range(256):
@@ -245,7 +254,7 @@ class StationTest(unittest.TestCase):
         for key in ("train_station_elev", "freight_station_elev"):
             with Image.open(os.path.join(ROOT, "objects", "station", "rail_stops", key + ".png")) as im:
                 px = im.convert("RGB").load()
-            for row in (0, 1):
+            for row in (0, 1, SNOW_ROW, SNOW_ROW + 1):
                 for col in range(16):
                     bad = []
                     for y in range(256):
@@ -321,11 +330,13 @@ class StationTest(unittest.TestCase):
 
         plates = {}
         for role in ("train_station", "freight_station"):
-            base = load("rail_stops", role).crop((0, 0, 4096, 512))
+            base = load("rail_stops", role)
             for g in ("narrow", "wide"):
                 sheet = load(f"{g}_stops", f"{g}_{role}")
-                diff = ImageChops.difference(base, sheet.crop((0, 0, 4096, 512)))
-                self.assertLessEqual(max(hi for _, hi in diff.getextrema()), 8, f"{g}_{role}: 標準軌の {role} の絵と違う")
+                for top in (0, SNOW_ROW):  # 夏の 2 行と雪の 2 行
+                    box = (0, top * 256, 4096, (top + 2) * 256)
+                    diff = ImageChops.difference(base.crop(box), sheet.crop(box))
+                    self.assertLessEqual(max(hi for _, hi in diff.getextrema()), 8, f"{g}_{role}: 標準軌の {role} の絵と違う（{top} 行から）")
                 plates[g] = sheet.getpixel((96, 512 + 10))
         (nr, ng, nb), (wr, wg, wb) = plates["narrow"], plates["wide"]
         self.assertTrue(ng > nr and ng > nb, f"狭軌の道具の絵の地が緑でない {plates['narrow']}")
@@ -349,7 +360,7 @@ class StationTest(unittest.TestCase):
         for folder, key in stops_all:
             with Image.open(stop_sheet_path(folder, key)) as im:
                 px = im.convert("RGB").load()
-            cells = [(row, col, (row == 1) == (col < 8)) for row in (0, 1) for col in range(16)] + [(2, 0, False)]
+            cells = [(top + row, col, (row == 1) == (col < 8)) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(16)] + [(2, 0, False)]  # 雪の絵でも同じ
             for row, col, want in cells:
                 found = [px[col * 256 + x, row * 256 + y] for x in range(256) for y in range(256)]
                 n1 = sum(1 for p in found if p in PLAYER1_RGB)
@@ -377,7 +388,7 @@ class StationTest(unittest.TestCase):
         sheet = os.path.join(ROOT, "objects", "station", "tram_stops", "tram_stop.png")
         with Image.open(sheet) as im:
             px = im.convert("RGB").load()
-        for row in (0, 1):
+        for row in (0, 1, SNOW_ROW, SNOW_ROW + 1):
             for col in range(LAYOUTS):
                 side = -1 if col % 2 == 0 else 1
                 bad = []
@@ -418,7 +429,7 @@ class StationTest(unittest.TestCase):
                                         ("tram_stop", "tram_stops", 570, 650)):
             with Image.open(os.path.join(ROOT, "objects", "station", folder, name + ".png")) as im:
                 im = im.convert("RGB")
-                for row, col, want in [(r, c, r == 0) for r in (0, 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
+                for row, col, want in [(r, c, r in (0, SNOW_ROW)) for r in (0, 1, SNOW_ROW, SNOW_ROW + 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
                     px = cell.load()
                     roof = [y for y in range(256) for x in range(256) if px[x, y] in PLAYER1_RGB]
@@ -439,7 +450,7 @@ class StationTest(unittest.TestCase):
             with Image.open(os.path.join(ROOT, "objects", "station", folder, name + ".png")) as im:
                 im = im.convert("RGB")
                 px = im.load()
-                for row, col in [(r, c) for r in (0, 1) for c in range(LAYOUTS)] + [(2, 0)]:
+                for row, col in [(r, c) for r in (0, 1, SNOW_ROW, SNOW_ROW + 1) for c in range(LAYOUTS)] + [(2, 0)]:
                     n = sum(1 for x in range(256) for y in range(256) if px[col * 256 + x, row * 256 + y] in pc2)
                     self.assertEqual(n, 0, f"{name} {row} 行 {col} 列")
 
@@ -493,7 +504,7 @@ NIGHT_CELLS = {
 
 class NightLightTest(unittest.TestCase):
     def test_cells_with_lights(self):
-        """灯りのある升と、道具の絵の行に灯りが無いこと。前の絵の行や突堤の升を落として描き直すと落ちる。"""
+        """灯りのある升と、道具の絵の行に灯りが無いこと。前の絵の行や突堤の升を落として描き直すと落ちる。雪の行（道具の絵の行の下）の灯りは夏と同じ。"""
         from PIL import Image
         for name, want in NIGHT_CELLS.items():
             with Image.open(os.path.join(ROOT, "objects", "station", name + ".png")) as src:
@@ -506,7 +517,7 @@ class NightLightTest(unittest.TestCase):
                     mark = ("C" if (201, 201, 201) in colors else "") + ("w" if colors & {(87, 101, 111), (77, 77, 77)} else "")
                     row.append(mark or ".")
                 got.append(row)
-            self.assertEqual(got, want, name)
+            self.assertEqual(got, want + want[:-1], name)
 
     def test_sign_colors(self):
         """標識の灯りは、描いた板の白と印の画素を同じ位置で置き換え、歩道・支柱・透明は変えない（形が太らない）。"""
@@ -546,6 +557,38 @@ class NightLightTest(unittest.TestCase):
         self.assertEqual(out.getpixel((5, 150)), clear)
         self.assertEqual(out.crop((0, 256, 512, 512)).tobytes(), sheet.crop((0, 256, 512, 512)).tobytes())
         self.assertEqual(out.crop((256, 0, 512, 256)).tobytes(), sheet.crop((256, 0, 512, 256)).tobytes())
+
+
+class SnowArtTest(unittest.TestCase):
+    """雪の絵（#1026）。シートの雪の行は道具の絵の行の下（突堤は 6 行、ほかは 3 行下）に、夏と同じ並びで置く。"""
+
+    def pairs(self):
+        """(物, 夏のセル, 雪のセル, 行, 列)。夏に絵のある升だけ。雪が載らず夏の絵を指す升（SUMMER_BACK）は除く。"""
+        from PIL import Image
+        for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.png"), recursive=True)):
+            name = os.path.basename(p)[:-4]
+            with Image.open(p) as src:
+                im = src.convert("RGB")
+            rows, top = (range(5), 6) if name == "large_jetty" else (range(2), SNOW_ROW)
+            self.assertIn(im.height // 256, (top * 2 - 1, top + 2), name)
+            for r in rows:
+                for c in range(im.width // 256):
+                    summer, snow = (im.crop((c * 256, y * 256, c * 256 + 256, y * 256 + 256)) for y in (r, r + top))
+                    if len(set(summer.get_flattened_data())) > 1 and not (r == 0 and c in SUMMER_BACK.get(name, ())):
+                        yield name, summer, snow, r, c
+
+    def test_snow_differs_from_summer(self):
+        """雪の升は夏の写しでない（雪の部品が足されないまま描き直すと落ちる）。"""
+        for name, summer, snow, r, c in self.pairs():
+            changed = sum(1 for a, b in zip(summer.get_flattened_data(), snow.get_flattened_data()) if max(abs(x - y) for x, y in zip(a, b)) > 24)
+            self.assertGreater(changed, 20, f"{name} {r} 行 {c} 列の雪の絵が夏と同じ")
+
+    def test_snow_lamps_match_summer(self):
+        """灯りの色の画素は夏と同じ位置。標識の縁の 1 画素は、後ろが透明か雪かで板の白に数えるかが変わる。"""
+        lamps = {(201, 201, 201), (87, 101, 111), (77, 77, 77)}
+        for name, summer, snow, r, c in self.pairs():
+            a, b = ({i for i, px in enumerate(cell.get_flattened_data()) if px in lamps} for cell in (summer, snow))
+            self.assertLessEqual(len(a ^ b), 1, f"{name} {r} 行 {c} 列の灯りが夏と違う")
 
 
 class LevelTest(unittest.TestCase):
@@ -599,12 +642,13 @@ class PortTest(unittest.TestCase):
             self.assertEqual(sorted(d["backimage"]), list(range(layouts)), key)
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 rows = tiles if tiles > 1 else 2  # 絵の行（1 升の港は後ろと前）。その下が道具の絵
-                self.assertEqual(im.size, (256 * layouts, 256 * (rows + 1)), key)
+                self.assertEqual(im.size, (256 * layouts, 256 * (rows * 2 + 1)), key)  # 下の rows 行は雪の絵
                 im = im.convert("RGB")
                 for i in range(layouts):
                     for k in range(tiles):
-                        cell = im.crop((i * 256, k * 256, i * 256 + 256, k * 256 + 256))
-                        self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} の升 {k} が空")
+                        for r in (k, rows + 1 + k):
+                            cell = im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256))
+                            self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} の {r} 行が空")
 
     def test_jetty_tile_order(self):
         """1×5 の並び（#537）。本体は奇数の向きで縦横を入れ替え、北・西の向きは坂の升が並びの終わりになる。"""
@@ -615,7 +659,7 @@ class PortTest(unittest.TestCase):
         for layout, tiles in order.items():
             for pos, k in enumerate(tiles):
                 y, x = (pos, 0) if layout in (0, 2) else (0, pos)
-                self.assertEqual(images[layout][y][x][0][0], f"large_jetty.{k}.{layout}", (layout, pos))
+                self.assertEqual(images[layout][y][x][0][0], {0: f"large_jetty.{k}.{layout}", 1: f"large_jetty.{k + 6}.{layout}"}, (layout, pos))
 
     def test_large_port_edges(self):
         """大型の港の升ごとの辺（#537）。n・e・s・w の順で、B = 船が着く、O = 隣の無い脇、L = 陸、J = 隣へ続く。
@@ -671,6 +715,7 @@ class PortTest(unittest.TestCase):
                 for k in range(tiles):
                     variants += [n for n in rp.names(key, i, k) if n]
             icons = [f"icon_{k}" for k in range(tiles)] if tiles > 1 else ["icon"]
+            variants += [n + "_snow" for n in variants]
             colors = {n: (10 + j, 200, 30) for j, n in enumerate(variants)}
             colors.update({n: (240, 10, 10) for n in icons})
             cells = {n: Image.new("RGB", (1024 if n.startswith("icon") else 256,) * 2, c) for n, c in colors.items()}  # 道具の絵の元は 4 倍
@@ -682,6 +727,9 @@ class PortTest(unittest.TestCase):
                     if front:
                         self.assertEqual(sheet.getpixel((i * 256 + 128, 256 + 128)), colors[front], (key, i))
             rows = tiles if tiles > 1 else 2
+            for n, (col, row) in rp.places(key).items():   # 雪の絵は道具の絵の行の下
+                self.assertEqual(sheet.getpixel((col * 256 + 128, row * 256 + 128)), colors[n], (key, n))
+                self.assertEqual(row > rows, n.endswith("_snow"), (key, n))
             got = set(sheet.crop((0, rows * 256, 256, rows * 256 + 256)).get_flattened_data())
             want = set(tool_art.tool_icon(rp.icon_art(key, cells), rp.ICON_BG, key).get_flattened_data())
             self.assertEqual(got, want, key)
