@@ -23,7 +23,7 @@ import datgen  # noqa: E402
 
 # 絵を指すキー。値はセルの参照か `-`（絵なし）。数だけの値（pillar_distance など）は絵でない
 PICTURE_KEY = re.compile(r"(?i)^[a-z_]*(image|icon|cursor|pillar|ramp|start|diagonal)")
-NOT_PICTURES = ("freightimagetype",)  # 値は貨物の名前
+NOT_PICTURES = ("freightimagetype", "pillar_distance")  # 値は貨物の名前・橋脚の間隔
 REF_RE = re.compile(r"^(?:>\s*)?((?:[\w\-]+/|\./)*[\w\-]+)\.(\d+)\.(\d+)(?:,\s*-?\d+\s*,\s*-?\d+)?$")
 TRANSPARENT = (231, 255, 255)  # makeobj が透明にする色
 
@@ -96,7 +96,7 @@ def scan(dirs):
             size = int(obj.get("cell_size", build.CELL))
             for key, value in pairs:
                 family = key.split("[")[0].lower()
-                if not PICTURE_KEY.match(key) or family in NOT_PICTURES or value == "-" or value.isdigit():
+                if not PICTURE_KEY.match(key) or family in NOT_PICTURES or value == "-":
                     continue
                 m = REF_RE.match(value)
                 if not m:
@@ -134,6 +134,18 @@ def compare(empty, intentional):
     return out
 
 
+def both_empty(empty):
+    """手前と奥の同じ添字がどちらも空の所（その向きが見えない）。数の控えだけでは、入れ替わりを見落とす。"""
+    out = []
+    for (name, family), keys in empty.items():
+        if not family.startswith("front"):
+            continue
+        back = "back" + family[len("front"):]
+        other = {k[len(back):].lower() for k in empty.get((name, back), ())}
+        out += [f"{name} の {k}: 手前も奥も空" for k in keys if k[len(family):].lower() in other]
+    return out
+
+
 @unittest.skipUnless(Image, "Pillow が無い")
 class ScanTest(unittest.TestCase):
     def test_finds_empty_outside_and_bad_values(self):
@@ -148,6 +160,19 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(empty, {("t", "image"): ["image[n]"]})
         self.assertEqual(count, 4)
         self.assertEqual(len(errors), 3, errors)
+
+    def test_every_picture_key_is_read(self):
+        keys = ("icon", "cursor", "ramp[n]", "start[n]", "frontpillar[s]", "backdiagonal[ne]", "openimage[n]")
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "t.dat"), "w", encoding="utf-8") as f:
+                f.write("obj=bridge\nname=t\npillar_distance=2\n" + "".join(f"{k}=bad\n" for k in keys))
+            _, errors, _ = scan([tmp])
+        self.assertEqual(len(errors), len(keys), errors)
+
+    def test_both_layers_empty_is_found(self):
+        front = {("t", "frontimage"): ["frontimage[ns]", "FrontImage[ew]"]}
+        self.assertEqual(both_empty(front), [])
+        self.assertEqual(both_empty({**front, ("t", "backimage"): ["BackImage[ew]"]}), ["t の FrontImage[ew]: 手前も奥も空"])
 
     def test_compare_fails_both_ways(self):
         rule = [("t", "image", 1, "理由")]
@@ -168,6 +193,7 @@ class CommittedTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertGreater(count, 7000, "dat が読めていない")
         self.assertEqual(compare(empty, INTENTIONAL), [])
+        self.assertEqual(both_empty(empty), [])
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ import time
 
 import convoy_stats
 import shot_compare as sc
-from game import TILE_RASTER, ZOOM_RATIOS, Game, add_drive_arguments, game_options
+from game import Game, NIGHT_MAX, TILE_RASTER, ZOOM_RATIOS, add_drive_arguments, game_options, map_brightness
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -320,6 +320,14 @@ def measure_rows(g, rows, seconds, stall, clock=time.monotonic, sleep=time.sleep
     return {name: (goods, revenue) for name, (goods, revenue, _) in totals.items()}
 
 
+def check_night(folder, names):
+    """撮った画面が夜の暗さであることを確かめる（固定が効かないと、昼の絵が夜として並ぶ）。"""
+    for name in names:
+        level = map_brightness(os.path.join(folder, name + ".png"))
+        if level > NIGHT_MAX:
+            raise RuntimeError(f"{name}: 夜の画面が明るい（明るさ {level:.0f}、上限 {NIGHT_MAX}）。昼夜の固定が効いていない")
+
+
 def parse_variants(values):
     """--variant の「名前=pak」の並びを [(名前, pak)] にする。形が違えば ValueError。"""
     out = []
@@ -350,6 +358,8 @@ def run_side(args, rows, pak_dir, folder, work, zooms=ZOOMS):
             for k, row in enumerate(rows):
                 say(f"{row['name']} を出す")
                 result.update(shoot_row(g, row, k, folder, args.stall, zooms))
+                if args.night:
+                    check_night(folder, shot_names(row, zooms))
         month = g.month()
         g.check_fatal()
     if g.left_over:

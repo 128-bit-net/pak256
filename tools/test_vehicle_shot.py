@@ -46,6 +46,7 @@ class FakeGame:
     """車両の位置の問い合わせに、順に答える。track は {編成の id: [(x, y, 速さ), …]}（最後の値を繰り返す）。"""
     track = {}
     calls = []
+    bright = False  # True なら、夜でも昼の明るさで撮る
 
     def __init__(self, *args, **kwargs):
         self.kw, self.work, self.left_over = kwargs, kwargs.get("work", ""), False
@@ -94,7 +95,8 @@ class FakeGame:
     def capture_at(self, path, x, y, zoom=3):
         self.shots.append((os.path.basename(path), x, y, zoom, self.running))
         red = os.path.exists(os.path.join(self.kw["pak_dir"], "red.pak"))
-        Image.new("RGB", (400, 300), (255, 0, 0) if red else (0, 0, 255)).save(path)
+        level = 40 if self.kw.get("night") and not FakeGame.bright else 255
+        Image.new("RGB", (400, 300), (level, 0, 0) if red else (0, 0, level)).save(path)
         return (200, 150)
 
 
@@ -251,6 +253,22 @@ class MainTest(Base):
                 for name, (goods, revenue) in carried.items()]
         with mock.patch.object(vs.convoy_stats, "convoys", lambda g: rows):
             return self.run_main("--measure", "--seconds", "0")
+
+    def test_night_zoom_and_variant_reach_the_game(self):
+        FakeGame.track, FakeGame.calls = self.tracks(), []
+        put(os.path.join(self.t, "case", "red.pak"))
+        out = self.run_main("--before", os.path.join(self.t, "before"), "--night", "--zoom", "half", "quarter",
+                            "--variant", "案B=" + os.path.join(self.t, "case"))
+        self.assertEqual([g.kw["night"] for g in FakeGame.calls], [True] * 3)
+        zooms = {n: zoom for g in FakeGame.calls for n, x, y, zoom, _ in g.shots}
+        self.assertEqual((zooms["steam_e_half.png"], zooms["steam_e_quarter.png"]), (6, 8))
+        with Image.open(os.path.join(out, "steam_e_half.png")) as im:
+            self.assertEqual(im.getpixel((im.width - 100, 100)), (40, 0, 0))  # 右端が案
+
+    def test_night_shots_that_stay_bright_fail(self):
+        FakeGame.track = self.tracks()
+        with mock.patch.object(FakeGame, "bright", True), self.assertRaisesRegex((RuntimeError, SystemExit), "夜の画面が明るい"):
+            self.run_main("--before", os.path.join(self.t, "before"), "--night")
 
     def test_variant_and_zoom_are_parsed(self):
         self.assertEqual(vs.parse_variants(["案B=a=b"]), [("案B", "a=b")])

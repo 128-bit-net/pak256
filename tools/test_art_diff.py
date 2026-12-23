@@ -34,6 +34,10 @@ class ArtDiffTest(unittest.TestCase):
         clear = Image.new("RGBA", (4, 4), (10, 20, 30, 0))
         self.assertEqual(art_diff.report(clear, sheet(), 4), ["外形の差: なし", "変わった画素: なし"])
 
+    def test_snow_cell_outside_the_sheet_is_refused(self):
+        with self.assertRaises(ValueError):
+            art_diff.report(sheet(), sheet(), 4, [((0, 0), (1, 0))])
+
     def test_bad_cell_text_is_refused(self):
         for text in ("0.0", "0=1", "a.0=1.0"):
             with self.assertRaises(ValueError):

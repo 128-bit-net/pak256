@@ -85,7 +85,7 @@ EXE = "sim-WinGDI64-OTRPv64.exe"
 ENV_DIRS = ("config", "font", "themes", "text", "script", "music")
 PAK_DIR = "pak"
 DAY_NIGHT_OFF = "day_night_shift = 0"
-# 夜の固定。昼夜の切り替えを止めて、明るさの段を決める（4 が、切り替えを外したときの夜と同じ明るさ。docs/game-check.md。#1055）
+# 夜の固定。昼夜の切り替えを止めて、明るさの段を決める（4 が、昼夜の切り替えがあるときの夜と同じ明るさ。docs/game-check.md。#1055）
 NIGHT_FIXED = (DAY_NIGHT_OFF, "daynight_level = 4")
 MARK = ".game_py_workdir"  # この道具が作った作業フォルダの目印（他の物を rmtree しないため）
 SCREENSIZE = "1600x900"

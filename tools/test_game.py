@@ -95,7 +95,7 @@ class NightTest(unittest.TestCase):
 
     def test_bright_screen_fails(self):
         with self.assertRaisesRegex(RuntimeError, "夜の画面が明るい"):
-            self.game(100).pause_at_night()
+            self.game(game.NIGHT_MAX + 1).pause_at_night()
 
     def test_needs_night_game(self):
         with self.assertRaises(ValueError):

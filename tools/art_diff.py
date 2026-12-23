@@ -77,6 +77,9 @@ def report(base, case, cell=256, pairs=()):
              f"変わった画素: {len(pixels)} セル・{sum(pixels.values())} 画素" if pixels else "変わった画素: なし"]
     lines += [f"  {r}.{c}: {n}（外形 {shape.get((r, c), 0)}）" for (r, c), n in sorted(pixels.items())]
     for summer, snow in pairs:
+        for r, c in (summer, snow):
+            if r * cell >= changed.height or c * cell >= changed.width:
+                raise ValueError(f"--snow のセル {r}.{c} がシートの外")
         lines.append(f"雪/夏 {summer[0]}.{summer[1]}={snow[0]}.{snow[1]}: {pixels.get(snow, 0)}/{pixels.get(summer, 0)}")
     return lines
 
