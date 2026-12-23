@@ -1,8 +1,8 @@
 """線路・モノレール・狭軌・広軌の駅の絵を Blender で書き出す（docs/stations.md・#847・#848）。MIT License。
 
-モデル（このフォルダか、monorail_stops/blender/）を描かせ、16 列（向き）× 3 行のシートを `objects/station/<置き場>/<物>.png` に書く（STOPS）。
+モデル（このフォルダか、monorail_stops/blender/）を描かせ、16 列（向き）× 5 行のシートを `objects/station/<置き場>/<物>.png` に書く（STOPS）。
 狭軌・広軌は線路の駅と同じモデルで、道具の絵の地の色だけが違う。
-0 行 = 後ろ（0〜7 はホーム、8〜15 は奥のホームの全部）、1 行 = 前（0〜7 だけ）、2 行 0 列 = 道具の絵。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
+0 行 = 後ろ（0〜7 はホーム、8〜15 は奥のホームの全部）、1 行 = 前（0〜7 だけ）、2 行 0 列 = 道具の絵、3・4 行 = 雪の後ろ・前。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/rail_stops/blender/render_rail.py                    # 全部
@@ -39,14 +39,18 @@ STOPS = {
 LAYOUTS = 16
 
 
+def places():
+    """{変種の名前: (列, 行)}。道具の絵は含めない。"""
+    return {f"{k}{i}{suffix}": (i, row + top) for suffix, top in (("", 0), (rc.SNOW, rc.SNOW_ROW))
+            for row, (k, n) in enumerate((("b", LAYOUTS), ("f", 8))) for i in range(n)}
+
+
 def sheet(cells, icon_bg, key):
     """変種の絵 {名前: 絵} をシートに組む。"""
     n = rc.CELL
-    out = Image.new("RGB", (n * LAYOUTS, n * 3), rc.tool_art.CLEAR)
-    for i in range(LAYOUTS):
-        out.paste(cells[f"b{i}"], (i * n, 0))
-        if i < 8:
-            out.paste(cells[f"f{i}"], (i * n, n))
+    out = Image.new("RGB", (n * LAYOUTS, n * (rc.SNOW_ROW + 2)), rc.tool_art.CLEAR)
+    for name, (col, row) in places().items():
+        out.paste(cells[name], (col * n, row * n))
     out.paste(rc.tool_art.tool_icon(cells["icon"], icon_bg, key), (0, n * 2))
     return out
 
@@ -61,7 +65,7 @@ def main(argv=None):
     unknown = [k for k in a.keys if k not in STOPS]
     if unknown:
         ap.error(f"知らない名前: {unknown}（{list(STOPS)}）")
-    names = [f"b{i}" for i in range(LAYOUTS)] + [f"f{i}" for i in range(8)] + ["icon"]
+    names = [*places(), "icon"]
     for key in a.keys or STOPS:
         model, folder, icon_bg = STOPS[key]
         work = os.path.join(os.path.abspath(a.work), key)
@@ -71,9 +75,8 @@ def main(argv=None):
                 im.save(os.path.join(work, f"{name}.png"))
             print(f"[rail_stops] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
-        places = {**{f"b{i}": (i, 0) for i in range(LAYOUTS)}, **{f"f{i}": (i, 1) for i in range(8)}}
         out = level_art(sheet(cells, icon_bg, key), f"station/{folder}/{key}")
-        rc.lit_sheet(out, work, places).save(os.path.join(STATION, folder, f"{key}.png"))
+        rc.lit_sheet(out, work, places()).save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
 
 

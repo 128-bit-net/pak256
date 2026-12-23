@@ -2,7 +2,7 @@
 
 座標と会社の色の面は parts_station.py と同じ（a = 線路に沿う向き、c = 直交する向き。メートル、タイルの中心から）。
 変種の名前: b0〜b7 = 後ろの絵（ホームだけ）、f0〜f7 = 前の絵（ホームの上の物）、b8〜b15 = 線路の奥のホーム（c の符号を替えて全部を後ろの絵に描く）、
-icon = 道具の絵の元（向き 0 の全部。会社の色にせず描いた色）。
+icon = 道具の絵の元（向き 0 の全部。会社の色にせず描いた色）。雪の変種は `_snow` を足した名前（parts_snow.py。#1026）。
 後ろの絵と前の絵は、どちらも全部の物を置いて、相手の側の物をカメラからだけ隠す。屋根の影がホームに落ち、柱や壁にホームの照り返しが入る。
 """
 import os
@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import layout as D  # noqa: E402
+import parts_snow as SN  # noqa: E402
 from common import cyl, light_mat, mat  # noqa: E402
 from parts_station import LAYOUT, STEP_SE, STEP_SW, STEP_TOP, Scene, materials, pbox, sbox  # noqa: E402
 
@@ -34,6 +35,7 @@ class RailScene(Scene):
     wall = None         # 高架の駅は layout.ELEV_WALL。finish() が、全部の物の c がこの内側にあることを確かめる
 
     def __init__(self, variant):
+        variant, self.snow = SN.split(variant)
         self.icon = variant == "icon"
         self.player = not self.icon
         self.layer = "b" if self.icon else variant[0]
@@ -45,6 +47,8 @@ class RailScene(Scene):
         self.P = bpy.data.objects.new("station", None)
         bpy.context.scene.collection.objects.link(self.P)
         self.M = rail_materials()
+        self.start_snow()
+        self.foot = 0.24 if self.snow else 0.0         # ホームの裏に寄せた雪に埋まる高さ
         self._side = None
         self._seen = set()
 
@@ -100,6 +104,12 @@ class RailScene(Scene):
     def cc(self, c0, c1):
         return (-c1, -c0) if self.far else (c0, c1)
 
+    def spot(self, a, c):
+        return super().spot(a + self.shift, -c if self.far else c)
+
+    def swept(self, names, stops):
+        super().swept(names, tuple((-c, v) for c, v in reversed(stops)) if self.far else stops)
+
     def B(self, a0, a1, c0, c1, z0, z1, m, bevel=0.0, name="b"):
         a0, a1 = a0 + self.shift, a1 + self.shift
         if self.ghost_inset and z0 < D.PLATFORM_Z + 0.3:
@@ -146,17 +156,21 @@ def rail_materials():
 
 
 # ---- ホーム ----
-def platform(sc, c0=D.PLATFORM_C[0], c1=D.PLATFORM_C[1], z=D.PLATFORM_Z, z0=0.0, tactile=True):
-    """線路の脇のホーム（下面 z0・上面 z）。笠石・点字ブロック・目地。連なりの端では手前で止め、端に縁を上げる。"""
+def platform(sc, c0=D.PLATFORM_C[0], c1=D.PLATFORM_C[1], z=D.PLATFORM_Z, z0=0.0, tactile=True, snow_back=2.6):
+    """線路の脇のホーム（下面 z0・上面 z）。笠石・点字ブロック・目地。連なりの端では手前で止め、端に縁を上げる。
+    snow_back は、雪の変種で線路と反対の縁に寄せる雪の幅（m。屋根の縁の外まで）。"""
     M = sc.M
     a0 = -D.T + D.END_A if sc.north else -D.T
     a1 = D.T - D.END_A if sc.south else D.T
     lip = 0.12                                      # 笠石が線路の側へ出る長さ（c0 が笠石の端）
+    platform_snow(sc, a0, a1, c0, c1, z, snow_back)
+    top = a1 + (0.0 if sc.south else sc.lap)        # 雪の変種だけ、上の面を隣のマスへかぶせる（境に点線を残さない）
+    rim = c1 + (sc.lap if snow_back and not sc.far else 0.0)       # 背中合わせのホームの側も同じ
     sc.B(-D.T, D.T, c0 + lip, c1, z0, z - 0.16, M["plat_side"], name="body")
-    sc.B(a0, a1, c0 + 0.5, c1, z - 0.16, z, M["plat"], name="slab")
-    sc.B(a0, a1, c0, c0 + 0.5, z - 0.16, z, M["coping"], name="coping")
+    sc.B(a0, top, c0 + 0.5, rim, z - 0.16, z, M["plat"], name="slab")
+    sc.B(a0, top, c0, c0 + 0.5, z - 0.16, z, M["coping"], name="coping")
     if tactile:
-        sc.B(a0, a1, c0 + 0.8, c0 + 1.2, z, z + 0.02, M["tactile"], name="tactile")
+        sc.B(a0, top, c0 + 0.8, c0 + 1.2, z, z + 0.02, M["tactile"], name="tactile")
     for k in range(-6, 6):                          # 目地（2.2m ごと。点字ブロックの帯で切る）
         a = k * 2.2 + 1.1
         if a0 + 0.2 < a < a1 - 0.2:
@@ -166,12 +180,26 @@ def platform(sc, c0=D.PLATFORM_C[0], c1=D.PLATFORM_C[1], z=D.PLATFORM_Z, z0=0.0,
             sc.B(e0, e1, c0, c1, z - 0.16, z + D.END_UP, M["coping"], name="end_kerb")
 
 
+def platform_snow(sc, a0, a1, c0, c1, z, back):
+    """ホームの雪。線路の側（笠石・点字ブロック）と人の歩く所は除雪し、線路と反対の縁の幅 back（m。0 で無し）と、連なりの端の縁に寄せる。"""
+    if not sc.snow:
+        return
+    if back:
+        c = c1 - back
+        sc.swept(("plat", "plat_seam"), ((c0, 0.0), (c - 0.5, 0.0), (c + 0.2, 1.0), (c1, 1.0)))
+        sc.pile(a0, a1 + (0.0 if sc.south else sc.lap), c, c1 - 0.01 + (0.0 if sc.far else sc.lap), z, SN.AMOUNT["bank"], (False, False, True, False), edge=0.55, sway=0.35, name="snowbank")
+    for on, e0, e1 in ((sc.north, -D.T, a0), (sc.south, a1, D.T)):
+        if on:      # 線路の側 0.7m は空けて、笠石の角を残す
+            sc.pile(e0 + 0.12, e1 - 0.12, c0 + 0.7, c1 - 0.12, z + D.END_UP, SN.AMOUNT["cap"], edge=0.25, sway=0.18, step=0.12, name="snowend")
+
+
 # ---- 屋根 ----
-def roof(sc, a0, a1, c0, c1, z0, z1, end_lo=True, end_hi=True, gutters=True):
+def roof(sc, a0, a1, c0, c1, z0, z1, end_lo=True, end_hi=True, gutters=True, snow_ends=(True, True)):
     """灰の金属の屋根（案 B）。縁の帯が会社の色1。
 
     end_lo・end_hi を False にすると、a の小さい・大きい側の端の帯を付けない（隣のマスの屋根とつなぐとき。#850。a0・a1 はタイルの端まで伸ばす）。
     筋の位置はタイルに固定なので、つないでも間隔が乱れない。
+    snow_ends は、雪の a の小さい・大きい側の縁を薄くして閉じるか。隣の屋根へ続く側は False（同じ厚みのまま切る。#1026）。
     """
     M = sc.M
     top, sw, se = (STEP_TOP, False), (STEP_SW, False), (STEP_SE, False)
@@ -191,6 +219,7 @@ def roof(sc, a0, a1, c0, c1, z0, z1, end_lo=True, end_hi=True, gutters=True):
         a = (k + 0.5) * RIB_GAP
         if b0 + 0.3 < a < b1 - 0.3:
             sc.B(a - 0.13, a + 0.13, c0 + BAND, c1 - BAND, z1 - 0.03, z1 + 0.05, M["roof_rib"], name="rib")
+    sc.roof_snow(b0, b1, c0 + BAND, c1 - BAND, z1 - 0.03, (RIB_GAP, RIB_GAP / 2), (*snow_ends, True, True))
     if gutters:                                     # 雨どい（長い辺の帯の下）
         for c in (c0 + 0.14, c1 - 0.14):
             sc.rod((a0 + a1) / 2, c, z0 - 0.25, 0.1, a1 - a0 - 0.1, "a", M["steel_lt"], name="gutter")
@@ -205,7 +234,7 @@ def joined_roof(sc, c0, c1, z0, z1):
     over = LAP + BAND
     a0 = -D.TRAIN_ROOF_END if sc.north else -D.T + (over + 0.01 if sc.ghost else 0.0)
     a1 = D.TRAIN_ROOF_END if sc.south else D.T + (0.0 if sc.ghost else over)
-    roof(sc, a0, a1, c0, c1, z0, z1, end_lo=sc.north, end_hi=not sc.ghost)
+    roof(sc, a0, a1, c0, c1, z0, z1, end_lo=sc.north, end_hi=not sc.ghost, snow_ends=(sc.north, sc.south))
 
 
 def posts(sc, aa, cc, z, z1, beam=True):
@@ -243,14 +272,16 @@ def screen(sc, a0, a1, c, z, h):
     sc.B(mid + 0.5, mid + 1.6, c - 0.11, c + 0.11, z + 0.7, z + 1.55, M["white"], name="timetable")
 
 
-def name_board_side(sc, a, c, z, top, half=1.45, h=1.2):
-    """線路に平行な駅名の板（2 本の柱に載せる。#850）。板の面が会社の色2、文字の帯は白（会社の色にしない）。"""
+def name_board_side(sc, a, c, z, top, half=1.45, h=1.2, foot=0.0):
+    """線路に平行な駅名の板（2 本の柱に載せる。#850）。板の面が会社の色2、文字の帯は白（会社の色にしない）。
+    foot は、寄せた雪に埋まる脚の長さ（ホームを別の層に描く変種では雪が写らないので、埋まる所を作らない）。"""
     M = sc.M
     for da in (-half + 0.3, half - 0.3):
-        sc.B(a + da - 0.1, a + da + 0.1, c - 0.1, c + 0.1, z, top - h, M["post"], name="signpost")
+        sc.B(a + da - 0.1, a + da + 0.1, c - 0.1, c + 0.1, z + foot, top - h, M["post"], name="signpost")
     sc.pc(a - half, a + half, c - 0.1, c + 0.1, top - h, top, M["post"], (STEP_TOP, True), (STEP_SW, True), (STEP_SE, True), name="signboard")
     lo, hi = (c - 0.12, c - 0.1) if sc.far else (c + 0.1, c + 0.12)     # 見える側（画面の手前）の面
     sc.B(a - half + 0.45, a + half - 0.45, lo, hi, top - h + 0.34, top - h + 0.86, light_mat(M["white"], "lamp"), name="signtext")   # 夜は名板の文字の帯が白く残る（#964）
+    sc.cap(a - half, a + half, c - 0.1, c + 0.1, top, 0.01, 0.8)
 
 
 def clock(sc, a, c, z, zc, r=0.72):
@@ -264,11 +295,11 @@ def clock(sc, a, c, z, zc, r=0.72):
     sc.B(a + 0.14, a + 0.16, lo, hi, zc - 0.08, zc + 0.08, M["dark"], name="hand_h")
 
 
-def lamp_post(sc, a, c, z, h, arm, base=0.2):
-    """街灯。腕は c の向きへ arm（符号つき）。base は根元の台の、c の向きの半幅（台がタイルの外へ出る位置では細くする）。"""
+def lamp_post(sc, a, c, z, h, arm, base=0.2, foot=0.0):
+    """街灯。腕は c の向きへ arm（符号つき）。base は根元の台の、c の向きの半幅（台がタイルの外へ出る位置では細くする）。foot は name_board_side と同じ。"""
     M = sc.M
-    sc.B(a - 0.1, a + 0.1, c - 0.1, c + 0.1, z, z + h, M["post"], name="lamppost")
-    sc.B(a - 0.2, a + 0.2, c - base, c + base, z, z + 0.25, M["post"], name="lampbase")
+    sc.B(a - 0.1, a + 0.1, c - 0.1, c + 0.1, z + foot, z + h, M["post"], name="lamppost")
+    sc.B(a - 0.2, a + 0.2, c - base, c + base, z + foot, z + 0.25, M["post"], name="lampbase")
     lo, hi = sorted((c, c + arm))
     sc.B(a - 0.1, a + 0.1, lo, hi, z + h, z + h + 0.14, M["post"], name="lamparm")
     e0, e1 = sorted((c + arm, c + arm * 0.35))
@@ -297,6 +328,8 @@ def warehouse(sc, a0, a1, c0, c1, z, z0, z1, awning):
             for e0, e1 in ((a - 1.4, a - 0.1), (a + 0.1, a + 1.4)):
                 face(e0, e1, 0.10, 0.14, z + 0.04, z + 1.9, M["door"], "door")
         face(wa0 + 0.4, wa1 - 0.4, 0.0, awning, z + 2.1, z + 2.26, M["roof_rib"], "awning")
+        lo, hi = sorted((w + side * 0.05, w + side * awning))
+        sc.cap(wa0 + 0.4, wa1 - 0.4, lo, hi, z + 2.26, 0.05, 0.8)       # 庇の雪
         for a in (wa0 + 0.12, wa1 - 0.12):              # 縦どい
             face(a - 0.12, a + 0.12, 0.0, 0.2, z + 0.25, z0 - 0.3, M["steel_lt"], "downpipe")
     cm, wide = (wc0 + wc1) / 2, wc1 - wc0 > 3.0
@@ -317,11 +350,13 @@ def pallet_load(sc, a0, a1, c0, c1, z, h, kind):
     a0, a1, c0, c1 = a0 + 0.08, a1 - 0.08, c0 + 0.08, c1 - 0.08
     if kind == "tarp":
         sc.B(a0, a1, c0, c1, z + 0.18, z + h, M["tarp"], bevel=0.12, name="tarp")
+        sc.cap(a0, a1, c0, c1, z + h, 0.12)
         return
     sc.B(a0 + 0.04, a1 - 0.04, c0 + 0.04, c1 - 0.04, z + 0.18, z + h - 0.03, M["crate"], name="crate")
     sc.B(a0, a1, c0, c1, z + 0.18, z + 0.32, M["crate_dk"], name="crate_foot")
     for e0, e1 in ((c0, c0 + 0.16), (c1 - 0.16, c1)):   # ふたの桟
         sc.B(a0, a1, e0, e1, z + h - 0.16, z + h, M["crate_dk"], name="crate_batten")
+    sc.cap(a0, a1, c0, c1, z + h, 0.10)
 
 
 def loads(sc, a0, a1, c0, c1, z, h, rows):

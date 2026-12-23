@@ -6,7 +6,7 @@
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
 - 停留所は 1x1 タイル。道路の向きごとに 8 通り（本体の決まり。0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、4 NS 北端、5 EW 西端、
   6 NS 両端、7 EW 両端）。NS は v の向き（左下）、EW は u の向き（右下）。南は +v、東は +u。
-- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 8 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵）。
+- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
 - 道路そのものは描かない（道路は infra/ の pak256 の物）。街の道路（pak256_road_city）の縁石の外端は中心から 9.0m、軸に直交する
   c で 0.159 と 0.841。街どうしの道路（pak256_road_inter）の白線は 0.172 で、より内側にある（#334）。設備はこの外（歩道・路肩）に置く。
@@ -133,7 +133,7 @@ def cell(draw_fn, layout, player=True):
 
 
 def sheet(stop):
-    """8 列 × 3 行のシート。0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵（2 行 0 列）。"""
+    """8 列 × 5 行のシート。0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵（2 行 0 列）、3・4 行 = 雪の後ろ・前。"""
     out = Image.new("RGB", (CELL * LAYOUTS, CELL * 3), CLEAR)
     for i in range(LAYOUTS):
         out.paste(cell(stop["back"], i), (i * CELL, 0))
@@ -149,6 +149,14 @@ ICON_BG = (84, 104, 134)
 
 def fmt(v):
     return str(v)
+
+
+SNOW_ROW = 3  # シートの雪の絵の最初の行（道具の絵の行の下）
+
+
+def image(key, row, i):
+    """夏（0）と雪（1）の 2 枚。雪の絵は、雪の気候と雪線の上で使われる（本体の季節の絵の選び方）。"""
+    return f"{{0: {key}.{row}.{i}, 1: {key}.{row + SNOW_ROW}.{i}}}"
 
 
 def table(key, o):
@@ -168,13 +176,13 @@ def table(key, o):
         "allow_underground: 2",
         f"dims: 1,1,{LAYOUTS}",
         f"icon: \"> {key}.2.0\"",
-        "backimage:        # backimage[向き][y][x][高さ][コマ]。向きの順は draw_stops.py の先頭に書いた",
+        "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
     for i in range(LAYOUTS):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {key}.0.{i}}}}}}}}}")
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
     lines.append("frontimage:")
     for i in range(LAYOUTS):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {key}.1.{i}}}}}}}}}")
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
 
