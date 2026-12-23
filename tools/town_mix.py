@@ -288,6 +288,7 @@ def run_all(out, jobs, env, ports, shots):
         name, mode, index = spec
         tag = f"{name}__{mode}__{index}"
         if os.path.exists(os.path.join(out, tag + ".json")):
+            print(tag, "結果があるので流さない（数え直すなら消すか、出力先を分ける）", flush=True)
             return tag, 0
         port = free.get()
         try:
@@ -313,7 +314,7 @@ def run_all(out, jobs, env, ports, shots):
 COLUMNS = (("住1", "res1"), ("住2", "res2"), ("住3", "res3"), ("商1", "com1"), ("商2", "com2"), ("商3", "com3"),
            ("工1", "ind1"), ("工2", "ind2"), ("工3", "ind3"))
 STAGE_ORDER = ("small", "medium", "mid1960", "stepped", "large")
-HEADER = ("組", "条件", "回数", "人口", "棟数", "段の合計", "家と長屋", "幅", "隣が同じ絵", "中心の低い建物") + tuple(c for c, _ in COLUMNS)
+HEADER = ("組", "条件", "回数", "人口", "棟数", "段の合計", "棟数の幅", "家と長屋", "家と長屋の幅", "隣が同じ絵", "中心の低い建物") + tuple(c for c, _ in COLUMNS)
 
 
 def measures(stage):
@@ -327,7 +328,7 @@ def measures(stage):
 
 
 def summarize(results):
-    """{(組, 条件): [1 回分の結果, ...]} から、段ごとの表の行 {段: [行, ...]} を作る。値は平均、幅は家と長屋の割合の最大と最小の差。"""
+    """{(組, 条件): [1 回分の結果, ...]} から、段ごとの表の行 {段: [行, ...]} を作る。値は平均、幅は最大と最小の差（棟数と、家と長屋の割合）。"""
     tables = {}
     for stage in STAGE_ORDER:
         rows = []
@@ -336,8 +337,8 @@ def summarize(results):
             if not values:
                 continue
             mean = [sum(v) / len(v) for v in zip(*values)]
-            spread = max(v[3] for v in values) - min(v[3] for v in values)
-            rows.append([name, mode, str(len(values))] + [f"{m:.0f}" for m in mean[:3]] + [f"{mean[3]:.1f}", f"{spread:.1f}"]
+            spread = lambda i: max(v[i] for v in values) - min(v[i] for v in values)
+            rows.append([name, mode, str(len(values))] + [f"{m:.0f}" for m in mean[:3]] + [f"{spread(1):.0f}", f"{mean[3]:.1f}", f"{spread(3):.1f}"]
                         + [f"{m:.1f}" for m in mean[4:]])
         if rows:
             tables[stage] = rows
@@ -390,7 +391,7 @@ def main(argv=None):
         missing = sorted({n for n, _, _ in jobs if not os.path.isdir(os.path.join(out, n, "pak"))})
         if missing:
             ap.error(f"pak が無い組（先に paks を流す）: {', '.join(missing)}")
-        return run_all(out, jobs, args.env, parse_ports(args.ports), [tuple(int(v) for v in s.split(",")) for s in args.shots])
+        return run_all(out, jobs, os.path.abspath(args.env), parse_ports(args.ports), [tuple(int(v) for v in s.split(",")) for s in args.shots])
     else:
         tables = summarize(read_results(out))
         if not tables:

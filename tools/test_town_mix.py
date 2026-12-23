@@ -67,6 +67,10 @@ class SetTest(unittest.TestCase):
         # 年の指定が無ければ、写しは元の dat の年のまま
         self.assertEqual(years(town_mix.apply_set(DATS, {"copies": {"a_b": "a"}})["a_b"]), ("1900", "1950", None))
 
+    def test_copy_with_its_own_years(self):
+        out = town_mix.apply_set(DATS, {"copies": {"a_b": "a"}, "years": {"a": [1900, 1980], "a_b": [1980, None]}})
+        self.assertEqual(years(out["a_b"]), ("1980", None, None))
+
     def test_wrong_names_are_rejected(self):
         for spec in ({"only": ["x"]}, {"drop": ["x"]}, {"years": {"x": [1900, None]}}, {"preserve": ["x"]},
                      {"copies": {"a": "b"}}, {"copies": {"d": "x"}}):
@@ -85,7 +89,13 @@ class SetTest(unittest.TestCase):
         sets = town_mix.load_sets(SETS)
         applied = {name: town_mix.apply_set(dats, spec) for name, spec in sets.items()}
         self.assertEqual(len(applied["P0"]), 11)
-        self.assertEqual(years(applied["P4"]["apartment"]), ("1900", "1980", None))
+        self.assertEqual({n: years(applied["P4"][n])[:2] for n in ("apartment", "apartment_gable", "office_brick", "store_round", "shop")},
+                         {"apartment": ("1900", "1980"), "apartment_gable": ("1950", None), "office_brick": ("1900", "1980"),
+                          "store_round": ("1960", None), "shop": ("1900", None)})
+        self.assertEqual(len(applied["P2"]), 15)
+        for name, kept in (("P3a", ["house_wide"]), ("P3b", ["house_wide", "row_house"]),
+                           ("P3c", ["house_small", "house_wide", "row_house"])):
+            self.assertEqual(sorted(n for n, t in applied[name].items() if years(t)[2]), kept, name)
         self.assertEqual(sorted(set(applied["E2"]) - set(dats)), ["house_small_b", "house_wide_b", "shop_b", "workshop_b"])
 
     def test_types_of(self):
@@ -93,20 +103,22 @@ class SetTest(unittest.TestCase):
                          {"pak256_a": ("res", 1), "pak256_b": ("res", 1), "pak256_c": ("com", 2)})
 
 
-def result(res1, res3, same=1, stage="large"):
-    return {stage: {"pop": 100, "buildings": {"res1": res1, "res3": res3}, "centre": {"res1": 1, "res3": 3},
-                    "level_sum": res1 + 3 * res3, "pairs": 10, "same": same}}
+def result(res1, res3, same=1, stage="large", res2=0, com1=0, ind3=0):
+    return {stage: {"pop": 100, "buildings": {"res1": res1, "res2": res2, "res3": res3, "com1": com1, "ind3": ind3},
+                    "centre": {"res1": 1, "res2": 2, "res3": 5}, "level_sum": res1 + 3 * res3, "pairs": 10, "same": same}}
 
 
 class TableTest(unittest.TestCase):
     def test_mean_and_spread(self):
-        tables = town_mix.summarize({("now", "on"): [result(40, 60, 1), result(50, 50, 3)]})
+        tables = town_mix.summarize({("now", "on"): [result(30, 50, 1, res2=10, com1=6, ind3=4),
+                                                     result(40, 50, 3, res2=10, com1=8, ind3=12)]})
         self.assertEqual(list(tables), ["large"])
         row = dict(zip(town_mix.HEADER, tables["large"][0]))
         self.assertEqual((row["組"], row["条件"], row["回数"]), ("now", "on", "2"))
-        self.assertEqual((row["棟数"], row["段の合計"]), ("100", "210"))
-        self.assertEqual((row["家と長屋"], row["幅"], row["隣が同じ絵"], row["中心の低い建物"]), ("45.0", "10.0", "20.0", "25.0"))
-        self.assertEqual((row["住1"], row["住3"], row["商1"]), ("45.0", "55.0", "0.0"))
+        self.assertEqual((row["棟数"], row["棟数の幅"], row["段の合計"]), ("110", "20", "185"))
+        self.assertEqual((row["家と長屋"], row["家と長屋の幅"], row["隣が同じ絵"], row["中心の低い建物"]), ("40.8", "1.7", "20.0", "37.5"))
+        self.assertEqual((row["住1"], row["住2"], row["住3"], row["商1"], row["工3"], row["商2"]),
+                         ("31.7", "9.2", "45.8", "6.3", "7.0", "0.0"))
 
     def test_read_results_splits_names_with_underscore(self):
         with tempfile.TemporaryDirectory() as d:
