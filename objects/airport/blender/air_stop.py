@@ -1,12 +1,12 @@
 """空港の駅（pak256_airport）のモデル: 跳ね上がる屋根のガラスのロビーと、8 角の高い管制塔（#885 の案 B。#901）。MIT License。
-会社の色は、塔の胴の壁と妻の大きな看板の面（色1）と、出入口の箱（色2）。変種は parts_airport.py（飛行機の上に描く物は無いので、層は全部 = 後ろの絵）。
+会社の色は、塔の胴の帯と妻の大きな看板の面（色1）と、出入口のひさしの縁（色2。段を下げて控えめに）。変種は parts_airport.py（飛行機の上に描く物は無いので、層は全部 = 後ろの絵）。
 夜の灯り（#964）: 塔のガラスの部屋・ロビーのガラス・出入口の戸。昼の見た目は変えない（tools/lights.py。描くスクリプトが後ろの絵に重ねる）。
 """
 import math
 
 from common import G, light_mat
 from parts_airport import PLACE_EDGE, Site, bag_cart, extrude_xz, plane_icon, snow_sheet, stand_small, variants
-from parts import _make_consistent, mesh_obj
+from parts import _make_consistent, bmat, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
@@ -17,6 +17,9 @@ Y0, Y1 = -6.2, 10.56              # ロビー（塔は北の端に別に建つ�
 # 光るガラス: (材質の名前, 元のガラス, 灯り)。暗いガラスは、昼の打ち消しで自動的に薄くなる
 LIT = (("lit_low", "glass", "warm_dim"), ("lit_high", "glass_hi", "warm_dim"), ("lit_door", "glass", "entrance"), ("lit_cab", "glass_hi", "warm_dim"))
 TX, TY, TR = -10.76, -8.80, 1.75   # 管制の塔の中心・半径
+SHAFT = TR * 0.86                  # 塔の胴の半径（角まで。面までは × cos(π/8)）
+BAND = (6.65, 8.15)                # 胴の会社の色の帯（下端・上端 m）。1/4 の表示でも 2px 残る太さ。これより下はロビーの屋根に隠れるので、1 本にまとめる
+JOINTS = (1.9, 3.3)                # 打ち継ぎの目地の高さ（下端 m）
 
 
 def prism8(sc, name, r0, r1, z0, z1, m, rot=math.pi / 8):
@@ -27,6 +30,30 @@ def prism8(sc, name, r0, r1, z0, z1, m, rot=math.pi / 8):
     o = mesh_obj(name, v, f, sc.M[m], sc.P)
     _make_consistent(o)
     return o
+
+
+def panel(sc, name, k, half, z0, z1, m, out, back=0.05):
+    """塔の胴の面 k（0 = 東、1 = 南東 = 画面の手前、2 = 南）に貼る板（幅 half × 2、面から out だけ出る）。"""
+    c, s = math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)
+    d = SHAFT * math.cos(math.pi / 8)
+    v = [G(TX + (d + r) * c - a * s, TY + (d + r) * s + a * c, z) for z in (z0, z1) for r, a in ((-back, -half), (out, -half), (out, half), (-back, half))]
+    o = mesh_obj(name, v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], sc.M[m], sc.P)
+    _make_consistent(o)
+    return o
+
+
+def tower_shaft(sc):
+    """塔の胴: コンクリート・打ち継ぎの目地・会社の色の帯・階段室の窓（光らせない）・足元の戸。"""
+    sc.M["tower"] = bmat("tower", (0.47, 0.48, 0.475), sc.P, rough=0.9, spec=0.2, noise=(1.2, 0.05), streak=(1.0, 0.07, True))
+    sc.M["towerjoint"] = bmat("towerjoint", (0.30, 0.308, 0.305), sc.P, rough=0.95, spec=0.15, noise=(1.2, 0.03))
+    prism8(sc, "shaft", SHAFT, SHAFT, 0.5, 8.4, "tower")
+    for z in JOINTS:
+        prism8(sc, "shaftjoint", SHAFT + 0.02, SHAFT + 0.02, z, z + 0.3, "towerjoint")
+    sc.company(prism8(sc, "shaftband", SHAFT + 0.05, SHAFT + 0.05, *BAND, "under"), faces=("+x", "+y", "-y"))
+    for k in (0, 1, 2):
+        panel(sc, "shaftframe", k, 0.42, 5.05, 6.35, "white", 0.05)
+        panel(sc, "shaftglass", k, 0.29, 5.23, 6.2, "glass", 0.09)
+    panel(sc, "shaftdoor", 0, 0.42, 0.5, 2.6, "door", 0.07)
 
 
 def build(variant):
@@ -66,17 +93,19 @@ def build(variant):
     # 屋根を支える斜めの柱
     for y in (Y0 + 2.6, Y0 + 7.4, Y0 + 12.2):
         extrude_xz(sc, "strut", [(X1 + 0.9, 0), (X1 + 1.2, 0), (X1 + 1.85, zt(X1 + 1.7) - 0.3), (X1 + 1.5, zt(X1 + 1.5) - 0.3)], y - 0.15, y + 0.15, "white")
-    # 出入口の箱（色2）
+    # 出入口の箱（灰）と、そのひさしの前の縁（色2 を 2 段下げる。広い面を明るい段で塗ると、最初の会社の黄色が目立ちすぎる）
     for y in (Y0 + 4.95, Y0 + 9.8):
-        pc(X1 - 0.02, X1 + 0.75, y - 1.35, y + 1.35, 0.0, 2.75, sub=True, name="porch")
+        B(X1 - 0.02, X1 + 0.75, y - 1.30, y + 1.30, 0.0, 2.36, "silver", name="porch")
+        B(X1 - 0.02, X1 + 0.40, y - 1.35, y + 1.35, 2.36, 2.75, "silver", name="porchtop")
+        pc(X1 + 0.40, X1 + 0.80, y - 1.35, y + 1.35, 2.36, 2.75, sub=True, shift=-2, name="porchedge")
         B(X1 + 0.75, X1 + 0.79, y - 0.95, y + 0.95, 0.05, 2.25, "lit_door", name="porchglass")
         B(X1 + 0.75, X1 + 0.82, y - 0.09, y + 0.09, 0.03, 2.26, "white", name="porchmull")
     # 妻の看板（色1 の大きな面に白い飛行機）
     pc(X0 + 0.25, X1 - 0.35, Y1, Y1 + 0.14, 0.75, 4.15, faces=("+y",), base="offwhite", name="endsign")   # 上の面まで色にすると、向き 1・3 で縁が点線になる
     plane_icon(sc, "+y", Y1 + 0.14, (X0 + X1) / 2 - 0.05, 2.45, 1.35)
-    # 管制の塔: 胴（色1 の面）・持ち送り・ガラスの部屋・屋根
+    # 管制の塔: 胴（コンクリートに色1 の帯）・持ち送り・ガラスの部屋・屋根
     prism8(sc, "tbase", TR + 0.12, TR + 0.12, 0, 0.5, "conc")
-    sc.company(prism8(sc, "shaft", TR * 0.86, TR * 0.86, 0.5, 8.4, "offwhite"))
+    tower_shaft(sc)
     prism8(sc, "corbel", TR * 0.9, TR * 1.35, 8.4, 9.3, "offwhite")
     prism8(sc, "deck", TR * 1.45, TR * 1.45, 9.3, 9.55, "white")
     prism8(sc, "cab", TR * 1.12, TR * 1.32, 9.55, 11.35, "lit_cab")
