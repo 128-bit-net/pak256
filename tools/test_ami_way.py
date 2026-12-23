@@ -62,13 +62,6 @@ class ConvertTest(unittest.TestCase):
             ami_way.convert_dat(AMI_DAT.replace("cost=5000\n", ""), "ami_road_local", "pak256_road_x", VALUES)
 
 
-class BroadTunnelTest(unittest.TestCase):
-    def test_only_the_broad_lines_are_dropped(self):
-        keep = ["cursor=a.0.1,-128,-64", "backimage[n][0]=a.0.2,-128,-64", "frontimage[w][1]=a.3.5,-128,-64"]
-        broad = [f"{side}image[{d}{part}][{s}]=a.4.2,-128,-64" for side in ("back", "front") for d in "nsew" for part in "lrm" for s in "01"]
-        self.assertEqual(ami_way_hooks.drop_broad_tunnel("\n".join(keep + broad) + "\n"), "\n".join(keep) + "\n")
-
-
 class RenderEnvTest(unittest.TestCase):
     def test_bool_cache_is_off_only_for_rail_tunnels(self):
         """呼び出し元の値に関わらず、kind で決める（#558・#596）。"""
@@ -1224,7 +1217,7 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
         for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
-                     'dark.visible_camera = False', 'if len(hits) != 4:'):
+                     'dark.visible_camera = False', 'if len(hits) != 4 * len(set(broad_ends()) - {"m"}):'):
             self.assertIn(line, text)
 
     def test_tunnel_inside_hook_is_wired(self):
@@ -1233,10 +1226,81 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
         self.assertEqual(text.count("inside = tunnel_inside(road=True)\n"), 1)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())', 'if "_w_" in cell:',
-                     'if not (len(walls) == 2 and len(floors) == (0 if road else 2)):',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())', 'if face == "w":',
+                     'if not (len(walls) == 2 * len(set(broad_ends()) - {"m"}) and len(floors) == (0 if road else 2)):',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),\n                        inside(), portal(), surface())'):
             self.assertIn(line, text)
+
+    def test_broad_portal_is_one_mouth(self):
+        """隣どうしに並べた坑口（dat の l・r・m。#1007）をゲームの順に重ねると、手前を向く 2 つの向き × 夏・雪で、升の境に柱が無く
+        （境の手前の口の中が、躯体の手前の絵に隠れない）、口の奥に地面が見える穴が無い。1 マスの坑口（端の絵）では境に柱が立つ。"""
+        import numpy as np
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        rows = {"": 0, "l": 4, "r": 8, "m": 12}
+        clear = np.array((231, 255, 255))
+        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
+            folder = os.path.join(root, "infra", *name.split("/"))
+            self.assertEqual(ami_way.mouth_ends(os.path.join(folder, name.split("/")[1] + ".dat")), ("", "l", "r", "m"), name)
+            with Image.open(os.path.join(folder, name.split("/")[1] + ".png")) as im:
+                sheet = np.asarray(im.convert("RGB"))
+            self.assertEqual(sheet.shape[0], 16 * 512, name)
+            for face, col, order, step in (("n", 2, "lmr", (128, 64)), ("w", 5, "rml", (-128, 64))):
+                for season in (0, 2):
+                    def pillars(ends):
+                        """重ねた手前の絵で、升の境（口の辺の真ん中の高さ）に描かれた画素の数"""
+                        found = 0
+                        for i, end in enumerate(ends):
+                            top, left = (rows[end] + season + 1) * 512, col * 512
+                            front = (sheet[top:top + 512, left:left + 512] != clear).any(-1)
+                            for side in ((i > 0) * -1, (i < len(ends) - 1) * 1):
+                                # 口の辺の端（セルの菱形の角）の 24 画素上。手前の側の端は (256, 320)、奥の側の端は左右の角 (128 か 384, 256)
+                                if side:
+                                    x, y = (256, 320) if side > 0 else (128 if face == "n" else 384, 256)
+                                    found += int(front[y - 26:y - 22, x - 3:x + 3].sum())
+                        return found
+
+                    self.assertEqual(pillars(order), 0, f"{name} {face} {season} 境に柱がある")
+                    self.assertGreater(pillars(("", "", "")), 0, f"{name} {face} {season}")
+                    first = order[0]
+                    cells = [sheet[(rows[first] + season + k) * 512:(rows[first] + season + k + 1) * 512, col * 512:(col + 1) * 512] for k in (0, 1)]
+                    drawn = (cells[0] != clear).any(-1) | (cells[1] != clear).any(-1)
+                    self.assertEqual(self.holes(drawn), 0, f"{name} {face} {season} の口の奥に穴がある")
+
+    def test_broad_road_portal_has_no_pillar_nor_plate(self):
+        """道路の広い坑口（l・r・m）は、中の列にも柱を立てず（口の真ん中が手前の絵に隠れない）、名板（橙色）を付けない。何本並べても
+        同じ絵がつながる。1 マスの坑口には名板がある（#1007）"""
+        import numpy as np
+        from PIL import Image
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
+            sheet = np.asarray(im.convert("RGB")).astype(int)
+        for col, x in ((2, 192), (5, 320)):  # 口の辺の真ん中は (192 か 320, 288)
+            for row in range(1, 16, 2):
+                cell = sheet[row * 512:(row + 1) * 512, col * 512:(col + 1) * 512]
+                self.assertTrue((cell[262:266, x - 24:x + 24] == (231, 255, 255)).all(), f"{row} 行 {col} 列の口の真ん中に物がある")
+                orange = int((cell[..., 0] - cell[..., 2] > 50).sum())
+                if row < 4:
+                    self.assertGreater(orange, 50, f"{row} 行 {col} 列の名板")
+                else:
+                    self.assertEqual(orange, 0, f"{row} 行 {col} 列に名板がある")
+
+    @staticmethod
+    def holes(drawn):
+        """描いた画素（真偽の配列）に囲まれた、描いていない画素の数"""
+        import numpy as np
+        out = np.zeros_like(drawn)
+        out[0] = ~drawn[0]
+        while True:
+            grown = out.copy()
+            grown[1:] |= out[:-1]
+            grown[:-1] |= out[1:]
+            grown[:, 1:] |= out[:, :-1]
+            grown[:, :-1] |= out[:, 1:]
+            grown &= ~drawn
+            if (grown == out).all():
+                return int((~drawn & ~out).sum())
+            out = grown
 
     def test_tunnel_is_split_by_ami(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
@@ -1766,8 +1830,7 @@ class DiagonalPoleTest(unittest.TestCase):
         for name, line in (("ami_way_rail.py", 'near = tuple(self.render._NEAR_LITS)'),
                            ("ami_way_rail.py", 'profile["parts"] = tuple(p for p in profile["parts"] if p.name not in near)'),
                            ("ami_way_mono.py", 'end = (lambda s: s) if self.elevated else self.p.to_end_wall_shape'),
-                           ("ami_way_mono.py", 'out = [Part(name, "rail", "bed", material, end(shape)'),
-                           ("ami_way.py", 'text = ami_way_hooks.drop_broad_tunnel(text)')):
+                           ("ami_way_mono.py", 'out = [Part(name, "rail", "bed", material, end(shape)')):
             with open(os.path.join(here, name), encoding="utf-8") as f:
                 self.assertIn(line, f.read(), (name, line))
 
@@ -1841,7 +1904,7 @@ class DiagonalPoleTest(unittest.TestCase):
         for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
-                     'if not (roads and roofs):'):
+                     'if not roads or set(roofs) != set(broad_ends()):'):
             self.assertIn(line, text)
 
     def test_blender_script_uses_the_unit_conversion(self):
@@ -2012,7 +2075,7 @@ class RenderTest(IconFixture):
         def extend(stage, name, found):
             self.calls.append(("extend", name, self.read(stage)))
 
-        def level(stage, mask=None, outside=None):
+        def level(stage, mask=None, level=None, outside=None):
             self.calls.append(("level", os.path.basename(mask), self.read(stage)))
 
         with mock.patch.object(ami_way, "extend_mouths", extend), mock.patch.object(ami_way, "level_sheet", level), \
@@ -2078,7 +2141,7 @@ class RenderTest(IconFixture):
         self.thing("pak256_road_elev_x", {"kind": "road_elevated", "pier": {"base": "b"}})
         levelled = []
 
-        def level(stage, mask=None, outside=None):
+        def level(stage, mask=None, level=None, outside=None):
             levelled.append(os.path.basename(stage))
 
         with mock.patch.object(ami_way, "level_sheet", level), mock.patch.object(ami_way, "compose_piers", lambda *a: None), \

@@ -31,7 +31,8 @@ POST = 0.42  # 親柱の、橋に沿う長さ
 POST_RISE = 0.10  # 親柱が壁より高い分
 # 橋の端の升の名前 → 陸の側の辺。坂（up*）は低い側、坂から始まる端（start_*）は、名前の反対の側
 LAND_EDGE = {"up12": (0, -1), "up9": (1, 0), "up3": (0, 1), "up6": (-1, 0), "start_n": (0, -1), "start_s": (0, 1), "start_e": (-1, 0), "start_w": (1, 0)}
-OWN = ("pak256_deck_", "pak256_portal_", "deck_sidewalk")  # 自分の材質の名前の頭（own_mask が白く描く）
+# 自分の材質の名前の頭（own_mask が白く描く）。tunnel_floor_dark は広い坑口の線路の口の中の床（#1007）
+OWN = ("pak256_deck_", "pak256_portal_", "deck_sidewalk", "tunnel_floor_dark")
 
 
 def grey(v):
@@ -481,7 +482,7 @@ def install_piers(R, road, kwargs):
 
 
 # ---------------------------------------------------------------- 坑口
-def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0):
+def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened=(), copies=None):
     """坑口の部品: ami_way_portal.dress の笠石・口の縁・水抜きに、隅の柱型・影の線・裾を足し、躯体の面を部品より暗くする。
     引数は dress と同じ。穴が広くて（道路）口の脇に余地が無いときは、脇の全体を柱型にする。"""
     import ami_way_portal
@@ -493,13 +494,16 @@ def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0):
         frame = 0.16
     w = bore_half + frame
     ami_way_portal.dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=half, coping=(0.30, 0.16, 0.42), frame=frame,
-                         weeps=() if narrow else ((w + half - corner) / 2,), weep_z=0.7)
+                         weeps=() if narrow else ((w + half - corner) / 2,), weep_z=0.7,
+                         opened=opened, copies=copies)
     k = 0.84
     wall = concrete(f"{name}_body", rgb, cloud=0.0, top_grid=(2.5, 0.14, 0.15), panel=dict(length=2.5, tone=0.0, line=0.14, width=0.09, at=1.25),
                     lifts=(height / 3, 2 * height / 3), lift_dark=0.14,
                     bands=[(0.0, 0.70 * k), (0.40, 0.88 * k), (0.9, k), (height - 0.8, k), (height - 0.32, 0.80 * k), (height, 0.80 * k)],
                     streak=dict(top=height - 0.25, length=1.6, dark=0.09, scale=1.5, cover=0.3))
-    bpy.data.objects["hood"].data.materials[0] = wall()
+    # 広い坑口（opened）の、隣の躯体も同じ材質にする（境の画素に、隣の AMI の色がまじらないように。#1007）
+    for ob in [bpy.data.objects["hood"], *[o for o in copies or () if o.name.startswith("roof")]]:
+        ob.data.materials[0] = wall()
     if not seen:
         return
     rot, out, eaves = math.atan2(d.y, d.x), ami_way_portal.OUT, height - 0.30
@@ -511,14 +515,21 @@ def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0):
             clip_to_tile(mesh_object(f"deck_{tag}_{i}", *shape, material()), 2 * out)
 
     def both(t0, t1, z):
-        return [((t0, t1), z), ((-t1, -t0), z)]
+        """左右の柱まわりの部品。隣に坑口のある側には付けない"""
+        return [(r, z) for u, r in ((1, (t0, t1)), (-1, (-t1, -t0))) if u not in opened]
 
     light = concrete(f"{name}_pilaster", tuple(v * 1.12 for v in rgb), cloud=0.0,
                      bands=[(0.0, 0.72), (0.5, 0.95), (height - 0.6, 1.0), (height - 0.32, 0.84), (height, 0.84)], lifts=(height / 2,), lift_dark=0.14)
     line = concrete(f"{name}_line", tuple(v * 0.62 for v in rgb), cloud=0.0)
     inner = w if narrow else half - corner
     part("pilaster", light, both(inner, half, (0.0, eaves)), out * 0.8)
-    part("shade", line, [((-inner, inner), (eaves - 0.07, eaves))], out * 0.5)
+    # 影の線は、隣のある側では隣の升まで続ける（升の中へは clip_to_tile が切る。外の続きは隣の物として置く）
+    part("shade", line, [((-half if -1 in opened else -inner, half if 1 in opened else inner), (eaves - 0.07, eaves))], out * 0.5)
+    for u in opened:
+        depth = out * 0.5
+        s, t = (0.05 - depth) / 2 - TILE / 2, u * (half + TILE / 2)
+        shape = box(s * d.x - t * d.y, s * d.y + t * d.x, eaves - 0.035, 0.05 + depth, TILE, 0.07, rot=rot)
+        copies.append(mesh_object("portal_beside", *shape, line()))
     if narrow:
         return
     part("jamb", line, both(inner - 0.07, inner, (0.0, eaves)) + both(w, w + 0.06, (0.0, bore_h + frame)), out * 0.5)
@@ -574,7 +585,14 @@ def own_mask(R, name):
         draw()
         os.replace(sheet, sheet + ".keep")
         mode["mask"] = True
-        draw()
+        # 広い坑口（#1007）の、絵の色を見て直す後処理（床の奥を暗くする・隣の地面の画素を抜く）は、白黒のマスクには掛けない
+        scope = R.tunnel_sheet.__globals__
+        kept = {n: scope[n] for n in ("_shade_mouth", "_drop_neighbour_ground")}
+        scope.update({n: lambda *args: None for n in kept})
+        try:
+            draw()
+        finally:
+            scope.update(kept)
         mode["mask"] = False
         os.replace(sheet, R.sheet_path(name + "_deck.png"))
         os.replace(sheet + ".keep", sheet)

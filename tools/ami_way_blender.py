@@ -17,6 +17,7 @@ import inspect
 import json
 import math
 import os
+import re
 import shutil
 import sys
 
@@ -119,6 +120,37 @@ def monorail_parts(profile, setting):
 TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8)}
 
 
+# 広い坑口（#1007）の口の中を、口の面から奥へ行くほど暗くする度合い（AMI の tunnel_sheet の dark_floor）: (床の色, 夏, 雪)。夏と雪は
+# (奥の明るさの倍率, そこまでの奥行き)。床の色は線路だけに効く（AMI の色は青みがあり、本体の 8 段きざみで紫に見えた）。道路は舗装と分離帯が
+# そのまま暗くなる（明るいままだと、広い口が屋根だけの覆いに見える）
+BROAD_DARK = {False: (ami_way_deck.grey(0.16), *render.BROAD_DARK_FLOOR[1:]), True: (ami_way_deck.grey(0.16), (0.45, 5.0), (0.55, 6.0))}
+
+
+def broad_ends():
+    """描く坑口の添字の並び（dat のキーの l・r・m。隣どうしに並べた坑口を 1 つの広い坑口につなげる絵。#1007）。AMI の dat がその行を
+    持たない物（モノレール）は、1 マスの坑口（""）だけ"""
+    return tuple(R.tunnel_sheet.__globals__["TUNNEL_BROAD"]) if SPEC["base"] in catalog.BROAD_TUNNELS else ("",)
+
+
+def cell_face(cell):
+    """tunnel_sheet の描くセルの名前（<シート>[_snow]_<向き><添字>_<絵>）から (向き, 添字)。坑口でない絵（アイコン）は ("", "")"""
+    found = re.search(r"_([nsew])([lrm]?)_[a-z]+$", cell)
+    return found.groups() if found else ("", "")
+
+
+def broad_mouth(road=False):
+    """tunnel_sheet の broad（広い坑口の絵の指定）。描かない物は None。口の中を奥へ向けて暗くする。AMI が道路の真ん中の列に置く分離帯と
+    角柱（middle）は使わない（pak256 の真ん中の列は普通の道路なので、柱が車道の中に立つ）。道路の名板も広い口には付けない
+    （絵は中の列でくり返すので、2 本では 0 枚・4 本では中の 2 列だけに 2 枚と、不ぞろいになる）"""
+    if len(broad_ends()) == 1:
+        return None
+    scope = R.tunnel_sheet.__globals__
+    if "" not in scope.get("_TUNNEL_PLATES", ()):
+        raise SystemExit("[ami_way] 坑口の名板を描く添字の一覧（_TUNNEL_PLATES）が無い（AMI の坑口の描き方が変わった）")
+    scope["_TUNNEL_PLATES"] = ("",)
+    return {"dark_floor": BROAD_DARK[road]}
+
+
 def tunnel_split(kind):
     """tunnel_sheet に渡す、坑口の奥と手前の分け方。車両の通る空間は描く道具の単位で渡す。slope_cut は躯体を坂の面で切る。"""
     return {"clearance": tuple(v / UNIT_M for v in TUNNEL_CLEARANCE[kind]), "slope_cut": True}
@@ -179,8 +211,8 @@ def tunnel_snow():
         return track_skin(prof, groups, snow=False)
 
     def snow_roof(cell, *args, **kw):
-        hood = bpy.data.objects.get("hood")
-        if hood is not None and "_snow_" in cell:
+        hoods = [o for o in bpy.context.scene.objects if o.name == "hood" or o.name.startswith("roof")]  # roof は広い坑口の隣の躯体（#1007）
+        for hood in hoods if "_snow_" in cell else ():
             mats = hood.data.materials
             if not any(m.name.startswith("depot_roof_snow") for m in mats):
                 mats.append(depot_scope["_depot_mat"](depot_scope["_M_DEPOT_ROOF_SNOW"]))
@@ -188,13 +220,13 @@ def tunnel_snow():
             for face in hood.data.polygons:
                 if face.normal.z > 0.3:
                     face.material_index = index
-                    roofs.append(1)
+                    roofs.append(cell_face(cell)[1])
         return render_cell(cell, *args, **kw)
 
     scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)
 
     def check():
-        if not (roads and roofs):
+        if not roads or set(roofs) != set(broad_ends()):
             raise SystemExit("[ami_way] 坑口の雪の差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）")
 
     return check
@@ -212,7 +244,7 @@ def tunnel_mouth_walls():
     hits = set()
 
     def without_dark(cell, *args, **kw):
-        if cell.endswith(("_n_back", "_w_back")):
+        if cell.endswith("_back") and cell_face(cell)[0] in ("n", "w"):
             dark = bpy.data.objects.get("dark")
             if dark is not None:
                 dark.visible_camera = False
@@ -222,7 +254,7 @@ def tunnel_mouth_walls():
     scope["render_cell"] = without_dark
 
     def check():
-        if len(hits) != 4:
+        if len(hits) != 4 * len(set(broad_ends()) - {"m"}):  # 広い坑口の真ん中（m）は、両側とも開いていて壁が無い
             raise SystemExit("[ami_way] 坑口の暗い壁を外す差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: "
                              f"{sorted(hits)}")
 
@@ -295,11 +327,13 @@ def tunnel_inside(road=False):
         mesh.free()
 
     def inside(cell, *args, **kw):
-        if "_w_" in cell:
+        face, end = cell_face(cell)
+        if face == "w":
             hood, floor = bpy.data.objects.get("hood"), bpy.data.objects.get("floor")
             if hood is not None and paint(hood, lambda c, n: abs(abs(c.y) - bore_w) < 0.02 and abs(n.y) > 0.9):
-                walls.add("_snow_" in cell)
-            if floor is not None and cell.endswith("_w_back"):
+                walls.add(("_snow_" in cell, end))
+            # 広い坑口の床は、AMI の dark_floor が奥へ向けて暗くするので、ここでは触らない
+            if floor is not None and not end and cell.endswith("_back"):
                 split_floor(floor)
                 if paint(floor, lambda c, n: abs(c.y) < floor_w and n.z > 0.9):
                     floors.add("_snow_" in cell)
@@ -308,7 +342,7 @@ def tunnel_inside(road=False):
     scope["render_cell"] = inside
 
     def check():
-        if not (len(walls) == 2 and len(floors) == (0 if road else 2)):
+        if not (len(walls) == 2 * len(set(broad_ends()) - {"m"}) and len(floors) == (0 if road else 2)):
             raise SystemExit("[ami_way] 口の穴の中を暗くする差し替えが当たらない（AMI の tunnel_sheet の形か呼び方が変わった）: "
                              f"壁 {sorted(walls)}・床 {sorted(floors)}")
 
@@ -429,9 +463,81 @@ def tunnel(name, profile, mask=lambda draw: draw()):
     walls = tunnel_mouth_walls()
     inside = tunnel_inside()
     portal = tunnel_portal(f"pak256_portal_{SPEC['kind']}")
-    draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN,
+    wide = broad_mouth()
+    draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN, broad=wide,
                                                 **tunnel_split(SPEC["kind"]))), check(), walls(), inside())
     return lambda: (draw(), portal())
+
+
+def close_for_slope():
+    """差し替え: 広い坑口（#1007）の躯体を坂の面で切るあいだだけ、開いた側の口をふさぐ。AMI は隣と接する切り口の面を取った（開いた）形の
+    まま Boolean で切るので、pak256 の寸法では坂の下が残り、口の前に壁が立った。返す関数は、描いた後に当たりを確かめる。"""
+    import bmesh
+    from mathutils import Vector
+    scope = R.tunnel_sheet.__globals__
+    boolean, open_sides = scope["boolean"], scope["_open_sides"]
+    opened, hits = {}, []
+
+    def opening(ob, n, sides):
+        opened[ob.name] = (Vector(n), tuple(sides))
+        open_sides(ob, n, sides)
+
+    def closed_boolean(ob, cutter, *args, **kw):
+        if ob.name != "hood" or not cutter.name.startswith("slope_cutter") or ob.name not in opened:
+            return boolean(ob, cutter, *args, **kw)
+        mesh = bmesh.new()
+        mesh.from_mesh(ob.data)
+        # 面を取った後に残る、面の無い辺と点（AMI の _open_sides が残す）は、穴の縁にまじるので先に消す
+        bmesh.ops.delete(mesh, geom=[e for e in mesh.edges if not e.link_faces], context="EDGES")
+        bmesh.ops.delete(mesh, geom=[v for v in mesh.verts if not v.link_faces], context="VERTS")
+        bmesh.ops.holes_fill(mesh, edges=[e for e in mesh.edges if e.is_boundary])
+        whole = all(e.is_manifold for e in mesh.edges)
+        mesh.to_mesh(ob.data)
+        mesh.free()
+        if not whole:
+            raise SystemExit("[ami_way] 広い坑口の躯体の口をふさげない（AMI の躯体の形が変わった）")
+        boolean(ob, cutter, *args, **kw)
+        open_sides(ob, *opened.pop(ob.name))
+        hits.append(1)
+
+    scope.update(boolean=closed_boolean, _open_sides=opening)
+
+    def check():
+        if (len(hits) > 0) != (len(broad_ends()) > 1):
+            raise SystemExit("[ami_way] 広い坑口の躯体を閉じて切る差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）")
+
+    return check
+
+
+def keep_inner_wall(cell, back_path, own, face, sides, split):
+    """広い坑口（#1007）の奥の絵に、口を通して見える自分の内側の壁の、坂の面より下の三角を戻す。AMI の _split_portal は 1 マスの坑口では
+    残すが、広い坑口では坂で切った後の躯体の範囲で隣の画素を抜くので、いっしょに消えて口の奥に丘の草が見えた。
+    face は口の向き、sides は隣に坑口のある側（AMI の TUNNEL_BROAD の ±1）、split は _split_portal を呼ぶ関数。返すのは (その戻り値, 戻した画素の数)。"""
+    import bpy
+    scope = R.tunnel_sheet.__globals__
+    import numpy as np
+    load, work = scope["load_rgba8"], scope["WORK"]
+    hood = bpy.data.objects["hood"]
+    hood.hide_render = True
+    others = load(scope["render_cell"](f"{cell}_others"))[..., 3] >= 128  # 自分の躯体のほか（部品と、隣の躯体）
+    hood.hide_render = False
+    floor = load(back_path).copy()  # 躯体を重ねる前の奥の絵（床と線路）
+    front = split()
+    whole, mouth = (load(os.path.join(work, f"{cell}_{part}.png")) for part in ("whole", "mouth"))
+    back = load(back_path).copy()
+    through = mouth[..., 3] >= 128
+    for side in sides:  # 壁の奥の端は、隣のマスの口を通して見える。口の範囲を隣の升（256px の升で横 128・縦 64）まで少しずつずらして足す
+        for step in range(1, 5):
+            shift = (16 * step * (side if face == "n" else -side), 32 * step * side)
+            through = through | np.roll(mouth[..., 3] >= 128, shift, axis=(0, 1))
+    hole = own & through & ~others & (back[..., 3] < 128)
+    wall = hole & (whole[..., 3] >= 128)
+    back[wall] = whole[wall]
+    rest = hole & ~wall & (floor[..., 3] >= 128)  # 壁の下の端の周りは、AMI が床ごと 2 画素まで抜いている
+    back[rest] = floor[rest]
+    back[wall | rest, 3] = 255
+    scope["save_rgba"](back_path, back)
+    return front, int(wall.sum())
 
 
 def tunnel_portal(name):
@@ -443,18 +549,31 @@ def tunnel_portal(name):
     scope = R.tunnel_sheet.__globals__
     split, wall = scope["_split_portal"], scope["_M_WALL"]
     rgb = tuple(wall[1][1] * t for t in (1.0, 1.0, 0.90))  # 赤と緑をそろえた灰（8 段きざみで割れない。桁と同じ）
-    hits = set()
+    cut, hits, kept = close_for_slope(), set(), set()
 
     def dressed(cell, back_path, own, d, face, bore_w, *rest):
+        # rest は (車両の空間, 坂で切るか) と、広い坑口（#1007）だけ (隣に坑口のある側, 場面に置いた隣の躯体)。AMI の側の +1 は、部品の横の座標では負の側
+        sides, copies = rest[2:] or ((), None)
+        extra = {"opened": tuple(-s for s in sides), "copies": copies} if sides else {}
         dress(name, d, face in scope["_TUNNEL_MOUTH_SEEN"], "_snow_" in cell, bore_w, scope["TUNNEL_BORE"][1],
-              scope["TUNNEL_HOOD"][1], rgb, half=scope["TUNNEL_HOOD"][0])
+              scope["TUNNEL_HOOD"][1], rgb, half=scope["TUNNEL_HOOD"][0], **extra)
         hits.add(cell)
-        return split(cell, back_path, own, d, face, bore_w, *rest)
+        draw = lambda: split(cell, back_path, own, d, face, bore_w, *rest)
+        if not sides or face not in scope["_TUNNEL_MOUTH_SEEN"]:
+            return draw()
+        front, count = keep_inner_wall(cell, back_path, own, face, sides, draw)
+        if count:
+            kept.add(cell)
+        return front
 
     scope["_split_portal"] = dressed
 
     def check():
-        if len(hits) != 8:
+        cut()
+        # 内側の壁が見えるのは、手前を向く 2 つの向きの、画面の奥の端の坑口だけ × 夏・雪
+        if len(kept) != (4 if len(broad_ends()) > 1 else 0):
+            raise SystemExit(f"[ami_way] 広い坑口の内側の壁を戻す直しが当たらない（AMI の _split_portal が変わった）: {sorted(kept)}")
+        if len(hits) != 8 * len(broad_ends()):
             raise SystemExit(f"[ami_way] 坑口の部品の差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: {sorted(hits)}")
 
     return check
@@ -976,7 +1095,8 @@ def deck_target(name, kind, mask):
         walls = tunnel_mouth_walls()
         inside = tunnel_inside(road=True)
         portal = tunnel_portal(f"pak256_portal_{kind}")
-        return lambda: (mask(lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind))), check(), walls(),
+        wide = broad_mouth(road=True)
+        return lambda: (mask(lambda: R.tunnel_sheet("expressway", sheet=name, broad=wide, road_profile=profile, **tunnel_split(kind))), check(), walls(),
                         inside(), portal(), surface())
     profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
     return tunnel(name, profile, mask)
