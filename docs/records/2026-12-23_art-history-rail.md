@@ -14,6 +14,8 @@
 python -X utf8 tools/art_history.py tools/art_history_rail.json docs/records/2026-12-23_art-history-rail-screens
 ```
 
+2026-12-24 に作り直して比べた。#1016 でモノレールの軌道のシートが変わったが、並べたコマは同じで、画像の画素は変わらない。
+
 ## AMI の時期
 
 v0.3.0〜v0.8.0 の線路とモノレールは AMI の絵を取り込んだ物で、画像は配布の zip の pak の中にしか無い。zip はダウンロードせず、本文には文だけを載せる（2026-12-23、ユーザー）。この時期の絵の違いは画像で比べていない。

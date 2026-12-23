@@ -127,7 +127,7 @@ BUILDINGS = {
     ),
     "apartment": dict(
         name="pak256_apartment",
-        years=(1900, 1980),
+        years=(1900, 1950),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
         note="集合住宅。5 階建て 15m",
@@ -141,7 +141,7 @@ BUILDINGS = {
     ),
     "apartment_gable": dict(
         name="pak256_apartment_gable",
-        years=(1950, None),
+        years=(1950, 1980),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
         note="クリーム色の雁行の 3 棟（4〜6 階）、赤茶の切妻屋根",
