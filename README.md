@@ -33,5 +33,5 @@ makeobj の指定と組み方の詳しくは [docs/layout.md](docs/layout.md) �
 
 ```
 python -X utf8 tools/lint_config.py
-python -X utf8 -m unittest discover -s tools -p "test_*.py"
+python -X utf8 tools/run_tests.py
 ```
