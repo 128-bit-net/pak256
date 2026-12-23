@@ -82,6 +82,15 @@ class LightsTest(unittest.TestCase):
         self.assertEqual(lights.pick([warm] * 5 + [0] * 4), "warm")
         self.assertEqual(lights.pick([lamp] + [warm] * 8), "lamp")  # 小さな灯りは 1 点で選ぶ
 
+    def test_worklamp_is_a_small_dim_grey_point(self):
+        # 作業灯は 1 点でも映れば灯りにし、昼は暗い灰の 4D4D4D（夜は暖色）の不透明の画素にする（#1004）
+        img = Image.new("RGB", (4, 4), (200, 200, 200))
+        mask = Image.new("L", (4 * SS, 4 * SS), 0)
+        mask.putpixel((SS, SS), lights.value("worklamp"))
+        back, _ = lights.apply(img, mask, SS, front=False)
+        self.assertEqual(back.getpixel((1, 1)), (0x4D, 0x4D, 0x4D, 255))
+        self.assertEqual(back.getpixel((0, 0)), (200, 200, 200, 255))
+
     def test_over_writes_front_and_keeps_corners(self):
         img = Image.new("RGBA", (8, 8), (105, 125, 145, 255))
         cells = [(x, y) for x in range(2, 6) for y in range(2, 6)]

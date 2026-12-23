@@ -312,6 +312,8 @@ class IndustryTest(unittest.TestCase):
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
+# 作業灯と赤い灯は、増やしすぎ（昼に白い塊・赤い帯になった。#1004）を見つけるため、上限も見る
+LIT_MAX = {"coal_mine": (40, 0), "coal_power_plant": (60, 24), "furniture_factory": (16, 0), "sawmill": (12, 0)}
 LIT_MIN = {
     "coal_mine": (300, 20, 0),
     "coal_power_plant": (3000, 28, 10),
@@ -346,6 +348,9 @@ class LightTest(unittest.TestCase):
                     counts = {c: n for n, c in back.getcolors(back.width * back.height)}
                     self.assertGreaterEqual(counts.get((0x4D, 0x4D, 0x4D, 255), 0), lamp_min)
                     self.assertGreaterEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), tail_min)
+                    if key in LIT_MAX:
+                        self.assertLessEqual(counts.get((0x4D, 0x4D, 0x4D, 255), 0), LIT_MAX[key][0])
+                        self.assertLessEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), LIT_MAX[key][1])
         self.assertEqual(seen, set(LIT_MIN))
 
     def test_front_matches_back(self):
