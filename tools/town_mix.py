@@ -12,7 +12,7 @@
   reset_years: true          今の登場年・引退年を消して、全部を 1900 年からにする
   years: {建物: [登場年, 引退年]}   年を書き換える（引退年 null は引退しない。仮の建物に書かなければ元の建物の指定を使う）
   preserve: [建物, ...]      建て替えない建物にする（preservation_year=1）
-  big: {名前: {type, level, dims: [幅, 奥行き], chance, intro_year}}
+  big: {名前: {type, level, dims: [幅, 奥行き], chance, intro_year, retire_year（省ける）}}
                              複数の升の仮の建物（色の箱。向き 4 つ）を足す（#1052。数えるためだけの物）
 
 表の「棟数」と割合・段の合計は升の数で数える（1×1 の街では棟の数と同じ）。「大きい棟」は複数の升の建物の棟の数、「大きい升」はその升の割合。
@@ -120,11 +120,13 @@ def apply_set(dats, spec):
 
 def big_dat(name, big):
     """複数の升の仮の建物の dat。絵は big_image の <名前>.png（向き → 奥行き → 幅の順のセル）。"""
-    if set(big) != set(BIG_KEYS):
-        raise ValueError(f"big の {name} は {', '.join(BIG_KEYS)} を書く")
+    if not set(BIG_KEYS) <= set(big) <= set(BIG_KEYS) | {"retire_year"}:
+        raise ValueError(f"big の {name} は {', '.join(BIG_KEYS)} を書く（retire_year は書いてもよい）")
     w, h = big["dims"]
     lines = ["obj=building", f"name=pak256_{name}", "copyright=trial", f"type={big['type']}", f"level={big['level']}",
              f"chance={big['chance']}", f"dims={w},{h},4", f"intro_year={big['intro_year']}", "needs_ground=1"]
+    if big.get("retire_year"):
+        lines.append(f"retire_year={big['retire_year']}")
     cell = 0
     for layout in range(4):
         sw, sh = (w, h) if layout % 2 == 0 else (h, w)
