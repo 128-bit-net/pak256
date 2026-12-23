@@ -482,18 +482,20 @@ def install_piers(R, road, kwargs):
 
 
 # ---------------------------------------------------------------- 坑口
-def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened=(), copies=None):
+def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened=(), copies=None, stone=False):
     """坑口の部品: ami_way_portal.dress の笠石・口の縁・水抜きに、隅の柱型・影の線・裾を足し、躯体の面を部品より暗くする。
-    引数は dress と同じ。穴が広くて（道路）口の脇に余地が無いときは、脇の全体を柱型にする。"""
+    引数は dress と同じ。穴が広くて（道路）口の脇に余地が無いときは、脇の全体を柱型にする。
+    stone: 両端の壁と側面を切石積みにする（線路。#1027）。上の面の土と、コンクリートの壁の水の跡は、どの道にも付く。"""
     import ami_way_portal
+    import ami_way_portal_look
     from sheetlib.core import box, clip_to_tile, mesh_object
 
-    frame, corner = 0.42, 0.62
+    frame, corner, rise, deep = 0.42, 0.62, 0.16, 0.42
     narrow = half - bore_half < frame + corner + 0.3
     if narrow:
         frame = 0.16
     w = bore_half + frame
-    ami_way_portal.dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=half, coping=(0.30, 0.16, 0.42), frame=frame,
+    ami_way_portal.dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=half, coping=(0.30, rise, deep), frame=frame,
                          weeps=() if narrow else ((w + half - corner) / 2,), weep_z=0.7,
                          opened=opened, copies=copies)
     k = 0.84
@@ -502,8 +504,10 @@ def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened
                     bands=[(0.0, 0.70 * k), (0.40, 0.88 * k), (0.9, k), (height - 0.8, k), (height - 0.32, 0.80 * k), (height, 0.80 * k)],
                     streak=dict(top=height - 0.25, length=1.6, dark=0.09, scale=1.5, cover=0.3))
     # 広い坑口（opened）の、隣の躯体も同じ材質にする（境の画素に、隣の AMI の色がまじらないように。#1007）
-    for ob in [bpy.data.objects["hood"], *[o for o in copies or () if o.name.startswith("roof")]]:
+    hoods = [bpy.data.objects["hood"], *[o for o in copies or () if o.name.startswith("roof")]]
+    for ob in hoods:
         ob.data.materials[0] = wall()
+    ami_way_portal_look.blend(name, d, snow, height, rgb, half, deep, rise, opened, copies, hoods, stone_from=w + 0.03 if stone else None)
     if not seen:
         return
     rot, out, eaves = math.atan2(d.y, d.x), ami_way_portal.OUT, height - 0.30
@@ -520,6 +524,8 @@ def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened
 
     light = concrete(f"{name}_pilaster", tuple(v * 1.12 for v in rgb), cloud=0.0,
                      bands=[(0.0, 0.72), (0.5, 0.95), (height - 0.6, 1.0), (height - 0.32, 0.84), (height, 0.84)], lifts=(height / 2,), lift_dark=0.14)
+    if stone:
+        light = ami_way_portal_look.quoin(f"{name}_quoin", height)
     line = concrete(f"{name}_line", tuple(v * 0.62 for v in rgb), cloud=0.0)
     inner = w if narrow else half - corner
     part("pilaster", light, both(inner, half, (0.0, eaves)), out * 0.8)
@@ -534,6 +540,8 @@ def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened
         return
     part("jamb", line, both(inner - 0.07, inner, (0.0, eaves)) + both(w, w + 0.06, (0.0, bore_h + frame)), out * 0.5)
     plinth = concrete(f"{name}_plinth", tuple(v * 1.02 for v in rgb), cloud=0.0, bands=[(0.0, 0.70), (0.45, 0.95)])
+    if stone:
+        plinth = ami_way_portal_look.dressed(f"{name}_plinth", ami_way_portal_look.ASHLAR, 0.625, [(0.0, 0.68), (0.45, 0.92)])
     part("plinth", plinth, both(w + 0.06, inner - 0.07, (0.0, 0.42)), out * 0.9)
 
 
