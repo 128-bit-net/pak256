@@ -25,12 +25,19 @@
     python -X utf8 tools/redraw_check.py --blender
     python -X utf8 tools/redraw_check.py --blender --exact
     python -X utf8 tools/redraw_check.py --blender --content
-- 対象を絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す。
+- 使う絵だけを自動で選ぶ（#1034）: `--blender --changed` は、基点（既定は origin/main との分岐点。--base <コミット> で替える）から
+  変わったファイル（コミット前の変更・新しい物・消えた物も）を、直に・間接に読む描くスクリプトだけを流す。共通の部品（tools/blender/ や、
+  ほかの物も読むモデル・部品）を直したときもこれを使う。追いきれないつながりがあれば多めに（または全部を）選び、選んだ数・選ばなかった数と
+  理由を出す。--list は流さずに同じ物を出す。つながりの追い方は tools/redraw_select.py。
+    python -X utf8 tools/redraw_check.py --blender --changed --list
+    python -X utf8 tools/redraw_check.py --blender --changed
+- --changed を使わず全部を流す時（名前も --changed も付けない）: Blender・GPU の版やドライバを替えた、NEAR_* の幅を替えた（--changed も全部を選ぶ）、
+  Pillow などの描く道具の版を替えた、選び方（tools/redraw_select.py）が間違っている疑いがあるとき。
+- 名前で絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す（--changed とは一緒に使えない）。
   実物のフォルダのパスはその中だけ、ほかは部分一致（emu は emu_2・emu_trailer にも合う）。
   合う物の無い名前が 1 つでもあれば、何も流さず終了コード 2 で、選べる名前を出す。--list は流さずに、流す物だけを出す。
   絞ったときは、流した数と流していない数を出す（流していない物の差は確かめていない）。合わせるのは描くスクリプトのパスだけで、
-  どの絵を描くかは見ない（モノレール・狭軌・広軌の駅は rail_stops の render_rail.py が描く）。共通の部品（tools/blender/ や、
-  ほかの物も読むモデル・部品）を直したときは、名前を付けずに全部を流す。
+  どの絵を描くかは見ない（モノレール・狭軌・広軌の駅は rail_stops の render_rail.py が描く）。
     python -X utf8 tools/redraw_check.py --blender headquarters
     python -X utf8 tools/redraw_check.py --blender objects/city/headquarters --list
 - 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
@@ -439,7 +446,7 @@ def report(root, after, content_only, failure, near=False):
                 print(f"[redraw] 幅の内{'（物ごとの幅）' if path in NEAR_EXCEPTIONS else ''}: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
                       f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
         after = [d for d in after if d not in passed]
-        print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.0%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下。うち物ごとの幅 {sum(1 for _, p in passed if p in NEAR_EXCEPTIONS)} 枚は NEAR_EXCEPTIONS の幅）")
+        print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.1%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下。うち物ごとの幅 {sum(1 for _, p in passed if p in NEAR_EXCEPTIONS)} 枚は NEAR_EXCEPTIONS の幅）")
 
     if after:
         print(f"[redraw] コミット済みの物と差がある（{len(after)} 個）:")
@@ -560,14 +567,44 @@ def select_blender(root, names, scripts):
     return [s for s in scripts if s in picked], [n for n, found in matched.items() if not found]
 
 
+def pick_changed(root, scripts, base=None):
+    """基点から変わったファイルを使うスクリプトを選んで、選んだ理由を出す。選んだもの（scripts の順）を返す。"""
+    import redraw_select as rs
+
+    base, changed = rs.changed_files(root, base)
+    print(f"[redraw] --changed: 基点 {base[:12]} から変わったファイル {len(changed)} 個")
+    if rs.widths_changed(root, base):
+        print(f"[redraw] NEAR_* の幅が変わったので、全部の {len(scripts)} 本を選ぶ")
+        return list(scripts)
+    files = rs.repo_files(root)
+    graph = rs.Graph(root, sorted(set(files) | set(changed)))
+    picked, everything = rs.select(graph, scripts, changed, rs.output_files(set(files) | set(changed), scripts))
+    for why in everything:
+        print(f"[redraw] 全部を選ぶ: {why}")
+    for script in scripts:
+        if script in picked:
+            reasons = picked[script]
+            print(f"[redraw] 選んだ: {script}")
+            for reason in reasons[:3]:
+                print(f"    {reason}")
+            if len(reasons) > 3:
+                print(f"    ほか {len(reasons) - 3} 件")
+    print(f"[redraw] --changed: {len(picked)} 本を選んだ・{len(scripts) - len(picked)} 本は選ばない")
+    return [s for s in scripts if s in picked]
+
+
 def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False, names=(),
-                  list_only=False):
+                  list_only=False, changed=False, base=None):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
     Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
     exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。
-    names: 流すスクリプトを絞る（match_blender）。list_only: 流さずに、流す物を出す。"""
+    names: 流すスクリプトを絞る（match_blender）。list_only: 流さずに、流す物を出す。
+    changed: 変わったファイルを使うスクリプトに絞る（pick_changed。base はその基点）。"""
     total = len(scripts)
-    picked, unmatched = select_blender(root, names, scripts)
+    if changed:
+        picked, unmatched = pick_changed(root, scripts, base), []
+    else:
+        picked, unmatched = select_blender(root, names, scripts)
     if unmatched:
         print(f"[redraw] 合う物が無い名前: {' '.join(repr(n) for n in unmatched)}（何も流さない）。選べるスクリプト:")
         for script in scripts:
@@ -584,13 +621,16 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
         return 2
+    if changed and not scripts:
+        print("[redraw] 描き直す物は無い（何も流していない）")
+        return 0
     before = changes(root, BLENDER_OUTPUT_DIRS)
     if before:
         print("[redraw] 流す前から変更のあるファイルがあるので止めた。コミットするか戻してから流す:")
         for status, path in before:
             print(f"    {status} {path}")
         return 2
-    if names:
+    if names or changed:
         print(f"[redraw] 対象を絞った: {len(scripts)} 本を流し、{skipped} 本は流さない", flush=True)
     failed = []
     start = time.monotonic()
@@ -603,7 +643,7 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
     code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
-    if names:
+    if names or changed:
         print(f"[redraw] 絞って流した {len(scripts)} 本: {' '.join(scripts)}")
         print(f"[redraw] {skipped} 本は流していない（その絵に差が無いかは確かめていない）")
     return code
@@ -611,15 +651,22 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
 
 def parse_blender_args(args):
     """check_blender に渡す引数（--blender を除いたもの）。読めない引数があれば None。"""
-    options = {"names": [], "content_only": False, "exact": False, "list_only": False}
-    flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only"}
-    for arg in args:
+    options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None}
+    flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed"}
+    rest = list(args)
+    while rest:
+        arg = rest.pop(0)
         if arg in flags:
             options[flags[arg]] = True
+        elif arg == "--base" and rest and not rest[0].startswith("-"):
+            options["base"] = rest.pop(0)
         elif not arg.startswith("-"):
             options["names"].append(arg)
         else:
             return None
+    # --base は --changed のときだけ。名前で絞るのとは一緒に使えない
+    if (options["base"] and not options["changed"]) or (options["changed"] and options["names"]):
+        return None
     return options
 
 

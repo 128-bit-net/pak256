@@ -10,6 +10,7 @@ import bpy
 from mathutils import Vector
 
 from ami_way_concrete import concrete, snowed
+from ami_way_portal_look import SNOW_RIM, blend, coping as coping_stone
 
 OUT = 0.03  # 口の面から外への出（画面で 1px 未満。面と重ならないだけの厚み）
 TILE = 10.0  # タイルの 1 辺。奥行きはこれで測る（躯体の半幅 half とは別）
@@ -31,12 +32,12 @@ def dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, coping=
                     lifts=(height / 3, 2 * height / 3), lift_dark=0.16, top_grid=(2.5, 0.14, 0.17),
                     bands=[(0.0, 0.74), (0.35, 0.90), (0.9, 1.0), (height - 0.6, 1.0), (height - drop, 0.90), (height, 0.90)],
                     streak=dict(top=height - drop, length=1.7, dark=0.11, scale=1.6, cover=0.4))
-    stone = concrete(f"{name}_stone", tuple(v * 1.16 for v in rgb), cloud=0.0)
+    stone = coping_stone(f"{name}_stone", rgb)
     edge = concrete(f"{name}_edge", tuple(v * 1.24 for v in rgb), cloud=0.0, bands=[(0.0, 0.78), (0.6, 0.98), (bore_h + frame, 1.0)])
     stain = concrete(f"{name}_stain", tuple(v * 0.80 for v in rgb), cloud=0.0)
     hole = concrete(f"{name}_hole", tuple(v * 0.16 for v in rgb), cloud=0.0)
     if snow:
-        stone = snowed(stone, f"{name}_stone_snow")
+        stone = snowed(stone, f"{name}_stone_snow", rgb=SNOW_RIM)
     bpy.data.objects["hood"].data.materials[0] = wall()
 
     ends = {u: half if u in opened else None for u in (1, -1)}
@@ -78,3 +79,10 @@ def dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, coping=
     spots = [s * u for u in (((w + half) / 2,) if weeps is None else weeps) for s in closed]
     part("stain", stain, [((-OUT / 3, 0.02), (u - 0.09, u + 0.09), (0.12, weep_z)) for u in spots])
     part("weep", hole, [((-OUT, 0.02), (u - 0.09, u + 0.09), (weep_z, weep_z + 0.16)) for u in spots])
+
+
+def monorail(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0):
+    """モノレールの坑口: dress の部品に、山になじむ上の面と水の跡のある壁を足す（#1027）。線路と道路は ami_way_deck.portal"""
+    coping = (0.18, 0.13, 0.34)
+    dress(name, d, seen, snow, bore_half, bore_h, height, rgb, half=half, coping=coping)
+    blend(name, d, snow, height, rgb, half, coping[2], coping[1], (), None, [bpy.data.objects["hood"]])

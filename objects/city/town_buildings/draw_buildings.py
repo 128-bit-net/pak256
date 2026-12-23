@@ -98,6 +98,7 @@ def flat_box(cv, u0, u1, v0, v1, z0, z1, wall, roof, player=False):
 # ---- 建物ごとの表 ----
 
 # 物ごとの決め事: dat に書くもの（絵は blender/<名前>.py が描く）
+#   years: (登場年, 引退年)。書かなければ 1900 年からで引退しない。引退年の 1 月から建たなくなる
 #   type: tow（役場）・res（住宅）・com（商業）・ind（工業）
 BUILDINGS = {
     "townhall": dict(
@@ -126,9 +127,24 @@ BUILDINGS = {
     ),
     "apartment": dict(
         name="pak256_apartment",
+        years=(1900, 1980),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
         note="集合住宅。5 階建て 15m",
+    ),
+    "apartment_tile": dict(
+        name="pak256_apartment_tile",
+        years=(1980, None),
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "res", "level": 3, "chance": 100},
+        note="茶色のタイル張り。5 階建て、+y へ張り出す階段室の塔と開放廊下",
+    ),
+    "apartment_gable": dict(
+        name="pak256_apartment_gable",
+        years=(1950, None),
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "res", "level": 3, "chance": 100},
+        note="クリーム色の雁行の 3 棟（4〜6 階）、赤茶の切妻屋根",
     ),
     "shop": dict(
         name="pak256_shop",
@@ -138,15 +154,45 @@ BUILDINGS = {
     ),
     "store": dict(
         name="pak256_store",
+        years=(1900, 1960),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 2, "chance": 100},
         note="量販店・雑居ビル。4 階建て 14.3m、看板の帯",
     ),
+    "store_terrace": dict(
+        name="pak256_store_terrace",
+        years=(1950, None),
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "com", "level": 2, "chance": 100},
+        note="淡い青緑のタイルの雑居ビル。5 階建て、屋上テラスと袖看板",
+    ),
+    "store_round": dict(
+        name="pak256_store_round",
+        years=(1960, None),
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "com", "level": 2, "chance": 100},
+        note="白い壁の量販店。3 階建て、角の円い塔と屋上駐車場",
+    ),
     "office": dict(
         name="pak256_office",
+        years=(1950, None),
         dat={"type": "com", "level": 3, "chance": 100},
         note="オフィスビル。7 階建て 23m、ガラスの壁",
         anim=(4, 150),   # (コマ数, animation_time)。冷却塔の羽根。front は夜の灯り（render_buildings.py の LIT）
+    ),
+    "office_stone": dict(
+        name="pak256_office_stone",
+        years=(1900, 1950),
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "com", "level": 3, "chance": 100},
+        note="石張りのオフィス。7 階建て、銅の腰折れ屋根と角のドーム",
+    ),
+    "office_brick": dict(
+        name="pak256_office_brick",
+        years=(1900, 1980),
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "com", "level": 3, "chance": 100},
+        note="赤れんがのオフィス。段違いの 7 階建て、屋上の水槽",
     ),
     "workshop": dict(
         name="pak256_workshop",
@@ -188,7 +234,12 @@ def table(key):
         lines.append(f"animation_time: {b['anim'][1]}")
     lines += [
         "dims: 1,1,1",
-        "intro_year: 1900",
+    ]
+    intro, retire = b.get("years", (1900, None))   # 同じ type・level の種類は年代で入れ替える（docs/buildings.md）
+    lines.append(f"intro_year: {intro}")
+    if retire:
+        lines.append(f"retire_year: {retire}")
+    lines += [
         "# 絵は地面を持たないので、下の地面（気候・雪）は本体に描かせる。無いと本体が地面を描かず、前の画面が残る（docs/buildings.md）",
         "needs_ground: 1",
         "# 季節は backimage の末尾の添字。本体は絵が 4 枚のとき、0 = 夏・1 = 秋・2 = 冬・3 = 春で選び、雪線の上・雪の気候では 2（冬）を使う",

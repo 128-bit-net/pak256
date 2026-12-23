@@ -13,6 +13,7 @@ import unittest
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way  # noqa: E402
 from ami_way_hooks import RED_AT_NIGHT  # noqa: E402
 from test_monorail_art import CLEAR, GREY_RANGE, LIMIT, ROOT  # noqa: E402
 
@@ -61,6 +62,33 @@ class DeckArtTest(unittest.TestCase):
                         broken.append((count, (r, g, b)))
                 bad, total = reddish(broken)
                 self.assertGreater(bad / total, 10 * LIMIT)
+
+
+TUNNELS = [f"infra/{folder}/pak256_{name}_tunnel/pak256_{name}_tunnel.png"
+           for folder, name in (("rail", "rail"), ("narrow", "narrow_rail"), ("wide", "wide_rail"), ("road", "road"), ("monorail", "monorail_track"))]
+CELL = 512  # 坑口のシートの 1 マス。0 行目の 2〜5 列目が、夏の 1 マスの口の奥の絵（backimage[n・s・e・w][0]）
+
+
+def soil_fraction(image, column):
+    """マスの中の透明でない画素のうち、土の色（赤が青より 28 以上高い明るさ中くらいの茶色）の割合"""
+    cell = image.crop((column * CELL, 0, (column + 1) * CELL, CELL)).convert("RGB")
+    colors = [(count, color) for count, color in cell.getcolors(CELL * CELL) if color != CLEAR]
+    soil = sum(count for count, (r, g, b) in colors if r - b >= 28 and 90 <= r <= 200 and r >= g > b)
+    return soil / sum(count for count, _ in colors)
+
+
+class TunnelSoilTest(unittest.TestCase):
+    def test_summer_roof_has_soil(self):
+        """坑口の上の面の土（#1027）。コンクリートの屋根のままだと、割合は 0.01 未満。"""
+        for sheet in TUNNELS:
+            with Image.open(os.path.join(ROOT, sheet)) as image:
+                for column in range(2, 6):
+                    with self.subTest(sheet=sheet, column=column):
+                        self.assertGreater(soil_fraction(image, column), 0.3)
+
+    def test_look_is_a_tool_file(self):
+        """坑口の見た目の部品が変わったら描き直す。"""
+        self.assertIn("ami_way_portal_look.py", ami_way.TOOL_FILES)
 
 
 if __name__ == "__main__":

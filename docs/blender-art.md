@@ -21,7 +21,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/litwin.py` | Blender の中で動く、夜に灯る窓を画素の境にそろえる部品（`align`。飛行機の曲面の窓は `parts_air.cabin_windows` がここの計算を使う。#963）と、灯の光る面（`lamp_face`・`spot`） |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
 | `objects/smoke/blender/` | 煙 4 種のモデル（`smoke.py`）・煙だけの縮め方（`finish.py`。半透明を残す）・描くスクリプト（`render_smoke.py`）。[smoke.md](smoke.md) |
-| `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
+| `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`。2 つめ以降の絵は `apartment_tile.py`・`apartment_gable.py`・`store_terrace.py`・`store_round.py`・`office_stone.py`・`office_brick.py` と、その部品 `parts_apartment_2.py`・`parts_store_2.py`・`parts_office_2.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
 | `objects/citycar/citycars/blender/` | 街の車 3 種のモデル（`small.py`・`sedan.py`・`large.py`。形と色は共有の `street_car.py`）と描くスクリプト（`render_citycars.py`。#939） |
 | `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass.py`・`render_grass.py`）と、崖の縁の柵（`fence.py`・`render_fence.py`。[ground.md](ground.md)） |
 | `objects/gui/blender/` | 工事中の敷地（`construction.py`・`render_construction.py`。[gui.md](gui.md) の「升に敷く絵」）と、起動のロゴの場面（`logo_scene.py`） |
@@ -99,7 +99,7 @@ def build(variant): ...   # その変種の物を作る
 
 決まり（色・置き場所・割合・本体の癖）は [player-color.md](player-color.md) の「夜と灯りの色」。ここはモデルの書き方。
 
-- 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明）。昼の見た目は元の材質と同じ。
+- 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社の時計の文字盤の front）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を、多タイルは `--tiles 2x2`（`--back`・`--front` は左上のタイル）を足す。決めるのはゲームの画面）。
 - 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
@@ -107,6 +107,12 @@ def build(variant): ...   # その変種の物を作る
 - 動く部品は、建物なら back を 1 コマにして、動く所のコマを front に描く（`render_buildings.save_lit`）。本体は back の無いコマを 1 コマ目で代える（`descriptor/building_desc.h` の `get_background`）。表は `animation_time` と、`frontimage` のコマ（`draw_buildings.py` の `anim`）。
 - 産業（複数のタイル）は、敷地の全体の絵に `lights.apply` をかけてから、タイルごとのセルに切る（`objects/industry/blender/lit.py`。灯りがタイルの境で切れない）。描くスクリプトは `lit.render_seasons` を呼び、表は `industry_art` の `lit=True`。
 - 灯りと動く部品は重ねない（重なると `save_lit` が止まる）。
+- 複数のタイルの物（炭鉱・本社・家具店。[#1018](https://github.com/128-bit-net/pak256/issues/1018)）は `tools/blender/motion.py` で組む。モデルは、コマ 0（今の名前）・動く部品の無い `<変種>_base`・`<変種>_p<コマ>` を持つ。動く所は back を `_base` の画素にし、全部のコマ（0 も）を front に描く。旗や車輪の輻は輪郭の外へ動くので、back に残すと前のコマの画素が消えないため。表は、動くタイルだけに front のコマを 4 つ書く（`draw_industry.py`・`draw_wood_chain.py`・`draw_headquarters.py` の `anim`）。
+  - 本体は建物をタイルごとに別の物として持ち、コマの始まりもタイルごとに違う。1 つの部品を 2 つのタイルにまたがせない（本社の旗の布は 1 タイルに収める）。並ぶ旗は、どの向き・コマでも布の間が 2px 以上空く長さにする（空かないと 1 本の帯に見える。`tools/test_headquarters.py` が数える）。
+  - 動く布の後ろが透明な縁の画素は、会社の色の面の標本が 1 つでもあれば会社の色にする（`motion.color_edges`。過半に届かず灰色の点が残るため）。
+  - 本社の旗の影は、カメラに映らない動かない布が落とす（影はコマで動かさない）。
+  - 本体は `animation_time`（ミリ秒。表の値）ごとに 1 コマ進む。1 回の描き直しで進むのは 1 コマまでなので、フレームより短い値は速くならない。値の型は 16 ビット（65535 まで）。重さは、コマのあるタイルだけが動きの一覧に入り（`welt->sync_eyecandy`）、1 件ごとに毎ステップ時間を足して、コマが進むときに front を描き直しの対象にする（`obj/gebaeude.cc` の `sync_step`）。本社は会社に 1 つ、産業は 1 軒に 1〜3 タイルなので件数は少ない。建物を多数置いたときの描画の時間は測っていない。
+    - 引いた: docs/trees.md の「重さ」の測り方 — 木の描画の測定で、建物のコマ送りの数字は無い
 - 灰色の段をそろえる物（`tools/test_greys.py` の `ART`）に灯りを置いて、昼の打ち消しで下の画素の色が変わり、`ART` の「もう一度かけても変わらない」の比べ方が合わなくなったら、名前を `LIT_ART`（産業は `LIT_INDUSTRY`）に移す。不透明の光る色に置き換える駅・停留所・港は、`ART` のままでよい。
 - 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。 動く部品の無い物は、変種は `summer`・`winter` のままでよく、表を書くスクリプトの物に `lit=True` を足す（街の建物は `draw_buildings.py`）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
@@ -275,7 +281,7 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 ## 描き直しの確かめ
 
-- Blender の絵は CI で再現できない（CI は Pillow と makeobj だけ。Cycles の画素は Blender の版・装置（GPU・CPU）で変わりうる）。PNG は git に入れ、描き直しの確かめは手元の `python -X utf8 tools/redraw_check.py --blender`（直した物だけを流すなら、後に名前を並べる。[layout.md](layout.md)。許す幅は下の「検査の許す幅」）。
+- Blender の絵は CI で再現できない（CI は Pillow と makeobj だけ。Cycles の画素は Blender の版・装置（GPU・CPU）で変わりうる）。PNG は git に入れ、描き直しの確かめは手元の `python -X utf8 tools/redraw_check.py --blender`（`--changed` を付けると、変えたファイルを使う物だけを流す。[layout.md](layout.md)。許す幅は下の「検査の許す幅」）。
 - 描く: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。`SHEET_BLENDER` か PATH。約 2 分）。途中の絵とログは `build/blender/town_buildings/<名前>/`（git 無視）。
 - 描いている間も端末やゲームが遅くならないように、Blender は優先度「低」で動く（Windows だけ。[`priority.py`](../tools/blender/priority.py)。道・橋の `tools/ami_way.py` も同じ）。環境変数 `SHEET_PRIORITY` で `below_normal`（通常以下）・`normal`（下げない）にできる（名前と値は AMI と同じ）。
 - Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は CPU で描く 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。GPU で描く 1 本は枠 2 個（`--threads 3`）と、マシン全体で 1 本だけの GPU の鍵を取る（下の「描く装置（GPU・CPU）」）。道・橋の `tools/ami_way.py`（AMI の Eevee の描き）は 1 本 1 枠で、`--threads 1` を渡す（#798。測り: 4 個を並べた描きで CPU の時間が 90 秒 → 77 秒、全体は約 31 秒で同じ、1 個だけの描きも 7.2 秒で同じ。絵は画素まで同じ）。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
@@ -286,7 +292,7 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 1. モデルを `objects/<種類>/<物>/blender/<名前>.py` に書く（部品は同じフォルダの `parts.py` か、複数の種類で使うなら `tools/blender/` に）。
 2. 描くスクリプト（建物は `render_buildings.py` の形。線路の車両は `render.vehicle()` を呼ぶだけの `render_<物>.py`。8 方向のうち一部だけを描くと PNG は書かず、分けて描いた後は `--assemble`）を書く（`tools/redraw_check.py` は `blender/` の置き場から見つけるので、一覧には足さない）。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` は表だけを書く）。
 3. 今の絵と重ねて足元の位置と大きさが合うことを確かめる（足元の菱形と原点）。
-4. `tools/run_tests.py` を通し、`redraw_check.py --blender <物の名前>` で差が無いことを確かめる（共通の部品も直したときは、名前を付けずに全部）。
+4. `tools/run_tests.py` を通し、`redraw_check.py --blender --changed` で差が無いことを確かめる（基点から変えたファイルを使う物だけを、道具が自動で選ぶ。共通の部品を直したときも同じ。`--list` で先に選んだ物と理由を見られる。全部を流す時は [layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。
 
 ## 描く装置（GPU・CPU）
 

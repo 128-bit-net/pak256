@@ -1,0 +1,521 @@
+"""`redraw_check.py --blender --changed` が流す物を選ぶ: 基点から変わったファイルを、直に・間接に読む描くスクリプトを出す。MIT License。
+
+つながりは .py を読むだけで追う（Blender は要らない）。漏れない側に倒し、多めに選ぶ。
+- import: sys.path に足すフォルダを式から計算し、描くスクリプトのつながり全体で合わせたフォルダの中の同じ名前の .py を全部数える（そこに無ければ、同じ名前の全部）。
+  計算できないフォルダは、下の読み方と同じく KNOWN_CALLS に載った物だけを分かった物とする。
+- 描くスクリプトと同じ blender/ フォルダの .py は全部（モデルの名前を組み立てて読むため）。
+- 文字の定数がリポジトリのファイル名と同じなら、その名前のファイル（別の処理の起動・読み込む PNG・JSON・別フォルダの .py）。
+- ファイルを読む・別の処理や別の .py を流す呼び出しは、KNOWN_CALLS に載せた物だけを分かった物とする。載っていない呼び出しを持つファイルにつながる描くスクリプトは、いつも選ぶ。
+- 組み立てた名前で読むリポジトリのファイルは、INPUTS に「読む .py → ファイルの型」で足す。
+- どこからも読まれていない、.py 以外の変わったファイル（OUTPUT と IGNORED を除く）があれば、全部を選ぶ。redraw_check.py の NEAR_* が変わっても全部。
+
+読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。何を読むかを確かめて KNOWN_CALLS
+（リポジトリのファイルを組み立てた名前で読むなら INPUTS も）に足すと、絞れる。
+"""
+import ast
+import fnmatch
+import os
+import subprocess
+import sys
+
+# 読み込む呼び出しのうち、何を読むかを確かめた物。{ファイル: {呼び出し（ast.unparse）, ...}}。リポジトリのファイルを読む物は、
+# 名前が文字の定数で出るか、INPUTS に載っていること。作業フォルダ（build/）の途中の絵・ログ・外のファイルを読むだけの物は、ここに載せれば足りる
+KNOWN_CALLS = {
+    "objects/airport/blender/render_airport.py": {
+        "Image.open(os.path.join(work, f'{name}_light.png'))",
+        "Image.open(os.path.join(work, f'{name}_raw.png'))",
+        "Image.open(os.path.join(work, f'{name}_tiles.png'))",
+        "importlib.util.spec_from_file_location('draw_airport_large', os.path.join(AIRPORT, 'draw_airport_large.py'))",
+    },
+    "objects/airport/draw_airport.py": {
+        'importlib.util.spec_from_file_location(name, os.path.join(OBJECTS, *path))',
+    },
+    "objects/airport/draw_airport_large.py": {
+        'Image.open(LAMPS)',
+        'importlib.util.spec_from_file_location(name, path)',
+    },
+    "objects/city/headquarters/blender/render_headquarters.py": {
+        'post.Image.open(mask_path)',
+        'post.Image.open(path)',
+        "post.Image.open(os.path.join(work, f'{v}_light.png'))",
+        "post.Image.open(os.path.join(work, f'{w}_tiles.png'))",
+    },
+    "objects/city/town_buildings/blender/ground.py": {
+        "importlib.util.spec_from_file_location('building_' + key, os.path.join(HERE, key + '.py'))",
+    },
+    "objects/city/town_buildings/blender/render_buildings.py": {
+        'Image.open(building)',
+    },
+    "objects/ground/temperate/blender/render_grass.py": {
+        "Image.open(os.path.join(work, 'grass_raw.png'))",
+    },
+    "objects/ground/temperate/ground_art.py": {
+        "Image.open(os.path.join(HERE, 'blender', 'grass_base.png'))",
+    },
+    "objects/gui/blender/logo_scene.py": {
+        'importlib.util.spec_from_file_location(name, path)',
+        'sys.path: os.path.dirname(path)',
+    },
+    "objects/industry/blender/lit.py": {
+        'Image.open(mask_path)',
+        "Image.open(os.path.join(work, f'{season}_light.png'))",
+        "Image.open(os.path.join(work, f'{v}_tiles.png'))",
+    },
+    "objects/industry/coal_chain/blender/render_coal_power_plant.py": {
+        'Image.open(png)',
+    },
+    "objects/industry/coal_chain/draw_industry.py": {
+        "importlib.util.spec_from_file_location('industry_art', _A)",
+    },
+    "objects/industry/industry_art.py": {
+        "importlib.util.spec_from_file_location('draw_buildings', _B)",
+    },
+    "objects/industry/wood_chain/draw_wood_chain.py": {
+        "importlib.util.spec_from_file_location('industry_art', _A)",
+    },
+    "objects/scenery/trees/blender/render_trees.py": {
+        "post.Image.open(os.path.join(OUT, f'{s}.png'))",
+    },
+    "objects/smoke/blender/render_smoke.py": {
+        'Image.open(path)',
+    },
+    "objects/station/blender/stop_sheet.py": {
+        'Image.open(path)',
+    },
+    "objects/station/depots/blender/check_depots.py": {
+        "importlib.util.spec_from_file_location('m_' + key, os.path.join(HERE, key + '.py'))",
+    },
+    "objects/station/depots/blender/parts_depot.py": {
+        'json.load(f)',
+        "open(os.path.join(INFRA, folder, 'dims.json'), encoding='utf-8')",
+    },
+    "objects/station/depots/blender/render_depots.py": {
+        "open(way_icons.ICONS_CONFIG, encoding='utf-8')",
+        "way_icons.json.load(open(way_icons.ICONS_CONFIG, encoding='utf-8'))",
+    },
+    "objects/vehicle/rail/diesel_loco/blender/diesel_loco.py": {
+        "importlib.util.spec_from_file_location('pak256_vehicles', _VEH)",
+    },
+    "tools/ami_env.py": {
+        "open(path, encoding='utf-8')",
+        'subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, stdout=subprocess.PIPE if capture else None, stderr=subprocess.PIPE if capture else None)',
+    },
+    "tools/ami_way.py": {
+        'Image.open(corners)',
+        'Image.open(mask)',
+        "Image.open(os.path.join(folder, way + '.png'))",
+        "Image.open(os.path.join(way_folder, way + '.png'))",
+        'Image.open(path)',
+        'Image.open(sheet)',
+        "glob.glob(os.path.join(infra, '*', '*', 'way.json'))",
+        'json.load(f)',
+        "open(ICONS_CONFIG, encoding='utf-8')",
+        "open(base + '.dat', encoding='utf-8')",
+        "open(dat, encoding='utf-8')",
+        "open(done_path(name), encoding='utf-8')",
+        "open(log, encoding='utf-8', errors='replace')",
+        "open(os.path.join(folder, spec['dims']), encoding='utf-8')",
+        "open(os.path.join(os.path.dirname(found[name]), name + '.dat'), encoding='utf-8')",
+        "open(os.path.join(os.path.dirname(path), dims), encoding='utf-8')",
+        "open(path, 'rb')",
+        "open(path, encoding='utf-8')",
+        "subprocess.run(['git', '-C', repo, 'cat-file', '-e', f'{commit}^{{commit}}'], capture_output=True)",
+        'subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=RENDER_TIMEOUT, **opts)',
+        "sys.path: os.path.join(ami, '..', '..', 'tools', 'blender')",
+    },
+    "tools/ami_way_blender.py": {
+        "exec(compile(source, original.__code__.co_filename, 'exec'), scope)",
+        'json.load(f)',
+        'load(back_path)',
+        "load(os.path.join(work, f'{cell}_{part}.png'))",
+        "load(scope['render_cell'](f'{cell}_others'))",
+        "open(HERE_SPEC, encoding='utf-8')",
+        "open(os.path.join(folder, 'way.json'), encoding='utf-8')",
+        "sys.path: os.path.join(os.environ['AMI_ADDON'], 'blender')",
+    },
+    "tools/ami_way_hooks.py": {
+        'json.load(f)',
+        "open(os.path.join(os.path.dirname(spec_path), dims), encoding='utf-8')",
+        "open(way_path, encoding='utf-8')",
+    },
+    "tools/ami_way_trim.py": {
+        'Image.open(path)',
+    },
+    "tools/blender/cells.py": {
+        'Image.open(ids_path)',
+        'Image.open(raw_path)',
+    },
+    "tools/blender/motion.py": {
+        'Image.open(mask_path)',
+    },
+    "tools/blender/post.py": {
+        'Image.open(mask_path)',
+        'Image.open(raw_path)',
+    },
+    "objects/station/monorail_stops/blender/parts_monorail.py": {
+        "importlib.util.spec_from_file_location('monorail_station_layout', os.path.join(HERE, '..', 'layout.py'))",
+    },
+    "objects/station/rail_stops/blender/render_rail.py": {
+        "os.path.join(_MONO, f'{k}.py')",
+    },
+    "tools/blender/render.py": {
+        "os.path.join(here, f'{key}.py')",
+        'Image.open(path)',
+        "open(log, encoding='utf-8', errors='replace')",
+        'os.listdir(workdir)',
+        'subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, timeout=timeout)',
+        'sys.path: tools',
+    },
+    "tools/blender/run.py": {
+        "importlib.util.spec_from_file_location('blender_model', path)",
+        'sys.path: os.path.dirname(os.path.abspath(path))',
+    },
+    "tools/blender/shadow.py": {
+        'Image.open(path)',
+    },
+    "tools/way_icons.py": {
+        "Image.open(os.path.join(folder, name + '.png'))",
+        'Image.open(sheet_path)',
+        'json.load(f)',
+        "open(ICONS_CONFIG, encoding='utf-8')",
+        "open(path, encoding='utf-8')",
+    },
+}
+
+# 組み立てた名前・外の道具で読む、リポジトリのファイル。{読む .py: (ファイルの型（fnmatch。* は / もまたぐ）, ...)}
+INPUTS = {
+    # インフラ（way.json・dat・寸法・シート）とアイコンの設定は、車庫を描くときに読む
+    "tools/ami_way.py": ("infra/*", "tools/icons_config.json"),
+    "tools/ami_way_blender.py": ("infra/*",),
+    "tools/ami_way_hooks.py": ("infra/*",),
+    "tools/way_icons.py": ("infra/*", "tools/icons_config.json"),
+    "objects/station/depots/blender/parts_depot.py": ("infra/*/dims.json",),
+    # モデルの名前を組み立てて読む
+    "objects/station/rail_stops/blender/render_rail.py": ("objects/station/monorail_stops/blender/*.py",),
+    "objects/city/town_buildings/blender/ground.py": ("objects/city/town_buildings/blender/*.py",),
+    "objects/station/depots/blender/check_depots.py": ("objects/station/depots/blender/*.py",),
+}
+
+# 描くスクリプトが、自分の物のフォルダの外に書く絵の置き場
+OUTPUTS = {
+    "objects/station/rail_stops/blender/render_rail.py": (
+        "objects/station/monorail_stops", "objects/station/narrow_stops", "objects/station/wide_stops"),
+}
+
+# 読まれていなくても、絵に関わらないと分かるもの（文書・サイト・CI・検査が読む表）
+IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".gitattributes", "demo/*", "sound/*", "config/*",
+           "tools/art_history*", "tools/removed_names.txt", "tools/docs-policy.json", "tools/vehicle_check/*",
+           "objects/*.yaml", "objects/*.dat",   # objects/ の表・dat は描くスクリプトが読まない（読めば closure に出る）
+           # Pillow の道具だけが書く絵（CI が確かめる）。ほかの絵は、書くか読むスクリプトが分からなければ全部
+           "objects/ground/Outside/*.png", "objects/pedestrian/*.png", "objects/river/*.png")
+
+# 文書とサイトは、描くスクリプトが名前だけで読む物ではない（同じ名前の run.py・common.py が多いので、名前の一致では数えない）
+RECORDS = ("docs/", "site/")
+
+READ_ATTRS = {"load", "open", "glob", "iglob", "listdir", "scandir", "walk", "iterdir", "read_text", "read_bytes", "rglob"}
+RUN_ATTRS = {"spec_from_file_location", "run_path", "run_module", "import_module", "__import__", "exec", "eval", "execv",
+             "system", "popen", "Popen", "check_call", "check_output", "startfile"}
+
+
+def _is_read(node, local=frozenset()):
+    """node（ast.Call）が、ファイルを読むか、別の .py・別の処理を流す呼び出しか。"""
+    f = node.func
+    name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+    if name is None:
+        return False
+    if isinstance(f, ast.Name) and name in local:  # 同じファイルの関数（load(key) など）。中の読み込みを数える
+        return False
+    if name in RUN_ATTRS:
+        return True
+    if name == "run":  # subprocess.run（ほかの run という名の関数は数えない）
+        return isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "subprocess"
+    if name not in READ_ATTRS:
+        return False
+    if name == "walk":  # os.walk だけ（形を描く部品の walk メソッドは数えない）
+        return ast.unparse(f) == "os.walk"
+    if name == "load" and not node.args and not node.keywords:  # PIL の画素の load()
+        return False
+    if name == "open":
+        mode = node.args[1] if len(node.args) > 1 else next((k.value for k in node.keywords if k.arg == "mode"), None)
+        if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and set(mode.value) & set("wax"):
+            return False
+    return True
+
+
+class Module:
+    """1 つの .py の、つながりの手掛かり。"""
+
+    def __init__(self, path, source):
+        self.path = path
+        self.imports, self.strings, self.calls, self.path_dirs = set(), set(), set(), set()
+        tree = ast.parse(source, path)
+        env = {}
+        local = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        docstrings = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)) and node.body:
+                first = node.body[0]
+                if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                    docstrings.add(id(first.value))
+        # 代入は先に全部見る（関数の中の定数も、同じ名前で上書きされたら両方使うほど細かくは見ない）
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                value = self._eval(node.value, env)
+                if value is not None:
+                    env[node.targets[0].id] = value
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                self.imports.update(a.name.split(".")[0] for a in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    self.imports.add(node.module.split(".")[0])
+                else:
+                    self.imports.update(a.name for a in node.names)
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+                self.strings.add(node.value)
+            elif isinstance(node, ast.Call):
+                if _is_read(node, local):
+                    self.calls.add(ast.unparse(node))
+                self._sys_path(node, env)
+                self._assembled(node, env)
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Subscript) and ast.unparse(t.value) == "sys.path":
+                        self._add_dirs(node.value, env)
+
+    def _assembled(self, node, env):
+        """名前を組み立てた .py を、自分のフォルダでない所から読む形（os.path.join(<別の所>, f"{k}.py")）は、読み方と同じに扱う。"""
+        if ast.unparse(node.func) != "os.path.join" or len(node.args) < 2:
+            return
+        last = node.args[-1]
+        if isinstance(last, ast.Constant) or not any(
+                isinstance(n, ast.Constant) and str(n.value).endswith(".py") for n in ast.walk(last)):
+            return
+        parts = [self._eval(a, env) for a in node.args[:-1]]
+        folder = None if any(p is None for p in parts) else os.path.normpath(os.path.join(*parts)).replace("\\", "/")
+        if folder != os.path.dirname(self.path):
+            self.calls.add(ast.unparse(node))
+
+    def _sys_path(self, node, env):
+        f = node.func
+        if isinstance(f, ast.Attribute) and ast.unparse(f.value) == "sys.path" and f.attr in ("insert", "append", "extend"):
+            self._add_dirs(node.args[-1], env)
+
+    def _add_dirs(self, node, env):
+        items = node.elts if isinstance(node, (ast.List, ast.Tuple)) else [node]
+        for item in items:
+            value = self._eval(item, env)
+            if value is None:  # 計算できない所は、読み方と同じく KNOWN_CALLS に載せた物だけを分かった物とする
+                self.calls.add(f"sys.path: {ast.unparse(item)}")
+            else:
+                self.path_dirs.add(value)
+
+    def _eval(self, node, env):
+        """パスの式（リポジトリの根からの相対。根は ""）。計算できなければ None。"""
+        if isinstance(node, ast.Constant):
+            return node.value if isinstance(node.value, str) else None
+        if isinstance(node, ast.Name):
+            return self.path if node.id == "__file__" else env.get(node.id)
+        if not isinstance(node, ast.Call):
+            return None
+        name = ast.unparse(node.func)
+        args = [self._eval(a, env) for a in node.args]
+        if not args or any(a is None for a in args):
+            return None
+        if name == "os.path.abspath" or name == "os.path.normpath":
+            return args[0]
+        if name == "os.path.dirname":
+            return os.path.dirname(args[0]).replace("\\", "/")
+        if name == "os.path.join":
+            joined = os.path.normpath(os.path.join(*args)).replace("\\", "/") if any(args) else ""
+            return "" if joined == "." else joined
+        return None
+
+
+def load_modules(root, files):
+    """files の中の .py を {パス: Module} に読む。読めない（構文の誤り）物は None。無いファイル（消えた物）も None。"""
+    out = {}
+    for path in files:
+        if not path.endswith(".py"):
+            continue
+        try:
+            with open(os.path.join(root, path), encoding="utf-8") as f:
+                out[path] = Module(path, f.read())
+        except (OSError, SyntaxError, ValueError):
+            out[path] = None
+    return out
+
+
+class Graph:
+    def __init__(self, root, files, known_calls=None, inputs=None):
+        """files はリポジトリのファイルの全部（消えた物も含む。根からの / 区切り）。"""
+        self.root, self.files = root, sorted(set(files))
+        self.known_calls = KNOWN_CALLS if known_calls is None else known_calls
+        self.inputs = INPUTS if inputs is None else inputs
+        self.modules = load_modules(root, self.files)
+        self.by_stem, self.by_name = {}, {}
+        for path in self.files:
+            self.by_name.setdefault(os.path.basename(path), []).append(path)
+            if path.endswith(".py"):
+                self.by_stem.setdefault(os.path.basename(path)[:-3], []).append(path)
+
+    def edges(self, path, search):
+        """path が読むファイル {読む物: つながりの言葉}。search は import を探すフォルダ。"""
+        mod = self.modules.get(path)
+        out = {}
+        if mod is None:
+            return out
+        for name in sorted(mod.imports):
+            found = self.by_stem.get(name, [])
+            found = [p for p in found if not p.startswith(RECORDS)]
+            near = [p for p in found if os.path.dirname(p) in search]
+            for p in (near if near else found):
+                out.setdefault(p, f"import {name}")
+        for s in sorted(mod.strings):
+            if len(s) > 200 or "\n" in s:
+                continue
+            base = s.replace("\\", "/").rsplit("/", 1)[-1]
+            found = [p for p in self.by_name.get(base, []) if not p.startswith(RECORDS)]
+            if base.endswith(".py"):
+                near = [p for p in found if os.path.dirname(p) == os.path.dirname(path) and p != path]
+                found = near or found
+            for p in found:
+                if p != path and ("/" not in s or p.endswith(s.replace("\\", "/").lstrip("./"))):
+                    out.setdefault(p, f"名前 {s!r}")
+        for pattern in self.inputs.get(path, ()):
+            for p in self.files:
+                if fnmatch.fnmatchcase(p, pattern):
+                    out.setdefault(p, f"INPUTS の {pattern}")
+        return out
+
+    def closure(self, script):
+        """script がつながる全部 {ファイル: つながり（(1 つ前, 言葉) か None）}。"""
+        search = {os.path.dirname(script)}
+        own = os.path.dirname(script)
+        while True:
+            parents = {script: None}
+            for p in self.files:
+                if p.endswith(".py") and os.path.dirname(p) == own:
+                    parents.setdefault(p, (script, "同じ blender/ フォルダ"))
+            queue = list(parents)
+            found_dirs = set(search)
+            while queue:
+                path = queue.pop(0)
+                mod = self.modules.get(path)
+                if mod is not None:
+                    found_dirs.update(mod.path_dirs)
+                    found_dirs.add(os.path.dirname(path))
+                for target, why in self.edges(path, search).items():
+                    if target not in parents:
+                        parents[target] = (path, why)
+                        queue.append(target)
+            if found_dirs == search:
+                return parents
+            search = found_dirs
+
+    def untraced(self, closure):
+        """closure の中の、追いきれない読み方。[(ファイル, 呼び出し), ...]"""
+        out = []
+        for path in sorted(closure):
+            if not path.endswith(".py"):
+                continue
+            mod = self.modules.get(path)
+            if mod is None:
+                if os.path.isfile(os.path.join(self.root, path)):
+                    out.append((path, "読めない .py"))
+                continue
+            out += [(path, c) for c in sorted(mod.calls - set(self.known_calls.get(path, ())))]
+        return out
+
+
+def chain(closure, target):
+    """target から描くスクリプトまでの道。「読まれる物 ← 読む物（言葉）」の並び。"""
+    parts = [target]
+    while closure[target] is not None:
+        source, why = closure[target]
+        parts.append(f"{source}（{why}）")
+        target = source
+    return " ← ".join(parts)
+
+
+def ignored(path):
+    """読まれていなくても全部を流さなくてよい物か。"""
+    return any(fnmatch.fnmatchcase(path, p) for p in IGNORED)
+
+
+def select(graph, scripts, changed, outputs=()):
+    """(選んだスクリプトの {スクリプト: [理由, ...]}, 全部を流す理由の一覧)。
+
+    changed: 変わったファイル。outputs: 描くスクリプトが書く物 {ファイル: [スクリプト, ...]}。"""
+    outputs = dict(outputs)
+    closures = {s: graph.closure(s) for s in scripts}
+    picked, everything = {}, []
+    for path in sorted(changed):
+        hit = False
+        for s in scripts:
+            if path in closures[s]:
+                picked.setdefault(s, []).append(chain(closures[s], path))
+                hit = True
+        if path in outputs:
+            for s in outputs[path]:
+                picked.setdefault(s, []).append(f"{path}（このスクリプトが書く絵）")
+            hit = True
+        if not hit and not path.endswith(".py") and not ignored(path):
+            everything.append(f"{path}: 読むスクリプトを追えない")
+    for s in scripts:
+        for path, call in graph.untraced(closures[s]):
+            picked.setdefault(s, []).append(f"追いきれない読み方: {path} の {call}")
+    if everything:
+        for s in scripts:
+            picked.setdefault(s, []).append("追えないファイルが変わったので全部")
+    return picked, everything
+
+
+def output_files(files, scripts):
+    """描くスクリプトが書く絵 {ファイル: [スクリプト, ...]}。物のフォルダ（blender/ の 1 つ上）の下の PNG は、下の階も含めて、
+    その blender/ の render_*.py の全部が書くとみなす（多めに選ぶ）。ほかのフォルダに書く物は OUTPUTS に載せる。"""
+    out = {}
+    for s in scripts:
+        folders = [os.path.dirname(os.path.dirname(s)), *OUTPUTS.get(s, ())]
+        for path in files:
+            if path.endswith(".png") and any(path.startswith(f + "/") for f in folders):
+                out.setdefault(path, []).append(s)
+    return out
+
+
+def _git(root, *args):
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True)
+    if r.returncode != 0:
+        print(f"[redraw] git {' '.join(args[:2])} が失敗した: {r.stderr.decode('utf-8', 'replace').strip()}")
+        sys.exit(2)
+    return r.stdout.decode("utf-8", "surrogateescape")
+
+
+def changed_files(root, base=None):
+    """(基点の SHA, 基点から変わったファイル)。コミット前の変更・新しい物・消えた物を含む。base を省くと origin/main との分岐点。"""
+    base = _git(root, "rev-parse", "--verify", f"{base}^{{commit}}").strip() if base else _git(root, "merge-base", "origin/main", "HEAD").strip()
+    changed = set(_git(root, "diff", "--name-only", "--no-renames", "-z", base, "--").split("\0"))
+    changed |= set(_git(root, "ls-files", "--others", "--exclude-standard", "-z").split("\0"))
+    changed.discard("")
+    return base, sorted(changed)
+
+
+def repo_files(root):
+    """リポジトリのファイル（追跡している物と、無視されていない新しい物）。"""
+    return [p for p in _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z").split("\0") if p]
+
+
+def near_values(source):
+    """NEAR_* の代入の値（表が複数行でも全体）。"""
+    return sorted(ast.unparse(n) for n in ast.parse(source).body
+                  if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id.startswith("NEAR_") for t in n.targets))
+
+
+def widths_changed(root, base, path="tools/redraw_check.py"):
+    """差を判定する幅（NEAR_*）が基点と違うか。"""
+    try:
+        old = _git(root, "show", f"{base}:{path}")
+    except SystemExit:
+        return True
+    with open(os.path.join(root, path), encoding="utf-8") as f:
+        return near_values(old) != near_values(f.read())

@@ -278,8 +278,12 @@ class ScriptTest(unittest.TestCase):
                     if o.get("png_by"):  # Blender で描く物（#831）。PNG は別のスクリプトが書く。シートの大きさだけ見る
                         self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
                         self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
-                        layers = 2 if o.get("lit") else 1  # 灯りのある物は、back の下に front の行
-                        self.assertEqual(got.size, (256 * o["w"], 256 * o["h"] * o.get("seasons", 1) * layers), key)
+                        anim = o.get("anim")  # 灯りのある物は back の下に front の行。動く物は front の行がコマの数だけある
+                        layers = 1 + (anim["phases"] if anim else 1) if o.get("lit") else 1
+                        rows = o["h"] * o.get("seasons", 1) * layers
+                        if anim:  # 表が引かない末尾の行は切ってある（render_coal_mine.py）
+                            rows -= o["h"] - 1 - max(y for _, y in anim["tiles"])
+                        self.assertEqual(got.size, (256 * o["w"], 256 * rows), key)
                         if o.get("seasons", 1) == 2:  # 雪の行が夏と同じ絵でないこと
                             block = 256 * o["h"]
                             self.assertNotEqual(got.crop((0, 0, got.width, block)).tobytes(),
@@ -342,7 +346,7 @@ class LightTest(unittest.TestCase):
             for season in (0, 1):
                 with self.subTest(name=key, season=season):
                     front = rgba.crop((0, (2 + season) * block, rgba.width, (3 + season) * block))
-                    drawn_px = [(n, c) for n, c in front.getcolors(front.width * front.height) if c[3]]  # α の違う色は別の項
+                    drawn_px = [(n, c) for n, c in front.getcolors(front.width * front.height) if 0 < c[3] < 255]  # α の違う色は別の項。255 は動く部品
                     self.assertLessEqual({c[:3] for _, c in drawn_px}, {(0x57, 0x65, 0x6F), (0x4D, 0x4D, 0x4D), (0x9B, 0x9B, 0x9B)})
                     self.assertGreaterEqual(sum(n for n, _ in drawn_px), front_min)
                     back = rgba.crop((0, season * block, rgba.width, (season + 1) * block))
@@ -353,8 +357,40 @@ class LightTest(unittest.TestCase):
                     self.assertLessEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), LIT_MAX[key][1])
         self.assertEqual(seen, set(LIT_MIN))
 
+    def test_parts_move(self):
+        """動く産業は、表に 4 コマのあるタイルの front がコマの間で違い、灯り（半透明）はどのコマも同じ。動かない産業の front に不透明な画素は無い。"""
+        moving = set()
+        for p, d in factories():
+            key = os.path.splitext(os.path.basename(p))[0]
+            with Image.open(p[:-5] + ".png") as img:
+                rgba = img.convert("RGBA")
+            for y, cols in d["frontimage"][0].items():
+                for x, heights in cols.items():
+                    phases = heights[0]
+                    for s in phases[0]:
+                        with self.subTest(name=key, tile=(x, y), season=s):
+                            tiles = []
+                            for f in sorted(phases):
+                                _, row, col = phases[f][s].split(".")
+                                row, col = int(row), int(col)
+                                tiles.append(rgba.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)))
+                            if "animation_time" not in d:
+                                self.assertEqual(len(tiles), 1)
+                                self.assertNotIn(255, {a for _, a in tiles[0].getchannel("A").getcolors()})
+                            if len(tiles) == 1:
+                                continue
+                            moving.add(key)
+                            self.assertEqual(len(tiles), 4)
+                            self.assertGreater(len({t.tobytes() for t in tiles}), 1)
+                            lit = [t.copy() for t in tiles]
+                            for t in lit:
+                                t.paste((0, 0, 0, 0), (0, 0), t.getchannel("A").point(lambda a: 255 if a == 255 else 0))
+                            self.assertEqual({t.tobytes() for t in lit}, {lit[0].tobytes()})
+        self.assertEqual(moving, {"coal_mine", "furniture_store"})
+
     def test_front_matches_back(self):
-        """front の参照は back と同じ列の 2h 行下で、front の画素は back の不透明な画素の上だけ（光は自分の絵の上）。"""
+        """front の参照は back と同じ列の 2h 行下で、灯りの画素は back の不透明な画素の上だけ（光は自分の絵の上）。
+        動く部品（不透明）は、back の外にも出る。"""
         for p, d in factories():
             with self.subTest(name=os.path.basename(p)):
                 h = int(str(d["dims"]).split(",")[1])
@@ -366,10 +402,10 @@ class LightTest(unittest.TestCase):
                             self.assertEqual(front[s], f"{stem}.{int(row) + 2 * h}.{col}")
                 with Image.open(p[:-5] + ".png") as img:
                     rgba = img.convert("RGBA")
-                half = rgba.height // 2
+                half = 2 * h * 256   # back の夏・雪。front のコマ 0 はその下
                 alpha_back = rgba.crop((0, 0, rgba.width, half)).getchannel("A").tobytes()
                 alpha_front = rgba.crop((0, half, rgba.width, 2 * half)).getchannel("A").tobytes()
-                self.assertEqual(sum(1 for b, f in zip(alpha_back, alpha_front) if f and not b), 0)
+                self.assertEqual(sum(1 for b, f in zip(alpha_back, alpha_front) if 0 < f < 255 and not b), 0)
 
     def test_lights_do_not_break_at_tile_seams(self):
         """lit.layers は、灯りがタイルの境をまたいでも、全体の絵で置いた灯りをそのままタイルに分ける。"""

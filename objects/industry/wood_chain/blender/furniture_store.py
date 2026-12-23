@@ -8,6 +8,7 @@ tools/blender/run.py が読む形（CELL・ORIGIN_Y・VARIANTS・TILES・build�
 2 階建ての店の正面が、部屋ごとに家具を並べた 8 つの陳列窓。奥の波板の倉庫が右へ張り出し、手前の面が荷さばき場（荷台・箱車）。広場に大きな椅子の飾り。
 雪の変種は、形と場所を変えずに、上を向く面へ雪を足す（Kit の cap・disc・sheet は、夏には何も置かない）。
 """
+import math
 import os
 import sys
 
@@ -21,7 +22,11 @@ from parts_town_a import ventilator  # noqa: E402
 
 CELL = 512
 ORIGIN_Y = 256
-VARIANTS = ("summer", "winter")
+# 動き（#1018）: 季節だけの名前がコマ 0、_p1〜_p3 がコマ 1〜3、_base は動く部品（屋上の空調の羽根）の無い絵
+VARIANTS = ("summer", "summer_base", "summer_p1", "summer_p2", "summer_p3",
+            "winter", "winter_base", "winter_p1", "winter_p2", "winter_p3")
+PHASES = 4
+FAN_W = 0.18            # 空調の羽根（中心を通る 1 本の板）の幅
 TILES = (S / 2, S / 2, 2, 2)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
 MARK = Z0 + 0.025   # 白線の上面
 LIT_LOWER = "warm_dim"                  # 1 階の店の窓は全部。濃い灯り（warm）にすると、窓が一色になって中の家具が読めなかった
@@ -30,12 +35,14 @@ X_DOOR = (19.0, 27.0)   # 入口のひさしの下（冬に雪の無い所）
 
 
 def build(variant):
+    season, _, part = variant.partition("_")
+    phase = None if part == "base" else int(part[1:] or 0)
     P = site("furniture_store", S / 2, S / 2)
     m = F.common_mats(P)
     materials(P, m)
-    if variant == "winter":
+    if season == "winter":
         F.winter(P, m, ("yard", "asphalt", "paving"), (("unit", 0.95), ("van", 0.95), *((f"car{i}", 0.96) for i in range(6)), ("carglass", 0.55)))
-    draw(P, m)
+    draw(P, m, phase)
     return P
 
 
@@ -58,8 +65,9 @@ def parapet(k, x0, x1, y0, y1, z0, z1, wall, cap="coping", t=0.45, out=0.14):
     k.cap(x1 - t, x1 + out, y0 + t - 0.1, y1 - t + 0.1, z1, 0.115)
 
 
-def hvac(k, x0, x1, y0, y1, z0, z1, fans):
-    """屋上の空調の機械（架台・箱・よろい戸・上の扇の口）"""
+def hvac(k, x0, x1, y0, y1, z0, z1, fans, phase):
+    """屋上の空調の機械（架台・箱・よろい戸・上の扇の口）。phase はコマの番号で、羽根だけを回す（None は羽根を作らない）。
+    羽根は中心を通る 1 本の板なので、4 コマで半回転（180 度）して継ぎ目なく続く"""
     k.box("unit_d", x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, z0 - 0.05, z0 + 0.22)
     k.box("unit", x0, x1, y0, y1, z0 + 0.22, z1 - 0.07)
     n = max(2, round((x1 - x0) / 1.6))
@@ -75,7 +83,11 @@ def hvac(k, x0, x1, y0, y1, z0, z1, fans):
         a = x0 + (x1 - x0) * (i + 0.5) / fans
         k.rod("trim", a, (y0 + y1) / 2, z1 - 0.1, z1, r + 0.14, n=24)
         k.rod("dark", a, (y0 + y1) / 2, z1 - 0.1, z1 + 0.015, r, n=24)
-        k.box("unit", a - r, a + r, (y0 + y1) / 2 - 0.09, (y0 + y1) / 2 + 0.09, z1, z1 + 0.04)
+        if phase is not None:
+            t = math.pi * phase / PHASES
+            dx, dy = r * math.cos(t), r * math.sin(t)
+            c = (y0 + y1) / 2
+            k.bar("unit", (a - dx, c - dy, z1 + 0.02), (a + dx, c + dy, z1 + 0.02), FAN_W, 0.04)
 
 
 def dome(k, x, y, z, w=1.5, d=2.2):
@@ -206,7 +218,7 @@ def materials(P, m):
     m["lane"], m["porch"] = m["asphalt"], m["paving"]      # 冬も雪の無い所: 除雪した車の通り道と、入口のひさしの下
 
 
-def draw(P, m):
+def draw(P, m, phase):
     k = Kit(P, m, "fs")
     k.box("asphalt", 0, S, 0, S, 0, Z0)
     if "snow" in m:
@@ -273,8 +285,8 @@ def draw(P, m):
         lit_window(k, "+x", X1, c - 1.6, c + 1.6, 0.012, 1.6, 1.6 + 2.2 * 0.6, 3.8, LIT_LOWER)
     # 屋上
     RT = 8.42
-    hvac(k, 11.0, 19.0, 18.6, 23.6, RT, 10.35, 3)
-    hvac(k, 23.6, 26.8, 19.4, 21.9, RT, 9.75, 2)
+    hvac(k, 11.0, 19.0, 18.6, 23.6, RT, 10.35, 3, phase)
+    hvac(k, 23.6, 26.8, 19.4, 21.9, RT, 9.75, 2, phase)
     k.box("unit", 19.0, 23.6, 20.2, 21.0, RT + 0.25, RT + 0.8)
     for x in (20.0, 22.6):
         k.box("unit_d", x - 0.12, x + 0.12, 20.3, 20.9, RT - 0.02, RT + 0.26)
