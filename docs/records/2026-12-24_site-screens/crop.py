@@ -46,7 +46,7 @@ def save(name, im):
 
 
 save("road-vehicles", crop("stop/near_10", (496, 396, 1296, 876)))  # 上の建物の上の金額の表示を避けて下げる
-save("road-trucks", crop("stop/near_03", (496, 376, 1296, 856)))
+save("road-trucks", crop("stop/near_01", (760, 390, 1560, 870)))
 save("road-citycars", crop("road/cars_02", (406, 336, 1206, 816)))
 save("pedestrians", crop("stop/near_02", (660, 460, 980, 710), 3))  # 男性・女性・子どもがそろう箱
 save("rail-curve", crop("rail_curve_run/corner_se_01_70_70", (580, 365, 1200, 685)))
@@ -100,7 +100,7 @@ save_air("air-apron", air("apron", (0, 58, 1600, 878)))
 save_air("air-large-airliner", air("mixed", (0, 58, 1600, 878)))
 
 
-# ---- 煙: ../2026-12-22_smoke-check/screens.py の撮り方。箱は同じで、コマを選び直す。出力は親フォルダの smoke/screens/ ----
+# ---- 煙: smoke_screens.py（../2026-12-22_smoke-check/screens.py の写し）の撮り方。箱は同じで、コマを選び直す。出力は親フォルダの smoke/screens/ ----
 def smoke_grid(name, box, panels):
     w, h = box[2] - box[0], box[3] - box[1]
     rows = (len(panels) + 1) // 2
@@ -132,3 +132,27 @@ station("station-rail", "st/rail/station_02", (60, 60, 660, 400))
 station("station-truck", "st/road_r/truck_stop_05", (280, 120, 640, 360), (720, 480))
 station("station-tram", "tram_run/own_stop_0", (560, 340, 1160, 700))
 station("station-monorail", "monorail_run/ground_station", (690, 480, 1290, 840))
+
+
+# ---- gui-infra-icons: icon-check の site_shot.py が撮った toolbar.png の、線路のツールバーの先頭 6 個を 2 倍にする ----
+save("gui-infra-icons", crop("icon/toolbar", (0, 80, 288, 128), 2))
+
+
+# ---- 地面: ../2026-12-01_spec-tree-ground-screens/crop.py と同じ組み方で、坂の 2 つは箱を選び直し、雪線と壁は flat_1024_left_3 で撮った物を使う。
+#      出力は親フォルダの tg3/（slopes）・tg2_hills/・tg2_ground/ ----
+def hill(path, box, label):
+    im = crop(path, box).resize((792, 408), Image.LANCZOS)
+    font = ImageFont.truetype("C:/Windows/Fonts/meiryo.ttc", 18)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, d.textlength(label, font=font) + 14, 28], fill=(0, 0, 0))
+    d.text((7, 2), label, font=font, fill=(255, 255, 255))
+    return im
+
+
+slopes = [hill("tg3/hill_single", (236, 230, 1556, 910), "1 段の坂"), hill("tg3/hill_double", (236, 380, 1556, 1060), "2 段の坂")]
+both = Image.new("RGB", (792 * 2 + 4, 408), (255, 255, 255))
+both.paste(slopes[0], (0, 0))
+both.paste(slopes[1], (796, 0))
+save("ground-screen-slopes", both)
+save("ground-screen-snowline", crop("tg2_hills/snow_zoom8", (250, 473, 1350, 1033)))
+save("ground-screen-walls", crop("tg2_ground/walls", (336, 160, 1456, 800)))

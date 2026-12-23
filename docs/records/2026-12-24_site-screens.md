@@ -12,16 +12,18 @@
 
 | 画像（`site/public/spec/`） | 頁 | 写る物 | 撮り方 | 結果 |
 |---|---|---|---|---|
-| road-vehicles・road-trucks・pedestrians・road-citycars | vehicle-road・pedestrian・citycar | バス停・郵便トラック・歩行者・街の車 | [#914 の shoot.py](2026-12-22_spec-screens/shoot.py) と [crop.py](2026-12-24_site-screens/crop.py) | 撮り直した。連番のコマと歩行者の箱（320×250 を 3 倍）を選び直した |
+| road-vehicles・road-trucks・pedestrians・road-citycars | vehicle-road・pedestrian・citycar | バス停・郵便トラック・歩行者・街の車 | [#914 の shoot.py](2026-12-22_spec-screens/shoot.py) と [crop.py](2026-12-24_site-screens/crop.py) | 撮り直した。連番のコマと歩行者の箱（320×250 を 3 倍）を選び直した。road-trucks は、バスが建物に隠れないコマと箱にした。街の並びは前と違う |
 | rail-station・scale-rail・scale-road・road-tram・air-large・building-town・building-winter・industry-chain・industry-wood-chain | rail・scale・road・air・building・industry | 駅・街の建物・産業・空港 | 同上 | 撮り直した。街は撮るたびに本体が道と建物を足すので、道と建物の並びは前と違う |
 | gui-screen-construction・sidewalk・tunnel・arrow | gui | 建てた直後・歩道・地下・矢印 | 同上 | 撮り直した |
 | gui-screen-toolbar・gui-screen-cursor | gui | ツールバー・カーソル | [icon-check の site_shot.py](2026-12-22_icon-check/site_shot.py) | 撮り直した。台本は信号のカーソルを含む 4 つを出すので、前と同じ 3 つに切った。`Builder` の欄には道路の `cursor=` が重なって写るので、説明を直した |
 | rail-curve・rail-tram・rail-monorail・station-tram・station-monorail | vehicle-rail・station | 曲がり・路面電車・モノレール | tools/vehicle_check/ の `*_run.py` | 撮り直した。モノレールは 1 回目に車両が写らず、撮り直した |
 | station-rail・station-truck | station | 駅と荷役所 | [#206 の shoot.py](2026-11-27_spec-stations-screens/shoot.py) | 撮り直した。荷役所は前の向きに合わせ、`Game` に `drive="right"` を足して撮った |
 | air-airport・air-plane・air-apron・air-large-airliner | air | 空港と旅客機 | [#940 の site_shoot.py](2026-12-22_airport-pavement-redraw/site_shoot.py) と crop.py | 撮り直した。飛んでいる機の切り出しの位置を選び直した |
-| tree-screen-4 枚・ground-screen-5 枚 | tree・ground | 木と地面 | [#209 の shoot.py・crop.py](2026-12-01_spec-tree-ground-screens/shoot.py) | 撮り直した。雪線の台地は、前の画像より雪と高さの気候の帯が狭く写る。撮り方の台本と保存データは同じで、差の理由は調べていない（説明の文「高さで決まる気候の帯を越えて、上は雪」は今の画面と合う） |
-| smoke-screen-rail・smoke-screen-truck | smoke | 発車の煙 | [smoke_screens.py](2026-12-24_site-screens/smoke_screens.py) | 撮り直した。コマを選び直した |
-| `docs/images/title.png` | README・トップ | 起動の画面 | `tools/title_shot.py` | 撮り直した（256 色） |
+| gui-infra-icons | gui | 線路のアイコン | [icon-check の site_shot.py](2026-12-22_icon-check/site_shot.py) の toolbar.png と crop.py | 撮り直した（架線の 2 つの絵が前と違う） |
+| tree-screen-4 枚・ground-screen-climates・coast | tree・ground | 木と地面 | [#209 の shoot.py・crop.py](2026-12-01_spec-tree-ground-screens/shoot.py) | 撮り直した |
+| ground-screen-slopes・snowline・walls | ground | 坂・雪線・壁 | [ground_shoot.py](2026-12-24_site-screens/ground_shoot.py) と crop.py | 撮り直した。雪線と壁は保存データを `flat_1024_left_3` にすると、前の画像と同じ気候の帯で写る（`flat_512_left_v64` では帯が違う）。坂と雪線は画面の高さを 1200 にして、丘が切れないようにした |
+| smoke-screen-rail・smoke-screen-truck | smoke | 発車の煙 | [smoke_screens.py](2026-12-24_site-screens/smoke_screens.py) | 撮り直した。コマを選び直した。トラックの「左上へ」の煙は、前の画像と同じく薄い（10 コマのうち煙が写るのは発車の 1 コマ） |
+| `docs/images/title.png` | README・トップ | 起動の画面 | `tools/title_shot.py` | 撮り直した。256 色に減らすとロゴの赤が変わるので、減らさずに保存した（約 1 MB） |
 | air・road・ship・vehicle の directions、signal-sheet、station-layouts、gui-icon-scale | 仕様の図 | 絵のシートの図 | `site/figures/draw_spec_figures.py` | 作り直した |
 
 撮り直していない画像:
