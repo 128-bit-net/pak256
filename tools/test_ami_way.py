@@ -53,6 +53,12 @@ class ConvertTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertNotIn("ami_road_local.", "\n".join(out))
 
+    def test_clip_below_is_added_after_system_type(self):
+        out = ami_way.add_clip_below("obj=way\nsystem_type=1\nimage=a\n", "pak256_x_elev", 0)
+        self.assertEqual(out, "obj=way\nsystem_type=1\nclip_below=0\nimage=a\n")
+        with self.assertRaises(SystemExit):
+            ami_way.add_clip_below("obj=way\nsystem_type=0\n", "pak256_x", 0)
+
     def test_leftover_ami_ref_stops(self):
         with self.assertRaises(SystemExit):
             ami_way.convert_dat(AMI_DAT + "image[ew][0]=ami_road_other.0.3,-128,-64\n", "ami_road_local", "pak256_road_x", VALUES)
@@ -226,6 +232,17 @@ class CommittedTest(unittest.TestCase):
                 if key == "waytype[0]" and spec["kind"] == "canal_crossing":
                     key, value = "waytype[1]", value  # 狭軌 × 運河は入れ替わる（ami_way_hooks.water_first）
                 self.assertIn(f"{key}={value}", lines)
+
+    def test_only_the_monorail_deck_does_not_clip_below(self):
+        """床の下の物を切らない（clip_below=0）のは、モノレールの高架だけ（#1044）。ほかの道は書かない（本体は切る）。"""
+        found = ami_way.specs()
+        clips = {}
+        for name, path in found.items():
+            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
+                lines = [line for line in f.read().splitlines() if line.startswith("clip_below")]
+            if lines:
+                clips[name] = lines
+        self.assertEqual(clips, {"pak256_monorail_track_elev": ["clip_below=0"]})
 
     def test_wide_rail_has_no_front_image_and_the_gauge(self):
         """広軌の道（#654）は手前の絵（frontimage）を持たず、軌間 2.40m（レールの中心 1.2m）の値で描く。
