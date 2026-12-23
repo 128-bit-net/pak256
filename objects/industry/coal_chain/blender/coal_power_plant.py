@@ -8,6 +8,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   石炭の搬入棟 x 56〜72・y 8〜26・8m、開閉所 x 58〜72・y 40〜50、石炭置き場 x 58.2〜74.2・y 54〜70・7m（道に載らないよう、仮の絵より 2.2m 右。#859）。
 - 作り: 街の工場（factory.py）とそろえた煉瓦のボイラー棟とタービン棟に、電気集じん器と煙道・石炭のコンベヤーの覆い・配管の橋・梯子・
   換気筒・油のタンク 2 基を足した（案 B）。案 A・C との比べは docs/records/2026-12-21_industry-ideas/。
+- 夜の灯り（tools/lights.py。#975）: 建屋の窓の一部（LIT_*）、構内の作業灯（白。work_lights）、煙突の頭と中ほどの赤い灯（beacons）。
 """
 import math
 import os
@@ -19,11 +20,12 @@ from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
 from parts_coal import coal_heap, coal_materials, coal_snow, face_points, foot_points, pile_lumps  # noqa: E402
-from parts_industry import (G, beam, bmat, box, cyl, decal_mat, dust_mat, fence, gantry, ground_mat, ladder,  # noqa: E402
+from parts_industry import (G, beam, bmat, box, cyl, decal_mat, dust_mat, fence, gantry, ground_mat, ladder, lit_window,  # noqa: E402
                          mat, ruts, seg_cyl, site, snow_ground_mat, snow_mat, tank, transformer, wbox, weather)
-from parts_industrial import gable, plate, roller_shutter, roof_sheet, steel_door, steel_window, wall_sheet  # noqa: E402
+from parts_industrial import gable, plate, roller_shutter, roof_sheet, steel_door, wall_sheet  # noqa: E402
 from parts_town_a import cone, ventilator  # noqa: E402
 from parts_town_b import parapet_ring  # noqa: E402
+from common import light_mat  # noqa: E402
 from parts import snow_cap  # noqa: E402
 
 CELL = 768
@@ -39,6 +41,15 @@ COALHOUSE = (56.0, 72.0, 8.0, 26.0, 8.0)
 SWITCH = (58.0, 72.0, 40.0, 50.0)
 YARD = (58.2, 74.2, 54.0, 70.0, 7.0)         # 囲いの外（x0 - 0.6）を構内の道（x 53.0〜57.4）に載せない
 OFFICE = (12.0, 26.0, 61.0, 71.0, 7.4)
+
+# 夜に点く窓（73 のうち 26。夜通し動く施設なので街の建物より多い）。作業している階に見えるよう、同じ階で 2〜4 枚続ける。
+# 鍵は (面, 段, 左からの番号)。段は下から 0
+LIT_BOILER = {("+y", 1, 2): "warm", ("+y", 1, 3): "warm", ("+y", 1, 4): "warm", ("+y", 1, 5): "warm_dim",
+              ("+y", 2, 0): "warm_dim", ("+y", 2, 1): "warm", ("+y", 2, 2): "warm_dim",
+              ("+x", 0, 3): "warm", ("+x", 0, 4): "warm", ("+x", 1, 3): "warm", ("+x", 1, 4): "warm", ("+x", 1, 0): "warm", ("+x", 1, 1): "warm"}
+LIT_TURBINE = {("+y", 1, 2): "warm_dim", ("+y", 1, 3): "warm", ("+y", 1, 4): "warm", ("+x", 1, 2): "warm_dim", ("+y", 0, 6): "warm_dim", ("+x", 0, 0): "warm"}
+LIT_OFFICE = {("+y", 1, 2): "warm_dim", ("+y", 1, 3): "warm", ("+y", 1, 4): "warm", ("+y", 0, 0): "warm_dim", ("+y", 0, 1): "warm_dim",
+              ("+x", 1, 0): "warm_dim", ("+x", 1, 1): "warm"}
 
 
 def build(variant):
@@ -114,6 +125,8 @@ def build(variant):
 
     if extra:
         equipment(P, steel, clad, conc, dark, rail, trgreen)
+    beacons(P)
+    work_lights(P)
     if worn:
         grime_marks(P)
     if winter:
@@ -145,10 +158,10 @@ def boiler_house(P, brick, conc, coping, flat, sash, g_lo, g_hi):
         # 縦長の鋼製の窓（柱の間に 1 つずつ、帯の間に 2 段）
         for k in range(n):
             a = a0 + (a1 - a0) * (k + 0.5) / n
-            steel_window(P, side, p, a, 2.6, 2.0, 5.6, 2, 4, sash, g_lo, g_hi, coping)
-            steel_window(P, side, p, a, 10.2, 2.0, 4.6, 2, 3, sash, g_lo, g_hi, coping)
+            lit_window(P, LIT_BOILER.get((side, 0, k)), side, p, a, 2.6, 2.0, 5.6, 2, 4, sash, g_lo, g_hi, coping)
+            lit_window(P, LIT_BOILER.get((side, 1, k)), side, p, a, 10.2, 2.0, 4.6, 2, 3, sash, g_lo, g_hi, coping)
             if (side, k) != ("+x", 2):   # コンベヤーが壁に入る所には窓を置かない（#881）
-                steel_window(P, side, p, a, 16.3, 2.0, 1.8, 2, 1, sash, g_lo, g_hi)
+                lit_window(P, LIT_BOILER.get((side, 2, k)), side, p, a, 16.3, 2.0, 1.8, 2, 1, sash, g_lo, g_hi)
 
 
 def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, dark, leaf, extra, winter=False):
@@ -175,9 +188,9 @@ def turbine_hall(P, panel, conc, coping, roofm, sash, g_lo, g_hi, shut, rail, da
         for k in range(n):
             a = a0 + (a1 - a0) * (k + 0.5) / n
             w = (a1 - a0) / n - 1.3
-            steel_window(P, side, p, a, 7.4, w, 4.8, 4, 2, sash, g_lo, g_hi, coping)
+            lit_window(P, LIT_TURBINE.get((side, 1, k)), side, p, a, 7.4, w, 4.8, 4, 2, sash, g_lo, g_hi, coping)
             if (side, k) not in (("+x", 2), ("+y", 0)):   # 巻き上げ戸と、+y の左端の扉の区画には 1 階の窓を置かない
-                steel_window(P, side, p, a, 2.2, min(w, 2.6), 2.2, 2, 2, sash, g_lo, g_hi, coping)
+                lit_window(P, LIT_TURBINE.get((side, 0, k)), side, p, a, 2.2, min(w, 2.6), 2.2, 2, 2, sash, g_lo, g_hi, coping)
     # 搬入口（+x の面。機器を入れる大きな巻き上げ戸）
     roller_shutter(P, "+x", x1, y0 + 2.5 * (y1 - y0) / 4, 4.0, 5.0, shut, rail, rail, dark, period=0.55, amp=0.05)
     steel_door(P, "+y", y1, x0 + 2.75, 0.9, 2.1, sash, leaf, g_hi, hood=coping, step=conc)
@@ -199,6 +212,29 @@ def chimney(P, cbrick, conc, coping, dark):
         return r0 + (r1 - r0) * (z - zc0) / (zc1 - zc0)
     for zb in (12.0, 20.0):
         cone("c_band", P, cx, cy, zb, zb + 0.3, rad(zb) + 0.06, rad(zb + 0.3) + 0.06, coping, verts=40)
+
+
+def beacons(P):
+    """煙突の赤い灯（航空障害灯）。口の縁と中ほどの帯の、画面で見える側に置く（輪郭の外へは出さない）。昼も赤いので、1 つ 2〜3px に抑える"""
+    red = light_mat(mat("p_beacon", (0.75, 0.02, 0.015), rough=0.4), "tail")
+    cx, cy, r0, r1, top = CHIM
+    for z, r, angles in ((top - 0.42, r1 + 0.15, (-8, 45, 98)), (20.36, 1.70, (8, 82))):
+        for q in angles:
+            x, y = cx + r * math.cos(math.radians(q)), cy + r * math.sin(math.radians(q))
+            box("beacon", x - 0.15, x + 0.15, y - 0.15, y + 0.15, z, z + 0.26, red, parent=P)
+
+
+def work_lights(P):
+    """構内の作業灯（白い小さな灯具。lamp は 1 点でも映った画素を灯りにするので、約 2px に見えるよう 0.2m にする）。機械と搬入の動線に沿って置く: コンベヤーの覆いの側面・搬入口の上・開閉所の門形"""
+    lamp = light_mat(mat("p_worklamp", (0.58, 0.58, 0.57), rough=0.5), "lamp")
+    for x in (52.5, 47.5, 42.5, 37.5):      # コンベヤーの覆い（傾き 10 / 24.4）の +y の側面の上寄り
+        z = 7.4 + (56.4 - x) * 10.0 / 24.4 + 1.7
+        box("worklamp", x - 0.09, x + 0.09, 19.28, 19.42, z, z + 0.16, lamp, parent=P)
+    for x in (COALHOUSE[0] + 4.5, COALHOUSE[0] + 11.5):      # 搬入棟の戸の上
+        wbox(P, "+y", COALHOUSE[3], x - 0.09, x + 0.09, 0.0, 0.24, 5.75, 5.91, lamp, name="worklamp")
+    wbox(P, "+x", TURBINE[1], 43.41, 43.59, 0.0, 0.24, 6.0, 6.16, lamp, name="worklamp")      # タービン棟の搬入口の上
+    for x in (SWITCH[0] + 1.5, SWITCH[0] + 12.5):      # 開閉所の門形の手前のけた
+        box("worklamp", x - 0.09, x + 0.09, 43.3, 43.5, 6.5, 6.66, lamp, parent=P)
 
 
 def coal_house(P, clad, conc, roofm, shut, rail, dark, steel):
@@ -271,13 +307,13 @@ def office(P, plaster, conc, coping, flat, sash, g_lo, g_hi, leaf):
     parapet_ring(P, x0, x1, y0, y1, H - 0.6, H, 0.25, 0.0, plaster, coping, cap_h=0.1, cap_out=0.04)
     for k in range(6):
         a = x0 + 1.5 + k * 2.2
-        for z in (1.3, 4.3):
+        for row, z in enumerate((1.3, 4.3)):
             if not (k == 2 and z < 2):
-                steel_window(P, "+y", y1, a, z, 1.4, 1.5, 2, 1, sash, g_lo, g_hi, coping)
+                lit_window(P, LIT_OFFICE.get(("+y", row, k)), "+y", y1, a, z, 1.4, 1.5, 2, 1, sash, g_lo, g_hi, coping)
     for k in range(4):
         a = y0 + 1.6 + k * 2.3
-        for z in (1.3, 4.3):
-            steel_window(P, "+x", x1, a, z, 1.4, 1.5, 2, 1, sash, g_lo, g_hi, coping)
+        for row, z in enumerate((1.3, 4.3)):
+            lit_window(P, LIT_OFFICE.get(("+x", row, k)), "+x", x1, a, z, 1.4, 1.5, 2, 1, sash, g_lo, g_hi, coping)
     steel_door(P, "+y", y1, x0 + 1.5 + 2 * 2.2, 1.6, 2.2, sash, leaf, g_hi, hood=coping, step=conc)
 
 

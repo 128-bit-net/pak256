@@ -139,6 +139,7 @@ def scene_forest(t, snow):
 
 FOREST = dict(
     key="forest_plantation", name="pak256_forest_plantation", w=3, h=3, seasons=2, scene=scene_forest,
+    lit=True,
     png_by="blender/render_forest_plantation.py",  # 絵は Blender（#883）。ここは表だけ書く（scene_forest は使わない）
     dat={
         "location": "Land", "mapcolor": 87, "distributionweight": 1,
@@ -181,6 +182,7 @@ def scene_sawmill(t, snow):
 
 SAWMILL = dict(
     key="sawmill", name="pak256_sawmill", w=2, h=2, seasons=2, scene=scene_sawmill,
+    lit=True,
     png_by="blender/render_sawmill.py",  # 絵は Blender（#832）。ここは表だけ書く（scene_sawmill は使わない。煙突の寸法 SAW_CHIMNEY は表の煙の位置に使う）
     chimney=SAW_CHIMNEY,  # 煙突を持つ物は寸法を持つ。tools/test_smoke.py が、表の煙の位置と合うかを見る
     dat={
@@ -229,6 +231,7 @@ def scene_furniture_factory(t, snow):
 
 FURNITURE_FACTORY = dict(
     key="furniture_factory", name="pak256_furniture_factory", w=2, h=2, seasons=2, scene=scene_furniture_factory,
+    lit=True,
     png_by="blender/render_furniture_factory.py",  # 絵は Blender（#887）。ここは表だけ書く（scene_furniture_factory は使わない）
     dat={
         "location": "City", "mapcolor": 186, "distributionweight": 1,
@@ -273,6 +276,7 @@ def scene_furniture_store(t, snow):
 
 FURNITURE_STORE = dict(
     key="furniture_store", name="pak256_furniture_store", w=2, h=2, seasons=2, scene=scene_furniture_store,
+    lit=True,
     png_by="blender/render_furniture_store.py",  # 絵は Blender（#887）。ここは表だけ書く（scene_furniture_store は使わない）
     dat={
         "location": "City", "mapcolor": 137, "distributionweight": 1,

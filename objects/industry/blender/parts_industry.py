@@ -16,8 +16,9 @@ from mathutils import Vector
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "objects", "city", "town_buildings", "blender"))
 
-from common import G, box, cyl, mat, mul, scalar_to_color  # noqa: E402,F401
-from parts import _make_consistent, _range, bmat, decal_mat, mesh_obj, snow_mat, wbox  # noqa: E402,F401
+from common import G, box, cyl, light_mat, mat, mul, scalar_to_color  # noqa: E402,F401
+from parts import _make_consistent, _range, bmat, decal_mat, light_inside, mesh_obj, snow_mat, wbox  # noqa: E402,F401
+from parts_industrial import steel_window  # noqa: E402
 
 
 # 雪の地面（敷地の舗装・砂利が雪に覆われた色）。製材所（#832）と同じ値にそろえる。屋根の雪は街の建物と同じ parts.snow_mat(P, name, drift=True)
@@ -40,6 +41,26 @@ def site(name, cx, cy):
     bpy.context.scene.collection.objects.link(P)
     P.location = G(-cx, -cy, 0)
     return P
+
+
+# ---------- 夜の灯り（tools/lights.py。#975） ----------
+def lit_window(P, lit, side, p, a, z, w, h, nx, ny, sash, g_lo, g_hi, sill=None, inset=(0.2, 0.17, 0.2)):
+    """鋼製の窓。lit（灯りの名前か None）があれば、ガラスの内側だけを点ける（inset は、残す縁の左右・下・上）。
+    桟も光らせる（消すと、点の並びに見える。街の工場と同じ）。縦の桟は弱い灯りにして割りを残し、横の桟はガラスと同じ灯りにする
+    （弱くすると、斜めの細い線が 1 画素おきの点線になった）"""
+    before = set(P.children)
+    steel_window(P, side, p, a, z, w, h, nx, ny, sash, g_lo, g_hi, sill)
+    if lit:
+        rows = {o for o in set(P.children) - before if o.name.startswith("tran")}
+        a0, a1, z0, z1 = a - w / 2 + inset[0], a + w / 2 - inset[0], z + inset[1], z + h - inset[2]
+        light_inside(P, before | rows, side, a0, a1, z0, z1, {g_lo: lit, g_hi: lit, sash: "floor"})
+        light_inside(P, set(P.children) - rows, side, a0 + 0.04, a1 + 0.04, z0, z1, {sash: lit})   # ガラスより 0.04m 前にある分をずらし、画面で端をそろえる
+
+
+def work_lamp(P, x, y, z):
+    """作業灯（白い小さな灯具。中心 x・y・z）。lamp は 1 点でも映った画素を灯りにするので、約 2px に見えるよう 0.2m にする"""
+    m = light_mat(mat("p_worklamp", (0.58, 0.58, 0.57), rough=0.5), "lamp")
+    box("worklamp", x - 0.09, x + 0.09, y - 0.09, y + 0.09, z - 0.08, z + 0.08, m, parent=P)
 
 
 # ---------- 材質の汚れ（使い込んだ案） ----------

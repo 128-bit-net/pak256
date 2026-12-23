@@ -15,9 +15,9 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
-from parts_industry import SNOW_GROUND, G, _lin, bmat, box, cyl, mesh_obj, wbox  # noqa: E402
+from parts_industry import SNOW_GROUND, G, _lin, bmat, box, cyl, lit_window, mesh_obj, wbox  # noqa: E402
 from parts import SNOW_COLOR, _range, slope  # noqa: E402
-from parts_industrial import gable, plate, roof_sheet, steel_window, stripe  # noqa: E402
+from parts_industrial import gable, plate, roof_sheet, stripe  # noqa: E402
 
 Z0 = 0.2          # 地面の高さ
 SITE = 79.2
@@ -670,8 +670,8 @@ def hut(P, x0, x1, y0, y1, top=4.0, porch=1.7, snow=None):
     wbox(P, "+y", yw, xd - 0.62, xd + 0.62, -0.02, 0.08, 0.60, 2.2, m["frame"], name="hdf")
     wbox(P, "+y", yw, xd - 0.5, xd + 0.5, -0.05, 0.11, 0.58, 2.08, m["door"], name="hdoor")
     for x in (x0 + (x1 - x0) * 0.2, x0 + (x1 - x0) * 0.86):
-        steel_window(P, "+y", yw, x, 1.2, 1.3, 0.85, 2, 1, m["frame"], m["g_lo"], m["g_hi"])
-    steel_window(P, "+x", x1, ym, 1.35, 1.7, 1.0, 2, 1, m["frame"], m["g_lo"], m["g_hi"], sill=m["frame"])
+        lit_window(P, "warm", "+y", yw, x, 1.2, 1.3, 0.85, 2, 1, m["frame"], m["g_lo"], m["g_hi"], inset=(0.12, 0.1, 0.12))
+    lit_window(P, "warm", "+x", x1, ym, 1.35, 1.7, 1.0, 2, 1, m["frame"], m["g_lo"], m["g_hi"], m["frame"], inset=(0.12, 0.1, 0.12))
     for yy in (y0, yw):              # 角の柱
         wbox(P, "+x", x1, yy + (-0.04 if yy == y0 else -0.2), yy + (0.2 if yy == y0 else 0.04), -0.1, 0.05, 0.56, ze - 0.02, m["post"], name="hcorner")
     box("hstep", xd - 0.8, xd + 0.8, y1 + 0.0, y1 + 0.55, 0.05, 0.34, m["stone"], parent=P)

@@ -10,6 +10,8 @@
 
 配置の座標は敷地の奥の角が原点。単位は m。
 共通部品に渡すときに敷地中心を原点に変換する。
+夜の灯り（tools/lights.py。#975）は、製材建屋の窓と越屋根の明かり取り、ボイラー室の窓（暖色）、
+上屋の柱・建屋の壁・搬入口の作業灯（白）と、上屋の灯りが当たる手前の板の束（弱い暖色）。
 カメラ、光、縮尺、縮小、特別色の処理は共通の道具に任せる。
 """
 
@@ -27,8 +29,10 @@ sys.path.insert(
     ),
 )
 
+sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 from common import box, cyl, mat
-from parts import bmat, snow_mat
+from parts import bmat, light_inside, snow_mat
+from parts_industry import lit_window, work_lamp
 from parts_industrial import (
     downpipe,
     gutter,
@@ -36,7 +40,6 @@ from parts_industrial import (
     roller_shutter,
     roof_sheet,
     steel_door,
-    steel_window,
     stripe,
 )
 from parts_town_a import cone, ventilator
@@ -81,6 +84,8 @@ FRONT_STACKS = (
     (28.0, 46.0, 8.0, 3.4, 2),
     (38.0, 46.0, 8.0, 3.4, 2),
 )
+
+MILL_LIT = {1: "warm", 2: "warm", 3: "warm", 4: "warm_dim"}   # 夜に点く製材建屋の窓（左からの番号）
 
 CUT_RIM = 0.080
 CUT_COLOR = (0.90, 0.660, 0.345)
@@ -452,9 +457,9 @@ def sheet(P, name, x0, x1, ye, ze, yh, zh, material, amp=RIB_AMP):
     )
 
 
-def window(P, m, side, wall, center, z, width, height, nx=2, ny=2):
-    steel_window(
-        P, side, u(wall), u(center), z,
+def window(P, m, side, wall, center, z, width, height, nx=2, ny=2, lit=None):
+    lit_window(
+        P, lit, side, u(wall), u(center), z,
         width, height, nx, ny,
         m["sash"], m["glass_lo"], m["glass_hi"], m["coping"],
     )
@@ -529,8 +534,8 @@ def mill(P, doors, m):
     )
 
     for i in range(6):
-        steel_window(
-            P, "+y", u(y1), u(9.0 + 4.0 * i), 2.20,
+        lit_window(
+            P, MILL_LIT.get(i), "+y", u(y1), u(9.0 + 4.0 * i), 2.20,
             2.32, 2.12, 2, 2,
             m["sash"], m["mill_glass_lo"],
             m["mill_glass_hi"], m["coping"],
@@ -592,15 +597,15 @@ def mill(P, doors, m):
             GROUND, 6.46, m["trim"], 0.32,
         )
 
-    steel_window(
-        P, "+y", u(my1), u(19.0), 7.17,
+    lit_window(
+        P, "warm_dim", "+y", u(my1), u(19.0), 7.17,
         26.4, 0.72, 18, 1,
-        m["sash"], m["sky"], m["sky"],
+        m["sash"], m["sky"], m["sky"], inset=(0.15, 0.08, 0.08),
     )
-    steel_window(
-        P, "+x", u(x1), u(14.0), 7.17,
+    lit_window(
+        P, "warm_dim", "+x", u(x1), u(14.0), 7.17,
         3.65, 0.72, 3, 1,
-        m["sash"], m["sky"], m["sky"],
+        m["sash"], m["sky"], m["sky"], inset=(0.15, 0.08, 0.08),
     )
 
     monitor_roof(P, m)
@@ -644,8 +649,8 @@ def boiler_house(P, doors, m):
         m["sash"], m["door"], m["glass_hi"],
         hood=m["trim"], step=m["concrete"],
     )
-    window(P, m, "+y", y1, 45.35, 1.74, 2.15, 1.6)
-    window(P, m, "+x", x1, 14.50, 2.02, 3.6, 1.35, 3, 1)
+    window(P, m, "+y", y1, 45.35, 1.74, 2.15, 1.6, lit="warm")
+    window(P, m, "+x", x1, 14.50, 2.02, 3.6, 1.35, 3, 1, lit="warm")
 
     sheet(
         P, "boiler_roof",
@@ -935,10 +940,16 @@ def drying_shed(P, m):
 
     for j, y in enumerate((29.0, 33.0)):
         for i, x in enumerate((28.0, 35.0, 42.0)):
+            before = set(P.children)
             lumber_stack(
                 P, m, x, y, 5.6, 2.8,
                 3 - ((i + j) % 2), index=i + 3 * j,
             )
+            if j:   # 手前の束の +y の面だけ、上屋の作業灯が当たる
+                light_inside(
+                    P, before, "+y", u(x) - 1, u(x) + 7, 0.0, 5.0,
+                    {c: "floor" for c in m["lumber"]}, u(y + 2.8) - 0.03, u(y + 2.8) + 0.05,
+                )
 
 
 # ---------- 案Bの設備 ----------
@@ -1359,6 +1370,16 @@ def boiler_ladder(P, m):
         )
 
 
+def lamps(P):
+    """夜の作業灯: 乾燥の上屋の柱の上・丸太の受け渡し台を照らす建屋の壁・搬入口の上"""
+    for x in (27.60, 34.30, 41.30, 48.40):
+        work_lamp(P, u(x), u(SHED_FRONT + 0.30), 3.40)
+    for x in (11.0, 19.0, 27.0):
+        work_lamp(P, u(x), u(MILL[3] + 0.23), 5.45)
+    work_lamp(P, u(MILL[1] + 0.12), u(14.0), 5.55)
+    work_lamp(P, u(40.4), u(19.12), 3.35)
+
+
 def snow_caps(P):
     """冬: 野外の丸太の山の上の段と、出荷待ちの板の束の上に雪を載せる（屋根の雪は sheet が足す）。
     乾燥の上屋の中の束は屋根の下なので載せない。設備の細い所（梯子・配管・煙突）にも載せない。"""
@@ -1409,6 +1430,7 @@ def build(variant):
     mill(P, doors, m)
     boiler_house(P, doors, m)
     chimney(P, m)
+    lamps(P)
 
     for pile in LOG_PILES:
         log_pile(P, m, *pile)
