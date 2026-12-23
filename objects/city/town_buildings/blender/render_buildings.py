@@ -2,6 +2,7 @@
 
 このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256。灯りのある物 LIT は、下に front の行を足す）を
 `objects/city/town_buildings/<名前>.png` に書く。表（.yaml）は draw_buildings.py が書く（このスクリプトは書かない）。
+向きのある建物（TURNED）は、行を配置 0〜7 の順に並べる: 上の 8 行が back、下の 8 行が front（#1051）。
 足元の影と敷地（ground.py。#1010）は別に描き、back の行の建物の後ろに重ねる。影は半透明の黒で、升の中だけ（tools/blender/shadow.py）。
 足元の無い建物だけのシートは <作業フォルダ>/<名前>/building.png に残る。
 
@@ -38,6 +39,14 @@ GREY_KEYS = ("house_small", "office", "row_house", "factory", "apartment", "shop
 LIT = {"office": 4, "shop": 1, "store": 1, "apartment": 1, "house_small": 1, "house_wide": 1, "row_house": 1,
        "townhall": 1, "factory": 1, "workshop": 1, "warehouse": 1,
        "apartment_tile": 1, "apartment_gable": 1, "store_terrace": 1, "store_round": 1, "office_stone": 1, "office_brick": 1}
+
+
+# 向きが 8 つの建物（dims 1,1,8）。モデルと足元は、変種の名前に配置の番号を持つ（blender/turns.py）
+TURNED = ("row_house",)
+
+
+def layouts_of(key):
+    return 8 if key in TURNED else 1
 
 
 # コマの間で、これより色が違う画素だけを動いた部品とする（それ以下は描画のノイズ。実測で 16 以下。2026-12-23）
@@ -82,22 +91,44 @@ def save_lit(model, work, out, phases, blender, level=None):
     sheet.save(out)
 
 
-def ground_cells(key, work, blender):
-    """足元（影と敷地）を描いて、季節ごとの {季節: RGBA のセル} を返す。敷地の物は不透明、影は半透明の黒。"""
-    names = [f"{key}_{what}_{s}" for what in ("shadow", "site") for s in SEASONS]
-    got = render.cells(os.path.join(HERE, "ground.py"), work, ["ref"] + names, blender, rgba=True)
-    out = {}
-    for s in SEASONS:
-        dark = shadow.from_renders(os.path.join(work, "ref_raw.png"), os.path.join(work, f"{key}_shadow_{s}_raw.png"))
-        out[s] = shadow.under(shadow.picture(dark), shadow.fill_edge(shadow.in_tile(level_greys(got[f"{key}_site_{s}"], *SITE_GREYS))))
+def save_turned(model, work, out, layouts, blender, level=None):
+    """向きのある建物のシートを書く（動く部品は無い）。行は配置の順に、back（layouts 行）の下に front（灯り。layouts 行）。"""
+    got = {}
+    for n in range(layouts):  # 配置ごとに Blender を分ける（GPU の枠を途中で譲れる）
+        got.update(render.lit_cells(model, work, [f"{s}_{n}" for s in SEASONS], blender, level=level))
+    rows = [post.sheet([got[f"{s}_{n}"][side] for s in SEASONS]) for side in (0, 1) for n in range(layouts)]
+    sheet = Image.new("RGBA", (rows[0].width, sum(r.height for r in rows)), (0, 0, 0, 0))
+    for i, r in enumerate(rows):
+        sheet.paste(r, (0, 256 * i))
+    sheet.save(out)
+
+
+def ground_cells(key, work, blender, layouts=1):
+    """足元（影と敷地）を描いて、配置ごとの {季節: RGBA のセル} の一覧を返す。敷地の物は不透明、影は半透明の黒。"""
+    def name(n, what, s):
+        return f"{key}_{n}_{what}_{s}" if layouts > 1 else f"{key}_{what}_{s}"
+
+    got = {}
+    for n in range(layouts):  # 配置ごとに Blender を分ける（GPU の枠を途中で譲れる）。影の基準の ref は最初の 1 回だけ
+        names = [name(n, what, s) for what in ("shadow", "site") for s in SEASONS]
+        got.update(render.cells(os.path.join(HERE, "ground.py"), work, (["ref"] if n == 0 else []) + names, blender, rgba=True))
+    out = []
+    for n in range(layouts):
+        out.append({})
+        for s in SEASONS:
+            dark = shadow.from_renders(os.path.join(work, "ref_raw.png"), os.path.join(work, f"{name(n, 'shadow', s)}_raw.png"))
+            site = shadow.fill_edge(shadow.in_tile(level_greys(got[name(n, "site", s)], *SITE_GREYS)))
+            out[n][s] = shadow.under(shadow.picture(dark), site)
     return out
 
 
 def add_ground(building, grounds):
-    """建物だけのシート（一番上の行が back の夏・冬）の back の後ろに、足元を重ねたシートを返す。建物の画素と front の行は変わらない。"""
+    """建物だけのシート（上の行から配置ごとの back の夏・冬）の back の後ろに、足元を重ねたシートを返す。建物の画素と front の行は変わらない。"""
     out = building.copy()
-    for i, s in enumerate(SEASONS):
-        out.paste(shadow.under(grounds[s], building.crop((256 * i, 0, 256 * (i + 1), 256))), (256 * i, 0))
+    for n, seasons in enumerate(grounds):
+        for i, s in enumerate(SEASONS):
+            box = (256 * i, 256 * n, 256 * (i + 1), 256 * (n + 1))
+            out.paste(shadow.under(seasons[s], building.crop(box)), box[:2])
     return out
 
 
@@ -118,11 +149,14 @@ def main(argv=None):
         building = os.path.join(work, "building.png")
         if not a.ground_only:
             os.makedirs(work, exist_ok=True)
-            save_lit(model, work, building, LIT[key], a.blender, level)
+            if key in TURNED:
+                save_turned(model, work, building, layouts_of(key), a.blender, level)
+            else:
+                save_lit(model, work, building, LIT[key], a.blender, level)
         elif not os.path.isfile(building):
             sys.exit(f"[buildings] 建物だけの絵が無い: {building}（--ground-only を付けずに流す）")
         with Image.open(building) as img:
-            add_ground(img.convert("RGBA"), ground_cells(key, os.path.join(work, "ground"), a.blender)).save(out)
+            add_ground(img.convert("RGBA"), ground_cells(key, os.path.join(work, "ground"), a.blender, layouts_of(key))).save(out)
         print(f"[buildings] {key}.png を書いた", flush=True)
 
 

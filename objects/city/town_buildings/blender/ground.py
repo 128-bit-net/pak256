@@ -4,6 +4,7 @@ render_buildings.py が、建物の絵とは別に描かせて、建物の後ろ
 - ref: 何も無い灰色の地面。
 - <建物>_shadow_<季節>: 同じ灰色の地面に、建物と敷地の物の影だけを落とした絵（物はカメラに写さない）。ref との明るさの比が影の濃さ。
 - <建物>_site_<季節>: 敷地の物だけ（背景は透明）。建物はカメラに写さず、敷地の上に影を落とす。
+向きの番号のある建物（TURNED。#1051）は <建物>_<番号>_shadow_<季節>・<建物>_<番号>_site_<季節> も持ち、敷地も建物と一緒に回す（回し方は turns.py）。
 建物ごとの敷地は下の関数（座標は升の中心が原点。正面は +y = 画面の左下）。部品と決まりは parts_ground.py、決めたことは docs/buildings.md の「影と敷地」。
 """
 import importlib.util
@@ -11,7 +12,9 @@ import os
 
 import bpy
 
+import turns
 from common import box, mat
+from parts_corner import outset, poly
 from parts_ground import EDGE, H, Site
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,6 +69,62 @@ def row_house(s):
         s.box("soil", ad + 1.2, min(ad + 5.45, r[1] + 0.3), r[3] + 0.05, r[3] + 1.3, 0.07)
         s.box("kerb", ad + 1.2, min(ad + 5.45, r[1] + 0.3), r[3] + 1.3, r[3] + 1.6, 0.13)
     s.box("soil", r[1], r[1] + 1.15, -4.2, 1.0, 0.07)
+
+
+def row_house_yard(s):
+    """長屋の裏（番号 1〜3 だけ。番号 0 では建物の後ろ）: 戸ごとに分けた小さな庭。勝手口の前の石と踏み石、低い生け垣"""
+    r = (-10.0, 10.0, -4.5, 4.5)
+    w = 20.0 / 6
+    s.box("soil", r[0] - 1.15, r[0], -2.2, 4.2, 0.07)                    # 裏側の妻の植え込み
+    for k in range(3):
+        x0 = r[0] + 2 * w * k
+        ab = x0 + 1.5 * w                                                # 勝手口
+        s.box("slab", ab - 0.8, ab + 0.8, r[2] - 1.3, r[2], 0.06)
+        s.steps(ab, -8.9, -5.9, w=1.2)
+        s.box("soil", x0 + 0.45, x0 + 2.6, r[2] - 1.15, r[2] - 0.05, 0.07)
+    s.box("gravel", r[0] + 0.3, -w - 0.5, -10.9, -5.9, 0.04)
+    s.box("gravel", w + 0.5, r[1] - 0.3, -10.9, -5.9, 0.04)
+    s.box("soil", -w + 0.8, 0.6, -10.7, -6.7, 0.08)                       # 中の戸は菜園（低い葉の列。花の色は置かない）
+    for i in range(12):
+        s.bush(-w + 1.3 + 0.95 * (i % 3), -10.2 + (i // 3), 0.36, 0.4, i // 3)
+    s.bench(-8.3, -8.6)
+    for i, (x, y) in enumerate(((4.7, -9.6), (5.7, -8.6), (4.8, -7.8))):
+        s.bush(x, y, 0.6, 0.7, i)
+    for x in (-w, w):
+        s.hedge(x - 0.4, x + 0.4, -10.9, -6.9, 0.65)
+    s.hedge(-10.3, 10.3, -EDGE + 0.2, -EDGE + 1.1, 0.7)
+
+
+def row_house_corner(s):
+    """角の長屋（番号 4〜7。番号 4 の向き）: 角の戸から升の角へ石の道、+y・+x の戸の前と窓の下は番号 0 と同じ。裏は砂利の中庭"""
+    m = load("row_house")
+    e, o, c, yard = m.CE, m.CO, m.CCUT, m.CN
+
+    def both(mt, x0, x1, y0, y1, z):
+        """(x, y) と、x と y を入れ替えた所の 2 つに置く"""
+        s.box(mt, x0, x1, y0, y1, z)
+        s.box(mt, y0, y1, x0, x1, z)
+
+    poly("site_conc", outset([(o, o), (e, o), (e, c), (c, e), (o, e)], 0.7), 0.0, 0.05, s.m["conc"], s.P)
+    ad = m.CBAYS[m.CDOOR]
+    both("slab", ad - 1.0, ad + 1.0, e, e + 1.4, 0.06)
+    for y in (e + 1.7, e + 3.22):
+        both("slab", ad - 0.7, ad + 0.7, y, y + 1.0, 0.055)
+    for a0, a1 in ((o, ad - 1.2), (ad + 1.2, c - 0.3)):                  # 窓の下の植え込みと縁石
+        both("soil", a0, a1, e + 0.05, e + 1.3, 0.07)
+        both("kerb", a0, a1, e + 1.3, e + 1.6, 0.13)
+    both("soil", yard + 0.8, e - 0.8, o - 1.15, o, 0.07)                 # 妻の植え込み
+    # 角の戸の道: 対角線に沿う幅 2.7m。端は升の 2 辺に接する
+    q, b, k, g = m.CJ + (m.CHALF + 0.3) / 2 ** 0.5, 1.35 / 2 ** 0.5, H - 2.2, H - 1.85 * 2 ** 0.5
+    poly("site_path", [(q - b, q + b), (k - 2 * b, k), (g, H), (H, H), (H, g), (k, k - 2 * b), (q + b, q - b)], 0.0, 0.065, s.m["slab"], s.P)
+    # 中庭: 砂利と、木の下の土、勝手口の前の石、ベンチ。外の 2 辺に低い生け垣
+    s.box("gravel", o, yard - 1.4, o, yard - 1.4, 0.06)
+    s.box("soil", o + 0.2, o + 2.7, o + 0.2, o + 2.7, 0.085)
+    a = m.CYARD[0]
+    both("slab", a - 0.8, a + 0.8, yard - 1.4, yard, 0.06)
+    s.bench(-3.6, -7.0)
+    s.hedge(-EDGE + 0.2, -EDGE + 1.1, yard + 0.4, e + 1.0, 0.7)
+    s.hedge(yard + 0.4, e + 1.0, -EDGE + 0.2, -EDGE + 1.1, 0.7)
 
 
 def apartment(s):
@@ -265,7 +324,10 @@ def office_brick(s):
 
 SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory,
                              apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick)}
-VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in SITES for what in ("shadow", "site") for season in SEASONS)
+# 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地, 番号 4〜7 の敷地)}
+TURNED = {"row_house": (row_house_yard, row_house_corner)}
+VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))
+                            for what in ("shadow", "site") for season in SEASONS)
 
 
 def load(key):
@@ -274,6 +336,17 @@ def load(key):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def lay_site(s, key, n):
+    """番号 n の敷地を置いて、建物と同じだけ回す"""
+    if turns.is_corner(n):
+        TURNED[key][1](s)
+    else:
+        SITES[key](s)
+        if n:
+            TURNED[key][0](s)
+    turns.turn(s.P, n)
 
 
 def hidden_building(key, season):
@@ -296,10 +369,11 @@ def build(variant):
     if variant == "ref":
         catcher("grey", (0.3, 0.3, 0.3))
         return
-    key, what, season = variant.rsplit("_", 2)
-    hidden_building(key, season)
+    name, what, season = variant.rsplit("_", 2)
+    key, n = turns.split(name)
+    hidden_building(key, f"{season}_{n}" if key in TURNED else season)
     s = Site(season == "winter")
-    SITES[key](s)
+    lay_site(s, key, n)
     if what == "shadow":
         for o in s.P.children:
             o.visible_camera = False
