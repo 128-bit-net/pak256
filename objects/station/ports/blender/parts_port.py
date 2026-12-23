@@ -11,7 +11,7 @@ import bpy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
 import parts_snow as SN  # noqa: E402
-from common import G, box, cyl, mat, player_mat  # noqa: E402
+from common import G, box, cyl, light_mat, mat, player_mat  # noqa: E402
 
 TILE = 26.4
 SLOPE_M = 32 / 5.94                    # 坂の 1 段の高さ（m。draw_ports.py の SLOPE_M）
@@ -224,12 +224,13 @@ def bollard(water, s, t, z, M, head_player, sub=False, parent=None):
 
 
 def stop_sign(water, s, t, z, M, parent=None):
-    """停留所の標識（今の絵と同じ黄。会社の色にしない）。"""
+    """停留所の標識（今の絵と同じ黄。会社の色にしない）。丸板は、停留所の標識と同じ決まりで夜に灯る（stop_sheet.sign_colors。#1028）。"""
     x, y = xy(water, s, t)
+    ring, disc = light_mat(M["white"], "lamp"), light_mat(M["yellow"], "lamp")
     box("signpole", x - 0.06, x + 0.06, y - 0.06, y + 0.06, z, z + 3.3, M["steel"], parent=parent)
     for ax in ("x", "y"):
-        cyl("sign_" + ax, x, y, z + 3.0, 0.6, 0.1, ax, M["white"], verts=26, parent=parent)
-        cyl("signin_" + ax, x + (0.06 if ax == "x" else 0), y + (0.06 if ax == "y" else 0), z + 3.0, 0.43, 0.02, ax, M["yellow"], verts=26, parent=parent)
+        cyl("sign_" + ax, x, y, z + 3.0, 0.6, 0.1, ax, ring, verts=26, parent=parent)
+        cyl("signin_" + ax, x + (0.06 if ax == "x" else 0), y + (0.06 if ax == "y" else 0), z + 3.0, 0.43, 0.02, ax, disc, verts=26, parent=parent)
 
 
 # ---- 道路の軸 a・c（運河の船着き場。draw_stops.py の box_a_c と同じ考え方）----
