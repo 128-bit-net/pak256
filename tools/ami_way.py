@@ -240,8 +240,6 @@ def write_dat(ami, env, name, path):
         for i, (_, _, way) in enumerate(way_files(path, spec)):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
     text = convert_dat(text, spec["base"], name, values)
-    if spec.get("kind") in TUNNEL_KINDS:
-        text = ami_way_hooks.drop_broad_tunnel(text)
     if ami_way_hooks.fixed_drawbridge(spec):  # 狭軌・広軌 × 運河
         # 水路を waytype[0] にし（番号の小さい方が [0]。#636）、閉じた絵も下りた床にする（#974）
         text = ami_way_hooks.always_down(ami_way_hooks.water_first(text))
@@ -457,6 +455,18 @@ def level_sheet(sheet, mask=None, level=greys.level_steps, outside=None):
     Image.fromarray(out).save(sheet)
 
 
+def level_broad(rgb):
+    """坑口の部品の灰色をそろえる関数（level_sheet の level に渡す）。広い坑口の行（4 行目から。0 始まり。#1007）は、そろえた点の端数も
+    周りに合わせる（口の中のなめらかな床で点に見える）。1 マスの坑口の行は、端数をそのまま残して画素を変えない。"""
+    import numpy as np
+
+    single = 4 * CELL_SIZE
+    parts = [greys.level_steps(rgb[:single])]
+    if rgb.shape[0] > single:
+        parts.append(greys.level_steps(rgb[single:], tidy=True))
+    return np.concatenate(parts)
+
+
 def rail_leveler(name, spec, found):
     """高架・橋・坑口の床の上の、砂利の線路の所だけの灰色をそろえる関数（level_sheet の outside に渡す。#954）。"""
     import numpy as np
@@ -469,9 +479,16 @@ def rail_leveler(name, spec, found):
     cells = ami_way_hooks.BRIDGE_CELLS if spec["kind"] == "bridge" else ami_way_hooks.ELEVATED_CELLS
     if spec["kind"] == "tunnel":
         dats = os.path.join(os.path.dirname(found[name]), name + ".dat"), os.path.join(folder, way + ".dat")
-        cells = [(dat_cell(dats[0], f"backimage[{face}][{season}]"), dat_cell(dats[1], f"image[{direction}][0]"))  # 口の中は雪の絵でも夏のまま
-                 for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items() for season in (0, 1)]
+        cells = [(dat_cell(dats[0], f"backimage[{face}{end}][{season}]"), dat_cell(dats[1], f"image[{direction}][0]"))  # 口の中は雪の絵でも夏のまま
+                 for end in mouth_ends(dats[0]) for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items() for season in (0, 1)]
     return lambda rgb: ami_way_hooks.level_track_in(rgb, ground, cells)
+
+
+def mouth_ends(dat):
+    """坑口の dat の、絵のキーの添字の並び。隣どうしに並べた坑口がつながる絵（l・r・m。#1007）を持たない物は ("",)。"""
+    with open(dat, encoding="utf-8") as f:
+        text = f.read()
+    return tuple(end for end in ("", "l", "r", "m") if not end or f"backimage[n{end}][0]=" in text)
 
 
 def dat_cell(dat, key):
@@ -557,8 +574,8 @@ def extend_mouths(sheet, name, found):
         source = im.convert("RGB")
     px, wp = out.load(), source.load()
     for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items():
-        for season in (0, 1):
-            row, col = dat_cell(tunnel_dat, f"backimage[{face}][{season}]")
+        for end, season in ((e, s) for e in mouth_ends(tunnel_dat) for s in (0, 1)):
+            row, col = dat_cell(tunnel_dat, f"backimage[{face}{end}][{season}]")
             way_row, way_col = dat_cell(way_dat, f"image[{direction}][{season}]")
             for x, y, wx, wy in ami_way_hooks.mouth_seam(face):
                 color = wp[way_col * CELL_SIZE + wx, way_row * CELL_SIZE + wy]
@@ -606,10 +623,11 @@ def render(ami, env, blender, name, found):
     def finish(stage):
         if spec["kind"] in ami_way_hooks.DECK_KINDS:
             # ほかの加工の前にそろえる（カーソルと、角の画素の写しも、そろえた色になる。マスクは描いたままのセルに合う）
+            level = level_broad if spec["kind"] in TUNNEL_KINDS else greys.level_steps
             outside = rail_leveler(name, spec, found) if spec["kind"] in RAIL_KINDS else None  # 床の上の線路（#954）
             if "look" in spec and spec["kind"].startswith("road"):  # 床の舗装（#988）。縁石・歩道・白線は変えない
                 outside = functools.partial(ami_way_hooks.level_pavement, only=True, lift=spec["kind"] != "road_tunnel")
-            level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"), outside=outside)
+            level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"), level=level, outside=outside)
             if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
                 for kind in ("pier", "legs"):
                     level_sheet(os.path.join(out, "src256", f"{name}_{kind}.png"))

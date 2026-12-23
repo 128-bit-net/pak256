@@ -48,11 +48,13 @@ def level_art(img, name):
 GLOWING_GREYS = (0x4D, 0x6B, 0x9B, 0xB3, 0xC9, 0xDF)
 
 
-def level_steps(rgb, clear=(231, 255, 255)):
+def level_steps(rgb, clear=(231, 255, 255), tidy=False):
     """灰色の画素の色味を、本体の 8 段きざみの色でそろえる（#942）。rgb は (高さ, 幅, 3) の uint8 の配列。描いた後の安全網。
     本体は R・G・B を別々に 8 段へ切り捨てるので、灰色の濃淡の境で 1 色だけ段がずれ、赤紫や緑のまだらになる。明るさの段は緑で決め、
     赤と青は、緑との差を 8 段に丸めて足す。差は面ごとにほぼ同じなので、色味は変わらず、段は 3 色そろって変わる。
-    上の level_greys は赤紫に寄る画素だけを直し、緑が 1 段上に出るまだら（コンクリートの日陰の面）は残る。そういう絵はこちらを使う。"""
+    上の level_greys は赤紫に寄る画素だけを直し、緑が 1 段上に出るまだら（コンクリートの日陰の面）は残る。そういう絵はこちらを使う。
+    tidy は、周りの段にそろえた点の、段の中の端数（下の 3 ビット。ゲームの画面では見えない）も、元の値に近い側の端にする。
+    省くと元の端数のまま残り、シートの上では点に見える。"""
     import numpy as np
 
     v = rgb.astype(np.int32)
@@ -68,11 +70,14 @@ def level_steps(rgb, clear=(231, 255, 255)):
         for step in (-1, 1):
             around = (ring == level + step).sum(axis=0)
             level = np.where(grey & ~line & (same.sum(axis=0) <= 2) & (around >= 5), level + step, level)
+    low = v[..., 1] & 7
+    if tidy:
+        low = np.where(level < v[..., 1] >> 3, 7, np.where(level > v[..., 1] >> 3, 0, low))
     level = level * 8
     out = v.copy()
     for ch in (0, 2):
-        out[..., ch] = np.clip(level + ((v[..., ch] - v[..., 1] + 4) // 8) * 8, 0, 248) + (v[..., 1] & 7)
-    out[..., 1] = level + (v[..., 1] & 7)
+        out[..., ch] = np.clip(level + ((v[..., ch] - v[..., 1] + 4) // 8) * 8, 0, 248) + low
+    out[..., 1] = level + low
     glow = np.isin(out[..., 1], GLOWING_GREYS) & (out[..., 0] == out[..., 1]) & (out[..., 1] == out[..., 2])
     out[..., 2] = np.where(glow, out[..., 2] - 1, out[..., 2])  # 8 段の中の 1 だけずらす（見える色は同じ）
     out = np.where(grey[..., None], out, v)
