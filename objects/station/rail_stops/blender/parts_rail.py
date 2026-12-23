@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import layout as D  # noqa: E402
-from common import cyl, mat  # noqa: E402
+from common import cyl, light_mat, mat  # noqa: E402
 from parts_station import LAYOUT, STEP_SE, STEP_SW, STEP_TOP, Scene, materials, pbox, sbox  # noqa: E402
 
 VARIANTS = (tuple(f"b{i}" for i in range(8)) + tuple(f"f{i}" for i in range(8))
@@ -250,7 +250,7 @@ def name_board_side(sc, a, c, z, top, half=1.45, h=1.2):
         sc.B(a + da - 0.1, a + da + 0.1, c - 0.1, c + 0.1, z, top - h, M["post"], name="signpost")
     sc.pc(a - half, a + half, c - 0.1, c + 0.1, top - h, top, M["post"], (STEP_TOP, True), (STEP_SW, True), (STEP_SE, True), name="signboard")
     lo, hi = (c - 0.12, c - 0.1) if sc.far else (c + 0.1, c + 0.12)     # 見える側（画面の手前）の面
-    sc.B(a - half + 0.45, a + half - 0.45, lo, hi, top - h + 0.34, top - h + 0.86, M["white"], name="signtext")
+    sc.B(a - half + 0.45, a + half - 0.45, lo, hi, top - h + 0.34, top - h + 0.86, light_mat(M["white"], "lamp"), name="signtext")   # 夜は名板の文字の帯が白く残る（#964）
 
 
 def clock(sc, a, c, z, zc, r=0.72):
@@ -272,7 +272,7 @@ def lamp_post(sc, a, c, z, h, arm, base=0.2):
     lo, hi = sorted((c, c + arm))
     sc.B(a - 0.1, a + 0.1, lo, hi, z + h, z + h + 0.14, M["post"], name="lamparm")
     e0, e1 = sorted((c + arm, c + arm * 0.35))
-    sc.B(a - 0.22, a + 0.22, e0 - 0.02, e1, z + h - 0.14, z + h - 0.001, M["lamp"], name="lamphead")
+    sc.B(a - 0.22, a + 0.22, e0 - 0.02, e1, z + h - 0.14, z + h - 0.001, light_mat(M["lamp"], "lamp"), name="lamphead")   # 街灯の頭は夜に点く
 
 
 # ---- 貨物の駅の物 ----
@@ -305,7 +305,7 @@ def warehouse(sc, a0, a1, c0, c1, z, z0, z1, awning):
     sc.B(wa1 + 0.1, wa1 + 0.14, dc - 0.42, dc + 0.42, z + 0.04, z + 1.82, M["door"], name="side_door")
     if wide:
         sc.B(wa1, wa1 + 0.08, cm + 0.35, cm + 1.45, z + 0.9, z + 2.0, M["door_frame"], name="window_frame")
-        sc.B(wa1 + 0.08, wa1 + 0.11, cm + 0.52, cm + 1.28, z + 1.07, z + 1.83, M["screen"], name="window")
+        sc.B(wa1 + 0.08, wa1 + 0.11, cm + 0.52, cm + 1.28, z + 1.07, z + 1.83, light_mat(M["screen"], "window"), name="window")   # 倉庫の事務所の窓
 
 
 def pallet_load(sc, a0, a1, c0, c1, z, h, kind):

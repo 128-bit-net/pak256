@@ -12,7 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
-from common import box, cyl  # noqa: E402
+from common import box, cyl, light_mat  # noqa: E402
 from parts_port import (SLOPE_M, bollard, materials, pcbox, plank_mat, set_player, stop_sign, wbox, wslab, xy)  # noqa: E402
 
 CELL = 256
@@ -104,8 +104,8 @@ def build(variant):
     wbox(water, hs0, hs1, ht0, ht1, hz, hz + 2.3, M["wall_hut"], P, "hut_wall", bevel=0.02)
     # 戸と窓（水の側の面と、岸に沿う面）
     wbox(water, hs1, hs1 + 0.002, ht0 + 0.012, ht0 + 0.045, hz, hz + 1.9, M["beam"], P, "hut_door")
-    wbox(water, hs1, hs1 + 0.002, ht0 + 0.06, ht1 - 0.012, hz + 1.0, hz + 1.8, M["glass"], P, "hut_win")
-    wbox(water, hs0 + 0.015, hs1 - 0.015, ht1, ht1 + 0.002, hz + 1.0, hz + 1.8, M["glass"], P, "hut_win2")
+    wbox(water, hs1, hs1 + 0.002, ht0 + 0.06, ht1 - 0.012, hz + 1.0, hz + 1.8, light_mat(M["glass"], "window"), P, "hut_win")   # 小屋の窓は夜に点く（#964）
+    wbox(water, hs0 + 0.015, hs1 - 0.015, ht1, ht1 + 0.002, hz + 1.0, hz + 1.8, light_mat(M["glass"], "window"), P, "hut_win2")
     # 屋根（色1。上と見える面）と、屋根の下の帯（色2。切れ目の無い 0.25m。屋根の縁に沿って回す）
     roof = (hs0 - 0.012, hs1 + 0.012, ht0 - 0.012, ht1 + 0.012)
     pcbox(water, *roof, hz + 2.3, hz + 2.6, M["roof_hut"], parent=P, name="hut_roof")

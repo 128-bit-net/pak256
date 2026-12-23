@@ -12,15 +12,64 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import lights  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import tool_art  # noqa: E402
 
 CELL = 256
+# 標識の灯り（sign_colors）のしきい値（描いた画素の値）
+SIGN_GREY_CHROMA = 16   # これ以下の色味の差は白・灰
+SIGN_WHITE = 0xC0       # これ以上は板の白、下は陰の縁
+SIGN_MARK = 50          # 赤・緑の印とみなす色の差
 LAYOUTS = 8
 
 
-def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None):
+def sign_colors(cell, mask):
+    """停留所の標識の灯り。ふつうの灯り（lamp）は 1 点でも掛かった画素を塗るので、数 px の丸い板が四角に太る。
+    代わりに、画素の半分以上が板（マスク）の所だけを対象にし、描いた絵の白と灰を非減光の灰色（明るい所は C9C9C9、陰の縁は B3B3B3）に、
+    赤と緑の印を FF211D・01DD01 に、同じ位置で置き換える。白と印の混ざった画素は変えない。板と印の形は描いた絵のまま。#964"""
+    out = cell.copy()
+    if not mask.getbbox():
+        return out
+    ss = mask.width // cell.width
+    px, m = out.load(), mask.load()
+    for y in range(cell.height):
+        for x in range(cell.width):
+            hit = sum(1 for j in range(ss) for i in range(ss) if m[x * ss + i, y * ss + j])
+            if hit * 2 < ss * ss or px[x, y] == tool_art.CLEAR:
+                continue
+            r, g, b = px[x, y]
+            if max(r, g, b) - min(r, g, b) <= SIGN_GREY_CHROMA:
+                px[x, y] = (0xC9, 0xC9, 0xC9) if min(r, g, b) >= SIGN_WHITE else (0xB3, 0xB3, 0xB3)
+            elif r - g >= SIGN_MARK:
+                px[x, y] = (0xFF, 0x21, 0x1D)
+            elif g - r >= SIGN_MARK:
+                px[x, y] = (0x01, 0xDD, 0x01)
+    return out
+
+
+def lit_sheet(sheet, work, places, sign=False):
+    """組んだシートに、夜の灯り（tools/lights.py。不透明の置き換え）を置く。places は {変種: (列, 行)}。灯りのマスク（<変種>_light.png）の無い変種はそのまま。
+    灰色の段をそろえる後処理（tools/greys.py）は、光る灰色をずらさないように、この前にかける。道具の絵の元は昼の色のまま（places に入れない）。#964"""
+    out = sheet.copy()
+    for name, (col, row) in places.items():
+        path = os.path.join(work, f"{name}_light.png")
+        if not os.path.isfile(path):
+            continue
+        box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+        mask = Image.open(path).convert("RGBA").getchannel("R")
+        if sign:
+            out.paste(sign_colors(out.crop(box), mask), box[:2])
+            continue
+        got = lights.apply(out.crop(box), mask, mask.width // CELL, front=False)[0]
+        flat = Image.new("RGB", (CELL, CELL), tool_art.CLEAR)
+        flat.paste(got.convert("RGB"), mask=got.getchannel("A").point(lambda a: 255 if a else 0))
+        out.paste(flat, box[:2])
+    return out
+
+
+def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False):
     """モデルを描かせて、シート（RGB・透明色）を返す。variants を絞ると、描いた分だけの cells を返す（試し）。"""
     names = variants or [f"{k}{i}" for k in "bf" for i in range(LAYOUTS)] + ["icon"]
     cells = render.cells(model_path, work, names, blender)
@@ -31,4 +80,5 @@ def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=
         out.paste(cells[f"b{i}"], (i * CELL, 0))
         out.paste(cells[f"f{i}"], (i * CELL, CELL))
     out.paste(tool_art.tool_icon(cells["icon"], icon_bg, os.path.splitext(os.path.basename(model_path))[0]), (0, CELL * 2))
-    return out
+    places = {f"{k}{i}": (i, r) for r, k in enumerate("bf") for i in range(LAYOUTS)}
+    return lit_sheet(out, work, places, sign)

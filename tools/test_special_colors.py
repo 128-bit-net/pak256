@@ -60,25 +60,39 @@ ALLOWED = {
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
-    "objects/station/ports/pier.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）
-    "objects/station/ports/quay.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 上屋の屋根の会社の色1 と下の帯の色2（#849）
-    "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）
+    "objects/signal/monorail_signal/monorail_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/narrow_signal/narrow_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_semaphore/rail_semaphore.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_semaphore/rail_semaphore_choosesignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_semaphore/rail_semaphore_longblocksignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_semaphore/rail_semaphore_presignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_semaphore/rail_semaphore_prioritysignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_signal/rail_choosesignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_signal/rail_longblocksignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_signal/rail_presignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_signal/rail_prioritysignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/rail_signal/rail_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/tram_signal/tram_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/wide_signal/wide_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/station/ports/pier.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x4D4D4D, 0x57656F),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）
+    "objects/station/ports/quay.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 上屋の屋根の会社の色1 と下の帯の色2（#849）、荷役口の上と柱の頭の灯の夜の灯り（#964）
+    "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x57656F),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）
     "objects/station/ports/large_berth.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
-    "objects/station/ports/large_jetty.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
-    "objects/station/rail_stops/train_station.png": _RAIL_STOP,
-    "objects/station/rail_stops/freight_station.png": _RAIL_STOP,
-    "objects/station/rail_stops/train_station_elev.png": _RAIL_STOP,
-    "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP,
-    "objects/station/monorail_stops/monorail_station.png": _RAIL_STOP,
-    "objects/station/monorail_stops/monorail_station_elev.png": _RAIL_STOP,
-    "objects/station/narrow_stops/narrow_train_station.png": _RAIL_STOP,
-    "objects/station/narrow_stops/narrow_freight_station.png": _RAIL_STOP,
-    "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP,
-    "objects/station/wide_stops/wide_freight_station.png": _RAIL_STOP,
+    "objects/station/ports/large_jetty.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xC9C9C9),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）、照明の灯具の夜の灯り（#964）
+    "objects/station/rail_stops/train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
+    "objects/station/rail_stops/freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
+    "objects/station/rail_stops/train_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字の夜の灯り（高架の標準軌は街灯も窓も無い。#964）
+    "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字の夜の灯り（高架の標準軌は街灯も窓も無い。#964）
+    "objects/station/monorail_stops/monorail_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
+    "objects/station/monorail_stops/monorail_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
+    "objects/station/narrow_stops/narrow_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
+    "objects/station/narrow_stops/narrow_freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
+    "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
+    "objects/station/wide_stops/wide_freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
     # 屋根の会社の色（上面は色1 の段 5・6、縁は 4・5、立ちはぜの筋は 1 段下、縁の下の細い帯は色2。#846）
-    "objects/station/road_stops/bus_stop.png": _STOP_ROOF,
-    "objects/station/road_stops/truck_stop.png": _STOP_ROOF,
-    "objects/station/tram_stops/tram_stop.png": _STOP_ROOF,
+    "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
+    "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
+    "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 標識の板の白と緑の印の夜の灯り（#964）
     "objects/citycar/citycars/small.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
     "objects/citycar/citycars/sedan.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
     "objects/citycar/citycars/large.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）

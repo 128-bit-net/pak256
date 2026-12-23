@@ -11,7 +11,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
-from common import box, cyl  # noqa: E402
+from common import box, cyl, light_mat  # noqa: E402
 from parts_port import abox, axy, materials, plank_mat, set_player  # noqa: E402
 
 CELL = 256
@@ -55,7 +55,7 @@ def build(variant):
     a0, a1, c0, c1 = 0.36, 0.60, 0.015, 0.11
     abox(axis, a0, a1, c0, c1, Z, Z + 2.1, M["wall_hut"], P, "hut_wall")
     for a in (0.42, 0.54):
-        abox(axis, a, a + 0.05, c1, c1 + 0.002, Z + 0.9, Z + 1.7, M["glass"], P, "hut_win")
+        abox(axis, a, a + 0.05, c1, c1 + 0.002, Z + 0.9, Z + 1.7, light_mat(M["glass"], "window"), P, "hut_win")   # 小屋の窓は夜に点く（#964）
     abox(axis, a0 - 0.012, a1 + 0.012, c0 - 0.012, c1 + 0.012, Z + 2.1, Z + 2.4, M["roof_hut"], P, "hut_roof", player=False)
     abox(axis, a0 - 0.012, a1 + 0.012, c0 - 0.012, c1 + 0.012, Z + 1.85, Z + 2.1, M["roof_hut"], P, "hut_band", player=True, top=False)
     # 標識（今の位置: a 0.14・c 0.10〜0.115）と係船柱
