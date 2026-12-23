@@ -9,6 +9,7 @@ PNG は blender/monorail_station*.py を objects/station/rail_stops/blender/rend
 """
 import importlib.util
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -42,10 +43,11 @@ STOPS = {
 def table(key, stop):
     """表の全文。高架の駅は、絵を上へずらした分（ELEV_SHIFT）を画像の指定で下げて戻す。"""
     text = rs.table(key, stop)
+    # 線路の手前のホームの向き（0〜7）の後ろの絵は、柱の脚か空で雪が載らないので、雪の季節も夏の絵を指す
+    text = re.sub(rf"1: {key}\.3\.([0-7])(?!\d)", rf"1: {key}.0.\1", text)
     if stop is STOPS["monorail_station_elev"]:
-        for row in (0, 1):
-            for i in range(rs.LAYOUTS):
-                text = text.replace(f": {key}.{row}.{i}}}", f': "{key}.{row}.{i},0,{ELEV_SHIFT}"}}')
+        # 夏と雪の絵の指定（道具の絵の「"> 名前"」は当たらない）
+        text = re.sub(rf": ({key}\.\d\.\d+)(?=[,}}])", rf': "\1,0,{ELEV_SHIFT}"', text)
     return text.replace("# 駅（docs/stations.md）", "# モノレールの駅（docs/stations.md）", 1)
 
 

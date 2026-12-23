@@ -1,7 +1,7 @@
-"""停留所のシート（8 列 × 3 行）を Blender で描いて組む共通の部分（#846）。MIT License。Blender の外（Pillow）で動く。
+"""停留所のシート（8 列 × 5 行）を Blender で描いて組む共通の部分（#846）。MIT License。Blender の外（Pillow）で動く。
 
-models は 1 つの物のモデル（blender/<物>.py）。変種は b0〜b7（後ろ）・f0〜f7（前）・icon（道具の絵の元。会社の色にしない）。
-シートは 8 列（向き）× 3 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵が 2 行 0 列）。draw_stops.py が書く PIL の絵と同じ並び（docs/stations.md の「向きの絵」）。
+models は 1 つの物のモデル（blender/<物>.py）。変種は b0〜b7（後ろ）・f0〜f7（前）と、その雪の絵（名前の後ろに _snow）・icon（道具の絵の元。会社の色にしない）。
+シートは 8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵が 2 行 0 列、3 行 = 雪の後ろ、4 行 = 雪の前）。draw_stops.py が書く PIL の絵と同じ並び（docs/stations.md の「向きの絵」）。
 """
 import os
 import sys
@@ -18,6 +18,8 @@ import render  # noqa: E402
 import tool_art  # noqa: E402
 
 CELL = 256
+SNOW = "_snow"   # 雪の絵の変種の名前の後ろ（blender/parts_snow.py）
+SNOW_ROW = 3     # シートの雪の絵の最初の行（道具の絵の行の下。夏の行と同じ並び）
 # 標識の灯り（sign_colors）のしきい値（描いた画素の値）
 SIGN_GREY_CHROMA = 16   # これ以下の色味の差は白・灰
 SIGN_WHITE = 0xC0       # これ以上は板の白、下は陰の縁
@@ -71,14 +73,13 @@ def lit_sheet(sheet, work, places, sign=False):
 
 def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False):
     """モデルを描かせて、シート（RGB・透明色）を返す。variants を絞ると、描いた分だけの cells を返す（試し）。"""
-    names = variants or [f"{k}{i}" for k in "bf" for i in range(LAYOUTS)] + ["icon"]
+    rows = [(f"{k}{i}{suffix}", i, r + top) for suffix, top in (("", 0), (SNOW, SNOW_ROW)) for r, k in enumerate("bf") for i in range(LAYOUTS)]
+    names = variants or [n for n, _, _ in rows] + ["icon"]
     cells = render.cells(model_path, work, names, blender)
     if variants:
         return cells
-    out = Image.new("RGB", (CELL * LAYOUTS, CELL * 3), tool_art.CLEAR)
-    for i in range(LAYOUTS):
-        out.paste(cells[f"b{i}"], (i * CELL, 0))
-        out.paste(cells[f"f{i}"], (i * CELL, CELL))
+    out = Image.new("RGB", (CELL * LAYOUTS, CELL * (SNOW_ROW + 2)), tool_art.CLEAR)
+    for n, col, row in rows:
+        out.paste(cells[n], (col * CELL, row * CELL))
     out.paste(tool_art.tool_icon(cells["icon"], icon_bg, os.path.splitext(os.path.basename(model_path))[0]), (0, CELL * 2))
-    places = {f"{k}{i}": (i, r) for r, k in enumerate("bf") for i in range(LAYOUTS)}
-    return lit_sheet(out, work, places, sign)
+    return lit_sheet(out, work, {n: (col, row) for n, col, row in rows}, sign)

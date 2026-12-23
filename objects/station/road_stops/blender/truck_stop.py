@@ -3,7 +3,7 @@
 道路の奥の側に、荷台の高さ（1.0m）の積み降ろし場（c は −12.8〜−9.0m）と、小屋・木箱・標識。手前の側は低い歩道だけ（前の絵）。大きさと位置は
 前の絵（draw_stops.py の truck_back）を元にした: 小屋は a −5.3〜3.2・c −12.6〜−10.1・床から 3.2m、木箱は a 4.6〜7.6・c −11.8〜−10.1。
 バス停と形で見分ける（高い積み降ろし場・壁のある小屋・シャッター・木箱・四角い標識）。小屋の屋根は灰の折板で、縁の帯が会社の色（バス停と同じ作り）。
-変種は parts_station.VARIANTS。
+変種は parts_station.VARIANTS と、その雪の変種（`_snow`。#1026）。
 """
 import os
 import sys
@@ -12,10 +12,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 from common import light_mat, mat  # noqa: E402
 import parts_station  # noqa: E402
-from parts_station import VARIANTS, Scene, near_walk, player_roof  # noqa: E402,F401
+from parts_station import Scene, near_walk, player_roof, walk_snow  # noqa: E402,F401
 
 parts_station.ICON_PAINT = (0.18, 0.208, 0.239)   # 道具の絵の屋根は元の灰（前の絵の屋根 (117, 125, 133)）。バス停の赤・路面電車の緑と見分ける
 
+VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
 
@@ -32,6 +33,7 @@ def build(variant):
         near_walk(s)
         return s.P
     a0, a1 = s.walk(DC0, DC1, DZ, "hi", 0.2, "dock")
+    walk_snow(s, a0, a1, DC0, DC1, DZ, 0.2, -1, 1.25)
     wall = mat("shed_wall", (0.30, 0.34, 0.38), rough=0.7, metal=0.2, noise=(2, 0.05), bump=(60, 0.1))
     door = mat("shed_door", (0.22, 0.24, 0.26), rough=0.5, metal=0.4)
     bump = mat("bumper", (0.02, 0.02, 0.022), rough=0.9)
@@ -57,9 +59,13 @@ def build(variant):
     for a, c, z, m in ((5.3, -11.4, 0, crate), (6.9, -11.4, 0, crate2), (5.3, -10.5, 0, crate2), (6.9, -10.5, 0, crate),
                        (5.3, -11.0, 0.8, crate), (6.9, -10.9, 0.8, crate2)):
         s.B(a - 0.7, a + 0.7, c - 0.42, c + 0.42, DZ + z, DZ + z + 0.8, m, bevel=0.02, name="crate")
+        if z:
+            s.cap(a - 0.7, a + 0.7, c - 0.42, c + 0.42, DZ + 1.6, 0.07)
+            s.cap(a - 0.7, a + 0.7, c + 0.42, -10.08, DZ + 0.8, 0.05, 0.6)      # 下の段の、手前に出た所
     # 標識（四角い黄の板）
     sa, sc = -9.5, -10.1
     s.B(sa - 0.06, sa + 0.06, sc - 0.06, sc + 0.06, DZ, DZ + 3.0, M["steel_lt"], name="signpole")
     s.B(sa - 0.06, sa + 0.06, sc - 0.7, sc + 0.7, DZ + 2.4, DZ + 3.3, M["yellow"], name="signplate")
+    s.cap(sa - 0.1, sa + 0.1, sc - 0.7, sc + 0.7, DZ + 3.3, 0.02, 0.6)
     s.B(sa - 0.075, sa + 0.075, sc - 0.5, sc + 0.5, DZ + 2.6, DZ + 3.1, M["dark"], name="signmark")
     return s.P
