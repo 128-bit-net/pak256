@@ -119,6 +119,29 @@ def shadow_problems(img):
     return problems
 
 
+def add_shadow():
+    """描く側の影を付ける関数（blender/render_trees.py。Blender は要らない）。"""
+    path = os.path.join(TREES, "blender", "render_trees.py")
+    spec = importlib.util.spec_from_file_location("render_trees", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.add_shadow, module.SPECIES
+
+
+def redrawn_shadow_diffs(name, img, apply, looks):
+    """影を除いた木に影を付け直して、シートと違うセルを返す（影の大きさ・濃さ・重ね方が描く側と同じで、二重でない）。"""
+    bad = []
+    for row, look in enumerate(looks):
+        for age in range(AGES):
+            cell = img.crop((age * CELL, row * CELL, (age + 1) * CELL, (row + 1) * CELL)).convert("RGBA")
+            tree = cell.copy()
+            tree.putalpha(cell.getchannel("A").point(lambda a: 255 if a == 255 else 0))
+            again = apply(tree, name, look, age)
+            if list(again.getchannel("A").get_flattened_data()) != list(cell.getchannel("A").get_flattened_data()):
+                bad.append((look, age))
+    return bad
+
+
 def cell_bbox(img, age):
     """age 番目のセルの、木（不透明の画素）の外接枠 (x0, y0, x1, y1)（x1・y1 は含まない）。無ければ None。"""
     cell = tree_only(img.crop((age * CELL, 0, (age + 1) * CELL, CELL))).convert("RGBA")
@@ -253,6 +276,12 @@ class TreeSheetTest(unittest.TestCase):
         for name in doc_species():
             with self.subTest(name=name):
                 self.assertEqual(shadow_problems(Image.open(os.path.join(TREES, f"{name}.png"))), [])
+
+    def test_shadows_match_the_drawing_script(self):
+        apply, species = add_shadow()
+        for name in species:
+            with self.subTest(name=name), Image.open(os.path.join(TREES, f"{name}.png")) as img:
+                self.assertEqual(redrawn_shadow_diffs(name, img, apply, species[name]["looks"]), [])
 
     def test_no_special_colors(self):
         for name in doc_species():
@@ -439,6 +468,12 @@ class CheckerSelfTest(unittest.TestCase):
 
     def test_wrong_sheet_size_fails(self):
         self.assertTrue(size_problems(Image.new("RGB", (256, 256), CLEAR), 10, 5))
+
+    def test_wrong_shadow_size_is_found(self):
+        apply, species = add_shadow()
+        with Image.open(os.path.join(TREES, "cedar.png")) as img:
+            small = lambda tree, name, look, age: apply(tree, name, look, max(age - 1, 0))
+            self.assertTrue(redrawn_shadow_diffs("cedar", img, small, species["cedar"]["looks"]))
 
     def test_floating_part_is_found(self):
         hs, w = self.good()

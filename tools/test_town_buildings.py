@@ -7,6 +7,7 @@ pak256 の街の建物の絵は 2 枚並び（左 = 夏、右 = 冬）で、夏�
 import glob
 import os
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -106,6 +107,24 @@ def ground_problems(img):
     return problems
 
 
+# 玄関・搬入口の舗装が升の下の辺（道の側）まで届く建物。小さな戸建てと長屋は踏み石なので届かない
+ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "warehouse", "workshop")
+
+
+def site_problems(name, img):
+    """敷地が抜けた（影だけになった）・舗装が道の側の辺まで届かない、を文字列の一覧で返す。
+    升の奥の 2 辺のはみ出しは、建物の画素と区別できないので見ない。"""
+    problems, e = [], shadow.edge_distance()
+    for col, season in enumerate(("夏", "冬")):
+        solid = np.asarray(img.convert("RGBA").crop((CELL * col, 0, CELL * (col + 1), CELL)))[..., 3] == 255
+        near = int((solid & (e >= 0) & (e < 4)).sum())   # 升の端から 4m の帯。一番少ない小さな戸建てで約 1800
+        if near < 1000:
+            problems.append(f"{season}の敷地が無い（升の端の帯の不透明な画素 {near}）")
+        if name in ROADSIDE and not (solid & shadow.bottom_edge()).any():
+            problems.append(f"{season}の舗装が升の下の辺まで届いていない")
+    return problems
+
+
 def light_pixels(img):
     """front の行ごとの (夏, 冬) の画素の数。"""
     a = np.asarray(img.convert("RGBA"))[CELL:, :, 3] > 0
@@ -144,6 +163,7 @@ class TownBuildingGroundTest(unittest.TestCase):
         for name, img in self.sheets():
             with self.subTest(name=name):
                 self.assertEqual(ground_problems(img), [])
+                self.assertEqual(site_problems(name, img), [])
 
     def test_night_lights_are_kept(self):
         self.assertEqual({name: light_pixels(img) for name, img in self.sheets()}, LIGHT_PIXELS)
@@ -199,6 +219,25 @@ class CheckerSelfTest(unittest.TestCase):
         filled = shadow.fill_edge(dotted.crop((0, 0, CELL, CELL)))
         dotted.paste(filled, (0, 0))
         self.assertEqual(ground_problems(dotted), [])
+
+    def test_site_checker(self):
+        self.assertEqual(len(site_problems("office", self.shaded())), 4)       # 影だけ: 敷地が無く、辺まで届かない（夏・冬）
+        self.assertEqual(len(site_problems("house_small", self.shaded())), 2)
+
+    def test_shadow_tools(self):
+        """描く側の道具: 升の外は消え、影は升の中だけ・上限まで・升の端で消える。"""
+        white = Image.new("RGBA", (CELL, CELL), (255, 255, 255, 255))
+        self.assertTrue(((np.asarray(shadow.in_tile(white))[..., 3] > 0) == (shadow.edge_distance() >= 0)).all())
+        with tempfile.TemporaryDirectory() as tmp:
+            ref, dark = os.path.join(tmp, "ref.png"), os.path.join(tmp, "dark.png")
+            white.save(ref)
+            Image.new("RGBA", (CELL, CELL), (0, 0, 0, 255)).save(dark)
+            w = shadow.from_renders(ref, dark)
+        e = shadow.edge_distance()
+        self.assertEqual(float(w[e <= 0].max()), 0.0)
+        self.assertLessEqual(float(w.max()), shadow.CAP)
+        self.assertGreater(float(w[e > shadow.FADE].min()), shadow.KNEE)
+        self.assertLess(float(w[(e > 0) & (e < shadow.FADE / 4)].max()), shadow.KNEE / 2)
 
     def test_bottom_edge_is_what_the_ground_paints(self):
         """埋める画素は、地面の菱形の絵が塗る画素のうち、in_tile の菱形に入らない物と同じ（升の外へは出ない）。"""
