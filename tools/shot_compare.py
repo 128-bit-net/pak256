@@ -99,23 +99,32 @@ def _font():
     return ImageFont.load_default(FONT_SIZE), FALLBACK_LABELS
 
 
-def compose(before, after, out, name, center, crop=None):
-    """前と後の画面（PNG のパス）を同じ枠で切り抜き、左右に並べてラベルを焼き込んで out に書く。"""
+def compose(before, after, out, name, center, crop=None, extra=()):
+    """前と後の画面（PNG のパス）を同じ枠で切り抜き、左右に並べてラベルを焼き込んで out に書く。
+    extra は、後の右に足す案の (ラベル, パス) の並び（#1055）。"""
     from PIL import Image, ImageDraw
-    with Image.open(before) as a, Image.open(after) as b:
-        if a.size != b.size:
-            raise RuntimeError(f"{name}: 前と後で画面の大きさが違う: {a.size} と {b.size}")
-        box = crop_box(center, crop, a.size)
-        parts = [im.convert("RGB").crop(box) for im in (a, b)]
+    paths = [before, after, *(path for _, path in extra)]
+    opened = [Image.open(path) for path in paths]
+    try:
+        sizes = [im.size for im in opened]
+        if len(set(sizes)) != 1:
+            raise RuntimeError(f"{name}: 並べる画面の大きさが違う: {' と '.join(str(s) for s in sizes)}")
+        box = crop_box(center, crop, sizes[0])
+        parts = [im.convert("RGB").crop(box) for im in opened]
+    finally:
+        for im in opened:
+            im.close()
     font, labels = _font()
+    titles = [labels[side] for side in SIDES] + [label for label, _ in extra]
     w, h = parts[0].size
-    sheet = Image.new("RGB", (w * 2 + GAP, h + BAND), BACK)
+    sheet = Image.new("RGB", (w * len(parts) + GAP * (len(parts) - 1), h + BAND), BACK)
     draw = ImageDraw.Draw(sheet)
-    for i, (side, part) in enumerate(zip(SIDES, parts)):
+    for i, (title, part) in enumerate(zip(titles, parts)):
         left = i * (w + GAP)
         sheet.paste(part, (left, BAND))
-        draw.text((left + 8, 4), f"{labels[side]}  {name}", font=font, fill=(0, 0, 0))
-    draw.rectangle((w, 0, w + GAP - 1, h + BAND - 1), fill=LINE)
+        draw.text((left + 8, 4), f"{title}  {name}", font=font, fill=(0, 0, 0))
+        if i:
+            draw.rectangle((left - GAP, 0, left - 1, h + BAND - 1), fill=LINE)
     sheet.save(out)
 
 

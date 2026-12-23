@@ -252,6 +252,13 @@ class MainTest(Base):
         with mock.patch.object(vs.convoy_stats, "convoys", lambda g: rows):
             return self.run_main("--measure", "--seconds", "0")
 
+    def test_variant_and_zoom_are_parsed(self):
+        self.assertEqual(vs.parse_variants(["案B=a=b"]), [("案B", "a=b")])
+        for bad in ("案B", "=a", "案B="):
+            with self.assertRaises(ValueError):
+                vs.parse_variants([bad])
+        self.assertEqual(vs.shot_names({"name": "n", "kind": "rail"}, ((8, "quarter"),)), ["n_e_quarter", "n_w_quarter"])
+
     def test_measure_fails_only_the_rows_that_carried_nothing(self):
         with self.assertRaises(SystemExit) as caught:
             self.measure({"c1": (4, 5), "c2": (0, 0), "c3": (3, 0)})

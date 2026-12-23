@@ -35,7 +35,8 @@
 - 検証環境には書かない。写した作業フォルダ（既定は work/game/<ポート>/）だけを使う。
 - settings.xml は写さない（本体が送信用の記録を持っていて、起動のたびに使用状況を外へ送るため）。
 - config/simuconf.tab の末尾に day_night_shift = 0 を足して昼夜の切り替えを止める（夜の絵になって撮り直すのを防ぐ）。
-  夜の灯りを見るときだけ --night。--night の --capture は、撮る前に夜の時刻で一時停止し、昼より暗いことを確かめる（Game.pause_at_night。#1033）。
+  夜の灯りを見るときだけ --night。--night は daynight_level = 4 も足して、時刻に関係なく同じ夜の明るさにする（#1055）。
+  --night の --capture は、撮る前に一時停止し、画面が暗いことを確かめる（Game.pause_at_night。#1033）。
 - ほかの設定を足すときは --simuconf "show_names = 0"（何度でも）・Game(..., simuconf_extra=["show_names = 0"])（本体と pak の simuconf.tab の先頭に足す。#122）。
 - 保存データの写しの街の道路・街どうしの道路の名前は、pak の config/simuconf.tab の指定に書き換える（新しい地図と同じ道路にする。#151）。
   保存された名前そのものを確かめるときは --keep-save-roads・Game(..., rewrite_roads=False)。
@@ -84,6 +85,8 @@ EXE = "sim-WinGDI64-OTRPv64.exe"
 ENV_DIRS = ("config", "font", "themes", "text", "script", "music")
 PAK_DIR = "pak"
 DAY_NIGHT_OFF = "day_night_shift = 0"
+# 夜の固定。昼夜の切り替えを止めて、明るさの段を決める（4 が、切り替えを外したときの夜と同じ明るさ。docs/game-check.md。#1055）
+NIGHT_FIXED = (DAY_NIGHT_OFF, "daynight_level = 4")
 MARK = ".game_py_workdir"  # この道具が作った作業フォルダの目印（他の物を rmtree しないため）
 SCREENSIZE = "1600x900"
 PORT_MIN, PORT_MAX = 47800, 47999  # MCP のポートの範囲の既定（pak256 の作業者全体の範囲。作業者ごとの割り当てはこの中）
@@ -560,9 +563,11 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
         add_step_year_button(os.path.join(work, PAK_DIR, "config", "menuconf.tab"))
     # 本体の config/ と pak の config/ の両方に足す（pak の物が後に読まれる）
     for simuconf in (os.path.join(work, "config", "simuconf.tab"), os.path.join(work, PAK_DIR, "config", "simuconf.tab")):
-        if not night:
+        if night:  # 同じキーは先の行が効くので、呼ぶ側の行を前にして上書きできるようにする
+            prepend_lines(simuconf, [*simuconf_extra, *NIGHT_FIXED])
+        else:
             append_day_night_off(simuconf)
-        prepend_lines(simuconf, simuconf_extra)
+            prepend_lines(simuconf, simuconf_extra)
     if rewrite_roads:
         message = rewrite_save_roads(os.path.join(work, "save", save + ".sve"),
                                      os.path.join(work, PAK_DIR, "config", "simuconf.tab"))
@@ -837,12 +842,7 @@ def alive(pid):
 
 
 # 本体（display/simview.cc）の時刻の数え方。1 日を 48 に割った番号（0〜11 と 42〜47 が夜の最も暗い明るさ）。
-NIGHT_HOURS, NOON_HOURS = (2, 7), (22, 26)
-HOUR_SQUIRREL = ("local t=world.get_time(); local d=[31,28,31,30,31,30,31,31,30,31,30,31]; local b=0; local v=t.ticks_per_month; "
-                 "while (v > 1) { v = v >> 1; b++ } "
-                 "local h=((((t.ticks % t.ticks_per_month) * d[t.month % 12]) >> (b - 17)) * 3 / 8192) % 48; ")
-NIGHT_RATIO = 0.7  # 夜の画面の明るさが昼のこの割合以上なら、暗くなっていない（実測は約 0.3。#1033）
-NIGHT_WAIT = 90  # 時刻を待つ実時間の秒（速さ 1 の 1 日は約 25 秒）
+NIGHT_MAX = 70  # 夜の画面の地図の部分の明るさがこれを超えたら、暗くなっていない（実測は昼 104・夜 31）
 
 
 def map_brightness(path):
@@ -1138,45 +1138,25 @@ class Game:
         with open(path, encoding="utf-8") as f:
             return self.sq(head + f.read(), timeout=timeout, player_nr=player_nr)
 
-    def pause_at_hour(self, hours, timeout=NIGHT_WAIT, poll=0.3):
-        """ゲーム内の時刻（1 日を 48 に割った番号）が hours（下限, 上限）に入ったら一時停止する。戻りは止めた番号。
-
-        時刻を読むのと止めるのは 1 つの Squirrel で行う（別々に呼ぶと、間に時刻が進む。#1001・#1022）。速さは 1 で進める。
-        """
-        lo, hi = hours
-        code = HOUR_SQUIRREL + f'if (h >= {lo} && h <= {hi}) {{ debug.pause(); return "stop " + h }} return "" + h'
-        self.sq("debug.set_game_speed(1); return 1")
-        end = time.monotonic() + timeout
-        while time.monotonic() < end:
-            out = self.sq(code)
-            if out.startswith("stop "):
-                return int(out.split()[1])
-            time.sleep(poll)
-            self.check_fatal()
-        raise RuntimeError(f"{timeout} 秒たっても時刻が {lo}〜{hi}（48 分割）にならなかった")
-
     def pause_at_night(self, x=None, y=None, zoom=3):
-        """夜の時刻で一時停止して、画面が昼より暗いことを確かめる。戻りは (昼, 夜) の明るさ。止めたまま戻る。
+        """一時停止して、画面が夜の暗さであることを確かめる。戻りは地図の部分の明るさ。止めたまま戻る。
 
-        昼に一時停止して撮り、夜に一時停止して撮って、地図の部分の明るさを比べる。昼の明るさのままなら RuntimeError。
-        x, y を渡すとそこへ飛んでから（省くと今の画面で）撮る。Game(night=True) で起動していること（違えば昼夜が
-        切り替わらない）。夜の絵でも建設中の絵は進まないので、置いた物がある場面は先に settle する。
+        夜の明るさは起動の時点で固定してある（NIGHT_FIXED）。Game(night=True) で起動していること。明るさが NIGHT_MAX を
+        超えたら RuntimeError。x, y を渡すとそこへ飛んでから（省くと今の画面で）撮る。建設中の絵は進まないので、
+        置いた物がある場面は先に settle する。
         """
         if not self.night:
             raise ValueError("pause_at_night は Game(night=True)（--night）で起動したときに使う")
         if x is not None:
             self.jump(x, y, zoom)
             time.sleep(JUMP_WAIT)
-        probes = []
-        for name, hours in (("noon", NOON_HOURS), ("night", NIGHT_HOURS)):
-            self.pause_at_hour(hours)
-            path = os.path.join(self.work, f"probe_{name}.png")
-            self.capture(path)
-            probes.append(map_brightness(path))
-        noon, night = probes
-        if night > noon * NIGHT_RATIO:
-            raise RuntimeError(f"夜の画面が昼の明るさのまま（昼 {noon:.0f}・夜 {night:.0f}）。昼夜の切り替えが効いていない")
-        return noon, night
+        self.sq("debug.pause(); return 1")
+        path = os.path.join(self.work, "probe_night.png")
+        self.capture(path)
+        level = map_brightness(path)
+        if level > NIGHT_MAX:
+            raise RuntimeError(f"夜の画面が明るい（明るさ {level:.0f}、上限 {NIGHT_MAX}）。昼夜の固定が効いていない")
+        return level
 
     def capture(self, path, timeout=30, keep_mark=False, tries=CURSOR_TRIES):
         """画面を PNG に撮る（capture_screen）。
@@ -1431,8 +1411,7 @@ def run_command(g, text):
         g.settle(float(arg) if arg else 15)
         return "settled"
     if name == "night":
-        noon, night = g.pause_at_night()
-        return f"夜で一時停止した（明るさ 昼 {noon:.0f}・夜 {night:.0f}）"
+        return f"夜で一時停止した（明るさ {g.pause_at_night():.0f}）"
     if name == "month":
         if not arg.isdigit():
             raise ValueError("@month には月（0〜11。0 = 1 月）を渡す")
@@ -1580,7 +1559,7 @@ def main():
     ap.add_argument("--build", action="store_true", help="起動の前に tools/build.py を流す")
     add_pak_argument(ap)
     add_drive_arguments(ap)
-    ap.add_argument("--night", action="store_true", help="昼夜の切り替えを止めない（夜の灯りを見るとき）")
+    ap.add_argument("--night", action="store_true", help="夜の明るさに固定する（夜の灯りを見るとき）")
     ap.add_argument("--simuconf", action="append", default=[],
                     help="simuconf.tab に足す行（例: \"show_names = 0\"。何度でも）")
     ap.add_argument("--keep", action="store_true", help="閉じた後も作業フォルダを残す")
@@ -1665,8 +1644,7 @@ def main():
             for s in args.script:
                 print("[script]", g.sq_file(s, player_nr=args.player_nr or 0), flush=True)
             if args.capture and args.night:
-                noon, night = g.pause_at_night(*(view or ()))
-                print(f"[night] 明るさ 昼 {noon:.0f}・夜 {night:.0f}", flush=True)
+                print(f"[night] 明るさ {g.pause_at_night(*(view or ())):.0f}", flush=True)
             if args.capture:
                 if view is None:
                     g.capture(args.capture)
