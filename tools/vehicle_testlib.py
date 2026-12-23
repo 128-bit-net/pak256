@@ -65,6 +65,35 @@ def assert_lamps_by_direction(case, cell, direction, msg="", windows=False, rear
         case.assertGreater(lit, 30, f"{msg} {direction}: 側窓")
 
 
+def assert_no_lamps(case, cell, msg=""):
+    """1 セルに、光る前照灯・尾灯が 1 画素も無い（客車・付随車と、真横の向き）。"""
+    colors = {p[:3] for p in cell.getdata() if p[3]}
+    case.assertFalse(colors & {HEAD_LIGHT, TAIL_LIGHT}, f"{msg}: 灯りがある")
+
+
+def assert_night_lights(case, img, size, height_m, msg, windows, lamps=True, low=False):
+    """1 行のシート（8 方向。size はセルの大きさ）の夜の灯り（#963）。height_m は車体の高さ（実物の m）。
+    lamps=False（客車）はどの向きにも前照灯・尾灯が無く、側窓だけ。真横の向き（sw・ne）は、灯りが前後の面にあるので 1 つも見えない。
+    low=True（編成の途中に入る動力車）は、正面（se）・真後ろ（nw）の灯りが車体の高さの 7 割より下にある（屋根の灯りは途中の屋根に浮いて見える）。"""
+    for i, d in enumerate(V.DIRECTIONS):
+        cell = img.crop((i * size, 0, (i + 1) * size, size))
+        with case.subTest(msg, d=d):
+            if lamps:
+                assert_lamps_by_direction(case, cell, d, msg, windows=windows, rear_windows=False)
+            if not lamps or d in ("sw", "ne"):
+                assert_no_lamps(case, cell, f"{msg} {d}")
+            if not lamps:
+                lit = sum(1 for p in cell.getdata() if p[3] and p[:3] in WINDOW_LIGHT)
+                if d in ("se", "nw"):
+                    case.assertEqual(lit, 0, f"{msg} {d}: 端の面の窓が光る")
+                else:
+                    case.assertGreater(lit, 30, f"{msg} {d}: 側窓")
+            if low and d in ("se", "nw"):
+                px = cell.load()
+                top = min(y for y in range(size) for x in range(size) if px[x, y][3] and px[x, y][:3] in (HEAD_LIGHT, TAIL_LIGHT))
+                case.assertLess(cell.getchannel("A").getbbox()[3] - top, 0.7 * height_m * V.RAIL_HEIGHT_SCALE * V.PX_PER_M_Z, f"{msg} {d}: 灯りが高い")
+
+
 def assert_clean(case, img, msg="", allow=()):
     """特別な色が混じらず（allow の色は除く）、透明度が 0 か 255 だけ。"""
     assert_no_special_colors(case, img, msg, allow)

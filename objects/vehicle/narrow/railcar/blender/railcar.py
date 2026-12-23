@@ -22,7 +22,8 @@ HEIGHT_M = 2.9
 FLOOR_M = 0.6
 BOGIE_WIDTH_M = 1.4
 CAR = Car(REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M, two_axle=True,
-          waist_m=1.38)   # 腰の帯は今の絵（床 0.6〜1.5m の太い帯）に寄せて窓の下まで
+          waist_m=1.38,   # 腰の帯は今の絵（床 0.6〜1.5m の太い帯）に寄せて窓の下まで
+          lights=True)    # 夜の灯り（#963）
 COLORS = {"roof": ROOF}   # 車体・戸は会社の色1、腰は淡い灰（#815。parts_gen1.py）
 
 

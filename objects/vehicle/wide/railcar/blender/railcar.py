@@ -25,7 +25,8 @@ FLOOR_M = 1.1
 BOGIE_WIDTH_M = 2.4
 CAR = Car(REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M, max_half_m=1.95 / V.RAIL_WIDTH_SCALE,
           waist_m=1.62,   # 腰の帯は今の絵（床 1.1〜1.5m の細い帯）に寄せて細く（約 0.5m）
-          end_out=0.01)   # 0.03 では sw の後ろの端が画素の半ばに乗り、1px のまばらな出っ張りが出た（parts_gen1.Car）
+          end_out=0.01,   # 0.03 では sw の後ろの端が画素の半ばに乗り、1px のまばらな出っ張りが出た（parts_gen1.Car）
+          lights=True)    # 夜の灯り（#963）
 COLORS = {"roof": ROOF}   # 車体・戸は会社の色1、腰は淡い灰（#815。parts_gen1.py）
 
 

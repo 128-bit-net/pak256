@@ -12,6 +12,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 長さ方向は、両端（運転室・客室の戸）を KZ で拡げ、間の窓の列を長くして窓を 12 → 13 枚に増やす（窓 1 枚の形は標準軌を KZ 倍した物）。
   屋根の通風器は長さの比で 3 → 4 つ。床下の機関・燃料タンクは台車の間の中ほどに置き直す。
 - 床下の物の横の位置は台車の幅（BOGIE_WIDTH_M。標準軌 2.2m → 2.4m）の比 KB で拡げる。
+夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 標準軌と同じ。客室の側窓（上の端の WIN_EDGE は元のガラス）と、前の端の前照灯・後ろの端の尾灯だけを光らせる。前面・運転室の側窓・戸の窓は光らせない。
 外接枠は標準軌と同じ決まり（tools/test_vehicle_wide.py・test_vehicle_rail.py の check_sheet。全長 × 全幅 × 床〜屋根の箱の四隅）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
@@ -20,7 +21,7 @@ import math
 import bmesh
 import bpy
 import gap
-from common import G, PLAYER_UNDER, box, cyl, mat, pivot, player_paint
+from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -52,6 +53,7 @@ ROOF_RISE = 0.35       # 屋根の肩から頂までの高さ（標準軌と同�
 ROOF_P = 10            # 屋根の断面の超楕円の次数（標準軌と同じ）
 BAND = (1.0 * KZ, 1.42 * KZ)     # 裾の淡い灰の帯
 WIN = (1.95 * KZ, 2.78 * KZ)     # 側窓のガラスの下端・上端
+WIN_EDGE = 0.12                  # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
 CREAM = (1.8 * KZ, 2.9 * KZ)     # 窓の列の後ろのクリームの帯
 TOP = 2.96 * KZ                  # 戸の上端
 DOOR = (-2.0 * KZ, -3.05 * KZ)   # 客室の戸（前の端の側。後ろの端の側は前後対称）
@@ -78,13 +80,20 @@ def materials():
     m["dark"] = mat("wdmu2_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["beam"] = mat("wdmu2_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))
     m["steel"] = mat("wdmu2_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9, bump=(80, 0.05))
-    m["lamp"] = mat("wdmu2_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（光らせない淡い面）
+    m["lamp"] = mat("wdmu2_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)                # 前照灯（淡い面。光る方は lit）
     m["plate"] = mat("wdmu2_plate", (0.26, 0.26, 0.25), rough=0.45, metal=0.5)             # 数字板（暗い銀）
     m["frame"] = mat("wdmu2_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("wdmu2_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
     m["engine"] = mat("wdmu2_engine", (0.035, 0.035, 0.04), rough=0.6, noise=(4.0, 0.08))
     m["tank"] = mat("wdmu2_tank", (0.09, 0.09, 0.095), rough=0.5, metal=0.3)
     return m
+
+
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに window・*_lit を使う。
+    尾灯は元の形に無かったので、光る面だけを後ろの端に足す。"""
+    tail = mat("wdmu2_tail", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, window=light_mat(m["glass"], "window"), lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(tail, "tail"))
 
 
 def roof_profile(n=32):
@@ -151,12 +160,15 @@ def _end(P, m, sgn):
         box(f"ws{tag}{sy}", xa, xb, sy * 0.62 - 0.5, sy * 0.62 + 0.5, 2.02 * KZ, 2.94 * KZ, m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(-0.01, 0.03)
         box(f"wsg{tag}{sy}", xa, xb, sy * 0.62 - 0.44, sy * 0.62 + 0.44, 2.07 * KZ, 2.89 * KZ, m["glass"], parent=P)
-    # 前照灯 2 つ（暗い囲い + 淡い面。発光なし）と、間の数字板
+    # 前照灯 2 つ（暗い囲い + 淡い面。前の端だけ夜の灯り。#963）と、間の数字板
     for sy in (-1, 1):
         xa, xb = xr(-0.02, 0.02)
         box(f"hlh{tag}{sy}", xa, xb, sy * 0.86 - 0.25, sy * 0.86 + 0.25, 1.5 * KZ, 1.88 * KZ, m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(0.0, 0.03)
-        box(f"hl{tag}{sy}", xa, xb, sy * 0.86 - 0.16, sy * 0.86 + 0.16, 1.57 * KZ, 1.81 * KZ, m["lamp"], bevel=0.03, parent=P)
+        box(f"hl{tag}{sy}", xa, xb, sy * 0.86 - 0.16, sy * 0.86 + 0.16, 1.57 * KZ, 1.81 * KZ, m["lamp_lit"] if sgn > 0 else m["lamp"], bevel=0.03, parent=P)
+        if sgn < 0:   # 尾灯 2 つ（裾の淡い灰の帯の左右。後ろの端だけ。約 2px 角。#963）
+            xa, xb = xr(-0.01, 0.03)
+            box(f"tl{tag}{sy}", xa, xb, sy * 0.92 - 0.13, sy * 0.92 + 0.13, 1.1 * KZ, 1.36 * KZ, m["tail_lit"], parent=P)
     xa, xb = xr(-0.02, 0.03)
     box(f"np{tag}", xa, xb, -0.3, 0.3, 1.52 * KZ, 1.86 * KZ, m["plate"], parent=P)
     # 緩衝梁（暗い灰）と連結器の頭（梁より 0.02m だけ前）
@@ -199,7 +211,9 @@ def _side(P, m, s):
         x1 = x_hi - PILLAR - k * pitch
         x0 = x1 - (pitch - PILLAR)
         ya, yb = side_y(s, e, 0.0, 0.024)
-        box(f"w{s}{k}", x0, x1, ya, yb, WIN[0], WIN[1], m["glass"], parent=P)
+        box(f"w{s}{k}", x0, x1, ya, yb, WIN[0], WIN[1] - WIN_EDGE, m["window"], parent=P)   # 夜に灯る（上の端だけ元のガラス。#963）
+        ya, yb = side_y(s, e, -0.01, 0.024)   # 内の面はクリームの帯（0.0）とずらす（同じ平面で重ねない）
+        box(f"we{s}{k}", x0, x1, ya, yb, WIN[1] - WIN_EDGE, WIN[1], m["glass"], parent=P)
 
 
 def _bogies(P, m):
@@ -224,7 +238,7 @@ def build(variant):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("wdmu2", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials()
+    m = lit(materials())
 
     # 台枠・車体（丸い屋根の 1 つの形）・裾の淡い灰の帯（車体を 1 周巻く箱。面から 0.02m だけ出す）
     box("frame", -L + 0.25, -0.25, -HW + 0.15, HW - 0.15, 0.86 * KZ, ZB + 0.02, m["frame"], parent=P)
