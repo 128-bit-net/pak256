@@ -7,11 +7,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   運転台 2.73m（描く長さ）・高さ 2.7m、荷台 1.0m、丸太の山 2.5m・板 2.3m。
 - 荷台の両側に支柱を 3 本ずつ立てる（空・Holz・Bretter のどの絵にも。長物の貨車 log_wagon と同じ見分け方で、家具のトラック furniture_truck は立てない。#844）。
 - 運転台は会社の色1（#821。戸は 2 段下。荷台・積み荷は元の色）。下に塗る色は灰。
+- 夜の灯り（#963）: 前照灯と尾灯だけを光らせる（road_vehicle_parts.lit_lamps）。運転台の窓は光らせない。尾灯は後ろの端の横梁に足した。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
 from common import box, mat, player_paint
-from road_vehicle_parts import base_materials, flat_deck, headboard, lin, log_pile, paint, place, split_variant, truck_1930
+from road_vehicle_parts import base_materials, flat_deck, headboard, lin, lit_lamps, log_pile, paint, place, split_variant, tail_lamps, truck_1930
 from vehicle_parts import side_y
 
 CELL = 256
@@ -73,9 +74,10 @@ def planks(P, m):
 def build(variant):
     row, d = split_variant(variant)
     P = place("log_truck", d, SCALE)
-    m = materials()
+    m = lit_lamps(materials())
     # 下回りの側面は荷台の枠の外面（hw）にそろえる（張り出しの陰が荷台の下端の黒い筋に見えた）
     truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.015)   # 下回りの側面は荷台の枠の外面（hw）より 1.5cm 内（枠と同じ平面で重ねない。#799）
+    tail_lamps(P, m, -L, FRAME_HW - 0.2)
     flat_deck(P, m, m["deck"], m["edge"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_DECK, rail=0.1)
     headboard(P, m, m["edge"], CAB_X - 0.05, HW, Z_DECK, 2.45)
     stakes(P, m, (-2.3, -4.3, -6.4), Z_DECK, 1.85)   # 荷台の両側の支柱は空の絵にも立てる（家具のトラックと、空でも形で見分ける。#844）

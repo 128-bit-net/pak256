@@ -8,11 +8,13 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   運転台は前の 25%・高さ 2.5m、荷台の箱 3.1m（モデルは車体を 0.06m 細め、箱を 3.14m にして外接枠をそろえた）。
 - 会社の色（#821。鉄道の郵便車と同じ決まり）: 荷台の箱の車体は色2、箱の細い帯は色1、運転台は色1（屋根は含まない）。屋根は運転台・箱とも淡い灰。
   段は面の向きで決まる（common.player_paint）。下に塗る色は灰。
+- 夜の灯り（#963）: 前照灯と尾灯だけを光らせる（road_vehicle_parts.lit_lamps）。運転台の窓は光らせない。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
 from common import box, mat, player_paint
-from road_vehicle_parts import arch_wheel, base_materials, head_lamp, paint, place, skirt
+from road_vehicle_parts import arch_wheel, base_materials, head_lamp, lit_lamps, paint, place, skirt
+from vehicle_parts import side_y
 
 CELL = 256
 ORIGIN_Y = 192
@@ -40,7 +42,7 @@ def materials():
     m["body"] = paint("post_body", YELLOW, gain=1.0, height=3.1, sat=0.95)   # 荷台の箱の車体（色2）
     m["cab"] = paint("post_cab", YELLOW, gain=1.0, height=3.1, sat=0.95)     # 運転台の車体（色1。箱と段を分けるため材質を分ける）
     m["roof"] = paint("post_roof", ROOF, gain=0.98, grime=0.0)
-    # 前照灯は光らせず、淡い黄色の塗りで前の PIL の絵の灯りに見えるようにする（灰色の小さい面では見えなかった）
+    # 前照灯は昼に光らせず、淡い黄色の塗りで前の PIL の絵の灯りに見えるようにする（灰色の小さい面では見えなかった）
     m["lamp"] = mat("post_lampface", (0.92, 0.82, 0.50), rough=0.7, spec=0.2)
     m["red"] = paint("post_red", RED, gain=1.2, sat=0.5)
     m["chrome"] = mat("post_chrome", (0.40, 0.41, 0.43), rough=0.5, metal=0.5)   # 鏡面だと 1px の白い点が散った
@@ -82,13 +84,14 @@ def van(P, m):
     box("rdseam", x1 - 0.015, x1 + 0.01, -0.035, 0.035, 0.62, Z_VAN - 0.4, m["dark"], parent=P)
     for s in (-1, 1):
         box(f"rhandle{s}", x1 - 0.035, x1 + 0.0, s * 0.13 - 0.05, s * 0.13 + 0.05, 1.3, 1.5, m["chrome"], parent=P)
-        box(f"rtail{s}", x1 - 0.03, x1 + 0.01, s * (HW - 0.2) - 0.09, s * (HW - 0.2) + 0.09, 0.7, 0.95, m["tail"], parent=P)
+        box(f"rtail{s}", x1 - 0.03, x1 + 0.01, s * (HW - 0.2) - 0.09, s * (HW - 0.2) + 0.09, 0.7, 0.95, m["tail_off"], parent=P)
+        box(f"rtailf{s}", x1 - 0.036, x1 - 0.03, *side_y(s, HW - 0.2, -0.13, 0.09), 0.69, 0.95, m["tail"], parent=P)   # 夜に光るのは後ろの面だけ（丸い角の外に、前の見える向きでも横の面が映る。#963）
     box("rbumper", x1 - 0.06, x1 + 0.08, -HW + 0.08, HW - 0.08, 0.28, 0.48, m["dark"], bevel=0.04, parent=P)
 
 
 def build(variant):
     P = place("post_truck", variant, SCALE)
-    m = materials()
+    m = lit_lamps(materials())
     cab(P, m)
     van(P, m)
     skirt(P, m, -0.12, -L + 0.06, HW - 0.04, 0.08, Z_FLOOR + 0.05, AXLES, arch=0.55)
