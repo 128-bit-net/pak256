@@ -44,9 +44,16 @@ HEAD_LIGHT, TAIL_LIGHT = (0xC9, 0xC9, 0xC9), (0xFF, 0x21, 0x1D)
 WINDOW_LIGHT = ((0x4D, 0x4D, 0x4D), (0x57, 0x65, 0x6F))
 
 
+def assert_square_windows(case, cell, msg=""):
+    """真横・真後ろの向き（sw・ne・nw）の 1 セルで、光る窓が長方形（角の画素が欠けると、夜に丸や D の形に光る。#963）。"""
+    for w in lit_windows(cell):
+        xs, ys = {x for x, _ in w}, {y for _, y in w}
+        case.assertEqual(len(w), len(xs) * len(ys), f"{msg}: x = {min(xs)} の窓の角が欠けている")
+
+
 def assert_lamps_by_direction(case, cell, direction, msg="", windows=False, rear_windows=True):
     """1 セルの灯り（#963）: 前が見える向き（s・se・e）は前照灯だけ、後ろが見える向き（w・n・nw）は尾灯だけ。どれも 4 画素以上（等倍で見える大きさ）。
-    windows=True なら側窓の光る色が横の見える向きにあり、False ならどの向きにも無い。
+    windows=True なら側窓の光る色が横の見える向きにあり（真横と真後ろでは長方形）、False ならどの向きにも無い。
     前の窓は光らせないので正面（se）は 0。rear_windows=False（後ろも運転台の路面電車）なら真後ろ（nw）も 0。"""
     colors = [p[:3] for p in cell.getdata() if p[3]]
     head, tail = colors.count(HEAD_LIGHT), colors.count(TAIL_LIGHT)
@@ -63,6 +70,8 @@ def assert_lamps_by_direction(case, cell, direction, msg="", windows=False, rear
         case.assertEqual(lit, 0, f"{msg} {direction}: 運転台の窓が光る")
     elif direction != "nw":   # 正面・真後ろの向きは側窓が見えない
         case.assertGreater(lit, 30, f"{msg} {direction}: 側窓")
+    if windows and direction in ("sw", "ne", "nw"):
+        assert_square_windows(case, cell, f"{msg} {direction}")
 
 
 def assert_no_lamps(case, cell, msg=""):
@@ -98,10 +107,6 @@ def assert_night_lights(case, img, size, height_m, msg, windows, lamps=True, low
         with case.subTest(msg, d=d):
             if lamps:
                 assert_lamps_by_direction(case, cell, d, msg, windows=windows, rear_windows=False)
-            if windows and d in ("sw", "ne"):   # 真横の窓は長方形（角の画素が欠けると、夜に丸や D の形に光る）
-                for w in lit_windows(cell):
-                    xs, ys = {x for x, _ in w}, {y for _, y in w}
-                    case.assertEqual(len(w), len(xs) * len(ys), f"{msg} {d}: x = {min(xs)} の窓の角が欠けている")
             if not lamps or d in ("sw", "ne"):
                 assert_no_lamps(case, cell, f"{msg} {d}")
             if not lamps:
@@ -110,6 +115,8 @@ def assert_night_lights(case, img, size, height_m, msg, windows, lamps=True, low
                     case.assertEqual(lit, 0, f"{msg} {d}: 端の面の窓が光る")
                 else:
                     case.assertGreater(lit, 30, f"{msg} {d}: 側窓")
+                    if d in ("sw", "ne"):
+                        assert_square_windows(case, cell, f"{msg} {d}")
             if low and d in ("se", "nw"):
                 px = cell.load()
                 top = min(y for y in range(size) for x in range(size) if px[x, y][3] and px[x, y][:3] in (HEAD_LIGHT, TAIL_LIGHT))
