@@ -487,7 +487,8 @@ def overrun_colour(a, c):
             return None
         if ac >= HALF_RW:
             return SHOULDER
-        if 0.15 < a < BLAST_LEN - 0.1 and ac < HALF_RW - 0.05 and ((a - ac * 0.9) * 1.6) % 1 < 0.16:
+        # a >= ac * 0.9: 滑走路より手前の山形の、左右の縁にだけ残る三角の切れ端を描かない（#992）
+        if 0.15 < a < BLAST_LEN - 0.1 and a >= ac * 0.9 and ac < HALF_RW - 0.05 and ((a - ac * 0.9) * 1.6) % 1 < 0.16:
             return YELLOW  # 過走帯の山形の印（滑走路の方を指す）
         return ASPHALT
     return approach_colour(a - LIGHTS_FROM, c)

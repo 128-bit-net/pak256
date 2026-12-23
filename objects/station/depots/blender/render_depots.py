@@ -9,7 +9,7 @@
     python -X utf8 objects/station/depots/blender/render_depots.py --assemble           # 描かずに、途中の絵からシートを組む
 
 シート（セルは 512。前の絵と同じ並び。列 0〜3 = 入口が南・東・北・西）:
-- 行 0 = 奥の絵（夏）、1 = 手前の絵（夏）、2 = 奥の絵（雪）、3 = 手前の絵（雪）。モデルの 256 のセルを、512 のセルの (128, 192) に置く。
+- 行 0 = 奥の絵（夏）、1 = 手前の絵（夏）、2 = 奥の絵（雪）、3 = 手前の絵（雪）。奥の絵の、手前の絵に隠れる画素は手前の絵と同じ（cover。#992）。モデルの 256 のセルを、512 のセルの (128, 192) に置く。
 - 列 4 の行 0 = アイコン（48px。tools/way_icons.py が、組んだシートから描く）、行 1 = カーソル（入口が南の夏の絵と、車庫の印の札）。
 途中の絵とログは build/blender/depots/<種類>/（git 無視）。CI では流さない（Blender が要る）。
 """
@@ -93,6 +93,17 @@ def light(img):
     return out
 
 
+def cover(back, front):
+    """手前の絵に隠れる奥の絵の画素を、手前の絵と同じにする（#992）。
+    上を高架が通ると本体は手前の絵の高い所を切るので、奥の絵の壁の上の面（屋根の影で黒い）が黒い線に見える。
+    手前の絵が不透明な所は、ふだんは手前の絵しか見えないので、高架の無いときの見た目は変わらない。"""
+    out = back.copy()
+    mask = Image.new("L", front.size)
+    mask.putdata([0 if p == CLEAR else 255 for p in zip(*[iter(front.tobytes())] * 3)])
+    out.paste(front, (0, 0), mask)
+    return out
+
+
 def assemble(key, work, sheet_path):
     """途中の絵からシートを組んで、sheet_path に書く。"""
     name = THINGS[key]
@@ -104,6 +115,9 @@ def assemble(key, work, sheet_path):
         if not os.path.isfile(raw):
             sys.exit(f"[depots] {key}: 途中の絵が無い: {raw}")
         cells[v] = light(level_greys(post.cell(raw, CELL, os.path.join(work, f"{v}_mask.png"))))
+    for w in ("", "w"):
+        for i in range(4):
+            cells[f"b{i}{w}"] = cover(cells[f"b{i}{w}"], cells[f"f{i}{w}"])
     n = SHEET_CELL
     out = Image.new("RGB", (n * 5, n * 4), CLEAR)
     for r, (k, w) in enumerate((("b", ""), ("f", ""), ("b", "w"), ("f", "w"))):
