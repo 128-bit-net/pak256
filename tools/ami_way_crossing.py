@@ -1,12 +1,12 @@
-"""踏切（線路 × 道路）と線路の架線の、精細な部品（Blender の中で使う。#955）。MIT License。
+"""踏切（線路 × 道路）・運河の跳ね橋・架線（線路と路面電車）の、精細な部品（Blender の中で使う。#955）。MIT License。
 
 AMI の踏切の板・停止線・警報機・遮断機と、架線の片側の柱・腕を、pak256 の部品に差し替える。位置と高さ（警報機の柱・遮断機・遮断かんの長さ・
 標識と灯の高さ・踏板の幅・停止線・架線の線と柱）は AMI の値（way.json の dims と ami_way_blender の SIGN_M など）をそのまま使う。
 柱・遮断かん・標識・灯の太さだけは、画面で 2〜3px の形に見えるようにここで決める（下の POST_R など。前は 1〜2px の線に見えた）。
-見た目は way.json の look（踏切は CROSSINGS、架線は MASTS の名前）。省くと AMI の部品のまま。
+見た目は way.json の look（踏切は CROSSINGS、跳ね橋は DRAWBRIDGES、架線は MASTS の名前）。省くと AMI の部品のまま。
 
 - 踏板の模様は、レールの頭と同じ高さの面の上に、板 1 枚ずつの平らな面を重ねて描く（車両が乗る高さは変わらない）。
-- 警報機・遮断機の影は、道路の絵の上にだけ落とす（草の地面には置かない）。
+- 警報機・遮断機の影は描かない。根元は道路の外の草の上にあり、そこは踏切の絵が透明なので、影を根元からつなげられない。
 - 閉じた絵の警報灯は、夜も光る赤（docs/player-color.md の「尾灯」と同じ FF211D）。本体の踏切に点滅の仕組みは無く、[0]・[1] は夏と雪の絵なので、
   閉じている間は点いたままになる。
 """
@@ -16,7 +16,6 @@ import os
 import random
 import shutil
 
-import bpy
 import numpy as np
 from mathutils import Vector
 
@@ -24,9 +23,6 @@ import ami_way_hooks
 
 M = 1 / 2.64  # 1m（AMI の描く単位）
 UP = Vector((0, 0, 1))
-SUN = 0.842  # 高さ 1 の物の影が、+x と +y へ伸びる長さ（AMI の光の向き。画面の真右）
-SHADOW = 0.42  # 影の濃さ
-SHADOW_TOP = 4.2 * M  # 影を落とす高さの上限。開いた遮断かん（9m）の影は、路面を横切る長い線に見えるので、警報機の高さで止める
 
 # 画面で 2〜3px に見せる太さ（m）
 POST_R, ARM_W, SIGN_W, LAMP_R, DISC_R = 0.21, 0.36, 0.30, 0.27, 0.42
@@ -37,6 +33,12 @@ def grey(v, tint=(1.0, 0.985, 0.94)):
     return tuple(v * t for t in tint)
 
 
+def snowy(rgb, k):
+    """rgb の上に、雪が k（0〜1）の割合で残った色"""
+    return tuple(v + (w - v) * k for v, w in zip(rgb, SNOW))
+
+
+SNOW = (0.80, 0.85, 0.92)
 YELLOW, BLACK, WHITE, RED = (0.95, 0.66, 0.035), grey(0.035), grey(0.80), (0.62, 0.045, 0.03)
 DARK = grey(0.105)  # 遮断かんの黒い縞。路面（ほぼ黒）の上で竿が途切れて見えないように、柱の黒より明るくする
 STEEL = grey(0.42)
@@ -86,8 +88,7 @@ class Crossing:
         if look not in CROSSINGS:
             raise SystemExit(f"[ami_way] 踏切の look は {'・'.join(CROSSINGS)}: {look}")
         self.s, self.name, self.look = scope, look, CROSSINGS[look]
-        self.road = None  # 下地の道路のセル（影を落とす範囲）
-        self.gates = []  # この絵の警報機・遮断機の部品
+        self.road = None  # 下地の道路のセルの、絵のある所
         self.lit = 0
 
     def paint(self, name, rgb, rough=0.8, **kw):
@@ -106,17 +107,21 @@ class Crossing:
         d = Vector((d.x, d.y, 0))
         n = Vector((d.y, -d.x, 0))
         base = {"rubber": grey(0.030), "concrete": grey(0.060), "timber": (0.045, 0.030, 0.020)}[self.look["deck"]]
-        panel = s["make_material"](s["_M_PANEL_SNOW"], "crossing_panel") if snow else self.paint("gap", base, 0.9)
+        if snow:
+            base = snowy(base, 0.15)
+        panel = self.paint("gap_snow" if snow else "gap", base, 0.9)
         obs = [s["_strip"](track_path, -half, half, top, top + 0.3, panel, "crossing_panel")]
         faces = {}  # 材質 → [(s0, s1, u0, u1, 高さの段)]
 
         def put(rgb, s0, s1, u0, u1, level=1):
+            if snow and level < 4:  # 路肩は雪、車道は除雪されて板が見える（道路の雪の絵と同じ）
+                at = (s0 + s1) / 2
+                rgb = snowy(rgb, 0.80 if abs(at) > 7.0 or s1 - s0 > 20 else 0.0 if self.worn(at) else 0.36)
             faces.setdefault((rgb, level), []).append((s0 * M, s1 * M, u0 * M, u1 * M))
 
         a, b, w = rail[0] / M, rail[1] / M, half / M
         groove = 0.20
-        if not snow:
-            getattr(self, "deck_" + self.look["deck"])(put, a - groove, b, w)
+        getattr(self, "deck_" + self.look["deck"])(put, a - groove, b, w)
         for side in (-1, 1):
             put(grey(0.010), -20, 20, *sorted((side * (a - groove), side * a)), 4)
         for (rgb, level), quads in faces.items():
@@ -161,7 +166,8 @@ class Crossing:
         for u0, u1 in ((-w + 0.22, -b), (-a, a), (b, w - 0.22)):
             for i in range(-6, 6):
                 x = i * size
-                v = (0.200 if self.worn(x + size / 2) else 0.29) * rnd.choice((0.90, 1.0, 1.10))
+                # 描いた明るさが、本体の 8 段きざみの段の真ん中に来る値（段の境だと、1 枚の板の中にむらが出る）
+                v = rnd.choice((0.165, 0.196, 0.232) if self.worn(x + size / 2) else (0.271, 0.314, 0.360))
                 put(grey(v), x + 0.12, x + size - 0.12, u0, u1)
         for side in (-1, 1):
             put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w - 0.22), side * w)), 2)
@@ -256,7 +262,6 @@ class Crossing:
         obs += self.striped("crossing_arm", pivot, d, s["ARM_LEN"], ARM_W * M / 2, look["arm"], square=True)
         if closed:
             add("crossing_weight", beam(pivot - d * 0.75 * M, pivot, 0.34 * M, 0.40 * M), grey(0.16))
-        self.gates += obs
         return obs
 
     def lamp(self, closed):
@@ -276,27 +281,9 @@ class Crossing:
                  ("crossing_cabinet", block(1.05 * M, 0.65 * M, 0.2 * M, 1.5 * M), rgb),
                  ("crossing_roof", block(1.25 * M, 0.85 * M, 1.5 * M, 1.66 * M), tuple(v * 0.55 for v in rgb))]
         obs = [self.solid(n, g, self.paint(n, c, 0.7)) for n, g, c in parts]
-        self.gates += obs
         return obs
 
     # ---------------------------------------------------------------- 描く
-    def shadows(self, cname, everything):
-        """警報機・遮断機の影だけの層（黒、不透明度は影の濃さ）。道路の絵のある所だけ"""
-        s = self.s
-        mat = self.paint("shadow", (0, 0, 0), 1.0)
-        flat = []
-        for ob in self.gates:
-            verts = [Vector((v.co.x + SUN * min(v.co.z, SHADOW_TOP), v.co.y + SUN * min(v.co.z, SHADOW_TOP), 0)) for v in ob.data.vertices]
-            flat.append(self.solid("crossing_shadow", (verts, [tuple(p.vertices) for p in ob.data.polygons]), mat))
-        for ob in everything:
-            ob.hide_render = True
-        img = s["load_rgba8"](s["render_cell"](cname + "_shadow")).copy()
-        for ob in flat:
-            bpy.data.objects.remove(ob, do_unlink=True)
-        img[..., :3] = 0
-        img[..., 3] = np.where(self.road, img[..., 3] * SHADOW, 0).astype(np.uint8)
-        return img
-
     def layer(self, plain):
         def drawn(cname, obs_on, all_obs, mask=None, alpha=0):
             img = plain(cname, obs_on, all_obs, mask, alpha)
@@ -306,11 +293,7 @@ class Crossing:
             # 道路の絵の外では、縁の半透明を無くす（下が透明の色なので、混ぜると白い点が並ぶ）
             img[..., 3] = np.where(self.road, img[..., 3], np.where(img[..., 3] >= 128, 255, 0))
             if cname.endswith("_deck"):
-                shade = self.shadows(cname, all_obs)
-                self.gates = []
-                out = self.s["_over"](img, shade)
-                out[..., :3] = np.where(img[..., 3:] == 255, ami_way_hooks.level_track(out[..., :3], clear=(-1, -1, -1)), out[..., :3])  # 影の中の板
-                return out
+                return img
             work = self.s["_s"].WORK
             mask_png = os.path.join(work, cname + "_mask.png")
             if os.path.exists(mask_png):  # 光る灯の画素。make_sheet が、シートにした後で特殊色を入れる
@@ -344,8 +327,37 @@ class Crossing:
         return check
 
 
+# ---------------------------------------------------------------- 運河の跳ね橋
+# railing は欄干、girder は縁の桁、thick は欄干の太さ（m。道路は欄干が低いので、太くすると手すりの間が埋まる）
+DRAWBRIDGES = {"concrete": dict(railing=grey(0.56), girder=(0.10, 0.165, 0.225), thick={"road": 0.16, "rail": 0.28})}
+
+
+def drawbridge(func, look, road):
+    """跳ね橋の部品の差し替え。形（床の幅・桁の軸・欄干の高さ）は AMI の値のまま、線路の欄干を画面で 2px の太さにし、跳ね上げた桁の裏に横桁と縦桁、
+    道路の桁の表に白線を描く。func は canal_crossing_sheet。返すのは func に渡す引数。"""
+    if look not in DRAWBRIDGES:
+        raise SystemExit(f"[ami_way] 跳ね橋の look は {'・'.join(DRAWBRIDGES)}: {look}")
+    s, look = func.__globals__, DRAWBRIDGES[look]
+    if {"RAILING_W", "_layer", "_M_ASPHALT"} - set(s):
+        raise SystemExit("[ami_way] 跳ね橋の部品の差し替えが当たらない（AMI の跳ね橋の作りが変わった）")
+    s["RAILING_W"] = look["thick"]["road" if road else "rail"] * M
+    name, rgb, rough = s["_M_ASPHALT"]
+    s["_M_ASPHALT"] = ("pak256_" + name, tuple(v * 0.9 for v in rgb), rough)  # 起こした桁の路面。明るさが 8 段の境に乗り、むらになるのを避ける
+    plain = s["_layer"]
+
+    def layer(*args, **kwargs):
+        img = plain(*args, **kwargs)
+        img[..., :3] = ami_way_hooks.level_track(img[..., :3], clear=(-1, -1, -1))
+        img[..., 3] = np.where(img[..., 3] >= 128, 255, 0)  # 下の絵が透明の所で、透明の色と混ざって白い点になるのを防ぐ
+        return img
+
+    s["_layer"] = layer
+    return dict(cut_edges=True, under_grid=True, face_lines=road, railing_rgb=look["railing"], girder_rgb=look["girder"])
+
+
 # ---------------------------------------------------------------- 架線の柱
-ZINC, WIRE, CONTACT = grey(0.40), grey(0.060), grey(0.035)  # 線は灰色（茶色だと、8 段の色で赤紫に寄る）
+ZINC, WIRE, CONTACT = grey(0.40), grey(0.145), grey(0.115)  # 線は、AMI の茶色い線と同じ明るさの灰色（茶色だと、8 段の色で赤紫に寄る）
+TRAM_WIRE, TRAM_CONTACT = grey(0.40), grey(0.34)  # 路面電車の線は、黒い舗装の上で見えるように明るい（AMI と同じくらい）
 # pole は柱の作り、tone は柱、arm は腕、disc はがいし
 MASTS = {
     # 亜鉛めっきの鋼管。細い腕と斜めの支え、茶色のがいし
@@ -367,15 +379,9 @@ class Mast:
             raise SystemExit(f"[ami_way] 架線の look は {'・'.join(MASTS)}: {look}")
         self.s, self.name, self.look = scope, look, MASTS[look]
 
-    def frame(self, p, n, k):
-        """(柱の足元, 線路の側への向き, 柱から線路の中心まで)"""
-        u = self.s["_mast_u"](k)
-        q = p + n * u
-        return Vector((q.x, q.y, 0)), Vector((-n.x, -n.y, 0)), u
-
-    def pole(self, p, d, n, k, merge):
-        c, inward, _ = self.frame(p, n, k)
-        z0, z1 = self.s["CAT_MAST_BASE"], self.s["CAT_POLE_TOP"]
+    def pole(self, c, inward, u, d, k, merge):
+        """c は柱の足元（高さ 0）、inward は線路の側への向き、u は柱から線路の中心まで、d は線路の向き"""
+        z0, z1 = self.base, self.s["CAT_POLE_TOP"]
         kind = self.look["pole"]
         if kind == "tube":
             return merge([cylinder(c + UP * z0, UP, 0.21 * M, z1 - z0, 10), cylinder(c + UP * z1, UP, 0.26 * M, 0.10 * M, 10)])
@@ -392,54 +398,76 @@ class Mast:
         parts.append(beam(c - inward * (half + 0.08 * M) + UP * z1, c + inward * (half + 0.08 * M) + UP * z1, 0.2 * M))
         return merge(parts)
 
-    def foot(self, p, d, n, k, merge):
-        c, _, _ = self.frame(p, n, k)
-        z0 = self.s["CAT_MAST_BASE"]
+    def foot(self, c, inward, u, d, k, merge):
         r = 0.68 if self.look["pole"] == "lattice" else 0.52  # 組んだ柱は幅が広い
-        return cylinder(c + UP * (z0 - 0.1 * M), UP, r * M, 0.42 * M, 8, r2=(r - 0.06) * M)
+        return cylinder(c + UP * (self.base - 0.1 * M), UP, r * M, 0.42 * M, 8, r2=(r - 0.06) * M)
 
-    def levels(self):
-        """(腕の高さ, 斜めの支えの柱の側の高さ)"""
+    def stay(self, u):
+        """(腕の高さ, 斜めの支えの柱の側の高さ, 支えが腕に届く所の柱からの距離)"""
         top = self.s["CAT_POLE_TOP"] - self.s["CAT_BEAM_H"] / 2
-        return top, top - 1.45 * M
+        return top, top - 1.45 * M, min(u * 0.74, 4.2 * M)
 
-    def arm(self, p, d, n, k, merge):
-        c, inward, u = self.frame(p, n, k)
-        top, low = self.levels()
-        end = u + self.s["CAT_MAST_ARM_OVER"]
-        wire = self.s["_line_z"]([p - d, p + d], k, self.s["CAT_WIRE_Z"]) + self.s["CAT_WIRE_H"]
-        knee = c + inward * (u * 0.74) + UP * (top - 0.02 * M)
-        return merge([beam(c + UP * top, c + inward * end + UP * top, 0.17 * M, 0.21 * M),
-                      beam(c + UP * low, knee, 0.15 * M, 0.19 * M),
-                      # 曲引金具: 支えの途中から、トロリ線を横から押さえる
-                      beam(c + inward * (u * 0.40) + UP * (low + (top - low) * 0.54), c + inward * u + UP * wire, 0.10 * M, 0.13 * M)])
-
-    def discs(self, p, d, n, k, merge):
-        """がいし: 腕と支えの、柱に近い所"""
-        c, inward, u = self.frame(p, n, k)
-        top, low = self.levels()
-        parts = []
-        slope = (inward * (u * 0.74) + UP * (top - low)).normalized()
-        for q, v in ((c + UP * top, inward), (c + UP * low, slope)):
-            parts.append(cylinder(q + v * 0.42 * M, v, 0.24 * M, 0.52 * M, 8))
+    def arm(self, c, inward, u, d, k, merge):
+        top, low, reach = self.stay(u)
+        parts = [beam(c + UP * top, c + inward * (u + self.over) + UP * top, 0.17 * M, 0.21 * M),
+                 beam(c + UP * low, c + inward * reach + UP * (top - 0.02 * M), 0.15 * M, 0.19 * M)]
+        if not self.tram:  # 曲引金具: 支えの途中から、トロリ線を横から押さえる（路面電車は柱が遠いので付けない）
+            wire = self.s["_line_z"]([-d, d], k, self.s["CAT_WIRE_Z"]) + self.s["CAT_WIRE_H"]
+            parts.append(beam(c + inward * (u * 0.40) + UP * (low + (top - low) * 0.54), c + inward * u + UP * wire, 0.10 * M, 0.13 * M))
         return merge(parts)
+
+    def discs(self, c, inward, u, d, k, merge):
+        """がいし: 腕と支えの、柱に近い所"""
+        top, low, reach = self.stay(u)
+        slope = (inward * reach + UP * (top - low)).normalized()
+        return merge([cylinder(q + v * 0.42 * M, v, 0.24 * M, 0.52 * M, 8) for q, v in ((c + UP * top, inward), (c + UP * low, slope))])
+
+    def looks(self, wire, contact):
+        """(部品の名前 → 材質, 線の材質の差し替え)"""
+        tag = f"pak256_cat_{self.name}"
+        colors = {"cat_pole_mast": (f"{tag}_pole", self.look["tone"], 0.7), "cat_arm_mast": (f"{tag}_arm", self.look["arm"], 0.7),
+                  "cat_foot_mast": (f"{tag}_foot", grey(0.36), 0.9), "cat_disc_mast": (f"{tag}_disc", self.look["disc"], 0.4)}
+        wire = (f"{tag}_wire", wire, 0.6)
+        return colors, {"cat_wire": (f"{tag}_contact", contact, 0.5), "cat_messenger": wire, "cat_dropper": wire, "cat_hanger": wire}
+
+    def install_tram(self, profile):
+        """差し替え: 路面電車の架線の柱・腕の部品（描き分け profile の cell_fills）と、線の色。柱を立てる所と、手前の絵・奥の絵の分けは AMI のまま"""
+        s = self.s
+        self.tram, self.base, self.over = True, 0.0, s["TRAM_CAT_ARM_OVER"]
+        old = profile.get("cell_fills") or ()
+        if {part.name for part, _ in old} != {"cat_pole_tram", "cat_arm_tram", "cat_hanger", "cat_brace_tram"}:
+            raise SystemExit("[ami_way] 路面電車の架線の柱の部品の差し替えが当たらない（AMI の部品の名前が変わった）")
+        colors, skin = self.looks(TRAM_WIRE, TRAM_CONTACT)
+        fills = []
+        for name, build, sides in (("cat_pole_mast", self.pole, (False, True)), ("cat_foot_mast", self.foot, (False, True)),
+                                   ("cat_arm_mast", self.arm, (None,)), ("cat_disc_mast", self.discs, (None,))):
+            def shape(p, d, n, u, k, build=build):
+                c = p + n * u
+                return build(Vector((c.x, c.y, 0)), Vector((-n.x, -n.y, 0)), u, d, k, s["merge"])
+            for side in sides:
+                part = s["Part"](name, "tram_bed", "bed", colors[name], None, "catenary", tall=True, thin=True, front=side is not False)
+                fills.append((part, s["_tram_support_make"](shape, side)))
+        profile["cell_fills"] = (*fills, *((part, make) for part, make in old if part.name == "cat_hanger"))
+        profile["skin"] = dict(profile.get("skin") or {}, **skin)
 
     def install(self, sheetlib):
         """差し替え: 片側の柱の部品の表（CAT_MAST_FILLS）と、線の材質。sheetlib は track_sheet のある所の名前の表"""
-        s, tag = self.s, f"pak256_cat_{self.name}"
-        Part, merge = s["Part"], s["merge"]
+        s = self.s
+        self.tram, self.base, self.over = False, s["CAT_MAST_BASE"], s["CAT_MAST_ARM_OVER"]
         old = {part.name: (part, make) for part, make in s["CAT_MAST_FILLS"]}
         if set(old) != {"cat_pole_mast", "cat_arm_mast", "cat_hanger"}:
             raise SystemExit("[ami_way] 架線の柱の部品の差し替えが当たらない（AMI の部品の名前が変わった）")
-        wire = (f"{tag}_wire", WIRE, 0.6)
+        colors, skin = self.looks(WIRE, CONTACT)
 
         def make(build):
-            return s["_mast_make"](lambda p, d, n, k: build(p, d, n, k, merge))
+            def shape(p, d, n, k):
+                u = s["_mast_u"](k)
+                q = p + n * u
+                return build(Vector((q.x, q.y, 0)), Vector((-n.x, -n.y, 0)), u, d, k, s["merge"])
+            return s["_mast_make"](shape)
 
-        colors = {"cat_pole_mast": (f"{tag}_pole", self.look["tone"], 0.7), "cat_arm_mast": (f"{tag}_arm", self.look["arm"], 0.7),
-                  "cat_foot_mast": (f"{tag}_foot", grey(0.36), 0.9), "cat_disc_mast": (f"{tag}_disc", self.look["disc"], 0.4)}
         shapes = dict(zip(self.NAMES, (self.pole, self.arm, self.foot, self.discs)))
-        fills = [(Part(name, "bed", "bed", colors[name], None, "catenary", tall=True, thin=True), make(shapes[name])) for name in self.NAMES]
+        fills = [(s["Part"](name, "bed", "bed", colors[name], None, "catenary", tall=True, thin=True), make(shapes[name])) for name in self.NAMES]
         hanger, hang = old["cat_hanger"]
-        sheetlib["CAT_MAST_FILLS"] = (*fills, (dataclasses.replace(hanger, material=wire), hang))
-        return {"cat_wire": (f"{tag}_contact", CONTACT, 0.5), "cat_messenger": wire, "cat_dropper": wire, "cat_hanger": wire}
+        sheetlib["CAT_MAST_FILLS"] = (*fills, (dataclasses.replace(hanger, material=skin["cat_hanger"]), hang))
+        return skin

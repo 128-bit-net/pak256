@@ -106,8 +106,8 @@ def load_spec(path):
         optional.add("weathering")
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
-    if kind in RAIL_KINDS + ("crossing", "catenary"):
-        # 砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・線路の架線の部品（ami_way_crossing.CROSSINGS・MASTS。省くと AMI の部品。#955）
+    if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary"):
+        # 砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
@@ -612,7 +612,7 @@ def render(ami, env, blender, name, found):
             icons(stage)
         if spec["kind"] == "track":  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
             level_sheet(stage, level=ami_way_hooks.level_track)
-        if spec["kind"] == "catenary" and "look" in spec:  # 柱と線の灰色（#955）
+        if spec["kind"] in ("catenary", "tram_catenary") and "look" in spec:  # 柱と線の灰色（#955）
             level_sheet(stage, level=ami_way_hooks.level_track)
         if spec.get("trim_ends"):
             ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))

@@ -1,6 +1,7 @@
 {
   "kind": "catenary",
   "base": "ami_wall_rail_center_catenary",
+  "look": "tube",
   "drop": 4,
   "pole_shift": {"x": -11.5, "y": 11.5},
   "profile": {

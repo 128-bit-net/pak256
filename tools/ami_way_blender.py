@@ -973,6 +973,7 @@ def canal_crossing(name):
     override(R.canal_crossing_sheet, {"ROAD_DECK_HALF": lambda v: ROAD_DECK_HALF_M / UNIT_M,
                                       "RAIL_DECK_HALF": lambda v: RAIL_DECK_HALF_M / UNIT_M,
                                       "RAILING_H": lambda v: railing / UNIT_M})
+    parts = ami_way_crossing.drawbridge(R.canal_crossing_sheet, SPEC["look"], not rail_kind) if "look" in SPEC else {}  # #955
     if not rail_kind and set(SPEC.get("weathering", {})) - {"railing"}:
         raise SystemExit(f"[ami_way] 道路の跳ね橋の weathering は railing だけ: {SPEC['weathering']}")
     if rail_kind:
@@ -989,7 +990,7 @@ def canal_crossing(name):
 
         def draw():
             R.canal_crossing_sheet(name, canal + ".png", "rail", datums={"bed": datum, "rail": datum},
-                                   rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + ".png")
+                                   rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + ".png", **parts)
             check()
             check_water()
 
@@ -997,7 +998,7 @@ def canal_crossing(name):
     check_water = water_from_way(canal + ".png")
 
     def draw_road():
-        R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png")
+        R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png", **parts)
         check_water()
 
     return draw_road
@@ -1089,7 +1090,9 @@ def target(name):
         switch_bed_on_rails()
         return lambda: R.track_sheet(name)
     if kind == "tram_catenary":
-        wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
+        profile = wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
+        if "look" in SPEC:  # 柱・腕・がいしと線の色（#955）
+            ami_way_crossing.Mast(R.TRAM_CAT_DROPPER.shape.__globals__, SPEC["look"]).install_tram(profile)
         check = shift_tram_poles()
         return lambda: (R.track_sheet(name), check())
     if kind == "catenary":

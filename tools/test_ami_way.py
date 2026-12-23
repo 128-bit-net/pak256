@@ -1334,7 +1334,7 @@ class HooksTest(unittest.TestCase):
                      "ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84 ",
                      "railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M",
                      # 線路の岸には線路の way の絵を写し、橋のレールは way の色（判断 217）。当たらなければ止める
-                     'check = drawbridge_track(way + ".png", ami_way_rail.rail_colors(spec))', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\")\n            check()",
+                     'check = drawbridge_track(way + ".png", ami_way_rail.rail_colors(spec))', "rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1), road_sheet=way + \".png\", **parts)\n            check()",
                      'override(func, {"_bank": no_bank, "_road_cell": banks_only})', '"_M_RAIL": lambda v: colors[0], "_M_RAIL_SIDE": lambda v: (v[0], colors[1], 0.8)',
                      '["rail.sleeper_len"]\n        override(deck, {"SLEEPER": lambda v: (sleeper / UNIT_M,) + tuple(v[1:])})'):
             self.assertIn(line, hook)
@@ -1478,7 +1478,8 @@ class HooksTest(unittest.TestCase):
                      'if kind == "monorail_elevated":\n        copy_track_profile(name, SPEC["base"])\n        return monorail_elevated(name)',
                      'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4 or 1 in hits:',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
-                     'wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
+                     'profile = wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")',
+                     'install_tram(profile)\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
                      'check = shift_rail_poles() if SPEC.get("pole_shift") else None'):
             self.assertIn(line, text)
