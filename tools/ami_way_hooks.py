@@ -158,6 +158,15 @@ LEVEL_KINDS = MONO_KINDS  # 描いた後に、シート全体の灰色の段を�
 DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel")
 
 
+_BROAD_TUNNEL_LINE = re.compile(r"^(back|front)image\[[nsew][lrm]\]\[\d\]=")
+
+
+def drop_broad_tunnel(text):
+    """AMI のトンネルの dat が持つ、並んだ坑口用の l・r・m の行を外す。pak256 はその行の絵を描いていないので、
+    残すと makeobj がシートの外を指して止まる（描くのは #1007）。"""
+    return "\n".join(line for line in text.split("\n") if not _BROAD_TUNNEL_LINE.match(line))
+
+
 def level_track(rgb, clear=(231, 255, 255)):
     """砂利の線路の絵の灰色をそろえる（#954）。greys.level_steps の後に残る赤紫（赤だけが緑より 1 段上で、青が緑以上）の画素の緑を、赤の段まで上げる。
     砂利は石 1 個ごとに明るさと色味が違うので、差を 8 段に丸めるだけでは、差が境の近くの石が赤紫に寄る。さびや木の茶色（青が緑より下）は変えない。"""

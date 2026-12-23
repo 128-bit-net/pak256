@@ -232,8 +232,10 @@ class Mono:
             # 地上の受け台: 升の辺（継ぎ目の下）と、その間の 2 か所
             made.append(("mono_pad", self.seat_material(),
                          self.blocks(lambda total: (0.0, 1 / 3, 2 / 3, 1.0), 0.75, -(half + 0.24), half + 0.24, 0.0, PAD_H)))
-        out = [Part(name, "rail", "bed", material, shape, tall=True, thin=True) for name, material, shape in made]
-        return tuple(out) + (Part("mono_shadow", "rail", "bed", shadow_only, shadow, tall=True, thin=True, solid=True),)
+        # 地上の行き止まりは、AMI の車止め（AMI #1148）と同じ所まで桁を延ばす（#1000。高架は端まで延びている）
+        end = (lambda s: s) if self.elevated else self.p.to_end_wall_shape
+        out = [Part(name, "rail", "bed", material, end(shape), tall=True, thin=True) for name, material, shape in made]
+        return tuple(out) + (Part("mono_shadow", "rail", "bed", shadow_only, end(shadow), tall=True, thin=True, solid=True),)
 
     # ---------------------------------------------------------------- 門
     def gate_geometry(self, c, o, z_beam):
