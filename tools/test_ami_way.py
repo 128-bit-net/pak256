@@ -62,6 +62,13 @@ class ConvertTest(unittest.TestCase):
             ami_way.convert_dat(AMI_DAT.replace("cost=5000\n", ""), "ami_road_local", "pak256_road_x", VALUES)
 
 
+class BroadTunnelTest(unittest.TestCase):
+    def test_only_the_broad_lines_are_dropped(self):
+        keep = ["cursor=a.0.1,-128,-64", "backimage[n][0]=a.0.2,-128,-64", "frontimage[w][1]=a.3.5,-128,-64"]
+        broad = [f"{side}image[{d}{part}][{s}]=a.4.2,-128,-64" for side in ("back", "front") for d in "nsew" for part in "lrm" for s in "01"]
+        self.assertEqual(ami_way_hooks.drop_broad_tunnel("\n".join(keep + broad) + "\n"), "\n".join(keep) + "\n")
+
+
 class RenderEnvTest(unittest.TestCase):
     def test_bool_cache_is_off_only_for_rail_tunnels(self):
         """呼び出し元の値に関わらず、kind で決める（#558・#596）。"""
@@ -2264,6 +2271,18 @@ class ComposePierTest(unittest.TestCase):
                 self.assertEqual(out.getpixel((205, 150)), (10, 10, 10))  # 床が手前
                 self.assertEqual(out.getpixel((205, 299 + drop)), (200, 0, 0))  # 下げて貼る
                 self.assertEqual(out.getpixel((0, 0)), clear)
+
+    def test_road_diagonal_pier_has_no_bright_line_under_the_deck(self):
+        """道路の高架の斜めで、床のすぐ下にのぞく梁の上の面が、梁の端の面より明るい線にならない（#1000）。"""
+        path = os.path.join(ami_way.ROOT, "infra", "road", "pak256_road_elev", "pak256_road_elev.png")
+        size = ami_way.CELL_SIZE
+        with Image.open(path) as im:
+            sheet = im.convert("RGB")
+        for row in (2, 10):  # 夏・雪
+            for col, y in ((1, 257), (3, 321)):  # diagonal[nw]・[se] と、床の下の最初の行
+                for x in range(251, 261):
+                    top, face = (sum(sheet.getpixel((col * size + x, row * size + v))) / 3 for v in (y, y + 2))
+                    self.assertLess(abs(top - face), 24, (row, col, x))
 
 
 class InfraBuildTest(unittest.TestCase):

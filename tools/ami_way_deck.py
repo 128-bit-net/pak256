@@ -233,6 +233,10 @@ class Look:
                              bands=[(0.0, 0.62), (0.30, 0.78), (1.1, 0.97), (top - 1.0, 1.02), (top - 0.35, 0.90), (top, 0.70)],
                              streak=dict(top=top - 0.2, length=2.0, dark=0.11, scale=1.5, cover=0.28)), n)
 
+    def cap_top(self):
+        """道路の斜めの梁の上の面。床の側面が薄いので手前の縁が 1px のぞく。桁の影の中なので、梁の端の面と同じ明るさに見える暗さにする（#1000）"""
+        return concrete(self.tag + "_cap_top", grey(0.075), cloud=0.0)
+
     def bridge_pier(self):
         """橋の柱。本体が 1 段（H）の絵を積むので、高さで変わる模様は、段ごとの打ち継ぎだけ"""
         return slit(concrete(self.tag + "_column_c", grey(0.46), cloud=0.0, lifts=(0.05,), lift_dark=0.26), self.tag + "_column")
@@ -425,9 +429,16 @@ def install_piers(R, road, kwargs):
     under = wall_parts.ELEV_STEPS * core.H - wall_parts.BASE_H - wall_parts.ELEV_BODY_D - kwargs.get("top_drop", 0.0)
     kwargs["mat_skin"] = dict(kwargs["mat_skin"] or {}, pier=look.pier(under))
     place = scope["_pier_place"]
-    half, hits = TILE / 2, set()
+    half, hits, shaded = TILE / 2, set(), set()
 
     def placed(ob, datums, name, slope):
+        if road and ob.name.startswith("pier_cap") and name.startswith(("diag_", "close")):
+            high = max(v.co.z for v in ob.data.vertices)
+            ob.data.materials.append(look.cap_top()())
+            for f in ob.data.polygons:
+                if all(ob.data.vertices[i].co.z > high - 1e-4 for i in f.vertices):
+                    f.material_index = len(ob.data.materials) - 1
+                    shaded.add(name)
         if ob.name.startswith("pier") and not ob.name.startswith("pier_cap"):
             straight = name in ("ns", "ew") or name.startswith("up")
             hits.add(straight)
@@ -464,6 +475,8 @@ def install_piers(R, road, kwargs):
     def check():
         if hits != {True, False}:
             raise SystemExit(f"[ami_way] 橋脚の頭と基礎の差し替えが当たらない（AMI の橋脚の描き方が変わった）: {hits}")
+        if road and not shaded:
+            raise SystemExit("[ami_way] 道路の斜めの梁の上の面を影の色にする差し替えが当たらない（AMI の梁の描き方が変わった）")
     return check
 
 
