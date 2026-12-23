@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+import datgen
 import scene_shot as ss
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -87,11 +88,21 @@ class TableTest(unittest.TestCase):
             self.assertTrue(s["ops"] or s.get("needs"), s["name"])
 
     def test_default_table_names_exist_in_dats(self):
-        """表の物の名前が、リポジトリの dat にある（物の改名で表が古くなったら落ちる）。"""
+        """表の物の名前が、dat の元（objects/・infra/ の .yaml と .dat）にある（物の改名で表が古くなったら落ちる）。
+
+        build/ の dat は見ない（CI の検査の段は組まないので、無い）。
+        """
         names = set()
-        for path in glob.glob(os.path.join(ROOT, "**", "*.dat"), recursive=True):
-            with open(path, encoding="utf-8", errors="replace") as f:
-                names.update(line.split("=", 1)[1].strip() for line in f if line.lower().startswith("name="))
+        for folder in ("objects", "infra"):
+            for path in glob.glob(os.path.join(ROOT, folder, "**", "*.*"), recursive=True):
+                if path.endswith(".yaml"):
+                    text = datgen.yaml_to_dat(path)
+                elif path.endswith(".dat"):
+                    with open(path, encoding="utf-8", errors="replace") as f:
+                        text = f.read()
+                else:
+                    continue
+                names.update(ln.split("=", 1)[1].strip() for ln in text.splitlines() if ln.lower().startswith("name="))
         used = {op[5] if op[0] in ("way", "city_road", "wire") else op[3]
                 for s in ss.load_table(ss.DEFAULT_TABLE) for op in s["ops"] if op[0] != "city"}
         self.assertGreater(len(used), 50)
