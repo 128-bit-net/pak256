@@ -36,7 +36,6 @@ def sign_colors(cell, mask):
         return out
     ss = mask.width // cell.width
     px, m = out.load(), mask.load()
-    yellow = lights._rgb(lights.LIGHTS["sign_yellow"][0][0])
     for y in range(cell.height):
         for x in range(cell.width):
             hit = sum(1 for j in range(ss) for i in range(ss) if m[x * ss + i, y * ss + j])
@@ -50,7 +49,7 @@ def sign_colors(cell, mask):
             elif g - r >= SIGN_MARK:
                 px[x, y] = (0x01, 0xDD, 0x01)
             elif min(r, g) - b >= SIGN_MARK:
-                px[x, y] = yellow
+                px[x, y] = (0xFF, 0xFF, 0x53)
     return out
 
 
