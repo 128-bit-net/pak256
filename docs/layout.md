@@ -218,6 +218,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `art_history_rail.json` | `art_history.py` の線路と架線の設定（並べる形と版） |
 | `art_history_stations.json` | `art_history.py` の駅・港・空港の設定（並べる物と版） |
 | `art_history_ground.json` | `art_history.py` の地面・水・木・煙の設定（並べる図と版） |
+| `art_history_city.json` | `art_history.py` の街と産業の建物の設定（並べる物と版） |
 | `art_history_icons.json` | `art_history.py` のアイコンとメニューの設定（並べる物と版） |
 | `test_art_history.py` | `art_history.py` の検査（中央合わせ・白線・夜の色） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
