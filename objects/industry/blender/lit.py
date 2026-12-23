@@ -86,6 +86,10 @@ def trim(sheet, anim, w, h):
             for y in range(h):
                 for x in range(w):
                     if (x, y) not in anim["tiles"]:
+                        first, this = (sheet.crop((x * CELL, ((2 * (1 + q) + season) * h + y) * CELL, (x + 1) * CELL, ((2 * (1 + q) + season) * h + y + 1) * CELL))
+                                       for q in (0, p))
+                        if this.tobytes() != first.tobytes():   # 動く部品が、表に書いていないタイルにはみ出している
+                            raise SystemExit(f"タイル ({x}, {y}) はコマの表に無いのに、コマ {p} の絵がコマ 0 と違う")
                         sheet.paste(empty, (x * CELL, ((2 * (1 + p) + season) * h + y) * CELL))
     rows = (2 * anim["phases"] + 1) * h + max(y for _, y in anim["tiles"]) + 1
     return sheet.crop((0, 0, sheet.width, rows * CELL))

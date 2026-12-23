@@ -357,6 +357,37 @@ class LightTest(unittest.TestCase):
                     self.assertLessEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), LIT_MAX[key][1])
         self.assertEqual(seen, set(LIT_MIN))
 
+    def test_parts_move(self):
+        """動く産業は、表に 4 コマのあるタイルの front がコマの間で違い、灯り（半透明）はどのコマも同じ。動かない産業の front に不透明な画素は無い。"""
+        moving = set()
+        for p, d in factories():
+            key = os.path.splitext(os.path.basename(p))[0]
+            with Image.open(p[:-5] + ".png") as img:
+                rgba = img.convert("RGBA")
+            for y, cols in d["frontimage"][0].items():
+                for x, heights in cols.items():
+                    phases = heights[0]
+                    for s in phases[0]:
+                        with self.subTest(name=key, tile=(x, y), season=s):
+                            tiles = []
+                            for f in sorted(phases):
+                                _, row, col = phases[f][s].split(".")
+                                row, col = int(row), int(col)
+                                tiles.append(rgba.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)))
+                            if "animation_time" not in d:
+                                self.assertEqual(len(tiles), 1)
+                                self.assertNotIn(255, {a for _, a in tiles[0].getchannel("A").getcolors()})
+                            if len(tiles) == 1:
+                                continue
+                            moving.add(key)
+                            self.assertEqual(len(tiles), 4)
+                            self.assertGreater(len({t.tobytes() for t in tiles}), 1)
+                            lit = [t.copy() for t in tiles]
+                            for t in lit:
+                                t.paste((0, 0, 0, 0), (0, 0), t.getchannel("A").point(lambda a: 255 if a == 255 else 0))
+                            self.assertEqual({t.tobytes() for t in lit}, {lit[0].tobytes()})
+        self.assertEqual(moving, {"coal_mine", "furniture_store"})
+
     def test_front_matches_back(self):
         """front の参照は back と同じ列の 2h 行下で、灯りの画素は back の不透明な画素の上だけ（光は自分の絵の上）。
         動く部品（不透明）は、back の外にも出る。"""

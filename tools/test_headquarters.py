@@ -269,6 +269,10 @@ class HeadquartersPictureTest(unittest.TestCase):
                             self.assertGreater(len(lit), 50)
                             self.assertEqual({f[:3] for _, f in lit} - {lights._rgb(c) for c in lights._WARM}, set())
                             self.assertTrue(all(b[3] == 255 for b, f in lit))
+                            for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）
+                                other = im.crop((d * w, (s + 2 + 2 * p) * h, (d + 1) * w, (s + 3 + 2 * p) * h))
+                                self.assertEqual([f for f in other.get_flattened_data() if 0 < f[3] < 255],
+                                                 [f for f in front.get_flattened_data() if 0 < f[3] < 255], p)
 
     def test_lights_do_not_break_at_tile_seams(self):
         """2x2 の敷地の継ぎ目をまたぐ灯りも、タイルに切って戻すと、全体の絵に置いた灯りと同じ。"""
