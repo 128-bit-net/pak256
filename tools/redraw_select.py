@@ -36,6 +36,7 @@ KNOWN_CALLS = {
     },
     "objects/city/headquarters/blender/render_headquarters.py": {
         'post.Image.open(mask_path)',
+        'post.Image.open(path)',
         "post.Image.open(os.path.join(work, f'{v}_light.png'))",
         "post.Image.open(os.path.join(work, f'{w}_tiles.png'))",
     },
