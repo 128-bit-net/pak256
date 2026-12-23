@@ -49,7 +49,7 @@ class Car:
     """1 両の大きさと形の値。dims は各モデルの定数（実物の m）"""
 
     def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None, end_out=0.03,
-                 clerestory=False, lights=False):
+                 clerestory=False, lights=False, lit_grow=0.0):
         self.L = V.length_units(length_m) * V.M_PER_UNIT
         self.HW = width_m / 2
         hw = self.HW if max_half_m is None else min(self.HW, max_half_m)
@@ -66,6 +66,8 @@ class Car:
         self.end_out = end_out
         self.clerestory = clerestory   # 二重屋根（客車。#815）
         self.lights = lights           # 夜の灯り（#963）
+        # 光る窓の上下の端を外へ広げる量（m）。端が画素の 2/3 だけを覆う高さの車両は、四隅が画素の 4/9 になって光らず、夜に角の欠けた窓になるので、標本 1 つ分（0.047m）広げて画素の境にそろえる
+        self.lit_grow = lit_grow
 
     def z(self, z):
         """標準軌の車体の高さ z を、この車両の高さに直す"""
@@ -122,8 +124,8 @@ def _side(c, P, m, s, kind):
         ya, yb = side_y(s, e, -0.03, 0.025)
         g0, g1 = z0 + 0.06, z1 - 0.05
         if c.lights and cabin:   # 客室の窓は夜に灯る（上の端だけ元のガラス）
-            box(f"wl{tag}", x0 + 0.06, x1 - 0.06, ya, yb, g0, g1 - WIN_EDGE, m["window"], parent=P)
-            g0 = g1 - WIN_EDGE
+            box(f"wl{tag}", x0 + 0.06, x1 - 0.06, ya, yb, g0 - c.lit_grow, g1 - WIN_EDGE + c.lit_grow, m["window"], parent=P)
+            g0 = g1 - WIN_EDGE + c.lit_grow
         box(f"wg{tag}", x0 + 0.06, x1 - 0.06, ya, yb, g0, g1, m["glass"], parent=P)
 
     if kind == "coach":
@@ -157,11 +159,14 @@ def _end(c, P, m, sgn, cab):
 
     if cab:
         # 前面の 3 枚窓（暗い枠 + ガラス。間の柱は車体の色）
+        # 枠は車体の面から 0.01m、ガラスは枠から 0.01m 以上前（広軌は端の出が 0.01m で、枠が車体と同じ平面になり、正面の窓が欠けた。#963）
+        wf = max(c.end_out - 0.01, 0.01)
+        wg = max(c.end_out, wf + 0.01)
         for i, yc in enumerate((-0.59 * bw, 0.0, 0.59 * bw)):
             hw = 0.215 * bw
-            xa, xb = xr(-0.02, c.end_out - 0.01)
+            xa, xb = xr(-0.02, wf)
             box(f"ws{tag}{i}", xa, xb, yc - hw, yc + hw, z(2.05), z(2.85), m["dark"], bevel=0.02, parent=P)
-            xa, xb = xr(-0.01, c.end_out)
+            xa, xb = xr(-0.01, wg)
             box(f"wsg{tag}{i}", xa, xb, yc - hw + 0.05, yc + hw - 0.05, z(2.1), z(2.8), m["glass"], parent=P)
         # 前照灯 1 つ。屋根の前の端の上に載せた筒（暗い）と、前を向く淡い面（発光なし）。1930 年ごろの屋根の上の前照灯で、
         # 世代 2（腰に 2 灯）と前面で分かれる。幕板に貼った案は、3 倍でも灯りと読めなかった

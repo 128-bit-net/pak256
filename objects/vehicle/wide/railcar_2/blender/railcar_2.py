@@ -54,6 +54,7 @@ ROOF_P = 10            # 屋根の断面の超楕円の次数（標準軌と同�
 BAND = (1.0 * KZ, 1.42 * KZ)     # 裾の淡い灰の帯
 WIN = (1.95 * KZ, 2.78 * KZ)     # 側窓のガラスの下端・上端
 WIN_EDGE = 0.12                  # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
+LIT = (WIN[0] - 0.047, WIN[1] - WIN_EDGE + 0.047)   # 光る面の下端・上端。標本 1 つ分（0.047m）ずつ広げて画素の境にそろえる（端が画素の 2/3 だと、四隅が画素の 4/9 になって光らず、夜に角の欠けた窓になる。#963）
 CREAM = (1.8 * KZ, 2.9 * KZ)     # 窓の列の後ろのクリームの帯
 TOP = 2.96 * KZ                  # 戸の上端
 DOOR = (-2.0 * KZ, -3.05 * KZ)   # 客室の戸（前の端の側。後ろの端の側は前後対称）
@@ -211,9 +212,9 @@ def _side(P, m, s):
         x1 = x_hi - PILLAR - k * pitch
         x0 = x1 - (pitch - PILLAR)
         ya, yb = side_y(s, e, 0.0, 0.024)
-        box(f"w{s}{k}", x0, x1, ya, yb, WIN[0], WIN[1] - WIN_EDGE, m["window"], parent=P)   # 夜に灯る（上の端だけ元のガラス。#963）
+        box(f"w{s}{k}", x0, x1, ya, yb, LIT[0], LIT[1], m["window"], parent=P)   # 夜に灯る（上の端だけ元のガラス。#963）
         ya, yb = side_y(s, e, -0.01, 0.024)   # 内の面はクリームの帯（0.0）とずらす（同じ平面で重ねない）
-        box(f"we{s}{k}", x0, x1, ya, yb, WIN[1] - WIN_EDGE, WIN[1], m["glass"], parent=P)
+        box(f"we{s}{k}", x0, x1, ya, yb, LIT[1], WIN[1], m["glass"], parent=P)
 
 
 def _bogies(P, m):

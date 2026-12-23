@@ -71,6 +71,24 @@ def assert_no_lamps(case, cell, msg=""):
     case.assertFalse(colors & {HEAD_LIGHT, TAIL_LIGHT}, f"{msg}: 灯りがある")
 
 
+def lit_windows(cell):
+    """1 セルの光る窓（縦横につながった画素の集まり）の並び。"""
+    px = cell.load()
+    rest = {(x, y) for y in range(cell.height) for x in range(cell.width) if px[x, y][3] and px[x, y][:3] in WINDOW_LIGHT}
+    out = []
+    while rest:
+        todo = [rest.pop()]
+        got = set(todo)
+        while todo:
+            x, y = todo.pop()
+            near = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} & rest
+            rest -= near
+            got |= near
+            todo.extend(near)
+        out.append(got)
+    return out
+
+
 def assert_night_lights(case, img, size, height_m, msg, windows, lamps=True, low=False):
     """1 行のシート（8 方向。size はセルの大きさ）の夜の灯り（#963）。height_m は車体の高さ（実物の m）。
     lamps=False（客車）はどの向きにも前照灯・尾灯が無く、側窓だけ。真横の向き（sw・ne）は、灯りが前後の面にあるので 1 つも見えない。
@@ -80,6 +98,10 @@ def assert_night_lights(case, img, size, height_m, msg, windows, lamps=True, low
         with case.subTest(msg, d=d):
             if lamps:
                 assert_lamps_by_direction(case, cell, d, msg, windows=windows, rear_windows=False)
+            if windows and d in ("sw", "ne"):   # 真横の窓は長方形（角の画素が欠けると、夜に丸や D の形に光る）
+                for w in lit_windows(cell):
+                    xs, ys = {x for x, _ in w}, {y for _, y in w}
+                    case.assertEqual(len(w), len(xs) * len(ys), f"{msg} {d}: x = {min(xs)} の窓の角が欠けている")
             if not lamps or d in ("sw", "ne"):
                 assert_no_lamps(case, cell, f"{msg} {d}")
             if not lamps:

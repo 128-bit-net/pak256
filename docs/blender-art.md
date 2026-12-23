@@ -91,7 +91,7 @@ def build(variant): ...   # その変種の物を作る
 - 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。 動く部品の無い物は、変種は `summer`・`winter` のままでよく、表を書くスクリプトの物に `lit=True` を足す（街の建物は `draw_buildings.py`）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
 - 道路の車両は、`draw_vehicles.py` の辞書に `night_lights: True` を足し、`tools/blender/road_vehicle_parts.py` の `lit_lamps`（前照灯・尾灯を光る材質にする）・`tail_lamps`（トラックの後ろの尾灯を足す）を使う。`render.cells` を直に呼ぶ描くスクリプト（`render_bus.py`）は `render.light_vehicle` も呼ぶ。
-- 線路の車両は、`night_lights: True` を表を書くスクリプト（`draw_trains.py`・`draw_narrow.py`・`draw_wide.py`・`draw_monorail.py`）の辞書に足し、`tools/test_special_colors.py` の `ALLOWED` に絵に出る灯りの色を足す。前の端と後ろの端で光らせる物を分けるときは、部品を作る向き（`sgn`）で材質を替える（`parts_emu.py` の `cab_face`）。窓を「光る面」と「上の端の元のガラス」に分けるときは、足す方の内側の面の深さを窓の枠とずらす（同じ深さだと、同じ平面で重なる組が増える）。
+- 線路の車両は、`night_lights: True` を表を書くスクリプト（`draw_trains.py`・`draw_narrow.py`・`draw_wide.py`・`draw_monorail.py`）の辞書に足し、`tools/test_special_colors.py` の `ALLOWED` に絵に出る灯りの色を足す。前の端と後ろの端で光らせる物を分けるときは、部品を作る向き（`sgn`）で材質を替える（`parts_emu.py` の `cab_face`）。窓を「光る面」と「上の端の元のガラス」に分けるときは、足す方の内側の面の深さを窓の枠とずらす（同じ深さだと、同じ平面で重なる組が増える）。光る面の上下の端は画素の境にそろえる（上下も左右も画素の 2/3 だと、四隅が画素の 4/9 になって光らず、夜に角の欠けた窓になる。真横の向きで見て、標本 1 つ分 = 0.047m ずつ動かす）。
 
 ## 車庫
 
