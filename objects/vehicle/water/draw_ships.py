@@ -34,6 +34,7 @@ VEHICLES = [
     {
         "name": "pak256_ferry", "dir": "ferry", "stem": "ferry", "title": "旅客船",
         "player_body": True, "player_sub": True,  # 船体の側面が会社の色1、煙突が色2（#822）。検査は両方を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の客室の窓・前の白い灯・船尾の赤い灯（tools/lights.py。#963）
         "real_length_m": 30.0, "width_m": 7.0,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 310, "power": 510, "speed": 26, "gear": 200,
@@ -48,6 +49,7 @@ VEHICLES = [
     {
         "name": "pak256_cargo_ship", "dir": "cargo_ship", "stem": "cargo_ship", "title": "貨物船",
         "player_body": True, "player_sub": True,  # 船体の側面が会社の色1、煙突が色2（#822）。検査は両方を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の客室の窓・前の白い灯・船尾の赤い灯（tools/lights.py。#963）
         "real_length_m": 36.0, "width_m": 8.0,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Kohle", "payload": 200, "power": 3800, "speed": 20, "gear": 100,
@@ -64,6 +66,7 @@ VEHICLES = [
         # 値の手本は pak128 の RMS_Baltic（docs/vehicles.md の「値の手本」）。幅は実物 27m の 0.47 倍
         "name": "pak256_large_ferry", "dir": "large_ferry", "stem": "large_ferry", "title": "大型フェリー",
         "player_body": True, "player_sub": True,  # 船体の側面が会社の色1、煙突が色2（#822）。検査は両方を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の客室の窓・前の白い灯・船尾の赤い灯（tools/lights.py。#963）
         "real_length_m": 224.5, "scale": 0.47, "width_m": 12.7, "cell": 768, "bow": 0.152,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 1200, "power": 2400, "speed": 29, "gear": 100,
@@ -83,6 +86,7 @@ VEHICLES = [
         # 値の手本は pak128 の Gripsholm（1925〜1966。docs/vehicles.md の「値の手本」）。実物 175m・幅 22.6m の 0.47 倍
         "name": "pak256_liner", "dir": "liner", "stem": "liner", "title": "大型客船（世代 2）",
         "player_body": True, "player_sub": True,  # 船体の側面が会社の色1、煙突が色2（#822）。検査は両方を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の客室の窓・前の白い灯・船尾の赤い灯（tools/lights.py。#963）
         "real_length_m": 175.0, "scale": 0.47, "width_m": 10.6, "cell": 768, "bow": 0.16,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 1900, "power": 6800, "speed": 32, "gear": 100,

@@ -19,6 +19,7 @@ OBJ = os.path.join(ROOT, "objects")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import vehicles as V  # noqa: E402
 from specialcolors import PLAYER1, PLAYER2, SPECIAL  # noqa: E402
+from vehicle_testlib import HEAD_LIGHT, NIGHT_LIGHTS, TAIL_LIGHT, assert_even_windows, lit_windows  # noqa: E402
 
 
 def load(name, *path):
@@ -48,7 +49,7 @@ def pixels_are_binary_and_not_special(case, img):
     for _, (r, g, b, a) in img.getcolors(1 << 16) or img.getcolors(img.width * img.height):
         case.assertIn(a, (0, 255))
         if a:
-            case.assertNotIn(r << 16 | g << 8 | b, SPECIAL - PLAYER1)   # 尾翼と帯は会社の色1（#822）
+            case.assertNotIn(r << 16 | g << 8 | b, SPECIAL - PLAYER1 - NIGHT_LIGHTS)   # 尾翼と帯は会社の色1（#822）。夜の灯りは AircraftLightTest が見る（#963）
 
 
 def doc_rows():
@@ -637,7 +638,58 @@ class AddedAirlinerTest(unittest.TestCase):
         for name, spec, text, table, img in self.each():
             for _, (r, g, b, a) in img.getcolors(1 << 16) or img.getcolors(img.width * img.height):
                 self.assertIn(a, (0, 255))
-                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL - PLAYER1, name)   # 尾翼と帯は会社の色1（#822）
+                self.assertNotIn(r << 16 | g << 8 | b, SPECIAL - PLAYER1 - NIGHT_LIGHTS, name)   # 尾翼と帯は会社の色1（#822）、夜の灯り（#963）
+
+
+def spots(pixels):
+    """斜めも含めて隣り合う画素を 1 つと数えた、かたまりの数。"""
+    rest, n = set(pixels), 0
+    while rest:
+        stack, n = [rest.pop()], n + 1
+        while stack:
+            x, y = stack.pop()
+            near = rest & {(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)}
+            rest -= near
+            stack.extend(near)
+    return n
+
+
+class AircraftLightTest(unittest.TestCase):
+    """飛行機の夜の灯り（#963）: 客室の窓、左の翼の端の赤、右の翼の端の白、尾の白（後ろが見える向きだけ）。"""
+
+    # 片側の、灯る窓の数（真横と斜めの 6 向き）
+    LIT_WINDOWS = {"pak256_airliner": 6, "pak256_airliner_727": 22, "pak256_airliner_a300": 32, "pak256_airliner_a350": 42,
+                   "pak256_airliner_comet": 15, "pak256_airliner_constellation": 15, "pak256_airliner_dc10": 33, "pak256_airliner_dc3": 7,
+                   "pak256_airliner_jet": 25, "pak256_airliner_large": 48, "pak256_airliner_md90": 27, "pak256_airliner_prop": 16}
+
+    def test_night_lights(self):
+        left_is_right_side = {"s": True, "e": True, "se": True, "n": False, "w": False, "nw": False}   # 左の翼の端が画面の右に来るか
+        for spec in aircraft.PRODUCTION:
+            with Image.open(os.path.join(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".png")) as im:
+                img = im.convert("RGBA")
+            size = img.height
+            for i, d in enumerate(V.DIRECTIONS):
+                cell = img.crop((i * size, 0, (i + 1) * size, size))
+                with self.subTest(spec["name"], d=d):
+                    px = cell.load()
+                    at = {c: [(x, y) for y in range(size) for x in range(size) if px[x, y][3] and px[x, y][:3] == c] for c in (HEAD_LIGHT, TAIL_LIGHT)}
+                    red, white = at[TAIL_LIGHT], at[HEAD_LIGHT]
+                    self.assertGreaterEqual(len(red), 4)
+                    self.assertLessEqual(len(red), 6)
+                    self.assertGreaterEqual(len(white), 4)
+                    self.assertLessEqual(len(white), 10 if d in ("w", "n", "nw") else 6)
+                    self.assertEqual(spots(white), 2 if d in ("w", "n", "nw") else 1, "白は右の翼の端と、後ろが見える向きの尾")
+                    box = cell.getbbox()
+                    mid = (box[0] + box[2]) / 2
+                    if d in left_is_right_side:
+                        self.assertEqual({x > mid for x, _ in red}, {left_is_right_side[d]}, "赤は左の翼の端")
+                    else:   # 真横: 手前の翼が画面の下
+                        self.assertEqual(min(y for _, y in red) > max(y for _, y in white), d == "sw")
+                    if d in ("se", "nw"):
+                        self.assertEqual(lit_windows(cell), [])   # 胴の側面が線になる
+                    else:
+                        self.assertEqual(len(lit_windows(cell)), self.LIT_WINDOWS[spec["name"]])
+                        assert_even_windows(self, cell, spec["name"])
 
 
 class AircraftScriptTest(unittest.TestCase):

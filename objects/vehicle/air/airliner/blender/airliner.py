@@ -137,10 +137,9 @@ def fuselage(P, m):
           + [MID + (L - 0.04 - MID) * i / 18 for i in range(1, 19)]]
     _, hw, zb, zt = fus(X(L - 0.04))
     A.body("fus", xs, fus, m["fus"], P, n=N_FUS, tip0=(X(NOSE_A - 0.1), 0.0, 1.75), tip1=(X(L), 0.0, (zb + zt) / 2))
+    starts = [0.24 * L + i * 0.07 * L for i in range(6)]   # 客室の小窓（前の仮の絵の 6 つ）
+    A.cabin_windows(fus, [(X(a0 + 0.6), X(a0)) for a0 in starts], 1.95, 2.5, m, P, n=N_FUS)   # 夜に灯る（#963）
     for side in (-1, 1):
-        for i in range(6):   # 客室の小窓（前の仮の絵の 6 つ）
-            a0 = 0.24 * L + i * 0.07 * L
-            A.side_window(f"win{side}{i}", fus, X(a0 + 0.6), X(a0), 1.95, 2.5, side, m["glass"], P, n=N_FUS)
         A.side_window(f"cwin{side}", fus, X(2.6), X(2.0), 2.45, 2.85, side, m["glass"], P, n=N_FUS)
     # 操縦席の前の窓（上がっていく胴の上の斜めの面。左右 2 枚）
     for k, (t0, t1) in enumerate(((math.pi / 2 - 0.9, math.pi / 2 - 0.08), (math.pi / 2 + 0.08, math.pi / 2 + 0.9))):
@@ -204,9 +203,11 @@ def tail(P, m, head_on):
 
 def build(variant):
     P = pivot("ju52", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = materials(front=variant == "se")
+    m = A.night(materials(front=variant == "se"))
     fuselage(P, m)
     wings(P, m)
     engines(P, m)
     tail(P, m, variant in ("se", "nw"))
+    _, _, zb, zt = fus(X(L - 0.05))
+    A.nav_lights(wing_edges, wing_z, HALF, (X(L) - 0.02, (zb + zt) / 2), m, P)   # 夜の翼の端と尾の灯（#963）
     return P

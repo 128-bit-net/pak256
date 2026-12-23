@@ -17,6 +17,7 @@ from common import box, pivot
 import vehicles as V
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
+import litwin  # noqa: E402
 import parts_ship as S  # noqa: E402
 
 CELL = 512
@@ -80,7 +81,7 @@ def materials():
 
 def build(variant, style=STYLE):
     P = pivot("ferry", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = materials()
+    m = S.night(materials())
     hull = S.Hull(L, HALF, BOW, deck_z=HULL_Z, sheer=(0.5, 0.2), rake=0.9, counter=0.5, stern_r=0.25)
     X = hull.X
     hull.build("hull", m["hull"], m["deck"], P)
@@ -94,10 +95,11 @@ def build(variant, style=STYLE):
     ring_x = hx0 + 0.75
     skip = [("s", ring_x - 0.55, ring_x + 0.55), ("p", ring_x - 0.55, ring_x + 0.55)]
     mw = {"glass": m["glass"], "frame": m["frame"], "wall": m["white"]}
+    lit = dict(mw, glass=m["window"])   # 客室の窓は夜に灯る（#963）
     if style == "A":
-        S.windows("hw", hx0, hx1, hhw, *WIN_Z, "framed", mw, P, pitch=1.8, width=0.95, margin=0.5, skip=skip)
+        S.windows("hw", hx0, hx1, hhw, *WIN_Z, "framed", lit, P, pitch=1.8, width=0.95, margin=0.5, skip=skip)
     else:
-        S.windows("hw", hx0, hx1, hhw, *WIN_Z, "band", mw, P, pitch=1.2, margin=0.5, skip=skip)
+        S.windows("hw", hx0, hx1, hhw, *WIN_Z, "band", lit, P, pitch=1.2, margin=0.5, skip=skip)
     for s in (-1, 1):
         S.life_ring(f"ring{s}", ring_x, s * (hhw + 0.03), 2.95, "y", m["ring"], P)   # 壁から 0.03m（前後の向きで壁の外へはみ出さない）
     roof_z = top + 0.12   # 客室の屋根の板の上（上の甲板）
@@ -133,4 +135,9 @@ def build(variant, style=STYLE):
     else:
         S.railing("rail", hull.edge(), 1.0, m["white"], P, pitch=1.5)
         S.railing("urail", upper, 0.9, m["white"], P, pitch=1.4)
+
+    # 夜の灯り（#963）: 前の灯は上の甲板の前の壁、尾灯は船尾の壁の外の面。操舵室・船橋の窓は光らせない（車両の運転台と同じ）
+    S.lamp("head", hx1 + 0.13, roof_z + 0.3, 1, m["lamp"], m["dark"], P)
+    S.lamp("stern", -L / 2 + 0.01, hull.zd(L) + 0.42, -1, m["tail"], m["dark"], P)   # 船尾の灯（後ろが見える向きだけ）
+    litwin.align(P)
     return P

@@ -18,6 +18,7 @@ import math
 import bmesh
 import bpy
 import gap
+import litwin
 from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import side_y
 
@@ -279,5 +280,6 @@ def build_car(variant, cab):
     _end(P, m, -1, cab)
     _bogies(P, m)
     gap.trim_ends(P, L)
+    litwin.align(P, edge=False)   # 光る面を画素の境にそろえる（すき間の分だけ寄せて柱の消えた真ん中の 2 枚も、夜は 1px 空ける。#963）
     player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT}, end_cap=(H - ROOF_RISE - PLAYER_END_CAP_M, m["grey"]))
     return P

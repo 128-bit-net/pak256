@@ -21,6 +21,7 @@ import vehicles as V
 from road_vehicle_parts import split_variant
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
+import litwin  # noqa: E402
 import parts_ship as S  # noqa: E402
 
 CELL = 512
@@ -106,7 +107,7 @@ def coal_heap(x0, x1, hw, floor, z_top, m, P, piles=5, seed=765):
 def build(variant):
     row, d = split_variant(variant)
     P = pivot("cargo_ship", (0.0, 0.0, 0.0), V.HEADING[d])
-    m = materials()
+    m = S.night(materials())
     hull = S.Hull(L, HALF, BOW, deck_z=HULL_Z, sheer=(0.55, 0.25), rake=1.0, counter=0.5, stern_r=0.3)
     X = hull.X
     hull.build("hull", m["hull"], m["deck"], P)
@@ -130,7 +131,7 @@ def build(variant):
     hx0, hx1, hhw = X(b * L), X(a * L), w * HALF
     S.deckhouse("house", hx0, hx1, hhw, HULL_Z - 0.15, top, m["white"], m["roof"], P)
     mw = {"glass": m["glass"], "frame": m["frame"], "wall": m["white"]}
-    S.windows("hw", hx0, hx1, hhw, *WIN_Z, "framed", mw, P, faces="spa", pitch=1.7, width=0.9, margin=0.55)
+    S.windows("hw", hx0, hx1, hhw, *WIN_Z, "framed", dict(mw, glass=m["window"]), P, faces="spa", pitch=1.7, width=0.9, margin=0.55)
     S.windows("hf", hx0, hx1, hhw, 2.9, 3.75, "framed", mw, P, faces="f", pitch=1.35, width=1.0, margin=0.5)
     roof_z = top + 0.12
     S.bulwark("upper", S.rect_edge(hx0 - 0.14, hx1 + 0.14, hhw + 0.14, roof_z, step=1.0), 0.6, 0.14, m["white"], P, sink=0.04)
@@ -142,4 +143,9 @@ def build(variant):
     # 前の甲板の揚錨機、甲板の縁の低い壁（船体の色）
     box("windlass", X(3.6), X(2.7), -0.6, 0.6, HULL_Z + 0.15, HULL_Z + 0.75, m["dark"], bevel=0.05, parent=P)
     S.bulwark("bulwark", hull.edge(), 0.75, 0.18, m["bulwark"], P)
+
+    # 夜の灯り（#963）: 前の灯は船楼の屋根の前の壁、尾灯は船尾の壁の外の面。操舵室・船橋の窓は光らせず、横と後ろの船室の窓だけを灯す（車両の運転台と同じ）
+    S.lamp("head", hx1 + 0.13, roof_z + 0.27, 1, m["lamp"], m["dark"], P, rim=0.08)
+    S.lamp("stern", -L / 2 + 0.01, hull.zd(L) + 0.40, -1, m["tail"], m["dark"], P)   # 船尾の灯（後ろが見える向きだけ）
+    litwin.align(P)
     return P

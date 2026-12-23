@@ -14,14 +14,17 @@
 - 煙突 `funnel`（楕円の断面・後ろへの傾き・上の暗い帯・口の穴）、舷窓 `portholes`、救命艇 `lifeboat`、救命浮き輪 `life_ring`、錨の穴 `hawse`。
 - 会社の色（#822）: `company_hull`（船体の側面。喫水線の帯より上を色1）・`company_funnel`（煙突の本体を色2）・`keep`（舷窓・錨の穴を会社の色から守る）。
   会社の色の面の下は灰 `UNDER`（縮めた縁に混ざる色。どの会社の色にも合う）。
+- 夜の灯り（#963）: `night`（材質の辞書に、灯る窓・前の灯・後ろの灯を足す）・`lamp`（前か後ろだけを向く灯）。窓は、部品を全部置いた後に
+  `litwin.align(P)` で画素の境にそろえる（tools/blender/litwin.py）。
 - 材質: 船体の塗装 `hull_paint`（喫水線の帯と水際の汚れ）、甲板の板目 `deck_planks`、塗装 `paint`、上下で 2 色の塗装 `two_tone`、窓のガラス `glass`。
 細い物は 3px 前後の面になる太さに誇張する（docs/art-style.md の 1.3）。部品は同じ面に重ねない（0.01〜0.03m ずらす）。
 """
 import math
 
 import bpy
+import litwin
 
-from common import G, box, mat, player_keep, player_zone, principled
+from common import G, box, light_mat, mat, player_keep, player_zone, principled
 
 
 # ---------------- 形の下ごしらえ ----------------
@@ -457,6 +460,29 @@ def life_ring(name, x, y, z, normal_axis, m, parent, r=0.36, tube=0.1, flat=0.3)
     o.parent = parent
     # 親の下でもモデルの座標の位置になるよう、位置と回りはそのまま（親の行列の逆を掛けない。box と同じ扱い）
     return o
+
+
+# ---------------- 夜の灯り（#963。docs/player-color.md の「夜と灯りの色」）----------------
+def night(m):
+    """材質の辞書 m に、夜に灯る窓 "window"・前の白い灯 "lamp"・後ろの赤い灯 "tail" を足した辞書を返す。
+    窓の光る色は、昼の色が下の絵に近い方が選ばれる（tools/lights.py）。船の窓は青いので、光る面の下の色を青みの灰にして、どの向きでも
+    57656F（青みの灰）を選ばせる（元のガラスのままだと、向きによって 4D4D4D の灰色になり、昼に窓の青みが消えた）"""
+    pane = glass("s_pane", target((95, 112, 126)))
+    window = light_mat(pane, "window")
+    window["under"] = m["glass"].name
+    lamp_m = paint("s_lamp", (0.72, 0.70, 0.60), rough=0.25, noise=None, spec=0.6)
+    tail_m = paint("s_tail", (0.30, 0.03, 0.025), rough=0.3, noise=None, spec=0.5)
+    return dict(m, window=window, lamp=light_mat(lamp_m, "lamp"), tail=light_mat(tail_m, "tail"))
+
+
+def lamp(name, x, z, sgn, m_light, m_house, parent, w=0.46, h=0.42, rim=0.12):
+    """真ん中の線の上の灯。x の面から、前（sgn = +1）か後ろ（−1）へ 0.05m 出した暗い囲いと、その前の光る面（幅 w・高さ h、真ん中の高さ z）。
+    光る面は厚みの無い 1 枚で、その面が見える向きにだけ置く（真横の向き（sw・ne）には無い）"""
+    box(f"{name}_h", min(x - sgn * 0.03, x + sgn * 0.05), max(x - sgn * 0.03, x + sgn * 0.05), -w / 2 - rim, w / 2 + rim, z - h / 2 - rim, z + h / 2 + rim,
+        m_house, parent=parent)
+    bpy.context.view_layer.update()
+    if litwin.facing(parent, (sgn, 0)) > 0:
+        litwin.lamp_face(name, parent, x + sgn * 0.06, 0.0, z, w, h, m_light)
 
 
 # ---------------- 材質 ----------------

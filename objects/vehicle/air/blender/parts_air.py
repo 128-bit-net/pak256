@@ -7,6 +7,8 @@
 
 - 胴・ナセル・スピナー: 断面（超楕円）を x に沿って並べて張る `body`。断面は prof(x) -> (中心の y, 幅の半分, 下, 上)。
 - 窓: 胴の面に沿わせた薄い面 `body_patch`（胴から off だけ外。同じ面に重ねない）。
+  客室の窓の列は `cabin_windows`（ガラスと、夜に灯る面。光る面は向きごとに画素の境にそろえる。tools/blender/litwin.py・#963）。
+- 夜の灯り（#963）: `night`（材質の辞書に足す）・`nav_lights`（翼の端の灯。左が赤・右が白。と、尾の白い灯）。
 - 翼・尾翼: 翼型の断面を並べて張る `surface`（水平の翼と垂直の尾翼）。
 - プロペラ `propeller`・車輪 `wheel`・脚 `gear_leg`。脚と車輪は、固定脚の機体（Ju 52 級の主脚と尾輪、DC-3 級の尾輪）だけが使う。格納式の機体は脚を描かない（#805。飛行中も絵に出るため）。
 - ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`。
@@ -17,8 +19,9 @@
 import math
 
 import bpy
+import litwin
 
-from common import G, box, player_zone, principled
+from common import G, box, light_mat, mat, player_zone, principled
 from vehicle_parts import mesh
 
 
@@ -116,6 +119,65 @@ def side_window(name, prof, x0, x1, z0, z1, side, m, parent, n=2.2, off=0.015, n
         a, b = theta_for_z(prof, x, z0, side, n), theta_for_z(prof, x, z1, side, n)
         return (a, b)
     return body_patch(name, prof, x0, x1, th, m, parent, n, off, nx=nx)
+
+
+LIT_OFF = 0.06   # 灯る面を胴から離す量（m）。ガラス（0.015m）は 4 つに割った平らな面なので、近いと同じ平面で重なる（coplanar.py）
+
+
+def cabin_windows(prof, spans, z0, z1, m, parent, n=2.2):
+    """客室の窓の列（両側）。spans は窓ごとの (後ろの x, 前の x)、高さ z0..z1。ガラス（m["glass"]）を張り、カメラの側の列には、その手前に
+    夜に灯る面（m["window"]）を、画素の境にそろえて張る（litwin.row）。正面・真後ろ（se・nw）は胴の側面が線になるので光らせない"""
+    for side in (-1, 1):
+        for i, (x0, x1) in enumerate(spans):
+            side_window(f"win{side}{i}", prof, x0, x1, z0, z1, side, m["glass"], parent, n=n)
+    bpy.context.view_layer.update()
+    side = 1 if litwin.facing(parent, (0, 1)) > 0 else -1
+
+    def point(x, z):
+        return litwin.ground(parent, body_point(prof, x, theta_for_z(prof, x, z, side, n), n, LIT_OFF))
+    mid = spans[len(spans) // 2]
+    (ax, ay), (bx, by) = (litwin.screen(point(x, z0)) for x in mid)
+    if abs(bx - ax) < 1:
+        return
+    slope = math.floor((by - ay) / (bx - ax) * 2 + 0.5) / 2
+    h = litwin.height(litwin.screen(point(mid[0], z0))[1] - litwin.screen(point(mid[0], z1))[1])
+    ends = [sorted(litwin.screen(point(x, z0))[0] for x in s) for s in spans]
+
+    def base(i):
+        sx, sy = litwin.screen(point(sum(spans[i]) / 2, z0))
+        return sy - slope * sx
+    width = max(2, round(abs(bx - ax)))
+    for i, (left, right, y, _, tilt) in enumerate(litwin.row(ends, base, slope, h, width=width)):
+        verts, k = [], 3
+        for a in range(k + 1):
+            for b in range(k + 1):
+                sx = left + (right - left) * a / k
+                p = litwin.solve(point, (sx, y + tilt * (sx - left) - h * b / k), (sum(spans[i]) / 2, (z0 + z1) / 2))
+                verts.append(G(*body_point(prof, p[0], theta_for_z(prof, p[0], p[1], side, n), n, LIT_OFF)))
+        faces = [(a * (k + 1) + b, a * (k + 1) + b + 1, (a + 1) * (k + 1) + b + 1, (a + 1) * (k + 1) + b) for a in range(k) for b in range(k)]
+        mesh(f"winlit{i}", verts, faces, m["window"], parent, smooth=range(len(faces)))
+
+
+def night(m):
+    """材質の辞書 m に、夜に灯る窓 "window"（昼は m["glass"] と同じ）・白い灯 "lamp"・赤い灯 "red" を足した辞書を返す"""
+    lamp = mat("air_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)
+    red = mat("air_red", (0.30, 0.03, 0.025), rough=0.3, spec=0.5)
+    return dict(m, window=light_mat(m["glass"], "window"), lamp=light_mat(lamp, "lamp"), red=light_mat(red, "tail"))
+
+
+def nav_lights(edges, wing_z, half, tail, m, parent):
+    """翼の端の灯（左が赤、右が白。右の緑は、灯りの色の表（tools/lights.py）に無いので白にする）と、尾の先の後ろを向く白い灯。
+    edges(s)・wing_z(s) は主翼の平面形と高さ、half は翼の幅の半分、tail = (x, z) は尾の灯の面（後ろが見える向き w・n・nw だけに置く）。
+    翼の端の灯は、どの向きでも横 3・縦 2 画素の長方形。
+    絵は飛行中も地上も同じなので、どちらでもおかしくない灯だけにする（着陸灯は付けない）"""
+    bpy.context.view_layer.update()
+    s = half - 0.3
+    le, te = edges(s)
+    x, z = (le + te) / 2, wing_z(s)
+    for sign, key in ((-1, "red"), (1, "lamp")):
+        litwin.spot(f"nav{sign}", parent, (x, sign * s, z), 3, 2, m[key])
+    if litwin.facing(parent, (-1, 0)) > 0:
+        litwin.spot("navt", parent, (tail[0], 0.0, tail[1]), 2, 2, m["lamp"])
 
 
 def airfoil(t, camber=0.0, k=10):
