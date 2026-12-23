@@ -22,6 +22,10 @@ from vehicle_testlib import (NIGHT_LIGHTS,   # noqa: E402
 ROAD_DIR = os.path.join(VEHICLE_DIR, "road")
 
 
+# 前照灯・尾灯の光る色（tools/lights.py の lamp・tail）
+LAMP_COLORS = ((0xC9, 0xC9, 0xC9), (0xFF, 0x21, 0x1D))
+
+
 def load_draw_vehicles():
     return load_module("draw_vehicles", "vehicle", "road", "draw_vehicles.py")
 
@@ -284,6 +288,20 @@ class TestRoadVehicles(unittest.TestCase):
                 for i, d in enumerate(V.DIRECTIONS):
                     cell = img.crop((i * V.CELL, r * V.CELL, (i + 1) * V.CELL, (r + 1) * V.CELL))
                     assert_lamps_by_direction(self, cell, d, f"{spec['name']} {r} 行", windows=spec["freight"] == "Passagiere")
+
+    def test_loaded_rows_keep_the_lamps(self):
+        # 積んだ絵（freightimage の行）は空の絵と別の画像なので、荷を積んでも灯りが消えないように、行ごとの灯りの画素が同じことを見る（#963）
+        for spec in self.mod.VEHICLES:
+            img = Image.open(os.path.join(ROAD_DIR, spec["dir"], spec["stem"] + ".png")).convert("RGBA")
+            for i, d in enumerate(V.DIRECTIONS):
+                lamps = []
+                for r in range(img.height // V.CELL):
+                    cell = img.crop((i * V.CELL, r * V.CELL, (i + 1) * V.CELL, (r + 1) * V.CELL))
+                    px = cell.load()
+                    lamps.append({(x, y, px[x, y][:3]) for y in range(V.CELL) for x in range(V.CELL)
+                                  if px[x, y][3] and px[x, y][:3] in LAMP_COLORS})
+                for r in range(1, len(lamps)):
+                    self.assertEqual(lamps[r], lamps[0], f"{spec['name']} {r} 行 {d}")
 
     def test_bus_retire_year(self):
         # 登場と引退の決まりは test_vehicle_eras.py。ここは値
