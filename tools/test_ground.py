@@ -344,5 +344,32 @@ class CheckerSelfTest(unittest.TestCase):
         self.assertTrue(period_problems(Image.new("RGBA", (128, 128))))
 
 
+class GroundTransitionEdgeTest(unittest.TestCase):
+    """境の型（SlopeTrans・ShoreTrans）は本体が回して使うので、辺の画素は両端の高さだけで決まり、
+    向きを逆にしても同じでないと、隣のタイルと境がつながらない（#970）。"""
+
+    def check(self, name, corners, channel):
+        with Image.open(os.path.join(os.path.dirname(os.path.abspath(draw_ground.__file__)), name + ".png")) as f:
+            sheet = np.asarray(f.convert("RGBA"), int)[:, :, channel]
+        seen = {}
+        for i, (sw, se, ne, nw) in enumerate(corners):
+            c = sheet[i // 4 * CELL:(i // 4 + 1) * CELL, i % 4 * CELL:(i % 4 + 1) * CELL]
+            # 絵の左上が南西、右上が北西、左下が南東、右下が北東
+            for a, b, line in ((sw, nw, c[0]), (se, ne, c[-1]), (sw, se, c[:, 0]), (nw, ne, c[:, -1])):
+                for pair, edge in (((a, b), line), ((b, a), line[::-1])):
+                    want = seen.setdefault(pair, edge)
+                    # 端の画素の中心は辺から半画素内側なので、切り替わりの所の 1〜2px は違ってよい
+                    self.assertLessEqual(int((np.abs(edge - want) > 64).sum()), 3, (name, i, pair))
+        return seen
+
+    def test_slope_edges(self):
+        for channel in (1, 2):
+            self.check("texture-slope", draw_ground.SLOPE_TRANS_CORNERS[:14], channel)
+
+    def test_shore_edges(self):
+        seen = self.check("texture-shore", draw_ground.SHORE_TRANS_CORNERS, 0)
+        self.assertEqual(int(seen[(0, 0)].min()), 255)      # 両端とも水の辺は、海と筋なくつながる
+
+
 if __name__ == "__main__":
     unittest.main()
