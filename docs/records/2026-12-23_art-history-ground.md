@@ -4,7 +4,7 @@
 
 ## 並べた物
 
-左上が草地の丘、右上が水辺、左下がカバ・スギ・ケヤキ（夏の成木）、右下が工場の煙突の煙の 4 コマ（0・2・3・5 番）。木と煙は 2 倍、丘と水辺は等倍。版は v0.1.0・v0.4.0・v0.6.0・v0.7.0・v0.18.0。`first-and-last.png` は上から丘、水辺、木、煙の 4 段で、左が最初、右が今（煙の最初は v0.6.0）。画像は `2026-12-23_art-history-ground-screens/` に置く。
+左上が草地の丘、右上が水辺、左下がカバ・スギ・ケヤキ（夏、育ちの 5 段のうち 4 段目）、右下が工場の煙突の煙の 4 コマ（0・2・3・5 番）。木と煙は 2 倍、丘と水辺は等倍。版は v0.1.0・v0.4.0・v0.6.0・v0.7.0・v0.18.0。`first-and-last.png` は上から丘、水辺、木、煙の 4 段で、左が最初、右が今（煙の最初は v0.6.0）。画像は `2026-12-23_art-history-ground-screens/` に置く。
 
 ```
 python -X utf8 tools/art_history.py tools/art_history_ground.json docs/records/2026-12-23_art-history-ground-screens

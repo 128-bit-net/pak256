@@ -136,7 +136,9 @@ class ArtHistoryTest(unittest.TestCase):
             light.paste(diamond((64, 64, 64)), (n % 9 * 256, n // 9 * 256))
         water = Image.new("RGBA", (2048, 1536), (0, 0, 0, 0))
         water.paste(diamond((0, 0, 200)), (0, 0))
-        sheets = {"g/texture-climate.png": Image.new("RGBA", (2048, 256), (100, 200, 50, 255)),
+        climate = Image.new("RGBA", (2048, 256), (200, 0, 0, 255))
+        climate.paste((100, 200, 50, 255), (1024, 0, 1280, 256))          # 4 番（温帯）だけ緑
+        sheets = {"g/texture-climate.png": climate,
                   "g/texture-lightmap.png": light, "g/water.png": water,
                   "g/texture-shore.png": Image.new("RGBA", (1024, 768), (248, 0, 0, 255))}
         spec = {"folder": "g", "tiles": 2, "coast": 0, "crop": {"center": [384, 300], "size": [768, 600]}}
@@ -144,8 +146,13 @@ class ArtHistoryTest(unittest.TestCase):
             got = art_history.scene("r", spec)
             colors = {c[:3] for _, c in got.getcolors(1 << 16) if c[3]}
             self.assertIn((50, 100, 25), colors)        # 陸: 明るさ 64 は 8/16
-            self.assertIn((0, 0, 200), colors)          # 水のマスと、赤い所に水を重ねた海岸
-            self.assertNotIn((100, 200, 50), colors)
+            self.assertIn((0, 0, 200), colors)
+            self.assertNotIn((100, 200, 50), colors)    # 光を掛ける前の色は残らない
+            self.assertNotIn((100, 0, 0), colors)       # 温帯の列を読む
+            shore = art_history.scene("r", {**spec, "coast": 1})
+            sheets["g/texture-shore.png"] = Image.new("RGBA", (1024, 768), (0, 0, 0, 255))
+            bare = art_history.scene("r", {**spec, "coast": 1})
+            self.assertNotEqual(shore.tobytes(), bare.tobytes())    # 海岸の坂の赤い所に水が出る
             del sheets["g/water.png"]
             self.assertIsNone(art_history.scene("r", spec))
 

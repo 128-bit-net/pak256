@@ -15,6 +15,9 @@ first-and-last.png は、何かの版を作るときに作り直す。手順は 
             x は東、y は南のマス。cell はシートの 1 コマの px、tile はマスの幅の px。どれかのシートがその版に無ければ、その物は無い扱い
             crop（{tile: [x, y], size: [w, h], shift: [dx, dy]}）があれば、そのマスの地面の中心を
             shift だけずらした所を中心に、決まった大きさで切り抜く（版で位置がそろう）
+            木や煙のように別々のコマを横に並べる物は parts（{sheet, cell, col, row} の並び）と gap（間の px）
+            地面は scene（{folder, tiles, hill, coast, crop: {center, size}}。中身は scene 関数の説明）
+            zoom（整数）はその物だけを先に拡大する
   columns   横に並べる物の数。超えた分は下の段に回す（無ければ全部を 1 段）。段の高さは、その段の物に合わせる
   versions  並べる版（古い順）。name（ファイル名）、ref（git の版）、night（true なら夜の図も出す）
   mark_changed    true なら、前の版から絵の形か色が変わった物（初めて出る物も）の下に白い線を引く
@@ -151,7 +154,7 @@ def scene(ref, spec):
     """地面の絵を本体に似た重ね方で数マス並べた図（温帯。ゲームの画面ではない）。シートが無ければ None。
 
     各マスは、気候の模様に坂の形ごとの光を掛ける。水のマスは深さ 0 の水の 1 コマ。海岸の坂は南の側が水で、
-    ShoreTrans の 0 番の赤い所に水を重ねる。spec の hill は平らな頂上の丘（マスの範囲 [i0, i1, j0, j1] と段の数）、
+    ShoreTrans の 0 番の赤い所に水を重ねる。spec の hill は平らな頂上の丘（頂上の角の範囲 [i0, i1, j0, j1] と段の数）、
     coast はそのマスの列（j）から先が水。crop は切り抜く中心と大きさ。
     """
     images = [sheet(ref, f"{spec['folder']}/{name}.png")
@@ -233,6 +236,8 @@ def frames(config, shade=None):
             item = {**base, **base.get("overrides", {}).get(v["name"], {})}
             if "scene" in item:
                 part = scene(v["ref"], item["scene"])
+                if part and shade:
+                    part = shade(part)
             elif "parts" in item:
                 part = parts(v["ref"], item, shade)
             elif "tiles" in item:
@@ -260,7 +265,7 @@ def slots(config, data):
         if "slots" in config:
             pinned = config["slots"][i]
             if need[0] > pinned[0] or need[1] > pinned[1]:
-                print(f"注意: 枠より大きい絵がある（{item.get('sheet') or item.get('layers')}: {need}）。公開済みの版と並びがずれる")
+                print(f"注意: 枠より大きい絵がある（{i} 番の物: {need}）。公開済みの版と並びがずれる")
             need = max(need[0], pinned[0]), max(need[1], pinned[1])
         out.append(need)
     return out
