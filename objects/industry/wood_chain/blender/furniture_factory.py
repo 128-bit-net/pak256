@@ -2,7 +2,8 @@
 
 夏（変種 summer）と雪（winter）。2x2 タイル（52.8m 四方）の敷地を 1 枚で描き、tools/blender/cells.py でタイルごとのセルに切る。
 tools/blender/run.py が読む形（CELL・ORIGIN_Y・VARIANTS・TILES・build）。描くのは同じフォルダの render_furniture_factory.py。
-会社の色・夜の灯りは無い。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
+会社の色は無い。夜の灯り（tools/lights.py。#975）: 作業場の窓の一部（LIT_*。のこぎり屋根のガラスは 5 連のうち 2 連）、事務所の窓の一部、
+荷台のひさしの作業灯（白）と、ひさしの上の看板。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
 
 40m の棟に、のこぎり屋根を 5 連（ガラスの上端の包みまで 9.6m）。手前に煉瓦の事務所・荷台とひさし（家具の印の看板）・板の束。
 雪の変種は、形と場所を変えずに、上を向く面へ雪を足す（Kit の cap・disc・sheet は、夏には何も置かない）。
@@ -13,7 +14,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import parts_furniture as F  # noqa: E402
-from parts_furniture import S, Z0, Kit, bmat, site  # noqa: E402
+from parts_furniture import S, Z0, Kit, bmat, light_window, lit, site  # noqa: E402
+from parts_industry import work_lamp  # noqa: E402
 from parts_industrial import plate, roof_sheet  # noqa: E402
 from parts_town_a import tri_wall, ventilator  # noqa: E402
 
@@ -21,6 +23,11 @@ CELL = 512
 ORIGIN_Y = 256
 VARIANTS = ("summer", "winter")
 TILES = (S / 2, S / 2, 2, 2)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
+
+LIT_SAW = {2: "warm_dim", 3: "warm_dim"}                       # のこぎり屋根のガラス（奥からの番号）。操業している区画
+LIT_SIDE = {14.25: "warm", 19.75: "warm"}                      # 右の壁の窓（中心の y）
+LIT_FRONT = {(1, -1.75): "warm", (1, 1.75): "warm"}            # 手前の壁の大きな窓（間、中心のずれ）
+LIT_OFFICE = {("+y", 1, 1): "warm", ("+y", 1, 2): "warm", ("+y", 1, 3): "warm_dim", ("+x", 1, 1): "warm_dim", ("+x", 1, 2): "warm"}
 
 
 def build(variant):
@@ -41,6 +48,8 @@ def office_sides(k, x0, x1, y0, y1, floors, nx, ny, w=1.5, h=1.75, frame="sash_w
             for i in range(n):
                 if (side, fi, i) not in skip:
                     F.window(k, side, p, a0 + 0.5 + step * (i + 0.5), z, w, h, 2, 2, frame, lintel=lintel)
+                    if (side, fi, i) in LIT_OFFICE:
+                        light_window(k, side, p, a0 + 0.5 + step * (i + 0.5), z, w, h, 2, LIT_OFFICE[side, fi, i], frame)
 
 
 def truss_canopy(k, x0, x1, y0, y1, zf, zb, posts, roof="canopy", tie="steel"):
@@ -95,6 +104,8 @@ def draw(P, m):
         roof_sheet(f"rs{i}", "y", Y0 - 0.15, Y1 + 0.15, a, H, b, TOP, 0.03, 0.8, 0.09, m["roof"], P)
         k.box("sash", b - 0.14, b - 0.04, Y0 + 0.3, Y1 - 0.3, H, TOP - 0.02)
         F.window(k, "+x", b, (Y0 + Y1) / 2, H + 0.42, Y1 - Y0 - 1.0, TOP - H - 0.72, 14, 2, "trim", "sky", "sky", None, bar=0.12)
+        if i in LIT_SAW:
+            light_window(k, "+x", b, (Y0 + Y1) / 2, H + 0.42, Y1 - Y0 - 1.0, TOP - H - 0.72, 2, LIT_SAW[i], "trim", "sky", "sky")
         k.box("trim", b - 0.5, b + 0.16, Y0 - 0.2, Y1 + 0.2, TOP - 0.04, 9.6)
         k.cap(b - 0.5, b + 0.16, Y0 - 0.2, Y1 + 0.2, 9.6, 0.13, 0.02)
         k.sheet("y", Y0 + 0.28, Y1 - 0.28, a, H, b - 0.3, H + (TOP - H) * (st - 0.3) / st, 0.12, s0=0.0 if i == 0 else 0.3)
@@ -119,8 +130,12 @@ def draw(P, m):
     for i in range(2):
         for d in (-1.75, 1.75):
             F.window(k, "+y", Y1, X0 + st * (i + 0.5) + d, 2.1, 2.5, 3.5, 3, 4)
+            if (i, d) in LIT_FRONT:
+                light_window(k, "+y", Y1, X0 + st * (i + 0.5) + d, 2.1, 2.5, 3.5, 4, LIT_FRONT[i, d], nx=3)
     for c in (8.95, 14.25, 19.75, 25.0):
         F.window(k, "+x", X1, c, 1.95, 3.1, 2.35, 4, 3)
+        if c in LIT_SIDE:
+            light_window(k, "+x", X1, c, 1.95, 3.1, 2.35, 3, LIT_SIDE[c], nx=4)
     # 右の壁の看板（椅子・机・洋服だんす）
     k.wall("wood", "+x", X1, 8.4, 25.6, 0.0, 0.30, 4.72, 6.10)
     k.cap(X1 + 0.02, X1 + 0.32, 8.4, 25.6, 6.10, 0.11, 0.0)
@@ -150,6 +165,8 @@ def draw(P, m):
         k.bar("steel", (x, 30.8, 4.95), (x, Y1 + 0.1, 3.5), 0.2)
     for a in (30.0, 38.0):
         k.wall("brick", "+y", Y1, a - 0.41, a + 0.41, 0.0, 0.26, DZ, 4.8)
+    for x in (23.4, 28.2, 33.6, 39.0, 45.9):                                 # 夜の作業灯（ひさしの鼻隠しの面）
+        work_lamp(P, x, 31.24, 5.02)
     F.wardrobe(k, 24.4, 31.7, DZ, 0, 1.2)
     F.wardrobe(k, 26.3, 31.7, DZ, 0, 1.2, "wood_hi", "wood")
     F.sofa(k, 29.4, 31.7, DZ, 0, 1.25, "fabric2", "fabric2_hi")
@@ -161,6 +178,7 @@ def draw(P, m):
     # ひさしの上の看板
     k.box("wood", 29.4, 42.6, 30.30, 30.56, 5.10, 8.10)
     k.wall("cream", "+y", 30.56, 29.7, 42.3, 0, 0.06, 5.36, 7.84)
+    k.wall(lit(k, "cream", "white"), "+y", 30.56, 30.0, 42.0, 0.03, 0.062, 5.55, 7.65)      # 夜は看板の地が光り、家具の印が影になる
     k.cap(29.4, 42.6, 30.28, 30.62, 8.10, 0.14, 0.0)
     F.icon(k, "wood", "chair", "+y", 30.62, 31.7, 5.62, 1.75, 1.95)
     F.icon(k, "wood", "table", "+y", 30.62, 36.0, 5.62, 2.9, 1.8)

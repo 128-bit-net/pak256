@@ -160,15 +160,21 @@ def season_problems(d):
     夏と雪の絵は 1 枚のシートの行（夏の h 行の下に雪の h 行）で、参照は `<名前>.<行>.<列>`。
     """
     problems = []
-    layers = d.get("backimage") or {}
-    for l, rows in layers.items():
+    for layer in ("backimage", "frontimage"):
+        problems += _season_layer_problems(d, layer)
+    return problems
+
+
+def _season_layer_problems(d, layer):
+    problems = []
+    for l, rows in (d.get(layer) or {}).items():
         for y, cols in rows.items():
             for x, heights in cols.items():
                 for z, phases in heights.items():
                     for phase, leaf in phases.items():
                         if not isinstance(leaf, dict):
                             continue
-                        at = f"backimage[{l}][{y}][{x}][{z}][{phase}]"
+                        at = f"{layer}[{l}][{y}][{x}][{z}][{phase}]"
                         if sorted(int(k) for k in leaf) != [0, 1, 2, 3]:
                             problems.append(f"{at}: 季節の添字が 0〜3 の 4 枚でない: {sorted(leaf)}")
                             continue
@@ -272,11 +278,12 @@ class ScriptTest(unittest.TestCase):
                     if o.get("png_by"):  # Blender で描く物（#831）。PNG は別のスクリプトが書く。シートの大きさだけ見る
                         self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
                         self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
-                        self.assertEqual(got.size, (256 * o["w"], 256 * o["h"] * o.get("seasons", 1)), key)
-                        if o.get("seasons", 1) == 2:  # 下の半分（雪）が夏と同じ絵でないこと
-                            half = got.height // 2
-                            self.assertNotEqual(got.crop((0, 0, got.width, half)).tobytes(),
-                                                got.crop((0, half, got.width, got.height)).tobytes(), f"{key}: 雪の行が夏と同じ")
+                        layers = 2 if o.get("lit") else 1  # 灯りのある物は、back の下に front の行
+                        self.assertEqual(got.size, (256 * o["w"], 256 * o["h"] * o.get("seasons", 1) * layers), key)
+                        if o.get("seasons", 1) == 2:  # 雪の行が夏と同じ絵でないこと
+                            block = 256 * o["h"]
+                            self.assertNotEqual(got.crop((0, 0, got.width, block)).tobytes(),
+                                                got.crop((0, block, got.width, 2 * block)).tobytes(), f"{key}: 雪の行が夏と同じ")
                         continue
                     want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
                     self.assertEqual(got.size, want.size, key)
@@ -302,6 +309,44 @@ class IndustryTest(unittest.TestCase):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
         self.assertEqual(seen, 6, "季節の絵を持つ産業は 6 つのはず")
+
+
+# 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 C9C9C9 の下限, back の赤い灯 FF211D の下限)。季節ごと
+LIT_MIN = {
+    "coal_mine": (300, 40, 0),
+    "coal_power_plant": (3000, 30, 15),
+    "forest_plantation": (25, 0, 0),
+    "furniture_factory": (2500, 15, 0),
+    "furniture_store": (2500, 0, 0),
+    "sawmill": (1500, 30, 0),
+}
+
+
+class LightTest(unittest.TestCase):
+    """産業 6 つの夜の灯り。front は暖色と白の灯りで、作業灯と赤い灯は back の不透明の画素（docs/player-color.md の「夜と灯りの色」）。"""
+
+    def test_lights(self):
+        seen = set()
+        for p, d in factories():
+            self.assertIn("frontimage", d, p)
+            key = os.path.splitext(os.path.basename(p))[0]
+            seen.add(key)
+            front_min, lamp_min, tail_min = LIT_MIN[key]
+            h = int(str(d["dims"]).split(",")[1])
+            with Image.open(p[:-5] + ".png") as img:
+                rgba = img.convert("RGBA")
+            block = 256 * h  # 行は back の夏・雪、front の夏・雪
+            for season in (0, 1):
+                with self.subTest(name=key, season=season):
+                    front = rgba.crop((0, (2 + season) * block, rgba.width, (3 + season) * block))
+                    drawn_px = [(n, c) for n, c in front.getcolors(front.width * front.height) if c[3]]  # α の違う色は別の項
+                    self.assertLessEqual({c[:3] for _, c in drawn_px}, {(0x57, 0x65, 0x6F), (0x4D, 0x4D, 0x4D), (0x9B, 0x9B, 0x9B)})
+                    self.assertGreaterEqual(sum(n for n, _ in drawn_px), front_min)
+                    back = rgba.crop((0, season * block, rgba.width, (season + 1) * block))
+                    counts = {c: n for n, c in back.getcolors(back.width * back.height)}
+                    self.assertGreaterEqual(counts.get((0xC9, 0xC9, 0xC9, 255), 0), lamp_min)
+                    self.assertGreaterEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), tail_min)
+        self.assertEqual(seen, set(LIT_MIN))
 
 
 def made_up(name, w=1, h=1, layouts=None, seasons=1, cell=256, stem="a", **keys):

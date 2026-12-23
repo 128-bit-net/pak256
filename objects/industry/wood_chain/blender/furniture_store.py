@@ -2,7 +2,7 @@
 
 夏（変種 summer）と雪（winter）。2x2 タイル（52.8m 四方）の敷地を 1 枚で描き、tools/blender/cells.py でタイルごとのセルに切る。
 tools/blender/run.py が読む形（CELL・ORIGIN_Y・VARIANTS・TILES・build）。描くのは同じフォルダの render_furniture_store.py。
-会社の色・夜の灯りは無い。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
+会社の色は無い。夜の灯り（tools/lights.py。#975）は、1 階の店の窓と入口の全部、2 階の一部（LIT_UPPER）、看板の印。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
 看板は文字を使わず、家具の形の印（parts_furniture.ICONS）だけで描く。
 
 2 階建ての店の正面が、部屋ごとに家具を並べた 8 つの陳列窓。奥の波板の倉庫が右へ張り出し、手前の面が荷さばき場（荷台・箱車）。広場に大きな椅子の飾り。
@@ -14,7 +14,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import parts_furniture as F  # noqa: E402
-from parts_furniture import S, Z0, Kit, bmat, site  # noqa: E402
+from parts_furniture import S, Z0, Kit, bmat, lit, site  # noqa: E402
+from parts import light_inside  # noqa: E402
 from parts_industrial import gable, plate, roof_sheet, wall_sheet  # noqa: E402
 from parts_town_a import ventilator  # noqa: E402
 
@@ -23,6 +24,8 @@ ORIGIN_Y = 256
 VARIANTS = ("summer", "winter")
 TILES = (S / 2, S / 2, 2, 2)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
 MARK = Z0 + 0.025   # 白線の上面
+LIT_LOWER = "warm_dim"                  # 1 階の店の窓は全部。濃い灯り（warm）にすると、窓が一色になって中の家具が読めなかった
+LIT_UPPER = {1: "floor", 4: "floor"}   # 2 階で点く陳列窓（左からの番号）。1 階より弱く
 X_DOOR = (19.0, 27.0)   # 入口のひさしの下（冬に雪の無い所）
 
 
@@ -80,14 +83,27 @@ def dome(k, x, y, z, w=1.5, d=2.2):
     k.frustum("sky", (x - w / 2 + 0.12, x + w / 2 - 0.12, y - d / 2 + 0.12, y + d / 2 - 0.12), z + 0.26, (x - w / 4, x + w / 4, y - d / 4, y + d / 4), z + 0.52)
 
 
-def display(k, p, a0, a1, z0, z1, back, depth, panes, frame="frame", floor="wood_hi", rug=None):
+def lit_window(k, side, p, a0, a1, d, z0, zm, z1, name, g=0.14):
+    """ガラス（前面が壁から d。zm から上は明るいガラス）の内側だけを点ける。縁 g m は元のガラスのまま（光を窓枠に掛けない）"""
+    for glass, lo, hi in (("glass_lo", z0 + g, zm), ("glass_hi", zm, z1 - g)):
+        if hi > lo:
+            k.wall(lit(k, glass, name), side, p, a0 + g, a1 - g, d - 0.01, d + 0.002, lo, hi)
+
+
+def display(k, p, a0, a1, z0, z1, back, depth, panes, frame="frame", floor="wood_hi", rug=None, light=None):
     """+y の面の陳列窓: 奥の壁紙・床・枠・方立・薄いガラス。中の家具は呼ぶ側が置く（床の高さ z0 + 0.1）"""
     k.wall(back, "+y", p - depth, a0, a1, -0.05, 0.05, z0, z1)
     k.box(back, a0, a0 + 0.07, p - depth + 0.05, p - 0.31, z0 + 0.1, z1)      # 左の袖の壁も壁紙に（画面で見える側）
     k.box(floor, a0 + 0.001, a1, p - depth + 0.05, p - 0.02, z0, z0 + 0.1)
     if rug:
         k.box(rug, a0 + (a1 - a0) * 0.22, a1 - (a1 - a0) * 0.22, p - depth + 0.25, p - 0.25, z0 + 0.1, z0 + 0.13)
-    k.wall("pane", "+y", p, a0, a1, -0.12, -0.09, z0 + 0.1, z1)
+    # ガラスは窓ごとに別の物にする。灯りのマスクは面の材質を素の色で描き、奥の壁や家具はガラスに隠れるので、点けるのはガラスの板（縁は残す）
+    g = Kit(k.P, k.m, "fs_window")
+    g.wall("pane", "+y", p, a0, a1, -0.12, -0.09, z0 + 0.1, z1)
+    before = set(k.P.children)
+    g.flush()
+    if light:
+        light_inside(k.P, before, "+y", a0 + 0.12, a1 - 0.2, z0 + 0.25, z1 - 0.3, {k.m["pane"]: light})
     for i in range(1, panes):
         c = a0 + (a1 - a0) * i / panes
         k.wall(frame, "+y", p, c - 0.06, c + 0.06, -0.14, 0.03, z0 + 0.1, z1)
@@ -212,7 +228,8 @@ def draw(P, m):
             a, b = X0 + U * u + 0.55, X0 + U * (u + 1) - 0.55
             if u == 2:
                 continue
-            display(k, Y1, a, b, z0, z1, f"paper{papers[fi][u]}", DEP, 3, rug="linen" if (fi + u) % 2 == 0 else None)
+            display(k, Y1, a, b, z0, z1, f"paper{papers[fi][u]}", DEP, 3, rug="linen" if (fi + u) % 2 == 0 else None,
+                    light=LIT_UPPER.get(u) if fi else LIT_LOWER)
             room(k, rooms[fi][u], (a + b) / 2, Y1 - 1.0, z0 + 0.1, b - a)
         for u in range(6):                                                    # 窓の間の壁
             a = X0 + U * u
@@ -231,6 +248,8 @@ def draw(P, m):
         k.wall("glass_hi", "+y", Y1 - 0.5, c0, c1, 0, 0.17, 2.95, 3.85)
         k.wall("glass_lo", "+y", Y1 - 0.5, c0, c1, 0, 0.17, 4.95, 6.3)
         k.wall("glass_hi", "+y", Y1 - 0.5, c0, c1, 0, 0.17, 6.45, 7.8)
+        lit_window(k, "+y", Y1 - 0.5, c0, c1, 0.17, 0.45, 2.75, 2.75, "entrance")
+        lit_window(k, "+y", Y1 - 0.5, c0, c1, 0.17, 2.95, 2.95, 3.85, "entrance")
     k.box("frame", a - 0.9, b + 0.9, Y1 + 0.25, Y1 + 3.0, 4.10, 4.42)
     k.box("band", a - 0.7, b + 0.7, Y1 + 0.25, Y1 + 2.8, 4.42, 4.48)
     k.cap(a - 0.88, b + 0.88, Y1 + 0.26, Y1 + 2.98, 4.47, 0.15, 0.03)
@@ -240,17 +259,18 @@ def draw(P, m):
     k.box("band", a - 0.35, b + 0.35, Y1 + 2.1, Y1 + 2.45, 4.48, 7.05)
     k.box("frame", a - 0.5, b + 0.5, Y1 + 2.05, Y1 + 2.5, 7.05, 7.2)
     k.cap(a - 0.5, b + 0.5, Y1 + 2.05, Y1 + 2.5, 7.2, 0.14, 0.02)
-    F.icon(k, "cream", "sofa", "+y", Y1 + 2.45, (a + b) / 2, 4.78, 4.2, 2.0, 0, 0.1)
+    F.icon(k, lit(k, "cream", "white"), "sofa", "+y", Y1 + 2.45, (a + b) / 2, 4.78, 4.2, 2.0, 0, 0.1)
     # 右の壁: 看板・横長の窓
     k.wall("band", "+x", X1, 17.4, 30.2, 0, 0.2, 5.25, 7.95)
     for z0, z1 in ((5.09, 5.25), (7.95, 8.11)):
         k.wall("frame", "+x", X1, 17.24, 30.36, 0, 0.28, z0, z1)
     k.cap(X1 + 0.02, X1 + 0.29, 17.24, 30.36, 8.11, 0.11, 0.0)
     for name, c, w in (("chair", 28.6, 1.8), ("table", 25.4, 3.0), ("bed", 20.6, 4.2)):
-        F.icon(k, "cream", name, "+x", X1 + 0.2, c, 5.62, w, 1.95, 0, 0.09)
+        F.icon(k, lit(k, "cream", "white"), name, "+x", X1 + 0.2, c, 5.62, w, 1.95, 0, 0.09)
     k.wall("wall_lo", "+x", X1, Y0, Y1, 0, 0.1, Z0, 0.95)
     for c in (23.2, 27.6):
         F.window(k, "+x", X1, c, 1.6, 3.2, 2.2, 4, 1, "frame", sill="frame")
+        lit_window(k, "+x", X1, c - 1.6, c + 1.6, 0.012, 1.6, 1.6 + 2.2 * 0.6, 3.8, LIT_LOWER)
     # 屋上
     RT = 8.42
     hvac(k, 11.0, 19.0, 18.6, 23.6, RT, 10.35, 3)
