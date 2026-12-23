@@ -108,7 +108,8 @@ def ground_problems(img):
 
 
 # 玄関・搬入口の舗装が升の下の辺（道の側）まで届く建物。小さな戸建てと長屋は踏み石なので届かない
-ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "warehouse", "workshop")
+ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "warehouse", "workshop",
+            "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick")
 
 
 def site_problems(name, img):
@@ -140,6 +141,12 @@ def lights_off_building(img):
 # 夜の灯りの画素の数（#1004 で決めた灯り。front の行ごとの (夏, 冬)）。影や敷地を直しても変わらない。灯りを変えるときは、ここも直す
 LIGHT_PIXELS = {
     "apartment": ((206, 206),),
+    "apartment_tile": ((337, 337),),
+    "apartment_gable": ((360, 360),),
+    "store_terrace": ((1097, 1097),),
+    "store_round": ((1456, 1456),),
+    "office_stone": ((1430, 1430),),
+    "office_brick": ((2006, 2006),),
     "factory": ((95, 95),),
     "house_small": ((45, 45),),
     "house_wide": ((58, 58),),
@@ -170,6 +177,44 @@ class TownBuildingGroundTest(unittest.TestCase):
         for name, img in self.sheets():
             with self.subTest(name=name):
                 self.assertEqual(lights_off_building(img), 0)
+
+
+FIRST_YEAR, END_YEAR = 1900, 2999   # 2999 は本体の引退年の既定（引退しない）
+
+
+def era_gaps(tables):
+    """res・com・ind の type と level ごとに、建てられる種類が 1 つも無い最初の年を (type, level, 年) の一覧で返す。
+
+    年代で入れ替える（intro_year・retire_year。引退年の 1 月から建たない）ので、引退年を足すと空白ができうる。
+    空白の年は、その段の建物を本体が建てない。月の指定は使っていないので、年だけで見る。
+    """
+    spans = {}
+    for d in tables:
+        if d["type"] in ("res", "com", "ind"):
+            spans.setdefault((d["type"], d["level"]), []).append((d.get("intro_year", FIRST_YEAR), d.get("retire_year", END_YEAR)))
+    gaps = []
+    for (kind, level), group in sorted(spans.items()):
+        year = FIRST_YEAR
+        for intro, retire in sorted(group):
+            if intro <= year:
+                year = max(year, retire)
+        if year < END_YEAR:
+            gaps.append((kind, level, year))
+    return gaps
+
+
+class TownBuildingEraTest(unittest.TestCase):
+    def test_no_year_without_a_building(self):
+        tables = [d for _, d in buildings()]
+        self.assertEqual(era_gaps(tables), [])
+        self.assertFalse([d["name"] for d in tables if "intro_month" in d or "retire_month" in d], "月の指定は era_gaps が見ない")
+
+    def test_gap_is_found(self):
+        old = {"type": "res", "level": 3, "intro_year": 1900, "retire_year": 1980}
+        self.assertEqual(era_gaps([old]), [("res", 3, 1980)])
+        self.assertEqual(era_gaps([old, {"type": "res", "level": 3, "intro_year": 1981}]), [("res", 3, 1980)])
+        self.assertEqual(era_gaps([old, {"type": "res", "level": 3, "intro_year": 1980}]), [])
+        self.assertEqual(era_gaps([{"type": "com", "level": 2, "intro_year": 1950}]), [("com", 2, 1900)])
 
 
 class TownBuildingSeasonTest(unittest.TestCase):

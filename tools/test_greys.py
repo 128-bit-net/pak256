@@ -28,6 +28,8 @@ ART = (
 LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant")
 LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
+           "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
+           "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
            "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
@@ -36,6 +38,7 @@ ALLOW = {
     "station/ports/pier": 21.0,           # 杭と桁の暗い木の茶色
     "station/ports/canal_wharf": 15.0,    # 板の側面の暗い木の茶色
     "city/town_buildings/store": 7.5,     # れんがの壁に接する縦どい・窓の縁の混色と、夜の灯りの昼の打ち消し（back の値。front を重ねると約 5.3%）
+    "city/town_buildings/office_brick": 2.0,   # れんがの壁に接する窓の縁・帽子の石の混色と、夜の灯りの昼の打ち消し
     "city/town_buildings/factory": 2.0,   # れんがに接する縦どい・屋根の縁・ひさしの混色
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
