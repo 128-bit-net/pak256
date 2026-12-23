@@ -368,7 +368,7 @@ def steps(k, side, p, a, w, n, h, tread=0.36, lit=True):
 
 
 def door(k, side, p, a, zf, w, h):
-    """半円の頭の大きな入口（白い石の枠・ガラスの戸）。夜は上の半円のガラスが点く（脇の細いガラスは、1〜4px のかけらになるので点けない）"""
+    """半円の頭の大きな入口（白い石の枠・ガラスの戸）。戸の窓の灯り（上の半円と、戸板の両脇に残る所）は、1 段・2 段では庇に隠れて見えない。戸の手前の脇のガラスは点けない"""
     arch_window(k, side, p, a, zf + 0.05, w, h, 4, 3, bar=0.12)
     light_arch(k, side, p, a, zf + 0.05, w, h, "entrance")
     k.wall("wood_d", side, p, a - w * 0.36, a + w * 0.36, 0.0, 0.17, zf, zf + min(2.7, h * 0.55))
