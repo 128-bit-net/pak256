@@ -89,6 +89,18 @@ class GreyArtTest(unittest.TestCase):
             self.assertIn(name, found)   # 拾い方が壊れて空になっていないこと
         self.assertEqual(sorted(found - set(ART + LIT_ART)), [])
 
+    def test_every_level_art_caller_is_counted(self):
+        """名前を文字列で書かない呼び方をするスクリプトが増えたら、levelled_names に足すまで落ちる（#1033）。"""
+        computed = {"city/headquarters/blender/render_headquarters.py", "city/town_buildings/blender/render_buildings.py",
+                    "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py"}
+        for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
+            rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            if rel not in computed:
+                with self.subTest(rel):
+                    self.assertEqual(text.count("level_art("), len(re.findall(r'level_art\(.*?, "[a-z0-9_/]+"\)', text)))
+
     def test_no_step_mismatch_left(self):
         """描いた絵に、後処理をかけると変わる画素が残っていない（描き直しでかけ忘れていない）。"""
         for name in ART:

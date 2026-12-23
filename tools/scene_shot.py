@@ -9,6 +9,7 @@
 
 物が 1 つでも置けなければ、撮らずに、置けなかった物の場面と名前を全部出して終了コード 1 で終わる。
 座標は温帯の側で書く。--snow は降雪の台地（x + 512、高さ 8）に同じ並びを置く。
+場面の needs（場面の名前の並び）は、--only でもその場面を一緒に置く。
 出力は work/scene_shot/（--out で変える）の <名前>.png（画面全体）と group_<組>.png（並べた図）。
 車両と飛行機は tools/vehicle_shot.py で撮る。
 """
@@ -69,10 +70,18 @@ def load_table(path, only=()):
         for op in scene["ops"]:
             if op[0] not in OPS or not OPS[op[0]][0] <= len(op) - 1 <= OPS[op[0]][1]:
                 raise ValueError(f"{name}: 置く手の形が違う: {op!r}")
-    unknown = sorted(set(only) - {s["name"] for s in scenes})
-    if unknown:
-        raise ValueError(f"表に無い場面: {', '.join(unknown)}")
-    return [s for s in scenes if not only or s["name"] in only]
+    missing = sorted((set(only) | {n for s in scenes for n in s.get("needs", ())}) - {s["name"] for s in scenes})
+    if missing:
+        raise ValueError(f"表に無い場面: {', '.join(missing)}")
+    if not only:
+        return list(scenes)
+    wanted, todo = set(), list(only)
+    while todo:     # needs の場面（街など、先に置く物がある場面）も一緒に置いて撮る
+        name = todo.pop()
+        if name not in wanted:
+            wanted.add(name)
+            todo += next(s for s in scenes if s["name"] == name).get("needs", ())
+    return [s for s in scenes if s["name"] in wanted]
 
 
 def _lookup(api, kinds, name):
@@ -182,13 +191,12 @@ def group_sheets(out, scenes, shots):
     return paths
 
 
-def clean(out):
-    """前の出力を消す（途中で失敗したとき、古い絵を今の物と取り違えないように）。"""
-    if not os.path.isdir(out):
-        return
-    for name in os.listdir(out):
-        if name.endswith(".png"):
-            os.remove(os.path.join(out, name))
+def clean(out, scenes):
+    """この道具が書く名前の前の出力を消す（途中で失敗したとき、古い絵を今の物と取り違えないように）。"""
+    names = [s["name"] for s in scenes] + [f"group_{s.get('group', 'scenes')}" for s in scenes]
+    for name in names:
+        if os.path.isfile(path := os.path.join(out, name + ".png")):
+            os.remove(path)
 
 
 def main(argv=None):
@@ -216,9 +224,9 @@ def main(argv=None):
         scenes = load_table(args.table, [n for n in args.only.split(",") if n])
         import PIL.Image  # noqa: F401  Pillow が無ければ、起動の前に止める
         os.makedirs(out, exist_ok=True)
-        clean(out)
+        clean(out, load_table(args.table))
         with Game(args.env, args.save, args.port, night=args.night, pak_dir=args.pak, port_range=args.port_range,
-                  client=args.mcp_client, simuconf_extra=["show_names = 0"] + args.simuconf, **game_options(args)) as g:
+                  client=args.mcp_client, simuconf_extra=args.simuconf + ["show_names = 0"], **game_options(args)) as g:
             failures = place(g, scenes, dx, z)
             if failures:
                 raise PlaceError(f"置けなかった物が {len(failures)} 個ある（撮っていない）:\n  " + "\n  ".join(failures))

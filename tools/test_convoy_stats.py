@@ -325,10 +325,15 @@ class ShootLoadedTest(unittest.TestCase):
             load = 0 if len(reads) in (2, 3) else 10    # 初めの読みの後、撮る前には降ろしている
             return [SimpleNamespace(number=1, name="(1) x", x=5, y=6, speed=10, load=load)]
 
-        g = SimpleNamespace(sq=lambda code: "1", capture=lambda path: shots.append(len(reads)))
+        codes = []
+        g = SimpleNamespace(sq=lambda code: codes.append(code) or "1",
+                            capture=lambda path: (shots.append(len(reads)), codes.append("capture")))
         with mock.patch.object(freight_run.convoy_stats, "convoys", convoys), mock.patch.object(freight_run.time, "sleep", lambda s: None):
             freight_run.shoot_loaded(g, ".", "p", want={1}, seconds=30)
         self.assertEqual(shots, [5])    # 降ろした読み（2・3 回目）の次の組で撮る
+        shot = codes.index("capture")
+        self.assertIn("debug.pause", codes[shot - 2])    # 一時停止 → 飛ぶ → 撮る → 再開
+        self.assertIn("set_game_speed", codes[shot + 1])
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@
     python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47900 --interactive   # 起動して待つ（背景で動かす）
     python -X utf8 tools/game.py --port 47900 --send "return 1"            # Squirrel を流して結果を見る
     python -X utf8 tools/game.py --port 47900 --send "@capture_at 100,100 out/b.png"  # 飛んで撮る
-    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@quit も）
+    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@night・@quit も）
     python -X utf8 tools/game.py --port 47900 --player-nr 1 --send "return 1"  # 公共のプレーヤーで流す（#142）
 
 別の道具（tools/tree_check.py など）から使う（tools/vehicle_check/ の道具は launch.open_game で作る）:
@@ -1390,7 +1390,7 @@ class Game:
 # --- 開いたままのゲームへ命令を流す（#85） ---
 # 作業フォルダの inbox/ に <番号>.cmd を置くと、見張っている側（--interactive）が流して <番号>.out に結果を書く。
 # .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前か番号>・@settle [秒]・@month <月>・
-# @player <番号> <Squirrel>・@quit）。命令を流している間は inbox/busy にその 1 行目を置き、順番が来なかった送りがそれを理由にする（#142）。
+# @night・@player <番号> <Squirrel>・@quit）。命令を流している間は inbox/busy にその 1 行目を置き、順番が来なかった送りがそれを理由にする（#142）。
 INBOX = "inbox"
 BUSY = "busy"
 CMD_TIMEOUT = 300  # 1 つの Squirrel の待ち秒（AMI の game.sh の RUN と同じ。長い見本のため）

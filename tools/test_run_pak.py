@@ -186,6 +186,20 @@ class GameCommandTest(unittest.TestCase):
             made, _ = self.run_main("--env", "e", "--save", "map", *extra)
             self.assertEqual(made.call_args.kwargs["pak_dir"], want)
 
+    def test_passes_simuconf(self):
+        made, _ = self.run_main("--env", "e", "--save", "map", "--simuconf", "a = 1", "--simuconf", "b = 2")
+        self.assertEqual(made.call_args.kwargs["simuconf_extra"], ["a = 1", "b = 2"])
+
+    def test_night_capture_checks_brightness_before_shooting(self):
+        with mock.patch.object(sys, "argv", ["game.py", "--port", "47900", "--env", "e", "--save", "map", "--night",
+                                             "--capture", "a.png"]), mock.patch.object(game, "Game") as made:
+            g = made.return_value.__enter__.return_value
+            g.left_over = False
+            g.pause_at_night.return_value = (100, 30)
+            game.main()
+        calls = [c[0] for c in g.method_calls]
+        self.assertLess(calls.index("pause_at_night"), calls.index("capture"))
+
     def test_rejects_pak_with_build_or_send(self):
         for argv in (("--env", "e", "--save", "map", "--build", "--pak", "p"),
                      ("--send", "return 1", "--pak", "p")):

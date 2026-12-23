@@ -80,6 +80,12 @@ class TableTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "zz"):
             self.load(body, ["zz"])
 
+    def test_only_brings_needed_scenes(self):
+        self.assertEqual([s["name"] for s in ss.load_table(ss.DEFAULT_TABLE, ["town_station"])], ["town_center", "town_station"])
+        self.assertIn("house_house_small", [s["name"] for s in ss.load_table(ss.DEFAULT_TABLE, ["house_shop"])])
+        for s in ss.load_table(ss.DEFAULT_TABLE):
+            self.assertTrue(s["ops"] or s.get("needs"), s["name"])
+
     def test_default_table_names_exist_in_dats(self):
         """表の物の名前が、リポジトリの dat にある（物の改名で表が古くなったら落ちる）。"""
         names = set()
@@ -105,6 +111,14 @@ class SheetTest(unittest.TestCase):
             self.assertEqual([os.path.basename(p) for p in paths], ["group_g1.png", "group_g2.png"])
             with Image.open(paths[0]) as sheet:
                 self.assertNotIn((255, 0, 0), {c for _, c in sheet.getcolors(1 << 16)})
+
+    def test_game_arguments(self):
+        """--night は Game に渡り、利用者の --simuconf は名札を消す行より先（先の行が勝つ）。"""
+        game = mock.MagicMock(side_effect=RuntimeError("stop"))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(ss, "Game", game), self.assertRaises(SystemExit):
+            ss.main([d, "47801", "--out", d, "--night", "--simuconf", "show_names = 1"])
+        self.assertTrue(game.call_args.kwargs["night"])
+        self.assertEqual(game.call_args.kwargs["simuconf_extra"], ["show_names = 1", "show_names = 0"])
 
     def test_failure_leaves_no_old_output(self):
         with tempfile.TemporaryDirectory() as d:

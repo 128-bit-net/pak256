@@ -30,7 +30,8 @@ HOUSES = (("house_small", "戸建て"), ("house_wide", "横長の家"), ("row_ho
 for i, (key, label) in enumerate(HOUSES):
     x, y = 104 + 8 * (i % 4), 20 + 8 * (i // 4)
     scene(f"house_{key}", "buildings", label, (x, y), ([("city", 130, 60)] if i == 0 else [])
-          + [("house", x, y, f"pak256_{key}"), ("house", x + 2, y, f"pak256_{key}")], crop=(420, 320))
+          + [("house", x, y, f"pak256_{key}"), ("house", x + 2, y, f"pak256_{key}")], crop=(420, 320),
+          **({"needs": ("house_house_small",)} if i else {}))
 for i in range(3):
     scene(f"hq_{i + 1}", "buildings", f"本社 {i + 1} 段目", (140 + 8 * i, 20), [("hq", 140 + 8 * i, 20, f"pak256_hq_{i + 1}")],
           crop=(420, 320))
@@ -80,7 +81,7 @@ town += [("way", 300, 115, 330, 115, "pak256_rail"), ("station", 306, 115, "pak2
          ("station", 318, 110, "pak256_bus_stop")]
 town += [("tree", x, y, "pak256_zelkova") for x, y in ((311, 114), (312, 114), (320, 114), (306, 117), (308, 117), (318, 117))]
 scene("town_center", "play", "街の中心", (312, 110), town, crop=(1100, 580))
-scene("town_station", "play", "駅前", (308, 115), [], crop=(1100, 580))
+scene("town_station", "play", "駅前", (308, 115), [], crop=(1100, 580), needs=("town_center",))
 scene("freight", "play", "工場と貨物線", (306, 138), [
     ("factory", 302, 137, "pak256_coal_mine"), ("factory", 307, 136, "pak256_coal_kraftwerk"),
     ("way", 298, 141, 330, 141, "pak256_rail"), ("way", 298, 143, 330, 143, "pak256_road_city"),
