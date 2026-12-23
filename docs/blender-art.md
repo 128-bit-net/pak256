@@ -90,6 +90,7 @@ def build(variant): ...   # その変種の物を作る
 - 灯りと動く部品は重ねない（重なると `save_lit` が止まる）。
 - 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。 動く部品の無い物は、変種は `summer`・`winter` のままでよく、表を書くスクリプトの物に `lit=True` を足す（街の建物は `draw_buildings.py`）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
+- 道路の車両は、`draw_vehicles.py` の辞書に `night_lights: True` を足し、`tools/blender/road_vehicle_parts.py` の `lit_lamps`（前照灯・尾灯を光る材質にする）・`tail_lamps`（トラックの後ろの尾灯を足す）を使う。`render.cells` を直に呼ぶ描くスクリプト（`render_bus.py`）は `render.light_vehicle` も呼ぶ。
 - 線路の車両は、`night_lights: True` を表を書くスクリプト（`draw_trains.py`）の辞書に足し、`tools/test_special_colors.py` の `ALLOWED` に絵に出る灯りの色を足す。前の端と後ろの端で光らせる物を分けるときは、部品を作る向き（`sgn`）で材質を替える（`parts_emu.py` の `cab_face`）。
 
 ## 車庫

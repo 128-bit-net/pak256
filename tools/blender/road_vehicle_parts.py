@@ -8,13 +8,13 @@ x = 前（前の端が 0、後ろへ負）、y = 右（進む向きの右）、z
 置き方は tools/vehicles.py の決まりそのまま（`place`。右側の車線の基準点に前の端を置き、V.HEADING に前を向ける。bus.py と同じ）。
 外接枠は今の絵（objects/vehicle/road/draw_vehicles.py の箱）と ±2px に収める（tools/test_vehicle_road.py）。
 そのため部品は箱の外へ出さない: 前の端（x = 0）より前・幅の外・決まりの高さより上に出る物は置かない（鏡・アンテナは省く）。
-灯りは光らせない（docs/art-style.md の 1.3。暗い囲いの中の淡い面）。
+灯りは昼に光らせない（docs/art-style.md の 1.3。暗い囲いの中の淡い面）。夜の前照灯・尾灯は、モデルが材質の辞書を lit_lamps に通したときだけ付く（#963）。
 """
 import math
 
 
 import vehicles as V
-from common import box, cyl, mat, pivot
+from common import box, cyl, light_mat, mat, pivot
 from vehicle_parts import side_y
 
 
@@ -61,7 +61,7 @@ def paint(name, rgb, gain=1.25, rough=0.5, grime=0.22, height=2.8, coat=0.0, sat
 
 
 def base_materials(prefix):
-    """どの車両にもある材質: ガラス・暗い部品・タイヤ・ホイール・灯り（光らない）・尾灯・車台。"""
+    """どの車両にもある材質: ガラス・暗い部品・タイヤ・ホイール・灯り（夜に光らせるときは lit_lamps）・尾灯・車台。"""
     return {
         "glass": mat(prefix + "_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25),
         "dark": mat(prefix + "_dark", (0.02, 0.02, 0.022), rough=0.7),
@@ -72,6 +72,20 @@ def base_materials(prefix):
         "tail": mat(prefix + "_tail", (0.50, 0.05, 0.04), rough=0.3),
         "mesh": mat(prefix + "_mesh", (0.20, 0.21, 0.22), rough=0.5, metal=0.6, bump=(140, 0.35)),
     }
+
+
+def lit_lamps(m):
+    """材質の辞書の写しの前照灯（lamp）と尾灯（tail）を、夜に光る材質にする（tools/lights.py。#963）。
+    トラックは客室が無いので、窓は光らせない（運転台の窓は元のガラス。docs/player-color.md の「夜と灯りの色」）。
+    tail_off は元の尾灯の材質（横の面が前の見える向きにも映る尾灯は、箱を tail_off にして後ろの面だけを tail で重ねる）。"""
+    return dict(m, tail_off=m["tail"], lamp=light_mat(m["lamp"], "lamp"), tail=light_mat(m["tail"], "tail"))
+
+
+def tail_lamps(P, m, x_back, y, z0=0.32, z1=0.6, half=0.15):
+    """尾灯の無かったトラックの、後ろの端の横梁（truck_1930 の rsill）に付ける赤い面 2 つ（#963）。x_back = 車体の後ろの端（面はその 4mm 内。真横の外形を変えない）。
+    縮めても画素の過半を占めるように、実物より大きい（尾灯は過半の画素だけが光る。tools/lights.py の pick）。"""
+    for s in (-1, 1):
+        box(f"tl{s}", x_back + 0.004, x_back + 0.05, s * y - half, s * y + half, z0, z1, m["tail"], parent=P)
 
 
 def wheel(P, m, tag, x, s, hw, r=0.45, width=0.28, dual=False):
@@ -104,7 +118,7 @@ def bumper(P, m, name, x0, x1, hw, z0, z1, mat_key="dark"):
 
 
 def head_lamp(P, m, tag, x, y, z, r=0.15):
-    """丸い前照灯（光らない）: 暗い囲いの中の淡い面。前の端 x から外へ出さない。"""
+    """丸い前照灯（昼は光らない）: 暗い囲いの中の淡い面。前の端 x から外へ出さない。"""
     cyl(f"hlh{tag}", x - 0.066, y, z, r, 0.14, "x", m["dark"], verts=20, parent=P)   # 前の面を運転台の前の面（x）より 4mm 出す（同じ平面で重ねない。#799）
     cyl(f"hl{tag}", x - 0.04, y, z, r * 0.72, 0.1, "x", m["lamp"], verts=20, parent=P)
 

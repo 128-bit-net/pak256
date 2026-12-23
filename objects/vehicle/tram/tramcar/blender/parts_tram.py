@@ -7,7 +7,9 @@
   (1, RAIL_WIDTH_SCALE, RAIL_HEIGHT_SCALE) 倍する。車輪の下端は V.RAIL_WHEEL_DROP_PX だけ下げる。
 - 大きさ: 長さ length 7 × 1.65m = 11.55m、幅 2.2m、床 0.7m、屋根 3.5m（市電は面取りの屋根の頂 3.65m）。台車（暗い下回り）は
   前の端から 1 単位の内の 5 単位・幅 1.8m（draw_tram.boxes）。外接枠は決まりと ±2px（tools/test_vehicle_tram.py）。
-- 前後同形。扉は両側面の両端（4 か所）。会社の色1 は窓の下（腰から窓の下端まで。窓の上の車体は淡い灰。戸は窓の下の半分が色1 の 2 段下、上は灰。#820）。連結のすき間は gap.trim_ends。灯り（前照灯・行き先の表示）は光らせない。
+- 前後同形。扉は両側面の両端（4 か所）。会社の色1 は窓の下（腰から窓の下端まで。窓の上の車体は淡い灰。戸は窓の下の半分が色1 の 2 段下、上は灰。#820）。連結のすき間は gap.trim_ends。灯り（前照灯・行き先の表示）は昼に光らせない。
+- 夜の灯り（#963。線路の車両と同じ決まり）: 客室の側窓（上の端の WIN_EDGE は元のガラス）と、前の端の前照灯・後ろの端の尾灯だけを光らせる。
+  前後の端の窓（運転台）・扉の窓・行き先の表示は光らせない。前照灯は腰の高さにあるので、連結した編成の中間では隣の車両に隠れる。
 - 集電装置: 屋根の真ん中のくの字の腕と、線路を横切る舟。舟の上は架線の高さ（地面から WIRE_PX = 36px）。屋根に影を落とさない。
 - 色は前の仮の絵に寄せる。描くと彩度が落ちるので、塗りの彩度を road_vehicle_parts.paint の sat で先に上げる（art-style の 3 章）。
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
@@ -16,7 +18,7 @@ import math
 
 import gap
 import vehicles as V
-from common import G, PLAYER_UNDER, box, cyl, keep_color, mat, pivot, player_paint
+from common import G, PLAYER_UNDER, box, cyl, keep_color, light_mat, mat, pivot, player_paint
 from road_vehicle_parts import paint
 from vehicle_parts import bar, extrude_roof, mesh, roof_profile, side_y
 
@@ -25,7 +27,10 @@ HW = 2.2 / 2            # 幅の半分（拡大前）
 FLOOR = 0.7             # 床の下面（台車の上）
 WIRE_Z = 36 / (V.PX_PER_M_Z * V.RAIL_HEIGHT_SCALE)   # 架線の高さ（拡大前の m。draw_tram.WIRE_PX = 36px）
 SHOE_HALF = 0.055 * V.M_PER_TILE / V.RAIL_WIDTH_SCALE  # 舟の長さの半分（拡大前）
+TAIL_Y, TAIL_HALF = 0.62, 0.15   # 尾灯の中心と幅の半分（拡大前の m。縮めても画素の過半を占める大きさ）
 ARM = (0.11, 0.18)     # 集電装置の腕の y の幅の半分と縦の太さ t（拡大前の m。拡大の後で約 2px）
+
+WIN_EDGE = 0.13         # 光る窓の上の端に残す、元のガラスの高さ（絵で約 1px。昼に灰色一色で平らに見えないように。#963）
 
 # 台車（draw_tram.boxes の bogie: 前の端から 1 単位の内、5 単位、幅 1.8m）
 BOGIE_X = (-V.M_PER_UNIT, -L + V.M_PER_UNIT)
@@ -68,6 +73,7 @@ def materials(style):
     m["door"] = mat(f"{style}_pc_door", PLAYER_UNDER, rough=0.5)
     m["door_up"] = mat(f"{style}_door_up", (0.40, 0.41, 0.42), rough=0.5)
     m["glass"] = mat("tram_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
+    m["tail"] = mat("tram_tail", (0.50, 0.05, 0.04), rough=0.3)
     m["dark"] = mat("tram_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["sign"] = mat("tram_sign", (0.62, 0.60, 0.52), rough=0.35, spec=0.4)     # 行き先の表示（光らない淡い面）
     m["frame"] = mat("tram_frame", (0.03, 0.03, 0.033), rough=0.6, noise=(4.0, 0.08))
@@ -75,6 +81,11 @@ def materials(style):
     m["steel"] = mat("tram_steel", (0.40, 0.41, 0.43), rough=0.45, metal=0.9, bump=(80, 0.05))
     m["pole"] = mat("tram_pole", (0.03, 0.032, 0.036), rough=0.5, metal=0.4)
     return m
+
+
+def lit(m):
+    """夜に灯る窓と灯（tools/lights.py。#963）。元の材質も残し、光らせる部品だけに window・*_lit を使う。"""
+    return dict(m, window=light_mat(m["glass"], "window"), lamp_lit=light_mat(m["lamp"], "lamp"), tail_lit=light_mat(m["tail"], "tail"))
 
 
 def mirror_x(x0, x1):
@@ -175,7 +186,8 @@ def end_frame(sgn, x_face):
 
 
 def tram_ends(P, m, style, x_front):
-    """両端の運転台（前後同形）: 前面の窓・行き先の表示・前照灯・下の暗い梁。x_front は車体の前の面の x（後ろは −L − x_front）"""
+    """両端の運転台（前後同形）: 前面の窓・行き先の表示・前照灯・下の暗い梁。x_front は車体の前の面の x（後ろは −L − x_front）。
+    前の端（sgn > 0）は前照灯だけ、後ろの端は尾灯だけを光らせる（#963）"""
     for tag, face, sgn in (("f", x_front, 1), ("r", -L - x_front, -1)):
         xr = end_frame(sgn, face)
         if style == "city":
@@ -201,7 +213,10 @@ def tram_ends(P, m, style, x_front):
         xa, xb = xr(-0.02, 0.025)
         box(f"hlh{tag}", xa, xb, -0.24, 0.24, 1.02, 1.38, m["dark"], bevel=0.03, parent=P)
         xa, xb = xr(0.0, 0.035)
-        box(f"hl{tag}", xa, xb, -0.15, 0.15, 1.08, 1.32, m["lamp"], bevel=0.02, parent=P)
+        box(f"hl{tag}", xa, xb, -0.15, 0.15, 1.08, 1.32, m["lamp_lit"] if sgn > 0 else m["lamp"], bevel=0.02, parent=P)
+        if sgn < 0:   # 尾灯は後ろの端だけに 2 つ（#963）
+            for s in (-1, 1):
+                box(f"tl{s}", xa, xb, s * TAIL_Y - TAIL_HALF, s * TAIL_Y + TAIL_HALF, 1.06, 1.36, m["tail_lit"], parent=P)
         # 下の暗い梁（救助網の台）
         xa, xb = xr(-0.03, 0.035)
         bw = HW - C_CORNER[1] - 0.05 if style == "city" else HW - 0.12   # 市電は丸い角の外へ出さない
@@ -213,7 +228,8 @@ def side_windows(P, m, s, e, spans, zw, tag):
         y0, y1 = side_y(s, e, -0.03, 0.02)
         box(f"w{tag}{s}{k}", x0, x1, y0, y1, zw[0], zw[1], m["dark"], bevel=0.02, parent=P)
         ya, yb = side_y(s, e, -0.03, 0.03)
-        box(f"wg{tag}{s}{k}", x0 + 0.07, x1 - 0.07, ya, yb, zw[0] + 0.06, zw[1] - 0.05, m["glass"], parent=P)
+        box(f"wg{tag}{s}{k}", x0 + 0.07, x1 - 0.07, ya, yb, zw[0] + 0.06, zw[1] - 0.05 - WIN_EDGE, m["window"], parent=P)
+        box(f"we{tag}{s}{k}", x0 + 0.07, x1 - 0.07, ya, yb, zw[1] - 0.05 - WIN_EDGE, zw[1] - 0.05, m["glass"], parent=P)
 
 
 def window_row(a, b, n, pillar):
@@ -274,7 +290,7 @@ def build_tram(variant, style):
     drop = V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z
     P = pivot("tram", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
-    m = materials(style)
+    m = lit(materials(style))
     underframe(P, m)
     top = body_city(P, m) if style == "city" else body_tramcar(P, m)
     collector(P, m, top)
