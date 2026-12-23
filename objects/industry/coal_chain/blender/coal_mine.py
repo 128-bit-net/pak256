@@ -1,7 +1,7 @@
 """炭鉱（pak256_coal_mine）の Blender モデル（#866。10 案から選ばれた案 T7 を土台に、石炭を案 W6 の粒の作りに替えた物）。MIT License。
 石炭の粒・材質・雪のまだらは、発電所と共有の部品（objects/industry/blender/parts_coal.py。#881）。
 
-夏（変種 summer）と雪（winter）。2x2 タイル（52.8m 四方）の敷地を 1 枚で描き、tools/blender/cells.py でタイルごとのセルに切る。
+夏（変種 summer）と雪（winter）。櫓の滑車が回る（輻だけが動く 4 コマ。#1018。変種の名前は VARIANTS の所）。2x2 タイル（52.8m 四方）の敷地を 1 枚で描き、tools/blender/cells.py でタイルごとのセルに切る。
 tools/blender/run.py が読む形（CELL・ORIGIN_Y・VARIANTS・TILES・build）。描くのは同じフォルダの render_coal_mine.py。会社の色は無い。
 夜の灯り（tools/lights.py。#975）: 櫓の頭の床のまわりと坑口・積込みの作業灯（暖色。lamps）、詰所・巻上げ小屋・積込み小屋・運搬廊の窓（暖色）。
 
@@ -29,7 +29,12 @@ from parts import _range, slope  # noqa: E402
 
 CELL = 512
 ORIGIN_Y = 256
-VARIANTS = ("summer", "winter")   # 雪の変種は、夏の経路を変えない（材質に雪を混ぜ、屋根に雪の板を足し、棟の笠を置かない）
+# 雪の変種は、夏の経路を変えない（材質に雪を混ぜ、屋根に雪の板を足し、棟の笠を置かない）。
+# 動き（#1018）: 季節だけの名前がコマ 0、_p1〜_p3 がコマ 1〜3、_base は動く部品（滑車の輻）の無い絵
+VARIANTS = ("summer", "summer_base", "summer_p1", "summer_p2", "summer_p3",
+            "winter", "winter_base", "winter_p1", "winter_p2", "winter_p3")
+PHASES = 4
+SPOKES = 8
 
 S = 52.8
 TILES = (S / 2, S / 2, 2, 2)                # run.py がタイル番号の絵も描く（tools/blender/cells.py）
@@ -196,8 +201,9 @@ def leg(ix, iy, z):
     return (LEG_BOT[ix] + (LEG_TOP[ix] - LEG_BOT[ix]) * t, LEG_BOT[2 + iy] + (LEG_TOP[2 + iy] - LEG_BOT[2 + iy]) * t, z)
 
 
-def sheave(P, m, y):
-    """滑車。外の輪（溝のある太い輪）・輻 8 本・胴"""
+def sheave(P, m, y, phase):
+    """滑車。外の輪（溝のある太い輪）・輻 8 本・胴。phase はコマの番号で、輻だけを回す（None は輻を作らない）。
+    4 コマで輻 1 本ぶん（45 度）回って継ぎ目なく続く。向きは、上の側が巻上げ小屋（+x）へ動く向き = 小屋が綱を巻き取り、立坑の側の綱が上がる"""
     cx, cz, R = WHEEL
     b = Batch()
     n = 40
@@ -206,15 +212,15 @@ def sheave(P, m, y):
         pts = [(cx + r * math.cos(a), y + d, cz + r * math.sin(a))
                for d in (-0.17, 0.17) for r, a in ((R - 0.36, a0), (R, a0), (R, a1), (R - 0.36, a1))]
         b.convex(pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-    for k in range(8):
-        a = 2 * math.pi * (k + 0.5) / 8
+    for k in range(SPOKES) if phase is not None else ():
+        a = 2 * math.pi * (k + 0.5 - phase / PHASES) / SPOKES
         b.bar((cx + 0.2 * math.cos(a), y, cz + 0.2 * math.sin(a)),
               (cx + (R - 0.3) * math.cos(a), y, cz + (R - 0.3) * math.sin(a)), 0.17, 0.17)
     b.done("sheave", m["wheel"], P)
     cyl("hub", cx, y, cz, 0.42, 0.6, "y", m["wheel"], verts=20, parent=P)
 
 
-def headframe(P, m):
+def headframe(P, m, phase):
     t = Batch()
     # 脚
     for ix in (0, 1):
@@ -265,7 +271,7 @@ def headframe(P, m):
     box("deck", x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, DECK_Z + 0.24, DECK_Z + 0.34, m["deck"], parent=P)
     cyl("axle", cx, 14.0, cz, 0.17, 5.5, "y", m["steel"], verts=12, parent=P)
     for y in WHEEL_Y:
-        sheave(P, m, y)
+        sheave(P, m, y, phase)
     for y in (10.4, 17.6):
         box("stay_base", STAY_FOOT_X - 0.9, STAY_FOOT_X + 0.9, y - 0.85, y + 0.85, Z0, 1.05, m["concrete"], bevel=0.06, parent=P)
 
@@ -785,15 +791,17 @@ def lamps(P):
 
 
 def build(variant):
+    season, _, part = variant.partition("_")
+    phase = None if part == "base" else int(part[1:] or 0)
     P = site("mine", S / 2, S / 2)
     m = materials(P)
-    if variant == "winter":
+    if season == "winter":
         winter_materials(P, m)
     box("ground", 0, S, 0, S, 0, Z0, m["ground"], parent=P)
     # 道（トラックの通り道。巻上げ小屋の前から東の縁へ）と、巻上げ小屋・櫓の土間
     box("road", 30.8, S, 20.9, 24.9, Z0, Z0 + 0.03, m["asphalt"], parent=P)
     box("apron", 40.1, 44.2, 9.2, 20.9, Z0, Z0 + 0.04, m["apron"], parent=P)
-    headframe(P, m)
+    headframe(P, m, phase)
     winding_house(P, m)
     gallery(P, m)
     loading_house(P, m)

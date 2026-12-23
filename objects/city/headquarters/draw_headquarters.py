@@ -16,16 +16,26 @@ SEASONS = ("summer", "winter")
 # n: 敷地の一辺（タイル）、cell: セルの px（256 に入らない高さの段は 512。時計台が奥の升に来る向きで、セルの上をはみ出すため）、
 # lit: 夜の窓の灯り（点ける窓は blender/headquarters.py の LIT1〜LIT3）。どのタイルも高さ 0 の 1 枚だけなので、タイルごとに frontimage を持てる（#965）、
 # level: 建設費は (level − 1) × 升の数 × 10,000 クレジット、維持費は (level − 1) × 升の数 × 18 クレジット（docs/buildings.md）
+# anim: 旗がなびく段のコマ。phases コマで 1 コマ time ミリ秒。tiles は TILES
+# 段ごと・向き（配置）ごとの、旗の動くタイル (x, y)。描いた絵で違うタイルと合うかは tools/test_headquarters.py が見る
+TILES = {
+    "hq_1": {d: [(0, 0)] for d in range(LAYOUTS)},
+    "hq_2": {0: [(0, 1), (1, 1)], 1: [(1, 0)], 2: [(0, 0)], 3: [(0, 1)]},
+    "hq_3": {0: [(0, 2), (1, 2), (2, 2)], 1: [(2, 0), (2, 1)], 2: [(0, 0), (1, 0)], 3: [(0, 1), (0, 2)]},
+}
 STAGES = (
-    {"key": "hq_1", "n": 1, "cell": 256, "level": 6, "lit": True, "note": "1 段目。2 階建ての事務所の角に時計台（19.5m）。1x1 タイル"},
-    {"key": "hq_2", "n": 2, "cell": 512, "level": 10, "lit": True, "note": "2 段目。3 階建ての社屋と左の翼、時計台（29.7m）、丸い花壇の前庭。2x2 タイル"},
-    {"key": "hq_3", "n": 3, "cell": 512, "level": 15, "lit": True, "note": "3 段目。4 階建ての本社と左の翼・右の角の棟、時計台（36.0m）、広場。3x3 タイル"},
+    {"key": "hq_1", "n": 1, "cell": 256, "level": 6, "lit": True,
+     "anim": {"phases": 4, "time": 200, "tiles": TILES["hq_1"]}, "note": "1 段目。2 階建ての事務所の角に時計台（19.5m）。1x1 タイル"},
+    {"key": "hq_2", "n": 2, "cell": 512, "level": 10, "lit": True,
+     "anim": {"phases": 4, "time": 200, "tiles": TILES["hq_2"]}, "note": "2 段目。3 階建ての社屋と左の翼、時計台（29.7m）、丸い花壇の前庭。2x2 タイル"},
+    {"key": "hq_3", "n": 3, "cell": 512, "level": 15, "lit": True,
+     "anim": {"phases": 4, "time": 200, "tiles": TILES["hq_3"]}, "note": "3 段目。4 階建ての本社と左の翼・右の角の棟、時計台（36.0m）、広場。3x3 タイル"},
 )
 
 
-def ref(st, layout, y, x, winter, front=False):
+def ref(st, layout, y, x, winter, front=False, phase=0):
     """絵の参照（<シート>.<行>.<列>。512 のセルは位置合わせ付き）"""
-    s = f"{st['key']}.{(len(SEASONS) * front + winter) * st['n'] + y}.{layout * st['n'] + x}"
+    s = f"{st['key']}.{(len(SEASONS) * (front + phase) + winter) * st['n'] + y}.{layout * st['n'] + x}"
     return s if st["cell"] == 256 else f'"{s},-128,-128"'
 
 
@@ -37,8 +47,10 @@ def images(st, front=False):
         for y in range(st["n"]):
             out.append(f"    {y}:")
             for x in range(st["n"]):
-                leaf = ", ".join(f"{s}: {ref(st, d, y, x, s == 2, front)}" for s in range(4))
-                out.append(f"      {x}: {{0: {{0: {{{leaf}}}}}}}")
+                anim = st.get("anim")
+                n = anim["phases"] if front and anim and (x, y) in anim["tiles"].get(d, ()) else 1
+                leaf = ", ".join(f"{p}: {{" + ", ".join(f"{s}: {ref(st, d, y, x, s == 2, front, p)}" for s in range(4)) + "}" for p in range(n))
+                out.append(f"      {x}: {{0: {{{leaf}}}}}")
     return out
 
 
@@ -56,6 +68,8 @@ def table(i, st):
         f"level: {st['level']}",
         "needs_ground: 1",
     ]
+    if st.get("anim"):
+        out.append(f"animation_time: {st['anim']['time']}")
     if st["cell"] != 256:
         out.append(f"cell_size: {st['cell']}")
     out += [f"dims: {n},{n},{LAYOUTS}",
