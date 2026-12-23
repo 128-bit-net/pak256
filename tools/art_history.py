@@ -159,6 +159,7 @@ def main(config_path, out_dir, only=()):
     out.mkdir(parents=True, exist_ok=True)
     data = frames(config)
     sizes = slots(config, data)
+    print("枠:", [list(s) for s in sizes])
     marks = changed(config, data) if config.get("mark_changed") else {}
     scale = config.get("scale", 1)
     wrote = False

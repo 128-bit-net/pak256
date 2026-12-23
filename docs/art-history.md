@@ -15,27 +15,32 @@
 
 ## 設定と画像
 
-設定は `tools/art_history_<種類>.json`（書き方は `tools/art_history.py` の先頭）。`versions` には絵の変わった版だけを古い順に並べ、`slots`（物ごとの枠の大きさ）を書いて、後から作る版の並びをそろえる。版でシートの場所が変わる物は `overrides` に書く。
+設定は `tools/art_history_<種類>.json`（書き方は `tools/art_history.py` の先頭）。新しい設定は [layout.md](layout.md) の「道具」の表にも足す（無いと `tools/test_doc_code.py` が落ちる）。`versions` には絵の変わった版だけを古い順に並べる。版でシートの場所が変わる物は `overrides` に書く（書いた版の名前にだけ効くので、後の版にも書く）。
 
-画像は版ごとに 1 ファイルで、`docs/records/<日付>_art-history-<種類>-screens/` に置く。
+画像は版ごとに 1 ファイルで、`docs/records/<日付>_art-history-<種類>-screens/` に置く。車両の例:
 
 ```bash
 python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records/2026-12-23_art-history-vehicles-screens
 ```
 
-まだ無い画像だけを作る。公開した版の画像を作り直すときだけ `--version <name>` を付ける。出力の「線」は白い線の付いた物で、どの版も空なら、その版は載せない。
+- まだ無い版の画像だけを作る（何かを作ったときは `first-and-last.png` も作り直す）。すでにある版の画像を作り直すときは `--version <name>` を付ける。
+- 出力の「線」は白い線の付いた物。「線」が空の版は、設定の行と画像を消して載せない（夜の図の「線」はいつも空）。
+- 初めて作る種類では、出力の「枠」の値を設定の `slots` に書く。後から作る版の並びがそろう。枠より大きい絵が出たら注意が出て、その版だけ並びがずれる。
+
+公開前の版の行は `"ref": "origin/main"` で作ってよい。
 
 ## 版を足す
 
-1. 絵が変わったかを見る: `git log <前のタグ>..<新しいタグ> -- <シート>`。
-2. 設定の `versions` の末尾に `{"name": "<版>", "ref": "<タグ>"}` を足し、上のコマンドに `--version <版>` を付けて流す。作り直すのは、その版の画像（夜の図も）と `first-and-last.png`。夜の図を今の版だけに出すときは、前の版の `"night"` を外す。
-3. 画像を PR でマージする。
-4. issue の本文に見出しを足し（今の絵の日付も直す）、画像の URL はマージしたコミットに固定する（`https://github.com/128-bit-net/pak256/blob/<SHA>/docs/records/…/<版>.png?raw=true`）。`first-and-last.png` の URL も新しいコミットに替える。前の版の URL は変えない。
+1. 前の版の `ref` が `origin/main` なら、その版のタグに替える（替えないと、新しい版と同じ絵を読んで白い線が出ない）。公開のときに絵が変わっていたら、`--version` を付けて作り直す。
+2. 絵が変わったかを見る: `git log <前のタグ>..<新しいタグ> -- <シート>`。
+3. 設定の `versions` の末尾に `{"name": "<版>", "ref": "<タグ>", "night": true}` を足して、上のコマンドを流す。夜の図が要らない版は `"night"` を書かない（前の版の `"night"` は消してよい。画像は残る）。
+4. 画像と設定を PR でマージする。
+5. issue の本文に見出しを足し（今の絵の日付も直す）、画像の URL はマージしたコミットに固定する（`https://github.com/128-bit-net/pak256/blob/<SHA>/docs/records/…/<版>.png?raw=true`）。`first-and-last.png` の URL も新しいコミットに替える。前の版の URL は変えない。
 
 ## モデルの調べ方
 
 - 「進めたモデル」は、絵のシートを変えた PR のコミットの `Co-Authored-By`。
-- effort と「形を作ったモデル」は、手元の会話の記録（`~/.claude/projects/` の `*.jsonl`。サブエージェントの分は `subagents/`）で、絵を描くコードを書き換えた行（ファイルの書き込み・編集と、書き込みをするコマンド）の `message.model` と `effort` の欄。名前が文の中に出てくるだけの物と、読むだけ・流すだけのサブエージェント（レビューなど）は数えない。
+- effort は手元の会話の記録でその PR の作業をした行の `effort` の欄。「形を作ったモデル」は、同じ記録（`~/.claude/projects/` の `*.jsonl`。サブエージェントの分は `subagents/`）で、絵を描くコードを書き換えた行（ファイルの書き込み・編集と、書き込みをするコマンド）の `message.model` と `effort` の欄。名前が文の中に出てくるだけの物と、読むだけ・流すだけのサブエージェント（レビューなど）は数えない。
 - 会話は、行の `gitBranch`（PR のブランチ）で絞る。`main` のままの会話もあるので、見つからなければ、その PR を作った `gh pr create` の行がある会話を探す。
 - たどれない物は推測で埋めず「記録なし」と書く。
 - 公開の場に書くのは、モデルの名前・版・effort だけ。
