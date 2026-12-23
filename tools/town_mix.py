@@ -18,7 +18,7 @@
 表の「棟数」と割合・段の合計は升の数で数える（1×1 の街では棟の数と同じ）。「大きい棟」は複数の升の建物の棟の数、「大きい升」はその升の割合。
 
 条件は、on（年代設定が入で、保存データの年 1930 のまま）・on1990（1990 年に進めてから育てる）・shift（1930 年に中くらいまで育て、
-1990 年に進めて大きくし、保存して読み直す）・shift2（1930 年に中くらいまで育て、1960 年に進めて 3 段、1990 年に進めて残り）・off（年代設定が切）。
+1990 年に進めて大きくし、保存して読み直す）・shift2（1930 年に中くらいまで育て、1960 年に進めて 3 段、1990 年に進めて残り）・late（1990 年に始め、2005 年・2020 年に進めて育て続ける）・off（年代設定が切）。
 回を省くと 1。回を変えると都市の位置がずれる。同じ結果のファイルがあれば流さないので、やり直すときは消す。
 街は輸送なしで、道路の格子を先に敷き、change_size で人口を足して育てる。8 都市（温帯 4・雪の台地 4）。
 """
@@ -40,13 +40,16 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SAVE = "flat_1024_left_3"
-MODES = ("on", "on1990", "shift", "shift2", "off")
+MODES = ("on", "on1990", "shift", "shift2", "late", "off")
 # 温帯の 4 都市の位置。雪の台地の 4 都市は x + 512、高さ 8
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
 # 条件ごとの育て方: (段の名前, 育てる前に進める年, 1 都市ごとに足す人口の区切り)。段の終わりごとに数える
 STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("large", None, [4000] * 6 + [1000]))
 SHIFT2_STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("mid1960", 1960, [4000] * 3),
                  ("large", 1990, [4000] * 3 + [1000]))
+# late は on1990 と同じく 1990 年に始め、2020 年まで育て続ける
+LATE_STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("mid2005", 2005, [4000] * 3),
+               ("large", 2020, [4000] * 3 + [1000]))
 KEYS = ("only", "drop", "copies", "reset_years", "years", "preserve", "big")
 BIG_KEYS = ("type", "level", "dims", "chance", "intro_year")
 NAME = re.compile(r"[A-Za-z0-9-]+(_[A-Za-z0-9-]+)*")   # 結果のファイル名を __ で分けるので、_ は続けて使えない
@@ -120,13 +123,15 @@ def apply_set(dats, spec):
 
 def big_dat(name, big):
     """複数の升の仮の建物の dat。絵は big_image の <名前>.png（向き → 奥行き → 幅の順のセル）。"""
-    if not set(BIG_KEYS) <= set(big) <= set(BIG_KEYS) | {"retire_year"}:
-        raise ValueError(f"big の {name} は {', '.join(BIG_KEYS)} を書く（retire_year は書いてもよい）")
+    if not set(BIG_KEYS) <= set(big) <= set(BIG_KEYS) | {"retire_year", "build_time"}:
+        raise ValueError(f"big の {name} は {', '.join(BIG_KEYS)} を書く（retire_year・build_time は書いてもよい）")
     w, h = big["dims"]
     lines = ["obj=building", f"name=pak256_{name}", "copyright=trial", f"type={big['type']}", f"level={big['level']}",
              f"chance={big['chance']}", f"dims={w},{h},4", f"intro_year={big['intro_year']}", "needs_ground=1"]
     if big.get("retire_year"):
         lines.append(f"retire_year={big['retire_year']}")
+    if big.get("build_time"):   # type=cur を街の中に建てる人口
+        lines.append(f"build_time={big['build_time']}")
     cell = 0
     for layout in range(4):
         sw, sh = (w, h) if layout % 2 == 0 else (h, w)
@@ -263,7 +268,7 @@ def run_one(out, name, mode, index, env, port, shots):
     texts = read_dats(os.path.join(folder, "dat")).values()
     types, sizes = types_of(texts), sizes_of(texts)
     saved = None
-    with game.Game(env, SAVE, port, pak_dir=pak, step_year=mode in ("on1990", "shift", "shift2")) as g:
+    with game.Game(env, SAVE, port, pak_dir=pak, step_year=mode in ("on1990", "shift", "shift2", "late")) as g:
         use = g.sq("return world.use_timeline()")
         if use != ("false" if mode == "off" else "true"):
             raise RuntimeError(f"年代設定が {use}")
@@ -271,11 +276,11 @@ def run_one(out, name, mode, index, env, port, shots):
         def step_to(year):
             g.step_years(year - int(g.sq("return world.get_time().year")))
 
-        if mode == "on1990":
+        if mode in ("on1990", "late"):
             step_to(1990)
         grow_roads(g, places)
         result = {}
-        for stage, year, steps in SHIFT2_STAGES if mode == "shift2" else STAGES:
+        for stage, year, steps in {"shift2": SHIFT2_STAGES, "late": LATE_STAGES}.get(mode, STAGES):
             if mode == "shift" and stage == "large":
                 step_to(1990)
                 result["stepped"] = count(g, places, types, sizes)
