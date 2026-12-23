@@ -51,7 +51,7 @@ CROSSINGS = {
                    line=(1.0, 1.0, 0.86)),
     # コンクリートの踏板（明るい板と鋼の縁）、黄黒の警報機、クリーム色の箱
     "concrete": dict(deck="concrete", stripes=(YELLOW, BLACK), arm=((YELLOW, 1.0), (DARK, 0.65)), sign=YELLOW, box=(0.60, 0.53, 0.36), cabinet=(0.60, 0.53, 0.36),
-                     line=(1.0, 0.86, 0.66)),
+                     line=(1.0,)),
     # 木の踏板（茶色の厚板）、白い柱と白赤の竿、緑の箱
     "timber": dict(deck="timber", stripes=(WHITE, BLACK), arm=((WHITE, 1.0), (RED, 1.0)), sign=WHITE, box=(0.10, 0.20, 0.13), cabinet=(0.10, 0.20, 0.13),
                    line=(0.90, 0.66, 0.45)),
@@ -116,7 +116,7 @@ class Crossing:
         def put(rgb, s0, s1, u0, u1, level=1):
             if snow and level < 4:  # 路肩は雪、車道は除雪されて板が見える（道路の雪の絵と同じ）
                 at = (s0 + s1) / 2
-                rgb = snowy(rgb, 0.80 if abs(at) > 7.0 or s1 - s0 > 20 else 0.0 if self.worn(at) else 0.36)
+                rgb = snowy(rgb, 0.80 if abs(at) > 7.0 or s1 - s0 > 20 else 0.14 if self.worn(at) else 0.36)
             faces.setdefault((rgb, level), []).append((s0 * M, s1 * M, u0 * M, u1 * M))
 
         a, b, w = rail[0] / M, rail[1] / M, half / M
@@ -161,13 +161,13 @@ class Crossing:
             put(grey(0.20), -20, 20, *sorted((side * (w - 0.24), side * w)), 2)
 
     def deck_concrete(self, put, a, b, w):
-        """明るいコンクリートの板。外の縁にさびた鋼のアングル。車輪の通る所はタイヤで黒ずむ"""
+        """明るいコンクリートの板。外の縁にさびた鋼のアングル。車輪の通る所は少しだけ暗い"""
         rnd, size = random.Random(9552), 2.2
         for u0, u1 in ((-w + 0.22, -b), (-a, a), (b, w - 0.22)):
             for i in range(-6, 6):
                 x = i * size
                 # 描いた明るさが、本体の 8 段きざみの段の真ん中に来る値（段の境だと、1 枚の板の中にむらが出る）
-                v = rnd.choice((0.165, 0.196, 0.232) if self.worn(x + size / 2) else (0.271, 0.314, 0.360))
+                v = rnd.choice((0.232, 0.232, 0.271) if self.worn(x + size / 2) else (0.271, 0.314, 0.360))
                 put(grey(v), x + 0.12, x + size - 0.12, u0, u1)
         for side in (-1, 1):
             put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w - 0.22), side * w)), 2)
@@ -193,7 +193,7 @@ class Crossing:
 
     # ---------------------------------------------------------------- 停止線
     def stop_lines(self, assemblies):
-        """停止線。位置と太さは AMI と同じで、0.9m ごとに塗料の濃さを変える（タイヤの通る所ほどすり減る）"""
+        """停止線。位置と太さは AMI と同じで、look の line の段が 2 つ以上なら 0.9m ごとに塗料の濃さを変える（concrete は全部同じ白）"""
         s, rnd, obs = self.s, random.Random(9554), []
         dist, wide, long = s["STOP_D"], s["STOP_W"], s["EDGE_LINE"]
         for _, a, f, _ in assemblies:
