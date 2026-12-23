@@ -54,6 +54,7 @@
 ### 置き方
 
 - 「建物を隠す」表示では本体が高さ 1 の絵を描かないので、高さ 1 に置いた灯り（下の項）は消え、打ち消した色が見える見込み（`obj/gebaeude.cc` の読み。ゲームでは見ていない）。
+- 駅・停留所・港は、シートの画素を不透明の光る色に置き換える（`objects/station/blender/stop_sheet.py` の `lit_sheet`。数 px の丸い標識は、灯りのマスクで塗ると太るので、描いた板の白と印の画素を選んで置き換える（`sign_colors`）。[#964](https://github.com/128-bit-net/pak256/issues/964)）。
 - 建物は `frontimage` に半透明で重ねる。車両は front が無いので、車体の画素を不透明の光る色に置き換える（半透明の画素を back に置くと、下の道が透ける）。
 - 建物の手前に車両・飛行機が来る物（空港の駅など）は、front に重ねると機体に窓が透ける。灯りの絵を `backimage` の高さ 1 に置いて 256px 下げる（`,0,256`。`height_clearance` も指定する。値は、灯りを足す前に本体が絵から決めていた値にする）。壁そのものが front の物（格納庫）は、front の画素を不透明の光る色に置き換える（[#964](https://github.com/128-bit-net/pak256/issues/964)、[記録](records/2026-12-23_airport-night-lights.md)）。
 - 絵の高さが 2 段以上の建物は、back の不透明で置く（2 段目以上の高さに `frontimage` は使えない。makeobj の `building_writer.cc`）。多タイルでも高さが 1 段なら、タイルごとに `frontimage` を置ける（本社の 3 段。[#965](https://github.com/128-bit-net/pak256/issues/965)）。

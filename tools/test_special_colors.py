@@ -81,8 +81,8 @@ ALLOWED = {
     "objects/station/ports/large_jetty.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xC9C9C9),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）、照明の灯具の夜の灯り（#964）
     "objects/station/rail_stops/train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/rail_stops/freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
-    "objects/station/rail_stops/train_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
-    "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
+    "objects/station/rail_stops/train_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字の夜の灯り（高架の標準軌は街灯も窓も無い。#964）
+    "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字の夜の灯り（高架の標準軌は街灯も窓も無い。#964）
     "objects/station/monorail_stops/monorail_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/monorail_stops/monorail_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/narrow_stops/narrow_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
@@ -90,9 +90,9 @@ ALLOWED = {
     "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/wide_stops/wide_freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
     # 屋根の会社の色（上面は色1 の段 5・6、縁は 4・5、立ちはぜの筋は 1 段下、縁の下の細い帯は色2。#846）
-    "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9,),  # 標識の輪の夜の灯り（#964）
+    "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
-    "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9,),  # 標識の輪の夜の灯り（#964）
+    "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 標識の板の白と緑の印の夜の灯り（#964）
     "objects/vehicle/road/bus/bus.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 窓の下の会社の色（窓から上は淡い灰。#821）
     "objects/vehicle/road/city_bus/city_bus.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（#821）と、夜の窓・前照灯・尾灯（#938）
     "objects/vehicle/road/coal_truck/coal_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）

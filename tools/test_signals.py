@@ -86,7 +86,7 @@ def is_green(r, g, b):
 
 
 def is_yellow(r, g, b):
-    return r > 200 and 150 < g < 235 and b < 80
+    return r > 200 and 150 < g and b < 90   # 夜に光る黄 FFFF53 も含む
 
 
 class SignalTest(unittest.TestCase):

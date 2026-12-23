@@ -152,7 +152,7 @@ def materials():
 def sign_post(sc, a, c, z, disc_mat, ring_mat, r=0.6):
     """停留所の標識: 柱と、両面（NS・EW どちらの向きからも見える）の丸板。丸板は直径 2r（既定 1.2m）。白い外の輪は夜も白く残る（#964）。"""
     M = sc.M
-    ring_mat = light_mat(ring_mat, "lamp")
+    ring_mat, disc_mat = light_mat(ring_mat, "lamp"), light_mat(disc_mat, "lamp")   # 板の全体をマスクにする（stop_sheet.sign_colors）
     sc.B(a - 0.06, a + 0.06, c - 0.06, c + 0.06, z, z + 3.4, M["steel_lt"], name="signpole")
     zc = z + 3.1
     x, y = (c, a) if sc.axis == "NS" else (a, c)
