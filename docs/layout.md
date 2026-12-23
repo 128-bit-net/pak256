@@ -322,7 +322,7 @@ python -X utf8 tools/build.py
     | `tram_catenary` | 路面軌道の架線（way-object） | `pole_shift` |
     | `catenary` | 壁の無い線路の架線（way-object。AMI の描き分けのキー `cat_mast`） | `drop`・`pole_shift`（数か軸ごとの {"x", "y"}） |
     | `crossing` | 線路と道路の踏切 | `ways`（道路・線路の `way.json` があるフォルダ 2 つ。踏切の `way.json` からの相対パス） |
-    | `canal_crossing` | 運河の跳ね橋 | `ways`（道路か線路と、運河のフォルダ 2 つ。同上）。狭軌・広軌 × 運河は、dat の `waytype[0]` を水路にする（番号の小さい方が `[0]`。`dat` に `"waytype[0]": "narrowgauge_track"`（広軌は `"maglev_track"`）を書くと `ami_way_hooks.water_first` が入れ替える）。この 2 つは床が上がらない橋（[#974](https://github.com/128-bit-net/pak256/issues/974)）: dat の閉じた絵も下りた床を指し（`ami_way_hooks.always_down`）、立った床の絵はシートに書かず（`ami_way_blender.open_cells_only`）、床の半幅を 3.8 に広げて、水の上に描かれる線路の道床を隠す |
+    | `canal_crossing` | 運河の橋（跳ね橋。狭軌・広軌は上がらない） | `ways`（道路か線路と、運河のフォルダ 2 つ。同上）。狭軌・広軌 × 運河は、dat の `waytype[0]` を水路にする（番号の小さい方が `[0]`。`dat` に `"waytype[0]": "narrowgauge_track"`（広軌は `"maglev_track"`）を書くと `ami_way_hooks.water_first` が入れ替える）。この 2 つは床が上がらない橋（[#974](https://github.com/128-bit-net/pak256/issues/974)）: dat の閉じた絵も下りた床を指し（`ami_way_hooks.always_down`）、立った床の絵はシートに書かず（`ami_way_blender.open_cells_only`）、床の半幅を 3.8 に広げて、水の上に描かれる線路の道床を隠す |
     | `rail_crossing` | 狭軌 × 標準軌の直角の交差 | `ways`（標準軌・狭軌の順のフォルダ 2 つ。絵は狭軌の道床に隠れる標準軌のレールだけで、開閉・雪で同じ） |
 
     踏切は、`ways` の道のシートを読んで路面を写し、速さ（`speed[0]`・`speed[1]`）を `ways` の dat の `topspeed` から書く。寸法は `ways` の `dims` に、踏切の `dims` を重ねる。道の絵を描き直したら踏切も描き直す。道路と運河の升は写しなので、古いままだと `test_ami_way.py` が止める（写した升は `<名前>.road_cells.txt`）。線路の絵や寸法を変えたときは検査で分からないので、`redraw_check.py --infra` で確かめる。`dat` は `intro_year` だけ要る。
