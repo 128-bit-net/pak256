@@ -86,7 +86,7 @@ def ground_cells(key, work, blender):
     out = {}
     for s in SEASONS:
         dark = shadow.from_renders(os.path.join(work, "ref_raw.png"), os.path.join(work, f"{key}_shadow_{s}_raw.png"))
-        out[s] = shadow.under(shadow.picture(dark), shadow.in_tile(level_greys(got[f"{key}_site_{s}"], *SITE_GREYS)))
+        out[s] = shadow.under(shadow.picture(dark), shadow.fill_edge(shadow.in_tile(level_greys(got[f"{key}_site_{s}"], *SITE_GREYS))))
     return out
 
 

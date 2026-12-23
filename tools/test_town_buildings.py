@@ -82,9 +82,10 @@ def sheet_problems(img, front_phases=0):
 
 def ground_problems(img):
     """back の行（夏・冬）の影と敷地の崩れを文字列の一覧で返す。
-    影は半透明の黒・濃さの上限まで・升の菱形の中だけ。升の下の 2 辺より下には、何も描かない（手前の升の道や線路に重なるため）。"""
+    影は半透明の黒・濃さの上限まで・升の菱形の中だけ。升の下の 2 辺より下には、何も描かない（手前の升の道や線路に重なるため）。
+    升の端まで塗った舗装は、地面の絵と同じく下の辺の画素を全部塗る（1 画素おきに空けると、歩道との間に芝が点線で見える）。"""
     problems, inside = [], shadow.edge_distance() >= 0
-    below = ~inside & (np.arange(CELL)[:, None] >= shadow.ORIGIN_Y)
+    below = ~inside & ~shadow.bottom_edge() & (np.arange(CELL)[:, None] >= shadow.ORIGIN_Y)
     for col, season in enumerate(("夏", "冬")):
         a = np.asarray(img.convert("RGBA").crop((CELL * col, 0, CELL * (col + 1), CELL)))
         half = (a[..., 3] > 0) & (a[..., 3] < 255)
@@ -99,6 +100,9 @@ def ground_problems(img):
             problems.append(f"{season}の影が升の外に {(half & ~inside).sum()} 画素ある")
         if (below & (a[..., 3] > 0)).any():
             problems.append(f"{season}の絵が升の下の辺からはみ出す（{(below & (a[..., 3] > 0)).sum()} 画素）")
+        gaps = shadow.edge_gaps(Image.fromarray(a)).sum()
+        if gaps:
+            problems.append(f"{season}の入口の舗装と升の端の間に、すき間が {gaps} 画素ある")
     return problems
 
 
@@ -186,6 +190,22 @@ class CheckerSelfTest(unittest.TestCase):
         low = self.shaded()
         low.putpixel((20, 250), (80, 80, 80, 255))                                     # 敷地が手前の升に出る
         self.assertEqual(len(ground_problems(low)), 1)
+        dotted = self.shaded()                                                         # 升の端まで塗った舗装の下の辺が、1 画素おきに空く
+        for y in range(230, CELL):
+            for x in range(80, 90):
+                if shadow.edge_distance()[y, x] >= 0:
+                    dotted.putpixel((x, y), (80, 80, 80, 255))
+        self.assertEqual(ground_problems(dotted), ["夏の入口の舗装と升の端の間に、すき間が 5 画素ある"])
+        filled = shadow.fill_edge(dotted.crop((0, 0, CELL, CELL)))
+        dotted.paste(filled, (0, 0))
+        self.assertEqual(ground_problems(dotted), [])
+
+    def test_bottom_edge_is_what_the_ground_paints(self):
+        """埋める画素は、地面の菱形の絵が塗る画素のうち、in_tile の菱形に入らない物と同じ（升の外へは出ない）。"""
+        with Image.open(os.path.join(ROOT, "objects", "ground", "temperate", "texture-lightmap.png")) as img:
+            tile = np.asarray(img.convert("RGBA").crop((0, 0, CELL, CELL)))[..., 3] > 0
+        self.assertEqual(int(tile.sum()), CELL * CELL // 4)
+        self.assertTrue((shadow.bottom_edge() == (tile & (shadow.edge_distance() < 0))).all())
 
     def test_light_on_shadow_is_found(self):
         img = self.shaded()

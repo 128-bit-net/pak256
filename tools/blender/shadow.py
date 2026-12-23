@@ -105,6 +105,27 @@ def in_tile(img):
     return Image.fromarray(a)
 
 
+def bottom_edge():
+    """升の下の 2 辺で、in_tile の菱形が 1 画素おきに空ける画素（128 個）のマスク。
+    地面と歩道の絵は、下の辺をこの画素まで塗り、代わりに上の辺を 1 画素おきに空ける。空けたままだと、隣の歩道との間に芝が点線で見える。"""
+    x, y = np.meshgrid(np.arange(CELL), np.arange(CELL))
+    return (y - ORIGIN_Y == np.minimum(x, CELL - 1 - x) // 2) & (edge_distance() < 0)
+
+
+def edge_gaps(img):
+    """下の辺の空いた画素のうち、升の内側の隣（上と横）が両方とも不透明な所のマスク。升の端まで塗った舗装の、点線に見えるすき間。"""
+    solid = np.asarray(img.convert("RGBA"))[..., 3] == 255
+    beside = solid[:, np.arange(CELL) ^ 1]
+    return bottom_edge() & ~solid & np.roll(solid, 1, axis=0) & beside
+
+
+def fill_edge(img):
+    """edge_gaps の画素を、すぐ上の画素の色で塗った RGBA を返す。"""
+    a, gaps = np.array(img.convert("RGBA")), edge_gaps(img)
+    a[gaps] = np.roll(a, 1, axis=0)[gaps]
+    return Image.fromarray(a)
+
+
 TREE_PEAK, TREE_CORE, TREE_BARE = 0.25, 0.20, 0.55
 
 
