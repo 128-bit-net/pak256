@@ -7,11 +7,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   運転台 2.3m・荷台の箱 3.0m（モデルは箱を 3.05m・箱と運転台の半幅を 0.065m 細めて、外接枠と幅 24px をそろえた）。
 - 会社の色（#821。鉄道の郵便車と同じ決まり）: 荷台の箱の車体は色2、下の帯と細い線は色1、運転台は色1（戸は 2 段下。屋根の縁まで）。荷台の箱の屋根は淡い灰。
   段は面の向きで決まる（common.player_paint）。下に塗る色は灰。
+- 夜の灯り（#963）: 前照灯と尾灯だけを光らせる（road_vehicle_parts.lit_lamps）。運転台の窓は光らせない。荷台の箱の後ろの窓も光らせない（郵便の荷室）。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
 import vehicles as V
 from common import box, player_paint
-from road_vehicle_parts import base_materials, paint, place, truck_1930
+from road_vehicle_parts import base_materials, lit_lamps, paint, place, truck_1930
 
 CELL = 256
 ORIGIN_Y = 192
@@ -69,7 +70,7 @@ def van(P, m):
 
 def build(variant):
     P = place("mail_truck", variant, SCALE)
-    m = materials()
+    m = lit_lamps(materials())
     truck_1930(P, m, m["body"], L, CAB_HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, sill_hw=VAN_HW, rear_arch=True)
     van(P, m)
     player_paint(P, {m["van"]: 0}, sub=True)                       # 荷台の箱の車体は色2

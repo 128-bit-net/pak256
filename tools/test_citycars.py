@@ -3,7 +3,7 @@
 
 - 表（yaml）が draw_citycars.py の出力と同じで、citycar のキーと 8 方向の絵があること（絵は Blender で描くので、CI では描き直さない）。
 - 画面の大きさが手本の 2 倍（docs/standards.md の 4 章）で、8 方向が決まりの位置（右側の車線・前の端が基準点）に描かれていること（±3px）。
-- makeobj の特別な色が混じらず、透明は α = 0 であること。docs/vehicles.md の表と、訳（ja・en）があること。
+- makeobj の特別な色が（夜の前照灯・尾灯のほかに）混じらず、透明は α = 0 であること。docs/vehicles.md の表と、訳（ja・en）があること。
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
 import importlib.util
@@ -19,6 +19,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import vehicles as V  # noqa: E402
 from specialcolors import SPECIAL  # noqa: E402
+from vehicle_testlib import NIGHT_LIGHTS, assert_lamps_by_direction  # noqa: E402
 
 CAR_DIR = os.path.join(ROOT, "objects", "citycar", "citycars")
 TOL = 2
@@ -99,7 +100,14 @@ class TestCityCars(unittest.TestCase):
                 r, g, b, a = data[i:i + 4]
                 self.assertIn(a, (0, 255))
                 if a:
-                    self.assertNotIn(r << 16 | g << 8 | b, SPECIAL)
+                    self.assertNotIn(r << 16 | g << 8 | b, SPECIAL - NIGHT_LIGHTS)
+
+    def test_night_lights_by_direction(self):
+        # 前照灯は前・尾灯は後ろに見え、窓は光らせない（#963）
+        for spec in D.CARS:
+            img = sheet(spec)
+            for i, d in enumerate(V.DIRECTIONS):
+                assert_lamps_by_direction(self, cell(img, i), d, spec["name"])
 
     def test_values_match_docs_table_and_translations(self):
         doc = read(os.path.join(ROOT, "docs", "vehicles.md"))

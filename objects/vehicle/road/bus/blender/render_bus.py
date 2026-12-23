@@ -29,7 +29,9 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "bus"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    cells = render.cells(os.path.join(HERE, "bus.py"), os.path.abspath(a.work), V.DIRECTIONS, a.blender, rgba=True)
+    work = os.path.abspath(a.work)
+    cells = render.cells(os.path.join(HERE, "bus.py"), work, V.DIRECTIONS, a.blender, rgba=True)
+    render.light_vehicle(cells, work, V.CELL)   # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
     post.sheet([cells[d] for d in V.DIRECTIONS]).save(os.path.join(OUT, "bus.png"))
     print("[bus] bus.png を書いた", flush=True)
 
