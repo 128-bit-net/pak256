@@ -170,7 +170,7 @@ class LargeBuildingsPictureTest(unittest.TestCase):
             front = site("department_store_arcade", d, w, True)[0]
             roof = front[:300, :, 3]
             self.assertGreater(int((roof > 0).sum()), 1000)
-            self.assertLessEqual(int(roof.max()), lights.LIGHTS["glow"][1])
+            self.assertLessEqual(int(roof.max()), lights.LIGHTS["glow_dim"][1])
 
 
 class CuttingTest(unittest.TestCase):

@@ -27,6 +27,7 @@ def build(variant):
     k.add("brick", (0.275, 0.140, 0.088), rough=0.92, spec=0.12, noise=(2.0, 0.08), noise2=(0.5, 0.05, 0.35, 0.65), streak=(1.3, 0.10, True), grime=(0.18, 0.3, 2.0))
     k.add("cream2", (0.66, 0.59, 0.455), rough=0.8, spec=0.2, noise=(2.2, 0.04), streak=(0.9, 0.09, True))
     k.add("vault", (0.27, 0.40, 0.42), snow=0.85, lo=0.80, hi=0.97, rough=0.3, spec=0.4, noise=(0.7, 0.07))
+    k.add("spire", (0.17, 0.36, 0.29), rough=0.7, noise=(1.4, 0.08), streak=(1.0, 0.10, True), snow=0.88, lo=0.16, hi=0.40)   # 小さな塔の屋根。copper は急な面に雪が載らないので、雪の載る傾きだけを変えた物
     k.add("rib", (0.60, 0.63, 0.58), snow=0.0, rough=0.6)
     B.ground(k)
     for q in ((2.2, S - 2.2, 2.2, LO + 0.1), (2.2, S - 2.2, HI - 0.1, S - 2.2), (2.2, LO + 0.1, LO, HI), (HI - 0.1, S - 2.2, LO, HI)):
@@ -97,7 +98,7 @@ def arcade(k):
             return (p[0], e, p[1]) if axis == "y" else (e, p[0], p[1])
         for e0, e1 in ((LO + 1.2, C - 5.5), (C + 5.5, HI - 1.2)):
             for i in range(n):
-                mt = "vault" if k.snowy and 3 <= i < 7 else B.lit(k, "vault", "glow")
+                mt = "vault" if k.snowy and 3 <= i < 7 else B.lit(k, "vault", "glow_dim")
                 k.convex(mt, [at(v[j], e) for e in (e0, e1) for v, j in ((outer, i), (outer, i + 1), (inner, i + 1), (inner, i))], B.QUADS)
             m = round((e1 - e0) / 2.6)
             for j in range(m + 1):
@@ -120,7 +121,7 @@ def gate(k, s):
     f.prism("cream2", [(0, 0), (L, 0), (L, ZS + 2.2), (L - 1.4, ZS + 3.6), (ac + 2.2, ZS + 6.6), (ac - 2.2, ZS + 6.6), (1.4, ZS + 3.6), (0, ZS + 2.2)], -1.6, 0.9)
     f.prism("wstone", arch(0.55), 0.5, 1.15)
     f.prism("vault", arch(0.0), 0.5, 1.25)
-    f.prism(B.lit(k, "vault", "glow"), arch(-0.2, 4.9), 1.2, 1.25 + B.LIT_D)
+    f.prism(B.lit(k, "vault", "glow_dim"), arch(-0.2, 4.9), 1.2, 1.25 + B.LIT_D)
     for j in range(1, 6):
         u = -ra + 2 * ra * j / 6
         f.box("rib", ac + u - 0.15, ac + u + 0.15, 1.0, 1.36, ZF, top + math.sqrt(ra ** 2 - u ** 2) - 0.05)
@@ -133,7 +134,7 @@ def gate(k, s):
     for e in (0.7, L - 0.7):
         f.box("cream2", e - 1.1, e + 1.1, -1.8, 1.4, 0, ZS + 4.0)
         f.box("wstone", e - 1.3, e + 1.3, -2.0, 1.6, ZS + 4.0, ZS + 4.4)
-        k.convex("copper", [f.pt(e + a, d, ZS + 4.4) for a, d in ((-1.2, -1.9), (1.2, -1.9), (1.2, 1.5), (-1.2, 1.5))]
+        k.convex("spire", [f.pt(e + a, d, ZS + 4.4) for a, d in ((-1.2, -1.9), (1.2, -1.9), (1.2, 1.5), (-1.2, 1.5))]
                  + [f.pt(e + a, d - 0.2, ZS + 7.2) for a, d in ((-.12, -.12), (.12, -.12), (.12, .12), (-.12, .12))], B.QUADS)
 
 
@@ -147,14 +148,14 @@ def dome(k):
     def drum(mt, rr, z0, z1):
         B.poly(k, mt, [p[:2] for p in ring(rr, 0)[:-1]], z0, z1)
     drum("cream2", 8.2, ZT, ZS + 6.0)
-    drum(B.lit(k, "vault", "glow"), 7.9, ZS + 6.0, ZS + 7.8)
+    drum(B.lit(k, "vault", "glow_dim"), 7.9, ZS + 6.0, ZS + 7.8)
     for x, y, _ in ring(8.0, 0)[:-1]:
         k.rod("cream2", x, y, ZS + 6.0, ZS + 7.8, 0.32, n=8)
     drum("wstone", 8.6, ZS + 5.7, ZS + 6.1)
     drum("wstone", 8.6, ZS + 7.8, ZS + 8.3)
     prof = [(8.0 * math.cos(PI / 2 * j / 8), ZS + 8.3 + 7.0 * math.sin(PI / 2 * j / 8)) for j in range(8)] + [(1.3, ZS + 15.2)]
     for j, ((r0, za), (r1, zb)) in enumerate(zip(prof, prof[1:])):
-        mt = "vault" if k.snowy and j >= 4 else B.lit(k, "vault", "glow")
+        mt = "vault" if k.snowy and j >= 4 else B.lit(k, "vault", "glow_dim")
         o0, o1, i0, i1 = ring(r0, za), ring(r1, zb), ring(r0 * 0.9, za - 0.3), ring(r1 * 0.9, zb - 0.3)
         b0, b1 = ring(r0 + 0.05, za), ring(r1 + 0.05, zb + 0.05)
         for i in range(n):
