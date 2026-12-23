@@ -77,7 +77,7 @@ class SheetTest(unittest.TestCase):
         # #1012
         "rail/railcar": 13, "rail/railcar_trailer": 15, "rail/passenger_coach": 14, "wide/railcar": 13,
         "rail/emu": 6, "rail/emu_trailer": 10, "rail/passenger_coach_2": 10, "rail/electric_loco": 4,
-        "road/bus": 5, "road/city_bus": 6, "tram/tramcar": 4, "tram/city_tram": 7}
+        "road/bus": 5, "road/city_bus": 6, "tram/tramcar": 4, "tram/city_tram": 7, "monorail/monorail": 5}
     REAR = ("road/bus", "road/city_bus")   # 後ろの窓も灯る物（後ろの見える w・n で 1 枚増え、真後ろの nw は 1 枚だけ）
 
     def test_middle_windows_stay_apart(self):

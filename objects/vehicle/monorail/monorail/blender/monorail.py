@@ -188,8 +188,8 @@ def build(variant):
     # 車体と丸い屋根（頂が HEIGHT_M）、会社の色1 の面（窓の下を 1 周巻く箱。側面から 0.012m、端の面から 0.015m 出す）
     box("body", x0, x1, -SIDE, SIDE, FLOOR_M, EAVE + 0.01, m["body"], parent=P)
     extrude_roof("roof", roof_profile(SIDE, EAVE, ROOF_D, ROOF_N), x0, x1, m["roof"], P)
-    for k, c in enumerate(ROOF_JOINT):   # 屋根の板の継ぎ目（屋根の断面より 4mm 外の細い帯。機器の箱の間。#1012）
-        extrude_roof(f"rseam{k}", roof_profile(SIDE - 0.002, EAVE + 0.02, ROOF_D - 0.016, ROOF_N), -c - 0.08, -c + 0.08, m["seam"], P)
+    for k, c in enumerate(ROOF_JOINT):   # 屋根の板の継ぎ目（屋根の断面より 2cm 外の細い帯。これより近いと面が重なる（coplanar.py）。機器の箱の間。#1012）
+        extrude_roof(f"rseam{k}", roof_profile(SIDE + 0.02, EAVE, ROOF_D + 0.02, ROOF_N), -c - 0.08, -c + 0.08, m["seam"], P)
     box("band", x0 - 0.015, x1 + 0.015, -SIDE - 0.012, SIDE + 0.012, BAND[0], BAND[1], m["band"], parent=P)
 
     # 屋根の機器（低い箱 3 つ。屋根より少し暗い灰。上の面に暗い送風口）。前後対称
