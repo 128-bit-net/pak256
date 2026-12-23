@@ -236,14 +236,14 @@ class ModelContractTest(unittest.TestCase):
 
     def test_models_do_not_read_the_environment(self):
         # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
-        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py"):
+        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "ground.py", "parts_ground.py"):
             with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertNotIn("os.environ", text, name)
             self.assertNotIn("TEXMODE", text, name)
 
     def test_tool_files_parse_and_are_licensed(self):
-        for name in ("common.py", "run.py", "post.py", "render.py", "vehicle_parts.py", "wagon_parts.py"):
+        for name in ("common.py", "run.py", "post.py", "render.py", "shadow.py", "vehicle_parts.py", "wagon_parts.py"):
             with open(os.path.join(HERE, "blender", name), encoding="utf-8") as f:
                 text = f.read()
             ast.parse(text)

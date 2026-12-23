@@ -5,9 +5,12 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   中心は原点。勾配の浅い切妻で、棟は y の向き。妻は y の両端で、画面の左の面（+y）が妻の表（巻き上げ戸 3 つ・通用口・荷捌きの庇・妻の換気口）、
   右の面（+x）が軒の側（高窓の帯・縦樋）。
 - 屋根は波板（形の波。波の筋は軒から棟へ）。外壁は角波の鋼板（材質の縦の縞）。巻き上げ戸は横の筋の波板（スラット）。
+- 屋根の描き込み（#1010）: 1 枚の広い面が無地に見えないよう、板の縦の継ぎ目・横の重ね継ぎ・採光板・棟からの薄い汚れの垂れを足す（add_roof_detail）。
 - 夜の灯り（tools/lights.py）は、通用口の小窓と、中 2 階の事務所（高窓の帯の、手前の 2 つ）だけ。
 - 冬は、屋根の 2 枚の斜面・棟・荷捌きの庇に雪を載せる。壁・窓・戸は夏と同じ。
 """
+import math
+
 import bpy
 
 from common import box, mat
@@ -64,6 +67,7 @@ def build(variant):
     for nm, bE in (("A", x0 - EAVE), ("B", x1 + EAVE)):
         plate("roofbase" + nm, "y", y0 - OV, y1 + OV, bE, ze, xm, zr, -0.12, 0.02, roofm, P)
         roof_sheet("roof" + nm, "y", y0 - OV, y1 + OV, bE, ze, xm, zr, 0.03, RIB, RIB_AMP, roofm, P, over=0.04)
+    add_roof_detail(P, x0, x1, y0, y1, xm, ze, zr)
     box("ridge", xm - 0.3, xm + 0.3, y0 - OV, y1 + OV, zr - 0.06, zr + 0.16, trim, bevel=0.04, parent=P)
     for ye in (y0 - OV - 0.03, y1 + OV - 0.05):
         for bE in (x0 - EAVE, x1 + EAVE):
@@ -110,6 +114,27 @@ def build(variant):
     if variant == "winter":
         add_snow(P, x0, x1, y0, y1, xm, ze, zr)
     return P
+
+
+def add_roof_detail(P, x0, x1, y0, y1, xm, ze, zr):
+    """屋根の 2 枚の斜面に、継ぎ目・採光板・汚れを載せる。波板の山（0.11m）のすぐ上に置き、冬は雪の板（0.24m まで）に隠れる"""
+    seam = bmat("h_seam", (0.215, 0.218, 0.214), P, rough=0.6, noise=(2.0, 0.10))
+    lap = bmat("h_lap", (0.225, 0.225, 0.218), P, rough=0.6, noise=(1.2, 0.18))
+    sky = bmat("h_skylight", (0.40, 0.45, 0.45), P, rough=0.35, spec=0.5, noise=(1.0, 0.08))
+    drip = decal_mat("h_drip", (0.12, 0.105, 0.085), 0.22, 0.0, streaky=0.5)
+    ya, yb = y0 - OV, y1 + OV
+    ln = math.hypot(W / 2 + EAVE, zr - ze)
+    for nm, bE in (("A", x0 - EAVE), ("B", x1 + EAVE)):
+        def strip(name, y, w, s0, s1, n, m):
+            plate(name + nm, "y", y - w / 2, y + w / 2, bE, ze, xm, zr, n - 0.02, n, m, P, s0=s0, s1=s1)
+        for i in range(1, 6):                                   # 縦の継ぎ目（棟から軒へ。約 2.4m ごと）
+            strip("seam", ya + (yb - ya) * i / 6, 0.16, 0.0, ln - 0.35, 0.135, seam)
+        for s in (ln * 0.34, ln * 0.67):                        # 横の重ね継ぎ
+            strip("lap", (ya + yb) / 2, yb - ya, s - 0.14, s + 0.14, 0.145, lap)
+        for i in (0.5, 2.5, 4.5):                               # 採光板（2 枚の継ぎ目の間）
+            strip("sky", ya + (yb - ya) * (i + 0.5) / 6, 1.2, ln * 0.67 + 0.25, ln - 0.9, 0.130, sky)
+        for y, w, s0 in ((-5.2, 1.3, 0.30), (-1.4, 1.7, 0.12), (1.9, 1.1, 0.42), (5.6, 1.5, 0.20)):   # 棟からの汚れ
+            strip("drip", y, w, ln * s0, ln - 0.3, 0.142, drip)
 
 
 def add_snow(P, x0, x1, y0, y1, xm, ze, zr):
