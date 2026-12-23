@@ -1,0 +1,258 @@
+"""redraw_select.py（redraw_check.py --blender --changed の選び方）の検査。本物のリポジトリのつながりと、仮のリポジトリで確かめる（描かない）。"""
+import contextlib
+import io
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import redraw_check as R  # noqa: E402
+import redraw_select as S  # noqa: E402
+from test_redraw_check import TempRepo  # noqa: E402
+
+VEHICLE = "objects/vehicle/"
+RENDER = {
+    "emu_trailer": VEHICLE + "rail/emu_trailer/blender/render_emu_trailer.py",
+    "narrow_railcar": VEHICLE + "narrow/railcar/blender/render_railcar.py",
+    "airport": "objects/airport/blender/render_airport.py",
+    "buildings": "objects/city/town_buildings/blender/render_buildings.py",
+    "rail": "objects/station/rail_stops/blender/render_rail.py",
+    "depots": "objects/station/depots/blender/render_depots.py",
+    "construction": "objects/gui/blender/render_construction.py",
+    "grass": "objects/ground/temperate/blender/render_grass.py",
+    "tram_stop": "objects/station/tram_stops/blender/render_tram_stop.py",
+}
+# 描くスクリプト → 必ずつながる物。実行時に開いたファイルの記録と、コードの読みで確かめた物。
+# 追い方を壊す（import・文字の定数・INPUTS のどれかを外す）と、ここが落ちる
+LINKS = {
+    "emu_trailer": (VEHICLE + "rail/emu/blender/parts_emu.py", "tools/blender/run.py", "tools/lights.py"),
+    "narrow_railcar": (VEHICLE + "rail/railcar/blender/parts_gen1.py", "tools/blender/run.py"),
+    "airport": ("objects/airport/draw_airport_large.py", "objects/airport/pavement.py", "objects/airport/blender/approach_lights.png"),
+    "buildings": ("objects/city/town_buildings/blender/ground.py", "objects/city/town_buildings/blender/shop.py"),
+    "rail": ("objects/station/monorail_stops/blender/monorail_station.py", "objects/station/monorail_stops/layout.py"),
+    "depots": ("infra/rail/dims.json", "infra/rail/pak256_rail_depot/way.json", "tools/icons_config.json", "tools/way_icons.py",
+               "objects/station/depots/blender/rail.py"),
+    "construction": ("objects/gui/tile_art.py", "objects/ground/temperate/ground_art.py",
+                     "objects/ground/temperate/blender/grass_base.png"),
+    "grass": ("objects/ground/temperate/blender/grass.py", "tools/blender/post.py"),
+    "tram_stop": ("objects/station/blender/stop_sheet.py", "tools/tool_art.py"),
+}
+
+
+class RealGraphTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.files = S.repo_files(R.ROOT)
+        cls.graph = S.Graph(R.ROOT, cls.files)
+        cls.scripts = R.BLENDER_SCRIPTS
+
+    def test_known_links(self):
+        for name, wanted in LINKS.items():
+            closure = self.graph.closure(RENDER[name])
+            with self.subTest(name):
+                self.assertEqual([p for p in wanted if p not in closure], [])
+
+    def pick(self, *changed):
+        picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
+        return set(picked), everything
+
+    def test_common_part_selects_every_script(self):
+        for part in ("tools/blender/render.py", "tools/blender/post.py", "tools/blender/run.py"):
+            with self.subTest(part):
+                self.assertEqual(self.pick(part), (set(self.scripts), []))
+
+    def test_one_model_does_not_select_every_script(self):
+        picked, everything = self.pick(VEHICLE + "rail/emu/blender/parts_emu.py")
+        self.assertIn(RENDER["emu_trailer"], picked)
+        self.assertLess(len(picked), 10)
+        self.assertEqual(everything, [])
+
+    def test_output_png_selects_its_script(self):
+        picked, everything = self.pick(VEHICLE + "rail/emu_trailer/emu_trailer.png")
+        self.assertIn(RENDER["emu_trailer"], picked)
+        self.assertEqual(everything, [])
+
+    def test_untraceable_file_selects_every_script(self):
+        picked, everything = self.pick("tools/requirements.txt")
+        self.assertEqual(picked, set(self.scripts))
+        self.assertIn("tools/requirements.txt", everything[0])
+
+    def test_documents_and_tables_select_nothing(self):
+        changed = ("docs/layout.md", "README.md", "objects/goods/goods.yaml", "tools/redraw_check.py")
+        picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
+        self.assertEqual(everything, [])
+        # 新しい読み方が足されて「いつも選ぶ」物があっても落ちない。つながりで選ばれた物が無いことを見る
+        self.assertEqual([w for why in picked.values() for w in why if not w.startswith("追いきれない読み方")], [])
+
+    def test_every_picture_of_blender_selects_its_script(self):
+        # 描くスクリプトが物のフォルダの外や下の階に書く絵も、書くスクリプトを選ぶ
+        for png, script in (
+                ("objects/signal/rail_signal/rail_signal.png", "objects/signal/blender/render_signals.py"),
+                ("objects/station/monorail_stops/monorail_station.png", RENDER["rail"]),
+                ("objects/station/wide_stops/wide_train_station.png", RENDER["rail"]),
+                ("objects/airport/air_stop/air_stop.png", RENDER["airport"])):
+            with self.subTest(png):
+                picked, everything = self.pick(png)
+                self.assertIn(script, picked)
+                self.assertEqual(everything, [])
+
+
+# 仮のリポジトリの描くスクリプトと、そのつながり
+MODEL = "objects/a/blender/model.py"
+RENDER_A = "objects/a/blender/render_a.py"
+RENDER_B = "objects/b/blender/render_b.py"
+FILES = {
+    RENDER_A: 'import os\nimport sys\nHERE = os.path.dirname(os.path.abspath(__file__))\n'
+              'sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))\nimport part\n',
+    MODEL: 'TEXTURE = "wood.png"\n',
+    RENDER_B: 'def draw(name):\n    return open(name + ".txt")\n',
+    "tools/part.py": "",
+    "tools/unused.py": "",
+    "objects/b/name.txt": "x\n",
+}
+
+
+class SelectTest(TempRepo):
+    def setUp(self):
+        super().setUp()
+        for rel, text in FILES.items():
+            self.put(rel, text)
+        self.put("objects/a/blender/wood.png", "x")
+        self.commit()
+
+    def pick(self, *changed, **tables):
+        graph = S.Graph(self.root, S.repo_files(self.root) + list(changed), **{"known_calls": {}, "inputs": {}, **tables})
+        picked, everything = S.select(graph, (RENDER_A, RENDER_B), changed)
+        return picked, everything
+
+    def test_import_and_name_are_followed(self):
+        for changed in ("tools/part.py", MODEL, "objects/a/blender/wood.png"):
+            with self.subTest(changed):
+                picked, everything = self.pick(changed, known_calls={RENDER_B: {"open(name + '.txt')"}})
+                self.assertEqual((sorted(picked), everything), ([RENDER_A], []))
+
+    def test_reason_shows_the_chain(self):
+        picked, _ = self.pick("objects/a/blender/wood.png", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertIn("objects/a/blender/wood.png ← objects/a/blender/model.py（名前 'wood.png'）", picked[RENDER_A][0])
+
+    def test_unknown_read_is_always_selected(self):
+        picked, _ = self.pick("tools/unused.py")
+        self.assertEqual(list(picked), [RENDER_B])
+        self.assertIn("追いきれない読み方", picked[RENDER_B][0])
+
+    def test_inputs_table_links_assembled_names(self):
+        picked, everything = self.pick("objects/b/name.txt", known_calls={RENDER_B: {"open(name + '.txt')"}},
+                                       inputs={RENDER_B: ("objects/b/*.txt",)})
+        self.assertEqual((list(picked), everything), ([RENDER_B], []))
+        # INPUTS を外すと、読むスクリプトを追えないので全部
+        picked, everything = self.pick("objects/b/name.txt", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(len(picked), 2)
+        self.assertEqual(len(everything), 1)
+
+    def test_uncomputable_sys_path_is_always_selected(self):
+        self.put(RENDER_A, "import os, sys\nsys.path.insert(0, os.environ['X'])\n")
+        picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [RENDER_A])
+
+    def test_deleted_file_is_still_followed(self):
+        os.remove(os.path.join(self.root, "tools", "part.py"))
+        picked, _ = self.pick("tools/part.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [RENDER_A])
+
+    def test_unmapped_picture_selects_every_script(self):
+        self.put("objects/a/blender/unread.png", "x")
+        picked, everything = self.pick("objects/a/blender/unread.png", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual((len(picked), len(everything)), (2, 1))
+
+    def test_assembled_model_name_from_another_folder_is_always_selected(self):
+        self.put(RENDER_A, 'import os\nOTHER = os.path.join("objects", "b")\ndef draw(k):\n    return os.path.join(OTHER, f"{k}.py")\n')
+        picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [RENDER_A])
+
+    def test_method_name_does_not_hide_the_builtin_read(self):
+        self.put(RENDER_A, "class C:\n    def open(self):\n        pass\nopen('x' + 'y')\n")
+        picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [RENDER_A])
+
+    def test_same_name_in_another_folder_is_followed(self):
+        self.put(RENDER_A, "NAME = 'render_a.py'\n")
+        self.put("objects/b/blender/render_a.py", "")
+        graph = S.Graph(self.root, S.repo_files(self.root), known_calls={}, inputs={})
+        self.assertIn("objects/b/blender/render_a.py", graph.closure(RENDER_A))
+
+    def test_call_of_a_local_function_is_not_a_read(self):
+        self.put(RENDER_A, "def load(k):\n    return k\nload('x')\n")
+        picked, _ = self.pick("tools/unused.py", known_calls={RENDER_B: {"open(name + '.txt')"}})
+        self.assertEqual(list(picked), [])
+
+    def test_table_value_change_is_a_width_change(self):
+        self.put("tools/redraw_check.py", "NEAR_EXCEPTIONS = {\n    'a': (1,),\n}\n")
+        self.commit()
+        self.put("tools/redraw_check.py", "NEAR_EXCEPTIONS = {\n    'a': (2,),\n}\n")
+        self.assertTrue(S.widths_changed(self.root, "HEAD"))
+
+    def test_changed_files_include_uncommitted_new_and_deleted(self):
+        self.put(MODEL, "TEXTURE = None\n")
+        self.put("objects/a/blender/new.py", "")
+        os.remove(os.path.join(self.root, "tools", "unused.py"))
+        base, changed = S.changed_files(self.root, "HEAD")
+        self.assertEqual(changed, ["objects/a/blender/model.py", "objects/a/blender/new.py", "tools/unused.py"])
+
+    def test_widths_changed(self):
+        self.put("tools/redraw_check.py", "NEAR_MAX = 160  # a\n")
+        self.commit()
+        self.put("tools/redraw_check.py", "NEAR_MAX = 160  # b\nother = 1\n")
+        self.assertFalse(S.widths_changed(self.root, "HEAD"))
+        self.put("tools/redraw_check.py", "NEAR_MAX = 170\n")
+        self.assertTrue(S.widths_changed(self.root, "HEAD"))
+
+
+class CommandTest(TempRepo):
+    """redraw_check.py --blender --changed の流し方。"""
+
+    def setUp(self):
+        super().setUp()
+        self.put(RENDER_A, "")
+        self.put(RENDER_B, "")
+        self.put("tools/redraw_check.py", "NEAR_MAX = 160\n")
+        self.commit()
+        self.drawn = []
+
+    def run_changed(self, **kw):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check_blender(self.root, (RENDER_A, RENDER_B), changed=True, base="HEAD",
+                                   render=lambda root, script: self.drawn.append(script) or 0, **kw)
+        return code, out.getvalue()
+
+    def test_draws_only_the_changed_one(self):
+        self.put(RENDER_A, "# x\n")
+        code, out = self.run_changed()
+        self.assertEqual((code, self.drawn), (0, [RENDER_A]))
+        self.assertIn("1 本を選んだ・1 本は選ばない", out)
+
+    def test_list_draws_nothing(self):
+        self.put(RENDER_A, "# x\n")
+        code, out = self.run_changed(list_only=True)
+        self.assertEqual((code, self.drawn), (0, []))
+        self.assertIn(f"選んだ: {RENDER_A}", out)
+
+    def test_width_change_draws_everything(self):
+        self.put("tools/redraw_check.py", "NEAR_MAX = 170\n")
+        code, out = self.run_changed(list_only=True)
+        self.assertIn("全部の 2 本を選ぶ", out)
+
+    def test_nothing_to_draw(self):
+        code, out = self.run_changed()
+        self.assertEqual((code, self.drawn), (0, []))
+        self.assertIn("描き直す物は無い", out)
+
+    def test_arguments(self):
+        self.assertTrue(R.parse_blender_args(["--changed", "--base", "abc", "--list"])["changed"])
+        self.assertIsNone(R.parse_blender_args(["--base", "abc"]))
+        self.assertIsNone(R.parse_blender_args(["--changed", "emu"]))
+        self.assertIsNone(R.parse_blender_args(["--changed", "--base"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
