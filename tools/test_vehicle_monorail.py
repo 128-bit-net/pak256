@@ -15,7 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import (  # noqa: E402
-    NIGHT_LIGHTS, PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_night_lights, assert_translated, docs_names, load_module,
+    NIGHT_LIGHTS, PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_even_windows, assert_night_lights, assert_translated, docs_names, load_module,
 )
 
 MONORAIL_DIR = os.path.join(VEHICLE_DIR, "monorail")
@@ -146,6 +146,8 @@ class TestMonorail(unittest.TestCase):
         # 前の端は前照灯だけ、後ろの端は尾灯だけ。側窓も光る。編成の途中に入るので、灯りは低い所（#963）
         for spec, _, _, img in self.each():
             assert_night_lights(self, img, V.CELL, self.mod.HEIGHT_M, spec["name"], windows=True, low=True)
+            for i, d in enumerate(V.DIRECTIONS):   # どの向きでも窓の形がそろう（#1012）
+                assert_even_windows(self, img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)), f"{spec['name']} {d}")
 
     def test_no_special_colors_and_binary_alpha(self):
         for spec, _, _, img in self.each():

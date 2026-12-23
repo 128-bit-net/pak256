@@ -174,7 +174,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる・続けて押す物は下へずらす）を組む部品と、その検査（停留所・駅の道具の絵に会社の色が入らないこと。港は `test_stations.py`） |
 | `zoom_preview.py`・`test_zoom_preview.py` | 夜の灯りのある絵を、本体の縮小表示と同じ切り捨てで並べる下見（[blender-art.md](blender-art.md) の「夜の灯り」）と、その検査 |
 | `lights.py`・`test_lights.py` | 夜の灯り（光る色）を絵に重ねる部品（昼の打ち消し・置き方。[player-color.md](player-color.md) の「夜と灯りの色」）と、その検査 |
-| `test_litwin.py` | `tools/blender/litwin.py`（夜に灯る窓を画素の境にそろえる計算。#963）と、それを使う気動車の絵の窓の数の検査 |
+| `test_litwin.py` | `tools/blender/litwin.py`（夜に灯る窓を画素の境にそろえる計算。#963）と、それを使う線路・道路の車両の絵の窓の数と形の検査 |
 | `playercolor.py`・`test_playercolor.py` | 会社の色の面を、縮めた後で決まった 8 段の色にする部品（[player-color.md](player-color.md)）と、その検査 |
 | `greys.py`・`test_greys.py` | 描いた後の灰色の面の段をそろえて、ゲームの 16 ビットの色で赤紫にならないようにする部品（建物・駅・港・産業・地面の断面の描くスクリプトが呼ぶ。空港は検査が `test_air.py`。物ごとの幅は `greys.py` の `EXCEPTIONS`。緑寄りのまだらも出る面は `level_steps`。道の絵はこちら）と、その検査 |
 | `vehicle_testlib.py` | 車両の検査（`test_vehicle_*.py`）の共通の部品: 特別な色・半透明・docs の表・訳・画面の大きさ |

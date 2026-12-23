@@ -27,10 +27,11 @@ SPECS = {
 }
 
 # 色（sRGB）。body = 車体、fender = 泥よけ、roof = 屋根、line = 窓の下の線、wheel = 車輪の円板、spare = 予備の車輪の覆い
+# 明るく濃い色は道路から浮いたので、どの車も同じ割合で落とした（赤・緑は明るさを約 2/3、クリームと白は約 0.8 に。彩度も下げる。#1012）
 COLORS = {
-    "small": dict(body=(220, 204, 160), fender=(178, 50, 42), roof=(220, 204, 160), line=(178, 50, 42), wheel=(220, 204, 160), spare=(178, 50, 42)),
-    "sedan": dict(body=(112, 182, 118), fender=(50, 104, 64), roof=(212, 210, 190), line=(212, 210, 190), wheel=(212, 210, 190), spare=(50, 104, 64)),
-    "large": dict(body=(204, 54, 44), fender=(218, 200, 156), roof=(218, 200, 156), line=(218, 200, 156), wheel=(204, 54, 44), spare=(204, 54, 44)),
+    "small": dict(body=(173, 164, 141), fender=(122, 47, 41), roof=(173, 164, 141), line=(122, 47, 41), wheel=(173, 164, 141), spare=(122, 47, 41)),
+    "sedan": dict(body=(88, 130, 93), fender=(42, 78, 52), roof=(167, 166, 155), line=(167, 166, 155), wheel=(167, 166, 155), spare=(42, 78, 52)),
+    "large": dict(body=(134, 52, 44), fender=(172, 162, 138), roof=(172, 162, 138), line=(172, 162, 138), wheel=(134, 52, 44), spare=(134, 52, 44)),
 }
 
 
@@ -40,6 +41,7 @@ def materials(key):
     m["glass"] = mat("glass", (0.05, 0.085, 0.11), rough=0.15, spec=0.35)
     m["trunk"] = mat("trunk", lin((140, 96, 58), 1.1), rough=0.7, spec=0.2)   # 革の荷物の箱
     m["dark"] = mat("dark", (0.02, 0.02, 0.022), rough=0.7)
+    m["shade"] = mat("shade", (0.018, 0.018, 0.019), rough=1.0, spec=0.0)   # 車体の下の影
     m["rubber"] = mat("rubber", (0.04, 0.04, 0.043), rough=0.9)
     m["chrome"] = mat("chrome", (0.62, 0.63, 0.62), rough=0.35, metal=0.35)
     m["lamp"] = mat("lamp", (0.92, 0.84, 0.56), rough=0.5, spec=0.3)
@@ -132,6 +134,10 @@ def build(car, direction):
             cyl(f"cap{q}{x:.1f}", x, q * (HW - 0.06), r, r * 0.2, 0.08, "y", m["chrome"], verts=12, parent=P)
     # 下回り（車輪の間の暗い所）
     box("under", xr - 0.3, xf + 0.3, -0.84, 0.84, 0.24, 0.6, m["dark"], parent=P)
+    # 車体の下の影（不透明の暗い面。#1012）: 踏み板の縁の下から路面まで（約 2px）と、車輪の間の奥をふさぎ、車体を路面に接して見せる。
+    # 幅は踏み板の縁とほぼ同じ（1cm 外）、下は路面の高さなので、外接枠は変わらない
+    box("shade", xr + r * 0.7, xf - r * 0.7, -HW - 0.01, HW + 0.01, 0.0, 0.29, m["shade"], parent=P)
+    box("shadein", xr, xf, -HW + 0.5, HW - 0.5, 0.02, 0.4, m["shade"], parent=P)
 
     # 鼻（前へ細くなる）と縦の格子
     c0, c1 = s["cabin"]

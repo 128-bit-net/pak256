@@ -13,6 +13,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
+import litwin
 from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import mirror, pantograph, side_y
 
@@ -174,5 +175,6 @@ def build(variant):
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{tag}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#817）。車体を前後で GAP_TRIM_M ずつ短くする
+    litwin.align(P, edge=False)   # 光る面を向きごとに画素の境にそろえる（斜めの向きで窓の列ごとの高さがそろわず、角が欠けていた。#1012）
     player_paint(P, {m["body"]: 0, m["body_d"]: -2}, end_cap=(BODY_TOP - 0.15, m["roof"]))
     return P
