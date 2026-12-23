@@ -360,8 +360,8 @@ class CommittedTest(unittest.TestCase):
                 source = im.convert("RGB")
             tunnel_dat = os.path.join(os.path.dirname(path), name + ".dat")
             for face, direction in (("w", "ew"), ("n", "ns")):
-                for season in (0, 1):
-                    row, col = ami_way.dat_cell(tunnel_dat, f"backimage[{face}][{season}]")
+                for end, season in ((e, s) for e in ami_way.mouth_ends(tunnel_dat) for s in (0, 1)):  # 広い口の l・r・m も
+                    row, col = ami_way.dat_cell(tunnel_dat, f"backimage[{face}{end}][{season}]")
                     way_row, way_col = ami_way.dat_cell(os.path.join(folder, way + ".dat"), f"image[{direction}][{season}]")
                     sides = set()
                     for x, y, wx, wy in ami_way_hooks.mouth_seam(face):
@@ -372,7 +372,7 @@ class CommittedTest(unittest.TestCase):
                                          (name, face, season, x, y))
                         u, v = x + 0.5, y + 0.5
                         sides.add((u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0)
-                    self.assertEqual(sides, {False, True}, (name, face, season))
+                    self.assertEqual(sides, {False, True}, (name, face, end, season))
             checked += 1
         self.assertEqual(checked, 5)  # 線路・路面軌道・モノレール・狭軌・広軌
 
@@ -1262,6 +1262,14 @@ class HooksTest(unittest.TestCase):
 
                     self.assertEqual(pillars(order), 0, f"{name} {face} {season} 境に柱がある")
                     self.assertGreater(pillars(("", "", "")), 0, f"{name} {face} {season}")
+                    # 3 升を画面のずれ step で重ねた 1 枚にも、隙間が無い
+                    joined = np.zeros((512 + 2 * step[1], 512 + 2 * abs(step[0])), dtype=bool)
+                    for i, end in enumerate(order):
+                        x, y = i * step[0] + (2 * abs(step[0]) if step[0] < 0 else 0), i * step[1]
+                        for k in (0, 1):
+                            top = (rows[end] + season + k) * 512
+                            joined[y:y + 512, x:x + 512] |= (sheet[top:top + 512, col * 512:(col + 1) * 512] != clear).any(-1)
+                    self.assertEqual(self.holes(joined), 0, f"{name} {face} {season} 3 升を重ねると隙間がある")
                     first = order[0]
                     cells = [sheet[(rows[first] + season + k) * 512:(rows[first] + season + k + 1) * 512, col * 512:(col + 1) * 512] for k in (0, 1)]
                     drawn = (cells[0] != clear).any(-1) | (cells[1] != clear).any(-1)
@@ -1284,6 +1292,17 @@ class HooksTest(unittest.TestCase):
                     self.assertGreater(orange, 50, f"{row} 行 {col} 列の名板")
                 else:
                     self.assertEqual(orange, 0, f"{row} 行 {col} 列に名板がある")
+
+    def test_level_broad_keeps_the_single_mouth_rows(self):
+        """広い口の行だけ端数もそろえる関数が、1 マスの坑口の行（0〜3 行目）は今までと同じ画素を返す（#1007）"""
+        import numpy as np
+        rgb = np.random.default_rng(1007).integers(60, 70, (5 * ami_way.CELL_SIZE, 8, 3), dtype=np.uint8)
+        rgb[..., 2] = rgb[..., 0]
+        single = 4 * ami_way.CELL_SIZE
+        out = ami_way.level_broad(rgb)
+        self.assertEqual(out.shape, rgb.shape)
+        np.testing.assert_array_equal(out[:single], ami_way.greys.level_steps(rgb[:single]))
+        np.testing.assert_array_equal(out[single:], ami_way.greys.level_steps(rgb[single:], tidy=True))
 
     @staticmethod
     def holes(drawn):
