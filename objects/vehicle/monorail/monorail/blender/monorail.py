@@ -4,11 +4,11 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 大きさ・裾・桁の切り欠きは objects/vehicle/monorail/draw_monorail.py の値と同じにする（同じ値をここにも書く）。色は、会社の色1 の面（窓の下）以外は前の仮の絵の系統で、描いた後の見え方に合わせた値。
 - 淡い灰の車体の窓の下（床から窓の下端まで）を会社の色1（1 周。#820）、下は暗い灰の裾（地面まで下ろして AMI の跨座式の桁の側面を隠す）。
 - 前後同形。両端に大きな前面ガラスと、会社の色の面の中に前照灯（暗い囲いの中の淡い面）。
-- 夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 客室の側窓（上の端の WIN_EDGE は元のガラス）と、前の端の前照灯・後ろの端の尾灯だけを光らせる。
+- 夜の灯り（#963。docs/player-color.md「夜と灯りの色」）: 客室の側窓（上の端の WIN_EDGE は元のガラス。光る面は litwin.align で向きごとに画素の境へそろえる。#1012）と、前の端の前照灯・後ろの端の尾灯だけを光らせる。
   前面のガラスと乗降口の窓は光らせない。前照灯はもともと窓の下（編成の途中では隣の車両に隠れる高さ）なので移していない。
 - 側面: 両端に乗降口（車体より暗い灰の面に窓。帯を戸で切る。電車 emu と同じ作り）、その間に側窓 5 枚（乗降口の分を詰めた）。
-- 屋根に低い機器の箱 3 つ（屋根より少し暗い灰）。裾の側面に点検蓋 3 枚（裾より暗い面）。
-- 屋根は丸い肩の断面を押し出した物（vehicle_parts.extrude_roof。長い屋根の明るさを端から端までそろえる）。
+- 屋根に低い機器の箱 3 つ（屋根より暗い灰）。裾の側面に点検蓋 3 枚（暗い縁の中の、裾より少し明るい板）と板の継ぎ目 2 本、裾の下端に暗い影の帯（#1012）。
+- 屋根は中くらいの灰で、丸い肩の断面を押し出した物（vehicle_parts.extrude_roof。長い屋根の明るさを端から端までそろえる）。板の継ぎ目 4 本（#1012）。
 - 端の面の裾は、桁の通る所（前の仮の絵の 切り欠き と同じ幅・高さ）を空ける。裾の中の溝（桁の入る所）は「抜き」（holdout）の箱で埋め、
   切り欠きから見える所を透明にする（ゲームでは、そこに桁の絵が見える）。
 - 桁の向こう側（カメラから見て奥）の裾は描かない（#806。far_side）。手前側は残す。端が正面を向く向き（se・nw）は両方残す。
@@ -20,6 +20,7 @@ import math
 import bpy
 
 import gap
+import litwin
 import vehicles as V
 from common import PLAYER_UNDER, box, keep_color, light_mat, mat, pivot, player_paint
 from road_vehicle_parts import lin
@@ -63,6 +64,10 @@ HEAD_Y = (0.95, 1.31)             # 前照灯の y（約 3.5px）
 TAIL_Z = (2.2, 2.48)              # 尾灯の下端・上端（後ろの端だけ。前照灯の囲いの下。横に並べると点線に見える）
 SKIRT_LID = ((2.6, 1.8), (L / 2, 2.6), (L - 2.6, 1.8))  # 裾の点検蓋（端からの中心の距離, 長さ）。台車と床下の機器の位置
 SKIRT_LID_Z = (0.45, 1.5)         # 点検蓋の下端・上端（約 7.5px）
+LID_EDGE = 0.15                   # 点検蓋の縁・裾の継ぎ目の太さ（約 1px）
+FOOT_H = 0.28                     # 裾の下端の影の高さ（2px）
+SKIRT_JOINT = (4.6, L - 4.6)      # 裾の板の継ぎ目（端からの距離。点検蓋の間）
+ROOF_JOINT = (1.6, 5.2, L - 5.2, L - 1.6)   # 屋根の板の継ぎ目（端からの距離。機器の箱の間）
 FRONT_WIN = (3.1, 4.5, 0.1, 0.9)   # 前面ガラス: 下・上・幅の割合の始め・終わり（前の仮の絵と同じ）
 
 
@@ -77,12 +82,15 @@ def side_windows():
 def materials():
     m = {}
     # 屋根・裾・戸の上などの色は前の仮の絵の系統から。描くと光と空の映り込みで暗く・彩度が落ちる分を値で寄せた（sw の向きの側面を前の仮の monorail.png と画素で比べた）
-    m["roof"] = mat("mono_roof", lin((244, 244, 239), 1.0), rough=0.5, noise=(3.0, 0.02))
-    m["skirt"] = mat("mono_skirt", lin((96, 104, 116), 1.0), rough=0.55, noise=(3.0, 0.03))
-    m["lid"] = mat("mono_lid", lin((80, 87, 98), 1.0), rough=0.6, noise=(4.0, 0.04))        # 裾の点検蓋（裾より 1 割強暗い）
+    m["roof"] = mat("mono_roof", lin((190, 193, 194), 1.0), rough=0.6, noise=(3.0, 0.03))   # 白に近いと周りから浮いた（#1012）
+    m["seam"] = mat("mono_seam", lin((146, 149, 152), 1.0), rough=0.7)                      # 屋根の板の継ぎ目
+    m["skirt"] = mat("mono_skirt", lin((105.5, 114.0, 121.5), 1.0), rough=0.55)   # 値とむら無しは、本体の 15 ビットの丸めで、どの向きの裾も紫や緑に寄らないように選んだ（緑 111 は真横が紫、116 は w・e が緑）
+    m["lid"] = mat("mono_lid", lin((118, 125, 134), 1.0), rough=0.6, noise=(4.0, 0.04))     # 裾の点検蓋（暗い縁の中の、裾より少し明るい板。#1012）
+    m["gap"] = mat("mono_gap", lin((58, 62, 70), 1.0), rough=0.8)                           # 点検蓋の縁・裾の板の継ぎ目
+    m["foot"] = mat("mono_foot", lin((52, 55, 62), 1.0), rough=0.8)                         # 裾の下端の影
     m["door_up"] = mat("mono_door_up", lin((168, 171, 172), 1.0), rough=0.45, noise=(2.5, 0.02))   # 乗降口の窓の上（車体より暗い灰）
-    m["equip"] = mat("mono_equip", lin((196, 199, 203), 1.0), rough=0.55, noise=(4.0, 0.03))  # 屋根の機器（屋根より少し暗い灰）
-    m["grille"] = mat("mono_grille", lin((158, 162, 168), 1.0), rough=0.6)                    # 屋根の機器の上の送風口（暗くすると暗い四角に見えた）
+    m["equip"] = mat("mono_equip", lin((160, 163, 167), 1.0), rough=0.55, noise=(4.0, 0.03))  # 屋根の機器（屋根より少し暗い灰）
+    m["grille"] = mat("mono_grille", lin((124, 128, 134), 1.0), rough=0.6)                   # 屋根の機器の上の送風口（暗くすると暗い四角に見えた）
     # 会社の色（#820。docs/player-color.md）: 窓の下だけ色1（面は build の終わりの player_paint で面の向きごとの段に替える。ここの色は下に描く灰）。窓の上の車体は淡い灰
     m["pc"] = mat("mono_pc", PLAYER_UNDER, rough=0.4, spec=0.5)
     m["body"] = mat("mono_light", (0.55, 0.56, 0.55), rough=0.4, spec=0.5)
@@ -159,11 +167,17 @@ def build(variant):
         if far_side(P, s):   # 桁の奥になる側の裾は描かない（桁の絵の手前に出てしまう。#806）。点検蓋も同じ側にあるので一緒に省く
             continue
         ya, yb = side_y(s, NOTCH_HW, 0.0, SIDE - NOTCH_HW)
-        box(f"skirt{s}", x0, x1, ya, yb, 0.0, FLOOR_M, m["skirt"], parent=P)
-        # 点検蓋（裾の側面に、裾より暗い面を 3 枚。面から 0.008m 出す。端の面と切り欠きには掛けない）
+        box(f"skirt{s}", x0, x1, ya, yb, FOOT_H, FLOOR_M, m["skirt"], parent=P)
+        box(f"foot{s}", x0, x1, ya, yb, 0.0, FOOT_H, m["foot"], parent=P)   # 下端の影（#1012）
+        # 点検蓋（裾の側面に 3 枚。暗い縁の中に、裾より少し明るい板。面から 0.008m・0.014m 出す。端の面と切り欠きには掛けない）
         for k, (c, ln) in enumerate(SKIRT_LID):
             ya, yb = side_y(s, SIDE, -0.01, 0.008)
-            box(f"lid{s}{k}", -c - ln / 2, -c + ln / 2, ya, yb, SKIRT_LID_Z[0], SKIRT_LID_Z[1], m["lid"], parent=P)
+            box(f"lidf{s}{k}", -c - ln / 2, -c + ln / 2, ya, yb, SKIRT_LID_Z[0], SKIRT_LID_Z[1], m["gap"], parent=P)
+            ya, yb = side_y(s, SIDE, -0.02, 0.014)
+            box(f"lid{s}{k}", -c - ln / 2 + LID_EDGE, -c + ln / 2 - LID_EDGE, ya, yb, SKIRT_LID_Z[0] + LID_EDGE, SKIRT_LID_Z[1] - LID_EDGE, m["lid"], parent=P)
+        for k, c in enumerate(SKIRT_JOINT):   # 裾の板の継ぎ目
+            ya, yb = side_y(s, SIDE, -0.01, 0.006)
+            box(f"joint{s}{k}", -c - LID_EDGE / 2, -c + LID_EDGE / 2, ya, yb, FOOT_H, FLOOR_M - 0.02, m["gap"], parent=P)
     box("skirt_top", x0, x1, -NOTCH_HW, NOTCH_HW, NOTCH_TOP, FLOOR_M, m["skirt"], parent=P)
     ho = box("channel", x0 + 0.002, x1 - 0.002, -NOTCH_HW, NOTCH_HW, -0.01, NOTCH_TOP, holdout_mat(), parent=P)
     ho.visible_shadow = False
@@ -174,6 +188,8 @@ def build(variant):
     # 車体と丸い屋根（頂が HEIGHT_M）、会社の色1 の面（窓の下を 1 周巻く箱。側面から 0.012m、端の面から 0.015m 出す）
     box("body", x0, x1, -SIDE, SIDE, FLOOR_M, EAVE + 0.01, m["body"], parent=P)
     extrude_roof("roof", roof_profile(SIDE, EAVE, ROOF_D, ROOF_N), x0, x1, m["roof"], P)
+    for k, c in enumerate(ROOF_JOINT):   # 屋根の板の継ぎ目（屋根の断面より 4mm 外の細い帯。機器の箱の間。#1012）
+        extrude_roof(f"rseam{k}", roof_profile(SIDE - 0.002, EAVE + 0.02, ROOF_D - 0.016, ROOF_N), -c - 0.08, -c + 0.08, m["seam"], P)
     box("band", x0 - 0.015, x1 + 0.015, -SIDE - 0.012, SIDE + 0.012, BAND[0], BAND[1], m["band"], parent=P)
 
     # 屋根の機器（低い箱 3 つ。屋根より少し暗い灰。上の面に暗い送風口）。前後対称
@@ -206,5 +222,6 @@ def build(variant):
     for end, sgn in ((x1, 1), (x0, -1)):
         end_face(P, m, end, sgn, "f" if sgn > 0 else "r")
     gap.trim_ends(P, L)
+    litwin.align(P, edge=False)   # 光る窓を向きごとに画素の境へそろえる（斜めの向きで窓の高さが 1px ずつ違って見えた。#1012）
     player_paint(P, {m["pc"]: 0, m["door"]: -2}, end_cap=(EAVE - 0.15, m["roof"]))
     return P

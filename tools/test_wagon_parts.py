@@ -35,7 +35,7 @@ def stub(name, **attrs):
     sys.modules[name] = m
 
 
-stub("common", box=None, cyl=None, mat=None, pivot=fake_pivot, player_paint=None)
+stub("common", FACE_STEPS={}, box=None, cyl=None, mat=None, pivot=fake_pivot, player_paint=None)
 stub("gap")
 stub("road_vehicle_parts", lin=None, log_pile=None, mound=None)
 stub("vehicle_parts", hull=None, side_y=None)

@@ -70,9 +70,15 @@ class RowTest(unittest.TestCase):
 
 
 class SheetTest(unittest.TestCase):
-    """`align` を使う気動車の、コミットした絵。連結のすき間（gap.trim_ends）で寄った真ん中の 2 枚の窓が、夜に 1 枚につながらない。"""
+    """`align` を使う車両の、コミットした絵。連結のすき間（gap.trim_ends）で寄った真ん中の 2 枚の窓が、夜に 1 枚につながらない。"""
 
-    COUNT = {"rail/railcar_2": 12, "rail/railcar_trailer_2": 14, "narrow/railcar": 6, "wide/railcar_2": 13}   # 片側の、灯る窓の数
+    COUNT = {   # 片側の、灯る窓の数
+        "rail/railcar_2": 12, "rail/railcar_trailer_2": 14, "narrow/railcar": 6, "wide/railcar_2": 13,
+        # #1012
+        "rail/railcar": 13, "rail/railcar_trailer": 15, "rail/passenger_coach": 14, "wide/railcar": 13,
+        "rail/emu": 6, "rail/emu_trailer": 10, "rail/passenger_coach_2": 10, "rail/electric_loco": 4,
+        "road/bus": 5, "road/city_bus": 6, "tram/tramcar": 4, "tram/city_tram": 7}
+    REAR = ("road/bus", "road/city_bus")   # 後ろの窓も灯る物（後ろの見える w・n で 1 枚増え、真後ろの nw は 1 枚だけ）
 
     def test_middle_windows_stay_apart(self):
         for path, count in self.COUNT.items():
@@ -81,11 +87,12 @@ class SheetTest(unittest.TestCase):
                 img = im.convert("RGBA")
             size = img.width // 8
             for i, d in enumerate(V.DIRECTIONS):
-                if d in ("se", "nw"):   # 端の面。側窓は見えない
+                rear = path in self.REAR and d in ("w", "n", "nw")
+                if d in ("se", "nw") and not rear:   # 端の面。側窓は見えない
                     continue
                 cell = img.crop((i * size, 0, (i + 1) * size, size))
                 with self.subTest(path, d=d):
-                    self.assertEqual(len(lit_windows(cell)), count)
+                    self.assertEqual(len(lit_windows(cell)), rear + (0 if d == "nw" else count))
                     assert_even_windows(self, cell, path)
 
 

@@ -16,6 +16,7 @@
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
+import litwin
 from common import PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
 from vehicle_parts import extrude_roof, mirror, pantograph, roof_profile, side_y
 
@@ -221,5 +222,6 @@ def build_car(variant, motor):
         xa, xb = xr(xe - 0.09, xe - 0.01)
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)
+    litwin.align(P, edge=False)   # 光る面を向きごとに画素の境にそろえる（斜めの向きで窓の列ごとの高さがそろわず、角が欠けていた。#1012）
     player_paint(P, {m["body"]: 0, m["body_d"]: PLAYER_DOOR_SHIFT, m["louver"]: PLAYER_LOUVER_SHIFT}, end_cap=(EAVE - PLAYER_END_CAP_M, m["roof"]))
     return P

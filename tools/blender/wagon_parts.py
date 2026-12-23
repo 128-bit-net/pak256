@@ -10,10 +10,11 @@ x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡�
 - 車体の全幅の物は床の下面（floor_m）より下に出さない。床より下の物（台車・軸箱・下回り）は台車の箱（前から 1.5 単位・
   長さ − 3 単位・幅 bogie_width_m）の中に置く。車輪の下端は地面（z = 0）。
 - 積み荷の色と形は道路のトラック（tools/blender/road_vehicle_parts.py）と同じ材質・同じ部品（丸太の俵積み・石炭の山）にそろえる。
-灯りは光らせない（docs/art-style.md の 1.3）。会社の色1 は、貨車の側面（石炭車は壁、平らな貨車は側板と側ばり・柱。#819）。
+灯りは光らせない（docs/art-style.md の 1.3）。会社の色1 は、貨車の側板だけ（石炭車は壁の外の面と戸、平らな貨車は側板・妻板とその縁。#819）。
+柱・側ばり・補強・台車は暗い決まった色で、軸箱だけ明るくする（会社の色の塊に見えないように。#1012）。
 """
 import gap
-from common import box, cyl, mat, pivot, player_paint
+from common import FACE_STEPS, box, cyl, mat, pivot, player_paint
 from road_vehicle_parts import lin, log_pile, mound
 from vehicle_parts import hull, side_y
 
@@ -75,7 +76,7 @@ def bogie(P, m, tag, xc, half_wb, wheel_y, r, hw, z_top):
         box(f"bsl{tag}{s}", xc - half_wb, xc + half_wb, y0, y1, r * 0.55, r * 0.55 + 0.1, m["bogie"], parent=P)
         for k in (-half_wb, half_wb):
             y0, y1 = side_y(s, hw, -0.13, -0.024)
-            box(f"bab{tag}{s}{k}", xc + k - 0.17, xc + k + 0.17, y0, y1, r - 0.2, r + 0.17, m["bogie"], bevel=0.03, parent=P)
+            box(f"bab{tag}{s}{k}", xc + k - 0.17, xc + k + 0.17, y0, y1, r - 0.2, r + 0.17, m.get("axle", m["bogie"]), bevel=0.03, parent=P)
         y0, y1 = side_y(s, hw, -0.13, -0.036)
         box(f"bsp{tag}{s}", xc - 0.3, xc + 0.3, y0, y1, r * 0.55, z_top - 0.02, m["bogie"], bevel=0.03, parent=P)
     box(f"bbol{tag}", xc - 0.35, xc + 0.35, -hw + 0.12, hw - 0.12, r * 0.9, z_top, m["frame"], parent=P)
@@ -102,7 +103,7 @@ def two_axle(P, m, L, wheel_y, r, hw, z_top):
             y0, y1 = side_y(s, hw, -0.1, 0.0)
             box(f"wiron{k}{s}", x - 0.42, x + 0.42, y0, y1, r + 0.12, z_top, m["frame"], parent=P)
             y0, y1 = side_y(s, hw, -0.14, -0.012)   # 軸箱守の外面より 1.2cm 内（同じ平面で重ねない。#799）
-            box(f"axbox{k}{s}", x - 0.16, x + 0.16, y0, y1, r - 0.18, r + 0.16, m["bogie"], bevel=0.03, parent=P)
+            box(f"axbox{k}{s}", x - 0.16, x + 0.16, y0, y1, r - 0.18, r + 0.16, m.get("axle", m["bogie"]), bevel=0.03, parent=P)
             y0, y1 = side_y(s, hw, -0.12, -0.02)
             box(f"spring{k}{s}", x - 0.6, x + 0.6, y0, y1, r + 0.18, r + 0.3, m["bogie"], bevel=0.02, parent=P)
     # 軸の間の下回りは軸箱守の内まで広げる（車輪の内に寄せると、車体の下に隠れて地面が透けた。狭軌の 2 軸で見た）
@@ -144,18 +145,33 @@ def fish_belly(P, m, x0, x1, hw, z_low, z_top):
 # ---- 低い側板と四隅の柱の平らな貨車（長物用・混載用）----
 
 def flat_materials(prefix, deck_rgb):
-    """板の床・側板（今の絵の DECK の色。道路のトラックの荷台と同じ作り）と、暗い鋼の側ばり・柱の金具"""
+    """板の床・側板（今の絵の DECK の色。道路のトラックの荷台と同じ作り）と、暗い鋼の側ばり・柱。
+    side（側板・妻板の外の面）と rim（その上の縁）だけが会社の色になる（finish_flat）。内の面（inner）は板の色、
+    台車は、灰のままだと道床の砂利に紛れてぼやけるので、側枠と車輪を暗くし、軸箱（axle）だけを明るくして形を見せる（#1012）"""
     return {
         "deck": mat(prefix + "_deck", lin(deck_rgb, 1.2), rough=0.8, noise=(5.0, 0.12), bump=(30, 0.15)),
         "side": mat(prefix + "_side", lin(deck_rgb, 0.78), rough=0.8, noise=(5.0, 0.12), bump=(30, 0.12)),
-        "sill": mat(prefix + "_sill", lin((90, 82, 72), 1.0), rough=0.65, noise=(4.0, 0.08)),
+        "rim": mat(prefix + "_rim", lin(deck_rgb, 0.78), rough=0.8),
+        "inner": mat(prefix + "_inner", lin((96, 82, 66), 1.0), rough=0.85, noise=(5.0, 0.12)),
+        **dark_gear(prefix),
     }
 
 
-def flat_wagon(P, m, L, hw, z_floor, slab, rail_h, top, post=0.3, stanchions=()):
+def dark_gear(prefix):
+    """貨車の暗い柱・側ばり（sill）と、暗い側枠・車輪に明るい軸箱（axle）の走り装置の材質（#1012。石炭車・平らな貨車）"""
+    return {
+        "sill": mat(prefix + "_sill", lin((62, 60, 60), 1.0), rough=0.65, noise=(4.0, 0.08)),
+        "bogie": mat(prefix + "_bogie_dark", (0.035, 0.035, 0.038), rough=0.7),
+        "steel": mat(prefix + "_steel_dark", (0.10, 0.10, 0.105), rough=0.6, metal=0.3),
+        "axle": mat(prefix + "_axle_light", (0.50, 0.50, 0.51), rough=0.6),
+    }
+
+
+def flat_wagon(P, m, L, hw, z_floor, slab, rail_h, top, post=0.3, stanchions=(), joints=()):
     """平らな板の床（z_floor〜z_floor + slab）に、低い側板（床の上 rail_h。前後の端にも回す）と四隅の柱（top まで）。
     柱は今の絵の柱（前後 0.04・横 0.08 の割合）より細い 0.3m 角（約 2px。1px 未満にしない。art-style 1.3）。
-    stanchions は側板の途中に立てる杭の x の並び（長物用。柱と同じ太さで低い）。"""
+    stanchions は側板の途中に立てる杭の x の並び（長物用。柱と同じ太さで低い）。
+    joints は側板を区切る短い柱の x の並び（混載用。側板の縁と同じ高さ。#1012）。"""
     zt = z_floor + slab
     # 側ばり（暗い鋼。全幅・床の下面から）と板の床
     for s in (-1, 1):
@@ -167,12 +183,20 @@ def flat_wagon(P, m, L, hw, z_floor, slab, rail_h, top, post=0.3, stanchions=())
     # 低い側板（外面は車体の幅 hw の 0.01 内。柱は外面 hw）と前後の妻板
     e = hw - 0.01
     for s in (-1, 1):
-        y0, y1 = side_y(s, e, -0.06, 0.0)
+        y0, y1 = side_y(s, e, -0.03, 0.0)
         box(f"rail{s}", -L + post, -post, y0, y1, zt - 0.02, zt + rail_h - 0.02, m["side"], parent=P)   # 上は縁（railtop）の下に隠れる（同じ平面で重ねない。#799）
-        y0, y1 = side_y(s, e, -0.09, 0.012)
-        box(f"railtop{s}", -L + post - 0.01, -post + 0.01, y0, y1, zt + rail_h - 0.07, zt + rail_h, m["side"], bevel=0.015, parent=P)
+        y0, y1 = side_y(s, e, -0.06, -0.03)
+        box(f"railin{s}", -L + post, -post, y0, y1, zt - 0.02, zt + rail_h - 0.03, m["inner"], parent=P)   # 内の面は板の色
+        y0, y1 = side_y(s, e, -0.13, 0.012)   # 奥の側の縁が切れ切れの点にならない太さ（約 1px。#1012）
+        box(f"railtop{s}", -L + post - 0.01, -post + 0.01, y0, y1, zt + rail_h - 0.11, zt + rail_h, m["rim"], bevel=0.015, parent=P)
+        for x in joints:
+            y0, y1 = side_y(s, hw, -0.05, 0.014)   # 縁（hw + 0.002）より外へ出し、縁まで区切る
+            box(f"joint{x:.2f}{s}", x - 0.14, x + 0.14, y0, y1, z_floor + 0.01, zt + rail_h - 0.01, m["sill"], parent=P)
     for tag, (a, b) in (("f", (-0.07, -0.02)), ("r", (-L + 0.02, -L + 0.07))):   # 前後の梁（hs）の端より 1cm 内（同じ平面で重ねない。#799）
-        box(f"endb{tag}", a, b, -e + post, e - post, zt - 0.02, zt + rail_h, m["side"], parent=P)
+        mid = (a + b) / 2
+        (oa, ob), (ia, ib) = ((mid, b), (a, mid)) if tag == "f" else ((a, mid), (mid, b))
+        box(f"endb{tag}", oa, ob, -e + post, e - post, zt - 0.02, zt + rail_h, m["side"], parent=P)
+        box(f"endin{tag}", ia, ib, -e + post, e - post, zt - 0.02, zt + rail_h - 0.01, m["inner"], parent=P)
     # 四隅の柱（全高）と、側板の途中の杭
     for x0, x1 in ((-post, 0.0), (-L, -L + post)):
         for s in (-1, 1):
@@ -186,9 +210,11 @@ def flat_wagon(P, m, L, hw, z_floor, slab, rail_h, top, post=0.3, stanchions=())
 
 def finish_flat(P, m, L):
     """平らな貨車（長物用・混載用）の連結のすき間 2px（車体を前後で縮める）と会社の色1（#819）。積み荷を置く前に呼ぶ。
-    側板（side。前後の妻板も）は段 0、側ばり・柱・杭（sill）は 1 段暗くして、側板との境を見せる。床の板（deck）は茶のまま"""
+    会社の色は側板・妻板の外の面（side）と上の縁（rim）だけ。側ばり・柱・杭（sill）は暗い決まった色、床の板（deck）は茶のまま（#1012）。
+    縁の上の面は幅 1px に満たず、上の段（6）だと斜めの向きで明るい点の並びになるので、側面と同じ段にする"""
     gap.trim_ends(P, L)
-    player_paint(P, {m["side"]: 0, m["sill"]: -1})
+    player_paint(P, {m["side"]: 0})
+    player_paint(P, {m["rim"]: 0}, steps=dict(FACE_STEPS, top=FACE_STEPS["side"]))
 
 
 # ---- 積み荷（道路のトラックと同じ材質・同じ形）----
@@ -262,7 +288,7 @@ def furniture(P, m, L, z0, spans):
 
 # ---- 混載用の貨車（標準軌・広軌・狭軌で同じ形。大きさと家具の高さだけが違う）----
 
-MIX_DECK = (104, 96, 88)     # 今の絵の床と枠の色（draw_vehicles.py の MIX_DECK）
+MIX_DECK = (94, 70, 48)      # 床の板の茶（長物車も同じ）。前の灰（104, 96, 88）は道床の砂利と同じ色で、空の貨車の床が抜けて見えた（#1012）
 SLAB = 0.15                  # 床の厚み（draw_trains.py の _SLAB）
 RAIL_H = 0.45                # 低い側板の高さ（draw_trains.py の _RAIL）
 
@@ -289,7 +315,7 @@ def build_mixed(variant, name, real_length_m, width_m, floor_m, top_m, gear, loa
     m.update(flat_materials(name, MIX_DECK))
     m.update(load_materials(name))
     running_gear(P, m, L, floor_m, gear)
-    flat_wagon(P, m, L, hw, floor_m, SLAB, RAIL_H, top_m)
+    flat_wagon(P, m, L, hw, floor_m, SLAB, RAIL_H, top_m, joints=tuple(-L * t for t in (0.27, 0.5, 0.73)))
     finish_flat(P, m, L)
     if row == "Moebel":
         furniture(P, m, L, floor_m + SLAB, [(a, b, f * width_m, h) for a, b, f, h in loads])
@@ -304,11 +330,13 @@ COAL_WALL = 0.07               # 壁の厚み
 
 
 def coal_materials(prefix):
+    """会社の色になるのは、壁の外の面（body）と下ろし戸（door。1 段下）だけ。上の縁・縦の補強・側ばりは暗い決まった色（rib・sill）、
+    壁の内の面は中の床と同じ暗い鋼（inside）（#1012。平らな貨車と同じ考え）"""
     m = gear_materials(prefix)
-    m["body"] = mat(prefix + "_body", lin(COAL_STEEL, 1.4), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.1, bump=(30, 0.04))
-    # 縦の補強と下ろし戸は、壁と同じ鋼の色でも別の材質にする（会社の色にしたとき、壁より 1・2 段暗くして面の境を見せるため。#819）
-    for k in ("rib", "door"):
+    m.update(dark_gear(prefix))
+    for k in ("body", "door"):
         m[k] = mat(f"{prefix}_{k}", lin(COAL_STEEL, 1.4), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.1, bump=(30, 0.04))
+    m["rib"] = mat(prefix + "_rib", lin((98, 97, 99), 1.0), rough=0.65, noise=(4.0, 0.06))   # 石炭の黒・中の暗い床と分かれる暗さ
     m["inside"] = mat(prefix + "_inside", lin(COAL_INSIDE, 1.15), rough=0.8, noise=(6.0, 0.12), bump=(60, 0.1))
     m["coal"] = mat(prefix + "_coal", (0.006, 0.006, 0.007), rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))   # 道路の石炭と同じ
     return m
@@ -326,24 +354,29 @@ def coal_body(P, m, L, hw, z0, z1, sole, end_rib_y):
         box(f"sole{s}", -L + 0.02, -0.02, y0, y1, z0, z0 + sole, m["frame"], parent=P)
     box("inside", -L + WALL, -WALL, -e + WALL, e - WALL, z0 + 0.15, z0 + 0.25, m["inside"], parent=P)
     for s in (-1, 1):
-        y0, y1 = side_y(s, e, -WALL, 0.0)
+        y0, y1 = side_y(s, e, -WALL / 2, 0.0)
         box(f"wall{s}", -L + 0.03, -0.03, y0, y1, z0, z1 - 0.08, m["body"], parent=P)
-        y0, y1 = side_y(s, e, -WALL - 0.02, 0.03)
-        box(f"rim{s}", -L + 0.01, -0.01, y0, y1, z1 - 0.1, z1, m["body"], bevel=0.02, parent=P)
+        y0, y1 = side_y(s, e, -WALL, -WALL / 2)
+        box(f"wallin{s}", -L + 0.05, -0.05,y0, y1, z0 + 0.01, z1 - 0.09, m["inside"], parent=P)
+        y0, y1 = side_y(s, e, -WALL - 0.05, 0.03)   # 奥の縁が点線にならない太さ（約 1px。#1012）
+        box(f"rim{s}", -L + 0.01, -0.01, y0, y1, z1 - 0.13, z1, m["rib"], bevel=0.02, parent=P)
         # 縦の補強（両端に 2 本ずつ）と、真ん中の下ろし戸（板を少し浮かせ、両脇に補強の形の柱）
         for x in (-0.15, -1.3, -L + 1.3, -L + 0.15):
             y0, y1 = side_y(s, e, 0.0, 0.03)
-            box(f"rib{s}{x:.2f}", x - 0.1, x + 0.1, y0, y1, z0 + sole, z1 - 0.1, m["rib"], parent=P)
+            box(f"rib{s}{x:.2f}", x - 0.1, x + 0.1, y0, y1, z0 + sole, z1 - 0.13, m["rib"], parent=P)
         y0, y1 = side_y(s, e, 0.0, 0.015)
         dx = (-L / 2 - 0.85, -L / 2 + 0.85)
         box(f"door{s}", dx[0], dx[1], y0, y1, z0 + sole + 0.05, z1 - 0.18, m["door"], parent=P)
         for x in dx:
             y0, y1 = side_y(s, e, 0.0, 0.03)
-            box(f"dpost{s}{x:.2f}", x - 0.09, x + 0.09, y0, y1, z0 + sole, z1 - 0.1, m["rib"], parent=P)
+            box(f"dpost{s}{x:.2f}", x - 0.09, x + 0.09, y0, y1, z0 + sole, z1 - 0.13, m["rib"], parent=P)
     for tag, (a, b) in (("f", (-WALL - 0.03, -0.03)), ("r", (-L + 0.03, -L + WALL + 0.03))):
-        box(f"endw{tag}", a, b, -e + WALL, e - WALL, z0, z1 - 0.08, m["body"], parent=P)
-        ra, rb = (a, b + 0.01) if tag == "f" else (a - 0.01, b)   # 側の縁の端（0.01）より 1cm 内、上も 1cm 低い（同じ平面で重ねない。#799）
-        box(f"endrim{tag}", ra, rb, -e, e, z1 - 0.1, z1 - 0.01, m["body"], bevel=0.02, parent=P)
+        mid = (a + b) / 2
+        (oa, ob), (ia, ib) = ((mid, b), (a, mid)) if tag == "f" else ((a, mid), (mid, b))
+        box(f"endw{tag}", oa, ob, -e + WALL, e - WALL, z0, z1 - 0.08, m["body"], parent=P)
+        box(f"endin{tag}", ia, ib, -e + WALL, e - WALL, z0 + 0.01, z1 - 0.09, m["inside"], parent=P)
+        ra, rb = (a - 0.05, b + 0.01) if tag == "f" else (a - 0.01, b + 0.05)   # 側の縁の端（0.01）より 1cm 内、上も 1cm 低い（同じ平面で重ねない。#799）
+        box(f"endrim{tag}", ra, rb, -e, e, z1 - 0.12, z1 - 0.01, m["rib"], bevel=0.02, parent=P)
         for y in (-end_rib_y, end_rib_y):
             xa, xb = (b, b + 0.02) if tag == "f" else (a - 0.02, a)
             box(f"endrib{tag}{y}", xa, xb, y - 0.08, y + 0.08, z0, z1 - 0.1, m["rib"], parent=P)
@@ -362,9 +395,9 @@ def build_coal(variant, name, prefix, real_length_m, width_m, floor_m, body_z, t
     # 端ばりは全幅で、辞書の床の下面まで下ろす（斜めの向きの外接の下の端が、決まりの箱の床の角で決まる）
     ends(P, m, L, hw - 0.02, floor_m, body_z + 0.02, xe=0.02)
     coal_body(P, m, L, hw, body_z, top_m, sole, end_rib_y)
-    # 連結のすき間 2px（車体を前後で縮める）と、会社の色1（壁・縁・端の壁。補強は 1 段、戸は 2 段暗い。#819）
+    # 連結のすき間 2px（車体を前後で縮める）と、会社の色1（壁の外の面。戸は 1 段下。#819・#1012）
     gap.trim_ends(P, L)
-    player_paint(P, {m["body"]: 0, m["rib"]: -1, m["door"]: -2})
+    player_paint(P, {m["body"]: 0, m["door"]: -1})
     if row == "Kohle":
         # 3 つの山（ショベルで積んだ山）。縮めた壁（前後 GAP_TRIM_M ずつ内側）の内に収め、縁は壁の中に下ろす。頂は壁の上から 0.35m（今の絵の石炭の箱は 0.15m）
         top = top_m + 0.15

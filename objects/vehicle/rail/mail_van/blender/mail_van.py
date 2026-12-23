@@ -2,7 +2,8 @@
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
 前の Pillow の絵（赤の車体・黄の帯・引き戸・端の小窓の箱）の形と色の系統を保つ:
-- 色（#819）: 車体の側面と妻は会社の色2（補助色。郵便を表す色。前 5・側 4・後ろ 3・上 6、引き戸・貫通戸は 2 段下）、裾の帯（床の下面 0.9m 〜 1.3m）は会社の色1。
+- 色（#819）: 車体の側面と妻は会社の色2（補助色。郵便を表す色。前 4・側 3・後ろ 2。引き戸も同じ段、戸の縁・継ぎ目・貫通戸は 1 段下。#1012）、裾の帯（床の下面 0.9m 〜 1.3m）は会社の色1。
+  引き戸の真ん中に、郵便の印の白い封筒（road_vehicle_parts.mail_mark。郵便のトラックと同じ）。
   屋根・通風器は灰（決まった色）。妻の肩から下 0.15m は会社の色にせず屋根の灰（連結の継ぎ目に会社の色の点線を出さない）。
   車体を前後で GAP_TRIM_M ずつ短くした（gap.trim_ends。連結のすき間 2px）。
 - 形: 前後同形の箱に丸い屋根（vehicle_parts.extrude_roof。超楕円 n=4）。側面の真ん中に暗い引き戸（今の絵の 0.40〜0.60・1.3〜2.7m）、
@@ -11,7 +12,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 モデルの座標（親のローカル。m、拡大前）: x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。
 """
 import gap
-from common import PLAYER_UNDER, box, mat, player_paint
+from common import FACE_STEPS, PLAYER_UNDER, box, mat, player_paint
+from road_vehicle_parts import mail_mark
 from vehicle_parts import extrude_roof, mirror, roof_profile, side_y
 from wagon_parts import bogies, ends, fish_belly, gear_materials, length_m, place
 
@@ -36,6 +38,9 @@ WHEEL_Y = 0.72
 DOOR = (0.40, 0.60)   # 引き戸（前からの割合。今の絵）
 WINDOWS = ((0.10, 0.18),)   # 小さな窓（前の半分。後ろは前後対称）
 WIN_Z = (2.0, 2.7)
+LINE = 0.16           # 戸の縁・板の継ぎ目の太さ（約 1px）
+JOINTS = (0.29, 0.71)   # 側面の板の継ぎ目（前からの割合。窓と引き戸の間）
+MARK = (0.85, 1.42, 2.62)   # 郵便の印（引き戸の真ん中）: 長さの半分・下・上
 
 
 def materials():
@@ -43,6 +48,8 @@ def materials():
     # 車体・戸は会社の色2、帯は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える）。ここの色は下に描く灰（#819）
     m["body"] = mat("mail_body", PLAYER_UNDER, rough=0.45, spec=0.45)
     m["door"] = mat("mail_door", PLAYER_UNDER, rough=0.5, spec=0.4)
+    m["gdoor"] = mat("mail_gdoor", PLAYER_UNDER, rough=0.5, spec=0.4)   # 妻の貫通戸
+    m["line"] = mat("mail_line", PLAYER_UNDER, rough=0.5, spec=0.4)     # 戸の縁・継ぎ目
     m["roof"] = mat("mail_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))   # 屋根の灰（決まった色。#819）
     m["band"] = mat("mail_band", PLAYER_UNDER, rough=0.45, spec=0.45)
     m["bellows"] = mat("mail_bellows", (0.035, 0.035, 0.04), rough=0.8, bump=(40, 0.2))
@@ -79,6 +86,11 @@ def build(variant):
         ya, yb = side_y(s, e, 0.0, 0.035)
         box(f"drail{s}", x0 - 0.3, x1 + 0.3, ya, yb, 2.72, 2.8, m["beam"], parent=P)
         box(f"dhandle{s}", x1 - 0.25, x1 - 0.17, ya, yb, 1.7, 2.2, m["rail"], parent=P)
+        # 描き込み（#1012）: 引き戸の両端の縁・板の継ぎ目（車体より 1 段下の線）と、引き戸の真ん中の郵便の印
+        ya, yb = side_y(s, e, -0.01, 0.027)
+        for k, x in enumerate((x0 + LINE / 2, x1 - LINE / 2, *(-t * L for t in JOINTS))):
+            box(f"line{s}{k}", x - LINE / 2, x + LINE / 2, ya, yb, BAND_TOP + 0.01, 2.71, m["line"], parent=P)
+        mail_mark(P, "mailvan", s, s, e + 0.02, -L / 2, MARK[0], MARK[1], MARK[2])
         # 小さな窓（暗い枠とガラス）
         for k, (a, b) in enumerate(sorted(sp) for sp in mirror(tuple((-t1 * L, -t0 * L) for t0, t1 in WINDOWS), L)):
             ya, yb = side_y(s, e, -0.02, 0.02)
@@ -96,10 +108,12 @@ def build(variant):
         xa, xb = xr(0.0, XE - 0.01)
         box(f"bellows{tag}", xa, xb, -0.55, 0.55, BAND_TOP - 0.1, eave - 0.05, m["bellows"], parent=P)
         xa, xb = xr(-0.02, XE - 0.005)
-        box(f"gdoor{tag}", xa, xb, -0.4, 0.4, BAND_TOP, eave - 0.15, m["door"], parent=P)
+        box(f"gdoor{tag}", xa, xb, -0.4, 0.4, BAND_TOP, eave - 0.15, m["gdoor"], parent=P)
         xa, xb = xr(0.0, XE)
         box(f"gwin{tag}", xa, xb, -0.25, 0.25, 2.2, 2.85, m["glass"], parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#819）。車体を前後で GAP_TRIM_M ずつ短くする
-    player_paint(P, {m["body"]: 0, m["door"]: -2}, sub=True, end_cap=(eave - 0.15, m["roof"]))   # 車体は色2（補助色）
+    # 車体は色2（補助色）。明るい黄が浮くので 1 段下、引き戸も同じ段、線と貫通戸はその 1 段下。戸の上の端は側面と同じ段（上の段だと明るい線が出る）（#1012）
+    player_paint(P, {m["body"]: -1, m["door"]: -1, m["line"]: -2, m["gdoor"]: -2}, sub=True, steps=dict(FACE_STEPS, top=FACE_STEPS["side"]),
+                 end_cap=(eave - 0.15, m["roof"]))
     player_paint(P, {m["band"]: 0})   # 裾の帯は色1
     return P
