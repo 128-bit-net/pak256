@@ -490,7 +490,7 @@ def air_widths():
         text(d, ((lo + hi) / 2, oy + size + 32), "%.2f タイル（約 %.1fm）" % (width, width * TILE_M), 16, DIM, "ma")
     ox, oy = 720, 90
     tile(ox, oy, "駅（下につながる＝北向き）")
-    d.rectangle([ox + 6, oy + 6, ox + size - 6, oy + size - 1], fill=apron)
+    d.rectangle([ox + 1, oy + 1, ox + size - 1, oy + size - 1], fill=apron)
     d.rectangle([ox + 0.01 * size, oy + 0.10 * size, ox + 0.15 * size, oy + 0.90 * size], fill=(60, 96, 140))
     text(d, (ox + 0.17 * size, oy + 0.80 * size), "ターミナル\n（脇の奥の辺）", 15)
     stop_y = oy + size - 0.50 * size

@@ -797,6 +797,7 @@ SIGN_BOX_M = {"GATE_BOX": (0.48, 0.48, 1.35)}  # 遮断機の箱。灯の後ろ�
 SIGN_M.update({"POST_W": 0.42, "POST_STRIPE": 0.79, "SIGN_T": 0.10, "ARM_W": 0.36})  # 遮断かんの縞は ami_way_crossing.CROSSINGS の arm
 SIGN_ANGLE_DEG = 30  # X 字の板の、水平からの傾き
 ROAD_DECK_HALF_M, RAIL_DECK_HALF_M = 9.0, 2.4  # 道路は街の道路の縁石の外の端（街どうしの舗装の端 8.8 の外）
+FIXED_DECK_HALF_M = 3.8  # 狭軌・広軌の、床が上がらない橋（#974）。水の上に描かれる線路の道床（下の半幅 3.1）と草を、画面で隠しきる幅
 ROAD_RAILING_H_M, RAIL_RAILING_H_M = 1.1, 1.84  # 床の面から。線路は床がレールの頭の約 0.74 下なので、頭から 1.1（#438）
 PANEL_SKIN = 0.0005  # 踏切の踏板に残す厚み（描く単位 = 約 1mm）。0 だと上下の面が重なる。画面では見えない
 DECK_BASE_DROP = 0.005  # 歩道の面が路面より下がる量（描く単位 = 約 0.013m）。0 にすると路面の板と重なり、基盤の色が路面に出る
@@ -965,13 +966,27 @@ def water_from_way(canal_png):
     return check
 
 
+def open_cells_only(func):
+    """差し替え: 開いた絵（列 0・2。下りた床）だけをシートに書き、閉じた絵（列 1・3。立った床）は透明のまま残す（#974）。"""
+    def keep(original):
+        def sheet(cells, *args):
+            return original({key: path for key, path in cells.items() if key[1] % 2 == 0}, *args)
+
+        return sheet
+
+    override(func, {"make_sheet": keep})
+
+
 def canal_crossing(name):
     """運河の跳ね橋。waytype[0] が道路なら道路の床、線路なら線路の床。"""
     (way, spec), (canal, _) = way_specs()
     rail_kind = spec.get("kind") == "track"
     railing = RAIL_RAILING_H_M if rail_kind else ROAD_RAILING_H_M
+    fixed = ami_way_hooks.fixed_drawbridge(SPEC)
+    if fixed:
+        open_cells_only(R.canal_crossing_sheet)
     override(R.canal_crossing_sheet, {"ROAD_DECK_HALF": lambda v: ROAD_DECK_HALF_M / UNIT_M,
-                                      "RAIL_DECK_HALF": lambda v: RAIL_DECK_HALF_M / UNIT_M,
+                                      "RAIL_DECK_HALF": lambda v: (FIXED_DECK_HALF_M if fixed else RAIL_DECK_HALF_M) / UNIT_M,
                                       "RAILING_H": lambda v: railing / UNIT_M})
     parts = ami_way_crossing.drawbridge(R.canal_crossing_sheet, SPEC["look"], not rail_kind) if "look" in SPEC else {}  # #955
     if not rail_kind and set(SPEC.get("weathering", {})) - {"railing"}:

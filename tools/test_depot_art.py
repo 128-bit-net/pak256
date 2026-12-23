@@ -198,13 +198,24 @@ class DepotSheets(unittest.TestCase):
                 self.assertGreaterEqual(count, 500)
 
     def test_windows_are_lit_at_night(self):
-        """夜に灯る窓の色が、どの向き・季節でも手前の絵にある（前の車庫は 1 つの向きで 364 画素。その 3 分の 1 から 1.5 倍）。奥の絵・カーソル・アイコンには無い。"""
+        """夜に灯る窓の色が、どの向き・季節でも手前の絵にある（前の車庫は 1 つの向きで 364 画素。その 3 分の 1 から 1.5 倍）。奥の絵の窓は、手前の絵の同じ画素の窓だけ（#992）。カーソル・アイコンには無い。"""
         window = 0x57656F
         for key, layout, snow in self.each():
             with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
                 counts = [sum(n for n, (r, g, b) in self.cell(key, k, layout, snow).getcolors(1 << 16) if r << 16 | g << 8 | b == window) for k in "bf"]
-                self.assertEqual(counts[0], 0)
+                back, front = (self.cell(key, k, layout, snow) for k in "bf")
+                extra = [1 for p, q in zip(zip(*[iter(back.tobytes())] * 3), zip(*[iter(front.tobytes())] * 3)) if bytes(p) == window.to_bytes(3, "big") and p != q]
+                self.assertEqual(extra, [])
                 self.assertTrue(120 <= counts[1] <= 546, counts[1])
+
+    def test_back_picture_is_the_front_where_the_front_hides_it(self):
+        """手前の絵が不透明な所の奥の絵は、手前の絵と同じ（#992）。上の高架で手前の絵が切れても、壁の上の黒い線が出ない。"""
+        for key, layout, snow in self.each():
+            with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
+                back, front = (self.cell(key, k, layout, snow) for k in "bf")
+                pairs = zip(zip(*[iter(back.tobytes())] * 3), zip(*[iter(front.tobytes())] * 3))
+                clear = bytes(rd.CLEAR)
+                self.assertEqual(sum(1 for p, q in pairs if bytes(q) != clear and p != q), 0)
 
     def test_cursor_and_icon_have_no_special_colours(self):
         n = rd.SHEET_CELL

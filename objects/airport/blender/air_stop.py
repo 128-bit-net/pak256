@@ -38,7 +38,7 @@ def build(variant):
     else:
         for name, glass, _ in LIT:
             sc.M[name] = sc.M[glass]
-    stand_small(sc, STOP[sc.layout])
+    stand_small(sc, STOP[sc.layout], full=not sc.icon)
     B(X0 - 0.03, X1 + 0.06, Y0 - 0.06, Y1 + 0.06, 0, 0.3, "conc", name="plinth")
     # 屋根の形（奥が低く、乗り場の側へ跳ね上がって、外へ 2m 出る）
     def zt(x):

@@ -744,3 +744,26 @@ DC-10 級（`pak256_airliner_dc10`）・A300B4 級・777-300ER 級（`pak256_air
 
 出典: #913・#922、ユーザーの「案 A、雪でも見える濃さに」と、ゲームで確かめる前提の段階 3 の灰色の承認（2026-12-22）。[差し替えの記録](records/2026-12-22_smoke-redraw.md)。
 
+## 13. 舗装・升に敷く絵・記号（#940・#941・#943）
+
+値と決まりは次の文書にある（ここには写さない）。
+
+| 物 | 選んだ案 | 決まりの場所 |
+|---|---|---|
+| 滑走路・誘導路・エプロン・路肩 | 案 A（整ったコンクリート）に、案 B の使い込みを弱めて足す（[#930](https://github.com/128-bit-net/pak256/issues/930) → [#940](https://github.com/128-bit-net/pak256/issues/940)） | [airport.md](airport.md) の「舗装の絵」 |
+| 一方通行の矢印 | 案 B の形と大きさ、白に細く暗い縁取り（[#931](https://github.com/128-bit-net/pak256/issues/931) → #940） | [airport.md](airport.md) の「物」 |
+| 歩道・岩肌・工事中・送電の印 | [案の記録](records/2026-12-22_small-parts-ideas.md)から選んだ物 | [gui.md](gui.md) の「升に敷く絵」 |
+| 隠した建物の区画 | 案なし（描くときに決めた） | [gui.md](gui.md) の「升に敷く絵」 |
+| 崖の縁の柵 | 自然の升は案 A、建物の升は案 B | [ground.md](ground.md) |
+| 記号・選択の枠・矢印 | ツールバーのアイコンと同じ作風（#943） | [gui.md](gui.md) の「記号と枠の絵」と「置いた物」 |
+
+## 14. 街の車と歩行者（#939）
+
+案 B（色の組は [vehicles.md](vehicles.md) の「街の車」）。道路が黒く、等倍で 50px ほどの大きさなので、明るい 2 色塗りで動く車と読ませる。セダンは水色が会社の色の青と紛れるので緑にした（[案](records/2026-12-22_street-ideas.md)・[差し替え](records/2026-12-22_street-redraw.md)）。
+
+| 観点 | 決まり |
+|---|---|
+| 車の形 | 1930 年ごろ。細く長い鼻と縦の格子、丸い前照灯、前から後ろへ続く泥よけと踏み板、四角い客室、外に出た予備の車輪。泥よけの厚み・灯り・飾りの線は実物より太くして 2px 以上の面にする（`objects/citycar/citycars/blender/street_car.py`） |
+| 大きさ | [standards.md](standards.md) の 4 章 |
+| 夜の灯り | [player-color.md](player-color.md) の「夜と灯りの色」 |
+| 歩行者 | 1 画素ずつ決めた点の絵。頭の幅などは [pedestrians.md](pedestrians.md) |
