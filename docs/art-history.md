@@ -31,9 +31,24 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 
 公開前の版の行は `"ref": "origin/main"` で作ってよい。
 
+## 高さのある物（橋の坂・橋脚）
+
+`tiles` の 1 マスに `"z": <段>` を書くと、その分だけ上に描く（省くと 0）。地面の高さの端と、高さを上げた中の桁を分けて並べる。重ねない層のあるマスは、`cells` のその層を `null` にする。
+
+pak256 の道路の橋は、平地からの坂が 2 段（`backramp2`・`frontramp2`）なので、両端は `z` 無しで坂のコマ、中の桁は `"z": 2` にする（コマの番号は `infra/road/pak256_road_bridge/pak256_road_bridge.dat`）:
+
+```json
+{"cell": 512, "tile": 256,
+ "layers": ["infra/road/pak256_road_bridge/pak256_road_bridge.png", "infra/road/pak256_road_bridge/pak256_road_bridge.png"],
+ "tiles": [{"x": 0, "y": 0, "cells": [[1, 8], [5, 8]]},
+           {"x": 1, "y": 0, "z": 2, "cells": [[0, 3], [4, 3]]},
+           {"x": 2, "y": 0, "z": 2, "cells": [[0, 3], [4, 3]]},
+           {"x": 3, "y": 0, "cells": [[1, 6], [5, 6]]}]}
+```
+
 ## 版を足す
 
-1. 前の版の `ref` が `origin/main` なら、その版のタグに替える（替えないと、新しい版と同じ絵を読んで白い線が出ない）。公開のときに絵が変わっていたら、`--version` を付けて作り直す。
+1. 前の版の `ref` が `origin/main` なら、その版のタグに替える（替えないと、新しい版と同じ絵を読んで白い線が出ない）。公開のときに絵が変わっていたら、`--version` を付けて作り直す。シートが変わっていても、並べたコマが同じなら図は 1 画素も変わらない。そのときは issue の画像の URL を差し替えず、本文の日付だけを直す（[#978](https://github.com/128-bit-net/pak256/issues/978)）。
 2. 絵が変わったかを見る: `git log <前のタグ>..<新しいタグ> -- <シート>`。
 3. 設定の `versions` の末尾に `{"name": "<版>", "ref": "<タグ>", "night": true}` を足して、上のコマンドを流す。夜の図が要らない版は `"night"` を書かない（前の版の `"night"` は消してよい。画像は残る）。
 4. 画像と設定を PR でマージする。
@@ -42,7 +57,7 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 ## モデルの調べ方
 
 - 「進めたモデル」は、手元の会話の記録で、絵のシートを変えた PR を作った会話の本体（サブエージェントでない行）の `message.model`。`main` の squash コミットの `Co-Authored-By` と食い違うときは、会話の記録を正にする（知りたいのは実際に作業したモデルなので）。記録の無い PR だけ `Co-Authored-By` を使う。
-- effort は、手元の会話の記録の、そのモデルが作業をした行の `effort` の欄。「形を作ったモデル」は、同じ記録（`~/.claude/projects/` の `*.jsonl`。サブエージェントの分は `subagents/`）で、絵を描くコードを書き換えた行（ファイルの書き込み・編集と、書き込みをするコマンド）の `message.model` と `effort` の欄。名前が文の中に出てくるだけの物と、読むだけ・流すだけのサブエージェント（レビューなど）は数えない。
+- effort は、手元の会話の記録の、そのモデルが作業をした行の `effort` の欄。「形を作ったモデル」は、同じ記録（`~/.claude/projects/` の `*.jsonl`。サブエージェントの分は `subagents/`。pak256 のフォルダの分だけでなく、親フォルダなど別のプロジェクトの側にあることもあり、1 つだけを探すと 0 件になるので、全部のプロジェクトを探す）で、絵を描くコードを書き換えた行（ファイルの書き込み・編集と、書き込みをするコマンド）の `message.model` と `effort` の欄。名前が文の中に出てくるだけの物と、読むだけ・流すだけのサブエージェント（レビューなど）は数えない。
 - 会話は、行の `gitBranch`（PR のブランチ）で絞る。`main` のままの会話もあるので、見つからなければ、その PR を作った `gh pr create` の行がある会話を探す。
 - たどれない物は推測で埋めず「記録なし」と書く。
 - 公開の場に書くのは、モデルの名前・版・effort だけ。
