@@ -53,6 +53,10 @@ class ConvertTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertNotIn("ami_road_local.", "\n".join(out))
 
+    def test_ami_clip_below_is_dropped(self):
+        out = ami_way.convert_dat(AMI_DAT + "clip_below=0\n", "ami_road_local", "pak256_road_x", VALUES)
+        self.assertNotIn("clip_below", out)
+
     def test_leftover_ami_ref_stops(self):
         with self.assertRaises(SystemExit):
             ami_way.convert_dat(AMI_DAT + "image[ew][0]=ami_road_other.0.3,-128,-64\n", "ami_road_local", "pak256_road_x", VALUES)
@@ -258,6 +262,12 @@ class CommittedTest(unittest.TestCase):
         self.assertIn("waytype=track", lines)
         self.assertIn("system_type=7", lines)
         self.assertFalse([l for l in lines if l.startswith("frontimage")])
+
+    def test_no_deck_sets_clip_below(self):
+        """高架の下の物は切る（dat に clip_below を書かない）。0 にすると、床より高い建物の屋根が走る車両の手前に描かれる（#1044）。"""
+        for name, path in ami_way.specs().items():
+            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
+                self.assertNotIn("clip_below", f.read(), name)
 
     def test_crossing_speeds_follow_the_ways(self):
         """踏切の速さは、交わる道の way.json の topspeed（本体は道の組と速さで踏切を選ぶ）。"""

@@ -485,7 +485,7 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(key in cells[4], bool(d.get(key)), f"{p}: 表の扱う貨物と {key} が合わない")
 
 
-# 夜の灯り（#964）のある升。行ごとの列の並び（C = C9C9C9 の灯具・名板、w = 57656F か 4D4D4D の窓、C と w の両方は Cw、. = 無し）
+# 夜の灯り（#964）のある升。行ごとの列の並び（C = C9C9C9 の灯具・名板、w = 57656F か 4D4D4D の窓、C と w の両方は Cw、y = 標識の黄の印の FFFF53、. = 無し）
 _NONE8, _FAR = ["."] * 8, ["C"] * 8
 _RAIL = [_NONE8 + _FAR, _FAR + _NONE8, ["."] * 16]
 _FREIGHT = [_NONE8 + ["Cw"] * 8, ["Cw"] * 8 + _NONE8, ["."] * 16]
@@ -496,8 +496,8 @@ NIGHT_CELLS = {
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
     "road_stops/bus_stop": [["C"] * 8, _NONE8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
-    "ports/pier": [["w"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
-    "ports/canal_wharf": [["w"] * 8, _NONE8, _NONE8],
+    "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
+    "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
 }
 
@@ -514,7 +514,7 @@ class NightLightTest(unittest.TestCase):
                 row = []
                 for c in range(im.width // 256):
                     colors = set(im.crop((c * 256, r * 256, c * 256 + 256, r * 256 + 256)).get_flattened_data())
-                    mark = ("C" if (201, 201, 201) in colors else "") + ("w" if colors & {(87, 101, 111), (77, 77, 77)} else "")
+                    mark = ("C" if (201, 201, 201) in colors else "") + ("w" if colors & {(87, 101, 111), (77, 77, 77)} else "") + ("y" if (255, 255, 83) in colors else "")
                     row.append(mark or ".")
                 got.append(row)
             self.assertEqual(got, want + want[:-1], name)
@@ -525,8 +525,8 @@ class NightLightTest(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "objects", "station", "blender"))
         import stop_sheet
         clear = stop_sheet.tool_art.CLEAR
-        before = [(230, 230, 230), (163, 164, 163), (127, 46, 42), (44, 105, 68), (150, 110, 109), (163, 163, 155), clear]
-        after = [(201, 201, 201), (179, 179, 179), (255, 33, 29), (1, 221, 1), (150, 110, 109), (179, 179, 179), clear]
+        before = [(230, 230, 230), (163, 164, 163), (127, 46, 42), (44, 105, 68), (150, 110, 109), (163, 163, 155), (160, 135, 45), clear]
+        after = [(201, 201, 201), (179, 179, 179), (255, 33, 29), (1, 221, 1), (150, 110, 109), (179, 179, 179), (255, 255, 83), clear]
         cell = Image.new("RGB", (len(before), 1))
         cell.putdata(before)
         mask = Image.new("L", (len(before) * 3, 3), 1)
@@ -557,6 +557,27 @@ class NightLightTest(unittest.TestCase):
         self.assertEqual(out.getpixel((5, 150)), clear)
         self.assertEqual(out.crop((0, 256, 512, 512)).tobytes(), sheet.crop((0, 256, 512, 512)).tobytes())
         self.assertEqual(out.crop((256, 0, 512, 256)).tobytes(), sheet.crop((256, 0, 512, 256)).tobytes())
+
+    def test_lit_sheet_sign_with_window(self):
+        """sign=True は lamp の印の所だけを標識の決まりで灯し、同じ升のほかの印（小屋の窓）はふつうに灯す（桟橋・運河の船着き場。#1028）。"""
+        import tempfile
+
+        from PIL import Image
+        sys.path.insert(0, os.path.join(ROOT, "objects", "station", "blender"))
+        import lights
+        import stop_sheet
+        white, mark, glass = (230, 230, 230), (160, 135, 45), (60, 80, 100)
+        sheet = Image.new("RGB", (256, 256), white)
+        sheet.paste(mark, (0, 100, 256, 200))    # 板の中の黄の印
+        sheet.paste(glass, (0, 200, 256, 256))
+        with tempfile.TemporaryDirectory() as work:
+            mask = Image.new("L", (768, 768), lights.value("lamp"))
+            mask.paste(lights.value("window"), (0, 600, 768, 768))
+            mask.convert("RGBA").save(os.path.join(work, "b0_light.png"))
+            out = stop_sheet.lit_sheet(sheet, work, {"b0": (0, 0)}, sign=True)
+        self.assertEqual(out.getpixel((5, 5)), (201, 201, 201))
+        self.assertEqual(out.getpixel((5, 150)), (255, 255, 83))
+        self.assertIn(out.getpixel((5, 220)), {lights._rgb(c) for c in lights._WARM})
 
 
 class SnowArtTest(unittest.TestCase):

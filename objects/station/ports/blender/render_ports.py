@@ -30,6 +30,7 @@ from draw_ports import PORTS, icon_row  # noqa: E402
 
 CELL = 256
 CLEAR = tool_art.CLEAR
+SIGN_KEYS = ("pier", "canal_wharf")   # 丸板の標識がある物。lamp の印は停留所の標識の決まりで灯す（stop_sheet.sign_colors。#1028）
 ICON_BG = (84, 104, 134)   # 停留所の道具の絵と同じ（road_stops/draw_stops.py の ICON_BG）
 
 
@@ -100,7 +101,7 @@ def main(argv=None):
             print(f"[ports] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
         out = level_art(sheet(key, cells), f"station/ports/{key}")
-        lit_sheet(out, work, places(key)).save(os.path.join(PORTS_DIR, f"{key}.png"))
+        lit_sheet(out, work, places(key), key in SIGN_KEYS).save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
 
 

@@ -12,7 +12,8 @@
     ]
 
 線路・道路（路面電車・モノレールを含む）は駅の外で一時停止して、手前へ来る向き（e = 画面の右下へ）と奥へ行く向き（w = 左上へ）を撮る。
-飛行機は駅（駐機場）に止めて撮る。--measure は撮らずに、運んだ数と収入だけを読む。
+飛行機は駅（駐機場）に止めて撮る。--night は夜の明るさに固定して撮り、--zoom は拡大を選び（x1・x2 が既定。half・quarter は縮小）、
+--variant 名前=pak は後の右に案を足して並べる（何度でも。#1055）。--measure は撮らずに、運んだ数と収入だけを読む。
 待っている間、車両の位置が --stall 秒変わらなければ、名前と位置を出して落ちる。
 """
 import argparse
@@ -25,7 +26,7 @@ import time
 
 import convoy_stats
 import shot_compare as sc
-from game import TILE_RASTER, ZOOM_RATIOS, Game, add_drive_arguments, game_options
+from game import Game, NIGHT_MAX, TILE_RASTER, ZOOM_RATIOS, add_drive_arguments, game_options, map_brightness
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -53,6 +54,7 @@ SHOOT_AT = 10  # この升（OX からの数）を越えた所で止める
 PASS_SPAN = 5  # 速い車両は問い合わせの間に数升進むので、越えた後この升数までは撮る（駅にかからない範囲）
 DIRECTIONS = (("e", 1), ("w", -1))
 ZOOMS = ((3, "x1"), (0, "x2"))
+ZOOM_CHOICES = {"x1": 3, "x2": 0, "half": 6, "quarter": 8}  # game.ZOOM_RATIOS の番号
 CROP = (900, 560)
 LOW_ZOOM = 0  # 2 倍。飛んだ升は画面の下の方に来るので、1 升ぶん下を狙って車両を上へ寄せる（下が状態の帯で切れない）
 STALL = 60  # 位置がこの秒数変わらなければ落とす
@@ -226,15 +228,15 @@ def parked(y):
     return lambda prev, cur: cur[1] == y + 5 and abs(cur[0] - x) <= 1 and cur[2] == 0 and prev == cur
 
 
-def shot_names(row):
+def shot_names(row, zooms=ZOOMS):
     views = ["park"] if row["kind"] == "air" else [d for d, _ in DIRECTIONS]
-    return [f"{row['name']}_{view}_{label}" for view in views for _, label in ZOOMS]
+    return [f"{row['name']}_{view}_{label}" for view in views for _, label in zooms]
 
 
-def capture_zooms(g, folder, prefix, x, y):
+def capture_zooms(g, folder, prefix, x, y, zooms=ZOOMS):
     """両方の拡大で (x, y) の車両を撮る。{名前: 車両の升の中心が来る画面の座標}。"""
     centers = {}
-    for zoom, label in ZOOMS:
+    for zoom, label in zooms:
         name = f"{prefix}_{label}"
         down = 1 if zoom == LOW_ZOOM else 0  # (+1, +1) は画面の真下の升
         cx, cy = g.capture_at(os.path.join(folder, name + ".png"), x + down, y + down, zoom)
@@ -243,13 +245,13 @@ def capture_zooms(g, folder, prefix, x, y):
     return centers
 
 
-def shoot_row(g, row, k, folder, stall):
+def shoot_row(g, row, k, folder, stall, zooms=ZOOMS):
     y, centers = row_y(k), {}
     if row["kind"] == "air":
         cid = start_air(g, row, y)
         g.sq("debug.set_game_speed(1); return 1")
         x, py, _ = wait_for(g, cid, f"{row['name']} ({row['vehicle']})", parked(y), stall=stall)
-        return capture_zooms(g, folder, f"{row['name']}_park", x, py)
+        return capture_zooms(g, folder, f"{row['name']}_park", x, py, zooms)
     cid = ok_id(row, g.sq(start_script(row, y), timeout=60))
     for view, step in DIRECTIONS:
         g.sq("debug.set_game_speed(1); return 1")
@@ -258,7 +260,7 @@ def shoot_row(g, row, k, folder, stall):
         x, py, _ = position(g, cid)
         say(f"{row['name']} {view} 停止 {x},{py}")
         # 奥へ行く向きは、後ろの車両が画面の下に切れないように 1 升ずらす
-        centers.update(capture_zooms(g, folder, f"{row['name']}_{view}", x + (step < 0), py))
+        centers.update(capture_zooms(g, folder, f"{row['name']}_{view}", x + (step < 0), py, zooms))
     g.sq("debug.set_game_speed(1); return 1")  # pause() はもう一度呼んでも動き出さない
     return centers
 
@@ -318,11 +320,30 @@ def measure_rows(g, rows, seconds, stall, clock=time.monotonic, sleep=time.sleep
     return {name: (goods, revenue) for name, (goods, revenue, _) in totals.items()}
 
 
-def run_side(args, rows, pak_dir, folder, work):
+def check_night(folder, names):
+    """撮った画面が夜の暗さであることを確かめる（固定が効かないと、昼の絵が夜として並ぶ）。"""
+    for name in names:
+        level = map_brightness(os.path.join(folder, name + ".png"))
+        if level > NIGHT_MAX:
+            raise RuntimeError(f"{name}: 夜の画面が明るい（明るさ {level:.0f}、上限 {NIGHT_MAX}）。昼夜の固定が効いていない")
+
+
+def parse_variants(values):
+    """--variant の「名前=pak」の並びを [(名前, pak)] にする。形が違えば ValueError。"""
+    out = []
+    for value in values:
+        label, sep, path = value.partition("=")
+        if not (label.strip() and sep and path):
+            raise ValueError(f"--variant は 名前=pak の形: {value!r}")
+        out.append((label.strip(), path))
+    return out
+
+
+def run_side(args, rows, pak_dir, folder, work, zooms=ZOOMS):
     """1 つの pak でゲームを起動し、撮る（か測る）。(結果, ゲームの月) を返す。
     結果は、撮るときは {名前: 中心}、測るときは {名前: (数, 収入)}。"""
     with Game(args.env, args.save, args.port, work=work, pak_dir=pak_dir, port_range=args.port_range,
-              client=args.mcp_client, simuconf_extra=[*args.simuconf, "show_names = 0"], **game_options(args)) as g:
+              client=args.mcp_client, simuconf_extra=[*args.simuconf, "show_names = 0"], night=args.night, **game_options(args)) as g:
         build_all(g, rows, wait_full=not args.measure)
         if args.measure:
             towns = g.sq(town_script(rows), player_nr=1, timeout=120)
@@ -336,7 +357,9 @@ def run_side(args, rows, pak_dir, folder, work):
             result = {}
             for k, row in enumerate(rows):
                 say(f"{row['name']} を出す")
-                result.update(shoot_row(g, row, k, folder, args.stall))
+                result.update(shoot_row(g, row, k, folder, args.stall, zooms))
+                if args.night:
+                    check_night(folder, shot_names(row, zooms))
         month = g.month()
         g.check_fatal()
     if g.left_over:
@@ -351,6 +374,9 @@ def main(argv=None):
     ap.add_argument("--before", help="直す前の pak（直下に *.pak のあるフォルダか、配布の zip）")
     ap.add_argument("--after", required=True, help="直した後の pak（同）")
     ap.add_argument("--table", required=True, help="車両の表の .py（VEHICLES）")
+    ap.add_argument("--variant", action="append", default=[], help="後の右に並べる案の「名前=pak」（何度でも）")
+    ap.add_argument("--night", action="store_true", help="夜の明るさに固定して撮る")
+    ap.add_argument("--zoom", nargs="+", choices=list(ZOOM_CHOICES), default=["x1", "x2"], help="撮る拡大（既定 x1 x2）")
     ap.add_argument("--measure", action="store_true", help="撮らずに、運んだ数と収入だけを読む（--before は省ける）")
     ap.add_argument("--seconds", type=int, default=300, help="--measure で待つ上限の秒（既定 300）")
     ap.add_argument("--stall", type=float, default=STALL, help=f"位置がこの秒数変わらなければ落ちる（既定 {STALL}）")
@@ -369,30 +395,41 @@ def main(argv=None):
     extracted = None
     try:
         rows = load_table(args.table)
+        variants = parse_variants(args.variant)
+        if variants and args.measure:
+            raise ValueError("--variant は撮るときだけ")
+        zooms = tuple((ZOOM_CHOICES[z], z) for z in args.zoom)
         os.makedirs(out, exist_ok=True)
-        shots = [] if args.measure else [(name,) for row in rows for name in shot_names(row)]
+        shots = [] if args.measure else [(name,) for row in rows for name in shot_names(row, zooms)]
         if shots:
             import PIL.Image  # noqa: F401  Pillow が無ければ、撮り終えた後でなく起動の前に止める
             sc.clean_outputs(out, shots)
         extracted = tempfile.mkdtemp(prefix=sc.EXTRACTED, dir=out)
         paks = {side: sc.resolve_pak(getattr(args, side), os.path.join(extracted, side)) for side in sides}
+        labels = dict(sc.LABELS)
+        for i, (label, path) in enumerate(variants, 1):
+            side = f"variant{i}"
+            sides.append(side)
+            labels[side] = label
+            paks[side] = sc.resolve_pak(path, os.path.join(extracted, side))
         results, months = {}, {}
         for side in sides:
             folder = os.path.join(out, side)
             if shots:
                 os.makedirs(folder, exist_ok=True)
-            print(f"[vehicle_shot] {sc.LABELS[side]}: {paks[side]}", flush=True)
-            results[side], months[side] = run_side(args, rows, paks[side], folder, os.path.join(out, f"_game_{args.port}"))
-        if shots and months["before"] != months["after"]:
-            print(f"[vehicle_shot] 注意: 前と後でゲームの月が違う（{months['before']} と {months['after']}）。"
+            print(f"[vehicle_shot] {labels[side]}: {paks[side]}", flush=True)
+            results[side], months[side] = run_side(args, rows, paks[side], folder, os.path.join(out, f"_game_{args.port}"), zooms)
+        if shots and len(set(months.values())) != 1:
+            print(f"[vehicle_shot] 注意: 並べる画面でゲームの月が違う（{'・'.join(str(months[s]) for s in sides)}）。"
                   "季節で変わる絵は比べられない", file=sys.stderr, flush=True)
         for name, in shots:
             path = os.path.join(out, name + ".png")
             sc.compose(os.path.join(out, "before", name + ".png"), os.path.join(out, "after", name + ".png"),
-                       path, name, results["before"][name], CROP)
+                       path, name, results["before"][name], CROP,
+                       extra=[(labels[s], os.path.join(out, s, name + ".png")) for s in sides if s.startswith("variant")])
             print(f"[vehicle_shot] {path}", flush=True)
         if args.measure:
-            empty = [f"{sc.LABELS[s]}の {n}" for s, r in results.items() for n, (goods, revenue) in r.items()
+            empty = [f"{labels[s]}の {n}" for s, r in results.items() for n, (goods, revenue) in r.items()
                      if not (goods and revenue)]
             if empty:
                 raise RuntimeError(f"運んだ数か収入が 0 のまま: {', '.join(empty)}")

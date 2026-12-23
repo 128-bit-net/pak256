@@ -161,14 +161,15 @@ def way_files(path, spec):
 
 def convert_dat(text, base, name, values):
     """AMI の base の dat（ami_dat.py の出力）を、pak256 の name の dat にする。セルの並びは AMI のまま。
-    values は dat のキーの差し替えで、AMI の dat に無いキーは止める。"""
+    values は dat のキーの差し替えで、AMI の dat に無いキーは止める。
+    AMI の clip_below の行は持ち込まない（AMI は自分の絵で決めるが、pak256 はどの高架も切る。#1044）。"""
     source = text.splitlines()
     obj = next((line for line in source if line.startswith("obj=")), "obj=way")
     lines = [
         f"# {name}: tools/ami_way.py が way.json と AMI の道具（{base} の並び）から書き出す。手で直さない",
         obj, f"name={name}", f"copyright={COPYRIGHT}", f"cell_size={CELL_SIZE}",
     ]
-    skip = ("#", "obj=", "name=", "copyright=")
+    skip = ("#", "obj=", "name=", "copyright=", "clip_below=")
     left = dict(values)
     for line in source:
         if not line or line.startswith(skip):
