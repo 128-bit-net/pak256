@@ -84,6 +84,29 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertEqual(part.size, (10, 6))
         self.assertEqual(part.getpixel((4, 2)), (0, 0, 200, 255))
 
+    def test_frames_places_southern_tiles_shades_layers_and_skips_missing_sheets(self):
+        def one(color):
+            img = Image.new("RGBA", (8, 8), art_history.CLEAR + (255,))
+            img.paste(color + (255,), (3, 3, 5, 5))
+            return img
+        sheets = {"a": one((200, 0, 0)), "b": one((0, 0, 200))}
+        item = {"cell": 8, "tile": 8, "layers": ["a", "b"],
+                "tiles": [{"x": 0, "y": 0, "cells": [[0, 0], [0, 0]]}, {"x": 0, "y": 1, "cells": [[0, 0], [0, 0]]}]}
+        config = {"items": [item], "versions": [{"name": "v1", "ref": "r"}]}
+        with mock.patch.object(art_history, "sheet", lambda ref, path: sheets.get(path)):
+            got = art_history.frames(config, art_history.night_of)["v1"][0]
+            self.assertEqual(got.size, (6, 4))   # 南のマスは左下
+            self.assertEqual(got.getpixel((4, 0))[:3], art_history.darken((0, 0, 200)))   # 後の層が上
+            self.assertEqual(got.getpixel((0, 2))[:3], art_history.darken((0, 0, 200)))
+            del sheets["b"]
+            self.assertIsNone(art_history.frames(config)["v1"][0])
+
+    def test_wrapped_rows_take_their_own_height(self):
+        low, high = Image.new("RGBA", (4, 2), (200, 0, 0, 255)), Image.new("RGBA", (6, 8), (0, 0, 200, 255))
+        out = art_history.compose([[low, high]], [(4, 2), (6, 8)], 1, columns=1)
+        self.assertEqual(out.height, 2 + 8 + 2 * (art_history.TOP + art_history.BOTTOM))
+        self.assertEqual(out.width, art_history.SIDE * 2 + 6)
+
     def test_night_lights_a_translucent_window_over_its_wall(self):
         img = Image.new("RGBA", (16, 8), art_history.CLEAR + (255,))
         img.paste((200, 200, 200, 255), (0, 0, 8, 8))          # 1 コマ目は壁
