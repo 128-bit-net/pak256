@@ -58,7 +58,9 @@ class ArtHistoryTest(unittest.TestCase):
             old.write_bytes(b"old")
             art_history.main(path, tmp)
             self.assertEqual(old.read_bytes(), b"old")
-            self.assertTrue((Path(tmp) / "v2-night.png").exists())
+            self.assertTrue((Path(tmp) / "v2.png").exists())
+            with Image.open(Path(tmp) / "v2-night.png") as night:
+                self.assertEqual(night.getpixel((night.width // 2, art_history.TOP + 6)), art_history.darken((0, 0, 200)))
             with Image.open(Path(tmp) / "first-and-last.png") as both:
                 self.assertEqual(both.width, 20 + art_history.SIDE * 2)   # slots の幅
                 middle = both.width // 2, art_history.TOP + 6

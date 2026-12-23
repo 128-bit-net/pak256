@@ -25,7 +25,7 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 
 - まだ無い版の画像だけを作る（何かを作ったときは `first-and-last.png` も作り直す）。すでにある版の画像を作り直すときは `--version <name>` を付ける。
 - 出力の「線」は白い線の付いた物。「線」が空の版は、設定の行と画像を消して載せない（夜の図の「線」はいつも空）。
-- 初めて作る種類では、出力の「枠」の値を設定の `slots` に書く。後から作る版の並びがそろう。枠より大きい絵が出たら注意が出て、その版だけ並びがずれる。
+- 初めて作る種類では、出力の「枠」の値を設定の `slots` に書く。後から作る版の並びがそろう。枠より大きい絵があると注意が出て、枠が広がる。その後に作る画像（作り直す版と `first-and-last.png` も）の並びが、公開済みの版とずれる。
 
 公開前の版の行は `"ref": "origin/main"` で作ってよい。
 
@@ -35,7 +35,7 @@ python -X utf8 tools/art_history.py tools/art_history_vehicles.json docs/records
 2. 絵が変わったかを見る: `git log <前のタグ>..<新しいタグ> -- <シート>`。
 3. 設定の `versions` の末尾に `{"name": "<版>", "ref": "<タグ>", "night": true}` を足して、上のコマンドを流す。夜の図が要らない版は `"night"` を書かない（前の版の `"night"` は消してよい。画像は残る）。
 4. 画像と設定を PR でマージする。
-5. issue の本文に見出しを足し（今の絵の日付も直す）、画像の URL はマージしたコミットに固定する（`https://github.com/128-bit-net/pak256/blob/<SHA>/docs/records/…/<版>.png?raw=true`）。`first-and-last.png` の URL も新しいコミットに替える。前の版の URL は変えない。
+5. issue の本文に見出しを足し（今の絵の日付も直す）、画像の URL はマージしたコミットに固定する（`https://github.com/128-bit-net/pak256/blob/<SHA>/docs/records/…/<版>.png?raw=true`）。`first-and-last.png` の URL も新しいコミットに替える。手順 1 で作り直した版の URL も新しいコミットに替える。ほかの前の版の URL は変えない。
 
 ## モデルの調べ方
 
