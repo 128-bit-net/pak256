@@ -85,7 +85,7 @@ class SetTest(unittest.TestCase):
     def test_examples_apply_to_the_buildings(self):
         names = [os.path.basename(p)[:-5] for p in glob.glob(os.path.join(BUILDINGS, "*.yaml"))]
         self.assertIn("house_small", names)
-        dats = {n: dat(n) for n in names}
+        dats = {n: dat(n, 1950, 1990) for n in names}   # 1900 年でなく引退もする年にして、reset_years の抜けを見る
         sets = town_mix.load_sets(SETS)
         applied = {name: town_mix.apply_set(dats, spec) for name, spec in sets.items()}
         self.assertEqual(len(applied["P0"]), 11)
@@ -93,6 +93,8 @@ class SetTest(unittest.TestCase):
                          {"apartment": ("1900", "1980"), "apartment_gable": ("1950", None), "office_brick": ("1900", "1980"),
                           "store_round": ("1960", None), "shop": ("1900", None)})
         self.assertEqual(len(applied["P2"]), 15)
+        for name in ("P0", "P1", "P2"):
+            self.assertEqual({years(t) for t in applied[name].values()}, {("1900", None, None)}, name)
         for name, kept in (("P3a", ["house_wide"]), ("P3b", ["house_wide", "row_house"]),
                            ("P3c", ["house_small", "house_wide", "row_house"])):
             self.assertEqual(sorted(n for n, t in applied[name].items() if years(t)[2]), kept, name)
