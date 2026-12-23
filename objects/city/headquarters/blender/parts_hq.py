@@ -208,6 +208,7 @@ def arch_window(k, side, p, a, z, w, h, nx, ny, bar=0.1):
 def block(k, r, zf, floors, bays, seed, skip=(), lit=None):
     """煉瓦の棟。r = (x0, x1, y0, y1)、zf: 1 階の床の高さ、floors: 階ごとの高さ、bays = (y の面・x の面の窓の数)。4 つの面とも窓を並べる。
     skip: 窓を置かない所 (面, 下限, 上限, 階の数)。lit: 夜に点く窓 {(面, 階, 並びの番号): 灯りの名前}（番号は skip の窓も数える。0 から）。
+    1 階の窓は全部点く（lit に無い窓は warm_dim。#1028）。
     壁の上端の高さを返す"""
     lit = dict(lit or {})
     x0, x1, y0, y1 = r
@@ -222,7 +223,7 @@ def block(k, r, zf, floors, bays, seed, skip=(), lit=None):
             for i, a in enumerate(spread(a0 + 0.5, a1 - 0.5, nb)):
                 if any(s == side and lo < a < hi and f < top for s, lo, hi, top in skip):
                     continue
-                light = lit.pop((side, f, i), None)
+                light = lit.pop((side, f, i), None) or ("warm_dim" if f == 0 else None)
                 if f == 0:
                     arch_window(k, side, p, a, z + 0.75, 1.75, h - 1.45, 2, 3)
                     if light:
@@ -305,7 +306,7 @@ def mansard(k, r, z, rise, inset, n, dormers=(), h_eave=0.60):
 
 def tower(k, P, m, cx, cy, w, z0, z_shaft, z_clock, z_peak, r_clock, n_roof, win_z=()):
     """時計台: 煉瓦の胴・角の石・会社の色の帯・白い石の時計の階（4 面）・四角錐のスレート屋根。胴の上端 z_shaft、時計の階の上端 z_clock。
-    win_z: 胴の縦長の窓 (下端, 幅, 高さ, 面の並び)"""
+    win_z: 胴の縦長の窓 (下端, 幅, 高さ, 面の並び)。下端が 1 階の高さ（3m 未満）の窓は点く（#1028）"""
     h = w / 2
     r = (cx - h, cx + h, cy - h, cy + h)
     k.box("stone_d", *grow(r, 0.22), 0, z0)
@@ -318,6 +319,8 @@ def tower(k, P, m, cx, cy, w, z0, z_shaft, z_clock, z_peak, r_clock, n_roof, win
     for z, ww, hh, sides in win_z:
         for side in sides:
             arch_window(k, side, face(r, side)[0], cx if side[1] == "y" else cy, z, ww, hh, 2, 3)
+            if z < 3.0:
+                light_arch(k, side, face(r, side)[0], cx if side[1] == "y" else cy, z, ww, hh, "warm_dim")
     k.box("wstone", *grow(r, 0.34), z_shaft, z_shaft + 0.35)
     k.box("c1", *grow(r, 0.26), z_shaft + 0.35, z_shaft + 1.05)
     k.box("wstone", *grow(r, 0.40), z_shaft + 1.05, z_shaft + 1.35)
@@ -328,7 +331,7 @@ def tower(k, P, m, cx, cy, w, z0, z_shaft, z_clock, z_peak, r_clock, n_roof, win
         for s in (-1, 1):
             c = a + s * (h - 0.42)
             k.wall("ochre", side, p, c - 0.26, c + 0.26, -0.05, 0.10, z_shaft + 1.36, z_clock)
-        hands = clock(P, side, p, a, zc, r_clock, m["iron"], m["dial"], m["iron"], hands=((305, 0.55), (60, 0.82)), hand_w=0.22 if r_clock > 1.2 else 0.18, ring=0.20)
+        hands = clock(P, side, p, a, zc, r_clock, m["iron"], k.m[lit_glass(k, "dial", "dial")], m["iron"], hands=((305, 0.55), (60, 0.82)), hand_w=0.22 if r_clock > 1.2 else 0.18, ring=0.20)
         d = 0.02 if side[0] == "+" else -0.02
         hands[-1].location += Vector(G(0, d, 0) if side[1] == "y" else G(d, 0, 0))    # 2 本の針の面をそろえない
     e = grow(r, 0.62)
@@ -358,15 +361,16 @@ def hvac(k, x0, x1, y0, y1, z0, z1, fans):
 
 
 # ---------- 入口・裏口 ----------
-def steps(k, side, p, a, w, n, h, tread=0.36):
-    """入口の前の段（上から下へ n 段。上の段が壁の側）"""
+def steps(k, side, p, a, w, n, h, tread=0.36, lit=True):
+    """入口の前の段（上から下へ n 段。上の段が壁の側）。lit なら、夜は戸の前の 1 段だけに入口の光が当たる"""
     for i in range(n):
-        k.wall("stone_s", side, p, a - w / 2 - 0.16 * i, a + w / 2 + 0.16 * i, -0.05, tread * (i + 1) + 0.3, Z0 - 0.02, Z0 + h * (n - i) / n)
+        k.wall(lit_glass(k, "stone_s", "floor") if lit and i == 0 else "stone_s", side, p, a - w / 2 - 0.16 * i, a + w / 2 + 0.16 * i, -0.05, tread * (i + 1) + 0.3, Z0 - 0.02, Z0 + h * (n - i) / n)
 
 
 def door(k, side, p, a, zf, w, h):
-    """半円の頭の大きな入口（白い石の枠・ガラスの戸）"""
+    """半円の頭の大きな入口（白い石の枠・ガラスの戸）。夜は上の半円のガラスが点く（脇の細いガラスは、1〜4px のかけらになるので点けない）"""
     arch_window(k, side, p, a, zf + 0.05, w, h, 4, 3, bar=0.12)
+    light_arch(k, side, p, a, zf + 0.05, w, h, "entrance")
     k.wall("wood_d", side, p, a - w * 0.36, a + w * 0.36, 0.0, 0.17, zf, zf + min(2.7, h * 0.55))
     for s in (-1, 1):
         lo, hi = sorted((a + s * 0.08, a + s * w * 0.33))
@@ -386,7 +390,7 @@ def canopy(k, x0, x1, y0, y1, z, posts, t=0.5):
 def back_door(k, side, p, a, zf, w=1.7, h=2.5):
     """裏口: 板戸・段・会社の色の小さな庇と腕木"""
     F.plank_door(k, side, p, a, zf, w, h, leaf="door", frame="wstone", glass="glass_hi")
-    steps(k, side, p + (0.18 if side[0] == "+" else -0.18), a, w + 0.7, 2, zf - Z0 - 0.03)
+    steps(k, side, p + (0.18 if side[0] == "+" else -0.18), a, w + 0.7, 2, zf - Z0 - 0.03, lit=False)
     k.wall("c1", side, p, a - w / 2 - 0.75, a + w / 2 + 0.75, -0.05, 1.55, zf + h + 0.55, zf + h + 0.87)
     k.wall("white", side, p, a - w / 2 - 0.65, a + w / 2 + 0.65, -0.05, 1.45, zf + h + 0.40, zf + h + 0.55)
     x0, x1 = a - w / 2 - 0.75, a + w / 2 + 0.75
@@ -469,10 +473,10 @@ def flag(k, x, y, h, w=2.6, fh=1.7, z=Z0, lag=0.0):
 
 
 def lamp(k, x, y, h=4.2):
-    """広場の街灯（発光させない）"""
+    """広場の街灯。夜は頭が灯る（駅の街灯と同じ色）"""
     k.rod("iron", x, y, Z0 - 0.02, Z0 + 0.5, 0.26, 0.18, 8)
     k.rod("iron", x, y, Z0 + 0.5, Z0 + h, 0.10, n=8)
-    k.rod("white", x, y, Z0 + h, Z0 + h + 0.62, 0.30, 0.36, 10)
+    k.rod(lit_glass(k, "white", "lamp_head"), x, y, Z0 + h, Z0 + h + 0.62, 0.30, 0.36, 10)
     k.rod("iron", x, y, Z0 + h + 0.62, Z0 + h + 0.82, 0.42, 0.12, 10)
 
 

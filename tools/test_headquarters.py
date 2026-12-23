@@ -212,7 +212,8 @@ class HeadquartersPictureTest(unittest.TestCase):
                         count = {c: k for k, c in im.getcolors(1 << 24)}
                         total = sum(k for c, k in count.items() if c != CLEAR)
                         packed = {r << 16 | g << 8 | b: k for (r, g, b), k in count.items()}
-                        self.assertEqual({c for c in packed if c in SPECIAL} - PLAYER1 - PLAYER2 - {TRANSPARENT}, set())
+                        self.assertEqual({c for c in packed if c in SPECIAL} - PLAYER1 - PLAYER2 - {TRANSPARENT}
+                                         - set(lights.LIGHTS["lamp_head"][0]), set())   # 街灯の頭は夜に光る色（#1028）
                         self.assertGreater(sum(packed.get(c, 0) for c in PLAYER1), total * 0.008)
                         self.assertGreater(sum(packed.get(c, 0) for c in PLAYER2), 25)
                         self.check_footprint(im, n)
@@ -255,7 +256,8 @@ class HeadquartersPictureTest(unittest.TestCase):
                         self.assertEqual(got, sorted(st["anim"]["tiles"][d], key=lambda t: (t[1], t[0])))
 
     def test_lights(self):
-        """灯りのある段は、どの配置・季節にも灯りがあり、灯りは夜に暖色になる色の半透明で、back の絵の上にだけある。"""
+        """灯りのある段は、どの配置・季節にも灯りがあり、front の灯りは夜に暖色になる色の半透明で、back の絵の上にだけある。
+        窓・入口・時計の文字盤（C1B1D1。#1028）が front で、街灯の頭（C9C9C9）は back の不透明。"""
         for st in D.STAGES:
             if st["key"] not in LIT:
                 continue
@@ -267,7 +269,9 @@ class HeadquartersPictureTest(unittest.TestCase):
                             back, front = (im.crop((d * w, r * h, (d + 1) * w, (r + 1) * h)) for r in (s, s + 2))
                             lit = [(b, f) for b, f in zip(back.get_flattened_data(), front.get_flattened_data()) if 0 < f[3] < 255]   # 255 は動く旗
                             self.assertGreater(len(lit), 50)
-                            self.assertEqual({f[:3] for _, f in lit} - {lights._rgb(c) for c in lights._WARM}, set())
+                            self.assertEqual({f[:3] for _, f in lit} - {lights._rgb(c) for c in lights._WARM + lights.LIGHTS["dial"][0]}, set())
+                            self.assertIn(lights._rgb(lights.LIGHTS["dial"][0][0]), {f[:3] for _, f in lit})       # 時計の文字盤
+                            self.assertIn(lights._rgb(lights.LIGHTS["lamp_head"][0][0]), {b[:3] for b in back.get_flattened_data() if b[3] == 255})
                             self.assertTrue(all(b[3] == 255 for b, f in lit))
                             for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）
                                 other = im.crop((d * w, (s + 2 + 2 * p) * h, (d + 1) * w, (s + 3 + 2 * p) * h))
