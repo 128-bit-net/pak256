@@ -215,6 +215,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
 | `art_history.py` | 版のタグの絵のシートから同じコマを切り抜いて並べる（絵の移り変わりの画像。[art-history.md](art-history.md)） |
 | `art_history_vehicles.json` | `art_history.py` の車両の設定（並べる物と版） |
+| `art_history_rail.json` | `art_history.py` の線路と架線の設定（並べる形と版） |
 | `art_history_stations.json` | `art_history.py` の駅・港・空港の設定（並べる物と版） |
 | `test_art_history.py` | `art_history.py` の検査（中央合わせ・白線・夜の色） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
