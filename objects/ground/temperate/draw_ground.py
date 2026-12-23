@@ -228,24 +228,44 @@ SLOPE_TRANS_CORNERS = [
 ]
 
 
-@functools.lru_cache(maxsize=1)     # 使い回すのは続けて描く SlopeTrans だけ（ShoreTrans は絵ごとに seed が違う）
-def _edge_noise(size, seed):
-    """_field の乱れ。画素ごとの (雑音 -1..1, 縁で 0 になる窓)。同じ seed の絵（SlopeTrans は全部）で使い回す。"""
+# 境の乱れ: (格子の数, 大きさ) の重ね。大きい格子で境をうねらせ、小さい格子で縁をぎざぎざにする
+SLOPE_OCTAVES = ((14, 0.16), (36, 0.12), (80, 0.025))
+SHORE_OCTAVES = ((12, 0.08), (32, 0.06), (72, 0.02))
+EDGE_BAND = 0.12    # 縁からこの幅（絵の 1 辺を 1）で、辺の乱れから内側の乱れへ移る
+
+
+def _edge_value(t, d, n, seed):
+    """絵の辺の乱れ（-1..1）。t は辺に沿う位置、d は辺からの距離。本体は絵を回し、裏返して使うので、
+    どの辺も同じ形で、t と 1-t でも同じにする（隣のタイルと境がつながる）。隅では 0。"""
+    v = vnoise(t, d, n, n, seed) + vnoise(1 - t, d, n, n, seed) - 1
+    return v * math.sin(math.pi * t) ** 0.5
+
+
+@functools.lru_cache(maxsize=2)     # SlopeTrans は全部の絵が同じ seed なので使い回す
+def _noise(size, octaves, seed, edge_seed):
+    """画素ごとの乱れの表。内側は seed の 2 次元の雑音、縁は edge_seed の辺の乱れ。"""
     out = []
     for y in range(size):
         fy = (y + 0.5) / size
         for x in range(size):
             fx = (x + 0.5) / size
-            out.append((vnoise(fx, fy, 5, 5, seed) * 2 - 1, 16 * fx * (1 - fx) * fy * (1 - fy)))
+            dx, dy = min(fx, 1 - fx), min(fy, 1 - fy)
+            d, t = (dx, fy) if dx < dy else (dy, fx)
+            k = min(1.0, d / EDGE_BAND)
+            win = k * k * (3 - 2 * k)
+            total = 0.0
+            for n, amp in octaves:
+                inner = vnoise(fx, fy, n, n, seed + n) * 2 - 1
+                total += amp * (inner * win + _edge_value(t, d, n, edge_seed + n + 500) * (1 - win))
+            out.append(total)
     return out
 
 
-def _field(corners, size=256, wiggle=0.16, seed=3, radial=None):
-    """四隅の高さから、絵の各画素の値（0〜2 ほど）の表を作る。縁では乱れを 0 にして、隣のタイルとつなぐ。
+def _field(corners, size=256, radial=None):
+    """四隅の高さから、絵の各画素の値（0〜2 ほど）の表を作る。
     radial = (R, 混ぜる割合) のとき、角からの距離で広がる項を混ぜる（海岸で、角のまわりに陸が丸く残る）。"""
     sw, se, ne, nw = corners
     pts = ((0, 0, sw), (1, 0, nw), (0, 1, se), (1, 1, ne))
-    noise = _edge_noise(size, seed)
     out = []
     for y in range(size):
         fy = (y + 0.5) / size
@@ -258,8 +278,7 @@ def _field(corners, size=256, wiggle=0.16, seed=3, radial=None):
                     if v > 0:
                         rad = max(rad, v * (1 - math.hypot(fx - px, fy - py) / radial[0]))
                 h = h * (1 - radial[1]) + max(h, rad) * radial[1]
-            n, win = noise[y * size + x]
-            out.append(h + wiggle * n * win)
+            out.append(h)
     return out
 
 
@@ -268,31 +287,29 @@ def _step(h, edge, width):
     return _smooth(t)
 
 
-def _disc(size, radius, seed, wiggle=0.03):
-    """中央の円。円の内側が 0、外側が 1 の表（円のふちは少し乱す）。"""
+def _disc(size, radius, noise, amount):
+    """中央の円。円の内側が 0、外側が 1 の表（円のふちは noise で amount だけ乱す）。"""
     out = []
     for y in range(size):
         fy = (y + 0.5) / size
         for x in range(size):
             fx = (x + 0.5) / size
-            d = math.hypot(fx - 0.5, fy - 0.5) + wiggle * (vnoise(fx, fy, 6, 6, seed) * 2 - 1)
+            d = math.hypot(fx - 0.5, fy - 0.5) + amount * noise[y * size + x]
             out.append(_step(d, radius, 0.03))
     return out
 
 
 def slope_trans(index):
     corners = SLOPE_TRANS_CORNERS[index]
-    pix = []
+    noise = _noise(CELL, SLOPE_OCTAVES, 3, 3)
     if index == 14:                      # 四隅とも重ねるとき: 中央だけ元の気候を残す
-        for v in _disc(CELL, 0.2, 31):
-            pix.append(rgba(0, v * 248, 0))
-        im = Image.new("RGBA", (CELL, CELL))
-        im.putdata(pix)
-        return im
-    for h in _field(corners):
-        g = _step(h, 0.5, 0.08)
-        b = _step(h, 1.5, 0.08)
-        pix.append(rgba(0, g * 248, b * 248))
+        pix = [rgba(0, v * 248, 0) for v in _disc(CELL, 0.2, noise, 0.3)]
+    else:
+        pix = []
+        for h, e in zip(_field(corners), noise):
+            g = _step(h + e, 0.5, 0.05)
+            b = _step(h + e, 1.5, 0.05)
+            pix.append(rgba(0, g * 248, b * 248))
     im = Image.new("RGBA", (CELL, CELL))
     im.putdata(pix)
     return im
@@ -309,14 +326,19 @@ SHORE_TRANS_CORNERS = [
 ]
 
 
+SHORE_SHALLOW = 0.035    # 水の外に重ねる浅瀬の帯の幅（_field の値）
+
+
 def shore_trans(index):
+    noise = _noise(CELL, SHORE_OCTAVES, 17 + index * 101, 17)   # 内側の形は絵ごとに変え、縁は共通
     if index == 11:                      # 四隅とも水の斜面: 四隅に水、中央に陸が丸く残る
-        pix = [rgba(v * 255, 0, 0) for v in _disc(CELL, 0.4, 41)]
+        pix = [rgba(v * 255, 0, 0) for v in _disc(CELL, 0.4, noise, 0.5)]
     else:
         pix = []
-        for h in _field(SHORE_TRANS_CORNERS[index], wiggle=0.22, seed=17 + index, radial=(1.6, 0.5)):
-            w = 1.0 - _step(h, 0.3, 0.06)
-            pix.append(rgba(w * 255, 0, 0))
+        for h, e in zip(_field(SHORE_TRANS_CORNERS[index], radial=(1.6, 0.5)), noise):
+            w = 1.0 - _step(h + e, 0.3, 0.035)                      # 水（不透明）
+            shallow = 1.0 - _step(h + e, 0.3 + SHORE_SHALLOW, 0.04)  # 浅瀬（半分だけ水を重ねる）
+            pix.append(rgba(max(w, shallow * 0.45) * 255, 0, 0))
     im = Image.new("RGBA", (CELL, CELL))
     im.putdata(pix)
     return im
@@ -383,11 +405,24 @@ def edge_pixels(sw, se, ne, nw, front, width, dy=0):
             yield x, y + dy
 
 
-def edge_cell(sw, se, ne, nw, front, color, width):
+def edge_cell(sw, se, ne, nw, front, colors):
+    """地面の縁の帯。colors は外の端の行から内へ順の色で、その数が帯の幅。"""
     im = new_cell()
-    for xy in edge_pixels(sw, se, ne, nw, front, width):
-        im.putpixel(xy, color)
+    width = len(colors)
+    ends = {}
+    for x, y in edge_pixels(sw, se, ne, nw, front, width):
+        top, bottom = ends.get(x, (y, y))
+        ends[x] = (min(top, y), max(bottom, y))
+    for x, (top, bottom) in ends.items():
+        for y in range(top, bottom + 1):
+            i = bottom - y if front else y - top   # 手前の線は下の端が外、奥の線は上の端が外
+            im.putpixel((x, y), colors[i])
     return im
+
+
+# 印は、暗い縁・橙・明るい線（雪の上でも草の上でも読める）。格子は、下の地面が透ける暗い線
+MARKER_COLORS = (rgba(70, 28, 0), rgba(255, 138, 0), rgba(255, 214, 90))
+BORDER_COLORS = (rgba(24, 26, 30, 144),) * 2
 
 
 # ---------------------------------------------------------------- シートと dat
@@ -512,15 +547,14 @@ def build_all(outdir):
     # Marker（地面の印。前 27 枚 = sw + 3*se + 9*ne、奥 27 枚 = 27 + sw + 3*ne + 9*nw）
     sheet = Sheet("marker", 9, 6)
     lines = []
-    orange = rgba(255, 128, 0)
     for i in range(27):
         sw, se, ne = i % 3, (i // 3) % 3, i // 9
-        sheet.put(i // 9, i % 9, edge_cell(sw, se, ne, 0, True, orange, 3))
+        sheet.put(i // 9, i % 9, edge_cell(sw, se, ne, 0, True, MARKER_COLORS))
         lines.append(f"Image[{i}][0]={sheet.ref(i // 9, i % 9)}")
     for j in range(27):
         sw, ne, nw = j % 3, (j // 3) % 3, j // 9
         k = 27 + j
-        sheet.put(k // 9, k % 9, edge_cell(sw, 0, ne, nw, False, orange, 3))
+        sheet.put(k // 9, k % 9, edge_cell(sw, 0, ne, nw, False, MARKER_COLORS))
         lines.append(f"Image[{k}][0]={sheet.ref(k // 9, k % 9)}")
     sheet.save(outdir)
     write_dat(outdir, "marker.dat", "Marker", lines,
@@ -531,7 +565,7 @@ def build_all(outdir):
     lines = []
     for i in range(27):
         sw, ne, nw = i % 3, (i // 3) % 3, i // 9
-        sheet.put(i // 9, i % 9, edge_cell(sw, 0, ne, nw, False, rgba(36, 36, 40), 2))
+        sheet.put(i // 9, i % 9, edge_cell(sw, 0, ne, nw, False, BORDER_COLORS))
         lines.append(f"Image[{i}][0]={sheet.ref(i // 9, i % 9)}")
     sheet.save(outdir)
     write_dat(outdir, "borders.dat", "Borders", lines,

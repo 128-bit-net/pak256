@@ -27,7 +27,9 @@
 
 ## 枠の線（印・格子の線・カーソル）
 
-決まりはサイトの「地面」の「印と格子の線」。`Marker`・`Borders` と GUI のカーソル（[gui.md](gui.md)）の枠は、`draw_ground.py` の `edge_pixels` で描く（[#112](https://github.com/128-bit-net/pak256/issues/112)）。`tools/test_frames.py` が地面の縁との一致を確かめる。
+決まりはサイトの「地面」の「印と格子の線」。`Marker`・`Borders` と GUI のカーソル（[gui.md](gui.md)）の枠は、`draw_ground.py` の `edge_pixels` で描く（[#112](https://github.com/128-bit-net/pak256/issues/112)）。`tools/test_frames.py` が地面の縁との一致と色を確かめる。
+
+帯の色は、印が外の端から暗い縁・橙・明るい線の 3 行（`MARKER_COLORS`。雪の上でも草の上でも読める）、格子の線が下の地面の透ける暗い 2 行（`BORDER_COLORS`。[#970](https://github.com/128-bit-net/pak256/issues/970)）。
 
 ## 物ごとの決め事
 
@@ -37,7 +39,8 @@
 |---|---|
 | `ClimateTexture` | 高さのある面を作り、太陽（画面の左）の光と影を付けて描く。砂漠は風の波、熱帯は丸い株の茂み、地中海は枯れ草（房は温帯と同じ絵）と赤茶の土と石のかけら、温帯は草の房（Blender）、ツンドラは低いこけと灰色の地衣類にこけの緑と枯れ草色の色むら、岩は砕けた石、雪は風が削った浅い段。平均の色は `ground_art.py` の `SAND`・`TROPIC` など。砂漠と雪は、光の当たる坂の面が真っ白にならない明るさに抑えた（[#233](https://github.com/128-bit-net/pak256/issues/233)）。波長 40px より長いむらは弱める（タイルごとに同じ染みが並んで見えるため） |
 | `LightTexture` | 平らが 134。光の当たる面は 1 段 152・2 段 160（`LIT`）、陰の面は 108・90（`SHADE_STEP`）。斜面は升を南西-北東の線で 2 面に分けて塗る。丘と凹みの奥と手前の角（3・27・6・54・13・37・26・74）だけは中央の縦の線で左右に分ける（[#232](https://github.com/128-bit-net/pak256/issues/232)・[#233](https://github.com/128-bit-net/pak256/issues/233)）。角の分け方と雪の面が真っ白にならないことは `tools/test_ground.py` が確かめる。特別な色（`0x6B6B6B` など）に当たる値は 1 ずらす |
-| `SlopeTrans` | 回転 0 の絵の四隅は `draw_ground.py` の `SLOPE_TRANS_CORNERS` |
+| `SlopeTrans` | 回転 0 の絵の四隅は `draw_ground.py` の `SLOPE_TRANS_CORNERS`。境は、大きさの違う雑音を重ねた葉先のような細かいぎざぎざ（`SLOPE_OCTAVES`。[#970](https://github.com/128-bit-net/pak256/issues/970)） |
+| `ShoreTrans` | 細かいぎざぎざの岸（`SHORE_OCTAVES`）と、その外の細い浅瀬（水を半分だけ重ねる帯）。内側の形は絵ごとに変え、縁の形は共通 |
 | `Water` | 深さ 0〜5 の行に 8 コマ。波長 8〜24px の波を重ね、波の背に空が映る。波の数は斜め格子の整数、動きは 8 コマで整数回なので、周期も最後 → 最初のコマもつながる |
 | `Slopes` | 岩の混じった土の崖。模様は横 128px・縦 32px（1 段）の周期 |
 | `Basement` | コンクリートの擁壁。横 32px ごと・縦 16px ごとに継ぎ目。周期は `Slopes` と同じ |
@@ -49,7 +52,7 @@
 
 絵を 5 ビットに丸めたときに段の縞が出ないように、どの模様も細かい点に散らしてから整数にする（`ground_field.py` の `to_bytes`）。
 
-`SlopeTrans` の境は、pak256 の絵では縁に小さな丸い突起が並ぶ。
+`SlopeTrans`・`ShoreTrans` は本体が回して（2 段の坂では裏返しても）使うので、縁の乱れは 4 辺とも同じ形で、辺の中央で対称にする（`draw_ground.py` の `_edge_value`）。そうしないと、隣のタイルと境がつながらない。隅では乱れを 0 にする。
 
 `Shore`（本体が重ねる海岸の絵）は作らなかった。
 

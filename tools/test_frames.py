@@ -15,8 +15,10 @@ GROUND = os.path.join(ROOT, "objects", "ground", "temperate")
 GUI = os.path.join(ROOT, "objects", "gui")
 CELL = 256
 HALF = CELL // 2
-ORANGE = (255, 128, 0, 255)
-GRID = (36, 36, 40, 255)
+ORANGE = (255, 128, 0, 255)     # 直線で引いた線が落ちることを確かめる色
+# 帯の色は、外の端の行から内へ順（draw_ground.py の MARKER_COLORS・BORDER_COLORS）
+MARKER = ((70, 28, 0, 255), (255, 138, 0, 255), (255, 214, 90, 255))
+GRID = ((24, 26, 30, 144), (24, 26, 30, 144))
 NUMBER_COLUMNS = (86, 171)  # GeneralTools の中身の印（縁取りつき）が入る列
 
 
@@ -66,30 +68,35 @@ def line_problems(img, color, top, bottom, front, width):
 
 
 class GroundFrameTest(unittest.TestCase):
-    def check(self, img, color, corners, front, width):
+    def check(self, img, colors, corners, front):
         top, bottom = ground_edges(*corners)
-        self.assertEqual(line_problems(img, color, top, bottom, front, width), [])
-        self.assertEqual({c for _, c in img.getcolors() if c[3]}, {color})
+        self.assertEqual(line_problems(img, None, top, bottom, front, len(colors)), [])
+        self.assertEqual({c for _, c in img.getcolors() if c[3]}, set(colors))
+        px = img.load()
+        for x, rows in enumerate(column_rows(img, None)):
+            for y in rows:
+                i = bottom[x] - y if front else y - top[x]
+                self.assertEqual(px[x, y], colors[i], (x, y))
         sw, se, ne, nw = corners
         mid = se if front else nw
         for start, end in ((0, sw), (HALF, ne)):
             if end == mid:
-                got = [r[-1 if front else 0] if r else None for r in column_rows(img, color)]
+                got = [r[-1 if front else 0] if r else None for r in column_rows(img, None)]
                 self.assertEqual(stair_problems(got, start), [])
 
     def test_marker(self):
         path = os.path.join(GROUND, "marker.png")
         for i in range(27):
             with self.subTest(front=i):
-                self.check(cell(path, i, 9), ORANGE, (i % 3, i // 3 % 3, i // 9, 0), True, 3)
+                self.check(cell(path, i, 9), MARKER, (i % 3, i // 3 % 3, i // 9, 0), True)
             with self.subTest(back=i):
-                self.check(cell(path, 27 + i, 9), ORANGE, (i % 3, 0, i // 3 % 3, i // 9), False, 3)
+                self.check(cell(path, 27 + i, 9), MARKER, (i % 3, 0, i // 3 % 3, i // 9), False)
 
     def test_borders(self):
         path = os.path.join(GROUND, "borders.png")
         for i in range(27):
             with self.subTest(index=i):
-                self.check(cell(path, i, 9), GRID, (i % 3, 0, i // 3 % 3, i // 9), False, 2)
+                self.check(cell(path, i, 9), GRID, (i % 3, 0, i // 3 % 3, i // 9), False)
 
 
 class CursorFrameTest(unittest.TestCase):
