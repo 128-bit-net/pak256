@@ -46,14 +46,14 @@ def grid(name, cols, gap, top, size, panels):
 
 
 # 箱の大きさと並びは ../2026-11-27_spec-ship-air-screens/crop.py と同じ
-grid("ship-sea", 2, 20, 36, 18, [(crop(SHIP, "ship0_36_49_81", (750, 310, 1310, 670)), "桟橋と旅客船"),
+grid("ship-sea", 2, 20, 36, 18, [(crop(SHIP, "ship1_01_49_80", (660, 360, 1220, 720)), "桟橋と旅客船"),
                                  (crop(SHIP, "quay_still", (560, 480, 1120, 840)), "岸壁")])
-save(crop(SHIP, "ship2_11_77_104", (300, 250, 1020, 610)), "ship-canal")
+save(crop(SHIP, "ship2_32_97_104", (470, 300, 1190, 660)), "ship-canal")
 # 並びと箱の大きさは ../2026-12-01_spec-smoke-sound-screens/crop.py の smoke-screen-marker と同じ
 grid("smoke-screen-marker", 2, 6, 30, 17, [
-    (crop(MARK, "rail_w_04", (660, 395, 1120, 685)), "気動車（左上へ）"),
-    (crop(MARK, "rail_e_01", (620, 375, 1080, 665)), "気動車（右下へ）"),
-    (crop(MARK, "truck_e_00", (730, 440, 1190, 730)), "道路の試しのトラック（右下へ）"),
-    (crop(MARK, "truck_w_00", (635, 370, 1095, 660)), "道路の試しのトラック（左上へ）"),
-    (crop(MARK, "ferry_w_01", (570, 355, 1030, 645)), "旅客船（運河。左上へ）"),
-    (crop(MARK, "ferry_e_01", (735, 415, 1195, 705)), "旅客船（運河。右下へ）")])
+    (crop(MARK, "rail_w_03", (585, 365, 1045, 655)), "気動車（左上へ）"),
+    (crop(MARK, "rail_e_02", (640, 380, 1100, 670)), "気動車（右下へ）"),
+    (crop(MARK, "truck_e_01", (720, 427, 1180, 717)), "道路の試しのトラック（右下へ）"),
+    (crop(MARK, "truck_w_00", (685, 400, 1145, 690)), "道路の試しのトラック（左上へ）"),
+    (crop(MARK, "ferry_w_01", (595, 370, 1055, 660)), "旅客船（運河。左上へ）"),
+    (crop(MARK, "ferry_e_01", (740, 425, 1200, 715)), "旅客船（運河。右下へ）")])
