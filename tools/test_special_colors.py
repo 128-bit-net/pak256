@@ -33,9 +33,9 @@ ALLOWED = {
     "objects/city/town_buildings/factory.png": (0x57656F,),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F,),
-    "objects/city/headquarters/hq_1.png": _HQ,
-    "objects/city/headquarters/hq_2.png": _HQ,
-    "objects/city/headquarters/hq_3.png": _HQ,
+    "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D),  # 夜の窓の灯り（tools/lights.py。#965）
+    "objects/city/headquarters/hq_2.png": _HQ + (0x57656F, 0x4D4D4D),
+    "objects/city/headquarters/hq_3.png": _HQ + (0x57656F, 0x4D4D4D),
     "infra/canal/pak256_canal_depot/pak256_canal_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（軒・妻の帯・クレーンのけた）、夜に灯る窓 57656F（#956）
     "infra/monorail/pak256_monorail_depot/pak256_monorail_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（入口の縁・窓の下の帯）、夜に灯る窓 57656F（#956）
     "infra/rail/pak256_rail_depot/pak256_rail_depot.png": (0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 会社の色1（給水塔・軒・戸と、裏の妻の丸い印の色2）、夜に灯る窓 57656F（#956）
@@ -52,11 +52,13 @@ ALLOWED = {
     "infra/wide/pak256_wide_rail_elev/pak256_wide_rail_elev.png": (0xE3E3FF,),  # 同上
     "infra/monorail/pak256_monorail_track/pak256_monorail_track.png": (0xE3E3FF,),  # モノレールの行き止まりの車止めの灯り（AMI #685・#726。#888）
     "infra/monorail/pak256_monorail_track_elev/pak256_monorail_track_elev.png": (0xE3E3FF,),  # 同上
-    "objects/airport/air_stop/air_stop.png": (0x7497BD, 0x88ABD3, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 塔の胴・妻の看板の会社の色1 と出入口の箱の色2（#901）
-    "objects/airport/air_depot/air_depot.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）
-    "objects/airport/air_stop_large/air_stop_large.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 屋根の縁・搭乗橋の帯の会社の色1 と飛行機の印の板の色2（#901）
-    "objects/airport/hangar_3x3/hangar_3x3.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 引き戸・奥の妻の帯の会社の色1 と丸い看板の色2（#901）
+    "objects/airport/air_stop/air_stop.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 塔の胴・妻の看板の会社の色1 と出入口の箱の色2（#901）、夜の灯り 4D4D4D・57656F（#964）
+    "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
+    "objects/airport/air_stop_large/air_stop_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 屋根の縁・搭乗橋の帯の会社の色1 と飛行機の印の板の色2（#901）、夜の窓 4D4D4D・57656F と照明塔の灯具 C9C9C9（#964）
+    "objects/airport/hangar_3x3/hangar_3x3.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 引き戸・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
     "objects/airport/hangar_3x3/hangar_3x3_bay.png": (0xC6B408, 0xD9CB0A),  # 口の升に入る丸い看板の色2（#901）
+    "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
+    "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
     "objects/station/ports/pier.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）
     "objects/station/ports/quay.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 上屋の屋根の会社の色1 と下の帯の色2（#849）

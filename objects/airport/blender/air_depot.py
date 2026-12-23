@@ -53,7 +53,7 @@ def build(variant):
         B(-0.62, 0.62, y - 0.9, y + 0.9, ZS + RISE - 0.05, ZS + RISE + 0.38, "steel_lt", name="ventbase")
         B(-0.85, 0.85, y - 1.05, y + 1.05, ZS + RISE + 0.38, ZS + RISE + 0.55, "coping", name="ventcap")
     # 右の壁の窓と戸・控え柱
-    windows(sc, "+x", W, (-9.4, -5.2, 5.0), 2.4, 1.5, 2.9)
+    windows(sc, "+x", W, (-9.4, -5.2, 5.0), 2.4, 1.5, 2.9, lit=(-9.4, -5.2))
     B(W, W + 0.1, -0.95, 0.75, 0.3, 2.75, "white", name="sideframe")
     B(W, W + 0.14, -0.75, 0.55, 0.42, 2.55, "door", name="sidedoor")
     for y in (-7.3, -3.0, 2.6, 7.6):
@@ -110,6 +110,6 @@ def back_gable(sc, wall):
     sc.C(0, p - 0.04, zs, 1.42, 0.26, "y", "white", verts=36, name="signrim")
     sc.company(sc.C(0, p - 0.10, zs, 1.22, 0.26, "y", "under", verts=36, name="sign"), sub=True, faces=("-y",))
     plane_icon(sc, "-y", p - 0.23, 0, zs, 1.0, "dark")
-    windows(sc, "-y", p, (-7.6, -4.4, 4.4, 7.6), 2.2, 1.25, 2.75)
+    windows(sc, "-y", p, (-7.6, -4.4, 4.4, 7.6), 2.2, 1.25, 2.75, lit=(4.4, 7.6))
     B(-1.25, 1.25, p - 0.10, p + 0.02, 0.36, 2.95, "white", name="backframe")
     B(-1.02, 1.02, p - 0.14, p, 0.42, 2.74, "door", name="backdoor")

@@ -42,3 +42,34 @@ backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 =
       1: {0: {0: {0: approach_lights.0.7, 1: approach_lights.5.7}}}
       2: {0: {0: {0: approach_lights.0.8, 1: approach_lights.5.8}}}
       3: {0: {0: {0: approach_lights.0.9, 1: approach_lights.5.9}}}
+frontimage:       # 夜に点く灯（backimage と同じ並び）
+  0:
+    0:
+      0: {0: {0: {0: approach_lights_front.0.0, 1: approach_lights_front.5.0}}}
+    1:
+      0: {0: {0: {0: approach_lights_front.1.0, 1: approach_lights_front.6.0}}}
+    2:
+      0: {0: {0: {0: approach_lights_front.2.0, 1: approach_lights_front.7.0}}}
+    3:
+      0: {0: {0: {0: approach_lights_front.3.0, 1: approach_lights_front.8.0}}}
+  1:
+    0:
+      0: {0: {0: {0: approach_lights_front.0.1, 1: approach_lights_front.5.1}}}
+      1: {0: {0: {0: approach_lights_front.0.2, 1: approach_lights_front.5.2}}}
+      2: {0: {0: {0: approach_lights_front.0.3, 1: approach_lights_front.5.3}}}
+      3: {0: {0: {0: approach_lights_front.0.4, 1: approach_lights_front.5.4}}}
+  2:
+    0:
+      0: {0: {0: {0: approach_lights_front.0.5, 1: approach_lights_front.5.5}}}
+    1:
+      0: {0: {0: {0: approach_lights_front.1.5, 1: approach_lights_front.6.5}}}
+    2:
+      0: {0: {0: {0: approach_lights_front.2.5, 1: approach_lights_front.7.5}}}
+    3:
+      0: {0: {0: {0: approach_lights_front.3.5, 1: approach_lights_front.8.5}}}
+  3:
+    0:
+      0: {0: {0: {0: approach_lights_front.0.6, 1: approach_lights_front.5.6}}}
+      1: {0: {0: {0: approach_lights_front.0.7, 1: approach_lights_front.5.7}}}
+      2: {0: {0: {0: approach_lights_front.0.8, 1: approach_lights_front.5.8}}}
+      3: {0: {0: {0: approach_lights_front.0.9, 1: approach_lights_front.5.9}}}
