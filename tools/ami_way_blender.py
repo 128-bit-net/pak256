@@ -332,45 +332,8 @@ def road_profile(name, **extra):
                                                 shape=lambda path, k: None)
         profile["replace"] = replace
         profile["parts"] = tuple(p for p in profile.get("parts", ()) if p.name != "ballast_fill")
-    if SPEC.get("weathering"):
-        profile["skin"] = road_weathering(profile.get("skin") or {}, SPEC["weathering"])
     R.ROAD_PROFILES[name] = profile
     return profile
-
-
-def road_weathering(skin, setting):
-    """差し替え: 路面の肌と汚れ（way.json の weathering。#340）。asphalt は AMI の路面の色（"street"・"trunk"）に替え、
-    rut は "all"（今のまま）・"wide"（いちばん狭い層を抜く）・"none"、oil は真偽。抜く部品は路面と同じ材質にする
-    （模様は物の座標で決まるので、路面に溶けて見えない）。"""
-    unknown = set(setting) - {"asphalt", "rut", "oil", "rut_k", "oil_k"}
-    rut, oil, asphalt = setting.get("rut", "all"), setting.get("oil", True), setting.get("asphalt")
-    shades = [setting[key] for key in ("rut_k", "oil_k") if key in setting]
-    if (unknown or rut not in ("all", "wide", "none") or asphalt not in (None, "street", "trunk") or not isinstance(oil, bool)
-            or any(not isinstance(k, (int, float)) or not 0 < k < 2 for k in shades) or (shades and not asphalt)):
-        raise SystemExit(f"[ami_way] weathering の指定が違う: {setting}")
-    shade = {}
-    if asphalt:
-        rgb = {"street": R.STREET_ASPHALT, "trunk": render.TRUNK_ASPHALT}[asphalt]
-        skin = render._road_asphalt_skin(asphalt, rgb, 0.0)
-        # わだち・油の帯の色: 路面の色を k 倍にした同じ模様（1 より小さいと暗い）。わだちは広い層ほど路面に近づける
-        # noisy_material は名前で材質を使い回すので、色の違う帯は別の名前にする。色の作りは render._road_asphalt_skin と同じ
-        def times(part, k):
-            lifted = tuple(tuple(x * k * render.ROAD_ASPHALT_LIFT[asphalt] for x in c) for c in rgb)
-            mean = [(a + b) / 2 for a, b in zip(*lifted)]
-            away = tuple(tuple(max(0.0, m + render.ROAD_ASPHALT_AWAY * (x - m)) for x, m in zip(c, mean)) for c in lifted)
-            return lambda: R.noisy_material(f"pak256_road_{part}", *away, scale=60, rough=0.9, spec=0.0,
-                                            ramp=render.ROAD_ASPHALT_RAMP)
-
-        if "rut_k" in setting:
-            shade.update({f"wear{i}": times(f"wear{i}", 1 - (1 - setting["rut_k"]) * w) for i, w in enumerate((0.4, 0.7, 1.0))})
-        if "oil_k" in setting:
-            shade["oil"] = times("oil", setting["oil_k"])
-    skin = dict(skin, **shade)
-    if "asphalt" not in skin:
-        raise SystemExit("[ami_way] weathering の差し替えが当たらない（手本の描き分けに路面の材質が無い）")
-    drop = {"all": (), "wide": ("wear2",), "none": ("wear0", "wear1", "wear2")}[rut] + (() if oil else ("oil",))
-    skin.update({part: skin["asphalt"] for part in drop})
-    return skin
 
 
 def deck_curb():
@@ -990,12 +953,13 @@ def deck_target(name, kind, mask):
     if kind in ("road_elevated", "road_bridge"):
         # 縁石の外の床の基盤は歩道に見えるので、deck_curb の snow_base が歩道の色にする
         profile = road_profile(name, front_row=4)
+        surface = ami_way_surface.install_road(R, SPEC["look"], least=4) if "look" in SPEC else lambda: None  # 路面の材質（#988）。床の縁石や雪の差し替えより先に包む
         if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない
             open_switch_mouths()
         check = deck_curb() if SPEC.get("deck_curb") else None
         deck = ami_way_deck.install(R, profile, True, kind == "road_bridge", (SIDEWALK_SUMMER, SIDEWALK_SNOW))
         piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
-        return lambda: (mask(lambda: R.road_sheet(name)), check and check(), deck(), piers())
+        return lambda: (mask(lambda: R.road_sheet(name)), check and check(), deck(), piers(), surface())
     if kind in ("elevated", "bridge"):
         profile = track_profile(name, front_row=4)
         # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない
@@ -1007,12 +971,13 @@ def deck_target(name, kind, mask):
         return lambda: (mask(lambda: R.track_sheet(name)), check(), deck(), piers())
     if kind == "road_tunnel":
         profile = road_profile(name)
+        surface = ami_way_surface.install_road(R, SPEC["look"], least=1) if "look" in SPEC else lambda: None  # 路面の材質（#988）。床の縁石や雪の差し替えより先に包む
         check = tunnel_snow()
         walls = tunnel_mouth_walls()
         inside = tunnel_inside(road=True)
         portal = tunnel_portal(f"pak256_portal_{kind}")
         return lambda: (mask(lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(kind))), check(), walls(),
-                        inside(), portal())
+                        inside(), portal(), surface())
     profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
     return tunnel(name, profile, mask)
 

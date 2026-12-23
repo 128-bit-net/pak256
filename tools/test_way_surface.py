@@ -19,6 +19,7 @@ CORNERS = ((5, 5), (5, -5), (-5, 5), (-5, -5))
 STEP = 1.6 / 255  # 目で分からない差（線形の値）
 CELL, CLEAR = 512, (231, 255, 255)
 PAVED = {"pak256_road_city": "infra/road", "pak256_road_inter": "infra/road", "pak256_tram_track": "infra/tram"}
+FLOORS = {name: "infra/road" for name in ("pak256_road_bridge", "pak256_road_elev", "pak256_road_tunnel")}  # 街どうしの道路と同じ舗装の床
 
 
 def at_night(level):
@@ -29,7 +30,7 @@ def at_night(level):
 
 def levels(name):
     """シートの道のコマの画素の (灰色の段, 数) と、色の並び。舗装は、灰色で段が PAVED_TOP 以下の画素"""
-    with Image.open(os.path.join(ROOT, PAVED[name], name, name + ".png")) as image:
+    with Image.open(os.path.join(ROOT, {**PAVED, **FLOORS}[name], name, name + ".png")) as image:
         sheet = image.convert("RGB")
     sheet.paste(CLEAR, (0, 0, 2 * CELL, CELL))  # アイコンとカーソル
     colors = sheet.getcolors(sheet.width * sheet.height)
@@ -57,7 +58,7 @@ class WaySurfaceTest(unittest.TestCase):
                 if os.path.exists(path):
                     with open(path, encoding="utf-8") as f:
                         spec = json.load(f)
-                    if spec["kind"] == group and "look" in spec:
+                    if spec["kind"] in (group, "road_bridge", "road_elevated", "road_tunnel") and "look" in spec:
                         self.assertIn(spec["look"], names, folder)
 
     def test_road_tiles_join(self):
@@ -140,6 +141,8 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertTrue((out[:, 6:, 1] >> 3 == rgb[:, 6:, 1] >> 3).all())
         crack = ami_way_hooks.level_pavement(np.full((2, 2, 3), 35, np.uint8))
         self.assertEqual(set((crack >> 3).ravel()), {ami_way_hooks.PAVED_LOW})
+        shade = np.full((2, 2, 3), 27, np.uint8)
+        self.assertTrue((ami_way_hooks.level_pavement(shade, only=True, lift=False) >> 3 == shade >> 3).all())  # 坑口の中の影は残す
         only = ami_way_hooks.level_pavement(rgb, only=True)
         self.assertTrue((only[:, 4:] == rgb[:, 4:]).all())
         self.assertEqual(set((only[:, :4] >> 3).ravel()), {6})
@@ -181,7 +184,7 @@ class CommittedPavementTest(unittest.TestCase):
     def test_same_tone(self):
         """どの道も、舗装でいちばん多い明るさの段が同じ"""
         top = {}
-        for name in PAVED:
+        for name in (*PAVED, *FLOORS):
             found = levels(name)[0]
             top[name] = max(found, key=found.get)
         self.assertEqual(set(top.values()), {6}, top)

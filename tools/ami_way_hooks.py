@@ -192,16 +192,16 @@ RED_AT_NIGHT = 7  # 夜の色の表で、隣の段より赤だけが 1 段上が
 PAVED_LOW = 5  # 舗装のいちばん暗い段。いちばん暗い夜に 6 の段と同じ色になる
 
 
-def level_pavement(rgb, clear=(231, 255, 255), only=False):
+def level_pavement(rgb, clear=(231, 255, 255), only=False, lift=True):
     """道路・軌道の絵の灰色をそろえる（#988）。level_track の後、舗装の明るさのうち、夜に赤いまだらになる段を 1 つ下の段にする。
     本体の夜の表は、赤・緑・青に掛けた後で赤と青を 8、緑を 4 きざみに切り捨てる。いちばん暗い夜は、5・6 の段が (8,12,16)、7 の段が (16,16,24) になり、
-    7 の段だけが赤紫に浮く。3・4 の段（ひび・跡の重なり）は 5 の段に上げる（4 の段は夜に (8,8,8) で、茶色い点に見える）。only が真なら、舗装の明るさの画素だけを変える（橋などの床。縁石・白線は変えない）。"""
+    7 の段だけが赤紫に浮く。3・4 の段（ひび・跡の重なり）は 5 の段に上げる（4 の段は夜に (8,8,8) で、茶色い点に見える）。only が真なら、舗装の明るさの画素だけを変える（橋などの床。縁石・白線は変えない）。lift が偽なら暗い段を上げない（坑口の中の影）。"""
     import numpy as np
 
     out = level_track(rgb, clear).astype(np.int32)
     grey = out.max(axis=2) - out.min(axis=2) <= 24
     out = np.where((grey & (out[..., 0] >> 3 == RED_AT_NIGHT))[..., None], out - 8, out)
-    low = (out[..., 0] >> 3 >= PAVED_LOW - 2) & (out[..., 0] >> 3 < PAVED_LOW)
+    low = lift & (out[..., 0] >> 3 >= PAVED_LOW - 2) & (out[..., 0] >> 3 < PAVED_LOW)
     out = np.where((grey & low)[..., None], out + 8 * (PAVED_LOW - (out[..., :1] >> 3)), out)
     if only:
         old = rgb.astype(np.int32)

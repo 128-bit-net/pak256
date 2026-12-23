@@ -20,6 +20,7 @@ AMI の clone は --ami-repo か環境変数 AMI_REPO（ami_env.py の default_a
 """
 import argparse
 import fnmatch
+import functools
 import glob
 import hashlib
 import inspect
@@ -99,14 +100,13 @@ def load_spec(path):
     required, optional = {"kind", "base", "dat"} | set(KINDS[kind]), {"profile", "dims"}
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
-    if kind in ("road", "road_elevated", "road_bridge", "road_tunnel",
-                "canal", "monorail", "monorail_elevated", "monorail_tunnel",
+    if kind in ("canal", "monorail", "monorail_elevated", "monorail_tunnel",
                 "crossing", "canal_crossing"):
-        # 路面の色と汚れ（ami_way_blender.road_weathering など。kind でキーが違う。#340）
+        # 色と汚れ（ami_way_blender の *_weathering。kind でキーが違う。#340）
         optional.add("weathering")
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
-    if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary", "road", "canal", "tram"):
+    if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary", "road", "road_elevated", "road_bridge", "road_tunnel", "canal", "tram"):
         # 道路・軌道・運河の質感（ami_way_surface.ROADS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
     missing, unknown = required - set(spec), set(spec) - required - optional
@@ -605,6 +605,8 @@ def render(ami, env, blender, name, found):
         if spec["kind"] in ami_way_hooks.DECK_KINDS:
             # ほかの加工の前にそろえる（カーソルと、角の画素の写しも、そろえた色になる。マスクは描いたままのセルに合う）
             outside = rail_leveler(name, spec, found) if spec["kind"] in RAIL_KINDS else None  # 床の上の線路（#954）
+            if "look" in spec and spec["kind"].startswith("road"):  # 床の舗装（#988）。縁石・歩道・白線は変えない
+                outside = functools.partial(ami_way_hooks.level_pavement, only=True, lift=spec["kind"] != "road_tunnel")
             level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"), outside=outside)
             if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
                 for kind in ("pier", "legs"):
