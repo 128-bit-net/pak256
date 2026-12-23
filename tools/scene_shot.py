@@ -208,7 +208,7 @@ def main(argv=None):
     ap.add_argument("--out", help="出力のフォルダ（既定は work/scene_shot/。中の PNG は先に消す）")
     ap.add_argument("--save", default=sc.DEFAULT_SAVE, help=f"保存データの名前（拡張子なし。既定は {sc.DEFAULT_SAVE}）")
     ap.add_argument("--snow", action="store_true", help="降雪の台地に置く")
-    ap.add_argument("--night", action="store_true", help="夜の時刻で止めて撮る（昼より暗いことを確かめる）")
+    ap.add_argument("--night", action="store_true", help="夜の明るさで止めて撮る（暗いことを確かめる）")
     ap.add_argument("--month", type=int, choices=range(12), default=SUMMER, help="この月（0 = 1 月）まで進めて撮る（既定は 6 = 7 月）")
     ap.add_argument("--settle", type=float, default=20, help="置いた後、建設中の絵が終わるまで進める秒")
     ap.add_argument("--simuconf", action="append", default=[], help="設定に足す行（停留所の名札は既定で消す）")
@@ -234,8 +234,7 @@ def main(argv=None):
             g.settle(args.settle)
             if args.night:
                 x, y = scenes[0]["at"]
-                noon, night = g.pause_at_night(x + dx, y)
-                print(f"[scene_shot] 明るさ 昼 {noon:.0f}・夜 {night:.0f}", flush=True)
+                print(f"[scene_shot] 明るさ {g.pause_at_night(x + dx, y):.0f}", flush=True)
             shots = {}
             for scene in scenes:
                 path = os.path.join(out, scene["name"] + ".png")
