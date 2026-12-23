@@ -1760,6 +1760,17 @@ class DiagonalPoleTest(unittest.TestCase):
                      'endstop_check = endstop_inward(R.TRACK_PROFILES[name])', 'endstop_check()\n'):
             self.assertIn(line, text)
 
+    def test_ami_bump_hooks_are_wired(self):
+        """AMI v1.6 に合わせた差し替えが、描画と dat の書き出しに掛かる（#1000）。"""
+        here = os.path.dirname(os.path.abspath(__file__))
+        for name, line in (("ami_way_rail.py", 'near = tuple(self.render._NEAR_LITS)'),
+                           ("ami_way_rail.py", 'profile["parts"] = tuple(p for p in profile["parts"] if p.name not in near)'),
+                           ("ami_way_mono.py", 'end = (lambda s: s) if self.elevated else self.p.to_end_wall_shape'),
+                           ("ami_way_mono.py", 'out = [Part(name, "rail", "bed", material, end(shape)'),
+                           ("ami_way.py", 'text = ami_way_hooks.drop_broad_tunnel(text)')):
+            with open(os.path.join(here, name), encoding="utf-8") as f:
+                self.assertIn(line, f.read(), (name, line))
+
     def test_buffer_hook_is_wired(self):
         """車止めの高さの差し替えが、地面と高架の線路の描画に当たる（pak256 #437）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
@@ -2283,6 +2294,8 @@ class ComposePierTest(unittest.TestCase):
                 for x in range(251, 261):
                     top, face = (sum(sheet.getpixel((col * size + x, row * size + v))) / 3 for v in (y, y + 2))
                     self.assertLess(abs(top - face), 24, (row, col, x))
+                    for v in (y, y + 2):  # 比べる 2 点が、どちらも絵の上にある（空の所では通らない）
+                        self.assertNotEqual(sheet.getpixel((col * size + x, row * size + v)), (231, 255, 255), (row, col, x, v))
 
 
 class InfraBuildTest(unittest.TestCase):

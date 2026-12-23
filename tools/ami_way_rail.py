@@ -507,8 +507,8 @@ class Track:
         profile["replace"] = replace
         profile["skin"] = dict(profile.get("skin") or {}, **skin)
         profile["snow_skin"] = dict(profile.get("snow_skin") or {}, **snow)
-        # 試し（#1000）: AMI の手前の道床（AMI #1152）は pak256 の道床に重ねない（部品ごと外す）
-        near = ("near_lit", "near_lit_half", "near_sun")
+        # AMI の手前の道床（AMI #1152）は pak256 の道床に重ねないので、部品ごと外す（#1000）。名前は AMI の表から読む（表が無くなれば描くときに止まる）
+        near = tuple(self.render._NEAR_LITS)
         profile["parts"] = tuple(p for p in profile["parts"] if p.name not in near)
         if profile.get("bed_fills"):
             profile["bed_fills"] = {k: v for k, v in profile["bed_fills"].items() if k not in near}
