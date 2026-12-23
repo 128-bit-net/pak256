@@ -229,7 +229,7 @@ class AirportTest(unittest.TestCase):
                 self.assertGreater(sum(1 for a in light if a), 500, (i, row))
                 self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
 
-    def test_stop_pavement_reaches_the_tile_edges(self):
+    def test_stop_and_hangar_pavement_reaches_the_tile_edges(self):
         """駅と格納庫の舗装は升の端まで（エプロンが塗る画素を全部塗る）。端を残すと、並べた継ぎ目に芝が出る（#992・#1001）。"""
         with Image.open(os.path.join(OBJ, "airport", "apron", "apron.png")) as im:
             apron = [p != airport.CLEAR for p in zip(*[iter(im.convert("RGB").crop((0, 0, 256, 256)).tobytes())] * 3)]
