@@ -94,7 +94,7 @@ pak256 の道路は **片側 1 車線**（中央線 1 本の広い車線）で�
 
 <!-- 確かめた場所: infra/tram/dims.json の tram.edge_in・bed_half。AMI の描く道具の注では、帯は約 1.5px で見える -->
 
-<!-- 確かめた場所: 画面は 2026-12-22 に撮った物（右側通行。#914、docs/records/2026-12-22_spec-screens/）。ほかの画面は docs/records/2026-12-08_tram.md -->
+<!-- 確かめた場所: 画面は 2026-12-22 に撮った物（右側通行。#914、docs/records/2026-12-22_spec-screens/）。ほかの画面は docs/records/2026-12-08_tram.md。画面は 2026-12-24 に撮り直した（#1048。docs/records/2026-12-24_site-screens.md） -->
 
 ## 確かめていないこと
 
