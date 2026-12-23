@@ -12,6 +12,10 @@
   reset_years: true          今の登場年・引退年を消して、全部を 1900 年からにする
   years: {建物: [登場年, 引退年]}   年を書き換える（引退年 null は引退しない。仮の建物に書かなければ元の建物の指定を使う）
   preserve: [建物, ...]      建て替えない建物にする（preservation_year=1）
+  big: {名前: {type, level, dims: [幅, 奥行き], chance, intro_year}}
+                             複数の升の仮の建物（色の箱。向き 4 つ）を足す（#1052。数えるためだけの物）
+
+表の「棟数」と割合・段の合計は升の数で数える（1×1 の街では棟の数と同じ）。「大きい棟」は複数の升の建物の棟の数、「大きい升」はその升の割合。
 
 条件は、on（年代設定が入で、保存データの年 1930 のまま）・on1990（1990 年に進めてから育てる）・shift（1930 年に中くらいまで育て、
 1990 年に進めて大きくし、保存して読み直す）・shift2（1930 年に中くらいまで育て、1960 年に進めて 3 段、1990 年に進めて残り）・off（年代設定が切）。
@@ -43,7 +47,8 @@ BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
 STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("large", None, [4000] * 6 + [1000]))
 SHIFT2_STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("mid1960", 1960, [4000] * 3),
                  ("large", 1990, [4000] * 3 + [1000]))
-KEYS = ("only", "drop", "copies", "reset_years", "years", "preserve")
+KEYS = ("only", "drop", "copies", "reset_years", "years", "preserve", "big")
+BIG_KEYS = ("type", "level", "dims", "chance", "intro_year")
 NAME = re.compile(r"[A-Za-z0-9-]+(_[A-Za-z0-9-]+)*")   # 結果のファイル名を __ で分けるので、_ は続けて使えない
 
 
@@ -106,7 +111,42 @@ def apply_set(dats, spec):
             if n != 1:
                 raise ValueError(f"{name} の dat に intro_year の行が 1 つでない")
         out[name] = text
+    for name, big in (spec.get("big") or {}).items():
+        if name in out:
+            raise ValueError(f"複数の升の仮の建物 {name}: 同じ名前の建物がある")
+        out[name] = big_dat(name, big)
     return out
+
+
+def big_dat(name, big):
+    """複数の升の仮の建物の dat。絵は big_image の <名前>.png（向き → 奥行き → 幅の順のセル）。"""
+    if set(big) != set(BIG_KEYS):
+        raise ValueError(f"big の {name} は {', '.join(BIG_KEYS)} を書く")
+    w, h = big["dims"]
+    lines = ["obj=building", f"name=pak256_{name}", "copyright=trial", f"type={big['type']}", f"level={big['level']}",
+             f"chance={big['chance']}", f"dims={w},{h},4", f"intro_year={big['intro_year']}", "needs_ground=1"]
+    cell = 0
+    for layout in range(4):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for y in range(sh):
+            for x in range(sw):
+                lines += [f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.0.{cell}" for season in range(4)]
+                cell += 1
+    return "\n".join(lines) + "\n-\n"
+
+
+def big_image(path, big):
+    """仮の建物の絵。升ごとに、平らな屋根の低い箱（数えるためだけで、見た目は見ない）。"""
+    from PIL import Image, ImageDraw
+    w, h = big["dims"]
+    sheet = Image.new("RGBA", (256 * 4 * w * h, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(sheet)
+    for i in range(4 * w * h):
+        x, z = 256 * i, 40
+        d.polygon([(x, 192 - z), (x + 128, 256 - z), (x + 128, 255), (x, 191)], fill=(110, 80, 130))
+        d.polygon([(x + 128, 256 - z), (x + 255, 192 - z), (x + 255, 191), (x + 128, 255)], fill=(88, 64, 104))
+        d.polygon([(x + 128, 128 - z), (x + 255, 192 - z), (x + 128, 256 - z), (x, 192 - z)], fill=(150, 108, 176))
+    sheet.save(path)
 
 
 def types_of(texts):
@@ -116,6 +156,16 @@ def types_of(texts):
         d = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
         types[d["name"]] = (d["type"], int(d.get("level", 0)))
     return types
+
+
+def sizes_of(texts):
+    """dat の本文の並びから {name: 升の数}。"""
+    sizes = {}
+    for text in texts:
+        d = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+        w, h = (d.get("dims") or "1,1").split(",")[:2]
+        sizes[d["name"]] = int(w) * int(h)
+    return sizes
 
 
 def read_dats(folder):
@@ -141,6 +191,8 @@ def make_paks(out, sets):
         shutil.copytree(src, dats)
         for path in glob.glob(os.path.join(dats, "*.dat")):
             os.remove(path)
+        for key, big in (spec.get("big") or {}).items():
+            big_image(os.path.join(dats, key + ".png"), big)
         for key, text in texts.items():
             with open(os.path.join(dats, key + ".dat"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
@@ -168,7 +220,7 @@ def grow_roads(g, places):
             g.city_road(x + dx, y - 13, x + dx, y + 14, z=z)
 
 
-def count(g, places, types):
+def count(g, places, types, sizes):
     grid, centre = {}, {}
     for x0, y0, _ in places:
         for y in range(y0 - 70, y0 + 71, 11):
@@ -189,8 +241,11 @@ def count(g, places, types):
                 same += other == name
     pop = g.sq('local n = 0; foreach (c in city_list_x()) n += c.get_citizens()[0]; return n', timeout=60)
     by_level = lambda names: dict(collections.Counter(f"{types[n][0]}{types[n][1]}" for n in names))
-    return {"pop": int(pop), "buildings": by_level(grid.values()), "centre": by_level(centre.values()),
-            "names": dict(collections.Counter(grid.values())), "level_sum": sum(types[n][1] for n in grid.values()),
+    names = collections.Counter(grid.values())
+    big = {n: t for n, t in names.items() if sizes.get(n, 1) > 1}
+    return {"big": sum(t / sizes[n] for n, t in big.items()), "big_tiles": sum(big.values()),
+            "pop": int(pop), "buildings": by_level(grid.values()), "centre": by_level(centre.values()),
+            "names": dict(names), "level_sum": sum(types[n][1] for n in grid.values()),
             "pairs": pairs, "same": same}
 
 
@@ -203,7 +258,8 @@ def run_one(out, name, mode, index, env, port, shots):
     places = cities(index)
     folder = os.path.join(out, name)
     pak = os.path.join(folder, "pak")
-    types = types_of(read_dats(os.path.join(folder, "dat")).values())
+    texts = read_dats(os.path.join(folder, "dat")).values()
+    types, sizes = types_of(texts), sizes_of(texts)
     saved = None
     with game.Game(env, SAVE, port, pak_dir=pak, step_year=mode in ("on1990", "shift", "shift2")) as g:
         use = g.sq("return world.use_timeline()")
@@ -220,7 +276,7 @@ def run_one(out, name, mode, index, env, port, shots):
         for stage, year, steps in SHIFT2_STAGES if mode == "shift2" else STAGES:
             if mode == "shift" and stage == "large":
                 step_to(1990)
-                result["stepped"] = count(g, places, types)
+                result["stepped"] = count(g, places, types, sizes)
             if year:
                 step_to(year)
             for delta in steps:
@@ -229,7 +285,7 @@ def run_one(out, name, mode, index, env, port, shots):
                          timeout=900, player_nr=1)
                 g.settle(3)
             g.settle(20)
-            result[stage] = count(g, places, types)
+            result[stage] = count(g, places, types, sizes)
             print(stage, result[stage]["pop"], flush=True)
         if mode == "shift":
             g.sq('world.save_game("mix"); return 1', timeout=60)
@@ -246,10 +302,10 @@ def run_one(out, name, mode, index, env, port, shots):
             for zoom, label in ((3, "1x"), (5, "half")):
                 g.capture_at(os.path.join(out, f"{tag}_{i}_{label}.png"), x, y, zoom)
     if saved:
-        reload(out, tag, env, port, pak, saved, places, types)
+        reload(out, tag, env, port, pak, saved, places, types, sizes)
 
 
-def reload(out, tag, env, port, pak, saved, places, types):
+def reload(out, tag, env, port, pak, saved, places, types, sizes):
     """保存した街を読み直して数える（結果は <tag>.reload）。"""
     import game
     original = game.prepare_workdir
@@ -262,7 +318,7 @@ def reload(out, tag, env, port, pak, saved, places, types):
     game.prepare_workdir = prepare
     with game.Game(env, SAVE, port, pak_dir=pak) as g:
         with open(os.path.join(out, tag + ".reload"), "w", encoding="utf-8") as f:
-            json.dump(count(g, places, types), f)
+            json.dump(count(g, places, types, sizes), f)
 
 
 def parse_job(spec):
@@ -312,9 +368,9 @@ def run_all(out, jobs, env, ports, shots):
 # ---- 表（ゲームを使わない） ----
 
 COLUMNS = (("住1", "res1"), ("住2", "res2"), ("住3", "res3"), ("商1", "com1"), ("商2", "com2"), ("商3", "com3"),
-           ("工1", "ind1"), ("工2", "ind2"), ("工3", "ind3"))
+           ("工1", "ind1"), ("工2", "ind2"), ("工3", "ind3"), ("商4", "com4"))
 STAGE_ORDER = ("small", "medium", "mid1960", "stepped", "large")
-HEADER = ("組", "条件", "回数", "人口", "棟数", "段の合計", "棟数の幅", "家と長屋", "家と長屋の幅", "隣が同じ絵", "中心の低い建物") + tuple(c for c, _ in COLUMNS)
+HEADER = ("組", "条件", "回数", "人口", "棟数", "段の合計", "棟数の幅", "家と長屋", "家と長屋の幅", "隣が同じ絵", "中心の低い建物") + tuple(c for c, _ in COLUMNS) + ("大きい棟", "大きい升")
 
 
 def measures(stage):
@@ -324,7 +380,7 @@ def measures(stage):
     share = lambda k: 100 * b.get(k, 0) / total if total else 0.0
     low = 100 * (c.get("res1", 0) + c.get("res2", 0)) / central if central else 0.0
     same = 100 * stage["same"] / stage["pairs"] if stage["pairs"] else 0.0
-    return [stage["pop"], total, stage["level_sum"], share("res1") + share("res2"), same, low] + [share(k) for _, k in COLUMNS]
+    return [stage["pop"], total, stage["level_sum"], share("res1") + share("res2"), same, low] + [share(k) for _, k in COLUMNS] + [stage.get("big", 0), 100 * stage.get("big_tiles", 0) / total if total else 0.0]
 
 
 def summarize(results):

@@ -100,6 +100,18 @@ class SetTest(unittest.TestCase):
             self.assertEqual(sorted(n for n, t in applied[name].items() if years(t)[2]), kept, name)
         self.assertEqual(sorted(set(applied["E2"]) - set(dats)), ["house_small_b", "house_wide_b", "shop_b", "workshop_b"])
 
+    def test_big_adds_a_multi_tile_building(self):
+        big = {"type": "com", "level": 4, "dims": [2, 2], "chance": 30, "intro_year": 1930}
+        out = town_mix.apply_set(DATS, {"big": {"mall": big}})
+        self.assertIn("dims=2,2,4\n", out["mall"])
+        self.assertIn("backimage[3][1][1][0][0][3]=mall.0.15\n", out["mall"])
+        self.assertEqual(town_mix.sizes_of(out.values()),
+                         {"pak256_a": 1, "pak256_b": 1, "pak256_c": 1, "pak256_mall": 4})
+        with self.assertRaises(ValueError):
+            town_mix.apply_set(DATS, {"big": {"a": big}})
+        with self.assertRaises(ValueError):
+            town_mix.apply_set(DATS, {"big": {"mall": {"type": "com"}}})
+
     def test_types_of(self):
         self.assertEqual(town_mix.types_of(DATS.values()),
                          {"pak256_a": ("res", 1), "pak256_b": ("res", 1), "pak256_c": ("com", 2)})
