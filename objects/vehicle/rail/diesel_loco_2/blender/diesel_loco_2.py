@@ -240,6 +240,6 @@ def build(variant):
         box(f"cph{end}", xa, xb, -0.28, 0.28, 0.84, 1.0, m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
     gap.trim_rear(P, L, ("hood", "hoodtop", "hoodband"))   # 機関室は後ろの端だけに届くので、後ろの端を縮める
-    player_paint(P, {m["body"]: 0, m["body_d"]: -2}, end_cap=(H - 0.47, m["grey"]))
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2}, end_cap=(H - 0.47, m["roof"]))
     player_paint(P, {m["slat"]: -1, m["slit"]: -2}, steps={c: 4 for c in FACE_STEPS})   # よろい戸は向きによらず同じ段（面の向きで段が違うと点々に見える）
     return P

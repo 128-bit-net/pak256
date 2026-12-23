@@ -74,7 +74,8 @@ def materials(cab):
     m["grey"] = mat("dmu2_grey", (0.42, 0.43, 0.42), rough=0.5, spec=0.5, noise=(3.0, 0.04))   # 2 色目（裾の帯）
     m["roof"] = roof_mat("dmu2_roof", seams=SEAMS, soot=(SOOT,) if cab else ())
     m["vent"] = mat("dmu2_vent", VENT, rough=0.6, spec=0.3)     # 通風器
-    m["slot"] = mat("dmu2_slot", SLOT, rough=0.7)                # 排気筒
+    if cab:
+        m["slot"] = mat("dmu2_slot", SLOT, rough=0.7)                # 排気筒
     m["cream"] = mat("dmu2_cream", (0.80, 0.70, 0.46), rough=0.45, spec=0.5)               # 窓の縁と柱
     m["glass"] = mat("dmu2_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("dmu2_dark", (0.02, 0.02, 0.022), rough=0.7)
