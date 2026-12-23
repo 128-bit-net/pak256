@@ -273,7 +273,7 @@ backimage[3][0][0][0][0]=pier.0.3
 
 ## 変更履歴
 
-- 次の版
+- v0.18.0
   - 港に雪の絵を足しました（[#1026](https://github.com/128-bit-net/pak256/issues/1026)）。
 - v0.17.0
   - 港の絵を描き直し、会社の色を入れました（[#849](https://github.com/128-bit-net/pak256/issues/849)）。
