@@ -12,6 +12,8 @@ python -X utf8 tools/art_history.py tools/art_history_city.json docs/records/202
 
 本社は v0.18.0 で加わったばかりで移り変わりが無く、発電所は 3×3 マスで、`first-and-last.png` の横に並べると 1200px を超えるので、並べていない。
 
+v0.18.0 の戸建て・事務所・役場は、足元の影と敷地（#1020）の分だけ絵が大きくなったので、設定の `slots` の 3 つを広げた。公開した版（v0.17.0 まで）の画像は作り直していないので、v0.18.0 と `first-and-last.png` は前の版より枠が大きい。
+
 ## 版の選び方
 
 並べた物のシートをタグの順に `git diff --name-status` で比べ、並べた絵が変わる版を載せた。v0.4.0 では戸建てと役場のシートも変わったが（冬の絵の追加）、並べた夏の絵は同じ。
@@ -25,7 +27,7 @@ python -X utf8 tools/art_history.py tools/art_history_city.json docs/records/202
 | v0.4.0 | #108 | Sonnet 5.5 | Sonnet 5.5 |
 | v0.16.0 | #686・#710 | Sonnet 5.5 | Sonnet 5.5・Opus 5.5 |
 | v0.17.0 | #880 | Opus 5.6、その後の仕上げ: Sonnet 5.6 | 差し替え: Opus 5.6（元にした試作は記録なし） |
-| v0.18.0 | #950・#960・#966・#991 | Sonnet 5.6 | Sonnet 5.6・Opus 5.6 |
+| v0.18.0 | #950・#960・#966・#991・#1008・#1020・#1031・#1062 | Sonnet 5.6 | Sonnet 5.6・Opus 5.6 |
 
 effort は、断りが無ければ medium。#880 はクラウドのセッションで、手元に会話の記録が無いので `Co-Authored-By` を使った（effort は記録なし）。#47 は、会話の記録に絵のコードを書いた行が見つからないので、形を作ったモデルも `Co-Authored-By` を使った。#880 の絵は、試作の案 T7 と W6（[炭鉱の描き直しの記録](2026-12-22_coal-mine-redraw.md)）を元にしている。試作のコミットには `Co-Authored-By` も会話の記録も無い。
 
