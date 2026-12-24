@@ -99,10 +99,10 @@ def front_face(P, m):
         return fx - rake(z)
     face_panel(P, "wsf", face, -1.12, 1.12, BELT - 0.04, 2.98, m["dark"], 0.008)     # 窓と行先表示を囲む黒い面
     for s in (-1, 1):
-        face_panel(P, f"ws{s}", face, *((0.03, 1.04) if s > 0 else (-1.04, -0.03)), BELT + 0.04, 2.6, m["fglass"], 0.016)
+        face_panel(P, f"ws{s}", face, *((0.03, 1.04) if s > 0 else (-1.04, -0.03)), BELT + 0.04, 2.6, m["fglass"], 0.016, depth=0.036)
         end_box(P, f"hlf{s}", fx, 1, *sorted((s * 0.6, s * 1.1)), 0.76, 1.12, m["dark"], 0.008, bevel=0.02)
-        end_box(P, f"hl{s}", fx, 1, *sorted((s * 0.66, s * 1.05)), 0.82, 1.06, m["lamp"], 0.018)
-    face_panel(P, "sign", face, -0.82, 0.82, 2.7, 2.9, m["amber"], 0.016)
+        end_box(P, f"hl{s}", fx, 1, *sorted((s * 0.66, s * 1.05)), 0.82, 1.06, m["lamp"], 0.018, depth=0.036)
+    face_panel(P, "sign", face, -0.82, 0.82, 2.7, 2.9, m["amber"], 0.016, depth=0.024)
     end_box(P, "grille", fx, 1, -0.5, 0.5, 0.82, 1.02, m["frame"], 0.012)
     box("bump", -0.3, 0.0, -HW + 0.03, HW - 0.03, 0.26, 0.56, m["under"], bevel=0.05, parent=P)
     side_box(P, "drv", -1, HW, -0.28, -1.32, WIN[0], WIN[1] + 0.04, m["dark"], 0.012, bevel=0.03)
@@ -111,8 +111,8 @@ def front_face(P, m):
 
 def rear_face(P, m, x):
     end_box(P, "rwf", x, -1, -0.95, 0.95, 1.6, 2.62, m["dark"], 0.012, bevel=0.04)
-    end_box(P, "rwg", x, -1, -0.86, 0.86, 1.7, 2.41, m["window"], 0.022)
-    end_box(P, "rwe", x, -1, -0.86, 0.86, 2.41, 2.54, m["glass"], 0.022)
+    end_box(P, "rwg", x, -1, -0.86, 0.86, 1.7, 2.41, m["window"], 0.022, depth=0.036)
+    end_box(P, "rwe", x, -1, -0.86, 0.86, 2.41, 2.54, m["glass"], 0.022, depth=0.036)
     end_box(P, "rgr", x, -1, -0.62, 0.62, 0.66, 1.16, m["frame"], 0.014)
     for s in (-1, 1):
         end_box(P, f"tl{s}", x, -1, *sorted((s * 0.84, s * 1.1)), 0.7, 1.22, m["tail"], 0.02)

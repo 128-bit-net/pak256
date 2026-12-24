@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import vehicles as V  # noqa: E402
+import zoom_preview  # noqa: E402
 
 
 def module(name, *path):
@@ -238,7 +239,7 @@ def scale(im, k):
 def table(rows, name, head=None, gap=6, left=110):
     """rows = [(題, [絵, ...])] を表に並べる"""
     n = max(len(r) for _, r in rows)
-    ws = [max(r[i].width for _, r in rows if i < len(r)) for i in range(n)]
+    ws = [max([r[i].width for _, r in rows if i < len(r)] + [80 if head else 0]) for i in range(n)]
     hs = [max(i.height for i in r) for _, r in rows]
     top = 24 if head else 0
     out = Image.new("RGB", (left + sum(ws) + gap * (n - 1), top + sum(hs) + gap * (len(rows) - 1)), DARK)
@@ -332,6 +333,24 @@ def job_night():
     for part, its in (("road", items[:3]), ("rail", items[3:])):
         table([(t, [scale(joined(n, d, 5, (56, 56, 60), night=q)[0], k) for d in ("e", "w") for q in (False, True)]) for t, n, k in its],
               f"night_{part}", ["前（e）昼", "前（e）夜", "後ろ（w）昼", "後ろ（w）夜"])
+
+
+def job_zoom():
+    """本体の縮小表示の下見（tools/zoom_preview.py と同じ切り捨て）。車両 1 つずつ、斜め（e）。どの倍率も同じ大きさに広げる"""
+    rows = []
+    steps = ((3, 4), (1, 2), (1, 4))
+    for t, n in (("トラック A\n石炭", "a-coalfull"), ("トラック B\n家具", "b-furniturefull"), ("連節バス\n前", "bus_f"), ("路面電車\n前", "tram_f"), ("高速の電車\n先頭車", "emu_f")):
+        im = Image.fromarray(cell(n, "e"))
+        x0, y0, x1, y1 = im.getchannel("A").getbbox()
+        off = (-128, -128) if im.width == 512 else (0, 0)
+        r = []
+        for night in (False, True):
+            for a, b in steps:
+                v = zoom_preview.view(im, None, a, b, night, off)
+                v = v.crop((x0 * a // b - 3, y0 * a // b - 3, x1 * a // b + 5, y1 * a // b + 5))
+                r.append(v.resize((v.width * 2 * b // a, v.height * 2 * b // a), 0) if im.width == 256 else v.resize((v.width * b // a, v.height * b // a), 0))
+        rows.append((t, r))
+    table(rows, "zoom", [f"{q} {a}/{b}" for q in ("昼", "夜") for a, b in steps])
 
 
 def job_dirs():
@@ -451,7 +470,7 @@ def railway(snow):
         sc.add(W.sprite(f"objects/city/town_buildings/{n}.png", s, 0), i, j)
     for k, (i, j) in enumerate(((2, 0), (6, 0), (-2, 1), (1, 6), (3, 6), (0, 1), (3, 1), (5, 1))):
         for m, (dx, dy) in enumerate(((-52, 4), (40, -12), (6, 26))):
-            sc.add(W.sprite(f"objects/scenery/trees/{('zelkova', 'birch', 'spruce')[(k + m) % 3]}.png", 4 - (k + m) % 2, s if s else 0), i, j, i + j + dy / 64, dx, dy)
+            sc.add(W.sprite(f"objects/scenery/trees/{('zelkova', 'birch', 'spruce')[(k + m) % 3]}.png", 4 - (k + m) % 2, 4 * s), i, j, i + j + dy / 64, dx, dy)
     sc.convoy(EMU, [(-9.5, 3), (13.5, 3)], 9.5 + 3.6)
     sc.convoy(("emu_2", "emu_trailer_2", "emu_trailer_2", "emu_2"), [(13.5, 2), (-9.5, 2)], 13.5 - 1.2)
     sc.convoy(EMU20, [(-9.5, 4), (13.5, 4)], 9.5 + 2.4)
@@ -467,7 +486,7 @@ def job_scenes():
         save(railway(snow), f"railway_{t}")
 
 
-JOBS = {"kinds": job_kinds, "trucks": job_trucks, "compare": job_compare, "night": job_night, "dirs": job_dirs, "curve": job_curve, "scenes": job_scenes}
+JOBS = {"kinds": job_kinds, "trucks": job_trucks, "compare": job_compare, "night": job_night, "zoom": job_zoom, "dirs": job_dirs, "curve": job_curve, "scenes": job_scenes}
 
 if __name__ == "__main__":
     for _n in sys.argv[1:] or JOBS:

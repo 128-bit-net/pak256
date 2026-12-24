@@ -89,11 +89,11 @@ def cab_a(P, m):
     # 前の窓（2 枚を細い柱で分ける。角の丸みの近くまで広い）
     face_panel(P, "wsf", face, -0.98, 0.98, belt + 0.06, eave - 0.04, m["dark"], 0.012, trim=(0.05, 0.05))
     for s in (-1, 1):
-        face_panel(P, f"ws{s}", face, *((0.045, 0.92) if s > 0 else (-0.92, -0.045)), belt + 0.11, eave - 0.09, m["fglass"], 0.024)
+        face_panel(P, f"ws{s}", face, *((0.045, 0.92) if s > 0 else (-0.92, -0.045)), belt + 0.11, eave - 0.09, m["fglass"], 0.024, depth=0.036)
     # 横長の格子（明るい縁の中の暗い網に、横の桟 1 本）と前照灯
     end_box(P, "gf", -0.02, 1, -0.56, 0.56, 0.86, 1.3, m["chrome"], 0.02, bevel=0.03)
-    end_box(P, "gi", -0.02, 1, -0.48, 0.48, 0.92, 1.24, m["frame"], 0.03)
-    end_box(P, "gb", -0.02, 1, -0.48, 0.48, 1.05, 1.12, m["chrome"], 0.036)
+    end_box(P, "gi", -0.02, 1, -0.48, 0.48, 0.92, 1.24, m["frame"], 0.03, depth=0.036)
+    end_box(P, "gb", -0.02, 1, -0.48, 0.48, 1.05, 1.12, m["chrome"], 0.036, depth=0.024)
     lamps(P, m, face, 0.8, 1.06)
     side_details(P, m, -0.5, xr + 0.16, belt, eave, 0.36)
     box("bump", -0.3, 0.0, -CAB_HW + 0.02, CAB_HW - 0.02, 0.36, 0.6, m["chrome"], bevel=0.05, parent=P)
@@ -116,7 +116,7 @@ def cab_b(P, m):
     stack("cab", rings, lambda x, y, z, k: "white" if z > eave else "chrome" if k == 3 else "pc", m, P, cap="white")
     face_panel(P, "wsf", face, -0.98, 0.98, belt + 0.08, eave - 0.04, m["dark"], 0.012, trim=(0.05, 0.05))
     for s in (-1, 1):
-        face_panel(P, f"ws{s}", face, *((0.045, 0.92) if s > 0 else (-0.92, -0.045)), belt + 0.13, eave - 0.09, m["fglass"], 0.024)
+        face_panel(P, f"ws{s}", face, *((0.045, 0.92) if s > 0 else (-0.92, -0.045)), belt + 0.13, eave - 0.09, m["fglass"], 0.024, depth=0.036)
     # 鼻: 前へ低く丸くなる
     rings = []
     for z, xf, hw in ((0.6, -0.1, 0.62), (0.9, -0.03, 0.66), (1.2, -0.04, 0.66), (1.38, -0.12, 0.62), (1.5, -0.3, 0.52), (1.57, -0.6, 0.38)):
@@ -130,9 +130,9 @@ def cab_b(P, m):
         hull(f"fen{s}", pts, m["pc"], P)
         side_box(P, f"arch{s}", s, CAB_HW + 0.012, ax - 0.5, ax + 0.5, 0.42, 0.92, m["dark"], 0.012, bevel=0.18, depth=0.2)
     end_box(P, "gf", -0.03, 1, -0.4, 0.4, 0.7, 1.24, m["chrome"], 0.02, bevel=0.06)
-    end_box(P, "gi", -0.03, 1, -0.31, 0.31, 0.77, 1.17, m["frame"], 0.03, bevel=0.03)
+    end_box(P, "gi", -0.03, 1, -0.31, 0.31, 0.77, 1.17, m["frame"], 0.03, bevel=0.03, depth=0.036)
     for zz in (0.9, 1.04):
-        end_box(P, f"gb{zz}", -0.03, 1, -0.31, 0.31, zz, zz + 0.05, m["chrome"], 0.036)
+        end_box(P, f"gb{zz}", -0.03, 1, -0.31, 0.31, zz, zz + 0.05, m["chrome"], 0.036, depth=0.024)
     lamps(P, m, lambda y, z: -0.2, 0.86, 1.0, 0.17)
     side_details(P, m, xw - 0.3, xr + 0.14, belt, eave, 0.2)
     box("bump", -0.2, 0.0, -CAB_HW + 0.02, CAB_HW - 0.02, 0.34, 0.56, m["chrome"], bevel=0.05, parent=P)
