@@ -254,6 +254,11 @@ ERAS = {
     "pak256_office_stone": ("com", 3, 100, 1900, 1950), "pak256_office_brick": ("com", 3, 100, 1900, 1980),
     "pak256_office": ("com", 3, 100, 1950, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
     "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 3, 100, 1900, None),
+    "pak256_house_bungalow": ("res", 1, 100, 1950, None), "pak256_house_dormer": ("res", 1, 100, 1950, None),
+    "pak256_house_garage": ("res", 1, 100, 1980, None), "pak256_house_split_roof": ("res", 1, 100, 1980, None),
+    "pak256_house_flat_roof": ("res", 1, 100, 2010, None), "pak256_house_solar": ("res", 1, 100, 2010, None),
+    "pak256_shop_roadside": ("com", 1, 100, 1950, None), "pak256_shop_convenience": ("com", 1, 100, 1980, None),
+    "pak256_workshop_vault": ("ind", 1, 100, 1950, None),
 }
 
 
@@ -294,8 +299,10 @@ class TownBuildingSeasonTest(unittest.TestCase):
         self.assertTrue(list(buildings()), "街の建物の表が見つからない")
 
     def test_height_clearance_of_turned_buildings(self):
-        """8 向きにした物は、1 向きのときに本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。"""
-        got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
+        """1 向きから 8 向きにした物は、本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。
+        初めから 8 向きの物は書かず、本体に決めさせる。"""
+        got = {os.path.splitext(os.path.basename(p))[0]: d["height_clearance"] for p, d in buildings()
+               if layout_count(d["backimage"]) == 8 and "height_clearance" in d}
         self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0})
 
     def test_season_indices_and_sheets(self):

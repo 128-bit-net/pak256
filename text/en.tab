@@ -49,6 +49,18 @@ pak256_house_small
 Small House
 pak256_house_wide
 Large House
+pak256_house_bungalow
+Bungalow
+pak256_house_dormer
+Dormer House
+pak256_house_garage
+House with Garage
+pak256_house_split_roof
+Split-Roof House
+pak256_house_flat_roof
+Flat-Roofed House
+pak256_house_solar
+Solar House
 pak256_row_house
 Row House
 pak256_apartment
@@ -59,6 +71,10 @@ pak256_apartment_gable
 Gabled Apartments
 pak256_shop
 Shop
+pak256_shop_roadside
+Roadside Shop
+pak256_shop_convenience
+Convenience Store
 pak256_store
 Store
 pak256_store_terrace
@@ -73,6 +89,8 @@ pak256_office_brick
 Brick Office
 pak256_workshop
 Workshop
+pak256_workshop_vault
+Vaulted Workshop
 pak256_warehouse
 Warehouse
 pak256_factory
