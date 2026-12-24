@@ -155,8 +155,6 @@ def old(k, P, m):
     hip_roof(k, cx0, cx1, y1 - 2.6, cy1, Z0 + h, 1.9, o=0.5)
     O.lamp(k, (cx0 + cx1) / 2 - 1.6, cy1 + 0.04, Z0 + h - 0.24)
     O.lamp(k, (cx0 + cx1) / 2 + 1.6, cy1 + 0.04, Z0 + h - 0.24)
-    for x in ((cx0 + cx1) / 2 - 1.6, (cx0 + cx1) / 2 + 1.6):      # 灯りの下の土間の光
-        O.pool(k, "apron", x, cy1 + 1.2, 2.6, Z0)
     island(k, 7.8, 13.0, 20.2, 21.6)
     for x in (9.0, 11.8):
         pump_old(k, x, 20.9)
@@ -241,8 +239,6 @@ def new(k, P, m):
     for side, p, a0, a1 in (("+y", cy1, cx0, cx1 + 0.04), ("+x", cx1, cy0, cy1 + 0.04)):     # 縁の色の帯と、細い灰の線
         k.wall("band_r", side, p, a0, a1, 0, 0.04, zc + 0.52, zc + 0.86)
         k.wall("deck", side, p, a0, a1, 0, 0.035, zc + 0.20, zc + 0.36)
-    O.pool_rect(k, "apron", cx0 + 0.6, cx1 - 0.3, cy0 + 0.6, cy1 + 0.4, Z0 + 0.02)      # 大屋根の下の光
-    O.pool_rect(k, "side", x0 + 0.5, x1 - 0.5, y1 + 0.1, y1 + 1.3, Z0 + 0.06)           # 店先の光
     lit = F.lit(k, "enamel_w", "white")
     k.wall("canopy", "+y", cy1, 9.7, 12.3, 0.0, 0.07, zc + 0.0, zc + 1.3)
     k.wall(lit, "+y", cy1, 9.85, 12.15, 0.0, 0.09, zc + 0.12, zc + 1.18)

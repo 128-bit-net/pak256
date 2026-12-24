@@ -3,35 +3,10 @@
 even_faces は、AMI（https://github.com/128na/simutrans-addon-dev の tools/blender/level_greys.py。#1222）の写し。
 平らな面の描画のむら（1〜2 段の揺れ）を、まわりの近い色の平均でならす。むらが本体の 8 段の境をまたぐ面（タンク・塔の曲面）は、
 tools/greys.py の打ち消しだけだと斑が残るので、その前に掛ける。縁・線・面の境は動かない。
-
-weak_snow は、地面に落ちる光（lights の floor）を雪の絵だけ弱くする（雪は明るく、同じ濃さだと夜に白く浮く）。
 """
-import os
-
 import numpy as np
 
 from specialcolors import SPECIAL, safe
-
-SNOW_FLOOR_ALPHA = 52   # floor（α110）の 0.4 倍は灯りが出る下限を下回るので、下限の段にする
-
-
-def weak_snow(lit):
-    """objects/industry/blender/lit.py の読み込み済みのモジュール lit を、このプロセスの中だけ差し替える（tools/lights.py は変えない）。"""
-    table = lit.lights.LIGHTS
-
-    def wrap(fn, winter):
-        def run(*args, **kw):
-            old = table["floor"]
-            if winter(args):
-                table["floor"] = (old[0], SNOW_FLOOR_ALPHA) + old[2:]
-            try:
-                return fn(*args, **kw)
-            finally:
-                table["floor"] = old
-        return run
-
-    lit.layers = wrap(lit.layers, lambda a: os.path.basename(a[2]).startswith("winter"))     # a[2] = マスクのパス
-    lit.moving_layers = wrap(lit.moving_layers, lambda a: a[2] == "winter")                  # a[2] = 季節
 
 
 def even_faces(rgb, fixed, radius=3, near=3, passes=2):

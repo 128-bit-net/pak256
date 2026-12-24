@@ -327,8 +327,8 @@ LIT_MIN = {
     "furniture_factory": (2500, 6, 0),
     "furniture_store": (2500, 0, 0),
     "sawmill": (1500, 4, 0),
-    "gas_station_a": (500, 0, 0),
-    "gas_station_b": (2300, 20, 0),
+    "gas_station_a": (200, 0, 0),
+    "gas_station_b": (900, 20, 0),
     "refinery": (350, 80, 10),
     "oil_field": (25, 20, 0),
 }
