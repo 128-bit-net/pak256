@@ -105,6 +105,7 @@ def build(variant): ...   # その変種の物を作る
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を、多タイルは `--tiles 2x2`（`--back`・`--front` は左上のタイル）を足す。決めるのはゲームの画面）。
 - 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
+- 地面に広い光（`floor`）を楕円や斜めの四角で置くと、縁の角の画素が打ち消されず、昼に点線に見える。角の画素を打ち消さないのは、2 倍の表示で窓の縁に点が並ぶのを防ぐ決まり（`lights.py` の `corner`、[#938](https://github.com/128-bit-net/pak256/issues/938)）。広い光は避ける（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
 - 小さい窓の街の建物は、部品を作った後に範囲で切って内側だけを灯りの材質にする（`town_buildings/blender/parts.py` の `light_inside`・`light_window`、`parts_house.py` の `lit_glass`・`lit_step`）。形と昼の見た目は変わらない。
 - 動く部品は、建物なら back を 1 コマにして、動く所のコマを front に描く（`render_buildings.save_lit`）。本体は back の無いコマを 1 コマ目で代える（`descriptor/building_desc.h` の `get_background`）。表は `animation_time` と、`frontimage` のコマ（`draw_buildings.py` の `anim`）。
 - 産業（複数のタイル）は、敷地の全体の絵に `lights.apply` をかけてから、タイルごとのセルに切る（`objects/industry/blender/lit.py`。灯りがタイルの境で切れない）。描くスクリプトは `lit.render_seasons` を呼び、表は `industry_art` の `lit=True`。
