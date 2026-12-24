@@ -253,7 +253,11 @@ def count(g, places, types, sizes):
     by_level = lambda names: dict(collections.Counter(f"{types[n][0]}{types[n][1]}" for n in names))
     names = collections.Counter(grid.values())
     big = {n: t for n, t in names.items() if sizes.get(n, 1) > 1}
-    return {"big": sum(t / sizes[n] for n, t in big.items()), "big_tiles": sum(big.values()),
+    cities = []   # 都市ごとの内訳（工場が 1 つも無い都市や、同じ建物が多い都市を見つける）
+    for x0, y0, _ in places:
+        own = [n for (x, y), n in grid.items() if abs(x - x0) <= 70 and abs(y - y0) <= 70]
+        cities.append({"buildings": by_level(own), "names": dict(collections.Counter(own))})
+    return {"cities": cities, "big": sum(t / sizes[n] for n, t in big.items()), "big_tiles": sum(big.values()),
             "pop": int(pop), "buildings": by_level(grid.values()), "centre": by_level(centre.values()),
             "names": dict(names), "level_sum": sum(types[n][1] for n in grid.values()),
             "pairs": pairs, "same": same}
@@ -411,6 +415,47 @@ def summarize(results):
     return tables
 
 
+USES = (("res", "住宅"), ("com", "商業"), ("ind", "工業"))
+
+
+def use_table(results, stage="large"):
+    """{(組, 条件): [結果]} から、用途 × 段の升の表を作る。同じ条件の組 now との差と、用途の割合を付ける。
+
+    升の数は回の平均。「工業が最少の都市」は、都市ごとの内訳を持つ結果だけで出す。
+    """
+    means, lows = {}, {}
+    for key, runs in results.items():
+        stages = [r[stage] for r in runs if stage in r]
+        if not stages:
+            continue
+        keys = {k for st in stages for k in st["buildings"]}
+        means[key] = {k: sum(st["buildings"].get(k, 0) for st in stages) / len(stages) for k in keys}
+        per_city = [sum(v for k, v in c["buildings"].items() if k.startswith("ind")) for st in stages for c in st.get("cities", [])]
+        lows[key] = min(per_city) if per_city else None
+    columns = sorted({k for m in means.values() for k in m if k.rstrip("0123456789") in dict(USES)})
+    head = ["組", "条件"] + columns + [f"{label} 升（割合・今との差）" for _, label in USES] + ["工業が最少の都市"]
+    rows = []
+    for (name, mode), m in sorted(means.items(), key=lambda a: (a[0][1], a[0][0] != "now", a[0][0])):
+        base = means.get(("now", mode))
+        total = sum(m.values())
+        cells = [name, mode]
+        for k in columns:
+            diff = f"（{m.get(k, 0) - base.get(k, 0):+.0f}）" if base and name != "now" else ""
+            cells.append(f"{m.get(k, 0):.0f}{diff}")
+        for use, _ in USES:
+            tiles = sum(v for k, v in m.items() if k.rstrip("0123456789") == use)
+            share = 100 * tiles / total if total else 0.0
+            text = f"{tiles:.0f}（{share:.1f}%"
+            if base and name != "now":
+                was = sum(v for k, v in base.items() if k.rstrip("0123456789") == use)
+                text += f"・{share - 100 * was / sum(base.values()):+.1f}pt"
+            cells.append(text + "）")
+        low = lows[(name, mode)]
+        cells.append("-" if low is None else str(low))
+        rows.append(cells)
+    return "\n".join("| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head)] + rows)
+
+
 def read_results(out):
     results = collections.defaultdict(list)
     for path in sorted(glob.glob(os.path.join(out, "*__*__*.json"))):
@@ -464,6 +509,7 @@ def main(argv=None):
             ap.error(f"結果が無い: {out}")
         for stage, rows in tables.items():
             print(f"## {stage}\n\n{format_table(rows)}\n")
+        print(f"## large の用途と段ごとの升\n\n{use_table(read_results(out))}\n")
     return 0
 
 
