@@ -49,9 +49,9 @@ def car(name, direction, row=0):
     return cell(path, DIRS.index(direction), row, size, {256: (128, 192), 512: (256, 320), 1024: (512, 576)}[size])
 
 
-def mono_way(col, snow=False, elev=False):
+def mono_way(col, snow=False, elev=False, row=0):
     n = "pak256_monorail_track" + ("_elev" if elev else "")
-    return cell(f"infra/monorail/{n}/{n}.png", col, 4 if snow else 0, 512, (256, 256))
+    return cell(f"infra/monorail/{n}/{n}.png", col, row + (4 if snow else 0), 512, (256, 256))
 
 
 def heli(direction, kind):
@@ -244,13 +244,13 @@ def drones():
     # 今ある物の横: 混載用のトラック・バス・戸建て・ヘリ
     row = []
     for k, t in SIZES:
-        v = View(560, 250, 200, 110)
+        v = View(420, 270, 190, 110)
         for x in range(-3, 4):
             v.put(cell("infra/road/pak256_road_city/pak256_road_city.png", 3, 0, 512, (256, 256)), x, 1)
         v.put(cell("objects/city/town_buildings/house_small.png"), 0, 0)
         v.put(car("road/furniture_truck", "e", 1), 0.55, 1)
         v.put(car("road/bus", "e"), 1.35, 1)
-        v.put(drone(k, "s"), 1.35, -0.25, 22)
+        v.put(drone(k, "s"), 1.05, -0.1, 22)
         row.append(label(v.image(), t))
     save(grid([row[:2], row[2:]]), "drone_scene_1x.png")
 
@@ -288,15 +288,16 @@ def mono():
             for d in ("s", "sw"):
                 r = []
                 for k in kinds:
-                    v = View(160, 120, 80 - (38 if d == "s" else 52), 84 if d == "s" else 78)
+                    v = View(160, 120, 80 - (38 if d == "s" else 52), 84 if d == "s" else 100)
                     if d == "s":
                         beam_ns(v, -2, 2)
-                    else:                              # 真横（画面で左へ）は、桁が斜めの升（曲がりの中の 1 枚）になる
+                    else:                              # 真横（画面で左へ）は、斜めの升が続く線
                         for i in range(-2, 3):
-                            v.put(mono_way(2) if False else (np.zeros((2, 2, 4), np.uint8), (0, 0)), i, i)
-                    v.put(mc(k)(d), 0, 0)
+                            v.put(mono_way(1, row=2), -i, i)                # 北と西をつなぐ升
+                            v.put(mono_way(3, row=2), -i - 1, i)            # 東と南をつなぐ升
+                    v.put(mc(k)(d), *((0, 0) if d == "s" else (-0.25, -0.25)))
                     name = {"motor_full": "案 A 動力車", "wagon_full": "案 A 貨車（積）", "wagon_empty": "案 A 貨車（空）", "auto_full": "案 B 自走（積）", "auto_empty": "案 B 自走（空）"}[k]
-                    r.append(f(v.image(), name if scale == 1 else f"{name}・{'斜め' if d == 's' else '真横（桁なし）'}"))
+                    r.append(f(v.image(), name if scale == 1 else f"{name}・{'斜め' if d == 's' else '真横'}"))
                 rows.append(r)
         save(grid([rows[0] + rows[2], rows[1] + rows[3]]) if scale == 1 else grid(rows), f"mono_cars_{scale}x.png")
     # 今の旅客のモノレールの横に、編成で並べる

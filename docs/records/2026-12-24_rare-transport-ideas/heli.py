@@ -91,7 +91,7 @@ def fuselage(P, m):
             t = A.theta_for_z(fus, x, 1.62 + 0.10 * max(0.0, (L / 2 - x) - 0.7), 1, N)
             a, b = max(t, 0.12), top - 0.075
             return (a, b) if s > 0 else (math.pi - a, math.pi - b)
-        A.body_patch(f"shield{s}", fus, X(1.78), X(0.52), shield, m["glass"], P, n=N, off=0.02, nx=8, nt=8)
+        A.body_patch(f"shield{s}", fus, X(1.78), X(0.52), shield, m["glass"], P, n=N, off=0.035, nx=8, nt=8)
         patch(f"chin{s}", X(1.15), X(0.62), 1.04, 1.34, s, m["glass"], P)
         patch(f"cock{s}", X(2.74), X(1.94), WIN_Z[0], WIN_Z[1], s, m["glass"], P)
         # 引き戸の輪郭（窓 2 つ分）と操縦席の戸の後ろの線

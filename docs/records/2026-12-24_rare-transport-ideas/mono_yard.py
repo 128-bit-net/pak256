@@ -142,7 +142,7 @@ def girders(y):
             y.B(a - 0.30, a + 0.30, c - 0.42, c + 0.42, GIRDER_Z[0] - 0.24, GIRDER_Z[0] + 0.0, "bogie", name="lampcase")
             y.B(a + 0.28, a + 0.33, c - 0.34, c + 0.34, GIRDER_Z[0] - 0.22, GIRDER_Z[0] - 0.02, "work", name="lamp")
         y.cap(a - 0.38, a + 0.38, c0, c1, GIRDER_Z[1] + 0.10, 0.14)
-    for c in (c0 + 0.3, c1 - 0.3):
+    for c in (c0 + 0.35, c1 - 0.35):
         y.B(a0 - 1.45, a0 + 1.45, c - 0.3, c + 0.3, GIRDER_Z[0] + 0.12, GIRDER_Z[1] - 0.1, "crane", name="endtie")
 
 

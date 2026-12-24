@@ -137,7 +137,7 @@ def hut(sc):
     cx = (X0 + X1) / 2 - 0.05
     for x in (cx - 0.62, cx + 0.62):
         B(x - 0.17, x + 0.17, Y1 + 0.10, Y1 + 0.19, 1.05, 2.65, "white", name="signH")
-    B(cx - 0.62, cx + 0.62, Y1 + 0.10, Y1 + 0.19, 1.68, 2.02, "white", name="signH")
+    B(cx - 0.45, cx + 0.45, Y1 + 0.10, Y1 + 0.19, 1.68, 2.02, "white", name="signH")
     # 屋根の設備
     zb = zt(X0 + 1.2)
     B(X0 + 0.5, X0 + 1.7, Y0 + 1.0, Y0 + 2.6, zb - 0.1, zb + 0.75, "coping", bevel=0.05, name="ac")

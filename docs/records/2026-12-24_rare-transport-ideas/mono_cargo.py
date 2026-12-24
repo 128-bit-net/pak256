@@ -89,9 +89,10 @@ def frame(P, m, L):
     """台枠: 側面が会社の色の細長い梁。上に床の板。両端に連結器。"""
     x0, x1 = -L + MR.XE, -MR.XE
     box("sill", x0, x1, -HW - 0.01, HW + 0.01, FLOOR, DECK - 0.06, m["pc"], parent=P)
-    box("deck", x0 + 0.08, x1 - 0.08, -HW + 0.10, HW - 0.10, DECK - 0.10, DECK, m["deck"], parent=P)
+    # 床は梁の上の面を端まで覆う（梁の上の面が残ると、明るい段の会社の色が縁に点線で出た）
+    box("deck", x0 + 0.015, x1 - 0.015, -HW + 0.005, HW - 0.005, DECK - 0.10, DECK, m["deck"], parent=P)
     for x in (x0, x1):
-        a, b = sorted((x, x + (0.30 if x < -1 else -0.30)))
+        a, b = sorted((x + (0.02 if x < -1 else -0.02), x + (0.30 if x < -1 else -0.30)))
         box("endbeam", a, b, -HW + 0.06, HW - 0.06, 1.70, FLOOR + 0.01, m["gap"], parent=P)      # 端ばり。台枠の下の縁を 2px の暗い線で締める
 
 
@@ -99,7 +100,7 @@ def container(P, m, xc, length, z=DECK):
     """波板のコンテナ。筋は真横で 5px ほどの間隔（細かいと縞になる）。角の柱・上下の縁・端の戸。"""
     x0, x1, hw, h = xc - length / 2, xc + length / 2, BOX_HW, BOX_H
     box("cbody", x0 + 0.03, x1 - 0.03, -hw + 0.03, hw - 0.03, z + 0.02, z + h - 0.03, m["box"], parent=P)
-    box("ctop", x0 + 0.12, x1 - 0.12, -hw + 0.12, hw - 0.12, z + h - 0.05, z + h - 0.005, m["top"], parent=P)
+    box("ctop", x0 + 0.12, x1 - 0.12, -hw + 0.12, hw - 0.12, z + h - 0.05, z + h - 0.02, m["top"], parent=P)
     for x in (x0, x1 - 0.20):
         for y in (-hw, hw - 0.16):
             box("cpost", x, x + 0.20, y, y + 0.16, z, z + h, m["edge"], parent=P)
@@ -148,14 +149,14 @@ def lamps(P, m, x, sgn, z, ys=(0.86, 1.20), tail_z=None):
 def machine(P, m, xc, half, end):
     """案 B の端の機械の箱（台枠の上の低い箱。電動機の制御と電池）。end は外の端の向き。"""
     a, b = sorted((xc - end * half, xc + end * half))
-    box("mbox", a, b, -HW + 0.05, HW - 0.05, FLOOR + 0.2, DECK + 1.42, m["pc"], parent=P)        # 外の面は台枠の端の 3mm 外（間に床の暗い線を出さない）
+    box("mbox", a, b, -HW + 0.05, HW - 0.05, FLOOR + 0.2, DECK + 1.42, m["pc"], parent=P)        # 外の面は台枠の端の 1.5cm 外（間に床の暗い線を出さない）
     box("mtop", xc - half + 0.05, xc + half - 0.05, -HW + 0.12, HW - 0.12, DECK + 1.40, DECK + 1.50, m["roof"], bevel=0.03, parent=P)
     box("mfan", xc - half + 0.26, xc + half - 0.26, -0.62, 0.62, DECK + 1.49, DECK + 1.54, m["gap"], parent=P)
     for s in (-1, 1):
         y0, y1 = sorted((s * (HW - 0.09), s * (HW - 0.045)))
         box("mlouv", xc - half + 0.24, xc + half - 0.24, y0, y1, DECK + 0.40, DECK + 1.12, m["frame"], parent=P)
     x = xc + end * half
-    a, b = sorted((x - end * 0.03, x + end * 0.004))
+    a, b = sorted((x - end * 0.03, x + end * 0.012))
     box("meye", a, b, -0.55, 0.55, DECK + 0.72, DECK + 1.18, m["glass"], parent=P)     # 前を見る目の窓
     lamps(P, m, x, end, DECK + 0.18)
 
@@ -166,7 +167,7 @@ def motor_body(P, m, L):
     top = 4.55
     pts = [(x, y, z) for x, z in ((x1, FLOOR), (x1, 3.15), (x1 - 0.55, top), (x0 + 0.25, top), (x0, 3.6), (x0, FLOOR)) for y in (-HW, HW)]
     hull("body", pts, m["pc"], P)
-    box("waist", x0 - 0.004, x1 + 0.004, -HW - 0.012, HW + 0.012, FLOOR, FLOOR + 0.26, m["light"], parent=P)
+    box("waist", x0 - 0.012, x1 + 0.012, -HW - 0.012, HW + 0.012, FLOOR, FLOOR + 0.26, m["light"], parent=P)
     pts = [(x, y, z) for x, y, z in ((x1 - 0.52, HW, top - 0.02), (x1 - 0.70, HW - 0.22, top + 0.24), (x0 + 0.22, HW, top - 0.02), (x0 + 0.40, HW - 0.22, top + 0.24))]
     hull("roof", pts + [(x, -y, z) for x, y, z in pts], m["roof"], P)
     # 前の窓（傾いた面に沿う板）
@@ -191,7 +192,7 @@ def motor_body(P, m, L):
             xa = -4.38 - k * 1.55 + 0.0
             plate("lv", xa, xa + 1.22, 2.86, 4.14, 0.012, m["pc2"])
             for z in (3.10, 3.62):
-                plate("lvb", xa + 0.12, xa + 1.10, z, z + 0.27, 0.020, m["frame"])
+                plate("lvb", xa + 0.12, xa + 1.10, z, z + 0.27, 0.026, m["frame"])
     for xc, half in ((-4.0, 0.62), (-6.2, 0.62), (-8.1, 0.55)):        # 屋根の放熱器
         box("rbox", xc - half, xc + half, -0.74, 0.74, top + 0.20, top + 0.42, m["equip"], bevel=0.04, parent=P)
         cyl("rfan", xc, 0.0, top + 0.425, 0.44, 0.03, "z", m["gap"], verts=20, parent=P)
@@ -214,7 +215,7 @@ def build(variant):
     else:
         frame(P, m, L)
         if kind == "auto":
-            for a, e in ((0.667, 1), (L - 0.667, -1)):
+            for a, e in ((0.655, 1), (L - 0.655, -1)):
                 machine(P, m, -a, 0.64, e)
             size = BOX_AUTO_L
         else:
