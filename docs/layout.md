@@ -198,7 +198,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `redraw_select.py`・`test_redraw_select.py` | `redraw_check.py --blender --changed` が、変えたファイルを使う描くスクリプトを選ぶ部品と、その検査 |
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」。既定は GPU と CPU の描き方の差を許し、`--exact` は CPU に固定して完全一致を求める） |
 | `test_priority.py` | `tools/blender/priority.py`（Blender の描画の優先度。#783）の検査（Blender は使わない） |
-| `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783。GPU で描く 1 本は枠 2 個と GPU の鍵。#794）と、`render.py` の `run_blender`（装置の選び方の受け渡し・GPU の失敗で止まること・GPU の描きが同時に 2 本走らないこと）の検査（Blender も AMI の道具も使わない） |
+| `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783。GPU で描く 1 本は枠 2 個。GPU の鍵は描く間だけ持つ。#794・#1112）と、`render.py` の `run_blender`（装置の選び方の受け渡し・GPU の失敗で止まること・GPU の描きが同時に 2 本走らないこと・鍵を待った時間を打ち切りに数えないこと・鍵が残らないこと）の検査（Blender も AMI の道具も使わない） |
 | `blender/device.py`・`test_device.py` | Blender を GPU（OptiX・ノイズ除去も GPU）か CPU で描くかを決める部品（環境変数 `PAK256_BLENDER_DEVICE`。#794。[blender-art.md](blender-art.md)）と、その検査（GPU は偽物で確かめる） |
 | `test_cells.py` | `tools/blender/cells.py`（大きい物の 1 枚の絵をタイルごとのセルに切る。#831）の検査（切ったセルを戻すと元の絵と同じ・窓の外の画素で止まる。Blender 無し） |
 | `test_coplanar.py` | `tools/blender/coplanar.py`（モデルの別々の部品の面が同じ平面で重なる所を探す。#799）の、Blender を使わない部分（面の平面・重なりの面積・組の探し方）の検査 |
