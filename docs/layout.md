@@ -151,6 +151,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_needs_ground.py` | 道の上でない建物・産業の表に `needs_ground: 1` があることの検査（[buildings.md](buildings.md) の「下の地面」。PyYAML が要る） |
 | `test_frames.py` | 地面の印（`Marker`）・格子の線（`Borders`）・タイルのカーソルの枠が、地面の絵の縁と画素単位で一致し、両端の高さが同じ辺が横 2px・縦 1px の階段であることの検査（[ground.md](ground.md) の「枠の線」。Pillow が要る） |
 | `test_town_buildings.py` | 街の建物の季節の絵の添字（4 枚: 夏・秋・冬・春。冬だけが右の絵）、影と敷地、夜の灯りの検査（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
+| `test_large_buildings.py` | 2×2 の大きな市内建築物の表と絵の検査: スクリプトの出力と同じか、段と年、向きと季節の参照、敷地の下の辺、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
 | `test_building_turns.py` | 街の建物の向きの番号と道の方角の対応（本体が選ぶ番号の正面が道を向くか。[buildings.md](buildings.md)。Blender は使わない） |
 | `layout_shot.py` | 8 向きの街の建物を、道の 8 通りの升に 1 棟ずつ建て、本体が選んだ番号を書き込んだ図を作る（[buildings.md](buildings.md)。ゲームを起動する。Pillow が要る） |
 | `test_headquarters.py` | 本社 3 段の表と絵の検査: スクリプトの出力と同じか、`hq_level` が 0 から抜けなく並ぶか、値段が段ごとに上がるか、4 つの向き・全部の升・季節の絵、旗の動くタイルと旗どうしのすき間、会社の色1・色2 のほかの特別な色が無いか、足跡、訳（[buildings.md](buildings.md) の「本社」。Pillow・PyYAML が要る） |
@@ -199,7 +200,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `redraw_select.py`・`test_redraw_select.py` | `redraw_check.py --blender --changed` が、変えたファイルを使う描くスクリプトを選ぶ部品と、その検査 |
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」。既定は GPU と CPU の描き方の差を許し、`--exact` は CPU に固定して完全一致を求める） |
 | `test_priority.py` | `tools/blender/priority.py`（Blender の描画の優先度。#783）の検査（Blender は使わない） |
-| `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783。GPU で描く 1 本は枠 2 個と GPU の鍵。#794）と、`render.py` の `run_blender`（装置の選び方の受け渡し・GPU の失敗で止まること・GPU の描きが同時に 2 本走らないこと）の検査（Blender も AMI の道具も使わない） |
+| `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783。GPU で描く 1 本は枠 2 個。GPU の鍵は描く間だけ持つ。#794・#1112）と、`render.py` の `run_blender`（装置の選び方の受け渡し・GPU の失敗で止まること・GPU の描きが同時に 2 本走らないこと・鍵を待った時間を打ち切りに数えないこと・鍵が残らないこと）の検査（Blender も AMI の道具も使わない） |
 | `blender/device.py`・`test_device.py` | Blender を GPU（OptiX・ノイズ除去も GPU）か CPU で描くかを決める部品（環境変数 `PAK256_BLENDER_DEVICE`。#794。[blender-art.md](blender-art.md)）と、その検査（GPU は偽物で確かめる） |
 | `test_cells.py` | `tools/blender/cells.py`（大きい物の 1 枚の絵をタイルごとのセルに切る。#831）の検査（切ったセルを戻すと元の絵と同じ・窓の外の画素で止まる。Blender 無し） |
 | `test_coplanar.py` | `tools/blender/coplanar.py`（モデルの別々の部品の面が同じ平面で重なる所を探す。#799）の、Blender を使わない部分（面の平面・重なりの面積・組の探し方）の検査 |

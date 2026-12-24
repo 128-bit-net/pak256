@@ -1,0 +1,31 @@
+# 貨物ドローン。この表は ../draw_aircraft.py、PNG は blender/render_cargo_drone.py が書き出す（#1081）。直すときはスクリプトを直して流し直す。
+# 腕 8 本の機体（胴の真ん中が基準点）。pak128 にドローンは無い。値の決め方は docs/airport.md。
+obj: vehicle
+name: pak256_cargo_drone
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 256
+freight: Post
+payload: 4
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 100
+speed: 80
+gear: 50
+intro_year: 2025
+cost: 12000
+runningcost: 1
+weight: 1
+length: 5
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "cargo_drone.0.0,0,0"
+  w: "cargo_drone.0.1,0,0"
+  sw: "cargo_drone.0.2,0,0"
+  se: "cargo_drone.0.3,0,0"
+  n: "cargo_drone.0.4,0,0"
+  e: "cargo_drone.0.5,0,0"
+  ne: "cargo_drone.0.6,0,0"
+  nw: "cargo_drone.0.7,0,0"

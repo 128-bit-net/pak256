@@ -1,0 +1,71 @@
+# 2x2 升の大きな市内建築物。この表は draw_large_buildings.py が、PNG は blender/render_large_buildings.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+obj: building
+name: pak256_office_tower_curved
+copyright: pak256.LongScale チーム
+# 前へふくらむ弧のガラスの塔を L 字の石の棟が包む高層の事務所（屋上 42.7m、塔屋 47.1m）。手前の弧に沿う低層部に店、屋上は庭
+type: com
+level: 4
+chance: 100
+intro_year: 2003
+# 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
+needs_ground: 1
+cell_size: 512
+dims: 2,2,4
+backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]
+  0:
+    0:
+      0: {0: {0: {0: "office_tower_curved.0.0,-128,-128", 1: "office_tower_curved.0.0,-128,-128", 2: "office_tower_curved.2.0,-128,-128", 3: "office_tower_curved.0.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.0.1,-128,-128", 1: "office_tower_curved.0.1,-128,-128", 2: "office_tower_curved.2.1,-128,-128", 3: "office_tower_curved.0.1,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.1.0,-128,-128", 1: "office_tower_curved.1.0,-128,-128", 2: "office_tower_curved.3.0,-128,-128", 3: "office_tower_curved.1.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.1.1,-128,-128", 1: "office_tower_curved.1.1,-128,-128", 2: "office_tower_curved.3.1,-128,-128", 3: "office_tower_curved.1.1,-128,-128"}}}
+  1:
+    0:
+      0: {0: {0: {0: "office_tower_curved.0.2,-128,-128", 1: "office_tower_curved.0.2,-128,-128", 2: "office_tower_curved.2.2,-128,-128", 3: "office_tower_curved.0.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.0.3,-128,-128", 1: "office_tower_curved.0.3,-128,-128", 2: "office_tower_curved.2.3,-128,-128", 3: "office_tower_curved.0.3,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.1.2,-128,-128", 1: "office_tower_curved.1.2,-128,-128", 2: "office_tower_curved.3.2,-128,-128", 3: "office_tower_curved.1.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.1.3,-128,-128", 1: "office_tower_curved.1.3,-128,-128", 2: "office_tower_curved.3.3,-128,-128", 3: "office_tower_curved.1.3,-128,-128"}}}
+  2:
+    0:
+      0: {0: {0: {0: "office_tower_curved.0.4,-128,-128", 1: "office_tower_curved.0.4,-128,-128", 2: "office_tower_curved.2.4,-128,-128", 3: "office_tower_curved.0.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.0.5,-128,-128", 1: "office_tower_curved.0.5,-128,-128", 2: "office_tower_curved.2.5,-128,-128", 3: "office_tower_curved.0.5,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.1.4,-128,-128", 1: "office_tower_curved.1.4,-128,-128", 2: "office_tower_curved.3.4,-128,-128", 3: "office_tower_curved.1.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.1.5,-128,-128", 1: "office_tower_curved.1.5,-128,-128", 2: "office_tower_curved.3.5,-128,-128", 3: "office_tower_curved.1.5,-128,-128"}}}
+  3:
+    0:
+      0: {0: {0: {0: "office_tower_curved.0.6,-128,-128", 1: "office_tower_curved.0.6,-128,-128", 2: "office_tower_curved.2.6,-128,-128", 3: "office_tower_curved.0.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.0.7,-128,-128", 1: "office_tower_curved.0.7,-128,-128", 2: "office_tower_curved.2.7,-128,-128", 3: "office_tower_curved.0.7,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.1.6,-128,-128", 1: "office_tower_curved.1.6,-128,-128", 2: "office_tower_curved.3.6,-128,-128", 3: "office_tower_curved.1.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.1.7,-128,-128", 1: "office_tower_curved.1.7,-128,-128", 2: "office_tower_curved.3.7,-128,-128", 3: "office_tower_curved.1.7,-128,-128"}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0:
+      0: {0: {0: {0: "office_tower_curved.4.0,-128,-128", 1: "office_tower_curved.4.0,-128,-128", 2: "office_tower_curved.6.0,-128,-128", 3: "office_tower_curved.4.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.4.1,-128,-128", 1: "office_tower_curved.4.1,-128,-128", 2: "office_tower_curved.6.1,-128,-128", 3: "office_tower_curved.4.1,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.5.0,-128,-128", 1: "office_tower_curved.5.0,-128,-128", 2: "office_tower_curved.7.0,-128,-128", 3: "office_tower_curved.5.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.5.1,-128,-128", 1: "office_tower_curved.5.1,-128,-128", 2: "office_tower_curved.7.1,-128,-128", 3: "office_tower_curved.5.1,-128,-128"}}}
+  1:
+    0:
+      0: {0: {0: {0: "office_tower_curved.4.2,-128,-128", 1: "office_tower_curved.4.2,-128,-128", 2: "office_tower_curved.6.2,-128,-128", 3: "office_tower_curved.4.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.4.3,-128,-128", 1: "office_tower_curved.4.3,-128,-128", 2: "office_tower_curved.6.3,-128,-128", 3: "office_tower_curved.4.3,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.5.2,-128,-128", 1: "office_tower_curved.5.2,-128,-128", 2: "office_tower_curved.7.2,-128,-128", 3: "office_tower_curved.5.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.5.3,-128,-128", 1: "office_tower_curved.5.3,-128,-128", 2: "office_tower_curved.7.3,-128,-128", 3: "office_tower_curved.5.3,-128,-128"}}}
+  2:
+    0:
+      0: {0: {0: {0: "office_tower_curved.4.4,-128,-128", 1: "office_tower_curved.4.4,-128,-128", 2: "office_tower_curved.6.4,-128,-128", 3: "office_tower_curved.4.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.4.5,-128,-128", 1: "office_tower_curved.4.5,-128,-128", 2: "office_tower_curved.6.5,-128,-128", 3: "office_tower_curved.4.5,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.5.4,-128,-128", 1: "office_tower_curved.5.4,-128,-128", 2: "office_tower_curved.7.4,-128,-128", 3: "office_tower_curved.5.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.5.5,-128,-128", 1: "office_tower_curved.5.5,-128,-128", 2: "office_tower_curved.7.5,-128,-128", 3: "office_tower_curved.5.5,-128,-128"}}}
+  3:
+    0:
+      0: {0: {0: {0: "office_tower_curved.4.6,-128,-128", 1: "office_tower_curved.4.6,-128,-128", 2: "office_tower_curved.6.6,-128,-128", 3: "office_tower_curved.4.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.4.7,-128,-128", 1: "office_tower_curved.4.7,-128,-128", 2: "office_tower_curved.6.7,-128,-128", 3: "office_tower_curved.4.7,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_curved.5.6,-128,-128", 1: "office_tower_curved.5.6,-128,-128", 2: "office_tower_curved.7.6,-128,-128", 3: "office_tower_curved.5.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_curved.5.7,-128,-128", 1: "office_tower_curved.5.7,-128,-128", 2: "office_tower_curved.7.7,-128,-128", 3: "office_tower_curved.5.7,-128,-128"}}}

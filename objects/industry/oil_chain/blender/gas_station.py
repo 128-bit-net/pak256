@@ -112,10 +112,10 @@ def hip_roof(k, x0, x1, y0, y1, z, rise, o=0.6, step=0.5):
         k.box("tile_d", x0 + half - 0.1, x1 - half + 0.1, (y0 + y1) / 2 - 0.16, (y0 + y1) / 2 + 0.16, z + rise + 0.02, z + rise + 0.24)
 
 
-def drop_sign(k, x, y, h, r=1.0, mt="enamel_w", mark="enamel_r", pole="enamel_w"):
+def drop_sign(k, x, y, h, r=1.0, mt="enamel_w", mark="enamel_r", pole="enamel_w", base=0.25):
     """道に向けた丸い看板（しずくの印。両面のうち見える 2 面のために、+y と +x に 1 枚ずつの箱形にする）"""
     k.rod(pole, x, y, Z0, Z0 + h - 0.1, 0.13, n=12)
-    k.box("coping", x - 0.45, x + 0.45, y - 0.45, y + 0.45, Z0, Z0 + 0.25)
+    k.box("coping", x - 0.45, x + 0.45, y - 0.45, y + 0.45, Z0, Z0 + base)
     lit = F.lit(k, mt, "white")
     k.box("trim", x - r - 0.08, x + r + 0.08, y - 0.30, y + 0.24, Z0 + h - 0.08, Z0 + h + 2 * r + 0.08)
     k.wall(lit, "+y", y + 0.24, x - r + 0.06, x + r - 0.06, 0, 0.03, Z0 + h + 0.06, Z0 + h + 2 * r - 0.06)
@@ -178,7 +178,7 @@ def old(k, P, m):
     k.box("soil", 18.85, 23.95, 21.65, 23.75, Z0 + 0.1, Z0 + 0.25)
     F.hedge(P, m, 19.0, 20.8, 21.8, 23.6, 0.8, 6)
     F.hedge(P, m, 22.0, 23.8, 21.8, 23.6, 0.8, 7)
-    drop_sign(k, 21.4, 22.7, 4.2, 0.95)
+    drop_sign(k, 21.4, 22.7, 4.2, 0.95, base=0.23)      # 土の上面（Z0 + 0.25）より下へ沈める（同じ高さは小片、上は明るい四角になる。#1109）
     O.oldcar(k, P, m, 10.2, 23.4, (1, 0), "lorry2")
     F.hedge(P, m, 1.0, 2.4, 5.2, 13.0, 1.0, 3)
     F.tree(k, P, m, 2.6, 2.6, 5.6, 1.7, 8)
