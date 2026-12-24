@@ -56,6 +56,8 @@ ALLOW = {
     "city/large_buildings/office_tower_twin": 2.0,   # 赤い石の壁に接する淡い石の帯・窓枠・雪の縁の混色（#1052）
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
     "city/town_buildings/office_campanile": 3.0,   # 冬の寄棟屋根の、瓦の段の赤茶と白い雪の混色（約 2.7%。夏は段が赤茶のまま。#1052）
+    "city/town_buildings/house_garage": 4.0,   # れんがの腰壁・瓦の屋根と白い軒・窓枠の混色（約 3.7%。#1045）
+    "city/town_buildings/workshop_vault": 2.0,   # 赤みの茶色の煙突（約 1.5%。#1046）
 }
 
 
