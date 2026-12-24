@@ -14,6 +14,7 @@ from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import device  # noqa: E402
+import slots as gpu_slots  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import lights  # noqa: E402
 
@@ -219,7 +220,8 @@ def render(path):
     if os.path.isfile(path):   # 前回の絵が残っていると、描き出しに失敗しても通ってしまう（下の確かめが効かない）ので先に消す
         os.remove(path)
     bpy.context.scene.render.filepath = path
-    bpy.ops.render.render(write_still=True)
+    with gpu_slots.gpu_turn(report=lambda line: print(line, flush=True)):   # GPU の鍵は描く間だけ持つ（#1112）
+        bpy.ops.render.render(write_still=True)
     if not os.path.isfile(path):   # GPU のエラー（メモリ不足など）で絵が書かれないときも、終了コード 0 で済ませない
         raise RuntimeError(f"絵が書かれなかった: {path}（描き出しの失敗。ログの上のエラーを見る）")
 

@@ -1,0 +1,72 @@
+# 2x2 升の大きな市内建築物。この表は draw_large_buildings.py が、PNG は blender/render_large_buildings.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+obj: building
+name: pak256_office_tower_white
+copyright: pak256.LongScale チーム
+# 白い縦の柱の高層の事務所。2 階建ての低層部の上に 9 階の塔（屋上 43.6m、機械室 46.5m）、正面に深い庇と池の広場
+type: com
+level: 4
+chance: 100
+intro_year: 1970
+retire_year: 2000
+# 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
+needs_ground: 1
+cell_size: 512
+dims: 2,2,4
+backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]
+  0:
+    0:
+      0: {0: {0: {0: "office_tower_white.0.0,-128,-128", 1: "office_tower_white.0.0,-128,-128", 2: "office_tower_white.2.0,-128,-128", 3: "office_tower_white.0.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.0.1,-128,-128", 1: "office_tower_white.0.1,-128,-128", 2: "office_tower_white.2.1,-128,-128", 3: "office_tower_white.0.1,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.1.0,-128,-128", 1: "office_tower_white.1.0,-128,-128", 2: "office_tower_white.3.0,-128,-128", 3: "office_tower_white.1.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.1.1,-128,-128", 1: "office_tower_white.1.1,-128,-128", 2: "office_tower_white.3.1,-128,-128", 3: "office_tower_white.1.1,-128,-128"}}}
+  1:
+    0:
+      0: {0: {0: {0: "office_tower_white.0.2,-128,-128", 1: "office_tower_white.0.2,-128,-128", 2: "office_tower_white.2.2,-128,-128", 3: "office_tower_white.0.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.0.3,-128,-128", 1: "office_tower_white.0.3,-128,-128", 2: "office_tower_white.2.3,-128,-128", 3: "office_tower_white.0.3,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.1.2,-128,-128", 1: "office_tower_white.1.2,-128,-128", 2: "office_tower_white.3.2,-128,-128", 3: "office_tower_white.1.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.1.3,-128,-128", 1: "office_tower_white.1.3,-128,-128", 2: "office_tower_white.3.3,-128,-128", 3: "office_tower_white.1.3,-128,-128"}}}
+  2:
+    0:
+      0: {0: {0: {0: "office_tower_white.0.4,-128,-128", 1: "office_tower_white.0.4,-128,-128", 2: "office_tower_white.2.4,-128,-128", 3: "office_tower_white.0.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.0.5,-128,-128", 1: "office_tower_white.0.5,-128,-128", 2: "office_tower_white.2.5,-128,-128", 3: "office_tower_white.0.5,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.1.4,-128,-128", 1: "office_tower_white.1.4,-128,-128", 2: "office_tower_white.3.4,-128,-128", 3: "office_tower_white.1.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.1.5,-128,-128", 1: "office_tower_white.1.5,-128,-128", 2: "office_tower_white.3.5,-128,-128", 3: "office_tower_white.1.5,-128,-128"}}}
+  3:
+    0:
+      0: {0: {0: {0: "office_tower_white.0.6,-128,-128", 1: "office_tower_white.0.6,-128,-128", 2: "office_tower_white.2.6,-128,-128", 3: "office_tower_white.0.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.0.7,-128,-128", 1: "office_tower_white.0.7,-128,-128", 2: "office_tower_white.2.7,-128,-128", 3: "office_tower_white.0.7,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.1.6,-128,-128", 1: "office_tower_white.1.6,-128,-128", 2: "office_tower_white.3.6,-128,-128", 3: "office_tower_white.1.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.1.7,-128,-128", 1: "office_tower_white.1.7,-128,-128", 2: "office_tower_white.3.7,-128,-128", 3: "office_tower_white.1.7,-128,-128"}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0:
+      0: {0: {0: {0: "office_tower_white.4.0,-128,-128", 1: "office_tower_white.4.0,-128,-128", 2: "office_tower_white.6.0,-128,-128", 3: "office_tower_white.4.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.4.1,-128,-128", 1: "office_tower_white.4.1,-128,-128", 2: "office_tower_white.6.1,-128,-128", 3: "office_tower_white.4.1,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.5.0,-128,-128", 1: "office_tower_white.5.0,-128,-128", 2: "office_tower_white.7.0,-128,-128", 3: "office_tower_white.5.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.5.1,-128,-128", 1: "office_tower_white.5.1,-128,-128", 2: "office_tower_white.7.1,-128,-128", 3: "office_tower_white.5.1,-128,-128"}}}
+  1:
+    0:
+      0: {0: {0: {0: "office_tower_white.4.2,-128,-128", 1: "office_tower_white.4.2,-128,-128", 2: "office_tower_white.6.2,-128,-128", 3: "office_tower_white.4.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.4.3,-128,-128", 1: "office_tower_white.4.3,-128,-128", 2: "office_tower_white.6.3,-128,-128", 3: "office_tower_white.4.3,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.5.2,-128,-128", 1: "office_tower_white.5.2,-128,-128", 2: "office_tower_white.7.2,-128,-128", 3: "office_tower_white.5.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.5.3,-128,-128", 1: "office_tower_white.5.3,-128,-128", 2: "office_tower_white.7.3,-128,-128", 3: "office_tower_white.5.3,-128,-128"}}}
+  2:
+    0:
+      0: {0: {0: {0: "office_tower_white.4.4,-128,-128", 1: "office_tower_white.4.4,-128,-128", 2: "office_tower_white.6.4,-128,-128", 3: "office_tower_white.4.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.4.5,-128,-128", 1: "office_tower_white.4.5,-128,-128", 2: "office_tower_white.6.5,-128,-128", 3: "office_tower_white.4.5,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.5.4,-128,-128", 1: "office_tower_white.5.4,-128,-128", 2: "office_tower_white.7.4,-128,-128", 3: "office_tower_white.5.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.5.5,-128,-128", 1: "office_tower_white.5.5,-128,-128", 2: "office_tower_white.7.5,-128,-128", 3: "office_tower_white.5.5,-128,-128"}}}
+  3:
+    0:
+      0: {0: {0: {0: "office_tower_white.4.6,-128,-128", 1: "office_tower_white.4.6,-128,-128", 2: "office_tower_white.6.6,-128,-128", 3: "office_tower_white.4.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.4.7,-128,-128", 1: "office_tower_white.4.7,-128,-128", 2: "office_tower_white.6.7,-128,-128", 3: "office_tower_white.4.7,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "office_tower_white.5.6,-128,-128", 1: "office_tower_white.5.6,-128,-128", 2: "office_tower_white.7.6,-128,-128", 3: "office_tower_white.5.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_white.5.7,-128,-128", 1: "office_tower_white.5.7,-128,-128", 2: "office_tower_white.7.7,-128,-128", 3: "office_tower_white.5.7,-128,-128"}}}
