@@ -120,6 +120,89 @@ class LightsTest(unittest.TestCase):
         self.assertEqual([back.getpixel((x, 0)) for x in (0, 1)], [(0x57, 0x65, 0x6F, 255), (0x4D, 0x4D, 0x4D, 255)])
 
 
+class GroundGlowTest(unittest.TestCase):
+    """街灯の足元の淡い光（#1126。lights.ground_glow）。"""
+
+    def draw(self, color, value=255, size=8, ss=2):
+        back = Image.new("RGBA", (size, size), color + (255,))
+        front = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        lights.ground_glow(back, front, Image.new("L", (size * ss, size * ss), value), ss)
+        return back, front
+
+    def test_day_color_is_kept_and_fast_levels_are_skipped(self):
+        for color in ((60, 60, 60), (150, 148, 140), (205, 208, 212), (236, 238, 240)):
+            back, front = self.draw(color)
+            src = lights._screen_light(lights.GLOW_COLOR)
+            for x, y in ((x, y) for y in range(8) for x in range(8)):
+                r, g, b, a = front.getpixel((x, y))
+                if not a:
+                    self.assertEqual(back.getpixel((x, y)), color + (255,))
+                    continue
+                self.assertEqual((r, g, b), (0x4D, 0x4D, 0x4D))
+                lv = lights.level(a)
+                self.assertFalse(lights.fast_path(lv))
+                under, target = lights._screen(back.getpixel((x, y))[:3]), lights._screen(color)
+                for c, allowed in enumerate((1, 2, 1)):
+                    self.assertLessEqual(abs(lights._blend(under[c], src[c], lv) - target[c]), allowed, (color, x, y))
+
+    def test_grey_under_color_does_not_turn_pink(self):
+        for v in range(64, 232):
+            back = self.draw((v, v, v))[0]
+            for r, g, b, _ in back.get_flattened_data():
+                self.assertFalse(lights._pinkish(r >> 3, g >> 3, b >> 3), v)
+
+    def test_brightness_follows_the_mask(self):
+        def total(value):
+            front = self.draw((150, 148, 140), value)[1]
+            return sum(lights.level(p[3]) + 1 for p in front.get_flattened_data() if p[3])
+
+        self.assertEqual(total(0), 0)
+        self.assertLess(total(100), total(255))
+
+    def test_skips_transparent_special_and_lit_pixels(self):
+        back = Image.new("RGBA", (3, 1), (150, 148, 140, 255))
+        front = Image.new("RGBA", (3, 1), (0, 0, 0, 0))
+        back.putpixel((0, 0), (0, 0, 0, 0))
+        back.putpixel((1, 0), lights._rgb(specialcolors.SPECIAL_COLORS[0]) + (255,))   # 会社の色
+        front.putpixel((2, 0), (1, 2, 3, 100))                                          # 窓の灯り
+        before = back.copy(), front.copy()
+        lights.ground_glow(back, front, Image.new("L", (3, 1), 255), 1)
+        self.assertEqual((back.tobytes(), front.tobytes()), (before[0].tobytes(), before[1].tobytes()))
+
+
+    def test_glow_stays_where_the_mask_is(self):
+        back = Image.new("RGBA", (12, 8), (150, 148, 140, 255))
+        front = Image.new("RGBA", (12, 8), (0, 0, 0, 0))
+        mask = Image.new("L", (24, 16), 0)
+        mask.paste(255, (14, 2, 22, 8))   # 絵の x = 7〜10・y = 1〜3
+        lights.ground_glow(back, front, mask, 2)
+        lit_at = {(x, y) for y in range(8) for x in range(12) if front.getpixel((x, y))[3]}
+        self.assertTrue(lit_at)
+        self.assertLessEqual(lit_at, {(x, y) for y in range(1, 4) for x in range(7, 11)})
+
+    def test_layers_adds_the_glow_from_its_mask_file(self):
+        sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
+        import lit  # tools/blender を道に足すので、cells より先に読む
+        import cells
+
+        origin = (128, 192)
+        full = Image.new("RGB", (256, 256), lit.post.CLEAR)
+        full.paste((150, 148, 140), (60, 160, 200, 220))
+        wx, wy = cells.window(0, 0, 1, 1, origin)
+        parts = {(0, 0): full.crop((wx, wy, wx + 256, wy + 256))}
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for name, value, box in (("light.png", 0, (0, 0, 768, 768)), ("glow.png", 255, (300, 540, 360, 600))):
+                mask = Image.new("L", (768, 768), 0)
+                mask.paste(value, box)
+                paths.append(os.path.join(tmp, name))
+                Image.merge("RGB", (mask, mask, mask)).save(paths[-1])
+            without = lit.layers(full, parts, paths[0], 1, 1, origin)[1]
+            with_glow = lit.layers(full, parts, paths[0], 1, 1, origin, paths[1])[1]
+        self.assertIsNone(without.getchannel("A").getbbox())
+        self.assertIsNotNone(with_glow.getchannel("A").getbbox())
+
+
 class SaveLitTest(unittest.TestCase):
     """render_buildings.save_lit（動く部品を front に重ねる）を、Blender を流さずに確かめる。"""
 
