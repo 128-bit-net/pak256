@@ -95,7 +95,7 @@ def build(variant):
         y0, y1 = side_y(s, 1.07, 0.0, 0.03)
         box(f"handle{s}", -2.58, -2.42, y0, y1, 1.38, 1.44, m["chrome"], parent=P)
     for s in (-1, 1):      # 2 枚の前の窓（後ろへ傾く。運転台の丸い角の内に収める）
-        lo, hi = 0.05, 0.80
+        lo, hi = 0.085, 0.80
         hull(f"ws{s}", [(x, s * y, z) for x, y, z in ((-1.605, lo, 1.60), (-1.605, hi, 1.60), (-1.775, lo, 2.12), (-1.775, hi - 0.12, 2.12),
                                                       (-1.80, lo, 1.60), (-1.80, hi, 1.60), (-1.95, lo, 2.12), (-1.95, hi - 0.12, 2.12))], m["glass"], P)
     box("grille", -0.20, -0.09, -0.36, 0.36, 0.60, 1.20, m["dark"], bevel=0.04, parent=P)
@@ -125,9 +125,9 @@ def build(variant):
     # ---- 後ろ: 弁の箱・はしご・尾灯 ----
     box("rbox", -L + 0.03, -L + 0.36, -0.95, 0.95, 0.52, 0.96, m["walk"], bevel=0.03, parent=P)
     for y in (0.38, 0.72):
-        box(f"lad{y}", -L + 0.06, -L + 0.14, y - 0.045, y + 0.045, 0.9, TZ + TRZ - 0.05, m["chrome"], parent=P)
-    for z in (1.15, 1.45, 1.75, 2.05, 2.32):
-        box(f"rung{z}", -L + 0.07, -L + 0.13, 0.42, 0.68, z - 0.035, z + 0.035, m["chrome"], parent=P)
+        box(f"lad{y}", -L + 0.07, -L + 0.17, y - 0.05, y + 0.05, 0.9, TZ + 0.42, m["seam"], parent=P)
+    for z in (1.15, 1.45, 1.75, 2.05):
+        box(f"rung{z}", -L + 0.08, -L + 0.16, 0.42, 0.68, z - 0.04, z + 0.04, m["seam"], parent=P)
     tail_lamps(P, m, -L + 0.02, 0.74, z0=0.62, z1=0.86, half=0.13)
     player_paint(P, {m["body"]: 0, m["door"]: -2, m["sill"]: -1})
     return P

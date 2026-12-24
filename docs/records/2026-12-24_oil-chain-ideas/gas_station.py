@@ -55,7 +55,7 @@ def add(m, P):
     b("panel", (0.44, 0.45, 0.44), rough=0.55, spec=0.3, noise=(1.2, 0.04))
     for i, c in enumerate(((0.62, 0.18, 0.10), (0.70, 0.55, 0.16), (0.16, 0.34, 0.42), (0.66, 0.63, 0.54))):
         b(f"goods{i}", c, rough=0.7, spec=0.2)
-    m["pane"] = F.pane_mat("gs_pane", alpha=0.10)
+    m["pane"] = light_mat(F.pane_mat("gs_pane", alpha=0.10), "warm_dim")      # 店のガラスは全部灯す（奥の棚は、灯りの下に薄く残る）
     b("paper", (0.72, 0.62, 0.44), rough=0.9, spec=0.1)
     F.lit_paper(m["paper"], 0.28)
     b("dry", (0.46, 0.44, 0.40), rough=0.82, spec=0.2, noise=(3, 0.05))      # 屋根の下の島（冬も雪を載せない）
@@ -81,6 +81,7 @@ def pump_new(k, x, y, mt="band_r"):
     k.box("enamel_w", x - 0.55, x + 0.55, y - 0.36, y + 0.36, Z0 + 1.30, Z0 + 1.98)
     k.box(mt, x - 0.60, x + 0.60, y - 0.41, y + 0.41, Z0 + 1.98, Z0 + 2.32)
     k.wall("dark", "+y", y + 0.36, x - 0.38, x + 0.38, 0, 0.03, Z0 + 1.42, Z0 + 1.84)
+    k.wall(F.lit(k, "glass_lo", "entrance"), "+y", y + 0.36, x - 0.36, x + 0.36, 0, 0.04, Z0 + 1.44, Z0 + 1.82)      # 計器の窓
     k.wall(mt, "+y", y + 0.36, x - 0.55, x + 0.55, 0, 0.02, Z0 + 0.62, Z0 + 0.82)
     k.wall("dark", "+x", x + 0.55, y - 0.2, y + 0.2, 0, 0.05, Z0 + 0.9, Z0 + 1.5)
     k.tube("dark", ((x + 0.62, y + 0.1, Z0 + 1.6), (x + 0.92, y + 0.22, Z0 + 1.6), (x + 0.92, y + 0.22, Z0 + 0.55), (x + 0.62, y + 0.25, Z0 + 0.95)), 0.07, 8)
@@ -168,6 +169,7 @@ def old(k, P, m):
     k.cap(gx0 + 0.3, gx1 - 0.3, gy0 + 0.3, gy1 - 0.3, Z0 + 3.62, 0.2, 0.0)
     F.plank_door(k, "+y", gy1, (gx0 + gx1) / 2, Z0, 3.6, 2.8, leaf="green", frame="trim", glass="glass_hi")
     F.window(k, "+x", gx1, (gy0 + gy1) / 2, Z0 + 1.4, 2.2, 1.4, 3, 2, frame="green")
+    F.light_window(k, "+x", gx1, (gy0 + gy1) / 2, Z0 + 1.4, 2.2, 1.4, 2, "warm_dim", frame="green", nx=3)
     for i in range(4):                                                                     # タイヤの山
         k.lathe("tyre", (22.6, 12.4, Z0 + 0.24 * i), ((0.24, 0.02), (0.50, 0.0), (0.56, 0.11), (0.50, 0.22), (0.24, 0.20)), n=18)
     for i, mt in enumerate(("enamel_r", "green")):
@@ -195,7 +197,7 @@ def new(k, P, m):
     k.box("panel", x1 - 0.35, x1, y1 - 1.4, y1, Z0, Z0 + h)
     k.box("panel", x0 + 0.35, x1 - 0.35, y1 - 1.4, y1, Z0 + 2.95, Z0 + h)
     k.box("side", x0 + 0.35, x1 - 0.35, y1 - 1.4, y1, Z0, Z0 + 0.12)
-    k.box(F.lit(k, "paper", "warm_dim"), x0 + 0.36, x1 - 0.36, y1 - 1.4, y1 - 1.32, Z0 + 0.12, Z0 + 2.95)
+    k.box("paper", x0 + 0.36, x1 - 0.36, y1 - 1.4, y1 - 1.32, Z0 + 0.12, Z0 + 2.95)
     for i in range(9):                                                                     # 棚の品（色の塊）
         a = x0 + 0.75 + 1.57 * i
         if i == 4:
@@ -245,9 +247,6 @@ def new(k, P, m):
         O.lamp(k, x, cy1 + 0.02, zc - 0.05)
     for y in (15.2, 20.6):
         O.lamp(k, cx1 + 0.02, y, zc - 0.05)
-    # 屋根の下の床に落ちる灯り（自分の舗装の上だけ）
-    lit = F.lit(k, "apron", "floor")
-    k.box(lit, 6.4, 15.6, 22.2, 23.3, 0.15, Z0 + 0.026)
     drop_sign(k, 23.6, 15.4, 5.4, 1.15, pole="canopy", mark="band_r")
     for i, x in enumerate((11.6, 15.4, 19.2)):
         k.box("line", x - 0.06, x + 0.06, 9.2, 11.6, Z0, Z0 + 0.012)
