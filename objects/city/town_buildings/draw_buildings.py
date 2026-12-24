@@ -109,6 +109,8 @@ BUILDINGS = {
     ),
     "house_small": dict(
         name="pak256_house_small",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1051）
+        height_clearance=0,   # 上に空けておく段数。1 向きの絵から本体が決めていた値（足した向きの冬まで数えても 0）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 1, "chance": 100},
         note="小さな戸建て。2 階建て、棟高 8.6m",
@@ -136,6 +138,8 @@ BUILDINGS = {
     ),
     "apartment_tile": dict(
         name="pak256_apartment_tile",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1051）
+        height_clearance=2,   # 上に空けておく段数。1 向きの絵から本体が決めていた値（足した向きの冬まで数えても 2）
         years=(1980, None),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},

@@ -16,6 +16,7 @@ import turns
 from common import box, mat
 from parts_corner import outset, poly
 from parts_ground import EDGE, H, Site
+from site_apartment import apartment_tile_corner, apartment_tile_yard
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
@@ -37,9 +38,61 @@ def house_small(s):
     s.box("gravel", dx + 0.95, 1.6, r[3] + 1.25, 7.6, 0.04)              # 庭先
     s.bench(0.6, 6.7)
     s.hedge(-6.0, 7.0, -EDGE, -EDGE + 1.1, 0.7)
-    s.tree(10.0, -1.6, 4.2, 1.6, 22)
+    # 木は番号ごとに、建物の画素とも升の上の辺とも重ならない所（番号 0 の所のまま回すと、1 で建物に、2 で升の端に切られる）
+    s.tree(*((10.0, -1.6), (10.0, -8.0), (-10.0, 1.6), (3.5, 10.0))[s.layout], 4.2, 1.6, 22)
     for x, y in ((8.6, 6.4), (10.2, 7.4), (9.4, 8.6)):
         s.bush(x, y, 0.7, 0.8)
+
+
+def house_small_yard(s):
+    """小さな戸建ての裏（番号 1〜3 だけ）: 掃き出し窓の前の砂利の庭と、奥の生け垣の前の菜園。勝手口の前の石と踏み石"""
+    r = (-4.5, 4.5, -2.972, 4.028)
+    s.box("gravel", -6.0, 7.0, -EDGE + 0.9, r[2] - 0.75, 0.04)           # 奥の生け垣の足元まで
+    s.box("soil", r[0] - 0.05, -0.75, r[2] - 1.2, r[2], 0.07)            # 裏の窓の下の植え込み
+    s.box("soil", -5.6, -0.6, -11.0, -6.4, 0.08)                         # 菜園（低い葉の列）
+    for i in range(12):
+        s.bush(-4.9 + 1.2 * (i % 4), -10.1 + 1.4 * (i // 4), 0.4, 0.42, i // 4)
+    s.steps(2.25, -10.2, -5.0, w=1.3)
+    s.bench(5.3, -8.6)
+    ad = 0.528 - 1.3                                                     # -x の勝手口
+    s.box("slab", r[0] - 1.35, r[0], ad - 0.8, ad + 0.8, 0.06)
+    s.box("soil", r[0] - 1.2, r[0], ad + 1.0, r[3], 0.07)
+
+
+def house_small_corner(s):
+    """角の戸建て（番号 4〜7。番号 4 の向き）: 玄関から升の角へ踏み石、窓の下の植え込み、花の列と庭先は番号 0 と同じ部品。裏は砂利の庭と菜園"""
+    m = load("house_small")
+    e, o, c, yard = m.CE, m.CO, m.CCUT, m.CN
+    poly("site_conc", outset([(o, o), (e, o), (e, c), (c, e), (o, e)], 0.75), 0.0, 0.05, s.m["conc"], s.P)
+    s.box("soil", o, c - 0.35, e, e + 1.25, 0.07)                        # 窓の下の植え込み
+    ad = m.CBAYS[m.CDOOR]                                                # +x の勝手口
+    s.box("soil", e, e + 1.25, o, ad - 0.95, 0.07)
+    s.box("soil", e, e + 1.25, ad + 1.75, c - 0.35, 0.07)
+    s.box("slab", e, e + 1.35, ad - 0.8, ad + 0.8, 0.06)
+    for x in (e + 1.6, e + 3.12, e + 4.64, e + 6.16):
+        s.box("slab", x, x + 1.0, ad - 0.65, ad + 0.65, 0.05)
+    s.box("soil", o - 1.2, o, m.CBACK + 1.0, e, 0.07)                    # 妻の植え込み
+    s.box("soil", yard + 0.1, e, o - 1.2, o, 0.07)
+    s.box("slab", o - 1.35, o, m.CBACK - 0.8, m.CBACK + 0.8, 0.06)
+    # 玄関から升の角へ、対角線に沿う踏み石（幅 1.5m）。初めの 1 枚は玄関の前の石
+    q0, r2 = m.CJ * 2 ** 0.5 + m.CHALF, 2 ** 0.5
+    for d0, d1, w in ((0.2, 1.75, 1.1), *((2.0 + 1.52 * k, 3.0 + 1.52 * k, 0.75) for k in range(5))):
+        t0, t1 = q0 + d0, q0 + d1
+        poly("site_slab", [((t + v) / r2, (t - v) / r2) for t, v in ((t0, -w), (t0, w), (t1, w), (t1, -w))], 0.0, 0.062, s.m["slab"], s.P)
+    s.box("gravel", o, 1.4, e + 1.25, 7.9, 0.04)                         # 庭先
+    s.bench(-3.0, 7.0)
+    s.flowers(e + 2.0, 11.6, ad + 1.0, ad + 2.3, 3)                      # 勝手口の踏み石に沿う花の列
+    # 裏の庭: 砂利と木の下の土。外の 2 辺の低い生け垣は、砂利の縁に付ける（芝の上に離すと、浮いて見える）
+    g = -7.7                                                             # これより奥だと、番号 4 で屋根の谷の上に生け垣の角が出る
+    s.box("gravel", g, yard - 0.1, g, yard - 0.1, 0.06)
+    s.box("soil", -6.5, -4.3, -6.5, -4.3, 0.085)
+    s.tree(-5.4, -5.4, 1.7, 0.85, 22)                                    # これより高い・奥だと、番号 4 で屋根の谷の上に葉の先が出る
+    s.box("soil", g + 0.25, g + 1.85, -4.1, yard - 0.4, 0.085)           # 菜園（低い葉の列。番号 1〜3 と同じ）
+    for i in range(4):
+        s.bush(g + 0.65 + 0.8 * (i % 2), -3.5 + 1.1 * (i // 2), 0.38, 0.42, i % 2)
+    s.bench(-3.0, -6.6)
+    s.hedge(g - 0.95, g + 0.1, g - 0.95, yard, 0.7)
+    s.hedge(g + 0.1, yard, g - 0.95, g + 0.1, 0.7)
 
 
 def house_wide(s):
@@ -117,14 +170,14 @@ def row_house_corner(s):
     # 角の戸の道: 対角線に沿う幅 2.7m。端は升の 2 辺に接する
     q, b, k, g = m.CJ + (m.CHALF + 0.3) / 2 ** 0.5, 1.35 / 2 ** 0.5, H - 2.2, H - 1.85 * 2 ** 0.5
     poly("site_path", [(q - b, q + b), (k - 2 * b, k), (g, H), (H, H), (H, g), (k, k - 2 * b), (q + b, q - b)], 0.0, 0.065, s.m["slab"], s.P)
-    # 中庭: 砂利と、木の下の土、勝手口の前の石、ベンチ。外の 2 辺に低い生け垣
+    # 中庭: 砂利と、木の下の土、勝手口の前の石、ベンチ。外の 2 辺の低い生け垣は、舗装の縁に付ける（芝の上に離すと、浮いて見える）
     s.box("gravel", o, yard - 1.4, o, yard - 1.4, 0.06)
     s.box("soil", o + 0.2, o + 2.7, o + 0.2, o + 2.7, 0.085)
     a = m.CYARD[0]
     both("slab", a - 0.8, a + 0.8, yard - 1.4, yard, 0.06)
     s.bench(-3.6, -7.0)
-    s.hedge(-EDGE + 0.2, -EDGE + 1.1, yard + 0.4, e + 1.0, 0.7)
-    s.hedge(yard + 0.4, e + 1.0, -EDGE + 0.2, -EDGE + 1.1, 0.7)
+    s.hedge(o - 1.6, o - 0.65, o - 1.6, yard - 0.3, 0.7)
+    s.hedge(o - 0.65, yard - 0.3, o - 1.6, o - 0.65, 0.7)
 
 
 def apartment(s):
@@ -325,7 +378,8 @@ def office_brick(s):
 SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory,
                              apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick)}
 # 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地, 番号 4〜7 の敷地)}
-TURNED = {"row_house": (row_house_yard, row_house_corner)}
+TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
+          "apartment_tile": (apartment_tile_yard, apartment_tile_corner)}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))
                             for what in ("shadow", "site") for season in SEASONS)
 
@@ -340,6 +394,7 @@ def load(key):
 
 def lay_site(s, key, n):
     """番号 n の敷地を置いて、建物と同じだけ回す"""
+    s.layout = n
     if turns.is_corner(n):
         TURNED[key][1](s)
     else:
