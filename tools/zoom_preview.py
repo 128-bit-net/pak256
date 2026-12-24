@@ -81,20 +81,14 @@ def site_view(tiles, num, den, night=False, offset=(0, 0)):
     dim = DARK if night else (1, 1, 1)
     for tx, ty, back, front in sorted(tiles, key=lambda t: (t[0] + t[1], t[1])):
         ox, oy = (tx - ty + wy) * 128 * num // den, (tx + ty) * 64 * num // den
-        for (x, y), color in rezoom(back, num, den, offset).items():
-            c = color[:3]
-            if night:
-                c = NIGHT.get(c, tuple(int(v * m) for v, m in zip(c, dim)))
-            if 0 <= ox + x < w and 0 <= oy + y < h:
-                if color[3] < 255:   # 地面の影（半透明の黒。#1010）は、下の色に濃さの分だけ混ぜる
-                    c = tuple(u + (v - u) * color[3] // 255 for u, v in zip(px[ox + x, oy + y], c))
-                px[ox + x, oy + y] = c
-        for (x, y), over in (rezoom(front, num, den, offset) if front else {}).items():
-            if 0 <= ox + x < w and 0 <= oy + y < h:
-                color = NIGHT.get(over[:3], tuple(int(v * m) for v, m in zip(over[:3], dim))) if night else over[:3]
-                wt = 32 if over[3] == 255 else lights.level(over[3]) + 1
-                c = px[ox + x, oy + y]
-                px[ox + x, oy + y] = tuple(u + (((v - u) * wt) >> 5) for u, v in zip(c, color))
+        layers = [rezoom(back, num, den, offset), rezoom(front, num, den, offset) if front else {}]
+        for layer in layers:   # back も front も、半透明の画素（影・灯り）は下の色と混ぜる
+            for (x, y), over in layer.items():
+                if 0 <= ox + x < w and 0 <= oy + y < h:
+                    color = NIGHT.get(over[:3], tuple(int(v * m) for v, m in zip(over[:3], dim))) if night else over[:3]
+                    wt = 32 if over[3] == 255 else lights.level(over[3]) + 1
+                    c = px[ox + x, oy + y]
+                    px[ox + x, oy + y] = tuple(u + (((v - u) * wt) >> 5) for u, v in zip(c, color))
     return out
 
 
