@@ -35,6 +35,9 @@ class TestBoxTrucks(unittest.TestCase):
         "pak256_coal_truck": ("coal_truck", None, "Kohle"),  # 炭鉱が出し、発電所が受ける貨物（objects/goods）
         "pak256_log_truck": ("log_truck", ("Holz", "Bretter"), "Holz"),
         "pak256_furniture_truck": ("furniture_truck", None, "Moebel"),
+        "pak256_coal_truck_2": ("coal_truck_2", None, "Kohle"),
+        "pak256_log_truck_2": ("log_truck_2", ("Holz", "Bretter"), "Holz"),
+        "pak256_furniture_truck_2": ("furniture_truck_2", None, "Moebel"),
     }
 
     @classmethod
