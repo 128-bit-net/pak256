@@ -23,7 +23,7 @@ PARTS = ("lead", "middle", "tail", "lead20", "middle20", "tail20")
 VARIANTS = tuple(f"{p}_{d}" for p in PARTS for d in V.DIRECTIONS)
 
 HW = 1.4
-SKIRT, FLOOR, STRIPE0, STRIPE1, EAVE, TOP = 0.42, 0.86, 1.42, 1.76, 3.02, 3.6
+SKIRT, FLOOR, STRIPE0, STRIPE1, EAVE, TOP = 0.42, 0.86, 1.4, 1.82, 3.02, 3.6
 WIN = (1.92, 2.68)
 NOSE_L = 6.2                    # 鼻の先から、車体が全幅・全高になるまで
 PANTO_TOP = 5.08
@@ -77,7 +77,7 @@ def head_body(P, m, flip, L):
             return "skirt"
         if z > EAVE + 0.04:
             return "roof"
-        if STRIPE0 < z < STRIPE1:
+        if STRIPE0 < z < STRIPE1 and x < -3.4:   # 帯は鼻の途中で止める（先の灯りと混ざらない）
             return "light"
         return "pc"
     stack("shell", rings, pick, m, P, flip=flip, cap="roof")
@@ -109,7 +109,7 @@ def sides(P, m, spans, doors, flip, L):
                 window(P, m, f"{s}{k}{i}", s, HW, fx(a - i * w - 0.17), fx(a - (i + 1) * w + 0.17), WIN[0] + 0.07, WIN[1] - 0.02, edge=0.1, out=0.024)
         for k, c in enumerate(doors):
             side_box(P, f"dr{s}{k}", s, HW, fx(c + 0.52), fx(c - 0.52), FLOOR + 0.04, WIN[1] + 0.18, m["pc_door"], 0.016)
-            side_box(P, f"dw{s}{k}", s, HW, fx(c + 0.24), fx(c - 0.24), WIN[0] + 0.02, WIN[1] + 0.02, m["glass"], 0.03)
+            side_box(P, f"dw{s}{k}", s, HW, fx(c + 0.24), fx(c - 0.24), WIN[0] + 0.02, WIN[1] + 0.02, m["glass"], 0.03, depth=0.028)
 
 
 def coupling(P, m, x, sgn):

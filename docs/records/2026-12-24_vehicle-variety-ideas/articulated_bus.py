@@ -88,7 +88,7 @@ def sides(P, m, part, x0, x1, bays):
         side_box(P, f"dup{k}", 1, HW, a, b, BELT, WIN[1] + 0.12, m["gear"], 0.02)
         mid, g = (a + b) / 2, 0.07
         for i, (u, v) in enumerate(((a - g, mid + g / 2), (mid - g / 2, b + g))):
-            side_box(P, f"dg{k}{i}", 1, HW, u, v, 0.78, WIN[1] + 0.02, m["glass"], 0.034)
+            side_box(P, f"dg{k}{i}", 1, HW, u, v, 0.78, WIN[1] + 0.02, m["glass"], 0.034, depth=0.028)
 
 
 def front_face(P, m):

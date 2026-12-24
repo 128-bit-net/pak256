@@ -88,7 +88,7 @@ def doors(P, m, spans, flip, L):
             side_box(P, f"du{s}{k}", s, HW, fx(a), fx(b), BELT, WIN[1] + 0.16, m["gear"], 0.02)
             mid = (a + b) / 2
             for i, (u, v) in enumerate(((a - 0.09, mid + 0.05), (mid - 0.05, b + 0.09))):
-                side_box(P, f"dg{s}{k}{i}", s, HW, fx(u), fx(v), 0.62, WIN[1] + 0.06, m["glass"], 0.034)
+                side_box(P, f"dg{s}{k}{i}", s, HW, fx(u), fx(v), 0.62, WIN[1] + 0.06, m["glass"], 0.034, depth=0.028)
 
 
 def fairing(P, m, x0, x1, fans=()):

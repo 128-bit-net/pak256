@@ -104,7 +104,7 @@ def dome(z0, z1, inset, k=5):
 
 
 def basics(prefix):
-    """どの車両にも使う材質"""
+    """どの車両にも使う材質。淡い灰（light・roof・gear）は、空の青い光で紫がかる分だけ青を引いてある（8 段に落とした色で 3 色がそろう）"""
     m = {
         "glass": mat(prefix + "_glass", (0.022, 0.034, 0.047), rough=0.12, spec=0.25),
         "fglass": mat(prefix + "_fglass", (0.045, 0.07, 0.095), rough=0.1, spec=0.45),   # 前の窓（空を映す。暗い枠の中で窓と読める）
@@ -114,9 +114,9 @@ def basics(prefix):
         "rubber": mat(prefix + "_rubber", (0.014, 0.014, 0.015), rough=0.9),
         "hub": mat(prefix + "_hub", (0.36, 0.37, 0.38), rough=0.45, metal=0.6),
         "steel": mat(prefix + "_steel", (0.42, 0.43, 0.45), rough=0.45, metal=0.8),
-        "light": mat(prefix + "_light", (0.56, 0.57, 0.57), rough=0.45, spec=0.5),        # 窓の上の車体・帯（淡い灰）
-        "roof": mat(prefix + "_roof", (0.46, 0.47, 0.48), rough=0.6, spec=0.3, noise=(2.0, 0.03)),
-        "gear": mat(prefix + "_gear", (0.30, 0.31, 0.32), rough=0.6, noise=(3.0, 0.03)),  # 屋根の機器の箱
+        "light": mat(prefix + "_light", (0.575, 0.57, 0.53), rough=0.45, spec=0.5),        # 窓の上の車体・帯（淡い灰）
+        "roof": mat(prefix + "_roof", (0.475, 0.47, 0.435), rough=0.6, spec=0.3, noise=(2.0, 0.03)),
+        "gear": mat(prefix + "_gear", (0.31, 0.306, 0.285), rough=0.6, noise=(3.0, 0.03)),  # 屋根の機器の箱
         "fan": mat(prefix + "_fan", (0.055, 0.056, 0.06), rough=0.6),
         "amber": mat(prefix + "_amber", (0.62, 0.36, 0.06), rough=0.4),
         "bellow_a": mat(prefix + "_bellow_a", (0.022, 0.022, 0.023), rough=0.85),
@@ -152,9 +152,9 @@ def face_panel(P, name, face, y0, y1, z0, z1, m, out=0.015, depth=0.05, flip=0.0
 def window(P, m, tag, s, hw, x0, x1, z0, z1, edge=0.13, lit=True, out=0.02):
     """側窓 1 枚。光る面は上の端の edge を元のガラスで残す（昼に灰色一色で平らに見えない。#963）"""
     if lit:
-        side_box(P, f"wg{tag}", s, hw, x0, x1, z0, z1 - edge, m["window"], out)
+        side_box(P, f"wg{tag}", s, hw, x0, x1, z0, z1 - edge, m["window"], out, depth=0.028)
         z0 = z1 - edge
-    side_box(P, f"we{tag}", s, hw, x0, x1, z0, z1, m["glass"], out)
+    side_box(P, f"we{tag}", s, hw, x0, x1, z0, z1, m["glass"], out, depth=0.028)
 
 
 def bellows(P, m, tag, x0, x1, hw, z0, z1, pitch=0.26):
@@ -202,7 +202,7 @@ def single_arm(P, m, c, roof_z, wire_z, shoe_half, reach=1.5, sgn=1, arm=(0.09, 
         for sy in (-0.34, 0.34):
             objs.append(cyl(f"pins{sx}{sy}", c + sx, sy, roof_z + 0.05, 0.09, 0.16, "z", m["insul"], verts=10, parent=P))
     objs += [bar("parm1", (base, roof_z + 0.24), knee, -arm[0], arm[0], m["panto"], P, t=arm[1]),
-             bar("parm2", knee, (c, wire_z - 0.16), -arm[0], arm[0], m["panto"], P, t=arm[1]),
+             bar("parm2", (knee[0] - sgn * 0.02, knee[1]), (c, wire_z - 0.16), -arm[0] + 0.012, arm[0] - 0.012, m["panto"], P, t=arm[1]),
              box("pshoe", c - 0.14, c + 0.14, -shoe_half, shoe_half, wire_z - 0.12, wire_z + 0.02, m["panto"], parent=P)]
     quiet(objs)
     return objs

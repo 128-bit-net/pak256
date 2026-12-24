@@ -125,10 +125,10 @@ def cab_b(P, m):
     # 泥よけ: 前輪を包む丸い張り出し
     ax = AXLES["b"][0]
     for s in (-1, 1):
-        y0, y1 = sorted((s * 0.6, s * CAB_HW))
+        y0, y1 = sorted((s * 0.6, s * (CAB_HW + 0.012)))
         pts = [(ax + 0.62 * math.cos(math.radians(a)), y, 0.5 + 0.66 * math.sin(math.radians(a))) for a in range(0, 181, 15) for y in (y0, y1)]
         hull(f"fen{s}", pts, m["pc"], P)
-        side_box(P, f"arch{s}", s, CAB_HW, ax - 0.5, ax + 0.5, 0.42, 0.92, m["dark"], 0.012, bevel=0.18, depth=0.2)
+        side_box(P, f"arch{s}", s, CAB_HW + 0.012, ax - 0.5, ax + 0.5, 0.42, 0.92, m["dark"], 0.012, bevel=0.18, depth=0.2)
     end_box(P, "gf", -0.03, 1, -0.4, 0.4, 0.7, 1.24, m["chrome"], 0.02, bevel=0.06)
     end_box(P, "gi", -0.03, 1, -0.31, 0.31, 0.77, 1.17, m["frame"], 0.03, bevel=0.03)
     for zz in (0.9, 1.04):
@@ -146,14 +146,14 @@ def side_details(P, m, x0, x1, belt, eave, quarter):
         side_box(P, f"swf{s}", s, CAB_HW, x0, x1, belt + 0.03, eave - 0.06, m["dark"], 0.012, bevel=0.05)
         side_box(P, f"swg{s}", s, CAB_HW, x0 - 0.06, x1 + 0.06, belt + 0.08, eave - 0.12, m["glass"], 0.024)
         for x in (x0 + 0.02, x1 - 0.02):   # 戸の縁の線
-            side_box(P, f"dl{s}{x:.2f}", s, CAB_HW, x - 0.03, x + 0.03, 0.66, belt - 0.1, m["pc_dark"], 0.012)
+            side_box(P, f"dl{s}{x:.2f}", s, CAB_HW, x - 0.03, x + 0.03, 0.66, belt - 0.1, m["pc_dark"], 0.018)
         side_box(P, f"hd{s}", s, CAB_HW, x1 + 0.1, x1 + 0.28, belt - 0.26, belt - 0.17, m["chrome"], 0.03)
 
 
 # ---------------------------------------------------------------- 車台
 
 def chassis(P, m, cab, x0):
-    """はしご形の車台・燃料のタンク・工具の箱・後ろの泥よけ・車輪（後ろは複輪）"""
+    """はしご形の車台・燃料のタンク・工具の箱・車輪（後ろは複輪）"""
     fx, rx = AXLES[cab]
     for s in (-1, 1):
         box(f"beam{s}", -L + 0.05, -0.4, *side_y(s, 0.42, 0.0, 0.14), 0.62, 0.9, m["rail"], parent=P)
@@ -165,7 +165,6 @@ def chassis(P, m, cab, x0):
         box(f"tank2{s}", a - 1.95, a - 1.3, *side_y(s, 0.6, 0.0, 0.5), 0.46, 0.86, m["under"], bevel=0.04, parent=P)
         road_wheel(P, m, f"f{s}", fx, s, CAB_HW + 0.02, WHEEL_R)
         road_wheel(P, m, f"r{s}", rx, s, HW, WHEEL_R, dual=True)
-        box(f"mud{s}", rx - 0.66, rx - 0.58, *side_y(s, HW - 0.5, 0.0, 0.48), 0.24, 0.8, m["dark"], parent=P)
     box("rear", -L + 0.01, -L + 0.12, -HW + 0.08, HW - 0.08, 0.56, 0.84, m["rail"], parent=P)
     for s in (-1, 1):
         end_box(P, f"tl{s}", -L + 0.01, -1, *sorted((s * 0.72, s * 1.02)), 0.58, 0.82, m["tail"], 0.006)
@@ -179,14 +178,14 @@ def bed_coal(P, m, x0, full):
     xb, top, front_top = -L + 0.02, 1.92, 2.3
     t = 0.09
     for s in (-1, 1):   # 側面の壁: 後ろの下の角が斜め
-        prof = ((x0, FLOOR), (xb + 0.42, FLOOR), (xb, top), (x0, top))
+        prof = ((x0 - 0.02, FLOOR), (xb + 0.42, FLOOR), (xb + 0.01, top - 0.02), (x0 - 0.02, top - 0.02))
         hull(f"wall{s}", [(x, y, z) for x, z in prof for y in side_y(s, HW - 0.04, -t, 0.0)], m["dump"], P)
         for k in range(5):
             x = x0 - 0.12 - k * (x0 - xb - 0.5) / 4
             side_box(P, f"rib{s}{k}", s, HW - 0.04, x - 0.055, x + 0.055, FLOOR, top - 0.06, m["dump"], 0.04)
-        side_box(P, f"rim{s}", s, HW - 0.04, x0, xb, top - 0.12, top, m["dump_dk"], 0.045, depth=t + 0.01)
-        side_box(P, f"sill{s}", s, HW - 0.04, x0, xb + 0.4, FLOOR - 0.04, FLOOR + 0.1, m["dump_dk"], 0.03, depth=t)
-    box("bfront", x0 - t, x0, -HW + 0.06, HW - 0.06, FLOOR, front_top, m["dump"], bevel=0.03, parent=P)
+        side_box(P, f"rim{s}", s, HW - 0.04, x0 - 0.012, xb, top - 0.12, top, m["dump_dk"], 0.045, depth=t + 0.02)
+        side_box(P, f"sill{s}", s, HW - 0.04, x0 - 0.012, xb + 0.4, FLOOR - 0.04, FLOOR + 0.1, m["dump_dk"], 0.03, depth=t - 0.02)
+    box("bfront", x0 - t, x0, -HW + 0.055, HW - 0.055, FLOOR + 0.01, front_top, m["dump"], bevel=0.03, parent=P)
     for y in (-0.6, 0.0, 0.6):
         box(f"bfr{y}", x0 - 0.01, x0 + 0.05, y - 0.07, y + 0.07, FLOOR, front_top - 0.05, m["dump_dk"], parent=P)
     hull("gate", [(x + o, y, z) for x, z in ((xb + 0.4, FLOOR), (xb, top - 0.05)) for o in (0.0, 0.08) for y in (-HW + 0.12, HW - 0.12)], m["dump"], P)
@@ -203,7 +202,7 @@ def bed_log(P, m, x0, full):
     x0 -= 0.12
     xs = (x0 - 0.62, (x0 - L) / 2 - 0.2, -L + 0.62)
     for s in (-1, 1):
-        box(f"lb{s}", -L + 0.06, x0, *side_y(s, 0.36, 0.0, 0.2), 0.88, 1.02, m["rail"], parent=P)
+        box(f"lb{s}", -L + 0.06, x0, *side_y(s, 0.35, 0.0, 0.225), 0.88, 1.02, m["rail"], parent=P)
     for k, x in enumerate(xs):
         box(f"bol{k}", x - 0.13, x + 0.13, -HW + 0.01, HW - 0.01, 1.0, 1.2, m["rail"], bevel=0.02, parent=P)
         for s in (-1, 1):
@@ -211,7 +210,7 @@ def bed_log(P, m, x0, full):
     for y in (-1.02, -0.36, 0.36, 1.02):
         box(f"hp{y}", x0 - 0.06, x0 + 0.05, y - 0.08, y + 0.08, 0.95, 2.4, m["stake"], parent=P)
     for z in (1.1, 1.72, 2.3):
-        box(f"hb{z}", x0 - 0.045, x0 + 0.035, -1.1, 1.1, z, z + 0.13, m["stake"], parent=P)
+        box(f"hb{z}", x0 - 0.045, x0 + 0.035, -1.085, 1.085, z, z + 0.13, m["stake"], parent=P)
     if full:
         rnd = random.Random(1074)
         d = 0.42
@@ -232,7 +231,7 @@ def bed_furniture(P, m, x0, full):
     """混載用: 低いあおり戸（緑がかった灰の板）を立てた木の床。前に高い鳥居の枠"""
     x0 -= 0.1
     z0, z1 = FLOOR + 0.12, FLOOR + 0.58
-    box("ff", -L + 0.02, x0, -HW + 0.02, HW - 0.02, FLOOR - 0.06, FLOOR + 0.06, m["rail"], parent=P)
+    box("ff", -L + 0.035, x0 - 0.015, -HW + 0.035, HW - 0.035, FLOOR - 0.06, FLOOR + 0.06, m["rail"], parent=P)
     box("fw", -L + 0.08, x0 - 0.05, -HW + 0.08, HW - 0.08, FLOOR + 0.06, z0, m["plank"], parent=P)
     n, w = 3, (x0 + L - 0.04) / 3
     for s in (-1, 1):
@@ -248,7 +247,7 @@ def bed_furniture(P, m, x0, full):
     box("df", x0 - 0.07, x0, -HW + 0.04, HW - 0.04, FLOOR + 0.02, 1.75, m["side"], parent=P)
     for y in (-HW + 0.12, 0.0, HW - 0.12):
         box(f"dfp{y:.1f}", x0 - 0.03, x0 + 0.05, y - 0.08, y + 0.08, FLOOR, 2.32, m["rail"], parent=P)
-    box("dft", x0 - 0.03, x0 + 0.05, -HW + 0.06, HW - 0.06, 2.24, 2.36, m["rail"], parent=P)
+    box("dft", x0 - 0.042, x0 + 0.062, -HW + 0.06, HW - 0.06, 2.24, 2.36, m["rail"], parent=P)
     if full:
         furniture(P, m, x0 - 0.14, z0)
 
@@ -275,7 +274,7 @@ def furniture(P, m, x0, z0):
     box("sb", f, e, -0.95, 1.0, z0, z0 + 0.62, m["sofa"], bevel=0.09, seg=3, parent=P)
     box("sk", f, e, -1.0, -0.52, z0 + 0.3, 2.14, m["sofa"], bevel=0.12, seg=3, parent=P)
     for k, x in enumerate((e - 0.26, f)):
-        box(f"sa{k}", x, x + 0.26, -0.9, 1.0, z0 + 0.2, z0 + 0.92, m["sofa"], bevel=0.1, seg=3, parent=P)
+        box(f"sa{k}", x - 0.012, x + 0.272, -0.9, 1.012, z0 + 0.2, z0 + 0.92, m["sofa"], bevel=0.1, seg=3, parent=P)
     cyl("rug", (e + f) / 2, 0.36, z0 + 0.62 + 0.17, 0.2, e - f + 0.1, "x", m["rug"], verts=20, parent=P)
     for s in (-1, 1):
         cyl(f"ruge{s}", (e + f) / 2 + s * ((e - f) / 2 + 0.05), 0.36, z0 + 0.62 + 0.17, 0.12, 0.03, "x", m["cut"], verts=16, parent=P)
