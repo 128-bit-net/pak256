@@ -1,6 +1,6 @@
-"""細長い敷地（3×1 升など）の街の建物（#1052）の Blender モデルが共有する部品: 敷地の置き方・向きの自由な壁・窓・店先・庇・屋根の段・屋上・外の物・材質。MIT License。
+"""複数の升（3×1・2×2）の街の建物（#1052）の Blender モデルが共有する部品: 敷地の置き方・向きの自由な壁・窓・店先・庇・屋根の段・屋上・外の物・材質。MIT License。
 
-同じフォルダの建物のモデル（row_shops.py など）が読む（bpy が要る）。座標は「ゲームの座標」（x = 画面の右下、y = 画面の左下、z = 上。m）で、敷地の北の角が (0, 0)、
+同じフォルダの建物のモデル（row_shops.py・corner_l.py）が読む（bpy が要る）。座標は「ゲームの座標」（x = 画面の右下、y = 画面の左下、z = 上。m）で、敷地の北の角が (0, 0)、
 正面が +y（配置 0 = 南向き = 画面の左下）。配置 1 は、できあがった敷地を 90 度回して正面を画面の右下へ向ける。地面の上面は Z0。
 箱をまとめる Kit・木・車・舗装・雪は、本社と家具店の部品（parts_hq・parts_furniture）を変えずに読む。材質は手続きだけ（写真は使わない）。
 元の案は docs/records/2026-12-24_town-shapes-ideas/parts_shapes.py。
@@ -250,7 +250,8 @@ GOODS = ("orange", "yellow", "teal", "wine", "ivory", "green", "wood_l", "red")
 
 
 def storefront(W, u0, u1, z0, z1, frame="alu", panes=None, doors=(), kick=0.40, seed=0, light="entrance", transom=0.50, goods=True, door_w=1.9, lo="shop_lo", hi="shop_hi"):
-    """店先: 腰・方立で割ったガラス・上の欄間・両開きの戸・ガラスの前の商品の塊（1 枚のガラスに大小 2 つまで。細かいと等倍で点に見える）"""
+    """店先: 腰・方立で割ったガラス・上の欄間・両開きの戸・ガラスの前の商品の塊（1 枚のガラスに大小 2 つまで。細かいと等倍で点に見える。
+    夜は弱く灯す。灯さないと、店の灯りの下の縁が欠けて見える）"""
     k, L = W.k, u1 - u0
     n = panes or max(1, round(L / 1.9))
     zt = z1 - transom
@@ -270,7 +271,7 @@ def storefront(W, u0, u1, z0, z1, frame="alu", panes=None, doors=(), kick=0.40, 
         r = pick(seed, i)
         q = a + (b - a) * (0.58 if r % 2 else 0.42)
         for j, (p0, p1) in enumerate(((a, q), (q, b))):
-            W.box(GOODS[(r + 3 * j) % len(GOODS)], p0, p1, 0.0, 0.05 + 0.01 * j, z0 + kick, z0 + kick + (0.85 if j == r % 2 else 0.50))
+            W.box(k.lit(GOODS[(r + 3 * j) % len(GOODS)], "warm_dim"), p0, p1, 0.0, 0.05 + 0.01 * j, z0 + kick, z0 + kick + (0.85 if j == r % 2 else 0.50))
     for c in doors:
         W.box("ivory", c - door_w / 2 - 0.14, c + door_w / 2 + 0.14, -0.05, 0.15, z0, zt + 0.045)
         for s in (-1, 1):
@@ -462,6 +463,51 @@ def skylight(k, x0, x1, y0, y1, z, n=4, rise=0.9):
             c = x0 + (x1 - x0) * i / n
             k.convex("white", [(x, y, h) for x in (c - 0.07, c + 0.07) for y, h in ((ya + s, zb - 0.02), (ym, zb - 0.02), (ym, zb + rise + 0.07), (ya + s, zb + 0.07))], QUADS)
     k.box("white", x0 - 0.08, x1 + 0.08, ym - 0.10, ym + 0.10, zb + rise - 0.05, zb + rise + 0.12)
+
+
+def chimney(k, x0, x1, y0, y1, z, h, wall="redbrick", pots=2):
+    """れんがの煙突: 笠石と、長い辺に並ぶ素焼きの煙出し"""
+    k.box(wall, x0, x1, y0, y1, z - 0.05, z + h)
+    k.box("wstone", x0 - 0.13, x1 + 0.13, y0 - 0.13, y1 + 0.13, z + h, z + h + 0.22)
+    k.cap(x0 - 0.13, x1 + 0.13, y0 - 0.13, y1 + 0.13, z + h + 0.22, 0.12)
+    for i in range(pots):
+        f = (i + 0.5) / pots
+        x, y = (x0 + (x1 - x0) * f, (y0 + y1) / 2) if x1 - x0 > y1 - y0 else ((x0 + x1) / 2, y0 + (y1 - y0) * f)
+        k.rod("terra", x, y, z + h + 0.2, z + h + 0.80, 0.24, 0.18, 8)
+
+
+def vent(k, x, y, z, h=1.15, r=0.26):
+    """屋上の換気の筒（亜鉛の板。円い笠）"""
+    k.rod("stone_d", x, y, z - 0.05, z + 0.16, r + 0.16, n=12)
+    k.rod("zinc", x, y, z + 0.1, z + h, r, n=12)
+    k.rod("zinc", x, y, z + h, z + h + 0.34, r + 0.24, 0.06, 12)
+    k.disc(x, y, z + h + 0.05, r + 0.22, 0.30)
+
+
+def barrel(k, x, y, z, r=1.05, h=1.7, leg=0.55):
+    """木の水の樽（角材の台・鉄のたが・板の円錐の蓋）"""
+    for i in (-1, 1):
+        k.box("wood_l", x + i * r * 0.55 - 0.13, x + i * r * 0.55 + 0.13, y - r * 0.85, y + r * 0.85, z - 0.03, z + leg)
+    k.rod("frame_w", x, y, z + leg - 0.02, z + leg + 0.12, r + 0.10, n=18)
+    k.rod("wood_l", x, y, z + leg + 0.1, z + leg + h, r, r * 0.93, 18)
+    for f in (0.22, 0.72):
+        k.rod("frame_d", x, y, z + leg + h * f, z + leg + h * f + 0.13, r + 0.03, n=18)
+    k.rod("frame_w", x, y, z + leg + h, z + leg + h + 0.62, r + 0.12, 0.06, 18)
+    if k.snowy:
+        k.rod("snow", x, y, z + leg + h + 0.05, z + leg + h + 0.74, r + 0.10, 0.10, 18)
+
+
+def pergola(k, x0, x1, y0, y1, z, n=7, h=2.3):
+    """屋上のつる棚（桟は x の向き）。冬は棚の全体に雪が渡る（桟ごとに載せると、影と交ざって市松に見える）"""
+    for x in (x0 + 0.4, x1 - 0.4):
+        for y in (y0 + 0.2, y1 - 0.2):
+            k.box("wood_l", x - 0.09, x + 0.09, y - 0.09, y + 0.09, z, z + h)
+    for i in range(n):
+        y = y0 + (y1 - y0) * i / (n - 1)
+        k.box("wood_l", x0, x1, y - 0.08, y + 0.08, z + h, z + h + 0.16)
+    for x in (x0 + 0.4, x1 - 0.4):
+        k.box("wood_l", x - 0.08, x + 0.08, y0 - 0.1, y1 + 0.1, z + h - 0.1, z + h + 0.02)
+    k.cap(x0 + 0.05, x1 - 0.05, y0 - 0.05, y1 + 0.05, z + h + 0.14, 0.17, 0.0)
 
 
 def brackets(W, u0, u1, z, h=0.34, out=0.24, mt="wstone", pitch=1.1):

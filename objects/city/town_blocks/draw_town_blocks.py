@@ -1,0 +1,97 @@
+"""正方形でない街の建物（店の列・L 字の角地）の表（.yaml）を書き出す（#1092）。MIT License。
+
+絵（PNG）は Blender で描く（blender/render_town_blocks.py）。大きさ・登場年・シートの並びは、ここの BUILDINGS と ref を両方が読む。
+使い方（標準ライブラリだけ。書き出した表は git に入れる）:
+    python -X utf8 objects/city/town_blocks/draw_town_blocks.py
+
+シートの並び: 1 行 = 配置 1 つ × 季節 1 つ、列 = 敷地の中の升の順（y の行ごとに x。配置 1 は 90 度回った敷地の升）。
+上の 4 行（配置 0 の夏・雪、配置 1 の夏・雪）が back、下の 4 行が同じ並びの front（夜の灯り。tools/lights.py）。
+
+1 枚のシートから、配置の順を入れ替えた dat を 2 つ作る（DIRECTIONS。#1092）。街の建て替えはほぼ 1 つの配置でしか建たないので、
+配置 0 の絵が違う物を 2 つ持つと、描く絵を増やさずに街に 2 つの向きが出る。名前は保存データに残るので変えない。
+"""
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LAYOUTS = 2   # 配置 0 と 1。本体は 2→0、3→1 と読み替える（descriptor/building_desc.cc の adjust_layout）
+SEASONS = ("summer", "winter")
+
+# dims はシートの配置 0 の (幅 x, 奥行き y)。cell はセルの px。段と chance（2 つの向きの合計）は町の数え（#1092）で決めた
+BUILDINGS = (
+    {"key": "row_shops", "dims": (3, 1), "cell": 256, "level": 2, "chance": 100, "intro": 1900,
+     "note": "3 階建ての店が 7 軒、壁を接して並ぶ店の列。長い 2 面はどちらも店先で、両端の妻にも窓と看板"},
+    {"key": "corner_l", "dims": (2, 2), "cell": 512, "level": 4, "chance": 100, "intro": 1920,
+     "note": "5 階建ての 2 棟が噴水の広場を囲む L 字の角地。折れ目に円い塔と緑青の円屋根"},
+)
+
+
+# (名前の後ろ, dat の配置 0・1 が使うシートの配置)。後ろの名前は、配置 0 の正面（店の列）・広場の角（角地）が向く画面の方角
+DIRECTIONS = {"row_shops": (("sw", (0, 1)), ("se", (1, 0))),
+              "corner_l": (("s", (0, 1)), ("e", (1, 0)))}
+
+
+def size(b, layout):
+    """シートの配置 layout の敷地の (幅 x, 奥行き y)"""
+    x, y = b["dims"]
+    return (x, y) if layout % 2 == 0 else (y, x)
+
+
+def columns(b):
+    return b["dims"][0] * b["dims"][1]
+
+
+def row(layout, winter, front=False):
+    return (front * LAYOUTS + layout) * len(SEASONS) + winter
+
+
+def ref(b, art, y, x, winter, front=False):
+    """絵の参照（<シート>.<行>.<列> と、512 のセルは位置合わせ）。art はシートの配置"""
+    offset = ",-128,-128" if b["cell"] == 512 else ""
+    return f'"{b["key"]}.{row(art, winter, front)}.{y * size(b, art)[0] + x}{offset}"'
+
+
+def images(b, order, front=False):
+    """backimage か frontimage の中身の行。order は dat の配置 0・1 が使うシートの配置"""
+    out = []
+    for d, art in enumerate(order):
+        w, h = size(b, art)
+        out.append(f"  {d}:")
+        for y in range(h):
+            out.append(f"    {y}:")
+            for x in range(w):
+                out.append(f"      {x}: {{0: {{0: {{" + ", ".join(f"{s}: {ref(b, art, y, x, s == 2, front)}" for s in range(4)) + "}}}")
+    return out
+
+
+def table(b, suffix, order):
+    w, h = size(b, order[0])
+    return "\n".join([
+        "# 正方形でない街の建物。この表は draw_town_blocks.py が、PNG は blender/render_town_blocks.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。",
+        "obj: building",
+        f"name: pak256_{b['key']}_{suffix}",
+        "copyright: pak256.LongScale チーム",
+        f"# {b['note']}",
+        "type: com",
+        f"level: {b['level']}",
+        f"chance: {b['chance'] // len(DIRECTIONS[b['key']])}",
+        f"intro_year: {b['intro']}",
+        "# 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）",
+        "needs_ground: 1",
+        *([f"cell_size: {b['cell']}"] if b["cell"] != 256 else []),
+        f"dims: {w},{h},{LAYOUTS}",
+        "backimage:        # backimage[配置 0・1][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]",
+        *images(b, order),
+        "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ",
+        *images(b, order, front=True)]) + "\n"
+
+
+def main():
+    for b in BUILDINGS:
+        for suffix, order in DIRECTIONS[b["key"]]:
+            with open(os.path.join(HERE, f"{b['key']}_{suffix}.yaml"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(table(b, suffix, order))
+            print(f"[town_blocks] {b['key']}_{suffix}.yaml を書いた", flush=True)
+
+
+if __name__ == "__main__":
+    main()

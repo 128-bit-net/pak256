@@ -2,6 +2,7 @@
 
 軒ごとに壁の色・窓・庇・屋根を変え、升の境（x = 26.4・52.8）を軒の境に合わせる。長い 2 面（+y の通りの側・−y の裏の側）は両方とも店先で、
 裏の側は日よけと看板を少なめにする。両端の妻（−x・+x）にも店先・入口・窓を付ける。部品と座標は parts_blocks.py。
+1900 年から建つので、屋上に載せるのは煙突・天窓・換気の筒・水の樽など、当時からある物だけにする（冷房の室外機や太陽光の板は載せない）。
 元の案は docs/records/2026-12-24_town-shapes-ideas/row_shops.py。
 """
 import math
@@ -10,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_blocks as S  # noqa: E402
-from parts_blocks import Z0, H, TILE, spread, storefront, walls, win  # noqa: E402
+from parts_blocks import Z0, TILE, spread, storefront, walls, win  # noqa: E402
 
 VARIANTS = S.VARIANTS
 CELL, ORIGIN_Y = 512, 320
@@ -81,11 +82,6 @@ def rear(W, us, seed, frame="sash_w", lit=(), balconies=(), zs=(Z1, Z2), w=1.3, 
     S.pipe(W, 0.26, Z0, zs[-1] + 2.6)
 
 
-def roof_units(k, x, y, z, n=2):
-    for i in range(n):
-        H.hvac(k, x + i * 1.75, x + i * 1.75 + 1.4, y, y + 1.2, z, z + 1.15, 1)
-
-
 # ---------- 7 軒 ----------
 def unit_cafe(k, x0, x1):
     """左の角の喫茶店: クリーム色の漆喰、緑のよろい戸、赤と白の庇、屋上の庭"""
@@ -117,14 +113,7 @@ def unit_cafe(k, x0, x1):
     S.planter(k, x0 + 0.5, x0 + 7.2, YF - 1.35, YF - 0.45, Z3 + 0.1, 0.55, "wood_l", 3, "flower")
     S.planter(k, x0 + 0.5, x0 + 1.4, YF - 7.2, YF - 1.6, Z3 + 0.1, 0.55, "wood_l", 4)
     S.parasol(k, x0 + 3.6, YF - 3.4, Z3 + 0.1, 1.4, "ivory", "orange")
-    for x in (x0 + 2.0, x0 + 7.0):
-        for y in (YF - 7.2, YF - 5.2):
-            k.box("wood_l", x - 0.09, x + 0.09, y - 0.09, y + 0.09, Z3, Z3 + 2.3)
-    for i in range(7):
-        y = YF - 7.4 + i * 0.40
-        k.box("wood_l", x0 + 1.6, x0 + 7.4, y - 0.08, y + 0.08, Z3 + 2.3, Z3 + 2.46)
-    for x in (x0 + 2.0, x0 + 7.0):
-        k.box("wood_l", x - 0.08, x + 0.08, YF - 7.5, YF - 4.9, Z3 + 2.2, Z3 + 2.32)
+    S.pergola(k, x0 + 1.6, x0 + 7.4, YF - 7.4, YF - 5.0, Z3)
     S.stair_head(k, x1 - 3.9, x1 - 1.0, YB + 1.0, YB + 3.8, Z3 + 0.04, 2.3, "cream", "-x")
 
 
@@ -187,7 +176,8 @@ def unit_mint(k, x0, x1):
     S.blade_sign(W, L - 0.28, Z1 + 0.6, Z2 + 2.2, 0.95, "yellow", "navy")
     S.parapet(k, (x0, x1, YB, YF), zt, 0.55, "mint", "wstone", deck="roof_g")
     S.tank(k, x0 + 2.4, YB + 3.0, zt + 0.04, 1.1, 1.7, 0.6)
-    roof_units(k, x0 + 4.7, YB + 2.0, zt + 0.04)
+    S.chimney(k, x0 + 5.6, x0 + 7.4, YB + 1.6, YB + 2.6, zt, 1.5)
+    S.vent(k, x0 + 5.0, YB + 4.4, zt)
     S.skylight(k, x0 + 2.2, x0 + 6.4, YF - 5.4, YF - 2.8, zt + 0.04)
     B = ws["-y"]
     shop(k, B, 0, L, "frame_b", (L * 0.32,), 4, 51, "navy", "yellow")
@@ -256,7 +246,7 @@ def unit_book(k, x0, x1):
     S.parasol(k, x0 + 4.0, YF - 4.4, zt + 0.12, 1.3, "wine", "ivory")
     k.box("wood_l", x1 - 2.2, x1 - 1.5, YF - 5.6, YF - 3.2, zt + 0.1, zt + 0.6)
     S.stair_head(k, x0 + 0.9, x0 + 3.5, YB + 0.9, YB + 3.4, zt + 0.04, 2.2, "sand", "+x")
-    roof_units(k, x0 + 5.2, YB + 1.6, zt + 0.04, 1)
+    S.barrel(k, x0 + 6.4, YB + 2.4, zt + 0.04)
 
 
 def unit_mansard(k, x0, x1):
@@ -296,7 +286,8 @@ def unit_mansard(k, x0, x1):
         c = x0 + 0.44 + (x1 - x0 - 0.88) * i / 8
         k.box("alu", c - 0.05, c + 0.05, YB + q + 0.12, YF - q - 0.12, zt + 0.1, zt + 0.27)
     S.skylight(k, x0 + 2.2, x0 + 7.4, YF - 5.6, YF - 3.2, zt + 0.2, 5, 0.8)
-    roof_units(k, x0 + 2.6, YB + 2.2, zt + 0.2)
+    for i in range(2):
+        S.vent(k, x0 + 3.0 + i * 2.2, YB + 3.0, zt + 0.2)
     k.box("bluegrey", x1 - 2.8, x1 - 1.5, YB + 4.0, YB + 5.4, zt, zt + 1.7)
     k.box("wstone", x1 - 2.95, x1 - 1.35, YB + 3.85, YB + 5.55, zt + 1.7, zt + 1.92)
     for i in (0, 1):
@@ -356,7 +347,8 @@ def unit_corner(k, x0, x1):
     shop(k, B, 0, L, "frame_b", (L * 0.28,), 6, 71, "ivory", "wine", ("orange", "ivory", 0.95), ext=(0.12, 0.0))
     rear(B, spread(0.4, L - 0.4, 4), 37, lit={(0, 0)}, balconies=((1, 0.7, L / 2 - 0.1),))
     S.stair_head(k, x0 + 0.9, x0 + 3.7, YB + 0.9, YB + 3.5, Z3 + 0.04, 2.3, "rose", "+x")
-    roof_units(k, x0 + 5.0, YB + 1.8, Z3 + 0.04, 2)
+    S.chimney(k, x0 + 5.6, x0 + 7.4, YB + 1.3, YB + 2.3, Z3, 1.7)
+    S.vent(k, x0 + 9.2, YB + 2.4, Z3)
     S.planter(k, x0 + 1.0, x0 + 6.2, YF - 2.0, YF - 0.9, Z3 + 0.04, 0.5, "wood_l", 41, "flower")
 
 
