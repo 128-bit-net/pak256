@@ -261,7 +261,11 @@ def field(k, b):
         for y in (-1.9, 1.9):
             k.box("mark", gx - 0.13, gx + 0.13, cy + y - 0.13, cy + y + 0.13, z, z + 2.0)
         k.box("mark", gx - 0.13, gx + 0.13, cy - 2.03, cy + 2.03, z + 2.0, z + 2.26)
-        k.box("seat_c", *sorted((gx + s * 0.14, gx + s * 1.25)), cy - 1.8, cy + 1.8, z, z + 0.7)
+        back = gx + s * 1.5                              # 網は面を張らず、後ろの下の棒と支えの枠だけにする（面にすると白い箱に見える）
+        k.box("alu", back - 0.09, back + 0.09, cy - 1.99, cy + 1.99, z, z + 0.18)
+        for y in (-1.9, 1.9):
+            k.box("alu", *sorted((gx + s * 0.13, back - s * 0.09)), cy + y - 0.08, cy + y + 0.08, z, z + 0.14)
+            tube(k, "alu", [(gx + s * 0.1, cy + y, z + 2.1), (back, cy + y, z + 0.15)], 0.08, n=6)
     for i in range(32):                                  # 中央の円
         p, q = (2 * math.pi * v / 32 for v in (i, i + 1))
         k.poly(white, [(CX + r * math.cos(v), cy + r * math.sin(v)) for r, v in ((4.0, p), (4.0, q), (4.26, q), (4.26, p))], z, t + 0.004)

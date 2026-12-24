@@ -42,8 +42,8 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SAVE = "flat_1024_left_3"
-# 街が建てる建物の dat のフォルダ（build/dat/city の下）。それぞれ city.<名前>.pak に組む
-CITY_DIRS = ("town_buildings", "large_buildings")
+# 街が建てる建物の dat のフォルダ（build/dat/city の下）。それぞれ city.<名前>.pak に組む（attraction は街の成長で建つ観光地）
+CITY_DIRS = ("town_buildings", "large_buildings", "attraction")
 MODES = ("on", "on1990", "shift", "shift2", "shift3", "late", "off")
 # 温帯の 4 都市の位置。雪の台地の 4 都市は x + 512、高さ 8
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
