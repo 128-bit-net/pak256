@@ -360,9 +360,10 @@ class TownBuildingSeasonTest(unittest.TestCase):
     def test_height_clearance_of_turned_buildings(self):
         """1 向きから 8 向きにした物は、本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。
         初めから 8 向きの物（高い事務所 2 種〔#1052〕と年代の 9 種）は、前の値が無いので書かない。"""
-        got = {os.path.splitext(os.path.basename(p))[0]: d["height_clearance"] for p, d in buildings()
-               if layout_count(d["backimage"]) == 8 and "height_clearance" in d}
-        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0})
+        got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
+        new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
+               "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")
+        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():
