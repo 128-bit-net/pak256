@@ -19,7 +19,7 @@ from greys import level_art  # noqa: E402
 import lit  # noqa: E402
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from level import level  # noqa: E402
+from level import level, weak_snow  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/industry/oil_chain/
 SITE_ORIGIN = (128, 192)
@@ -30,6 +30,7 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "gas_station_b"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
+    weak_snow(lit)
     sheet = lit.render_seasons(os.path.join(HERE, "gas_station_b.py"), a.work, 1, SITE_ORIGIN, a.blender,
                                level=lambda img: level_art(level(img), "industry/oil_chain/gas_station_b"))
     sheet.save(os.path.join(OUT, "gas_station_b.png"), optimize=True)

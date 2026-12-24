@@ -187,6 +187,24 @@ def lamp(k, x, y, z, s=0.09):
     k.box("worklamp", x - s, x + s, y - s, y + s, z - s, z + s)
 
 
+def _pool_mat(k, ground):
+    """地面に落ちる光の材質: 舗装の材質の写し（昼は舗装と同じ見た目）に、floor の灯りの印。雪を混ぜた後に呼ぶ"""
+    key = f"pool_{ground}"
+    if key not in k.m:
+        k.m[key] = light_mat(k.m[ground], "floor")
+    return key
+
+
+def pool(k, ground, x, y, r, z):
+    """灯りの下の丸い光。z は舗装の上の面（自分の舗装の上だけに置く）"""
+    k.lathe(_pool_mat(k, ground), (x, y, z), ((r, 0.0), (r, 0.006), (0.0, 0.006)), n=28)
+
+
+def pool_rect(k, ground, x0, x1, y0, y1, z):
+    """屋根の下や店先の帯の光。z は舗装の上の面"""
+    k.box(_pool_mat(k, ground), x0, x1, y0, y1, z, z + 0.006)
+
+
 def beacon(k, x, y, z, s=0.15):
     """煙突・塔の赤い灯（発電所と同じ tail）"""
     if "beacon" not in k.m:
