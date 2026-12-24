@@ -71,7 +71,7 @@ class LightsTest(unittest.TestCase):
     def test_compensate_keeps_level_on_bright_glass(self):
         """明るいガラスでは、指定に近い段のまま打ち消せる（いつも下限の段になる退行を見つける）。"""
         for name, (colors, alpha, place, _) in lights.LIGHTS.items():
-            if place == "over":
+            if place == "over" and lights.level(alpha) > lights.MIN_LEVEL:   # 指定が下限の段の灯り（glow_dim）は、下がりようが無い
                 with self.subTest(name):
                     self.assertGreater(lights.level(lights.compensate((200, 210, 220), colors, alpha)[1]), lights.MIN_LEVEL)
 

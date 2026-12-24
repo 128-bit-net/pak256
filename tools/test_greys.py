@@ -35,8 +35,12 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
+           "city/town_buildings/office_campanile", "city/town_buildings/office_slant",
            "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
-           "station/station_houses/station_house_small", "station/station_houses/station_house_large") + LIT_INDUSTRY
+           "station/station_houses/station_house_small", "station/station_houses/station_house_large",
+           "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
+           "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
+           "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -47,7 +51,9 @@ ALLOW = {
     "city/town_buildings/office_brick": 2.0,   # れんがの壁に接する窓の縁・帽子の石の混色と、夜の灯りの昼の打ち消し
     "city/town_buildings/factory": 2.0,   # れんがに接する縦どい・屋根の縁・ひさしの混色
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
+    "city/large_buildings/office_tower_twin": 2.0,   # 赤い石の壁に接する淡い石の帯・窓枠・雪の縁の混色（#1052）
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
+    "city/town_buildings/office_campanile": 3.0,   # 冬の寄棟屋根の、瓦の段の赤茶と白い雪の混色（約 2.7%。夏は段が赤茶のまま。#1052）
 }
 
 
@@ -82,6 +88,7 @@ def levelled_names():
     names.update(f"station/{folder}/{k}" for k, (_, folder, _) in _load("station/rail_stops/blender/render_rail.py").STOPS.items())
     names.update(f"station/station_houses/{k}" for k in _load("station/station_houses/house_layout.py").HOUSES)
     names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
+    names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
     return names
 
 
@@ -95,7 +102,8 @@ class GreyArtTest(unittest.TestCase):
 
     def test_every_level_art_caller_is_counted(self):
         """名前を文字列で書かない呼び方をするスクリプトが増えたら、levelled_names に足すまで落ちる（#1033）。"""
-        computed = {"city/headquarters/blender/render_headquarters.py", "city/town_buildings/blender/render_buildings.py",
+        computed = {"city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
+                    "city/town_buildings/blender/render_buildings.py",
                     "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py",
                     "station/station_houses/blender/render_houses.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):

@@ -42,6 +42,8 @@ ALLOWED = {
     "objects/city/town_buildings/store_round.png": (0x57656F,),
     "objects/city/town_buildings/office_stone.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_brick.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/office_campanile.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/office_slant.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/house_small.png": (0x57656F,),
     "objects/city/town_buildings/house_wide.png": (0x57656F,),
     "objects/city/town_buildings/row_house.png": (0x57656F, 0x4D4D4D),
@@ -49,6 +51,12 @@ ALLOWED = {
     "objects/city/town_buildings/factory.png": (0x57656F,),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F,),
+    "objects/city/large_buildings/department_store_arcade.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口・ガラスの屋根（#1052）
+    "objects/city/large_buildings/office_tower_white.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
+    "objects/city/large_buildings/department_store_rooftop.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
+    "objects/city/large_buildings/office_tower_twin.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口・ガラスの吹き抜け（#1052）
+    "objects/city/large_buildings/department_store_corner.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
+    "objects/city/large_buildings/office_tower_curved.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
     "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),  # 夜の窓・時計の文字盤・街灯の灯り（tools/lights.py。#965・#1028）
     "objects/city/headquarters/hq_2.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),
     "objects/city/headquarters/hq_3.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),
