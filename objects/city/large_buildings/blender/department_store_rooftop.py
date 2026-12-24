@@ -128,7 +128,7 @@ def back(k):
 def park(k):
     """屋上の遊園地"""
     ferris(k, 15.5, 27.0, ZR, 6.2)
-    carousel(k, 32.5, 24.5, ZR, 4.0)
+    B.carousel(k, 32.5, 24.5, ZR, 4.0)
     for i, (x0, x1, y0, y1) in enumerate(((8.4, 24.0, 40.8, 45.0), (42.6, 46.4, 8.6, 19.4))):
         B.lawn(k, x0, x1, y0, y1, ZR)
         n = 7
@@ -137,7 +137,7 @@ def park(k):
             x, y = (x0 + 0.8 + (x1 - x0 - 1.6) * t, y0 + 1.4) if i == 0 else (x0 + 1.4, y0 + 0.8 + (y1 - y0 - 1.6) * t)
             B.bush(k, x, y, ZR + 0.3, 1.0, 1.1, 30 * i + j)
     for i, (x, y) in enumerate(((29.0, 41.6), (33.0, 43.6), (37.0, 40.6), (41.0, 37.0), (39.0, 32.0), (43.4, 32.6))):
-        parasol(k, x, y, ZR, ("red", "yellow", "teal")[i % 3])
+        B.parasol(k, x, y, ZR, ("red", "yellow", "teal")[i % 3])
     k.box("yellow", 23.0, 27.6, 34.0, 37.4, ZR, ZR + 2.5)   # 売店
     k.box("red", 22.6, 28.0, 33.6, 37.9, ZR + 2.5, ZR + 2.85)
     for s, p, a0, a1 in (("+y", 37.4, 23.6, 27.0), ("+x", 27.6, 34.6, 36.8), ("-y", 34.0, 23.6, 27.0), ("-x", 23.0, 34.6, 36.8)):
@@ -164,23 +164,3 @@ def ferris(k, x, y, z, r, n=10):
             k.bar("alu", (x + e * r * 0.55, y + s, z), (x, y + s, zc), 0.36, 0.36)
     k.bar("red", (x, y - 1.45, zc), (x, y + 1.45, zc), 0.9, 0.9)
     k.box("mech", x - r * 0.7, x + r * 0.7, y - 1.9, y + 1.9, z, z + 0.3)
-
-
-def carousel(k, x, y, z, r):
-    """回転木馬: 台・色の馬・縞のとんがり屋根"""
-    k.rod("red", x, y, z, z + 0.4, r, n=24)
-    k.rod("canvas", x, y, z + 0.4, z + 2.7, 0.8, n=12)
-    for i in range(8):
-        px, py = x + (r - 0.8) * math.cos(PI * i / 4), y + (r - 0.8) * math.sin(PI * i / 4)
-        k.box(("white", "yellow", "blue", "orange")[i % 4], px - 0.45, px + 0.45, py - 0.3, py + 0.3, z + 0.8, z + 1.7)
-    for i in range(12):
-        p = [(x + (r + 0.3) * math.cos(PI * j / 6), y + (r + 0.3) * math.sin(PI * j / 6)) for j in (i, i + 1)]
-        k.convex(("red", "canvas")[i % 2], [(*p[0], z + 2.7), (*p[1], z + 2.7), (x, y, z + 2.7), (*p[0], z + 3.1), (*p[1], z + 3.1), (x, y, z + 4.7)],
-                 [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
-    k.rod("yellow", x, y, z + 4.55, z + 5.1, 0.28, n=8)
-
-
-def parasol(k, x, y, z, c):
-    k.rod("steelw", x, y, z, z + 2.3, 0.12, n=8)
-    k.rod(c, x, y, z + 1.95, z + 2.65, 1.45, 0.1, 8)
-    k.rod("white", x, y, z + 0.65, z + 0.8, 0.8, n=12)

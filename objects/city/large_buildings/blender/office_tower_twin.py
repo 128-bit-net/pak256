@@ -56,7 +56,7 @@ def podium(k):
         f.box("pale", 0, f.L, -1.1, 0.35, ZG - 0.65, ZG)
         B.canopy(k, f, "pale", "brass", (DOORS[i][0] + 1) * f.L / nb, 2 * f.L / nb - 0.5, 1.7, 4.3, 0.65)
         B.grid(k, f, ZG, 1, 3.8, nb, (1.3, 0.1, "rgran"), (0.7, 0.0, "rgran"), T=0.6, seed=40 + i, end=1.5, shade=0.1, mull=(0.3, -0.3, "frame"),
-               head=(1.5, "rgran"), light=night(1, nb, 140 + i, 1.0))
+               head=(1.5, "rgran"), light=B.night(1, nb, 140 + i, 1.0))
         f.box("pale", 0, f.L, -0.5, 0.45, ZP - 0.5, ZP + 0.6)
     z = ZP - 0.1
     B.poly(k, "rooft", outline(0.3), z - 0.5, z)
@@ -112,18 +112,6 @@ def atrium(k):
         f.box("pale", L / 2 + e - 0.45, L / 2 + e + 0.45, 3.0, 3.9, 0, 4.5)
 
 
-def night(floors, nb, seed, rate=0.55, skip=()):
-    """塔の 1 つの面で夜に点く窓 {(階, 柱間): 灯りの名前}。階の rate ほどに、続いた 1〜3 間を 1 か所。skip は点けない柱間"""
-    rnd = random.Random(seed)
-    out = {}
-    for fl in range(floors):
-        n, i, on = rnd.choice((1, 2, 2, 3)), rnd.randrange(nb), rnd.random() < rate
-        for j in range(i, min(nb, i + n)) if on else ():
-            if j not in skip:
-                out[(fl, j)] = rnd.choice(("warm_dim", "warm"))
-    return out
-
-
 def tower(k, r, steps, seed):
     """段々に細る塔。steps = ((階の数, 内へ入る量), ...)。一番下の段は、4 つの面の真ん中に縦のガラスの帯"""
     z = ZP
@@ -136,7 +124,7 @@ def tower(k, r, steps, seed):
             bw = f.L / nb
             skip = [j for j in range(nb) if si == 0 and (j + 1) * bw > a - 2.0 and j * bw < a + 2.0]
             B.grid(k, f, z, n, FH, nb, (1.05, 0.15, "rgran"), (1.35, 0.0, "rgran"), T=0.5, seed=seed + si * 5 + i, end=1.9, shade=0.14,
-                   mull=(0.3, -0.25, "frame"), head=(1.5, "rgran"), light=night(n, nb, 7 * seed + si * 5 + i, skip=skip))
+                   mull=(0.3, -0.25, "frame"), head=(1.5, "rgran"), light=B.night(n, nb, 7 * seed + si * 5 + i, skip=skip))
             if si == 0:
                 f.box("atr0", a - 2.0, a + 2.0, 0.0, 0.7, z, top - 1.0)
                 for j in range(3):

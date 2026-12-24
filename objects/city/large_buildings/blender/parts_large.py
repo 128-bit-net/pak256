@@ -195,6 +195,18 @@ def grid(k, f, z0, nfl, fh, nb, pier, span, T=0.35, seed=1, shade=0.12, a0=None,
         f.box(head[1], a0, a1, -T - 0.1, pier[1] + 0.05, zt, zt + head[0])
 
 
+def night(floors, nb, seed, rate=0.55, skip=()):
+    """1 つの面で夜に点く窓 {(階, 柱間): 灯りの名前}。階の rate ほどに、続いた 1〜3 間を 1 か所。skip は点けない柱間"""
+    rnd = random.Random(seed)
+    out = {}
+    for fl in range(floors):
+        n, i, on = rnd.choice((1, 2, 2, 3)), rnd.randrange(nb), rnd.random() < rate
+        for j in range(i, min(nb, i + n)) if on else ():
+            if j not in skip:
+                out[(fl, j)] = rnd.choice(("warm_dim", "warm"))
+    return out
+
+
 def awning(k, f, mt, b0, b1, out, za):
     """斜めの布の庇（下端の高さ za、出 out）と、前の垂れ"""
     q = [(b0, 0.0, za + 0.75), (b1, 0.0, za + 0.75), (b1, out, za), (b0, out, za)]
@@ -320,6 +332,26 @@ def planter(k, x0, x1, y0, y1, z=Z0, h=0.4, hh=0.9, seed=3):
         t = (i + 0.5) / n
         x, y = (x0 + lx * t, (y0 + y1) / 2) if lx > ly else ((x0 + x1) / 2, y0 + ly * t)
         bush(k, x, y, z + h - 0.1, min(lx, ly) / 2 * 1.08, hh, seed * 11 + i)
+
+
+def carousel(k, x, y, z, r):
+    """回転木馬: 台・色の馬・縞のとんがり屋根"""
+    k.rod("red", x, y, z, z + 0.4, r, n=24)
+    k.rod("canvas", x, y, z + 0.4, z + 2.7, 0.8, n=12)
+    for i in range(8):
+        px, py = x + (r - 0.8) * math.cos(math.pi * i / 4), y + (r - 0.8) * math.sin(math.pi * i / 4)
+        k.box(("white", "yellow", "blue", "orange")[i % 4], px - 0.45, px + 0.45, py - 0.3, py + 0.3, z + 0.8, z + 1.7)
+    for i in range(12):
+        p = [(x + (r + 0.3) * math.cos(math.pi * j / 6), y + (r + 0.3) * math.sin(math.pi * j / 6)) for j in (i, i + 1)]
+        k.convex(("red", "canvas")[i % 2], [(*p[0], z + 2.7), (*p[1], z + 2.7), (x, y, z + 2.7), (*p[0], z + 3.1), (*p[1], z + 3.1), (x, y, z + 4.7)],
+                 [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    k.rod("yellow", x, y, z + 4.55, z + 5.1, 0.28, n=8)
+
+
+def parasol(k, x, y, z, c):
+    k.rod("steelw", x, y, z, z + 2.3, 0.12, n=8)
+    k.rod(c, x, y, z + 1.95, z + 2.65, 1.45, 0.1, 8)
+    k.rod("white", x, y, z + 0.65, z + 0.8, 0.8, n=12)
 
 
 def ground(k):
