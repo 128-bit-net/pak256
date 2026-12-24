@@ -8,8 +8,9 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import device  # noqa: E402
@@ -149,14 +150,34 @@ def mat(name, color, rough=0.6, metal=0.0, spec=0.5, emit=None, noise=None, grim
     return m
 
 
+def _add_mesh(name, bm, matrix):
+    """bmesh の形を matrix で変えてメッシュにし、物を作って場面に置く。bpy.ops の primitive_*_add + transform_apply と同じ物を残す
+    （メッシュの名前は "Cube" など呼ぶ側が決める。選んだ物・今の物は、作った物だけになる）。
+    bpy.ops は呼ぶたびに場面の全部を更新し、物の数に比例して遅くなるので使わない（#1100）。"""
+    for f in bm.faces:
+        f.select = True   # bpy.ops は面を選んだ印を残す。印の有無で、角を丸めた形の細部が変わり、絵がまれに 1 画素ずれる
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.transform(matrix)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    objects = bpy.context.view_layer.objects
+    for other in list(objects.selected):
+        other.select_set(False)
+    objects.active = o
+    o.select_set(True)
+    return o
+
+
 def box(name, x0, x1, y0, y1, z0, z1, m, bevel=0.0, parent=None, seg=2):
     """ゲーム座標の箱（x0<x1 など）。bevel>0 で角を丸める"""
-    bpy.ops.mesh.primitive_cube_add(size=1)
-    o = bpy.context.active_object
+    bm = bmesh.new()
+    bm.loops.layers.uv.new("UVMap")
+    bmesh.ops.create_cube(bm, size=1, calc_uvs=True)
+    o = _add_mesh("Cube", bm, Matrix.Diagonal((abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), 1)))
     o.name = name
-    o.scale = (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
     o.location = G((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel:
         md = o.modifiers.new("b", "BEVEL")
         md.width = bevel
@@ -170,16 +191,14 @@ def box(name, x0, x1, y0, y1, z0, z1, m, bevel=0.0, parent=None, seg=2):
 
 def cyl(name, x, y, z, r, length, axis, m, verts=24, parent=None):
     """軸 axis('x'|'y'|'z') の円柱。中心 (x,y,z)"""
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=length)
-    o = bpy.context.active_object
+    bm = bmesh.new()
+    bm.loops.layers.uv.new("UVMap")
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=verts, radius1=r, radius2=r, depth=length, calc_uvs=True)
+    turn = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0)}.get(axis, (0, 0, 0))
+    o = _add_mesh("Cylinder", bm, Euler(turn).to_matrix().to_4x4())
     o.name = name
-    if axis == "x":
-        o.rotation_euler = (0, math.radians(90), 0)
-    elif axis == "y":
-        o.rotation_euler = (math.radians(90), 0, 0)
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
     o.location = G(x, y, z)
-    bpy.ops.object.shade_smooth()
+    o.data.shade_smooth()
     o.data.materials.append(m)
     if parent:
         o.parent = parent
