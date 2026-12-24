@@ -49,6 +49,16 @@ class ViewTest(unittest.TestCase):
         out = zoom_preview.view(sprite(0, 2, (0x4D, 0x4D, 0x4D, 255)), None, 1, 1, night=True)
         self.assertEqual(out.getpixel((0, 0)), (0xD3, 0xC3, 0x80))
 
+    def test_translucent_shadow_in_back_is_mixed_with_the_ground(self):
+        # 影は半透明の黒。透明度を捨てると、地面が真っ黒に写る
+        shadow = sprite(0, 2, (0, 0, 0, 128))
+        for night in (False, True):
+            ground = zoom_preview.view(sprite(0, 2), None, 1, 1, night=night).getpixel((10, 0))
+            got = zoom_preview.view(shadow, None, 1, 1, night=night).getpixel((0, 0))
+            for under, mixed in zip(ground, got):
+                self.assertGreater(mixed, under // 4, night)
+                self.assertLess(mixed, under * 3 // 4 + 1, night)
+
     def test_night_darkens_ordinary_front_pixels(self):
         # front の普通の色（屋上の動くコマなど）も、夜は本体と同じく暗くする（昼の色は縮小の 5 ビットの丸め）
         back, front = sprite(0, 2), sprite(0, 2, (200, 100, 50, 255))

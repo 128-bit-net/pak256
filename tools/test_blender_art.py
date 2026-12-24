@@ -364,7 +364,9 @@ class ModelContractTest(unittest.TestCase):
 
     MODELS = ("house_small.py", "office.py", "house_wide.py", "row_house.py", "workshop.py", "warehouse.py",
               "factory.py", "apartment.py", "shop.py", "store.py", "townhall.py",
-              "apartment_tile.py", "apartment_gable.py", "store_terrace.py", "store_round.py", "office_stone.py", "office_brick.py")
+              "apartment_tile.py", "apartment_gable.py", "store_terrace.py", "store_round.py", "office_stone.py", "office_brick.py",
+              "house_bungalow.py", "house_dormer.py", "house_garage.py", "house_split_roof.py", "house_flat_roof.py", "house_solar.py",
+              "shop_roadside.py", "shop_convenience.py", "workshop_vault.py")
 
     def test_models_declare_variants_and_build(self):
         for name in self.MODELS:
@@ -383,7 +385,8 @@ class ModelContractTest(unittest.TestCase):
 
     def test_models_do_not_read_the_environment(self):
         # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
-        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py", "parts_corner.py", "turns.py", "site_apartment.py", "site_apartment_2.py"):
+        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py", "parts_corner.py", "turns.py", "site_apartment.py", "site_apartment_2.py",
+                                   "parts_facade.py", "parts_roof_planes.py", "parts_shopfront.py", "site_house_era.py", "site_shop_era.py"):
             with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertNotIn("os.environ", text, name)
@@ -1208,12 +1211,17 @@ class TramMonorailModelTest(unittest.TestCase):
     CARS = [("tram", s) for s in TRAMS] + [("monorail", s) for s in MONORAIL]
 
     def test_model_rules(self):
-        self.assertEqual((TRAMS, MONORAIL), (("city_tram", "lowfloor_tram_front", "lowfloor_tram_middle", "lowfloor_tram_rear", "tramcar"), ("monorail",)))
+        self.assertEqual((TRAMS, MONORAIL), (("city_tram", "lowfloor_tram_front", "lowfloor_tram_middle", "lowfloor_tram_rear", "tramcar"),
+                                             ("cargo_motor", "container_wagon", "monorail")))
         for line, stem in self.CARS:
             folder = os.path.join(ROOT, "objects", "vehicle", line, stem, "blender")
             tree = read_tree(f"{stem}.py", folder)
-            self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")),
-                             (256, 192, render.V.DIRECTIONS), stem)
+            rows = assigned(tree, "ROWS")   # 貨車（#1114）は行の名前があり、VARIANTS は "<行>_<向き>"（式なので値は見ない）
+            self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y")), (256, 192), stem)
+            if rows:
+                self.assertEqual(rows, ("empty", "Moebel"), stem)
+            else:
+                self.assertEqual(assigned(tree, "VARIANTS"), render.V.DIRECTIONS, stem)
             self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], stem)
             for name in os.listdir(folder):
                 if name.endswith(".py"):
@@ -1250,12 +1258,14 @@ class TramMonorailModelTest(unittest.TestCase):
         for line, stem in self.CARS:
             with self.subTest(stem):
                 im = Image.open(os.path.join(ROOT, "objects", "vehicle", line, stem, f"{stem}.png"))
-                self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
+                rows = len(assigned(read_tree(f"{stem}.py", os.path.join(ROOT, "objects", "vehicle", line, stem, "blender")), "ROWS") or (stem,))
+                self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256 * rows)))
                 colors = im.getcolors(im.width * im.height)
                 self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
                 self.assertEqual([(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS], [])   # 窓の下は会社の色1（#820）、夜の灯り（#963）
                 for i, d in enumerate(render.V.DIRECTIONS):
-                    self.assertIsNotNone(im.crop((i * 256, 0, i * 256 + 256, 256)).getbbox(), d)
+                    for r in range(rows):
+                        self.assertIsNotNone(im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256)).getbbox(), d)
 
 
 WIDE = blender_stems("wide")  # Blender で描く広軌の車両（標準軌の物を長さ比 1.25 に拡げた物。#726・#733）
