@@ -207,16 +207,6 @@ class Stop(R.RailScene):
         B(a - 0.75, a + 0.05, c - 0.33, c + 0.33, z + 0.52, z + 1.02, M["brick"], bevel=0.05, name="trunk")
         B(a + 0.15, a + 0.8, c - 0.30, c + 0.28, z + 0.52, z + 0.88, M["tarp"], bevel=0.05, name="case")
 
-    def lamp2(self, a, c, z, h=3.4):
-        """2 灯の街灯（線路に沿って両側へ腕。頭は夜に点く）。"""
-        B, M = self.B, self.M
-        B(a - 0.1, a + 0.1, c - 0.1, c + 0.1, z + self.foot, z + h, M["post"], name="lamppost")
-        B(a - 0.22, a + 0.22, c - 0.2, c + 0.2, z, z + 0.3, M["post"], name="lampbase")
-        B(a - 0.95, a + 0.95, c - 0.09, c + 0.09, z + h, z + h + 0.14, M["post"], name="lamparm")
-        for s in (-1, 1):
-            e0, e1 = sorted((a + s * 0.98, a + s * 0.40))
-            B(e0, e1, c - 0.2, c + 0.2, z + h - 0.15, z + h - 0.001, light_mat(M["lamp"], "lamp"), name="lamphead")
-
 
 def far_platform(s, stair=False):
     """奥のホーム: 今の駅の奥の向き（8〜15）と同じ物。stair なら、階段の場所（外の縁）の名板と街灯を屋根の下の側へ移す。"""
@@ -279,8 +269,8 @@ def near_open(s, shelter_a=(-6.0, 0.0)):
         if shelter_a:
             shelter(s, *shelter_a, 9.6, 12.95, Z)
         s.planter(6.9, 11.2, 11.55, 12.85, Z)
-        R.name_board_side(s, D.TRAIN_SIGN_A, 12.6, Z, Z + 2.2, foot=0.0)
-        s.lamp2(D.TRAIN_LAMP_A, 12.6, Z)
+        R.name_board_side(s, D.TRAIN_SIGN_A, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP)      # 名板と街灯は今の駅と同じ所（背中合わせのホームで 1 つに見える）
+        R.lamp_post(s, D.TRAIN_LAMP_A, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1)
         R.bench(s, 9.0, 10.6, Z, 1)
         R.bench(s, -8.4, 10.6, Z, 1)
         s.bin(-6.7, 12.4, Z)

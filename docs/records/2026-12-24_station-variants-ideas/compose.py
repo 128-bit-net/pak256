@@ -233,17 +233,17 @@ def join():
 
 def parallel():
     """線路 2 本・3 本に並べた跨線橋（橋がひと続き）と、行き止まりの駅。架線つきの絵も。"""
-    a = View(560, 470, 262, 130)
+    a = View(700, 470, 400, 130)
     for y in range(3):
         line(a, ew(y, ("both_a", "bridge")), [(EMU, "e", 0.9 + 0.1 * y, y)] if y != 1 else [(DMU, "w", 0.2, y)])
-    b = View(560, 470, 262, 130)
+    b = View(700, 470, 290, 130)
     for x in range(3):
         line(b, [(x, 0, 2, ("both_a", 4)), (x, 1, 2, ("bridge", 2))], [(EMU, "s", x, 0.9)] if x == 1 else [])
     save(grid([[label(a.im, "東西の線路 3 本に跨線橋（等倍）"), label(b.im, "南北の線路 3 本に跨線橋（等倍）")]]), "bridge_parallel_1x.png")
-    c = View(420, 330, 230, 160)
+    c = View(450, 330, 290, 160)
     for y in range(2):
         line(c, ew(y, ("bridge",)), [(EMU, "e", 0.42, y)], wires=True)
-    d = View(420, 330, 190, 160)
+    d = View(450, 330, 160, 160)
     for x in range(2):
         line(d, [(x, 0, 2, ("bridge", 6))], [(EMU, "s", x, 0.42)], wires=True)
     save(grid([[label(c.im, "架線と電車（東西 2 本）", 2), label(d.im, "架線と電車（南北 2 本）", 2)]]), "bridge_wire_2x.png")

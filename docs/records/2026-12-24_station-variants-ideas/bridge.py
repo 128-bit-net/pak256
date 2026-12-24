@@ -142,15 +142,16 @@ def build(variant):
     R, Z = V.R, V.Z
     V.far_platform(s, stair=True)
     s.at(True, "b")
-    R.name_board_side(s, -7.0, 12.9, Z, V.D.TRAIN_SIGN_TOP, foot=s.foot)      # 名板は階段と反対の側へ
+    R.name_board_side(s, -7.0, V.D.TRAIN_EDGE_C, Z, V.D.TRAIN_SIGN_TOP, foot=s.foot)      # 名板と街灯は階段と反対の側へ
+    R.lamp_post(s, -11.2, V.D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=s.foot)
     columns(s, True)
     s.at(False, "b")
     R.platform(s)
     s.at(False, "f", 0.3)
 
     def fixtures():                                                  # 手前のホームは屋根なし（案 A と同じ考え）
-        R.name_board_side(s, -6.9, 12.6, Z, Z + 2.2)
-        s.lamp2(-11.2, 12.6, Z)
+        R.name_board_side(s, -7.0, V.D.TRAIN_EDGE_C, Z, V.D.TRAIN_SIGN_TOP)
+        R.lamp_post(s, -11.2, V.D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1)
         R.bench(s, -5.6, 10.6, Z, 1)
         s.map_board(-3.4, 12.7, Z, 0.75)
         s.planter(-10.4, -8.7, 10.0, 11.2, Z)

@@ -178,14 +178,14 @@ def build(variant):
     for a in (*aa, 0.0):
         rail.bench(s, a, c0 + 0.6, Z, -1)
     rail.name_board_side(s, D.TRAIN_SIGN_A * -h, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP, foot=s.foot)
-    rail.lamp_post(s, 9.9 * -h, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=s.foot)
+    rail.lamp_post(s, 11.9 * -h, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=s.foot)
     # 手前のホーム
     s.at(False, "f", 0.3)
     leg_roof(s, *NARROW, (9.2,), True)
     for a in (*aa, 0.0):
         rail.bench(s, a, 9.35, Z, 1)
-    rail.name_board_side(s, D.TRAIN_SIGN_A * -h, 12.6, Z, Z + 2.2)
-    s.lamp2(11.9 * -h, 12.6, Z)
+    rail.name_board_side(s, D.TRAIN_SIGN_A * -h, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP)
+    rail.lamp_post(s, 11.9 * -h, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1)
     s.planter(*sorted((h * 0.5, h * 5.5)), 11.75, 12.95, Z)
     # 回り込み（手前の角まで。奥の向きの手前の角は、車両より手前だが線路の終わりの先なので奥の絵でよい）
     s.at(False, near, 0.3)

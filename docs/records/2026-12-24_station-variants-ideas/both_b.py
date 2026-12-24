@@ -30,8 +30,8 @@ def near_narrow(s):
         for a in D.TRAIN_BENCH_A:
             R.bench(s, a, 9.35, Z, 1)
         R.screen(s, D.TRAIN_POST_A[1] + 0.15, D.TRAIN_POST_A[2] - 0.15, 9.2, Z, 2.1)
-        R.name_board_side(s, D.TRAIN_SIGN_A, 12.6, Z, Z + 2.2)
-        s.lamp2(D.TRAIN_LAMP_A, 12.6, Z)
+        R.name_board_side(s, D.TRAIN_SIGN_A, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP)      # 名板と街灯は今の駅と同じ所（背中合わせのホームで 1 つに見える）
+        R.lamp_post(s, D.TRAIN_LAMP_A, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1)
         s.planter(7.6, 11.4, 11.75, 12.95, Z)
         s.map_board(-3.6, 12.6, Z)
 
