@@ -5,7 +5,7 @@ copyright: pak256.LongScale チーム
 # 1 階に店を持つ 7〜9 階の長い集合住宅
 type: com
 level: 4
-chance: 15
+chance: 3
 intro_year: 1970
 # 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
 needs_ground: 1

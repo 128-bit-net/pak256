@@ -20,7 +20,7 @@ import draw_town_blocks as T  # noqa: E402
 BUILDINGS = (
     {"key": "twin_towers", "dims": (3, 3), "cell": 512, "type": "cur", "chance": 100, "intro": 1990, "extra": ("build_time: 12000", "passengers: 50"),
      "note": "店と石の門の低層部の上に事務所の塔と住宅の塔が立ち、広場を持つ再開発の塔"},
-    {"key": "slab_flats", "dims": (3, 1), "cell": 512, "type": "com", "chance": 15, "intro": 1970, "extra": ("level: 4",),
+    {"key": "slab_flats", "dims": (3, 1), "cell": 512, "type": "com", "chance": 3, "intro": 1970, "extra": ("level: 4",),
      "note": "1 階に店を持つ 7〜9 階の長い集合住宅"},
 )
 

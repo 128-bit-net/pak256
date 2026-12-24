@@ -33,7 +33,7 @@ from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 VALUES = {"row_shops": ("com", 2, 100, 1900, "3,1,2"),
           "corner_l_s": ("com", 4, 50, 1920, "2,2,2"), "corner_l_e": ("com", 4, 50, 1920, "2,2,2"),
           "twin_towers": ("cur", None, 100, 1990, "3,3,2"),
-          "slab_flats": ("com", 4, 15, 1970, "3,1,2")}
+          "slab_flats": ("com", 4, 3, 1970, "3,1,2")}
 MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 7000, "slab_flats": 2000}   # 1 つの配置・季節の front の画素の下限
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）
 WARM = {lights._rgb(c) for c in lights._WARM}
