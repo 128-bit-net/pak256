@@ -11,7 +11,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-from common import G, box, light_mat, mat, mul, scalar_to_color
+from common import G, box, ico, light_mat, mat, mul, scalar_to_color
 
 # 雪の色（線形）。Blender にする前の PIL の冬の絵の屋根 (238,242,248) と同じ明るさ帯に、描いて測って合わせた。
 SNOW_COLOR = (0.75, 0.78, 0.81)
@@ -187,15 +187,9 @@ def slab(name, x0, x1, y0, y1, zlo, zhi, thick, m, P):
     """屋根の傾いた板。(y0, zlo) = 軒、(y1, zhi) = 棟。x は x0..x1。thick は斜面に垂直な厚さ（中心線の両側に半分ずつ）"""
     dy, dz = y1 - y0, zhi - zlo
     ln = math.hypot(dy, dz)
-    bpy.ops.mesh.primitive_cube_add(size=1)
-    o = bpy.context.active_object
-    o.name = name
-    o.scale = (x1 - x0, ln, thick)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    o.location = G((x0 + x1) / 2, (y0 + y1) / 2, (zlo + zhi) / 2)
+    yc, zc = (y0 + y1) / 2, (zlo + zhi) / 2
+    o = box(name, x0, x1, yc - ln / 2, yc + ln / 2, zc - thick / 2, zc + thick / 2, m, parent=P)
     o.rotation_euler = (-math.atan2(dz, dy), 0, 0)   # ゲームの y は Blender で反転するので、角も反転
-    o.data.materials.append(m)
-    o.parent = P
     return o
 
 
@@ -404,12 +398,10 @@ def light_window(P, before, side, a, z, w, h, kind, lights_of):
 def shrub(P, x, y, r, h, m, seed):
     """低い植え込み（つぶした球）。大きさの揺れは seed で決める"""
     rnd = random.Random(seed)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0)
-    o = bpy.context.active_object
-    o.name = "shrub"
+    o = ico("shrub")
     o.scale = (r * (0.9 + 0.2 * rnd.random()), r * (0.9 + 0.2 * rnd.random()), h / 2)
     o.location = G(x, y, h / 2 - 0.05)
-    bpy.ops.object.shade_smooth()
+    o.data.shade_smooth()
     o.data.materials.append(m)
     o.parent = P
     return o
