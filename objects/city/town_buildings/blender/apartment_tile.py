@@ -93,7 +93,7 @@ def all_materials(P, corner=False):
     """材質。番号 0 の絵が変わらないよう、作る順も変えない"""
     m = materials(P, "aa")
     # 角の土地（番号 4〜7）の棟は、れんが色でなく生成りのタイルにする（#1120。番号 0〜3 と別の棟に見せる）
-    tile_color, band_color = ((0.50, 0.445, 0.35), (0.34, 0.30, 0.235)) if corner else ((0.27, 0.145, 0.085), (0.16, 0.085, 0.05))
+    tile_color, band_color = ((0.517, 0.444, 0.316), (0.352, 0.299, 0.212)) if corner else ((0.27, 0.145, 0.085), (0.16, 0.085, 0.05))
     tile = bmat("aa_tile", tile_color, P, rough=0.75, spec=0.25, noise=(1.1, 0.07), streak=(1.2, 0.08, True),
                 grime=(0.15, 0.4, 1.4))
     band = bmat("aa_band", band_color, P, rough=0.8, noise=(1.1, 0.06))
