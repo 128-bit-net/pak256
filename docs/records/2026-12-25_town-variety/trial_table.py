@@ -1,4 +1,6 @@
-"""#1120: 長屋・集合住宅の色違いの試し（仮の写し）の表。now は before_*、写しを足した組は trial_*。"""
+"""#1120: 長屋・集合住宅の色違いの試し（仮の写し）の表。now は before_*、写しを足した組は trial_*。 MIT License。
+
+count.py が書く `run_*` は足した後の値で、`before_*` は足す前の結果を同じ形で置き直した物。"""
 import collections
 import glob
 import json

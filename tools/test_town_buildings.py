@@ -162,8 +162,9 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
 # 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所（#1052）と年代の 9 種（#1045・#1046）の正面の舗装は、0（左下）・1（右下）・4（下の角）で見える
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
-                                                 "house_solar", "shop_roadside", "shop_convenience", "workshop_vault", "workshop")}
+                                                 "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
 ROADSIDE_LAYOUTS["house_wide"] = (0, 1, 4, 5, 7)   # 2・3・6 は道が画面の奥
+ROADSIDE_LAYOUTS["workshop"] = (0, 1, 4, 5, 7)     # 角の 5・7 は道が片側だけ下の辺に来る
 
 
 def site_problems(name, img, layout=0):

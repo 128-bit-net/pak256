@@ -6,7 +6,7 @@
   python -X utf8 work/1120/count.py paks
   python -X utf8 work/1120/count.py run <検証環境> <ポート-ポート> 1955:1 1955:2 ...
   python -X utf8 work/1120/count.py one <検証環境> <ポート> <年> <回>   （run が使う）
-"""
+ MIT License。"""
 import collections
 import concurrent.futures
 import json

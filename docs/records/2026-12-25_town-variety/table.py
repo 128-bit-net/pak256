@@ -1,4 +1,4 @@
-"""#1120: count.py の結果（.tiles）から表を作る。python -X utf8 work/1120/table.py"""
+"""#1120: count.py の結果（.tiles）から表を作る。python -X utf8 work/1120/table.py MIT License。"""
 import collections
 import glob
 import json
