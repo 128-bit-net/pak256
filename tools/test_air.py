@@ -201,7 +201,7 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows in (("air_stop", "stop", 5), ("air_depot", "depot", 4)):
+        for key, kind, rows in (("air_stop", "stop", 5), ("heliport_stop", "stop", 5), ("air_depot", "depot", 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
             self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
@@ -338,7 +338,7 @@ class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
+        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
                      "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)

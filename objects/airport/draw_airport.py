@@ -347,6 +347,12 @@ BUILDINGS = {
              "height_clearance: 0  # 上に空けておく段数。灯りを足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする）"],
         note="空港の駅（駐機場とターミナル）。誘導路の行き止まりに置く。向き 4 通り",
     ),
+    "heliport_stop": dict(
+        name="pak256_heliport_stop", front=False, lit=True,
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
+             "height_clearance: 0"],
+        note="ヘリポートの乗り場（待合の小屋と吹き流し。#1081）。誘導路の行き止まりに置く。向き 4 通り",
+    ),
     "air_depot": dict(
         name="pak256_hangar", front=True,  # 屋根・手前の壁・扉は 4 つの向きとも飛行機の上（#529・#901）
         dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],

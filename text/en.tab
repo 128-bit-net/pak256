@@ -7,6 +7,12 @@ pak256_airport
 Airport
 pak256_hangar
 Hangar
+pak256_heliport
+Heliport Pad
+pak256_heliport_stop
+Heliport Stop
+pak256_helicopter
+Passenger Helicopter
 pak256_runway_large
 Large Runway
 pak256_runway_shoulder_ew_n
