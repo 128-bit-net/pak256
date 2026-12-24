@@ -138,6 +138,9 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_emu_trailer` | 電車の付随車 / Electric Multiple Unit Trailer | `Passagiere` | 20m・2.8m・3.6m | 12 | 82 | 100 | 0 | 100 | 23 | 2924000 | 39 | 1950 |
 | `pak256_emu_2` | 電車 2 形（電動車） / Electric Multiple Unit Mk II (Motor Car) | `Passagiere` | 20m・2.8m・3.6m（パンタグラフ込み 5.08m） | 12 | 87 | 130 | 620 | 110 | 41 | 17865000 | 247 | 1971 |
 | `pak256_emu_trailer_2` | 電車 2 形の付随車 / Electric Multiple Unit Mk II Trailer | `Passagiere` | 20m・2.8m・3.6m | 12 | 112 | 130 | 0 | 100 | 25 | 4382000 | 45 | 1971 |
+| `pak256_express_emu_lead` | 高速の電車の先頭車 / High-speed EMU Head Car | `Passagiere` | 20m・2.8m・3.6m（パンタグラフ込み 5.08m） | 12 | 41 | 160 | 840 | 136 | 34 | 12694000 | 130 | 1990 |
+| `pak256_express_emu_middle` | 高速の電車の中間車 / High-speed EMU Middle Car | `Passagiere` | 20m・2.8m・3.72m | 12 | 63 | 160 | 0 | 100 | 29 | 2943000 | 22 | 1990 |
+| `pak256_express_emu_tail` | 高速の電車の後ろの先頭車 / High-speed EMU Tail Car | `Passagiere` | 20m・2.8m・3.6m（パンタグラフ込み 5.08m） | 12 | 60 | 160 | 840 | 136 | 44 | 14885000 | 185 | 1990 |
 | `pak256_electric_loco_2` | 電気機関車 2 形 / Electric Locomotive Mk II | `None` | 13.2m・2.4m・5.1m（パンタグラフ込み） | 8 | 0 | 120 | 2208 | 100 | 120 | 57442000 | 236 | 1956 |
 
 - 値の手本は上の「値の手本」。
@@ -184,6 +187,9 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_tram` | 路面電車 / Tram | `Passagiere` | 12m・2.2m・3.5m | 7 | 72 | 50 | 113 | 110 | 18 | 1308000 | 55 | 1930 |
 | `pak256_city_tram` | 市電 / City Tram | `Passagiere` | 12m・2.2m・3.65m | 7 | 72 | 65 | 141 | 100 | 18 | 1890000 | 65 | 1955 |
+| `pak256_lowfloor_tram_front` | 低床の路面電車（前の車体） / Low-floor Tram (Front Section) | `Passagiere` | 8.25m・2.2m・3.45m | 5 | 60 | 80 | 220 | 100 | 8 | 757000 | 24 | 1995 |
+| `pak256_lowfloor_tram_middle` | 低床の路面電車（中の車体） / Low-floor Tram (Middle Section) | `Passagiere` | 4.95m・2.2m・3.45m | 3 | 32 | 80 | 220 | 100 | 6 | 757000 | 20 | 1995 |
+| `pak256_lowfloor_tram_rear` | 低床の路面電車（後ろの車体） / Low-floor Tram (Rear Section) | `Passagiere` | 8.25m・2.2m・3.45m | 5 | 60 | 80 | 220 | 100 | 8 | 757000 | 24 | 1995 |
 
 - 値の手本は上の「値の手本」。
 - **架線**: `engine_type` は `electric`。電化した路面軌道の架線（`pak256_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。同梱していた AMI の架線は約 48px で、[#335](https://github.com/128-bit-net/pak256/issues/335) で自前の架線に替えるまでは舟が線に届かなかった）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
