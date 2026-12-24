@@ -119,7 +119,7 @@ def corner(cells, x, y):
 # 置いてよいのは自分の敷地の舗装だけ（docs/player-color.md）。形（地面の上の円）は Blender のマスクで作る（common.render_glow_mask）。
 GLOW_COLOR = 0x4D4D4D
 GLOW_RADIUS = 3.0    # m。地面の上の円の半径
-GLOW_PEAK = 10.0     # 中心の段（重みは (段 + 1) / 32）。縁は 0
+GLOW_PEAK = 10.0     # 中心の濃さの指定（段。重みは (段 + 1) / 32）。縁は 0。ディザと切り捨てで、実際の段の最大は 9
 GLOW_HEIGHT = 1.2    # m。街灯の足元からこの高さまでの面を照らす（屋根・庇には当てない）
 _BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 

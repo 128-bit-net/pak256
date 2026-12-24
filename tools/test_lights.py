@@ -170,6 +170,39 @@ class GroundGlowTest(unittest.TestCase):
         self.assertEqual((back.tobytes(), front.tobytes()), (before[0].tobytes(), before[1].tobytes()))
 
 
+    def test_glow_stays_where_the_mask_is(self):
+        back = Image.new("RGBA", (12, 8), (150, 148, 140, 255))
+        front = Image.new("RGBA", (12, 8), (0, 0, 0, 0))
+        mask = Image.new("L", (24, 16), 0)
+        mask.paste(255, (14, 2, 22, 8))   # 絵の x = 7〜10・y = 1〜3
+        lights.ground_glow(back, front, mask, 2)
+        lit_at = {(x, y) for y in range(8) for x in range(12) if front.getpixel((x, y))[3]}
+        self.assertTrue(lit_at)
+        self.assertLessEqual(lit_at, {(x, y) for y in range(1, 4) for x in range(7, 11)})
+
+    def test_layers_adds_the_glow_from_its_mask_file(self):
+        sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
+        import lit  # tools/blender を道に足すので、cells より先に読む
+        import cells
+
+        origin = (128, 192)
+        full = Image.new("RGB", (256, 256), lit.post.CLEAR)
+        full.paste((150, 148, 140), (60, 160, 200, 220))
+        wx, wy = cells.window(0, 0, 1, 1, origin)
+        parts = {(0, 0): full.crop((wx, wy, wx + 256, wy + 256))}
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for name, value, box in (("light.png", 0, (0, 0, 768, 768)), ("glow.png", 255, (300, 540, 360, 600))):
+                mask = Image.new("L", (768, 768), 0)
+                mask.paste(value, box)
+                paths.append(os.path.join(tmp, name))
+                Image.merge("RGB", (mask, mask, mask)).save(paths[-1])
+            without = lit.layers(full, parts, paths[0], 1, 1, origin)[1]
+            with_glow = lit.layers(full, parts, paths[0], 1, 1, origin, paths[1])[1]
+        self.assertIsNone(without.getchannel("A").getbbox())
+        self.assertIsNotNone(with_glow.getchannel("A").getbbox())
+
+
 class SaveLitTest(unittest.TestCase):
     """render_buildings.save_lit（動く部品を front に重ねる）を、Blender を流さずに確かめる。"""
 
