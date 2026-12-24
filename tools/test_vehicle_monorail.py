@@ -55,6 +55,13 @@ class TestMonorail(unittest.TestCase):
             self.assertEqual("freightimage" in table, rows == 2, spec["name"])
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows))
 
+    def test_freight_constraint(self):
+        # 貨車は動力車か貨車の後ろにだけつながる。動力車には指定が無い
+        tables = {spec["name"]: table for spec, _, table, _ in self.each()}
+        motor, wagon = "pak256_monorail_cargo_motor", "pak256_monorail_container_wagon"
+        self.assertEqual(tables[wagon]["constraint"], {"prev": {0: motor, 1: wagon}})
+        self.assertNotIn("constraint", tables[motor])
+
     def test_cells_at_rule_position(self):
         for spec, _, _, img in self.passengers():
             for i, d in enumerate(V.DIRECTIONS):

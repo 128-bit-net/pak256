@@ -1,7 +1,7 @@
 """モノレールの貨物の列車（動力車・コンテナの貨車）と地上の貨物の駅の絵の検査（#1114）。MIT License。
     python -X utf8 -m unittest discover -s tools -p "test_monorail_freight.py"
 コミットした PNG と寸法の表（objects/station/monorail_stops/layout.py）を見る。Blender の中でモデルの形を見るのは blender/check_monorail_freight.py。
-表（.yaml）はまだ無い（#1080）。表が入ったら、車両は test_vehicle_monorail.py、駅は test_stations.py の検査にも入る。
+表（.yaml）の検査は、車両が test_vehicle_monorail.py、駅が test_stations.py。
 """
 import json
 import os

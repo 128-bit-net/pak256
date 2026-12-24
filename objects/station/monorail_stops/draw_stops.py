@@ -1,6 +1,6 @@
 """モノレールの駅の表を書き出す（docs/stations.md の「モノレールの駅」・#156）。MIT License。
 
-PNG は blender/monorail_station*.py を objects/station/rail_stops/blender/render_rail.py が描く（#848）。寸法は layout.py。
+旅客の駅の PNG は blender/monorail_station*.py を objects/station/rail_stops/blender/render_rail.py が描き（#848）、貨物の駅は blender/render_monorail_freight.py が描く。寸法は layout.py。
 向きの 16 通り・シートの並び・表の形は、線路の駅の道具（objects/station/rail_stops/draw_stops.py）を読んで使う。
 違うのは、ホームを跨座式の車両の床の高さ（地面から 2.4m）に、柱の上の台として置くこと。
 
@@ -64,6 +64,8 @@ def table(key, stop):
     if stop is STOPS["monorail_station_elev"]:
         # 夏と雪の絵の指定（道具の絵の「"> 名前"」は当たらない）
         text = re.sub(rf": ({key}\.\d\.\d+)(?=[,}}])", rf': "\1,0,{ELEV_SHIFT}"', text)
+    if stop is STOPS["monorail_freight_station"]:  # 貨物の駅だけは自分の描画スクリプトを持つ
+        text = text.replace("rail_stops/blender/render_rail.py", "monorail_stops/blender/render_monorail_freight.py")
     return text.replace("# 駅（docs/stations.md）", "# モノレールの駅（docs/stations.md）", 1)
 
 
