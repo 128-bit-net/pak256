@@ -267,9 +267,29 @@ class RunProcessTest(unittest.TestCase):
             wait = os.path.join(tmp, "w")
             self.assertEqual(self.run_child(code, 2, wait, wait), 0)
 
-    def test_stops_after_the_limit_without_waiting(self):
-        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(subprocess.TimeoutExpired):
+    def children(self):
+        """run_process が起こしたプロセスを覚える。"""
+        made, real = [], subprocess.Popen
+
+        def popen(*a, **kw):
+            made.append(real(*a, **kw))
+            return made[-1]
+
+        return made, mock.patch.object(subprocess, "Popen", popen)
+
+    def test_stops_the_child_after_the_limit_without_waiting(self):
+        """止めずに返すと、残った Blender が鍵を持ったまま、次の描画が順番と枠を取る。"""
+        made, spy = self.children()
+        with tempfile.TemporaryDirectory() as tmp, spy, self.assertRaises(subprocess.TimeoutExpired):
             self.run_child("import time; time.sleep(30)", 0.5, os.path.join(tmp, "w"))
+        self.assertIsNotNone(made[0].returncode)
+
+    def test_stops_the_child_when_interrupted(self):
+        made, spy = self.children()
+        with tempfile.TemporaryDirectory() as tmp, spy, \
+                mock.patch.object(slots, "waited", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.run_child("import time; time.sleep(30)", 60, os.path.join(tmp, "w"))
+        self.assertIsNotNone(made[0].returncode)
 
 
 class RunBlenderTest(unittest.TestCase):
@@ -285,6 +305,7 @@ class RunBlenderTest(unittest.TestCase):
             out.write(log_text.encode("utf-8"))
             self.during = {d: g.used for d, g in getattr(self, "gates", {}).items()}   # 描いている間に持っている鍵
             self.envs = env
+            self.waitfile = waitfile
             return returncode
 
         with tempfile.TemporaryDirectory() as tmp, \
@@ -345,11 +366,12 @@ class RunBlenderTest(unittest.TestCase):
         self.assertEqual(self.envs[slots.KEY_ENV], os.path.join("pool", "pak256-gpu"))   # 鍵の場所と名前は今までと同じ
         self.assertEqual(self.envs[slots.POOL_ENV], os.path.abspath("ami"))
         self.assertTrue(self.envs[slots.WAIT_ENV].endswith(".gpuwait"))
+        self.assertEqual(self.waitfile, self.envs[slots.WAIT_ENV])   # 打ち切りから引くのは、Blender が書くファイル
 
     def test_gpu_with_too_few_slots_holds_the_key_for_the_whole_run(self):
         """枠が少なくて並べないときは、鍵を持つ側と待ち合わないように、今までどおり鍵を通しで持つ。"""
         module, _ = self.found(0)
-        pool = Pool(3)
+        pool = Pool(5)
         self.run_blender((module, pool), choice=("gpu", "RTX"))
         gpu_dir = os.path.join("pool", "pak256-gpu")
         self.assertEqual((self.made[0], self.during[gpu_dir], self.gates[gpu_dir].used), ((gpu_dir, 1), 1, 0))
@@ -424,8 +446,8 @@ class RunBlenderTest(unittest.TestCase):
             jobs = slots.gpu_jobs(total)
             self.assertLessEqual(jobs, slots.GPU_JOBS)
             if jobs:
-                self.assertGreaterEqual(total - jobs * slots.GPU_SLOTS, slots.GPU_SLOTS, total)
-        self.assertEqual([slots.gpu_jobs(n) for n in (2, 3, 4, 6, 16)], [0, 0, 1, 2, 3])
+                self.assertGreaterEqual(total - jobs * slots.GPU_SLOTS, slots.MIN, total)   # CPU の 1 本が取れる数が残る
+        self.assertEqual([slots.gpu_jobs(n) for n in (4, 5, 6, 8, 10, 16)], [0, 0, 1, 2, 3, 3])
 
     def test_gpu_error_in_the_log_fails_even_with_exit_code_zero(self):
         for text in ("CUDA error: out of memory\n", "System is out of GPU memory\n", "System is out of GPU and shared host memory\n", "Failed to create OptiX denoiser\n", "OptiX error: Unknown error\n"):

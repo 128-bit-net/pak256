@@ -12,7 +12,8 @@ Cycles は 1 本でも使えるコアを全部使うので、枠 1 つで流す�
   鍵は、Blender の中で 1 枚描く間だけ持つ（`gpu_turn`。組み立ての間は、ほかの 1 本が描ける。#1112）。
 - 鍵を待つ Blender は枠を持ったままなので、GPU の Blender が同時に並ぶ数を GPU_JOBS 本までにする（`gpu_jobs`。
   合計がその数の SlotPool `pak256-gpu-jobs`。枠より先に取る）。鍵を持つ側は、その後で枠も並ぶ順番も待たないので、固まらない。
-  鍵を通しで持つ古い作業ツリー（鍵 → 枠の順）が混ざっても、並ぶ側が持つ枠の残りで 2 個を取れる数にする。
+  鍵を通しで持つ古い作業ツリー（鍵 → 枠の順）と CPU の描画が混ざっても固まらないように、並ぶ側が枠を全部持っても
+  MIN 個が残る数にする（古い道具は、枠を集める鍵を CPU の描画が放すのを待つことがある）。枠の合計はどの回も同じとする。
 """
 import contextlib
 import os
@@ -83,8 +84,8 @@ def acquire_gpu(gpu_gate, sleep=time.sleep, report=print, what="GPU を使うほ
 
 def gpu_jobs(total):
     """枠の合計が total のとき、GPU で描く Blender が同時に並べる本数。
-    並ぶ側が枠を全部持っても GPU_SLOTS 個が残る数。0 なら並べないので、呼ぶ側が鍵を通しで持つ。"""
-    return max(0, min(GPU_JOBS, (total - GPU_SLOTS) // GPU_SLOTS))
+    並ぶ側が枠を全部持っても MIN 個（CPU の 1 本が取る最少の数）が残る数。0 なら並べないので、呼ぶ側が鍵を通しで持つ。"""
+    return max(0, min(GPU_JOBS, (total - MIN) // GPU_SLOTS))
 
 
 def _mark(path, word, now):
