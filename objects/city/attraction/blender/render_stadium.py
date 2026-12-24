@@ -60,7 +60,7 @@ def fill_bottom(full, parts):
     return n
 
 
-def light(full, path):
+def light(full, path, glow_path=None):
     """全体の絵に夜の灯りを置いて (back, front) を返す。芝の薄い灯り（floor の印の面）だけは、濃さと縁をここで決める。
     芝の縁は 2:1 の階段なので、角の画素が 1 つおきに並ぶ。角は昼の色を打ち消さない決まり（lights.corner）で、ふつうの濃さ（CORNER_ALPHA）だと
     昼に点線に見える。角の灯りを、昼の色が 1 段も変わらないほど薄くする。"""
@@ -83,6 +83,8 @@ def light(full, path):
             c, a, under = lights.compensate(bp[x, y][:3], colors, GLOW)
             fp[x, y] = (c >> 16, c >> 8 & 255, c & 255, a)
             bp[x, y] = (*safe(under), 255)
+    if glow_path:
+        lights.ground_glow_file(back, front, glow_path)
     return back, front
 
 
@@ -119,7 +121,7 @@ def assemble(work, v):
     day.putdata([(0, 0, 0, 0) if p[:3] == post.CLEAR else p for p in day.getdata()])
     day.save(os.path.join(work, f"full_{v}.png"))
     out = []
-    for name, layer in zip(("back", "front"), light(full, os.path.join(work, f"{v}_light.png"))):
+    for name, layer in zip(("back", "front"), light(full, os.path.join(work, f"{v}_light.png"), os.path.join(work, f"{v}_glow.png"))):
         img = split(layer, parts)
         if joined(img).tobytes() != layer.tobytes():
             raise SystemExit(f"{v}: セルを組み直した {name} が、1 枚の絵と違う")
