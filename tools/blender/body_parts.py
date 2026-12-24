@@ -15,9 +15,9 @@ from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, player_zone
 from vehicle_parts import hull, side_y
 
 
-def company(name, shift=0, k=1.0):
+def company(name, shift=0):
     """会社の色1 の面の材質（側面が段 4 + shift）。下に描く色は灰（縮めた縁に混ざる色）"""
-    return player_zone(mat(name, PLAYER_UNDER, rough=0.45, spec=0.5), step=4 + shift, k=k)
+    return player_zone(mat(name, PLAYER_UNDER, rough=0.45, spec=0.5), step=4 + shift)
 
 
 def _corner(cx, cy, rx, ry, a0, n):
@@ -33,16 +33,15 @@ def plan(xf, xr, hw, r=(0.2, 0.2), rr=None, n=6):
             + _corner(xr + rr[0], -hw + rry, rr[0], rry, 180, n) + _corner(xf - r[0], -hw + ry, r[0], ry, 270, n))
 
 
-def stack(name, rings, pick, m, P, flip=0.0, cap=None):
+def stack(name, rings, pick, m, P, cap=None):
     """高さごとの輪郭を積んだ車体。rings = [(z, [(x, y), ...]), ...]（下から上。点の数は同じ）。
     pick(x, y, z, k) は面の真ん中の座標と段の番号から材質の名前（m の鍵）を返す。上の面は cap（省くと一番上の段の材質）。
-    flip に車体の長さを渡すと前後を裏返す（後ろの先頭車）。側面はなめらか、上と下の面は頂点を分けて平ら。"""
-    fx = (lambda x: -flip - x) if flip else (lambda x: x)
+    側面はなめらか、上と下の面は頂点を分けて平ら。"""
     n = len(rings[0][1])
     verts, faces, keys, smooth = [], [], [], []
     for z, pts in rings:
         assert len(pts) == n
-        verts += [G(fx(x), y, z) for x, y in pts]
+        verts += [G(x, y, z) for x, y in pts]
     for k in range(len(rings) - 1):
         (z0, a), (z1, b) = rings[k], rings[k + 1]
         for i in range(n):
@@ -53,7 +52,7 @@ def stack(name, rings, pick, m, P, flip=0.0, cap=None):
             smooth.append(True)
     for (z, pts), key in ((rings[-1], cap or keys[-1]), (rings[0], "frame")):
         o = len(verts)
-        verts += [G(fx(x), y, z) for x, y in pts]
+        verts += [G(x, y, z) for x, y in pts]
         faces.append(tuple(range(o, o + n)))
         keys.append(key)
         smooth.append(False)
@@ -97,7 +96,7 @@ def basics(prefix):
     }
     lamp = mat(prefix + "_lamp", (0.82, 0.79, 0.68), rough=0.25, spec=0.6)
     tail = mat(prefix + "_tail", (0.42, 0.04, 0.03), rough=0.3)
-    m.update(window=light_mat(m["glass"], "window"), lamp=light_mat(lamp, "lamp"), tail=light_mat(tail, "tail"))
+    m.update(lamp=light_mat(lamp, "lamp"), tail=light_mat(tail, "tail"))
     return m
 
 
@@ -113,10 +112,9 @@ def end_box(P, name, x, sgn, y0, y1, z0, z1, m, out=0.02, bevel=0.0, depth=0.05)
     return box(name, xa, xb, y0, y1, z0, z1, m, bevel=bevel, parent=P)
 
 
-def face_panel(P, name, face, y0, y1, z0, z1, m, out=0.015, depth=0.05, flip=0.0, trim=(0.0, 0.0)):
-    """傾いた前の面に貼る板。face(y, z) は面の x。trim は上の辺の左右を内へ寄せる量（台形の窓）。flip は stack と同じ"""
-    fx = (lambda x: -flip - x) if flip else (lambda x: x)
-    pts = [(fx(face(y, z) + o), y, z) for z, t in ((z0, 0.0), (z1, 1.0)) for y in (y0 + trim[0] * t, y1 - trim[1] * t) for o in (-depth, out)]
+def face_panel(P, name, face, y0, y1, z0, z1, m, out=0.015, depth=0.05, trim=(0.0, 0.0)):
+    """傾いた前の面に貼る板。face(y, z) は面の x。trim は上の辺の左右を内へ寄せる量（台形の窓）"""
+    pts = [(face(y, z) + o, y, z) for z, t in ((z0, 0.0), (z1, 1.0)) for y in (y0 + trim[0] * t, y1 - trim[1] * t) for o in (-depth, out)]
     return hull(name, pts, m, P)
 
 

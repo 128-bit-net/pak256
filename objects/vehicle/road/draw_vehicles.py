@@ -256,7 +256,7 @@ VEHICLES = [
     },
     {
         "name": "pak256_furniture_truck_2", "dir": "furniture_truck_2", "stem": "furniture_truck_2", "title": "混載用のトラック 2 形", "style": "boxes",
-        "real_length_m": 7.0, "width_m": 2.5, "standards": "混載用のトラック",
+        "real_length_m": 7.0, "width_m": 2.5, "standards": "混載用のトラック 2 形",
         "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": (1.40, 1.87),
         "engine_type": "diesel", "freight": "Moebel", "payload": 13, "power": 138, "speed": 62, "gear": 60,
         "weight": 7, "sound": "pak256_truck.wav", "cost": 891000, "runningcost": 46, "intro_year": 1960,
