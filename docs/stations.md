@@ -122,6 +122,8 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 モノレールは、`enables_ware` を持つ駅と貨車を足せば貨物を運べる（仮の絵で確かめた段で、pak256 の物はまだ無い。[記録](records/2026-12-24_transport-checks.md)・[列車を止めた記録](records/2026-12-24_small-airport.md)）。
 
+地上の貨物の駅と、動力車・コンテナの貨車の絵とモデルはある（[#1114](https://github.com/128-bit-net/pak256/issues/1114)、[記録](records/2026-12-24_monorail-freight-art.md)）。表と値はまだ無く、ゲームには入っていない（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）。駅は `objects/station/monorail_stops/` の `monorail_freight_station.png`（列の意味は `layout.py` の `FREIGHT_COLUMNS`）で、描くのは `blender/render_monorail_freight.py`、寸法を見るのは `blender/check_monorail_freight.py` と `tools/test_monorail_freight.py`。
+
 ## `level` の決め方
 
 建設費・維持費・容量は、dat に書かず `level` から本体が出す。`level` は、同じ `waytype` と役の pak128 の物に合わせる（[balance.md](balance.md) の 1.3。[#349](https://github.com/128-bit-net/pak256/issues/349)）。路面電車の停留所は pak128 に無いのでバス停と同じ、岸壁は桟橋と同じにした。比べた物の名前と、直す前と後の建設費・維持費・容量は [値を合わせた記録](records/2026-12-03_industry-station-values.md)。
