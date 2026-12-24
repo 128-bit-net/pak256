@@ -49,6 +49,7 @@ INTENTIONAL = [
     *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev")),
     *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
+    ("pak256_refinery", "frontimage", 24, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
     *((f"pak256_crossing_{n}_canal", "front_openimage", 4, _CANAL)

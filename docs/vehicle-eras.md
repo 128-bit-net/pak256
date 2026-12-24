@@ -39,12 +39,14 @@
 | 線路（`track`） | `emu_2`・`emu_trailer_2` | 1971 | なし | — |
 | 線路（`track`） | `passenger_coach` | 1930 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
-| 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 1930 | なし | — |
+| 線路（`track`） | `mail_van`・`coal_wagon`・`oil_wagon`・`log_wagon`・`mixed_wagon` | 1930 | なし | — |
 | 道路（`road`） | `bus` | 1930 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
 | 道路（`road`） | `mail_truck` | 1930 | 1965 | `post_truck` |
 | 道路（`road`） | `post_truck` | 1957 | なし | — |
-| 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1930 | なし | — |
+| 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1930 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
+| 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
+| 道路（`road`） | `oil_truck` | 1930 | なし | — |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 船（`water`） | `ferry`・`large_ferry` | 1930 | 1958 | `liner` |
@@ -140,7 +142,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
    - 道の制限: 道路の市街 40・街どうし 120、線路 160、路面軌道 80、狭軌 60、広軌 160（今は 120。#811）、モノレール 150、運河 60（`infra/` の `way.json`。2026-12-19 に読んだ。広軌は 2026-12-21 に 120 へ下げた。#811）。
    - 気動車や旅客船の世代を増やすとき、速さが道の制限を超えないか先に見る。
 5. **値は足すときに [balance.md](balance.md) の 1.1・1.2 で出す**（登場年に pak128 で走っている手本の値を写す）。この文書では値を決めない。
-6. **貨物の種類は産業の連鎖に従う**。貨物車両（貨車・トラック・船）を足す順は、貨物（[goods.md](goods.md)）が増えた順にする（[concept.md](concept.md) の E。貨物と産業は別の段で決める）。貨物ごとの車両が先にあるのは、石炭・木材・家具だけ。
+6. **貨物の種類は産業の連鎖に従う**。貨物車両（貨車・トラック・船）を足す順は、貨物（[goods.md](goods.md)）が増えた順にする（[concept.md](concept.md) の E。貨物と産業は別の段で決める）。貨物ごとの車両が先にあるのは、石炭・木材・家具・石油だけ。
 7. **狭軌と広軌は標準軌に遅れて足す**。pak128 に手本が無く、標準軌の対応する車両を縮めた・拡げた物なので（[vehicles.md](vehicles.md) の「狭軌の車両」「広軌の車両」）、標準軌の世代 2 以降が決まってから同じ世代を足す。
 8. **引退した車両の動き**: 引退年を過ぎた車両は購入の一覧から消える。すでに走っている編成は走り続けるのが、Simutrans の一般に知られる動きだが、OTRP の fork のコードでは確かめていない。
 
@@ -178,7 +180,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 |---|---|---|---|
 | 1 | **済（[#676](https://github.com/128-bit-net/pak256/issues/676)）** バスの世代 2 `city_bus`（手本 `S_Kroytor_LiAZ-677`、60km/h）、登場 1958、`bus` は 1966 年に引退（#721 で 1963 年に早めた。収支の上限のため）。 | 1955〜1960 | 手本のバスの引退が 1955〜1956 年。1950 年の基準の速さが 50km/h で、今のバス（40km/h）が下回る。pak128 の道路の旅客は 1950 年代に 8 台が登場 |
 | 2 | **済（[#677](https://github.com/128-bit-net/pak256/issues/677)）** 郵便トラックの世代 2 `post_truck`（手本 `RVg_Post_Truck_1`、65km/h）、登場 1957、`mail_truck` は 1965 年に引退 | 1957〜1960 | 同上（手本の引退 1957 年）。郵便と旅客を別の車両にしている理由は [vehicles.md](vehicles.md) の「道路の車両」 |
-| 3 | 貨物トラックの世代 2（石炭・木材・家具） | 1950〜1970 | 手本の引退 1942〜1970 年。1970 年の基準の速さ 70km/h |
+| 3 | **済（[#1088](https://github.com/128-bit-net/pak256/issues/1088)）** 貨物トラックの世代 2 `coal_truck_2`・`log_truck_2`・`furniture_truck_2`、登場 1960、1 代目は 1968 年に引退。元の案: 貨物トラックの世代 2（石炭・木材・家具） | 1950〜1970 | 手本の引退 1942〜1970 年。1970 年の基準の速さ 70km/h |
 | 4 | 連節バス | 1970〜1990 | [vehicles.md](vehicles.md) の「決めていないこと」で、まだ無いとしている。連結の曲がりの見え方の確かめを先にする |
 | 5 | 低床・大型のバス（世代 3） | 1990〜2010 | pak128 の道路の旅客は 1980〜2000 年代に 34 台が登場 |
 
@@ -257,7 +259,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
 | `bus`・`mail_truck` | 道路の順 1・2（`city_bus`・`post_truck`。済） | `bus` は 1963 年（#721）、`mail_truck` は 1965 年（#677） |
-| `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3（まだ無い） | なし |
+| `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960。済。#1088） | 順 3 の登場 + 8 年 = 1968 年（#1088） |
 | `tram` | 路面電車の順 1（`city_tram`、1955。済。#679） | 1963 年（#679） |
 | `ferry`・`large_ferry` | 船の順 1（`liner`、1950。済。#667） | 1958 年（#667） |
 | `cargo_ship` | 船の順 2（まだ無い） | なし |

@@ -1,0 +1,40 @@
+"""製油所の絵（3x3 タイルのシート）を Blender で描いて書き出す（#1087）。MIT License。
+
+曲面の灰色の斑は level.py でならしてから、tools/greys.py でそろえる。灯りは ../../blender/lit.py。
+
+使い方（Blender と Pillow が要る。CI では流さない。書き出した PNG は git に入れる）:
+    python -X utf8 objects/industry/oil_chain/blender/render_refinery.py
+途中の絵とログは build/blender/refinery/（git 無視）。
+"""
+import argparse
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from greys import level_art  # noqa: E402
+import lit  # noqa: E402
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+from level import level  # noqa: E402
+
+OUT = os.path.dirname(HERE)  # objects/industry/oil_chain/
+SITE_ORIGIN = (384, 320)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
+    ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "refinery"), help="途中の絵とログの置き場")
+    a = ap.parse_args(argv)
+    sheet = lit.render_seasons(os.path.join(HERE, "refinery.py"), a.work, 3, SITE_ORIGIN, a.blender,
+                               level=lambda img: level_art(level(img), "industry/oil_chain/refinery"))
+    sheet.save(os.path.join(OUT, "refinery.png"), optimize=True)
+    print("[refinery] refinery.png を書いた", flush=True)
+
+
+if __name__ == "__main__":
+    main()
