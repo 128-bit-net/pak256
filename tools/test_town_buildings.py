@@ -163,6 +163,8 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
                                                  "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
+ROADSIDE_LAYOUTS["house_wide"] = (0, 1, 4, 5, 7)   # 2・3・6 は道が画面の奥
+ROADSIDE_LAYOUTS["workshop"] = (0, 1, 4, 5, 7)     # 角の 5・7 は道が片側だけ下の辺に来る
 
 
 def site_problems(name, img, layout=0):
@@ -212,13 +214,13 @@ LIGHT_PIXELS = {
     "office_brick": ((2006, 2006),),
     "factory": ((95, 95),),
     "house_small": ((45, 45), (31, 31), (39, 39), (58, 58), (52, 52), (63, 63), (83, 83), (64, 62)),
-    "house_wide": ((58, 58),),
+    "house_wide": ((58, 58), (77, 77), (84, 84), (63, 63), (138, 138), (109, 109), (117, 117), (112, 112)),
     "office": ((3131, 3131), (3198, 3193), (3198, 3193), (3198, 3193)),   # 看板の線を方立の前に出して、50 画素増えた（#1010）
     "shop": ((162, 162),),
     "store": ((819, 819),),
     "townhall": ((347, 347),),   # 時計の文字盤 2 面で 130 画素増えた（#1028）
     "warehouse": ((57, 57),),
-    "workshop": ((71, 71),),
+    "workshop": ((71, 71), (66, 66), (115, 115), (89, 89), (106, 106), (120, 120), (159, 159), (139, 139)),
     "office_campanile": ((2226, 2226), (2119, 2119), (1851, 1851), (2020, 2020), (2333, 2333), (2116, 2116), (1851, 1851), (1972, 1972)),
     # 冬は、斜めのガラス屋根に雪が載るので、屋根が見える配置（0・1・4・5）は夏より少ない（#1052）
     "office_slant": ((3476, 1923), (3286, 1733), (2214, 2214), (2531, 2531), (3625, 2072), (3344, 1791), (2214, 2214), (2515, 2515)),
@@ -363,7 +365,7 @@ class TownBuildingSeasonTest(unittest.TestCase):
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
         new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
                "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")
-        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, **dict.fromkeys(new)})
+        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, "workshop": 0, "house_wide": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():

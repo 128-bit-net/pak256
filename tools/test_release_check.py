@@ -65,6 +65,14 @@ class StepTest(unittest.TestCase):
             self.assertNotIn(f"prev-{scene}", rc.steps())
         self.assertEqual(rc.select("new"), [f"new-{s}" for s in rc.SCENES + rc.NEW_SCENES])
 
+    def test_every_scene_has_placing_count_and_views(self):
+        scenes = set(rc.SCENES + rc.NEW_SCENES)
+        self.assertEqual(set(rc.PLACE), scenes)
+        self.assertEqual(set(rc.EXPECTED), scenes)
+        self.assertEqual(set(rc.VIEWS), scenes)
+        self.assertIn("extra", rc.NEW_SCENES)
+        self.assertEqual(len(rc.EXTRA_CARS), rc.EXPECTED["extra"])
+
     def test_placing_comes_before_loading(self):
         names = rc.steps()
         for scene in rc.SCENES:

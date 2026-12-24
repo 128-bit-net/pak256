@@ -4,6 +4,7 @@ import contextlib
 import io
 import os
 import sys
+import types
 import unittest
 from unittest import mock
 
@@ -294,8 +295,25 @@ class KindTest(unittest.TestCase):
         # 敷地の部品（site_apartment_2.py。#1068）が寸法を読むモデルは、足元が共通なので全部
         self.assertEqual(self.kinds(self.DIR + "blender/apartment.py"), list(self.keys))
 
-    def test_model_imported_by_another_model_selects_both(self):
-        self.assertEqual(self.kinds(self.DIR + "blender/row_house.py"), ["house_small", "row_house"])
+    def test_model_read_by_a_yard_selects_every_kind(self):
+        # row_house は house_small と house_wide が読み、house_wide は足元（site_house_wide.py。#1120）が読むので、全部
+        self.assertEqual(self.kinds(self.DIR + "blender/row_house.py"), list(self.keys))
+
+    def test_model_read_only_by_another_model_selects_the_two(self):
+        # 足元を経ない 2 モデル（本物のつながりには無いので、作り物で確かめる）
+        class Fake:
+            modules = {self.DIR + "blender/a.py": types.SimpleNamespace(imports={"b"}),
+                       self.DIR + "blender/b.py": types.SimpleNamespace(imports=set())}
+
+            def closure(self, script):
+                return {script, *self.modules}
+
+            def untraced(self, closure):
+                return []
+
+        keys = ["a", "b", "c"]
+        picked = S.pick_kinds(Fake(), self.DIR + "blender/render_x.py", keys, [self.DIR + "blender/b.py"])
+        self.assertEqual(picked, ["a", "b"])
 
     def test_common_parts_select_every_kind(self):
         for part in (self.DIR + "blender/ground.py", self.DIR + "blender/turns.py", self.DIR + "blender/parts.py",
