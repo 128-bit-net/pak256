@@ -119,7 +119,7 @@ def glass(k, W, a, b, seed):
             X.box("fin", 0, X.L, 0.0, 0.14, z - e, z + e)
 
 
-def gate(k, W, a, b, seed):
+def gate(k, W, a, b, _seed):
     """石の門: 屋上より高い赤い御影石の額に、3 階分の半円の大窓。足元に庇と両開きの戸"""
     D, c, r, zs = 1.1, (a + b) / 2, (b - a) / 2 - 1.75, 9.7
     W.box("granite", a, b, -0.7, D, 0, ZP + 1.3)
@@ -143,7 +143,7 @@ def gate(k, W, a, b, seed):
         for j in range(m):
             za, zb = 4.7 + (zt - 4.7) * j / m, 4.7 + (zt - 4.7) * (j + 1) / m
             lim = zs + math.sqrt(max(0.0, r * r - (e - 0.1) ** 2))
-            if za + 1.0 < lim and pick(seed, i, j) < 84:
+            if za + 1.0 < lim:
                 W.box(k.lit("s4" if j > 2 else "s3", "entrance" if j < 3 else "warm"), u0 + 0.24, u1 - 0.24, D, D + 0.185, za + 0.18, min(zb - 0.16, lim - 0.25))
     for i in range(1, n):
         u = c - r + 2 * r * i / n
@@ -259,7 +259,7 @@ def atrium(k):
         for j in range(m):
             z0, z1 = Z0 + 0.3 + (zt - 1.0 - Z0) * j / m, Z0 + 0.3 + (zt - 1.0 - Z0) * (j + 1) / m
             t = min(5, 2 + j // 2 + (pick(i, j) % 2))
-            pane(W, 0.07, W.L - 0.07, z0 + 0.10, z1 - 0.10, 0.11, f"s{t}", f"s{t + 1}", light="entrance" if j == 0 else "warm" if j > 1 and pick(i // 2, j, 5) < 62 else None)
+            pane(W, 0.07, W.L - 0.07, z0 + 0.10, z1 - 0.10, 0.11, f"s{t}", f"s{t + 1}", light="entrance" if j == 0 else "warm_dim" if j > 1 else None)   # 庇に半分隠れる段は点けない。抜けを作ると文字に見える
         for j in range(1, m):
             z = Z0 + 0.3 + (zt - 1.0 - Z0) * j / m
             W.box("fin", 0, W.L, 0.0, 0.18, z - 0.10, z + 0.10)

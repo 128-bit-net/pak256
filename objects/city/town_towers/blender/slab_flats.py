@@ -66,7 +66,7 @@ def part(k, idx, x0, x1, n):
         S.sign(W, c - bw * 0.72, c + bw * 0.72, G1 - 0.80, G1 - 0.12, base, band, 0.48)
         S.awning(W, c - bw + 0.5, c + bw - 0.5, G1 - 0.92, 1.30, 0.34, *((("teal", "teal"), ("orange", "ivory"), ("navy", "navy"), ("wine", "wine"))[(i // 2 + idx) % 4]))
     # 上の階: 窓・バルコニー・住戸の境の壁・色の目隠し
-    lit = {(f, b) for f in range(n - 1) for b in range(nb) if pick(idx, f, b, 3) < 22}
+    lit = {(f, b) for f in range(n - 1) for b in range(nb) if pick(idx, f, b, 3) < 31}
     for f in range(n - 1):
         z = G1 + FH * f
         for b in range(nb):
@@ -239,7 +239,9 @@ def street(k):
 def back(k):
     """裏: 平面の駐車場・自転車置き場・植え込み"""
     W = 3 * TILE
-    k.box("lane", 0.02, W - 0.02, 0.02, 4.9, 0, Z0 + 0.03)
+    k.box("lane", 0.3, W - 0.3, 0.02, 4.9, 0, Z0 + 0.03)
+    for x0, x1 in ((0.02, 0.36), (W - 0.36, W - 0.02)):  # 敷地の辺の縁石（舗装の黒い側面を、辺に出さない）
+        k.box("clearD", x0, x1, 0.02, 4.9, 0, Z0 + 0.06)
     S.bays(k, 41.4, 11, 2.75, 0.4, 4.8)
     for i, c in enumerate((1, None, 3, 0, None, 2, 5, None, 4, 1, None)):
         if c is not None:
