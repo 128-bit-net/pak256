@@ -40,44 +40,55 @@ def season_dicts(node):
         yield from season_dicts(v)
 
 
+def layout_count(backimage):
+    """向き（配置）の数。"""
+    return len(backimage)
+
+
 def season_problems(stem, backimage):
-    """季節の添字の崩れを文字列の一覧で返す。stem は絵のファイル名（拡張子なし）。"""
+    """季節の添字の崩れを文字列の一覧で返す。stem は絵のファイル名（拡張子なし）。back の行は配置の順。"""
     problems = []
-    for seasons in season_dicts(backimage):
-        if sorted(seasons) != [SUMMER, AUTUMN, WINTER, SPRING]:
-            problems.append(f"季節の添字が 0〜3 の 4 枚でない: {sorted(seasons)}")
-            continue
-        for nr, name in seasons.items():
-            want = f"{stem}.0.{1 if nr == WINTER else 0}"
-            if name != want:
-                problems.append(f"季節 {nr} が {name}（{want} のはず）")
+    for layout in sorted(backimage):
+        for seasons in season_dicts(backimage[layout]):
+            if sorted(seasons) != [SUMMER, AUTUMN, WINTER, SPRING]:
+                problems.append(f"季節の添字が 0〜3 の 4 枚でない: {sorted(seasons)}")
+                continue
+            for nr, name in seasons.items():
+                want = f"{stem}.{layout}.{1 if nr == WINTER else 0}"
+                if name != want:
+                    problems.append(f"季節 {nr} が {name}（{want} のはず）")
     return problems
 
 
-def front_problems(stem, frontimage):
-    """frontimage の季節の添字の崩れを返す。コマ p の絵はシートの p+1 行目で、冬だけ右（列 1）。"""
+def front_problems(stem, frontimage, layouts=1):
+    """frontimage の季節の添字の崩れを返す。配置 n・コマ p の絵はシートの layouts * (p + 1) + n 行目で、冬だけ右（列 1）。"""
     problems = []
-    for phase, seasons in enumerate(frontimage[0][0][0][0].values() if frontimage else []):
-        for nr, name in seasons.items():
-            want = f"{stem}.{phase + 1}.{1 if nr == WINTER else 0}"
-            if name != want:
-                problems.append(f"front のコマ {phase} の季節 {nr} が {name}（{want} のはず）")
+    if frontimage and sorted(frontimage) != list(range(layouts)):
+        problems.append(f"front の配置が {sorted(frontimage)}（0〜{layouts - 1} が要る）")
+    for layout in sorted(frontimage or {}):
+        for phase, seasons in enumerate(frontimage[layout][0][0][0].values()):
+            for nr, name in seasons.items():
+                want = f"{stem}.{layouts * (phase + 1) + layout}.{1 if nr == WINTER else 0}"
+                if name != want:
+                    problems.append(f"front の配置 {layout}・コマ {phase} の季節 {nr} が {name}（{want} のはず）")
     return problems
 
 
-def sheet_problems(img, front_phases=0):
-    """2 枚並びの絵の大きさと、冬の絵が夏と違うことを見る。frontimage のある物は、下にコマの数だけ行がある。"""
-    size = (CELL * 2, CELL * (1 + front_phases))
+def sheet_problems(img, front_phases=0, layouts=1):
+    """2 枚並びの絵の大きさと、冬の絵が夏と違うことを見る。frontimage のある物は、下にコマの数だけ（配置ごとに）行がある。"""
+    size = (CELL * 2, CELL * layouts * (1 + front_phases))
     if img.size != size:
         return [f"シートの大きさが {img.size}（{size[0]}x{size[1]} のはず）"]
-    for row in range(1, 1 + front_phases):   # front の行は、夏（左）も冬（右）も灯りがある
+    for row in range(layouts, layouts * (1 + front_phases)):   # front の行は、夏（左）も冬（右）も灯りがある
         for col, season in enumerate(("夏", "冬")):
             cell = img.crop((CELL * col, CELL * row, CELL * (col + 1), CELL * (row + 1)))
             if not cell.convert("RGBA").getchannel("A").getbbox():
                 return [f"front の {row} 行目の{season}の絵が空"]
     rgb = img.convert("RGB")
-    if rgb.crop((0, 0, CELL, CELL)).tobytes() == rgb.crop((CELL, 0, CELL * 2, CELL)).tobytes():
-        return ["冬の絵（右）が夏の絵（左）と同じ"]
+    for n in range(layouts):
+        top, bottom = CELL * n, CELL * (n + 1)
+        if rgb.crop((0, top, CELL, bottom)).tobytes() == rgb.crop((CELL, top, CELL * 2, bottom)).tobytes():
+            return [f"冬の絵（右）が夏の絵（左）と同じ（配置 {n}）"]
     return []
 
 
@@ -126,35 +137,44 @@ def site_problems(name, img):
     return problems
 
 
-def light_pixels(img):
+def back_rows(img, layouts):
+    """配置ごとの back の行。"""
+    return [img.crop((0, CELL * n, CELL * 2, CELL * (n + 1))) for n in range(layouts)]
+
+
+def light_pixels(img, layouts=1):
     """front の行ごとの (夏, 冬) の画素の数。"""
-    a = np.asarray(img.convert("RGBA"))[CELL:, :, 3] > 0
+    a = np.asarray(img.convert("RGBA"))[CELL * layouts:, :, 3] > 0
     return tuple((int(a[y:y + CELL, :CELL].sum()), int(a[y:y + CELL, CELL:].sum())) for y in range(0, a.shape[0], CELL))
 
 
-def lights_off_building(img):
+def lights_off_building(img, layouts=1):
     """front の灯りのうち、back の不透明の画素の上に無い画素の数（草や影の上に灯りだけが浮く）。"""
     a = np.asarray(img.convert("RGBA"))[..., 3]
-    return sum(int(((a[y:y + CELL] > 0) & (a[:CELL] < 255)).sum()) for y in range(CELL, a.shape[0], CELL))
+    total = 0
+    for r, y in enumerate(range(CELL * layouts, a.shape[0], CELL)):
+        under = a[CELL * (r % layouts):CELL * (r % layouts + 1)]   # その配置の back の行
+        total += int(((a[y:y + CELL] > 0) & (under < 255)).sum())
+    return total
 
 
 # 夜の灯りの画素の数（#1004 で決めた灯り。front の行ごとの (夏, 冬)）。影や敷地を直しても変わらない。灯りを変えるときは、ここも直す
 LIGHT_PIXELS = {
+    "row_house": ((95, 95), (103, 103), (97, 97), (85, 85), (112, 112), (99, 99), (110, 110), (121, 121)),
     "apartment": ((206, 206),),
-    "apartment_tile": ((337, 337),),
+    "apartment_tile": ((337, 337), (277, 277), (261, 261), (371, 371), (408, 408), (161, 161), (325, 325), (266, 266)),
     "apartment_gable": ((360, 360),),
     "store_terrace": ((1097, 1097),),
     "store_round": ((1456, 1456),),
     "office_stone": ((1430, 1430),),
     "office_brick": ((2006, 2006),),
     "factory": ((95, 95),),
-    "house_small": ((45, 45),),
+    "house_small": ((45, 45), (31, 31), (39, 39), (58, 58), (52, 52), (63, 63), (83, 83), (64, 62)),
     "house_wide": ((58, 58),),
     "office": ((3131, 3131), (3198, 3193), (3198, 3193), (3198, 3193)),   # 看板の線を方立の前に出して、50 画素増えた（#1010）
-    "row_house": ((95, 95),),
     "shop": ((162, 162),),
     "store": ((819, 819),),
-    "townhall": ((217, 217),),
+    "townhall": ((347, 347),),   # 時計の文字盤 2 面で 130 画素増えた（#1028）
     "warehouse": ((57, 57),),
     "workshop": ((71, 71),),
 }
@@ -162,21 +182,22 @@ LIGHT_PIXELS = {
 
 class TownBuildingGroundTest(unittest.TestCase):
     def sheets(self):
-        for p, _ in buildings():
+        for p, d in buildings():
             with Image.open(p[:-5] + ".png") as img:
-                yield os.path.basename(p)[:-5], img.convert("RGBA")
+                yield os.path.basename(p)[:-5], img.convert("RGBA"), layout_count(d["backimage"])
 
     def test_shadow_and_site(self):
-        for name, img in self.sheets():
-            with self.subTest(name=name):
-                self.assertEqual(ground_problems(img), [])
-                self.assertEqual(site_problems(name, img), [])
+        for name, img, layouts in self.sheets():
+            for n, row in enumerate(back_rows(img, layouts)):
+                with self.subTest(name=name, layout=n):
+                    self.assertEqual(ground_problems(row), [])
+                    self.assertEqual(site_problems(name, row), [])
 
     def test_night_lights_are_kept(self):
-        self.assertEqual({name: light_pixels(img) for name, img in self.sheets()}, LIGHT_PIXELS)
-        for name, img in self.sheets():
+        self.assertEqual({name: light_pixels(img, layouts) for name, img, layouts in self.sheets()}, LIGHT_PIXELS)
+        for name, img, layouts in self.sheets():
             with self.subTest(name=name):
-                self.assertEqual(lights_off_building(img), 0)
+                self.assertEqual(lights_off_building(img, layouts), 0)
 
 
 FIRST_YEAR, END_YEAR = 1900, 2999   # 2999 は本体の引退年の既定（引退しない）
@@ -272,15 +293,21 @@ class TownBuildingSeasonTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(buildings()), "街の建物の表が見つからない")
 
+    def test_height_clearance_of_turned_buildings(self):
+        """8 向きにした物は、1 向きのときに本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。"""
+        got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
+        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0})
+
     def test_season_indices_and_sheets(self):
         for p, d in buildings():
             stem = os.path.splitext(os.path.basename(p))[0]
             with self.subTest(name=stem):
                 self.assertEqual(season_problems(stem, d["backimage"]), [])
-                self.assertEqual(front_problems(stem, d.get("frontimage")), [])
+                layouts = layout_count(d["backimage"])
+                self.assertEqual(front_problems(stem, d.get("frontimage"), layouts), [])
                 with Image.open(os.path.join(os.path.dirname(p), stem + ".png")) as img:
                     front = d.get("frontimage")
-                    self.assertEqual(sheet_problems(img, len(front[0][0][0][0]) if front else 0), [])
+                    self.assertEqual(sheet_problems(img, len(front[0][0][0][0]) if front else 0, layouts), [])
 
 
 class CheckerSelfTest(unittest.TestCase):
@@ -346,6 +373,10 @@ class CheckerSelfTest(unittest.TestCase):
         img = self.shaded()
         img.putpixel((128, CELL + 192), (0x57, 0x65, 0x6F, 200))
         self.assertEqual((light_pixels(img), lights_off_building(img)), (((1, 0),), 1))
+
+    def test_front_missing_layout_fails(self):
+        one = {0: {0: {0: {0: {0: "a.2.0", 1: "a.2.0", 2: "a.2.1", 3: "a.2.0"}}}}}
+        self.assertEqual(len(front_problems("a", {0: one}, layouts=2)), 1)
 
     def test_front_winter_on_summer_cell_fails(self):
         bad = {0: {0: {0: {0: {0: {0: "a.1.0", 1: "a.1.0", 2: "a.1.0", 3: "a.1.0"}}}}}}

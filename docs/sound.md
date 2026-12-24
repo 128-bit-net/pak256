@@ -40,7 +40,7 @@
 
 1. `tools/make_sounds.py` の音の関数を直すか足し、`python -X utf8 tools/make_sounds.py` で `sound/` を書き直す。乱数の種は固定なので、直していない音は変わらない（計算機が違うと、末尾の桁の丸めで数バイト違うことはある）。
 2. 車両・産業の表は、その物を描くスクリプト（`draw_*.py`）の `sound` を直して流し直す。上の「今の音」の表の「使う物」にも名前を足す（`tools/test_sounds.py` が表と突き合わせる）。
-3. `python -X utf8 -m unittest discover -s tools -p "test_*.py"` を流す。
+3. `python -X utf8 tools/run_tests.py` を流す。
 4. ゲームで読めたかは、`-debug 3 -log` を付けて起動し、ログの `Successfully loaded sound` と `not found` を見る。起動の道具は `Game(sound="load", extra_args=("-log", "-debug", "3"))`（[game-check.md](game-check.md)）。耳で確かめるときは `--sound on`。
 
 ## 耳で確かめる
