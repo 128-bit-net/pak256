@@ -151,8 +151,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_needs_ground.py` | 道の上でない建物・産業の表に `needs_ground: 1` があることの検査（[buildings.md](buildings.md) の「下の地面」。PyYAML が要る） |
 | `test_frames.py` | 地面の印（`Marker`）・格子の線（`Borders`）・タイルのカーソルの枠が、地面の絵の縁と画素単位で一致し、両端の高さが同じ辺が横 2px・縦 1px の階段であることの検査（[ground.md](ground.md) の「枠の線」。Pillow が要る） |
 | `test_town_buildings.py` | 街の建物の季節の絵の添字（4 枚: 夏・秋・冬・春。冬だけが右の絵）、影と敷地、夜の灯りの検査（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
+| `test_attraction.py` | 競技場（観光地）の表と絵の検査: スクリプトの出力と同じか、街の成長で建つ値と登場年、向き・升・季節の参照、夜の灯り、訳（[buildings.md](buildings.md) の「観光地」。Pillow・PyYAML が要る） |
 | `test_large_buildings.py` | 2×2 の大きな市内建築物の表と絵の検査: スクリプトの出力と同じか、段と年、向きと季節の参照、敷地の下の辺、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
-| `test_town_blocks.py` | 正方形でない街の建物（店の列・L 字の角地）の表と絵の検査: スクリプトの出力と同じか、全部の向き・升・季節に絵があるか、敷地の辺と穴、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
+| `test_town_blocks.py` | 正方形でない街の建物と再開発の塔の表と絵の検査: スクリプトの出力と同じか、全部の向き・升・季節に絵があるか、敷地の辺と穴、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
 | `test_building_turns.py` | 街の建物の向きの番号と道の方角の対応（本体が選ぶ番号の正面が道を向くか。[buildings.md](buildings.md)。Blender は使わない） |
 | `layout_shot.py` | 8 向きの街の建物を、道の 8 通りの升に 1 棟ずつ建て、本体が選んだ番号を書き込んだ図を作る（[buildings.md](buildings.md)。ゲームを起動する。Pillow が要る） |
 | `test_headquarters.py` | 本社 3 段の表と絵の検査: スクリプトの出力と同じか、`hq_level` が 0 から抜けなく並ぶか、値段が段ごとに上がるか、4 つの向き・全部の升・季節の絵、旗の動くタイルと旗どうしのすき間、会社の色1・色2 のほかの特別な色が無いか、足跡、訳（[buildings.md](buildings.md) の「本社」。Pillow・PyYAML が要る） |
