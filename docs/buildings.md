@@ -15,7 +15,7 @@
 
 ## 種類
 
-絵はどれも 1x1 タイル（26.4m 四方）。向きは、戸建て（`house_small`）・長屋・集合住宅（タイル張り）が 8 つ（下の「向き」）、ほかは 1 通りで、1 通りの物は窓を見える 2 面に、戸を左下の面にだけ描いた。
+絵は、下の「段 4 と 2×2 の建物」の 2×2 の 6 種を除いて 1x1 タイル（26.4m 四方）。向きは、戸建て（`house_small`）・長屋・集合住宅（タイル張り）・1×1 の高い事務所 2 種（`office_campanile`・`office_slant`）が 8 つ（下の「向き」）、ほかは 1 通りで、1 通りの物は窓を見える 2 面に、戸を左下の面にだけ描いた。
 
 | 名前 | `type` | `level` | 建てられる年 | 見た目 | 足跡 | 高さ |
 |---|---|---|---|---|---|---|
@@ -191,7 +191,7 @@
 
 ### 作り方と道具
 
-向きを持つのは戸建て（`house_small`）・長屋（`row_house`）・集合住宅（`apartment_tile`）。建物を足すときは、この 3 つを手本にする。パスは `objects/city/town_buildings/` から書く。
+向きを持つのは戸建て（`house_small`）・長屋（`row_house`）・集合住宅（`apartment_tile`）・高い事務所 2 種（`office_campanile`・`office_slant`。屋根が 256px のセルに入らないので 512px）。建物を足すときは、この 5 つを手本にする。パスは `objects/city/town_buildings/` から書く。
 
 - **回し方**: `blender/turns.py`。座標は x = 東、y = 南。0〜3 は正面 +y の形を番号ごとに +90 度ずつ回し（1 = +x、3 = -x が正面。番号と道の方角の対応は `tools/test_building_turns.py` が守る）、4〜7 は +y と +x の角を向く形を同じように回す。建物と敷地を根（親）ごと回し、光とカメラは回さない。画面に見える面は `seen(n)`、カメラに近い端は `near_end(n, side)`（戸を隠す袖壁などを置かない側を決める）。
 - **モデル**: `VARIANTS` を `turns.variants(...)` にし、番号 0 の形は変えない。
@@ -216,7 +216,7 @@
 
 ## 絵の形
 
-- 256px のセル 2 枚（夏・冬。512×256 の 1 行。街の建物は夜の灯りがあるので、下に front の行を足した RGBA（動きの無い物は 512×512、動くオフィスは 4 行を足した 512×1280）。[player-color.md](player-color.md) の「夜と灯りの色」。セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「足元の位置」（`draw_buildings.py` の `P()`）。
+- 256px のセル 2 枚（夏・冬。512×256 の 1 行。高い事務所 2 種は 512px のセルで、1024×512 の 1 行。街の建物は夜の灯りがあるので、下に front の行を足した RGBA（動きの無い物は 512×512、動くオフィスは 4 行を足した 512×1280）。[player-color.md](player-color.md) の「夜と灯りの色」。セルの名前は `<名前>.0.0`・`<名前>.0.1`）。タイルの菱形の位置は [サイトのタイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell)、足元の座標の式はサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「足元の位置」（`draw_buildings.py` の `P()`）。
 - `draw_buildings.py`（MIT）は表（`.yaml`）を書き出す（PNG は次の項の Blender）。書き出した表もコミットしてある。作り直すとき: `python -X utf8 objects/city/town_buildings/draw_buildings.py`（Pillow だけで動く）。このスクリプトの部品（`Canvas`・`P`・`flat_box` など）は、空港・港・駅・信号・産業の描くスクリプトが読み込んで使う。
 - **Blender で描く街の建物**: 戸建て・オフィス（[#681](https://github.com/128-bit-net/pak256/issues/681)）・やや大きな戸建て・長屋・町工場・倉庫（[#691](https://github.com/128-bit-net/pak256/issues/691) の 1 回目）・工場・集合住宅・商店・量販店（2 回目）・役場（3 回目。これで 11 件すべて）・2 つめ以降の絵 6 件（[#1025](https://github.com/128-bit-net/pak256/issues/1025)）の PNG は Blender で描く（[blender-art.md](blender-art.md)・[art-style.md](art-style.md)）。描き直すとき: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。CI では流さない。確かめは `tools/redraw_check.py --blender`）。
 - 光は左上から。左下を向く面を明るく、右下を向く面を暗くした（面の明るさの比は 1 : 0.78 に近づけてある。[blender-art.md](blender-art.md)）。色は makeobj が別の意味に読む色を避ける（[`tools/specialcolors.py`](../tools/specialcolors.py) の表）。
@@ -224,7 +224,7 @@
 
 ## 影と敷地
 
-街の建物 17 種は、back の行（夏・冬）の建物の後ろに、影と敷地を重ねてある（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。経緯と画面は[記録](records/2026-12-23_town-tree-ground.md)）。影の決まり（色・濃さの上限・升の端での消し方）は [blender-art.md](blender-art.md) の「地面の影」。
+街の建物 19 種は、back の行（夏・冬）の建物の後ろに、影と敷地を重ねてある（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。経緯と画面は[記録](records/2026-12-23_town-tree-ground.md)）。影の決まり（色・濃さの上限・升の端での消し方）は [blender-art.md](blender-art.md) の「地面の影」。
 
 - 敷地のモデルは `objects/city/town_buildings/blender/ground.py`（建物ごとの関数）、部品は同じフォルダの `parts_ground.py`。`render_buildings.py` が建物と別に描いて重ねるので、建物と夜の灯りの画素は変わらない。敷地だけを直すときは `render_buildings.py <名前> --ground-only`（建物は `build/blender/town_buildings/<名前>/building.png` を使う）。
 - 敷地の物は、升の端から 0.9m 内側（±12.3m）まで。玄関・搬入口から道への道だけ、升の端（±13.2m）まで伸ばす。升の外へは出さない（隣の道・線路・建物に重なる）。端まで伸ばした所は、下の辺の画素を全部塗る（歩道との間に芝の点線を残さない。`render_buildings.py` が `shadow.fill_edge` で埋める）。それ以外の、縁石の外の芝の帯は残す。
