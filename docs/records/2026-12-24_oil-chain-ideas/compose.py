@@ -235,8 +235,8 @@ def vehicles():
 
 def motion():
     """首振りの 8 コマ（油田 案 A の左奥のポンプ）と、8 コマ・4 コマの動く絵"""
-    frames = [crop_same(view(*load("oil_field", v))) for v in ["summer"] + [f"summer_p{i}" for i in range(1, 8)]]
-    box = (118, 108, 214, 214)
+    frames = [view(*load("oil_field", v)) for v in ["summer"] + [f"summer_p{i}" for i in range(1, 8)]]
+    box = (120, 166, 218, 280)
     cut = [times(on(f.crop(box), GRASS), 2).convert("RGBA") for f in frames]
     save(column([row([(f"{i}", im, GRASS) for i, im in enumerate(cut[k:k + 4], k)], pad=4, gap=4, top=26) for k in (0, 4)], gap=4), "oil_field_motion.png")
     wide = [times(on(f, GRASS).crop((40, 96, 472, 330)), 2) for f in frames]
@@ -248,12 +248,8 @@ def motion():
         print(os.path.basename(path), os.path.getsize(path) // 1024, "KB")
 
 
-def crop_same(img):
-    return img
-
-
 def tiles_of_motion():
-    """コマで変わる画素が、どのタイルの物かを数える（1 つのポンプが 1 つのタイルに収まるか）"""
+    """コマで変わる画素が、どのタイルの物かを数える（ポンプの部品のほか、後ろに見え隠れする地面と、動く影も入る）"""
     work = os.path.join(ROOT, "build", "oil_ideas", "oil_field")
     base = Image.open(os.path.join(ART, "oil_field_summer.png")).convert("RGBA")
     count = {}
@@ -266,6 +262,8 @@ def tiles_of_motion():
             for x in range(now.width):
                 if max(abs(p - q) for p, q in zip(a[x, y], b[x, y])) > 24:
                     k = tm[y * now.width + x]
+                    if k < 0:
+                        continue
                     count[k] = count.get(k, 0) + 1
                     owners.setdefault(k, []).append((x, y))
     for k in sorted(count):
