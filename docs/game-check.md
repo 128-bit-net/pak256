@@ -221,6 +221,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **台地の上に高架の端を置くときは、`coord3d` の z を始点・終点それぞれの升の地面の高さにする。** 違うと `work` は空文字 `""` を返して敷けない。始点と終点の高さが違うとき（片方が平地、片方が台地の上）は、同じ z を渡す `Game.road` では敷けないので、`command_x` を `Game.sq` で直に呼ぶ。地面の高さは `square_x(x,y).get_ground_tile().z`（#454）。#435 で「2 段の台地の上は敷けない」と見えたのは、台地の上にも z=0 を渡していたため。
 - **高架の升を z で探すときは、way の名前で絞る。** 高さ z に地面が無くても、`tile_x(x, y, z)` の `has_way` は下の地面の道を見つける（地面に敷いた道が z=0〜8 のどれでも見つかった）。返る升の `t.z` は渡した z のままなので、z の比べでは見分けられない。`t.get_way(wt).get_desc().get_name()` で高架の名前と比べる（#454）。
 - 建物（車庫・停留所など）は、置いた直後は建設中の絵（工事中の敷地）。`debug.set_game_speed(64)` で進めてから撮る（2026-11-25、#58。`Game.settle`）。
+- **車庫の建物の一覧（`building_desc_x.get_building_list(building_desc_x.depot)`）には、停留所・駅の建物・港も入る。** 車庫は名前で選ぶ（本体の `hausbauer_t::get_list` が駅の建物も返すため。AMI の [script-api.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/script-api.md)。pak256 では確かめていない）。
 - **駅を何升も連ねるときは、端から順に建てる。** 真ん中の升を最後に置くと、片側が別の駅になる（AMI で確認、pak256 では未確認。#1055）。
 - **`way_desc_x` などは、無い名前でも `null` にならない。** `is_valid()` で確かめる（AMI で確認、pak256 では未確認。#1055）。
 - **失敗の理由が `Call function failed` としか出ないときは、`try` で包んで返す**: `try { return <式> } catch(e) { return "catch: "+e }`（中で `return` しないと、`work` の戻りの失敗の文字列を捨てる）。道具が置くのを断ったときは、例外でなく `work` の戻りの文字列になることがある（下の街の建物・街の車の節）。
@@ -273,7 +274,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 
 撮った画面に、黄色の菱形の枠と「0」（マウスの位置の升の印）が写ることがある。出どころは本体で、`siminteraction.cc` の `move_cursor` が、マウスの動き・離す操作（`gui.click` も）の位置の升を印の位置にし、`simview.cc` の `main_view_t::display` がその升に枠を描く。実機のマウスが窓の上で動くか、`gui.click` を地図に送ると出る。
 
-`Game.capture`（`--capture`・`@capture` も）は、撮る前に世界の外を指す `gui.click`（`CURSOR_OFF`。本体は画面の座標を線形に升へ直すので、大きな地図の端でも外れる極端な値）を送って印を消し、撮った後に `find_cursor_mark` で見る。写っていたら消して撮り直し、`CURSOR_TRIES`（3）回で消えなければ、画像を消して `RuntimeError` にする。実機のマウスが動き続けていると失敗するので、窓の外へ動かす。
+`Game.capture`（`--capture`・`@capture` も）は、撮る前に世界の外を指す `gui.click`（`CURSOR_OFF`。本体は画面の座標を線形に升へ直すので、大きな地図の端でも外れる極端な値）を送って印を消し、撮った後に `find_cursor_mark` で見る。写っていたら消して撮り直し、`CURSOR_TRIES`（3）回で消えなければ、画像を消して `RuntimeError` にする。実機のマウスが動き続けていると失敗するので、窓の外へ動かす。マウスの**カーソルの絵**そのものも、窓の上にあると撮った画像に写り込む。撮る物を切り抜きから外すか、窓の外へ動かす（AMI の [render-tools-quirks.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/render-tools-quirks.md) で確認、pak256 では未確認）。
 
 - 印を写したい撮影（カーソルを見る撮影）は `g.capture(path, keep_mark=True)`（手順は「ツールバーを押す」の「カーソルを撮る手順」）。クリックも見つける処理も行わない。窓のチェックを読むだけの内部の撮影（`set_drive`）もこれ。
 - `find_cursor_mark(png)` は、黄 (248, 224, 0)（本体が 15 ビット色に丸めた値。(255, 230, 0) も受ける）の画素の塊のうち、幅が高さの約 2 倍・枠だけ（中が空）・四つの頂点にだけ色があり四隅が空の物を印とみなす。明るい草・産業・看板の黄は、塊の形が違うので取り違えない。Pillow が要る（無いときは見ずに撮るだけ）。
@@ -658,6 +659,18 @@ with Game(env, "flat_1024_left_3", 47880, night=True) as g:   # env は検証環
     g.capture_at("work/night.png", 100, 100)
     g.capture_at("work/night2.png", 130, 100)
 ```
+
+## 表示の倍率で出る点線
+
+等倍と 1/2 で出ない点線が、2・1.5・4/3・3/4 倍の表示では出ることがある。合否は等倍で決める（AMI の [render-tools-quirks.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/render-tools-quirks.md)。pak256 では確かめていない）。2 倍の拡大だけに出る 1 画素の透けは問題にしない（下の「1 タイルより大きい建物の透け」、#883）。
+
+## サイトの画面を撮る
+
+- 256 色に減らすと色が変わる（起動の画面はロゴの赤が変わった）。色が要る画像は減らさずに保存する。
+- 船は撮るたびに位置が変わる。桟橋は船を追わず、カメラを桟橋に固定し、貨物船を走らせずに撮る（追うと貨物船と重なった）。
+- 坂と雪線は、丘が切れないように画面の高さを 1200 にする。
+
+いずれも[2026-12-24 の記録](records/2026-12-24_site-screens.md)。
 
 ## 開いたまま使う（`--interactive`・`--send`、#85）
 
