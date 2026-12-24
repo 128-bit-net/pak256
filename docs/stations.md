@@ -125,7 +125,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 - 駅は `pak256_monorail_freight_station`。値: `level` 2（線路の貨物の駅と同じ。pak128 にモノレールの貨物の駅は無い）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
 - 向きは 16 通りで、絵は `monorail_freight_station.png` の 8 列（`layout.py` の `FREIGHT_COLUMNS`。置き場の手前・奥、桁の向き、クレーンの有無）。表を書くのは `draw_stops.py` の `freight_column`。クレーンのある升は単独と南・東の端、北・西の端と長い駅の中間はクレーンの無い升（クレーンが並びすぎないようにする）。
-- **地上だけ**。本体は駅の絵を高架かどうかで替えられず、高架の桁には高架専用の駅が要るため、高架の貨物の駅は作っていない。
+- **地上だけ**。本体は駅の絵を高架かどうかで替えられず、高架の桁には高架専用の駅が要るため、高架の貨物の駅は作っていない。地上の貨物の駅は高架の軌道にも置けて、置き場が桁の高さで宙に浮いて見える（ゲームで確かめた。2026-12-25）。地上で使う。
 - 描くのは `blender/render_monorail_freight.py`、寸法を見るのは `blender/check_monorail_freight.py` と `tools/test_monorail_freight.py`。
 
 ## `level` の決め方
