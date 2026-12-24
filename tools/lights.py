@@ -122,7 +122,7 @@ GLOW_COLOR = 0x4D4D4D
 GLOW_RADIUS = 3.0    # m。地面の上の円の半径
 GLOW_PEAK = 10.0     # 中心の濃さの指定（段。重みは (段 + 1) / 32）。縁は 0。ディザと切り捨てで、実際の段の最大は 9
 GLOW_HEIGHT = 1.2    # m。街灯の足元からこの高さまでの面を照らす（屋根・庇には当てない）
-GREEN = 6            # 緑が赤と青をこれより超える画素は、芝・植え込みが混ざった画素とみなす（ground_glow の skip_green）
+GREEN = 6            # 緑が赤と青をこれより超える画素は、芝・植え込みが混ざった画素とみなす（ground_glow の pavement_only）
 _BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
 
@@ -149,10 +149,11 @@ def _fit_under(rgb, src, lv):
     return None
 
 
-def ground_glow(back, front, mask, ss, skip_green=False):
+def ground_glow(back, front, mask, ss, pavement_only=False):
     """back と front（apply の返り値の RGBA。書き換える）に、ss 倍のマスク mask（値 = 明るさ 0〜255。中心が 255）の地面の光を重ねる。
     絵の無い画素、front に灯りがある画素、特別な色（会社の色・灯り）の画素には置かない。段の境は 4×4 のディザで混ぜる。
-    skip_green=True は、緑がかった画素（舗装と芝・植え込みの境で混ざった画素）にも置かない。"""
+    pavement_only=True（マスクを舗装の面に絞った物。common.glow_point の paved）は、舗装がマスクの標本の全部に掛かる画素にだけ置き、
+    緑がかった画素にも置かない（舗装と芝・記念碑などの境で混ざった画素に、光の色を置かない）。"""
     if mask.size != (back.width * ss, back.height * ss):
         raise ValueError(f"光のマスクの大きさ {mask.size} が絵の {ss} 倍でない")
     mask = mask.convert("L") if mask.mode != "L" else mask
@@ -164,9 +165,12 @@ def ground_glow(back, front, mask, ss, skip_green=False):
     for y in range(box[1] // ss, (box[3] + ss - 1) // ss):
         for x in range(box[0] // ss, (box[2] + ss - 1) // ss):
             r, g, b, a = bp[x, y]
-            if a != 255 or op[x, y][3] or (r << 16 | g << 8 | b) in SPECIAL or (skip_green and g > max(r, b) + GREEN):
+            if a != 255 or op[x, y][3] or (r << 16 | g << 8 | b) in SPECIAL:
                 continue
-            t = GLOW_PEAK * sum(src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)) / (255 * ss * ss)
+            samples = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
+            if pavement_only and (not all(samples) or g > max(r, b) + GREEN):
+                continue
+            t = GLOW_PEAK * sum(samples) / (255 * ss * ss)
             fit = _fit_under((r, g, b), light, int(t + (_BAYER[y % 4][x % 4] + 0.5) / 16) - 1)
             if fit is None:
                 continue
@@ -183,7 +187,7 @@ def ground_glow_file(back, front, path):
         raise SystemExit(f"光のマスクが無い: {path}")
     with Image.open(path) as im:
         mask = im.convert("RGBA").getchannel("R")
-    ground_glow(back, front, mask, mask.width // back.width, skip_green=True)
+    ground_glow(back, front, mask, mask.width // back.width, pavement_only=True)
 
 
 def pick(values):

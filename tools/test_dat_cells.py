@@ -64,7 +64,7 @@ INTENTIONAL = [
     ("pak256_monorail_station_elev", "backimage", 16, _LAYERS),
     ("pak256_monorail_freight_station", "frontimage", 8, _LAYERS),  # 奥のクレーンの無い升（4 向き × 夏と雪）。奥のクレーンの脚は前の絵
     ("pak256_runway_overrun", "frontimage", 40, _LAYERS),
-    ("pak256_hq_3", "frontimage", 12, _FRONT),
+    ("pak256_hq_3", "frontimage", 16, _FRONT),
     ("pak256_stadium", "frontimage", 16, "街灯の足元の光も窓の灯りも無い角の升（球技の場・駐車場・木立）は、手前の絵が空（街灯の頭と塔の灯具は奥の絵にある。#1093・#1126）"),
     ("pak256_coal_kraftwerk", "frontimage", 20, _FRONT),
     ("pak256_coal_mine", "frontimage", 4, _FRONT),

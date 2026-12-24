@@ -290,10 +290,10 @@ class HeadquartersPictureTest(unittest.TestCase):
                             self.assertIn(lights._rgb(lights.LIGHTS["dial"][0][0]), {f[:3] for _, f in lit})       # 時計の文字盤
                             self.assertIn(lights._rgb(lights.LIGHTS["lamp_head"][0][0]), {b[:3] for b in back.get_flattened_data() if b[3] == 255})
                             self.assertTrue(all(b[3] == 255 for b, f in lit))
-                            for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）
+                            for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）。旗（不透明）が隠す画素は除く
                                 other = im.crop((d * w, (s + 2 + 2 * p) * h, (d + 1) * w, (s + 3 + 2 * p) * h))
-                                self.assertEqual([f for f in other.get_flattened_data() if 0 < f[3] < 255],
-                                                 [f for f in front.get_flattened_data() if 0 < f[3] < 255], p)
+                                seen = [(a, b) for a, b in zip(front.get_flattened_data(), other.get_flattened_data()) if a[3] != 255 and b[3] != 255]
+                                self.assertEqual([b for a, b in seen if a[3] or b[3]], [a for a, b in seen if a[3] or b[3]], p)
 
     def test_light_mask_drops_specks(self):
         """4 画素以下の front の灯りは消し、5 画素（斜めにつながる物）と不透明の灯りは残す（#1028）。"""
@@ -353,6 +353,7 @@ class HeadquartersPictureTest(unittest.TestCase):
         glow = lights._rgb(lights.GLOW_COLOR)
         self.assertEqual(fronts[0].getpixel((24, 40))[:3], (200, 40, 40))
         self.assertEqual(fronts[0].getpixel((48, 48))[:3], glow)
+        self.assertEqual(fronts[1].getpixel((24, 40))[:3], glow)     # 旗の無いコマは、旗の通り道にも光がある
 
 
 if __name__ == "__main__":

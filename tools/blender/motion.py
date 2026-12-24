@@ -2,7 +2,8 @@
 
 モデルは、コマ 0 の絵（変種の名前は今のまま）と、動く部品を作らない絵（`<変種>_base`）と、コマ 1 以降（`<変種>_p<番号>`）を持つ。
 動く所（どれかのコマが base と違う画素）は back を base の画素にし、全部のコマ（0 も）を front に描く。
-輪郭の外へ動く部品（旗・車輪の輻）は、back に残すと前のコマの画素が消えないため。コマ 0 を重ねた絵は、今の絵と画素まで同じになる
+輪郭の外へ動く部品（旗・車輪の輻）は、back に残すと前のコマの画素が消えないため。
+街灯の足元の光がある画素は、部品の無いコマには光を残す（その画素の色は base になり、コマ 0 との差は MOVED 以下）。コマ 0 を重ねた絵は、今の絵と画素まで同じになる
 （違えば止める）。動く所のほかの画素は今の絵のまま。決まりは docs/blender-art.md の「夜の灯り」の動く部品の項。
 """
 from PIL import Image, ImageChops
@@ -65,11 +66,17 @@ def split(base, frames, light_mask, glow_path=None):
     if ImageChops.multiply(mask, over.getchannel("A").point(lambda a: 255 if a else 0)).getbbox():
         raise SystemExit("灯りが動く部品に重なっている")
     if glow_path:
-        lights.ground_glow_file(back, over, glow_path)     # 動く部品の画素は、下でコマの画素に置き換わる
+        lights.ground_glow_file(back, over, glow_path)
+    lit = over.getchannel("A").point(lambda a: 255 if a else 0)
+
+    def drawn(f):
+        """コマ f の front にコマの画素を置く所。足元の光がある画素は、そのコマで部品が無ければ光のままにする（旗の通り道で光が欠けない）。"""
+        return ImageChops.subtract(mask, ImageChops.multiply(lit, ImageChops.invert(moved(base, f))))
+
     fronts = []
     for f in frames:
         front = over.copy()
-        front.paste(f.convert("RGBA"), (0, 0), ImageChops.multiply(mask, opaque(f)))
+        front.paste(f.convert("RGBA"), (0, 0), ImageChops.multiply(drawn(f), opaque(f)))
         if ImageChops.multiply(mask, ImageChops.multiply(opaque(still), ImageChops.invert(opaque(f)))).getbbox():
             raise SystemExit("動く所で、コマが透明なのに back が不透明（前のコマの画素が消えない）")
         fronts.append(front)
@@ -77,10 +84,14 @@ def split(base, frames, light_mask, glow_path=None):
     want = lights.apply(frames[0], light_mask, light_mask.width // still.width)
     if glow_path:
         lights.ground_glow_file(*want, glow_path)
-        want[0].paste(frames[0].convert("RGBA"), (0, 0), ImageChops.multiply(mask, opaque(frames[0])))   # 光は動く部品の下
-        want[1].paste((0, 0, 0, 0), (0, 0), ImageChops.multiply(mask, opaque(frames[0])))
-    got = Image.alpha_composite(back, fronts[0])
-    if got.tobytes() != Image.alpha_composite(*want).tobytes():
+        cover = ImageChops.multiply(drawn(frames[0]), opaque(frames[0]))     # 光は動く部品の下
+        want[0].paste(frames[0].convert("RGBA"), (0, 0), cover)
+        want[1].paste((0, 0, 0, 0), (0, 0), cover)
+    got, whole = Image.alpha_composite(back, fronts[0]), Image.alpha_composite(*want)
+    kept = ImageChops.subtract(mask, drawn(frames[0]))     # 光を残した画素は base の色（コマ 0 との差は MOVED 以下）
+    for img in (got, whole):
+        img.paste((0, 0, 0, 0), (0, 0), kept)
+    if got.tobytes() != whole.tobytes():
         raise SystemExit("back にコマ 0 を重ねた絵が、分ける前の絵と違う")
     return mask, back, fronts
 
