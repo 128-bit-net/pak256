@@ -1,8 +1,8 @@
 """街の建物の向き（番号 0〜7）の回し方。MIT License。#1051。
 
-番号は Simutrans の配置の番号と同じで、道の向きに合わせて本体が選ぶ。
-- 0〜3: 正面が 1 本の道を向く形。今の形（正面 +y）を、番号ごとに -90° ずつ回す（0 = +y、1 = -x、2 = -y、3 = +x が正面）。
-- 4〜7: 2 本の道の角を向く形（角の形）。+y と +x の角を向く形を作り、番号ごとに -90° ずつ回す（4 = +y と +x、5 = -x と +y、6 = -y と -x、7 = +x と -y）。
+番号は Simutrans の配置の番号と同じで、道の向きに合わせて本体が選ぶ（対応は本体の simcity.cc の orient_city_building。tools/test_building_turns.py が守る）。
+- 0〜3: 正面が 1 本の道を向く形。今の形（正面 +y）を、番号ごとに +90° ずつ回す（0 = +y、1 = +x、2 = -y、3 = -x が正面）。
+- 4〜7: 2 本の道の角を向く形（角の形）。+y と +x の角を向く形を作り、番号ごとに +90° ずつ回す（4 = +y と +x、5 = +x と -y、6 = -y と -x、7 = -x と +y）。
 座標は「ゲームの座標」（x = 東、y = 南）。建物は根（親）ごと回す。材質の模様は根の座標で取るので、一緒に回る。光とカメラは回さない。
 
 画面に見えるのは +y（左）と +x（右）の面。回す前の形のどの面が見えるかは seen(n)。
@@ -10,7 +10,7 @@
 import math
 
 LAYOUTS = 8
-SIDES = ("+y", "-x", "-y", "+x")     # -90° 回すごとに、+y の面 → -x → -y → +x へ移る
+SIDES = ("+y", "+x", "-y", "-x")     # +90° 回すごとに、+y の面 → +x → -y → -x へ移る
 
 
 def variants(names):
@@ -31,7 +31,7 @@ def is_corner(n):
 def seen(n):
     """番号 n で画面に見える 2 つの面（左、右）の、回す前の名前"""
     k = n % 4
-    return SIDES[(0 - k) % 4], SIDES[(3 - k) % 4]
+    return SIDES[(0 - k) % 4], SIDES[(1 - k) % 4]
 
 
 def near_end(n, side):
@@ -46,5 +46,5 @@ def near_end(n, side):
 def turn(root, n):
     """原点に置いた根 root（建物か敷地の親）を、番号 n の向きへ回す。番号 0・4 は回さない。"""
     if n % 4:
-        root.rotation_euler = (0.0, 0.0, math.radians(-90 * (n % 4)))
+        root.rotation_euler = (0.0, 0.0, math.radians(90 * (n % 4)))
     return root

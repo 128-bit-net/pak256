@@ -193,7 +193,7 @@ def straight_house(P, season, n):
     wbox(P, "+y", y1, dx - 0.75, dx + 0.75, 0.0, 0.6, 0.25, 0.45, stone)
     lit_step(P, before, "+y", y1, dx, stone)
     wbox(P, "+y", y1, dx - 0.85, dx + 0.85, -0.02, 0.9, 2.9, 3.06, white)
-    # 袖壁は、戸を隠さない側（カメラから遠い側）。番号 3 だけ右
+    # 袖壁は、戸を隠さない側（カメラから遠い側）。番号 1 だけ右
     wa = dx - 1.02 if turns.near_end(n, "+y") >= 0 else dx + 0.86
     wbox(P, "+y", y1, wa, wa + 0.16, 0.0, 0.95, 0.0, 2.9, plaster, name="wing")
 
