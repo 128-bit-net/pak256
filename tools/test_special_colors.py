@@ -38,6 +38,8 @@ ALLOWED = {
     "objects/city/town_buildings/store_round.png": (0x57656F,),
     "objects/city/town_buildings/office_stone.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_brick.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/office_campanile.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/office_slant.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/house_small.png": (0x57656F,),
     "objects/city/town_buildings/house_wide.png": (0x57656F,),
     "objects/city/town_buildings/row_house.png": (0x57656F, 0x4D4D4D),

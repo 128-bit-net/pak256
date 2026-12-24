@@ -200,6 +200,24 @@ BUILDINGS = {
         dat={"type": "com", "level": 4, "chance": 100},
         note="赤れんがのオフィス。段違いの 7 階建て、屋上の水槽",
     ),
+    "office_campanile": dict(
+        name="pak256_office_campanile",
+        years=(1900, None),
+        layouts=8,
+        cell=512,   # 高さが 256 のセルに入らない（render_buildings.py の CELLS）
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "com", "level": 4, "chance": 100},
+        note="瓦屋根の塔のオフィス。蜂蜜色のテラコッタ、最上階のアーチの列、赤い瓦の寄棟屋根と望楼（39.2m）",
+    ),
+    "office_slant": dict(
+        name="pak256_office_slant",
+        years=(1970, None),
+        layouts=8,
+        cell=512,
+        lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        dat={"type": "com", "level": 4, "chance": 100},
+        note="斜め屋根のオフィス。砂色の石の格子と青緑のガラス、斜めのガラス屋根の塔と屋上の庭のある低い棟（36.1m）",
+    ),
     "workshop": dict(
         name="pak256_workshop",
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
@@ -227,7 +245,10 @@ def _layouts(images):
 
 
 def _seasons(key, row):
-    return f"{{0: {key}.{row}.0, 1: {key}.{row}.0, 2: {key}.{row}.1, 3: {key}.{row}.0}}"
+    cell = BUILDINGS[key].get("cell", CELL)
+    # 256 より大きいセルは、足元を 256 の菱形に合わせる位置合わせを付ける（値にカンマが入るので引用符で囲む）
+    ref = (lambda col: f"{key}.{row}.{col}") if cell == CELL else (lambda col: f'"{key}.{row}.{col},{-(cell - CELL) // 2},{-(cell - CELL) // 2}"')
+    return f"{{0: {ref(0)}, 1: {ref(0)}, 2: {ref(1)}, 3: {ref(0)}}}"
 
 
 def table(key):
@@ -244,6 +265,8 @@ def table(key):
     if "anim" in b:
         lines.append(f"animation_time: {b['anim'][1]}")
     layouts = b.get("layouts", 1)   # 向きの数。8 のときは、行が配置 0〜7 の back、続けて 0〜7 の front（render_buildings.py の TURNED）
+    if "cell" in b:
+        lines.append(f"cell_size: {b['cell']}")
     lines += [
         f"dims: 1,1,{layouts}",
     ]

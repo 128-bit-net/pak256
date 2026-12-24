@@ -45,7 +45,42 @@ def layout_count(backimage):
     return len(backimage)
 
 
-def season_problems(stem, backimage):
+def cell_of(d):
+    return d.get("cell_size", CELL)
+
+
+def refname(stem, row, col, cell=CELL):
+    """絵の参照。256 より大きいセルは、足元を 256 の菱形に合わせる位置合わせが付く。"""
+    shift = (cell - CELL) // 2
+    return f"{stem}.{row}.{col}" + (f",{-shift},{-shift}" if shift else "")
+
+
+def ground_view(img, cell=CELL, layouts=1):
+    """大きいセルのシートから、足元の 256 の升（各セルの真ん中）を抜いた、256 のセルのシート。"""
+    if cell == CELL:
+        return img
+    shift = (cell - CELL) // 2
+    out = Image.new("RGBA", (CELL * 2, CELL * (img.height // cell)), (0, 0, 0, 0))
+    for r in range(img.height // cell):
+        for c in range(2):
+            x, y = cell * c + shift, cell * r + shift
+            out.paste(img.crop((x, y, x + CELL, y + CELL)), (CELL * c, CELL * r))
+    return out
+
+
+def beside_tile(img, cell, layouts):
+    """大きいセルの back の行で、足元の升より下・左右（手前や隣の升に重なる所）に絵がある画素の数。"""
+    shift = (cell - CELL) // 2
+    a = np.asarray(img.convert("RGBA"))[:cell * layouts, :, 3] > 0
+    total = 0
+    for y in range(0, cell * layouts, cell):
+        for x in (0, cell):
+            c = a[y:y + cell, x:x + cell]
+            total += int(c[shift + CELL:].sum() + c[:, :shift].sum() + c[:, shift + CELL:].sum())
+    return total
+
+
+def season_problems(stem, backimage, cell=CELL):
     """季節の添字の崩れを文字列の一覧で返す。stem は絵のファイル名（拡張子なし）。back の行は配置の順。"""
     problems = []
     for layout in sorted(backimage):
@@ -54,13 +89,13 @@ def season_problems(stem, backimage):
                 problems.append(f"季節の添字が 0〜3 の 4 枚でない: {sorted(seasons)}")
                 continue
             for nr, name in seasons.items():
-                want = f"{stem}.{layout}.{1 if nr == WINTER else 0}"
+                want = refname(stem, layout, 1 if nr == WINTER else 0, cell)
                 if name != want:
                     problems.append(f"季節 {nr} が {name}（{want} のはず）")
     return problems
 
 
-def front_problems(stem, frontimage, layouts=1):
+def front_problems(stem, frontimage, layouts=1, cell=CELL):
     """frontimage の季節の添字の崩れを返す。配置 n・コマ p の絵はシートの layouts * (p + 1) + n 行目で、冬だけ右（列 1）。"""
     problems = []
     if frontimage and sorted(frontimage) != list(range(layouts)):
@@ -68,26 +103,26 @@ def front_problems(stem, frontimage, layouts=1):
     for layout in sorted(frontimage or {}):
         for phase, seasons in enumerate(frontimage[layout][0][0][0].values()):
             for nr, name in seasons.items():
-                want = f"{stem}.{layouts * (phase + 1) + layout}.{1 if nr == WINTER else 0}"
+                want = refname(stem, layouts * (phase + 1) + layout, 1 if nr == WINTER else 0, cell)
                 if name != want:
                     problems.append(f"front の配置 {layout}・コマ {phase} の季節 {nr} が {name}（{want} のはず）")
     return problems
 
 
-def sheet_problems(img, front_phases=0, layouts=1):
+def sheet_problems(img, front_phases=0, layouts=1, cell=CELL):
     """2 枚並びの絵の大きさと、冬の絵が夏と違うことを見る。frontimage のある物は、下にコマの数だけ（配置ごとに）行がある。"""
-    size = (CELL * 2, CELL * layouts * (1 + front_phases))
+    size = (cell * 2, cell * layouts * (1 + front_phases))
     if img.size != size:
         return [f"シートの大きさが {img.size}（{size[0]}x{size[1]} のはず）"]
     for row in range(layouts, layouts * (1 + front_phases)):   # front の行は、夏（左）も冬（右）も灯りがある
         for col, season in enumerate(("夏", "冬")):
-            cell = img.crop((CELL * col, CELL * row, CELL * (col + 1), CELL * (row + 1)))
-            if not cell.convert("RGBA").getchannel("A").getbbox():
+            part = img.crop((cell * col, cell * row, cell * (col + 1), cell * (row + 1)))
+            if not part.convert("RGBA").getchannel("A").getbbox():
                 return [f"front の {row} 行目の{season}の絵が空"]
     rgb = img.convert("RGB")
     for n in range(layouts):
-        top, bottom = CELL * n, CELL * (n + 1)
-        if rgb.crop((0, top, CELL, bottom)).tobytes() == rgb.crop((CELL, top, CELL * 2, bottom)).tobytes():
+        top, bottom = cell * n, cell * (n + 1)
+        if rgb.crop((0, top, cell, bottom)).tobytes() == rgb.crop((cell, top, cell * 2, bottom)).tobytes():
             return [f"冬の絵（右）が夏の絵（左）と同じ（配置 {n}）"]
     return []
 
@@ -120,10 +155,13 @@ def ground_problems(img):
 
 # 玄関・搬入口の舗装が升の下の辺（道の側）まで届く建物。小さな戸建てと長屋は踏み石なので届かない
 ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "warehouse", "workshop",
-            "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick")
+            "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
+            "office_campanile", "office_slant")
+# 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所の正面の道は、0（左下）・1（右下）・4（下の角）で見える（#1052）
+ROADSIDE_LAYOUTS = {"office_campanile": (0, 1, 4), "office_slant": (0, 1, 4)}
 
 
-def site_problems(name, img):
+def site_problems(name, img, layout=0):
     """敷地が抜けた（影だけになった）・舗装が道の側の辺まで届かない、を文字列の一覧で返す。
     升の奥の 2 辺のはみ出しは、建物の画素と区別できないので見ない。"""
     problems, e = [], shadow.edge_distance()
@@ -132,7 +170,7 @@ def site_problems(name, img):
         near = int((solid & (e >= 0) & (e < 4)).sum())   # 升の端から 4m の帯。一番少ない小さな戸建てで約 1800
         if near < 1000:
             problems.append(f"{season}の敷地が無い（升の端の帯の不透明な画素 {near}）")
-        if name in ROADSIDE and not (solid & shadow.bottom_edge()).any():
+        if name in ROADSIDE and layout in ROADSIDE_LAYOUTS.get(name, (layout,)) and not (solid & shadow.bottom_edge()).any():
             problems.append(f"{season}の舗装が升の下の辺まで届いていない")
     return problems
 
@@ -142,19 +180,19 @@ def back_rows(img, layouts):
     return [img.crop((0, CELL * n, CELL * 2, CELL * (n + 1))) for n in range(layouts)]
 
 
-def light_pixels(img, layouts=1):
+def light_pixels(img, layouts=1, cell=CELL):
     """front の行ごとの (夏, 冬) の画素の数。"""
-    a = np.asarray(img.convert("RGBA"))[CELL * layouts:, :, 3] > 0
-    return tuple((int(a[y:y + CELL, :CELL].sum()), int(a[y:y + CELL, CELL:].sum())) for y in range(0, a.shape[0], CELL))
+    a = np.asarray(img.convert("RGBA"))[cell * layouts:, :, 3] > 0
+    return tuple((int(a[y:y + cell, :cell].sum()), int(a[y:y + cell, cell:].sum())) for y in range(0, a.shape[0], cell))
 
 
-def lights_off_building(img, layouts=1):
+def lights_off_building(img, layouts=1, cell=CELL):
     """front の灯りのうち、back の不透明の画素の上に無い画素の数（草や影の上に灯りだけが浮く）。"""
     a = np.asarray(img.convert("RGBA"))[..., 3]
     total = 0
-    for r, y in enumerate(range(CELL * layouts, a.shape[0], CELL)):
-        under = a[CELL * (r % layouts):CELL * (r % layouts + 1)]   # その配置の back の行
-        total += int(((a[y:y + CELL] > 0) & (under < 255)).sum())
+    for r, y in enumerate(range(cell * layouts, a.shape[0], cell)):
+        under = a[cell * (r % layouts):cell * (r % layouts + 1)]   # その配置の back の行
+        total += int(((a[y:y + cell] > 0) & (under < 255)).sum())
     return total
 
 
@@ -177,6 +215,9 @@ LIGHT_PIXELS = {
     "townhall": ((347, 347),),   # 時計の文字盤 2 面で 130 画素増えた（#1028）
     "warehouse": ((57, 57),),
     "workshop": ((71, 71),),
+    "office_campanile": ((2226, 2226), (2119, 2119), (1851, 1851), (2020, 2020), (2333, 2333), (2116, 2116), (1851, 1851), (1972, 1972)),
+    # 冬は、斜めのガラス屋根に雪が載るので、屋根が見える配置（0・1・4・5）は夏より少ない（#1052）
+    "office_slant": ((3476, 1923), (3286, 1733), (2214, 2214), (2531, 2531), (3625, 2072), (3344, 1791), (2214, 2214), (2515, 2515)),
 }
 
 
@@ -184,20 +225,23 @@ class TownBuildingGroundTest(unittest.TestCase):
     def sheets(self):
         for p, d in buildings():
             with Image.open(p[:-5] + ".png") as img:
-                yield os.path.basename(p)[:-5], img.convert("RGBA"), layout_count(d["backimage"])
+                yield os.path.basename(p)[:-5], img.convert("RGBA"), layout_count(d["backimage"]), cell_of(d)
 
     def test_shadow_and_site(self):
-        for name, img, layouts in self.sheets():
-            for n, row in enumerate(back_rows(img, layouts)):
+        for name, img, layouts, cell in self.sheets():
+            if cell != CELL:
+                with self.subTest(name=name):
+                    self.assertEqual(beside_tile(img, cell, layouts), 0)
+            for n, row in enumerate(back_rows(ground_view(img, cell, layouts), layouts)):
                 with self.subTest(name=name, layout=n):
                     self.assertEqual(ground_problems(row), [])
-                    self.assertEqual(site_problems(name, row), [])
+                    self.assertEqual(site_problems(name, row, n), [])
 
     def test_night_lights_are_kept(self):
-        self.assertEqual({name: light_pixels(img, layouts) for name, img, layouts in self.sheets()}, LIGHT_PIXELS)
-        for name, img, layouts in self.sheets():
+        self.assertEqual({name: light_pixels(img, layouts, cell) for name, img, layouts, cell in self.sheets()}, LIGHT_PIXELS)
+        for name, img, layouts, cell in self.sheets():
             with self.subTest(name=name):
-                self.assertEqual(lights_off_building(img, layouts), 0)
+                self.assertEqual(lights_off_building(img, layouts, cell), 0)
 
 
 FIRST_YEAR, END_YEAR = 1900, 2999   # 2999 は本体の引退年の既定（引退しない）
@@ -252,7 +296,8 @@ ERAS = {
     "pak256_shop": ("com", 1, 100, 1900, None), "pak256_store": ("com", 2, 100, 1900, 1960),
     "pak256_store_terrace": ("com", 2, 100, 1950, None), "pak256_store_round": ("com", 3, 100, 1960, None),
     "pak256_office_stone": ("com", 3, 100, 1900, 1960), "pak256_office_brick": ("com", 4, 100, 1900, 1980),
-    "pak256_office": ("com", 4, 100, 1950, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
+    "pak256_office": ("com", 4, 100, 1950, None),
+    "pak256_office_campanile": ("com", 4, 100, 1900, None), "pak256_office_slant": ("com", 4, 100, 1970, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
     "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 4, 100, 1900, None),
 }
 
@@ -294,20 +339,22 @@ class TownBuildingSeasonTest(unittest.TestCase):
         self.assertTrue(list(buildings()), "街の建物の表が見つからない")
 
     def test_height_clearance_of_turned_buildings(self):
-        """8 向きにした物は、1 向きのときに本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。"""
+        """8 向きにした物は、1 向きのときに本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。
+        初めから 8 向きの物（高い事務所 2 種。#1052）は、前の値が無いので書かない。"""
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
-        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0})
+        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0, "office_campanile": None, "office_slant": None})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():
             stem = os.path.splitext(os.path.basename(p))[0]
             with self.subTest(name=stem):
-                self.assertEqual(season_problems(stem, d["backimage"]), [])
+                cell = cell_of(d)
+                self.assertEqual(season_problems(stem, d["backimage"], cell), [])
                 layouts = layout_count(d["backimage"])
-                self.assertEqual(front_problems(stem, d.get("frontimage"), layouts), [])
+                self.assertEqual(front_problems(stem, d.get("frontimage"), layouts, cell), [])
                 with Image.open(os.path.join(os.path.dirname(p), stem + ".png")) as img:
                     front = d.get("frontimage")
-                    self.assertEqual(sheet_problems(img, len(front[0][0][0][0]) if front else 0, layouts), [])
+                    self.assertEqual(sheet_problems(img, len(front[0][0][0][0]) if front else 0, layouts, cell), [])
 
 
 class CheckerSelfTest(unittest.TestCase):
@@ -407,6 +454,19 @@ class CheckerSelfTest(unittest.TestCase):
         sheet.paste((255, 0, 0, 255), (0, 0, CELL, CELL * 2))       # 夏の back と front
         sheet.paste((0, 0, 255, 255), (CELL, 0, CELL * 2, CELL))    # 冬の back
         self.assertEqual(len(sheet_problems(sheet, 1)), 1)
+
+    def test_large_cell_is_checked(self):
+        """512 のセルは、参照に位置合わせが要り、足元の升より下・左右に絵があれば落ちる。"""
+        good = {0: 'a.0.0,-128,-128', 1: 'a.0.0,-128,-128', 2: 'a.0.1,-128,-128', 3: 'a.0.0,-128,-128'}
+        self.assertEqual(season_problems("a", self.table(good), 512), [])
+        self.assertEqual(len(season_problems("a", self.table({k: v.split(",")[0] for k, v in good.items()}), 512)), 4)
+        img = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+        img.putpixel((128, 100), (9, 9, 9, 255))     # 升の上（高い屋根）は良い
+        self.assertEqual(beside_tile(img, 512, 1), 0)
+        for at in ((10, 300), (400, 300), (256, 400)):
+            img.putpixel(at, (9, 9, 9, 255))
+        self.assertEqual(beside_tile(img, 512, 1), 3)
+        self.assertEqual(ground_view(img, 512).size, (512, 512))
 
     def test_wrong_sheet_size_fails(self):
         self.assertTrue(sheet_problems(Image.new("RGB", (CELL, CELL))))

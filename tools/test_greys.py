@@ -33,6 +33,7 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
+           "city/town_buildings/office_campanile", "city/town_buildings/office_slant",
            "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
            "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
@@ -49,6 +50,7 @@ ALLOW = {
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
     "city/large_buildings/office_tower_twin": 2.0,   # 赤い石の壁に接する淡い石の帯・窓枠・雪の縁の混色（#1052）
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
+    "city/town_buildings/office_campanile": 3.0,   # 冬の寄棟屋根の、瓦の段の赤茶と白い雪の混色（約 2.7%。夏は段が赤茶のまま。#1052）
 }
 
 
