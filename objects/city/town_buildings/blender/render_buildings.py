@@ -1,7 +1,8 @@
-"""Blender で描く街の建物（役場・住宅・商業・工業の 17 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
+"""Blender で描く街の建物（役場・住宅・商業・工業の 19 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
 
 このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256。灯りのある物 LIT は、下に front の行を足す）を
-`objects/city/town_buildings/<名前>.png` に書く。表（.yaml）は draw_buildings.py が書く（このスクリプトは書かない）。
+`objects/city/town_buildings/<名前>.png` に書く。高い事務所（CELLS）は 512 のセル（夏・冬で 1024 幅）で、足元は 256 の升を真ん中に置く。
+表（.yaml）は draw_buildings.py が書く（このスクリプトは書かない）。
 向きのある建物（TURNED）は、行を配置 0〜7 の順に並べる: 上の 8 行が back、下の 8 行が front（#1051）。
 足元の影と敷地（ground.py。#1010）は別に描き、back の行の建物の後ろに重ねる。影は半透明の黒で、升の中だけ（tools/blender/shadow.py）。
 足元の無い建物だけのシートは <作業フォルダ>/<名前>/building.png に残る。
@@ -30,19 +31,24 @@ import shadow  # noqa: E402
 OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
 KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse",
         "factory", "apartment", "shop", "store", "townhall",
-        "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick")
+        "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
+        "office_campanile", "office_slant")
 SITE_GREYS = (20, 12)  # 敷地の舗装の灰色の段をそろえる幅（tools/greys.py）。れんがの照り返しで赤く寄る所（R−G 9 まで）も直るよう、建物より広い
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
 GREY_KEYS = ("house_small", "office", "row_house", "factory", "apartment", "shop", "store", "townhall",
-             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick")  # 灰色の面の段をそろえる物（#949）
+             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
+             "office_campanile", "office_slant")  # 灰色の面の段をそろえる物（#949）
 # 夜の灯りのある物: {名前: コマ数}。シートは一番上が back（コマ 0）、下の行が front のコマ（save_lit）
 LIT = {"office": 4, "shop": 1, "store": 1, "apartment": 1, "house_small": 1, "house_wide": 1, "row_house": 1,
        "townhall": 1, "factory": 1, "workshop": 1, "warehouse": 1,
-       "apartment_tile": 1, "apartment_gable": 1, "store_terrace": 1, "store_round": 1, "office_stone": 1, "office_brick": 1}
+       "apartment_tile": 1, "apartment_gable": 1, "store_terrace": 1, "store_round": 1, "office_stone": 1, "office_brick": 1,
+       "office_campanile": 1, "office_slant": 1}
+# 256 でないセルで描く物: {名前: セルの px}（モデルの CELL と同じ）
+CELLS = {"office_campanile": 512, "office_slant": 512}
 
 
 # 向きが 8 つの建物（dims 1,1,8）。モデルと足元は、変種の名前に配置の番号を持つ（blender/turns.py）
-TURNED = ("row_house", "house_small", "apartment_tile")
+TURNED = ("row_house", "house_small", "apartment_tile", "office_campanile", "office_slant")
 
 
 def layouts_of(key):
@@ -91,15 +97,15 @@ def save_lit(model, work, out, phases, blender, level=None):
     sheet.save(out)
 
 
-def save_turned(model, work, out, layouts, blender, level=None):
+def save_turned(model, work, out, layouts, blender, level=None, cell=256):
     """向きのある建物のシートを書く（動く部品は無い）。行は配置の順に、back（layouts 行）の下に front（灯り。layouts 行）。"""
     got = {}
     for n in range(layouts):  # 配置ごとに Blender を分ける（GPU の枠を途中で譲れる）
-        got.update(render.lit_cells(model, work, [f"{s}_{n}" for s in SEASONS], blender, level=level))
+        got.update(render.lit_cells(model, work, [f"{s}_{n}" for s in SEASONS], blender, cell, level=level))
     rows = [post.sheet([got[f"{s}_{n}"][side] for s in SEASONS]) for side in (0, 1) for n in range(layouts)]
     sheet = Image.new("RGBA", (rows[0].width, sum(r.height for r in rows)), (0, 0, 0, 0))
     for i, r in enumerate(rows):
-        sheet.paste(r, (0, 256 * i))
+        sheet.paste(r, (0, cell * i))
     sheet.save(out)
 
 
@@ -122,13 +128,18 @@ def ground_cells(key, work, blender, layouts=1):
     return out
 
 
-def add_ground(building, grounds):
-    """建物だけのシート（上の行から配置ごとの back の夏・冬）の back の後ろに、足元を重ねたシートを返す。建物の画素と front の行は変わらない。"""
+def add_ground(building, grounds, cell=256):
+    """建物だけのシート（上の行から配置ごとの back の夏・冬）の back の後ろに、足元を重ねたシートを返す。建物の画素と front の行は変わらない。
+    足元は 256 の升の絵で、大きいセル（cell）では真ん中に置く（足元の中心がそろう。表の位置合わせ）。"""
     out = building.copy()
     for n, seasons in enumerate(grounds):
         for i, s in enumerate(SEASONS):
-            box = (256 * i, 256 * n, 256 * (i + 1), 256 * (n + 1))
-            out.paste(shadow.under(seasons[s], building.crop(box)), box[:2])
+            box = (cell * i, cell * n, cell * (i + 1), cell * (n + 1))
+            ground = seasons[s]
+            if cell != ground.width:
+                ground = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
+                ground.paste(seasons[s], ((cell - seasons[s].width) // 2,) * 2)
+            out.paste(shadow.under(ground, building.crop(box)), box[:2])
     return out
 
 
@@ -147,16 +158,17 @@ def main(argv=None):
         out = os.path.join(OUT, f"{key}.png")
         level = (lambda img: level_art(img, f"city/town_buildings/{key}")) if key in GREY_KEYS else None
         building = os.path.join(work, "building.png")
+        cell = CELLS.get(key, 256)
         if not a.ground_only:
             os.makedirs(work, exist_ok=True)
             if key in TURNED:
-                save_turned(model, work, building, layouts_of(key), a.blender, level)
+                save_turned(model, work, building, layouts_of(key), a.blender, level, cell)
             else:
                 save_lit(model, work, building, LIT[key], a.blender, level)
         elif not os.path.isfile(building):
             sys.exit(f"[buildings] 建物だけの絵が無い: {building}（--ground-only を付けずに流す）")
         with Image.open(building) as img:
-            add_ground(img.convert("RGBA"), ground_cells(key, os.path.join(work, "ground"), a.blender, layouts_of(key))).save(out)
+            add_ground(img.convert("RGBA"), ground_cells(key, os.path.join(work, "ground"), a.blender, layouts_of(key)), cell).save(out, optimize=cell > 256)
         print(f"[buildings] {key}.png を書いた", flush=True)
 
 
