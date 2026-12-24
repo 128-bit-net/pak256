@@ -175,7 +175,7 @@ class CityDirTest(unittest.TestCase):
         self.assertIn("office_campanile", made["city.town_buildings.pak"])
         self.assertIn("office_tower_white", made["city.large_buildings.pak"])
         self.assertLessEqual({"row_shops", "corner_l_s"}, made["city.town_blocks.pak"])
-        self.assertLessEqual({"slab_flats", "twin_towers"}, made["city.town_towers.pak"])
+        self.assertLessEqual({"twin_towers"}, made["city.town_towers.pak"])
         self.assertFalse(made["city.town_buildings.pak"] & made["city.large_buildings.pak"])
 
         # 数え: 2×2 の 1 棟（4 升）と 1×1 の事務所 2 棟が、棟・升・段の合計に入る

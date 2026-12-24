@@ -1,4 +1,4 @@
-# 再開発の塔と長い集合住宅。この表は draw_town_towers.py が、PNG は blender/render_town_towers.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+# 再開発の塔。この表は draw_town_towers.py が、PNG は blender/render_town_towers.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
 obj: building
 name: pak256_twin_towers
 copyright: pak256.LongScale チーム

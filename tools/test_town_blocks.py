@@ -32,14 +32,13 @@ from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 # 種別・段（観光地は None）・chance（向きごと）・登場年・配置 0 の dims
 VALUES = {"row_shops": ("com", 2, 100, 1900, "3,1,2"),
           "corner_l_s": ("com", 4, 50, 1920, "2,2,2"), "corner_l_e": ("com", 4, 50, 1920, "2,2,2"),
-          "twin_towers": ("cur", None, 100, 1990, "3,3,2"),
-          "slab_flats": ("com", 4, 3, 1970, "3,1,2")}
-MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 7000, "slab_flats": 2000}   # 1 つの配置・季節の front の画素の下限
+          "twin_towers": ("cur", None, 100, 1990, "3,3,2")}
+MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 7000}   # 1 つの配置・季節の front の画素の下限
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）
 WARM = {lights._rgb(c) for c in lights._WARM}
 # dat の配置 0・1 が使うシートの配置（表を書くスクリプトとは別に、ここにも書く）
 ORDERS = {"row_shops": (0, 1), "corner_l_s": (0, 1), "corner_l_e": (1, 0),
-          "twin_towers": (0, 1), "slab_flats": (0, 1)}
+          "twin_towers": (0, 1)}
 MODULES = {"town_blocks": D, "town_towers": W}
 BUILDINGS = [b for m in MODULES.values() for b in m.BUILDINGS]
 FOLDER_OF = {b["key"]: f for f, m in MODULES.items() for b in m.BUILDINGS}

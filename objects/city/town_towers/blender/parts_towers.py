@@ -1,6 +1,6 @@
-"""再開発の塔（3×3）と長い集合住宅（1×3）の Blender モデル（#1123）が共有する部品: 敷地の置き方・向きの自由な壁・窓・店先・大きな建物の外の面の区切り・屋上・外の物・材質。MIT License。
+"""再開発の塔（3×3）の Blender モデル（#1123）の部品: 敷地の置き方・向きの自由な壁・窓・店先・大きな建物の外の面の区切り・屋上・外の物・材質。MIT License。
 
-twin_towers.py・slab_flats.py が読む（bpy が要る）。座標は「ゲームの座標」（x = 画面の右下、y = 画面の左下、z = 上。m）で、敷地の北の角が (0, 0)、
+twin_towers.py が読む（bpy が要る）。座標は「ゲームの座標」（x = 画面の右下、y = 画面の左下、z = 上。m）で、敷地の北の角が (0, 0)、
 正面が +y（配置 0 = 南向き = 画面の左下）。配置 1 は、できあがった敷地を 90 度回して正面を画面の右下へ向ける。地面の上面は Z0。
 箱をまとめる Kit・木・車・舗装・雪は、本社と家具店の部品（parts_hq・parts_furniture）を変えずに読む。材質は手続きだけ（写真は使わない）。
 元の案は docs/records/2026-12-24_town-shapes-ideas/parts_shapes.py。
@@ -264,17 +264,6 @@ def vent(k, x, y, z, h=1.2, r=0.34):
     k.disc(x, y, z + h + 0.06, r + 0.22, 0.34)
 
 
-def vent_block(k, x0, x1, y0, y1, z, h=1.7, wall="terra"):
-    """台所と風呂の換気の煙突（長い箱。側面に暗い口、上に笠石）"""
-    k.box(wall, x0, x1, y0, y1, z - 0.05, z + h)
-    k.box("concrete_l", x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, z + h, z + h + 0.2)
-    k.cap(x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, z + h + 0.2, 0.16)
-    for W in walls(k, (x0, x1, y0, y1)).values():
-        n = max(1, round(W.L / 1.0))
-        for u in spread(0.1, W.L - 0.1, n):
-            W.box("unit_d", u - 0.28, u + 0.28, 0.0, 0.05, z + h - 0.75, z + h - 0.22)
-
-
 def water_house(k, x0, x1, y0, y1, z, h=1.9, leg=0.7, mt="panel"):
     """角形の給水槽（板を継いだ箱。鉄の台・点検口）"""
     for x in spread(x0, x1, 3):
@@ -289,22 +278,6 @@ def water_house(k, x0, x1, y0, y1, z, h=1.9, leg=0.7, mt="panel"):
     k.box("unit", x0 - 0.06, x1 + 0.06, y0 - 0.06, y1 + 0.06, z + leg + h, z + leg + h + 0.14)
     k.box("unit", x0 + 0.4, x0 + 1.2, y0 + 0.4, y0 + 1.2, z + leg + h + 0.1, z + leg + h + 0.42)
     k.cap(x0 - 0.06, x1 + 0.06, y0 - 0.06, y1 + 0.06, z + leg + h + 0.14, 0.18)
-
-
-def drying(k, x0, x1, y0, y1, z, rows=3):
-    """屋上の物干し場: 白い柱と竿、幅のある布（冬は竿だけ）"""
-    for j in range(rows):
-        y = y0 + (y1 - y0) * (j + 0.5) / rows
-        for x in (x0, (x0 + x1) / 2, x1):
-            k.box("pole", x - 0.09, x + 0.09, y - 0.09, y + 0.09, z, z + 2.0)
-        k.box("pole", x0, x1, y - 0.07, y + 0.07, z + 1.88, z + 2.02)
-        x, i = x0 + 0.3, 0
-        while x < x1 - 1.3 and not k.snowy:
-            w = 1.15 + 0.011 * pick(j, i)
-            if (i + j) % 5 != 3 and x + w < x1 - 0.15:
-                k.box(("linen", "linen", "rail_g", "linen", "rose", "linen")[(i + 2 * j) % 6], x, x + w, y - 0.04, y + 0.04, z + 0.5 + 0.004 * pick(i, j, 1), z + 1.9)
-            x += w + 0.22
-            i += 1
 
 
 def pergola(k, x0, x1, y0, y1, z, n=13, h=2.6):
@@ -341,12 +314,3 @@ def parasol(k, x, y, z=Z0, r=1.45, a="ivory", b=None, chairs=True):
         t = math.pi / 4 + i * math.pi / 2
         cx, cy = x + 1.0 * math.cos(t), y + 1.0 * math.sin(t)
         k.box("wood_l", cx - 0.24, cx + 0.24, cy - 0.24, cy + 0.24, z, z + 0.48)
-
-
-def bays(k, x0, n, w, y0, y1, along="x"):
-    """駐車の枠の線（夏だけ）"""
-    if k.snowy:
-        return
-    for i in range(n + 1):
-        c = x0 + i * w
-        k.box("line", *((c - 0.09, c + 0.09, y0, y1) if along == "x" else (y0, y1, c - 0.09, c + 0.09)), 0, Z0 + 0.065)

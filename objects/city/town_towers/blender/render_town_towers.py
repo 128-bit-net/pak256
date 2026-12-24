@@ -1,4 +1,4 @@
-"""再開発の塔（3×3 升）と長い集合住宅（3×1 升）の絵（配置 0・1 × 夏・雪と、夜の灯り）を Blender で描いて書き出す（#1123）。MIT License。
+"""再開発の塔（3×3 升）の絵（配置 0・1 × 夏・雪と、夜の灯り）を Blender で描いて書き出す（#1123）。MIT License。
 
 作りは大きな建物（objects/city/large_buildings/blender/render_large_buildings.py）と同じ: 敷地の全体を 1 枚に描き、タイル番号の絵で升ごとの 512px のセルに切る。
 使い方（Blender と Pillow が要る。CI では流さない。書き出した PNG は git に入れる）:
@@ -37,7 +37,6 @@ VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
 # dims は配置 0 の (幅 x, 奥行き y) 升。frame と centre は、全体の絵の一辺と、その中の敷地の中心の地面（モデルの CELL・ORIGIN_Y と同じ値）
 BUILDINGS = (
     {"key": "twin_towers", "dims": (3, 3), "frame": 768, "centre": (384, 520)},
-    {"key": "slab_flats", "dims": (3, 1), "frame": 512, "centre": (256, 340)},
 )
 
 
