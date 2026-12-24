@@ -142,6 +142,23 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(list(t["image"]), airport.RIBI)
             self.assertTrue(set(("icon", "cursor")) <= set(t))
 
+    def test_heliport(self):
+        """ヘリポートの離着陸場（#1081）: 表と絵がスクリプトの出力と同じ、値は滑走路と同じ、丸と H は丁字・十字と 1 升だけ。"""
+        self.assertEqual(read(OBJ, "airport", "heliport", "heliport.yaml"), airport.heliport_table())
+        t = table("heliport", "heliport")
+        for k, v in airport.WAYS["runway"]["dat"].items():
+            self.assertEqual(t[k], v, k)
+        with Image.open(os.path.join(OBJ, "airport", "heliport", "heliport.png")) as im:
+            self.assertEqual(im.convert("RGB").tobytes(), airport.heliport_sheet().tobytes())
+        ring = sum(airport.PAD_WHITE_RING) / 2   # 外の白い丸の半径（升）
+        for ribi in range(16):
+            marked = airport.heliport_colour(ribi, 0.5 + ring * 0.7071, 0.5 + ring * 0.7071) == airport.EDGE_LINE
+            self.assertEqual(marked, ribi == 0 or bin(ribi).count("1") >= 3, ribi)
+            self.assertEqual(airport.heliport_colour(ribi, 0.5, 0.5) == airport.EDGE_LINE, marked, ribi)
+
+    def test_heliport_stop_circle(self):
+        self.assertEqual(model_value("heliport_stop", "STOP"), tuple(airport.STOP_AT[s] for s in airport.SIDES))
+
     def way_cell(self, key, ribi):
         with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
             x, y = (ribi % 4) * 256, (ribi // 4) * 256

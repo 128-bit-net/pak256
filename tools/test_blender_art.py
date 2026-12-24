@@ -955,6 +955,44 @@ class HelicopterTest(unittest.TestCase):
         self.assertEqual(assigned(tree, "REAL_LENGTH_M"), da.HELICOPTER["real_length_m"])
         self.assertEqual(assigned(read_tree("helicopter_layout.py", folder), "LENGTH"), da.HELICOPTER["real_length_m"])
 
+    def test_model_rules_and_table(self):
+        folder = os.path.join(self.DIR, "blender")
+        for path in [os.path.join(folder, n) for n in os.listdir(folder) if n.endswith(".py")] + [os.path.join(AIR_DIR, "blender", "rotor_blades.py")]:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("MIT License", text.split('"""')[1], path)
+            self.assertNotIn("import random", text, path)
+            if not path.endswith("render_helicopter.py"):
+                self.assertNotIn("os.environ", text, path)
+        self.assertEqual(assigned(read_tree("helicopter.py", folder), "SPAN_M"), 2 * assigned(read_tree("helicopter_layout.py", folder), "RADIUS"))
+        spec = importlib.util.spec_from_file_location("draw_aircraft_for_heli_table", os.path.join(AIR_DIR, "draw_aircraft.py"))
+        da = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(da)
+        with open(os.path.join(self.DIR, "helicopter.yaml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text, da.yaml_text(da.HELICOPTER))
+        self.assertLessEqual(da.table_length(da.HELICOPTER), 16)
+        self.assertRegex(text, r"(?m)^engine_type: ")
+        self.assertRegex(text, r"(?m)^sound: ")
+
+    def test_blades_are_on_the_sheet(self):
+        """どの向きにも、位相の表のとおりの不透明の灰の羽根がある。"""
+        folder = os.path.join(self.DIR, "blender")
+        def load(name, *path):
+            spec = importlib.util.spec_from_file_location(name, os.path.join(*path))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+        layout = load("helicopter_layout_for_test", folder, "helicopter_layout.py")
+        blades = load("rotor_blades_for_test", AIR_DIR, "blender", "rotor_blades.py")
+        main = blades.Rotor((layout.LENGTH / 2 - layout.MAST_A, 0.0, layout.MAST_Z), layout.RADIUS, 4, layout.BLADE_HALF, layout.HUB_R)
+        with Image.open(os.path.join(self.DIR, "helicopter.png")) as im:
+            for i, d in enumerate(render.V.DIRECTIONS):
+                cell = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
+                pixels = blades.pixels(main, d, layout.PHASES[d])
+                self.assertGreater(len(pixels), 300, d)
+                self.assertEqual({cell[p] for p in pixels}, {(*blades.COLOR, 255)}, d)
+
     def test_committed_sheet(self):
         with Image.open(os.path.join(self.DIR, "helicopter.png")) as im:
             self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
