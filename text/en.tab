@@ -7,6 +7,10 @@ pak256_airport
 Airport
 pak256_hangar
 Hangar
+pak256_heliport
+Heliport Pad
+pak256_heliport_stop
+Heliport Stop
 pak256_runway_large
 Large Runway
 pak256_runway_shoulder_ew_n
@@ -409,6 +413,8 @@ pak256_airliner_dc10
 Widebody Tri-jet Airliner
 pak256_airliner_md90
 Mid-size Rear-engine Jet Airliner
+pak256_helicopter
+Passenger Helicopter
 pak256_monorail
 Monorail
 pak256_narrow_diesel_loco

@@ -670,7 +670,7 @@ class VehicleDrawTest(unittest.TestCase):
 
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
-        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p]
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p]   # ヘリは羽根を重ねる自分の組み方（HelicopterTest）
         self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
         ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
@@ -865,7 +865,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
-AIR = blender_stems("air")  # Blender で描く飛行機（#766。部品は objects/vehicle/air/blender/parts_air.py）
+AIR = tuple(s for s in blender_stems("air") if s != "helicopter")  # Blender で描く飛行機（ヘリは HelicopterTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
 AIR_DIR = os.path.join(ROOT, "objects", "vehicle", "air")
 AIR_LARGE = ("airliner_a350", "airliner_large")  # 1024 のセル（原点 (512, 576)）。ほかは 512
 
@@ -938,6 +938,72 @@ class AirModelTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
                 for i, d in enumerate(render.V.DIRECTIONS):
                     self.assertIsNotNone(im.crop((i * cell, 0, i * cell + cell, cell)).getbbox(), d)
+
+
+class HelicopterTest(unittest.TestCase):
+    """旅客ヘリ（#1081）。256 のセル。回転翼の羽根は不透明で、車両の絵の透明度は 0 と 255 だけ。"""
+
+    DIR = os.path.join(AIR_DIR, "helicopter")
+
+    def test_model_matches_the_table(self):
+        folder = os.path.join(self.DIR, "blender")
+        tree = read_tree("helicopter.py", folder)
+        self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")), (256, 192, render.V.DIRECTIONS))
+        spec = importlib.util.spec_from_file_location("draw_aircraft_for_heli_test", os.path.join(AIR_DIR, "draw_aircraft.py"))
+        da = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(da)
+        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), da.HELICOPTER["real_length_m"])
+        self.assertEqual(assigned(read_tree("helicopter_layout.py", folder), "LENGTH"), da.HELICOPTER["real_length_m"])
+
+    def test_model_rules_and_table(self):
+        folder = os.path.join(self.DIR, "blender")
+        for path in [os.path.join(folder, n) for n in os.listdir(folder) if n.endswith(".py")] + [os.path.join(AIR_DIR, "blender", "rotor_blades.py")]:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("MIT License", text.split('"""')[1], path)
+            self.assertNotIn("import random", text, path)
+            if not path.endswith("render_helicopter.py"):
+                self.assertNotIn("os.environ", text, path)
+        self.assertEqual(assigned(read_tree("helicopter.py", folder), "SPAN_M"), 2 * assigned(read_tree("helicopter_layout.py", folder), "RADIUS"))
+        spec = importlib.util.spec_from_file_location("draw_aircraft_for_heli_table", os.path.join(AIR_DIR, "draw_aircraft.py"))
+        da = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(da)
+        with open(os.path.join(self.DIR, "helicopter.yaml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text, da.yaml_text(da.HELICOPTER))
+        self.assertLessEqual(da.table_length(da.HELICOPTER), 16)
+        self.assertRegex(text, r"(?m)^engine_type: ")
+        self.assertRegex(text, r"(?m)^sound: ")
+
+    def test_blades_are_on_the_sheet(self):
+        """どの向きにも、位相の表のとおりの不透明の灰の羽根がある。"""
+        folder = os.path.join(self.DIR, "blender")
+        def load(name, *path):
+            spec = importlib.util.spec_from_file_location(name, os.path.join(*path))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+        layout = load("helicopter_layout_for_test", folder, "helicopter_layout.py")
+        blades = load("rotor_blades_for_test", AIR_DIR, "blender", "rotor_blades.py")
+        main = blades.Rotor((layout.LENGTH / 2 - layout.MAST_A, 0.0, layout.MAST_Z), layout.RADIUS, 4, layout.BLADE_HALF, layout.HUB_R)
+        with Image.open(os.path.join(self.DIR, "helicopter.png")) as im:
+            for i, d in enumerate(render.V.DIRECTIONS):
+                cell = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
+                pixels = blades.pixels(main, d, layout.PHASES[d])
+                self.assertGreater(len(pixels), 300, d)
+                self.assertEqual({cell[p] for p in pixels}, {(*blades.COLOR, 255)}, d)
+
+    def test_committed_sheet(self):
+        with Image.open(os.path.join(self.DIR, "helicopter.png")) as im:
+            self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
+            colors = im.getcolors(im.width * im.height)
+            self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
+            hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS]
+            self.assertEqual(hit, [], "特別な色に当たる画素がある")
+            for i, d in enumerate(render.V.DIRECTIONS):   # どの向きにも会社の色1 がある
+                count = sum(n for n, (r, g, b, a) in im.crop((i * 256, 0, i * 256 + 256, 256)).getcolors(256 * 256)
+                            if a and (r << 16 | g << 8 | b) in PLAYER1)
+                self.assertGreater(count, 12, d)
 
 
 TRAMS = blender_stems("tram")  # Blender で描く路面電車と市電（#764。部品は tramcar/blender/parts_tram.py）
