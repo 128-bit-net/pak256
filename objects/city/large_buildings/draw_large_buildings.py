@@ -17,15 +17,15 @@ CELL = 512    # セルの px（256 では、奥の升に来た屋上がセルの
 
 # 引退年は、後継（百貨店 1956 年・高層 1988 年）が出て 10 年ほど後。段 4 の商業が 1 種も建てられない年を作らない（tools/test_large_buildings.py）
 BUILDINGS = (
-    {"key": "department_store_arcade", "level": 4, "chance": 100, "intro": 1936, "retire": 1965,
+    {"key": "department_store_arcade", "level": 4, "chance": 50, "intro": 1936, "retire": 1965,
      "note": "十字のガラスのアーケードの百貨店。れんがの 4 棟（4 階建てと銅の腰折れ屋根）、4 つの面の大きなアーチの入口、真ん中のガラスの丸屋根（37.9m）"},
     {"key": "office_tower_white", "level": 4, "chance": 100, "intro": 1970, "retire": 2000,
      "note": "白い縦の柱の高層の事務所。2 階建ての低層部の上に 9 階の塔（屋上 43.6m、機械室 46.5m）、正面に深い庇と池の広場"},
-    {"key": "department_store_rooftop", "level": 4, "chance": 100, "intro": 1956,
+    {"key": "department_store_rooftop", "level": 4, "chance": 50, "intro": 1956,
      "note": "屋上に遊園地（観覧車・回転木馬。動かない）のある百貨店。白いタイルと横に連なる窓の 5 階建て、丸い角、奥に 3 階高い棟と赤い昇降機の塔（41.3m）"},
     {"key": "office_tower_twin", "level": 4, "chance": 100, "intro": 1988,
      "note": "赤い石の双子の塔の高層の事務所。2 階建ての低層部の上に、段々に細る高さの違う塔（銅の屋根の頂 48.6m と 41.4m）、角にガラスの吹き抜け"},
-    {"key": "department_store_corner", "level": 4, "chance": 100, "intro": 1932, "retire": 1960,
+    {"key": "department_store_corner", "level": 4, "chance": 50, "intro": 1932, "retire": 1960,
      "note": "角に段々の八角の塔（44.2m）のある、石張りの 5 階建ての百貨店。赤い布の庇の飾り窓、正面の縦長の大窓、屋上に庭園と回転木馬"},
     {"key": "office_tower_curved", "level": 4, "chance": 100, "intro": 2003,
      "note": "前へふくらむ弧のガラスの塔を L 字の石の棟が包む高層の事務所（屋上 42.7m、塔屋 47.1m）。手前の弧に沿う低層部に店、屋上は庭"},

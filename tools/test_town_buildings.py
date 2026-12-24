@@ -250,10 +250,10 @@ ERAS = {
     "pak256_row_house": ("res", 2, 100, 1900, None), "pak256_apartment": ("res", 3, 100, 1900, 1950),
     "pak256_apartment_gable": ("res", 3, 100, 1950, 1980), "pak256_apartment_tile": ("res", 3, 100, 1980, None),
     "pak256_shop": ("com", 1, 100, 1900, None), "pak256_store": ("com", 2, 100, 1900, 1960),
-    "pak256_store_terrace": ("com", 2, 100, 1950, None), "pak256_store_round": ("com", 2, 100, 1960, None),
-    "pak256_office_stone": ("com", 3, 100, 1900, 1950), "pak256_office_brick": ("com", 3, 100, 1900, 1980),
-    "pak256_office": ("com", 3, 100, 1950, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
-    "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 3, 100, 1900, None),
+    "pak256_store_terrace": ("com", 2, 100, 1950, None), "pak256_store_round": ("com", 3, 100, 1960, None),
+    "pak256_office_stone": ("com", 3, 100, 1900, 1960), "pak256_office_brick": ("com", 4, 100, 1900, 1980),
+    "pak256_office": ("com", 4, 100, 1950, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
+    "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 4, 100, 1900, None),
 }
 
 

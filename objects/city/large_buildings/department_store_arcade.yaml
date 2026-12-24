@@ -5,7 +5,7 @@ copyright: pak256.LongScale チーム
 # 十字のガラスのアーケードの百貨店。れんがの 4 棟（4 階建てと銅の腰折れ屋根）、4 つの面の大きなアーチの入口、真ん中のガラスの丸屋根（37.9m）
 type: com
 level: 4
-chance: 100
+chance: 50
 intro_year: 1936
 retire_year: 1965
 # 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）

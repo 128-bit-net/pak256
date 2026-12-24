@@ -176,19 +176,19 @@ BUILDINGS = {
         name="pak256_store_round",
         years=(1960, None),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
-        dat={"type": "com", "level": 2, "chance": 100},
+        dat={"type": "com", "level": 3, "chance": 100},
         note="白い壁の量販店。3 階建て、角の円い塔と屋上駐車場",
     ),
     "office": dict(
         name="pak256_office",
         years=(1950, None),
-        dat={"type": "com", "level": 3, "chance": 100},
+        dat={"type": "com", "level": 4, "chance": 100},
         note="オフィスビル。7 階建て 23m、ガラスの壁",
         anim=(4, 150),   # (コマ数, animation_time)。冷却塔の羽根。front は夜の灯り（render_buildings.py の LIT）
     ),
     "office_stone": dict(
         name="pak256_office_stone",
-        years=(1900, 1950),
+        years=(1900, 1960),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 3, "chance": 100},
         note="石張りのオフィス。7 階建て、銅の腰折れ屋根と角のドーム",
@@ -197,7 +197,7 @@ BUILDINGS = {
         name="pak256_office_brick",
         years=(1900, 1980),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
-        dat={"type": "com", "level": 3, "chance": 100},
+        dat={"type": "com", "level": 4, "chance": 100},
         note="赤れんがのオフィス。段違いの 7 階建て、屋上の水槽",
     ),
     "workshop": dict(
@@ -215,7 +215,7 @@ BUILDINGS = {
     "factory": dict(
         name="pak256_factory",
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
-        dat={"type": "ind", "level": 3, "chance": 100},
+        dat={"type": "ind", "level": 4, "chance": 100},
         note="工場。高さ 9m、のこぎり屋根、煙突 19m",
     ),
 }

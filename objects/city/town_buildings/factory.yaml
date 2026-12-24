@@ -6,7 +6,7 @@ name: pak256_factory
 copyright: pak256.LongScale チーム
 # 工場。高さ 9m、のこぎり屋根、煙突 19m
 type: ind
-level: 3
+level: 4
 chance: 100
 dims: 1,1,1
 intro_year: 1900

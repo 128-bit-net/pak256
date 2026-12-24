@@ -27,9 +27,9 @@ import lights  # noqa: E402
 import render_large_buildings as R  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
-VALUES = {"department_store_arcade": (4, 100, 1936, 1965), "office_tower_white": (4, 100, 1970, 2000),
-          "department_store_rooftop": (4, 100, 1956, None), "office_tower_twin": (4, 100, 1988, None),
-          "department_store_corner": (4, 100, 1932, 1960), "office_tower_curved": (4, 100, 2003, None)}   # level・chance・登場年・引退年
+VALUES = {"department_store_arcade": (4, 50, 1936, 1965), "office_tower_white": (4, 100, 1970, 2000),
+          "department_store_rooftop": (4, 50, 1956, None), "office_tower_twin": (4, 100, 1988, None),
+          "department_store_corner": (4, 50, 1932, 1960), "office_tower_curved": (4, 100, 2003, None)}   # level・chance・登場年・引退年
 MIN_LIT = {"department_store_arcade": 3000, "office_tower_white": 900, "department_store_rooftop": 6000, "office_tower_twin": 1500,
            "department_store_corner": 1200, "office_tower_curved": 1500}   # 1 つの配置・季節の front の画素の下限
 WARM = {lights._rgb(c) for c in lights._WARM}

@@ -5,7 +5,7 @@ copyright: pak256.LongScale チーム
 # 屋上に遊園地（観覧車・回転木馬。動かない）のある百貨店。白いタイルと横に連なる窓の 5 階建て、丸い角、奥に 3 階高い棟と赤い昇降機の塔（41.3m）
 type: com
 level: 4
-chance: 100
+chance: 50
 intro_year: 1956
 # 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
 needs_ground: 1

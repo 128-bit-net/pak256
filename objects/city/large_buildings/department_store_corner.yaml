@@ -5,7 +5,7 @@ copyright: pak256.LongScale チーム
 # 角に段々の八角の塔（44.2m）のある、石張りの 5 階建ての百貨店。赤い布の庇の飾り窓、正面の縦長の大窓、屋上に庭園と回転木馬
 type: com
 level: 4
-chance: 100
+chance: 50
 intro_year: 1932
 retire_year: 1960
 # 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
