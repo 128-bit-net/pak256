@@ -38,6 +38,10 @@ class RezoomTest(unittest.TestCase):
 
 
 class ViewTest(unittest.TestCase):
+    def test_half_transparent_shadow_is_blended_with_the_ground(self):
+        out = zoom_preview.view(sprite(0, 1, (0, 0, 0, 102)), None, 1, 1)
+        self.assertEqual(out.getpixel((0, 0)), tuple(v + -v * 102 // 255 for v in zoom_preview.GROUND))
+
     def test_night_keeps_lamps_and_white_bright(self):
         # 本体の夜の色の表（display/simgraph16.cc）。白・前照灯・尾灯は夜も暗くならない
         for color in (0x9B9B9B, 0xC9C9C9, 0xFF211D):

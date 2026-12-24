@@ -86,6 +86,8 @@ def site_view(tiles, num, den, night=False, offset=(0, 0)):
             if night:
                 c = NIGHT.get(c, tuple(int(v * m) for v, m in zip(c, dim)))
             if 0 <= ox + x < w and 0 <= oy + y < h:
+                if color[3] < 255:   # 地面の影（半透明の黒。#1010）は、下の色に濃さの分だけ混ぜる
+                    c = tuple(u + (v - u) * color[3] // 255 for u, v in zip(px[ox + x, oy + y], c))
                 px[ox + x, oy + y] = c
         for (x, y), over in (rezoom(front, num, den, offset) if front else {}).items():
             if 0 <= ox + x < w and 0 <= oy + y < h:
