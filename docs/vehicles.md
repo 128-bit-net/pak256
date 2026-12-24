@@ -35,6 +35,9 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | タンクローリー | `Praga_N_Cistern`（1930） | 1 | `RVg_Type_S_Cistern`（1936） |
 | 長物用のトラック | `Wood_Truck_1`（1929） | 1 | `RVg-LK_Plank_Truck` |
 | 混載用のトラック | `Goods_Truck_5`（1922） | 1 | `RVg-LK_Goods_Truck` |
+| 石炭のトラック 2 形（#1088） | `VSYS_Tatra_138`（1958〜1974） | 1 | `Bulk_Truck_2`（1955〜1974。12t・55km/h）・`RVg_1064_White_Bulk`（1942〜1962。10t・54km/h）。登場 1960 年に pak128 で走る石炭のトラックのうち、登場年が 1960 に近く、1960 年の道路の基準の速さ（60km/h）を超える物。[balance.md](balance.md) 1.1 の定員の決まりでは `Bulk_Truck_2`（12t）が近いが、55km/h で基準の速さに届かないので外した（この決まりの例外。pak256 の進捗管理が承認、2026-12-24） |
+| 長物用のトラック 2 形（#1088） | `Plank_Truck_2`（1970〜） | 2 | 1960 年に走る動力のある木材のトラックは 1 代目の手本の `Wood_Truck_1` だけなので、登場年が ±10 年の段に進んだ。`Wood_Truck_1` は 50km/h で 1960 年の基準の速さ（60km/h）に届かず、世代 2 で値を上げられないため（[balance.md](balance.md) 1.1 の探す順の例外。pak256 の進捗管理が承認、2026-12-24）。値は手本のまま（登場年だけ 1960） |
+| 混載用のトラック 2 形（#1088） | `RVg_1064_White_Goods`（1943〜1966） | 1 | 1960 年に走る動力のある雑貨のトラックはこの 1 台だけ（`Goods_Truck_5` は 1937 年に引退） |
 | 気動車 | `CPH_Motorcar`（1923） | 1 | なし |
 | 気動車の付随車 | `Passanger_waggon_0`（1918） | 1 | `Passanger_waggon_MAITE39`・`caboose_2`・`caboose_3` |
 | 気動車 2 形（#713） | `Evil_P-100_(front_engine)`（1944〜1974） | 1 | `SMC_RT-120`（58 人・85km/h・power 580。1953〜1971）・`Haru_VT98`（80 人・90km/h。1952〜1982）・`SMC_RT-100`（45 人・75km/h。〜1958）・`VT105_Addon`（定員 14・120km/h。1953〜1968。issue の候補だったが、定員が v0.7.0 の 52 から遠い）。基準の定員 52 に近い物（56 人）を選んだ |
@@ -69,7 +72,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 道路の車両
 
-[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck`）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
+[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck` と、2 代目の `coal_truck_2`・`log_truck_2`・`furniture_truck_2`）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -81,11 +84,14 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_oil_truck` | タンクローリー / Tank Truck | `Oel` | 7.6m（仮）・2.4m・2.4m（運転台の上） | 8 | 6 | 40 | 30 | 90 | 4 | 154000 | 13 | 1930 |
 | `pak256_log_truck` | 長物用のトラック / Log Truck | `Holz` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 9 | 50 | 45 | 100 | 4 | 364000 | 23 | 1930 |
 | `pak256_furniture_truck` | 混載用のトラック / Furniture Truck | `Moebel` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 8 | 45 | 35 | 70 | 3 | 415000 | 30 | 1930 |
+| `pak256_coal_truck_2` | 石炭トラック 2 形 / Coal Truck Mk II | `Kohle` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 15 | 65 | 132 | 60 | 11 | 547000 | 29 | 1960 |
+| `pak256_log_truck_2` | 長物用のトラック 2 形 / Log Truck Mk II | `Holz` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 16 | 70 | 88 | 128 | 3 | 898000 | 41 | 1960 |
+| `pak256_furniture_truck_2` | 混載用のトラック 2 形 / Furniture Truck Mk II | `Moebel` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 13 | 62 | 138 | 60 | 7 | 891000 | 46 | 1960 |
 
 - 単位: `speed` は km/h、`weight` は t、`cost`・`runningcost` は 1/100 単位。
 - 大きさと `length` の決まりはサイトの [車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)（手本は pak128。バス 9・郵便 6・石炭 8・長物用と混載用 8）。表の実物の寸法は元の値で、描く大きさではない。絵の車体は `length` × 1.65m に描く（バス 14.85m・郵便 9.9m・石炭・長物用・混載用 13.2m 相当）。絵は同じ「描画位置」の決まりのとおり（車体の前の端が基準点、右側の車線）。どれも 1 タイルに収まるので 256 のセル。
 - 値の手本は上の「値の手本」。
-- **登場年と引退年**: 世代 1 の登場年は、pak256 の開始年（`config/simuconf.tab` の `starting_year`）の 1930。世代 2 は `city_bus` 1958・`post_truck` 1957。引退年は `bus`（1963）と `mail_truck`（1965）にあり、トラック（石炭・長物用・混載用）と世代 2 には無い。方針と一覧は [vehicle-eras.md](vehicle-eras.md)。
+- **登場年と引退年**: 世代 1 の登場年は、pak256 の開始年（`config/simuconf.tab` の `starting_year`）の 1930。世代 2 は `city_bus` 1958・`post_truck` 1957。引退年は `bus`（1963）・`mail_truck`（1965）と、1 代目のトラック 3 台（1968。2 代目の登場 1960 年の 8 年後）にあり、世代 2 には無い。トラックの 2 代目（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960）は [#1088](https://github.com/128-bit-net/pak256/issues/1088)。方針と一覧は [vehicle-eras.md](vehicle-eras.md)。
 - バス: 旅客を運ぶ。郵便のトラック: 運転席は前の 3 割（低い）、荷台の箱は後ろの 7 割。石炭のトラック: 赤い運転席と、上が開いた灰色の荷台。貨物は `Kohle` だけで、炭鉱の出力と発電所の入力と同じ貨物（本体は貨物の名前で結ぶ）。
 - 積み荷の絵: 石炭のトラック（シートの 2 行目。荷台に石炭の山）・長物用のトラック・混載用のトラックが持つ。バスと郵便のトラックは空の絵（`emptyimage`）だけ。連結（`constraint`）・煙（[smoke.md](smoke.md)）は書いていない。発車の音は [sound.md](sound.md)。
 - **長物用と混載用のトラック**（[#249](https://github.com/128-bit-net/pak256/issues/249)。貨物は [goods.md](goods.md)、産業は [industry.md](industry.md)）。どちらも運転席と平らな荷台のトラックで、`style: boxes`・`length` 8（石炭のトラックと同じ長さ）。

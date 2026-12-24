@@ -1,6 +1,6 @@
-"""製油所の案 A（3x3 タイル。#1073）の Blender モデル。MIT License。
+"""製油所（3x3 タイル。#1087。案 A は #1073）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。描くのは render_ideas.py。変種は summer・winter。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。描くのは render_refinery.py。変種は summer・winter。
 奥に蒸留塔 3 本と加熱炉（赤白の煙突）・球形タンク 2 基、真ん中を横切る配管の棚、右に浮き屋根と円すい屋根のタンク、
 左に木の冷却塔と制御室、手前に屋根付きの積み込み場。発電所（煉瓦の大きな棟と切妻）とは、細い塔と丸いタンクの輪郭で分ける。
 """

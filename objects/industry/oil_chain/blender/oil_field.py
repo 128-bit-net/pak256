@@ -1,6 +1,6 @@
-"""油田の案 A（2x2 タイル。#1073）の Blender モデル。MIT License。
+"""油田（2x2 タイル。#1087。案 A は #1073）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。描くのは render_ideas.py。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。描くのは render_oil_field.py。
 変種: summer・winter（コマ 0）と、首振りのコマ <季節>_p1〜p7（1 往復 8 コマ）と、動く部品の無い <季節>_base。
 影は動かさない: どの変種も、コマ 0 の動く部品の影だけを落とし、動く部品そのものは影を落とさない。
 首を振るポンプ 3 基（どれも 1 つのタイルの中に収め、コマ送りの部品がタイルをまたがないようにする）、奥に貯蔵タンク 3 基と防油堤、

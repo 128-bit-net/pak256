@@ -1,4 +1,4 @@
-"""石油の産業の案（#1073）の Blender モデルが共有する部品: 首を振るポンプ・タンク・球形タンク・蒸留塔・加熱炉・配管・冷却塔・給油機・小さなタンクローリー。MIT License。
+"""石油の産業（#1087。案は #1073）の Blender モデルが共有する部品: 首を振るポンプ・タンク・球形タンク・蒸留塔・加熱炉・配管・冷却塔・給油機・小さなタンクローリー。MIT License。
 
 oil_field.py・refinery.py・gas_station.py が読む（bpy が要る）。本番の部品 objects/industry/wood_chain/blender/parts_furniture.py
 （まとめて 1 つのメッシュにする Kit・窓・木・車・地面・雪）を読むだけで、変えない。

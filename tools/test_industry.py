@@ -334,6 +334,39 @@ LIT_MIN = {
 }
 
 
+class ChainTest(unittest.TestCase):
+    """産業の貨物が運べて、街の受け手（給油所・家具店など）が年代の入れ替えで途切れないこと。"""
+
+    def test_goods_have_vehicles(self):
+        with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
+            catg = {d["name"]: d["catg"] for d in yaml.safe_load(f)}
+        carried = set()
+        for p in glob.glob(os.path.join(ROOT, "objects", "vehicle", "**", "*.yaml"), recursive=True):
+            with open(p, encoding="utf-8") as f:
+                docs = yaml.safe_load(f)
+            for d in docs if isinstance(docs, list) else [docs]:
+                if d.get("obj") == "vehicle" and d.get("freight") in catg:
+                    carried.add((d.get("waytype"), catg[d["freight"]]))
+        for p, d in factories():
+            for good in list(d.get("inputgood", [])) + list(d.get("outputgood", [])):
+                self.assertIn(good, catg, p)
+                for way in ("road", "track"):
+                    self.assertIn((way, catg[good]), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
+
+    def test_consumers_do_not_leave_gaps(self):
+        spans = {}
+        for _, d in factories():
+            if not d.get("outputgood"):
+                for good in d.get("inputgood", []):
+                    spans.setdefault(good, []).append((d.get("intro_year", 0), d.get("retire_year", 2999)))
+        for good, group in spans.items():
+            year = min(a for a, _ in group)
+            for intro, retire in sorted(group):
+                if intro <= year:
+                    year = max(year, retire)
+            self.assertGreaterEqual(year, 2999, f"{good} を受ける産業が {year} 年から無い")
+
+
 class LightTest(unittest.TestCase):
     """産業の夜の灯り。front は暖色と白の灯りで、作業灯と赤い灯は back の不透明の画素（docs/player-color.md の「夜と灯りの色」）。"""
 

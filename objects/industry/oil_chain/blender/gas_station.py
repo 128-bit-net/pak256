@@ -1,6 +1,6 @@
-"""給油所の案（1x1 タイル。#1073）の Blender モデル。MIT License。
+"""給油所（1x1 タイル。#1087。案は #1073）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。描くのは render_ideas.py。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。描くのは render_gas_station_a.py・render_gas_station_b.py。
 変種: old_summer・old_winter（案 A。1930 年代。瓦の寄棟の店から、道の側へ屋根が張り出し、丸い球の載った給油機 2 台）、
 new_summer・new_winter（案 B。1970 年代以降。大きな平屋根の下に給油機 4 台、奥にガラスの店、道に向けた看板の塔）。
 看板はしずくの印だけ（会社の名前・商標は入れない）。

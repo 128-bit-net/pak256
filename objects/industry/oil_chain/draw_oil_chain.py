@@ -78,9 +78,9 @@ def station(key, name, intro, retire, note):
 
 
 GAS_A = station("gas_station_a", "pak256_gas_station_1930", 1921, 1970,
-                "給油所（1930 年代の形）。1x1。値は pak128 の TANKE1 に合わせた")
+                "給油所（1930 年代の形）。1x1。値は pak128 の TANKE1 が目安。違いは docs/industry.md")
 GAS_B = station("gas_station_b", "pak256_gas_station", 1970, None,
-                "給油所（1970 年代以降の形）。1x1。値は pak128 の TANKE2 に合わせた")
+                "給油所（1970 年代以降の形）。1x1。値は pak128 の TANKE2 が目安。違いは docs/industry.md")
 
 OBJECTS = [OIL_FIELD, REFINERY, GAS_A, GAS_B]
 

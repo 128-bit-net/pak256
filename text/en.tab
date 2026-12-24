@@ -421,8 +421,6 @@ pak256_mail_van
 Mail Van
 pak256_coal_wagon
 Coal Wagon
-pak256_oil_wagon
-Tank Wagon
 pak256_log_wagon
 Log Wagon
 pak256_mixed_wagon
@@ -445,6 +443,8 @@ pak256_electric_loco_2
 Electric Locomotive Mk II
 pak256_electric_loco
 Electric Locomotive
+pak256_oil_wagon
+Tank Wagon
 pak256_bus
 Bus
 pak256_city_bus
@@ -455,12 +455,18 @@ pak256_post_truck
 Post Van
 pak256_coal_truck
 Coal Truck
-pak256_oil_truck
-Tank Truck
+pak256_coal_truck_2
+Coal Truck Mk II
 pak256_log_truck
 Log Truck
+pak256_log_truck_2
+Log Truck Mk II
 pak256_furniture_truck
 Furniture Truck
+pak256_furniture_truck_2
+Furniture Truck Mk II
+pak256_oil_truck
+Tank Truck
 pak256_tram
 Tram
 pak256_city_tram
@@ -491,16 +497,16 @@ Post
 Mail
 Kohle
 Coal
-Oel
-Crude Oil
-Gasoline
-Petrol
 Holz
 Wood
 Bretter
 Planks
 Moebel
 Furniture
+Oel
+Crude Oil
+Gasoline
+Petrol
 CATEGORY_01
 Piece goods
 CATEGORY_02
