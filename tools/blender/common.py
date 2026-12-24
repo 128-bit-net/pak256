@@ -6,6 +6,7 @@
 """
 import math
 import os
+import re
 import sys
 
 import bmesh
@@ -520,13 +521,17 @@ def render_light_mask(path):
 
 
 # ---- 街灯の足元の淡い光（#1126。tools/lights.py の ground_glow）----
-def glow_point(x, y, z, parent=None):
-    """街灯の足元（ゲームの座標）に、地面の光の中心の目印を置く。parent を回せば目印も一緒に回る。"""
+def glow_point(x, y, z, parent=None, paved=None):
+    """街灯の足元（ゲームの座標）に、地面の光の中心の目印を置く。parent を回せば目印も一緒に回る。
+    paved は舗装の材質の名前の並び。渡すと、光は名前が `_<材質>` で終わる物（Kit の flush が作る物）の面にだけ出る。
+    半径の中に芝・植え込み・車などのある敷地で使う。1 つの場面の目印は、全部に渡すか、全部に渡さない。"""
     e = bpy.data.objects.new("glow", None)
     bpy.context.collection.objects.link(e)
     e.location = G(x, y, z)
     e.parent = parent
     e["glow"] = True
+    if paved:
+        e["paved"] = ",".join(paved)
     return e
 
 
@@ -539,7 +544,18 @@ def render_glow_mask(path):
     全部の面を同じ単色の式に替えて描くので、手前の建物に隠れた所は出ない。目印より lights.GLOW_HEIGHT を超えて高い面は 0。
     1 サンプル・縁のぼかし無し・色の変換無し（Raw）。"""
     bpy.context.view_layer.update()
-    points = [o.matrix_world.translation.copy() for o in bpy.data.objects if "glow" in o]
+    marks = [o for o in bpy.data.objects if "glow" in o]
+    points = [o.matrix_world.translation.copy() for o in marks]
+    paved = {k for o in marks if "paved" in o for k in o["paved"].split(",")}
+    tagged = []
+    if paved:
+        for o in bpy.data.objects:
+            name = re.sub(r"\.\d+$", "", o.name)     # 同じ名前の物に Blender が足す .001
+            if any(name.endswith("_" + k) for k in paved):
+                o["paved"] = 1.0
+                tagged.append(o)
+        if not tagged:
+            raise SystemExit(f"舗装の材質の物が無い: {sorted(paved)}")
     m = bpy.data.materials.new("_glow")
     m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
@@ -565,13 +581,21 @@ def render_glow_mask(path):
         near = math("MAXIMUM", math("SUBTRACT", 1.0, math("DIVIDE", d, lights.GLOW_RADIUS)), 0.0)
         low = math("LESS_THAN", sep.outputs["Z"], p.z + lights.GLOW_HEIGHT)
         val = math("MAXIMUM", val, math("MULTIPLY", near, low))
+    if paved:     # 舗装の物（上で印を付けた物）だけを残す
+        attr = N.new("ShaderNodeAttribute")
+        attr.attribute_type, attr.attribute_name = "OBJECT", "paved"
+        val = math("MULTIPLY", val, attr.outputs["Fac"])
     comb = N.new("ShaderNodeCombineXYZ")
     for k in range(3):
         L.new(val, comb.inputs[k])
     em = N.new("ShaderNodeEmission")
     L.new(comb.outputs[0], em.inputs["Color"])
     L.new(em.outputs[0], N.new("ShaderNodeOutputMaterial").inputs["Surface"])
-    _render_data(path, m)
+    try:
+        _render_data(path, m)
+    finally:
+        for o in tagged:
+            del o["paved"]
 
 
 def _render_data(path, m):

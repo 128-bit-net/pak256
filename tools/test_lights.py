@@ -170,6 +170,14 @@ class GroundGlowTest(unittest.TestCase):
         self.assertEqual((back.tobytes(), front.tobytes()), (before[0].tobytes(), before[1].tobytes()))
 
 
+    def test_skip_green_leaves_grass_alone(self):
+        back = Image.new("RGBA", (12, 8), (150, 148, 140, 255))
+        back.paste((90, 120, 60, 255), (6, 0, 12, 8))
+        front = Image.new("RGBA", (12, 8), (0, 0, 0, 0))
+        lights.ground_glow(back, front, Image.new("L", (24, 16), 255), 2, skip_green=True)
+        self.assertIsNotNone(front.crop((0, 0, 6, 8)).getchannel("A").getbbox())
+        self.assertIsNone(front.crop((6, 0, 12, 8)).getchannel("A").getbbox())
+
     def test_glow_stays_where_the_mask_is(self):
         back = Image.new("RGBA", (12, 8), (150, 148, 140, 255))
         front = Image.new("RGBA", (12, 8), (0, 0, 0, 0))

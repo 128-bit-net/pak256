@@ -88,7 +88,7 @@ def sheet(st, work):
         full.save(os.path.join(work, f"full_{v}.png"))
         at = (int(d) * n * cell, SEASONS.index(s) * n * cell)
         if lit:
-            imgs = moving_parts(st, work, v, full, name) if phases > 1 else lit_parts(level_art(full, name), parts, os.path.join(work, f"{v}_light.png"), n, cell)
+            imgs = moving_parts(st, work, v, full, name) if phases > 1 else lit_parts(level_art(full, name), parts, os.path.join(work, f"{v}_light.png"), n, cell, os.path.join(work, f"{v}_glow.png"))
             for i, img in enumerate(imgs):
                 out.paste(img, (at[0], at[1] + i * size[1]))
         else:
@@ -111,7 +111,7 @@ def moving_parts(st, work, v, full, name):
     for w in frames:
         motion.color_edges(fulls[base], fulls[w], os.path.join(work, f"{w}_mask.png"))
     mask = light_mask(os.path.join(work, f"{v}_light.png"), fulls[base].width)
-    moved, back, fronts = motion.split(fulls[base], [fulls[w] for w in frames], mask)
+    moved, back, fronts = motion.split(fulls[base], [fulls[w] for w in frames], mask, os.path.join(work, f"{v}_glow.png"))
     still = motion.owners(maps[v], maps[base], moved)
     out = [motion.cut(back, still, n, n, SITE_ORIGIN[n], cell, ORIGIN[cell])]
     for w, front in zip(frames, fronts):
@@ -119,7 +119,7 @@ def moving_parts(st, work, v, full, name):
     return out
 
 
-def lit_parts(full, parts, mask_path, n, cell):
+def lit_parts(full, parts, mask_path, n, cell, glow_path=None):
     """灰色の段をそろえた全体の絵 full に灯りを置き（lights.apply。昼の打ち消しを崩さないよう、段をそろえた後に置く）、
     (back, front) を、どちらも parts（cells.assemble のセル）と同じ画素の分け方でタイルごとに切って並べる。
     全体の絵で置いてから切るので、灯りはタイルの継ぎ目で切れない。"""
@@ -127,7 +127,10 @@ def lit_parts(full, parts, mask_path, n, cell):
         raise SystemExit(f"灯りのマスクが無い: {mask_path}")
     mask = light_mask(mask_path, full.width)
     out = []
-    for layer in lights.apply(full, mask, mask.width // full.width):
+    back, front = lights.apply(full, mask, mask.width // full.width)
+    if glow_path:
+        lights.ground_glow_file(back, front, glow_path)
+    for layer in (back, front):
         img = post.Image.new("RGBA", (cell * n, cell * n))
         for (tx, ty), part in parts.items():
             wx, wy = cells.window(tx, ty, n, n, SITE_ORIGIN[n], cell, ORIGIN[cell])

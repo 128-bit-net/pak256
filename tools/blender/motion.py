@@ -51,10 +51,11 @@ def color_edges(base, frame, mask_path):
     return frame
 
 
-def split(base, frames, light_mask):
+def split(base, frames, light_mask, glow_path=None):
     """全体の 1 枚の絵（灰色の段をそろえた後）から (動く所のマスク, back, [front のコマ]) を返す。back と front は RGBA。
 
-    base = 動く部品の無い絵、frames = コマ 0 からの絵、light_mask = コマ 0 の灯りのマスク（`_light.png`）。"""
+    base = 動く部品の無い絵、frames = コマ 0 からの絵、light_mask = コマ 0 の灯りのマスク（`_light.png`）。
+    glow_path = 街灯の足元の光のマスク（`_glow.png`。無ければ置かない）。"""
     mask = Image.new("L", base.size, 0)
     for f in frames:
         mask = ImageChops.lighter(mask, moved(base, f))
@@ -63,6 +64,8 @@ def split(base, frames, light_mask):
     back, over = lights.apply(still, light_mask, light_mask.width // still.width)
     if ImageChops.multiply(mask, over.getchannel("A").point(lambda a: 255 if a else 0)).getbbox():
         raise SystemExit("灯りが動く部品に重なっている")
+    if glow_path:
+        lights.ground_glow_file(back, over, glow_path)     # 動く部品の画素は、下でコマの画素に置き換わる
     fronts = []
     for f in frames:
         front = over.copy()
@@ -72,6 +75,10 @@ def split(base, frames, light_mask):
         fronts.append(front)
     # コマ 0 を重ねた絵は、動きを分ける前の絵と同じ
     want = lights.apply(frames[0], light_mask, light_mask.width // still.width)
+    if glow_path:
+        lights.ground_glow_file(*want, glow_path)
+        want[0].paste(frames[0].convert("RGBA"), (0, 0), ImageChops.multiply(mask, opaque(frames[0])))   # 光は動く部品の下
+        want[1].paste((0, 0, 0, 0), (0, 0), ImageChops.multiply(mask, opaque(frames[0])))
     got = Image.alpha_composite(back, fronts[0])
     if got.tobytes() != Image.alpha_composite(*want).tobytes():
         raise SystemExit("back にコマ 0 を重ねた絵が、分ける前の絵と違う")
