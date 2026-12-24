@@ -27,6 +27,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/smoke`（煙 4 種。絵は Blender） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_smoke.py`・`smoke_spec.py`・`blender/` の `.py` は MIT） |
 | `objects/station/road_stops`（バス停と荷役所。絵は Blender で、`blender/` と `draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/rail_stops`（線路の駅。絵は Blender で、`blender/`・`layout.py`・`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/station/station_houses`（駅舎。絵は Blender で、`blender/`・`house_layout.py`・`draw_houses.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/tram_stops`（路面電車の停留所。絵は Blender で、`blender/` と `draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/ports`（桟橋・岸壁・運河の船着き場・大型船の港。絵は Blender で描いた物） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ports.py`・`layout.py`・`blender/` は MIT） |
 | `objects/station/monorail_stops`（モノレールの駅。絵は Blender で、`blender/`・`layout.py`・`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

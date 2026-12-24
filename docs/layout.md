@@ -39,7 +39,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
 | `objects/smoke/` | 煙（`obj=smoke`。煙突・車両・船）。[smoke.md](smoke.md) | #174 |
 | `objects/river/` | 川（`system_type=255` の水の道。3 段）。[config.md](config.md) の「川」 | #158 |
-| `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
+| `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）・駅舎（`station_houses/`。#1086。絵は Blender）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
 | `objects/vehicle/narrow/` | 狭軌の車両（小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車。[vehicles.md](vehicles.md)） | #637 |
 | `objects/vehicle/wide/` | 広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
