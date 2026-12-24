@@ -24,6 +24,7 @@ ART = (
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
     "station/wide_stops/wide_train_station", "station/wide_stops/wide_freight_station",
     "station/monorail_stops/monorail_station", "station/monorail_stops/monorail_station_elev",
+    "station/monorail_stops/monorail_freight_station",
     *(f"station/{g}_stops/{p}train_station_{k}" for g, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("terminus", "both", "bridge")),
     "ground/temperate/basement",
 )

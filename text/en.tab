@@ -373,6 +373,8 @@ pak256_monorail_station
 Monorail Station
 pak256_monorail_station_elev
 Elevated Monorail Station
+pak256_monorail_freight_station
+Monorail Freight Station
 pak256_narrow_train_station
 Narrow Gauge Station
 pak256_narrow_freight_station
@@ -437,6 +439,10 @@ pak256_cargo_drone
 Cargo Drone
 pak256_monorail
 Monorail
+pak256_monorail_cargo_motor
+Monorail Cargo Motor
+pak256_monorail_container_wagon
+Monorail Container Wagon
 pak256_narrow_diesel_loco
 Narrow Gauge Diesel Locomotive
 pak256_narrow_railcar

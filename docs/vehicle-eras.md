@@ -20,7 +20,7 @@
 | 狭軌 | 小さい気動車・機関車、森林・鉱山の貨車（石炭・木材）。最高 60km/h | 60km/h を超える車両、電化、大量輸送 |
 | 標準軌 | 全部の種類。電化（電気機関車・電車）と高速の旅客は標準軌だけ | — |
 | 広軌 | 大定員の客車、貨車（大量・長距離）。ダブルスタックの貨車は、描き直しの後に足す候補 | 電気機関車・電車・高速の旅客（最高 120km/h） |
-| モノレール | 街の中の旅客車。貨物は無し | 貨物の車両 |
+| モノレール | 街の中の旅客車と、家具を運ぶ動力車 + コンテナの貨車 | — |
 
 ## 1. 今ある車両
 
@@ -67,6 +67,7 @@
 | 飛行機（`air`） | `airliner_large` | 1998 | 2021 | `airliner_a350` |
 | 飛行機（`air`） | `airliner_a350` | 2018 | なし | — |
 | モノレール（`monorail_track`） | `monorail` | 1930 | なし | — |
+| モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon` | 1930 | なし | — |
 | 狭軌（`narrowgauge_track`） | `narrow_railcar`・`narrow_diesel_loco`・`narrow_mixed_wagon`・`narrow_coal_wagon`・`narrow_log_wagon` | 1930 | なし | — |
 | 広軌（`maglev_track`） | `wide_railcar` | 1930 | 1961 | `wide_railcar_2` |
 | 広軌（`maglev_track`） | `wide_railcar_2` | 1953 | 1985 | 無し（機関車 + 客車が受ける） |
@@ -219,7 +220,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 ### 3.6 モノレール（`monorail_track`）
 
-今も `monorail` 1 つ（手本 `yoshi_wup1900`、1901〜1950 年）。
+旅客は今も `monorail` 1 つ（手本 `yoshi_wup1900`、1901〜1950 年）。貨物は `monorail_cargo_motor` と `monorail_container_wagon`（[#1080](https://github.com/128-bit-net/pak256/issues/1080)。1930 年、引退なし）。下の表は旅客の世代の案。
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
@@ -277,6 +278,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `airliner_dc10` | `airliner_a300`（1975 年）（#732） | `L*` が 100% を超え始める 1976 年 |
 | `airliner_md90` | `airliner_a350`（2018 年） | `L*` が 100% を超え始める 2021 年（後継の登場 + 3 年。5〜10 年の決まりより短いが、`L*` 100% 超えの方を優先した。#732） |
 | `monorail` | モノレールの順 1（まだ無い） | なし |
+| `monorail_cargo_motor`・`monorail_container_wagon` | 無し（後継の案はまだ無い） | なし |
 | 狭軌の車両と広軌の混載貨車 | 標準軌の対応する世代 | 標準軌の引退年に合わせる |
 
 ## 5. 足す順の全体

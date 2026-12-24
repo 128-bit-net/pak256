@@ -166,6 +166,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
 | `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py`・`ami_way_mono.py`・`ami_way_rail.py`・`ami_way_crossing.py`・`ami_way_concrete.py`・`ami_way_portal.py`・`ami_way_portal_look.py`・`ami_way_deck.py`・`ami_way_surface.py`・`test_ami_way.py`・`test_way_surface.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
 | `test_monorail_art.py` | モノレールの軌道・高架・トンネルの絵に灰色のまだらが無いことの検査（8 段に落とした灰色で、赤が緑より 1 段上の画素が 1% 未満。#942） |
+| `test_monorail_freight.py` | モノレールの貨物の列車と地上の貨物の駅の絵の検査（大きさと位置・桁の切り欠き・奥の側の台車・灯り、駅の上端が 9.18m より低いこと・列車の通る所・桁の上に奥の物が出ないこと・升のつながり。#1114） |
 | `test_deck_art.py` | 線路・道路の高架・橋・坑口の絵の、同じ検査。赤と緑の差が 1 以下の灰色だけを数え、まくらぎ・砕石の茶色寄りの灰色は数えない（#953） |
 | `test_rail_art.py` | 砂利の線路の灰色のまだら取り（`ami_way_hooks.level_track`・`level_track_in`）と、地上の線路（重ね敷きも）の絵と、高架・橋・坑口の床の上の線路の範囲に、赤紫のまだらが無いこと（8 段に落とした灰色の 0.5% 未満）の検査（#954） |
 | `test_crossing_art.py` | 踏切・跳ね橋・架線のコミット済みの絵に、灰色のまだら（赤紫・緑、夏と雪）が無いこと、上がった跳ね橋の奥の岸に欠けが無いこと、狭軌・広軌の橋の床が線路の道床を隠すこと（#974）、太さ・灯・背板・溝などの値が規格の表と同じこと、警報灯の光る赤 `FF211D` が閉じた絵だけにあること、`look` が `ami_way_crossing.py` の表の名前であること（#955） |

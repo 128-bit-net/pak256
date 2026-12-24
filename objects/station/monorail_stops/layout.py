@@ -40,3 +40,18 @@ BEAM_W = 2.24                     # 桁の幅と上面（道の高さから）�
 BEAM_TOP = 1.85
 # 手前の角の脚の下端は、セル（256px）の下端を越える。越える分だけ絵を上へずらして描き、dat の画像の指定（yoff）で戻す（検査が値を確かめる）
 ELEV_SHIFT = 12
+
+# 地上の貨物の駅（#1114・#1080）。c は、桁の中心から置き場の側が正。奥の向きは c の符号を替える
+CAR_HALF = 2.1                    # 列車の通る所の半幅と高さ（描いた車両。draw_monorail.py の WIDTH_M・HEIGHT_M × 倍率）。駅の物を入れない
+CAR_TOP = 6.0
+DECK_UNDER = 9.18                 # 上を通る線路と道路の高架の床の下面。駅の物の上端は、これより低くする（車庫と同じ。site/spec/canal-monorail-depot.md）
+YARD_C = (2.95, T)                # 置き場の舗装
+TRUCK_LANE = (3.75, 7.15)         # 荷の車の通る帯（白線の内）
+STACK_C = 9.30                    # コンテナを置く列の中心
+CRANE_A = 5.5                     # 門形のクレーンの中心（沿う向き）。升の境をまたがない
+CRANE_LEG_C = (-3.75, 12.10)      # クレーンの脚とレールの中心（桁の向こう側・置き場の外側）
+CRANE_LEG_HALF = 0.50             # 脚の台車の半幅（一番広い所）
+GIRDER_Z = (7.50, 8.42)           # 主げたの下面・上面。積んだ列車（CAR_TOP）より高い
+LIFT_Z = 1.95                     # つったコンテナの底。低くして、手前の向きで後ろの列車を隠しすぎない
+FREIGHT_COLUMNS = (("near", "NS", True), ("near", "EW", True), ("near", "NS", False), ("near", "EW", False),
+                   ("far", "NS", True), ("far", "EW", True), ("far", "NS", False), ("far", "EW", False))   # シートの列: (置き場の側, 桁の向き, クレーンがあるか)

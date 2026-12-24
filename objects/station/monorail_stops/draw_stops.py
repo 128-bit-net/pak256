@@ -1,6 +1,6 @@
 """モノレールの駅の表を書き出す（docs/stations.md の「モノレールの駅」・#156）。MIT License。
 
-PNG は blender/monorail_station*.py を objects/station/rail_stops/blender/render_rail.py が描く（#848）。寸法は layout.py。
+旅客の駅の PNG は blender/monorail_station*.py を objects/station/rail_stops/blender/render_rail.py が描き（#848）、貨物の駅は blender/render_monorail_freight.py が描く。寸法は layout.py。
 向きの 16 通り・シートの並び・表の形は、線路の駅の道具（objects/station/rail_stops/draw_stops.py）を読んで使う。
 違うのは、ホームを跨座式の車両の床の高さ（地面から 2.4m）に、柱の上の台として置くこと。
 
@@ -26,7 +26,23 @@ D = _load("monorail_station_layout", os.path.join(HERE, "layout.py"))
 PLATFORM_Z = D.PLATFORM_Z    # ホームの上面の高さ（車両の検査が読む）
 ELEV_SHIFT = D.ELEV_SHIFT    # 高架の駅の絵を上へずらした分（検査が読む）
 
+def freight_column(layout):
+    """貨物の駅の向き（0〜15。rail_stops/draw_stops.py の先頭の並び）→ シートの列（layout.py の FREIGHT_COLUMNS）。
+
+    クレーンのある升は、単独（両端）と南・東の端。北・西の端と長い駅の中間は、クレーンの無い升（#1080）。
+    """
+    shape, side = layout % 8, "far" if layout >= 8 else "near"
+    crane = shape in (2, 3, 6, 7)
+    return D.FREIGHT_COLUMNS.index((side, ("NS", "EW")[shape % 2], crane))
+
+
 STOPS = {
+    "monorail_freight_station": dict(
+        name="pak256_monorail_freight_station",
+        dat={"waytype": "monorail_track", "enables_ware": 1, "level": 2, "intro_year": 1900},
+        note="モノレールの貨物の駅。桁の脇のコンテナの置き場と門形のクレーン（地上だけ）",
+        columns=[freight_column(i) for i in range(16)],
+    ),
     "monorail_station": dict(
         name="pak256_monorail_station",
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
@@ -48,6 +64,8 @@ def table(key, stop):
     if stop is STOPS["monorail_station_elev"]:
         # 夏と雪の絵の指定（道具の絵の「"> 名前"」は当たらない）
         text = re.sub(rf": ({key}\.\d\.\d+)(?=[,}}])", rf': "\1,0,{ELEV_SHIFT}"', text)
+    if stop is STOPS["monorail_freight_station"]:  # 貨物の駅だけは自分の描画スクリプトを持つ
+        text = text.replace("rail_stops/blender/render_rail.py", "monorail_stops/blender/render_monorail_freight.py")
     return text.replace("# 駅（docs/stations.md）", "# モノレールの駅（docs/stations.md）", 1)
 
 
