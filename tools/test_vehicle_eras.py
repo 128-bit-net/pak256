@@ -21,7 +21,8 @@ from vehicle_testlib import VEHICLE_DIR, load_module  # noqa: E402
 YEARS = range(1930, 2041)
 NO_RETIRE = 3000
 RAIL_LIKE = ("track", "narrowgauge_track", "maglev_track")
-RAIL_ROLES = ("railcar", "railcar_trailer", "loco", "mailvan", "coach", "wagon", "emu", "emu_trailer")
+RAIL_ROLES = ("railcar", "railcar_trailer", "loco", "mailvan", "coach", "wagon", "emu", "emu_trailer",
+              "express_lead", "express_middle", "express_tail")  # 高速の電車（#1089。並びの決まった編成）
 WAYTYPES = RAIL_LIKE + ("road", "water", "tram_track", "monorail_track", "air")
 # 後継が無いまま引退する車両（docs/vehicle-eras.md の 2.3 の 2）。値は引退年
 NO_SUCCESSOR = {
@@ -29,8 +30,10 @@ NO_SUCCESSOR = {
     "pak256_railcar_trailer_2": 1985,  # 同上
     "pak256_wide_railcar_2": 1985,  # 収支の上限。役は機関車 2 形 + 客車が受ける（#733）
 }
+# 今の車両の後継に数えない車両（置き換えずに並ぶ物。今の車両の引退年は変えない。#1089）
+ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear"}
 # 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
-LATER_ROLES = {"emu": 1950, "emu_trailer": 1950}
+LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990}
 # 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
 REQUIRED_GROUPS = (
     "air の Passagiere", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel",
@@ -100,7 +103,7 @@ def role_errors(v):
     role = v["role"]
     if role not in RAIL_ROLES:
         return [f"{name}: role が決まっていない（{role}）"]
-    powered = role in ("loco", "railcar", "emu")
+    powered = role in ("loco", "railcar", "emu", "express_lead", "express_tail")
     ok = (v["power"] > 0) == powered
     if role == "loco":
         ok = ok and v["payload"] == 0 and v["freight"] == "None" and v["engine"] in ("steam", "diesel", "electric")
@@ -169,7 +172,7 @@ def retire_errors(vs):
     for v in vs:
         if v["waytype"] == "air":
             continue
-        later = [s for s in vs if line_of(s) == line_of(v) and s["intro"] > v["intro"]]
+        later = [s for s in vs if line_of(s) == line_of(v) and s["intro"] > v["intro"] and s["name"] not in ALONGSIDE]
         if v["retire"] == NO_RETIRE:
             if any(s["engine"] == v["engine"] for s in later):
                 out.append(f"{v['name']}: 後継があるのに引退年が無い")

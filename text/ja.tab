@@ -553,6 +553,12 @@ pak256_electric_loco_2
 電気機関車 2 形
 pak256_electric_loco
 電気機関車
+pak256_express_emu_lead
+高速の電車の先頭車
+pak256_express_emu_middle
+高速の電車の中間車
+pak256_express_emu_tail
+高速の電車の後ろの先頭車
 pak256_bus
 バス
 pak256_city_bus
@@ -577,12 +583,6 @@ pak256_tram
 路面電車
 pak256_city_tram
 市電
-pak256_express_emu_lead
-高速の電車の先頭車
-pak256_express_emu_middle
-高速の電車の中間車
-pak256_express_emu_tail
-高速の電車の後ろの先頭車
 pak256_lowfloor_tram_front
 低床の路面電車（前の車体）
 pak256_lowfloor_tram_middle

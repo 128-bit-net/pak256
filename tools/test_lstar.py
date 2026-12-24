@@ -177,6 +177,7 @@ class TestLimit(unittest.TestCase):
         for c in lstar.consists(self.vehicles):
             used.add(c.head)
             used.update(c.cars)
+            used.update(n for n, _ in c.extra)  # 並びの決まった編成の続く車両（#1089）
         self.assertEqual(sorted(set(self.vehicles) - used), [], "lstar.py の編成の表に足す")
 
     def broken(self, name, change):
