@@ -285,6 +285,7 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 ## 描き直しの確かめ
 
 - Blender の絵は CI で再現できない（CI は Pillow と makeobj だけ。Cycles の画素は Blender の版・装置（GPU・CPU）で変わりうる）。PNG は git に入れ、描き直しの確かめは手元の `python -X utf8 tools/redraw_check.py --blender`（`--changed` を付けると、変えたファイルを使う物だけを流す。[layout.md](layout.md)。許す幅は下の「検査の許す幅」）。
+- 流す物の絞り方: `--changed` は、訳の表（`text/`）の変更が理由で選ぶ物は無い（描くスクリプトは読まない。追いきれない読み方のあるスクリプトは、何を変えてもいつも選ぶ）。名前で絞るときは、ファイル名・フォルダ名・種の名前がちょうど合う物があればそれだけを選ぶ（`render_rail` は駅の 1 本）。無ければ部分一致になり、その旨と本数が最初に出る。流す前に、選んだ本数と一覧が出るので、想定より多ければ止めて絞り直す。
 - 描く: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。`SHEET_BLENDER` か PATH。約 2 分）。途中の絵とログは `build/blender/town_buildings/<名前>/`（git 無視）。
 - 描いている間も端末やゲームが遅くならないように、Blender は優先度「低」で動く（Windows だけ。[`priority.py`](../tools/blender/priority.py)。道・橋の `tools/ami_way.py` も同じ）。環境変数 `SHEET_PRIORITY` で `below_normal`（通常以下）・`normal`（下げない）にできる（名前と値は AMI と同じ）。
 - Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は CPU で描く 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。GPU で描く 1 本は枠 2 個（`--threads 3`）と、マシン全体で 1 本だけの GPU の鍵を取る（下の「描く装置（GPU・CPU）」）。道・橋の `tools/ami_way.py`（AMI の Eevee の描き）は 1 本 1 枠で、`--threads 1` を渡す（#798。測り: 4 個を並べた描きで CPU の時間が 90 秒 → 77 秒、全体は約 31 秒で同じ、1 個だけの描きも 7.2 秒で同じ。絵は画素まで同じ）。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。

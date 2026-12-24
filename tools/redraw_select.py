@@ -204,6 +204,7 @@ OUTPUTS = {
 
 # 読まれていなくても、絵に関わらないと分かるもの（文書・サイト・CI・検査が読む表）
 IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".gitattributes", "demo/*", "sound/*", "config/*",
+           "text/*",   # 訳の表は描くスクリプトが読まない（tools/test_redraw_select.py が固定する。読めば closure に出る）
            "tools/art_history*", "tools/removed_names.txt", "tools/docs-policy.json", "tools/vehicle_check/*",
            "objects/*.yaml", "objects/*.dat",   # objects/ の表・dat は描くスクリプトが読まない（読めば closure に出る）
            # Pillow の道具だけが書く絵（CI が確かめる）。ほかの絵は、書くか読むスクリプトが分からなければ全部
