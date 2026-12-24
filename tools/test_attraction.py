@@ -14,13 +14,17 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FOLDER = os.path.join(ROOT, "objects", "city", "attraction")
-sys.path[:0] = [FOLDER]
+sys.path[:0] = [HERE, FOLDER]
 import draw_attraction as D  # noqa: E402
+import town_mix  # noqa: E402
 
 CELL, N = D.CELL, D.N
 
 
 class StadiumTest(unittest.TestCase):
+    def test_counted_in_town_mix(self):
+        self.assertIn("attraction", town_mix.CITY_DIRS)
+
     def test_table(self):
         for b in D.BUILDINGS:
             with open(os.path.join(FOLDER, f"{b['key']}.yaml"), encoding="utf-8") as f:
@@ -28,7 +32,8 @@ class StadiumTest(unittest.TestCase):
             self.assertEqual(text, D.table(b))
             d = yaml.safe_load(text)
             self.assertEqual((d["obj"], d["type"], d["dims"]), ("building", "cur", f"{N},{N},{D.LAYOUTS}"))
-            self.assertGreater(d["build_time"], 0)
+            # 値は 8 都市で数えて決めた（小さな街に建たない。docs/buildings.md の「観光地」）
+            self.assertEqual((d["build_time"], d["chance"]), (8000, 100))
             self.assertGreaterEqual(d["intro_year"], 1950)
             for lang in ("ja", "en"):
                 with open(os.path.join(ROOT, "text", f"{lang}.tab"), encoding="utf-8") as f:
@@ -50,6 +55,9 @@ class StadiumTest(unittest.TestCase):
                                 name, *offset = ref.split(",")
                                 stem, row, col = name.split(".")
                                 self.assertEqual((stem, offset), (b["key"], ["-128", "-128"]))
+                                # 列 = 配置 × N + x、行 = 灯り × 2N + 季節（雪は N 行下）+ y
+                                want = (((image == "frontimage") * 2 + (season == 2)) * N + y, layout * N + x)
+                                self.assertEqual((int(row), int(col)), want, ref)
                                 box = (int(col) * CELL, int(row) * CELL, (int(col) + 1) * CELL, (int(row) + 1) * CELL)
                                 empty = sheet.crop(box).getchannel("A").getbbox() is None
                                 if image == "backimage":
