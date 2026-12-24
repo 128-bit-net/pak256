@@ -290,7 +290,9 @@ class KindTest(unittest.TestCase):
 
     def test_one_model_or_picture_selects_only_that_kind(self):
         self.assertEqual(self.kinds(self.DIR + "blender/shop.py"), ["shop"])
-        self.assertEqual(self.kinds(self.DIR + "office.png", self.DIR + "blender/apartment.py"), ["office", "apartment"])
+        self.assertEqual(self.kinds(self.DIR + "office.png", self.DIR + "blender/factory.py"), ["office", "factory"])
+        # 敷地の部品（site_apartment_2.py。#1068）が寸法を読むモデルは、足元が共通なので全部
+        self.assertEqual(self.kinds(self.DIR + "blender/apartment.py"), list(self.keys))
 
     def test_model_imported_by_another_model_selects_both(self):
         self.assertEqual(self.kinds(self.DIR + "blender/row_house.py"), ["house_small", "row_house"])
