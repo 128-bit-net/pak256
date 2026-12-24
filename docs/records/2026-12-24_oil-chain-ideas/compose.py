@@ -67,7 +67,7 @@ def view(back, front, night=False):
             if fp and fp[x, y][3]:
                 w = lights.level(fp[x, y][3]) + 1
                 c = tuple(u + (((v - u) * w) >> 5) for u, v in zip(c, tone(fp[x, y][:3])))
-            px[x, y] = (*c, 255)
+            px[x, y] = (*c, a)      # 街の建物の影は半透明のまま
     return out
 
 
