@@ -39,7 +39,7 @@ _LAYERS = "向きごとに、絵を奥か手前の片方の層だけに描く"
 INTENTIONAL = [
     ("pak256_department_store_arcade", "frontimage", 4, "一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
     ("pak256_office_tower_white", "frontimage", 16, "一番奥の升に見えるのは塔の屋上だけで、夜の灯りが無い（#1052）"),
-    ("pak256_department_store_rooftop", "frontimage", 16, "一番奥の升に見えるのは上の階と屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_department_store_rooftop", "frontimage", 8, "北向きと西向きの一番奥の升に見えるのは屋上だけで、夜の灯りが無い（#1052）"),
     ("pak256_office_tower_twin", "frontimage", 2, "右向きと裏向きの一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
     ("pak256_department_store_corner", "frontimage", 16, "一番奥の升に見えるのは上の階と屋上だけで、夜の灯りが無い（#1052）"),
     ("pak256_office_tower_curved", "frontimage", 20, "一番奥の升（西向きを除く）は屋上だけ、東向きと西向きの前の広場の側の升は広場と低層部の庭だけで、夜の灯りが無い（#1052）"),

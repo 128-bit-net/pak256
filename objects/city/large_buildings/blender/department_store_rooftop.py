@@ -2,10 +2,11 @@
 
 白いタイルの壁と横に連なる窓の 5 階建て。前の角は丸く、屋上は遊園地（観覧車・回転木馬。動かない）、奥に 3 階ぶん高い棟と赤い昇降機の塔。
 1 階は 4 つの面とも飾り窓が続き、通りの庇がぐるりと回る。入口は、面ごとに赤い庇、角は丸い面の真ん中。
-夜は、飾り窓と入口の戸。変種は「<配置>_<季節>」（parts_large の先頭の説明）。
+夜は、飾り窓と入口の戸と、上の階の売り場の窓（階ごとに長く続く。ブラインドの下りた窓は暗いまま）。変種は「<配置>_<季節>」（parts_large の先頭の説明）。
 """
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,6 +74,17 @@ def streets(k):
     B.streetside(k, beds, 130)
 
 
+def night(floors, nb, seed, rate):
+    """上の階の夜に点く窓 {(階, 柱間): 灯りの名前}。売り場なので、階ごとに同じ明るさで、面の rate ほどが続けて点く"""
+    rnd = random.Random(seed)
+    out = {}
+    for fl in range(floors):
+        n = max(1, min(nb, round(nb * rate + rnd.uniform(-1.5, 1.5))))
+        i, name = rnd.randrange(nb - n + 1), rnd.choice(("warm_dim", "warm"))
+        out.update({(fl, j): name for j in range(i, i + n)})
+    return out
+
+
 def walls(k, f, i):
     """1 つの面: 飾り窓・入口・通りの庇・連なる窓・赤い階段室"""
     nb = BAYS[i]
@@ -82,8 +94,9 @@ def walls(k, f, i):
     f.box("white", 0, f.L, -1.0, 1.1, Z2 - 1.15, Z2 - 0.85)
     bw = f.L / nb
     B.canopy(k, f, "rust", "white", (DOORS[i][0] + 1) * bw, 2 * bw + 0.6, 1.6, Z2 - 1.2, 0.7)
-    B.grid(k, f, Z2, FLOORS, FH, 5 if i == 2 else nb, (0.34, 0.0, "steelw"), (2.0, 0.12, "tile"), T=0.35, seed=50 + i, end=0.5 if i == 2 else 1.6,
-           endmt="tile", shade=0.2, sill=0.14, head=(1.7, "tile"))
+    nw = 5 if i == 2 else nb
+    B.grid(k, f, Z2, FLOORS, FH, nw, (0.34, 0.0, "steelw"), (2.0, 0.12, "tile"), T=0.35, seed=50 + i, end=0.5 if i == 2 else 1.6,
+           endmt="tile", shade=0.2, sill=0.14, head=(1.7, "tile"), light=night(FLOORS, nw, 70 + i, 0.7), keep_shade=True)
     f.box("steelw", 0, f.L, -0.6, 0.35, ZT + 1.6, ZT + 1.85)
     if STAIRS[i] is None:
         return
@@ -103,8 +116,9 @@ def back(k):
     """奥の高い棟（事務所と催し場）と、丸い印の付いた昇降機の塔"""
     B.core(k, "g0", BACK, ZR, ZB)
     for i, (s, f) in enumerate(B.rect_faces(k, BACK).items()):
-        B.grid(k, f, ZR, 3, FH, 9 if s[1] == "y" else 3, (0.34, 0.0, "steelw"), (2.0, 0.12, "tile"), T=0.35, seed=60 + i, end=1.6, endmt="tile",
-               shade=0.2, sill=0.14, head=(1.5, "tile"))
+        nb = 9 if s[1] == "y" else 3
+        B.grid(k, f, ZR, 3, FH, nb, (0.34, 0.0, "steelw"), (2.0, 0.12, "tile"), T=0.35, seed=60 + i, end=1.6, endmt="tile",
+               shade=0.2, sill=0.14, head=(1.5, "tile"), light=night(3, nb, 80 + i, 0.5), keep_shade=True)
         a = f.L / 2 if s == "+x" else 6.0                 # 屋上へ出る戸
         if s in ("+x", "+y"):
             f.box("steelw", a - 1.5, a + 1.5, -0.5, 0.2, ZR, ZR + 2.7)

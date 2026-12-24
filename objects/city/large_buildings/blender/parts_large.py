@@ -143,12 +143,13 @@ def poly(k, mt, pts, z0, z1):
 
 # ---------- 外壁 ----------
 def grid(k, f, z0, nfl, fh, nb, pier, span, T=0.35, seed=1, shade=0.12, a0=None, a1=None, end=None, mull=None, sill=0.0,
-         pal=(0, 1, 2, 3), head=None, light=None, doors=(), endmt=None):
+         pal=(0, 1, 2, 3), head=None, light=None, doors=(), endmt=None, keep_shade=False):
     """窓の格子。階 nfl（高さ fh）× 柱間 nb。ガラスは壁の面から T 引っ込む。
     pier = (幅, 出, 材質): 柱型。span = (高さ, 出, 材質): 階ごとの下の腰壁。end: 両端の柱型の幅。mull = (幅, 出, 材質): 柱間の真ん中の縦桟。
     endmt: 両端の柱型の材質（省くと pier と同じ）。
     shade: ブラインドを下ろす割合（続いた 2〜3 間の塊）。head = (高さ, 材質): 一番上の帯。
-    doors: 1 階の、入口にする柱間（腰壁を置かない）。light: 夜に点く窓 {(階, 柱間): 灯りの名前}。点く窓にはブラインドを下ろさない（明るい面に灯りを重ねると、昼の縮小で色が寄る。#962）"""
+    doors: 1 階の、入口にする柱間（腰壁を置かない）。light: 夜に点く窓 {(階, 柱間): 灯りの名前}。点く窓にはブラインドを下ろさない（明るい面に灯りを重ねると、昼の縮小で色が寄る。#962）。
+    keep_shade: ブラインドの下りた窓は、light にあっても点けずにブラインドを残す（昼の絵を変えずに灯りを足すとき）"""
     rnd = random.Random(seed)
     light = light or {}
     a0, a1 = 0.0 if a0 is None else a0, f.L if a1 is None else a1
@@ -166,7 +167,7 @@ def grid(k, f, z0, nfl, fh, nb, pier, span, T=0.35, seed=1, shade=0.12, a0=None,
             g = pal[min(len(pal) - 1, max(0, dark + rnd.choice((-1, 0, 0, 1, 1))))]
             zs, ze = z + span[0], z + fh
             f.box(f"g{g}", b0, b1, -T - 0.05, -T, zs - 0.05, ze + 0.02)
-            name = light.get((fl, i))
+            name = None if keep_shade and run else light.get((fl, i))
             if run:
                 if not name:
                     f.box("gshade", b0, b1, -T, -T + 0.03, ze - (ze - zs) * cover, ze)
