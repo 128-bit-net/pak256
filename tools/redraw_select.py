@@ -59,6 +59,7 @@ KNOWN_CALLS = {
     },
     "objects/industry/blender/lit.py": {
         'Image.open(mask_path)',
+        'Image.open(glow_path)',
         "Image.open(os.path.join(work, f'{season}_light.png'))",
         "Image.open(os.path.join(work, f'{v}_tiles.png'))",
     },

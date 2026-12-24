@@ -120,6 +120,56 @@ class LightsTest(unittest.TestCase):
         self.assertEqual([back.getpixel((x, 0)) for x in (0, 1)], [(0x57, 0x65, 0x6F, 255), (0x4D, 0x4D, 0x4D, 255)])
 
 
+class GroundGlowTest(unittest.TestCase):
+    """街灯の足元の淡い光（#1126。lights.ground_glow）。"""
+
+    def draw(self, color, value=255, size=8, ss=2):
+        back = Image.new("RGBA", (size, size), color + (255,))
+        front = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        lights.ground_glow(back, front, Image.new("L", (size * ss, size * ss), value), ss)
+        return back, front
+
+    def test_day_color_is_kept_and_fast_levels_are_skipped(self):
+        for color in ((60, 60, 60), (150, 148, 140), (205, 208, 212), (236, 238, 240)):
+            back, front = self.draw(color)
+            src = lights._screen_light(lights.GLOW_COLOR)
+            for x, y in ((x, y) for y in range(8) for x in range(8)):
+                r, g, b, a = front.getpixel((x, y))
+                if not a:
+                    self.assertEqual(back.getpixel((x, y)), color + (255,))
+                    continue
+                self.assertEqual((r, g, b), (0x4D, 0x4D, 0x4D))
+                lv = lights.level(a)
+                self.assertFalse(lights.fast_path(lv))
+                under, target = lights._screen(back.getpixel((x, y))[:3]), lights._screen(color)
+                for c, allowed in enumerate((1, 2, 1)):
+                    self.assertLessEqual(abs(lights._blend(under[c], src[c], lv) - target[c]), allowed, (color, x, y))
+
+    def test_grey_under_color_does_not_turn_pink(self):
+        for v in range(64, 232):
+            back = self.draw((v, v, v))[0]
+            for r, g, b, _ in back.get_flattened_data():
+                self.assertFalse(lights._pinkish(r >> 3, g >> 3, b >> 3), v)
+
+    def test_brightness_follows_the_mask(self):
+        def total(value):
+            front = self.draw((150, 148, 140), value)[1]
+            return sum(lights.level(p[3]) + 1 for p in front.get_flattened_data() if p[3])
+
+        self.assertEqual(total(0), 0)
+        self.assertLess(total(100), total(255))
+
+    def test_skips_transparent_special_and_lit_pixels(self):
+        back = Image.new("RGBA", (3, 1), (150, 148, 140, 255))
+        front = Image.new("RGBA", (3, 1), (0, 0, 0, 0))
+        back.putpixel((0, 0), (0, 0, 0, 0))
+        back.putpixel((1, 0), lights._rgb(specialcolors.SPECIAL_COLORS[0]) + (255,))   # 会社の色
+        front.putpixel((2, 0), (1, 2, 3, 100))                                          # 窓の灯り
+        before = back.copy(), front.copy()
+        lights.ground_glow(back, front, Image.new("L", (3, 1), 255), 1)
+        self.assertEqual((back.tobytes(), front.tobytes()), (before[0].tobytes(), before[1].tobytes()))
+
+
 class SaveLitTest(unittest.TestCase):
     """render_buildings.save_lit（動く部品を front に重ねる）を、Blender を流さずに確かめる。"""
 

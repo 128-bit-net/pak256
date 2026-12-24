@@ -46,7 +46,8 @@ def sheet(key, work):
         nx, ny = D.size(key, i)
         full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN[n], player=True)
         full.save(os.path.join(work, f"full_{v}.png"))
-        layers = lit.layers(level_art(full, f"station/station_houses/{key}"), parts, os.path.join(work, f"{v}_light.png"), nx, ny, SITE_ORIGIN[n])
+        layers = lit.layers(level_art(full, f"station/station_houses/{key}"), parts, os.path.join(work, f"{v}_light.png"), nx, ny, SITE_ORIGIN[n],
+                            os.path.join(work, f"{v}_glow.png"))
         for row, img in zip((BACK, FRONT), layers):
             for y in range(ny):
                 for x in range(nx):
