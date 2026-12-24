@@ -109,6 +109,8 @@ BUILDINGS = {
     ),
     "house_small": dict(
         name="pak256_house_small",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1051）
+        height_clearance=0,   # 上に空けておく段数。1 向きの絵から本体が決めていた値（足した向きの冬まで数えても 0）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 1, "chance": 100},
         note="小さな戸建て。2 階建て、棟高 8.6m",
@@ -121,6 +123,8 @@ BUILDINGS = {
     ),
     "row_house": dict(
         name="pak256_row_house",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1051）
+        height_clearance=0,   # 上に空けておく段数。1 向きの絵から本体が決めていた値（冬の番号 5・7 は上端が 1px 越えて、決めさせると 1 になる）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 2, "chance": 100},
         note="長屋・テラスハウス。3 階建て、棟高 11m",
@@ -134,6 +138,8 @@ BUILDINGS = {
     ),
     "apartment_tile": dict(
         name="pak256_apartment_tile",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1051）
+        height_clearance=2,   # 上に空けておく段数。1 向きの絵から本体が決めていた値（足した向きの冬まで数えても 2）
         years=(1980, None),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
@@ -215,6 +221,11 @@ BUILDINGS = {
 }
 
 
+def _layouts(images):
+    """配置ごとの {0: {0: {0: {0: images[n]}}}} の行。"""
+    return [f"  {n}: {{0: {{0: {{0: {{0: {v}}}}}}}}}" for n, v in enumerate(images)]
+
+
 def _seasons(key, row):
     return f"{{0: {key}.{row}.0, 1: {key}.{row}.0, 2: {key}.{row}.1, 3: {key}.{row}.0}}"
 
@@ -232,9 +243,12 @@ def table(key):
     phases = b["anim"][0] if "anim" in b else 1
     if "anim" in b:
         lines.append(f"animation_time: {b['anim'][1]}")
+    layouts = b.get("layouts", 1)   # 向きの数。8 のときは、行が配置 0〜7 の back、続けて 0〜7 の front（render_buildings.py の TURNED）
     lines += [
-        "dims: 1,1,1",
+        f"dims: 1,1,{layouts}",
     ]
+    if "height_clearance" in b:
+        lines.append(f"height_clearance: {b['height_clearance']}  # 上に空けておく段数。向きを足す前に本体が絵から決めていた値（高架・橋の下に建つ条件を変えない）")
     intro, retire = b.get("years", (1900, None))   # 同じ type・level の種類は年代で入れ替える（docs/buildings.md）
     lines.append(f"intro_year: {intro}")
     if retire:
@@ -245,12 +259,13 @@ def table(key):
         "# 季節は backimage の末尾の添字。本体は絵が 4 枚のとき、0 = 夏・1 = 秋・2 = 冬・3 = 春で選び、雪線の上・雪の気候では 2（冬）を使う",
         "# （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。",
         "backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く",
-        "  0: {0: {0: {0: {0: " + _seasons(key, 0) + "}}}}",
+        *_layouts(_seasons(key, n) for n in range(layouts)),
     ]
     if "anim" in b or b.get("lit"):   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
         lines += [
             "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ",
-            "  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p + 1)}" for p in range(phases)) + "}}}}",
+            *(["  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p + 1)}" for p in range(phases)) + "}}}}"] if layouts == 1
+              else _layouts(_seasons(key, layouts + n) for n in range(layouts))),
         ]
     return "\n".join(lines) + "\n"
 
@@ -264,6 +279,8 @@ def main():
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             b = BUILDINGS[key]
             lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in b or b.get("lit") else ""
+            if b.get("layouts", 1) > 1:
+                lit = f"# 向きが {b['layouts']} つ。行は配置の順に back の {b['layouts']} 行、続けて front（夜の灯り）の {b['layouts']} 行。\n"
             f.write(header + lit + table(key))
 
 

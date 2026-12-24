@@ -26,6 +26,8 @@ from vehicle_testlib import NIGHT_LIGHTS  # noqa: E402
 
 BUILDING_DIR = os.path.join(ROOT, "objects", "city", "town_buildings")
 MODEL_DIR = os.path.join(BUILDING_DIR, "blender")
+sys.path.append(MODEL_DIR)
+import turns  # noqa: E402
 CLEAR = (231, 255, 255)
 
 
@@ -200,6 +202,18 @@ def assigned(tree, name):
     return None
 
 
+def value_node(tree, name):
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return node.value
+    return None
+
+
+def render_buildings_value(name):
+    with open(os.path.join(MODEL_DIR, "render_buildings.py"), encoding="utf-8") as f:
+        return assigned(ast.parse(f.read()), name)
+
+
 def sheet_rows(spec):
     """線路の車両のシートの行の名前（0 行 = 空、続いて積んだ絵。freightimagetype の順）。積んだ絵の無い車両は None（1 行だけ）"""
     if not spec.get("freight_image"):
@@ -230,14 +244,19 @@ class ModelContractTest(unittest.TestCase):
             tree = read_tree(name)
             phases = assigned(tree, "PHASES")   # 動きのある物は、季節 x コマ
             want = ("summer", "winter") if phases is None else tuple(f"{s}_p{p}" for s in ("summer", "winter") for p in range(phases))
-            self.assertEqual(assigned(tree, "VARIANTS"), want, name)
+            if name[:-3] in render_buildings_value("TURNED"):   # 向きのある物は、番号の付いた変種も（turns.variants）
+                want = turns.variants(want)
+                got = eval(compile(ast.Expression(value_node(tree, "VARIANTS")), name, "eval"), {"turns": turns})
+            else:
+                got = assigned(tree, "VARIANTS")
+            self.assertEqual(got, want, name)
             self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], name)
             for k in ("CELL", "ORIGIN_Y"):
                 self.assertIn(assigned(tree, k), (None, 256, 192), f"{name} の {k}")  # 建物は 256 のセル・原点 (128,192)
 
     def test_models_do_not_read_the_environment(self):
         # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
-        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py"):
+        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py", "parts_corner.py", "turns.py", "site_apartment.py"):
             with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertNotIn("os.environ", text, name)
@@ -300,20 +319,26 @@ class BuildingTest(unittest.TestCase):
             im = Image.open(os.path.join(BUILDING_DIR, f"{key}.png"))
             b = buildings[key]
             phases = b["anim"][0] if "anim" in b else (1 if b.get("lit") else 0)
-            if phases:   # 灯りと動きのある物: RGBA で、1 行目が back、下の行が front のコマ（render_buildings.save_lit）
-                self.assertEqual((im.mode, im.size), ("RGBA", (512, 256 * (1 + phases))), key)
-                flat = Image.new("RGB", (512, 256), CLEAR)
-                flat.paste(im.crop((0, 0, 512, 256)), (0, 0), im.crop((0, 0, 512, 256)).getchannel("A"))
-                im = flat
+            layouts = b.get("layouts", 1)   # 向きの数。back が配置の順に layouts 行、続けて front（render_buildings.save_turned）
+            if phases:   # 灯りと動きのある物: RGBA で、上の行が back、下の行が front のコマ（render_buildings.save_lit・save_turned）
+                self.assertEqual((im.mode, im.size), ("RGBA", (512, 256 * layouts * (1 + phases))), key)
+                backs = []
+                for n in range(layouts):
+                    row = im.crop((0, 256 * n, 512, 256 * (n + 1)))
+                    flat = Image.new("RGB", (512, 256), CLEAR)
+                    flat.paste(row, (0, 0), row.getchannel("A"))
+                    backs.append(flat)
             else:
                 self.assertEqual((im.mode, im.size), ("RGB", (512, 256)), key)
-            summer, winter = im.crop((0, 0, 256, 256)), im.crop((256, 0, 512, 256))
-            self.assertNotEqual(summer.tobytes(), winter.tobytes(), key)
-            # 足元の菱形（セルの下半分の中ほど）が絵で埋まっている = 原点が (128, 192)
-            self.assertNotEqual(summer.getpixel((128, 190)), CLEAR, key)
-            for cell in (summer, winter):
-                hit = [p for p in cell.getdata() if (p[0] << 16 | p[1] << 8 | p[2]) in SPECIAL and p != CLEAR]
-                self.assertEqual(hit, [], f"{key}: 特別な色に当たる画素がある")
+                backs = [im]
+            for n, row in enumerate(backs):
+                summer, winter = row.crop((0, 0, 256, 256)), row.crop((256, 0, 512, 256))
+                self.assertNotEqual(summer.tobytes(), winter.tobytes(), key)
+                # 足元の菱形（セルの下半分の中ほど）が絵で埋まっている = 原点が (128, 192)
+                self.assertNotEqual(summer.getpixel((128, 190)), CLEAR, f"{key} {n}")
+                for cell in (summer, winter):
+                    hit = [p for p in cell.getdata() if (p[0] << 16 | p[1] << 8 | p[2]) in SPECIAL and p != CLEAR]
+                    self.assertEqual(hit, [], f"{key} {n}: 特別な色に当たる画素がある")
 
 
 BUS_DIR = os.path.join(ROOT, "objects", "vehicle", "road", "bus")
