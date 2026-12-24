@@ -90,7 +90,8 @@ class RealGraphTest(unittest.TestCase):
         # 追いきれない読み方があるスクリプトは、何を変えてもいつも選ばれる（#1108）。増えたら、場所を名指して落ちる。
         # 直し方: 追える書き方にする（import・sys.path に文字の定数で足す）。直せない所だけ redraw_select.py の KNOWN_CALLS に足す
         found = {f"{p}: {c}" for s in self.scripts for p, c in self.graph.untraced(self.graph.closure(s))}
-        self.assertEqual(sorted(found), [])
+        if found:  # assertEqual の差分は長いと省かれるので、全部の場所を出す
+            self.fail("追いきれない読み方:\n" + "\n".join(sorted(found)))
 
     def test_common_part_selects_every_script(self):
         for part in ("tools/blender/render.py", "tools/blender/post.py", "tools/blender/run.py"):
@@ -105,11 +106,12 @@ class RealGraphTest(unittest.TestCase):
         for part, wanted in ((oil + "parts_oil.py", renders),
                              ("objects/industry/wood_chain/blender/parts_furniture.py", renders),
                              ("objects/industry/blender/parts_industry.py", renders),
-                             ("objects/industry/industry_art.py", {oil + "render_oil_field.py"}),
-                             ("objects/industry/oil_chain/draw_oil_chain.py", {oil + "render_oil_field.py"}),
+                             ("objects/industry/industry_art.py", renders),  # 表は render_oil_field が読む。同じ blender/ フォルダなので 4 本
+                             ("objects/industry/oil_chain/draw_oil_chain.py", renders),
                              ("objects/vehicle/road/oil_truck/blender/oil_truck.py", {truck})):
             with self.subTest(part):
-                self.assertEqual(wanted - self.pick(part)[0], set())
+                # 5 本の中では、読むスクリプトだけを選ぶ（いつも選ぶ形に戻っても落ちる）
+                self.assertEqual(self.pick(part)[0] & (renders | {truck}), wanted)
 
     def test_one_model_does_not_select_every_script(self):
         picked, everything = self.pick(VEHICLE + "rail/emu/blender/parts_emu.py")
