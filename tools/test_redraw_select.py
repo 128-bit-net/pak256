@@ -207,6 +207,36 @@ class SelectTest(TempRepo):
         self.assertTrue(S.widths_changed(self.root, "HEAD"))
 
 
+class KindTest(unittest.TestCase):
+    """街の建物を種ごとに選ぶ（#1096）。本物のつながりで確かめる。"""
+    DIR = "objects/city/town_buildings/"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.graph = S.Graph(R.ROOT, S.repo_files(R.ROOT))
+        cls.script = RENDER["buildings"]
+        cls.keys = R.split_keys(R.ROOT, cls.script)
+
+    def kinds(self, *changed, **kw):
+        return S.pick_kinds(self.graph, self.script, self.keys, changed, **kw)
+
+    def test_one_model_or_picture_selects_only_that_kind(self):
+        self.assertEqual(self.kinds(self.DIR + "blender/shop.py"), ["shop"])
+        self.assertEqual(self.kinds(self.DIR + "office.png", self.DIR + "blender/apartment.py"), ["office", "apartment"])
+
+    def test_model_imported_by_another_model_selects_both(self):
+        self.assertEqual(self.kinds(self.DIR + "blender/row_house.py"), ["house_small", "row_house"])
+
+    def test_common_parts_select_every_kind(self):
+        for part in (self.DIR + "blender/ground.py", self.DIR + "blender/turns.py", self.DIR + "blender/parts.py",
+                     self.DIR + "blender/render_buildings.py", "tools/blender/render.py", "tools/greys.py"):
+            with self.subTest(part):
+                self.assertEqual(self.kinds(part, self.DIR + "blender/shop.py"), list(self.keys))
+
+    def test_doubt_selects_every_kind(self):
+        self.assertEqual(self.kinds(self.DIR + "blender/shop.py", everything=["追えない"]), list(self.keys))
+
+
 class CommandTest(TempRepo):
     """redraw_check.py --blender --changed の流し方。"""
 
