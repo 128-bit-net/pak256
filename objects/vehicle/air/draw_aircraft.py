@@ -178,13 +178,13 @@ CONSTELLATION = dict(
 PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, DC3, CONSTELLATION, COMET, B727, DC10, MD90)
 
 # 旅客ヘリコプター（#1081）。実物は Bell 212 級（1968 年・乗客 14 人・そりの脚）。pak128 にヘリは無いので、値は自分で決めた:
-# payload・weight・登場年は実物、cost は小型旅客機（Ju 52）の 1 席あたり、runningcost は L*（90 升）が 64%。
+# payload・weight・登場年は実物、runningcost は L*（90 升）が 64%。cost は docs/balance.md の 1.2（手本の無い車両）で、元が取れる年 8.0 年。
 # 速さ 220km/h は飛行機の基準の速さ（1968 年で 433km/h）の半分ほどで、運賃は下限のまま変わらないので、引退年は置かない（docs/airport.md）
 HELICOPTER = dict(
     name="pak256_helicopter", line="rotor", dir="helicopter", stem="helicopter", cell=256, engine_type="diesel", sound="pak256_airplane.wav",
     yaml_head="# 旅客ヘリコプター。この表は ../draw_aircraft.py、PNG は blender/render_helicopter.py が書き出す（#1081）。直すときはスクリプトを直して流し直す。",
     yaml_comment="# Bell 212 級（胴の真ん中が基準点）。pak128 にヘリは無い。値の決め方は docs/airport.md。",
-    payload=14, speed=220, power=1300, weight=5, gear=50, cost=1640000, runningcost=3, intro_year=1968,
+    payload=14, speed=220, power=1300, weight=5, gear=50, cost=73000, runningcost=3, intro_year=1968,
     real_length_m=13.2,
 )
 ROTORCRAFT = (HELICOPTER,)
