@@ -410,7 +410,7 @@ def openings():
 # ---------------------------------------------------------------- 街と線路に置いた絵（等倍）
 
 def street(snow, night=False):
-    sc = Scene(1400, 760, 560, 60, snow, night)
+    sc = Scene(1400, 700, 720, 30, snow, night)
     s = 1 if snow else 0
     sc.fill()
     for i in range(-9, 14):

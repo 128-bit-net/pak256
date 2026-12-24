@@ -190,7 +190,7 @@ def bed_coal(P, m, x0, full):
         box(f"bfr{y}", x0 - 0.01, x0 + 0.05, y - 0.07, y + 0.07, FLOOR, front_top - 0.05, m["dump_dk"], parent=P)
     hull("gate", [(x + o, y, z) for x, z in ((xb + 0.4, FLOOR), (xb, top - 0.05)) for o in (0.0, 0.08) for y in (-HW + 0.12, HW - 0.12)], m["dump"], P)
     for y in (-0.7, 0.0, 0.7):
-        hull(f"grib{y}", [(x + o, y + q, z) for x, z in ((xb + 0.4, FLOOR + 0.02), (xb, top - 0.07)) for o in (-0.03, 0.03) for q in (-0.07, 0.07)], m["dump_dk"], P)
+        hull(f"grib{y}", [(x + o, y + q, z) for x, z in ((xb + 0.4, FLOOR + 0.02), (xb, top - 0.07)) for o in (-0.012, 0.03) for q in (-0.07, 0.07)], m["dump_dk"], P)
     box("bfloor", xb + 0.42, x0 - 0.02, -HW + 0.1, HW - 0.1, FLOOR, FLOOR + 0.12, m["dump_in"], parent=P)
     if full:
         mound("heap", x0 - 0.06, xb + 0.06, HW - 0.12, top - 0.3, top - 0.08, 2.72,
