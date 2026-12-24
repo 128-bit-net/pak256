@@ -7,7 +7,7 @@ local function way(a, b, name) {
   return e == null ? "" : "[" + name + ": " + e + "]";
 }
 local function c(x, y) { return coord3d(x, y, 0); }
-// 1 升の道は Ctrl を押した指定（始点 = 終点）でしか敷けない
+// 1 升の道は、始点と終点が同じ指定では敷けない。2 升敷いて 1 升を撤去する
 local function one(x, y, ex, ey) {
   local m = way(c(x, y), c(x + ex, y + ey), "pak256_runway");
   local e = command_x(tool_remove_way).work(player_x(0), c(x + ex, y + ey), c(x + ex, y + ey), "" + wt_air);
