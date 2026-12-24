@@ -1,4 +1,4 @@
-"""Blender で描く街の建物（役場・住宅・商業・工業の 17 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
+"""Blender で描く街の建物（役場・住宅・商業・工業）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
 
 このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256。灯りのある物 LIT は、下に front の行を足す）を
 `objects/city/town_buildings/<名前>.png` に書く。表（.yaml）は draw_buildings.py が書く（このスクリプトは書かない）。
@@ -30,19 +30,26 @@ import shadow  # noqa: E402
 OUT = os.path.dirname(HERE)  # objects/city/town_buildings/
 KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehouse",
         "factory", "apartment", "shop", "store", "townhall",
-        "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick")
+        "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
+        "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
+        "shop_roadside", "shop_convenience", "workshop_vault")
 SITE_GREYS = (20, 12)  # 敷地の舗装の灰色の段をそろえる幅（tools/greys.py）。れんがの照り返しで赤く寄る所（R−G 9 まで）も直るよう、建物より広い
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
 GREY_KEYS = ("house_small", "office", "row_house", "factory", "apartment", "shop", "store", "townhall",
-             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick")  # 灰色の面の段をそろえる物（#949）
+             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
+             "house_garage", "house_split_roof", "shop_roadside", "shop_convenience", "workshop_vault")  # 灰色の面の段をそろえる物（#949）
 # 夜の灯りのある物: {名前: コマ数}。シートは一番上が back（コマ 0）、下の行が front のコマ（save_lit）
 LIT = {"office": 4, "shop": 1, "store": 1, "apartment": 1, "house_small": 1, "house_wide": 1, "row_house": 1,
        "townhall": 1, "factory": 1, "workshop": 1, "warehouse": 1,
-       "apartment_tile": 1, "apartment_gable": 1, "store_terrace": 1, "store_round": 1, "office_stone": 1, "office_brick": 1}
+       "apartment_tile": 1, "apartment_gable": 1, "store_terrace": 1, "store_round": 1, "office_stone": 1, "office_brick": 1,
+       "house_bungalow": 1, "house_dormer": 1, "house_garage": 1, "house_split_roof": 1, "house_flat_roof": 1, "house_solar": 1,
+       "shop_roadside": 1, "shop_convenience": 1, "workshop_vault": 1}
 
 
 # 向きが 8 つの建物（dims 1,1,8）。モデルと足元は、変種の名前に配置の番号を持つ（blender/turns.py）
-TURNED = ("row_house", "house_small", "apartment_tile")
+TURNED = ("row_house", "house_small", "apartment_tile",
+          "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
+          "shop_roadside", "shop_convenience", "workshop_vault")
 
 
 def layouts_of(key):
