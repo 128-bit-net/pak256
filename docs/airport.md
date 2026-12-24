@@ -169,7 +169,7 @@
 
 ### ヘリポートの離着陸場・乗り場・旅客ヘリ
 
-[#1081](https://github.com/128-bit-net/pak256/issues/1081)。案は [#1075](https://github.com/128-bit-net/pak256/issues/1075) の [記録](records/2026-12-24_rare-transport-ideas.md)。並びは上と同じ 3 升で、乗り場と格納庫を置く。
+[#1081](https://github.com/128-bit-net/pak256/issues/1081)。案は [#1075](https://github.com/128-bit-net/pak256/issues/1075) の [記録](records/2026-12-24_rare-transport-ideas.md)。並びは上と同じ 3 升で、乗り場と格納庫を置く。ゲームの画面は [記録](records/2026-12-25_heliport.md)。
 
 | `name` | 画面の名前（ja / en） | 中身 |
 |---|---|---|
