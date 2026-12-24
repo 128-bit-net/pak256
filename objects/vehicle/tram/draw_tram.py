@@ -60,11 +60,11 @@ def _lowfloor(part, title, real_length_m, prev, after, **values):
 
 LOWFLOOR = [
     _lowfloor("front", "低床の路面電車の前の車体", 8.25, ["none"], ["pak256_lowfloor_tram_middle"],
-              payload=60, power=220, weight=8, cost=757000, runningcost=24, nose_front_m=0.4),
+              payload=60, power=220, weight=8, cost=757000, runningcost=48, nose_front_m=0.4),
     _lowfloor("middle", "低床の路面電車の中の車体", 4.95, ["pak256_lowfloor_tram_front"], ["pak256_lowfloor_tram_rear"],
-              payload=32, power=220, weight=6, cost=757000, runningcost=20),
+              payload=32, power=220, weight=6, cost=757000, runningcost=40),
     _lowfloor("rear", "低床の路面電車の後ろの車体", 8.25, ["pak256_lowfloor_tram_middle"], ["none"],
-              payload=60, power=220, weight=8, cost=757000, runningcost=24, nose_rear_m=0.25),
+              payload=60, power=220, weight=8, cost=757000, runningcost=48, nose_rear_m=0.25),
 ]
 
 SPECS = [SPEC, SPEC2, *LOWFLOOR]

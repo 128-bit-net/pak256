@@ -14,7 +14,7 @@ speed: 80
 gear: 100
 intro_year: 1995
 cost: 757000
-runningcost: 20
+runningcost: 40
 weight: 6
 length: 3
 constraint:
