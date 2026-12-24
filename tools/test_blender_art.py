@@ -258,7 +258,8 @@ class ModelContractTest(unittest.TestCase):
 
     def test_models_do_not_read_the_environment(self):
         # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
-        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py", "parts_corner.py", "turns.py", "site_apartment.py"):
+        for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py", "parts_corner.py", "turns.py", "site_apartment.py",
+                                   "parts_facade.py", "parts_roof_planes.py", "parts_shopfront.py", "site_house_era.py", "site_shop_era.py"):
             with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertNotIn("os.environ", text, name)
