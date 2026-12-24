@@ -1,0 +1,72 @@
+# 2x2 升の大きな市内建築物。この表は draw_large_buildings.py が、PNG は blender/render_large_buildings.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+obj: building
+name: pak256_department_store_arcade
+copyright: pak256.LongScale チーム
+# 十字のガラスのアーケードの百貨店。れんがの 4 棟（4 階建てと銅の腰折れ屋根）、4 つの面の大きなアーチの入口、真ん中のガラスの丸屋根（37.9m）
+type: com
+level: 4
+chance: 50
+intro_year: 1936
+retire_year: 1965
+# 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
+needs_ground: 1
+cell_size: 512
+dims: 2,2,4
+backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]
+  0:
+    0:
+      0: {0: {0: {0: "department_store_arcade.0.0,-128,-128", 1: "department_store_arcade.0.0,-128,-128", 2: "department_store_arcade.2.0,-128,-128", 3: "department_store_arcade.0.0,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.0.1,-128,-128", 1: "department_store_arcade.0.1,-128,-128", 2: "department_store_arcade.2.1,-128,-128", 3: "department_store_arcade.0.1,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.1.0,-128,-128", 1: "department_store_arcade.1.0,-128,-128", 2: "department_store_arcade.3.0,-128,-128", 3: "department_store_arcade.1.0,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.1.1,-128,-128", 1: "department_store_arcade.1.1,-128,-128", 2: "department_store_arcade.3.1,-128,-128", 3: "department_store_arcade.1.1,-128,-128"}}}
+  1:
+    0:
+      0: {0: {0: {0: "department_store_arcade.0.2,-128,-128", 1: "department_store_arcade.0.2,-128,-128", 2: "department_store_arcade.2.2,-128,-128", 3: "department_store_arcade.0.2,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.0.3,-128,-128", 1: "department_store_arcade.0.3,-128,-128", 2: "department_store_arcade.2.3,-128,-128", 3: "department_store_arcade.0.3,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.1.2,-128,-128", 1: "department_store_arcade.1.2,-128,-128", 2: "department_store_arcade.3.2,-128,-128", 3: "department_store_arcade.1.2,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.1.3,-128,-128", 1: "department_store_arcade.1.3,-128,-128", 2: "department_store_arcade.3.3,-128,-128", 3: "department_store_arcade.1.3,-128,-128"}}}
+  2:
+    0:
+      0: {0: {0: {0: "department_store_arcade.0.4,-128,-128", 1: "department_store_arcade.0.4,-128,-128", 2: "department_store_arcade.2.4,-128,-128", 3: "department_store_arcade.0.4,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.0.5,-128,-128", 1: "department_store_arcade.0.5,-128,-128", 2: "department_store_arcade.2.5,-128,-128", 3: "department_store_arcade.0.5,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.1.4,-128,-128", 1: "department_store_arcade.1.4,-128,-128", 2: "department_store_arcade.3.4,-128,-128", 3: "department_store_arcade.1.4,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.1.5,-128,-128", 1: "department_store_arcade.1.5,-128,-128", 2: "department_store_arcade.3.5,-128,-128", 3: "department_store_arcade.1.5,-128,-128"}}}
+  3:
+    0:
+      0: {0: {0: {0: "department_store_arcade.0.6,-128,-128", 1: "department_store_arcade.0.6,-128,-128", 2: "department_store_arcade.2.6,-128,-128", 3: "department_store_arcade.0.6,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.0.7,-128,-128", 1: "department_store_arcade.0.7,-128,-128", 2: "department_store_arcade.2.7,-128,-128", 3: "department_store_arcade.0.7,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.1.6,-128,-128", 1: "department_store_arcade.1.6,-128,-128", 2: "department_store_arcade.3.6,-128,-128", 3: "department_store_arcade.1.6,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.1.7,-128,-128", 1: "department_store_arcade.1.7,-128,-128", 2: "department_store_arcade.3.7,-128,-128", 3: "department_store_arcade.1.7,-128,-128"}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0:
+      0: {0: {0: {0: "department_store_arcade.4.0,-128,-128", 1: "department_store_arcade.4.0,-128,-128", 2: "department_store_arcade.6.0,-128,-128", 3: "department_store_arcade.4.0,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.4.1,-128,-128", 1: "department_store_arcade.4.1,-128,-128", 2: "department_store_arcade.6.1,-128,-128", 3: "department_store_arcade.4.1,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.5.0,-128,-128", 1: "department_store_arcade.5.0,-128,-128", 2: "department_store_arcade.7.0,-128,-128", 3: "department_store_arcade.5.0,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.5.1,-128,-128", 1: "department_store_arcade.5.1,-128,-128", 2: "department_store_arcade.7.1,-128,-128", 3: "department_store_arcade.5.1,-128,-128"}}}
+  1:
+    0:
+      0: {0: {0: {0: "department_store_arcade.4.2,-128,-128", 1: "department_store_arcade.4.2,-128,-128", 2: "department_store_arcade.6.2,-128,-128", 3: "department_store_arcade.4.2,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.4.3,-128,-128", 1: "department_store_arcade.4.3,-128,-128", 2: "department_store_arcade.6.3,-128,-128", 3: "department_store_arcade.4.3,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.5.2,-128,-128", 1: "department_store_arcade.5.2,-128,-128", 2: "department_store_arcade.7.2,-128,-128", 3: "department_store_arcade.5.2,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.5.3,-128,-128", 1: "department_store_arcade.5.3,-128,-128", 2: "department_store_arcade.7.3,-128,-128", 3: "department_store_arcade.5.3,-128,-128"}}}
+  2:
+    0:
+      0: {0: {0: {0: "department_store_arcade.4.4,-128,-128", 1: "department_store_arcade.4.4,-128,-128", 2: "department_store_arcade.6.4,-128,-128", 3: "department_store_arcade.4.4,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.4.5,-128,-128", 1: "department_store_arcade.4.5,-128,-128", 2: "department_store_arcade.6.5,-128,-128", 3: "department_store_arcade.4.5,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.5.4,-128,-128", 1: "department_store_arcade.5.4,-128,-128", 2: "department_store_arcade.7.4,-128,-128", 3: "department_store_arcade.5.4,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.5.5,-128,-128", 1: "department_store_arcade.5.5,-128,-128", 2: "department_store_arcade.7.5,-128,-128", 3: "department_store_arcade.5.5,-128,-128"}}}
+  3:
+    0:
+      0: {0: {0: {0: "department_store_arcade.4.6,-128,-128", 1: "department_store_arcade.4.6,-128,-128", 2: "department_store_arcade.6.6,-128,-128", 3: "department_store_arcade.4.6,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.4.7,-128,-128", 1: "department_store_arcade.4.7,-128,-128", 2: "department_store_arcade.6.7,-128,-128", 3: "department_store_arcade.4.7,-128,-128"}}}
+    1:
+      0: {0: {0: {0: "department_store_arcade.5.6,-128,-128", 1: "department_store_arcade.5.6,-128,-128", 2: "department_store_arcade.7.6,-128,-128", 3: "department_store_arcade.5.6,-128,-128"}}}
+      1: {0: {0: {0: "department_store_arcade.5.7,-128,-128", 1: "department_store_arcade.5.7,-128,-128", 2: "department_store_arcade.7.7,-128,-128", 3: "department_store_arcade.5.7,-128,-128"}}}

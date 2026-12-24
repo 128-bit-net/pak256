@@ -42,6 +42,8 @@ ALLOWED = {
     "objects/city/town_buildings/store_round.png": (0x57656F,),
     "objects/city/town_buildings/office_stone.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_brick.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/office_campanile.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/office_slant.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/house_small.png": (0x57656F,),
     "objects/city/town_buildings/house_wide.png": (0x57656F,),
     "objects/city/town_buildings/row_house.png": (0x57656F, 0x4D4D4D),
@@ -49,6 +51,12 @@ ALLOWED = {
     "objects/city/town_buildings/factory.png": (0x57656F,),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F,),
+    "objects/city/large_buildings/department_store_arcade.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口・ガラスの屋根（#1052）
+    "objects/city/large_buildings/office_tower_white.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
+    "objects/city/large_buildings/department_store_rooftop.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
+    "objects/city/large_buildings/office_tower_twin.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口・ガラスの吹き抜け（#1052）
+    "objects/city/large_buildings/department_store_corner.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
+    "objects/city/large_buildings/office_tower_curved.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
     "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),  # 夜の窓・時計の文字盤・街灯の灯り（tools/lights.py。#965・#1028）
     "objects/city/headquarters/hq_2.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),
     "objects/city/headquarters/hq_3.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),
@@ -140,6 +148,12 @@ ALLOWED = {
     "objects/vehicle/rail/emu_trailer/emu_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）と、夜の窓（#963）
     "objects/vehicle/rail/emu_2/emu_2.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#814）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/emu_trailer_2/emu_trailer_2.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）と、夜の窓（#963）
+    "objects/vehicle/rail/express_emu_lead/express_emu_lead.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 高速の電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/rail/express_emu_middle/express_emu_middle.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 高速の電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/rail/express_emu_tail/express_emu_tail.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 高速の電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/lowfloor_tram_front/lowfloor_tram_front.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/lowfloor_tram_middle/lowfloor_tram_middle.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/lowfloor_tram_rear/lowfloor_tram_rear.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar/railcar.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸は下の段。#815）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar_trailer/railcar_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）
     "objects/vehicle/rail/passenger_coach/passenger_coach.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）

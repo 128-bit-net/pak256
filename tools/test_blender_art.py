@@ -319,23 +319,25 @@ class BuildingTest(unittest.TestCase):
             im = Image.open(os.path.join(BUILDING_DIR, f"{key}.png"))
             b = buildings[key]
             phases = b["anim"][0] if "anim" in b else (1 if b.get("lit") else 0)
+            c = b.get("cell", 256)          # 大きいセル（高い事務所）は、足元が真ん中の 256 の升
+            off = (c - 256) // 2
             layouts = b.get("layouts", 1)   # 向きの数。back が配置の順に layouts 行、続けて front（render_buildings.save_turned）
             if phases:   # 灯りと動きのある物: RGBA で、上の行が back、下の行が front のコマ（render_buildings.save_lit・save_turned）
-                self.assertEqual((im.mode, im.size), ("RGBA", (512, 256 * layouts * (1 + phases))), key)
+                self.assertEqual((im.mode, im.size), ("RGBA", (c * 2, c * layouts * (1 + phases))), key)
                 backs = []
                 for n in range(layouts):
-                    row = im.crop((0, 256 * n, 512, 256 * (n + 1)))
-                    flat = Image.new("RGB", (512, 256), CLEAR)
+                    row = im.crop((0, c * n, c * 2, c * (n + 1)))
+                    flat = Image.new("RGB", (c * 2, c), CLEAR)
                     flat.paste(row, (0, 0), row.getchannel("A"))
                     backs.append(flat)
             else:
                 self.assertEqual((im.mode, im.size), ("RGB", (512, 256)), key)
                 backs = [im]
             for n, row in enumerate(backs):
-                summer, winter = row.crop((0, 0, 256, 256)), row.crop((256, 0, 512, 256))
+                summer, winter = row.crop((0, 0, c, c)), row.crop((c, 0, c * 2, c))
                 self.assertNotEqual(summer.tobytes(), winter.tobytes(), key)
                 # 足元の菱形（セルの下半分の中ほど）が絵で埋まっている = 原点が (128, 192)
-                self.assertNotEqual(summer.getpixel((128, 190)), CLEAR, f"{key} {n}")
+                self.assertNotEqual(summer.getpixel((off + 128, off + 190)), CLEAR, f"{key} {n}")
                 for cell in (summer, winter):
                     hit = [p for p in cell.getdata() if (p[0] << 16 | p[1] << 8 | p[2]) in SPECIAL and p != CLEAR]
                     self.assertEqual(hit, [], f"{key} {n}: 特別な色に当たる画素がある")
@@ -948,7 +950,7 @@ class TramMonorailModelTest(unittest.TestCase):
     CARS = [("tram", s) for s in TRAMS] + [("monorail", s) for s in MONORAIL]
 
     def test_model_rules(self):
-        self.assertEqual((TRAMS, MONORAIL), (("city_tram", "tramcar"), ("monorail",)))
+        self.assertEqual((TRAMS, MONORAIL), (("city_tram", "lowfloor_tram_front", "lowfloor_tram_middle", "lowfloor_tram_rear", "tramcar"), ("monorail",)))
         for line, stem in self.CARS:
             folder = os.path.join(ROOT, "objects", "vehicle", line, stem, "blender")
             tree = read_tree(f"{stem}.py", folder)

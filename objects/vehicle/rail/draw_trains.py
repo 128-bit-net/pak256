@@ -180,6 +180,47 @@ EMU_BODY = (
     ((9.9 - 0.21) / _EMU_L, (9.9 + 0.21) / _EMU_L, 0.5 - 0.77 / 2.8, 0.5 + 0.77 / 2.8, 4.9, ELEC_TOP, ELEC_PANTO, "wall"),  # 集電舟
 )
 EMU_ROWS = (EMU_BODY,)
+# 高速の電車（#1089。Blender の絵。tools/blender/express_emu_parts.py）の外接の検査用の箱。先頭車はパンタグラフが後ろ寄り（後ろの端から 5.6m）、
+# 後ろの先頭車は前後を裏返した位置。中間車は屋根の冷房の覆いまで
+
+
+# 先頭の長い鼻は、鼻の先へ向かって細く低くなる箱を重ねる（角の丸い平面の輪郭は、斜めの向きで四角の箱より内に出る）。
+# （先の端からの距離 2 つ m, 幅の片側の引っ込み（全幅に対する割合）, 上の高さ m）。先の端は車両の前の端から少し内
+_NOSE = ((0.2, 0.9, 0.24, 1.4), (0.9, 2.0, 0.11, 1.9), (2.0, 3.4, 0.04, 2.5), (3.4, 5.0, 0.0, 2.9))
+
+
+def _express_head(panto_t, flip):
+    """先頭車（flip=False）と後ろの先頭車（True = 前後を裏返す）の箱。t は車両の前の端から後ろへの割合"""
+    d = 0.77 / 2.8
+    rows = []
+    # 屋根は丸いので、全幅の箱は肩の高さまで、屋根の頂は真ん中の細い箱にする
+    for near, far, inset, top in (*_NOSE, (5.0, _EMU_L, 0.0, 3.1), (5.0, _EMU_L, 0.25, 3.6)):
+        t0, t1 = near / _EMU_L, far / _EMU_L
+        if flip:
+            t0, t1 = 1.0 - t1, 1.0 - t0
+        rows.append((t0, t1, inset, 1.0 - inset, 0.42, top, ELEC_FRAME, "wall"))
+    rows += [(panto_t - 1.1 / _EMU_L, panto_t + 1.1 / _EMU_L, 0.5 - 0.42 / 2.8, 0.5 + 0.42 / 2.8, 3.6, 4.6, ELEC_PANTO, "wall"),
+             (panto_t - 0.14 / _EMU_L, panto_t + 0.14 / _EMU_L, 0.5 - d, 0.5 + d, 4.9, ELEC_TOP, ELEC_PANTO, "wall")]
+    return (tuple(rows),)
+
+
+EXPRESS_LEAD_ROWS = _express_head((_EMU_L - 5.6) / _EMU_L, False)
+EXPRESS_TAIL_ROWS = _express_head(5.6 / _EMU_L, True)
+EXPRESS_MID_TOP = 3.72
+EXPRESS_MID_ROWS = (((0.0, 1.0, 0.0, 1.0, 0.42, 3.1, ELEC_FRAME, "wall"),
+                     (0.0, 1.0, 0.25, 0.75, 0.42, EXPRESS_MID_TOP, ELEC_FRAME, "wall")),)
+
+
+def _express(part, title, rows, height_m, inset, **values):
+    """高速の電車の 3 両の共通の項目（手本は pak128 の Haru-IR4。速さは線路の制限 160km/h に下げた）。"""
+    return {"name": f"pak256_express_emu_{part}", "role": f"express_{part}", "dir": f"express_emu_{part}", "stem": f"express_emu_{part}",
+            "title": title, "style": "electric", "real_length_m": 20.0, "standards": "高速の電車の中間車" if part == "middle" else "高速の電車の先頭車（パンタグラフ込み。後ろの先頭車も同じ）", "width_m": 2.8, "height_m": height_m,
+            "floor_m": 0.42, "bogie_width_m": 2.2, "boxes_rows": rows, "freight": "Passagiere",
+            **({"sound": "pak256_railcar.wav"} if values.get("engine_type") else {}),
+            "speed": 160, "intro_year": 1990, "blender": True, "player_body": True, "night_lights": True,
+            "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": inset, **values}
+
+
 # 連結器の頭（電車の parts_emu.py・parts_emu_2.py の cph。幅 0.56m・高さ 0.84〜1.0m）。gap_trim_m の車両は、車体を短くしても頭を車両の端に残す
 COUPLER_WIDTH_M = 0.56
 COUPLER_Z = (0.84, 1.0)
@@ -507,6 +548,13 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
+    # 高速の電車（#1089）。先頭車 → 中間車（1 両以上。0 両だと収支の上限を超えるので組めない）→ 後ろの先頭車の順にだけつながる
+    _express("lead", "高速の電車の先頭車", EXPRESS_LEAD_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="front",
+             payload=41, power=840, gear=136, weight=34, cost=12694000, runningcost=130),
+    _express("middle", "高速の電車の中間車", EXPRESS_MID_ROWS, EXPRESS_MID_TOP, 0.2, payload=63, power=0, gear=100, weight=29,
+             cost=2943000, runningcost=22),
+    _express("tail", "高速の電車の後ろの先頭車", EXPRESS_TAIL_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="rear",
+             payload=60, power=840, gear=136, weight=44, cost=14885000, runningcost=185),
 ]
 
 
@@ -519,6 +567,15 @@ PREV_ROLES = {
     "mailvan": LOCO_KINDS + ("railcar", "railcar_trailer", "coach", "mailvan"),
     "wagon": LOCO_KINDS + ("mailvan", "wagon"),  # 気動車・付随車・客車の後ろにはつながない
     "emu_trailer": ("emu", "emu_trailer"),  # 電車は電車だけ
+    "express_lead": (),  # 高速の電車の先頭車は、前に何もつながない
+    "express_middle": ("express_lead", "express_middle"),
+    "express_tail": ("express_middle",),
+}
+# 役ごとの、後ろにつなげる役（ここに無い役は、後ろを指定しない）。() は後ろに何もつながない
+NEXT_ROLES = {
+    "express_lead": ("express_middle",),
+    "express_middle": ("express_middle", "express_tail"),
+    "express_tail": (),
 }
 
 
@@ -531,7 +588,9 @@ def couple(vehicles):
     """constraint_prev を、表の並びの順で役（role）から埋める。"""
     for spec in vehicles:
         if spec["role"] in PREV_ROLES:
-            spec["constraint_prev"] = [s["name"] for s in vehicles if kind_of(s) in PREV_ROLES[spec["role"]]]
+            spec["constraint_prev"] = [s["name"] for s in vehicles if kind_of(s) in PREV_ROLES[spec["role"]]] or ["none"]
+        if spec["role"] in NEXT_ROLES:
+            spec["constraint_next"] = [s["name"] for s in vehicles if kind_of(s) in NEXT_ROLES[spec["role"]]] or ["none"]
 
 
 couple(VEHICLES)
@@ -632,6 +691,9 @@ def yaml_lines(spec):
     if "constraint_prev" in spec:  # 先頭にならない車両（連結の指定した物の後ろだけにつながる）
         lines += ["constraint:", "  prev:"]
         lines += [f"    {i}: {name}" for i, name in enumerate(spec["constraint_prev"])]
+        if "constraint_next" in spec:
+            lines += ["  next:"]
+            lines += [f"    {i}: {name}" for i, name in enumerate(spec["constraint_next"])]
     lines += [
         "emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）",
     ]

@@ -8,11 +8,14 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import datgen  # noqa: E402
 import town_mix  # noqa: E402
 
+CITY = os.path.join(os.path.dirname(HERE), "objects", "city")
 BUILDINGS = os.path.join(os.path.dirname(HERE), "objects", "city", "town_buildings")
 SETS = os.path.join(HERE, "town_mix_sets.yaml")
 
@@ -100,9 +103,94 @@ class SetTest(unittest.TestCase):
             self.assertEqual(sorted(n for n, t in applied[name].items() if years(t)[2]), kept, name)
         self.assertEqual(sorted(set(applied["E2"]) - set(dats)), ["house_small_b", "house_wide_b", "shop_b", "workshop_b"])
 
+    def test_big_writes_build_time_for_attractions(self):
+        big = {"type": "cur", "level": 4, "dims": [2, 2], "chance": 100, "intro_year": 1900, "build_time": 6000}
+        self.assertIn("\nbuild_time=6000\n", town_mix.big_dat("x", big))
+        del big["build_time"]
+        self.assertNotIn("build_time", town_mix.big_dat("x", big))
+
+    def test_big_adds_a_multi_tile_building(self):
+        big = {"type": "com", "level": 4, "dims": [2, 2], "chance": 30, "intro_year": 1930}
+        out = town_mix.apply_set(DATS, {"big": {"mall": big}})
+        self.assertIn("dims=2,2,4\n", out["mall"])
+        self.assertIn("backimage[3][1][1][0][0][3]=mall.0.15\n", out["mall"])
+        self.assertEqual(town_mix.sizes_of(out.values()),
+                         {"pak256_a": 1, "pak256_b": 1, "pak256_c": 1, "pak256_mall": 4})
+        with self.assertRaises(ValueError):
+            town_mix.apply_set(DATS, {"big": {"a": big}})
+        with self.assertRaises(ValueError):
+            town_mix.apply_set(DATS, {"big": {"mall": {"type": "com"}}})
+
+    def test_use_table_shows_every_use_and_the_difference(self):
+        def run(res, com, ind, city_ind):
+            return {"large": {"buildings": {"res1": res, "com3": com, "ind3": ind},
+                              "cities": [{"buildings": {"ind3": n}, "names": {}} for n in city_ind]}}
+
+        text = town_mix.use_table({("now", "on1990"): [run(50, 25, 25, [10, 15])], ("x", "on1990"): [run(50, 50, 0, [0, 0])]})
+        now, x = text.splitlines()[2:]
+        self.assertIn("| 25（25.0%） | 10 |", now)
+        self.assertIn("| 0（0.0%・-25.0pt） | 0 |", x)
+        self.assertIn("0（-25）", x)
+
     def test_types_of(self):
         self.assertEqual(town_mix.types_of(DATS.values()),
                          {"pak256_a": ("res", 1), "pak256_b": ("res", 1), "pak256_c": ("com", 2)})
+
+
+class CityDirTest(unittest.TestCase):
+    """make_paks は、town_buildings と large_buildings の両方の dat を組に入れる（#1052）。makeobj は呼ばない。"""
+
+    def make(self, spec=None):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for kind in town_mix.CITY_DIRS:
+            folder = os.path.join(tmp.name, "build", "dat", "city", kind)
+            os.makedirs(folder)
+            for path in glob.glob(os.path.join(CITY, kind, "*.yaml")):
+                with open(os.path.join(folder, os.path.basename(path)[:-5] + ".dat"), "w", encoding="utf-8") as f:
+                    f.write(datgen.yaml_to_dat(path))
+        os.makedirs(os.path.join(tmp.name, "build", "pak"))
+        for kind in town_mix.CITY_DIRS:
+            open(os.path.join(tmp.name, "build", "pak", f"city.{kind}.pak"), "wb").close()
+        out, made = os.path.join(tmp.name, "out"), {}
+
+        def makeobj(cmd, **kwargs):
+            made[os.path.basename(cmd[2])] = {os.path.basename(p)[:-4] for p in cmd[3:]}
+
+        with mock.patch.object(town_mix, "ROOT", tmp.name), mock.patch.object(town_mix.subprocess, "run", makeobj), \
+                mock.patch("builtins.print"):
+            town_mix.make_paks(out, {"now": spec or {}})
+        return os.path.join(out, "now"), made
+
+    def test_large_buildings_and_tall_offices_are_counted(self):
+        folder, made = self.make()
+        texts = town_mix.read_dats(os.path.join(folder, "dat")).values()
+        types, sizes = town_mix.types_of(texts), town_mix.sizes_of(texts)
+        for name in ("pak256_office_campanile", "pak256_office_slant"):
+            self.assertEqual((types[name], sizes[name]), (("com", 4), 1), name)
+        self.assertEqual((types["pak256_office_tower_white"], sizes["pak256_office_tower_white"]), (("com", 4), 4))
+        self.assertIn("office_campanile", made["city.town_buildings.pak"])
+        self.assertIn("office_tower_white", made["city.large_buildings.pak"])
+        self.assertFalse(made["city.town_buildings.pak"] & made["city.large_buildings.pak"])
+
+        # 数え: 2×2 の 1 棟（4 升）と 1×1 の事務所 2 棟が、棟・升・段の合計に入る
+        items = "".join(f"{x} {y} pak256_office_tower_white;" for x in (10, 11) for y in (10, 11))
+        items += "20 20 pak256_office_campanile;21 20 pak256_office_slant;"
+
+        class Fake:
+            def sq(self, code, **kwargs):
+                if "get_citizens" in code:
+                    return "100"
+                return items if "local y = 10;" in code else ""
+
+        got = town_mix.count(Fake(), [(70, 80, 0)], types, sizes)
+        self.assertEqual((got["big"], got["big_tiles"], got["level_sum"]), (1, 4, 24))
+        self.assertEqual(got["buildings"], {"com4": 6})
+
+    def test_only_leaves_out_the_other_pak(self):
+        folder, made = self.make({"only": ["office_slant"]})
+        self.assertEqual(made, {"city.town_buildings.pak": {"office_slant"}})
+        self.assertFalse(os.path.exists(os.path.join(folder, "pak", "city.large_buildings.pak")))
 
 
 def result(res1, res3, same=1, stage="large", res2=0, com1=0, ind3=0):
