@@ -39,11 +39,12 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/town_buildings/house_garage", "city/town_buildings/house_split_roof", "city/town_buildings/shop_roadside",
            "city/town_buildings/shop_convenience", "city/town_buildings/workshop_vault",
            "city/town_buildings/office_campanile", "city/town_buildings/office_slant",
-           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
+           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3", "city/attraction/stadium",
            "station/station_houses/station_house_small", "station/station_houses/station_house_large",
            "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
-           "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved") + LIT_INDUSTRY
+           "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved",
+           "city/town_blocks/row_shops", "city/town_blocks/corner_l") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -56,6 +57,7 @@ ALLOW = {
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
     "city/large_buildings/office_tower_twin": 2.0,   # 赤い石の壁に接する淡い石の帯・窓枠・雪の縁の混色（#1052）
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
+    "city/attraction/stadium": 2.0,          # 赤い走路に、薄い雪と白い線が混ざった淡い桃色（赤紫の約 8 割は走路の中。走路の外は 0.6% 未満）
     "city/town_buildings/office_campanile": 3.0,   # 冬の寄棟屋根の、瓦の段の赤茶と白い雪の混色（約 2.7%。夏は段が赤茶のまま。#1052）
     "city/town_buildings/house_garage": 4.0,   # れんがの腰壁・瓦の屋根と白い軒・窓枠の混色（約 3.7%。#1045）
     "city/town_buildings/workshop_vault": 2.0,   # 赤みの茶色の煙突（約 1.5%。#1046）
@@ -94,6 +96,7 @@ def levelled_names():
     names.update(f"station/station_houses/{k}" for k in _load("station/station_houses/house_layout.py").HOUSES)
     names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
     names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
+    names.update(f"city/town_blocks/{b['key']}" for b in _load("city/town_blocks/draw_town_blocks.py").BUILDINGS)
     return names
 
 
@@ -110,7 +113,8 @@ class GreyArtTest(unittest.TestCase):
         computed = {"city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
                     "city/town_buildings/blender/render_buildings.py",
                     "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py",
-                    "station/station_houses/blender/render_houses.py"}
+                    "station/station_houses/blender/render_houses.py",
+                    "city/town_blocks/blender/render_town_blocks.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
             with open(path, encoding="utf-8") as f:

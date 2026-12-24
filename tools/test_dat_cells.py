@@ -66,6 +66,7 @@ INTENTIONAL = [
     ("pak256_runway_overrun", "frontimage", 40, _LAYERS),
     ("pak256_hq_2", "frontimage", 4, _FRONT),
     ("pak256_hq_3", "frontimage", 48, _FRONT),
+    ("pak256_stadium", "frontimage", 32, "向きごとに 2 つの角の升（球技の場・駐車場・木立）は、手前の絵に置く灯りが無い（街灯と塔の灯具は奥の絵にある。#1093）"),
     ("pak256_coal_kraftwerk", "frontimage", 20, _FRONT),
     ("pak256_coal_mine", "frontimage", 4, _FRONT),
     ("pak256_forest_plantation", "frontimage", 32, _FRONT),
