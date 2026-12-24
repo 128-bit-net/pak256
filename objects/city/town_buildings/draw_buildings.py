@@ -117,6 +117,8 @@ BUILDINGS = {
     ),
     "house_wide": dict(
         name="pak256_house_wide",
+        layouts=8,
+        height_clearance=0,   # 上に空けておく段数。1 向きの絵から本体が決めていた値
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 1, "chance": 100},
         note="やや大きな戸建て。2 階建て、棟高 9m",

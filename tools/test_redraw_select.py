@@ -295,7 +295,8 @@ class KindTest(unittest.TestCase):
         self.assertEqual(self.kinds(self.DIR + "blender/apartment.py"), list(self.keys))
 
     def test_model_imported_by_another_model_selects_both(self):
-        self.assertEqual(self.kinds(self.DIR + "blender/row_house.py"), ["house_small", "row_house"])
+        # row_house は house_small と house_wide が読み、house_wide は足元（site_house_wide.py。#1120）が読むので、全部
+        self.assertEqual(self.kinds(self.DIR + "blender/row_house.py"), list(self.keys))
 
     def test_common_parts_select_every_kind(self):
         for part in (self.DIR + "blender/ground.py", self.DIR + "blender/turns.py", self.DIR + "blender/parts.py",

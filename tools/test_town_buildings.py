@@ -163,6 +163,7 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
                                                  "house_solar", "shop_roadside", "shop_convenience", "workshop_vault", "workshop")}
+ROADSIDE_LAYOUTS["house_wide"] = (0, 1, 4, 5, 7)   # 2・3・6 は道が画面の奥
 
 
 def site_problems(name, img, layout=0):
@@ -212,7 +213,7 @@ LIGHT_PIXELS = {
     "office_brick": ((2006, 2006),),
     "factory": ((95, 95),),
     "house_small": ((45, 45), (31, 31), (39, 39), (58, 58), (52, 52), (63, 63), (83, 83), (64, 62)),
-    "house_wide": ((58, 58),),
+    "house_wide": ((58, 58), (77, 77), (84, 84), (63, 63), (138, 138), (109, 109), (117, 117), (112, 112)),
     "office": ((3131, 3131), (3198, 3193), (3198, 3193), (3198, 3193)),   # 看板の線を方立の前に出して、50 画素増えた（#1010）
     "shop": ((162, 162),),
     "store": ((819, 819),),
@@ -363,7 +364,7 @@ class TownBuildingSeasonTest(unittest.TestCase):
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
         new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
                "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")
-        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, "workshop": 0, **dict.fromkeys(new)})
+        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, "workshop": 0, "house_wide": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():
