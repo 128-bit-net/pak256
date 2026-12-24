@@ -180,6 +180,13 @@ class TestLimit(unittest.TestCase):
             used.update(n for n, _ in c.extra)  # 並びの決まった編成の続く車両（#1089）
         self.assertEqual(sorted(set(self.vehicles) - used), [], "lstar.py の編成の表に足す")
 
+    def test_shortest_express_emu_stays_within_the_limit(self):
+        # FORMATIONS は代表の 4 両だけなので、組める最小の 3 両（中間車 1 両）もここで見る（#1089）
+        c = lstar.Consist("express_emu 3 両", "pak256_express_emu_lead",
+                          extra=(("pak256_express_emu_middle", 1), ("pak256_express_emu_tail", 1)))
+        peak = max(x for _, x in lstar.series(self.vehicles, self.goods, self.bonus, c))
+        self.assertLessEqual(peak * 100, LIMIT)
+
     def broken(self, name, change):
         vehicles = copy.deepcopy(self.vehicles)
         change(vehicles[name])

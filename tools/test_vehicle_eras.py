@@ -249,6 +249,7 @@ class VehicleErasTest(unittest.TestCase):
         self.assertIn("pak256_airliner: line", self.broken(lambda by, vs: by["pak256_airliner"].update(line=None)))
         self.assertIn("pak256_emu_2: role railcar", self.broken(lambda by, vs: by["pak256_emu_2"].update(role="railcar")))
         self.assertIn("pak256_coal_wagon: role loco", self.broken(lambda by, vs: by["pak256_coal_wagon"].update(role="loco")))
+        self.assertIn("pak256_express_emu_lead: role express_lead", self.broken(lambda by, vs: by["pak256_express_emu_lead"].update(engine="diesel")))
 
     def test_three_generations_fail(self):
         self.assertIn("3 世代以上", self.broken(lambda by, vs: by["pak256_airliner"].update(retire=NO_RETIRE)))

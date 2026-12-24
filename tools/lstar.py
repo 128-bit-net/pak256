@@ -50,7 +50,7 @@ RAILCAR_TRAILERS = {
     "pak256_emu_2": "pak256_emu_trailer_2",
 }
 PAIR_ONLY = ("pak256_emu", "pak256_emu_2")
-# 並びの決まった編成（#1089。高速の電車は中間車の数が自由で、この形は代表の 4 両。1 両以上なので上限は超えない）。部品の 1 両ずつは数えない。先頭 → (続く車両, 両数)
+# 並びの決まった編成（#1089。高速の電車は中間車の数が自由で、この形は代表の 4 両。最小の 3 両は test_lstar が見る。中間車 8 両以上は重くなって上限を超える）。部品の 1 両ずつは数えない。先頭 → (続く車両, 両数)
 FORMATIONS = {
     "pak256_express_emu_lead": ("express_emu 4 両", (("pak256_express_emu_middle", 2), ("pak256_express_emu_tail", 1))),
     "pak256_lowfloor_tram_front": ("lowfloor_tram 3 車体", (("pak256_lowfloor_tram_middle", 1), ("pak256_lowfloor_tram_rear", 1))),

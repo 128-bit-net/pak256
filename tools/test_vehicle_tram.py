@@ -73,7 +73,7 @@ class TestTram(unittest.TestCase):
                 for i in (0, 2, 3):
                     self.assertLessEqual(abs(box[i] - ex[i]), TOL, msg)
                 pantograph = not spec.get("articulated") or spec["name"] == "pak256_lowfloor_tram_middle"
-                # 連接の前後の車体は、屋根の真ん中の冷房の覆いが肩の高さの箱より 1px 上に出る向きがある
+                # 連接の前後の車体は、屋根の真ん中の冷房の覆いが肩の高さの箱より少し上に出る向きがある（実測で 2.3px）
                 top = min(ex[1], self.wire_y(d, spec) - 8) if pantograph else ex[1] - 1
                 self.assertTrue(top - TOL <= box[1] <= ex[1] + TOL, msg)
 
@@ -92,6 +92,7 @@ class TestTram(unittest.TestCase):
         # 低床の路面電車の大きさは docs/standards.md の行と比べる（測り方は test_screen_size と同じ。#1089）
         rows = standards_rows()
         for name, row in (("pak256_lowfloor_tram_front", "低床の路面電車の前と後ろの車体"),
+                          ("pak256_lowfloor_tram_rear", "低床の路面電車の前と後ろの車体"),
                           ("pak256_lowfloor_tram_middle", "低床の路面電車の中の車体（パンタグラフ込み）")):
             spec = next(s for s in self.mod.SPECS if s["name"] == name)
             target, length = rows[row]
