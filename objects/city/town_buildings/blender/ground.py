@@ -1,22 +1,25 @@
-"""街の建物 19 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
+"""街の建物 28 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
 
 render_buildings.py が、建物の絵とは別に描かせて、建物の後ろに重ねる（建物の画素は変わらない）。変種は次の 3 つ。
 - ref: 何も無い灰色の地面。
 - <建物>_shadow_<季節>: 同じ灰色の地面に、建物と敷地の物の影だけを落とした絵（物はカメラに写さない）。ref との明るさの比が影の濃さ。
 - <建物>_site_<季節>: 敷地の物だけ（背景は透明）。建物はカメラに写さず、敷地の上に影を落とす。
 向きの番号のある建物（TURNED。#1051）は <建物>_<番号>_shadow_<季節>・<建物>_<番号>_site_<季節> も持ち、敷地も建物と一緒に回す（回し方は turns.py）。
-建物ごとの敷地は下の関数（座標は升の中心が原点。正面は +y = 画面の左下）。部品と決まりは parts_ground.py、決めたことは docs/buildings.md の「影と敷地」。
+建物ごとの敷地は下の関数と site_*.py（座標は升の中心が原点。正面は +y = 画面の左下）。部品と決まりは parts_ground.py、決めたことは docs/buildings.md の「影と敷地」。
 """
 import importlib.util
 import os
 
 import bpy
 
+import site_house_era
+import site_shop_era
 import turns
 from common import box, mat
 from parts_corner import outset, poly
 from parts_ground import EDGE, H, Site
 from site_apartment import apartment_tile_corner, apartment_tile_yard
+from site_apartment_2 import apartment_corner, apartment_gable_corner, apartment_gable_yard, apartment_yard
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
@@ -433,10 +436,16 @@ def _no_yard(s):
 SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory,
                              apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick,
                              office_campanile, office_slant)}
+# 年代別の建物（敷地は site_house_era.py・site_shop_era.py。<名前> と <名前>_corner）
+ERAS = {name: site for site, names in ((site_house_era, ("house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar")),
+                                       (site_shop_era, ("shop_roadside", "shop_convenience", "workshop_vault"))) for name in names}
+SITES.update({name: getattr(site, name) for name, site in ERAS.items()})
 # 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地, 番号 4〜7 の敷地)}
 TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
-          "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner)}
+          "apartment_gable": (apartment_gable_yard, apartment_gable_corner), "apartment": (apartment_yard, apartment_corner),
+          "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
+          **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))
                             for what in ("shadow", "site") for season in SEASONS)
 

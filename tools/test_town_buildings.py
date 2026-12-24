@@ -156,9 +156,13 @@ def ground_problems(img):
 # 玄関・搬入口の舗装が升の下の辺（道の側）まで届く建物。小さな戸建てと長屋は踏み石なので届かない
 ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "warehouse", "workshop",
             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
-            "office_campanile", "office_slant")
-# 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所の正面の道は、0（左下）・1（右下）・4（下の角）で見える（#1052）
-ROADSIDE_LAYOUTS = {"office_campanile": (0, 1, 4), "office_slant": (0, 1, 4)}
+            "office_campanile", "office_slant",
+            "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
+            "shop_roadside", "shop_convenience", "workshop_vault")
+# 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所（#1052）と年代の 9 種（#1045・#1046）の正面の舗装は、0（左下）・1（右下）・4（下の角）で見える
+ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
+                                                 "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
+                                                 "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
 
 
 def site_problems(name, img, layout=0):
@@ -199,9 +203,9 @@ def lights_off_building(img, layouts=1, cell=CELL):
 # 夜の灯りの画素の数（#1004 で決めた灯り。front の行ごとの (夏, 冬)）。影や敷地を直しても変わらない。灯りを変えるときは、ここも直す
 LIGHT_PIXELS = {
     "row_house": ((95, 95), (103, 103), (97, 97), (85, 85), (112, 112), (99, 99), (110, 110), (121, 121)),
-    "apartment": ((206, 206),),
+    "apartment": ((206, 206), (274, 274), (342, 342), (278, 278), (632, 632), (214, 211), (538, 538), (388, 387)),
     "apartment_tile": ((337, 337), (277, 277), (261, 261), (371, 371), (408, 408), (161, 161), (325, 325), (266, 266)),
-    "apartment_gable": ((360, 360),),
+    "apartment_gable": ((360, 360), (274, 272), (399, 399), (361, 361), (483, 482), (393, 392), (361, 361), (413, 412)),
     "store_terrace": ((1097, 1097),),
     "store_round": ((1456, 1456),),
     "office_stone": ((1430, 1430),),
@@ -218,6 +222,16 @@ LIGHT_PIXELS = {
     "office_campanile": ((2226, 2226), (2119, 2119), (1851, 1851), (2020, 2020), (2333, 2333), (2116, 2116), (1851, 1851), (1972, 1972)),
     # 冬は、斜めのガラス屋根に雪が載るので、屋根が見える配置（0・1・4・5）は夏より少ない（#1052）
     "office_slant": ((3476, 1923), (3286, 1733), (2214, 2214), (2531, 2531), (3625, 2072), (3344, 1791), (2214, 2214), (2515, 2515)),
+    # 年代の建物（#1045・#1046）
+    "house_bungalow": ((107, 107), (99, 99), (81, 81), (90, 90), (126, 126), (78, 78), (56, 56), (57, 57)),
+    "house_dormer": ((58, 58), (64, 64), (37, 37), (37, 37), (76, 76), (52, 52), (58, 58), (48, 48)),
+    "house_garage": ((50, 50), (58, 56), (82, 82), (56, 56), (59, 59), (73, 73), (61, 61), (69, 69)),
+    "house_split_roof": ((78, 78), (115, 115), (94, 94), (73, 73), (138, 138), (109, 109), (87, 87), (98, 98)),
+    "house_flat_roof": ((79, 79), (141, 141), (66, 66), (67, 67), (221, 221), (173, 173), (108, 108), (117, 117)),
+    "house_solar": ((119, 119), (140, 140), (102, 102), (57, 57), (172, 172), (114, 113), (97, 97), (116, 116)),
+    "shop_roadside": ((202, 202), (167, 165), (52, 52), (42, 42), (180, 180), (60, 60), (53, 53), (37, 37)),
+    "shop_convenience": ((272, 272), (248, 248), (77, 77), (54, 54), (316, 316), (72, 72), (83, 83), (115, 115)),
+    "workshop_vault": ((99, 99), (86, 86), (24, 24), (47, 47), (140, 140), (79, 79), (28, 28), (86, 86)),
 }
 
 
@@ -299,6 +313,11 @@ ERAS = {
     "pak256_office": ("com", 4, 100, 1950, None),
     "pak256_office_campanile": ("com", 4, 100, 1900, None), "pak256_office_slant": ("com", 4, 100, 1970, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
     "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 4, 100, 1900, None),
+    "pak256_house_bungalow": ("res", 1, 100, 1950, None), "pak256_house_dormer": ("res", 1, 100, 1950, None),
+    "pak256_house_garage": ("res", 1, 100, 1980, None), "pak256_house_split_roof": ("res", 1, 100, 1980, None),
+    "pak256_house_flat_roof": ("res", 1, 100, 2010, None), "pak256_house_solar": ("res", 1, 100, 2010, None),
+    "pak256_shop_roadside": ("com", 1, 100, 1950, None), "pak256_shop_convenience": ("com", 1, 100, 1980, None),
+    "pak256_workshop_vault": ("ind", 1, 100, 1950, None),
 }
 
 
@@ -339,10 +358,12 @@ class TownBuildingSeasonTest(unittest.TestCase):
         self.assertTrue(list(buildings()), "街の建物の表が見つからない")
 
     def test_height_clearance_of_turned_buildings(self):
-        """8 向きにした物は、1 向きのときに本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。
-        初めから 8 向きの物（高い事務所 2 種。#1052）は、前の値が無いので書かない。"""
+        """1 向きから 8 向きにした物は、本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。
+        初めから 8 向きの物（高い事務所 2 種〔#1052〕と年代の 9 種）は、前の値が無いので書かない。"""
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
-        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0, "office_campanile": None, "office_slant": None})
+        new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
+               "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")
+        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():
