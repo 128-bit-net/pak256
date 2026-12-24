@@ -118,6 +118,17 @@ class SetTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             town_mix.apply_set(DATS, {"big": {"mall": {"type": "com"}}})
 
+    def test_use_table_shows_every_use_and_the_difference(self):
+        def run(res, com, ind, city_ind):
+            return {"large": {"buildings": {"res1": res, "com3": com, "ind3": ind},
+                              "cities": [{"buildings": {"ind3": n}, "names": {}} for n in city_ind]}}
+
+        text = town_mix.use_table({("now", "on1990"): [run(50, 25, 25, [10, 15])], ("x", "on1990"): [run(50, 50, 0, [0, 0])]})
+        now, x = text.splitlines()[2:]
+        self.assertIn("| 25（25.0%） | 10 |", now)
+        self.assertIn("| 0（0.0%・-25.0pt） | 0 |", x)
+        self.assertIn("0（-25）", x)
+
     def test_types_of(self):
         self.assertEqual(town_mix.types_of(DATS.values()),
                          {"pak256_a": ("res", 1), "pak256_b": ("res", 1), "pak256_c": ("com", 2)})

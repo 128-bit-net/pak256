@@ -18,7 +18,7 @@
 表の「棟数」と割合・段の合計は升の数で数える（1×1 の街では棟の数と同じ）。「大きい棟」は複数の升の建物の棟の数、「大きい升」はその升の割合。
 
 条件は、on（年代設定が入で、保存データの年 1930 のまま）・on1990（1990 年に進めてから育てる）・shift（1930 年に中くらいまで育て、
-1990 年に進めて大きくし、保存して読み直す）・shift2（1930 年に中くらいまで育て、1960 年に進めて 3 段、1990 年に進めて残り）・late（1990 年に始め、2005 年・2020 年に進めて育て続ける）・off（年代設定が切）。
+1990 年に進めて大きくし、保存して読み直す）・shift2（1930 年に中くらいまで育て、1960 年に進めて 3 段、1990 年に進めて残り）・shift3（shift2 の年を 1940・1955・1990 にした物）・late（1990 年に始め、2005 年・2020 年に進めて育て続ける）・off（年代設定が切）。
 回を省くと 1。回を変えると都市の位置がずれる。同じ結果のファイルがあれば流さないので、やり直すときは消す。
 街は輸送なしで、道路の格子を先に敷き、change_size で人口を足して育てる。8 都市（温帯 4・雪の台地 4）。
 """
@@ -40,7 +40,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SAVE = "flat_1024_left_3"
-MODES = ("on", "on1990", "shift", "shift2", "late", "off")
+MODES = ("on", "on1990", "shift", "shift2", "shift3", "late", "off")
 # 温帯の 4 都市の位置。雪の台地の 4 都市は x + 512、高さ 8
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
 # 条件ごとの育て方: (段の名前, 育てる前に進める年, 1 都市ごとに足す人口の区切り)。段の終わりごとに数える
@@ -50,6 +50,9 @@ SHIFT2_STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("mid1960"
 # late は on1990 と同じく 1990 年に始め、2020 年まで育て続ける
 LATE_STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("mid2005", 2005, [4000] * 3),
                ("large", 2020, [4000] * 3 + [1000]))
+# shift3 は shift2 より育てる年を細かくする（1940 年・1955 年・1990 年。1930・40 年代に引退する建物を数えるため）
+SHIFT3_STAGES = (("small", None, []), ("medium", 1940, [4000, 3000]), ("mid1960", 1955, [4000] * 3),
+                 ("large", 1990, [4000] * 3 + [1000]))
 KEYS = ("only", "drop", "copies", "reset_years", "years", "preserve", "big")
 BIG_KEYS = ("type", "level", "dims", "chance", "intro_year")
 NAME = re.compile(r"[A-Za-z0-9-]+(_[A-Za-z0-9-]+)*")   # 結果のファイル名を __ で分けるので、_ は続けて使えない
@@ -250,7 +253,11 @@ def count(g, places, types, sizes):
     by_level = lambda names: dict(collections.Counter(f"{types[n][0]}{types[n][1]}" for n in names))
     names = collections.Counter(grid.values())
     big = {n: t for n, t in names.items() if sizes.get(n, 1) > 1}
-    return {"big": sum(t / sizes[n] for n, t in big.items()), "big_tiles": sum(big.values()),
+    cities = []   # 都市ごとの内訳（工場が 1 つも無い都市や、同じ建物が多い都市を見つける）
+    for x0, y0, _ in places:
+        own = [n for (x, y), n in grid.items() if abs(x - x0) <= 70 and abs(y - y0) <= 70]
+        cities.append({"buildings": by_level(own), "names": dict(collections.Counter(own))})
+    return {"cities": cities, "big": sum(t / sizes[n] for n, t in big.items()), "big_tiles": sum(big.values()),
             "pop": int(pop), "buildings": by_level(grid.values()), "centre": by_level(centre.values()),
             "names": dict(names), "level_sum": sum(types[n][1] for n in grid.values()),
             "pairs": pairs, "same": same}
@@ -268,7 +275,7 @@ def run_one(out, name, mode, index, env, port, shots):
     texts = read_dats(os.path.join(folder, "dat")).values()
     types, sizes = types_of(texts), sizes_of(texts)
     saved = None
-    with game.Game(env, SAVE, port, pak_dir=pak, step_year=mode in ("on1990", "shift", "shift2", "late")) as g:
+    with game.Game(env, SAVE, port, pak_dir=pak, step_year=mode in ("on1990", "shift", "shift2", "shift3", "late")) as g:
         use = g.sq("return world.use_timeline()")
         if use != ("false" if mode == "off" else "true"):
             raise RuntimeError(f"年代設定が {use}")
@@ -280,7 +287,7 @@ def run_one(out, name, mode, index, env, port, shots):
             step_to(1990)
         grow_roads(g, places)
         result = {}
-        for stage, year, steps in {"shift2": SHIFT2_STAGES, "late": LATE_STAGES}.get(mode, STAGES):
+        for stage, year, steps in {"shift2": SHIFT2_STAGES, "shift3": SHIFT3_STAGES, "late": LATE_STAGES}.get(mode, STAGES):
             if mode == "shift" and stage == "large":
                 step_to(1990)
                 result["stepped"] = count(g, places, types, sizes)
@@ -408,6 +415,47 @@ def summarize(results):
     return tables
 
 
+USES = (("res", "住宅"), ("com", "商業"), ("ind", "工業"))
+
+
+def use_table(results, stage="large"):
+    """{(組, 条件): [結果]} から、用途 × 段の升の表を作る。同じ条件の組 now との差と、用途の割合を付ける。
+
+    升の数は回の平均。「工業が最少の都市」は、都市ごとの内訳を持つ結果だけで出す。
+    """
+    means, lows = {}, {}
+    for key, runs in results.items():
+        stages = [r[stage] for r in runs if stage in r]
+        if not stages:
+            continue
+        keys = {k for st in stages for k in st["buildings"]}
+        means[key] = {k: sum(st["buildings"].get(k, 0) for st in stages) / len(stages) for k in keys}
+        per_city = [sum(v for k, v in c["buildings"].items() if k.startswith("ind")) for st in stages for c in st.get("cities", [])]
+        lows[key] = min(per_city) if per_city else None
+    columns = sorted({k for m in means.values() for k in m if k.rstrip("0123456789") in dict(USES)})
+    head = ["組", "条件"] + columns + [f"{label} 升（割合・今との差）" for _, label in USES] + ["工業が最少の都市"]
+    rows = []
+    for (name, mode), m in sorted(means.items(), key=lambda a: (a[0][1], a[0][0] != "now", a[0][0])):
+        base = means.get(("now", mode))
+        total = sum(m.values())
+        cells = [name, mode]
+        for k in columns:
+            diff = f"（{m.get(k, 0) - base.get(k, 0):+.0f}）" if base and name != "now" else ""
+            cells.append(f"{m.get(k, 0):.0f}{diff}")
+        for use, _ in USES:
+            tiles = sum(v for k, v in m.items() if k.rstrip("0123456789") == use)
+            share = 100 * tiles / total if total else 0.0
+            text = f"{tiles:.0f}（{share:.1f}%"
+            if base and name != "now":
+                was = sum(v for k, v in base.items() if k.rstrip("0123456789") == use)
+                text += f"・{share - 100 * was / sum(base.values()):+.1f}pt"
+            cells.append(text + "）")
+        low = lows[(name, mode)]
+        cells.append("-" if low is None else str(low))
+        rows.append(cells)
+    return "\n".join("| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head)] + rows)
+
+
 def read_results(out):
     results = collections.defaultdict(list)
     for path in sorted(glob.glob(os.path.join(out, "*__*__*.json"))):
@@ -461,6 +509,7 @@ def main(argv=None):
             ap.error(f"結果が無い: {out}")
         for stage, rows in tables.items():
             print(f"## {stage}\n\n{format_table(rows)}\n")
+        print(f"## large の用途と段ごとの升\n\n{use_table(read_results(out))}\n")
     return 0
 
 
