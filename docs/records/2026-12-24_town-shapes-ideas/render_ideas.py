@@ -3,6 +3,7 @@
 使い方（リポジトリの直下で。PATH の blender と Pillow が要る。1 本ずつ流す）:
     python -X utf8 docs/records/2026-12-24_town-shapes-ideas/render_ideas.py row_shops slab_flats corner_l twin_towers stadium
     python -X utf8 docs/records/2026-12-24_town-shapes-ideas/render_ideas.py row_shops --assemble    # 描かずに、途中の絵から組む
+    python -X utf8 docs/records/2026-12-24_town-shapes-ideas/render_ideas.py row_shops 0_winter      # その変種だけ描き直して組む
 書く物（このフォルダの cells/）: `<案>_<向き>_<季節>.png`（等倍、RGBA。back = 灯りを打ち消していない昼の絵）・`<案>_<向き>_night.png`（夜の見た目の近似、RGBA）。
 途中の絵とログは build/town_shapes/<案>/（git 無視）。縮め方・灰色の段・灯りの置き方・セルの切り方は本番と同じ道具（tools/blender/post.py・cells.py、tools/greys.py・lights.py）。
 """
@@ -13,7 +14,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "objects", "city", "headquarters", "blender")]
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageChops  # noqa: E402
 
 import cells as C  # noqa: E402
 import lights  # noqa: E402
@@ -64,8 +65,7 @@ def finish(key):
                 print(f"[{key}] {v}: 256 のセルに入らない（{e}）", flush=True)
                 continue
             assert C.reassemble(cs, size, tx, ty, (size // 2, oy), cell, origin).tobytes() == full.tobytes()
-            box = [c.convert("RGB").point(lambda a: a) for c in cs.values()]
-            top = min(min((y for y in range(cell) for x in range(cell) if c.getpixel((x, y)) != post.CLEAR), default=cell) for c in box)
+            top = min(ImageChops.difference(c, Image.new("RGB", c.size, post.CLEAR)).getbbox()[1] for c in cs.values() if c.getcolors(1) is None)
             empty = [t for t, c in cs.items() if all(p == post.CLEAR for p in c.getdata())]
             need = f"{cell} のセル {tx * ty} 枚に入る（上の余り {top}px、空の升 {len(empty)}）"
             break
@@ -88,7 +88,7 @@ def main(*args):
     keys = [a for a in args if a in IDEAS] or list(IDEAS)
     for key in keys:
         if "--assemble" not in args:
-            for v in VARIANTS:
+            for v in [v for v in VARIANTS if v in args] or VARIANTS:
                 t = time.time()
                 work = os.path.join(WORK, key)
                 os.makedirs(work, exist_ok=True)

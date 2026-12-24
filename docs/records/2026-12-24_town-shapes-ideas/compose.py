@@ -146,7 +146,9 @@ def town(key):
         tx, ty = top(x, y)
         px, py = tx + (w - h) * 64, ty + (w + h) * 32     # 敷地の中心
         paste(im, px - 128, py - 192) if im.width == 256 else paste(im, px - size // 2, py - oy0)
-    save(out.convert("RGB"), f"{key}_town.png")
+    drawn = out.convert("RGB")
+    y0 = next(y for y in range(out.height) if len(drawn.crop((0, y, out.width, y + 1)).getcolors(out.width)) > 1)
+    save(drawn.crop((0, max(0, y0 - 16), out.width, out.height)), f"{key}_town.png")
 
 
 def steps8():

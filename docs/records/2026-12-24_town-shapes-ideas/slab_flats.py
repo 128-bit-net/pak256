@@ -85,8 +85,8 @@ def part(k, idx, x0, x1, n):
                 W.box("leaf1", m + 0.5, m + 1.5, 1.05, 1.38, z + 0.7, z + 1.42)
     for b in sorted({*range(0, nb + 1, 2), nb}):          # 棟を縦に割る白い壁
         c = min(L - 0.12, max(a + 0.12, a + bw * b))
-        W.box("white_w", c - 0.12, c + 0.12, 0.0, 1.66, G1 - 0.02, zt + 0.02)
-    W.box("white", a, L, -0.02, 1.72, zt - 0.20, zt + 0.10)
+        W.box("white_w", c - 0.12, c + 0.12, 0.002, 1.66, G1 - 0.02, zt + 0.02)
+    W.box("white", a - (0.02 if idx == 0 else 0), L + (0.02 if idx == 2 else 0), -0.02, 1.72, zt - 0.20, zt + 0.10)   # 端は壁の面と重ねない
     W.cap(a, L, 0.3, 1.72, zt + 0.10, 0.16, 0.0)
     # 裏: 開いた廊下。戸と小窓
     for f in range(n - 1):
@@ -97,10 +97,10 @@ def part(k, idx, x0, x1, n):
             win(B, u + 0.75, z + 0.95, 1.05, 1.15, 2, 1, "alu", sill=None, cur=300 + f * 7 + b, light="warm" if pick(idx, f, b, 9) < 14 else None)
         S.balcony(B, 0.0, L, z + 0.02, 1.45, "white", "concrete_l", 1.05, 0.12, False)
         B.box("alu", 0, L, 1.31, 1.50, z + 1.06, z + 1.14)
-    B.box("white", 0.0, L, 0.0, 1.62, zt - 0.20, zt + 0.06)
+    B.box("white", -(0.02 if idx == 2 else 0), L + (0.02 if idx == 0 else 0), -0.03, 1.62, zt - 0.20, zt + 0.06)
     B.cap(0.0, L, 0.3, 1.6, zt + 0.06, 0.16, 0.0)
     for c in (0.12, L / 2, L - 0.12):
-        B.box("white_w", c - 0.14, c + 0.14, 0.0, 1.52, Z0, zt)
+        B.box("white_w", c - 0.14, c + 0.14, 0.002, 1.52, Z0, zt)
     for i, u in enumerate(spread(0.6, L - 0.6, nb)):
         if i % 3 == 1:
             S.door(B, u, Z0 + 0.15, 1.5, 2.2, "frame_d", "alu", light="entrance")

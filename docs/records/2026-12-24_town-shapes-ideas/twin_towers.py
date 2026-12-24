@@ -74,8 +74,8 @@ def curtain(k, W, u0, u1, seed, doors=(), n=None, awn=True):
                     e = (w - 0.56) / 8 - 0.05
                     W.box(k.lit(g, light), u - e, u + e, 0.0, 0.10, z + 0.08, z + h * 0.62)
                     W.box(k.lit("s4", light), u - e, u + e, 0.0, 0.10, z + h * 0.62 + 0.06, z + h - 0.08)
-        W.box("panel", a - 0.20, a + 0.20, -0.02, 0.30, FL[0] + 0.25, ZP + 0.1)
-    W.box("panel", u1 - 0.20, u1 + 0.20, -0.02, 0.30, FL[0] + 0.25, ZP + 0.1)
+        W.box("panel", a - (0.20 if i else 0.49), a + 0.20, -0.02, 0.30, FL[0] + 0.25, ZP + 0.1)
+    W.box("panel", u1 - 0.20, u1 + 0.49, -0.02, 0.30, FL[0] + 0.25, ZP + 0.1)
     W.box("panel", u0, u1, -0.02, 0.32, Z0 + FL[0] + FL[1] - 0.72, Z0 + FL[0] + FL[1] + 0.34)
 
 

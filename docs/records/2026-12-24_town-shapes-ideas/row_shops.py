@@ -132,7 +132,7 @@ def unit_gable(k, x0, x1):
     W, B, L = ws["+y"], ws["-y"], x1 - x0
     zr = 14.6
     for w in (W, B):
-        w.prism("redbrick", [(0, 9.88), (L, 9.88), (L / 2, zr - 0.1)], -0.45, 0.0)
+        w.prism("redbrick", [(0.01, 9.9), (L - 0.01, 9.9), (L / 2, zr - 0.1)], -0.45, 0.0)
         for s in (-1, 1):                                # 破風の笠石
             e = L / 2 + s * (L / 2 + 0.25)
             w.prism("wstone", [(e, 9.72), (e, 10.10), (L / 2, zr + 0.42), (L / 2, zr + 0.0)], -0.50, 0.14 - 0.01 * s)
@@ -254,7 +254,7 @@ def unit_mansard(k, x0, x1):
     for i, u in enumerate(spread(0.4, L - 0.4, 4)):
         win(W, u, Z1 + 0.15, 1.35, 2.35, 2, 2, sill=None, lintel="wstone", cur=130 + i, light="warm" if i == 2 else None)
     S.balcony(W, 0.6, L - 0.6, Z1 + 0.10, 0.95, "rail_g", "wstone", 0.95, 0.10, True)
-    for q in (0.0, L - 0.55):
+    for q in (0.01, L - 0.56):
         W.box("wstone", q, q + 0.55, 0.0, 0.14, Z1, ze)
     k.box("wstone", x0 + 0.01, x1 - 0.01, YB - 0.35, YF + 0.35, ze, ze + 0.32)
     k.cap(x0 + 0.01, x1 - 0.01, YF - 0.05, YF + 0.35, ze + 0.32, 0.12, 0.0)

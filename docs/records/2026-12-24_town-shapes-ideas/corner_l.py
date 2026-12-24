@@ -72,7 +72,7 @@ def facade(k, W, u0, u1, n, seed, doors=(), zt=ZT):
     """2〜4 階: 付け柱で割った柱間に、窓の対を縦に通す"""
     arcade(k, W, u0, u1, n, seed, doors)
     w = (u1 - u0) / n
-    W.box("wstone", u0, u1, -0.02, 0.30, G1 - 0.45, G1 + 0.05)
+    W.box("wstone", u0 - 0.29, u1 + 0.29, -0.02, 0.30, G1 - 0.45, G1 + 0.04 + 0.02 * (seed % 2))
     W.cap(u0, u1, 0.02, 0.30, G1 + 0.05, 0.10, 0.0)
     for i, u in enumerate(spread(u0, u1, n)):
         g = w / 2 - 0.62
@@ -86,9 +86,10 @@ def facade(k, W, u0, u1, n, seed, doors=(), zt=ZT):
                 W.box("panel_b", u - g + 0.18, u + g - 0.18, 0.0, 0.11, z + 3.15, z + 3.90)
     for i in range(n + 1):
         c = min(u1 - 0.45, max(u0 + 0.45, u0 + w * i))
-        W.box("sand", c - 0.45, c + 0.45, -0.02, 0.24, G1 + 0.05, zt - 0.5)
-        W.box("wstone", c - 0.55, c + 0.55, -0.02, 0.32, zt - 0.95, zt - 0.5)
-        W.box("stone_d", c - 0.52, c + 0.52, -0.02, 0.30, 0.0, 0.62)
+        e0, e1 = 0.45 + 0.23 * (i == 0), 0.45 + 0.23 * (i == n)      # 端の柱は角を回して埋める（隣の面の柱と 1cm ずらす）
+        W.box("sand", c - e0, c + e1, -0.02, 0.24, G1 + 0.05, zt - 0.5)
+        W.box("wstone", c - e0 - 0.10, c + e1 + 0.10, -0.02, 0.34, zt - 0.95, zt - 0.5)
+        W.box("stone_d", c - e0 - 0.07, c + e1 + 0.07, -0.02, 0.31, 0.0, 0.60 + 0.02 * (seed % 2))
 
 
 def wings(k):

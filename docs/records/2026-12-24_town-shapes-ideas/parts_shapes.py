@@ -219,6 +219,8 @@ def win(W, u, z, w, h, nx=2, ny=1, frame="sash_w", sill="wstone", lintel=None, l
     for i in range(1, ny):
         c = z + i * h / ny
         W.box(frame, a0, a1, d, d + 0.09, c - bar / 2, c + bar / 2)
+        if light:                                        # 横の桟も光らせる（残すと、夜に窓が点に割れて見える）
+            W.box(k.lit(frame, light), a0 + 0.18, a1 - 0.18, d, d + 0.096, c - bar / 2, c + bar / 2)
     if sill:
         W.box(sill, a0 - 0.24, a1 + 0.24, d - 0.02, d + 0.22, z - fw - 0.17, z - fw)
         W.cap(a0 - 0.24, a1 + 0.24, d, d + 0.22, z - fw, 0.08, 0.0)
@@ -278,7 +280,7 @@ def storefront(W, u0, u1, z0, z1, frame="alu", panes=None, doors=(), kick=0.45, 
                 q = a if j == 0 else b - w
                 W.box(GOODS[(r + 3 * j) % len(GOODS)], q, q + w, 0.0, 0.05, z0 + kick, z0 + kick + 0.45 + 0.18 * ((r // 7 + j) % 3))
     for c in doors:
-        W.box(frame, c - door_w / 2 - 0.12, c + door_w / 2 + 0.12, -0.05, 0.15, z0, zt + 0.06)
+        W.box(frame, c - door_w / 2 - 0.12, c + door_w / 2 + 0.12, -0.05, 0.15, z0, zt + 0.045)
         for s in (-1, 1):
             q = sorted((c + s * 0.07, c + s * (door_w / 2 - 0.02)))
             W.box(k.lit("shop_lo", light), *q, 0.0, 0.17, z0 + 0.28, z0 + 1.5)
@@ -453,7 +455,7 @@ def tank(k, x, y, z, r=1.15, h=1.9, leg=0.7, mt="panel"):
         k.box("steel", x + c * r * 0.75 - 0.1, x + c * r * 0.75 + 0.1, y + s * r * 0.75 - 0.1, y + s * r * 0.75 + 0.1, z, z + leg)
     k.rod(mt, x, y, z + leg, z + leg + h, r, n=20)
     k.rod("unit", x, y, z + leg + h, z + leg + h + 0.32, r + 0.08, 0.3, n=20)
-    k.disc(x, y, z + leg + h + 0.06, r + 0.04, 0.26)
+    k.disc(x, y, z + leg + h + 0.06, r + 0.04, 0.40)
 
 
 def solar(k, x0, x1, y0, y1, z, nx, ny):
