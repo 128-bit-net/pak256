@@ -157,6 +157,18 @@
 - 前の版の保存データの建物は配置 0 のままで、建て替わった物から向きが付く。
 - 複数の升の建物は、約 4 割が道を向かない（[#1052](https://github.com/128-bit-net/pak256/issues/1052)）。1×1 の向きの決まりは使えない。
 
+### 作り方と道具
+
+向きを持つのは戸建て（`house_small`）・長屋（`row_house`）・集合住宅（`apartment_tile`）。建物を足すときは、この 3 つを手本にする。パスは `objects/city/town_buildings/` から書く。
+
+- **回し方**: `blender/turns.py`。座標は x = 東、y = 南。0〜3 は正面 +y の形を番号ごとに -90 度ずつ回し、4〜7 は +y と +x の角を向く形を同じように回す。建物と敷地を根（親）ごと回し、光とカメラは回さない。画面に見える面は `seen(n)`、カメラに近い端は `near_end(n, side)`（戸を隠す袖壁などを置かない側を決める）。
+- **モデル**: `VARIANTS` を `turns.variants(...)` にし、番号 0 の形は変えない。
+- **角の形（4〜7）**: 共通の部品は `blender/parts_corner.py`（45 度の面への置き方、L 字の屋根と雪、切り方）。45 度の面は角の玄関か塔に使い、2 枚の翼は道の辺に沿わせる。塔など高い物は、奥で翼がつながる所が見える高さにする。
+- **敷地**: `blender/ground.py` の `TURNED` に、（1〜3 で足す裏の敷地, 4〜7 の敷地）の関数を登録する。0 の敷地は `SITES` のまま。生け垣と植え込みは舗装の縁の縁石に付ける（芝の上に離すと浮いて見える）。舗装は道の側の升の辺まで届かせる。
+- **描く道具**: `blender/render_buildings.py` の `TURNED` に足す。番号ごとに Blender を分けて呼ぶので、1 回の時間の上限に当たりにくい。敷地だけを直したときは `--ground-only` を付ける（建物を描き直さない）。
+- **表と検査**: `draw_buildings.py` に `layouts=8` と `height_clearance` を書き、`tools/test_town_buildings.py` の `LIGHT_PIXELS` に番号ごとの灯りの画素数を書く。
+- **番号 0 の画素**: GPU の描画は描くたびに画素が 1 段ほど揺れる。向きを足すときは、新しいシートの 0 行目（夜の灯りは 8 行目）に前の PNG の行を写すと、今の絵が変わらない（#1051。2026-12-24）。
+
 ## 下の地面（`needs_ground`）
 
 **街の建物の表には `needs_ground: 1` を書く**（[#126](https://github.com/128-bit-net/pak256/issues/126)）。決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「下の地面」。`tools/test_needs_ground.py` が表を検査する。どの物が対象か（港と水の升の物を除くなど）の本体のコードの読みは [記録](records/2026-11-26_building-ground.md) と [#208 の記録](records/2026-12-01_spec-buildings.md)。
