@@ -26,7 +26,7 @@ import render_town_blocks as R  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
 # 段・chance（向きごと）・登場年・配置 0 の dims
-VALUES = {"row_shops_sw": (2, 50, 1900, "3,1,2"), "row_shops_se": (2, 50, 1900, "1,3,2"),
+VALUES = {"row_shops_sw": (2, 100, 1900, "3,1,2"), "row_shops_se": (2, 100, 1900, "1,3,2"),
           "corner_l_s": (4, 50, 1920, "2,2,2"), "corner_l_e": (4, 50, 1920, "2,2,2")}
 MIN_LIT = {"row_shops": 900, "corner_l": 1500}   # 1 つの配置・季節の front の画素の下限
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）

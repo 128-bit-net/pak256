@@ -18,7 +18,7 @@ SEASONS = ("summer", "winter")
 
 # dims はシートの配置 0 の (幅 x, 奥行き y)。cell はセルの px。段と chance（2 つの向きの合計）は町の数え（#1092）で決めた
 BUILDINGS = (
-    {"key": "row_shops", "dims": (3, 1), "cell": 256, "level": 2, "chance": 100, "intro": 1900,
+    {"key": "row_shops", "dims": (3, 1), "cell": 256, "level": 2, "chance": 200, "intro": 1900,
      "note": "3 階建ての店が 7 軒、壁を接して並ぶ店の列。長い 2 面はどちらも店先で、両端の妻にも窓と看板"},
     {"key": "corner_l", "dims": (2, 2), "cell": 512, "level": 4, "chance": 100, "intro": 1920,
      "note": "5 階建ての 2 棟が噴水の広場を囲む L 字の角地。折れ目に円い塔と緑青の円屋根"},
