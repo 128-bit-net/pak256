@@ -471,6 +471,36 @@ def select(graph, scripts, changed, outputs=()):
     return picked, everything
 
 
+def pick_kinds(graph, script, keys, changed, everything=()):
+    """物ごとに分けて流せるスクリプト（redraw_check.py の SPLIT）で、流す物を keys の順に返す。迷うときは全部。
+    絞るのは、変わったのがその物だけのモデル（<物>.py。ほかのモデルが import していれば、そちらも）か絵（<物>.png）のときだけ。"""
+    folder = os.path.dirname(script)
+    closure = graph.closure(script)
+    if everything or graph.untraced(closure):
+        return list(keys)
+    models = {f"{folder}/{k}.py": k for k in keys}
+    pictures = {f"{os.path.dirname(folder)}/{k}.png": k for k in keys}
+    imports = {p: getattr(graph.modules.get(p), "imports", set()) for p in closure if p.endswith(".py")}
+    picked = set()
+    for path in changed:
+        if path in pictures:
+            picked.add(pictures[path])
+        elif path in models:
+            using, stems = {models[path]}, {models[path]}
+            while True:
+                more = {p for p, names in imports.items() if names & stems} - {f"{folder}/{k}.py" for k in using}
+                if not more:
+                    break
+                if any(p not in models for p in more):  # 共通の部品や足元がこのモデルを import している
+                    return list(keys)
+                using |= {models[p] for p in more}
+                stems |= {models[p] for p in more}
+            picked |= using
+        elif path in closure:
+            return list(keys)
+    return [k for k in keys if k in picked] or list(keys)
+
+
 def output_files(files, scripts):
     """描くスクリプトが書く絵 {ファイル: [スクリプト, ...]}。物のフォルダ（blender/ の 1 つ上）の下の PNG は、下の階も含めて、
     その blender/ の render_*.py の全部が書くとみなす（多めに選ぶ）。ほかのフォルダに書く物は OUTPUTS に載せる。"""

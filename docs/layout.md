@@ -39,7 +39,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
 | `objects/smoke/` | 煙（`obj=smoke`。煙突・車両・船）。[smoke.md](smoke.md) | #174 |
 | `objects/river/` | 川（`system_type=255` の水の道。3 段）。[config.md](config.md) の「川」 | #158 |
-| `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
+| `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）・駅舎（`station_houses/`。#1086。絵は Blender）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
 | `objects/vehicle/narrow/` | 狭軌の車両（小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車。[vehicles.md](vehicles.md)） | #637 |
 | `objects/vehicle/wide/` | 広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
@@ -263,6 +263,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 `python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py`・車両の `blender/render_*.py`・`infra/` に絵を置く車庫の `render_depots.py` など）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/`・`infra/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
 
 - **使う絵だけを自動で選ぶ**（[#1034](https://github.com/128-bit-net/pak256/issues/1034)）: 描き方・モデル・部品を直した後の確かめは、`--blender --changed` を使う。基点（既定は `origin/main` との分岐点。`--base <コミット>` で替える）から変わったファイル（コミット前の変更・新しい物・消えた物も）を、直に・間接に読む描くスクリプトだけを流し、選んだ数・選ばなかった数と、選んだ理由（どのファイルから、どうつながったか）を出す。`--list` は流さずに同じ物を出す。共通の部品（`tools/blender/` や、ほかの物も読むモデル）を直したときも同じ指定でよい。
+- **街の建物は種ごと**（[#1096](https://github.com/128-bit-net/pak256/issues/1096)）: `render_buildings.py` は「`<スクリプト>:<種>`」を 1 本と数える。名前に種を渡すとその種だけを流し、`--changed` はその種だけのモデルか絵の変更ならその種だけを選ぶ。途中で止まったら `--resume` を付けると、差が無かった物を飛ばして続きから流す。
   - 選び方は `tools/redraw_select.py`（`.py` を読むだけで追う）。名前を組み立てて読むなど追いきれない読み方のあるスクリプトは、いつも選ぶ。どこからも追えないファイル（`tools/requirements.txt` など）が変わったときは、全部を選んで理由を出す。読まれていない `.py`・文書・サイト・`objects/` の表と dat・Pillow の道具だけが書く絵（地面の外側・歩行者・川）は数えない。ほかの絵は、書くか読むスクリプトが分からなければ全部を選ぶ。
   - **全部を流す時**（名前も `--changed` も付けない）: Blender・GPU の版やドライバ、Pillow の版を替えた、`NEAR_*` の幅を替えた（`--changed` も全部を選ぶ）、選び方が間違っている疑いがある。
   - ファイルを読む・別の処理を流す所を描く道具に足すと、そこにつながるスクリプトはいつも選ばれる。何を読むかを確かめて、`redraw_select.py` の `KNOWN_CALLS`（リポジトリのファイルを組み立てた名前で読むなら `INPUTS` も）に足すと、絞れるようになる。

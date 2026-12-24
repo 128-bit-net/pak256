@@ -37,6 +37,9 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_freight_station` | `building` | `stop` | `track` | 貨物（`enables_ware`。旅客・郵便は扱わない） | 貨物の駅 / Freight Station |
 | `pak256_train_station_elev` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 高架の駅 / Elevated Train Station |
 | `pak256_freight_station_elev` | `building` | `stop` | `track` | 貨物（`enables_ware`。旅客・郵便は扱わない） | 高架の貨物の駅 / Elevated Freight Station |
+| `pak256_train_station_terminus` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 行き止まりの駅 / Terminal Station |
+| `pak256_train_station_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側にホームのある駅 / Two-Platform Station |
+| `pak256_train_station_bridge` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 跨線橋のある駅 / Footbridge Station |
 
 - 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、れんがの壁の倉庫と荷（木箱と覆いのある荷）を置き、屋根つきの待合とベンチの旅客の駅と形で見分ける。屋根はどちらも灰で、縁の帯が会社の色1、駅名の板の面が色2（[player-color.md](player-color.md)）。
 - **ホームの向き**（[#481](https://github.com/128-bit-net/pak256/issues/481)、判断 287）: 線路の手前と奥の 16 通り。奥の線路の駅を先に、隣の手前の線路を後に建てると島式、逆の順なら対向式になる。1 マスは向きを変える道具で変えられる。線路に直交する向きの隣に、向きを持たない停留所（バス停など）があると、その停留所が手前にあっても奥のホームになる。
@@ -67,8 +70,11 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 |---|---|---|---|---|---|
 | `pak256_narrow_train_station` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の駅 / Narrow Gauge Station |
 | `pak256_narrow_freight_station` | `building` | `stop` | `narrowgauge_track` | 貨物（`enables_ware`）。旅客・郵便は扱わない | 狭軌の貨物の駅 / Narrow Gauge Freight Station |
+| `pak256_narrow_train_station_terminus` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の行き止まりの駅 / Narrow Gauge Terminal Station |
+| `pak256_narrow_train_station_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側にホームのある駅 / Narrow Gauge Two-Platform Station |
+| `pak256_narrow_train_station_bridge` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の跨線橋のある駅 / Narrow Gauge Footbridge Station |
 
-- 絵・向き 16 通り・`level` 2・登場年 1900 は線路の駅と同じ。ホームも標準軌と同じ位置（線路の中心から 2.1m）。標準軌のレールだけの道を重ねたとき、標準軌の車両がホームに触れないため。違うのは `waytype` と名前、道具の絵の地の色（緑）だけ。
+- 旅客と貨物の駅の絵・向き 16 通り・`level` 2・登場年 1900 は線路の駅と同じ。ホームも標準軌と同じ位置（線路の中心から 2.1m）。標準軌のレールだけの道を重ねたとき、標準軌の車両がホームに触れないため。違うのは `waytype` と名前、道具の絵の地の色（緑）だけ。
 
 ## 広軌の駅（#656）
 
@@ -78,17 +84,43 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 |---|---|---|---|---|---|
 | `pak256_wide_train_station` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の駅 / Broad Gauge Station |
 | `pak256_wide_freight_station` | `building` | `stop` | `maglev_track` | 貨物（`enables_ware`）。旅客・郵便は扱わない | 広軌の貨物の駅 / Broad Gauge Freight Station |
+| `pak256_wide_train_station_terminus` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の行き止まりの駅 / Broad Gauge Terminal Station |
+| `pak256_wide_train_station_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側にホームのある駅 / Broad Gauge Two-Platform Station |
+| `pak256_wide_train_station_bridge` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の跨線橋のある駅 / Broad Gauge Footbridge Station |
 
 - 絵・向き 16 通り・`level` 2・登場年 1900・ホームの位置（線路の中心から 2.1m）は線路の駅と同じ。違うのは `waytype`（本体の枠の名前 `maglev_track`）と名前、道具の絵の地の色（赤茶）だけ。
 - 広軌の外側のレール（中心から 1.25m）とホームの端（2.1m）の間は 0.85m。ホームの位置は標準軌と同じなので、車体の半幅が標準軌の 1.95m（ホームとの間は約 0.15m。ホームの端は線路の中心から 2.1m）を超える広軌の車両はホームに触れる。広軌の車両は、この上限の中の実物の幅 2.78m（描く 3.89m）にした（[vehicles.md](vehicles.md) の「広軌の車両」）。
 
-## 行き止まりの駅・両側のホーム・モノレールの貨物
+## 行き止まりの駅・両側のホーム・跨線橋
 
-どれも仮の絵で確かめた段で、pak256 の物はまだ無い（[#1076](https://github.com/128-bit-net/pak256/issues/1076)・[#1079](https://github.com/128-bit-net/pak256/issues/1079)。[記録](records/2026-12-24_transport-checks.md)・[列車を止めた記録](records/2026-12-24_small-airport.md)）。作るときの決まり:
+1 枚の升の両側にホームがある駅（[#1086](https://github.com/128-bit-net/pak256/issues/1086)）。標準軌・狭軌・広軌の 3 種ずつで、地上だけ。モデルは `rail_stops/blender/`（共通の部品は `parts_variants.py`）、寸法は `rail_stops/layout.py`、表は各置き場の `draw_stops.py`、描くのは `render_rail.py`。
 
-- **行き止まりの駅**は向き 4 通り（`dims=1,1,4`。0 = 南へつながる・1 = 東・2 = 北・3 = 西）で、行き止まりの升にだけ置ける。今の駅と 1 つの駅になり、ホームの長さにも 1 升に数える（コードの読み）。今の駅はこの物の側に端の絵を出し、この物にはホームを置く側の区別も無いので、今の駅の端の絵と隣り合っても、つながって見える絵にする。
-- **両側にホームのある駅**は、今の駅や隣の線路の駅、付属の建物と 1 つの駅になる。旅客の列車が止まり、乗り降りする（片方の駅だけでも、両方の駅でも）。
-- **モノレールの貨物**は、`enables_ware` を持つ駅と貨車を足せば運べる。
+- **向き**: 行き止まりの駅は 4 通り（`dims=1,1,4`。0 = 南へつながる・1 = 東・2 = 北・3 = 西）で、行き止まりの升にだけ置ける。両側のホームと跨線橋は 8 通り。今の駅と 1 つの駅になり、ホームの長さにも 1 升に数える（コードの読み）。
+- 値: `level` 4（pak128 の `train_station_early`・`train_flat_station_early`。下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
+- **車両の通る所**: 線路の中心から 1.96m の内側・高さ 7.1m まで（`layout.py` の `CAR_HALF`・`CAR_TOP`）には物を置かない。モデルは描くときにこれを見て、入る物があれば止まる。行き止まりは、線路の終わりの側（`TERM_END` より先）を除く。跨線橋の下端は 7.4m。
+- **行き止まりで列車が止まる位置**（OTRP v64 で確かめた）: 線路の終わりが西・北の向きは、先頭が車止めの手前（升の端から 3 分の 1 ほど）で止まる。東・南の向きは、先頭が升の端まで進み、車止めを突き抜ける。本体の動きなので直さず、車止めの後ろの改札の小屋を前の絵にして先頭を隠す。車止めの絵はどの向きにもあり、東・南の向きで車両に重なるのは、前の絵に隠れるので直さない。
+- 跨線橋の升には信号を置ける。信号は階段の陰に半分入る。
+- 跨線橋の限り: 線路 1 本だけに置いても橋は升の端まで出る（隣の有無で絵を替えられない）。高架の床の下端（9.18m）より橋が高いので、上に高架を通すと橋に当たる。
+- ゲームでの確かめは [記録](records/2026-12-24_station-variants.md)。
+- **アイコンとカーソル**: 停留所の表に `icon` も `cursor` も無いと、ゲームで建てたときに本体が落ちた（仮の表で 2 回。`icon` だけあれば落ちない）。
+
+## 駅舎（付属の建物）
+
+線路の駅の隣に建てる付属の建物（[#1086](https://github.com/128-bit-net/pak256/issues/1086)）。置き場は `objects/station/station_houses/`。寸法と升の並びは `house_layout.py`、表は `draw_houses.py`、絵は `blender/render_houses.py`。軌間に依らない。
+
+| `name` | 大きさ | `level` | 扱う貨物 | 画面の名前（ja / en） |
+|---|---|---|---|---|
+| `pak256_station_house_small` | 1×1 | 2 | 旅客・郵便 | 小さい駅舎 / Small Station Building |
+| `pak256_station_house_large` | 1×2（線路に沿って 2 升） | 8 | 旅客・郵便 | 大きい駅舎 / Large Station Building |
+
+- `type: extension`・`waytype: track`・`needs_ground: 1`。登場年 1900（仮）。
+- `level` は升ごとの値で、pak128 の駅舎に合わせた（小は `Almuthof_StationBlg` の 2、大は 2 升の `VictorianStation` の 8）。
+- 向きは 4 通りで、0 = 線路の駅が北・1 = 西・2 = 南・3 = 東。向きを選ばずに置くと、本体が隣の駅の側で選ぶ（本体の `simtool.cc` の読み）。
+- 夜の灯りは、前の絵に半透明の光る色で重ねる（街の建物と同じ `tools/lights.py`）。
+
+## モノレールの貨物
+
+モノレールは、`enables_ware` を持つ駅と貨車を足せば貨物を運べる（仮の絵で確かめた段で、pak256 の物はまだ無い。[記録](records/2026-12-24_transport-checks.md)・[列車を止めた記録](records/2026-12-24_small-airport.md)）。
 
 ## `level` の決め方
 
@@ -102,7 +134,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 向き（道路・路面電車は 8 通り、線路・モノレールの駅は 16 通り）と、後ろと前の 2 層の決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「絵」。この pak の道具の並び:
 
-- シートは 8 列か 16 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3 行 = 雪の後ろ、4 行 = 雪の前。#1026）。港も雪の行は道具の絵の行の下に、夏と同じ並びで置く。セルの名前は `<名前>.<行>.<列>`。
+- シートは 4・8・16 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3 行 = 雪の後ろ、4 行 = 雪の前。#1026）。港も雪の行は道具の絵の行の下に、夏と同じ並びで置く。セルの名前は `<名前>.<行>.<列>`。
 - 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。`cursor` は書かない。
 
 ## 港（pak256 の物）

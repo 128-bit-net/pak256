@@ -698,6 +698,114 @@ def rgba_png(path, pixels, size=(4, 4), mode="RGBA", level=9):
     im.save(path, compress_level=level)
 
 
+class SplitTest(TempRepo):
+    """物ごとに分けて流すスクリプト（#1096）: 名前の絞り込みと --resume。"""
+    SPLIT_SCRIPT = "objects/city/town_buildings/blender/render_buildings.py"
+
+    def setUp(self):
+        super().setUp()
+        self.put(self.SPLIT_SCRIPT, 'KEYS = ("house", "shop", "office")\n')
+        for key in ("house", "shop", "office"):
+            self.put(f"objects/city/town_buildings/{key}.tab", "old")
+        self.put(".gitignore", "build/\n")
+        R.git(self.root, "add", "-A")
+        R.git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "split")
+
+    def run_split(self, change=(), fail=(), **kw):
+        self.drawn = []
+
+        def render(root, unit, device=None):
+            self.drawn.append(unit.rpartition(":")[2])
+            key = self.drawn[-1]
+            if key in change:
+                self.put(f"objects/city/town_buildings/{key}.tab", "new")
+            return 1 if key in fail else 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result = R.check_blender(self.root, (self.SPLIT_SCRIPT,), render=render, **kw)
+        return result, out.getvalue()
+
+    def test_every_kind_is_run_and_named(self):
+        result, out = self.run_split()
+        self.assertEqual((result, self.drawn), (0, ["house", "shop", "office"]))
+        self.assertIn("render_buildings.py:shop: 成功", out)
+
+    def test_name_picks_one_kind(self):
+        result, out = self.run_split(names=["shop"])
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
+        self.assertIn("2 本は流していない", out)
+
+    def test_changed_picture_is_reported_for_its_kind(self):
+        result, out = self.run_split(change=("shop",))
+        self.assertEqual(result, 1)
+        self.assertIn("shop: 成功", out.replace("render_buildings.py:", ""))
+        self.assertIn("差がある: objects/city/town_buildings/shop.tab", out)
+
+    def test_resume_skips_only_the_kinds_without_difference(self):
+        self.run_split(names=["house"])
+        result, out = self.run_split(resume=True)
+        self.assertEqual((result, self.drawn), (0, ["shop", "office"]))
+        self.assertIn("1 本を飛ばす", out)
+
+    def test_resume_stops_on_a_kind_that_differed(self):
+        self.run_split(change=("shop",))
+        result, out = self.run_split(resume=True)
+        self.assertEqual((result, self.drawn), (2, []))
+
+    def test_resume_starts_over_when_a_source_changed(self):
+        self.run_split()
+        self.put(self.SPLIT_SCRIPT, 'KEYS = ("house", "shop", "office")  # changed\n')
+        self.run_split(resume=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_resume_runs_a_failed_kind_again(self):
+        self.run_split(fail=("shop",))
+        result, out = self.run_split(resume=True)
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
+        self.assertIn("今回流した 1 本・前の記録で飛ばした 2 本", out)
+
+    def test_resume_starts_over_with_exact_or_an_untracked_source(self):
+        self.run_split()
+        self.run_split(resume=True, exact=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+        self.put("objects/city/town_buildings/blender/parts_new.py", "")
+        self.run_split(resume=True, exact=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_resume_argument_is_read(self):
+        self.assertTrue(R.parse_blender_args(["--resume"])["resume"])
+
+    def test_width_change_selects_every_kind(self):
+        with mock.patch("redraw_select.changed_files", return_value=("0" * 40, [])), \
+                mock.patch("redraw_select.widths_changed", return_value=True):
+            result, out = self.run_split(changed=True, list_only=True)
+        self.assertIn(f"{self.SPLIT_SCRIPT}:office", out)
+        self.assertIn("3 本を流す・0 本は流さない", out)
+
+    def test_changed_runs_only_the_kind_of_the_changed_model(self):
+        self.put("objects/city/town_buildings/blender/shop.py", "# changed\n")
+        with mock.patch("redraw_select.changed_files", return_value=("0" * 40, ["objects/city/town_buildings/blender/shop.py"])), \
+                mock.patch("redraw_select.widths_changed", return_value=False):
+            result, out = self.run_split(changed=True)
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
+
+    def test_without_resume_everything_runs_again(self):
+        self.run_split()
+        self.run_split()
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_real_script_is_split_into_its_kinds(self):
+        got = R.units(R.ROOT, (self.SPLIT_SCRIPT,))
+        self.assertIn(f"{self.SPLIT_SCRIPT}:apartment_tile", got)
+        self.assertGreaterEqual(len(got), 17)
+
+    def test_render_passes_the_kind_as_an_argument(self):
+        with mock.patch.object(R.subprocess, "run") as run:
+            R.render_blender(self.root, f"{self.SPLIT_SCRIPT}:shop")
+        self.assertEqual(run.call_args.args[0][-1], "shop")
+
+
 class NearDiffTest(TempRepo):
     """--blender（既定）: GPU と CPU の描き方の差を許す（#794）。幅（NEAR_MAX・NEAR_GT8・NEAR_MEAN）の内は通り、
     透明の入れ替わり・大きな差・広く色が変わるもの・形の違いは通らない。--exact は 1 段の差でも差。"""

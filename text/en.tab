@@ -347,6 +347,28 @@ pak256_freight_station
 Freight Station
 pak256_freight_station_elev
 Elevated Freight Station
+pak256_train_station_terminus
+Terminal Station
+pak256_train_station_both
+Two-Platform Station
+pak256_train_station_bridge
+Footbridge Station
+pak256_narrow_train_station_terminus
+Narrow Gauge Terminal Station
+pak256_narrow_train_station_both
+Narrow Gauge Two-Platform Station
+pak256_narrow_train_station_bridge
+Narrow Gauge Footbridge Station
+pak256_wide_train_station_terminus
+Broad Gauge Terminal Station
+pak256_wide_train_station_both
+Broad Gauge Two-Platform Station
+pak256_wide_train_station_bridge
+Broad Gauge Footbridge Station
+pak256_station_house_small
+Small Station Building
+pak256_station_house_large
+Large Station Building
 pak256_airliner
 Airliner
 pak256_airliner_large
