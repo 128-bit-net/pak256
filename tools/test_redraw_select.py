@@ -1,9 +1,11 @@
 """redraw_select.py（redraw_check.py --blender --changed の選び方）の検査。本物のリポジトリのつながりと、仮のリポジトリで確かめる（描かない）。"""
+import ast
 import contextlib
 import io
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import redraw_check as R  # noqa: E402
@@ -232,6 +234,22 @@ class KindTest(unittest.TestCase):
                      self.DIR + "blender/render_buildings.py", "tools/blender/render.py", "tools/greys.py"):
             with self.subTest(part):
                 self.assertEqual(self.kinds(part, self.DIR + "blender/shop.py"), list(self.keys))
+
+    def test_untraceable_read_selects_every_kind(self):
+        with mock.patch.object(self.graph, "untraced", return_value=[("x.py", "open(p)")]):
+            self.assertEqual(self.kinds(self.DIR + "blender/shop.py"), list(self.keys))
+
+    def test_ground_loads_only_the_model_of_its_own_kind(self):
+        """pick_kinds は import だけを追う。足元が別の種のモデルを load() で読むようになったら、ここで落ちる。"""
+        with open(os.path.join(R.ROOT, self.DIR, "blender", "ground.py"), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        seen = 0
+        for fn in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
+            for node in ast.walk(fn):
+                if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "load" and isinstance(node.args[0], ast.Constant):
+                    seen += 1
+                    self.assertTrue(fn.name == node.args[0].value or fn.name.startswith(node.args[0].value + "_"), fn.name)
+        self.assertGreater(seen, 0)
 
     def test_doubt_selects_every_kind(self):
         self.assertEqual(self.kinds(self.DIR + "blender/shop.py", everything=["追えない"]), list(self.keys))

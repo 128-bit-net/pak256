@@ -711,7 +711,7 @@ class SplitTest(TempRepo):
         R.git(self.root, "add", "-A")
         R.git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "split")
 
-    def run_split(self, change=(), **kw):
+    def run_split(self, change=(), fail=(), **kw):
         self.drawn = []
 
         def render(root, unit, device=None):
@@ -719,7 +719,7 @@ class SplitTest(TempRepo):
             key = self.drawn[-1]
             if key in change:
                 self.put(f"objects/city/town_buildings/{key}.tab", "new")
-            return 0
+            return 1 if key in fail else 0
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -758,6 +758,37 @@ class SplitTest(TempRepo):
         self.put(self.SPLIT_SCRIPT, 'KEYS = ("house", "shop", "office")  # changed\n')
         self.run_split(resume=True)
         self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_resume_runs_a_failed_kind_again(self):
+        self.run_split(fail=("shop",))
+        result, out = self.run_split(resume=True)
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
+        self.assertIn("今回流した 1 本・前の記録で飛ばした 2 本", out)
+
+    def test_resume_starts_over_with_exact_or_an_untracked_source(self):
+        self.run_split()
+        self.run_split(resume=True, exact=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+        self.put("objects/city/town_buildings/blender/parts_new.py", "")
+        self.run_split(resume=True, exact=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_resume_argument_is_read(self):
+        self.assertTrue(R.parse_blender_args(["--resume"])["resume"])
+
+    def test_width_change_selects_every_kind(self):
+        with mock.patch("redraw_select.changed_files", return_value=("0" * 40, [])), \
+                mock.patch("redraw_select.widths_changed", return_value=True):
+            result, out = self.run_split(changed=True, list_only=True)
+        self.assertIn(f"{self.SPLIT_SCRIPT}:office", out)
+        self.assertIn("3 本を流す・0 本は流さない", out)
+
+    def test_changed_runs_only_the_kind_of_the_changed_model(self):
+        self.put("objects/city/town_buildings/blender/shop.py", "# changed\n")
+        with mock.patch("redraw_select.changed_files", return_value=("0" * 40, ["objects/city/town_buildings/blender/shop.py"])), \
+                mock.patch("redraw_select.widths_changed", return_value=False):
+            result, out = self.run_split(changed=True)
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
 
     def test_without_resume_everything_runs_again(self):
         self.run_split()

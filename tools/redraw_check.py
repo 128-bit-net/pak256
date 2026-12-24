@@ -44,7 +44,8 @@
   （`house_small`。`shop` は workshop にも合う）。`--changed` は、変わったのがその種だけのモデルか絵ならその種だけ、共通の部品なら全部を選ぶ。
     python -X utf8 tools/redraw_check.py --blender house_small apartment_tile
 - 途中で止まったら: 同じコマンドに `--resume` を付けると、差が無いと出た物を飛ばして続きから流す（`--blender` の全部の物）。
-  コミットか .py・.json・.yaml の中身を変えると、初めから流す。記録は build/redraw/。
+  コミットか .py・.json・.yaml の中身、SHEET_BLENDER・AMI_REPO を変えると、初めから流す。記録は build/redraw/。
+  止まった物の書きかけや差のある絵が残って「流す前から変更のある」と止まったら、その絵を `git checkout` で戻してから流す。
 - 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
   見える画素の差が NEAR_MAX・NEAR_GT8・NEAR_MEAN に、透明と不透明の入れ替わりが NEAR_FLIP に収まるものを「差なし」とし、違う画素の割合と
   最大の差を出す。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
@@ -594,7 +595,8 @@ def file_hash(root, path):
 def fingerprint(root, exact):
     """描く元が同じかを見る値: コミットと、コミット前の .py・.json・.yaml の中身。"""
     globs = ("*.py", "*.json", "*.yaml")
-    h = hashlib.sha1(git(root, "rev-parse", "HEAD") + git(root, "diff", "HEAD", "--", *globs) + str(exact).encode())
+    tools = str((exact, os.environ.get("SHEET_BLENDER"), os.environ.get("AMI_REPO"))).encode("utf-8", "surrogateescape")
+    h = hashlib.sha1(git(root, "rev-parse", "HEAD") + git(root, "diff", "HEAD", "--", *globs) + tools)
     for path in git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", *globs).decode("utf-8", "surrogateescape").split("\0"):
         if path and not path.startswith("build/"):
             h.update(f"{path}{file_hash(root, path)}".encode("utf-8", "surrogateescape"))
@@ -662,8 +664,8 @@ def pick_changed(root, scripts, base=None):
     base, changed = rs.changed_files(root, base)
     print(f"[redraw] --changed: 基点 {base[:12]} から変わったファイル {len(changed)} 個")
     if rs.widths_changed(root, base):
-        print(f"[redraw] NEAR_* の幅が変わったので、全部の {len(scripts)} 本を選ぶ")
-        return list(scripts)
+        print(f"[redraw] NEAR_* の幅が変わったので、全部の {len(units(root, scripts))} 本を選ぶ")
+        return units(root, scripts)
     files = rs.repo_files(root)
     graph = rs.Graph(root, sorted(set(files) | set(changed)))
     picked, everything = rs.select(graph, scripts, changed, rs.output_files(set(files) | set(changed), scripts))
@@ -755,14 +757,17 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         if code:
             failed.append(script)
         done.pop(script, None)
-        if not code and not differs:
+        if not code and not differs and fingerprint(root, exact) == mark:  # 流している間に描く元を直した物は記録しない
             done[script] = {p: h for p, (_, h) in new.items()}
         save_marks(root, mark, done)
     print(f"[redraw] Blender の {len(scripts) - len(skip)} 本を {time.monotonic() - start:.1f} 秒で流した")
     code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
+    ran = [s for s in scripts if s not in skip]
+    if skip:
+        print(f"[redraw] 今回流した {len(ran)} 本・前の記録で飛ばした {len(skip)} 本")
     if names or changed:
-        print(f"[redraw] 絞って流した {len(scripts)} 本: {' '.join(scripts)}")
+        print(f"[redraw] 絞って流した {len(ran)} 本: {' '.join(ran)}")
         print(f"[redraw] {skipped} 本は流していない（その絵に差が無いかは確かめていない）")
     return code
 
