@@ -60,7 +60,7 @@ def main(argv=None):
             im.save(os.path.join(work, f"{name}.png"))
         print(f"[{KEY}] 試しの絵を {work} に書いた", flush=True)
         return
-    rc.lit_sheet(level_art(sheet(cells), f"station/monorail_stops/{KEY}"), work, places()).save(OUT)
+    rc.lit_sheet(level_art(sheet(cells), "station/monorail_stops/monorail_freight_station"), work, places()).save(OUT)
     print(f"[{KEY}] {KEY}.png を書いた", flush=True)
 
 
