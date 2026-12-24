@@ -166,7 +166,8 @@ def _add_mesh(name, bm, matrix):
     bpy.context.collection.objects.link(o)
     objects = bpy.context.view_layer.objects
     for other in list(objects.selected):
-        other.select_set(False)
+        if other:   # 消したばかりの物は、場面を更新するまで None で残る（bpy.ops を呼ばないので更新されない）
+            other.select_set(False)
     objects.active = o
     o.select_set(True)
     return o
@@ -204,6 +205,16 @@ def cyl(name, x, y, z, r, length, axis, m, verts=24, parent=None):
     o.data.materials.append(m)
     if parent:
         o.parent = parent
+    return o
+
+
+def ico(name, radius=1.0, subdivisions=2):
+    """原点の正二十面体の球（材質・位置は呼ぶ側が付ける）。bpy.ops の primitive_ico_sphere_add と同じ物"""
+    bm = bmesh.new()
+    bm.loops.layers.uv.new("UVMap")
+    bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=radius, calc_uvs=True)
+    o = _add_mesh("Icosphere", bm, Matrix.Identity(4))
+    o.name = name
     return o
 
 

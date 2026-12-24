@@ -322,6 +322,13 @@ def build(box, cyl):
     return out
 
 
+# 選んだ物を消した直後（場面は未更新）に作れること
+bpy.ops.wm.read_factory_settings(use_empty=True)
+shared = common.mat("k", (1, 1, 1))   # 材質を作り直すと場面の一覧が整って再現しないので、先に作る
+common.box("kept", 0, 1, 0, 1, 0, 1, shared)
+gone = common.box("gone", 0, 1, 0, 1, 0, 1, shared)
+bpy.data.objects.remove(gone)   # parts_corner.clip と同じく、選んだ物を更新せずに消す
+common.box("next", 0, 1, 0, 1, 0, 1, shared)
 want, got = build(ops_box, ops_cyl), build(common.box, common.cyl)
 assert len(want) == len(got) == 10, (len(want), len(got))
 for a, b in zip(want, got):
@@ -340,7 +347,8 @@ class ShapeTest(unittest.TestCase):
     def test_box_and_cyl_do_not_use_operators(self):
         # bpy.ops は呼ぶたびに場面の全部を更新し、部品の多い物の組み立てが物の数の 2 乗で遅くなる
         funcs = {n.name: n for n in read_tree("common.py", os.path.join(HERE, "blender")).body if isinstance(n, ast.FunctionDef)}
-        for name in ("_add_mesh", "box", "cyl"):
+        funcs.update({n.name: n for n in read_tree("parts.py").body if isinstance(n, ast.FunctionDef) and n.name in ("slab", "shrub")})
+        for name in ("_add_mesh", "box", "cyl", "ico", "slab", "shrub"):
             used = [n.lineno for n in ast.walk(funcs[name]) if isinstance(n, ast.Attribute) and n.attr == "ops"
                     and isinstance(n.value, ast.Name) and n.value.id == "bpy"]
             self.assertEqual(used, [], f"{name} が bpy.ops を使う")
