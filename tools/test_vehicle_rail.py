@@ -107,7 +107,7 @@ class RailChecks(unittest.TestCase):
                            spec.get("coupler_z", self.mod.COUPLER_Z))
                 if trim:
                     groups.append(coupler)
-                if spec.get("style") in ("steam", "electric"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
+                if spec.get("style") in ("steam", "electric", "tank"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
                     groups = [(self.mod.box_corners(whole, *p[:4]), (p[4], p[5])) for p in spec["boxes_rows"][0]]
                     groups.append((bogie, (0.0,)))
                     if trim:
@@ -481,7 +481,8 @@ class TestRailVehicles(RailChecks):
                  "pak256_mail_van",  # 郵便車（裾の帯が色1、車体が色2。#819）
                  "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_wide_mixed_wagon", "pak256_narrow_mixed_wagon",  # 貨車 5 形（側面が色1。#819）
                  "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon",  # 狭軌の石炭と木材の貨車（#826）
-                 "pak256_express_emu_lead", "pak256_express_emu_middle", "pak256_express_emu_tail"}  # 高速の電車（#1089）
+                 "pak256_express_emu_lead", "pak256_express_emu_middle", "pak256_express_emu_tail",  # 高速の電車（#1089）
+                 "pak256_oil_wagon"}  # 石油のタンク車（胴の帯が色1。#1087）
         self.assertEqual({s["name"] for s, _ in specs}, names)
         # すき間を入れた（外接の決まりを短くした）車両も、今は上の names の物だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)

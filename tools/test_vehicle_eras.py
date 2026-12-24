@@ -36,9 +36,9 @@ ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak25
 LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990}
 # 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
 REQUIRED_GROUPS = (
-    "air の Passagiere", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel",
+    "air の Passagiere", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel", "road の Oel",
     "water の Passagiere", "water の Kohle", "tram_track の Passagiere", "monorail_track の Passagiere",
-    "track の Passagiere", "track の Post", "track の Kohle", "track の Holz", "track の Moebel", "track の None",
+    "track の Passagiere", "track の Post", "track の Kohle", "track の Holz", "track の Moebel", "track の Oel", "track の None",
     "track の diesel の機関車", "track の electric の機関車", "track の客車", "track の旅客の付随車・客車",
     "track の emu", "track の emu_trailer",
     "narrowgauge_track の Passagiere", "narrowgauge_track の Moebel", "narrowgauge_track の Kohle", "narrowgauge_track の Holz",

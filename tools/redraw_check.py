@@ -34,14 +34,15 @@
 - --changed を使わず全部を流す時（名前も --changed も付けない）: Blender・GPU の版やドライバを替えた、NEAR_* の幅を替えた（--changed も全部を選ぶ）、
   Pillow などの描く道具の版を替えた、選び方（tools/redraw_select.py）が間違っている疑いがあるとき。
 - 名前で絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す（--changed とは一緒に使えない）。
-  実物のフォルダのパスはその中だけ、ほかは部分一致（emu は emu_2・emu_trailer にも合う）。
+  実物のフォルダのパスはその中だけ。ほかは、ファイル名（拡張子の有無は問わない）・フォルダ名・種の名前がちょうど合う物があれば、それだけ
+  （emu は emu のフォルダだけ。emu_2・emu_trailer は選ばない）。ちょうど合う物が無いときだけ部分一致にして、その旨と本数を最初に出す（#1105）。
   合う物の無い名前が 1 つでもあれば、何も流さず終了コード 2 で、選べる名前を出す。--list は流さずに、流す物だけを出す。
-  絞ったときは、流した数と流していない数を出す（流していない物の差は確かめていない）。合わせるのは描くスクリプトのパスだけで、
+  流す前に、選んだ本数と一覧を必ず出す。絞ったときは、流した数と流していない数も出す（流していない物の差は確かめていない）。合わせるのは描くスクリプトのパスだけで、
   どの絵を描くかは見ない（モノレール・狭軌・広軌の駅は rail_stops の render_rail.py が描く）。
     python -X utf8 tools/redraw_check.py --blender headquarters
     python -X utf8 tools/redraw_check.py --blender objects/city/headquarters --list
 - 街の建物（render_buildings.py。#1096）は、建物の種ごとに分けて流す（「<スクリプト>:<種>」を 1 本と数える）。名前は種にも合う
-  （`house_small`。`shop` は workshop にも合う）。`--changed` は、変わったのがその種だけのモデルか絵ならその種だけ、共通の部品なら全部を選ぶ。
+  （`house_small`。`shop` は shop の種だけで、workshop は選ばない）。`--changed` は、変わったのがその種だけのモデルか絵ならその種だけ、共通の部品なら全部を選ぶ。
     python -X utf8 tools/redraw_check.py --blender house_small apartment_tile
 - 途中で止まったら: 同じコマンドに `--resume` を付けると、差が無いと出た物を飛ばして続きから流す（`--blender` の全部の物）。
   コミットか .py・.json・.yaml の中身、SHEET_BLENDER・AMI_REPO を変えると、初めから流す。記録は build/redraw/。
@@ -94,6 +95,7 @@ SCRIPTS = (
     "objects/ground/temperate/draw_ground.py",
     "objects/gui/draw_gui.py",
     "objects/industry/coal_chain/draw_industry.py",
+    "objects/industry/oil_chain/draw_oil_chain.py",
     "objects/industry/wood_chain/draw_wood_chain.py",
     "objects/pedestrian/walkers/draw_pedestrians.py",
     "objects/river/draw_river.py",
@@ -632,31 +634,44 @@ def same_enough(root, status, path, content_only, near):
     return bool((content_only and png_bytes_only(root, status, path)) or (near and near_diff(root, status, path)))
 
 
+def exact_names(unit):
+    """流す単位（<スクリプト> か <スクリプト>:<種>）の、ちょうど合うと数える名前（パス・フォルダ名・ファイル名・種）。"""
+    path, _, key = unit.partition(":")
+    *folders, file = path.split("/")
+    return {n.casefold() for n in (path, *folders, file, os.path.splitext(file)[0], key) if n}
+
+
 def match_blender(root, name, scripts):
-    """name に合うスクリプト。root の中の実物のフォルダのパス（絶対パスも）は、その中だけ。ほかは部分一致。"""
+    """(name に合うスクリプト, 部分一致で選んだか)。root の中の実物のフォルダのパス（絶対パスも）は、その中だけ。
+    ほかは、ちょうど合う名前（exact_names）があればそれだけ、無ければ部分一致。"""
     norm = name.replace("\\", "/")
     if os.path.isabs(name):
         try:
             norm = os.path.relpath(name, root).replace(os.sep, "/")
         except ValueError:  # Windows の別のドライブ
-            return []
+            return [], False
     while norm.startswith("./"):
         norm = norm[2:]
     norm = norm.rstrip("/")
     if norm in ("", ".", ".."):
-        return []
+        return [], False
     if "/" in norm and os.path.isdir(os.path.join(root, norm)):
-        return [s for s in scripts if s.startswith(norm + "/")]
-    return [s for s in scripts if norm.casefold() in s.casefold()]
+        return [s for s in scripts if s.startswith(norm + "/")], False
+    exact = [s for s in scripts if norm.casefold() in exact_names(s)]
+    if exact:
+        return exact, False
+    found = [s for s in scripts if norm.casefold() in s.casefold()]
+    return found, bool(found)
 
 
 def select_blender(root, names, scripts):
-    """（流すスクリプト（scripts の順）, 合う物の無い名前）。names が空なら全部。"""
+    """(流すスクリプト（scripts の順）, 合う物の無い名前, 部分一致で選んだ {名前: 本数})。names が空なら全部。"""
     if not names:
-        return list(scripts), []
+        return list(scripts), [], {}
     matched = {n: match_blender(root, n, scripts) for n in names}
-    picked = {s for found in matched.values() for s in found}
-    return [s for s in scripts if s in picked], [n for n, found in matched.items() if not found]
+    picked = {s for found, _ in matched.values() for s in found}
+    return ([s for s in scripts if s in picked], [n for n, (found, _) in matched.items() if not found],
+            {n: len(found) for n, (found, partial) in matched.items() if partial})
 
 
 def pick_changed(root, scripts, base=None):
@@ -707,9 +722,9 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     resume: 同じ描く元で差が無かった物を飛ばす。"""
     total = len(units(root, scripts))
     if changed:
-        picked, unmatched = pick_changed(root, scripts, base), []
+        picked, unmatched, partial = pick_changed(root, scripts, base), [], {}
     else:
-        picked, unmatched = select_blender(root, names, units(root, scripts))
+        picked, unmatched, partial = select_blender(root, names, units(root, scripts))
     if unmatched:
         print(f"[redraw] 合う物が無い名前: {' '.join(repr(n) for n in unmatched)}（何も流さない）。選べるスクリプト:")
         for script in units(root, scripts):
@@ -717,6 +732,8 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         return 2
     scripts = picked
     skipped = total - len(scripts)
+    for name, count in partial.items():
+        print(f"[redraw] {name!r} はちょうど合う名前が無いので、部分一致で {count} 本を選んだ")
     if list_only:
         for script in scripts:
             print(script)
@@ -729,6 +746,11 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     if changed and not scripts:
         print("[redraw] 描き直す物は無い（何も流していない）")
         return 0
+    head = f"対象を絞った: {len(scripts)} 本を流し、{skipped} 本は流さない" if names or changed else f"{len(scripts)} 本を流す"
+    print(f"[redraw] {head}。選んだ一覧:")
+    for script in scripts:
+        print(f"    {script}")
+    sys.stdout.flush()
     mark = fingerprint(root, exact)
     done = load_marks(root, mark)
     skip = [s for s in scripts if resume and s in done]
@@ -740,8 +762,6 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         for status, path in before:
             print(f"    {status} {path}")
         return 2
-    if names or changed:
-        print(f"[redraw] 対象を絞った: {len(scripts)} 本を流し、{skipped} 本は流さない", flush=True)
     if skip:
         print(f"[redraw] --resume: 前に差が無かった {len(skip)} 本を飛ばす", flush=True)
     failed = []

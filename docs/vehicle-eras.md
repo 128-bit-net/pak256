@@ -40,13 +40,14 @@
 | 線路（`track`） | `express_emu_lead`・`express_emu_middle`・`express_emu_tail`（#1089） | 1990 | なし | — |
 | 線路（`track`） | `passenger_coach` | 1930 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
-| 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon` | 1930 | なし | — |
+| 線路（`track`） | `mail_van`・`coal_wagon`・`oil_wagon`・`log_wagon`・`mixed_wagon` | 1930 | なし | — |
 | 道路（`road`） | `bus` | 1930 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
 | 道路（`road`） | `mail_truck` | 1930 | 1965 | `post_truck` |
 | 道路（`road`） | `post_truck` | 1957 | なし | — |
 | 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1930 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
 | 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
+| 道路（`road`） | `oil_truck` | 1930 | なし | — |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |
@@ -143,7 +144,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
    - 道の制限: 道路の市街 40・街どうし 120、線路 160、路面軌道 80、狭軌 60、広軌 160（今は 120。#811）、モノレール 150、運河 60（`infra/` の `way.json`。2026-12-19 に読んだ。広軌は 2026-12-21 に 120 へ下げた。#811）。
    - 気動車や旅客船の世代を増やすとき、速さが道の制限を超えないか先に見る。
 5. **値は足すときに [balance.md](balance.md) の 1.1・1.2 で出す**（登場年に pak128 で走っている手本の値を写す）。この文書では値を決めない。
-6. **貨物の種類は産業の連鎖に従う**。貨物車両（貨車・トラック・船）を足す順は、貨物（[goods.md](goods.md)）が増えた順にする（[concept.md](concept.md) の E。貨物と産業は別の段で決める）。貨物ごとの車両が先にあるのは、石炭・木材・家具だけ。
+6. **貨物の種類は産業の連鎖に従う**。貨物車両（貨車・トラック・船）を足す順は、貨物（[goods.md](goods.md)）が増えた順にする（[concept.md](concept.md) の E。貨物と産業は別の段で決める）。貨物ごとの車両が先にあるのは、石炭・木材・家具・石油だけ。
 7. **狭軌と広軌は標準軌に遅れて足す**。pak128 に手本が無く、標準軌の対応する車両を縮めた・拡げた物なので（[vehicles.md](vehicles.md) の「狭軌の車両」「広軌の車両」）、標準軌の世代 2 以降が決まってから同じ世代を足す。
 8. **引退した車両の動き**: 引退年を過ぎた車両は購入の一覧から消える。すでに走っている編成は走り続けるのが、Simutrans の一般に知られる動きだが、OTRP の fork のコードでは確かめていない。
 
