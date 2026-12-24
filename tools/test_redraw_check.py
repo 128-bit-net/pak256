@@ -613,12 +613,14 @@ class BlenderTest(TempRepo):
         self.put_three()
         for names, expected in (
             (["hq"], [self.HQ]),
-            (["emu"], [self.EMU, self.EMU2]),  # 部分一致
+            (["emu"], [self.EMU]),  # ちょうど合うフォルダがあるので emu_2 は選ばない
+            (["em"], [self.EMU, self.EMU2]),  # 部分一致
+            (["render_emu"], [self.EMU]),  # ファイル名
             (["objects/rail/emu"], [self.EMU]),  # 実物のフォルダは、その中だけ
             (["objects\\rail\\emu\\"], [self.EMU]),
             (["./" + self.EMU2], [self.EMU2]),
             ([os.path.join(self.root, self.HQ)], [self.HQ]),
-            (["emu", "hq", "objects/rail/emu"], [self.HQ, self.EMU, self.EMU2]),  # 重なっても 1 回
+            (["em", "hq", "objects/rail/emu"], [self.HQ, self.EMU, self.EMU2]),  # 重なっても 1 回
             (["HQ"], [self.HQ]),
         ):
             with self.subTest(names):
@@ -626,6 +628,18 @@ class BlenderTest(TempRepo):
                 self.assertEqual((code, self.drawn), (0, expected), out)
                 self.assertIn(f"絞って流した {len(expected)} 本", out)
                 self.assertIn(f"{3 - len(expected)} 本は流していない", out)
+
+    def test_partial_match_is_said_first_and_the_picks_are_listed_before_drawing(self):
+        self.put_three()
+        self.commit()
+        code, out = self.run_blender(scripts=self.THREE, names=["em"])
+        lines = out.splitlines()
+        self.assertEqual(code, 0, out)
+        self.assertIn("'em' はちょうど合う名前が無いので、部分一致で 2 本", lines[0])
+        self.assertIn("2 本を流し、1 本は流さない。選んだ一覧", lines[1])
+        self.assertEqual(lines[2:4], [f"    {self.EMU}", f"    {self.EMU2}"])
+        code, out = self.run_blender(scripts=self.THREE, names=["emu"])
+        self.assertNotIn("部分一致", out)
 
     def test_unmatched_name_runs_nothing_and_shows_the_choices(self):
         self.put_three()
@@ -639,9 +653,10 @@ class BlenderTest(TempRepo):
     def test_list_shows_the_scripts_without_running(self):
         self.put_three()
         self.put("objects/a/a.yaml", "dirty\n")  # 流さないので、変更があっても出せる
-        code, out = self.run_blender(scripts=self.THREE, names=["emu"], list_only=True)
+        code, out = self.run_blender(scripts=self.THREE, names=["em"], list_only=True)
         self.assertEqual((code, self.drawn), (0, []), out)
-        self.assertEqual(out.splitlines()[:2], [self.EMU, self.EMU2])
+        self.assertIn("部分一致で 2 本", out.splitlines()[0])
+        self.assertEqual(out.splitlines()[1:3], [self.EMU, self.EMU2])
         self.assertIn("2 本を流す・1 本は流さない", out)
         code, out = self.run_blender(scripts=self.THREE, list_only=True)
         self.assertEqual((code, out.splitlines()[:3]), (0, list(self.THREE)), out)
@@ -659,6 +674,7 @@ class BlenderTest(TempRepo):
         self.commit()
         code, out = self.run_blender(scripts=self.THREE)
         self.assertEqual((code, self.drawn), (0, list(self.THREE)), out)
+        self.assertIn("3 本を流す。選んだ一覧", out)
         self.assertNotIn("絞", out)
         self.assertNotIn("流していない", out)
 
@@ -735,6 +751,11 @@ class SplitTest(TempRepo):
         result, out = self.run_split(names=["shop"])
         self.assertEqual((result, self.drawn), (0, ["shop"]))
         self.assertIn("2 本は流していない", out)
+
+    def test_file_name_picks_every_kind(self):
+        result, out = self.run_split(names=["render_buildings"])
+        self.assertEqual((result, self.drawn), (0, ["house", "shop", "office"]))
+        self.assertNotIn("部分一致", out)
 
     def test_changed_picture_is_reported_for_its_kind(self):
         result, out = self.run_split(change=("shop",))

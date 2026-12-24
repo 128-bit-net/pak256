@@ -41,6 +41,31 @@ LINKS = {
 }
 
 
+def reads_text(path):
+    """.py が訳の表を指すか。"text/…"・".tab" で終わる ja / en の定数か、os.path.join の引数の "text"。
+    名前を組み立てて読む形は Graph につながりが出ないので、定数で見る。"""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            value = node.value.replace("\\", "/")
+            if value.startswith("text/") or "/text/" in value or value in ("ja.tab", "en.tab"):
+                return True
+        elif isinstance(node, ast.Call) and ast.unparse(node.func) == "os.path.join":
+            if any(isinstance(a, ast.Constant) and a.value == "text" for a in node.args):
+                return True
+    return False
+
+
+class ReadsTextTest(TempRepo):
+    def test_it_finds_the_ways_of_reading_the_translations(self):
+        for source, expected in (('open("text/ja.tab")', True), ('os.path.join(ROOT, "text", f"{lang}.tab")', True),
+                                 ('os.path.join(ROOT, "ja.tab")', True), ('spec["text"]', False), ('open("config/menuconf.tab")', False)):
+            with self.subTest(source):
+                self.put("x.py", source + "\n")
+                self.assertEqual(reads_text(os.path.join(self.root, "x.py")), expected)
+
+
 class RealGraphTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -85,6 +110,27 @@ class RealGraphTest(unittest.TestCase):
         self.assertEqual(everything, [])
         # 新しい読み方が足されて「いつも選ぶ」物があっても落ちない。つながりで選ばれた物が無いことを見る
         self.assertEqual([w for why in picked.values() for w in why if not w.startswith("追いきれない読み方")], [])
+
+    def test_translations_select_nothing(self):
+        # 訳の表と dat だけを変えても、訳のせいで選ぶ物は無い（#1105）
+        changed = ("text/ja.tab", "text/en.tab", "objects/vehicle/rail/emu/emu.dat")
+        picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
+        self.assertEqual(everything, [])
+        self.assertEqual([w for why in picked.values() for w in why if not w.startswith("追いきれない読み方")], [])
+
+    def test_translations_do_not_change_what_a_part_selects(self):
+        for part in (VEHICLE + "rail/emu/blender/parts_emu.py", "tools/blender/post.py"):
+            with self.subTest(part):
+                self.assertEqual(self.pick(part, "text/ja.tab", "text/en.tab"), self.pick(part))
+
+    def test_drawing_scripts_do_not_read_the_translations(self):
+        # text/ を「読まれていなくても全部を流さない物」にした前提。読むようになったら、IGNORED から外すか、ここで直す
+        # make_sounds.py は対象の外（tools/ の全部の .py がつながり、訳を読む検査の check_gauge_names.py が入る。絵は描かない）
+        for script in (*self.scripts, *(s for s in R.SCRIPTS if s.startswith("objects/"))):
+            closure = self.graph.closure(script)
+            with self.subTest(script):
+                self.assertEqual([p for p in closure if p.startswith("text/")], [])
+                self.assertEqual([p for p in closure if p.endswith(".py") and reads_text(os.path.join(R.ROOT, p))], [])
 
     def test_every_picture_of_blender_selects_its_script(self):
         # 描くスクリプトが物のフォルダの外や下の階に書く絵も、書くスクリプトを選ぶ
