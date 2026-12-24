@@ -5,7 +5,7 @@
   python -X utf8 tools/town_mix.py run <出力> <組:条件[:回]> ... --env <検証環境> --ports 47860-47865 [--shots x,y ...]
   python -X utf8 tools/town_mix.py table <出力>
 
-数える建物は、build/dat/city の town_buildings（1×1）と large_buildings（2×2。#1052）の両方。本社は街が建てないので数えない。
+数える建物は、build/dat/city の town_buildings（1×1）・large_buildings（2×2。#1052）・town_blocks（3×1 と 2×2。#1092）の全部。本社は街が建てないので数えない。
 
 組のファイル（YAML。例は tools/town_mix_sets.yaml）は、組の名前ごとに、今の dat からの変え方を書く。組 now（今の dat のまま）はいつもある。
   only: [建物, ...]          この建物だけにする（建物の名前は dat のファイル名。house_small など）
@@ -43,7 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SAVE = "flat_1024_left_3"
 # 街が建てる建物の dat のフォルダ（build/dat/city の下）。それぞれ city.<名前>.pak に組む（attraction は街の成長で建つ観光地）
-CITY_DIRS = ("town_buildings", "large_buildings", "attraction")
+CITY_DIRS = ("town_buildings", "large_buildings", "town_blocks", "attraction")
 MODES = ("on", "on1990", "shift", "shift2", "shift3", "late", "off")
 # 温帯の 4 都市の位置。雪の台地の 4 都市は x + 512、高さ 8
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
