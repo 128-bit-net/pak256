@@ -86,10 +86,32 @@ class RealGraphTest(unittest.TestCase):
         picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
         return set(picked), everything
 
+    def test_every_read_of_the_drawing_scripts_is_traced(self):
+        # 追いきれない読み方があるスクリプトは、何を変えてもいつも選ばれる（#1108）。増えたら、場所を名指して落ちる。
+        # 直し方: 追える書き方にする（import・sys.path に文字の定数で足す）。直せない所だけ redraw_select.py の KNOWN_CALLS に足す
+        found = {f"{p}: {c}" for s in self.scripts for p, c in self.graph.untraced(self.graph.closure(s))}
+        if found:  # assertEqual の差分は長いと省かれるので、全部の場所を出す
+            self.fail("追いきれない読み方:\n" + "\n".join(sorted(found)))
+
     def test_common_part_selects_every_script(self):
         for part in ("tools/blender/render.py", "tools/blender/post.py", "tools/blender/run.py"):
             with self.subTest(part):
                 self.assertEqual(self.pick(part), (set(self.scripts), []))
+
+    def test_oil_scripts_are_selected_by_what_they_read(self):
+        # 追える書き方に直した 5 本は、読む部品・表を変えると選ばれる（#1108）
+        oil = "objects/industry/oil_chain/blender/"
+        renders = {f"{oil}render_{n}.py" for n in ("oil_field", "refinery", "gas_station_a", "gas_station_b")}
+        truck = "objects/vehicle/road/oil_truck/blender/render_oil_truck.py"
+        for part, wanted in ((oil + "parts_oil.py", renders),
+                             ("objects/industry/wood_chain/blender/parts_furniture.py", renders),
+                             ("objects/industry/blender/parts_industry.py", renders),
+                             ("objects/industry/industry_art.py", renders),  # 表は render_oil_field が読む。同じ blender/ フォルダなので 4 本
+                             ("objects/industry/oil_chain/draw_oil_chain.py", renders),
+                             ("objects/vehicle/road/oil_truck/blender/oil_truck.py", {truck})):
+            with self.subTest(part):
+                # 5 本の中では、読むスクリプトだけを選ぶ（いつも選ぶ形に戻っても落ちる）
+                self.assertEqual(self.pick(part)[0] & (renders | {truck}), wanted)
 
     def test_one_model_does_not_select_every_script(self):
         picked, everything = self.pick(VEHICLE + "rail/emu/blender/parts_emu.py")
@@ -110,16 +132,11 @@ class RealGraphTest(unittest.TestCase):
     def test_documents_and_tables_select_nothing(self):
         changed = ("docs/layout.md", "README.md", "objects/goods/goods.yaml", "tools/redraw_check.py")
         picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
-        self.assertEqual(everything, [])
-        # 新しい読み方が足されて「いつも選ぶ」物があっても落ちない。つながりで選ばれた物が無いことを見る
-        self.assertEqual([w for why in picked.values() for w in why if not w.startswith("追いきれない読み方")], [])
+        self.assertEqual((picked, everything), ({}, []))
 
     def test_translations_select_nothing(self):
-        # 訳の表と dat だけを変えても、訳のせいで選ぶ物は無い（#1105）
-        changed = ("text/ja.tab", "text/en.tab", "objects/vehicle/rail/emu/emu.dat")
-        picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
-        self.assertEqual(everything, [])
-        self.assertEqual([w for why in picked.values() for w in why if not w.startswith("追いきれない読み方")], [])
+        # 訳の表と dat だけを変えたら、何も選ばない（#1105・#1108）
+        self.assertEqual(self.pick("text/ja.tab", "text/en.tab", "objects/vehicle/rail/emu/emu.dat"), (set(), []))
 
     def test_translations_do_not_change_what_a_part_selects(self):
         for part in (VEHICLE + "rail/emu/blender/parts_emu.py", "tools/blender/post.py"):

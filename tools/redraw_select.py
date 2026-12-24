@@ -9,8 +9,9 @@
 - 組み立てた名前で読むリポジトリのファイルは、INPUTS に「読む .py → ファイルの型」で足す。
 - どこからも読まれていない、.py 以外の変わったファイル（OUTPUT と IGNORED を除く）があれば、全部を選ぶ。redraw_check.py の NEAR_* が変わっても全部。
 
-読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。何を読むかを確かめて KNOWN_CALLS
-（リポジトリのファイルを組み立てた名前で読むなら INPUTS も）に足すと、絞れる。
+読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。描くスクリプトにそういう所が増えると、
+test_redraw_select.py が落ちる（#1108）。まず追える書き方にする（import・sys.path に文字の定数で足す）。直せない所だけ、何を読むかを
+確かめて KNOWN_CALLS（リポジトリのファイルを組み立てた名前で読むなら INPUTS も）に足す。
 """
 import ast
 import fnmatch
@@ -72,6 +73,9 @@ KNOWN_CALLS = {
     },
     "objects/industry/wood_chain/draw_wood_chain.py": {
         "importlib.util.spec_from_file_location('industry_art', _A)",
+    },
+    "objects/vehicle/road/oil_truck/blender/render_oil_truck.py": {
+        'Image.open(path)',  # 自分が直前に書いたシート（--out の oil_truck.png）を読み直す
     },
     "objects/scenery/trees/blender/render_trees.py": {
         "post.Image.open(os.path.join(OUT, f'{s}.png'))",
