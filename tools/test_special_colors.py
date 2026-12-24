@@ -57,6 +57,8 @@ ALLOWED = {
     "objects/city/large_buildings/office_tower_twin.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口・ガラスの吹き抜け（#1052）
     "objects/city/large_buildings/department_store_corner.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
     "objects/city/large_buildings/office_tower_curved.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
+    "objects/city/town_towers/twin_towers.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・店先・入口・吹き抜けと、街灯の頭（#1123）
+    "objects/city/town_towers/slab_flats.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・店先・玄関と、街灯の頭（#1123）
     "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),  # 夜の窓・時計の文字盤・街灯の灯り（tools/lights.py。#965・#1028）
     "objects/city/headquarters/hq_2.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),
     "objects/city/headquarters/hq_3.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),

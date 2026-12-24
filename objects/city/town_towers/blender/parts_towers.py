@@ -90,7 +90,7 @@ def materials(P, winter, extra=None):
         add(key, c, rough=0.9, spec=0.14, noise=(2.2, 0.05), noise2=(0.5, 0.035, 0.35, 0.65), streak=(1.3, 0.06, True), grime=(0.14, 0.3, 1.6), bump=(60, 0.15))
     add("copper", (0.170, 0.360, 0.300), rough=0.6, spec=0.3, noise=(1.8, 0.09), streak=(1.2, 0.12, True))
     add("copper_d", (0.085, 0.190, 0.160), rough=0.7, spec=0.2)
-    add("kick", (0.075, 0.080, 0.085), rough=0.6, spec=0.3)
+    add("kick", (0.190, 0.180, 0.168), rough=0.6, spec=0.3)
     add("alu", (0.50, 0.51, 0.51), rough=0.45, spec=0.4)
     add("frame_d", (0.045, 0.048, 0.050), rough=0.5, spec=0.35)
     add("frame_g", (0.045, 0.110, 0.085), rough=0.5, spec=0.35)

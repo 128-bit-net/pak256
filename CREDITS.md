@@ -14,6 +14,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/city/town_buildings`（役場・住宅・商業・工業 19 種。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_buildings.py` は MIT） |
 | `objects/city/headquarters`（本社 3 段。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_headquarters.py` は MIT） |
 | `objects/city/large_buildings`（2×2 升の百貨店と高層の事務所。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_large_buildings.py` は MIT） |
+| `objects/city/town_towers`（3×3 升の再開発の塔と 1×3 升の長い集合住宅。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/citycar/citycars`（街の車 3 種。絵は Blender。値は pak128 の街の車の機能上の数値と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_citycars.py`・`blender/` は MIT） |
 | `objects/ground/Outside` | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/ground/temperate`（地面一式） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |

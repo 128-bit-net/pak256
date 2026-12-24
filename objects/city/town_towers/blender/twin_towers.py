@@ -101,6 +101,8 @@ def glass(k, W, a, b, seed):
     W.box("fin", p - 0.14, q + 0.14, 0.0, D + 0.22, z1, z1 + 0.36)
     W.cap(p - 0.14, q + 0.14, 0.3, D + 0.22, z1 + 0.36, 0.15)
     front, left, right = W.sub(p, q, D), S.Wall(k, W.at(p, 0.3), W.at(p, D - 0.012)), S.Wall(k, W.at(q, D - 0.012), W.at(q, 0.3))
+    for u0, u1 in ((p - 0.18, p + 0.08), (q - 0.08, q + 0.18)):      # 出隅の枠
+        W.box("fin", u0, u1, D - 0.2, D + 0.18, z0 - 0.01, z1 + 0.01)
     rows = 4
     for f, (X, m) in enumerate(((front, max(3, round((q - p) / 1.35))), (left, 1), (right, 1))):
         for i in range(m):
@@ -195,7 +197,7 @@ def facade(k, W, u0, u1, plan, seed):
 def podium(k):
     for i, r in enumerate(((P0, W1, P0, S1), (W1, P1, P0, N1))):
         k.box("lime", *r, 0, ZP)
-        k.box("kick", r[0] - 0.10 * (i == 0), r[1] + 0.10, r[2] - 0.10, r[3] + 0.10, 0, Z0 + 0.3 - 0.01 * i)
+        k.box("kick", r[0] - 0.04 * (i == 0), r[1] + 0.04, r[2] - 0.04, r[3] + 0.04, 0, Z0 + 0.3 - 0.01 * i)   # 店先の腰（出 0.10）と同じ平面にしない
     q = lambda a, b: S.Wall(k, a, b)  # noqa: E731
     L = S1 - P0
     facade(k, q((P0, P0), (P0, S1)), 0.3, L - DU, PLAN["-x"], 1)
@@ -257,7 +259,7 @@ def atrium(k):
         for j in range(m):
             z0, z1 = Z0 + 0.3 + (zt - 1.0 - Z0) * j / m, Z0 + 0.3 + (zt - 1.0 - Z0) * (j + 1) / m
             t = min(5, 2 + j // 2 + (pick(i, j) % 2))
-            pane(W, 0.07, W.L - 0.07, z0 + 0.10, z1 - 0.10, 0.11, f"s{t}", f"s{t + 1}", light="entrance" if j < 2 else "warm" if pick(i // 2, j, 5) < 62 else None)
+            pane(W, 0.07, W.L - 0.07, z0 + 0.10, z1 - 0.10, 0.11, f"s{t}", f"s{t + 1}", light="entrance" if j == 0 else "warm" if j > 1 and pick(i // 2, j, 5) < 62 else None)
         for j in range(1, m):
             z = Z0 + 0.3 + (zt - 1.0 - Z0) * j / m
             W.box("fin", 0, W.L, 0.0, 0.18, z - 0.10, z + 0.10)
