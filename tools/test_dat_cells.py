@@ -37,7 +37,6 @@ _LAYERS = "向きごとに、絵を奥か手前の片方の層だけに描く"
 
 # (物の name, キー（[ の前）, 空のセルを指すキーの数, 理由)
 INTENTIONAL = [
-    ("pak256_stadium", "frontimage", 32, "敷地の角の升（配置ごとに 2 つ）は舗装・木立・駐車場などで、夜の灯りが無い（#1093）"),
     ("pak256_department_store_arcade", "frontimage", 4, "一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
     ("pak256_office_tower_white", "frontimage", 16, "一番奥の升に見えるのは塔の屋上だけで、夜の灯りが無い（#1052）"),
     ("pak256_department_store_rooftop", "frontimage", 8, "北向きと西向きの一番奥の升に見えるのは屋上だけで、夜の灯りが無い（#1052）"),

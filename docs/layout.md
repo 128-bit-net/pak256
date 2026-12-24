@@ -156,7 +156,6 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_building_turns.py` | 街の建物の向きの番号と道の方角の対応（本体が選ぶ番号の正面が道を向くか。[buildings.md](buildings.md)。Blender は使わない） |
 | `layout_shot.py` | 8 向きの街の建物を、道の 8 通りの升に 1 棟ずつ建て、本体が選んだ番号を書き込んだ図を作る（[buildings.md](buildings.md)。ゲームを起動する。Pillow が要る） |
 | `test_headquarters.py` | 本社 3 段の表と絵の検査: スクリプトの出力と同じか、`hq_level` が 0 から抜けなく並ぶか、値段が段ごとに上がるか、4 つの向き・全部の升・季節の絵、旗の動くタイルと旗どうしのすき間、会社の色1・色2 のほかの特別な色が無いか、足跡、訳（[buildings.md](buildings.md) の「本社」。Pillow・PyYAML が要る） |
-| `test_attraction.py` | 競技場の表と絵の検査: スクリプトの出力と同じか、街の成長で建つか、登場が 1950 年以降か、訳、4 つの向き × 16 升 × 季節の絵、どの向き・季節にも夜の灯りがあるか（#1093。Pillow・PyYAML が要る） |
 | `docs-policy.json` | 文書の検査 docs-lint の設定（[../CONTRIBUTING.md](../CONTRIBUTING.md) の「文書の検査」） |
 | `test_air.py` | 飛行機と空港の表・絵（表と道の絵はスクリプトの出力と同じか、建物の絵はコミットした絵の作り・道の絵がタイルからはみ出さないか・旅客機の大きさ）と飛行機のツールバーの検査（Pillow・PyYAML が要る） |
 | `test_air_large.py` | 大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（[airport.md](airport.md)。#523） |
