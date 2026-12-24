@@ -90,7 +90,7 @@ def build(variant):
         y0, y1 = side_y(s, 1.0, 0.0, 0.16)
         box(f"step{s}", -2.8, -1.75, y0, y1, 0.44, 0.56, m["dark"], parent=P)
         cyl(f"lamph{s}", -0.33, s * 0.80, 1.05, 0.175, 0.34, "x", m["body"], verts=20, parent=P)
-        cyl(f"lamp{s}", -0.15, s * 0.80, 1.05, 0.14, 0.05, "x", m["lamp"], verts=20, parent=P)
+        cyl(f"lamp{s}", -0.162, s * 0.80, 1.05, 0.13, 0.02, "x", m["lamp"], verts=20, parent=P)
         y0, y1 = side_y(s, 1.058, -0.04, 0.012)       # 戸・横の窓
         box(f"door{s}", -2.62, -1.93, y0, y1, 0.74, 1.52, m["door"], bevel=0.03, parent=P)
         box(f"swin{s}", -2.58, -1.98, y0, y1 + 0.004 if s > 0 else y1, 1.60, 2.14, m["glass"], bevel=0.03, parent=P)
@@ -114,7 +114,7 @@ def build(variant):
     tank(P, m)
     for s in (-1, 1):
         y0, y1 = side_y(s, 1.16, -0.14, 0.03)
-        box(f"sill{s}", TX1 + 0.05, TX0 - 0.05, y0, y1, 0.90, 1.12, m["sill"], bevel=0.02, parent=P)      # タンクの下の帯（会社の色の濃い段）
+        box(f"sill{s}", TX1 + 0.05, TX0 - 0.05, y0, y1, 0.82, 1.18, m["sill"], bevel=0.02, parent=P)      # タンクの下の帯（会社の色の濃い段）
         y0, y1 = side_y(s, 1.14, -0.26, 0.0)
         box(f"tbox{s}", -4.62, -3.10, y0, y1, 0.44, 0.84, m["walk"], bevel=0.02, parent=P)                 # 道具箱・ホースの箱
         # 後ろの車輪の泥よけ
@@ -125,7 +125,7 @@ def build(variant):
         cyl(f"hatch{x:.1f}", x, 0, TZ + TRZ + 0.12, 0.25, 0.18, "z", m["seam"], verts=18, parent=P)
         cyl(f"hatcht{x:.1f}", x, 0, TZ + TRZ + 0.215, 0.18, 0.03, "z", m["dark"], verts=18, parent=P)
     # ---- 後ろ: 弁の箱・はしご・尾灯 ----
-    box("rbox", -L + 0.03, -L + 0.36, -0.95, 0.95, 0.52, 0.96, m["walk"], bevel=0.03, parent=P)
+    box("rbox", -L + 0.03, -L + 0.36, -1.12, 1.12, 0.52, 1.20, m["sill"], bevel=0.03, parent=P)
     for y in (0.38, 0.72):
         box(f"lad{y}", -L + 0.07, -L + 0.17, y - 0.05, y + 0.05, 0.9, TZ + 0.42, m["seam"], parent=P)
     for z in (1.15, 1.45, 1.75, 2.05):
