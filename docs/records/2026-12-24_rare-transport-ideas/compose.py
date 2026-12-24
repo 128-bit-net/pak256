@@ -384,8 +384,8 @@ def yard_scene():
                 if here and kind != "pax":
                     v.put(idea(f"mono_yard_{kind}_f{'_snow' if snow else ''}"), x, y)
         rows.append([label(v.image(), f"左から 今の旅客の駅・貨物の駅（置き場が手前、案 A の編成）・貨物の駅（置き場が奥、案 B の編成）（等倍・{'雪' if snow else '夏'}）", 1, 20, 34)])
-    save(rows[0][0], "yard_scene_summer_1x.png")
-    save(rows[1][0], "yard_scene_snow_1x.png")
+    save(rows[0][0], "yard_summer_1x.png")
+    save(rows[1][0], "yard_snow_1x.png")
 
 
 # ---------- 今の空港の横 ----------
@@ -418,7 +418,7 @@ def air_scene():
             for a, x, y, z in items:
                 v.put(a, x, y, z)
         save(label(v.image(), f"左から 今の空港と DC-3 級・ヘリポート案 A（上に 2 倍の貨物ドローン）・ヘリポート案 B（上を飛ぶヘリ）。手前は今の滑走路（等倍・{'雪' if snow else '夏'}）", 1, 20, 34),
-             f"air_scene_{'snow' if snow else 'summer'}_1x.png")
+             f"air_{'snow' if snow else 'summer'}_1x.png")
 
 
 # ---------- 夜の灯り・会社の色 ----------

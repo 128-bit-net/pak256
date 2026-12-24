@@ -32,9 +32,9 @@
 
 ![ヘリを置いた絵](2026-12-24_rare-transport-ideas/heliport_heli_3x.png)
 
-![今の空港の横（夏）](2026-12-24_rare-transport-ideas/air_scene_summer_1x.png)
+![今の空港の横（夏）](2026-12-24_rare-transport-ideas/air_summer_1x.png)
 
-![今の空港の横（雪）](2026-12-24_rare-transport-ideas/air_scene_snow_1x.png)
+![今の空港の横（雪）](2026-12-24_rare-transport-ideas/air_snow_1x.png)
 
 - **離着陸場**（滑走路の扱いの道）: 一辺 24.6m の舗装に、白い輪・黄の輪・H の字・縁の白い線・縁の灯 7 つ。北の升へつながる形だけを描いた。
 - **乗り場**（空港の駅の扱いの建物）: 待合の小屋（10 × 3.8m、高さ 4.3m）、7.4m の吹き流し、照明の柱、消火の箱、停まる円。建物は空港の駅の決まりどおり、脇の奥の辺（西）に寄せた。向き 0（南につながる）だけを描いた。停まる円は升の真ん中で、北・西へ向かう機体の止まる所に合う。南・東へ向かう向きは、止まる所が辺の近く（0.97）なので、本番で円の位置を描き分ける。
@@ -109,9 +109,9 @@ B は後の世代（無人の車両）として残すと、2 案とも使える�
 
 ![3 倍](2026-12-24_rare-transport-ideas/yard_3x.png)
 
-![今の旅客の駅の横（夏）](2026-12-24_rare-transport-ideas/yard_scene_summer_1x.png)
+![今の旅客の駅の横（夏）](2026-12-24_rare-transport-ideas/yard_summer_1x.png)
 
-![今の旅客の駅の横（雪）](2026-12-24_rare-transport-ideas/yard_scene_snow_1x.png)
+![今の旅客の駅の横（雪）](2026-12-24_rare-transport-ideas/yard_snow_1x.png)
 
 桁とコンテナの置き場をまたぐ門形のクレーン。梁の下面 7.55m、一番高い所 9.13m で、車庫の決まり（高架の床の下面 9.18m より低くする）にそろえた。積んだ車両（上端 6.0m）の上に 1.5m 余る。会社の色1 は梁の側面と脚の下の梁、色2 は運転室の帯。
 
