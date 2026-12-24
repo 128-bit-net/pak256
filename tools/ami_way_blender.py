@@ -195,7 +195,7 @@ def tunnel_snow():
     sheetlib の中で差し替える。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
     import bpy
     scope = R.tunnel_sheet.__globals__
-    depot_scope = R.depot_sheet.__globals__
+    ami_depot = R.depot   # AMI の車庫のモジュール（屋根の雪の材質を借りる。AMI は depot_sheet を消した）
     build, track_skin, render_cell = scope["build_road"], scope["track_profile_skin"], scope["render_cell"]
     roads, roofs = [], []
 
@@ -216,7 +216,7 @@ def tunnel_snow():
         for hood in hoods if "_snow_" in cell else ():
             mats = hood.data.materials
             if not any(m.name.startswith("depot_roof_snow") for m in mats):
-                mats.append(depot_scope["_depot_mat"](depot_scope["_M_DEPOT_ROOF_SNOW"]))
+                mats.append(ami_depot._depot_mat(ami_depot._M_DEPOT_ROOF_SNOW))
             index = next(i for i, m in enumerate(mats) if m.name.startswith("depot_roof_snow"))
             for face in hood.data.polygons:
                 if face.normal.z > 0.3:
