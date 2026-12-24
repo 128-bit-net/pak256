@@ -13,8 +13,8 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
-for p in (("objects", "industry", "wood_chain", "blender"), ("objects", "industry", "blender")):
-    sys.path.insert(0, os.path.join(ROOT, *p))
+sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "wood_chain", "blender"))  # 足すフォルダは 1 行ずつ書く（redraw_select.py が追えるように）
+sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
 import parts_furniture as F  # noqa: E402
 from parts_industry import bmat, light_mat, mat  # noqa: E402
 from parts import mesh_obj  # noqa: E402

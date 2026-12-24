@@ -73,6 +73,9 @@ KNOWN_CALLS = {
     "objects/industry/wood_chain/draw_wood_chain.py": {
         "importlib.util.spec_from_file_location('industry_art', _A)",
     },
+    "objects/vehicle/road/oil_truck/blender/render_oil_truck.py": {
+        'Image.open(path)',  # 自分が直前に書いたシート（--out の oil_truck.png）を読み直す
+    },
     "objects/scenery/trees/blender/render_trees.py": {
         "post.Image.open(os.path.join(OUT, f'{s}.png'))",
     },
