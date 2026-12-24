@@ -9,14 +9,12 @@ T = TILE / 2                     # 升の半分
 FLOOR_Z = 0.9                    # 線路の側の床と建物の床（ホームと同じ高さ）
 CANOPY_Z = (3.6, 3.9)            # 線路の側の庇の板の下面・上面（ホームの屋根と同じ）
 
-# 向き 0〜3 で線路の駅がある側（本体の simtool.cc の tool_station_building_aux の順）
-STATION_SIDE = ("north", "west", "south", "east")
 SEASONS = ("summer", "snow")     # 表の季節 0・1。雪は、雪の気候と雪線の上（線路の駅と同じ）
 
-# 名前 → 線路に沿う升の数・level・上端の高さの上限（m。1 枚 256px のセルに収まり、街のオフィスより低い）
+# 名前 → 線路に沿う升の数・level（pak128 の同じ役の物。docs/stations.md の「level の決め方」）
 HOUSES = {
-    "station_house_small": dict(tiles=1, level=4, top=10.0),
-    "station_house_large": dict(tiles=2, level=8, top=17.0),
+    "station_house_small": dict(tiles=1, level=2),
+    "station_house_large": dict(tiles=2, level=8),
 }
 
 

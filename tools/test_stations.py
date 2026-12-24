@@ -346,6 +346,14 @@ class StationTest(unittest.TestCase):
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
                     self.assertLessEqual(max(hi for _, hi in diff.getextrema()), 8, f"{g}_{role}: 標準軌の {role} の絵と違う（{top} 行から）")
                 plates[g] = sheet.getpixel((96, 512 + 10))
+        for role in VARIANT_LAYOUTS:   # 両側にホームのある駅（#1086）は、シートの幅が向きの数だけ
+            base = load("rail_stops", role)
+            for g in ("narrow", "wide"):
+                sheet = load(f"{g}_stops", f"{g}_{role}")
+                for top in (0, SNOW_ROW):
+                    box = (0, top * 256, base.width, (top + 2) * 256)
+                    diff = ImageChops.difference(base.crop(box), sheet.crop(box))
+                    self.assertLessEqual(max(hi for _, hi in diff.getextrema()), 8, f"{g}_{role}: 標準軌の {role} の絵と違う（{top} 行から）")
         (nr, ng, nb), (wr, wg, wb) = plates["narrow"], plates["wide"]
         self.assertTrue(ng > nr and ng > nb, f"狭軌の道具の絵の地が緑でない {plates['narrow']}")
         self.assertTrue(wr > wg and wr > wb, f"広軌の道具の絵の地が赤茶でない {plates['wide']}")
@@ -374,6 +382,18 @@ class StationTest(unittest.TestCase):
                 n1 = sum(1 for p in found if p in PLAYER1_RGB)
                 n2 = sum(1 for p in found if p in pc2)
                 self.assertEqual((n1 > 100, n2 > 0), (want, want), f"{key}: {row} 行 {col} 列（色1 {n1}・色2 {n2}）")
+        # 両側にホームのある駅（#1086）は、後ろも前も全部の向きに屋根の帯と駅名の板がある
+        for folder, prefix in (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_")):
+            for role, layouts in VARIANT_LAYOUTS.items():
+                key = prefix + role
+                with Image.open(stop_sheet_path(folder, key)) as im:
+                    sheet = im.convert("RGB")
+                cells = [(top + row, col, True) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(layouts)] + [(2, 0, False)]
+                for row, col, want in cells:
+                    found = sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).get_flattened_data()
+                    n1 = sum(1 for p in found if p in PLAYER1_RGB)
+                    n2 = sum(1 for p in found if p in pc2)
+                    self.assertEqual((n1 > 100, n2 > 0), (want, want), f"{key}: {row} 行 {col} 列（色1 {n1}・色2 {n2}）")
 
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。
@@ -507,6 +527,13 @@ NIGHT_CELLS = {
     "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
     "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
+    # 両側にホームのある駅（#1086）。行き止まりは 4 向き、両側と跨線橋は 8 向き
+    **{f"{d}_stops/{p}train_station_terminus": [["Cw", "Cw", "C", "C"], ["C", "C", "Cw", "Cw"], ["."] * 4]
+       for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
+    **{f"{d}_stops/{p}train_station_both": [["C"] * 8, ["C"] * 8, _NONE8]
+       for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
+    **{f"{d}_stops/{p}train_station_bridge": [["C"] * 8, ["Cw"] * 8, _NONE8]
+       for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
 }
 
 
@@ -631,7 +658,7 @@ class LevelTest(unittest.TestCase):
               "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2,
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
-              "station_house_small": 4, "station_house_large": 8}
+              "station_house_small": 2, "station_house_large": 8}
 
     def test_levels(self):
         found = {}
@@ -665,6 +692,13 @@ class StationHouseTest(unittest.TestCase):
             refs = [r for k in ("backimage", "frontimage") for r in names(d[k])]
             self.assertEqual(len(refs), len(set(refs)), f"{key}: 同じセルを 2 回指す")
             self.assertEqual(len(refs), 2 * 2 * 4 * n, f"{key}: 2 層 × 2 季節 × 4 向き × 升の数だけ指す")
+            # 後ろは 0（夏）・1（雪）行、前（灯り）は 2・3 行。向き i の升は i * n 列から。向き 1・3 は縦に並ぶ
+            for layer, top in (("backimage", 0), ("frontimage", 2)):
+                for i in range(4):
+                    for k in range(n):
+                        x, y = (k, 0) if i % 2 == 0 else (0, k)
+                        want = {season: f"{key}.{top + season}.{i * n + k}" for season in (0, 1)}
+                        self.assertEqual(d[layer][i][y][x][0][0], want, f"{key}: {layer}[{i}][{y}][{x}]")
             with Image.open(os.path.join(base, key + ".png")) as im:
                 im = im.convert("RGB")
                 self.assertEqual(im.size, (256 * 4 * n, 256 * 5))
@@ -672,6 +706,7 @@ class StationHouseTest(unittest.TestCase):
                     cells = [set(im.crop((col * 256, r * 256, col * 256 + 256, r * 256 + 256)).get_flattened_data()) for r in range(4)]
                     self.assertGreater(len(cells[0]), 1, f"{key} {col} 列の建物が空")
                     self.assertNotEqual(cells[0], cells[1], f"{key} {col} 列の雪の絵が夏と同じ")
+                    self.assertTrue(len(cells[2]) > 1 and len(cells[3]) > 1, f"{key} {col} 列の夜の灯りが無い")
         self.assertEqual(seen, ["station_house_small", "station_house_large"])
 
     def test_listed_in_docs(self):
@@ -694,6 +729,25 @@ class CarSpaceTest(unittest.TestCase):
         self.assertFalse(D.in_car_space(5.0, 13.0, -1, 1, 0.0, 9.0, 1))   # 行き止まりの線路の終わりの側
         self.assertFalse(D.in_car_space(-13.0, -5.0, -1, 1, 0.0, 9.0, -1))
         self.assertTrue(D.in_car_space(-13.0, -5.0, -1, 1, 0.0, 9.0, 1))
+        self.assertFalse(D.in_car_space(-1, 1, -3.0, -half, 1.0, 2.0))    # 奥の側に外れる
+
+    def test_values(self):
+        """車両の空間と橋の下端の値（site/spec/station.md の「車両の通る所」）。狭めるときは、車両の寸法を確かめてから。"""
+        D = rail_layout()
+        self.assertEqual((D.CAR_HALF, D.CAR_TOP, D.BRIDGE_UNDER), (1.96, 7.1, 7.4))
+
+    def test_models_are_checked(self):
+        """CI は Blender で描かないので、番が呼ばれることはソースで見る。"""
+        import ast
+        path = os.path.join(ROOT, "objects", "station", "rail_stops", "blender", "parts_variants.py")
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        stop = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Stop")
+        finish = next(n for n in stop.body if isinstance(n, ast.FunctionDef) and n.name == "finish")
+        called = {n.func.attr for n in ast.walk(finish) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+        self.assertIn("check_car_space", called)
+        check = next(n for n in stop.body if isinstance(n, ast.FunctionDef) and n.name == "check_car_space")
+        self.assertTrue(any(isinstance(n, ast.Raise) for n in ast.walk(check)), "check_car_space が止めない")
 
     def test_dimensions(self):
         """橋の下端は架線の柱より上。手前の屋根・階段・橋の柱は車両の空間の外。行き止まりの建物は線路の終わりの先。"""

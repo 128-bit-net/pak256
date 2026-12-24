@@ -451,6 +451,12 @@ pak256_narrow_freight_station
 狭軌の貨物の駅
 pak256_wide_train_station
 広軌の駅
+pak256_wide_freight_station
+広軌の貨物の駅
+pak256_freight_station
+貨物の駅
+pak256_freight_station_elev
+高架の貨物の駅
 pak256_train_station_terminus
 行き止まりの駅
 pak256_train_station_both
@@ -473,12 +479,6 @@ pak256_station_house_small
 小さい駅舎
 pak256_station_house_large
 大きい駅舎
-pak256_wide_freight_station
-広軌の貨物の駅
-pak256_freight_station
-貨物の駅
-pak256_freight_station_elev
-高架の貨物の駅
 pak256_airliner
 旅客機
 pak256_airliner_large

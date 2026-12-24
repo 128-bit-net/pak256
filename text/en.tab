@@ -333,6 +333,12 @@ pak256_narrow_freight_station
 Narrow Gauge Freight Station
 pak256_wide_train_station
 Broad Gauge Station
+pak256_wide_freight_station
+Broad Gauge Freight Station
+pak256_freight_station
+Freight Station
+pak256_freight_station_elev
+Elevated Freight Station
 pak256_train_station_terminus
 Terminal Station
 pak256_train_station_both
@@ -355,12 +361,6 @@ pak256_station_house_small
 Small Station Building
 pak256_station_house_large
 Large Station Building
-pak256_wide_freight_station
-Broad Gauge Freight Station
-pak256_freight_station
-Freight Station
-pak256_freight_station_elev
-Elevated Freight Station
 pak256_airliner
 Airliner
 pak256_airliner_large
