@@ -28,7 +28,7 @@ JOINT_GAP_PX = {
     "pak256_wide_diesel_loco": 4.1, "pak256_wide_diesel_loco_2": 4.1, "pak256_wide_mixed_wagon": 2.1,
     "pak256_wide_passenger_coach": 2.7, "pak256_wide_railcar": 2.7, "pak256_wide_railcar_2": 1.7,
     "pak256_narrow_diesel_loco": 4.3, "pak256_narrow_mixed_wagon": 2.3, "pak256_narrow_coal_wagon": 2.3, "pak256_narrow_log_wagon": 2.3,
-    "pak256_narrow_railcar": 1.9,
+    "pak256_narrow_railcar": 1.9, "pak256_oil_wagon": 2.5,
     "pak256_tram": 2.2, "pak256_city_tram": 2.2, "pak256_monorail": 1.8,
 }
 

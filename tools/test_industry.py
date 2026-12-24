@@ -312,13 +312,14 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 6, "季節の絵を持つ産業は 6 つのはず")
+        self.assertEqual(seen, 10, "季節の絵を持つ産業は 10 のはず")
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
 # LIT_MAX (作業灯, 赤い灯) は今の実測の少し上。#1004 の前の数（昼に白い塊・赤い帯になった）に戻すと超える
 LIT_MAX = {"coal_mine": (32, 0), "coal_power_plant": (40, 17), "forest_plantation": (0, 0),
-           "furniture_factory": (10, 0), "furniture_store": (0, 0), "sawmill": (8, 0)}
+           "furniture_factory": (10, 0), "furniture_store": (0, 0), "sawmill": (8, 0),
+           "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0)}
 LIT_MIN = {
     "coal_mine": (300, 20, 0),
     "coal_power_plant": (3000, 28, 10),
@@ -326,11 +327,48 @@ LIT_MIN = {
     "furniture_factory": (2500, 6, 0),
     "furniture_store": (2500, 0, 0),
     "sawmill": (1500, 4, 0),
+    "gas_station_a": (200, 0, 0),
+    "gas_station_b": (900, 20, 0),
+    "refinery": (350, 80, 10),
+    "oil_field": (25, 20, 0),
 }
 
 
+class ChainTest(unittest.TestCase):
+    """産業の貨物が運べて、街の受け手（給油所・家具店など）が年代の入れ替えで途切れないこと。"""
+
+    def test_goods_have_vehicles(self):
+        with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
+            catg = {d["name"]: d["catg"] for d in yaml.safe_load(f)}
+        carried = set()
+        for p in glob.glob(os.path.join(ROOT, "objects", "vehicle", "**", "*.yaml"), recursive=True):
+            with open(p, encoding="utf-8") as f:
+                docs = yaml.safe_load(f)
+            for d in docs if isinstance(docs, list) else [docs]:
+                if d.get("obj") == "vehicle" and d.get("freight") in catg:
+                    carried.add((d.get("waytype"), catg[d["freight"]]))
+        for p, d in factories():
+            for good in list(d.get("inputgood", [])) + list(d.get("outputgood", [])):
+                self.assertIn(good, catg, p)
+                for way in ("road", "track"):
+                    self.assertIn((way, catg[good]), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
+
+    def test_consumers_do_not_leave_gaps(self):
+        spans = {}
+        for _, d in factories():
+            if not d.get("outputgood"):
+                for good in d.get("inputgood", []):
+                    spans.setdefault(good, []).append((d.get("intro_year", 0), d.get("retire_year", 2999)))
+        for good, group in spans.items():
+            year = min(a for a, _ in group)
+            for intro, retire in sorted(group):
+                if intro <= year:
+                    year = max(year, retire)
+            self.assertGreaterEqual(year, 2999, f"{good} を受ける産業が {year} 年から無い")
+
+
 class LightTest(unittest.TestCase):
-    """産業 6 つの夜の灯り。front は暖色と白の灯りで、作業灯と赤い灯は back の不透明の画素（docs/player-color.md の「夜と灯りの色」）。"""
+    """産業の夜の灯り。front は暖色と白の灯りで、作業灯と赤い灯は back の不透明の画素（docs/player-color.md の「夜と灯りの色」）。"""
 
     def test_lights(self):
         seen = set()
@@ -380,13 +418,13 @@ class LightTest(unittest.TestCase):
                             if len(tiles) == 1:
                                 continue
                             moving.add(key)
-                            self.assertEqual(len(tiles), 4)
+                            self.assertEqual(len(tiles), 8 if key == "oil_field" else 4)
                             self.assertGreater(len({t.tobytes() for t in tiles}), 1)
                             lit = [t.copy() for t in tiles]
                             for t in lit:
                                 t.paste((0, 0, 0, 0), (0, 0), t.getchannel("A").point(lambda a: 255 if a == 255 else 0))
                             self.assertEqual({t.tobytes() for t in lit}, {lit[0].tobytes()})
-        self.assertEqual(moving, {"coal_mine", "furniture_store"})
+        self.assertEqual(moving, {"coal_mine", "furniture_store", "oil_field"})
 
     def test_front_matches_back(self):
         """front の参照は back と同じ列の 2h 行下で、灯りの画素は back の不透明な画素の上だけ（光は自分の絵の上）。

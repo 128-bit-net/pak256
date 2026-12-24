@@ -9,6 +9,7 @@
 
 - [配布（Releases）](https://github.com/128-bit-net/pak256/releases/latest) から zip を取り、[導入方法](https://128-bit-net.github.io/pak256/install) のとおりに置きます。
 - [ドキュメントサイト](https://128-bit-net.github.io/pak256/)（今の版の状態と、収支の目安）
+- [X（@Pak256LS）](https://x.com/Pak256LS)（新しい版などのお知らせ）
 - [使用許諾](LICENSE.md)・[作者の一覧](CREDITS.md)
 
 ## 作る

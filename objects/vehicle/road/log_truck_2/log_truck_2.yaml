@@ -1,0 +1,50 @@
+# 長物用のトラック 2 形。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（log_truck_2/blender/render_log_truck_2.py。docs/blender-art.md）。
+# 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 8（docs/standards.md の 4 章）。
+# 値は pak128 の Plank_Truck_2 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。
+obj: vehicle
+name: pak256_log_truck_2
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Holz
+payload: 16
+engine_type: diesel
+sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 88
+speed: 70
+gear: 128
+intro_year: 1960
+cost: 898000
+runningcost: 41
+weight: 3
+length: 8
+emptyimage:       # 向きごとの絵（0 行 = 空）
+  s: log_truck_2.0.0
+  w: log_truck_2.0.1
+  sw: log_truck_2.0.2
+  se: log_truck_2.0.3
+  n: log_truck_2.0.4
+  e: log_truck_2.0.5
+  ne: log_truck_2.0.6
+  nw: log_truck_2.0.7
+freightimage:     # 積み荷ごとの絵（番号は下の freightimagetype の順。シートの 1 行目から）
+  0:
+    s: log_truck_2.1.0
+    w: log_truck_2.1.1
+    sw: log_truck_2.1.2
+    se: log_truck_2.1.3
+    n: log_truck_2.1.4
+    e: log_truck_2.1.5
+    ne: log_truck_2.1.6
+    nw: log_truck_2.1.7
+  1:
+    s: log_truck_2.2.0
+    w: log_truck_2.2.1
+    sw: log_truck_2.2.2
+    se: log_truck_2.2.3
+    n: log_truck_2.2.4
+    e: log_truck_2.2.5
+    ne: log_truck_2.2.6
+    nw: log_truck_2.2.7
+freightimagetype: # どの積み荷にどの絵を使うか（貨物の名前）
+  0: Holz
+  1: Bretter

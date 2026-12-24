@@ -27,6 +27,9 @@ def load_draw_vehicles():
     return load_module("draw_vehicles", "vehicle", "road", "draw_vehicles.py")
 
 
+SAME_LOADED = ("pak256_oil_truck",)
+
+
 class TestBoxTrucks(unittest.TestCase):
     """石炭のトラックと長物用のトラック（積み荷ごとの絵が 2 つ）・混載用のトラック（積んだ絵が 1 つ）（#249）。"""
 
@@ -35,6 +38,10 @@ class TestBoxTrucks(unittest.TestCase):
         "pak256_coal_truck": ("coal_truck", None, "Kohle"),  # 炭鉱が出し、発電所が受ける貨物（objects/goods）
         "pak256_log_truck": ("log_truck", ("Holz", "Bretter"), "Holz"),
         "pak256_furniture_truck": ("furniture_truck", None, "Moebel"),
+        "pak256_coal_truck_2": ("coal_truck_2", None, "Kohle"),
+        "pak256_log_truck_2": ("log_truck_2", ("Holz", "Bretter"), "Holz"),
+        "pak256_furniture_truck_2": ("furniture_truck_2", None, "Moebel"),
+        "pak256_oil_truck": ("oil_truck", None, "Oel"),  # タンクの中は見えないので積んだ絵は空と同じ形（#1087）
     }
 
     @classmethod
@@ -152,6 +159,10 @@ class TestBoxTrucks(unittest.TestCase):
             def cell(row, i):
                 return img.crop((i * V.CELL, row * V.CELL, (i + 1) * V.CELL, (row + 1) * V.CELL)).tobytes()
             rows = len(spec["boxes_rows"])
+            if spec["name"] in SAME_LOADED:   # 中の見えない荷台は、積んだ行が空の行の写し
+                for i in range(len(V.DIRECTIONS)):
+                    self.assertEqual(cell(0, i), cell(1, i), f"{spec['name']} {V.DIRECTIONS[i]}")
+                continue
             for a in range(rows):
                 for b in range(a + 1, rows):
                     diff = sum(cell(a, i) != cell(b, i) for i in range(len(V.DIRECTIONS)))
