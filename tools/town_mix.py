@@ -209,8 +209,8 @@ def make_paks(out, sets):
     import build
     src = os.path.join(ROOT, "build", "dat", "city")
     # CITY_DIRS に無い建物の pak が写しに残ると、ゲームには建つのに数えから外れる（#1094）。本社は街が建てないので残してよい
-    left = [k for k in sorted(os.listdir(src)) if k not in CITY_DIRS + ("headquarters",)
-            and os.path.exists(os.path.join(ROOT, "build", "pak", f"city.{k}.pak"))]
+    left = [os.path.basename(p)[5:-4] for p in sorted(glob.glob(os.path.join(ROOT, "build", "pak", "city.*.pak")))]
+    left = [k for k in left if k not in CITY_DIRS + ("headquarters",)]
     if left:
         raise RuntimeError(f"数えない建物の pak が build/pak に残っている: {', '.join(left)}（CITY_DIRS に足すか、pak を消してから流す）")
     now, origin = read_city_dats(src)

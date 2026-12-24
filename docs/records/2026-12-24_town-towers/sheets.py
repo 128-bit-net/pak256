@@ -1,6 +1,6 @@
-"""再開発の塔と長い集合住宅（#1123）の比べの絵を、コミットしたシート objects/city/town_towers/*.png から作る（Pillow だけ）。MIT License。
+"""再開発の塔（#1123）の比べの絵を、コミットしたシート objects/city/town_towers/*.png から作る（Pillow だけ）。MIT License。
 
-    python -X utf8 docs/records/2026-12-24_town-towers/sheets.py [twin_towers | slab_flats ...]
+    python -X utf8 docs/records/2026-12-24_town-towers/sheets.py [twin_towers]
 
 - `<物>_summer_1x.png`・`<物>_winter_1x.png`・`<物>_night_1x.png`: 等倍。左が配置 0（正面が画面の左下）、右が配置 1（右下）。夜は本体の見え方の近似（tools/zoom_preview.py の等倍と同じ式）。
 - `<物>_summer_3x_<配置>.png`・`<物>_winter_3x_<配置>.png`: 3 倍（画素をそのまま 3 倍）。

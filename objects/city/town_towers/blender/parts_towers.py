@@ -21,7 +21,7 @@ from parts_industry import site  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "objects", "city", "town_blocks", "blender"))
 # 店の列・L 字の角地（#1092）の部品と同じ中身の関数は、あちらを読む（使う側は parts_towers の名前で引く）
 from parts_blocks import (  # noqa: E402,F401
-    Wall, walls, spread, pick, sign, door, balcony, parapet, stair_head, tank, planter, bench, lamp, street_tree)
+    Wall, walls, spread, pick, sign, door, balcony, parapet, stair_head, planter, bench, lamp, street_tree)
 
 TILE = 26.4
 LAYOUTS = 2                  # 街の建物は配置 0 と 1 だけで足りる（docs/buildings.md の「形の限り」と #1123）
