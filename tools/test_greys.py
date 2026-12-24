@@ -24,18 +24,25 @@ ART = (
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
     "station/wide_stops/wide_train_station", "station/wide_stops/wide_freight_station",
     "station/monorail_stops/monorail_station", "station/monorail_stops/monorail_station_elev",
+    *(f"station/{g}_stops/{p}train_station_{k}" for g, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("terminus", "both", "bridge")),
     "ground/temperate/basement",
 )
 # 夜の灯りを置いた絵（#938）。段は灯りを置く前にそろえる（render.lit_cells・産業の lit.render_seasons の level）。灯りの下の画素は昼の打ち消しで色を変えるので、
 # 書いた絵にもう一度後処理をかける比べ方（ART の test_no_step_mismatch_left）は合わない。赤紫の割合だけを見る。
-LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant")
+LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
+                "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b")
 LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
            "city/town_buildings/house_garage", "city/town_buildings/house_split_roof", "city/town_buildings/shop_roadside",
            "city/town_buildings/shop_convenience", "city/town_buildings/workshop_vault",
-           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3") + LIT_INDUSTRY
+           "city/town_buildings/office_campanile", "city/town_buildings/office_slant",
+           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
+           "station/station_houses/station_house_small", "station/station_houses/station_house_large",
+           "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
+           "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
+           "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -46,7 +53,9 @@ ALLOW = {
     "city/town_buildings/office_brick": 2.0,   # れんがの壁に接する窓の縁・帽子の石の混色と、夜の灯りの昼の打ち消し
     "city/town_buildings/factory": 2.0,   # れんがに接する縦どい・屋根の縁・ひさしの混色
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
+    "city/large_buildings/office_tower_twin": 2.0,   # 赤い石の壁に接する淡い石の帯・窓枠・雪の縁の混色（#1052）
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
+    "city/town_buildings/office_campanile": 3.0,   # 冬の寄棟屋根の、瓦の段の赤茶と白い雪の混色（約 2.7%。夏は段が赤茶のまま。#1052）
 }
 
 
@@ -79,7 +88,9 @@ def levelled_names():
     names.update(f"city/town_buildings/{k}" for k in _load("city/town_buildings/blender/render_buildings.py").GREY_KEYS)
     names.update(f"station/ports/{k}" for k in _load("station/ports/blender/render_ports.py").PORTS)
     names.update(f"station/{folder}/{k}" for k, (_, folder, _) in _load("station/rail_stops/blender/render_rail.py").STOPS.items())
+    names.update(f"station/station_houses/{k}" for k in _load("station/station_houses/house_layout.py").HOUSES)
     names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
+    names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
     return names
 
 
@@ -93,8 +104,10 @@ class GreyArtTest(unittest.TestCase):
 
     def test_every_level_art_caller_is_counted(self):
         """名前を文字列で書かない呼び方をするスクリプトが増えたら、levelled_names に足すまで落ちる（#1033）。"""
-        computed = {"city/headquarters/blender/render_headquarters.py", "city/town_buildings/blender/render_buildings.py",
-                    "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py"}
+        computed = {"city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
+                    "city/town_buildings/blender/render_buildings.py",
+                    "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py",
+                    "station/station_houses/blender/render_houses.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
             with open(path, encoding="utf-8") as f:

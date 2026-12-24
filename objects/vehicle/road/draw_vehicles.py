@@ -98,8 +98,37 @@ MIX_ROWS = (
     (MIX_CHASSIS, MIX_CAB, MIX_DECK),
     (MIX_CHASSIS, MIX_CAB, MIX_DECK) + MIX_LOAD,
 )
+# --- 2 代目の 3 台（#1088。1960 年。絵は Blender。運転台は 3 台で共通の tools/blender/truck_1960_parts.py） ---
+# 運転台は前の端から 1.62m（描く長さ 3.06m）。箱の高さは模型の値（高さの倍率 1.87 の前）
+CAB2_M = 1.62 * _L / 7.0
+CAB2_W = 2.34 * 1.40 - 0.5   # 角が丸いので、決まりの箱は角の分だけ狭い
+BED2_W = 2.5 * 1.40
+# 車輪の帯は前の車輪の前の端から後ろの車輪の後ろの端まで（地面に着くのは車輪だけ。前の端の下はバンパーの高さ 0.36 から）
+CHASSIS2 = (-1.06, -11.3, 2.1 * 1.40, 0.0, 0.6, (40, 40, 44), "chassis")
+CAB2 = (0.0, -CAB2_M, CAB2_W, 0.36, 2.55, (176, 52, 44), "cab")
+
+
+def rows2(deck_kind, deck_top, *loads, stakes=None):
+    """2 代目の行ごとの箱。loads は積んだ行ごとの (上の高さ, 色, 種類)。積み荷は荷台の内側に置く。"""
+    bed = (-CAB2_M, -_L, BED2_W, 0.6, deck_top, (104, 96, 88), deck_kind)
+    base = (CHASSIS2, CAB2, bed)
+    empty = base + (((-CAB2_M - 0.25, -_L + 0.45, BED2_W - 0.1, deck_top, stakes, (40, 40, 44), "load"),) if stakes else ())  # 支柱は空の行だけに足す外接枠の決まり
+    return (empty,) + tuple(base + ((-CAB2_M - 0.25, -_L + 0.5, BED2_W - 0.5, deck_top, top, color, kind),) for top, color, kind in loads)
+
+
 LOAD_KINDS = ("coal", "load")
 BED_KINDS = ("bed", "deck")
+
+# --- タンクローリー（#1087）。外接の検査の箱。大きさは oil_truck.py と同じ（実物 7.6m を length 8 の描く長さに） ---
+OIL_SCALE = (1.32, 1.87)  # (幅, 高さ) の倍率。幅はタンクが細い分、石炭のトラックより広い
+_OL = 8 * V.M_PER_UNIT
+_OX = _OL / 7.6  # 長さの倍率
+PARTS_OIL = (  # 外接の検査の箱。描いた絵の外接に合わせた（鼻の低いフード・後ろに寄った運転台の屋根・タンク）
+    (-0.25 * _OX, -_OL, 2.1 * OIL_SCALE[0], 0.15, 0.6, (40, 40, 44), "chassis"),
+    (0.0, -2.9 * _OX, 1.7 * OIL_SCALE[0], 0.6, 1.5, (176, 52, 44), "cab"),
+    (-2.2 * _OX, -2.9 * _OX, 2.2 * OIL_SCALE[0], 0.6, 2.39, (176, 52, 44), "roof"),
+    (-2.9 * _OX, -_OL, 2.34 * OIL_SCALE[0], 0.6, 2.25, (206, 208, 206), "bed"),
+)
 
 # --- 路線バスの世代 2（#676）と郵便のトラックの世代 2（#677）の、外接枠と試験の絵に使う色と高さ（絵は Blender で描く） ---
 CITY_RED = (176, 50, 44)
@@ -177,7 +206,7 @@ VEHICLES = [
         # 手本は pak128 の Bulk_Truck_2（43,11,14）の 2 倍
         "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
         "engine_type": "diesel", "freight": "Kohle", "payload": 6, "power": 30, "speed": 42, "gear": 80,
-        "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1930,
+        "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1930, "retire_year": 1968,
         "note": "値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": (PARTS_EMPTY, PARTS_LOADED),  # 0 行 = 空、1 行 = 積んだ（freightimage）
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
@@ -185,12 +214,25 @@ VEHICLES = [
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
+        "name": "pak256_oil_truck", "dir": "oil_truck", "stem": "oil_truck", "title": "タンクローリー", "style": "boxes",
+        "real_length_m": 7.6, "width_m": 2.4, "standards": "タンクローリー",
+        # 手本は pak128 の Praga_N_Cistern。大きさは石炭のトラックにそろえる
+        "target_px": (86, 22, 26), "length": 8, "scale": OIL_SCALE,
+        "engine_type": "diesel", "freight": "Oel", "payload": 6, "power": 30, "speed": 40, "gear": 90,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 154000, "runningcost": 13, "intro_year": 1930,
+        "note": "値は pak128 の Praga_N_Cistern に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": (PARTS_OIL, PARTS_OIL),  # 積み荷はタンクの中で見えないので、空と積んだ絵は同じ形
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "blender": True,  # 絵は Blender で描く（oil_truck/blender/render_oil_truck.py。#1087）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
         "name": "pak256_log_truck", "dir": "log_truck", "stem": "log_truck", "title": "長物用のトラック", "style": "boxes",
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "長物用のトラック",
         # 手本は pak128 の Planck_Truck_0（43,12,…）の 2 倍
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
         "engine_type": "diesel", "freight": "Holz", "payload": 9, "power": 45, "speed": 50, "gear": 100,
-        "weight": 4, "sound": "pak256_truck.wav", "cost": 364000, "runningcost": 23, "intro_year": 1930,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 364000, "runningcost": 23, "intro_year": 1930, "retire_year": 1968,
         "note": "値は pak128 の Wood_Truck_1 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
         "boxes_rows": LOG_ROWS,
         "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
@@ -204,12 +246,49 @@ VEHICLES = [
         # 手本は pak128 の Goods_Truck_0（47,15,16）の 2 倍（幅は郵便のトラックと同じ 24px に絞った）
         "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": MIX_SCALE,
         "engine_type": "diesel", "freight": "Moebel", "payload": 8, "power": 35, "speed": 45, "gear": 70,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1930,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1930, "retire_year": 1968,
         "note": "値は pak128 の Goods_Truck_5 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": MIX_ROWS,
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（furniture_truck/blender/render_furniture_truck.py。#763）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
+    },
+    {
+        "name": "pak256_coal_truck_2", "dir": "coal_truck_2", "stem": "coal_truck_2", "title": "石炭のトラック 2 形", "style": "boxes",
+        "real_length_m": 7.0, "width_m": 2.5, "standards": "石炭のトラック 2 形",
+        "target_px": (86, 24, 28), "length": COAL_LENGTH, "scale": (1.40, 1.87),
+        "engine_type": "diesel", "freight": "Kohle", "payload": 15, "power": 132, "speed": 65, "gear": 60,
+        "weight": 11, "sound": "pak256_truck.wav", "cost": 547000, "runningcost": 29, "intro_year": 1960,
+        "note": "値は pak128 の VSYS_Tatra_138 に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": rows2("bed", 1.92, (2.38, (30, 30, 34), "coal")),
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（coal_truck_2/blender/render_coal_truck_2.py）。ここでは表だけ書く
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
+        "name": "pak256_log_truck_2", "dir": "log_truck_2", "stem": "log_truck_2", "title": "長物用のトラック 2 形", "style": "boxes",
+        "real_length_m": 7.0, "width_m": 2.5, "standards": "長物用のトラック",
+        "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": (1.40, 1.87),
+        "engine_type": "diesel", "freight": "Holz", "payload": 16, "power": 88, "speed": 70, "gear": 128,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 898000, "runningcost": 41, "intro_year": 1960,
+        "note": "値は pak128 の Plank_Truck_2 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
+        "boxes_rows": rows2("deck", 1.2, (2.3, (92, 62, 38), "load"), (2.3, (216, 182, 116), "load"), stakes=2.16),
+        "freight_types": ("Holz", "Bretter"),
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（log_truck_2/blender/render_log_truck_2.py）。ここでは表だけ書く
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
+        "name": "pak256_furniture_truck_2", "dir": "furniture_truck_2", "stem": "furniture_truck_2", "title": "混載用のトラック 2 形", "style": "boxes",
+        "real_length_m": 7.0, "width_m": 2.5, "standards": "混載用のトラック 2 形",
+        "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": (1.40, 1.87),
+        "engine_type": "diesel", "freight": "Moebel", "payload": 13, "power": 138, "speed": 62, "gear": 60,
+        "weight": 7, "sound": "pak256_truck.wav", "cost": 891000, "runningcost": 46, "intro_year": 1960,
+        "note": "値は pak128 の RVg_1064_White_Goods に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": rows2("deck", 1.56, (2.28, (176, 130, 80), "load")),
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（furniture_truck_2/blender/render_furniture_truck_2.py）。ここでは表だけ書く
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
     },
 ]
 

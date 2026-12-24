@@ -75,6 +75,15 @@ COAL_EMPTY = (
 )
 COAL_ROWS = (COAL_EMPTY, COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, dv.COAL[5], "load"),))
 
+# タンク車（#1087）: 台枠・横に倒した円筒（角が空くので、上ほど幅を狭めた箱を重ねる）・上のドームと手すり。積み荷は見えないので 1 行
+OIL_Z, OIL_TOP = 0.92, 3.6  # 台枠の下面と、手すりの上
+OIL_ROWS = ((
+    (0.0, 1.0, 0.0, 1.0, OIL_Z, 1.2, (40, 40, 44), "floor"),
+    (0.047, 0.953, 0.04, 0.96, 1.6, 2.7, (74, 76, 80), "wall"),
+    (0.06, 0.94, 0.2, 0.8, 2.7, 3.15, (74, 76, 80), "wall"),
+    (0.39, 0.61, 0.07, 0.93, 3.15, OIL_TOP, (126, 129, 130), "wall"),
+),)
+
 # 長物用の貨車: 平らな床と四隅の柱。木材は丸太を 2 段に、板は淡い色の束を高く積む（トラックと同じ色）
 LOG_DECK, LOG_Z, LOG_TOP = dv.LOG_DECK[5], 0.8, 2.4
 _LZ = LOG_Z + _SLAB
@@ -171,6 +180,47 @@ EMU_BODY = (
     ((9.9 - 0.21) / _EMU_L, (9.9 + 0.21) / _EMU_L, 0.5 - 0.77 / 2.8, 0.5 + 0.77 / 2.8, 4.9, ELEC_TOP, ELEC_PANTO, "wall"),  # 集電舟
 )
 EMU_ROWS = (EMU_BODY,)
+# 高速の電車（#1089。Blender の絵。tools/blender/express_emu_parts.py）の外接の検査用の箱。先頭車はパンタグラフが後ろ寄り（後ろの端から 5.6m）、
+# 後ろの先頭車は前後を裏返した位置。中間車は屋根の冷房の覆いまで
+
+
+# 先頭の長い鼻は、鼻の先へ向かって細く低くなる箱を重ねる（角の丸い平面の輪郭は、斜めの向きで四角の箱より内に出る）。
+# （先の端からの距離 2 つ m, 幅の片側の引っ込み（全幅に対する割合）, 上の高さ m）。先の端は車両の前の端から少し内
+_NOSE = ((0.2, 0.9, 0.24, 1.4), (0.9, 2.0, 0.11, 1.9), (2.0, 3.4, 0.04, 2.5), (3.4, 5.0, 0.0, 2.9))
+
+
+def _express_head(panto_t, flip):
+    """先頭車（flip=False）と後ろの先頭車（True = 前後を裏返す）の箱。t は車両の前の端から後ろへの割合"""
+    d = 0.77 / 2.8
+    rows = []
+    # 屋根は丸いので、全幅の箱は肩の高さまで、屋根の頂は真ん中の細い箱にする
+    for near, far, inset, top in (*_NOSE, (5.0, _EMU_L, 0.0, 3.1), (5.0, _EMU_L, 0.25, 3.6)):
+        t0, t1 = near / _EMU_L, far / _EMU_L
+        if flip:
+            t0, t1 = 1.0 - t1, 1.0 - t0
+        rows.append((t0, t1, inset, 1.0 - inset, 0.42, top, ELEC_FRAME, "wall"))
+    rows += [(panto_t - 1.1 / _EMU_L, panto_t + 1.1 / _EMU_L, 0.5 - 0.42 / 2.8, 0.5 + 0.42 / 2.8, 3.6, 4.6, ELEC_PANTO, "wall"),
+             (panto_t - 0.14 / _EMU_L, panto_t + 0.14 / _EMU_L, 0.5 - d, 0.5 + d, 4.9, ELEC_TOP, ELEC_PANTO, "wall")]
+    return (tuple(rows),)
+
+
+EXPRESS_LEAD_ROWS = _express_head((_EMU_L - 5.6) / _EMU_L, False)
+EXPRESS_TAIL_ROWS = _express_head(5.6 / _EMU_L, True)
+EXPRESS_MID_TOP = 3.72
+EXPRESS_MID_ROWS = (((0.0, 1.0, 0.0, 1.0, 0.42, 3.1, ELEC_FRAME, "wall"),
+                     (0.0, 1.0, 0.25, 0.75, 0.42, EXPRESS_MID_TOP, ELEC_FRAME, "wall")),)
+
+
+def _express(part, title, rows, height_m, inset, **values):
+    """高速の電車の 3 両の共通の項目（手本は pak128 の Haru-IR4。速さは線路の制限 160km/h に下げた）。"""
+    return {"name": f"pak256_express_emu_{part}", "role": f"express_{part}", "dir": f"express_emu_{part}", "stem": f"express_emu_{part}",
+            "title": title, "style": "electric", "real_length_m": 20.0, "standards": "高速の電車の中間車" if part == "middle" else "高速の電車の先頭車（パンタグラフ込み。後ろの先頭車も同じ）", "width_m": 2.8, "height_m": height_m,
+            "floor_m": 0.42, "bogie_width_m": 2.2, "boxes_rows": rows, "freight": "Passagiere",
+            **({"sound": "pak256_railcar.wav"} if values.get("engine_type") else {}),
+            "speed": 160, "intro_year": 1990, "blender": True, "player_body": True, "night_lights": True,
+            "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": inset, **values}
+
+
 # 連結器の頭（電車の parts_emu.py・parts_emu_2.py の cph。幅 0.56m・高さ 0.84〜1.0m）。gap_trim_m の車両は、車体を短くしても頭を車両の端に残す
 COUPLER_WIDTH_M = 0.56
 COUPLER_Z = (0.84, 1.0)
@@ -183,7 +233,7 @@ COUPLER_Z = (0.84, 1.0)
 #   手で書かず couple が role から埋める（PREV_ROLES）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
-# - style: 車体の描き方。coach（既定。客車・気動車）・loco（機関車）・mailvan（郵便車）は車体の色の箱（draw_body）、wagon（貨車）・
+# - style: 車体の描き方。coach（既定。客車・気動車）・loco（機関車）・mailvan（郵便車）は車体の色の箱（draw_body）、wagon（貨車）・tank（タンク車）・
 #   steam（蒸気機関車。前後が非対称）・electric（電気機関車・電車の電動車。前後対称）は boxes_rows の箱を組む。絵はすべて Blender で描くので、
 #   このスクリプトの箱は表と外接の検査、試し描きに使う。
 # - body / band / cab: 車体の色・帯の色・運転室の有無。箱の色（body）のほかは描かない（Blender の絵の色の目安と、2 形・広軌の値の検査に残す）。
@@ -272,6 +322,19 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
         "coupler_width_m": 0.52, "coupler_z": (0.72, 0.88),  # 連結器の頭（幅 ±0.26m、高さ coal_wagon.py の ends（床の下面 0.7m + 0.02〜0.18m））
+    },
+    {
+        "name": "pak256_oil_wagon", "role": "wagon", "dir": "oil_wagon", "stem": "oil_wagon", "title": "石油のタンク車", "style": "tank",
+        "real_length_m": 13.2, "standards": "石油のタンク車",
+        "width_m": 2.4, "height_m": OIL_TOP, "floor_m": OIL_Z, "bogie_width_m": 2.0,
+        "freight": "Oel", "boxes_rows": OIL_ROWS,
+        "payload": 15, "power": 0, "speed": 70, "gear": 100, "weight": 7,
+        "cost": 359000, "runningcost": 7, "intro_year": 1930,
+        "blender": True,  # 絵は Blender（oil_wagon/blender/render_oil_wagon.py。#1087）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 胴の真ん中の帯が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）
+        "body_inset_m": 0.02,  # 端ばりの、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.70, 0.86),  # 連結器の頭（wagon_parts.running_gear の ends）
     },
     {
         "name": "pak256_log_wagon", "role": "wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "長物用の貨車", "style": "wagon",
@@ -485,6 +548,13 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
+    # 高速の電車（#1089）。先頭車 → 中間車（1 両以上。0 両だと収支の上限を超えるので組めない）→ 後ろの先頭車の順にだけつながる
+    _express("lead", "高速の電車の先頭車", EXPRESS_LEAD_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="front",
+             payload=41, power=840, gear=136, weight=34, cost=12694000, runningcost=130),
+    _express("middle", "高速の電車の中間車", EXPRESS_MID_ROWS, EXPRESS_MID_TOP, 0.2, payload=63, power=0, gear=100, weight=29,
+             cost=2943000, runningcost=22),
+    _express("tail", "高速の電車の後ろの先頭車", EXPRESS_TAIL_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="rear",
+             payload=60, power=840, gear=136, weight=44, cost=14885000, runningcost=185),
 ]
 
 
@@ -497,6 +567,15 @@ PREV_ROLES = {
     "mailvan": LOCO_KINDS + ("railcar", "railcar_trailer", "coach", "mailvan"),
     "wagon": LOCO_KINDS + ("mailvan", "wagon"),  # 気動車・付随車・客車の後ろにはつながない
     "emu_trailer": ("emu", "emu_trailer"),  # 電車は電車だけ
+    "express_lead": (),  # 高速の電車の先頭車は、前に何もつながない
+    "express_middle": ("express_lead", "express_middle"),
+    "express_tail": ("express_middle",),
+}
+# 役ごとの、後ろにつなげる役（ここに無い役は、後ろを指定しない）。() は後ろに何もつながない
+NEXT_ROLES = {
+    "express_lead": ("express_middle",),
+    "express_middle": ("express_middle", "express_tail"),
+    "express_tail": (),
 }
 
 
@@ -509,7 +588,9 @@ def couple(vehicles):
     """constraint_prev を、表の並びの順で役（role）から埋める。"""
     for spec in vehicles:
         if spec["role"] in PREV_ROLES:
-            spec["constraint_prev"] = [s["name"] for s in vehicles if kind_of(s) in PREV_ROLES[spec["role"]]]
+            spec["constraint_prev"] = [s["name"] for s in vehicles if kind_of(s) in PREV_ROLES[spec["role"]]] or ["none"]
+        if spec["role"] in NEXT_ROLES:
+            spec["constraint_next"] = [s["name"] for s in vehicles if kind_of(s) in NEXT_ROLES[spec["role"]]] or ["none"]
 
 
 couple(VEHICLES)
@@ -610,6 +691,9 @@ def yaml_lines(spec):
     if "constraint_prev" in spec:  # 先頭にならない車両（連結の指定した物の後ろだけにつながる）
         lines += ["constraint:", "  prev:"]
         lines += [f"    {i}: {name}" for i, name in enumerate(spec["constraint_prev"])]
+        if "constraint_next" in spec:
+            lines += ["  next:"]
+            lines += [f"    {i}: {name}" for i, name in enumerate(spec["constraint_next"])]
     lines += [
         "emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）",
     ]

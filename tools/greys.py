@@ -14,9 +14,17 @@ DEFAULT = (16, 5)  # (灰色とみなす RGB の差の上限, R と G の差の�
 EXCEPTIONS = {
     # 名前: (差の上限, R−G の上限)   # 理由
     "city/town_buildings/townhall": (12, 5),    # クリーム色の壁・柱型の差 13〜16 の画素だけが直り、灰色の点が混ざる
+    "city/town_buildings/office_campanile": (18, 7),   # 2x2 の大きな建物と同じ壁と敷石
+    "city/town_buildings/office_slant": (18, 7),       # 同上
     "city/headquarters/hq_1": (18, 7),          # 敷石に、差 17〜18・R−G 6〜7 の画素が桃色の点で残る
     "city/headquarters/hq_2": (18, 7),          # 同上
     "city/headquarters/hq_3": (18, 7),          # 同上
+    "city/large_buildings/department_store_arcade": (18, 7),   # 同上（本社と同じ敷石）
+    "city/large_buildings/office_tower_white": (18, 7),        # 同上
+    "city/large_buildings/department_store_rooftop": (18, 7),  # 同上
+    "city/large_buildings/office_tower_twin": (18, 7),         # 同上
+    "city/large_buildings/department_store_corner": (18, 7),   # 同上
+    "city/large_buildings/office_tower_curved": (18, 7),       # 同上
     "industry/coal_chain/coal_mine": (12, 5),   # 日陰の土の差 13〜16 の画素だけが直り、灰緑の点が混ざる
     "station/ports/quay": (12, 5),              # 倉庫の茶色の壁（差 15〜18）の一部の画素だけが灰色に寄る
     "station/ports/pier": (4, 5),               # 杭は暗い木の茶色。色を変えない

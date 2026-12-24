@@ -53,3 +53,19 @@
   value: 50
   speed_bonus: 12
   weight_per_unit: 300
+- obj: good
+  name: Oel
+  copyright: pak256.LongScale チーム
+  metric: m3
+  catg: 3
+  value: 35
+  speed_bonus: 0
+  weight_per_unit: 900
+- obj: good
+  name: Gasoline
+  copyright: pak256.LongScale チーム
+  metric: m3
+  catg: 3
+  value: 40
+  speed_bonus: 4
+  weight_per_unit: 860

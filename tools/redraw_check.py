@@ -34,12 +34,19 @@
 - --changed を使わず全部を流す時（名前も --changed も付けない）: Blender・GPU の版やドライバを替えた、NEAR_* の幅を替えた（--changed も全部を選ぶ）、
   Pillow などの描く道具の版を替えた、選び方（tools/redraw_select.py）が間違っている疑いがあるとき。
 - 名前で絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す（--changed とは一緒に使えない）。
-  実物のフォルダのパスはその中だけ、ほかは部分一致（emu は emu_2・emu_trailer にも合う）。
+  実物のフォルダのパスはその中だけ。ほかは、ファイル名（拡張子の有無は問わない）・フォルダ名・種の名前がちょうど合う物があれば、それだけ
+  （emu は emu のフォルダだけ。emu_2・emu_trailer は選ばない）。ちょうど合う物が無いときだけ部分一致にして、その旨と本数を最初に出す（#1105）。
   合う物の無い名前が 1 つでもあれば、何も流さず終了コード 2 で、選べる名前を出す。--list は流さずに、流す物だけを出す。
-  絞ったときは、流した数と流していない数を出す（流していない物の差は確かめていない）。合わせるのは描くスクリプトのパスだけで、
+  流す前に、選んだ本数と一覧を必ず出す。絞ったときは、流した数と流していない数も出す（流していない物の差は確かめていない）。合わせるのは描くスクリプトのパスだけで、
   どの絵を描くかは見ない（モノレール・狭軌・広軌の駅は rail_stops の render_rail.py が描く）。
     python -X utf8 tools/redraw_check.py --blender headquarters
     python -X utf8 tools/redraw_check.py --blender objects/city/headquarters --list
+- 街の建物（render_buildings.py。#1096）は、建物の種ごとに分けて流す（「<スクリプト>:<種>」を 1 本と数える）。名前は種にも合う
+  （`house_small`。`shop` は shop の種だけで、workshop は選ばない）。`--changed` は、変わったのがその種だけのモデルか絵ならその種だけ、共通の部品なら全部を選ぶ。
+    python -X utf8 tools/redraw_check.py --blender house_small apartment_tile
+- 途中で止まったら: 同じコマンドに `--resume` を付けると、差が無いと出た物を飛ばして続きから流す（`--blender` の全部の物）。
+  コミットか .py・.json・.yaml の中身、SHEET_BLENDER・AMI_REPO を変えると、初めから流す。記録は build/redraw/。
+  止まった物の書きかけや差のある絵が残って「流す前から変更のある」と止まったら、その絵を `git checkout` で戻してから流す。
 - 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
   見える画素の差が NEAR_MAX・NEAR_GT8・NEAR_MEAN に、透明と不透明の入れ替わりが NEAR_FLIP に収まるものを「差なし」とし、違う画素の割合と
   最大の差を出す。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
@@ -63,7 +70,10 @@ CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個�
 
 site/figures/draw_spec_figures.py は流さない（出力はサイトの図で pak に入らず、文字の画素が書体で変わる）。
 """
+import ast
+import hashlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -80,11 +90,13 @@ SCRIPTS = (
     "objects/airport/draw_airport_large.py",
     "objects/airport/draw_airport_sign.py",
     "objects/city/headquarters/draw_headquarters.py",
+    "objects/city/large_buildings/draw_large_buildings.py",
     "objects/city/town_buildings/draw_buildings.py",
     "objects/citycar/citycars/draw_citycars.py",
     "objects/ground/temperate/draw_ground.py",
     "objects/gui/draw_gui.py",
     "objects/industry/coal_chain/draw_industry.py",
+    "objects/industry/oil_chain/draw_oil_chain.py",
     "objects/industry/wood_chain/draw_wood_chain.py",
     "objects/pedestrian/walkers/draw_pedestrians.py",
     "objects/river/draw_river.py",
@@ -96,6 +108,7 @@ SCRIPTS = (
     "objects/station/ports/draw_ports.py",
     "objects/station/rail_stops/draw_stops.py",
     "objects/station/road_stops/draw_stops.py",
+    "objects/station/station_houses/draw_houses.py",
     "objects/station/tram_stops/draw_stops.py",
     "objects/station/wide_stops/draw_stops.py",
     "objects/vehicle/air/draw_aircraft.py",
@@ -126,6 +139,7 @@ LIBRARIES = (
     "objects/station/monorail_stops/layout.py",  # モノレールの駅の寸法（blender/ のモデル・draw_stops.py・検査が読む）
     "objects/smoke/smoke_spec.py",  # 煙の値の表（draw_smoke.py・blender/ のモデルと縮め方・検査が読む）
     "objects/station/rail_stops/layout.py",  # 線路の駅の寸法（blender/ のモデルと検査が読む）
+    "objects/station/station_houses/house_layout.py",  # 駅舎の寸法と向き（draw_houses.py・blender/ のモデル・検査が読む）
 )
 
 
@@ -152,6 +166,9 @@ LIBRARIES += _MODELS
 OUTPUT_DIRS = ("objects", "sound")
 BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
 TIMEOUT = 600
+# 名前を引数に取り、物ごとに分けて流すスクリプト。{スクリプト: 物の一覧の変数名}。「<スクリプト>:<物>」を 1 本と数える（#1096）
+SPLIT = {"objects/city/town_buildings/blender/render_buildings.py": "KEYS"}
+MARKS = os.path.join("build", "redraw", "blender_marks.json")  # 差が無かった物の記録（--resume）
 
 
 def unlisted(root, scripts=SCRIPTS, libraries=LIBRARIES):
@@ -545,34 +562,117 @@ def render_blender(root, script, device=None):
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     if device:
         env["PAK256_BLENDER_DEVICE"] = device
-    return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, script)], cwd=root, env=env).returncode
+    path, _, key = script.partition(":")
+    return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, path), *([key] if key else [])], cwd=root, env=env).returncode
+
+
+def split_keys(root, script):
+    """物ごとに分けるスクリプトの、物の名前の一覧（実行せずに読む）。分けないスクリプトと、読めないときは None。"""
+    var = SPLIT.get(script)
+    try:
+        with open(os.path.join(root, script), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+    except (OSError, SyntaxError, ValueError):
+        return None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == var for t in node.targets):
+            return tuple(ast.literal_eval(node.value))
+    return None
+
+
+def units(root, scripts):
+    """流す単位の一覧。分けるスクリプトは「<スクリプト>:<物>」に広げる。"""
+    out = []
+    for script in scripts:
+        keys = split_keys(root, script) if script in SPLIT else None
+        out += [f"{script}:{k}" for k in keys] if keys else [script]
+    return out
+
+
+def file_hash(root, path):
+    try:
+        with open(os.path.join(root, path), "rb") as f:
+            return hashlib.sha1(f.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+def fingerprint(root, exact):
+    """描く元が同じかを見る値: コミットと、コミット前の .py・.json・.yaml の中身。"""
+    globs = ("*.py", "*.json", "*.yaml")
+    tools = str((exact, os.environ.get("SHEET_BLENDER"), os.environ.get("AMI_REPO"))).encode("utf-8", "surrogateescape")
+    h = hashlib.sha1(git(root, "rev-parse", "HEAD") + git(root, "diff", "HEAD", "--", *globs) + tools)
+    for path in git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", *globs).decode("utf-8", "surrogateescape").split("\0"):
+        if path and not path.startswith("build/"):
+            h.update(f"{path}{file_hash(root, path)}".encode("utf-8", "surrogateescape"))
+    return h.hexdigest()
+
+
+def load_marks(root, mark):
+    """同じ描く元で差が無かった物 {単位: {書き直したファイル: ハッシュ}}。"""
+    try:
+        with open(os.path.join(root, MARKS), encoding="utf-8") as f:
+            data = json.load(f)
+        return dict(data["units"]) if data["fingerprint"] == mark else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def save_marks(root, mark, done):
+    path = os.path.join(root, MARKS)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"fingerprint": mark, "units": done}, f, indent=1)
+
+
+def dirty(root):
+    """コミットと違う出力 {パス: (状態, ハッシュ)}。"""
+    return {p: (s, file_hash(root, p)) for s, p in changes(root, BLENDER_OUTPUT_DIRS)}
+
+
+def same_enough(root, status, path, content_only, near):
+    """report が差に数えない物か。"""
+    return bool((content_only and png_bytes_only(root, status, path)) or (near and near_diff(root, status, path)))
+
+
+def exact_names(unit):
+    """流す単位（<スクリプト> か <スクリプト>:<種>）の、ちょうど合うと数える名前（パス・フォルダ名・ファイル名・種）。"""
+    path, _, key = unit.partition(":")
+    *folders, file = path.split("/")
+    return {n.casefold() for n in (path, *folders, file, os.path.splitext(file)[0], key) if n}
 
 
 def match_blender(root, name, scripts):
-    """name に合うスクリプト。root の中の実物のフォルダのパス（絶対パスも）は、その中だけ。ほかは部分一致。"""
+    """(name に合うスクリプト, 部分一致で選んだか)。root の中の実物のフォルダのパス（絶対パスも）は、その中だけ。
+    ほかは、ちょうど合う名前（exact_names）があればそれだけ、無ければ部分一致。"""
     norm = name.replace("\\", "/")
     if os.path.isabs(name):
         try:
             norm = os.path.relpath(name, root).replace(os.sep, "/")
         except ValueError:  # Windows の別のドライブ
-            return []
+            return [], False
     while norm.startswith("./"):
         norm = norm[2:]
     norm = norm.rstrip("/")
     if norm in ("", ".", ".."):
-        return []
+        return [], False
     if "/" in norm and os.path.isdir(os.path.join(root, norm)):
-        return [s for s in scripts if s.startswith(norm + "/")]
-    return [s for s in scripts if norm.casefold() in s.casefold()]
+        return [s for s in scripts if s.startswith(norm + "/")], False
+    exact = [s for s in scripts if norm.casefold() in exact_names(s)]
+    if exact:
+        return exact, False
+    found = [s for s in scripts if norm.casefold() in s.casefold()]
+    return found, bool(found)
 
 
 def select_blender(root, names, scripts):
-    """（流すスクリプト（scripts の順）, 合う物の無い名前）。names が空なら全部。"""
+    """(流すスクリプト（scripts の順）, 合う物の無い名前, 部分一致で選んだ {名前: 本数})。names が空なら全部。"""
     if not names:
-        return list(scripts), []
+        return list(scripts), [], {}
     matched = {n: match_blender(root, n, scripts) for n in names}
-    picked = {s for found in matched.values() for s in found}
-    return [s for s in scripts if s in picked], [n for n, found in matched.items() if not found]
+    picked = {s for found, _ in matched.values() for s in found}
+    return ([s for s in scripts if s in picked], [n for n, (found, _) in matched.items() if not found],
+            {n: len(found) for n, (found, partial) in matched.items() if partial})
 
 
 def pick_changed(root, scripts, base=None):
@@ -582,8 +682,8 @@ def pick_changed(root, scripts, base=None):
     base, changed = rs.changed_files(root, base)
     print(f"[redraw] --changed: 基点 {base[:12]} から変わったファイル {len(changed)} 個")
     if rs.widths_changed(root, base):
-        print(f"[redraw] NEAR_* の幅が変わったので、全部の {len(scripts)} 本を選ぶ")
-        return list(scripts)
+        print(f"[redraw] NEAR_* の幅が変わったので、全部の {len(units(root, scripts))} 本を選ぶ")
+        return units(root, scripts)
     files = rs.repo_files(root)
     graph = rs.Graph(root, sorted(set(files) | set(changed)))
     picked, everything = rs.select(graph, scripts, changed, rs.output_files(set(files) | set(changed), scripts))
@@ -597,70 +697,108 @@ def pick_changed(root, scripts, base=None):
                 print(f"    {reason}")
             if len(reasons) > 3:
                 print(f"    ほか {len(reasons) - 3} 件")
-    print(f"[redraw] --changed: {len(picked)} 本を選んだ・{len(scripts) - len(picked)} 本は選ばない")
-    return [s for s in scripts if s in picked]
+    out = []
+    for script in scripts:
+        if script not in picked:
+            continue
+        keys = split_keys(root, script) if script in SPLIT else None
+        if not keys:
+            out.append(script)
+            continue
+        kinds = rs.pick_kinds(graph, script, keys, changed, everything)
+        print(f"[redraw] {script}: {len(kinds)} 種を流す・{len(keys) - len(kinds)} 種は流さない（{' '.join(kinds)}）")
+        out += [f"{script}:{k}" for k in kinds]
+    total = len(units(root, scripts))
+    print(f"[redraw] --changed: {len(out)} 本を選んだ・{total - len(out)} 本は選ばない")
+    return out
 
 
 def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False, names=(),
-                  list_only=False, changed=False, base=None):
+                  list_only=False, changed=False, base=None, resume=False):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
     Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
     exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。
     names: 流すスクリプトを絞る（match_blender）。list_only: 流さずに、流す物を出す。
-    changed: 変わったファイルを使うスクリプトに絞る（pick_changed。base はその基点）。"""
-    total = len(scripts)
+    changed: 変わったファイルを使うスクリプトに絞る（pick_changed。base はその基点）。
+    resume: 同じ描く元で差が無かった物を飛ばす。"""
+    total = len(units(root, scripts))
     if changed:
-        picked, unmatched = pick_changed(root, scripts, base), []
+        picked, unmatched, partial = pick_changed(root, scripts, base), [], {}
     else:
-        picked, unmatched = select_blender(root, names, scripts)
+        picked, unmatched, partial = select_blender(root, names, units(root, scripts))
     if unmatched:
         print(f"[redraw] 合う物が無い名前: {' '.join(repr(n) for n in unmatched)}（何も流さない）。選べるスクリプト:")
-        for script in scripts:
+        for script in units(root, scripts):
             print(f"    {script}")
         return 2
     scripts = picked
     skipped = total - len(scripts)
+    for name, count in partial.items():
+        print(f"[redraw] {name!r} はちょうど合う名前が無いので、部分一致で {count} 本を選んだ")
     if list_only:
         for script in scripts:
             print(script)
         print(f"[redraw] --list: {len(scripts)} 本を流す・{skipped} 本は流さない（何も流していない）")
         return 0
-    missing = [p for p in scripts if not os.path.isfile(os.path.join(root, p))]
+    missing = sorted({p.partition(":")[0] for p in scripts if not os.path.isfile(os.path.join(root, p.partition(":")[0]))})
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
         return 2
     if changed and not scripts:
         print("[redraw] 描き直す物は無い（何も流していない）")
         return 0
-    before = changes(root, BLENDER_OUTPUT_DIRS)
+    head = f"対象を絞った: {len(scripts)} 本を流し、{skipped} 本は流さない" if names or changed else f"{len(scripts)} 本を流す"
+    print(f"[redraw] {head}。選んだ一覧:")
+    for script in scripts:
+        print(f"    {script}")
+    sys.stdout.flush()
+    mark = fingerprint(root, exact)
+    done = load_marks(root, mark)
+    skip = [s for s in scripts if resume and s in done]
+    # 飛ばす物が前の回に書き直した絵は、中身が記録のままなら、流す前の変更に数えない
+    known = {(p, h) for s in skip for p, h in done[s].items()}
+    before = [(s, p) for s, p in changes(root, BLENDER_OUTPUT_DIRS) if (p, file_hash(root, p)) not in known]
     if before:
         print("[redraw] 流す前から変更のあるファイルがあるので止めた。コミットするか戻してから流す:")
         for status, path in before:
             print(f"    {status} {path}")
         return 2
-    if names or changed:
-        print(f"[redraw] 対象を絞った: {len(scripts)} 本を流し、{skipped} 本は流さない", flush=True)
+    if skip:
+        print(f"[redraw] --resume: 前に差が無かった {len(skip)} 本を飛ばす", flush=True)
     failed = []
     start = time.monotonic()
     for script in scripts:
+        if script in skip:
+            continue
         t = time.monotonic()
+        old = dirty(root)
         code = render(root, script, "cpu") if exact else render(root, script)
-        print(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）", flush=True)
+        new = {p: v for p, v in dirty(root).items() if old.get(p) != v}
+        differs = [p for p, (status, _) in new.items() if not same_enough(root, status, p, content_only, not exact)]
+        print(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）"
+              + ("" if code else f"・差がある: {' '.join(differs)}" if differs else "・差は無い"), flush=True)
         if code:
             failed.append(script)
-    print(f"[redraw] Blender の {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
+        done.pop(script, None)
+        if not code and not differs and fingerprint(root, exact) == mark:  # 流している間に描く元を直した物は記録しない
+            done[script] = {p: h for p, (_, h) in new.items()}
+        save_marks(root, mark, done)
+    print(f"[redraw] Blender の {len(scripts) - len(skip)} 本を {time.monotonic() - start:.1f} 秒で流した")
     code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
+    ran = [s for s in scripts if s not in skip]
+    if skip:
+        print(f"[redraw] 今回流した {len(ran)} 本・前の記録で飛ばした {len(skip)} 本")
     if names or changed:
-        print(f"[redraw] 絞って流した {len(scripts)} 本: {' '.join(scripts)}")
+        print(f"[redraw] 絞って流した {len(ran)} 本: {' '.join(ran)}")
         print(f"[redraw] {skipped} 本は流していない（その絵に差が無いかは確かめていない）")
     return code
 
 
 def parse_blender_args(args):
     """check_blender に渡す引数（--blender を除いたもの）。読めない引数があれば None。"""
-    options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None}
-    flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed"}
+    options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None, "resume": False}
+    flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed", "--resume": "resume"}
     rest = list(args)
     while rest:
         arg = rest.pop(0)

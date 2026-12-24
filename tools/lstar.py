@@ -37,7 +37,7 @@ PASSENGER_CARS = {
 }
 MAIL_CARS = {"track": ("pak256_mail_van",)}
 FREIGHT_CARS = {
-    "track": ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon"),
+    "track": ("pak256_coal_wagon", "pak256_oil_wagon", "pak256_log_wagon", "pak256_mixed_wagon"),
     "maglev_track": ("pak256_wide_mixed_wagon",),
     "narrowgauge_track": ("pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"),
 }
@@ -50,6 +50,12 @@ RAILCAR_TRAILERS = {
     "pak256_emu_2": "pak256_emu_trailer_2",
 }
 PAIR_ONLY = ("pak256_emu", "pak256_emu_2")
+# 並びの決まった編成（#1089。高速の電車は中間車の数が自由で、この形は代表の 4 両。最小の 3 両は test_lstar が見る。中間車 8 両以上は重くなって上限を超える）。部品の 1 両ずつは数えない。先頭 → (続く車両, 両数)
+FORMATIONS = {
+    "pak256_express_emu_lead": ("express_emu 4 両", (("pak256_express_emu_middle", 2), ("pak256_express_emu_tail", 1))),
+    "pak256_lowfloor_tram_front": ("lowfloor_tram 3 車体", (("pak256_lowfloor_tram_middle", 1), ("pak256_lowfloor_tram_rear", 1))),
+}
+FORMATION_PARTS = {n for _, cars in FORMATIONS.values() for n, _ in cars}
 
 # κ = 走った升 ÷ 運賃の升。飛行機のほかは 1（docs/balance.md の 5.1。測ったのは鉄道だけで、ほかは仮定）。
 # 飛行機は停留所の間 90 升の実測を、最高速さの級で当てる（docs/records/2026-12-19_air-kappa.md・2026-12-19_air-generations.md）
@@ -179,7 +185,8 @@ def month_of(vehicle, key, default=None):
 class Consist:
     """編成の 1 つの形。head が先頭、cars は付ける車両の候補（月ごとに L* の小さい方）。"""
 
-    def __init__(self, label, head, cars=(), count=0):
+    def __init__(self, label, head, cars=(), count=0, extra=()):
+        self.extra = tuple(extra)   # 並びの決まった編成の、続く車両 (名前, 両数)
         self.label = label
         self.head = head
         self.cars = tuple(cars)
@@ -195,7 +202,12 @@ def consists(vehicles):
     out = []
     for name, v in vehicles.items():
         way = v["waytype"]
-        if v.get("power", 0) > 0 and v.get("payload", 0) == 0:  # 機関車
+        if name in FORMATIONS:
+            label, extra = FORMATIONS[name]
+            out.append(Consist(label, name, extra=extra))
+        elif name in FORMATION_PARTS:
+            continue
+        elif v.get("power", 0) > 0 and v.get("payload", 0) == 0:  # 機関車
             for table, kind, split in ((PASSENGER_CARS, "客車", False), (MAIL_CARS, "郵便車", False),
                                        (FREIGHT_CARS, "貨車", True)):
                 cars = [c for c in table.get(way, ()) if c in vehicles]
@@ -212,10 +224,10 @@ def consists(vehicles):
     return out
 
 
-def lstar(vehicles, goods, speedbonus, head, car, count, ym):
+def lstar(vehicles, goods, speedbonus, head, car, count, ym, extra=()):
     """1 つの月の L*。car が None なら head の 1 両だけ。"""
     h = vehicles[head]
-    members = [(h, 1)] + ([(vehicles[car], count)] if car else [])
+    members = [(h, 1)] + ([(vehicles[car], count)] if car else []) + [(vehicles[n], k) for n, k in extra]
     carrier = vehicles[car] if car else h
     good = goods[carrier["freight"]]
     cap = sum(m.get("payload", 0) * n for m, n in members)
@@ -247,7 +259,7 @@ def series(vehicles, goods, speedbonus, consist):
             now = [c for c in consist.cars if months(vehicles[c])[0] <= ym <= months(vehicles[c])[1]]
             values = [lstar(vehicles, goods, speedbonus, consist.head, c, consist.count, ym) for c in now]
         else:
-            values = [lstar(vehicles, goods, speedbonus, consist.head, None, 0, ym)]
+            values = [lstar(vehicles, goods, speedbonus, consist.head, None, 0, ym, consist.extra)]
         if values:
             out.append((ym, min(values)))
     return out

@@ -613,12 +613,14 @@ class BlenderTest(TempRepo):
         self.put_three()
         for names, expected in (
             (["hq"], [self.HQ]),
-            (["emu"], [self.EMU, self.EMU2]),  # 部分一致
+            (["emu"], [self.EMU]),  # ちょうど合うフォルダがあるので emu_2 は選ばない
+            (["em"], [self.EMU, self.EMU2]),  # 部分一致
+            (["render_emu"], [self.EMU]),  # ファイル名
             (["objects/rail/emu"], [self.EMU]),  # 実物のフォルダは、その中だけ
             (["objects\\rail\\emu\\"], [self.EMU]),
             (["./" + self.EMU2], [self.EMU2]),
             ([os.path.join(self.root, self.HQ)], [self.HQ]),
-            (["emu", "hq", "objects/rail/emu"], [self.HQ, self.EMU, self.EMU2]),  # 重なっても 1 回
+            (["em", "hq", "objects/rail/emu"], [self.HQ, self.EMU, self.EMU2]),  # 重なっても 1 回
             (["HQ"], [self.HQ]),
         ):
             with self.subTest(names):
@@ -626,6 +628,20 @@ class BlenderTest(TempRepo):
                 self.assertEqual((code, self.drawn), (0, expected), out)
                 self.assertIn(f"絞って流した {len(expected)} 本", out)
                 self.assertIn(f"{3 - len(expected)} 本は流していない", out)
+
+    def test_partial_match_is_said_first_and_the_picks_are_listed_before_drawing(self):
+        self.put_three()
+        self.commit()
+        code, out = self.run_blender(scripts=self.THREE, names=["em"])
+        lines = out.splitlines()
+        self.assertEqual(code, 0, out)
+        self.assertIn("'em' はちょうど合う名前が無いので、部分一致で 2 本", lines[0])
+        self.assertIn("2 本を流し、1 本は流さない。選んだ一覧", lines[1])
+        self.assertEqual(lines[2:4], [f"    {self.EMU}", f"    {self.EMU2}"])
+        for name in ("emu", self.EMU):  # フォルダ名と、パスそのもの
+            with self.subTest(name):
+                code, out = self.run_blender(scripts=self.THREE, names=[name])
+                self.assertNotIn("部分一致", out)
 
     def test_unmatched_name_runs_nothing_and_shows_the_choices(self):
         self.put_three()
@@ -639,9 +655,10 @@ class BlenderTest(TempRepo):
     def test_list_shows_the_scripts_without_running(self):
         self.put_three()
         self.put("objects/a/a.yaml", "dirty\n")  # 流さないので、変更があっても出せる
-        code, out = self.run_blender(scripts=self.THREE, names=["emu"], list_only=True)
+        code, out = self.run_blender(scripts=self.THREE, names=["em"], list_only=True)
         self.assertEqual((code, self.drawn), (0, []), out)
-        self.assertEqual(out.splitlines()[:2], [self.EMU, self.EMU2])
+        self.assertIn("部分一致で 2 本", out.splitlines()[0])
+        self.assertEqual(out.splitlines()[1:3], [self.EMU, self.EMU2])
         self.assertIn("2 本を流す・1 本は流さない", out)
         code, out = self.run_blender(scripts=self.THREE, list_only=True)
         self.assertEqual((code, out.splitlines()[:3]), (0, list(self.THREE)), out)
@@ -659,6 +676,7 @@ class BlenderTest(TempRepo):
         self.commit()
         code, out = self.run_blender(scripts=self.THREE)
         self.assertEqual((code, self.drawn), (0, list(self.THREE)), out)
+        self.assertIn("3 本を流す。選んだ一覧", out)
         self.assertNotIn("絞", out)
         self.assertNotIn("流していない", out)
 
@@ -696,6 +714,120 @@ def rgba_png(path, pixels, size=(4, 4), mode="RGBA", level=9):
         if xy != "base":
             im.putpixel(xy, color)
     im.save(path, compress_level=level)
+
+
+class SplitTest(TempRepo):
+    """物ごとに分けて流すスクリプト（#1096）: 名前の絞り込みと --resume。"""
+    SPLIT_SCRIPT = "objects/city/town_buildings/blender/render_buildings.py"
+
+    def setUp(self):
+        super().setUp()
+        self.put(self.SPLIT_SCRIPT, 'KEYS = ("house", "shop", "office")\n')
+        for key in ("house", "shop", "office"):
+            self.put(f"objects/city/town_buildings/{key}.tab", "old")
+        self.put(".gitignore", "build/\n")
+        R.git(self.root, "add", "-A")
+        R.git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "split")
+
+    def run_split(self, change=(), fail=(), **kw):
+        self.drawn = []
+
+        def render(root, unit, device=None):
+            self.drawn.append(unit.rpartition(":")[2])
+            key = self.drawn[-1]
+            if key in change:
+                self.put(f"objects/city/town_buildings/{key}.tab", "new")
+            return 1 if key in fail else 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result = R.check_blender(self.root, (self.SPLIT_SCRIPT,), render=render, **kw)
+        return result, out.getvalue()
+
+    def test_every_kind_is_run_and_named(self):
+        result, out = self.run_split()
+        self.assertEqual((result, self.drawn), (0, ["house", "shop", "office"]))
+        self.assertIn("render_buildings.py:shop: 成功", out)
+
+    def test_name_picks_one_kind(self):
+        result, out = self.run_split(names=["shop"])
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
+        self.assertIn("2 本は流していない", out)
+        self.assertNotIn("部分一致", out)  # 種の名前はちょうど合う
+
+    def test_file_name_picks_every_kind(self):
+        result, out = self.run_split(names=["render_buildings"])
+        self.assertEqual((result, self.drawn), (0, ["house", "shop", "office"]))
+        self.assertNotIn("部分一致", out)
+
+    def test_changed_picture_is_reported_for_its_kind(self):
+        result, out = self.run_split(change=("shop",))
+        self.assertEqual(result, 1)
+        self.assertIn("shop: 成功", out.replace("render_buildings.py:", ""))
+        self.assertIn("差がある: objects/city/town_buildings/shop.tab", out)
+
+    def test_resume_skips_only_the_kinds_without_difference(self):
+        self.run_split(names=["house"])
+        result, out = self.run_split(resume=True)
+        self.assertEqual((result, self.drawn), (0, ["shop", "office"]))
+        self.assertIn("1 本を飛ばす", out)
+
+    def test_resume_stops_on_a_kind_that_differed(self):
+        self.run_split(change=("shop",))
+        result, out = self.run_split(resume=True)
+        self.assertEqual((result, self.drawn), (2, []))
+
+    def test_resume_starts_over_when_a_source_changed(self):
+        self.run_split()
+        self.put(self.SPLIT_SCRIPT, 'KEYS = ("house", "shop", "office")  # changed\n')
+        self.run_split(resume=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_resume_runs_a_failed_kind_again(self):
+        self.run_split(fail=("shop",))
+        result, out = self.run_split(resume=True)
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
+        self.assertIn("今回流した 1 本・前の記録で飛ばした 2 本", out)
+
+    def test_resume_starts_over_with_exact_or_an_untracked_source(self):
+        self.run_split()
+        self.run_split(resume=True, exact=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+        self.put("objects/city/town_buildings/blender/parts_new.py", "")
+        self.run_split(resume=True, exact=True)
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_resume_argument_is_read(self):
+        self.assertTrue(R.parse_blender_args(["--resume"])["resume"])
+
+    def test_width_change_selects_every_kind(self):
+        with mock.patch("redraw_select.changed_files", return_value=("0" * 40, [])), \
+                mock.patch("redraw_select.widths_changed", return_value=True):
+            result, out = self.run_split(changed=True, list_only=True)
+        self.assertIn(f"{self.SPLIT_SCRIPT}:office", out)
+        self.assertIn("3 本を流す・0 本は流さない", out)
+
+    def test_changed_runs_only_the_kind_of_the_changed_model(self):
+        self.put("objects/city/town_buildings/blender/shop.py", "# changed\n")
+        with mock.patch("redraw_select.changed_files", return_value=("0" * 40, ["objects/city/town_buildings/blender/shop.py"])), \
+                mock.patch("redraw_select.widths_changed", return_value=False):
+            result, out = self.run_split(changed=True)
+        self.assertEqual((result, self.drawn), (0, ["shop"]))
+
+    def test_without_resume_everything_runs_again(self):
+        self.run_split()
+        self.run_split()
+        self.assertEqual(self.drawn, ["house", "shop", "office"])
+
+    def test_real_script_is_split_into_its_kinds(self):
+        got = R.units(R.ROOT, (self.SPLIT_SCRIPT,))
+        self.assertIn(f"{self.SPLIT_SCRIPT}:apartment_tile", got)
+        self.assertGreaterEqual(len(got), 17)
+
+    def test_render_passes_the_kind_as_an_argument(self):
+        with mock.patch.object(R.subprocess, "run") as run:
+            R.render_blender(self.root, f"{self.SPLIT_SCRIPT}:shop")
+        self.assertEqual(run.call_args.args[0][-1], "shop")
 
 
 class NearDiffTest(TempRepo):

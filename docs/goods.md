@@ -13,9 +13,11 @@
 | `Holz` | 木材 / Wood | 6（長尺） | `tonnen` | 50 | 0 | 1000 |
 | `Bretter` | 板 / Planks | 6（長尺） | `tonnen` | 40 | 2 | 1000 |
 | `Moebel` | 家具 / Furniture | 1（小口） | `paletten` | 50 | 12 | 300 |
+| `Oel` | 原油 / Crude Oil | 3（石油類） | `m3` | 35 | 0 | 900 |
+| `Gasoline` | ガソリン / Gasoline | 3（石油類） | `m3` | 40 | 4 | 860 |
 
 - 必ず求める 3 つの名前、dat のキー、画面の名前の書き方はサイトの [貨物](https://128-bit-net.github.io/pak256/spec/goods)。
-- `Kohle`・`Holz`・`Bretter`・`Moebel` は pak128 と同じ綴りにした（移行する人が貨物名で探せるように）。名前の画面表示は `text/ja.tab`・`en.tab`。
+- `Kohle`・`Holz`・`Bretter`・`Moebel`・`Oel`・`Gasoline` は pak128 と同じ綴りにした（移行する人が貨物名で探せるように）。名前の画面表示は `text/ja.tab`・`en.tab`。
 - 貨物の窓の色の線は、dat に `mapcolor` を書かないので本体が貨物の並びから自動で決める（貨物を足すと色が変わりうる。木材・板・家具を足したときに、石炭の線は黄色から緑に変わった。[記録](records/2026-12-02_wood-chain.md)）。
 - 単位（`metric`）の訳は本体の翻訳にある物（`tonnen`・`paletten`）を使い、`text/` には書かない。
 - 別の物として、`Passagiere`・`Post`・`Waren` の記号の絵は GUI にある（[gui.md](gui.md)）。貨物の dat に絵は持たせない。
@@ -26,6 +28,8 @@
 **炭鉱 → 発電所**。炭鉱が `Kohle` を出し、発電所が `Kohle` を受けて電気を出す（電気は貨物ではないので、貨物の dat は `Kohle` 1 つで足りる）。α0.2 の「産業 1 本の連鎖」（[記録](records/2026-12-16_roadmap-ami-history.md)）のとおり。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/coal_chain/` にある（[industry.md](industry.md)）。
 
 **植林地 → 製材所 → 家具工場 → 家具店**。植林地が `Holz` を出し、製材所が `Bretter`、家具工場が `Moebel` にして、家具店が受ける。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/wood_chain/` にある。`Holz`・`Bretter` は長物用のトラック（`pak256_log_truck`。分類 6）、`Moebel` は混載用のトラック（`pak256_furniture_truck`。分類 1）で運ぶ（[vehicles.md](vehicles.md) の「道路の車両」。[#249](https://github.com/128-bit-net/pak256/issues/249)）。
+
+**油田 → 製油所 → 給油所**。油田が `Oel` を出し、製油所が `Gasoline` にして、給油所が受ける。どちらの貨物も分類 3 なので、タンクローリー（`pak256_oil_truck`）とタンク車（`pak256_oil_wagon`）が両方を運ぶ（[vehicles.md](vehicles.md)）。産業の dat は `objects/industry/oil_chain/` にある（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
 
 - 値の釣り合い: 表の `value`・`speed_bonus`・`weight_per_unit` は、pak128 の同じ貨物の値のままにする（[balance.md](balance.md) の 1.3）。2026-12-03 に、7 つの `catg`・`metric` を含めて pak128 の `factories/goods-128.dat` と照らし直し、違いは無かった（[#348](https://github.com/128-bit-net/pak256/issues/348)）。運賃の基準の速さ `config/speedbonus.tab` も pak128 と同じ。運賃の式は [balance.md](balance.md) の 2 章。
 - 足す貨物・変える名前は、産業の組み方を決めるときに決める（concept の E）。それまでは pak128 のまま。

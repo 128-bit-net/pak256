@@ -1,4 +1,4 @@
-"""街の建物の足元（影と敷地）の Blender モデル。MIT License。#1010。
+"""街の建物 28 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
 
 render_buildings.py が、建物の絵とは別に描かせて、建物の後ろに重ねる（建物の画素は変わらない）。変種は次の 3 つ。
 - ref: 何も無い灰色の地面。
@@ -377,16 +377,73 @@ def office_brick(s):
     s.bench(5.6, 11.0)
 
 
+# ---------- 高い事務所（#1052。office_campanile・office_slant） ----------
+def _tall_office(s, w, q, corner):
+    """四方の舗装と縁石、入口から道への道、道沿いの植え込みとベンチ。w は正面の道の半幅、q はほかの面の入口の中心。
+    corner は角の形（番号 4〜7）で、角の入口から升の角への道"""
+    s.box("pave", -IN, IN, -IN, IN, 0.04)
+    s.box("walk", q - 1.7, q + 1.7, -IN, -6.0, 0.06)
+    s.box("walk", -IN, -6.0, q - 1.7, q + 1.7, 0.06)
+    gaps = [("-y", q - 1.7, q + 1.7), ("-x", q - 1.7, q + 1.7)]
+    if corner:
+        c = 8.4
+        gaps += [("+y", c, EDGE), ("+x", c, EDGE)]
+        poly("site_walk", [(3.8, 7.0), (7.0, 3.8), (H, c), (H, H), (c, H)], 0.0, 0.068, s.m["walk"], s.P)
+        for a, b in ((-11.7, -1.0), (1.0, 7.4)):
+            s.planter(a, b, 10.0, 11.9, 0.6, seed=31)
+        s.planter(10.2, 11.9, -10.6, -1.0)
+        s.planter(10.2, 11.9, 1.0, 7.4)
+        s.bench(-5.6, 9.3)
+    else:
+        s.box("walk", -w, w, 6.0, H, 0.065)
+        s.box("walk", 6.0, IN, q - 1.7, q + 1.7, 0.06)
+        gaps += [("+y", -w, w), ("+x", q - 1.7, q + 1.7)]
+        for i, (a, b) in enumerate(((-11.7, -w - 0.7), (w + 0.7, 11.7))):
+            s.planter(a, b, 10.0, 11.9, 0.6, seed=31 + i)
+        s.planter(10.2, 11.9, -10.6, q - 2.4)
+        s.planter(10.2, 11.9, q + 2.4, 8.2)
+        s.bench(-w - 3.2, 9.3)
+        s.bench(w + 3.2, 9.3)
+    s.kerb((-EDGE, EDGE, -EDGE, EDGE), gaps=gaps)
+    for a, b in ((-8.6, q - 2.4), (q + 2.4, 11.0)):       # 裏と左の道沿い
+        s.planter(a, b, -11.9, -10.2)
+        s.planter(-11.9, -10.2, a, b)
+
+
+def office_campanile(s):
+    """瓦屋根の塔のオフィス"""
+    _tall_office(s, 3.2, -1.8, False)
+
+
+def office_slant(s):
+    """斜め屋根のオフィス"""
+    _tall_office(s, 4.2, 0.0, False)
+
+
+def office_campanile_corner(s):
+    _tall_office(s, 3.2, -1.8, True)
+
+
+def office_slant_corner(s):
+    _tall_office(s, 4.2, 0.0, True)
+
+
+def _no_yard(s):
+    """裏にも入口の道を敷いてあるので、番号 1〜3 で足す物は無い"""
+
+
 SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory,
-                             apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick)}
+                             apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick,
+                             office_campanile, office_slant)}
 # 年代別の建物（敷地は site_house_era.py・site_shop_era.py。<名前> と <名前>_corner）
 ERAS = {name: site for site, names in ((site_house_era, ("house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar")),
                                        (site_shop_era, ("shop_roadside", "shop_convenience", "workshop_vault"))) for name in names}
 SITES.update({name: getattr(site, name) for name, site in ERAS.items()})
-# 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地（無ければ None）, 番号 4〜7 の敷地)}
+# 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地, 番号 4〜7 の敷地)}
 TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
-          **{name: (None, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
+          "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
+          **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))
                             for what in ("shadow", "site") for season in SEASONS)
 
@@ -406,7 +463,7 @@ def lay_site(s, key, n):
         TURNED[key][1](s)
     else:
         SITES[key](s)
-        if n and TURNED[key][0]:
+        if n:
             TURNED[key][0](s)
     turns.turn(s.P, n)
 

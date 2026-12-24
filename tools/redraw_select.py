@@ -9,8 +9,9 @@
 - 組み立てた名前で読むリポジトリのファイルは、INPUTS に「読む .py → ファイルの型」で足す。
 - どこからも読まれていない、.py 以外の変わったファイル（OUTPUT と IGNORED を除く）があれば、全部を選ぶ。redraw_check.py の NEAR_* が変わっても全部。
 
-読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。何を読むかを確かめて KNOWN_CALLS
-（リポジトリのファイルを組み立てた名前で読むなら INPUTS も）に足すと、絞れる。
+読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。描くスクリプトにそういう所が増えると、
+test_redraw_select.py が落ちる（#1108）。まず追える書き方にする（import・sys.path に文字の定数で足す）。直せない所だけ、何を読むかを
+確かめて KNOWN_CALLS（リポジトリのファイルを組み立てた名前で読むなら INPUTS も）に足す。
 """
 import ast
 import fnmatch
@@ -72,6 +73,9 @@ KNOWN_CALLS = {
     },
     "objects/industry/wood_chain/draw_wood_chain.py": {
         "importlib.util.spec_from_file_location('industry_art', _A)",
+    },
+    "objects/vehicle/road/oil_truck/blender/render_oil_truck.py": {
+        'Image.open(path)',  # 自分が直前に書いたシート（--out の oil_truck.png）を読み直す
     },
     "objects/scenery/trees/blender/render_trees.py": {
         "post.Image.open(os.path.join(OUT, f'{s}.png'))",
@@ -163,12 +167,16 @@ KNOWN_CALLS = {
         'Image.open(path)',
         "open(log, encoding='utf-8', errors='replace')",
         'os.listdir(workdir)',
-        'subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, timeout=timeout)',
+        'subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, env=env)',
         'sys.path: tools',
     },
     "tools/blender/run.py": {
         "importlib.util.spec_from_file_location('blender_model', path)",
         'sys.path: os.path.dirname(os.path.abspath(path))',
+    },
+    "tools/blender/slots.py": {   # GPU の鍵を待った時間のファイル（build/）と、AMI の render_slots の場所
+        "open(path, encoding='ascii')",
+        'sys.path: environ[POOL_ENV]',
     },
     "tools/blender/shadow.py": {
         'Image.open(path)',
@@ -204,6 +212,7 @@ OUTPUTS = {
 
 # 読まれていなくても、絵に関わらないと分かるもの（文書・サイト・CI・検査が読む表）
 IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".gitattributes", "demo/*", "sound/*", "config/*",
+           "text/*",   # 訳の表は描くスクリプトが読まない（tools/test_redraw_select.py が固定する。読めば closure に出る）
            "tools/art_history*", "tools/removed_names.txt", "tools/docs-policy.json", "tools/vehicle_check/*",
            "objects/*.yaml", "objects/*.dat",   # objects/ の表・dat は描くスクリプトが読まない（読めば closure に出る）
            # Pillow の道具だけが書く絵（CI が確かめる）。ほかの絵は、書くか読むスクリプトが分からなければ全部
@@ -469,6 +478,36 @@ def select(graph, scripts, changed, outputs=()):
         for s in scripts:
             picked.setdefault(s, []).append("追えないファイルが変わったので全部")
     return picked, everything
+
+
+def pick_kinds(graph, script, keys, changed, everything=()):
+    """物ごとに分けて流せるスクリプト（redraw_check.py の SPLIT）で、流す物を keys の順に返す。迷うときは全部。
+    絞るのは、変わったのがその物だけのモデル（<物>.py。ほかのモデルが import していれば、そちらも）か絵（<物>.png）のときだけ。"""
+    folder = os.path.dirname(script)
+    closure = graph.closure(script)
+    if everything or graph.untraced(closure):
+        return list(keys)
+    models = {f"{folder}/{k}.py": k for k in keys}
+    pictures = {f"{os.path.dirname(folder)}/{k}.png": k for k in keys}
+    imports = {p: getattr(graph.modules.get(p), "imports", set()) for p in closure if p.endswith(".py")}
+    picked = set()
+    for path in changed:
+        if path in pictures:
+            picked.add(pictures[path])
+        elif path in models:
+            using, stems = {models[path]}, {models[path]}
+            while True:
+                more = {p for p, names in imports.items() if names & stems} - {f"{folder}/{k}.py" for k in using}
+                if not more:
+                    break
+                if any(p not in models for p in more):  # 共通の部品や足元がこのモデルを import している
+                    return list(keys)
+                using |= {models[p] for p in more}
+                stems |= {models[p] for p in more}
+            picked |= using
+        elif path in closure:
+            return list(keys)
+    return [k for k in keys if k in picked] or list(keys)
 
 
 def output_files(files, scripts):

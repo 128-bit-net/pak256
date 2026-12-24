@@ -37,12 +37,19 @@ _LAYERS = "向きごとに、絵を奥か手前の片方の層だけに描く"
 
 # (物の name, キー（[ の前）, 空のセルを指すキーの数, 理由)
 INTENTIONAL = [
+    ("pak256_department_store_arcade", "frontimage", 4, "一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
+    ("pak256_office_tower_white", "frontimage", 16, "一番奥の升に見えるのは塔の屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_department_store_rooftop", "frontimage", 8, "北向きと西向きの一番奥の升に見えるのは屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_office_tower_twin", "frontimage", 2, "右向きと裏向きの一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
+    ("pak256_department_store_corner", "frontimage", 16, "一番奥の升に見えるのは上の階と屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_office_tower_curved", "frontimage", 20, "一番奥の升（西向きを除く）は屋上だけ、東向きと西向きの前の広場の側の升は広場と低層部の庭だけで、夜の灯りが無い（#1052）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail", "road", "wide_rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev")),
     *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
+    ("pak256_refinery", "frontimage", 24, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
     *((f"pak256_crossing_{n}_canal", "front_openimage", 4, _CANAL)
