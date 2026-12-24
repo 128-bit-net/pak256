@@ -153,7 +153,8 @@ def mat(name, color, rough=0.6, metal=0.0, spec=0.5, emit=None, noise=None, grim
 def _add_mesh(name, bm, matrix):
     """bmesh の形を matrix で変えてメッシュにし、物を作って場面に置く。bpy.ops の primitive_*_add + transform_apply と同じ物を残す
     （メッシュの名前は "Cube" など呼ぶ側が決める。選んだ物・今の物は、作った物だけになる）。
-    bpy.ops は呼ぶたびに場面の全部を更新し、物の数に比例して遅くなるので使わない（#1100）。"""
+    bpy.ops は呼ぶたびに場面の全部を更新し、物の数に比例して遅くなるので使わない（#1100）。
+    場面を更新しないので、matrix_world を読む側は、先に bpy.context.view_layer.update() を呼ぶ。"""
     for f in bm.faces:
         f.select = True   # bpy.ops は面を選んだ印を残す。印の有無で、角を丸めた形の細部が変わり、絵がまれに 1 画素ずれる
     me = bpy.data.meshes.new(name)
