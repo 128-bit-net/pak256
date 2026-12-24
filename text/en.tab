@@ -7,6 +7,10 @@ pak256_airport
 Airport
 pak256_hangar
 Hangar
+pak256_heliport
+Heliport Pad
+pak256_heliport_stop
+Heliport Stop
 pak256_runway_large
 Large Runway
 pak256_runway_shoulder_ew_n
@@ -49,6 +53,18 @@ pak256_house_small
 Small House
 pak256_house_wide
 Large House
+pak256_house_bungalow
+Bungalow
+pak256_house_dormer
+Dormer House
+pak256_house_garage
+House with Garage
+pak256_house_split_roof
+Split-Roof House
+pak256_house_flat_roof
+Flat-Roofed House
+pak256_house_solar
+Solar House
 pak256_row_house
 Row House
 pak256_apartment
@@ -59,6 +75,10 @@ pak256_apartment_gable
 Gabled Apartments
 pak256_shop
 Shop
+pak256_shop_roadside
+Roadside Shop
+pak256_shop_convenience
+Convenience Store
 pak256_store
 Store
 pak256_store_terrace
@@ -77,6 +97,8 @@ pak256_office_slant
 Slant-Roof Office
 pak256_workshop
 Workshop
+pak256_workshop_vault
+Vaulted Workshop
 pak256_warehouse
 Warehouse
 pak256_factory
@@ -99,6 +121,12 @@ pak256_department_store_corner
 Corner Tower Department Store
 pak256_office_tower_curved
 Curved Glass Office Tower
+pak256_row_shops
+Shop Row
+pak256_corner_l_s
+Corner Block with Plaza
+pak256_corner_l_e
+Corner Block with Plaza
 pak256_citycar_small
 Small Car
 pak256_citycar_sedan
@@ -351,6 +379,8 @@ pak256_monorail_station
 Monorail Station
 pak256_monorail_station_elev
 Elevated Monorail Station
+pak256_monorail_freight_station
+Monorail Freight Station
 pak256_narrow_train_station
 Narrow Gauge Station
 pak256_narrow_freight_station
@@ -409,8 +439,16 @@ pak256_airliner_dc10
 Widebody Tri-jet Airliner
 pak256_airliner_md90
 Mid-size Rear-engine Jet Airliner
+pak256_helicopter
+Passenger Helicopter
+pak256_cargo_drone
+Cargo Drone
 pak256_monorail
 Monorail
+pak256_monorail_cargo_motor
+Monorail Cargo Motor
+pak256_monorail_container_wagon
+Monorail Container Wagon
 pak256_narrow_diesel_loco
 Narrow Gauge Diesel Locomotive
 pak256_narrow_railcar

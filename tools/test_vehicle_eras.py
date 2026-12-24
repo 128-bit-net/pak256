@@ -4,7 +4,7 @@
 役の分け方:
 - 道路・船・路面電車・モノレール: waytype と積む物（freight）。
 - 線路・狭軌・広軌: 上に加えて、描くスクリプトの表の role（機関車・気動車・客車・電車など）。
-- 飛行機: 描くスクリプトの表の line（狭胴機 narrow・広胴機 wide）。
+- 飛行機: 描くスクリプトの表の line（狭胴機 narrow・広胴機 wide・回転翼機 rotor）。
 表があるのに描くスクリプトの表に無い車両と、役の決まらない車両は落とす。
 """
 import copy
@@ -34,10 +34,12 @@ NO_SUCCESSOR = {
 ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear"}
 # 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
 LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990}
+# 1930 年より後に始まる飛行機の役（郵便は貨物ドローンだけで、2025 年から。#1081）
+LATER_GROUPS = {"air の Post": 2025}
 # 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
 REQUIRED_GROUPS = (
-    "air の Passagiere", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel", "road の Oel",
-    "water の Passagiere", "water の Kohle", "tram_track の Passagiere", "monorail_track の Passagiere",
+    "air の Passagiere", "air の Post", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel", "road の Oel",
+    "water の Passagiere", "water の Kohle", "tram_track の Passagiere", "monorail_track の Passagiere", "monorail_track の Moebel",
     "track の Passagiere", "track の Post", "track の Kohle", "track の Holz", "track の Moebel", "track の Oel", "track の None",
     "track の diesel の機関車", "track の electric の機関車", "track の客車", "track の旅客の付随車・客車",
     "track の emu", "track の emu_trailer",
@@ -48,7 +50,7 @@ REQUIRED_GROUPS = (
 # 描くスクリプトと、車両の辞書の並び
 SCRIPTS = (("rail", "draw_trains.py", "VEHICLES"), ("narrow", "draw_narrow.py", "VEHICLES"), ("wide", "draw_wide.py", "VEHICLES"),
            ("road", "draw_vehicles.py", "VEHICLES"), ("monorail", "draw_monorail.py", "VEHICLES"), ("tram", "draw_tram.py", "SPECS"),
-           ("water", "draw_ships.py", "VEHICLES"), ("air", "draw_aircraft.py", "PRODUCTION"))
+           ("water", "draw_ships.py", "VEHICLES"), ("air", "draw_aircraft.py", "PRODUCTION"), ("air", "draw_aircraft.py", "ROTORCRAFT"))
 
 
 def load_specs():
@@ -97,7 +99,7 @@ def role_errors(v):
     if way not in WAYTYPES:
         return [f"{name}: 知らない waytype {way}"]
     if way == "air":
-        return [] if v["line"] in ("narrow", "wide") else [f"{name}: line が narrow か wide でない（{v['line']}）"]
+        return [] if v["line"] in ("narrow", "wide", "rotor") else [f"{name}: line が narrow・wide・rotor でない（{v['line']}）"]
     if way not in RAIL_LIKE:
         return []
     role = v["role"]
@@ -121,7 +123,7 @@ def role_errors(v):
 def groups(v):
     """車両が入る役の (名前, 始まる年)。どの役も、始まる年から 2040 年まで買える車両が要る。"""
     way = v["waytype"]
-    out = [(f"{way} の {v['freight']}", 1930)]
+    out = [(f"{way} の {v['freight']}", LATER_GROUPS.get(f"{way} の {v['freight']}", 1930))]
     if way in RAIL_LIKE and v["role"] == "loco" and v["engine"] in ("diesel", "electric"):
         out.append((f"{way} の {v['engine']} の機関車", 1930))
     if way == "track" and v["freight"] == "Passagiere" and v["power"] == 0:

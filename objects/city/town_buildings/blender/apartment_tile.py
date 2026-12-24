@@ -19,11 +19,10 @@ import math
 import bpy
 
 import turns
-from common import G, box, cyl
-from parts import (_make_consistent, ac_unit, bmat, flat_shade_caps, light_inside, mesh_obj, prism, shrub, slab, snow_cap, snow_mat, wbox)
-from parts_apartment_2 import balcony_x, materials, snowy_leaves, tree, window
-from parts_corner import outset, place, poly
-from parts_house import lit_step
+from common import box, cyl
+from parts import (ac_unit, bmat, flat_shade_caps, light_inside, prism, shrub, slab, snow_cap, snow_mat, wbox)
+from parts_apartment_2 import balcony, balcony_x, materials, side_door, snowy_leaves, tree, window
+from parts_corner import outset, place, poly, ring
 from parts_town_a import glass_doors
 from parts_town_b import parapet_ring, roof_unit, wall_pipe
 
@@ -273,28 +272,6 @@ def snow_on_roof(P, skies, units, zr, snow):
 
 
 # ---------- 番号 1〜7 の部品 ----------
-def ring(name, pts, d_in, d_out, z0, z1, m, P):
-    """多角形の縁に沿う帯（屋上の縁・笠木・その雪）"""
-    a, b, n = outset(pts, d_out), outset(pts, -d_in), len(pts)
-    v = [G(x, y, z) for q in (a, b) for z in (z0, z1) for x, y in q]
-    f = []
-    for i in range(n):
-        j = (i + 1) % n
-        f += [(i, j, n + j, n + i), (2 * n + i, 3 * n + i, 3 * n + j, 2 * n + j), (n + i, n + j, 3 * n + j, 3 * n + i), (i, 2 * n + i, 2 * n + j, j)]
-    _make_consistent(mesh_obj(name, v, f, m, P))
-
-
-def balcony(P, m, side, p, a, zf, w=4.0, depth=1.35, rail=1.05):
-    """張り出すバルコニー（parts_apartment_2.balcony_x の、面を選べる形）"""
-    a0, a1, t = a - w / 2, a + w / 2, 0.14
-    wbox(P, side, p, a0 - 0.03, a1 + 0.03, -0.02, depth + 0.03, zf - 0.22, zf, m["pale"], name="bslab")
-    wbox(P, side, p, a0, a1, depth - t, depth, zf, zf + rail, m["pale"], name="bfront")
-    wbox(P, side, p, a0 - 0.03, a1 + 0.03, depth - t - 0.03, depth + 0.03, zf + rail, zf + rail + 0.12, m["cap"], name="bcap")
-    for s0, s1 in ((a0, a0 + t), (a1 - t, a1)):
-        wbox(P, side, p, s0, s1, 0.0, depth - t, zf, zf + rail, m["pale"], name="bside")
-        wbox(P, side, p, s0 - 0.03, s1 + 0.03, 0.0, depth - t - 0.03, zf + rail, zf + rail + 0.12, m["cap"], name="bcap")
-
-
 def balcony_column(P, m, side, p, a, seed, lit, ground=True):
     """バルコニーと掃き出し窓の列。lit: {階: 灯り}。ground: 1 階に窓を置く"""
     for f in range(0 if ground else 1, NF):
@@ -321,22 +298,6 @@ def joints(P, m, side, p, a0, a1):
     """階の境の目地"""
     for f in range(1, NF):
         wbox(P, side, p, a0 + 0.03, a1 - 0.03, -0.02, 0.03, FL * f - 0.22, FL * f - 0.02, m["band"], name="joint")
-
-
-def side_door(P, m, side, p, a, canopy=(1.8, 1.0), winter=False, lit=False):
-    """1 階の出入口: 青緑の戸・白い枠・明かり取り・踏み段と、タイルの壁と分かれる明るい庇（幅, 出）。canopy=None は庇なし（上がバルコニー）"""
-    wbox(P, side, p, a - 0.72, a + 0.72, -0.02, 0.06, 0.2, 2.52, m["trim"], name="sdframe")
-    wbox(P, side, p, a - 0.55, a + 0.55, -0.02, 0.09, 0.21, 2.36, m["doors"][0], name="sdoor")
-    wbox(P, side, p, a - 0.3, a + 0.3, -0.02, 0.11, 1.35, 2.1, m["g_hi"], name="sdglass")
-    before = set(P.children)
-    wbox(P, side, p, a - 0.95, a + 0.95, 0.0, 0.95, 0.0, 0.2, m["conc"], name="sdstep")
-    if lit:
-        lit_step(P, before, side, p, a, m["conc"])
-    if canopy:
-        w, d = canopy
-        wbox(P, side, p, a - w / 2, a + w / 2, -0.02, d, 2.68, 2.92, m["cap"], name="sdcanopy")
-        if winter:
-            wbox(P, side, p, a - w / 2 + 0.04, a + w / 2 - 0.04, 0.0, d - 0.04, 2.92, 3.03, snow_mat(P), name="snowCanopy")
 
 
 def back_side(P, m, winter):

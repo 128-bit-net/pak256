@@ -142,6 +142,23 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(list(t["image"]), airport.RIBI)
             self.assertTrue(set(("icon", "cursor")) <= set(t))
 
+    def test_heliport(self):
+        """ヘリポートの離着陸場（#1081）: 表と絵がスクリプトの出力と同じ、値は滑走路と同じ、丸と H は丁字・十字と 1 升だけ。"""
+        self.assertEqual(read(OBJ, "airport", "heliport", "heliport.yaml"), airport.heliport_table())
+        t = table("heliport", "heliport")
+        for k, v in airport.WAYS["runway"]["dat"].items():
+            self.assertEqual(t[k], v, k)
+        with Image.open(os.path.join(OBJ, "airport", "heliport", "heliport.png")) as im:
+            self.assertEqual(im.convert("RGB").tobytes(), airport.heliport_sheet().tobytes())
+        ring = sum(airport.PAD_WHITE_RING) / 2   # 外の白い丸の半径（升）
+        for ribi in range(16):
+            marked = airport.heliport_colour(ribi, 0.5 + ring * 0.7071, 0.5 + ring * 0.7071) == airport.EDGE_LINE
+            self.assertEqual(marked, ribi == 0 or bin(ribi).count("1") >= 3, ribi)
+            self.assertEqual(airport.heliport_colour(ribi, 0.5, 0.5) == airport.EDGE_LINE, marked, ribi)
+
+    def test_heliport_stop_circle(self):
+        self.assertEqual(model_value("heliport_stop", "STOP"), tuple(airport.STOP_AT[s] for s in airport.SIDES))
+
     def way_cell(self, key, ribi):
         with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
             x, y = (ribi % 4) * 256, (ribi // 4) * 256
@@ -201,7 +218,7 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows in (("air_stop", "stop", 5), ("air_depot", "depot", 4)):
+        for key, kind, rows in (("air_stop", "stop", 5), ("heliport_stop", "stop", 5), ("air_depot", "depot", 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
             self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
@@ -338,7 +355,7 @@ class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
+        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
                      "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)

@@ -44,6 +44,15 @@ ALLOWED = {
     "objects/city/town_buildings/office_brick.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_campanile.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_slant.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/house_bungalow.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/house_dormer.png": (0x57656F,),
+    "objects/city/town_buildings/house_garage.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/house_split_roof.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/house_flat_roof.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/house_solar.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/shop_roadside.png": (0x57656F,),
+    "objects/city/town_buildings/shop_convenience.png": (0x57656F,),
+    "objects/city/town_buildings/workshop_vault.png": (0x57656F,),
     "objects/city/town_buildings/house_small.png": (0x57656F,),
     "objects/city/town_buildings/house_wide.png": (0x57656F,),
     "objects/city/town_buildings/row_house.png": (0x57656F, 0x4D4D4D),
@@ -57,6 +66,8 @@ ALLOWED = {
     "objects/city/large_buildings/office_tower_twin.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口・ガラスの吹き抜け（#1052）
     "objects/city/large_buildings/department_store_corner.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
     "objects/city/large_buildings/office_tower_curved.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
+    "objects/city/town_blocks/row_shops.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・店先・街灯（#1092）
+    "objects/city/town_blocks/corner_l.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・店先・入口・街灯（#1092）
     "objects/city/town_towers/twin_towers.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・店先・入口・吹き抜けと、街灯の頭（#1123）
     "objects/city/town_towers/slab_flats.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・店先・玄関と、街灯の頭（#1123）
     "objects/city/headquarters/hq_1.png": _HQ + (0x57656F, 0x4D4D4D, 0xC1B1D1, 0xC9C9C9),  # 夜の窓・時計の文字盤・街灯の灯り（tools/lights.py。#965・#1028）
@@ -81,6 +92,10 @@ ALLOWED = {
     "infra/monorail/pak256_monorail_track/pak256_monorail_track.png": (0xE3E3FF,),  # モノレールの行き止まりの車止めの灯り（AMI #685・#726。#888）
     "infra/monorail/pak256_monorail_track_elev/pak256_monorail_track_elev.png": (0xE3E3FF,),  # 同上
     "objects/airport/air_stop/air_stop.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408),  # 塔の胴の帯・妻の看板の会社の色1 と出入口のひさしの縁の色2（段 2〜4。#901）、夜の灯り 4D4D4D・57656F（#964）
+    "objects/vehicle/air/cargo_drone/cargo_drone.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 胴の覆いと箱の帯の会社の色1 と灯り（#1081）
+    "objects/vehicle/air/helicopter/helicopter.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾と帯の会社の色1 と夜の窓・灯り（旅客機と同じ。#1081）
+    "objects/airport/heliport/heliport.png": (0xFFFF53,),  # 縁の低い灯（#1081）
+    "objects/airport/heliport_stop/heliport_stop.png": (0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 屋根の縁の会社の色1 とひさしの色2、窓と灯具の夜の灯り、吹き流しの柱の赤い灯（#1081）
     "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
     "objects/airport/air_stop_large/air_stop_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 屋根の縁・搭乗橋の帯の会社の色1 と飛行機の印の板の色2（#901）、夜の窓 4D4D4D・57656F と照明塔の灯具 C9C9C9（#964）
     "objects/airport/hangar_3x3/hangar_3x3.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 引き戸・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
@@ -113,6 +128,7 @@ ALLOWED = {
     "objects/station/rail_stops/freight_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字の夜の灯り（高架の標準軌は街灯も窓も無い。#964）
     "objects/station/monorail_stops/monorail_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/monorail_stops/monorail_station_elev.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
+    "objects/station/monorail_stops/monorail_freight_station.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # クレーンの主げた・小屋の屋根の縁の会社の色1、運転室の帯・名板の色2、窓・作業灯・街灯・名板の文字の夜の灯り（#1114）
     "objects/station/narrow_stops/narrow_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/narrow_stops/narrow_freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
     "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
@@ -202,6 +218,8 @@ ALLOWED = {
     "objects/vehicle/tram/tramcar/tramcar.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/city_tram/city_tram.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/monorail/cargo_motor/cargo_motor.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・台車は 2 段下）、夜の前照灯・尾灯（#1114）
+    "objects/vehicle/monorail/container_wagon/container_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 台枠と台車の会社の色（#1114）
 }
 
 

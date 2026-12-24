@@ -6,7 +6,8 @@
 - 長さと描画位置は tools/vehicles.py の線路の車両と同じ決まり（線路の中心に描く。`footprint(centered=True)`）。
   幅と高さは、実物の値に線路の車両の倍率（`RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE`）を掛けて描く。
 - 15m の車体は length=9 で、どの向きも 256px のセルに収まる。
-- 8 方向を 256px のセルに横に並べたシート（2048x256）が `<名前>/<名前>.png`、表が `<名前>/<名前>.yaml`。
+- 貨物の動力車・コンテナの貨車（#1080）は、同じ並びで絵のスクリプトは別（<名前>/blender/）。貨車は 2 行目が積んだ絵。
+- 8 方向を 256px のセルに横に並べたシート（2048x256。貨車は 2 行）が `<名前>/<名前>.png`、表が `<名前>/<名前>.yaml`。
 
 使い方（書き出した表は git に入れる）:
     python -X utf8 objects/vehicle/monorail/draw_monorail.py
@@ -33,9 +34,31 @@ VEHICLES = [
         "engine_type": "diesel", "sound": "pak256_monorail.wav",
         "payload": 65, "power": 60, "speed": 50, "gear": 150, "weight": 13,
         "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
+        "freight": "Passagiere",
         "cost": 1300000, "runningcost": 19, "intro_year": 1930,
     },
+    # 貨物の列車（#1080）。pak128 に貨物のモノレールが無いので、値は docs/balance.md の 1.2 で決めた（docs/vehicles.md の表）
+    {
+        "name": "pak256_monorail_cargo_motor", "dir": "cargo_motor", "stem": "cargo_motor", "title": "モノレールの貨物の動力車",
+        "real_length_m": 10.0,
+        "engine_type": "diesel", "sound": "pak256_monorail.wav",
+        "freight": "None", "payload": 0, "power": 300, "speed": 50, "gear": 150, "weight": 13,
+        "night_lights": True,
+        "cost": 4000000, "runningcost": 100, "intro_year": 1930,
+    },
+    {
+        "name": "pak256_monorail_container_wagon", "dir": "container_wagon", "stem": "container_wagon", "title": "モノレールのコンテナの貨車",
+        "real_length_m": 15.0,
+        "freight": "Moebel", "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 16,
+        "cost": 999000, "runningcost": 15, "intro_year": 1930,
+        "freight_image": True,  # シートの 0 行 = 空、1 行 = 積み
+        "constraint_prev": ["pak256_monorail_cargo_motor", "pak256_monorail_container_wagon"],  # 先頭にならない
+    },
 ]
+
+
+VALUE_NOTE = {True: "# 値は pak128 のモノレールの車両の機能上の数値に合わせた（docs/vehicles.md の表）。",
+              False: "# 値は pak128 に手本が無いので docs/balance.md の 1.2 で決めた（docs/vehicles.md の表）。"}
 
 
 def length_of(spec):
@@ -46,14 +69,19 @@ def yaml_lines(spec):
     length = length_of(spec)
     stem = spec["stem"]
     lines = [
-        f"# {spec['title']}（跨座式）。この表は draw_monorail.py が書き出す（絵は blender/ の render_monorail.py）。直すときはスクリプトを直して流し直す。",
+        f"# {spec['title']}（跨座式）。この表は draw_monorail.py が書き出す（絵は blender/ の render_{stem}.py）。直すときはスクリプトを直して流し直す。",
         f"# 実物 {spec['real_length_m']:g}m ÷ 1.65 = {spec['real_length_m'] / V.M_PER_UNIT:.2f} → length {length}（docs/vehicles.md）。",
-        "# 値は pak128 のモノレールの車両の機能上の数値に合わせた（docs/vehicles.md の表）。",
-        *vehicle_art.dat_lines(spec, "monorail_track", length, freight="Passagiere"),
-        "emptyimage:       # 向きごとの絵",
+        VALUE_NOTE[spec["freight"] == "Passagiere"],
+        *vehicle_art.dat_lines(spec, "monorail_track", length),
     ]
+    if "constraint_prev" in spec:  # 先頭にならない車両
+        lines += ["constraint:", "  prev:"]
+        lines += [f"    {i}: {name}" for i, name in enumerate(spec["constraint_prev"])]
+    lines.append("emptyimage:       # 向きごとの絵")
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: {stem}.0.{i}")
+    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i}", has_image=spec.get("freight_image", False),
+                                       comment="積み荷を積んだ絵（シートの 2 行目）")
     return "\n".join(lines) + "\n"
 
 

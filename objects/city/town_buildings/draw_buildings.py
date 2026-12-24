@@ -121,6 +121,54 @@ BUILDINGS = {
         dat={"type": "res", "level": 1, "chance": 100},
         note="やや大きな戸建て。2 階建て、棟高 9m",
     ),
+    "house_bungalow": dict(
+        name="pak256_house_bungalow",
+        layouts=8,
+        years=(1950, None),
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="平屋の戸建て。深緑の寄棟屋根と菜園",
+    ),
+    "house_dormer": dict(
+        name="pak256_house_dormer",
+        layouts=8,
+        years=(1950, None),
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="1.5 階の戸建て。急な切妻と屋根窓",
+    ),
+    "house_garage": dict(
+        name="pak256_house_garage",
+        layouts=8,
+        years=(1980, None),
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="2 階建ての戸建て。交差する切妻と車庫",
+    ),
+    "house_split_roof": dict(
+        name="pak256_house_split_roof",
+        layouts=8,
+        years=(1980, None),
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="段違いの片流れ屋根の戸建て",
+    ),
+    "house_flat_roof": dict(
+        name="pak256_house_flat_roof",
+        layouts=8,
+        years=(2010, None),
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="陸屋根の戸建て。張り出した 2 階と屋上の庭",
+    ),
+    "house_solar": dict(
+        name="pak256_house_solar",
+        layouts=8,
+        years=(2010, None),
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="片流れの大屋根に太陽光パネルを載せた戸建て",
+    ),
     "row_house": dict(
         name="pak256_row_house",
         layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1051）
@@ -131,6 +179,8 @@ BUILDINGS = {
     ),
     "apartment": dict(
         name="pak256_apartment",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1068）
+        height_clearance=2,   # 上に空けておく段数。1 向きの絵から本体が決めていた値
         years=(1900, 1950),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
@@ -147,6 +197,8 @@ BUILDINGS = {
     ),
     "apartment_gable": dict(
         name="pak256_apartment_gable",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1068）
+        height_clearance=2,   # 上に空けておく段数。1 向きの絵から本体が決めていた値
         years=(1950, 1980),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
@@ -157,6 +209,22 @@ BUILDINGS = {
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 1, "chance": 100},
         note="商店。2 階建て 7.5m、縞の庇",
+    ),
+    "shop_roadside": dict(
+        name="pak256_shop_roadside",
+        layouts=8,
+        years=(1950, None),
+        lit=True,
+        dat={"type": "com", "level": 1, "chance": 100},
+        note="平屋の商店。バタフライ屋根と星の看板",
+    ),
+    "shop_convenience": dict(
+        name="pak256_shop_convenience",
+        layouts=8,
+        years=(1980, None),
+        lit=True,
+        dat={"type": "com", "level": 1, "chance": 100},
+        note="横長の平屋の商店。色帯の看板と駐車場",
     ),
     "store": dict(
         name="pak256_store",
@@ -223,6 +291,14 @@ BUILDINGS = {
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 1, "chance": 100},
         note="町工場。平屋、棟高 6.1m、波板の切妻",
+    ),
+    "workshop_vault": dict(
+        name="pak256_workshop_vault",
+        layouts=8,
+        years=(1950, None),
+        lit=True,
+        dat={"type": "ind", "level": 1, "chance": 100},
+        note="かまぼこ屋根の町工場と事務所",
     ),
     "warehouse": dict(
         name="pak256_warehouse",

@@ -152,6 +152,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_frames.py` | 地面の印（`Marker`）・格子の線（`Borders`）・タイルのカーソルの枠が、地面の絵の縁と画素単位で一致し、両端の高さが同じ辺が横 2px・縦 1px の階段であることの検査（[ground.md](ground.md) の「枠の線」。Pillow が要る） |
 | `test_town_buildings.py` | 街の建物の季節の絵の添字（4 枚: 夏・秋・冬・春。冬だけが右の絵）、影と敷地、夜の灯りの検査（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
 | `test_large_buildings.py` | 2×2 の大きな市内建築物の表と絵の検査: スクリプトの出力と同じか、段と年、向きと季節の参照、敷地の下の辺、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
+| `test_town_blocks.py` | 正方形でない街の建物（店の列・L 字の角地）の表と絵の検査: スクリプトの出力と同じか、全部の向き・升・季節に絵があるか、敷地の辺と穴、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
 | `test_building_turns.py` | 街の建物の向きの番号と道の方角の対応（本体が選ぶ番号の正面が道を向くか。[buildings.md](buildings.md)。Blender は使わない） |
 | `layout_shot.py` | 8 向きの街の建物を、道の 8 通りの升に 1 棟ずつ建て、本体が選んだ番号を書き込んだ図を作る（[buildings.md](buildings.md)。ゲームを起動する。Pillow が要る） |
 | `test_headquarters.py` | 本社 3 段の表と絵の検査: スクリプトの出力と同じか、`hq_level` が 0 から抜けなく並ぶか、値段が段ごとに上がるか、4 つの向き・全部の升・季節の絵、旗の動くタイルと旗どうしのすき間、会社の色1・色2 のほかの特別な色が無いか、足跡、訳（[buildings.md](buildings.md) の「本社」。Pillow・PyYAML が要る） |
@@ -166,6 +167,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
 | `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py`・`ami_way_mono.py`・`ami_way_rail.py`・`ami_way_crossing.py`・`ami_way_concrete.py`・`ami_way_portal.py`・`ami_way_portal_look.py`・`ami_way_deck.py`・`ami_way_surface.py`・`test_ami_way.py`・`test_way_surface.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
 | `test_monorail_art.py` | モノレールの軌道・高架・トンネルの絵に灰色のまだらが無いことの検査（8 段に落とした灰色で、赤が緑より 1 段上の画素が 1% 未満。#942） |
+| `test_monorail_freight.py` | モノレールの貨物の列車と地上の貨物の駅の絵の検査（大きさと位置・桁の切り欠き・奥の側の台車・灯り、駅の上端が 9.18m より低いこと・列車の通る所・桁の上に奥の物が出ないこと・升のつながり。#1114） |
 | `test_deck_art.py` | 線路・道路の高架・橋・坑口の絵の、同じ検査。赤と緑の差が 1 以下の灰色だけを数え、まくらぎ・砕石の茶色寄りの灰色は数えない（#953） |
 | `test_rail_art.py` | 砂利の線路の灰色のまだら取り（`ami_way_hooks.level_track`・`level_track_in`）と、地上の線路（重ね敷きも）の絵と、高架・橋・坑口の床の上の線路の範囲に、赤紫のまだらが無いこと（8 段に落とした灰色の 0.5% 未満）の検査（#954） |
 | `test_crossing_art.py` | 踏切・跳ね橋・架線のコミット済みの絵に、灰色のまだら（赤紫・緑、夏と雪）が無いこと、上がった跳ね橋の奥の岸に欠けが無いこと、狭軌・広軌の橋の床が線路の道床を隠すこと（#974）、太さ・灯・背板・溝などの値が規格の表と同じこと、警報灯の光る赤 `FF211D` が閉じた絵だけにあること、`look` が `ami_way_crossing.py` の表の名前であること（#955） |
@@ -266,6 +268,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 - **使う絵だけを自動で選ぶ**（[#1034](https://github.com/128-bit-net/pak256/issues/1034)）: 描き方・モデル・部品を直した後の確かめは、`--blender --changed` を使う。基点（既定は `origin/main` との分岐点。`--base <コミット>` で替える）から変わったファイル（コミット前の変更・新しい物・消えた物も）を、直に・間接に読む描くスクリプトだけを流し、選んだ数・選ばなかった数と、選んだ理由（どのファイルから、どうつながったか）を出す。`--list` は流さずに同じ物を出す。共通の部品（`tools/blender/` や、ほかの物も読むモデル）を直したときも同じ指定でよい。
 - **街の建物は種ごと**（[#1096](https://github.com/128-bit-net/pak256/issues/1096)）: `render_buildings.py` は「`<スクリプト>:<種>`」を 1 本と数える。名前に種を渡すとその種だけを流し、`--changed` はその種だけのモデルか絵の変更ならその種だけを選ぶ。途中で止まったら `--resume` を付けると、差が無かった物を飛ばして続きから流す。
   - 選び方は `tools/redraw_select.py`（`.py` を読むだけで追う）。名前を組み立てて読むなど追いきれない読み方のあるスクリプトは、いつも選ぶ。どこからも追えないファイル（`tools/requirements.txt` など）が変わったときは、全部を選んで理由を出す。読まれていない `.py`・文書・サイト・訳の表（`text/`。描くスクリプトは読まない。`test_redraw_select.py` が固定する）・`objects/` の表と dat・Pillow の道具だけが書く絵（地面の外側・歩行者・川）は数えない。ほかの絵は、書くか読むスクリプトが分からなければ全部を選ぶ。
+  - `tools/lights.py`（灯りの部品）は、全部の描くスクリプトが読むので、1 行変えると `--changed` が全部を選ぶ。1 枚の絵のシートを組むときだけに使う色は、`lights.py` でなく、その絵の描くスクリプトに書く（2026-12-25 に選び方で確かめた）。
   - **全部を流す時**（名前も `--changed` も付けない）: Blender・GPU の版やドライバ、Pillow の版を替えた、`NEAR_*` の幅を替えた（`--changed` も全部を選ぶ）、選び方が間違っている疑いがある。
   - ファイルを読む・別の処理を流す所を描く道具に足すと、そこにつながるスクリプトはいつも選ばれる。描くスクリプトにそういう所が増えると、`test_redraw_select.py` が場所を名指して落ちる（[#1108](https://github.com/128-bit-net/pak256/issues/1108)。CI でも流れる）。まず追える書き方にする（`import` を使い、`sys.path` に足すフォルダは文字の定数で 1 行ずつ書く。ループの変数で組むと追えない）。直せない所だけ、何を読むかを確かめて `redraw_select.py` の `KNOWN_CALLS`（リポジトリのファイルを組み立てた名前で読むなら `INPUTS` も）に足す。
   - 開いたファイルを記録して漏れを確かめるとき（外の Python も Blender の中も）は、`sys.pycache_prefix` を毎回空の別の場所にする。`__pycache__` に `.pyc` があると Python は `.py` を開かず、記録に出ない（2026-12-24 に実行して確認）。
@@ -403,7 +406,7 @@ python -X utf8 tools/build.py
     - 車両がまるごと山の上に描かれるのは、本体の簡易描画（早送り中・FPS が落ちたとき）が口の升の車両を切り取らないため。pak の絵のせいではなく、本体も対応は要らない（[128na/simutrans#47](https://github.com/128na/simutrans/issues/47)）。見た目の確かめの撮り方は [game-check.md](game-check.md) の「簡易描画」。
     - はみ出しは出てくるときに出る。止めた画面を 1 枚撮るだけで確かめると見逃す（一時停止した直後には出ず、画面を遠くへ動かして戻すと出る起動がある）。走らせたままのコマ送りと、止めて画面を動かして戻す撮り方の両方で、何回も確かめる。
     - 版や pak の比べは、起動を 1 回ずつにして決めない（同じ pak でも起動で出たり出なかったりする）。版ごとに何回か起動し直して数える。
-  - 線路・道路の高架・橋・坑口の部品（`elevated`・`bridge`・`tunnel`・`road_elevated`・`road_bridge`・`road_tunnel`。[#953](https://github.com/128-bit-net/pak256/issues/953)）: 壁・床・柱・坑口の寸法と位置は AMI のまま、形と材質を `ami_way_deck` に替える（呼ぶのは `ami_way_blender.deck_target`）。線路の高架は柱型のある壁と床の下の持ち送り、道路の高架は平らな壁、橋は鋼の主桁に見せる壁と床の縁（色は `STEEL`。線路は青、道路は灰緑）で、橋の端の升の陸の側にはコンクリートの親柱を立てる。高架の橋脚は頭・縦の溝・基礎を足す（橋の柱は本体が 1 段の絵を積むので、溝と打ち継ぎだけ）。坑口は `ami_way_portal.dress` に隅の柱型・影の線・裾を足す。壁などに当たらなければ描くときに止まる。灰色の段は、同じ手順で描いた部品のマスク（`<名前>_deck.png`）の中だけをそろえ、床の線路・路面の色は変えない（橋脚の絵は重ねる前に全部そろえる。掛ける kind は `ami_way_hooks.DECK_KINDS`）。`tools/test_deck_art.py` が検査する。
+  - 線路・道路の高架・橋・坑口の部品（`elevated`・`bridge`・`tunnel`・`road_elevated`・`road_bridge`・`road_tunnel`。[#953](https://github.com/128-bit-net/pak256/issues/953)）: 壁・床・柱・坑口の寸法と位置は AMI のまま、形と材質を `ami_way_deck` に替える（呼ぶのは `ami_way_blender.deck_target`）。線路の高架は柱型のある壁と床の下の持ち送り、道路の高架は平らな壁、橋は鋼の主桁に見せる壁と床の縁（色は `STEEL`。線路は青、道路は灰緑）で、橋の端の升の陸の側にはコンクリートの親柱を立てる。高架の橋脚は頭・縦の溝・基礎を足す（橋の柱は、本体がどの段にも同じ 1 枚を積むので、頭と基礎を描かず、溝と打ち継ぎだけ。AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「橋脚の段数」）。坑口は `ami_way_portal.dress` に隅の柱型・影の線・裾を足す。壁などに当たらなければ描くときに止まる。灰色の段は、同じ手順で描いた部品のマスク（`<名前>_deck.png`）の中だけをそろえ、床の線路・路面の色は変えない（橋脚の絵は重ねる前に全部そろえる。掛ける kind は `ami_way_hooks.DECK_KINDS`）。`tools/test_deck_art.py` が検査する。
   - コンクリートの材質（`ami_way_concrete.concrete(name, rgb, …)`）: `rgb` は元の色（線形。赤と緑をそろえる）で、ほかの引数は色に掛ける明るさを決める。長さは描く単位（1 = 2.64m、タイルの 1 辺 = 10）。`snowed` は、その材質の上向きの面だけを雪にする（`glow` は雪の面に足す明るさ。桁の影の中の小さな面が灰色になるのを防ぐ）。
 
     | 引数 | 意味 |
