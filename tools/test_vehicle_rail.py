@@ -51,9 +51,12 @@ class RailChecks(unittest.TestCase):
         # 連結: 先頭にならない車両だけが constraint[prev] を持ち、書いた名前は並べた順で、知っている車両だけ
         self.assertEqual("constraint" in table, "constraint_prev" in spec, name)
         if "constraint_prev" in spec:
-            self.assertEqual(table["constraint"], {"prev": dict(enumerate(spec["constraint_prev"]))}, name)
-            for prev in spec["constraint_prev"]:
-                self.assertIn(prev, known, f"{name} の連結の指定: {prev}")
+            want = {"prev": dict(enumerate(spec["constraint_prev"]))}
+            if "constraint_next" in spec:  # 後ろを指定するのは、高速の電車のような並びの決まった編成だけ
+                want["next"] = dict(enumerate(spec["constraint_next"]))
+            self.assertEqual(table["constraint"], want, name)
+            for other in [*spec["constraint_prev"], *spec.get("constraint_next", [])]:
+                self.assertIn(other, {*known, "none"}, f"{name} の連結の指定: {other}")
         # 向きごとの絵と、積んだ絵（freight_image の車両だけ。シートの 2 行目）
         self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS), name)
         for i, d in enumerate(V.DIRECTIONS):
@@ -193,11 +196,23 @@ class TestRailVehicles(RailChecks):
         wide = load_module("draw_wide_coupling", "vehicle", "wide", "draw_wide.py")
         for specs in (self.mod.VEHICLES, narrow.VEHICLES, wide.VEHICLES):
             for back in specs:
+                if back["role"].startswith("express_"):
+                    continue  # 高速の電車は並びが決まっている（test_express_emu_formation）
                 if back["role"] in leads:
                     self.assertNotIn("constraint_prev", back, back["name"])
                     continue
-                want = [front["name"] for front in specs if may_follow(front, back)]
+                want = [front["name"] for front in specs if not front["role"].startswith("express_") and may_follow(front, back)]
                 self.assertEqual(back.get("constraint_prev"), want, back["name"])  # 並びは表の順
+
+    def test_express_emu_formation(self):
+        # 高速の電車（#1089）: 先頭車 → 中間車（何両でも。無くてもよい）→ 後ろの先頭車の順にだけつながる。動力は両端の先頭車
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        lead, middle, tail = (by_name[f"pak256_express_emu_{p}"] for p in ("lead", "middle", "tail"))
+        self.assertEqual((lead["constraint_prev"], lead["constraint_next"]), (["none"], [middle["name"], tail["name"]]))
+        for car in (middle, tail):
+            self.assertEqual(car["constraint_prev"], [lead["name"], middle["name"]])
+        self.assertEqual((middle["constraint_next"], tail["constraint_next"]), ([middle["name"], tail["name"]], ["none"]))
+        self.assertEqual((middle["power"], lead["power"] > 0, tail["power"] > 0), (0, True, True))
 
     def test_loco_mail_van_and_wagons(self):
         # 機関車・郵便車・貨車（#250）。機関車だけが動力・音・煙を持って先頭になり、郵便車・貨車は機関車（などの後ろ）にしかつながらない。
@@ -418,7 +433,9 @@ class TestRailVehicles(RailChecks):
             if not spec.get("night_lights"):
                 continue
             seen += 1
-            bare = spec["role"] in ("coach", "emu_trailer", "railcar_trailer")
+            bare = spec["role"] in ("coach", "emu_trailer", "railcar_trailer", "express_middle")
+            # 高速の電車（#1089）は運転台が前の端か後ろの端の 1 つだけ: 先頭車は前照灯だけ、後ろの先頭車は尾灯だけ
+            one_end = {"express_lead": (lamp, ("s", "se", "e")), "express_tail": (tail, ("w", "n", "nw"))}.get(spec["role"])
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
                 colors = {p[:3] for p in cell.getdata() if p[3]}
@@ -426,6 +443,11 @@ class TestRailVehicles(RailChecks):
                     if bare:
                         self.assertNotIn(lamp, colors)
                         self.assertNotIn(tail, colors)
+                    elif one_end:
+                        color, seen_in = one_end
+                        self.assertNotIn({lamp: tail, tail: lamp}[color], colors)
+                        if d in seen_in:
+                            self.assertIn(color, colors)
                     elif d in ("s", "se", "e"):
                         self.assertIn(lamp, colors)
                         self.assertNotIn(tail, colors)

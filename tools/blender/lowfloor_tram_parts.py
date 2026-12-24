@@ -41,8 +41,8 @@ def cab_shell(P, m, L, flip):
     """運転台のある車体（前の端が丸く、後ろの端に幌）"""
     x1 = -L + BEL
     zs = [SKIRT, 0.45, 0.7, 0.95, BELT, 1.6, 2.0, 2.4, 2.75, EAVE]
-    rings = [(z, plan(-NOSE - rake(z), x1, HW, (0.75, 0.62), (0.03, 0.03), n=9)) for z in zs]
-    rings += [(z, plan(-NOSE - rake(EAVE) - d * 1.2, x1, HW - d, (0.75, 0.6), (0.03, 0.03), n=9)) for z, d in dome(EAVE, TOP, 0.26)[1:]]
+    rings = [(z, plan(-NOSE - rake(z), x1, HW, (0.55, 0.45), (0.03, 0.03), n=9)) for z in zs]
+    rings += [(z, plan(-NOSE - rake(EAVE) - d * 1.2, x1, HW - d, (0.55, 0.45), (0.03, 0.03), n=9)) for z, d in dome(EAVE, TOP, 0.26)[1:]]
 
     def pick(x, y, z, k):
         if x < x1 + 0.02:
@@ -91,6 +91,17 @@ def fairing(P, m, x0, x1, fans=()):
         cyl(f"fan{k}", x, 0.0, TOP + 0.245, 0.36, 0.02, "z", m["fan"], verts=24, parent=P)
 
 
+def gangway(P, m, tag, x, sgn):
+    """幌の外の端の面: 灰の枠・扉・扉の窓。幌の暗い面だけだと、角で黒い板に見える（x は端、sgn は外の向き）"""
+    def plate(name, hw, z0, z1, mt, out):
+        box(f"{name}{tag}", *sorted((x - sgn * 0.05, x + sgn * out)), -hw, hw, z0, z1, mt, parent=P)
+    plate("gp", 0.98, 0.42, BELT, m["pc"], 0.01)          # 窓の下は車体と同じ会社の色
+    plate("gf", 0.98, BELT, 2.86, m["light"], 0.01)
+    plate("gh", 0.55, 0.46, 2.7, m["dark"], 0.02)
+    plate("gd", 0.46, 0.5, 2.62, m["gear"], 0.03)
+    plate("gw", 0.32, 1.45, 2.4, m["glass"], 0.04)
+
+
 def build(part, d):
     P = rail_parent(d)
     m = materials()
@@ -105,6 +116,8 @@ def build(part, d):
         side_glass(P, m, ((x0 - 0.1, -L / 2 + 0.92, 1), (-L / 2 - 0.92, x1 + 0.1, 1)), 0.0, L)
         bellows(P, m, "f", 0.0, x0 - 0.02, HW - 0.07, 0.4, TOP - 0.08, pitch=0.21)
         bellows(P, m, "r", x1 + 0.02, -L, HW - 0.07, 0.4, TOP - 0.08, pitch=0.21)
+        gangway(P, m, "f", 0.0, 1)
+        gangway(P, m, "r", -L, -1)
         single_arm(P, m, -L / 2, TOP, WIRE_Z, SHOE_HALF, reach=1.25)
     else:
         face = cab_shell(P, m, L, flip)
@@ -113,6 +126,7 @@ def build(part, d):
         fairing(P, m, *((-3.0, -6.9) if not flip else (-L + 3.0, -L + 6.9)), fans=(-L / 2 - 0.05 - 1.0 * (1 if not flip else -1), -L / 2 - 0.05 + 0.5 * (1 if not flip else -1)))
         a, b = (-L + BEL + 0.02, -L) if not flip else (0.0, -BEL - 0.02)
         bellows(P, m, "j", a, b, HW - 0.07, 0.4, TOP - 0.08, pitch=0.21)
+        gangway(P, m, "j", b if not flip else a, -1 if not flip else 1)
         lamp = "lamp" if part == "front" else "tail"
         for s in (-1, 1):   # 灯り: 前の端は前照灯、後ろの端は尾灯だけ
             face_panel(P, f"lf{s}", face, *sorted((s * 0.3, s * 0.74)), 0.72, 1.02, m["dark"], 0.01, 0.3, flip)

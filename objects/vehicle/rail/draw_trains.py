@@ -189,7 +189,7 @@ EXPRESS_MID_ROWS = (((0.0, 1.0, 0.0, 1.0, 0.42, EXPRESS_MID_TOP, ELEC_FRAME, "wa
 def _express(part, title, rows, height_m, inset, **values):
     """高速の電車の 3 両の共通の項目（手本は pak128 の Haru-IR4。速さは線路の制限 160km/h に下げた）。"""
     return {"name": f"pak256_express_emu_{part}", "role": f"express_{part}", "dir": f"express_emu_{part}", "stem": f"express_emu_{part}",
-            "title": title, "style": "electric", "real_length_m": 20.0, "standards": title, "width_m": 2.8, "height_m": height_m,
+            "title": title, "style": "electric", "real_length_m": 20.0, "standards": "高速の電車の中間車" if part == "middle" else "高速の電車の先頭車（パンタグラフ込み。後ろの先頭車も同じ）", "width_m": 2.8, "height_m": height_m,
             "floor_m": 0.42, "bogie_width_m": 2.2, "boxes_rows": rows, "freight": "Passagiere",
             **({"sound": "pak256_railcar.wav"} if values.get("engine_type") else {}),
             "speed": 160, "intro_year": 1990, "blender": True, "player_body": True, "night_lights": True,
