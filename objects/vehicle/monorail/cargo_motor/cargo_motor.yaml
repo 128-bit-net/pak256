@@ -1,0 +1,28 @@
+# モノレールの貨物の動力車（跨座式）。この表は draw_monorail.py が書き出す（絵は blender/ の render_cargo_motor.py）。直すときはスクリプトを直して流し直す。
+# 実物 10m ÷ 1.65 = 6.06 → length 6（docs/vehicles.md）。
+# 値は pak128 に手本が無いので docs/balance.md の 1.2 で決めた（docs/vehicles.md の表）。
+obj: vehicle
+name: pak256_monorail_cargo_motor
+copyright: pak256.LongScale チーム
+waytype: monorail_track
+freight: None
+payload: 0
+engine_type: diesel
+sound: pak256_monorail.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 300
+speed: 50
+gear: 150
+intro_year: 1930
+cost: 4000000
+runningcost: 100
+weight: 13
+length: 6
+emptyimage:       # 向きごとの絵
+  s: cargo_motor.0.0
+  w: cargo_motor.0.1
+  sw: cargo_motor.0.2
+  se: cargo_motor.0.3
+  n: cargo_motor.0.4
+  e: cargo_motor.0.5
+  ne: cargo_motor.0.6
+  nw: cargo_motor.0.7

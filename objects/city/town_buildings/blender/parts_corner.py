@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 
 import parts_apartment_2 as A2
 from common import G, box, cyl
-from parts import mesh_obj, prism, roof_courses, slab, slope, snow_courses, snow_edge, snow_mat
+from parts import _make_consistent, mesh_obj, prism, roof_courses, slab, slope, snow_courses, snow_edge, snow_mat
 
 S22, C22 = math.sin(math.radians(22.5)), math.cos(math.radians(22.5))
 
@@ -78,6 +78,17 @@ def poly(name, pts, z0, z1, m, P):
     bm.to_mesh(o.data)
     bm.free()
     return o
+
+
+def ring(name, pts, d_in, d_out, z0, z1, m, P):
+    """多角形の縁に沿う帯（屋上の縁・笠木・その雪）"""
+    a, b, n = outset(pts, d_out), outset(pts, -d_in), len(pts)
+    v = [G(x, y, z) for q in (a, b) for z in (z0, z1) for x, y in q]
+    f = []
+    for i in range(n):
+        j = (i + 1) % n
+        f += [(i, j, n + j, n + i), (2 * n + i, 3 * n + i, 3 * n + j, 2 * n + j), (n + i, n + j, 3 * n + j, 3 * n + i), (i, 2 * n + i, 2 * n + j, j)]
+    _make_consistent(mesh_obj(name, v, f, m, P))
 
 
 # ---------- 屋根 ----------

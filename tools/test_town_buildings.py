@@ -203,9 +203,9 @@ def lights_off_building(img, layouts=1, cell=CELL):
 # 夜の灯りの画素の数（#1004 で決めた灯り。front の行ごとの (夏, 冬)）。影や敷地を直しても変わらない。灯りを変えるときは、ここも直す
 LIGHT_PIXELS = {
     "row_house": ((95, 95), (103, 103), (97, 97), (85, 85), (112, 112), (99, 99), (110, 110), (121, 121)),
-    "apartment": ((206, 206),),
+    "apartment": ((206, 206), (274, 274), (342, 342), (278, 278), (632, 632), (214, 211), (538, 538), (388, 387)),
     "apartment_tile": ((337, 337), (277, 277), (261, 261), (371, 371), (408, 408), (161, 161), (325, 325), (266, 266)),
-    "apartment_gable": ((360, 360),),
+    "apartment_gable": ((360, 360), (274, 272), (399, 399), (361, 361), (483, 482), (393, 392), (361, 361), (413, 412)),
     "store_terrace": ((1097, 1097),),
     "store_round": ((1456, 1456),),
     "office_stone": ((1430, 1430),),
@@ -363,7 +363,7 @@ class TownBuildingSeasonTest(unittest.TestCase):
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
         new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
                "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")
-        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0, **dict.fromkeys(new)})
+        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():

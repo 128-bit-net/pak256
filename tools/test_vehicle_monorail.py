@@ -36,19 +36,34 @@ class TestMonorail(unittest.TestCase):
             img = Image.open(os.path.join(d, spec["stem"] + ".png")).convert("RGBA")
             yield spec, raw, yaml.safe_load(raw), img
 
+    def passengers(self):
+        """旅客の車両だけ（裾・切り欠き・窓の決まりの対象。貨物の 2 両の形は test_monorail_freight.py が見る）。"""
+        got = [e for e in self.each() if e[0]["freight"] == "Passagiere"]
+        self.assertTrue(got)
+        return got
+
     def test_tables(self):
         self.assertEqual({s["name"] for s in self.mod.VEHICLES}, docs_names("モノレールの車両"))
         for spec, raw, table, img in self.each():
             self.assertEqual(raw.replace("\r\n", "\n"), self.mod.yaml_lines(spec), spec["name"])
             self.assertEqual(table["waytype"], "monorail_track")
-            self.assertEqual(table["freight"], "Passagiere")
+            self.assertEqual(table["freight"], spec["freight"])
             self.assertEqual(table["length"], V.length_units(spec["real_length_m"]))
-            self.assertNotEqual(table["engine_type"], "electric")  # 電化しなくても走る
+            self.assertNotEqual(table.get("engine_type"), "electric")  # 電化しなくても走る
             self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
-            self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL))
+            rows = 2 if spec.get("freight_image") else 1
+            self.assertEqual("freightimage" in table, rows == 2, spec["name"])
+            self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows))
+
+    def test_freight_constraint(self):
+        # 貨車は動力車か貨車の後ろにだけつながる。動力車には指定が無い
+        tables = {spec["name"]: table for spec, _, table, _ in self.each()}
+        motor, wagon = "pak256_monorail_cargo_motor", "pak256_monorail_container_wagon"
+        self.assertEqual(tables[wagon]["constraint"], {"prev": {0: motor, 1: wagon}})
+        self.assertNotIn("constraint", tables[motor])
 
     def test_cells_at_rule_position(self):
-        for spec, _, _, img in self.each():
+        for spec, _, _, img in self.passengers():
             for i, d in enumerate(V.DIRECTIONS):
                 whole = V.footprint(d, V.length_units(spec["real_length_m"]), self.mod.WIDTH_M * V.RAIL_WIDTH_SCALE,
                                     V.FRONT_UNITS, centered=True)
@@ -62,7 +77,7 @@ class TestMonorail(unittest.TestCase):
 
     def test_beam_notch_is_open(self):
         # 端の面が画面の手前を向く 4 方向では、裾の下の中央（桁の通る所）が透明。その左右の裾は塗ってある
-        for spec, _, _, img in self.each():
+        for spec, _, _, img in self.passengers():
             for d in ("s", "w", "n", "e"):
                 i = V.DIRECTIONS.index(d)
                 length = V.length_units(spec["real_length_m"])
@@ -77,7 +92,7 @@ class TestMonorail(unittest.TestCase):
         # 桁の向こう側（奥）の裾は描かない（#806）。画面の下にある端の面で、辺の両端の足を見る:
         # 斜め 45° の 4 方向では、画面の上にある端（奥）の足が透明で、下にある端（手前）の足は塗ってある。
         # 端が正面を向く se・nw は左右の足が同じ奥行きで並ぶので、両方塗ってある
-        for spec, _, _, img in self.each():
+        for spec, _, _, img in self.passengers():
             length = V.length_units(spec["real_length_m"])
             for d in ("s", "w", "n", "e", "se", "nw"):
                 i = V.DIRECTIONS.index(d)
@@ -112,7 +127,7 @@ class TestMonorail(unittest.TestCase):
 
     def test_gap_trims_the_body_ends(self):
         # 連結のすき間（#820）: 車体を前後で GAP_TRIM_M ずつ短く描いたので、真横（sw・ne）の外接枠の幅は決まりより 1px 以上狭い
-        for spec, _, _, img in self.each():
+        for spec, _, _, img in self.passengers():
             for d in ("sw", "ne"):
                 i = V.DIRECTIONS.index(d)
                 whole = V.footprint(d, V.length_units(spec["real_length_m"]), self.mod.WIDTH_M * V.RAIL_WIDTH_SCALE,
@@ -144,13 +159,13 @@ class TestMonorail(unittest.TestCase):
 
     def test_night_lights(self):
         # 前の端は前照灯だけ、後ろの端は尾灯だけ。側窓も光る。編成の途中に入るので、灯りは低い所（#963）
-        for spec, _, _, img in self.each():
+        for spec, _, _, img in self.passengers():
             assert_night_lights(self, img, V.CELL, self.mod.HEIGHT_M, spec["name"], windows=True, low=True)
             for i, d in enumerate(V.DIRECTIONS):   # どの向きでも窓の形がそろう（#1012）
                 assert_even_windows(self, img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)), f"{spec['name']} {d}")
 
     def test_no_special_colors_and_binary_alpha(self):
-        for spec, _, _, img in self.each():
+        for spec, _, _, img in self.passengers():
             assert_clean(self, img, spec["name"], PLAYER1 | NIGHT_LIGHTS)   # 窓の下は会社の色1（#820）、夜の窓・前照灯・尾灯（#963）
             for i, d in enumerate(V.DIRECTIONS):   # 8 方向すべてに会社の色の画素がある
                 cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))

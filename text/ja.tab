@@ -493,6 +493,8 @@ pak256_monorail_station
 モノレールの駅
 pak256_monorail_station_elev
 高架のモノレールの駅
+pak256_monorail_freight_station
+モノレールの貨物の駅
 pak256_narrow_train_station
 狭軌の駅
 pak256_narrow_freight_station
@@ -557,6 +559,10 @@ pak256_cargo_drone
 貨物ドローン
 pak256_monorail
 モノレール
+pak256_monorail_cargo_motor
+モノレールの貨物の動力車
+pak256_monorail_container_wagon
+モノレールのコンテナの貨車
 pak256_narrow_diesel_loco
 狭軌の小型ディーゼル機関車
 pak256_narrow_railcar

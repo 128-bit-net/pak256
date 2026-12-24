@@ -62,6 +62,7 @@ INTENTIONAL = [
         "freight_station", "freight_station_elev", "monorail_station", "narrow_freight_station", "narrow_train_station",
         "train_station", "train_station_elev", "wide_freight_station", "wide_train_station", "monorail_station_elev")),
     ("pak256_monorail_station_elev", "backimage", 16, _LAYERS),
+    ("pak256_monorail_freight_station", "frontimage", 8, _LAYERS),  # 奥のクレーンの無い升（4 向き × 夏と雪）。奥のクレーンの脚は前の絵
     ("pak256_runway_overrun", "frontimage", 40, _LAYERS),
     ("pak256_hq_2", "frontimage", 4, _FRONT),
     ("pak256_hq_3", "frontimage", 48, _FRONT),

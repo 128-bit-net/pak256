@@ -8,6 +8,7 @@ PNG は blender/render_rail.py（Blender。#847・#848）が描く。狭軌・�
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
 - 向きの数は物ごとの layouts（省くと 16。#1086）。両側ホーム・跨線橋は 8（上の 0〜7 と同じ並び）、行き止まりは 4（0 = 線路が南へつながる、1 = 東、2 = 北、3 = 西。本体が行き止まりの升にだけ建てる）。
   シートの列の数も向きの数。ほかの並びは同じ。狭軌・広軌の駅は VARIANTS から variants() で作る。
+  columns を持つ物は、向きごとのシートの列を指定する（モノレールの貨物の駅。#1080）。
 
 使い方（書き出した表は git に入れる）:
     python -X utf8 objects/station/rail_stops/draw_stops.py
@@ -95,11 +96,12 @@ def table(key, o):
         f"icon: \"> {key}.2.0\"",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
+    columns = o.get("columns", range(layouts))  # 向きごとのシートの列（同じ絵を 2 つ以上の向きで使う駅は、列が向きより少ない）
     for i in range(layouts):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i, i in o.get('summer_back', ()))}}}}}}}}}")
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, columns[i], i in o.get('summer_back', ()))}}}}}}}}}")
     lines.append("frontimage:")
     for i in range(layouts):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, columns[i])}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
 
