@@ -18,6 +18,8 @@ import vehicles as V  # noqa: E402
 
 COLOR = (96, 96, 96)     # 本体の 8 段きざみにちょうど乗る灰
 HALF_MIN = 0.3           # 羽根の幅の半分の下限（m）。細いと縮小の表示で途切れる
+SMALL_RADIUS = 2.0       # これより小さい回転翼（貨物ドローン）は、羽根の下限を HALF_MIN_SMALL にする（HALF_MIN だと羽根が四角い固まりになる）
+HALF_MIN_SMALL = 0.1
 SS = 4                   # 1 画素の標本（縦横）
 COVER = 0.42             # 標本のこの割合以上が羽根なら塗る（半分より少し低くして、細い向きの線を途切れさせない）
 SX, SY, SZ = V.CELL / 2 / V.M_PER_TILE, V.CELL / 4 / V.M_PER_TILE, V.PX_PER_M_Z   # 1m の px（画面の横・縦・高さ）
@@ -28,8 +30,9 @@ Rotor = namedtuple("Rotor", "centre radius blades half hub", defaults=(4, HALF_M
 
 def pixels(rotor, direction, phase, cell=256):
     """羽根の画素 (x, y) の集まり（重なりの確かめにも使う）。direction は V.DIRECTIONS の名前、phase は度。"""
-    if rotor.half < HALF_MIN:
-        raise ValueError(f"羽根の幅の半分 {rotor.half} が下限 {HALF_MIN} より細い")
+    least = HALF_MIN_SMALL if rotor.radius < SMALL_RADIUS else HALF_MIN
+    if rotor.half < least:
+        raise ValueError(f"羽根の幅の半分 {rotor.half} が下限 {least} より細い")
     hx, hy = V.HEADING[direction]
     n = math.hypot(hx, hy)
     hx, hy = hx / n, hy / n

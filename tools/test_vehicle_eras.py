@@ -34,6 +34,8 @@ NO_SUCCESSOR = {
 ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear"}
 # 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
 LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990}
+# 1930 年より後に始まる飛行機の役（郵便は貨物ドローンだけで、2025 年から。#1081）
+LATER_GROUPS = {"air の Post": 2025}
 # 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
 REQUIRED_GROUPS = (
     "air の Passagiere", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel", "road の Oel",
@@ -121,7 +123,7 @@ def role_errors(v):
 def groups(v):
     """車両が入る役の (名前, 始まる年)。どの役も、始まる年から 2040 年まで買える車両が要る。"""
     way = v["waytype"]
-    out = [(f"{way} の {v['freight']}", 1930)]
+    out = [(f"{way} の {v['freight']}", LATER_GROUPS.get(f"{way} の {v['freight']}", 1930))]
     if way in RAIL_LIKE and v["role"] == "loco" and v["engine"] in ("diesel", "electric"):
         out.append((f"{way} の {v['engine']} の機関車", 1930))
     if way == "track" and v["freight"] == "Passagiere" and v["power"] == 0:

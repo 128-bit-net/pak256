@@ -670,7 +670,7 @@ class VehicleDrawTest(unittest.TestCase):
 
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
-        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p]   # ヘリは羽根を重ねる自分の組み方（HelicopterTest）
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）
         self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
         ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
@@ -865,7 +865,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
-AIR = tuple(s for s in blender_stems("air") if s != "helicopter")  # Blender で描く飛行機（ヘリは HelicopterTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
+AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
 AIR_DIR = os.path.join(ROOT, "objects", "vehicle", "air")
 AIR_LARGE = ("airliner_a350", "airliner_large")  # 1024 のセル（原点 (512, 576)）。ほかは 512
 
@@ -1001,6 +1001,66 @@ class HelicopterTest(unittest.TestCase):
             hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS]
             self.assertEqual(hit, [], "特別な色に当たる画素がある")
             for i, d in enumerate(render.V.DIRECTIONS):   # どの向きにも会社の色1 がある
+                count = sum(n for n, (r, g, b, a) in im.crop((i * 256, 0, i * 256 + 256, 256)).getcolors(256 * 256)
+                            if a and (r << 16 | g << 8 | b) in PLAYER1)
+                self.assertGreater(count, 12, d)
+
+
+class CargoDroneTest(unittest.TestCase):
+    """貨物ドローン（#1081）。256 のセル。羽根は不透明で、車両の絵の透明度は 0 と 255 だけ。"""
+
+    DIR = os.path.join(AIR_DIR, "cargo_drone")
+
+    def load(self, name, *path):
+        spec = importlib.util.spec_from_file_location(name, os.path.join(*path))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_model_matches_the_table(self):
+        folder = os.path.join(self.DIR, "blender")
+        tree = read_tree("cargo_drone.py", folder)
+        self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")), (256, 192, render.V.DIRECTIONS))
+        da = self.load("draw_aircraft_for_drone_test", AIR_DIR, "draw_aircraft.py")
+        self.assertEqual(assigned(read_tree("cargo_drone_layout.py", folder), "LENGTH"), da.CARGO_DRONE["real_length_m"])
+        with open(os.path.join(self.DIR, "cargo_drone.yaml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text, da.yaml_text(da.CARGO_DRONE))
+        self.assertRegex(text, r"(?m)^freight: Post$")
+
+    def test_model_rules(self):
+        folder = os.path.join(self.DIR, "blender")
+        for name in os.listdir(folder):
+            if not name.endswith(".py"):
+                continue
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("MIT License", text.split('"""')[1], name)
+            self.assertNotIn("import random", text, name)
+            if not name.startswith("render_"):
+                self.assertNotIn("os.environ", text, name)
+
+    def test_blades_are_on_the_sheet(self):
+        folder = os.path.join(self.DIR, "blender")
+        layout = self.load("cargo_drone_layout_for_test", folder, "cargo_drone_layout.py")
+        blades = self.load("rotor_blades_for_drone_test", AIR_DIR, "blender", "rotor_blades.py")
+        with Image.open(os.path.join(self.DIR, "cargo_drone.png")) as im:
+            for i, d in enumerate(render.V.DIRECTIONS):
+                cell = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
+                for k in range(len(layout.ANGLES)):
+                    rotor = blades.Rotor(layout.centre(k), layout.RADIUS, layout.BLADES, layout.BLADE_HALF)
+                    pixels = blades.pixels(rotor, d, layout.PHASES[d])
+                    self.assertGreater(len(pixels), 10, (d, k))
+                    self.assertEqual({cell[p] for p in pixels}, {(*blades.COLOR, 255)}, (d, k))
+
+    def test_committed_sheet(self):
+        with Image.open(os.path.join(self.DIR, "cargo_drone.png")) as im:
+            self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
+            colors = im.getcolors(im.width * im.height)
+            self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
+            hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS]
+            self.assertEqual(hit, [], "特別な色に当たる画素がある")
+            for i, d in enumerate(render.V.DIRECTIONS):
                 count = sum(n for n, (r, g, b, a) in im.crop((i * 256, 0, i * 256 + 256, 256)).getcolors(256 * 256)
                             if a and (r << 16 | g << 8 | b) in PLAYER1)
                 self.assertGreater(count, 12, d)
