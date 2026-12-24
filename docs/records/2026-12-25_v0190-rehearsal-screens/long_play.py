@@ -7,6 +7,7 @@
 
 newmap は、平らな地図（flat_1024_left_3 の写し）に街を 8 個足し、地図を作るときと同じ「産業を増やす」操作
 （karte_t::init が factory_count まで繰り返す物）を、12 軒と 64 軒になるまで（4 回続けて増えなければやめる）流して数える。
+--save-to を付けると、12 軒の目安まで流した所で保存してやめる（run の --load で長く進める）。
 run は、初期マップ demo.sve（--load があれば前の区切りの保存データ）を早送りし（--timeline で年代設定を有効にする。demo.sve は無効）、指定の年の 1 月まで、
 5 年ごとと終わりに数えて 1 行ずつ足す。--seconds を超えたらそこで保存してやめる（次は --load で続ける）。
 """
@@ -127,6 +128,12 @@ def enable_demo_timeline(sve):
         f.write(gzip.compress(data[:at] + b"\x01" + data[at + 1:]))
 
 
+def save_to(g, work, dest):
+    g.sq('world.save_game("long"); return 1', timeout=120)
+    time.sleep(20)
+    shutil.copyfile(os.path.join(work, "save", "long.sve"), dest)
+
+
 def newmap(args, table):
     balance_run.patch_prepare()
     original = game.prepare_workdir
@@ -156,6 +163,9 @@ def newmap(args, table):
             row = {"year": year_of(g), "target": target, **count(g, table)}
             rows.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)
+            if args.save_to and target == 12:
+                save_to(g, os.path.join(ROOT, "work", "long", str(args.port)), args.save_to)
+                break
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"rows": rows, "log": log_lines(os.path.join(ROOT, "work", "long", str(args.port)))}, f, ensure_ascii=False, indent=1)
 
@@ -199,9 +209,7 @@ def run(args, table):
         emit({"year": year, "month": g.month(), "seconds": round(time.monotonic() - start), "end": True,
               **count(g, table), "log": log_lines(work)})
         if args.save_to:
-            g.sq('world.save_game("long"); return 1', timeout=120)
-            time.sleep(20)
-            shutil.copyfile(os.path.join(work, "save", "long.sve"), args.save_to)
+            save_to(g, work, args.save_to)
         if args.shot:
             g.capture_at(args.shot, 128, 128, 5)
 
