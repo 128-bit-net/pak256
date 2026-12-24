@@ -5,6 +5,8 @@
   python -X utf8 tools/town_mix.py run <出力> <組:条件[:回]> ... --env <検証環境> --ports 47860-47865 [--shots x,y ...]
   python -X utf8 tools/town_mix.py table <出力>
 
+数える建物は、build/dat/city の town_buildings（1×1）と large_buildings（2×2。#1052）の両方。本社は街が建てないので数えない。
+
 組のファイル（YAML。例は tools/town_mix_sets.yaml）は、組の名前ごとに、今の dat からの変え方を書く。組 now（今の dat のまま）はいつもある。
   only: [建物, ...]          この建物だけにする（建物の名前は dat のファイル名。house_small など）
   drop: [建物, ...]          この建物を外す
@@ -40,6 +42,8 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SAVE = "flat_1024_left_3"
+# 街が建てる建物の dat のフォルダ（build/dat/city の下）。それぞれ city.<名前>.pak に組む
+CITY_DIRS = ("town_buildings", "large_buildings")
 MODES = ("on", "on1990", "shift", "shift2", "shift3", "late", "off")
 # 温帯の 4 都市の位置。雪の台地の 4 都市は x + 512、高さ 8
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
@@ -186,19 +190,33 @@ def read_dats(folder):
     return dats
 
 
+def read_city_dats(src):
+    """src（build/dat/city）の下の街の建物の dat を読み、({建物: 本文}, {建物: フォルダの名前}) を返す。"""
+    dats, origin = {}, {}
+    for kind in CITY_DIRS:
+        found = read_dats(os.path.join(src, kind))
+        if not found:
+            raise RuntimeError(f"dat が無い。先に tools/build.py を流す: {os.path.join(src, kind)}")
+        both = sorted(set(found) & set(dats))
+        if both:
+            raise RuntimeError(f"{kind} に、ほかのフォルダと同じ名前の dat がある: {', '.join(both)}")
+        dats.update(found)
+        origin.update(dict.fromkeys(found, kind))
+    return dats, origin
+
+
 def make_paks(out, sets):
     import build
-    src = os.path.join(ROOT, "build", "dat", "city", "town_buildings")
-    now = read_dats(src)
-    if not now:
-        raise RuntimeError(f"dat が無い。先に tools/build.py を流す: {src}")
+    src = os.path.join(ROOT, "build", "dat", "city")
+    now, origin = read_city_dats(src)
     for name, spec in sets.items():
         texts = apply_set(now, spec)
         folder = os.path.join(out, name)
         shutil.rmtree(folder, ignore_errors=True)
         # 画像は元の dat のフォルダの物を使うので、写してから dat を書き換える
         dats = os.path.join(folder, "dat")
-        shutil.copytree(src, dats)
+        for kind in CITY_DIRS:
+            shutil.copytree(os.path.join(src, kind), dats, dirs_exist_ok=True)
         for path in glob.glob(os.path.join(dats, "*.dat")):
             os.remove(path)
         for key, big in (spec.get("big") or {}).items():
@@ -208,8 +226,16 @@ def make_paks(out, sets):
                 f.write(text)
         pak = os.path.join(folder, "pak")
         shutil.copytree(os.path.join(ROOT, "build", "pak"), pak)
-        subprocess.run([build.MAKEOBJ, "pak256", os.path.join(pak, "city.town_buildings.pak").replace(os.sep, "/")]
-                       + [os.path.join(dats, k + ".dat").replace(os.sep, "/") for k in sorted(texts)], check=True, capture_output=True)
+        # 元のフォルダと同じ名前の pak に組み分ける。写しは元の建物の側、仮の建物（big）は town_buildings の側
+        copies = spec.get("copies") or {}
+        for kind in CITY_DIRS:
+            keys = sorted(k for k in texts if origin.get(copies.get(k, k), CITY_DIRS[0]) == kind)
+            target = os.path.join(pak, f"city.{kind}.pak")
+            if os.path.exists(target):
+                os.remove(target)
+            if keys:   # 組に無い側の pak は置かない（only・drop で外した建物が残らないように）
+                subprocess.run([build.MAKEOBJ, "pak256", target.replace(os.sep, "/")]
+                               + [os.path.join(dats, k + ".dat").replace(os.sep, "/") for k in keys], check=True, capture_output=True)
         print(name, len(texts))
 
 
