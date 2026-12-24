@@ -216,6 +216,18 @@
 - **確かめ**: `python -X utf8 tools/redraw_check.py --blender large_buildings`（コミット済みの絵との差）と `python -X utf8 -m unittest tools/test_large_buildings.py`（表・参照・色・敷地の辺・灯り）。
 - 本体は北の角の升の周りの道だけで向きを選ぶので、どの面にも入口か店先を描く（上の「向き」）。
 
+## 正方形でない街の建物の作り方
+
+`objects/city/town_blocks/` の店の列（3×1 升）と L 字の角地（2×2 升）（#1092）。作り方は上の「2×2 の建物の作り方」と同じで、違う所だけを書く。パスは `objects/city/town_blocks/` から書く。
+
+- **表**: `draw_town_blocks.py` が `.yaml` を書き出す。段・`chance`・登場年は `BUILDINGS`、1 枚のシートから作る dat（向き違い）は `DIRECTIONS` に書く。
+- **モデル**: `blender/<名前>.py` と、共有の部品 `blender/parts_blocks.py`。描き直しは `blender/render_town_blocks.py`。
+- **配置**: 2 つ（`dims` の 3 つ目が 2）。本体は配置 2・3 を 0・1 と読み替える（`descriptor/building_desc.cc` の `adjust_layout`）。
+- **向き違い**: 建て替えは、同じ絵の建物をほぼ 1 つの配置でしか建てない。配置 0 と 1 を入れ替えた dat を足すと、描く絵を増やさずに街に 2 つの向きが出る（pak は dat の分だけ大きくなる）。
+- **建て替えが使う敷地**（`simcity.cc` の `renovate_city_building` の読み）: 広げられる大きさは、周りの升を決まった順（`area3x3`）に見て、最後まで条件に合った形 1 つになる。横長（3×1）は 3×1・3×2・3×3 の敷地に入るが、縦長（1×3）は 1×3・2×3・3×3 にしか入らず、ほとんど建たない。
+- **シートの並び**: 行 = 配置 2 つ × 季節 2 つ（上の 4 行が back、下の 4 行が front）、列 = 敷地の中の升（y の行ごとに x）。
+- **確かめ**: `python -X utf8 -m unittest tools/test_town_blocks.py`。
+
 ## 下の地面（`needs_ground`）
 
 **街の建物の表には `needs_ground: 1` を書く**（[#126](https://github.com/128-bit-net/pak256/issues/126)）。決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「下の地面」。`tools/test_needs_ground.py` が表を検査する。どの物が対象か（港と水の升の物を除くなど）の本体のコードの読みは [記録](records/2026-11-26_building-ground.md) と [#208 の記録](records/2026-12-01_spec-buildings.md)。
