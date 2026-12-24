@@ -48,7 +48,26 @@ SPEC2 = {
     "cost": 1890000, "runningcost": 65, "intro_year": 1955,
 }
 
-SPECS = [SPEC, SPEC2]
+# 低床の路面電車（#1089。1995 年以降）。前・中・後ろの 3 つの車両が 1 台の電車になる。値は pak128 の T_221_Combino の A・C・D を写した
+# （docs/vehicles.md の表）。床が低いので床の下面は裾の高さ、台車の幅は車体の中の台車
+def _lowfloor(part, title, real_length_m, prev, after, **values):
+    return {"name": f"pak256_lowfloor_tram_{part}", "dir": f"lowfloor_tram_{part}", "stem": f"lowfloor_tram_{part}", "title": title,
+            "real_length_m": real_length_m, "floor_m": 0.26, "height_m": 3.0,  # 外接の検査の高さは屋根の肩より少し上（屋根は丸く、頂 3.3m・冷房の覆い 3.54m は真ん中だけ）
+            "engine_type": "electric", "sound": "pak256_tram.wav",
+            "speed": 80, "gear": 100, "intro_year": 1995, "articulated": True,
+            "constraint_prev": prev, "constraint_next": after, **values}
+
+
+LOWFLOOR = [
+    _lowfloor("front", "低床の路面電車の前の車体", 8.25, ["none"], ["pak256_lowfloor_tram_middle"],
+              payload=60, power=220, weight=8, cost=757000, runningcost=48, nose_front_m=0.4),
+    _lowfloor("middle", "低床の路面電車の中の車体", 4.95, ["pak256_lowfloor_tram_front"], ["pak256_lowfloor_tram_rear"],
+              payload=32, power=220, weight=6, cost=757000, runningcost=40),
+    _lowfloor("rear", "低床の路面電車の後ろの車体", 8.25, ["pak256_lowfloor_tram_middle"], ["none"],
+              payload=60, power=220, weight=8, cost=757000, runningcost=48, nose_rear_m=0.25),
+]
+
+SPECS = [SPEC, SPEC2, *LOWFLOOR]
 
 
 def length_of(spec=SPEC):
@@ -60,10 +79,17 @@ def height_of(spec=SPEC):
     return spec.get("height_m", HEIGHT_M)
 
 
+def floor_of(spec=SPEC):
+    return spec.get("floor_m", FLOOR_M)
+
+
 def boxes(direction, spec=SPEC):
     """車体と台車の地面の四隅（前の右・前の左・後の左・後の右）。"""
     length = length_of(spec)
-    whole = V.footprint(direction, length, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS, centered=True)
+    # 丸く後ろへ傾いた運転台の端は、nose_m だけ内に描く（低床の路面電車の前と後ろの車体。#1089）
+    front = spec.get("nose_front_m", 0.0) / V.M_PER_UNIT
+    back = spec.get("nose_rear_m", 0.0) / V.M_PER_UNIT
+    whole = V.footprint(direction, length - front - back, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - front, centered=True)
     bogie = V.footprint(direction, length - 2, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1, centered=True)
     return whole, bogie
 
@@ -79,11 +105,9 @@ def yaml_lines(spec=SPEC):
         # 単独か、路面電車どうしの連結だけ（車庫の違う線路の車両とはつながない）
         "constraint:",
         "  prev:",
-        "    0: none",
-        f"    1: {spec['name']}",
+        *[f"    {i}: {n}" for i, n in enumerate(spec.get("constraint_prev", ["none", spec["name"]]))],
         "  next:",
-        "    0: none",
-        f"    1: {spec['name']}",
+        *[f"    {i}: {n}" for i, n in enumerate(spec.get("constraint_next", ["none", spec["name"]]))],
         "emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）",
     ]
     for i, direction in enumerate(V.DIRECTIONS):

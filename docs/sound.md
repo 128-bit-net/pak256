@@ -17,8 +17,8 @@
 |---|---|---|
 | `pak256_bus.wav` | `pak256_bus`・`pak256_city_bus` | 空気ブレーキを抜く音とディーゼルの発車 |
 | `pak256_truck.wav` | `pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_oil_truck`・`pak256_log_truck`・`pak256_furniture_truck`・`pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2` | 低いディーゼルの発車 |
-| `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_railcar`・`pak256_narrow_diesel_loco`・`pak256_narrow_railcar`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
-| `pak256_tram.wav` | `pak256_tram`・`pak256_city_tram` | 鐘を 2 回 |
+| `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_express_emu_lead`・`pak256_express_emu_tail`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_railcar`・`pak256_narrow_diesel_loco`・`pak256_narrow_railcar`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
+| `pak256_tram.wav` | `pak256_tram`・`pak256_city_tram`・`pak256_lowfloor_tram_front`・`pak256_lowfloor_tram_middle`・`pak256_lowfloor_tram_rear` | 鐘を 2 回 |
 | `pak256_monorail.wav` | `pak256_monorail` | 上がっていくモーターの唸り |
 | `pak256_ship.wav` | `pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner` | 低い汽笛 |
 | `pak256_airplane.wav` | `pak256_airliner`・`pak256_airliner_prop`・`pak256_airliner_large`・`pak256_airliner_jet`・`pak256_airliner_a300`・`pak256_airliner_a350`・`pak256_airliner_md90`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_dc10`・`pak256_airliner_dc3`・`pak256_airliner_constellation` | プロペラの回転が上がる音（大型旅客機・中型ジェット旅客機はジェット機だが、ジェットの音が無いので仮に同じ音） |

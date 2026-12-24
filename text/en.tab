@@ -445,6 +445,12 @@ pak256_electric_loco
 Electric Locomotive
 pak256_oil_wagon
 Tank Wagon
+pak256_express_emu_lead
+High-speed EMU Head Car
+pak256_express_emu_middle
+High-speed EMU Middle Car
+pak256_express_emu_tail
+High-speed EMU Tail Car
 pak256_bus
 Bus
 pak256_city_bus
@@ -471,6 +477,12 @@ pak256_tram
 Tram
 pak256_city_tram
 City Tram
+pak256_lowfloor_tram_front
+Low-floor Tram (Front Section)
+pak256_lowfloor_tram_middle
+Low-floor Tram (Middle Section)
+pak256_lowfloor_tram_rear
+Low-floor Tram (Rear Section)
 pak256_ferry
 Passenger Ship
 pak256_large_ferry
