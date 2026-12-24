@@ -71,6 +71,10 @@ pak256_office_stone
 石造りのオフィス
 pak256_office_brick
 れんがのオフィス
+pak256_office_campanile
+瓦屋根の塔のオフィス
+pak256_office_slant
+斜め屋根のオフィス
 pak256_workshop
 町工場
 pak256_warehouse
@@ -83,6 +87,18 @@ pak256_hq_2
 本社（2 段目）
 pak256_hq_3
 本社（3 段目）
+pak256_department_store_arcade
+アーケードの百貨店
+pak256_office_tower_white
+白い高層オフィス
+pak256_department_store_rooftop
+屋上遊園地の百貨店
+pak256_office_tower_twin
+双子の塔のオフィス
+pak256_department_store_corner
+角の塔の百貨店
+pak256_office_tower_curved
+弧のガラスのオフィス
 pak256_citycar_small
 街の車（小型）
 pak256_citycar_sedan
@@ -563,6 +579,12 @@ pak256_electric_loco
 電気機関車
 pak256_oil_wagon
 石油のタンク車
+pak256_express_emu_lead
+高速の電車の先頭車
+pak256_express_emu_middle
+高速の電車の中間車
+pak256_express_emu_tail
+高速の電車の後ろの先頭車
 pak256_bus
 バス
 pak256_city_bus
@@ -589,6 +611,12 @@ pak256_tram
 路面電車
 pak256_city_tram
 市電
+pak256_lowfloor_tram_front
+低床の路面電車（前の車体）
+pak256_lowfloor_tram_middle
+低床の路面電車（中の車体）
+pak256_lowfloor_tram_rear
+低床の路面電車（後ろの車体）
 pak256_ferry
 旅客船
 pak256_large_ferry

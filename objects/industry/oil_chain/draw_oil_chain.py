@@ -5,16 +5,12 @@
 使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/industry/oil_chain/draw_oil_chain.py
 """
-import importlib.util
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_A = os.path.join(os.path.dirname(HERE), "industry_art.py")
-_spec = importlib.util.spec_from_file_location("industry_art", _A)
-art = importlib.util.module_from_spec(_spec)
-sys.modules["industry_art"] = art
-_spec.loader.exec_module(art)
+sys.path.insert(0, os.path.dirname(HERE))
+import industry_art as art  # noqa: E402
 
 CONCRETE = (166, 164, 158)
 
