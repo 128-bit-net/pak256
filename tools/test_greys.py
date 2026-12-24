@@ -40,7 +40,8 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "station/station_houses/station_house_small", "station/station_houses/station_house_large",
            "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
-           "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved") + LIT_INDUSTRY
+           "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved",
+           "city/town_blocks/row_shops", "city/town_blocks/corner_l") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -89,6 +90,7 @@ def levelled_names():
     names.update(f"station/station_houses/{k}" for k in _load("station/station_houses/house_layout.py").HOUSES)
     names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
     names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
+    names.update(f"city/town_blocks/{b['key']}" for b in _load("city/town_blocks/draw_town_blocks.py").BUILDINGS)
     return names
 
 
@@ -105,7 +107,8 @@ class GreyArtTest(unittest.TestCase):
         computed = {"city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
                     "city/town_buildings/blender/render_buildings.py",
                     "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py",
-                    "station/station_houses/blender/render_houses.py"}
+                    "station/station_houses/blender/render_houses.py",
+                    "city/town_blocks/blender/render_town_blocks.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
             with open(path, encoding="utf-8") as f:
