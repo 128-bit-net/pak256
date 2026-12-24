@@ -1,4 +1,5 @@
 """Blender で描く絵の道具（tools/blender/）と、Blender で描く街の建物の検査。Blender は使わない（Pillow・PyYAML だけ。CI と同じ）。
+箱と円柱の形（ShapeTest）だけは、Blender があれば起動して見る（無ければ飛ばす。描かないので数秒）。
 
 見ること: 縮め方（縁・透明・特別な色・会社の色のマスク）、Blender を起動するコマンド、モデルの決まり（.py を読むだけ。bpy は読み込まない）、
 モデル・描くスクリプト・draw_buildings.py の表・redraw_check の一覧が食い違わないこと、コミットしてある絵の形。
@@ -8,7 +9,10 @@ import ast
 import importlib.util
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 from PIL import Image
@@ -230,6 +234,129 @@ def model_variants(tree):
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "VARIANTS" for t in node.targets):
             return rows, eval(compile(ast.Expression(node.value), "VARIANTS", "eval"), {"V": render.V, "ROWS": rows})
     return rows, None
+
+
+# Blender の中で流す。前の作り（bpy.ops）の箱・円柱と、common.box・common.cyl を同じ引数で作り、残る物を比べる（#1100）
+SHAPE_CHECK = '''
+import math, sys
+sys.path.insert(0, sys.argv[-1])
+import bpy
+import common
+from common import G
+
+
+def ops_box(name, x0, x1, y0, y1, z0, z1, m, bevel=0.0, parent=None, seg=2):
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
+    o.location = G((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel:
+        md = o.modifiers.new("b", "BEVEL")
+        md.width = bevel
+        md.segments = seg
+        md.limit_method = "ANGLE"
+    o.data.materials.append(m)
+    if parent:
+        o.parent = parent
+    return o
+
+
+def ops_cyl(name, x, y, z, r, length, axis, m, verts=24, parent=None):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=length)
+    o = bpy.context.active_object
+    o.name = name
+    if axis == "x":
+        o.rotation_euler = (0, math.radians(90), 0)
+    elif axis == "y":
+        o.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    o.location = G(x, y, z)
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(m)
+    if parent:
+        o.parent = parent
+    return o
+
+
+def mesh(me):
+    return dict(points=[tuple(v.co) for v in me.vertices], edges=[tuple(e.vertices) for e in me.edges],
+                faces=[tuple(p.vertices) for p in me.polygons], normals=[tuple(p.normal) for p in me.polygons],
+                smooth=[p.use_smooth for p in me.polygons], slots=[p.material_index for p in me.polygons],
+                uv=[(u.name, u.active, u.active_render, [tuple(d.uv) for d in u.data]) for u in me.uv_layers],
+                materials=[m.name for m in me.materials],
+                marks=[[v.select for v in me.vertices], [e.select for e in me.edges], [p.select for p in me.polygons]],
+                attributes=sorted((a.name, a.domain, a.data_type) for a in me.attributes))
+
+
+def build(box, cyl):
+    """部品を順に作り、作るたびの選択・今の物と、最後の全部の物を返す"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    m, m2 = common.mat("a", (1, 0, 0)), common.mat("b", (0, 1, 0))
+    P = common.pivot("P", (1.5, -2.25, 0.3), (1, 1))
+    calls = [lambda: box("wall", 0.1, 3.3, -1.7, 2.9, 0.0, 2.7, m),
+             lambda: box("wall", 0.1, 3.3, -1.7, 2.9, 0.0, 2.7, m2, parent=P),              # 同じ名前（.001 が付く）
+             lambda: box("swap", 2.0, 0.7, 1.1, -0.4, 3.0, 1.0, m, bevel=0.07, parent=P),   # 大小が逆の座標・角の丸め
+             lambda: box("round", 0, 1, 0, 1, 0, 1, m, bevel=0.1, seg=4),
+             lambda: cyl("pole", 1.1, 2.2, 3.3, 0.35, 4.7, "z", m),
+             lambda: cyl("pole", 1.1, 2.2, 3.3, 0.35, 4.7, "x", m2, verts=12, parent=P),
+             lambda: cyl("pole", -1.1, 2.2, 0.3, 1.35, 0.7, "y", m, verts=7, parent=P),
+             lambda: box("last", 0, 1, 0, 1, 0, 1, m)]
+    steps = []
+    for call in calls:
+        o = call()
+        steps.append((o.name, o.data.name, bpy.context.active_object.name, [s.name for s in bpy.context.selected_objects]))
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    out = [dict(steps=steps)]
+    for o in bpy.context.scene.objects:
+        d = dict(name=o.name, location=tuple(o.location), rotation=tuple(o.rotation_euler), scale=tuple(o.scale),
+                 world=[tuple(r) for r in o.matrix_world], inverse=[tuple(r) for r in o.matrix_parent_inverse],
+                 parent=o.parent and o.parent.name, collections=[c.name for c in o.users_collection],
+                 modifiers=[(b.name, b.type, b.width, b.segments, b.limit_method) for b in o.modifiers])
+        if o.type == "MESH":
+            d.update(mesh(o.data), shown=mesh(o.evaluated_get(deps).data))   # shown = 角を丸めた後の形
+            d["shown_uv"] = [x for *_, uv in d["shown"].pop("uv") for xy in uv for x in xy]
+        out.append(d)
+    return out
+
+
+want, got = build(ops_box, ops_cyl), build(common.box, common.cyl)
+assert len(want) == len(got) == 10, (len(want), len(got))
+for a, b in zip(want, got):
+    # 角を丸めた後の UV だけは、同じ作りで 2 回組んでも最後の桁が揺れる（Blender の BEVEL）ので、幅を持たせて比べる
+    uv, uv2 = a.pop("shown_uv", []), b.pop("shown_uv", [])
+    assert len(uv) == len(uv2) and all(abs(p - q) < 1e-5 for p, q in zip(uv, uv2)), f"{a.get('name')} の角を丸めた後の UV"
+    for k in a:
+        assert a[k] == b[k], f"{a.get('name')} の {k}: 前 {a[k]} / 今 {b[k]}"
+print("SHAPES OK")
+'''
+
+
+class ShapeTest(unittest.TestCase):
+    """common.box・common.cyl の決まり（#1100）: bpy.ops を使わず、前の bpy.ops の版と同じ物を返す。"""
+
+    def test_box_and_cyl_do_not_use_operators(self):
+        # bpy.ops は呼ぶたびに場面の全部を更新し、部品の多い物の組み立てが物の数の 2 乗で遅くなる
+        funcs = {n.name: n for n in read_tree("common.py", os.path.join(HERE, "blender")).body if isinstance(n, ast.FunctionDef)}
+        for name in ("_add_mesh", "box", "cyl"):
+            used = [n.lineno for n in ast.walk(funcs[name]) if isinstance(n, ast.Attribute) and n.attr == "ops"
+                    and isinstance(n.value, ast.Name) and n.value.id == "bpy"]
+            self.assertEqual(used, [], f"{name} が bpy.ops を使う")
+
+    @unittest.skipUnless(os.environ.get("SHEET_BLENDER") or shutil.which("blender"), "Blender が要る（CI には無い）")
+    def test_shapes_are_the_same_as_the_operators(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = os.path.join(tmp, "shape_check.py")
+            with open(script, "w", encoding="utf-8") as f:
+                f.write(SHAPE_CHECK)
+            r = subprocess.run([render.find_blender(), "-b", "--factory-startup", "--python-exit-code", "1", "--python", script, "--",
+                                os.path.join(HERE, "blender")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300,
+                               env=dict(os.environ, PYTHONUTF8="1"))
+        text = r.stdout.decode("utf-8", "replace")
+        self.assertEqual(r.returncode, 0, text)
+        self.assertIn("SHAPES OK", text)
 
 
 class ModelContractTest(unittest.TestCase):
