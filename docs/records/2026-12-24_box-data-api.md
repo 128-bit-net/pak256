@@ -61,8 +61,8 @@ RTX 4070 Ti。前 = `main`（3c21cd40）、後 = この変更を取り込んだ�
 
 ## 植え込みと傾いた板（`parts.shrub`・`parts.slab`。2026-12-25）
 
-`box()`・`cyl()` の後に残った建物の組み立ての遅さは、この 2 つの `bpy.ops` が大半だった（直す前の測りで `apartment_tile` の組み立て 229.9 秒のうち `shrub` 105.6 秒・`slab` 59.3 秒）。`slab` は `box()` を使い、`shrub` は `common.ico`（`bmesh.ops.create_icosphere`）にした。
+`box()`・`cyl()` の後に残った建物の組み立ての遅さは、この 2 つの `bpy.ops` が大半だった（直す前の 1 回目の測り（18 変種、`shrub`・`slab` の時間を道具で数えた）で `apartment_tile` の組み立て 229.9 秒のうち `shrub` 105.6 秒・`slab` 59.3 秒）。`slab` は `box()` を使い、`shrub` は `common.ico`（`bmesh.ops.create_icosphere`）にした。
 
 - **場面の中身**: `shrub`・`slab` を使う 30 モデル・454 変種（物 112610）を直す前と後で組み、位置・親・メッシュ（頂点・辺・面・法線・UV・印）・材質・選択を比べて、全部一致した（数は 1e-5 まで）。GPU の描き直しはしていない。
-- **`box()` の守り**: 選んだ物を消した直後（場面は未更新）に `box()` を呼ぶと、選択の一覧に `None` が残って落ちた（`slab` を `box()` にすると地面の絵の `corner_row` が通る道）。`_add_mesh` で飛ばす。
+- **`box()` の守り**: 選んだ物を消した直後（場面は未更新）に `box()` を呼ぶと、選択の一覧に `None` が残って落ちた（`slab` を `box()` にすると、角の形の建物（`row_house` の `corner_row`・`house_small` の `corner_house`）とそれを組む地面の絵が通る道）。`_add_mesh` で飛ばす。
 - **組み立ての秒**（描かない測り。`apartment_tile` の 18 変種の合計。ほかの作業が動く機械で 2 回ずつ）: 直す前 168.5・83.0、直した後 20.0・19.5。

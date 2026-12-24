@@ -238,10 +238,11 @@ def model_variants(tree):
 
 # Blender の中で流す。前の作り（bpy.ops）の箱・円柱と、common.box・common.cyl を同じ引数で作り、残る物を比べる（#1100）
 SHAPE_CHECK = '''
-import math, sys
-sys.path.insert(0, sys.argv[-1])
+import math, random, sys
+sys.path[:0] = [sys.argv[-2], sys.argv[-1]]
 import bpy
 import common
+import parts
 from common import G
 
 
@@ -280,6 +281,34 @@ def ops_cyl(name, x, y, z, r, length, axis, m, verts=24, parent=None):
     return o
 
 
+def ops_slab(name, x0, x1, y0, y1, zlo, zhi, thick, m, P):
+    dy, dz = y1 - y0, zhi - zlo
+    ln = math.hypot(dy, dz)
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (x1 - x0, ln, thick)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    o.location = G((x0 + x1) / 2, (y0 + y1) / 2, (zlo + zhi) / 2)
+    o.rotation_euler = (-math.atan2(dz, dy), 0, 0)
+    o.data.materials.append(m)
+    o.parent = P
+    return o
+
+
+def ops_shrub(P, x, y, r, h, m, seed):
+    rnd = random.Random(seed)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0)
+    o = bpy.context.active_object
+    o.name = "shrub"
+    o.scale = (r * (0.9 + 0.2 * rnd.random()), r * (0.9 + 0.2 * rnd.random()), h / 2)
+    o.location = G(x, y, h / 2 - 0.05)
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(m)
+    o.parent = P
+    return o
+
+
 def mesh(me):
     return dict(points=[tuple(v.co) for v in me.vertices], edges=[tuple(e.vertices) for e in me.edges],
                 faces=[tuple(p.vertices) for p in me.polygons], normals=[tuple(p.normal) for p in me.polygons],
@@ -290,7 +319,7 @@ def mesh(me):
                 attributes=sorted((a.name, a.domain, a.data_type) for a in me.attributes))
 
 
-def build(box, cyl):
+def build(box, cyl, slab, shrub):
     """部品を順に作り、作るたびの選択・今の物と、最後の全部の物を返す"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m, m2 = common.mat("a", (1, 0, 0)), common.mat("b", (0, 1, 0))
@@ -302,6 +331,9 @@ def build(box, cyl):
              lambda: cyl("pole", 1.1, 2.2, 3.3, 0.35, 4.7, "z", m),
              lambda: cyl("pole", 1.1, 2.2, 3.3, 0.35, 4.7, "x", m2, verts=12, parent=P),
              lambda: cyl("pole", -1.1, 2.2, 0.3, 1.35, 0.7, "y", m, verts=7, parent=P),
+             lambda: slab("roof", -2.0, 2.0, -1.5, 0.0, 3.0, 4.2, 0.12, m, P),
+             lambda: slab("roof", -2.0, 2.0, 1.5, 0.0, 3.0, 4.2, 0.12, m2, P),            # y・z が逆向き
+             lambda: shrub(P, 0.4, -1.2, 0.5, 0.9, m2, 7),
              lambda: box("last", 0, 1, 0, 1, 0, 1, m)]
     steps = []
     for call in calls:
@@ -329,8 +361,8 @@ common.box("kept", 0, 1, 0, 1, 0, 1, shared)
 gone = common.box("gone", 0, 1, 0, 1, 0, 1, shared)
 bpy.data.objects.remove(gone)   # parts_corner.clip と同じく、選んだ物を更新せずに消す
 common.box("next", 0, 1, 0, 1, 0, 1, shared)
-want, got = build(ops_box, ops_cyl), build(common.box, common.cyl)
-assert len(want) == len(got) == 10, (len(want), len(got))
+want, got = build(ops_box, ops_cyl, ops_slab, ops_shrub), build(common.box, common.cyl, parts.slab, parts.shrub)
+assert len(want) == len(got) == 13, (len(want), len(got))
 for a, b in zip(want, got):
     # 角を丸めた後の UV だけは、同じ作りで 2 回組んでも最後の桁が揺れる（Blender の BEVEL）ので、幅を持たせて比べる
     uv, uv2 = a.pop("shown_uv", []), b.pop("shown_uv", [])
@@ -360,7 +392,7 @@ class ShapeTest(unittest.TestCase):
             with open(script, "w", encoding="utf-8") as f:
                 f.write(SHAPE_CHECK)
             r = subprocess.run([render.find_blender(), "-b", "--factory-startup", "--python-exit-code", "1", "--python", script, "--",
-                                os.path.join(HERE, "blender")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300,
+                                os.path.join(HERE, "blender"), MODEL_DIR], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300,
                                env=dict(os.environ, PYTHONUTF8="1"))
         text = r.stdout.decode("utf-8", "replace")
         self.assertEqual(r.returncode, 0, text)
