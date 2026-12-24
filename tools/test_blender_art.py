@@ -1023,6 +1023,7 @@ class CargoDroneTest(unittest.TestCase):
         self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")), (256, 192, render.V.DIRECTIONS))
         da = self.load("draw_aircraft_for_drone_test", AIR_DIR, "draw_aircraft.py")
         self.assertEqual(assigned(read_tree("cargo_drone_layout.py", folder), "LENGTH"), da.CARGO_DRONE["real_length_m"])
+        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), da.CARGO_DRONE["real_length_m"])
         with open(os.path.join(self.DIR, "cargo_drone.yaml"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text, da.yaml_text(da.CARGO_DRONE))
@@ -1044,6 +1045,10 @@ class CargoDroneTest(unittest.TestCase):
         folder = os.path.join(self.DIR, "blender")
         layout = self.load("cargo_drone_layout_for_test", folder, "cargo_drone_layout.py")
         blades = self.load("rotor_blades_for_drone_test", AIR_DIR, "blender", "rotor_blades.py")
+        self.assertEqual((len(layout.ANGLES), layout.BLADES, layout.BLADE_HALF), (8, 2, 0.17))
+        self.assertEqual(layout.ARM + layout.RADIUS, layout.LENGTH / 2)
+        with self.assertRaises(ValueError):   # 大きい回転翼の下限は緩めない（ヘリ）
+            blades.pixels(blades.Rotor((0, 0, 4), 7.0, 4, 0.2), "s", 0)
         with Image.open(os.path.join(self.DIR, "cargo_drone.png")) as im:
             for i, d in enumerate(render.V.DIRECTIONS):
                 cell = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
