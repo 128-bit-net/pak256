@@ -635,10 +635,10 @@ def same_enough(root, status, path, content_only, near):
 
 
 def exact_names(unit):
-    """流す単位（<スクリプト> か <スクリプト>:<種>）の、ちょうど合うと数える名前（フォルダ名・ファイル名・種）。"""
+    """流す単位（<スクリプト> か <スクリプト>:<種>）の、ちょうど合うと数える名前（パス・フォルダ名・ファイル名・種）。"""
     path, _, key = unit.partition(":")
     *folders, file = path.split("/")
-    return {n.casefold() for n in (*folders, file, os.path.splitext(file)[0], key) if n}
+    return {n.casefold() for n in (path, *folders, file, os.path.splitext(file)[0], key) if n}
 
 
 def match_blender(root, name, scripts):

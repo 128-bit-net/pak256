@@ -638,8 +638,10 @@ class BlenderTest(TempRepo):
         self.assertIn("'em' はちょうど合う名前が無いので、部分一致で 2 本", lines[0])
         self.assertIn("2 本を流し、1 本は流さない。選んだ一覧", lines[1])
         self.assertEqual(lines[2:4], [f"    {self.EMU}", f"    {self.EMU2}"])
-        code, out = self.run_blender(scripts=self.THREE, names=["emu"])
-        self.assertNotIn("部分一致", out)
+        for name in ("emu", self.EMU):  # フォルダ名と、パスそのもの
+            with self.subTest(name):
+                code, out = self.run_blender(scripts=self.THREE, names=[name])
+                self.assertNotIn("部分一致", out)
 
     def test_unmatched_name_runs_nothing_and_shows_the_choices(self):
         self.put_three()
@@ -751,6 +753,7 @@ class SplitTest(TempRepo):
         result, out = self.run_split(names=["shop"])
         self.assertEqual((result, self.drawn), (0, ["shop"]))
         self.assertIn("2 本は流していない", out)
+        self.assertNotIn("部分一致", out)  # 種の名前はちょうど合う
 
     def test_file_name_picks_every_kind(self):
         result, out = self.run_split(names=["render_buildings"])

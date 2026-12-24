@@ -42,7 +42,7 @@ LINKS = {
 
 
 def reads_text(path):
-    """.py が訳の表を指すか。"text/…"・".tab" で終わる ja / en の定数か、os.path.join の引数の "text"。
+    """.py が訳の表を指すか。"text/…"・ja.tab / en.tab の定数か、呼び出し（os.path.join・read_text など）の引数か / の右の "text"。
     名前を組み立てて読む形は Graph につながりが出ないので、定数で見る。"""
     with open(path, encoding="utf-8") as f:
         tree = ast.parse(f.read())
@@ -51,8 +51,10 @@ def reads_text(path):
             value = node.value.replace("\\", "/")
             if value.startswith("text/") or "/text/" in value or value in ("ja.tab", "en.tab"):
                 return True
-        elif isinstance(node, ast.Call) and ast.unparse(node.func) == "os.path.join":
-            if any(isinstance(a, ast.Constant) and a.value == "text" for a in node.args):
+        else:
+            args = node.args if isinstance(node, ast.Call) else \
+                [node.right] if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) else []
+            if any(isinstance(a, ast.Constant) and a.value == "text" for a in args):
                 return True
     return False
 
@@ -60,7 +62,8 @@ def reads_text(path):
 class ReadsTextTest(TempRepo):
     def test_it_finds_the_ways_of_reading_the_translations(self):
         for source, expected in (('open("text/ja.tab")', True), ('os.path.join(ROOT, "text", f"{lang}.tab")', True),
-                                 ('os.path.join(ROOT, "ja.tab")', True), ('spec["text"]', False), ('open("config/menuconf.tab")', False)):
+                                 ('os.path.join(ROOT, "ja.tab")', True), ('read_text("text", lang + ".tab")', True),
+                                 ('ROOT / "text" / name', True), ('spec["text"]', False), ('open("config/menuconf.tab")', False)):
             with self.subTest(source):
                 self.put("x.py", source + "\n")
                 self.assertEqual(reads_text(os.path.join(self.root, "x.py")), expected)
