@@ -140,7 +140,7 @@ class SetTest(unittest.TestCase):
 class CityDirTest(unittest.TestCase):
     """make_paks は、town_buildings と large_buildings の両方の dat を組に入れる（#1052）。makeobj は呼ばない。"""
 
-    def make(self, spec=None):
+    def make(self, spec=None, extra=()):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         for kind in town_mix.CITY_DIRS:
@@ -151,6 +151,9 @@ class CityDirTest(unittest.TestCase):
                     f.write(datgen.yaml_to_dat(path))
         os.makedirs(os.path.join(tmp.name, "build", "pak"))
         for kind in town_mix.CITY_DIRS:
+            open(os.path.join(tmp.name, "build", "pak", f"city.{kind}.pak"), "wb").close()
+        for kind in extra:
+            os.makedirs(os.path.join(tmp.name, "build", "dat", "city", kind))
             open(os.path.join(tmp.name, "build", "pak", f"city.{kind}.pak"), "wb").close()
         out, made = os.path.join(tmp.name, "out"), {}
 
@@ -172,6 +175,7 @@ class CityDirTest(unittest.TestCase):
         self.assertIn("office_campanile", made["city.town_buildings.pak"])
         self.assertIn("office_tower_white", made["city.large_buildings.pak"])
         self.assertLessEqual({"row_shops", "corner_l_s"}, made["city.town_blocks.pak"])
+        self.assertLessEqual({"twin_towers"}, made["city.town_towers.pak"])
         self.assertFalse(made["city.town_buildings.pak"] & made["city.large_buildings.pak"])
 
         # 数え: 2×2 の 1 棟（4 升）と 1×1 の事務所 2 棟が、棟・升・段の合計に入る
@@ -187,6 +191,12 @@ class CityDirTest(unittest.TestCase):
         got = town_mix.count(Fake(), [(70, 80, 0)], types, sizes)
         self.assertEqual((got["big"], got["big_tiles"], got["level_sum"]), (1, 4, 24))
         self.assertEqual(got["buildings"], {"com4": 6})
+
+    def test_uncounted_city_pak_stops(self):
+        """数えない建物の pak が残っていたら止まる（本社は残してよい。#1094）。"""
+        self.make(extra=["headquarters"])
+        with self.assertRaisesRegex(RuntimeError, "elsewhere"):
+            self.make(extra=["elsewhere"])
 
     def test_only_leaves_out_the_other_pak(self):
         folder, made = self.make({"only": ["office_slant"]})
