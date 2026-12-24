@@ -1,4 +1,4 @@
-"""再開発の塔（3×3 升）と長い集合住宅（1×3 升）の絵（配置 0・1 × 夏・雪と、夜の灯り）を Blender で描いて書き出す（#1123）。MIT License。
+"""再開発の塔（3×3 升）と長い集合住宅（3×1 升）の絵（配置 0・1 × 夏・雪と、夜の灯り）を Blender で描いて書き出す（#1123）。MIT License。
 
 作りは大きな建物（objects/city/large_buildings/blender/render_large_buildings.py）と同じ: 敷地の全体を 1 枚に描き、タイル番号の絵で升ごとの 512px のセルに切る。
 使い方（Blender と Pillow が要る。CI では流さない。書き出した PNG は git に入れる）:
@@ -25,13 +25,12 @@ import cells  # noqa: E402
 import lights  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
-from greys import level_greys  # noqa: E402
+from greys import level_art  # noqa: E402
 from render_headquarters import light_mask  # noqa: E402
 
 LAYOUTS = 2                    # 本体は配置 2・3 を 0・1 と読み替える
 SEASONS = ("summer", "winter")
 CELL, ORIGIN = 512, (256, 320)   # セルの px と、セルの中の足元の菱形の中心
-GREYS = (18, 7)                # 灰色の段をそろえる幅。2×2 の大きな建物（tools/greys.py の EXCEPTIONS）と同じ敷石なので、同じ値
 BRIGHT, SOFT_ALPHA = 120, 40   # soften_corners: 明るい面とみなす明るさと、角の α（大きな建物と同じ）
 VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
 
@@ -130,7 +129,7 @@ def sheet(b, work):
             raise SystemExit(f"灯りのマスクが無い: {path}")
         mask = light_mask(path, full.width)
         # 灰色の段をそろえてから灯りを置き（昼の打ち消しを崩さない）、置いてから切る（灯りが升の境で切れない）
-        layers = lights.apply(level_greys(full, *GREYS), mask, mask.width // full.width)
+        layers = lights.apply(level_art(full, f"city/town_towers/{b['key']}"), mask, mask.width // full.width)
         soften_corners(*layers)
         for i, (layer, name) in enumerate(zip(layers, ("", "_front"))):
             layer.save(os.path.join(work, f"full_{v}{name}.png"))

@@ -1,6 +1,6 @@
-"""正方形でない街の建物（objects/city/town_blocks/。#1092）の表と絵の検査。MIT License。
+"""敷地が 1×1・2×2 でない形の街の建物と L 字の角地（objects/city/town_blocks/・town_towers/。#1092・#1094）の表と絵の検査。MIT License。
 
-- 表（.yaml）が draw_town_blocks.py の出力と同じ。種別・段・登場年・大きさと、訳がある。L 字の向き違いの 2 つは、同じ絵を配置の順を入れ替えて使う。
+- 表（.yaml）が draw_town_blocks.py の出力と同じ。種別・段・登場年・大きさと、訳がある。L 字と塔の向き違いの 2 つは、同じ絵を配置の順を入れ替えて使う。
 - 長方形の建物は横長の dat だけ（縦長の dat は、建て替えで隣の建物を壊すことがある）。
 - 全部の dat × 配置 × 升 × 季節の昼の後ろの絵（背景のコマ 0）が空でない。絵の無い升があると、地図を回したときに本体が「保存できないかもしれない」の扱いにする。
 - 特別な色が無い（夜の灯りは front の半透明だけ。街灯の灯りは back の灯りの色）。絵が敷地の菱形より下・左右へ出ず、下の 2 辺は全部塗ってあり、穴が無い。
@@ -18,34 +18,57 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-FOLDER = os.path.join(ROOT, "objects", "city", "town_blocks")
-sys.path[:0] = [HERE, os.path.join(HERE, "blender"), FOLDER, os.path.join(FOLDER, "blender")]
+CITY = os.path.join(ROOT, "objects", "city")
+sys.path[:0] = [HERE, os.path.join(HERE, "blender"),
+                *[os.path.join(CITY, f, sub) for f in ("town_blocks", "town_towers") for sub in ("", "blender")]]
 import cells  # noqa: E402
 import draw_town_blocks as D  # noqa: E402
+import draw_town_towers as W  # noqa: E402
 import lights  # noqa: E402
 import render_town_blocks as R  # noqa: E402
+import render_town_towers as V  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
-# 段・chance（向きごと）・登場年・配置 0 の dims
-VALUES = {"row_shops": (2, 100, 1900, "3,1,2"),
-          "corner_l_s": (4, 50, 1920, "2,2,2"), "corner_l_e": (4, 50, 1920, "2,2,2")}
-MIN_LIT = {"row_shops": 900, "corner_l": 1500}   # 1 つの配置・季節の front の画素の下限
+# 種別・段・chance（向きごと）・登場年・配置 0 の dims
+VALUES = {"row_shops": ("com", 2, 100, 1900, "3,1,2"),
+          "corner_l_s": ("com", 4, 50, 1920, "2,2,2"), "corner_l_e": ("com", 4, 50, 1920, "2,2,2"),
+          "twin_towers_s": ("com", 4, 10, 1985, "3,3,2"), "twin_towers_e": ("com", 4, 10, 1985, "3,3,2"),
+          "slab_flats": ("res", 3, 10, 1970, "3,1,2")}
+MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 7000, "slab_flats": 2000}   # 1 つの配置・季節の front の画素の下限
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）
 WARM = {lights._rgb(c) for c in lights._WARM}
 # dat の配置 0・1 が使うシートの配置（表を書くスクリプトとは別に、ここにも書く）
-ORDERS = {"row_shops": (0, 1), "corner_l_s": (0, 1), "corner_l_e": (1, 0)}
-ITEMS = [(b, suffix, order) for b in D.BUILDINGS for suffix, order in D.DIRECTIONS[b["key"]]]
+ORDERS = {"row_shops": (0, 1), "corner_l_s": (0, 1), "corner_l_e": (1, 0),
+          "twin_towers_s": (0, 1), "twin_towers_e": (1, 0), "slab_flats": (0, 1)}
+MODULES = {"town_blocks": D, "town_towers": W}
+BUILDINGS = [b for m in MODULES.values() for b in m.BUILDINGS]
+FOLDER_OF = {b["key"]: f for f, m in MODULES.items() for b in m.BUILDINGS}
+TABLE_OF = {b["key"]: m for m in MODULES.values() for b in m.BUILDINGS}
+ITEMS = [(b, suffix, order) for m in MODULES.values() for b in m.BUILDINGS for suffix, order in m.DIRECTIONS[b["key"]]]
 VIEWS = [(d, w) for d in range(D.LAYOUTS) for w in (0, 1)]
 
 
+def path_of(name, ext="yaml"):
+    key = next(k for k in FOLDER_OF if name == k or name.startswith(k + "_"))
+    return os.path.join(CITY, FOLDER_OF[key], f"{name}.{ext}")
+
+
+def geometry(b):
+    """(全体の絵の一辺, 敷地の中心の地面, セルの中の足元の菱形の中心)"""
+    if FOLDER_OF[b["key"]] == "town_blocks":
+        return R.FRAME, R.SITE_ORIGIN, R.origin(b)
+    v = next(q for q in V.BUILDINGS if q["key"] == b["key"])
+    return v["frame"], v["centre"], V.ORIGIN
+
+
 def load(name):
-    with open(os.path.join(FOLDER, f"{name}.yaml"), encoding="utf-8") as f:
+    with open(path_of(name), encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 @functools.lru_cache(maxsize=None)
 def sheet(key):
-    with Image.open(os.path.join(FOLDER, f"{key}.png")) as im:
+    with Image.open(path_of(key, "png")) as im:
         assert im.mode == "RGBA", im.mode
         return im.copy()
 
@@ -72,15 +95,16 @@ def cell_of(b, r, c):
 
 @functools.lru_cache(maxsize=None)
 def site(key, art, winter, front=False):
-    """シートの配置 art の升を敷地の位置に戻した 512 四方の RGBA の配列と、画素ごとの重なりの数"""
-    b = next(q for q in D.BUILDINGS if q["key"] == key)
+    """シートの配置 art の升を敷地の位置に戻した全体の絵の RGBA の配列と、画素ごとの重なりの数"""
+    b = next(q for q in BUILDINGS if q["key"] == key)
+    frame, centre, origin = geometry(b)
     nx, ny = D.size(b, art)
-    out, count = Image.new("RGBA", (R.FRAME, R.FRAME)), np.zeros((R.FRAME, R.FRAME), int)
+    out, count = Image.new("RGBA", (frame, frame)), np.zeros((frame, frame), int)
     for y in range(ny):
         for x in range(nx):
             cell = cell_of(b, D.row(art, int(winter), front), y * nx + x)
             alone = Image.new("RGBA", out.size)
-            alone.paste(cell, cells.window(x, y, nx, ny, R.SITE_ORIGIN, b["cell"], R.origin(b)))
+            alone.paste(cell, cells.window(x, y, nx, ny, centre, b["cell"], origin))
             seen = np.asarray(alone)[..., 3] > 0
             assert seen.sum() == (np.asarray(cell)[..., 3] > 0).sum(), (key, art, y, x)   # 全体の絵の外へ出ない
             count += seen
@@ -90,18 +114,19 @@ def site(key, art, winter, front=False):
 
 class TownBlocksTableTest(unittest.TestCase):
     def test_tables_match_the_script(self):
-        want = {f"{b['key']}.png" for b in D.BUILDINGS} | {f"{D.name_of(b, s)}.yaml" for b, s, _ in ITEMS}
-        self.assertEqual({f for f in os.listdir(FOLDER) if f.endswith((".yaml", ".png"))}, want)
+        for folder, module in MODULES.items():
+            want = {f"{b['key']}.png" for b in module.BUILDINGS} | {f"{D.name_of(b, s)}.yaml" for b, s, _ in ITEMS if FOLDER_OF[b["key"]] == folder}
+            self.assertEqual({f for f in os.listdir(os.path.join(CITY, folder)) if f.endswith((".yaml", ".png"))}, want, folder)
         for b, suffix, order in ITEMS:
-            with open(os.path.join(FOLDER, f"{D.name_of(b, suffix)}.yaml"), encoding="utf-8", newline="") as f:
-                self.assertEqual(f.read(), D.table(b, suffix, order), (b["key"], suffix))
+            with open(path_of(D.name_of(b, suffix)), encoding="utf-8", newline="") as f:
+                self.assertEqual(f.read(), TABLE_OF[b["key"]].table(b, suffix, order), (b["key"], suffix))
 
     def test_values(self):
         self.assertEqual({D.name_of(b, s) for b, s, _ in ITEMS}, set(VALUES))
         for name, want in VALUES.items():
             d = load(name)
-            self.assertEqual((d["obj"], d["type"], d["name"], d["needs_ground"]), ("building", "com", f"pak256_{name}", 1))
-            self.assertEqual((d["level"], d["chance"], d["intro_year"], d["dims"]), want)
+            self.assertEqual((d["obj"], d["name"], d["needs_ground"]), ("building", f"pak256_{name}", 1))
+            self.assertEqual((d["type"], d["level"], d["chance"], d["intro_year"], d["dims"]), want)
             self.assertFalse({"retire_year", "climates", "passengers"} & set(d))
 
     def test_every_tile_layout_and_season(self):
@@ -136,7 +161,7 @@ class TownBlocksTableTest(unittest.TestCase):
 
 class TownBlocksPictureTest(unittest.TestCase):
     def views(self):
-        for b in D.BUILDINGS:
+        for b in BUILDINGS:
             for d, w in VIEWS:
                 with self.subTest(b["key"], art=d, winter=bool(w)):
                     yield b["key"], d, w
@@ -152,7 +177,7 @@ class TownBlocksPictureTest(unittest.TestCase):
                 self.assertGreater(int((np.asarray(cell_of(b, r, c))[..., 3] > 0).sum()), 1000, (name, r, c))
 
     def test_views_differ(self):
-        for b in D.BUILDINGS:
+        for b in BUILDINGS:
             self.assertEqual(len({site(b["key"], d, w)[0].tobytes() for d, w in VIEWS}), len(VIEWS), b["key"])
 
     def test_back_is_opaque_and_plain(self):
@@ -167,9 +192,9 @@ class TownBlocksPictureTest(unittest.TestCase):
 
     def test_footprint_and_holes(self):
         """敷地の菱形の下の 2 辺より外に絵が無く、辺の画素は全部塗ってあり、中に透明な穴（升の境の継ぎ目）が無い。"""
-        cx, cy = R.SITE_ORIGIN
         for key, d, w in self.views():
-            b = next(q for q in D.BUILDINGS if q["key"] == key)
+            b = next(q for q in BUILDINGS if q["key"] == key)
+            frame, (cx, cy), _ = geometry(b)
             nx, ny = D.size(b, d)
             seen = site(key, d, w)[0][..., 3] > 0
             x0, width = cx - 64 * (nx + ny), 128 * (nx + ny)
@@ -179,7 +204,7 @@ class TownBlocksPictureTest(unittest.TestCase):
                 edge = cy + 32 * (ny - nx) + (x - x0) // 2 if x < south else cy + 32 * (nx - ny) + (x0 + width - 1 - x) // 2
                 column = np.flatnonzero(seen[:, x])
                 self.assertTrue(len(column) and column[-1] == edge, (x, edge, column[-1:]))
-            y, x = np.mgrid[0:R.FRAME, 0:R.FRAME]
+            y, x = np.mgrid[0:frame, 0:frame]
             u, v = (x + 0.5 - cx) / 128 + (y + 0.5 - cy) / 64, (y + 0.5 - cy) / 64 - (x + 0.5 - cx) / 128
             inside = (np.abs(u) < nx - 0.04) & (np.abs(v) < ny - 0.04)
             self.assertEqual(int((inside & ~seen).sum()), 0)
