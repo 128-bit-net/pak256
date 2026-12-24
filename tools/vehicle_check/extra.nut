@@ -1,5 +1,5 @@
 // 版を出すときの確かめ（tools/release_check.py）の extra の場面の旅客の線。MIT License。Game.sq_file で流す。借り物は無し。
-// α0.19 で足した物のうち、ほかの場面に無い物を置いて運ぶ。西暦 2000 年の地図で流す（高速の電車は 1990 年から）。
+// α0.19 で足した物のうち、ゲームで運んだ記録の無かった旅客の物を置いて運ぶ。西暦 2000 年の地図で流す（高速の電車は 1990 年から）。
 // - 高速の電車（先頭車 + 中間車 2 両 + 後ろの先頭車。先頭車を入れると次の中間車が車庫で自動で足されるので 4 両になる）: 東西の線路（y=250、x=100〜180）。西は両側にホームのある駅、東は跨線橋の駅。
 // - ディーゼル機関車 2 形 + 客車 2 形: 東西の線路（y=300、x=100〜180）。両端の升は行き止まりの駅。
 // 街は駅の北に置き、人口を change_size(300) で足す。
@@ -10,7 +10,8 @@ foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.ge
 if (rdesc == null) return "no rail depot";
 
 local line = function(y, west, east, names, cars) {
-  command_x(tool_build_way).work(pl, coord3d(100, y, 0), coord3d(180, y, 0), "pak256_rail");
+  local w = command_x(tool_build_way).work(pl, coord3d(100, y, 0), coord3d(180, y, 0), "pak256_rail");
+  if (w != null) return "way " + y + ": " + w;
   command_x(tool_add_city).work(pl, coord3d(108, y - 4, 0));
   command_x(tool_add_city).work(pl, coord3d(172, y - 4, 0));
   foreach (row in [[west[0], west[1]], [east[0], east[1]]]) {
@@ -22,8 +23,9 @@ local line = function(y, west, east, names, cars) {
   }
   command_x(tool_build_way).work(pl, coord3d(140, y + 1, 0), coord3d(140, y, 0), "pak256_rail");
   local cat = wayobj_desc_x("pak256_rail_catenary");  // 高速の電車は電気の車両
-  command_x.build_wayobj(pl, coord3d(100, y, 0), coord3d(180, y, 0), cat);
-  command_x.build_wayobj(pl, coord3d(140, y + 1, 0), coord3d(140, y, 0), cat);
+  local e1 = command_x.build_wayobj(pl, coord3d(100, y, 0), coord3d(180, y, 0), cat);
+  local e2 = command_x.build_wayobj(pl, coord3d(140, y + 1, 0), coord3d(140, y, 0), cat);
+  if (e1 != null || e2 != null) return "catenary " + y + ": " + e1 + " " + e2;
   local e = command_x.build_depot(pl, coord3d(140, y + 1, 0), rdesc);
   if (e != null) return "depot " + y + ": " + e;
   local depot = depot_x(140, y + 1, 0);

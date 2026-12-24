@@ -49,6 +49,7 @@ EXTRA_YEAR = 2000  # extra の場面の西暦（高速の電車は 1990 年か�
 EXTRA_TRAM = {"OX": 100, "OY": 350}
 EXTRA_OIL = (100, 150)  # 石油の線の西の端
 EXTRA_CHAIN_OX = 250  # モノレールの貨物の連鎖の西の端
+EXTRA_CARS = (3, 4, 3, 3, 1, 1, 3)  # 編成の両数（タンク車の列車・高速の電車・客車の列車・路面電車・トラック 2 台・モノレール）
 GAUGE_CHAIN_OX = 170  # 狭軌・広軌の貨物の連鎖の西の端（freight の場面の連鎖と同じ置き場）
 SIDES = ("prev", "new")
 STEP_TIMEOUT = 900  # 1 段の上限の秒
@@ -81,7 +82,7 @@ LOADING = 'local s=""; foreach (c in world.get_convoy_list()) s += c.id+":"+c.ge
 # land は路面電車・信号の周回・モノレール・飛行機場・道路と線路、ship は運河と海、freight は木材の道路と貨物の線路の 2 本の駅
 VIEWS = {"land": [(75, 157), (52, 205), (70, 242), (70, 362), (100, 62)], "ship": [(85, 104), (50, 88)],
          "freight": [(190, 130), (105, 150), (105, 136)], "narrow": [(106, 100), (195, 126)], "wide": [(106, 100), (195, 126)],
-         "extra": [(120, 150), (108, 250), (101, 300), (110, 350), (275, 126)]}
+         "extra": [(120, 150), (108, 250), (173, 250), (101, 300), (110, 350), (275, 126)]}
 VIEW_ZOOM = 5  # 等倍の 5/8
 EXPECTED = {"land": 11, "ship": 3, "freight": 5, "narrow": 4, "wide": 4, "extra": 7}  # 場面を置いた後の編成の数。足りなければ置き損ね
 # 旅客の停留所の周りに建物を並べる範囲（[西, 北, 東, 南]）。建物が無いと客も行き先も無く、運んだ数が 0 になる（#771）
@@ -224,6 +225,11 @@ def extra(g):
                                      "pak256_monorail_container_wagon"))
     finally:
         wood_run.LOG = log
+    # 編成の両数も見る（貨車が付かない・路面電車が 1 両になる置き損ねは、編成の数では分からない）
+    cars = g.sq('local s = ""; foreach (c in world.get_convoy_list()) s += c.get_vehicles().len() + " "; return s')
+    print("[extra] cars:", cars, flush=True)
+    if sorted(int(n) for n in cars.split()) != sorted(EXTRA_CARS):
+        raise RuntimeError(f"extra の編成の両数が {EXTRA_CARS} でない: {cars}")
 
 
 PLACE = {"land": land, "ship": ship, "freight": freight, "narrow": narrow, "wide": wide, "extra": extra}
