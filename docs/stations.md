@@ -56,6 +56,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 |---|---|---|---|---|---|
 | `pak256_monorail_station` | `building` | `stop` | `monorail_track` | 旅客（`enables_pax`） | モノレールの駅 / Monorail Station |
 | `pak256_monorail_station_elev` | `building` | `stop` | `monorail_track` | 旅客（`enables_pax`） | 高架のモノレールの駅 / Elevated Monorail Station |
+| `pak256_monorail_freight_station` | `building` | `stop` | `monorail_track` | 貨物（`enables_ware`）。旅客は扱わない。地上だけ | モノレールの貨物の駅 / Monorail Freight Station |
 
 - 値: `level` 4（下の「`level` の決め方」）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。車両は `length=9` なので、1 両なら 1 タイル、2〜3 両なら 2 タイル並べる。
 
@@ -120,9 +121,12 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## モノレールの貨物
 
-モノレールは、`enables_ware` を持つ駅と貨車を足せば貨物を運べる（仮の絵で確かめた段で、pak256 の物はまだ無い。[記録](records/2026-12-24_transport-checks.md)・[列車を止めた記録](records/2026-12-24_small-airport.md)）。
+モノレールは、動力車 + コンテナの貨車で家具（`Moebel`）を運べる（[#1080](https://github.com/128-bit-net/pak256/issues/1080)。車両の値は [vehicles.md](vehicles.md) の「モノレールの車両」、絵は [記録](records/2026-12-24_monorail-freight-art.md)）。
 
-地上の貨物の駅と、動力車・コンテナの貨車の絵とモデルはある（[#1114](https://github.com/128-bit-net/pak256/issues/1114)、[記録](records/2026-12-24_monorail-freight-art.md)）。表と値はまだ無く、ゲームには入っていない（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）。駅は `objects/station/monorail_stops/` の `monorail_freight_station.png`（列の意味は `layout.py` の `FREIGHT_COLUMNS`）で、描くのは `blender/render_monorail_freight.py`、寸法を見るのは `blender/check_monorail_freight.py` と `tools/test_monorail_freight.py`。
+- 駅は `pak256_monorail_freight_station`。値: `level` 2（線路の貨物の駅と同じ。pak128 にモノレールの貨物の駅は無い）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
+- 向きは 16 通りで、絵は `monorail_freight_station.png` の 8 列（`layout.py` の `FREIGHT_COLUMNS`。置き場の手前・奥、桁の向き、クレーンの有無）。表を書くのは `draw_stops.py` の `freight_column`。クレーンのある升は単独と南・東の端、北・西の端と長い駅の中間はクレーンの無い升（クレーンが並びすぎないようにする）。
+- **地上だけ**。本体は駅の絵を高架かどうかで替えられず、高架の桁には高架専用の駅が要るため、高架の貨物の駅は作っていない。
+- 描くのは `blender/render_monorail_freight.py`、寸法を見るのは `blender/check_monorail_freight.py` と `tools/test_monorail_freight.py`。
 
 ## `level` の決め方
 
@@ -134,7 +138,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 向きの絵
 
-向き（道路・路面電車は 8 通り、線路・モノレールの駅は 16 通り）と、後ろと前の 2 層の決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「絵」。この pak の道具の並び:
+向き（道路・路面電車は 8 通り、線路・モノレールの駅は 16 通り。モノレールの貨物の駅は 16 通りで絵は 8 列）と、後ろと前の 2 層の決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「絵」。この pak の道具の並び:
 
 - シートは 4・8・16 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3 行 = 雪の後ろ、4 行 = 雪の前。#1026）。港も雪の行は道具の絵の行の下に、夏と同じ並びで置く。セルの名前は `<名前>.<行>.<列>`。
 - 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。`cursor` は書かない。

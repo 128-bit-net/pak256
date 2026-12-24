@@ -75,6 +75,9 @@ def monorail_stop_script():
 
 ELEV_SHIFT = monorail_stop_script().ELEV_SHIFT
 
+# 向きより列の少ないシートの駅: 名前 → 向きごとのシートの列（モノレールの貨物の駅。#1080）。ほかの駅は列 = 向き
+COLUMNS = {"monorail_freight_station": [monorail_stop_script().freight_column(i) for i in range(16)]}
+
 
 # 線路の駅と同じ Blender のモデル・作りの駅: (置き場, 名前)
 TRACK_STOPS = [("rail_stops", k) for k in ("train_station", "freight_station")] + [
@@ -111,7 +114,9 @@ class StationTest(unittest.TestCase):
             sheet = os.path.join(os.path.dirname(p), os.path.basename(p)[:-5] + ".png")
             with Image.open(sheet) as im:
                 im = im.convert("RGB")
-                self.assertEqual(im.size, (256 * layouts, 256 * (SNOW_ROW + 2)), f"{sheet}: シートの大きさ")
+                stem = os.path.basename(p)[:-5]
+                columns = COLUMNS.get(stem, range(layouts))
+                self.assertEqual(im.size, (256 * len(set(columns)), 256 * (SNOW_ROW + 2)), f"{sheet}: シートの大きさ")
 
                 def has_art(row, col):
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
@@ -133,16 +138,27 @@ class StationTest(unittest.TestCase):
                         n = names(d[key][i])
                         shift = f",0,{ELEV_SHIFT}" if elev else ""  # 絵を上へずらした分の戻し（yoff）
                         # 雪の季節の行。雪の載らない後ろの絵（SUMMER_BACK）は、夏の絵を指す
-                        snow = row if row == 0 and i in SUMMER_BACK.get(os.path.basename(p)[:-5], ()) else row + SNOW_ROW
-                        want = [f"{os.path.basename(p)[:-5]}.{r}.{i}{shift}" for r in (row, snow)]  # 夏と雪
+                        snow = row if row == 0 and i in SUMMER_BACK.get(stem, ()) else row + SNOW_ROW
+                        col = columns[i]
+                        want = [f"{stem}.{r}.{col}{shift}" for r in (row, snow)]  # 夏と雪
                         self.assertEqual(n, want, f"{p}: {key}[{i}] の絵")
-                        self.assertEqual(has_art(row + SNOW_ROW, i), has_art(row, i), f"{sheet}: {row} 行 {i} 列の雪の絵の有無が夏と違う")
+                        self.assertEqual(has_art(row + SNOW_ROW, col), has_art(row, col), f"{sheet}: {row} 行 {col} 列の雪の絵の有無が夏と違う")
                         if i >= 8:  # 線路の奥のホーム: 全部が後ろの絵（車の下）。前の絵は空
-                            self.assertEqual(has_art(row, i), row == 0, f"{sheet}: {row} 行 {i} 列")
+                            # 貨物の駅の奥のクレーンだけは、桁の手前に脚が出るので前の絵がある（脚が列車の通る所に入らないことは test_monorail_freight.py）
+                            crane_front = stem == "monorail_freight_station" and col in (4, 5)
+                            self.assertEqual(has_art(row, col), row == 0 or crane_front, f"{sheet}: {row} 行 {col} 列")
                         else:
-                            self.assertTrue(has_art(row, i) or (row == 0 and elev), f"{sheet}: {row} 行 {i} 列が空")  # モノレールの高架の駅の後ろの絵は無い
-                self.assertEqual(str(d["icon"]).lstrip("> "), f"{os.path.basename(p)[:-5]}.2.0", f"{p}: icon")
+                            self.assertTrue(has_art(row, col) or (row == 0 and elev), f"{sheet}: {row} 行 {col} 列が空")  # モノレールの高架の駅の後ろの絵は無い
+                self.assertEqual(str(d["icon"]).lstrip("> "), f"{stem}.2.0", f"{p}: icon")
                 self.assertTrue(has_art(2, 0), f"{sheet}: 道具の絵が空")
+
+    def test_monorail_freight_crane_cells(self):
+        """貨物の駅でクレーンのある升は、単独と南・東の端だけ。北・西の端と長い駅の中間は無い升。置き場の側と桁の向きは向きの通り（#1080）。"""
+        mod = monorail_stop_script()
+        for i in range(16):
+            side, axis, crane = mod.D.FREIGHT_COLUMNS[mod.freight_column(i)]
+            self.assertEqual((side, axis), ("far" if i >= 8 else "near", ("NS", "EW")[i % 2]), i)
+            self.assertEqual(crane, i % 8 in (2, 3, 6, 7), i)
 
     def test_road_stops_off_the_lane_lines(self):
         """道路の停留所と路面電車の停留所の絵は、後ろ・前のどちらも、画面で縁石より内側（道路の中央の側）に画素を置かない（#115・#153・#334）。
@@ -521,6 +537,8 @@ NIGHT_CELLS = {
     **{f"rail_stops/{n}": _RAIL for n in ("train_station", "train_station_elev", "freight_station_elev")},
     **{f"monorail_stops/{n}": _RAIL for n in ("monorail_station", "monorail_station_elev")},
     "narrow_stops/narrow_train_station": _RAIL, "wide_stops/wide_train_station": _RAIL,
+    # 貨物の駅は 8 列（layout.py の FREIGHT_COLUMNS）。クレーンのある奥の 2 列（4・5）は、後ろの絵に灯りが無く前の絵にある
+    "monorail_stops/monorail_freight_station": [["."] * 6 + ["Cw"] * 2, ["w", "w", "Cw", "Cw", "w", "w", ".", "."], ["."] * 8],
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
     "road_stops/bus_stop": [["C"] * 8, _NONE8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
@@ -655,7 +673,7 @@ class LevelTest(unittest.TestCase):
     # quay の表の 6 はゲームでは 5（makeobj が type=dock の level を 1 引く）。桟橋の 5 にそろえて書き直さない
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
-              "monorail_station": 4, "monorail_station_elev": 4, "pier": 5, "quay": 6, "canal_wharf": 2,
+              "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               "station_house_small": 2, "station_house_large": 8}
