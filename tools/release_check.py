@@ -1,7 +1,7 @@
 """版を出すときの、起動・運送・前の版の保存データの確かめ（docs/game-check.md の「版を出すときの確かめ」）。MIT License。
 
 確かめる版の配布の zip（--new）と、比べる前の版の zip（--prev）を引数で受ける。版ごとにこの道具を写して直さない。
-zip の中身だけで右側通行の場面（land・ship・freight。確かめる版だけの narrow・wide も）を置いて走らせ、前の版で保存したデータを両方の版で読み、
+zip の中身だけで右側通行の場面（land・ship・freight。確かめる版だけの narrow・wide・extra も）を置いて走らせ、前の版で保存したデータを両方の版で読み、
 初期マップ demo.sve と起動の画面を撮り、値と本体の Warning・ERROR を比べて <作業フォルダ>/summary.txt に書く。
 --gone <物の名前,…> を渡すと、その物を前の版で置いて保存し、両方の版で読む段（gone）も流す（置き方は release_gone.py）。
 
@@ -18,7 +18,7 @@ summary は最後に流す。全部で 25 分ほどかかるので、背景で�
 
 段: new-<場面>（確かめる版で置く）、prev-<場面>（前の版で置いて保存）、load-prev-<場面>・load-new-<場面>（前の版の保存データを
 各版で読む）、demo-prev・demo-new、title、summary。場面は land・ship・freight と、--gone を渡したときの gone。
-narrow・wide は new- だけ（比べる前の版に狭軌・広軌が無い版があるため）。
+narrow・wide・extra は new- だけ（比べる前の版に、狭軌・広軌や α0.19 の物が無い版があるため）。
 """
 import argparse
 import collections
@@ -44,7 +44,11 @@ import release_gone  # noqa: E402
 
 SAVE = "flat_1024_left_3"
 SCENES = ("land", "ship", "freight")
-NEW_SCENES = ("narrow", "wide")  # 確かめる版で置くだけの場面
+NEW_SCENES = ("narrow", "wide", "extra")  # 確かめる版で置くだけの場面
+EXTRA_YEAR = 2000  # extra の場面の西暦（高速の電車は 1990 年から、低床の路面電車は 1995 年から）
+EXTRA_TRAM = {"OX": 100, "OY": 350}
+EXTRA_OIL = (100, 150)  # 石油の線の西の端
+EXTRA_CHAIN_OX = 250  # モノレールの貨物の連鎖の西の端
 GAUGE_CHAIN_OX = 170  # 狭軌・広軌の貨物の連鎖の西の端（freight の場面の連鎖と同じ置き場）
 SIDES = ("prev", "new")
 STEP_TIMEOUT = 900  # 1 段の上限の秒
@@ -76,11 +80,13 @@ LOADING = 'local s=""; foreach (c in world.get_convoy_list()) s += c.id+":"+c.ge
 # 場面を置いた後に撮る位置（升）の並び。最後の位置が <側>_<場面>.png になり、前の版の保存データにも残るので、読み込みの絵もそこになる。
 # land は路面電車・信号の周回・モノレール・飛行機場・道路と線路、ship は運河と海、freight は木材の道路と貨物の線路の 2 本の駅
 VIEWS = {"land": [(75, 157), (52, 205), (70, 242), (70, 362), (100, 62)], "ship": [(85, 104), (50, 88)],
-         "freight": [(190, 130), (105, 150), (105, 136)], "narrow": [(106, 100), (195, 126)], "wide": [(106, 100), (195, 126)]}
+         "freight": [(190, 130), (105, 150), (105, 136)], "narrow": [(106, 100), (195, 126)], "wide": [(106, 100), (195, 126)],
+         "extra": [(120, 150), (108, 250), (101, 300), (110, 350), (275, 126)]}
 VIEW_ZOOM = 5  # 等倍の 5/8
-EXPECTED = {"land": 11, "ship": 3, "freight": 5, "narrow": 4, "wide": 4}  # 場面を置いた後の編成の数。足りなければ置き損ね
+EXPECTED = {"land": 11, "ship": 3, "freight": 5, "narrow": 4, "wide": 4, "extra": 7}  # 場面を置いた後の編成の数。足りなければ置き損ね
 # 旅客の停留所の周りに建物を並べる範囲（[西, 北, 東, 南]）。建物が無いと客も行き先も無く、運んだ数が 0 になる（#771）
-HOUSE_BOXES = {"rail": (35, 105, 105, 115), "tram": (55, 140, 110, 170), "signal": (30, 190, 70, 215), "monorail": (35, 235, 100, 330), "narrow": (100, 95, 130, 112), "wide": (100, 95, 130, 112)}
+HOUSE_BOXES = {"rail": (35, 105, 105, 115), "tram": (55, 140, 110, 170), "signal": (30, 190, 70, 215), "monorail": (35, 235, 100, 330), "narrow": (100, 95, 130, 112), "wide": (100, 95, 130, 112),
+               "express": (95, 240, 185, 255), "terminus": (95, 290, 185, 305), "extra_tram": (95, 340, 145, 370)}
 
 
 # ---------------- 場面 ----------------
@@ -187,7 +193,40 @@ def freight(g):
     wr.trucks(g, args, ox, fact)
 
 
-PLACE = {"land": land, "ship": ship, "freight": freight, "narrow": narrow, "wide": wide}
+def extra(g):
+    """α0.19 で足した物: 石油のタンク車・高速の電車・低床の路面電車・行き止まり/両側ホーム/跨線橋の駅・モノレールの貨物の列車。"""
+    import freight_run as fr
+    import wide_run
+    import wood_run
+
+    g.step_years(EXTRA_YEAR - int(g.sq("return world.get_time().year")))
+    ox, oy = EXTRA_OIL
+    a, b, dx = fr.place_line(g, "oil", ox, oy)
+    field, refinery = (ox + 5, oy - 3), (ox + 35, oy - 4)
+    code = ['local pl = player_x(0); local s = "";']
+    for name, pos in (("pak256_oil_field", field), ("pak256_refinery", refinery)):
+        code.append(f's += command_x(tool_build_factory).work(pl, {fr.at(*pos)}, "0050,{name}") + " ";')
+    print("[oil] factories:", g.sq(" ".join(code), timeout=90), flush=True)
+    print("[oil] link:", g.sq(f'return command_x(tool_link_factory).work(player_x(0), {fr.at(*field)}, {fr.at(*refinery)}, "")'))
+    g.settle(30)
+    print("[oil] train:", g.sq(fr.build_consist(f"depot_x({dx}, {oy + 1}, 0)", ["pak256_diesel_loco_2", "pak256_oil_wagon", "pak256_oil_wagon"],
+                                                [(a + 1, oy, 0), (b + 1, oy, 0)]), timeout=60))
+    nut(g, "extra.nut")
+    tram_head = f"OX <- {EXTRA_TRAM['OX']}; OY <- {EXTRA_TRAM['OY']}; CARS <- 1; CATENARY <- 1; CAR <- \"pak256_lowfloor_tram_front\";\n"
+    nut(g, "tram.nut", head=tram_head)
+    nut(g, "tram_cities.nut", head=tram_head, player_nr=1, ok=False)
+    for key in ("express", "terminus", "extra_tram"):
+        houses(g, key)
+    log, wood_run.LOG = wood_run.LOG, "pak256_log_truck_2"  # 初代の長物用のトラックは 1968 年で引退
+    try:
+        wide_run.place_freight_chain(g, EXTRA_CHAIN_OX, rail=("pak256_monorail_track", "pak256_monorail_depot",
+                                     "pak256_monorail_freight_station", "wt_monorail", "pak256_monorail_cargo_motor",
+                                     "pak256_monorail_container_wagon"))
+    finally:
+        wood_run.LOG = log
+
+
+PLACE = {"land": land, "ship": ship, "freight": freight, "narrow": narrow, "wide": wide, "extra": extra}
 
 
 # ---------------- 段 ----------------
@@ -381,7 +420,8 @@ def run_place(work, step, args):
     if scene == "gone":
         return run_place_gone(work, step, args)
     best, money = {}, {}
-    with launch(work, step, args.env, SAVE, args.port, side, drive="right") as g:
+    options = {"step_year": True} if scene == "extra" else {}
+    with launch(work, step, args.env, SAVE, args.port, side, drive="right", **options) as g:
         PLACE[scene](g)
         g.settle(30)
         ticks, since = int(g.sq(TICKS)), time.monotonic()

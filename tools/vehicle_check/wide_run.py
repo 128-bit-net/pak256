@@ -183,14 +183,19 @@ def compose_side(out, tag, snow, keep_raw=False):
             os.remove(os.path.join(out, f))
 
 
-def place_freight_chain(game, ox, std=False):
-    """木材の連鎖を置き、最後の区間の機関車 + 混載貨車を出す（std なら標準軌）。(産業の表, 駅の西の端 2 つ, 線の y) を返す。"""
+def place_freight_chain(game, ox, std=False, rail=None):
+    """木材の連鎖を置き、最後の区間の機関車 + 混載貨車を出す（std なら標準軌。rail は (線路, 車庫, 駅, waytype, 機関車, 貨車) で差し替える）。(産業の表, 駅の西の端 2 つ, 線の y) を返す。"""
     way, depot_name, station_name, wt = (("pak256_rail", "pak256_rail_depot", "pak256_freight_station", "wt_rail") if std
                                          else ("pak256_wide_rail", "pak256_wide_rail_depot", "pak256_wide_freight_station", "wt_maglev"))
     loco, wagon = (("pak256_diesel_loco", "pak256_mixed_wagon") if std else (LOCO, WAGON))
+    if rail:
+        way, depot_name, station_name, wt, loco, wagon = rail
     oy = wood_run.OY
     ns = argparse.Namespace(table_production=False, wait_full=False)
     fact, roads, stops = wood_run.layout("spur")
+    if rail:  # モノレールは道と平面で交われないので、列車が運ぶ店の側の道と荷役所を敷かない
+        roads = tuple(r for r in roads if r[0][0] < 30)
+        stops = [st for st in stops if st[0] < 30]
     wood_run.place(game, ns, ox, fact, roads, stops)
     # 先の 2 区間（木材・板）はトラック。家具のトラックは出さない（家具は広軌の貨車が運ぶ）
     dx, dy = ox + 10, oy + 12
