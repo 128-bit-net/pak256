@@ -399,6 +399,8 @@ pak256_mail_van
 Mail Van
 pak256_coal_wagon
 Coal Wagon
+pak256_oil_wagon
+Tank Wagon
 pak256_log_wagon
 Log Wagon
 pak256_mixed_wagon
@@ -431,6 +433,8 @@ pak256_post_truck
 Post Van
 pak256_coal_truck
 Coal Truck
+pak256_oil_truck
+Tank Truck
 pak256_log_truck
 Log Truck
 pak256_furniture_truck
@@ -468,7 +472,7 @@ Coal
 Oel
 Crude Oil
 Gasoline
-Gasoline
+Petrol
 Holz
 Wood
 Bretter
@@ -489,7 +493,3 @@ CATEGORY_06
 Long goods
 CATEGORY_07
 Farm produce
-pak256_oil_truck
-Tank Truck
-pak256_oil_wagon
-Tank Wagon

@@ -517,6 +517,8 @@ pak256_mail_van
 郵便車
 pak256_coal_wagon
 石炭の貨車
+pak256_oil_wagon
+石油のタンク車
 pak256_log_wagon
 長物用の貨車
 pak256_mixed_wagon
@@ -549,6 +551,8 @@ pak256_post_truck
 郵便バン
 pak256_coal_truck
 石炭トラック
+pak256_oil_truck
+タンクローリー
 pak256_log_truck
 長物用のトラック
 pak256_furniture_truck
@@ -607,7 +611,3 @@ CATEGORY_06
 長尺貨物
 CATEGORY_07
 農産物
-pak256_oil_truck
-タンクローリー
-pak256_oil_wagon
-石油のタンク車

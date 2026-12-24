@@ -46,6 +46,7 @@ ALLOW = {
     "city/town_buildings/factory": 2.0,   # れんがに接する縦どい・屋根の縁・ひさしの混色
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
+    "industry/oil_chain/gas_station_b": 1.5,  # 大屋根の下の舗装: 地面の光の昼の打ち消し（back の値）と、わずかに暖色の舗装が 8 段の境に乗る
 }
 
 

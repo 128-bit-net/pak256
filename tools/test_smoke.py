@@ -61,6 +61,7 @@ class SmokeTest(unittest.TestCase):
         got = {os.path.basename(p)[: -len(".yaml")]: n for p, n in references().items()}
         self.assertEqual(got, {
             "coal_power_plant": "pak256_smoke_chimney",
+            "refinery": "pak256_smoke_chimney",
             "sawmill": "pak256_smoke_chimney",
             "railcar": "pak256_smoke_diesel",
             "railcar_2": "pak256_smoke_diesel",
