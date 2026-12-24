@@ -277,9 +277,7 @@ def unit_mansard(k, x0, x1):
     D = W.sub(0, L, -0.18)
     for i, u in enumerate(spread(0.5, L - 0.5, 3)):
         S.dormer(k, D, u, zb + 0.35, 1.9, 1.95, 1.6, "tile_s", "white", light="warm" if i == 0 else None, cur=140 + i)
-    D = B.sub(0, L, -0.18)
-    for i, u in enumerate(spread(0.5, L - 0.5, 3)):
-        S.dormer(k, D, u, zb + 0.35, 1.9, 1.95, 1.6, "tile_s", "white", cur=150 + i)
+    # 裏の斜面に屋根窓は付けない（配置 0・1 では面が見えず、屋根の奥の縁の黒いこぶに見える）
     shop(k, B, 0, L, "white", (L * 0.62,), 5, 67, "teal", "ivory")
     rear(B, spread(0.4, L - 0.4, 4), 28, lit={(0, 3)}, zs=(Z1,), w=1.35, h=1.95)
     for i in range(1, 8):                                # 亜鉛の板の継ぎ目

@@ -349,15 +349,16 @@ def plaza(k):
             k.rod("foam", c + 3.0 * math.cos(a), c + 3.0 * math.sin(a), Z0 + 0.7, Z0 + 0.83, 0.42, n=8)
     for i in (0, 2, 3, 11, 5, 6, 8, 9):                  # 輪に並ぶ木と花（入口への道と、左右の角は空ける）
         a = 2 * math.pi * (i + 0.5) / 12
-        x, y = c + 10.1 * math.cos(a), c + 10.1 * math.sin(a)
+        x, y = c + 10.1 * math.cos(a), c + 10.1 * math.sin(a) - (1.3 if i == 5 else 0.0)      # 5 番は喫茶の席と同じ理由で奥へ寄せる
         if i in (0, 2, 3, 11):
             S.street_tree(k, x, y, 5.2 + 0.2 * (i % 3), 1.6, 620 + i)
         else:
             S.planter(k, x - 0.9, x + 0.9, y - 0.9, y + 0.9, Z0, 0.55, "wstone", 640 + i, "flower")
     for x, y, ax in ((c - 8.1, c, "y"), (c + 8.1, c, "y"), (c, c - 8.1, "x"), (c, c + 8.1, "x")):
         S.bench(k, x, y, 2.4, ax)
-    for v in (37.0, 41.2, 45.4):                         # 喫茶の席
-        S.parasol(k, 24.0, v, Z0 + 0.03, 1.35, "ivory", "wine")
+    # 喫茶の席。西の棟の側は、x + y が棟の角（D + E）より 2m ほど小さい所までに置く（配置 1 で、棟の右端から数画素だけはみ出して見えないように）
+    for v, u in ((37.0, 36.0), (41.2, 39.9), (45.4, 43.8)):
+        S.parasol(k, 24.0, u, Z0 + 0.03, 1.35, "ivory", "wine")
         S.parasol(k, v, 24.0, Z0 + 0.03, 1.35, "ivory", "navy")
     for x, y in ((29.6, 24.6), (24.6, 29.6), (24.8, 50.2), (50.2, 24.8), (50.0, 50.0)):
         S.lamp(k, x, y, 4.4)
