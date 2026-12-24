@@ -37,8 +37,8 @@ LAYOUTS, SEASONS = 4, ("summer", "winter")
 N, CELL, ORIGIN = 4, 512, (256, 320)       # 敷地の一辺（タイル）・セルの px・セルの中の足元の菱形の中心
 SITE_ORIGIN = (512, 640)                   # 全体の絵の中の敷地の中心（stadium.py の CELL / 2・ORIGIN_Y）
 VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
-GLOW = lights.alpha_of(8)                  # 芝の薄い灯り（floor の印の面）の α。lights.LIGHTS の floor（110）では、夜に芝だけが黄色く浮く
-GLOW_EDGE = lights.alpha_of(3)             # その縁の角の画素の α（light）
+GLOW = lights.alpha_of(5)                  # 芝の薄い灯り（floor の印の面）の α。lights.LIGHTS の floor（110）では、夜に芝だけが黄色く浮く
+GLOW_EDGE = lights.alpha_of(2)             # その縁の角の画素の α（light）
 
 
 def fill_bottom(full, parts):
