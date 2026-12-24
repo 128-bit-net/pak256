@@ -121,6 +121,10 @@ class TownBlocksTableTest(unittest.TestCase):
             with open(path_of(D.name_of(b, suffix)), encoding="utf-8", newline="") as f:
                 self.assertEqual(f.read(), TABLE_OF[b["key"]].table(b, suffix, order), (b["key"], suffix))
 
+    def test_slab_flats_shares_the_row_shops_level(self):
+        """上の段にすると、同じ 3×1 の店の列を建て替えて消す（#1094）。"""
+        self.assertEqual(VALUES["slab_flats"][1], VALUES["row_shops"][1])
+
     def test_values(self):
         self.assertEqual({D.name_of(b, s) for b, s, _ in ITEMS}, set(VALUES))
         for name, want in VALUES.items():
