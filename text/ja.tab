@@ -7,6 +7,10 @@ pak256_airport
 空港
 pak256_hangar
 格納庫
+pak256_heliport
+ヘリポートの離着陸場
+pak256_heliport_stop
+ヘリポートの乗り場
 pak256_runway_large
 大型の滑走路
 pak256_runway_shoulder_ew_n
@@ -545,6 +549,10 @@ pak256_airliner_dc10
 広胴三発ジェット旅客機
 pak256_airliner_md90
 中型後部エンジンジェット旅客機
+pak256_helicopter
+旅客ヘリコプター
+pak256_cargo_drone
+貨物ドローン
 pak256_monorail
 モノレール
 pak256_narrow_diesel_loco

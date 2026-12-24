@@ -92,6 +92,9 @@ def build(variant): ...   # その変種の物を作る
 - 複数のタイルにまたがる大きい物は、`TILES = (cx, cy, nx, ny)`（cx・cy は敷地の中心の座標、nx・ny はタイル数）を書く。`run.py` がタイル番号の絵（`<変種>_tiles.png`）も描き、`tools/blender/cells.py` がセルに切る。
 - 地面の土のように隣の升と接する材質は、ノイズを升の 1 辺で一周させる（x・y を円に巻いた 4 次元のノイズ。`objects/gui/blender/construction.py` の `periodic`、道のコンクリートは `tools/ami_way_concrete.py`）。
 - `from common import ...`（`tools/blender/common.py`）と、同じフォルダの部品、`tools/blender/vehicle_parts.py`（線路の車両の共通部品）・`tools/blender/wagon_parts.py`（貨車と郵便車の共通部品）を import できる。隣の物の部品を読むときは `sys.path` にそのフォルダを足す（付随車が電動車の `parts_*.py` を読む形）。環境変数や乱数の種を読まない（描き直しが環境で変わるため。`tools/test_blender_art.py` が `os.environ` を見る）。
+- 部品の多い物の組み立てに `bpy.ops` を使わない。`bpy.ops` は呼ぶたびに場面の全部を更新するので、組み立ての時間が部品の数の 2 乗で伸びる（箱 922 個のマンションで 89.6 秒）。共通部品の `box`・`cyl` は `bmesh` で形を作り、残る物（名前・位置・頂点と面の並び・UV・材質・角の丸め・親・選択・今の物）は `bpy.ops` の版と同じ（[#1100](https://github.com/128-bit-net/pak256/issues/1100)。`tools/test_blender_art.py` の `ShapeTest` が、Blender があれば比べる。[記録](records/2026-12-24_box-data-api.md)）。
+  - `box`・`cyl` は場面を更新しないので、置いた物の `matrix_world` を読む前に `bpy.context.view_layer.update()` を呼ぶ。
+  - `bmesh` で作った面には、選んだ印（`f.select = True`）を付ける。印が無いと、角を丸めた後の面の並びが変わり、絵が変わることがある。
 - カメラ・光・縮尺（`common.setup`）は変えない。例外は起動のロゴの場面（`objects/gui/blender/logo_scene.py`）で、384 四方の絵の中で車両を右へ寄せるため `shift_x` だけを足す（縮尺・`shift_y` は既定と同じ値）。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
 - 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
