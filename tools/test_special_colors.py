@@ -112,6 +112,17 @@ ALLOWED = {
     "objects/station/wide_stops/wide_train_station.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#964）
     "objects/station/wide_stops/wide_freight_station.png": _RAIL_STOP + (0xC9C9C9, 0x57656F),  # 名板の文字・街灯の頭と、倉庫の窓の夜の灯り（#964）
     # 屋根の縁の帯の会社の色1（上面は段 6、見える 2 辺の側面は段 5・4。屋根の面は灰。#1011）
+    "objects/station/rail_stops/train_station_terminus.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 改札の小屋の窓・名板・時計・街灯・車止めの灯の夜の灯り（#1086）
+    "objects/station/rail_stops/train_station_both.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#1086）
+    "objects/station/rail_stops/train_station_bridge.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # 橋の窓・名板・街灯の夜の灯り（#1086）
+    "objects/station/narrow_stops/narrow_train_station_terminus.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 改札の小屋の窓・名板・時計・街灯・車止めの灯の夜の灯り（#1086）
+    "objects/station/narrow_stops/narrow_train_station_both.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#1086）
+    "objects/station/narrow_stops/narrow_train_station_bridge.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # 橋の窓・名板・街灯の夜の灯り（#1086）
+    "objects/station/wide_stops/wide_train_station_terminus.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 改札の小屋の窓・名板・時計・街灯・車止めの灯の夜の灯り（#1086）
+    "objects/station/wide_stops/wide_train_station_both.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#1086）
+    "objects/station/wide_stops/wide_train_station_bridge.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # 橋の窓・名板・街灯の夜の灯り（#1086）
+    "objects/station/station_houses/station_house_small.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
+    "objects/station/station_houses/station_house_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
     "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 標識の板の白と緑の印の夜の灯り（#964）

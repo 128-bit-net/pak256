@@ -24,6 +24,7 @@ ART = (
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
     "station/wide_stops/wide_train_station", "station/wide_stops/wide_freight_station",
     "station/monorail_stops/monorail_station", "station/monorail_stops/monorail_station_elev",
+    *(f"station/{g}_stops/{p}train_station_{k}" for g, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("terminus", "both", "bridge")),
     "ground/temperate/basement",
 )
 # 夜の灯りを置いた絵（#938）。段は灯りを置く前にそろえる（render.lit_cells・産業の lit.render_seasons の level）。灯りの下の画素は昼の打ち消しで色を変えるので、
@@ -35,6 +36,7 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
            "city/town_buildings/office_campanile", "city/town_buildings/office_slant",
            "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
+           "station/station_houses/station_house_small", "station/station_houses/station_house_large",
            "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
            "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved") + LIT_INDUSTRY
@@ -83,6 +85,7 @@ def levelled_names():
     names.update(f"city/town_buildings/{k}" for k in _load("city/town_buildings/blender/render_buildings.py").GREY_KEYS)
     names.update(f"station/ports/{k}" for k in _load("station/ports/blender/render_ports.py").PORTS)
     names.update(f"station/{folder}/{k}" for k, (_, folder, _) in _load("station/rail_stops/blender/render_rail.py").STOPS.items())
+    names.update(f"station/station_houses/{k}" for k in _load("station/station_houses/house_layout.py").HOUSES)
     names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
     names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
     return names
@@ -100,7 +103,8 @@ class GreyArtTest(unittest.TestCase):
         """名前を文字列で書かない呼び方をするスクリプトが増えたら、levelled_names に足すまで落ちる（#1033）。"""
         computed = {"city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
                     "city/town_buildings/blender/render_buildings.py",
-                    "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py"}
+                    "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py",
+                    "station/station_houses/blender/render_houses.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
             with open(path, encoding="utf-8") as f:

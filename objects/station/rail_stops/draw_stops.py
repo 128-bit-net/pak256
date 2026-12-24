@@ -6,6 +6,8 @@ PNG は blender/render_rail.py（Blender。#847・#848）が描く。狭軌・�
   EW は u の向き（右下）。南は +v、東は +u。奥の向きは、c を 1 - c に写して、全部を後ろの絵に描く（前の絵は空。車の下になる）。
 - 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 16 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
+- 向きの数は物ごとの layouts（省くと 16。#1086）。両側ホーム・跨線橋は 8（上の 0〜7 と同じ並び）、行き止まりは 4（0 = 線路が南へつながる、1 = 東、2 = 北、3 = 西。本体が行き止まりの升にだけ建てる）。
+  シートの列の数も向きの数。ほかの並びは同じ。狭軌・広軌の駅は VARIANTS から variants() で作る。
 
 使い方（書き出した表は git に入れる）:
     python -X utf8 objects/station/rail_stops/draw_stops.py
@@ -13,8 +15,26 @@ PNG は blender/render_rail.py（Blender。#847・#848）が描く。狭軌・�
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LAYOUTS = 16  # 向きの数（後ろの 8 は線路の奥のホーム）
+LAYOUTS = 16  # 片側の駅の向きの数（後ろの 8 は線路の奥のホーム）。ほかの数の物は layouts を持つ
 HEADER = "# 駅（docs/stations.md）。この表は draw_stops.py、PNG は rail_stops/blender/render_rail.py が書き出す。"
+
+# 1 枚の升に両側のホームがある駅（#1086）: 名前 → (向きの数, 説明)。狭軌・広軌も同じ
+VARIANTS = {
+    "train_station_terminus": (4, "行き止まりの駅（旅客・郵便）。両側のホームを線路の先でつなぎ、車止めの後ろに改札の小屋"),
+    "train_station_both": (8, "両側にホームのある駅（旅客・郵便）"),
+    "train_station_bridge": (8, "跨線橋のある駅（旅客・郵便）。両側のホームを、線路をまたぐ屋根つきの橋と階段でつなぐ"),
+}
+
+
+def variants(waytype, prefix="", gauge=""):
+    """VARIANTS の駅の STOPS の項。prefix は名前の頭（narrow_ など）、gauge は説明の頭。"""
+    return {prefix + key: dict(
+        name=f"pak256_{prefix}{key}",
+        dat={"waytype": waytype, "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
+        note=gauge + note,
+        layouts=n,
+    ) for key, (n, note) in VARIANTS.items()}
+
 
 STOPS = {
     "train_station": dict(
@@ -38,6 +58,7 @@ STOPS = {
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="高架の貨物の駅。高架の床の中に収まる細いホームに、れんがの壁の倉庫と荷",
     ),
+    **variants("track"),
 }
 
 
@@ -55,6 +76,7 @@ def image(key, row, i, share=False):
 
 
 def table(key, o):
+    layouts = o.get("layouts", LAYOUTS)
     lines = [
         HEADER,
         "# 1 タイル = 26.4m の縮尺（docs/buildings.md）。",
@@ -69,14 +91,14 @@ def table(key, o):
     lines += [
         "noinfo: 1",
         "allow_underground: 2",
-        f"dims: 1,1,{LAYOUTS}",
+        f"dims: 1,1,{layouts}",
         f"icon: \"> {key}.2.0\"",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
-    for i in range(LAYOUTS):
+    for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i, i in o.get('summer_back', ()))}}}}}}}}}")
     lines.append("frontimage:")
-    for i in range(LAYOUTS):
+    for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
