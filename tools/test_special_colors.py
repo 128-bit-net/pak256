@@ -29,6 +29,9 @@ ALLOWED = {
     "objects/industry/wood_chain/furniture_factory.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・看板・荷台の作業灯（#975・#1004）
     "objects/industry/wood_chain/furniture_store.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・看板（#975）
     "objects/industry/oil_chain/gas_station_a.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・給油機の灯り・地面の光・看板（#1087）
+    "objects/industry/oil_chain/gas_station_b.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・計器の窓・地面の光・看板（#1087）
+    "objects/industry/oil_chain/refinery.png": (0x57656F, 0x4D4D4D, 0xFF211D),  # 夜の窓・作業灯・塔と煙突の赤い灯（#1087）
+    "objects/industry/oil_chain/oil_field.png": (0x57656F, 0x4D4D4D),  # 夜の詰所の窓・作業灯（#1087）
     "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
     "objects/city/town_buildings/shop.png": (0x57656F,),
     "objects/city/town_buildings/store.png": (0x57656F,),

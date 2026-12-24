@@ -10,6 +10,8 @@ import os
 
 import numpy as np
 
+from specialcolors import SPECIAL, safe
+
 SNOW_FLOOR_ALPHA = 52   # floor（α110）の 0.4 倍は灯りが出る下限を下回るので、下限の段にする
 
 
@@ -66,5 +68,9 @@ def level(img, clear=(231, 255, 255)):
     if a.shape[2] == 4:
         fixed |= a[..., 3] == 0
     a[..., :3] = even_faces(rgb, fixed)
+    for c in SPECIAL:  # ならした平均が本体の特別な色（夜も明るい灰など）に当たった画素は、青を 1 ずらす
+        hit = ~fixed & (a[..., 0] == c >> 16) & (a[..., 1] == (c >> 8 & 255)) & (a[..., 2] == (c & 255))
+        if hit.any():
+            a[..., :3][hit] = safe((c >> 16, c >> 8 & 255, c & 255))
     img.paste(Image.fromarray(a, img.mode))
     return img

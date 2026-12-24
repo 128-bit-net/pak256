@@ -27,8 +27,8 @@ def scene_box(t, snow=False):
 OIL_FIELD = dict(
     key="oil_field", name="pak256_oil_field", w=2, h=2, seasons=2, scene=scene_box,
     lit=True,
-    # ポンプの首振り。8 コマで 1 往復（2 秒）。ポンプは (0, 1) と (1, 1) のタイルにある
-    anim={"phases": 8, "time": 250, "tiles": [(0, 1), (1, 1)]},
+    # ポンプの首振り。8 コマで 1 往復（2 秒）。ポンプの腕と頭が 4 つのタイルすべてに掛かる
+    anim={"phases": 8, "time": 250, "tiles": [(0, 0), (1, 0), (0, 1), (1, 1)]},
     png_by="blender/render_oil_field.py",
     dat={
         "location": "Land", "mapcolor": 76, "distributionweight": 1,
