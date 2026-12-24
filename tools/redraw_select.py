@@ -167,12 +167,16 @@ KNOWN_CALLS = {
         'Image.open(path)',
         "open(log, encoding='utf-8', errors='replace')",
         'os.listdir(workdir)',
-        'subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, timeout=timeout)',
+        'subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, env=env)',
         'sys.path: tools',
     },
     "tools/blender/run.py": {
         "importlib.util.spec_from_file_location('blender_model', path)",
         'sys.path: os.path.dirname(os.path.abspath(path))',
+    },
+    "tools/blender/slots.py": {   # GPU の鍵を待った時間のファイル（build/）と、AMI の render_slots の場所
+        "open(path, encoding='ascii')",
+        'sys.path: environ[POOL_ENV]',
     },
     "tools/blender/shadow.py": {
         'Image.open(path)',
