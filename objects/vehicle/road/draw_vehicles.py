@@ -119,6 +119,17 @@ def rows2(deck_kind, deck_top, *loads, stakes=None):
 LOAD_KINDS = ("coal", "load")
 BED_KINDS = ("bed", "deck")
 
+# --- タンクローリー（#1087）。外接の検査の箱。大きさは oil_truck.py と同じ（実物 7.6m を length 8 の描く長さに） ---
+OIL_SCALE = (1.32, 1.87)  # (幅, 高さ) の倍率。幅はタンクが細い分、石炭のトラックより広い
+_OL = 8 * V.M_PER_UNIT
+_OX = _OL / 7.6  # 長さの倍率
+PARTS_OIL = (  # 外接の検査の箱。描いた絵の外接に合わせた（鼻の低いフード・後ろに寄った運転台の屋根・タンク）
+    (-0.25 * _OX, -_OL, 2.1 * OIL_SCALE[0], 0.15, 0.6, (40, 40, 44), "chassis"),
+    (0.0, -2.9 * _OX, 1.7 * OIL_SCALE[0], 0.6, 1.5, (176, 52, 44), "cab"),
+    (-2.2 * _OX, -2.9 * _OX, 2.2 * OIL_SCALE[0], 0.6, 2.39, (176, 52, 44), "roof"),
+    (-2.9 * _OX, -_OL, 2.34 * OIL_SCALE[0], 0.6, 2.25, (206, 208, 206), "bed"),
+)
+
 # --- 路線バスの世代 2（#676）と郵便のトラックの世代 2（#677）の、外接枠と試験の絵に使う色と高さ（絵は Blender で描く） ---
 CITY_RED = (176, 50, 44)
 CITY_BAND = (128, 128, 132)
@@ -201,6 +212,19 @@ VEHICLES = [
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（coal_truck/blender/render_coal_truck.py。#763）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
+    },
+    {
+        "name": "pak256_oil_truck", "dir": "oil_truck", "stem": "oil_truck", "title": "タンクローリー", "style": "boxes",
+        "real_length_m": 7.6, "width_m": 2.4, "standards": "タンクローリー",
+        # 手本は pak128 の Praga_N_Cistern。大きさは石炭のトラックにそろえる
+        "target_px": (86, 22, 26), "length": 8, "scale": OIL_SCALE,
+        "engine_type": "diesel", "freight": "Oel", "payload": 6, "power": 30, "speed": 40, "gear": 90,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 154000, "runningcost": 13, "intro_year": 1930,
+        "note": "値は pak128 の Praga_N_Cistern に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": (PARTS_OIL, PARTS_OIL),  # 積み荷はタンクの中で見えないので、空と積んだ絵は同じ形
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "blender": True,  # 絵は Blender で描く（oil_truck/blender/render_oil_truck.py。#1087）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
     },
     {
         "name": "pak256_log_truck", "dir": "log_truck", "stem": "log_truck", "title": "長物用のトラック", "style": "boxes",

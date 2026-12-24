@@ -273,6 +273,14 @@ pak256_furniture_factory
 家具工場
 pak256_furniture_store
 家具店
+pak256_oil_field
+油田
+pak256_refinery
+製油所
+pak256_gas_station_1930
+給油所
+pak256_gas_station
+給油所
 pak256_rail
 線路
 pak256_rail_elev
@@ -553,6 +561,8 @@ pak256_electric_loco_2
 電気機関車 2 形
 pak256_electric_loco
 電気機関車
+pak256_oil_wagon
+石油のタンク車
 pak256_bus
 バス
 pak256_city_bus
@@ -573,6 +583,8 @@ pak256_furniture_truck
 混載用のトラック
 pak256_furniture_truck_2
 混載用のトラック 2 形
+pak256_oil_truck
+タンクローリー
 pak256_tram
 路面電車
 pak256_city_tram
@@ -609,6 +621,10 @@ Bretter
 板
 Moebel
 家具
+Oel
+原油
+Gasoline
+ガソリン
 CATEGORY_01
 小口貨物
 CATEGORY_02
