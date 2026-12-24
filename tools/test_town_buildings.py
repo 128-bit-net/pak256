@@ -63,6 +63,8 @@ def season_problems(stem, backimage):
 def front_problems(stem, frontimage, layouts=1):
     """frontimage の季節の添字の崩れを返す。配置 n・コマ p の絵はシートの layouts * (p + 1) + n 行目で、冬だけ右（列 1）。"""
     problems = []
+    if frontimage and sorted(frontimage) != list(range(layouts)):
+        problems.append(f"front の配置が {sorted(frontimage)}（0〜{layouts - 1} が要る）")
     for layout in sorted(frontimage or {}):
         for phase, seasons in enumerate(frontimage[layout][0][0][0].values()):
             for nr, name in seasons.items():
@@ -291,6 +293,11 @@ class TownBuildingSeasonTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(buildings()), "街の建物の表が見つからない")
 
+    def test_height_clearance_of_turned_buildings(self):
+        """8 向きにした物は、1 向きのときに本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。"""
+        got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
+        self.assertEqual(got, {"apartment_tile": 2, "house_small": 0, "row_house": 0})
+
     def test_season_indices_and_sheets(self):
         for p, d in buildings():
             stem = os.path.splitext(os.path.basename(p))[0]
@@ -366,6 +373,10 @@ class CheckerSelfTest(unittest.TestCase):
         img = self.shaded()
         img.putpixel((128, CELL + 192), (0x57, 0x65, 0x6F, 200))
         self.assertEqual((light_pixels(img), lights_off_building(img)), (((1, 0),), 1))
+
+    def test_front_missing_layout_fails(self):
+        one = {0: {0: {0: {0: {0: "a.2.0", 1: "a.2.0", 2: "a.2.1", 3: "a.2.0"}}}}}
+        self.assertEqual(len(front_problems("a", {0: one}, layouts=2)), 1)
 
     def test_front_winter_on_summer_cell_fails(self):
         bad = {0: {0: {0: {0: {0: {0: "a.1.0", 1: "a.1.0", 2: "a.1.0", 3: "a.1.0"}}}}}}

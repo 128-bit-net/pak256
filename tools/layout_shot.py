@@ -28,7 +28,7 @@ W, H = 420, 400    # 1 コマ
 
 
 def layouts_in_save(path, size=SAVE_SIZE):
-    """xml の保存データから、建物の升 (x, y) → 配置の番号（1×1 の建物）。"""
+    """xml の保存データから、建物の升 (x, y) → (名前, 配置の番号)（1×1 の建物）。"""
     with open(path, "rb") as f:
         parts = f.read().split(b"<planquadrat_t>")[1:]
     if len(parts) != size * size:
@@ -37,7 +37,7 @@ def layouts_in_save(path, size=SAVE_SIZE):
     for i, part in enumerate(parts):
         if b"<gebaeude_t>" in part:
             m = BUILDING.search(part)
-            out[(i % size, i // size)] = int(m.group(2))
+            out[(i % size, i // size)] = (m.group(1).decode(), int(m.group(2)))
     return out
 
 
@@ -87,9 +87,9 @@ def main(argv=None):
         with Image.open(path) as img:
             cell = img.convert("RGB").crop((cx - W // 2, cy - 250, cx + W // 2, cy + 150))
         d = ImageDraw.Draw(cell)
-        got = layouts.get(plot(row, n))
-        if got != n:
-            wrong.append(f"{a.names[row]} 道が{CASES[n]}: 番号 {got}（期待 {n}）")
+        name, got = layouts.get(plot(row, n), (None, None))
+        if (name, got) != (a.names[row], n):
+            wrong.append(f"{a.names[row]} 道が{CASES[n]}: {name} の番号 {got}（期待 {n}）")
         d.rectangle((0, 0, W, 28), fill=(0, 0, 0))
         d.text((8, 2), f"道が{CASES[n]}・番号 {got}（期待 {n}）", font=font, fill=(255, 255, 255))
         # 画面の道の位置: 南 = 左下、東 = 右下、北 = 右上、西 = 左上
