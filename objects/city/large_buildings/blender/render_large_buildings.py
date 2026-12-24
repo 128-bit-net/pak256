@@ -19,8 +19,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)  # objects/city/large_buildings/
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
-for _p in (os.path.join(ROOT, "objects", "city", "headquarters", "blender"), OUT, os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")):
-    sys.path.insert(0, _p)
+sys.path.insert(0, os.path.join(ROOT, "objects", "city", "headquarters", "blender"))
+sys.path.insert(0, OUT)
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
 import lights  # noqa: E402
 import post  # noqa: E402
