@@ -1,0 +1,931 @@
+{
+ "scale": 0.5,
+ "columns": 4,
+ "items": [
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "objects/city/attraction/stadium.png",
+    "objects/city/attraction/stadium.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       8,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       8,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       8,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 3,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       3
+      ],
+      [
+       8,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       9,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       1
+      ],
+      [
+       9,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       2
+      ],
+      [
+       9,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 3,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       3
+      ],
+      [
+       9,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 2,
+     "cells": [
+      [
+       2,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 2,
+     "cells": [
+      [
+       2,
+       1
+      ],
+      [
+       10,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 2,
+     "cells": [
+      [
+       2,
+       2
+      ],
+      [
+       10,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 3,
+     "y": 2,
+     "cells": [
+      [
+       2,
+       3
+      ],
+      [
+       10,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 3,
+     "cells": [
+      [
+       3,
+       0
+      ],
+      [
+       11,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 3,
+     "cells": [
+      [
+       3,
+       1
+      ],
+      [
+       11,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 3,
+     "cells": [
+      [
+       3,
+       2
+      ],
+      [
+       11,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 3,
+     "y": 3,
+     "cells": [
+      [
+       3,
+       3
+      ],
+      [
+       11,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "objects/city/large_buildings/department_store_rooftop.png",
+    "objects/city/large_buildings/department_store_rooftop.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       5,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       1
+      ],
+      [
+       5,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "objects/city/large_buildings/office_tower_twin.png",
+    "objects/city/large_buildings/office_tower_twin.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       5,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       1
+      ],
+      [
+       5,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_buildings/office_campanile.png",
+    "objects/city/town_buildings/office_campanile.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       8,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_towers/twin_towers.png",
+    "objects/city/town_towers/twin_towers.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       3
+      ],
+      [
+       4,
+       3
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       4
+      ],
+      [
+       4,
+       4
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       5
+      ],
+      [
+       4,
+       5
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 2,
+     "cells": [
+      [
+       0,
+       6
+      ],
+      [
+       4,
+       6
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 2,
+     "cells": [
+      [
+       0,
+       7
+      ],
+      [
+       4,
+       7
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 2,
+     "cells": [
+      [
+       0,
+       8
+      ],
+      [
+       4,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 512,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_blocks/corner_l.png",
+    "objects/city/town_blocks/corner_l.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       0,
+       3
+      ],
+      [
+       4,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_blocks/row_shops.png",
+    "objects/city/town_blocks/row_shops.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_buildings/house_solar.png",
+    "objects/city/town_buildings/house_solar.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       8,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/industry/oil_chain/refinery.png",
+    "objects/industry/oil_chain/refinery.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       6,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       2
+      ],
+      [
+       6,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       7,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       1
+      ],
+      [
+       7,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       2
+      ],
+      [
+       7,
+       2
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 2,
+     "cells": [
+      [
+       2,
+       0
+      ],
+      [
+       8,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 2,
+     "cells": [
+      [
+       2,
+       1
+      ],
+      [
+       8,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 2,
+     "y": 2,
+     "cells": [
+      [
+       2,
+       2
+      ],
+      [
+       8,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/industry/oil_chain/oil_field.png",
+    "objects/industry/oil_chain/oil_field.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ]
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       5,
+       0
+      ]
+     ]
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cells": [
+      [
+       1,
+       1
+      ],
+      [
+       5,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/city/town_buildings/shop_convenience.png",
+    "objects/city/town_buildings/shop_convenience.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       8,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cell": 256,
+   "tile": 256,
+   "layers": [
+    "objects/industry/oil_chain/gas_station_a.png",
+    "objects/industry/oil_chain/gas_station_a.png"
+   ],
+   "tiles": [
+    {
+     "x": 0,
+     "y": 0,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       2,
+       0
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "versions": [
+  {
+   "name": "v0.19.0-added",
+   "ref": "origin/main",
+   "night": true
+  }
+ ]
+}

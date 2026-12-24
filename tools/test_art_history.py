@@ -41,6 +41,13 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertEqual(out.getpixel((left[1] + 1, line)), (255, 255, 255))
         self.assertEqual(out.getpixel((left[0] + 3, line)), art_history.BACKGROUND)
 
+    def test_scale_below_one_shrinks_the_picture(self):
+        part = Image.new("RGBA", (40, 40), (200, 0, 0, 255))
+        full = art_history.compose([[part]], [(40, 40)], 1)
+        half = art_history.compose([[part]], [(40, 40)], 0.5)
+        self.assertEqual(half.size, (full.width // 2, full.height // 2))
+        self.assertEqual(half.getpixel((half.width // 2, half.height // 2)), (200, 0, 0))
+
     def test_night_darkens_and_keeps_lit_window_colour(self):
         lit = art_history.night_of(sheet_with(2, (0x57, 0x65, 0x6F)))
         self.assertEqual(lit.getpixel((2, 4))[:3], (0xD3, 0xC3, 0x80))
