@@ -17,7 +17,7 @@ from common import box, mat
 from parts_corner import outset, poly
 from parts_ground import EDGE, H, Site
 from site_apartment import apartment_tile_corner, apartment_tile_yard
-from site_apartment_2 import apartment_gable_corner, apartment_gable_yard
+from site_apartment_2 import apartment_corner, apartment_gable_corner, apartment_gable_yard, apartment_yard
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
@@ -381,7 +381,7 @@ SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, 
 # 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地, 番号 4〜7 の敷地)}
 TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
-          "apartment_gable": (apartment_gable_yard, apartment_gable_corner)}
+          "apartment_gable": (apartment_gable_yard, apartment_gable_corner), "apartment": (apartment_yard, apartment_corner)}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))
                             for what in ("shadow", "site") for season in SEASONS)
 

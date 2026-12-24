@@ -296,7 +296,7 @@ class TownBuildingSeasonTest(unittest.TestCase):
     def test_height_clearance_of_turned_buildings(self):
         """8 向きにした物は、1 向きのときに本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。"""
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
-        self.assertEqual(got, {"apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0})
+        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():

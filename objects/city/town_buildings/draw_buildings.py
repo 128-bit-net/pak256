@@ -131,6 +131,8 @@ BUILDINGS = {
     ),
     "apartment": dict(
         name="pak256_apartment",
+        layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1068）
+        height_clearance=2,   # 上に空けておく段数。1 向きの絵から本体が決めていた値
         years=(1900, 1950),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "res", "level": 3, "chance": 100},
