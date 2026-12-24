@@ -27,6 +27,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass.py`・`render_grass.py`）と、崖の縁の柵（`fence.py`・`render_fence.py`。[ground.md](ground.md)） |
 | `objects/gui/blender/` | 工事中の敷地（`construction.py`・`render_construction.py`。[gui.md](gui.md) の「升に敷く絵」）と、起動のロゴの場面（`logo_scene.py`） |
 | `objects/city/headquarters/blender/` | 本社 3 段のモデル（`headquarters.py`。入口は `hq_1.py`〜`hq_3.py`）、部品（`parts_hq.py`）、描くスクリプト（`render_headquarters.py`） |
+| `objects/city/attraction/blender/` | 競技場（4×4 の観光地。#1113）のモデル（`stadium.py`）、部品（`parts_attraction.py`）、描くスクリプト（`render_stadium.py`。シートの並びはファイルの先頭） |
 | `objects/vehicle/road/bus/blender/` | バスのモデル（`bus.py`）と描くスクリプト（`render_bus.py`） |
 | `objects/vehicle/road/city_bus/blender/` ほか 5 つ | 路線バス・郵便・石炭・長物用・混載用のトラックのモデルと描くスクリプト（[下](#車両郵便トラック路線バス)。#763） |
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |

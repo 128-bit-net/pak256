@@ -35,7 +35,7 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
-           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3",
+           "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3", "city/attraction/stadium",
            "station/station_houses/station_house_small", "station/station_houses/station_house_large") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
