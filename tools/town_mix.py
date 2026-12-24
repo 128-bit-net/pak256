@@ -42,8 +42,8 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SAVE = "flat_1024_left_3"
-# 街が建てる建物の dat のフォルダ（build/dat/city の下）。それぞれ city.<名前>.pak に組む
-CITY_DIRS = ("town_buildings", "large_buildings", "town_blocks", "town_towers")
+# 街が建てる建物の dat のフォルダ（build/dat/city の下）。それぞれ city.<名前>.pak に組む（attraction は街の成長で建つ観光地）
+CITY_DIRS = ("town_buildings", "large_buildings", "town_blocks", "town_towers", "attraction")
 MODES = ("on", "on1990", "shift", "shift2", "shift3", "late", "off")
 # 温帯の 4 都市の位置。雪の台地の 4 都市は x + 512、高さ 8
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
@@ -208,6 +208,11 @@ def read_city_dats(src):
 def make_paks(out, sets):
     import build
     src = os.path.join(ROOT, "build", "dat", "city")
+    # CITY_DIRS に無い建物の pak が写しに残ると、ゲームには建つのに数えから外れる（#1094）。本社は街が建てないので残してよい
+    left = [k for k in sorted(os.listdir(src)) if k not in CITY_DIRS + ("headquarters",)
+            and os.path.exists(os.path.join(ROOT, "build", "pak", f"city.{k}.pak"))]
+    if left:
+        raise RuntimeError(f"数えない建物の pak が build/pak に残っている: {', '.join(left)}（CITY_DIRS に足すか、pak を消してから流す）")
     now, origin = read_city_dats(src)
     for name, spec in sets.items():
         texts = apply_set(now, spec)

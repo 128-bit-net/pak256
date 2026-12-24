@@ -5,8 +5,8 @@
 使い方（標準ライブラリだけ。書き出した表は git に入れる）:
     python -X utf8 objects/city/town_towers/draw_town_towers.py
 
-塔は正方形なので、店の列の L 字と同じく、配置の順を入れ替えた dat を 2 つ作る。長い集合住宅は横長の dat 1 つ
-（縦長の 1×3 は、建て替えで敷地の外の升まで使うことがある。向きは敷地の形で決まる）。名前は保存データに残るので変えない。
+塔は観光地（cur）で、街の成長の値が build_time に一致した時に、空いた 3×3 に 1 回だけ建つ。店のある長い集合住宅は段 4 の商業で、
+横長の dat 1 つ（縦長の 1×3 は、建て替えで敷地の外の升まで使うことがある。向きは敷地の形で決まる）。名前は保存データに残るので変えない。
 """
 import os
 import sys
@@ -15,16 +15,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "town_blocks"))
 import draw_town_blocks as T  # noqa: E402
 
-# dims はシートの配置 0 の (幅 x, 奥行き y)。chance は向き違いの合計。値は町の数え（#1094）で決めた
+# dims はシートの配置 0 の (幅 x, 奥行き y)。値は町の数え（#1094）で決めた。extra は type ごとの行
+# （cur の passengers は建物の段になる。build_time は競技場の 8000 と離す）
 BUILDINGS = (
-    {"key": "twin_towers", "dims": (3, 3), "cell": 512, "type": "com", "level": 4, "chance": 20, "intro": 1985,
+    {"key": "twin_towers", "dims": (3, 3), "cell": 512, "type": "cur", "chance": 100, "intro": 1990, "extra": ("build_time: 12000", "passengers: 50"),
      "note": "店と石の門の低層部の上に事務所の塔と住宅の塔が立ち、広場を持つ再開発の塔"},
-    {"key": "slab_flats", "dims": (3, 1), "cell": 512, "type": "res", "level": 3, "chance": 10, "intro": 1970,
+    {"key": "slab_flats", "dims": (3, 1), "cell": 512, "type": "com", "chance": 15, "intro": 1970, "extra": ("level: 4",),
      "note": "1 階に店を持つ 7〜9 階の長い集合住宅"},
 )
 
-# (名前の後ろ, dat の配置 0・1 が使うシートの配置)。後ろの名前は、配置 0 の正面が向く画面の方角（1 つだけの物は付けない）
-DIRECTIONS = {"twin_towers": (("s", (0, 1)), ("e", (1, 0))),
+# (名前の後ろ, dat の配置 0・1 が使うシートの配置)。1 つだけの物は後ろの名前を付けない
+DIRECTIONS = {"twin_towers": (("", (0, 1)),),
               "slab_flats": (("", (0, 1)),)}
 
 
@@ -37,7 +38,7 @@ def table(b, suffix, order):
         "copyright: pak256.LongScale チーム",
         f"# {b['note']}",
         f"type: {b['type']}",
-        f"level: {b['level']}",
+        *b["extra"],
         f"chance: {b['chance'] // len(DIRECTIONS[b['key']])}",
         f"intro_year: {b['intro']}",
         "# 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）",

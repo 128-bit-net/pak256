@@ -1,6 +1,6 @@
 """敷地が 1×1・2×2 でない形の街の建物と L 字の角地（objects/city/town_blocks/・town_towers/。#1092・#1094）の表と絵の検査。MIT License。
 
-- 表（.yaml）が draw_town_blocks.py の出力と同じ。種別・段・登場年・大きさと、訳がある。L 字と塔の向き違いの 2 つは、同じ絵を配置の順を入れ替えて使う。
+- 表（.yaml）が draw_town_blocks.py の出力と同じ。種別・段（観光地は build_time・passengers）・登場年・大きさと、訳がある。L 字の向き違いの 2 つは、同じ絵を配置の順を入れ替えて使う。
 - 長方形の建物は横長の dat だけ（縦長の dat は、建て替えで隣の建物を壊すことがある）。
 - 全部の dat × 配置 × 升 × 季節の昼の後ろの絵（背景のコマ 0）が空でない。絵の無い升があると、地図を回したときに本体が「保存できないかもしれない」の扱いにする。
 - 特別な色が無い（夜の灯りは front の半透明だけ。街灯の灯りは back の灯りの色）。絵が敷地の菱形より下・左右へ出ず、下の 2 辺は全部塗ってあり、穴が無い。
@@ -29,17 +29,17 @@ import render_town_blocks as R  # noqa: E402
 import render_town_towers as V  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
-# 種別・段・chance（向きごと）・登場年・配置 0 の dims
+# 種別・段（観光地は None）・chance（向きごと）・登場年・配置 0 の dims
 VALUES = {"row_shops": ("com", 2, 100, 1900, "3,1,2"),
           "corner_l_s": ("com", 4, 50, 1920, "2,2,2"), "corner_l_e": ("com", 4, 50, 1920, "2,2,2"),
-          "twin_towers_s": ("com", 4, 10, 1985, "3,3,2"), "twin_towers_e": ("com", 4, 10, 1985, "3,3,2"),
-          "slab_flats": ("res", 3, 10, 1970, "3,1,2")}
+          "twin_towers": ("cur", None, 100, 1990, "3,3,2"),
+          "slab_flats": ("com", 4, 15, 1970, "3,1,2")}
 MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 7000, "slab_flats": 2000}   # 1 つの配置・季節の front の画素の下限
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）
 WARM = {lights._rgb(c) for c in lights._WARM}
 # dat の配置 0・1 が使うシートの配置（表を書くスクリプトとは別に、ここにも書く）
 ORDERS = {"row_shops": (0, 1), "corner_l_s": (0, 1), "corner_l_e": (1, 0),
-          "twin_towers_s": (0, 1), "twin_towers_e": (1, 0), "slab_flats": (0, 1)}
+          "twin_towers": (0, 1), "slab_flats": (0, 1)}
 MODULES = {"town_blocks": D, "town_towers": W}
 BUILDINGS = [b for m in MODULES.values() for b in m.BUILDINGS]
 FOLDER_OF = {b["key"]: f for f, m in MODULES.items() for b in m.BUILDINGS}
@@ -126,8 +126,9 @@ class TownBlocksTableTest(unittest.TestCase):
         for name, want in VALUES.items():
             d = load(name)
             self.assertEqual((d["obj"], d["name"], d["needs_ground"]), ("building", f"pak256_{name}", 1))
-            self.assertEqual((d["type"], d["level"], d["chance"], d["intro_year"], d["dims"]), want)
-            self.assertFalse({"retire_year", "climates", "passengers"} & set(d))
+            self.assertEqual((d["type"], d.get("level"), d["chance"], d["intro_year"], d["dims"]), want)
+            self.assertEqual((d.get("build_time"), d.get("passengers")), (12000, 50) if want[0] == "cur" else (None, None), name)
+            self.assertFalse({"retire_year", "climates"} & set(d))
 
     def test_every_tile_layout_and_season(self):
         """back と front の全部の参照が、シートの決まった行と列を指す。行 = 配置 × 2 + 冬、front は back の 4 行の下。"""

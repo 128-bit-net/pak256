@@ -117,6 +117,8 @@ pak256_department_store_rooftop
 屋上遊園地の百貨店
 pak256_office_tower_twin
 双子の塔のオフィス
+pak256_stadium
+競技場
 pak256_department_store_corner
 角の塔の百貨店
 pak256_office_tower_curved
@@ -127,12 +129,10 @@ pak256_corner_l_s
 広場のある角地のビル
 pak256_corner_l_e
 広場のある角地のビル
-pak256_twin_towers_s
-再開発の塔
-pak256_twin_towers_e
+pak256_twin_towers
 再開発の塔
 pak256_slab_flats
-長い集合住宅
+店のある長い集合住宅
 pak256_citycar_small
 街の車（小型）
 pak256_citycar_sedan
