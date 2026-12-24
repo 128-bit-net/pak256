@@ -27,6 +27,7 @@ STOPS = {
         dat={"waytype": "maglev_track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="広軌の貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷",
     ),
+    **rs.variants("maglev_track", "wide_", "広軌の"),   # 行き止まり・両側ホーム・跨線橋（#1086）
 }
 
 
