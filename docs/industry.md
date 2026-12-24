@@ -1,13 +1,14 @@
 # 産業
 
-産業の dat と絵の決め事。連鎖は 2 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は Blender の写実的な絵（[blender-art.md](blender-art.md)。#831・#832・#866・#883・#887。`draw_industry.py` と `draw_wood_chain.py` は表だけを書く）。pak128 の絵は使っていない。
+産業の dat と絵の決め事。連鎖は 3 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は Blender の写実的な絵（[blender-art.md](blender-art.md)。#831・#832・#866・#883・#887。`draw_industry.py`・`draw_wood_chain.py`・`draw_oil_chain.py` は表だけを書く）。pak128 の絵は使っていない。
 
 | 連鎖 | 置き場 | 足した issue | ゲームでの確かめ |
 |---|---|---|---|
 | 炭鉱 → 発電所 | `objects/industry/coal_chain/` | [#43](https://github.com/128-bit-net/pak256/issues/43) | [記録](records/2026-11-25_coal-industry.md) |
 | 植林地 → 製材所 → 家具工場 → 家具店 | `objects/industry/wood_chain/` | [#248](https://github.com/128-bit-net/pak256/issues/248) | [記録](records/2026-12-02_wood-chain.md) |
+| 油田 → 製油所 → 給油所 | `objects/industry/oil_chain/` | [#1087](https://github.com/128-bit-net/pak256/issues/1087) | [記録](records/2026-12-24_oil-chain.md) |
 
-各連鎖の `draw_*.py`（MIT）が表（`.yaml`）を書き出し、絵（PNG）は各連鎖の `blender/` で描く。描く部品と表を書く部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表がスクリプトの出す物と同じことと、シートの大きさを見る（絵の中身は `redraw_check.py --blender` が見る）。
+各連鎖の `draw_*.py`（MIT）が表（`.yaml`）を書き出し、絵（PNG）は各連鎖の `blender/` で描く。描く部品と表を書く部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`・`objects/industry/oil_chain/draw_oil_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表がスクリプトの出す物と同じことと、シートの大きさを見る（絵の中身は `redraw_check.py --blender` が見る）。
 
 ## 種類
 
@@ -19,6 +20,10 @@
 | `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突（Blender の絵。夏と雪） | 煙突 16m |
 | `pak256_furniture_factory` | 家具工場 / Furniture Factory | 2x2 タイル | のこぎり屋根 5 連の棟・煉瓦の事務所・家具の並ぶ荷台とひさし・家具の印の看板・板の束（Blender の絵。夏と雪） | 屋根の上端まで 9.6m |
 | `pak256_furniture_store` | 家具店 / Furniture Store | 2x2 タイル | 2 階建ての陳列窓の店・奥の倉庫・荷さばき場・大きな椅子の飾り・駐車場（Blender の絵。夏と雪） | 屋上の設備まで 10.4m |
+| `pak256_oil_field` | 油田 / Oil Field | 2x2 タイル | 首を振るポンプ 2 基・分離器・原油のタンク・詰所（Blender の絵。夏と雪。ポンプは 8 コマ） | タンクの上まで約 8m |
+| `pak256_refinery` | 製油所 / Refinery | 3x3 タイル | 蒸留塔・加熱炉・丸いタンク・球形のタンク・配管・煙突（Blender の絵。夏と雪） | 煙突 29m |
+| `pak256_gas_station_1930` | 給油所 / Filling Station（1921〜1970 年） | 1x1 タイル | 小さな事務所・手回しの給油機・ひさし（Blender の絵。夏と雪） | 約 4m |
+| `pak256_gas_station` | 給油所 / Gas Station（1970 年〜） | 1x1 タイル | 平らな大屋根・給油の島・売店（Blender の絵。夏と雪） | 約 5m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
 - 製材所の絵も、発電所に続いて Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。
@@ -28,7 +33,7 @@
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`tools/blender/cells.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした（[standards.md](standards.md) の 5 章）。
 - 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）は付けていない。夜の灯りは下の「夜の灯り」。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
-- 季節の絵は、6 つとも持つ（夏と雪の 2 枚）。2 枚にしたのは、雪で屋根と地面が白くなるのが主な違いで、秋と春の差を描かないため。表の季節の添字は街の建物と同じ並びで、**0・1・3 = 夏、2 = 雪**（[buildings.md](buildings.md) の「季節の絵（冬）」）。本体は絵が 2 枚だと冬にも 0 番（夏）を出し、4 枚なら冬に 2 番を出すので、雪の気候でない土地でも冬には雪の絵になり、街の建物とそろう（`obj/gebaeude.cc` の `effective_season` の読み。[#832](https://github.com/128-bit-net/pak256/issues/832)）。添字の並びは `tools/test_industry.py` が検査する。ゲームでの確かめは [記録](records/2026-12-21_sawmill-astra-b.md)。
+- 季節の絵は、全部の産業が持つ（夏と雪の 2 枚）。2 枚にしたのは、雪で屋根と地面が白くなるのが主な違いで、秋と春の差を描かないため。表の季節の添字は街の建物と同じ並びで、**0・1・3 = 夏、2 = 雪**（[buildings.md](buildings.md) の「季節の絵（冬）」）。本体は絵が 2 枚だと冬にも 0 番（夏）を出し、4 枚なら冬に 2 番を出すので、雪の気候でない土地でも冬には雪の絵になり、街の建物とそろう（`obj/gebaeude.cc` の `effective_season` の読み。[#832](https://github.com/128-bit-net/pak256/issues/832)）。添字の並びは `tools/test_industry.py` が検査する。ゲームでの確かめは [記録](records/2026-12-21_sawmill-astra-b.md)。
 
 ## 夜の灯り
 
@@ -42,8 +47,11 @@
 | 製材所 | 製材の建屋の窓と越屋根、ボイラー室、上屋の板の束、ボイラー室の戸の作業灯 |
 | 家具工場 | のこぎり屋根と壁の窓の一部、事務所の窓、荷台のひさしの作業灯 2 つ、看板 |
 | 家具店 | 1 階の陳列窓は全部、2 階は一部、看板の家具の印 |
+| 油田 | 詰所の窓、タンクとポンプのまわりの作業灯 |
+| 製油所 | 事務所の窓、塔と配管の作業灯、煙突の赤い灯 |
+| 給油所 | 店の窓、ひさしの下の灯り、看板 |
 
-動き（コマ送り）は、煙のほかに、炭鉱の櫓の滑車の輻と、家具店の屋上の室外機の羽根（どちらも 4 コマ・1 コマ 200ms。[#1018](https://github.com/128-bit-net/pak256/issues/1018)）。本体はコマ数をタイルごとに持つので、滑車のあるタイルだけがコマを持つ。本体は産業のコマを「電力を要る生産中」の間だけ進める。pak256 の設定（`just_in_time = 1`）では、炭鉱の車輪は石炭の在庫が上限の 3/4 より少ない間だけ回り、3/4 以上では生産が続いていても止まる（`simfab.cc` の `CL_PROD_CLASSIC`）。家具店（消費する側）の羽根は、家具が届いて消費している間だけ回る（`gebaeude_t::sync_step` の `is_currently_producing`）。作り方は [blender-art.md](blender-art.md) の「夜の灯り」の動く部品の項。
+動き（コマ送り）は、煙のほかに、炭鉱の櫓の滑車の輻と、家具店の屋上の室外機の羽根（どちらも 4 コマ・1 コマ 200ms。[#1018](https://github.com/128-bit-net/pak256/issues/1018)）と、油田のポンプの首振り（8 コマ・1 コマ 250ms。[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。本体はコマ数をタイルごとに持つので、滑車のあるタイルだけがコマを持つ。本体は産業のコマを「電力を要る生産中」の間だけ進める。pak256 の設定（`just_in_time = 1`）では、炭鉱の車輪は石炭の在庫が上限の 3/4 より少ない間だけ回り、3/4 以上では生産が続いていても止まる（`simfab.cc` の `CL_PROD_CLASSIC`）。家具店（消費する側）の羽根は、家具が届いて消費している間だけ回る（`gebaeude_t::sync_step` の `is_currently_producing`）。作り方は [blender-art.md](blender-art.md) の「夜の灯り」の動く部品の項。
 
 ## 値
 
@@ -97,6 +105,28 @@ pak128 の `ForestPlantation`・`Saegewerk`・`Moebelfabrik`・`Moebelhaus` の 
   - 気候（`climates`）は書かない（炭鉱と発電所と同じ理由）。
 - 家具工場の `location` は pak128 と同じ `City`（街の中に建つ）。
 - 大きさは 1 タイル 26.4m で、植林地は 79.2m 四方、ほかは 52.8m 四方。足跡が正方形なので、向きは 1 通り。
+
+### 石油の連鎖
+
+pak128 の `Oelfeld`・`Raffinerie`・`TANKE1`・`TANKE2` の dat の値（機能上の数値）を目安にした。dat の文・コメント・絵は写していない。
+
+| キー | 油田 | 製油所 | 給油所（2 種） |
+|---|---|---|---|
+| `location` | `Land` | `Land` | `City` |
+| `distributionweight` | 1 | 1 | 1 |
+| `productivity` / `range` | 300 / 100 | 500 / 100 | 100 / 50 |
+| `inputgood` | | `Oel` | `Gasoline` |
+| `inputcapacity` / `inputfactor` | | 12000 / 150 | 100 / 100 |
+| `outputgood` / `outputcapacity` | `Oel` / 800 | `Gasoline` / 800（`outputfactor` 80） | |
+| `electricity_amount` / `electricity_boost` | 40 / 800 | 100 / 1000 | 0 / 0 |
+| `passenger_demand` / `passenger_boost` | 20 / 500 | 100 / 500 | 50 / 1200 |
+| `mail_demand` / `mail_boost` | 0 / 0 | 10 / 200 | 10 / 500 |
+| `mapcolor` | 76 | 58 | 28 |
+| `intro_year`（`retire_year`） | 1828 | 1856 | 1921（1970）・1970 |
+
+- pak128 と違う所: 製油所の出力はガソリンだけ（pak128 はほかの油の製品も出す。pak256 にはそれを受ける産業が無い）。
+- 給油所は 2 種を登場年で入れ替える。1970 年より後の地図では新しい形だけが建つ。
+- 給油所は街の中（`City`）に建つ。地図を作るときは、街ごとに 1 つ、市役所の近くの道路に面した所に置かれた（[記録](records/2026-12-24_oil-chain.md)）。
 
 ## 発電所の名前の約束
 

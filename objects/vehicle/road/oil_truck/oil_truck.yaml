@@ -1,0 +1,28 @@
+# タンクローリー。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（oil_truck/blender/render_oil_truck.py。docs/blender-art.md）。
+# 実物 7.6m。画面の大きさは pak128 の手本の 2 倍で、length 8（docs/standards.md の 4 章）。
+# 値は pak128 の Praga_N_Cistern に合わせた（docs/vehicles.md の表）。
+obj: vehicle
+name: pak256_oil_truck
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Oel
+payload: 6
+engine_type: diesel
+sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 30
+speed: 40
+gear: 90
+intro_year: 1930
+cost: 154000
+runningcost: 13
+weight: 4
+length: 8
+emptyimage:       # 向きごとの絵
+  s: oil_truck.0.0
+  w: oil_truck.0.1
+  sw: oil_truck.0.2
+  se: oil_truck.0.3
+  n: oil_truck.0.4
+  e: oil_truck.0.5
+  ne: oil_truck.0.6
+  nw: oil_truck.0.7

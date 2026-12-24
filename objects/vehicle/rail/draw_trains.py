@@ -75,6 +75,14 @@ COAL_EMPTY = (
 )
 COAL_ROWS = (COAL_EMPTY, COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, dv.COAL[5], "load"),))
 
+# タンク車（#1087）: 台枠の板・横に倒した円筒・上のドームと手すり。積み荷は見えないので 1 行
+OIL_Z, OIL_TOP = 0.92, 3.27  # 台枠の下面と胴の上
+OIL_ROWS = ((
+    _floor(OIL_Z, (58, 60, 63)),
+    (0.035, 0.965, 0.04, 0.96, OIL_Z + _SLAB, OIL_TOP, (74, 76, 80), "wall"),
+    (0.39, 0.61, 0.08, 0.92, OIL_TOP, 3.74, (126, 129, 130), "wall"),
+),)
+
 # 長物用の貨車: 平らな床と四隅の柱。木材は丸太を 2 段に、板は淡い色の束を高く積む（トラックと同じ色）
 LOG_DECK, LOG_Z, LOG_TOP = dv.LOG_DECK[5], 0.8, 2.4
 _LZ = LOG_Z + _SLAB
@@ -272,6 +280,19 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
         "coupler_width_m": 0.52, "coupler_z": (0.72, 0.88),  # 連結器の頭（幅 ±0.26m、高さ coal_wagon.py の ends（床の下面 0.7m + 0.02〜0.18m））
+    },
+    {
+        "name": "pak256_oil_wagon", "role": "wagon", "dir": "oil_wagon", "stem": "oil_wagon", "title": "石油のタンク車", "style": "wagon",
+        "real_length_m": 13.2, "standards": "石油のタンク車",
+        "width_m": 2.4, "height_m": OIL_TOP, "floor_m": OIL_Z, "bogie_width_m": 2.0,
+        "freight": "Oel", "boxes_rows": OIL_ROWS,
+        "payload": 15, "power": 0, "speed": 70, "gear": 100, "weight": 7,
+        "cost": 359000, "runningcost": 7, "intro_year": 1920,
+        "blender": True,  # 絵は Blender（oil_wagon/blender/render_oil_wagon.py。#1087）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 胴の真ん中の帯が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）
+        "body_inset_m": 0.02,  # 端ばりの、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.70, 0.86),  # 連結器の頭（wagon_parts.running_gear の ends）
     },
     {
         "name": "pak256_log_wagon", "role": "wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "長物用の貨車", "style": "wagon",

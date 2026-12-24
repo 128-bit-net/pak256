@@ -273,6 +273,14 @@ pak256_furniture_factory
 家具工場
 pak256_furniture_store
 家具店
+pak256_oil_field
+油田
+pak256_refinery
+製油所
+pak256_gas_station_1930
+給油所
+pak256_gas_station
+給油所
 pak256_rail
 線路
 pak256_rail_elev
@@ -575,6 +583,10 @@ Post
 郵便
 Kohle
 石炭
+Oel
+原油
+Gasoline
+ガソリン
 Holz
 木材
 Bretter
@@ -595,3 +607,7 @@ CATEGORY_06
 長尺貨物
 CATEGORY_07
 農産物
+pak256_oil_truck
+タンクローリー
+pak256_oil_wagon
+石油のタンク車

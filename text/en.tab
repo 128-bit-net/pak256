@@ -155,6 +155,14 @@ pak256_furniture_factory
 Furniture Factory
 pak256_furniture_store
 Furniture Store
+pak256_oil_field
+Oil Field
+pak256_refinery
+Refinery
+pak256_gas_station_1930
+Filling Station
+pak256_gas_station
+Gas Station
 pak256_rail
 Railway Track
 pak256_rail_elev
@@ -457,6 +465,10 @@ Post
 Mail
 Kohle
 Coal
+Oel
+Crude Oil
+Gasoline
+Gasoline
 Holz
 Wood
 Bretter
@@ -477,3 +489,7 @@ CATEGORY_06
 Long goods
 CATEGORY_07
 Farm produce
+pak256_oil_truck
+Tank Truck
+pak256_oil_wagon
+Tank Wagon
