@@ -42,7 +42,7 @@ LIT = {"office": 4, "shop": 1, "store": 1, "apartment": 1, "house_small": 1, "ho
 
 
 # 向きが 8 つの建物（dims 1,1,8）。モデルと足元は、変種の名前に配置の番号を持つ（blender/turns.py）
-TURNED = ("row_house", "house_small", "apartment_tile")
+TURNED = ("row_house", "house_small", "apartment_tile", "apartment_gable")
 
 
 def layouts_of(key):

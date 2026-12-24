@@ -9,6 +9,7 @@ import random
 from common import box, cyl
 from parts import bmat, light_window, roof_courses, slab, slope, snow_courses, snow_edge, snow_mat, wbox, window_cur
 from parts_ground import F
+from parts_house import lit_step
 
 CURTAINS = ("left", "both", "open", "right", "both", "top", "right", "left")
 
@@ -55,6 +56,55 @@ def balcony_x(P, p, a0, a1, depth, zf, slab_m, front_m, cap_m, rail=1.05):
     wbox(P, "+x", p, a0 - 0.03, a1 + 0.03, depth - t - 0.03, depth + 0.03, zf + rail, zf + rail + 0.12, cap_m, name="bcap")
     for s0, s1 in ((a0 - 0.03, a0 + t + 0.03), (a1 - t - 0.03, a1 + 0.03)):
         wbox(P, "+x", p, s0, s1, 0.0, depth - t - 0.03, zf + rail, zf + rail + 0.12, cap_m, name="bcap")
+
+
+def balcony(P, m, side, p, a, zf, w=4.0, depth=1.35, rail=1.05):
+    """張り出すバルコニー（balcony_x の、面を選べる形）"""
+    a0, a1, t = a - w / 2, a + w / 2, 0.14
+    wbox(P, side, p, a0 - 0.03, a1 + 0.03, -0.02, depth + 0.03, zf - 0.22, zf, m["pale"], name="bslab")
+    wbox(P, side, p, a0, a1, depth - t, depth, zf, zf + rail, m["pale"], name="bfront")
+    wbox(P, side, p, a0 - 0.03, a1 + 0.03, depth - t - 0.03, depth + 0.03, zf + rail, zf + rail + 0.12, m["cap"], name="bcap")
+    for s0, s1 in ((a0, a0 + t), (a1 - t, a1)):
+        wbox(P, side, p, s0, s1, 0.0, depth - t, zf, zf + rail, m["pale"], name="bside")
+        wbox(P, side, p, s0 - 0.03, s1 + 0.03, 0.0, depth - t - 0.03, zf + rail, zf + rail + 0.12, m["cap"], name="bcap")
+
+
+def side_door(P, m, side, p, a, canopy=(1.8, 1.0), winter=False, lit=False):
+    """1 階の出入口: 青緑の戸・白い枠・明かり取り・踏み段と、タイルの壁と分かれる明るい庇（幅, 出）。canopy=None は庇なし（上がバルコニー）"""
+    wbox(P, side, p, a - 0.72, a + 0.72, -0.02, 0.06, 0.2, 2.52, m["trim"], name="sdframe")
+    wbox(P, side, p, a - 0.55, a + 0.55, -0.02, 0.09, 0.21, 2.36, m["doors"][0], name="sdoor")
+    wbox(P, side, p, a - 0.3, a + 0.3, -0.02, 0.11, 1.35, 2.1, m["g_hi"], name="sdglass")
+    before = set(P.children)
+    wbox(P, side, p, a - 0.95, a + 0.95, 0.0, 0.95, 0.0, 0.2, m["conc"], name="sdstep")
+    if lit:
+        lit_step(P, before, side, p, a, m["conc"])
+    if canopy:
+        w, d = canopy
+        wbox(P, side, p, a - w / 2, a + w / 2, -0.02, d, 2.68, 2.92, m["cap"], name="sdcanopy")
+        if winter:
+            wbox(P, side, p, a - w / 2 + 0.04, a + w / 2 - 0.04, 0.0, d - 0.04, 2.92, 3.03, snow_mat(P), name="snowCanopy")
+
+
+def wall_column(P, m, side, p, a, kind, floors, seed, lit=None, w=None, fl=3.0, depth=1.35, winter=False):
+    """壁の面の、窓の列（floors は階の並び、lit は {階: 灯り}）。kind: win（引き違いの窓）、bath（浴室の小窓）、
+    bal（張り出すバルコニーと掃き出し窓）、bal2（掃き出し窓が 2 枚の広いバルコニー）。1 階はどれも窓。winter: 笠木に雪を載せる"""
+    lit = lit or {}
+    for f in floors:
+        z = fl * f
+        if kind == "win":
+            window(P, m, side, p, a, z + 0.95, w or 1.4, 1.5, seed + f, lit.get(f))
+        elif kind == "bath":
+            wbox(P, side, p, a - 0.52, a + 0.52, -0.02, 0.07, z + 1.38, z + 2.42, m["trim"], name="lframe")
+            wbox(P, side, p, a - 0.4, a + 0.4, -0.02, 0.09, z + 1.5, z + 2.3, m["g_hi"], name="lglass")
+        else:
+            two = kind == "bal2"
+            for k, da in enumerate((-w / 4, w / 4) if two else (0.0,)):
+                window(P, m, side, p, a + da, z + (0.2 if f else 0.85), 1.9 if two else 2.2, 2.1 if f else 1.5, seed + f + 1000 * k,
+                       lit.get(f) if k == f % 2 or not two else None, 0.5 if f else 0.0)
+            if f:
+                balcony(P, m, side, p, a, z + 0.02, w or 4.0, depth)
+                if winter:
+                    wbox(P, side, p, a - (w or 4.0) / 2, a + (w or 4.0) / 2, depth - 0.15, depth + 0.01, z + 1.18, z + 1.26, snow_mat(P), name="snowRail")
 
 
 def gable_roof(P, x0, x1, y0, y1, h, rh, ov, eave, pitch, tile, butt, fas, gut, ds_x):
