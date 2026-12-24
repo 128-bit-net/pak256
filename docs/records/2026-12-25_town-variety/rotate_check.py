@@ -1,7 +1,7 @@
 """#1120: 街のある地図を 4 回回して保存し、読み直して、建物が消えない・番号が戻る・警告が出ないことを見る。
 python -X utf8 work/1120/rotate_check.py <env> <port>
 
-記録に残した写し。流し直すときは work/ の下のフォルダに写し、同じフォルダに color/town.sve（街のある地図）を置く。MIT License。"""
+記録に残した写し。流し直すときは work/ の下のフォルダに写し、同じフォルダに color/town.sve（街のある地図。git には無いので作る）を置く。回転のボタンの位置は画面の座標で押す。MIT License。"""
 import collections
 import json
 import os
