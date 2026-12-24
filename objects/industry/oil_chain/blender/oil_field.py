@@ -38,10 +38,9 @@ def build(variant):
         O.winter(P, m, ("yard", "pad"))
     k = O.Kit(P, m, "of")
     ground(k)
-    moving, shadow, unused = O.Kit(P, m, "ofmv"), O.Kit(P, m, "ofsh"), O.Kit(P, m, "ofno")     # unused は flush しない
+    moving, unused = O.Kit(P, m, "ofmv"), O.Kit(P, m, "ofno")     # unused は flush しない
     for x, y, rot, ph in PUMPS:
         O.pumpjack(k, x, y, rot, ((ph + (step or 0)) % 1.0), mk=unused if step is None else moving)
-        O.pumpjack(unused, x, y, rot, ph, mk=shadow)
         O.lamp(k, x - 6.2, y + 1.5, Z0 + 3.4)
         k.box("frame", x - 6.27, x - 6.13, y + 1.43, y + 1.57, Z0, Z0 + 3.32)
     battery(k)
@@ -55,12 +54,9 @@ def build(variant):
         F.tree(k, P, m, x, y, h, r, 21 + i)
     k.flush()
     moving.flush()
-    shadow.flush()
     for o in bpy.data.objects:
-        if o.name.startswith("ofmv_"):
+        if o.name.startswith("ofmv_"):   # 動く部品は影を落とさない（影が動くと地面の画素がコマごとに変わる。影だけの写しは、重なって黒くなる）
             o.visible_shadow = False
-        elif o.name.startswith("ofsh_"):
-            o.visible_camera = False
     return P
 
 
