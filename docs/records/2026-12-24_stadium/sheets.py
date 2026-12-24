@@ -6,7 +6,6 @@
 - `summer_3x_<配置>.png`: 夏の 3 倍（画素をそのまま 3 倍）。
 - `town_<配置>.png`: 道路・歩道・今の街の建物と、升目に合わせて並べた街（等倍、夏）。並べ方は案の compose.py（2026-12-24_town-shapes-ideas/）の物。
 - `steps8.png`: 夏と雪の各色を 8 の倍数へ切り捨てた絵（ゲームの 8 段きざみの色の近似）。
-- `zoom.png`: 1/2・1/4・1/8 の縮小の近似（左から昼・夜。配置 0）。
 地面は 1 色か草のテクスチャの見本で、ゲームの画面ではない。
 """
 import os
@@ -72,11 +71,6 @@ def save(img, name):
     img.save(os.path.join(HERE, name), optimize=True)
 
 
-def small(img, n, colour):
-    b = T.on(img, colour, T.bounds([img], 8))
-    return b.resize((b.width // n, b.height // n), Image.BOX)
-
-
 def main():
     sheet = Image.open(os.path.join(R.OUT, "stadium.png")).convert("RGBA")
     pic = {(d, s): parts(sheet, d, s) for d in range(4) for s in R.SEASONS}
@@ -86,7 +80,6 @@ def main():
     save(four([days[(d, "winter")] for d in range(4)], T.SNOW), "winter_1x.png")
     save(four(nights, T.NIGHT), "night_1x.png")
     save(T.grid([[four([days[(d, s)] for d in range(4)], g).point(lambda v: v & 0xF8)] for s, g in (("summer", T.GRASS), ("winter", T.SNOW))]), "steps8.png")
-    save(T.grid([[small(days[(0, "summer")], n, T.GRASS), small(nights[0], n, T.NIGHT)] for n in (2, 4, 8)]), "zoom.png")
     T.load = lambda key, name: days[(int(name[0]), "summer")]
     for d in range(4):
         i = T.on(days[(d, "summer")], T.GRASS, T.bounds([days[(d, "summer")]], 4))
