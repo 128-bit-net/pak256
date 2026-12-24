@@ -224,6 +224,105 @@ def way_table(key):
     return "\n".join(lines) + "\n"
 
 
+# ---- ヘリポートの離着陸場（#1081） ----
+# 滑走路と同じ扱いの道（system_type=1）。3 升まっすぐに引き、真ん中の升の横に誘導路をつなぐ（docs/airport.md）。
+# 丸と H は、誘導路がつながる丁字・十字の升（と 1 升だけの離着陸場）に描く。ほかの升は、縁の線と灯だけの舗装。
+
+PAD_M = 26.4
+PAD_GAP = (13.2 - 12.3) / PAD_M                          # 舗装の縁から升の辺まで（草を残す）
+PAD_LINE = (PAD_GAP + 1.0 / PAD_M, PAD_GAP + 1.5 / PAD_M)  # 縁の白い線（升の辺からの距離）
+PAD_WHITE_RING = (7.7 / PAD_M, 8.5 / PAD_M)
+PAD_YELLOW_RING = (4.75 / PAD_M, 5.3 / PAD_M)
+PAD_H = (2.9 / PAD_M, 2.05 / PAD_M, 0.85 / PAD_M)        # H の縦棒の長さの半分・棒の間の半分・線の太さ
+LAMP = (255, 255, 83)    # 夜に光る特別な色（specialcolors.py の 0xFFFF53）
+LAMP_BASE = (60, 62, 66)
+
+
+def pad_parts(ribi):
+    """(舗装が升の辺まで延びる向き, 誘導路の枝の向き, 丸と H を描くか)。"""
+    for axis in (N | S, E | W):
+        if ribi & axis == axis and ribi != axis:
+            return axis, ribi & ~axis, True
+    return ribi, 0, ribi == 0
+
+
+def heliport_colour(ribi, u, v):
+    """離着陸場のタイルの座標 (u, v) の色。舗装の外は None。"""
+    full, branch, mark = pad_parts(ribi)
+    gap = {N: v, S: 1 - v, W: u, E: 1 - u}          # 升の辺からの距離
+    along = {N: u, S: u, W: v, E: v}
+    closed = [side for side in (N, E, S, W) if not full & side]
+    if mark:
+        du, dv = u - 0.5, v - 0.5
+        if branch & (E | W):                        # H の棒は、誘導線の向きに合わせる
+            du, dv = dv, du
+        half, wide, w = PAD_H
+        if abs(dv) <= half and abs(abs(du) - wide) <= w / 2 or abs(du) <= wide and abs(dv) <= w / 2:
+            return EDGE_LINE
+        r = ((u - 0.5) ** 2 + (v - 0.5) ** 2) ** 0.5
+        if PAD_YELLOW_RING[0] <= r <= PAD_YELLOW_RING[1]:
+            return YELLOW
+        if PAD_WHITE_RING[0] <= r <= PAD_WHITE_RING[1]:
+            return EDGE_LINE
+        for side in (N, E, S, W):                   # 誘導路からの線は、外の丸で止める
+            if branch & side and abs(along[side] - 0.5) < 0.016 and gap[side] < 0.5 - PAD_WHITE_RING[1]:
+                return YELLOW
+    if all(gap[side] >= PAD_GAP for side in closed):
+        for side in closed:
+            cut = branch & side and abs(along[side] - 0.5) <= WAYS["taxiway"]["half"]
+            if not cut and PAD_LINE[0] <= gap[side] < PAD_LINE[1] and all(gap[other] >= PAD_LINE[0] for other in closed):
+                return EDGE_LINE
+        return ASPHALT
+    return _branch(branch, u, v) if branch else None
+
+
+def pad_lamps(ribi):
+    """灯の位置 (u, v)。舗装が升の辺まで延びない辺の縁と、その辺どうしの角。"""
+    full = pad_parts(ribi)[0]
+    at = (PAD_GAP + 0.48 / PAD_M, 1 - PAD_GAP - 0.48 / PAD_M)
+    out = []
+    for side, point in ((N, lambda t: (t, at[0])), (S, lambda t: (t, at[1])), (W, lambda t: (at[0], t)), (E, lambda t: (at[1], t))):
+        if not full & side:
+            out += [point(t) for t in (0.25, 0.75)]
+    for a, u in ((W, at[0]), (E, at[1])):
+        for b, v in ((N, at[0]), (S, at[1])):
+            if not full & (a | b):
+                out.append((u, v))
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def heliport_tiles(ribi):
+    """1 升の絵 (夏, 雪)。舗装に、低い灯を足す。"""
+    look = pv.Look(functools.partial(heliport_colour, ribi), MATERIALS, ribi, under=pv.ASPHALT, branch=pv.TAXI)
+    out = []
+    for img in pv.tiles(look):
+        img = img.copy()
+        for u, v in pad_lamps(ribi):
+            x, y = round(128 + (u - v) * 128), round(128 + (u + v) * 64)
+            img.paste(LAMP_BASE, (x - 2, y - 2, x + 2, y + 1))
+            img.paste(LAMP, (x - 1, y - 4, x + 1, y - 2))
+        out.append(img)
+    return tuple(out)
+
+
+def heliport_sheet():
+    return lay_ways(heliport_tiles, N | S, lambda icon: icon, key="runway", icon_art=heliport_tiles(0)[0])
+
+
+def heliport_table():
+    lines = [
+        "# ヘリポートの離着陸場。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。",
+        "# 滑走路（system_type=1）と同じ扱い。3 升まっすぐに引き、真ん中の升の横に誘導路をつなぐ",
+        "obj: way",
+        "name: pak256_heliport",
+        f"copyright: {COPYRIGHT}",
+        "waytype: air",
+    ]
+    lines += [f"{k}: {v}" for k, v in WAYS["runway"]["dat"].items()] + way_images("heliport")
+    return "\n".join(lines) + "\n"
+
+
 # ---- 駅（駐機場）と格納庫 ----
 
 # 向きごとの、誘導路がつながる側
@@ -247,6 +346,12 @@ BUILDINGS = {
         dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1900", "noinfo: 1",
              "height_clearance: 0  # 上に空けておく段数。灯りを足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする）"],
         note="空港の駅（駐機場とターミナル）。誘導路の行き止まりに置く。向き 4 通り",
+    ),
+    "heliport_stop": dict(
+        name="pak256_heliport_stop", front=False, lit=True,
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
+             "height_clearance: 0"],
+        note="ヘリポートの乗り場（待合の小屋と吹き流し。#1081）。誘導路の行き止まりに置く。向き 4 通り",
     ),
     "air_depot": dict(
         name="pak256_hangar", front=True,  # 屋根・手前の壁・扉は 4 つの向きとも飛行機の上（#529・#901）
@@ -308,6 +413,7 @@ def write(folder, key, img, table):
 def main():
     for key in WAYS:
         write(key, key, way_sheet(key), way_table(key))
+    write("heliport", "heliport", heliport_sheet(), heliport_table())
     for key in BUILDINGS:
         write(key, key, None, building_table(key))
 

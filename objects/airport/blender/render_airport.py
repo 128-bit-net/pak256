@@ -1,4 +1,4 @@
-"""空港の建物（駅・格納庫・大型の駐機場・3×3 の格納庫と口の升の車庫）の絵を Blender で描いて、シートに組む（docs/airport.md・#901）。MIT License。
+"""空港の建物（駅・ヘリポートの乗り場・格納庫・大型の駐機場・3×3 の格納庫と口の升の車庫）の絵を Blender で描いて、シートに組む（docs/airport.md・#901）。MIT License。
 
 モデルはこのフォルダの <物>.py。表（.yaml）と、道・標識の絵は draw_airport.py・draw_airport_large.py が書く（このスクリプトは PNG だけ）。
 
@@ -8,7 +8,7 @@
     python -X utf8 objects/airport/blender/render_airport.py hangar_3x3 --assemble # 描かずに、途中の絵からシートを組む
 
 シート（1 升 = 256px。列は向き 0〜3 = 誘導路が南・東・北・西）:
-- air_stop・air_stop_large: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
+- air_stop・air_stop_large・heliport_stop: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
   夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。
   前の絵のある物（格納庫）の灯りは、窓の画素の置き換えなので、行は増えない。
 - air_depot・hangar_3x3_bay: 行 0 = 後ろの絵（夏と雪で共通）、1 = 前の絵（夏）、2 = 道具の絵（0 列）、3 = 前の絵（雪）。
@@ -49,11 +49,12 @@ THINGS = {
     "air_stop": (STOP, CELL),
     "air_depot": (DEPOT, CELL),
     "air_stop_large": (STOP, CELL),
+    "heliport_stop": (STOP, CELL),
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
 }
 
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
-LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp")}
+LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail")}
 
 
 def draw(key, names, work, blender=None):

@@ -1,4 +1,5 @@
 """Blender で描く絵の道具（tools/blender/）と、Blender で描く街の建物の検査。Blender は使わない（Pillow・PyYAML だけ。CI と同じ）。
+箱と円柱の形（ShapeTest）だけは、Blender があれば起動して見る（無ければ飛ばす。描かないので数秒）。
 
 見ること: 縮め方（縁・透明・特別な色・会社の色のマスク）、Blender を起動するコマンド、モデルの決まり（.py を読むだけ。bpy は読み込まない）、
 モデル・描くスクリプト・draw_buildings.py の表・redraw_check の一覧が食い違わないこと、コミットしてある絵の形。
@@ -8,7 +9,10 @@ import ast
 import importlib.util
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 from PIL import Image
@@ -230,6 +234,129 @@ def model_variants(tree):
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "VARIANTS" for t in node.targets):
             return rows, eval(compile(ast.Expression(node.value), "VARIANTS", "eval"), {"V": render.V, "ROWS": rows})
     return rows, None
+
+
+# Blender の中で流す。前の作り（bpy.ops）の箱・円柱と、common.box・common.cyl を同じ引数で作り、残る物を比べる（#1100）
+SHAPE_CHECK = '''
+import math, sys
+sys.path.insert(0, sys.argv[-1])
+import bpy
+import common
+from common import G
+
+
+def ops_box(name, x0, x1, y0, y1, z0, z1, m, bevel=0.0, parent=None, seg=2):
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
+    o.location = G((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel:
+        md = o.modifiers.new("b", "BEVEL")
+        md.width = bevel
+        md.segments = seg
+        md.limit_method = "ANGLE"
+    o.data.materials.append(m)
+    if parent:
+        o.parent = parent
+    return o
+
+
+def ops_cyl(name, x, y, z, r, length, axis, m, verts=24, parent=None):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=length)
+    o = bpy.context.active_object
+    o.name = name
+    if axis == "x":
+        o.rotation_euler = (0, math.radians(90), 0)
+    elif axis == "y":
+        o.rotation_euler = (math.radians(90), 0, 0)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    o.location = G(x, y, z)
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(m)
+    if parent:
+        o.parent = parent
+    return o
+
+
+def mesh(me):
+    return dict(points=[tuple(v.co) for v in me.vertices], edges=[tuple(e.vertices) for e in me.edges],
+                faces=[tuple(p.vertices) for p in me.polygons], normals=[tuple(p.normal) for p in me.polygons],
+                smooth=[p.use_smooth for p in me.polygons], slots=[p.material_index for p in me.polygons],
+                uv=[(u.name, u.active, u.active_render, [tuple(d.uv) for d in u.data]) for u in me.uv_layers],
+                materials=[m.name for m in me.materials],
+                marks=[[v.select for v in me.vertices], [e.select for e in me.edges], [p.select for p in me.polygons]],
+                attributes=sorted((a.name, a.domain, a.data_type) for a in me.attributes))
+
+
+def build(box, cyl):
+    """部品を順に作り、作るたびの選択・今の物と、最後の全部の物を返す"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    m, m2 = common.mat("a", (1, 0, 0)), common.mat("b", (0, 1, 0))
+    P = common.pivot("P", (1.5, -2.25, 0.3), (1, 1))
+    calls = [lambda: box("wall", 0.1, 3.3, -1.7, 2.9, 0.0, 2.7, m),
+             lambda: box("wall", 0.1, 3.3, -1.7, 2.9, 0.0, 2.7, m2, parent=P),              # 同じ名前（.001 が付く）
+             lambda: box("swap", 2.0, 0.7, 1.1, -0.4, 3.0, 1.0, m, bevel=0.07, parent=P),   # 大小が逆の座標・角の丸め
+             lambda: box("round", 0, 1, 0, 1, 0, 1, m, bevel=0.1, seg=4),
+             lambda: cyl("pole", 1.1, 2.2, 3.3, 0.35, 4.7, "z", m),
+             lambda: cyl("pole", 1.1, 2.2, 3.3, 0.35, 4.7, "x", m2, verts=12, parent=P),
+             lambda: cyl("pole", -1.1, 2.2, 0.3, 1.35, 0.7, "y", m, verts=7, parent=P),
+             lambda: box("last", 0, 1, 0, 1, 0, 1, m)]
+    steps = []
+    for call in calls:
+        o = call()
+        steps.append((o.name, o.data.name, bpy.context.active_object.name, [s.name for s in bpy.context.selected_objects]))
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    out = [dict(steps=steps)]
+    for o in bpy.context.scene.objects:
+        d = dict(name=o.name, location=tuple(o.location), rotation=tuple(o.rotation_euler), scale=tuple(o.scale),
+                 world=[tuple(r) for r in o.matrix_world], inverse=[tuple(r) for r in o.matrix_parent_inverse],
+                 parent=o.parent and o.parent.name, collections=[c.name for c in o.users_collection],
+                 modifiers=[(b.name, b.type, b.width, b.segments, b.limit_method) for b in o.modifiers])
+        if o.type == "MESH":
+            d.update(mesh(o.data), shown=mesh(o.evaluated_get(deps).data))   # shown = 角を丸めた後の形
+            d["shown_uv"] = [x for *_, uv in d["shown"].pop("uv") for xy in uv for x in xy]
+        out.append(d)
+    return out
+
+
+want, got = build(ops_box, ops_cyl), build(common.box, common.cyl)
+assert len(want) == len(got) == 10, (len(want), len(got))
+for a, b in zip(want, got):
+    # 角を丸めた後の UV だけは、同じ作りで 2 回組んでも最後の桁が揺れる（Blender の BEVEL）ので、幅を持たせて比べる
+    uv, uv2 = a.pop("shown_uv", []), b.pop("shown_uv", [])
+    assert len(uv) == len(uv2) and all(abs(p - q) < 1e-5 for p, q in zip(uv, uv2)), f"{a.get('name')} の角を丸めた後の UV"
+    for k in a:
+        assert a[k] == b[k], f"{a.get('name')} の {k}: 前 {a[k]} / 今 {b[k]}"
+print("SHAPES OK")
+'''
+
+
+class ShapeTest(unittest.TestCase):
+    """common.box・common.cyl の決まり（#1100）: bpy.ops を使わず、前の bpy.ops の版と同じ物を返す。"""
+
+    def test_box_and_cyl_do_not_use_operators(self):
+        # bpy.ops は呼ぶたびに場面の全部を更新し、部品の多い物の組み立てが物の数の 2 乗で遅くなる
+        funcs = {n.name: n for n in read_tree("common.py", os.path.join(HERE, "blender")).body if isinstance(n, ast.FunctionDef)}
+        for name in ("_add_mesh", "box", "cyl"):
+            used = [n.lineno for n in ast.walk(funcs[name]) if isinstance(n, ast.Attribute) and n.attr == "ops"
+                    and isinstance(n.value, ast.Name) and n.value.id == "bpy"]
+            self.assertEqual(used, [], f"{name} が bpy.ops を使う")
+
+    @unittest.skipUnless(os.environ.get("SHEET_BLENDER") or shutil.which("blender"), "Blender が要る（CI には無い）")
+    def test_shapes_are_the_same_as_the_operators(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = os.path.join(tmp, "shape_check.py")
+            with open(script, "w", encoding="utf-8") as f:
+                f.write(SHAPE_CHECK)
+            r = subprocess.run([render.find_blender(), "-b", "--factory-startup", "--python-exit-code", "1", "--python", script, "--",
+                                os.path.join(HERE, "blender")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300,
+                               env=dict(os.environ, PYTHONUTF8="1"))
+        text = r.stdout.decode("utf-8", "replace")
+        self.assertEqual(r.returncode, 0, text)
+        self.assertIn("SHAPES OK", text)
 
 
 class ModelContractTest(unittest.TestCase):
@@ -670,7 +797,7 @@ class VehicleDrawTest(unittest.TestCase):
 
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
-        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p]
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）
         self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
         ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
@@ -865,7 +992,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
-AIR = blender_stems("air")  # Blender で描く飛行機（#766。部品は objects/vehicle/air/blender/parts_air.py）
+AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
 AIR_DIR = os.path.join(ROOT, "objects", "vehicle", "air")
 AIR_LARGE = ("airliner_a350", "airliner_large")  # 1024 のセル（原点 (512, 576)）。ほかは 512
 
@@ -938,6 +1065,137 @@ class AirModelTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
                 for i, d in enumerate(render.V.DIRECTIONS):
                     self.assertIsNotNone(im.crop((i * cell, 0, i * cell + cell, cell)).getbbox(), d)
+
+
+class HelicopterTest(unittest.TestCase):
+    """旅客ヘリ（#1081）。256 のセル。回転翼の羽根は不透明で、車両の絵の透明度は 0 と 255 だけ。"""
+
+    DIR = os.path.join(AIR_DIR, "helicopter")
+
+    def test_model_matches_the_table(self):
+        folder = os.path.join(self.DIR, "blender")
+        tree = read_tree("helicopter.py", folder)
+        self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")), (256, 192, render.V.DIRECTIONS))
+        spec = importlib.util.spec_from_file_location("draw_aircraft_for_heli_test", os.path.join(AIR_DIR, "draw_aircraft.py"))
+        da = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(da)
+        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), da.HELICOPTER["real_length_m"])
+        self.assertEqual(assigned(read_tree("helicopter_layout.py", folder), "LENGTH"), da.HELICOPTER["real_length_m"])
+
+    def test_model_rules_and_table(self):
+        folder = os.path.join(self.DIR, "blender")
+        for path in [os.path.join(folder, n) for n in os.listdir(folder) if n.endswith(".py")] + [os.path.join(AIR_DIR, "blender", "rotor_blades.py")]:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("MIT License", text.split('"""')[1], path)
+            self.assertNotIn("import random", text, path)
+            if not path.endswith("render_helicopter.py"):
+                self.assertNotIn("os.environ", text, path)
+        self.assertEqual(assigned(read_tree("helicopter.py", folder), "SPAN_M"), 2 * assigned(read_tree("helicopter_layout.py", folder), "RADIUS"))
+        spec = importlib.util.spec_from_file_location("draw_aircraft_for_heli_table", os.path.join(AIR_DIR, "draw_aircraft.py"))
+        da = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(da)
+        with open(os.path.join(self.DIR, "helicopter.yaml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text, da.yaml_text(da.HELICOPTER))
+        self.assertLessEqual(da.table_length(da.HELICOPTER), 16)
+        self.assertRegex(text, r"(?m)^engine_type: ")
+        self.assertRegex(text, r"(?m)^sound: ")
+
+    def test_blades_are_on_the_sheet(self):
+        """どの向きにも、位相の表のとおりの不透明の灰の羽根がある。"""
+        folder = os.path.join(self.DIR, "blender")
+        def load(name, *path):
+            spec = importlib.util.spec_from_file_location(name, os.path.join(*path))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+        layout = load("helicopter_layout_for_test", folder, "helicopter_layout.py")
+        blades = load("rotor_blades_for_test", AIR_DIR, "blender", "rotor_blades.py")
+        main = blades.Rotor((layout.LENGTH / 2 - layout.MAST_A, 0.0, layout.MAST_Z), layout.RADIUS, 4, layout.BLADE_HALF, layout.HUB_R)
+        with Image.open(os.path.join(self.DIR, "helicopter.png")) as im:
+            for i, d in enumerate(render.V.DIRECTIONS):
+                cell = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
+                pixels = blades.pixels(main, d, layout.PHASES[d])
+                self.assertGreater(len(pixels), 300, d)
+                self.assertEqual({cell[p] for p in pixels}, {(*blades.COLOR, 255)}, d)
+
+    def test_committed_sheet(self):
+        with Image.open(os.path.join(self.DIR, "helicopter.png")) as im:
+            self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
+            colors = im.getcolors(im.width * im.height)
+            self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
+            hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS]
+            self.assertEqual(hit, [], "特別な色に当たる画素がある")
+            for i, d in enumerate(render.V.DIRECTIONS):   # どの向きにも会社の色1 がある
+                count = sum(n for n, (r, g, b, a) in im.crop((i * 256, 0, i * 256 + 256, 256)).getcolors(256 * 256)
+                            if a and (r << 16 | g << 8 | b) in PLAYER1)
+                self.assertGreater(count, 12, d)
+
+
+class CargoDroneTest(unittest.TestCase):
+    """貨物ドローン（#1081）。256 のセル。羽根は不透明で、車両の絵の透明度は 0 と 255 だけ。"""
+
+    DIR = os.path.join(AIR_DIR, "cargo_drone")
+
+    def load(self, name, *path):
+        spec = importlib.util.spec_from_file_location(name, os.path.join(*path))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_model_matches_the_table(self):
+        folder = os.path.join(self.DIR, "blender")
+        tree = read_tree("cargo_drone.py", folder)
+        self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")), (256, 192, render.V.DIRECTIONS))
+        da = self.load("draw_aircraft_for_drone_test", AIR_DIR, "draw_aircraft.py")
+        self.assertEqual(assigned(read_tree("cargo_drone_layout.py", folder), "LENGTH"), da.CARGO_DRONE["real_length_m"])
+        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), da.CARGO_DRONE["real_length_m"])
+        with open(os.path.join(self.DIR, "cargo_drone.yaml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text, da.yaml_text(da.CARGO_DRONE))
+        self.assertRegex(text, r"(?m)^freight: Post$")
+
+    def test_model_rules(self):
+        folder = os.path.join(self.DIR, "blender")
+        for name in os.listdir(folder):
+            if not name.endswith(".py"):
+                continue
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("MIT License", text.split('"""')[1], name)
+            self.assertNotIn("import random", text, name)
+            if not name.startswith("render_"):
+                self.assertNotIn("os.environ", text, name)
+
+    def test_blades_are_on_the_sheet(self):
+        folder = os.path.join(self.DIR, "blender")
+        layout = self.load("cargo_drone_layout_for_test", folder, "cargo_drone_layout.py")
+        blades = self.load("rotor_blades_for_drone_test", AIR_DIR, "blender", "rotor_blades.py")
+        self.assertEqual((len(layout.ANGLES), layout.BLADES, layout.BLADE_HALF), (8, 2, 0.17))
+        self.assertEqual(layout.ARM + layout.RADIUS, layout.LENGTH / 2)
+        with self.assertRaises(ValueError):   # 大きい回転翼の下限は緩めない（ヘリ）
+            blades.pixels(blades.Rotor((0, 0, 4), 7.0, 4, 0.2), "s", 0)
+        with Image.open(os.path.join(self.DIR, "cargo_drone.png")) as im:
+            for i, d in enumerate(render.V.DIRECTIONS):
+                cell = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
+                for k in range(len(layout.ANGLES)):
+                    rotor = blades.Rotor(layout.centre(k), layout.RADIUS, layout.BLADES, layout.BLADE_HALF)
+                    pixels = blades.pixels(rotor, d, layout.PHASES[d])
+                    self.assertGreater(len(pixels), 10, (d, k))
+                    self.assertEqual({cell[p] for p in pixels}, {(*blades.COLOR, 255)}, (d, k))
+
+    def test_committed_sheet(self):
+        with Image.open(os.path.join(self.DIR, "cargo_drone.png")) as im:
+            self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
+            colors = im.getcolors(im.width * im.height)
+            self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
+            hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS]
+            self.assertEqual(hit, [], "特別な色に当たる画素がある")
+            for i, d in enumerate(render.V.DIRECTIONS):
+                count = sum(n for n, (r, g, b, a) in im.crop((i * 256, 0, i * 256 + 256, 256)).getcolors(256 * 256)
+                            if a and (r << 16 | g << 8 | b) in PLAYER1)
+                self.assertGreater(count, 12, d)
 
 
 TRAMS = blender_stems("tram")  # Blender で描く路面電車と市電（#764。部品は tramcar/blender/parts_tram.py）
