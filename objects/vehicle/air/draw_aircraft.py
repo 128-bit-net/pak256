@@ -93,13 +93,13 @@ def yaml_text(spec=SPEC):
     cell = spec.get("cell", CELL)
     pad = (cell - V.CELL) // 2
     lines = [
-        f"# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_{stem}.py が書き出す（{'#766' if spec in (SPEC, PROP, DC3, CONSTELLATION) else '#767'}）。直すときはスクリプトを直して流し直す。",
+        spec.get("yaml_head", f"# 旅客機。この表は ../draw_aircraft.py、PNG は blender/render_{stem}.py が書き出す（{'#766' if spec in (SPEC, PROP, DC3, CONSTELLATION) else '#767'}）。直すときはスクリプトを直して流し直す。"),
         spec["yaml_comment"] if "yaml_comment" in spec else
         "# 値は pak128 の Junkers Ju 52 の機能上の数値。runningcost だけ 65 → 55（#731。docs/airport.md）。" if spec is SPEC else
         "# 中型ジェット機（707-120 級・胴の真ん中が基準点。#678）。値は pak128 の Boeing 707-120 の機能上の数値。速さだけ 972 → 880km/h、runningcost だけ 1945 → 1250（#731。docs/airport.md）。" if spec is JET else
         "# プロペラの旅客機の世代 2（DC-6 級・胴の真ん中が基準点。#697）。値は pak128 の Douglas DC-6 の機能上の数値。runningcost だけ 700 → 560（#731。docs/airport.md）。" if spec is PROP else
         "# 大型機（777-300ER 級・胴の真ん中が基準点。#525）。値は pak128 の Boeing 777-300 の機能上の数値。runningcost だけ 1994 → 1440（#731。docs/airport.md）。",
-        *vehicle_art.dat_lines(spec, "air", length, cell_size=cell, freight="Passagiere"),
+        *vehicle_art.dat_lines(spec, "air", length, cell_size=cell, freight=spec.get("freight", "Passagiere")),
         "constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）",
         "  prev: {0: none}",
         "  next: {0: none}",
@@ -177,13 +177,35 @@ CONSTELLATION = dict(
 
 PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, DC3, CONSTELLATION, COMET, B727, DC10, MD90)
 
+# 旅客ヘリコプター（#1081）。実物は Bell 212 級（1968 年・乗客 14 人・そりの脚）。pak128 にヘリは無いので、値は自分で決めた:
+# payload・weight・登場年は実物、runningcost は L*（90 升）が 64%。cost は docs/balance.md の 1.2（手本の無い車両）で、元が取れる年 8.0 年。
+# 速さ 220km/h は飛行機の基準の速さ（1968 年で 433km/h）の半分ほどで、運賃は下限のまま変わらないので、引退年は置かない（docs/airport.md）
+HELICOPTER = dict(
+    name="pak256_helicopter", line="rotor", dir="helicopter", stem="helicopter", cell=256, engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_head="# 旅客ヘリコプター。この表は ../draw_aircraft.py、PNG は blender/render_helicopter.py が書き出す（#1081）。直すときはスクリプトを直して流し直す。",
+    yaml_comment="# Bell 212 級（胴の真ん中が基準点）。pak128 にヘリは無い。値の決め方は docs/airport.md。",
+    payload=14, speed=220, power=1300, weight=5, gear=50, cost=73000, runningcost=3, intro_year=1968,
+    real_length_m=13.2,
+)
+# 貨物ドローン（#1081）。差し渡し 4.2m の実物を 2 倍（8.4m）にした。pak128 にドローンは無いので、値は自分で決めた:
+# 郵便 4、速さは実物の最高 80km/h 前後、runningcost は L*（90 升）が 65%。cost は docs/balance.md の 1.2（手本の無い車両）。
+# 速さは飛行機の基準の速さより遅く、運賃は下限のまま変わらないので、引退年は置かない（docs/airport.md）
+CARGO_DRONE = dict(
+    name="pak256_cargo_drone", line="rotor", dir="cargo_drone", stem="cargo_drone", cell=256, engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_head="# 貨物ドローン。この表は ../draw_aircraft.py、PNG は blender/render_cargo_drone.py が書き出す（#1081）。直すときはスクリプトを直して流し直す。",
+    yaml_comment="# 腕 8 本の機体（胴の真ん中が基準点）。pak128 にドローンは無い。値の決め方は docs/airport.md。",
+    freight="Post", payload=4, speed=80, power=100, weight=1, gear=50, cost=12000, runningcost=1, intro_year=2025,
+    real_length_m=8.4,
+)
+ROTORCRAFT = (HELICOPTER, CARGO_DRONE)
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="表の置き場（既定は物のフォルダ）")
     ap.add_argument("--only", action="append", default=[], help="書く機の名前（繰り返せる）")
     args = ap.parse_args()
-    for spec in vehicle_art.select(PRODUCTION, args.only):
+    for spec in vehicle_art.select(PRODUCTION + ROTORCRAFT, args.only):
         out = args.out or os.path.join(HERE, spec["dir"])
         os.makedirs(out, exist_ok=True)
         path = os.path.join(out, spec["stem"] + ".yaml")
