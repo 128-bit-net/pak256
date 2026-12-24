@@ -162,7 +162,7 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
 # 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所（#1052）と年代の 9 種（#1045・#1046）の正面の舗装は、0（左下）・1（右下）・4（下の角）で見える
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
-                                                 "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
+                                                 "house_solar", "shop_roadside", "shop_convenience", "workshop_vault", "workshop")}
 
 
 def site_problems(name, img, layout=0):
@@ -218,7 +218,7 @@ LIGHT_PIXELS = {
     "store": ((819, 819),),
     "townhall": ((347, 347),),   # 時計の文字盤 2 面で 130 画素増えた（#1028）
     "warehouse": ((57, 57),),
-    "workshop": ((71, 71),),
+    "workshop": ((71, 71), (66, 66), (115, 115), (89, 89), (106, 106), (120, 120), (159, 159), (139, 139)),
     "office_campanile": ((2226, 2226), (2119, 2119), (1851, 1851), (2020, 2020), (2333, 2333), (2116, 2116), (1851, 1851), (1972, 1972)),
     # 冬は、斜めのガラス屋根に雪が載るので、屋根が見える配置（0・1・4・5）は夏より少ない（#1052）
     "office_slant": ((3476, 1923), (3286, 1733), (2214, 2214), (2531, 2531), (3625, 2072), (3344, 1791), (2214, 2214), (2515, 2515)),
@@ -363,7 +363,7 @@ class TownBuildingSeasonTest(unittest.TestCase):
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
         new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
                "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")
-        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, **dict.fromkeys(new)})
+        self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, "workshop": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):
         for p, d in buildings():

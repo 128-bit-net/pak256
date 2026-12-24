@@ -288,6 +288,8 @@ BUILDINGS = {
     ),
     "workshop": dict(
         name="pak256_workshop",
+        layouts=8,
+        height_clearance=0,   # 上に空けておく段数。1 向きの絵から本体が決めていた値
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 1, "chance": 100},
         note="町工場。平屋、棟高 6.1m、波板の切妻",

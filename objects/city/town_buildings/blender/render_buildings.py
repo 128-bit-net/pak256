@@ -55,7 +55,7 @@ CELLS = {"office_campanile": 512, "office_slant": 512}
 # 向きが 8 つの建物（dims 1,1,8）。モデルと足元は、変種の名前に配置の番号を持つ（blender/turns.py）
 TURNED = ("row_house", "house_small", "apartment_tile", "apartment_gable", "apartment", "office_campanile", "office_slant",
           "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
-          "shop_roadside", "shop_convenience", "workshop_vault")
+          "shop_roadside", "shop_convenience", "workshop_vault", "workshop")
 
 
 def layouts_of(key):

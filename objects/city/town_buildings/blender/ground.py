@@ -20,6 +20,7 @@ from parts_corner import outset, poly
 from parts_ground import EDGE, H, Site
 from site_apartment import apartment_tile_corner, apartment_tile_yard
 from site_apartment_2 import apartment_corner, apartment_gable_corner, apartment_gable_yard, apartment_yard
+from site_workshop import workshop_corner, workshop_yard
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
@@ -444,6 +445,7 @@ SITES.update({name: getattr(site, name) for name, site in ERAS.items()})
 TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
           "apartment_gable": (apartment_gable_yard, apartment_gable_corner), "apartment": (apartment_yard, apartment_corner),
+          "workshop": (workshop_yard, workshop_corner),
           "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
           **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))
