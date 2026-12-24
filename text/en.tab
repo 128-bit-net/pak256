@@ -71,6 +71,10 @@ pak256_office_stone
 Stone Office
 pak256_office_brick
 Brick Office
+pak256_office_campanile
+Campanile Office
+pak256_office_slant
+Slant-Roof Office
 pak256_workshop
 Workshop
 pak256_warehouse
@@ -83,6 +87,18 @@ pak256_hq_2
 Headquarters (Stage 2)
 pak256_hq_3
 Headquarters (Stage 3)
+pak256_department_store_arcade
+Arcade Department Store
+pak256_office_tower_white
+White Office Tower
+pak256_department_store_rooftop
+Rooftop Park Department Store
+pak256_office_tower_twin
+Twin Office Towers
+pak256_department_store_corner
+Corner Tower Department Store
+pak256_office_tower_curved
+Curved Glass Office Tower
 pak256_citycar_small
 Small Car
 pak256_citycar_sedan
