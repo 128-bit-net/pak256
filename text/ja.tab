@@ -563,6 +563,12 @@ pak256_electric_loco
 電気機関車
 pak256_oil_wagon
 石油のタンク車
+pak256_express_emu_lead
+高速の電車の先頭車
+pak256_express_emu_middle
+高速の電車の中間車
+pak256_express_emu_tail
+高速の電車の後ろの先頭車
 pak256_bus
 バス
 pak256_city_bus
@@ -589,6 +595,12 @@ pak256_tram
 路面電車
 pak256_city_tram
 市電
+pak256_lowfloor_tram_front
+低床の路面電車（前の車体）
+pak256_lowfloor_tram_middle
+低床の路面電車（中の車体）
+pak256_lowfloor_tram_rear
+低床の路面電車（後ろの車体）
 pak256_ferry
 旅客船
 pak256_large_ferry

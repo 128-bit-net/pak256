@@ -602,7 +602,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。省くと保存データのまま（今までと同じ）。
 - 通行の向きはスクリプトから書けないので、窓のチェックの画素を読んで `gui.click` で押す（ほかの設定には `settings.set_foot_path_weight`・`set_traffic_level` のように書ける物がある。本体の `script/api/api_settings.cc`。ある設定はそちらを使う）。設定の窓の値は、窓を閉じるまで効かない。押した後に窓を閉じ、`settings.get_drive_on_left()` で確かめて、狙いと違えば `RuntimeError` で止まる（起動の失敗として扱い、ゲームは閉じる）。窓の高さが足りない・チェックの色が読めないときも止まる。
 - 確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、窓のチェックを押したことしか確かめていない。
-- 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは `drive_left` だけなので、ほかの設定の誤変更は見ていない。
+- 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。本体の版を上げるときも測り直す。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは `drive_left` だけなので、ほかの設定の誤変更は見ていない。
 - **`--drive` を使うと、起動の中で窓の撮影（`Game.capture`）と `gui.click` が入る。** 手前に出す起動（`--front`）では、クリックの後、マウスは窓のあった位置に残る（窓を閉じると、そこは地図の上）。最小化の起動では、切り替えの後に世界の外へ動かす（上の「窓を出さない起動」）。その後の `Game.capture` は、マウスの升の印を消して撮る（下の「マウスの升の印が写らないようにする」）。
 - `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`・`slope_run.py`）も `--drive`・`--lang` を受ける（`narrow_run.py`・`wide_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
 - `--lang <コード>`・`Game(lang="en")`: 本体の `-lang`（2〜3 文字の英字）。省くと `ja`。`-lang` を付けないと起動の言語選びの画面で止まるので、必ず何かが付く。`en` で起動して、画面の下の状態の帯と窓が英語になることを確かめた。
@@ -737,6 +737,17 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 
 - 「1 年進める」の道具（`TOOL_STEP_YEAR`）は `SIMPLE_TOOL` で、`command_x` が受けない。`Game(step_year=True)` は、作業フォルダの写しの `menuconf.tab` で上のツールバーの左から 2 つ目（`toolbar[0][1]`。元は地図の窓。下の段を参照する `toolbar[0][0]` を消すと、後の下の段も作られない）をこのボタンに替え、`g.step_years(<年数>)` がそこを `gui.click` で押して、年が進んだのを確かめる（[#753](https://github.com/128-bit-net/pak256/issues/753)）。
 - 本体の `karte_t::step_year`（`simworld.cc`。OTRP の f201998164 で読んだ）は、年月の数字・基準の速さ・距離の重み・街の行き先を進めるだけで、月ごとの処理（街の成長・収支の記録）は流さない。月は変わらない。**何も置く前の地図で使う**（置いた物の経過は作れない）。
+
+## 簡易描画（早送り中・FPS が落ちたとき）
+
+本体は早送り中と FPS が落ちたときに、簡易な描き方（簡易描画）に切り替わる。通常と見た目が違うことがある（奥を向く口から出る車両が山の上に描かれる等。[128na/simutrans#47](https://github.com/128na/simutrans/issues/47)）。
+
+- 見た目の確かめの画面は、早送りでなく、通常の速さか、速さを数値で指定して撮る。
+- 早送りのまま避けるなら、`simuconf.tab` に `simple_drawing_fast_forward = 0` を足す（[設定を足す](#設定を足すsimuconf_extra122)。FPS が落ちたときの分は残る）。
+
+## 引退した物の確かめ
+
+引退したかは `get_available_vehicles` では確かめられない（`allow_buying_obsolete_vehicles = 1` の設定では、引退した車両も返る）。車両の `is_retired` で読む。
 
 ## クリックが効いたかの確かめ方
 
