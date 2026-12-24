@@ -217,14 +217,14 @@ def join():
     for key, t in (("both_a", "両側ホーム A"), ("both_b", "両側ホーム B"), ("bridge", "跨線橋")):
         r = []
         for snow in (False, True):
-            v = View(660, 440, 270, 116, SNOW if snow else GRASS)
+            v = View(790, 400, 150, 116, SNOW if snow else GRASS)
             tiles = [(-1, 0, 3, None), *ew(0, ("now", key, key, "now")), (4, 0, 3, None)]
             line(v, tiles, [(EMU, "e", 1.62, 0), ("rail/emu_trailer_2", "e", 0.87, 0)], snow)
             r.append(label(v.im, f"今の駅 → {t} ×2 → 今の駅（{'雪' if snow else '夏'}、等倍）"))
         rows.append(r)
     r = []
     for snow in (False, True):
-        v = View(660, 440, 270, 116, SNOW if snow else GRASS)
+        v = View(790, 400, 150, 116, SNOW if snow else GRASS)
         line(v, [(0, 0, TERM_WAY[1], ("terminus", 1)), (1, 0, 3, ("both_b", 1)), (2, 0, 3, ("both_b", 3)), (3, 0, 3, None)], [(DMU, "w", 0.0, 0), ("rail/railcar_trailer_2", "w", 0.75, 0)], snow)
         r.append(label(v.im, f"行き止まりの駅 → 両側ホーム B ×2（{'雪' if snow else '夏'}、等倍）"))
     rows.append(r)
@@ -277,7 +277,7 @@ TOWN = "objects/city/town_buildings/"
 
 def scene_view(snow=False, lit=False, wires=False):
     """駅前の場面: 線路 2 本（両側ホーム + 跨線橋）と、大きい駅舎・小さい駅舎・道路・街。lit は灯りのある絵（夜の元）。"""
-    v = View(1500, 880, 640, 150, SNOW if snow else GRASS)
+    v = View(1500, 930, 640, 200, SNOW if snow else GRASS)
     nx = 8
     back = {(0, -1): "office", (1, -1): "store", (3, -1): "office_brick", (5, -1): "shop", (6, -1): "house_wide"}
     for (x, y), n in sorted(back.items(), key=lambda q: sum(q[0])):
@@ -297,7 +297,7 @@ def scene_view(snow=False, lit=False, wires=False):
         v.put(way(3, snow, road, "road"), x, 3)
     v.put(house("house_large", 0, snow, lit), 2.5, 2)
     v.put(house("house_small", 0, snow, lit), 5, 2)
-    for (x, y), n in {(0, 2): "house_small", (1, 2): "shop", (6, 2): "apartment"}.items():
+    for (x, y), n in {(0, 2): "house_small", (1, 2): "shop", (7, 2): "house_wide"}.items():
         v.put(thing(f"{TOWN}{n}.png", 1 if snow else 0), x, y)
     for n, d, x in (("road/bus", "e", 2.4), ("road/post_truck", "w", 4.6), ("road/city_bus", "e", 5.6)):
         v.put(car(n, d), x, 3)
