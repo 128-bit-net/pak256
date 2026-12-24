@@ -114,6 +114,7 @@ def role_errors(v):
     else:
         ok = ok and (role != "railcar" or v["engine"] == "diesel")  # 電気の旅客の自走車は emu
         ok = ok and v["freight"] == "Passagiere" and (role not in ("emu", "emu_trailer") or v["power"] == 0 or v["engine"] == "electric")
+        ok = ok and (role not in ("express_lead", "express_tail") or v["engine"] == "electric")
     return [] if ok else [f"{name}: role {role} と表の中身が合わない"]
 
 

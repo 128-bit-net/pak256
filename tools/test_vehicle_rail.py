@@ -105,6 +105,9 @@ class RailChecks(unittest.TestCase):
                 # 連結器の頭は車体を短くしても車両の端（length の長さ）に残る。幅・高さは辞書の coupler_width_m・coupler_z（無ければ電車の値）
                 coupler = (V.footprint(d, length, spec.get("coupler_width_m", self.mod.COUPLER_WIDTH_M) * kw, V.FRONT_UNITS, centered=True),
                            spec.get("coupler_z", self.mod.COUPLER_Z))
+                if spec.get("nose_end"):  # 鼻のある端には連結器の頭が無い（鼻の箱が端を決める。#1089）
+                    half = (0.5, 1.0) if spec["nose_end"] == "front" else (0.0, 0.5)
+                    coupler = (self.mod.box_corners(coupler[0], *half, 0.0, 1.0), coupler[1])
                 if trim:
                     groups.append(coupler)
                 if spec.get("style") in ("steam", "electric", "tank"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
@@ -205,12 +208,11 @@ class TestRailVehicles(RailChecks):
                 self.assertEqual(back.get("constraint_prev"), want, back["name"])  # 並びは表の順
 
     def test_express_emu_formation(self):
-        # 高速の電車（#1089）: 先頭車 → 中間車（何両でも。無くてもよい）→ 後ろの先頭車の順にだけつながる。動力は両端の先頭車
+        # 高速の電車（#1089）: 先頭車 → 中間車（1 両以上）→ 後ろの先頭車の順にだけつながる。動力は両端の先頭車
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         lead, middle, tail = (by_name[f"pak256_express_emu_{p}"] for p in ("lead", "middle", "tail"))
-        self.assertEqual((lead["constraint_prev"], lead["constraint_next"]), (["none"], [middle["name"], tail["name"]]))
-        for car in (middle, tail):
-            self.assertEqual(car["constraint_prev"], [lead["name"], middle["name"]])
+        self.assertEqual((lead["constraint_prev"], lead["constraint_next"]), (["none"], [middle["name"]]))
+        self.assertEqual((middle["constraint_prev"], tail["constraint_prev"]), ([lead["name"], middle["name"]], [middle["name"]]))
         self.assertEqual((middle["constraint_next"], tail["constraint_next"]), ([middle["name"], tail["name"]], ["none"]))
         self.assertEqual((middle["power"], lead["power"] > 0, tail["power"] > 0), (0, True, True))
 

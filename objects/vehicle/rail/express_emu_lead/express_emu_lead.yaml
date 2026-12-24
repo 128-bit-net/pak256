@@ -23,7 +23,6 @@ constraint:
     0: none
   next:
     0: pak256_express_emu_middle
-    1: pak256_express_emu_tail
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "express_emu_lead.0.0,-128,-128"
   w: "express_emu_lead.0.1,-128,-128"

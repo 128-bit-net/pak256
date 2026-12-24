@@ -15,7 +15,7 @@ import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vehicle_testlib import (  # noqa: E402
+from vehicle_testlib import (screen_size,  # noqa: E402
     HEAD_LIGHT, NIGHT_LIGHTS, PLAYER1, TAIL_LIGHT, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_lamps_by_direction, assert_translated, docs_names, load_module,
     standards_rows,
 )
@@ -72,7 +72,10 @@ class TestTram(unittest.TestCase):
                 msg = f"{spec['name']} {d}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}"
                 for i in (0, 2, 3):
                     self.assertLessEqual(abs(box[i] - ex[i]), TOL, msg)
-                self.assertTrue(min(ex[1], self.wire_y(d, spec) - 8) - TOL <= box[1] <= ex[1] + TOL, msg)
+                pantograph = not spec.get("articulated") or spec["name"] == "pak256_lowfloor_tram_middle"
+                # 連接の前後の車体は、屋根の真ん中の冷房の覆いが肩の高さの箱より 1px 上に出る向きがある
+                top = min(ex[1], self.wire_y(d, spec) - 8) if pantograph else ex[1] - 1
+                self.assertTrue(top - TOL <= box[1] <= ex[1] + TOL, msg)
 
     def test_screen_size(self):
         # 長さは横向き（sw）の横、幅は正面向き（se）の横。高さは集電装置の無い端の列の屋根の上から下までで測る
@@ -84,6 +87,18 @@ class TestTram(unittest.TestCase):
         got = (right - left, width, bottom - roof - width / 2)
         for g, want, tol, key in zip(got, self.mod.TARGET_PX, (5, TOL, TOL), ("長さ", "幅", "高さ")):
             self.assertLessEqual(abs(g - want), tol, f"{key}: {g} 目標 {want}")
+
+    def test_lowfloor_screen_size(self):
+        # 低床の路面電車の大きさは docs/standards.md の行と比べる（測り方は test_screen_size と同じ。#1089）
+        rows = standards_rows()
+        for name, row in (("pak256_lowfloor_tram_front", "低床の路面電車の前と後ろの車体"),
+                          ("pak256_lowfloor_tram_middle", "低床の路面電車の中の車体（パンタグラフ込み）")):
+            spec = next(s for s in self.mod.SPECS if s["name"] == name)
+            target, length = rows[row]
+            self.assertEqual(length, self.mod.length_of(spec), name)
+            got = screen_size(self.sheet(spec), V.CELL)
+            for g, want, tol, key in zip(got, target, (5, TOL, TOL), ("長さ", "幅", "高さ")):
+                self.assertLessEqual(abs(g - want), tol, f"{name} {key}: {g} 目標 {want}")
 
     def test_wire_height_matches_the_catenary(self):
         # WIRE_PX は自前の路面軌道の架線の高さ（infra/tram/dims.json の catenary.wire_z）を 1m = 5.94px で直した値

@@ -52,7 +52,7 @@ SPEC2 = {
 # （docs/vehicles.md の表）。床が低いので床の下面は裾の高さ、台車の幅は車体の中の台車
 def _lowfloor(part, title, real_length_m, prev, after, **values):
     return {"name": f"pak256_lowfloor_tram_{part}", "dir": f"lowfloor_tram_{part}", "stem": f"lowfloor_tram_{part}", "title": title,
-            "real_length_m": real_length_m, "floor_m": 0.26, "height_m": 3.0,  # 外接の検査の高さは屋根の肩（屋根は丸く、頂 3.45m は真ん中だけ）
+            "real_length_m": real_length_m, "floor_m": 0.26, "height_m": 3.0,  # 外接の検査の高さは屋根の肩より少し上（屋根は丸く、頂 3.3m・冷房の覆い 3.54m は真ん中だけ）
             "engine_type": "electric", "sound": "pak256_tram.wav",
             "speed": 80, "gear": 100, "intro_year": 1995, "articulated": True,
             "constraint_prev": prev, "constraint_next": after, **values}

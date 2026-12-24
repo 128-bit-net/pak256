@@ -185,7 +185,7 @@ EMU_ROWS = (EMU_BODY,)
 
 
 # 先頭の長い鼻は、鼻の先へ向かって細く低くなる箱を重ねる（角の丸い平面の輪郭は、斜めの向きで四角の箱より内に出る）。
-# （先の端からの距離 2 つ m, 幅の片側の引っ込み（全幅に対する割合）, 上の高さ m）。先の端は車両の前の端から内へ 0.35m（すき間と妻の引っ込み）
+# （先の端からの距離 2 つ m, 幅の片側の引っ込み（全幅に対する割合）, 上の高さ m）。先の端は車両の前の端から少し内
 _NOSE = ((0.2, 0.9, 0.24, 1.4), (0.9, 2.0, 0.11, 1.9), (2.0, 3.4, 0.04, 2.5), (3.4, 5.0, 0.0, 2.9))
 
 
@@ -548,12 +548,12 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
     },
-    # 高速の電車（#1089）。先頭車 → 中間車（何両でも。無くてもよい）→ 後ろの先頭車の順にだけつながる
-    _express("lead", "高速の電車の先頭車", EXPRESS_LEAD_ROWS, ELEC_TOP, 0.2, engine_type="electric",
+    # 高速の電車（#1089）。先頭車 → 中間車（1 両以上。0 両だと収支の上限を超えるので組めない）→ 後ろの先頭車の順にだけつながる
+    _express("lead", "高速の電車の先頭車", EXPRESS_LEAD_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="front",
              payload=41, power=840, gear=136, weight=34, cost=12694000, runningcost=130),
     _express("middle", "高速の電車の中間車", EXPRESS_MID_ROWS, EXPRESS_MID_TOP, 0.2, payload=63, power=0, gear=100, weight=29,
              cost=2943000, runningcost=22),
-    _express("tail", "高速の電車の後ろの先頭車", EXPRESS_TAIL_ROWS, ELEC_TOP, 0.2, engine_type="electric",
+    _express("tail", "高速の電車の後ろの先頭車", EXPRESS_TAIL_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="rear",
              payload=60, power=840, gear=136, weight=44, cost=14885000, runningcost=185),
 ]
 
@@ -569,11 +569,11 @@ PREV_ROLES = {
     "emu_trailer": ("emu", "emu_trailer"),  # 電車は電車だけ
     "express_lead": (),  # 高速の電車の先頭車は、前に何もつながない
     "express_middle": ("express_lead", "express_middle"),
-    "express_tail": ("express_lead", "express_middle"),
+    "express_tail": ("express_middle",),
 }
 # 役ごとの、後ろにつなげる役（ここに無い役は、後ろを指定しない）。() は後ろに何もつながない
 NEXT_ROLES = {
-    "express_lead": ("express_middle", "express_tail"),
+    "express_lead": ("express_middle",),
     "express_middle": ("express_middle", "express_tail"),
     "express_tail": (),
 }

@@ -20,8 +20,7 @@ weight: 44
 length: 12
 constraint:
   prev:
-    0: pak256_express_emu_lead
-    1: pak256_express_emu_middle
+    0: pak256_express_emu_middle
   next:
     0: none
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
