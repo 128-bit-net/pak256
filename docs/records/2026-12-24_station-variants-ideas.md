@@ -30,7 +30,7 @@
 
 ![駅前に並べた絵（雪）](2026-12-24_station-variants-ideas/scene_snow_1x.png)
 
-![行き止まりの駅と小さい駅舎](2026-12-24_station-variants-ideas/scene_terminus_1x.png)
+![行き止まりの駅と小さい駅舎](2026-12-24_station-variants-ideas/scene_end_1x.png)
 
 ## 1. 行き止まりの駅
 
@@ -42,7 +42,7 @@
 
 ![4 つの向き](2026-12-24_station-variants-ideas/terminus_turns.png)
 
-![2 本並べた絵](2026-12-24_station-variants-ideas/terminus_parallel_2x.png)
+![2 本並べた絵](2026-12-24_station-variants-ideas/ends_2x.png)
 
 - よい所: 4 つの向きとも、終わりの側が一目で分かる。屋根は升の幅いっぱいなので、並べるとつながる。
 - 気になる所: 終わりが手前に来る向き（2・3）では、車止めが屋根に隠れて見えない。隣に駅を続けないと、線路の来る側のホームは縁なしで切れる（向きが 4 つしかなく、連なりの端の絵を持てない）。
@@ -77,7 +77,7 @@
 
 ![3 倍](2026-12-24_station-variants-ideas/bridge_3x.png)
 
-![線路 3 本に並べた絵](2026-12-24_station-variants-ideas/bridge_parallel_1x.png)
+![線路 3 本に並べた絵](2026-12-24_station-variants-ideas/bridge_x3_1x.png)
 
 ![架線と電車](2026-12-24_station-variants-ideas/bridge_wire_2x.png)
 

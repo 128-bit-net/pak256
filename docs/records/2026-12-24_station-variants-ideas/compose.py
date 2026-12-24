@@ -239,7 +239,7 @@ def parallel():
     b = View(700, 470, 290, 130)
     for x in range(3):
         line(b, [(x, 0, 2, ("both_a", 4)), (x, 1, 2, ("bridge", 2))], [(EMU, "s", x, 0.9)] if x == 1 else [])
-    save(grid([[label(a.im, "東西の線路 3 本に跨線橋（等倍）"), label(b.im, "南北の線路 3 本に跨線橋（等倍）")]]), "bridge_parallel_1x.png")
+    save(grid([[label(a.im, "東西の線路 3 本に跨線橋（等倍）"), label(b.im, "南北の線路 3 本に跨線橋（等倍）")]]), "bridge_x3_1x.png")
     c = View(450, 330, 290, 160)
     for y in range(2):
         line(c, ew(y, ("bridge",)), [(EMU, "e", 0.42, y)], wires=True)
@@ -253,7 +253,7 @@ def parallel():
         for k in range(2):
             line(v, [(step[0] * k, step[1] * k, TERM_WAY[i], ("terminus", i))], [(EMU, "n", k, -0.09)] if i == 0 and k == 0 else [])
         r.append(label(v.im, f"行き止まりの駅を 2 本並べた絵（向き {i}）", 2))
-    save(grid([r]), "terminus_parallel_2x.png")
+    save(grid([r]), "ends_2x.png")
 
 
 def houses():
@@ -315,7 +315,7 @@ def scene():
     v.put(house("house_small", 0), 1, 2)
     v.put(thing(f"{TOWN}shop.png"), 0, 2)
     v.put(thing(f"{TOWN}house_wide.png"), 2, 2)
-    save(label(v.im, "行き止まりの駅 2 本と、小さい駅舎（等倍）"), "scene_terminus_1x.png")
+    save(label(v.im, "行き止まりの駅 2 本と、小さい駅舎（等倍）"), "scene_end_1x.png")
 
 
 # ---- 夜・色 ----
