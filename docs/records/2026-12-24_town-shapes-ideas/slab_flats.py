@@ -99,7 +99,7 @@ def part(k, idx, x0, x1, n):
         B.box("alu", 0, L, 1.31, 1.50, z + 1.06, z + 1.14)
     B.box("white", -(0.02 if idx == 2 else 0), L + (0.02 if idx == 0 else 0), -0.03, 1.62, zt - 0.20, zt + 0.06)
     B.cap(0.0, L, 0.3, 1.6, zt + 0.06, 0.16, 0.0)
-    for c in (0.14, L / 2, L - 0.14):
+    for c in (0.13, L / 2, L - 0.13):          # 両端は、廊下の床・軒の端と同じ面にならない位置
         B.box("white_w", c - 0.14, c + 0.14, 0.002, 1.52, Z0, zt)
     for i, u in enumerate(spread(0.6, L - 0.6, nb)):
         if i % 3 == 1:
