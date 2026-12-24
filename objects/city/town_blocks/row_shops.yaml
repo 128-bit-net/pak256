@@ -1,6 +1,6 @@
 # 正方形でない街の建物。この表は draw_town_blocks.py が、PNG は blender/render_town_blocks.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
 obj: building
-name: pak256_row_shops_sw
+name: pak256_row_shops
 copyright: pak256.LongScale チーム
 # 3 階建ての店が 7 軒、壁を接して並ぶ店の列。長い 2 面はどちらも店先で、両端の妻にも窓と看板
 type: com

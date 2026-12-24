@@ -1,6 +1,7 @@
 """正方形でない街の建物（objects/city/town_blocks/。#1092）の表と絵の検査。MIT License。
 
-- 表（.yaml）が draw_town_blocks.py の出力と同じ。種別・段・登場年・大きさと、訳がある。向き違いの 2 つは、同じ絵を配置の順を入れ替えて使う。
+- 表（.yaml）が draw_town_blocks.py の出力と同じ。種別・段・登場年・大きさと、訳がある。L 字の向き違いの 2 つは、同じ絵を配置の順を入れ替えて使う。
+- 長方形の建物は横長の dat だけ（縦長の dat は、建て替えで隣の建物を壊すことがある）。
 - 全部の dat × 配置 × 升 × 季節の昼の後ろの絵（背景のコマ 0）が空でない。絵の無い升があると、地図を回したときに本体が「保存できないかもしれない」の扱いにする。
 - 特別な色が無い（夜の灯りは front の半透明だけ。街灯の灯りは back の灯りの色）。絵が敷地の菱形より下・左右へ出ず、下の 2 辺は全部塗ってあり、穴が無い。
 - 夜の灯りが、どの配置・季節の front にもあり、back の絵の上だけにある。
@@ -26,11 +27,13 @@ import render_town_blocks as R  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
 # 段・chance（向きごと）・登場年・配置 0 の dims
-VALUES = {"row_shops_sw": (2, 100, 1900, "3,1,2"), "row_shops_se": (2, 100, 1900, "1,3,2"),
+VALUES = {"row_shops": (2, 100, 1900, "3,1,2"),
           "corner_l_s": (4, 50, 1920, "2,2,2"), "corner_l_e": (4, 50, 1920, "2,2,2")}
 MIN_LIT = {"row_shops": 900, "corner_l": 1500}   # 1 つの配置・季節の front の画素の下限
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）
 WARM = {lights._rgb(c) for c in lights._WARM}
+# dat の配置 0・1 が使うシートの配置（表を書くスクリプトとは別に、ここにも書く）
+ORDERS = {"row_shops": (0, 1), "corner_l_s": (0, 1), "corner_l_e": (1, 0)}
 ITEMS = [(b, suffix, order) for b in D.BUILDINGS for suffix, order in D.DIRECTIONS[b["key"]]]
 VIEWS = [(d, w) for d in range(D.LAYOUTS) for w in (0, 1)]
 
@@ -87,19 +90,41 @@ def site(key, art, winter, front=False):
 
 class TownBlocksTableTest(unittest.TestCase):
     def test_tables_match_the_script(self):
-        want = {f"{b['key']}.png" for b in D.BUILDINGS} | {f"{b['key']}_{s}.yaml" for b, s, _ in ITEMS}
+        want = {f"{b['key']}.png" for b in D.BUILDINGS} | {f"{D.name_of(b, s)}.yaml" for b, s, _ in ITEMS}
         self.assertEqual({f for f in os.listdir(FOLDER) if f.endswith((".yaml", ".png"))}, want)
         for b, suffix, order in ITEMS:
-            with open(os.path.join(FOLDER, f"{b['key']}_{suffix}.yaml"), encoding="utf-8", newline="") as f:
+            with open(os.path.join(FOLDER, f"{D.name_of(b, suffix)}.yaml"), encoding="utf-8", newline="") as f:
                 self.assertEqual(f.read(), D.table(b, suffix, order), (b["key"], suffix))
 
     def test_values(self):
-        self.assertEqual({f"{b['key']}_{s}" for b, s, _ in ITEMS}, set(VALUES))
+        self.assertEqual({D.name_of(b, s) for b, s, _ in ITEMS}, set(VALUES))
         for name, want in VALUES.items():
             d = load(name)
             self.assertEqual((d["obj"], d["type"], d["name"], d["needs_ground"]), ("building", "com", f"pak256_{name}", 1))
             self.assertEqual((d["level"], d["chance"], d["intro_year"], d["dims"]), want)
             self.assertFalse({"retire_year", "climates", "passengers"} & set(d))
+
+    def test_every_tile_layout_and_season(self):
+        """back と front の全部の参照が、シートの決まった行と列を指す。行 = 配置 × 2 + 冬、front は back の 4 行の下。"""
+        self.assertEqual(set(ORDERS), set(VALUES))
+        for b, suffix, order in ITEMS:
+            name = D.name_of(b, suffix)
+            self.assertEqual(sheet(b["key"]).size, (b["cell"] * b["dims"][0] * b["dims"][1], b["cell"] * 8), b["key"])
+            for image, base in (("backimage", 0), ("frontimage", 4)):
+                want = {}
+                for d, art in enumerate(ORDERS[name]):
+                    w, h = b["dims"] if art == 0 else b["dims"][::-1]
+                    for y in range(h):
+                        for x in range(w):
+                            for s in range(4):
+                                want[(d, y, x, s)] = (base + art * 2 + (s == 2), y * w + x)
+                self.assertEqual(refs(name, image), want, (name, image))
+
+    def test_no_tall_footprint(self):
+        """長方形の建物の配置 0 は横長。縦長の dat は、建て替えで敷地の外の升まで使うことがある。"""
+        for name in VALUES:
+            w, h = (int(v) for v in load(name)["dims"].split(",")[:2])
+            self.assertGreaterEqual(w, h, name)
 
     def test_names_are_translated(self):
         for lang in ("ja", "en"):
@@ -119,7 +144,7 @@ class TownBlocksPictureTest(unittest.TestCase):
     def test_no_empty_tile(self):
         """全部の dat・配置・升・季節で、昼の後ろの絵がある（庭の升も舗装などの絵を置く）。"""
         for b, suffix, order in ITEMS:
-            name = f"{b['key']}_{suffix}"
+            name = D.name_of(b, suffix)
             got = refs(name, "backimage")
             sizes = [D.size(b, art) for art in order]
             self.assertEqual(set(got), {(d, y, x, s) for d, (w, h) in enumerate(sizes) for y in range(h) for x in range(w) for s in range(4)}, name)
