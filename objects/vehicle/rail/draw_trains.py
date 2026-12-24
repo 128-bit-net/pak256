@@ -75,12 +75,13 @@ COAL_EMPTY = (
 )
 COAL_ROWS = (COAL_EMPTY, COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, dv.COAL[5], "load"),))
 
-# タンク車（#1087）: 台枠の板・横に倒した円筒・上のドームと手すり。積み荷は見えないので 1 行
-OIL_Z, OIL_TOP = 0.92, 3.27  # 台枠の下面と胴の上
+# タンク車（#1087）: 台枠・横に倒した円筒（角が空くので、上ほど幅を狭めた箱を重ねる）・上のドームと手すり。積み荷は見えないので 1 行
+OIL_Z, OIL_TOP = 0.92, 3.6  # 台枠の下面と、手すりの上
 OIL_ROWS = ((
-    _floor(OIL_Z, (58, 60, 63)),
-    (0.035, 0.965, 0.04, 0.96, OIL_Z + _SLAB, OIL_TOP, (74, 76, 80), "wall"),
-    (0.39, 0.61, 0.08, 0.92, OIL_TOP, 3.74, (126, 129, 130), "wall"),
+    (0.0, 1.0, 0.0, 1.0, OIL_Z, 1.2, (40, 40, 44), "floor"),
+    (0.047, 0.953, 0.04, 0.96, 1.6, 2.7, (74, 76, 80), "wall"),
+    (0.06, 0.94, 0.2, 0.8, 2.7, 3.15, (74, 76, 80), "wall"),
+    (0.39, 0.61, 0.07, 0.93, 3.15, OIL_TOP, (126, 129, 130), "wall"),
 ),)
 
 # 長物用の貨車: 平らな床と四隅の柱。木材は丸太を 2 段に、板は淡い色の束を高く積む（トラックと同じ色）
@@ -191,7 +192,7 @@ COUPLER_Z = (0.84, 1.0)
 #   手で書かず couple が role から埋める（PREV_ROLES）。
 # - freight_image: True なら、積んだ絵（freightimage）の行をシートの 2 行目以降に描いて表に書く（無ければ空の絵の 1 行だけ）。
 # - standards: docs/standards.md の 4 章「大きさ」の表の、この車両の行の名前（目標の画面の大きさと length は、そこから引く）。
-# - style: 車体の描き方。coach（既定。客車・気動車）・loco（機関車）・mailvan（郵便車）は車体の色の箱（draw_body）、wagon（貨車）・
+# - style: 車体の描き方。coach（既定。客車・気動車）・loco（機関車）・mailvan（郵便車）は車体の色の箱（draw_body）、wagon（貨車）・tank（タンク車）・
 #   steam（蒸気機関車。前後が非対称）・electric（電気機関車・電車の電動車。前後対称）は boxes_rows の箱を組む。絵はすべて Blender で描くので、
 #   このスクリプトの箱は表と外接の検査、試し描きに使う。
 # - body / band / cab: 車体の色・帯の色・運転室の有無。箱の色（body）のほかは描かない（Blender の絵の色の目安と、2 形・広軌の値の検査に残す）。
@@ -282,12 +283,12 @@ VEHICLES = [
         "coupler_width_m": 0.52, "coupler_z": (0.72, 0.88),  # 連結器の頭（幅 ±0.26m、高さ coal_wagon.py の ends（床の下面 0.7m + 0.02〜0.18m））
     },
     {
-        "name": "pak256_oil_wagon", "role": "wagon", "dir": "oil_wagon", "stem": "oil_wagon", "title": "石油のタンク車", "style": "wagon",
+        "name": "pak256_oil_wagon", "role": "wagon", "dir": "oil_wagon", "stem": "oil_wagon", "title": "石油のタンク車", "style": "tank",
         "real_length_m": 13.2, "standards": "石油のタンク車",
         "width_m": 2.4, "height_m": OIL_TOP, "floor_m": OIL_Z, "bogie_width_m": 2.0,
         "freight": "Oel", "boxes_rows": OIL_ROWS,
         "payload": 15, "power": 0, "speed": 70, "gear": 100, "weight": 7,
-        "cost": 359000, "runningcost": 7, "intro_year": 1920,
+        "cost": 359000, "runningcost": 7, "intro_year": 1930,
         "blender": True,  # 絵は Blender（oil_wagon/blender/render_oil_wagon.py。#1087）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 胴の真ん中の帯が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）

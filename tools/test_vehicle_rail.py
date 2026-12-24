@@ -104,7 +104,7 @@ class RailChecks(unittest.TestCase):
                            spec.get("coupler_z", self.mod.COUPLER_Z))
                 if trim:
                     groups.append(coupler)
-                if spec.get("style") in ("steam", "electric"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
+                if spec.get("style") in ("steam", "electric", "tank"):  # 屋根が全長に続かない（煙突・パンタグラフなど）ので、箱の部品の外接で出す
                     groups = [(self.mod.box_corners(whole, *p[:4]), (p[4], p[5])) for p in spec["boxes_rows"][0]]
                     groups.append((bogie, (0.0,)))
                     if trim:

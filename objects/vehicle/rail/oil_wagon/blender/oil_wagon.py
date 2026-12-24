@@ -19,11 +19,18 @@ from wagon_parts import dark_gear, gear_materials, length_m, place, running_gear
 
 CELL = 512
 ORIGIN_Y = 320
-VARIANTS = tuple(V.DIRECTIONS)
+VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")
 
-LEN = 13.2
-HW = 1.2
-FLOOR = 0.92                         # 台枠の下面
+# 実物の大きさ（draw_trains.py の辞書と同じ値。HEIGHT_M は手すりの上。FLOOR_M は台枠の下面）
+REAL_LENGTH_M = 13.2
+WIDTH_M = 2.4
+HEIGHT_M = 3.6
+FLOOR_M = 0.92
+BOGIE_WIDTH_M = 2.0
+
+LEN = REAL_LENGTH_M
+HW = WIDTH_M / 2
+FLOOR = FLOOR_M                         # 台枠の下面
 GEAR = (0.43, 0.72, 1.0, 0.85)       # 車輪の半径・横の位置・台車の半幅・軸距の半分
 RY, RZ, ZC = 1.13, 1.05, 2.22        # 胴の横・縦の半径と、中心の高さ
 N = 44

@@ -1,26 +1,27 @@
 """タンクローリー（pak256_oil_truck。#1087）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は向き（V.DIRECTIONS）。積み荷はタンクの中で見えないので、行は 1 つ。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は向き（V.DIRECTIONS）。変種は "<行>_<向き>"。積み荷はタンクの中で見えないので、空と積んだ行は同じ形。
 - 大きさ: 長さは今の貨物のトラックと同じ length 8（描く長さ 13.2m）。実物は 7.6m × 2.4m と見て、親の拡大 (13.2 / 7.6, 1.22, 1.87)
   （幅・高さの倍率は石炭のトラックと同じ）。幅は 2.3m で 22px、高さは 2.75m で約 30px（石炭のトラックは 28px）。
 - 形: 鼻のある丸い運転台（2 枚の前の窓・盛り上がった泥よけ・格子）と、だ円の断面の 4 室のタンク。上に通路と 3 つのふた、後ろに弁の箱とはしご、
   脇に道具箱とホースの筒。1930 年代の前の平らな運転台（石炭・長物・混載のトラック）と形で見分ける。
-- 会社の色: 運転台と泥よけを色1（戸は 2 段下。docs/player-color.md の「貨物のトラック」と同じ）。タンクは淡い灰のまま、下の帯だけ色1 の濃い段。
+- 会社の色: 運転台を色1（戸は 2 段下。泥よけは黒。docs/player-color.md の「貨物のトラック」と同じ）。タンクは淡い灰のまま、下の帯だけ色1 の濃い段。
 - 夜の灯り: 前照灯と尾灯だけ（road_vehicle_parts.lit_lamps）。
 """
 import math
 
 import vehicles as V
 from common import G, box, cyl, mat, player_paint
-from road_vehicle_parts import base_materials, ladder_frame, lin, lit_lamps, paint, place, tail_lamps, wheel
+from road_vehicle_parts import base_materials, ladder_frame, lin, lit_lamps, paint, place, split_variant, tail_lamps, wheel
 from vehicle_parts import hull, mesh, side_y
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = tuple(V.DIRECTIONS)
+ROWS = ("empty", "Oel")
+VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 L = 7.6
-SCALE = (8 * V.M_PER_UNIT / L, 1.22, 1.87)
+SCALE = (8 * V.M_PER_UNIT / L, 1.32, 1.87)  # 幅はタンクが細いので石炭のトラック（1.22）より少し広く、画面で 22px
 HW = 1.2
 AXLES = (-1.12, -5.75)
 TX0, TX1 = -2.95, -7.42        # タンクの前と後ろの端
@@ -73,7 +74,8 @@ def tank(P, m):
 
 
 def build(variant):
-    P = place("tank_truck", variant, SCALE)
+    _, d = split_variant(variant)
+    P = place("tank_truck", d, SCALE)
     m = materials()
     # ---- 運転台 ----
     body("cab", P, m["body"], [(-1.62, 1.00, 0.62, 1.52), (-1.80, 1.04, 0.62, 2.16), (-1.98, 1.06, 0.62, 2.40), (-2.72, 1.06, 0.62, 2.42), (-2.84, 1.02, 0.62, 2.30)])
@@ -84,7 +86,7 @@ def build(variant):
             a = math.pi * (0.02 + 0.96 * i / 8)
             pts += [(AXLES[0] + 0.72 * math.cos(a) * 1.05, s * y, 0.46 + 0.66 * math.sin(a)) for y in (0.55, 1.10)]
             pts += [(AXLES[0] + 0.62 * math.cos(a) * 1.05, s * 1.19, 0.46 + 0.56 * math.sin(a))]
-        hull(f"fender{s}", pts, m["body"], P, smooth=True)
+        hull(f"fender{s}", pts, m["dark"], P, smooth=True)     # 泥よけは黒（1930 年代の形。会社の色が広くなりすぎない）
         y0, y1 = side_y(s, 1.0, 0.0, 0.16)
         box(f"step{s}", -2.8, -1.75, y0, y1, 0.44, 0.56, m["dark"], parent=P)
         cyl(f"lamph{s}", -0.33, s * 0.80, 1.05, 0.175, 0.34, "x", m["body"], verts=20, parent=P)

@@ -1,7 +1,7 @@
 """Blender で描くタンクローリー（pak256_oil_truck）の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#1087）。MIT License。
 
-同じフォルダの oil_truck.py（Blender の中で動くモデル）を 8 方向描かせ、`--out`（既定は objects/vehicle/road/oil_truck/）の
-oil_truck.png（2048x256 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。表（oil_truck.yaml）は
+同じフォルダの oil_truck.py（Blender の中で動くモデル）を 2 行（空・Oel）× 8 方向描かせ、`--out`（既定は objects/vehicle/road/oil_truck/）の
+oil_truck.png（2048x512 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。表（oil_truck.yaml）は
 objects/vehicle/road/draw_vehicles.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
@@ -18,8 +18,11 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import render  # noqa: E402
 
 
+ROWS = ("empty", "Oel")
+
+
 def main(argv=None):
-    render.road_vehicle(__file__, __doc__, "oil_truck", argv=argv)
+    render.road_vehicle(__file__, __doc__, "oil_truck", ROWS, argv=argv)
 
 
 if __name__ == "__main__":

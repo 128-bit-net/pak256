@@ -17,7 +17,7 @@ cost: 154000
 runningcost: 13
 weight: 4
 length: 8
-emptyimage:       # 向きごとの絵
+emptyimage:       # 向きごとの絵（0 行 = 空）
   s: oil_truck.0.0
   w: oil_truck.0.1
   sw: oil_truck.0.2
@@ -26,3 +26,12 @@ emptyimage:       # 向きごとの絵
   e: oil_truck.0.5
   ne: oil_truck.0.6
   nw: oil_truck.0.7
+freightimage:     # 積み荷を積んだ絵（1 行）
+  s: oil_truck.1.0
+  w: oil_truck.1.1
+  sw: oil_truck.1.2
+  se: oil_truck.1.3
+  n: oil_truck.1.4
+  e: oil_truck.1.5
+  ne: oil_truck.1.6
+  nw: oil_truck.1.7
