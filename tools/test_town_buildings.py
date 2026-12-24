@@ -287,7 +287,7 @@ def single_problems(tables):
     return problems
 
 
-# 名前: (type, level, chance, 登場年, 引退年)。値は、同じ段の元の建物と同じ（旅客と level を変えない）。
+# 名前: (type, level, chance, 登場年, 引退年)。値は docs/buildings.md の表のとおり（#1052 で一部の建物の段を変えた。旅客の数は level で決まる）。
 # 年は、同じ段で建つ種類が同じ年に増えないように決めた（docs/buildings.md）。変えるときは割合を測り直す。
 ERAS = {
     "pak256_house_small": ("res", 1, 100, 1900, None), "pak256_house_wide": ("res", 1, 100, 1900, None),

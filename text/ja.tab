@@ -75,18 +75,6 @@ pak256_office_campanile
 瓦屋根の塔のオフィス
 pak256_office_slant
 斜め屋根のオフィス
-pak256_department_store_arcade
-アーケードの百貨店
-pak256_office_tower_white
-白い高層オフィス
-pak256_department_store_rooftop
-屋上遊園地の百貨店
-pak256_office_tower_twin
-双子の塔のオフィス
-pak256_department_store_corner
-角の塔の百貨店
-pak256_office_tower_curved
-弧のガラスのオフィス
 pak256_workshop
 町工場
 pak256_warehouse
@@ -99,6 +87,18 @@ pak256_hq_2
 本社（2 段目）
 pak256_hq_3
 本社（3 段目）
+pak256_department_store_arcade
+アーケードの百貨店
+pak256_office_tower_white
+白い高層オフィス
+pak256_department_store_rooftop
+屋上遊園地の百貨店
+pak256_office_tower_twin
+双子の塔のオフィス
+pak256_department_store_corner
+角の塔の百貨店
+pak256_office_tower_curved
+弧のガラスのオフィス
 pak256_citycar_small
 街の車（小型）
 pak256_citycar_sedan
