@@ -79,8 +79,8 @@ def bed_log(P, m, x0, load):
         for s in (-1, 1):
             box(f"stk{k}{s}", x - 0.085, x + 0.085, *side_y(s, HW - 0.02, -0.17, 0.0), 1.02, 2.16, m["stake"], parent=P)
     for y in (-1.02, -0.36, 0.36, 1.02):
-        box(f"hp{y}", x0 - 0.06, x0 + 0.05, y - 0.08, y + 0.08, 0.95, 2.4, m["stake"], parent=P)
-    for z in (1.1, 1.72, 2.3):
+        box(f"hp{y}", x0 - 0.06, x0 + 0.05, y - 0.08, y + 0.08, 0.95, 2.27, m["stake"], parent=P)
+    for z in (1.1, 1.63, 2.17):
         box(f"hb{z}", x0 - 0.045, x0 + 0.035, -1.085, 1.085, z, z + 0.13, m["stake"], parent=P)
     if load == "Holz":
         logs(P, m, x0)

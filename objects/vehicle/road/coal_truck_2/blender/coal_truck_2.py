@@ -28,7 +28,7 @@ def bed_materials(m):
 def bed_coal(P, m, x0, full):
     """鉄のダンプ荷台: 前の壁が高く、後ろの端が斜めに切れた箱。外に縦の補強"""
     x0 -= 0.1
-    xb, top, front_top = -L + 0.02, 1.92, 2.3
+    xb, top, front_top = -L + 0.02, 1.92, 2.18
     t = 0.09
     for s in (-1, 1):   # 側面の壁: 後ろの下の角が斜め
         prof = ((x0 - 0.02, FLOOR), (xb + 0.42, FLOOR), (xb + 0.01, top - 0.02), (x0 - 0.02, top - 0.02))

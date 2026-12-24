@@ -50,8 +50,8 @@ def bed_furniture(P, m, x0, full):
     box("drk", -L + 0.006, -L + 0.05, -HW + 0.2, HW - 0.2, FLOOR + 0.26, FLOOR + 0.35, m["side_dk"], parent=P)
     box("df", x0 - 0.07, x0, -HW + 0.04, HW - 0.04, FLOOR + 0.02, 1.75, m["side"], parent=P)
     for y in (-HW + 0.12, 0.0, HW - 0.12):
-        box(f"dfp{y:.1f}", x0 - 0.03, x0 + 0.05, y - 0.08, y + 0.08, FLOOR, 2.32, m["rail"], parent=P)
-    box("dft", x0 - 0.042, x0 + 0.062, -HW + 0.06, HW - 0.06, 2.24, 2.36, m["rail"], parent=P)
+        box(f"dfp{y:.1f}", x0 - 0.03, x0 + 0.05, y - 0.08, y + 0.08, FLOOR, 2.2, m["rail"], parent=P)
+    box("dft", x0 - 0.042, x0 + 0.062, -HW + 0.06, HW - 0.06, 2.12, 2.24, m["rail"], parent=P)
     if full:
         furniture(P, m, x0 - 0.14, z0)
 
@@ -61,12 +61,12 @@ def furniture(P, m, x0, z0):
     x1 = -L + 0.16
     t = (x0 - x1)
     a = x0 - t * 0.3     # 衣装だんす（全幅）
-    box("wd", a, x0, -1.0, 1.0, z0, 2.62, m["walnut"], bevel=0.02, parent=P)
-    box("wdt", a - 0.03, x0 + 0.03, -1.04, 1.04, 2.56, 2.68, m["walnut_dk"], bevel=0.02, parent=P)
+    box("wd", a, x0, -1.0, 1.0, z0, 2.3, m["walnut"], bevel=0.02, parent=P)
+    box("wdt", a - 0.03, x0 + 0.03, -1.04, 1.04, 2.24, 2.36, m["walnut_dk"], bevel=0.02, parent=P)
     for s in (-1, 1):
         for k in (0, 1):
             u = a + 0.09 + k * (x0 - a - 0.09) / 2
-            side_box(P, f"wdp{s}{k}", s, 1.0, u, u + (x0 - a - 0.27) / 2, z0 + 0.55, 2.42, m["walnut_dk"], 0.016)
+            side_box(P, f"wdp{s}{k}", s, 1.0, u, u + (x0 - a - 0.27) / 2, z0 + 0.45, 2.16, m["walnut_dk"], 0.016)
     b = a - 0.08
     c = b - t * 0.15     # 冷蔵庫（右）と、横に立てた机の板（左）
     box("fr", c, b, 0.12, 1.0, z0, 2.3, m["enamel"], bevel=0.09, seg=3, parent=P)

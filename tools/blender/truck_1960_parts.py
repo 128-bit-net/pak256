@@ -32,6 +32,7 @@ def materials(extra):
     m["chrome"] = mat("tr60_chrome", (0.50, 0.51, 0.52), rough=0.35, metal=0.5)
     m["white"] = mat("tr60_white", lin((206, 204, 196)), rough=0.5, noise=(3.0, 0.02))
     m["rail"] = mat("tr60_rail", lin((74, 78, 84)), rough=0.6, noise=(4.0, 0.05))
+    m["steel"] = mat("tr60_steel", (0.42, 0.43, 0.45), rough=0.45, metal=0.8)   # 左の燃料のタンク
     extra(m)
     return m
 
@@ -57,6 +58,8 @@ def cab(P, m):
     rings = [(z, plan(-back(z), xr, CAB_HW, r, (0.08, 0.1), n=7)) for z in zs]
     rings += [(z, plan(-back(eave) - d * 0.9, xr + d * 0.4, CAB_HW - d, r, (0.08, 0.1), n=7)) for z, d in dome(eave, top, 0.26)[1:]]
     stack("cab", rings, lambda x, y, z, k: "white" if z > eave else "chrome" if k == 4 else "pc", m, P, cap="white")
+    # 屋根の後ろの端の会社の色の帯: 真後ろ寄り（nw）では運転台の壁が荷に隠れ、屋根しか見えないので、持ち主が分かるようにする（#821）
+    box("roofband", xr + 0.1, xr + 1.1, -CAB_HW + 0.24, CAB_HW - 0.24, top - 0.03, top + 0.015, m["pc"], bevel=0.008, parent=P)
     # 前の窓（2 枚を細い柱で分ける。角の丸みの近くまで広い）
     face_panel(P, "wsf", face, -0.98, 0.98, belt + 0.06, eave - 0.04, m["dark"], 0.012, trim=(0.05, 0.05))
     for s in (-1, 1):
