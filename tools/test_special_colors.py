@@ -28,6 +28,7 @@ ALLOWED = {
     "objects/industry/wood_chain/sawmill.png": (0x57656F, 0x4D4D4D),  # 夜の窓・ボイラー室の作業灯（#975・#1004）
     "objects/industry/wood_chain/furniture_factory.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・看板・荷台の作業灯（#975・#1004）
     "objects/industry/wood_chain/furniture_store.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・看板（#975）
+    "objects/industry/oil_chain/gas_station_a.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・給油機の灯り・地面の光・看板（#1087）
     "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
     "objects/city/town_buildings/shop.png": (0x57656F,),
     "objects/city/town_buildings/store.png": (0x57656F,),
