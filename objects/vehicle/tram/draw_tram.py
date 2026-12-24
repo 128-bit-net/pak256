@@ -52,18 +52,19 @@ SPEC2 = {
 # （docs/vehicles.md の表）。床が低いので床の下面は裾の高さ、台車の幅は車体の中の台車
 def _lowfloor(part, title, real_length_m, prev, after, **values):
     return {"name": f"pak256_lowfloor_tram_{part}", "dir": f"lowfloor_tram_{part}", "stem": f"lowfloor_tram_{part}", "title": title,
-            "real_length_m": real_length_m, "floor_m": 0.26, "height_m": 3.45, "engine_type": "electric", "sound": "pak256_tram.wav",
+            "real_length_m": real_length_m, "floor_m": 0.26, "height_m": 3.0,  # 外接の検査の高さは屋根の肩（屋根は丸く、頂 3.45m は真ん中だけ）
+            "engine_type": "electric", "sound": "pak256_tram.wav",
             "speed": 80, "gear": 100, "intro_year": 1995, "articulated": True,
             "constraint_prev": prev, "constraint_next": after, **values}
 
 
 LOWFLOOR = [
     _lowfloor("front", "低床の路面電車の前の車体", 8.25, ["none"], ["pak256_lowfloor_tram_middle"],
-              payload=60, power=220, weight=8, cost=757000, runningcost=24),
+              payload=60, power=220, weight=8, cost=757000, runningcost=24, nose_front_m=0.4),
     _lowfloor("middle", "低床の路面電車の中の車体", 4.95, ["pak256_lowfloor_tram_front"], ["pak256_lowfloor_tram_rear"],
               payload=32, power=220, weight=6, cost=757000, runningcost=20),
     _lowfloor("rear", "低床の路面電車の後ろの車体", 8.25, ["pak256_lowfloor_tram_middle"], ["none"],
-              payload=60, power=220, weight=8, cost=757000, runningcost=24),
+              payload=60, power=220, weight=8, cost=757000, runningcost=24, nose_rear_m=0.25),
 ]
 
 SPECS = [SPEC, SPEC2, *LOWFLOOR]
@@ -85,7 +86,10 @@ def floor_of(spec=SPEC):
 def boxes(direction, spec=SPEC):
     """車体と台車の地面の四隅（前の右・前の左・後の左・後の右）。"""
     length = length_of(spec)
-    whole = V.footprint(direction, length, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS, centered=True)
+    # 丸く後ろへ傾いた運転台の端は、nose_m だけ内に描く（低床の路面電車の前と後ろの車体。#1089）
+    front = spec.get("nose_front_m", 0.0) / V.M_PER_UNIT
+    back = spec.get("nose_rear_m", 0.0) / V.M_PER_UNIT
+    whole = V.footprint(direction, length - front - back, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - front, centered=True)
     bogie = V.footprint(direction, length - 2, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1, centered=True)
     return whole, bogie
 
