@@ -166,7 +166,8 @@ def _add_mesh(name, bm, matrix):
     bpy.context.collection.objects.link(o)
     objects = bpy.context.view_layer.objects
     for other in list(objects.selected):
-        other.select_set(False)
+        if other:   # 消したばかりの物は、場面を更新するまで None で残る（bpy.ops を呼ばないので更新されない）
+            other.select_set(False)
     objects.active = o
     o.select_set(True)
     return o
@@ -204,6 +205,16 @@ def cyl(name, x, y, z, r, length, axis, m, verts=24, parent=None):
     o.data.materials.append(m)
     if parent:
         o.parent = parent
+    return o
+
+
+def ico(name, radius=1.0, subdivisions=2):
+    """原点の正二十面体の球（材質・位置は呼ぶ側が付ける）。bpy.ops の primitive_ico_sphere_add と同じ物"""
+    bm = bmesh.new()
+    bm.loops.layers.uv.new("UVMap")
+    bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=radius, calc_uvs=True)
+    o = _add_mesh("Icosphere", bm, Matrix.Identity(4))
+    o.name = name
     return o
 
 
@@ -506,6 +517,83 @@ def has_lights():
 def render_light_mask(path):
     """灯りの面だけを番号（lights.value）で描いたマスクを path に書く。render_mask と同じで、1 画素が 1 つの面だけを映す。"""
     _render_flat(path, lambda m: lights.value(m["light"]) if m is not None and "light" in m else 0)
+
+
+# ---- 街灯の足元の淡い光（#1126。tools/lights.py の ground_glow）----
+def glow_point(x, y, z, parent=None):
+    """街灯の足元（ゲームの座標）に、地面の光の中心の目印を置く。parent を回せば目印も一緒に回る。"""
+    e = bpy.data.objects.new("glow", None)
+    bpy.context.collection.objects.link(e)
+    e.location = G(x, y, z)
+    e.parent = parent
+    e["glow"] = True
+    return e
+
+
+def has_glows():
+    return any("glow" in o for o in bpy.data.objects)
+
+
+def render_glow_mask(path):
+    """目印（glow_point）を中心にした地面の円を、明るさ（中心 255・縁 0）で描いたマスクを path に書く。
+    全部の面を同じ単色の式に替えて描くので、手前の建物に隠れた所は出ない。目印より lights.GLOW_HEIGHT を超えて高い面は 0。
+    1 サンプル・縁のぼかし無し・色の変換無し（Raw）。"""
+    bpy.context.view_layer.update()
+    points = [o.matrix_world.translation.copy() for o in bpy.data.objects if "glow" in o]
+    m = bpy.data.materials.new("_glow")
+    m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+
+    def math(op, a, b=None):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        for k, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[k].default_value = v
+            elif v is not None:
+                L.new(v, n.inputs[k])
+        return n.outputs[0]
+
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(N.new("ShaderNodeNewGeometry").outputs["Position"], sep.inputs[0])
+    val = 0.0
+    for p in points:
+        dx = math("SUBTRACT", sep.outputs["X"], p.x)
+        dy = math("SUBTRACT", sep.outputs["Y"], p.y)
+        d = math("SQRT", math("ADD", math("MULTIPLY", dx, dx), math("MULTIPLY", dy, dy)))
+        near = math("MAXIMUM", math("SUBTRACT", 1.0, math("DIVIDE", d, lights.GLOW_RADIUS)), 0.0)
+        low = math("LESS_THAN", sep.outputs["Z"], p.z + lights.GLOW_HEIGHT)
+        val = math("MAXIMUM", val, math("MULTIPLY", near, low))
+    comb = N.new("ShaderNodeCombineXYZ")
+    for k in range(3):
+        L.new(val, comb.inputs[k])
+    em = N.new("ShaderNodeEmission")
+    L.new(comb.outputs[0], em.inputs["Color"])
+    L.new(em.outputs[0], N.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    _render_data(path, m)
+
+
+def _render_data(path, m):
+    """全部の面を材質 m に替え、値をそのまま（Raw・1 サンプル・縁のぼかし無し）path に描いて、m を消し設定を戻す。"""
+    sc = bpy.context.scene
+    vl = bpy.context.view_layer
+    old = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces,
+           sc.render.dither_intensity, sc.view_settings.view_transform)
+    try:
+        vl.material_override = m
+        sc.cycles.samples = 1
+        sc.cycles.use_denoising = False
+        sc.cycles.filter_width = 0.01
+        sc.cycles.max_bounces = 0
+        sc.render.dither_intensity = 0.0
+        sc.view_settings.view_transform = "Raw"
+        render(path)
+    finally:
+        vl.material_override = None
+        (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces,
+         sc.render.dither_intensity, sc.view_settings.view_transform) = old
+        bpy.data.materials.remove(m)
 
 
 # ---- 大きい物（複数のタイル）を、1 枚の絵からタイルごとのセルに切るための、タイル番号の絵（tools/blender/cells.py）----

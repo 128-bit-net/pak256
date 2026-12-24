@@ -377,6 +377,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - **一時停止は `debug.pause()`、戻すのは `debug.set_game_speed(<速さ>)`。** `debug.pause()` を呼ぶと止まり（`debug.is_paused()` が `true`、ゲームの刻みが進まない）、戻す専用の命令は無いが、`debug.set_game_speed(1)` で動き出し `is_paused()` が `false` になった（#412）。止めている間も、`run_squirrel`（`gui.jump`・`get_pos`）と `@capture` は効いた。動く列車を `pause()` で狙って止める流れは試していない。`--send` 1 回ごとに Python の起動と見張りの待ち（約 0.3 秒）が挟まり、位置も先頭の升までしか読めないので、狙った升で止めるのは当てにしない（駅で止める）。ネットワークゲームでは効かない。
 - 駅の名札（`land stop 1 駅`）が写る。消すには起動のとき `--simuconf "show_names = 0"`（自作の Python からは `Game(…, simuconf_extra=["show_names = 0"])`）。
 - 場面を作った直後の絵は建設中の絵が残ることがある。上の手順の速さ 8 で、列車が着くまでの数秒回すと終わった。残っていたら `@settle` を送る。
+- **積んだ貨車を撮るときは、積む駅の予定の最低積載率（`schedule_entry_x` の 2 つ目の値）を 100 にして満載まで待たせ、`debug.pause()` で止めて撮る。** 早送りで待つだけだと、積載率は 7% 止まりだった（#1080 の作業で分かった）。
 - **動いている車両を続けて撮る**（口に入る瞬間の傷を探すとき）は、東の駅の積み込みの割合を 0 にして往復させ、`get_pos()` の升が範囲に入っているあいだ `capture` を繰り返す。撮れる間隔は約 0.3 秒（2026-12-10、#426。`docs/records/2026-12-10_ingame-shots-screens/shoot_tunnel426.py`・`portal_loop.nut`）。
 
 ## 分岐の切り替わった絵を撮る（`tool_set_switch_image`、#578）
