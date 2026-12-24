@@ -60,7 +60,7 @@ export default defineConfig({
         ],
       },
     ],
-    socialLinks: [{ icon: 'github', link: repo }],
+    socialLinks: [{ icon: 'github', link: repo }, { icon: 'x', link: 'https://x.com/Pak256LS' }],
     editLink: {
       pattern: `${repo}/edit/main/site/:path`,
       text: 'このページを GitHub で編集する',
