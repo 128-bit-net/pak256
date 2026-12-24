@@ -59,15 +59,22 @@ def moving_layers(model, work, season, n, site_origin, phases, blender=None, lev
     return tuple(out)
 
 
-def layers(full, parts, mask_path, nx, ny, site_origin):
+def layers(full, parts, mask_path, nx, ny, site_origin, glow_path=None):
     """(back, front) の RGBA のシート（どちらも 256*nx x 256*ny）を返す。
     full は敷地の全体の絵（灰色の段をそろえる物は、そろえた後。昼の打ち消しを崩さないよう）、parts は cells.assemble のセル、
-    mask_path は灯りのマスク（`<変種>_light.png`）。画素の持ち主のタイルは parts と同じ。"""
+    mask_path は灯りのマスク（`<変種>_light.png`）。画素の持ち主のタイルは parts と同じ。
+    glow_path（`<変種>_glow.png`）を渡すと、街灯の足元の淡い光も重ねる（lights.ground_glow。#1126）。"""
     if not os.path.isfile(mask_path):
         raise SystemExit(f"灯りのマスクが無い: {mask_path}")
     mask = Image.open(mask_path).convert("RGBA").getchannel("R")
     out = []
-    for layer in lights.apply(full, mask, mask.width // full.width):
+    back, front = lights.apply(full, mask, mask.width // full.width)
+    if glow_path:
+        if not os.path.isfile(glow_path):
+            raise SystemExit(f"光のマスクが無い: {glow_path}")
+        glow = Image.open(glow_path).convert("RGBA").getchannel("R")
+        lights.ground_glow(back, front, glow, glow.width // full.width)
+    for layer in (back, front):
         sheet = Image.new("RGBA", (CELL * nx, CELL * ny), (0, 0, 0, 0))
         for (tx, ty), part in parts.items():
             wx, wy = cells.window(tx, ty, nx, ny, site_origin)
