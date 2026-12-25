@@ -131,7 +131,7 @@ function combo_5(x, y) {
     road_line("taxiway_large", x + 16, y + 3, x + 16, y + 7),
     road_line("runway_large", x + 2, y + 3, x + 21, y + 3),
     road_line("taxiway", x + 3, y + 10, x + 19, y + 10),
-    // 大型の誘導路の出口（x+16。docs/airport.md の組み方 1〜3）。build_way は後から敷いた道に置き換わるので、
+    // 大型の誘導路の出口（x+16。docs/airport.md の組み方 1〜3）。line() は Ctrl 指定の build_way で後の道に置き換わるので、
     // 誘導路は滑走路より先、誘導路の路肩は滑走路の路肩より先に敷く
     road_line("taxiway_shoulder_nw", x + 15, y + 4, x + 15, y + 7),
     road_line("taxiway_shoulder_se", x + 17, y + 4, x + 17, y + 7),
@@ -165,6 +165,9 @@ function combo_5(x, y) {
               way_is(x + 4, y + 2, wt_air, "runway_shoulder_ew_n"), way_is(x + 4, y + 4, wt_air, "runway_shoulder_ew_s"),
               way_is(x + 16, y + 3, wt_air, "runway_large"), way_is(x + 16, y + 6, wt_air, "taxiway_large"),
               way_is(x + 15, y + 4, wt_air, "runway_shoulder_ew_s"), way_is(x + 17, y + 4, wt_air, "runway_shoulder_ew_s"),
+              // 出口の切れ目と、路肩の内の隅のつながり
+              way_is(x + 16, y + 4, wt_air, "taxiway_large"), need_ways(x + 16, y + 3, wt_air, 3),
+              need_ways(x + 15, y + 4, wt_air, 2), need_ways(x + 17, y + 4, wt_air, 2),
               way_is(x + 15, y + 6, wt_air, "taxiway_shoulder_nw"), way_is(x + 17, y + 6, wt_air, "taxiway_shoulder_se"),
               way_is(x + 11, y + 8, wt_air, "taxiway"), way_is(x + 16, y + 14, wt_air, "apron"),
               way_is(x + 16, y + 15, wt_air, "apron_line")]);
