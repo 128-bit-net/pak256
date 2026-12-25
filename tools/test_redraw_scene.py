@@ -211,11 +211,11 @@ class RulesTest(unittest.TestCase):
         self.assertFalse(S.is_model(ROOT, "objects/city/headquarters/blender/headquarters.py"))
         self.assertTrue(S.is_model(ROOT, "objects/city/headquarters/blender/hq_1.py"))
 
-    def test_import_inside_a_function_does_not_make_a_file_blender_only(self):
+    def test_only_a_plain_top_level_import_makes_a_file_blender_only(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "a.py")
             with open(path, "w", encoding="utf-8") as f:
-                f.write("try:\n    import bmesh\nexcept ImportError:\n    pass\n\n\ndef f():\n    import bpy\n")
+                f.write("import bmesh\ntry:\n    import bpy\nexcept ImportError:\n    pass\n\n\ndef f():\n    import mathutils\n")
             self.assertEqual(S.top_imports(path), {"bmesh"})
 
     @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")

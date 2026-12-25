@@ -125,23 +125,19 @@ def draw_functions(source):
 
 
 def top_imports(path):
-    """モジュールの先頭の段（if・try の中も）で import する名前。関数の中の import は数えない。"""
+    """モジュールの先頭の段に直に書いた import の名前。if・try や関数の中の物は数えない
+    （外でも読めるファイルの書き方なので、Blender だけの物とは見ない）。"""
     try:
         with open(path, encoding="utf-8") as f:
-            queue = list(ast.parse(f.read()).body)
+            body = ast.parse(f.read()).body
     except (OSError, SyntaxError, ValueError):
         return set()
     names = set()
-    while queue:
-        node = queue.pop()
+    for node in body:
         if isinstance(node, ast.Import):
             names |= {a.name.split(".")[0] for a in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module.split(".")[0])
-        elif isinstance(node, (ast.If, ast.Try)):
-            queue += [c for c in ast.iter_child_nodes(node) if isinstance(c, (ast.stmt, ast.excepthandler))]
-        elif isinstance(node, ast.excepthandler):
-            queue += node.body
     return names
 
 

@@ -305,7 +305,7 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 ### 場面が同じ物は描かない
 
-`redraw_check.py --blender --changed` は、変わったのが Blender の中だけで読むモデル・部品なら、基点の写し（`build/redraw/scene/`）と今の木の両方で描かずに組み、描くはずの 1 枚ごとの場面の中身（物・メッシュ・材質のノードと値・光・カメラ・描く設定・タイル番号の絵やマスクのための差し替え）が全部同じ物は描かない（[#1143](https://github.com/128-bit-net/pak256/issues/1143)。`tools/redraw_scene.py`・`tools/blender/scene_digest.py`）。小数は 1e-5 の刻みで比べる（角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れる）。基点の値は取っておくので、2 回目からは今の木だけを組む。
+`redraw_check.py --blender --changed` は、変わったのが Blender の中だけで読むモデル・部品なら、基点の写し（`build/redraw/scene/`）と今の木の両方で描かずに組み、描くはずの 1 枚ごとの場面の中身（物・メッシュ・材質のノードと値・光・カメラ・描く設定・タイル番号の絵やマスクのための差し替え）が全部同じ物は描かない（[#1143](https://github.com/128-bit-net/pak256/issues/1143)。`tools/redraw_scene.py`・`tools/blender/scene_digest.py`）。小数は 1e-5 の刻みで比べる（角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れる）。基点の値は取っておくので、2 回目からは今の木だけを組む。街の建物の足元（`ground.py`）のように物の間で共有するモデルは、その物の名前で始まる変種（と `ref`）だけを組む。
 
 次のときは、今までどおり描く。
 
