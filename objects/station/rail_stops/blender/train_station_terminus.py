@@ -14,7 +14,6 @@ import parts_variants as V  # noqa: E402
 VARIANTS = V.variants(4)
 CELL, ORIGIN_Y = 256, 192
 T, Z, D, R = V.T, V.Z, V.D, V.R
-NARROW = D.NEAR_ROOF_C
 HEAD, BAR = D.TERM_HEAD, D.TERM_ROOF_E
 HALL, HALL_C = D.TERM_HALL_E, D.TERM_HALL_C
 GABLE, APEX = D.TERM_GABLE
@@ -79,20 +78,17 @@ def buffer_stop(s):
     s.cap(*sorted((h * 5.95, h * 6.45)), -0.42, 0.42, 2.75, 0.02, 0.6)
 
 
-def leg_roof(s, c0, c1, posts, cantilever):
-    """ホームに沿う屋根。開いた側（線路の来る側）は今の駅と同じ継ぎ方、反対の側は回り込みの屋根に突き当てる。"""
+def leg_roof(s):
+    """ホームに沿う屋根（手前も奥も片側の駅と同じ幅。#1160）。開いた側（線路の来る側）は今の駅と同じ継ぎ方、反対の側は回り込みの屋根に突き当てる。"""
     h = s.head
+    c0, c1 = D.ROOF_C
     over = R.LAP + R.BAND
     if h < 0:
         a0, a1, lo, hi = -BAR[0], T + over, False, True
     else:
         a0, a1, lo, hi = -T, BAR[0], False, False
     R.roof(s, a0, a1, c0, c1, *D.ROOF_Z, end_lo=lo, end_hi=hi, snow_ends=(False, False))
-    aa = [a for a in D.TRAIN_POST_A if h * a < BAR[0]]
-    R.posts(s, aa, posts, Z, D.ROOF_Z[0] - 0.06, beam=not cantilever)
-    if cantilever:
-        for a in aa:
-            s.B(a - 0.1, a + 0.1, c0 + 0.35, c1 - 0.25, D.ROOF_Z[0] - 0.32, D.ROOF_Z[0] - 0.06, s.M["post"], name="arm")
+    R.posts(s, [a for a in D.TRAIN_POST_A if h * a < BAR[0]], (c0 + 0.7, c1 - 0.7), Z, D.ROOF_Z[0] - 0.06)
 
 
 def head_roof(s):
@@ -211,7 +207,7 @@ def build(variant):
     # 奥のホーム
     s.at(True, "b")
     c0, c1 = D.ROOF_C
-    leg_roof(s, c0, c1, (c0 + 0.7, c1 - 0.7), False)
+    leg_roof(s)
     rail.screen(s, -3.15, 3.15, c1 - 0.7, Z, 2.1)
     for a in (*aa, 0.0):
         rail.bench(s, a, c0 + 0.6, Z, -1)
@@ -219,9 +215,9 @@ def build(variant):
     rail.lamp_post(s, 11.9 * -h, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=s.foot)
     # 手前のホーム
     s.at(False, "f", 0.3)
-    leg_roof(s, *NARROW, (D.NEAR_POST_C,), True)
+    leg_roof(s)
     for a in (*aa, 0.0):
-        rail.bench(s, a, D.NEAR_POST_C + 0.15, Z, 1)
+        rail.bench(s, a, c1 - 0.6, Z, 1)
     rail.name_board_side(s, D.TRAIN_SIGN_A * -h, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP)
     rail.lamp_post(s, 11.9 * -h, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1)
     s.planter(*sorted((h * 0.5, h * 5.5)), 11.75, 12.95, Z)

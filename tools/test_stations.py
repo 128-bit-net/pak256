@@ -233,6 +233,25 @@ class StationTest(unittest.TestCase):
                     band = any(px[x, y + d] in PLAYER1_RGB for d in (-1, 0, 1))
                     self.assertEqual(band, not closed, f"{key} 向き {col}: a={a_m}m")
 
+    def test_rail_two_platform_near_roof_is_full_width(self):
+        """両側のホームの駅と跨線橋の駅の手前の屋根は、片側の駅と同じ幅（#1160）。線路の側の縁の帯（会社の色1）で見る。"""
+        from PIL import Image
+        layout = rail_layout()
+        c = 0.5 + (layout.ROOF_C[0] + 0.15) / layout.TILE
+        for folder, key in [(f"{d}_stops", f"{p}train_station_{k}")
+                            for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("both", "bridge")]:
+            with Image.open(stop_sheet_path(folder, key)) as im:
+                px = im.convert("RGB").load()
+            for col in range(8):
+                end = col // 2
+                for a_m, closed in ((12.7, end in (1, 3)), (-12.7, end in (2, 3))):
+                    a = 0.5 + a_m / layout.TILE
+                    u, v = (c, a) if col % 2 == 0 else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = 256 + int(128 + (u + v) * 64 - layout.ROOF_Z[1] * 5.94)
+                    band = any(px[x, y + d] in PLAYER1_RGB for d in (-1, 0, 1))
+                    self.assertEqual(band, not closed, f"{key} 向き {col}: a={a_m}m")
+
     def test_monorail_beam_dims(self):
         """高架のモノレールの駅の、桁に隠れる脚を抜く箱の寸法（layout.py）は、桁の寸法（infra/monorail/dims.json）と同じ（#850）。"""
         with open(os.path.join(ROOT, "infra", "monorail", "dims.json"), encoding="utf-8") as f:
@@ -550,7 +569,8 @@ NIGHT_CELLS = {
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
     **{f"{d}_stops/{p}train_station_both": [["C"] * 8, ["C"] * 8, _NONE8]
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
-    **{f"{d}_stops/{p}train_station_bridge": [["C"] * 8, ["Cw"] * 8, _NONE8]
+    # 跨線橋の奥の階段の窓は、奥の絵にある（手前の絵に入れると、隣の升の屋根に突き抜ける。#1160）
+    **{f"{d}_stops/{p}train_station_bridge": [["Cw"] * 8, ["Cw"] * 8, _NONE8]
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
 }
 
@@ -788,8 +808,12 @@ class CarSpaceTest(unittest.TestCase):
         """橋の下端は架線の柱より上。手前の屋根・階段・橋の柱は車両の空間の外。行き止まりの建物は線路の終わりの先。"""
         D = rail_layout()
         self.assertGreater(D.BRIDGE_UNDER, D.CAR_TOP)
-        for c in (D.NEAR_ROOF_C[0], D.NEAR_POST_C, D.BRIDGE_COLUMN_C[0], D.STAIR_C[0]):
+        for c in (D.ROOF_C[0], D.BRIDGE_COLUMN_C[0], D.STAIR_C[0]):
             self.assertGreater(c, D.CAR_HALF)
+        # 階段はホームの屋根の幅の中へ下り、升の中で終わる（隣の升の屋根に突き抜けない。#1160）
+        self.assertGreater(D.STAIR_C[0], D.ROOF_C[0])
+        self.assertLess(D.STAIR_C[1], D.ROOF_C[1])
+        self.assertLess(D.STAIR_FOOT_A, D.TRAIN_ROOF_END)
         self.assertGreater(D.TERM_HALL_E[0], D.TERM_END)
         self.assertGreater(D.TERM_HALL_C, D.CAR_HALF)
 
