@@ -79,6 +79,7 @@ class GameColorsTest(unittest.TestCase):
         rgb, opaque = read(rgba)
         self.assertEqual(opaque[0].tolist(), [False, False, False, True])
         self.assertEqual(tuple(rgb[0, 0]), CLEAR)
+        self.assertEqual(tuple(rgb[0, 1]), (100, 100, 100))
 
     def test_survey_finds_only_lost_shades(self):
         def ramp(start):
@@ -140,6 +141,19 @@ class CliTest(unittest.TestCase):
             text = self.run_tool("--base", "HEAD")
             self.assertEqual(text.count(".png\n  今:"), 1, text)
             self.assertNotIn("前:", text)
+
+    def test_survey_tells_snow_from_summer(self):
+        rgb = np.repeat((96 + np.arange(16, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)
+        with open(os.path.join(self.root, "a.dat"), "w", encoding="utf-8") as f:
+            f.write("image[ns][0]=a.0.0\nimage[ns][1]=> a.0.1,-4,-4\nbackimage[0][0][0][0][0][1]=a.1.1\n")
+        self.commit("a.png", rgb)
+        text = self.run_tool("--survey", "a.png", "--cell", "8", "--size", "8")
+        self.assertIn("a.png\t256\t100%\t100%\t0%\t50%", text)
+        self.assertIn("（夏の絵・コマの行 ", text)
+        self.assertEqual(game_colors.seasons([self.root]), {("a", 0, 0): False, ("a", 0, 1): True, ("a", 1, 1): True})
+        with open(os.path.join(self.root, "a.dat"), "w", encoding="utf-8") as f:  # 季節が 4 枚の建物は 3 番目が雪
+            f.write("".join(f"backimage[0][0][0][0][0][{s}]=b.{s}.0\n" for s in range(4)))
+        self.assertEqual([k[1] for k, snow in game_colors.seasons([self.root]).items() if snow], [2])
 
     def test_survey_and_surface_options(self):
         rgb = np.repeat((96 + np.arange(16, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)

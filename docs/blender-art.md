@@ -108,12 +108,12 @@ def build(variant): ...   # その変種の物を作る
 
 ## ゲームの色で確かめる
 
-本体は色を R・G・B とも 8 段きざみに落とすので、元の PNG の弱い濃淡は段の中に収まって消える。絵を描いたら、元の PNG でなくゲームの色で決める（[#1192](https://github.com/128-bit-net/pak256/issues/1192)。2026-12-25、ユーザーのテストプレイ）。街どうしの道路の路面は、横の隣と色が違う画素が、[#988](https://github.com/128-bit-net/pak256/issues/988) の前は元の色で 97%・ゲームの色で 82%、#988 の後は 66% と 6%、粒を戻した [#1193](https://github.com/128-bit-net/pak256/issues/1193) の後は 50% と 50%（2026-12-25、`tools/game_colors.py`）。
+本体は色を R・G・B とも 8 段きざみに落とすので、元の PNG の弱い濃淡は段の中に収まって消える。絵を描いたら、元の PNG でなくゲームの色で決める（[#1192](https://github.com/128-bit-net/pak256/issues/1192)。2026-12-25、ユーザーのテストプレイ）。街どうしの道路の路面は、横の隣と色が違う画素が、[#988](https://github.com/128-bit-net/pak256/issues/988) の前は元の色で 97%・ゲームの色で 82%、#1193 の直前は 66% と 6%、粒を戻した [#1193](https://github.com/128-bit-net/pak256/issues/1193) の後は 50% と 50%（2026-12-25、`tools/game_colors.py`）。
 
 - `python -X utf8 tools/game_colors.py` は、基点（`origin/main` との分かれ目）から変わった PNG の数字（横の隣と色が違う画素の割合、ゲームの色の段の内訳、色ずれ）と、前と今の元の色・ゲームの色を並べた図（`build/game_colors/`）を出す。シートを指定するときは引数に書き、比べる版は `--base`。
 - 面は `--spread`（灰色は 24）・`--min`・`--max`（緑の明るさ）・`--near`・`--rect`・`--exclude` で選ぶ。色ずれ（赤紫・黄緑）の数字は灰色の面のための物で、色のある面では意味が無い。道路の路面は `--spread 24 --max 71 --exclude 0,0,1024,512`。
 - 元の色の割合が 30% 以上で、ゲームの色が 15% 以下の面には「★平ら」の印が付く。平らでよい面もあるので、止める検査ではない。
-- `python -X utf8 tools/game_colors.py --survey --spread 24 infra objects` は、8 px 四方の中の濃淡がゲームの色で 1 色になった面の多い絵を順に並べ、上の `--top` 件の図を出す。
+- `python -X utf8 tools/game_colors.py --survey --spread 24 infra objects` は、8 px 四方の中の濃淡がゲームの色で 1 色になった面の多い絵を順に並べ、上の `--top` 件の図を出す。dat（`build/dat/` と絵のフォルダ）から引いた雪の絵の割合も出るので、雪の面の平らさを夏の面と取り違えない（先に `tools/build.py` で組む）。
 
 ## 夜の灯り
 

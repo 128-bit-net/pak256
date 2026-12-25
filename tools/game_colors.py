@@ -7,14 +7,17 @@
     python -X utf8 tools/game_colors.py --survey infra objects  # ゲームの色でのっぺりする面の多い絵の順
 
 面の選び方: 透明でない画素のうち、--spread（R・G・B の差の上限）・--min・--max（緑の明るさ）、または --near RRGGBB --tol、--rect x,y,w,h。
-半透明（α 8〜254）の画素は、下地と混ざって画面の色が決まらないので面に入れない（図は元の色のまま）。git が無視する絵は自動で拾えない。
+半透明（α 8〜254）の画素は、下地と混ざって画面の色が決まらないので面に入れない（図では下地と混ぜずに描く）。git が無視する絵は自動で拾えない。
 数字: 横の隣と色が違う画素の割合（元の色・ゲームの色）、ゲームの色の緑の段の内訳、色ずれ（赤紫・黄緑）の画素の割合。
 元の色では濃淡があるのにゲームの色でほとんど消えた面には「平ら」の印を付ける（平らでよい面もあるので、止めない）。
+--survey は、絵のフォルダと --dat（既定 build/dat。ビルドで作る dat の置き場）の dat から各コマの季節を引き、消えた面のうち雪の絵の割合を出す。
+図は夏の絵に消えた面があれば、そこを切り抜く。dat に無い絵の季節は「-」。
 図は --out（既定 build/game_colors/）に、左から 前の元の色・前のゲームの色・今の元の色・今のゲームの色、上が等倍、下が 4 倍。
 """
 import argparse
 import io
 import os
+import re
 import subprocess
 import sys
 
@@ -148,6 +151,43 @@ def survey(rgb, opaque):
     return int(mask.sum()), mask
 
 
+def seasons(folders):
+    """folders の下の dat から {(絵の名前, 行, 列): 雪の絵か}。雪でない季節も指すコマは雪にしない。
+    雪の番号は、道の image[向き][季節] では 1。建物の backimage・frontimage[向き][y][x][高さ][コマ][季節] では、
+    その dat の季節の数が 2・3 なら 1、4（夏・秋・冬・春）なら 2、5 なら 4（本体の obj/gebaeude.cc の effective_season）"""
+    found = {}
+    for folder in folders:
+        for top, _, names in os.walk(folder):
+            for name in names:
+                if not name.endswith(".dat"):
+                    continue
+                refs = []
+                with open(os.path.join(top, name), encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        m = re.match(r"\s*(\w*image)((?:\[[^\]]*\])+)\s*=\s*>?\s*(?:[^,]*/)?([^/,.\s]+)\.(\d+)\.(\d+)", line, re.I)
+                        if m:
+                            refs.append((re.findall(r"\[([^\]]*)\]", m[2]), (m[3], int(m[4]), int(m[5]))))
+                count = 1 + max((int(index[-1]) for index, _ in refs if len(index) == 6), default=0)
+                for index, cell in refs:
+                    if len(index) == 6:
+                        snow = int(index[-1]) == {2: 1, 3: 1, 4: 2, 5: 4}.get(count)
+                    else:
+                        snow = len(index) == 2 and not index[0].isdigit() and index[1] == "1"
+                    found[cell] = found.get(cell, True) and snow
+    return found
+
+
+def split_snow(mask, stem, table, cell):
+    """(夏の絵の mask, 雪の絵の画素数)。dat にコマが 1 つも無ければ雪は None"""
+    if not any(k[0] == stem for k in table):
+        return mask, None
+    summer = mask.copy()
+    for (name, row, col), snow in table.items():
+        if name == stem and snow:
+            summer[row * cell:(row + 1) * cell, col * cell:(col + 1) * cell] = False
+    return summer, int(mask.sum()) - int(summer.sum())
+
+
 def git(*args, cwd):
     done = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=cwd, capture_output=True)
     if done.returncode:
@@ -191,6 +231,8 @@ def main(argv=None):
     ap.add_argument("--base", help="前の絵のコミット（省くと origin/main との分かれ目）")
     ap.add_argument("--survey", action="store_true", help="濃淡の消えた面の多い順に並べ、--top 件の図を出す")
     ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--dat", action="append", help="季節を引く dat の置き場（省くと <リポジトリ>/build/dat。絵のフォルダの dat も読む）")
+    ap.add_argument("--cell", type=int, default=512, help="季節を引くときのコマの px")
     ap.add_argument("--spread", type=int, default=255, help="R・G・B の差の上限（灰色の面は 24）")
     ap.add_argument("--min", type=int, default=0, dest="low")
     ap.add_argument("--max", type=int, default=255, dest="high")
@@ -219,20 +261,30 @@ def main(argv=None):
         return os.path.join(out, name + ".png")
 
     if a.survey:
-        found = []
-        for path in paths:
+        folders = set(a.dat or [os.path.join(root, "build", "dat")])
+        table = seasons(folders | {os.path.dirname(os.path.abspath(p)) for p in paths})
+
+        def look(path):
             rgb, opaque = load(path, a.clear)
             count, mask = survey(rgb, select(rgb, opaque, a.spread, a.low, a.high, a.near, a.tol, a.rect, a.exclude))
+            summer, snow = split_snow(mask, os.path.splitext(os.path.basename(path))[0], table, a.cell)
+            return rgb, opaque, count, mask, summer, snow
+
+        found = []
+        for path in paths:
+            rgb, opaque, count, mask, _, snow = look(path)
             if count:
-                found.append((count, 100.0 * count / int(opaque.sum()), path, measure(rgb, mask)))
+                found.append((count, 100.0 * count / int(opaque.sum()), path, measure(rgb, mask),
+                              "-" if snow is None else f"{100.0 * snow / count:.0f}%"))
         found.sort(key=lambda f: (-f[0], f[2]))
-        print("順\t絵\t消えた面の画素\t絵の中の割合\t隣と違う(元)\t隣と違う(ゲーム)")
-        for i, (count, share, path, m) in enumerate(found, 1):
-            print(f"{i}\t{os.path.relpath(path, root)}\t{count}\t{share:.0f}%\t{m['original']:.0f}%\t{m['game']:.0f}%")
-        for count, share, path, _ in found[:a.top]:
-            rgb, opaque = load(path, a.clear)
-            _, mask = survey(rgb, select(rgb, opaque, a.spread, a.low, a.high, a.near, a.tol, a.rect, a.exclude))
-            print("図:", save(path, None, rgb, window(mask, a.size)))
+        print("順\t絵\t消えた面の画素\t絵の中の割合\t隣と違う(元)\t隣と違う(ゲーム)\tうち雪の絵")
+        for i, (count, share, path, m, snow) in enumerate(found, 1):
+            print(f"{i}\t{os.path.relpath(path, root)}\t{count}\t{share:.0f}%\t{m['original']:.0f}%\t{m['game']:.0f}%\t{snow}")
+        for _, _, path, _, _ in found[:a.top]:
+            rgb, _, _, mask, summer, snow = look(path)
+            x, y, w, h = box = window(summer if summer.any() else mask, a.size)
+            season = "" if snow is None else "夏の絵・" if summer.any() else "雪の絵・"
+            print(f"図: {save(path, None, rgb, box)}（{season}コマの行 {(y + h // 2) // a.cell} 列 {(x + w // 2) // a.cell}）")
         return 0
 
     for path in paths:
