@@ -1,5 +1,5 @@
 # ヘリポートの離着陸場。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。
-# 滑走路（system_type=1）と同じ扱い。3 升まっすぐに引き、真ん中の升の横に誘導路をつなぐ
+# 滑走路（system_type=1）と同じ扱い。置き方は docs/airport.md
 obj: way
 name: pak256_heliport
 copyright: pak256.LongScale チーム

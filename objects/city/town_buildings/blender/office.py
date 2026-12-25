@@ -130,7 +130,7 @@ def build(variant):
     sign = bmat("o_sign", (0.75, 0.74, 0.70), P, rough=0.4)
     wbox(P, "+y", y1, -2.2, 2.2, -0.02, 0.48, BASE_TOP + 3.45, BASE_TOP + 4.05, light_mat(sign, "white"))
     wbox(P, "+y", y1, -1.8, 1.8, 0.48, 0.51, BASE_TOP + 3.6, BASE_TOP + 3.9, mat("o_signtxt", (0.05, 0.12, 0.30), rough=0.4))
-    wbox(P, "+y", y1, -2.4, 2.4, 0.1, 1.4, 0.0, 0.5, light_mat(stone, "floor"))   # 入口の段。庇の下の灯りが当たる
+    wbox(P, "+y", y1, -2.4, 2.4, 0.1, 1.4, 0.0, 0.5, stone)   # 入口の段。光らせない（段の上の面が全部見え、黄色い板になる。#1210）
 
     # 屋上の設備
     mech = bmat("o_mech", (0.52, 0.51, 0.48), P, rough=0.7, noise=(2, 0.06), grime=(0.15, zr, zr + 1.0))
