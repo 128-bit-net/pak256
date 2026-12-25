@@ -30,6 +30,7 @@ TRANSPARENT = (231, 255, 255)  # makeobj が透明にする色
 _ONE_WAY = "向きの無い升（-）は描かない"
 _CANAL = "跳ね橋の開いた絵の手前は床を下ろすので空。上がらない狭軌・広軌の橋（#974）は閉じた絵の手前も空"
 _BRIDGE = "橋脚は手前の絵を持たない。image2 は本体が使わないので足さない（tools/ami_way_hooks.py の橋の絵の書き直し）"
+_MONO_BRIDGE = "桁と柱は高欄を持たず、全部を奥の絵に描くので、手前の絵は空（#1222）"
 _ELEVATED = "手前の高欄が無い向き（AMI の高架の並び）"
 _CATENARY = "曲がりと分岐の一部は、奥の層に描く物が無い（直線の奥は test_ami_way.py が見る）"
 _FRONT = "手前の層に描く物が無いタイル（同じ所の奥の層に絵がある）"
@@ -46,6 +47,10 @@ INTENTIONAL = [
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail", "road", "wide_rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),
+    *(("pak256_monorail_track_bridge", key, 4, _MONO_BRIDGE)
+      for key in ("frontimage", "frontpillar", "frontimage2", "frontpillar2")),
+    *(("pak256_monorail_track_bridge", key, 8, _MONO_BRIDGE)
+      for key in ("frontstart", "frontramp", "frontstart2", "frontramp2")),
     *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev")),
     *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
