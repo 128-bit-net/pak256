@@ -6,7 +6,7 @@
 - way.json の pillar: "column" は桁の下の 1 本の角柱（2 升に 1 本）、"gate" は高架と同じ位置・太さの門の脚（毎升、両端）。
   門の梁と桁受けは段ごとにくり返せないので、床の絵の側に描く。脚は本体が床の高さまで積み、桁の下面より上へ出るので、
   門の柱も床の高さまで延ばして、梁へ斜めにつなぐ。
-- 端（ramp・ramp2・start・start2）は、桁の地面より下の部分を切り、桁が地面から離れる所に橋台を置く。
+- 端（ramp・ramp2・start・start2）は、桁の地面より下の部分を切り、桁が地面から離れた所に、地面から立ち上がる台（橋台）を置く。
 """
 import bmesh
 import bpy
@@ -22,8 +22,10 @@ EAR = 0.95             # 床の高さの柱の頭から梁の上面へ下る斜�
 LAP = 0.13             # 橋脚の 1 段を上へ延ばす重ね（2px）。段ちょうどで切ると、段の境で角の画素が欠ける
 PAST = 0.06            # 門を升の辺の外へ出す長さ（1px）。辺ちょうどで切ると、隣の門との境に暗い点の線が出る
 CRADLE = 0.25          # 橋台が桁の下面より上へ包む高さ
-ABUT_BACK, ABUT_FRONT = 0.40, 1.60  # 桁が地面から離れる点から、橋台の陸の側・橋の側の端まで
-ABUT_OUT = 0.30        # 橋台の、桁の外の面からの出
+ABUT_GAP = 1.70        # 橋台の前の面を置く所の、桁の下のすき間（約 4.5m）。低いと、桁にぶら下がったくさびに見える
+ABUT_REACH = 3.6       # 橋台の前の面の、升の中心から橋の側への限り（1 段の坂では、すき間が ABUT_GAP になる前にここで止める）
+ABUT_LONG, ABUT_OUT = 1.20, 0.26  # 台の、橋に沿う長さと、桁の外の面からの出
+FOOT_OUT, FOOT_H = 0.26, 0.24  # 台の基礎の、台の面からの出と、坂の上の側の地面からの高さ。上の面が見えて、地面に立つと分かる
 PILLARS = ("column", "gate")
 
 
@@ -93,15 +95,21 @@ class Bridge:
         return verts, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
 
     def abutment(self, d, deck, ground):
-        """橋台。d は橋の側を向く向き、deck(s)・ground(s) は橋に沿う位置 s の way と地面の高さ"""
+        """橋台。桁を受ける台と、その基礎。どちらも下の辺は地面、上の面は水平。
+        d は橋の側を向く向き、deck(s)・ground(s) は橋に沿う位置 s の way と地面の高さ（どちらも一次式）"""
         half = self.p.TILE / 2
         under = lambda s: deck(s) + self.mono.bottom - ground(s)  # 桁の下のすき間
-        s0 = -half - under(-half) * 2 * half / (under(half) - under(-half))
-        s1, s2 = s0 - ABUT_BACK, s0 + ABUT_FRONT
-        ring = [(s1, ground(s1)), (s2, ground(s2)), (s2, deck(s2) + self.mono.bottom + CRADLE), (s1, deck(s1) + self.mono.bottom + CRADLE)]
-        n, w = Vector((d.y, -d.x, 0)), self.mono.half + ABUT_OUT
-        verts = [d * s + n * u + Vector((0, 0, z)) for u in (-w, w) for s, z in ring]
-        return verts, [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4)]
+        s2 = min(-half + (ABUT_GAP - under(-half)) * 2 * half / (under(half) - under(-half)), ABUT_REACH)
+        s1, n = s2 - ABUT_LONG, Vector((d.y, -d.x, 0))
+
+        def block(a, b, w, top):
+            ring = [(a, ground(a)), (b, ground(b)), (b, top), (a, top)]
+            verts = [d * s + n * u + Vector((0, 0, z)) for u in (-w, w) for s, z in ring]
+            return verts, [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4)]
+
+        w = self.mono.half + ABUT_OUT
+        return self.p.merge([block(s1, s2, w, max(deck(s1), deck(s2)) + self.mono.bottom + CRADLE),
+                             block(s1 - FOOT_OUT, s2 + FOOT_OUT, w + FOOT_OUT, max(ground(s1), ground(s2)) + FOOT_H)])
 
     def cut(self, ob, height):
         """ob の、地面 height(x, y)（平面）より下を取り除く"""
