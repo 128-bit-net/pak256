@@ -13,14 +13,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import parts_freight as F  # noqa: E402
-import parts_station  # noqa: E402
 
 D, R = F.D, F.R
 VARIANTS = R.SN.with_snow(tuple(f"{k}{i}" for k in "bf" for i in range(len(D.FREIGHT_COLUMNS))) + ("icon",))
 CELL = 256
 ORIGIN_Y = 192
-
-parts_station.ICON_PAINT = (0.40, 0.117, 0.034)   # 道具の絵の会社の色の面（線路の貨物の駅と同じ橙）
 
 GROUND_BOX = F.FLOOR + 0.01     # 舗装に置いたコンテナの底
 STACK = F.BOX_H + 0.02          # 2 段目の底

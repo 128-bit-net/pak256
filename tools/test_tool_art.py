@@ -1,44 +1,148 @@
-"""道具の絵の部品（tools/tool_art.py）と、道具の絵に会社の色が入らないことの検査。MIT License。"""
+"""道具の絵の部品（tools/tool_art.py）と、道具の絵の会社の色の検査。MIT License。"""
 import glob
 import os
+import re
 import sys
 import unittest
 
+import yaml
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "blender"))
+import icon_color  # noqa: E402
 import iconsize  # noqa: E402
-import specialcolors  # noqa: E402
+import playercolor  # noqa: E402
 import tool_art  # noqa: E402
 from vehicle_testlib import load_module  # noqa: E402
 
 CELL, CLEAR = tool_art.CELL, tool_art.CLEAR
 SQUARE = [(60, 60), (200, 60), (200, 200), (60, 200)]
-PAINT = (200, 100, 50)  # 会社の色の面の、描いた色
+PC1, PC2 = set(playercolor.PC1), set(playercolor.PC2)
 
 
 def player_face(cv, axis, s, n):
     """会社の色の大きな面を 1 つ持つ、作り物の停留所。"""
-    cv.poly(SQUARE, PAINT, player=1.0)
+    cv.poly(SQUARE, playercolor.PC1[4], player=1.0)
 
 
 def colors(img):
     return {c for _, c in img.getcolors(img.width * img.height)}
 
 
-class ToolIconTest(unittest.TestCase):
-    """道具の絵は縮めるので、会社の色にした絵を元にすると、面が青の段のまま残る。描いた色が残ることを見る。"""
+def bluish(c):
+    return c[2] - c[0] > 25
 
-    def check(self, sheet, icon_row):
-        cell = colors(sheet.crop((0, 0, CELL, CELL)))
-        self.assertTrue({c[0] << 16 | c[1] << 8 | c[2] for c in cell} & specialcolors.PLAYER1, "シートの絵には会社の色が入る")
-        self.assertIn(PAINT, colors(sheet.crop((0, icon_row * CELL, CELL, (icon_row + 1) * CELL))), "道具の絵は描いた色")
 
-    def test_road_stop_icon_is_painted(self):
+def icon_objects():
+    """アイコンを持つ全部の物の (名前, 建物の絵の会社の色の種類, アイコンの RGB の絵)。種類は {1, 2} の部分。"""
+    sheets = {}
+
+    def cell(folder, ref, size):
+        m = re.match(r"(?:>\s*)?(.+?)\.(\d+)\.(\d+)", str(ref).strip())
+        path = os.path.join(folder, m[1] + ".png")
+        if path not in sheets:
+            with Image.open(path) as im:
+                rgba = im.convert("RGBA")
+            out = Image.new("RGB", rgba.size, CLEAR)
+            out.paste(rgba, mask=rgba.getchannel("A").point(lambda v: 255 if v == 255 else 0))
+            sheets[path] = out
+        r, c = int(m[2]), int(m[3])
+        return sheets[path].crop((c * size, r * size, (c + 1) * size, (r + 1) * size))
+
+    def leaves(node):
+        if isinstance(node, dict):
+            for v in node.values():
+                yield from leaves(v)
+        elif isinstance(node, list):
+            for v in node:
+                yield from leaves(v)
+        elif node and str(node) != "-":
+            yield node
+
+    def kinds(images):
+        found = set()
+        for im in images:
+            got = colors(im)
+            found |= ({1} if got & PC1 else set()) | ({2} if got & PC2 else set())
+        return found
+
+    for path in sorted(glob.glob(os.path.join(ROOT, "objects", "**", "*.yaml"), recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            for t in yaml.safe_load_all(f):
+                if isinstance(t, dict) and t.get("obj") and t.get("icon"):
+                    size, folder = int(t.get("cell_size", CELL)), os.path.dirname(path)
+                    refs = [v for k, n in t.items() if "image" in str(k).lower() for v in leaves(n)]
+                    yield t["name"], kinds(cell(folder, v, size) for v in refs), cell(folder, t["icon"], size)
+    for path in sorted(glob.glob(os.path.join(ROOT, "infra", "**", "*.dat"), recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            for obj in re.split(r"(?m)^-{3,}.*$", f.read()):
+                d = [(m[1].strip().lower(), m[2].strip()) for m in re.finditer(r"(?m)^([^#=\n]+?)=>?[ \t]*(.*)$", obj)]
+                t = dict(d)
+                if t.get("obj") == "building" and t.get("icon"):
+                    size, folder = int(t.get("cell_size", CELL)), os.path.dirname(path)
+                    refs = [v for k, v in d if "image" in k and v not in ("", "-")]
+                    yield t["name"], kinds(cell(folder, v, size) for v in refs), cell(folder, t["icon"], size)
+
+
+class PlayerColorIconTest(unittest.TestCase):
+    """道具の絵の会社の色（#1162）。"""
+
+    def test_road_stop_icon_has_the_player_color(self):
         road = load_module("road_stops_for_tool_art", "station", "road_stops", "draw_stops.py")
-        self.check(road.sheet({"back": player_face, "front": player_face}), 2)
+        sheet = road.sheet({"back": player_face, "front": player_face})
+        for row in (0, 2):
+            self.assertTrue(colors(sheet.crop((0, row * CELL, CELL, (row + 1) * CELL))) & PC1, row)
+
+    def test_player_pixels_fill_whole_screen_pixels(self):
+        """会社の色は 4 × 4 画素（画面の 1px）にそろい、まわりに固定の青が混ざらない。"""
+        art = Image.new("RGB", (CELL, CELL), CLEAR)
+        art.paste((150, 140, 130), (40, 40, 220, 220))
+        art.paste(playercolor.PC1[5], (61, 63, 150, 131))
+        icon = tool_art.tool_icon(art, (120, 110, 100))
+        px, n = icon.load(), 0
+        for y in range(0, 192, 4):
+            for x in range(0, 192, 4):
+                block = [px[x + i, y + k] for i in range(4) for k in range(4)]
+                n += block[0] in PC1
+                self.assertEqual(sum(c in PC1 for c in block) in (0, 16), True, (x, y))
+        self.assertGreater(n, 100)
+        self.assertEqual([c for c in colors(icon) - PC1 - {CLEAR} if bluish(c)], [])
+
+    def test_art_without_player_color_is_not_changed(self):
+        art = Image.new("RGB", (8, 8), (10, 20, 30))
+        plain, steps = icon_color.split(art)
+        self.assertIs(plain, art)
+        self.assertEqual(icon_color.shrunk(steps, (0, 0, 8, 8), 4), {})
+
+    def test_share_of_a_screen_pixel(self):
+        """縮めた 1 画素の 3 割以上が会社の色なら、その画素を会社の色にする（細い帯が途切れない）。"""
+        art = Image.new("RGB", (64, 64), (90, 90, 90))
+        art.paste(playercolor.PC1[3], (0, 6, 64, 10))
+        steps = icon_color.split(art)[1]
+        self.assertEqual(icon_color.shrunk(steps, (0, 0, 64, 64), 8), {})   # 2 つの行に 25% ずつ
+        self.assertEqual(icon_color.shrunk(steps, (0, 1, 64, 65), 8), {(x, 0): playercolor.PC1[3] for x in range(8)})   # 37.5% と 12.5%
+
+    def test_every_building_with_player_color_shows_it_in_the_icon(self):
+        """建物の絵に会社の色がある物は、アイコンにもある。無い物のアイコンには無い。"""
+        seen = 0
+        for name, building, icon in icon_objects():
+            got = colors(icon)
+            with self.subTest(name=name):
+                if building:
+                    seen += 1
+                    self.assertTrue(got & (PC1 | PC2), "建物の会社の色がアイコンに無い")
+                else:
+                    self.assertFalse(got & (PC1 | PC2), "建物に無い会社の色がアイコンにある")
+                if icon.width == CELL:   # 192px のアイコン（48px の物は、本体が縮めない）
+                    px = icon.load()
+                    for y in range(0, 192, 4):
+                        for x in range(0, 192, 4):
+                            block = {px[x + i, y + k] for i in range(4) for k in range(4)}
+                            self.assertTrue(len(block) == 1 or not block & (PC1 | PC2), (x, y))
+        self.assertGreaterEqual(seen, 43)
 
 
 class ToolArtTest(unittest.TestCase):

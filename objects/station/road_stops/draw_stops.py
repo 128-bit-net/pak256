@@ -96,8 +96,7 @@ def bus_back(cv, axis, s, n):
         for c in (c0, c1 - 0.02):
             box_a_c(cv, axis, a - 0.01, a + 0.01, c, c + 0.02, 0.15, 2.6, POST, POST)
     box_a_c(cv, axis, 0.40, 0.60, c0 + 0.005, c0 + 0.035, 0.15, 0.6, (140, 100, 70), (150, 110, 80))  # ベンチ（道路を向く）
-    roof = PLAYER_BASE if cv.player else ROOF_BUS  # 屋根は会社の色（道具の絵は ROOF_BUS）
-    box_a_c(cv, axis, 0.30, 0.70, c0 - 0.012, c1 + 0.012, 2.6, 2.9, roof, roof, player=True)
+    box_a_c(cv, axis, 0.30, 0.70, c0 - 0.012, c1 + 0.012, 2.6, 2.9, PLAYER_BASE, PLAYER_BASE, player=True)  # 屋根は会社の色
     box_a_c(cv, axis, 0.14, 0.145, 0.125, 0.130, 0.15, 3.2, POST, SIGN)  # 停留所の標識
 
 
@@ -124,10 +123,9 @@ STOPS = {
 }
 
 
-def cell(draw_fn, layout, player=True):
-    """player が False なら、会社の色の面も描いた色のまま。"""
+def cell(draw_fn, layout):
     axis, s, n = LAYOUT[layout]
-    cv = db.Canvas(player=player)
+    cv = db.Canvas()
     draw_fn(cv, axis, s, n)
     return cv.finish()
 
@@ -139,8 +137,7 @@ def sheet(stop):
         out.paste(cell(stop["back"], i), (i * CELL, 0))
         out.paste(cell(stop["front"], i), (i * CELL, CELL))
     # 道具の絵: 向き 0（NS 中）の後ろ（待合・小屋のある側）だけを使う。手前の歩道まで入れると、収める倍率が下がって小さくなる。
-    # 道具の絵は縮めるので、会社の色にせず描いた色で作る（docs/player-color.md）
-    out.paste(tool_art.tool_icon(cell(stop["back"], 0, player=False), ICON_BG), (0, CELL * 2))
+    out.paste(tool_art.tool_icon(cell(stop["back"], 0), ICON_BG), (0, CELL * 2))
     return out
 
 

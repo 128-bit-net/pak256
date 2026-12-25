@@ -1,4 +1,4 @@
-# 道具のカーソル。タイルの菱形の輪郭に道具の印。番号は menuconf.tab の general_tool の 2 つめ
+# 道具のカーソル。タイルの菱形の輪郭に道具の印（土地を上げる・下げるは、動く角に印）。番号は menuconf.tab の general_tool の 2 つめ
 Obj=cursor
 Name=GeneralTools
 copyright=pak256.LongScale チーム

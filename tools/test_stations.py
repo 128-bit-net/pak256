@@ -383,7 +383,7 @@ class StationTest(unittest.TestCase):
 
     def test_rail_station_player_colors(self):
         """線路・モノレール・狭軌・広軌の駅は、屋根の縁の帯が会社の色1、駅名の板が色2（案 B。#847）。屋根のある絵（手前は前の絵、奥は後ろの絵）にあり、
-        手前のホームだけの絵と道具の絵には無い。"""
+        手前のホームだけの絵には無い。道具の絵にもある（#1162）。"""
         from PIL import Image
         import playercolor
         pc2 = set(playercolor.PC2)
@@ -392,7 +392,7 @@ class StationTest(unittest.TestCase):
         for folder, key in stops_all:
             with Image.open(stop_sheet_path(folder, key)) as im:
                 px = im.convert("RGB").load()
-            cells = [(top + row, col, (row == 1) == (col < 8)) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(16)] + [(2, 0, False)]  # 雪の絵でも同じ
+            cells = [(top + row, col, (row == 1) == (col < 8)) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(16)] + [(2, 0, True)]  # 雪の絵でも同じ
             for row, col, want in cells:
                 found = [px[col * 256 + x, row * 256 + y] for x in range(256) for y in range(256)]
                 n1 = sum(1 for p in found if p in PLAYER1_RGB)
@@ -404,7 +404,7 @@ class StationTest(unittest.TestCase):
                 key = prefix + role
                 with Image.open(stop_sheet_path(folder, key)) as im:
                     sheet = im.convert("RGB")
-                cells = [(top + row, col, True) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(layouts)] + [(2, 0, False)]
+                cells = [(top + row, col, True) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(layouts)] + [(2, 0, True)]
                 for row, col, want in cells:
                     found = sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).get_flattened_data()
                     n1 = sum(1 for p in found if p in PLAYER1_RGB)
@@ -467,13 +467,13 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
 
     def test_stop_roof_player_color(self):
-        """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵と道具の絵には無い。"""
+        """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵には無い。道具の絵の屋根にもある（#1162）。"""
         from PIL import Image
         for name, folder, low, high in (("bus_stop", "road_stops", 400, 470), ("truck_stop", "road_stops", 300, 350),
                                         ("tram_stop", "tram_stops", 570, 650)):
             with Image.open(os.path.join(ROOT, "objects", "station", folder, name + ".png")) as im:
                 im = im.convert("RGB")
-                for row, col, want in [(r, c, r in (0, SNOW_ROW)) for r in (0, 1, SNOW_ROW, SNOW_ROW + 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
+                for row, col, want in [(r, c, r in (0, SNOW_ROW)) for r in (0, 1, SNOW_ROW, SNOW_ROW + 1) for c in range(LAYOUTS)] + [(2, 0, True)]:
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
                     px = cell.load()
                     roof = [y for y in range(256) for x in range(256) if px[x, y] in PLAYER1_RGB]
@@ -481,6 +481,9 @@ class StationTest(unittest.TestCase):
                         self.assertEqual(roof, [], f"{name} {row} 行 {col} 列")
                         continue
                     # 屋根の縁（屋根の面は灰の折板）で、柱や歩道は塗らない。屋根は絵の上寄り
+                    if row == 2:  # 道具の絵は大きさと切り出しが違うので、あることだけを見る
+                        self.assertGreater(len(roof), 1000, name)
+                        continue
                     self.assertTrue(low <= len(roof) <= high, f"{name} {row} 行 {col} 列: {len(roof)} 画素")
                     body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
                     self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{name} {row} 行 {col} 列")
@@ -868,11 +871,10 @@ class PortTest(unittest.TestCase):
             got = [letters(mod.jetty_edges(layout, k)[0]) for k in range(5)]
             self.assertEqual(got, [first, middle, middle, middle, last], layout)
 
-    def test_sheets_have_player_colors_but_icons_do_not(self):
-        """絵は会社の色の画素を持ち、道具の絵は持たない（描いた色で描く。#849）。"""
+    def test_sheets_and_icons_have_player_colors(self):
+        """絵は会社の色1 と色2、道具の絵は色1（小さすぎない物は色2 も）の画素を持つ（#849・#1162）。"""
         from PIL import Image
         import specialcolors
-        special = specialcolors.PLAYER1 | specialcolors.PLAYER2
         for key, (kind, layouts, tiles) in self.PORTS.items():
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 im = im.convert("RGB")
@@ -886,7 +888,9 @@ class PortTest(unittest.TestCase):
                     self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 向き {i} に色2 が無い")
                 icon = im.crop((0, rows * 256, 256, rows * 256 + 256))
                 got = {c[0] << 16 | c[1] << 8 | c[2] for c in icon.get_flattened_data()}
-                self.assertFalse(got & special, f"{key}: 道具の絵に会社の色が入っている")
+                self.assertTrue(got & specialcolors.PLAYER1, f"{key}: 道具の絵に会社の色1 が無い")
+                if key != "large_jetty":   # 突堤の係船柱は、アイコンでは画面の 1px に届かない
+                    self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 道具の絵に会社の色2 が無い")
 
     def test_sheet_wiring(self):
         """render_ports.sheet が、向き・升・前後の変種を表の位置に置き、道具の絵を icon の変種から作る（#849）。"""

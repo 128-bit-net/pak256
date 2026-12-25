@@ -4,7 +4,7 @@
 水の側（s 0.55〜1.0）は杭の上の平らな板。幅は t 0.22〜0.78。待合の小屋（s 0.60〜0.74、t 0.26〜0.42。板の上 2.6m）と標識は前の絵と同じ位置。
 質感: 板を 1 枚ずつ（幅 0.62m）、桁と杭と筋かい、係船柱、水の側の縁の板、防舷材のタイヤ、はしご。
 会社の色: 小屋があるので案 B（ユーザーの決定、2026-12-22）。小屋の屋根 = 色1、屋根の下の帯 = 色2。縁の板と係船柱は会社の色にしない。
-変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0。会社の色にしない）。雪の変種は `_snow` を足した名前（#1026）。
+変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0）。雪の変種は `_snow` を足した名前（#1026）。
 """
 import os
 import sys
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 from common import box, cyl, light_mat  # noqa: E402
-from parts_port import (SLOPE_M, SN, Snow, bollard, materials, pcbox, plank_mat, set_player, stop_sign, wbox, wslab, xy)  # noqa: E402
+from parts_port import (SLOPE_M, SN, Snow, bollard, materials, pcbox, plank_mat, stop_sign, wbox, wslab, xy)  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192
@@ -43,7 +43,6 @@ def snow_deck(snow, M, z0):
 
 def build(variant):
     variant, on = SN.split(variant)
-    set_player(variant != "icon")
     layout = 0 if variant == "icon" else int(variant)
     water = WATER[layout]
     P = bpy.data.objects.new("pier", None)
