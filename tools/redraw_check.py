@@ -871,7 +871,10 @@ def pick_changed(root, scripts, base=None):
         return units(root, scripts)
     files = rs.repo_files(root)
     graph = rs.Graph(root, sorted(set(files) | set(changed)))
-    picked, everything = rs.select(graph, scripts, changed, rs.output_files(set(files) | set(changed), scripts))
+    harmless = rs.harmless_changes(root, base, changed)
+    for path in harmless:
+        print(f"[redraw] {path}: 絵に関わる値は基点と同じ（変わったのはコメントか、絵に関わらない値だけ）")
+    picked, everything = rs.select(graph, scripts, changed, rs.output_files(set(files) | set(changed), scripts), harmless)
     for why in everything:
         print(f"[redraw] 全部を選ぶ: {why}")
     for script in scripts:

@@ -130,6 +130,19 @@ def distance(path):
     return np.minimum.reduce([segment(a, b)[0] for a, b in zip(path, path[1:])])
 
 
+def distance_near(path, reach):
+    """折れ線までの距離。reach より近い所だけを線分の周りで測り、ほかは reach（distance より速く、reach 未満の値は同じ）"""
+    out = np.full_like(X, reach)
+    for a, b in zip(path, path[1:]):
+        rows, cols = (slice(*np.searchsorted(_axis, (min(a[i], b[i]) - reach, max(a[i], b[i]) + reach))) for i in (1, 0))
+        x, y = X[rows, cols], Y[rows, cols]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        long = math.hypot(dx, dy)
+        t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / long, 0.0, long)
+        out[rows, cols] = np.minimum(out[rows, cols], np.hypot(x - a[0] - dx / long * t, y - a[1] - dy / long * t))
+    return out
+
+
 class Edge:
     """舗装か水面の縁。lines は縁の折れ線、inside は中かどうか。
     into は縁から中への距離（外は負）、along は縁に沿う距離（升の辺で 0 か整数になるように伸び縮みさせ、unit で割った値）"""
@@ -356,13 +369,46 @@ def wheel_marks(d, wide):
     return np.maximum(ramp(np.abs(d - 4.0 * M), wide, 0.08), ramp(np.abs(d - 5.9 * M), wide, 0.08))
 
 
+# 曲がりのわだち（#1220）。車は曲がる升の中を、入る辺の車線の点から出る辺の車線の点へ斜めにまっすぐ進む（本体の
+# calc_set_direction）。弧は角を中心にした円弧とこの斜めの線の間（円弧寄り）を通す
+# 弧の膨らみ。1 は角を中心にした 4 分の 1 の円弧、0 は車の通る斜めの線。キーは turn_path の side（1 は小回り、-1 は大回り）。小回りを車の線へ寄せすぎると
+# 歩道の角の上に乗って見えなくなる（5.9m の帯は 0.5 で舗装の縁に出る）
+TURN_BEND = {1: 0.75, -1: 0.75}
+TURN_WIDE = 0.9  # 大回り（角から遠い車線）の弧の濃さ。升の中ほどで重なるので薄くする。0.7 は舗装の 2 段の明るさでほとんど出ない
+TURN_THROUGH = 0.62  # まっすぐ抜ける帯の、升の中ほどの濃さ（辺では区間と同じ）
+
+
+def turn_path(e1, e2, side, off):
+    """曲がる車の車輪の通る線。e1・e2 は入る辺と出る辺の中点、off は車線の帯の道の中心からの距離、side は 1 が角に近い
+    車線（小回り）で -1 が遠い車線（大回り）。両端は直進の帯と位置・向きがそろい、升の外へ少し延びる"""
+    u1, u2 = np.array(e1) / HALF, np.array(e2) / HALF
+    p0 = np.array(e1, float) + side * off * u2
+    p3 = np.array(e2, float) + side * off * u1
+    handle = TURN_BEND[side] * 4 / 3 * (math.sqrt(2) - 1) * (HALF - side * off)  # 4/3 (√2-1) r で 4 分の 1 の円に近い
+    p1, p2 = p0 - handle * u1, p3 - handle * u2
+    t = np.linspace(0, 1, 49)[:, None]
+    curve = (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3
+    return [tuple(q) for q in (p0 + u1, *curve, p3 + u2)]
+
+
+@functools.lru_cache(maxsize=32)
 def junction_ruts(ends, wide):
-    """丁字・十字のわだち（0〜1）。まっすぐ抜ける道の帯を、区間と同じ位置で切らずに通す（十字は両方の道。重なりは濃くしない）。
-    丁字の枝の帯は、通す道の帯に突き当てて止める。右左折の弧は、隅で帯と重なって短い切れ端に見えるので描かない"""
+    """丁字・十字のわだち（0〜1）。まっすぐ抜ける道の帯は区間と同じ位置で切らずに通し（升の中ほどは薄く）、隣り合う口は
+    右左折の弧で結ぶ（丁字の枝の帯は、両側の弧に分かれる）。重なりは濃い方を取る（足さない）。通行の向きで絵が変わらない
+    ように、左側通行と右側通行の両方の線を描く"""
     ruts = np.zeros_like(X)
-    for ex, ey in ends:
-        along, across = (X * ex + Y * ey) / HALF, np.abs(X * ey - Y * ex) / HALF
-        ruts = np.maximum(ruts, wheel_marks(across, wide) * ((along > -0.1) if (-ex, -ey) in ends else ramp(along, 2.2, 2.5)))
+    center = TURN_THROUGH + (1 - TURN_THROUGH) * ramp(np.hypot(X, Y), 1.5, 4.5)
+    for i, e1 in enumerate(ends):
+        if (-e1[0], -e1[1]) in ends:
+            along, across = (X * e1[0] + Y * e1[1]) / HALF, np.abs(X * e1[1] - Y * e1[0]) / HALF
+            ruts = np.maximum(ruts, center * wheel_marks(across, wide) * (along > -0.1))
+        for e2 in ends[i + 1:]:
+            if e1[0] * e2[0] + e1[1] * e2[1]:
+                continue
+            for side, strength in ((1, 1.0), (-1, TURN_WIDE)):
+                for off in (4.0 * M, 5.9 * M):
+                    ruts = np.maximum(ruts, strength * ramp(distance_near(turn_path(e1, e2, side, off), wide), wide, 0.08))
+    ruts.flags.writeable = False  # キャッシュを呼び出し元が書き換えないように
     return ruts
 
 
@@ -384,7 +430,7 @@ def road_image(look, paths, corners, half, wear, lane, snow):
             fade = fade * ramp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / math.hypot(bx - ax, by - ay), 0.0, 1.6)
         rut = np.maximum(rut, fade * wheel_marks(d, wide))
     if len(exits(paths)) > 2:
-        rut = junction_ruts(exits(paths), wide)
+        rut = junction_ruts(tuple(exits(paths)), wide)
     k *= 1 - look["rut"] * rut * (1 + vary * (noise(5, 15) - 0.5))  # 濃さを長いむらで変える
     ends = exits(paths)
     hole = len(paths) > 1 or len(ends) < 2  # 丁字・十字・行き止まり
