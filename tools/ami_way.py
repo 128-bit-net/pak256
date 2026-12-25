@@ -627,7 +627,7 @@ def render(ami, env, blender, name, found):
             level = level_broad if spec["kind"] in TUNNEL_KINDS else greys.level_steps
             outside = rail_leveler(name, spec, found) if spec["kind"] in RAIL_KINDS else None  # 床の上の線路（#954）
             if "look" in spec and spec["kind"].startswith("road"):  # 床の舗装（#988）。縁石・歩道・白線は変えない
-                outside = functools.partial(ami_way_hooks.level_pavement, only=True, lift=spec["kind"] != "road_tunnel")
+                outside = functools.partial(ami_way_hooks.pave, only=True, lift=spec["kind"] != "road_tunnel")
             level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"), level=level, outside=outside)
             if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
                 for kind in ("pier", "legs"):
@@ -641,7 +641,7 @@ def render(ami, env, blender, name, found):
         if spec["kind"] == "canal" and "look" in spec:  # 笠石の灰色と、水面の青（#988）
             level_sheet(stage, level=ami_way_hooks.level_canal)
         if spec["kind"] in ("road", "tram") and "look" in spec:  # 路面と敷石の灰色（#988）
-            level_sheet(stage, level=ami_way_hooks.level_pavement)
+            level_sheet(stage, level=ami_way_hooks.pave)
         if spec.get("trim_ends"):
             ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
         if spec.get("kind") == "monorail_elevated":
