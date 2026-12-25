@@ -53,7 +53,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/air/airliner_dc10`（広胴三発ジェット旅客機。絵は Blender で描いた（#767）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/air/airliner_dc3`（初期双発旅客機。絵は Blender で描いた（#766）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/air/airliner_constellation`（大型四発旅客機。絵は Blender で描いた（#766）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
-| `objects/vehicle/monorail/monorail`（モノレール。跨座式。絵は Blender で描いた（#764）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）。`draw_monorail.py` と `blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/vehicle/monorail/monorail`（跨座式のモノレール。絵は Blender で描いた（#764）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）。`draw_monorail.py` と `blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/monorail/cargo_motor`（モノレールの貨物の動力車。絵は Blender で描いた（#1114）。値は docs/vehicles.md（#1080）。`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/monorail/container_wagon`（モノレールのコンテナの貨車。絵は Blender で描いた（#1114）。値は docs/vehicles.md（#1080）。`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/narrow/coal_wagon`（狭軌の石炭の貨車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
@@ -110,7 +110,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/wide/passenger_coach`（広軌の客車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/railcar`（広軌の気動車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/railcar_2`（広軌の気動車 2 形。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `objects/goods`（貨物 7 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/goods`（貨物 9 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `infra`（道路・線路・路面軌道・運河・モノレール・狭軌・広軌の way、標準軌のレールだけの重ねる道、高架、橋、トンネル、車庫、架線、踏切。絵は AMI の Blender の描く道具で描き、路面・線路・高架・橋・坑口・踏切・架線などは pak256 の部品や材質に差し替えた（`tools/ami_way*.py`。車庫の絵は AMI の道具でなく pak256 が描いた。下の行）。dat は `tools/ami_way.py` が書き出す。建設費と維持費は、手本のある物は pak128 の機能上の数値と同じ） | 128na（AMI） | `128na/simutrans-addon-dev` | pak256.LongScale チーム（AMI の絵と寸法をもとに 256 の規格で描き直した） | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `infra/*/pak256_*_depot/` の PNG（車庫 7 種の絵。Blender で描いた物。`objects/station/depots/blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

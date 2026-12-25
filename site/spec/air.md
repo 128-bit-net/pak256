@@ -303,6 +303,8 @@ frontimage[3][0][0][0][0]=hangar.1.3
 
 ## 変更履歴
 
+- v0.19.0
+  - ヘリポート・旅客ヘリコプター・貨物ドローンを足しました（[#1081](https://github.com/128-bit-net/pak256/issues/1081)）。
 - v0.17.0
   - 飛行機に会社の色を入れました（[#822](https://github.com/128-bit-net/pak256/issues/822)）。
 - v0.16.0

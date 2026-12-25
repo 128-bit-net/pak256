@@ -1,6 +1,6 @@
 """産業の表を書き出す部品と、煙の位置を出す部品（docs/industry.md）。MIT License。単独では何も書かない。
 
-連鎖ごとのスクリプト（coal_chain/draw_industry.py・wood_chain/draw_wood_chain.py）が読み込む。
+連鎖ごとのスクリプト（coal_chain/draw_industry.py・wood_chain/draw_wood_chain.py・oil_chain/draw_oil_chain.py）が読み込む。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
 - 産業は複数のタイルにまたがる。絵（PNG）は各連鎖の blender/ が描き、ここは表だけを書く。表の並びは
@@ -62,7 +62,7 @@ def table(o, script):
     lit = o.get("lit")  # 夜の灯り（docs/blender-art.md）。back の行の下に、同じ並びの front の行がある
     lines += [
         f"dims: {o['w']},{o['h']}",
-        f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0〜3。0・1・3 = 夏、2 = 雪]' if seasons > 1 else ''}。絵は {script} が描く",
+        f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0〜3。0・1・3 = 夏、2 = 雪]' if seasons > 1 else ''}。表は {script} が書く",
         "  0:",
     ]
     lines += images(o)

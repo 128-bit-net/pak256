@@ -248,7 +248,7 @@ def image_problems(tables):
 
 
 def draw_scripts():
-    """産業の表と PNG を書き出すスクリプト（連鎖のフォルダの draw_*.py）。"""
+    """産業の表を書き出すスクリプト（連鎖のフォルダの draw_*.py）。"""
     return sorted(glob.glob(os.path.join(ROOT, "objects", "industry", "*", "draw_*.py")))
 
 
