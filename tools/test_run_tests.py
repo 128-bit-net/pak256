@@ -41,6 +41,22 @@ class RunTestsTest(unittest.TestCase):
             code, out = self.run_on(files)
             self.assertEqual(code, 1, out)
 
+    def test_docs_selection(self):
+        files = {"test_reads.py": "import helper\n" + ONE, "helper.py": "P = ('docs', 'a.txt')\n",
+                 "test_plain.py": '"""docs/layout.md を見る、は説明文。"""\n' + ONE}
+        code, out = self.run_on(files, "--docs")
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 ファイル、1 件", out)
+        self.assertIn("test_reads.py", out)
+
+    def test_unlisted_reader_fails(self):
+        # 名前を組み立てて開くと拾えない。流したときに記録から見つけて止める
+        body = ("import os, unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n"
+                f"        open(os.path.join({run_tests.ROOT!r}, 'README.' + 'md'), 'rb').close()\n")
+        code, out = self.run_on({"test_hidden.py": body})
+        self.assertEqual(code, 1, out)
+        self.assertIn("README.md", out)
+
     def test_every_test_file_is_listed(self):
         here = os.path.dirname(os.path.abspath(__file__))
         expected = {n for n in os.listdir(here) if n.startswith("test_") and n.endswith(".py")}

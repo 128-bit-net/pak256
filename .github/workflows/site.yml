@@ -1,11 +1,15 @@
 name: site
 
 # 説明書のサイト（site/、VitePress）。PR と main への push で組み、main では GitHub Pages に公開する。
+# site/・docs/standards.md（表を取り込む）・ci.env・この workflow のどれかが変わる PR と push だけで走る。組むときに読む物を増やしたら paths にも足す。
+# 公開し直すだけなら手で流す（workflow_dispatch）。
 # 公開には、リポジトリの設定の Pages の Source が「GitHub Actions」である必要がある。版は ci.env と site/package-lock.json。
 on:
   push:
     branches: [main]
+    paths: ["site/**", "docs/standards.md", "ci.env", ".github/workflows/site.yml"]
   pull_request:
+    paths: ["site/**", "docs/standards.md", "ci.env", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:

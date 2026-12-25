@@ -3,25 +3,33 @@
     python -X utf8 tools/run_tests.py
     python -X utf8 tools/run_tests.py --jobs 1
     python -X utf8 tools/run_tests.py --shard 1/2   # 2 組に分けた 1 組目（CI の test はジョブを分けて流す）
+    python -X utf8 tools/run_tests.py --docs        # 文書を読む検査だけ（文書だけの変更の CI が流す）
 
 - 流すのは tools/test_*.py の全部（unittest discover -s tools と同じ検査）。1 ファイルを 1 プロセスで流すので、
   モジュールの共有の状態（sys.modules など）はファイルをまたがない。
 - --shard i/n は、ファイルを n 組に分けた i 組目だけを流す。組は見つかった全部のファイルから作るので、新しいファイルもどれか 1 組に必ず入る。
+- --docs は、文書（.md）を読みそうなファイルだけを流す。手書きの一覧は持たず、コードから拾う（reads_docs: 検査とその検査が import する
+  tools の部品に、"docs"・"site"・"….md" などの文字列があるか。説明文は数えない）。読まない物が混じるのはかまわない。
+- 拾い漏れは、流すときに止める: 開いた .md を tools/ci/doc_trace/sitecustomize.py で記録し、拾っていないファイルが開いていたら失敗にする
+  （--docs を付けない CI は全部を流すので、文書を読む検査を足した PR で落ちる）。
 - 並べる数は --jobs（既定は CPU の数）。出力はファイルごとに、終わってから出す。
-- 最後の行に、流した検査の数と飛ばした数の合計を出す。検査が 0 件のファイル・失敗・時間切れがあれば終了コード 1。
+- 最後の行に、流した検査の数と飛ばした数の合計を出す。検査が 0 件のファイル・失敗・時間切れ・文書の拾い漏れがあれば終了コード 1。
 """
 import argparse
+import ast
 import glob
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
+TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md を記録する sitecustomize の置き場
 # 時間の掛かるファイルのおよその秒（CI の 4 並列のログの値）。先に流す順と、--shard の組の分け方に使う
 # （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2026-12-25、#1147）
 WEIGHTS = {"test_stations.py": 151, "test_rail_art.py": 110, "test_greys.py": 100, "test_ami_way.py": 97,
@@ -39,6 +47,32 @@ def modules(folder=HERE):
     """流すファイル名。時間の掛かる物が先。"""
     names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(folder, "test_*.py")))
     return sorted(names, key=lambda n: -WEIGHTS.get(n, 1))
+
+
+def _parse(path):
+    """(文書を指しそうな文字列があるか, import する名前)。説明文（docstring）の文字列は数えない。"""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    nodes = list(ast.walk(tree))
+    docstrings = {id(n.body[0].value) for n in nodes
+                  if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                  and n.body and isinstance(n.body[0], ast.Expr)}
+    hit = any(isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstrings
+              and (n.value in ("docs", "site") or n.value.startswith(("docs/", "site/")) or n.value.lower().endswith(".md"))
+              for n in nodes)
+    imports = {a.name for n in nodes if isinstance(n, ast.Import) for a in n.names}
+    imports |= {n.module for n in nodes if isinstance(n, ast.ImportFrom) and n.module}
+    return hit, imports
+
+
+def reads_docs(name, folder=HERE):
+    """検査のファイル name が文書を読みそうか。自分と、直に import する folder の部品を見る。読めないときは真（流す側）。"""
+    try:
+        hit, imports = _parse(os.path.join(folder, name))
+        helpers = (os.path.join(folder, f"{m}.py") for m in imports)
+        return hit or any(_parse(p)[0] for p in helpers if os.path.isfile(p))
+    except (OSError, SyntaxError, ValueError):
+        return True
 
 
 def shard(names, index, count):
@@ -59,39 +93,56 @@ def parse_shard(text):
 
 
 def run_module(name, folder=HERE, timeout=TIMEOUT):
-    """1 ファイルを流して (名前, 成功したか, 検査の数, 飛ばした数, 秒, 出力) を返す。"""
+    """1 ファイルを流して (名前, 成功したか, 検査の数, 飛ばした数, 秒, 出力, 開いた .md) を返す。"""
     cmd = [sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", folder, "-p", name]
     start = time.monotonic()
-    try:
-        r = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
-        code, out = r.returncode, r.stdout.decode(errors="replace")
-    except subprocess.TimeoutExpired as e:
-        code, out = None, (e.stdout or b"").decode(errors="replace") + f"\n{timeout} 秒で終わらない"
+    with tempfile.TemporaryDirectory() as tmp:
+        log = os.path.join(tmp, "docs.txt")
+        path = os.pathsep.join(p for p in (TRACE_DIR, os.environ.get("PYTHONPATH")) if p)
+        env = dict(os.environ, PYTHONPATH=path, PAK256_DOC_TRACE=log)
+        try:
+            r = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+            code, out = r.returncode, r.stdout.decode(errors="replace")
+        except subprocess.TimeoutExpired as e:
+            code, out = None, (e.stdout or b"").decode(errors="replace") + f"\n{timeout} 秒で終わらない"
+        docs = []
+        if os.path.exists(log):
+            with open(log, encoding="utf-8") as f:
+                docs = sorted(set(f.read().splitlines()))
     ran = RAN_RE.search(out)
     skipped = SKIP_RE.search(out)
     count = int(ran.group(1)) if ran else 0
-    return name, code == 0 and count > 0, count, int(skipped.group(1)) if skipped else 0, time.monotonic() - start, out
+    return name, code == 0 and count > 0, count, int(skipped.group(1)) if skipped else 0, time.monotonic() - start, out, docs
 
 
 def main(argv=None, folder=HERE):
     ap = argparse.ArgumentParser(description="tools の検査をファイルごとに並べて流す")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="並べる数（既定は CPU の数）")
     ap.add_argument("--shard", type=parse_shard, default=(1, 1), help="i/n: n 組に分けた i 組目だけを流す")
+    ap.add_argument("--docs", action="store_true", help="文書を読む検査だけを流す")
     args = ap.parse_args(argv)
     if args.jobs < 1:
         ap.error("--jobs は 1 以上")
     start = time.monotonic()
-    names = shard(modules(folder), *args.shard)
+    names = modules(folder)
+    if args.docs:
+        names = [n for n in names if reads_docs(n, folder)]
+    names = shard(names, *args.shard)
     total, skipped, failed = 0, 0, []
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for future in as_completed([pool.submit(run_module, n, folder) for n in names]):
-            name, ok, count, skip, seconds, out = future.result()
+            name, ok, count, skip, seconds, out, docs = future.result()
             total += count
             skipped += skip
             print(f"[run_tests] {name}: {'ok' if ok else '失敗'} {count} 件（飛ばした {skip}） {seconds:.1f} 秒", flush=True)
             if not ok:
                 failed.append(name)
                 print(out, flush=True)
+            if docs and not reads_docs(name, folder):
+                print(f"[run_tests] {name}: 文書を開いたのに --docs で流す物に入らない（{', '.join(docs)}）。"
+                      "パスは \"docs\" や \"….md\" の文字列で書くか、reads_docs を直す", flush=True)
+                if ok:
+                    failed.append(name)
     part = "" if args.shard == (1, 1) else f"組 {args.shard[0]}/{args.shard[1]}: "
     print(f"[run_tests] {part}{len(names)} ファイル、{total} 件（飛ばした {skipped}）、{args.jobs} 並列、{time.monotonic() - start:.1f} 秒")
     if failed or not names:
