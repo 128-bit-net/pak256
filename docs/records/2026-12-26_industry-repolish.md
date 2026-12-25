@@ -6,6 +6,12 @@
 
 ![石炭火力発電所。左が前、右が後](2026-12-26_industry-repolish-screens/coal_power_plant.png)
 
+![等倍の 2 倍に広げた今と新しい物（夏）](2026-12-26_industry-repolish-screens/zoom.png)
+
+![隣の産業との並び（鉄鉱山・建材店・製材所）](2026-12-26_industry-repolish-screens/beside_wood.png)
+
+![隣の産業との並び（製油所・発電所・製鉄所）](2026-12-26_industry-repolish-screens/beside_plant.png)
+
 ## 選んだ案と理由
 
 | 観点 | 選んだ案 | 理由 | 選ばなかった案 |
