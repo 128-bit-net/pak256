@@ -27,7 +27,7 @@ pak256 には次の 4 つがあります。縁がほどけて薄れる、半透�
 
 道路の車両・路面電車・モノレールには、pak256 は煙を付けていません。
 
-<!-- 確かめた場所: 次の画面は OTRP v64、右側通行の地図、等倍の切り抜き（2026-12-22）。印の画面の日付は、その画面の下の注記。docs/records/2026-12-22_smoke-check.md・2026-11-27_smoke.md・2026-12-01_spec-smoke-sound.md。旅客船と貨物船の画面 smoke-screen-ship.png は、基準点を胴の真ん中にする前の絵なので、頁から外した。発電所の画面 smoke-screen-plant.png も、発電所を描き直す前の絵なので外した（#865）。列車とトラックの煙の画面は 2026-12-24 に撮り直した（#1048。docs/records/2026-12-24_site-screens.md） -->
+<!-- 確かめた場所: 次の画面は OTRP v64、右側通行の地図、等倍の切り抜き（2026-12-22）。印の画面の日付は、その画面の下の注記。docs/records/2026-12-22_smoke-check.md・2026-11-27_smoke.md・2026-12-01_spec-smoke-sound.md。旅客船と貨物船の画面 smoke-screen-ship.png は、基準点を胴の真ん中にする前の絵なので、頁から外した。発電所の画面 smoke-screen-plant.png も、発電所を描き直す前の絵なので外した（#865）。列車の煙の画面は 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）、トラックの煙の画面は 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した -->
 
 ![気動車の発車の煙。画面の 4 つの向き](/spec/smoke-screen-rail.png)
 
