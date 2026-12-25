@@ -180,6 +180,9 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(bool(on), bin(ribi).count("1") == 1, ribi)
             for u, v in on:
                 self.assertEqual(airport.heliport_colour(ribi, u, v), airport.EDGE_LINE, (ribi, u, v))   # 道の絵に描かれている
+            if on:   # 四角は升の中央
+                for axis in zip(*on):
+                    self.assertAlmostEqual((min(axis) + max(axis)) / 2, 0.5, delta=0.011, msg=ribi)
 
     def test_heliport_through_circle(self):
         """通り抜けの乗り場の停まる丸は、行き止まりの乗り場と同じく升の中央に 1 つだけ（#1168）。"""
@@ -193,6 +196,22 @@ class AirportTest(unittest.TestCase):
                     u, v = 0.5 + radius * math.cos(a), 0.5 + radius * math.sin(a)
                     r, g, b, _ = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
                     self.assertTrue(r > 140 and r - b > 50, (i, row, k, (r, g, b)))
+                # 誘導の線の上の別の所に、2 つ目の丸が無い
+                for shift in (-0.45, -0.3, 0.3, 0.45):
+                    yellow = 0
+                    for k in range(32):
+                        a = 2 * math.pi * k / 32
+                        along, across = shift + radius * math.cos(a), radius * math.sin(a)
+                        u, v = (0.5 + across, 0.5 + along) if i == 0 else (0.5 + along, 0.5 + across)
+                        r, g, b, alpha = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
+                        yellow += alpha > 0 and r > 140 and r - b > 50
+                    self.assertLess(yellow, 16, (i, row, shift))
+                # 手前の隣の升（南と東）へは何も出ない
+                for y in range(192, 256):
+                    for x in range(256):
+                        u, v = ((y - 128) / 64 + (x - 128) / 128) / 2, ((y - 128) / 64 - (x - 128) / 128) / 2
+                        if u > 1.03 or v > 1.03:
+                            self.assertEqual(sheet.getpixel((i * 256 + x, row * 256 + y))[3], 0, (i, row, x, y))
 
     def test_rotorcraft_stop_offsets(self):
         """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""

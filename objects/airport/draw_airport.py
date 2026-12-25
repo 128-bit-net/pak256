@@ -235,8 +235,9 @@ def way_table(key):
 
 
 # ---- ヘリポートの離着陸場（#1081） ----
-# 滑走路と同じ扱いの道（system_type=1）。3 升まっすぐに引き、真ん中の升の横に誘導路をつなぐ（docs/airport.md）。
-# 丸と H は、誘導路がつながる丁字・十字の升（と 1 升だけの離着陸場）に描く。ほかの升は、縁の線と灯だけの舗装。
+# 滑走路と同じ扱いの道（system_type=1）。1 升の離着陸場 2 本を通り抜けの乗り場でつなぐか、3 升の真ん中の升の横に誘導路をつなぐ
+# （置き方は docs/airport.md）。丸と H は、誘導路がつながる丁字・十字の升（と 1 升だけの離着陸場）に、着地の区域の点線の四角は
+# 端の升に描く。ほかの升は、縁の線と灯だけの舗装。
 
 PAD_M = 26.4
 PAD_GAP = (13.2 - 12.3) / PAD_M                          # 舗装の縁から升の辺まで（草を残す）
@@ -336,7 +337,7 @@ def heliport_sheet():
 def heliport_table():
     lines = [
         "# ヘリポートの離着陸場。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。",
-        "# 滑走路（system_type=1）と同じ扱い。3 升まっすぐに引き、真ん中の升の横に誘導路をつなぐ",
+        "# 滑走路（system_type=1）と同じ扱い。置き方は docs/airport.md",
         "obj: way",
         "name: pak256_heliport",
         f"copyright: {COPYRIGHT}",
