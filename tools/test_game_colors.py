@@ -170,6 +170,8 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.snow(), {(4, 0)})
         self.write("a.dat", ["obj=way", "image[-]=w.0.0", "image[ns][1]=w.0.1", "image[ns][0]=w.0.2", "image[ew][1]=w.0.2"])
         self.assertEqual(self.snow(), {(0, 1)})  # 夏も指すコマは雪にしない
+        self.write("a.dat", ["obj=ground", "Image[0][1]=g.0.0", "-----", "obj=way", "#image[ns][1]=w.0.0"])
+        self.assertEqual(self.snow(), set())
         self.write("a.dat", ["obj=way", "image[ns][1]=w.0.0", "-----", "obj=way", "cell_size=512", "image[ns][1]=x.0.0"])
         self.assertEqual({k[0]: size for k, (_, size) in game_colors.seasons([self.root]).items()}, {"w": 256, "x": 512})
 

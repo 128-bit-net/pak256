@@ -164,6 +164,8 @@ def dat_objects(path):
                 yield kind, size, refs
                 kind, size, refs = "", 256, []
                 continue
+            if line.startswith("#"):
+                continue
             key, _, value = line.partition("=")
             if key.lower() == "obj":
                 kind = value.strip().lower()
@@ -192,7 +194,7 @@ def seasons(folders):
                         if len(index) == 6 or kind == "tree":
                             snow = index in counted and int(index[-1]) == snow_at
                         else:
-                            snow = len(index) >= 2 and index[-1] == "1"
+                            snow = kind != "ground" and len(index) >= 2 and index[-1] == "1"  # 地面の番号は深さと動きのコマ
                         found[cell] = (found.get(cell, (True, size))[0] and snow, size)
     return found
 
