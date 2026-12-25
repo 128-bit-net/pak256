@@ -1,10 +1,8 @@
-"""#1239: ../2026-12-24_site-screens/smoke_screens.py の出力先を work/1239/s/smoke/ にした写し。#922 のサイトの画面（smoke-screen-rail.png・smoke-screen-truck.png）の撮り直し。
+"""#1239: ../2026-12-24_site-screens/smoke_screens.py の出力先を work/1239/s/smoke/ にした写し。発車の煙の画面（smoke-screen-rail.png・smoke-screen-truck.png）を撮る。MIT License。
 
-#1048: ../2026-12-22_smoke-check/screens.py の出力先を work/1239/s/smoke/ にし、--marker（draw_smoke.py --marker の印の絵に差し替える）を足した物。MIT License。
-検証環境は環境変数 SIM_ENV で渡す。撮った画面は同じフォルダの crop.py で切り抜いて組む。
-
-2026-12-01_spec-smoke-sound-screens/shoot.py の発車の撮り方を、今の地図と自前の道に合わせた。
-リポジトリの直下で: python -X utf8 docs/records/2026-12-24_site-screens/smoke_screens.py <ポート>
+検証環境は環境変数 SIM_ENV で渡す。--marker は、煙を印の絵に差し替える。
+撮り方の経緯は写し元を見る。
+リポジトリの直下で: python -X utf8 docs/records/2026-12-26_v0200-prep/smoke_screens.py <ポート>
 """
 import os
 import re

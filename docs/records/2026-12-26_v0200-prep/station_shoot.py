@@ -1,12 +1,11 @@
-"""#1239: ../2026-11-27_spec-stations-screens/shoot.py を右側通行（drive="right"）にした写し。#206: 仕様のページに載せる駅・停留所・信号の画面の撮影。MIT License。
+"""#1239: ../2026-11-27_spec-stations-screens/shoot.py を右側通行（drive="right"）にした写し。仕様のページの駅・停留所・信号の画面を撮る。MIT License。
 
 リポジトリの直下で、先に tools/build.py を流してから:
-    python -X utf8 docs/records/2026-11-27_spec-stations-screens/shoot.py <検証環境> <ポート> <出力> <場面>
+    python -X utf8 docs/records/2026-12-26_v0200-prep/station_shoot.py <検証環境> <ポート> <出力> <場面>
 場面:
 - rail: tools/vehicle_check/signal.nut（周回の線路・駅・車庫・信号・編成）。駅と、信号の脇を列車が通る所を何枚も撮る。
 - rail_ne: rail と同じ配置で、信号を 3 回置いて向きを反対（東向き・北向き）にする。奥の側の信号の脇を列車が通る所を撮る。
 - road: tools/vehicle_check/road_stop_bus.nut と road_stop_coal.nut。バス停と荷役所に車が停まる所を何枚も撮る。
-ページには、出力から選んで切り出した物を載せる（crop.py）。
 """
 import os
 import sys

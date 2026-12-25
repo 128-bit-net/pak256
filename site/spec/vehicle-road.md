@@ -26,7 +26,7 @@
 
 画面は OTRP、等倍です。
 
-<!-- 確かめた場所: 画像は 2026-12-22 に撮り直した（#939）。撮り方は docs/records/2026-12-22_spec-screens/shoot.py。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物 -->
+<!-- 確かめた場所: 画像は 2026-12-22 に撮り直した（#939）。撮り方は docs/records/2026-12-22_spec-screens/shoot.py。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。一部は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した -->
 
 ### 車線の位置
 
