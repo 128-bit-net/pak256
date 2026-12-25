@@ -36,6 +36,8 @@ COMMON = "tools/blender/common.py"
 # common.py の、描く設定・描き出し・マスクの関数。中身が変わったら描く
 DRAW_FUNCTIONS = ("setup", "render", "_render_flat", "_render_data", "render_mask", "render_light_mask", "render_glow_mask",
                   "render_tile_ids")
+# これを import する .py は Blender の中でだけ動く（common は bpy を読む）
+BLENDER_MODULES = frozenset(("bpy", "bmesh", "mathutils", "common"))
 BASE_DIRS = ("tools", "objects", "infra", "config")
 SUFFIXES = ("_raw", "_mask", "_glow", "_light", "_tiles")
 TIMEOUT = 1800
@@ -68,6 +70,10 @@ def is_model(root, path):
 
 def outer_closure(graph, script, models):
     """描くスクリプトが Blender の外で読むファイル。モデルは、import した物だけを数える（パスを渡すだけの物は数えない）。"""
+    def blender_only(path):   # bpy を読む物は Blender の外では動かない（その先も外で読まない）
+        mod = graph.modules.get(path)
+        return mod is not None and bool(mod.imports & BLENDER_MODULES)
+
     search = {os.path.dirname(script)}
     seen, queue = {script}, [script]
     while queue:
@@ -76,9 +82,12 @@ def outer_closure(graph, script, models):
         if mod is None:
             continue
         search |= set(mod.path_dirs) | {os.path.dirname(path)}
-        imported = {p for stem in mod.imports for p in graph.by_stem.get(stem, ())}
+        # 記録（docs/）に残る同じ名前の .py は、描くスクリプトが import する物ではない
+        imported = {p for stem in mod.imports for p in graph.by_stem.get(stem, ()) if not p.startswith("docs/")}
         targets = imported | {p for p in graph.edges(path, search) if p not in models}
         for target in targets - seen:
+            if blender_only(target):
+                continue
             seen.add(target)
             queue.append(target)
     return seen
