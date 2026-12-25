@@ -1093,6 +1093,9 @@ def check_attachment(a):
         print(f"[checkmap] zip を確かめられない: {ex}")
         return 1
     name = save_name(a.version)
+    for p in problems:  # ゲームで開けずに止まっても、当たった所は出す
+        print(f"[checkmap] 問題: {p}")
+    found = len(problems)
     size, convoys, warnings = open_saved(a, os.path.join(dest, name + ".sve"), name)
     print(f"[checkmap] 開けた: 地図 {size[0]}×{size[1]}・編成 {convoys}・ログの警告（踏切の行を除く）{len(warnings)} 件")
     for line in warnings[:10]:
@@ -1101,7 +1104,7 @@ def check_attachment(a):
         problems.append(f"地図が {MAP_SIZE} 四方でない（保存データでない地図が開いた）: {size}")
     if not convoys:
         problems.append("編成が 0（車両を置いた保存データではない）")
-    for p in problems:
+    for p in problems[found:]:
         print(f"[checkmap] 問題: {p}")
     print(f"[checkmap] {os.path.relpath(path, ROOT)} の確かめ: 問題 {len(problems)} 件")
     return 1 if problems else 0
@@ -1136,7 +1139,7 @@ def main():
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
-    if not a.plan and not a.zip and (not a.env or a.port is None):
+    if (a.check_zip or not a.plan and not a.zip) and (not a.env or a.port is None):
         ap.error("--env と --port か、--plan が要る")
     if not re.fullmatch(r"\w[\w.\-]*", a.version):
         ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
