@@ -193,6 +193,8 @@ New world record for maglevs: %.1f km/h by %s.
 Broad gauge train at\n%.1f km/h by %s:\nNew world record!
 New world record for narrowgauges: %.1f km/h by %s.
 Narrow gauge train at\n%.1f km/h by %s:\nNew world record!
+Bridge blocked by way below or above.
+The bridge deck needs at least 2 levels of height from any river, road or track below or above it.
 pak256_coal_mine
 Coal Mine
 pak256_coal_kraftwerk
@@ -593,6 +595,3 @@ CATEGORY_06
 Long goods
 CATEGORY_07
 Farm produce
-# Say what the bridge needs when a way (including a river) is in the way (#1163)
-Bridge blocked by way below or above.
-The bridge deck needs 2 levels of height from any river, road or track below or above it.
