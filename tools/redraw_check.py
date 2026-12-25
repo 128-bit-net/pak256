@@ -32,8 +32,8 @@
     python -X utf8 tools/redraw_check.py --blender --changed --list
     python -X utf8 tools/redraw_check.py --blender --changed
 - 版の前の検査（#1215）: `--base v0.19.1` のように前の版のタグを基点にする。`--scene-only` は描かずに（GPU は要らない）、場面の値を
-  基点と比べて、描く単位の名前と、手元で描くコマンドを出す。GitHub Actions の redraw-since-tag.yml はこれを流す（`--shard K/N` で分け、
-  `--out <ファイル>` の結果を `--summary <フォルダ> --base <タグ>` で 1 つにする）。
+  基点と比べて、描く単位の名前と、手元で描くコマンドを出す。`--shard K/N` で分けて流した
+  `--out <ファイル>` の結果は、`--summary <フォルダ> --base <タグ>` で 1 つにする。
     python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base v0.19.1
 - 場面が同じ物は描かない（#1143。--changed のときだけ。--exact では使わない）: 変わったのが Blender の中だけで読むモデル・部品なら、
   基点の写し（build/redraw/scene/）と今の木の両方で描かずに組み、場面の中身が同じ物は描かない（tools/redraw_scene.py）。描き方の関数・
