@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import zipfile
 from types import SimpleNamespace
 from unittest import mock
 
@@ -324,6 +325,72 @@ class OutputTest(unittest.TestCase):
             self.assertEqual(bad, 1)
             with open(os.path.join(d, "missing.tsv"), encoding="utf-8") as f:
                 self.assertIn("降雪: 橋が無い", f.read())
+
+
+class ZipTest(unittest.TestCase):
+    VERSION = "v9.8.7"
+    SVE = "pak256_checkmap_v9_8_7.sve"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out, self.dist = os.path.join(tmp.name, "out"), os.path.join(tmp.name, "dist")
+        os.makedirs(os.path.join(self.out, "shots"))
+        items = base_items()
+        self.items, self.rows = items, checkmap.layout(checkmap.sections(items, {}), items)
+        self.lists()
+        for name in (self.SVE, "simu.log", os.path.join("shots", "overview.png")):
+            self.write(name, "x")
+
+    def lists(self, ng=None, problems=()):
+        checkmap.write_lists(self.out, self.rows, {}, {}, ng or {}, {}, self.items, ["条件"], problems)
+
+    def write(self, name, text):
+        with open(os.path.join(self.out, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def pack(self):
+        return checkmap.pack_zip(self.out, self.VERSION, self.dist)
+
+    def fails(self, word):
+        with self.assertRaisesRegex(ValueError, word):
+            self.pack()
+        self.assertFalse(os.path.exists(os.path.join(self.dist, f"pak256-{self.VERSION}-checkmap.zip")))
+
+    def test_zip_holds_only_the_three_files(self):
+        path = self.pack()
+        self.assertEqual(os.path.basename(path), "pak256-v9.8.7-checkmap.zip")
+        with zipfile.ZipFile(path) as z:
+            self.assertEqual(z.namelist(), [self.SVE, "index.md", "index.tsv"])
+
+    def test_stops_when_a_file_is_missing(self):
+        for name in (self.SVE, "index.md", "index.tsv", "missing.tsv"):
+            path = os.path.join(self.out, name)
+            os.rename(path, path + ".bak")
+            self.fails(name)
+            os.rename(path + ".bak", path)
+
+    def test_stops_with_two_saves(self):
+        self.write("pak256_checkmap_v9_8_6.sve", "x")
+        self.fails("保存データが 2 個")
+
+    def test_stops_with_missing_things_and_removes_the_old_zip(self):
+        self.pack()
+        self.lists(ng={("i0", "温暖"): "desc が無い"})
+        self.fails("置けなかった物が 1 件")
+
+    def test_stops_with_problems_after_reload(self):
+        self.lists(problems=["食い違いの文"])
+        self.fails("食い違い")
+
+    def test_zip_option_needs_no_game(self):
+        argv = ["checkmap.py", "--zip", "--version", self.VERSION]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "pack_zip", side_effect=ValueError("無い")) as pack, \
+                mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("起動した")):
+            with self.assertRaises(SystemExit) as ex:
+                checkmap.main()
+        self.assertIn("zip を作らない", ex.exception.code)
+        self.assertEqual(pack.call_args.args[0], os.path.join(checkmap.ROOT, "work", "checkmap", self.VERSION))
 
 
 class DatTest(unittest.TestCase):

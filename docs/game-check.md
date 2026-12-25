@@ -889,6 +889,24 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 版を出す前には、[検証マップ](#検証マップtoolscheckmappy1167)も作る（`tools/checkmap.py` に `--version <出す版>` と `--prev <前の版のタグ>`、`--shots` を渡す）。終了コード 0 を確かめ、画面を開いて、欠け・壊れた絵・「足りない物」の窓が無いかを見る。版の確かめの記録に、置いた物と置けなかった物の数を残す。
 
+### 検証マップを Release に添付する
+
+タグの CI が下書きの Release を作った後、公開する前に、**出す版の zip の pak** で検証マップを作り、下書きの Release に添付する。一覧はリポジトリの dat から作るので、出す版のタグをチェックアウトしたリポジトリの直下で流す（下は v0.20.0 の例。`--prev` は前の版のタグ）。
+
+```
+gh release download v0.20.0 -p pak256-v0.20.0.zip -D work/checkmap-release
+python -X utf8 -m zipfile -e work/checkmap-release/pak256-v0.20.0.zip work/checkmap-release/zip
+python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --prev v0.19.0 --pak work/checkmap-release/zip/pak256
+python -X utf8 tools/checkmap.py --zip --version v0.20.0
+gh release upload v0.20.0 dist/pak256-v0.20.0-checkmap.zip
+```
+
+- `--zip` は、作り済みの出力（`work/checkmap/<版>/`）から `dist/pak256-<タグ>-checkmap.zip` を作る。中身は直下に保存データ・`index.md`・`index.tsv` の 3 つだけ（画面とログは入れない）。3 つか `missing.tsv` が無い、保存データが 2 つ以上ある、置けなかった物か食い違いが残っているときは、作らずに止まる。
+- zip の名前と中身は、ダウンロードして展開する側が前提にしているので変えない。
+- 下書きの説明に、次の文を足す。
+
+  > 検証マップ（`pak256-v0.20.0-checkmap.zip`）: pak の全部の物を並べた保存データと一覧です。`.sve` を本体の `save/` フォルダに置いて、この版の pak256 で読み込んでください。年代の設定は無効で、全部の物が出ます。
+
 ```
 python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port <割り当てのポート>
 ```
