@@ -493,6 +493,8 @@ pak256_coal_wagon
 Coal Wagon
 pak256_log_wagon
 Log Wagon
+pak256_steel_wagon
+Steel Wagon
 pak256_mixed_wagon
 Mixed Goods Wagon
 pak256_steam_loco
@@ -537,6 +539,8 @@ pak256_log_truck
 Log Truck
 pak256_log_truck_2
 Log Truck Mk II
+pak256_steel_truck
+Steel Truck
 pak256_furniture_truck
 Furniture Truck
 pak256_furniture_truck_2

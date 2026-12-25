@@ -95,6 +95,12 @@ LOG_ROWS = (
     LOG_FRAME + ((0.06, 0.94, 0.16, 0.84, _LZ, _LZ + 1.25, dv.LOG_PLANKS[0][5], "load"),),
 )
 
+# 鋼材の貨車（#1185）: 側板も柱も無い低い床と、両端の低い板。積むとコイル（丸めた鋼板）が並ぶ。箱はコイルの列の、前後の中心の間・頂まで
+STEEL_DECK, STEEL_Z, STEEL_TOP = (92, 90, 88), 0.82, 1.44
+STEEL_FRAME = ((0.0, 1.0, 0.0, 1.0, STEEL_Z, 1.22, STEEL_DECK, "floor"),
+               (0.0, 0.01, 0.0, 1.0, STEEL_Z, STEEL_TOP, STEEL_DECK, "wall"), (0.99, 1.0, 0.0, 1.0, STEEL_Z, STEEL_TOP, STEEL_DECK, "wall"))
+STEEL_ROWS = (STEEL_FRAME, STEEL_FRAME + ((0.155, 0.845, 0.16, 0.84, 1.1, 2.49, (150, 154, 160), "load"),))
+
 # 混載用の貨車: 長物用と同じ枠で、色の違う箱を 3 つ並べる
 MIX_DECK, MIX_Z, MIX_TOP = dv.MIX_DECK[5], 0.8, 2.4
 _MZ = MIX_Z + _SLAB
@@ -348,6 +354,19 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
         "coupler_width_m": 0.52, "coupler_z": (0.70, 0.86),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 0.8m − 0.12m + 0.02〜0.18m））
+    },
+    {
+        "name": "pak256_steel_wagon", "role": "wagon", "dir": "steel_wagon", "stem": "steel_wagon", "title": "鋼材の貨車", "style": "wagon",
+        "real_length_m": 13.2, "standards": "鋼材の貨車",
+        "width_m": 2.4, "height_m": STEEL_TOP, "floor_m": STEEL_Z, "bogie_width_m": 1.8,
+        "freight": "Stahl", "freight_image": True, "boxes_rows": STEEL_ROWS,
+        "payload": 30, "power": 0, "speed": 70, "gear": 100, "weight": 8,
+        "cost": 490000, "runningcost": 10, "intro_year": 1930,
+        "blender": True,  # 絵は Blender（steel_wagon/blender/render_steel_wagon.py。#1185）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
+        "player_body": True,  # 側ばりと両端の板が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）
+        "body_inset_m": 0.02,  # 両端の板の、車両の端からの引っ込み
+        "coupler_width_m": 0.52, "coupler_z": (0.76, 0.92),  # 連結器の頭（wagon_parts.running_gear の ends。床 0.86m − 0.12m + 0.02〜0.18m）
     },
     {
         "name": "pak256_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "混載用の貨車", "style": "wagon",

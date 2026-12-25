@@ -55,12 +55,12 @@ VEHICLES = [
         "freight": "Kohle", "payload": 200, "power": 3800, "speed": 20, "gear": 100,
         "weight": 680, "cost": 3438700, "runningcost": 764, "intro_year": 1930,
         "hull_z": 1.8,
-        "hold": (0.16, 0.72, 0.74),  # 積んだ絵（freightimage）は倉の石炭の山
+        "hold": (0.16, 0.72, 0.74),  # 積んだ絵（freightimage）は倉の石炭・鉄鉱石の山
         "house": [
             (0.75, 0.94, 0.78, 1.8, 4.2),
         ],
         "funnel": (0.88, 0.93, 0.22, 4.2, 6.0),
-        "freight_image": True,
+        "freight_image": True, "freight_types": vehicle_art.BULK_TYPES,
     },
     {
         # 値の手本は pak128 の RMS_Baltic（docs/vehicles.md の「値の手本」）。幅は実物 27m の 0.47 倍
@@ -161,7 +161,7 @@ def outline(back0, back1, half, bow=0.0):
 
 
 def sheet_rows(spec):
-    return 2 if spec.get("freight_image") else 1
+    return len(vehicle_art.freight_rows(spec))
 
 
 def yaml_lines(spec):
@@ -179,7 +179,7 @@ def yaml_lines(spec):
     ]
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: {stem}.0.{i},-{pad},-{pad}")
-    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i},-{pad},-{pad}", has_image=spec.get("freight_image"))
+    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i},-{pad},-{pad}", spec.get("freight_types"), spec.get("freight_image"))
     return "\n".join(lines) + "\n"
 
 
