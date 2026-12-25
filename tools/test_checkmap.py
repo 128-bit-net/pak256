@@ -3,9 +3,12 @@
 """
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import checkmap  # noqa: E402
@@ -161,6 +164,54 @@ class ComboWiringTest(unittest.TestCase):
 
         items = [house("a", "res", "1,1,8"), house("b", "com", "2,2,4"), house("c", "cur", "1,1,1"), house("d", "com", "1,1,1")]
         self.assertEqual(checkmap.combo_houses(items), ["a", "d"])
+
+
+class ReshootTest(unittest.TestCase):
+    def test_combo_shots_are_taken_from_the_saved_map_without_name_tags(self):
+        opened, shots = [], []
+
+        class Shooting:
+            def __init__(self, *args, **kwargs):
+                opened.append(kwargs)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def capture_at(self, path, x, y, zoom=3):
+                shots.append((os.path.basename(path), x, y, zoom))
+
+        with tempfile.TemporaryDirectory() as d:
+            old = os.path.join(d, "shots", "combo_3_09.png")
+            os.makedirs(os.path.dirname(old))
+            open(old, "w").close()
+            a = SimpleNamespace(env="env", port=1, mcp_client=None, port_range=None, pak=None)
+            with mock.patch.object(checkmap, "load_env", return_value=os.path.join(d, "env")), \
+                    mock.patch.object(checkmap.game, "Game", Shooting):
+                checkmap.shoot_combos(a, "x.sve", "x", d, ["c3"])
+            self.assertFalse(os.path.exists(old))
+        self.assertEqual(opened[0]["simuconf_extra"], ["show_names = 0"])
+        x, y = next((x, y) for n, _, x, y in checkmap.combos() if n == 3)
+        i, j = checkmap.combo_centers(3)[0]
+        self.assertIn(("combo_3.png", x + 12, y + 10, 8), shots)
+        self.assertIn(("combo_3_01.png", x + i, y + j, 3), shots)
+        self.assertIn(("combo_3_01_snow.png", x + checkmap.SNOW_DX + i, y + j, 3), shots)
+        self.assertEqual({n.split("_")[1].split(".")[0] for n, _, _, _ in shots}, {"3"})
+
+    def test_reshoot_keeps_the_saved_map(self):
+        out = os.path.join(checkmap.ROOT, "work", "checkmap", "test_reshoot")
+        sve = os.path.join(out, "pak256_checkmap_test_reshoot.sve")
+        os.makedirs(out, exist_ok=True)
+        self.addCleanup(shutil.rmtree, out, True)
+        open(sve, "w").close()
+        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_reshoot", "--shots", "c3"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "shoot_combos") as shoot, \
+                mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("置き直している")):
+            self.assertEqual(checkmap.main(), 0)
+        self.assertEqual(shoot.call_args.args[1:], (sve, "pak256_checkmap_test_reshoot", out, ["c3"]))
+        self.assertTrue(os.path.isfile(sve))
 
 
 class CallTest(unittest.TestCase):

@@ -822,6 +822,9 @@ def combo_shots(g, shots, only=()):
     for n, _, x, y in combos():
         if only and f"c{n}" not in only:
             continue
+        # 撮る位置が減ったときに、前の画像が今の画面に見えないように消す
+        for old in glob.glob(os.path.join(shots, f"combo_{n}[._]*png")):
+            os.remove(old)
         for suffix, dx in (("", 0), ("_snow", SNOW_DX)):
             g.capture_at(os.path.join(shots, f"combo_{n}{suffix}.png"), x + dx + 12, y + 10, zoom=8)
             for k, (i, j) in enumerate(combo_centers(n), 1):
