@@ -1,0 +1,14 @@
+{
+  "kind": "canal_tunnel",
+  "base": "ami_monorail_straddle_tunnel",
+  "look": "stone",
+  "dat": {
+    "intro_year": 1900,
+    "waytype": "water",
+    "topspeed": 60,
+    "cost": 2000000,
+    "maintenance": 2400,
+    "way": "pak256_canal"
+  },
+  "dims": "../dims.json"
+}

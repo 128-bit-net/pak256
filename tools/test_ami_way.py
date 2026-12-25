@@ -134,7 +134,7 @@ class KindTest(unittest.TestCase):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
             "tunnel": ("drop",), "depot": (),
-            "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
+            "canal": (), "canal_tunnel": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "monorail_bridge": ("pillar",),
             "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
@@ -396,13 +396,16 @@ class CommittedTest(unittest.TestCase):
                         color = source.getpixel((way_col * ami_way.CELL_SIZE + wx, way_row * ami_way.CELL_SIZE + wy))
                         if color == (231, 255, 255):
                             continue
+                        if (name == "pak256_canal_tunnel" and color[2] - color[0] < 24
+                                and not ami_way_hooks.beyond_seam(face, x, y)):
+                            continue  # 運河の岸と笠石は、境の外の行だけ写す（海につないだとき、足元に岸の帯を出さない）
                         self.assertEqual(before.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y)), color,
                                          (name, face, season, x, y))
                         u, v = x + 0.5, y + 0.5
                         sides.add((u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0)
                     self.assertEqual(sides, {False, True}, (name, face, end, season))
             checked += 1
-        self.assertEqual(checked, 5)  # 線路・路面軌道・モノレール・狭軌・広軌
+        self.assertEqual(checked, 6)  # 線路・路面軌道・モノレール・狭軌・広軌・運河
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
@@ -1708,7 +1711,7 @@ class HooksTest(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "tools", "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (8.8, 5.8)}'):
+        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (8.8, 5.8), "canal_tunnel": (9.5, 8.0)}'):
             self.assertIn(line, text)
         clear = (231, 255, 255)
         with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
