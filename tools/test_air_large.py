@@ -367,7 +367,7 @@ class LargeStopTest(unittest.TestCase):
                 one, two = company_pixels(small.cell_of(picture("air_stop_large"), row, layout))
                 self.assertGreater(one, 200, (row, layout))
                 self.assertGreater(two, 60, (row, layout))
-        self.assertEqual(company_pixels(small.cell_of(picture("air_stop_large"), 2, 0)), [0, 0])
+        self.assertTrue(all(company_pixels(small.cell_of(picture("air_stop_large"), 2, 0))))   # 道具の絵にも両方ある（#1162）
 
 
 class HangarLightTest(unittest.TestCase):
@@ -499,14 +499,14 @@ class HangarWideTest(unittest.TestCase):
                         self.assertTrue(abs(across) <= mw + 0.4 and z <= hm + 0.4, (season, layout, x, y, across, z))
 
     def test_company_colours(self):
-        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く向きは、奥の妻の帯と看板。#901）。道具の絵には無い。"""
+        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く向きは、奥の妻の帯と看板。#901）。道具の絵にもある（#1162）。"""
         for season in (0, 2):
             for layout in range(4):
                 one, two = company_pixels(self.whole("frontimage", layout, season))
                 self.assertGreater(one, 3000, (season, layout))
                 self.assertGreater(two, 150, (season, layout))
-        self.assertEqual(company_pixels(small.cell_of(picture("hangar_3x3"), 6, 0)), [0, 0])
-        self.assertEqual(company_pixels(small.cell_of(picture("hangar_3x3_bay"), 2, 0)), [0, 0])
+        self.assertGreater(company_pixels(small.cell_of(picture("hangar_3x3"), 6, 0))[0], 0)   # 看板（色2）は、アイコンでは画面の 1px に届かない
+        self.assertGreater(company_pixels(small.cell_of(picture("hangar_3x3_bay"), 2, 0))[0], 0)
 
     def test_winter_roof(self):
         """雪の絵は、屋根が夏より白い。"""

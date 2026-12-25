@@ -23,6 +23,8 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground as dg  # noqa: E402  makeobj の特別な色を避ける
 sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
 import icon_parts  # noqa: E402  ツールバーのアイコンと同じ角の丸みと縁（#926）
+import icon_color  # noqa: E402  会社の色を残して縮める
+import playercolor  # noqa: E402
 
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")
 ICON = 48  # config/menuconf.tab の icon_height と同じ（本体が拡大も縮小もしない大きさ）
@@ -139,12 +141,18 @@ def deck_center(dat):
     return CELL, CELL // 2 + (MONORAIL_ANCHOR if dat.get("waytype") == "monorail_track" else ANCHOR)
 
 
-def fit(picture, region, center=None):
+def fit(picture, region, center=None, company=False):
     """center（省くと絵のある範囲の真ん中）のまわりの region 四方を、ICON 四方に縮める
-    （透明の画素の色が混ざらないように、アルファを掛けて平均する）。"""
+    （透明の画素の色が混ざらないように、アルファを掛けて平均する）。company なら、縮めた後に会社の色を置き直す（tools/icon_color.py の split）。"""
     cx, cy = center or middle(picture)
-    part = picture.crop((cx - region // 2, cy - region // 2, cx - region // 2 + region, cy - region // 2 + region))
-    return part.convert("RGBa").resize((ICON, ICON), Image.BOX).convert("RGBA")
+    view = (cx - region // 2, cy - region // 2, cx - region // 2 + region, cy - region // 2 + region)
+    plain, steps = icon_color.split(picture) if company else (picture, None)
+    out = plain.crop(view).convert("RGBa").resize((ICON, ICON), Image.BOX).convert("RGBA")
+    if company:
+        out.putdata([dg.rgba(*c) for c in out.get_flattened_data()])  # 平均した色が、たまたま会社の色に当たらないように
+        for xy, color in icon_color.shrunk(steps, view, ICON).items():
+            out.putpixel(xy, (*color, 255))
+    return out
 
 
 def load_thing(name, found):
@@ -163,7 +171,7 @@ def picture(sheet, dat, corners, found):
     if dat.get("obj") == "building":
         tile = layer(sheet, dat)
         box = tile.getbbox()
-        return fit(tile, max(box[2] - box[0], box[3] - box[1]))
+        return fit(tile, max(box[2] - box[0], box[3] - box[1]), company=True)
     tile = layer(sheet, dat)
     big = repeated(tile)
     if corners.get("under"):  # 架線は道と柱の上の方が入るように、少し引いて上に寄せて切り出す
@@ -236,7 +244,8 @@ def make_icon(name, sheet, dat, found):
     px = out.load()
     for y in range(ICON):
         for x in range(ICON):
-            if px[x, y] != CLEAR:
+            company = dat.get("obj") == "building" and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
+            if px[x, y] != CLEAR and not company:
                 px[x, y] = dg.rgba(*px[x, y])[:3]
     return out
 

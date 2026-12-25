@@ -204,9 +204,9 @@ def build(variant): ...   # その変種の物を作る
 [#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）のシート。
 
 - モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、シートを組むのは `objects/station/blender/stop_sheet.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。
-- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元は会社の色にせず描いた色で描き（`Scene.player` が False）、`tools/tool_art.py` の `tool_icon` で 192px の四角にする。
+- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元も会社の色で描き、`tools/tool_art.py` の `tool_icon` で 192px の四角にする（[#1162](https://github.com/128-bit-net/pak256/issues/1162)。会社の色の縮め方は [player-color.md](player-color.md)）。
 - 位置と大きさは前の絵（PIL）と同じ値（歩道の c の範囲・屋根の範囲・高さ）。縁石より内側（道路の中央の側）には何も置かない（`tools/test_stations.py`）。
-- 屋根と会社の色（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）: 灰の折板（筋の間隔 1.2375m）で、縁だけを色1 にする（手前の 2 辺の縁は幅 0.45m、奥の 2 辺は 0.3m）。色2 は無い。`parts_station.player_roof`。道具の絵の屋根は前の塗りの屋根（`icon_roof`。バス停は赤、荷役所は灰、路面電車は緑）。
+- 屋根と会社の色（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）: 灰の折板（筋の間隔 1.2375m）で、縁だけを色1 にする（手前の 2 辺の縁は幅 0.45m、奥の 2 辺は 0.3m）。色2 は無い。`parts_station.player_roof`。道具の絵の屋根も同じ。
 - 歩道の色は、街の道路の歩道（前の絵の `CONCRETE` (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように材質を決めた（つなぎ目が出ない）。
 - 屋根の下の影で奥のガラスとベンチが見えなくなるので、ベンチは道路の側の端に置き、時刻表は屋根の外の柱に立てる。標識の丸板は直径 1.2m。
 
@@ -233,7 +233,7 @@ def build(variant): ...   # その変種の物を作る
 - 大きさ・位置・向きは、#849 の前の数式の絵に合わせる（サイトの「船・港」の寸法の表）。桟橋の杭と係船柱、大型の港の係船柱と防舷材の形は、見本で見てもらった形に変えた（寸法は表のとおり）。
 - 同じ平面・同じ高さの面を重ねない（壁と笠石と床は 0.02〜0.03m ずらし、陸の側と隣の無い脇の帯は、船が着く辺の帯と重ねない）。重ねると色のかけらや点々が出る（#849 の見本）。
 - 隣へ続く辺には笠石を置かず、半分の幅の目地を置く（笠石を置くと床の境目に明るい線が出る）。
-- 道具の絵は `icon` の変種（`parts_port.set_player(False)`）で、会社の色の面を描いた色にする。
+- 道具の絵は `icon` の変種から作る。会社の色は建物と同じ所に入れる。
 - 岸壁の上屋と木箱の細かい部品（下見板の壁・シャッター・窓・戸・縦樋・屋根の筋・軒樋・木箱の板）は `blender/parts_quay.py`（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）。描き込みの細かさは運河の車庫に合わせ、1px より細い線は作らない（窓の桟は車庫と同じく細い）。窓は夜も灯さない（灯りの数を前と同じに保つ）。
 
 ## 駅・停留所・港の雪

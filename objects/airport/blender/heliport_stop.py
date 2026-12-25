@@ -11,7 +11,6 @@ from parts import _make_consistent, bmat, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
-PAINT = (0.045, 0.115, 0.26)        # 道具の絵の、会社の色の面の色（空港の駅と同じ青）
 STOP = 0.5                         # 停まる円の中心（升の中央。どの向きでも同じ。#1168。機体の絵の側のずらしは表の emptyimage）
 R0, R1 = 5.0, 5.6                  # 停まる円の線の内側・外側の半径（m）
 X0, X1, Y0, Y1 = -12.8, -9.3, -0.6, 9.4   # 待合の小屋（奥行き 3.5m・長さ 10m）。軒の先まで、回転翼（半径 7m）の外に置く
@@ -205,7 +204,7 @@ def firebox(sc, x, y):
 
 
 def build(variant):
-    sc = Site(variant, PLACE_EDGE, PAINT)
+    sc = Site(variant, PLACE_EDGE)
     ground(sc)
     walkway(sc)
     hut(sc)
