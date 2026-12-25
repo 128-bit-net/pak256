@@ -250,6 +250,17 @@ class CommittedPavementTest(unittest.TestCase):
                 top = max((n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR)[1]
                 self.assertEqual([v >> 3 for v in top], [5, 5, 5], (name, row, col))
 
+    def test_no_mottling_on_steep_slopes(self):
+        """太陽に向く急な坂（北へ 2 段）の舗装に、地より明るい段（8）の粒がまだらに出ない（#1159）"""
+        for name in ("pak256_road_city", "pak256_road_inter", "pak256_road_bridge"):
+            with Image.open(os.path.join(ROOT, "infra", "road", name, name + ".png")) as image:
+                sheet = image.convert("RGB")
+            for row, col in (((9, 5),) if name.endswith("bridge") else ((5, 5),)) + ((1, 5),):  # 北向きの 2 段の坂（夏と雪。橋の雪は 9 行目）
+                with self.subTest((name, row, col)):
+                    cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
+                    bright = sum(n for n, c in cell.getcolors(CELL * CELL) if c != CLEAR and max(c) - min(c) <= 24 and c[1] >> 3 == 8)
+                    self.assertLess(bright, 500)  # 直す前は 770〜2800、後は縁石の影の分で 300 ほど
+
     def test_same_tone(self):
         """どの道も、舗装でいちばん多い明るさの段が同じ"""
         top = {}
