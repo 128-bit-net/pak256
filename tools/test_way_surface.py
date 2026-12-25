@@ -209,6 +209,17 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertTrue((only[:, 4:] == rgb[:, 4:]).all())
         self.assertEqual(set((only[:, :4] >> 3).ravel()), {6})
 
+    def test_grain_pavement(self):
+        """粒は路面の暗い灰だけに入り、3 色が同じ段の 3〜6 になる。白線・雪・草・透明の色は変わらず、表は (32, 64) ずらしても同じ"""
+        table = ami_way_hooks.grain_table()
+        self.assertEqual(table.shape, (64, 128))
+        np.testing.assert_allclose(table, np.roll(table, (32, 64), (0, 1)), atol=1e-9)
+        rest = np.array([[CLEAR, (255, 255, 255), (220, 224, 230), (60, 90, 40), (64, 64, 64)]] * 64, np.uint8)
+        np.testing.assert_array_equal(ami_way_hooks.grain_pavement(rest), rest)
+        out = ami_way_hooks.grain_pavement(np.full((64, 128, 3), 48, np.uint8))
+        self.assertTrue((out[..., 0] == out[..., 1]).all() and (out[..., 1] == out[..., 2]).all())
+        self.assertEqual(set((out >> 3).ravel()), {3, 4, 5, 6})
+
     def test_level_canal(self):
         """水面は、赤・緑・青が一緒に段を上り下りする（緑のまだらが出ない）。草・石・透明の色は変わらない"""
         water = [(54, 97, 113), (54, 97, 110), (57, 97, 113), (52, 92, 108), (68, 108, 124)]
@@ -228,7 +239,8 @@ class CommittedPavementTest(unittest.TestCase):
             with self.subTest(name):
                 found, colors = levels(name)
                 self.assertGreater(sum(found.values()), 10000)
-                self.assertEqual([found.get(n, 0) for n in (3, 4, ami_way_hooks.RED_AT_NIGHT)], [0, 0, 0])
+                self.assertEqual(found.get(ami_way_hooks.RED_AT_NIGHT, 0), 0)
+                self.assertLess(found.get(3, 0), sum(found.values()) * 0.05)  # 黒い粒はまれ
                 bad, total = pinkish(colors)
                 self.assertLess(bad / total, 0.005)
 
@@ -261,6 +273,25 @@ class CommittedPavementTest(unittest.TestCase):
                     cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
                     bright = sum(n for n, c in cell.getcolors(CELL * CELL) if c != CLEAR and max(c) - min(c) <= 24 and c[1] >> 3 == 8)
                     self.assertLess(bright, limit)
+
+    def test_grain_on_flat_and_slopes(self):
+        """舗装に粒があり（右隣と段の違う画素が 4 割以上）、色はずれず、平らな所と坂で段の内訳がそろう（#1193）"""
+        for name, snow in (("pak256_road_city", 5), ("pak256_road_inter", 5), ("pak256_road_bridge", 9), ("pak256_road_elev", 9)):
+            with Image.open(os.path.join(ROOT, "infra", "road", name, name + ".png")) as image:
+                sheet = np.array(image.convert("RGB")).astype(int)
+            shares = {}
+            for row, col in ((0, 2), (1, 5), (1, 8), (snow, 5), (snow, 8)):
+                a = sheet[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
+                road = (a.max(axis=2) - a.min(axis=2) <= 7) & (a[..., 1] >= 20) & (a[..., 1] <= 55)
+                step = a >> 3
+                pair = road[:, :-1] & road[:, 1:]
+                differ = (np.any(step[:, :-1] != step[:, 1:], axis=2) & pair).sum() / pair.sum()
+                shift = ((step[..., 0] != step[..., 1]) | (step[..., 1] != step[..., 2])) & road
+                shares[row, col] = np.array([(step[..., 1][road] == n).mean() for n in (3, 4, 5, 6)])
+                with self.subTest((name, row, col)):
+                    self.assertGreaterEqual(differ, 0.4)
+                    self.assertEqual(shift.sum(), 0)
+                    np.testing.assert_allclose(shares[row, col], shares[0, 2], atol=0.04)
 
     def test_pavement_is_lit_level(self):
         """舗装（道路と軌道の間）の材質は、明るくなる向きの坂を平らと同じ光にし、向きは AMI の太陽と同じ"""

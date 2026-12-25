@@ -1,4 +1,5 @@
 """tools/ami_way_blender.py の、Blender なしで試せる部分（Blender の中の Python からも読むので、標準ライブラリだけ）。MIT License。"""
+import functools
 import json
 import os
 import shutil
@@ -209,6 +210,54 @@ def level_pavement(rgb, clear=(231, 255, 255), only=False, lift=True):
         paved = (old.max(axis=2) >> 3 <= PAVED_TOP) & (old.max(axis=2) - old.min(axis=2) <= 24)
         out = np.where(paved[..., None], out, old)
     return out.astype(np.uint8)
+
+
+# 路面の粒（#1193）。濃淡の表の作り方と、緑に濃淡を足して 3 色を同じ段に丸める考え方は、AMI の tools/blender/road_grain.py
+# （128na/simutrans-addon-dev、MIT License）から、要る部分だけを写した。pak256 は 1 画素の粒だけを使う（横に長い粒は、256px では短い横筋に見える）。
+GRAIN_NEAR_GREY = 7          # 路面とみる画素の、3 色の差の上限
+GRAIN_LEVELS = (20, 55)      # 路面とみる明るさ（緑）。白線の縁（56 以上）と、コンクリートの陰・雪は触らない
+GRAIN_CLIP = (24, 48)        # 使う段（3〜6）。16 は縮小と夜で黒くつぶれ、56 は夜の色の表で紫に寄る
+GRAIN_AMP = 6.0              # 濃淡の標準偏差（明るさ 0〜255 の値）
+GRAIN_CENTER = 48            # 舗装の地の段の下の端。ここを中心に、跡との差を GRAIN_RUT 倍にする
+GRAIN_RUT = 1.2
+GRAIN_DROP = 4               # 地を半段下げて、5 と 6 の段の境に置く（粒が両方の段に分かれる）
+GRAIN_SEED = 5
+
+
+@functools.lru_cache(maxsize=None)
+def grain_table():
+    """濃淡の表（平均 0・標準偏差 1）。64 × 128 の輪で、(32, 64) ずらしても同じ。512px のセルを割り切るので、どのシートも同じセルの位置で同じ値を引く"""
+    import numpy as np
+
+    w = np.random.default_rng(GRAIN_SEED).standard_normal((32, 128))
+    f = np.concatenate([w, np.roll(w, 64, axis=1)], axis=0)
+    ky, kx = np.fft.fftfreq(f.shape[0])[:, None], np.fft.fftfreq(f.shape[1])[None, :]
+    broad = np.fft.ifft2(np.fft.fft2(f) * np.exp(-2 * np.pi ** 2 * 16 * (ky ** 2 + kx ** 2))).real
+    f = f - broad  # 大きなしみは抜く（並べた升で繰り返しに見える）
+    return (f - f.mean()) / f.std()
+
+
+def grain_pavement(rgb):
+    """路面の画素（R・G・B のそろった暗い灰）に 1 画素の粒を入れた写しを返す（#1193）。3 色を同じ段にするので、色みは出ない。
+    level_pavement の後にかける。白線・縁石・雪・透明の色は明るいので変わらない。"""
+    import numpy as np
+
+    v = rgb.astype(np.int32)
+    g = v[..., 1]
+    road = (v.max(axis=2) - v.min(axis=2) <= GRAIN_NEAR_GREY) & (g >= GRAIN_LEVELS[0]) & (g <= GRAIN_LEVELS[1])
+    table = grain_table()
+    h, w = g.shape
+    noise = np.tile(table, (h // table.shape[0] + 1, w // table.shape[1] + 1))[:h, :w]
+    tone = GRAIN_CENTER + (g - GRAIN_CENTER) * GRAIN_RUT - GRAIN_DROP + GRAIN_AMP * noise
+    level = np.clip(np.floor(tone / 8 + 0.5) * 8, *GRAIN_CLIP).astype(np.uint8)
+    out = rgb.copy()
+    out[road] = level[road][:, None]
+    return out
+
+
+def pave(rgb, only=False, lift=True):
+    """舗装の灰色をそろえてから、粒を入れる（描いた道・軌道の絵と、橋・高架・坑口の床にかける）。"""
+    return grain_pavement(level_pavement(rgb, only=only, lift=lift))
 
 
 # 高架・橋の絵のセルと、同じ形の地上の線路のセル（夏は同じ行。雪は、手前の絵の行がある高架・橋が 8 行下、地上が 4 行下）
