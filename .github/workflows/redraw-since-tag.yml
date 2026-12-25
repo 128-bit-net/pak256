@@ -1,0 +1,129 @@
+name: redraw-since-tag
+
+# 版の前の検査の下調べ（#1215）。絵は描かず、前の版のタグと今で場面の値を比べて、手元の GPU で描く単位の一覧を出す
+# （tools/redraw_check.py --blender --changed --scene-only）。流すのは、手で押したときと版の候補のタグ（v0.20.0-rc1 など）だけ。
+# 版の公開の流れ（ci.yml の release）は、これを待たない。使い方は docs/layout.md の「版の前の検査は、前の版から変わった絵だけ」。
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 基点（空なら、この木より前の一番新しい版のタグ。rc は除く）
+        type: string
+        default: ""
+  push:
+    tags: ["v[0-9]*-rc*"]
+
+permissions:
+  contents: read
+
+env:
+  SHARDS: "8"
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false   # 1 組が落ちても、ほかは最後まで流す
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # 基点の版のタグと、その木が要る
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/records/
+
+      - name: 基点を決める
+        env:
+          INPUT_BASE: ${{ inputs.base }}
+        run: |
+          base=${INPUT_BASE:-$(git tag --merged HEAD --no-contains HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
+          [ -n "$base" ] || { echo "基点の版のタグが無い" >&2; exit 1; }
+          git rev-parse --verify "$base^{commit}" > /dev/null
+          echo "BASE=$base" >> "$GITHUB_ENV"
+
+      - name: 道具の版を読む
+        run: |
+          grep -E '^[A-Z0-9_]+=' ci.env >> "$GITHUB_ENV"
+          grep -qE '^PYTHON_VERSION=.+' ci.env && grep -qE '^BPY_VERSION=.+' ci.env
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - name: Blender（bpy）を用意する
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLS_DIR: ${{ runner.temp }}/ci-tools
+          BIN_DIR: ${{ runner.temp }}/bin
+        run: |
+          bash tools/ci/setup_cloud.sh
+          echo "$BIN_DIR" >> "$GITHUB_PATH"
+
+      - name: 場面の値を比べる
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base "$BASE" --shard "$SHARD/$SHARDS" --out "$RUNNER_TEMP/report/scene-$SHARD.json"
+
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: redraw-scene-${{ matrix.shard }}
+          path: ${{ runner.temp }}/report
+          if-no-files-found: warn
+          retention-days: 30
+
+  summary:
+    needs: compare
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # 基点の版のタグと、その木が要る
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/records/
+
+      - name: 基点を決める
+        env:
+          INPUT_BASE: ${{ inputs.base }}
+        run: |
+          base=${INPUT_BASE:-$(git tag --merged HEAD --no-contains HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
+          [ -n "$base" ] || { echo "基点の版のタグが無い" >&2; exit 1; }
+          git rev-parse --verify "$base^{commit}" > /dev/null
+          echo "BASE=$base" >> "$GITHUB_ENV"
+
+      - name: 道具の版を読む
+        run: |
+          grep -E '^[A-Z0-9_]+=' ci.env >> "$GITHUB_ENV"
+          grep -qE '^PYTHON_VERSION=.+' ci.env
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - run: pip install -r tools/requirements.txt   # インフラの注意（ami_way.py）が Pillow を読む
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: redraw-scene-*
+          path: ${{ runner.temp }}/reports
+
+      # 比べた数が全部の数と合わなければ（落ちた組があれば）落ちる
+      - name: 1 つの一覧にする
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/reports"
+          { echo "基点: $BASE"; echo '```'; status=0; python -X utf8 tools/redraw_check.py --summary "$RUNNER_TEMP/reports" --base "$BASE" || status=$?; echo '```'; exit $status; } | tee -a "$GITHUB_STEP_SUMMARY"
