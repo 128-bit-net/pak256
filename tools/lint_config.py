@@ -11,7 +11,8 @@
     - ツールバーの行が使う toolbar[N]・general_tool[N]・simple_tool[N]・dialog_tool[N] の定義がある
       （道具の行が無くても、ツールバーの行がアイコンの番号を書いていれば使える）
     - toolbar[0] 以外の段は、どこかの行から使われている
-    - 本家 125.0.1 と OTRP で番号が違う道具（general_tool 48〜・simple_tool 36〜・dialog_tool 36 と 41〜）を使っていない。ただし dialog_tool 37〜40（OTRP の一覧の窓。#626）だけ許す
+    - 本家 125.0.1 と OTRP で番号が違う道具（general_tool 48〜・simple_tool 36〜・dialog_tool 36〜）を使っていない。ただし general_tool 48・51、dialog_tool 36〜40 は許す（#626・#1219）
+    - 1 つのキーに、違う道具（か違う引数）を割り当てていない
   行頭が空白の行は、本体が読み飛ばすので誤りにする
   cityrules.tab
     - house_N・road_N が 1 から連番で、それぞれ .chance がある
@@ -34,8 +35,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 本家 125.0.1 と OTRP で番号が同じ最大の番号 + 1。これ以上の番号は両方で別の道具になるので使わない
 # （docs/config.md の「ツールの番号」）。本体のバージョンが変わったら見直す。
 TOOL_ID_LIMITS = {"general_tool": 48, "simple_tool": 36, "dialog_tool": 36}
-# 上限の外でも使ってよい番号（OTRP の一覧の窓。本家 125.0.1 では 37 ランキング・38 道の建設窓・39〜40 は無視される。ユーザーの決定、#626）
-ALLOWED_BEYOND_LIMIT = {"dialog_tool": frozenset({37, 38, 39, 40})}
+# 上限の外でも使ってよい番号（ユーザーの決定。docs/config.md の「ツールの番号」の「例外」）。
+# OTRP の一覧の窓 dialog 37〜40（#626。本家 125.0.1 では 37 ランキング・38 道の建設窓・39〜40 は無視される）と、
+# 停留所の撤去 general 48・ピペット general 51・経路探索 dialog 36（#1219。本家ではピペット・番号の外・チャット）
+ALLOWED_BEYOND_LIMIT = {"general_tool": frozenset({48, 51}), "dialog_tool": frozenset({36, 37, 38, 39, 40})}
 
 
 def over_limit(kind, num):
@@ -50,6 +53,46 @@ TOOL_REF = re.compile(r"\b(toolbar|general_tool|simple_tool|dialog_tool)\[(\d+)\
 TOOL_DEF = re.compile(r"^(general_tool|simple_tool|dialog_tool)\[(\d+)\]\s*=")
 CHANCE_VALUE = re.compile(r"^[+-]?(0[xX][0-9a-fA-F]+|0|[1-9][0-9]*)$")
 RULE_KEY = re.compile(r"^(house|road)_(\d+)(\.chance)?$")
+
+
+def key_name(field):
+    """キーの欄を、本体の str_to_key が同じ鍵にする形にそろえる（`#44` と `COMMA` は `,`、Ctrl の英字は大小を区別しない）。"""
+    key = field.strip()
+    if key.startswith("COMMA"):
+        return ","
+    if len(key) > 1 and key[0] == "#" and key[1:].isdigit():
+        return chr(int(key[1:]))
+    if len(key) == 2 and key[0] == "^":
+        return key.lower()
+    return key
+
+
+def check_shortcut_keys(lines):
+    """1 つのキーに、違う道具（か違う引数）を割り当てていないか。本体はログを出さず、片方しか動かない。"""
+    errors, seen = [], {}
+    for n, line in lines:
+        if is_comment(line):
+            continue
+        value = re.sub(r"\s+#(?!\d).*$", "", line.split("=", 1)[-1])
+        d = TOOL_DEF.match(line)
+        if d:
+            fields = value.split(",")
+            i = 3 if d.group(1) == "general_tool" else 1
+            key, target = (fields[i] if len(fields) > i else ""), (f"{d.group(1)}[{d.group(2)}]", "")
+        elif TOOLBAR_LINE.match(line) and TOOL_REF.match(value):
+            r = TOOL_REF.match(value)
+            fields = value.split(",")
+            key = fields[2] if len(fields) > 2 else ""
+            target = (f"{r.group(1)}[{r.group(2)}]", ",".join(fields[3:]).strip())
+        else:
+            continue
+        key = key_name(key)
+        if not key:
+            continue
+        first = seen.setdefault(key, (n, target))
+        if first[1] != target:
+            errors.append(f"{n}: キー `{key}` が {first[0]} 行目の {first[1][0]} と重なる")
+    return errors
 
 
 def read_lines(path):
@@ -224,7 +267,7 @@ def check_menuconf(lines):
             errors.append(f"toolbar[{bar}] の行はあるが、どこからも使われていない")
     if 0 not in bars:
         errors.append("toolbar[0]（一番上のツールバー）の行が無い")
-    return errors
+    return errors + check_shortcut_keys(lines)
 
 
 def parse_rules(lines):
