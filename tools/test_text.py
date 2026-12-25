@@ -49,6 +49,8 @@ OVERRIDES["Bridge blocked by way below or above."] = "gui"
 # 一覧窓（dialog_tool 37〜40。OTRP の gui/infra_edit.cc ほか。#630）の文言。本体の英語の原文のまま ja.tab にだけ足す。
 # en.tab には足さない（en の訳は原文と同じで、本体は同じ訳を捨てるため）。種類は gui で、OVERRIDES の後に並べる
 JA_ONLY_OVERRIDES = ["way builder", "wayobj builder", "halt builder", "roadsign builder", "Filter names:", "Waytype", "Road", "Image", "Icon", "Cursor", "overheadlines", "unknown", "show ground", "show elevated", "show bridge", "show tunnel", "Min. speed", "Max. cost", "Min. cost", "Max. maintenance", "0 = no limit", "Min. level", "Max. level", "Level", "stop", "extension", "harbour", "for end", "for many tiles", "for diagonal", "for slope", "is_signal", "is_no_signal", "Type", "Pre-signal", "Priority signal", "Longblock signal", "Choose sign", "End of choose area", "One-way sign", "Private road", "No foreground", "Traffic light", "Plain sign", "Way", "Elevated way", "Bridge", "Tunnel", "Max. axle load", "Max. length", "Max. height", "Size", "Layouts", "Construction cost", "4 layouts", "more than 15 layouts", "more than 47 layouts", "more than 79 layouts", "Thumbnails"]
+# 停留所の撤去（general_tool[48]）と経路探索の窓（dialog_tool[36]）の文言（#1219）。上と同じく本体の英語の原文で、ja.tab にだけ足す
+JA_ONLY_OVERRIDES += ["remove halt", "goods route search", "Pax route search", "From halt:", "To halt:", "From (x,y):", "To (x,y):", "Search", "Swap", "Show Non-Traveled Section", "Enter halt names or tile coordinates (x,y) and press Search.", "No connection found!", "(walk)", "No halt found at From coordinate.", "From halt not found.", "No halt found at To coordinate.", "To halt not found.", "No route found!", "Total:", "The station cannot be removed.", "Some stations cannot be removed."]
 
 
 def read(path):

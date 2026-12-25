@@ -314,10 +314,10 @@ class GuiTest(unittest.TestCase):
     def test_otrp_dialog_icons_in_toolbar(self):
         """OTRP の一覧の窓（dialog_tool 37〜40）は、menuconf.tab の一覧の段に並び、絵を持つ（#626。ユーザーの決定で、本家と番号が違う範囲の例外）。
 
-        例外の番号は lint_config.ALLOWED_BEYOND_LIMIT と同じで、上限（36）以上。ほかの OTRP 専用の番号が menuconf.tab に出ないことは lint が見る。
+        例外の番号は lint_config.ALLOWED_BEYOND_LIMIT にあり、上限（36）以上。36（経路探索。#1219）は一覧の段でなく主ツールバー。ほかの OTRP 専用の番号が menuconf.tab に出ないことは lint が見る。
         """
-        allowed = lint_config.ALLOWED_BEYOND_LIMIT["dialog_tool"]
-        self.assertEqual(sorted(allowed), [37, 38, 39, 40])
+        self.assertEqual(sorted(lint_config.ALLOWED_BEYOND_LIMIT["dialog_tool"]), [36, 37, 38, 39, 40])
+        allowed = (37, 38, 39, 40)
         used = draw_gui.used_icons()["dialog"]
         path = os.path.join(draw_gui.ROOT, "config", "menuconf.tab")
         with open(path, encoding="utf-8") as f:
