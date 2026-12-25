@@ -2,7 +2,6 @@
  "scale": 1,
  "columns": 2,
  "mark_changed": true,
- "first_and_last": "pairs",
  "items": [
   {
    "cell": 256,

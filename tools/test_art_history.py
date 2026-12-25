@@ -55,7 +55,7 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertEqual(plain.getpixel((2, 4))[:3], (63, 31, 94))
 
     def test_main_keeps_published_images_unless_the_version_is_named(self):
-        config = {"items": [{"cell": 32, "col": 0, "row": 0, "sheet": "s.png"}], "first_and_last": True,
+        config = {"items": [{"cell": 32, "col": 0, "row": 0, "sheet": "s.png"}],
                   "versions": [{"name": "v1", "ref": "a"}, {"name": "v2", "ref": "b", "night": True}],
                   "slots": [[20, 12]]}
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(art_history, "sheet", lambda ref, path: sheet_with(2, (200, 0, 0) if ref == "a" else (0, 0, 200))):
@@ -68,11 +68,6 @@ class ArtHistoryTest(unittest.TestCase):
             self.assertTrue((Path(tmp) / "v2.png").exists())
             with Image.open(Path(tmp) / "v2-night.png") as night:
                 self.assertEqual(night.getpixel((night.width // 2, art_history.TOP + 6)), art_history.darken((0, 0, 200)))
-            with Image.open(Path(tmp) / "first-and-last.png") as both:
-                self.assertEqual(both.width, 20 + art_history.SIDE * 2)   # slots の幅
-                middle = both.width // 2, art_history.TOP + 6
-                self.assertEqual(both.getpixel(middle), (200, 0, 0))      # 上が最初の版
-                self.assertEqual(both.getpixel((middle[0], both.height // 2 + middle[1])), (0, 0, 200))
             (Path(tmp) / "v2.png").write_bytes(b"old")
             art_history.main(path, tmp, ["v1"])
             self.assertNotEqual(old.read_bytes(), b"old")
@@ -188,7 +183,7 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertGreater(r, art_history.darken((200, 200, 200))[0] + 50)
         self.assertGreater(r, b)   # 窓の灯りは黄色
 
-    def test_pairs_and_columns_wrap_items(self):
+    def test_columns_wrap_items(self):
         parts = [Image.new("RGBA", (4, 4), (200, 0, 0, 255))] * 3
         sizes = [(4, 4)] * 3
         one = art_history.compose([parts], sizes, 1)
@@ -197,16 +192,6 @@ class ArtHistoryTest(unittest.TestCase):
         self.assertEqual(wrapped.width, art_history.SIDE * 2 + 8 + art_history.GAP)
         line = one.height + art_history.TOP + 4 + art_history.LINE_DROP
         self.assertEqual(wrapped.getpixel((art_history.SIDE + 1, line)), (255, 255, 255))
-        config = {"items": [{"cell": 32, "col": 0, "row": 0, "sheet": "s.png"}] * 2, "first_and_last": "pairs",
-                  "versions": [{"name": "v1", "ref": "a"}, {"name": "v2", "ref": "b"}]}
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(art_history, "sheet", lambda ref, path: sheet_with(2, (200, 0, 0) if ref == "a" else (0, 0, 200))):
-            path = Path(tmp) / "c.json"
-            path.write_text(json.dumps(config), encoding="utf-8")
-            art_history.main(path, tmp)
-            with Image.open(Path(tmp) / "first-and-last.png") as both:
-                y = art_history.TOP + 3
-                self.assertEqual(both.getpixel((art_history.SIDE + 3, y)), (200, 0, 0))                        # 左が最初
-                self.assertEqual(both.getpixel((art_history.SIDE + 6 + art_history.GAP + 3, y)), (0, 0, 200))  # 右が最後
 
 
 if __name__ == "__main__":
