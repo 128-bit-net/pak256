@@ -1,0 +1,20 @@
+# 1960 年の小型の街の車。この表は draw_citycars.py が書き出し、絵は blender/render_citycars.py が描く。直すときはスクリプトを直して流し直す。
+# 画面の大きさと値は docs/vehicles.md の「街の車」で決めた物（pak128 の手本は使わない）。
+obj: citycar
+name: pak256_citycar_compact_1960
+copyright: pak256.LongScale チーム
+distributionweight: 3
+intro_year: 1958
+intro_month: 1
+retire_year: 1993
+retire_month: 1
+speed: 80
+image:            # 向きごとの絵
+  s: compact_1960.0.0
+  w: compact_1960.0.1
+  sw: compact_1960.0.2
+  se: compact_1960.0.3
+  n: compact_1960.0.4
+  e: compact_1960.0.5
+  ne: compact_1960.0.6
+  nw: compact_1960.0.7
