@@ -40,7 +40,7 @@ jobs:
 
       - name: 基点を決める
         env:
-          INPUT_BASE: ${{ inputs.base }}
+          INPUT_BASE: ${{ inputs.base || '0fc9a65d' }}
         run: |
           base=${INPUT_BASE:-$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
           [ -n "$base" ] || { echo "基点の版のタグが無い" >&2; exit 1; }
@@ -97,7 +97,7 @@ jobs:
 
       - name: 基点を決める
         env:
-          INPUT_BASE: ${{ inputs.base }}
+          INPUT_BASE: ${{ inputs.base || '0fc9a65d' }}
         run: |
           base=${INPUT_BASE:-$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
           [ -n "$base" ] || { echo "基点の版のタグが無い" >&2; exit 1; }
