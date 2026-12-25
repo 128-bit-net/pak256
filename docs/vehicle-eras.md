@@ -67,7 +67,7 @@
 | 飛行機（`air`） | `airliner_large` | 1998 | 2021 | `airliner_a350` |
 | 飛行機（`air`） | `airliner_a350` | 2018 | なし | — |
 | モノレール（`monorail_track`） | `monorail` | 1930 | なし | — |
-| モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon` | 1930 | なし | — |
+| モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon`・`monorail_coal_wagon`・`monorail_oil_wagon` | 1930 | なし | — |
 | 狭軌（`narrowgauge_track`） | `narrow_railcar`・`narrow_diesel_loco`・`narrow_mixed_wagon`・`narrow_coal_wagon`・`narrow_log_wagon` | 1930 | なし | — |
 | 広軌（`maglev_track`） | `wide_railcar` | 1930 | 1961 | `wide_railcar_2` |
 | 広軌（`maglev_track`） | `wide_railcar_2` | 1953 | 1985 | 無し（機関車 + 客車が受ける） |
