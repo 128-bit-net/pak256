@@ -142,18 +142,36 @@ class CliTest(unittest.TestCase):
             self.assertEqual(text.count(".png\n  今:"), 1, text)
             self.assertNotIn("前:", text)
 
+    def write(self, name, lines):
+        with open(os.path.join(self.root, name), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+
+    def snow(self):
+        return {cell[1:] for cell, (snow, _) in game_colors.seasons([self.root]).items() if snow}
+
     def test_survey_tells_snow_from_summer(self):
-        rgb = np.repeat((96 + np.arange(16, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)
-        with open(os.path.join(self.root, "a.dat"), "w", encoding="utf-8") as f:
-            f.write("image[ns][0]=a.0.0\nimage[ns][1]=> a.0.1,-4,-4\nbackimage[0][0][0][0][0][1]=a.1.1\n")
+        rgb = np.repeat((96 + np.arange(24, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)
+        # 左上の (0, 0) は雪。行と列を取り違えると、割合が変わる
+        self.write("a.dat", ["obj=way", "cell_size=8", "imageup[12][1]=a.0.0", "backstart[s][1]=> a.0.1,-4,-4",
+                             "image[ns][0]=a.0.2", "image[ns][0]=a.1.0", "diagonal[ne][1]=a.1.1", "image[ew][0]=a.1.2"])
         self.commit("a.png", rgb)
-        text = self.run_tool("--survey", "a.png", "--cell", "8", "--size", "8")
-        self.assertIn("a.png\t256\t100%\t100%\t0%\t50%", text)
-        self.assertIn("（夏の絵・コマの行 ", text)
-        self.assertEqual(game_colors.seasons([self.root]), {("a", 0, 0): False, ("a", 0, 1): True, ("a", 1, 1): True})
-        with open(os.path.join(self.root, "a.dat"), "w", encoding="utf-8") as f:  # 季節が 4 枚の建物は 3 番目が雪
-            f.write("".join(f"backimage[0][0][0][0][0][{s}]=b.{s}.0\n" for s in range(4)))
-        self.assertEqual([k[1] for k, snow in game_colors.seasons([self.root]).items() if snow], [2])
+        text = self.run_tool("--survey", "a.png", "--size", "8")
+        self.assertIn("a.png\t384\t100%\t100%\t0%\t50%", text)
+        self.assertRegex(text, "（夏の絵・コマの行 (0 列 2|1 列 0|1 列 2)）")
+
+    def test_snow_numbers(self):
+        def building(n, stem="b"):
+            return [f"backimage[0][0][0][0][0][{s}]={stem}.{s}.0" for s in range(n)]
+
+        for count, want in ((1, set()), (2, {1}), (3, {1}), (4, {2}), (5, {4})):
+            self.write("a.dat", ["obj=building"] + building(count))
+            self.assertEqual({row for row, _ in self.snow()}, want, count)
+        self.write("a.dat", ["obj=tree"] + [f"image[1][{s}]=t.{s}.0" for s in range(5)])
+        self.assertEqual(self.snow(), {(4, 0)})
+        self.write("a.dat", ["obj=way", "image[-]=w.0.0", "image[ns][1]=w.0.1", "image[ns][0]=w.0.2", "image[ew][1]=w.0.2"])
+        self.assertEqual(self.snow(), {(0, 1)})  # 夏も指すコマは雪にしない
+        self.write("a.dat", ["obj=way", "image[ns][1]=w.0.0", "-----", "obj=way", "cell_size=512", "image[ns][1]=x.0.0"])
+        self.assertEqual({k[0]: size for k, (_, size) in game_colors.seasons([self.root]).items()}, {"w": 256, "x": 512})
 
     def test_survey_and_surface_options(self):
         rgb = np.repeat((96 + np.arange(16, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)

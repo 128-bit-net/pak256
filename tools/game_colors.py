@@ -151,41 +151,62 @@ def survey(rgb, opaque):
     return int(mask.sum()), mask
 
 
+SEASON_SNOW = {2: 1, 3: 1, 4: 2, 5: 4}  # 季節の数 → 雪の絵の番号（建物は本体の effective_season、木は tree_writer.cc）
+
+
+def dat_objects(path):
+    """dat の物ごとの (obj の種類, コマの px, [(角かっこの中の並び, (絵の名前, 行, 列))])。コマの大きさは省くと 256"""
+    kind, size, refs = "", 256, []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith("-"):
+                yield kind, size, refs
+                kind, size, refs = "", 256, []
+                continue
+            key, _, value = line.partition("=")
+            if key.lower() == "obj":
+                kind = value.strip().lower()
+            elif key.lower() == "cell_size":
+                size = int(value)
+            m = re.match(r"\s*>?\s*(?:[^,]*/)?([^/,.\s]+)\.(\d+)\.(\d+)", value)
+            if m and "[" in key:
+                refs.append((re.findall(r"\[([^\]]*)\]", key), (m[1], int(m[2]), int(m[3]))))
+    yield kind, size, refs
+
+
 def seasons(folders):
-    """folders の下の dat から {(絵の名前, 行, 列): 雪の絵か}。雪でない季節も指すコマは雪にしない。
-    雪の番号は、道の image[向き][季節] では 1。建物の backimage・frontimage[向き][y][x][高さ][コマ][季節] では、
-    その dat の季節の数が 2・3 なら 1、4（夏・秋・冬・春）なら 2、5 なら 4（本体の obj/gebaeude.cc の effective_season）"""
+    """folders の下の dat から {(絵の名前, 行, 列): (雪の絵か, コマの px)}。雪でない季節も指すコマは雪にしない。
+    季節は角かっこの最後の番号。建物と工場（角かっこ 6 つ）と木は、季節の数から雪の番号を決める。
+    ほか（道・橋・踏切など）は、角かっこが 2 つ以上で最後が 1 なら雪"""
     found = {}
     for folder in folders:
         for top, _, names in os.walk(folder):
             for name in names:
                 if not name.endswith(".dat"):
                     continue
-                refs = []
-                with open(os.path.join(top, name), encoding="utf-8", errors="replace") as f:
-                    for line in f:
-                        m = re.match(r"\s*(\w*image)((?:\[[^\]]*\])+)\s*=\s*>?\s*(?:[^,]*/)?([^/,.\s]+)\.(\d+)\.(\d+)", line, re.I)
-                        if m:
-                            refs.append((re.findall(r"\[([^\]]*)\]", m[2]), (m[3], int(m[4]), int(m[5]))))
-                count = 1 + max((int(index[-1]) for index, _ in refs if len(index) == 6), default=0)
-                for index, cell in refs:
-                    if len(index) == 6:
-                        snow = int(index[-1]) == {2: 1, 3: 1, 4: 2, 5: 4}.get(count)
-                    else:
-                        snow = len(index) == 2 and not index[0].isdigit() and index[1] == "1"
-                    found[cell] = found.get(cell, True) and snow
+                for kind, size, refs in dat_objects(os.path.join(top, name)):
+                    counted = [i for i, _ in refs if len(i) == 6 or (kind == "tree" and len(i) == 2)]
+                    snow_at = SEASON_SNOW.get(1 + max((int(i[-1]) for i in counted), default=0))
+                    for index, cell in refs:
+                        if len(index) == 6 or kind == "tree":
+                            snow = index in counted and int(index[-1]) == snow_at
+                        else:
+                            snow = len(index) >= 2 and index[-1] == "1"
+                        found[cell] = (found.get(cell, (True, size))[0] and snow, size)
     return found
 
 
-def split_snow(mask, stem, table, cell):
-    """(夏の絵の mask, 雪の絵の画素数)。dat にコマが 1 つも無ければ雪は None"""
-    if not any(k[0] == stem for k in table):
-        return mask, None
+def split_snow(mask, stem, table):
+    """(夏の絵の mask, 雪の絵の画素数, コマの px)。dat にコマが 1 つも無ければ、後ろの 2 つは None"""
+    cells = [(row, col, snow, size) for (name, row, col), (snow, size) in table.items() if name == stem]
+    if not cells:
+        return mask, None, None
     summer = mask.copy()
-    for (name, row, col), snow in table.items():
-        if name == stem and snow:
-            summer[row * cell:(row + 1) * cell, col * cell:(col + 1) * cell] = False
-    return summer, int(mask.sum()) - int(summer.sum())
+    for row, col, snow, size in cells:
+        if snow:
+            summer[row * size:(row + 1) * size, col * size:(col + 1) * size] = False
+    return summer, int(mask.sum()) - int(summer.sum()), cells[0][3]
 
 
 def git(*args, cwd):
@@ -232,7 +253,6 @@ def main(argv=None):
     ap.add_argument("--survey", action="store_true", help="濃淡の消えた面の多い順に並べ、--top 件の図を出す")
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--dat", action="append", help="季節を引く dat の置き場（省くと <リポジトリ>/build/dat。絵のフォルダの dat も読む）")
-    ap.add_argument("--cell", type=int, default=512, help="季節を引くときのコマの px")
     ap.add_argument("--spread", type=int, default=255, help="R・G・B の差の上限（灰色の面は 24）")
     ap.add_argument("--min", type=int, default=0, dest="low")
     ap.add_argument("--max", type=int, default=255, dest="high")
@@ -267,12 +287,12 @@ def main(argv=None):
         def look(path):
             rgb, opaque = load(path, a.clear)
             count, mask = survey(rgb, select(rgb, opaque, a.spread, a.low, a.high, a.near, a.tol, a.rect, a.exclude))
-            summer, snow = split_snow(mask, os.path.splitext(os.path.basename(path))[0], table, a.cell)
-            return rgb, opaque, count, mask, summer, snow
+            summer, snow, size = split_snow(mask, os.path.splitext(os.path.basename(path))[0], table)
+            return rgb, opaque, count, mask, summer, snow, size
 
         found = []
         for path in paths:
-            rgb, opaque, count, mask, _, snow = look(path)
+            rgb, opaque, count, mask, _, snow, _ = look(path)
             if count:
                 found.append((count, 100.0 * count / int(opaque.sum()), path, measure(rgb, mask),
                               "-" if snow is None else f"{100.0 * snow / count:.0f}%"))
@@ -281,10 +301,13 @@ def main(argv=None):
         for i, (count, share, path, m, snow) in enumerate(found, 1):
             print(f"{i}\t{os.path.relpath(path, root)}\t{count}\t{share:.0f}%\t{m['original']:.0f}%\t{m['game']:.0f}%\t{snow}")
         for _, _, path, _, _ in found[:a.top]:
-            rgb, _, _, mask, summer, snow = look(path)
+            rgb, _, _, mask, summer, snow, size = look(path)
             x, y, w, h = box = window(summer if summer.any() else mask, a.size)
-            season = "" if snow is None else "夏の絵・" if summer.any() else "雪の絵・"
-            print(f"図: {save(path, None, rgb, box)}（{season}コマの行 {(y + h // 2) // a.cell} 列 {(x + w // 2) // a.cell}）")
+            note = ""
+            if snow is not None:
+                season = "夏の絵" if summer.any() else "雪の絵"
+                note = f"（{season}・コマの行 {(y + h // 2) // size} 列 {(x + w // 2) // size}）"
+            print(f"図: {save(path, None, rgb, box)}{note}")
         return 0
 
     for path in paths:
