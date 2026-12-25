@@ -172,6 +172,19 @@ class AirportTest(unittest.TestCase):
                 r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
                 self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
 
+    def test_rotorcraft_stop_offsets(self):
+        """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""
+        for spec in aircraft.ROTORCRAFT:
+            text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
+            self.assertEqual(text, aircraft.yaml_text(spec))
+            off = {d: tuple(int(v) for v in s.split(",")[1:]) for d, s in yaml.safe_load(text)["emptyimage"].items()}
+            self.assertEqual(off, spec["stop_offset"])
+            # 北西向き（1 升の真ん中で止まる側）より、南・東の向きは画面の上（後ろ）へ 31px 以上高く描く
+            for direction in ("s", "e", "se"):
+                self.assertLessEqual(off[direction][1], off["nw"][1] - 31, f"{spec['name']} {direction}")
+        for spec in aircraft.PRODUCTION:
+            self.assertNotIn("stop_offset", spec)
+
     def test_large_runway_end_bars_keep_their_spacing_across_tiles(self):
         """大型の滑走路の端の横断帯は、中央の升と両脇の路肩の升を通して、幅と間が 1.8m（中心をまたぐ所は 3.6m）のまま（#1161）。"""
         large, m = airport_large, airport_large.M
