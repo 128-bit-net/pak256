@@ -229,8 +229,7 @@ class GrainTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             raw = np.zeros((768, 768, 4), np.uint8)
             raw[:] = (122, 122, 114, 255)
-            raw[:, 300:306] = (230, 190, 40, 255)          # 1 倍の 100〜101 列が線。102 列は線と床が混ざる
-            raw[:, 306:307] = (230, 190, 40, 255)
+            raw[:, 300:307] = (230, 190, 40, 255)          # 1 倍の 100〜101 列が線。102 列は線と床が混ざる
             ground = np.full((768, 768), ra.GROUND_FLOOR, np.uint8)
             ground[:, 300:307] = 0
             Image.fromarray(raw).save(os.path.join(work, "b0_raw.png"))
@@ -238,6 +237,18 @@ class GrainTest(unittest.TestCase):
             before, after = (np.asarray(f(work, "b0", 256).convert("RGB")) for f in (ra.full, ra.grained))
         np.testing.assert_array_equal(after[:, 100:103], before[:, 100:103])
         self.assertFalse(np.array_equal(after[:, 120:], before[:, 120:]))
+
+    def test_buildings_get_the_grain_after_the_greys_are_levelled(self):
+        """建物の絵の舗装の粒は、灰色の段をそろえた後に入れる（そろえる前だと、青が 2 段下の舗装が対象から外れる。#1202）。"""
+        ra = load_render_airport()
+        with tempfile.TemporaryDirectory() as work:
+            Image.new("RGBA", (768, 768), (169, 167, 159, 255)).save(os.path.join(work, "a0_raw.png"))
+            Image.new("RGB", (768, 768), (ra.GROUND_CONCRETE,) * 3).save(os.path.join(work, "a0_ground.png"))
+            before = np.asarray(ra.level_greys(ra.full(work, "a0", 256)).convert("RGB"), int) & ~7
+            after = np.asarray(ra.grained(work, "a0").convert("RGB"), int) & ~7
+        changed = (before != after).any(-1).mean()
+        self.assertGreater(changed, 0.1)
+        self.assertLess(changed, 0.6)
 
     def test_floor_grain_keeps_the_slope_of_the_light(self):
         """床は、なだらかな明るさを段の輪郭にせず、暖かい灰にそろえる。面の外は変えない。"""

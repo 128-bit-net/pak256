@@ -87,11 +87,7 @@ def grained(work, name, px=CELL):
     origin = (0, 0) if px == CELL else cells.window(0, 0, 3, 3, SITE)
     rgb = np.asarray(img.convert("RGB"))
     out = large.pv.grain_floor(large.pv.grain_concrete(rgb, concrete, origin), floor, origin)
-    done = Image.fromarray(out)
-    if img.mode == "RGBA":
-        done = done.convert("RGBA")
-        done.putalpha(img.getchannel("A"))
-    return done
+    return Image.fromarray(out)
 
 
 def inner(mask, ss, thin=()):
