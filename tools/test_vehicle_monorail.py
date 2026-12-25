@@ -14,6 +14,7 @@ import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vehicle_art  # noqa: E402
 from vehicle_testlib import (  # noqa: E402
     NIGHT_LIGHTS, PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_even_windows, assert_night_lights, assert_translated, docs_names, load_module,
 )
@@ -51,7 +52,7 @@ class TestMonorail(unittest.TestCase):
             self.assertEqual(table["length"], V.length_units(spec["real_length_m"]))
             self.assertNotEqual(table.get("engine_type"), "electric")  # 電化しなくても走る
             self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
-            rows = spec.get("sheet_rows", 2 if spec.get("freight_image") else 1)
+            rows = len(vehicle_art.freight_rows(spec))
             self.assertEqual("freightimage" in table, rows > 1, spec["name"])
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows))
 

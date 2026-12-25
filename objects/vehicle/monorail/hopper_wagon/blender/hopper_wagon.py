@@ -2,17 +2,18 @@
 
 コンテナの貨車（../../container_wagon/blender/）と同じ台車・台枠の上に、上の開いた鋼のホッパー（両端が斜め）。
 石炭と鉄鉱石（同じ分類 2）を運ぶ。長さはコンテナの貨車と同じ length 9。
-鉄鉱石の色は産業の鉱石の山（objects/industry/steel_chain/blender/parts_steel.py の ORE。#1185）と同じ赤茶。
+積み荷の色と山の形は、車両で共有する tools/blender/bulk_loads.py（#1185）。
 - 変種は "<行>_<向き>"。行は空（empty）・石炭の山（Kohle）・鉄鉱石の山（Eisenerz）。灯りは置かない。
 - 会社の色1: ホッパーの壁の外の面（線路の石炭車と同じ）・台枠・台車の覆い。縁と縦の補強は暗い鋼。
 """
 import os
 import sys
 
+import bulk_loads
 import gap
 import vehicles as V
 from common import box, mat, player_paint
-from road_vehicle_parts import lin, mound
+from road_vehicle_parts import lin
 from vehicle_parts import hull, side_y
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -62,8 +63,6 @@ def build(variant):
     m = C.materials()
     m["rib"] = mat("mh_rib", lin((88, 88, 92), 1.0), rough=0.65, noise=(4.0, 0.06))
     m["inside"] = mat("mh_inside", lin((66, 62, 60), 1.0), rough=0.8, noise=(6.0, 0.12))
-    m["coal"] = mat("mh_coal", (0.006, 0.006, 0.007), rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))   # 線路の石炭車と同じ
-    m["ore"] = mat("mh_ore", (0.235, 0.075, 0.036), rough=0.95, spec=0.08, noise=(30.0, 0.45), bump=(25, 0.8))
     C.channel(P, L)
     for i, x in enumerate((BOGIE_X, L - BOGIE_X)):
         C.bogie(P, m, i, -x)
@@ -71,8 +70,7 @@ def build(variant):
     body(P, m)
     gap.trim_ends(P, L)
     player_paint(P, {m["pc"]: 0, m["pc2"]: -1})
-    if load != "empty":      # 山は壁の内に置き、端の壁の内の面が見えない所まで伸ばす。中央をわずかに高くする
-        mound("heap", -END - 0.04 - V.GAP_TRIM_M, -L + END + 0.04 + V.GAP_TRIM_M, HW - WALL - 0.01,
-              Z1 - 0.6, Z1 + 0.12, Z1 + 0.76, ((-0.55, 0.45, 0.82), (0.0, 0.45, 1.0), (0.55, 0.45, 0.82)),
-              m["coal" if load == "Kohle" else "ore"], P, lumps=0.07)
+    if load != "empty":      # 山は壁の内に置き、端の壁の内の面が見えない所まで伸ばす（線路の石炭車と同じ heap）
+        bulk_loads.heap(P, bulk_loads.bulk_mat("mh", load), -END - 0.04 - V.GAP_TRIM_M, -L + END + 0.04 + V.GAP_TRIM_M,
+                        HW - WALL - 0.01, Z1 + 0.16)
     return P

@@ -62,8 +62,8 @@ VEHICLES = [
         "real_length_m": 15.0,
         "freight": "Kohle", "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
         "cost": 350000, "runningcost": 10, "intro_year": 1930,
-        "freight_image": True,  # シートの 0 行 = 空、1 行 = 石炭、2 行 = 鉄鉱石（鉄鉱石の行は、貨物が入ったら表に足す。#1185）
-        "sheet_rows": 3,
+        "freight_image": True,  # シートの 0 行 = 空、1 行 = 石炭、2 行 = 鉄鉱石
+        "freight_types": vehicle_art.BULK_TYPES,
         "value_note": "# 値は線路の石炭車（pak256_coal_wagon）と同じ（docs/vehicles.md の表）。",
         "constraint_prev": WAGON_PREV,
     },
