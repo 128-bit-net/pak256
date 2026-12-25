@@ -31,10 +31,10 @@ import redraw_select as rs
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "blender"))
 
-# 変わったら、場面を比べずに描くファイル（描き方・装置・枠・後の処理）
-ALWAYS_DRAW = ("tools/blender/device.py", "tools/blender/digest_run.py", "tools/blender/iconsize.py", "tools/blender/post.py",
-               "tools/blender/priority.py", "tools/blender/render.py", "tools/blender/run.py", "tools/blender/scene_digest.py",
-               "tools/blender/slots.py")
+# 変わったら、場面を比べずに描くファイル（描き方・装置・枠・後の処理）。
+# 値を読むだけの digest_run.py・scene_digest.py は描画に使わないので入れない（入れると、直した版との比べが全部になる。#1215）
+ALWAYS_DRAW = ("tools/blender/device.py", "tools/blender/iconsize.py", "tools/blender/post.py",
+               "tools/blender/priority.py", "tools/blender/render.py", "tools/blender/run.py", "tools/blender/slots.py")
 COMMON = "tools/blender/common.py"
 # common.py の、描く設定・描き出し・マスクの関数。中身が変わったら描く
 DRAW_FUNCTIONS = ("setup", "render", "_render_flat", "_render_data", "render_mask", "render_light_mask", "render_glow_mask",
@@ -43,7 +43,7 @@ DRAW_FUNCTIONS = ("setup", "render", "_render_flat", "_render_data", "render_mas
 BLENDER_MODULES = frozenset(("bpy", "bmesh", "mathutils", "common"))
 BASE_DIRS = ("tools", "objects", "infra", "config")
 SUFFIXES = ("_raw", "_mask", "_glow", "_light", "_tiles")
-TIMEOUT = 1800
+TIMEOUT = 7200   # 足元の 70 枚あまりは 1 回 15〜30 分かかる（遅い CI の機械でも切れない長さ。#1215）
 
 
 def top_names(source):
@@ -264,7 +264,9 @@ class Scene:
         for model in sorted(models):
             if not os.path.isfile(os.path.join(self.root, model)):
                 return f"モデルが無くなった: {model}"
-            shared = kind if kind and model != f"{os.path.dirname(script)}/{kind}.py" else None
+            shared = None
+            if kind and model != f"{os.path.dirname(script)}/{kind}.py":   # 「物|除く物」（digest_run.kind_variants）
+                shared = "|".join([kind] + [k for k in self.keys_of(script) if k.startswith(kind + "_")])
             try:
                 old, new = self.both(model, shared)
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, tarfile.TarError) as error:
