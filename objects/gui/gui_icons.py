@@ -504,7 +504,7 @@ def small_shelter(c, x, y, k):
 
 
 def g_stop_move(c):
-    """停留所を移す: 停留所と、横へ向く矢印。"""
+    """スケジュールの停留所を差し替える: 2 つの停留所と、移る矢印。"""
     small_shelter(c, 1, 0, 0.62)
     small_shelter(c, 17.5, 17, 0.62)
     arrow2(c, 33, 12, 135, 16)
@@ -949,7 +949,7 @@ ICONS = {
     ("dialog", 34): g_script,
     ("dialog", 35): g_edit_bush,
     ("dialog", 36): g_route_search,
-    # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。37〜40 だけ menuconf.tab の一覧の段に入れた（docs/config.md の「ツールの番号」。#611・#626）
+    # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。menuconf.tab に入れたのは 36（#1219）と 37〜40（一覧の段。#611・#626）だけ（docs/config.md の「ツールの番号」）
     ("dialog", 37): shifted(ip.rail, "edit"),
     ("dialog", 38): shifted(ip.mast, "edit", 0, 0),
     ("dialog", 39): shifted(ip.shelter, "edit", -0.2, -1, 0.9),

@@ -50,10 +50,24 @@ class LintConfigTest(unittest.TestCase):
             self.assertTrue(any("air_wt" in e for e in errs), errs)
 
     def test_shortcut_key_used_twice(self):
-        # 定義の行どうし、定義の行とツールバーの行、`#44` と `,` の書き方違い
+        # 定義の行どうし、定義の行とツールバーの行、`#46` と `.` の書き方違い
         for line in ("general_tool[28] = 28,7,,a\n", "toolbar[2][23]=general_tool[5],,(\n", "toolbar[2][23]=general_tool[5],,#46\n"):
             with self.subTest(line=line):
                 errors = lint_config.check_shortcut_keys(lint_config.read_lines(os.path.join(CONFIG, "menuconf.tab")) + [(999, line.rstrip())])
+                self.assertEqual(len(errors), 1, errors)
+
+    def test_shortcut_key_fails_lint(self):
+        self.edit("menuconf.tab", lambda t: t + "general_tool[28] = 28,7,,a\n")
+        self.assertFails("重なる")
+
+    def test_shortcut_key_spellings(self):
+        # 引数だけが違う、COMMA と `,`、Ctrl の英字の大小、行末の注釈
+        for a, b in (("toolbar[1][0]=simple_tool[7],,.,+1", "toolbar[1][1]=simple_tool[7],,.,-1"),
+                     ("simple_tool[7] = 7,COMMA", "simple_tool[6] = 6,#44"),
+                     ("simple_tool[7] = 7,^U", "simple_tool[6] = 6,^u"),
+                     ("simple_tool[7] = 7,a # 説明", "simple_tool[6] = 6,a")):
+            with self.subTest(a=a, b=b):
+                errors = lint_config.check_shortcut_keys([(1, a), (2, b)])
                 self.assertEqual(len(errors), 1, errors)
 
     def test_shortcut_key_same_tool_twice_is_fine(self):

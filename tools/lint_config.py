@@ -11,7 +11,8 @@
     - ツールバーの行が使う toolbar[N]・general_tool[N]・simple_tool[N]・dialog_tool[N] の定義がある
       （道具の行が無くても、ツールバーの行がアイコンの番号を書いていれば使える）
     - toolbar[0] 以外の段は、どこかの行から使われている
-    - 本家 125.0.1 と OTRP で番号が違う道具（general_tool 48〜・simple_tool 36〜・dialog_tool 36 と 41〜）を使っていない。ただし dialog_tool 37〜40（OTRP の一覧の窓。#626）だけ許す
+    - 本家 125.0.1 と OTRP で番号が違う道具（general_tool 48〜・simple_tool 36〜・dialog_tool 36〜）を使っていない。ただし general_tool 48・51、dialog_tool 36〜40 は許す（#626・#1219）
+    - 1 つのキーに、違う道具（か違う引数）を割り当てていない
   行頭が空白の行は、本体が読み飛ばすので誤りにする
   cityrules.tab
     - house_N・road_N が 1 から連番で、それぞれ .chance がある
@@ -72,7 +73,7 @@ def check_shortcut_keys(lines):
     for n, line in lines:
         if is_comment(line):
             continue
-        value = line.split("=", 1)[-1]
+        value = re.sub(r"\s+#(?!\d).*$", "", line.split("=", 1)[-1])
         d = TOOL_DEF.match(line)
         if d:
             fields = value.split(",")
@@ -80,7 +81,7 @@ def check_shortcut_keys(lines):
             key, target = (fields[i] if len(fields) > i else ""), (f"{d.group(1)}[{d.group(2)}]", "")
         elif TOOLBAR_LINE.match(line) and TOOL_REF.match(value):
             r = TOOL_REF.match(value)
-            fields = re.sub(r"\s+#.*$", "", value).split(",")
+            fields = value.split(",")
             key = fields[2] if len(fields) > 2 else ""
             target = (f"{r.group(1)}[{r.group(2)}]", ",".join(fields[3:]).strip())
         else:
