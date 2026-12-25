@@ -152,7 +152,7 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 
 ### 高さとセル
 
-サイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「大きさと基準点」と [タイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell) の「高さがセルに収まる上限」。産業は収まらないとスクリプトが止まる（`industry_art.py`）。
+サイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「大きさと基準点」と [タイルとセル](https://128-bit-net.github.io/pak256/spec/tile-and-cell) の「高さがセルに収まる上限」。産業は、タイルが持つ画素がセルからはみ出すと描くスクリプトが止まる（`tools/blender/cells.py`）。
 
 ### 絵の形（足跡が 1×1 でないとき）
 
