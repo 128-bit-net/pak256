@@ -1,6 +1,8 @@
 """redraw_scene.py（場面が同じ物を描かない。#1143）の検査。決まりは仮のリポジトリで（値は差し替える）、
 場面の値は Blender があれば本物で確かめる（CI には無いので飛ばす）。"""
+import array
 import contextlib
+import importlib.util
 import io
 import os
 import shutil
@@ -15,6 +17,7 @@ import redraw_scene as S  # noqa: E402
 from test_redraw_check import TempRepo  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HAS_NUMPY = importlib.util.find_spec("numpy") is not None
 RENDER = "objects/x/blender/render_x.py"
 MODEL = "objects/x/blender/m.py"
 PARTS = "objects/x/blender/parts.py"
@@ -213,6 +216,17 @@ class RulesTest(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as f:
                 f.write("try:\n    import bmesh\nexcept ImportError:\n    pass\n\n\ndef f():\n    import bpy\n")
             self.assertEqual(S.top_imports(path), {"bmesh"})
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")
+    def test_rounding_ignores_bevel_noise_on_round_values(self):
+        """k/128 のような値が 1e-7 揺れても、同じ値になる（丸めの境に乗せない）。"""
+        with mock.patch.dict(sys.modules, bpy=mock.MagicMock()):
+            sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+            self.addCleanup(sys.path.pop, 0)
+            import scene_digest
+        for value in (0.753125, 0.25, 0.375125):
+            noisy = [array.array("f", [value + d]).tobytes() for d in (-1e-7, 0.0, 1e-7)]
+            self.assertEqual(len({scene_digest._rounded(n) for n in noisy}), 1, value)
 
     def test_variant_of(self):
         self.assertEqual(S.variant_of("shop_b_summer_raw.png"), "shop_b_summer")

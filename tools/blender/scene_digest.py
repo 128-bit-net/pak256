@@ -147,8 +147,10 @@ def _plain(value):
 
 
 def _rounded(data):
-    """小数の並びを 1e-5 の刻みにした bytes。角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れるため。"""
-    return numpy.round(numpy.frombuffer(data, dtype=numpy.float32).astype(numpy.float64) * 1e5).astype(numpy.int64).tobytes()
+    """小数の並びを 1e-5 の刻みにした bytes。角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れるため。
+    境は半端な所にずらす（k/128 のような値がちょうど境に乗ると、揺れで上下に分かれる。apartment_gable）。"""
+    scaled = numpy.frombuffer(data, dtype=numpy.float32).astype(numpy.float64) * 1e5
+    return numpy.floor(scaled + 0.3137).astype(numpy.int64).tobytes()
 
 
 def _mesh(me, out):
