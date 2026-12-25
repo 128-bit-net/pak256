@@ -257,7 +257,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - 画面に出る名札を消すには、`Game(..., simuconf_extra=["show_names = 0"])` で起動する（下の「設定を足す」。2026-11-26、#122）。
 - 長い確かめは `tools/game.py` を動かす Python を強制終了せずに待つ。強制終了するとゲームが閉じられず、ポートを握ったまま残ることがある（Job Object に入れられた場合は閉じる。下の「別の道具から使う」）。止めたときは、起動した PID を `tasklist` で探して閉じる（2026-11-25、#30）。
 
-- 街の車は、公共のプレーヤーで `command_x(tool_add_citycar).work(pl, tile_x(x, y, 0), "<citycar の name>")` を呼ぶと、名前を指定して置ける。二方向の道のタイルで、街の車が無い所だけに置ける（2026-11-27、#173）。
+- 街の車は、公共のプレーヤーで `command_x(tool_add_citycar).work(pl, tile_x(x, y, 0), "<citycar の name>")` を呼ぶと、名前を指定して置ける。二方向の道のタイルで、街の車が無い所だけに置ける（2026-11-27、#173）。名前を `""` にすると、本体がその年に使える街の車から `distributionweight` の割合で選ぶので、年代ごとの画面は、年代を有効にした写し（`vehicle_check/balance_run.py` の `patch_prepare`）で `Game.step_years` の後にこの形で置くと撮れる（2026-12-26、#1203）。
   - **置けたときの戻りは `null`（`Game.sq` では `"None"`）で、置けなかったときは空文字 `""`**（本体の `simtool.cc` の `tool_add_citycar_t::work`。#389）。`""` を成功に数えると、1 台も置けていないのに気づけない。斜めに敷いた道は階段状に升を通るので、置く升は `has_way(wt_road)` で選ぶ。
   - 置けた数を数えるのは `tile_x(x, y, 0).find_object(mo_city_car)`（`mo_car` はプレーヤーの車両）。街の車は、直線や斜めの行き止まりの道に置いても残るので、輪の道でなくてよい（#389）。
   - **置いた直後の 1 マス目は、斜めの道でも東西南北の向きの絵と車線の位置で描かれ、道の外に見える。** 次の升へ移ると斜めの絵になる（本体の `vehicle/simroadtraffic.cc`: `road_user_t` のコンストラクタが 4 方向の 1 つで向きとずれを決め、`private_car_t::hop` で次の次の升から向きを出し直す。#389）。斜めの道の車は、数秒待ってから撮る。
