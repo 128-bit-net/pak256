@@ -74,7 +74,7 @@ FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monor
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_crossing.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_portal_look.py", "ami_way_deck.py", "ami_way_surface.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_crossing.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_portal_look.py", "ami_way_deck.py", "ami_way_surface.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "icon_color.py", "playercolor.py", "specialcolors.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 

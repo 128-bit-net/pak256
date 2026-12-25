@@ -1,4 +1,5 @@
 """redraw_check.py の検査。仮のリポジトリと小さいスクリプトで確かめる（本物の絵は描かない）。"""
+import ast
 import contextlib
 import io
 import time
@@ -406,6 +407,7 @@ class InfraTest(TempRepo):
             self.assertEqual(R.render_infra(self.root, ["pak256_a"]), 7)
         self.assertEqual(run.call_args[0][0][-2:], ["render", "pak256_a"])
 
+    @mock.patch.object(R, "infra_note", mock.Mock(return_value=None))  # 手元の木の変更に左右されないように
     def test_main_accepts_ami_repo(self):
         """--ami-repo は、ほかの道具と同じ引数。環境変数 AMI_REPO にして描く側へ渡す（#1033）。"""
         with mock.patch.dict(os.environ, {}), mock.patch.object(R, "check_infra", return_value=0) as infra:
@@ -416,6 +418,7 @@ class InfraTest(TempRepo):
             self.assertEqual(R.main(["--infra", "--ami-repo"]), 2)
         infra.assert_not_called()
 
+    @mock.patch.object(R, "infra_note", mock.Mock(return_value=None))  # 手元の木の変更に左右されないように
     def test_main_dispatches_infra(self):
         with mock.patch.object(R, "check_infra", return_value=5) as infra:
             self.assertEqual(R.main(["--infra", "--force"]), 5)
@@ -515,9 +518,101 @@ class InfraTest(TempRepo):
 
     def test_arguments(self):
         self.assertEqual(R.parse_infra_args(["--kind", "road", "pak256_a", "--force", "--content"]),
-                         {"names": ["pak256_a"], "kind": "road", "force": True, "content_only": True})
-        for bad in (["--kind"], ["--kind", "road", "--kind", "track"], ["--jobs", "1"], ["--limit", "1"]):
+                         {"names": ["pak256_a"], "kind": "road", "force": True, "content_only": True, "changed": False, "base": None,
+                          "list_only": False})
+        self.assertEqual(R.parse_infra_args(["--changed", "--base", "HEAD", "--list", "--kind", "road"]),
+                         {"names": [], "kind": "road", "force": False, "content_only": False, "changed": True, "base": "HEAD",
+                          "list_only": True})
+        for bad in (["--kind"], ["--kind", "road", "--kind", "track"], ["--jobs", "1"], ["--limit", "1"], ["--base", "HEAD"],
+                    ["--changed", "pak256_a"], ["--changed", "--base"]):
             self.assertIsNone(R.parse_infra_args(bad), bad)
+
+
+    def test_changed_draws_only_affected(self):
+        code, out = self.run_infra(changed=True, base="HEAD")
+        self.assertEqual((code, self.drawn), (0, []), out)
+        self.assertIn("描き直すインフラは無い", out)
+        with open(os.path.join(self.root, self.A, "way.json"), encoding="utf-8") as f:
+            text = f.read()
+        self.put(f"{self.A}/way.json", text + "\n")
+        code, out = self.run_infra(changed=True, base="HEAD")
+        self.assertEqual(self.drawn, [["pak256_a"]], out)
+
+    def test_changed_list_and_kind_draw_nothing_else(self):
+        self.put("infra/ami.env", "AMI_COMMIT=" + "1" * 40 + "\n")
+        code, out = self.run_infra(changed=True, base="HEAD", list_only=True)
+        self.assertEqual((code, self.drawn), (0, []), out)
+        self.assertIn("pak256_a\npak256_b\n", out)
+        self.run_infra(changed=True, base="HEAD", kind="track")
+        self.assertEqual(self.drawn, [["pak256_b"]])
+        code, out = self.run_infra(changed=True, base="HEAD", kind="canal")
+        self.assertEqual((code, len(self.drawn)), (0, 1), out)
+
+    def test_note_names_the_unchecked_infra(self):
+        self.assertIsNone(R.infra_note(self.root))   # origin/main が無い所（CI の浅い clone）では何も出さない
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assertIsNone(R.infra_note(self.root))
+        self.put("tools/ami_way_surface.py", "x = 1\n")
+        note = R.infra_note(self.root)
+        self.assertIn("インフラは確かめていない", note)
+        self.assertIn("2 個: pak256_a pak256_b", note)
+
+    def test_note_drops_objects_already_drawn(self):
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.put("infra/ami.env", "AMI_COMMIT=" + "1" * 40 + "\n")
+        for folder in (self.A, self.B):
+            name = folder.rsplit("/", 1)[1]
+            path = os.path.join(self.root, folder, "way.json")
+            self.put(f"{folder}/{name}.png", "sheet")
+            ami_way.mark_done(name, path, ami_way.done_state(name, {name: path}, "1" * 40))
+            expected = "1 個: pak256_b" if folder == self.A else None
+            note = R.infra_note(self.root)
+            self.assertTrue(note is None if expected is None else expected in note, note)
+
+    def test_note_is_the_last_line(self):
+        out = io.StringIO()
+        with mock.patch.object(R, "check_blender", lambda **kw: print("done") or 0), \
+                mock.patch.object(R, "infra_note", lambda root, base=None: "note"), contextlib.redirect_stdout(out):
+            self.assertEqual(R.main(["--blender"]), 0)
+        self.assertEqual(out.getvalue(), "done\nnote\n")
+
+
+class RealInfraAffectedTest(unittest.TestCase):
+    """今の infra/ で、変えたファイルに対して選ぶ物（#1195）。"""
+
+    def affected(self, path):
+        return R.infra_affected(R.ROOT, [path])
+
+    def test_shared_surface_part_selects_roads_bridges_and_crossings(self):
+        got = self.affected("tools/ami_way_surface.py")
+        self.assertEqual(got, sorted(ami_way.specs()))
+        for name in ("pak256_road_city", "pak256_road_bridge", "pak256_road_elev", "pak256_crossing_rail_road_city"):
+            self.assertIn(name, got)
+
+    def test_one_way_selects_it_and_its_readers(self):
+        got = self.affected("infra/road/pak256_road_city/way.json")
+        self.assertIn("pak256_road_city", got)
+        self.assertIn("pak256_crossing_rail_road_city", got)
+        self.assertNotIn("pak256_rail", got)
+
+    def test_unrelated_files_select_nothing(self):
+        for path in ("docs/layout.md", "tools/blender/post.py", "objects/vehicle/rail/draw_trains.py", "tools/redraw_check.py"):
+            self.assertEqual(self.affected(path), [], path)
+
+    def test_drawing_modules_are_listed(self):
+        """ami_way の描く道具が読む tools/ の .py は、TOOL_FILES か、絵を変えない部品の一覧に載っている。"""
+        tools = os.path.join(R.ROOT, "tools")
+        harmless = {"ami_env.py", "priority.py", "slots.py", "render_slots.py", "sheet_settings.py"}
+        for name in ami_way.TOOL_FILES:
+            if not name.endswith(".py"):
+                continue
+            with open(os.path.join(tools, name), encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            read = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+            read |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+            for module in read:
+                if os.path.isfile(os.path.join(tools, f"{module}.py")):
+                    self.assertIn(f"{module}.py", set(ami_way.TOOL_FILES) | harmless, name)
 
 
 class BlenderTest(TempRepo):
@@ -611,17 +706,20 @@ class BlenderTest(TempRepo):
         for p in R.BLENDER_SCRIPTS:
             self.assertTrue(os.path.isfile(os.path.join(R.ROOT, p)), p)
 
+    @mock.patch.object(R, "infra_note", mock.Mock(return_value=None))  # 手元の木の変更に左右されないように
     def test_main_dispatches_blender(self):
         with mock.patch.object(R, "check_blender", return_value=5) as blender:
             self.assertEqual(R.main(["--blender", "--content"]), 5)
         self.assertTrue(blender.call_args.kwargs["content_only"])
 
+    @mock.patch.object(R, "infra_note", mock.Mock(return_value=None))  # 手元の木の変更に左右されないように
     def test_main_rejects_blender_with_infra_or_a_bad_jobs(self):
         with mock.patch.object(R, "check_blender") as blender, contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(R.main(["--blender", "--infra"]), 2)
             self.assertEqual(R.main(["--blender", "--jobs", "0"]), 2)
         blender.assert_not_called()
 
+    @mock.patch.object(R, "infra_note", mock.Mock(return_value=None))  # 手元の木の変更に左右されないように
     def test_main_passes_exact_only_with_blender(self):
         with mock.patch.object(R, "check_blender", return_value=0) as blender:
             R.main(["--blender", "--exact"])
@@ -713,6 +811,7 @@ class BlenderTest(TempRepo):
         self.assertNotIn("絞", out)
         self.assertNotIn("流していない", out)
 
+    @mock.patch.object(R, "infra_note", mock.Mock(return_value=None))  # 手元の木の変更に左右されないように
     def test_main_passes_names_and_list_only_with_blender(self):
         with mock.patch.object(R, "check_blender", return_value=0) as blender:
             R.main(["--blender", "hq", "--list", "emu"])

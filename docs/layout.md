@@ -303,6 +303,16 @@ python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elev
 python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,rail_crossing,depot
 ```
 
+描く道具・way.json を直した PR の前の確かめは、変えた物だけを自動で選ぶ `--infra --changed` を流す（[#1195](https://github.com/128-bit-net/pak256/issues/1195)。`--blender --changed` は `infra/` のシートを見ない）。
+
+```
+python -X utf8 tools/redraw_check.py --infra --changed
+python -X utf8 tools/redraw_check.py --infra --changed --list
+```
+
+- 基点（既定は `origin/main` との分岐点。`--base <コミット>` で替える）から変わったファイルで選ぶ。`ami_way.py` の `TOOL_FILES`（描き直すかの判定に読む道具）・`infra/ami.env`・`ami_env.py` を変えたら全部（`ami_way_surface.py` のような道路だけの部品でも全部を選ぶ）。`infra/<種類>/<名前>/` はその物、`infra/<種類>/dims.json` はその寸法を読む物と、どちらもそれを読む物（踏切の道・アイコンの道・灰色をそろえる地上の線路）。文書・`objects/`・`tools/blender/` の変更では増えない。
+- インフラに関わる変更があるのに `--infra` を流していないときは、引数なし・`--blender` の最後の行に「インフラは確かめていない」と対象の名前を出す。今の元で描き終えた物は外す。
+
 上から順に流す（踏切は線路などのシートを使うので、最後）。ほかの物の絵を読む物が、読まれる物より前の行に来ないかは、`test_redraw_check.py` が検査する。
 
 車庫（`depot`）は、`--infra` では dat だけを確かめる。絵は `--blender depots` で確かめる（#956）。
