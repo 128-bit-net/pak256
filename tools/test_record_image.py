@@ -1,11 +1,14 @@
 """tools/record_image.py の検査（#1147）。
     python -X utf8 tools/test_record_image.py
 """
+import contextlib
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from PIL import Image
 
@@ -37,12 +40,40 @@ class ShrinkTest(unittest.TestCase):
         with Image.open(target) as im:
             self.assertEqual((im.format, im.size), ("JPEG", (1600, 80)))
 
-    def test_full_color_stays_lossless_png(self):
-        im = noise(200, 100)
-        path = self.save("a.png", im)
-        self.assertEqual(record_image.shrink(path, full_color=True)[0], path)
-        with Image.open(path) as after:
-            self.assertEqual((after.format, after.tobytes()), ("PNG", im.tobytes()))
+    def test_width_at_the_limit_is_kept(self):
+        path = self.save("a.png", noise(1600, 20))
+        with Image.open(record_image.shrink(path)[0]) as im:
+            self.assertEqual(im.size, (1600, 20))
+
+    def test_wide_jpeg_is_narrowed(self):
+        path = os.path.join(self.dir.name, "a.jpg")
+        noise(2000, 100).save(path, quality=100, subsampling=0)  # 画質の低い JPEG は、縮めて 90 で書くと大きくなる
+        self.assertEqual(record_image.shrink(path)[0], path)
+        with Image.open(path) as im:
+            self.assertEqual(im.size, (1600, 80))
+
+    def untouched(self, name, im, **kw):
+        path = os.path.join(self.dir.name, name)
+        im.save(path, **kw)
+        with open(path, "rb") as f:
+            data = f.read()
+        self.assertEqual(record_image.shrink(path)[0], path)
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), data)
+
+    def test_not_rewritten_when_it_would_grow(self):
+        stripes = Image.new("1", (2000, 400))
+        stripes.putdata([x % 2 for _ in range(400) for x in range(2000)])
+        self.untouched("a.png", stripes, optimize=True)
+
+    def test_16bit_and_animation_are_left_alone(self):
+        self.untouched("a.png", Image.new("I;16", (2000, 100), 20000))
+        frames = [noise(2000, 50), noise(2000, 50)]
+        self.untouched("b.png", frames[0], save_all=True, append_images=frames[1:])
+
+    def test_game_sheets_are_refused(self):
+        with self.assertRaises(ValueError):
+            record_image.shrink(os.path.join(record_image.ROOT, "objects", "x.png"))
 
     def test_flat_png_stays_png(self):
         path = self.save("a.png", Image.new("RGB", (2000, 100), (200, 40, 40)))
@@ -96,13 +127,23 @@ class CheckTest(unittest.TestCase):
     def test_only_added_images_over_the_limit(self):
         big = record_image.MAX_BYTES + 1
         self.commit("docs/records/old.png", big)
+        self.commit("docs/records/keep.png", big)
         self.git("tag", "base")
         self.commit("docs/records/old.png", big + 1)  # 前からある物を変えても見ない
         self.commit("docs/records/small.png", record_image.MAX_BYTES)
         self.commit("docs/images/other.png", big)  # 記録の外は見ない
         self.assertEqual(record_image.too_large("base", self.dir.name), [])
+        self.git("mv", "docs/records/keep.png", "docs/records/moved.png")  # 名前を変えた物は足した物でない
+        self.git("commit", "-qm", "mv")
+        self.assertEqual(record_image.too_large("base", self.dir.name), [])
         self.commit("docs/records/new.png", big)
-        self.assertEqual(record_image.too_large("base", self.dir.name), [("docs/records/new.png", big)])
+        self.commit("docs/records/anim.gif", big)
+        self.assertEqual(record_image.too_large("base", self.dir.name), [("docs/records/anim.gif", big), ("docs/records/new.png", big)])
+
+    def test_exit_code(self):
+        for found, code in (([], 0), ([("docs/records/a.png", record_image.MAX_BYTES + 1)], 1)):
+            with mock.patch.object(record_image, "too_large", return_value=found), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(record_image.main(["--check", "base"]), code)
 
 
 if __name__ == "__main__":
