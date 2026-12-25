@@ -62,6 +62,21 @@ class TestCityCars(unittest.TestCase):
             usable = [s for s in D.CARS if s["intro_year"] <= year < (s["retire_year"] or 2999)]
             self.assertGreaterEqual(len(usable), 3, year)
 
+    def test_each_screen_year_has_its_own_era(self):
+        # issue #1203 の受け入れ条件: 1930・1970・2000・2020 年は、それぞれの年代の 3 台だけ
+        eras = {
+            1930: {"small", "sedan", "large"},
+            1970: {"compact_1960", "sedan_1960", "wagon_1960"},
+            2000: {"hatchback_1990", "sedan_1990", "minivan_1990"},
+            2020: {"tall_2015", "suv_2015", "electric_2015"},
+        }
+        for year, stems in eras.items():
+            usable = {s["stem"] for s in D.CARS if s["intro_year"] <= year < (s["retire_year"] or 2999)}
+            self.assertEqual(usable, stems, year)
+
+    def test_sheets_are_all_different(self):
+        self.assertEqual(len({sheet(s).tobytes() for s in D.CARS}), len(D.CARS))
+
     def test_tables_are_what_the_script_writes(self):
         for spec in D.CARS:
             text = read(os.path.join(CAR_DIR, spec["stem"] + ".yaml"))
@@ -77,7 +92,7 @@ class TestCityCars(unittest.TestCase):
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL), spec["name"])
             self.assertEqual(len({cell(img, i).tobytes() for i in range(len(V.DIRECTIONS))}), len(V.DIRECTIONS), spec["name"])
 
-    def test_screen_size_is_twice_the_reference(self):
+    def test_screen_size(self):
         for spec in D.CARS:
             if "ref_px" in spec:
                 for got, ref in zip(spec["target_px"], spec["ref_px"]):
