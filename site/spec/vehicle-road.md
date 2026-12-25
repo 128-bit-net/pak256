@@ -171,6 +171,6 @@ freightimage[nw]=truck.1.7
 
 - v0.19.0
   - タンクローリーを足しました（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
-  - 石炭・長物用・混載用のトラックの 2 形を足しました（[#1088](https://github.com/128-bit-net/pak256/issues/1088)）。
+  - 石炭・長物用・混載用のトラックの 2 形を足しました。1930 年の形は 1968 年で引退するようになりました（[#1088](https://github.com/128-bit-net/pak256/issues/1088)）。
 - v0.9.0
   - AMI の道路の同梱をやめ、pak256 の自前の道路にしました（[#335](https://github.com/128-bit-net/pak256/issues/335)）。
