@@ -32,14 +32,14 @@ JOINT = (0.13, 0.05)  # 石の目地: 端からこの距離で暗くなり始め
 BASE, GRAIN = 0.061, 0.06
 # 道路。rut はわだちの暗さ、trench は掘り返しの跡（中心線からの距離, 幅, 明るさの倍率）、
 # crack はひびの（暗さ, 出る割合）、gutter は側溝の（幅 m, 明るさ, 目地の暗さ）、curb は縁石の明るさ、
-# junction は丁字・十字の手前の白い帯（"crosswalk" か "stop"）。None の物は描かない（縁石は AMI のまま）。
+# crosswalk は丁字・十字の手前の横断歩道。None・False の物は描かない（縁石は AMI のまま）。
 # 直線の升の決まった位置の模様は置かない（升ごとに同じ物が並んで見える。#1125）
 ROADS = {
     # 街の道路: 掘り返しの跡のある舗装、コンクリートの L 形の側溝
     "patched": dict(rut=0.18, trench=(1.0, 0.50, 0.62), crack=(0.50, 0.36), gutter=(0.5, 0.215, 0.50), curb=0.60,
-                    junction=None),
+                    crosswalk=True),
     # 街どうしの道路と、橋・高架・坑口の床: 新しめの舗装。わだちと細かいひびだけ
-    "smooth": dict(rut=0.44, trench=None, crack=(0.40, 0.18), gutter=None, curb=None, junction=None),
+    "smooth": dict(rut=0.44, trench=None, crack=(0.40, 0.18), gutter=None, curb=None, crosswalk=False),
 }
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
@@ -290,27 +290,61 @@ def asphalt():
     return k + GRAIN * (ramp(noise(60, 13), 0.62, 0.74) - ramp(noise(60, 14), 0.66, 0.78))
 
 
-PAINT = 0.55  # 白い帯の明るさ
+PAINT = 0.55  # 横断歩道の明るさ（白線より暗い灰色）
+CROSS_AT, CROSS_HALF = 2.0, 1.4  # 横断歩道の中心の、舗装の端からの距離と、道に沿う半分の長さ（m）
+CENTER_KINDS = ("center", "cdash", "cdash_wide")
 
 
-def junction_paint(kind, ends, half):
-    """丁字・十字の手前の白い帯の濃さ（0〜1）。ends は升の辺へ出る向き（exits）、half は舗装の半幅。
-    crosswalk は道に沿う短い帯を横に並べ、stop は道を横切る 1 本。通行の向きで絵が変わらないように、道の幅の全体に引く"""
+def crosswalk_paint(ends, half):
+    """丁字・十字の手前の横断歩道の濃さ（0〜1）。ends は升の辺へ出る向き（exits）、half は舗装の半幅。
+    道に沿う短い帯を、道の幅の全体に横に並べる（通行の向きで絵が変わらない）"""
     paint = np.zeros_like(X)
     for ex, ey in ends:
         along = (X * ex + Y * ey) / HALF  # 升の中心から辺へ向かう距離
         across = (Y * ex - X * ey) / HALF
         wide = half - 1.0 * M
-        inside = ramp(np.abs(across), wide + 0.02, wide - 0.02)
-        if kind == "crosswalk":
-            band = ramp(np.abs(along - (half + 2.0 * M)), 1.4 * M + 0.02, 1.4 * M - 0.02)
-            step = 1.1 * M
-            stripe = ramp(np.abs(np.mod(across, step) - step / 2), 0.27 * M + 0.02, 0.27 * M - 0.02)
-            paint = np.maximum(paint, inside * band * stripe)
-        else:
-            band = ramp(np.abs(along - (half + 1.2 * M)), 0.3 * M + 0.02, 0.3 * M - 0.02)
-            paint = np.maximum(paint, inside * band)
+        band = ramp(np.abs(along - (half + CROSS_AT * M)), CROSS_HALF * M + 0.02, CROSS_HALF * M - 0.02)
+        step = 1.1 * M
+        stripe = ramp(np.abs(np.mod(across, step) - step / 2), 0.27 * M + 0.02, 0.27 * M - 0.02)
+        paint = np.maximum(paint, ramp(np.abs(across), wide + 0.02, wide - 0.02) * band * stripe)
     return paint
+
+
+def clip_outside(path, r):
+    """折れ線 path のうち、升の中心の一辺 2r の正方形の外の部分を、折れ線の並びにする"""
+    runs, run = [], []
+    for a, b in zip(path, path[1:]):
+        cuts = {0.0, 1.0}
+        for axis in (0, 1):
+            for edge in (-r, r):
+                if b[axis] != a[axis] and 0 < (t := (edge - a[axis]) / (b[axis] - a[axis])) < 1:
+                    cuts.add(t)
+        at = lambda t: a.lerp(b, t) if hasattr(a, "lerp") else tuple(u + (v - u) * t for u, v in zip(a, b))
+        cuts = sorted(cuts)
+        for t0, t1 in zip(cuts, cuts[1:]):
+            mid = at((t0 + t1) / 2)
+            if max(abs(mid[0]), abs(mid[1])) >= r:
+                if not run:
+                    run = [at(t0)]
+                run.append(at(t1))
+            elif run:
+                runs.append(run)
+                run = []
+    if run:
+        runs.append(run)
+    return runs
+
+
+def stop_center_lines(lines, half):
+    """中央線を横断歩道の外側の端で止める（縞の上を通り抜けないように）。ほかの線はそのまま"""
+    r = half + (CROSS_AT + CROSS_HALF) * M + 0.05
+    out = []
+    for line in lines:
+        if len(line) > 2 and line[2] in CENTER_KINDS:
+            out += [(run, *line[1:]) for run in clip_outside(line[0], r)]
+        else:
+            out.append(line)
+    return out
 
 
 def road_image(look, paths, corners, half, wear, lane, snow):
@@ -352,8 +386,8 @@ def road_image(look, paths, corners, half, wear, lane, snow):
     k *= 1 - dark * net * ramp(noise(5, 47), 0.9 - share, 1.05 - share)
     k *= 1 - 0.34 * seam
     rgb = tint(BASE * k)
-    if look["junction"] and len(ends) > 2:
-        rgb = blend(rgb, tint(PAINT + 0 * X), junction_paint(look["junction"], ends, half))
+    if look["crosswalk"] and len(ends) > 2:
+        rgb = blend(rgb, tint(PAINT + 0 * X), crosswalk_paint(ends, half))
 
     if look["gutter"]:
         wide, tone, joint = look["gutter"]
@@ -405,6 +439,8 @@ def install_road(R, name, least=30):
         if not snow and look["curb"]:
             skin["edge_curb"] = lambda: material(tag + "_curb", lambda: curb_image(look, paths, corners, half))
         v["skin"] = skin
+        if look["crosswalk"] and len(exits(paths)) > 2:
+            v["lines"] = stop_center_lines(v["lines"], half)
         return build(*bound.args, **bound.kwargs)
 
     scope["build_road"] = dressed

@@ -114,9 +114,24 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertGreater(straight[side].mean(), 0.15)
         self.assertLess(np.abs(straight - cross)[side].mean(), 0.02)
 
+    def test_center_line_stops_before_the_crosswalk(self):
+        """丁字・十字の中央線は横断歩道の外側で切れ、路側線はそのまま"""
+        lines = [([(-7.0, 0.0), (7.0, 0.0)], 0.0, "cdash"), ([(-7.0, 1.0), (7.0, 1.0)], 1.0)]
+        made = surface.stop_center_lines(lines, HALF_ROAD)
+        r = HALF_ROAD + (surface.CROSS_AT + surface.CROSS_HALF) * surface.M + 0.05
+        self.assertEqual([(round(run[0][0], 3), round(run[-1][0], 3)) for run, *_ in made[:2]], [(-7.0, round(-r, 3)), (round(r, 3), 7.0)])
+        self.assertEqual(made[2:], lines[1:])
+
+    def test_crosswalk_only_at_junctions(self):
+        """横断歩道は丁字・十字の街の道路だけに出る"""
+        look, bare = surface.ROADS["patched"], dict(surface.ROADS["patched"], crosswalk=False)
+        draw = lambda v, paths: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)
+        for paths, painted in (([NS], False), ([NS, EW], True)):
+            self.assertEqual(not np.array_equal(draw(look, paths), draw(bare, paths)), painted, paths)
+
     def test_every_way_has_the_same_pavement(self):
-        """街の道路・街どうしの道路の真ん中（わだち・継ぎはぎの無い所）と、軌道のレールの間の色が同じ"""
-        quiet = dict(rut=0.0, trench=None, crack=(0.0, 0.0), patches={})
+        """街の道路・街どうしの道路の真ん中（わだちの無い所）と、軌道のレールの間の色が同じ"""
+        quiet = dict(rut=0.0, trench=None, crack=(0.0, 0.0))
         at = slice(int((surface.REACH - 0.15) * surface.DENSITY), int((surface.REACH + 0.15) * surface.DENSITY))
         tram = surface.tram_image(surface.TRAMS["setts"], [NS], 1.0)[:, at]
         for name, look in surface.ROADS.items():
