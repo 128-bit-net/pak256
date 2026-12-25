@@ -20,12 +20,13 @@ length: 8
 constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
   prev: {0: none}
   next: {0: none}
+# 位置合わせは、乗り場の停まる丸に合わせる仮の対応（値と理由は ../draw_aircraft.py の ROTOR_STOP_OFFSET。#1168・#1197）
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
-  s: "helicopter.0.0,0,0"
-  w: "helicopter.0.1,0,0"
-  sw: "helicopter.0.2,0,0"
-  se: "helicopter.0.3,0,0"
-  n: "helicopter.0.4,0,0"
-  e: "helicopter.0.5,0,0"
-  ne: "helicopter.0.6,0,0"
-  nw: "helicopter.0.7,0,0"
+  s: "helicopter.0.0,72,-36"
+  w: "helicopter.0.1,10,5"
+  sw: "helicopter.0.2,41,-16"
+  se: "helicopter.0.3,0,-36"
+  n: "helicopter.0.4,-10,5"
+  e: "helicopter.0.5,-72,-36"
+  ne: "helicopter.0.6,-41,-16"
+  nw: "helicopter.0.7,0,5"

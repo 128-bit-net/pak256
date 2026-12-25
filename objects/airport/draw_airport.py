@@ -244,7 +244,7 @@ PAD_LINE = (PAD_GAP + 1.0 / PAD_M, PAD_GAP + 1.5 / PAD_M)  # 縁の白い線（�
 PAD_WHITE_RING = (7.7 / PAD_M, 8.5 / PAD_M)
 PAD_YELLOW_RING = (4.75 / PAD_M, 5.3 / PAD_M)
 PAD_H = (2.9 / PAD_M, 2.05 / PAD_M, 0.85 / PAD_M)        # H の縦棒の長さの半分・棒の間の半分・線の太さ
-PAD_BOX = (0.25, 0.014, 0.07)   # 端の升の点線の四角: 一辺の長さの半分・線の太さの半分・つながる側と反対へ寄せる量（升）
+PAD_BOX = (0.25, 0.014)   # 端の升の点線の四角（升の中央）: 一辺の長さの半分・線の太さの半分（升）
 LAMP = (255, 255, 83)    # 夜に光る特別な色（specialcolors.py の 0xFFFF53）
 LAMP_BASE = (60, 62, 66)
 
@@ -258,13 +258,11 @@ def pad_parts(ribi):
 
 
 def pad_end_box(ribi, u, v):
-    """端の升（つながる向きが 1 つ）の、着地の区域の白い点線の四角の上か。四角は、つながる側と反対へ寄せる
-    （#1168。初めは通り抜けの乗り場の隣の升へ出る円を避けた寄せ。今はその円は無い）。"""
+    """端の升（つながる向きが 1 つ）の、着地の区域の白い点線の四角の上か（#1168）。"""
     if ribi not in (N, E, S, W):
         return False
-    half, wide, shift = PAD_BOX
-    du = u - 0.5 - shift * (1 if ribi == W else -1 if ribi == E else 0)
-    dv = v - 0.5 - shift * (1 if ribi == N else -1 if ribi == S else 0)
+    half, wide = PAD_BOX
+    du, dv = u - 0.5, v - 0.5
     if abs(max(abs(du), abs(dv)) - half) > wide:
         return False
     t = dv if abs(du) > abs(dv) else du
