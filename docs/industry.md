@@ -1,14 +1,15 @@
 # 産業
 
-産業の dat と絵の決め事。連鎖は 3 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は Blender の写実的な絵（[blender-art.md](blender-art.md)。#831・#832・#866・#883・#887。`draw_industry.py`・`draw_wood_chain.py`・`draw_oil_chain.py` は表だけを書く）。pak128 の絵は使っていない。
+産業の dat と絵の決め事。連鎖は 4 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は Blender の写実的な絵（[blender-art.md](blender-art.md)。#831・#832・#866・#883・#887。`draw_industry.py`・`draw_wood_chain.py`・`draw_oil_chain.py`・`draw_steel_chain.py` は表だけを書く）。pak128 の絵は使っていない。
 
 | 連鎖 | 置き場 | 足した issue | ゲームでの確かめ |
 |---|---|---|---|
 | 炭鉱 → 発電所 | `objects/industry/coal_chain/` | [#43](https://github.com/128-bit-net/pak256/issues/43) | [記録](records/2026-11-25_coal-industry.md) |
 | 植林地 → 製材所 → 家具工場 → 家具店 | `objects/industry/wood_chain/` | [#248](https://github.com/128-bit-net/pak256/issues/248) | [記録](records/2026-12-02_wood-chain.md) |
 | 油田 → 製油所 → 給油所 | `objects/industry/oil_chain/` | [#1087](https://github.com/128-bit-net/pak256/issues/1087) | [記録](records/2026-12-24_oil-chain.md) |
+| 鉄鉱山・炭鉱 → 製鉄所 → 建材店 | `objects/industry/steel_chain/` | [#1185](https://github.com/128-bit-net/pak256/issues/1185) | [記録](records/2026-12-25_steel-chain.md) |
 
-各連鎖の `draw_*.py`（MIT）が表（`.yaml`）を書き出し、絵（PNG）は各連鎖の `blender/` で描く。表と煙の位置を出す共通の部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`・`objects/industry/oil_chain/draw_oil_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表がスクリプトの出す物と同じことと、シートの大きさを見る（絵の中身は `redraw_check.py --blender` が見る）。
+各連鎖の `draw_*.py`（MIT）が表（`.yaml`）を書き出し、絵（PNG）は各連鎖の `blender/` で描く。表と煙の位置を出す共通の部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`・`objects/industry/oil_chain/draw_oil_chain.py`・`objects/industry/steel_chain/draw_steel_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表がスクリプトの出す物と同じことと、シートの大きさを見る（絵の中身は `redraw_check.py --blender` が見る）。
 
 ## 種類
 
@@ -24,6 +25,10 @@
 | `pak256_refinery` | 製油所 / Refinery | 3x3 タイル | 蒸留塔・加熱炉・丸いタンク・球形のタンク・配管・煙突（Blender の絵。夏と雪） | 煙突 29m |
 | `pak256_gas_station_1930` | 給油所 / Filling Station（1921〜1970 年） | 1x1 タイル | 小さな事務所・手回しの給油機・ひさし（Blender の絵。夏と雪） | 約 4m |
 | `pak256_gas_station` | 給油所 / Gas Station（1970 年〜） | 1x1 タイル | 平らな大屋根・給油の島・売店（Blender の絵。夏と雪） | 約 5m |
+| `pak256_iron_mine` | 鉄鉱山 / Iron Ore Mine | 3x3 タイル | 掘り下げた露天掘り（4 段・深さ 10.8m）・砕く建屋・積み込みの建屋と貨車・鉱石の山・修理場（Blender の絵。夏と雪） | 砕く建屋の越屋根 18.8m |
+| `pak256_steel_mill` | 製鉄所 / Steel Mill | 4x4 タイル | 高炉 2 基と熱風炉・鋳床と溶けた鉄・平炉の煙突・圧延の建屋・原料の山と門形クレーン・鋼材の積み場（Blender の絵。夏と雪） | 高炉の頂 35.9m |
+| `pak256_builders_yard_1880` | 建材店 / Builders' Merchant（1880〜1960 年） | 2x2 タイル | 煉瓦の倉・板の桟積み・帳場・煉瓦の塀と荷車（Blender の絵。夏と雪） | 約 14m |
+| `pak256_builders_yard` | 建材店 / Builders' Merchant（1960 年〜） | 2x2 タイル | 前の開いた長い上屋・門形クレーンと鋼材・事務所・看板（Blender の絵。夏と雪） | 約 10m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
 - 製材所の絵も、発電所に続いて Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。
@@ -50,6 +55,11 @@
 | 油田 | 詰所の窓、タンクとポンプのまわりの作業灯 |
 | 製油所 | 事務所の窓、塔と配管の作業灯、煙突の赤い灯 |
 | 給油所 | 店の窓、ひさしの下の灯り、看板 |
+| 鉄鉱山 | 建屋の窓、コンベヤーの先・貨車の上・修理場の作業灯 |
+| 製鉄所 | 建屋の窓と越屋根、作業灯、煙突と高炉の頂の赤い灯。**溶けた鉄**（鋳床の樋・鍋・鋼塊の台車・平炉の口。昼も光る）と、まわりの照り返し |
+| 建材店 | 事務所・倉の窓と入口、上屋の作業灯、看板 |
+
+溶けた鉄は、本体の光る色にオレンジが無いので、`backimage` に赤い `FF211D` を不透明で置き、`frontimage` に黄の `FFFF53` を半透明（α 190、縁は 110）で重ねる（`tools/lights.py` の `split_molten`・`pour_molten`。マスクの印は `molten`）。まわりの照り返し `ember` は `FF211D` を薄く重ね、昼はほかの灯りと同じ打ち消しで消える。縮小の画面では区画に光る色が 1 つでもあると区画全体がその色になるので、流れは太く見える。
 
 動き（コマ送り）は、煙のほかに、炭鉱の櫓の滑車の輻と、家具店の屋上の室外機の羽根（どちらも 4 コマ・1 コマ 200ms。[#1018](https://github.com/128-bit-net/pak256/issues/1018)）と、油田のポンプの首振り（8 コマ・1 コマ 250ms。[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。本体はコマ数をタイルごとに持つので、滑車のあるタイルだけがコマを持つ。本体は産業のコマを「電力を要る生産中」の間だけ進める。pak256 の設定（`just_in_time = 1`）では、炭鉱の車輪は石炭の在庫が上限の 3/4 より少ない間だけ回り、3/4 以上では生産が続いていても止まる（`simfab.cc` の `CL_PROD_CLASSIC`）。家具店（消費する側）の羽根は、家具が届いて消費している間だけ回る（`gebaeude_t::sync_step` の `is_currently_producing`）。作り方は [blender-art.md](blender-art.md) の「夜の灯り」の動く部品の項。
 
@@ -129,6 +139,31 @@ pak128 の `Oelfeld`・`Raffinerie`・`TANKE1`・`TANKE2` の dat の値（機�
   - 給油所は 1x1（`TANKE1`・`TANKE2` は 1x2）で、`distributionweight` は 1（pak128 は 4）。入れ替わりは 1970 年（pak128 は `TANKE2` が 1960 年に出て、`TANKE1` は 2000 年まで残る）。2 つ目の形は `needs_ground` が 1（`TANKE2` は 0）。
 - 給油所は 2 種を登場年で入れ替える。1970 年より後の地図では新しい形だけが建つ。
 - 給油所は街の中（`City`）に建つ。1930 年の地図を作ったときは街ごとに 1 つ置かれ（1980 年は街の数より少ない）、市役所の近くの道路に面した所だった（[記録](records/2026-12-24_oil-chain.md)）。
+
+### 鉄鋼の連鎖
+
+pak128 の `Erzbergwerk`・`steel_mill`・`MaterialsWholesales` の dat の値（機能上の数値）を目安にした。dat の文・コメント・絵は写していない。
+
+| キー | 鉄鉱山 | 製鉄所 | 建材店（2 種） |
+|---|---|---|---|
+| `location` | `Land` | `Land` | `City` |
+| `distributionweight` | 1 | 1 | 1 |
+| `productivity` / `range` | 800 / 80 | 350 / 100 | 400 / 140 |
+| `inputgood` | | `Eisenerz`・`Kohle` | `Stahl`・`Bretter` |
+| `inputcapacity` / `inputfactor` | | 12000 / 200・3000 / 50 | 400 / 100・1200 / 100 |
+| `outputgood` / `outputcapacity` | `Eisenerz` / 900 | `Stahl` / 600 | |
+| `electricity_amount` / `electricity_boost` | 400 / 800 | 800 / 1000 | 10 / 100 |
+| `passenger_demand` / `passenger_boost` | 40 / 500 | 100 / 500 | 50 / 1200 |
+| `mail_demand` / `mail_boost` | 0 / 0 | 5 / 200 | 20 / 500 |
+| `mapcolor` | 178 | 23 | 7 |
+| `intro_year`（`retire_year`） | 1600 | 1856 | 1880（1960）・1960 |
+
+- pak128 と違う所:
+  - 鉄鉱山の大きさは 3×3（pak128 は 5×5）。絵の機械は 20 世紀の物で、登場年（1600 年）に合わないことは承知の上（植林地・油田と同じ扱い）。
+  - 製鉄所の `location` は `Land`（pak128 は `City`。4×4 を街の中に置く場所を確かめていないため）。
+  - 建材店は 2×2（pak128 は 3×2）で、`Concrete` を受けない（pak256 に無い）。1880 年の形と 1960 年の形を入れ替える（pak128 は 1950 年から）。
+- 鉄鉱山は地面より下を描く。モデルが場面の値 `tile_ground_z` を置くと、タイル番号の絵は、それより 0.5m より深い面を、視線が地面と交わる点で決める（`tools/blender/common.py` の `render_tile_ids`）。
+- 煙は製鉄所の平炉の真ん中の煙突 1 本から出す（`smoketile[0]=0,2`）。
 
 ## 発電所の名前の約束
 

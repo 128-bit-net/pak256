@@ -68,7 +68,9 @@ def layers(full, parts, mask_path, nx, ny, site_origin, glow_path=None):
         raise SystemExit(f"灯りのマスクが無い: {mask_path}")
     mask = Image.open(mask_path).convert("RGBA").getchannel("R")
     out = []
+    mask, molten = lights.split_molten(mask, mask.width // full.width)   # 溶けた鉄（#1185）
     back, front = lights.apply(full, mask, mask.width // full.width)
+    lights.pour_molten(back, front, molten)
     if glow_path:
         if not os.path.isfile(glow_path):
             raise SystemExit(f"光のマスクが無い: {glow_path}")

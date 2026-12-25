@@ -308,14 +308,15 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 10, "季節の絵を持つ産業は 10 のはず")
+        self.assertEqual(seen, 14, "季節の絵を持つ産業は 14 のはず")
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
 # LIT_MAX (作業灯, 赤い灯) は今の実測の少し上。#1004 の前の数（昼に白い塊・赤い帯になった）に戻すと超える
 LIT_MAX = {"coal_mine": (32, 0), "coal_power_plant": (40, 17), "forest_plantation": (0, 0),
            "furniture_factory": (10, 0), "furniture_store": (0, 0), "sawmill": (8, 0),
-           "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0)}
+           "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0),
+           "iron_mine": (60, 0), "steel_mill": (130, 1400), "builders_yard": (60, 0), "builders_yard_b": (40, 0)}
 LIT_MIN = {
     "coal_mine": (300, 20, 0),
     "coal_power_plant": (3000, 28, 10),
@@ -327,7 +328,15 @@ LIT_MIN = {
     "gas_station_b": (900, 20, 0),
     "refinery": (350, 80, 10),
     "oil_field": (25, 20, 0),
+    "iron_mine": (900, 30, 0),
+    "steel_mill": (10000, 80, 1000),   # front は溶けた鉄と照り返し、back の赤は溶けた鉄と赤い灯
+    "builders_yard": (800, 30, 0),
+    "builders_yard_b": (500, 20, 0),
 }
+
+
+# 専用の車両をこれから足す貨物（#1185 の 2 本目で鋼材の貨車とトラックを足して空にする）
+GOODS_WITHOUT_VEHICLE = {"Stahl"}
 
 
 class ChainTest(unittest.TestCase):
@@ -343,11 +352,15 @@ class ChainTest(unittest.TestCase):
             for d in docs if isinstance(docs, list) else [docs]:
                 if d.get("obj") == "vehicle" and d.get("freight") in catg:
                     carried.add((d.get("waytype"), catg[d["freight"]]))
+                    carried.add((d.get("waytype"), d["freight"]))
         for p, d in factories():
             for good in list(d.get("inputgood", [])) + list(d.get("outputgood", [])):
                 self.assertIn(good, catg, p)
+                if good in GOODS_WITHOUT_VEHICLE:
+                    continue
+                key = good if catg[good] == 0 else catg[good]   # 分類 0 は専用。貨物の名前が同じ車両だけが運べる
                 for way in ("road", "track"):
-                    self.assertIn((way, catg[good]), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
+                    self.assertIn((way, key), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
 
     def test_consumers_do_not_leave_gaps(self):
         spans = {}
@@ -381,7 +394,10 @@ class LightTest(unittest.TestCase):
                 with self.subTest(name=key, season=season):
                     front = rgba.crop((0, (2 + season) * block, rgba.width, (3 + season) * block))
                     drawn_px = [(n, c) for n, c in front.getcolors(front.width * front.height) if 0 < c[3] < 255]  # α の違う色は別の項。255 は動く部品
-                    self.assertLessEqual({c[:3] for _, c in drawn_px}, {(0x57, 0x65, 0x6F), (0x4D, 0x4D, 0x4D), (0x9B, 0x9B, 0x9B)})
+                    allowed = {(0x57, 0x65, 0x6F), (0x4D, 0x4D, 0x4D), (0x9B, 0x9B, 0x9B)}
+                    if key == "steel_mill":   # 溶けた鉄の黄と、まわりの照り返しの赤（tools/lights.py）
+                        allowed |= {(0xFF, 0xFF, 0x53), (0xFF, 0x21, 0x1D)}
+                    self.assertLessEqual({c[:3] for _, c in drawn_px}, allowed)
                     self.assertGreaterEqual(sum(n for n, _ in drawn_px), front_min)
                     back = rgba.crop((0, season * block, rgba.width, (season + 1) * block))
                     counts = {c: n for n, c in back.getcolors(back.width * back.height)}
@@ -390,6 +406,17 @@ class LightTest(unittest.TestCase):
                     self.assertLessEqual(counts.get((0x4D, 0x4D, 0x4D, 255), 0), LIT_MAX[key][0])
                     self.assertLessEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), LIT_MAX[key][1])
         self.assertEqual(seen, set(LIT_MIN))
+
+    def test_molten_iron(self):
+        """溶けた鉄は、手前の半透明の黄 FFFF53 の下に、back の不透明な赤 FF211D がある（重ねると昼も夜もオレンジ。#1185）。"""
+        with Image.open(os.path.join(ROOT, "objects", "industry", "steel_chain", "steel_mill.png")) as img:
+            rgba = img.convert("RGBA")
+        half = 2 * 4 * 256   # back の夏・雪。front はその下
+        back = rgba.crop((0, 0, rgba.width, half)).get_flattened_data()
+        front = rgba.crop((0, half, rgba.width, 2 * half)).get_flattened_data()
+        molten = [b for b, f in zip(back, front) if f[:3] == (0xFF, 0xFF, 0x53) and f[3]]
+        self.assertGreaterEqual(len(molten), 500)
+        self.assertEqual(set(molten), {(0xFF, 0x21, 0x1D, 255)})
 
     def test_parts_move(self):
         """動く産業は、表に 4 コマのあるタイルの front がコマの間で違い、灯り（半透明）はどのコマも同じ。動かない産業の front に不透明な画素は無い。"""
