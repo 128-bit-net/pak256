@@ -15,9 +15,11 @@ DIGEST_ENV = "PAK256_SCENE_DIGEST"
 KIND_ENV = "PAK256_SCENE_KIND"
 
 
-def kind_variants(names, kind):
-    """その物の変種（と ref）。名前で合う物が無ければ、空（run.py は全部を組む。迷うときは多く比べる）。"""
-    picked = [v for v in names if v == "ref" or v.startswith(kind + "_")]
+def kind_variants(names, spec):
+    """その物の変種（と ref）。名前で合う物が無ければ、空（run.py は全部を組む。迷うときは多く比べる）。
+    spec は「物|除く物|…」。除く物は、名前がその物で始まる別の物（apartment に対する apartment_gable。その変種は別の単位が比べる）。"""
+    kind, *others = spec.split("|")
+    picked = [v for v in names if v == "ref" or v.startswith(kind + "_") and not v.startswith(tuple(o + "_" for o in others))]
     return picked if any(v != "ref" for v in picked) else []
 
 

@@ -288,7 +288,7 @@ def corner_roofs(P, m, snow):
         prism("gable", -ln, 0, -D / 2, D / 2, h, h + RH, m["wall"], P)
         if snow:
             gable_snow(P, -ln, 0, -D / 2, D / 2, OV, EAVE, PITCH, *got)
-        for o in set(P.children) - before:
+        for o in [o for o in P.children if o not in before]:   # 集合の順は起動のたびに違う。切ると作るメッシュの名前が変わる（#1183）
             clip(o, (0.03, 0), (1, 0))
         return before
 
@@ -302,7 +302,7 @@ def corner_roofs(P, m, snow):
         got = gable_roof(P, 0, CH, -CH, CH, h, CR, OV, EAVE, PITCH, *mats, ())
         if snow:
             gable_snow(P, 0, CH, -CH, CH, OV, EAVE, PITCH, *got)
-        for o in set(P.children) - before:
+        for o in [o for o in P.children if o not in before]:   # 集合の順は起動のたびに違う。切ると作るメッシュの名前が変わる（#1183）
             if clip(o, (-0.02, 0), (-1, 1)):
                 clip(o, (-0.02, 0), (-1, -1))
         place(P, before, (CC, CC), deg)

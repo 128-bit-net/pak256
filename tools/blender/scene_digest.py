@@ -29,6 +29,7 @@ MESH_SKIPPED = frozenset(("vertices", "edges", "loops", "polygons", "loop_triang
 # 属性の型 → (foreach_get の名前, 配列の型, 1 要素の数)
 ATTRIBUTES = {"FLOAT": ("value", "f", 1), "INT": ("value", "i", 1), "INT8": ("value", "i", 1), "BOOLEAN": ("value", "b", 1),
               "FLOAT_VECTOR": ("vector", "f", 3), "FLOAT2": ("vector", "f", 2), "INT32_2D": ("value", "i", 2),
+              "INT16_2D": ("value", "h", 2),
               "FLOAT_COLOR": ("color", "f", 4), "BYTE_COLOR": ("color", "f", 4), "QUATERNION": ("value", "f", 4)}
 DEPTH = 12
 
@@ -146,11 +147,12 @@ def _plain(value):
     return tuple(_plain(v) for v in value)
 
 
-def _rounded(data):
+def _rounded(data, step=1):
     """小数の並びを 1e-5 の刻みにした bytes。角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れるため。
-    境は半端な所にずらす（k/128 のような値がちょうど境に乗ると、揺れで上下に分かれる。apartment_gable）。"""
+    境は半端な所にずらす（k/128 のような値がちょうど境に乗ると、揺れで上下に分かれる。apartment_gable）。
+    step: 刻みを粗くする倍数。境は step=1 の境の一部になるので、粗くしても、今まで分かれなかった値は分かれない。"""
     scaled = numpy.frombuffer(data, dtype=numpy.float32).astype(numpy.float64) * 1e5
-    return numpy.floor(scaled + 0.3137).astype(numpy.int64).tobytes()
+    return (numpy.floor(scaled + 0.3137).astype(numpy.int64) // step).tobytes()
 
 
 def _mesh(me, out):
@@ -165,7 +167,9 @@ def _mesh(me, out):
         data = array.array(code, [0]) * (len(a.data) * size)
         a.data.foreach_get(field, data)
         out.append(f"|{a.name}:{a.data_type}:{a.domain}=".encode())
-        out.append(_rounded(data) if code == "f" else data.tobytes())
+        # UV は刻みを 1e-4 にする（1e-5 の境に乗る値が house_small の冬にある。#1183）
+        step = 10 if a.data_type == "FLOAT2" else 1
+        out.append(_rounded(data, step) if code == "f" else data.tobytes())
 
 
 def scene():
