@@ -45,7 +45,7 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
            "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved",
            "city/town_blocks/row_shops", "city/town_blocks/corner_l",
-           "city/town_towers/twin_towers") + LIT_INDUSTRY
+           "city/town_towers/twin_towers", "city/town_towers/slab_flats") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0

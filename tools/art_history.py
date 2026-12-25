@@ -6,7 +6,7 @@
 first-and-last.png は、何かの版を作るときに作り直す。手順は docs/art-history.md。
 
 設定の JSON:
-  scale     拡大の倍率（最近傍）
+  scale     拡大の倍率（最近傍）。1 より小さいと縮小（Lanczos。大きい建物を 1200px に収める）
   slots     物ごとの枠の大きさ [幅, 高さ]（拡大する前の px）。公開した版と後から作る版の並びをそろえるために書く。
             無ければ全部の版の絵から決める。枠より大きい絵があれば、枠を広げて知らせる
   items     横に並べる物。sheet（絵のシートのパス）と、切り抜く場所。場所は cell（1 コマの px）・col・row か、
@@ -334,7 +334,8 @@ def compose(rows, sizes, scale, marks=None, night=False, columns=None):
                     out.paste((255, 255, 255, 255), (left, y, left + part.width, y + 1))
             x += w + GAP
     out = out.convert("RGB")
-    return out.resize((out.width * scale, out.height * scale), Image.NEAREST)
+    size = round(out.width * scale), round(out.height * scale)
+    return out.resize(size, Image.NEAREST if scale >= 1 else Image.LANCZOS)
 
 
 def main(config_path, out_dir, only=()):

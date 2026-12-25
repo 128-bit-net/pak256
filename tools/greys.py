@@ -28,6 +28,7 @@ EXCEPTIONS = {
     "city/town_blocks/row_shops": (18, 7),      # 同上（本社と同じ敷石）
     "city/town_blocks/corner_l": (18, 7),       # 同上
     "city/town_towers/twin_towers": (18, 7),    # 同上
+    "city/town_towers/slab_flats": (18, 7),     # 同上
     "industry/coal_chain/coal_mine": (12, 5),   # 日陰の土の差 13〜16 の画素だけが直り、灰緑の点が混ざる
     "station/ports/quay": (12, 5),              # 倉庫の茶色の壁（差 15〜18）の一部の画素だけが灰色に寄る
     "station/ports/pier": (4, 5),               # 杭は暗い木の茶色。色を変えない

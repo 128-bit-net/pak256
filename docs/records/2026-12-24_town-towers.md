@@ -1,8 +1,6 @@
 # 再開発の塔（3×3）と長い集合住宅（1×3）の本番の絵（2 向き・夏・雪・夜）（2026-12-24）
 
-[#1123](https://github.com/128-bit-net/pak256/issues/1123)（親 [#1094](https://github.com/128-bit-net/pak256/issues/1094)）で、[案の記録](2026-12-24_town-shapes-ideas.md) の D（再開発）と B（長い集合住宅）を土台に、本番のモデル・描くスクリプト・絵を作った記録。
-
-**長い集合住宅（B）は入れなかった**（[後の記録](2026-12-25_town-towers.md)）。モデル・絵・比べの図と、その節はブランチ `issue-1094-town-towers` にある。下の文の住宅への言及は、描いた時のまま。表（`.yaml`）・値（段・`chance`・登場年）・ゲームでの確認は #1094 で続けるので、ここには無い。
+[#1123](https://github.com/128-bit-net/pak256/issues/1123)（親 [#1094](https://github.com/128-bit-net/pak256/issues/1094)）で、[案の記録](2026-12-24_town-shapes-ideas.md) の D（再開発）と B（長い集合住宅）を土台に、本番のモデル・描くスクリプト・絵を作った記録。表（`.yaml`）・値（段・`chance`・登場年）・ゲームでの確認は #1094 で続けるので、ここには無い。
 
 - 描いた所: クラウドの Claude Code（Blender 4.5.16 の bpy、CPU 4 コア）。
 - 置き場: `objects/city/town_towers/`。絵は `twin_towers.png`・`slab_flats.png`、モデルは `blender/twin_towers.py`・`blender/slab_flats.py`、部品は `blender/parts_towers.py`、描くスクリプトは `blender/render_town_towers.py`。
@@ -32,6 +30,30 @@
 
 ![塔 街](2026-12-24_town-towers/twin_towers_town.png)
 
+## 長い集合住宅
+
+![住宅 夏 等倍](2026-12-24_town-towers/slab_flats_summer_1x.png)
+
+![住宅 雪 等倍](2026-12-24_town-towers/slab_flats_winter_1x.png)
+
+夜（本体の見え方の近似。上が夏、下が雪）
+
+![住宅 夜 等倍](2026-12-24_town-towers/slab_flats_night_1x.png)
+
+3 倍
+
+![住宅 夏 配置 0](2026-12-24_town-towers/slab_flats_summer_3x_0.png)
+
+![住宅 夏 配置 1](2026-12-24_town-towers/slab_flats_summer_3x_1.png)
+
+![住宅 雪 配置 0](2026-12-24_town-towers/slab_flats_winter_3x_0.png)
+
+![住宅 雪 配置 1](2026-12-24_town-towers/slab_flats_winter_3x_1.png)
+
+今の街の建物と並べた絵
+
+![住宅 街](2026-12-24_town-towers/slab_flats_town.jpg)
+
 ## 案から変えた所（再開発の塔）
 
 | 所 | 案 | 本番 | 理由 |
@@ -44,6 +66,16 @@
 | 広場 | 薄い斜めの敷石、地下への入口（青い箱に見えた） | れんが色の帯の格子、縁のある水盤、縞の屋根の売店 2 つ | 広場と読める。箱は何か分からなかった |
 
 一番高い所は案と同じ 43.5m（事務所の塔の機械室。雪で 43.7m）。
+
+## 案から変えた所（長い集合住宅）
+
+| 所 | 案 | 本番 | 理由 |
+|---|---|---|---|
+| 屋上 | 太陽光の板 | 真ん中の棟は物干し場、中と右の棟に換気の煙突・階段室・角形の給水槽 | 1970 年ごろから建つ |
+| バルコニーの仕切り | 高さ 2m の曇りガラス | 天井まで届く灰白の壁 | 青緑の丸い塊に見えた。夜は灯る窓が欠けて見えた |
+| 階段室の塔 | 棟との間に 0.25〜0.35m のすき間 | 棟に付ける | すき間が黒い点に見えた |
+| 屋上の縁 | 白 | 砂色の帯に白い笠木 | 最上階の庇とつながって、厚い白の帯に見えた |
+| つる棚の雪 | 桟ごと（市松に見えた） | 棚の全体に渡る雪 | |
 
 ## 両方に共通の所
 
@@ -78,9 +110,13 @@
 
 ![塔 8 段](2026-12-24_town-towers/twin_towers_steps8.png)
 
+![住宅 8 段](2026-12-24_town-towers/slab_flats_steps8.png)
+
 - 縮小（等倍・1/2・1/4 の近似）でも、塔は塔 2 本と広場、住宅は板のような集合住宅と読める。1/4 の夜は、吹き抜けのガラスが 1 枚の面につながる（光る画素が 1 つでもある区画は、本体が全体を光らせるため）。
 
 ![塔 縮小](2026-12-24_town-towers/twin_towers_zoom.png)
+
+![住宅 縮小](2026-12-24_town-towers/slab_flats_zoom.png)
 
 ## 確かめていないこと
 
