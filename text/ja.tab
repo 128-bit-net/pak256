@@ -10,7 +10,9 @@ pak256_hangar
 pak256_heliport
 ヘリポートの離着陸場
 pak256_heliport_stop
-ヘリポートの乗り場
+ヘリポートの乗り場（行き止まり）
+pak256_heliport_through
+ヘリポートの乗り場（通り抜け）
 pak256_runway_large
 大型の滑走路
 pak256_runway_shoulder_ew_n
@@ -351,6 +353,14 @@ pak256_gas_station_1930
 給油所
 pak256_gas_station
 給油所
+pak256_iron_mine
+鉄鉱山
+pak256_steel_mill
+製鉄所
+pak256_builders_yard_1880
+建材店
+pak256_builders_yard
+建材店
 pak256_rail
 線路
 pak256_rail_elev
@@ -593,6 +603,10 @@ pak256_monorail_cargo_motor
 モノレールの貨物の動力車
 pak256_monorail_container_wagon
 モノレールのコンテナの貨車
+pak256_monorail_coal_wagon
+モノレールの石炭のホッパー車
+pak256_monorail_oil_wagon
+モノレールのタンク車
 pak256_narrow_diesel_loco
 狭軌の小型ディーゼル機関車
 pak256_narrow_railcar
@@ -621,6 +635,8 @@ pak256_coal_wagon
 石炭の貨車
 pak256_log_wagon
 長物用の貨車
+pak256_steel_wagon
+鋼材の貨車
 pak256_mixed_wagon
 混載用の貨車
 pak256_steam_loco
@@ -665,6 +681,8 @@ pak256_log_truck
 長物用のトラック
 pak256_log_truck_2
 長物用のトラック 2 形
+pak256_steel_truck
+鋼材のトラック
 pak256_furniture_truck
 混載用のトラック
 pak256_furniture_truck_2
@@ -717,6 +735,10 @@ Oel
 原油
 Gasoline
 ガソリン
+Eisenerz
+鉄鉱石
+Stahl
+鋼材
 CATEGORY_01
 小口貨物
 CATEGORY_02

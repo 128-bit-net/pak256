@@ -1,4 +1,4 @@
-"""モノレールの貨物の列車（動力車・コンテナの貨車）と地上の貨物の駅の絵の検査（#1114）。MIT License。
+"""モノレールの貨物の列車（動力車・コンテナの貨車・ホッパー車・タンク車）と地上の貨物の駅の絵の検査（#1114）。MIT License。
     python -X utf8 -m unittest discover -s tools -p "test_monorail_freight.py"
 コミットした PNG と寸法の表（objects/station/monorail_stops/layout.py）を見る。Blender の中でモデルの形を見るのは blender/check_monorail_freight.py。
 表（.yaml）の検査は、車両が test_vehicle_monorail.py、駅が test_stations.py。
@@ -24,9 +24,12 @@ CLEAR = (231, 255, 255)
 WINDOW, WORK, LAMP = 0x57656F, 0x4D4D4D, 0xC9C9C9      # 夜の窓・作業灯・街灯と名板の文字（tools/lights.py）
 HALF_W = 1.5 * V.RAIL_WIDTH_SCALE                      # 描いた車体の半幅 2.1m
 PX_Z = V.PX_PER_M_Z
-CAR_ROWS = {"cargo_motor": ("motor",), "container_wagon": ("empty", "Moebel")}
-LENGTH = {"cargo_motor": 6, "container_wagon": 9}
-CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99}  # 行ごとの上端（描いた m）
+CAR_ROWS = {"cargo_motor": ("motor",), "container_wagon": ("empty", "Moebel"),
+            "hopper_wagon": ("empty", "Kohle", "Eisenerz"), "tank_wagon": ("tank",)}
+WAGONS = tuple(s for s in CAR_ROWS if s != "cargo_motor")
+LENGTH = {s: 6 if s == "cargo_motor" else 9 for s in CAR_ROWS}
+CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99, "Kohle": 5.3, "Eisenerz": 5.3, "tank": 5.4}   # 行ごとの上端（描いた m）
+TOP_OF = {("hopper_wagon", "empty"): 5.3}             # ホッパーの壁は、空でもコンテナの貨車の床より高い
 
 
 def dims():
@@ -48,6 +51,27 @@ class CargoCarTest(unittest.TestCase):
                     for i, d in enumerate(V.DIRECTIONS):
                         yield stem, row, d, im.crop((i * CELL, r * CELL, (i + 1) * CELL, (r + 1) * CELL))
 
+    def test_hopper_loads(self):
+        """積んだホッパーは空と違う絵で、鉄鉱石の行は石炭の行より赤い。"""
+        rows = {(row, d): np.asarray(cell).astype(int) for stem, row, d, cell in self.cells() if stem == "hopper_wagon"}
+        for d in V.DIRECTIONS:
+            with self.subTest(d=d):
+                empty, coal, ore = (rows[r, d] for r in CAR_ROWS["hopper_wagon"])
+                self.assertGreater(int((np.abs(empty - coal).sum(-1) > 40).sum()), 400, "石炭の山が無い")
+                diff = np.abs(coal - ore).sum(-1) > 40
+                self.assertGreater(int(diff.sum()), 700, "鉄鉱石の行が石炭の行と同じ")
+                red = lambda a: float((a[..., 0] - a[..., 2])[diff].mean())
+                self.assertGreater(red(ore) - red(coal), 40, "鉄鉱石の行が赤くない")
+
+    def test_tank_barrel(self):
+        """タンク車には胴がある（上端が、空のコンテナの貨車の床より 1m 以上高い）。"""
+        for stem, row, d, cell in self.cells():
+            if stem == "tank_wagon":
+                with self.subTest(d=d):
+                    whole = V.footprint(d, LENGTH[stem], 2 * HALF_W, V.FRONT_UNITS, centered=True)
+                    limit = min(V.to_screen(x, y, CAR_TOP["empty"] + 1.0)[1] for x, y in whole)
+                    self.assertLessEqual(cell.getchannel("A").getbbox()[1], limit, "胴が無い")
+
     def test_clean_and_player_color(self):
         for stem, row, d, cell in self.cells():
             with self.subTest(stem=stem, row=row, d=d):
@@ -61,7 +85,7 @@ class CargoCarTest(unittest.TestCase):
         for stem, row, d, cell in self.cells():
             with self.subTest(stem=stem, row=row, d=d):
                 whole = V.footprint(d, LENGTH[stem], 2 * HALF_W, V.FRONT_UNITS, centered=True)
-                pts = [V.to_screen(x, y, z) for x, y in whole for z in (0.0, CAR_TOP[row])]
+                pts = [V.to_screen(x, y, z) for x, y in whole for z in (0.0, TOP_OF.get((stem, row), CAR_TOP[row]))]
                 l, t, r, b = cell.getchannel("A").getbbox()
                 x0, x1, y0, y1 = min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)
                 self.assertTrue(-1.5 <= l - x0 <= 4 and -1.5 <= x1 - r <= 4, f"横 {l}〜{r} 決まり {x0:.1f}〜{x1:.1f}")
@@ -97,7 +121,7 @@ class CargoCarTest(unittest.TestCase):
         with Image.open(os.path.join(CAR, "cargo_motor", "cargo_motor.png")) as im:
             assert_night_lights(self, im, CELL, 5.0, "cargo_motor", windows=False, low=True)
         for stem, row, d, cell in self.cells():
-            if stem == "container_wagon":
+            if stem in WAGONS:
                 got = {c[:3] for _, c in cell.getcolors(1 << 16) if c[3]}
                 self.assertFalse(got & {HEAD_LIGHT, TAIL_LIGHT}, f"{row} {d}")
 

@@ -54,7 +54,7 @@ COAL_EMPTY = (
     (0.0, 0.06, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.94, 1.0, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"),
     (0.06, 0.94, 0.0, 0.06, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.06, 0.94, 0.94, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"),
 )
-COAL_ROWS = (COAL_EMPTY, COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, COAL_Z + dt._SLAB, COAL_TOP + 0.15, dt.dv.COAL[5], "load"),))
+COAL_ROWS = (COAL_EMPTY, *(COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, COAL_Z + dt._SLAB, COAL_TOP + 0.15, color, "load"),) for color in (dt.dv.COAL[5], dt.dv.ORE[5])))
 
 # 木材の貨車（#826）: 混載貨車と同じ枠（床の高さ・柱の高さも同じ）。丸太は 3・2・1 本の俵積み、板は束を高く積む
 LOG_FRAME = (dt._floor(MIX_Z, dt.LOG_DECK),) + dt._posts(_MZ, MIX_TOP, dt.LOG_DECK) + dt._sides(_MZ, dt.LOG_DECK)
@@ -113,7 +113,7 @@ VEHICLES = [
     {
         "name": "pak256_narrow_coal_wagon", "role": "wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "狭軌の石炭の貨車", "style": "wagon",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": COAL_TOP, "floor_m": COAL_Z, "bogie_width_m": 1.2,
-        "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS,
+        "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS, "freight_types": vehicle_art.BULK_TYPES,
         "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 5,
         "cost": 140000, "runningcost": 5, "intro_year": 1930,
         "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ

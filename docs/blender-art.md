@@ -21,6 +21,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/litwin.py` | Blender の中で動く、夜に灯る窓を画素の境にそろえる部品（`align`。飛行機の曲面の窓は `parts_air.cabin_windows` がここの計算を使う。#963）と、灯の光る面（`lamp_face`・`spot`） |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
+| `tools/blender/bulk_loads.py`・`tools/blender/steel_loads.py` | Blender の中で動く、積み荷の共通部品。前者は分類 2（ばら積み）の貨物ごとの山の色と材質（石炭・鉄鉱石。表の側の貨物の並びは `tools/vehicle_art.py` の `BULK_TYPES`）、後者は鋼材のコイルと木のくさび。#1185 |
 | `objects/smoke/blender/` | 煙 4 種のモデル（`smoke.py`）・煙だけの縮め方（`finish.py`。半透明を残す）・描くスクリプト（`render_smoke.py`）。[smoke.md](smoke.md) |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`。2 つめ以降の絵は `apartment_tile.py`・`apartment_gable.py`・`store_terrace.py`・`store_round.py`・`office_stone.py`・`office_brick.py` と、その部品 `parts_apartment_2.py`・`parts_store_2.py`・`parts_office_2.py`。年代の建物は `house_bungalow.py`・`house_dormer.py`・`house_garage.py`・`house_split_roof.py`・`house_flat_roof.py`・`house_solar.py`・`shop_roadside.py`・`shop_convenience.py`・`workshop_vault.py` と、その部品 `parts_roof_planes.py`・`parts_facade.py`・`parts_shopfront.py`、敷地 `site_house_era.py`・`site_shop_era.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
 | `objects/city/large_buildings/blender/` | 2×2 の百貨店 3 種と高層の事務所 3 種のモデル（`department_store_*.py`・`office_tower_*.py`）、共有の部品（`parts_large.py`）、描くスクリプト（`render_large_buildings.py`。[buildings.md](buildings.md) の「2×2 の建物の作り方」） |
@@ -45,7 +46,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/rail/passenger_coach_2/blender/` | 客車 2 形のモデル（`passenger_coach_2.py`。512 のセル・8 方向）と描くスクリプト（`render_passenger_coach_2.py`。#699） |
 | `objects/vehicle/rail/railcar_2/blender/`・`railcar_trailer_2/blender/` | 気動車 2 形・付随車 2 形のモデル（`railcar_2.py`・`railcar_trailer_2.py`。形は共有の `parts_dmu.py`。512 のセル・8 方向）と描くスクリプト（`render_railcar_2.py`・`render_railcar_trailer_2.py`。#713） |
 | `objects/vehicle/air/{airliner,airliner_dc3,airliner_constellation,airliner_prop}/blender/` | プロペラの旅客機 4 機のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`）。胴・翼・プロペラ・脚・地肌の仕上げの部品は共有の `objects/vehicle/air/blender/parts_air.py`（#766） |
-| `objects/vehicle/water/{ferry,cargo_ship,large_ferry,liner}/blender/` | 船 4 隻のモデル（旅客船・貨物船は 512 のセル、大型の 2 隻は 768・8 方向。貨物船は空と石炭の 2 行）と描くスクリプト（`render_*.py`）。船体・甲板の縁・窓・煙突・救命艇などの部品は共有の `objects/vehicle/water/blender/parts_ship.py`（#765） |
+| `objects/vehicle/water/{ferry,cargo_ship,large_ferry,liner}/blender/` | 船 4 隻のモデル（旅客船・貨物船は 512 のセル、大型の 2 隻は 768・8 方向。貨物船は空・石炭・鉄鉱石の 3 行）と描くスクリプト（`render_*.py`）。船体・甲板の縁・窓・煙突・救命艇などの部品は共有の `objects/vehicle/water/blender/parts_ship.py`（#765） |
 | `tools/blender/cells.py` | 大きい物（複数のタイルにまたがる産業）の 1 枚の絵をタイルごとのセルに切る（Pillow だけ。#831）。モデルが `TILES = (cx, cy, nx, ny)` を持つと `run.py` が「見えている面の足元がどのタイルか」を画素の値にした絵（`common.render_tile_ids`）も描き、縮めた絵の画素を持つタイルのセルへ入れる。セルを戻すと 1 枚の絵と画素まで同じ（描くたびに確かめる）。タイルが持つ画素が 256 のセルの窓をはみ出すと止まる |
 | `objects/industry/blender/`（夜の灯りを置いてタイルに切る `lit.py`、共有の部品）・`objects/industry/coal_chain/blender/`・`objects/industry/wood_chain/blender/`（製材所のモデル `sawmill.py` と描くスクリプト `render_sawmill.py`、植林地のモデル `forest_plantation.py`・部品 `parts_forest.py`・描くスクリプト `render_forest_plantation.py`、家具工場・家具店のモデル `furniture_factory.py`・`furniture_store.py`・部品 `parts_furniture.py`・描くスクリプト `render_furniture_*.py`） | 産業のモデルの共有の部品（`parts_industry.py`。柵・鉄構・梯子の太さ `t` は既定 1、細い線を減らすときに上げる。石炭の山・塊・雪の斑は炭鉱と発電所で使う `parts_coal.py`）と、発電所のモデル（`coal_power_plant.py`）・描くスクリプト（`render_coal_power_plant.py`。#831）、炭鉱のモデル（`coal_mine.py`）・描くスクリプト（`render_coal_mine.py`。#866） |
 | `tools/test_blender_art.py` | Blender 無しで流す検査（縮め方・特別な色・マスク・起動のコマンド・モデルの決まり・コミットした絵の形） |
@@ -119,9 +120,10 @@ def build(variant): ...   # その変種の物を作る
 
 決まり（色・置き場所・割合・本体の癖）は [player-color.md](player-color.md) の「夜と灯りの色」。ここはモデルの書き方。
 
-- 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社と役場の時計の文字盤の front、`glow`・`glow_dim` は大きなガラスの薄い front で、`glow` は双子の塔の窓と吹き抜け、`glow_dim` はアーケードの百貨店のガラス屋根）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
+- 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`molten` は溶けた鉄（奥の赤と手前の黄を重ねる。`lights.pour_molten`）、`ember` は溶けた鉄の照り返しの front、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社と役場の時計の文字盤の front、`glow`・`glow_dim` は大きなガラスの薄い front で、`glow` は双子の塔の窓と吹き抜け、`glow_dim` はアーケードの百貨店のガラス屋根）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
 - 街灯の足元の淡い光（#1126）: モデルが街灯の足元に `common.glow_point` を置くと、`run.py` が地面の円の明るさを描いた `<変種>_glow.png` も書く（`common.render_glow_mask`。手前の物に隠れた所は出ない）。合成は `lights.ground_glow`（`lights.apply` の後。駅舎は `objects/industry/blender/lit.py` の `layers`、本社は `render_headquarters.py`、旗の動く段は `tools/blender/motion.py` の `split`、競技場は `render_stadium.py`）。`glow_point` に `paved`（舗装の材質の名前）を渡すと、名前が `_<材質>` で終わる物（`Kit.flush` が材質ごとに作る物）の面だけに出る。冬の芝と舗装は同じ雪の材質になるので、材質でなく物の名前で分ける。値と置いてよい所は [player-color.md](player-color.md) の「夜と灯りの色」。
+- 地面より下（露天掘りの穴）を描くモデルは、場面の値 `tile_ground_z` に地面の高さを置く。タイル番号の絵は、それより 0.5m より深い面を、視線が地面と交わる点で決める（`common.render_tile_ids`。置かないと、穴の底が手前のタイルに入ってセルの下へはみ出す）。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を、多タイルは `--tiles 2x2`（`--back`・`--front` は左上のタイル）を足す。決めるのはゲームの画面）。
 - 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
 - 地面に広い光（`floor`）を楕円や斜めの四角で置くと、縁の角の画素が打ち消されず、昼に点線に見える。角の画素を打ち消さないのは、2 倍の表示で窓の縁に点が並ぶのを防ぐ決まり（`lights.py` の `corner`、[#938](https://github.com/128-bit-net/pak256/issues/938)）。広い光は避ける（`floor` の灯りの話。街灯の足元の光は上の項の別の作り）（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
@@ -161,10 +163,10 @@ def build(variant): ...   # その変種の物を作る
 
 ## 車両（郵便・トラック・路線バス）
 
-`pak256_city_bus`・`pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck`（#763）。トラックの 2 代目 `pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2`（#1088）。
+`pak256_city_bus`・`pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck`（#763）。トラックの 2 代目 `pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2`（#1088）。鋼材のトラック `pak256_steel_truck`（#1185）。
 
 - モデルは `objects/vehicle/road/<種類>/blender/<名前>.py`、描くスクリプトは `render_<名前>.py`（`tools/blender/render.py` の `road_vehicle`）。共通の部品は `tools/blender/road_vehicle_parts.py`（道路の車両と、積み荷をそろえる貨車の `wagon_parts.py` が読む。#762）。部品と `city_bus.py` は線路の車両の `vehicle_parts.py`（`hull`・`side_y`・`mesh`・`roof_profile`・`extrude_roof`）も読むので、そちらを直すと道路の絵も変わりうる。
-- 8 方向を 2048×256 のシートに並べる。積み荷の絵がある車両は、0 行 = 空、1 行目から積んだ絵（石炭・混載は 2 行、長物用は 3 行）。表（`.yaml`）は `draw_vehicles.py` が書く。
+- 8 方向を 2048×256 のシートに並べる。積み荷の絵がある車両は、0 行 = 空、1 行目から積んだ絵（石炭・長物用は 3 行、混載・鋼材は 2 行）。表（`.yaml`）は `draw_vehicles.py` が書く。
 - 1 台の描き方: `python -X utf8 objects/vehicle/road/<種類>/blender/render_<名前>.py`（`--out` で出力先、変種を指定すると途中の絵だけを描く）。
 - 検査は `tools/test_vehicle_road.py`（外接枠 ±2px は `draw_vehicles.py` の `parts`・`boxes` の形と比べる）と `tools/test_blender_art.py`。
 - 屋根の丸みは `vehicle_parts.extrude_roof` を使う（線路の車両と共通）。両端の面と下の面の頂点は、なめらかにする上の面と分けてある。共有すると、端の頂点の法線に端の面の向きが混ざり、長さ方向に明るさの差が出る（路線バスの屋根で、両端の明るさが (233,236,240)・(162,165,170) になった。分けると中ほどは 217〜219 にそろった。客車の真横の屋根も、左寄り 140・右寄り 101 が、分けるとどちらも 131 になった。#774）。丸い屋根を自分で組むときも分ける。
@@ -196,7 +198,7 @@ def build(variant): ...   # その変種の物を作る
 ## 船
 
 - 8 方向の RGBA。車両の拡大は掛けない（大型船は実物の 0.47 倍）。胴の真ん中が基準点、喫水線が z = 0。影は無い。会社の色の面は、船体の側面（喫水線の帯の上。色1）と煙突の本体（上の暗い帯を除く。色2）。下の色は灰（`parts_ship.UNDER`）。舷窓・錨の穴は `parts_ship.keep` で会社の色から守る。曲面なので `common.player_zone` を使う（下の「会社の色」）。[#822](https://github.com/128-bit-net/pak256/issues/822)
-- `render.vehicle()` に `cell`（大型船は 768）と `rows`（貨物船は `("empty", "Kohle")`。モデルの変種は `"<行>_<向き>"`）を渡す。
+- `render.vehicle()` に `cell`（大型船は 768）と `rows`（貨物船は `("empty", "Kohle", "Eisenerz")`。モデルの変種は `"<行>_<向き>"`）を渡す。
 - 表（`.yaml`）は `objects/vehicle/water/draw_ships.py` が書く。大きさを変えるときは、表とモデルの定数の両方を直す。選んだ案と値は [art-style.md](art-style.md) の 9 章。
 
 ## 停留所（バス停・トラックの荷役所・路面電車の停留所）

@@ -1,6 +1,6 @@
 """石炭の貨車（pak256_coal_wagon。#762）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz）。
 形は狭軌の石炭車と共有（tools/blender/wagon_parts.py の build_coal。#826）。ここは大きさだけを持つ:
 - 上の開いた鋼の 2 軸の無蓋車（灰。今の絵の色）。壁の下に暗い側ばり。側面と妻に縦の補強、上の縁、側面の真ん中に下ろし戸。中の床は暗い。
 - 走り装置は 2 軸（軸箱守・軸箱・重ね板ばね）。軸の間は暗い下回り（ブレーキの装置）。
@@ -12,7 +12,7 @@ from wagon_parts import build_coal
 
 CELL = 512
 ORIGIN_Y = 320
-ROWS = ("empty", "Kohle")
+ROWS = ("empty", "Kohle", "Eisenerz")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 # 実物の大きさ（draw_trains.py の辞書と同じ値。HEIGHT_M は壁の上、FLOOR_M は床の下面）

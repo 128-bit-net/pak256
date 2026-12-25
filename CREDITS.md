@@ -9,7 +9,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | 物（フォルダ） | 作者 | 作者の連絡先 | 改変 | 許諾 |
 |---|---|---|---|---|
 | `objects/airport/runway`・`objects/airport/taxiway`・`objects/airport/air_stop`・`objects/airport/air_depot`（滑走路・誘導路・空港の駅・格納庫。滑走路と誘導路の絵は数式、駅と格納庫の絵は Blender。滑走路と誘導路の値は pak128 の初期の物を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport.py`・`pavement.py`・`blender/` は MIT） |
-| `objects/airport/heliport`・`objects/airport/heliport_stop`（ヘリポートの離着陸場と乗り場。離着陸場の絵は数式、乗り場の絵は Blender。値は滑走路と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport.py`・`blender/` は MIT） |
+| `objects/airport/heliport`・`objects/airport/heliport_stop`・`objects/airport/heliport_through`（ヘリポートの離着陸場と乗り場。離着陸場の絵は数式、乗り場の絵は Blender。値は滑走路と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport.py`・`blender/` は MIT） |
 | `objects/airport/runway_large`・`objects/airport/runway_shoulder`・`objects/airport/taxiway_large`・`objects/airport/taxiway_shoulder`・`objects/airport/taxiway_shoulder_outer`・`objects/airport/runway_end`・`objects/airport/apron`・`objects/airport/air_stop_large`・`objects/airport/hangar_3x3`（大型の滑走路・誘導路・路肩、滑走路の端の飾り、大型の駐機場と 3×3 の格納庫。値は今の滑走路・誘導路に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_large.py`・`blender/` は MIT） |
 | `objects/airport/oneway_sign`（誘導路の一方通行の標識。路面の矢印） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_sign.py` は MIT） |
 | `objects/city/town_buildings`（役場・住宅・商業・工業 28 種。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_buildings.py` は MIT） |
@@ -25,6 +25,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/industry/coal_chain`（炭鉱と石炭火力の発電所。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_industry.py` は MIT） |
 | `objects/industry/wood_chain`（植林地・製材所・家具工場・家具店。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_wood_chain.py` は MIT） |
 | `objects/industry/oil_chain`（油田・製油所・給油所 2 つ。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_oil_chain.py` は MIT） |
+| `objects/industry/steel_chain`（鉄鉱山・製鉄所・建材店 2 つ。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_steel_chain.py` は MIT） |
 | `objects/industry/industry_art.py`（産業の表を書く部品） | pak256.LongScale チーム | | | MIT |
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は 1 画素ずつ描いた点の絵） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
 | `objects/river`（川 3 段。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
@@ -55,6 +56,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/air/airliner_constellation`（大型四発旅客機。絵は Blender で描いた（#766）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/monorail/monorail`（跨座式のモノレール。絵は Blender で描いた（#764）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）。`draw_monorail.py` と `blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/monorail/cargo_motor`（モノレールの貨物の動力車。絵は Blender で描いた（#1114）。値は docs/vehicles.md（#1080）。`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/vehicle/monorail/hopper_wagon`・`tank_wagon`（モノレールの石炭のホッパー車・タンク車。絵は Blender で描いた（#1174）。値は docs/vehicles.md。`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/monorail/container_wagon`（モノレールのコンテナの貨車。絵は Blender で描いた（#1114）。値は docs/vehicles.md（#1080）。`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/narrow/coal_wagon`（狭軌の石炭の貨車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/narrow/diesel_loco`（狭軌の小型ディーゼル機関車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
@@ -71,6 +73,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/rail/coal_wagon`（石炭の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/oil_wagon`（石油のタンク車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/log_wagon`（長物用の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
+| `objects/vehicle/rail/steel_wagon`（鋼材の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/mixed_wagon`（混載用の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/steam_loco`（蒸気機関車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/passenger_coach`（客車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
@@ -91,6 +94,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/road/coal_truck`（石炭トラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/oil_truck`（タンクローリー。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/log_truck`（長物用のトラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
+| `objects/vehicle/road/steel_truck`（鋼材のトラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/furniture_truck`（混載用のトラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/coal_truck_2`（石炭トラック 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/log_truck_2`（長物用のトラック 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
@@ -110,7 +114,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/wide/passenger_coach`（広軌の客車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/railcar`（広軌の気動車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/railcar_2`（広軌の気動車 2 形。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `objects/goods`（貨物 9 つ。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/goods`（貨物 11 個。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `infra`（道路・線路・路面軌道・運河・モノレール・狭軌・広軌の way、標準軌のレールだけの重ねる道、高架、橋、トンネル、車庫、架線、踏切。絵は AMI の Blender の描く道具で描き、路面・線路・高架・橋・坑口・踏切・架線などは pak256 の部品や材質に差し替えた（`tools/ami_way*.py`。車庫の絵は AMI の道具でなく pak256 が描いた。下の行）。dat は `tools/ami_way.py` が書き出す。建設費と維持費は、手本のある物は pak128 の機能上の数値と同じ） | 128na（AMI） | `128na/simutrans-addon-dev` | pak256.LongScale チーム（AMI の絵と寸法をもとに 256 の規格で描き直した） | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `infra/*/pak256_*_depot/` の PNG（車庫 7 種の絵。Blender で描いた物。`objects/station/depots/blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

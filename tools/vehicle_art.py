@@ -121,11 +121,25 @@ def dat_lines(spec, waytype, length, name=None, cell_size=None, freight=None):
     ]
 
 
+BULK_TYPES = ("Kohle", "Eisenerz")   # ばら積み（分類 2）の車両の freight_types。材質は tools/blender/bulk_loads.py（#1185）
+
+
+def freight_rows(spec):
+    """シートの行の名前（0 行 = 空、続いて積んだ絵）。モデルの ROWS と同じ並び。
+
+    freight_types（積み荷ごとの絵の貨物の名前）があればその全部、freight_image だけなら freight の 1 つ、どちらも無ければ空の 1 行。
+    """
+    if spec.get("freight_types"):
+        return ("empty", *spec["freight_types"])
+    return ("empty", spec["freight"]) if spec.get("freight_image") else ("empty",)
+
+
 def freight_lines(ref, types=None, has_image=False, comment="積み荷を積んだ絵（1 行）"):
     """dat の積んだ絵の行。ref(行, 向きの番号) はシートの行の絵の参照。
 
     types（貨物の名前の並び）があれば積み荷ごとの絵（freightimage[番号][向き] と freightimagetype[番号]。シートの 1 行目から）、
     has_image なら 1 行の積んだ絵、どちらも無ければ何も書かない。
+    本体は、名前の合う絵が無い貨物に 0 番の絵を使う。同じ分類の貨物が 2 つ以上あるときは、全部を types に並べる。
     """
     lines = []
     if types:

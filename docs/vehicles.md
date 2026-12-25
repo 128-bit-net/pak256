@@ -34,6 +34,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 石炭のトラック | `Praga_N_bulk`（1930） | 1 | `Kord_TT_bulk` |
 | タンクローリー | `Praga_N_Cistern`（1930） | 1 | `RVg_Type_S_Cistern`（1936） |
 | 長物用のトラック | `Wood_Truck_1`（1929） | 1 | `RVg-LK_Plank_Truck` |
+| 鋼材のトラック（#1185） | `RVg-LK_Steel_Truck`（1928〜1965） | 1 | なし（1930 年に走る鋼材の道路の車両は、ほかに牽かれる `PMNV_Steel_Trailer_0` だけ）。1930 年の `L*` は 17% で、帯（18〜38%）より 1 ポイント低い（黒字にしやすい側）。手本の値のままにした |
 | 混載用のトラック | `Goods_Truck_5`（1922） | 1 | `RVg-LK_Goods_Truck` |
 | 石炭のトラック 2 形（#1088） | `VSYS_Tatra_138`（1958〜1974） | 1 | `Bulk_Truck_2`（1955〜1974。12t・55km/h）・`RVg_1064_White_Bulk`（1942〜1962。10t・54km/h）。登場 1960 年に pak128 で走る石炭のトラックのうち、登場年が 1960 に近く、1960 年の道路の基準の速さ（60km/h）を超える物。[balance.md](balance.md) 1.1 の定員の決まりでは `Bulk_Truck_2`（12t）が近いが、55km/h で基準の速さに届かないので外した（この決まりの例外。pak256 の進捗管理が承認、2026-12-24） |
 | 長物用のトラック 2 形（#1088） | `Plank_Truck_2`（1970〜） | 2 | 1960 年に走る動力のある木材のトラックは 1 代目の手本の `Wood_Truck_1` だけなので、登場年が ±10 年の段に進んだ。`Wood_Truck_1` は 50km/h で 1960 年の基準の速さ（60km/h）に届かず、世代 2 で値を上げられないため（[balance.md](balance.md) 1.1 の探す順の例外。pak256 の進捗管理が承認、2026-12-24）。値は手本のまま（登場年だけ 1960） |
@@ -55,6 +56,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 石炭の貨車 | `RVg_Bulk_Waggon_00`（1850） | 1 | なし |
 | 石油のタンク車 | `fluid_03_CSD-556_Tank_Wagon`（1920。値だけを使い、登場年はほかの貨車にそろえて 1930） | 1 | `fluid_04_Esso_Tank_Wagon`（1940） |
 | 長物用の貨車 | `Holzwagen_0`（1880） | 1 | `Plank_waggon_1` |
+| 鋼材の貨車（#1185） | `Stahlwagen_3`（1912〜1980） | 1 | `Stahlwagen_2`（1880〜1940。25t・50km/h）。定員の基にする v0.7.0 の値が無いので、登場年が 1930 に近い方を選んだ。`L*` はどの機関車と組んでも帯（15〜44%）の中 |
 | 混載用の貨車 | `Goods_waggon_1`（1925） | 1 | `RVg-Goods_waggon` |
 | 路面電車 | `MHz_TRAM_1930`（1925） | 1 | `T_103`・`T_102`・`T_101`・`EM400_1` |
 | 旅客船 | `RVg-Steam_Passanger_Ship_0`（1867） | 3 | `Freya`・`brick_goelette`・`Gripsholm`・`RMS_Baltic` |
@@ -72,7 +74,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 道路の車両
 
-[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck` と、2 代目の `coal_truck_2`・`log_truck_2`・`furniture_truck_2`）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
+[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck` と、2 代目の `coal_truck_2`・`log_truck_2`・`furniture_truck_2`、鋼材の `steel_truck`）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -83,6 +85,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_coal_truck` | 石炭トラック / Coal Truck | `Kohle` | 7m（仮。2 軸の貨物車の大きさ）・2.5m・2.7m（運転席の上） | 8 | 6 | 42 | 30 | 80 | 2 | 157000 | 12 | 1930 |
 | `pak256_oil_truck` | タンクローリー / Tank Truck | `Oel` | 7.6m（仮）・2.4m・2.4m（運転台の上） | 8 | 6 | 40 | 30 | 90 | 4 | 154000 | 13 | 1930 |
 | `pak256_log_truck` | 長物用のトラック / Log Truck | `Holz` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 9 | 50 | 45 | 100 | 4 | 364000 | 23 | 1930 |
+| `pak256_steel_truck` | 鋼材のトラック / Steel Truck | `Stahl` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 6 | 42 | 38 | 90 | 3 | 114000 | 9 | 1930 |
 | `pak256_furniture_truck` | 混載用のトラック / Furniture Truck | `Moebel` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 8 | 45 | 35 | 70 | 3 | 415000 | 30 | 1930 |
 | `pak256_coal_truck_2` | 石炭トラック 2 形 / Coal Truck Mk II | `Kohle` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 15 | 65 | 132 | 60 | 11 | 547000 | 29 | 1960 |
 | `pak256_log_truck_2` | 長物用のトラック 2 形 / Log Truck Mk II | `Holz` | 7m（仮）・2.5m・2.7m（運転席の上） | 8 | 16 | 70 | 88 | 128 | 3 | 898000 | 41 | 1960 |
@@ -93,12 +96,14 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 値の手本は上の「値の手本」。
 - **低床の路面電車**（`pak256_lowfloor_tram_front`・`middle`・`rear`。[#1089](https://github.com/128-bit-net/pak256/issues/1089)）: 3 つの車両が 1 台の電車になる。前 → 中 → 後ろの順にだけつながる（先頭の車両だけを車庫で選ぶと、残りが並ぶ）。登場 1995、引退なし。値は pak128 の `T_221_Combino`（1992）の A・C・D を写した（速さ 80km/h。軌道の制限 80 と同じ）。運行費だけは手本の 2 倍（48・40・48）にした: 手本のままだと損益分岐の乗車率 `L*` が 10% で、同じ年の市電（32%）の 3 分の 1 になり得すぎるため。2 倍で登場年の `L*` は約 20%（路面電車の帯 9〜22% の中）。大きさは幅 2.2m・長さ 8.25m・4.95m・8.25m（`length` 5・3・5）で、合わせて 13 は 1 タイルの停留所に収まる。パンタグラフは中の車体だけ。絵は Blender（`tools/blender/lowfloor_tram_parts.py`）。
 - **登場年と引退年**: 世代 1 の登場年は、pak256 の開始年（`config/simuconf.tab` の `starting_year`）の 1930。世代 2 は `city_bus` 1958・`post_truck` 1957。引退年は `bus`（1963）・`mail_truck`（1965）と、1 代目のトラック 3 台（1968。2 代目の登場 1960 年の 8 年後）にあり、世代 2 には無い。トラックの 2 代目（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960）は [#1088](https://github.com/128-bit-net/pak256/issues/1088)。方針と一覧は [vehicle-eras.md](vehicle-eras.md)。
-- バス: 旅客を運ぶ。郵便のトラック: 運転席は前の 3 割（低い）、荷台の箱は後ろの 7 割。石炭のトラック: 赤い運転席と、上が開いた灰色の荷台。貨物は `Kohle` だけで、炭鉱の出力と発電所の入力と同じ貨物（本体は貨物の名前で結ぶ）。
-- 積み荷の絵: 石炭のトラック（シートの 2 行目。荷台に石炭の山）・長物用のトラック・混載用のトラックが持つ。バスと郵便のトラックは空の絵（`emptyimage`）だけ。連結（`constraint`）・煙（[smoke.md](smoke.md)）は書いていない。発車の音は [sound.md](sound.md)。
+- バス: 旅客を運ぶ。郵便のトラック: 運転席は前の 3 割（低い）、荷台の箱は後ろの 7 割。石炭のトラック: 赤い運転席と、上が開いた灰色の荷台。`freight` は `Kohle` で、炭鉱の出力と発電所の入力と同じ貨物（本体は貨物の名前で結ぶ）。同じ分類 2 の鉄鉱石（`Eisenerz`）も積める。
+- 積み荷の絵: 石炭のトラック（シートの 2 行目が石炭の山、3 行目が鉄鉱石の山）・長物用のトラック・混載用のトラック・鋼材のトラックが持つ。バスと郵便のトラックは空の絵（`emptyimage`）だけ。連結（`constraint`）・煙（[smoke.md](smoke.md)）は書いていない。発車の音は [sound.md](sound.md)。
 - **長物用と混載用のトラック**（[#249](https://github.com/128-bit-net/pak256/issues/249)。貨物は [goods.md](goods.md)、産業は [industry.md](industry.md)）。どちらも運転席と平らな荷台のトラックで、`style: boxes`・`length` 8（石炭のトラックと同じ長さ）。
   - 連結の指定・煙は書かない。発車の音は石炭のトラックと同じ。
   - **大きさ**: 手本は `Planck_Truck_0`（長さ 43px・幅 12px。pak128 の PNG の `sw`・`se` の外接枠を測った。[測った表](records/2026-11-26_scale-check.md) には無い）と `Goods_Truck_0`（47・15・16。測った表にある）の 2 倍で、どちらも `length` 8（目標の長さは 86px・94px で、描く長さは 90.5px）。高さは `Planck_Truck_0` を測っていないので、長物用は石炭のトラックと同じ 28px に合わせた仮。幅は 24px にそろえた（`Goods_Truck_0` の手本の 2 倍は 30px だが、郵便のトラックと同じ 24px に絞った。30px は試していない）。ゲームで走らせた結果は[記録](records/2026-12-02_wood-trucks.md)、幅を 24px に直した後は[記録](records/2026-12-13_truck-width.md)。
   - **分類と積み荷ごとの絵**: 本体は車両の `freight` の**分類**で積み荷を受ける。長物用は `freight: Holz` で、同じ分類 6 の `Bretter` も積める（`objects/goods/goods.yaml`）。絵は積み荷ごとに分けられる（`freightimage[番号][向き]` と `freightimagetype[番号]`。本体は積んでいる貨物の名前と `freightimagetype` が一致する絵を選び、一致しないときは番号 0 の絵、何も積まないときは `emptyimage`。`vehicle_desc.h` の `get_image_id`）ので、長物用はシートの 1 行目（空）の次に `Holz`（丸太を 2 段に積んだ山）・`Bretter`（淡い色の板の束）の 2 行を持つ。混載用は分類 1 の `Moebel`（`freight: Moebel`）で、積んだ絵は 1 行（色の違う箱を 3 つ並べた物）。貨物を足す・変えるときは、`freightimagetype` も合わせる。
+- **ばら積みの積み荷の絵**（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）: 石炭の車両（標準軌・狭軌の貨車、モノレールのホッパー車、トラック 2 形、貨物船）は、積んだ絵を石炭・鉄鉱石の 2 行持つ。表は `freight_types: vehicle_art.BULK_TYPES`、鉄鉱石の色と材質は `tools/blender/bulk_loads.py`（全部の車両で共通。石炭は、貨物船とトラック 2 形がそれぞれのモデルの材質を使う）。分類 2 の貨物を足すときは、この 2 か所と各車両の行を足す（足さないと、その貨物は 0 番の石炭の黒い山で表示される）。
+- **鋼材のトラックと貨車**（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）: 鋼材（`Stahl`）は分類 0 で、`freight: Stahl` の車両だけが運べる。どちらも低い平らな鋼の床に木のくさびが並び、積むと横に寝かせたコイル（丸めた鋼板。`tools/blender/steel_loads.py`）が載る。登場年は、ほかの世代 1 と同じ 1930 年（pak256 の開始年。製鉄所は 1856 年からあるので、鋼材を運べない年を作らない）で、引退年は書かない。トラックは 1930 年の登場に合わせて、1 代目のトラックの運転台で描いた。大きさは長物用のトラックと同じ。狭軌の車両と船は作っていない。
 - 旅客と郵便は、バス停（`pak256_bus_stop`。[stations.md](stations.md)）で積み降ろす。トラックの荷役所（`pak256_truck_stop`）は貨物だけで、旅客・郵便は扱わない。石炭は、炭鉱の脇と発電所の脇に置いた荷役所（[stations.md](stations.md)）で行う（最初の産業の連鎖。[goods.md](goods.md)・[industry.md](industry.md)）。
 - 車庫は `pak256_road_depot`（[stations.md](stations.md)）を使う。
 - 曲がり・十字路・坂・向かい合う 2 台のすれ違いの見え方はサイトの「道路の車両」の「本体の動きの注意」（確かめは [#116](https://github.com/128-bit-net/pak256/issues/116)。[記録](records/2026-11-26_truck-curves-passing.md)）。
@@ -142,6 +147,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_coal_wagon` | 石炭の貨車 / Coal Wagon | `Kohle` | 8.25m（仮）・2.6m・2.1m | 5 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1930 |
 | `pak256_oil_wagon` | 石油のタンク車 / Tank Wagon | `Oel` | 13.2m（仮）・2.4m・3.3m（胴の上） | 8 | 15 | 70 | 0 | 100 | 7 | 359000 | 7 | 1930 |
 | `pak256_log_wagon` | 長物用の貨車 / Log Wagon | `Holz` | 13.2m（仮）・2.2m・2.4m | 8 | 12 | 50 | 0 | 100 | 4 | 258000 | 7 | 1930 |
+| `pak256_steel_wagon` | 鋼材の貨車 / Steel Wagon | `Stahl` | 13.2m（仮）・2.4m・1.44m（両端の板の上。積むと 2.5m） | 8 | 30 | 70 | 0 | 100 | 8 | 490000 | 10 | 1930 |
 | `pak256_mixed_wagon` | 混載用の貨車 / Mixed Goods Wagon | `Moebel` | 13.2m（仮）・2.2m・2.4m | 8 | 20 | 90 | 0 | 100 | 16 | 999000 | 15 | 1930 |
 | `pak256_steam_loco` | 蒸気機関車 / Steam Locomotive | `None` | 16.5m・2.6m・4.5m | 10 | 0 | 112 | 1348 | 95 | 92 | 33722000 | 242 | 1930 |
 | `pak256_electric_loco` | 電気機関車 / Electric Locomotive | `None` | 13.2m・2.4m・5.1m（パンタグラフ込み。画面の高さは ×1.20 で 6.1m 相当） | 8 | 0 | 70 | 1323 | 100 | 102 | 42400000 | 284 | 1930 |
@@ -165,7 +171,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 気動車は動力あり（`engine_type: diesel`。架線の要らない種類にした）、付随車は動力なし。#46 の時点の連結の指定は付随車の `constraint[prev]`（気動車と付随車）だけだった。#250 で、機関車と郵便車も付随車の前に付けてよいことにした（下の「連結」の表。先頭にはならない）。気動車 1 両だけの編成も、ゲームで走って往復した（`rail_run.py --trailer 0`）。気動車だけが煙 `pak256_smoke_diesel` を出す（[smoke.md](smoke.md)）。気動車の発車の音は [sound.md](sound.md)（付随車は先頭にならないので付けない）。
 - **大きさと描き方**: 20m → `length=12`、512 のセル。車輪の下端は地面の高さ（`tools/vehicles.py` の `RAIL_WHEEL_DROP_PX = 0`）。線路の中心に描く（`footprint(…, centered=True)`）。気動車は両端に運転席（前面ガラス）、付随車は両端に貫通扉の窓。クリーム色の車体に緑の帯、床の下に暗い台車の帯。幅と高さは、描いた値で 3.9m・4.3m。
 - **機関車・郵便車・貨車**（[#250](https://github.com/128-bit-net/pak256/issues/250)。機関車でけん引する編成。貨物は [goods.md](goods.md)）。絵は、機関車・郵便車・貨車が Blender（`draw_trains.py` の箱は表と外接の検査用）。`draw_trains.py` の辞書に 1 件ずつ足した（`style` は `loco`・`mailvan`・`wagon`・`steam`。客車は `coach`）。
-  - **積む物**: 機関車は貨物を積まない（`freight: None`・`payload: 0`）。郵便車は `Post`、石炭の貨車は `Kohle`、長物用の貨車は `Holz`（同じ分類の `Bretter` も積める。[goods.md](goods.md)）、混載用の貨車は `Moebel`。
+  - **積む物**: 機関車は貨物を積まない（`freight: None`・`payload: 0`）。郵便車は `Post`、石炭の貨車は `Kohle`（同じ分類の `Eisenerz` も積める）、鋼材の貨車は `Stahl` だけ、長物用の貨車は `Holz`（同じ分類の `Bretter` も積める。[goods.md](goods.md)）、混載用の貨車は `Moebel`。
   - **連結**: 先頭になれるのは機関車（ディーゼル・蒸気・電気）と気動車（どれも指定が無い）、高速の電車の先頭車（前に何もつながない）。郵便車・貨車・付随車は先頭にならない。次の組み合わせにした（`constraint[prev]`。本体は前後の両方の指定を見る）。一覧は手で書かず、`draw_trains.py` の `couple` が辞書の `role` と `PREV_ROLES` から表の並び順で埋める（狭軌・広軌も同じ）。
     | 後ろにつなぐ車両 | 前に付けてよい車両 |
     |---|---|
@@ -173,11 +179,11 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
     | 付随車 | 気動車・付随車・機関車（ディーゼル）・郵便車 |
     | 電車の付随車（#714） | 電動車・電車の付随車だけ |
     | 客車（#668）・客車 2 形（#699） | 蒸気機関車・客車（2 種）・ディーゼル機関車（2 形）・電気機関車・郵便車 |
-    | 石炭・長物用・混載用の貨車 | 機関車・郵便車・3 種の貨車（貨車どうしは混ぜてよい） |
+    | 貨車（石炭・石油・長物用・鋼材・混載用） | 機関車・郵便車・貨車（貨車どうしは混ぜてよい） |
 
     機関車の後ろに、郵便車・付随車・貨車を続けられる（旅客の客車を引く編成も、貨物の編成も、機関車 + 郵便車 + 貨車の混合も組める）。貨車は気動車・付随車の後ろに直接はつながない（気動車 → 郵便車 → 貨車の並びは、指定の上では許される。3 両以上の並びはゲームで確かめていない）。気動車は指定が無いので、機関車・郵便車・貨車の後ろにも付く（本体の判定で確かめた。動力車を後ろに引く連結で、使い道は決めていない。仮）。気動車だけの編成・気動車 + 付随車の編成は今までのまま。
   - **大きさ**: 手本の 2 倍（[standards.md](standards.md) の 4 章「大きさ」の表。長さは 13.2m = `length` 8 が 4 種、石炭の貨車だけ 8.25m = 5）。512 のセルに気動車と同じ決まりで描く（`footprint(centered=True)`）。車体の幅・高さ・床の高さ・台車の幅は辞書の `width_m`・`height_m`・`floor_m`・`bogie_width_m`（書かなければ気動車の値）。機関車は青灰色の箱で、前後に運転席の窓、横に通風口、屋根に冷却ファンの面。郵便車は赤い箱に黄色い帯と引き戸（道路の郵便のトラックと同じ色）。貨車は上の開いた石炭の箱（灰色）、平らな床と四隅の柱の長物用・混載用の貨車（茶色の床）。
-  - **積んだ絵**: 貨車は空の絵（シートの 1 行目）と積んだ絵を持つ。石炭の貨車は石炭の山（1 行）、長物用の貨車は積み荷ごとに `Holz`（丸太を 2 段に積んだ山）・`Bretter`（淡い色の板の束）の 2 行（`freightimagetype`）、混載用の貨車は色の違う箱 3 つ（1 行）。積み荷の箱の並びと色は、道路の石炭・長物用・混載用のトラック（[上](#道路の車両)）と同じ。郵便車は空の絵だけ（`freight_image` なし）。
+  - **積んだ絵**: 貨車は空の絵（シートの 1 行目）と積んだ絵を持つ。石炭の貨車は石炭の山と鉄鉱石の山の 2 行（`freightimagetype`）、鋼材の貨車はコイル 5 本（1 行）、長物用の貨車は積み荷ごとに `Holz`（丸太を 2 段に積んだ山）・`Bretter`（淡い色の板の束）の 2 行（`freightimagetype`）、混載用の貨車は色の違う箱 3 つ（1 行）。積み荷の箱の並びと色は、道路の石炭・長物用・混載用のトラック（[上](#道路の車両)）と同じ。郵便車は空の絵だけ（`freight_image` なし）。
   - **音と煙**: 機関車は気動車と同じ発車の音（`pak256_railcar.wav`。[sound.md](sound.md)）と煙（`pak256_smoke_diesel`。[smoke.md](smoke.md)）。郵便車・貨車は先頭にならないので付けない。
   - **検査**: 辞書の項目から期待値を出す `tools/test_vehicle_rail.py` の `TestRailVehicles`（`test_coupling_follows_the_rules` が連結の決まりを、`test_loco_mail_van_and_wagons` が動力の割り振りを確かめる。積んだ絵は `test_loaded_rows_differ_from_empty_and_from_each_other`）。
   - **ゲームで確かめた結果**は[記録](records/2026-12-02_loco-wagons.md)。
@@ -236,7 +242,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200`、大型フェリーは `fixed_cost: 3000`、大型客船は `fixed_cost: 4000` も持つ。
 - 大型客船（[#667](https://github.com/128-bit-net/pak256/issues/667)）は旅客船の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.4 の順 1）。登場 1950 年、引退年なし。速さ 32km/h は運河の制限（60km/h）以下で、1950 年の基準の速さ（`config/speedbonus.tab` の `water=1900,24,1972,33` から約 30km/h）以上。`ferry`・`large_ferry` は、後継の登場年 + 8 年の **1958 年に引退**（`retire_year`）する。これで 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（検査: `tools/test_vehicle_eras.py`）。実物の長さ 175m・幅 22.6m は一般に知られる値で、ここでは確かめていない。年代設定を有効にしたときの買える船は、本体のコード（`descriptor/obj_base_desc.h` の `is_available` が引退年の月から外す）で読み、ゲームでの実測と収支の比（運行費を下げて `L*` を 50% にした。[記録](records/2026-12-19_ship-range.md)。κ は仮定）は、船では測っていない。運河の通り抜け（幅 10.6m の大型船）も未確認。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・セルが違う（同じページ）。基準点はどれも胴の真ん中で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
-- 貨物船だけが `freightimage`（甲板の石炭の山）を持つ。
+- 貨物船だけが `freightimage`（倉の石炭の山・鉄鉱石の山の 2 行。`freightimagetype` で分ける）を持つ。
 - 夜の灯り（[#963](https://github.com/128-bit-net/pak256/issues/963)）: 客室の窓が暖色、前の灯が白、後ろの灯が赤。貨物船は横と後ろの船室の窓と前後の灯り。操舵室・船橋の窓と舷窓は光らせない。決まりは [player-color.md](player-color.md) の「夜と灯りの色」。
 - 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。
 - 車庫は `pak256_canal_depot`。港は [stations.md](stations.md) の「港」。試験は `tools/vehicle_check/ship.nut`（`pak256_canal_depot` を使う。#334）。
@@ -250,17 +256,20 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_monorail` | モノレール / Monorail | `Passagiere` | 15m・3.0m・5.0m（裾の下端から） | 9 | 65 | 50 | 60 | 150 | 13 | 1300000 | 19 | 1930 |
 | `pak256_monorail_cargo_motor` | モノレールの貨物の動力車 / Monorail Cargo Motor | `None` | 10m・3.0m・5.0m（同上） | 6 | 0 | 50 | 300 | 150 | 13 | 4000000 | 100 | 1930 |
 | `pak256_monorail_container_wagon` | モノレールのコンテナの貨車 / Monorail Container Wagon | `Moebel` | 15m・3.0m・5.0m（同上） | 9 | 20 | 50 | 0 | 100 | 16 | 999000 | 15 | 1930 |
+| `pak256_monorail_coal_wagon` | モノレールの石炭のホッパー車 / Monorail Coal Hopper | `Kohle` | 15m・3.0m・5.0m（同上） | 9 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1930 |
+| `pak256_monorail_oil_wagon` | モノレールのタンク車 / Monorail Tank Wagon | `Oel` | 15m・3.0m・5.0m（同上） | 9 | 15 | 50 | 0 | 100 | 7 | 359000 | 7 | 1930 |
 
-- 値の手本は上の「値の手本」（`cost` を除く。#811）。引退年は書かない。貨物の 2 両は下。
+- 値の手本は上の「値の手本」（`cost` を除く。#811）。引退年は書かない。貨物の車両は下。
 - **貨物の列車**（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）: pak128 のモノレールは旅客と郵便だけで、貨物の貨車も動力車も無い。[balance.md](balance.md) の 1.2 で決めた。
   - `speed` と `gear` は、旅客の `pak256_monorail` と同じ手本 `yoshi_wup1900`（1901 年登場。1930 年に pak128 で走っているのはこの形で、次の `yoshi_wup1950` は 1950 年から）の値。動力車の `weight` も同じ。貨車の `payload`・`weight`・`cost`・`runningcost` は、同じ年の pak256 の混載貨車（`pak256_mixed_wagon`）の値（pak128 の手本を写した物）。
   - `power` 300 は、家具を満載した貨車 4 両（積んで 1 両 22t）を平らな所で 50km/h で引ける値（150 でも足りる。坂の余裕を見た）。`cost` と動力車の `runningcost` は、目標の範囲に入るように決めた。
   - 範囲は、同じ `waytype` で手本を写した車両が `pak256_monorail` の 1 台だけなので、1930 年の道路・線路・路面電車の旅客と貨物の車両 14 編成から取る（元が取れる年 3.6〜53 年、釣り合う乗車率 11〜34%、値段 ÷ 走る費用 10933〜132905）。14 編成は、`pak256_bus`・`pak256_mail_truck`・`pak256_coal_truck`・`pak256_furniture_truck`・`pak256_log_truck`・`pak256_oil_truck`・`pak256_tram`、気動車 `pak256_railcar` + 付随車、`pak256_diesel_loco` + 客車 3 両・混載貨車 5 両・石炭車 8 両・長物車 5 両・タンク車 5 両、`pak256_steam_loco` + 混載貨車 4 両（元が取れない気動車の単車は除く）。
   - 動力車 + 貨車 4 両（3 タイルのホームに入る 42 単位）は、値段 7996000・走る費用 160（値段 ÷ 走る費用 49975）・釣り合う乗車率 12%・元が取れる年 約 8 年（1930 年。満員の半分・走る時間の半分）。現役の間の `L*` の最大は 33%（2032 年）。
-- **貨物の連結**: 貨車は、動力車か貨車の後ろにだけつながる（`constraint[prev]`）。動力車には指定が無い。
+- **ホッパー車とタンク車**（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）: ホッパー車は石炭（`catg` 2。同じ分類の鉄鉱石も運ぶ）、タンク車は原油とガソリン（`catg` 3）。鋼材を運ぶモノレールは無い。値（`payload`・`cost`・`runningcost`・`weight`）は線路の石炭車（`pak256_coal_wagon`）・タンク車（`pak256_oil_wagon`）と同じ。家具の貨車が線路の混載貨車と同じ値なので、比を 1 にそろえた。`speed` はモノレールの 50。動力車 + 貨車 4 両の登場年の `L*`（`tools/lstar.py`）は、家具 12%・石炭 16%・原油 18%。台車と台枠はコンテナの貨車と同じ。ホッパー車の絵は、石炭と鉄鉱石で分かれる（シートは空・石炭・鉄鉱石の 3 行。積み荷の共通部品は `tools/blender/bulk_loads.py`。[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。ゲームでの確かめは[記録](records/2026-12-25_monorail-wagons.md)。
+- **貨物の連結**: 貨車は、動力車か貨車の後ろにだけつながる（`constraint[prev]`。3 種の貨車は混ぜてつなげる）。動力車には指定が無い。
 - **動力**: `engine_type: diesel`。電化を張らなくても走るようにした（pak256 にモノレールの電化の物は無い）。
 - **旅客の車両の連結**: 指定は無い。1 両で走り、何両でもつなげる。
-- **車庫の一覧での出方**（[#1164](https://github.com/128-bit-net/pak256/issues/1164)。全部の貨物の車両に当てはまる）: 本体は、定員のある車両の貨物と同じ種類（`catg`）を地図の産業が作らないとき、一覧から外す（フィルターの初期値「取扱い貨物のみ」。旅客と郵便は外れない。OTRP の `gui/depot_frame.cc` の `add_to_vehicle_list`、初期値は `simdepot.cc`、貨物の一覧は `simworld.cc` の `get_goods_list`。c0e87f65 で読んだ）。貨車は `constraint[prev]` があるので、先頭の車両を選ぶまでも出ない。モノレールの貨物は家具だけなので、家具の産業の無い地図では「すべて」にしないと出ない。画面は[記録](records/2026-12-25_monorail-freight-depot.md)。
+- **車庫の一覧での出方**（[#1164](https://github.com/128-bit-net/pak256/issues/1164)。全部の貨物の車両に当てはまる）: 本体は、定員のある車両の貨物と同じ種類（`catg`）を地図の産業が作らないとき、一覧から外す（フィルターの初期値「取扱い貨物のみ」。旅客と郵便は外れない。OTRP の `gui/depot_frame.cc` の `add_to_vehicle_list`、初期値は `simdepot.cc`、貨物の一覧は `simworld.cc` の `get_goods_list`。c0e87f65 で読んだ）。貨車は `constraint[prev]` があるので、先頭の車両を選ぶまでも出ない。画面を撮った 2026-12-25 の時点ではモノレールの貨物は家具だけだった。#1174 で石炭と原油・ガソリンの貨車を足し、石炭・鉄鉱石か石油の産業のある地図でも出る。画面は[記録](records/2026-12-25_monorail-freight-depot.md)。
 - **大きさ**: 旅客の車両は 15m → `length=9`、256 のセル。幅と高さは線路の車両の倍率で描く（幅 4.2m・高さ 6.0m）。手本は測っていないので、目標は決めていない。
 - **桁との合わせ方**: 桁は幅 2.24m・上面 1.85m。車体の裾（スカート）を地面まで下ろして桁の側面を隠し（奥側は桁自身が隠すので、手前側だけ描く。下）、床の下面を 2.4m にした。車体の端の面は桁の通る所を空けた。
 - **奥側の裾は描かない**（[#806](https://github.com/128-bit-net/pak256/issues/806)）: 桁の向こう側（カメラから見て奥）になる側の裾は、桁に隠れて見えないので描かない（点検蓋と端の足も）。手前側は残す。向きごとの扱い: s・w・n・e（斜め 45°）は奥側の裾を描かず、sw・ne（真横）も奥側は描かない（手前の裾と屋根に隠れるので絵は変わらない）、se・nw（端が正面を向く）は左右の足が桁の両脇に同じ奥行きで並ぶので両方残す。奥かどうかは `monorail.py` の `far_side` で決める（親の向きで回した Blender の y 軸 n とカメラの水平の向き（−1, 1）の内積が −0.1 より小さければ奥。Blender の `box` は y を反転して置くので、n はゲームの右の外向きの逆。本物の外向きの法線なら符号が逆になる）。検査は `tools/test_vehicle_monorail.py` の `test_far_skirt_is_not_drawn`（画素）。ゲームで、直線 4 方向・曲がり（斜めは 1 枚だけ）・1 段の坂を確かめ、車体が桁からずれても穴は見えなかった（高架・駅・トンネルの口は確かめていない。[記録](records/2026-12-21_monorail-far-skirt.md)）。

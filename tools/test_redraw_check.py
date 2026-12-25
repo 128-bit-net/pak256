@@ -6,6 +6,7 @@ import io
 import time
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -656,6 +657,68 @@ class RealInfraAffectedTest(unittest.TestCase):
                 self.assertFalse(glob.glob(os.path.join(R.ROOT, "objects", "**", f"{module}.py"), recursive=True), (name, module))
                 if os.path.isfile(os.path.join(tools, f"{module}.py")):
                     self.assertIn(f"{module}.py", set(ami_way.TOOL_FILES) | harmless, name)
+
+
+class SceneOnlyTest(TempRepo):
+    """--scene-only: 描かずに場面を比べて名前を出す（#1215）。比べる部品は代わりの物。"""
+
+    class Fake:
+        def __init__(self, draw):
+            self.draw, self.seen = draw, []
+
+        def why_draw(self, unit):
+            self.seen.append(unit)
+            return self.draw.get(unit)
+
+    def check(self, **kw):
+        def render(root, script, device=None):
+            raise AssertionError("描かない")
+
+        fake = self.Fake(kw.pop("draw", {}))
+        out = io.StringIO()
+        with mock.patch.object(R, "pick_changed", lambda root, scripts, base=None: list(scripts)), contextlib.redirect_stdout(out):
+            code = R.check_blender(self.root, (SCRIPT, SECOND), render=render, changed=True, scene_only=True, scene=fake, **kw)
+        return code, out.getvalue(), fake.seen
+
+    def test_lists_units_to_draw_without_drawing(self):
+        code, out, seen = self.check(draw={SECOND: "場面が違う"})
+        self.assertEqual((code, seen), (0, [SCRIPT, SECOND]), out)
+        self.assertIn("描く 1 本・場面が同じで描かない 1 本", out)
+        self.assertIn(f"--blender {SECOND}", out)
+
+    def test_nothing_to_draw(self):
+        _, out, _ = self.check()
+        self.assertIn("描く 0 本", out)
+        self.assertNotIn("手元で描くとき", out)
+
+    def test_shards_cover_every_unit_once_and_summary_adds_them(self):
+        folder = os.path.join(self.root, "build", "report")
+        seen = []
+        for k in (1, 2):
+            seen += self.check(shard=(k, 2), out=os.path.join(folder, f"scene-{k}.json"), draw={SCRIPT: "場面が違う"})[2]
+        self.assertEqual(sorted(seen), sorted((SCRIPT, SECOND)))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(R.summarize(folder, 2), 0, out.getvalue())
+            self.assertEqual(R.summarize(folder, 3), 1)
+        self.assertIn("描く 1 本", out.getvalue())
+        self.assertIn("比べた数が合わない", out.getvalue())
+        shutil.copy(os.path.join(folder, "scene-1.json"), os.path.join(folder, "scene-3.json"))   # 同じ組の重なり
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.summarize(folder, 2), 1)
+
+    def test_arguments(self):
+        got = R.parse_blender_args(["--changed", "--scene-only", "--base", "v1", "--shard", "2/8", "--out", "x.json"])
+        self.assertEqual((got["scene_only"], got["shard"], got["out"], got["base"]), (True, (2, 8), "x.json", "v1"))
+        for bad in (["--scene-only"], ["--changed", "--scene-only", "--no-scene"], ["--changed", "--scene-only", "--exact"],
+                    ["--changed", "--shard", "1/2"], ["--changed", "--scene-only", "--shard", "3/2"],
+                    ["--changed", "--scene-only", "--shard", "0/2"], ["--changed", "--out", "x"],
+                    ["--changed", "--scene-only", "--content"], ["--changed", "--scene-only", "--jobs", "2"]):
+            self.assertIsNone(R.parse_blender_args(bad), bad)
+
+    def test_unit_name_of_a_split_script_selects_only_that_unit(self):
+        units = ["objects/x/blender/render_b.py:office", "objects/x/blender/render_b.py:office_brick"]
+        self.assertEqual(R.match_blender(self.root, units[0], units), ([units[0]], False))
 
 
 class BlenderTest(TempRepo):

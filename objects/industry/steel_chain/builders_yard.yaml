@@ -1,0 +1,32 @@
+# 産業。この表は draw_steel_chain.py が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_builders_yard
+copyright: pak256.LongScale チーム
+# 建材店（1960 年からの形）。2x2。値は pak128 の MaterialsWholesales が目安。違いは docs/industry.md
+location: City
+mapcolor: 7
+distributionweight: 1
+inputgood: [Stahl, Bretter]
+inputcapacity: [400, 1200]
+inputsupplier: [0, 0]
+inputfactor: [100, 100]
+productivity: 400
+range: 140
+electricity_amount: 10
+electricity_boost: 100
+mail_demand: 20
+mail_boost: 500
+passenger_demand: 50
+passenger_boost: 1200
+needs_ground: 1
+intro_year: 1960
+dims: 2,2
+backimage:        # backimage[配置][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]。表は draw_steel_chain.py が書く
+  0:
+    0: {0: {0: {0: {0: builders_yard.0.0, 1: builders_yard.0.0, 2: builders_yard.2.0, 3: builders_yard.0.0}}}, 1: {0: {0: {0: builders_yard.0.1, 1: builders_yard.0.1, 2: builders_yard.2.1, 3: builders_yard.0.1}}}}
+    1: {0: {0: {0: {0: builders_yard.1.0, 1: builders_yard.1.0, 2: builders_yard.3.0, 3: builders_yard.1.0}}}, 1: {0: {0: {0: builders_yard.1.1, 1: builders_yard.1.1, 2: builders_yard.3.1, 3: builders_yard.1.1}}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0: {0: {0: {0: {0: builders_yard.4.0, 1: builders_yard.4.0, 2: builders_yard.6.0, 3: builders_yard.4.0}}}, 1: {0: {0: {0: builders_yard.4.1, 1: builders_yard.4.1, 2: builders_yard.6.1, 3: builders_yard.4.1}}}}
+    1: {0: {0: {0: {0: builders_yard.5.0, 1: builders_yard.5.0, 2: builders_yard.7.0, 3: builders_yard.5.0}}}, 1: {0: {0: {0: builders_yard.5.1, 1: builders_yard.5.1, 2: builders_yard.7.1, 3: builders_yard.5.1}}}}

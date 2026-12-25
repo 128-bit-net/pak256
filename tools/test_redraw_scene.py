@@ -165,6 +165,32 @@ class SceneTest(TempRepo):
             self.assertIn("場面が違う", scene.why_draw(render + ":a"))
             self.assertIsNone(scene.why_draw(render + ":b"))
 
+    def test_a_shared_model_is_compared_without_longer_sibling_kinds(self):
+        """apartment の足元は、apartment_gable などの変種を除いて組む（#1183）。"""
+        render = "objects/k/blender/render_k.py"
+        self.put(render, "import os\nSITE = os.path.join(os.path.dirname(__file__), 'ground.py')\n")
+        for name in ("apartment", "apartment_gable", "ground"):
+            self.put(f"objects/k/blender/{name}.py", "import bpy\nVARIANTS = ('v',)\n\n\ndef build(v):\n    return 1\n")
+        self.commit()
+        self.put("objects/k/blender/ground.py", "import bpy\nVARIANTS = ('v',)\n\n\ndef build(v):\n    return 2\n")
+        seen = []
+
+        def digest(tree, model, kind=None):
+            seen.append((os.path.basename(model), kind))
+            return [["v_raw.png", "x"]]
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            scene = S.Scene(self.root, (render,), lambda s: ("apartment", "apartment_gable"), "HEAD", digest=digest)
+            scene.why_draw(render + ":apartment")
+        self.assertIn(("ground.py", "apartment|apartment_gable"), seen)
+
+    def test_only_the_digest_readers_changing_draws_nothing_by_rule(self):
+        """値を読むだけの道具は、全部を描く一覧に入れない。描画に使う道具は入る。"""
+        for path in ("tools/blender/digest_run.py", "tools/blender/scene_digest.py"):
+            self.assertNotIn(path, S.ALWAYS_DRAW)
+        self.assertEqual(set(S.ALWAYS_DRAW), {f"tools/blender/{n}.py" for n in
+                                              ("device", "iconsize", "post", "priority", "render", "run", "slots")})
+
     def test_the_base_value_is_not_reused_after_the_reader_changes(self):
         with contextlib.redirect_stdout(io.StringIO()):
             scene = S.Scene(self.root, (RENDER,), lambda s: None, "HEAD", digest=self.digest)
@@ -204,6 +230,18 @@ class CheckBlenderTest(TempRepo):
             self.assertFalse(R.parse_blender_args(args)["scene"], args)
 
 
+def load_scene_digest():
+    """bpy の無い Python で scene_digest を読む。numpy は先に読む（patch.dict が後で sys.modules を戻すと、2 回目の読み込みに失敗する）。"""
+    import numpy  # noqa: F401
+    with mock.patch.dict(sys.modules, bpy=mock.MagicMock()):
+        sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+        try:
+            import scene_digest
+        finally:
+            sys.path.pop(0)
+    return scene_digest
+
+
 class RulesTest(unittest.TestCase):
     def test_a_part_whose_build_needs_more_arguments_is_not_a_model(self):
         self.assertTrue(S.one_argument_build("def build(variant):\n    pass\n"))
@@ -221,13 +259,54 @@ class RulesTest(unittest.TestCase):
     @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")
     def test_rounding_ignores_bevel_noise_on_round_values(self):
         """k/128 のような値が 1e-7 揺れても、同じ値になる（丸めの境に乗せない）。"""
-        with mock.patch.dict(sys.modules, bpy=mock.MagicMock()):
-            sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
-            self.addCleanup(sys.path.pop, 0)
-            import scene_digest
+        scene_digest = load_scene_digest()
         for value in (0.753125, 0.25, 0.375125):
             noisy = [array.array("f", [value + d]).tobytes() for d in (-1e-7, 0.0, 1e-7)]
             self.assertEqual(len({scene_digest._rounded(n) for n in noisy}), 1, value)
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")
+    def test_coarse_rounding_ignores_noise_on_a_fine_boundary(self):
+        """細かい刻みの境に乗る値（house_small の冬の UV）は、粗い刻みでは同じ値になる（#1183）。違う値は分かれる。"""
+        scene_digest = load_scene_digest()
+        value = (12652 - 0.3137) * 1e-5   # 1e-5 の刻みの境
+        noisy = [array.array("f", [value + d]).tobytes() for d in (-1e-7, 1e-7)]
+        self.assertEqual(len({scene_digest._rounded(n) for n in noisy}), 2)
+        self.assertEqual(len({scene_digest._rounded(n, 10) for n in noisy}), 1)
+        far = array.array("f", [value + 2e-4]).tobytes()
+        self.assertNotEqual(scene_digest._rounded(far, 10), scene_digest._rounded(noisy[0], 10))
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")
+    def test_mesh_attributes_are_rounded_by_type(self):
+        """UV は 1e-4、位置は 1e-5 の刻み。INT16_2D も読める。"""
+        scene_digest = load_scene_digest()
+
+        class Attr:
+            domain, name = "CORNER", "a"
+
+            def __init__(self, kind, values):
+                self.data_type, self.values = kind, values
+                size = scene_digest.ATTRIBUTES[kind][2]
+                self.data = self
+                self.n = len(values) // size
+
+            def __len__(self):
+                return self.n
+
+            def foreach_get(self, field, out):
+                out[:] = array.array(out.typecode, self.values)
+
+        def digest(kind, values):
+            empty = mock.MagicMock(__len__=lambda s: 0)
+            me = mock.MagicMock(attributes=[Attr(kind, values)], vertices=empty, edges=empty, loops=empty, polygons=empty)
+            out = []
+            scene_digest._mesh(me, out)
+            return b"".join(out)
+
+        near = (12651.6, 12652.4)   # 1e-5 の刻みでは分かれ、1e-4 では同じ
+        a, b = (v * 1e-5 for v in near)
+        self.assertEqual(digest("FLOAT2", [a, a]), digest("FLOAT2", [b, b]))
+        self.assertNotEqual(digest("FLOAT_VECTOR", [a, a, a]), digest("FLOAT_VECTOR", [b, b, b]))
+        self.assertNotEqual(digest("INT16_2D", [1, 2]), digest("INT16_2D", [1, 3]))
 
     def test_variant_of(self):
         self.assertEqual(S.variant_of("shop_b_summer_raw.png"), "shop_b_summer")
@@ -239,6 +318,8 @@ class RulesTest(unittest.TestCase):
         names = ("ref", "shop_a", "office_a")
         self.assertEqual(digest_run.kind_variants(names, "shop"), ["ref", "shop_a"])
         self.assertEqual(digest_run.kind_variants(names, "factory"), [])   # 名前で合う物が無ければ全部
+        names = ("ref", "apartment_site", "apartment_3_site", "apartment_gable_site")
+        self.assertEqual(digest_run.kind_variants(names, "apartment|apartment_gable"), ["ref", "apartment_site", "apartment_3_site"])
 
 
 MODEL_TEXT = """import math
