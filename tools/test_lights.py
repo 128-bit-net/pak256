@@ -170,6 +170,21 @@ class GroundGlowTest(unittest.TestCase):
         self.assertEqual((back.tobytes(), front.tobytes()), (before[0].tobytes(), before[1].tobytes()))
 
 
+    def test_pavement_only_leaves_other_things_alone(self):
+        back = Image.new("RGBA", (12, 8), (150, 148, 140, 255))
+        back.paste((90, 120, 60, 255), (6, 0, 12, 8))
+        front = Image.new("RGBA", (12, 8), (0, 0, 0, 0))
+        mask = Image.new("L", (24, 16), 255)
+        mask.paste(0, (5, 0, 6, 16))       # 絵の x = 2 は、標本の半分だけが舗装
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "glow.png")
+            Image.merge("RGB", (mask, mask, mask)).save(path)
+            lights.ground_glow_file(back, front, path)
+        self.assertIsNotNone(front.crop((0, 0, 2, 8)).getchannel("A").getbbox())
+        self.assertIsNone(front.crop((2, 0, 3, 8)).getchannel("A").getbbox())
+        self.assertIsNotNone(front.crop((3, 0, 6, 8)).getchannel("A").getbbox())
+        self.assertIsNone(front.crop((6, 0, 12, 8)).getchannel("A").getbbox())
+
     def test_glow_stays_where_the_mask_is(self):
         back = Image.new("RGBA", (12, 8), (150, 148, 140, 255))
         front = Image.new("RGBA", (12, 8), (0, 0, 0, 0))

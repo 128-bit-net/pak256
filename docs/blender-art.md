@@ -63,7 +63,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 
 ## 光の決まり
 
-光は太陽 1 つ（エネルギー 2.0、画面の左上から）と空（強さ 0.65）。**左下を向く面（SW）と右下を向く面（SE）の明るさの比が、PIL の絵の面の明るさ（`draw_buildings.py` の `LIT_SW = 1.0`・`LIT_SE = 0.78`。空港・産業などの PIL の物が使う）に近いこと**を決まりにする（0.75〜0.85）。確かめ: 同じ光で灰色の立方体を描き、2 つの壁の面の輝度の中央値の比を取る。2026-12-19 の結果は 0.815（SE ÷ SW）。インフラ（AMI の道・線路）の光とは別の決まり（インフラの値は未確認）。
+光は太陽 1 つ（エネルギー 2.0、画面の左上から）と空（強さ 0.65）。**左下を向く面（SW）と右下を向く面（SE）の明るさの比が、PIL の絵の面の明るさ（`draw_buildings.py` の `LIT_SW = 1.0`・`LIT_SE = 0.78`。Pillow で面を塗る部品の値）に近いこと**を決まりにする（0.75〜0.85）。確かめ: 同じ光で灰色の立方体を描き、2 つの壁の面の輝度の中央値の比を取る。2026-12-19 の結果は 0.815（SE ÷ SW）。インフラ（AMI の道・線路）の光とは別の決まり（インフラの値は未確認）。
 
 屋根の面は日向。窓ガラスは空を映すので、面の比には数えない。
 
@@ -101,7 +101,7 @@ def build(variant): ...   # その変種の物を作る
   - `bmesh` で作った面には、選んだ印（`f.select = True`）を付ける。印が無いと、角を丸めた後の面の並びが変わり、絵が変わることがある。
 - カメラ・光・縮尺（`common.setup`）は変えない。例外は起動のロゴの場面（`objects/gui/blender/logo_scene.py`）で、384 四方の絵の中で車両を右へ寄せるため `shift_x` だけを足す（縮尺・`shift_y` は既定と同じ値）。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
-- 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
+- 1 通りの街の建物は、今のゲームの向き（窓は SW・SE の面、戸は SW の面）で描く。向きの多い街の建物（1×1 の 8 通り、2×2 や正方形でない建物など）は [buildings.md](buildings.md)。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
 - 線路の車両の側面に横線（よろい戸など）を並べるときは、**間隔を 6px（0.84m）以上にして、線は 3px ほどの太さにする**。斜めの向きは横線が 2:1 の階段になるので、間隔 2〜3px はれんが積みに、4px（1 組が暗い 2px と明るい 2px）は 1/2 の縮小で市松に見える。会社の色は縮小で平均されず 1 画素が選ばれる。6px・太さ 3.2px は標準軌のディーゼル機関車 2 形の値（広軌は 7px・3.8px）で、1/4 では斜めの向きの線が途切れた濃淡になる（[#1029](https://github.com/128-bit-net/pak256/issues/1029)、2026-12-24。[art-style.md](art-style.md) の 4.17）。
 - 同じ高さで重なる面は、装置によって黒い穴（CPU）や明るい小片（GPU）になる。見せる面を決め、見せない方を内側（下）へ沈める（量は下の「同じ平面の検査」に合わせる。給油所 A の看板の基礎と植え込みの土が `Z0 + 0.25` で重なっていた。基礎を 0.02 上げると根元が明るい四角になり、土の下へ 0.02 沈めると消えた。#1109）。別の材質（オブジェクト）の重なりは `tools/blender/coplanar.py` で探せる（同じオブジェクトの中の面は挙げないので、同じ `Kit` の 1 回の `flush` でまとめた面どうしの重なりは出ない）。直すときは、CPU で描いた前後の拡大図で消えたのを確かめてから、GPU の描画を 1 回だけ流す。
 - ガラス（半透明の板）の後ろの面の重なりは、重なりの確かめの道具（`tools/blender/coplanar.py` と `docs/records/2026-12-22_furniture-ideas/check_model.py`）の「カメラから見えるか」の確かめで落ちる。ガラスの物を外してもう一度流す。
@@ -112,7 +112,7 @@ def build(variant): ...   # その変種の物を作る
 
 - 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社と役場の時計の文字盤の front、`glow`・`glow_dim` は大きなガラスの薄い front で、`glow` は双子の塔の窓と吹き抜け、`glow_dim` はアーケードの百貨店のガラス屋根）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
-- 街灯の足元の淡い光（#1126）: モデルが街灯の足元に `common.glow_point` を置くと、`run.py` が地面の円の明るさを描いた `<変種>_glow.png` も書く（`common.render_glow_mask`。手前の物に隠れた所は出ない）。合成は `lights.ground_glow`（`lights.apply` の後。今は駅舎の `objects/industry/blender/lit.py` の `layers`）。値と置いてよい所は [player-color.md](player-color.md) の「夜と灯りの色」。
+- 街灯の足元の淡い光（#1126）: モデルが街灯の足元に `common.glow_point` を置くと、`run.py` が地面の円の明るさを描いた `<変種>_glow.png` も書く（`common.render_glow_mask`。手前の物に隠れた所は出ない）。合成は `lights.ground_glow`（`lights.apply` の後。駅舎は `objects/industry/blender/lit.py` の `layers`、本社は `render_headquarters.py`、旗の動く段は `tools/blender/motion.py` の `split`、競技場は `render_stadium.py`）。`glow_point` に `paved`（舗装の材質の名前）を渡すと、名前が `_<材質>` で終わる物（`Kit.flush` が材質ごとに作る物）の面だけに出る。冬の芝と舗装は同じ雪の材質になるので、材質でなく物の名前で分ける。値と置いてよい所は [player-color.md](player-color.md) の「夜と灯りの色」。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を、多タイルは `--tiles 2x2`（`--back`・`--front` は左上のタイル）を足す。決めるのはゲームの画面）。
 - 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
 - 地面に広い光（`floor`）を楕円や斜めの四角で置くと、縁の角の画素が打ち消されず、昼に点線に見える。角の画素を打ち消さないのは、2 倍の表示で窓の縁に点が並ぶのを防ぐ決まり（`lights.py` の `corner`、[#938](https://github.com/128-bit-net/pak256/issues/938)）。広い光は避ける（`floor` の灯りの話。街灯の足元の光は上の項の別の作り）（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。

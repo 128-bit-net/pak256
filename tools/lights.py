@@ -6,6 +6,7 @@
 - "over": 絵の上に半透明で重ねる（建物の front。画像 1 枚の高さまで）。下の暗いガラスの明るさを段で変えられる。
 - "opaque": 絵の画素を不透明の光る色に置き換える（車両の窓・灯、画像 1 枚より上の階）。
 """
+import os
 from collections import Counter
 
 from specialcolors import SPECIAL, TRANSPARENT, safe
@@ -121,6 +122,7 @@ GLOW_COLOR = 0x4D4D4D
 GLOW_RADIUS = 3.0    # m。地面の上の円の半径
 GLOW_PEAK = 10.0     # 中心の濃さの指定（段。重みは (段 + 1) / 32）。縁は 0。ディザと切り捨てで、実際の段の最大は 9
 GLOW_HEIGHT = 1.2    # m。街灯の足元からこの高さまでの面を照らす（屋根・庇には当てない）
+GREEN = 6            # 緑が赤と青をこれより超える画素は、芝・植え込みが混ざった画素とみなす（ground_glow の pavement_only）
 _BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
 
@@ -147,9 +149,11 @@ def _fit_under(rgb, src, lv):
     return None
 
 
-def ground_glow(back, front, mask, ss):
+def ground_glow(back, front, mask, ss, pavement_only=False):
     """back と front（apply の返り値の RGBA。書き換える）に、ss 倍のマスク mask（値 = 明るさ 0〜255。中心が 255）の地面の光を重ねる。
-    絵の無い画素、front に灯りがある画素、特別な色（会社の色・灯り）の画素には置かない。段の境は 4×4 のディザで混ぜる。"""
+    絵の無い画素、front に灯りがある画素、特別な色（会社の色・灯り）の画素には置かない。段の境は 4×4 のディザで混ぜる。
+    pavement_only=True（マスクを舗装の面に絞った物。common.glow_point の paved）は、舗装がマスクの標本の全部に掛かる画素にだけ置き、
+    緑がかった画素にも置かない（舗装と芝・記念碑などの境で混ざった画素に、光の色を置かない）。"""
     if mask.size != (back.width * ss, back.height * ss):
         raise ValueError(f"光のマスクの大きさ {mask.size} が絵の {ss} 倍でない")
     mask = mask.convert("L") if mask.mode != "L" else mask
@@ -163,13 +167,27 @@ def ground_glow(back, front, mask, ss):
             r, g, b, a = bp[x, y]
             if a != 255 or op[x, y][3] or (r << 16 | g << 8 | b) in SPECIAL:
                 continue
-            t = GLOW_PEAK * sum(src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)) / (255 * ss * ss)
+            samples = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
+            if pavement_only and (not all(samples) or g > max(r, b) + GREEN):
+                continue
+            t = GLOW_PEAK * sum(samples) / (255 * ss * ss)
             fit = _fit_under((r, g, b), light, int(t + (_BAYER[y % 4][x % 4] + 0.5) / 16) - 1)
             if fit is None:
                 continue
             lv, under = fit
             op[x, y] = _rgb(GLOW_COLOR) + (alpha_of(lv),)
             bp[x, y] = safe(under) + (255,)
+
+
+def ground_glow_file(back, front, path):
+    """光のマスクのファイル（common.render_glow_mask の <変種>_glow.png）を読んで、ground_glow を掛ける。"""
+    from PIL import Image     # このモジュールは Blender の中でも読むので、Pillow はここで読む
+
+    if not os.path.isfile(path):
+        raise SystemExit(f"光のマスクが無い: {path}")
+    with Image.open(path) as im:
+        mask = im.convert("RGBA").getchannel("R")
+    ground_glow(back, front, mask, mask.width // back.width, pavement_only=True)
 
 
 def pick(values):

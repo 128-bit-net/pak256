@@ -16,6 +16,7 @@ ROOT = os.path.dirname(HERE)
 FOLDER = os.path.join(ROOT, "objects", "city", "attraction")
 sys.path[:0] = [HERE, FOLDER]
 import draw_attraction as D  # noqa: E402
+import lights  # noqa: E402
 import town_mix  # noqa: E402
 
 CELL, N = D.CELL, D.N
@@ -24,6 +25,19 @@ CELL, N = D.CELL, D.N
 class StadiumTest(unittest.TestCase):
     def test_counted_in_town_mix(self):
         self.assertIn("attraction", town_mix.CITY_DIRS)
+
+    def test_street_lamp_glow(self):
+        """4 つの向き × 夏・雪の front に、街灯の足元の淡い光がある（#1126）。ほかの灯りの段は lights.MIN_LEVEL より下がらないので、薄い画素で見分ける（競技場の薄い灯り floor の色は別）。"""
+        with Image.open(os.path.join(FOLDER, "stadium.png")) as im:
+            im = im.convert("RGBA")
+        side = im.width // 4            # 1 つの向きの幅。行は back の夏・雪、front の夏・雪
+        for d in range(4):
+            for row in (2, 3):
+                with self.subTest(layout=d, row=row):
+                    part = im.crop((d * side, row * side, (d + 1) * side, (row + 1) * side))
+                    faint = sum(1 for p in part.get_flattened_data()
+                                if p[3] and p[:3] == lights._rgb(lights.GLOW_COLOR) and lights.level(p[3]) < lights.MIN_LEVEL)
+                    self.assertGreater(faint, 100)
 
     def test_table(self):
         for b in D.BUILDINGS:

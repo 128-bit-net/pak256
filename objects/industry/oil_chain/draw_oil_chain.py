@@ -1,6 +1,6 @@
 """油田・製油所・給油所の表を書き出す（docs/industry.md）。MIT License。
 
-- 座標とシートの並び、描く部品、表を書く部品は ../industry_art.py。
+- 座標とシートの並び、表を書く部品は ../industry_art.py。
 
 使い方（Pillow が要る。書き出した表は git に入れる）:
     python -X utf8 objects/industry/oil_chain/draw_oil_chain.py
@@ -12,16 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import industry_art as art  # noqa: E402
 
-CONCRETE = (166, 164, 158)
-
-
-def scene_box(t, snow=False):
-    size = t.tx  # 仮の絵。本番の絵は Blender が描く
-    t.box(2, 24, 2, 24, 0, 6.0, (140, 140, 140 + size), CONCRETE)
-
 
 OIL_FIELD = dict(
-    key="oil_field", name="pak256_oil_field", w=2, h=2, seasons=2, scene=scene_box,
+    key="oil_field", name="pak256_oil_field", w=2, h=2, seasons=2,
     lit=True,
     # ポンプの首振り。8 コマで 1 往復（2 秒）。ポンプの腕と頭が 4 つのタイルすべてに掛かる
     anim={"phases": 8, "time": 250, "tiles": [(0, 0), (1, 0), (0, 1), (1, 1)]},
@@ -40,7 +33,7 @@ OIL_FIELD = dict(
 STACK = (42.45, 44.75, 11.45, 13.75, 29.0)  # 煙突の x0, x1, y0, y1（m）と上端の高さ
 
 REFINERY = dict(
-    key="refinery", name="pak256_refinery", w=3, h=3, seasons=2, scene=scene_box,
+    key="refinery", name="pak256_refinery", w=3, h=3, seasons=2,
     lit=True, png_by="blender/render_refinery.py",
     chimney=STACK,
     dat={
@@ -70,7 +63,7 @@ def station(key, name, intro, retire, note):
     }
     if retire:
         dat["retire_year"] = retire
-    return dict(key=key, name=name, w=1, h=1, seasons=2, scene=scene_box, lit=True, png_by=f"blender/render_{key}.py", dat=dat, note=note)
+    return dict(key=key, name=name, w=1, h=1, seasons=2, lit=True, png_by=f"blender/render_{key}.py", dat=dat, note=note)
 
 
 GAS_A = station("gas_station_a", "pak256_gas_station_1930", 1921, 1970,
