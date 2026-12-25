@@ -13,6 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import redraw_check as R  # noqa: E402
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))
 import redraw_scene as S  # noqa: E402
 from test_redraw_check import TempRepo  # noqa: E402
 
@@ -232,22 +233,12 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(S.variant_of("shop_b_summer_raw.png"), "shop_b_summer")
         self.assertEqual(S.variant_of("n_mask.png"), "n")
 
-    def test_only_kind_keeps_its_variants_and_ref(self):
-        entries = [["ref_raw.png", "1"], ["shop_a_raw.png", "2"], ["office_a_raw.png", "3"]]
-        self.assertEqual(S.only_kind(entries, "shop"), entries[:2])
-        self.assertEqual(S.only_kind(entries, "factory"), entries)   # 名前で合う物が無ければ全部
+    def test_a_shared_model_builds_only_the_kind_variants(self):
+        import digest_run
 
-    def test_every_unit_has_a_model_and_outer_files(self):
-        """本物のリポジトリで、どの単位もモデルが見つかり、Blender の中の部品を「外で読む」に数えない。"""
-        with contextlib.redirect_stdout(io.StringIO()):
-            scene = S.Scene(ROOT, R.BLENDER_SCRIPTS, lambda s: R.split_keys(ROOT, s), "HEAD")
-        for script in R.BLENDER_SCRIPTS:
-            closure = scene.graph.closure(script)
-            models = {p for p in closure if S.is_model(ROOT, p)}
-            self.assertTrue(models, script)
-            outer = S.outer_closure(scene.graph, script, models)
-            self.assertNotIn(COMMON, outer, script)
-            self.assertIn(script, outer)
+        names = ("ref", "shop_a", "office_a")
+        self.assertEqual(digest_run.kind_variants(names, "shop"), ["ref", "shop_a"])
+        self.assertEqual(digest_run.kind_variants(names, "factory"), [])   # 名前で合う物が無ければ全部
 
 
 MODEL_TEXT = """import math

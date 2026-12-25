@@ -154,15 +154,8 @@ def variant_of(picture):
     return stem
 
 
-def only_kind(entries, kind):
-    """物ごとに分けて流すとき、ほかの物とも共有するモデル（足元など）の値を、その物の変種（と ref）に絞る。
-    名前で合う物が無ければ、全部（迷うときは多く比べる）。"""
-    picked = [e for e in entries if variant_of(e[0]) == "ref" or variant_of(e[0]).startswith(kind + "_")]
-    return picked if any(variant_of(e[0]) != "ref" for e in picked) else entries
-
-
-def blender_digest(tree, model, report=print):
-    """tree の model を描かずに組んで、値の並びを返す。Blender の枠を 1 つ取る。"""
+def blender_digest(tree, model, kind=None, report=print):
+    """tree の model を描かずに組んで、値の並びを返す。Blender の枠を 1 つ取る。kind を渡すと、その物の変種だけを組む。"""
     import render
     import slots
 
@@ -171,7 +164,8 @@ def blender_digest(tree, model, report=print):
     held = []
     with tempfile.TemporaryDirectory() as work:
         out = os.path.join(work, "digest.txt")
-        env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PAK256_SCENE_DIGEST=out, PAK256_BLENDER_DEVICE="cpu")
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PAK256_SCENE_DIGEST=out, PAK256_BLENDER_DEVICE="cpu",
+                   PAK256_SCENE_KIND=kind or "")
         cmd = [blender, "--threads", "2", "-b", "--factory-startup", "--python-exit-code", "1", "--python",
                os.path.join(HERE, "blender", "digest_run.py"), "--", tree, os.path.join(tree, model), work]
         try:
@@ -197,13 +191,13 @@ class Scene:
 
     def __init__(self, root, scripts, keys_of, base=None, digest=None, report=print):
         """scripts は描くスクリプトの全部、keys_of(script) は物ごとに分ける物の名前（分けなければ None）。
-        digest(tree, model) は値の並び（試験で差し替える）。"""
+        digest(tree, model, kind=None) は値の並び（試験で差し替える。kind は共有のモデルのときだけ渡す）。"""
         self.root, self.keys_of = root, keys_of
         self.base, self.changed = rs.changed_files(root, base)
         files = rs.repo_files(root)
         self.graph = rs.Graph(root, sorted(set(files) | set(self.changed)))
         self.outputs = rs.output_files(set(files) | set(self.changed), scripts)
-        self.digest = digest or (lambda tree, model: blender_digest(tree, model, report))
+        self.digest = digest or (lambda tree, model, kind=None: blender_digest(tree, model, kind, report))
         self.cache = {}
         self._drawing = self.select_all(scripts) or self.drawing_changed() or ""
 
@@ -272,12 +266,11 @@ class Scene:
         for model in sorted(models):
             if not os.path.isfile(os.path.join(self.root, model)):
                 return f"モデルが無くなった: {model}"
+            shared = kind if kind and model != f"{os.path.dirname(script)}/{kind}.py" else None
             try:
-                old, new = self.both(model)
+                old, new = self.both(model, shared)
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, tarfile.TarError) as error:
                 return f"場面の値を作れない: {model}: {error}"
-            if kind and model != f"{os.path.dirname(script)}/{kind}.py":
-                old, new = only_kind(old, kind), only_kind(new, kind)
             if not new or old != new:
                 differ = sorted({variant_of(e[0]) for e in set(map(tuple, old)) ^ set(map(tuple, new))})
                 return f"場面が違う: {model}（{' '.join(differ[:4])}{' ほか' if len(differ) > 4 else ''}）"
@@ -285,19 +278,19 @@ class Scene:
 
     # ---- 場面の値 ----
 
-    def both(self, model):
+    def both(self, model, kind=None):
         """(基点の値, 今の値)。それぞれ [(絵の名前, 値), ...]。1 回の検査の中では 1 度だけ作る。"""
-        if model not in self.cache:
+        if (model, kind) not in self.cache:
             with ThreadPoolExecutor(max_workers=2) as pool:
-                old = pool.submit(self.base_digest, model)
-                new = pool.submit(self.digest, self.root, model)
-                self.cache[model] = (old.result(), new.result())
-        return self.cache[model]
+                old = pool.submit(self.base_digest, model, kind)
+                new = pool.submit(self.digest, self.root, model, *([kind] if kind else []))
+                self.cache[model, kind] = (old.result(), new.result())
+        return self.cache[model, kind]
 
     def scene_dir(self):
         return os.path.join(self.root, "build", "redraw", "scene")
 
-    def base_digest(self, model):
+    def base_digest(self, model, kind=None):
         """基点の写しの値。値の読み方と Blender が同じなら、前の回に取っておいた物を使う。"""
         path = os.path.join(self.scene_dir(), f"{self.base}-{self.tool_key()}.json")
         try:
@@ -305,12 +298,13 @@ class Scene:
                 saved = json.load(f)
         except (OSError, ValueError):
             saved = {}
-        if model not in saved:
-            saved[model] = self.digest(self.base_tree(), model)
+        name = f"{model}:{kind}" if kind else model
+        if name not in saved:
+            saved[name] = self.digest(self.base_tree(), model, *([kind] if kind else []))
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(saved, f)
-        return [list(e) for e in saved[model]]
+        return [list(e) for e in saved[name]]
 
     def tool_key(self):
         """基点の値を使い回せるかを見る値: 値の読み方のファイルと、Blender の実行ファイル。"""

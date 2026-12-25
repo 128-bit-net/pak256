@@ -12,6 +12,13 @@ import runpy
 import sys
 
 DIGEST_ENV = "PAK256_SCENE_DIGEST"
+KIND_ENV = "PAK256_SCENE_KIND"
+
+
+def kind_variants(names, kind):
+    """その物の変種（と ref）。名前で合う物が無ければ、空（run.py は全部を組む。迷うときは多く比べる）。"""
+    picked = [v for v in names if v == "ref" or v.startswith(kind + "_")]
+    return picked if any(v != "ref" for v in picked) else []
 
 
 def main():
@@ -31,8 +38,17 @@ def main():
             f.write(f"{os.path.basename(picture)}\t{scene_digest.scene()}\n")
 
     common.render = record
-    sys.argv = sys.argv[:sys.argv.index("--") + 1] + [model, outdir]
+    variants = []
+    kind = os.environ.get(KIND_ENV)
+    if kind:   # 物ごとに分けて流すときの、ほかの物とも共有するモデル（足元など）は、その物の変種だけを組む
+        sys.path.insert(0, os.path.dirname(model))
+        spec = importlib.util.spec_from_file_location("digest_model", model)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        variants = kind_variants(mod.VARIANTS, kind)
+    sys.argv = sys.argv[:sys.argv.index("--") + 1] + [model, outdir, *variants]
     runpy.run_path(os.path.join(blender, "run.py"), run_name="__main__")
 
 
-main()
+if __name__ == "__main__":
+    main()
