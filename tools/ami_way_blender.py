@@ -195,7 +195,7 @@ def tunnel_snow():
     sheetlib の中で差し替える。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
     import bpy
     scope = R.tunnel_sheet.__globals__
-    depot_scope = R.depot_sheet.__globals__
+    ami_depot = R.depot   # AMI の車庫のモジュール（屋根の雪の材質を借りる。AMI は depot_sheet を消した）
     build, track_skin, render_cell = scope["build_road"], scope["track_profile_skin"], scope["render_cell"]
     roads, roofs = [], []
 
@@ -216,7 +216,7 @@ def tunnel_snow():
         for hood in hoods if "_snow_" in cell else ():
             mats = hood.data.materials
             if not any(m.name.startswith("depot_roof_snow") for m in mats):
-                mats.append(depot_scope["_depot_mat"](depot_scope["_M_DEPOT_ROOF_SNOW"]))
+                mats.append(ami_depot._depot_mat(ami_depot._M_DEPOT_ROOF_SNOW))
             index = next(i for i, m in enumerate(mats) if m.name.startswith("depot_roof_snow"))
             for face in hood.data.polygons:
                 if face.normal.z > 0.3:
@@ -465,8 +465,9 @@ def tunnel(name, profile, mask=lambda draw: draw()):
     inside = tunnel_inside()
     portal = tunnel_portal(f"pak256_portal_{SPEC['kind']}")
     wide = broad_mouth()
+    lower = lower_mouth()
     draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN, broad=wide,
-                                                **tunnel_split(SPEC["kind"]))), check(), walls(), inside())
+                                                **tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())
     return lambda: (draw(), portal())
 
 
@@ -578,6 +579,51 @@ def tunnel_portal(name):
             raise SystemExit(f"[ami_way] 広い坑口の内側の壁を戻す直しが当たらない（AMI の _split_portal が変わった）: {sorted(kept)}")
         if len(hits) != 8 * len(broad_ends()):
             raise SystemExit(f"[ami_way] 坑口の部品の差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: {sorted(hits)}")
+
+    return check
+
+
+def lower_mouth():
+    """差し替え: 線路・モノレールの坑口の躯体と雪を、線路より 2px 下げて地面の坂の縁にそろえる（#1210）。
+    AMI の tunnel_sheet は躯体も線路の基準位置（地面の菱形より 1px の倍率分上。BALLAST_DY）で描くので、雪の土地では口の下の縁に
+    地面が白い線で見えた（道路の坑口は地面にそろっている）。躯体を奥と手前に分ける描画（_split_portal。AMI が中で描くのは躯体と部品だけ）の
+    あいだだけ基準位置を地面に戻し、持ち分も同じだけ下げる。中の線路と床は動かさない。穴の中の暗い壁も同じだけ下げる。
+    躯体の抜き形（車両の通る空間）も一緒に下がるので、手前の絵の口の上の縁は車両に 2px 深くかぶる（道路の坑口と同じ高さになる）。
+    AMI が躯体の基準位置を直したら二重に下がるので、呼ばれた時の基準位置が線路の位置でなければ止める。
+    tunnel_portal の後（_split_portal を包んだ後）に呼ぶ。返す関数は、描いた後に当たりを確かめる。"""
+    import bpy
+    import numpy as np
+    scope = R.tunnel_sheet.__globals__
+    split, render_cell, set_anchor = scope["_split_portal"], scope["render_cell"], scope["set_anchor"]
+    px = -scope["BALLAST_DY"]
+    ground = 128 * scope["SCALE"]
+    hits, walls = set(), set()
+
+    def lowered_split(cell, back_path, own, *rest):
+        cell_px = scope["CELL"]
+        if abs(bpy.context.scene.camera.data.shift_y - (ground - px - cell_px / 2) / cell_px) > 1e-5:
+            raise SystemExit("[ami_way] 坑口の躯体の基準位置が線路の位置でない（AMI が直していたら、坑口を下げる差し替えを外す）")
+        set_anchor(ground)
+        try:
+            front = split(cell, back_path, np.roll(own, px, axis=0), *rest)
+        finally:
+            set_anchor(ground - px)
+        hits.add(cell)
+        return front
+
+    def lowered_dark(cell, *args, **kw):
+        dark = bpy.data.objects.get("dark") if cell.endswith("_back") else None
+        if dark is not None:
+            dark.location.z -= px * scope["H"] / (16 * scope["SCALE"])
+            walls.add(cell)
+        return render_cell(cell, *args, **kw)
+
+    scope.update(_split_portal=lowered_split, render_cell=lowered_dark)
+
+    def check():
+        if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {"m"}):
+            raise SystemExit("[ami_way] 坑口を下げる差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: "
+                             f"躯体 {sorted(hits)}・暗い壁 {sorted(walls)}")
 
     return check
 
@@ -1062,9 +1108,15 @@ def canal_crossing(name):
 
         return draw
     check_water = water_from_way(canal + ".png")
+    # AMI の桁の縁の塗り直し（_paint_deck_edge。#1297）は、列ごとにいちばん近い道路の画素の色を写すので、256 では縁の白線と舗装が
+    # 交互に写って手前の面が縦じまになる。pak256 は塗らず、前の絵（暗い縁）のままにする
+    painted = []
+    override(R.canal_crossing_sheet, {"_paint_deck_edge": lambda v: lambda back, road, kind: painted.append(1) or back})
 
     def draw_road():
         R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png", **parts)
+        if not painted:
+            raise SystemExit("[ami_way] 跳ね橋の桁の縁の塗り直しを止める差し替えが当たらない（AMI の _paint_deck_edge の呼び方が変わった）")
         check_water()
 
     return draw_road
@@ -1079,9 +1131,10 @@ def deck_target(name, kind, mask):
         if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない
             open_switch_mouths()
         check = deck_curb() if SPEC.get("deck_curb") else None
+        owns = ami_way_hooks.own_of_layers(R.road_sheet.__globals__)
         deck = ami_way_deck.install(R, profile, True, kind == "road_bridge", (SIDEWALK_SUMMER, SIDEWALK_SNOW))
         piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
-        return lambda: (mask(lambda: R.road_sheet(name)), check and check(), deck(), piers(), surface())
+        return lambda: (mask(lambda: R.road_sheet(name)), owns(), check and check(), deck(), piers(), surface())
     if kind in ("elevated", "bridge"):
         profile = track_profile(name, front_row=4)
         # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない

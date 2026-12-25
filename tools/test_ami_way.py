@@ -14,7 +14,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
@@ -429,6 +429,50 @@ class CommittedTest(unittest.TestCase):
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
                     self.assertIsNone(sheet.crop(box).getcolors(1), (name, row, col))  # 2 色以上ある（1 色を超えると None で、そこで数えるのをやめる）
+
+
+class SeamTest(unittest.TestCase):
+    """コミットした絵の、地面や壁とそろえる所（#1210）。"""
+
+    def sheet(self, folder, name):
+        with Image.open(os.path.join(ami_way.ROOT, "infra", folder, name, name + ".png")) as im:
+            return im.convert("RGB")
+
+    def test_rail_tunnel_portals_sit_on_the_ground_like_road(self):
+        """線路・モノレールの坑口の上端は、道路の坑口（地面にそろう）と同じ高さ。下げる前は 2px 上だった。"""
+        def edges(folder, name, rows, side):
+            im, out = self.sheet(folder, name), []
+            for row in rows:
+                for col in (2, 3, 4, 5):
+                    mask = ImageChops.difference(im.crop((col * 512, row * 512, col * 512 + 512, row * 512 + 512)),
+                                                 Image.new("RGB", (512, 512), (231, 255, 255)))
+                    out.append(mask.getbbox()[side])
+            return out
+
+        def tops(folder, name):
+            return edges(folder, name, (0, 2), 1)   # 奥の絵（夏・雪）の上端
+
+        def bottoms(folder, name):
+            return edges(folder, name, (1, 3), 3)   # 手前の絵（夏・雪）の下端
+
+        road = tops("road", "pak256_road_tunnel")
+        for folder, name in (("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"), ("wide", "pak256_wide_rail_tunnel")):
+            self.assertEqual(tops(folder, name), road, name)
+            self.assertEqual(bottoms(folder, name), bottoms("road", "pak256_road_tunnel"), name)
+        # モノレールは穴の形が違い、向き e（4 列目）の上端は道路より 1px 下（下げる前から線路と 1px 違う）
+        self.assertEqual(tops("monorail", "pak256_monorail_track_tunnel"), [y + (i % 4 == 2) for i, y in enumerate(road)])
+
+    def test_bridge_ramp_foot_is_painted_like_the_abutment(self):
+        """坂の下端の床の下の帯は、鋼の色でなく下の壁（コンクリート）の色。"""
+        for folder, name, points, limit in (
+                ("road", "pak256_road_bridge", ((3932, 766), (3933, 771), (3939, 772)), 6),
+                ("rail", "pak256_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14),
+                ("narrow", "pak256_narrow_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14),
+                ("wide", "pak256_wide_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14)):
+            im = self.sheet(folder, name)
+            for xy in points:
+                rgb = im.getpixel(xy)
+                self.assertLessEqual(max(rgb) - min(rgb), limit, (name, xy, rgb))
 
 
 class LevelSheetTest(unittest.TestCase):
@@ -1225,9 +1269,17 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'dark.visible_camera = False', 'if len(hits) != 4 * len(set(broad_ends()) - {"m"}):'):
+            self.assertIn(line, text)
+
+    def test_tunnel_is_lowered_for_rail_and_monorail_only(self):
+        """線路・モノレールの坑口の躯体を下げる差し替え（#1210）が、線路の口の描画に当たり、道路の口には当たらない。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("lower = lower_mouth()\n"), 1)
+        for line in ("set_anchor(ground)", "camera.data.shift_y - (ground - px - cell_px / 2) / cell_px", "np.roll(own, px, axis=0)", "set_anchor(ground - px)", "if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {\"m\"}):"):
             self.assertIn(line, text)
 
     def test_tunnel_inside_hook_is_wired(self):
@@ -1236,7 +1288,7 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
         self.assertEqual(text.count("inside = tunnel_inside(road=True)\n"), 1)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())', 'if face == "w":',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())', 'if face == "w":',
                      'if not (len(walls) == 2 * len(set(broad_ends()) - {"m"}) and len(floors) == (0 if road else 2)):',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),\n                        inside(), portal(), surface())'):
             self.assertIn(line, text)
@@ -1930,7 +1982,7 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
                      'if not roads or set(roofs) != set(broad_ends()):'):
@@ -2155,6 +2207,24 @@ class RenderTest(IconFixture):
         leveler.assert_not_called()
         self.assertEqual(self.calls[1][:2], ("level", "pak256_road_elev_y_deck.png"))
         self.assertIsNone(self.calls[1][3])
+
+    def test_pavement_gets_the_grain(self):
+        """道と路面軌道の絵と、道路の橋・高架・坑口の床には、舗装の段そろえと粒（pave）を掛ける。坑口の中の影は上げない（#1193）"""
+        for name, kind in (("pak256_road_x", "road"), ("pak256_tram_x", "tram")):
+            self.thing(name, {"kind": kind, "look": "smooth"})
+            self.calls.clear()
+            self.finishing(name)
+            levels = [c[2] for c in self.calls if c[0] == "level"]
+            self.assertIn(ami_way_hooks.pave, levels, name)
+        for name, kind, lift in (("pak256_road_bridge_x", "road_bridge", True), ("pak256_road_elev_z", "road_elevated", True),
+                                 ("pak256_road_tunnel_x", "road_tunnel", False)):
+            self.thing(name, {"kind": kind, "look": "smooth"})
+            self.calls.clear()
+            with mock.patch.object(ami_way, "extend_mouths"):
+                self.finishing(name)
+            outside = next(c[3] for c in self.calls if c[0] == "level" and c[1])
+            self.assertIs(outside.func, ami_way_hooks.pave, name)
+            self.assertEqual(outside.keywords, {"only": True, "lift": lift}, name)
 
     def test_depot_sheet_is_not_drawn_here(self):
         """車庫の絵は objects/station/depots/blender/render_depots.py が描く（#956）。この道具はシートに触らず、描くスクリプトの名前を出す。"""
@@ -2460,6 +2530,41 @@ class WithThreadsTest(unittest.TestCase):
         self.assertEqual(ami_way.with_threads(cmd, 1), ["blender", "--threads", "1", *cmd[1:]])
         self.assertEqual(ami_way.with_threads(cmd, 4)[1:3], ["--threads", "6"])
         self.assertEqual(cmd[0], "blender")  # 渡した物は変えない
+
+
+class OwnOfLayersTest(unittest.TestCase):
+    """AMI #1314 の差し替え。写した持ち分マスクは make_sheet の前に消す（残ると、壁の上の部分が透明になる）。"""
+
+    def scope(self, work, output="_full.png"):
+        def render_layers(name, *args):
+            with open(os.path.join(work, name + "_own.png"), "w", encoding="utf-8") as f:
+                f.write("own")
+            return os.path.join(work, name + output), None
+
+        return {"render_layers": render_layers, "make_sheet": lambda: os.listdir(work)}
+
+    def test_copy_is_readable_and_removed_before_make_sheet(self):
+        with tempfile.TemporaryDirectory() as work:
+            scope = self.scope(work)
+            check = ami_way_hooks.own_of_layers(scope)
+            path = scope["render_layers"]("a")[0]
+            self.assertTrue(os.path.exists(path[:-4] + "_own.png"))
+            self.assertNotIn("a_full_own.png", scope["make_sheet"]())
+            check()
+
+    def test_stops_when_never_hit(self):
+        with tempfile.TemporaryDirectory() as work:
+            scope = self.scope(work, ".png")
+            check = ami_way_hooks.own_of_layers(scope)
+            scope["render_layers"]("a")
+            self.assertRaises(SystemExit, check)
+
+    def test_stops_when_the_mask_already_exists(self):
+        with tempfile.TemporaryDirectory() as work:
+            scope = self.scope(work)
+            ami_way_hooks.own_of_layers(scope)
+            open(os.path.join(work, "a_full_own.png"), "w").close()
+            self.assertRaises(SystemExit, scope["render_layers"], "a")
 
 
 if __name__ == "__main__":

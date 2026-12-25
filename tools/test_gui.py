@@ -3,7 +3,7 @@
 - 本体（simskin.cc）が必ず求める cursor・symbol・misc の物と、駅・車庫の窓が NULL を確かめずに使う記号が、dat にあること。
 - menuconf.tab が使うアイコンの番号が、各一覧の Image の数に収まること（本体は範囲外の番号に警告を出して 0 番にする）。
 - 使うアイコンがすべて専用の絵を持ち、同じ種類の中で絵が重ならず、半透明・特別な色が無いこと（#66）。
-- 道具のカーソルの印が、菱形の輪郭に重ならないこと（#921）。
+- 道具のカーソルの印が、菱形の輪郭に重ならないこと（#921）。土地を上げる・下げるは、動く角に印があること（#1162）。
 - 升に敷く絵（歩道・岩肌・工事中・隠した建物の区画）が、隣の升と切れ目なくつながり、5 ビットに落としても色味が動かないこと（#941）。
 
 使い方: python -X utf8 -m unittest discover -s tools -p "test_*.py"
@@ -28,6 +28,7 @@ import gui_symbols  # noqa: E402
 import lint_config  # noqa: E402
 import tile_art  # noqa: E402
 
+CURSOR_NUMBERS = set(draw_gui.gui_art.CURSORS) | set(draw_gui.gui_art.CORNER_CURSORS)  # 絵のあるカーソルの番号
 REQUIRED = {
     "cursor": ["Builder", "GeneralTools", "Marked"],
     "symbol": ["Seasons", "MessageOptions", "ColorOptions", "Logo", "BigLogo", "NewYear", "NewWorld", "Flags", "Message",
@@ -169,8 +170,8 @@ class GuiTest(unittest.TestCase):
         """menuconf.tab が道具に指定するカーソルの番号に、中身の絵がある（#552）。"""
         with open(os.path.join(draw_gui.ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
             used = {int(n) for n in re.findall(r"^general_tool\[\d+\]\s*=[^,#\n]*,\s*(\d+)", f.read(), re.M)}
-        self.assertEqual(sorted(used - set(draw_gui.gui_art.CURSORS)), [], "中身の無い番号")
-        self.assertEqual(sorted(set(draw_gui.gui_art.CURSORS) - used), [], "使われない中身")
+        self.assertEqual(sorted(used - CURSOR_NUMBERS), [], "中身の無い番号")
+        self.assertEqual(sorted(CURSOR_NUMBERS - used), [], "使われない中身")
 
     def test_cursor_symbols_stay_inside_the_diamond(self):
         """道具のカーソルの印は、菱形の輪郭の線に重ならず、外へ出ない（#921）。"""
@@ -180,6 +181,29 @@ class GuiTest(unittest.TestCase):
             im = draw_gui.cursor_image(n)
             self.assertEqual(im.getbbox(), frame.getbbox(), f"カーソル {n} の印が菱形の外へ出ている")
             self.assertEqual([p for p in line if im.getpixel(p) != frame.getpixel(p)], [], f"カーソル {n} の印が線に重なる")
+
+    def test_terrain_cursors_mark_the_corner(self):
+        """土地を上げる・下げるのカーソルは、動く角（升の上の頂点）に点と矢印を付け、枠は升と同じ高さ、升の中は空ける（#1162）。"""
+        art = draw_gui.gui_art
+        self.assertEqual(set(art.CORNER_CURSORS) & set(art.CURSORS), set())
+        frame = draw_gui.outline_diamond((255, 230, 0, 255))
+        top = frame.getbbox()[1]
+        self.assertEqual(art.CORNER, (128, top))
+        ims = {n: draw_gui.cursor_image(n) for n in art.CORNER_CURSORS}
+        for n, im in ims.items():
+            r, g, b, a = im.getpixel(art.CORNER)
+            self.assertTrue(a == 255 and r > 200 and 80 < g < 190 and b < 80, f"カーソル {n} の点が橙でない: {(r, g, b, a)}")
+            box = im.getbbox()
+            self.assertEqual((box[0], box[2], box[3]), (0, 256, 256), n)
+            # 菱形の真ん中（下の半分）には、枠のほかに何も描かない
+            low = (0, top + 64, 256, 256)
+            self.assertEqual(im.crop(low).tobytes(), frame.crop(low).tobytes(), n)
+        up, down = ims[2], ims[3]
+        self.assertGreater(up.getpixel((128, top - 35))[3], 0)       # 上げるの矢印は角の上、下げるは角の下
+        self.assertEqual(up.getpixel((128, top + 35))[3], 0)
+        self.assertEqual(down.getpixel((128, top - 35))[3], 0)
+        self.assertGreater(down.getpixel((128, top + 35))[3], 0)
+        self.assertGreater(up.getbbox()[1], 0)                       # セルの上で切れない
 
     def test_symbols_colors(self):
         """記号は特別な色を使わない。色の設定の印だけは、本体が塗り替えるプレイヤーの色を持つ（#552）。"""
@@ -272,8 +296,11 @@ class GuiTest(unittest.TestCase):
             return [im.crop((i % cols * size, i // cols * size, i % cols * size + size, i // cols * size + size))
                     for i in range(count)]
 
-        # カーソル: 中身のある番号だけ、真ん中に濃い縁取りがある
+        # カーソル: 中身のある番号だけ、真ん中に濃い縁取りがある（角に印のある番号は、今のコードの絵と同じ）
         for n, im in enumerate(cells("cursor_general", 256, 16, 8)):
+            if n in draw_gui.gui_art.CORNER_CURSORS:
+                self.assertEqual(im.tobytes(), draw_gui.cursor_image(n).tobytes(), f"カーソル {n}")
+                continue
             dark = any(c[1] == (24, 24, 24, 255) for c in im.crop((86, 135, 171, 218)).getcolors(1 << 20))
             self.assertEqual(dark, n in draw_gui.gui_art.CURSORS, f"カーソル {n}")
         stops = [cells("sym_" + n.lower(), 16, 1, 1)[0] for n in gui_symbols.STOPS]
@@ -300,6 +327,14 @@ class GuiTest(unittest.TestCase):
             self.assertIn(n, used, f"dialog {n} が menuconf.tab で使われていない")
             rows = [ln for ln in text if ln.startswith("toolbar[13][") and ln.endswith("=dialog_tool[%d]" % n)]
             self.assertEqual(len(rows), 1, f"toolbar[13] に dialog_tool[{n}] が 1 つ無い")
+
+    def test_daynight_buttons_and_keys(self):
+        """暗く（`[`・引数 -）と明るく（`]`・引数 +）の 2 行が主ツールバーにある（#1162）。"""
+        path = os.path.join(draw_gui.ROOT, "config", "menuconf.tab")
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        for tail in ("=simple_tool[19],62,[,-", "=simple_tool[19],63,],+"):
+            self.assertEqual(len([ln for ln in lines if ln.startswith("toolbar[0][") and ln.endswith(tail)]), 1, tail)
 
     def test_every_used_icon_has_a_picture(self):
         """使っているアイコンがすべて、番号でなく専用の絵を持つ（#66）。"""

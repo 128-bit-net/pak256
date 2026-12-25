@@ -1,14 +1,15 @@
 """道具の絵（停留所・駅・港・信号・空港のアイコンとカーソル）を組む部品。MIT License。
 
-絵は 256 のセルの RGB（透明は透明色）。道具の絵の元は縮めるので、会社の色にせず描いた色で作って渡す
-（docs/player-color.md）。道具の絵の地と縁は、ツールバーのアイコンと同じ部品（objects/gui/icon_parts.py）で描き、
+絵は 256 のセルの RGB（透明は透明色）。道具の絵の元は、建物の絵と同じく会社の色を入れて渡す
+（縮めた後に、画面の 1px ごとに会社の色を置き直す。docs/player-color.md）。道具の絵の地と縁は、ツールバーのアイコンと同じ部品（objects/gui/icon_parts.py）で描き、
 物は FOCUS の所を大きく切り出す（#926）。
 """
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
 
+import icon_color
 import specialcolors
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "objects", "gui"))
@@ -16,9 +17,11 @@ import icon_parts  # noqa: E402
 
 CELL = 256
 CLEAR = (231, 255, 255)  # 透明色（specialcolors.TRANSPARENT）
+SCREEN = 48  # 画面に出るアイコンの大きさ（config/menuconf.tab の icon_height）
 ICON_SIZE = 192  # 本体はアイコンを表示の高さ（48）に収まる倍率で縮める。192 なら 1/4 でちょうど 48 になる
 CURSOR_RAISE = 16  # カーソルを上げる量（px）。本体はカーソルを 16px 下に描くので、上げた絵は置く絵と同じ位置に出る
-CURSOR_APART = 44  # 同じ升を続けて押す物（信号・一方通行の標識）のカーソルを、置く絵から下へずらす量（px。#610）
+CURSOR_APART = 44  # 同じ升を続けて押す物（信号・一方通行の標識）の、カーソルのセルの絵を置く絵から下へずらす量（px。#610）
+CURSOR_GAP = 16  # その物の、カーソルの絵の下の端と置く絵の上の端の間（px。#1162。cursor_above）
 
 # 物 → (中心 x, 中心 y, 一辺)。道具の絵の元の幅に対する割合。一辺の四角が、道具の絵の四角いっぱいになる（外は切れる）
 # 無い物（信号・標識・舗装・格納庫・車庫・大きい岸壁と桟橋）は、絵のある範囲いっぱいに収める
@@ -46,6 +49,7 @@ FOCUS = {
     "air_stop": (0.342, 0.532, 0.645),
     "air_stop_large": (0.340, 0.520, 0.640),
     "heliport_stop": (0.344, 0.586, 0.630),
+    "heliport_through": (0.344, 0.586, 0.630),
     # 進入灯: 右下の「L」の印が灯の柱にかからないように、左上へ寄せる
     "approach_lights": (0.515, 0.745, 0.268),
 }
@@ -75,8 +79,11 @@ def tool_icon(art, bg, key=None):
     無ければ、絵のある範囲を縁から 2px（48px の画面で）空けて収める。
     絵に透明な所があると、本体は絵の見える範囲だけを縮めて置くので、アイコンの枠がずれて灰色の空きに見える（#71）。
     四角を左上の角（0, 0）から置き、見える範囲の始まりを 0 にする。四角の外と角は透明色。
+    会社の色の所は、画面の 1px（4 × 4 画素）をそろえて 1 つの段の色にする。本体は縮めるとき、4 × 4 の中に会社の色が 1 画素でもあれば
+    その色だけを使うので、そろえないと隣の画素へ太る。地の縁（1px）には置かない。
     """
-    rgba = art.convert("RGBA")
+    plain, steps = icon_color.split(art)
+    rgba = plain.convert("RGBA")
     rgba.putalpha(mask(art))
     box = rgba.getbbox()
     if key in FOCUS:
@@ -96,6 +103,11 @@ def tool_icon(art, bg, key=None):
             r, g, b, a = src[x, y]
             if a:
                 dst[x, y] = specialcolors.safe((r, g, b))
+    unit = ICON_SIZE // SCREEN
+    inside = icon_parts._rounded(1).resize((SCREEN, SCREEN), Image.BOX).load()
+    for (x, y), color in icon_color.shrunk(steps, view, SCREEN).items():
+        if inside[x, y] == 255:
+            out.paste(color, (x * unit, y * unit, (x + 1) * unit, (y + 1) * unit))
     return out
 
 
@@ -115,6 +127,31 @@ def shifted(art, dy):
 def raised(art):
     """セルの絵を CURSOR_RAISE だけ上げる。上の端の行に絵があれば、切れるので止める。"""
     return shifted(art, -CURSOR_RAISE)
+
+
+def visible_box(cell):
+    """セルの絵の、透明の色でない画素を囲む四角。"""
+    rgb = cell.convert("RGB")
+    return ImageChops.difference(rgb, Image.new("RGB", rgb.size, CLEAR)).getbbox()
+
+
+def cursor_above(sheet, placed, cursor=(1, 1)):
+    """カーソルの絵を置く絵の上へ逃がす位置指定の y（#1162）。cursor= の値に `,0,<これ>` を足す。
+
+    sheet はシート（RGB。透明は CLEAR）、placed は置く絵の全部 (行, 列, 横のずれ, 縦のずれ)（ずれは地図に置くときの px）、
+    cursor はカーソルのセル。本体はカーソルを CURSOR_RAISE だけ下に描くので、横の位置がカーソルと重なる置く絵の一番高い
+    上の端より、カーソルの絵の下の端を CURSOR_GAP px 上にする。横に重ならない絵（反対の脇の信号）は数えない。
+    """
+    def box(row, col):
+        return visible_box(sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)))
+
+    left, _, right, bottom = box(*cursor)
+    tops = []
+    for row, col, dx, dy in placed:
+        b = box(row, col)
+        if b[0] + dx < right and b[2] + dx > left:
+            tops.append(b[1] + dy)
+    return min(tops) - CURSOR_GAP - CURSOR_RAISE - bottom
 
 
 def raised_apart(art):

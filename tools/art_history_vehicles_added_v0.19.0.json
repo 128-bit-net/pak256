@@ -1,0 +1,79 @@
+{
+ "scale": 2,
+ "columns": 4,
+ "items": [
+  {
+   "sheet": "objects/vehicle/road/oil_truck/oil_truck.png",
+   "cell": 256,
+   "col": 0,
+   "row": 0
+  },
+  {
+   "sheet": "objects/vehicle/road/coal_truck_2/coal_truck_2.png",
+   "cell": 256,
+   "col": 0,
+   "row": 1
+  },
+  {
+   "sheet": "objects/vehicle/road/log_truck_2/log_truck_2.png",
+   "cell": 256,
+   "col": 0,
+   "row": 1
+  },
+  {
+   "sheet": "objects/vehicle/road/furniture_truck_2/furniture_truck_2.png",
+   "cell": 256,
+   "col": 0,
+   "row": 1
+  },
+  {
+   "sheet": "objects/vehicle/rail/oil_wagon/oil_wagon.png",
+   "cell": 512,
+   "col": 0,
+   "row": 0
+  },
+  {
+   "sheet": "objects/vehicle/rail/express_emu_lead/express_emu_lead.png",
+   "cell": 512,
+   "col": 0,
+   "row": 0
+  },
+  {
+   "sheet": "objects/vehicle/tram/lowfloor_tram_front/lowfloor_tram_front.png",
+   "cell": 256,
+   "col": 0,
+   "row": 0
+  },
+  {
+   "sheet": "objects/vehicle/monorail/cargo_motor/cargo_motor.png",
+   "cell": 256,
+   "col": 0,
+   "row": 0
+  },
+  {
+   "sheet": "objects/vehicle/monorail/container_wagon/container_wagon.png",
+   "cell": 256,
+   "col": 0,
+   "row": 1
+  },
+  {
+   "sheet": "objects/vehicle/air/helicopter/helicopter.png",
+   "cell": 256,
+   "col": 0,
+   "row": 0
+  },
+  {
+   "sheet": "objects/vehicle/air/cargo_drone/cargo_drone.png",
+   "cell": 256,
+   "col": 0,
+   "row": 0
+  }
+ ],
+ "versions": [
+  {
+   "name": "v0.19.0-added",
+   "ref": "v0.19.0",
+   "night": true
+  }
+ ]
+}

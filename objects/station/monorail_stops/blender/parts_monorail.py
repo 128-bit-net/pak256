@@ -11,15 +11,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "rail_stops", "blender"))
 import parts_rail as R  # noqa: E402
-import parts_station  # noqa: E402
 
 # 標準軌の layout（parts_rail が "layout" の名前で読む）と名前がぶつからないように、別の名前で読む
 _spec = importlib.util.spec_from_file_location("monorail_station_layout", os.path.join(HERE, "..", "layout.py"))
 D = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(D)
-
-ICON_PAINT = (0.040, 0.216, 0.162)     # 道具の絵の屋根の縁（前の絵の屋根の緑 (56, 128, 112) の線形の値）
-parts_station.ICON_PAINT = ICON_PAINT
 
 DECK_BOTTOM = D.PLATFORM_Z - D.DECK_M
 ROOF_MID = (D.ROOF_C[0] + D.ROOF_C[1]) / 2

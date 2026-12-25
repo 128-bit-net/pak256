@@ -12,7 +12,7 @@ retire_year: 1960
 cost: 500
 maintenance: 500
 icon: "> rail_semaphore.1.0"
-cursor: rail_semaphore.1.1
+cursor: rail_semaphore.1.1,0,-105
 image:
   0: rail_semaphore.0.0
   1: rail_semaphore.0.1

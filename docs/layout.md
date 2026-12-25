@@ -33,7 +33,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/goods/` | 貨物（`Passagiere`・`Post`・`None` を含む）。[goods.md](goods.md) | #4 |
 | `objects/city/` | 役場・住宅・商業・工業の建物・記念物・本社 | #8 |
 | `objects/citycar/` | 街の車（`obj: citycar`）。[vehicles.md](vehicles.md) の「街の車」 | #173 |
-| `objects/industry/` | 産業（炭鉱・発電所・木材と家具の連鎖など）。連鎖ごとのフォルダと、共通の描く部品 `industry_art.py`。[industry.md](industry.md) | #43・#248 |
+| `objects/industry/` | 産業（炭鉱・発電所・木材と家具の連鎖など）。連鎖ごとのフォルダと、表を書く共通の部品 `industry_art.py`。[industry.md](industry.md) | #43・#248 |
 | `objects/vehicle/<rail\|road\|air\|…>/` | 車両。乗り物の種類で 1 段下に分ける。長さと描画位置は [standards.md](standards.md)（確かめは [vehicles.md](vehicles.md)。飛行機は [airport.md](airport.md)） | #40 |
 | `objects/airport/` | 滑走路・誘導路・空港の駅・格納庫と、誘導路の一方通行の標識。[airport.md](airport.md) | #155・#563 |
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
@@ -132,10 +132,14 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_lstar.py` | `lstar.py` の検査と、現役の間の `L*` が上限を超える車両の検査（超えてよい物は理由つきの例外） |
 | `demo_citycar.py` | 初期マップの街の車の値を `config/simuconf.tab` に合わせる（下の「街の車の値を合わせる」）。値が違えば終了コード 1 なので、CI の `build` ジョブが `check_demo.py` の次に引数なしで流し、ずれを止める（#299） |
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
+| `checkmap.py`・`checkmap.nut`・`checkmap_combo.nut` | pak の全部の物を 1 枚の地図に並べた保存データ（検証マップ）と一覧を作る（[game-check.md](game-check.md) の「検証マップ」） |
+| `test_checkmap.py` | `checkmap.py` の検査（dat の読み・編成の組み方・区画の割り付け・組み合わせの区画・一覧。ゲームは起動しない） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
 | `release_gone.py` | `release_check.py` の `--gone`（版で消える物を前の版で置いて保存し、各版で読む） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
-| `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う）と、その検査 |
+| `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う。`--docs` は文書を読む検査だけ）と、その検査 |
+| `ci/docs_only.py`・`test_docs_only.py` | CI の `changes` のジョブが、変更が文書だけかを決める道具と、その検査（`site.yml` の paths も見る） |
+| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
 | `ci/setup_cloud.sh` | クラウドの Claude Code の環境のセットアップスクリプトから呼ぶ。`tools/requirements.txt`・makeobj・bpy（PyPI の Blender）を入れ、`blender` のふりをするスクリプトを PATH に置く（下の「クラウドの Claude Code」。#781） |
 | `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
@@ -164,9 +168,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_smoke.py` | 煙の検査: 表が引く煙の名前が `smoke.dat` にあること、煙を出す物の一覧、`smoke.dat` がスクリプトの出力と同じこと、絵（コマ数・灰色が 1 段だけ・不透明な画素が無い・中心からずれない・隣のコマで大きさが飛ばない）、煙の縮め方、`smoke.md` の表、発電所の煙の位置（[smoke.md](smoke.md)。Pillow が要る） |
 | `test_pedestrians.py` | 歩行者の絵と表の検査: スクリプトの出力と同じ・8 方向の絵と背丈・足元の位置と `offset` の組・特別な色・`pedestrians.md` の表（Pillow が要る） |
 | `test_signals.py` | 信号の表の検査（線路・路面電車・モノレール）: `obj: roadsign`・`waytype`・種類のキー・建設費と維持費・登場年と引退年、状態 × 向き 4 の絵と斜めの絵が PNG にあること、点く灯りの色（背中は黒）・腕の角度が状態で違うこと、絵が進む向きの右に立っていること、pak の設定が右側通行で信号も右（`drive_left`・`signals_on_left` が 0）であること、道具の絵とカーソル、`menuconf.tab` の信号の撤去（`general_tool[46]`）、`signals.md` の表（Pillow が要る） |
-| `test_industry.py` | 産業の表の検査: 名前で決める発電所の表が残っていて、ほかの産業が `kraftwerk` / `Power Plant` で終わる名前でないこと（本体がそれで発電所と見なす）。絵が向き・タイル・季節の分そろい、シートの大きさが引く行・列と `cell_size` に合い、引かれないセルが透明なこと。コミットした表と PNG（画素）が `draw_*.py` の出す物と同じこと（[industry.md](industry.md)。Pillow が要る） |
+| `test_industry.py` | 産業の表の検査: 名前で決める発電所の表が残っていて、ほかの産業が `kraftwerk` / `Power Plant` で終わる名前でないこと（本体がそれで発電所と見なす）。絵が向き・タイル・季節の分そろい、シートの大きさが引く行・列と `cell_size` に合い、引かれないセルが透明なこと。コミットした表が `draw_*.py` の出す物と同じことと、PNG のシートの大きさと雪の行（[industry.md](industry.md)。絵の画素は `redraw_check.py --blender` が見る。Pillow が要る） |
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
-| `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py`・`ami_way_mono.py`・`ami_way_rail.py`・`ami_way_crossing.py`・`ami_way_concrete.py`・`ami_way_portal.py`・`ami_way_portal_look.py`・`ami_way_deck.py`・`ami_way_surface.py`・`test_ami_way.py`・`test_way_surface.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
+| `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py`・`ami_way_mono.py`・`ami_way_rail.py`・`ami_way_crossing.py`・`ami_way_concrete.py`・`ami_way_portal.py`・`ami_way_portal_look.py`・`ami_way_deck.py`・`ami_way_surface.py`・`way_icon_shape.py`・`test_ami_way.py`・`test_way_surface.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
 | `test_monorail_art.py` | モノレールの軌道・高架・トンネルの絵に灰色のまだらが無いことの検査（8 段に落とした灰色で、赤が緑より 1 段上の画素が 1% 未満。#942） |
 | `test_monorail_freight.py` | モノレールの貨物の列車と地上の貨物の駅の絵の検査（大きさと位置・桁の切り欠き・奥の側の台車・灯り、駅の上端が 9.18m より低いこと・列車の通る所・桁の上に奥の物が出ないこと・升のつながり。#1114） |
 | `test_deck_art.py` | 線路・道路の高架・橋・坑口の絵の、同じ検査。赤と緑の差が 1 以下の灰色だけを数え、まくらぎ・砕石の茶色寄りの灰色は数えない（#953） |
@@ -178,8 +182,11 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
 | `vehicle_art.py`・`test_vehicle_art.py` | 車両を描くスクリプト（`objects/vehicle/`）の共通の部品（描く面と仕上げ・試験の印・dat の動力と音と積んだ絵の行・試し描きの引数 `--marker`・`--out`・`--only`。飛行機の `draw_aircraft.py` は絵を書かないので `--out`・`--only` だけ）と、その検査 |
-| `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる・続けて押す物は下へずらす）を組む部品と、その検査（停留所・駅の道具の絵に会社の色が入らないこと。港は `test_stations.py`） |
+| `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる。信号・一方通行の標識は置く絵の上へ逃がす）を組む部品と、その検査（建物に会社の色がある物は、全部、道具の絵にも会社の色があること。画面の 1px の単位にそろうこと） |
+| `icon_color.py` | 会社の色の入った絵を、会社の色を残してアイコンの大きさに縮める部品（[player-color.md](player-color.md)。`tool_art.py`・`way_icons.py` が使う。検査は `test_tool_art.py`） |
+| `station_cursors.py`・`test_station_cursors.py` | 駅・停留所・港・空港の建物の置くときのカーソルの絵（`<物>_cursor.png`）を建物の絵のシートから組む道具（[gui.md](gui.md) の「建物のカーソル」。建物の絵を描き直したら `python -X utf8 tools/station_cursors.py` で組み直す。`--check` は食い違いを出すだけ）と、建物の全部にいまの絵から組んだカーソルがあることの検査（#1162。Pillow が要る） |
 | `zoom_preview.py`・`test_zoom_preview.py` | 夜の灯りのある絵を、本体の縮小表示と同じ切り捨てで並べる下見（[blender-art.md](blender-art.md) の「夜の灯り」）と、その検査 |
+| `game_colors.py`・`test_game_colors.py` | 絵をゲームの色（8 段きざみ）に落とした見た目と数字を、前の版と並べて出す道具（[blender-art.md](blender-art.md) の「ゲームの色で確かめる」。Pillow と numpy。このファイル 1 つでほかのリポジトリに写せる）と、その検査 |
 | `lights.py`・`test_lights.py` | 夜の灯り（光る色）を絵に重ねる部品（昼の打ち消し・置き方。[player-color.md](player-color.md) の「夜と灯りの色」）と、その検査 |
 | `test_litwin.py` | `tools/blender/litwin.py`（夜に灯る窓を画素の境にそろえる計算。#963）と、それを使う線路・道路の車両の絵の窓の数と形の検査 |
 | `playercolor.py`・`test_playercolor.py` | 会社の色の面を、縮めた後で決まった 8 段の色にする部品（[player-color.md](player-color.md)）と、その検査 |
@@ -200,6 +207,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `make_sounds.py` | 効果音を合成して `sound/` に書く（[sound.md](sound.md)） |
 | `test_sounds.py` | 音の検査: WAV の形式、車両・産業の表の `sound` が指すファイルがあること |
 | `redraw_select.py`・`test_redraw_select.py` | `redraw_check.py --blender --changed` が、変えたファイルを使う描くスクリプトを選ぶ部品と、その検査 |
+| `redraw_scene.py`・`test_redraw_scene.py` | `redraw_check.py --blender --changed` が、場面の中身が基点と同じ物を描かずに済ませる部品と、その検査（[blender-art.md](blender-art.md) の「場面が同じ物は描かない」） |
 | `redraw_check.py` | 描くスクリプトと `make_sounds.py` を全部流し直して、コミット済みの絵・表・dat・音と差が無いかを確かめる（下の「全部を描き直して差を確かめる」）。`--infra` は自前のインフラ（`infra/`）を描き直して確かめる（下の「自前のインフラを描き直して差を確かめる」）。`--blender` は Blender で描く物を描き直して確かめる（下の「Blender で描く物を描き直して差を確かめる」。既定は GPU と CPU の描き方の差を許し、`--exact` は CPU に固定して完全一致を求める） |
 | `test_priority.py` | `tools/blender/priority.py`（Blender の描画の優先度。#783）の検査（Blender は使わない） |
 | `test_slots.py` | `tools/blender/slots.py`（Blender の 1 本が枠を 4〜8 個まとめて取り、枠の数に合わせて `--threads` を決める。#783。GPU で描く 1 本は枠 2 個。GPU の鍵は描く間だけ持つ。#794・#1112）と、`render.py` の `run_blender`（装置の選び方の受け渡し・GPU の失敗で止まること・GPU の描きが同時に 2 本走らないこと・鍵を待った時間を打ち切りに数えないこと・鍵が残らないこと）の検査（Blender も AMI の道具も使わない） |
@@ -228,6 +236,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
+| `record_image.py` | 記録（`docs/records/`）に残す画像を決まりの形にする道具と、大きすぎる画像の検査（下の「記録の画像」） |
+| `test_record_image.py` | `record_image.py` の検査（幅・形式・透けを保つこと・足した画像だけを見ること） |
 | `art_history.py` | 版のタグの絵のシートから同じコマを切り抜いて並べる（絵の移り変わりの画像。[art-history.md](art-history.md)） |
 | `art_history_vehicles.json` | `art_history.py` の車両の設定（並べる物と版） |
 | `art_history_rail.json` | `art_history.py` の線路と架線の設定（並べる形と版） |
@@ -237,11 +247,14 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `art_history_icons.json` | `art_history.py` のアイコンとメニューの設定（並べる物と版） |
 | `art_history_signals.json` | `art_history.py` の信号と踏切の設定（並べる物と版） |
 | `art_history_roads.json` | `art_history.py` の道路・橋・トンネルの設定（並べる物と版） |
+| `art_history_vehicles_added_v0.19.0.json` | `art_history.py` の設定。v0.19.0 で足した車両の図 |
+| `art_history_stations_added_v0.19.0.json` | `art_history.py` の設定。v0.19.0 で足した駅・港・空港の図 |
+| `art_history_city_added_v0.19.0.json` | `art_history.py` の設定。v0.19.0 で足した街と産業の建物の図 |
 | `test_art_history.py` | `art_history.py` の検査（中央合わせ・白線・夜の色） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、坂を 0・1・2 段にした直線の線路で編成を往復させ、通過時間から坂での速さと遅れを測る試験（`slope.nut`・`slope_run.py`・`slope_table.py`。#811）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。版の確かめの extra の場面の旅客の線 `extra.nut`（α0.19 で足した物。#1133）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 
-物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 線路の車両の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品）。
+物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`digest_run.py` = 描かずに組んで場面の値を書き出す入口、`scene_digest.py` = 場面の値の読み方、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 線路の車両の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品）。
 
 ## 全部を描き直して差を確かめる
 
@@ -266,6 +279,8 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 
 `python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py`・車両の `blender/render_*.py`・`infra/` に絵を置く車庫の `render_depots.py` など）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/`・`infra/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
 
+- **差が無い絵は残さない**（[#1143](https://github.com/128-bit-net/pak256/issues/1143)）: 描き直して「差なし」とした PNG は、流す前の中身に戻す。作業ツリーに残るのは差のある絵だけ。描くスクリプトが失敗したときの絵は、そのまま残る。
+- **場面が同じ物は描かない**: `--changed` では、場面の中身が基点と同じ物は描かずに済ませる（[blender-art.md](blender-art.md) の「場面が同じ物は描かない」）。
 - **使う絵だけを自動で選ぶ**（[#1034](https://github.com/128-bit-net/pak256/issues/1034)）: 描き方・モデル・部品を直した後の確かめは、`--blender --changed` を使う。基点（既定は `origin/main` との分岐点。`--base <コミット>` で替える）から変わったファイル（コミット前の変更・新しい物・消えた物も）を、直に・間接に読む描くスクリプトだけを流し、選んだ数・選ばなかった数と、選んだ理由（どのファイルから、どうつながったか）を出す。`--list` は流さずに同じ物を出す。共通の部品（`tools/blender/` や、ほかの物も読むモデル）を直したときも同じ指定でよい。
 - **街の建物は種ごと**（[#1096](https://github.com/128-bit-net/pak256/issues/1096)）: `render_buildings.py` は「`<スクリプト>:<種>`」を 1 本と数える。名前に種を渡すとその種だけを流し、`--changed` はその種だけのモデルか絵の変更ならその種だけを選ぶ。途中で止まったら `--resume` を付けると、差が無かった物を飛ばして続きから流す。
   - 選び方は `tools/redraw_select.py`（`.py` を読むだけで追う）。名前を組み立てて読むなど追いきれない読み方のあるスクリプトは、いつも選ぶ。どこからも追えないファイル（`tools/requirements.txt` など）が変わったときは、全部を選んで理由を出す。読まれていない `.py`・文書・サイト・訳の表（`text/`。描くスクリプトは読まない。`test_redraw_select.py` が固定する）・`objects/` の表と dat・Pillow の道具だけが書く絵（地面の外側・歩行者・川）は数えない。ほかの絵は、書くか読むスクリプトが分からなければ全部を選ぶ。
@@ -287,6 +302,16 @@ python -X utf8 tools/redraw_check.py --infra --kind track,elevated,bridge,tunnel
 python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elevated,monorail_tunnel,tram,tram_catenary
 python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,rail_crossing,depot
 ```
+
+描く道具・way.json を直した PR の前の確かめは、変えた物だけを自動で選ぶ `--infra --changed` を流す（[#1195](https://github.com/128-bit-net/pak256/issues/1195)。`--blender --changed` は `infra/` のシートを見ない）。
+
+```
+python -X utf8 tools/redraw_check.py --infra --changed
+python -X utf8 tools/redraw_check.py --infra --changed --list
+```
+
+- 基点（既定は `origin/main` との分岐点。`--base <コミット>` で替える）から変わったファイルで選ぶ。`ami_way.py` の `TOOL_FILES`（描き直すかの判定に読む道具）・`infra/ami.env`・`ami_env.py` を変えたら全部（`ami_way_surface.py` のような道路だけの部品でも全部を選ぶ）。`infra/<種類>/<名前>/` はその物、`infra/<種類>/dims.json` はその寸法を読む物と、どちらもそれを読む物（踏切の道・アイコンの道・灰色をそろえる地上の線路）。文書・`objects/`・`tools/blender/` の変更では増えない。`--kind` で絞ると、外した物の名前を最後の行に出す。
+- インフラに関わる変更があるのに `--infra` を流していないときは、引数なし・`--blender` の最後の行に「インフラは確かめていない」と対象の名前を出す。今の元で描き終えた物は外す。
 
 上から順に流す（踏切は線路などのシートを使うので、最後）。ほかの物の絵を読む物が、読まれる物より前の行に来ないかは、`test_redraw_check.py` が検査する。
 
@@ -475,10 +500,11 @@ pak256/CREDITS.md
 
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
-- PR と main への push では、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
+- PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
   - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」）。zip は artifact `pak256-zip` に置く。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
-  - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
+  - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
+- **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
 - `ci.yml` の checkout は `docs/records` を取らない（画像が大きい。どのジョブも読まない）。検査が記録のファイルを読むようにするときは、checkout も直す。
 - どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。
@@ -516,12 +542,32 @@ CI の `build` ジョブは、`package.py` の後に `tools/check_zip.py` で作
 
 見ないもの: 道の登場・退役の年、道路と線路のほかの道。本体は地上の普通の道が無くても高架などで代わりにして起動するが、この検査は失敗にする。道の種類は pak の中の道の節を直に読むので（`makeobj list` の表には出ない）、makeobj を上げて節の版が変わると失敗する（`check_zip.py` の `WAY_VERSION`・`WAY_WTYP_AT` を直す）。
 
+## 記録の画像
+
+`docs/records/` に足す画像の決まり（[#1147](https://github.com/128-bit-net/pak256/issues/1147)）。画像は追跡ファイルの大部分を占め、消しても履歴に残るので、足す時に小さくする。前からある画像は変えない。
+
+- **形**: 横 1600px まで。超える物は、縮めるより見せる所を切り出す。ゲームや Blender の画面は JPEG（品質 90・色の間引きなし）、色の少ない図や表は PNG。下の道具が小さい方を選ぶ。
+- **枚数の目安**: 1 つの issue で 20 枚・5MiB まで。
+- **案の絵**: 1 回の案につき、全部の案に名前を付けて並べた 1 枚と、採った案の絵を残す。案ごとのコマは残さず、描くスクリプトを残す。
+- **決まりの外**: 画素で比べる図（描き直しの差・等倍で 1px を見る絵・会社の色や特殊色の値を見る絵）は、下の道具に通さず、要る所だけを切り抜いた元の色の PNG で置く（縮めると画素が混ざる）。大きさの検査はこの図にも掛かる。ゲームに入る絵（`objects/`・`infra/` のシート）もこの決まりの外。
+- **256 色には減らさない**: 夜と雪の画面で比べると、面積の小さい色（黄色いクレーン・赤と白の日よけ）が別の色に化けた。
+
+```
+python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする。PNG が JPEG になると名前が変わるので、文書のリンクも直す
+```
+
+- **よい例**: ゲームの画面を撮ったら道具を通してから、記録の md にリンクする。
+- **だめな例**: 2500px の画面を PNG のまま何枚も置く。案のコマを 1 枚ずつ全部残す。
+- **効き目**: 2026-12-20〜25 の記録の画像 1624 枚に当てると、581MiB が 366MiB になる（215MiB、37% 減。幅と形式だけで、枚数の目安と案の絵の分は含まない）。1 つの記録では、競技場（`2026-12-25_stadium-game`）の 6 枚が 4.4MiB から 3.3MiB になる。
+- **検査**: docs-lint の workflow が、PR で足した画像に 1.5MiB を超える物があると失敗にする（`tools/record_image.py --check`）。前からある画像は見ない。超えるときは、切り出すか分ける（動く GIF・WebP は道具が扱わないので、短くする）。
+- **道具が書き換えない物**: 縮めると元より大きくなる絵（線の細い図など）、動く絵、16 ビットの絵。幅が超えるなら切り出す。
+
 ## 公開のサイト
 
 遊ぶ人とアドオン作者が読むサイトは、`site/` を [VitePress](https://vitepress.dev/) で組み、GitHub Pages（https://128-bit-net.github.io/pak256/ ）に公開する（[#200](https://github.com/128-bit-net/pak256/issues/200)）。
 
 - `docs/` と分けて置く。`docs/` はリポジトリで作業する人の文書と記録（画像が多い `docs/records/` はサイトに載せない）で、docs-lint は `docs/` で `index.md` を禁じるが、サイトのトップは `index.md` が要る。
-- `.github/workflows/site.yml` が、PR で組めることを確かめ、main への push で公開する。公開には、リポジトリの設定の Pages の Source が「GitHub Actions」である必要がある。
+- `.github/workflows/site.yml` が、PR で組めることを確かめ、main への push で公開する（走るのは `site/`・`docs/standards.md`・`ci.env`・`site.yml` のどれかが変わるときだけ）。公開には、リポジトリの設定の Pages の Source が「GitHub Actions」である必要がある。
 - 手元で見るときは `site/` で `npm ci` の後に `npm run dev`。切れた内部リンクは `npm run build` が失敗にする（docs-lint は `site/` を検査しない）。
 - 本文で `#RRGGBB` をコードとして書くと、前に色の見本の四角が付く（`site/.vitepress/color-chips.ts`）。
 - 版を公開したら、`site/index.md` の「今の版と状態」の版の名前と絵の状態の表を直し、仕様の頁の「次の版」の記述を版の番号にする。`site/index.md` の収支の表の「次の版の値」の注記も直す。

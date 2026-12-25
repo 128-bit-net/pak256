@@ -10,7 +10,9 @@ pak256_hangar
 pak256_heliport
 ヘリポートの離着陸場
 pak256_heliport_stop
-ヘリポートの乗り場
+ヘリポートの乗り場（行き止まり）
+pak256_heliport_through
+ヘリポートの乗り場（通り抜け）
 pak256_runway_large
 大型の滑走路
 pak256_runway_shoulder_ew_n
@@ -131,6 +133,8 @@ pak256_corner_l_e
 広場のある角地のビル
 pak256_twin_towers
 再開発の塔
+pak256_slab_flats
+店のある長い集合住宅
 pak256_citycar_small
 街の車（小型）
 pak256_citycar_sedan
@@ -191,6 +195,8 @@ New world record for maglevs: %.1f km/h by %s.
 最高速度記録（広軌）\n　時速 %.1f km\n「%s」が達成
 New world record for narrowgauges: %.1f km/h by %s.
 最高速度記録（狭軌）\n　時速 %.1f km\n「%s」が達成
+Bridge blocked by way below or above.
+橋桁と、上下の川・道・線路との間が 2 段以上空いていないため、橋梁を建設できません
 way builder
 道の建設
 wayobj builder
@@ -329,6 +335,14 @@ pak256_gas_station_1930
 給油所
 pak256_gas_station
 給油所
+pak256_iron_mine
+鉄鉱山
+pak256_steel_mill
+製鉄所
+pak256_builders_yard_1880
+建材店
+pak256_builders_yard
+建材店
 pak256_rail
 線路
 pak256_rail_elev
@@ -695,6 +709,10 @@ Oel
 原油
 Gasoline
 ガソリン
+Eisenerz
+鉄鉱石
+Stahl
+鋼材
 CATEGORY_01
 小口貨物
 CATEGORY_02

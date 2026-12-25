@@ -31,7 +31,8 @@ ART = (
 # 夜の灯りを置いた絵（#938）。段は灯りを置く前にそろえる（render.lit_cells・産業の lit.render_seasons の level）。灯りの下の画素は昼の打ち消しで色を変えるので、
 # 書いた絵にもう一度後処理をかける比べ方（ART の test_no_step_mismatch_left）は合わない。赤紫の割合だけを見る。
 LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
-                "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b")
+                "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b",
+                "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b")
 LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
@@ -45,7 +46,7 @@ LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
            "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved",
            "city/town_blocks/row_shops", "city/town_blocks/corner_l",
-           "city/town_towers/twin_towers") + LIT_INDUSTRY
+           "city/town_towers/twin_towers", "city/town_towers/slab_flats") + LIT_INDUSTRY
 
 # 赤紫に寄る灰色の画素の割合（下の pink_ratio）の上限（%）。1% を超えて残るのは、色が赤みで正しい画素だけ（理由は右）
 LIMIT = 1.0
@@ -99,6 +100,7 @@ def levelled_names():
     names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
     for folder in ("town_blocks", "town_towers"):
         names.update(f"city/{folder}/{b['key']}" for b in _load(f"city/{folder}/draw_{folder}.py").BUILDINGS)
+    names.update(f"industry/steel_chain/{k}" for k in _load("industry/steel_chain/blender/sheet.py").ORIGINS)
     return names
 
 
@@ -117,7 +119,8 @@ class GreyArtTest(unittest.TestCase):
                     "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py",
                     "station/station_houses/blender/render_houses.py",
                     "city/town_blocks/blender/render_town_blocks.py",
-                    "city/town_towers/blender/render_town_towers.py"}
+                    "city/town_towers/blender/render_town_towers.py",
+                    "industry/steel_chain/blender/sheet.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")
             with open(path, encoding="utf-8") as f:

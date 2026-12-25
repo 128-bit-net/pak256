@@ -5,6 +5,7 @@ import ast
 import contextlib
 import importlib.util
 import io
+import math
 import os
 import re
 import sys
@@ -31,6 +32,7 @@ def load(name, *path):
 
 
 airport = load("draw_airport", "airport", "draw_airport.py")
+airport_large = load("draw_airport_large", "airport", "draw_airport_large.py")
 aircraft = load("draw_aircraft", "vehicle", "air", "draw_aircraft.py")
 sign = load("draw_airport_sign", "airport", "draw_airport_sign.py")
 
@@ -157,7 +159,92 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(airport.heliport_colour(ribi, 0.5, 0.5) == airport.EDGE_LINE, marked, ribi)
 
     def test_heliport_stop_circle(self):
-        self.assertEqual(model_value("heliport_stop", "STOP"), tuple(airport.STOP_AT[s] for s in airport.SIDES))
+        # 停まる丸は、どの向きの駅でも升の中央に 1 つだけ（#1168。2026-12-25 のユーザーの決定）
+        self.assertEqual(model_value("heliport_stop", "STOP"), 0.5)
+        centres = ((0.5, 0.5),) * 4
+        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
+        with Image.open(os.path.join(OBJ, "airport", "heliport_stop", "heliport_stop.png")) as im:
+            sheet = im.convert("RGB")
+        for i, (cu, cv) in enumerate(centres):
+            for k in range(32):
+                a = 2 * math.pi * k / 32
+                u, v = cu + radius * math.cos(a), cv + radius * math.sin(a)
+                r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
+                self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
+
+    def test_heliport_end_box(self):
+        """端の升（つながる向きが 1 つ）だけに点線の四角がある（#1168）。"""
+        grid = [(i + 0.5) / 100 for i in range(100)]
+        for ribi in range(16):
+            on = [(u, v) for u in grid for v in grid if airport.pad_end_box(ribi, u, v)]
+            self.assertEqual(bool(on), bin(ribi).count("1") == 1, ribi)
+            for u, v in on:
+                self.assertEqual(airport.heliport_colour(ribi, u, v), airport.EDGE_LINE, (ribi, u, v))   # 道の絵に描かれている
+            if on:   # 四角は升の中央
+                for axis in zip(*on):
+                    self.assertAlmostEqual((min(axis) + max(axis)) / 2, 0.5, delta=0.011, msg=ribi)
+
+    def test_heliport_through_circle(self):
+        """通り抜けの乗り場の停まる丸は、行き止まりの乗り場と同じく升の中央に 1 つだけ（#1168）。"""
+        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
+        with Image.open(os.path.join(OBJ, "airport", "heliport_through", "heliport_through.png")) as im:
+            sheet = im.convert("RGBA")
+        for i in range(2):   # 0 = 南北・1 = 東西
+            for row in (0, 1):   # 夏・雪
+                for k in range(32):
+                    a = 2 * math.pi * k / 32
+                    u, v = 0.5 + radius * math.cos(a), 0.5 + radius * math.sin(a)
+                    r, g, b, _ = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
+                    self.assertTrue(r > 140 and r - b > 50, (i, row, k, (r, g, b)))
+                # 誘導の線の上の別の所に、2 つ目の丸が無い
+                for shift in (-0.45, -0.3, 0.3, 0.45):
+                    yellow = 0
+                    for k in range(32):
+                        a = 2 * math.pi * k / 32
+                        along, across = shift + radius * math.cos(a), radius * math.sin(a)
+                        u, v = (0.5 + across, 0.5 + along) if i == 0 else (0.5 + along, 0.5 + across)
+                        r, g, b, alpha = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
+                        yellow += alpha > 0 and r > 140 and r - b > 50
+                    self.assertLess(yellow, 16, (i, row, shift))
+                # 手前の隣の升（南と東）へは何も出ない
+                for y in range(192, 256):
+                    for x in range(256):
+                        u, v = ((y - 128) / 64 + (x - 128) / 128) / 2, ((y - 128) / 64 - (x - 128) / 128) / 2
+                        if u > 1.03 or v > 1.03:
+                            self.assertEqual(sheet.getpixel((i * 256 + x, row * 256 + y))[3], 0, (i, row, x, y))
+
+    def test_rotorcraft_stop_offsets(self):
+        """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""
+        # ゲームの画面で丸の中に停まるのを確かめた値（docs/records/2026-12-25_heliport-center.md）
+        want = dict(
+            pak256_helicopter=dict(s=(72, -36), w=(10, 5), sw=(41, -16), se=(0, -36), n=(-10, 5), e=(-72, -36), ne=(-41, -16), nw=(0, 5)),
+            pak256_cargo_drone=dict(s=(62, -31), w=(0, 0), sw=(31, -16), se=(0, -31), n=(0, 0), e=(-62, -31), ne=(-31, -16), nw=(0, 0)),
+        )
+        self.assertEqual(set(want), {s["name"] for s in aircraft.ROTORCRAFT})
+        for spec in aircraft.ROTORCRAFT:
+            text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
+            self.assertEqual(text, aircraft.yaml_text(spec))
+            off = {d: tuple(int(v) for v in s.split(",")[1:]) for d, s in yaml.safe_load(text)["emptyimage"].items()}
+            self.assertEqual(off, want[spec["name"]], spec["name"])
+        for spec in aircraft.PRODUCTION:
+            self.assertNotIn("stop_offset", spec)
+
+    def test_large_runway_end_bars_keep_their_spacing_across_tiles(self):
+        """大型の滑走路の端の横断帯は、中央の升と両脇の路肩の升を通して、幅と間が 1.8m（中心をまたぐ所は 3.6m）のまま（#1161）。"""
+        large, m = airport_large, airport_large.M
+        t = sum(large.BAR_T) / 2
+        xs = [i * 0.05 + 0.025 for i in range(-600, 600)]     # 滑走路の中心からの位置（m）
+        painted = []
+        for x in xs:
+            if abs(x) < m / 2:
+                painted.append(large.runway_colour(large.S, 0.5 + x / m, t) == large.WHITE)
+            else:
+                side = "front" if x > 0 else "back"            # 南北の滑走路の東・西の路肩
+                u = (abs(x) - m / 2) / m if x > 0 else 1 - (abs(x) - m / 2) / m
+                painted.append(large.shoulder_colour("rwsh", side, "ns", large.S, u, t) == large.WHITE)
+        self.assertEqual(painted, [large.bar_paint(abs(x)) for x in xs])
+        edges = [(a + b) / 2 for a, b, p, q in zip(xs, xs[1:], painted, painted[1:]) if p != q]
+        self.assertEqual([round(b - a, 1) for a, b in zip(edges, edges[1:])], [1.8] * 11 + [3.6] + [1.8] * 11)
 
     def way_cell(self, key, ribi):
         with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
@@ -184,14 +271,16 @@ class AirportTest(unittest.TestCase):
                         self.assertTrue(0 <= (b + a) / 2 < 1 and 0 <= (b - a) / 2 < 1, (key, ribi, x, y))
 
     def test_way_reaches_connected_sides_only(self):
-        """絵は、つながる辺（番号の北 1・東 2・南 4・西 8）まで届く。滑走路の端だけは、反対の辺の手前まで延びる。"""
+        """絵は、つながる辺（番号の北 1・東 2・南 4・西 8）まで届く。滑走路の端だけは、反対の辺の手前まで延びる。
+        誘導路の行き止まりは、反対の辺まで届く（#1161）。"""
         edges = {1: (0.5, 0.01), 2: (0.99, 0.5), 4: (0.5, 0.99), 8: (0.01, 0.5)}  # 辺の中ほどの (u, v)
         for key in airport.WAYS:
             for ribi in range(16):
                 px = self.way_cell(key, ribi).load()
                 for bit, (u, v) in edges.items():
                     painted = px[round(128 + (u - v) * 128), round(128 + (u + v) * 64)] != airport.CLEAR
-                    self.assertEqual(painted, bool(ribi & bit), (key, ribi, bit))
+                    end = key == "taxiway" and ribi in edges and bit == {1: 4, 2: 8, 4: 1, 8: 2}[ribi]
+                    self.assertEqual(painted, bool(ribi & bit) or end, (key, ribi, bit))
 
     def building(self, key):
         with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
@@ -218,10 +307,11 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows in (("air_stop", "stop", 5), ("heliport_stop", "stop", 5), ("air_depot", "depot", 4)):
+        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_stop", "stop", 5, 4),
+                                         ("heliport_through", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
             t = table(key, key)
-            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
-            self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", f"1,1,{layouts}"))
+            self.assertEqual(list(t["backimage"]), list(range(layouts)))
             # 格納庫は、4 つの向きとも屋根・壁・扉を飛行機の上の絵に描く（#529）
             self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
             for k in ("backimage", "frontimage"):
@@ -316,7 +406,7 @@ class AirportTest(unittest.TestCase):
                 self.assertEqual(inside > 0, side in ("s", "e"), layout)
 
     def test_company_colours_show_in_every_direction(self):
-        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵には無い。"""
+        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵にもある（#1162）。"""
         for key, rows in (("air_stop", (0, 1)), ("air_depot", (1, 3))):
             im = self.building(key)
             for row in rows:
@@ -329,7 +419,7 @@ class AirportTest(unittest.TestCase):
                     self.assertGreater(n[0], 300, (key, row, layout))
                     self.assertGreater(n[1], 60, (key, row, layout))
             icon = {r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)}
-            self.assertFalse(icon & (PLAYER1 | PLAYER2), key)
+            self.assertTrue(icon & PLAYER1 and icon & PLAYER2, key)
 
     def test_air_stop_tower_band(self):
         """空港の駅の塔に会社の色1 の帯がある（#1011）。妻の看板より上の画素を数える。"""
@@ -355,7 +445,7 @@ class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
+        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_depot/air_depot",
                      "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)
@@ -781,7 +871,8 @@ class OnewaySignTest(unittest.TestCase):
         """dat が引くセルと、そのセルの絵（列 i は標識の向き n・s・w・e。矢印は反対を指す）。"""
         t = table(sign.NAME, sign.NAME)
         self.assertEqual(t["image"], {i: f"oneway_sign.0.{i}" for i in range(4)})
-        self.assertEqual((t["icon"], t["cursor"]), ("> oneway_sign.1.0", "oneway_sign.1.1"))
+        self.assertEqual(t["icon"], "> oneway_sign.1.0")
+        self.assertRegex(t["cursor"], r"^oneway_sign\.1\.1,0,-\d+$")  # 高さは tools/test_signals.py が見る（#1162）
         with Image.open(os.path.join(OBJ, "airport", sign.NAME, sign.NAME + ".png")) as im:
             for i, point in enumerate(("s", "n", "e", "w")):
                 cell = im.convert("RGB").crop((i * 256, 0, (i + 1) * 256, 256))

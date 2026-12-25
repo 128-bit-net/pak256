@@ -1,7 +1,6 @@
 {
   "scale": 2,
   "mark_changed": true,
-  "first_and_last": "pairs",
   "slots": [[88, 68], [116, 76], [160, 96], [150, 83]],
   "items": [
     {"sheet": "objects/vehicle/road/bus/bus.png", "cell": 256, "col": 0, "row": 0},
@@ -17,6 +16,6 @@
     {"name": "v0.13.0", "ref": "v0.13.0"},
     {"name": "v0.16.0", "ref": "v0.16.0"},
     {"name": "v0.17.0", "ref": "v0.17.0"},
-    {"name": "v0.18.0", "ref": "origin/main", "night": true}
+    {"name": "v0.18.0", "ref": "v0.18.0", "night": true}
   ]
 }

@@ -12,7 +12,7 @@ retire_year: 1960
 cost: 2000
 maintenance: 2000
 icon: "> rail_semaphore_longblocksignal.1.0"
-cursor: rail_semaphore_longblocksignal.1.1
+cursor: rail_semaphore_longblocksignal.1.1,0,-105
 image:
   0: rail_semaphore_longblocksignal.0.0
   1: rail_semaphore_longblocksignal.0.1

@@ -1,6 +1,6 @@
 """ヘリポートの乗り場（pak256_heliport_stop）のモデル: 待合の小屋・吹き流し・照明の柱・消火の箱と、停まる円（#1075 の案。#1081）。MIT License。
 会社の色は、小屋の屋根の縁と妻の H の看板（色1）と、戸の上のひさし（色2。段を下げて控えめに）。変種は parts_airport.py（ヘリの上に描く物は無いので、層は全部 = 後ろの絵）。
-建物は駅の決まりどおり脇の奥の辺に寄せる（向き 0 と 2、1 と 3 で同じ）。停まる円と誘導の線だけが、向きごとに違う。
+建物は駅の決まりどおり脇の奥の辺に寄せる（向き 0 と 2、1 と 3 で同じ）。停まる円は升の中央で、誘導の線はつながる辺から円まで。
 夜の灯り: 小屋の窓と戸（重ねる灯り）と、照明の灯具と吹き流しの柱の頭（不透明の置き換え）。地面に光は落とさない。
 """
 import math
@@ -11,8 +11,7 @@ from parts import _make_consistent, bmat, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
-PAINT = (0.045, 0.115, 0.26)        # 道具の絵の、会社の色の面の色（空港の駅と同じ青）
-STOP = (0.50, 0.50, 0.97, 0.97)   # 停まる円の中心（つながる辺からの距離。draw_airport.py の STOP_AT と同じ）
+STOP = 0.5                         # 停まる円の中心（升の中央。どの向きでも同じ。#1168。機体の絵の側のずらしは表の emptyimage）
 R0, R1 = 5.0, 5.6                  # 停まる円の線の内側・外側の半径（m）
 X0, X1, Y0, Y1 = -12.8, -9.3, -0.6, 9.4   # 待合の小屋（奥行き 3.5m・長さ 10m）。軒の先まで、回転翼（半径 7m）の外に置く
 EAVE = 1.25                        # 乗り場の側の軒の出（m）
@@ -26,7 +25,7 @@ LIT = (("lit_low", "glass", "warm_dim"), ("lit_high", "glass_hi", "warm_dim"), (
 
 # ---------- 地面 ----------
 def clipped(pts, y0):
-    """多角形 pts の y >= y0 の部分（円の、升からはみ出す分を切る）。"""
+    """多角形 pts の y >= y0 の部分。"""
     out = []
     for (xa, ya), (xb, yb) in zip(pts, pts[1:] + pts[:1]):
         if ya >= y0:
@@ -59,13 +58,13 @@ def ground(sc):
     lo, hi = (uv(0.02), uv(0.98)) if sc.icon else (-T, T)
     sc.M["spot"] = bmat("hp_spot", (0.300, 0.288, 0.254), sc.P, rough=0.95, spec=0.15, noise=(0.5, 0.04))
     rect(sc, lo, hi, lo, hi, 0.0, "pave", "pave")
-    cy = uv(1 - STOP[sc.layout])
+    cy = uv(1 - STOP)
     disc(sc, cy, R1 - 0.1, 0.006, "spot", lo)          # 円の中は少し暗い舗装（明るい舗装の上で黄色の線を読ませる）
     for t in (1 / 3, 2 / 3):
-        rect(sc, uv(t) - 0.1, uv(t) + 0.1, lo, hi, 0.012, "pavejoint")
-        rect(sc, lo, hi, uv(t) - 0.1, uv(t) + 0.1, 0.018, "pavejoint")
+        rect(sc, uv(t) - 0.1, uv(t) + 0.1, -hi, hi, 0.012, "pavejoint")
+        rect(sc, -hi, hi, uv(t) - 0.1, uv(t) + 0.1, 0.018, "pavejoint")
     ring(sc, cy, R0, R1, 0.028, "yellow", lo)
-    disc(sc, cy, 0.8, 0.028, "yellow", lo)             # 基準点の止まる所
+    disc(sc, cy, 0.8, 0.028, "yellow", lo)             # 円の中心
     rect(sc, -0.42, 0.42, cy + R1 - 0.05, hi, 0.036, "yellow", "lead")
 
 
@@ -80,7 +79,7 @@ def walkway(sc):
     sc.M["paint"] = mat("hp_white", (0.74, 0.74, 0.72), rough=0.8)
     on_site(sc, X1 + 0.35, X1 + 1.95, Y0 - 0.1, Y1 + 0.1, 0.030, "walk", "walkway")
     on_site(sc, X1 + 1.95, X1 + 2.13, Y0 - 0.1, Y1 + 0.1, 0.034, "paint", "walkedge")
-    y = door_y() if sc.layout < 2 else Y1 - 1.6        # 出口の辺で止まる向きは、円に近い端へ寄せる
+    y = door_y()
     for k in range(4):
         on_site(sc, X1 + 2.4, X1 + 3.7, y - 1.75 + k * 0.98, y - 1.19 + k * 0.98, 0.030, "paint", "zebra")
 
@@ -205,7 +204,7 @@ def firebox(sc, x, y):
 
 
 def build(variant):
-    sc = Site(variant, PLACE_EDGE, PAINT)
+    sc = Site(variant, PLACE_EDGE)
     ground(sc)
     walkway(sc)
     hut(sc)

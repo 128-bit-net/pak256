@@ -1,6 +1,6 @@
 # Blender で描く絵
 
-Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの物には、ほかのフォルダの `blender/` が描く物と、箱を塗った仮の絵（Pillow）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。地面で Blender を使うのは、温帯の草の元の絵と崖の縁の柵（`objects/ground/temperate/blender/`）。ほかの地面・水・川・壁は numpy の数式で描き、光の向きは Blender の絵と同じ。
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの絵には、ほかのフォルダの `blender/` が描く物と、Pillow・numpy で描く物（舗装・地面・水・川・アイコンと記号・歩行者）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。地面で Blender を使うのは、温帯の草の元の絵と崖の縁の柵（`objects/ground/temperate/blender/`）。ほかの地面・水・川・壁は numpy の数式で描き、光の向きは Blender の絵と同じ。
 
 ## 何を目指しているか
 
@@ -25,7 +25,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`。2 つめ以降の絵は `apartment_tile.py`・`apartment_gable.py`・`store_terrace.py`・`store_round.py`・`office_stone.py`・`office_brick.py` と、その部品 `parts_apartment_2.py`・`parts_store_2.py`・`parts_office_2.py`。年代の建物は `house_bungalow.py`・`house_dormer.py`・`house_garage.py`・`house_split_roof.py`・`house_flat_roof.py`・`house_solar.py`・`shop_roadside.py`・`shop_convenience.py`・`workshop_vault.py` と、その部品 `parts_roof_planes.py`・`parts_facade.py`・`parts_shopfront.py`、敷地 `site_house_era.py`・`site_shop_era.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
 | `objects/city/large_buildings/blender/` | 2×2 の百貨店 3 種と高層の事務所 3 種のモデル（`department_store_*.py`・`office_tower_*.py`）、共有の部品（`parts_large.py`）、描くスクリプト（`render_large_buildings.py`。[buildings.md](buildings.md) の「2×2 の建物の作り方」） |
 | `objects/city/town_blocks/blender/` | 店の列（3×1）と L 字の角地（2×2）のモデル（`row_shops.py`・`corner_l.py`）、共有の部品（`parts_blocks.py`）、描くスクリプト（`render_town_blocks.py`。[buildings.md](buildings.md) の「正方形でない街の建物の作り方」） |
-| `objects/city/town_towers/blender/` | 再開発の塔（3×3）のモデル（`twin_towers.py`。#1123）、部品（`parts_towers.py`）、描くスクリプト（`render_town_towers.py`。シートの並びはファイルの先頭） |
+| `objects/city/town_towers/blender/` | 再開発の塔（3×3）と長い集合住宅（3×1）のモデル（`twin_towers.py`・`slab_flats.py`。#1123）、共有の部品（`parts_towers.py`）、描くスクリプト（`render_town_towers.py`。シートの並びはファイルの先頭） |
 | `objects/citycar/citycars/blender/` | 街の車 3 種のモデル（`small.py`・`sedan.py`・`large.py`。形と色は共有の `street_car.py`）と描くスクリプト（`render_citycars.py`。#939） |
 | `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass.py`・`render_grass.py`）と、崖の縁の柵（`fence.py`・`render_fence.py`。[ground.md](ground.md)） |
 | `objects/gui/blender/` | 工事中の敷地（`construction.py`・`render_construction.py`。[gui.md](gui.md) の「升に敷く絵」）と、起動のロゴの場面（`logo_scene.py`） |
@@ -63,7 +63,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 
 ## 光の決まり
 
-光は太陽 1 つ（エネルギー 2.0、画面の左上から）と空（強さ 0.65）。**左下を向く面（SW）と右下を向く面（SE）の明るさの比が、PIL の絵の面の明るさ（`draw_buildings.py` の `LIT_SW = 1.0`・`LIT_SE = 0.78`。空港・産業などの PIL の物が使う）に近いこと**を決まりにする（0.75〜0.85）。確かめ: 同じ光で灰色の立方体を描き、2 つの壁の面の輝度の中央値の比を取る。2026-12-19 の結果は 0.815（SE ÷ SW）。インフラ（AMI の道・線路）の光とは別の決まり（インフラの値は未確認）。
+光は太陽 1 つ（エネルギー 2.0、画面の左上から）と空（強さ 0.65）。**左下を向く面（SW）と右下を向く面（SE）の明るさの比が、PIL の絵の面の明るさ（`draw_buildings.py` の `LIT_SW = 1.0`・`LIT_SE = 0.78`。Pillow で面を塗る部品の値）に近いこと**を決まりにする（0.75〜0.85）。確かめ: 同じ光で灰色の立方体を描き、2 つの壁の面の輝度の中央値の比を取る。2026-12-19 の結果は 0.815（SE ÷ SW）。インフラ（AMI の道・線路）の光とは別の決まり（インフラの値は未確認）。
 
 屋根の面は日向。窓ガラスは空を映すので、面の比には数えない。
 
@@ -101,18 +101,28 @@ def build(variant): ...   # その変種の物を作る
   - `bmesh` で作った面には、選んだ印（`f.select = True`）を付ける。印が無いと、角を丸めた後の面の並びが変わり、絵が変わることがある。
 - カメラ・光・縮尺（`common.setup`）は変えない。例外は起動のロゴの場面（`objects/gui/blender/logo_scene.py`）で、384 四方の絵の中で車両を右へ寄せるため `shift_x` だけを足す（縮尺・`shift_y` は既定と同じ値）。
 - 変種の間で物と材質は全部消える。変種ごとの違いは `build(variant)` の中で作る。
-- 建物の向きは今のゲームの向き（窓は SW・SE の面、戸は SW の面）の 1 通り。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
+- 1 通りの街の建物は、今のゲームの向き（窓は SW・SE の面、戸は SW の面）で描く。向きの多い街の建物（1×1 の 8 通り、2×2 や正方形でない建物など）は [buildings.md](buildings.md)。本社（`hq`）は 4 通り。敷地を 1 つの形で作り、親を 90 度ずつ回す（`parts_hq.place`）。会社の色の段は、回した後の面の向きで決める。
 - 線路の車両の側面に横線（よろい戸など）を並べるときは、**間隔を 6px（0.84m）以上にして、線は 3px ほどの太さにする**。斜めの向きは横線が 2:1 の階段になるので、間隔 2〜3px はれんが積みに、4px（1 組が暗い 2px と明るい 2px）は 1/2 の縮小で市松に見える。会社の色は縮小で平均されず 1 画素が選ばれる。6px・太さ 3.2px は標準軌のディーゼル機関車 2 形の値（広軌は 7px・3.8px）で、1/4 では斜めの向きの線が途切れた濃淡になる（[#1029](https://github.com/128-bit-net/pak256/issues/1029)、2026-12-24。[art-style.md](art-style.md) の 4.17）。
 - 同じ高さで重なる面は、装置によって黒い穴（CPU）や明るい小片（GPU）になる。見せる面を決め、見せない方を内側（下）へ沈める（量は下の「同じ平面の検査」に合わせる。給油所 A の看板の基礎と植え込みの土が `Z0 + 0.25` で重なっていた。基礎を 0.02 上げると根元が明るい四角になり、土の下へ 0.02 沈めると消えた。#1109）。別の材質（オブジェクト）の重なりは `tools/blender/coplanar.py` で探せる（同じオブジェクトの中の面は挙げないので、同じ `Kit` の 1 回の `flush` でまとめた面どうしの重なりは出ない）。直すときは、CPU で描いた前後の拡大図で消えたのを確かめてから、GPU の描画を 1 回だけ流す。
 - ガラス（半透明の板）の後ろの面の重なりは、重なりの確かめの道具（`tools/blender/coplanar.py` と `docs/records/2026-12-22_furniture-ideas/check_model.py`）の「カメラから見えるか」の確かめで落ちる。ガラスの物を外してもう一度流す。
+
+## ゲームの色で確かめる
+
+本体は色を R・G・B とも 8 段きざみに落とすので、元の PNG の弱い濃淡は段の中に収まって消える。絵を描いたら、元の PNG でなくゲームの色で決める（[#1192](https://github.com/128-bit-net/pak256/issues/1192)。2026-12-25、ユーザーのテストプレイ）。街どうしの道路の路面は、横の隣と色が違う画素が、[#988](https://github.com/128-bit-net/pak256/issues/988) の前は元の色で 97%・ゲームの色で 82%、#1193 の直前は 66% と 6%、粒を戻した [#1193](https://github.com/128-bit-net/pak256/issues/1193) の後は 50% と 50%（2026-12-25、`tools/game_colors.py`）。
+
+- `python -X utf8 tools/game_colors.py` は、基点（`origin/main` との分かれ目）から変わった PNG の数字（横の隣と色が違う画素の割合、ゲームの色の段の内訳、色ずれ）と、前と今の元の色・ゲームの色を並べた図（`build/game_colors/`）を出す。シートを指定するときは引数に書き、比べる版は `--base`。
+- 面は `--spread`（灰色は 24）・`--min`・`--max`（緑の明るさ）・`--near`・`--rect`・`--exclude` で選ぶ。色ずれ（赤紫・黄緑）の数字は灰色の面のための物で、色のある面では意味が無い。道路の路面は `--spread 24 --max 71 --exclude 0,0,1024,512`。
+- 元の色の割合が 30% 以上で、ゲームの色が 15% 以下の面には「★平ら」の印が付く。平らでよい面もあるので、止める検査ではない。
+- `python -X utf8 tools/game_colors.py --survey --spread 24 infra objects` は、8 px 四方の中の濃淡がゲームの色で 1 色になった面の多い絵を順に並べ、上の `--top` 件の図を出す。dat（`build/dat/` と絵のフォルダ）から引いた雪の絵の割合も出るので、雪の面の平らさを夏の面と取り違えない（先に `tools/build.py` で組む）。
 
 ## 夜の灯り
 
 決まり（色・置き場所・割合・本体の癖）は [player-color.md](player-color.md) の「夜と灯りの色」。ここはモデルの書き方。
 
-- 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社と役場の時計の文字盤の front、`glow`・`glow_dim` は大きなガラスの薄い front で、`glow` は双子の塔の窓と吹き抜け、`glow_dim` はアーケードの百貨店のガラス屋根）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
+- 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`molten` は溶けた鉄（奥の赤と手前の黄を重ねる。`lights.pour_molten`）、`ember` は溶けた鉄の照り返しの front、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社と役場の時計の文字盤の front、`glow`・`glow_dim` は大きなガラスの薄い front で、`glow` は双子の塔の窓と吹き抜け、`glow_dim` はアーケードの百貨店のガラス屋根）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
 - 街灯の足元の淡い光（#1126）: モデルが街灯の足元に `common.glow_point` を置くと、`run.py` が地面の円の明るさを描いた `<変種>_glow.png` も書く（`common.render_glow_mask`。手前の物に隠れた所は出ない）。合成は `lights.ground_glow`（`lights.apply` の後。駅舎は `objects/industry/blender/lit.py` の `layers`、本社は `render_headquarters.py`、旗の動く段は `tools/blender/motion.py` の `split`、競技場は `render_stadium.py`）。`glow_point` に `paved`（舗装の材質の名前）を渡すと、名前が `_<材質>` で終わる物（`Kit.flush` が材質ごとに作る物）の面だけに出る。冬の芝と舗装は同じ雪の材質になるので、材質でなく物の名前で分ける。値と置いてよい所は [player-color.md](player-color.md) の「夜と灯りの色」。
+- 地面より下（露天掘りの穴）を描くモデルは、場面の値 `tile_ground_z` に地面の高さを置く。タイル番号の絵は、それより 0.5m より深い面を、視線が地面と交わる点で決める（`common.render_tile_ids`。置かないと、穴の底が手前のタイルに入ってセルの下へはみ出す）。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を、多タイルは `--tiles 2x2`（`--back`・`--front` は左上のタイル）を足す。決めるのはゲームの画面）。
 - 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
 - 地面に広い光（`floor`）を楕円や斜めの四角で置くと、縁の角の画素が打ち消されず、昼に点線に見える。角の画素を打ち消さないのは、2 倍の表示で窓の縁に点が並ぶのを防ぐ決まり（`lights.py` の `corner`、[#938](https://github.com/128-bit-net/pak256/issues/938)）。広い光は避ける（`floor` の灯りの話。街灯の足元の光は上の項の別の作り）（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
@@ -195,9 +205,9 @@ def build(variant): ...   # その変種の物を作る
 [#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）のシート。
 
 - モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、シートを組むのは `objects/station/blender/stop_sheet.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。
-- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元は会社の色にせず描いた色で描き（`Scene.player` が False）、`tools/tool_art.py` の `tool_icon` で 192px の四角にする。
+- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元も会社の色で描き、`tools/tool_art.py` の `tool_icon` で 192px の四角にする（[#1162](https://github.com/128-bit-net/pak256/issues/1162)。会社の色の縮め方は [player-color.md](player-color.md)）。
 - 位置と大きさは前の絵（PIL）と同じ値（歩道の c の範囲・屋根の範囲・高さ）。縁石より内側（道路の中央の側）には何も置かない（`tools/test_stations.py`）。
-- 屋根と会社の色（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）: 灰の折板（筋の間隔 1.2375m）で、縁だけを色1 にする（手前の 2 辺の縁は幅 0.45m、奥の 2 辺は 0.3m）。色2 は無い。`parts_station.player_roof`。道具の絵の屋根は前の塗りの屋根（`icon_roof`。バス停は赤、荷役所は灰、路面電車は緑）。
+- 屋根と会社の色（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）: 灰の折板（筋の間隔 1.2375m）で、縁だけを色1 にする（手前の 2 辺の縁は幅 0.45m、奥の 2 辺は 0.3m）。色2 は無い。`parts_station.player_roof`。道具の絵の屋根も同じ。
 - 歩道の色は、街の道路の歩道（前の絵の `CONCRETE` (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように材質を決めた（つなぎ目が出ない）。
 - 屋根の下の影で奥のガラスとベンチが見えなくなるので、ベンチは道路の側の端に置き、時刻表は屋根の外の柱に立てる。標識の丸板は直径 1.2m。
 
@@ -224,7 +234,7 @@ def build(variant): ...   # その変種の物を作る
 - 大きさ・位置・向きは、#849 の前の数式の絵に合わせる（サイトの「船・港」の寸法の表）。桟橋の杭と係船柱、大型の港の係船柱と防舷材の形は、見本で見てもらった形に変えた（寸法は表のとおり）。
 - 同じ平面・同じ高さの面を重ねない（壁と笠石と床は 0.02〜0.03m ずらし、陸の側と隣の無い脇の帯は、船が着く辺の帯と重ねない）。重ねると色のかけらや点々が出る（#849 の見本）。
 - 隣へ続く辺には笠石を置かず、半分の幅の目地を置く（笠石を置くと床の境目に明るい線が出る）。
-- 道具の絵は `icon` の変種（`parts_port.set_player(False)`）で、会社の色の面を描いた色にする。
+- 道具の絵は `icon` の変種から作る。会社の色は建物と同じ所に入れる。
 - 岸壁の上屋と木箱の細かい部品（下見板の壁・シャッター・窓・戸・縦樋・屋根の筋・軒樋・木箱の板）は `blender/parts_quay.py`（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）。描き込みの細かさは運河の車庫に合わせ、1px より細い線は作らない（窓の桟は車庫と同じく細い）。窓は夜も灯さない（灯りの数を前と同じに保つ）。
 
 ## 駅・停留所・港の雪
@@ -264,11 +274,19 @@ def build(variant): ...   # その変種の物を作る
 
 部品は `tools/ami_way_surface.py`（[#988](https://github.com/128-bit-net/pak256/issues/988)、[記録](records/2026-12-23_road-canal-redraw.md)）。
 
-- 舗装の地は 1 つ（`asphalt`・`BASE`）。街の道路は継ぎはぎ・掘り返しの跡・側溝、街どうしの道路はわだちと細かいひびだけを重ねて見分ける。軌道は、レールの間が同じ舗装で、レールの外が敷石。
-- 模様は 2px 以上か、1 段だけの弱い差にする。大きいむら・波・目地は、縮小で縞や点線に見えない濃さに抑える。
-- マンホールは丁字・十字だけ。掘り返しの跡は、交わる所の手前でぼかして消す。
-- 舗装は、8 段きざみの 5・6 の段で描く。7 の段は、いちばん暗い夜に赤だけが 1 段上がり、赤紫のまだらに見える（本体の夜の表の切り捨て）。`ami_way_hooks.level_pavement` が 6 に下げる。
-- 起こした跳ね橋の路面は、光によらず 5 の段に描く（道路と同じ 6 だと折れ目が見えない）（`ami_way_crossing.LEAF_RGB`）。
+- 舗装の地は 1 つ（`asphalt`・`BASE`）。街の道路はわだちと細かいひびに側溝と横断歩道を重ね、街どうしの道路はわだちと細かいひびだけにして見分ける。軌道は、レールの間が同じ舗装で、レールの外が敷石。
+- 舗装には、描いた後に 1 画素の粒を入れる（`ami_way_hooks.grain_pavement`。[#1193](https://github.com/128-bit-net/pak256/issues/1193)）。緑に濃淡を足して R・G・B を同じ段に丸めるので、色みは出ない。材質のまだらで粒を作ると、縁の混ざった画素だけ 1 色ずれて青や赤紫に寄るので、粒は材質に足さない。濃淡の表はどの絵もセルの同じ位置で引く（道と橋・高架の境で粒がそろう）。横に長い粒や 2px の粒は、等倍で短い横筋や黒い染みに見える。
+- 材質の模様は 2px 以上か、1 段だけの弱い差にする。大きいむら・波・目地は、縮小で縞や点線に見えない濃さに抑える。
+- 直線の升の決まった位置の模様は置かない（升ごとに同じ物が並んで見える。#1125 で継ぎはぎの四角を外した）。
+- 街の道路の丁字・十字には、口ごとに横断歩道（`crosswalk_paint`）を描き、丁字・十字の升の中には中央線と停止線を描かない（手で選ぶ分岐の絵も同じで、通常の絵とほぼ変わらない）。停止線は、両側の車線を横切ると升目に見え、片側だけでは左右の通行のどちらかで逆になるので使わない（[記録](records/2026-12-25_road-crosswalk.md)）。
+- マンホールは丁字・十字だけ。
+- わだち（中心から 4.0 と 5.9 の帯 2 本）は左右の車線に同じように描き、丁字・十字でも区間と同じ位置で切らずに通す（`junction_ruts`）。十字は両方の道を通し、重なりは濃くしない。丁字の枝は、通す道の帯に突き当てて止める。右左折の弧は、角で短い切れ端に見えるので描かない。
+- わだちは舗装の 2 段の明るさでしか出ず、粒を入れた後は升の広さで見た平均の帯になる（粒を入れるときに、地との差を 1.2 倍にする。大きくすると黒い点のつながりに見える）。道の種類の差は濃さでなく帯の幅で付ける。むらを強くすると、帯が切れて升ごとに同じ点線が並ぶ（`ROADS` の `mark`）。
+- 車線の片側だけに帯を置かない（上りと下りで道が違って見える。#1159）。
+- 舗装の材質は、平らな面より明るくなる向きの坂だけ、平らと同じ光にする（`material` の `level`。粒そのものは変えない）。太陽（南西）に向く急な坂では地が明るくなり、粒が 8 段目に入って灰色のまだらになる（#1159）。暗くなる向きの坂は変えない。
+- 舗装の地は、8 段きざみの 5・6 の段で描き、粒で 3・4 の段を少しまぜる。7 の段は、いちばん暗い夜に赤だけが 1 段上がり、赤紫のまだらに見える（本体の夜の表の切り捨て）。`ami_way_hooks.level_pavement` が 6 に下げ、粒も 6 の段で打ち切る。
+- 本体は色を R・G・B とも 5 bit（8 段きざみ）で持つ（本体の `descriptor/writer/image_writer.cc`）。粒の量を数えるときも、緑を 6 bit で数えない。
+- 起こした跳ね橋の路面は、光によらず 5 の段に描く（道路の地と同じ 6 だと折れ目が見えない。起こした路面には、道路の粒を入れない）（`ami_way_crossing.LEAF_RGB`）。
 
 ## 冬の絵
 
@@ -303,13 +321,30 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 - 描いている間も端末やゲームが遅くならないように、Blender は優先度「低」で動く（Windows だけ。[`priority.py`](../tools/blender/priority.py)。道・橋の `tools/ami_way.py` も同じ）。GPU で描く Blender だけは、既定が「通常以下」（鍵を持つ時間を短くする。#1112）。環境変数 `SHEET_PRIORITY` で `below_normal`（通常以下）・`normal`（下げない）にできる（名前と値は AMI と同じ）。
 - Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は CPU で描く 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。GPU で描く 1 本は枠 2 個（`--threads 3`）を取り、描く間だけ GPU の鍵を持つ（下の「描く装置（GPU・CPU）」）。道・橋の `tools/ami_way.py`（AMI の Eevee の描き）は 1 本 1 枠で、`--threads 1` を渡す（#798。測り: 4 個を並べた描きで CPU の時間が 90 秒 → 77 秒、全体は約 31 秒で同じ、1 個だけの描きも 7.2 秒で同じ。絵は画素まで同じ）。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
 
+### 並べて流す
+
+`redraw_check.py --blender` は単位を 1 本ずつ流し、`--jobs 2` のように指定すると並べて流す（既定を 1 にしたのは、CPU がほかの処理で埋まった PC で 2 本が縮まなかったから。[記録](records/2026-12-25_redraw-scene.md)）。同じ物のフォルダに書く単位は 1 本ずつ流し、街の建物の種は並べる。GPU で描くのは 1 本ずつのまま（枠と鍵は `tools/blender/render.py`）で、組み立てと後の処理が重なる。差の有無と `--resume` の記録は、単位の置き場ごとに決める。どの単位の置き場でもない所が変わった回は、`--resume` の記録を残さない。
+
+### 場面が同じ物は描かない
+
+`redraw_check.py --blender --changed` は、変わったのが Blender の中だけで読むモデル・部品なら、基点の写し（`build/redraw/scene/`）と今の木の両方で描かずに組み、描くはずの 1 枚ごとの場面の中身（物・メッシュ・材質のノードと値・光・カメラ・描く設定・タイル番号の絵やマスクのための差し替え）が全部同じ物は描かない（[#1143](https://github.com/128-bit-net/pak256/issues/1143)。`tools/redraw_scene.py`・`tools/blender/scene_digest.py`）。小数は 1e-5 の刻みで比べる（角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れる）。基点の値は取っておくので、2 回目からは今の木だけを組む。街の建物の足元（`ground.py`）のように物の間で共有するモデルは、その物の名前で始まる変種（と `ref`）だけを組む。
+
+次のときは、今までどおり描く。
+
+- 変わったファイルに `.py` 以外の物（絵・表・dat・json）がある。
+- 変わった `.py` を、描くスクリプトが Blender の外で読む（後の処理など）。
+- 描き方のファイル（`run.py`・`device.py`・`render.py`・`post.py` など）か、`common.py` の描く設定・描き出し・マスクの関数が変わった。
+- 読み方を追いきれない、値を作れない。
+
+Blender・ドライバ・Pillow の版を替えたことは git の差に出ないので、そのときは `--changed` を付けずに全部を描く。比べを使わず、選んだ物を全部描くときは `--no-scene`。`--exact` では使わない。
+
 ## 物を足すとき
 
 0. **作業の前に [art-style.md](art-style.md) を読む**。似た物（建物・道路の車両・線路の車両）の観点と選んだ案・値・落とした案を下敷きにして、見た目をそろえる。ラウンドで新しく選んだ案は、作業の後に同じ表に足す（[art-style.md](art-style.md) の 6 章）。
 1. モデルを `objects/<種類>/<物>/blender/<名前>.py` に書く（部品は同じフォルダの `parts.py` か、複数の種類で使うなら `tools/blender/` に）。
 2. 描くスクリプト（建物は `render_buildings.py` の形。線路の車両は `render.vehicle()` を呼ぶだけの `render_<物>.py`。8 方向のうち一部だけを描くと PNG は書かず、分けて描いた後は `--assemble`）を書く（`tools/redraw_check.py` は `blender/` の置き場から見つけるので、一覧には足さない）。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` は表だけを書く）。
 3. 今の絵と重ねて足元の位置と大きさが合うことを確かめる（足元の菱形と原点）。
-4. `tools/run_tests.py` を通し、`redraw_check.py --blender --changed` で差が無いことを確かめる（基点から変えたファイルを使う物だけを、道具が自動で選ぶ。共通の部品を直したときも同じ。`--list` で先に選んだ物と理由を見られる。全部を流す時は [layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。
+4. `tools/run_tests.py` を通し、`redraw_check.py --blender --changed` で差が無いことを確かめる（基点から変えたファイルを使う物だけを、道具が自動で選ぶ。共通の部品を直したときも同じ。`--list` で先に選んだ物と理由を見られる。全部を流す時は [layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。自前のインフラ（`infra/`）の描き方を直したときは、`redraw_check.py --infra --changed` も流す（[layout.md](layout.md) の「自前のインフラを描き直して差を確かめる」）。
 
 ## 描く装置（GPU・CPU）
 

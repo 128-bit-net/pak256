@@ -10,7 +10,9 @@ Hangar
 pak256_heliport
 Heliport Pad
 pak256_heliport_stop
-Heliport Stop
+Heliport Stop (Terminal)
+pak256_heliport_through
+Heliport Stop (Through)
 pak256_runway_large
 Large Runway
 pak256_runway_shoulder_ew_n
@@ -131,6 +133,8 @@ pak256_corner_l_e
 Corner Block with Plaza
 pak256_twin_towers
 Redevelopment Towers
+pak256_slab_flats
+Long Apartments with Shops
 pak256_citycar_small
 Small Car
 pak256_citycar_sedan
@@ -191,6 +195,8 @@ New world record for maglevs: %.1f km/h by %s.
 Broad gauge train at\n%.1f km/h by %s:\nNew world record!
 New world record for narrowgauges: %.1f km/h by %s.
 Narrow gauge train at\n%.1f km/h by %s:\nNew world record!
+Bridge blocked by way below or above.
+The bridge deck needs at least 2 levels of height from any river, road or track below or above it.
 pak256_coal_mine
 Coal Mine
 pak256_coal_kraftwerk
@@ -211,6 +217,14 @@ pak256_gas_station_1930
 Filling Station
 pak256_gas_station
 Gas Station
+pak256_iron_mine
+Iron Ore Mine
+pak256_steel_mill
+Steel Mill
+pak256_builders_yard_1880
+Builders' Merchant
+pak256_builders_yard
+Builders' Merchant
 pak256_rail
 Railway Track
 pak256_rail_elev
@@ -577,6 +591,10 @@ Oel
 Crude Oil
 Gasoline
 Petrol
+Eisenerz
+Iron Ore
+Stahl
+Steel
 CATEGORY_01
 Piece goods
 CATEGORY_02

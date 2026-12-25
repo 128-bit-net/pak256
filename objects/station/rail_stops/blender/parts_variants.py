@@ -3,8 +3,8 @@
 片側の駅の部品（parts_rail.py）と寸法（../layout.py）をそのまま使う。座標は a = 線路に沿う向き（NS は +a = 南、EW は +a = 東）、c = 直交する向き（+c = 画面の手前）。m、升の中心から。
 片側の駅と違う所は 2 つ。
 - 1 枚の升に奥と手前の両方のホームがあるので、`at(far, layer)` で、置く物の側（c の符号）と層（b = 奥の絵・f = 手前の絵）を物ごとに決める。
-- 手前の絵では、奥の絵の物を「くり抜き」（holdout）にする。跨線橋の階段のように、手前の絵の物の一部が奥の絵の屋根の後ろに回る所も、重ねたときに正しい前後になる。
-変種は b<向き>・f<向き>・その雪（`_snow`）と icon（道具の絵の元。全部を 1 枚に、会社の色にせず描く。線路の絵が無いので線路も描く）。
+- 手前の絵では、奥の絵の物を「くり抜き」（holdout）にする。跨線橋の橋のように、手前の絵の物の一部が奥の絵の屋根の後ろに回る所も、重ねたときに正しい前後になる。
+変種は b<向き>・f<向き>・その雪（`_snow`）と icon（道具の絵の元。全部を 1 枚に描く。線路の絵が無いので線路も描く）。
 駅舎（objects/station/station_houses/blender/）も fast_box・solid・paint を使う。
 """
 import math
@@ -24,7 +24,6 @@ from parts import bmat, mesh_obj  # noqa: E402
 D, SN = R.D, R.SN
 T = D.T
 Z = D.PLATFORM_Z
-PS.ICON_PAINT = (0.045, 0.12, 0.27)   # 道具の絵の屋根の縁（片側の駅と同じ青）
 
 
 def variants(layouts):
@@ -59,8 +58,8 @@ def solid(name, verts, faces, m, P):
     return o
 
 
-def paint(o, sub=False, shift=0, only=None, player=True):
-    """物 o の面を会社の色にする。段は、組んだ後の世界の向き（上 6・左下 5・右下 4）に shift を足した値。only = 面の元の材質の名前（省くと全部）。player=False は道具の絵（描いた色）。"""
+def paint(o, sub=False, shift=0, only=None):
+    """物 o の面を会社の色にする。段は、組んだ後の世界の向き（上 6・左下 5・右下 4）に shift を足した値。only = 面の元の材質の名前（省くと全部）。"""
     bpy.context.view_layer.update()
     rot = o.matrix_world.to_3x3()
     me = o.data
@@ -73,7 +72,7 @@ def paint(o, sub=False, shift=0, only=None, player=True):
         k = max(((n.z, 6), (-n.y, 5), (n.x, 4)))[1]
         step = max(0, min(7, k + shift))
         if step not in slots:
-            me.materials.append(PS.pc_mat(step, sub) if player else PS.paint_mat(step, sub))
+            me.materials.append(PS.pc_mat(step, sub))
             slots[step] = len(me.materials) - 1
         p.material_index = slots[step]
     return o
@@ -85,7 +84,7 @@ class Stop(R.RailScene):
     def __init__(self, variant, terminal=False, icon=6):
         variant, self.snow = SN.split(variant)
         self.icon = self.whole = variant == "icon"
-        self.player, self.far = not self.icon, False
+        self.far = False
         self.layer, self.i = ("b", icon) if self.icon else (variant[0], int(variant[1:]))
         if terminal:
             self.axis = ("NS", "EW")[self.i % 2]
@@ -173,8 +172,8 @@ class Stop(R.RailScene):
 
     # ---- 形 ----
     def paint(self, o, **k):
-        """物 o を会社の色1 にする（道具の絵では描いた色）。"""
-        return paint(o, player=self.player, **k)
+        """物 o を会社の色1 にする。"""
+        return paint(o, **k)
 
     def ext_c(self, poly, c0, c1, m, name="ext"):
         """(a, z) の多角形を c0〜c1 へ押し出した物（階段の側面・傾いた屋根）。"""
@@ -254,26 +253,41 @@ class Stop(R.RailScene):
         B(a + 0.15, a + 0.8, c - 0.30, c + 0.28, z + 0.52, z + 0.88, M["tarp"], bevel=0.05, name="case")
 
 
-def far_platform(s, stair=False):
-    """奥のホーム: 今の駅の奥の向き（8〜15）と同じ物。stair なら、階段の場所（外の縁）の名板と街灯を屋根の下の側へ移す。"""
+def roofed_platform(s, far, bridge=False, extra=None):
+    """片側のホームと、その上の物（片側の駅と同じ屋根）。手前も奥も同じ形。奥の物は全部、奥の絵に入れる。
+
+    手前の絵に入れた物は、手前の隣の升の奥のホーム（奥の絵）より後に、升の外へも描かれる。奥のホームの物を入れると、隣の屋根の上に突き抜けて見える（#1160）。
+    bridge は跨線橋の升: 階段の足に掛かる外の列の柱とベンチを置かず、名板と街灯を階段と反対の側へ寄せる。extra はホームに足す物（関数）。
+    """
     c0, c1 = D.ROOF_C
     inner, outer = c0 + 0.7, c1 - 0.7
-    s.at(True, "b")
+    s.at(far, "b")
     R.platform(s)
+    if not far:
+        s.at(False, "f", 0.3)
 
     def fixtures():
+        own = bridge and not s.ghost
         R.joined_roof(s, c0, c1, *D.ROOF_Z)
-        R.posts(s, D.TRAIN_POST_A, (inner, outer), Z, D.ROOF_Z[0] - 0.06)
+        top = D.ROOF_Z[0] - 0.06
+        if own:
+            R.posts(s, D.TRAIN_POST_A[:3], (inner, outer), Z, top)
+            R.posts(s, D.TRAIN_POST_A[3:], (inner,), Z, top, beam=False)
+        else:
+            R.posts(s, D.TRAIN_POST_A, (inner, outer), Z, top)
         R.screen(s, D.TRAIN_POST_A[1] + 0.15, D.TRAIN_POST_A[2] - 0.15, outer, Z, 2.1)
         for a in D.TRAIN_BENCH_A:
-            R.bench(s, a, outer + 0.1, Z, 1)
+            if not (own and a > 0):
+                R.bench(s, a, outer + 0.1, Z, 1)
             R.bench(s, a, inner - 0.1, Z, -1)
-        if not stair or s.ghost:
-            R.name_board_side(s, D.TRAIN_SIGN_A, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP, foot=s.foot)
-        if not stair or s.ghost:
-            R.lamp_post(s, D.TRAIN_LAMP_A, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=s.foot)
+        foot = s.foot if far else 0.0
+        sign, lamp = (D.BRIDGE_SIGN_A, D.BRIDGE_LAMP_A) if own else (D.TRAIN_SIGN_A, D.TRAIN_LAMP_A)
+        R.name_board_side(s, sign, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP, foot=foot)      # 跨線橋の升のほかは片側の駅と同じ所（背中合わせのホームで 1 つに見える）
+        R.lamp_post(s, lamp, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=foot)
         if s.south:
             R.clock(s, D.TRAIN_CLOCK_A, 7.4, Z, Z + 2.15, 0.65)
+        if extra:
+            extra()
 
     fixtures()
     s.neighbors(fixtures)

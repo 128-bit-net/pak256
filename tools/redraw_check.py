@@ -10,7 +10,7 @@
 - 全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
 - スクリプトは並べて流す（--jobs N。既定は CPU の数。--jobs 1 は 1 本ずつ順に流す）。
   並べて流せるのは、どのスクリプトも、ほかのスクリプトが書くファイルに書かず、読みもしないため
-  （読み込むのは .py と config/menuconf.tab だけ）。これが崩れるスクリプトを足すときは、順に流す組に分ける。
+  （読み込むのは .py と config/menuconf.tab と、Blender の描くスクリプトが書く信号の PNG だけ）。これが崩れるスクリプトを足すときは、順に流す組に分ける。
   結果の行は SCRIPTS の順に出す。
 - 差（変わった・増えた・消えたファイル）があれば全部挙げて、終了コード 1。絵と音は、中身（画素・音の列）まで
   違うのか、ファイルのバイトだけが違うのかも出す。書き直されたファイルはそのまま残す（git diff で見る）。
@@ -31,6 +31,9 @@
   理由を出す。--list は流さずに同じ物を出す。つながりの追い方は tools/redraw_select.py。
     python -X utf8 tools/redraw_check.py --blender --changed --list
     python -X utf8 tools/redraw_check.py --blender --changed
+- 場面が同じ物は描かない（#1143。--changed のときだけ。--exact では使わない）: 変わったのが Blender の中だけで読むモデル・部品なら、
+  基点の写し（build/redraw/scene/）と今の木の両方で描かずに組み、場面の中身が同じ物は描かない（tools/redraw_scene.py）。描き方の関数・
+  後の処理・.py 以外が変わったときや、比べられないときは、今までどおり描く。--no-scene で、選んだ物を全部描く。
 - --changed を使わず全部を流す時（名前も --changed も付けない）: Blender・GPU の版やドライバを替えた、NEAR_* の幅を替えた（--changed も全部を選ぶ）、
   Pillow などの描く道具の版を替えた、選び方（tools/redraw_select.py）が間違っている疑いがあるとき。
 - 名前で絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す（--changed とは一緒に使えない）。
@@ -44,12 +47,14 @@
 - 街の建物（render_buildings.py。#1096）は、建物の種ごとに分けて流す（「<スクリプト>:<種>」を 1 本と数える）。名前は種にも合う
   （`house_small`。`shop` は shop の種だけで、workshop は選ばない）。`--changed` は、変わったのがその種だけのモデルか絵ならその種だけ、共通の部品なら全部を選ぶ。
     python -X utf8 tools/redraw_check.py --blender house_small apartment_tile
+- 単位は 1 本ずつ流す。`--jobs 2` で並べて流す（CPU がほかの処理で埋まった PC では縮まなかった）。同じ物のフォルダに書く単位は 1 本ずつ、街の建物の種は並べる。
+  GPU で描くのは 1 本ずつのままで（枠と鍵は tools/blender/render.py）、組み立てと後の処理が重なる。並べた単位の出力は、終わってからまとめて出す。
 - 途中で止まったら: 同じコマンドに `--resume` を付けると、差が無いと出た物を飛ばして続きから流す（`--blender` の全部の物）。
   コミットか .py・.json・.yaml の中身、SHEET_BLENDER・AMI_REPO を変えると、初めから流す。記録は build/redraw/。
   止まった物の書きかけや差のある絵が残って「流す前から変更のある」と止まったら、その絵を `git checkout` で戻してから流す。
 - 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
   見える画素の差が NEAR_MAX・NEAR_GT8・NEAR_MEAN に、透明と不透明の入れ替わりが NEAR_FLIP に収まるものを「差なし」とし、違う画素の割合と
-  最大の差を出す。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
+  最大の差を出す。差なしとした PNG は、流す前の中身に戻す（作業ツリーに変更を残さない。差のある絵は描いた物を残す）。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
   幅の決め方は docs/blender-art.md の「検査の許す幅」。
 - --exact: CPU に固定して（PAK256_BLENDER_DEVICE=cpu）描き、画素まで完全一致（差 1 でも差）を確かめる。コミット済みの絵は CPU の絵と同じ物があるので（#799 で直した 13 枚は GPU の絵で、差として出る）、
   描き方を変えていないことの確かめや、古い絵（CPU）の物に使う。
@@ -60,6 +65,11 @@ CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個�
     python -X utf8 tools/redraw_check.py --infra --kind road,track
     python -X utf8 tools/redraw_check.py --infra pak256_road_city
     python -X utf8 tools/redraw_check.py --infra --force pak256_road_city
+- 変わったファイルを使う物だけ（#1195）: `--infra --changed`（基点は --blender --changed と同じ。--base で替える。--list は流さずに出す。
+  --kind でさらに絞れる。名前とは一緒に使えない）。ami_way.py の TOOL_FILES・ami.env を変えたら全部、way.json・dims.json を変えたら
+  その物と読む側（踏切など）。インフラに関わる変更があるのに --infra を流していないときは、引数なし・--blender の最後の行にも対象の名前を出す
+  （今の元で描き終えた物は外す）。
+    python -X utf8 tools/redraw_check.py --infra --changed
 - 描き終えた物は飛ばす（ami_way.py の印）。止まったら同じコマンドで続きから流す。描き直すには --force。飛ばした物があれば、最後の行に
   確かめていない数を出す（「差は無い」とは書かない）。
 - AMI の clone の場所は --ami-repo <フォルダ> か環境変数 AMI_REPO（--blender でも同じ）。
@@ -77,6 +87,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
@@ -100,6 +111,7 @@ SCRIPTS = (
     "objects/gui/draw_gui.py",
     "objects/industry/coal_chain/draw_industry.py",
     "objects/industry/oil_chain/draw_oil_chain.py",
+    "objects/industry/steel_chain/draw_steel_chain.py",
     "objects/industry/wood_chain/draw_wood_chain.py",
     "objects/pedestrian/walkers/draw_pedestrians.py",
     "objects/river/draw_river.py",
@@ -167,6 +179,8 @@ BLENDER_SCRIPTS, _MODELS = blender_files(ROOT)
 LIBRARIES += _MODELS
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
+# 描くスクリプトが物のフォルダの外に書く置き場のうち、redraw_select.OUTPUTS（絵を選ぶのに使う）に無い物。並べて流すときの差の振り分けに使う
+OUTSIDE = {"objects/station/depots/blender/render_depots.py": ("infra",)}
 BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
 TIMEOUT = 600
 # 名前を引数に取り、物ごとに分けて流すスクリプト。{スクリプト: 物の一覧の変数名}。「<スクリプト>:<物>」を 1 本と数える（#1096）
@@ -452,6 +466,22 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
     return report(root, after, content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
 
 
+def near_line(path, found):
+    """幅の内の PNG の 1 行（found は near_diff の戻り値）。"""
+    return (f"[redraw] 幅の内{'（物ごとの幅）' if path in NEAR_EXCEPTIONS else ''}: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
+            f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
+
+
+def restore(root, status, path, near):
+    """差に数えない PNG を、流す前の中身（コミットの物）に戻す。流す前に変更の無かったファイルにだけ呼ぶこと。"""
+    found = near_diff(root, status, path) if near else None
+    if found:
+        print(near_line(path, found))
+    data = git(root, "show", f"HEAD:{path}")
+    with open(os.path.join(root, path), "wb") as f:
+        f.write(data)
+
+
 def report(root, after, content_only, failure, near=False, unchecked=None):
     """差と失敗を出して、終了コード（0 か 1）を返す。
     near: GPU と CPU の描き方の差の幅（near_diff）に収まる PNG は、違う画素の割合と最大の差を出して差に数えない。
@@ -466,8 +496,7 @@ def report(root, after, content_only, failure, near=False, unchecked=None):
             found = near_diff(root, status, path)
             if found:
                 passed.append((status, path))
-                print(f"[redraw] 幅の内{'（物ごとの幅）' if path in NEAR_EXCEPTIONS else ''}: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
-                      f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
+                print(near_line(path, found))
         after = [d for d in after if d not in passed]
         print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.1%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下。うち物ごとの幅 {sum(1 for _, p in passed if p in NEAR_EXCEPTIONS)} 枚は NEAR_EXCEPTIONS の幅）")
 
@@ -503,23 +532,120 @@ def read_mark(path):
         return None
 
 
-def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra):
-    """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。"""
+def infra_affected(root, changed):
+    """changed（変わったファイル）で絵か dat が変わりうる infra/ の物の名前（名前の順）。迷うときは多めに選ぶ。
+    ami_way.py の TOOL_FILES（描き直しの判定に読む道具）・ami.env・ami_env.py は全部。infra/<種類>/<名前>/ はその物、
+    infra/<種類>/dims.json はその寸法を読む物、ほかの infra/ のファイルは全部。読む先の物（踏切の道・アイコンの道・
+    灰色をそろえる地上の線路）が選ばれれば、読む側も選ぶ。"""
+    import ami_way
+
+    infra = os.path.join(root, "infra")
+    found = ami_way.specs(infra)
+    tools = {f"tools/{n}" for n in (*ami_way.TOOL_FILES, "ami_env.py")} | {"infra/ami.env"}
+    if not found or not any(p in tools or p.startswith("infra/") for p in changed):
+        return []
+    if tools & set(changed):
+        return sorted(found)
+    specs = {n: ami_way.load_spec(p) for n, p in found.items()}
+    folders = {n: os.path.relpath(os.path.dirname(p), root).replace(os.sep, "/") for n, p in found.items()}
+    picked = set()
+    for path in changed:
+        parts = path.split("/")
+        if parts[0] != "infra":
+            continue
+        if len(parts) >= 4:   # infra/<種類>/<名前>/<ファイル>。消えた物の名前は、下の読む側で拾う
+            picked.add(parts[2])
+        elif len(parts) == 3 and parts[2] == "dims.json":
+            picked |= {n for n, s in specs.items() if isinstance(s.get("dims"), str)
+                       and os.path.normpath(os.path.join(root, folders[n], s["dims"])) == os.path.normpath(os.path.join(root, path))}
+        else:
+            return sorted(found)
+    reads = {}
+    for name, spec in specs.items():
+        deps = [spec["dat"]["way"]] if spec.get("kind") in ami_way.TUNNEL_KINDS else []
+        if spec.get("kind") in ami_way.CROSSING_KINDS:
+            deps += [os.path.basename(os.path.normpath(os.path.join(folders[name], w))) for w in spec["ways"]]
+        deps += ami_way.icon_deps(name, found) if picked else []
+        ground = ami_way.level_ground(name, found)
+        reads[name] = set(deps) | ({ground} if ground else set())
+    while True:
+        more = {n for n, deps in reads.items() if n not in picked and deps & picked}
+        if not more:
+            return sorted(picked & set(found))
+        picked |= more
+
+
+def infra_note(root=ROOT, base=None):
+    """インフラに関わる変更があるのに --infra を流していないとき、最後の行に出す文。無ければ None。base の扱いは --changed と同じ。
+    今の元で描き終えた印（ami_way.is_done）のある物は、流したとみなして外す。"""
+    import ami_env
+    import ami_way
+    import redraw_select as rs
+
+    if base is None and subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=root, capture_output=True).returncode:
+        return None
+    try:
+        names = infra_affected(root, rs.changed_files(root, base)[1])
+        if names:
+            found = ami_way.specs(os.path.join(root, "infra"))
+            commit = ami_env.read_env(os.path.join(root, "infra", "ami.env")).get("AMI_COMMIT", "")
+            names = [n for n in names if not ami_way.is_done(n, found, commit)]
+    except (SystemExit, OSError, ValueError, KeyError) as e:  # 読めない way.json など
+        reason = "上の git の失敗" if isinstance(e, SystemExit) and isinstance(e.code, int) else e
+        return f"[redraw] インフラは確かめていない。対象を調べられないので `--infra` を流す（{reason}）"
+    if not names:
+        return None
+    since = f" --base {base}" if base else ""
+    return f"[redraw] インフラは確かめていない。`--infra --changed{since}` を流す（{len(names)} 個: {' '.join(names)}）"
+
+
+def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra, changed=False, base=None,
+                list_only=False):
+    """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。
+    changed: 基点（base）から変わったファイルを使う物だけ（infra_affected。kind でさらに絞れる）。list_only: 流さずに、流す物を出す。
+    kind で外した物があれば、最後の行に名前を出す。"""
     import ami_way  # --infra のときだけ要る
     import ami_env
 
     infra = os.path.join(root, "infra")
+    excluded = []   # --changed で選んだが --kind で外した物
+
+    def with_excluded(code):
+        if excluded and code != 2:
+            print(f"[redraw] --kind で外した {len(excluded)} 個は確かめていない: {' '.join(excluded)}")
+        return code
+
     try:
         found = ami_way.specs(infra)
         unknown = [n for n in names if n not in found]
         if unknown:
             print(f"[redraw] infra/ に無い名前: {' '.join(unknown)}")
             return 2
+        if changed:
+            import redraw_select as rs
+
+            since, files = rs.changed_files(root, base)
+            affected = infra_affected(root, files)
+            print(f"[redraw] --changed: 基点 {since[:12]} から変わったファイル {len(files)} 個・インフラは {len(affected)} 個を選んだ・"
+                  f"{len(found) - len(affected)} 個は選ばない")
+            if not affected:
+                print("[redraw] 描き直すインフラは無い（何も流していない）")
+                return 0
+            names = affected if kind is None else [n for n in affected if n in ami_way.select([], found, kind)]
+            excluded = [n for n in affected if n not in names]
+            if not names:
+                print("[redraw] --kind に合う物は選ばれていない（何も流していない）")
+                return with_excluded(0)
         picked = ami_way.select(list(names), found, kind)
         dropped = [n for n in names if n not in picked]
         if dropped:
             print(f"[redraw] --kind に合わない名前: {' '.join(dropped)}")
             return 2
+        if list_only:
+            for name in picked:
+                print(name)
+            print(f"[redraw] --list: {len(picked)} 個を流す（何も流していない）")
+            return with_excluded(0)
         if force:
             # ami_way.py の --force に任せず、ここで先に印を消す。描く前に失敗しても、流し直せば描く
             for name in picked:
@@ -557,16 +683,26 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
         print(f"[redraw] 描き終えていた {redrawn} 個は、読む物が変わったので描き直した")
     if skipped and result:
         print(f"[redraw] {skipped} 個のシートは今回描き直していない（描き直すには --force）")
-    return result
+    return with_excluded(result)
 
 
-def render_blender(root, script, device=None):
-    """Blender で描くスクリプトを流す（出力はそのまま流す）。終了コードを返す。device は "cpu"（CPU に固定）か None（既定の装置）。"""
+BLENDER_JOBS = 1   # --blender で同時に流す単位の数の既定。2 本は、CPU がほかの処理で埋まった PC では縮まなかった（docs/records/2026-12-25_redraw-scene.md）
+
+
+def render_blender(root, script, device=None, show=None):
+    """Blender で描くスクリプトを流す。終了コードを返す。device は "cpu"（CPU に固定）か None（既定の装置）。
+    show を渡すと出力をためて終わりに show(本文) で渡す（並べて流すとき、行が混ざらないように）。省くとそのまま流す。"""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     if device:
         env["PAK256_BLENDER_DEVICE"] = device
     path, _, key = script.partition(":")
-    return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, path), *([key] if key else [])], cwd=root, env=env).returncode
+    command = [sys.executable, "-X", "utf8", os.path.join(root, path), *([key] if key else [])]
+    if show is None:
+        return subprocess.run(command, cwd=root, env=env).returncode
+    r = subprocess.run(command, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                       encoding="utf-8", errors="replace")
+    show(r.stdout.rstrip())
+    return r.returncode
 
 
 def split_keys(root, script):
@@ -636,6 +772,46 @@ def dirty(root):
 def same_enough(root, status, path, content_only, near):
     """report が差に数えない物か。"""
     return bool((content_only and png_bytes_only(root, status, path)) or (near and near_diff(root, status, path)))
+
+
+def owners(unit):
+    """その単位が書く物の置き場（パスの頭）の一覧。物ごとに分ける単位は <物のフォルダ>/<物>. 、ほかは物のフォルダ/ と、
+    フォルダの外に書くと分かっている置き場（redraw_select.OUTPUTS と、車庫の infra/）。"""
+    import redraw_select
+
+    path, _, key = unit.partition(":")
+    folder = os.path.dirname(path)
+    if folder.rpartition("/")[2] == "blender":
+        folder = os.path.dirname(folder)
+    if key:
+        return (f"{folder}/{key}.",)
+    outside = redraw_select.OUTPUTS.get(path, ()) + OUTSIDE.get(path, ())
+    return (f"{folder}/", *(f"{f}/" for f in outside))
+
+
+def overlap(a, b):
+    return any(x.startswith(y) or y.startswith(x) for x in a for y in b)
+
+
+def parallel_groups(units):
+    """並べて流すときの組。組の中は 1 本ずつ流す。書き出し先が重なりうる単位を同じ組にする。"""
+    groups = []   # [(頭の一覧, 単位の一覧)]
+    for unit in units:
+        mine = list(owners(unit))
+        merged = (mine, [])
+        for g in [g for g in groups if overlap(mine, g[0])]:
+            merged[0].extend(g[0])
+            merged[1].extend(g[1])
+            groups.remove(g)
+        merged[1].append(unit)
+        groups.append(merged)
+    return [sorted(g[1], key=units.index) for g in groups]
+
+
+def dirty_under(root, heads):
+    """dirty のうち、パスが heads のどれかで始まる物。"""
+    folders = sorted({h.rpartition("/")[0] for h in heads})
+    return {p: (s, file_hash(root, p)) for s, p in changes(root, folders) if p.startswith(tuple(heads))}
 
 
 def exact_names(unit):
@@ -717,13 +893,14 @@ def pick_changed(root, scripts, base=None):
 
 
 def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False, names=(),
-                  list_only=False, changed=False, base=None, resume=False):
+                  list_only=False, changed=False, base=None, resume=False, scene=False, jobs=1):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
-    Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
+    jobs: 同時に流す単位の数（parallel_groups の組の中は 1 本ずつ）。Blender の枠と GPU の鍵は tools/blender/render.py が取る。
     exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。
     names: 流すスクリプトを絞る（match_blender）。list_only: 流さずに、流す物を出す。
     changed: 変わったファイルを使うスクリプトに絞る（pick_changed。base はその基点）。
-    resume: 同じ描く元で差が無かった物を飛ばす。"""
+    resume: 同じ描く元で差が無かった物を飛ばす。
+    scene: 場面の中身が基点と同じ物は描かない（redraw_scene.py。changed のときだけ。exact では使わない）。True か、Scene の代わりの物。"""
     total = len(units(root, scripts))
     if changed:
         picked, unmatched, partial = pick_changed(root, scripts, base), [], {}
@@ -768,28 +945,102 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         return 2
     if skip:
         print(f"[redraw] --resume: 前に差が無かった {len(skip)} 本を飛ばす", flush=True)
+    if scene is True:
+        import redraw_scene
+
+        scene = redraw_scene.Scene(root, BLENDER_SCRIPTS, lambda s: split_keys(root, s), base) if changed and not exact else None
     failed = []
-    start = time.monotonic()
-    for script in scripts:
-        if script in skip:
-            continue
+    restored = []   # 差に数えないので流す前の中身に戻した PNG
+    same = []   # 場面が同じで描かなかった物
+    ran_heads = []
+    lock = threading.RLock()   # 表示と記録を、並べた単位の間で取り合わないように
+    todo = [s for s in scripts if s not in skip]
+    parallel = jobs > 1 and len(todo) > 1
+
+    def say(text):
+        with lock:
+            print(text, flush=True)
+
+    def one(script):
+        if scene:
+            t = time.monotonic()
+            why = scene.why_draw(script)
+            say(f"[redraw] {script}: {'描く（' + why + '）' if why else '場面が基点と同じなので描かない'}（比べ {time.monotonic() - t:.1f} 秒）")
+            if not why:
+                same.append(script)
+                return
         t = time.monotonic()
-        old = dirty(root)
-        code = render(root, script, "cpu") if exact else render(root, script)
-        new = {p: v for p, v in dirty(root).items() if old.get(p) != v}
-        differs = [p for p, (status, _) in new.items() if not same_enough(root, status, p, content_only, not exact)]
-        print(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）"
-              + ("" if code else f"・差がある: {' '.join(differs)}" if differs else "・差は無い"), flush=True)
-        if code:
-            failed.append(script)
-        done.pop(script, None)
-        if not code and not differs and fingerprint(root, exact) == mark:  # 流している間に描く元を直した物は記録しない
-            done[script] = {p: h for p, (_, h) in new.items()}
-        save_marks(root, mark, done)
+        # 並べて流すときは、ほかの単位の書き出しと混ざらないように、この単位の置き場だけを見る
+        heads = owners(script)
+        look = (lambda: dirty_under(root, heads)) if parallel else (lambda: dirty(root))
+        ran_heads.extend(heads)
+        old = look()
+        extra = {}
+        if parallel and render is render_blender:
+            extra["show"] = lambda text: say(f"[redraw] ---- {script} の出力 ----\n{text}")
+            say(f"[redraw] {script}: 始める")
+        code = render(root, script, "cpu", **extra) if exact else render(root, script, **extra)
+        with lock:
+            new = {p: v for p, v in look().items() if old.get(p) != v}
+            differs = [p for p, (status, _) in new.items() if not same_enough(root, status, p, content_only, not exact)]
+            if not code:   # 差に数えない絵は残さない（手で戻す手間と、誤ってコミットする心配を無くす）。流す前から変更のある物は触らない
+                back = [p for p in new if p not in differs and p not in old]
+                for p in back:
+                    restore(root, new[p][0], p, not exact)
+                    del new[p]
+                restored.extend(back)
+            say(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）"
+                + ("" if code else f"・差がある: {' '.join(differs)}" if differs else "・差は無い"))
+            if code:
+                failed.append(script)
+            done.pop(script, None)
+            if not code and not differs and fingerprint(root, exact) == mark:  # 流している間に描く元を直した物は記録しない
+                done[script] = {p: h for p, (_, h) in new.items()}
+            save_marks(root, mark, done)
+
+    start = time.monotonic()
+    if parallel:
+        groups = parallel_groups(todo)
+        print(f"[redraw] 同時に {jobs} 本まで流す（{len(groups)} 組。同じ組の中は 1 本ずつ）", flush=True)
+        stop = threading.Event()   # 例外と中断の後は、次の単位を始めない
+
+        def run_group(group):
+            for s in group:
+                if stop.is_set():
+                    return
+                try:
+                    one(s)
+                except BaseException:
+                    stop.set()
+                    raise
+
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            try:
+                list(pool.map(run_group, groups))
+            except BaseException:
+                stop.set()
+                raise
+        stray = [p for _, p in changes(root, BLENDER_OUTPUT_DIRS)
+                 if not any(p.startswith(h) for h in ran_heads) and p not in {q for _, q in before}]
+        if stray:   # どの単位が書いたか決められないので、今回の分は「差が無かった」と記録しない
+            print(f"[redraw] どの単位の置き場でもない所が変わった: {' '.join(stray)}（今回の分は --resume の記録に残さない）")
+            for s in todo:
+                done.pop(s, None)
+            save_marks(root, mark, done)
+    else:
+        for script in todo:
+            one(script)
+    failed.sort(key=scripts.index)
+    same.sort(key=scripts.index)
+    restored = len(restored)
+    if scene:
+        print(f"[redraw] 場面が基点と同じで描かなかった {len(same)} 本・描いた {len(scripts) - len(skip) - len(same)} 本")
+    if restored:
+        print(f"[redraw] 差に数えない PNG {restored} 枚は、流す前の中身に戻した")
     print(f"[redraw] Blender の {len(scripts) - len(skip)} 本を {time.monotonic() - start:.1f} 秒で流した")
     code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
-    ran = [s for s in scripts if s not in skip]
+    ran = [s for s in scripts if s not in skip and s not in same]
     if skip:
         print(f"[redraw] 今回流した {len(ran)} 本・前の記録で飛ばした {len(skip)} 本")
     if names or changed:
@@ -800,13 +1051,18 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
 
 def parse_blender_args(args):
     """check_blender に渡す引数（--blender を除いたもの）。読めない引数があれば None。"""
-    options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None, "resume": False}
+    options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None, "resume": False,
+               "scene": True, "jobs": BLENDER_JOBS}
     flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed", "--resume": "resume"}
     rest = list(args)
     while rest:
         arg = rest.pop(0)
         if arg in flags:
             options[flags[arg]] = True
+        elif arg == "--no-scene":
+            options["scene"] = False
+        elif arg == "--jobs" and rest and rest[0].isdecimal() and int(rest[0]) > 0:
+            options["jobs"] = int(rest.pop(0))
         elif arg == "--base" and rest and not rest[0].startswith("-"):
             options["base"] = rest.pop(0)
         elif not arg.startswith("-"):
@@ -816,25 +1072,30 @@ def parse_blender_args(args):
     # --base は --changed のときだけ。名前で絞るのとは一緒に使えない
     if (options["base"] and not options["changed"]) or (options["changed"] and options["names"]):
         return None
+    options["scene"] = options["scene"] and options["changed"] and not options["exact"]
     return options
 
 
 def parse_infra_args(args):
     """check_infra に渡す引数（--infra を除いたもの）。読めない引数があれば None。"""
-    options = {"names": [], "kind": None, "force": False, "content_only": False}
+    options = {"names": [], "kind": None, "force": False, "content_only": False, "changed": False, "base": None, "list_only": False}
+    flags = {"--content": "content_only", "--force": "force", "--changed": "changed", "--list": "list_only"}
     rest = list(args)
     while rest:
         arg = rest.pop(0)
-        if arg == "--content":
-            options["content_only"] = True
-        elif arg == "--force":
-            options["force"] = True
+        if arg in flags:
+            options[flags[arg]] = True
+        elif arg == "--base" and rest and not rest[0].startswith("-"):
+            options["base"] = rest.pop(0)
         elif arg == "--kind" and options["kind"] is None and rest and not rest[0].startswith("-"):
             options["kind"] = rest.pop(0)
         elif not arg.startswith("-"):
             options["names"].append(arg)
         else:
             return None
+    # --base は --changed のときだけ。名前で絞るのとは一緒に使えない
+    if (options["base"] and not options["changed"]) or (options["changed"] and options["names"]):
+        return None
     return options
 
 
@@ -866,6 +1127,14 @@ def take_ami_repo(args):
     return args
 
 
+def with_note(code, base=None):
+    """流せた（終了コード 2 でない）とき、インフラの注意を最後の行に出して code を返す。"""
+    note = infra_note(ROOT, base) if code != 2 else None
+    if note:
+        print(note)
+    return code
+
+
 def main(args):
     args = take_ami_repo(args)
     if args is None:
@@ -876,7 +1145,7 @@ def main(args):
         if options is None:
             print(__doc__)
             return 2
-        return check_blender(**options)
+        return with_note(check_blender(**options), options["base"])
     if "--exact" in args:  # --blender のときだけ使える
         print(__doc__)
         return 2
@@ -885,7 +1154,7 @@ def main(args):
     if options is None:
         print(__doc__)
         return 0 if args in (["-h"], ["--help"]) else 2
-    return check_infra(**options) if infra else check(**options)
+    return check_infra(**options) if infra else with_note(check(**options))
 
 
 if __name__ == "__main__":

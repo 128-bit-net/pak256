@@ -233,6 +233,25 @@ class StationTest(unittest.TestCase):
                     band = any(px[x, y + d] in PLAYER1_RGB for d in (-1, 0, 1))
                     self.assertEqual(band, not closed, f"{key} 向き {col}: a={a_m}m")
 
+    def test_rail_two_platform_near_roof_is_full_width(self):
+        """両側のホームの駅と跨線橋の駅の手前の屋根は、片側の駅と同じ幅（#1160）。線路の側の縁の帯（会社の色1）で見る。"""
+        from PIL import Image
+        layout = rail_layout()
+        c = 0.5 + (layout.ROOF_C[0] + 0.15) / layout.TILE
+        for folder, key in [(f"{d}_stops", f"{p}train_station_{k}")
+                            for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("both", "bridge")]:
+            with Image.open(stop_sheet_path(folder, key)) as im:
+                px = im.convert("RGB").load()
+            for col in range(8):
+                end = col // 2
+                for a_m, closed in ((12.7, end in (1, 3)), (-12.7, end in (2, 3))):
+                    a = 0.5 + a_m / layout.TILE
+                    u, v = (c, a) if col % 2 == 0 else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = 256 + int(128 + (u + v) * 64 - layout.ROOF_Z[1] * 5.94)
+                    band = any(px[x, y + d] in PLAYER1_RGB for d in (-1, 0, 1))
+                    self.assertEqual(band, not closed, f"{key} 向き {col}: a={a_m}m")
+
     def test_monorail_beam_dims(self):
         """高架のモノレールの駅の、桁に隠れる脚を抜く箱の寸法（layout.py）は、桁の寸法（infra/monorail/dims.json）と同じ（#850）。"""
         with open(os.path.join(ROOT, "infra", "monorail", "dims.json"), encoding="utf-8") as f:
@@ -383,7 +402,7 @@ class StationTest(unittest.TestCase):
 
     def test_rail_station_player_colors(self):
         """線路・モノレール・狭軌・広軌の駅は、屋根の縁の帯が会社の色1、駅名の板が色2（案 B。#847）。屋根のある絵（手前は前の絵、奥は後ろの絵）にあり、
-        手前のホームだけの絵と道具の絵には無い。"""
+        手前のホームだけの絵には無い。道具の絵にもある（#1162）。"""
         from PIL import Image
         import playercolor
         pc2 = set(playercolor.PC2)
@@ -392,7 +411,7 @@ class StationTest(unittest.TestCase):
         for folder, key in stops_all:
             with Image.open(stop_sheet_path(folder, key)) as im:
                 px = im.convert("RGB").load()
-            cells = [(top + row, col, (row == 1) == (col < 8)) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(16)] + [(2, 0, False)]  # 雪の絵でも同じ
+            cells = [(top + row, col, (row == 1) == (col < 8)) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(16)] + [(2, 0, True)]  # 雪の絵でも同じ
             for row, col, want in cells:
                 found = [px[col * 256 + x, row * 256 + y] for x in range(256) for y in range(256)]
                 n1 = sum(1 for p in found if p in PLAYER1_RGB)
@@ -404,7 +423,7 @@ class StationTest(unittest.TestCase):
                 key = prefix + role
                 with Image.open(stop_sheet_path(folder, key)) as im:
                     sheet = im.convert("RGB")
-                cells = [(top + row, col, True) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(layouts)] + [(2, 0, False)]
+                cells = [(top + row, col, True) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(layouts)] + [(2, 0, True)]
                 for row, col, want in cells:
                     found = sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).get_flattened_data()
                     n1 = sum(1 for p in found if p in PLAYER1_RGB)
@@ -467,13 +486,13 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
 
     def test_stop_roof_player_color(self):
-        """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵と道具の絵には無い。"""
+        """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵には無い。道具の絵の屋根にもある（#1162）。"""
         from PIL import Image
         for name, folder, low, high in (("bus_stop", "road_stops", 400, 470), ("truck_stop", "road_stops", 300, 350),
                                         ("tram_stop", "tram_stops", 570, 650)):
             with Image.open(os.path.join(ROOT, "objects", "station", folder, name + ".png")) as im:
                 im = im.convert("RGB")
-                for row, col, want in [(r, c, r in (0, SNOW_ROW)) for r in (0, 1, SNOW_ROW, SNOW_ROW + 1) for c in range(LAYOUTS)] + [(2, 0, False)]:
+                for row, col, want in [(r, c, r in (0, SNOW_ROW)) for r in (0, 1, SNOW_ROW, SNOW_ROW + 1) for c in range(LAYOUTS)] + [(2, 0, True)]:
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
                     px = cell.load()
                     roof = [y for y in range(256) for x in range(256) if px[x, y] in PLAYER1_RGB]
@@ -481,6 +500,9 @@ class StationTest(unittest.TestCase):
                         self.assertEqual(roof, [], f"{name} {row} 行 {col} 列")
                         continue
                     # 屋根の縁（屋根の面は灰の折板）で、柱や歩道は塗らない。屋根は絵の上寄り
+                    if row == 2:  # 道具の絵は大きさと切り出しが違うので、あることだけを見る
+                        self.assertGreater(len(roof), 1000, name)
+                        continue
                     self.assertTrue(low <= len(roof) <= high, f"{name} {row} 行 {col} 列: {len(roof)} 画素")
                     body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
                     self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{name} {row} 行 {col} 列")
@@ -542,7 +564,7 @@ NIGHT_CELLS = {
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
     "road_stops/bus_stop": [["C"] * 8, _NONE8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
-    "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
+    "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
     # 両側にホームのある駅（#1086）。行き止まりは 4 向き、両側と跨線橋は 8 向き
@@ -550,7 +572,8 @@ NIGHT_CELLS = {
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
     **{f"{d}_stops/{p}train_station_both": [["C"] * 8, ["C"] * 8, _NONE8]
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
-    **{f"{d}_stops/{p}train_station_bridge": [["C"] * 8, ["Cw"] * 8, _NONE8]
+    # 跨線橋の奥の階段の窓は、奥の絵にある（手前の絵に入れると、隣の升の屋根に突き抜ける。#1160）
+    **{f"{d}_stops/{p}train_station_bridge": [["Cw"] * 8, ["Cw"] * 8, _NONE8]
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
 }
 
@@ -642,6 +665,8 @@ class SnowArtTest(unittest.TestCase):
         for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.png"), recursive=True)):
             name = os.path.basename(p)[:-4]
             if os.path.basename(os.path.dirname(p)) == "station_houses":  # 駅舎は行の並びが違う（StationHouseTest が雪の絵を見る）
+                continue
+            if name.endswith("_cursor"):  # カーソルはシートから組んだ 1 枚（test_station_cursors.py が見る）
                 continue
             with Image.open(p) as src:
                 im = src.convert("RGB")
@@ -786,8 +811,12 @@ class CarSpaceTest(unittest.TestCase):
         """橋の下端は架線の柱より上。手前の屋根・階段・橋の柱は車両の空間の外。行き止まりの建物は線路の終わりの先。"""
         D = rail_layout()
         self.assertGreater(D.BRIDGE_UNDER, D.CAR_TOP)
-        for c in (D.NEAR_ROOF_C[0], D.NEAR_POST_C, D.BRIDGE_COLUMN_C[0], D.STAIR_C[0]):
+        for c in (D.ROOF_C[0], D.BRIDGE_COLUMN_C[0], D.STAIR_C[0]):
             self.assertGreater(c, D.CAR_HALF)
+        # 階段はホームの屋根の幅の中へ下り、升の中で終わる（隣の升の屋根に突き抜けない。#1160）
+        self.assertGreater(D.STAIR_C[0], D.ROOF_C[0])
+        self.assertLess(D.STAIR_C[1], D.ROOF_C[1])
+        self.assertLess(D.STAIR_FOOT_A, D.TRAIN_ROOF_END)
         self.assertGreater(D.TERM_HALL_E[0], D.TERM_END)
         self.assertGreater(D.TERM_HALL_C, D.CAR_HALF)
 
@@ -866,11 +895,10 @@ class PortTest(unittest.TestCase):
             got = [letters(mod.jetty_edges(layout, k)[0]) for k in range(5)]
             self.assertEqual(got, [first, middle, middle, middle, last], layout)
 
-    def test_sheets_have_player_colors_but_icons_do_not(self):
-        """絵は会社の色の画素を持ち、道具の絵は持たない（描いた色で描く。#849）。"""
+    def test_sheets_and_icons_have_player_colors(self):
+        """絵は会社の色1 と色2、道具の絵は色1（小さすぎない物は色2 も）の画素を持つ（#849・#1162）。"""
         from PIL import Image
         import specialcolors
-        special = specialcolors.PLAYER1 | specialcolors.PLAYER2
         for key, (kind, layouts, tiles) in self.PORTS.items():
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 im = im.convert("RGB")
@@ -884,7 +912,9 @@ class PortTest(unittest.TestCase):
                     self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 向き {i} に色2 が無い")
                 icon = im.crop((0, rows * 256, 256, rows * 256 + 256))
                 got = {c[0] << 16 | c[1] << 8 | c[2] for c in icon.get_flattened_data()}
-                self.assertFalse(got & special, f"{key}: 道具の絵に会社の色が入っている")
+                self.assertTrue(got & specialcolors.PLAYER1, f"{key}: 道具の絵に会社の色1 が無い")
+                if key != "large_jetty":   # 突堤の係船柱は、アイコンでは画面の 1px に届かない
+                    self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 道具の絵に会社の色2 が無い")
 
     def test_sheet_wiring(self):
         """render_ports.sheet が、向き・升・前後の変種を表の位置に置き、道具の絵を icon の変種から作る（#849）。"""
