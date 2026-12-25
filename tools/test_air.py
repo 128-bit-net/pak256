@@ -174,14 +174,17 @@ class AirportTest(unittest.TestCase):
 
     def test_rotorcraft_stop_offsets(self):
         """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""
+        # ゲームの画面で丸の中に停まるのを確かめた値（docs/records/2026-12-25_heliport-center.md）
+        want = dict(
+            pak256_helicopter=dict(s=(72, -36), w=(10, 5), sw=(41, -16), se=(0, -36), n=(-10, 5), e=(-72, -36), ne=(-41, -16), nw=(0, 5)),
+            pak256_cargo_drone=dict(s=(62, -31), w=(0, 0), sw=(31, -16), se=(0, -31), n=(0, 0), e=(-62, -31), ne=(-31, -16), nw=(0, 0)),
+        )
+        self.assertEqual(set(want), {s["name"] for s in aircraft.ROTORCRAFT})
         for spec in aircraft.ROTORCRAFT:
             text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
             self.assertEqual(text, aircraft.yaml_text(spec))
             off = {d: tuple(int(v) for v in s.split(",")[1:]) for d, s in yaml.safe_load(text)["emptyimage"].items()}
-            self.assertEqual(off, spec["stop_offset"])
-            # 北西向き（1 升の真ん中で止まる側）より、南・東の向きは画面の上（後ろ）へ 31px 以上高く描く
-            for direction in ("s", "e", "se"):
-                self.assertLessEqual(off[direction][1], off["nw"][1] - 31, f"{spec['name']} {direction}")
+            self.assertEqual(off, want[spec["name"]], spec["name"])
         for spec in aircraft.PRODUCTION:
             self.assertNotIn("stop_offset", spec)
 

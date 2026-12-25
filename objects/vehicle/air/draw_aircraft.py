@@ -181,9 +181,6 @@ CONSTELLATION = dict(
 
 PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, DC3, CONSTELLATION, COMET, B727, DC10, MD90)
 
-# 旅客ヘリコプター（#1081）。実物は Bell 212 級（1968 年・乗客 14 人・そりの脚）。pak128 にヘリは無いので、値は自分で決めた:
-# payload・weight・登場年は実物、runningcost は L*（90 升）が 64%。cost は docs/balance.md の 1.2（手本の無い車両）で、元が取れる年 8.0 年。
-# 速さ 220km/h は飛行機の基準の速さ（1968 年で 433km/h）の半分ほどで、運賃は下限のまま変わらないので、引退年は置かない（docs/airport.md）
 # 回転翼機の停まる所の位置合わせ（仮の対応・#1168。本体が升の中央で止めるようになったら外す: 128-bit-net/pak256#1197）。
 # 本体は、南・東の辺につながる駅では機体を升の真ん中で止めるが、北・西の辺につながる駅では出口の辺（0.984 升）で止める。
 # 東向き・南向きの絵を半升ほど後ろへ描いて、乗り場の停まる丸（升の中央）に合わせる。代わりに、地上で東向き・南向きの区間の角を
@@ -192,6 +189,9 @@ ROTOR_STOP_OFFSET = dict(s=(62, -31), w=(0, 0), sw=(31, -16), se=(0, -31), n=(0,
 # 旅客ヘリは絵の胴が基準点より前寄りなので、2.16m 後ろへ下げる分を足す
 HELICOPTER_BACK = dict(s=(10, -5), w=(10, 5), sw=(10, 0), se=(0, -5), n=(-10, 5), e=(-10, -5), ne=(-10, 0), nw=(0, 5))
 
+# 旅客ヘリコプター（#1081）。実物は Bell 212 級（1968 年・乗客 14 人・そりの脚）。pak128 にヘリは無いので、値は自分で決めた:
+# payload・weight・登場年は実物、runningcost は L*（90 升）が 64%。cost は docs/balance.md の 1.2（手本の無い車両）で、元が取れる年 8.0 年。
+# 速さ 220km/h は飛行機の基準の速さ（1968 年で 433km/h）の半分ほどで、運賃は下限のまま変わらないので、引退年は置かない（docs/airport.md）
 HELICOPTER = dict(
     name="pak256_helicopter", line="rotor", dir="helicopter", stem="helicopter", cell=256, engine_type="diesel", sound="pak256_airplane.wav",
     yaml_head="# 旅客ヘリコプター。この表は ../draw_aircraft.py、PNG は blender/render_helicopter.py が書き出す（#1081）。直すときはスクリプトを直して流し直す。",
