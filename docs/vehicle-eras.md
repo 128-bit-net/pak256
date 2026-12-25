@@ -20,7 +20,7 @@
 | 狭軌 | 小さい気動車・機関車、森林・鉱山の貨車（石炭・木材）。最高 60km/h | 60km/h を超える車両、電化、大量輸送 |
 | 標準軌 | 全部の種類。電化（電気機関車・電車）と高速の旅客は標準軌だけ | — |
 | 広軌 | 大定員の客車、貨車（大量・長距離）。ダブルスタックの貨車は、描き直しの後に足す候補 | 電気機関車・電車・高速の旅客（最高 120km/h） |
-| モノレール | 街の中の旅客車と、家具を運ぶ動力車 + コンテナの貨車 | — |
+| モノレール | 街の中の旅客車と、家具を運ぶ動力車 + コンテナの貨車（石炭・原油などの貨車は [#1174](https://github.com/128-bit-net/pak256/issues/1174) で足した） | — |
 
 ## 1. 今ある車両
 
@@ -67,7 +67,7 @@
 | 飛行機（`air`） | `airliner_large` | 1998 | 2021 | `airliner_a350` |
 | 飛行機（`air`） | `airliner_a350` | 2018 | なし | — |
 | モノレール（`monorail_track`） | `monorail` | 1930 | なし | — |
-| モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon` | 1930 | なし | — |
+| モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon`・`monorail_coal_wagon`・`monorail_oil_wagon` | 1930 | なし | — |
 | 狭軌（`narrowgauge_track`） | `narrow_railcar`・`narrow_diesel_loco`・`narrow_mixed_wagon`・`narrow_coal_wagon`・`narrow_log_wagon` | 1930 | なし | — |
 | 広軌（`maglev_track`） | `wide_railcar` | 1930 | 1961 | `wide_railcar_2` |
 | 広軌（`maglev_track`） | `wide_railcar_2` | 1953 | 1985 | 無し（機関車 + 客車が受ける） |
@@ -138,9 +138,9 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 車両を足した段は、この決まりに沿って足し、引退年を付けた。`tools/test_vehicle_eras.py` が、役ごとにどの年にも買える車両があること（1）、引退年が後継の登場の 5〜10 年後であること（2。飛行機を除く）、飛行機の世代の重なり（3）を見る。「ユーザーの決定」と書いた所は、その issue でユーザーが決めた物。書いていない所は、この文書の案を運用に使っている物。
 
-1. **空白を作らない**: どの種類のどの役（旅客・郵便・貨物の分類・動力車）も、1930〜2040 年のどの年にも買える車両が 1 つ以上ある（飛行機の郵便は例外で、貨物ドローンの 2025 年から）。線路の旅客の動力車は、気動車・電車・機関車 + 客車を合わせて 1 つの役に数える（気動車は 1985 年の後は無い。#751）。
+1. **空白を作らない**: どの種類のどの役（旅客・郵便・貨物の分類・動力車）も、1930〜2040 年のどの年にも買える車両が 1 つ以上ある（飛行機の郵便と家具は例外で、郵便は貨物ドローンの 2025 年から、家具は大型貨物ドローンの 2035 年から）。線路の旅客の動力車は、気動車・電車・機関車 + 客車を合わせて 1 つの役に数える（気動車は 1985 年の後は無い。#751）。
 2. **引退年は、後継の登場年の後に付ける**。低床の路面電車（1995 年。#1089）は市電と並べる物で、後継に数えない（市電に引退年を付けない。`tools/test_vehicle_eras.py` の `ALONGSIDE`）。後継の登場年 + 5〜10 年を目安とし、世代が重なる期間を作る。後継が無い車両には引退年を付けない（気動車 2 形は、同じ気動車の後継が無いまま 1985 年に引退する例外。収支の上限のためで、役は電車と機関車 + 客車が受ける。ユーザーの決定、2026-12-20、#751。広軌の気動車 2 形も同じく 1985 年に引退し、役は機関車 2 形 + 客車が受ける。#733。一覧は `tools/test_vehicle_eras.py` の `NO_SUCCESSOR`）。**飛行機は例外**（#732）: 運賃が年代で下がる（基準の速さが上がる）ので、`L*`（90 升）が 100% を超え始める年を引退年にした。後継の登場と同じ年〜+3 年で、重なりはほとんど無い。飛行機のこの例外と、現役の間の上限を 109% まで許すことは、ユーザーの決定（2026-12-20、#732）。手本の引退年そのままにはしない（1.1 の 8 台が 1930 年代に消える）。
-3. **世代の間隔は pak128 の中央値を目安**にする（道路 20〜25 年・線路の動力車 15〜35 年・路面電車と飛行機は 20〜30 年）。同じ年に 1 つの役に 3 世代以上を重ねない（飛行機は、狭胴機の線 `airliner`・`airliner_dc3`・`airliner_constellation`・`airliner_prop`・`airliner_comet`・`airliner_jet`・`airliner_727`・`airliner_md90` と、広胴機の線 `airliner_dc10`・`airliner_a300`・`airliner_large`・`airliner_a350` を別の役として数える。#732。飛行機の線は `draw_aircraft.py` の辞書の `line`。旅客ヘリと貨物ドローンは `rotor` の別の線で、引退年は無い。飛行機の郵便の役はドローンだけで、2025 年から）。2.3 の 1・2 と 3 の飛行機の世代数の検査は `tools/test_vehicle_eras.py`（`objects/vehicle/` の表を全部読む。引退年の値は `test_air.py` などの種類ごとの検査）。
+3. **世代の間隔は pak128 の中央値を目安**にする（道路 20〜25 年・線路の動力車 15〜35 年・路面電車と飛行機は 20〜30 年）。同じ年に 1 つの役に 3 世代以上を重ねない（飛行機は、狭胴機の線 `airliner`・`airliner_dc3`・`airliner_constellation`・`airliner_prop`・`airliner_comet`・`airliner_jet`・`airliner_727`・`airliner_md90` と、広胴機の線 `airliner_dc10`・`airliner_a300`・`airliner_large`・`airliner_a350` を別の役として数える。#732。飛行機の線は `draw_aircraft.py` の辞書の `line`。旅客ヘリと貨物ドローン 2 種は `rotor` の別の線で、引退年は無い。飛行機の郵便の役は貨物ドローンだけで 2025 年から、家具の役は大型貨物ドローンだけで 2035 年から）。2.3 の 1・2 と 3 の飛行機の世代数の検査は `tools/test_vehicle_eras.py`（`objects/vehicle/` の表を全部読む。引退年の値は `test_air.py` などの種類ごとの検査）。
 4. **速さは `speedbonus.tab` の基準の速さに沿わせる**。各世代の登場年に、その年の基準の速さを下回らない速さの車両を用意する（下回ると運賃の係数が下がる。[balance.md](balance.md) の 2 章の運賃の式）。ただし道の制限（`infra/` の `way.json` の `topspeed`）で止まる。
    - 道の制限: 道路の市街 40・街どうし 120、線路 160、路面軌道 80、狭軌 60、広軌 160（今は 120。#811）、モノレール 150、運河 60（`infra/` の `way.json`。2026-12-19 に読んだ。広軌は 2026-12-21 に 120 へ下げた。#811）。
    - 気動車や旅客船の世代を増やすとき、速さが道の制限を超えないか先に見る。
@@ -220,7 +220,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 ### 3.6 モノレール（`monorail_track`）
 
-旅客は今も `monorail` 1 つ（手本 `yoshi_wup1900`、1901〜1950 年）。貨物は `monorail_cargo_motor` と `monorail_container_wagon`（[#1080](https://github.com/128-bit-net/pak256/issues/1080)。1930 年、引退なし）。下の表は旅客の世代の案。
+旅客は今も `monorail` 1 つ（手本 `yoshi_wup1900`、1901〜1950 年）。貨物は `monorail_cargo_motor` と `monorail_container_wagon`（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）・`monorail_coal_wagon`・`monorail_oil_wagon`（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）（どれも 1930 年、引退なし）。下の表は旅客の世代の案。
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
@@ -278,7 +278,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `airliner_dc10` | `airliner_a300`（1975 年）（#732） | `L*` が 100% を超え始める 1976 年 |
 | `airliner_md90` | `airliner_a350`（2018 年） | `L*` が 100% を超え始める 2021 年（後継の登場 + 3 年。5〜10 年の決まりより短いが、`L*` 100% 超えの方を優先した。#732） |
 | `monorail` | モノレールの順 1（まだ無い） | なし |
-| `monorail_cargo_motor`・`monorail_container_wagon` | 無し（後継の案はまだ無い） | なし |
+| `monorail_cargo_motor`・`monorail_container_wagon`・`monorail_coal_wagon`・`monorail_oil_wagon` | 無し（後継の案はまだ無い） | なし |
 | 狭軌の車両と広軌の混載貨車 | 標準軌の対応する世代 | 標準軌の引退年に合わせる |
 
 ## 5. 足す順の全体

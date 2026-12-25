@@ -111,9 +111,12 @@ def yaml_text(spec=SPEC):
     if length < length_of(spec):
         i = lines.index(f"length: {length}")
         lines[i] += "  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）"
-    for i, direction in enumerate(V.DIRECTIONS):
-        x, y = offset.get(direction, (0, 0))
-        lines.append(f"  {direction}: \"{stem}.0.{i},{x - pad},{y - pad}\"")
+    def ref(row, i):
+        x, y = offset.get(V.DIRECTIONS[i], (0, 0))
+        return f"\"{stem}.{row}.{i},{x - pad},{y - pad}\""
+
+    lines += [f"  {direction}: {ref(0, i)}" for i, direction in enumerate(V.DIRECTIONS)]
+    lines += vehicle_art.freight_lines(ref, has_image=spec.get("loaded", False), comment="コンテナをつかんだ絵（1 行）")
     return "\n".join(lines) + "\n"
 
 
@@ -211,7 +214,19 @@ CARGO_DRONE = dict(
     real_length_m=8.4,
     stop_offset=ROTOR_STOP_OFFSET,
 )
-ROTORCRAFT = (HELICOPTER, CARGO_DRONE)
+# 大型の貨物ドローン（#1169）。20 フィートのコンテナをつかむ 6 基の機体（差し渡し 11.1m）。pak128 にドローンは無いので、値は自分で決めた:
+# 家具 16（コンテナに入る分類）、速さ 100km/h、runningcost は L*（90 升・κ 1.74）が 63%、cost は docs/balance.md の 1.2（手本の無い車両）で
+# 元が取れる年 16.7 年。速さは飛行機の基準の速さより遅く、運賃は下限のまま変わらないので、引退年は置かない（docs/airport.md）
+CARGO_DRONE_HEAVY = dict(
+    name="pak256_cargo_drone_heavy", line="rotor", dir="cargo_drone_heavy", stem="cargo_drone_heavy", cell=256, engine_type="diesel",
+    sound="pak256_airplane.wav", loaded=True,
+    yaml_head="# 大型の貨物ドローン。この表は ../draw_aircraft.py、PNG は blender/render_cargo_drone_heavy.py が書き出す（#1169）。直すときはスクリプトを直して流し直す。",
+    yaml_comment="# 回転翼 6 基の機体（胴の真ん中が基準点）。pak128 にドローンは無い。値の決め方は docs/airport.md。",
+    freight="Moebel", payload=16, speed=100, power=600, weight=6, gear=50, cost=300000, runningcost=12, intro_year=2035,
+    real_length_m=11.1,
+    stop_offset=ROTOR_STOP_OFFSET,
+)
+ROTORCRAFT = (HELICOPTER, CARGO_DRONE, CARGO_DRONE_HEAVY)
 
 
 def main():
