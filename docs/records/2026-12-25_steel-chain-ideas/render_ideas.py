@@ -4,7 +4,7 @@
     python -X utf8 docs/records/2026-12-25_steel-chain-ideas/render_ideas.py <モデルの名前> <変種> [...]
 途中の絵（3 倍）とログは build/steel_ideas/<モデル>/（git 無視）。縮め方は本番と同じ tools/blender/post.py と cells.py で、
 タイルごとのセル（モデルの TALL。省くと 256）に切れることも、描くたびに確かめる。灰色のそろえ方は製油所と同じ（level.py → tools/greys.py）。
-灯りは tools/lights.py と、溶けた鉄だけ molten.py。書く物（このフォルダの art/）: <モデル>_<変種>.png（RGBA）と <モデル>_<変種>_front.png。
+灯りは tools/lights.py と、溶けた鉄だけ molten.py。書く物（build/steel_ideas/art/）: <モデル>_<変種>.png（RGBA）と <モデル>_<変種>_front.png。
 --finish を付けると、描かずに途中の絵から組み直す。
 """
 import os
@@ -28,7 +28,7 @@ import post  # noqa: E402
 import render  # noqa: E402
 from level import level  # noqa: E402
 
-ART = os.path.join(HERE, "art")
+ART = os.path.join(ROOT, "build", "steel_ideas", "art")
 
 
 def consts(name):

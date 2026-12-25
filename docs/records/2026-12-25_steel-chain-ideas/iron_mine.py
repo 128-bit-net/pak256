@@ -75,6 +75,7 @@ def build(variant):
         if snow:
             flat = mix(T.SNOW_COLOR, flat, 0.30 + 0.35 * smooth(0.1, 0.5, nz(x * 0.2, y * 0.2, 4.0)) if h < -DEPTH + 0.8 else 0.12 * smooth(0.0, 0.5, nz(x * 0.3, y * 0.3)))
         flat = mix(flat, (0.355, 0.235, 0.155), 0.85 * k)
+        flat = mix(T.SNOW_COLOR if snow else (0.300, 0.205, 0.135), flat, smooth(0.0, 2.4, min(x - x0, x1 - x, y - y0, y1 - y)))     # 四角い継ぎ目を見せない
         wall = T.strata(x, y, h)
         return mix(flat, wall, smooth(0.30, 0.62, s))
     x0, x1, y0, y1 = 2.0, 48.4, 22.4, 72.4
@@ -237,4 +238,4 @@ def camp(k, P, m):
         F.tree(k, P, m, x, y, h, r, 60 + i)
     for i, (x, y, rx, ry) in enumerate(((5, 5, 7, 5.0), (17, 3, 9, 2.6), (2.6, 22, 2.4, 5), (3, 75.4, 6, 3.4), (18, 76.6, 13, 2.2), (77.6, 74, 1.8, 6), (46, 2.4, 8, 2.0), (77, 30, 2.0, 9))):
         O.patch(k, "grass", x, y, rx, ry, i + 3, z=0.024 + 0.003 * i, S=S)
-    O.fence(k, ((0.4, 78.85), (47.0, 78.85)))
+    O.rail(k, [(0.5, 78.7, Z0), (47.0, 78.7, Z0)], h=1.5, gap=6.6, t=0.30, mt="frame")

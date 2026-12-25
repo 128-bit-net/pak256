@@ -116,8 +116,8 @@ def steel_mats(P):
     # 鋼材: 冷えた黒皮・圧延の青みの灰・切り口の明るい面・錆の浮いた鉄筋
     add("coil", (0.300, 0.320, 0.345), rough=0.36, metal=0.45, spec=0.5, noise=(1.8, 0.05))
     add("coil_edge", (0.44, 0.455, 0.475), rough=0.4, metal=0.35, spec=0.5)
-    add("beam", (0.285, 0.170, 0.128), rough=0.65, spec=0.28, noise=(1.6, 0.09))
-    add("beam_hi", (0.365, 0.225, 0.170), rough=0.62, spec=0.28, noise=(1.6, 0.07))
+    add("beam", (0.165, 0.178, 0.200), rough=0.65, spec=0.28, noise=(1.6, 0.09))
+    add("beam_hi", (0.270, 0.285, 0.310), rough=0.62, spec=0.28, noise=(1.6, 0.07))
     add("sheet", (0.415, 0.435, 0.455), rough=0.38, metal=0.35, spec=0.5, noise=(1.2, 0.05))
     add("sheet_dk", (0.200, 0.212, 0.228), rough=0.45, metal=0.3, spec=0.4)
     add("rebar", (0.260, 0.125, 0.075), rough=0.75, spec=0.2, noise=(2.0, 0.10))
@@ -1010,8 +1010,8 @@ def cast_house(k, x0, x1, y0, y1, fl=5.0, h=11.0, rise=2.6, spout=2.9, wall="cla
     for i in range(n):
         a = y0 + (y1 - y0) * (i + 0.5) / n
         F.window(k, "+x", x1, a, Z0 + 1.3, 1.9, 2.0, 2, 2, frame="sash", sill=None)
-    k.box(wall, x1 - 0.3, x1, y0, y1, zf, ze)
-    k.box(wall, x0, x0 + 0.3, y0, y1, zf, ze)
+    k.box(wall, x1 - 0.3, x1, y0, y1 - 0.31, zf, ze)
+    k.box(wall, x0, x0 + 0.3, y0, y1 - 0.31, zf, ze)
     wall_sheet("castE", P, "+x", x1, y0, y1, zf, ze, 0.012, 0.95, 0.07, m[wall])
     for i in range(n):
         a = y0 + (y1 - y0) * (i + 0.5) / n
@@ -1032,8 +1032,8 @@ def cast_house(k, x0, x1, y0, y1, fl=5.0, h=11.0, rise=2.6, spout=2.9, wall="cla
     ridge_roof(k, "y", y0 + 1.5, y1 - 1.5, xm - 1.5, xm + 1.5, ze + rise + 1.3, ze + rise + 1.9, roof, over=0.4)
     # 中: 照り返しの床と奥の壁、溶けた鉄の樋
     k.box("ember", x0 + 0.3, x1 - 0.3, y1 - 7.0, y1 + 0.3, zf, zf + 0.03)
-    k.box("ember", x0 + 0.3, x1 - 0.3, y1 - 7.3, y1 - 7.0, zf, ze + 0.4)
-    k.box("ember", x0 + 0.3, x0 + 0.36, y1 - 7.0, y1 - 0.32, zf, ze)
+    k.box("ember", x0 + 0.3, x1 - 0.3, y1 - 7.3, y1 - 7.0, zf, ze - 0.1)
+    k.box("ember", x0 + 0.3, x0 + 0.36, y1 - 7.0, y1 - 0.34, zf, ze - 0.1)
     for s in (-0.75, 0.62):
         k.box("shell_dk", xm + s, xm + s + 0.13, y1 - 7.0, y1 + 1.0, zf, zf + 0.35)
     k.box("molten", xm - 0.62, xm + 0.62, y1 - 7.0, y1 + 0.95, zf + 0.04, zf + 0.22)

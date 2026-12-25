@@ -66,7 +66,7 @@ def irons(k, P, m):
     T.ladle_car(k, "x", BF[0][0] + 7.4, 43.2)
     T.ladle_car(k, "x", BF[1][0] + 7.4, 43.2, False)
     T.shunter(k, "x", BF[0][0] + 15.2, 43.2, -1)
-    T.chimney(k, 51.4, 9.6, 33.0, 1.75, 1.25, lamp=True)
+    T.chimney(k, 49.8, 8.6, 32.4, 1.75, 1.25, lamp=True)
     T.chimney(k, 102.4, 10.4, 32.4, 1.65, 1.2, lamp=True)
     # 送風機の建屋（煉瓦・縦長の窓）
     x0, x1, y0, y1 = 42.6, 57.6, 24.0, 37.6

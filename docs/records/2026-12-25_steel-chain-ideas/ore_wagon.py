@@ -53,6 +53,7 @@ def build(variant):
         hull(f"slope{tag}", [(x + q * o, y, z) for x, z in ((a, TOP - 0.45), (b, zb)) for o in (0.0, -0.06) for y in (-e, e)], m["body"], P)
         hull(f"slopein{tag}", [(x - q * o, y, z + 0.03) for x, z in ((a, TOP - 0.45), (b, zb)) for o in (0.065, 0.12) for y in (-e, e)], m["inside"], P)
         box(f"endup{tag}", *sorted((a, a - q * 0.06)), -e, e, TOP - 0.46, TOP - 0.06, m["body"], parent=P)
+        box(f"endupin{tag}", *sorted((a - q * 0.05, a - q * 0.09)), -e, e, TOP - 0.52, TOP - 0.07, m["inside"], parent=P)
         box(f"endrim{tag}", *sorted((a + q * 0.02, a - q * 0.12)), -e, e, TOP - 0.12, TOP - 0.012, m["rib"], parent=P)
         for y in (-0.55, 0.55):                                    # 斜めの端を支える柱
             hull(f"prop{tag}{y}", [(x, y + o, z) for x, z in ((a - q * 0.10, TOP - 0.5), (a - q * 0.22, TOP - 0.5), (a - q * 0.02, FLOOR + 0.1), (a + q * 0.10, FLOOR + 0.1)) for o in (-0.06, 0.06)], m["rib"], P)
@@ -62,5 +63,5 @@ def build(variant):
     player_paint(P, {m["body"]: 0})
     if row == "Eisenerz":
         g = V.GAP_TRIM_M
-        Q.mound("oreheap", xt0 - 0.10 - g, xt1 + 0.10 + g, HW - 0.14, TOP - 0.5, TOP - 0.16, TOP + 0.34, ((-0.52, 0.42, 1.0), (0.05, 0.3, 0.82), (0.52, 0.42, 0.96)), m["ore"], P, lumps=0.055, seed=1171)
+        Q.mound("oreheap", xt0 - 0.10 - g, xt1 + 0.10 + g, HW - 0.14, TOP - 0.5, TOP - 0.16, TOP + 0.62, ((-0.52, 0.42, 1.0), (0.05, 0.3, 0.82), (0.52, 0.42, 0.96)), m["ore"], P, lumps=0.055, seed=1171)
     return P
