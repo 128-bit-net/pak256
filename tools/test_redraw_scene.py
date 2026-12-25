@@ -204,6 +204,18 @@ class CheckBlenderTest(TempRepo):
             self.assertFalse(R.parse_blender_args(args)["scene"], args)
 
 
+def load_scene_digest():
+    """bpy の無い Python で scene_digest を読む。numpy は先に読む（patch.dict が後で sys.modules を戻すと、2 回目の読み込みに失敗する）。"""
+    import numpy  # noqa: F401
+    with mock.patch.dict(sys.modules, bpy=mock.MagicMock()):
+        sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+        try:
+            import scene_digest
+        finally:
+            sys.path.pop(0)
+    return scene_digest
+
+
 class RulesTest(unittest.TestCase):
     def test_a_part_whose_build_needs_more_arguments_is_not_a_model(self):
         self.assertTrue(S.one_argument_build("def build(variant):\n    pass\n"))
@@ -221,13 +233,21 @@ class RulesTest(unittest.TestCase):
     @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")
     def test_rounding_ignores_bevel_noise_on_round_values(self):
         """k/128 のような値が 1e-7 揺れても、同じ値になる（丸めの境に乗せない）。"""
-        with mock.patch.dict(sys.modules, bpy=mock.MagicMock()):
-            sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
-            self.addCleanup(sys.path.pop, 0)
-            import scene_digest
+        scene_digest = load_scene_digest()
         for value in (0.753125, 0.25, 0.375125):
             noisy = [array.array("f", [value + d]).tobytes() for d in (-1e-7, 0.0, 1e-7)]
             self.assertEqual(len({scene_digest._rounded(n) for n in noisy}), 1, value)
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")
+    def test_coarse_rounding_ignores_noise_on_a_fine_boundary(self):
+        """細かい刻みの境に乗る値（house_small の冬の UV）は、粗い刻みでは同じ値になる（#1183）。違う値は分かれる。"""
+        scene_digest = load_scene_digest()
+        value = (12652 - 0.3137) * 1e-5   # 1e-5 の刻みの境
+        noisy = [array.array("f", [value + d]).tobytes() for d in (-1e-7, 1e-7)]
+        self.assertEqual(len({scene_digest._rounded(n) for n in noisy}), 2)
+        self.assertEqual(len({scene_digest._rounded(n, 10) for n in noisy}), 1)
+        far = array.array("f", [value + 2e-4]).tobytes()
+        self.assertNotEqual(scene_digest._rounded(far, 10), scene_digest._rounded(noisy[0], 10))
 
     def test_variant_of(self):
         self.assertEqual(S.variant_of("shop_b_summer_raw.png"), "shop_b_summer")
@@ -239,6 +259,8 @@ class RulesTest(unittest.TestCase):
         names = ("ref", "shop_a", "office_a")
         self.assertEqual(digest_run.kind_variants(names, "shop"), ["ref", "shop_a"])
         self.assertEqual(digest_run.kind_variants(names, "factory"), [])   # 名前で合う物が無ければ全部
+        names = ("ref", "apartment_site", "apartment_3_site", "apartment_gable_site")
+        self.assertEqual(digest_run.kind_variants(names, "apartment|apartment_gable"), ["ref", "apartment_site", "apartment_3_site"])
 
 
 MODEL_TEXT = """import math

@@ -31,6 +31,10 @@
   理由を出す。--list は流さずに同じ物を出す。つながりの追い方は tools/redraw_select.py。
     python -X utf8 tools/redraw_check.py --blender --changed --list
     python -X utf8 tools/redraw_check.py --blender --changed
+- 版の前の検査（#1215）: `--base v0.19.1` のように前の版のタグを基点にする。`--scene-only` は描かずに（GPU は要らない）、場面の値を
+  基点と比べて、描く単位の名前と、手元で描くコマンドを出す。GitHub Actions の redraw-since-tag.yml はこれを流す（`--shard K/N` で分け、
+  `--out <ファイル>` の結果を `--summary <フォルダ> --base <タグ>` で 1 つにする）。
+    python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base v0.19.1
 - 場面が同じ物は描かない（#1143。--changed のときだけ。--exact では使わない）: 変わったのが Blender の中だけで読むモデル・部品なら、
   基点の写し（build/redraw/scene/）と今の木の両方で描かずに組み、場面の中身が同じ物は描かない（tools/redraw_scene.py）。描き方の関数・
   後の処理・.py 以外が変わったときや、比べられないときは、今までどおり描く。--no-scene で、選んだ物を全部描く。
@@ -81,10 +85,12 @@ CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個�
 site/figures/draw_spec_figures.py は流さない（出力はサイトの図で pak に入らず、文字の画素が書体で変わる）。
 """
 import ast
+import contextlib
 import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -817,7 +823,7 @@ def exact_names(unit):
     """流す単位（<スクリプト> か <スクリプト>:<種>）の、ちょうど合うと数える名前（パス・フォルダ名・ファイル名・種）。"""
     path, _, key = unit.partition(":")
     *folders, file = path.split("/")
-    return {n.casefold() for n in (path, *folders, file, os.path.splitext(file)[0], key) if n}
+    return {n.casefold() for n in (unit, path, *folders, file, os.path.splitext(file)[0], key) if n}
 
 
 def match_blender(root, name, scripts):
@@ -891,8 +897,53 @@ def pick_changed(root, scripts, base=None):
     return out
 
 
+def scene_list(root, units_, scene, shard=None, out=None):
+    """描かずに、場面を比べて描く単位を出す（#1215）。scene は redraw_scene.Scene か、同じ why_draw を持つ物。
+    shard は (K, N): N 組に順に分けた K 組目だけを比べる。out は結果を書く JSON のパス（--summary で集める）。"""
+    mine = units_ if shard is None else units_[shard[0] - 1::shard[1]]
+    draw = {}
+    for unit in mine:
+        t = time.monotonic()
+        why = scene.why_draw(unit)
+        print(f"[redraw] {unit}: {'描く（' + why + '）' if why else '場面が基点と同じなので描かない'}（比べ {time.monotonic() - t:.1f} 秒）", flush=True)
+        if why:
+            draw[unit] = why
+    if out:
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump({"compared": len(mine), "draw": draw}, f, ensure_ascii=False, indent=1)
+    return draw
+
+
+def draw_report(draw, compared, total):
+    """場面の比べの結果の文。"""
+    lines = [f"[redraw] 場面の比べ: {compared} 本を比べた（全部で {total} 本）・描く {len(draw)} 本・場面が同じで描かない {compared - len(draw)} 本"]
+    lines += [f"[redraw] 描く: {u}（{why}）" for u, why in sorted(draw.items())]
+    if draw:
+        lines.append(f"[redraw] 手元で描くとき: python -X utf8 tools/redraw_check.py --blender {' '.join(sorted(draw))}")
+    return "\n".join(lines)
+
+
+def summarize(folder, expected):
+    """folder の下の shard の結果（scene-*.json）を 1 つにして出す。比べた数が expected と合わなければ終了コード 1。"""
+    draw, compared, files = {}, 0, 0
+    for dirpath, _, names in os.walk(folder):
+        for name in sorted(names):
+            if name.startswith("scene-") and name.endswith(".json"):
+                with open(os.path.join(dirpath, name), encoding="utf-8") as f:
+                    data = json.load(f)
+                draw.update(data["draw"])
+                compared += data["compared"]
+                files += 1
+    print(draw_report(draw, compared, expected))
+    if compared != expected:
+        print(f"[redraw] 比べた数が合わない（{compared} / {expected}。結果 {files} 組）。落ちた組がある")
+        return 1
+    return 0
+
+
 def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False, names=(),
-                  list_only=False, changed=False, base=None, resume=False, scene=False, jobs=1):
+                  list_only=False, changed=False, base=None, resume=False, scene=False, jobs=1, scene_only=False, shard=None, out=None):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
     jobs: 同時に流す単位の数（parallel_groups の組の中は 1 本ずつ）。Blender の枠と GPU の鍵は tools/blender/render.py が取る。
     exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。
@@ -923,6 +974,15 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     if missing:
         print(f"[redraw] 一覧にあるのに無い: {' '.join(missing)}")
         return 2
+    if scene_only:
+        if scene is True:
+            import redraw_scene
+
+            scene = redraw_scene.Scene(root, BLENDER_SCRIPTS, lambda s: split_keys(root, s), base)
+        compare = scripts if shard is None else scripts[shard[0] - 1::shard[1]]
+        draw = scene_list(root, scripts, scene, shard, out)
+        print(draw_report(draw, len(compare), len(scripts)))
+        return 0
     if changed and not scripts:
         print("[redraw] 描き直す物は無い（何も流していない）")
         return 0
@@ -1051,8 +1111,9 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
 def parse_blender_args(args):
     """check_blender に渡す引数（--blender を除いたもの）。読めない引数があれば None。"""
     options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None, "resume": False,
-               "scene": True, "jobs": BLENDER_JOBS}
-    flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed", "--resume": "resume"}
+               "scene": True, "jobs": BLENDER_JOBS, "scene_only": False, "shard": None, "out": None}
+    flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed", "--resume": "resume",
+             "--scene-only": "scene_only"}
     rest = list(args)
     while rest:
         arg = rest.pop(0)
@@ -1060,6 +1121,13 @@ def parse_blender_args(args):
             options[flags[arg]] = True
         elif arg == "--no-scene":
             options["scene"] = False
+        elif arg == "--shard" and rest and re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", rest[0]):
+            k, n = map(int, rest.pop(0).split("/"))
+            if k > n:
+                return None
+            options["shard"] = (k, n)
+        elif arg == "--out" and rest and not rest[0].startswith("-"):
+            options["out"] = rest.pop(0)
         elif arg == "--jobs" and rest and rest[0].isdecimal() and int(rest[0]) > 0:
             options["jobs"] = int(rest.pop(0))
         elif arg == "--base" and rest and not rest[0].startswith("-"):
@@ -1070,6 +1138,11 @@ def parse_blender_args(args):
             return None
     # --base は --changed のときだけ。名前で絞るのとは一緒に使えない
     if (options["base"] and not options["changed"]) or (options["changed"] and options["names"]):
+        return None
+    # --scene-only は --changed のときだけ。描かないので、描き方の指定とは一緒に使えない。--shard・--out は --scene-only のときだけ
+    if options["scene_only"] and (not options["changed"] or not options["scene"] or options["exact"] or options["resume"] or options["list_only"]):
+        return None
+    if (options["shard"] or options["out"]) and not options["scene_only"]:
         return None
     options["scene"] = options["scene"] and options["changed"] and not options["exact"]
     return options
@@ -1134,11 +1207,24 @@ def with_note(code, base=None):
     return code
 
 
+def scene_summary(args):
+    """--summary <フォルダ> [--base X]。比べるはずの数は、今の木で --changed が選ぶ数。"""
+    if not args or args[0].startswith("-") or (args[1:] and (len(args) != 3 or args[1] != "--base")):
+        print(__doc__)
+        return 2
+    base = args[2] if args[1:] else None
+    with contextlib.redirect_stdout(io.StringIO()):
+        expected = len(pick_changed(ROOT, BLENDER_SCRIPTS, base))
+    return with_note(summarize(args[0], expected), base)
+
+
 def main(args):
     args = take_ami_repo(args)
     if args is None:
         print(__doc__)
         return 2
+    if args[:1] == ["--summary"]:
+        return scene_summary(args[1:])
     if "--blender" in args:
         options = parse_blender_args([a for a in args if a != "--blender"])
         if options is None:
