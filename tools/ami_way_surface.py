@@ -182,8 +182,12 @@ class Edge:
 
 
 # ---------------------------------------------------------------- Blender の材質
-def material(name, paint, rough=0.9, wet=None):
-    """paint() が返す平面の絵（SIZE × SIZE × 3）を、部品の x・y で貼った材質。wet は縦の面に掛ける色の倍率"""
+# 太陽のある向き（AMI の sheetlib/core.py の回転 X50°・Z-45° の光。南西の上から）
+SUN = (-math.sin(math.radians(50)) * math.sin(math.radians(45)), -math.sin(math.radians(50)) * math.cos(math.radians(45)),
+       math.cos(math.radians(50)))
+def material(name, paint, rough=0.9, wet=None, level=False):
+    """paint() が返す平面の絵（SIZE × SIZE × 3）を、部品の x・y で貼った材質。wet は縦の面に掛ける色の倍率。
+    level は、平らな面より明るくなる向きの坂を平らと同じ光にする（舗装の地が明るさの段を上がると、粒がまだらになる。#1159）"""
     import bpy
     found = bpy.data.materials.get(name)
     if found:
@@ -219,6 +223,22 @@ def material(name, paint, rough=0.9, wet=None):
         mix.inputs[7].default_value = (*wet, 1)
         color = mix.outputs[2]
     tree.links.new(color, bsdf.inputs["Base Color"])
+    if level:
+        geometry = tree.nodes.new("ShaderNodeNewGeometry")
+        dot = tree.nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        tree.links.new(geometry.outputs["Normal"], dot.inputs[0])
+        dot.inputs[1].default_value = SUN
+        brighter = tree.nodes.new("ShaderNodeMath")
+        brighter.operation = "GREATER_THAN"
+        tree.links.new(dot.outputs["Value"], brighter.inputs[0])
+        brighter.inputs[1].default_value = SUN[2] + 0.001
+        normal = tree.nodes.new("ShaderNodeMix")
+        normal.data_type = "VECTOR"
+        tree.links.new(brighter.outputs[0], normal.inputs["Factor"])
+        tree.links.new(geometry.outputs["Normal"], normal.inputs[4])
+        normal.inputs[5].default_value = (0.0, 0.0, 1.0)
+        tree.links.new(normal.outputs[1], bsdf.inputs["Normal"])
     return m
 
 
@@ -421,7 +441,7 @@ def install_road(R, name, least=30):
         wear = paths if v["wear_paths"] is None else v["wear_paths"]
         key = (tuple(tuple((round(p[0], 3), round(p[1], 3)) for p in q) for ps in (paths, wear) for q in ps), len(corners), round(half, 3), snow)
         tag = f"pak256_surface_{name}_{keys.setdefault(key, len(keys))}"
-        top = lambda: material(tag, lambda: road_image(look, paths, corners, half, wear, 1.0 if scale == 1.0 else scope["DIAG_EDGE"], snow))
+        top = lambda: material(tag, lambda: road_image(look, paths, corners, half, wear, 1.0 if scale == 1.0 else scope["DIAG_EDGE"], snow), level=True)
         skin = dict(v["skin"] or {}, **{n: top for n in ("asphalt", "oil", "wear0", "wear1", "wear2", "slush0", "slush1", "slush2")})
         if not snow and look["curb"]:
             skin["edge_curb"] = lambda: material(tag + "_curb", lambda: curb_image(look, paths, corners, half))
@@ -469,7 +489,7 @@ def install_tram(R, name):
         key = (tuple(tuple((round(p[0], 3), round(p[1], 3)) for p in q) for q in last), round(k, 3))
         tag, lines = f"pak256_surface_{name}_{keys.setdefault(key, len(keys))}", list(last)
         hits.update(names & set(floor))
-        kw["skin"] = dict(kw.get("skin") or {}, **{n: lambda: material(tag, lambda: tram_image(look, lines, k)) for n in floor})
+        kw["skin"] = dict(kw.get("skin") or {}, **{n: lambda: material(tag, lambda: tram_image(look, lines, k), level=True) for n in floor})
         return build(parts, paths, *args, **kw)
 
     scope["assemble"] = dressed
