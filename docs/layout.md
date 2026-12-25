@@ -182,7 +182,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
 | `vehicle_art.py`・`test_vehicle_art.py` | 車両を描くスクリプト（`objects/vehicle/`）の共通の部品（描く面と仕上げ・試験の印・dat の動力と音と積んだ絵の行・試し描きの引数 `--marker`・`--out`・`--only`。飛行機の `draw_aircraft.py` は絵を書かないので `--out`・`--only` だけ）と、その検査 |
-| `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる。信号・一方通行の標識は置く絵の上へ逃がす）を組む部品と、その検査（停留所・駅の道具の絵に会社の色が入らないこと。港は `test_stations.py`） |
+| `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる。信号・一方通行の標識は置く絵の上へ逃がす）を組む部品と、その検査（建物に会社の色がある物は、全部、道具の絵にも会社の色があること。画面の 1px の単位にそろうこと） |
+| `icon_color.py` | 会社の色の入った絵を、会社の色を残してアイコンの大きさに縮める部品（[player-color.md](player-color.md)。`tool_art.py`・`way_icons.py` が使う。検査は `test_tool_art.py`） |
 | `station_cursors.py`・`test_station_cursors.py` | 駅・停留所・港・空港の建物の置くときのカーソルの絵（`<物>_cursor.png`）を建物の絵のシートから組む道具（[gui.md](gui.md) の「建物のカーソル」。建物の絵を描き直したら `python -X utf8 tools/station_cursors.py` で組み直す。`--check` は食い違いを出すだけ）と、建物の全部にいまの絵から組んだカーソルがあることの検査（#1162。Pillow が要る） |
 | `zoom_preview.py`・`test_zoom_preview.py` | 夜の灯りのある絵を、本体の縮小表示と同じ切り捨てで並べる下見（[blender-art.md](blender-art.md) の「夜の灯り」）と、その検査 |
 | `game_colors.py`・`test_game_colors.py` | 絵をゲームの色（8 段きざみ）に落とした見た目と数字を、前の版と並べて出す道具（[blender-art.md](blender-art.md) の「ゲームの色で確かめる」。Pillow と numpy。このファイル 1 つでほかのリポジトリに写せる）と、その検査 |

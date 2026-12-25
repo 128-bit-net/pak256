@@ -42,6 +42,7 @@ COPYRIGHT = dg.COPYRIGHT
 ICON = 128          # アイコンの元の絵
 TILE = 256
 # 本体は GeneralTools のカーソルを Z_PLAN（4/64 タイル = 16px）下げて描く。タイルの強調表示に重なるよう、絵を 16px 上に描く
+# （土地を上げる・下げるは、本体が下げずに描くので、升と同じ高さに描く。simtool.h の Z_GRID。#1162）
 CURSOR_DY = -16
 PLAYER_PRIMARY = (96, 132, 167)     # 本体がプレイヤーの色に塗り替える色（色の設定の印だけで使う）
 PLAYER_SECONDARY = (180, 157, 7)
@@ -184,6 +185,10 @@ def outline_diamond(color, width=6, fill=None, dy=0):
 
 
 def cursor_image(n, color=(255, 230, 0, 255)):
+    if n in gui_art.CORNER_CURSORS:
+        im = outline_diamond(color)
+        im.alpha_composite(gui_art.corner_cursor(n))
+        return safe(im)
     im = outline_diamond(color, dy=CURSOR_DY)
     im.alpha_composite(gui_art.cursor_symbol(n, (128, 192 + CURSOR_DY)))
     return safe(im)
@@ -204,7 +209,7 @@ def build_cursors(outdir, count):
     sheet.save(outdir)
     write_dat(outdir, "cursor_general.dat", "cursor", "GeneralTools",
               image_lines(sheet, {i: True for i in range(count)}, False), TILE,
-              "道具のカーソル。タイルの菱形の輪郭に道具の印。番号は menuconf.tab の general_tool の 2 つめ")
+              "道具のカーソル。タイルの菱形の輪郭に道具の印（土地を上げる・下げるは、動く角に印）。番号は menuconf.tab の general_tool の 2 つめ")
 
     # Builder: 道などを引く 1 点目と、信号を並べる下見の印（橙の 4 隅のかぎ）。Marked: 印を付けた所（赤の菱形）
     for fname, name, image in (

@@ -2,7 +2,7 @@
 
 座標は駅舎の座標: x = 線路に沿う向き、y = 線路から離れる向き（-y の辺が線路の駅に接し、+y が駅前の道）。z = 上。m。敷地の中心が原点。
 向き r0〜r3 は、本体の `tool_station_building_aux` の順（0 = 駅が北、1 = 西、2 = 南、3 = 東）。形を 1 つ作り、親を 90 度ずつ回す。だから 4 面とも作り込む。
-寸法は ../house_layout.py。変種は r<向き> と雪（`_snow`）、icon（道具の絵の元。向き 0 を、会社の色にせず描く）。
+寸法は ../house_layout.py。変種は r<向き> と雪（`_snow`）、icon（道具の絵の元。向き 0）。
 夜の灯りは frontimage に半透明で重ねる種類（tools/lights.py の over）を使い、街灯の頭と駅名の文字の帯だけ、線路の駅と同じ不透明の白にする。
 敷地は升の端まで自分で舗装する（dat は needs_ground=1）。線路の側の帯は、ホームと同じ高さ 0.9m。
 """
@@ -44,8 +44,7 @@ class House(parts_ground.Site):
     def __init__(self, variant):
         v, snow = V.SN.split(variant)
         super().__init__(snow)
-        self.player = v != "icon"
-        self.rot, P = int(v[1:]) if self.player else 0, self.P
+        self.rot, P = 0 if v == "icon" else int(v[1:]), self.P
         self.painted = []
         m = self.m
         m.update(
@@ -179,5 +178,5 @@ class House(parts_ground.Site):
         self.P.rotation_euler = (0, 0, math.pi / 2 * self.rot)
         bpy.context.view_layer.update()
         for o, sub, shift, only in self.painted:
-            V.paint(o, sub, shift, only, self.player)
+            V.paint(o, sub, shift, only)
         return self.P

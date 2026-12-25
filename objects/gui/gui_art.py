@@ -45,10 +45,13 @@ def _schedule_insert(c):
     ip.arrow(c, 24, 17, 180, 28, 7, 10, 10.5, (92, 196, 100), (48, 132, 62))
 
 
-# カーソルの番号（menuconf.tab の general_tool の 2 つめ）→ 中身。ここに無い番号は枠だけ
-CURSORS = {0: ip.query, 1: _remove, 2: ip.raise_land, 3: ip.lower_land, 4: ip.landform, 5: ip.flag, 7: ip.padlock, 8: ip.big_house, 9: ip.big_tree,
+# カーソルの番号（menuconf.tab の general_tool の 2 つめ）→ 菱形の真ん中の中身。ここにも CORNER_CURSORS にも無い番号は枠だけ
+CURSORS = {0: ip.query, 1: _remove, 4: ip.landform, 5: ip.flag, 7: ip.padlock, 8: ip.big_house, 9: ip.big_tree,
            11: _climate, 12: _schedule_add, 13: ip.buy_house, 14: _schedule_insert}
 CURSOR_SIZE = 84    # 中身の一辺（px）
+# 土地を上げる（2）・下げる（3）。升ではなく 1 つの角を動かすので、中身を置かず、動く角に印を付ける（#1162）。値は矢印の向き（度。0 = 上）
+CORNER_CURSORS = {2: 0, 3: 180}
+CORNER = (128, 129)  # 動く角（升の画面の上の頂点。地図をどう回しても同じ）の、カーソルの絵の中の位置
 
 
 def cursor_symbol(n, center):
@@ -65,6 +68,31 @@ def cursor_symbol(n, center):
     mask.paste(a, pos)
     im.paste((24, 24, 24, 255), mask=mask.filter(ImageFilter.MaxFilter(7)))
     im.paste(sym, pos, a)
+    return im
+
+
+def corner_cursor(n):
+    """土地を上げる・下げるの印を描いた TILE 四方の絵。動く角に橙の点と、動く向きの矢印（下向きは、下がった角の地面に重なる）。"""
+    im = Image.new("RGBA", (T, T), (0, 0, 0, 0))
+    turn, span = CORNER_CURSORS[n], 192  # 下地の一辺（px）。at の倍率で、下の座標は 1 = 1px
+
+    def put(draw):
+        cv = ip.Cv()
+        draw(cv.at(24, 24, 48 / span))
+        sym = ip.shrink(cv.im, span)
+        a, (x, y) = sym.getchannel("A"), (CORNER[0] - span // 2, CORNER[1] - span // 2)
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                if dx * dx + dy * dy <= 10:
+                    im.paste((24, 24, 24, 255), (x + dx, y + dy), a)
+        im.paste(sym, (x, y), a)
+
+    def dot(c):
+        c.ell(0, 0, 8.5, ip.W)
+        c.sell(0, 0, 5.5, ip.ORG, ip.ORG2, 0.35)
+
+    put(lambda c: ip.arrow(c, 0, 35 if turn else -35, turn, 42, 13, 17, 19, ip.W, ip.W2))
+    put(dot)
     return im
 
 

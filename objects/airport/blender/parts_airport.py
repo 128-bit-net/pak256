@@ -5,7 +5,7 @@
 - 地面（flat・rect・stand_small・apron_full）と、口のある格納庫: 向きのとおりに回す（PLACE_OPEN）。
 - 駅とゲート: 誘導路が南北なら西、東西なら北の「脇の奥の辺」に置く（PLACE_EDGE）。だから向き 2 の建物は向き 0 と、向き 3 は向き 1 と同じ。
 変種の名前: `<層><向き>`（層は a = 全部、b = 後ろの絵 = 飛行機の下、f = 前の絵 = 飛行機の上）。雪は後ろに `w` を付ける（`a0w`）。
-b・f は、相手の層の物をカメラからだけ隠す（影は残る）。`icon`・`icon_dark` は道具の絵の元（会社の色にせず、描いた色。icon_dark は口の中が暗い）。
+b・f は、相手の層の物をカメラからだけ隠す（影は残る）。`icon`・`icon_dark` は道具の絵の元（icon_dark は口の中が暗い）。
 会社の色は、回した後の面の向きで段を決める（上 = 6・左下の面 = 5・右下の面 = 4。線路の駅と同じ）。下は灰。
 """
 import math
@@ -43,14 +43,13 @@ def blender_matrix(m):
 
 
 class Site:
-    """1 つの変種の場面。place は建物の回し方（PLACE_OPEN か PLACE_EDGE）。paint・paint2 は道具の絵での、会社の色の面の描いた色。"""
+    """1 つの変種の場面。place は建物の回し方（PLACE_OPEN か PLACE_EDGE）。"""
 
-    def __init__(self, variant, place, paint, paint2=(0.45, 0.33, 0.04)):
+    def __init__(self, variant, place):
         self.icon = variant.startswith("icon")
         self.dark = variant == "icon_dark"
         self.layer, self.layout = ("a", 0) if self.icon else (variant[0], int(variant[1]))
         self.winter = not self.icon and variant.endswith("w")
-        self.paint = (paint, paint2)
         self.turn = (blender_matrix(PLACE_OPEN[self.layout]), blender_matrix(place[self.layout]))
         self.G, self.P = (bpy.data.objects.new(n, None) for n in ("ground", "site"))   # 地面と建物の親
         for o in (self.G, self.P):
@@ -104,8 +103,6 @@ class Site:
 
     def _paint_mat(self, step, sub):
         name = f"pc{'s' if sub else ''}{step}"
-        if self.icon:
-            return mat("paint" + name, self.paint[1 if sub else 0], rough=0.5)
         return player_mat(mat(name, UNDER, rough=0.5, spec=0.4), step, sub)
 
     def company(self, o, sub=False, shift=0, faces=("top", "+x", "+y", "-y")):
