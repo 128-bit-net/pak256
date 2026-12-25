@@ -87,21 +87,7 @@ def recolor_faces(o, spec_for_normal):
     return o
 
 
-PLAYER = True                          # False なら道具の絵: 会社の色にせず、描いた色（paint_mat）で描く
-ICON_PAINT = (0.40, 0.045, 0.035)      # 道具の絵の、色1 の面の描いた色（停留所の道具の絵と同じ）
-
-
-def set_player(flag):
-    global PLAYER
-    PLAYER = flag
-
-
 def pc_mat(step, sub=False):
-    if not PLAYER:
-        k = {6: 1.0, 5: 0.92, 4: 0.78, 3: 0.65}.get(step, 0.8)
-        if sub:
-            return mat(f"paints{step}", (0.45 * k, 0.33 * k, 0.04 * k), rough=0.5)
-        return mat(f"paint{step}", tuple(c * k for c in ICON_PAINT), rough=0.5)
     return player_mat(mat(f"pc{'s' if sub else ''}{step}", UNDER, rough=0.5, spec=0.4), step, sub)
 
 

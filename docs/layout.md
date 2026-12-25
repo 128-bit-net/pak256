@@ -170,7 +170,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_signals.py` | 信号の表の検査（線路・路面電車・モノレール）: `obj: roadsign`・`waytype`・種類のキー・建設費と維持費・登場年と引退年、状態 × 向き 4 の絵と斜めの絵が PNG にあること、点く灯りの色（背中は黒）・腕の角度が状態で違うこと、絵が進む向きの右に立っていること、pak の設定が右側通行で信号も右（`drive_left`・`signals_on_left` が 0）であること、道具の絵とカーソル、`menuconf.tab` の信号の撤去（`general_tool[46]`）、`signals.md` の表（Pillow が要る） |
 | `test_industry.py` | 産業の表の検査: 名前で決める発電所の表が残っていて、ほかの産業が `kraftwerk` / `Power Plant` で終わる名前でないこと（本体がそれで発電所と見なす）。絵が向き・タイル・季節の分そろい、シートの大きさが引く行・列と `cell_size` に合い、引かれないセルが透明なこと。コミットした表が `draw_*.py` の出す物と同じことと、PNG のシートの大きさと雪の行（[industry.md](industry.md)。絵の画素は `redraw_check.py --blender` が見る。Pillow が要る） |
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
-| `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py`・`ami_way_mono.py`・`ami_way_rail.py`・`ami_way_crossing.py`・`ami_way_concrete.py`・`ami_way_portal.py`・`ami_way_portal_look.py`・`ami_way_deck.py`・`ami_way_surface.py`・`test_ami_way.py`・`test_way_surface.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
+| `ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py`・`ami_way_trim.py`・`ami_way_mono.py`・`ami_way_rail.py`・`ami_way_crossing.py`・`ami_way_concrete.py`・`ami_way_portal.py`・`ami_way_portal_look.py`・`ami_way_deck.py`・`ami_way_surface.py`・`way_icon_shape.py`・`test_ami_way.py`・`test_way_surface.py` | AMI の Blender の道具で、自前の道の絵と dat を作る（下の「自前のインフラ」）。検査は `test_ami_way.py`（コミットした dat・PNG が `way.json` と合うこと、自前のインフラも `build/pak/` に組むこと、kind ごとの AMI の呼び分け、描く順、ほかの物から読む絵（踏切の `ways`・アイコンが読む物）が変わったら描き直すこと、寸法の渡し方、トンネルの坑口と床を AMI の口で割ること。AMI・Blender は使わない） |
 | `test_monorail_art.py` | モノレールの軌道・高架・トンネルの絵に灰色のまだらが無いことの検査（8 段に落とした灰色で、赤が緑より 1 段上の画素が 1% 未満。#942） |
 | `test_monorail_freight.py` | モノレールの貨物の列車と地上の貨物の駅の絵の検査（大きさと位置・桁の切り欠き・奥の側の台車・灯り、駅の上端が 9.18m より低いこと・列車の通る所・桁の上に奥の物が出ないこと・升のつながり。#1114） |
 | `test_deck_art.py` | 線路・道路の高架・橋・坑口の絵の、同じ検査。赤と緑の差が 1 以下の灰色だけを数え、まくらぎ・砕石の茶色寄りの灰色は数えない（#953） |
@@ -182,9 +182,11 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
 | `vehicle_art.py`・`test_vehicle_art.py` | 車両を描くスクリプト（`objects/vehicle/`）の共通の部品（描く面と仕上げ・試験の印・dat の動力と音と積んだ絵の行・試し描きの引数 `--marker`・`--out`・`--only`。飛行機の `draw_aircraft.py` は絵を書かないので `--out`・`--only` だけ）と、その検査 |
-| `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる。信号・一方通行の標識は置く絵の上へ逃がす）を組む部品と、その検査（停留所・駅の道具の絵に会社の色が入らないこと。港は `test_stations.py`） |
+| `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる。信号・一方通行の標識は置く絵の上へ逃がす）を組む部品と、その検査（建物に会社の色がある物は、全部、道具の絵にも会社の色があること。画面の 1px の単位にそろうこと） |
+| `icon_color.py` | 会社の色の入った絵を、会社の色を残してアイコンの大きさに縮める部品（[player-color.md](player-color.md)。`tool_art.py`・`way_icons.py` が使う。検査は `test_tool_art.py`） |
 | `station_cursors.py`・`test_station_cursors.py` | 駅・停留所・港・空港の建物の置くときのカーソルの絵（`<物>_cursor.png`）を建物の絵のシートから組む道具（[gui.md](gui.md) の「建物のカーソル」。建物の絵を描き直したら `python -X utf8 tools/station_cursors.py` で組み直す。`--check` は食い違いを出すだけ）と、建物の全部にいまの絵から組んだカーソルがあることの検査（#1162。Pillow が要る） |
 | `zoom_preview.py`・`test_zoom_preview.py` | 夜の灯りのある絵を、本体の縮小表示と同じ切り捨てで並べる下見（[blender-art.md](blender-art.md) の「夜の灯り」）と、その検査 |
+| `game_colors.py`・`test_game_colors.py` | 絵をゲームの色（8 段きざみ）に落とした見た目と数字を、前の版と並べて出す道具（[blender-art.md](blender-art.md) の「ゲームの色で確かめる」。Pillow と numpy。このファイル 1 つでほかのリポジトリに写せる）と、その検査 |
 | `lights.py`・`test_lights.py` | 夜の灯り（光る色）を絵に重ねる部品（昼の打ち消し・置き方。[player-color.md](player-color.md) の「夜と灯りの色」）と、その検査 |
 | `test_litwin.py` | `tools/blender/litwin.py`（夜に灯る窓を画素の境にそろえる計算。#963）と、それを使う線路・道路の車両の絵の窓の数と形の検査 |
 | `playercolor.py`・`test_playercolor.py` | 会社の色の面を、縮めた後で決まった 8 段の色にする部品（[player-color.md](player-color.md)）と、その検査 |
@@ -300,6 +302,16 @@ python -X utf8 tools/redraw_check.py --infra --kind track,elevated,bridge,tunnel
 python -X utf8 tools/redraw_check.py --infra --kind canal,monorail,monorail_elevated,monorail_tunnel,tram,tram_catenary
 python -X utf8 tools/redraw_check.py --infra --kind crossing,canal_crossing,rail_crossing,depot
 ```
+
+描く道具・way.json を直した PR の前の確かめは、変えた物だけを自動で選ぶ `--infra --changed` を流す（[#1195](https://github.com/128-bit-net/pak256/issues/1195)。`--blender --changed` は `infra/` のシートを見ない）。
+
+```
+python -X utf8 tools/redraw_check.py --infra --changed
+python -X utf8 tools/redraw_check.py --infra --changed --list
+```
+
+- 基点（既定は `origin/main` との分岐点。`--base <コミット>` で替える）から変わったファイルで選ぶ。`ami_way.py` の `TOOL_FILES`（描き直すかの判定に読む道具）・`infra/ami.env`・`ami_env.py` を変えたら全部（`ami_way_surface.py` のような道路だけの部品でも全部を選ぶ）。`infra/<種類>/<名前>/` はその物、`infra/<種類>/dims.json` はその寸法を読む物と、どちらもそれを読む物（踏切の道・アイコンの道・灰色をそろえる地上の線路）。文書・`objects/`・`tools/blender/` の変更では増えない。`--kind` で絞ると、外した物の名前を最後の行に出す。
+- インフラに関わる変更があるのに `--infra` を流していないときは、引数なし・`--blender` の最後の行に「インフラは確かめていない」と対象の名前を出す。今の元で描き終えた物は外す。
 
 上から順に流す（踏切は線路などのシートを使うので、最後）。ほかの物の絵を読む物が、読まれる物より前の行に来ないかは、`test_redraw_check.py` が検査する。
 

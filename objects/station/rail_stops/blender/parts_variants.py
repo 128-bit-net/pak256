@@ -4,7 +4,7 @@
 片側の駅と違う所は 2 つ。
 - 1 枚の升に奥と手前の両方のホームがあるので、`at(far, layer)` で、置く物の側（c の符号）と層（b = 奥の絵・f = 手前の絵）を物ごとに決める。
 - 手前の絵では、奥の絵の物を「くり抜き」（holdout）にする。跨線橋の橋のように、手前の絵の物の一部が奥の絵の屋根の後ろに回る所も、重ねたときに正しい前後になる。
-変種は b<向き>・f<向き>・その雪（`_snow`）と icon（道具の絵の元。全部を 1 枚に、会社の色にせず描く。線路の絵が無いので線路も描く）。
+変種は b<向き>・f<向き>・その雪（`_snow`）と icon（道具の絵の元。全部を 1 枚に描く。線路の絵が無いので線路も描く）。
 駅舎（objects/station/station_houses/blender/）も fast_box・solid・paint を使う。
 """
 import math
@@ -24,7 +24,6 @@ from parts import bmat, mesh_obj  # noqa: E402
 D, SN = R.D, R.SN
 T = D.T
 Z = D.PLATFORM_Z
-PS.ICON_PAINT = (0.045, 0.12, 0.27)   # 道具の絵の屋根の縁（片側の駅と同じ青）
 
 
 def variants(layouts):
@@ -59,8 +58,8 @@ def solid(name, verts, faces, m, P):
     return o
 
 
-def paint(o, sub=False, shift=0, only=None, player=True):
-    """物 o の面を会社の色にする。段は、組んだ後の世界の向き（上 6・左下 5・右下 4）に shift を足した値。only = 面の元の材質の名前（省くと全部）。player=False は道具の絵（描いた色）。"""
+def paint(o, sub=False, shift=0, only=None):
+    """物 o の面を会社の色にする。段は、組んだ後の世界の向き（上 6・左下 5・右下 4）に shift を足した値。only = 面の元の材質の名前（省くと全部）。"""
     bpy.context.view_layer.update()
     rot = o.matrix_world.to_3x3()
     me = o.data
@@ -73,7 +72,7 @@ def paint(o, sub=False, shift=0, only=None, player=True):
         k = max(((n.z, 6), (-n.y, 5), (n.x, 4)))[1]
         step = max(0, min(7, k + shift))
         if step not in slots:
-            me.materials.append(PS.pc_mat(step, sub) if player else PS.paint_mat(step, sub))
+            me.materials.append(PS.pc_mat(step, sub))
             slots[step] = len(me.materials) - 1
         p.material_index = slots[step]
     return o
@@ -85,7 +84,7 @@ class Stop(R.RailScene):
     def __init__(self, variant, terminal=False, icon=6):
         variant, self.snow = SN.split(variant)
         self.icon = self.whole = variant == "icon"
-        self.player, self.far = not self.icon, False
+        self.far = False
         self.layer, self.i = ("b", icon) if self.icon else (variant[0], int(variant[1:]))
         if terminal:
             self.axis = ("NS", "EW")[self.i % 2]
@@ -173,8 +172,8 @@ class Stop(R.RailScene):
 
     # ---- 形 ----
     def paint(self, o, **k):
-        """物 o を会社の色1 にする（道具の絵では描いた色）。"""
-        return paint(o, player=self.player, **k)
+        """物 o を会社の色1 にする。"""
+        return paint(o, **k)
 
     def ext_c(self, poly, c0, c1, m, name="ext"):
         """(a, z) の多角形を c0〜c1 へ押し出した物（階段の側面・傾いた屋根）。"""

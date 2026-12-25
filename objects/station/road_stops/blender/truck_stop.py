@@ -14,8 +14,6 @@ from common import light_mat, mat  # noqa: E402
 import parts_station  # noqa: E402
 from parts_station import Scene, near_walk, player_roof, walk_snow  # noqa: E402,F401
 
-parts_station.ICON_PAINT = (0.18, 0.208, 0.239)   # 道具の絵の屋根は元の灰（前の絵の屋根 (117, 125, 133)）。バス停の赤・路面電車の緑と見分ける
-
 VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
@@ -54,7 +52,7 @@ def build(variant):
     s.B(SA0 + 6.0, SA0 + 7.1, SC1, SC1 + 0.07, DZ + 0.3, DZ + 2.3, M["steel_lt"], name="door")
     s.B(SA0 + 6.2, SA0 + 6.9, SC1 + 0.07, SC1 + 0.09, DZ + 1.0, DZ + 1.9, light_mat(M["glass"], "window"), name="door_glass")   # 事務所の戸のガラスは夜に点く（#964）
     # 屋根（灰の折板。縁の帯が会社の色）。小屋より少し大きく、c は −12.7〜−10.0
-    player_roof(s, SA0 - 0.2, SA1 + 0.2, -12.7, SC1 + 0.1, WALL_TOP, SH, rib_gap=1.0, gutter=False)
+    player_roof(s, SA0 - 0.2, SA1 + 0.2, -12.7, SC1 + 0.1, WALL_TOP, SH, gutter=False)
     # 木箱（積み重ね。a 4.6〜7.6・c −11.8〜−10.1）
     for a, c, z, m in ((5.3, -11.4, 0, crate), (6.9, -11.4, 0, crate2), (5.3, -10.5, 0, crate2), (6.9, -10.5, 0, crate),
                        (5.3, -11.0, 0.8, crate), (6.9, -10.9, 0.8, crate2)):

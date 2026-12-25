@@ -3,7 +3,7 @@
 形・高さ・位置は#849 の前の数式の絵と同じ: 運河の両脇の板（奥の側 c 0〜0.14・手前の側 c 0.86〜1。高さ 0.5m）、
 奥の側の待合の小屋（a 0.36〜0.60・c 0.015〜0.11・板の上 2.4m）、標識、係船柱 2 つ。連なりの端では端の手前で止め、端に小さな縁を上げる。
 会社の色: 小屋があるので案 B（ユーザーの決定、2026-12-22）。小屋の屋根 = 色1、屋根の下の帯 = 色2。
-変種は b0〜b7（後ろ）・f0〜f7（前）・icon（道具の絵の元。会社の色にしない）。向きは draw_stops.py の LAYOUT と同じ。雪の変種は `_snow` を足した名前（#1026）。
+変種は b0〜b7（後ろ）・f0〜f7（前）・icon（道具の絵の元）。向きは draw_stops.py の LAYOUT と同じ。雪の変種は `_snow` を足した名前（#1026）。
 """
 import os
 import sys
@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 from common import box, cyl, light_mat  # noqa: E402
-from parts_port import SN, Snow, abox, axy, materials, plank_mat, set_player  # noqa: E402
+from parts_port import SN, Snow, abox, axy, materials, plank_mat  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192
@@ -65,7 +65,6 @@ def platform(P, M, axis, south_end, north_end, band, kerb_up, snow):
 
 def build(variant):
     variant, on = SN.split(variant)
-    set_player(variant != "icon")
     layer = "f" if variant.startswith("f") else "b"
     axis, south_end, north_end = LAYOUT[int(variant[1]) if variant != "icon" else 0]
     P = bpy.data.objects.new("wharf", None)

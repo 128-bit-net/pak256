@@ -4,7 +4,7 @@
 陸の側の上屋（s 0.08〜0.38・t 0.12〜0.88・敷き面の上 4.0m）、荷（木箱）2 つ、標識。
 上屋の戸・窓・縦樋・屋根の筋と木箱の板は parts_quay.py（#1011）。
 会社の色: 上屋があるので案 B（ユーザーの決定、2026-12-22）。上屋の屋根 = 色1、屋根の下の帯 = 色2。縁と係船柱は会社の色にしない。
-変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0。会社の色にしない）。雪の変種は `_snow` を足した名前（#1026）。
+変種は向きの番号 0〜3（水が南・東・北・西）と、道具の絵の元の icon（向き 0）。雪の変種は `_snow` を足した名前（#1026）。
 """
 import os
 import sys
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 from common import box, light_mat  # noqa: E402
-from parts_port import SN, TILE, Snow, bollard, materials, pcbox, set_player, wbox, xy  # noqa: E402
+from parts_port import SN, TILE, Snow, bollard, materials, pcbox, wbox, xy  # noqa: E402
 from parts_quay import crate, quay_materials, roof_details, shed_details  # noqa: E402
 
 CELL = 256
@@ -46,7 +46,6 @@ def snow_roof(snow, rect, z):
 
 def build(variant):
     variant, on = SN.split(variant)
-    set_player(variant != "icon")
     water = WATER[int(variant) if variant != "icon" else 0]
     P = bpy.data.objects.new("quay", None)
     bpy.context.scene.collection.objects.link(P)

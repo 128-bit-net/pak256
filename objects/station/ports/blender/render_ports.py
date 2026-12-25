@@ -1,7 +1,7 @@
 """港 5 種の絵（PNG）を Blender で描いて、シートに組む（docs/stations.md の「港」・#849）。MIT License。
 
 `<物>.py`（このフォルダ）を描かせ、`objects/station/ports/<物>.png` に書く。表（.yaml）は draw_ports.py が書く（このスクリプトは書かない）。
-シートの並びは draw_ports.py の先頭に書いた。道具の絵は、会社の色にせず描いた色で描いた `icon` の変種から作る。
+シートの並びは draw_ports.py の先頭に書いた。道具の絵は `icon` の変種から作る。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/ports/blender/render_ports.py                 # 5 種

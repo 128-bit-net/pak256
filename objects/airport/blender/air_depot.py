@@ -8,7 +8,6 @@ from parts import bmat
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("abf")
-PAINT = (0.27, 0.072, 0.048)      # 道具の絵の、会社の色の面の色（前の絵の赤茶の屋根）
 W, WP = 11.09, 9.77               # 壁の外・口の内側（今の絵と同じ幅）
 YB, YF = -11.88, 11.09            # 奥・前（今の絵と同じ）
 ZS, RISE = 3.6, 6.2               # 弧の起点の高さ・盛り上がり（頂 9.8m）
@@ -16,7 +15,7 @@ HM = 5.5                          # 口の高さ
 
 
 def build(variant):
-    sc = Site(variant, PLACE_OPEN, PAINT)
+    sc = Site(variant, PLACE_OPEN)
     company = sc.company
     B = sc.B
     wall = bmat("wall", (0.47, 0.49, 0.50), sc.P, rough=0.6, spec=0.3, noise=(1.0, 0.04), streak=(1.0, 0.09, True), grime=(0.2, 0.4, 1.6))

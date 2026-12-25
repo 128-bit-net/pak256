@@ -46,7 +46,7 @@ def door(folder, kind=None):
 
 class Depot(Site):
     def __init__(self, variant, wall=(0.52, 0.52, 0.49), track=3.0):
-        super().__init__(variant, PLACE_OPEN, (0.10, 0.20, 0.42))
+        super().__init__(variant, PLACE_OPEN)
         self.lap = 0.30         # 奥の側だけ道の絵に重ねる幅（道床の斜面の陰に地面が線で残るため）
         self.track = track      # 道の絵の半幅。この内側には床を描かない
         P, M = self.P, self.M
