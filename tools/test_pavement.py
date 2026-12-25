@@ -213,7 +213,7 @@ class GrainTest(unittest.TestCase):
 
     def test_buildings_have_the_same_grain_on_the_pavement(self):
         """駅・駐機場・乗り場の舗装にも、エプロンと同じくらいの粒がある（#1202）。コンクリートの色の横の隣どうしを見る。"""
-        for key in ("air_stop", "air_stop_large", "heliport_stop"):
+        for key in ("air_stop", "air_stop_large", "heliport_stop", "heliport_through"):
             with Image.open(os.path.join(t.OBJ, "airport", key, key + ".png")) as im:
                 a = np.asarray(im.convert("RGB")).astype(int)[:256]
             g = a & ~7

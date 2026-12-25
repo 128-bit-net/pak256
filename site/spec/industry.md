@@ -16,7 +16,7 @@
 
 ![植林地・製材所・家具工場・家具店を道路の脇に並べた画面](/spec/industry-wood-chain.png)
 
-<!-- 確かめた場所: 撮ったのは 2026-12-22（#914）。撮り方と切り出しは docs/records/2026-12-22_spec-screens/。今の画面は、上の日付より後の 2026-12-24 に撮り直した物（#1048。docs/records/2026-12-24_site-screens.md） -->
+<!-- 確かめた場所: 撮ったのは 2026-12-22（#914）。撮り方と切り出しは docs/records/2026-12-22_spec-screens/。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物 -->
 <!-- 確かめた場所: 油田・製油所・給油所の値は objects/industry/oil_chain の yaml と docs/industry.md（2026-12-25）。画面は撮っていない -->
 
 ## 大きさと基準点

@@ -29,6 +29,7 @@ BRACKET = TILE / 2  # 持ち送りの間隔。柱型 1 つおきの真下（全�
 STIFFENER = TILE / 8  # 主桁の補剛材の間隔
 POST = 0.42  # 親柱の、橋に沿う長さ
 POST_RISE = 0.10  # 親柱が壁より高い分
+RAMP_FOOT = 2.5   # 平地から上がる坂の下端で、床の下の帯（床の縁・桁）を下の壁と同じコンクリートにする長さ（#1210。親柱の分だけだと、躯体の無い所まで鋼の帯が伸びる）
 # 橋の端の升の名前 → 陸の側の辺。坂（up*）は低い側、坂から始まる端（start_*）は、名前の反対の側
 LAND_EDGE = {"up12": (0, -1), "up9": (1, 0), "up3": (0, 1), "up6": (-1, 0), "start_n": (0, -1), "start_s": (0, 1), "start_e": (-1, 0), "start_w": (1, 0)}
 # 自分の材質の名前の頭（own_mask が白く描く）。tunnel_floor_dark は広い坑口の線路の口の中の床（#1007）
@@ -330,17 +331,18 @@ def install(R, profile, road, bridge, sidewalk=None):
         bm.free()
         bpy.data.objects.remove(other, do_unlink=True)
 
-    def footing(ob, edge):
-        """橋の端の親柱の下の、床の縁・桁・足元の線を、親柱と同じコンクリートにする（鋼の色が柱の脇に 2〜3px のぞかないように）"""
+    def footing(ob, edge, length, look_of):
+        """橋の端の親柱の下の、床の縁・桁・足元の線を、コンクリートにする（鋼の色が柱の脇に 2〜3px のぞかないように）。
+        length は陸の側の辺から塗る長さ。look_of はその材質（坂は下の壁と同じ躯体の色、平らな端は親柱の色）"""
         import bmesh
-        n, at = Vector((edge[0], edge[1], 0.0)), TILE / 2 - POST - 0.01
+        n, at = Vector((edge[0], edge[1], 0.0)), TILE / 2 - length - 0.01
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=n * at, plane_no=n)
         for f in bm.faces:
             if f.normal.z < 0.5 and f.calc_center_median().dot(n) > at:
                 f.material_index = len(ob.data.materials)
-        ob.data.materials.append(look.post()())
+        ob.data.materials.append(look_of())
         bm.to_mesh(ob.data)
         bm.free()
         hits.add("footing")
@@ -375,7 +377,7 @@ def install(R, profile, road, bridge, sidewalk=None):
         if bridge and edge:
             for ob in obs + out:
                 if ob.name.startswith(("base", "elev_body", "lip")):
-                    footing(ob, edge)
+                    footing(ob, edge, *((RAMP_FOOT, look.abutment()) if name.startswith("up") else (POST, look.post())))
             for s, side in ((-1, "wallL"), (1, "wallR")):
                 made = assemble([dataclasses.replace(part, name="post", corridor=None, shape=post(s, edge, move), material=look.post())], paths, *args, **kw)
                 for ob in made:

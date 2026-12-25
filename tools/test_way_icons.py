@@ -8,7 +8,24 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
 import way_icons  # noqa: E402
+import way_icon_shape  # noqa: E402
+import specialcolors  # noqa: E402
 from PIL import Image  # noqa: E402
+
+
+class ShapeTest(unittest.TestCase):
+    """way_icon_shape.py は、ツールバーのアイコンの角の形と、地面の色の丸めと同じ（#1195）。"""
+
+    def test_same_as_toolbar_icons_and_ground(self):
+        for folder in (("ground", "temperate"), ("gui",)):
+            sys.path.insert(0, os.path.join(way_icons.ROOT, "objects", *folder))
+        import draw_ground
+        import icon_parts
+        for margin in (0, 1):
+            self.assertEqual(way_icon_shape.rounded(margin).tobytes(), icon_parts._rounded(margin).tobytes())
+        colors = [((c >> 16) & 255, (c >> 8) & 255, c & 255) for c in sorted(specialcolors.SPECIAL)]
+        for color in colors + [(-5, 127.6, 300), (0, 0, 0), (255, 255, 255)]:
+            self.assertEqual(way_icon_shape.rgba(*color), draw_ground.rgba(*color), color)
 
 
 class WayIcons(unittest.TestCase):
@@ -48,13 +65,13 @@ class WayIcons(unittest.TestCase):
         """makeobj が特別な色（プレーヤーの色・灯り・透明）として扱う色を使わない。"""
         found = ami_way.specs()
         sheet, dat = way_icons.load_thing("pak256_rail", found)
-        bad = next(v for v in sorted(way_icons.dg._SPECIAL)
+        bad = next(v for v in sorted(specialcolors.SPECIAL)
                    if (v >> 16, v >> 8 & 255, v & 255) != way_icons.CLEAR)
         ground = Image.new("RGB", (way_icons.ICON, way_icons.ICON), (bad >> 16, bad >> 8 & 255, bad & 255))
         with mock.patch.object(way_icons, "gradient", return_value=ground):  # 地の色が特別な色でもずらして描く
             icon = way_icons.make_icon("pak256_rail", sheet, dat, found)
         used = {r << 16 | g << 8 | b for _, (r, g, b) in icon.getcolors(way_icons.ICON ** 2)}
-        self.assertFalse((used - {0xE7FFFF}) & way_icons.dg._SPECIAL)
+        self.assertFalse((used - {0xE7FFFF}) & specialcolors.SPECIAL)
 
     def test_corner_rules(self):
         rail = way_icons.resolve("pak256_rail_catenary", {"obj": "way-object", "waytype": "track"})
