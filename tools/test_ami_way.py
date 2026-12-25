@@ -140,6 +140,12 @@ class KindTest(unittest.TestCase):
             "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
             "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)})
 
+    def test_monorail_bridge_dat_pillar_distance(self):
+        """コミットした橋の dat は、中央の角柱の 2 升ごと（#1222）。"""
+        path = os.path.join(ami_way.ROOT, "infra", "monorail", "pak256_monorail_track_bridge", "pak256_monorail_track_bridge.dat")
+        with open(path, encoding="utf-8") as f:
+            self.assertIn("pillar_distance=2\n", f.read().replace("\r", ""))
+
     def test_monorail_bridge_pillar(self):
         """柱の形は column か gate。pillar_distance は形で決まるので、dat に書くと止まる（#1222）。"""
         base = {"kind": "monorail_bridge", "base": "ami_monorail_straddle_bridge", "dat": self.DAT}

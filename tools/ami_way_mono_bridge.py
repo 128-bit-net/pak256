@@ -9,7 +9,6 @@
 - 端（ramp・ramp2・start・start2）は、桁の地面より下の部分を切り、桁が地面から離れた所に、地面から立ち上がる台（橋台）を置く。
 """
 import bmesh
-import bpy
 from mathutils import Vector
 
 from ami_way_concrete import concrete, snowed
@@ -26,11 +25,10 @@ ABUT_GAP = 1.70        # 橋台の前の面を置く所の、桁の下のすき�
 ABUT_REACH = 3.6       # 橋台の前の面の、升の中心から橋の側への限り（1 段の坂では、すき間が ABUT_GAP になる前にここで止める）
 ABUT_LONG, ABUT_OUT = 1.20, 0.26  # 台の、橋に沿う長さと、桁の外の面からの出
 FOOT_OUT, FOOT_H = 0.26, 0.24  # 台の基礎の、台の面からの出と、坂の上の側の地面からの高さ。上の面が見えて、地面に立つと分かる
-PILLARS = ("column", "gate")
 
 
 class Bridge:
-    """mono は高架の桁の ami_way_mono.Mono、pillar は PILLARS のどれか"""
+    """mono は高架の桁の ami_way_mono.Mono、pillar は column か gate"""
 
     def __init__(self, mono, pillar):
         self.mono, self.p, self.pillar = mono, mono.p, pillar

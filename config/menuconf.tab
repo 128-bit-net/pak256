@@ -273,7 +273,7 @@ toolbar[7][4]=buildings(33,16)
 toolbar[7][5]=buildings(34,16)
 toolbar[7][6]=buildings(35,16)
 
-# ---- モノレール（pak256 の軌道・高架・トンネル・信号・車庫・駅）----
+# ---- モノレール（pak256 の軌道・高架・橋・トンネル・信号・車庫・駅）----
 toolbar[8][0]=ways(5,0)
 toolbar[8][1]=ways(5,1)
 toolbar[8][2]=bridges(5)
