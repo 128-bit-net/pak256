@@ -20,12 +20,13 @@ length: 5
 constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
   prev: {0: none}
   next: {0: none}
+# 位置合わせは、乗り場の停まる丸に合わせる仮の対応（値と理由は ../draw_aircraft.py の ROTOR_STOP_OFFSET。#1168・#1197）
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
-  s: "cargo_drone.0.0,0,0"
+  s: "cargo_drone.0.0,62,-31"
   w: "cargo_drone.0.1,0,0"
-  sw: "cargo_drone.0.2,0,0"
-  se: "cargo_drone.0.3,0,0"
+  sw: "cargo_drone.0.2,31,-16"
+  se: "cargo_drone.0.3,0,-31"
   n: "cargo_drone.0.4,0,0"
-  e: "cargo_drone.0.5,0,0"
-  ne: "cargo_drone.0.6,0,0"
+  e: "cargo_drone.0.5,-62,-31"
+  ne: "cargo_drone.0.6,-31,-16"
   nw: "cargo_drone.0.7,0,0"
