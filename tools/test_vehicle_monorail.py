@@ -51,15 +51,17 @@ class TestMonorail(unittest.TestCase):
             self.assertEqual(table["length"], V.length_units(spec["real_length_m"]))
             self.assertNotEqual(table.get("engine_type"), "electric")  # 電化しなくても走る
             self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
-            rows = 2 if spec.get("freight_image") else 1
-            self.assertEqual("freightimage" in table, rows == 2, spec["name"])
+            rows = spec.get("sheet_rows", 2 if spec.get("freight_image") else 1)
+            self.assertEqual("freightimage" in table, rows > 1, spec["name"])
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows))
 
     def test_freight_constraint(self):
         # 貨車は動力車か貨車の後ろにだけつながる。動力車には指定が無い
         tables = {spec["name"]: table for spec, _, table, _ in self.each()}
-        motor, wagon = "pak256_monorail_cargo_motor", "pak256_monorail_container_wagon"
-        self.assertEqual(tables[wagon]["constraint"], {"prev": {0: motor, 1: wagon}})
+        motor = "pak256_monorail_cargo_motor"
+        wagons = ["pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"]
+        for wagon in wagons:
+            self.assertEqual(tables[wagon]["constraint"], {"prev": dict(enumerate([motor, *wagons]))}, wagon)
         self.assertNotIn("constraint", tables[motor])
 
     def test_cells_at_rule_position(self):

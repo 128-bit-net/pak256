@@ -457,6 +457,10 @@ pak256_monorail_cargo_motor
 Monorail Cargo Motor
 pak256_monorail_container_wagon
 Monorail Container Wagon
+pak256_monorail_coal_wagon
+Monorail Coal Hopper
+pak256_monorail_oil_wagon
+Monorail Tank Wagon
 pak256_narrow_diesel_loco
 Narrow Gauge Diesel Locomotive
 pak256_narrow_railcar

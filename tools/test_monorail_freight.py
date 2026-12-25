@@ -24,9 +24,12 @@ CLEAR = (231, 255, 255)
 WINDOW, WORK, LAMP = 0x57656F, 0x4D4D4D, 0xC9C9C9      # 夜の窓・作業灯・街灯と名板の文字（tools/lights.py）
 HALF_W = 1.5 * V.RAIL_WIDTH_SCALE                      # 描いた車体の半幅 2.1m
 PX_Z = V.PX_PER_M_Z
-CAR_ROWS = {"cargo_motor": ("motor",), "container_wagon": ("empty", "Moebel")}
-LENGTH = {"cargo_motor": 6, "container_wagon": 9}
-CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99}  # 行ごとの上端（描いた m）
+CAR_ROWS = {"cargo_motor": ("motor",), "container_wagon": ("empty", "Moebel"),
+            "hopper_wagon": ("empty", "Kohle", "Eisenerz"), "tank_wagon": ("tank",)}
+WAGONS = tuple(s for s in CAR_ROWS if s != "cargo_motor")
+LENGTH = {s: 6 if s == "cargo_motor" else 9 for s in CAR_ROWS}
+CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99, "Kohle": 6.0, "Eisenerz": 6.0, "tank": 6.0}
+TOP_OF = {("hopper_wagon", "empty"): 5.3}             # ホッパーの壁は、空でもコンテナの貨車の床より高い  # 行ごとの上端（描いた m）
 
 
 def dims():
@@ -61,7 +64,7 @@ class CargoCarTest(unittest.TestCase):
         for stem, row, d, cell in self.cells():
             with self.subTest(stem=stem, row=row, d=d):
                 whole = V.footprint(d, LENGTH[stem], 2 * HALF_W, V.FRONT_UNITS, centered=True)
-                pts = [V.to_screen(x, y, z) for x, y in whole for z in (0.0, CAR_TOP[row])]
+                pts = [V.to_screen(x, y, z) for x, y in whole for z in (0.0, TOP_OF.get((stem, row), CAR_TOP[row]))]
                 l, t, r, b = cell.getchannel("A").getbbox()
                 x0, x1, y0, y1 = min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)
                 self.assertTrue(-1.5 <= l - x0 <= 4 and -1.5 <= x1 - r <= 4, f"横 {l}〜{r} 決まり {x0:.1f}〜{x1:.1f}")
@@ -97,7 +100,7 @@ class CargoCarTest(unittest.TestCase):
         with Image.open(os.path.join(CAR, "cargo_motor", "cargo_motor.png")) as im:
             assert_night_lights(self, im, CELL, 5.0, "cargo_motor", windows=False, low=True)
         for stem, row, d, cell in self.cells():
-            if stem == "container_wagon":
+            if stem in WAGONS:
                 got = {c[:3] for _, c in cell.getcolors(1 << 16) if c[3]}
                 self.assertFalse(got & {HEAD_LIGHT, TAIL_LIGHT}, f"{row} {d}")
 
