@@ -1,0 +1,20 @@
+# 1990 年のハッチバックの街の車。この表は draw_citycars.py が書き出し、絵は blender/render_citycars.py が描く。直すときはスクリプトを直して流し直す。
+# 画面の大きさと値は docs/vehicles.md の「街の車」で決めた物（pak128 の手本は使わない）。
+obj: citycar
+name: pak256_citycar_hatchback_1990
+copyright: pak256.LongScale チーム
+distributionweight: 3
+intro_year: 1986
+intro_month: 1
+retire_year: 2018
+retire_month: 1
+speed: 100
+image:            # 向きごとの絵
+  s: hatchback_1990.0.0
+  w: hatchback_1990.0.1
+  sw: hatchback_1990.0.2
+  se: hatchback_1990.0.3
+  n: hatchback_1990.0.4
+  e: hatchback_1990.0.5
+  ne: hatchback_1990.0.6
+  nw: hatchback_1990.0.7
