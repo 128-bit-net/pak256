@@ -132,8 +132,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_lstar.py` | `lstar.py` の検査と、現役の間の `L*` が上限を超える車両の検査（超えてよい物は理由つきの例外） |
 | `demo_citycar.py` | 初期マップの街の車の値を `config/simuconf.tab` に合わせる（下の「街の車の値を合わせる」）。値が違えば終了コード 1 なので、CI の `build` ジョブが `check_demo.py` の次に引数なしで流し、ずれを止める（#299） |
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
-| `checkmap.py`・`checkmap.nut`・`checkmap_combo.nut` | pak の全部の物を 1 枚の地図に並べた保存データ（検証マップ）と一覧を作る（[game-check.md](game-check.md) の「検証マップ」） |
-| `test_checkmap.py` | `checkmap.py` の検査（dat の読み・編成の組み方・区画の割り付け・組み合わせの区画・一覧。ゲームは起動しない） |
+| `checkmap.py`・`checkmap.nut`・`checkmap_combo.nut` | pak の全部の物を 1 枚の地図に並べた保存データ（検証マップ）と一覧を作り、Release に添付する zip にまとめる（[game-check.md](game-check.md) の「検証マップ」） |
+| `test_checkmap.py` | `checkmap.py` の検査（dat の読み・編成の組み方・区画の割り付け・組み合わせの区画・一覧・添付する zip。ゲームは起動しない） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
 | `release_gone.py` | `release_check.py` の `--gone`（版で消える物を前の版で置いて保存し、各版で読む） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
@@ -290,6 +290,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
   1. 前の版のタグを基点にして、描く単位を一覧にする。描かない（場面の値を作るのは CPU で、GPU は要らない）。`python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base v0.19.1`（`--list` は場面を比べずに選んだ物を全部出す。基点は前の版のタグ）。
   2. 出た「手元で描くとき」のコマンドを GPU の PC で流す（`--blender <単位…>`）。差が 0 なら版の絵は今の描き方と合っている。
   3. 最後の行に「インフラは確かめていない」と出たら、`--infra --changed --base v0.19.1` も流す。
+  4. 一覧は GitHub Actions の `redraw-since-tag`（手で押すか、版の候補のタグ `v*-rc*` で走る）でも出る。ジョブの要約に、基点・描く単位と理由・手元のコマンドが出る。版の公開はこれを待たない。版の候補のタグは `ci.yml` も起こすので、プレリリースの下書きの Release もできる。
   - ファイルを読む・別の処理を流す所を描く道具に足すと、そこにつながるスクリプトはいつも選ばれる。描くスクリプトにそういう所が増えると、`test_redraw_select.py` が場所を名指して落ちる（[#1108](https://github.com/128-bit-net/pak256/issues/1108)。CI でも流れる）。まず追える書き方にする（`import` を使い、`sys.path` に足すフォルダは文字の定数で 1 行ずつ書く。ループの変数で組むと追えない）。直せない所だけ、何を読むかを確かめて `redraw_select.py` の `KNOWN_CALLS`（リポジトリのファイルを組み立てた名前で読むなら `INPUTS` も）に足す。
   - 開いたファイルを記録して漏れを確かめるとき（外の Python も Blender の中も）は、`sys.pycache_prefix` を毎回空の別の場所にする。`__pycache__` に `.pyc` があると Python は `.py` を開かず、記録に出ない（2026-12-24 に実行して確認）。
 - **対象を絞る**（[#932](https://github.com/128-bit-net/pak256/issues/932)）: 直した物だけを確かめるときは、`--blender` の後に、描くスクリプトのパス・フォルダ・名前の一部を並べる（例: `--blender headquarters`・`--blender objects/city/headquarters`。`--changed` とは一緒に使えない）。実物のフォルダのパスはその中だけ。ほかは、ファイル名・フォルダ名・種の名前がちょうど合う物があればそれだけを選び（`emu` は `emu` のフォルダだけで、`emu_2`・`emu_trailer` は選ばない。`render_rail` は駅の 1 本だけ）、ちょうど合う物が無いときだけ部分一致にして、その旨と本数を最初に出す（[#1105](https://github.com/128-bit-net/pak256/issues/1105)）。流す前に、選んだ本数と一覧を必ず出す。合う物の無い名前が 1 つでもあれば、何も流さず終了コード 2 で、選べるスクリプトを出す。`--list` を付けると、何も流さずに流す物だけを出す。絞ったときは、終わりに流した物と流していない数を出す。**流していない物は確かめていない。** 合わせるのは描くスクリプトのパスだけで、どの絵を描くかは見ない（例: モノレール・狭軌・広軌の駅は `objects/station/rail_stops/blender/render_rail.py` が描くので、`--blender monorail` では駅は流れない）。名前で絞ると共通の部品の使い手（例: `emu` の `parts_emu.py` は `emu_trailer` も読む）が漏れるので、部品を直したときは上の `--changed` を使う。
@@ -391,6 +392,7 @@ python -X utf8 tools/build.py
   - レールだけの線路: `track` の `profile` の `rail_only`（`true`）。道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする。別の軌間の道の上に重ねる道（`pak256_rail_overlay`。#364）と、試しの道に使う。[#633](https://github.com/128-bit-net/pak256/issues/633)
   - 高架のモノレールの門型の柱: `monorail_elevated` の `profile` の `mono_gate`。門は、桁が出入りする辺ごとに 1 つ置く（`ami_way_blender.mono_gate_edges`。[#424](https://github.com/128-bit-net/pak256/issues/424)）。
   - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。橋の dat の手前の絵は `ami_way_hooks.bridge_front` が、シートの手前の段（`front_row=4`、奥の行の 4 行下）に向ける。道路の高架・橋の床の縁石と歩道は way.json の `deck_curb`（`ami_way_blender.deck_curb`）。
+  - 手前・奥に分けた壁の way-object を足すなら、地図を回しても版は替わらない（本体の `obj/wayobj.cc` の `wayobj_t::rotate90` は向きの値だけを回す）。このため地図の方角で見ると、90° で南北か東西の一方、180° で全部の手前と奥が入れ替わる（AMI が線路の壁でゲームで確かめた。[cityscape.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/cityscape.md)。pak256 では確かめていない）。
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。
   - 道路の T 字を十字と同じ形にする: `base` が `ami_road_trunk` で始まる `road`・`road_elevated`・`road_bridge` の `profile` の `open_tee`。
   - 縁石のある道路（地上の街の道路）の路側線と角: `profile` の `edge_line: false` で路側線を外し、`dims` の `road.edge_curb_corner_r`（4.2m = タイルの半幅 - 縁石の外の端）で T 字・十字などの角を丸める（AMI [#552](https://github.com/128na/simutrans-addon-dev/issues/552)）。`dims` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
@@ -438,6 +440,7 @@ python -X utf8 tools/build.py
     - はみ出しは出てくるときに出る。止めた画面を 1 枚撮るだけで確かめると見逃す（一時停止した直後には出ず、画面を遠くへ動かして戻すと出る起動がある）。走らせたままのコマ送りと、止めて画面を動かして戻す撮り方の両方で、何回も確かめる。
     - 版や pak の比べは、起動を 1 回ずつにして決めない（同じ pak でも起動で出たり出なかったりする）。版ごとに何回か起動し直して数える。
   - 線路・道路の高架・橋・坑口の部品（`elevated`・`bridge`・`tunnel`・`road_elevated`・`road_bridge`・`road_tunnel`。[#953](https://github.com/128-bit-net/pak256/issues/953)）: 壁・床・柱・坑口の寸法と位置は AMI のまま、形と材質を `ami_way_deck` に替える（呼ぶのは `ami_way_blender.deck_target`）。線路の高架は柱型のある壁と床の下の持ち送り、道路の高架は平らな壁、橋は鋼の主桁に見せる壁と床の縁（色は `STEEL`。線路は青、道路は灰緑）で、橋の端の升の陸の側にはコンクリートの親柱を立てる。高架の橋脚は頭・縦の溝・基礎を足す（橋の柱は、本体がどの段にも同じ 1 枚を積むので、頭と基礎を描かず、溝と打ち継ぎだけ。AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「橋脚の段数」）。坑口は `ami_way_portal.dress` に隅の柱型・影の線・裾を足す。壁などに当たらなければ描くときに止まる。灰色の段は、同じ手順で描いた部品のマスク（`<名前>_deck.png`）の中だけをそろえ、床の線路・路面の色は変えない（橋脚の絵は重ねる前に全部そろえる。掛ける kind は `ami_way_hooks.DECK_KINDS`）。`tools/test_deck_art.py` が検査する。
+  - 道路の高架・橋を 2 本並べると、雪で奥の側の床の手前の縁が 1 列おきの点線になることがある。AMI（pak128）は、並べても隠れない画素だけを真上の雪の色で塗って消した（[way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の 2 章「並べた床の縁が雪で点線になる」）。pak256 では確かめていない（線路などの高架・橋は AMI も直していない）。
   - コンクリートの材質（`ami_way_concrete.concrete(name, rgb, …)`）: `rgb` は元の色（線形。赤と緑をそろえる）で、ほかの引数は色に掛ける明るさを決める。長さは描く単位（1 = 2.64m、タイルの 1 辺 = 10）。`snowed` は、その材質の上向きの面だけを雪にする（`glow` は雪の面に足す明るさ。桁の影の中の小さな面が灰色になるのを防ぐ）。
 
     | 引数 | 意味 |
@@ -512,7 +515,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
 - `ci.yml` の checkout は `docs/records` を取らない（画像が大きい。どのジョブも読まない）。検査が記録のファイルを読むようにするときは、checkout も直す。
-- どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。
+- どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。例外は `redraw-since-tag.yml` の `compare`（場面の値を作るのが長いので 300 分）。
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
