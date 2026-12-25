@@ -121,6 +121,28 @@ class LightsTest(unittest.TestCase):
         self.assertEqual([back.getpixel((x, 0)) for x in (0, 1)], [(0x57, 0x65, 0x6F, 255), (0x4D, 0x4D, 0x4D, 255)])
 
 
+class MoltenTest(unittest.TestCase):
+    def test_split_takes_majority_pixels_only(self):
+        v = lights.value("molten")
+        mask = Image.new("L", (6, 2), 0)
+        for p in ((0, 0), (1, 0), (0, 1), (2, 0)):   # 1 画素目は 4 分の 3、2 画素目は 4 分の 1
+            mask.putpixel(p, v)
+        rest, cells = lights.split_molten(mask, 2)
+        self.assertEqual(cells, {(0, 0)})
+        self.assertEqual(rest.getextrema()[1], 0)
+
+    def test_pour_puts_red_behind_and_yellow_in_front(self):
+        back = Image.new("RGBA", (5, 3), (10, 10, 10, 255))
+        back.putpixel((4, 1), (0, 0, 0, 0))
+        front = Image.new("RGBA", (5, 3), (0, 0, 0, 0))
+        cells = {(1, 0), (0, 1), (1, 1), (2, 1), (1, 2), (4, 1)}
+        lights.pour_molten(back, front, cells)
+        self.assertEqual(back.getpixel((1, 1)), lights.MOLTEN_RED + (255,))
+        self.assertEqual(front.getpixel((1, 1)), lights.MOLTEN_YELLOW + (lights.MOLTEN_CORE,))
+        self.assertEqual(front.getpixel((0, 1)), lights.MOLTEN_YELLOW + (lights.MOLTEN_EDGE,))
+        self.assertEqual(front.getpixel((4, 1))[3], 0)   # 絵の無い画素には置かない
+
+
 class GroundGlowTest(unittest.TestCase):
     """街灯の足元の淡い光（#1126。lights.ground_glow）。"""
 

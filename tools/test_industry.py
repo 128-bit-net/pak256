@@ -353,6 +353,7 @@ class ChainTest(unittest.TestCase):
                 if d.get("obj") == "vehicle" and d.get("freight") in catg:
                     carried.add((d.get("waytype"), catg[d["freight"]]))
                     carried.add((d.get("waytype"), d["freight"]))
+        self.assertFalse({g for _, g in carried if g in GOODS_WITHOUT_VEHICLE}, "車両のできた貨物は GOODS_WITHOUT_VEHICLE から外す")
         for p, d in factories():
             for good in list(d.get("inputgood", [])) + list(d.get("outputgood", [])):
                 self.assertIn(good, catg, p)
@@ -361,6 +362,10 @@ class ChainTest(unittest.TestCase):
                 key = good if catg[good] == 0 else catg[good]   # 分類 0 は専用。貨物の名前が同じ車両だけが運べる
                 for way in ("road", "track"):
                     self.assertIn((way, key), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
+
+    def test_steel_has_a_consumer_from_the_start(self):
+        intro = lambda key: min(d.get("intro_year", 0) for _, d in factories() if "Stahl" in d.get(key, []))
+        self.assertLessEqual(intro("inputgood"), intro("outputgood"), "鋼材の行き先の無い年がある")
 
     def test_consumers_do_not_leave_gaps(self):
         spans = {}

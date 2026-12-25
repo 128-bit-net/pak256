@@ -27,7 +27,7 @@
 | `pak256_gas_station` | 給油所 / Gas Station（1970 年〜） | 1x1 タイル | 平らな大屋根・給油の島・売店（Blender の絵。夏と雪） | 約 5m |
 | `pak256_iron_mine` | 鉄鉱山 / Iron Ore Mine | 3x3 タイル | 掘り下げた露天掘り（4 段・深さ 10.8m）・砕く建屋・積み込みの建屋と貨車・鉱石の山・修理場（Blender の絵。夏と雪） | 砕く建屋の越屋根 18.8m |
 | `pak256_steel_mill` | 製鉄所 / Steel Mill | 4x4 タイル | 高炉 2 基と熱風炉・鋳床と溶けた鉄・平炉の煙突・圧延の建屋・原料の山と門形クレーン・鋼材の積み場（Blender の絵。夏と雪） | 高炉の頂 35.9m |
-| `pak256_builders_yard_1880` | 建材店 / Builders' Merchant（1880〜1960 年） | 2x2 タイル | 煉瓦の倉・板の桟積み・帳場・煉瓦の塀と荷車（Blender の絵。夏と雪） | 約 14m |
+| `pak256_builders_yard_1880` | 建材店 / Builders' Merchant（1856〜1960 年） | 2x2 タイル | 煉瓦の倉・板の桟積み・帳場・煉瓦の塀と荷車（Blender の絵。夏と雪） | 約 14m |
 | `pak256_builders_yard` | 建材店 / Builders' Merchant（1960 年〜） | 2x2 タイル | 前の開いた長い上屋・門形クレーンと鋼材・事務所・看板（Blender の絵。夏と雪） | 約 10m |
 
 - 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。建物は 1 通りの向きだけ（`backimage[0]` のみ。正方形の足跡なので、回しても足跡は変わらない）。
@@ -156,12 +156,12 @@ pak128 の `Erzbergwerk`・`steel_mill`・`MaterialsWholesales` の dat の値�
 | `passenger_demand` / `passenger_boost` | 40 / 500 | 100 / 500 | 50 / 1200 |
 | `mail_demand` / `mail_boost` | 0 / 0 | 5 / 200 | 20 / 500 |
 | `mapcolor` | 178 | 23 | 7 |
-| `intro_year`（`retire_year`） | 1600 | 1856 | 1880（1960）・1960 |
+| `intro_year`（`retire_year`） | 1600 | 1856 | 1856（1960）・1960 |
 
 - pak128 と違う所:
   - 鉄鉱山の大きさは 3×3（pak128 は 5×5）。絵の機械は 20 世紀の物で、登場年（1600 年）に合わないことは承知の上（植林地・油田と同じ扱い）。
   - 製鉄所の `location` は `Land`（pak128 は `City`。4×4 を街の中に置く場所を確かめていないため）。
-  - 建材店は 2×2（pak128 は 3×2）で、`Concrete` を受けない（pak256 に無い）。1880 年の形と 1960 年の形を入れ替える（pak128 は 1950 年から）。
+  - 建材店は 2×2（pak128 は 3×2）で、`Concrete` を受けない（pak256 に無い）。1856 年の形と 1960 年の形を入れ替える（pak128 は 1950 年から。1856 年は製鉄所の登場年で、鋼材の行き先の無い年を作らないため）。
 - 鉄鉱山は地面より下を描く。モデルが場面の値 `tile_ground_z` を置くと、タイル番号の絵は、それより 0.5m より深い面を、視線が地面と交わる点で決める（`tools/blender/common.py` の `render_tile_ids`）。
 - 煙は製鉄所の平炉の真ん中の煙突 1 本から出す（`smoketile[0]=0,2`）。
 

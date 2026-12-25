@@ -65,7 +65,7 @@ def yard(key, name, intro, retire, note):
     return dict(key=key, name=name, w=2, h=2, seasons=2, lit=True, png_by=f"blender/render_{key}.py", dat=dat, note=note)
 
 
-YARD_B = yard("builders_yard_b", "pak256_builders_yard_1880", 1880, 1960,
+YARD_B = yard("builders_yard_b", "pak256_builders_yard_1880", 1856, 1960,
               "建材店（20 世紀の前半の形）。2x2。値は pak128 の MaterialsWholesales が目安。違いは docs/industry.md")
 YARD_A = yard("builders_yard", "pak256_builders_yard", 1960, None,
               "建材店（1960 年からの形）。2x2。値は pak128 の MaterialsWholesales が目安。違いは docs/industry.md")
