@@ -23,6 +23,7 @@ import os
 import sys
 import time
 
+import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,6 +43,7 @@ sys.modules["draw_airport_large"] = large
 _spec.loader.exec_module(large)
 
 CELL, CLEAR = 256, post.CLEAR
+GROUND_CONCRETE, GROUND_FLOOR = 1, 2   # 地面のマスクの値（parts_airport.py の同じ名前と同じ。tools/test_pavement.py が見る）
 SITE = (384, 540)            # 3×3 の全体の絵の中の、敷地の中心（モデルの CELL = 768・ORIGIN_Y = 540）
 STOP = tuple(f"a{i}{w}" for w in ("", "w") for i in range(4)) + ("icon",)
 THROUGH = ("a0", "a1", "a0w", "a1w", "icon")
@@ -74,6 +76,24 @@ def full(work, name, px):
     return post.cell(os.path.join(work, f"{name}_raw.png"), px, os.path.join(work, f"{name}_mask.png"))
 
 
+def grained(work, name, px=CELL):
+    """full の絵の、舗装と格納庫の床に粒を入れる（#1202）。面は、描くときに書いた地面のマスク（<変種>_ground.png）で決める。
+    舗装は過半、床は全部の点が床の画素だけ（床は色を置き換えるので、黄色い線との混ざりを含めると線の縁が灰色になる）。
+    灰色の段は、粒を入れる前にそろえる（そろえる前だと、舗装の 3 割が粒の対象から外れる）。
+    道具の絵には入れない。3×3 の全体の絵は、升 (0, 0) のセルの左上に粒の表を合わせる。"""
+    img = level_greys(full(work, name, px))
+    with Image.open(os.path.join(work, f"{name}_ground.png")) as raw:
+        mask = np.asarray(raw.convert("RGBA").getchannel("R"))
+    ss = mask.shape[0] // px
+    blocks = mask.reshape(px, ss, px, ss)
+    concrete = (blocks == GROUND_CONCRETE).sum((1, 3)) * 2 > ss * ss
+    floor = (blocks == GROUND_FLOOR).all((1, 3))
+    origin = (0, 0) if px == CELL else cells.window(0, 0, 3, 3, SITE)
+    rgb = np.asarray(img.convert("RGB"))
+    out = large.pv.grain_floor(large.pv.grain_concrete(rgb, concrete, origin), floor, origin)
+    return Image.fromarray(out)
+
+
 def inner(mask, ss, thin=()):
     """灯りのマスク mask から、昼の絵を変える画素を外す（#964）。
     - 不透明の置き換えと thin の灯りで、白い桟や枠が少しでも混ざる画素。ほかの半透明の灯りは、桟の上でも昼の色を打ち消せるので外さない。
@@ -95,10 +115,10 @@ def inner(mask, ss, thin=()):
     return out
 
 
-def lit(work, name, px=CELL, front=True, thin=()):
+def lit(work, name, px=CELL, front=True, thin=(), source=full):
     """灯りのある絵の (灯りを入れた絵, その上に重ねる灯りだけの絵)。front=False は、画素を不透明の光る色に置き換えるだけ（重ねる絵は None）。
     灰色の段は、昼の打ち消しを崩さないように、灯りを置く前にそろえる。"""
-    img = level_greys(full(work, name, px))
+    img = level_greys(source(work, name, px))
     mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
     ss = mask.width // px
     return lights.apply(img, inner(mask, ss, thin), ss, front=front)
@@ -153,7 +173,7 @@ def assemble(key, work):
     if key in LIT:
         out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
         for r, w in ((0, ""), (1, "w")):
-            pairs = [lit(work, f"a{i}{w}", thin=LIT[key]) for i in range(2 if key == "heliport_through" else 4)]
+            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained) for i in range(2 if key == "heliport_through" else 4)]
             paste_row(out, r, [back for back, _ in pairs])
             paste_row(out, r + 3, [light for _, light in pairs])
         out.paste(level_greys(icon(work, "icon", key == "air_stop_large", key)), (0, CELL * 2))
@@ -168,7 +188,7 @@ def assemble(key, work):
     wide, bay = Image.new("RGB", (CELL * 12, CELL * 10), CLEAR), Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
     for layout in range(4):
         for r, bay_row, name in ((0, 0, f"b{layout}"), (3, 1, f"f{layout}"), (7, 3, f"f{layout}w")):
-            for (x, y), im in cut((full if name[0] == "b" else lit_front)(work, name, CELL * 3), work, name).items():
+            for (x, y), im in cut((grained if name[0] == "b" else lit_front)(work, name, CELL * 3), work, name).items():
                 if (x, y) == large.WIDE_MOUTH[layout]:
                     bay.paste(im, (layout * CELL, bay_row * CELL))
                 else:
