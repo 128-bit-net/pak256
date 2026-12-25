@@ -185,6 +185,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる。信号・一方通行の標識は置く絵の上へ逃がす）を組む部品と、その検査（停留所・駅の道具の絵に会社の色が入らないこと。港は `test_stations.py`） |
 | `station_cursors.py`・`test_station_cursors.py` | 駅・停留所・港・空港の建物の置くときのカーソルの絵（`<物>_cursor.png`）を建物の絵のシートから組む道具（[gui.md](gui.md) の「建物のカーソル」。建物の絵を描き直したら `python -X utf8 tools/station_cursors.py` で組み直す。`--check` は食い違いを出すだけ）と、建物の全部にいまの絵から組んだカーソルがあることの検査（#1162。Pillow が要る） |
 | `zoom_preview.py`・`test_zoom_preview.py` | 夜の灯りのある絵を、本体の縮小表示と同じ切り捨てで並べる下見（[blender-art.md](blender-art.md) の「夜の灯り」）と、その検査 |
+| `game_colors.py`・`test_game_colors.py` | 絵をゲームの色（8 段きざみ）に落とした見た目と数字を、前の版と並べて出す道具（[blender-art.md](blender-art.md) の「ゲームの色で確かめる」。Pillow と numpy。このファイル 1 つでほかのリポジトリに写せる）と、その検査 |
 | `lights.py`・`test_lights.py` | 夜の灯り（光る色）を絵に重ねる部品（昼の打ち消し・置き方。[player-color.md](player-color.md) の「夜と灯りの色」）と、その検査 |
 | `test_litwin.py` | `tools/blender/litwin.py`（夜に灯る窓を画素の境にそろえる計算。#963）と、それを使う線路・道路の車両の絵の窓の数と形の検査 |
 | `playercolor.py`・`test_playercolor.py` | 会社の色の面を、縮めた後で決まった 8 段の色にする部品（[player-color.md](player-color.md)）と、その検査 |
