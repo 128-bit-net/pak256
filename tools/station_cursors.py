@@ -2,7 +2,7 @@
 """駅・停留所・港・空港の建物のカーソル（<物>_cursor.png）を、置き場のシートから組む。MIT License。
 
 建物の dat に `cursor=` が無いと、その道具を選んでも地図にカーソルの絵が出ない（#1162）。
-カーソルは、表（.yaml）の夏の絵（backimage・frontimage）の、向き 1 つ・升 (0,0) を、置く絵と同じ順に重ね、
+カーソルは、表（.yaml）の夏の絵（backimage・frontimage）の、向き 1 つ・升 1 つ（layout_of・tile_of）を、置く絵と同じ順に重ね、
 置き場の表には `cursor: <物>_cursor.0.0,0,-16`（値は cursor_value） と書き、道具のカーソルが下へ 16px ずれる分を位置指定で打ち消す（site/spec/gui.md の「カーソル」）。Blender は使わない。
 シート（描き直した PNG）や表を直したら流し直す（流し忘れは tools/test_station_cursors.py が落ちる）。
 
@@ -26,8 +26,10 @@ CLEAR = (231, 255, 255)  # makeobj の透明の色
 DOWN = 16  # 道具のカーソルは地面の位置より 16px 下に描かれる
 TYPES = ("stop", "extension", "depot", "dock", "habour")  # 道具で建てる建物の type
 DIRS = ("objects/station", "objects/airport")
-# 向き。線路・モノレール・狭軌・広軌の駅（8 通り以上の旅客の駅）は、単独で置いた形の向き 6（道具の絵の元と同じ。docs/stations.md）。ほかは 0
+# 向き。まわりに何も無い所に建てた形にする。向きが 8 通り以上の停留所・駅（道路・線路など。貨物の駅も）は 6（両端）、
+# 向きが 16 通りの港（large_berth）は 15（水が南で、両脇が開く。ports/layout.py）、ほかは 0
 ALONE = 6
+ALONE_HARBOUR = 15
 REF_RE = re.compile(r"^(?:>\s*)?([\w\-]+)\.(\d+)\.(\d+)(?:,\s*(-?\d+)\s*,\s*(-?\d+))?$")
 
 
@@ -48,8 +50,15 @@ def name_of(path):
 
 def layout_of(path, obj):
     layouts = int(str(obj["dims"]).split(",")[2])
-    rail = obj.get("waytype") in ("track", "monorail_track", "narrowgauge_track", "maglev_track")
-    return ALONE if rail and obj.get("type") == "stop" and layouts > ALONE else 0
+    if obj.get("type") == "stop" and layouts >= 8:
+        return ALONE
+    return ALONE_HARBOUR if obj.get("type") == "habour" and layouts == 16 else 0
+
+
+def tile_of(obj):
+    """絵を出す升 (x, y)。付属の建物は、向きが自動のとき本体が最初に試す置き方で押した升になる (0, 奥行き-1)
+    （simtool.cc の tool_build_station_t）。ほかは (0, 0)。"""
+    return (0, int(str(obj["dims"]).split(",")[1]) - 1) if obj.get("type") == "extension" else (0, 0)
 
 
 def cursor_value(path, obj):
@@ -63,9 +72,10 @@ def compose(path, obj):
     folder = os.path.dirname(path)
     out = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
     layout = layout_of(path, obj)
+    x, y = tile_of(obj)
     base = None  # 最初に重ねる絵の位置指定。ほかの層はこれとの差で重ね、差し引いた分は dat の位置指定に残す
     for key in ("backimage", "frontimage"):
-        heights = obj.get(key, {}).get(layout, {}).get(0, {}).get(0, {})
+        heights = obj.get(key, {}).get(layout, {}).get(y, {}).get(x, {})
         for height in sorted(heights):
             ref = heights[height][0]
             ref = ref[0] if isinstance(ref, dict) else ref  # 季節があれば夏（0）

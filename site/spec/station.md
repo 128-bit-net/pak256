@@ -23,7 +23,7 @@
 扱う物は `enables_pax`（旅客）・`enables_post`（郵便）・`enables_ware`（貨物）で選びます。駅舎のような停留所の隣に建てる拡張の建物（`type=extension`）の作り方は、このページでは扱いません。pak256 には、小さい駅舎（1×1）と大きい駅舎（線路に沿って 2 升）があります。
 
 停留所の設備の位置は、pak256 の道路・線路・路面軌道に合わせています。
-<!-- 確かめた場所: #334（2026-12-11） -->
+<!-- 確かめた場所: #334（2026-12-11）。cursor の行は tools/station_cursors.py と #1162（docs/records/2026-12-25_station-cursors.md） -->
 
 ![線路の駅に停まる 2 両の列車](/spec/station-rail.png)
 
