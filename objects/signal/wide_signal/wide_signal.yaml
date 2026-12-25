@@ -11,7 +11,7 @@ intro_year: 1900
 cost: 500
 maintenance: 500
 icon: "> wide_signal.1.0"
-cursor: wide_signal.1.1
+cursor: wide_signal.1.1,0,-102
 image:
   0: wide_signal.0.0
   1: wide_signal.0.1

@@ -11,7 +11,7 @@ intro_year: 1950
 cost: 2000
 maintenance: 2000
 icon: "> rail_longblocksignal.1.0"
-cursor: rail_longblocksignal.1.1
+cursor: rail_longblocksignal.1.1,0,-102
 image:
   0: rail_longblocksignal.0.0
   1: rail_longblocksignal.0.1
