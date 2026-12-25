@@ -950,6 +950,21 @@ class ParallelTest(TempRepo):
         self.assertEqual(R.render_blender(self.root, "say.py", show=shown.append), 0)
         self.assertEqual(shown, ["one\ntwo"])
 
+    def test_nothing_new_starts_after_an_error(self):
+        started = []
+
+        def render(root, script, device=None):
+            name = script.split("/")[1]
+            started.append(name)
+            if name == "a":
+                raise RuntimeError("boom")
+            time.sleep(0.3)
+            return 0
+
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError):
+            R.check_blender(self.root, self.SCRIPTS, render=render, jobs=2)
+        self.assertLessEqual(set(started), {"a", "b"})
+
     def test_a_change_nobody_owns_drops_the_marks(self):
         code, units, _ = self.run_with(3, stray="a")
         self.assertEqual((code, units), (1, []))
