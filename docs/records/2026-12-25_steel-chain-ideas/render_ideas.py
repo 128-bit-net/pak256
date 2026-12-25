@@ -73,7 +73,8 @@ def finish(name, v, work, c):
         print(f"[{name}] {v}: {nx}x{ny} の {cell} のセルに切れた。セルの上の余り {headroom(parts, cell)}px", flush=True)
         level(full)
         a = np.array(full)
-        a[..., :3] = greys.level_steps(a[..., :3])      # 屋根と舗装の、1 色だけ段のずれた青みの斑
+        spread = a[..., :3].max(axis=2) - a[..., :3].min(axis=2)      # 屋根と舗装の、1 色だけ段のずれた斑。色味のある灰（差が 8 を超える）に掛けると、茶と灰の斑になるので除く
+        a[..., :3] = np.where((spread <= 8)[..., None], greys.level_steps(a[..., :3]), a[..., :3])
         full.paste(Image.fromarray(a, full.mode))
     else:
         full = post.cell(os.path.join(work, f"{v}_raw.png"), c["CELL"], os.path.join(work, f"{v}_mask.png"), rgba=True)
