@@ -1,6 +1,7 @@
 """redraw_check.py の検査。仮のリポジトリと小さいスクリプトで確かめる（本物の絵は描かない）。"""
 import ast
 import contextlib
+import glob
 import io
 import time
 import json
@@ -545,8 +546,12 @@ class InfraTest(TempRepo):
         self.assertIn("pak256_a\npak256_b\n", out)
         self.run_infra(changed=True, base="HEAD", kind="track")
         self.assertEqual(self.drawn, [["pak256_b"]])
+        self.assertEqual(self.run_infra(changed=True, base="HEAD", kind="track")[1].splitlines()[-1],
+                         "[redraw] --kind で外した 1 個は確かめていない: pak256_a")
+        drawn = len(self.drawn)
         code, out = self.run_infra(changed=True, base="HEAD", kind="canal")
-        self.assertEqual((code, len(self.drawn)), (0, 1), out)
+        self.assertEqual((code, len(self.drawn)), (0, drawn), out)
+        self.assertIn("確かめていない: pak256_a pak256_b", out.splitlines()[-1])
 
     def test_note_names_the_unchecked_infra(self):
         self.assertIsNone(R.infra_note(self.root))   # origin/main が無い所（CI の浅い clone）では何も出さない
@@ -568,6 +573,30 @@ class InfraTest(TempRepo):
             expected = "1 個: pak256_b" if folder == self.A else None
             note = R.infra_note(self.root)
             self.assertTrue(note is None if expected is None else expected in note, note)
+
+    def test_note_uses_and_repeats_the_base(self):
+        base = R.git(self.root, "rev-parse", "HEAD").decode().strip()
+        self.put("infra/ami.env", "AMI_COMMIT=" + "1" * 40 + "\n")
+        self.commit()
+        self.assertIn(f"`--infra --changed --base {base}`", R.infra_note(self.root, base))
+        self.assertIsNone(R.infra_note(self.root, "HEAD"))
+
+    def test_note_says_so_when_it_cannot_tell(self):
+        self.put(f"{self.A}/way.json", "{")
+        self.assertIn("対象を調べられない", R.infra_note(self.root, "HEAD"))
+
+    def test_main_notes_after_default_and_blender_runs(self):
+        for args, target, code, base in ((["--content"], "check", 0, None), (["--blender"], "check_blender", 1, None),
+                                         (["--blender", "--changed", "--base", "abc"], "check_blender", 0, "abc"),
+                                         (["--blender"], "check_blender", 2, False)):
+            with self.subTest(args=args, code=code), mock.patch.object(R, target, return_value=code), \
+                    mock.patch.object(R, "infra_note", return_value="note") as note, contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(R.main(args), code)
+                if base is False:
+                    note.assert_not_called()
+                else:
+                    note.assert_called_once_with(R.ROOT, base)
+                    self.assertEqual(out.getvalue(), "note\n")
 
     def test_note_is_the_last_line(self):
         out = io.StringIO()
@@ -595,6 +624,18 @@ class RealInfraAffectedTest(unittest.TestCase):
         self.assertIn("pak256_crossing_rail_road_city", got)
         self.assertNotIn("pak256_rail", got)
 
+    def test_dims_file_selects_the_objects_that_read_it(self):
+        self.assertEqual(self.affected("infra/road/dims.json"), ["pak256_road_depot", "pak256_road_tunnel"])
+
+    def test_ground_way_selects_the_deck_tunnel_and_catenary(self):
+        got = self.affected("infra/rail/pak256_rail/way.json")
+        for name in ("pak256_rail_elev", "pak256_rail_bridge", "pak256_rail_tunnel", "pak256_rail_catenary"):
+            self.assertIn(name, got)
+
+    def test_environment_and_other_infra_files_select_all(self):
+        for path in ("tools/ami_env.py", "infra/ami.env", "infra/road/new.json", "tools/way_icon_shape.py"):
+            self.assertEqual(self.affected(path), sorted(ami_way.specs()), path)
+
     def test_unrelated_files_select_nothing(self):
         for path in ("docs/layout.md", "tools/blender/post.py", "objects/vehicle/rail/draw_trains.py", "tools/redraw_check.py"):
             self.assertEqual(self.affected(path), [], path)
@@ -611,6 +652,8 @@ class RealInfraAffectedTest(unittest.TestCase):
             read = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
             read |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
             for module in read:
+                # objects/ の .py を読むと、そこを直しても選ばれないので、読まない
+                self.assertFalse(glob.glob(os.path.join(R.ROOT, "objects", "**", f"{module}.py"), recursive=True), (name, module))
                 if os.path.isfile(os.path.join(tools, f"{module}.py")):
                     self.assertIn(f"{module}.py", set(ami_way.TOOL_FILES) | harmless, name)
 

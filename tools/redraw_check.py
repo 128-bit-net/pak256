@@ -590,20 +590,30 @@ def infra_note(root=ROOT, base=None):
             commit = ami_env.read_env(os.path.join(root, "infra", "ami.env")).get("AMI_COMMIT", "")
             names = [n for n in names if not ami_way.is_done(n, found, commit)]
     except (SystemExit, OSError, ValueError, KeyError) as e:  # 読めない way.json など
-        return f"[redraw] インフラは確かめていない。対象を調べられないので `--infra` を流す（{e}）"
+        reason = "上の git の失敗" if isinstance(e, SystemExit) and isinstance(e.code, int) else e
+        return f"[redraw] インフラは確かめていない。対象を調べられないので `--infra` を流す（{reason}）"
     if not names:
         return None
-    return f"[redraw] インフラは確かめていない。`--infra --changed` を流す（{len(names)} 個: {' '.join(names)}）"
+    since = f" --base {base}" if base else ""
+    return f"[redraw] インフラは確かめていない。`--infra --changed{since}` を流す（{len(names)} 個: {' '.join(names)}）"
 
 
 def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra, changed=False, base=None,
                 list_only=False):
     """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。
-    changed: 基点（base）から変わったファイルを使う物だけ（infra_affected。kind でさらに絞れる）。list_only: 流さずに、流す物を出す。"""
+    changed: 基点（base）から変わったファイルを使う物だけ（infra_affected。kind でさらに絞れる）。list_only: 流さずに、流す物を出す。
+    kind で外した物があれば、最後の行に名前を出す。"""
     import ami_way  # --infra のときだけ要る
     import ami_env
 
     infra = os.path.join(root, "infra")
+    excluded = []   # --changed で選んだが --kind で外した物
+
+    def with_excluded(code):
+        if excluded and code != 2:
+            print(f"[redraw] --kind で外した {len(excluded)} 個は確かめていない: {' '.join(excluded)}")
+        return code
+
     try:
         found = ami_way.specs(infra)
         unknown = [n for n in names if n not in found]
@@ -621,9 +631,10 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
                 print("[redraw] 描き直すインフラは無い（何も流していない）")
                 return 0
             names = affected if kind is None else [n for n in affected if n in ami_way.select([], found, kind)]
+            excluded = [n for n in affected if n not in names]
             if not names:
                 print("[redraw] --kind に合う物は選ばれていない（何も流していない）")
-                return 0
+                return with_excluded(0)
         picked = ami_way.select(list(names), found, kind)
         dropped = [n for n in names if n not in picked]
         if dropped:
@@ -633,7 +644,7 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
             for name in picked:
                 print(name)
             print(f"[redraw] --list: {len(picked)} 個を流す（何も流していない）")
-            return 0
+            return with_excluded(0)
         if force:
             # ami_way.py の --force に任せず、ここで先に印を消す。描く前に失敗しても、流し直せば描く
             for name in picked:
@@ -671,7 +682,7 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
         print(f"[redraw] 描き終えていた {redrawn} 個は、読む物が変わったので描き直した")
     if skipped and result:
         print(f"[redraw] {skipped} 個のシートは今回描き直していない（描き直すには --force）")
-    return result
+    return with_excluded(result)
 
 
 BLENDER_JOBS = 1   # --blender で同時に流す単位の数の既定。2 本は、CPU がほかの処理で埋まった PC では縮まなかった（docs/records/2026-12-25_redraw-scene.md）
