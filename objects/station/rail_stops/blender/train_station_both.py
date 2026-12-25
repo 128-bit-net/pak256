@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_variants as V  # noqa: E402
+import parts_plan as PL  # noqa: E402
 
 VARIANTS = V.variants(8)
 CELL, ORIGIN_Y = 256, 192
@@ -41,6 +42,10 @@ def near_narrow(s):
 
 def build(variant):
     s = V.Stop(variant)
+    if PL.PLAN:                  # 見本（#1160）
+        PL.side(s, True)
+        PL.side(s, False, extra=lambda: (s.planter(7.6, 11.4, 11.75, 12.95, V.Z), s.map_board(-3.6, 12.6, V.Z)))
+        return s.finish()
     V.far_platform(s)
     near_narrow(s)
     return s.finish()
