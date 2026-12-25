@@ -1,0 +1,350 @@
+"""checkmap.py の検査（ゲーム無し）。MIT License。
+    python -X utf8 -m unittest discover -s tools -p "test_checkmap.py"
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import checkmap  # noqa: E402
+
+
+def item(name, obj="way", waytype="track", **keys):
+    d = {"obj": obj, "name": name, "waytype": waytype}
+    d.update({k.replace("__", "["): v for k, v in keys.items()})
+    return checkmap.make_item(d)
+
+
+def base_items():
+    return [item("rail"), item("road", waytype="road"), item("shed", "building", type="depot"),
+            item("halt", "building", type="stop"),
+            item("shops", "building", "", type="com", dims="3,1,2"),
+            item("elev", system_type="1"), item("sign", "roadsign"), item("dot", "symbol", ""),
+            item("tree", "tree", ""), item("x", "crossing", "", **{"waytype__0]": "track", "waytype__1]": "road"})]
+
+
+class KindTest(unittest.TestCase):
+    def test_unknown_kind_fails(self):
+        with self.assertRaises(ValueError):
+            checkmap.check_kinds(base_items() + [item("new", "helipad", "")])
+        checkmap.check_kinds(base_items())
+
+    def test_excluded_are_not_placed(self):
+        rows = checkmap.layout(checkmap.sections(base_items(), {}), base_items())
+        self.assertNotIn("dot", [r["item"]["name"] for r in rows])
+
+
+class LayoutTest(unittest.TestCase):
+    def test_every_item_is_placed_without_overlap(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {("way", "rail"): checkmap.CHANGE_NEW}), items)
+        names = {r["item"]["name"] for r in rows}
+        for i in items:
+            if i["obj"] not in checkmap.EXCLUDED:
+                self.assertIn(i["name"], names)
+        self.assertEqual(rows[0]["section"], "00")
+        self.assertEqual(rows[0]["main_no"], next(r["no"] for r in rows[1:] if r["item"]["name"] == "rail"))
+        for y in {r["y"] for r in rows}:
+            line = sorted((r for r in rows if r["y"] == y), key=lambda r: r["x"])
+            for a, b in zip(line, line[1:]):
+                self.assertLessEqual(a["x"] + checkmap.width(a["item"]), b["x"])
+
+    def test_layout_keeps_runways_away_from_the_map_edge(self):
+        rows = checkmap.layout(checkmap.sections(base_items(), {}), base_items())
+        self.assertGreaterEqual(min(min(r["x"], r["y"]) for r in rows), 15)
+
+    def test_non_square_building_shows_each_facing(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        self.assertEqual([r["variant"] for r in rows if r["item"]["name"] == "shops"], ["3×1・向き 0", "3×1・向き 1"])
+
+    def test_stop_is_placed_in_two_directions(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        self.assertEqual([r["variant"] for r in rows if r["item"]["name"] == "halt"], ["東西", "南北"])
+
+    def test_unknown_building_type_is_reported(self):
+        items = base_items() + [item("odd", "building", "", type="zzz")]
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        self.assertTrue(next(r for r in rows if r["item"]["name"] == "odd")["why"])
+
+    def test_combos_do_not_overlap_the_rows_and_fit_the_map(self):
+        combos = checkmap.combos()
+        self.assertEqual([c[0] for c in combos], list(range(1, 9)))
+        self.assertGreater(min(x for _, _, x, _ in combos), checkmap.X_END)
+        for n, _, x, y in combos:
+            self.assertGreaterEqual(min(x, y), 15)
+            self.assertLess(x + checkmap.SNOW_DX + checkmap.COMBO_W, 1024)
+            self.assertLess(x + checkmap.COMBO_W, checkmap.SNOW_DX)
+            for m, _, x2, y2 in combos:
+                if m > n:
+                    self.assertTrue(x2 >= x + checkmap.COMBO_W or y2 >= y + checkmap.COMBO_H)
+
+    def test_every_combo_has_a_function(self):
+        with open(checkmap.COMBO_NUT, encoding="utf-8") as f:
+            nut = f.read()
+        for n, title, x, y in checkmap.combos():
+            self.assertIn(f"function combo_{n}(x, y)", nut)
+            self.assertIn(f"combo_{n}({x}, {y})", checkmap.combo_code("", ["a"], n, title, x, y))
+
+
+class ComboShotTest(unittest.TestCase):
+    def test_every_joint_is_in_a_full_size_view(self):
+        for n, _, _, _ in checkmap.combos():
+            centers = checkmap.combo_centers(n)
+            for x, y in checkmap.COMBO_JOINTS[n]:
+                self.assertTrue(any(abs((x - i) - (y - j)) <= checkmap.FULL_A and abs((x - i) + (y - j)) <= checkmap.FULL_B
+                                    for i, j in centers), (n, x, y))
+            self.assertLessEqual(len(centers), len(checkmap.COMBO_JOINTS[n]))
+
+    def test_only_combo_numbers_reshoot_the_saved_map(self):
+        self.assertTrue(checkmap.only_combos(["c1", "c5"]))
+        self.assertFalse(checkmap.only_combos(["c1", "00"]))
+        self.assertFalse(checkmap.only_combos([]))
+        self.assertFalse(checkmap.only_combos(None))
+
+
+class FakeGame:
+    """lay と snapshot が流す Squirrel を覚える。返事は「全部置けた」と空。"""
+
+    def __init__(self):
+        self.calls = []
+
+    def sq(self, code, player_nr=0, timeout=60):
+        self.calls.append((code, player_nr))
+        if "command_x(tool_add_city)" in code:
+            return "None"
+        return "done" if "out" in code and "snap(" not in code else ""
+
+
+class ComboWiringTest(unittest.TestCase):
+    def test_lay_places_every_combo_on_both_sides(self):
+        g = FakeGame()
+        checkmap.lay(g, [], {}, ["house"])
+        for n, _, x, y in checkmap.combos():
+            for dx in (0, checkmap.SNOW_DX):
+                call = [p for code, p in g.calls if f"combo_{n}({x + dx}, {y})" in code and "r(\"combo" in code]
+                self.assertEqual(call, [checkmap.combo_player(n)], (n, dx))
+        self.assertEqual(checkmap.combo_player(7), 1)
+
+    def test_failed_combo_is_recorded(self):
+        class Failing(FakeGame):
+            def sq(self, code, player_nr=0, timeout=60):
+                super().sq(code, player_nr, timeout)
+                return "NG combo3|だめ\ndone" if "r(\"combo3\"" in code else ("None" if "command_x(tool_add_city)" in code else "done")
+
+        ng, _, _ = checkmap.lay(Failing(), [], {}, ["house"])
+        self.assertEqual(ng, {("combo3", "温暖"): "だめ", ("combo3", "降雪"): "だめ"})
+
+    def test_snapshot_covers_every_combo(self):
+        rects = checkmap.combo_rects()
+        self.assertEqual(len(rects), 16)
+        query = checkmap.cell_query([], rects)
+        for n, _, x, y in checkmap.combos():
+            for dx in (0, checkmap.SNOW_DX):
+                self.assertIn(f'snap("c{n}@{x + dx}", {x + dx}, {y + 1}', query)
+
+    def test_compare_names_a_changed_combo(self):
+        out = checkmap.compare([], ({"c3@322": ["a"]}, {}, {}), ({"c3@322": []}, {}, {}))
+        self.assertTrue(out[0].startswith("組み合わせ 3 "), out)
+
+    def test_crossing_tiles_match_the_script(self):
+        with open(checkmap.COMBO_NUT, encoding="utf-8") as f:
+            nut = f.read()
+        self.assertIn("foreach (p in [" + ", ".join(f"[{x}, {y}]" for x, y in checkmap.COMBO_CROSSINGS[3]) + "])", nut)
+
+    def test_combo_houses_are_one_tile_town_buildings(self):
+        def house(name, kind, dims):
+            return dict(obj="building", type=kind, name=name, keys={"dims": dims})
+
+        items = [house("a", "res", "1,1,8"), house("b", "com", "2,2,4"), house("c", "cur", "1,1,1"), house("d", "com", "1,1,1")]
+        self.assertEqual(checkmap.combo_houses(items), ["a", "d"])
+
+
+class ReshootTest(unittest.TestCase):
+    def test_combo_shots_are_taken_from_the_saved_map_without_name_tags(self):
+        opened, shots = [], []
+
+        class Shooting:
+            def __init__(self, *args, **kwargs):
+                opened.append(kwargs)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def capture_at(self, path, x, y, zoom=3):
+                shots.append((os.path.basename(path), x, y, zoom))
+
+        with tempfile.TemporaryDirectory() as d:
+            old = os.path.join(d, "shots", "combo_3_09.png")
+            os.makedirs(os.path.dirname(old))
+            open(old, "w").close()
+            a = SimpleNamespace(env="env", port=1, mcp_client=None, port_range=None, pak=None)
+            with mock.patch.object(checkmap, "load_env", return_value=os.path.join(d, "env")), \
+                    mock.patch.object(checkmap.game, "Game", Shooting):
+                checkmap.shoot_combos(a, "x.sve", "x", d, ["c3"])
+            self.assertFalse(os.path.exists(old))
+        self.assertEqual(opened[0]["simuconf_extra"], ["show_names = 0"])
+        x, y = next((x, y) for n, _, x, y in checkmap.combos() if n == 3)
+        i, j = checkmap.combo_centers(3)[0]
+        self.assertIn(("combo_3.png", x + 12, y + 10, 8), shots)
+        self.assertIn(("combo_3_01.png", x + i, y + j, 3), shots)
+        self.assertIn(("combo_3_01_snow.png", x + checkmap.SNOW_DX + i, y + j, 3), shots)
+        self.assertEqual({n.split("_")[1].split(".")[0] for n, _, _, _ in shots}, {"3"})
+
+    def test_reshoot_keeps_the_saved_map(self):
+        out = os.path.join(checkmap.ROOT, "work", "checkmap", "test_reshoot")
+        sve = os.path.join(out, "pak256_checkmap_test_reshoot.sve")
+        os.makedirs(out, exist_ok=True)
+        self.addCleanup(shutil.rmtree, out, True)
+        open(sve, "w").close()
+        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_reshoot", "--shots", "c3"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "shoot_combos") as shoot, \
+                mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("置き直している")):
+            self.assertEqual(checkmap.main(), 0)
+        self.assertEqual(shoot.call_args.args[1:], (sve, "pak256_checkmap_test_reshoot", out, ["c3"]))
+        self.assertTrue(os.path.isfile(sve))
+
+
+class CallTest(unittest.TestCase):
+    def calls(self, i, items):
+        return [c for _, c, _ in checkmap.plan_item(i, items)]
+
+    def test_crossing_uses_the_road_of_its_speed(self):
+        items = [item("rail", topspeed="160"), item("road_city", waytype="road", topspeed="40"),
+                 item("road_inter", waytype="road", topspeed="120")]
+        for speed, road in (("40", "road_city"), ("120", "road_inter")):
+            x = item("x", "crossing", "", **{"waytype__0]": "road", "waytype__1]": "track", "speed__0]": speed, "speed__1]": "160"})
+            self.assertIn(f'"{road}"', self.calls(x, items + [x])[0])
+
+    def test_extension_passes_direction_and_footprint(self):
+        ext = item("house", "building", type="extension", dims="2,1,4")
+        calls = self.calls(ext, base_items() + [ext])
+        self.assertEqual([c.split(", {y2}, ")[1] for c in calls], ["4, 2, 1)", "2, 1, 2)", "1, 2, 1)", "8, 1, 2)"])
+
+    def test_city_building_shows_all_eight_layouts(self):
+        house = item("house", "building", "", type="res", dims="1,1,8")
+        self.assertEqual(len(self.calls(house, base_items() + [house])), 8)
+
+
+def vehicle(name, payload=0, power=0, prev=(), nxt=()):
+    keys = {"payload": str(payload), "power": str(power)}
+    keys.update({f"constraint__prev][{i}]": v for i, v in enumerate(prev)})
+    keys.update({f"constraint__next][{i}]": v for i, v in enumerate(nxt)})
+    return item(name, "vehicle", "track", **keys)
+
+
+class ConsistTest(unittest.TestCase):
+    def names(self, v, pool):
+        out = checkmap.consist(v, pool)
+        return out and [x["name"] for x in out]
+
+    def test_wagon_gets_engine_and_engine_gets_wagon(self):
+        loco, wagon = vehicle("loco", power=100), vehicle("wagon", payload=10)
+        self.assertEqual(self.names(wagon, [loco, wagon]), ["loco", "wagon"])
+        self.assertEqual(self.names(loco, [loco, wagon]), ["loco", "wagon"])
+
+    def test_required_partners_end_the_train(self):
+        lead = vehicle("lead", 10, 100, prev=["none"], nxt=["mid"])
+        mid = vehicle("mid", 10, 100, prev=["lead", "mid"], nxt=["mid", "tail"])
+        tail = vehicle("tail", 10, 100, prev=["mid"], nxt=["none"])
+        for v in (lead, mid, tail):
+            self.assertEqual(self.names(v, [lead, mid, tail]), ["lead", "mid", "tail"])
+
+    def test_impossible_consist(self):
+        self.assertIsNone(self.names(vehicle("lonely", 10, 100, nxt=["missing"]), []))
+
+
+class OutputTest(unittest.TestCase):
+    def test_overview_centers_cover_the_range(self):
+        x2, y2 = 500, 200
+        centers = checkmap.tiles(x2, y2)
+        half = checkmap.OVERVIEW_STEP // 2
+        for x in range(0, x2 + 1, 10):
+            for y in range(0, y2 + 1, 10):
+                self.assertTrue(any(abs((x - y) - (cx - cy)) <= half + 8 and abs((x + y) - (cx + cy)) <= half + 8
+                                    for cx, cy in centers), (x, y))
+
+    def test_quay_view_looks_south(self):
+        chunk = [dict(x=100, y=10, item=dict(type="dock"))]
+        self.assertEqual(checkmap.focus(chunk), (105, 21))
+
+    def test_parse_output(self):
+        ng, shape, ids = checkmap.parse_output("NG i1|desc が無い\nSHAPE i2|直線だけ|x\nID i3|7\ndone")
+        self.assertEqual((ng, shape, ids), ({"i1": "desc が無い"}, {"i2": "直線だけ|x"}, {"i3": "7"}))
+        with self.assertRaises(ValueError):
+            checkmap.parse_output("Call function failed")
+
+    def test_crossing_log(self):
+        line = "ERROR: crossing_t::finish_rd:\tway/ground missing at {},{} => ignore\n"
+        self.assertEqual(checkmap.check_crossing_log(line.format(1, 2) + line.format(3, 4), [(1, 2), (3, 4)]), [])
+        for text in (line.format(1, 2), line.format(1, 2) * 2, line.format(1, 2) + line.format(9, 9),
+                     line.format(1, 2) + line.format(3, 4) + "disjoint diagonal legs\n",
+                     line.format(1, 2) + line.format(3, 4) + "requested for waytypes\n"):
+            self.assertTrue(checkmap.check_crossing_log(text, [(1, 2), (3, 4)]), text)
+
+    def test_compare_finds_lost_things_but_not_new_trees(self):
+        rows = [dict(no="01-01")]
+        before = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
+        grown = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak", "9,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
+        self.assertEqual(checkmap.compare(rows, before, grown), [])
+        lost = ({"i0@8": ["8,10,0,tree,oak"]}, {"i0@8": 0}, {})
+        self.assertEqual(len(checkmap.compare(rows, before, lost)), 3)
+
+    def test_harbour_is_read_down_to_the_sea(self):
+        quay = item("quay", "building", "", type="dock")
+        self.assertIn(f"{10 + checkmap.BIG_H - 1}", checkmap.cell_query([("i0", dict(x=8, y=10, item=quay))]))
+
+    def test_lists_report_missing_and_excluded(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        with tempfile.TemporaryDirectory() as d:
+            bad = checkmap.write_lists(d, rows, {}, {}, {("i0", "温暖"): "desc が無い"}, {}, items, ["条件"], ["食い違いの文"])
+            self.assertEqual(bad, 1)
+            with open(os.path.join(d, "missing.tsv"), encoding="utf-8") as f:
+                self.assertIn("温暖: desc が無い", f.read())
+            with open(os.path.join(d, "index.md"), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("食い違いの文", text)
+            self.assertIn("| symbol | 1 |", text)
+
+    def test_failed_combo_is_reported_as_missing(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        with tempfile.TemporaryDirectory() as d:
+            bad = checkmap.write_lists(d, rows, {}, {}, {("combo2", "降雪"): "橋が無い"}, {}, items, ["条件"])
+            self.assertEqual(bad, 1)
+            with open(os.path.join(d, "missing.tsv"), encoding="utf-8") as f:
+                self.assertIn("降雪: 橋が無い", f.read())
+
+
+class DatTest(unittest.TestCase):
+    def test_changes(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            out = []
+            for folder, color in (("old", 1), ("new", 2)):
+                os.mkdir(os.path.join(d, folder))
+                with open(os.path.join(d, folder, "a.dat"), "w", encoding="utf-8") as f:
+                    f.write("obj=tree\nname=a\ncell_size=4\nimage[0]=p.0.1\n---\nobj=tree\nname=b\ncell_size=4\nimage[0]=p.0.0\n")
+                im = Image.new("RGBA", (8, 4), (9, 9, 9, 255))
+                im.paste((color, 0, 0, 255), (4, 0, 8, 4))  # a が指すセルだけ色が違う
+                im.save(os.path.join(d, folder, "p.png"))
+                out.append(checkmap.read_items([os.path.join(d, folder)]))
+            self.assertEqual(checkmap.changes(out[1], out[0]), {("tree", "a"): checkmap.CHANGE_PIC})
+            out[1][1]["keys"]["speed"] = "9"
+            self.assertEqual(checkmap.changes(out[1], out[0]),
+                             {("tree", "a"): checkmap.CHANGE_PIC, ("tree", "b"): checkmap.CHANGE_DAT})
+            self.assertEqual(checkmap.changes(out[1], []), {("tree", "a"): checkmap.CHANGE_NEW, ("tree", "b"): checkmap.CHANGE_NEW})
+
+
+if __name__ == "__main__":
+    unittest.main()
