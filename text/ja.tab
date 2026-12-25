@@ -425,6 +425,8 @@ pak256_tram_depot
 路面電車の車庫
 pak256_canal
 運河
+pak256_canal_tunnel
+運河のトンネル
 pak256_canal_depot
 運河の車庫
 pak256_monorail_track
