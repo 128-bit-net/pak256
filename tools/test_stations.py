@@ -550,7 +550,8 @@ NIGHT_CELLS = {
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
     **{f"{d}_stops/{p}train_station_both": [["C"] * 8, ["C"] * 8, _NONE8]
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
-    **{f"{d}_stops/{p}train_station_bridge": [["C"] * 8, ["Cw"] * 8, _NONE8]
+    # 跨線橋の奥の階段の窓は、奥の絵にある（手前の絵に入れると、隣の升の屋根に突き抜ける。#1160）
+    **{f"{d}_stops/{p}train_station_bridge": [["Cw"] * 8, ["Cw"] * 8, _NONE8]
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
 }
 
@@ -788,8 +789,12 @@ class CarSpaceTest(unittest.TestCase):
         """橋の下端は架線の柱より上。手前の屋根・階段・橋の柱は車両の空間の外。行き止まりの建物は線路の終わりの先。"""
         D = rail_layout()
         self.assertGreater(D.BRIDGE_UNDER, D.CAR_TOP)
-        for c in (D.NEAR_ROOF_C[0], D.NEAR_POST_C, D.BRIDGE_COLUMN_C[0], D.STAIR_C[0]):
+        for c in (D.ROOF_C[0], D.BRIDGE_COLUMN_C[0], D.STAIR_C[0]):
             self.assertGreater(c, D.CAR_HALF)
+        # 階段はホームの屋根の幅の中へ下り、升の中で終わる（隣の升の屋根に突き抜けない。#1160）
+        self.assertGreater(D.STAIR_C[0], D.ROOF_C[0])
+        self.assertLess(D.STAIR_C[1], D.ROOF_C[1])
+        self.assertLess(D.STAIR_FOOT_A, D.TRAIN_ROOF_END)
         self.assertGreater(D.TERM_HALL_E[0], D.TERM_END)
         self.assertGreater(D.TERM_HALL_C, D.CAR_HALF)
 

@@ -254,26 +254,41 @@ class Stop(R.RailScene):
         B(a + 0.15, a + 0.8, c - 0.30, c + 0.28, z + 0.52, z + 0.88, M["tarp"], bevel=0.05, name="case")
 
 
-def far_platform(s, stair=False):
-    """奥のホーム: 今の駅の奥の向き（8〜15）と同じ物。stair なら、階段の場所（外の縁）の名板と街灯を屋根の下の側へ移す。"""
+def roofed_platform(s, far, bridge=False, extra=None):
+    """片側のホームと、その上の物（片側の駅と同じ屋根）。手前も奥も同じ形。奥の物は全部、奥の絵に入れる。
+
+    手前の絵に入れた物は、手前の隣の升の奥のホーム（奥の絵）より後に、升の外へも描かれる。奥のホームの物を入れると、隣の屋根の上に突き抜けて見える（#1160）。
+    bridge は跨線橋の升: 階段の足に掛かる外の列の柱とベンチを置かず、名板と街灯を階段と反対の側へ寄せる。extra はホームに足す物（関数）。
+    """
     c0, c1 = D.ROOF_C
     inner, outer = c0 + 0.7, c1 - 0.7
-    s.at(True, "b")
+    s.at(far, "b")
     R.platform(s)
+    if not far:
+        s.at(False, "f", 0.3)
 
     def fixtures():
+        own = bridge and not s.ghost
         R.joined_roof(s, c0, c1, *D.ROOF_Z)
-        R.posts(s, D.TRAIN_POST_A, (inner, outer), Z, D.ROOF_Z[0] - 0.06)
+        top = D.ROOF_Z[0] - 0.06
+        if own:
+            R.posts(s, D.TRAIN_POST_A[:3], (inner, outer), Z, top)
+            R.posts(s, D.TRAIN_POST_A[3:], (inner,), Z, top, beam=False)
+        else:
+            R.posts(s, D.TRAIN_POST_A, (inner, outer), Z, top)
         R.screen(s, D.TRAIN_POST_A[1] + 0.15, D.TRAIN_POST_A[2] - 0.15, outer, Z, 2.1)
         for a in D.TRAIN_BENCH_A:
-            R.bench(s, a, outer + 0.1, Z, 1)
+            if not (own and a > 0):
+                R.bench(s, a, outer + 0.1, Z, 1)
             R.bench(s, a, inner - 0.1, Z, -1)
-        if not stair or s.ghost:
-            R.name_board_side(s, D.TRAIN_SIGN_A, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP, foot=s.foot)
-        if not stair or s.ghost:
-            R.lamp_post(s, D.TRAIN_LAMP_A, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=s.foot)
+        foot = s.foot if far else 0.0
+        sign, lamp = (D.BRIDGE_SIGN_A, D.BRIDGE_LAMP_A) if own else (D.TRAIN_SIGN_A, D.TRAIN_LAMP_A)
+        R.name_board_side(s, sign, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP, foot=foot)      # 片側の駅と同じ所（背中合わせのホームで 1 つに見える）
+        R.lamp_post(s, lamp, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=foot)
         if s.south:
             R.clock(s, D.TRAIN_CLOCK_A, 7.4, Z, Z + 2.15, 0.65)
+        if extra:
+            extra()
 
     fixtures()
     s.neighbors(fixtures)
