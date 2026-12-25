@@ -5,17 +5,17 @@ from parts_airport import PLACE_EDGE, T, Site, apron_full, bag_cart, plane_icon,
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
-REF = (0.5, 0.5, 1.0, 1.0)          # 胴の真ん中が止まる所（つながる辺からの距離。draw_airport_large.py の ref_along と同じ。tools/test_air_large.py が見る）
+REF = 0.5                           # 胴の真ん中が止まる所の印（つながる辺からの距離。どの向きも升の中央。draw_airport_large.py の REF_ALONG と同じ。tools/test_air_large.py が見る）
 X0, X1, Y0, Y1, H = -12.67, -8.98, -5.28, 3.17, 5.0           # ゲート（今の絵と同じ）
 BX1, BY0, BY1, BZ0, BZ1 = -3.70, -2.64, -0.53, 3.2, 4.6 + 0.15   # 搭乗橋（今の絵の位置）
 
 
 def marks(sc):
-    """誘導の線と、胴の真ん中が止まる所の印（今の絵と同じ位置）。"""
+    """誘導の線（つながる辺から升の中央まで）と、胴の真ん中が止まる所の印（升の中央。#1221）。"""
     w = 0.012 * 26.4
-    rect(sc, -w, w, -T, T, 0.028, "yellow", "line")
-    y = T - REF[sc.layout] * 26.4              # 向き 2・3 は、出口の辺のすぐ内側
-    rect(sc, -0.16 * 26.4, 0.16 * 26.4, max(-T, y - 0.014 * 26.4), y + (0.014 if y > -T else 0.028) * 26.4, 0.038, "yellow", "stopline")
+    y = T - REF * 26.4
+    rect(sc, -w, w, y, T, 0.028, "yellow", "line")
+    rect(sc, -0.16 * 26.4, 0.16 * 26.4, y - 0.014 * 26.4, y + 0.014 * 26.4, 0.038, "yellow", "stopline")
 
 
 def build(variant):

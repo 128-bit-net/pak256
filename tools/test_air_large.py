@@ -349,17 +349,18 @@ class LargeStopTest(unittest.TestCase):
                     for m, w in zip(mean(got), large.CONCRETE):
                         self.assertAlmostEqual(m, w, delta=4, msg=(row, layout, edge_u))
 
-    def test_stop_mark_is_where_the_aircraft_stops(self):
-        """胴の真ん中が止まる所の印が、向きごとの ref_along の所にある。"""
-        self.assertEqual(small.model_value("air_stop_large", "REF"), tuple(large.ref_along(s) for s in large.SIDES))
+    def test_stop_mark_is_at_the_centre(self):
+        """胴の真ん中が止まる所の印は、どの向きでも升の中央にあり、誘導の線はそこで終わる（#1221）。"""
+        self.assertEqual(small.model_value("air_stop_large", "REF"), large.REF_ALONG)
+        self.assertEqual(large.REF_ALONG, 0.5)
         for row in (0, 1):
             for layout, side in enumerate(large.SIDES):
                 px = small.cell_of(picture("air_stop_large"), row, layout).load()
                 at = lambda along, across: px[small.point(*large.da.from_open(side, along, across))]
-                ref = min(large.ref_along(side), 0.986)
-                self.assertTrue(small.is_line(at(ref, 0.60)), (row, side))
-                self.assertFalse(small.is_line(at(1.486 - ref, 0.60)), (row, side))
-                self.assertTrue(small.is_line(at(0.2, 0.5)) and small.is_line(at(0.9, 0.5)), (row, side))   # 誘導の線は升を通り抜ける
+                self.assertTrue(small.is_line(at(0.5, 0.60)), (row, side))
+                self.assertFalse(small.is_line(at(0.97, 0.60)), (row, side))
+                self.assertTrue(small.is_line(at(0.2, 0.5)) and small.is_line(at(0.4, 0.5)), (row, side))
+                self.assertFalse(small.is_line(at(0.75, 0.5)), (row, side))
 
     def test_company_colours(self):
         for row in (0, 1):

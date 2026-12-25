@@ -10,7 +10,7 @@ from parts import _make_consistent, bmat, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
-STOP = (0.50, 0.50, 0.97, 0.97)   # 停止の線（つながる辺からの距離。draw_airport.py の STOP_AT と同じ。tools/test_air.py が見る）
+STOP = 0.50                       # 停止の線（つながる辺からの距離。どの向きも升の中央。draw_airport.py の STOP_AT と同じ。tools/test_air.py が見る）
 X0, X1 = -12.94, -9.24            # 建物の足元は今の絵と同じ帯（奥行き 3.7m）
 Y0, Y1 = -6.2, 10.56              # ロビー（塔は北の端に別に建つ）
 # 光るガラス: (材質の名前, 元のガラス, 灯り)。暗いガラスは、昼の打ち消しで自動的に薄くなる
@@ -64,7 +64,7 @@ def build(variant):
     else:
         for name, glass, _ in LIT:
             sc.M[name] = sc.M[glass]
-    stand_small(sc, STOP[sc.layout], full=not sc.icon)
+    stand_small(sc, STOP, full=not sc.icon)
     B(X0 - 0.03, X1 + 0.06, Y0 - 0.06, Y1 + 0.06, 0, 0.3, "conc", name="plinth")
     # 屋根の形（奥が低く、乗り場の側へ跳ね上がって、外へ 2m 出る）
     def zt(x):
