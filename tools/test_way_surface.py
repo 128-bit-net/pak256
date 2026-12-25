@@ -98,31 +98,43 @@ class WaySurfaceTest(unittest.TestCase):
             dark = draw(dict(look, rut=0.0)) - draw(look)
             self.assertLess(np.abs(dark - dark[:, ::-1]).max(), STEP, name)
 
-    def test_tee_branch_ruts_stop_at_the_through_road(self):
-        """丁字の枝のわだちは、口の側にあり、通す道の真ん中には入らない"""
-        at = lambda v: int((v + surface.REACH) * surface.DENSITY)
-        for name in surface.ROADS:
-            look = dict(surface.ROADS[name], gutter=None, crosswalk=False)
-            def dark(paths):
-                draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)
-                return draw(dict(look, rut=0.0)) - draw(look)
-            branch = np.abs(dark([EW, [(0, -P), (0, 0)]]) - dark([EW]))[:, at(-2.4):at(2.4)]
-            self.assertGreater(branch[at(-4.0):at(-2.8)].max(), 4 * STEP, name)
-            self.assertLess(branch[at(-1.2):].max(), STEP, name)
+    def ruts_of(self, name, paths):
+        """わだちの暗さ（描いた面と、わだちを描かない面の差）。街の道路は側溝とマンホールを描かない"""
+        look = dict(surface.ROADS[name], gutter=None, crosswalk=False)
+        draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)
+        return draw(dict(look, rut=0.0)) - draw(look)
 
-    def test_ruts_run_through_the_crossing(self):
-        """まっすぐ抜ける道のわだちは、丁字・十字の中でも区間と同じ位置と濃さ。両方の道が重なる所も濃くならない"""
+    def test_junction_ruts_join_the_straight_at_the_edges(self):
+        """丁字・十字の口の辺では、わだちが直線の升と同じ位置と濃さ（升の境で帯が切れない。丁字の枝も同じ）"""
+        for name in surface.ROADS:
+            tee, cross = self.ruts_of(name, [EW, [(0, -P), (0, 0)]]), self.ruts_of(name, [NS, EW])
+            for side in "nsew":
+                straight = band(self.ruts_of(name, [NS if side in "ns" else EW]), side)
+                self.assertGreater(straight.max(), 4 * STEP, name)
+                self.assertLess(np.abs(band(cross, side) - straight).max(), STEP, f"{name} 十字 {side}")
+            for side in "sew":
+                straight = band(self.ruts_of(name, [NS if side == "s" else EW]), side)
+                self.assertLess(np.abs(band(tee, side) - straight).max(), STEP, f"{name} 丁字 {side}")
+
+    def test_turns_are_drawn_without_piling_up(self):
+        """右左折の弧を描き、重なる所は直線の帯より濃くしない"""
         lo, hi = (int((v + surface.REACH) * surface.DENSITY) for v in (-2.4, 2.4))
         for name in surface.ROADS:
-            look = dict(surface.ROADS[name], gutter=None)  # マンホールを描かない
-            def dark(paths):
-                draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)[lo:hi, lo:hi]
-                return draw(dict(look, rut=0.0)) - draw(look)
-            north, east, cross, tee = dark([NS]), dark([EW]), dark([NS, EW]), dark([EW, [(0, -P), (0, 0)]])
-            self.assertGreater(north.max(), 4 * STEP, name)
-            self.assertLess(np.abs(cross - np.maximum(north, east)).max(), STEP, name)
-            north_half = slice((hi - lo) // 2 + 2, None)  # 丁字の枝と反対の側
-            self.assertLess(np.abs(tee - east)[north_half].max(), STEP, name)
+            north, east = self.ruts_of(name, [NS])[lo:hi, lo:hi], self.ruts_of(name, [EW])[lo:hi, lo:hi]
+            cross = self.ruts_of(name, [NS, EW])[lo:hi, lo:hi]
+            self.assertLess(cross.max(), np.maximum(north, east).max() + STEP, name)
+            self.assertGreater((cross - np.maximum(north, east)).max(), 2 * STEP, name)  # 直線の帯の外に弧がある
+
+    def test_turn_paths_end_on_the_straight_ruts(self):
+        """弧の両端は、直進の帯の位置と向き（升の辺の車線の点）"""
+        for side in (1, -1):
+            for off in (4.0 * surface.M, 5.9 * surface.M):
+                path = surface.turn_path((0, -5), (5, 0), side, off)
+                self.assertAlmostEqual(path[1][0], side * off)
+                self.assertAlmostEqual(path[1][1], -5)
+                self.assertAlmostEqual(path[0][0], side * off)  # 升の外へは直線の向きに延びる
+                self.assertAlmostEqual(path[-2][0], 5)
+                self.assertAlmostEqual(path[-2][1], -side * off)
 
     def test_snow_goes_around_square_corners(self):
         """角を丸めない十字でも、路肩の雪が升の辺で直線の道とつながる"""
