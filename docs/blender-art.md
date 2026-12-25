@@ -26,7 +26,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/city/large_buildings/blender/` | 2×2 の百貨店 3 種と高層の事務所 3 種のモデル（`department_store_*.py`・`office_tower_*.py`）、共有の部品（`parts_large.py`）、描くスクリプト（`render_large_buildings.py`。[buildings.md](buildings.md) の「2×2 の建物の作り方」） |
 | `objects/city/town_blocks/blender/` | 店の列（3×1）と L 字の角地（2×2）のモデル（`row_shops.py`・`corner_l.py`）、共有の部品（`parts_blocks.py`）、描くスクリプト（`render_town_blocks.py`。[buildings.md](buildings.md) の「正方形でない街の建物の作り方」） |
 | `objects/city/town_towers/blender/` | 再開発の塔（3×3）と長い集合住宅（3×1）のモデル（`twin_towers.py`・`slab_flats.py`。#1123）、共有の部品（`parts_towers.py`）、描くスクリプト（`render_town_towers.py`。シートの並びはファイルの先頭） |
-| `objects/citycar/citycars/blender/` | 街の車 3 種のモデル（`small.py`・`sedan.py`・`large.py`。形と色は共有の `street_car.py`）と描くスクリプト（`render_citycars.py`。#939） |
+| `objects/citycar/citycars/blender/` | 街の車 12 種のモデル（車ごとの `<名前>.py`。1930 年ごろの 3 台の形と色は共有の `street_car.py`、1960 年より後の 9 台は `modern_car.py`）と描くスクリプト（`render_citycars.py`。#939） |
 | `objects/ground/temperate/blender/` | 温帯の草の元の絵（`grass.py`・`render_grass.py`）と、崖の縁の柵（`fence.py`・`render_fence.py`。[ground.md](ground.md)） |
 | `objects/gui/blender/` | 工事中の敷地（`construction.py`・`render_construction.py`。[gui.md](gui.md) の「升に敷く絵」）と、起動のロゴの場面（`logo_scene.py`） |
 | `objects/city/headquarters/blender/` | 本社 3 段のモデル（`headquarters.py`。入口は `hq_1.py`〜`hq_3.py`）、部品（`parts_hq.py`）、描くスクリプト（`render_headquarters.py`） |
@@ -173,7 +173,7 @@ def build(variant): ...   # その変種の物を作る
 
 ## 街の車
 
-- 3 種の形と色は `street_car.py`。色（`COLORS`）は、道路から浮かないように明るさと彩度を落としてある（#1012）。
+- 1930 年ごろの 3 種の形と色は `street_car.py`、1960 年より後の 9 種は `modern_car.py`。1930 年の色（`COLORS`）は、道路から浮かないように明るさと彩度を落としてある（#1012）。
 - 車両の影は、不透明の暗い下回り（`shade`・`shadein`）で描く。#1010 の半透明は使わない（本体の縮小で区画ごと影に置き換わり、黒い塊になる。動く物なので、升に合わせて切れない）。
 
 ## 飛行機

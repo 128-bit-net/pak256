@@ -6,6 +6,8 @@ copyright: pak256.LongScale チーム
 distributionweight: 3
 intro_year: 1930
 intro_month: 1
+retire_year: 1966
+retire_month: 1
 speed: 50
 image:            # 向きごとの絵
   s: small.0.0

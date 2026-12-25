@@ -139,6 +139,24 @@ pak256_citycar_sedan
 街の車（セダン）
 pak256_citycar_large
 街の車（大型）
+pak256_citycar_compact_1960
+街の車（1960 年代の小型）
+pak256_citycar_sedan_1960
+街の車（1960 年代のセダン）
+pak256_citycar_wagon_1960
+街の車（1960 年代のワゴン）
+pak256_citycar_hatchback_1990
+街の車（ハッチバック）
+pak256_citycar_sedan_1990
+街の車（1990 年代のセダン）
+pak256_citycar_minivan_1990
+街の車（ミニバン）
+pak256_citycar_tall_2015
+街の車（背の高い小型）
+pak256_citycar_suv_2015
+街の車（SUV）
+pak256_citycar_electric_2015
+街の車（電気自動車）
 MONORAILTOOLS
 モノレールツール
 NARROWGAUGETOOLS

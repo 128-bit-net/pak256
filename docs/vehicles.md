@@ -106,15 +106,26 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 街の車
 
-[#173](https://github.com/128-bit-net/pak256/issues/173)。街の中を勝手に走る自家用車（本体の `obj: citycar`）。決まりはサイトの [街の車](https://128-bit-net.github.io/pak256/spec/citycar)（元は [site/spec/citycar.md](../site/spec/citycar.md)）。置き場は `objects/citycar/citycars/`。表（`.yaml`）は `draw_citycars.py`（MIT）、絵（`.png`）は `blender/render_citycars.py`（MIT）が Blender で描く（[#939](https://github.com/128-bit-net/pak256/issues/939)。車の形は `blender/street_car.py`、色は同じファイルの `COLORS`。前照灯・尾灯・窓は材質 `lamp`・`tail`・`glass`）。表を直すときは `draw_citycars.py` の `CARS` を直して流し直す。検査は `tools/test_citycars.py`。色は小型がクリームと赤、セダンが緑、大型が赤とクリーム（[記録](records/2026-12-22_street-redraw.md)）。pak128 の絵は使っていない。
+[#173](https://github.com/128-bit-net/pak256/issues/173)。街の中を勝手に走る自家用車（本体の `obj: citycar`）。決まりはサイトの [街の車](https://128-bit-net.github.io/pak256/spec/citycar)（元は [site/spec/citycar.md](../site/spec/citycar.md)）。置き場は `objects/citycar/citycars/`。表（`.yaml`）は `draw_citycars.py`（MIT）、絵（`.png`）は `blender/render_citycars.py`（MIT）が Blender で描く（[#939](https://github.com/128-bit-net/pak256/issues/939)。1930 年ごろの 3 台の形は `blender/street_car.py`（色は同じファイルの `COLORS`）、1960 年より後の 9 台の形は `blender/modern_car.py`（[#1203](https://github.com/128-bit-net/pak256/issues/1203)。色は同じファイルの `PAINTS`）。前照灯・尾灯・窓は材質 `lamp`・`tail`・`glass`）。表を直すときは `draw_citycars.py` の `CARS` を直して流し直す。検査は `tools/test_citycars.py`。1930 年の色は小型がクリームと赤、セダンが緑、大型が赤とクリーム（[記録](records/2026-12-22_street-redraw.md)）。pak128 の絵は使っていない。
 
-| `name` | 画面の名前（ja / en） | 手本（pak128 の `citycars`） | `distributionweight` | `speed` | `intro_year` |
-|---|---|---|---|---|---|
-| `pak256_citycar_small` | 街の車（小型） / Small Car | `MS_30s_car_white` | 3 | 50 | 1930 |
-| `pak256_citycar_sedan` | 街の車（セダン） / Sedan | `ms_1932_dodge_green` | 3 | 50 | 1930 |
-| `pak256_citycar_large` | 街の車（大型） / Large Car | `MS_28_mercedes_brown` | 3 | 50 | 1930 |
+| `name` | 画面の名前（ja / en） | 手本（pak128 の `citycars`） | `distributionweight` | `speed` | `intro_year` | `retire_year` |
+|---|---|---|---|---|---|---|
+| `pak256_citycar_small` | 街の車（小型） / Small Car | `MS_30s_car_white` | 3 | 50 | 1930 | 1966 |
+| `pak256_citycar_sedan` | 街の車（セダン） / Sedan | `ms_1932_dodge_green` | 3 | 50 | 1930 | 1966 |
+| `pak256_citycar_large` | 街の車（大型） / Large Car | `MS_28_mercedes_brown` | 3 | 50 | 1930 | 1966 |
+| `pak256_citycar_compact_1960` | 街の車（1960 年代の小型） / Compact Car (1960s) | — | 3 | 80 | 1958 | 1993 |
+| `pak256_citycar_sedan_1960` | 街の車（1960 年代のセダン） / Sedan (1960s) | — | 3 | 80 | 1958 | 1993 |
+| `pak256_citycar_wagon_1960` | 街の車（1960 年代のワゴン） / Station Wagon (1960s) | — | 3 | 80 | 1958 | 1993 |
+| `pak256_citycar_hatchback_1990` | 街の車（ハッチバック） / Hatchback (1990s) | — | 3 | 100 | 1986 | 2018 |
+| `pak256_citycar_sedan_1990` | 街の車（1990 年代のセダン） / Sedan (1990s) | — | 3 | 100 | 1986 | 2018 |
+| `pak256_citycar_minivan_1990` | 街の車（ミニバン） / Minivan (1990s) | — | 3 | 100 | 1986 | 2018 |
+| `pak256_citycar_tall_2015` | 街の車（背の高い小型） / Tall Wagon (2010s) | — | 3 | 100 | 2012 | — |
+| `pak256_citycar_suv_2015` | 街の車（SUV） / SUV (2010s) | — | 3 | 100 | 2012 | — |
+| `pak256_citycar_electric_2015` | 街の車（電気自動車） / Electric Car (2010s) | — | 3 | 100 | 2012 | — |
 
-- 値（`distributionweight`・`speed`）は手本と同じ（機能上の数値だけで、dat の文・絵は写していない）。登場年は pak256 の開始年（1930）、引退年は書かない（仮に広く取る。時代の幅は車両の時代の段で決める）。
+- 1930 年の 3 台の値（`distributionweight`・`speed`）は手本と同じ（機能上の数値だけで、dat の文・絵は写していない）。登場年は pak256 の開始年（1930）。
+- 年代ごとの車（[#1203](https://github.com/128-bit-net/pak256/issues/1203)）: 1930 年の 3 台は 1966 年に退役し、1958・1986・2012 年に 3 台ずつ足す（1960 年の組は 1993 年、1990 年の組は 2018 年に退役。2012 年の組は退役しない）。こうすると 1930・1970・2000・2020 年は、それぞれ 1 つの組の車だけが出る。`speed` は道路の上限で抑えられる前の最高速度で、1960 年の組が 80、後の 2 組が 100。`distributionweight` は全部 3。大きさは手本を持たず、今の 3 台と並ぶように幅 22px、長さ 46〜60px、高さ 14〜20px にした（pak128 の 1960 年より後の街の車は 1930 年の物より小さく、2 倍にすると今の 3 台より小さくなる）。
+- 本体（OTRP の `private_car_t::build_timeline_list`）は、年代が有効なら `intro <= 今 < retire` の車だけを月ごとに選び直し、無効なら全部を `distributionweight` の割合で混ぜる（無効の地図では 1930 年の車は 12 台のうちの 3 台分 = 4 分の 1）。走っている車と保存した車は退役しても名前で引け、残りの寿命まで走る（コードの読みで、ゲームで退役をまたぐ所は見ていない）。
 - 手本の寸法は、pak128 の `citycars` の PNG を、車両と同じ測り方（サイトの「車両の大きさ」の「画面の大きさ」。`sw` の外接枠の横 = 長さ、`se` の横 = 幅、`sw` の縦 − 幅の半分 = 高さ）で測った（2026-11-27）。目標の表は [standards.md](standards.md) の 4 章。手本の幅はバス（11px）と同じなので、画面の幅もバスと同じ 22px になる。
 - ゲームで走らせた結果は [記録](records/2026-11-27_citycars.md)。台数と寿命の設定と本体の式は [config.md](config.md) の「街の車」。
 
