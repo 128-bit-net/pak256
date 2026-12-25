@@ -134,7 +134,7 @@ def steel_mats(P):
     add("ladle", (0.105, 0.088, 0.082), rough=0.75, spec=0.2, noise=(1.4, 0.1))
     add("water", (0.060, 0.110, 0.105), rough=0.12, spec=0.6)
     m["molten"] = light_mat(mat("st_molten", (1.0, 0.30, 0.05), rough=0.5, emit=((1.0, 0.27, 0.035), 1.15)), "molten")
-    m["ember"] = light_mat(mat("st_ember", (0.150, 0.052, 0.034), rough=0.85, emit=((1.0, 0.13, 0.02), 0.055)), "ember")
+    m["ember"] = light_mat(mat("st_ember", (0.075, 0.030, 0.022), rough=0.85, emit=((1.0, 0.13, 0.02), 0.022)), "ember")
     return m
 
 
@@ -351,7 +351,7 @@ def stoves(k, xs, y, r=2.65, h=19.0, main=None):
         for j in range(1, 7):
             zz = Z0 + 0.5 + (h - 0.8) * j / 7
             k.lathe("clad_seam", (x, y, 0), ((r, zz - 0.09), (r + 0.06, zz - 0.07), (r + 0.06, zz + 0.07), (r, zz + 0.09)), n=36)
-        deck_ring(k, x, y, z1 - 1.2, r - 0.1, r + 1.1, -60, 150)
+        deck_ring(k, x, y, z1 - 1.2 + 0.03 * (i % 2), r - 0.1, r + 1.1, -60, 150)      # 隣の足場と同じ高さで重ねない
         O.ladder(k, x, y, 62, r, Z0 + 0.6, z1 - 0.3)
         k.box("frame", x - 0.9, x + 0.9, y + r - 0.2, y + r + 1.1, Z0 + 0.6, Z0 + 2.7)
         k.rod("valve", x, y + r + 1.0, Z0 + 1.2, Z0 + 2.1, 0.3, n=12)
@@ -524,7 +524,7 @@ def gallery(k, a, b, w=2.6, h=2.5, legs=(0.35, 0.7), wall="clad_g", roof="roof_s
     else:                                      # 屋根の継ぎ目
         n = max(2, round(d.length / 3.6))
         for i in range(n + 1):
-            t = min(0.996, i / n)
+            t = max(0.004, min(0.990, i / n))
             quad("trim", -w / 2 - 0.24, w / 2 + 0.24, h + 0.02, h + 0.25, t, t + 0.004 + 0.16 / d.length)
     if win:                                    # 窓は、面に沿った細い帯を区切って置く
         n = max(3, round(d.length / 3.2))

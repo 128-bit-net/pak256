@@ -24,7 +24,7 @@ def build(variant):
     m["yard"] = F.ground("bb_yard", (0.300, 0.262, 0.205), P, panel=(1.6, 1.6), var=0.07, joint=0.80, dirt=(0.175, 0.140, 0.105), noise_=(2.4, 0.08), blobs=[
         (28, 30, 12, 16, 0.55), (30, 48, 6, 6, 0.4)])
     m["dry"] = m["concrete"].copy()
-    m["tile"] = T.bmat("bb_tile", (0.330, 0.130, 0.080), P, rough=0.8, spec=0.2, noise=(1.2, 0.10), noise2=(0.3, 0.08, 0.35, 0.65))
+    m["tile"] = T.bmat("bb_tile", (0.330, 0.130, 0.080), P, rough=0.8, spec=0.2, noise=(1.2, 0.06), noise2=(0.3, 0.03, 0.35, 0.65))
     m["green"] = T.bmat("bb_green", (0.060, 0.135, 0.095), P, rough=0.5, spec=0.35, noise=(1.0, 0.05))
     dry = {key: m[key].copy() for key in ("beam", "beam_hi", "sheet", "rebar", "tubes")}
     if variant == "winter":
@@ -69,7 +69,7 @@ def lean(k, P, m, dry):
     """木の柱の上屋（片流れ）: 中に板の束と棒鋼、奥の壁に立て掛けた板"""
     x0, x1, y0, y1 = 20.4, 49.6, 3.6, 14.6
     zb, zf = Z0 + 7.2, Z0 + 5.2
-    k.box("dry", x0, x1, y0, y1 + 0.3, 0.1, Z0 + 0.12)
+    k.box("dry", x0, x1 - 0.03, y0, y1 + 0.3, 0.1, Z0 + 0.12)
     k.box("post", x0, x1 - 0.3, y0 + 0.02, y0 + 0.3, Z0, zb - 0.05)
     n = 4
     w = (x1 - x0 - 0.5) / n
@@ -102,7 +102,7 @@ def counter(k, P, m):
     """帳場: 店先の窓と戸・緑の庇・看板（H の断面と板の印）"""
     x0, x1, y0, y1, h = 3.6, 15.6, 37.0, 47.6, 4.6
     O.shed(k, x0, x1, y0, y1, h, 2.6, wall="cream", roof="tile", axis="x")
-    k.wall("green", "+y", y1, x0 + 0.5, x1 - 0.5, 0, 0.12, Z0 + 0.3, Z0 + 3.5)
+    k.wall("green", "+y", y1, x0 + 0.5, x1 - 0.5, 0, 0.09, Z0 + 0.3, Z0 + 3.5)
     for a, w in ((x0 + 2.7, 3.2), (x1 - 2.7, 3.2)):
         F.window(k, "+y", y1 + 0.1, a, Z0 + 1.0, w, 2.0, 3, 1, frame="sash_w", sill=None)
         F.light_window(k, "+y", y1 + 0.1, a, Z0 + 1.0, w, 2.0, 1, "warm_bright", frame="sash_w", nx=3)

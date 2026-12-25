@@ -3,7 +3,7 @@
 使い方（リポジトリの直下で。PATH の blender と Pillow・numpy が要る。1 本ずつ流す）:
     python -X utf8 docs/records/2026-12-25_steel-chain-ideas/render_ideas.py <モデルの名前> <変種> [...]
 途中の絵（3 倍）とログは build/steel_ideas/<モデル>/（git 無視）。縮め方は本番と同じ tools/blender/post.py と cells.py で、
-タイルごとのセル（モデルの TALL。省くと 256）に切れることも、描くたびに確かめる。灰色のそろえ方は製油所と同じ（level.py → tools/greys.py）。
+タイルごとのセル（モデルの TALL。省くと 256）に切れることも、描くたびに確かめる。灰色のそろえ方は製油所と同じ（level.py → tools/greys.py の level_steps・level_greys）。
 灯りは tools/lights.py と、溶けた鉄だけ molten.py。書く物（build/steel_ideas/art/）: <モデル>_<変種>.png（RGBA）と <モデル>_<変種>_front.png。
 --finish を付けると、描かずに途中の絵から組み直す。
 """
@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "oil_chain", "blend
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, HERE)
+import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import cells  # noqa: E402
@@ -71,6 +72,9 @@ def finish(name, v, work, c):
         full, parts, _ = cells.assemble(work, v, nx, ny, (c["CELL"] // 2, c["ORIGIN_Y"]), cell, org)
         print(f"[{name}] {v}: {nx}x{ny} の {cell} のセルに切れた。セルの上の余り {headroom(parts, cell)}px", flush=True)
         level(full)
+        a = np.array(full)
+        a[..., :3] = greys.level_steps(a[..., :3])      # 屋根と舗装の、1 色だけ段のずれた青みの斑
+        full.paste(Image.fromarray(a, full.mode))
     else:
         full = post.cell(os.path.join(work, f"{v}_raw.png"), c["CELL"], os.path.join(work, f"{v}_mask.png"), rgba=True)
     greys.level_greys(full)
