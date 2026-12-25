@@ -7,6 +7,7 @@
     python -X utf8 tools/game_colors.py --survey infra objects  # ゲームの色でのっぺりする面の多い絵の順
 
 面の選び方: 透明でない画素のうち、--spread（R・G・B の差の上限）・--min・--max（緑の明るさ）、または --near RRGGBB --tol、--rect x,y,w,h。
+半透明（α 8〜254）の画素は、下地と混ざって画面の色が決まらないので面に入れない（図は元の色のまま）。git が無視する絵は自動で拾えない。
 数字: 横の隣と色が違う画素の割合（元の色・ゲームの色）、ゲームの色の緑の段の内訳、色ずれ（赤紫・黄緑）の画素の割合。
 元の色では濃淡があるのにゲームの色でほとんど消えた面には「平ら」の印を付ける（平らでよい面もあるので、止めない）。
 図は --out（既定 build/game_colors/）に、左から 前の元の色・前のゲームの色・今の元の色・今のゲームの色、上が等倍、下が 4 倍。
@@ -19,6 +20,8 @@ import sys
 
 import numpy as np
 from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None  # シートは大きい（自分のリポジトリの絵だけを読む）
 
 CLEAR = "E7FFFF"
 FLAT_ORIGINAL, FLAT_GAME = 30.0, 15.0  # 元の色の割合がこれ以上で、ゲームの色がこれ以下なら「平ら」
@@ -37,11 +40,12 @@ def game(rgb):
 
 
 def load(source, clear=CLEAR):
-    """(高さ, 幅, 3) の色と、絵のある画素の真偽。source はパスかファイル"""
+    """(高さ, 幅, 3) の色と、不透明な画素の真偽。source はパスかファイル。α の境は本体の image_writer.cc と同じ"""
     with Image.open(source) as image:
         v = np.asarray(image.convert("RGBA"), np.int32)
-    rgb = np.where(v[..., 3:] > 0, v[..., :3], rgb_of(clear))  # α 0 の画素の色は画面に出ないので、透明色にする
-    return rgb, (rgb != rgb_of(clear)).any(axis=2)
+    alpha = v[..., 3]
+    rgb = np.where(alpha[..., None] > 7, v[..., :3], rgb_of(clear))  # α 7 以下は画面に出ないので、透明色にする
+    return rgb, (alpha == 255) & (rgb != rgb_of(clear)).any(axis=2)
 
 
 def select(rgb, opaque, spread=255, low=0, high=255, near=None, tol=24, rect=None, exclude=()):
@@ -100,12 +104,12 @@ def window(mask, size):
     return int(x), int(y), sx, sy
 
 
-def figure(before, now, box, zoom=4):
+def figure(before, now, box, zoom=4, clear=CLEAR):
     """前（無ければ None）と今の、元の色とゲームの色。上が等倍、下が zoom 倍"""
     x, y, w, h = box
     tiles = []
     for rgb in (before, now):
-        for convert in (lambda v: v, game):
+        for convert in (lambda v: v, lambda v: np.where((v == rgb_of(clear)).all(axis=2, keepdims=True), v, game(v))):
             tile = np.full((h, w, 3), 255, np.uint8)
             if rgb is not None:
                 part = convert(rgb[y:y + h, x:x + w]).astype(np.uint8)
@@ -145,7 +149,10 @@ def survey(rgb, opaque):
 
 
 def git(*args, cwd):
-    return subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=cwd, capture_output=True, check=True).stdout
+    done = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=cwd, capture_output=True)
+    if done.returncode:
+        raise SystemExit(f"git {' '.join(args)} が失敗した: {done.stderr.decode('utf-8', 'replace').strip()}")
+    return done.stdout
 
 
 def committed(root, ref, path):
@@ -156,11 +163,13 @@ def committed(root, ref, path):
     return io.BytesIO(git("show", f"{ref}:{name}", cwd=root))
 
 
-def changed(root, ref):
-    """ref から変わった PNG と、まだ追跡していない PNG"""
+def changed(root, ref, skip):
+    """ref から変わった PNG と、まだ追跡していない PNG。skip（図の置き場）の下は除く"""
     names = git("diff", "--name-only", "--diff-filter=AMR", ref, "--", "*.png", cwd=root) \
         + git("ls-files", "--others", "--exclude-standard", "--", "*.png", cwd=root)
-    return [os.path.join(root, n) for n in names.decode("utf-8").splitlines()]
+    skip = os.path.normcase(os.path.abspath(skip)) + os.sep
+    paths = [os.path.join(root, n) for n in names.decode("utf-8").splitlines()]
+    return [p for p in paths if not os.path.normcase(os.path.abspath(p)).startswith(skip)]
 
 
 def pngs(paths):
@@ -194,9 +203,11 @@ def main(argv=None):
     ap.add_argument("--out", help="図の置き場（省くと <リポジトリ>/build/game_colors）")
     a = ap.parse_args(argv)
     root = git("rev-parse", "--show-toplevel", cwd=os.getcwd()).decode("utf-8").strip()
-    base = a.base or git("merge-base", "HEAD", "origin/main", cwd=root).decode().strip()
     out = a.out or os.path.join(root, "build", "game_colors")
-    paths = list(pngs(a.sheets)) if a.sheets else changed(root, base)
+    base = a.base
+    if not base and not (a.survey and a.sheets):  # 絵を名指しした survey は、前の版を読まない
+        base = git("merge-base", "HEAD", "origin/main", cwd=root).decode().strip()
+    paths = list(pngs(a.sheets)) if a.sheets else changed(root, base, out)
     if not paths:
         print("見る絵が無い")
         return 0
@@ -204,7 +215,7 @@ def main(argv=None):
 
     def save(path, before, rgb, box):
         name = os.path.splitext(os.path.relpath(os.path.abspath(path), root))[0].replace(os.sep, "_").replace("..", "up")
-        figure(before, rgb, box).save(os.path.join(out, name + ".png"))
+        figure(before, rgb, box, clear=a.clear).save(os.path.join(out, name + ".png"))
         return os.path.join(out, name + ".png")
 
     if a.survey:
@@ -240,8 +251,7 @@ def main(argv=None):
             if old_mask.any():
                 print("  前:", describe(measure(before, old_mask)))
         print("  今:", describe(measure(rgb, mask)))
-        box = (a.rect if a.rect else window(mask, a.size))
-        print("  図:", save(path, before, rgb, box))
+        print("  図:", save(path, before, rgb, window(mask, a.size)))
     return 0
 
 

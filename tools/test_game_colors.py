@@ -60,35 +60,92 @@ class GameColorsTest(unittest.TestCase):
         self.assertEqual(int(game_colors.select(got, opaque, rect=(0, 2, 2, 2)).sum()), 4)
         self.assertEqual(int(game_colors.select(got, opaque, exclude=[(0, 0, 16, 8)]).sum()), 8 * 16)
 
+    def test_one_color_is_not_marked_flat(self):
+        rgb, opaque = read(stripes((97, 97, 97), (97, 97, 97)))
+        self.assertFalse(game_colors.is_flat(game_colors.measure(rgb, opaque)))
+
+    def test_differ_counts_only_pairs_inside_the_surface(self):
+        rgb, opaque = read(stripes((97, 97, 97), (200, 200, 200)))
+        self.assertEqual(game_colors.differ(rgb, game_colors.select(rgb, opaque, high=100)), 0.0)
+
+    def test_spread_and_low(self):
+        rgb, opaque = read(stripes((60, 60, 60), (200, 100, 100)))
+        self.assertEqual(int(game_colors.select(rgb, opaque, spread=24).sum()), 16 * 8)
+        self.assertEqual(int(game_colors.select(rgb, opaque, low=80).sum()), 16 * 8)
+
+    def test_alpha(self):
+        rgba = np.full((1, 4, 4), 100, np.uint8)
+        rgba[0, :, 3] = (7, 8, 254, 255)
+        rgb, opaque = read(rgba)
+        self.assertEqual(opaque[0].tolist(), [False, False, False, True])
+        self.assertEqual(tuple(rgb[0, 0]), CLEAR)
+
     def test_survey_finds_only_lost_shades(self):
-        for a, b, want in (((97, 97, 97), (102, 102, 102), 0), ((95, 95, 95), (97, 97, 97), 0)):
-            self.assertEqual(game_colors.survey(*read(stripes(a, b)))[0], want)  # 2 色は VARIED に足りない
-        varied = np.repeat((96 + np.arange(16, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)
-        self.assertEqual(game_colors.survey(*read(varied))[0], 16 * 16)
+        def ramp(start):
+            """8 px の中に 8 段階の濃淡"""
+            return np.repeat((start + np.arange(16, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)
+
+        self.assertEqual(game_colors.survey(*read(ramp(96)))[0], 16 * 16)  # 96〜103 は 1 段
+        self.assertEqual(game_colors.survey(*read(ramp(100)))[0], 0)       # 100〜107 は 2 段にまたがる
+        holed = ramp(96)
+        holed[0, 0] = CLEAR
+        self.assertEqual(game_colors.survey(*read(holed))[0], 16 * 16 - 64)  # 透明を含む升目は数えない
+
+
+class CliTest(unittest.TestCase):
+    """一時のリポジトリで、道具を通して流す"""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root, here = folder.name, os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, here)
+        self.git("init", "-q")
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                       cwd=self.root, check=True, capture_output=True)
+
+    def save(self, name, rgb):
+        Image.fromarray(rgb).save(os.path.join(self.root, name))
+
+    def commit(self, name, rgb):
+        self.save(name, rgb)
+        self.git("add", ".")
+        self.git("commit", "-qm", "c")
+
+    def run_tool(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(game_colors.main(list(args)), 0)
+        return out.getvalue()
 
     def test_compares_with_the_base_commit(self):
-        with tempfile.TemporaryDirectory() as root:
-            def git(*args):
-                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
-                               cwd=root, check=True, capture_output=True)
-            git("init", "-q")
-            path = os.path.join(root, "絵.png")
-            Image.fromarray(stripes((95, 95, 95), (97, 97, 97))).save(path)
-            git("add", ".")
-            git("commit", "-qm", "before")
-            Image.fromarray(stripes((97, 97, 97), (102, 102, 102))).save(path)
-            out, here = io.StringIO(), os.getcwd()
-            os.chdir(root)
-            try:
-                with contextlib.redirect_stdout(out):
-                    self.assertEqual(game_colors.main(["--base", "HEAD", "--size", "8"]), 0)
-            finally:
-                os.chdir(here)
-            text = out.getvalue()
-            self.assertIn("元 100% / ゲーム 100%", text)
-            self.assertIn("元 100% / ゲーム 0%", text)
-            with Image.open(os.path.join(root, "build", "game_colors", "絵.png")) as figure:
-                self.assertEqual(figure.size, ((8 * 4 + 8) * 4 - 8, 8 + 8 + 8 * 4))
+        self.commit("絵.png", stripes((95, 95, 95), (97, 97, 97)))
+        self.save("絵.png", stripes((97, 97, 97), (102, 102, 102)))
+        lines = self.run_tool("--base", "HEAD", "--size", "8").splitlines()
+        self.assertIn("元 100% / ゲーム 100%", next(x for x in lines if "前:" in x))
+        self.assertIn("元 100% / ゲーム 0%", next(x for x in lines if "今:" in x))
+        with Image.open(os.path.join(self.root, "build", "game_colors", "絵.png")) as figure:
+            self.assertEqual(figure.size, ((8 * 4 + 8) * 4 - 8, 8 + 8 + 8 * 4))
+            # 左から 前の元・前のゲーム・今の元・今のゲームの、左上の 2 画素
+            got = [[figure.getpixel((40 * i + x, 0))[0] for x in (0, 1)] for i in range(4)]
+        self.assertEqual(got, [[95, 97], [88, 96], [97, 102], [96, 96]])
+
+    def test_new_pictures_are_found_but_not_its_own_figures(self):
+        self.commit("a.png", stripes((95, 95, 95), (97, 97, 97)))
+        self.save("new.png", stripes((95, 95, 95), (97, 97, 97)))
+        for _ in range(2):
+            text = self.run_tool("--base", "HEAD")
+            self.assertEqual(text.count(".png\n  今:"), 1, text)
+            self.assertNotIn("前:", text)
+
+    def test_survey_and_surface_options(self):
+        rgb = np.repeat((96 + np.arange(16, dtype=np.uint8) % 8)[None, :, None], 16, axis=0).repeat(3, axis=2)
+        self.commit("a.png", rgb)
+        self.assertIn("a.png\t256\t100%", self.run_tool("--survey", "a.png"))
+        self.assertIn("面の画素が無い", self.run_tool("a.png", "--base", "HEAD", "--max", "50"))
 
 
 if __name__ == "__main__":
