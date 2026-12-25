@@ -56,7 +56,7 @@ WATER_BUILDINGS = ("habour", "dock")
 CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 
 # ---- 地図の上の割り付け（温暖の側。降雪の側は x + SNOW_DX に同じ並び）
-X0, Y0 = 8, 8
+X0, Y0 = 16, 16  # 本体は滑走路を地図の端から 15 タイル以内に敷けない（bauer/wegbauer.cc の intern_calc_route_runways）
 CELL_W, CELL_H = 16, 9  # 看板は (x, y)、物は y+2 から。幅は下の WIDTHS（無い種類は CELL_W）
 # 升の幅（タイル）。看板が重ならない範囲で詰める。道・架線は PATH（11 タイル）、橋は 8、停留所は 7 タイルの線
 WIDTHS = {"terrain": 10, "way": 13, "way-object": 13, "bridge": 10, "tunnel": 10, "roadsign": 8, "crossing": 8, "tree": 6, "citycar": 9}
@@ -662,8 +662,9 @@ def load_env(env, dest, sve, exe=game.EXE):
     return dest
 
 
-def reopen(a, sve, name, rows, numbered, crossings):
-    """保存データを開き直し、踏切のログを見て、1 年進めても並びが変わらないことを見る。食い違いの文の並びを返す。"""
+def reopen(a, sve, name, rows, numbered, crossings, saved_state):
+    """保存データを開き直し、踏切のログを見て、読み込みと 1 年進めた後で並びが変わらないことを見る。食い違いの文の並びを返す。
+    saved_state は保存の直前の snapshot。"""
     dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "reload"), sve)
     try:
         with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
@@ -679,6 +680,7 @@ def reopen(a, sve, name, rows, numbered, crossings):
             after = snapshot(g, numbered)
     finally:
         shutil.rmtree(dest, ignore_errors=True)
+    problems += [f"読み込みで {p}" for p in compare(rows, saved_state, before)]
     problems += compare(rows, before, after)
     print(f"[checkmap] 開き直して {AGE_MONTHS} か月進めた: 物を見た升 {len(before[0])}・編成 {len(before[2])}・食い違い {len(problems)}", flush=True)
     return problems
@@ -837,6 +839,9 @@ def main():
     check_kinds(items)
     changed = changes(items, read_items(prev_dats(a.prev))) if a.prev else {}
     rows = layout(sections(items, changed), items)
+    unknown = sorted(set(a.shots or ()) - {r["section"] for r in rows})
+    if unknown:
+        ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。2 桁）")
     ja = ja_names()
     name = f"pak256_checkmap_{a.version.replace('.', '_')}"  # 名前に点があると、本体は後ろを拡張子と取って読めない
     shutil.rmtree(out, ignore_errors=True)
@@ -848,6 +853,7 @@ def main():
             check_convoys(g, [(f"i{n}", r) for n, r in enumerate(rows)], ids, ng)
             labels = [f"看板が置けない（{k[6:]}・{side}側）: {why}" for (k, side), why in ng.items() if k.startswith("label ")]
             g.sq("gui.close_all_windows(); return 1")
+            saved_state = snapshot(g, [(f"i{n}", r) for n, r in enumerate(rows)])
             saved = g.sq(f'return world.save_game("{name}")', timeout=600)
             if saved != "None":
                 raise RuntimeError(f"save_game が失敗: {saved}")
@@ -857,7 +863,7 @@ def main():
         numbered = [(f"i{n}", r) for n, r in enumerate(rows)]
         crossings = [(r["x"] + dx + 2, r["y"] + 3) for k, r in numbered if r["item"]["obj"] == "crossing" and r["call"]
                      for side, dx in sides(r) if (k, side) not in ng]
-        problems = labels + reopen(a, os.path.join(out, name + ".sve"), name, rows, numbered, crossings)
+        problems = labels + reopen(a, os.path.join(out, name + ".sve"), name, rows, numbered, crossings, saved_state)
     conditions = ["pakset: pak256（このリポジトリの pak だけ。アドオンは入れない）", "通行: 右側",
                   f"保存データ: {name}.sve（地図は 1024 四方。降雪側は x=512〜の台地）"]
     bad = write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems)

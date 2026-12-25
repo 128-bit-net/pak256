@@ -51,6 +51,10 @@ class LayoutTest(unittest.TestCase):
             for a, b in zip(line, line[1:]):
                 self.assertLessEqual(a["x"] + checkmap.width(a["item"]), b["x"])
 
+    def test_layout_keeps_runways_away_from_the_map_edge(self):
+        rows = checkmap.layout(checkmap.sections(base_items(), {}), base_items())
+        self.assertGreaterEqual(min(min(r["x"], r["y"]) for r in rows), 15)
+
     def test_non_square_building_shows_each_facing(self):
         items = base_items()
         rows = checkmap.layout(checkmap.sections(items, {}), items)
