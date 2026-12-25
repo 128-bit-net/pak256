@@ -8,6 +8,7 @@
 - ファイルを読む・別の処理や別の .py を流す呼び出しは、KNOWN_CALLS に載せた物だけを分かった物とする。載っていない呼び出しを持つファイルにつながる描くスクリプトは、いつも選ぶ。
 - 組み立てた名前で読むリポジトリのファイルは、INPUTS に「読む .py → ファイルの型」で足す。
 - どこからも読まれていない、.py 以外の変わったファイル（OUTPUT と IGNORED を除く）があれば、全部を選ぶ。redraw_check.py の NEAR_* が変わっても全部。
+  ci.env だけは中身を比べる: コメントと、絵に関わらない値（ENV_NOT_DRAWING）の変更では選ばない。
 
 読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。描くスクリプトにそういう所が増えると、
 test_redraw_select.py が落ちる（#1108）。まず追える書き方にする（import・sys.path に文字の定数で足す）。直せない所だけ、何を読むかを
@@ -16,6 +17,7 @@ test_redraw_select.py が落ちる（#1108）。まず追える書き方にす�
 import ast
 import fnmatch
 import os
+import re
 import subprocess
 import sys
 
@@ -221,7 +223,13 @@ IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".
            "tools/art_history*", "tools/removed_names.txt", "tools/docs-policy.json", "tools/vehicle_check/*",
            "objects/*.yaml", "objects/*.dat",   # objects/ の表・dat は描くスクリプトが読まない（読めば closure に出る）
            # Pillow の道具だけが書く絵（CI が確かめる）。ほかの絵は、書くか読むスクリプトが分からなければ全部
-           "objects/ground/Outside/*.png", "objects/pedestrian/*.png", "objects/river/*.png")
+           "objects/ground/Outside/*.png", "objects/pedestrian/*.png", "objects/river/*.png",
+           # 中身の無い置き場の印と、ゲーム内の確認・建物の割合の集計だけが読む物（描くスクリプトが読めば closure に出る）
+           "objects/*/.gitkeep", "tools/checkmap*.nut", "tools/town_mix_sets.yaml")
+
+# ci.env の値のうち、絵に関わらない物（makeobj は pak を組むだけ、docs-lint と Node は文書とサイト）。
+# 載せていない値（BPY_VERSION・PYTHON_VERSION と、新しく足す値）が変われば全部を選ぶ
+ENV_NOT_DRAWING = ("MAKEOBJ_TAG", "MAKEOBJ_FALLBACK_URL", "DOCS_LINT_REF", "NODE_VERSION")
 
 # 文書とサイトは、描くスクリプトが名前だけで読む物ではない（同じ名前の run.py・common.py が多いので、名前の一致では数えない）
 RECORDS = ("docs/", "site/")
@@ -457,10 +465,11 @@ def ignored(path):
     return any(fnmatch.fnmatchcase(path, p) for p in IGNORED)
 
 
-def select(graph, scripts, changed, outputs=()):
+def select(graph, scripts, changed, outputs=(), harmless=()):
     """(選んだスクリプトの {スクリプト: [理由, ...]}, 全部を流す理由の一覧)。
 
-    changed: 変わったファイル。outputs: 描くスクリプトが書く物 {ファイル: [スクリプト, ...]}。"""
+    changed: 変わったファイル。outputs: 描くスクリプトが書く物 {ファイル: [スクリプト, ...]}。
+    harmless: 中身を比べて絵に関わらないと分かった変更（読むスクリプトがあれば、それは選ぶ）。"""
     outputs = dict(outputs)
     closures = {s: graph.closure(s) for s in scripts}
     picked, everything = {}, []
@@ -474,7 +483,7 @@ def select(graph, scripts, changed, outputs=()):
             for s in outputs[path]:
                 picked.setdefault(s, []).append(f"{path}（このスクリプトが書く絵）")
             hit = True
-        if not hit and not path.endswith(".py") and not ignored(path):
+        if not hit and not path.endswith(".py") and not ignored(path) and path not in harmless:
             everything.append(f"{path}: 読むスクリプトを追えない")
     for s in scripts:
         for path, call in graph.untraced(closures[s]):
@@ -553,6 +562,37 @@ def near_values(source):
     """NEAR_* の代入の値（表が複数行でも全体）。"""
     return sorted(ast.unparse(n) for n in ast.parse(source).body
                   if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id.startswith("NEAR_") for t in n.targets))
+
+
+def env_values(source):
+    """ci.env の絵に関わる値 {名前: 値}。コメントと空行のほかに、そのまま読める NAME=値 でない行（引用符・変数の展開など）があれば None。"""
+    out = {}
+    for line in source.split("\n"):
+        line = line.rstrip("\r")
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = re.fullmatch(r"([A-Z0-9_]+)=([A-Za-z0-9._/:%+-]*)", line)
+        if m is None:
+            return None
+        if m[1] not in ENV_NOT_DRAWING:
+            out[m[1]] = m[2]
+    return out
+
+
+def env_same(root, base, path="ci.env"):
+    """ci.env の絵に関わる値が基点と同じと言い切れるか。読めない（無い・消えた）ときは言い切れない。"""
+    try:
+        old = env_values(_git(root, "show", f"{base}:{path}"))
+        with open(os.path.join(root, path), encoding="utf-8") as f:
+            new = env_values(f.read())
+    except (SystemExit, OSError, ValueError):
+        return False
+    return old is not None and old == new
+
+
+def harmless_changes(root, base, changed):
+    """changed のうち、中身を比べて絵に関わらないと分かる物（select の harmless に渡す。呼ぶ所は全部これを通す）。"""
+    return [p for p in ("ci.env",) if p in changed and env_same(root, base, p)]
 
 
 def widths_changed(root, base, path="tools/redraw_check.py"):

@@ -75,6 +75,17 @@ class SceneTest(TempRepo):
         self.put(PARTS, "import bpy\n\n\ndef make():\n    return 2\n")
         self.assertIn("場面が違う", self.why())
 
+    def test_ci_env_comment_does_not_draw_everything(self):
+        # 場面の比べの「全部を描く」の判定も ci.env を中身で比べる（#1236）
+        self.put(".gitignore", "build/\n")   # 比べの途中の値（build/redraw/scene）は本物でも無視している
+        self.put("ci.env", "BPY_VERSION=4.5.16\n")
+        self.commit()
+        self.put("ci.env", "# 道具の版\nBPY_VERSION=4.5.16\n")
+        self.put(PARTS, "import bpy\n# note\n\n\ndef make():\n    return 1\n")
+        self.assertIsNone(self.why())
+        self.put("ci.env", "BPY_VERSION=4.5.17\n")
+        self.assertIn("ci.env", self.why())
+
     def test_digest_failure_is_drawn(self):
         self.put(PARTS, "import bpy\n# note\n\n\ndef make():\n    return 1\n")
 
