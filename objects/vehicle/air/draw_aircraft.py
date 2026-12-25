@@ -105,11 +105,15 @@ def yaml_text(spec=SPEC):
         "  next: {0: none}",
         "emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）",
     ]
+    offset = spec.get("stop_offset", {})
+    if offset:
+        lines.insert(-1, "# 位置合わせは、乗り場の停まる丸に合わせる仮の対応（値と理由は ../draw_aircraft.py の ROTOR_STOP_OFFSET。#1168・#1197）")
     if length < length_of(spec):
         i = lines.index(f"length: {length}")
         lines[i] += "  # 停留所（1 升）に積める上限。絵の胴は実物の長さ（docs/standards.md の 4 章）"
     for i, direction in enumerate(V.DIRECTIONS):
-        lines.append(f"  {direction}: \"{stem}.0.{i},{-pad},{-pad}\"")
+        x, y = offset.get(direction, (0, 0))
+        lines.append(f"  {direction}: \"{stem}.0.{i},{x - pad},{y - pad}\"")
     return "\n".join(lines) + "\n"
 
 
@@ -177,6 +181,14 @@ CONSTELLATION = dict(
 
 PRODUCTION = (SPEC, LARGE, JET, PROP, A300, A350, DC3, CONSTELLATION, COMET, B727, DC10, MD90)
 
+# 回転翼機の停まる所の位置合わせ（仮の対応・#1168。本体が升の中央で止めるようになったら外す: 128-bit-net/pak256#1197）。
+# 本体は、南・東の辺につながる駅では機体を升の真ん中で止めるが、北・西の辺につながる駅では出口の辺（0.984 升）で止める。
+# 東向き・南向きの絵を半升ほど後ろへ描いて、乗り場の停まる丸（升の中央）に合わせる。代わりに、地上で東向き・南向きの区間の角を
+# 曲がる所では半升ほど跳んで見える（docs/airport.md）。値は向きごとの (x, y)（画面の px。正は右・下）。飛行機（固定翼）には入れない。
+ROTOR_STOP_OFFSET = dict(s=(62, -31), w=(0, 0), sw=(31, -16), se=(0, -31), n=(0, 0), e=(-62, -31), ne=(-31, -16), nw=(0, 0))
+# 旅客ヘリは絵の胴が基準点より前寄りなので、2.16m 後ろへ下げる分を足す
+HELICOPTER_BACK = dict(s=(10, -5), w=(10, 5), sw=(10, 0), se=(0, -5), n=(-10, 5), e=(-10, -5), ne=(-10, 0), nw=(0, 5))
+
 # 旅客ヘリコプター（#1081）。実物は Bell 212 級（1968 年・乗客 14 人・そりの脚）。pak128 にヘリは無いので、値は自分で決めた:
 # payload・weight・登場年は実物、runningcost は L*（90 升）が 64%。cost は docs/balance.md の 1.2（手本の無い車両）で、元が取れる年 8.0 年。
 # 速さ 220km/h は飛行機の基準の速さ（1968 年で 433km/h）の半分ほどで、運賃は下限のまま変わらないので、引退年は置かない（docs/airport.md）
@@ -186,6 +198,7 @@ HELICOPTER = dict(
     yaml_comment="# Bell 212 級（胴の真ん中が基準点）。pak128 にヘリは無い。値の決め方は docs/airport.md。",
     payload=14, speed=220, power=1300, weight=5, gear=50, cost=73000, runningcost=3, intro_year=1968,
     real_length_m=13.2,
+    stop_offset={d: (x + HELICOPTER_BACK[d][0], y + HELICOPTER_BACK[d][1]) for d, (x, y) in ROTOR_STOP_OFFSET.items()},
 )
 # 貨物ドローン（#1081）。差し渡し 4.2m の実物を 2 倍（8.4m）にした。pak128 にドローンは無いので、値は自分で決めた:
 # 郵便 4、速さは実物の最高 80km/h 前後、runningcost は L*（90 升）が 65%。cost は docs/balance.md の 1.2（手本の無い車両）。
@@ -196,6 +209,7 @@ CARGO_DRONE = dict(
     yaml_comment="# 腕 8 本の機体（胴の真ん中が基準点）。pak128 にドローンは無い。値の決め方は docs/airport.md。",
     freight="Post", payload=4, speed=80, power=100, weight=1, gear=50, cost=12000, runningcost=1, intro_year=2025,
     real_length_m=8.4,
+    stop_offset=ROTOR_STOP_OFFSET,
 )
 ROTORCRAFT = (HELICOPTER, CARGO_DRONE)
 
