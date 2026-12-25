@@ -335,6 +335,14 @@ pak256_gas_station_1930
 給油所
 pak256_gas_station
 給油所
+pak256_iron_mine
+鉄鉱山
+pak256_steel_mill
+製鉄所
+pak256_builders_yard_1880
+建材店
+pak256_builders_yard
+建材店
 pak256_rail
 線路
 pak256_rail_elev
@@ -701,6 +709,10 @@ Oel
 原油
 Gasoline
 ガソリン
+Eisenerz
+鉄鉱石
+Stahl
+鋼材
 CATEGORY_01
 小口貨物
 CATEGORY_02

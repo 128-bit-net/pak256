@@ -50,6 +50,7 @@
 | 時計の文字盤 | `C1B1D1`（昼は薄紫 → 夜は `D3C380`） | 本社の時計台と役場の時計塔の文字盤だけ（`tools/lights.py` の `dial`）。明るい面に低い α で重ね、昼は打ち消す。暖色の `57656F` は明るい面では段が低くしか打ち消せず、日なたと日陰の面で夜の色が違った（[#1028](https://github.com/128-bit-net/pak256/issues/1028)） |
 | 作業灯 | `4D4D4D`（昼は暗い灰 → 夜は暖色） | 産業の構内の作業灯（`tools/lights.py` の `worklamp`）。白は昼も点に見え、1/4 以下の縮小で白い塊になった（[#1004](https://github.com/128-bit-net/pak256/issues/1004)）。灯は通路や戸口など意味のある所だけにする |
 | 尾灯 | `FF211D`（昼も夜も赤） | 車両と、滑走路の末端の灯、発電所の煙突の赤い灯、信号の赤、閉じた踏切の警報灯（`tools/ami_way_crossing.py`。本体の踏切に点滅は無いので、点いたまま） |
+| 溶けた鉄 | `FF211D` の上に `FFFF53` を半透明で重ねる（昼も夜も同じオレンジ） | 製鉄所の溶けた鉄。照り返しは `FF211D` を薄く重ねる（`tools/lights.py` の `molten`・`ember`） |
 | 黄 | `FFFF53`（昼も夜も黄） | 桟橋・運河の船着き場の標識の黄の印（`objects/station/blender/stop_sheet.py` の `sign_colors`）と、進入灯の灯（`objects/airport/draw_airport_large.py`） |
 | 信号 | `FF211D`・`FFFF53`・`01DD01`（昼も夜も同じ） | 信号の点いた灯の芯（`objects/signal/blender/render_signals.py` の `glow`） |
 

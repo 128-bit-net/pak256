@@ -217,6 +217,14 @@ pak256_gas_station_1930
 Filling Station
 pak256_gas_station
 Gas Station
+pak256_iron_mine
+Iron Ore Mine
+pak256_steel_mill
+Steel Mill
+pak256_builders_yard_1880
+Builders' Merchant
+pak256_builders_yard
+Builders' Merchant
 pak256_rail
 Railway Track
 pak256_rail_elev
@@ -583,6 +591,10 @@ Oel
 Crude Oil
 Gasoline
 Petrol
+Eisenerz
+Iron Ore
+Stahl
+Steel
 CATEGORY_01
 Piece goods
 CATEGORY_02
