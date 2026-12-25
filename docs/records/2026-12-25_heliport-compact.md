@@ -20,4 +20,5 @@
 - `simhalt.cc` の `haltestelle_t::find_free_position`（5290 行。`gr->suche_obj(d)==NULL` は 5315 行）は、飛行機が居る升を空きと数えない。呼び出し元の機体も除かない。
 - 探す位置は、着陸の滑走路の端から 2 升目（`append_landing_route` の `search_idx`）。このとき機体は 1 升手前（端から 3 升目）にいる。停車の升がそこで、ほかに停車の升が無いと起きる。
 - 再現: 離着陸場 1 升・停車の升・分かれ目の誘導路（格納庫の枝）・離着陸場 1 升の直線で、分かれ目の側の離着陸場に降りる向き（西風なら、東西の列で分かれ目が停車の升の西）に置き、ヘリを走らせる。`-log -debug 3` で `aircraft_t::find_route_to_stop_position(): no free position found!` が繰り返し出て、しばらくして「立ち往生しています」の知らせが出る。
-- 通り抜けの停車の升からは横へ道を出せない（`way_builder_t::check_building` が、直線の停留所の建物へは直線の向きの道だけを許す）ので、pak では避けられない。本体の直しは別に扱う。
+- 同じ見方は `haltestelle_t::is_reservable` と `reserve_position` にもある（`gr->suche_obj` で自分の機体も数える）。本体の課題は [128na/simutrans#56](https://github.com/128na/simutrans/issues/56)。
+- 通り抜けの停車の升からは横へ道を出せない（`way_builder_t::check_building` が、直線の停留所の建物へは直線の向きの道だけを許す）ので、pak では避けられない。本体の直しは上の課題で扱う。
