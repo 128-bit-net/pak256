@@ -32,12 +32,9 @@ def load_model(path):
 
 
 def clear():
-    """カメラと光以外の物と、材質を全部消す。"""
-    for o in list(bpy.data.objects):
-        if o.type not in ("CAMERA", "LIGHT"):
-            bpy.data.objects.remove(o, do_unlink=True)
-    for m in list(bpy.data.materials):
-        bpy.data.materials.remove(m)
+    """カメラと光以外の物と、材質を全部消す。
+    まとめて消す（batch_remove）。1 つずつ消すと、物の多い建物では変種ごとに数十秒かかる（#1143）。"""
+    bpy.data.batch_remove([o for o in bpy.data.objects if o.type not in ("CAMERA", "LIGHT")] + list(bpy.data.materials))
 
 
 def main():
