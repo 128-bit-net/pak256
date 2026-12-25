@@ -878,7 +878,7 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 版を出す前には、仕様の図も描き直す（`python -X utf8 site/figures/draw_spec_figures.py`。出力 `site/public/spec/` はコミットする）。図の文字の画素は環境の書体で変わるので（[layout.md](layout.md)）、クラウドでなく手元で流し、変わった図は開いて確かめる。
 
-版を出す前の起動・運送・前の版の保存データの確かめは、`tools/release_check.py` に確かめる版の zip（`--new`）と前の版の zip（`--prev`）を渡して流す。版ごとに道具を写して直さない。zip は CI の artifact `pak256-zip` か Release の物（手元で組むなら `tools/build.py` と `tools/package.py <版の名前>`）。zip の中身だけで起動し、右側通行で置く。保存データと `demo.sve` を読む段では、遊ぶ人と同じく道路名を書き換えない。
+版を出す前の起動・運送・前の版の保存データの確かめは、`tools/release_check.py` に確かめる版の zip（`--new`）と前の版の zip（`--prev`）を渡して流す。版ごとに道具を写して直さない。zip は CI の artifact `pak256-zip`（文書だけの push の実行には無いので、`build` が走った直近の実行の物）か Release の物（手元で組むなら `tools/build.py` と `tools/package.py <版の名前>`）。zip の中身だけで起動し、右側通行で置く。保存データと `demo.sve` を読む段では、遊ぶ人と同じく道路名を書き換えない。
 
 版を出す前には、[検証マップ](#検証マップtoolscheckmappy1167)も作る（`tools/checkmap.py` に `--version <出す版>` と `--prev <前の版のタグ>`、`--shots` を渡す）。終了コード 0 を確かめ、画面を開いて、欠け・壊れた絵・「足りない物」の窓が無いかを見る。版の確かめの記録に、置いた物と置けなかった物の数を残す。
 
@@ -926,7 +926,7 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 
 版を出す前に、前の版の保存データが読めることを確かめる。いつもの場面の読み込みの比べは、上の `release_check.py` が行う。下は、版ごとに足す確かめと読み方（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
 
-1. **物の名前を先に見る。** 前の版から消えた・変わった名前は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、今の main の CI の `build` のログの `[check_names]` の行（比べた版・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` を読む。一覧で通した物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
+1. **物の名前を先に見る。** 前の版から消えた・変わった名前は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、main の CI で `build` が走った直近の実行（文書だけの push では飛ぶ）の、`build` のログの `[check_names]` の行（比べた版・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` を読む。一覧で通した物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
 2. **無くなる物を置いた保存データを作る。** 前の版の zip の中身だけで起動し（`Game(build=…, root=…)`）、いつもの運送の場面に加えて、無くなる物を置き、それを使う路線も出して、`world.save_game` で保存する。いつもの場面のスクリプトを流すだけでは、消える物を確かめたことにならない。
 3. **保存データを渡す。** 検証環境には書かない。実行ファイル・DLL・`config/` などを写した環境を作業フォルダに作り、その `save/` に置いて `--env` に渡す（記録の `mkenv.py`）。
 4. **今の版で読み込み、走らせる。** 本体が止まらないか、置いた升の物（建物・車庫は `mo_depot_road`・`mo_depot_rail`・木）、停留所の一覧、編成と収入を、読み込みの前後で比べる。同じ位置の画面も撮る。物が消えるときは、代わりの物を置き直して直るかを見る。
