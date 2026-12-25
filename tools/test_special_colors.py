@@ -241,6 +241,12 @@ def problems(root, allowed):
             seen.add(name)
             with Image.open(path) as img:
                 got = used_colors(img)
+            # カーソルの絵（tools/station_cursors.py）は元のシートの 1 升を重ねた物なので、元のシートに許した色を使ってよい
+            if name.endswith("_cursor.png") and name not in allowed:
+                extra = got - set(allowed.get(name[:-len("_cursor.png")] + ".png", ()))
+                if extra:
+                    out.append(f"{name}: 許可の無い特別な色 {sorted(f'{v:06X}' for v in extra)}")
+                continue
             want = set(allowed.get(name, ()))
             if got - want:
                 out.append(f"{name}: 許可の無い特別な色 {sorted(f'{v:06X}' for v in got - want)}")

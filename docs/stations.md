@@ -11,7 +11,7 @@ pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の
 | `pak256_bus_stop` | `building` | `stop` | `road` | 旅客（`enables_pax`）・郵便（`enables_post`） | バス停 / Bus Stop |
 | `pak256_truck_stop` | `building` | `stop` | `road` | 貨物（`enables_ware`。旅客・郵便は扱わない） | トラックの荷役所 / Truck Loading Bay |
 
-- 値: `level` はバス停 2、トラックの荷役所 3（下の「`level` の決め方」）。登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は書かない。
+- 値: `level` はバス停 2、トラックの荷役所 3（下の「`level` の決め方」）。登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は下の「置くときのカーソル」。
 - 置き方と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。越えない線は pak256 の街の道路の縁石の外端の 0.159・0.841（[#334](https://github.com/128-bit-net/pak256/issues/334)）。描く帯は `draw_stops.py` の `FAR`・`BUS_FAR`・`NEAR`、線は `LINE_FAR`・`LINE_NEAR`。
 - 会社の色（#846）: バス停・トラックの荷役所・路面電車の停留所は、屋根は灰の折板で、縁だけを色1 にする（縁の上面は段 6、左下を向く面は段 5、右下を向く面は段 4。[#1011](https://github.com/128-bit-net/pak256/issues/1011)。色2 は無い。前は屋根の広い面が色1・縁の下の帯が色2 で、ユーザーの決定はバス停の「屋根の全面」、2026-12-22）。標識（バス停は赤・路面電車は緑・荷役所は黄）・ガラス・ベンチ・歩道は会社の色にしない。荷役所はバス停と、高さ 1m の積み降ろし場・壁とシャッターのある小屋・木箱・四角い標識で見分ける。
 - 検査 `tools/test_stations.py`: どの向きの絵も画面で線の内側に画素を置かないこと。`test_stop_roof_player_color` が 3 種の屋根の会社の色（8 向きの後ろの絵だけ。前の絵と道具の絵には無い）、`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。
@@ -141,7 +141,8 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 向き（道路・路面電車は 8 通り、線路・モノレールの駅は 16 通り。モノレールの貨物の駅は 16 通りで絵は 8 列）と、後ろと前の 2 層の決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「絵」。この pak の道具の並び:
 
 - シートは 4・8・16 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3 行 = 雪の後ろ、4 行 = 雪の前。#1026）。港も雪の行は道具の絵の行の下に、夏と同じ並びで置く。セルの名前は `<名前>.<行>.<列>`。
-- 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。`cursor` は書かない。
+- 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。
+- **置くときのカーソル**（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）: 駅・停留所・港・駅舎・空港の建物の全部に、`cursor` を書く。`tools/station_cursors.py` が、夏の絵（`backimage`・`frontimage`）の向き 1 つ（線路・モノレール・狭軌・広軌の旅客と貨物の駅で向きが 8 通りより多い物は 6、ほかは 0）の升 (0,0) を重ねて `<物>_cursor.png` を作り、表には `cursor: <物>_cursor.0.0,0,-16` と書く（高架の絵の位置指定は打ち消す）。2 升以上の物は、押した升（(0,0)）の絵だけ。シートを描き直したら `python -X utf8 tools/station_cursors.py` を流す（流し忘れと付け忘れは `tools/test_station_cursors.py` が落ちる）。
 
 ## 港（pak256 の物）
 
