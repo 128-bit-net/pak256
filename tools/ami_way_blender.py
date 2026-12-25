@@ -588,6 +588,8 @@ def lower_mouth():
     AMI の tunnel_sheet は躯体も線路の基準位置（地面の菱形より 1px の倍率分上。BALLAST_DY）で描くので、雪の土地では口の下の縁に
     地面が白い線で見えた（道路の坑口は地面にそろっている）。躯体を奥と手前に分ける描画（_split_portal。AMI が中で描くのは躯体と部品だけ）の
     あいだだけ基準位置を地面に戻し、持ち分も同じだけ下げる。中の線路と床は動かさない。穴の中の暗い壁も同じだけ下げる。
+    躯体の抜き形（車両の通る空間）も一緒に下がるので、手前の絵の口の上の縁は車両に 2px 深くかぶる（道路の坑口と同じ高さになる）。
+    AMI が躯体の基準位置を直したら二重に下がるので、呼ばれた時の基準位置が線路の位置でなければ止める。
     tunnel_portal の後（_split_portal を包んだ後）に呼ぶ。返す関数は、描いた後に当たりを確かめる。"""
     import bpy
     import numpy as np
@@ -598,6 +600,9 @@ def lower_mouth():
     hits, walls = set(), set()
 
     def lowered_split(cell, back_path, own, *rest):
+        cell_px = scope["CELL"]
+        if abs(bpy.context.scene.camera.data.shift_y - (ground - px - cell_px / 2) / cell_px) > 1e-5:
+            raise SystemExit("[ami_way] 坑口の躯体の基準位置が線路の位置でない（AMI が直していたら、坑口を下げる差し替えを外す）")
         set_anchor(ground)
         try:
             front = split(cell, back_path, np.roll(own, px, axis=0), *rest)
@@ -616,8 +621,9 @@ def lower_mouth():
     scope.update(_split_portal=lowered_split, render_cell=lowered_dark)
 
     def check():
-        if len(hits) != 8 * len(broad_ends()) or not walls:
-            raise SystemExit(f"[ami_way] 坑口を下げる差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: {sorted(hits)}")
+        if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {"m"}):
+            raise SystemExit("[ami_way] 坑口を下げる差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: "
+                             f"躯体 {sorted(hits)}・暗い壁 {sorted(walls)}")
 
     return check
 

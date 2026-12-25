@@ -14,7 +14,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_way  # noqa: E402
@@ -429,6 +429,43 @@ class CommittedTest(unittest.TestCase):
                 # 透明色だけのセルを指していない
                 if (ref, row, col) in drawn:
                     self.assertIsNone(sheet.crop(box).getcolors(1), (name, row, col))  # 2 色以上ある（1 色を超えると None で、そこで数えるのをやめる）
+
+
+class SeamTest(unittest.TestCase):
+    """コミットした絵の、地面や壁とそろえる所（#1210）。"""
+
+    def sheet(self, folder, name):
+        with Image.open(os.path.join(ami_way.ROOT, "infra", folder, name, name + ".png")) as im:
+            return im.convert("RGB")
+
+    def test_rail_tunnel_portals_sit_on_the_ground_like_road(self):
+        """線路・モノレールの坑口の上端は、道路の坑口（地面にそろう）と同じ高さ。下げる前は 2px 上だった。"""
+        def tops(folder, name):
+            im, out = self.sheet(folder, name), []
+            for row in (0, 2):   # 奥の絵（夏・雪）
+                for col in (2, 3, 4, 5):
+                    mask = ImageChops.difference(im.crop((col * 512, row * 512, col * 512 + 512, row * 512 + 512)),
+                                                 Image.new("RGB", (512, 512), (231, 255, 255)))
+                    out.append(mask.getbbox()[1])
+            return out
+
+        road = tops("road", "pak256_road_tunnel")
+        for folder, name in (("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"), ("wide", "pak256_wide_rail_tunnel")):
+            self.assertEqual(tops(folder, name), road, name)
+        # モノレールは穴の形が違い、向き e（4 列目）の上端は道路より 1px 下（下げる前から線路と 1px 違う）
+        self.assertEqual(tops("monorail", "pak256_monorail_track_tunnel"), [y + (i % 4 == 2) for i, y in enumerate(road)])
+
+    def test_bridge_ramp_foot_is_painted_like_the_abutment(self):
+        """坂の下端の床の下の帯は、鋼の色でなく下の壁（コンクリート）の色。"""
+        for folder, name, points, limit in (
+                ("road", "pak256_road_bridge", ((3932, 766), (3933, 771), (3939, 772)), 6),
+                ("rail", "pak256_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14),
+                ("narrow", "pak256_narrow_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14),
+                ("wide", "pak256_wide_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14)):
+            im = self.sheet(folder, name)
+            for xy in points:
+                rgb = im.getpixel(xy)
+                self.assertLessEqual(max(rgb) - min(rgb), limit, (name, xy, rgb))
 
 
 class LevelSheetTest(unittest.TestCase):
@@ -1235,7 +1272,7 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("lower = lower_mouth()\n"), 1)
-        for line in ("set_anchor(ground)", "np.roll(own, px, axis=0)", "set_anchor(ground - px)", "if len(hits) != 8 * len(broad_ends()) or not walls:"):
+        for line in ("set_anchor(ground)", "np.roll(own, px, axis=0)", "set_anchor(ground - px)", "if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {\"m\"}):"):
             self.assertIn(line, text)
 
     def test_tunnel_inside_hook_is_wired(self):
