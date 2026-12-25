@@ -1,6 +1,8 @@
 """redraw_check.py の検査。仮のリポジトリと小さいスクリプトで確かめる（本物の絵は描かない）。"""
 import contextlib
 import io
+import time
+import json
 import os
 import subprocess
 import sys
@@ -614,10 +616,10 @@ class BlenderTest(TempRepo):
             self.assertEqual(R.main(["--blender", "--content"]), 5)
         self.assertTrue(blender.call_args.kwargs["content_only"])
 
-    def test_main_rejects_blender_with_infra_or_jobs(self):
+    def test_main_rejects_blender_with_infra_or_a_bad_jobs(self):
         with mock.patch.object(R, "check_blender") as blender, contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(R.main(["--blender", "--infra"]), 2)
-            self.assertEqual(R.main(["--blender", "--jobs", "2"]), 2)
+            self.assertEqual(R.main(["--blender", "--jobs", "0"]), 2)
         blender.assert_not_called()
 
     def test_main_passes_exact_only_with_blender(self):
@@ -859,6 +861,120 @@ class SplitTest(TempRepo):
         with mock.patch.object(R.subprocess, "run") as run:
             R.render_blender(self.root, f"{self.SPLIT_SCRIPT}:shop")
         self.assertEqual(run.call_args.args[0][-1], "shop")
+
+
+class ParallelTest(TempRepo):
+    """--blender を並べて流しても、差の振り分けと記録が 1 本ずつと同じ（#1143）。"""
+    SCRIPTS = tuple(f"objects/{n}/blender/render_{n}.py" for n in ("a", "b", "c", "d"))
+
+    def setUp(self):
+        super().setUp()
+        for script in self.SCRIPTS:
+            self.put(script, "")
+            self.put(f"{script.split('/blender/')[0]}/table.tab", "old")
+        self.put(".gitignore", "build/\n")
+        R.git(self.root, "add", "-A")
+        R.git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "parallel")
+
+    def run_with(self, jobs, write=("b",), stray=None):
+        def render(root, script, device=None):
+            name = script.split("/")[1]
+            time.sleep(0.05)   # 重なるように
+            if name in write:
+                self.put(f"objects/{name}/table.tab", "new")
+            if name == stray:
+                self.put("objects/elsewhere.tab", "new")
+            return 1 if name == "d" else 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check_blender(self.root, self.SCRIPTS, render=render, jobs=jobs)
+        with open(os.path.join(self.root, R.MARKS), encoding="utf-8") as f:
+            units = sorted(json.load(f)["units"])
+        results = sorted(line.partition("（")[0] + line.partition("）")[2] for line in out.getvalue().splitlines()
+                         if "成功" in line or "失敗（" in line)
+        R.git(self.root, "checkout", "-q", "--", "objects")
+        R.git(self.root, "clean", "-qfd", "objects")
+        return code, units, results
+
+    def test_the_same_results_as_one_at_a_time(self):
+        one, two = self.run_with(1), self.run_with(3)
+        self.assertEqual(one, two)
+        self.assertEqual(two[0], 1)
+        self.assertEqual(two[1], sorted(self.SCRIPTS[i] for i in (0, 2)))
+
+    def test_pictures_written_outside_the_folder_are_judged_and_restored(self):
+        """駅は狭軌などの置き場にも、車庫は infra/ にも書く。並べても、差の振り分けと戻しと記録は 1 本ずつと同じ。"""
+        from PIL import Image
+
+        rail = "objects/station/rail_stops/blender/render_rail.py"
+        depots = "objects/station/depots/blender/render_depots.py"
+        pictures = {rail: "objects/station/narrow_stops/n.png", depots: "infra/rail/d/d.png"}
+
+        def save(rel, level=6):
+            path = os.path.join(self.root, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            Image.new("RGBA", (32, 32), (10, 20, 30, 255)).save(path, compress_level=level)
+
+        for script, picture in pictures.items():
+            self.put(script, "")
+            save(picture)
+        R.git(self.root, "add", "-A")
+        R.git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "outside")
+
+        def render(root, script, device=None):
+            save(pictures[script], level=0)   # 画素は同じで、バイトだけが違う
+            time.sleep(0.05)
+            return 0
+
+        for jobs in (1, 2):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = R.check_blender(self.root, (rail, depots), render=render, jobs=jobs)
+            with open(os.path.join(self.root, R.MARKS), encoding="utf-8") as f:
+                units = sorted(json.load(f)["units"])
+            self.assertEqual((code, units, R.changes(self.root, R.BLENDER_OUTPUT_DIRS)), (0, [depots, rail], []), out.getvalue())
+
+    def test_station_scripts_that_share_a_folder_are_one_group(self):
+        units = ["objects/station/rail_stops/blender/render_rail.py",
+                 "objects/station/monorail_stops/blender/render_monorail_freight.py"]
+        self.assertEqual(R.parallel_groups(units), [units])
+
+    def test_jobs_is_passed_through_and_defaults_to_one(self):
+        self.assertEqual(R.parse_blender_args([])["jobs"], 1)
+        self.assertEqual(R.parse_blender_args(["--jobs", "3"])["jobs"], 3)
+
+    def test_output_is_handed_over_whole_when_asked(self):
+        self.put("say.py", "print('one')\nprint('two')\n")
+        shown = []
+        self.assertEqual(R.render_blender(self.root, "say.py", show=shown.append), 0)
+        self.assertEqual(shown, ["one\ntwo"])
+
+    def test_nothing_new_starts_after_an_error(self):
+        started = []
+
+        def render(root, script, device=None):
+            name = script.split("/")[1]
+            started.append(name)
+            if name == "a":
+                raise RuntimeError("boom")
+            time.sleep(0.3)
+            return 0
+
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError):
+            R.check_blender(self.root, self.SCRIPTS, render=render, jobs=2)
+        self.assertLessEqual(set(started), {"a", "b"})
+
+    def test_a_change_nobody_owns_drops_the_marks(self):
+        code, units, _ = self.run_with(3, stray="a")
+        self.assertEqual((code, units), (1, []))
+
+    def test_units_that_share_a_folder_are_one_group(self):
+        units = ["objects/x/blender/render_a.py", "objects/x/blender/render_b.py",
+                 "objects/t/blender/render_buildings.py:office", "objects/t/blender/render_buildings.py:office_brick",
+                 "objects/y/blender/render_y.py", "objects/y/z/blender/render_z.py"]
+        self.assertEqual(R.parallel_groups(units),
+                         [units[:2], [units[2]], [units[3]], units[4:]])
 
 
 class NearDiffTest(TempRepo):
