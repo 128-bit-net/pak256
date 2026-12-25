@@ -52,7 +52,7 @@
   止まった物の書きかけや差のある絵が残って「流す前から変更のある」と止まったら、その絵を `git checkout` で戻してから流す。
 - 既定: GPU と CPU の描き方の差（Cycles の画素は装置・Blender の版・CPU で少し変わる。#787）を許す。PNG で、大きさ・モードが同じで、
   見える画素の差が NEAR_MAX・NEAR_GT8・NEAR_MEAN に、透明と不透明の入れ替わりが NEAR_FLIP に収まるものを「差なし」とし、違う画素の割合と
-  最大の差を出す。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
+  最大の差を出す。差なしとした PNG は、流す前の中身に戻す（作業ツリーに変更を残さない。差のある絵は描いた物を残す）。それを超えたら差にする（形や色を変えたときは出る）。クラウドの Blender（bpy。CPU）の絵も、この幅に収まる（#786）。
   幅の決め方は docs/blender-art.md の「検査の許す幅」。
 - --exact: CPU に固定して（PAK256_BLENDER_DEVICE=cpu）描き、画素まで完全一致（差 1 でも差）を確かめる。コミット済みの絵は CPU の絵と同じ物があるので（#799 で直した 13 枚は GPU の絵で、差として出る）、
   描き方を変えていないことの確かめや、古い絵（CPU）の物に使う。
@@ -455,6 +455,22 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
     return report(root, after, content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
 
 
+def near_line(path, found):
+    """幅の内の PNG の 1 行（found は near_diff の戻り値）。"""
+    return (f"[redraw] 幅の内{'（物ごとの幅）' if path in NEAR_EXCEPTIONS else ''}: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
+            f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
+
+
+def restore(root, status, path, near):
+    """差に数えない PNG を、流す前の中身（コミットの物）に戻す。流す前に変更の無かったファイルにだけ呼ぶこと。"""
+    found = near_diff(root, status, path) if near else None
+    if found:
+        print(near_line(path, found))
+    data = git(root, "show", f"HEAD:{path}")
+    with open(os.path.join(root, path), "wb") as f:
+        f.write(data)
+
+
 def report(root, after, content_only, failure, near=False, unchecked=None):
     """差と失敗を出して、終了コード（0 か 1）を返す。
     near: GPU と CPU の描き方の差の幅（near_diff）に収まる PNG は、違う画素の割合と最大の差を出して差に数えない。
@@ -469,8 +485,7 @@ def report(root, after, content_only, failure, near=False, unchecked=None):
             found = near_diff(root, status, path)
             if found:
                 passed.append((status, path))
-                print(f"[redraw] 幅の内{'（物ごとの幅）' if path in NEAR_EXCEPTIONS else ''}: {path}: 違う画素 {found[0]} 個（見える画素の {found[0] / max(found[4], 1):.1%}）・最大の差 {found[1]}・"
-                      f"8 を超える画素 {found[2]:.3%}・平均の差 {found[3]:.3f}・透明の入れ替わり {found[5]} 画素（差に数えない）")
+                print(near_line(path, found))
         after = [d for d in after if d not in passed]
         print(f"[redraw] 幅の内の PNG {len(passed)} 枚は差に数えない（最大の差 {NEAR_MAX} 以下・8 を超える画素 {NEAR_GT8:.1%} 以下・平均の差 {NEAR_MEAN} 以下・透明の入れ替わり {NEAR_FLIP:.2%} 以下・{NEAR_BLOCK} 四方の区画で差が {NEAR_BLOCK_STEP} を超える画素 {NEAR_BLOCK_MAX} 以下・入れ替わり {NEAR_BLOCK_FLIP} 以下。うち物ごとの幅 {sum(1 for _, p in passed if p in NEAR_EXCEPTIONS)} 枚は NEAR_EXCEPTIONS の幅）")
 
@@ -777,6 +792,7 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
 
         scene = redraw_scene.Scene(root, BLENDER_SCRIPTS, lambda s: split_keys(root, s), base) if changed and not exact else None
     failed = []
+    restored = 0   # 差に数えないので流す前の中身に戻した数
     same = []   # 場面が同じで描かなかった物
     start = time.monotonic()
     for script in scripts:
@@ -795,6 +811,12 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         code = render(root, script, "cpu") if exact else render(root, script)
         new = {p: v for p, v in dirty(root).items() if old.get(p) != v}
         differs = [p for p, (status, _) in new.items() if not same_enough(root, status, p, content_only, not exact)]
+        if not code:   # 差に数えない絵は残さない（手で戻す手間と、誤ってコミットする心配を無くす）。流す前から変更のある物は触らない
+            back = [p for p in new if p not in differs and p not in old]
+            for p in back:
+                restore(root, new[p][0], p, not exact)
+                del new[p]
+            restored += len(back)
         print(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）"
               + ("" if code else f"・差がある: {' '.join(differs)}" if differs else "・差は無い"), flush=True)
         if code:
@@ -805,6 +827,8 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         save_marks(root, mark, done)
     if scene:
         print(f"[redraw] 場面が基点と同じで描かなかった {len(same)} 本・描いた {len(scripts) - len(skip) - len(same)} 本")
+    if restored:
+        print(f"[redraw] 差に数えない PNG {restored} 枚は、流す前の中身に戻した")
     print(f"[redraw] Blender の {len(scripts) - len(skip)} 本を {time.monotonic() - start:.1f} 秒で流した")
     code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
