@@ -11,10 +11,13 @@ from parts import _make_consistent, bmat, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
-STOP = (0.50, 0.50, 0.97, 0.97)   # 停まる円の中心（つながる辺からの距離。draw_airport.py の STOP_AT と同じ）
+HOLD = (0.50, 0.50, 0.984, 0.984)  # 機体の基準点（胴の真ん中）が止まる所（つながる辺からの距離。升。ゲームの画面で測った）
+AHEAD = 2.16                       # 基準点から、そりの中心（2.47m）と回転翼の軸（1.85m）の間までの、前への距離（m）
+STOP = tuple(h + AHEAD / 26.4 for h in HOLD)   # 停まる円の中心（つながる辺からの距離。1 を超えると升の外。案 B）
 R0, R1 = 5.0, 5.6                  # 停まる円の線の内側・外側の半径（m）
 X0, X1, Y0, Y1 = -12.8, -9.3, -0.6, 9.4   # 待合の小屋（奥行き 3.5m・長さ 10m）。軒の先まで、回転翼（半径 7m）の外に置く
 EAVE = 1.25                        # 乗り場の側の軒の出（m）
+PAD, FILLET, KERB = 6.6, 1.8, 0.30   # 升の外へ張り出す舗装: 半径・升の辺とのすみの丸み・縁石の幅（m）
 BAYS = 5                           # 正面のガラスの区切り
 DOOR = 2                           # 戸のある区切り（北から数えて 0 始まり）
 SOCK = (-10.9, -9.9, 7.4)          # 吹き流しの柱 (x, y, 高さ)
@@ -25,7 +28,7 @@ LIT = (("lit_low", "glass", "warm_dim"), ("lit_high", "glass_hi", "warm_dim"), (
 
 # ---------- 地面 ----------
 def clipped(pts, y0):
-    """多角形 pts の y >= y0 の部分（円の、升からはみ出す分を切る）。"""
+    """多角形 pts の y >= y0 の部分。"""
     out = []
     for (xa, ya), (xb, yb) in zip(pts, pts[1:] + pts[:1]):
         if ya >= y0:
@@ -37,6 +40,28 @@ def clipped(pts, y0):
 
 def circle(cy, r, n=96):
     return [(r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def pad_outline(cy, r, f, n=64):
+    """升の手前の辺（y = -T）から張り出す丸い舗装の輪郭。中心 (0, cy)・半径 r で、升の辺とのすみは半径 f で丸める。"""
+    fy = -T - f                                        # すみの丸みの中心の y
+    fx = math.sqrt((r + f) ** 2 - (fy - cy) ** 2)
+    a0 = math.atan2(fy - cy, fx)                       # 丸い舗装と、すみの丸みの接する向き
+    k = n // 4
+    right = [(fx + f * math.cos(t), fy + f * math.sin(t)) for t in (math.pi / 2 + (math.pi / 2 + a0) * i / k for i in range(k + 1))]
+    arc = [(r * math.cos(t), cy + r * math.sin(t)) for t in (a0 - (math.pi + 2 * a0) * i / n for i in range(1, n))]
+    return right + arc + [(-x, y) for x, y in reversed(right)]
+
+
+def bulge(sc, cy):
+    """升の外へはみ出す円の下の舗装。縁石で縁を締め、目地は升の中の目地の続きに引く。"""
+    out, inn = pad_outline(cy, PAD, FILLET), pad_outline(cy, PAD - KERB, FILLET + KERB)
+    flat(sc, out, 0.0, "curb", "kerb")
+    flat(sc, inn, 0.004, "pave", "pave")
+    for (xa, ya), (xb, yb), (xc, yc), (xd, yd) in zip(inn, inn[1:], pad_outline(cy, PAD - KERB - 0.14, FILLET + KERB + 0.14)[1:], pad_outline(cy, PAD - KERB - 0.14, FILLET + KERB + 0.14)):
+        flat(sc, [(xa, ya), (xb, yb), (xc, yc), (xd, yd)], 0.010, "pavejoint", "kerbjoint")
+    for x in (uv(1 / 3), uv(2 / 3)):                   # 升の中の縦の目地の続き
+        rect(sc, x - 0.1, x + 0.1, cy - math.sqrt((PAD - KERB) ** 2 - x * x), -T, 0.012, "pavejoint")
 
 
 def disc(sc, cy, r, z, m, lo):
@@ -59,10 +84,13 @@ def ground(sc):
     sc.M["spot"] = bmat("hp_spot", (0.300, 0.288, 0.254), sc.P, rough=0.95, spec=0.15, noise=(0.5, 0.04))
     rect(sc, lo, hi, lo, hi, 0.0, "pave", "pave")
     cy = uv(1 - STOP[sc.layout])
+    if cy - R1 < -T:                                   # 出口の辺で止まる向き: 円を切らずに、升の外へ舗装を張り出す
+        bulge(sc, cy)
+        lo = cy - PAD
     disc(sc, cy, R1 - 0.1, 0.006, "spot", lo)          # 円の中は少し暗い舗装（明るい舗装の上で黄色の線を読ませる）
     for t in (1 / 3, 2 / 3):
-        rect(sc, uv(t) - 0.1, uv(t) + 0.1, lo, hi, 0.012, "pavejoint")
-        rect(sc, lo, hi, uv(t) - 0.1, uv(t) + 0.1, 0.018, "pavejoint")
+        rect(sc, uv(t) - 0.1, uv(t) + 0.1, -hi, hi, 0.012, "pavejoint")
+        rect(sc, -hi, hi, uv(t) - 0.1, uv(t) + 0.1, 0.018, "pavejoint")
     ring(sc, cy, R0, R1, 0.028, "yellow", lo)
     disc(sc, cy, 0.8, 0.028, "yellow", lo)             # 基準点の止まる所
     rect(sc, -0.42, 0.42, cy + R1 - 0.05, hi, 0.036, "yellow", "lead")

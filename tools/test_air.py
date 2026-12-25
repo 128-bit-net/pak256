@@ -5,6 +5,7 @@ import ast
 import contextlib
 import importlib.util
 import io
+import math
 import os
 import re
 import sys
@@ -31,6 +32,7 @@ def load(name, *path):
 
 
 airport = load("draw_airport", "airport", "draw_airport.py")
+airport_large = load("draw_airport_large", "airport", "draw_airport_large.py")
 aircraft = load("draw_aircraft", "vehicle", "air", "draw_aircraft.py")
 sign = load("draw_airport_sign", "airport", "draw_airport_sign.py")
 
@@ -157,7 +159,38 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(airport.heliport_colour(ribi, 0.5, 0.5) == airport.EDGE_LINE, marked, ribi)
 
     def test_heliport_stop_circle(self):
-        self.assertEqual(model_value("heliport_stop", "STOP"), tuple(airport.STOP_AT[s] for s in airport.SIDES))
+        # 機体の基準点の止まる所（HOLD）は空港の駅の STOP_AT とそろえる（丸の中心は、そこから AHEAD だけ前。#1161）
+        for side, hold in zip(airport.SIDES, model_value("heliport_stop", "HOLD")):
+            self.assertAlmostEqual(hold, airport.STOP_AT[side], delta=0.02)
+        # 絵の丸: 4 向きとも、機体の位置の前の中心のまわりに、切れずに黄色い（線の真ん中の半径）
+        stop = [h + model_value("heliport_stop", "AHEAD") / 26.4 for h in model_value("heliport_stop", "HOLD")]
+        centres = ((0.5, 1 - stop[0]), (1 - stop[1], 0.5), (0.5, stop[2]), (stop[3], 0.5))  # 南・東・北・西につながる
+        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
+        with Image.open(os.path.join(OBJ, "airport", "heliport_stop", "heliport_stop.png")) as im:
+            sheet = im.convert("RGB")
+        for i, (cu, cv) in enumerate(centres):
+            for k in range(32):
+                a = 2 * math.pi * k / 32
+                u, v = cu + radius * math.cos(a), cv + radius * math.sin(a)
+                r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
+                self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
+
+    def test_large_runway_end_bars_keep_their_spacing_across_tiles(self):
+        """大型の滑走路の端の横断帯は、中央の升と両脇の路肩の升を通して、幅と間が 1.8m（中心をまたぐ所は 3.6m）のまま（#1161）。"""
+        large, m = airport_large, airport_large.M
+        t = sum(large.BAR_T) / 2
+        xs = [i * 0.05 + 0.025 for i in range(-600, 600)]     # 滑走路の中心からの位置（m）
+        painted = []
+        for x in xs:
+            if abs(x) < m / 2:
+                painted.append(large.runway_colour(large.S, 0.5 + x / m, t) == large.WHITE)
+            else:
+                side = "front" if x > 0 else "back"            # 南北の滑走路の東・西の路肩
+                u = (abs(x) - m / 2) / m if x > 0 else 1 - (abs(x) - m / 2) / m
+                painted.append(large.shoulder_colour("rwsh", side, "ns", large.S, u, t) == large.WHITE)
+        self.assertEqual(painted, [large.bar_paint(abs(x)) for x in xs])
+        edges = [(a + b) / 2 for a, b, p, q in zip(xs, xs[1:], painted, painted[1:]) if p != q]
+        self.assertEqual([round(b - a, 1) for a, b in zip(edges, edges[1:])], [1.8] * 11 + [3.6] + [1.8] * 11)
 
     def way_cell(self, key, ribi):
         with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
@@ -184,14 +217,16 @@ class AirportTest(unittest.TestCase):
                         self.assertTrue(0 <= (b + a) / 2 < 1 and 0 <= (b - a) / 2 < 1, (key, ribi, x, y))
 
     def test_way_reaches_connected_sides_only(self):
-        """絵は、つながる辺（番号の北 1・東 2・南 4・西 8）まで届く。滑走路の端だけは、反対の辺の手前まで延びる。"""
+        """絵は、つながる辺（番号の北 1・東 2・南 4・西 8）まで届く。滑走路の端だけは、反対の辺の手前まで延びる。
+        誘導路の行き止まりは、反対の辺まで届く（#1161）。"""
         edges = {1: (0.5, 0.01), 2: (0.99, 0.5), 4: (0.5, 0.99), 8: (0.01, 0.5)}  # 辺の中ほどの (u, v)
         for key in airport.WAYS:
             for ribi in range(16):
                 px = self.way_cell(key, ribi).load()
                 for bit, (u, v) in edges.items():
                     painted = px[round(128 + (u - v) * 128), round(128 + (u + v) * 64)] != airport.CLEAR
-                    self.assertEqual(painted, bool(ribi & bit), (key, ribi, bit))
+                    end = key == "taxiway" and ribi in edges and bit == {1: 4, 2: 8, 4: 1, 8: 2}[ribi]
+                    self.assertEqual(painted, bool(ribi & bit) or end, (key, ribi, bit))
 
     def building(self, key):
         with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
