@@ -18,6 +18,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2  # PR では HEAD が main との合わせコミットで、HEAD^1 が基点
+
+      - name: 足した記録の画像の大きさ
+        if: github.event_name == 'pull_request'
+        run: python3 tools/record_image.py --check HEAD^1
 
       - name: 道具の版を読む
         run: |

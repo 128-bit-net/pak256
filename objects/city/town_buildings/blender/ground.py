@@ -20,6 +20,8 @@ from parts_corner import outset, poly
 from parts_ground import EDGE, H, Site
 from site_apartment import apartment_tile_corner, apartment_tile_yard
 from site_apartment_2 import apartment_corner, apartment_gable_corner, apartment_gable_yard, apartment_yard
+from site_house_wide import house_wide_corner, house_wide_yard
+from site_workshop import workshop_corner, workshop_yard
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELL = 256
@@ -111,7 +113,8 @@ def house_wide(s):
     s.box("slab", 8.3, 10.9, -0.7, -0.35, 0.16)                          # 車止め
     for i, (x, y, q) in enumerate(((-9.6, 7.0, 0.9), (-8.2, 8.0, 0.75), (-9.4, 8.9, 0.7), (4.6, 9.6, 0.7), (3.4, 10.4, 0.6))):
         s.bush(x, y, q, q * 1.15, i)
-    s.tree(-9.8, -1.0, 4.4, 1.7, 31)
+    if not s.layout:   # 番号 1〜7 の木は建物のモデル側にある
+        s.tree(-9.8, -1.0, 4.4, 1.7, 31)
 
 
 def row_house(s):
@@ -444,6 +447,7 @@ SITES.update({name: getattr(site, name) for name, site in ERAS.items()})
 TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
           "apartment_gable": (apartment_gable_yard, apartment_gable_corner), "apartment": (apartment_yard, apartment_corner),
+          "workshop": (workshop_yard, workshop_corner), "house_wide": (house_wide_yard, house_wide_corner),
           "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
           **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))

@@ -68,10 +68,10 @@ def build(variant):
     return turns.turn(P, n)
 
 
-def materials(P):
+def materials(P, wall=(0.82, 0.60, 0.40)):
     """材質。色は今の絵の壁 (222,196,168)・屋根 (96,90,96) に寄せた。汚れは地面から 0.4〜1.4m だけ"""
     m = {
-        "wall": bmat("plaster", (0.82, 0.60, 0.40), P, rough=0.92, spec=0.15, noise=(2.2, 0.06), bump=(60, 0.12),
+        "wall": bmat("plaster", wall, P, rough=0.92, spec=0.15, noise=(2.2, 0.06), bump=(60, 0.12),
                      streak=(1.6, 0.07), grime=(0.18, 0.4, 1.4)),
         "stone": bmat("plinth", (0.30, 0.29, 0.27), P, rough=0.95, noise=(6, 0.1), bump=(60, 0.3)),
         "trim": bmat("trim", (0.75, 0.74, 0.70), P, rough=0.55),
@@ -223,7 +223,7 @@ def back_side(P, m, x0, y0, bays):
 # ---------- 角の形（番号 4〜7） ----------
 def corner_row(P, season, n):
     """角に沿う L 字の長屋。番号 4 の向き（+y と +x が道）で作る"""
-    m = materials(P)
+    m = materials(P, wall=(0.51, 0.60, 0.47))   # 角の土地の棟は薄い灰緑の壁（#1120。番号 0〜3 と別の棟に見せる）
     winter = season == "winter"
     plan = [(CO, CN), (CN, CN), (CN, CO), (CE, CO), (CE, CCUT), (CCUT, CE), (CO, CE)]
     poly("plinth", outset(plan, 0.04), 0, 0.44, m["stone"], P)

@@ -153,7 +153,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_town_buildings.py` | 街の建物の季節の絵の添字（4 枚: 夏・秋・冬・春。冬だけが右の絵）、影と敷地、夜の灯りの検査（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
 | `test_attraction.py` | 競技場（観光地）の表と絵の検査: スクリプトの出力と同じか、街の成長で建つ値と登場年、向き・升・季節の参照、夜の灯り、訳（[buildings.md](buildings.md) の「観光地」。Pillow・PyYAML が要る） |
 | `test_large_buildings.py` | 2×2 の大きな市内建築物の表と絵の検査: スクリプトの出力と同じか、段と年、向きと季節の参照、敷地の下の辺、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
-| `test_town_blocks.py` | 正方形でない街の建物（店の列・L 字の角地）の表と絵の検査: スクリプトの出力と同じか、全部の向き・升・季節に絵があるか、敷地の辺と穴、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
+| `test_town_blocks.py` | 正方形でない街の建物と再開発の塔の表と絵の検査: スクリプトの出力と同じか、全部の向き・升・季節に絵があるか、敷地の辺と穴、夜の灯り、訳（[buildings.md](buildings.md)。Pillow・PyYAML・numpy が要る） |
 | `test_building_turns.py` | 街の建物の向きの番号と道の方角の対応（本体が選ぶ番号の正面が道を向くか。[buildings.md](buildings.md)。Blender は使わない） |
 | `layout_shot.py` | 8 向きの街の建物を、道の 8 通りの升に 1 棟ずつ建て、本体が選んだ番号を書き込んだ図を作る（[buildings.md](buildings.md)。ゲームを起動する。Pillow が要る） |
 | `test_headquarters.py` | 本社 3 段の表と絵の検査: スクリプトの出力と同じか、`hq_level` が 0 から抜けなく並ぶか、値段が段ごとに上がるか、4 つの向き・全部の升・季節の絵、旗の動くタイルと旗どうしのすき間、会社の色1・色2 のほかの特別な色が無いか、足跡、訳（[buildings.md](buildings.md) の「本社」。Pillow・PyYAML が要る） |
@@ -228,6 +228,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
+| `record_image.py` | 記録（`docs/records/`）に残す画像を決まりの形にする道具と、大きすぎる画像の検査（下の「記録の画像」） |
+| `test_record_image.py` | `record_image.py` の検査（幅・形式・透けを保つこと・足した画像だけを見ること） |
 | `art_history.py` | 版のタグの絵のシートから同じコマを切り抜いて並べる（絵の移り変わりの画像。[art-history.md](art-history.md)） |
 | `art_history_vehicles.json` | `art_history.py` の車両の設定（並べる物と版） |
 | `art_history_rail.json` | `art_history.py` の線路と架線の設定（並べる形と版） |
@@ -239,7 +241,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `art_history_roads.json` | `art_history.py` の道路・橋・トンネルの設定（並べる物と版） |
 | `test_art_history.py` | `art_history.py` の検査（中央合わせ・白線・夜の色） |
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
-| `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、坂を 0・1・2 段にした直線の線路で編成を往復させ、通過時間から坂での速さと遅れを測る試験（`slope.nut`・`slope_run.py`・`slope_table.py`。#811）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
+| `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、坂を 0・1・2 段にした直線の線路で編成を往復させ、通過時間から坂での速さと遅れを測る試験（`slope.nut`・`slope_run.py`・`slope_table.py`。#811）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。版の確かめの extra の場面の旅客の線 `extra.nut`（α0.19 で足した物。#1133）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 
 物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 線路の車両の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品）。
 
@@ -515,6 +517,26 @@ CI の `build` ジョブは、`package.py` の後に `tools/check_zip.py` で作
 - 道路名: zip の中の `config/simuconf.tab` の `city_road[n]`・`intercity_road[n]` の名前の道路が pak にある。どちらも `[0]` の行が要る。
 
 見ないもの: 道の登場・退役の年、道路と線路のほかの道。本体は地上の普通の道が無くても高架などで代わりにして起動するが、この検査は失敗にする。道の種類は pak の中の道の節を直に読むので（`makeobj list` の表には出ない）、makeobj を上げて節の版が変わると失敗する（`check_zip.py` の `WAY_VERSION`・`WAY_WTYP_AT` を直す）。
+
+## 記録の画像
+
+`docs/records/` に足す画像の決まり（[#1147](https://github.com/128-bit-net/pak256/issues/1147)）。画像は追跡ファイルの大部分を占め、消しても履歴に残るので、足す時に小さくする。前からある画像は変えない。
+
+- **形**: 横 1600px まで。超える物は、縮めるより見せる所を切り出す。ゲームや Blender の画面は JPEG（品質 90・色の間引きなし）、色の少ない図や表は PNG。下の道具が小さい方を選ぶ。
+- **枚数の目安**: 1 つの issue で 20 枚・5MiB まで。
+- **案の絵**: 1 回の案につき、全部の案に名前を付けて並べた 1 枚と、採った案の絵を残す。案ごとのコマは残さず、描くスクリプトを残す。
+- **決まりの外**: 画素で比べる図（描き直しの差・等倍で 1px を見る絵・会社の色や特殊色の値を見る絵）は、下の道具に通さず、要る所だけを切り抜いた元の色の PNG で置く（縮めると画素が混ざる）。大きさの検査はこの図にも掛かる。ゲームに入る絵（`objects/`・`infra/` のシート）もこの決まりの外。
+- **256 色には減らさない**: 夜と雪の画面で比べると、面積の小さい色（黄色いクレーン・赤と白の日よけ）が別の色に化けた。
+
+```
+python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする。PNG が JPEG になると名前が変わるので、文書のリンクも直す
+```
+
+- **よい例**: ゲームの画面を撮ったら道具を通してから、記録の md にリンクする。
+- **だめな例**: 2500px の画面を PNG のまま何枚も置く。案のコマを 1 枚ずつ全部残す。
+- **効き目**: 2026-12-20〜25 の記録の画像 1624 枚に当てると、581MiB が 366MiB になる（215MiB、37% 減。幅と形式だけで、枚数の目安と案の絵の分は含まない）。1 つの記録では、競技場（`2026-12-25_stadium-game`）の 6 枚が 4.4MiB から 3.3MiB になる。
+- **検査**: docs-lint の workflow が、PR で足した画像に 1.5MiB を超える物があると失敗にする（`tools/record_image.py --check`）。前からある画像は見ない。超えるときは、切り出すか分ける（動く GIF・WebP は道具が扱わないので、短くする）。
+- **道具が書き換えない物**: 縮めると元より大きくなる絵（線の細い図など）、動く絵、16 ビットの絵。幅が超えるなら切り出す。
 
 ## 公開のサイト
 

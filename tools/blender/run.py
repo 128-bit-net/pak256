@@ -64,6 +64,10 @@ def main():
             common.render_tile_ids(os.path.join(outdir, f"{v}_tiles.png"), *mod.TILES)
         if any("pc_step" in m or "pc_zone" in m for m in bpy.data.materials):
             common.render_mask(os.path.join(outdir, f"{v}_mask.png"))
+        if common.has_glows():
+            common.render_glow_mask(os.path.join(outdir, f"{v}_glow.png"))
+        elif os.path.isfile(os.path.join(outdir, f"{v}_glow.png")):
+            os.remove(os.path.join(outdir, f"{v}_glow.png"))
         if common.has_lights():
             common.render_light_mask(os.path.join(outdir, f"{v}_light.png"))
         elif os.path.isfile(os.path.join(outdir, f"{v}_light.png")):

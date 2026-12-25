@@ -698,6 +698,21 @@ class StationHouseTest(unittest.TestCase):
             with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
                 yield mod, base, key, yaml.safe_load(f)
 
+    def test_street_lamp_glow(self):
+        """4 つの向き × 夏・雪の front に、街灯の足元の淡い光がある（#1126）。窓の灯りの段は lights.MIN_LEVEL より下がらないので、それより薄い画素で見分ける。"""
+        from PIL import Image
+        import lights
+        for D, base, key, _ in self.load():
+            n = D.HOUSES[key]["tiles"]
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            for row in (2, 3):
+                for i in range(4):
+                    part = im.crop((i * n * 256, row * 256, (i + 1) * n * 256, (row + 1) * 256))
+                    faint = sum(1 for p in part.get_flattened_data()
+                                if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
+                    self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
+
     def test_tables_and_sheets(self):
         from PIL import Image
         seen = []

@@ -21,7 +21,7 @@ import parts_variants as V  # noqa: E402
 import parts_ground  # noqa: E402
 import parts_town_b as TB  # noqa: E402
 import parts_town_c as TC  # noqa: E402
-from common import cyl, light_mat, mat  # noqa: E402
+from common import cyl, glow_point, light_mat, mat  # noqa: E402
 from parts import _make_consistent, bmat, mesh_obj, roof_courses, slab, snow_courses, snow_mat, wbox  # noqa: E402,F401
 from common import G  # noqa: E402
 
@@ -132,7 +132,8 @@ class House(parts_ground.Site):
             on(side, p, c0 + 0.17, c0 + lw - 0.17, 0.02, 0.16, z + 0.75, z + h - 0.18, light_mat(g, lit), "leafglass")
 
     def lamp(self, x, y, z=0.0, h=3.6, arms=((1, 0), (-1, 0))):
-        """駅前の街灯（駅の街灯と同じ色。頭は夜に点く）。"""
+        """駅前の街灯（駅の街灯と同じ色。頭は夜に点く）。足元の舗装には淡い光を置く（#1126）。"""
+        glow_point(x, y, z, parent=self.P)
         self.b(x - 0.24, x + 0.24, y - 0.24, y + 0.24, z, z + 0.32, "post", name="lampbase")
         self.b(x - 0.1, x + 0.1, y - 0.1, y + 0.1, z, z + h, "post", name="lamppost")
         for ax, ay in arms:

@@ -377,6 +377,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - **一時停止は `debug.pause()`、戻すのは `debug.set_game_speed(<速さ>)`。** `debug.pause()` を呼ぶと止まり（`debug.is_paused()` が `true`、ゲームの刻みが進まない）、戻す専用の命令は無いが、`debug.set_game_speed(1)` で動き出し `is_paused()` が `false` になった（#412）。止めている間も、`run_squirrel`（`gui.jump`・`get_pos`）と `@capture` は効いた。動く列車を `pause()` で狙って止める流れは試していない。`--send` 1 回ごとに Python の起動と見張りの待ち（約 0.3 秒）が挟まり、位置も先頭の升までしか読めないので、狙った升で止めるのは当てにしない（駅で止める）。ネットワークゲームでは効かない。
 - 駅の名札（`land stop 1 駅`）が写る。消すには起動のとき `--simuconf "show_names = 0"`（自作の Python からは `Game(…, simuconf_extra=["show_names = 0"])`）。
 - 場面を作った直後の絵は建設中の絵が残ることがある。上の手順の速さ 8 で、列車が着くまでの数秒回すと終わった。残っていたら `@settle` を送る。
+- **積んだ貨車を撮るときは、積む駅の予定の最低積載率（`schedule_entry_x` の 2 つ目の値）を 100 にして満載まで待たせ、`debug.pause()` で止めて撮る。** 早送りで待つだけだと、積載率は 7% 止まりだった（#1080 の作業で分かった）。
 - **動いている車両を続けて撮る**（口に入る瞬間の傷を探すとき）は、東の駅の積み込みの割合を 0 にして往復させ、`get_pos()` の升が範囲に入っているあいだ `capture` を繰り返す。撮れる間隔は約 0.3 秒（2026-12-10、#426。`docs/records/2026-12-10_ingame-shots-screens/shoot_tunnel426.py`・`portal_loop.nut`）。
 
 ## 分岐の切り替わった絵を撮る（`tool_set_switch_image`、#578）
@@ -847,7 +848,7 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 
 | 段 | すること |
 |---|---|
-| `new-land`・`new-ship`・`new-freight`・`new-narrow`・`new-wide` | 確かめる版の zip だけで場面を置いて走らせ、編成ごとの運んだ数と収入（読みの中の最大）を出して撮る |
+| `new-land`・`new-ship`・`new-freight`・`new-narrow`・`new-wide`・`new-extra` | 確かめる版の zip だけで場面を置いて走らせ、編成ごとの運んだ数と収入（読みの中の最大）を出して撮る |
 | `prev-gone`・`load-prev-gone`・`load-new-gone` | `--gone` を渡したときだけ。その物を前の版で置いて保存し、前の版と確かめる版で読む（下の「版で消える物」） |
 | `prev-land`・`prev-ship`・`prev-freight` | 前の版の zip で同じ場面を置いて走らせ、保存する |
 | `load-prev-*`・`load-new-*` | その保存データを前の版と確かめる版で読み、通行の向き・維持費・信号の数・停留所・車両の値を出してから走らせる。本体のログも残す |
@@ -855,11 +856,11 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 | `title` | 確かめる版の起動の画面（`title_shot.py` と同じ撮り方） |
 | `summary` | 運んだ数 0 の編成、収入、版の間で違う値、消える物の升と車庫の編成、確かめる版のログにだけ増えた `Warning`・`ERROR` を `summary.txt` にまとめる |
 
-- 場面: land は旅客機・バス・石炭のトラック・気動車（[release_land.nut](../tools/vehicle_check/release_land.nut)）・路面電車・信号の周回・モノレール、ship は旅客船と貨物船、freight は貨物の列車とトラック（置き方は `tools/vehicle_check/` の物）。narrow・wide は狭軌・広軌の周回の気動車（旅客）と、木材の連鎖の家具を運ぶ機関車 + 混載貨車（置き方は `narrow_run.py`・`wide_run.py`。前の版に狭軌・広軌が無い版があるので、確かめる版だけで置く）。
+- 場面: land は旅客機・バス・石炭のトラック・気動車（[release_land.nut](../tools/vehicle_check/release_land.nut)）・路面電車・信号の周回・モノレール、ship は旅客船と貨物船、freight は貨物の列車とトラック（置き方は `tools/vehicle_check/` の物）。narrow・wide は狭軌・広軌の周回の気動車（旅客）と、木材の連鎖の家具を運ぶ機関車 + 混載貨車（置き方は `narrow_run.py`・`wide_run.py`。前の版に狭軌・広軌が無い版があるので、確かめる版だけで置く）。extra は α0.19 で足した物（石油のタンク車・高速の電車・低床の路面電車・行き止まりと両側ホームと跨線橋の駅・モノレールの貨物の列車）で、西暦 2000 年の地図に置き、確かめる版だけで流す（[extra.nut](../tools/vehicle_check/extra.nut)）。
 - 出力は `work/release_check/`（`--work` で変える）: `summary.txt`、`screens/` の絵、`logs/` の段ごとのログと本体のログ、`results/` の値。流し直す段の前の出力は消える。**絵は開いて見る**（起動と `demo.sve` に「足りない物」の窓が出ていないか、橋や線路の抜けがないか）。
 - 置いた場面の絵は、`<側>_<場面>_<番号>.png` が場面の中の場所ごと、番号の無い `<側>_<場面>.png` が最後の場所（保存して読み込んだ絵もここ）。
-- 置いた後の編成の数が決まり（land 11・ship 3・freight 5・narrow 4・wide 4）と違うと、置き損ねとして段が失敗する。
-- **旅客の駅の周りには、街の建物を並べる**（[station_houses.nut](../tools/vehicle_check/station_houses.nut)。land の線路・路面電車・信号・モノレールと、narrow・wide）。駅が拾うのは周り 2 升（`station_coverage`）で、街が建てる建物はそこにほとんど入らない。建物が無い駅には客も行き先も無く、運んだ数と収入が 0 になる（2026-12-20、#771: 狭軌の上の駅と信号の周回・モノレールの高架・トンネル・曲がりの駅は建物 0 軒だった。`tools/vehicle_check/air_run.py` の空港と同じ）。車両の不具合を見る前に、駅の範囲の建物と街の有無を数える。建物が 1 軒も置けない停留所があると段が失敗する。`narrow_run.py`・`wide_run.py` の周回も同じ物を置く（`--snow` は街が無いので置かない）。
+- 置いた後の編成の数が決まり（land 11・ship 3・freight 5・narrow 4・wide 4・extra 7）と違うと、置き損ねとして段が失敗する。
+- **旅客の駅の周りには、街の建物を並べる**（[station_houses.nut](../tools/vehicle_check/station_houses.nut)。land の線路・路面電車・信号・モノレール、narrow・wide・extra）。駅が拾うのは周り 2 升（`station_coverage`）で、街が建てる建物はそこにほとんど入らない。建物が無い駅には客も行き先も無く、運んだ数と収入が 0 になる（2026-12-20、#771: 狭軌の上の駅と信号の周回・モノレールの高架・トンネル・曲がりの駅は建物 0 軒だった。`tools/vehicle_check/air_run.py` の空港と同じ）。車両の不具合を見る前に、駅の範囲の建物と街の有無を数える。建物が 1 軒も置けない停留所があると段が失敗する。`narrow_run.py`・`wide_run.py` の周回も同じ物を置く（`--snow` は街が無いので置かない）。
 - **全部で約 25 分かかる**（3 並列。段ごとの秒からの見積もり。[記録](records/2026-12-20_release-check-scenes.md)）。1 本のコマンドが 15 分を超えないように、背景で次の 3 回に分けて順に流す（呼び出す側の `timeout` は各回 20 分）。
 
   | 回 | `--only` | 所要の目安 |

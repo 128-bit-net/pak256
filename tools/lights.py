@@ -6,9 +6,10 @@
 - "over": 絵の上に半透明で重ねる（建物の front。画像 1 枚の高さまで）。下の暗いガラスの明るさを段で変えられる。
 - "opaque": 絵の画素を不透明の光る色に置き換える（車両の窓・灯、画像 1 枚より上の階）。
 """
+import os
 from collections import Counter
 
-from specialcolors import TRANSPARENT, safe
+from specialcolors import SPECIAL, TRANSPARENT, safe
 
 CLEAR = (TRANSPARENT >> 16, TRANSPARENT >> 8 & 255, TRANSPARENT & 255)
 
@@ -113,6 +114,80 @@ def corner(cells, x, y):
     （display/simgraph16.cc の zoomin_pixel）。削れた所に下の色が出るので、角は下の色を打ち消さず元のままにし、灯りを薄くする
     （打ち消すと、昼の 2 倍の表示で窓の縁に黒や白の点が並んだ。2026-12-23、#938）。"""
     return any((x + dx, y) not in cells and (x, y + dy) not in cells and (x + dx, y + dy) not in cells for dx in (-1, 1) for dy in (-1, 1))
+
+
+# 街灯の足元の淡い光（#1126）。front に重ねる半透明の 4D4D4D（夜は暖色）で、back の色を打ち消して昼の見た目を変えない。
+# 置いてよいのは自分の敷地の舗装だけ（docs/player-color.md）。形（地面の上の円）は Blender のマスクで作る（common.render_glow_mask）。
+GLOW_COLOR = 0x4D4D4D
+GLOW_RADIUS = 3.0    # m。地面の上の円の半径
+GLOW_PEAK = 10.0     # 中心の濃さの指定（段。重みは (段 + 1) / 32）。縁は 0。ディザと切り捨てで、実際の段の最大は 9
+GLOW_HEIGHT = 1.2    # m。街灯の足元からこの高さまでの面を照らす（屋根・庇には当てない）
+GREEN = 6            # 緑が赤と青をこれより超える画素は、芝・植え込みが混ざった画素とみなす（ground_glow の pavement_only）
+_BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+
+
+def _pinkish(r, g, b):
+    """8 段に落とすと赤紫に寄る色（5 ビットの値。tools/test_greys.py の pink_ratio と同じ見方）。"""
+    return r > g and b >= g
+
+
+def _fit_under(rgb, src, lv):
+    """段 lv 以下で、重ねた後が rgb の画面の色から 1 段（緑は 2）以内になる (段, 下の色) を返す。無ければ None。
+    下の色は奥の絵に残るので、元が赤紫でない色を赤紫に寄せない（緑を 1 段上げ、ずれが幅を超える段は使わない）。"""
+    target = _screen(rgb)
+    tinted = _pinkish(*(v >> 3 for v in rgb))
+    while lv >= 0:
+        if not fast_path(lv):
+            found = [_under(target[c], src[c], lv, c) for c in range(3)]
+            if max(found[0][1], found[1][1] / 2, found[2][1]) <= 1:
+                under = [v for v, _ in found]
+                if not tinted and _pinkish(*under):
+                    under[1] += 1
+                if under[1] < 32 and abs(_blend(under[1] << 1, src[1], lv) - target[1]) <= 2:
+                    return lv, tuple((v << 3) | 4 for v in under)
+        lv -= 1
+    return None
+
+
+def ground_glow(back, front, mask, ss, pavement_only=False):
+    """back と front（apply の返り値の RGBA。書き換える）に、ss 倍のマスク mask（値 = 明るさ 0〜255。中心が 255）の地面の光を重ねる。
+    絵の無い画素、front に灯りがある画素、特別な色（会社の色・灯り）の画素には置かない。段の境は 4×4 のディザで混ぜる。
+    pavement_only=True（マスクを舗装の面に絞った物。common.glow_point の paved）は、舗装がマスクの標本の全部に掛かる画素にだけ置き、
+    緑がかった画素にも置かない（舗装と芝・記念碑などの境で混ざった画素に、光の色を置かない）。"""
+    if mask.size != (back.width * ss, back.height * ss):
+        raise ValueError(f"光のマスクの大きさ {mask.size} が絵の {ss} 倍でない")
+    mask = mask.convert("L") if mask.mode != "L" else mask
+    box = mask.getbbox()
+    if not box:
+        return
+    src, bp, op = mask.load(), back.load(), front.load()
+    light = _screen_light(GLOW_COLOR)
+    for y in range(box[1] // ss, (box[3] + ss - 1) // ss):
+        for x in range(box[0] // ss, (box[2] + ss - 1) // ss):
+            r, g, b, a = bp[x, y]
+            if a != 255 or op[x, y][3] or (r << 16 | g << 8 | b) in SPECIAL:
+                continue
+            samples = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
+            if pavement_only and (not all(samples) or g > max(r, b) + GREEN):
+                continue
+            t = GLOW_PEAK * sum(samples) / (255 * ss * ss)
+            fit = _fit_under((r, g, b), light, int(t + (_BAYER[y % 4][x % 4] + 0.5) / 16) - 1)
+            if fit is None:
+                continue
+            lv, under = fit
+            op[x, y] = _rgb(GLOW_COLOR) + (alpha_of(lv),)
+            bp[x, y] = safe(under) + (255,)
+
+
+def ground_glow_file(back, front, path):
+    """光のマスクのファイル（common.render_glow_mask の <変種>_glow.png）を読んで、ground_glow を掛ける。"""
+    from PIL import Image     # このモジュールは Blender の中でも読むので、Pillow はここで読む
+
+    if not os.path.isfile(path):
+        raise SystemExit(f"光のマスクが無い: {path}")
+    with Image.open(path) as im:
+        mask = im.convert("RGBA").getchannel("R")
+    ground_glow(back, front, mask, mask.width // back.width, pavement_only=True)
 
 
 def pick(values):
