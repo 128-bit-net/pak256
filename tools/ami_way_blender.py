@@ -428,22 +428,6 @@ def deck_curb():
     return check
 
 
-def own_of_layers():
-    """差し替え: 手前の壁を別の絵に分ける高架・橋の道路の雪の絵（pak256 は front_row で描く）で、AMI の _road_sheet が重ねた後の
-    絵（<名前>_full.png）の持ち分マスク（<名前>_full_own.png）を読む（AMI #1314）。AMI の render_layers は描かないので、本体の持ち分を写す。"""
-    scope = R.road_sheet.__globals__
-    original = scope["render_layers"]
-
-    def render_layers(name, *args, **kw):
-        out = original(name, *args, **kw)
-        path = out[0]
-        if path and path.endswith("_full.png"):
-            shutil.copyfile(path[:-len("_full.png")] + "_own.png", path[:-4] + "_own.png")
-        return out
-
-    scope["render_layers"] = render_layers
-
-
 def open_switch_mouths():
     """差し替え: 高架の道路の切り替わった絵（分岐の 1・2）の枝の口の壁を開ける（pak256 #557）。AMI の定数や関数では直せないので、
     _road_sheet のソースの 1 行を書き換えて組み直す（ami_way_hooks.open_switch_mouths。当たらなければ止める）。"""
@@ -1080,10 +1064,13 @@ def canal_crossing(name):
     check_water = water_from_way(canal + ".png")
     # AMI の桁の縁の塗り直し（_paint_deck_edge。#1297）は、列ごとにいちばん近い道路の画素の色を写すので、256 では縁の白線と舗装が
     # 交互に写って手前の面が縦じまになる。pak256 は塗らず、前の絵（暗い縁）のままにする
-    override(R.canal_crossing_sheet, {"_paint_deck_edge": lambda v: lambda back, road, kind: back})
+    painted = []
+    override(R.canal_crossing_sheet, {"_paint_deck_edge": lambda v: lambda back, road, kind: painted.append(1) or back})
 
     def draw_road():
         R.canal_crossing_sheet(name, canal + ".png", "road", road_sheet=way + ".png", **parts)
+        if not painted:
+            raise SystemExit("[ami_way] 跳ね橋の桁の縁の塗り直しを止める差し替えが当たらない（AMI の _paint_deck_edge の呼び方が変わった）")
         check_water()
 
     return draw_road
@@ -1098,10 +1085,10 @@ def deck_target(name, kind, mask):
         if kind == "road_elevated":  # 橋の描き分けは分岐の絵を持たない
             open_switch_mouths()
         check = deck_curb() if SPEC.get("deck_curb") else None
-        own_of_layers()
+        owns = ami_way_hooks.own_of_layers(R.road_sheet.__globals__)
         deck = ami_way_deck.install(R, profile, True, kind == "road_bridge", (SIDEWALK_SUMMER, SIDEWALK_SNOW))
         piers = pier_sheets(name) if kind == "road_elevated" else lambda: None
-        return lambda: (mask(lambda: R.road_sheet(name)), check and check(), deck(), piers(), surface())
+        return lambda: (mask(lambda: R.road_sheet(name)), owns(), check and check(), deck(), piers(), surface())
     if kind in ("elevated", "bridge"):
         profile = track_profile(name, front_row=4)
         # 橋のシートは車止めの絵を描かない（行き止まりが無い）ので、当たりを確かめられない

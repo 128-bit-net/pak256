@@ -1,6 +1,7 @@
 """tools/ami_way_blender.py の、Blender なしで試せる部分（Blender の中の Python からも読むので、標準ライブラリだけ）。MIT License。"""
 import json
 import os
+import shutil
 import re
 
 
@@ -477,3 +478,38 @@ def leg_unders(axis):
     隣のタイルの端の柱とは、輪郭の半透明の画素を捨てるぶん 1px すき間が空き、奥の柱の端の面が筋に見えた。
     重ねる向きは柱の下の辺に沿うので、平地では下端は 1 本の線のままになる。"""
     return [(-2 if axis == "ew" else 2, -1), (0, 0)]
+
+
+def own_of_layers(scope):
+    """AMI の _road_sheet の globals（scope）の差し替え（AMI #1314）。手前の壁を別の絵に分ける版（pak256 の front_row）の雪で、
+    AMI は render_layers が重ねた絵（<名前>_full.png）の持ち分マスク <名前>_full_own.png を読むが、render_layers は描かない。
+    本体の持ち分を写して読ませ、make_sheet の前に消す（残すと、make_sheet が持ち分の外の画素、つまり壁の上の部分を透明にする）。
+    返すのは、差し替えが当たったことを確かめる関数。"""
+    render_layers, make_sheet = scope["render_layers"], scope["make_sheet"]
+    copies = []
+
+    def copying(name, *args, **kw):
+        out = render_layers(name, *args, **kw)
+        path = out[0]
+        if path and path.endswith("_full.png"):
+            own = path[:-4] + "_own.png"
+            if os.path.exists(own) and own not in copies:
+                raise SystemExit(f"[ami_way] {own} がもうある（AMI が持ち分マスクを描くようになったら差し替えを外す。"
+                                 "前の実行の残りなら build/ami_way/out を消す）")
+            shutil.copyfile(path[:-len("_full.png")] + "_own.png", own)
+            copies.append(own)
+        return out
+
+    def cleaning(*args, **kw):
+        for own in copies:
+            if os.path.exists(own):
+                os.remove(own)
+        return make_sheet(*args, **kw)
+
+    scope["render_layers"], scope["make_sheet"] = copying, cleaning
+
+    def check():
+        if not copies:
+            raise SystemExit("[ami_way] 持ち分マスクを写す差し替えが当たらない（AMI の render_layers の呼び方が変わった）")
+
+    return check
