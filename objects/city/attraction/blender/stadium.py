@@ -734,7 +734,7 @@ def plaza(k, b, end):
         parasol(k, x, y, ("ivory", "orange", "teal")[i % 3], ("orange", "ivory", "ivory")[i % 3])
     flags(k, (38.6, 42.0, 45.4, 59.4, 62.8, 66.2), 104.3)
     for x, y in ((46.2, 88.0), (59.4, 88.0), (46.2, 101.6), (59.4, 101.6), (22.8, 94.7), (82.8, 94.7)):
-        H.lamp(k, x, y, 5.0)
+        H.lamp(k, x, y, 5.0, glow=True)
     for x, y, ax in ((40.5, 94.7, "x"), (65.1, 94.7, "x"), (29.3, 94.7, "x"), (76.3, 94.7, "x")):
         S.bench(k, x, y, 2.6, ax)
     court(k, 2.0 if end < 0 else 5.2, 83.4)
@@ -777,7 +777,7 @@ def street_side(k, b, end):
         bed(k, x0, x1, 95.0 if inner else 93.4, 98.6, 20 + n, (2, 1), 5.4, 1.6)
         n += 1
     for x in (13.3, 24.9, 36.6, 45.0, 60.6, 69.0, 80.7, 92.3):
-        H.lamp(k, x, 98.0, 5.0)
+        H.lamp(k, x, 98.0, 5.0, glow=True)
     kiosk(k, 40.0, 95.6)
     for i, x in enumerate((64.0, 67.4)):
         parasol(k, x, 96.0 + 0.6 * i, ("orange", "ivory")[i], ("ivory", "teal")[i])

@@ -12,7 +12,7 @@
 | `Post` | 郵便 | 郵便 |
 | `None` | 何も運ばない車両のため | （出ません） |
 
-pak256 は、ほかに石炭（`Kohle`）・木材（`Holz`）・板（`Bretter`）・家具（`Moebel`）・原油（`Oel`）・ガソリン（`Gasoline`）を持ちます。pak128 と同じ綴りなので、移るときに貨物名で探せます。
+pak256 は、ほかに石炭（`Kohle`）・木材（`Holz`）・板（`Bretter`）・家具（`Moebel`）・原油（`Oel`）・ガソリン（`Gasoline`）を持ちます。原油とガソリンは同じ分類（石油類。`catg=3`）です。pak128 と同じ綴りなので、移るときに貨物名で探せます。
 
 ## 大きさと基準点・絵
 
@@ -73,7 +73,7 @@ example_ore
 
 - [置いた貨物](https://github.com/128-bit-net/pak256/blob/main/docs/goods.md#%E7%BD%AE%E3%81%84%E3%81%9F%E8%B2%A8%E7%89%A9)
 
-<!-- 確かめた場所: objects/goods/goods.yaml、docs/goods.md（2026-12-22） -->
+<!-- 確かめた場所: objects/goods/goods.yaml、docs/goods.md（2026-12-25） -->
 
 ## 確かめていないこと
 
@@ -81,3 +81,8 @@ example_ore
 - 上の例の貨物と訳を、ゲームで動かすこと。
 - 新しい分類を足すことと、車両が分類で積み替えられること。
 - 254 種類を超えたときの本体の動き。
+
+## 変更履歴
+
+- v0.19.0
+  - 原油（`Oel`）とガソリン（`Gasoline`）を足しました（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。

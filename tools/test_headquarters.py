@@ -220,6 +220,22 @@ class HeadquartersPictureTest(unittest.TestCase):
                         self.check_footprint(im, n)
             self.assertEqual(len(seen), 8, st["key"])
 
+    def test_street_lamp_glow(self):
+        """どの段も、4 つの向き × 夏・雪の front に、街灯の足元の淡い光がある（#1126）。窓の灯りの段は lights.MIN_LEVEL より下がらないので、それより薄い画素で見分ける。"""
+        for st in D.STAGES:
+            n, cell = st["n"], st["cell"]
+            with Image.open(os.path.join(FOLDER, f"{st['key']}.png")) as im:
+                im = im.convert("RGBA")
+            h = n * cell
+            front = 2 * h        # 0 = back、次の 2 行（夏・雪）が front のコマ 0
+            for d in range(4):
+                for season in range(2):
+                    with self.subTest(stage=st["key"], layout=d, season=season):
+                        part = im.crop((d * h, front + season * h, (d + 1) * h, front + (season + 1) * h))
+                        faint = sum(1 for p in part.get_flattened_data()
+                                    if p[3] and p[:3] == lights._rgb(lights.GLOW_COLOR) and lights.level(p[3]) < lights.MIN_LEVEL)
+                        self.assertGreater(faint, 20)
+
     def check_footprint(self, im, n):
         """菱形の下の 2 辺より外に絵が無く、下の角と左右の角まで届いている（ずれは 2px まで）"""
         w, cy = im.width, HEIGHT[n]
@@ -274,10 +290,10 @@ class HeadquartersPictureTest(unittest.TestCase):
                             self.assertIn(lights._rgb(lights.LIGHTS["dial"][0][0]), {f[:3] for _, f in lit})       # 時計の文字盤
                             self.assertIn(lights._rgb(lights.LIGHTS["lamp_head"][0][0]), {b[:3] for b in back.get_flattened_data() if b[3] == 255})
                             self.assertTrue(all(b[3] == 255 for b, f in lit))
-                            for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）
+                            for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）。旗（不透明）が隠す画素は除く
                                 other = im.crop((d * w, (s + 2 + 2 * p) * h, (d + 1) * w, (s + 3 + 2 * p) * h))
-                                self.assertEqual([f for f in other.get_flattened_data() if 0 < f[3] < 255],
-                                                 [f for f in front.get_flattened_data() if 0 < f[3] < 255], p)
+                                seen = [(a, b) for a, b in zip(front.get_flattened_data(), other.get_flattened_data()) if a[3] != 255 and b[3] != 255]
+                                self.assertEqual([b for a, b in seen if a[3] or b[3]], [a for a, b in seen if a[3] or b[3]], p)
 
     def test_light_mask_drops_specks(self):
         """4 画素以下の front の灯りは消し、5 画素（斜めにつながる物）と不透明の灯りは残す（#1028）。"""
@@ -322,6 +338,22 @@ class HeadquartersPictureTest(unittest.TestCase):
             self.assertEqual(joined.tobytes(), whole.tobytes())
             # どの画素も 1 つのタイルだけが持つ（二重に持つと、ゲームで灯りが重なる）
             self.assertEqual(sum(map(bool, sheet.getchannel("A").getdata())), sum(map(bool, whole.getchannel("A").getdata())))
+
+    def test_glow_is_added_over_the_flags(self):
+        """動く旗のある段（motion.split）でも、街灯の足元の光が front に乗り、旗の画素には置かない（#1126）。"""
+        import motion
+        base = Image.new("RGB", (64, 64), CLEAR)
+        base.paste((150, 148, 140), (8, 32, 56, 56))
+        flag = base.copy()
+        flag.paste((200, 40, 40), (20, 36, 28, 44))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "glow.png")
+            Image.new("RGB", (192, 192), (255, 255, 255)).save(path)
+            _, _, fronts = motion.split(base, [flag, base], Image.new("L", (192, 192), 0), path)
+        glow = lights._rgb(lights.GLOW_COLOR)
+        self.assertEqual(fronts[0].getpixel((24, 40))[:3], (200, 40, 40))
+        self.assertEqual(fronts[0].getpixel((48, 48))[:3], glow)
+        self.assertEqual(fronts[1].getpixel((24, 40))[:3], glow)     # 旗の無いコマは、旗の通り道にも光がある
 
 
 if __name__ == "__main__":
