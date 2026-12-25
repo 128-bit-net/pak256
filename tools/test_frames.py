@@ -100,7 +100,7 @@ class GroundFrameTest(unittest.TestCase):
 
 
 class CursorFrameTest(unittest.TestCase):
-    """カーソルは平らなタイルの菱形。GeneralTools は本体が 16px 下げて描くので、16px 上に描いてある（土地を上げる・下げるだけは下げないので、升と同じ高さ。#1162）。"""
+    """カーソルの枠は平らなタイルの菱形。GeneralTools は本体が 16px 下げて描くので、16px 上に描いてある（土地を上げる・下げるだけは下げないので、升と同じ高さ。#1162）。"""
 
     CORNER = (2, 3)            # 土地を上げる・下げるの番号
     MARK_COLUMNS = (104, 152)  # 上の頂点の点と矢印が枠に重なる列
@@ -158,6 +158,8 @@ class CursorFrameTest(unittest.TestCase):
         self.assertFalse([c for _, c in opaque if any(v % 8 for v in c[:3])])
         self.assertGreater(sum(n for n, c in opaque if c[:3] in ((232, 80, 64), (208, 64, 56))), 700, "赤い板が無い")
         self.assertEqual(img.getpixel((128, 180))[3], 255, "升の中心の上に柱が無い")
+        board = img.crop((97, 132, 160, 162))
+        self.assertGreater(sum(n for n, c in board.getcolors() if c == (248, 248, 248, 255)), 200, "板の白い縁が無い")
 
     def test_builder(self):
         """Builder は細い枠（2 行）と、4 隅の太いかぎ（14 行まで。橙に、明るい段と暗い段。#943）。橙の外の端は地面の縁のままで、濃い縁取りだけが外へ少し出る（#552）。"""
