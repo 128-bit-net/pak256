@@ -47,6 +47,8 @@
 - 街の建物（render_buildings.py。#1096）は、建物の種ごとに分けて流す（「<スクリプト>:<種>」を 1 本と数える）。名前は種にも合う
   （`house_small`。`shop` は shop の種だけで、workshop は選ばない）。`--changed` は、変わったのがその種だけのモデルか絵ならその種だけ、共通の部品なら全部を選ぶ。
     python -X utf8 tools/redraw_check.py --blender house_small apartment_tile
+- 単位は 1 本ずつ流す。`--jobs 2` で並べて流す（CPU がほかの処理で埋まった PC では縮まなかった）。同じ物のフォルダに書く単位は 1 本ずつ、街の建物の種は並べる。
+  GPU で描くのは 1 本ずつのままで（枠と鍵は tools/blender/render.py）、組み立てと後の処理が重なる。並べた単位の出力は、終わってからまとめて出す。
 - 途中で止まったら: 同じコマンドに `--resume` を付けると、差が無いと出た物を飛ばして続きから流す（`--blender` の全部の物）。
   コミットか .py・.json・.yaml の中身、SHEET_BLENDER・AMI_REPO を変えると、初めから流す。記録は build/redraw/。
   止まった物の書きかけや差のある絵が残って「流す前から変更のある」と止まったら、その絵を `git checkout` で戻してから流す。
@@ -80,6 +82,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
@@ -170,6 +173,8 @@ BLENDER_SCRIPTS, _MODELS = blender_files(ROOT)
 LIBRARIES += _MODELS
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
+# 描くスクリプトが物のフォルダの外に書く置き場のうち、redraw_select.OUTPUTS（絵を選ぶのに使う）に無い物。並べて流すときの差の振り分けに使う
+OUTSIDE = {"objects/station/depots/blender/render_depots.py": ("infra",)}
 BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
 TIMEOUT = 600
 # 名前を引数に取り、物ごとに分けて流すスクリプト。{スクリプト: 物の一覧の変数名}。「<スクリプト>:<物>」を 1 本と数える（#1096）
@@ -578,13 +583,23 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
     return result
 
 
-def render_blender(root, script, device=None):
-    """Blender で描くスクリプトを流す（出力はそのまま流す）。終了コードを返す。device は "cpu"（CPU に固定）か None（既定の装置）。"""
+BLENDER_JOBS = 1   # --blender で同時に流す単位の数の既定。2 本は、CPU がほかの処理で埋まった PC では縮まなかった（docs/records/2026-12-25_redraw-scene.md）
+
+
+def render_blender(root, script, device=None, show=None):
+    """Blender で描くスクリプトを流す。終了コードを返す。device は "cpu"（CPU に固定）か None（既定の装置）。
+    show を渡すと出力をためて終わりに show(本文) で渡す（並べて流すとき、行が混ざらないように）。省くとそのまま流す。"""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     if device:
         env["PAK256_BLENDER_DEVICE"] = device
     path, _, key = script.partition(":")
-    return subprocess.run([sys.executable, "-X", "utf8", os.path.join(root, path), *([key] if key else [])], cwd=root, env=env).returncode
+    command = [sys.executable, "-X", "utf8", os.path.join(root, path), *([key] if key else [])]
+    if show is None:
+        return subprocess.run(command, cwd=root, env=env).returncode
+    r = subprocess.run(command, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                       encoding="utf-8", errors="replace")
+    show(r.stdout.rstrip())
+    return r.returncode
 
 
 def split_keys(root, script):
@@ -654,6 +669,46 @@ def dirty(root):
 def same_enough(root, status, path, content_only, near):
     """report が差に数えない物か。"""
     return bool((content_only and png_bytes_only(root, status, path)) or (near and near_diff(root, status, path)))
+
+
+def owners(unit):
+    """その単位が書く物の置き場（パスの頭）の一覧。物ごとに分ける単位は <物のフォルダ>/<物>. 、ほかは物のフォルダ/ と、
+    フォルダの外に書くと分かっている置き場（redraw_select.OUTPUTS と、車庫の infra/）。"""
+    import redraw_select
+
+    path, _, key = unit.partition(":")
+    folder = os.path.dirname(path)
+    if folder.rpartition("/")[2] == "blender":
+        folder = os.path.dirname(folder)
+    if key:
+        return (f"{folder}/{key}.",)
+    outside = redraw_select.OUTPUTS.get(path, ()) + OUTSIDE.get(path, ())
+    return (f"{folder}/", *(f"{f}/" for f in outside))
+
+
+def overlap(a, b):
+    return any(x.startswith(y) or y.startswith(x) for x in a for y in b)
+
+
+def parallel_groups(units):
+    """並べて流すときの組。組の中は 1 本ずつ流す。書き出し先が重なりうる単位を同じ組にする。"""
+    groups = []   # [(頭の一覧, 単位の一覧)]
+    for unit in units:
+        mine = list(owners(unit))
+        merged = (mine, [])
+        for g in [g for g in groups if overlap(mine, g[0])]:
+            merged[0].extend(g[0])
+            merged[1].extend(g[1])
+            groups.remove(g)
+        merged[1].append(unit)
+        groups.append(merged)
+    return [sorted(g[1], key=units.index) for g in groups]
+
+
+def dirty_under(root, heads):
+    """dirty のうち、パスが heads のどれかで始まる物。"""
+    folders = sorted({h.rpartition("/")[0] for h in heads})
+    return {p: (s, file_hash(root, p)) for s, p in changes(root, folders) if p.startswith(tuple(heads))}
 
 
 def exact_names(unit):
@@ -735,9 +790,9 @@ def pick_changed(root, scripts, base=None):
 
 
 def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False, names=(),
-                  list_only=False, changed=False, base=None, resume=False, scene=False):
+                  list_only=False, changed=False, base=None, resume=False, scene=False, jobs=1):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
-    Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
+    jobs: 同時に流す単位の数（parallel_groups の組の中は 1 本ずつ）。Blender の枠と GPU の鍵は tools/blender/render.py が取る。
     exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。
     names: 流すスクリプトを絞る（match_blender）。list_only: 流さずに、流す物を出す。
     changed: 変わったファイルを使うスクリプトに絞る（pick_changed。base はその基点）。
@@ -792,39 +847,89 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
 
         scene = redraw_scene.Scene(root, BLENDER_SCRIPTS, lambda s: split_keys(root, s), base) if changed and not exact else None
     failed = []
-    restored = 0   # 差に数えないので流す前の中身に戻した数
+    restored = []   # 差に数えないので流す前の中身に戻した PNG
     same = []   # 場面が同じで描かなかった物
-    start = time.monotonic()
-    for script in scripts:
-        if script in skip:
-            continue
+    ran_heads = []
+    lock = threading.RLock()   # 表示と記録を、並べた単位の間で取り合わないように
+    todo = [s for s in scripts if s not in skip]
+    parallel = jobs > 1 and len(todo) > 1
+
+    def say(text):
+        with lock:
+            print(text, flush=True)
+
+    def one(script):
         if scene:
             t = time.monotonic()
             why = scene.why_draw(script)
-            print(f"[redraw] {script}: {'描く（' + why + '）' if why else '場面が基点と同じなので描かない'}（比べ {time.monotonic() - t:.1f} 秒）",
-                  flush=True)
+            say(f"[redraw] {script}: {'描く（' + why + '）' if why else '場面が基点と同じなので描かない'}（比べ {time.monotonic() - t:.1f} 秒）")
             if not why:
                 same.append(script)
-                continue
+                return
         t = time.monotonic()
-        old = dirty(root)
-        code = render(root, script, "cpu") if exact else render(root, script)
-        new = {p: v for p, v in dirty(root).items() if old.get(p) != v}
-        differs = [p for p, (status, _) in new.items() if not same_enough(root, status, p, content_only, not exact)]
-        if not code:   # 差に数えない絵は残さない（手で戻す手間と、誤ってコミットする心配を無くす）。流す前から変更のある物は触らない
-            back = [p for p in new if p not in differs and p not in old]
-            for p in back:
-                restore(root, new[p][0], p, not exact)
-                del new[p]
-            restored += len(back)
-        print(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）"
-              + ("" if code else f"・差がある: {' '.join(differs)}" if differs else "・差は無い"), flush=True)
-        if code:
-            failed.append(script)
-        done.pop(script, None)
-        if not code and not differs and fingerprint(root, exact) == mark:  # 流している間に描く元を直した物は記録しない
-            done[script] = {p: h for p, (_, h) in new.items()}
-        save_marks(root, mark, done)
+        # 並べて流すときは、ほかの単位の書き出しと混ざらないように、この単位の置き場だけを見る
+        heads = owners(script)
+        look = (lambda: dirty_under(root, heads)) if parallel else (lambda: dirty(root))
+        ran_heads.extend(heads)
+        old = look()
+        extra = {}
+        if parallel and render is render_blender:
+            extra["show"] = lambda text: say(f"[redraw] ---- {script} の出力 ----\n{text}")
+            say(f"[redraw] {script}: 始める")
+        code = render(root, script, "cpu", **extra) if exact else render(root, script, **extra)
+        with lock:
+            new = {p: v for p, v in look().items() if old.get(p) != v}
+            differs = [p for p, (status, _) in new.items() if not same_enough(root, status, p, content_only, not exact)]
+            if not code:   # 差に数えない絵は残さない（手で戻す手間と、誤ってコミットする心配を無くす）。流す前から変更のある物は触らない
+                back = [p for p in new if p not in differs and p not in old]
+                for p in back:
+                    restore(root, new[p][0], p, not exact)
+                    del new[p]
+                restored.extend(back)
+            say(f"[redraw] {script}: {'失敗' if code else '成功'}（{time.monotonic() - t:.1f} 秒）"
+                + ("" if code else f"・差がある: {' '.join(differs)}" if differs else "・差は無い"))
+            if code:
+                failed.append(script)
+            done.pop(script, None)
+            if not code and not differs and fingerprint(root, exact) == mark:  # 流している間に描く元を直した物は記録しない
+                done[script] = {p: h for p, (_, h) in new.items()}
+            save_marks(root, mark, done)
+
+    start = time.monotonic()
+    if parallel:
+        groups = parallel_groups(todo)
+        print(f"[redraw] 同時に {jobs} 本まで流す（{len(groups)} 組。同じ組の中は 1 本ずつ）", flush=True)
+        stop = threading.Event()   # 例外と中断の後は、次の単位を始めない
+
+        def run_group(group):
+            for s in group:
+                if stop.is_set():
+                    return
+                try:
+                    one(s)
+                except BaseException:
+                    stop.set()
+                    raise
+
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            try:
+                list(pool.map(run_group, groups))
+            except BaseException:
+                stop.set()
+                raise
+        stray = [p for _, p in changes(root, BLENDER_OUTPUT_DIRS)
+                 if not any(p.startswith(h) for h in ran_heads) and p not in {q for _, q in before}]
+        if stray:   # どの単位が書いたか決められないので、今回の分は「差が無かった」と記録しない
+            print(f"[redraw] どの単位の置き場でもない所が変わった: {' '.join(stray)}（今回の分は --resume の記録に残さない）")
+            for s in todo:
+                done.pop(s, None)
+            save_marks(root, mark, done)
+    else:
+        for script in todo:
+            one(script)
+    failed.sort(key=scripts.index)
+    same.sort(key=scripts.index)
+    restored = len(restored)
     if scene:
         print(f"[redraw] 場面が基点と同じで描かなかった {len(same)} 本・描いた {len(scripts) - len(skip) - len(same)} 本")
     if restored:
@@ -844,7 +949,7 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
 def parse_blender_args(args):
     """check_blender に渡す引数（--blender を除いたもの）。読めない引数があれば None。"""
     options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None, "resume": False,
-               "scene": True}
+               "scene": True, "jobs": BLENDER_JOBS}
     flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed", "--resume": "resume"}
     rest = list(args)
     while rest:
@@ -853,6 +958,8 @@ def parse_blender_args(args):
             options[flags[arg]] = True
         elif arg == "--no-scene":
             options["scene"] = False
+        elif arg == "--jobs" and rest and rest[0].isdecimal() and int(rest[0]) > 0:
+            options["jobs"] = int(rest.pop(0))
         elif arg == "--base" and rest and not rest[0].startswith("-"):
             options["base"] = rest.pop(0)
         elif not arg.startswith("-"):
