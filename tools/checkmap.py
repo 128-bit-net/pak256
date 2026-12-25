@@ -6,6 +6,7 @@
 
     python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --prev v0.19.0
     python -X utf8 tools/checkmap.py --plan --version plan                    … ゲーム無しで一覧だけ
+    python -X utf8 tools/checkmap.py --zip --version v0.20.0                  … 作った出力から、Release に添付する zip
 
 出力は work/checkmap/<版>/。置けなかった物が 1 件でもあれば終了コード 1。
 """
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import zipfile
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +28,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import build  # noqa: E402
 import game  # noqa: E402
+import package  # noqa: E402
 
 SAVE = "flat_1024_left_3"  # 土台の保存データ（年代設定は無効なので、全部の物が出る）
 NUT = os.path.join(HERE, "checkmap.nut")
@@ -889,6 +892,9 @@ def ja_names(path=None):
     return dict(zip(lines[::2], lines[1::2]))
 
 
+PROBLEMS_HEAD = "## 開き直して 1 年進めた後の食い違い: "  # index.md の見出し（pack_zip が 0 件かを読む）
+
+
 def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=()):
     """index.tsv・index.md・missing.tsv を書く。返り値は置けなかった物の数。ng は {(k, 側): 理由}。"""
     os.makedirs(out, exist_ok=True)
@@ -933,12 +939,50 @@ def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=
     md += [f"| c{n} | {title} | ({x}, {y}) |" for n, title, x, y in combos()]
     md += ["", f"## 置けなかった物: {len(bad) + len(combo_bad)}", ""] + [f"- 組み合わせ {n}（{title}）: {' / '.join(w)}" for n, title, w in combo_bad]
     md += [""] + [f"- {n}（{ja.get(item['name'], '')}）: {' / '.join(w)}" for n, (item, w) in sorted(bad.items())]
-    md += ["", f"## 開き直して 1 年進めた後の食い違い: {len(problems)}", ""] + [f"- {p}" for p in problems]
+    md += ["", f"{PROBLEMS_HEAD}{len(problems)}", ""] + [f"- {p}" for p in problems]
     md += ["", "## わざと置かない種類", "", "| 種類 | 数 | 理由 | どこで見られるか |", "|---|---|---|---|"]
     for obj, (why, where) in EXCLUDED.items():
         md.append(f"| {obj} | {sum(1 for i in items if i['obj'] == obj)} | {why} | {where} |")
     put("index.md", md)
     return len(bad) + len(combo_bad)
+
+
+def save_name(version):
+    """保存データの名前（拡張子なし）。名前に点があると、本体は後ろを拡張子と取って読めない。"""
+    return f"pak256_checkmap_{version.replace('.', '_')}"
+
+
+def pack_zip(out, version, dist=package.DIST):
+    """出力のフォルダ out から、Release に添付する zip を dist に作ってパスを返す。
+    中身は直下に保存データ・index.md・index.tsv の 3 つだけ。作れないときは ValueError（古い zip も残さない）。"""
+    path = os.path.join(dist, f"pak256-{version}-checkmap.zip")
+    if os.path.isfile(path):
+        os.remove(path)
+    sve = save_name(version) + ".sve"
+    names = [sve, "index.md", "index.tsv"]
+    lost = [n for n in names + ["missing.tsv"] if not os.path.isfile(os.path.join(out, n))]
+    if lost:
+        raise ValueError(f"{out} に無い: {' '.join(lost)}（先に検証マップを作る）")
+    saves = sorted(glob.glob(os.path.join(glob.escape(out), "*.sve")))
+    if len(saves) != 1:
+        raise ValueError(f"保存データが {len(saves)} 個ある: {' '.join(os.path.basename(p) for p in saves)}")
+    with open(os.path.join(out, "missing.tsv"), encoding="utf-8") as f:
+        missing = len(f.read().splitlines()) - 1
+    if missing:
+        raise ValueError(f"置けなかった物が {missing} 件残っている（missing.tsv）")
+    with open(os.path.join(out, "index.md"), encoding="utf-8") as f:
+        if PROBLEMS_HEAD + "0" not in f.read().splitlines():
+            raise ValueError("開き直した後の食い違いが残っている（index.md）")
+    os.makedirs(dist, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as z:
+        for n in names:
+            info = zipfile.ZipInfo(n, package.FIXED_TIME)
+            info.create_system = 3
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            with open(os.path.join(out, n), "rb") as f:
+                z.writestr(info, f.read())
+    return path
 
 
 def only_combos(shots):
@@ -949,6 +993,7 @@ def only_combos(shots):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--plan", action="store_true", help="ゲーム無しで一覧だけを書く（pak も組まない）")
+    ap.add_argument("--zip", action="store_true", help="作り済みの出力から、Release に添付する zip を dist/ に作るだけ（--version はタグの名前）")
     ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"), help="検証環境（環境変数 PAK256_GAME_ENV でも）")
     ap.add_argument("--port", type=int)
     ap.add_argument("--version", required=True, help="版の名前（出力のフォルダと保存データの名前。例 v0.20.0）")
@@ -959,12 +1004,19 @@ def main():
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
-    if not a.plan and (not a.env or a.port is None):
+    if not a.plan and not a.zip and (not a.env or a.port is None):
         ap.error("--env と --port か、--plan が要る")
     if not re.fullmatch(r"\w[\w.\-]*", a.version):
         ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
     start = time.monotonic()
     out = os.path.join(ROOT, "work", "checkmap", a.version)
+    if a.zip:
+        try:
+            path = pack_zip(out, a.version)
+        except ValueError as ex:
+            sys.exit(f"[checkmap] zip を作らない: {ex}")
+        print(f"[checkmap] {os.path.relpath(path, ROOT)}")
+        return 0
     if not a.plan and not a.no_build and not a.pak:
         subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build.py")], check=True, stdout=subprocess.DEVNULL)
     # 置く物はこのリポジトリの dat から拾う（--pak を使うときは、同じ版をチェックアウトして流す）
@@ -979,7 +1031,7 @@ def main():
     if unknown:
         ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。全部の物の区画は 2 桁、組み合わせは c1〜c8）")
     ja = ja_names()
-    name = f"pak256_checkmap_{a.version.replace('.', '_')}"  # 名前に点があると、本体は後ろを拡張子と取って読めない
+    name = save_name(a.version)
     sve = os.path.join(out, name + ".sve")
     if not a.plan and only_combos(a.shots) and os.path.isfile(sve):
         shoot_combos(a, sve, name, out, a.shots)
