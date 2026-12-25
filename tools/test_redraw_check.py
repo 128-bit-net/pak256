@@ -6,6 +6,7 @@ import io
 import time
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1444,6 +1445,33 @@ class NearDiffTest(TempRepo):
     def test_same_pixels_with_different_bytes_pass(self):
         code, out = self.run_near(self.pixels({}), level=0)
         self.assertEqual(code, 0, out)
+
+
+class RedrawSinceTagWorkflowTest(unittest.TestCase):
+    """.github/workflows/redraw-since-tag.yml: 崩れると、比べていないのに成功になる所。"""
+
+    def setUp(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            ".github", "workflows", "redraw-since-tag.yml")
+        with open(path, encoding="utf-8") as f:
+            self.text = f.read()
+
+    def test_base_is_an_earlier_release_tag(self):
+        tags = [line for line in self.text.splitlines() if "git tag --merged" in line]
+        self.assertEqual(len(tags), 2)
+        for line in tags:
+            self.assertIn("--no-contains HEAD", line)
+            self.assertIn(r"grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'", line)
+
+    def test_summary_fails_with_the_tool(self):
+        self.assertIn("set -o pipefail", self.text)
+        self.assertIn("|| status=$?", self.text)
+        self.assertIn("exit $status", self.text)
+
+    def test_shards_match_the_matrix(self):
+        shards = int(re.search(r'SHARDS: "(\d+)"', self.text).group(1))
+        matrix = re.search(r"shard: \[([\d, ]+)\]", self.text).group(1)
+        self.assertEqual([int(n) for n in matrix.split(",")], list(range(1, shards + 1)))
 
 
 if __name__ == "__main__":

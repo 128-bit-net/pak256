@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       base:
-        description: 基点（空なら、この木に入っている一番新しい版のタグ。rc は除く）
+        description: 基点（空なら、この木より前の一番新しい版のタグ。rc は除く）
         type: string
         default: ""
   push:
@@ -41,7 +41,7 @@ jobs:
         env:
           INPUT_BASE: ${{ inputs.base }}
         run: |
-          base=${INPUT_BASE:-$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
+          base=${INPUT_BASE:-$(git tag --merged HEAD --no-contains HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
           [ -n "$base" ] || { echo "基点の版のタグが無い" >&2; exit 1; }
           git rev-parse --verify "$base^{commit}" > /dev/null
           echo "BASE=$base" >> "$GITHUB_ENV"
@@ -98,7 +98,7 @@ jobs:
         env:
           INPUT_BASE: ${{ inputs.base }}
         run: |
-          base=${INPUT_BASE:-$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
+          base=${INPUT_BASE:-$(git tag --merged HEAD --no-contains HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)}
           [ -n "$base" ] || { echo "基点の版のタグが無い" >&2; exit 1; }
           git rev-parse --verify "$base^{commit}" > /dev/null
           echo "BASE=$base" >> "$GITHUB_ENV"
@@ -126,4 +126,4 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/reports"
-          { echo "基点: $BASE"; python -X utf8 tools/redraw_check.py --summary "$RUNNER_TEMP/reports" --base "$BASE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "基点: $BASE"; echo '```'; status=0; python -X utf8 tools/redraw_check.py --summary "$RUNNER_TEMP/reports" --base "$BASE" || status=$?; echo '```'; exit $status; } | tee -a "$GITHUB_STEP_SUMMARY"

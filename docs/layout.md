@@ -290,7 +290,7 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
   1. 前の版のタグを基点にして、描く単位を一覧にする。描かない（場面の値を作るのは CPU で、GPU は要らない）。`python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base v0.19.1`（`--list` は場面を比べずに選んだ物を全部出す。基点は前の版のタグ）。
   2. 出た「手元で描くとき」のコマンドを GPU の PC で流す（`--blender <単位…>`）。差が 0 なら版の絵は今の描き方と合っている。
   3. 最後の行に「インフラは確かめていない」と出たら、`--infra --changed --base v0.19.1` も流す。
-  4. 一覧は GitHub Actions の `redraw-since-tag`（手で押すか、版の候補のタグ `v*-rc*` で走る）でも出る。ジョブの要約に、基点・描く単位と理由・手元のコマンドが出る。版の公開はこれを待たない。
+  4. 一覧は GitHub Actions の `redraw-since-tag`（手で押すか、版の候補のタグ `v*-rc*` で走る）でも出る。ジョブの要約に、基点・描く単位と理由・手元のコマンドが出る。版の公開はこれを待たない。版の候補のタグは `ci.yml` も起こすので、プレリリースの下書きの Release もできる。
   - ファイルを読む・別の処理を流す所を描く道具に足すと、そこにつながるスクリプトはいつも選ばれる。描くスクリプトにそういう所が増えると、`test_redraw_select.py` が場所を名指して落ちる（[#1108](https://github.com/128-bit-net/pak256/issues/1108)。CI でも流れる）。まず追える書き方にする（`import` を使い、`sys.path` に足すフォルダは文字の定数で 1 行ずつ書く。ループの変数で組むと追えない）。直せない所だけ、何を読むかを確かめて `redraw_select.py` の `KNOWN_CALLS`（リポジトリのファイルを組み立てた名前で読むなら `INPUTS` も）に足す。
   - 開いたファイルを記録して漏れを確かめるとき（外の Python も Blender の中も）は、`sys.pycache_prefix` を毎回空の別の場所にする。`__pycache__` に `.pyc` があると Python は `.py` を開かず、記録に出ない（2026-12-24 に実行して確認）。
 - **対象を絞る**（[#932](https://github.com/128-bit-net/pak256/issues/932)）: 直した物だけを確かめるときは、`--blender` の後に、描くスクリプトのパス・フォルダ・名前の一部を並べる（例: `--blender headquarters`・`--blender objects/city/headquarters`。`--changed` とは一緒に使えない）。実物のフォルダのパスはその中だけ。ほかは、ファイル名・フォルダ名・種の名前がちょうど合う物があればそれだけを選び（`emu` は `emu` のフォルダだけで、`emu_2`・`emu_trailer` は選ばない。`render_rail` は駅の 1 本だけ）、ちょうど合う物が無いときだけ部分一致にして、その旨と本数を最初に出す（[#1105](https://github.com/128-bit-net/pak256/issues/1105)）。流す前に、選んだ本数と一覧を必ず出す。合う物の無い名前が 1 つでもあれば、何も流さず終了コード 2 で、選べるスクリプトを出す。`--list` を付けると、何も流さずに流す物だけを出す。絞ったときは、終わりに流した物と流していない数を出す。**流していない物は確かめていない。** 合わせるのは描くスクリプトのパスだけで、どの絵を描くかは見ない（例: モノレール・狭軌・広軌の駅は `objects/station/rail_stops/blender/render_rail.py` が描くので、`--blender monorail` では駅は流れない）。名前で絞ると共通の部品の使い手（例: `emu` の `parts_emu.py` は `emu_trailer` も読む）が漏れるので、部品を直したときは上の `--changed` を使う。
@@ -512,7 +512,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
 - `ci.yml` の checkout は `docs/records` を取らない（画像が大きい。どのジョブも読まない）。検査が記録のファイルを読むようにするときは、checkout も直す。
-- どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。
+- どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。例外は `redraw-since-tag.yml` の `compare`（場面の値を作るのが長いので 300 分）。
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
