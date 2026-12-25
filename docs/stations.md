@@ -147,6 +147,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - シートは 4・8・16 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3 行 = 雪の後ろ、4 行 = 雪の前。#1026）。港も雪の行は道具の絵の行の下に、夏と同じ並びで置く。セルの名前は `<名前>.<行>.<列>`。
 - 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。
 - **置くときのカーソル**（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）: 駅・停留所・港・駅舎・空港の建物の全部に、`cursor` を書く。`tools/station_cursors.py` が、夏の絵（`backimage`・`frontimage`）の向き 1 つ・升 1 つを重ねて `<物>_cursor.png` を作る。向きは、まわりに何も無い所に建てた形（向きが 8 通り以上の停留所・駅は 6、向きが 16 通りの港は 15、ほかは 0）。2 升以上の付属の建物は、向きが自動のとき最初に押した升になる (0, 奥行き-1) の升（ほかの物は (0,0)）で、建物の全体は出ない。表には `cursor: <物>_cursor.0.0,0,-16` と書き、高架の絵は元の位置指定に -16 を足す（モノレールの高架は `,0,-4`）。シートを描き直したら `python -X utf8 tools/station_cursors.py` を流す（流し忘れと付け忘れは `tools/test_station_cursors.py` が落ちる）。
+- **配置が 17 以上の停留所**（`dims` の 3 つ目が 48・80・112。斜め・坂に建つ OTRP の形）は、雪の行が無いと本家 125.0.1 が起動の途中で落ちる。夏に絵のある配置には雪の行も書き、無ければ配置 16 に空の行を足す（AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「斜め・坂に建つ停留所」と [rotary-stop.md](https://github.com/128na/simutrans-addon-dev/blob/main/addons/ami/docs/objects/rotary-stop.md)）。pak256 の停留所と付属の建物は多くて 16 配置（2026-12-26 に表で数えた）。
 
 ## 港（pak256 の物）
 
