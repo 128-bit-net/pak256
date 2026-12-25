@@ -163,6 +163,9 @@ KNOWN_CALLS = {
     "objects/station/rail_stops/blender/render_rail.py": {
         "os.path.join(_MONO, f'{k}.py')",
     },
+    "tools/lights.py": {   # 街灯の足元の光のマスク（描画の途中の絵）
+        'Image.open(path)',
+    },
     "tools/blender/render.py": {
         "os.path.join(here, f'{key}.py')",
         'Image.open(path)',

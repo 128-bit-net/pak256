@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "wood_chain", "blender"))
 import parts_furniture as F  # noqa: E402
-from common import G, PLAYER_UNDER, light_mat, mat, player_mat  # noqa: E402
+from common import G, PLAYER_UNDER, glow_point, light_mat, mat, player_mat  # noqa: E402
 from parts_furniture import QUADS, Z0, Batch, Kit as _Kit, bmat, car, ground, hedge, tree, window  # noqa: E402,F401
 from parts_town_c import clock  # noqa: E402
 
@@ -472,8 +472,13 @@ def flag(k, x, y, h, w=2.6, fh=1.7, z=Z0, lag=0.0):
         o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
 
 
-def lamp(k, x, y, h=4.2):
-    """広場の街灯。夜は頭が灯る（駅の街灯と同じ色）"""
+PAVED = ("paving", "walk", "path", "porch", "clearA", "clearB", "clearC", "clearD")   # 街灯の足元の光を置く舗装の材質（clear* は競技場）
+
+
+def lamp(k, x, y, h=4.2, glow=False):
+    """広場の街灯。夜は頭が灯る（駅の街灯と同じ色）。glow=True は、足元の舗装に淡い光を置く（町の建物は置かない）。"""
+    if glow:
+        glow_point(x, y, Z0, k.P, paved=PAVED)
     k.rod("iron", x, y, Z0 - 0.02, Z0 + 0.5, 0.26, 0.18, 8)
     k.rod("iron", x, y, Z0 + 0.5, Z0 + h, 0.10, n=8)
     k.rod(lit_glass(k, "white", "lamp_head"), x, y, Z0 + h, Z0 + h + 0.62, 0.30, 0.36, 10)
