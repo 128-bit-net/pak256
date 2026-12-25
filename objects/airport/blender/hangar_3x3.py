@@ -32,7 +32,7 @@ def build(variant):
 
     # ---- 後ろの絵 ----
     apron_full(sc, 3)
-    rect(sc, -W + 0.7, W - 0.7, -W + 0.7, YF - 0.9, 0.040, "dark" if sc.dark else "floor", "hallfloor")
+    rect(sc, -W + 0.7, W - 0.7, -W + 0.7, YF - 0.9, 0.040, "dark" if sc.dark else "floor3", "hallfloor")
     rect(sc, -0.42, 0.42, -30, S, 0.055, "yellow", "line")
     if sc.dark:                                # 車庫の道具の絵: 口の中を暗くして、開いた口と分かるようにする
         inner = sc.M["dark"]

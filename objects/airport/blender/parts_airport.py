@@ -143,7 +143,17 @@ class Site:
             snow_cap(name, self.P, x0, x1, y0, y1, z - 0.02, t + 0.02, self.M["snow"], inset=inset)
 
 
+GROUND_CONCRETE, GROUND_FLOOR = 1, 2   # 描いた後に粒を入れる面の目印（render_airport.py の grain）
+
+
 def materials(P):
+    out = _materials(P)
+    for name, value in (("apron", GROUND_CONCRETE), ("pave", GROUND_CONCRETE), ("floor3", GROUND_FLOOR)):
+        out[name]["ground"] = value
+    return out
+
+
+def _materials(P):
     return dict(
         under=mat("under", UNDER, rough=0.6),
         # 地面。大型は今のエプロン (170,168,160)・目地 (146,144,138)、小さい方も同じ色（違う色にすると 16 ビットで赤紫のまだらになった。#901）
@@ -152,6 +162,7 @@ def materials(P):
         pave=bmat("pave", (0.408, 0.390, 0.342), P, rough=0.95, spec=0.15, noise=(0.5, 0.04), noise2=(0.12, 0.035, 0.35, 0.65)),
         pavejoint=mat("pavejoint", (0.262, 0.255, 0.226), rough=0.95, spec=0.15),
         floor=bmat("floor", (0.30, 0.30, 0.285), P, rough=0.7, spec=0.3, noise=(0.4, 0.06)),
+        floor3=mat("floor3", (0.30, 0.30, 0.285), rough=0.7, spec=0.3),   # 大型の格納庫の床。むらは染みに見えるので入れない（#1202）
         yellow=mat("yellow", (0.76, 0.50, 0.03), rough=0.75),
         curb=mat("curb", (0.45, 0.44, 0.40), rough=0.9, spec=0.15),
         conc=bmat("conc", (0.30, 0.29, 0.27), P, rough=0.95, spec=0.2, noise=(4, 0.08)),

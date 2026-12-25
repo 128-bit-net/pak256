@@ -520,6 +520,16 @@ def render_light_mask(path):
     _render_flat(path, lambda m: lights.value(m["light"]) if m is not None and "light" in m else 0)
 
 
+# ---- 地面の目印（描いた後に粒を入れる面。objects/airport/blender/render_airport.py。#1202）----
+def has_ground():
+    return any("ground" in m for m in bpy.data.materials)
+
+
+def render_ground_mask(path):
+    """材質の "ground" の値（1〜255）の面だけを、その値で描いたマスクを path に書く。render_mask と同じで、1 画素が 1 つの面だけを映す。"""
+    _render_flat(path, lambda m: int(m["ground"]) if m is not None and "ground" in m else 0)
+
+
 # ---- 街灯の足元の淡い光（#1126。tools/lights.py の ground_glow）----
 def glow_point(x, y, z, parent=None, paved=None):
     """街灯の足元（ゲームの座標）に、地面の光の中心の目印を置く。parent を回せば目印も一緒に回る。
