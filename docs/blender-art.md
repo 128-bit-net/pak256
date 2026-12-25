@@ -303,6 +303,19 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 - 描いている間も端末やゲームが遅くならないように、Blender は優先度「低」で動く（Windows だけ。[`priority.py`](../tools/blender/priority.py)。道・橋の `tools/ami_way.py` も同じ）。GPU で描く Blender だけは、既定が「通常以下」（鍵を持つ時間を短くする。#1112）。環境変数 `SHEET_PRIORITY` で `below_normal`（通常以下）・`normal`（下げない）にできる（名前と値は AMI と同じ）。
 - Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は CPU で描く 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。GPU で描く 1 本は枠 2 個（`--threads 3`）を取り、描く間だけ GPU の鍵を持つ（下の「描く装置（GPU・CPU）」）。道・橋の `tools/ami_way.py`（AMI の Eevee の描き）は 1 本 1 枠で、`--threads 1` を渡す（#798。測り: 4 個を並べた描きで CPU の時間が 90 秒 → 77 秒、全体は約 31 秒で同じ、1 個だけの描きも 7.2 秒で同じ。絵は画素まで同じ）。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
 
+### 場面が同じ物は描かない
+
+`redraw_check.py --blender --changed` は、変わったのが Blender の中だけで読むモデル・部品なら、基点の写し（`build/redraw/scene/`）と今の木の両方で描かずに組み、描くはずの 1 枚ごとの場面の中身（物・メッシュ・材質のノードと値・光・カメラ・描く設定・タイル番号の絵やマスクのための差し替え）が全部同じ物は描かない（[#1143](https://github.com/128-bit-net/pak256/issues/1143)。`tools/redraw_scene.py`・`tools/blender/scene_digest.py`）。小数は 1e-5 の刻みで比べる（角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れる）。基点の値は取っておくので、2 回目からは今の木だけを組む。
+
+次のときは、今までどおり描く。
+
+- 変わったファイルに `.py` 以外の物（絵・表・dat・json）がある。
+- 変わった `.py` を、描くスクリプトが Blender の外で読む（後の処理など）。
+- 描き方のファイル（`run.py`・`device.py`・`render.py`・`post.py` など）か、`common.py` の描く設定・描き出し・マスクの関数が変わった。
+- 読み方を追いきれない、値を作れない。
+
+Blender・ドライバ・Pillow の版を替えたことは git の差に出ないので、そのときは `--changed` を付けずに全部を描く。比べを使わず、選んだ物を全部描くときは `--no-scene`。`--exact` では使わない。
+
 ## 物を足すとき
 
 0. **作業の前に [art-style.md](art-style.md) を読む**。似た物（建物・道路の車両・線路の車両）の観点と選んだ案・値・落とした案を下敷きにして、見た目をそろえる。ラウンドで新しく選んだ案は、作業の後に同じ表に足す（[art-style.md](art-style.md) の 6 章）。

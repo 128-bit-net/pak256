@@ -136,6 +136,12 @@ class CheckBlenderTest(TempRepo):
 
 
 class RulesTest(unittest.TestCase):
+    def test_a_part_whose_build_needs_more_arguments_is_not_a_model(self):
+        self.assertTrue(S.one_argument_build("def build(variant):\n    pass\n"))
+        self.assertFalse(S.one_argument_build("def build(n, variant):\n    pass\n"))
+        self.assertFalse(S.is_model(ROOT, "objects/city/headquarters/blender/headquarters.py"))
+        self.assertTrue(S.is_model(ROOT, "objects/city/headquarters/blender/hq_1.py"))
+
     def test_variant_of(self):
         self.assertEqual(S.variant_of("shop_b_summer_raw.png"), "shop_b_summer")
         self.assertEqual(S.variant_of("n_mask.png"), "n")

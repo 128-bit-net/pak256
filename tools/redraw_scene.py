@@ -57,13 +57,24 @@ def top_names(source):
     return names
 
 
+def one_argument_build(source):
+    """build が、引数 1 つ（変種）で呼べる形か。共通の部品の build（ほかの引数が要る）はモデルではない。"""
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef) and node.name == "build":
+            args = node.args
+            required = len(args.posonlyargs) + len(args.args) - len(args.defaults)
+            return required <= 1 and bool(args.posonlyargs or args.args or args.vararg)
+    return True   # import や代入で持つ build は、呼べるとみなす
+
+
 def is_model(root, path):
     """run.py が流せる物（blender/ の下の、VARIANTS と build を持つ .py）。"""
     if "/blender/" not in path or not path.endswith(".py") or os.path.basename(path).startswith("render_"):
         return False
     try:
         with open(os.path.join(root, path), encoding="utf-8") as f:
-            return {"VARIANTS", "build"} <= top_names(f.read())
+            source = f.read()
+        return {"VARIANTS", "build"} <= top_names(source) and one_argument_build(source)
     except (OSError, SyntaxError, ValueError):
         return False
 
