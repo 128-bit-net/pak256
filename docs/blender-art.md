@@ -146,6 +146,10 @@ def build(variant): ...   # その変種の物を作る
 - 道路の車両は、`draw_vehicles.py` の辞書に `night_lights: True` を足し、`tools/blender/road_vehicle_parts.py` の `lit_lamps`（前照灯・尾灯を光る材質にする）・`tail_lamps`（トラックの後ろの尾灯を足す）を使う。`render.cells` を直に呼ぶ描くスクリプト（`render_bus.py`）は `render.light_vehicle` も呼ぶ。
 - 線路の車両は、`night_lights: True` を表を書くスクリプト（`draw_trains.py`・`draw_narrow.py`・`draw_wide.py`・`draw_monorail.py`）の辞書に足し、`tools/test_special_colors.py` の `ALLOWED` に絵に出る灯りの色を足す。前の端と後ろの端で光らせる物を分けるときは、部品を作る向き（`sgn`）で材質を替える（`parts_emu.py` の `cab_face`）。窓を「光る面」と「上の端の元のガラス」に分けるときは、足す方の内側の面の深さを窓の枠とずらす（同じ深さだと、同じ平面で重なる組が増える）。光る面の上下の端は画素の境にそろえる（上下も左右も画素の 2/3 だと、四隅が画素の 4/9 になって光らず、夜に角の欠けた窓になる。真横の向きで見て、標本 1 つ分 = 線路の車両は 0.047m、道路の車両は 0.043m ずつ動かす）。
 
+## 産業の敷地に置く車と重機
+
+産業の敷地に置くトラック・フォークリフト・重機は、建物と同じ実寸（m）で作り、拡大を掛けない（鉄鉱山の重機と同じ。建物の戸や窓の大きさに合わせる）。道路を走る車両は `tools/vehicles.py` の決まりで拡大して描く（丸太のトラックは、実物 7.0×2.5m を長さ 1.89 倍・幅 1.40 倍・高さ 1.87 倍）ので、敷地の前の道を走るトラックは、敷地の中のトラックの約 2 倍の長さに見える。この差はそろえない（[#1242](https://github.com/128-bit-net/pak256/issues/1242) で決めた）。
+
 ## 車庫
 
 - モデルは `objects/station/depots/blender/`（`render_depots.py` が描く。[layout.md](layout.md) の「自前のインフラ」）。入口が南の形だけを書き、ほかの向きは裏返しも含めて回す。字や左右で形の違う印は描かない（裏返ると読めない）。
