@@ -125,6 +125,33 @@ class WaySurfaceTest(unittest.TestCase):
             self.assertLess(cross.max(), np.maximum(north, east).max() + STEP, name)
             self.assertGreater((cross - np.maximum(north, east)).max(), 2 * STEP, name)  # 直線の帯の外に弧がある
 
+    def test_through_ruts_stay_in_the_middle_of_a_junction(self):
+        """丁字の枝の無い側の直進の帯は、升の中ほどでも残る（薄くしても消さない。#1159）"""
+        at = lambda v: int((v + surface.REACH) * surface.DENSITY)
+        for name in surface.ROADS:
+            tee, straight = self.ruts_of(name, [EW, [(0, -P), (0, 0)]]), self.ruts_of(name, [EW])
+            col = slice(at(-0.2), at(0.2))
+            for off in (4.0 * surface.M, 5.9 * surface.M):
+                row = slice(at(off) - 2, at(off) + 3)
+                self.assertGreater(tee[row, col].max(), (surface.TURN_THROUGH - 0.15) * straight[row, col].max(), name)
+
+    def test_every_corner_has_both_turns(self):
+        """十字の 4 つの角のすべてで、小回りと大回りの弧の中ほどが暗い"""
+        at = lambda v: int((v + surface.REACH) * surface.DENSITY)
+        ends = ((0, -5), (5, 0), (0, 5), (-5, 0))
+        for name in surface.ROADS:
+            dark = self.ruts_of(name, [NS, EW])
+            for e1, e2 in zip(ends, ends[1:] + ends[:1]):
+                for side in (1, -1):
+                    for off in (4.0 * surface.M, 5.9 * surface.M):
+                        path = surface.turn_path(e1, e2, side, off)
+                        x, y = path[len(path) // 2]
+                        self.assertGreater(dark[at(y) - 1:at(y) + 2, at(x) - 1:at(x) + 2].max(), 2 * STEP, f"{name} {e1} {e2} {side} {off:.2f}")
+
+    def test_near_distance_matches_the_distance(self):
+        path = surface.turn_path((0, -5), (5, 0), -1, 4.0 * surface.M)
+        np.testing.assert_array_equal(np.minimum(surface.distance(path), 0.42), surface.distance_near(path, 0.42))
+
     def test_turn_paths_end_on_the_straight_ruts(self):
         """弧の両端は、直進の帯の位置と向き（升の辺の車線の点）"""
         for side in (1, -1):
