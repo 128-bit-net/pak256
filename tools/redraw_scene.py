@@ -17,6 +17,8 @@ import hashlib
 import io
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -67,23 +69,28 @@ def one_argument_build(source):
     return True   # import や代入で持つ build は、呼べるとみなす
 
 
-def is_model(root, path):
-    """run.py が流せる物（blender/ の下の、VARIANTS と build を持つ .py）。"""
+def is_model_source(path, source):
+    """run.py が流せる物（blender/ の下の、VARIANTS と build を持つ .py）の中身か。"""
     if "/blender/" not in path or not path.endswith(".py") or os.path.basename(path).startswith("render_"):
         return False
     try:
-        with open(os.path.join(root, path), encoding="utf-8") as f:
-            source = f.read()
         return {"VARIANTS", "build"} <= top_names(source) and one_argument_build(source)
-    except (OSError, SyntaxError, ValueError):
+    except (SyntaxError, ValueError):
+        return False
+
+
+def is_model(root, path):
+    try:
+        with open(os.path.join(root, path), encoding="utf-8") as f:
+            return is_model_source(path, f.read())
+    except (OSError, ValueError):
         return False
 
 
 def outer_closure(graph, script, models):
     """描くスクリプトが Blender の外で読むファイル。モデルは、import した物だけを数える（パスを渡すだけの物は数えない）。"""
-    def blender_only(path):   # bpy を読む物は Blender の外では動かない（その先も外で読まない）
-        mod = graph.modules.get(path)
-        return mod is not None and bool(mod.imports & BLENDER_MODULES)
+    def blender_only(path):   # 先頭で bpy を読む物は Blender の外では動かない（その先も外で読まない）
+        return path.endswith(".py") and bool(top_imports(os.path.join(graph.root, path)) & BLENDER_MODULES)
 
     search = {os.path.dirname(script)}
     seen, queue = {script}, [script]
@@ -105,8 +112,37 @@ def outer_closure(graph, script, models):
 
 
 def draw_functions(source):
-    """common.py の DRAW_FUNCTIONS の中身。"""
-    return {n.name: ast.dump(n) for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name in DRAW_FUNCTIONS}
+    """common.py の DRAW_FUNCTIONS と、render が呼ぶ関数（先の先まで）の中身。render は値の書き出しに差し替えるので、その先は値に出ない。"""
+    functions = {n.name: n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)}
+    names, queue = set(DRAW_FUNCTIONS), ["render"]
+    while queue:
+        node = functions.get(queue.pop())
+        for used in ast.walk(node) if node else ():
+            if isinstance(used, ast.Name) and used.id in functions and used.id not in names:
+                names.add(used.id)
+                queue.append(used.id)
+    return {name: ast.dump(node) for name, node in functions.items() if name in names}
+
+
+def top_imports(path):
+    """モジュールの先頭の段（if・try の中も）で import する名前。関数の中の import は数えない。"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            queue = list(ast.parse(f.read()).body)
+    except (OSError, SyntaxError, ValueError):
+        return set()
+    names = set()
+    while queue:
+        node = queue.pop()
+        if isinstance(node, ast.Import):
+            names |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module.split(".")[0])
+        elif isinstance(node, (ast.If, ast.Try)):
+            queue += [c for c in ast.iter_child_nodes(node) if isinstance(c, (ast.stmt, ast.excepthandler))]
+        elif isinstance(node, ast.excepthandler):
+            queue += node.body
+    return names
 
 
 def variant_of(picture):
@@ -169,9 +205,25 @@ class Scene:
         self.outputs = rs.output_files(set(files) | set(self.changed), scripts)
         self.digest = digest or (lambda tree, model: blender_digest(tree, model, report))
         self.cache = {}
-        self._drawing = None
+        self._drawing = self.select_all(scripts) or self.drawing_changed() or ""
 
     # ---- 描くかどうか ----
+
+    def select_all(self, scripts):
+        """--changed が全部を選んだ理由（幅の変更・追えないファイル）があれば、場面を比べずに全部描く。無ければ None（まだ見ていない）。"""
+        if "tools/redraw_check.py" in self.changed and rs.widths_changed(self.root, self.base):
+            return "NEAR_* の幅が変わった"
+        everything = rs.select(self.graph, scripts, self.changed, self.outputs)[1]
+        return everything[0] if everything else None
+
+    def lost(self, path):
+        """消えたか、基点ではモデルだったのに今はモデルでない。"""
+        if not os.path.isfile(os.path.join(self.root, path)):
+            return True
+        if is_model(self.root, path):
+            return False
+        old = subprocess.run(["git", "show", f"{self.base}:{path}"], cwd=self.root, capture_output=True)
+        return old.returncode == 0 and is_model_source(path, old.stdout.decode("utf-8", "replace"))
 
     def relevant(self, script, closure):
         """変わったファイルのうち、この描くスクリプトに関わる物。"""
@@ -197,8 +249,6 @@ class Scene:
     def why_draw(self, unit):
         """描く理由。描かなくてよければ None。"""
         script, _, kind = unit.partition(":")
-        if self._drawing is None:
-            self._drawing = self.drawing_changed() or ""
         if self._drawing:
             return self._drawing
         closure = self.graph.closure(script)
@@ -207,6 +257,8 @@ class Scene:
         models = {p for p in closure if is_model(self.root, p)}
         outer = outer_closure(self.graph, script, models)
         for path in self.relevant(script, closure):
+            if self.lost(path):
+                return f"ファイルが消えたか、モデルでなくなった: {path}"
             if not path.endswith(".py"):
                 return f".py 以外が変わった: {path}"
             if path in outer:
@@ -272,11 +324,19 @@ class Scene:
             h.update(str((os.path.getsize(blender), int(os.path.getmtime(blender)))).encode())
         return h.hexdigest()[:12]
 
+    def prune(self):
+        """ほかの基点の写しを消す（1 つ 100MB ほど。値の json は残す）。"""
+        if os.path.isdir(self.scene_dir()):
+            for name in os.listdir(self.scene_dir()):
+                if re.fullmatch(r"[0-9a-f]{40}", name) and name != self.base:
+                    shutil.rmtree(os.path.join(self.scene_dir(), name), ignore_errors=True)
+
     def base_tree(self):
         """基点の写し（build/redraw/scene/<SHA>/）。無ければ git archive で作る。"""
         tree = os.path.join(self.scene_dir(), self.base)
         done = os.path.join(tree, ".done")
         if not os.path.isfile(done):
+            self.prune()
             dirs = [d for d in BASE_DIRS if subprocess.run(["git", "cat-file", "-e", f"{self.base}:{d}"], cwd=self.root,
                                                            capture_output=True).returncode == 0]
             r = subprocess.run(["git", "archive", "--format=tar", self.base, "--", *dirs], cwd=self.root, capture_output=True)

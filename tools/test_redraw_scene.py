@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import redraw_check as R  # noqa: E402
@@ -98,10 +99,74 @@ class SceneTest(TempRepo):
         self.put(COMMON, COMMON_TEXT.replace("def box():\n    return 1", "def box():\n    return 2"))
         self.assertIsNone(self.why())
 
-    def test_the_drawing_files_are_drawn(self):
-        for path in ("tools/blender/run.py", "tools/blender/post.py"):
-            self.put(path, "import common\n# changed\n")
-            self.assertIn("描き方のファイル", self.why(), path)
+    def test_each_drawing_file_is_drawn(self):
+        """ALWAYS_DRAW のどれ 1 つが変わっても描く（1 つずつ確かめる）。"""
+        for path in S.ALWAYS_DRAW:
+            self.put(path, "x = 1\n")
+            self.assertIn("描き方のファイル", self.why() or "", path)
+            os.remove(os.path.join(self.root, path))
+            if path == "tools/blender/run.py":
+                self.put(path, "import common\n")
+
+    def test_each_draw_function_of_common_is_drawn(self):
+        functions = "".join(f"def {n}():\n    return 1\n\n\n" for n in S.DRAW_FUNCTIONS if n != "render")
+        text = "import bpy\n\n\n" + functions + "def render(p):\n    helper()\n\n\ndef helper():\n    deeper()\n\n\ndef deeper():\n    return 1\n"
+        self.put(COMMON, text)
+        self.commit()
+        for name in (*S.DRAW_FUNCTIONS, "helper", "deeper"):
+            start = text.index(f"def {name}(")
+            body = text[start:].split("\n\n\n")[0]
+            self.put(COMMON, text.replace(body, body + "\n    x = 2"))
+            self.assertIn("描く設定", self.why() or "", name)
+
+    def test_untraced_reading_is_drawn(self):
+        self.put(PARTS, "import bpy\n# note\n\n\ndef make():\n    return 1\n")
+        with mock.patch.object(S.rs.Graph, "untraced", return_value=[("a.py", "open(x)")]):
+            self.assertIsNotNone(self.why())
+
+    def test_a_change_that_selects_everything_is_drawn(self):
+        """--changed が全部を選ぶ変更（追えないファイル）は、場面を比べない。"""
+        self.put("tools/new_table.json", "{}")
+        self.assertIsNotNone(self.why())
+
+    def test_changed_widths_are_drawn(self):
+        self.put("tools/redraw_check.py", "NEAR_MAX = 1\n")
+        self.commit()
+        self.put("tools/redraw_check.py", "NEAR_MAX = 2\n")
+        self.assertIn("NEAR_", self.why())
+
+    def test_a_deleted_or_broken_model_is_drawn(self):
+        other = "objects/x/blender/m2.py"
+        self.put(other, "import bpy\nVARIANTS = ('a',)\n\n\ndef build(v):\n    pass\n")
+        self.commit()
+        self.put(other, "import bpy\n\n\ndef build(v):\n    pass\n")
+        self.assertIn("モデルでなくなった", self.why())
+        os.remove(os.path.join(self.root, other))
+        self.assertIn("消えた", self.why())
+
+    def test_a_kind_unit_compares_its_own_model(self):
+        render = "objects/k/blender/render_k.py"
+        self.put(render, "import os\nKEYS = ('a', 'b')\n")
+        for kind in ("a", "b"):
+            self.put(f"objects/k/blender/{kind}.py", "import bpy\nVARIANTS = ('v',)\n\n\ndef build(v):\n    return 1\n")
+        self.commit()
+        self.put("objects/k/blender/a.py", "import bpy\nVARIANTS = ('v',)\n\n\ndef build(v):\n    return 2\n")
+
+        def digest(tree, model):
+            with open(os.path.join(tree, model), encoding="utf-8") as f:
+                return [["v_raw.png", f.read()]]
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            scene = S.Scene(self.root, (render,), lambda s: ("a", "b"), "HEAD", digest=digest)
+            self.assertIn("場面が違う", scene.why_draw(render + ":a"))
+            self.assertIsNone(scene.why_draw(render + ":b"))
+
+    def test_the_base_value_is_not_reused_after_the_reader_changes(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            scene = S.Scene(self.root, (RENDER,), lambda s: None, "HEAD", digest=self.digest)
+        old = scene.tool_key()
+        with mock.patch.dict(os.environ, SHEET_BLENDER="other-blender"):
+            self.assertNotEqual(scene.tool_key(), old)
 
 
 class CheckBlenderTest(TempRepo):
@@ -142,6 +207,13 @@ class RulesTest(unittest.TestCase):
         self.assertFalse(S.is_model(ROOT, "objects/city/headquarters/blender/headquarters.py"))
         self.assertTrue(S.is_model(ROOT, "objects/city/headquarters/blender/hq_1.py"))
 
+    def test_import_inside_a_function_does_not_make_a_file_blender_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "a.py")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("try:\n    import bmesh\nexcept ImportError:\n    pass\n\n\ndef f():\n    import bpy\n")
+            self.assertEqual(S.top_imports(path), {"bmesh"})
+
     def test_variant_of(self):
         self.assertEqual(S.variant_of("shop_b_summer_raw.png"), "shop_b_summer")
         self.assertEqual(S.variant_of("n_mask.png"), "n")
@@ -164,16 +236,26 @@ class RulesTest(unittest.TestCase):
             self.assertIn(script, outer)
 
 
-MODEL_TEXT = """from common import box, mat, player_mat
+MODEL_TEXT = """import math
+
+import bpy
+
+from common import box, light_mat, mat, player_mat
 
 VARIANTS = ("a",)
 X, COLOR, ROUGH, BEVEL, STEP = 0.0, 0.5, 0.6, 0.02, 3
+SIZE, ENERGY, ZOOM, SCALE, DEPTH, LAMP = 1.0, 2.0, 1.0, 5.0, "16", "window"
 
 
 def build(variant):
-    m = mat("m", (COLOR, 0.5, 0.5), rough=ROUGH)
-    box("b", X, X + 1, 0, 1, 0, 1, m, bevel=BEVEL)
+    scene = bpy.context.scene
+    scene.render.image_settings.color_depth = DEPTH
+    bpy.data.objects["sun"].data.energy = ENERGY
+    scene.camera.location.x += ZOOM - 1.0
+    m = mat("m", (COLOR, 0.5, 0.5), rough=ROUGH, noise=(SCALE, 0.1))
+    box("b", X, X + SIZE, 0, 1, 0, 1, m, bevel=BEVEL)
     box("c", 0, 1, 1, 2, 0, 1, player_mat(mat("p", (0.2, 0.2, 0.2)), STEP))
+    box("d", 1, 2, 1, 2, 0, 1, light_mat(mat("q", (0.2, 0.2, 0.2)), LAMP))
 """
 HAS_BLENDER = bool(os.environ.get("SHEET_BLENDER") or shutil.which("blender"))
 
@@ -193,11 +275,14 @@ class DigestTest(unittest.TestCase):
     def test_every_small_change_is_seen(self):
         base = self.digest(MODEL_TEXT)
         self.assertEqual(self.digest(MODEL_TEXT), base)
-        line = "X, COLOR, ROUGH, BEVEL, STEP = 0.0, 0.5, 0.6, 0.02, 3"
-        for name, values in (("位置", "0.001, 0.5, 0.6, 0.02, 3"), ("色", "0.0, 0.501, 0.6, 0.02, 3"),
-                             ("材質の値", "0.0, 0.5, 0.601, 0.02, 3"), ("角の丸め", "0.0, 0.5, 0.6, 0.021, 3"),
-                             ("会社の色の段", "0.0, 0.5, 0.6, 0.02, 4")):
-            self.assertNotEqual(self.digest(MODEL_TEXT.replace(line, "X, COLOR, ROUGH, BEVEL, STEP = " + values)), base, name)
+        for name, old, new in (("位置", "= 0.0, 0.5, 0.6,", "= 0.001, 0.5, 0.6,"), ("色", "= 0.0, 0.5, 0.6,", "= 0.0, 0.501, 0.6,"),
+                               ("材質の値", "0.5, 0.6, 0.02", "0.5, 0.601, 0.02"), ("角の丸め", "0.02, 3", "0.021, 3"),
+                               ("会社の色の段", "0.02, 3", "0.02, 4"), ("頂点（大きさ）", "= 1.0, 2.0,", "= 1.001, 2.0,"),
+                               ("光", "= 1.0, 2.0,", "= 1.0, 2.01,"), ("カメラ", "2.0, 1.0, 5.0", "2.0, 1.01, 5.0"),
+                               ("ノードの値", "1.0, 5.0,", "1.0, 5.01,"), ("描く設定（image_settings）", '"16"', '"8"'),
+                               ("灯り", '"window"', '"lamp"')):
+            self.assertEqual(MODEL_TEXT.count(old) >= 1, True, name)
+            self.assertNotEqual(self.digest(MODEL_TEXT.replace(old, new, 1)), base, name)
 
 
 if __name__ == "__main__":

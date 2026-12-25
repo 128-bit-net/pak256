@@ -33,12 +33,17 @@ ATTRIBUTES = {"FLOAT": ("value", "f", 1), "INT": ("value", "i", 1), "INT8": ("va
 DEPTH = 12
 
 
+def _key(item):
+    """「もう読んだ」を見る鍵。型も入れる: 構造体の先頭の項目は、親と同じ番地になる（RenderData と image_settings など）。"""
+    return type(item).__name__, item.as_pointer()
+
+
 def _walk(value, seen, depth, out):
     """RNA の値を out（bytes の並び）に書く。データブロック（ID）は名前だけ（中身は KINDS の側で読む）。
     ノードの木やビューレイヤーのように ID の中にある ID（埋め込み）は、ここで中身を読む。"""
     if isinstance(value, bpy.types.ID):
         out.append(f"@{type(value).__name__}:{value.name}".encode())
-        if getattr(value, "is_embedded_data", False) and value.as_pointer() not in seen:
+        if getattr(value, "is_embedded_data", False) and _key(value) not in seen:
             _struct(value, seen, depth, out)
         return
     if isinstance(value, bpy.types.bpy_struct):
@@ -90,8 +95,10 @@ def _links(tree, out):
 
 
 def _struct(item, seen, depth, out):
-    key = item.as_pointer()
-    if key in seen or depth > DEPTH:
+    if depth > DEPTH:   # 名前だけで済ませると読み落とすので、描く方に倒す
+        raise ValueError(f"入れ子が深すぎる: {type(item).__name__}")
+    key = _key(item)
+    if key in seen:
         out.append(f"^{type(item).__name__}:{getattr(item, 'name', '')}".encode())
         return
     seen.add(key)
@@ -116,8 +123,15 @@ def _struct(item, seen, depth, out):
             out.append(repr(sorted(value) if isinstance(value, set) else value).encode("utf-8", "surrogateescape"))
     if isinstance(item, bpy.types.NodeTree):
         _links(item, out)
-    if isinstance(item, (bpy.types.ID, bpy.types.Node)) and item.keys():   # 利用者の項目（pc_step・light など）
-        for name in sorted(item.keys()):
+    if isinstance(item, bpy.types.Object) and item.vertex_groups:
+        raise ValueError(f"頂点グループの重みは読めない: {item.name}")
+    # 利用者の項目（pc_step・light など）。モディファイアはジオメトリノードの入力
+    if isinstance(item, (bpy.types.ID, bpy.types.Node, bpy.types.Modifier)):
+        try:
+            names = sorted(item.keys())
+        except TypeError:   # 利用者の項目を持てない種類のモディファイア（BEVEL など）
+            names = ()
+        for name in names:
             out.append(f"|[{name}]=".encode())
             value = item[name]
             _walk(value.to_dict() if hasattr(value, "to_dict") else value.to_list() if hasattr(value, "to_list") else value,
