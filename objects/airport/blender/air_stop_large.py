@@ -5,7 +5,6 @@ from parts_airport import PLACE_EDGE, T, Site, apron_full, bag_cart, plane_icon,
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
-PAINT = (0.13, 0.165, 0.21)         # 道具の絵の、会社の色の面の色（前の絵の灰の屋根）
 REF = (0.5, 0.5, 1.0, 1.0)          # 胴の真ん中が止まる所（つながる辺からの距離。draw_airport_large.py の ref_along と同じ。tools/test_air_large.py が見る）
 X0, X1, Y0, Y1, H = -12.67, -8.98, -5.28, 3.17, 5.0           # ゲート（今の絵と同じ）
 BX1, BY0, BY1, BZ0, BZ1 = -3.70, -2.64, -0.53, 3.2, 4.6 + 0.15   # 搭乗橋（今の絵の位置）
@@ -20,7 +19,7 @@ def marks(sc):
 
 
 def build(variant):
-    sc = Site(variant, PLACE_EDGE, PAINT)
+    sc = Site(variant, PLACE_EDGE)
     B, pc = sc.B, sc.pc
     apron_full(sc)
     marks(sc)

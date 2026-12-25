@@ -12,7 +12,6 @@ from parts import bmat
 
 CELL, ORIGIN_Y = 768, 540
 VARIANTS = variants("abf", ("icon", "icon_dark"))
-PAINT = (0.13, 0.165, 0.21)       # 道具の絵の、会社の色の面の色（前の絵と同じ、灰の大型空港の色）
 TILES = (39.6, 39.6, 3, 3)
 S, W = 39.6, 38.6                 # 3×3 の半分・壁の面
 MW, HM = 13.2, 17.0               # 口の半幅・高さ（今の絵と同じ）
@@ -21,7 +20,7 @@ LIT_BAYS = (0, 1, 4, 7)           # 右の壁の、夜に窓の点く柱間（9 
 
 
 def build(variant):
-    sc = Site(variant, PLACE_OPEN, PAINT)
+    sc = Site(variant, PLACE_OPEN)
     company = sc.company
     B = sc.B
     wall = bmat("wall3", (0.50, 0.52, 0.53), sc.P, rough=0.6, spec=0.3, noise=(0.4, 0.04), streak=(0.5, 0.09, True), grime=(0.18, 0.5, 3.0))

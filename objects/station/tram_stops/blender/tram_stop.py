@@ -12,8 +12,6 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import parts_station  # noqa: E402
 from parts_station import RC1, WZ, Scene, far_walk, near_walk, shelter, sign_post  # noqa: E402,F401
 
-parts_station.ICON_PAINT = (0.045, 0.22, 0.106)   # 道具の絵の屋根は元の緑（前の絵の ROOF_TRAM (62, 128, 92)）
-
 VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
@@ -29,6 +27,6 @@ def build(variant):
         return s.P
     far_walk(s)
     for a0, a1 in ROOFS:
-        shelter(s, a0, a1, post_inset=0.53, rib_gap=0.9)
+        shelter(s, a0, a1, post_inset=0.53)
     sign_post(s, 0.1, RC1, WZ, M["green"], M["white"])
     return s.P

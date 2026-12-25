@@ -100,7 +100,10 @@ class GroundFrameTest(unittest.TestCase):
 
 
 class CursorFrameTest(unittest.TestCase):
-    """カーソルは平らなタイルの菱形。GeneralTools は本体が 16px 下げて描くので、16px 上に描いてある。"""
+    """カーソルは平らなタイルの菱形。GeneralTools は本体が 16px 下げて描くので、16px 上に描いてある（土地を上げる・下げるだけは下げないので、升と同じ高さ。#1162）。"""
+
+    CORNER = (2, 3)            # 土地を上げる・下げるの番号
+    MARK_COLUMNS = (104, 152)  # 上の頂点の点と矢印が枠に重なる列
 
     def check(self, img, rings, dy):
         """rings = [(外の端からの行の数, 色)]（狭い順。外から内へ色の段が並ぶ）。"""
@@ -129,7 +132,21 @@ class CursorFrameTest(unittest.TestCase):
         self.assertGreater(count, 0)
         for i in range(count):
             with self.subTest(index=i):
-                self.check(cell(os.path.join(GUI, "cursor_general.png"), i, 8), [(6, (255, 230, 0, 255))], -16)
+                img = cell(os.path.join(GUI, "cursor_general.png"), i, 8)
+                if i in self.CORNER:
+                    self.check_corner(img)
+                else:
+                    self.check(img, [(6, (255, 230, 0, 255))], -16)
+
+    def check_corner(self, img):
+        top, bottom = ground_edges(0, 0, 0, 0)
+        for x, got in enumerate(column_rows(img, (255, 230, 0, 255))):
+            n = min(6, bottom[x] - top[x] + 1)
+            low = set(range(bottom[x] - n + 1, bottom[x] + 1))
+            if self.MARK_COLUMNS[0] <= x < self.MARK_COLUMNS[1]:
+                self.assertLessEqual(low, set(got), x)
+            else:
+                self.assertEqual(set(got), low | set(range(top[x], top[x] + n)), x)
 
     def test_marked(self):
         """Marked は、外から 濃い赤 2 行・赤 4 行・明るい赤 2 行の枠と、薄い塗りだけ（#943）。絵は地面の菱形からはみ出さない。"""

@@ -2,7 +2,7 @@
 
 座標と会社の色の面は parts_station.py と同じ（a = 線路に沿う向き、c = 直交する向き。メートル、タイルの中心から）。
 変種の名前: b0〜b7 = 後ろの絵（ホームだけ）、f0〜f7 = 前の絵（ホームの上の物）、b8〜b15 = 線路の奥のホーム（c の符号を替えて全部を後ろの絵に描く）、
-icon = 道具の絵の元（向き 0 の全部。会社の色にせず描いた色）。雪の変種は `_snow` を足した名前（parts_snow.py。#1026）。
+icon = 道具の絵の元（向き 0 の全部）。雪の変種は `_snow` を足した名前（parts_snow.py。#1026）。
 後ろの絵と前の絵は、どちらも全部の物を置いて、相手の側の物をカメラからだけ隠す。屋根の影がホームに落ち、柱や壁にホームの照り返しが入る。
 """
 import os
@@ -37,7 +37,6 @@ class RailScene(Scene):
     def __init__(self, variant):
         variant, self.snow = SN.split(variant)
         self.icon = variant == "icon"
-        self.player = not self.icon
         self.layer = "b" if self.icon else variant[0]
         i = 0 if self.icon else int(variant[1:])
         self.far = i >= 8
