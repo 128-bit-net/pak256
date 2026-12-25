@@ -133,7 +133,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `demo_citycar.py` | 初期マップの街の車の値を `config/simuconf.tab` に合わせる（下の「街の車の値を合わせる」）。値が違えば終了コード 1 なので、CI の `build` ジョブが `check_demo.py` の次に引数なしで流し、ずれを止める（#299） |
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
 | `checkmap.py`・`checkmap.nut`・`checkmap_combo.nut` | pak の全部の物を 1 枚の地図に並べた保存データ（検証マップ）と一覧を作り、Release に添付する zip にまとめる（[game-check.md](game-check.md) の「検証マップ」） |
-| `test_checkmap.py` | `checkmap.py` の検査（dat の読み・編成の組み方・区画の割り付け・組み合わせの区画・一覧。ゲームは起動しない） |
+| `test_checkmap.py` | `checkmap.py` の検査（dat の読み・編成の組み方・区画の割り付け・組み合わせの区画・一覧・添付する zip。ゲームは起動しない） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
 | `release_gone.py` | `release_check.py` の `--gone`（版で消える物を前の版で置いて保存し、各版で読む） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |

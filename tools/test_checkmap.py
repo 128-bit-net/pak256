@@ -362,6 +362,9 @@ class ZipTest(unittest.TestCase):
         self.assertEqual(os.path.basename(path), "pak256-v9.8.7-checkmap.zip")
         with zipfile.ZipFile(path) as z:
             self.assertEqual(z.namelist(), [self.SVE, "index.md", "index.tsv"])
+            for name in z.namelist():
+                with open(os.path.join(self.out, name), "rb") as f:
+                    self.assertEqual(z.read(name), f.read(), name)
 
     def test_stops_when_a_file_is_missing(self):
         for name in (self.SVE, "index.md", "index.tsv", "missing.tsv"):
@@ -390,7 +393,9 @@ class ZipTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as ex:
                 checkmap.main()
         self.assertIn("zip を作らない", ex.exception.code)
-        self.assertEqual(pack.call_args.args[0], os.path.join(checkmap.ROOT, "work", "checkmap", self.VERSION))
+        self.assertEqual(pack.call_args.args, (os.path.join(checkmap.ROOT, "work", "checkmap", self.VERSION), self.VERSION))
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "pack_zip", return_value=checkmap.ROOT):
+            self.assertEqual(checkmap.main(), 0)
 
 
 class DatTest(unittest.TestCase):
