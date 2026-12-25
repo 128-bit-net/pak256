@@ -3,7 +3,7 @@
 使い方: python -X utf8 tools/art_history.py <設定の JSON> <出力のフォルダ> [--version <name>]...
 
 --version を付けなければ、まだ無い画像だけを作る。付けると、その版の画像（夜の図も）を上書きする。ほかの版の画像は触らない。
-first-and-last.png は、何かの版を作るときに作り直す。手順は docs/art-history.md。
+手順は docs/art-history.md。
 
 設定の JSON:
   scale     拡大の倍率（最近傍）。1 より小さいと縮小（Lanczos。大きい建物を 1200px に収める）
@@ -23,8 +23,6 @@ first-and-last.png は、何かの版を作るときに作り直す。手順は 
   columns   横に並べる物の数。超えた分は下の段に回す（無ければ全部を 1 段）。段の高さは、その段の物に合わせる
   versions  並べる版（古い順）。name（ファイル名）、ref（git の版）、night（true なら夜の図も出す）
   mark_changed    true なら、前の版から絵の形か色が変わった物（初めて出る物も）の下に白い線を引く
-  first_and_last  true なら「それぞれの最初の絵」と「最後の版の絵」の 2 段を first-and-last.png に出す。
-                  "pairs" なら 1 段に 1 つの物で、左が最初、右が最後
 
 物ごとに 1 つの大きさの枠を取り、絵の外枠の中心を枠の中央に合わせる（倍率は変えない）。
 位置だけが変わった版は、同じ画像になり、線も付かない（crop のある物は窓の中の位置も比べるので、動けば線が付く）。
@@ -351,7 +349,6 @@ def main(config_path, out_dir, only=()):
     print("枠:", [list(s) for s in sizes])
     marks = changed(config, data) if config.get("mark_changed") else {}
     scale = config.get("scale", 1)
-    wrote = False
     dark = None
     for v in config["versions"]:
         name = v["name"]
@@ -366,16 +363,6 @@ def main(config_path, out_dir, only=()):
             compose([(dark if night else data)[name]], sizes, scale, marked, night, config.get("columns")).save(path, optimize=True)
             print(path.name, "無い物:", [i for i, part in enumerate(data[name]) if part is None],
                   "線:", [i for i, m in enumerate(marked or []) if m])
-            wrote = True
-    if config.get("first_and_last") and wrote:
-        first = [next((data[n][i] for n in names if data[n][i]), None) for i in range(len(config["items"]))]
-        last = data[names[-1]]
-        if config["first_and_last"] == "pairs":
-            wide = max(w for w, _ in sizes)
-            picture = stack([compose([list(pair)], [(wide, h)] * 2, scale) for pair, (_, h) in zip(zip(first, last), sizes)])
-        else:
-            picture = compose([first, last], sizes, scale, columns=config.get("columns"))
-        picture.save(out / "first-and-last.png", optimize=True)
 
 
 if __name__ == "__main__":
