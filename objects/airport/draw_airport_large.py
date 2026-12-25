@@ -166,6 +166,20 @@ def is_corner(r):
     return len(a) == 2 and r not in (N | S, E | W)
 
 
+# ---- 滑走路の端の横断帯（ピアノの鍵盤。#1161）----
+# 中央の升と両脇の路肩の升が、同じこの式（滑走路の中心からの距離 m）を呼ぶので、升の境をまたいでも間隔が変わらない。
+# 幅 45m の滑走路に、幅 1.8m の縞を 1.8m の間で片側 6 本ずつ（全部で 12 本）。中心をまたぐ間は 3.6m、舗装の端の余白は 0.9m。
+BAR = 1.8            # 縞の幅と間（m）
+BARS = 6             # 片側の本数
+BAR_T = (0.12, 0.55)  # 開いた端からの距離（升）の範囲
+
+
+def bar_paint(x):
+    """滑走路の中心からの距離 x（m）の所が、横断帯の縞か。"""
+    k = math.floor((x - BAR) / BAR)
+    return 0 <= k < 2 * BARS - 1 and k % 2 == 0
+
+
 # ---- 路肩 ----
 
 def inner_side(side, axis_ns):
@@ -215,7 +229,7 @@ def shoulder_colour(kind, side, axis, r, u, v):
     end = len(a_) == 1
     t = dist_from(OPP[a_[0]], u, v) if end else 1.0  # 開いた端からの距離
     if d < RW_IN:
-        if end and 0.12 <= t < 0.55 and d < RW_IN - 0.05 and int((d + 0.01) / 0.07) % 2 == 0:
+        if end and BAR_T[0] <= t < BAR_T[1] and bar_paint(M / 2 + d * M):
             return WHITE  # 横断帯（ピアノの鍵盤）
         if end and 0.60 <= t < 0.66:
             return WHITE  # 末端の線
@@ -294,7 +308,7 @@ def runway_colour(r, u, v):
         side = OPP[a_[0]]
         t = dist_from(side, u, v)
         c = u if side in (N, S) else v
-        if 0.12 <= t < 0.55 and 0.04 <= c < 0.96 and int((c - 0.04) / 0.0767) % 2 == 0:
+        if BAR_T[0] <= t < BAR_T[1] and bar_paint(abs(c - 0.5) * M):
             return WHITE  # 横断帯
         if 0.60 <= t < 0.66:
             return WHITE  # 末端の線
@@ -322,9 +336,7 @@ def taxiway_colour(r, u, v):
         b = a_[0]
         t = dist_from(b, u, v)
         c = u if b in (N, S) else v
-        if t <= 0.5:
-            return YELLOW if abs(c - 0.5) < LINE else ASPHALT
-        return ASPHALT if math.hypot(u - 0.5, v - 0.5) <= 0.5 else None  # 行き止まりは丸める
+        return YELLOW if t <= 0.5 and abs(c - 0.5) < LINE else ASPHALT  # 行き止まりは、エプロンと同じく升の全面（#1161）
     if is_corner(r):
         # 曲がり: つながる 2 辺の角を中心に、半径 0.5 の弧
         cu = 1.0 if r & E else 0.0
