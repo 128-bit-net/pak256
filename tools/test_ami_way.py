@@ -2248,6 +2248,14 @@ class RenderTest(IconFixture):
             self.assertIs(outside.func, ami_way_hooks.pave, name)
             self.assertEqual(outside.keywords, {"only": True, "lift": lift}, name)
 
+    def test_canal_tunnel_water_is_levelled(self):
+        """運河のトンネルの口の中の水面は、地上の運河と同じ段そろえを掛ける（#1222）"""
+        self.thing("pak256_canal_tunnel_x", {"kind": "canal_tunnel", "look": "stone"})
+        self.calls.clear()
+        with mock.patch.object(ami_way, "extend_mouths"):
+            self.finishing("pak256_canal_tunnel_x")
+        self.assertIs(next(c[3] for c in self.calls if c[0] == "level" and c[1]), ami_way_hooks.level_canal)
+
     def test_depot_sheet_is_not_drawn_here(self):
         """車庫の絵は objects/station/depots/blender/render_depots.py が描く（#956）。この道具はシートに触らず、描くスクリプトの名前を出す。"""
         folder = self.thing("pak256_rail_depot", {"kind": "depot"})
