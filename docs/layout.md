@@ -132,10 +132,14 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_lstar.py` | `lstar.py` の検査と、現役の間の `L*` が上限を超える車両の検査（超えてよい物は理由つきの例外） |
 | `demo_citycar.py` | 初期マップの街の車の値を `config/simuconf.tab` に合わせる（下の「街の車の値を合わせる」）。値が違えば終了コード 1 なので、CI の `build` ジョブが `check_demo.py` の次に引数なしで流し、ずれを止める（#299） |
 | `test_demo_citycar.py` | `demo_citycar.py` の検査（2 つの値だけを書き換えること・読めない形で止まること）。合成データで見るもので、実物の `demo.sve` の値が `simuconf.tab` と合うかは見ていない（実物は読めること・2 つの値が取れることだけ。それを CI の上の流しが見る） |
+| `checkmap.py`・`checkmap.nut` | pak の全部の物を 1 枚の地図に並べた保存データ（検証マップ）と一覧を作る（[game-check.md](game-check.md) の「検証マップ」） |
+| `test_checkmap.py` | `checkmap.py` の検査（dat の読み・編成の組み方・区画の割り付け・一覧。ゲームは起動しない） |
 | `release_check.py` | 版を出すときの確かめ（起動・運送・前の版の保存データ・`demo.sve`）を、確かめる版と前の版の zip を引数で受けて流す（[game-check.md](game-check.md) の「版を出すときの確かめ」） |
 | `release_gone.py` | `release_check.py` の `--gone`（版で消える物を前の版で置いて保存し、各版で読む） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
-| `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う）と、その検査 |
+| `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う。`--docs` は文書を読む検査だけ）と、その検査 |
+| `ci/docs_only.py`・`test_docs_only.py` | CI の `changes` のジョブが、変更が文書だけかを決める道具と、その検査（`site.yml` の paths も見る） |
+| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
 | `ci/setup_cloud.sh` | クラウドの Claude Code の環境のセットアップスクリプトから呼ぶ。`tools/requirements.txt`・makeobj・bpy（PyPI の Blender）を入れ、`blender` のふりをするスクリプトを PATH に置く（下の「クラウドの Claude Code」。#781） |
 | `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
@@ -484,10 +488,11 @@ pak256/CREDITS.md
 
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
-- PR と main への push では、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
+- PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
   - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」）。zip は artifact `pak256-zip` に置く。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
-  - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。
+  - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
+- **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
 - `ci.yml` の checkout は `docs/records` を取らない（画像が大きい。どのジョブも読まない）。検査が記録のファイルを読むようにするときは、checkout も直す。
 - どのジョブも 15 分で打ち切る（`timeout-minutes`。`docs-lint.yml`・`site.yml` も同じ）。
@@ -550,7 +555,7 @@ python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする�
 遊ぶ人とアドオン作者が読むサイトは、`site/` を [VitePress](https://vitepress.dev/) で組み、GitHub Pages（https://128-bit-net.github.io/pak256/ ）に公開する（[#200](https://github.com/128-bit-net/pak256/issues/200)）。
 
 - `docs/` と分けて置く。`docs/` はリポジトリで作業する人の文書と記録（画像が多い `docs/records/` はサイトに載せない）で、docs-lint は `docs/` で `index.md` を禁じるが、サイトのトップは `index.md` が要る。
-- `.github/workflows/site.yml` が、PR で組めることを確かめ、main への push で公開する。公開には、リポジトリの設定の Pages の Source が「GitHub Actions」である必要がある。
+- `.github/workflows/site.yml` が、PR で組めることを確かめ、main への push で公開する（走るのは `site/`・`docs/standards.md`・`ci.env`・`site.yml` のどれかが変わるときだけ）。公開には、リポジトリの設定の Pages の Source が「GitHub Actions」である必要がある。
 - 手元で見るときは `site/` で `npm ci` の後に `npm run dev`。切れた内部リンクは `npm run build` が失敗にする（docs-lint は `site/` を検査しない）。
 - 本文で `#RRGGBB` をコードとして書くと、前に色の見本の四角が付く（`site/.vitepress/color-chips.ts`）。
 - 版を公開したら、`site/index.md` の「今の版と状態」の版の名前と絵の状態の表を直し、仕様の頁の「次の版」の記述を版の番号にする。`site/index.md` の収支の表の「次の版の値」の注記も直す。
