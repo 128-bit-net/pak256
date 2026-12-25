@@ -52,7 +52,7 @@
 
 今の街の建物と並べた絵
 
-![住宅 街](2026-12-24_town-towers/slab_flats_town.png)
+![住宅 街](2026-12-24_town-towers/slab_flats_town.jpg)
 
 ## 案から変えた所（再開発の塔）
 
