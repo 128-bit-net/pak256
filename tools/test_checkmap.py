@@ -1,0 +1,198 @@
+"""checkmap.py の検査（ゲーム無し）。MIT License。
+    python -X utf8 -m unittest discover -s tools -p "test_checkmap.py"
+"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import checkmap  # noqa: E402
+
+
+def item(name, obj="way", waytype="track", **keys):
+    d = {"obj": obj, "name": name, "waytype": waytype}
+    d.update({k.replace("__", "["): v for k, v in keys.items()})
+    return checkmap.make_item(d)
+
+
+def base_items():
+    return [item("rail"), item("road", waytype="road"), item("shed", "building", type="depot"),
+            item("halt", "building", type="stop"),
+            item("shops", "building", "", type="com", dims="3,1,2"),
+            item("elev", system_type="1"), item("sign", "roadsign"), item("dot", "symbol", ""),
+            item("tree", "tree", ""), item("x", "crossing", "", **{"waytype__0]": "track", "waytype__1]": "road"})]
+
+
+class KindTest(unittest.TestCase):
+    def test_unknown_kind_fails(self):
+        with self.assertRaises(ValueError):
+            checkmap.check_kinds(base_items() + [item("new", "helipad", "")])
+        checkmap.check_kinds(base_items())
+
+    def test_excluded_are_not_placed(self):
+        rows = checkmap.layout(checkmap.sections(base_items(), {}), base_items())
+        self.assertNotIn("dot", [r["item"]["name"] for r in rows])
+
+
+class LayoutTest(unittest.TestCase):
+    def test_every_item_is_placed_without_overlap(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {("way", "rail"): checkmap.CHANGE_NEW}), items)
+        names = {r["item"]["name"] for r in rows}
+        for i in items:
+            if i["obj"] not in checkmap.EXCLUDED:
+                self.assertIn(i["name"], names)
+        self.assertEqual(rows[0]["section"], "00")
+        self.assertEqual(rows[0]["main_no"], next(r["no"] for r in rows[1:] if r["item"]["name"] == "rail"))
+        for y in {r["y"] for r in rows}:
+            line = sorted((r for r in rows if r["y"] == y), key=lambda r: r["x"])
+            for a, b in zip(line, line[1:]):
+                self.assertLessEqual(a["x"] + checkmap.width(a["item"]), b["x"])
+
+    def test_layout_keeps_runways_away_from_the_map_edge(self):
+        rows = checkmap.layout(checkmap.sections(base_items(), {}), base_items())
+        self.assertGreaterEqual(min(min(r["x"], r["y"]) for r in rows), 15)
+
+    def test_non_square_building_shows_each_facing(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        self.assertEqual([r["variant"] for r in rows if r["item"]["name"] == "shops"], ["3×1・向き 0", "3×1・向き 1"])
+
+    def test_stop_is_placed_in_two_directions(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        self.assertEqual([r["variant"] for r in rows if r["item"]["name"] == "halt"], ["東西", "南北"])
+
+    def test_unknown_building_type_is_reported(self):
+        items = base_items() + [item("odd", "building", "", type="zzz")]
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        self.assertTrue(next(r for r in rows if r["item"]["name"] == "odd")["why"])
+
+
+class CallTest(unittest.TestCase):
+    def calls(self, i, items):
+        return [c for _, c, _ in checkmap.plan_item(i, items)]
+
+    def test_crossing_uses_the_road_of_its_speed(self):
+        items = [item("rail", topspeed="160"), item("road_city", waytype="road", topspeed="40"),
+                 item("road_inter", waytype="road", topspeed="120")]
+        for speed, road in (("40", "road_city"), ("120", "road_inter")):
+            x = item("x", "crossing", "", **{"waytype__0]": "road", "waytype__1]": "track", "speed__0]": speed, "speed__1]": "160"})
+            self.assertIn(f'"{road}"', self.calls(x, items + [x])[0])
+
+    def test_extension_passes_direction_and_footprint(self):
+        ext = item("house", "building", type="extension", dims="2,1,4")
+        calls = self.calls(ext, base_items() + [ext])
+        self.assertEqual([c.split(", {y2}, ")[1] for c in calls], ["4, 2, 1)", "2, 1, 2)", "1, 2, 1)", "8, 1, 2)"])
+
+    def test_city_building_shows_all_eight_layouts(self):
+        house = item("house", "building", "", type="res", dims="1,1,8")
+        self.assertEqual(len(self.calls(house, base_items() + [house])), 8)
+
+
+def vehicle(name, payload=0, power=0, prev=(), nxt=()):
+    keys = {"payload": str(payload), "power": str(power)}
+    keys.update({f"constraint__prev][{i}]": v for i, v in enumerate(prev)})
+    keys.update({f"constraint__next][{i}]": v for i, v in enumerate(nxt)})
+    return item(name, "vehicle", "track", **keys)
+
+
+class ConsistTest(unittest.TestCase):
+    def names(self, v, pool):
+        out = checkmap.consist(v, pool)
+        return out and [x["name"] for x in out]
+
+    def test_wagon_gets_engine_and_engine_gets_wagon(self):
+        loco, wagon = vehicle("loco", power=100), vehicle("wagon", payload=10)
+        self.assertEqual(self.names(wagon, [loco, wagon]), ["loco", "wagon"])
+        self.assertEqual(self.names(loco, [loco, wagon]), ["loco", "wagon"])
+
+    def test_required_partners_end_the_train(self):
+        lead = vehicle("lead", 10, 100, prev=["none"], nxt=["mid"])
+        mid = vehicle("mid", 10, 100, prev=["lead", "mid"], nxt=["mid", "tail"])
+        tail = vehicle("tail", 10, 100, prev=["mid"], nxt=["none"])
+        for v in (lead, mid, tail):
+            self.assertEqual(self.names(v, [lead, mid, tail]), ["lead", "mid", "tail"])
+
+    def test_impossible_consist(self):
+        self.assertIsNone(self.names(vehicle("lonely", 10, 100, nxt=["missing"]), []))
+
+
+class OutputTest(unittest.TestCase):
+    def test_overview_centers_cover_the_range(self):
+        x2, y2 = 500, 200
+        centers = checkmap.tiles(x2, y2)
+        half = checkmap.OVERVIEW_STEP // 2
+        for x in range(0, x2 + 1, 10):
+            for y in range(0, y2 + 1, 10):
+                self.assertTrue(any(abs((x - y) - (cx - cy)) <= half + 8 and abs((x + y) - (cx + cy)) <= half + 8
+                                    for cx, cy in centers), (x, y))
+
+    def test_quay_view_looks_south(self):
+        chunk = [dict(x=100, y=10, item=dict(type="dock"))]
+        self.assertEqual(checkmap.focus(chunk), (105, 21))
+
+    def test_parse_output(self):
+        ng, shape, ids = checkmap.parse_output("NG i1|desc が無い\nSHAPE i2|直線だけ|x\nID i3|7\ndone")
+        self.assertEqual((ng, shape, ids), ({"i1": "desc が無い"}, {"i2": "直線だけ|x"}, {"i3": "7"}))
+        with self.assertRaises(ValueError):
+            checkmap.parse_output("Call function failed")
+
+    def test_crossing_log(self):
+        line = "ERROR: crossing_t::finish_rd:\tway/ground missing at {},{} => ignore\n"
+        self.assertEqual(checkmap.check_crossing_log(line.format(1, 2) + line.format(3, 4), [(1, 2), (3, 4)]), [])
+        for text in (line.format(1, 2), line.format(1, 2) * 2, line.format(1, 2) + line.format(9, 9),
+                     line.format(1, 2) + line.format(3, 4) + "disjoint diagonal legs\n",
+                     line.format(1, 2) + line.format(3, 4) + "requested for waytypes\n"):
+            self.assertTrue(checkmap.check_crossing_log(text, [(1, 2), (3, 4)]), text)
+
+    def test_compare_finds_lost_things_but_not_new_trees(self):
+        rows = [dict(no="01-01")]
+        before = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
+        grown = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak", "9,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
+        self.assertEqual(checkmap.compare(rows, before, grown), [])
+        lost = ({"i0@8": ["8,10,0,tree,oak"]}, {"i0@8": 0}, {})
+        self.assertEqual(len(checkmap.compare(rows, before, lost)), 3)
+
+    def test_harbour_is_read_down_to_the_sea(self):
+        quay = item("quay", "building", "", type="dock")
+        self.assertIn(f"{10 + checkmap.BIG_H - 1}", checkmap.cell_query([("i0", dict(x=8, y=10, item=quay))]))
+
+    def test_lists_report_missing_and_excluded(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        with tempfile.TemporaryDirectory() as d:
+            bad = checkmap.write_lists(d, rows, {}, {}, {("i0", "温暖"): "desc が無い"}, {}, items, ["条件"], ["食い違いの文"])
+            self.assertEqual(bad, 1)
+            with open(os.path.join(d, "missing.tsv"), encoding="utf-8") as f:
+                self.assertIn("温暖: desc が無い", f.read())
+            with open(os.path.join(d, "index.md"), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("食い違いの文", text)
+            self.assertIn("| symbol | 1 |", text)
+
+
+class DatTest(unittest.TestCase):
+    def test_changes(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            out = []
+            for folder, color in (("old", 1), ("new", 2)):
+                os.mkdir(os.path.join(d, folder))
+                with open(os.path.join(d, folder, "a.dat"), "w", encoding="utf-8") as f:
+                    f.write("obj=tree\nname=a\ncell_size=4\nimage[0]=p.0.1\n---\nobj=tree\nname=b\ncell_size=4\nimage[0]=p.0.0\n")
+                im = Image.new("RGBA", (8, 4), (9, 9, 9, 255))
+                im.paste((color, 0, 0, 255), (4, 0, 8, 4))  # a が指すセルだけ色が違う
+                im.save(os.path.join(d, folder, "p.png"))
+                out.append(checkmap.read_items([os.path.join(d, folder)]))
+            self.assertEqual(checkmap.changes(out[1], out[0]), {("tree", "a"): checkmap.CHANGE_PIC})
+            out[1][1]["keys"]["speed"] = "9"
+            self.assertEqual(checkmap.changes(out[1], out[0]),
+                             {("tree", "a"): checkmap.CHANGE_PIC, ("tree", "b"): checkmap.CHANGE_DAT})
+            self.assertEqual(checkmap.changes(out[1], []), {("tree", "a"): checkmap.CHANGE_NEW, ("tree", "b"): checkmap.CHANGE_NEW})
+
+
+if __name__ == "__main__":
+    unittest.main()
