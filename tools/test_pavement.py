@@ -4,7 +4,10 @@
 """
 import ast
 import functools
+import importlib.util
 import os
+import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -18,6 +21,16 @@ N, E, S, W = large.N, large.E, large.S, large.W
 CLEAR = np.array(large.CLEAR)
 WAYS = tuple(da.WAYS) + tuple(large.WAYS)
 SPECIALS = np.array(sorted(pv.SPECIAL))
+
+
+def load_render_airport():
+    path = os.path.join(t.OBJ, "airport", "blender", "render_airport.py")
+    spec = importlib.util.spec_from_file_location("render_airport_for_test", path)
+    module = importlib.util.module_from_spec(spec)
+    old = list(sys.path)
+    spec.loader.exec_module(module)
+    sys.path[:] = old
+    return module
 
 
 def folder(key):
@@ -178,6 +191,86 @@ class ColourTest(unittest.TestCase):
             self.assertLess((c & 248).std(), 9, key)
 
 
+class GrainTest(unittest.TestCase):
+    def test_concrete_grain_survives_the_8_step_colours(self):
+        """エプロンの粒は、ゲームの色でも横の隣と 2〜5 割が違う（#1202）。"""
+        for key in ("apron", "apron_line"):
+            a = sheet(key)[3 * 256:4 * 256, 3 * 256:]
+            g, m = a & ~7, painted(a)
+            pair = m[:, 1:] & m[:, :-1]
+            differ = (g[:, 1:] != g[:, :-1]).any(-1)[pair].mean()
+            self.assertGreater(differ, 0.2, key)
+            self.assertLess(differ, 0.5, key)
+
+    def test_grain_moves_the_three_colours_together_and_repeats_by_tile(self):
+        base = np.full((256, 256, 3), (170, 170, 160), np.uint8)
+        d = pv.grain_concrete(base).astype(int) - base
+        self.assertTrue((d[..., :1] == d).all())
+        self.assertEqual(sorted(np.unique(d)), [-8, 0, 8])
+        np.testing.assert_array_equal(d[64:192, 128:], d[:128, :128])     # 隣の升（横 128・縦 64 ずれ）と同じ粒
+        other = np.full((4, 4, 3), (120, 120, 112), np.uint8)
+        np.testing.assert_array_equal(pv.grain_concrete(other), other)
+
+    def test_buildings_have_the_same_grain_on_the_pavement(self):
+        """駅・駐機場・乗り場の舗装にも、エプロンと同じくらいの粒がある（#1202）。コンクリートの色の横の隣どうしを見る。"""
+        for key in ("air_stop", "air_stop_large", "heliport_stop", "heliport_through"):
+            with Image.open(os.path.join(t.OBJ, "airport", key, key + ".png")) as im:
+                a = np.asarray(im.convert("RGB")).astype(int)[:256]
+            g = a & ~7
+            flat = (g[..., 0] == g[..., 1]) & (g[..., 1] - g[..., 2] == 8) & np.isin(g[..., 1], (160, 168, 176))
+            pair = flat[:, 1:] & flat[:, :-1]
+            differ = (g[:, 1:] != g[:, :-1]).any(-1)[pair].mean()
+            self.assertGreater(differ, 0.3, key)
+            self.assertLess(differ, 0.5, key)
+
+    def test_floor_grain_leaves_the_mixed_pixels_of_the_line(self):
+        """格納庫の床の粒は、黄色い線と混ざる画素を変えない（床の点が 1 つでも欠ける画素は、床にしない。#1202）。"""
+        ra = load_render_airport()
+        with tempfile.TemporaryDirectory() as work:
+            raw = np.zeros((768, 768, 4), np.uint8)
+            raw[:] = (122, 122, 114, 255)
+            raw[:, 300:307] = (230, 190, 40, 255)          # 1 倍の 100〜101 列が線。102 列は線と床が混ざる
+            ground = np.full((768, 768), ra.GROUND_FLOOR, np.uint8)
+            ground[:, 300:307] = 0
+            Image.fromarray(raw).save(os.path.join(work, "b0_raw.png"))
+            Image.fromarray(np.dstack([ground] * 3)).save(os.path.join(work, "b0_ground.png"))
+            before, after = (np.asarray(f(work, "b0", 256).convert("RGB")) for f in (ra.full, ra.grained))
+        np.testing.assert_array_equal(after[:, 100:103], before[:, 100:103])
+        self.assertFalse(np.array_equal(after[:, 120:], before[:, 120:]))
+
+    def test_buildings_get_the_grain_after_the_greys_are_levelled(self):
+        """建物の絵の舗装の粒は、灰色の段をそろえた後に入れる（そろえる前だと、青が 2 段下の舗装が対象から外れる。#1202）。"""
+        ra = load_render_airport()
+        with tempfile.TemporaryDirectory() as work:
+            Image.new("RGBA", (768, 768), (169, 167, 159, 255)).save(os.path.join(work, "a0_raw.png"))
+            Image.new("RGB", (768, 768), (ra.GROUND_CONCRETE,) * 3).save(os.path.join(work, "a0_ground.png"))
+            before = np.asarray(ra.level_greys(ra.full(work, "a0", 256)).convert("RGB"), int) & ~7
+            after = np.asarray(ra.grained(work, "a0").convert("RGB"), int) & ~7
+        changed = (before != after).any(-1).mean()
+        self.assertGreater(changed, 0.1)
+        self.assertLess(changed, 0.6)
+
+    def test_floor_grain_keeps_the_slope_of_the_light(self):
+        """床は、なだらかな明るさを段の輪郭にせず、暖かい灰にそろえる。面の外は変えない。"""
+        rgb = np.repeat(np.linspace(104, 150, 128).astype(np.uint8)[None, :, None], 64, 0).repeat(3, 2)   # 左から右へ明るくなる
+        floor = np.zeros((64, 128), bool)
+        floor[:, :64] = True
+        out = pv.grain_floor(rgb, floor).astype(int)
+        np.testing.assert_array_equal(out[:, 64:], rgb[:, 64:])
+        level = out[:, :64] & ~7
+        self.assertTrue((level[..., 0] - level[..., 2] == 8).all())
+        columns = level[..., 1].mean(0)
+        self.assertGreater(columns[48:].mean(), columns[:16].mean() + 8)   # 明るさの傾きは残る
+
+    def test_ground_mask_values_match(self):
+        """地面のマスクの値は、モデル（parts_airport.py。Blender の中）と描く側（render_airport.py）で同じ。"""
+        lines = {}
+        for name in ("parts_airport.py", "render_airport.py"):
+            text = t.read(t.OBJ, "airport", "blender", name)
+            lines[name] = next(l.split("#")[0].strip() for l in text.splitlines() if l.startswith("GROUND_CONCRETE, GROUND_FLOOR ="))
+        self.assertEqual(lines["parts_airport.py"], lines["render_airport.py"])
+
+
 # 絵の上で隣り合う升: (物, 向き), (隣の物, 向き), 隣の側（E か S）
 PAIRS = (
     (("runway", E | W), ("runway", E | W), E), (("runway", N | S), ("runway", N | S), S), (("runway", E), ("runway", E | W), E),
@@ -214,7 +307,8 @@ class SeamTest(unittest.TestCase):
                 self.assertGreater(ok.sum(), 25, (a, b, season))
                 step = p[:, ok].mean(0) - q[:, ok].mean(0)      # 中央の値で見る（線の縁・帯の継ぎ目に当たる点に引かれないように）
                 self.assertLess(abs(np.median(step)), 1.3, (a, b, season))
-                self.assertLess(np.median(np.abs(step)), 2.0, (a, b, season))
+                limit = 3.0 if "apron" in (a[0], b[0]) or "apron_line" in (a[0], b[0]) else 2.0   # エプロンは画面の粒（±8）がある（#1202）
+                self.assertLess(np.median(np.abs(step)), limit, (a, b, season))
 
     def test_overrun_joins_the_runway(self):
         """滑走路の端の升と、過走帯の始めの升の、舗装の明るさがそろう。"""

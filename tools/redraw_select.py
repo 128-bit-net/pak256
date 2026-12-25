@@ -23,6 +23,7 @@ import sys
 # 名前が文字の定数で出るか、INPUTS に載っていること。作業フォルダ（build/）の途中の絵・ログ・外のファイルを読むだけの物は、ここに載せれば足りる
 KNOWN_CALLS = {
     "objects/airport/blender/render_airport.py": {
+        "Image.open(os.path.join(work, f'{name}_ground.png'))",
         "Image.open(os.path.join(work, f'{name}_light.png'))",
         "Image.open(os.path.join(work, f'{name}_raw.png'))",
         "Image.open(os.path.join(work, f'{name}_tiles.png'))",
