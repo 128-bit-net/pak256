@@ -205,7 +205,8 @@ class Scene:
         """--changed が全部を選んだ理由（幅の変更・追えないファイル）があれば、場面を比べずに全部描く。無ければ None（まだ見ていない）。"""
         if "tools/redraw_check.py" in self.changed and rs.widths_changed(self.root, self.base):
             return "NEAR_* の幅が変わった"
-        everything = rs.select(self.graph, scripts, self.changed, self.outputs)[1]
+        harmless = rs.harmless_changes(self.root, self.base, self.changed)
+        everything = rs.select(self.graph, scripts, self.changed, self.outputs, harmless)[1]
         return everything[0] if everything else None
 
     def lost(self, path):
