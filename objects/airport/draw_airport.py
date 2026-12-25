@@ -91,6 +91,16 @@ def way_colour(key, ribi, u, v):
                 main = way_colour(key, axis, u, v)
                 return main if main is not None else _branch(ribi & ~axis, u, v)
 
+    if key == "taxiway" and ribi in (N, E, S, W):
+        # 行き止まり: 帯の幅はそのままで、升の端まで四角く伸ばす（#1161）。黄色の線はつながる辺から升の真ん中まで
+        d = {N: v, S: 1 - v, W: u, E: 1 - u}[ribi]
+        across = u if ribi in (N, S) else v
+        if not lo <= across <= hi:
+            return None
+        if d <= 0.5 and abs(across - 0.5) < 0.016 or abs(u - 0.5) < 0.03 and abs(v - 0.5) < 0.03:
+            return YELLOW
+        return WAYS[key]["surface"]
+
     arms = []  # 塗る長方形ごとの (軸, 進んだ位置, 軸に直交する位置)。位置はつながる辺からタイルの中へ
     if end:
         d = {N: v, S: 1 - v, W: u, E: 1 - u}[ribi]  # つながる辺からの距離
