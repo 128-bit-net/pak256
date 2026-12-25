@@ -22,7 +22,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "blender"), MODELS]
 import ami_way  # noqa: E402
 import render_depots as rd  # noqa: E402
 import way_icons  # noqa: E402
-from specialcolors import PLAYER1, SPECIAL, TRANSPARENT  # noqa: E402
+from specialcolors import PLAYER1, PLAYER2, SPECIAL, TRANSPARENT  # noqa: E402
 
 CLEAR = (231, 255, 255)
 CX, CY = 128, 192                    # モデルのセルの中の、タイルの中心
@@ -217,12 +217,16 @@ class DepotSheets(unittest.TestCase):
                 clear = bytes(rd.CLEAR)
                 self.assertEqual(sum(1 for p, q in pairs if bytes(q) != clear and p != q), 0)
 
-    def test_cursor_and_icon_have_no_special_colours(self):
+    def test_special_colours_of_icon_and_cursor(self):
+        """アイコン（上の升）の特別な色は会社の色だけで、色1 がある（#1162）。カーソル（下の升）には無い。"""
         n = rd.SHEET_CELL
         for key in rd.THINGS:
+            icon, cursor = ({r << 16 | g << 8 | b for _, (r, g, b) in self.sheets[key].crop((4 * n, y * n, 5 * n, y * n + n)).getcolors(1 << 20)}
+                            & (SPECIAL - {TRANSPARENT}) for y in (0, 1))
             with self.subTest(key):
-                colors = self.sheets[key].crop((4 * n, 0, 5 * n, 2 * n)).getcolors(1 << 20)
-                self.assertEqual([c for _, (r, g, b) in colors if (c := r << 16 | g << 8 | b) in SPECIAL and c != TRANSPARENT], [])
+                self.assertTrue(icon & PLAYER1)
+                self.assertEqual(icon - PLAYER1 - PLAYER2, set())
+                self.assertEqual(cursor, set())
 
     def test_no_white_dots_by_day_and_no_purple_greys(self):
         for key, layout, snow in self.each():

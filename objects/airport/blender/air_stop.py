@@ -10,7 +10,6 @@ from parts import _make_consistent, bmat, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
 VARIANTS = variants("a")
-PAINT = (0.045, 0.115, 0.26)        # 道具の絵の、会社の色の面の色（前の絵の青い屋根）
 STOP = (0.50, 0.50, 0.97, 0.97)   # 停止の線（つながる辺からの距離。draw_airport.py の STOP_AT と同じ。tools/test_air.py が見る）
 X0, X1 = -12.94, -9.24            # 建物の足元は今の絵と同じ帯（奥行き 3.7m）
 Y0, Y1 = -6.2, 10.56              # ロビー（塔は北の端に別に建つ）
@@ -57,7 +56,7 @@ def tower_shaft(sc):
 
 
 def build(variant):
-    sc = Site(variant, PLACE_EDGE, PAINT)
+    sc = Site(variant, PLACE_EDGE)
     B, pc = sc.B, sc.pc
     if not sc.icon:                    # 光るガラス（道具の絵は光らせない）
         for name, glass, light in LIT:

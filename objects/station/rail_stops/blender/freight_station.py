@@ -10,14 +10,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import parts_rail as R  # noqa: E402
-import parts_station  # noqa: E402
 
 D = R.D
 VARIANTS = R.SN.with_snow(R.VARIANTS)
 CELL = 256
 ORIGIN_Y = 192
-
-parts_station.ICON_PAINT = (0.40, 0.117, 0.034)   # 道具の絵の屋根の縁（前の絵の倉庫の橙。旅客駅の青と見分ける）
 
 
 def build(variant):

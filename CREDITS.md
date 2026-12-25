@@ -9,7 +9,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | 物（フォルダ） | 作者 | 作者の連絡先 | 改変 | 許諾 |
 |---|---|---|---|---|
 | `objects/airport/runway`・`objects/airport/taxiway`・`objects/airport/air_stop`・`objects/airport/air_depot`（滑走路・誘導路・空港の駅・格納庫。滑走路と誘導路の絵は数式、駅と格納庫の絵は Blender。滑走路と誘導路の値は pak128 の初期の物を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport.py`・`pavement.py`・`blender/` は MIT） |
-| `objects/airport/heliport`・`objects/airport/heliport_stop`（ヘリポートの離着陸場と乗り場。離着陸場の絵は数式、乗り場の絵は Blender。値は滑走路と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport.py`・`blender/` は MIT） |
+| `objects/airport/heliport`・`objects/airport/heliport_stop`・`objects/airport/heliport_through`（ヘリポートの離着陸場と乗り場。離着陸場の絵は数式、乗り場の絵は Blender。値は滑走路と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport.py`・`blender/` は MIT） |
 | `objects/airport/runway_large`・`objects/airport/runway_shoulder`・`objects/airport/taxiway_large`・`objects/airport/taxiway_shoulder`・`objects/airport/taxiway_shoulder_outer`・`objects/airport/runway_end`・`objects/airport/apron`・`objects/airport/air_stop_large`・`objects/airport/hangar_3x3`（大型の滑走路・誘導路・路肩、滑走路の端の飾り、大型の駐機場と 3×3 の格納庫。値は今の滑走路・誘導路に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_large.py`・`blender/` は MIT） |
 | `objects/airport/oneway_sign`（誘導路の一方通行の標識。路面の矢印） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_sign.py` は MIT） |
 | `objects/city/town_buildings`（役場・住宅・商業・工業 28 種。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_buildings.py` は MIT） |

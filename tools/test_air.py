@@ -172,6 +172,47 @@ class AirportTest(unittest.TestCase):
                 r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
                 self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
 
+    def test_heliport_end_box(self):
+        """端の升（つながる向きが 1 つ）だけに点線の四角がある（#1168）。"""
+        grid = [(i + 0.5) / 100 for i in range(100)]
+        for ribi in range(16):
+            on = [(u, v) for u in grid for v in grid if airport.pad_end_box(ribi, u, v)]
+            self.assertEqual(bool(on), bin(ribi).count("1") == 1, ribi)
+            for u, v in on:
+                self.assertEqual(airport.heliport_colour(ribi, u, v), airport.EDGE_LINE, (ribi, u, v))   # 道の絵に描かれている
+            if on:   # 四角は升の中央
+                for axis in zip(*on):
+                    self.assertAlmostEqual((min(axis) + max(axis)) / 2, 0.5, delta=0.011, msg=ribi)
+
+    def test_heliport_through_circle(self):
+        """通り抜けの乗り場の停まる丸は、行き止まりの乗り場と同じく升の中央に 1 つだけ（#1168）。"""
+        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
+        with Image.open(os.path.join(OBJ, "airport", "heliport_through", "heliport_through.png")) as im:
+            sheet = im.convert("RGBA")
+        for i in range(2):   # 0 = 南北・1 = 東西
+            for row in (0, 1):   # 夏・雪
+                for k in range(32):
+                    a = 2 * math.pi * k / 32
+                    u, v = 0.5 + radius * math.cos(a), 0.5 + radius * math.sin(a)
+                    r, g, b, _ = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
+                    self.assertTrue(r > 140 and r - b > 50, (i, row, k, (r, g, b)))
+                # 誘導の線の上の別の所に、2 つ目の丸が無い
+                for shift in (-0.45, -0.3, 0.3, 0.45):
+                    yellow = 0
+                    for k in range(32):
+                        a = 2 * math.pi * k / 32
+                        along, across = shift + radius * math.cos(a), radius * math.sin(a)
+                        u, v = (0.5 + across, 0.5 + along) if i == 0 else (0.5 + along, 0.5 + across)
+                        r, g, b, alpha = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
+                        yellow += alpha > 0 and r > 140 and r - b > 50
+                    self.assertLess(yellow, 16, (i, row, shift))
+                # 手前の隣の升（南と東）へは何も出ない
+                for y in range(192, 256):
+                    for x in range(256):
+                        u, v = ((y - 128) / 64 + (x - 128) / 128) / 2, ((y - 128) / 64 - (x - 128) / 128) / 2
+                        if u > 1.03 or v > 1.03:
+                            self.assertEqual(sheet.getpixel((i * 256 + x, row * 256 + y))[3], 0, (i, row, x, y))
+
     def test_rotorcraft_stop_offsets(self):
         """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""
         # ゲームの画面で丸の中に停まるのを確かめた値（docs/records/2026-12-25_heliport-center.md）
@@ -266,10 +307,11 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows in (("air_stop", "stop", 5), ("heliport_stop", "stop", 5), ("air_depot", "depot", 4)):
+        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_stop", "stop", 5, 4),
+                                         ("heliport_through", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
             t = table(key, key)
-            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
-            self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", f"1,1,{layouts}"))
+            self.assertEqual(list(t["backimage"]), list(range(layouts)))
             # 格納庫は、4 つの向きとも屋根・壁・扉を飛行機の上の絵に描く（#529）
             self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
             for k in ("backimage", "frontimage"):
@@ -364,7 +406,7 @@ class AirportTest(unittest.TestCase):
                 self.assertEqual(inside > 0, side in ("s", "e"), layout)
 
     def test_company_colours_show_in_every_direction(self):
-        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵には無い。"""
+        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵にもある（#1162）。"""
         for key, rows in (("air_stop", (0, 1)), ("air_depot", (1, 3))):
             im = self.building(key)
             for row in rows:
@@ -377,7 +419,7 @@ class AirportTest(unittest.TestCase):
                     self.assertGreater(n[0], 300, (key, row, layout))
                     self.assertGreater(n[1], 60, (key, row, layout))
             icon = {r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)}
-            self.assertFalse(icon & (PLAYER1 | PLAYER2), key)
+            self.assertTrue(icon & PLAYER1 and icon & PLAYER2, key)
 
     def test_air_stop_tower_band(self):
         """空港の駅の塔に会社の色1 の帯がある（#1011）。妻の看板より上の画素を数える。"""
@@ -403,7 +445,7 @@ class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
+        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_depot/air_depot",
                      "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)

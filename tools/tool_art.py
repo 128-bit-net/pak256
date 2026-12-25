@@ -1,7 +1,7 @@
 """道具の絵（停留所・駅・港・信号・空港のアイコンとカーソル）を組む部品。MIT License。
 
-絵は 256 のセルの RGB（透明は透明色）。道具の絵の元は縮めるので、会社の色にせず描いた色で作って渡す
-（docs/player-color.md）。道具の絵の地と縁は、ツールバーのアイコンと同じ部品（objects/gui/icon_parts.py）で描き、
+絵は 256 のセルの RGB（透明は透明色）。道具の絵の元は、建物の絵と同じく会社の色を入れて渡す
+（縮めた後に、画面の 1px ごとに会社の色を置き直す。docs/player-color.md）。道具の絵の地と縁は、ツールバーのアイコンと同じ部品（objects/gui/icon_parts.py）で描き、
 物は FOCUS の所を大きく切り出す（#926）。
 """
 import os
@@ -9,6 +9,7 @@ import sys
 
 from PIL import Image, ImageChops
 
+import icon_color
 import specialcolors
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "objects", "gui"))
@@ -16,6 +17,7 @@ import icon_parts  # noqa: E402
 
 CELL = 256
 CLEAR = (231, 255, 255)  # 透明色（specialcolors.TRANSPARENT）
+SCREEN = 48  # 画面に出るアイコンの大きさ（config/menuconf.tab の icon_height）
 ICON_SIZE = 192  # 本体はアイコンを表示の高さ（48）に収まる倍率で縮める。192 なら 1/4 でちょうど 48 になる
 CURSOR_RAISE = 16  # カーソルを上げる量（px）。本体はカーソルを 16px 下に描くので、上げた絵は置く絵と同じ位置に出る
 CURSOR_APART = 44  # 同じ升を続けて押す物（信号・一方通行の標識）の、カーソルのセルの絵を置く絵から下へずらす量（px。#610）
@@ -47,6 +49,7 @@ FOCUS = {
     "air_stop": (0.342, 0.532, 0.645),
     "air_stop_large": (0.340, 0.520, 0.640),
     "heliport_stop": (0.344, 0.586, 0.630),
+    "heliport_through": (0.344, 0.586, 0.630),
     # 進入灯: 右下の「L」の印が灯の柱にかからないように、左上へ寄せる
     "approach_lights": (0.515, 0.745, 0.268),
 }
@@ -76,8 +79,11 @@ def tool_icon(art, bg, key=None):
     無ければ、絵のある範囲を縁から 2px（48px の画面で）空けて収める。
     絵に透明な所があると、本体は絵の見える範囲だけを縮めて置くので、アイコンの枠がずれて灰色の空きに見える（#71）。
     四角を左上の角（0, 0）から置き、見える範囲の始まりを 0 にする。四角の外と角は透明色。
+    会社の色の所は、画面の 1px（4 × 4 画素）をそろえて 1 つの段の色にする。本体は縮めるとき、4 × 4 の中に会社の色が 1 画素でもあれば
+    その色だけを使うので、そろえないと隣の画素へ太る。地の縁（1px）には置かない。
     """
-    rgba = art.convert("RGBA")
+    plain, steps = icon_color.split(art)
+    rgba = plain.convert("RGBA")
     rgba.putalpha(mask(art))
     box = rgba.getbbox()
     if key in FOCUS:
@@ -97,6 +103,11 @@ def tool_icon(art, bg, key=None):
             r, g, b, a = src[x, y]
             if a:
                 dst[x, y] = specialcolors.safe((r, g, b))
+    unit = ICON_SIZE // SCREEN
+    inside = icon_parts._rounded(1).resize((SCREEN, SCREEN), Image.BOX).load()
+    for (x, y), color in icon_color.shrunk(steps, view, SCREEN).items():
+        if inside[x, y] == 255:
+            out.paste(color, (x * unit, y * unit, (x + 1) * unit, (y + 1) * unit))
     return out
 
 
