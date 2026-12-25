@@ -3,7 +3,7 @@
 片側の駅の部品（parts_rail.py）と寸法（../layout.py）をそのまま使う。座標は a = 線路に沿う向き（NS は +a = 南、EW は +a = 東）、c = 直交する向き（+c = 画面の手前）。m、升の中心から。
 片側の駅と違う所は 2 つ。
 - 1 枚の升に奥と手前の両方のホームがあるので、`at(far, layer)` で、置く物の側（c の符号）と層（b = 奥の絵・f = 手前の絵）を物ごとに決める。
-- 手前の絵では、奥の絵の物を「くり抜き」（holdout）にする。跨線橋の階段のように、手前の絵の物の一部が奥の絵の屋根の後ろに回る所も、重ねたときに正しい前後になる。
+- 手前の絵では、奥の絵の物を「くり抜き」（holdout）にする。跨線橋の橋のように、手前の絵の物の一部が奥の絵の屋根の後ろに回る所も、重ねたときに正しい前後になる。
 変種は b<向き>・f<向き>・その雪（`_snow`）と icon（道具の絵の元。全部を 1 枚に、会社の色にせず描く。線路の絵が無いので線路も描く）。
 駅舎（objects/station/station_houses/blender/）も fast_box・solid・paint を使う。
 """
@@ -283,7 +283,7 @@ def roofed_platform(s, far, bridge=False, extra=None):
             R.bench(s, a, inner - 0.1, Z, -1)
         foot = s.foot if far else 0.0
         sign, lamp = (D.BRIDGE_SIGN_A, D.BRIDGE_LAMP_A) if own else (D.TRAIN_SIGN_A, D.TRAIN_LAMP_A)
-        R.name_board_side(s, sign, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP, foot=foot)      # 片側の駅と同じ所（背中合わせのホームで 1 つに見える）
+        R.name_board_side(s, sign, D.TRAIN_EDGE_C, Z, D.TRAIN_SIGN_TOP, foot=foot)      # 跨線橋の升のほかは片側の駅と同じ所（背中合わせのホームで 1 つに見える）
         R.lamp_post(s, lamp, D.TRAIN_EDGE_C, Z, 3.1, -1.5, base=0.1, foot=foot)
         if s.south:
             R.clock(s, D.TRAIN_CLOCK_A, 7.4, Z, Z + 2.15, 0.65)
