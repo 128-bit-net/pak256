@@ -73,6 +73,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/rail/coal_wagon`（石炭の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/oil_wagon`（石油のタンク車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/log_wagon`（長物用の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
+| `objects/vehicle/rail/steel_wagon`（鋼材の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/mixed_wagon`（混載用の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/steam_loco`（蒸気機関車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/passenger_coach`（客車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
@@ -93,6 +94,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/road/coal_truck`（石炭トラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/oil_truck`（タンクローリー。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/log_truck`（長物用のトラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
+| `objects/vehicle/road/steel_truck`（鋼材のトラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/furniture_truck`（混載用のトラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/coal_truck_2`（石炭トラック 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/log_truck_2`（長物用のトラック 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |

@@ -335,8 +335,8 @@ LIT_MIN = {
 }
 
 
-# 専用の車両をこれから足す貨物（#1185 の 2 本目で鋼材の貨車とトラックを足して空にする）
-GOODS_WITHOUT_VEHICLE = {"Stahl"}
+# 専用の車両をこれから足す貨物（産業を先に入れるときだけ書き、車両を足したら外す）
+GOODS_WITHOUT_VEHICLE = set()
 
 
 class ChainTest(unittest.TestCase):
@@ -360,7 +360,7 @@ class ChainTest(unittest.TestCase):
                 if good in GOODS_WITHOUT_VEHICLE:
                     continue
                 key = good if catg[good] == 0 else catg[good]   # 分類 0 は専用。貨物の名前が同じ車両だけが運べる
-                for way in ("road", "track"):
+                for way in ("road", "track"):   # 求めるのは道路と標準軌だけ。狭軌には鋼材・石油の車両を作っていない（#1185 で決めた範囲）
                     self.assertIn((way, key), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
 
     def test_steel_has_a_consumer_from_the_start(self):

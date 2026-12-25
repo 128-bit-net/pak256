@@ -1,0 +1,37 @@
+# 鋼材のトラック。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（steel_truck/blender/render_steel_truck.py。docs/blender-art.md）。
+# 実物 7m。画面の大きさは pak128 の手本の 2 倍で、length 8（docs/standards.md の 4 章）。
+# 値は pak128 の RVg-LK_Steel_Truck に合わせた（docs/vehicles.md の表）。鋼材（Stahl）は分類 0 で、この車両のような専用の車両だけが運べる。
+obj: vehicle
+name: pak256_steel_truck
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Stahl
+payload: 6
+engine_type: diesel
+sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 38
+speed: 42
+gear: 90
+intro_year: 1930
+cost: 114000
+runningcost: 9
+weight: 3
+length: 8
+emptyimage:       # 向きごとの絵（0 行 = 空）
+  s: steel_truck.0.0
+  w: steel_truck.0.1
+  sw: steel_truck.0.2
+  se: steel_truck.0.3
+  n: steel_truck.0.4
+  e: steel_truck.0.5
+  ne: steel_truck.0.6
+  nw: steel_truck.0.7
+freightimage:     # 積み荷を積んだ絵（1 行）
+  s: steel_truck.1.0
+  w: steel_truck.1.1
+  sw: steel_truck.1.2
+  se: steel_truck.1.3
+  n: steel_truck.1.4
+  e: steel_truck.1.5
+  ne: steel_truck.1.6
+  nw: steel_truck.1.7

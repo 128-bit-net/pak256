@@ -99,15 +99,16 @@ class TestNarrowVehicles(RailChecks):
         self.assertEqual(self.mod.rows_of(wagon), 2)  # 空の絵と積んだ絵
 
     def test_coal_and_log_wagons(self):
-        # 石炭の貨車と木材の貨車（#826）: 大きさは混載貨車にそろえ、動力は無く、積んだ絵を持つ（木材は丸太と板の 2 つ）
+        # 石炭の貨車と木材の貨車（#826）: 大きさは混載貨車にそろえ、動力は無く、積んだ絵を持つ（石炭は石炭と鉄鉱石、木材は丸太と板の 2 つずつ）
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         mixed = by_name["pak256_narrow_mixed_wagon"]
-        for name, freight, rows in (("pak256_narrow_coal_wagon", "Kohle", 2), ("pak256_narrow_log_wagon", "Holz", 3)):
+        for name, freight, rows in (("pak256_narrow_coal_wagon", "Kohle", 3), ("pak256_narrow_log_wagon", "Holz", 3)):
             spec = by_name[name]
             self.assertEqual((spec["freight"], self.mod.rows_of(spec), spec["power"]), (freight, rows, 0), name)
             self.assertEqual([spec[k] for k in ("real_length_m", "width_m", "speed")], [mixed[k] for k in ("real_length_m", "width_m", "speed")], name)
             self.assertNotIn("engine_type", spec, name)
             self.assertIn("pak256_narrow_diesel_loco", spec["constraint_prev"], name)
+        self.assertEqual(by_name["pak256_narrow_coal_wagon"]["freight_types"], ("Kohle", "Eisenerz"))
         self.assertEqual(by_name["pak256_narrow_log_wagon"]["freight_types"], ("Holz", "Bretter"))
 
     def test_values_match_docs_table_and_translations(self):

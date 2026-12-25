@@ -23,11 +23,12 @@ constraint:
     2: pak256_coal_wagon
     3: pak256_oil_wagon
     4: pak256_log_wagon
-    5: pak256_mixed_wagon
-    6: pak256_steam_loco
-    7: pak256_electric_loco
-    8: pak256_diesel_loco_2
-    9: pak256_electric_loco_2
+    5: pak256_steel_wagon
+    6: pak256_mixed_wagon
+    7: pak256_steam_loco
+    8: pak256_electric_loco
+    9: pak256_diesel_loco_2
+    10: pak256_electric_loco_2
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "mixed_wagon.0.0,-128,-128"
   w: "mixed_wagon.0.1,-128,-128"
