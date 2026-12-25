@@ -224,20 +224,21 @@ class TestRailVehicles(RailChecks):
         self.assertEqual((loco["freight"], loco["payload"], loco["engine_type"], loco["smoke"]), ("None", 0, "diesel", "pak256_smoke_diesel"))
         self.assertNotIn("constraint_prev", loco)  # 先頭になれる
         self.assertNotIn("freight_image", loco)
-        wagons = ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon")
+        wagons = ("pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_steel_wagon")
         mail = by_name["pak256_mail_van"]
         self.assertEqual(mail["freight"], "Post")
         self.assertNotIn("freight_image", mail)  # 郵便は荷を絵で見せない（箱のまま）
-        for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel")):
+        for name, freight in zip(wagons, ("Kohle", "Holz", "Moebel", "Stahl")):
             spec = by_name[name]
             self.assertEqual(spec["freight"], freight, name)
         for name in wagons + ("pak256_mail_van",):
             for key in ("engine_type", "sound", "smoke"):
                 self.assertNotIn(key, by_name[name], f"{name} {key}")
             self.assertEqual(by_name[name]["power"], 0, name)
-        # 貨車は空の絵と、積んだ絵を持つ。長物用は積み荷ごと（Holz と Bretter）、ほかは 1 つ
+        # 貨車は空の絵と、積んだ絵を持つ。石炭用と長物用は積み荷ごと（Kohle と Eisenerz、Holz と Bretter）、混載用と鋼材は 1 つ
         self.assertEqual({n: self.mod.rows_of(by_name[n]) for n in wagons},
-                         {"pak256_coal_wagon": 2, "pak256_log_wagon": 3, "pak256_mixed_wagon": 2})
+                         {"pak256_coal_wagon": 3, "pak256_log_wagon": 3, "pak256_mixed_wagon": 2, "pak256_steel_wagon": 2})
+        self.assertEqual(by_name["pak256_coal_wagon"]["freight_types"], ("Kohle", "Eisenerz"))
         self.assertEqual(by_name["pak256_log_wagon"]["freight_types"], ("Holz", "Bretter"))
 
     def test_railcar_gen2(self):
@@ -484,7 +485,8 @@ class TestRailVehicles(RailChecks):
                  "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_wide_mixed_wagon", "pak256_narrow_mixed_wagon",  # 貨車 5 形（側面が色1。#819）
                  "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon",  # 狭軌の石炭と木材の貨車（#826）
                  "pak256_express_emu_lead", "pak256_express_emu_middle", "pak256_express_emu_tail",  # 高速の電車（#1089）
-                 "pak256_oil_wagon"}  # 石油のタンク車（胴の帯が色1。#1087）
+                 "pak256_oil_wagon",  # 石油のタンク車（胴の帯が色1。#1087）
+                 "pak256_steel_wagon"}  # 鋼材の貨車（側ばりと両端の板が色1。#1185）
         self.assertEqual({s["name"] for s, _ in specs}, names)
         # すき間を入れた（外接の決まりを短くした）車両も、今は上の names の物だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)

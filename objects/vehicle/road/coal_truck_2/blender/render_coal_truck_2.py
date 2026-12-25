@@ -1,6 +1,6 @@
 """Blender で描く pak256_coal_truck_2 の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#1088）。MIT License。
 
-同じフォルダの coal_truck_2.py（Blender の中で動くモデル）を行（empty・Kohle）× 8 方向描かせ、`--out`（既定は
+同じフォルダの coal_truck_2.py（Blender の中で動くモデル）を行（empty・Kohle・Eisenerz）× 8 方向描かせ、`--out`（既定は
 objects/vehicle/road/coal_truck_2/）の coal_truck_2.png（向きの順は tools/vehicles.py の DIRECTIONS の 256px のセル）に書く。
 表（coal_truck_2.yaml）は objects/vehicle/road/draw_vehicles.py が書く（このスクリプトは書かない）。
 
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import render  # noqa: E402
 
-ROWS = ("empty", "Kohle")
+ROWS = ("empty", "Kohle", "Eisenerz")
 
 
 def main(argv=None):

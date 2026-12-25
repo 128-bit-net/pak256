@@ -872,7 +872,7 @@ class VehicleDrawTest(unittest.TestCase):
 
 SHIPS = blender_stems("water")   # Blender で描く船（#765。部品は objects/vehicle/water/blender/parts_ship.py）
 SHIP_DIR = os.path.join(ROOT, "objects", "vehicle", "water")
-SHIP_ROWS = ("empty", "Kohle")   # 貨物船の行（0 行 = 空、1 行 = 積んだ絵。dat の emptyimage・freightimage の順）
+SHIP_ROWS = ("empty", "Kohle", "Eisenerz")   # 貨物船の行（0 行 = 空、1 行から積んだ絵。dat の emptyimage・freightimagetype の順）
 
 
 def ship_module():

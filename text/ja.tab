@@ -613,6 +613,8 @@ pak256_coal_wagon
 石炭の貨車
 pak256_log_wagon
 長物用の貨車
+pak256_steel_wagon
+鋼材の貨車
 pak256_mixed_wagon
 混載用の貨車
 pak256_steam_loco
@@ -657,6 +659,8 @@ pak256_log_truck
 長物用のトラック
 pak256_log_truck_2
 長物用のトラック 2 形
+pak256_steel_truck
+鋼材のトラック
 pak256_furniture_truck
 混載用のトラック
 pak256_furniture_truck_2

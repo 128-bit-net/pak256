@@ -335,12 +335,27 @@ LIT_MIN = {
 }
 
 
-# 専用の車両をこれから足す貨物（#1185 の 2 本目で鋼材の貨車とトラックを足して空にする）
-GOODS_WITHOUT_VEHICLE = {"Stahl"}
+# 専用の車両をこれから足す貨物（産業を先に入れるときだけ書き、車両を足したら外す）
+GOODS_WITHOUT_VEHICLE = set()
 
 
 class ChainTest(unittest.TestCase):
     """産業の貨物が運べて、街の受け手（給油所・家具店など）が年代の入れ替えで途切れないこと。"""
+
+    def test_vehicles_draw_every_good_of_their_category(self):
+        """本体は名前の合う絵が無い貨物に 0 番の絵を使うので、ばら積み（分類 2）の積んだ絵のある車両は、分類の貨物全部の絵を持つ（#1185）"""
+        with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
+            catg = {d["name"]: d["catg"] for d in yaml.safe_load(f)}
+        for p in glob.glob(os.path.join(ROOT, "objects", "vehicle", "**", "*.yaml"), recursive=True):
+            with open(p, encoding="utf-8") as f:
+                docs = yaml.safe_load(f)
+            for d in docs if isinstance(docs, list) else [docs]:
+                good = d.get("freight")
+                if d.get("obj") != "vehicle" or catg.get(good) != 2 or "freightimage" not in d:
+                    continue   # タンク車（分類 4）は中身が見えないので見ない
+                same = {g for g, c in catg.items() if c == 2}
+                self.assertLessEqual(same, set(d.get("freightimagetype", {}).values()), p)
+
 
     def test_goods_have_vehicles(self):
         with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
@@ -360,7 +375,7 @@ class ChainTest(unittest.TestCase):
                 if good in GOODS_WITHOUT_VEHICLE:
                     continue
                 key = good if catg[good] == 0 else catg[good]   # 分類 0 は専用。貨物の名前が同じ車両だけが運べる
-                for way in ("road", "track"):
+                for way in ("road", "track"):   # 求めるのは道路と標準軌だけ。狭軌には鋼材・石油の車両を作っていない（#1185 で決めた範囲）
                     self.assertIn((way, key), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
 
     def test_steel_has_a_consumer_from_the_start(self):
