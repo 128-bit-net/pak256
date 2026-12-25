@@ -135,6 +135,11 @@ class RealGraphTest(unittest.TestCase):
         picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
         self.assertEqual((picked, everything), ({}, []))
 
+    def test_the_real_ci_env_can_be_compared(self):
+        # 読めない行を ci.env に足すと、比べられずにいつも全部を描くことになる（#1236）
+        with open(os.path.join(R.ROOT, "ci.env"), encoding="utf-8") as f:
+            self.assertIn("BPY_VERSION", S.env_values(f.read()))
+
     def test_translations_select_nothing(self):
         # 訳の表と dat だけを変えたら、何も選ばない（#1105・#1108）
         self.assertEqual(self.pick("text/ja.tab", "text/en.tab", "objects/vehicle/rail/emu/emu.dat"), (set(), []))
@@ -339,6 +344,48 @@ class KindTest(unittest.TestCase):
 
     def test_doubt_selects_every_kind(self):
         self.assertEqual(self.kinds(self.DIR + "blender/shop.py", everything=["追えない"]), list(self.keys))
+
+
+class CiEnvTest(TempRepo):
+    """ci.env は中身を比べる（#1236）。"""
+
+    ENV = "# 道具の版\nMAKEOBJ_TAG=125.0\nPYTHON_VERSION=3.12\nBPY_VERSION=4.5.16\nDOCS_LINT_REF=v1.1.0\nNODE_VERSION=22\n"
+
+    def setUp(self):
+        super().setUp()
+        self.put(RENDER_A, "")
+        self.put(RENDER_B, "")
+        self.put("tools/redraw_check.py", "NEAR_MAX = 160\n")
+        self.put("ci.env", self.ENV)
+        self.commit()
+
+    def picked(self, source):
+        self.put("ci.env", source)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            return R.pick_changed(self.root, (RENDER_A, RENDER_B), "HEAD")
+
+    def test_comments_and_blank_lines_select_nothing(self):
+        self.assertEqual(self.picked("# 書き直した\n\n" + self.ENV + "  # BPY_VERSION=9\n"), [])
+
+    def test_values_that_do_not_draw_select_nothing(self):
+        source = self.ENV.replace("125.0", "126.0").replace("v1.1.0", "v1.2.0").replace("22", "24")
+        self.assertEqual(self.picked(source + "MAKEOBJ_FALLBACK_URL=https://example.com/a%20b.zip\n"), [])
+
+    def test_bpy_version_selects_everything(self):
+        self.assertEqual(self.picked(self.ENV.replace("4.5.16", "4.5.17")), [RENDER_A, RENDER_B])
+
+    def test_doubt_selects_everything(self):
+        for source in (self.ENV.replace("3.12", "3.13"), self.ENV + "NEW_VERSION=1\n", self.ENV.replace("BPY_VERSION=4.5.16\n", ""),
+                       self.ENV + "export BPY_VERSION=5\n", self.ENV + "MAKEOBJ_TAG=1;BPY_VERSION=5\n",
+                       self.ENV.replace("4.5.16", "4.5.16 # x"), self.ENV + "NODE_VERSION=\"22\n"):
+            with self.subTest(source=source):
+                self.assertEqual(self.picked(source), [RENDER_A, RENDER_B])
+
+    def test_new_or_deleted_file_selects_everything(self):
+        os.remove(os.path.join(self.root, "ci.env"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.pick_changed(self.root, (RENDER_A, RENDER_B), "HEAD"), [RENDER_A, RENDER_B])
 
 
 class CommandTest(TempRepo):
