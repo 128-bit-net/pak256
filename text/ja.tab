@@ -193,6 +193,8 @@ New world record for maglevs: %.1f km/h by %s.
 最高速度記録（広軌）\n　時速 %.1f km\n「%s」が達成
 New world record for narrowgauges: %.1f km/h by %s.
 最高速度記録（狭軌）\n　時速 %.1f km\n「%s」が達成
+Bridge blocked by way below or above.
+橋桁と、上下の川・道・線路との間が 2 段以上空いていないため、橋梁を建設できません
 way builder
 道の建設
 wayobj builder
