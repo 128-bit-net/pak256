@@ -31,14 +31,15 @@ JOINT = (0.13, 0.05)  # 石の目地: 端からこの距離で暗くなり始め
 # 0.6 倍ほどにして 5 の段に入れる。地が段の境の近くだと、粒で境をまたいだ画素が虫食いのまだらになる
 BASE, GRAIN = 0.061, 0.06
 # 道路。rut はわだちの暗さ、trench は掘り返しの跡（中心線からの距離, 幅, 明るさの倍率）、
-# patches は直線の升の四角い継ぎはぎ（横の位置, 沿う位置, 幅, 長さ, 倍率）、crack はひびの（暗さ, 出る割合）、
-# gutter は側溝の（幅 m, 明るさ, 目地の暗さ）、curb は縁石の明るさ。None の物は描かない（縁石は AMI のまま）
+# crack はひびの（暗さ, 出る割合）、gutter は側溝の（幅 m, 明るさ, 目地の暗さ）、curb は縁石の明るさ、
+# junction は丁字・十字の手前の白い帯（"crosswalk" か "stop"）。None の物は描かない（縁石は AMI のまま）。
+# 直線の升の決まった位置の模様は置かない（升ごとに同じ物が並んで見える。#1125）
 ROADS = {
-    # 街の道路: 掘り返しの跡と継ぎはぎのある舗装、コンクリートの L 形の側溝
+    # 街の道路: 掘り返しの跡のある舗装、コンクリートの L 形の側溝
     "patched": dict(rut=0.18, trench=(1.0, 0.50, 0.62), crack=(0.50, 0.36), gutter=(0.5, 0.215, 0.50), curb=0.60,
-                    patches={"ns": ((-2.35, 1.6, 0.85, 2.3, 0.60),), "ew": ((2.3, -1.2, 0.9, 1.9, 0.60),)}),
+                    junction=None),
     # 街どうしの道路と、橋・高架・坑口の床: 新しめの舗装。わだちと細かいひびだけ
-    "smooth": dict(rut=0.44, trench=None, crack=(0.40, 0.18), gutter=None, curb=None, patches={}),
+    "smooth": dict(rut=0.44, trench=None, crack=(0.40, 0.18), gutter=None, curb=None, junction=None),
 }
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
@@ -289,6 +290,29 @@ def asphalt():
     return k + GRAIN * (ramp(noise(60, 13), 0.62, 0.74) - ramp(noise(60, 14), 0.66, 0.78))
 
 
+PAINT = 0.55  # 白い帯の明るさ
+
+
+def junction_paint(kind, ends, half):
+    """丁字・十字の手前の白い帯の濃さ（0〜1）。ends は升の辺へ出る向き（exits）、half は舗装の半幅。
+    crosswalk は道に沿う短い帯を横に並べ、stop は道を横切る 1 本。通行の向きで絵が変わらないように、道の幅の全体に引く"""
+    paint = np.zeros_like(X)
+    for ex, ey in ends:
+        along = (X * ex + Y * ey) / HALF  # 升の中心から辺へ向かう距離
+        across = (Y * ex - X * ey) / HALF
+        wide = half - 1.0 * M
+        inside = ramp(np.abs(across), wide + 0.02, wide - 0.02)
+        if kind == "crosswalk":
+            band = ramp(np.abs(along - (half + 2.0 * M)), 1.4 * M + 0.02, 1.4 * M - 0.02)
+            step = 1.1 * M
+            stripe = ramp(np.abs(np.mod(across, step) - step / 2), 0.27 * M + 0.02, 0.27 * M - 0.02)
+            paint = np.maximum(paint, inside * band * stripe)
+        else:
+            band = ramp(np.abs(along - (half + 1.2 * M)), 0.3 * M + 0.02, 0.3 * M - 0.02)
+            paint = np.maximum(paint, inside * band)
+    return paint
+
+
 def road_image(look, paths, corners, half, wear, lane, snow):
     """路面の平面の絵。half は舗装の半幅、wear は車輪の通る経路、lane は車線の横の倍率"""
     edge = road_edge(paths, corners, half)
@@ -323,18 +347,13 @@ def road_image(look, paths, corners, half, wear, lane, snow):
             stay = ramp(np.abs(Y if abs(run[0][1]) > HALF else X), 2.6, 4.2) if hole else 1.0
             k *= 1 + (tone - 1) * ramp(d, wide / 2 + 0.02, wide / 2 - 0.02) * stay
             seam = np.maximum(seam, ramp(np.abs(d - wide / 2), 0.05, 0.015) * 0.35 * stay)
-    axis = {(0, HALF): "ns", (HALF, 0): "ew"}.get(next((e for e in ends if e in ((0, HALF), (HALF, 0))), None)) if len(ends) == 2 and len(paths) == 1 else None
-    if axis and abs(ends[0][0] + ends[1][0]) + abs(ends[0][1] + ends[1][1]) < 1e-6:
-        across, along = (X, Y) if axis == "ns" else (Y, X)
-        for u, s, wide, long, tone in look["patches"].get(axis, ()):
-            d = np.maximum(np.abs(across - u) - wide / 2, np.abs(along - s) - long / 2) + 0.05 * (noise(22, 32) - 0.5)
-            k *= 1 + (tone - 1) * ramp(d, 0.02, -0.02)
-            seam = np.maximum(seam, ramp(np.abs(d), 0.05, 0.015) * 0.6)
     dark, share = look["crack"]
     net = np.maximum(cracks(4, 41, 0.040) * ramp(noise(7, 46), 0.40, 0.55), cracks(13, 43, 0.034) * ramp(noise(5, 45), 0.60, 0.72))
     k *= 1 - dark * net * ramp(noise(5, 47), 0.9 - share, 1.05 - share)
     k *= 1 - 0.34 * seam
     rgb = tint(BASE * k)
+    if look["junction"] and len(ends) > 2:
+        rgb = blend(rgb, tint(PAINT + 0 * X), junction_paint(look["junction"], ends, half))
 
     if look["gutter"]:
         wide, tone, joint = look["gutter"]
