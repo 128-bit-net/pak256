@@ -15,3 +15,26 @@
 - 道路のトンネルの坑口は、境の帯に `pak256_road_inter` の直線の絵を写すので、坑口の絵も描き直した。
 - 高架・橋の道路は舗装の端（`paved_edge`）が無く、走行跡の板を外していない。高架の十字の四隅は床板で、草や敷石の上には出ないので描き直していない。
 - 街の道路と街どうしの道路が交わる十字は、街どうしの道路の絵になる。四隅の黒い四角が消えて地面が出るので、街の道路の敷石は交差点の手前で切れる（敷石は本体が街の道路の升にだけ描く）。
+- 踏切 8 通り（街の道路・街どうしの道路 × 標準軌・狭軌・広軌・運河）は、ゲームの前後で画素の差が最大 16/255。レール・踏み板・遮断機・白線は変わらない。
+
+## 前後の図（左が前、右が後）
+
+![街の道路の十字（夏、4 倍）](2026-12-25_road-corner-screens/cross_summer_x4.png)
+
+![街の道路の十字（雪、4 倍）](2026-12-25_road-corner-screens/cross_snow_x4.png)
+
+![隣り合う交差点（雪、等倍）](2026-12-25_road-corner-screens/pair_snow_x1.png)
+
+![街どうしの道路の十字（夏、4 倍）](2026-12-25_road-corner-screens/intercross_summer_x4.png)
+
+![街どうしの道路の十字（雪、4 倍）](2026-12-25_road-corner-screens/intercross_snow_x4.png)
+
+![街の道路と街どうしの道路の十字（夏、等倍）](2026-12-25_road-corner-screens/v2_meet_x1.png)
+
+![街の道路の踏切（夏、4 倍）](2026-12-25_road-corner-screens/crossing_city_summer_x4.png)
+
+![街の道路の踏切（雪、4 倍）](2026-12-25_road-corner-screens/crossing_city_snow_x4.png)
+
+![街どうしの道路の踏切（夏、4 倍）](2026-12-25_road-corner-screens/crossing_inter_summer_x4.png)
+
+![街どうしの道路の踏切（雪、4 倍）](2026-12-25_road-corner-screens/crossing_inter_snow_x4.png)
