@@ -114,18 +114,49 @@ def only_kind(entries, kind):
     return picked if any(variant_of(e[0]) != "ref" for e in picked) else entries
 
 
+def blender_digest(tree, model, report=print):
+    """tree の model を描かずに組んで、値の並びを返す。Blender の枠を 1 つ取る。"""
+    import render
+    import slots
+
+    blender = render.find_blender()
+    pool = render._slot_pool()
+    held = []
+    with tempfile.TemporaryDirectory() as work:
+        out = os.path.join(work, "digest.txt")
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PAK256_SCENE_DIGEST=out, PAK256_BLENDER_DEVICE="cpu")
+        cmd = [blender, "--threads", "2", "-b", "--factory-startup", "--python-exit-code", "1", "--python",
+               os.path.join(HERE, "blender", "digest_run.py"), "--", tree, os.path.join(tree, model), work]
+        try:
+            if pool:
+                render_slots, slot_pool = pool
+                gate = render_slots.SlotPool(os.path.join(slot_pool.directory, "pak256-gather"), 1)
+                held = slots.acquire(slot_pool, gate, low=1, high=1, report=report)
+            r = subprocess.run(cmd, env=env, capture_output=True, timeout=TIMEOUT)
+        finally:
+            slots.release(held)
+        log = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+        if r.returncode != 0 or "Traceback" in log:
+            raise RuntimeError(f"Blender が失敗した（終了コード {r.returncode}）: {render.exception_line(log) or log[-500:]}")
+        with open(out, encoding="utf-8") as f:
+            entries = [line.split("\t") for line in f.read().splitlines()]
+    if not entries:
+        raise RuntimeError("描く所が 1 つも無い")
+    return entries
+
+
 class Scene:
     """1 回の検査の分の、基点の写し・つながり・場面の値。`check(unit)` を単位ごとに呼ぶ。"""
 
     def __init__(self, root, scripts, keys_of, base=None, digest=None, report=print):
         """scripts は描くスクリプトの全部、keys_of(script) は物ごとに分ける物の名前（分けなければ None）。
         digest(tree, model) は値の並び（試験で差し替える）。"""
-        self.root, self.keys_of, self.report = root, keys_of, report
+        self.root, self.keys_of = root, keys_of
         self.base, self.changed = rs.changed_files(root, base)
         files = rs.repo_files(root)
         self.graph = rs.Graph(root, sorted(set(files) | set(self.changed)))
         self.outputs = rs.output_files(set(files) | set(self.changed), scripts)
-        self.digest = digest or self.blender_digest
+        self.digest = digest or (lambda tree, model: blender_digest(tree, model, report))
         self.cache = {}
         self._drawing = None
 
@@ -244,33 +275,3 @@ class Scene:
                 tar.extractall(tree, filter="data")
             open(done, "w").close()
         return tree
-
-    def blender_digest(self, tree, model):
-        """tree の model を描かずに組んで、値の並びを返す。Blender の枠を 1 つ取る。"""
-        import render
-        import slots
-
-        blender = render.find_blender()
-        pool = render._slot_pool()
-        held = []
-        with tempfile.TemporaryDirectory() as work:
-            out = os.path.join(work, "digest.txt")
-            env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PAK256_SCENE_DIGEST=out, PAK256_BLENDER_DEVICE="cpu")
-            cmd = [blender, "--threads", "2", "-b", "--factory-startup", "--python-exit-code", "1", "--python",
-                   os.path.join(HERE, "blender", "digest_run.py"), "--", tree, os.path.join(tree, model), work]
-            try:
-                if pool:
-                    render_slots, slot_pool = pool
-                    gate = render_slots.SlotPool(os.path.join(slot_pool.directory, "pak256-gather"), 1)
-                    held = slots.acquire(slot_pool, gate, low=1, high=1, report=self.report)
-                r = subprocess.run(cmd, env=env, capture_output=True, timeout=TIMEOUT)
-            finally:
-                slots.release(held)
-            log = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
-            if r.returncode != 0 or "Traceback" in log:
-                raise RuntimeError(f"Blender が失敗した（終了コード {r.returncode}）: {render.exception_line(log) or log[-500:]}")
-            with open(out, encoding="utf-8") as f:
-                entries = [line.split("\t") for line in f.read().splitlines()]
-        if not entries:
-            raise RuntimeError("描く所が 1 つも無い")
-        return entries
