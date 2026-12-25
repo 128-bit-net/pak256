@@ -92,22 +92,26 @@ class WaySurfaceTest(unittest.TestCase):
 
     def test_trench_fades_before_the_crossing(self):
         """掘り返しの跡は、丁字・十字の真ん中では地の舗装と同じ明るさ"""
-        look = surface.ROADS["patched"]
-        plain = dict(look, trench=None)
+        plain = surface.ROADS["patched"]
+        look = dict(plain, trench=(1.0, 0.50, 0.62))
         draw = lambda v, paths, corners=(): surface.road_image(v, paths, corners, HALF_ROAD, paths, 1.0, False)
         mid = slice(int((surface.REACH - 2.4) * surface.DENSITY), int((surface.REACH + 2.4) * surface.DENSITY))
         self.assertTrue(np.array_equal(draw(look, [NS, EW], CORNERS)[mid, mid], draw(plain, [NS, EW], CORNERS)[mid, mid]))
         self.assertFalse(np.array_equal(draw(look, [NS])[mid, mid], draw(plain, [NS])[mid, mid]))
 
-    def test_ruts_fade_inside_the_crossing(self):
-        """わだちが、丁字・十字の真ん中では消え、升の辺では隣と同じ濃さになる"""
-        look, bare = surface.ROADS["smooth"], dict(surface.ROADS["smooth"], rut=0.0)
+    def test_ruts_run_through_the_crossing(self):
+        """まっすぐ抜ける道のわだちは、丁字・十字の中でも区間と同じ位置と濃さ。両方の道が重なる所も濃くならない"""
         lo, hi = (int((v + surface.REACH) * surface.DENSITY) for v in (-2.4, 2.4))
-        for paths in ([NS, EW], [EW, [(0, -P), (0, 0)]]):
-            draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)
-            made, plain = draw(look), draw(bare)
-            self.assertLess(np.abs(made - plain)[lo:hi, lo:hi].max(), STEP)
-            self.assertGreater(np.abs(band(made, "e") - band(plain, "e")).max(), 4 * STEP)
+        for name in surface.ROADS:
+            look = dict(surface.ROADS[name], gutter=None)  # マンホールを描かない
+            def dark(paths):
+                draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)[lo:hi, lo:hi]
+                return draw(dict(look, rut=0.0)) - draw(look)
+            north, east, cross, tee = dark([NS]), dark([EW]), dark([NS, EW]), dark([EW, [(0, -P), (0, 0)]])
+            self.assertGreater(north.max(), 4 * STEP, name)
+            self.assertLess(np.abs(cross - np.maximum(north, east)).max(), STEP, name)
+            north_half = slice((hi - lo) // 2 + 2, None)  # 丁字の枝と反対の側
+            self.assertLess(np.abs(tee - east)[north_half].max(), STEP, name)
 
     def test_snow_goes_around_square_corners(self):
         """角を丸めない十字でも、路肩の雪が升の辺で直線の道とつながる"""
