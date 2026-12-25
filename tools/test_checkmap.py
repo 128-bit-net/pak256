@@ -1,6 +1,8 @@
 """checkmap.py の検査（ゲーム無し）。MIT License。
     python -X utf8 -m unittest discover -s tools -p "test_checkmap.py"
 """
+import bz2
+import gzip
 import json
 import os
 import shutil
@@ -396,6 +398,102 @@ class ZipTest(unittest.TestCase):
         self.assertEqual(pack.call_args.args, (os.path.join(checkmap.ROOT, "work", "checkmap", self.VERSION), self.VERSION))
         with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "pack_zip", return_value=checkmap.ROOT):
             self.assertEqual(checkmap.main(), 0)
+
+
+class CheckZipTest(unittest.TestCase):
+    VERSION = "v9.8.7"
+    SVE = "pak256_checkmap_v9_8_7.sve"
+    # 本物の名前やパスを書かない。作り物の語を渡して確かめる
+    WORDS = [("ユーザー名", "taro_dummy"), ("検証環境", "Q:/dummy/env_folder")]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.zip, self.dest = os.path.join(tmp.name, "a.zip"), os.path.join(tmp.name, "x")
+
+    def make(self, sve=b"Simutrans 124", md=b"md", tsv=b"tsv", extra=()):
+        with zipfile.ZipFile(self.zip, "w") as z:
+            for name, data in ((self.SVE, bz2.compress(sve)), ("index.md", md), ("index.tsv", tsv)) + tuple(extra):
+                z.writestr(name, data)
+
+    def check(self):
+        return checkmap.check_zip(self.zip, self.VERSION, self.dest, self.WORDS)
+
+    def test_clean_zip_has_no_problem(self):
+        self.make()
+        self.assertEqual(self.check(), [])
+
+    def test_finds_names_and_paths_in_every_file(self):
+        for kwargs, file in ((dict(sve=b"Simutrans Q:\\dummy\\env_folder\\save"), self.SVE),
+                             (dict(md=b"by TARO_DUMMY"), "index.md"),
+                             (dict(tsv="C:\\Users\\someone\\x".encode()), "index.tsv"),
+                             (dict(tsv=b"/home/someone/x"), "index.tsv"),
+                             (dict(tsv=b"D:/Users/someone"), "index.tsv")):
+            self.make(**kwargs)
+            problems = self.check()
+            self.assertTrue(problems and all(p.startswith(file) for p in problems), (kwargs, problems))
+
+    def test_each_form_is_found(self):
+        self.assertEqual([k for k, _ in checkmap.private_hits(b"D:/Users/someone", [])], ["ユーザーのフォルダ"])
+        self.assertTrue(checkmap.private_hits("名前は太郎".encode("cp932"), [("ユーザー名", "太郎")]))
+        self.assertEqual(checkmap.unpack_save(gzip.compress(b"abc taro_dummy")), b"abc taro_dummy")
+
+    def test_rejects_other_contents_and_unknown_compression(self):
+        self.make(extra=(("simu.log", b"x"),))
+        with self.assertRaisesRegex(ValueError, "3 つと違う"):
+            self.check()
+        with zipfile.ZipFile(self.zip, "w") as z:
+            for name in (self.SVE, "index.md", "index.tsv"):
+                z.writestr(name, b"(\xb5/\xfd\x00")
+        with self.assertRaisesRegex(ValueError, "圧縮の形"):
+            self.check()
+
+    def test_words_come_from_the_running_environment(self):
+        with mock.patch.object(checkmap.getpass, "getuser", return_value="taro_dummy"):
+            words = dict(checkmap.private_words("some/env"))
+        self.assertEqual(words["ユーザー名"], "taro_dummy")
+        self.assertEqual(words["検証環境"], os.path.abspath("some/env"))
+        self.assertEqual(words["リポジトリ"], checkmap.ROOT)
+        self.assertEqual(words["ホーム"], os.path.expanduser("~"))
+
+    def test_log_warnings_skip_the_known_crossing_lines(self):
+        log = ("ERROR: crossing_t::finish_rd:\tway/ground missing at 1,2 => ignore\nERROR: obj_reader_t:\tfailed\n"
+               "Warning: x:\ty\nMessage: ok\n")
+        self.assertEqual(len(checkmap.log_warnings(log)), 2)
+
+    def run_main(self, result, **kwargs):
+        self.make(**kwargs)
+        argv = ["checkmap.py", "--check-zip", "--env", "env", "--port", "1", "--version", self.VERSION]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "zip_path", return_value=self.zip), \
+                mock.patch.object(checkmap, "ROOT", os.path.dirname(self.zip)), \
+                mock.patch.object(checkmap, "private_words", return_value=self.WORDS), \
+                mock.patch.object(checkmap, "open_saved", return_value=result):
+            return checkmap.main()
+
+    def test_exit_code(self):
+        ok = ((1024, 1024), 90, [])
+        self.assertEqual(self.run_main(ok), 0)
+        self.assertEqual(self.run_main(ok, md=b"taro_dummy"), 1)
+        self.assertEqual(self.run_main(((256, 256), 90, [])), 1)
+        self.assertEqual(self.run_main(((1024, 1024), 0, [])), 1)
+        self.assertEqual(self.run_main(ok, extra=(("simu.log", b"x"),)), 1)
+
+
+class ShotSectionsTest(unittest.TestCase):
+    def test_crossing_means_every_crossing_section(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {("way", "rail"): checkmap.CHANGE_NEW}), items)
+        numbers = checkmap.shot_sections(["crossing", "c1"], rows)
+        want = sorted({r["section"] for r in rows if r["item"]["obj"] == "crossing" and r["key"] != "changed"})
+        self.assertEqual(numbers, want + ["c1"])
+        self.assertTrue(want)
+        self.assertFalse(checkmap.only_combos(numbers))
+
+    def test_main_accepts_crossing(self):
+        self.addCleanup(shutil.rmtree, os.path.join(checkmap.ROOT, "work", "checkmap", "test_crossing"), True)
+        argv = ["checkmap.py", "--plan", "--version", "test_crossing", "--shots", "crossing"]
+        with mock.patch.object(sys, "argv", argv):
+            checkmap.main()  # 番号にならないと「--shots に無い区画の番号」で SystemExit
 
 
 class DatTest(unittest.TestCase):

@@ -854,7 +854,7 @@ python -X utf8 tools/checkmap.py --plan --version plan
 - 置く物は `build.py` が組む `objects/`・`infra/` の dat から拾う。物を足しても道具は直さなくてよい。置き方も、置かない理由も無い種類（`obj=`）が増えると失敗する（`PLACED`・`EXCLUDED`）。
 - `--plan` はゲームを起動せず、一覧だけを作る（置けない理由のうち、dat から分かる物はここで出る）。
 - `--prev <前の版のタグ>` を渡すと、前の版に無い物・dat や絵が変わった物を「00」の区画にも並べる。タグが手元に無ければ `git fetch origin tag <タグ>`。
-- `--shots` は全体の見渡し（`overview.png`・雪の側は `overview_snow.png`。引いた画面をつなぎ合わせた 1 枚）と区画ごとの画面も撮る。区画の番号を渡すと（`--shots 00 48 c5`。`c1`〜`c8` は下の組み合わせの区画）、その区画の画面だけを撮る（見渡しは撮らない）。`--pak <フォルダ>` は組んだ pak の代わりに入れる（配布の zip を展開した `pak256/` など）。`--no-build` は組み直さない（組んだ直後だけ）。一覧はいつもこのリポジトリの dat から作るので、`--pak` で配布の zip を確かめるときは同じ版をチェックアウトして流す。
+- `--shots` は全体の見渡し（`overview.png`・雪の側は `overview_snow.png`。引いた画面をつなぎ合わせた 1 枚）と区画ごとの画面も撮る。区画の番号を渡すと（`--shots 00 48 c5`。`c1`〜`c8` は下の組み合わせの区画、`crossing` は踏切の区画の全部）、その区画の画面だけを撮る（見渡しは撮らない）。`--pak <フォルダ>` は組んだ pak の代わりに入れる（配布の zip を展開した `pak256/` など）。`--no-build` は組み直さない（組んだ直後だけ）。一覧はいつもこのリポジトリの dat から作るので、`--pak` で配布の zip を確かめるときは同じ版をチェックアウトして流す。
 - 土台は `flat_1024_left_3`（年代の設定が無効なので、年代で隠れる物は無い）。通行は右側。温暖の側に置き、同じ並びを x+512 の降雪の台地にも置く（車両と地面の見本は温暖の側だけ）。
 - 置いた後に保存し、開き直して 12 か月進める。保存の直前と読み込んだ直後も比べる。建物・道・橋・標識・架線・木・街の車・編成が変わらないこと（木は自然に生えるので、置いた木が残ること）と、踏切の読み込みのログを確かめる。
 - 時間は画面なしで約 6 分（組み合わせの区画を足す前の目安）、`--shots` は画面が 300 枚ほどになり約 25 分（2026-12-25、手元の PC での目安）。背景で流し、呼び出しの `timeout` は 40 分にする。
@@ -938,11 +938,12 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 ```
 gh release download v0.20.0 -p pak256-v0.20.0.zip -D work/checkmap-release/v0.20.0
 python -X utf8 -m zipfile -e work/checkmap-release/v0.20.0/pak256-v0.20.0.zip work/checkmap-release/v0.20.0
-python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --prev v0.19.1 --pak work/checkmap-release/v0.20.0/pak256 --shots <踏切の区画の番号>
+python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --prev v0.19.1 --pak work/checkmap-release/v0.20.0/pak256 --shots crossing
 python -X utf8 tools/checkmap.py --zip --version v0.20.0
+python -X utf8 tools/checkmap.py --check-zip --env <検証環境> --port <割り当てのポート> --version v0.20.0 --pak work/checkmap-release/v0.20.0/pak256
 ```
 
-下の確かめ（踏切の画面とパス）が済んでから添付する。
+`--check-zip` が終了コード 0 で、`work/checkmap/v0.20.0/shots/` の踏切の区画の画面に欠けや壊れた絵が無ければ添付する（踏切が zip の pak に欠けていても別の踏切が敷かれて「置けた」になるので、画面を開いて見る）。
 
 ```
 gh release upload v0.20.0 dist/pak256-v0.20.0-checkmap.zip
@@ -950,9 +951,8 @@ gh release upload v0.20.0 dist/pak256-v0.20.0-checkmap.zip
 
 同じ版で流し直すときは、先に `work/checkmap-release/v0.20.0/` を消す（古い pak が残らないように）。
 
-- 踏切が zip の pak に欠けていても別の踏切が敷かれて「置けた」になるので、`--shots` に踏切の区画の番号（`--plan --version plan` の `index.md` の区画の表）を渡して、画面を開いて見る。
-- 添付の前に、保存データ・`index.md`・`index.tsv` に手元のフォルダのパスや個人の名前が無いことを確かめる（保存データは bzip2 なので展開して探す）。公開する物になるため。
 - `--zip` は、作り済みの出力（`work/checkmap/<版>/`）から `dist/pak256-<タグ>-checkmap.zip` を作る。中身は直下に保存データ・`index.md`・`index.tsv` の 3 つだけ（画面とログは入れない）。3 つか `missing.tsv` が無い、保存データが 2 つ以上ある、置けなかった物か食い違いが残っているときは、作らずに止まる。
+- `--check-zip` は、zip を空のフォルダへ展開して、中身が 3 つだけであること、手元のパスや名前（実行する環境のユーザー名・ホーム・リポジトリ・検証環境と、`C:/Users/…` などの形）が無いことを見る（保存データは圧縮を解いて探す）。さらに `--pak` の pak で開き、地図の大きさ・編成の数・ログの警告の数（踏切の既知の行は除く）を出す。当たりがある、開けない、地図が 1024 四方でない、編成が 0 のどれかなら終了コード 1。
 - zip の名前と中身は、ダウンロードして展開する側が前提にしているので変えない。
 - 下書きの説明に、次の文を足す。
 
