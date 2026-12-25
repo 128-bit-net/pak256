@@ -80,7 +80,7 @@ def yaml_lines(spec):
     lines.append("emptyimage:       # 向きごとの絵")
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: {stem}.0.{i}")
-    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i}", has_image=spec.get("freight_image", False),
+    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i}", spec.get("freight_types"), spec.get("freight_image", False),
                                        comment="積み荷を積んだ絵（シートの 2 行目）")
     return "\n".join(lines) + "\n"
 

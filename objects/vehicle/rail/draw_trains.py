@@ -73,7 +73,7 @@ COAL_EMPTY = (
     (0.0, 0.06, 0.0, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"), (0.94, 1.0, 0.0, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"),
     (0.06, 0.94, 0.0, 0.06, _CZ, COAL_TOP, COAL_BODY, "wall"), (0.06, 0.94, 0.94, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"),
 )
-COAL_ROWS = (COAL_EMPTY, COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, dv.COAL[5], "load"),))
+COAL_ROWS = (COAL_EMPTY, *(COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, color, "load"),) for color in (dv.COAL[5], dv.ORE[5])))
 
 # タンク車（#1087）: 台枠・横に倒した円筒（角が空くので、上ほど幅を狭めた箱を重ねる）・上のドームと手すり。積み荷は見えないので 1 行
 OIL_Z, OIL_TOP = 0.92, 3.6  # 台枠の下面と、手すりの上
@@ -314,7 +314,7 @@ VEHICLES = [
         "name": "pak256_coal_wagon", "role": "wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "石炭の貨車", "style": "wagon",
         "real_length_m": 8.25, "standards": "石炭の貨車",
         "width_m": 2.6, "height_m": COAL_TOP, "floor_m": _CZ, "bogie_width_m": 2.0,
-        "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS,
+        "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS, "freight_types": vehicle_art.BULK_TYPES,
         "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
         "cost": 350000, "runningcost": 10, "intro_year": 1930,
         "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
@@ -610,7 +610,7 @@ def rows_of(spec):
     """シートの行数（空の絵 + 積んだ絵）。boxes_rows のある貨車はその数、それ以外は積んだ絵の有無で 1 か 2。"""
     if "boxes_rows" in spec:
         return len(spec["boxes_rows"])
-    return 2 if spec.get("freight_image") else 1
+    return len(vehicle_art.freight_rows(spec))
 
 
 def draw_body(c, spec, whole, cx, cy, floor_m, height_m):
