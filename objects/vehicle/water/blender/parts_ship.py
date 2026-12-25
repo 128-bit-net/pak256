@@ -16,7 +16,7 @@
   会社の色の面の下は灰 `UNDER`（縮めた縁に混ざる色。どの会社の色にも合う）。
 - 描き込み（#1241。甲板・屋上・船体の小さな部品。寸法は全部引数）: 塗り `deck_seams`（甲板の継ぎ目）・`hull_seams`（外板の継ぎ目。会社の色を 1 段下げる）、
   換気 `vent_box`・`mushroom`、扉 `door`、煙突 `funnel_ring`（帯と台）・`funnel_pipes`、甲板の道具 `stairs`・`bollards`・`winch`・`hatch`・`anchor`・
-  `davits`・`radar`、客の甲板 `pool`・`loungers`・`bench`・`awning`・`roof_house`。甲板に置く物の z は `Hull.zd` に反りのふくらみを足した `deck_at` で取る。
+  `davits`・`radar`・`stern_door`、屋上の `skylight`・`aircon`・`cross_seams`、部品の材質 `fittings`、客の甲板 `pool`・`loungers`・`bench`・`awning`・`roof_house`。甲板に置く物の z は `Hull.zd` に反りのふくらみを足した `deck_at` で取る。
 - 夜の灯り（#963）: `night`（材質の辞書に、灯る窓・前の灯・後ろの灯を足す）・`lamp`（前か後ろだけを向く灯）。窓は、部品を全部置いた後に
   `litwin.align(P)` で画素の境にそろえる（tools/blender/litwin.py）。
 - 材質: 船体の塗装 `hull_paint`（喫水線の帯と水際の汚れ）、甲板の板目 `deck_planks`、塗装 `paint`、上下で 2 色の塗装 `two_tone`、窓のガラス `glass`。
@@ -27,7 +27,7 @@ import math
 import bpy
 import litwin
 
-from common import G, box, light_mat, mat, player_keep, player_zone, principled
+from common import G, box, light_mat, mat, player_keep, player_mat, player_zone, principled
 
 
 # ---------------- 形の下ごしらえ ----------------
@@ -513,6 +513,35 @@ def deck_seams(m, pitch=1.75, width=0.3, dark=0.78, length=0.0, butt=0.2):
     return m
 
 
+def cross_seams(m, xs, width=0.24, dark=0.75):
+    """材質 m に、横（左右）に通る継ぎ目の線を足す。xs は物の座標の x の並び（箱は箱の真ん中が 0、solid・grid はモデルの座標）"""
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    base = next(n for n in N if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+    src = base.links[0].from_socket
+    ax = _axes_of(N, L, N.new("ShaderNodeTexCoord").outputs["Object"])
+    line = 0.0
+    for x in xs:
+        line = _calc(N, L, "MAXIMUM", line, _calc(N, L, "LESS_THAN", _calc(N, L, "ABSOLUTE", _calc(N, L, "SUBTRACT", ax["X"], x)), width / 2))
+    L.new(_mix(N, L, line, src, _mix(N, L, 1.0, src, _rgb(N, (dark, dark, dark)), "MULTIPLY")), base)
+    return m
+
+
+def fittings(p, vent=(206, 208, 200)):
+    """描き込みの部品の材質（船どうしで同じ色）。p は船ごとの名前の頭。vent は換気の部品の色（白い屋上に置く船は暗くして、屋上から浮かせる）。
+    mark は船体の側面に置く暗い物（錨・車の扉の枠）。会社の色1 の一番暗い段にする。keep（暗い色を混ぜる）だと、混ざった画素が会社の色に置き換わらない青で残る（#1241）"""
+    return {
+        "mark": player_mat(paint(f"{p}_mark", srgb((46, 46, 50)), rough=0.6), 0),
+        "door": paint(f"{p}_door", srgb((122, 84, 54)), rough=0.5),
+        "band": paint(f"{p}_band", srgb((226, 222, 210)), rough=0.5),
+        "vent": paint(f"{p}_vent", target(vent, TOP), rough=0.6, spec=0.2),   # 換気（白い客室より 1〜2 段暗い。日の当たる蓋が白く飛ばない）
+        "fit": paint(f"{p}_fit", srgb((150, 150, 148)), rough=0.6, spec=0.2),            # 甲板の金具・台の灰
+        "iron": paint(f"{p}_iron", srgb((66, 68, 70)), rough=0.6, spec=0.2),             # 係船の道具・吹き出し口
+        "rope": paint(f"{p}_rope", srgb((176, 152, 110)), rough=0.8, spec=0.1),
+        "canvas": paint(f"{p}_canvas", srgb((224, 216, 194)), rough=0.8, spec=0.1),
+    }
+
+
 def hull_seams(m, boot_z, xs, width=0.3, drop=1.0):
     """company_hull の船体に、外板の継ぎ目を足す（会社の色を drop 段下げる）。xs は、喫水線の帯から甲板まで通る縦の線の x の並び。
     横の線は入れない: 会社の色は縮小で平均されず 1 画素が選ばれるので、斜めの向きの 1px の横線は 3/8・1/4 で点線になる（#1241）。
@@ -553,6 +582,43 @@ def vent_box(name, x, y, z, lx, ly, h, m, m_dark, parent, lid=0.1):
     box(f"{name}_b", x - lx / 2, x + lx / 2, y - ly / 2, y + ly / 2, z - SINK, z + h * 0.45, m, parent=parent)
     box(f"{name}_g", x - lx / 2 + 0.05, x + lx / 2 - 0.05, y - ly / 2 + 0.05, y + ly / 2 - 0.05, z + h * 0.4, z + h - 0.12, m_dark, parent=parent)
     box(f"{name}_l", x - lx / 2 - lid, x + lx / 2 + lid, y - ly / 2 - lid, y + ly / 2 + lid, z + h - 0.16, z + h, m, bevel=0.03, parent=parent)
+
+
+def aircon(name, x, y, z, lx, ly, h, m, m_dark, parent, fan=0.36):
+    """空調の室外機（換気箱と同じ箱の上に、暗い丸い羽根の口）。fan は短い辺に対する半径の割合"""
+    vent_box(name, x, y, z, lx, ly, h, m, m_dark, parent, lid=0.06)
+    disc(f"{name}_f", (x, y, z + h), (0.0, 0.0, 1.0), min(lx, ly) * fan, m_dark, parent, k=16)
+
+
+def skylight(name, x, y, z, lx, ly, h, m_frame, m_glass, parent, base=0.22, bar=0.2, bars=1):
+    """天窓（低い枠の上の、前後に棟の通る山形のガラス）。棟と、間の bars 本の桟は枠の色"""
+    x0, x1, hw, zb = x - lx / 2, x + lx / 2, ly / 2, z + base
+    box(f"{name}_b", x0 - 0.12, x1 + 0.12, y - hw - 0.12, y + hw + 0.12, z - SINK, zb, m_frame, parent=parent)
+
+    def prism(key, a, b, up, m):
+        verts = [(q, y + s * (hw - (0.03 if up == 0 else 0.0)), zb - 0.03) for q in (a, b) for s in (-1, 1)] + [(q, y, z + h + up) for q in (a, b)]
+        solid(f"{name}_{key}", verts, [(0, 2, 5, 4), (1, 3, 5, 4), (0, 1, 4), (2, 3, 5)], m, parent, lambda c: (x, y, zb - 0.2))
+    prism("g", x0, x1, 0.0, m_glass)
+    for i in range(bars):
+        c = x0 + lx * (i + 1) / (bars + 1)
+        prism(f"m{i}", c - bar / 2, c + bar / 2, 0.04, m_frame)
+    box(f"{name}_r", x0 - 0.04, x1 + 0.04, y - bar / 2, y + bar / 2, z + h - 0.12, z + h + 0.06, m_frame, parent=parent)
+
+
+def stern_door(name, hull, hw, z0, z1, m, m_line, m_rib, parent, rim=0.2, ribs=2, rib=0.28):
+    """船尾の板の車の扉（暗い縁と、横の桟のある明るい扉）。船尾の板の傾きに沿わせるので、真横の輪郭から出ない。m_line は fittings の mark"""
+    def quad(key, half, za, zb, off, mat_):
+        zt = hull.zd(hull.L)
+        pts = []
+        for y, z in ((-half, za), (half, za), (half, zb), (-half, zb)):
+            p = hull.point(hull.L, y, z / zt)
+            pts.append((p[0] - off, y, z))
+        solid(f"{name}_{key}", pts, [(0, 1, 2, 3)], mat_, parent, lambda c: (c[0] + 1.0, c[1], c[2]))
+    quad("f", hw + rim, z0 - rim, z1 + rim, 0.02, m_line)
+    quad("d", hw, z0, z1, 0.032, m)
+    for i in range(ribs):
+        zc = z0 + (z1 - z0) * (i + 1) / (ribs + 1)
+        quad(f"r{i}", hw, zc - rib / 2, zc + rib / 2, 0.044, m_rib)
 
 
 def door(name, x, wall_y, z0, z1, side, m, m_pane, parent, width=0.72, pane=0.34):
@@ -641,7 +707,7 @@ def hull_patch(name, hull, b, z, side, poly, m, parent, off=0.04):
 
 
 def anchor(name, hull, b, z, m, parent, h=1.15, w=1.5, t=0.26):
-    """両舷の錨（錨の穴 hawse の下に引き上げた形。縦の軸と、上へ開く 2 本の爪）。(b, z) は軸の上の端。m は keep の材質"""
+    """両舷の錨（錨の穴 hawse の下に引き上げた形。縦の軸と、上へ開く 2 本の爪）。(b, z) は軸の上の端。m は fittings の mark"""
     for s in (-1, 1):
         hull_patch(f"{name}{s}_a", hull, b, z, s, [(-t / 2, 0), (t / 2, 0), (t / 2, -h), (-t / 2, -h)], m, parent)
         for q in (-1, 1):
@@ -730,6 +796,14 @@ def night(m):
     lamp_m = paint("s_lamp", (0.72, 0.70, 0.60), rough=0.25, noise=None, spec=0.6)
     tail_m = paint("s_tail", (0.30, 0.03, 0.025), rough=0.3, noise=None, spec=0.5)
     return dict(m, window=window, lamp=light_mat(lamp_m, "lamp"), tail=light_mat(tail_m, "tail"))
+
+
+def even_panes(m, name):
+    """night の辞書の灯る窓を、昼の色が 4 隻でそろう物に替える（#1241）。光る面の下の青みの灰を night の (95, 112, 126) より 1 段明るくする。
+    甲板に物を置くと後ろの窓が陰になり、昼の色が 4D4D4D の灰に落ちて青い窓と混ざった。夜の色はどちらも同じ。name は船ごとの材質の名前"""
+    window = light_mat(glass(name, target((108, 126, 140))), "window")
+    window["under"] = m["glass"].name
+    return dict(m, window=window)
 
 
 def lamp(name, x, z, sgn, m_light, m_house, parent, w=0.46, h=0.42, rim=0.12):

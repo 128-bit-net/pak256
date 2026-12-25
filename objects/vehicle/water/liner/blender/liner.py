@@ -15,7 +15,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 import os
 import sys
 
-from common import box, light_mat, pivot
+from common import box, pivot
 
 import vehicles as V
 from road_vehicle_parts import vivid
@@ -79,15 +79,9 @@ def materials():
     m["hatch"] = S.paint("li_hatch", S.srgb((70, 84, 74)), rough=0.7)
     S.deck_seams(m["deck"], length=7.0)
     S.deck_seams(m["roof"], length=7.0)
-    S.hull_seams(m["hull"], BOOT_Z, [L / 2 - 9.5 - 8.0 * i for i in range(9)])
-    m["door"] = S.paint("li_door", S.srgb((122, 84, 54)), rough=0.5)
-    m["band"] = S.paint("li_band", S.srgb((226, 222, 210)), rough=0.5)
-    m["vent"] = S.paint("li_vent", S.target((206, 208, 200), S.TOP), rough=0.6, spec=0.2)   # 換気（白い客室より 1〜2 段暗い。日の当たる蓋が白く飛ばない）
-    m["fit"] = S.paint("li_fit", S.srgb((150, 150, 148)), rough=0.6, spec=0.2)      # 甲板の金具・台の灰
-    m["iron"] = S.paint("li_iron", S.srgb((66, 68, 70)), rough=0.6, spec=0.2)       # 係船の道具・吹き出し口
-    m["rope"] = S.paint("li_rope", S.srgb((176, 152, 110)), rough=0.8, spec=0.1)
+    S.hull_seams(m["hull"], BOOT_Z, [L / 2 - 17.5 - 8.0 * i for i in range(8)])   # 船首のとがる所には入れない（正面で点に割れる）
+    m.update(S.fittings("li"))
     m["water"] = S.paint("li_water", S.target((74, 154, 178), S.TOP), rough=0.3, noise=None, spec=0.3)
-    m["canvas"] = S.paint("li_canvas", S.srgb((224, 216, 194)), rough=0.8, spec=0.1)
     S.keep(m["dark"])   # 錨の穴は会社の色にしない
     return m
 
@@ -143,7 +137,7 @@ def detail(P, m, hull, tiers):
     for s in (-1, 1):
         S.bollards(f"boll_f{s}", X(8.2), s * 3.0, deck(8.2, 3.0), m["iron"], P)
         S.bollards(f"boll_a{s}", X(79.6), s * 3.3, deck(79.6, 3.3), m["iron"], P)
-    S.anchor("anchor", hull, 3.2, 3.5, m["dark"], P)
+    S.anchor("anchor", hull, 3.2, 3.5, m["mark"], P)
 
     # 救命艇の吊り柱と台
     for s in (-1, 1):
@@ -171,11 +165,7 @@ def detail(P, m, hull, tiers):
 
 def build(variant):
     P = pivot("liner", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = S.night(materials())
-    # 光る面の下の青みの灰を、S.night の (95, 112, 126) より 1 段明るくする。後ろの甲板に物を置くと後ろの窓が陰になり、
-    # 昼の色が 4D4D4D の灰に落ちて青い窓と混ざった（#1241。夜の色はどちらも同じ）
-    m["window"] = light_mat(S.glass("li_pane", S.target((108, 126, 140))), "window")
-    m["window"]["under"] = m["glass"].name
+    m = S.even_panes(S.night(materials()), "li_pane")
     hull = S.Hull(L, HALF, BOW, deck_z=HULL_Z, sheer=(1.0, 0.3), rake=2.2, counter=1.6, flare=(0.05, 0.3), stern_r=0.35,
                   n_bow=16, n_side=16, n_arc=6)
     X = hull.X
