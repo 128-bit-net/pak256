@@ -23,7 +23,8 @@ CASES = {
     "md と py": (["docs/layout.md", "tools/build.py"], False, False),
     "記録の md と画像": (["docs/records/2026-01-01_x.md", "docs/records/2026-01-01_x-screens/a.png"], True, False),
     "記録でない画像": (["docs/layout.md", "objects/a.png"], False, False),
-    "記録の下のスクリプト": (["docs/records/2026-01-01_x-screens/a.py"], False, False),
+    "記録でない docs の画像": (["docs/figures/a.png"], False, False),
+    "記録の下のスクリプト":(["docs/records/2026-01-01_x-screens/a.py"], False, False),
 }
 
 
@@ -103,6 +104,33 @@ class DocsOnlyTest(unittest.TestCase):
                     self.assertEqual(docs_only.main(dict(env, GITHUB_OUTPUT=out), folder), 0)
             with open(out, encoding="utf-8") as f:
                 self.assertEqual(f.read(), "docs_only=false\n" * 3)
+
+    def test_ci_conditions(self):
+        """ci.yml の条件。崩れると、コードの変更で検査が飛ぶか、タグで release が飛ぶ。"""
+        with open(os.path.join(HERE, "..", ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            text = f.read()
+        jobs = dict(zip(*[iter(re.split(r"^  ([a-z]+):\n", text.split("\njobs:\n")[1], flags=re.M)[1:])] * 2))
+        skip = "    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}\n"
+        for name in ("build", "redraw"):
+            self.assertIn("    needs: changes\n", jobs[name])
+            self.assertIn(skip, jobs[name])
+        self.assertIn("    needs: changes\n    if: ${{ !cancelled() }}\n", jobs["test"])
+        self.assertIn(" ${{ needs.changes.outputs.docs_only == 'true' && '--docs' || '' }}\n", jobs["test"])
+        self.assertIn("    needs: [build, test]\n", jobs["release"])
+        self.assertIn("    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success'"
+                      " && needs.test.result == 'success' }}\n", jobs["release"])
+
+    def test_without_merge_commit_is_false(self):
+        """合わせコミットでなければ、最後のコミットが文書だけでも全部を流す。"""
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Repo(folder)
+            repo.write("a.py", "x\n")
+            repo.commit()
+            repo.write("docs/old.md", "new\n")
+            repo.commit()
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                docs_only.main({"GITHUB_EVENT_NAME": "pull_request"}, folder)
+            self.assertIn("docs_only=false", out.getvalue())
 
     def test_site_paths(self):
         with open(os.path.join(HERE, "..", ".github", "workflows", "site.yml"), encoding="utf-8") as f:

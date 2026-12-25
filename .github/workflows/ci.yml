@@ -199,7 +199,8 @@ jobs:
           if [ -s "$LOG" ]; then echo "描き直しが文書を読んでいる。tools/ci/docs_only.py の「文書」の決まりを見直す:"; cat "$LOG"; exit 1; fi
 
   release:
-    if: github.ref_type == 'tag'
+    # 状態の関数を書かないと暗黙の success() が祖先の changes にも掛かり、changes が落ちたタグで release が飛ぶ
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' && needs.test.result == 'success' }}
     needs: [build, test]
     runs-on: ubuntu-latest
     timeout-minutes: 15
