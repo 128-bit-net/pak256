@@ -1,4 +1,4 @@
-# 貨物 9 つ（本体が必ず求める 3 つ + 産業の連鎖の石炭・木材・板・家具・原油・ガソリン）。docs/goods.md
+# 貨物 11 個（本体が必ず求める 3 つ + 産業の連鎖の石炭・木材・板・家具・原油・ガソリン・鉄鉱石・鋼材）。docs/goods.md
 # 値は pak128 に寄せた（concept の E）。絵は無い（記号は gui の sym_*）。
 - obj: good
   name: Passagiere
@@ -69,3 +69,19 @@
   value: 40
   speed_bonus: 4
   weight_per_unit: 860
+- obj: good
+  name: Eisenerz
+  copyright: pak256.LongScale チーム
+  metric: tonnen
+  catg: 2
+  value: 32
+  speed_bonus: 0
+  weight_per_unit: 1000
+- obj: good
+  name: Stahl
+  copyright: pak256.LongScale チーム
+  metric: tonnen
+  catg: 0
+  value: 25
+  speed_bonus: 2
+  weight_per_unit: 1000

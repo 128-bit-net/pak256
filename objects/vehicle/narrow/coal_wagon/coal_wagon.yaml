@@ -31,12 +31,25 @@ emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位
   e: "coal_wagon.0.5,-128,-128"
   ne: "coal_wagon.0.6,-128,-128"
   nw: "coal_wagon.0.7,-128,-128"
-freightimage:     # 積み荷を積んだ絵（シートの 2 行目）
-  s: "coal_wagon.1.0,-128,-128"
-  w: "coal_wagon.1.1,-128,-128"
-  sw: "coal_wagon.1.2,-128,-128"
-  se: "coal_wagon.1.3,-128,-128"
-  n: "coal_wagon.1.4,-128,-128"
-  e: "coal_wagon.1.5,-128,-128"
-  ne: "coal_wagon.1.6,-128,-128"
-  nw: "coal_wagon.1.7,-128,-128"
+freightimage:     # 積み荷ごとの絵（番号は下の freightimagetype の順。シートの 1 行目から）
+  0:
+    s: "coal_wagon.1.0,-128,-128"
+    w: "coal_wagon.1.1,-128,-128"
+    sw: "coal_wagon.1.2,-128,-128"
+    se: "coal_wagon.1.3,-128,-128"
+    n: "coal_wagon.1.4,-128,-128"
+    e: "coal_wagon.1.5,-128,-128"
+    ne: "coal_wagon.1.6,-128,-128"
+    nw: "coal_wagon.1.7,-128,-128"
+  1:
+    s: "coal_wagon.2.0,-128,-128"
+    w: "coal_wagon.2.1,-128,-128"
+    sw: "coal_wagon.2.2,-128,-128"
+    se: "coal_wagon.2.3,-128,-128"
+    n: "coal_wagon.2.4,-128,-128"
+    e: "coal_wagon.2.5,-128,-128"
+    ne: "coal_wagon.2.6,-128,-128"
+    nw: "coal_wagon.2.7,-128,-128"
+freightimagetype: # どの積み荷にどの絵を使うか（貨物の名前）
+  0: Kohle
+  1: Eisenerz

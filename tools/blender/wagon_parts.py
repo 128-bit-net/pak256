@@ -13,9 +13,10 @@ x = 前（前の端が 0、後の端が −L）、y = 右、z = 上。親の拡�
 灯りは光らせない（docs/art-style.md の 1.3）。会社の色1 は、貨車の側板だけ（石炭車は壁の外の面と戸、平らな貨車は側板・妻板とその縁。#819）。
 柱・側ばり・補強・台車は暗い決まった色で、軸箱だけ明るくする（会社の色の塊に見えないように。#1012）。
 """
+import bulk_loads
 import gap
 from common import FACE_STEPS, box, cyl, mat, pivot, player_paint
-from road_vehicle_parts import lin, log_pile, mound
+from road_vehicle_parts import lin, log_pile
 from vehicle_parts import hull, side_y
 
 import vehicles as V
@@ -338,7 +339,6 @@ def coal_materials(prefix):
         m[k] = mat(f"{prefix}_{k}", lin(COAL_STEEL, 1.4), rough=0.5, metal=0.35, noise=(4.0, 0.05), grime=0.25, height=2.1, bump=(30, 0.04))
     m["rib"] = mat(prefix + "_rib", lin((98, 97, 99), 1.0), rough=0.65, noise=(4.0, 0.06))   # 石炭の黒・中の暗い床と分かれる暗さ
     m["inside"] = mat(prefix + "_inside", lin(COAL_INSIDE, 1.15), rough=0.8, noise=(6.0, 0.12), bump=(60, 0.1))
-    m["coal"] = mat(prefix + "_coal", (0.006, 0.006, 0.007), rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))   # 道路の石炭と同じ
     return m
 
 
@@ -383,7 +383,7 @@ def coal_body(P, m, L, hw, z0, z1, sole, end_rib_y):
 
 
 def build_coal(variant, name, prefix, real_length_m, width_m, floor_m, body_z, top_m, gear, sole, end_rib_y):
-    """石炭車 1 両（行 empty・Kohle）。gear は running_gear と同じ並びで、2 軸だけ（4 つ目は None）。
+    """石炭車 1 両（行 empty と、bulk_loads.BULK の貨物の名前）。gear は running_gear と同じ並びで、2 軸だけ（4 つ目は None）。
     floor_m は辞書の床の下面（端ばりの下の端）、body_z は車体（側ばり）の下端、top_m は壁の上。prefix は材質の名前の頭"""
     row, d = parse(variant)
     P = place(name, d)
@@ -398,9 +398,7 @@ def build_coal(variant, name, prefix, real_length_m, width_m, floor_m, body_z, t
     # 連結のすき間 2px（車体を前後で縮める）と、会社の色1（壁の外の面。戸は 1 段下。#819・#1012）
     gap.trim_ends(P, L)
     player_paint(P, {m["body"]: 0, m["door"]: -1})
-    if row == "Kohle":
-        # 3 つの山（ショベルで積んだ山）。縮めた壁（前後 GAP_TRIM_M ずつ内側）の内に収め、縁は壁の中に下ろす。頂は壁の上から 0.35m（今の絵の石炭の箱は 0.15m）
-        top = top_m + 0.15
-        mound("coalheap", -0.12 - V.GAP_TRIM_M, -L + 0.12 + V.GAP_TRIM_M, hw - 0.14, top_m - 0.3, top_m - 0.05, top + 0.2,
-              ((-0.6, 0.35, 1.0), (0.0, 0.35, 0.95), (0.6, 0.35, 1.0)), m["coal"], P, lumps=0.05)
+    if row != "empty":
+        # 縮めた壁（前後 GAP_TRIM_M ずつ内側）の内に収める
+        bulk_loads.heap(P, bulk_loads.bulk_mat(prefix, row), -0.12 - V.GAP_TRIM_M, -L + 0.12 + V.GAP_TRIM_M, hw - 0.14, top_m)
     return P

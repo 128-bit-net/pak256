@@ -217,6 +217,14 @@ pak256_gas_station_1930
 Filling Station
 pak256_gas_station
 Gas Station
+pak256_iron_mine
+Iron Ore Mine
+pak256_steel_mill
+Steel Mill
+pak256_builders_yard_1880
+Builders' Merchant
+pak256_builders_yard
+Builders' Merchant
 pak256_rail
 Railway Track
 pak256_rail_elev
@@ -459,6 +467,10 @@ pak256_monorail_cargo_motor
 Monorail Cargo Motor
 pak256_monorail_container_wagon
 Monorail Container Wagon
+pak256_monorail_coal_wagon
+Monorail Coal Hopper
+pak256_monorail_oil_wagon
+Monorail Tank Wagon
 pak256_narrow_diesel_loco
 Narrow Gauge Diesel Locomotive
 pak256_narrow_railcar
@@ -487,6 +499,8 @@ pak256_coal_wagon
 Coal Wagon
 pak256_log_wagon
 Log Wagon
+pak256_steel_wagon
+Steel Wagon
 pak256_mixed_wagon
 Mixed Goods Wagon
 pak256_steam_loco
@@ -531,6 +545,8 @@ pak256_log_truck
 Log Truck
 pak256_log_truck_2
 Log Truck Mk II
+pak256_steel_truck
+Steel Truck
 pak256_furniture_truck
 Furniture Truck
 pak256_furniture_truck_2
@@ -583,6 +599,10 @@ Oel
 Crude Oil
 Gasoline
 Petrol
+Eisenerz
+Iron Ore
+Stahl
+Steel
 CATEGORY_01
 Piece goods
 CATEGORY_02

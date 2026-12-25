@@ -20,7 +20,7 @@
 | 狭軌 | 小さい気動車・機関車、森林・鉱山の貨車（石炭・木材）。最高 60km/h | 60km/h を超える車両、電化、大量輸送 |
 | 標準軌 | 全部の種類。電化（電気機関車・電車）と高速の旅客は標準軌だけ | — |
 | 広軌 | 大定員の客車、貨車（大量・長距離）。ダブルスタックの貨車は、描き直しの後に足す候補 | 電気機関車・電車・高速の旅客（最高 120km/h） |
-| モノレール | 街の中の旅客車と、家具を運ぶ動力車 + コンテナの貨車 | — |
+| モノレール | 街の中の旅客車と、家具を運ぶ動力車 + コンテナの貨車（石炭・原油などの貨車は [#1174](https://github.com/128-bit-net/pak256/issues/1174) で足した） | — |
 
 ## 1. 今ある車両
 
@@ -40,14 +40,14 @@
 | 線路（`track`） | `express_emu_lead`・`express_emu_middle`・`express_emu_tail`（#1089） | 1990 | なし | — |
 | 線路（`track`） | `passenger_coach` | 1930 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
-| 線路（`track`） | `mail_van`・`coal_wagon`・`oil_wagon`・`log_wagon`・`mixed_wagon` | 1930 | なし | — |
+| 線路（`track`） | `mail_van`・`coal_wagon`・`oil_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon` | 1930 | なし | — |
 | 道路（`road`） | `bus` | 1930 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
 | 道路（`road`） | `mail_truck` | 1930 | 1965 | `post_truck` |
 | 道路（`road`） | `post_truck` | 1957 | なし | — |
 | 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1930 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
 | 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
-| 道路（`road`） | `oil_truck` | 1930 | なし | — |
+| 道路（`road`） | `oil_truck`・`steel_truck`（#1185） | 1930 | なし | — |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |
@@ -67,7 +67,7 @@
 | 飛行機（`air`） | `airliner_large` | 1998 | 2021 | `airliner_a350` |
 | 飛行機（`air`） | `airliner_a350` | 2018 | なし | — |
 | モノレール（`monorail_track`） | `monorail` | 1930 | なし | — |
-| モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon` | 1930 | なし | — |
+| モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon`・`monorail_coal_wagon`・`monorail_oil_wagon` | 1930 | なし | — |
 | 狭軌（`narrowgauge_track`） | `narrow_railcar`・`narrow_diesel_loco`・`narrow_mixed_wagon`・`narrow_coal_wagon`・`narrow_log_wagon` | 1930 | なし | — |
 | 広軌（`maglev_track`） | `wide_railcar` | 1930 | 1961 | `wide_railcar_2` |
 | 広軌（`maglev_track`） | `wide_railcar_2` | 1953 | 1985 | 無し（機関車 + 客車が受ける） |
@@ -220,7 +220,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 ### 3.6 モノレール（`monorail_track`）
 
-旅客は今も `monorail` 1 つ（手本 `yoshi_wup1900`、1901〜1950 年）。貨物は `monorail_cargo_motor` と `monorail_container_wagon`（[#1080](https://github.com/128-bit-net/pak256/issues/1080)。1930 年、引退なし）。下の表は旅客の世代の案。
+旅客は今も `monorail` 1 つ（手本 `yoshi_wup1900`、1901〜1950 年）。貨物は `monorail_cargo_motor` と `monorail_container_wagon`（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）・`monorail_coal_wagon`・`monorail_oil_wagon`（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）（どれも 1930 年、引退なし）。下の表は旅客の世代の案。
 
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
@@ -260,7 +260,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `steam_loco` | 線路の順 2・3（`electric_loco_2` 1956・`diesel_loco_2` 1960） | 1968 年（#751） |
 | `railcar_2`・`railcar_trailer_2` | 同じ気動車の後継は無い（電車 2 形と機関車 + 客車が受ける） | 1985 年（収支の上限。#751） |
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
-| `coal_wagon`・`log_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
+| `coal_wagon`・`log_wagon`・`steel_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
 | `bus`・`mail_truck` | 道路の順 1・2（`city_bus`・`post_truck`。済） | `bus` は 1963 年（#721）、`mail_truck` は 1965 年（#677） |
 | `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960。済。#1088） | 順 3 の登場 + 8 年 = 1968 年（#1088） |
 | `tram` | 路面電車の順 1（`city_tram`、1955。済。#679） | 1963 年（#679） |
@@ -278,7 +278,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `airliner_dc10` | `airliner_a300`（1975 年）（#732） | `L*` が 100% を超え始める 1976 年 |
 | `airliner_md90` | `airliner_a350`（2018 年） | `L*` が 100% を超え始める 2021 年（後継の登場 + 3 年。5〜10 年の決まりより短いが、`L*` 100% 超えの方を優先した。#732） |
 | `monorail` | モノレールの順 1（まだ無い） | なし |
-| `monorail_cargo_motor`・`monorail_container_wagon` | 無し（後継の案はまだ無い） | なし |
+| `monorail_cargo_motor`・`monorail_container_wagon`・`monorail_coal_wagon`・`monorail_oil_wagon` | 無し（後継の案はまだ無い） | なし |
 | 狭軌の車両と広軌の混載貨車 | 標準軌の対応する世代 | 標準軌の引退年に合わせる |
 
 ## 5. 足す順の全体

@@ -632,12 +632,15 @@ def _render_data(path, m):
 
 # ---- 大きい物（複数のタイル）を、1 枚の絵からタイルごとのセルに切るための、タイル番号の絵（tools/blender/cells.py）----
 TILE_ID_STEP = 16   # 番号 i の画素の値は (i + 1) * 16（0 は何も無い所）
+PIT_DEPTH_M = 0.5   # tile_ground_z より、これより深い面だけを地面へ投影する（敷地の端の地面の板の側面は元のまま）
 
 
 def render_tile_ids(path, cx, cy, nx, ny, tile=TILE_M):
     """見えている面の足元（ゲームの座標 x・y）が、nx x ny タイルのどのタイルかを、画素の値で描いた絵を path に書く。
     番号 = タイル x + タイル y * nx（敷地の北の角が (0, 0)。cx・cy は、モデルが敷地の中心をカメラの原点に置くためにずらした量 = 敷地の中心の座標）。
-    全部の面を発光の単色に替え、1 サンプル・縁のぼかし無し・色の変換無し（Raw）で描く（render_mask と同じ。1 画素が 1 つの面だけを映す）。"""
+    全部の面を発光の単色に替え、1 サンプル・縁のぼかし無し・色の変換無し（Raw）で描く（render_mask と同じ。1 画素が 1 つの面だけを映す）。
+    地面より下（掘り下げた穴）を描くモデルは、場面の値 `tile_ground_z`（地面の高さ）を置く。その高さより PIT_DEPTH_M より深い面は、
+    視線が地面と交わる点でタイルを決める（穴の底は画面では手前のタイルの所に重なるので、底の位置で決めるとセルの下へはみ出す。#1185）。"""
     sc = bpy.context.scene
     vl = bpy.context.view_layer
     old = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.max_bounces,
@@ -664,8 +667,16 @@ def render_tile_ids(path, cx, cy, nx, ny, tile=TILE_M):
     pos = N.new("ShaderNodeNewGeometry").outputs["Position"]
     sep = N.new("ShaderNodeSeparateXYZ")
     L.new(pos, sep.inputs[0])
-    gx = math("ADD", sep.outputs["X"], cx)                 # ゲームの x（敷地の北の角が 0）
-    gy = math("SUBTRACT", cy, sep.outputs["Y"])            # ゲームの y（Blender の y は符号が逆）
+    bx, by = sep.outputs["X"], sep.outputs["Y"]
+    ground = sc.get("tile_ground_z")
+    if ground is not None:   # 地面より下の面は、カメラへ向かって地面の高さまで戻した点で決める
+        view = sc.camera.matrix_world.to_quaternion() @ Vector((0.0, 0.0, 1.0))   # カメラへ向かう向き
+        below = math("SUBTRACT", float(ground), sep.outputs["Z"])          # 地面からの深さ
+        depth = math("MULTIPLY", below, math("GREATER_THAN", below, PIT_DEPTH_M))
+        bx = math("ADD", bx, math("MULTIPLY", depth, view.x / view.z))
+        by = math("ADD", by, math("MULTIPLY", depth, view.y / view.z))
+    gx = math("ADD", bx, cx)                               # ゲームの x（敷地の北の角が 0）
+    gy = math("SUBTRACT", cy, by)                          # ゲームの y（Blender の y は符号が逆）
     tx = math("MINIMUM", math("MAXIMUM", math("FLOOR", math("DIVIDE", gx, tile)), 0), nx - 1)
     ty = math("MINIMUM", math("MAXIMUM", math("FLOOR", math("DIVIDE", gy, tile)), 0), ny - 1)
     idx = math("ADD", tx, math("MULTIPLY", ty, nx))

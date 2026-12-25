@@ -43,6 +43,10 @@ LIGHTS = {
     # 大きなガラスの屋根（百貨店のアーケードと丸屋根。#1052）。面が広いので、窓の灯りより薄く、内の明かりが透ける程度にする
     "glow": (_WARM, 79, "over", False),
     "glow_dim": (_WARM, 55, "over", False),          # 同じ、百貨店の分。元から明るいガラスなので、本社の時計より目立たないように、さらに薄くする（これより薄いと MIN_LEVEL を割る）
+    # 溶けた鉄（#1185）。本体の光る色にオレンジが無いので、back に昼も夜も赤い FF211D を置き、front に昼も夜も黄色い FFFF53 を
+    # 半透明で重ねる（pour_molten）。"molten" はマスクの印で、apply では使わない（split_molten で抜き出す）。
+    "molten": ((0xFFFF53,), 190, "over", False),
+    "ember": ((0xFF211D,), 79, "over", False),       # 溶けた鉄のまわりの照り返し（昼は打ち消しで消える）
 }
 MIN_LEVEL = 5   # 打ち消しで段を下げる下限（これより薄いと夜に灯りに見えない）
 CORNER_ALPHA = 100   # front の角の画素の α（corner）
@@ -202,6 +206,43 @@ def pick(values):
     if len(hit) * 2 < len(values):
         return None
     return NAMES[Counter(hit).most_common(1)[0][0] - 1]
+
+
+MOLTEN_RED = (0xFF, 0x21, 0x1D)
+MOLTEN_YELLOW = (0xFF, 0xFF, 0x53)
+MOLTEN_CORE, MOLTEN_EDGE = 190, 110   # 芯と縁の α（どちらも本体の速い経路を通らない段）
+
+
+def split_molten(mask, ss):
+    """ss 倍のマスクから溶けた鉄の画素を抜き出し、(残りのマスク, 絵の画素 {(x, y)}) を返す。過半が溶けた鉄の画素だけを取る。"""
+    v = value("molten")
+    src = mask.load()
+    out = mask.copy()
+    dst = out.load()
+    cells = set()
+    box = mask.getbbox() or (0, 0, 0, 0)
+    for y in range(box[1] // ss, (box[3] + ss - 1) // ss):
+        for x in range(box[0] // ss, (box[2] + ss - 1) // ss):
+            pts = [(x * ss + i, y * ss + j) for j in range(ss) for i in range(ss)]
+            n = sum(src[p] == v for p in pts)
+            if n * 2 > ss * ss:
+                cells.add((x, y))
+            if n:
+                for p in pts:
+                    if src[p] == v or n * 2 > ss * ss:
+                        dst[p] = 0
+    return out, cells
+
+
+def pour_molten(back, front, cells):
+    """溶けた鉄の画素を、back は赤、front は半透明の黄にする（RGBA を書き換える）。絵の無い画素には置かない。"""
+    bp, fp = back.load(), front.load()
+    for x, y in cells:
+        if not bp[x, y][3]:
+            continue
+        inner = all((x + dx, y + dy) in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        bp[x, y] = MOLTEN_RED + (255,)
+        fp[x, y] = MOLTEN_YELLOW + (MOLTEN_CORE if inner else MOLTEN_EDGE,)
 
 
 def apply(img, mask, ss, front=True):
