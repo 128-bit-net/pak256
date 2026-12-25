@@ -303,21 +303,19 @@ class AirportTest(unittest.TestCase):
             out.paste(im.convert("RGB"), mask=im.getchannel("A").point(lambda a: 255 if a else 0))
             return out
 
-    def test_stop_line_is_at_the_far_end(self):
-        """駅の絵の向き 0〜3（南・東・北・西につながる）で、停止線はつながる辺から STOP_AT[向き] の所にある（夏と雪）。
-
-        北・西へ向かう機体（南・東につながる駅）は升の真ん中、南・東へ向かう機体は出口の辺（本体の止まる所。#560）。"""
-        self.assertEqual(airport.STOP_AT, {"s": 0.50, "e": 0.50, "n": 0.97, "w": 0.97})
-        self.assertEqual(model_value("air_stop", "STOP"), tuple(airport.STOP_AT[s] for s in airport.SIDES))
+    def test_stop_line_is_at_the_centre(self):
+        """駅の絵の向き 0〜3（南・東・北・西につながる）のどれでも、停止線は升の中央にあり、黄色い線はそこで終わる（夏と雪。#1221）。"""
+        self.assertEqual(airport.STOP_AT, 0.50)
+        self.assertEqual(model_value("air_stop", "STOP"), airport.STOP_AT)
         im = self.building("air_stop")
         for row in (0, 1):
             for layout, side in enumerate(airport.SIDES):
                 px = cell_of(im, row, layout).load()
                 at = lambda along, across: px[point(*airport.from_open(side, along, across))]
-                stop = airport.STOP_AT[side]
-                self.assertTrue(is_line(at(stop, 0.38)) and is_line(at(stop, 0.62)), (row, side))   # ターミナルは脇なので隠れない
-                self.assertFalse(is_line(at(1.47 - stop, 0.62)), (row, side))                        # もう一方の位置には無い
-                self.assertTrue(is_line(at(0.2, 0.5)) and is_line(at(stop - 0.1, 0.5)), (row, side))  # つながる辺からの線
+                self.assertTrue(is_line(at(0.5, 0.38)) and is_line(at(0.5, 0.62)), (row, side))   # ターミナルは脇なので隠れない
+                self.assertFalse(is_line(at(0.97, 0.62)), (row, side))                            # 出口の辺には無い
+                self.assertTrue(is_line(at(0.2, 0.5)) and is_line(at(0.4, 0.5)), (row, side))     # つながる辺からの線
+                self.assertFalse(is_line(at(0.75, 0.5)), (row, side))                             # 中央より先には延びない
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
