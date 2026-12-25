@@ -597,6 +597,8 @@ pak256_helicopter
 旅客ヘリコプター
 pak256_cargo_drone
 貨物ドローン
+pak256_cargo_drone_heavy
+大型貨物ドローン
 pak256_monorail
 モノレール
 pak256_monorail_cargo_motor

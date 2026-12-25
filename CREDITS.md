@@ -41,6 +41,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/station/narrow_stops`（狭軌の駅。絵は線路の駅の Blender のモデルで描き、`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/wide_stops`（広軌の駅。絵は線路の駅の Blender のモデルで描き、`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/air/cargo_drone`（貨物ドローン。絵は Blender で描いた。値は自分で決めた（docs/airport.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
+| `objects/vehicle/air/cargo_drone_heavy`（大型の貨物ドローン。絵は Blender で描いた。値は自分で決めた（docs/airport.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/air/helicopter`（旅客ヘリコプター。絵は Blender で描いた。値は実物の Bell 212 級を元に決めた（docs/airport.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/air/airliner`（旅客機。絵は Blender で描いた（#766）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
 | `objects/vehicle/air/airliner_large`（大型旅客機。絵は Blender で描いた（#767）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_aircraft.py` と `objects/vehicle/air/` の `blender/` は MIT） |
