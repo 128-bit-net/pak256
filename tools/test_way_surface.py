@@ -1,8 +1,10 @@
 """道路・軌道・運河の質感（ami_way_surface.py。#988）の検査。Blender は使わない。MIT License。"""
 import json
 import os
+import sys
 import types
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image
@@ -134,14 +136,20 @@ class WaySurfaceTest(unittest.TestCase):
 
         def build_road(paths, lines, scale=1.0, corners=(), hw=1.0, groups=(), wear_paths=None, skin=None):
             seen.append(lines)
+            return [{"pname": "asphalt"}, {"pname": "wear0"}]
 
         scope = {"build_road": build_road, "PAVED_HALF": HALF_ROAD, "ROAD_HW": 1.0, "DIAG_EDGE": 1.0}
         ami = type("R", (), {"road_sheet": types.FunctionType((lambda: None).__code__, scope)})
+        removed = []
         surface.install_road(ami, "patched", least=1)
         lines = [(NS, 0.0, "center")]
-        for paths in ([NS], [NS, EW]):
-            scope["build_road"](paths, lines)
+        bpy = mock.MagicMock()
+        with mock.patch.dict(sys.modules, {"bpy": bpy}):
+            bpy.data.objects.remove = lambda ob, do_unlink: removed.append(ob["pname"])
+            for paths in ([NS], [NS, EW]):
+                self.assertEqual(scope["build_road"](paths, lines), [{"pname": "asphalt"}])
         self.assertEqual(seen, [lines, []])
+        self.assertEqual(removed, ["wear0", "wear0"])
 
     def test_every_way_has_the_same_pavement(self):
         """街の道路・街どうしの道路の真ん中（わだちの無い所）と、軌道のレールの間の色が同じ"""

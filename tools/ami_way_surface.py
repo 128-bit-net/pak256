@@ -294,6 +294,7 @@ PAINT = 0.55  # 横断歩道の明るさ（白線より暗い灰色）
 CROSS_AT, CROSS_HALF = 2.0, 1.4  # 横断歩道の中心の、舗装の端からの距離と、道に沿う半分の長さ（m）
 CENTER_KINDS = ("center", "cdash", "cdash_wide")
 JUNCTION_DROP = CENTER_KINDS + ("stop",)  # 横断歩道のある升で引かない線
+WEAR_PARTS = ("oil", "wear0", "wear1", "wear2")  # AMI の走行跡の板の名前（pname）
 
 
 def crosswalk_paint(ends, half):
@@ -314,6 +315,20 @@ def crosswalk_paint(ends, half):
 def drop_junction_lines(lines):
     """丁字・十字の升の中央線と停止線を除く（中央線は隣の升の縁まで続く。停止線は横断歩道に重なる）。ほかの線はそのまま"""
     return [line for line in lines if not (len(line) > 2 and line[2] in JUNCTION_DROP)]
+
+
+def drop_wear_parts(obs):
+    """AMI の走行跡の板を外す。AMI はこの板を舗装の端で削らないので、舗装の絵を貼ると、十字の角の歩道の上に側溝の灰色が出た
+    （#1158）。わだちは舗装の絵（road_image）が描く"""
+    import bpy
+
+    keep = []
+    for ob in obs:
+        if ob.get("pname") in WEAR_PARTS:
+            bpy.data.objects.remove(ob, do_unlink=True)
+        else:
+            keep.append(ob)
+    return keep
 
 
 def road_image(look, paths, corners, half, wear, lane, snow):
@@ -410,7 +425,8 @@ def install_road(R, name, least=30):
         v["skin"] = skin
         if look["crosswalk"] and len(exits(paths)) > 2:
             v["lines"] = drop_junction_lines(v["lines"])
-        return build(*bound.args, **bound.kwargs)
+        obs = build(*bound.args, **bound.kwargs)
+        return drop_wear_parts(obs) if look["curb"] else obs
 
     scope["build_road"] = dressed
 
