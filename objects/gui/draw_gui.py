@@ -211,10 +211,10 @@ def build_cursors(outdir, count):
               image_lines(sheet, {i: True for i in range(count)}, False), TILE,
               "道具のカーソル。タイルの菱形の輪郭に道具の印（土地を上げる・下げるは、動く角に印）。番号は menuconf.tab の general_tool の 2 つめ")
 
-    # Builder: 道などを引く 1 点目と、信号を並べる下見の印（橙の 4 隅のかぎ）。Marked: 印を付けた所（赤の菱形）
+    # Builder: 道などを引く 1 点目と、信号を並べる下見の印（橙の 4 隅のかぎ）。Marked: 目印を置いた所（赤い看板）
     for fname, name, image in (
         ("cursor_builder", "Builder", builder_image()),
-        ("cursor_marked", "Marked", safe(gui_symbols.ringed(outline_diamond, gui_symbols.MARKED, gui_symbols.MARKED_FILL))),
+        ("cursor_marked", "Marked", safe(gui_symbols.marked_sign())),
     ):
         s = Sheet(fname, 1, TILE)
         s.put(0, image)

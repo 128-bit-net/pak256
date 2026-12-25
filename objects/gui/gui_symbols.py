@@ -816,9 +816,7 @@ def compass(size, rotation, iso):
 
 # ---------------------------------------------------------------- タイルに重なる枠と矢印
 
-# 枠の段: (外の端からの行の数, 色)。外から順に重ねて、縁の内側に段を付ける。菱形の画素の形（draw_ground.edge_pixels）は変えない
-MARKED = ((8, (255, 132, 116)), (6, (230, 40, 40)), (2, (140, 24, 28)))
-MARKED_FILL = (230, 40, 40, 50)
+# 枠の段（Builder）: (外の端からの行の数, 色)。外から順に重ねて、縁の内側に段を付ける。菱形の画素の形（draw_ground.edge_pixels）は変えない
 BUILDER = (255, 160, 0)
 BUILDER_FILL = (255, 160, 0, 60)
 HOOK = ((14, (198, 98, 22)), (11, BUILDER), (6, (255, 206, 104)), (2, BUILDER))
@@ -831,6 +829,52 @@ def ringed(outline, rings, fill=None):
     for width, col in rings[1:]:
         ring = outline((*col, 255), width)
         im.paste(ring, (0, 0), ring)
+    return im
+
+# 目印（Marked）の看板（#1226）。色は 8 の倍数（本体が切り捨てても変わらない）。赤は道具のアイコンの旗の赤
+MARK_FOOT = (128, 194)        # 柱の足元（升の菱形の中心のすぐ下）
+MARK_INK = (48, 56, 72)
+MARK_POST = ((112, 120, 136), (248, 248, 248), (248, 248, 248), (216, 224, 232), (216, 224, 232),
+             (168, 176, 192), (168, 176, 192), MARK_INK)    # 柱の列ごとの色（左が明るい）
+MARK_RED = ((248, 120, 96), (232, 80, 64), (208, 64, 56), (168, 48, 40))    # 板: 左上の縁・面・面の右下・右下の縁と厚み
+
+
+def marked_sign():
+    """升の中央に立つ看板（影・柱・根元の台・赤い板に白い内側の縁）。256px のセル。"""
+    white, pale, dim, grey = MARK_POST[1], MARK_POST[3], MARK_POST[0], MARK_POST[5]
+    hi, face, face_low, lo = MARK_RED
+    cx, foot = MARK_FOOT
+    im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((cx - 11, foot - 5, cx + 21, foot + 6), fill=(0, 0, 0, 72))       # 光は左上。影は右下へ寄せる
+    d.ellipse((cx - 9, foot - 4, cx + 13, foot + 4), fill=(0, 0, 0, 120))
+    top = foot - 66
+    for x, col in zip(range(cx - 4, cx + 4), MARK_POST):
+        d.line((x, top + 1, x, foot), fill=col)
+    d.line((cx - 3, top, cx + 2, top), fill=dim)
+    d.rounded_rectangle((cx - 7, foot - 5, cx + 6, foot + 2), 2, fill=grey, outline=MARK_INK)
+    d.line((cx - 5, foot - 4, cx + 4, foot - 4), fill=white)
+    d.line((cx - 5, foot - 3, cx + 1, foot - 3), fill=pale)
+
+    x0, y0, x1, y1 = cx - 31, foot - 62, cx + 30, foot - 33                      # 板の外形（62×30）
+    d.rounded_rectangle((x0, y0, x1, y1), 4, fill=lo, outline=MARK_INK)
+    x0, y0, x1, y1 = x0 + 1, y0 + 1, x1 - 2, y1 - 2                             # 面（右と下に 2px の厚みを残す）
+    d.line((cx - 3, y1 + 3, cx + 2, y1 + 3), fill=dim)                          # 柱に落ちる板の影
+    d.line((cx - 3, y1 + 4, cx + 2, y1 + 4), fill=grey)
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((x0, y0, x1, y1), 3, fill=255)
+    inside, px = mask.load(), im.load()
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if not inside[x, y]:
+                continue
+            col = face if (x - x0) / (x1 - x0) + (y - y0) / (y1 - y0) < 4 / 3 else face_low
+            if not (inside[x - 1, y] and inside[x, y - 1]):
+                col = hi
+            elif not (inside[x + 1, y] and inside[x, y + 1] and inside[x + 1, y + 1]):
+                col = lo
+            px[x, y] = (*col, 255)
+    d.rounded_rectangle((x0 + 3, y0 + 3, x1 - 3, y1 - 3), 2, outline=white, width=2)
     return im
 
 
