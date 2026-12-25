@@ -7,6 +7,7 @@ type: stop
 waytype: air
 enables_pax: 1
 enables_post: 1
+enables_ware: 1
 level: 2
 intro_year: 1968
 noinfo: 1
