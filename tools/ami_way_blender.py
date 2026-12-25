@@ -4,7 +4,7 @@
 
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
-描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・canal・monorail・monorail_elevated・monorail_tunnel・
+描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・canal・monorail・monorail_elevated・monorail_bridge・monorail_tunnel・
 road_elevated・road_bridge・road_tunnel・tram・tram_catenary・catenary・crossing・canal_crossing・rail_crossing）。車庫（depot）は描かない（objects/station/depots/blender/render_depots.py。#956）。
 way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
@@ -111,8 +111,10 @@ def monorail_parts(profile, setting):
     names = ("MONO_BEAM_W", "MONO_BEAM_TOP", "MONO_ELEV_BEAM_D", "MONO_GATE_POST", "MONO_GATE_BEAM_BOT", "_gate_geometry", "_M_MONO_PIER")
     if parts is None or not all(hasattr(parts, n) for n in names):
         raise SystemExit("[ami_way] モノレールの部品の差し替えが当たらない: sheetlib の monorail_parts")
-    mono = ami_way_mono.Mono(parts, SPEC["kind"] == "monorail_elevated", setting.get("beam", 1), setting.get("pier", 1))
+    mono = ami_way_mono.Mono(parts, SPEC["kind"] in ("monorail_elevated", "monorail_bridge"), setting.get("beam", 1), setting.get("pier", 1))
     mono.apply(profile)
+    if SPEC["kind"] == "monorail_bridge":  # 門と柱は ami_way_mono_bridge が、橋の描き分けの口から足す
+        return mono
     return mono.gate_fills()
 
 
@@ -868,6 +870,31 @@ def monorail_elevated(name):
     return draw
 
 
+def monorail_bridge(name):
+    """モノレールの橋のシートを描く関数（#1222。部品は ami_way_mono_bridge.py）。高架のモノレールの描き分けに、AMI の線路の橋の
+    セルの並び（starts・piers・only）を重ねる。桁の下の部品は、AMI の描き分けの口 bridge_dress で足す。
+    差し替え: 橋脚のセル（<シート>_pier0・1）は、AMI が箱を 1 つ置いて描く直前に、場面を自分の橋脚に置き換える。"""
+    import ami_way_mono_bridge
+
+    base = catalog.profile(catalog.monorail_elev("center"))
+    profile = dict(R.TRACK_PROFILES[base], sheet=name, cell_fills=(), only=render.BRIDGE_CELLS, starts=True, piers=True,
+                   band="bridge", badge=None, **SPEC.get("profile", {}))
+    R.TRACK_PROFILES[name] = profile
+    bridge = ami_way_mono_bridge.Bridge(monorail_parts(profile, SPEC.get("weathering") or {}), SPEC["pillar"])
+    profile["bridge_dress"] = bridge.dress
+    scope = R.track_sheet.__globals__
+    render_cell = scope["render_cell"]
+
+    def with_piers(cell, *args, **kw):
+        found = re.fullmatch(re.escape(name) + r"_pier([01])", cell)
+        if found:
+            bridge.draw_pier(int(found[1]))
+        return render_cell(cell, *args, **kw)
+
+    scope["render_cell"] = with_piers
+    return lambda: (R.track_sheet(name), bridge.check())
+
+
 def way_specs():
     """踏切が交わる 2 つの道の [(名前, way.json の中身)]。"""
     found = []
@@ -1201,6 +1228,8 @@ def target(name):
     if kind == "monorail_elevated":
         copy_track_profile(name, SPEC["base"])
         return monorail_elevated(name)
+    if kind == "monorail_bridge":
+        return monorail_bridge(name)
     if kind == "monorail":
         copy_track_profile(name, SPEC["base"])
         return lambda: R.track_sheet(name)

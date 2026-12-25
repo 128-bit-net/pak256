@@ -71,6 +71,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `canal` | `canal_030` | 400000 | 800 |
 | `monorail_track` | `Schwebebahn_p_ground`（±10 年の物） | 150000 | 1750 |
 | `monorail_track_elev` | `Suspended_Monorail_Track`（±10 年の物。懸垂式） | 210000 | 1500 |
+| `monorail_track_bridge` | 無い（pak128 にモノレールの橋が無い。値は高架と同じ） | 210000 | 1500 |
 | `monorail_track_tunnel` | 無い（pak128 にモノレールのトンネルが無い） | 120000 | 2400 |
 
 モノレールのトンネルは、手本が無いので前の値のままにした。このため、建設費は地上の桁より安い。
