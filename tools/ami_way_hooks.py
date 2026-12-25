@@ -213,9 +213,9 @@ def level_pavement(rgb, clear=(231, 255, 255), only=False, lift=True):
 
 
 # 路面の粒（#1193）。濃淡の表の作り方と、緑に濃淡を足して 3 色を同じ段に丸める考え方は、AMI の tools/blender/road_grain.py
-# （128na/simutrans-addon-dev、MIT License）から、要る部分だけを写した。pak256 は 1 画素の粒だけを使う（横に長い粒は、256px では短い横筋に見える）。
+# （128na/simutrans-addon-dev、MIT License、Copyright (c) 2026 128na）から、要る部分だけを写した。pak256 は 1 画素の粒だけを使う（横に長い粒は、256px では短い横筋に見える）。
 GRAIN_NEAR_GREY = 7          # 路面とみる画素の、3 色の差の上限
-GRAIN_LEVELS = (20, 55)      # 路面とみる明るさ（緑）。白線の縁（56 以上）と、コンクリートの陰・雪は触らない
+GRAIN_LEVELS = (24, 55)      # 路面とみる明るさ（緑）。白線の縁（56 以上）とコンクリートの陰・雪、坑口の中の影（24 未満）は触らない
 GRAIN_CLIP = (24, 48)        # 使う段（3〜6）。16 は縮小と夜で黒くつぶれ、56 は夜の色の表で紫に寄る
 GRAIN_AMP = 6.0              # 濃淡の標準偏差（明るさ 0〜255 の値）
 GRAIN_CENTER = 48            # 舗装の地の段の下の端。ここを中心に、跡との差を GRAIN_RUT 倍にする

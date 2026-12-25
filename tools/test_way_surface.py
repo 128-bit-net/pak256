@@ -214,7 +214,8 @@ class WaySurfaceTest(unittest.TestCase):
         table = ami_way_hooks.grain_table()
         self.assertEqual(table.shape, (64, 128))
         np.testing.assert_allclose(table, np.roll(table, (32, 64), (0, 1)), atol=1e-9)
-        rest = np.array([[CLEAR, (255, 255, 255), (220, 224, 230), (60, 90, 40), (64, 64, 64)]] * 64, np.uint8)
+        rest = np.array([[CLEAR, (255, 255, 255), (220, 224, 230), (60, 90, 40), (64, 64, 64),
+                          (60, 40, 32), (40, 40, 48), (23, 23, 23)]] * 64, np.uint8)  # 暗くても、色があるか下限より暗ければ路面でない
         np.testing.assert_array_equal(ami_way_hooks.grain_pavement(rest), rest)
         out = ami_way_hooks.grain_pavement(np.full((64, 128, 3), 48, np.uint8))
         self.assertTrue((out[..., 0] == out[..., 1]).all() and (out[..., 1] == out[..., 2]).all())
@@ -252,7 +253,7 @@ class CommittedPavementTest(unittest.TestCase):
                 self.assertLess(found.get(ami_way_hooks.RED_AT_NIGHT, 0), sum(found.values()) * 0.01)
 
     def test_raised_leaf(self):
-        """起こした跳ね橋の路面が、道路のわだちと同じ明るさの段（白線・欄干・桁を除いて、いちばん多い色）"""
+        """起こした跳ね橋の路面が、粒の無い 5 の段（閉じた道の地より 1 段暗い。白線・欄干・桁を除いて、いちばん多い色）"""
         for road in ("city", "inter"):
             name = f"pak256_crossing_road_{road}_canal"
             with Image.open(os.path.join(ROOT, "infra", "crossing", name, name + ".png")) as image:
