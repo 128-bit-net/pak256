@@ -293,6 +293,7 @@ def asphalt():
 PAINT = 0.55  # 横断歩道の明るさ（白線より暗い灰色）
 CROSS_AT, CROSS_HALF = 2.0, 1.4  # 横断歩道の中心の、舗装の端からの距離と、道に沿う半分の長さ（m）
 CENTER_KINDS = ("center", "cdash", "cdash_wide")
+JUNCTION_DROP = CENTER_KINDS + ("stop",)  # 横断歩道のある升で引かない線
 
 
 def crosswalk_paint(ends, half):
@@ -310,41 +311,9 @@ def crosswalk_paint(ends, half):
     return paint
 
 
-def clip_outside(path, r):
-    """折れ線 path のうち、升の中心の一辺 2r の正方形の外の部分を、折れ線の並びにする"""
-    runs, run = [], []
-    for a, b in zip(path, path[1:]):
-        cuts = {0.0, 1.0}
-        for axis in (0, 1):
-            for edge in (-r, r):
-                if b[axis] != a[axis] and 0 < (t := (edge - a[axis]) / (b[axis] - a[axis])) < 1:
-                    cuts.add(t)
-        at = lambda t: a.lerp(b, t) if hasattr(a, "lerp") else tuple(u + (v - u) * t for u, v in zip(a, b))
-        cuts = sorted(cuts)
-        for t0, t1 in zip(cuts, cuts[1:]):
-            mid = at((t0 + t1) / 2)
-            if max(abs(mid[0]), abs(mid[1])) >= r:
-                if not run:
-                    run = [at(t0)]
-                run.append(at(t1))
-            elif run:
-                runs.append(run)
-                run = []
-    if run:
-        runs.append(run)
-    return runs
-
-
-def stop_center_lines(lines, half):
-    """中央線を横断歩道の外側の端で止める（縞の上を通り抜けないように）。ほかの線はそのまま"""
-    r = half + (CROSS_AT + CROSS_HALF) * M + 0.05
-    out = []
-    for line in lines:
-        if len(line) > 2 and line[2] in CENTER_KINDS:
-            out += [(run, *line[1:]) for run in clip_outside(line[0], r)]
-        else:
-            out.append(line)
-    return out
+def drop_junction_lines(lines):
+    """丁字・十字の升の中央線と停止線を除く（中央線は隣の升の縁まで続く。停止線は横断歩道に重なる）。ほかの線はそのまま"""
+    return [line for line in lines if not (len(line) > 2 and line[2] in JUNCTION_DROP)]
 
 
 def road_image(look, paths, corners, half, wear, lane, snow):
@@ -440,7 +409,7 @@ def install_road(R, name, least=30):
             skin["edge_curb"] = lambda: material(tag + "_curb", lambda: curb_image(look, paths, corners, half))
         v["skin"] = skin
         if look["crosswalk"] and len(exits(paths)) > 2:
-            v["lines"] = stop_center_lines(v["lines"], half)
+            v["lines"] = drop_junction_lines(v["lines"])
         return build(*bound.args, **bound.kwargs)
 
     scope["build_road"] = dressed
