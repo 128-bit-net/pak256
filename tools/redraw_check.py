@@ -47,7 +47,7 @@
 - 街の建物（render_buildings.py。#1096）は、建物の種ごとに分けて流す（「<スクリプト>:<種>」を 1 本と数える）。名前は種にも合う
   （`house_small`。`shop` は shop の種だけで、workshop は選ばない）。`--changed` は、変わったのがその種だけのモデルか絵ならその種だけ、共通の部品なら全部を選ぶ。
     python -X utf8 tools/redraw_check.py --blender house_small apartment_tile
-- 単位は 2 本まで並べて流す（`--jobs <数>` で替える。1 本ずつは `--jobs 1`）。同じ物のフォルダに書く単位は 1 本ずつ、街の建物の種は並べる。
+- 単位は 1 本ずつ流す。`--jobs 2` で並べて流す（CPU がほかの処理で埋まった PC では縮まなかった）。同じ物のフォルダに書く単位は 1 本ずつ、街の建物の種は並べる。
   GPU で描くのは 1 本ずつのままで（枠と鍵は tools/blender/render.py）、組み立てと後の処理が重なる。並べた単位の出力は、終わってからまとめて出す。
 - 途中で止まったら: 同じコマンドに `--resume` を付けると、差が無いと出た物を飛ばして続きから流す（`--blender` の全部の物）。
   コミットか .py・.json・.yaml の中身、SHEET_BLENDER・AMI_REPO を変えると、初めから流す。記録は build/redraw/。
@@ -173,6 +173,8 @@ BLENDER_SCRIPTS, _MODELS = blender_files(ROOT)
 LIBRARIES += _MODELS
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
+# 描くスクリプトが物のフォルダの外に書く置き場のうち、redraw_select.OUTPUTS（絵を選ぶのに使う）に無い物。並べて流すときの差の振り分けに使う
+OUTSIDE = {"objects/station/depots/blender/render_depots.py": ("infra",)}
 BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
 TIMEOUT = 600
 # 名前を引数に取り、物ごとに分けて流すスクリプト。{スクリプト: 物の一覧の変数名}。「<スクリプト>:<物>」を 1 本と数える（#1096）
@@ -581,7 +583,7 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
     return result
 
 
-BLENDER_JOBS = 2   # --blender で同時に流す単位の数の既定（GPU で描くのは 1 本ずつのまま。組み立てと後の処理が重なる）
+BLENDER_JOBS = 1   # --blender で同時に流す単位の数の既定。2 本は、CPU がほかの処理で埋まった PC では縮まなかった（docs/records/2026-12-25_redraw-scene.md）
 
 
 def render_blender(root, script, device=None, show=None):
@@ -669,23 +671,32 @@ def same_enough(root, status, path, content_only, near):
     return bool((content_only and png_bytes_only(root, status, path)) or (near and near_diff(root, status, path)))
 
 
-def owner(unit):
-    """その単位が書く物の置き場（パスの頭）。物ごとに分ける単位は <物のフォルダ>/<物>. 、ほかは物のフォルダ/。"""
+def owners(unit):
+    """その単位が書く物の置き場（パスの頭）の一覧。物ごとに分ける単位は <物のフォルダ>/<物>. 、ほかは物のフォルダ/ と、
+    フォルダの外に書くと分かっている置き場（redraw_select.OUTPUTS と、車庫の infra/）。"""
+    import redraw_select
+
     path, _, key = unit.partition(":")
     folder = os.path.dirname(path)
     if folder.rpartition("/")[2] == "blender":
         folder = os.path.dirname(folder)
-    return f"{folder}/{key}." if key else f"{folder}/"
+    if key:
+        return (f"{folder}/{key}.",)
+    outside = redraw_select.OUTPUTS.get(path, ()) + OUTSIDE.get(path, ())
+    return (f"{folder}/", *(f"{f}/" for f in outside))
+
+
+def overlap(a, b):
+    return any(x.startswith(y) or y.startswith(x) for x in a for y in b)
 
 
 def parallel_groups(units):
-    """並べて流すときの組。組の中は 1 本ずつ流す。書き出し先が重なりうる単位（同じ物のフォルダ・入れ子のフォルダ）を同じ組にする。"""
+    """並べて流すときの組。組の中は 1 本ずつ流す。書き出し先が重なりうる単位を同じ組にする。"""
     groups = []   # [(頭の一覧, 単位の一覧)]
     for unit in units:
-        mine = owner(unit)
-        hit = [g for g in groups if any(mine.startswith(o) or o.startswith(mine) for o in g[0])]
-        merged = ([mine], [])
-        for g in hit:
+        mine = list(owners(unit))
+        merged = (mine, [])
+        for g in [g for g in groups if overlap(mine, g[0])]:
             merged[0].extend(g[0])
             merged[1].extend(g[1])
             groups.remove(g)
@@ -694,10 +705,10 @@ def parallel_groups(units):
     return [sorted(g[1], key=units.index) for g in groups]
 
 
-def dirty_under(root, head):
-    """dirty のうち、パスが head で始まる物。"""
-    folder = head.rpartition("/")[0]
-    return {p: (s, file_hash(root, p)) for s, p in changes(root, (folder,)) if p.startswith(head)}
+def dirty_under(root, heads):
+    """dirty のうち、パスが heads のどれかで始まる物。"""
+    folders = sorted({h.rpartition("/")[0] for h in heads})
+    return {p: (s, file_hash(root, p)) for s, p in changes(root, folders) if p.startswith(tuple(heads))}
 
 
 def exact_names(unit):
@@ -857,8 +868,9 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
                 return
         t = time.monotonic()
         # 並べて流すときは、ほかの単位の書き出しと混ざらないように、この単位の置き場だけを見る
-        look = (lambda: dirty_under(root, owner(script))) if parallel else (lambda: dirty(root))
-        ran_heads.append(owner(script))
+        heads = owners(script)
+        look = (lambda: dirty_under(root, heads)) if parallel else (lambda: dirty(root))
+        ran_heads.extend(heads)
         old = look()
         extra = {}
         if parallel and render is render_blender:
@@ -887,8 +899,24 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
     if parallel:
         groups = parallel_groups(todo)
         print(f"[redraw] 同時に {jobs} 本まで流す（{len(groups)} 組。同じ組の中は 1 本ずつ）", flush=True)
+        stop = threading.Event()   # 例外と中断の後は、次の単位を始めない
+
+        def run_group(group):
+            for s in group:
+                if stop.is_set():
+                    return
+                try:
+                    one(s)
+                except BaseException:
+                    stop.set()
+                    raise
+
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            list(pool.map(lambda group: [one(s) for s in group], groups))
+            try:
+                list(pool.map(run_group, groups))
+            except BaseException:
+                stop.set()
+                raise
         stray = [p for _, p in changes(root, BLENDER_OUTPUT_DIRS)
                  if not any(p.startswith(h) for h in ran_heads) and p not in {q for _, q in before}]
         if stray:   # どの単位が書いたか決められないので、今回の分は「差が無かった」と記録しない

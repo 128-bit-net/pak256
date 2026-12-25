@@ -903,6 +903,53 @@ class ParallelTest(TempRepo):
         self.assertEqual(two[0], 1)
         self.assertEqual(two[1], sorted(self.SCRIPTS[i] for i in (0, 2)))
 
+    def test_pictures_written_outside_the_folder_are_judged_and_restored(self):
+        """駅は狭軌などの置き場にも、車庫は infra/ にも書く。並べても、差の振り分けと戻しと記録は 1 本ずつと同じ。"""
+        from PIL import Image
+
+        rail = "objects/station/rail_stops/blender/render_rail.py"
+        depots = "objects/station/depots/blender/render_depots.py"
+        pictures = {rail: "objects/station/narrow_stops/n.png", depots: "infra/rail/d/d.png"}
+
+        def save(rel, level=6):
+            path = os.path.join(self.root, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            Image.new("RGBA", (32, 32), (10, 20, 30, 255)).save(path, compress_level=level)
+
+        for script, picture in pictures.items():
+            self.put(script, "")
+            save(picture)
+        R.git(self.root, "add", "-A")
+        R.git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "outside")
+
+        def render(root, script, device=None):
+            save(pictures[script], level=0)   # 画素は同じで、バイトだけが違う
+            time.sleep(0.05)
+            return 0
+
+        for jobs in (1, 2):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = R.check_blender(self.root, (rail, depots), render=render, jobs=jobs)
+            with open(os.path.join(self.root, R.MARKS), encoding="utf-8") as f:
+                units = sorted(json.load(f)["units"])
+            self.assertEqual((code, units, R.changes(self.root, R.BLENDER_OUTPUT_DIRS)), (0, [depots, rail], []), out.getvalue())
+
+    def test_station_scripts_that_share_a_folder_are_one_group(self):
+        units = ["objects/station/rail_stops/blender/render_rail.py",
+                 "objects/station/monorail_stops/blender/render_monorail_freight.py"]
+        self.assertEqual(R.parallel_groups(units), [units])
+
+    def test_jobs_is_passed_through_and_defaults_to_one(self):
+        self.assertEqual(R.parse_blender_args([])["jobs"], 1)
+        self.assertEqual(R.parse_blender_args(["--jobs", "3"])["jobs"], 3)
+
+    def test_output_is_handed_over_whole_when_asked(self):
+        self.put("say.py", "print('one')\nprint('two')\n")
+        shown = []
+        self.assertEqual(R.render_blender(self.root, "say.py", show=shown.append), 0)
+        self.assertEqual(shown, ["one\ntwo"])
+
     def test_a_change_nobody_owns_drops_the_marks(self):
         code, units, _ = self.run_with(3, stray="a")
         self.assertEqual((code, units), (1, []))
