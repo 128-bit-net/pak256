@@ -102,9 +102,12 @@ def lineups():
     rows = []
     for part in (group[:3] + group[7:8], group[3:7], ):
         rows.append(C.row([(t + " 輪郭", ink(im[0]), (200, 204, 196)) for t, im in part], pad=6, gap=6, top=26, size=13))
-    for den, night in ((2, False), (4, False), (4, True)):
-        for part in ((group[:3] + group[7:], group[3:7]) if den == 2 else (group,)):
-            rows.append(C.row([(t if den > 2 else f"{t} 1/{den}", shrink(im[night], den), C.dark(GRASS) if night else GRASS) for t, im in part], pad=4, gap=4, top=24, size=11 if den > 2 else 13))
+    g = dict(group)
+    for names in (("炭鉱", "鉄鉱山 A", "鉄鉱山 B", "家具店"), ("発電所", "製油所", "建材店 A", "建材店 B"), ("製鉄所 A", "製鉄所 B")):
+        rows.append(C.row([(f"{t} 1/2", shrink(g[t][0], 2), GRASS) for t in names], pad=4, gap=4, top=24, size=13))
+    for night in (0, 1):
+        for part in (group[:5], group[5:]):
+            rows.append(C.row([(t + " 1/4", shrink(im[night], 4), C.dark(GRASS) if night else GRASS) for t, im in part], pad=4, gap=4, top=22, size=11))
     save(C.column(rows, 6), "silhouette")
 
 
@@ -138,15 +141,11 @@ def vehicles():
         return C.crop(C.view(load(name, v)[0], None, night=night))
 
     def rows(groups, ground, file):
-        out = []
-        for cells_ in groups:
-            out.append(C.row([(t, C.times(im, 3), ground) for t, im in cells_], pad=8, gap=6, top=34, size=14))
-        first = [(("等倍  " if i == 0 else "") + t.split("。")[0].split(" ")[0], im, ground) for i, (t, im) in enumerate(x for g in groups for x in g[::2])]
-        n = 7
-        small = [C.row(first[i:i + n], pad=14, gap=4, top=30, size=11) for i in range(0, len(first), n)]
+        mark = "①②③④"
+        out = [C.row([(mark[g] + " " + t.replace("空（今の絵）", "空（今）"), C.times(im, 3), ground) for t, im in cells_], pad=8, gap=6, top=34, size=14) for g, cells_ in enumerate(groups)]
+        small = [C.row([(f"{mark[g]} 等倍" if i == 0 else mark[g], im, ground) for g in part for i, (_, im) in enumerate(groups[g])], pad=8, gap=4, top=30, size=11) for part in ((0, 1), (2, 3))]
         save(C.column(small + out, 8), file)
-    e, k = "Eisenerz", "Kohle"
-    del k
+    e = "Eisenerz"
     rows([[("新しい鉱石の貨車。空", idea("ore_wagon", "empty_s")), ("空", idea("ore_wagon", "empty_e")), ("積み", idea("ore_wagon", e + "_s")), ("積み", idea("ore_wagon", e + "_e"))],
           [("石炭の貨車に鉱石。空（今の絵）", sheet("rail/coal_wagon/coal_wagon.png", 0, 512, "s")), ("石炭（今の絵）", sheet("rail/coal_wagon/coal_wagon.png", 1, 512, "s")), ("鉱石", idea("coal_wagon_ore", e + "_s")), ("鉱石", idea("coal_wagon_ore", e + "_e"))],
           [("新しい鉱石のトラック。空", idea("ore_truck", "empty_s")), ("空", idea("ore_truck", "empty_e")), ("積み", idea("ore_truck", e + "_s")), ("積み", idea("ore_truck", e + "_e"))],
