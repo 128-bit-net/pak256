@@ -159,12 +159,9 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(airport.heliport_colour(ribi, 0.5, 0.5) == airport.EDGE_LINE, marked, ribi)
 
     def test_heliport_stop_circle(self):
-        # 機体の基準点の止まる所（HOLD）は空港の駅の STOP_AT とそろえる（丸の中心は、そこから AHEAD だけ前。#1161）
-        for side, hold in zip(airport.SIDES, model_value("heliport_stop", "HOLD")):
-            self.assertAlmostEqual(hold, airport.STOP_AT[side], delta=0.02)
-        # 絵の丸: 4 向きとも、機体の位置の前の中心のまわりに、切れずに黄色い（線の真ん中の半径）
-        stop = [h + model_value("heliport_stop", "AHEAD") / 26.4 for h in model_value("heliport_stop", "HOLD")]
-        centres = ((0.5, 1 - stop[0]), (1 - stop[1], 0.5), (0.5, stop[2]), (stop[3], 0.5))  # 南・東・北・西につながる
+        # 停まる丸は、どの向きの駅でも升の中央に 1 つだけ（#1168。2026-12-25 のユーザーの決定）
+        self.assertEqual(model_value("heliport_stop", "STOP"), 0.5)
+        centres = ((0.5, 0.5),) * 4
         radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
         with Image.open(os.path.join(OBJ, "airport", "heliport_stop", "heliport_stop.png")) as im:
             sheet = im.convert("RGB")
