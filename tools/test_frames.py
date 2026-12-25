@@ -100,7 +100,7 @@ class GroundFrameTest(unittest.TestCase):
 
 
 class CursorFrameTest(unittest.TestCase):
-    """カーソルは平らなタイルの菱形。GeneralTools は本体が 16px 下げて描くので、16px 上に描いてある（土地を上げる・下げるだけは下げないので、升と同じ高さ。#1162）。"""
+    """カーソルの枠は平らなタイルの菱形。GeneralTools は本体が 16px 下げて描くので、16px 上に描いてある（土地を上げる・下げるだけは下げないので、升と同じ高さ。#1162）。"""
 
     CORNER = (2, 3)            # 土地を上げる・下げるの番号
     MARK_COLUMNS = (104, 152)  # 上の頂点の点と矢印が枠に重なる列
@@ -149,12 +149,17 @@ class CursorFrameTest(unittest.TestCase):
                 self.assertEqual(set(got), low | set(range(top[x], top[x] + n)), x)
 
     def test_marked(self):
-        """Marked は、外から 濃い赤 2 行・赤 4 行・明るい赤 2 行の枠と、薄い塗りだけ（#943）。絵は地面の菱形からはみ出さない。"""
+        """Marked は、升の中央に立つ赤い看板と根元の影だけ（#1226）。地面の塗りと枠は無い。色は 8 の倍数（本体が切り捨てても変わらない）。"""
         img = cell(os.path.join(GUI, "cursor_marked.png"), 0, 10)
-        self.check(img, [(2, (140, 24, 28, 255)), (6, (230, 40, 40, 255)), (8, (255, 132, 116, 255))], 0)
-        top, bottom = ground_edges(0, 0, 0, 0)
-        self.assertEqual([(r[0], r[-1]) for r in column_rows(img, None)], list(zip(top, bottom)))
-        self.assertEqual({c[3] for _, c in img.getcolors() if c[3] < 255}, {0, 50})
+        x0, y0, x1, y1 = img.getbbox()
+        self.assertTrue(96 <= x0 and x1 <= 160 and y0 >= 128 and 194 <= y1 <= 204, (x0, y0, x1, y1))    # 升の中央の小さな看板
+        self.assertEqual({c[3] for _, c in img.getcolors()} - {0, 255}, {72, 120})                  # 半透明は影だけ
+        opaque = [(n, c) for n, c in img.getcolors() if c[3] == 255]
+        self.assertFalse([c for _, c in opaque if any(v % 8 for v in c[:3])])
+        self.assertGreater(sum(n for n, c in opaque if c[:3] in ((232, 80, 64), (208, 64, 56))), 700, "赤い板が無い")
+        self.assertEqual(img.getpixel((128, 180))[3], 255, "升の中心の上に柱が無い")
+        board = img.crop((97, 132, 160, 162))
+        self.assertGreater(sum(n for n, c in board.getcolors() if c == (248, 248, 248, 255)), 200, "板の白い縁が無い")
 
     def test_builder(self):
         """Builder は細い枠（2 行）と、4 隅の太いかぎ（14 行まで。橙に、明るい段と暗い段。#943）。橙の外の端は地面の縁のままで、濃い縁取りだけが外へ少し出る（#552）。"""

@@ -764,11 +764,11 @@ def gui_icon_scale():
 
 
 def gui_cursor_position():
-    """道具のカーソルは 16px 下に描かれる。絵を 16px 上に描くと、タイルに重なる。Builder・Marked は地面と同じ位置。"""
+    """道具のカーソルは 16px 下に描かれる。絵を 16px 上に描くと、タイルに重なる。Builder と Marked は地面と同じ位置の基準。"""
     img = Image.new("RGB", (900, 400), BG)
     d = ImageDraw.Draw(img)
     for ox, title, dy, note in ((30, "道具のカーソル・物の cursor=", -16, "絵は 16px 上に描く → 画面でタイルに重なる"),
-                                (480, "Builder・Marked", 0, "絵は地面の菱形と同じ位置に描く")):
+                                (480, "Builder", 0, "絵は地面の菱形と同じ位置に描く")):
         text(d, (ox, 10), title, 18)
         oy = 48
         d.rectangle([ox, oy, ox + 256, oy + 256], fill=(255, 255, 255), outline=CELL, width=2)
