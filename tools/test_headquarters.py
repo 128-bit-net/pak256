@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 
+import numpy as np
 import yaml
 from PIL import Image
 
@@ -34,9 +35,15 @@ MIN_LIT = {"hq_1": 450, "hq_2": 1400, "hq_3": 2300}   # 1 つの向き・季節�
 LIT = {st["key"] for st in D.STAGES if st.get("lit")}   # 夜の灯りのある段（front を持つ。#965）
 
 
-def load(st):
-    with open(os.path.join(FOLDER, f"{st['key']}.yaml"), encoding="utf-8") as f:
+@functools.lru_cache(maxsize=None)
+def _load(key):
+    with open(os.path.join(FOLDER, f"{key}.yaml"), encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def load(st):
+    """表の中身。読むだけで、書き換えない。"""
+    return _load(st["key"])
 
 
 @functools.lru_cache(maxsize=None)
@@ -64,6 +71,11 @@ def refs(st, d, image="backimage"):
     return out
 
 
+def packed_rgb(c):
+    """(r, g, b) を 1 つの数にする。c は (3 以上の行, ...) の配列か、3 つ組。"""
+    return (np.uint32(c[0]) << 16) | (np.uint32(c[1]) << 8) | np.uint32(c[2])
+
+
 def level_problems(levels):
     return [] if sorted(levels) == list(range(len(levels))) else [f"hq_level が 0 から抜けなく並んでいない: {sorted(levels)}"]
 
@@ -84,11 +96,16 @@ def phases_of(st):
 
 
 def with_front(st, key):
-    """back に front のコマ 0（旗はここ）を重ねた絵を RGB で返す。"""
+    """back に front のコマ 0（旗はここ）を重ねた絵を RGB で返す。読むだけで、書き換えない。"""
+    return _with_front(key, st["n"], st["cell"], bool(st.get("anim")))
+
+
+@functools.lru_cache(maxsize=None)
+def _with_front(key, n, cell, animated):
+    """タイルを切り出すたびにシート全体を作り直さないよう、段ごとに 1 回だけ作る。"""
     im = png(key).copy()
-    if not st.get("anim"):
+    if not animated:
         return im
-    n, cell = st["n"], st["cell"]
     with Image.open(os.path.join(FOLDER, f"{key}.png")) as sheet:
         half = cell * n * len(D.SEASONS)
         front = sheet.crop((0, half, sheet.width, 2 * half))
@@ -239,15 +256,15 @@ class HeadquartersPictureTest(unittest.TestCase):
     def check_footprint(self, im, n):
         """菱形の下の 2 辺より外に絵が無く、下の角と左右の角まで届いている（ずれは 2px まで）"""
         w, cy = im.width, HEIGHT[n]
-        data = im.tobytes()
-        clear = bytes(CLEAR)
+        drawn = (np.asarray(im)[cy - 40:] != CLEAR).any(axis=2)
+        lowest = im.height - 1 - drawn[::-1].argmax(axis=0)   # 列ごとの一番下の絵の y
         r = 128 * n
         for x in range(w):
-            low = max((y for y in range(cy - 40, im.height) if data[(y * w + x) * 3:(y * w + x) * 3 + 3] != clear), default=None)
             edge = cy + (r - abs(x + 0.5 - w // 2)) / 2
-            if low is None:
+            if not drawn[:, x].any():
                 self.assertLessEqual(edge, cy + 2, x)
             else:
+                low = int(lowest[x])
                 self.assertLessEqual(abs(low + 1 - edge), 2.5, (x, low, edge))
 
     def test_no_empty_cell(self):
@@ -275,25 +292,31 @@ class HeadquartersPictureTest(unittest.TestCase):
     def test_lights(self):
         """灯りのある段は、どの配置・季節にも灯りがあり、front の灯りは夜に暖色になる色の半透明で、back の絵の上にだけある。
         窓・入口・時計の文字盤（C1B1D1。#1028）が front で、街灯の頭（C9C9C9）は back の不透明。"""
+        allowed = {packed_rgb(lights._rgb(c)) for c in lights._WARM + lights.LIGHTS["dial"][0]}
+        dial = packed_rgb(lights._rgb(lights.LIGHTS["dial"][0][0]))
+        head = packed_rgb(lights._rgb(lights.LIGHTS["lamp_head"][0][0]))
         for st in D.STAGES:
             if st["key"] not in LIT:
                 continue
             with Image.open(os.path.join(FOLDER, f"{st['key']}.png")) as im:
-                w = h = st["cell"] * st["n"]
-                for d in range(4):
-                    for s in range(2):
-                        with self.subTest(stage=st["key"], layout=d, season=s):
-                            back, front = (im.crop((d * w, r * h, (d + 1) * w, (r + 1) * h)) for r in (s, s + 2))
-                            lit = [(b, f) for b, f in zip(back.get_flattened_data(), front.get_flattened_data()) if 0 < f[3] < 255]   # 255 は動く旗
-                            self.assertGreater(len(lit), MIN_LIT[st["key"]])   # 1 階の窓が消えると下回る（#1028）
-                            self.assertEqual({f[:3] for _, f in lit} - {lights._rgb(c) for c in lights._WARM + lights.LIGHTS["dial"][0]}, set())
-                            self.assertIn(lights._rgb(lights.LIGHTS["dial"][0][0]), {f[:3] for _, f in lit})       # 時計の文字盤
-                            self.assertIn(lights._rgb(lights.LIGHTS["lamp_head"][0][0]), {b[:3] for b in back.get_flattened_data() if b[3] == 255})
-                            self.assertTrue(all(b[3] == 255 for b, f in lit))
-                            for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）。旗（不透明）が隠す画素は除く
-                                other = im.crop((d * w, (s + 2 + 2 * p) * h, (d + 1) * w, (s + 3 + 2 * p) * h))
-                                seen = [(a, b) for a, b in zip(front.get_flattened_data(), other.get_flattened_data()) if a[3] != 255 and b[3] != 255]
-                                self.assertEqual([b for a, b in seen if a[3] or b[3]], [a for a, b in seen if a[3] or b[3]], p)
+                sheet = np.asarray(im.convert("RGBA"))
+            w = h = st["cell"] * st["n"]
+            for d in range(4):
+                for s in range(2):
+                    with self.subTest(stage=st["key"], layout=d, season=s):
+                        back, front = (sheet[r * h:(r + 1) * h, d * w:(d + 1) * w] for r in (s, s + 2))
+                        lit = (front[..., 3] > 0) & (front[..., 3] < 255)   # 255 は動く旗
+                        self.assertGreater(int(lit.sum()), MIN_LIT[st["key"]])   # 1 階の窓が消えると下回る（#1028）
+                        colors = set(np.unique(packed_rgb(front[lit].T)).tolist())
+                        self.assertEqual(colors - allowed, set())
+                        self.assertIn(dial, colors)       # 時計の文字盤
+                        opaque = back[..., 3] == 255
+                        self.assertTrue((packed_rgb(back[opaque].T) == head).any())
+                        self.assertTrue(opaque[lit].all())
+                        for p in range(1, phases_of(st)):   # どのコマにも同じ灯りがある（抜けると夜に点滅する）。旗（不透明）が隠す画素は除く
+                            other = sheet[(s + 2 + 2 * p) * h:(s + 3 + 2 * p) * h, d * w:(d + 1) * w]
+                            seen = (front[..., 3] != 255) & (other[..., 3] != 255) & ((front[..., 3] > 0) | (other[..., 3] > 0))
+                            self.assertEqual(int((front[seen] != other[seen]).any(axis=1).sum()), 0, p)
 
     def test_light_mask_drops_specks(self):
         """4 画素以下の front の灯りは消し、5 画素（斜めにつながる物）と不透明の灯りは残す（#1028）。"""

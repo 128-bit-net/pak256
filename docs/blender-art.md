@@ -1,6 +1,6 @@
 # Blender で描く絵
 
-Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの物には、ほかのフォルダの `blender/` が描く物と、箱を塗った仮の絵（Pillow）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。地面で Blender を使うのは、温帯の草の元の絵と崖の縁の柵（`objects/ground/temperate/blender/`）。ほかの地面・水・川・壁は numpy の数式で描き、光の向きは Blender の絵と同じ。
+Blender で形と材質を作って描いた、写実的な絵の作り方と決まり（[#670](https://github.com/128-bit-net/pak256/issues/670) の試作 → [#681](https://github.com/128-bit-net/pak256/issues/681) で道具と最初の 2 物）。Blender で描いた物は、`blender/` のあるフォルダ。`objects/` のほかの絵には、ほかのフォルダの `blender/` が描く物と、Pillow・numpy で描く物（舗装・地面・水・川・アイコンと記号・歩行者）がある。経緯は [記録](records/)と[移した一覧](records/2026-12-22_blender-art-list.md)。地面で Blender を使うのは、温帯の草の元の絵と崖の縁の柵（`objects/ground/temperate/blender/`）。ほかの地面・水・川・壁は numpy の数式で描き、光の向きは Blender の絵と同じ。
 
 ## 何を目指しているか
 
