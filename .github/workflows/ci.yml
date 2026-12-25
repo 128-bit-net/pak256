@@ -2,6 +2,8 @@ name: ci
 
 # PR と main への push: 検査して pak と配布の zip を作る（artifact に置く）。
 # 待ちを縮めるため、build（pak と zip）・test（tools の検査）・redraw（描き直し）は別のジョブで並べる。
+# 文書（.md と docs/records の画像）を足す・直すだけの PR と push は、build と redraw を飛ばし、test は文書を読む検査だけを流す
+# （changes のジョブが tools/ci/docs_only.py で決める。決められないときは全部を流す。タグは全部を流す）。
 # v[0-9]* のタグ: 同じものを作り、zip を添えた Release を下書きで作る。説明は手で書いて公開する。
 # 道具の版は ci.env（workflow に直に書かない）。
 on:
@@ -14,7 +16,28 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      docs_only: ${{ steps.check.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2  # PR では HEAD が main との合わせコミットで、HEAD^1 が基点
+          sparse-checkout: tools/ci
+
+      - id: check
+        name: 文書だけの変更かを調べる
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: python3 -X utf8 tools/ci/docs_only.py
+
   build:
+    needs: changes
+    # changes が失敗しても流す（!cancelled()）
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -88,6 +111,8 @@ jobs:
   # tools の検査。build と並べる。落ちても build は zip を artifact に置くが、release は作られない（release の needs）。
   # 待ちを縮めるため、検査のファイルを組に分けて別のジョブで流す（--shard の分母はジョブの数（strategy.job-total）なので、組を増やすときは matrix に番号を足すだけでよい）
   test:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -126,12 +151,14 @@ jobs:
       - run: pip install -r tools/requirements.txt
 
       - name: tools の検査（datgen・木・道の描画の道具など）
-        run: python -X utf8 tools/run_tests.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: python -X utf8 tools/run_tests.py --shard ${{ matrix.shard }}/${{ strategy.job-total }} ${{ needs.changes.outputs.docs_only == 'true' && '--docs' || '' }}
 
   # 描くスクリプトを直したのに絵・表・dat・音を描き直し忘れた PR を止める。build とは別のジョブ
   # （落ちたときにどのファイルが違うかをログで見る。zip を作る流れには関わらない）。
   # PNG は圧縮が環境で違うので、--content で画素が同じバイトだけの違いを通す
   redraw:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -157,11 +184,23 @@ jobs:
 
       - run: pip install -r tools/requirements.txt
 
+      # 文書だけの変更でこのジョブを飛ばせるのは、描くスクリプトが文書を読まないから。開いた .md を記録して、読み始めたら止める
       - name: 全部描き直して、コミット済みの物と差が無いか確かめる
+        env:
+          PYTHONPATH: ${{ github.workspace }}/tools/ci/doc_trace
+          PAK256_DOC_TRACE: ${{ runner.temp }}/redraw_docs.txt
         run: python -X utf8 tools/redraw_check.py --content
 
+      - name: 描き直しが文書を読んでいないか確かめる
+        env:
+          LOG: ${{ runner.temp }}/redraw_docs.txt
+        run: |
+          test -e "$LOG" || { echo "記録が無い（tools/ci/doc_trace が効いていない）"; exit 1; }
+          if [ -s "$LOG" ]; then echo "描き直しが文書を読んでいる。tools/ci/docs_only.py の「文書」の決まりを見直す:"; cat "$LOG"; exit 1; fi
+
   release:
-    if: github.ref_type == 'tag'
+    # 状態の関数を書かないと暗黙の success() が祖先の changes にも掛かり、changes が落ちたタグで release が飛ぶ
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' && needs.test.result == 'success' }}
     needs: [build, test]
     runs-on: ubuntu-latest
     timeout-minutes: 15
