@@ -152,9 +152,8 @@ def refine(m, head_on):
                       windshield=(fus, X(3.0), X(2.0)), edges=wing_edges,
                       wing=dict(fairing=R + 0.5, span=(R, TIP_ROUND), ribs=(5.6, 9.7, 14.8),
                                 spoilers=((3.4, 5.0), (5.4, 7.0), (8.2, 9.8)), rails=(4.4, 7.9, 11.2)),
-                      band="stripe")
+                      band="stripe", wing_marks=[pylon_roots(s) for s in PODS])
     A.refine(m["skin1"], A.nacelle_marks(X(le_a(PODS[1]) - POD_FWD), POD_LEN, seams=(0.5,)))
-    A.refine(m["wing"], [pylon_roots(s) for s in PODS])
 
 
 def materials(front=False, head_on=False):

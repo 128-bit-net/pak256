@@ -157,8 +157,8 @@ def refine(m, head_on):
                       windshield=(fus, X(3.0 * K), X(2.0 * K)), edges=wing_edges,
                       wing=dict(fairing=R + 0.5, span=(R, TIP_ROUND), ribs=(5.0, 8.6, 12.4),
                                 spoilers=((3.2, 4.8), (5.2, 6.8), (7.4, 9.0)), rails=(4.0, 6.4, 8.8)),
-                      band="stripe", fus_marks=top_cover_marks())
-    A.refine(m["wing"], A.fairing_marks(stab_edges, 0.68, w=A.SEAM_W))   # T 字の尾翼の覆い（tail_bullet）の縁の線
+                      band="stripe", fus_marks=top_cover_marks(),
+                      wing_marks=A.fairing_marks(stab_edges, 0.68, w=A.SEAM_W))   # T 字の尾翼の覆い（tail_bullet）の縁の線
     A.refine(m["skin1"], A.nacelle_marks(X(TOP_A0), TOP_A1 - TOP_A0, seams=(0.5,)))
 
 
