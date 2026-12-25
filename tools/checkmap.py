@@ -29,6 +29,7 @@ import game  # noqa: E402
 
 SAVE = "flat_1024_left_3"  # 土台の保存データ（年代設定は無効なので、全部の物が出る）
 NUT = os.path.join(HERE, "checkmap.nut")
+COMBO_NUT = os.path.join(HERE, "checkmap_combo.nut")
 BATCH = 20  # 1 回の呼び出しで置く数
 VEHICLE_SETTLE = 40  # 車両を出した後に進める秒（速さ 64）
 CITY_AT = (490, 490)  # 街の建物を置くのに要る街 1 つ（置き場の外の隅）
@@ -72,6 +73,16 @@ AGE_MONTHS = 12  # 開き直した後に進める月数
 ROTATION_NAMES = tuple(f"向き {n}" for n in range(8))
 EXTENSION_RIBI = (4, 2, 1, 8)  # 向き 0〜3 を指定する方角（南・東・北・西。build_station の第 4 引数は向きの番号でない）
 RELOAD_LIMIT = 600  # 開き直して月を進める時間の上限（秒）
+
+# ---- 組み合わせの区画（つなぎ目を見る手書きの並び。置き方は checkmap_combo.nut）
+COMBO_X0, COMBO_Y0 = 270, 16  # X_END より右の空き地
+COMBO_W, COMBO_H, COMBO_COLUMNS = 26, 24, 4
+COMBOS = ("道路の丁字・十字・行き止まりと、街の道路と街どうしの道路のつなぎ目", "道路と線路の橋の両端の坂と、地上の道・高架とのつなぎ目",
+          "踏切を 2 つ並べた物（複線）", "駅の並び（片側・両側・跨線橋・行き止まり・貨物を 2 線に。駅舎と架線）",
+          "大きい空港の一式（滑走路の端・路肩・誘導路の十字と端・駐機場・ヘリの停車場 4 向き）", "川と運河をまたぐ橋、岸壁と港の隣どうし",
+          "街の建物を道路沿いに並べた 1 角", "高架の道路・線路の曲がりと坂、トンネルの口")
+COMBO_CROSSINGS = {3: ((6, 5), (6, 6), (15, 5), (15, 6))}  # 区画の中の踏切の升（読み込みのログと照らす）
+COMBO_HOUSE_COUNT = 12  # 街の 1 角に順に使う 1x1 の建物の数
 
 
 # ---------------- dat ----------------
@@ -526,7 +537,28 @@ def batches(todo):
         at = end
 
 
-def lay(g, rows, ja):
+def combos():
+    """組み合わせの区画の [(番号 1〜, 題, x, y)]。"""
+    return [(n + 1, title, COMBO_X0 + n % COMBO_COLUMNS * COMBO_W, COMBO_Y0 + n // COMBO_COLUMNS * COMBO_H)
+            for n, title in enumerate(COMBOS)]
+
+
+def combo_houses(items):
+    return [i["name"] for i in items if i["obj"] == "building" and i["type"] in ("res", "com")
+            and i["keys"].get("dims", "1,1").startswith("1,1,")][:COMBO_HOUSE_COUNT]
+
+
+def combo_code(lib, houses, n, title, x, y):
+    with open(COMBO_NUT, encoding="utf-8") as f:
+        combo = f.read()
+    k = f"combo{n}"
+    return "\n".join(["::COMBO_HOUSES <- [" + ", ".join(q(h) for h in houses) + "];", lib, combo,
+                      f"label({x}, {y}, {q(f'== 組み合わせ {n} {title} ==')});",
+                      f"try {{ r({q(k)}, combo_{n}({x}, {y})); }} catch (ex) {{ r({q(k)}, \"例外: \" + ex); }}",
+                      'return out + "done";'])
+
+
+def lay(g, rows, ja, houses=()):
     """全部の升を敷いて、({(k, 側): 理由}, {k: 欠けた形}, {k: 編成の番号}) を返す。"""
     with open(NUT, encoding="utf-8") as f:
         lib = f.read()
@@ -544,6 +576,12 @@ def lay(g, rows, ja):
             shapes.update(short)
             ids.update(got)
             print(f"[checkmap] {side}側 {at}/{len(todo)}", flush=True)
+    for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
+        for n, title, x, y in combos():
+            found, _, _ = parse_output(g.sq(combo_code(lib, houses, n, title, x + dx, y), timeout=300))
+            for k, why in found.items():
+                ng[(k, side)] = why
+        print(f"[checkmap] {side}側の組み合わせ {len(COMBOS)} 区画", flush=True)
     return ng, shapes, ids
 
 
@@ -563,7 +601,7 @@ def check_convoys(g, numbered, ids, ng):
             ng[(k, "温暖")] = f"停車場に着かない（今の升 {pos[0]},{pos[1]}）"
 
 
-def cell_query(rows):
+def cell_query(rows, rects=()):
     """升ごとの (地図に残る物の並び・街の車の数) を返す Squirrel。高架と地下は地面の上下の高さも見る。"""
     parts = []
     for k, r in rows:
@@ -571,6 +609,7 @@ def cell_query(rows):
             x, y, w = r["x"] + dx, r["y"], width(r["item"])
             h = BIG_H if r["item"]["type"] in WATER_BUILDINGS else CELL_H
             parts.append(f'snap("{k}@{x}", {x}, {y + 1}, {x + w - 1}, {y + h - 1});')
+    parts += [f'snap("{k}", {x1}, {y1}, {x2}, {y2});' for k, x1, y1, x2, y2 in rects]
     return ('local out = ""; local types = [mo_building, mo_way, mo_wayobj, mo_roadsign, mo_signal, mo_bridge, mo_tunnel, '
             'mo_crossing, mo_tree, mo_depot_rail, mo_depot_road, mo_depot_water, mo_depot_air, mo_depot_monorail, '
             'mo_depot_tram, mo_depot_maglev, mo_depot_narrowgauge]; '
@@ -586,16 +625,29 @@ def cell_query(rows):
             '::out <- ""; ' + " ".join(parts) + " return ::out")
 
 
+def combo_rects():
+    """組み合わせの区画の snapshot の範囲（両側）。"""
+    return [(f"c{n}@{x + dx}", x + dx, y + 1, x + dx + COMBO_W - 1, y + COMBO_H - 1)
+            for n, _, x, y in combos() for dx in (0, SNOW_DX)]
+
+
 def snapshot(g, numbered):
     """({升: 物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。"""
     things, cars = {}, {}
     todo = [(k, r) for k, r in numbered]
-    for at in range(0, len(todo), BATCH * 2):
-        for line in g.sq(cell_query(todo[at:at + BATCH * 2]), timeout=300).split("\n"):
+    queries = [cell_query(todo[at:at + BATCH * 2]) for at in range(0, len(todo), BATCH * 2)]
+    queries.append(cell_query([], combo_rects()))
+    for query in queries:
+        for line in g.sq(query, timeout=300).split("\n"):
             if line:
                 k, b, n = line.split("|")
                 things[k], cars[k] = sorted(e for e in b.split(";") if e), int(n)
     return things, cars, convoy_state(g)
+
+
+def cell_name(rows, k):
+    key = k.split("@")[0]
+    return f"組み合わせ {key[1:]}" if key.startswith("c") else rows[int(key[1:])]["no"]
 
 
 def compare(rows, before, after):
@@ -606,10 +658,10 @@ def compare(rows, before, after):
         lost = sorted((Counter(b) - Counter(a)).elements())
         added = sorted(e for e in (Counter(a) - Counter(b)).elements() if ",tree," not in e)
         if lost or added:
-            out.append(f"{rows[int(k.split('@')[0][1:])]['no']} の物が変わった: 消えた {lost[:4]}・増えた {added[:4]}")
+            out.append(f"{cell_name(rows, k)} の物が変わった: 消えた {lost[:4]}・増えた {added[:4]}")
     for k, n in before[1].items():
         if after[1].get(k, 0) != n:
-            out.append(f"{rows[int(k.split('@')[0][1:])]['no']} の街の車が {n} 台から {after[1].get(k, 0)} 台になった")
+            out.append(f"{cell_name(rows, k)} の街の車が {n} 台から {after[1].get(k, 0)} 台になった")
     for i, pos in before[2].items():
         if after[2].get(i) != pos:
             out.append(f"編成 {i} が動いた・消えた: {pos} → {after[2].get(i)}")
@@ -722,21 +774,32 @@ def overview(g, path, x2, y2, dx):
     sheet.save(path)
 
 
+def combo_shots(g, shots, only=()):
+    for n, _, x, y in combos():
+        if only and f"c{n}" not in only:
+            continue
+        for suffix, dx in (("", 0), ("_snow", SNOW_DX)):
+            g.capture_at(os.path.join(shots, f"combo_{n}{suffix}.png"), x + dx + 12, y + 10, zoom=8)
+
+
 def shoot(g, rows, out, only=()):
     """全体の見渡しと、区画ごとの画面を out/shots/ に撮る。only（区画の番号）があれば、その区画の画面だけ。"""
     shots = os.path.join(out, "shots")
     os.makedirs(shots, exist_ok=True)
     if only:
+        combo_shots(g, shots, only)
         for chunk, name in views(rows):
             if chunk[0]["section"] in only:
                 g.capture_at(os.path.join(shots, name), *focus(chunk), zoom=4)
         return
     x2 = max(r["x"] + width(r["item"]) for r in rows)
     y2 = max(r["y"] + (BIG_H if r["item"]["type"] in WATER_BUILDINGS else CELL_H) for r in rows)
+    x2 = max([x2] + [x + COMBO_W for _, _, x, _ in combos()])
     overview(g, os.path.join(shots, "overview.png"), x2, y2, 0)
     overview(g, os.path.join(shots, "overview_snow.png"), x2, y2, SNOW_DX)
     for chunk, name in views(rows):
         g.capture_at(os.path.join(shots, name), *focus(chunk), zoom=4)
+    combo_shots(g, shots)
 
 
 def views(rows):
@@ -784,6 +847,9 @@ def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=
         with open(os.path.join(out, fname), "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines) + "\n")
 
+    combo_bad = [(n, title, [f"{side}: {ng[(f'combo{n}', side)]}" for side in ("温暖", "降雪") if (f"combo{n}", side) in ng])
+                 for n, title, _, _ in combos()]
+    combo_bad = [c for c in combo_bad if c[2]]
     table = ["section\tno\tmain_no\tname\tname_ja\tvariant\tx\ty\tsnow_x\tshape\tshape_reason\tchange\tstatus"]
     for n, r in enumerate(rows):
         i = r["item"]
@@ -795,19 +861,23 @@ def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=
             "" if warm_only(r) else r["x"] + SNOW_DX, short, why, changed.get((i["obj"], i["name"]), ""), "ng" if failed else "ok")))
     put("index.tsv", table)
     put("missing.tsv", ["name\tname_ja\tkind\treason"] + [
-        f"{n}\t{ja.get(item['name'], '')}\t{item['kind']}\t{' / '.join(why)}" for n, (item, why) in sorted(bad.items())])
+        f"{n}\t{ja.get(item['name'], '')}\t{item['kind']}\t{' / '.join(why)}" for n, (item, why) in sorted(bad.items())]
+        + [f"組み合わせ {n}\t{title}\tcombo\t{' / '.join(why)}" for n, title, why in combo_bad])
     md = ["# 検証マップ", "", "## 開くのに要るもの", ""] + [f"- {c}" for c in conditions]
     md += ["", f"## 区画（温暖側の座標。降雪側は x+{SNOW_DX}。車両と地面の見本は温暖側だけ）", "", "| 区画 | 見出し | 升の数 | 始まり (x, y) |", "|---|---|---|---|"]
     for r in rows:
         if r["header"]:
             md.append(f"| {r['section']} | {r['title']} | {sum(1 for s in rows if s['section'] == r['section'])} | ({r['x']}, {r['y']}) |")
-    md += ["", f"## 置けなかった物: {len(bad)}", ""] + [f"- {n}（{ja.get(item['name'], '')}）: {' / '.join(w)}" for n, (item, w) in sorted(bad.items())]
+    md += ["", "## 組み合わせの区画（つなぎ目を見る並び）", "", "| 番号 | 中身 | 始まり (x, y) |", "|---|---|---|"]
+    md += [f"| c{n} | {title} | ({x}, {y}) |" for n, title, x, y in combos()]
+    md += ["", f"## 置けなかった物: {len(bad) + len(combo_bad)}", ""] + [f"- 組み合わせ {n}（{title}）: {' / '.join(w)}" for n, title, w in combo_bad]
+    md += [""] + [f"- {n}（{ja.get(item['name'], '')}）: {' / '.join(w)}" for n, (item, w) in sorted(bad.items())]
     md += ["", f"## 開き直して 1 年進めた後の食い違い: {len(problems)}", ""] + [f"- {p}" for p in problems]
     md += ["", "## わざと置かない種類", "", "| 種類 | 数 | 理由 | どこで見られるか |", "|---|---|---|---|"]
     for obj, (why, where) in EXCLUDED.items():
         md.append(f"| {obj} | {sum(1 for i in items if i['obj'] == obj)} | {why} | {where} |")
     put("index.md", md)
-    return len(bad)
+    return len(bad) + len(combo_bad)
 
 
 def main():
@@ -819,7 +889,7 @@ def main():
     ap.add_argument("--prev", help="比べる前の版のタグ（例 v0.19.0）。無ければ 00 の区画は作らない")
     ap.add_argument("--pak", help="build/pak/ の代わりに入れる pak のフォルダ（配布の zip を展開した pak256/ など）")
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
-    ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48）を渡すと、その区画だけ")
+    ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c8）を渡すと、その区画だけ")
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
@@ -839,7 +909,7 @@ def main():
     check_kinds(items)
     changed = changes(items, read_items(prev_dats(a.prev))) if a.prev else {}
     rows = layout(sections(items, changed), items)
-    unknown = sorted(set(a.shots or ()) - {r["section"] for r in rows})
+    unknown = sorted(set(a.shots or ()) - {r["section"] for r in rows} - {f"c{n}" for n, _, _, _ in combos()})
     if unknown:
         ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。2 桁）")
     ja = ja_names()
@@ -849,7 +919,7 @@ def main():
     ng, shapes, problems = {}, {}, []
     if not a.plan:
         with game.Game(a.env, SAVE, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak, drive="right") as g:
-            ng, shapes, ids = lay(g, rows, ja)
+            ng, shapes, ids = lay(g, rows, ja, combo_houses(items))
             check_convoys(g, [(f"i{n}", r) for n, r in enumerate(rows)], ids, ng)
             labels = [f"看板が置けない（{k[6:]}・{side}側）: {why}" for (k, side), why in ng.items() if k.startswith("label ")]
             g.sq("gui.close_all_windows(); return 1")
@@ -863,6 +933,8 @@ def main():
         numbered = [(f"i{n}", r) for n, r in enumerate(rows)]
         crossings = [(r["x"] + dx + 2, r["y"] + 3) for k, r in numbered if r["item"]["obj"] == "crossing" and r["call"]
                      for side, dx in sides(r) if (k, side) not in ng]
+        crossings += [(x + dx + i, y + j) for n, _, x, y in combos() for i, j in COMBO_CROSSINGS.get(n, ())
+                      for side, dx in (("温暖", 0), ("降雪", SNOW_DX)) if (f"combo{n}", side) not in ng]
         problems = labels + reopen(a, os.path.join(out, name + ".sve"), name, rows, numbered, crossings, saved_state)
     conditions = ["pakset: pak256（このリポジトリの pak だけ。アドオンは入れない）", "通行: 右側",
                   f"保存データ: {name}.sve（地図は 1024 四方。降雪側は x=512〜の台地）"]

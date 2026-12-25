@@ -70,6 +70,25 @@ class LayoutTest(unittest.TestCase):
         rows = checkmap.layout(checkmap.sections(items, {}), items)
         self.assertTrue(next(r for r in rows if r["item"]["name"] == "odd")["why"])
 
+    def test_combos_do_not_overlap_the_rows_and_fit_the_map(self):
+        combos = checkmap.combos()
+        self.assertEqual([c[0] for c in combos], list(range(1, 9)))
+        self.assertGreater(min(x for _, _, x, _ in combos), checkmap.X_END)
+        for n, _, x, y in combos:
+            self.assertGreaterEqual(min(x, y), 15)
+            self.assertLess(x + checkmap.SNOW_DX + checkmap.COMBO_W, 1024)
+            self.assertLess(x + checkmap.COMBO_W, checkmap.SNOW_DX)
+            for m, _, x2, y2 in combos:
+                if m > n:
+                    self.assertTrue(x2 >= x + checkmap.COMBO_W or y2 >= y + checkmap.COMBO_H)
+
+    def test_every_combo_has_a_function(self):
+        with open(checkmap.COMBO_NUT, encoding="utf-8") as f:
+            nut = f.read()
+        for n, title, x, y in checkmap.combos():
+            self.assertIn(f"function combo_{n}(x, y)", nut)
+            self.assertIn(f"combo_{n}({x}, {y})", checkmap.combo_code("", ["a"], n, title, x, y))
+
 
 class CallTest(unittest.TestCase):
     def calls(self, i, items):
@@ -172,6 +191,15 @@ class OutputTest(unittest.TestCase):
                 text = f.read()
             self.assertIn("食い違いの文", text)
             self.assertIn("| symbol | 1 |", text)
+
+    def test_failed_combo_is_reported_as_missing(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        with tempfile.TemporaryDirectory() as d:
+            bad = checkmap.write_lists(d, rows, {}, {}, {("combo2", "降雪"): "橋が無い"}, {}, items, ["条件"])
+            self.assertEqual(bad, 1)
+            with open(os.path.join(d, "missing.tsv"), encoding="utf-8") as f:
+                self.assertIn("降雪: 橋が無い", f.read())
 
 
 class DatTest(unittest.TestCase):
