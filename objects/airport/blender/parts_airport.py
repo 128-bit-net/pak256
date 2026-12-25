@@ -140,7 +140,7 @@ class Site:
             snow_cap(name, self.P, x0, x1, y0, y1, z - 0.02, t + 0.02, self.M["snow"], inset=inset)
 
 
-GROUND_CONCRETE, GROUND_FLOOR = 1, 2   # 描いた後に粒を入れる面の目印（render_airport.py の grain）
+GROUND_CONCRETE, GROUND_FLOOR = 1, 2   # 描いた後に粒を入れる面の目印（render_airport.py の grained）
 
 
 def materials(P):

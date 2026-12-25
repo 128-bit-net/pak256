@@ -73,14 +73,17 @@ def full(work, name, px):
 
 
 def grained(work, name, px=CELL):
-    """full の絵の、舗装と格納庫の床に粒を入れる（#1202）。面は、描くときに書いた地面のマスク（<変種>_ground.png）の過半で決める。
+    """full の絵の、舗装と格納庫の床に粒を入れる（#1202）。面は、描くときに書いた地面のマスク（<変種>_ground.png）で決める。
+    舗装は過半、床は全部の点が床の画素だけ（床は色を置き換えるので、黄色い線との混ざりを含めると線の縁が灰色になる）。
+    灰色の段は、粒を入れる前にそろえる（そろえる前だと、舗装の 3 割が粒の対象から外れる）。
     道具の絵には入れない。3×3 の全体の絵は、升 (0, 0) のセルの左上に粒の表を合わせる。"""
-    img = full(work, name, px)
+    img = level_greys(full(work, name, px))
     with Image.open(os.path.join(work, f"{name}_ground.png")) as raw:
         mask = np.asarray(raw.convert("RGBA").getchannel("R"))
     ss = mask.shape[0] // px
     blocks = mask.reshape(px, ss, px, ss)
-    concrete, floor = (((blocks == v).sum((1, 3)) * 2 > ss * ss) for v in (GROUND_CONCRETE, GROUND_FLOOR))
+    concrete = (blocks == GROUND_CONCRETE).sum((1, 3)) * 2 > ss * ss
+    floor = (blocks == GROUND_FLOOR).all((1, 3))
     origin = (0, 0) if px == CELL else cells.window(0, 0, 3, 3, SITE)
     rgb = np.asarray(img.convert("RGB"))
     out = large.pv.grain_floor(large.pv.grain_concrete(rgb, concrete, origin), floor, origin)
