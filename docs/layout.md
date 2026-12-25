@@ -391,6 +391,7 @@ python -X utf8 tools/build.py
   - レールだけの線路: `track` の `profile` の `rail_only`（`true`）。道床・まくらぎ・汚れの帯を描かず、レールだけの絵にする。別の軌間の道の上に重ねる道（`pak256_rail_overlay`。#364）と、試しの道に使う。[#633](https://github.com/128-bit-net/pak256/issues/633)
   - 高架のモノレールの門型の柱: `monorail_elevated` の `profile` の `mono_gate`。門は、桁が出入りする辺ごとに 1 つ置く（`ami_way_blender.mono_gate_edges`。[#424](https://github.com/128-bit-net/pak256/issues/424)）。
   - 高架・橋の欄干: `elevated`・`bridge`・`road_elevated`・`road_bridge` の `profile` の `bake_walls`（壁の way-object に分けず、シートに焼き込む）。高架の dat は手前の絵を持つ形で書く（`ami_dat.dat_text` の `front`）。橋の dat の手前の絵は `ami_way_hooks.bridge_front` が、シートの手前の段（`front_row=4`、奥の行の 4 行下）に向ける。道路の高架・橋の床の縁石と歩道は way.json の `deck_curb`（`ami_way_blender.deck_curb`）。
+  - 手前・奥に分けた壁の way-object を足すなら、地図を回しても版は替わらない（本体の `obj/wayobj.cc` の `wayobj_t::rotate90` は向きの値だけを回す）。このため地図の方角で見ると、90° で南北か東西の一方、180° で全部の手前と奥が入れ替わる（AMI が線路の壁でゲームで確かめた。[cityscape.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/cityscape.md)。pak256 では確かめていない）。
   - 橋の柱の太さ: `way.json` の `pier_box` を、道具が AMI の寸法のキー（線路は `bridge.box_across`・`box_along`、道路は `pier.road_across`・`bridge.road_box_along`）にして渡す。
   - 道路の T 字を十字と同じ形にする: `base` が `ami_road_trunk` で始まる `road`・`road_elevated`・`road_bridge` の `profile` の `open_tee`。
   - 縁石のある道路（地上の街の道路）の路側線と角: `profile` の `edge_line: false` で路側線を外し、`dims` の `road.edge_curb_corner_r`（4.2m = タイルの半幅 - 縁石の外の端）で T 字・十字などの角を丸める（AMI [#552](https://github.com/128na/simutrans-addon-dev/issues/552)）。`dims` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
@@ -438,6 +439,7 @@ python -X utf8 tools/build.py
     - はみ出しは出てくるときに出る。止めた画面を 1 枚撮るだけで確かめると見逃す（一時停止した直後には出ず、画面を遠くへ動かして戻すと出る起動がある）。走らせたままのコマ送りと、止めて画面を動かして戻す撮り方の両方で、何回も確かめる。
     - 版や pak の比べは、起動を 1 回ずつにして決めない（同じ pak でも起動で出たり出なかったりする）。版ごとに何回か起動し直して数える。
   - 線路・道路の高架・橋・坑口の部品（`elevated`・`bridge`・`tunnel`・`road_elevated`・`road_bridge`・`road_tunnel`。[#953](https://github.com/128-bit-net/pak256/issues/953)）: 壁・床・柱・坑口の寸法と位置は AMI のまま、形と材質を `ami_way_deck` に替える（呼ぶのは `ami_way_blender.deck_target`）。線路の高架は柱型のある壁と床の下の持ち送り、道路の高架は平らな壁、橋は鋼の主桁に見せる壁と床の縁（色は `STEEL`。線路は青、道路は灰緑）で、橋の端の升の陸の側にはコンクリートの親柱を立てる。高架の橋脚は頭・縦の溝・基礎を足す（橋の柱は、本体がどの段にも同じ 1 枚を積むので、頭と基礎を描かず、溝と打ち継ぎだけ。AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「橋脚の段数」）。坑口は `ami_way_portal.dress` に隅の柱型・影の線・裾を足す。壁などに当たらなければ描くときに止まる。灰色の段は、同じ手順で描いた部品のマスク（`<名前>_deck.png`）の中だけをそろえ、床の線路・路面の色は変えない（橋脚の絵は重ねる前に全部そろえる。掛ける kind は `ami_way_hooks.DECK_KINDS`）。`tools/test_deck_art.py` が検査する。
+  - 道路の高架・橋を 2 本並べると、雪で奥の側の床の手前の縁が 1 列おきの点線になることがある。AMI（pak128）は、並べても隠れない画素だけを真上の雪の色で塗って消した（[way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の 2 章「並べた床の縁が雪で点線になる」）。pak256 では確かめていない（線路などの高架・橋は AMI も直していない）。
   - コンクリートの材質（`ami_way_concrete.concrete(name, rgb, …)`）: `rgb` は元の色（線形。赤と緑をそろえる）で、ほかの引数は色に掛ける明るさを決める。長さは描く単位（1 = 2.64m、タイルの 1 辺 = 10）。`snowed` は、その材質の上向きの面だけを雪にする（`glow` は雪の面に足す明るさ。桁の影の中の小さな面が灰色になるのを防ぐ）。
 
     | 引数 | 意味 |
