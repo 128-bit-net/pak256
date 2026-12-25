@@ -593,3 +593,6 @@ CATEGORY_06
 Long goods
 CATEGORY_07
 Farm produce
+# Say what the bridge needs when a way (including a river) is in the way (#1163)
+Bridge blocked by way below or above.
+The bridge deck needs 2 levels of height from any river, road or track below or above it.

@@ -102,6 +102,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 - 川の数と長さは、新しい地図の窓の設定。`river_min_length`（8）だけを pak で指定している。
 - 運河の船着き場は運河の幅に合わせた絵なので、小川では板が水から離れて草の上に出る。
 - 費用と維持費は 0（pak128 と同じ）。ツールバーとアイコンは作らない（プレイヤーは川を敷かない）。
+- 川をまたぐ橋は、橋桁が川の 2 段上なら架かり、1 段上は止まる（`way_height_clearance = 2` と、速さの上限が 0 より大きい道の扱い。[#1163](https://github.com/128-bit-net/pak256/issues/1163)、[記録](records/2026-12-25_bridge-over-river.md)）。値は変えない。川の `topspeed` を 0 にすると船が通れなくなり、前の保存データの川には速さが残るので効かない。止まるときの文は `text/ja.tab`・`en.tab` で「2 段」が分かる文に上書きしている。
 - 運河（`pak256_canal`。`infra/canal/`）は川に使わない。`system_type=0` の石の岸の運河で、川は別の物。
 
 ## `cityrules.tab`
