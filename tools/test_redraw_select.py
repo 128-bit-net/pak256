@@ -140,6 +140,13 @@ class RealGraphTest(unittest.TestCase):
         with open(os.path.join(R.ROOT, "ci.env"), encoding="utf-8") as f:
             self.assertIn("BPY_VERSION", S.env_values(f.read()))
 
+    def test_files_without_pictures_are_ignored(self):
+        for path in ("objects/city/.gitkeep", "tools/checkmap.nut", "tools/checkmap_combo.nut", "tools/town_mix_sets.yaml"):
+            self.assertTrue(S.ignored(path), path)
+            self.assertEqual(self.pick(path), (set(), []), path)
+        for path in ("tools/requirements.txt", "tools/ci/setup_cloud.sh", "tools/ci/setup_makeobj.sh", "tools/other.nut", "ci.env"):
+            self.assertFalse(S.ignored(path), path)
+
     def test_translations_select_nothing(self):
         # 訳の表と dat だけを変えたら、何も選ばない（#1105・#1108）
         self.assertEqual(self.pick("text/ja.tab", "text/en.tab", "objects/vehicle/rail/emu/emu.dat"), (set(), []))

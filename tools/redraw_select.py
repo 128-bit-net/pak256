@@ -590,6 +590,11 @@ def env_same(root, base, path="ci.env"):
     return old is not None and old == new
 
 
+def harmless_changes(root, base, changed):
+    """changed のうち、中身を比べて絵に関わらないと分かる物（select の harmless に渡す。呼ぶ所は全部これを通す）。"""
+    return [p for p in ("ci.env",) if p in changed and env_same(root, base, p)]
+
+
 def widths_changed(root, base, path="tools/redraw_check.py"):
     """差を判定する幅（NEAR_*）が基点と違うか。"""
     try:
