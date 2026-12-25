@@ -2156,6 +2156,24 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[1][:2], ("level", "pak256_road_elev_y_deck.png"))
         self.assertIsNone(self.calls[1][3])
 
+    def test_pavement_gets_the_grain(self):
+        """道と路面軌道の絵と、道路の橋・高架・坑口の床には、舗装の段そろえと粒（pave）を掛ける。坑口の中の影は上げない（#1193）"""
+        for name, kind in (("pak256_road_x", "road"), ("pak256_tram_x", "tram")):
+            self.thing(name, {"kind": kind, "look": "smooth"})
+            self.calls.clear()
+            self.finishing(name)
+            levels = [c[2] for c in self.calls if c[0] == "level"]
+            self.assertIn(ami_way_hooks.pave, levels, name)
+        for name, kind, lift in (("pak256_road_bridge_x", "road_bridge", True), ("pak256_road_elev_z", "road_elevated", True),
+                                 ("pak256_road_tunnel_x", "road_tunnel", False)):
+            self.thing(name, {"kind": kind, "look": "smooth"})
+            self.calls.clear()
+            with mock.patch.object(ami_way, "extend_mouths"):
+                self.finishing(name)
+            outside = next(c[3] for c in self.calls if c[0] == "level" and c[1])
+            self.assertIs(outside.func, ami_way_hooks.pave, name)
+            self.assertEqual(outside.keywords, {"only": True, "lift": lift}, name)
+
     def test_depot_sheet_is_not_drawn_here(self):
         """車庫の絵は objects/station/depots/blender/render_depots.py が描く（#956）。この道具はシートに触らず、描くスクリプトの名前を出す。"""
         folder = self.thing("pak256_rail_depot", {"kind": "depot"})
