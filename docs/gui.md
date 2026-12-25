@@ -14,6 +14,10 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 アイコンの番号は `config/menuconf.tab` から読み、使われる番号だけを描く（使わない番号は空き `-`）。絵は `objects/gui/gui_icons.py` の `ICONS`（種類, 番号 → 描く関数）に 1 つずつある。番号を足したのに絵が無いと、検査が落ちる（番号だけの絵は作らない）。
 
+## 建物のカーソル
+
+駅・停留所・港・駅舎・空港の建物のカーソルは、`tools/station_cursors.py` が建物の絵から作る（[stations.md](stations.md) の「置くときのカーソル」）。車庫のカーソルは dat の `cursor=`（[#553](https://github.com/128-bit-net/pak256/issues/553)・[#956](https://github.com/128-bit-net/pak256/issues/956)）。
+
 ## 置いた物
 
 | Obj | Name | 置いた dat | セル | 中身 |

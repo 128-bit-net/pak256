@@ -13,6 +13,7 @@ intro_year: 1900
 noinfo: 1
 dims: 1,1,4
 icon: "> quay.2.0"
+cursor: quay_cursor.0.0,0,-16
 backimage:        # backimage[向き][y][x][高さ][コマ][季節]
   0: {0: {0: {0: {0: {0: quay.0.0, 1: quay.3.0}}}}}
   1: {0: {0: {0: {0: {0: quay.0.1, 1: quay.3.1}}}}}

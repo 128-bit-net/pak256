@@ -94,6 +94,7 @@ def table(key, o):
         "allow_underground: 2",
         f"dims: 1,1,{layouts}",
         f"icon: \"> {key}.2.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
     columns = o.get("columns", range(layouts))  # 向きごとのシートの列（同じ絵を 2 つ以上の向きで使う駅は、列が向きより少ない）

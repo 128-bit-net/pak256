@@ -11,6 +11,7 @@ noinfo: 1
 intro_year: 1900
 dims: 3,3,4
 icon: "> hangar_3x3.6.0"
+cursor: hangar_3x3_cursor.0.0,0,-16
 backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは口の側（0 南・1 東・2 北・3 西）
   0:
     0:

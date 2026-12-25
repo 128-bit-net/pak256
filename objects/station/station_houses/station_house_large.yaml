@@ -13,6 +13,7 @@ needs_ground: 1
 noinfo: 1
 dims: 2,1,4
 icon: "> station_house_large.4.0"
+cursor: station_house_large_cursor.0.0,0,-16
 backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは線路の駅のある側（0 北・1 西・2 南・3 東）
   0:
     0: {0: {0: {0: {0: station_house_large.0.0, 1: station_house_large.1.0}}}, 1: {0: {0: {0: station_house_large.0.1, 1: station_house_large.1.1}}}}

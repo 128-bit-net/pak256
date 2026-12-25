@@ -396,6 +396,7 @@ def building_table(key):
     ] + o["dat"] + [
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ] + building_images(key, o["front"], o.get("lit", False))
     return "\n".join(lines) + "\n"
 
