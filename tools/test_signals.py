@@ -8,6 +8,7 @@ import sys
 import unittest
 
 import yaml
+from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLEAR = (231, 255, 255)
@@ -127,7 +128,7 @@ class SignalTest(unittest.TestCase):
                 self.assertEqual(str(d["diagonal"][i]), f"{key}.{row}.{col}", f"{p}: diagonal[{i}]")
                 self.assertTrue(has_art(cell(im, row, col)), f"{p}: {row} 行 {col} 列が空")
             self.assertEqual(str(d["icon"]).lstrip("> "), f"{key}.1.0", f"{p}: icon")
-            self.assertEqual(str(d["cursor"]), f"{key}.1.1", f"{p}: cursor")
+            self.assertRegex(str(d["cursor"]), rf"^{key}\.1\.1,0,-\d+$", f"{p}: cursor")
             self.assertTrue(has_art(cell(im, 1, 0)), f"{p}: 道具の絵が空")
             self.assertTrue(has_art(cell(im, 1, 1)), f"{p}: カーソルの絵が空")
             # カーソルは、置く絵（面が見える n の向きの青）を 28px 下へ動かした物（本体の 16px 下げと合わせて 44px。#610）
@@ -319,6 +320,60 @@ class SignalTest(unittest.TestCase):
         sys.path.insert(0, folder)
         import signal_layout as L
         self.assertEqual(sorted(s["name"] for s in L.SIGNALS), sorted(SPECS))
+
+    def test_cursor_stands_clear_of_the_placed_picture(self):
+        """カーソルは、置いた絵と 1px も重ならず、横の重なる絵の上の端から 16px 上に出る（#1162）。
+        全部の向き・状態・斜め、右に立てる地図と左に立てる地図、一方通行の標識を含む。"""
+        sys.path.insert(0, os.path.join(ROOT, "objects", "signal"))
+        sys.path.insert(0, os.path.join(ROOT, "objects", "signal", "rail_signal"))
+        import draw_signal
+        import signal_layout as L
+
+        def mask(im, rc):
+            rgb = cell(im, *rc)
+            return ImageChops.difference(rgb, Image.new("RGB", rgb.size, CLEAR)).convert("L").point(lambda v: 255 if v else 0)
+
+        def check(png, value, placed, name):
+            im = load_sheet(png)
+            up = int(value.rsplit(",", 1)[1])
+            cursor = mask(im, (1, 1))
+            box = cursor.getbbox()
+            top_of_overlapping = []
+            for row, col, dx, dy in placed:
+                art = mask(im, (row, col))
+                size = (1024, 1024)
+                a, b = Image.new("L", size), Image.new("L", size)
+                a.paste(cursor, (384, 384 + up + 16))  # 本体はカーソルを 16px 下に描く
+                b.paste(art, (384 + dx, 384 + dy))
+                self.assertIsNone(ImageChops.multiply(a, b).getbbox(), f"{name}: ({row},{col}) ずれ {dx},{dy} に重なる")
+                placed_box = art.getbbox()
+                if placed_box[0] + dx < box[2] and placed_box[2] + dx > box[0]:
+                    top_of_overlapping.append(placed_box[1] + dy)
+            self.assertEqual(min(top_of_overlapping) - (box[3] + up + 16), 16, f"{name}: 置く絵との間")
+
+        for spec in L.SIGNALS:
+            path = os.path.join(ROOT, "objects", "signal", spec["folder"], spec["key"] + ".yaml")
+            with open(path, encoding="utf-8") as f:
+                value = yaml.safe_load(f)["cursor"]
+            self.assertEqual(value, draw_signal.cursor_value(spec), path)
+            # 置く絵の一覧と左に立てる地図のずれは、表を書く側を借りずに書く（落とし・符号の誤りを見つける）
+            sheet = load_sheet(path)
+            rows = sheet.height // 256
+            placed = []
+            for row in [0] + list(range(2, rows)):
+                for col in range(sheet.width // 256):
+                    if not mask(sheet, (row, col)).getbbox():
+                        continue
+                    facing = "nswe"[col % 4] if row == 0 else ("ne", "es", "nw", "sw")[col // 2][col % 2]
+                    x, y = {"n": (-8, -4), "s": (8, 4), "e": (8, -4), "w": (-8, 4)}[facing]
+                    left = spec["offset_left"]
+                    placed += [(row, col, 0, 0), (row, col, x * left, y * left)]
+            self.assertEqual(sorted(placed), sorted(draw_signal.placed_cells(spec)), spec["key"])
+            check(path, value, placed, spec["key"])
+        path = os.path.join(ROOT, "objects", "airport", "oneway_sign", "oneway_sign.yaml")
+        with open(path, encoding="utf-8") as f:
+            value = yaml.safe_load(f)["cursor"]
+        check(path, value, [(0, i, 0, 0) for i in range(4)], "oneway_sign")
 
     def test_diagonal_stands_beside_the_line(self):
         """斜めの絵の柱は、斜めの線（辺の中点どうし）の進む向きの右、直線の脇の距離 / √2 の所に立つ（#372）。"""

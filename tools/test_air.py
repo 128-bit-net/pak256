@@ -781,7 +781,8 @@ class OnewaySignTest(unittest.TestCase):
         """dat が引くセルと、そのセルの絵（列 i は標識の向き n・s・w・e。矢印は反対を指す）。"""
         t = table(sign.NAME, sign.NAME)
         self.assertEqual(t["image"], {i: f"oneway_sign.0.{i}" for i in range(4)})
-        self.assertEqual((t["icon"], t["cursor"]), ("> oneway_sign.1.0", "oneway_sign.1.1"))
+        self.assertEqual(t["icon"], "> oneway_sign.1.0")
+        self.assertRegex(t["cursor"], r"^oneway_sign\.1\.1,0,-\d+$")  # 高さは tools/test_signals.py が見る（#1162）
         with Image.open(os.path.join(OBJ, "airport", sign.NAME, sign.NAME + ".png")) as im:
             for i, point in enumerate(("s", "n", "e", "w")):
                 cell = im.convert("RGB").crop((i * 256, 0, (i + 1) * 256, 256))

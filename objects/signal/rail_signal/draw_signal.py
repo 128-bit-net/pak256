@@ -5,6 +5,7 @@
 
 使い方（書き出した表は git に入れる）:
     python -X utf8 objects/signal/rail_signal/draw_signal.py
+  カーソルの高さは PNG から計算するので、render_signals.py で描き直した後にも流す。
   rail_signal/・rail_semaphore/・tram_signal/・monorail_signal/・narrow_signal/・wide_signal/ の 6 つのフォルダに書く。
 """
 import os
@@ -13,7 +14,34 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIGNAL_ROOT = os.path.dirname(HERE)
 sys.path.insert(0, SIGNAL_ROOT)
+sys.path.insert(0, os.path.join(SIGNAL_ROOT, "..", "..", "tools"))
+from PIL import Image  # noqa: E402
+
+import tool_art  # noqa: E402
 from signal_layout import DIAGONALS, DIRS, KINDS, SIGNALS  # noqa: E402
+
+
+# 信号を左に立てる設定の地図で、本体が絵をずらす向き（offset_left 1 につきの px。../signal_layout.py の offset_left の説明）
+LEFT_SHIFT = {"n": (-8, -4), "s": (8, 4), "e": (8, -4), "w": (-8, 4)}
+# 斜めの絵の曲がり（NE・SE・NW・SW の順）の中の向き（添字の順）
+BENDS = (("n", "e"), ("e", "s"), ("n", "w"), ("s", "w"))
+
+
+def placed_cells(spec):
+    """置く絵の全部 (行, 列, 横のずれ, 縦のずれ)。右に立てる地図と左に立てる地図の両方。"""
+    states = KINDS[spec["kind"]]["states"]
+    cells = [(0, i, DIRS[i % len(DIRS)][0]) for i in range(states * len(DIRS))]
+    cells += [(2 + i // len(DIAGONALS), i % len(DIAGONALS), BENDS[i % len(DIAGONALS) // 2][i % 2])
+              for i in range(states * len(DIAGONALS))]
+    left = spec["offset_left"]
+    return [(row, col, k * left * LEFT_SHIFT[d][0], k * left * LEFT_SHIFT[d][1]) for row, col, d in cells for k in (0, 1)]
+
+
+def cursor_value(spec):
+    """`cursor:` の値。カーソルの絵が置く絵に重ならないように上へ逃がす（tool_art.cursor_above。#1162）。"""
+    key = spec["key"]
+    with Image.open(os.path.join(SIGNAL_ROOT, spec["folder"], f"{key}.png")) as sheet:
+        return f"{key}.1.1,0,{tool_art.cursor_above(sheet.convert('RGB'), placed_cells(spec))}"
 
 
 def table(spec):
@@ -43,7 +71,7 @@ def table(spec):
         f"cost: {kind['cost']}",
         f"maintenance: {kind['cost']}",
         f'icon: "> {key}.1.0"',
-        f"cursor: {key}.1.1",
+        f"cursor: {cursor_value(spec)}",
         "image:",
     ]
     for i in range(states * len(DIRS)):

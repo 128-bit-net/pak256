@@ -11,7 +11,7 @@ intro_year: 1950
 cost: 1000
 maintenance: 1000
 icon: "> rail_prioritysignal.1.0"
-cursor: rail_prioritysignal.1.1
+cursor: rail_prioritysignal.1.1,0,-110
 image:
   0: rail_prioritysignal.0.0
   1: rail_prioritysignal.0.1

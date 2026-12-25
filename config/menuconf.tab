@@ -142,6 +142,8 @@ toolbar[0][34]=simple_tool[33]
 toolbar[0][35]=simple_tool[34]
 toolbar[0][36]=-
 toolbar[0][37]=dialog_tool[28]
+toolbar[0][38]=simple_tool[19],62,[,-
+toolbar[0][39]=simple_tool[19],63,],+
 
 # ---- 設定・保存・読み込みなどの窓 ----
 toolbar[1][0]=dialog_tool[13]

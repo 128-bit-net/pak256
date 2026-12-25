@@ -62,6 +62,8 @@ def table(key, stop):
     """表の全文。高架の駅は、絵を上へずらした分（ELEV_SHIFT）を画像の指定で下げて戻す。"""
     text = rs.table(key, stop)
     if stop is STOPS["monorail_station_elev"]:
+        # カーソルは 16px のずれと合わせる（tools/station_cursors.py の cursor_value）
+        text = text.replace(f"cursor: {key}_cursor.0.0,0,-16", f"cursor: {key}_cursor.0.0,0,{ELEV_SHIFT - 16}")
         # 夏と雪の絵の指定（道具の絵の「"> 名前"」は当たらない）
         text = re.sub(rf": ({key}\.\d\.\d+)(?=[,}}])", rf': "\1,0,{ELEV_SHIFT}"', text)
     if stop is STOPS["monorail_freight_station"]:  # 貨物の駅だけは自分の描画スクリプトを持つ

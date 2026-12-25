@@ -51,6 +51,7 @@ def table(key):
         "noinfo: 1",
         f"dims: {o['tiles']},1,{LAYOUTS}",
         f"icon: \"> {key}.{ICON}.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは線路の駅のある側（0 北・1 西・2 南・3 東）",
         *images(key, BACK),
         "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ",

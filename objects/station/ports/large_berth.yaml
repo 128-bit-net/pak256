@@ -13,6 +13,7 @@ intro_year: 1900
 noinfo: 1
 dims: 1,1,16
 icon: "> large_berth.2.0"
+cursor: large_berth_cursor.0.0,0,-16
 backimage:        # backimage[向き][y][x][高さ][コマ][季節]
   0: {0: {0: {0: {0: {0: large_berth.0.0, 1: large_berth.3.0}}}}}
   1: {0: {0: {0: {0: {0: large_berth.0.1, 1: large_berth.3.1}}}}}

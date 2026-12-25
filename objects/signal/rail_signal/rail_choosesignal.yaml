@@ -12,7 +12,7 @@ intro_year: 1950
 cost: 4000
 maintenance: 4000
 icon: "> rail_choosesignal.1.0"
-cursor: rail_choosesignal.1.1
+cursor: rail_choosesignal.1.1,0,-102
 image:
   0: rail_choosesignal.0.0
   1: rail_choosesignal.0.1

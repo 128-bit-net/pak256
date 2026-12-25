@@ -176,6 +176,7 @@ def table(key, o):
         "allow_underground: 2",
         f"dims: 1,1,{LAYOUTS}",
         f"icon: \"> {key}.2.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
     for i in range(LAYOUTS):
