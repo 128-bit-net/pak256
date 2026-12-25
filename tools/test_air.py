@@ -172,12 +172,21 @@ class AirportTest(unittest.TestCase):
                 r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
                 self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
 
+    def test_heavy_drone_freight_has_a_stop(self):
+        """大型の貨物ドローンが積めるよう、ヘリポートの乗り場は貨物を受ける（#1169）。"""
+        with open(os.path.join(OBJ, "airport", "heliport_stop", "heliport_stop.yaml"), encoding="utf-8") as f:
+            self.assertRegex(f.read(), r"(?m)^enables_ware: 1$")
+        for name in ("air_stop", "air_stop_large"):   # 空港の停留所は貨物を受けない
+            with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
+                self.assertNotIn("enables_ware", f.read(), name)
+
     def test_rotorcraft_stop_offsets(self):
         """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""
         # ゲームの画面で丸の中に停まるのを確かめた値（docs/records/2026-12-25_heliport-center.md）
         want = dict(
             pak256_helicopter=dict(s=(72, -36), w=(10, 5), sw=(41, -16), se=(0, -36), n=(-10, 5), e=(-72, -36), ne=(-41, -16), nw=(0, 5)),
             pak256_cargo_drone=dict(s=(62, -31), w=(0, 0), sw=(31, -16), se=(0, -31), n=(0, 0), e=(-62, -31), ne=(-31, -16), nw=(0, 0)),
+            pak256_cargo_drone_heavy=dict(s=(62, -31), w=(0, 0), sw=(31, -16), se=(0, -31), n=(0, 0), e=(-62, -31), ne=(-31, -16), nw=(0, 0)),
         )
         self.assertEqual(set(want), {s["name"] for s in aircraft.ROTORCRAFT})
         for spec in aircraft.ROTORCRAFT:
@@ -185,6 +194,10 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(text, aircraft.yaml_text(spec))
             off = {d: tuple(int(v) for v in s.split(",")[1:]) for d, s in yaml.safe_load(text)["emptyimage"].items()}
             self.assertEqual(off, want[spec["name"]], spec["name"])
+            if spec.get("loaded"):  # 積んだ絵は 1 行目で、空の絵と同じ位置合わせ
+                full = yaml.safe_load(text)["freightimage"]
+                self.assertEqual({d: s.split(",")[0].split(".")[1] for d, s in full.items()}, dict.fromkeys(off, "1"), spec["name"])
+                self.assertEqual({d: tuple(int(v) for v in s.split(",")[1:]) for d, s in full.items()}, want[spec["name"]], spec["name"])
         for spec in aircraft.PRODUCTION:
             self.assertNotIn("stop_offset", spec)
 

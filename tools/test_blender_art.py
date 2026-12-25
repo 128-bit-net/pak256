@@ -7,6 +7,7 @@ Blender で描いて同じ絵になるかは `tools/redraw_check.py --blender`�
 """
 import ast
 import importlib.util
+import itertools
 import os
 import re
 import shutil
@@ -840,7 +841,7 @@ class VehicleDrawTest(unittest.TestCase):
 
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
-        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p and os.sep + "cargo_drone_heavy" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）
         self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
         ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
@@ -1035,7 +1036,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
-AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
+AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone", "cargo_drone_heavy"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
 AIR_DIR = os.path.join(ROOT, "objects", "vehicle", "air")
 AIR_LARGE = ("airliner_a350", "airliner_large")  # 1024 のセル（原点 (512, 576)）。ほかは 512
 
@@ -1179,7 +1180,10 @@ class HelicopterTest(unittest.TestCase):
 class CargoDroneTest(unittest.TestCase):
     """貨物ドローン（#1081）。256 のセル。羽根は不透明で、車両の絵の透明度は 0 と 255 だけ。"""
 
-    DIR = os.path.join(AIR_DIR, "cargo_drone")
+    STEM, SPEC, FREIGHT = "cargo_drone", "CARGO_DRONE", "Post"
+    ROWS = 1                      # シートの段の数
+    ROTORS = (8, 2, 0.17)         # 腕の本数・羽根の枚数・羽根の幅の半分
+    DIR = os.path.join(AIR_DIR, STEM)
 
     def load(self, name, *path):
         spec = importlib.util.spec_from_file_location(name, os.path.join(*path))
@@ -1189,15 +1193,17 @@ class CargoDroneTest(unittest.TestCase):
 
     def test_model_matches_the_table(self):
         folder = os.path.join(self.DIR, "blender")
-        tree = read_tree("cargo_drone.py", folder)
-        self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y"), assigned(tree, "VARIANTS")), (256, 192, render.V.DIRECTIONS))
+        tree = read_tree(f"{self.STEM}.py", folder)
+        self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y")), (256, 192))
+        if self.ROWS == 1:
+            self.assertEqual(assigned(tree, "VARIANTS"), render.V.DIRECTIONS)
         da = self.load("draw_aircraft_for_drone_test", AIR_DIR, "draw_aircraft.py")
-        self.assertEqual(assigned(read_tree("cargo_drone_layout.py", folder), "LENGTH"), da.CARGO_DRONE["real_length_m"])
-        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), da.CARGO_DRONE["real_length_m"])
-        with open(os.path.join(self.DIR, "cargo_drone.yaml"), encoding="utf-8") as f:
+        self.assertEqual(assigned(read_tree(f"{self.STEM}_layout.py", folder), "LENGTH"), getattr(da, self.SPEC)["real_length_m"])
+        self.assertEqual(assigned(tree, "REAL_LENGTH_M"), getattr(da, self.SPEC)["real_length_m"])
+        with open(os.path.join(self.DIR, f"{self.STEM}.yaml"), encoding="utf-8") as f:
             text = f.read()
-        self.assertEqual(text, da.yaml_text(da.CARGO_DRONE))
-        self.assertRegex(text, r"(?m)^freight: Post$")
+        self.assertEqual(text, da.yaml_text(getattr(da, self.SPEC)))
+        self.assertRegex(text, rf"(?m)^freight: {self.FREIGHT}$")
 
     def test_model_rules(self):
         folder = os.path.join(self.DIR, "blender")
@@ -1213,32 +1219,53 @@ class CargoDroneTest(unittest.TestCase):
 
     def test_blades_are_on_the_sheet(self):
         folder = os.path.join(self.DIR, "blender")
-        layout = self.load("cargo_drone_layout_for_test", folder, "cargo_drone_layout.py")
+        layout = self.load(f"{self.STEM}_layout_for_test", folder, f"{self.STEM}_layout.py")
         blades = self.load("rotor_blades_for_drone_test", AIR_DIR, "blender", "rotor_blades.py")
-        self.assertEqual((len(layout.ANGLES), layout.BLADES, layout.BLADE_HALF), (8, 2, 0.17))
-        self.assertEqual(layout.ARM + layout.RADIUS, layout.LENGTH / 2)
+        self.assertEqual((len(layout.ANGLES), layout.BLADES, layout.BLADE_HALF), self.ROTORS)
+        self.assertAlmostEqual(layout.ARM + layout.RADIUS, layout.LENGTH / 2)
         with self.assertRaises(ValueError):   # 大きい回転翼の下限は緩めない（ヘリ）
             blades.pixels(blades.Rotor((0, 0, 4), 7.0, 4, 0.2), "s", 0)
-        with Image.open(os.path.join(self.DIR, "cargo_drone.png")) as im:
+        with Image.open(os.path.join(self.DIR, f"{self.STEM}.png")) as im:
             for i, d in enumerate(render.V.DIRECTIONS):
-                cell = im.crop((i * 256, 0, i * 256 + 256, 256)).load()
-                for k in range(len(layout.ANGLES)):
-                    rotor = blades.Rotor(layout.centre(k), layout.RADIUS, layout.BLADES, layout.BLADE_HALF)
-                    pixels = blades.pixels(rotor, d, layout.PHASES[d])
-                    self.assertGreater(len(pixels), 10, (d, k))
-                    self.assertEqual({cell[p] for p in pixels}, {(*blades.COLOR, 255)}, (d, k))
+                for row in range(self.ROWS):
+                    cell = im.crop((i * 256, row * 256, i * 256 + 256, row * 256 + 256)).load()
+                    for k in range(len(layout.ANGLES)):
+                        rotor = blades.Rotor(layout.centre(k), layout.RADIUS, layout.BLADES, layout.BLADE_HALF)
+                        pixels = blades.pixels(rotor, d, layout.PHASES[d])
+                        self.assertGreater(len(pixels), 10, (d, k))
+                        self.assertEqual({cell[p] for p in pixels}, {(*blades.COLOR, 255)}, (d, k))
 
     def test_committed_sheet(self):
-        with Image.open(os.path.join(self.DIR, "cargo_drone.png")) as im:
-            self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256)))
+        with Image.open(os.path.join(self.DIR, f"{self.STEM}.png")) as im:
+            self.assertEqual((im.mode, im.size), ("RGBA", (256 * 8, 256 * self.ROWS)))
             colors = im.getcolors(im.width * im.height)
             self.assertEqual({a for _, (r, g, b, a) in colors}, {0, 255})
             hit = [(r, g, b) for _, (r, g, b, a) in colors if a and (r << 16 | g << 8 | b) in SPECIAL - PLAYER1 - NIGHT_LIGHTS]
             self.assertEqual(hit, [], "特別な色に当たる画素がある")
-            for i, d in enumerate(render.V.DIRECTIONS):
-                count = sum(n for n, (r, g, b, a) in im.crop((i * 256, 0, i * 256 + 256, 256)).getcolors(256 * 256)
+            for row, (i, d) in itertools.product(range(self.ROWS), enumerate(render.V.DIRECTIONS)):
+                count = sum(n for n, (r, g, b, a) in im.crop((i * 256, row * 256, i * 256 + 256, row * 256 + 256)).getcolors(256 * 256)
                             if a and (r << 16 | g << 8 | b) in PLAYER1)
                 self.assertGreater(count, 12, d)
+
+
+class CargoDroneHeavyTest(CargoDroneTest):
+    """大型の貨物ドローン（#1169）。空の段と、コンテナをつかんだ段。"""
+
+    STEM, SPEC, FREIGHT = "cargo_drone_heavy", "CARGO_DRONE_HEAVY", "Moebel"
+    ROWS = 2
+    ROTORS = (6, 3, 0.22)
+    DIR = os.path.join(AIR_DIR, STEM)
+
+    def test_only_the_second_row_has_the_container(self):
+        """0 行目は空、1 行目はコンテナ（赤茶色）。入れ替わりや、両方とも空の絵を見つける。"""
+        with Image.open(os.path.join(self.DIR, f"{self.STEM}.png")) as im:
+            for i, d in enumerate(render.V.DIRECTIONS):
+                brown = []
+                for row in range(2):
+                    cell = im.crop((i * 256, row * 256, i * 256 + 256, row * 256 + 256)).convert("RGBA")
+                    brown.append(sum(n for n, (r, g, b, a) in cell.getcolors(256 * 256) if a and r > 80 and r > g * 1.3 and g < b * 1.6 and r < 220))
+                self.assertLess(brown[0], 40, d)
+                self.assertGreater(brown[1], 150, d)
 
 
 TRAMS = blender_stems("tram")  # Blender で描く路面電車と市電（#764。部品は tramcar/blender/parts_tram.py）

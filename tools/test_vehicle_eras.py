@@ -34,11 +34,11 @@ NO_SUCCESSOR = {
 ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear"}
 # 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
 LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990}
-# 1930 年より後に始まる飛行機の役（郵便は貨物ドローンだけで、2025 年から。#1081）
-LATER_GROUPS = {"air の Post": 2025}
+# 1930 年より後に始まる飛行機の役（郵便は貨物ドローンだけで 2025 年から #1081。家具は大型の貨物ドローンだけで 2035 年から #1169）
+LATER_GROUPS = {"air の Post": 2025, "air の Moebel": 2035}
 # 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
 REQUIRED_GROUPS = (
-    "air の Passagiere", "air の Post", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel", "road の Oel",
+    "air の Passagiere", "air の Post", "air の Moebel", "road の Passagiere", "road の Post", "road の Kohle", "road の Holz", "road の Moebel", "road の Oel",
     "water の Passagiere", "water の Kohle", "tram_track の Passagiere", "monorail_track の Passagiere", "monorail_track の Moebel",
     "track の Passagiere", "track の Post", "track の Kohle", "track の Holz", "track の Moebel", "track の Oel", "track の None",
     "track の diesel の機関車", "track の electric の機関車", "track の客車", "track の旅客の付随車・客車",

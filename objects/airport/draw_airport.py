@@ -359,7 +359,7 @@ BUILDINGS = {
     ),
     "heliport_stop": dict(
         name="pak256_heliport_stop", front=False, lit=True,
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "enables_ware: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
              "height_clearance: 0"],
         note="ヘリポートの乗り場（待合の小屋と吹き流し。#1081）。誘導路の行き止まりに置く。向き 4 通り",
     ),
