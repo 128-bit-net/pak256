@@ -1252,14 +1252,14 @@ class TramMonorailModelTest(unittest.TestCase):
 
     def test_model_rules(self):
         self.assertEqual((TRAMS, MONORAIL), (("city_tram", "lowfloor_tram_front", "lowfloor_tram_middle", "lowfloor_tram_rear", "tramcar"),
-                                             ("cargo_motor", "container_wagon", "monorail")))
+                                             ("cargo_motor", "container_wagon", "hopper_wagon", "monorail", "tank_wagon")))
         for line, stem in self.CARS:
             folder = os.path.join(ROOT, "objects", "vehicle", line, stem, "blender")
             tree = read_tree(f"{stem}.py", folder)
             rows = assigned(tree, "ROWS")   # 貨車（#1114）は行の名前があり、VARIANTS は "<行>_<向き>"（式なので値は見ない）
             self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y")), (256, 192), stem)
             if rows:
-                self.assertEqual(rows, ("empty", "Moebel"), stem)
+                self.assertEqual(rows, ("empty", "Kohle", "Eisenerz") if stem == "hopper_wagon" else ("empty", "Moebel"), stem)
             else:
                 self.assertEqual(assigned(tree, "VARIANTS"), render.V.DIRECTIONS, stem)
             self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], stem)

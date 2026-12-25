@@ -40,7 +40,7 @@ FREIGHT_CARS = {
     "track": ("pak256_coal_wagon", "pak256_oil_wagon", "pak256_log_wagon", "pak256_steel_wagon", "pak256_mixed_wagon"),
     "maglev_track": ("pak256_wide_mixed_wagon",),
     "narrowgauge_track": ("pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"),
-    "monorail_track": ("pak256_monorail_container_wagon",),
+    "monorail_track": ("pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"),
 }
 # 気動車・電車の組。気動車は単車でも走る（docs/records/2026-12-19_railcar-single-range.md）ので、単車と付随車 1 両の両方を数える。
 # 電車は電動車 1 両 + 付随車 1 両の組で数える（docs/records/2026-12-20_emu-gen2.md）
