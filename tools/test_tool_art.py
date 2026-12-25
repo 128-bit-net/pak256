@@ -125,6 +125,24 @@ class PlayerColorIconTest(unittest.TestCase):
         self.assertEqual(icon_color.shrunk(steps, (0, 0, 64, 64), 8), {})   # 2 つの行に 25% ずつ
         self.assertEqual(icon_color.shrunk(steps, (0, 1, 64, 65), 8), {(x, 0): playercolor.PC1[3] for x in range(8)})   # 37.5% と 12.5%
 
+    def test_most_frequent_step_of_either_color_wins(self):
+        """色1 と色2 を合わせて割合を数え、一番多い段の色にする。"""
+        art = Image.new("RGB", (8, 8), (90, 90, 90))
+        art.paste(playercolor.PC2[4], (0, 0, 8, 5))
+        art.paste(playercolor.PC1[2], (0, 5, 8, 7))
+        steps = icon_color.split(art)[1]
+        self.assertEqual(icon_color.shrunk(steps, (0, 0, 8, 8), 1), {(0, 0): playercolor.PC2[4]})
+
+    def test_player_color_does_not_cover_the_plate_edge(self):
+        """地の縁（画面の 1px）には、会社の色を置かない。"""
+        art = Image.new("RGB", (CELL, CELL), CLEAR)
+        art.paste(playercolor.PC1[5], (0, 0, CELL, CELL))
+        icon = tool_art.tool_icon(art, (120, 110, 100), None)
+        size = tool_art.ICON_SIZE
+        edge = colors(icon.crop((0, 0, size, 4))) | colors(icon.crop((0, size - 4, size, size)))
+        self.assertFalse(edge & PC1)
+        self.assertIn(icon.getpixel((size // 2, size // 2)), PC1)
+
     def test_every_building_with_player_color_shows_it_in_the_icon(self):
         """建物の絵に会社の色がある物は、アイコンにもある。無い物のアイコンには無い。"""
         seen = 0
