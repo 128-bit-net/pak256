@@ -461,6 +461,8 @@ pak256_helicopter
 Passenger Helicopter
 pak256_cargo_drone
 Cargo Drone
+pak256_cargo_drone_heavy
+Heavy Cargo Drone
 pak256_monorail
 Monorail
 pak256_monorail_cargo_motor
