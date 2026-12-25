@@ -70,6 +70,7 @@ def table(key, o):
         "noinfo: 1",
         f"dims: 1,{o.get('tiles', 1)},{o['layouts']}",
         f"icon: \"> {key}.{icon_row(o)}.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]",
     ]
     tiles = o.get("tiles", 1)

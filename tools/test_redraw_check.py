@@ -545,6 +545,37 @@ class BlenderTest(TempRepo):
         self.run_blender(scripts=(SCRIPT, SECOND))
         self.assertEqual(self.drawn, [SCRIPT, SECOND])
 
+    def test_pictures_without_difference_are_restored(self):
+        """差に数えない絵は、流す前の中身に戻す。差のある絵は描いた物を残す。"""
+        from PIL import Image
+
+        def save(rel, color, level=6):
+            path = os.path.join(self.root, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            Image.new("RGBA", (32, 32), color).save(path, compress_level=level)
+
+        def read(rel):
+            with open(os.path.join(self.root, rel), "rb") as f:
+                return f.read()
+
+        save("objects/a/near.png", (10, 20, 30, 255))
+        save("objects/a/far.png", (10, 20, 30, 255))
+        self.commit()
+        near, far = read("objects/a/near.png"), read("objects/a/far.png")
+
+        def render(root, script, device=None):
+            save("objects/a/near.png", (10, 20, 30, 255), level=0)   # 画素は同じで、バイトだけが違う
+            save("objects/a/far.png", (200, 20, 30, 255))
+            return 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check_blender(self.root, (SCRIPT,), render=render)
+        self.assertEqual(code, 1, out.getvalue())
+        self.assertEqual(read("objects/a/near.png"), near)
+        self.assertNotEqual(read("objects/a/far.png"), far)
+        self.assertIn("1 枚は、流す前の中身に戻した", out.getvalue())
+
     def test_difference_is_listed(self):
         code, out = self.run_blender(write={"objects/a/a.yaml": "new\n"})
         self.assertEqual(code, 1)
