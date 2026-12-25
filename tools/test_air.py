@@ -159,12 +159,9 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(airport.heliport_colour(ribi, 0.5, 0.5) == airport.EDGE_LINE, marked, ribi)
 
     def test_heliport_stop_circle(self):
-        # 機体の基準点の止まる所（HOLD）は空港の駅の STOP_AT とそろえる（丸の中心は、そこから AHEAD だけ前。#1161）
-        for side, hold in zip(airport.SIDES, model_value("heliport_stop", "HOLD")):
-            self.assertAlmostEqual(hold, airport.STOP_AT[side], delta=0.02)
-        # 絵の丸: 4 向きとも、機体の位置の前の中心のまわりに、切れずに黄色い（線の真ん中の半径）
-        stop = [h + model_value("heliport_stop", "AHEAD") / 26.4 for h in model_value("heliport_stop", "HOLD")]
-        centres = ((0.5, 1 - stop[0]), (1 - stop[1], 0.5), (0.5, stop[2]), (stop[3], 0.5))  # 南・東・北・西につながる
+        # 停まる丸は、どの向きの駅でも升の中央に 1 つだけ（#1168。2026-12-25 のユーザーの決定）
+        self.assertEqual(model_value("heliport_stop", "STOP"), 0.5)
+        centres = ((0.5, 0.5),) * 4
         radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
         with Image.open(os.path.join(OBJ, "airport", "heliport_stop", "heliport_stop.png")) as im:
             sheet = im.convert("RGB")
@@ -176,37 +173,26 @@ class AirportTest(unittest.TestCase):
                 self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
 
     def test_heliport_end_box(self):
-        """端の升（つながる向きが 1 つ）だけに点線の四角があり、通り抜けの乗り場の隣の升へ出る円に重ならない（#1168）。"""
-        reach = (model_value("heliport_stop", "HOLD")[2] + model_value("heliport_stop", "AHEAD") / 26.4 - 1) + model_value("heliport_stop", "R1") / 26.4
+        """端の升（つながる向きが 1 つ）だけに点線の四角がある（#1168）。"""
         grid = [(i + 0.5) / 100 for i in range(100)]
         for ribi in range(16):
             on = [(u, v) for u in grid for v in grid if airport.pad_end_box(ribi, u, v)]
             self.assertEqual(bool(on), bin(ribi).count("1") == 1, ribi)
-            gap = {airport.N: lambda u, v: v, airport.S: lambda u, v: 1 - v, airport.W: lambda u, v: u, airport.E: lambda u, v: 1 - u}
             for u, v in on:
-                self.assertGreater(gap[ribi](u, v), reach, (ribi, u, v))
                 self.assertEqual(airport.heliport_colour(ribi, u, v), airport.EDGE_LINE, (ribi, u, v))   # 道の絵に描かれている
 
-    def test_heliport_through_circles(self):
-        """通り抜けの乗り場の円は、北・西へ向かう機体と南・東へ向かう機体の止まる所の 2 つ。隣の升へ出る方は中を塗らない（#1168）。"""
-        ahead = model_value("heliport_stop", "AHEAD") / 26.4
-        hold = model_value("heliport_stop", "HOLD")
-        near, far = hold[0] + ahead, 1 - (hold[2] + ahead)   # +y の辺からの距離（heliport_through.py の CENTERS）
+    def test_heliport_through_circle(self):
+        """通り抜けの乗り場の停まる丸は、行き止まりの乗り場と同じく升の中央に 1 つだけ（#1168）。"""
         radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
         with Image.open(os.path.join(OBJ, "airport", "heliport_through", "heliport_through.png")) as im:
             sheet = im.convert("RGBA")
-        def at(i, u, v, row=0):
-            return sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
-        for i in range(2):   # 0 = 南北（手前が南）・1 = 東西（手前が東）
-            for c in (near, far):
-                cu, cv = (0.5, 1 - c) if i == 0 else (1 - c, 0.5)
-                for row in (0, 1):   # 夏・雪
-                    for k in range(32):
-                        a = 2 * math.pi * k / 32
-                        r, g, b, _ = at(i, cu + radius * math.cos(a), cv + radius * math.sin(a), row)
-                        self.assertTrue(r > 140 and r - b > 50, (i, c, row, k, (r, g, b)))
-            across, along = 0.6, 1 - far + 0.05   # 隣の升へ出た円の中: 塗りが無く、透明
-            self.assertEqual(at(i, *((across, along) if i == 0 else (along, across)))[3], 0, i)
+        for i in range(2):   # 0 = 南北・1 = 東西
+            for row in (0, 1):   # 夏・雪
+                for k in range(32):
+                    a = 2 * math.pi * k / 32
+                    u, v = 0.5 + radius * math.cos(a), 0.5 + radius * math.sin(a)
+                    r, g, b, _ = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
+                    self.assertTrue(r > 140 and r - b > 50, (i, row, k, (r, g, b)))
 
     def test_large_runway_end_bars_keep_their_spacing_across_tiles(self):
         """大型の滑走路の端の横断帯は、中央の升と両脇の路肩の升を通して、幅と間が 1.8m（中心をまたぐ所は 3.6m）のまま（#1161）。"""
