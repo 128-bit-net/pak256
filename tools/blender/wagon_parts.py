@@ -383,7 +383,7 @@ def coal_body(P, m, L, hw, z0, z1, sole, end_rib_y):
 
 
 def build_coal(variant, name, prefix, real_length_m, width_m, floor_m, body_z, top_m, gear, sole, end_rib_y):
-    """石炭車 1 両（行 empty と、bulk_loads.GOODS の貨物の名前）。gear は running_gear と同じ並びで、2 軸だけ（4 つ目は None）。
+    """石炭車 1 両（行 empty と、bulk_loads.BULK の貨物の名前）。gear は running_gear と同じ並びで、2 軸だけ（4 つ目は None）。
     floor_m は辞書の床の下面（端ばりの下の端）、body_z は車体（側ばり）の下端、top_m は壁の上。prefix は材質の名前の頭"""
     row, d = parse(variant)
     P = place(name, d)
