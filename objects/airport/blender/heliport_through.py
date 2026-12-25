@@ -3,7 +3,7 @@
 向きは 2 通り（0 = 南北・1 = 東西）で、どちらも手前（+y）が南・東。
 """
 from parts_airport import PLACE_EDGE, T, Site, bag_cart, rect, uv
-from heliport_stop import CELL, ORIGIN_Y, PAINT, R0, R1, STOP, disc, firebox, flood, hut, ring, walkway, windsock
+from heliport_stop import CELL, ORIGIN_Y, R0, R1, STOP, disc, firebox, flood, hut, ring, walkway, windsock
 from parts import bmat
 
 VARIANTS = ("a0", "a1", "a0w", "a1w", "icon")
@@ -24,7 +24,7 @@ def ground(sc):
 
 
 def build(variant):
-    sc = Site(variant, PLACE_EDGE, PAINT)
+    sc = Site(variant, PLACE_EDGE)
     ground(sc)
     walkway(sc)
     hut(sc)

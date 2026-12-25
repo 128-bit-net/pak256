@@ -406,7 +406,7 @@ class AirportTest(unittest.TestCase):
                 self.assertEqual(inside > 0, side in ("s", "e"), layout)
 
     def test_company_colours_show_in_every_direction(self):
-        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵には無い。"""
+        """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵にもある（#1162）。"""
         for key, rows in (("air_stop", (0, 1)), ("air_depot", (1, 3))):
             im = self.building(key)
             for row in rows:
@@ -419,7 +419,7 @@ class AirportTest(unittest.TestCase):
                     self.assertGreater(n[0], 300, (key, row, layout))
                     self.assertGreater(n[1], 60, (key, row, layout))
             icon = {r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)}
-            self.assertFalse(icon & (PLAYER1 | PLAYER2), key)
+            self.assertTrue(icon & PLAYER1 and icon & PLAYER2, key)
 
     def test_air_stop_tower_band(self):
         """空港の駅の塔に会社の色1 の帯がある（#1011）。妻の看板より上の画素を数える。"""

@@ -157,7 +157,9 @@ class FreightStationTest(unittest.TestCase):
         self.assertTrue(all(icon.getpixel((x, y)) != CLEAR for x in range(192) for y in range(24, 168)))
         self.assertFalse(self.cell(self.on, 2, 0)[192:].any() or self.cell(self.on, 2, 0)[:, 192:].any())
         self.assertFalse(self.on[512:768, 256:].any())
-        self.assertFalse(np.isin(self.cell(self.code, 2, 0)[self.cell(self.on, 2, 0)], list(SPECIAL)).any(), "道具の絵に特別な色")
+        special = set(self.cell(self.code, 2, 0)[self.cell(self.on, 2, 0)].tolist()) & SPECIAL
+        self.assertTrue(special & PLAYER1 and special & PLAYER2, "道具の絵に会社の色が無い（#1162）")
+        self.assertEqual(special - PLAYER1 - PLAYER2, set(), "道具の絵に会社の色でない特別な色")
 
     def test_lower_than_the_deck(self):
         """どの画素も、升の中の高さ 9.18m までの点に当たる（それより上へ出ない）。"""
