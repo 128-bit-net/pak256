@@ -65,12 +65,15 @@ class ArtHistoryTest(unittest.TestCase):
             old.write_bytes(b"old")
             art_history.main(path, tmp)
             self.assertEqual(old.read_bytes(), b"old")
-            self.assertTrue((Path(tmp) / "v2.png").exists())
+            with Image.open(Path(tmp) / "v2.png") as day:
+                self.assertEqual(day.width, 20 + art_history.SIDE * 2)   # slots の幅
+                self.assertEqual(day.getpixel((day.width // 2, art_history.TOP + 6)), (0, 0, 200))   # その版の ref の絵
             with Image.open(Path(tmp) / "v2-night.png") as night:
                 self.assertEqual(night.getpixel((night.width // 2, art_history.TOP + 6)), art_history.darken((0, 0, 200)))
             (Path(tmp) / "v2.png").write_bytes(b"old")
             art_history.main(path, tmp, ["v1"])
-            self.assertNotEqual(old.read_bytes(), b"old")
+            with Image.open(old) as day:
+                self.assertEqual(day.getpixel((day.width // 2, art_history.TOP + 6)), (200, 0, 0))
             self.assertEqual((Path(tmp) / "v2.png").read_bytes(), b"old")
 
     def test_mosaic_shifts_tiles_and_crops_a_fixed_window(self):
