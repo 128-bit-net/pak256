@@ -4,7 +4,7 @@
 平面の絵を numpy で描き、部品の座標（x, y）で貼る。1px の粒は本体が色を 8 段きざみに落とすと虫食いになるので、どの模様も 2px 以上か、
 1 段だけの弱い差にする。
 
-- 隣の升とつながるように、むら・ひび・波は升の 1 辺を周期にした関数で作り、掘り返しの跡（溝）は升の辺の決まった点を通す。
+- 隣の升とつながるように、むら・ひび・波は升の 1 辺を周期にした関数で作る。
 - 縁の物（側溝・笠石の目地）は、縁からの距離と縁に沿う距離で決める。升の辺は、いつも石 1 つの真ん中に来る。
 - 舗装の地（asphalt）は、街の道路・街どうしの道路・橋などの床・軌道の間で同じ物を使う。境で色が変わらない。
 - 舗装の色は、描いた後に level_pavement でも整える（夜に赤く浮く明るさの段を使わない）。
@@ -27,20 +27,19 @@ WARM = (1.0, 0.985, 0.93)  # 空の光が青いので、描いた色が灰色に
 STONE = (1.0, 0.985, 0.90)
 JOINT = (0.13, 0.05)  # 石の目地: 端からこの距離で暗くなり始め、ここで暗くなりきる（両側を合わせて画面の 2px）
 
-# 舗装の地の明るさと、粒の濃さ（どの道も同じ）。地は、描いた後の 6・7 の段（level_pavement で 6 にそろう）の真ん中に置き、わだち・跡・継ぎはぎは
+# 舗装の地の明るさと、粒の濃さ（どの道も同じ）。地は、描いた後の 6・7 の段（level_pavement で 6 にそろう）の真ん中に置き、わだち・ひびは
 # 0.6 倍ほどにして 5 の段に入れる。地が段の境の近くだと、粒で境をまたいだ画素が虫食いのまだらになる
 BASE, GRAIN = 0.061, 0.06
 # 道路。rut はわだちの暗さ（舗装は 5・6 の 2 段なので、むらを掛けて 0.30 ほどを超えた所だけが見える）、mark はわだちの帯の（半分の幅, 濃さのむら）、
-# trench は掘り返しの跡（中心線からの距離, 幅, 明るさの倍率）、
 # crack はひびの（暗さ, 出る割合）、gutter は側溝の（幅 m, 明るさ, 目地の暗さ）、curb は縁石の明るさ、
 # crosswalk は丁字・十字の手前の横断歩道。None・False の物は描かない（縁石は AMI のまま）。
 # 直線の升の決まった位置の模様は置かない（升ごとに同じ物が並んで見える。#1125）
 ROADS = {
     # 街の道路: 細いわだち（むらで切れると、升ごとに同じ点線が並んで見えるので、むらは弱く）と細かいひび、コンクリートの L 形の側溝
-    "patched": dict(rut=0.46, mark=(0.27, 0.10), trench=None, crack=(0.50, 0.36), gutter=(0.5, 0.215, 0.50), curb=0.60,
+    "patched": dict(rut=0.46, mark=(0.27, 0.10), crack=(0.50, 0.36), gutter=(0.5, 0.215, 0.50), curb=0.60,
                     crosswalk=True),
     # 街どうしの道路と、橋・高架・坑口の床: 新しめの舗装。わだちと細かいひびだけ
-    "smooth": dict(rut=0.44, mark=(0.42, 0.60), trench=None, crack=(0.40, 0.18), gutter=None, curb=None, crosswalk=False),
+    "smooth": dict(rut=0.44, mark=(0.42, 0.60), crack=(0.40, 0.18), gutter=None, curb=None, crosswalk=False),
 }
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
@@ -368,23 +367,10 @@ def road_image(look, paths, corners, half, wear, lane, snow):
         rut = junction_ruts(exits(paths), wide)
     k *= 1 - look["rut"] * rut * (1 + vary * (noise(5, 15) - 0.5))  # 濃さを長いむらで変える
     ends = exits(paths)
-    seam = np.zeros_like(X)
     hole = len(paths) > 1 or len(ends) < 2  # 丁字・十字・行き止まり
-    if look["trench"]:
-        u, wide, tone = look["trench"]
-        # 升の辺の (u, 辺) を必ず通し、辺の外まで延ばす（隣の升の跡とつながる）
-        spots = [[(u, ey * 1.4), (u, ey)] if ex == 0 else [(ex * 1.4, u), (ex, u)] for ex, ey in ends]
-        # 丁字・十字・行き止まりでは、交わる所の手前でぼかして消す（2 本が出会うと、V の字に見える）
-        runs = [[*p, (u, 0.0) if ex == 0 else (0.0, u)] for p, (ex, _) in zip(spots, ends)] if hole else [[*spots[0], *spots[1][::-1]]]
-        for run in runs:
-            d = distance(run) + 0.05 * (noise(22, 31) - 0.5)
-            stay = ramp(np.abs(Y if abs(run[0][1]) > HALF else X), 2.6, 4.2) if hole else 1.0
-            k *= 1 + (tone - 1) * ramp(d, wide / 2 + 0.02, wide / 2 - 0.02) * stay
-            seam = np.maximum(seam, ramp(np.abs(d - wide / 2), 0.05, 0.015) * 0.35 * stay)
     dark, share = look["crack"]
     net = np.maximum(cracks(4, 41, 0.040) * ramp(noise(7, 46), 0.40, 0.55), cracks(13, 43, 0.034) * ramp(noise(5, 45), 0.60, 0.72))
     k *= 1 - dark * net * ramp(noise(5, 47), 0.9 - share, 1.05 - share)
-    k *= 1 - 0.34 * seam
     rgb = tint(BASE * k)
     if look["crosswalk"] and len(ends) > 2:
         rgb = blend(rgb, tint(PAINT + 0 * X), crosswalk_paint(ends, half))
