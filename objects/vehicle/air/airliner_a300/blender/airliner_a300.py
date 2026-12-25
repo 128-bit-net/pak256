@@ -52,6 +52,10 @@ POD_R = 1.12
 POD_ZC = Z0 - 1.26 + POD_R + 0.04         # ナセルの軸（下は前の仮の絵の下の端）
 FIN_T, FIN_T_HEAD = 0.24, 0.45   # 垂直尾翼の厚さ（se・nw は端から見て 2〜3px に読める厚さ。docs/art-style.md の 7 章）
 LINE_W, BOOT_W = 0.34, 0.8
+# 細部の位置（#1240。a は機首からの距離）。扉は窓の列の外か、窓の真ん中に合わせて、その窓を抜く。継ぎ目は窓と窓の間: 機首の後ろ・主翼の付け根の前と後ろ・尾のすぼまりの始まり
+DOOR_A = (7.2, 17.225, 40.4)
+DOOR_Z = (ZC - 0.5, ZC + 1.5)
+SEAM_A = (11.725, 18.725, 29.725, 41.7)
 
 
 def X(a):
@@ -137,20 +141,37 @@ def detail_marks(front):
     return wing, fin
 
 
-def materials(front=False):
+def refine(m, head_on, front):
+    """できた材質に細部の印を重ねる（#1240。A.refine）。形は足さないので輪郭は変わらない"""
+    # 正面・真後ろでは扉の面が縁の線になり、枠が胴の縁の点に見えるので描かない
+    doors = [] if head_on else A.door_marks([X(a) for a in DOOR_A], *DOOR_Z)
+    lines = A.seam_marks([A.line_x(X(a)) for a in SEAM_A]) + doors
+    A.refine(m["fus"], lines + A.tail_exhaust_marks(X(L)))
+    A.lines_on_company(m["fus"], lines)
+    A.refine(m["cockpit"], A.windshield_post(fus, X(3.5), X(2.4), 0.52, front))
+    A.refine(m["skin"], A.nacelle_marks(X(ENG_A0), ENG_A1 - ENG_A0))
+    A.refine(m["wing"], A.fairing_marks(wing_edges, 3.3) + A.wing_panel_marks(wing_edges, (R, TIP_ROUND), (6.9, 11.4, 16.2), front=0.78, rear=0.4)
+             + A.spoiler_marks(wing_edges, ((4.2, 6.2), (6.6, 8.6), (9.2, 11.2)), 0.25, 0.37)
+             + A.flap_rail_marks(wing_edges, (5.2, 8.9, 12.2)))
+
+
+def materials(front=False, head_on=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("a300_fus", FINISH, upper_white=ZC + 0.08)
     A.company_fus_band(m["fus"], (ZC - 0.5, ZC + 0.08), (X(MID), X(NOSE)))   # 窓の下の帯は会社の色1（#822。元の絵に帯は無い）
-    m["skin"] = A.skin("a300_skin", FINISH)                       # ナセル・柱
+    m["skin"] = A.skin("a300_skin", FINISH)                       # ナセル
+    m["plain"] = A.skin("a300_plain", FINISH)                     # エンジンの柱・翼の付け根の覆い（印を入れない）
     m["wing"] = A.skin("a300_wing", FINISH, marks=wing_marks)     # 主翼・水平尾翼
     m["tail"] = A.paint("a300_tail_front" if front else "a300_tail", TAIL, marks=fin_marks)
     A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["glass"] = A.glass("a300_glass", (0.022, 0.032, 0.048))
+    m["cockpit"] = A.glass("a300_cockpit", (0.022, 0.032, 0.048))   # 正面の窓（桟を入れる）
     m["engine"] = mat("a300_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("a300_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)
     m["tire"] = mat("a300_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("a300_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
+    refine(m, head_on, front)
     return m
 
 
@@ -162,11 +183,12 @@ def fuselage(P, m):
     A.body("fus", xs, fus, m["fus"], P, tip0=(X(0.0), 0.0, ZN), tip1=(X(L), 0.0, (zb + zt) / 2))
     n = int(0.76 * L - 8.0)
     starts = [8.0 + i * 1.0 for i in range(n)]   # 客室の小窓（a = 8〜0.76L。前の仮の絵の窓の線の範囲）
-    A.cabin_windows(fus, [(X(a0 + 0.45), X(a0)) for a0 in starts], ZC + 0.6, ZC + 1.05, m, P)   # 夜に灯る（#963）
+    spans = A.windows_beside_doors([(X(a0 + 0.45), X(a0)) for a0 in starts], [X(a) for a in DOOR_A])   # 扉の所の窓は抜く（#1240）
+    A.cabin_windows(fus, spans, ZC + 0.6, ZC + 1.05, m, P)   # 夜に灯る（#963）
     for side in (-1, 1):
         A.side_window(f"cwin{side}", fus, X(4.6), X(3.7), ZC + 1.3, ZC + 1.75, side, m["glass"], P)
     for k, (t0, t1) in enumerate(((math.pi / 2 - 0.95, math.pi / 2 - 0.1), (math.pi / 2 + 0.1, math.pi / 2 + 0.95))):
-        A.body_patch(f"wsh{k}", fus, X(3.5), X(2.4), lambda x, t0=t0, t1=t1: (t0, t1), m["glass"], P)
+        A.body_patch(f"wsh{k}", fus, X(3.5), X(2.4), lambda x, t0=t0, t1=t1: (t0, t1), m["cockpit"], P)
 
 
 def wings(P, m):
@@ -178,6 +200,7 @@ def wings(P, m):
             t = 0.12 + (0.09 - 0.12) * min(1.0, (s - 0.9) / (HALF - 0.9))
             st.append((sign * s, le, le - te, wing_z(s), t))
         A.surface(f"wing{sign}", st, m["wing"], P, camber=0.02)
+    A.wing_fillet("fair", fus, wing_edges, wing_z, 0.12, m["plain"], P)
 
 
 def engines(P, m):
@@ -188,7 +211,7 @@ def engines(P, m):
         A.jet_nacelle(f"e{sign}", X(ENG_A0), y, POD_ZC, plen, POD_R, m, P, back=0.66, cone=0.45)
         # 柱: 下はナセルの中、上は翼の中。前の縁はナセルの前から 1.0m、翼の前の縁の 0.3m 後ろへ後退する
         A.pylon(f"py{sign}", y, (POD_ZC + POD_R - 0.15, X(ENG_A0 + 1.0), plen - 1.3), (wing_z(ENG_S) + 0.05, X(le + 0.3), 2.8),
-                m["skin"], P, t=0.3)
+                m["plain"], P, t=0.3)
 
 
 def tail(P, m, head_on):
@@ -208,7 +231,7 @@ def tail(P, m, head_on):
 
 def build(variant):
     P = pivot("a300", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = A.night(materials(front=variant == "se"))
+    m = A.night(materials(front=variant == "se", head_on=variant in ("se", "nw")))
     fuselage(P, m)
     wings(P, m)
     engines(P, m)

@@ -53,6 +53,10 @@ POD_S, POD_LEN, POD_R = 10.5, 6.5, 1.25
 TOP_R, TOP_A0, TOP_A1, TOP_Z = 1.3, 0.79 * L, 0.95 * L, ZT + 1.0
 FIN_T, FIN_T_HEAD = 0.24, 0.45   # 垂直尾翼の厚さ（se・nw は端から見て 2〜3px に読める厚さ。docs/art-style.md の 7 章）
 LINE_W, BOOT_W = 0.34, 0.8
+# 細部の位置（#1240。a は機首からの距離）。扉は窓の真ん中に合わせて、その窓を抜く。継ぎ目は窓と窓の間: 機首の後ろ・主翼の付け根の前と後ろ・尾のすぼまりの始まり
+DOOR_A = (8.3, 17.225, 31.225, 42.225)
+DOOR_Z = (ZC - 0.5, ZC + 1.4)
+SEAM_A = (11.725, 18.725, 29.725, 44.6)
 
 
 def X(a):
@@ -149,7 +153,21 @@ def detail_marks(front):
     return wing, fin
 
 
-def materials(front=False):
+def refine(m, head_on, front):
+    """できた材質に細部の印を重ねる（#1240。A.refine）。形は足さないので輪郭は変わらない"""
+    # 正面・真後ろでは扉の面が縁の線になり、枠が胴の縁の点に見えるので描かない
+    doors = [] if head_on else A.door_marks([X(a) for a in DOOR_A], *DOOR_Z)
+    lines = A.seam_marks([A.line_x(X(a)) for a in SEAM_A]) + doors
+    A.refine(m["fus"], lines)
+    A.lines_on_company(m["stripe"], lines)
+    A.refine(m["skin"], A.nacelle_marks(X(le_a(POD_S) - 3.2), POD_LEN) + A.nacelle_marks(X(TOP_A0), TOP_A1 - TOP_A0, seams=(0.33, 0.62)))
+    A.refine(m["cockpit"], A.windshield_post(fus, X(3.2 * K), X(2.2 * K), 0.52, front))
+    A.refine(m["wing"], A.fairing_marks(wing_edges, 3.5) + A.wing_panel_marks(wing_edges, (R, TIP_ROUND), (7.6, 12.2, 17.6), front=0.78, rear=0.4)
+             + A.spoiler_marks(wing_edges, ((4.4, 6.0), (6.3, 7.9), (8.6, 10.2), (10.5, 12.1)), 0.25, 0.37)
+             + A.flap_rail_marks(wing_edges, (5.2, 8.2, 11.4)))
+
+
+def materials(front=False, head_on=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("dc10_fus", FINISH, upper_white=ZC + 0.08)
@@ -160,10 +178,13 @@ def materials(front=False):
     m["stripe"] = A.paint("dc10_stripe", STRIPE)
     A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("dc10_glass", (0.022, 0.032, 0.048))
+    m["cockpit"] = A.glass("dc10_cockpit", (0.022, 0.032, 0.048))   # 正面の窓（桟を入れる）
+    m["fair"] = A.skin("dc10_fair", FINISH)   # 翼の付け根の覆い
     m["engine"] = mat("dc10_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("dc10_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)
     m["tire"] = mat("dc10_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("dc10_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
+    refine(m, head_on, front)
     return m
 
 
@@ -175,13 +196,14 @@ def fuselage(P, m):
     A.body("fus", xs, fus, m["fus"], P, tip0=(X(0.0), 0.0, ZN), tip1=(X(L), 0.0, (zb + zt) / 2))
     n = int(MID - 6.0 * K)
     starts = [6.0 * K + i * 1.0 for i in range(n)]   # 客室の窓（a = 6.0k〜0.78L。前の仮の絵の窓の範囲）
-    A.cabin_windows(fus, [(X(a0 + 0.45), X(a0)) for a0 in starts], ZC + 0.38, ZC + 0.85, m, P)   # 夜に灯る（#963）
+    spans = A.windows_beside_doors([(X(a0 + 0.45), X(a0)) for a0 in starts], [X(a) for a in DOOR_A])   # 扉の所の窓は抜く（#1240）
+    A.cabin_windows(fus, spans, ZC + 0.38, ZC + 0.85, m, P)   # 夜に灯る（#963）
     for side in (-1, 1):
         A.side_window(f"cwin{side}", fus, X(3.4 * K + 0.9), X(3.4 * K), ZC + 1.1, ZC + 1.55, side, m["glass"], P)
         # 窓の下の帯（前の仮の絵: a = 5.0k〜0.78L、高さ zc − 0.25〜zc + 0.08）
         A.side_window(f"band{side}", fus, X(MID), X(NOSE), ZC - 0.25, ZC + 0.08, side, m["stripe"], P, nx=24)
     for k, (t0, t1) in enumerate(((math.pi / 2 - 0.95, math.pi / 2 - 0.1), (math.pi / 2 + 0.1, math.pi / 2 + 0.95))):
-        A.body_patch(f"wsh{k}", fus, X(3.2 * K), X(2.2 * K), lambda x, t0=t0, t1=t1: (t0, t1), m["glass"], P)
+        A.body_patch(f"wsh{k}", fus, X(3.2 * K), X(2.2 * K), lambda x, t0=t0, t1=t1: (t0, t1), m["cockpit"], P)
 
 
 def wings(P, m):
@@ -193,6 +215,7 @@ def wings(P, m):
             t = 0.12 + (0.09 - 0.12) * min(1.0, (s - 0.9) / (HALF - 0.9))
             st.append((sign * s, le, le - te, wing_z(s), t))
         A.surface(f"wing{sign}", st, m["wing"], P, camber=0.02)
+    A.wing_fillet("fair", fus, wing_edges, wing_z, 0.12, m["fair"], P)
 
 
 def engines(P, m):
@@ -230,7 +253,7 @@ def tail(P, m, head_on):
 
 def build(variant):
     P = pivot("dc10", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = A.night(materials(front=variant == "se"))
+    m = A.night(materials(front=variant == "se", head_on=variant in ("se", "nw")))
     fuselage(P, m)
     wings(P, m)
     engines(P, m)
