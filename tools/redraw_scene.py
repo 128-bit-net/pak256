@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -195,6 +196,7 @@ class Scene:
         self.outputs = rs.output_files(set(files) | set(self.changed), scripts)
         self.digest = digest or (lambda tree, model, kind=None: blender_digest(tree, model, kind, report))
         self.cache = {}
+        self.lock = threading.RLock()   # 並べて流すとき、基点の写しと値の json を同時に作らない
         self._drawing = self.select_all(scripts) or self.drawing_changed() or ""
 
     # ---- 描くかどうか ----
@@ -289,17 +291,26 @@ class Scene:
     def base_digest(self, model, kind=None):
         """基点の写しの値。値の読み方と Blender が同じなら、前の回に取っておいた物を使う。"""
         path = os.path.join(self.scene_dir(), f"{self.base}-{self.tool_key()}.json")
-        try:
-            with open(path, encoding="utf-8") as f:
-                saved = json.load(f)
-        except (OSError, ValueError):
-            saved = {}
         name = f"{model}:{kind}" if kind else model
+
+        def load():
+            try:
+                with open(path, encoding="utf-8") as f:
+                    return json.load(f)
+            except (OSError, ValueError):
+                return {}
+
+        with self.lock:
+            saved = load()
+            tree = None if name in saved else self.base_tree()
         if name not in saved:
-            saved[name] = self.digest(self.base_tree(), model, *([kind] if kind else []))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(saved, f)
+            entries = self.digest(tree, model, *([kind] if kind else []))
+            with self.lock:
+                saved = load()
+                saved[name] = entries
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(saved, f)
         return [list(e) for e in saved[name]]
 
     def tool_key(self):
