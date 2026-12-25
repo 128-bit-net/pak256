@@ -440,18 +440,25 @@ class SeamTest(unittest.TestCase):
 
     def test_rail_tunnel_portals_sit_on_the_ground_like_road(self):
         """線路・モノレールの坑口の上端は、道路の坑口（地面にそろう）と同じ高さ。下げる前は 2px 上だった。"""
-        def tops(folder, name):
+        def edges(folder, name, rows, side):
             im, out = self.sheet(folder, name), []
-            for row in (0, 2):   # 奥の絵（夏・雪）
+            for row in rows:
                 for col in (2, 3, 4, 5):
                     mask = ImageChops.difference(im.crop((col * 512, row * 512, col * 512 + 512, row * 512 + 512)),
                                                  Image.new("RGB", (512, 512), (231, 255, 255)))
-                    out.append(mask.getbbox()[1])
+                    out.append(mask.getbbox()[side])
             return out
+
+        def tops(folder, name):
+            return edges(folder, name, (0, 2), 1)   # 奥の絵（夏・雪）の上端
+
+        def bottoms(folder, name):
+            return edges(folder, name, (1, 3), 3)   # 手前の絵（夏・雪）の下端
 
         road = tops("road", "pak256_road_tunnel")
         for folder, name in (("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"), ("wide", "pak256_wide_rail_tunnel")):
             self.assertEqual(tops(folder, name), road, name)
+            self.assertEqual(bottoms(folder, name), bottoms("road", "pak256_road_tunnel"), name)
         # モノレールは穴の形が違い、向き e（4 列目）の上端は道路より 1px 下（下げる前から線路と 1px 違う）
         self.assertEqual(tops("monorail", "pak256_monorail_track_tunnel"), [y + (i % 4 == 2) for i, y in enumerate(road)])
 
@@ -1272,7 +1279,7 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("lower = lower_mouth()\n"), 1)
-        for line in ("set_anchor(ground)", "np.roll(own, px, axis=0)", "set_anchor(ground - px)", "if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {\"m\"}):"):
+        for line in ("set_anchor(ground)", "camera.data.shift_y - (ground - px - cell_px / 2) / cell_px", "np.roll(own, px, axis=0)", "set_anchor(ground - px)", "if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {\"m\"}):"):
             self.assertIn(line, text)
 
     def test_tunnel_inside_hook_is_wired(self):
