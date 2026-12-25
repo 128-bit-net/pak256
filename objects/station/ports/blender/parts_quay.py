@@ -10,7 +10,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OBJ = os.path.join(HERE, "..", "..", "..")
 sys.path[:0] = [os.path.join(OBJ, "city", "town_buildings", "blender")]
-from common import mat  # noqa: E402
+from common import light_mat, mat  # noqa: E402
 from parts_industrial import stripe  # noqa: E402
 from parts_port import TILE, pc_mat, wbox  # noqa: E402
 
@@ -19,7 +19,7 @@ CORNER = 0.36   # 角の柱の幅（m）
 
 
 def quay_materials(P):
-    return dict(
+    M = dict(
         board=stripe(mat("q_board", (0.56, 0.51, 0.41), rough=0.85, spec=0.2, noise=(1.0, 0.06)), P, "z", 0.58, 0.075),
         plinth=mat("q_plinth", (0.27, 0.265, 0.25), rough=0.9, spec=0.15, noise=(1.5, 0.08)),
         blue=mat("q_blue", (0.07, 0.14, 0.27), rough=0.6),
@@ -34,6 +34,8 @@ def quay_materials(P):
         wood2=mat("q_wood2", (0.245, 0.143, 0.07), rough=0.85, noise=(3, 0.10)),
         batten=mat("q_batten", (0.45, 0.30, 0.165), rough=0.85, noise=(3, 0.08)),
     )
+    M["glass_lit"] = light_mat(M["glass"], "window")   # 夜に点く窓（#1210）。港の絵は前の絵が無いので、下の絵に重ねる灯り（warm）は使えない
+    return M
 
 
 class Shed:
@@ -69,10 +71,11 @@ class Shed:
         for a0, a1 in ((-0.02, CORNER), (n - CORNER, n + 0.02)):
             self.on(face, a0, a1, -0.02, 0.03, 0.0, 3.44, "blue", "post")
 
-    def window(self, face, a, w, z0=1.25, h=1.45, n=3):
-        """枠・縦の桟・敷居のある窓。夜も光らせない。"""
+    def window(self, face, a, w, z0=1.25, h=1.45, n=3, lit=False):
+        """枠・縦の桟・敷居のある窓。lit の窓は夜に点く（夜も点かない窓を残す）。"""
         f, b, t = 0.17, a - w / 2, a + w / 2
-        self.on(face, b, t, -0.05, 0.012, z0, z0 + h * 0.6, "glass", "glass")
+        s = "_lit" if lit else ""
+        self.on(face, b, t, -0.05, 0.012, z0, z0 + h * 0.6, "glass" + s, "glass")
         self.on(face, b, t, -0.05, 0.012, z0 + h * 0.6, z0 + h, "glass_hi", "glass")
         for c in (b - f, t):
             self.on(face, c, c + f, -0.04, 0.08, z0, z0 + h, "trim", "winframe")
@@ -121,7 +124,7 @@ def shed_details(water, rect, z, M, P):
     e = w / 2 + 0.2
     edges = [CORNER] + [v for a in doors for v in (a - e, a + e)] + [L - CORNER]
     sh.plinth("front", list(zip(edges[::2], edges[1::2])))
-    sh.window("front", (doors[0] + doors[1]) / 2, 2.2)
+    sh.window("front", (doors[0] + doors[1]) / 2, 2.2, lit=True)
     sh.window("front", (doors[1] + doors[2]) / 2, 2.2)
     sh.window("front", (0.36 + doors[0] - e) / 2, 0.95, n=2)
     sh.corners("front")
@@ -131,7 +134,7 @@ def shed_details(water, rect, z, M, P):
     sh.plinth("end", [(CORNER, c - 0.745), (c + 0.745, S - CORNER)])
     sh.door("end", c)
     for a in (c - 2.1, c + 2.1):
-        sh.window("end", a, 1.7, n=2)
+        sh.window("end", a, 1.7, n=2, lit=a < c)
     sh.corners("end")
     # 陸の側: 5 つの間に、窓・大戸・窓・人の戸・窓
     step = L / 5
@@ -140,7 +143,7 @@ def shed_details(water, rect, z, M, P):
     sh.shutter("back", big, 2.8, 2.68)
     sh.door("back", man)
     for i in (0, 2, 4):
-        sh.window("back", (i + 0.5) * step, 2.2)
+        sh.window("back", (i + 0.5) * step, 2.2, lit=i != 2)
     sh.corners("back")
     for i in (2, 3):
         sh.post("back", i * step)

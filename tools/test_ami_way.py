@@ -1225,9 +1225,17 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'dark.visible_camera = False', 'if len(hits) != 4 * len(set(broad_ends()) - {"m"}):'):
+            self.assertIn(line, text)
+
+    def test_tunnel_is_lowered_for_rail_and_monorail_only(self):
+        """線路・モノレールの坑口の躯体を下げる差し替え（#1210）が、線路の口の描画に当たり、道路の口には当たらない。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("lower = lower_mouth()\n"), 1)
+        for line in ("set_anchor(ground)", "np.roll(own, px, axis=0)", "set_anchor(ground - px)", "if len(hits) != 8 * len(broad_ends()) or not walls:"):
             self.assertIn(line, text)
 
     def test_tunnel_inside_hook_is_wired(self):
@@ -1236,7 +1244,7 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
         self.assertEqual(text.count("inside = tunnel_inside(road=True)\n"), 1)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())', 'if face == "w":',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())', 'if face == "w":',
                      'if not (len(walls) == 2 * len(set(broad_ends()) - {"m"}) and len(floors) == (0 if road else 2)):',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),\n                        inside(), portal(), surface())'):
             self.assertIn(line, text)
@@ -1930,7 +1938,7 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside())',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
                      'if not roads or set(roofs) != set(broad_ends()):'):

@@ -465,8 +465,9 @@ def tunnel(name, profile, mask=lambda draw: draw()):
     inside = tunnel_inside()
     portal = tunnel_portal(f"pak256_portal_{SPEC['kind']}")
     wide = broad_mouth()
+    lower = lower_mouth()
     draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN, broad=wide,
-                                                **tunnel_split(SPEC["kind"]))), check(), walls(), inside())
+                                                **tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())
     return lambda: (draw(), portal())
 
 
@@ -578,6 +579,45 @@ def tunnel_portal(name):
             raise SystemExit(f"[ami_way] 広い坑口の内側の壁を戻す直しが当たらない（AMI の _split_portal が変わった）: {sorted(kept)}")
         if len(hits) != 8 * len(broad_ends()):
             raise SystemExit(f"[ami_way] 坑口の部品の差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: {sorted(hits)}")
+
+    return check
+
+
+def lower_mouth():
+    """差し替え: 線路・モノレールの坑口の躯体と雪を、線路より 2px 下げて地面の坂の縁にそろえる（#1210）。
+    AMI の tunnel_sheet は躯体も線路の基準位置（地面の菱形より 1px の倍率分上。BALLAST_DY）で描くので、雪の土地では口の下の縁に
+    地面が白い線で見えた（道路の坑口は地面にそろっている）。躯体を奥と手前に分ける描画（_split_portal。AMI が中で描くのは躯体と部品だけ）の
+    あいだだけ基準位置を地面に戻し、持ち分も同じだけ下げる。中の線路と床は動かさない。穴の中の暗い壁も同じだけ下げる。
+    tunnel_portal の後（_split_portal を包んだ後）に呼ぶ。返す関数は、描いた後に当たりを確かめる。"""
+    import bpy
+    import numpy as np
+    scope = R.tunnel_sheet.__globals__
+    split, render_cell, set_anchor = scope["_split_portal"], scope["render_cell"], scope["set_anchor"]
+    px = -scope["BALLAST_DY"]
+    ground = 128 * scope["SCALE"]
+    hits, walls = set(), set()
+
+    def lowered_split(cell, back_path, own, *rest):
+        set_anchor(ground)
+        try:
+            front = split(cell, back_path, np.roll(own, px, axis=0), *rest)
+        finally:
+            set_anchor(ground - px)
+        hits.add(cell)
+        return front
+
+    def lowered_dark(cell, *args, **kw):
+        dark = bpy.data.objects.get("dark") if cell.endswith("_back") else None
+        if dark is not None:
+            dark.location.z -= px * scope["H"] / (16 * scope["SCALE"])
+            walls.add(cell)
+        return render_cell(cell, *args, **kw)
+
+    scope.update(_split_portal=lowered_split, render_cell=lowered_dark)
+
+    def check():
+        if len(hits) != 8 * len(broad_ends()) or not walls:
+            raise SystemExit(f"[ami_way] 坑口を下げる差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: {sorted(hits)}")
 
     return check
 
