@@ -175,6 +175,36 @@ class AirportTest(unittest.TestCase):
                 r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
                 self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
 
+    def test_heliport_end_box(self):
+        """端の升（つながる向きが 1 つ）だけに点線の四角があり、通り抜けの乗り場の隣の升へ出る円に重ならない（#1168）。"""
+        reach = (0.984 + model_value("heliport_stop", "AHEAD") / 26.4 - 1) + model_value("heliport_stop", "R1") / 26.4
+        grid = [(i + 0.5) / 100 for i in range(100)]
+        for ribi in range(16):
+            on = [(u, v) for u in grid for v in grid if airport.pad_end_box(ribi, u, v)]
+            self.assertEqual(bool(on), bin(ribi).count("1") == 1, ribi)
+            gap = {airport.N: lambda u, v: v, airport.S: lambda u, v: 1 - v, airport.W: lambda u, v: u, airport.E: lambda u, v: 1 - u}
+            for u, v in on:
+                self.assertGreater(gap[ribi](u, v), reach, (ribi, u, v))
+
+    def test_heliport_through_circles(self):
+        """通り抜けの乗り場の円は、北・西へ向かう機体と南・東へ向かう機体の止まる所の 2 つ。隣の升へ出る方は中を塗らない（#1168）。"""
+        ahead = model_value("heliport_stop", "AHEAD") / 26.4
+        near, far = 0.5 + ahead, 1 - (0.984 + ahead)   # +y の辺からの距離（heliport_through.py の CENTERS）
+        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
+        with Image.open(os.path.join(OBJ, "airport", "heliport_through", "heliport_through.png")) as im:
+            sheet = im.convert("RGBA")
+        def at(i, u, v):
+            return sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
+        for i in range(2):   # 0 = 南北（手前が南）・1 = 東西（手前が東）
+            for c in (near, far):
+                cu, cv = (0.5, 1 - c) if i == 0 else (1 - c, 0.5)
+                for k in range(32):
+                    a = 2 * math.pi * k / 32
+                    r, g, b, _ = at(i, cu + radius * math.cos(a), cv + radius * math.sin(a))
+                    self.assertTrue(r > 140 and r - b > 50, (i, c, k, (r, g, b)))
+            across, along = 0.6, 1 - far + 0.05   # 隣の升へ出た円の中: 塗りが無く、透明
+            self.assertEqual(at(i, *((across, along) if i == 0 else (along, across)))[3], 0, i)
+
     def test_large_runway_end_bars_keep_their_spacing_across_tiles(self):
         """大型の滑走路の端の横断帯は、中央の升と両脇の路肩の升を通して、幅と間が 1.8m（中心をまたぐ所は 3.6m）のまま（#1161）。"""
         large, m = airport_large, airport_large.M
@@ -253,10 +283,11 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows in (("air_stop", "stop", 5), ("heliport_stop", "stop", 5), ("air_depot", "depot", 4)):
+        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_stop", "stop", 5, 4),
+                                         ("heliport_through", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
             t = table(key, key)
-            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", "1,1,4"))
-            self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", f"1,1,{layouts}"))
+            self.assertEqual(list(t["backimage"]), list(range(layouts)))
             # 格納庫は、4 つの向きとも屋根・壁・扉を飛行機の上の絵に描く（#529）
             self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
             for k in ("backimage", "frontimage"):
@@ -390,7 +421,7 @@ class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "air_stop_large/air_stop_large", "air_depot/air_depot",
+        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_depot/air_depot",
                      "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)

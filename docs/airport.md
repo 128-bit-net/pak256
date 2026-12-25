@@ -11,7 +11,8 @@
 | `pak256_airport` | `building` | `type: stop`・旅客と郵便・`level` 2 | 空港 / Airport | — | — | — | — | 1900 |
 | `pak256_hangar` | `building` | `type: depot` | 格納庫 / Hangar | — | — | — | — | 1900 |
 | `pak256_heliport` | `way` | `waytype: air`・`system_type: 1`（ヘリポートの離着陸場。下の「ヘリポートの離着陸場」） | ヘリポートの離着陸場 / Heliport Pad | 175000 | 3000 | 100 | 20 | 1900 |
-| `pak256_heliport_stop` | `building` | `type: stop`・旅客と郵便・`level` 2 | ヘリポートの乗り場 / Heliport Stop | — | — | — | — | 1968 |
+| `pak256_heliport_stop` | `building` | `type: stop`・旅客と郵便・`level` 2 | ヘリポートの乗り場（行き止まり） / Heliport Stop (Terminal) | — | — | — | — | 1968 |
+| `pak256_heliport_through` | `building` | `type: stop`・旅客と郵便・`level` 2 | ヘリポートの乗り場（通り抜け） / Heliport Stop (Through) | — | — | — | — | 1968 |
 | `pak256_runway_large` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 大型の滑走路 / Large Runway | 175000 | 3000 | 100 | 20 | 1900 |
 | `pak256_runway_shoulder_ew_n` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の北側） / Runway Shoulder (north side of E-W runway) | 20000 | 300 | 20 | 20 | 1900 |
 | `pak256_runway_shoulder_ew_s` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の南側） / Runway Shoulder (south side of E-W runway) | 20000 | 300 | 20 | 20 | 1900 |
@@ -167,7 +168,15 @@
 
 ## 小さい空港（ヘリポート）
 
-**滑走路を 3 升引き、真ん中の升の横に誘導路をつなぐ**（[#1079](https://github.com/128-bit-net/pak256/issues/1079)。[記録](records/2026-12-24_small-airport.md)）。その先の分かれ目の両側に、乗り場（空港の駅）と格納庫を置く。3×2 升で、撤去は要らない。
+ヘリポートの形は 3 つ（絵は、左下 = 格納庫なしの形、上 = 格納庫つきの形、右下 = 今の 3 升の形）。勧める順は、**格納庫なしの形** → 格納庫が要るときは**今の 3 升の形** → 一直線にしたいときは格納庫つきの形。
+
+![ヘリポートの 3 つの形](../site/public/spec/air-heliport.png)
+
+- **格納庫なしの形**（3×1。[#1168](https://github.com/128-bit-net/pak256/issues/1168)。[記録](records/2026-12-25_heliport-compact.md)）: 離着陸場 1 升・乗り場（通り抜け）・離着陸場 1 升の直線。作り方は、①離着陸場を端から外へ向けて 2 升引く（両端で）→ ②外側の 1 升を撤去の道具で取る（離着陸場は 1 升だけでは引けない）→ ③残った 2 升の端を誘導路でつなぐ（間に乗り場の升が要る）→ ④真ん中の升にヘリポートの乗り場（通り抜け）を置く。ヘリは別の場所の格納庫で買い、予定表でここへ呼ぶ。
+- **今の 3 升の形**（3×2。下の段落）: 撤去が要らず、格納庫も置ける。
+- **格納庫つきの形**（4×2）: 格納庫なしの形の、停車の升と片方の離着陸場の間に分かれ目の誘導路を足し、そこから格納庫を出す。**枝は、ヘリが飛び立つ前に向かう端の側から出す**（地図を回していなければ、画面の下側の端）。反対側に付けると、ヘリが 2 回目の出発から立ち往生する（本体の不具合。[記録](records/2026-12-25_heliport-compact.md)）。立ち往生したら、乗り場と分かれ目を入れ替えて、格納庫を反対側に置き直す。
+
+以下は今の 3 升の形の説明。**滑走路を 3 升引き、真ん中の升の横に誘導路をつなぐ**（[#1079](https://github.com/128-bit-net/pak256/issues/1079)。[記録](records/2026-12-24_small-airport.md)）。その先の分かれ目の両側に、乗り場（空港の駅）と格納庫を置く。3×2 升で、撤去は要らない。
 
 - 誘導路は、滑走路の端の升（つながる向きが 1 つの升）を越えて敷けない。2 升の滑走路には誘導路がつながらず、3 升でもつながるのは真ん中の升だけ（本家 125.0.1 も同じ。コードの読みで、本家のゲームでは見ていない）。
 - 地図を 4 向きに回しても往復した。ただし回すと風も一緒に回るので、地図を回して確かめたのは西風との組だけ。ほかの風は下の「風の 4 向き」。
@@ -177,6 +186,7 @@
 - **風の 4 向き**（2026-12-25。#1081）: OTRP は風向きを保存しない（保存の版 0.122.0。読み込むと地図の回転から決め直す）ので、風向きを環境変数で上書きする試し用の exe で確かめた。3 升の 4 通りの並び（滑走路が東西で誘導路が南か北、南北で東か西）で、西・北・東・南のどの風でも両端まで着いた。出発した回数は西 3・北 2・東 2・南 1 で、南は 1 回だけ。片道しか記録できなかった回もある（同じ並びのほかの回は往復したので、1 秒ごとの読み取りの取りこぼしとみている。推測）。
 - 浮くのは、走る向きの端の升を過ぎてから（旅客機と同じ。2026-12-25 にヘリ 150・250・350km/h と旅客機で 1 回ずつ見た）。
 - 滑走路 1 升を 2 本向き合わせる十字（3×3）も往復できるが、2 升引いて 1 升を撤去する手間が要る（[記録](records/2026-12-24_transport-checks.md)）。1 升 1 本の空港は往復できない。
+- **滑走路は無くせない**: 本体は駅と格納庫を誘導路の升にしか建てず（`simtool.cc` の `tool_station_aux`・`tool_build_depot`）、離陸と着陸は滑走路の端の升（つながる向きが 1 つ）で決める（`vehicle/simvehicle.cc`）。駐機場だけで飛ばすには本体の変更が要る。
 
 ### ヘリポートの離着陸場・乗り場・旅客ヘリ・貨物ドローン
 
@@ -184,8 +194,9 @@
 
 | `name` | 画面の名前（ja / en） | 中身 |
 |---|---|---|
-| `pak256_heliport` | ヘリポートの離着陸場 / Heliport Pad | 滑走路と同じ扱いの道（`system_type` 1。値は `pak256_runway` と同じ）。丸と H は誘導路がつながる升と 1 升だけの形に描き、ほかは縁の線と低い灯。絵は `draw_airport.py`（`pavement.py`） |
-| `pak256_heliport_stop` | ヘリポートの乗り場 / Heliport Stop | 空港の駅の扱いの建物。向き 4 通り |
+| `pak256_heliport` | ヘリポートの離着陸場 / Heliport Pad | 滑走路と同じ扱いの道（`system_type` 1。値は `pak256_runway` と同じ）。丸と H は誘導路がつながる升と 1 升だけの形（どことも つながらない升）に描き、端の升（つながる向きが 1 つ）は着地の区域の白い点線の四角、ほかは縁の線と低い灯。絵は `draw_airport.py`（`pavement.py`） |
+| `pak256_heliport_stop` | ヘリポートの乗り場（行き止まり） / Heliport Stop (Terminal) | 空港の駅の扱いの建物。向き 4 通り。誘導路の行き止まりに置く |
+| `pak256_heliport_through` | ヘリポートの乗り場（通り抜け） / Heliport Stop (Through) | 空港の駅の扱いの建物。向き 2 通り（南北・東西）。まっすぐな誘導路の途中に置く。2 つの停まる円のうち、隣の升へ出る方は線だけ |
 | `pak256_helicopter` | 旅客ヘリコプター / Passenger Helicopter | 乗客 14・220km/h・登場 1968 年（引退なし）・cost 73000・runningcost 3・weight 5・`length` 8 |
 | `pak256_cargo_drone` | 貨物ドローン / Cargo Drone | 郵便 4・80km/h・登場 2025 年（引退なし）・cost 12000・runningcost 1・weight 1・`length` 5。腕 8 本が箱を 1 つつるす（差し渡し 8.4m = 実物の 2 倍） |
 
@@ -208,12 +219,12 @@
 
 夜の灯り（[#964](https://github.com/128-bit-net/pak256/issues/964)）の置き方と画像は [記録](records/2026-12-23_airport-night-lights.md)。
 
-駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`heliport_stop.py`・`air_depot.py`・`air_stop_large.py`・`hangar_3x3.py`、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
+駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`heliport_stop.py`・`heliport_through.py`・`air_depot.py`・`air_stop_large.py`・`hangar_3x3.py`、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
 
 | 物 | 形 | 会社の色1 | 会社の色2 | 上端 |
 |---|---|---|---|---|
 | `pak256_airport` | 跳ね上がる屋根のガラスのロビーと、窓と目地のあるコンクリートの 8 角の管制塔 | 塔の帯・妻の看板 | ひさしの手前の縁 | 13.2m |
-| `pak256_heliport_stop` | 待合の小屋と吹き流し、照明の柱 | 屋根の縁の帯 | 出入口のひさし | — |
+| `pak256_heliport_stop`・`_through` | 待合の小屋と吹き流し、照明の柱 | 屋根の縁の帯 | 出入口のひさし | — |
 | `pak256_hangar` | かまぼこ屋根。口の上に折り上げた扉 | 扉（口が北・西の向きは、奥の妻の帯） | 妻の丸い看板 | 10.4m |
 | `pak256_airport_large` | 低い箱のゲートと搭乗橋、奥の角の照明の塔 | ゲートの屋根の縁・搭乗橋の帯 | 飛行機の印の板 | 13.2m |
 | `pak256_hangar_3x3`・`_bay` | 大きなかまぼこ屋根（頂 22m）。左右へ引いた扉 | 扉（口が北・西の向きは、奥の妻の帯） | 妻の丸い看板 | 23.3m（棟の換気） |

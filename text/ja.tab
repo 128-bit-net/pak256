@@ -10,7 +10,9 @@ pak256_hangar
 pak256_heliport
 ヘリポートの離着陸場
 pak256_heliport_stop
-ヘリポートの乗り場
+ヘリポートの乗り場（行き止まり）
+pak256_heliport_through
+ヘリポートの乗り場（通り抜け）
 pak256_runway_large
 大型の滑走路
 pak256_runway_shoulder_ew_n

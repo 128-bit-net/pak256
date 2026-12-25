@@ -244,6 +244,7 @@ PAD_LINE = (PAD_GAP + 1.0 / PAD_M, PAD_GAP + 1.5 / PAD_M)  # 縁の白い線（�
 PAD_WHITE_RING = (7.7 / PAD_M, 8.5 / PAD_M)
 PAD_YELLOW_RING = (4.75 / PAD_M, 5.3 / PAD_M)
 PAD_H = (2.9 / PAD_M, 2.05 / PAD_M, 0.85 / PAD_M)        # H の縦棒の長さの半分・棒の間の半分・線の太さ
+PAD_BOX = (0.25, 0.014, 0.07)   # 端の升の点線の四角: 一辺の長さの半分・線の太さの半分・つながる側と反対へ寄せる量（升）
 LAMP = (255, 255, 83)    # 夜に光る特別な色（specialcolors.py の 0xFFFF53）
 LAMP_BASE = (60, 62, 66)
 
@@ -254,6 +255,20 @@ def pad_parts(ribi):
         if ribi & axis == axis and ribi != axis:
             return axis, ribi & ~axis, True
     return ribi, 0, ribi == 0
+
+
+def pad_end_box(ribi, u, v):
+    """端の升（つながる向きが 1 つ）の、着地の区域の白い点線の四角の上か。四角は、つながる側と反対へ寄せる
+    （通り抜けの乗り場の 2 つ目の円が隣の升へ 0.28 升はみ出すので、重ねない。#1168）。"""
+    if ribi not in (N, E, S, W):
+        return False
+    half, wide, shift = PAD_BOX
+    du = u - 0.5 - shift * (1 if ribi == W else -1 if ribi == E else 0)
+    dv = v - 0.5 - shift * (1 if ribi == N else -1 if ribi == S else 0)
+    if abs(max(abs(du), abs(dv)) - half) > wide:
+        return False
+    t = dv if abs(du) > abs(dv) else du
+    return int((t + half + wide) / (2 * (half + wide) / 9)) % 2 == 0     # 1 辺を 9 つに分け、角が線になる
 
 
 def heliport_colour(ribi, u, v):
@@ -282,7 +297,7 @@ def heliport_colour(ribi, u, v):
             cut = branch & side and abs(along[side] - 0.5) <= WAYS["taxiway"]["half"]
             if not cut and PAD_LINE[0] <= gap[side] < PAD_LINE[1] and all(gap[other] >= PAD_LINE[0] for other in closed):
                 return EDGE_LINE
-        return ASPHALT
+        return EDGE_LINE if pad_end_box(ribi, u, v) else ASPHALT
     return _branch(branch, u, v) if branch else None
 
 
@@ -363,6 +378,12 @@ BUILDINGS = {
              "height_clearance: 0"],
         note="ヘリポートの乗り場（待合の小屋と吹き流し。#1081）。誘導路の行き止まりに置く。向き 4 通り",
     ),
+    "heliport_through": dict(
+        name="pak256_heliport_through", front=False, lit=True, layouts=2,
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
+             "height_clearance: 0"],
+        note="ヘリポートの通り抜けの乗り場（#1168）。まっすぐな誘導路の途中に置く。向き 2 通り（南北・東西）",
+    ),
     "air_depot": dict(
         name="pak256_hangar", front=True,  # 屋根・手前の壁・扉は 4 つの向きとも飛行機の上（#529・#901）
         dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],
@@ -379,13 +400,15 @@ def seasons(summer, winter):
     return "{" + ", ".join(f"{i}: {winter if i == 2 else summer}" for i in range(SEASONS)) + "}"
 
 
-def building_images(key, front, lit=False):
+def building_images(key, front, lit=False, layouts=4):
     """1 升の建物の絵の行（シートの並びは blender/render_airport.py）。
     前の絵が無い物は行 0 = 夏・1 = 雪。ある物は、後ろの絵（行 0。舗装と口の中なので雪が無い）が季節で同じ、前の絵が行 1 = 夏・3 = 雪。
     lit の物は、後ろの絵の高さ 1 に、灯りだけの絵（行 3 = 夏・4 = 雪）が足る。本体は高さ 1 の絵を 256px 上に、飛行機より先に描くので、
     256px 下げて高さ 0 の絵に重ねる。前の絵に置くと、駐機中の飛行機の翼と尾翼に灯りが透けて出る（#964）。"""
     lines = ["backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは 0 南につながる・1 東・2 北・3 西"]
-    for i in range(4):
+    if layouts == 2:
+        lines = [lines[0].split("向きは")[0] + "向きは 0 南北・1 東西"]
+    for i in range(layouts):
         light = ", 1: {0: " + seasons(f'"{key}.3.{i},0,{CELL}"', f'"{key}.4.{i},0,{CELL}"') + "}" if lit else ""   # 夜の灯り
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {seasons(f'{key}.0.{i}', f'{key}.0.{i}' if front else f'{key}.1.{i}')}}}{light}}}}}}}")
     if front:
@@ -404,10 +427,10 @@ def building_table(key):
         f"name: {o['name']}",
         f"copyright: {COPYRIGHT}",
     ] + o["dat"] + [
-        "dims: 1,1,4",
+        f"dims: 1,1,{o.get('layouts', 4)}",
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
-    ] + building_images(key, o["front"], o.get("lit", False))
+    ] + building_images(key, o["front"], o.get("lit", False), o.get("layouts", 4))
     return "\n".join(lines) + "\n"
 
 
