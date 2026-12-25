@@ -343,7 +343,7 @@ Blender・ドライバ・Pillow の版を替えたことは git の差に出な�
 1. モデルを `objects/<種類>/<物>/blender/<名前>.py` に書く（部品は同じフォルダの `parts.py` か、複数の種類で使うなら `tools/blender/` に）。
 2. 描くスクリプト（建物は `render_buildings.py` の形。線路の車両は `render.vehicle()` を呼ぶだけの `render_<物>.py`。8 方向のうち一部だけを描くと PNG は書かず、分けて描いた後は `--assemble`）を書く（`tools/redraw_check.py` は `blender/` の置き場から見つけるので、一覧には足さない）。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` は表だけを書く）。
 3. 今の絵と重ねて足元の位置と大きさが合うことを確かめる（足元の菱形と原点）。
-4. `tools/run_tests.py` を通し、`redraw_check.py --blender --changed` で差が無いことを確かめる（基点から変えたファイルを使う物だけを、道具が自動で選ぶ。共通の部品を直したときも同じ。`--list` で先に選んだ物と理由を見られる。全部を流す時は [layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。
+4. `tools/run_tests.py` を通し、`redraw_check.py --blender --changed` で差が無いことを確かめる（基点から変えたファイルを使う物だけを、道具が自動で選ぶ。共通の部品を直したときも同じ。`--list` で先に選んだ物と理由を見られる。全部を流す時は [layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。自前のインフラ（`infra/`）の描き方を直したときは、`redraw_check.py --infra --changed` も流す（[layout.md](layout.md) の「自前のインフラを描き直して差を確かめる」）。
 
 ## 描く装置（GPU・CPU）
 
