@@ -929,6 +929,33 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
   - 置けない物（水の車庫・船・停留所の増築・港・高架や橋やトンネルの道・架線・信号・木など）は、下の「保存データの互換の確かめ」の 1・2 のとおり版ごとに足して記録に残す。名前が前の版に無いと、建物として置こうとして失敗する。連結の条件が 2 両では足りない車両（付随車がさらに要る編成など）も、出せずに段が失敗する。
 - 版どうしの運んだ数は比べにしない（下の 6）。0 の編成があるときは、同じ段を `--redo` で流し直してから判断する。
 
+### 検証マップを Release に添付する
+
+タグの CI が下書きの Release を作った後、公開する前に、**出す版の zip の pak** で検証マップを作り、下書きの Release に添付する。一覧はリポジトリの dat から作るので、出す版のタグをチェックアウトしたリポジトリの直下で流す（下は v0.20.0 の例。`--prev` は前の版のタグ、展開先は版ごとに分ける）。
+
+```
+gh release download v0.20.0 -p pak256-v0.20.0.zip -D work/checkmap-release/v0.20.0
+python -X utf8 -m zipfile -e work/checkmap-release/v0.20.0/pak256-v0.20.0.zip work/checkmap-release/v0.20.0
+python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --prev v0.19.1 --pak work/checkmap-release/v0.20.0/pak256 --shots <踏切の区画の番号>
+python -X utf8 tools/checkmap.py --zip --version v0.20.0
+```
+
+下の確かめ（踏切の画面とパス）が済んでから添付する。
+
+```
+gh release upload v0.20.0 dist/pak256-v0.20.0-checkmap.zip
+```
+
+同じ版で流し直すときは、先に `work/checkmap-release/v0.20.0/` を消す（古い pak が残らないように）。
+
+- 踏切が zip の pak に欠けていても別の踏切が敷かれて「置けた」になるので、`--shots` に踏切の区画の番号（`--plan --version plan` の `index.md` の区画の表）を渡して、画面を開いて見る。
+- 添付の前に、保存データ・`index.md`・`index.tsv` に手元のフォルダのパスや個人の名前が無いことを確かめる（保存データは bzip2 なので展開して探す）。公開する物になるため。
+- `--zip` は、作り済みの出力（`work/checkmap/<版>/`）から `dist/pak256-<タグ>-checkmap.zip` を作る。中身は直下に保存データ・`index.md`・`index.tsv` の 3 つだけ（画面とログは入れない）。3 つか `missing.tsv` が無い、保存データが 2 つ以上ある、置けなかった物か食い違いが残っているときは、作らずに止まる。
+- zip の名前と中身は、ダウンロードして展開する側が前提にしているので変えない。
+- 下書きの説明に、次の文を足す。
+
+  > 検証マップ（`pak256-v0.20.0-checkmap.zip`）: pak の全部の物を並べた保存データと一覧です。`.sve` を本体の `save/` フォルダに置いて、この版の pak256 で読み込んでください。年代の設定は無効で、全部の物が出ます。
+
 ## 保存データの互換の確かめ
 
 版を出す前に、前の版の保存データが読めることを確かめる。いつもの場面の読み込みの比べは、上の `release_check.py` が行う。下は、版ごとに足す確かめと読み方（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
