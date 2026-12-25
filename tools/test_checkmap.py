@@ -67,6 +67,27 @@ class LayoutTest(unittest.TestCase):
         self.assertTrue(next(r for r in rows if r["item"]["name"] == "odd")["why"])
 
 
+class CallTest(unittest.TestCase):
+    def calls(self, i, items):
+        return [c for _, c, _ in checkmap.plan_item(i, items)]
+
+    def test_crossing_uses_the_road_of_its_speed(self):
+        items = [item("rail", topspeed="160"), item("road_city", waytype="road", topspeed="40"),
+                 item("road_inter", waytype="road", topspeed="120")]
+        for speed, road in (("40", "road_city"), ("120", "road_inter")):
+            x = item("x", "crossing", "", **{"waytype__0]": "road", "waytype__1]": "track", "speed__0]": speed, "speed__1]": "160"})
+            self.assertIn(f'"{road}"', self.calls(x, items + [x])[0])
+
+    def test_extension_passes_direction_and_footprint(self):
+        ext = item("house", "building", type="extension", dims="2,1,4")
+        calls = self.calls(ext, base_items() + [ext])
+        self.assertEqual([c.split(", {y2}, ")[1] for c in calls], ["4, 2, 1)", "2, 1, 2)", "1, 2, 1)", "8, 1, 2)"])
+
+    def test_city_building_shows_all_eight_layouts(self):
+        house = item("house", "building", "", type="res", dims="1,1,8")
+        self.assertEqual(len(self.calls(house, base_items() + [house])), 8)
+
+
 def vehicle(name, payload=0, power=0, prev=(), nxt=()):
     keys = {"payload": str(payload), "power": str(power)}
     keys.update({f"constraint__prev][{i}]": v for i, v in enumerate(prev)})
@@ -119,8 +140,21 @@ class OutputTest(unittest.TestCase):
         line = "ERROR: crossing_t::finish_rd:\tway/ground missing at {},{} => ignore\n"
         self.assertEqual(checkmap.check_crossing_log(line.format(1, 2) + line.format(3, 4), [(1, 2), (3, 4)]), [])
         for text in (line.format(1, 2), line.format(1, 2) * 2, line.format(1, 2) + line.format(9, 9),
-                     line.format(1, 2) + line.format(3, 4) + "disjoint diagonal legs\n"):
+                     line.format(1, 2) + line.format(3, 4) + "disjoint diagonal legs\n",
+                     line.format(1, 2) + line.format(3, 4) + "requested for waytypes\n"):
             self.assertTrue(checkmap.check_crossing_log(text, [(1, 2), (3, 4)]), text)
+
+    def test_compare_finds_lost_things_but_not_new_trees(self):
+        rows = [dict(no="01-01")]
+        before = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
+        grown = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak", "9,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
+        self.assertEqual(checkmap.compare(rows, before, grown), [])
+        lost = ({"i0@8": ["8,10,0,tree,oak"]}, {"i0@8": 0}, {})
+        self.assertEqual(len(checkmap.compare(rows, before, lost)), 3)
+
+    def test_harbour_is_read_down_to_the_sea(self):
+        quay = item("quay", "building", "", type="dock")
+        self.assertIn(f"{10 + checkmap.BIG_H - 1}", checkmap.cell_query([("i0", dict(x=8, y=10, item=quay))]))
 
     def test_lists_report_missing_and_excluded(self):
         items = base_items()
@@ -150,6 +184,9 @@ class DatTest(unittest.TestCase):
                 im.save(os.path.join(d, folder, "p.png"))
                 out.append(checkmap.read_items([os.path.join(d, folder)]))
             self.assertEqual(checkmap.changes(out[1], out[0]), {("tree", "a"): checkmap.CHANGE_PIC})
+            out[1][1]["keys"]["speed"] = "9"
+            self.assertEqual(checkmap.changes(out[1], out[0]),
+                             {("tree", "a"): checkmap.CHANGE_PIC, ("tree", "b"): checkmap.CHANGE_DAT})
             self.assertEqual(checkmap.changes(out[1], []), {("tree", "a"): checkmap.CHANGE_NEW, ("tree", "b"): checkmap.CHANGE_NEW})
 
 

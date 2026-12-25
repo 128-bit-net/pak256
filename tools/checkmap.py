@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tarfile
 import time
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -42,7 +43,7 @@ LAST = [("crossing", "踏切"), ("house", "街の建物（向きのある物は�
 # 置かない種類の (理由, どこで見られるか)。ここにも置き方にも無い obj が増えたら失敗する
 EXCLUDED = {"symbol": ("GUI の絵", "画面の窓・道具の帯"), "menu": ("GUI の絵", "画面の窓"), "cursor": ("GUI の絵", "道具を持ったときのカーソル"),
             "misc": ("GUI の絵", "画面の窓・名札・矢印"), "good": ("貨物の定義で、地図に置く絵が無い", "駅と車両の窓"),
-            "ground": ("地面の絵。物として置けない", "「地面の見本」の区画（気候・坂・水面）と地図全体"),
+            "ground": ("地面の絵。物として置けない", "「地面の見本」の区画（気候・坂）と地図全体"),
             "smoke": ("煙突や車両から出る動く絵", "煙突のある「産業」の区画と走る車両"),
             "pedestrian": ("街で自然に出る。置く命令が無い", "街の道路（人がいる街）")}
 # 地面の見本に塗る気候（tool_set_climate の番号）
@@ -62,13 +63,15 @@ WIDTHS = {"terrain": 10, "way": 13, "way-object": 13, "bridge": 10, "tunnel": 10
 BUILDING_WIDTHS = {"depot": 9, "stop": 9, "extension": 8, "habour": CELL_W, "dock": CELL_W, "factory": 8}
 HOUSE_WIDTH = 7
 BIG_H = 18  # 港と岸壁（海を掘る）
-X_END = 500
+X_END = 250  # 区画を折り返す x
 Y_END = CITY_AT[1] - 20
 SNOW_DX = 512
 SHOT_SPAN = 16
 OVERVIEW_STEP = 96  # 見渡しの画面を撮る間隔（タイル）
 AGE_MONTHS = 12  # 開き直した後に進める月数
-ROTATION_NAMES = ("向き 0", "向き 1", "向き 2", "向き 3")
+ROTATION_NAMES = tuple(f"向き {n}" for n in range(8))
+EXTENSION_RIBI = (4, 2, 1, 8)  # 向き 0〜3 を指定する方角（南・東・北・西。build_station の第 4 引数は向きの番号でない）
+RELOAD_LIMIT = 600  # 開き直して月を進める時間の上限（秒）
 
 
 # ---------------- dat ----------------
@@ -274,10 +277,12 @@ def consist(vehicle, vehicles):
 
 
 # ---------------- 道などの選び方 ----------------
-def carrier(ways, wt):
-    """wt の物を載せる道（地上の way）。空港は誘導路。路肩より本線、短い名前を先にする。"""
+def carrier(ways, wt, speed=None):
+    """wt の物を載せる道（地上の way）。空港は誘導路。路肩より本線、短い名前を先にする。
+    speed（踏切の speed[i]）があれば、最高速度が同じ道を先にする（本体は敷いた道の速度で踏切を選ぶ）。"""
     c = [w for w in ways if w["waytype"] == wt and w["system_type"] == 0]
-    c.sort(key=lambda w: (wt == "air" and "taxiway" not in w["name"], "shoulder" in w["name"], len(w["name"]), w["name"]))
+    c.sort(key=lambda w: (speed is not None and w["keys"].get("topspeed") != speed,
+                          wt == "air" and "taxiway" not in w["name"], "shoulder" in w["name"], len(w["name"]), w["name"]))
     return c[0]["name"] if c else None
 
 
@@ -340,7 +345,7 @@ def plan_item(item, items):
         return one(f"check_sign({q(name)}, {q(wt)}, {q(car)}, {{x}}, {{y2}})", need(car, "載せる道"))
     if obj == "crossing":
         a, b = item["keys"].get("waytype[0]", ""), item["keys"].get("waytype[1]", "")
-        aw, bw = carrier(ways, a), carrier(ways, b)
+        aw, bw = carrier(ways, a, item["keys"].get("speed[0]")), carrier(ways, b, item["keys"].get("speed[1]"))
         why = None if aw and bw else f"交わる道が無い（{a}・{b}）"
         return one(f"check_crossing({q(aw)}, {q(a)}, {q(bw)}, {q(b)}, {{x}}, {{y2}})", why)
     if obj == "factory":
@@ -360,14 +365,18 @@ def plan_item(item, items):
         if typ == "extension":
             stop = building(items, "stop", wt)
             why = need(car, "道") or need(stop, "付属先の停留所")
-            return [(facing(item, r),
-                     None if why else f"check_extension({q(name)}, {q(car)}, {q(stop)}, {{x}}, {{y2}}, {r})", why)
-                    for r in range(min(4, layouts(item)))]
+            w, h = (int(v) for v in item["keys"].get("dims", "1,1").split(",")[:2])
+            calls = []
+            for r in range(min(4, layouts(item))):
+                size = f"{h}, {w}" if r % 2 else f"{w}, {h}"
+                call = f"check_extension({q(name)}, {q(car)}, {q(stop)}, {{x}}, {{y2}}, {EXTENSION_RIBI[r]}, {size})"
+                calls.append((facing(item, r), None if why else call, why))
+            return calls
         if typ in WATER_BUILDINGS:
             return one(f"check_harbour({q(name)}, {{x}}, {{y}}, {'true' if typ == 'dock' else 'false'})")
         if typ in HOUSE_TYPES + CIVIC_TYPES:
             return [(facing(item, r), f"check_house({q(name)}, {{x}}, {{y2}}, {r})", None)
-                    for r in range(min(4, layouts(item)))]
+                    for r in range(min(len(ROTATION_NAMES), layouts(item)))]
         return one(None, f"建物の type の置き方が無い: {typ}")
     if obj == "terrain":
         return one(f"check_terrain({item['climate']}, {{x}}, {{y2}})")
@@ -493,7 +502,7 @@ def batch_code(lib, rows, dx, ja):
         text = f"{no} {ja.get(r['item']['name'], r['item']['name'])}" + (f"（{r['variant']}）" if r["variant"] else "")
         calls.append(f"label({x}, {y}, {q(text)});")
         if r["header"]:
-            calls.append(f"label({x + 8}, {y}, {q('== ' + r['section'] + ' ' + r['title'] + ' ==')});")
+            calls.append(f"label({x}, {y + 1}, {q('== ' + r['section'] + ' ' + r['title'] + ' ==')});")
         if r["call"]:
             call = r["call"].replace("{k}", q(k)).replace("{x}", str(x)).replace("{y2}", str(y + 2)).replace("{y}", str(y))
             calls.append(f"try {{ r({q(k)}, {call}); }} catch (ex) {{ r({q(k)}, \"例外: \" + ex); }}")
@@ -555,29 +564,56 @@ def check_convoys(g, numbered, ids, ng):
 
 
 def cell_query(rows):
-    """升ごとの (建物の名前と位置・街の車の数) を返す Squirrel。"""
+    """升ごとの (地図に残る物の並び・街の車の数) を返す Squirrel。高架と地下は地面の上下の高さも見る。"""
     parts = []
     for k, r in rows:
         for _side, dx in sides(r):
             x, y, w = r["x"] + dx, r["y"], width(r["item"])
-            parts.append(f'snap("{k}@{x}", {x}, {y + 1}, {x + w - 1}, {y + CELL_H - 1});')
-    return ('local out = ""; function snap(k, x1, y1, x2, y2) { local s = ""; local cars = 0; '
-            'for (local y = y1; y <= y2; y++) for (local x = x1; x <= x2; x++) { local t = square_x(x, y).get_ground_tile(); '
-            'local b = t.find_object(mo_building); if (b != null) s += x + "," + y + " " + b.get_desc().get_name() + ";"; '
-            'if (t.find_object(mo_city_car) != null) cars++; } ::out <- ::out + k + "|" + s + "|" + cars + "\\n"; } '
+            h = BIG_H if r["item"]["type"] in WATER_BUILDINGS else CELL_H
+            parts.append(f'snap("{k}@{x}", {x}, {y + 1}, {x + w - 1}, {y + h - 1});')
+    return ('local out = ""; local types = [mo_building, mo_way, mo_wayobj, mo_roadsign, mo_signal, mo_bridge, mo_tunnel, '
+            'mo_crossing, mo_tree, mo_depot_rail, mo_depot_road, mo_depot_water, mo_depot_air, mo_depot_monorail, '
+            'mo_depot_tram, mo_depot_maglev, mo_depot_narrowgauge]; '
+            'function snap(k, x1, y1, x2, y2) { local s = ""; local cars = 0; '
+            'for (local y = y1; y <= y2; y++) for (local x = x1; x <= x2; x++) { local sq = square_x(x, y); '
+            'local z0 = sq.get_ground_tile().z; for (local z = z0 - 4; z <= z0 + 4; z++) { '
+            'local t = sq.get_tile_at_height(z); if (t == null) continue; '
+            'if (t.find_object(mo_city_car) != null) cars++; '
+            'foreach (o in t.get_objects()) { local m = o.get_type(); if (types.find(m) == null) continue; '
+            'local name = ("get_desc" in o) ? o.get_desc().get_name() : ""; '
+            's += x + "," + y + "," + z + "," + (m == mo_tree ? "tree" : m) + "," + name + ";"; } } } '
+            '::out <- ::out + k + "|" + s + "|" + cars + "\\n"; } '
             '::out <- ""; ' + " ".join(parts) + " return ::out")
 
 
 def snapshot(g, numbered):
-    """({升: 建物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。"""
-    buildings, cars = {}, {}
-    todo = [(k, r) for k, r in numbered if not is_vehicle(r)]
+    """({升: 物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。"""
+    things, cars = {}, {}
+    todo = [(k, r) for k, r in numbered]
     for at in range(0, len(todo), BATCH * 2):
         for line in g.sq(cell_query(todo[at:at + BATCH * 2]), timeout=300).split("\n"):
             if line:
                 k, b, n = line.split("|")
-                buildings[k], cars[k] = b, int(n)
-    return buildings, cars, convoy_state(g)
+                things[k], cars[k] = sorted(e for e in b.split(";") if e), int(n)
+    return things, cars, convoy_state(g)
+
+
+def compare(rows, before, after):
+    """開き直して進める前後の食い違いの文の並び。木は自然に生えるので、前にあった物が残ることだけを見る。"""
+    out = []
+    for k, b in before[0].items():
+        a = after[0].get(k, [])
+        lost = sorted((Counter(b) - Counter(a)).elements())
+        added = sorted(e for e in (Counter(a) - Counter(b)).elements() if ",tree," not in e)
+        if lost or added:
+            out.append(f"{rows[int(k.split('@')[0][1:])]['no']} の物が変わった: 消えた {lost[:4]}・増えた {added[:4]}")
+    for k, n in before[1].items():
+        if after[1].get(k, 0) != n:
+            out.append(f"{rows[int(k.split('@')[0][1:])]['no']} の街の車が {n} 台から {after[1].get(k, 0)} 台になった")
+    for i, pos in before[2].items():
+        if after[2].get(i) != pos:
+            out.append(f"編成 {i} が動いた・消えた: {pos} → {after[2].get(i)}")
+    return out
 
 
 def convoy_state(g):
@@ -635,22 +671,16 @@ def reopen(a, sve, name, rows, numbered, crossings):
             with open(os.path.join(g.work, "simu.log"), encoding="utf-8", errors="replace") as f:
                 problems = check_crossing_log(f.read(), crossings)
             before = snapshot(g, numbered)
-            start = months(g)
+            start, t0 = months(g), time.monotonic()
             while months(g) - start < AGE_MONTHS:
+                if time.monotonic() - t0 > RELOAD_LIMIT:
+                    raise RuntimeError(f"{RELOAD_LIMIT} 秒進めても {AGE_MONTHS} か月たたない（一時停止していないか）")
                 g.settle(5)
             after = snapshot(g, numbered)
     finally:
         shutil.rmtree(dest, ignore_errors=True)
-    for k, b in before[0].items():
-        if after[0].get(k) != b:
-            problems.append(f"{rows[int(k.split('@')[0][1:])]['no']} の建物が変わった: {b} → {after[0].get(k)}")
-    for k, n in before[1].items():
-        if after[1].get(k, 0) != n:
-            problems.append(f"{rows[int(k.split('@')[0][1:])]['no']} の街の車が {n} 台から {after[1].get(k, 0)} 台になった")
-    for i, pos in before[2].items():
-        if after[2].get(i) != pos:
-            problems.append(f"編成 {i} が動いた・消えた: {pos} → {after[2].get(i)}")
-    print(f"[checkmap] 開き直して {AGE_MONTHS} か月進めた: 建物の升 {len(before[0])}・編成 {len(before[2])}・食い違い {len(problems)}", flush=True)
+    problems += compare(rows, before, after)
+    print(f"[checkmap] 開き直して {AGE_MONTHS} か月進めた: 物を見た升 {len(before[0])}・編成 {len(before[2])}・食い違い {len(problems)}", flush=True)
     return problems
 
 
@@ -690,10 +720,15 @@ def overview(g, path, x2, y2, dx):
     sheet.save(path)
 
 
-def shoot(g, rows, out):
-    """全体の見渡しと、区画ごとの画面を out/shots/ に撮る。"""
+def shoot(g, rows, out, only=()):
+    """全体の見渡しと、区画ごとの画面を out/shots/ に撮る。only（区画の番号）があれば、その区画の画面だけ。"""
     shots = os.path.join(out, "shots")
     os.makedirs(shots, exist_ok=True)
+    if only:
+        for chunk, name in views(rows):
+            if chunk[0]["section"] in only:
+                g.capture_at(os.path.join(shots, name), *focus(chunk), zoom=4)
+        return
     x2 = max(r["x"] + width(r["item"]) for r in rows)
     y2 = max(r["y"] + (BIG_H if r["item"]["type"] in WATER_BUILDINGS else CELL_H) for r in rows)
     overview(g, os.path.join(shots, "overview.png"), x2, y2, 0)
@@ -738,6 +773,8 @@ def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=
             whys = [r["why"]]
         if whys:
             name = r["item"]["name"] + (f"（{r['variant']}）" if r["variant"] else "")
+            if name in bad and bad[name][0]["obj"] != r["item"]["obj"]:
+                name += f"（{r['item']['obj']}）"
             entry = bad.setdefault(name, (r["item"], []))
             entry[1].extend(w for w in whys if w not in entry[1])
 
@@ -780,20 +817,20 @@ def main():
     ap.add_argument("--prev", help="比べる前の版のタグ（例 v0.19.0）。無ければ 00 の区画は作らない")
     ap.add_argument("--pak", help="build/pak/ の代わりに入れる pak のフォルダ（配布の zip を展開した pak256/ など）")
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
-    ap.add_argument("--shots", action="store_true", help="全体と区画ごとの画面も撮る")
+    ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48）を渡すと、その区画だけ")
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
     if not a.plan and (not a.env or a.port is None):
         ap.error("--env と --port か、--plan が要る")
+    if not re.fullmatch(r"\w[\w.\-]*", a.version):
+        ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
     start = time.monotonic()
     out = os.path.join(ROOT, "work", "checkmap", a.version)
-    if a.plan:
-        dat_dirs = stage_dats(ROOT, os.path.join(ROOT, "work", "checkmap", "dat"))
-    else:
-        if not a.no_build and not a.pak:
-            subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build.py")], check=True, stdout=subprocess.DEVNULL)
-        dat_dirs = [build.DAT_OUT, build.INFRA_DAT_OUT]
+    if not a.plan and not a.no_build and not a.pak:
+        subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build.py")], check=True, stdout=subprocess.DEVNULL)
+    # 置く物はこのリポジトリの dat から拾う（--pak を使うときは、同じ版をチェックアウトして流す）
+    dat_dirs = stage_dats(ROOT, os.path.join(ROOT, "work", "checkmap", "dat"))
     items = read_items(dat_dirs)
     if not items:
         sys.exit("[checkmap] 置く物が 0 件")
@@ -809,17 +846,18 @@ def main():
         with game.Game(a.env, SAVE, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak, drive="right") as g:
             ng, shapes, ids = lay(g, rows, ja)
             check_convoys(g, [(f"i{n}", r) for n, r in enumerate(rows)], ids, ng)
+            labels = [f"看板が置けない（{k[6:]}・{side}側）: {why}" for (k, side), why in ng.items() if k.startswith("label ")]
             g.sq("gui.close_all_windows(); return 1")
             saved = g.sq(f'return world.save_game("{name}")', timeout=600)
             if saved != "None":
                 raise RuntimeError(f"save_game が失敗: {saved}")
             shutil.copyfile(os.path.join(g.work, "save", name + ".sve"), os.path.join(out, name + ".sve"))
-            if a.shots:
-                shoot(g, rows, out)
+            if a.shots is not None:
+                shoot(g, rows, out, a.shots)
         numbered = [(f"i{n}", r) for n, r in enumerate(rows)]
         crossings = [(r["x"] + dx + 2, r["y"] + 3) for k, r in numbered if r["item"]["obj"] == "crossing" and r["call"]
                      for side, dx in sides(r) if (k, side) not in ng]
-        problems = reopen(a, os.path.join(out, name + ".sve"), name, rows, numbered, crossings)
+        problems = labels + reopen(a, os.path.join(out, name + ".sve"), name, rows, numbered, crossings)
     conditions = ["pakset: pak256（このリポジトリの pak だけ。アドオンは入れない）", "通行: 右側",
                   f"保存データ: {name}.sve（地図は 1024 四方。降雪側は x=512〜の台地）"]
     bad = write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems)

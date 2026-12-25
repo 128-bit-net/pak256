@@ -19,7 +19,8 @@ function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 function c(x, y, z = 0) { return coord3d(x, y, z + gz(x)); }
 function g(x, y) { return coord3d(x, y, square_x(x, y).get_ground_tile().z); }
 function err(v) { return v == null ? null : "" + v; }
-const TREE_AGE = 240;  // 月
+const TREE_AGE = 240;  // 月。これより若いと苗の大きさで見分けにくい
+const TREE_OLD = 600;  // 月。本体は 704 か月で枯らすので、開いて時間が経っても残る樹齢まで
 function at(x, y) { return square_x(x, y).get_ground_tile(); }
 function at_up(x, y, up) { return up == 0 ? at(x, y) : square_x(x, y).get_tile_at_height(at(x, y).z + up); }
 function name_of(o) { return o == null ? "-" : o.get_desc().get_name(); }
@@ -113,7 +114,7 @@ function check_way(key, n, wt, elev, under, x, y) {
 function check_river(n, x, y) {
   local e = err(command_x(tool_build_way).work(pub, c(x, y), c(x + 9, y), n));
   if (e != null) return "build_way: " + e;
-  return at(x + 4, y).has_way(wt_water) ? null : "川が無い";
+  return expect(at(x + 4, y).get_way(wt_water), n);
 }
 
 function check_wayobj(key, n, wt, electric, carrier, x, y) {
@@ -185,7 +186,8 @@ function check_stop(n, carrier, x, y, ns) {
 }
 
 // 駅の付属の建物: 運び手の道の行き止まりに停留所を建て、その東隣に建てる
-function check_extension(n, carrier, stop, x, y, rot) {
+// ribi は向きの方角（南 4・東 2・北 1・西 8）。w, h はその向きで占める升の数
+function check_extension(n, carrier, stop, x, y, ribi, w, h) {
   local d = building_of(n);
   if (d == null) return "desc が無い";
   local s = building_of(stop);
@@ -194,9 +196,18 @@ function check_extension(n, carrier, stop, x, y, rot) {
   if (e != null) return "build_way: " + e;
   e = err(command_x.build_station(pl, c(x, y + 2), s));
   if (e != null) return "build_station: " + e;
-  e = err(command_x.build_station(pl, c(x + 1, y + 2), d, rot));
+  e = err(command_x.build_station(pl, c(x + 1, y + 2), d, ribi));
   if (e != null) return "build_station(付属): " + e;
-  return expect(at(x + 1, y + 2).find_object(mo_building), n);
+  local x1 = 9999, y1 = 9999, x2 = -1, y2 = -1;
+  for (local j = y - 4; j <= y + 8; j++) for (local i = x + 1; i <= x + 7; i++) {
+    if (name_of(at(i, j).find_object(mo_building)) != n) continue;
+    if (i < x1) x1 = i;
+    if (i > x2) x2 = i;
+    if (j < y1) y1 = j;
+    if (j > y2) y2 = j;
+  }
+  if (x2 < 0) return "置いた物が無い";
+  return (x2 - x1 + 1 == w && y2 - y1 + 1 == h) ? null : "占める升が " + (x2 - x1 + 1) + "x" + (y2 - y1 + 1) + "（要るのは " + w + "x" + h + "）";
 }
 
 // 街の建物・名所・役場・本社: 1 文字目は気候の制限を外す、2 文字目は向き
@@ -218,13 +229,14 @@ function check_tree(n, x, y) {
     local e = err(command_x(tool_plant_tree).work(pub, c(x, y), "11," + n));
     if (e != null) return "plant_tree: " + e;
     local t = at(x, y).find_object(mo_tree);
-    if (t == null || t.get_age() >= TREE_AGE || i == 39) break;
+    if (t == null || (t.get_age() >= TREE_AGE && t.get_age() <= TREE_OLD) || i == 39) break;
     command_x(tool_remover).work(pub, c(x, y));
   }
   return expect(at(x, y).find_object(mo_tree), n);
 }
 
-// 街の車は輪の道に 1 台ずつ出す（走り続けても同じ升の範囲にいる）
+// 街の車は輪の道に 1 台ずつ出す（走り続けても同じ升の範囲にいる）。
+// 出た車の種類は script から読めない（本体は無い名前だと別の車を無作為に出すので、名前は dat から拾った物を渡す）
 function check_citycar(n, road, x, y) {
   local d = way_of(road);
   local e = line(d, x, y, x + 5, y);
@@ -242,7 +254,9 @@ function check_terrain(nr, x, y) {
   for (local yy = y + 1; yy <= y + 3; yy++) for (local xx = x + 1; xx <= x + 3; xx++) command_x.grid_raise(pub, coord3d(xx, yy, gz(x)));
   command_x.grid_raise(pub, coord3d(x + 2, y + 2, gz(x) + 1));
   local e = err(command_x(tool_set_climate).work(pub, coord3d(x, y, 0), coord3d(x + 7, y + 5, 0), "" + nr));
-  return e;
+  if (e != null) return e;
+  local got = square_x(x + 4, y + 4).get_climate();
+  return got == nr ? null : "気候が " + got + "（要るのは " + nr + "）";
 }
 
 function check_sign(n, wt, carrier, x, y) {
@@ -312,7 +326,9 @@ function start_convoy(key, dx, dy, wt, names, stops) {
   }
   local got = [];
   foreach (v in cnv.get_vehicles()) got.append(v.get_name());
-  if (got.len() != names.len()) return "編成が " + got.reduce(function(a, b) { return a + "," + b; }) + "（要るのは " + names.len() + " 両）";
+  local same = got.len() == names.len();
+  if (same) foreach (i, n in names) if (got[i] != n) same = false;
+  if (!same) return "編成が " + got.reduce(function(a, b) { return a + "," + b; }) + "（要るのは " + names.reduce(function(a, b) { return a + "," + b; }) + "）";
   local entries = [schedule_entry_x(c(stops[0][0], stops[0][1]), 100, 0), schedule_entry_x(c(stops[1][0], stops[1][1]), 0, 0)];
   cnv.change_schedule(pl, schedule_x(wt_, entries));
   depot.start_convoy(pl, cnv);
