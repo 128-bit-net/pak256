@@ -14,6 +14,7 @@ import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vehicle_art  # noqa: E402
 from vehicle_testlib import (  # noqa: E402
     NIGHT_LIGHTS, PLAYER1, TOL, V, VEHICLE_DIR, assert_clean, assert_docs_values, assert_even_windows, assert_night_lights, assert_translated, docs_names, load_module,
 )
@@ -37,7 +38,7 @@ class TestMonorail(unittest.TestCase):
             yield spec, raw, yaml.safe_load(raw), img
 
     def passengers(self):
-        """旅客の車両だけ（裾・切り欠き・窓の決まりの対象。貨物の 2 両の形は test_monorail_freight.py が見る）。"""
+        """旅客の車両だけ（裾・切り欠き・窓の決まりの対象。貨物の車両の形は test_monorail_freight.py が見る）。"""
         got = [e for e in self.each() if e[0]["freight"] == "Passagiere"]
         self.assertTrue(got)
         return got
@@ -51,15 +52,17 @@ class TestMonorail(unittest.TestCase):
             self.assertEqual(table["length"], V.length_units(spec["real_length_m"]))
             self.assertNotEqual(table.get("engine_type"), "electric")  # 電化しなくても走る
             self.assertEqual(list(table["emptyimage"]), list(V.DIRECTIONS))
-            rows = 2 if spec.get("freight_image") else 1
-            self.assertEqual("freightimage" in table, rows == 2, spec["name"])
+            rows = len(vehicle_art.freight_rows(spec))
+            self.assertEqual("freightimage" in table, rows > 1, spec["name"])
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows))
 
     def test_freight_constraint(self):
         # 貨車は動力車か貨車の後ろにだけつながる。動力車には指定が無い
         tables = {spec["name"]: table for spec, _, table, _ in self.each()}
-        motor, wagon = "pak256_monorail_cargo_motor", "pak256_monorail_container_wagon"
-        self.assertEqual(tables[wagon]["constraint"], {"prev": {0: motor, 1: wagon}})
+        motor = "pak256_monorail_cargo_motor"
+        wagons = ["pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"]
+        for wagon in wagons:
+            self.assertEqual(tables[wagon]["constraint"], {"prev": dict(enumerate([motor, *wagons]))}, wagon)
         self.assertNotIn("constraint", tables[motor])
 
     def test_cells_at_rule_position(self):

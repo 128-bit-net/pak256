@@ -52,8 +52,10 @@ CAB = (0.0, -CAB_M, COAL_DRAW_WIDTH_M, 0.6, 2.7, (176, 52, 44), "cab")  # 運転
 BED = (-CAB_M, -_L, COAL_DRAW_WIDTH_M, 0.6, 2.2, (118, 124, 132), "bed")  # 荷台（灰色の鉄）
 # 積んだ石炭の山（荷台の内側）。荷台の壁より少し高い
 COAL = (-CAB_M - 0.25, -_L + 0.2, COAL_DRAW_WIDTH_M - 0.4, 2.2, 2.55, (30, 30, 34), "coal")
+ORE = COAL[:5] + ((120, 53, 39), "coal")   # 鉄鉱石の山（同じ箱。#1185）
 PARTS_EMPTY = (CHASSIS, CAB, BED)
 PARTS_LOADED = (CHASSIS, CAB, BED, COAL)
+PARTS_ORE = (CHASSIS, CAB, BED, ORE)
 
 # --- 長物用のトラックと混載用のトラック（#249）の箱 ---
 # 平らな荷台（kind "deck"）に、積み荷の箱（kind "load"）を載せる。端と高さの意味は石炭のトラックと同じ。
@@ -79,6 +81,9 @@ LOG_ROWS = (
     (LOG_CHASSIS, LOG_CAB, LOG_DECK) + LOG_LOGS,  # 1 行 = Holz
     (LOG_CHASSIS, LOG_CAB, LOG_DECK) + LOG_PLANKS,  # 2 行 = Bretter
 )
+# --- 鋼材のトラック（#1185）の箱。大きさは長物用のトラックと同じ。積むとコイル（丸めた鋼板）3 本が並ぶ。箱はコイルの列の、前後の中心の間・頂まで ---
+STEEL_FRAME = (LOG_CHASSIS, LOG_CAB[:5] + ((110, 112, 116), "cab"), LOG_DECK[:5] + ((108, 106, 102), "deck"))
+STEEL_ROWS = (STEEL_FRAME, STEEL_FRAME + ((-CAB_M - 1.6, -_L + 1.4, LOG_DRAW_WIDTH_M - 1.0, 1.0, 2.27, (150, 154, 160), "load"),))
 
 MIX_REAL_LENGTH_M = 7.0
 MIX_LENGTH = 8  # 手本（pak128 の Goods_Truck_0、47px）の 2 倍 94px から
@@ -208,7 +213,8 @@ VEHICLES = [
         "engine_type": "diesel", "freight": "Kohle", "payload": 6, "power": 30, "speed": 42, "gear": 80,
         "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1930, "retire_year": 1968,
         "note": "値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。",
-        "boxes_rows": (PARTS_EMPTY, PARTS_LOADED),  # 0 行 = 空、1 行 = 積んだ（freightimage）
+        "boxes_rows": (PARTS_EMPTY, PARTS_LOADED, PARTS_ORE),  # 0 行 = 空、続いて積んだ（freight_types の順）
+        "freight_types": vehicle_art.BULK_TYPES,
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（coal_truck/blender/render_coal_truck.py。#763）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
@@ -241,6 +247,18 @@ VEHICLES = [
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
+        "name": "pak256_steel_truck", "dir": "steel_truck", "stem": "steel_truck", "title": "鋼材のトラック", "style": "boxes",
+        "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "鋼材のトラック",
+        "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,  # 大きさは長物用のトラックと同じ
+        "engine_type": "diesel", "freight": "Stahl", "payload": 6, "power": 38, "speed": 42, "gear": 90,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1930,
+        "note": "値は pak128 の RVg-LK_Steel_Truck に合わせた（docs/vehicles.md の表）。鋼材（Stahl）は分類 0 で、この車両のような専用の車両だけが運べる。",
+        "boxes_rows": STEEL_ROWS,
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "blender": True,  # 絵は Blender で描く（steel_truck/blender/render_steel_truck.py。#1185）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
         "name": "pak256_furniture_truck", "dir": "furniture_truck", "stem": "furniture_truck", "title": "混載用のトラック", "style": "boxes",
         "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5, "standards": "混載用のトラック",
         # 手本は pak128 の Goods_Truck_0（47,15,16）の 2 倍（幅は郵便のトラックと同じ 24px に絞った）
@@ -260,7 +278,8 @@ VEHICLES = [
         "engine_type": "diesel", "freight": "Kohle", "payload": 15, "power": 132, "speed": 65, "gear": 60,
         "weight": 11, "sound": "pak256_truck.wav", "cost": 547000, "runningcost": 29, "intro_year": 1960,
         "note": "値は pak128 の VSYS_Tatra_138 に合わせた（docs/vehicles.md の表）。",
-        "boxes_rows": rows2("bed", 1.92, (2.38, (30, 30, 34), "coal")),
+        "boxes_rows": rows2("bed", 1.92, (2.38, COAL[5], "coal"), (2.38, ORE[5], "coal")),
+        "freight_types": vehicle_art.BULK_TYPES,
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（coal_truck_2/blender/render_coal_truck_2.py）。ここでは表だけ書く
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
@@ -458,7 +477,7 @@ def draw_cell(spec, direction, marker, emulate_right=False, loaded=False):
 
 
 def sheet_rows(spec):
-    """シートの行数（0 行 = 空。積んだ絵の行が続く。石炭 2・混載 2・長物用 3）。"""
+    """シートの行数（0 行 = 空。積んだ絵の行が続く。石炭 3・混載 2・長物用 3）。"""
     return len(spec["boxes_rows"]) if spec.get("boxes_rows") else 1
 
 

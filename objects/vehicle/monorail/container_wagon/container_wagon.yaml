@@ -19,6 +19,8 @@ constraint:
   prev:
     0: pak256_monorail_cargo_motor
     1: pak256_monorail_container_wagon
+    2: pak256_monorail_coal_wagon
+    3: pak256_monorail_oil_wagon
 emptyimage:       # 向きごとの絵
   s: container_wagon.0.0
   w: container_wagon.0.1

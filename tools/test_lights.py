@@ -15,7 +15,7 @@ import specialcolors
 SS = 3
 CLEAR = lights.CLEAR
 # 光る色の夜の色（本体の表。同じ灯りの候補は、夜の色が同じでなければならない）
-NIGHT = {0x57656F: 0xD3C380, 0x4D4D4D: 0xD3C380, 0xC1B1D1: 0xD3C380, 0xE3E3FF: 0xFFFFE3, 0x9B9B9B: 0x9B9B9B, 0xC9C9C9: 0xC9C9C9, 0xFF211D: 0xFF211D}
+NIGHT = {0x57656F: 0xD3C380, 0x4D4D4D: 0xD3C380, 0xC1B1D1: 0xD3C380, 0xE3E3FF: 0xFFFFE3, 0x9B9B9B: 0x9B9B9B, 0xC9C9C9: 0xC9C9C9, 0xFF211D: 0xFF211D, 0xFFFF53: 0xFFFF53}
 GLASS = ((105, 125, 145), (60, 78, 96), (150, 165, 180), (30, 40, 55))
 
 
@@ -71,7 +71,8 @@ class LightsTest(unittest.TestCase):
     def test_compensate_keeps_level_on_bright_glass(self):
         """明るいガラスでは、指定に近い段のまま打ち消せる（いつも下限の段になる退行を見つける）。"""
         for name, (colors, alpha, place, _) in lights.LIGHTS.items():
-            if place == "over" and lights.level(alpha) > lights.MIN_LEVEL:   # 指定が下限の段の灯り（glow_dim）は、下がりようが無い
+            # 照り返し ember は赤いので明るいガラスでは打ち消せない。溶けた鉄のまわりの煉瓦の上にだけ置く（#1185）
+            if place == "over" and name != "ember" and lights.level(alpha) > lights.MIN_LEVEL:   # 指定が下限の段の灯り（glow_dim）は、下がりようが無い
                 with self.subTest(name):
                     self.assertGreater(lights.level(lights.compensate((200, 210, 220), colors, alpha)[1]), lights.MIN_LEVEL)
 
@@ -118,6 +119,28 @@ class LightsTest(unittest.TestCase):
         img.putpixel((1, 0), (50, 55, 70, 255))
         back, _ = lights.apply(img, mask_of(img.size, "window", [(0, 0), (1, 0)]), SS, front=False)
         self.assertEqual([back.getpixel((x, 0)) for x in (0, 1)], [(0x57, 0x65, 0x6F, 255), (0x4D, 0x4D, 0x4D, 255)])
+
+
+class MoltenTest(unittest.TestCase):
+    def test_split_takes_majority_pixels_only(self):
+        v = lights.value("molten")
+        mask = Image.new("L", (6, 2), 0)
+        for p in ((0, 0), (1, 0), (0, 1), (2, 0)):   # 1 画素目は 4 分の 3、2 画素目は 4 分の 1
+            mask.putpixel(p, v)
+        rest, cells = lights.split_molten(mask, 2)
+        self.assertEqual(cells, {(0, 0)})
+        self.assertEqual(rest.getextrema()[1], 0)
+
+    def test_pour_puts_red_behind_and_yellow_in_front(self):
+        back = Image.new("RGBA", (5, 3), (10, 10, 10, 255))
+        back.putpixel((4, 1), (0, 0, 0, 0))
+        front = Image.new("RGBA", (5, 3), (0, 0, 0, 0))
+        cells = {(1, 0), (0, 1), (1, 1), (2, 1), (1, 2), (4, 1)}
+        lights.pour_molten(back, front, cells)
+        self.assertEqual(back.getpixel((1, 1)), lights.MOLTEN_RED + (255,))
+        self.assertEqual(front.getpixel((1, 1)), lights.MOLTEN_YELLOW + (lights.MOLTEN_CORE,))
+        self.assertEqual(front.getpixel((0, 1)), lights.MOLTEN_YELLOW + (lights.MOLTEN_EDGE,))
+        self.assertEqual(front.getpixel((4, 1))[3], 0)   # 絵の無い画素には置かない
 
 
 class GroundGlowTest(unittest.TestCase):

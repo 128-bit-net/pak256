@@ -308,14 +308,15 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 10, "季節の絵を持つ産業は 10 のはず")
+        self.assertEqual(seen, 14, "季節の絵を持つ産業は 14 のはず")
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
 # LIT_MAX (作業灯, 赤い灯) は今の実測の少し上。#1004 の前の数（昼に白い塊・赤い帯になった）に戻すと超える
 LIT_MAX = {"coal_mine": (32, 0), "coal_power_plant": (40, 17), "forest_plantation": (0, 0),
            "furniture_factory": (10, 0), "furniture_store": (0, 0), "sawmill": (8, 0),
-           "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0)}
+           "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0),
+           "iron_mine": (60, 0), "steel_mill": (130, 1400), "builders_yard": (60, 0), "builders_yard_b": (40, 0)}
 LIT_MIN = {
     "coal_mine": (300, 20, 0),
     "coal_power_plant": (3000, 28, 10),
@@ -327,11 +328,34 @@ LIT_MIN = {
     "gas_station_b": (900, 20, 0),
     "refinery": (350, 80, 10),
     "oil_field": (25, 20, 0),
+    "iron_mine": (900, 30, 0),
+    "steel_mill": (10000, 80, 1000),   # front は溶けた鉄と照り返し、back の赤は溶けた鉄と赤い灯
+    "builders_yard": (800, 30, 0),
+    "builders_yard_b": (500, 20, 0),
 }
+
+
+# 専用の車両をこれから足す貨物（産業を先に入れるときだけ書き、車両を足したら外す）
+GOODS_WITHOUT_VEHICLE = set()
 
 
 class ChainTest(unittest.TestCase):
     """産業の貨物が運べて、街の受け手（給油所・家具店など）が年代の入れ替えで途切れないこと。"""
+
+    def test_vehicles_draw_every_good_of_their_category(self):
+        """本体は名前の合う絵が無い貨物に 0 番の絵を使うので、ばら積み（分類 2）の積んだ絵のある車両は、分類の貨物全部の絵を持つ（#1185）"""
+        with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
+            catg = {d["name"]: d["catg"] for d in yaml.safe_load(f)}
+        for p in glob.glob(os.path.join(ROOT, "objects", "vehicle", "**", "*.yaml"), recursive=True):
+            with open(p, encoding="utf-8") as f:
+                docs = yaml.safe_load(f)
+            for d in docs if isinstance(docs, list) else [docs]:
+                good = d.get("freight")
+                if d.get("obj") != "vehicle" or catg.get(good) != 2 or "freightimage" not in d:
+                    continue   # タンク車（分類 4）は中身が見えないので見ない
+                same = {g for g, c in catg.items() if c == 2}
+                self.assertLessEqual(same, set(d.get("freightimagetype", {}).values()), p)
+
 
     def test_goods_have_vehicles(self):
         with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
@@ -343,11 +367,20 @@ class ChainTest(unittest.TestCase):
             for d in docs if isinstance(docs, list) else [docs]:
                 if d.get("obj") == "vehicle" and d.get("freight") in catg:
                     carried.add((d.get("waytype"), catg[d["freight"]]))
+                    carried.add((d.get("waytype"), d["freight"]))
+        self.assertFalse({g for _, g in carried if g in GOODS_WITHOUT_VEHICLE}, "車両のできた貨物は GOODS_WITHOUT_VEHICLE から外す")
         for p, d in factories():
             for good in list(d.get("inputgood", [])) + list(d.get("outputgood", [])):
                 self.assertIn(good, catg, p)
-                for way in ("road", "track"):
-                    self.assertIn((way, catg[good]), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
+                if good in GOODS_WITHOUT_VEHICLE:
+                    continue
+                key = good if catg[good] == 0 else catg[good]   # 分類 0 は専用。貨物の名前が同じ車両だけが運べる
+                for way in ("road", "track"):   # 求めるのは道路と標準軌だけ。狭軌には鋼材・石油の車両を作っていない（#1185 で決めた範囲）
+                    self.assertIn((way, key), carried, f"{p}: {good} を運ぶ {way} の車両が無い")
+
+    def test_steel_has_a_consumer_from_the_start(self):
+        intro = lambda key: min(d.get("intro_year", 0) for _, d in factories() if "Stahl" in d.get(key, []))
+        self.assertLessEqual(intro("inputgood"), intro("outputgood"), "鋼材の行き先の無い年がある")
 
     def test_consumers_do_not_leave_gaps(self):
         spans = {}
@@ -381,7 +414,10 @@ class LightTest(unittest.TestCase):
                 with self.subTest(name=key, season=season):
                     front = rgba.crop((0, (2 + season) * block, rgba.width, (3 + season) * block))
                     drawn_px = [(n, c) for n, c in front.getcolors(front.width * front.height) if 0 < c[3] < 255]  # α の違う色は別の項。255 は動く部品
-                    self.assertLessEqual({c[:3] for _, c in drawn_px}, {(0x57, 0x65, 0x6F), (0x4D, 0x4D, 0x4D), (0x9B, 0x9B, 0x9B)})
+                    allowed = {(0x57, 0x65, 0x6F), (0x4D, 0x4D, 0x4D), (0x9B, 0x9B, 0x9B)}
+                    if key == "steel_mill":   # 溶けた鉄の黄と、まわりの照り返しの赤（tools/lights.py）
+                        allowed |= {(0xFF, 0xFF, 0x53), (0xFF, 0x21, 0x1D)}
+                    self.assertLessEqual({c[:3] for _, c in drawn_px}, allowed)
                     self.assertGreaterEqual(sum(n for n, _ in drawn_px), front_min)
                     back = rgba.crop((0, season * block, rgba.width, (season + 1) * block))
                     counts = {c: n for n, c in back.getcolors(back.width * back.height)}
@@ -390,6 +426,17 @@ class LightTest(unittest.TestCase):
                     self.assertLessEqual(counts.get((0x4D, 0x4D, 0x4D, 255), 0), LIT_MAX[key][0])
                     self.assertLessEqual(counts.get((0xFF, 0x21, 0x1D, 255), 0), LIT_MAX[key][1])
         self.assertEqual(seen, set(LIT_MIN))
+
+    def test_molten_iron(self):
+        """溶けた鉄は、手前の半透明の黄 FFFF53 の下に、back の不透明な赤 FF211D がある（重ねると昼も夜もオレンジ。#1185）。"""
+        with Image.open(os.path.join(ROOT, "objects", "industry", "steel_chain", "steel_mill.png")) as img:
+            rgba = img.convert("RGBA")
+        half = 2 * 4 * 256   # back の夏・雪。front はその下
+        back = rgba.crop((0, 0, rgba.width, half)).get_flattened_data()
+        front = rgba.crop((0, half, rgba.width, 2 * half)).get_flattened_data()
+        molten = [b for b, f in zip(back, front) if f[:3] == (0xFF, 0xFF, 0x53) and f[3]]
+        self.assertGreaterEqual(len(molten), 500)
+        self.assertEqual(set(molten), {(0xFF, 0x21, 0x1D, 255)})
 
     def test_parts_move(self):
         """動く産業は、表に 4 コマのあるタイルの front がコマの間で違い、灯り（半透明）はどのコマも同じ。動かない産業の front に不透明な画素は無い。"""
