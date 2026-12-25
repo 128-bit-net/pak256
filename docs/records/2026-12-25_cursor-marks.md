@@ -10,7 +10,7 @@
 
 前は置く絵から下へ 44px で、置いた信号の隣にもう 1 本あるように見えた。後は、横の位置がカーソルと重なる置く絵の上の端から 16px 上。OTRP v64、検証の地図。左側通行の行は、信号を左に立てる設定（`signals_on_left`）。
 
-![信号のカーソルの前後](2026-12-25_cursor-marks-screens/sig-compare.png)
+![信号のカーソルの前後](2026-12-25_cursor-marks-screens/sig-compare.jpg)
 
 pak に道路の標識・信号機の物は無い（`obj: roadsign` は信号の 6 フォルダと誘導路の一方通行だけ）。
 
