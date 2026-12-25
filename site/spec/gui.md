@@ -15,9 +15,9 @@ pak に 1 組の絵を、アドオンで差し替えられるかは確かめて�
 
 ![ツールバーと、線路のツールバー](/spec/gui-screen-toolbar.png)
 
-画面は OTRP の最新版、右側通行の地図です（2026-12-25）。
+画面は OTRP の最新版、右側通行の地図です（2026-12-26）。
 
-<!-- 確かめた場所: docs/records/2026-12-01_spec-gui.md、画面は docs/records/2026-12-22_icon-check.md。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物 -->
+<!-- 確かめた場所: docs/records/2026-12-01_spec-gui.md、画面は docs/records/2026-12-22_icon-check.md。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。ツールバー・矢印・建てた直後の画面は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した物 -->
 
 ## 大きさと基準点
 
@@ -440,6 +440,8 @@ Image[3]=sidewalk.0.2
 
 - 次の版
   - 目印の絵を、升いっぱいの赤い枠から、升の中央に立つ赤い看板に替えました（[#1226](https://github.com/128-bit-net/pak256/issues/1226)）。
+  - 主ツールバーに、経路を調べるボタンを足し、停留所の道具などをメニューに足しました（[#1219](https://github.com/128-bit-net/pak256/issues/1219)）。
+- v0.19.1
   - 主ツールバーに、地図を暗く・明るくするボタンを足しました（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）。
   - 土地を上げる・下げるカーソルに、動く頂点の点と矢印を付け、枠を升の位置に合わせました。前は枠が 16px 上に出ていました（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）。
   - 停留所・駅・港・空港の建物と車庫のアイコンに、会社の色を入れました（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）。

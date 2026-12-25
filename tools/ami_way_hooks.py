@@ -154,7 +154,7 @@ def corner_cells(text):
     return new
 
 
-MONO_KINDS = ("monorail", "monorail_elevated", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
+MONO_KINDS = ("monorail", "monorail_elevated", "monorail_bridge", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
 LEVEL_KINDS = MONO_KINDS  # 描いた後に、シート全体の灰色の段を緑にそろえる kind（greys.level_steps）
 # 床まわりと坑口の部品を ami_way_deck.py で描く kind（#953）。灰色の段は、部品のマスク（<名前>_deck.png）の中だけをそろえる（床の線路・路面は変えない）
 DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel")

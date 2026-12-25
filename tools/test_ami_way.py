@@ -109,7 +109,7 @@ class KindTest(unittest.TestCase):
             return ami_way.load_spec(path)
 
     def test_each_kind_with_its_keys(self):
-        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "pole_shift": 11.5,
+        extra = {"profile": {}, "drop": 4, "pier_box": [2.4, 1.6], "pole_shift": 11.5, "pillar": "column",
                  "ways": ["../a", "../b"], "pier": {"base": "ami_x", "offset": 5.0}}
         for kind, keys in ami_way.KINDS.items():
             base = "ami_rail_depot" if kind == "depot" else ami_way.FIXED_BASES.get(kind, "ami_x")
@@ -135,9 +135,25 @@ class KindTest(unittest.TestCase):
             "road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
             "tunnel": ("drop",), "depot": (),
             "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
+            "monorail_bridge": ("pillar",),
             "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
             "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)})
+
+    def test_monorail_bridge_dat_pillar_distance(self):
+        """コミットした橋の dat は、中央の角柱の 2 升ごと（#1222）。"""
+        path = os.path.join(ami_way.ROOT, "infra", "monorail", "pak256_monorail_track_bridge", "pak256_monorail_track_bridge.dat")
+        with open(path, encoding="utf-8") as f:
+            self.assertIn("pillar_distance=2\n", f.read().replace("\r", ""))
+
+    def test_monorail_bridge_pillar(self):
+        """柱の形は column か gate。pillar_distance は形で決まるので、dat に書くと止まる（#1222）。"""
+        base = {"kind": "monorail_bridge", "base": "ami_monorail_straddle_bridge", "dat": self.DAT}
+        for pillar in ami_way.MONO_PILLARS:
+            self.assertTrue(self.load(dict(base, pillar=pillar)))
+        for bad in (base, dict(base, pillar="box"), dict(base, pillar="gate", dat=dict(self.DAT, pillar_distance=2))):
+            with self.assertRaises(SystemExit):
+                self.load(bad)
 
     def test_bad_pole_shift_stops(self):
         for shift in ("11.5", True, [11.5]):
@@ -166,6 +182,8 @@ class KindTest(unittest.TestCase):
                 spec["drop"] = 4
             if "pole_shift" in ami_way.KINDS[kind]:
                 spec["pole_shift"] = 11.5
+            if "pillar" in ami_way.KINDS[kind]:
+                spec["pillar"] = "column"
             self.assertTrue(self.load(dict(spec, base=base)), kind)
             with self.assertRaises(SystemExit):
                 self.load(dict(spec, base="ami_x"))
@@ -409,7 +427,7 @@ class CommittedTest(unittest.TestCase):
             self.assertTrue(refs)
             # 橋と高架の手前の絵（front で始まるキー）は、AMI の並びでは「何も描かない」空のセルを指すことがある。ほかは指すセルに絵が要る
             lines = text.splitlines()
-            if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated"):
+            if ami_way.load_spec(path).get("kind") in ("bridge", "elevated", "road_bridge", "road_elevated", "monorail_bridge"):
                 lines = [l for l in lines if not l.startswith("front")]
             # 架線の奥の絵（柱と腕）は、一部の曲がりと分岐では空。直線（ns・ew）の奥の絵は、柱と腕が要るので確かめる
             # 線路の架線の柱と腕は、東西の直線でも奥の絵に描く（#680。柱を手前の端へずらした #405 では手前の絵に入り、奥の絵が空だった）
@@ -756,6 +774,7 @@ class DatCallTest(unittest.TestCase):
                                ("tunnel", "tunnel a_b a a_b"), ("pier", "pier a_b a_b"), ("depot", "depot a_b"),
                                ("canal", "way a_b a_b front=None"), ("monorail", "way a_b a_b front=None"),
                                ("monorail_elevated", "way a_b a_b front=None"),
+                               ("monorail_bridge", "bridge a_b a a_b"),
                                ("monorail_tunnel", "tunnel a_b a a_b"), ("road_elevated", "way a_b a_b front=True"),
                                ("road_bridge", "bridge a_b a a_b"), ("road_tunnel", "tunnel a_b a a_b"),
                                ("tram", "way a_b a_b front=None"), ("catenary", "wall a_b a_b catenary=True tram=False"),
