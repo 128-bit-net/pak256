@@ -5,6 +5,7 @@
 
 使い方（書き出した表は git に入れる）:
     python -X utf8 objects/signal/rail_signal/draw_signal.py
+  カーソルの高さは PNG から計算するので、render_signals.py で描き直した後にも流す。
   rail_signal/・rail_semaphore/・tram_signal/・monorail_signal/・narrow_signal/・wide_signal/ の 6 つのフォルダに書く。
 """
 import os

@@ -356,7 +356,20 @@ class SignalTest(unittest.TestCase):
             with open(path, encoding="utf-8") as f:
                 value = yaml.safe_load(f)["cursor"]
             self.assertEqual(value, draw_signal.cursor_value(spec), path)
-            check(path, value, draw_signal.placed_cells(spec), spec["key"])
+            # 置く絵の一覧と左に立てる地図のずれは、表を書く側を借りずに書く（落とし・符号の誤りを見つける）
+            sheet = load_sheet(path)
+            rows = sheet.height // 256
+            placed = []
+            for row in [0] + list(range(2, rows)):
+                for col in range(sheet.width // 256):
+                    if not mask(sheet, (row, col)).getbbox():
+                        continue
+                    facing = "nswe"[col % 4] if row == 0 else ("ne", "es", "nw", "sw")[col // 2][col % 2]
+                    x, y = {"n": (-8, -4), "s": (8, 4), "e": (8, -4), "w": (-8, 4)}[facing]
+                    left = spec["offset_left"]
+                    placed += [(row, col, 0, 0), (row, col, x * left, y * left)]
+            self.assertEqual(sorted(placed), sorted(draw_signal.placed_cells(spec)), spec["key"])
+            check(path, value, placed, spec["key"])
         path = os.path.join(ROOT, "objects", "airport", "oneway_sign", "oneway_sign.yaml")
         with open(path, encoding="utf-8") as f:
             value = yaml.safe_load(f)["cursor"]

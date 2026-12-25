@@ -18,6 +18,10 @@ GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`nam
 
 駅・停留所・港・駅舎・空港の建物のカーソルは、`tools/station_cursors.py` が建物の絵から作る（[stations.md](stations.md) の「置くときのカーソル」）。車庫のカーソルは dat の `cursor=`（[#553](https://github.com/128-bit-net/pak256/issues/553)・[#956](https://github.com/128-bit-net/pak256/issues/956)）。
 
+## 信号と標識のカーソル
+
+信号と誘導路の一方通行の標識のカーソルは、横の位置がカーソルと重なる置く絵の上の端から 16px 上に、カーソルの絵の下の端が来るように上げる（平地では重ならない。高い信号ほど高く上がる。#1162）。量は `tools/tool_art.py` の `cursor_above` が絵から計算し、表の位置指定に書く。
+
 ## 置いた物
 
 | Obj | Name | 置いた dat | セル | 中身 |
