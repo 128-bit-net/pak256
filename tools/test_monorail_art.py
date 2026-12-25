@@ -1,4 +1,4 @@
-"""モノレールの軌道・高架・トンネルの絵に、灰色のまだら（#942）が無いことの検査（加工そのものの検査は test_greys.py）。MIT License。
+"""モノレールの軌道・高架・橋・トンネルの絵に、灰色のまだら（#942）が無いことの検査（加工そのものの検査は test_greys.py）。MIT License。
 
 本体は色を 8 段きざみに落とす。灰色の赤と緑が段の境の両側に分かれると、赤が 1 段上の画素が散って、まだらに見える。
 コミット済みの PNG で、その画素の割合を見る。
@@ -10,7 +10,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHEETS = [f"infra/monorail/{name}/{name}.png" for name in
-          ("pak256_monorail_track", "pak256_monorail_track_elev", "pak256_monorail_track_tunnel")]
+          ("pak256_monorail_track", "pak256_monorail_track_elev", "pak256_monorail_track_tunnel", "pak256_monorail_track_bridge")]
 CLEAR = (231, 255, 255)
 GREY_RANGE = 32  # 3 色の差がこれ以下なら灰色とみなす
 LIMIT = 0.01
