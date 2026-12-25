@@ -53,7 +53,7 @@ POD_S, POD_LEN, POD_R = 10.5, 6.5, 1.25
 TOP_R, TOP_A0, TOP_A1, TOP_Z = 1.3, 0.79 * L, 0.95 * L, ZT + 1.0
 FIN_T, FIN_T_HEAD = 0.24, 0.45   # 垂直尾翼の厚さ（se・nw は端から見て 2〜3px に読める厚さ。docs/art-style.md の 7 章）
 LINE_W, BOOT_W = 0.34, 0.8
-# 細部の位置（#1240。a は機首からの距離）。扉は窓の真ん中に合わせて、その窓を抜く。継ぎ目は窓と窓の間: 機首の後ろ・主翼の付け根の前と後ろ・尾のすぼまりの始まり
+# 細部の位置（#1240。a は機首からの距離）。先頭の扉は窓の列の外、ほかの扉は窓の真ん中に合わせて、その窓を抜く。継ぎ目は窓と窓の間: 機首の後ろ・主翼の付け根の前と後ろ・尾のすぼまりの始まり
 DOOR_A = (8.3, 17.225, 31.225, 42.225)
 DOOR_Z = (ZC - 0.5, ZC + 1.4)
 SEAM_A = (11.725, 18.725, 29.725, 44.6)
@@ -153,25 +153,21 @@ def detail_marks(front):
     return wing, fin
 
 
-def refine(m, head_on, front):
-    """できた材質に細部の印を重ねる（#1240。A.refine）。形は足さないので輪郭は変わらない"""
-    # 正面・真後ろでは扉の面が縁の線になり、枠が胴の縁の点に見えるので描かない
-    doors = [] if head_on else A.door_marks([X(a) for a in DOOR_A], *DOOR_Z)
-    lines = A.seam_marks([A.line_x(X(a)) for a in SEAM_A]) + doors
-    A.refine(m["fus"], lines)
-    A.lines_on_company(m["stripe"], lines)
-    A.refine(m["skin"], A.nacelle_marks(X(le_a(POD_S) - 3.2), POD_LEN) + A.nacelle_marks(X(TOP_A0), TOP_A1 - TOP_A0, seams=(0.33, 0.62)))
-    A.refine(m["cockpit"], A.windshield_post(fus, X(3.2 * K), X(2.2 * K), 0.52, front))
-    A.refine(m["wing"], A.fairing_marks(wing_edges, 3.5) + A.wing_panel_marks(wing_edges, (R, TIP_ROUND), (7.6, 12.2, 17.6), front=0.78, rear=0.4)
-             + A.spoiler_marks(wing_edges, ((4.4, 6.0), (6.3, 7.9), (8.6, 10.2), (10.5, 12.1)), 0.25, 0.37)
-             + A.flap_rail_marks(wing_edges, (5.2, 8.2, 11.4)))
+def refine(m, head_on):
+    """細部の印（#1240。A.refine_airliner）"""
+    A.refine_airliner(m, head_on, [X(a) for a in DOOR_A], DOOR_Z, [X(a) for a in SEAM_A],
+                      pods=((X(le_a(POD_S) - 3.2), POD_LEN, (0.45,)), (X(TOP_A0), TOP_A1 - TOP_A0, (0.33, 0.62))),
+                      windshield=(fus, X(3.2 * K), X(2.2 * K)), edges=wing_edges,
+                      wing=dict(fairing=3.5, span=(R, TIP_ROUND), ribs=(7.6, 12.2, 17.6),
+                                spoilers=((4.4, 6.0), (6.3, 7.9), (8.6, 10.2), (10.5, 12.1)), rails=(5.2, 8.2, 11.4)),
+                      band="stripe")   # 尾の端は細い円錐で、補助動力の排気口は描かない（排気口は 3 発目が見せる）
 
 
 def materials(front=False, head_on=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("dc10_fus", FINISH, upper_white=ZC + 0.08)
-    m["skin"] = A.skin("dc10_skin", FINISH)                       # ナセル・柱
+    m["skin"] = A.skin("dc10_skin", FINISH)                       # ナセル
     m["wing"] = A.skin("dc10_wing", FINISH, marks=wing_marks)     # 主翼・水平尾翼
     m["tail"] = A.paint("dc10_tail_front" if front else "dc10_tail", TAIL, marks=fin_marks)
     A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
@@ -179,12 +175,12 @@ def materials(front=False, head_on=False):
     A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("dc10_glass", (0.022, 0.032, 0.048))
     m["cockpit"] = A.glass("dc10_cockpit", (0.022, 0.032, 0.048))   # 正面の窓（桟を入れる）
-    m["fair"] = A.skin("dc10_fair", FINISH)   # 翼の付け根の覆い
+    m["plain"] = A.skin("dc10_plain", FINISH)   # エンジンの柱・翼の付け根の覆い（印を入れない）
     m["engine"] = mat("dc10_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("dc10_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)
     m["tire"] = mat("dc10_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("dc10_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
-    refine(m, head_on, front)
+    refine(m, head_on)
     return m
 
 
@@ -215,7 +211,7 @@ def wings(P, m):
             t = 0.12 + (0.09 - 0.12) * min(1.0, (s - 0.9) / (HALF - 0.9))
             st.append((sign * s, le, le - te, wing_z(s), t))
         A.surface(f"wing{sign}", st, m["wing"], P, camber=0.02)
-    A.wing_fillet("fair", fus, wing_edges, wing_z, 0.12, m["fair"], P)
+    A.wing_fillet("fair", fus, wing_edges, wing_z, 0.12, m["plain"], P)
 
 
 def engines(P, m):
@@ -227,7 +223,7 @@ def engines(P, m):
         A.jet_nacelle(f"e{sign}", X(nf), y, zc, POD_LEN, POD_R, m, P, back=0.66, cone=0.45)
         # 柱: 下はナセルの中、上は翼の中。前の縁はナセルの前から 1.2m、翼の前の縁の 0.3m 後ろへ後退する
         A.pylon(f"py{sign}", y, (zc + POD_R - 0.15, X(nf + 1.2), POD_LEN - 1.9), (wing_z(POD_S) + 0.05, X(le + 0.3), 2.6),
-                m["skin"], P, t=0.3)
+                m["plain"], P, t=0.3)
     # 3 発目: 垂直尾翼の根元を貫くナセル（前の口は尾翼の前、後ろの排気は尾の上。間は尾翼の板がつなぐ）
     A.jet_nacelle("e0", X(TOP_A0), 0.0, TOP_Z, TOP_A1 - TOP_A0, TOP_R, m, P, back=0.8)
 

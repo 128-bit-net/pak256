@@ -141,18 +141,14 @@ def detail_marks(front):
     return wing, fin
 
 
-def refine(m, head_on, front):
-    """できた材質に細部の印を重ねる（#1240。A.refine）。形は足さないので輪郭は変わらない"""
-    # 正面・真後ろでは扉の面が縁の線になり、枠が胴の縁の点に見えるので描かない
-    doors = [] if head_on else A.door_marks([X(a) for a in DOOR_A], *DOOR_Z)
-    lines = A.seam_marks([A.line_x(X(a)) for a in SEAM_A]) + doors
-    A.refine(m["fus"], lines + A.tail_exhaust_marks(X(L)))
-    A.lines_on_company(m["fus"], lines)
-    A.refine(m["cockpit"], A.windshield_post(fus, X(3.9), X(2.6), 0.52, front))
-    A.refine(m["skin"], A.nacelle_marks(X(ENG_A0), ENG_A1 - ENG_A0))
-    A.refine(m["wing"], A.fairing_marks(wing_edges, 3.6) + A.wing_panel_marks(wing_edges, (R, TIP_ROUND), (9.8, 16.4, 23.5), front=0.78, rear=0.4)
-             + A.spoiler_marks(wing_edges, ((4.6, 6.8), (7.2, 9.4), (10.6, 12.8), (13.2, 15.4), (15.8, 18.0)), 0.25, 0.37)
-             + A.flap_rail_marks(wing_edges, (5.8, 10.0, 14.3, 18.6)))
+def refine(m, head_on):
+    """細部の印（#1240。A.refine_airliner）"""
+    A.refine_airliner(m, head_on, [X(a) for a in DOOR_A], DOOR_Z, [X(a) for a in SEAM_A],
+                      pods=((X(ENG_A0), ENG_A1 - ENG_A0, (0.45,)),),
+                      windshield=(fus, X(3.9), X(2.6)), edges=wing_edges,
+                      wing=dict(fairing=3.6, span=(R, TIP_ROUND), ribs=(9.8, 16.4, 23.5),
+                                spoilers=((4.6, 6.8), (7.2, 9.4), (10.6, 12.8), (13.2, 15.4), (15.8, 18.0)), rails=(5.8, 10.0, 14.3, 18.6)),
+                      fus_marks=A.tail_exhaust_marks(X(L)))
 
 
 def materials(front=False, head_on=False):
@@ -171,7 +167,7 @@ def materials(front=False, head_on=False):
     m["hub"] = mat("b777_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)
     m["tire"] = mat("b777_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("b777_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
-    refine(m, head_on, front)
+    refine(m, head_on)
     return m
 
 

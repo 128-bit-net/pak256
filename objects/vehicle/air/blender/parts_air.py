@@ -14,7 +14,7 @@
 - ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`。
 - 会社の色（#822）: `company_tail`（尾翼を色1。区切り線・前の縁の帯は 1 段下で残す）・`company_band`（窓の下の帯の材質を色1）・`company_fus_band`（帯の無い機は、胴の窓の下に高さと前後の範囲で帯を入れる）。
   会社の色の面の下は灰 `UNDER`。脚は描かない（#805）。
-- 細部（#1240）: `refine` が、できた材質に扉・継ぎ目・エンジンの輪・翼の板などの印を重ねる（`door_marks`・`seam_marks`・`nacelle_marks`・`wing_panel_marks` など）。
+- 細部（#1240）: `refine` が、できた材質に扉・継ぎ目・エンジンの輪・翼の板などの印を重ねる（`door_marks`・`seam_marks`・`nacelle_marks`・`wing_panel_marks` など）。旅客機はまとめて `refine_airliner`。
   形を足すのは翼の付け根の覆い `wing_fillet` だけ。会社の色の帯の上の線は `lines_on_company`。
 - 材質: 地肌の仕上げ `skin`（磨いたアルミ・つや消しの銀・上半分が白の塗装）。
 """
@@ -694,6 +694,7 @@ def company_fus_band(m, z, x):
 DOOR_K = 0.45    # 扉の輪郭とエンジンの輪の線。線形の値で、画面の色では地の色の約 0.7 倍
 SEAM_K = 0.62    # 外板の継ぎ目。扉より弱く、画面の色で地の色の 0.82〜0.88 倍（濃いと、胴の輪が先に目に入る）
 SEAM_W = 0.17    # 線の幅（m）。真横の向きで約 1.2px（1px を切ると、向きによって途切れる）
+DOOR_W = 1.05    # 扉の幅（m）
 _FAR = 60.0      # 帯の多角形の、効かせない向きの端（機体より遠く）
 
 
@@ -759,6 +760,9 @@ def refine(m, marks):
 
 def lines_on_company(m, marks):
     """会社の色の帯の材質 m（company_band・company_fus_band の後に呼ぶ）で、印の所の段を 1 つ下げる（扉と継ぎ目の線が、帯の所で途切れないように）"""
+    if not marks:
+        return m
+
     def extra(N, L, obj, v):
         acc = None
         for mask in _mark_masks(N, L, obj, marks):
@@ -789,13 +793,13 @@ def seam_marks(xs, w=SEAM_W, k=SEAM_K):
     return [x_band(x - w / 2, x + w / 2, k) for x in xs]
 
 
-def door_marks(xs, z0, z1, width=1.05, w=SEAM_W, k=DOOR_K):
+def door_marks(xs, z0, z1, width=DOOR_W, w=SEAM_W, k=DOOR_K):
     """乗降扉の輪郭（両側）: 真ん中の前後の位置 xs ごとに、高さ z0..z1・幅 width の枠の線。窓の列の上に置くときは、
     窓の真ん中に合わせて、その窓を抜く（windows_beside_doors。残すと、枠と窓がずれて重なって見える）"""
     return [([(x - width / 2, z0), (x + width / 2, z0), (x + width / 2, z1), (x - width / 2, z1)], k, w, "xz") for x in xs]
 
 
-def windows_beside_doors(spans, doors, width=1.05):
+def windows_beside_doors(spans, doors, width=DOOR_W):
     """客室の窓の列 spans（cabin_windows の形）から、扉（真ん中の x が doors、幅 width）に掛かる窓を抜く。残りの窓の位置は変えない"""
     return [s for s in spans if all(s[1] < x - width / 2 or s[0] > x + width / 2 for x in doors)]
 
@@ -814,7 +818,7 @@ def nacelle_marks(xf, length, seams=(0.45,), lip=0.26, ring=0.2, nozzle=0.62, li
 
 def windshield_post(prof, x0, x1, th, head_on, color=(0.36, 0.37, 0.39), w=0.2, n=2.2):
     """操縦席の窓の桟（左右 1 本ずつ。窓だけに使う材質に掛ける）。x0..x1 は窓の前後、th は上（0）から真ん中までの角。暗いガラスの上なので明るい灰。
-    画面で縦に立つ線になるように、正面（head_on）は前後に、ほかの向きは胴を回る向きに引く（正面で回る向きに引くと、窓が上下 2 段に見えた）"""
+    画面で縦に立つ線になるように、正面・真後ろ（head_on。se・nw）は前後に、ほかの向きは胴を回る向きに引く（se・nw で回る向きに引くと、窓が上下 2 段に割れて見える）"""
     if not head_on:
         return [x_band((x0 + x1) / 2 - w / 2, (x0 + x1) / 2 + w / 2, color)]
     y0, y1 = (abs(body_point(prof, x, math.pi / 2 - th, n)[1]) for x in (x0, x1))
@@ -898,3 +902,23 @@ def wing_fillet(name, prof, edges, wing_z, thick, m, parent, camber=0.02, out=0.
                 faces.append((p, p + 1, p + nt + 2, p + nt + 1))
         objs.append(mesh(f"{name}{sign}", verts, faces, m, parent, smooth=range(len(faces))))
     return objs
+
+
+def refine_airliner(m, head_on, doors, door_z, seams, pods, windshield, edges, wing, band="fus", fus_marks=()):
+    """できた材質の辞書 m に、旅客機の細部の印をまとめて重ねる（#1240）。形は足さないので輪郭は変わらない。head_on は正面・真後ろ（se・nw）か。
+    使う材質: "fus"（胴）・"skin"（ナセルだけ。柱や覆いには別の材質を使う）・"cockpit"（正面の窓だけ）・"wing"・band（会社の色の帯がある材質）。
+    doors・seams: 扉の真ん中と胴の継ぎ目の x の並び。door_z: 扉の (下, 上)
+    pods: ナセルごとの (前の口の x, 長さ, 継ぎ目の割合の並び)。左右の対は 1 つでよい
+    windshield: (胴の断面, 後ろの x, 前の x)
+    edges・wing: 主翼の平面形と、dict(fairing = 付け根の覆いの外の縁の s, span = 板の境の s の範囲, ribs = 弦の向きの線の s,
+    spoilers = 板ごとの s の範囲, rails = フラップのレールの覆いの s)
+    fus_marks: 胴に足すほかの印（尾端の排気口 tail_exhaust_marks など）"""
+    # 正面・真後ろでは扉の面が縁の線になり、枠が胴の縁の点に見えるので描かない
+    lines = seam_marks([line_x(x) for x in seams]) + ([] if head_on else door_marks(doors, *door_z))
+    refine(m["fus"], lines + list(fus_marks))
+    lines_on_company(m[band], lines)
+    refine(m["skin"], [mark for xf, length, at in pods for mark in nacelle_marks(xf, length, seams=at)])
+    prof, x0, x1 = windshield
+    refine(m["cockpit"], windshield_post(prof, x0, x1, 0.52, head_on))
+    refine(m["wing"], fairing_marks(edges, wing["fairing"]) + wing_panel_marks(edges, wing["span"], wing["ribs"], front=0.78, rear=0.4)
+           + spoiler_marks(edges, wing["spoilers"], 0.25, 0.37) + flap_rail_marks(edges, wing["rails"]))
