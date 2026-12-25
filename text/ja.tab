@@ -731,3 +731,45 @@ CATEGORY_06
 長尺貨物
 CATEGORY_07
 農産物
+remove halt
+停留所を撤去
+goods route search
+経路を調べる
+Pax route search
+経路を調べる
+From halt:
+出発の停留所:
+To halt:
+到着の停留所:
+From (x,y):
+出発の座標 (x,y):
+To (x,y):
+到着の座標 (x,y):
+Search
+検索
+Swap
+入れ替え
+Show Non-Traveled Section
+乗らない区間も表示
+Enter halt names or tile coordinates (x,y) and press Search.
+停留所の名前かタイルの座標 (x,y) を入力して、検索を押してください。
+No connection found!
+つながりが見つかりません。
+(walk)
+（徒歩）
+No halt found at From coordinate.
+出発の座標に停留所がありません。
+From halt not found.
+出発の停留所が見つかりません。
+No halt found at To coordinate.
+到着の座標に停留所がありません。
+To halt not found.
+到着の停留所が見つかりません。
+No route found!
+経路が見つかりません。
+Total:
+合計:
+The station cannot be removed.
+この停留所は撤去できません。
+Some stations cannot be removed.
+撤去できない停留所があります。

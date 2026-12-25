@@ -442,6 +442,161 @@ def shifted(draw, mark, dx=-5.0, dy=-5.0, k=1.0):
     return f
 
 
+# ---------------------------------------------------------------- 産業・停留所・編集の道具（#1219）
+
+def g_clear_reservation(c):
+    """線路の予約を消す: 予約で赤く塗った区間と、× の丸。撤去と同じ赤の地。"""
+    ip.rail(c.at(-3, -3))
+
+    def zone(k, col):
+        k.poly([(8 - 14, 27.5 - 7), (34 - 14, 14.5 - 7), (34 + 14, 14.5 + 7), (8 + 14, 27.5 + 7)], col)
+
+    def painted(k):
+        q = k.at(-3, -3)
+        ip.band(q, 13.5, YEL)
+        for i in range(-9, 13):
+            ip.along(q, i * 6 - 1.5, 3, 9.5, 0, ORG2)
+    c.clip(zone, painted)
+    badge(c, "x")
+
+
+def g_remove_halt(c):
+    """停留所を消す: 停留所と × の丸。撤去と同じ赤の地。"""
+    small_shelter(c, 0, -1, 0.92)
+    badge(c, "x")
+
+
+def g_pipette(c):
+    """ピペット: 斜めのスポイトと、先の滴。"""
+    c.line([(15, 33), (30, 18)], 9.6, INK)
+    c.line([(15, 33), (30, 18)], 6.6, W)
+    c.line([(16, 32), (23, 25)], 6.6, YEL)
+    c.line([(13, 35), (10, 38)], 4.6, INK)
+    c.line([(13, 35), (10.5, 37.5)], 2.4, W)
+    c.line([(26, 14), (34, 22)], 7.2, INK)
+    c.line([(35, 13), (39, 9)], 12, INK)
+    c.line([(26, 14), (34, 22)], 4.4, YEL2)
+    c.line([(35, 13), (39, 9)], 9, YEL2)
+    c.ell(8, 42, 3.4, INK)
+    c.ell(8, 42, 2.2, YEL)
+
+
+def g_route_search(c):
+    """経路を調べる: 虫めがねの中に、2 点を結ぶ経路。"""
+
+    def route(k, x, y):
+        pts = [(x - 8, y + 5), (x - 1, y + 5), (x + 1, y - 5), (x + 8, y - 5)]
+        k.line(pts, 3.4, INK)
+        k.line(pts, 1.8, YEL)
+        for px, py in (pts[0], pts[-1]):
+            k.ell(px, py, 3.2, INK)
+            k.ell(px, py, 2.0, W)
+
+    ip.magnifier(c, route)
+
+
+def arrow2(c, x, y, deg, length=15):
+    arrow(c, x, y, deg, length, 5.6, 7.6, 8, YEL, under=INK)
+
+
+def small_shelter(c, x, y, k):
+    ip.shelter(c, x, y, k)
+
+
+def g_stop_move(c):
+    """停留所を移す: 停留所と、横へ向く矢印。"""
+    small_shelter(c, 1, 0, 0.62)
+    small_shelter(c, 17.5, 17, 0.62)
+    arrow2(c, 33, 12, 135, 16)
+
+
+def g_stop_merge(c):
+    """停留所をまとめる: 2 つの停留所と、向き合う矢印。"""
+    small_shelter(c, -0.5, 1, 0.54)
+    small_shelter(c, 22.5, 20, 0.54)
+    arrow2(c, 33, 12, 225, 14)
+    arrow2(c, 15, 36, 45, 14)
+
+
+def g_stop_public(c):
+    """停留所・道を公共の物にする: 停留所と、みんなの丸（人 2 人）。"""
+    ip.shelter(c, -4.5, -4.5, 0.92)
+    c.ell(35.8, 35.8, 10.8, W)
+    c.ell(35.8, 35.8, 9, (58, 132, 214))
+    blue = (58, 132, 214)
+    for x, y, k in ((39.2, 34, 0.8), (33.2, 36, 1.0)):        # 後ろの人と、前の人（青い縁で分ける）
+        c.ell(x, y - 3, 3.0 * k + 0.9, blue)
+        c.rect(x - 4.6 * k - 0.9, y + 0.1, x + 4.6 * k + 0.9, y + 6.2, blue, 3)
+        c.ell(x, y - 3, 3.0 * k, W)
+        c.rect(x - 4.6 * k, y + 1, x + 4.6 * k, y + 5.6, W, 2.6 * k)
+
+
+def g_rotate_building(c):
+    """建物を回す: 家と、回る矢印。"""
+    ip.house(c, 7, 8, 0.7)
+    ip.turn_arrow(c, 24, 24, 18, 200, 470, 4.6, 7.4, YEL, YEL2)
+
+
+def g_make_script(c):
+    """スクリプトを作る: 地図の範囲（点線の枠）と波かっこ。"""
+    block(c, 29, 20, 4)
+    for a, b in (((4, 29), (24, 19)), ((24, 19), (44, 29)), ((44, 29), (24, 39)), ((24, 39), (4, 29))):
+        for t in (0.08, 0.42, 0.76):
+            c.line([mix(a, b, t), mix(a, b, t + 0.16)], 2.2, W)
+    g_script(c.at(9, -1.5, 0.62))
+
+
+def g_increase_industry(c):
+    """産業を増やす: 工場と + の丸。"""
+    g_factory(c.at(-3, -0.5, 0.88))
+    badge(c, "plus")
+
+
+def g_edit_factory(c):
+    """産業を建てる窓: 工場と鉛筆（名所・建物・木の編集と同じ印）。"""
+    g_factory(c.at(-3, -0.5, 0.88))
+    badge(c, "edit")
+
+
+def g_link_factory(c):
+    """産業をつなぐ: 2 つの工場と、左上から右下へ 1 本でつなぐ線。"""
+    g_factory(c.at(1, -2, 0.55))
+    g_factory(c.at(21, 21, 0.55))
+    path = [(12, 27), (12, 37), (24, 37)]
+    c.line(path, 4.4, INK)
+    c.line(path, 2.6, YEL)
+    for x, y in (path[0], path[-1]):
+        c.ell(x, y, 3.6, INK)
+        c.ell(x, y, 2.4, W)
+
+
+def g_step_year(c):
+    """年を進める: めくるカレンダーと、先へ向く矢印。"""
+    c.srect(5, 8, 37, 40, W, W2, 1.6, 2.5)
+    c.rect(5, 8, 37, 16, RED, 2.5)
+    c.rect(5, 13, 37, 16, RED)
+    for x in (12, 30):
+        c.rect(x - 1.6, 4.5, x + 1.6, 12, W2, 1.4)
+    for y in (21, 27.5, 34):
+        for x in (10, 18, 26):
+            c.rect(x, y - 2, x + 4.6, y + 2, TXT)
+    c.ell(35.8, 35.8, 10.8, W)
+    c.ell(35.8, 35.8, 9, (58, 158, 72))
+    c.poly([(30.5, 33), (35.5, 33), (35.5, 29.5), (42.5, 35.8), (35.5, 42.1), (35.5, 38.6), (30.5, 38.6)], W)
+
+
+def g_hide_cursor(c):
+    """カーソルの下の物を隠す: 点線の家と、マウスの矢印。"""
+    pts = [(24, 6), (42, 22), (37, 22), (37, 41), (11, 41), (11, 22), (6, 22)]
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        n = max(1, int(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 / 7))
+        for i in range(n):
+            c.line([mix(a, b, (i + 0.15) / n), mix(a, b, (i + 0.65) / n)], 2.6, W)
+    cur = [(22, 18), (22, 39), (27.5, 34), (31.5, 43), (36, 41), (32, 32.5), (39, 32)]
+    c.line(cur + cur[:2], 3, INK)
+    c.poly(cur, YEL)
+
+
 # ---------------------------------------------------------------- ツールバーの行
 
 def slope_block(c, code, level, cy=27, depth=5, face=GRN, half=10):
@@ -720,19 +875,30 @@ ICONS = {
     ("general", 3): ip.lower_land,
     ("general", 5): g_restore,
     ("general", 6): g_marker,
+    ("general", 7): g_clear_reservation,
     ("general", 9): g_add_city,
     ("general", 11): g_plant,
+    ("general", 26): g_link_factory,
     ("general", 28): ip.padlock,
     ("general", 29): g_car,
     ("general", 30): g_forest,
+    ("general", 31): g_stop_move,
+    ("general", 32): g_stop_public,
     ("general", 33): g_wayobj_remove,
     ("general", 35): ip.buy_house,
+    ("general", 40): g_rotate_building,
+    ("general", 41): g_stop_merge,
+    ("general", 47): g_make_script,
+    ("general", 48): g_remove_halt,
+    ("general", 51): g_pipette,
     # 1 回押す道具（SIMPLE_TOOL）
     ("simple", 0): g_pause,
     ("simple", 1): g_ff,
     ("simple", 2): g_camera,
+    ("simple", 3): g_increase_industry,
     ("simple", 4): g_undo,
     ("simple", 5): g_player,
+    ("simple", 6): g_step_year,
     ("simple", 8): zoom(True),
     ("simple", 9): zoom(False),
     ("simple", 10): g_coverage,
@@ -746,6 +912,7 @@ ICONS = {
     ("simple", 20): g_tooltips,
     ("simple", 33): g_reservation,
     ("simple", 34): g_owner,
+    ("simple", 35): g_hide_cursor,
     # 窓を開く道具（DIALOGE_TOOL）
     ("dialog", 0): g_help,
     ("dialog", 1): g_options,
@@ -767,6 +934,7 @@ ICONS = {
     ("dialog", 17): g_goods,
     ("dialog", 18): g_factory,
     ("dialog", 19): ip.tower,
+    ("dialog", 20): g_edit_factory,
     ("dialog", 21): g_edit_attraction,
     ("dialog", 22): g_edit_house,
     ("dialog", 23): g_edit_tree,
@@ -780,6 +948,7 @@ ICONS = {
     ("dialog", 33): g_vehicles,
     ("dialog", 34): g_script,
     ("dialog", 35): g_edit_bush,
+    ("dialog", 36): g_route_search,
     # 36 以降は OTRP 専用（本家 125.0.1 では別の道具）。37〜40 だけ menuconf.tab の一覧の段に入れた（docs/config.md の「ツールの番号」。#611・#626）
     ("dialog", 37): shifted(ip.rail, "edit"),
     ("dialog", 38): shifted(ip.mast, "edit", 0, 0),
@@ -841,6 +1010,8 @@ ICONS = {
 
 BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は見分けやすい色、明るさは 1 回押す道具の橙）
     ("general", 1): REMOVE_BG,
+    ("general", 7): REMOVE_BG,
+    ("general", 48): REMOVE_BG,
     ("general", 33): REMOVE_BG,   # 架線の撤去も、ほかの撤去と同じ赤
     **{("bar", n): REMOVE_BG for n in (20, 46, 47, 49, 53, 56, 58, 60)},
     ("bar", 30): WATER_BG,

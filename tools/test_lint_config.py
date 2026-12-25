@@ -49,6 +49,17 @@ class LintConfigTest(unittest.TestCase):
             errs = lint_config.lint(os.path.join(d, "c"))
             self.assertTrue(any("air_wt" in e for e in errs), errs)
 
+    def test_shortcut_key_used_twice(self):
+        # 定義の行どうし、定義の行とツールバーの行、`#44` と `,` の書き方違い
+        for line in ("general_tool[28] = 28,7,,a\n", "toolbar[2][23]=general_tool[5],,(\n", "toolbar[2][23]=general_tool[5],,#46\n"):
+            with self.subTest(line=line):
+                errors = lint_config.check_shortcut_keys(lint_config.read_lines(os.path.join(CONFIG, "menuconf.tab")) + [(999, line.rstrip())])
+                self.assertEqual(len(errors), 1, errors)
+
+    def test_shortcut_key_same_tool_twice_is_fine(self):
+        lines = [(1, "dialog_tool[22] = 22,&"), (2, "toolbar[12][5]=dialog_tool[22],,&")]
+        self.assertEqual(lint_config.check_shortcut_keys(lines), [])
+
     def test_mismatched_tool_id_definition(self):
         self.edit("menuconf.tab", lambda t: t + "simple_tool[40] = 40,\n")
         self.assertFails("番号が違う道具")
@@ -60,9 +71,17 @@ class LintConfigTest(unittest.TestCase):
                 self.assertEqual(lint_config.TOOL_ID_LIMITS[kind], limit)
                 ok = lint_config.check_menuconf([(1, f"{kind}[{limit - 1}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertEqual([e for e in ok if "番号が違う" in e], [])
-                # 上限の番号そのもの（dialog_tool は 36）は失敗する。許す番号（dialog_tool 37〜40。#626）は下の別のテスト
-                ng = lint_config.check_menuconf([(1, f"{kind}[{limit}] = 1,"), (2, "toolbar[0][0]=-")])
+                # 上限以上で許していない最初の番号は失敗する（許す番号は general 48・51、dialog 36〜40。下の別のテスト）
+                first = next(n for n in range(limit, 100) if n not in lint_config.ALLOWED_BEYOND_LIMIT.get(kind, ()))
+                ng = lint_config.check_menuconf([(1, f"{kind}[{first}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertTrue(any("番号が違う" in e for e in ng), ng)
+
+    def test_general_tool_allowed_numbers(self):
+        # 停留所の撤去 48・ピペット 51 だけ通り、ほかの 48 以降は失敗する（#1219）
+        self.assertEqual(sorted(lint_config.ALLOWED_BEYOND_LIMIT["general_tool"]), [48, 51])
+        for n, ok in ((48, True), (49, False), (50, False), (51, True), (52, False)):
+            errors = lint_config.check_menuconf([(1, f"general_tool[{n}] = 1,"), (2, f"toolbar[0][0]=general_tool[{n}]")])
+            self.assertEqual(not any("番号が違う" in e for e in errors), ok, (n, errors))
 
     def test_dialog_tool_allowed_numbers(self):
         # 一覧の窓の 37〜40 だけ通り、41 は失敗する（#626）
@@ -76,8 +95,8 @@ class LintConfigTest(unittest.TestCase):
         self.assertTrue(any("番号が違う" in e for e in ng), ng)
 
     def test_mismatched_tool_id_in_toolbar(self):
-        self.edit("menuconf.tab", lambda t: t.replace("toolbar[0][2]=general_tool[0]", "toolbar[0][2]=general_tool[48],1"))
-        self.assertFails("general_tool[48] は本家")
+        self.edit("menuconf.tab", lambda t: t.replace("toolbar[0][2]=general_tool[0]", "toolbar[0][2]=general_tool[49],1"))
+        self.assertFails("general_tool[49] は本家")
 
     def test_space_around_equal_in_toolbar(self):
         self.edit("menuconf.tab", lambda t: t.replace("toolbar[0][2]=general_tool[0]", "toolbar[0][2] = general_tool[0]"))
