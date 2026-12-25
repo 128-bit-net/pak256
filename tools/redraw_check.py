@@ -31,6 +31,9 @@
   理由を出す。--list は流さずに同じ物を出す。つながりの追い方は tools/redraw_select.py。
     python -X utf8 tools/redraw_check.py --blender --changed --list
     python -X utf8 tools/redraw_check.py --blender --changed
+- 場面が同じ物は描かない（#1143。--changed のときだけ。--exact では使わない）: 変わったのが Blender の中だけで読むモデル・部品なら、
+  基点の写し（build/redraw/scene/）と今の木の両方で描かずに組み、場面の中身が同じ物は描かない（tools/redraw_scene.py）。描き方の関数・
+  後の処理・.py 以外が変わったときや、比べられないときは、今までどおり描く。--no-scene で、選んだ物を全部描く。
 - --changed を使わず全部を流す時（名前も --changed も付けない）: Blender・GPU の版やドライバを替えた、NEAR_* の幅を替えた（--changed も全部を選ぶ）、
   Pillow などの描く道具の版を替えた、選び方（tools/redraw_select.py）が間違っている疑いがあるとき。
 - 名前で絞る（#932）: --blender の後に、描くスクリプトのパス・フォルダ・名前の一部を並べると、どれかに合う物だけを流す（--changed とは一緒に使えない）。
@@ -717,13 +720,14 @@ def pick_changed(root, scripts, base=None):
 
 
 def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render=render_blender, exact=False, names=(),
-                  list_only=False, changed=False, base=None, resume=False):
+                  list_only=False, changed=False, base=None, resume=False, scene=False):
     """Blender で描く物を描き直して差を確かめる。終了コードは check と同じ。Blender が要る（CI では流さない）。
     Blender は同時に 1 本ずつ流す（枠は tools/blender/render.py が取る）。
     exact: CPU に固定して、画素まで完全一致を見る。省くと既定の装置（GPU）で描き、GPU と CPU の差の幅を許す（report の near）。
     names: 流すスクリプトを絞る（match_blender）。list_only: 流さずに、流す物を出す。
     changed: 変わったファイルを使うスクリプトに絞る（pick_changed。base はその基点）。
-    resume: 同じ描く元で差が無かった物を飛ばす。"""
+    resume: 同じ描く元で差が無かった物を飛ばす。
+    scene: 場面の中身が基点と同じ物は描かない（redraw_scene.py。changed のときだけ。exact では使わない）。True か、Scene の代わりの物。"""
     total = len(units(root, scripts))
     if changed:
         picked, unmatched, partial = pick_changed(root, scripts, base), [], {}
@@ -768,11 +772,24 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         return 2
     if skip:
         print(f"[redraw] --resume: 前に差が無かった {len(skip)} 本を飛ばす", flush=True)
+    if scene is True:
+        import redraw_scene
+
+        scene = redraw_scene.Scene(root, BLENDER_SCRIPTS, lambda s: split_keys(root, s), base) if changed and not exact else None
     failed = []
+    same = []   # 場面が同じで描かなかった物
     start = time.monotonic()
     for script in scripts:
         if script in skip:
             continue
+        if scene:
+            t = time.monotonic()
+            why = scene.why_draw(script)
+            print(f"[redraw] {script}: {'描く（' + why + '）' if why else '場面が基点と同じなので描かない'}（比べ {time.monotonic() - t:.1f} 秒）",
+                  flush=True)
+            if not why:
+                same.append(script)
+                continue
         t = time.monotonic()
         old = dirty(root)
         code = render(root, script, "cpu") if exact else render(root, script)
@@ -786,10 +803,12 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
         if not code and not differs and fingerprint(root, exact) == mark:  # 流している間に描く元を直した物は記録しない
             done[script] = {p: h for p, (_, h) in new.items()}
         save_marks(root, mark, done)
+    if scene:
+        print(f"[redraw] 場面が基点と同じで描かなかった {len(same)} 本・描いた {len(scripts) - len(skip) - len(same)} 本")
     print(f"[redraw] Blender の {len(scripts) - len(skip)} 本を {time.monotonic() - start:.1f} 秒で流した")
     code = report(root, changes(root, BLENDER_OUTPUT_DIRS), content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None,
                   near=not exact)
-    ran = [s for s in scripts if s not in skip]
+    ran = [s for s in scripts if s not in skip and s not in same]
     if skip:
         print(f"[redraw] 今回流した {len(ran)} 本・前の記録で飛ばした {len(skip)} 本")
     if names or changed:
@@ -800,13 +819,16 @@ def check_blender(root=ROOT, scripts=BLENDER_SCRIPTS, content_only=False, render
 
 def parse_blender_args(args):
     """check_blender に渡す引数（--blender を除いたもの）。読めない引数があれば None。"""
-    options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None, "resume": False}
+    options = {"names": [], "content_only": False, "exact": False, "list_only": False, "changed": False, "base": None, "resume": False,
+               "scene": True}
     flags = {"--content": "content_only", "--exact": "exact", "--list": "list_only", "--changed": "changed", "--resume": "resume"}
     rest = list(args)
     while rest:
         arg = rest.pop(0)
         if arg in flags:
             options[flags[arg]] = True
+        elif arg == "--no-scene":
+            options["scene"] = False
         elif arg == "--base" and rest and not rest[0].startswith("-"):
             options["base"] = rest.pop(0)
         elif not arg.startswith("-"):
@@ -816,6 +838,7 @@ def parse_blender_args(args):
     # --base は --changed のときだけ。名前で絞るのとは一緒に使えない
     if (options["base"] and not options["changed"]) or (options["changed"] and options["names"]):
         return None
+    options["scene"] = options["scene"] and options["changed"] and not options["exact"]
     return options
 
 
