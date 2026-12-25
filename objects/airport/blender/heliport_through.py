@@ -4,13 +4,13 @@
 heliport_stop.py の HOLD と同じ決まり）。向きは 2 通り（0 = 南北・1 = 東西）で、どちらも手前（+y）が南・東。
 """
 from parts_airport import PLACE_EDGE, T, Site, bag_cart, rect, uv
-from heliport_stop import AHEAD, CELL, ORIGIN_Y, PAINT, R0, R1, STOP, disc, firebox, flood, hut, ring, walkway, windsock
+from heliport_stop import AHEAD, CELL, HOLD, ORIGIN_Y, PAINT, R0, R1, STOP, disc, firebox, flood, hut, ring, walkway, windsock
 from parts import bmat
 
 VARIANTS = ("a0", "a1", "a0w", "a1w", "icon")
 # 停まる円の中心（+y の辺からの距離。升）。北・西へ向かう機体は升の真ん中（STOP の南につながる駅と同じ）、
 # 南・東へ向かう機体は出口の辺（+y の辺を 0.066 越える）
-CENTERS = (STOP[0], 1 - (0.984 + AHEAD / 26.4))
+CENTERS = (STOP[0], 1 - (HOLD[2] + AHEAD / 26.4))
 
 
 def ground(sc):

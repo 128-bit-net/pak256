@@ -177,7 +177,7 @@ class AirportTest(unittest.TestCase):
 
     def test_heliport_end_box(self):
         """端の升（つながる向きが 1 つ）だけに点線の四角があり、通り抜けの乗り場の隣の升へ出る円に重ならない（#1168）。"""
-        reach = (0.984 + model_value("heliport_stop", "AHEAD") / 26.4 - 1) + model_value("heliport_stop", "R1") / 26.4
+        reach = (model_value("heliport_stop", "HOLD")[2] + model_value("heliport_stop", "AHEAD") / 26.4 - 1) + model_value("heliport_stop", "R1") / 26.4
         grid = [(i + 0.5) / 100 for i in range(100)]
         for ribi in range(16):
             on = [(u, v) for u in grid for v in grid if airport.pad_end_box(ribi, u, v)]
@@ -185,23 +185,26 @@ class AirportTest(unittest.TestCase):
             gap = {airport.N: lambda u, v: v, airport.S: lambda u, v: 1 - v, airport.W: lambda u, v: u, airport.E: lambda u, v: 1 - u}
             for u, v in on:
                 self.assertGreater(gap[ribi](u, v), reach, (ribi, u, v))
+                self.assertEqual(airport.heliport_colour(ribi, u, v), airport.EDGE_LINE, (ribi, u, v))   # 道の絵に描かれている
 
     def test_heliport_through_circles(self):
         """通り抜けの乗り場の円は、北・西へ向かう機体と南・東へ向かう機体の止まる所の 2 つ。隣の升へ出る方は中を塗らない（#1168）。"""
         ahead = model_value("heliport_stop", "AHEAD") / 26.4
-        near, far = 0.5 + ahead, 1 - (0.984 + ahead)   # +y の辺からの距離（heliport_through.py の CENTERS）
+        hold = model_value("heliport_stop", "HOLD")
+        near, far = hold[0] + ahead, 1 - (hold[2] + ahead)   # +y の辺からの距離（heliport_through.py の CENTERS）
         radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
         with Image.open(os.path.join(OBJ, "airport", "heliport_through", "heliport_through.png")) as im:
             sheet = im.convert("RGBA")
-        def at(i, u, v):
-            return sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
+        def at(i, u, v, row=0):
+            return sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
         for i in range(2):   # 0 = 南北（手前が南）・1 = 東西（手前が東）
             for c in (near, far):
                 cu, cv = (0.5, 1 - c) if i == 0 else (1 - c, 0.5)
-                for k in range(32):
-                    a = 2 * math.pi * k / 32
-                    r, g, b, _ = at(i, cu + radius * math.cos(a), cv + radius * math.sin(a))
-                    self.assertTrue(r > 140 and r - b > 50, (i, c, k, (r, g, b)))
+                for row in (0, 1):   # 夏・雪
+                    for k in range(32):
+                        a = 2 * math.pi * k / 32
+                        r, g, b, _ = at(i, cu + radius * math.cos(a), cv + radius * math.sin(a), row)
+                        self.assertTrue(r > 140 and r - b > 50, (i, c, row, k, (r, g, b)))
             across, along = 0.6, 1 - far + 0.05   # 隣の升へ出た円の中: 塗りが無く、透明
             self.assertEqual(at(i, *((across, along) if i == 0 else (along, across)))[3], 0, i)
 
