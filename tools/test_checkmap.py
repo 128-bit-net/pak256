@@ -90,6 +90,79 @@ class LayoutTest(unittest.TestCase):
             self.assertIn(f"combo_{n}({x}, {y})", checkmap.combo_code("", ["a"], n, title, x, y))
 
 
+class ComboShotTest(unittest.TestCase):
+    def test_every_joint_is_in_a_full_size_view(self):
+        for n, _, _, _ in checkmap.combos():
+            centers = checkmap.combo_centers(n)
+            for x, y in checkmap.COMBO_JOINTS[n]:
+                self.assertTrue(any(abs((x - i) - (y - j)) <= checkmap.FULL_A and abs((x - i) + (y - j)) <= checkmap.FULL_B
+                                    for i, j in centers), (n, x, y))
+            self.assertLessEqual(len(centers), len(checkmap.COMBO_JOINTS[n]))
+
+    def test_only_combo_numbers_reshoot_the_saved_map(self):
+        self.assertTrue(checkmap.only_combos(["c1", "c5"]))
+        self.assertFalse(checkmap.only_combos(["c1", "00"]))
+        self.assertFalse(checkmap.only_combos([]))
+        self.assertFalse(checkmap.only_combos(None))
+
+
+class FakeGame:
+    """lay と snapshot が流す Squirrel を覚える。返事は「全部置けた」と空。"""
+
+    def __init__(self):
+        self.calls = []
+
+    def sq(self, code, player_nr=0, timeout=60):
+        self.calls.append((code, player_nr))
+        if "command_x(tool_add_city)" in code:
+            return "None"
+        return "done" if "out" in code and "snap(" not in code else ""
+
+
+class ComboWiringTest(unittest.TestCase):
+    def test_lay_places_every_combo_on_both_sides(self):
+        g = FakeGame()
+        checkmap.lay(g, [], {}, ["house"])
+        for n, _, x, y in checkmap.combos():
+            for dx in (0, checkmap.SNOW_DX):
+                call = [p for code, p in g.calls if f"combo_{n}({x + dx}, {y})" in code and "r(\"combo" in code]
+                self.assertEqual(call, [checkmap.combo_player(n)], (n, dx))
+        self.assertEqual(checkmap.combo_player(7), 1)
+
+    def test_failed_combo_is_recorded(self):
+        class Failing(FakeGame):
+            def sq(self, code, player_nr=0, timeout=60):
+                super().sq(code, player_nr, timeout)
+                return "NG combo3|だめ\ndone" if "r(\"combo3\"" in code else ("None" if "command_x(tool_add_city)" in code else "done")
+
+        ng, _, _ = checkmap.lay(Failing(), [], {}, ["house"])
+        self.assertEqual(ng, {("combo3", "温暖"): "だめ", ("combo3", "降雪"): "だめ"})
+
+    def test_snapshot_covers_every_combo(self):
+        rects = checkmap.combo_rects()
+        self.assertEqual(len(rects), 16)
+        query = checkmap.cell_query([], rects)
+        for n, _, x, y in checkmap.combos():
+            for dx in (0, checkmap.SNOW_DX):
+                self.assertIn(f'snap("c{n}@{x + dx}", {x + dx}, {y + 1}', query)
+
+    def test_compare_names_a_changed_combo(self):
+        out = checkmap.compare([], ({"c3@322": ["a"]}, {}, {}), ({"c3@322": []}, {}, {}))
+        self.assertTrue(out[0].startswith("組み合わせ 3 "), out)
+
+    def test_crossing_tiles_match_the_script(self):
+        with open(checkmap.COMBO_NUT, encoding="utf-8") as f:
+            nut = f.read()
+        self.assertIn("foreach (p in [" + ", ".join(f"[{x}, {y}]" for x, y in checkmap.COMBO_CROSSINGS[3]) + "])", nut)
+
+    def test_combo_houses_are_one_tile_town_buildings(self):
+        def house(name, kind, dims):
+            return dict(obj="building", type=kind, name=name, keys={"dims": dims})
+
+        items = [house("a", "res", "1,1,8"), house("b", "com", "2,2,4"), house("c", "cur", "1,1,1"), house("d", "com", "1,1,1")]
+        self.assertEqual(checkmap.combo_houses(items), ["a", "d"])
+
+
 class CallTest(unittest.TestCase):
     def calls(self, i, items):
         return [c for _, c, _ in checkmap.plan_item(i, items)]

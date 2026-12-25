@@ -1,12 +1,17 @@
 // 検証マップの「組み合わせ」の区画（tools/checkmap.py。#1167）。MIT License。
 // つなぎ目を目で見るための手書きの並び。checkmap.nut の後に足して流し、温暖と降雪の両方に置く。
-// combo_N(x, y) は、置けたら null、置けなければ理由を返す。1 区画は 24×22 タイル（checkmap.py の COMBO_W・COMBO_H）。
+// combo_N(x, y) は、置けたら null、置けなければ理由を返す。1 区画は 26×24 タイル（checkmap.py の COMBO_W・COMBO_H）。
 
 function seq(list) { foreach (e in list) if (e != null) return e; return null; }
 function way(n) { return way_of("pak256_" + n); }
 function road_line(n, x1, y1, x2, y2) { return line(way(n), x1, y1, x2, y2); }
 function dirs(x, y, wt) { local w = at(x, y).get_way(wt); return w == null ? 0 : w.get_dirs(); }
 function ones(n) { local k = 0; while (n > 0) { k += n & 1; n = n >> 1; } return k; }
+// 升の道の名前と、置いた物の名前を確かめる。道具の戻り値が空でも、別の物や何も無いことがある
+function way_is(x, y, wt, n) { local w = at(x, y).get_way(wt); local got = name_of(w);
+  return got == "pak256_" + n ? null : "升 " + x + "," + y + " の道が " + got + "（要るのは " + n + "）"; }
+function obj_is(x, y, mo, n) { local got = name_of(at(x, y).find_object(mo));
+  return got == "pak256_" + n ? null : "升 " + x + "," + y + " にあるのは " + got + "（要るのは " + n + "）"; }
 function need_ways(x, y, wt, count) {
   local got = ones(dirs(x, y, wt));
   return got == count ? null : "升 " + x + "," + y + " の道の向きが " + got + "（要るのは " + count + "）";
@@ -57,6 +62,9 @@ function bridge_row(n, way_name, elev_name, x, y) {
   if (e != null) return "丘の上の道: " + e;
   local deck = square_x(x + 12, y + 4).get_tile_at_height(gz(x) + 2);
   if (deck == null || deck.find_object(mo_bridge) == null) return "橋が高架に取り付いていない";
+  if (square_x(x + 10, y + 4).get_tile_at_height(gz(x) + 2) == null) return "高架の端と橋の間が空いている";
+  local we = seq([obj_is(x + 19, y + 4, mo_bridge, n), way_is(x + 21, y + 4, way_name.find("rail") != null ? wt_rail : wt_road, way_name)]);
+  if (we != null) return we;
   return expect(at(x + 3, y).find_object(mo_bridge), "pak256_" + n);
 }
 function combo_2(x, y) {
@@ -94,9 +102,13 @@ function station_pair(n, house, x, y, terminus) {
   if (house != null) {
     local e = err(command_x.build_station(pl, c(x + xs[terminus ? 0 : 1], y - 1), building_of("pak256_" + house), 4));
     if (e != null) return "駅舎: " + e;
+    e = obj_is(x + xs[terminus ? 0 : 1], y - 1, mo_building, house);
+    if (e != null) return "駅舎: " + e;
   }
   foreach (yy in [y, y + 1]) {
     local e = err(command_x.build_wayobj(pl, g(x, yy), g(x + 8, yy), wayobj_desc_x("pak256_rail_catenary")));
+    if (e != null) return "架線: " + e;
+    e = obj_is(x + 1, yy, mo_wayobj, "rail_catenary");
     if (e != null) return "架線: " + e;
   }
   return null;
@@ -123,7 +135,7 @@ function combo_5(x, y) {
     road_line("runway_shoulder_ew_s", x + 12, y + 4, x + 21, y + 4),
     road_line("apron", x + 13, y + 13, x + 19, y + 13),
     road_line("apron", x + 13, y + 14, x + 19, y + 14),
-    road_line("apron_line", x + 13, y + 15, x + 19, y + 15),
+    road_line("apron", x + 13, y + 15, x + 19, y + 15),
     road_line("taxiway", x + 11, y + 13, x + 13, y + 13),
     // ヘリの停車場の行き止まり 4 向き（西・東・北・南へ開く）
     road_line("taxiway", x + 5, y + 10, x + 5, y + 7),
@@ -136,11 +148,17 @@ function combo_5(x, y) {
     local ve = road_line("apron", x + dx, y + 13, x + dx, y + 15);
     if (ve != null) return "apron: " + ve;
   }
+  // 誘導線つきは最後に敷く（先だと、縦の apron に置き換わる）
+  e = road_line("apron_line", x + 13, y + 15, x + 19, y + 15);
+  if (e != null) return "apron_line: " + e;
   foreach (p in [[3, 10], [19, 10], [5, 7], [11, 18]]) {
     e = station_at("heliport_stop", x + p[0], y + p[1]);
     if (e != null) return e;
   }
-  return null;
+  return seq([way_is(x + 4, y + 3, wt_air, "runway_large"), way_is(x + 11, y + 3, wt_air, "runway_large"),
+              way_is(x + 4, y + 2, wt_air, "runway_shoulder_ew_n"), way_is(x + 4, y + 4, wt_air, "runway_shoulder_ew_s"),
+              way_is(x + 11, y + 8, wt_air, "taxiway"), way_is(x + 16, y + 14, wt_air, "apron"),
+              way_is(x + 16, y + 15, wt_air, "apron_line")]);
 }
 
 // 6. 川と運河をまたぐ橋、岸壁と港の隣どうし
@@ -158,7 +176,11 @@ function combo_6(x, y) {
     raise_hill(x2 + 3, y + 4, x2 + 4, y + 5, 2);
     local be = err(command_x(tool_build_bridge).work(pl, g(x1 + 1, y + 4), "pak256_" + b[2]));
     if (be != null) return b[2] + ": " + be;
+    be = obj_is(x1 + 1, y + 4, mo_bridge, b[2]);
+    if (be != null) return be;
   }
+  e = seq([way_is(x + 6, y + 2, wt_water, "river_30"), way_is(x + 17, y + 2, wt_water, "canal")]);
+  if (e != null) return e;
   // 港と岸壁を隣どうしに。北の岸（坂）に桟橋など、南の平らな岸に岸壁（checkmap.nut の check_harbour と同じ）
   local ox = x + 4, oy = y + 8;
   e = make_sea(ox, oy);
@@ -169,6 +191,7 @@ function combo_6(x, y) {
     foreach (dy in p[2]) {
       local px = ox + p[1], py = oy + dy;
       local be = err(command_x(tool_build_station).work(pl, coord3d(px, py, at(px, py).z), "pak256_" + p[0]));
+      if (be == null) be = obj_is(px, py, mo_building, p[0]);
       if (be == null) { done = true; break; }
       tried += " y+" + dy + ":" + be;
     }
@@ -185,7 +208,6 @@ function combo_7(x, y) {
   if (e != null) return "街の道路: " + e;
   local names = COMBO_HOUSES;
   local i = 0;
-  local placed = 0;
   // 道の北・南・西・東に向けて建てる（向き 0 南・1 東・2 北・3 西）
   local spots = [];
   for (local dx = 2; dx <= 18; dx++) if (dx != 10) { spots.append([dx, 8, 0]); spots.append([dx, 10, 2]); }
@@ -194,9 +216,15 @@ function combo_7(x, y) {
     local n = names[i % names.len()];
     i++;
     local he = err(command_x(tool_build_house).work(pub, c(x + s[0], y + s[1]), "1" + s[2] + n));
-    if (he == null) placed++;
+    if (he == null) he = expect(at(x + s[0], y + s[1]).find_object(mo_building), n);
+    if (he != null) return "升 " + s[0] + "," + s[1] + " の " + n + ": " + he;
   }
-  return placed >= spots.len() * 3 / 4 ? null : "建物が " + placed + " / " + spots.len() + " しか置けない";
+  // 歩道は公共のプレーヤー（checkmap.py が player_nr=1 で流す）で敷いたときだけ付く
+  foreach (p in [[10, 9], [5, 9], [10, 4]]) {
+    local w = at(x + p[0], y + p[1]).get_way(wt_road);
+    if (w == null || !w.has_sidewalk()) return "街の道路に歩道が無い（" + p[0] + "," + p[1] + "）";
+  }
+  return null;
 }
 
 // 8. 高架の道路・線路の曲がりと坂、トンネルの口
@@ -207,5 +235,6 @@ function combo_8(x, y) {
   local b = lay_path(way("rail_elev"), wt_rail, true, x + 2, y + 8);
   if (b.why != null) return "高架の線路: " + b.why;
   if (b.shape != null) return "高架の線路の形が欠けた: " + b.shape;
-  return seq([check_tunnel("pak256_road_tunnel", x + 2, y + 15), check_tunnel("pak256_rail_tunnel", x + 12, y + 15)]);
+  return seq([check_tunnel("pak256_road_tunnel", x + 2, y + 15), obj_is(x + 8, y + 15, mo_tunnel, "road_tunnel"),
+              check_tunnel("pak256_rail_tunnel", x + 12, y + 15), obj_is(x + 18, y + 15, mo_tunnel, "rail_tunnel")]);
 }

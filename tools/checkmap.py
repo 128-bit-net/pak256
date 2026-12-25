@@ -83,6 +83,19 @@ COMBOS = ("道路の丁字・十字・行き止まりと、街の道路と街ど
           "街の建物を道路沿いに並べた 1 角", "高架の道路・線路の曲がりと坂、トンネルの口")
 COMBO_CROSSINGS = {3: ((6, 5), (6, 6), (15, 5), (15, 6))}  # 区画の中の踏切の升（読み込みのログと照らす）
 COMBO_HOUSE_COUNT = 12  # 街の 1 角に順に使う 1x1 の建物の数
+# 区画ごとのつなぎ目の升（区画の始まりからの x, y）。等倍の画面は、この升が全部入るように撮る
+COMBO_JOINTS = {
+    1: ((5, 4), (11, 4), (16, 4), (16, 14), (1, 4), (21, 4), (5, 1), (5, 9), (11, 9), (1, 14), (21, 14), (16, 1)),
+    2: ((3, 2), (9, 2), (9, 6), (19, 6), (3, 11), (9, 11), (9, 15), (19, 15)),
+    3: ((6, 5), (6, 6), (15, 5), (15, 6)),
+    4: ((4, 2), (6, 3), (16, 2), (18, 3), (4, 8), (6, 9), (13, 8), (21, 9), (4, 14), (6, 15)),
+    5: ((2, 3), (21, 3), (11, 3), (11, 10), (3, 10), (19, 10), (5, 7), (11, 18), (5, 10), (17, 10), (11, 13), (13, 13), (19, 15), (17, 13)),
+    6: ((3, 4), (6, 4), (8, 4), (14, 4), (17, 4), (19, 4), (9, 11), (12, 11), (11, 19)),
+    7: ((10, 9), (4, 9), (16, 9), (10, 4), (10, 15)),
+    8: ((5, 2), (7, 4), (11, 5), (5, 8), (7, 10), (11, 11), (4, 15), (8, 15), (14, 15), (18, 15)),
+}
+# 等倍（gui.set_zoom の 3。1 升 256px）の 1 画面に収める範囲。撮る中心からの x-y と x+y の差
+FULL_ZOOM, FULL_A, FULL_B = 3, 4, 4
 
 
 # ---------------- dat ----------------
@@ -543,6 +556,30 @@ def combos():
             for n, title in enumerate(COMBOS)]
 
 
+def combo_centers(n):
+    """区画 n の等倍の撮影の中心（区画の始まりからの x, y）。COMBO_JOINTS の升が全部どれかの画面に入る。"""
+    left = list(COMBO_JOINTS[n])
+
+    def inside(c, p):
+        dx, dy = p[0] - c[0], p[1] - c[1]
+        return abs(dx - dy) <= FULL_A and abs(dx + dy) <= FULL_B
+
+    out = []
+    while left:
+        best = None
+        for c in ((x, y) for y in range(COMBO_H) for x in range(COMBO_W)):
+            got = [p for p in left if inside(c, p)]
+            if not got:
+                continue
+            # 多く入る中心。同じ数なら、入る升の中ほどに近い中心
+            spread = sum((p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 for p in got)
+            if best is None or (len(got), -spread) > (best[0], -best[1]):
+                best = (len(got), spread, c, got)
+        out.append(best[2])
+        left = [p for p in left if p not in best[3]]
+    return sorted(out, key=lambda c: (c[1], c[0]))
+
+
 def combo_houses(items):
     return [i["name"] for i in items if i["obj"] == "building" and i["type"] in ("res", "com")
             and i["keys"].get("dims", "1,1").startswith("1,1,")][:COMBO_HOUSE_COUNT]
@@ -556,6 +593,11 @@ def combo_code(lib, houses, n, title, x, y):
                       f"label({x}, {y}, {q(f'== 組み合わせ {n} {title} ==')});",
                       f"try {{ r({q(k)}, combo_{n}({x}, {y})); }} catch (ex) {{ r({q(k)}, \"例外: \" + ex); }}",
                       'return out + "done";'])
+
+
+def combo_player(n):
+    """区画 7 の街の道路は、公共のプレーヤーで敷かないと歩道が付かない。"""
+    return 1 if n == 7 else 0
 
 
 def lay(g, rows, ja, houses=()):
@@ -578,7 +620,8 @@ def lay(g, rows, ja, houses=()):
             print(f"[checkmap] {side}側 {at}/{len(todo)}", flush=True)
     for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
         for n, title, x, y in combos():
-            found, _, _ = parse_output(g.sq(combo_code(lib, houses, n, title, x + dx, y), timeout=300))
+            found, _, _ = parse_output(g.sq(combo_code(lib, houses, n, title, x + dx, y),
+                                              player_nr=combo_player(n), timeout=300))
             for k, why in found.items():
                 ng[(k, side)] = why
         print(f"[checkmap] {side}側の組み合わせ {len(COMBOS)} 区画", flush=True)
@@ -775,19 +818,35 @@ def overview(g, path, x2, y2, dx):
 
 
 def combo_shots(g, shots, only=()):
+    """組み合わせの区画の画面。全体の案内の縮小 1 枚と、つなぎ目を見る等倍の画面。"""
     for n, _, x, y in combos():
         if only and f"c{n}" not in only:
             continue
         for suffix, dx in (("", 0), ("_snow", SNOW_DX)):
             g.capture_at(os.path.join(shots, f"combo_{n}{suffix}.png"), x + dx + 12, y + 10, zoom=8)
+            for k, (i, j) in enumerate(combo_centers(n), 1):
+                g.capture_at(os.path.join(shots, f"combo_{n}_{k:02d}{suffix}.png"), x + dx + i, y + j, zoom=FULL_ZOOM)
+
+
+def shoot_combos(a, sve, name, out, only=()):
+    """保存データを開き直して、組み合わせの区画を撮る。駅・港・空港の名札は駅の屋根と停車場に重なるので消す。"""
+    shots = os.path.join(out, "shots")
+    os.makedirs(shots, exist_ok=True)
+    dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "shoot"), sve)
+    try:
+        with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
+                       rewrite_roads=False, simuconf_extra=["show_names = 0"]) as g:
+            combo_shots(g, shots, only)
+    finally:
+        shutil.rmtree(dest, ignore_errors=True)
 
 
 def shoot(g, rows, out, only=()):
-    """全体の見渡しと、区画ごとの画面を out/shots/ に撮る。only（区画の番号）があれば、その区画の画面だけ。"""
+    """全体の見渡しと、区画ごとの画面を out/shots/ に撮る。only（区画の番号）があれば、その区画の画面だけ。
+    組み合わせの区画は、保存の後に shoot_combos で撮る。"""
     shots = os.path.join(out, "shots")
     os.makedirs(shots, exist_ok=True)
     if only:
-        combo_shots(g, shots, only)
         for chunk, name in views(rows):
             if chunk[0]["section"] in only:
                 g.capture_at(os.path.join(shots, name), *focus(chunk), zoom=4)
@@ -799,7 +858,6 @@ def shoot(g, rows, out, only=()):
     overview(g, os.path.join(shots, "overview_snow.png"), x2, y2, SNOW_DX)
     for chunk, name in views(rows):
         g.capture_at(os.path.join(shots, name), *focus(chunk), zoom=4)
-    combo_shots(g, shots)
 
 
 def views(rows):
@@ -880,6 +938,11 @@ def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=
     return len(bad) + len(combo_bad)
 
 
+def only_combos(shots):
+    """--shots が組み合わせの区画（c1〜）だけを指しているか。"""
+    return bool(shots) and all(n.startswith("c") for n in shots)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--plan", action="store_true", help="ゲーム無しで一覧だけを書く（pak も組まない）")
@@ -889,7 +952,7 @@ def main():
     ap.add_argument("--prev", help="比べる前の版のタグ（例 v0.19.0）。無ければ 00 の区画は作らない")
     ap.add_argument("--pak", help="build/pak/ の代わりに入れる pak のフォルダ（配布の zip を展開した pak256/ など）")
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
-    ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c8）を渡すと、その区画だけ")
+    ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c8）を渡すと、その区画だけ。c だけを渡し、保存データがあれば、作り直さずに撮る")
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
@@ -911,9 +974,14 @@ def main():
     rows = layout(sections(items, changed), items)
     unknown = sorted(set(a.shots or ()) - {r["section"] for r in rows} - {f"c{n}" for n, _, _, _ in combos()})
     if unknown:
-        ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。2 桁）")
+        ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。全部の物の区画は 2 桁、組み合わせは c1〜c8）")
     ja = ja_names()
     name = f"pak256_checkmap_{a.version.replace('.', '_')}"  # 名前に点があると、本体は後ろを拡張子と取って読めない
+    sve = os.path.join(out, name + ".sve")
+    if not a.plan and only_combos(a.shots) and os.path.isfile(sve):
+        shoot_combos(a, sve, name, out, a.shots)
+        print(f"[checkmap] 保存データから組み合わせの区画を撮り直した（{time.monotonic() - start:.0f} 秒）。出力: {os.path.relpath(out, ROOT)}")
+        return 0
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     ng, shapes, problems = {}, {}, []
@@ -927,7 +995,7 @@ def main():
             saved = g.sq(f'return world.save_game("{name}")', timeout=600)
             if saved != "None":
                 raise RuntimeError(f"save_game が失敗: {saved}")
-            shutil.copyfile(os.path.join(g.work, "save", name + ".sve"), os.path.join(out, name + ".sve"))
+            shutil.copyfile(os.path.join(g.work, "save", name + ".sve"), sve)
             if a.shots is not None:
                 shoot(g, rows, out, a.shots)
         numbered = [(f"i{n}", r) for n, r in enumerate(rows)]
@@ -935,7 +1003,9 @@ def main():
                      for side, dx in sides(r) if (k, side) not in ng]
         crossings += [(x + dx + i, y + j) for n, _, x, y in combos() for i, j in COMBO_CROSSINGS.get(n, ())
                       for side, dx in (("温暖", 0), ("降雪", SNOW_DX)) if (f"combo{n}", side) not in ng]
-        problems = labels + reopen(a, os.path.join(out, name + ".sve"), name, rows, numbered, crossings, saved_state)
+        if a.shots is not None and (not a.shots or any(n.startswith("c") for n in a.shots)):
+            shoot_combos(a, sve, name, out, a.shots)
+        problems = labels + reopen(a, sve, name, rows, numbered, crossings, saved_state)
     conditions = ["pakset: pak256（このリポジトリの pak だけ。アドオンは入れない）", "通行: 右側",
                   f"保存データ: {name}.sve（地図は 1024 四方。降雪側は x=512〜の台地）"]
     bad = write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems)
