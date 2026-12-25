@@ -938,11 +938,18 @@ gh release download v0.20.0 -p pak256-v0.20.0.zip -D work/checkmap-release/v0.20
 python -X utf8 -m zipfile -e work/checkmap-release/v0.20.0/pak256-v0.20.0.zip work/checkmap-release/v0.20.0
 python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --prev v0.19.1 --pak work/checkmap-release/v0.20.0/pak256 --shots <踏切の区画の番号>
 python -X utf8 tools/checkmap.py --zip --version v0.20.0
+```
+
+下の確かめ（踏切の画面とパス）が済んでから添付する。
+
+```
 gh release upload v0.20.0 dist/pak256-v0.20.0-checkmap.zip
 ```
 
+同じ版で流し直すときは、先に `work/checkmap-release/v0.20.0/` を消す（古い pak が残らないように）。
+
 - 踏切が zip の pak に欠けていても別の踏切が敷かれて「置けた」になるので、`--shots` に踏切の区画の番号（`--plan --version plan` の `index.md` の区画の表）を渡して、画面を開いて見る。
-- 添付の前に、3 つに手元のフォルダのパスや個人の名前が無いことを確かめる（保存データは bzip2 なので展開して探す）。公開する物になるため。
+- 添付の前に、保存データ・`index.md`・`index.tsv` に手元のフォルダのパスや個人の名前が無いことを確かめる（保存データは bzip2 なので展開して探す）。公開する物になるため。
 - `--zip` は、作り済みの出力（`work/checkmap/<版>/`）から `dist/pak256-<タグ>-checkmap.zip` を作る。中身は直下に保存データ・`index.md`・`index.tsv` の 3 つだけ（画面とログは入れない）。3 つか `missing.tsv` が無い、保存データが 2 つ以上ある、置けなかった物か食い違いが残っているときは、作らずに止まる。
 - zip の名前と中身は、ダウンロードして展開する側が前提にしているので変えない。
 - 下書きの説明に、次の文を足す。
