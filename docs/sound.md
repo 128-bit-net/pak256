@@ -16,7 +16,7 @@
 | ファイル | 使う物 | 中身 |
 |---|---|---|
 | `pak256_bus.wav` | `pak256_bus`・`pak256_city_bus` | 空気ブレーキを抜く音とディーゼルの発車 |
-| `pak256_truck.wav` | `pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_oil_truck`・`pak256_log_truck`・`pak256_furniture_truck`・`pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2` | 低いディーゼルの発車 |
+| `pak256_truck.wav` | `pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_oil_truck`・`pak256_log_truck`・`pak256_steel_truck`・`pak256_furniture_truck`・`pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2` | 低いディーゼルの発車 |
 | `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_express_emu_lead`・`pak256_express_emu_tail`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_railcar`・`pak256_narrow_diesel_loco`・`pak256_narrow_railcar`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
 | `pak256_tram.wav` | `pak256_tram`・`pak256_city_tram`・`pak256_lowfloor_tram_front`・`pak256_lowfloor_tram_middle`・`pak256_lowfloor_tram_rear` | 鐘を 2 回 |
 | `pak256_monorail.wav` | `pak256_monorail`・`pak256_monorail_cargo_motor` | 上がっていくモーターの唸り |
@@ -25,7 +25,7 @@
 | `pak256_coal_mine.wav` | `pak256_coal_mine` | 巻上げ機の唸りと炭車の金物の音 |
 | `pak256_power_plant.wav` | `pak256_coal_kraftwerk` | タービンの唸りと蒸気 |
 
-音を付けていない産業は、次の 8 つ。今の産業の音は炭鉱の巻上げ機と炭車、発電所のタービンと蒸気で、伐採・製材・木工・店・油田・製油所・給油所の場面に合わないため（流用すると炭鉱や発電所の音に聞こえる）。音を合成して足すときは、この一覧から外す（`tools/test_sounds.py` は、産業のうち音の無い物がこの一覧と同じであることを確かめる）。
+音を付けていない産業は、次の 12。今の産業の音は炭鉱の巻上げ機と炭車、発電所のタービンと蒸気で、伐採・製材・木工・店・油田・製油所・給油所・鉄鋼の場面に合わないため（流用すると炭鉱や発電所の音に聞こえる）。音を合成して足すときは、この一覧から外す（`tools/test_sounds.py` は、産業のうち音の無い物がこの一覧と同じであることを確かめる）。
 
 <!-- no-sound-factories -->
 - `pak256_forest_plantation`（植林地）
@@ -36,6 +36,10 @@
 - `pak256_refinery`（製油所）
 - `pak256_gas_station_1930`（給油所。1970 年まで）
 - `pak256_gas_station`（給油所。1970 年から）
+- `pak256_iron_mine`（鉄鉱山）
+- `pak256_steel_mill`（製鉄所）
+- `pak256_builders_yard_1880`（建材店。1960 年まで）
+- `pak256_builders_yard`（建材店。1960 年から）
 <!-- /no-sound-factories -->
 
 音を付けない車両は、動力の無い物（表の `power: 0`。先頭にならない付随車・郵便車・貨車）で、停留所から発車しないため。

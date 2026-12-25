@@ -564,7 +564,7 @@ NIGHT_CELLS = {
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
     "road_stops/bus_stop": [["C"] * 8, _NONE8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
-    "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["C"] * 4, ["."] * 4, ["."] * 4],
+    "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
     # 両側にホームのある駅（#1086）。行き止まりは 4 向き、両側と跨線橋は 8 向き

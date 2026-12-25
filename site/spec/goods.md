@@ -12,7 +12,7 @@
 | `Post` | 郵便 | 郵便 |
 | `None` | 何も運ばない車両のため | （出ません） |
 
-pak256 は、ほかに石炭（`Kohle`）・木材（`Holz`）・板（`Bretter`）・家具（`Moebel`）・原油（`Oel`）・ガソリン（`Gasoline`）を持ちます。原油とガソリンは同じ分類（石油類。`catg=3`）です。pak128 と同じ綴りなので、移るときに貨物名で探せます。
+pak256 は、ほかに石炭（`Kohle`）・木材（`Holz`）・板（`Bretter`）・家具（`Moebel`）・原油（`Oel`）・ガソリン（`Gasoline`）・鉄鉱石（`Eisenerz`）・鋼材（`Stahl`）を持ちます。原油とガソリンは同じ分類（石油類。`catg=3`）、石炭と鉄鉱石も同じ分類（ばら積み。`catg=2`）なので、1 つの車両がどちらも運べます。鋼材は専用（`catg=0`）で、`freight=Stahl` の車両だけが運べます。pak128 と同じ綴りなので、移るときに貨物名で探せます。
 
 ## 大きさと基準点・絵
 
@@ -84,5 +84,7 @@ example_ore
 
 ## 変更履歴
 
+- 次の版
+  - 鉄鉱石（`Eisenerz`）と鋼材（`Stahl`）を足しました（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
 - v0.19.0
   - 原油（`Oel`）とガソリン（`Gasoline`）を足しました（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。

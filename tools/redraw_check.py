@@ -117,6 +117,7 @@ SCRIPTS = (
     "objects/gui/draw_gui.py",
     "objects/industry/coal_chain/draw_industry.py",
     "objects/industry/oil_chain/draw_oil_chain.py",
+    "objects/industry/steel_chain/draw_steel_chain.py",
     "objects/industry/wood_chain/draw_wood_chain.py",
     "objects/pedestrian/walkers/draw_pedestrians.py",
     "objects/river/draw_river.py",

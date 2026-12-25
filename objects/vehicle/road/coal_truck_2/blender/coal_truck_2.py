@@ -1,11 +1,12 @@
 """石炭のトラックの 2 代目（pak256_coal_truck_2。1960 年）の Blender モデル（#1088）。MIT License。
 
-鉄のダンプ荷台（赤茶。前の壁が高く、後ろの端が斜めに切れた箱）。積んだ絵は荷台に石炭の山。空でも 1 代目の灰の箱と色と形で分かれる。
+鉄のダンプ荷台（赤茶。前の壁が高く、後ろの端が斜めに切れた箱）。積んだ絵は荷台に石炭か鉄鉱石の山（鉱石の材質は tools/blender/bulk_loads.py）。空でも 1 代目の灰の箱と色と形で分かれる。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz、向きは V.DIRECTIONS）。
 運転台と車台は tools/blender/truck_1960_parts.py（3 台で共通）で、このファイルは荷台と積み荷だけ。
 """
 import vehicles as V
+from bulk_loads import bulk_mat
 from common import box, mat
 from road_vehicle_parts import lin, mound, place, split_variant
 from truck_1960_parts import FLOOR, HW, L, SCALE, cab, chassis, materials
@@ -14,7 +15,7 @@ from vehicle_parts import hull, side_y
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Kohle")
+ROWS = ("empty", "Kohle", "Eisenerz")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 
@@ -25,7 +26,7 @@ def bed_materials(m):
     m["coal"] = mat("tr60_coal", (0.008, 0.008, 0.009), rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))
 
 
-def bed_coal(P, m, x0, full):
+def bed_coal(P, m, x0, row):
     """鉄のダンプ荷台: 前の壁が高く、後ろの端が斜めに切れた箱。外に縦の補強"""
     x0 -= 0.1
     xb, top, front_top = -L + 0.02, 1.92, 2.18
@@ -45,9 +46,9 @@ def bed_coal(P, m, x0, full):
     for y in (-0.7, 0.0, 0.7):
         hull(f"grib{y}", [(x + o, y + q, z) for x, z in ((xb + 0.4, FLOOR + 0.02), (xb, top - 0.07)) for o in (-0.012, 0.03) for q in (-0.07, 0.07)], m["dump_dk"], P)
     box("bfloor", xb + 0.42, x0 - 0.02, -HW + 0.1, HW - 0.1, FLOOR, FLOOR + 0.12, m["dump_in"], parent=P)
-    if full:
+    if row != "empty":
         mound("heap", x0 - 0.06, xb + 0.06, HW - 0.12, top - 0.3, top - 0.08, 2.72,
-              ((-0.5, 0.42, 0.95), (0.25, 0.42, 1.0), (0.8, 0.3, 0.78), (-0.95, 0.3, 0.7)), m["coal"], P, lumps=0.05, seed=1074)
+              ((-0.5, 0.42, 0.95), (0.25, 0.42, 1.0), (0.8, 0.3, 0.78), (-0.95, 0.3, 0.7)), m["coal"] if row == "Kohle" else bulk_mat("tr60", row), P, lumps=0.05, seed=1074)
 
 
 def build(variant):
@@ -56,5 +57,5 @@ def build(variant):
     m = materials(bed_materials)
     x0 = cab(P, m)
     chassis(P, m, x0)
-    bed_coal(P, m, x0, row == "Kohle")
+    bed_coal(P, m, x0, row)
     return P

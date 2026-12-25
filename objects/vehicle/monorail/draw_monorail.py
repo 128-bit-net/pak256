@@ -6,8 +6,8 @@
 - 長さと描画位置は tools/vehicles.py の線路の車両と同じ決まり（線路の中心に描く。`footprint(centered=True)`）。
   幅と高さは、実物の値に線路の車両の倍率（`RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE`）を掛けて描く。
 - 15m の車体は length=9 で、どの向きも 256px のセルに収まる。
-- 貨物の動力車・コンテナの貨車（#1080）は、同じ並びで絵のスクリプトは別（<名前>/blender/）。貨車は 2 行目が積んだ絵。
-- 8 方向を 256px のセルに横に並べたシート（2048x256。貨車は 2 行）が `<名前>/<名前>.png`、表が `<名前>/<名前>.yaml`。
+- 貨物の動力車と貨車（コンテナ・ホッパー車・タンク車。#1080・#1174）は、同じ並びで絵のスクリプトは別（<名前>/blender/）。貨車は 2 行目からが積んだ絵。
+- 8 方向を 256px のセルに横に並べたシート（2048x256。積んだ絵のある貨車は行が増える）が `<名前>/<名前>.png`、表が `<名前>/<名前>.yaml`。
 
 使い方（書き出した表は git に入れる）:
     python -X utf8 objects/vehicle/monorail/draw_monorail.py
@@ -27,6 +27,8 @@ FLOOR_M = 2.0  # 客室の床の下面（裾の上端）
 # AMI の跨座式の桁（addons/ami の sheetlib/monorail_parts.py: 幅 0.85・上面 0.7。1 タイル = 10）。描いた寸法の m
 BEAM_WIDTH_M = 0.85 / 10 * V.M_PER_TILE
 BEAM_TOP_M = 0.7 / 10 * V.M_PER_TILE
+# 貨車は、動力車か貨車の後ろにだけつながる
+WAGON_PREV = ["pak256_monorail_cargo_motor", "pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"]
 VEHICLES = [
     {
         "name": "pak256_monorail", "dir": "monorail", "stem": "monorail", "title": "モノレール",
@@ -52,7 +54,26 @@ VEHICLES = [
         "freight": "Moebel", "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 16,
         "cost": 999000, "runningcost": 15, "intro_year": 1930,
         "freight_image": True,  # シートの 0 行 = 空、1 行 = 積み
-        "constraint_prev": ["pak256_monorail_cargo_motor", "pak256_monorail_container_wagon"],  # 先頭にならない
+        "constraint_prev": WAGON_PREV,  # 先頭にならない
+    },
+    # 石炭のホッパー車とタンク車（#1174）。値は線路の石炭車・タンク車と同じ（家具の貨車が線路の混載貨車と同じ値なので、比を 1 にそろえる）
+    {
+        "name": "pak256_monorail_coal_wagon", "dir": "hopper_wagon", "stem": "hopper_wagon", "title": "モノレールの石炭のホッパー車",
+        "real_length_m": 15.0,
+        "freight": "Kohle", "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
+        "cost": 350000, "runningcost": 10, "intro_year": 1930,
+        "freight_image": True,  # シートの 0 行 = 空、1 行 = 石炭、2 行 = 鉄鉱石
+        "freight_types": vehicle_art.BULK_TYPES,
+        "value_note": "# 値は線路の石炭車（pak256_coal_wagon）と同じ（docs/vehicles.md の表）。",
+        "constraint_prev": WAGON_PREV,
+    },
+    {
+        "name": "pak256_monorail_oil_wagon", "dir": "tank_wagon", "stem": "tank_wagon", "title": "モノレールのタンク車",
+        "real_length_m": 15.0,
+        "freight": "Oel", "payload": 15, "power": 0, "speed": 50, "gear": 100, "weight": 7,
+        "cost": 359000, "runningcost": 7, "intro_year": 1930,
+        "value_note": "# 値は線路のタンク車（pak256_oil_wagon）と同じ（docs/vehicles.md の表）。",
+        "constraint_prev": WAGON_PREV,
     },
 ]
 
@@ -71,7 +92,7 @@ def yaml_lines(spec):
     lines = [
         f"# {spec['title']}（跨座式）。この表は draw_monorail.py が書き出す（絵は blender/ の render_{stem}.py）。直すときはスクリプトを直して流し直す。",
         f"# 実物 {spec['real_length_m']:g}m ÷ 1.65 = {spec['real_length_m'] / V.M_PER_UNIT:.2f} → length {length}（docs/vehicles.md）。",
-        VALUE_NOTE[spec["freight"] == "Passagiere"],
+        spec.get("value_note") or VALUE_NOTE[spec["freight"] == "Passagiere"],
         *vehicle_art.dat_lines(spec, "monorail_track", length),
     ]
     if "constraint_prev" in spec:  # 先頭にならない車両
@@ -80,7 +101,7 @@ def yaml_lines(spec):
     lines.append("emptyimage:       # 向きごとの絵")
     for i, direction in enumerate(V.DIRECTIONS):
         lines.append(f"  {direction}: {stem}.0.{i}")
-    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i}", has_image=spec.get("freight_image", False),
+    lines += vehicle_art.freight_lines(lambda row, i: f"{stem}.{row}.{i}", spec.get("freight_types"), spec.get("freight_image", False),
                                        comment="積み荷を積んだ絵（シートの 2 行目）")
     return "\n".join(lines) + "\n"
 

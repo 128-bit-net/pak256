@@ -125,7 +125,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## モノレールの貨物
 
-モノレールは、動力車 + コンテナの貨車で家具（`Moebel`）を運べる（[#1080](https://github.com/128-bit-net/pak256/issues/1080)。車両の値は [vehicles.md](vehicles.md) の「モノレールの車両」、絵は [記録](records/2026-12-24_monorail-freight-art.md)）。
+モノレールは、動力車 + コンテナの貨車で家具（`Moebel`）を運べる（[#1080](https://github.com/128-bit-net/pak256/issues/1080)。車両の値は [vehicles.md](vehicles.md) の「モノレールの車両」、絵は [記録](records/2026-12-24_monorail-freight-art.md)）。石炭・鉄鉱石はホッパー車、原油・ガソリンはタンク車で運べる（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）。
 
 - 駅は `pak256_monorail_freight_station`。値: `level` 2（線路の貨物の駅と同じ。pak128 にモノレールの貨物の駅は無い）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。
 - 向きは 16 通りで、絵は `monorail_freight_station.png` の 8 列（`layout.py` の `FREIGHT_COLUMNS`。置き場の手前・奥、桁の向き、クレーンの有無）。表を書くのは `draw_stops.py` の `freight_column`。クレーンのある升は単独と南・東の端、北・西の端と長い駅の中間はクレーンの無い升（クレーンが並びすぎないようにする）。
