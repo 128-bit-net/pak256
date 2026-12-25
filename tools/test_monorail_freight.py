@@ -1,4 +1,4 @@
-"""モノレールの貨物の列車（動力車・コンテナの貨車）と地上の貨物の駅の絵の検査（#1114）。MIT License。
+"""モノレールの貨物の列車（動力車・コンテナの貨車・ホッパー車・タンク車）と地上の貨物の駅の絵の検査（#1114）。MIT License。
     python -X utf8 -m unittest discover -s tools -p "test_monorail_freight.py"
 コミットした PNG と寸法の表（objects/station/monorail_stops/layout.py）を見る。Blender の中でモデルの形を見るのは blender/check_monorail_freight.py。
 表（.yaml）の検査は、車両が test_vehicle_monorail.py、駅が test_stations.py。
@@ -28,8 +28,8 @@ CAR_ROWS = {"cargo_motor": ("motor",), "container_wagon": ("empty", "Moebel"),
             "hopper_wagon": ("empty", "Kohle", "Eisenerz"), "tank_wagon": ("tank",)}
 WAGONS = tuple(s for s in CAR_ROWS if s != "cargo_motor")
 LENGTH = {s: 6 if s == "cargo_motor" else 9 for s in CAR_ROWS}
-CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99, "Kohle": 6.0, "Eisenerz": 6.0, "tank": 6.0}
-TOP_OF = {("hopper_wagon", "empty"): 5.3}             # ホッパーの壁は、空でもコンテナの貨車の床より高い  # 行ごとの上端（描いた m）
+CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99, "Kohle": 5.3, "Eisenerz": 5.3, "tank": 5.4}   # 行ごとの上端（描いた m）
+TOP_OF = {("hopper_wagon", "empty"): 5.3}             # ホッパーの壁は、空でもコンテナの貨車の床より高い
 
 
 def dims():
@@ -50,6 +50,27 @@ class CargoCarTest(unittest.TestCase):
                 for r, row in enumerate(rows):
                     for i, d in enumerate(V.DIRECTIONS):
                         yield stem, row, d, im.crop((i * CELL, r * CELL, (i + 1) * CELL, (r + 1) * CELL))
+
+    def test_hopper_loads(self):
+        """積んだホッパーは空と違う絵で、鉄鉱石の行は石炭の行より赤い。"""
+        rows = {(row, d): np.asarray(cell).astype(int) for stem, row, d, cell in self.cells() if stem == "hopper_wagon"}
+        for d in V.DIRECTIONS:
+            with self.subTest(d=d):
+                empty, coal, ore = (rows[r, d] for r in CAR_ROWS["hopper_wagon"])
+                self.assertGreater(int((np.abs(empty - coal).sum(-1) > 40).sum()), 400, "石炭の山が無い")
+                diff = np.abs(coal - ore).sum(-1) > 40
+                self.assertGreater(int(diff.sum()), 700, "鉄鉱石の行が石炭の行と同じ")
+                red = lambda a: float((a[..., 0] - a[..., 2])[diff].mean())
+                self.assertGreater(red(ore) - red(coal), 40, "鉄鉱石の行が赤くない")
+
+    def test_tank_barrel(self):
+        """タンク車には胴がある（上端が、空のコンテナの貨車の床より 1m 以上高い）。"""
+        for stem, row, d, cell in self.cells():
+            if stem == "tank_wagon":
+                with self.subTest(d=d):
+                    whole = V.footprint(d, LENGTH[stem], 2 * HALF_W, V.FRONT_UNITS, centered=True)
+                    limit = min(V.to_screen(x, y, CAR_TOP["empty"] + 1.0)[1] for x, y in whole)
+                    self.assertLessEqual(cell.getchannel("A").getbbox()[1], limit, "胴が無い")
 
     def test_clean_and_player_color(self):
         for stem, row, d, cell in self.cells():

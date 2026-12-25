@@ -38,7 +38,7 @@ class TestMonorail(unittest.TestCase):
             yield spec, raw, yaml.safe_load(raw), img
 
     def passengers(self):
-        """旅客の車両だけ（裾・切り欠き・窓の決まりの対象。貨物の 2 両の形は test_monorail_freight.py が見る）。"""
+        """旅客の車両だけ（裾・切り欠き・窓の決まりの対象。貨物の車両の形は test_monorail_freight.py が見る）。"""
         got = [e for e in self.each() if e[0]["freight"] == "Passagiere"]
         self.assertTrue(got)
         return got
