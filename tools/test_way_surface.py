@@ -250,6 +250,28 @@ class CommittedPavementTest(unittest.TestCase):
                 top = max((n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR)[1]
                 self.assertEqual([v >> 3 for v in top], [5, 5, 5], (name, row, col))
 
+    def test_no_mottling_on_steep_slopes(self):
+        """太陽に向く急な坂（2 段の北・東）の舗装に、地より明るい段（8）の粒がまだらに出ない（#1159）"""
+        # 上限は直した後（縁石の影の分。北は 300 ほど、東は 80 ほど）の上で、直す前（北は 770〜1360、東は 260〜800）の下
+        for name, snow in (("pak256_road_city", 5), ("pak256_road_inter", 5), ("pak256_road_bridge", 9), ("pak256_road_elev", 9)):
+            with Image.open(os.path.join(ROOT, "infra", "road", name, name + ".png")) as image:
+                sheet = image.convert("RGB")
+            for row, col, limit in ((1, 5, 500), (snow, 5, 500), (1, 8, 150), (snow, 8, 150)):
+                with self.subTest((name, row, col)):
+                    cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
+                    bright = sum(n for n, c in cell.getcolors(CELL * CELL) if c != CLEAR and max(c) - min(c) <= 24 and c[1] >> 3 == 8)
+                    self.assertLess(bright, limit)
+
+    def test_pavement_is_lit_level(self):
+        """舗装（道路と軌道の間）の材質は、明るくなる向きの坂を平らと同じ光にし、向きは AMI の太陽と同じ"""
+        with open(os.path.join(ROOT, "tools", "ami_way_surface.py"), encoding="utf-8") as f:
+            source = f.read()
+        self.assertEqual(source.count("level=True)"), 2)
+        x, y, z = surface.SUN
+        self.assertAlmostEqual(x, y)
+        self.assertLess(x, 0)
+        self.assertAlmostEqual(z, np.cos(np.radians(50)))
+
     def test_same_tone(self):
         """どの道も、舗装でいちばん多い明るさの段が同じ"""
         top = {}
