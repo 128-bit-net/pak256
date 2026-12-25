@@ -141,6 +141,24 @@ pak256_citycar_sedan
 Sedan
 pak256_citycar_large
 Large Car
+pak256_citycar_compact_1960
+Compact Car (1960s)
+pak256_citycar_sedan_1960
+Sedan (1960s)
+pak256_citycar_wagon_1960
+Station Wagon (1960s)
+pak256_citycar_hatchback_1990
+Hatchback (1990s)
+pak256_citycar_sedan_1990
+Sedan (1990s)
+pak256_citycar_minivan_1990
+Minivan (1990s)
+pak256_citycar_tall_2015
+Tall Wagon (2010s)
+pak256_citycar_suv_2015
+SUV (2010s)
+pak256_citycar_electric_2015
+Electric Car (2010s)
 MONORAILTOOLS
 Monorail Tools
 NARROWGAUGETOOLS
@@ -461,6 +479,8 @@ pak256_helicopter
 Passenger Helicopter
 pak256_cargo_drone
 Cargo Drone
+pak256_cargo_drone_heavy
+Heavy Cargo Drone
 pak256_monorail
 Monorail
 pak256_monorail_cargo_motor

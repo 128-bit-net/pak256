@@ -141,6 +141,24 @@ pak256_citycar_sedan
 街の車（セダン）
 pak256_citycar_large
 街の車（大型）
+pak256_citycar_compact_1960
+街の車（1960 年代の小型）
+pak256_citycar_sedan_1960
+街の車（1960 年代のセダン）
+pak256_citycar_wagon_1960
+街の車（1960 年代のワゴン）
+pak256_citycar_hatchback_1990
+街の車（ハッチバック）
+pak256_citycar_sedan_1990
+街の車（1990 年代のセダン）
+pak256_citycar_minivan_1990
+街の車（ミニバン）
+pak256_citycar_tall_2015
+街の車（背の高い小型）
+pak256_citycar_suv_2015
+街の車（SUV）
+pak256_citycar_electric_2015
+街の車（電気自動車）
 MONORAILTOOLS
 モノレールツール
 NARROWGAUGETOOLS
@@ -315,6 +333,48 @@ more than 79 layouts
 80 通り以上の配置
 Thumbnails
 サムネイル
+remove halt
+停留所を撤去
+goods route search
+経路を調べる
+Pax route search
+経路を調べる
+From halt:
+出発の停留所:
+To halt:
+到着の停留所:
+From (x,y):
+出発の座標 (x,y):
+To (x,y):
+到着の座標 (x,y):
+Search
+検索
+Swap
+入れ替え
+Show Non-Traveled Section
+乗らない区間も表示
+Enter halt names or tile coordinates (x,y) and press Search.
+停留所の名前かタイルの座標 (x,y) を入力して、検索を押してください。
+No connection found!
+つながりが見つかりません。
+(walk)
+（徒歩）
+No halt found at From coordinate.
+出発の座標に停留所がありません。
+From halt not found.
+出発の停留所が見つかりません。
+No halt found at To coordinate.
+到着の座標に停留所がありません。
+To halt not found.
+到着の停留所が見つかりません。
+No route found!
+経路が見つかりません。
+Total:
+合計:
+The station cannot be removed.
+この停留所は撤去できません。
+Some stations cannot be removed.
+撤去できない停留所があります。
 pak256_coal_mine
 炭鉱
 pak256_coal_kraftwerk
@@ -579,6 +639,8 @@ pak256_helicopter
 旅客ヘリコプター
 pak256_cargo_drone
 貨物ドローン
+pak256_cargo_drone_heavy
+大型貨物ドローン
 pak256_monorail
 モノレール
 pak256_monorail_cargo_motor

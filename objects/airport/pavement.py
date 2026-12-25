@@ -21,6 +21,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from specialcolors import SPECIAL  # noqa: E402
+from ami_way_hooks import grain_table  # noqa: E402
 
 N, E, S, W = 1, 2, 4, 8
 M = 26.4                 # 1 升の m
@@ -51,6 +52,44 @@ WORN_STEPS = {"weak": (1.6, 0.57, 1.0, 6.0), "middle": (1.9, 0.72, 1.25, 8.5), "
 WORN = WORN_STEPS["strong"]
 WHITE_V, YELLOW_RGB, RED_RGB = 228, (232, 194, 50), (216, 52, 42)
 SNOW_RGB = (190, 200, 215)                  # 雪の地面（平均 (187, 197, 212)）より少し明るい
+# ゲームの色でも残る、画面の 1 画素の粒（#1202）。升の面の粒は、画面へ縮めるときに平均されて消えるので、縮めた後の画素に入れる。
+# 明るいコンクリート（緑が 160・168 の段で、青が 1 段下）の画素を、粒で 1 段上下する（それぞれ約 1 割。アスファルトの粒より弱い）。
+CONCRETE_CUT = 1.28                          # 1 段上下にする、粒の表（標準偏差 1）の境
+CONCRETE_LEVELS, CONCRETE_TOP = (160, 168), 176
+FLOOR_AMP = 2.5                              # 大型の格納庫の床の、粒の強さ（明るさ 0〜255 の値）
+
+
+def grain_at(shape, origin=(0, 0)):
+    """shape（高さ, 幅）の画素の、粒の表の値。origin は、どれか 1 つのセルの左上 (x, y)。
+    表は升の並び（横 128px・縦 64px ずれ）で同じ値になるので、どの升のセルも、隣の物と同じ粒になる。"""
+    table = grain_table()
+    y = (np.arange(shape[0]) - origin[1]) % table.shape[0]
+    x = (np.arange(shape[1]) - origin[0]) % table.shape[1]
+    return table[y[:, None], x[None, :]]
+
+
+def grain_concrete(rgb, ground=None, origin=(0, 0)):
+    """明るいコンクリートの画素に粒を入れた写しを返す（#1202）。rgb は (高さ, 幅, 3) の uint8。ground（真偽）を渡すと、その中だけ。
+    3 色を同じだけ動かすので、色みは変わらない。目地・線・雪・建物の色は段が違うので変わらない。"""
+    v = rgb.astype(np.int32)
+    level = v & ~7
+    hit = (level[..., 0] == level[..., 1]) & (level[..., 1] - level[..., 2] == 8) & np.isin(level[..., 1], CONCRETE_LEVELS)
+    if ground is not None:
+        hit &= ground
+    t = grain_at(v.shape[:2], origin)
+    step = np.where(t > CONCRETE_CUT, 8, np.where(t < -CONCRETE_CUT, -8, 0))
+    step = np.where(level[..., 1] + step > CONCRETE_TOP, 0, step)
+    return (v + np.where(hit, step, 0)[..., None]).astype(np.uint8)
+
+
+def grain_floor(rgb, floor, origin=(0, 0)):
+    """格納庫の床（floor の中）の明るさを、粒で段の境をまたがせて、暖かい灰にそろえる（#1202）。灯りの丸い明るみは残り、段の輪郭と
+    青みの斑は出ない。"""
+    tone = rgb[..., 1].astype(float) + FLOOR_AMP * grain_at(rgb.shape[:2], origin)
+    level = (np.clip(np.floor(tone / 8), 2, 30) * 8).astype(np.int32)
+    out = rgb.copy()
+    out[floor] = (np.stack([level, level, level - 8], -1) + 2)[floor]
+    return out
 
 
 class Look:
@@ -331,9 +370,14 @@ def _paint(look, mat, mask):
     for c, rgb in ((YELLOW, YELLOW_RGB), (RED, RED_RGB)):
         paint[mat == c], w[mat == c] = rgb, 1.0
     summer = screen(v, k, paint, w, on, mask)
+    if look.under == APRON:
+        summer = Image.fromarray(grain_concrete(np.asarray(summer)))
     s = snow(look, mat, ground, edge) * 0.94
     if not s.any():
         return summer, summer
     m = s > 0
     paint[m], w[m] = (np.array(SNOW_RGB) + noise(1, 0.22, 0.75)[..., None] * GRAIN * 1.2)[m], s[m]
-    return summer, screen(v, k, paint, w, on, mask)
+    winter = screen(v, k, paint, w, on, mask)
+    if look.under == APRON:
+        winter = Image.fromarray(grain_concrete(np.asarray(winter)))
+    return summer, winter

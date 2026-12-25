@@ -351,12 +351,11 @@ def heliport_table():
 
 # 向きごとの、誘導路がつながる側
 SIDES = ["s", "e", "n", "w"]
-# 止まった飛行機の基準点（胴の真ん中。#560）の位置。つながる辺からの距離（タイル）。
-# 本体は、北・西へ向かう機体（南・東につながる駅）は升の真ん中で、南・東へ向かう機体（北・西につながる駅）は出口の辺で止める
-# （vehicle_t::hop。ゲームで 0.50 と 0.98 を測った）。行き止まりの駅では向かう向きが駅の向きで決まるので、向きごとに別の位置に描く。
-# 南・東へ向かう機体は、機首が約 0.33 升、行き止まりの先へ出る（判断 407）。線は出口の辺の手前 0.97 に描く。
+# 停止の線の位置（つながる辺からの距離。タイル）。どの向きでも升の中央（#1221。ヘリポートの丸〔#1168〕と同じ）。
+# 本体は、南・東の辺につながる駅では機体の基準点（胴の真ん中。#560）を升の真ん中で止めるが、北・西の辺につながる駅では
+# 出口の辺（ゲームで 0.98）で止めるので、後の向きでは機体が線より半升ほど先に止まる（vehicle_t::hop。docs/airport.md）。
 # 駅の絵のモデル（blender/air_stop.py の STOP）も同じ値を持つ（tools/test_air.py が見る）
-STOP_AT = {"s": 0.50, "e": 0.50, "n": 0.97, "w": 0.97}
+STOP_AT = 0.50
 
 
 def from_open(side, along, across):
@@ -373,13 +372,13 @@ BUILDINGS = {
     ),
     "heliport_stop": dict(
         name="pak256_heliport_stop", front=False, lit=True,
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "enables_ware: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
              "height_clearance: 0"],
         note="ヘリポートの乗り場（待合の小屋と吹き流し。#1081）。誘導路の行き止まりに置く。向き 4 通り",
     ),
     "heliport_through": dict(
         name="pak256_heliport_through", front=False, lit=True, layouts=2,
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "enables_ware: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
              "height_clearance: 0"],
         note="ヘリポートの通り抜けの乗り場（#1168）。まっすぐな誘導路の途中に置く。向き 2 通り（南北・東西）",
     ),

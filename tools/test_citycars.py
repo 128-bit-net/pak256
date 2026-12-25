@@ -2,7 +2,7 @@
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 
 - 表（yaml）が draw_citycars.py の出力と同じで、citycar のキーと 8 方向の絵があること（絵は Blender で描くので、CI では描き直さない）。
-- 画面の大きさが手本の 2 倍（docs/standards.md の 4 章）で、8 方向が決まりの位置（右側の車線・前の端が基準点）に描かれていること（±3px）。
+- 画面の大きさが決めた値（1930 年の 3 台は手本の 2 倍。docs/standards.md の 4 章）で、8 方向が決まりの位置（右側の車線・前の端が基準点）に描かれていること（±3px）。
 - makeobj の特別な色が（夜の前照灯・尾灯のほかに）混じらず、透明は α = 0 であること。docs/vehicles.md の表と、訳（ja・en）があること。
 Pillow と PyYAML が要る（tools/requirements.txt）。
 """
@@ -47,9 +47,35 @@ def cell(img, i):
 
 
 class TestCityCars(unittest.TestCase):
-    def test_there_are_three(self):
-        self.assertEqual(len(D.CARS), 3)
-        self.assertEqual(len({s["name"] for s in D.CARS}), 3)
+    def test_names_are_unique(self):
+        self.assertEqual(len(D.CARS), 12)
+        self.assertEqual(len({s["name"] for s in D.CARS}), len(D.CARS))
+
+    def test_old_names_are_kept(self):
+        # 保存データが名前で引く
+        names = {s["name"] for s in D.CARS}
+        self.assertLessEqual({"pak256_citycar_small", "pak256_citycar_sedan", "pak256_citycar_large"}, names)
+
+    def test_every_year_has_a_car(self):
+        # 本体は年代が有効なとき、intro <= 今 < retire の車だけを出す。空の年があると街の車が出ない
+        for year in range(1930, 2100):
+            usable = [s for s in D.CARS if s["intro_year"] <= year < (s["retire_year"] or 2999)]
+            self.assertGreaterEqual(len(usable), 3, year)
+
+    def test_each_screen_year_has_its_own_era(self):
+        # issue #1203 の受け入れ条件: 1930・1970・2000・2020 年は、それぞれの年代の 3 台だけ
+        eras = {
+            1930: {"small", "sedan", "large"},
+            1970: {"compact_1960", "sedan_1960", "wagon_1960"},
+            2000: {"hatchback_1990", "sedan_1990", "minivan_1990"},
+            2020: {"tall_2015", "suv_2015", "electric_2015"},
+        }
+        for year, stems in eras.items():
+            usable = {s["stem"] for s in D.CARS if s["intro_year"] <= year < (s["retire_year"] or 2999)}
+            self.assertEqual(usable, stems, year)
+
+    def test_sheets_are_all_different(self):
+        self.assertEqual(len({sheet(s).tobytes() for s in D.CARS}), len(D.CARS))
 
     def test_tables_are_what_the_script_writes(self):
         for spec in D.CARS:
@@ -58,7 +84,7 @@ class TestCityCars(unittest.TestCase):
             t = yaml.safe_load(text)
             self.assertEqual(t["obj"], "citycar")
             self.assertEqual(set(t["image"]), set(V.DIRECTIONS))
-            self.assertNotIn("retire_year", t)
+            self.assertEqual(t.get("retire_year"), spec["retire_year"])
 
     def test_sheet_has_eight_different_cells(self):
         for spec in D.CARS:
@@ -66,11 +92,11 @@ class TestCityCars(unittest.TestCase):
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL), spec["name"])
             self.assertEqual(len({cell(img, i).tobytes() for i in range(len(V.DIRECTIONS))}), len(V.DIRECTIONS), spec["name"])
 
-    def test_screen_size_is_twice_the_reference(self):
+    def test_screen_size(self):
         for spec in D.CARS:
-            length, width, height = spec["ref_px"]
-            for got, ref in zip(spec["target_px"], (length, width, height)):
-                self.assertLessEqual(abs(got - ref * 2), 1, spec["name"])
+            if "ref_px" in spec:
+                for got, ref in zip(spec["target_px"], spec["ref_px"]):
+                    self.assertLessEqual(abs(got - ref * 2), 1, spec["name"])
             img = sheet(spec)
             sw = bbox(cell(img, V.DIRECTIONS.index("sw")))
             se = bbox(cell(img, V.DIRECTIONS.index("se")))
@@ -118,8 +144,9 @@ class TestCityCars(unittest.TestCase):
             row = next(ln for ln in doc.splitlines() if ln.startswith(f"| `{name}` |"))
             cols = [c.strip() for c in row.strip("|").split("|")]
             ja_name, en_name = (s.strip() for s in cols[1].split(" / "))
-            self.assertEqual(cols[2], f"`{spec['reference']}`")
-            self.assertEqual(cols[3:], [str(spec["distributionweight"]), str(spec["speed"]), str(spec["intro_year"])])
+            self.assertEqual(cols[2], f"`{spec['reference']}`" if "reference" in spec else "—")
+            self.assertEqual(cols[3:], [str(spec["distributionweight"]), str(spec["speed"]), str(spec["intro_year"]),
+                                        str(spec["retire_year"] or "—")])
             self.assertEqual(ja[ja.index(name) + 1], ja_name)
             self.assertEqual(en[en.index(name) + 1], en_name)
 

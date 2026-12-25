@@ -496,10 +496,10 @@ def air_widths():
     stop_y = oy + size - 0.50 * size
     d.line([(ox + size / 2, oy + size), (ox + size / 2, stop_y)], fill=(232, 196, 48), width=4)
     d.line([(ox + 0.30 * size, stop_y), (ox + 0.70 * size, stop_y)], fill=(232, 196, 48), width=6)
-    text(d, (ox + 0.52 * size, stop_y + 10), "胴の真ん中が止まる線", 15)
+    text(d, (ox + 0.52 * size, stop_y + 10), "停止線（升の真ん中）", 15)
     x = ox + size + 18
     dim_line(d, (x, stop_y), (x, oy + size))
-    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.50（南・東向きは 0.97）", 16, DIM, "ma")
+    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.50（どの向きも同じ）", 16, DIM, "ma")
     text(d, (40, 14), "上から見た図。幅はタイルの幅（26.4m）を 1", 17, CELL)
     img.save(os.path.join(OUT, "air-widths.png"), optimize=True)
 
@@ -764,11 +764,11 @@ def gui_icon_scale():
 
 
 def gui_cursor_position():
-    """道具のカーソルは 16px 下に描かれる。絵を 16px 上に描くと、タイルに重なる。Builder・Marked は地面と同じ位置。"""
+    """道具のカーソルは 16px 下に描かれる。絵を 16px 上に描くと、タイルに重なる。Builder と Marked は地面と同じ位置の基準。"""
     img = Image.new("RGB", (900, 400), BG)
     d = ImageDraw.Draw(img)
     for ox, title, dy, note in ((30, "道具のカーソル・物の cursor=", -16, "絵は 16px 上に描く → 画面でタイルに重なる"),
-                                (480, "Builder・Marked", 0, "絵は地面の菱形と同じ位置に描く")):
+                                (480, "Builder", 0, "絵は地面の菱形と同じ位置に描く")):
         text(d, (ox, 10), title, 18)
         oy = 48
         d.rectangle([ox, oy, ox + 256, oy + 256], fill=(255, 255, 255), outline=CELL, width=2)

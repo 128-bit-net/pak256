@@ -740,14 +740,10 @@ def apron_line_colour(r, u, v):
     return apron_colour(u, v)
 
 
-def ref_along(side):
-    """胴の真ん中（車両の基準点）の止まる所（つながる辺からの距離）。
-
-    本体は経路の最後の升で、入る向きによって止まる所を変える（vehicle/simvehicle.cc の hop）。
-    北・西へ向かう（南・東から入る）と升の真ん中、南・東へ向かう（北・西から入る）と出口の辺。
-    駐機場の絵のモデル（blender/air_stop_large.py の REF）も同じ値を持つ（tools/test_air_large.py が見る）。
-    """
-    return 0.5 if side in ("s", "e") else 1.0
+# 胴の真ん中（車両の基準点）が止まる所の印の位置（つながる辺からの距離）。どの向きも升の中央（#1221）。
+# 本体の実際の止まる所は向きで違い、南・東の辺につながる駅は升の中央、北・西の辺につながる駅は出口の辺（vehicle/simvehicle.cc の hop）。
+# 駐機場の絵のモデル（blender/air_stop_large.py の REF）も同じ値を持つ（tools/test_air_large.py が見る）。
+REF_ALONG = 0.5
 
 
 STOPS = {
