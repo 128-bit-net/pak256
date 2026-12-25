@@ -496,10 +496,10 @@ def air_widths():
     stop_y = oy + size - 0.50 * size
     d.line([(ox + size / 2, oy + size), (ox + size / 2, stop_y)], fill=(232, 196, 48), width=4)
     d.line([(ox + 0.30 * size, stop_y), (ox + 0.70 * size, stop_y)], fill=(232, 196, 48), width=6)
-    text(d, (ox + 0.52 * size, stop_y + 10), "胴の真ん中が止まる線", 15)
+    text(d, (ox + 0.52 * size, stop_y + 10), "停止線（升の真ん中）", 15)
     x = ox + size + 18
     dim_line(d, (x, stop_y), (x, oy + size))
-    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.50（南・東向きは 0.97）", 16, DIM, "ma")
+    text(d, (ox + size / 2, oy + size + 32), "つながる辺から 0.50（どの向きも同じ）", 16, DIM, "ma")
     text(d, (40, 14), "上から見た図。幅はタイルの幅（26.4m）を 1", 17, CELL)
     img.save(os.path.join(OUT, "air-widths.png"), optimize=True)
 
