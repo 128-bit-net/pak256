@@ -10,7 +10,7 @@ intro_year: 1900
 cost: 500
 maintenance: 500
 icon: "> oneway_sign.1.0"
-cursor: oneway_sign.1.1
+cursor: oneway_sign.1.1,0,-109
 image:            # 標識の向き n・s・w・e（通れるのは反対の向き）
   0: oneway_sign.0.0
   1: oneway_sign.0.1

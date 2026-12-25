@@ -79,6 +79,7 @@ def sheet():
 
 
 def table():
+    up = tool_art.cursor_above(sheet(), [(0, i, 0, 0) for i in range(4)])
     lines = [
         "# 誘導路の一方通行の標識（路面の矢印）。この表と PNG は ../draw_airport_sign.py が書き出す（docs/airport.md）。",
         "obj: roadsign",
@@ -92,7 +93,7 @@ def table():
         "cost: 500",
         "maintenance: 500",
         f'icon: "> {NAME}.1.0"',
-        f"cursor: {NAME}.1.1",
+        f"cursor: {NAME}.1.1,0,{up}",  # 矢印に重ならないように上へ逃がす（tool_art.cursor_above。#1162）
         "image:            # 標識の向き n・s・w・e（通れるのは反対の向き）",
     ]
     lines += [f"  {i}: {NAME}.0.{i}" for i in range(4)]
