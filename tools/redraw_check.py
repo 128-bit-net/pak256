@@ -65,6 +65,11 @@ CI では流さない）。--kind か名前で絞れる。ami_way.py が 4 個�
     python -X utf8 tools/redraw_check.py --infra --kind road,track
     python -X utf8 tools/redraw_check.py --infra pak256_road_city
     python -X utf8 tools/redraw_check.py --infra --force pak256_road_city
+- 変わったファイルを使う物だけ（#1195）: `--infra --changed`（基点は --blender --changed と同じ。--base で替える。--list は流さずに出す。
+  --kind でさらに絞れる。名前とは一緒に使えない）。ami_way.py の TOOL_FILES・ami.env を変えたら全部、way.json・dims.json を変えたら
+  その物と読む側（踏切など）。インフラに関わる変更があるのに --infra を流していないときは、引数なし・--blender の最後の行にも対象の名前を出す
+  （今の元で描き終えた物は外す）。
+    python -X utf8 tools/redraw_check.py --infra --changed
 - 描き終えた物は飛ばす（ami_way.py の印）。止まったら同じコマンドで続きから流す。描き直すには --force。飛ばした物があれば、最後の行に
   確かめていない数を出す（「差は無い」とは書かない）。
 - AMI の clone の場所は --ami-repo <フォルダ> か環境変数 AMI_REPO（--blender でも同じ）。
@@ -526,23 +531,120 @@ def read_mark(path):
         return None
 
 
-def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra):
-    """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。"""
+def infra_affected(root, changed):
+    """changed（変わったファイル）で絵か dat が変わりうる infra/ の物の名前（名前の順）。迷うときは多めに選ぶ。
+    ami_way.py の TOOL_FILES（描き直しの判定に読む道具）・ami.env・ami_env.py は全部。infra/<種類>/<名前>/ はその物、
+    infra/<種類>/dims.json はその寸法を読む物、ほかの infra/ のファイルは全部。読む先の物（踏切の道・アイコンの道・
+    灰色をそろえる地上の線路）が選ばれれば、読む側も選ぶ。"""
+    import ami_way
+
+    infra = os.path.join(root, "infra")
+    found = ami_way.specs(infra)
+    tools = {f"tools/{n}" for n in (*ami_way.TOOL_FILES, "ami_env.py")} | {"infra/ami.env"}
+    if not found or not any(p in tools or p.startswith("infra/") for p in changed):
+        return []
+    if tools & set(changed):
+        return sorted(found)
+    specs = {n: ami_way.load_spec(p) for n, p in found.items()}
+    folders = {n: os.path.relpath(os.path.dirname(p), root).replace(os.sep, "/") for n, p in found.items()}
+    picked = set()
+    for path in changed:
+        parts = path.split("/")
+        if parts[0] != "infra":
+            continue
+        if len(parts) >= 4:   # infra/<種類>/<名前>/<ファイル>。消えた物の名前は、下の読む側で拾う
+            picked.add(parts[2])
+        elif len(parts) == 3 and parts[2] == "dims.json":
+            picked |= {n for n, s in specs.items() if isinstance(s.get("dims"), str)
+                       and os.path.normpath(os.path.join(root, folders[n], s["dims"])) == os.path.normpath(os.path.join(root, path))}
+        else:
+            return sorted(found)
+    reads = {}
+    for name, spec in specs.items():
+        deps = [spec["dat"]["way"]] if spec.get("kind") in ami_way.TUNNEL_KINDS else []
+        if spec.get("kind") in ami_way.CROSSING_KINDS:
+            deps += [os.path.basename(os.path.normpath(os.path.join(folders[name], w))) for w in spec["ways"]]
+        deps += ami_way.icon_deps(name, found) if picked else []
+        ground = ami_way.level_ground(name, found)
+        reads[name] = set(deps) | ({ground} if ground else set())
+    while True:
+        more = {n for n, deps in reads.items() if n not in picked and deps & picked}
+        if not more:
+            return sorted(picked & set(found))
+        picked |= more
+
+
+def infra_note(root=ROOT, base=None):
+    """インフラに関わる変更があるのに --infra を流していないとき、最後の行に出す文。無ければ None。base の扱いは --changed と同じ。
+    今の元で描き終えた印（ami_way.is_done）のある物は、流したとみなして外す。"""
+    import ami_env
+    import ami_way
+    import redraw_select as rs
+
+    if base is None and subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=root, capture_output=True).returncode:
+        return None
+    try:
+        names = infra_affected(root, rs.changed_files(root, base)[1])
+        if names:
+            found = ami_way.specs(os.path.join(root, "infra"))
+            commit = ami_env.read_env(os.path.join(root, "infra", "ami.env")).get("AMI_COMMIT", "")
+            names = [n for n in names if not ami_way.is_done(n, found, commit)]
+    except (SystemExit, OSError, ValueError, KeyError) as e:  # 読めない way.json など
+        reason = "上の git の失敗" if isinstance(e, SystemExit) and isinstance(e.code, int) else e
+        return f"[redraw] インフラは確かめていない。対象を調べられないので `--infra` を流す（{reason}）"
+    if not names:
+        return None
+    since = f" --base {base}" if base else ""
+    return f"[redraw] インフラは確かめていない。`--infra --changed{since}` を流す（{len(names)} 個: {' '.join(names)}）"
+
+
+def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False, render=render_infra, changed=False, base=None,
+                list_only=False):
+    """infra/ の物を描き直して差を確かめる。終了コードは check と同じ。
+    changed: 基点（base）から変わったファイルを使う物だけ（infra_affected。kind でさらに絞れる）。list_only: 流さずに、流す物を出す。
+    kind で外した物があれば、最後の行に名前を出す。"""
     import ami_way  # --infra のときだけ要る
     import ami_env
 
     infra = os.path.join(root, "infra")
+    excluded = []   # --changed で選んだが --kind で外した物
+
+    def with_excluded(code):
+        if excluded and code != 2:
+            print(f"[redraw] --kind で外した {len(excluded)} 個は確かめていない: {' '.join(excluded)}")
+        return code
+
     try:
         found = ami_way.specs(infra)
         unknown = [n for n in names if n not in found]
         if unknown:
             print(f"[redraw] infra/ に無い名前: {' '.join(unknown)}")
             return 2
+        if changed:
+            import redraw_select as rs
+
+            since, files = rs.changed_files(root, base)
+            affected = infra_affected(root, files)
+            print(f"[redraw] --changed: 基点 {since[:12]} から変わったファイル {len(files)} 個・インフラは {len(affected)} 個を選んだ・"
+                  f"{len(found) - len(affected)} 個は選ばない")
+            if not affected:
+                print("[redraw] 描き直すインフラは無い（何も流していない）")
+                return 0
+            names = affected if kind is None else [n for n in affected if n in ami_way.select([], found, kind)]
+            excluded = [n for n in affected if n not in names]
+            if not names:
+                print("[redraw] --kind に合う物は選ばれていない（何も流していない）")
+                return with_excluded(0)
         picked = ami_way.select(list(names), found, kind)
         dropped = [n for n in names if n not in picked]
         if dropped:
             print(f"[redraw] --kind に合わない名前: {' '.join(dropped)}")
             return 2
+        if list_only:
+            for name in picked:
+                print(name)
+            print(f"[redraw] --list: {len(picked)} 個を流す（何も流していない）")
+            return with_excluded(0)
         if force:
             # ami_way.py の --force に任せず、ここで先に印を消す。描く前に失敗しても、流し直せば描く
             for name in picked:
@@ -580,7 +682,7 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
         print(f"[redraw] 描き終えていた {redrawn} 個は、読む物が変わったので描き直した")
     if skipped and result:
         print(f"[redraw] {skipped} 個のシートは今回描き直していない（描き直すには --force）")
-    return result
+    return with_excluded(result)
 
 
 BLENDER_JOBS = 1   # --blender で同時に流す単位の数の既定。2 本は、CPU がほかの処理で埋まった PC では縮まなかった（docs/records/2026-12-25_redraw-scene.md）
@@ -975,20 +1077,24 @@ def parse_blender_args(args):
 
 def parse_infra_args(args):
     """check_infra に渡す引数（--infra を除いたもの）。読めない引数があれば None。"""
-    options = {"names": [], "kind": None, "force": False, "content_only": False}
+    options = {"names": [], "kind": None, "force": False, "content_only": False, "changed": False, "base": None, "list_only": False}
+    flags = {"--content": "content_only", "--force": "force", "--changed": "changed", "--list": "list_only"}
     rest = list(args)
     while rest:
         arg = rest.pop(0)
-        if arg == "--content":
-            options["content_only"] = True
-        elif arg == "--force":
-            options["force"] = True
+        if arg in flags:
+            options[flags[arg]] = True
+        elif arg == "--base" and rest and not rest[0].startswith("-"):
+            options["base"] = rest.pop(0)
         elif arg == "--kind" and options["kind"] is None and rest and not rest[0].startswith("-"):
             options["kind"] = rest.pop(0)
         elif not arg.startswith("-"):
             options["names"].append(arg)
         else:
             return None
+    # --base は --changed のときだけ。名前で絞るのとは一緒に使えない
+    if (options["base"] and not options["changed"]) or (options["changed"] and options["names"]):
+        return None
     return options
 
 
@@ -1020,6 +1126,14 @@ def take_ami_repo(args):
     return args
 
 
+def with_note(code, base=None):
+    """流せた（終了コード 2 でない）とき、インフラの注意を最後の行に出して code を返す。"""
+    note = infra_note(ROOT, base) if code != 2 else None
+    if note:
+        print(note)
+    return code
+
+
 def main(args):
     args = take_ami_repo(args)
     if args is None:
@@ -1030,7 +1144,7 @@ def main(args):
         if options is None:
             print(__doc__)
             return 2
-        return check_blender(**options)
+        return with_note(check_blender(**options), options["base"])
     if "--exact" in args:  # --blender のときだけ使える
         print(__doc__)
         return 2
@@ -1039,7 +1153,7 @@ def main(args):
     if options is None:
         print(__doc__)
         return 0 if args in (["-h"], ["--help"]) else 2
-    return check_infra(**options) if infra else check(**options)
+    return check_infra(**options) if infra else with_note(check(**options))
 
 
 if __name__ == "__main__":

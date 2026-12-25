@@ -19,10 +19,7 @@ from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
-import draw_ground as dg  # noqa: E402  makeobj の特別な色を避ける
-sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
-import icon_parts  # noqa: E402  ツールバーのアイコンと同じ角の丸みと縁（#926）
+import way_icon_shape as shape  # noqa: E402  makeobj の特別な色を避ける色の丸めと、ツールバーのアイコンと同じ角の丸み（#926）
 import icon_color  # noqa: E402  会社の色を残して縮める
 import playercolor  # noqa: E402
 
@@ -149,7 +146,7 @@ def fit(picture, region, center=None, company=False):
     plain, steps = icon_color.split(picture) if company else (picture, None)
     out = plain.crop(view).convert("RGBa").resize((ICON, ICON), Image.BOX).convert("RGBA")
     if company:
-        out.putdata([dg.rgba(*c) for c in out.get_flattened_data()])  # 平均した色が、たまたま会社の色に当たらないように
+        out.putdata([shape.rgba(*c) for c in out.get_flattened_data()])  # 平均した色が、たまたま会社の色に当たらないように
         for xy, color in icon_color.shrunk(steps, view, ICON).items():
             out.putpixel(xy, (*color, 255))
     return out
@@ -208,7 +205,7 @@ def form(item):
 
 def framed(icon, color):
     """角を丸めて（半径 6px）1px の暗い縁を付ける。ツールバーのアイコン（objects/gui/icon_parts.py）と同じ形。角の外は透明色。"""
-    outer, inner = (icon_parts._rounded(m).resize((ICON, ICON), Image.BOX).point(lambda v: 255 if v >= 128 else 0) for m in (0, 1))
+    outer, inner = (shape.rounded(m).resize((ICON, ICON), Image.BOX).point(lambda v: 255 if v >= 128 else 0) for m in (0, 1))
     out = Image.new("RGB", (ICON, ICON), CLEAR)
     out.paste(tuple(int(v * 0.72) for v in color), (0, 0), outer)
     out.paste(icon, (0, 0), inner)
@@ -246,7 +243,7 @@ def make_icon(name, sheet, dat, found):
         for x in range(ICON):
             company = dat.get("obj") == "building" and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
             if px[x, y] != CLEAR and not company:
-                px[x, y] = dg.rgba(*px[x, y])[:3]
+                px[x, y] = shape.rgba(*px[x, y])[:3]
     return out
 
 
