@@ -29,7 +29,7 @@ LIT = (("lit_low", "glass", "warm_dim"), ("lit_high", "glass_hi", "warm_dim"), (
 
 # ---------- 地面 ----------
 def clipped(pts, y0):
-    """多角形 pts の y >= y0 の部分（円の、升からはみ出す分を切る）。"""
+    """多角形 pts の y >= y0 の部分。"""
     out = []
     for (xa, ya), (xb, yb) in zip(pts, pts[1:] + pts[:1]):
         if ya >= y0:

@@ -5,6 +5,7 @@ import ast
 import contextlib
 import importlib.util
 import io
+import math
 import os
 import re
 import sys
@@ -161,6 +162,18 @@ class AirportTest(unittest.TestCase):
         # 機体の基準点の止まる所（HOLD）は空港の駅の STOP_AT とそろえる（丸の中心は、そこから AHEAD だけ前。#1161）
         for side, hold in zip(airport.SIDES, model_value("heliport_stop", "HOLD")):
             self.assertAlmostEqual(hold, airport.STOP_AT[side], delta=0.02)
+        # 絵の丸: 4 向きとも、機体の位置の前の中心のまわりに、切れずに黄色い（線の真ん中の半径）
+        stop = [h + model_value("heliport_stop", "AHEAD") / 26.4 for h in model_value("heliport_stop", "HOLD")]
+        centres = ((0.5, 1 - stop[0]), (1 - stop[1], 0.5), (0.5, stop[2]), (stop[3], 0.5))  # 南・東・北・西につながる
+        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
+        with Image.open(os.path.join(OBJ, "airport", "heliport_stop", "heliport_stop.png")) as im:
+            sheet = im.convert("RGB")
+        for i, (cu, cv) in enumerate(centres):
+            for k in range(32):
+                a = 2 * math.pi * k / 32
+                u, v = cu + radius * math.cos(a), cv + radius * math.sin(a)
+                r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
+                self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
 
     def test_large_runway_end_bars_keep_their_spacing_across_tiles(self):
         """大型の滑走路の端の横断帯は、中央の升と両脇の路肩の升を通して、幅と間が 1.8m（中心をまたぐ所は 3.6m）のまま（#1161）。"""
