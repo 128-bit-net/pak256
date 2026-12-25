@@ -248,7 +248,7 @@ def image_problems(tables):
 
 
 def draw_scripts():
-    """産業の表と PNG を書き出すスクリプト（連鎖のフォルダの draw_*.py）。"""
+    """産業の表を書き出すスクリプト（連鎖のフォルダの draw_*.py）。"""
     return sorted(glob.glob(os.path.join(ROOT, "objects", "industry", "*", "draw_*.py")))
 
 
@@ -262,7 +262,7 @@ def load_script(path):
 
 
 class ScriptTest(unittest.TestCase):
-    """コミットした表と PNG が、スクリプトの出す物と同じこと（PNG は画素で比べる。バイトは環境で変わる）。"""
+    """コミットした表がスクリプトの出す物と同じことと、PNG のシートの大きさと雪の行（絵の画素は redraw_check.py --blender が見る）。"""
 
     def test_outputs_match_scripts(self):
         keys = set()
@@ -275,23 +275,19 @@ class ScriptTest(unittest.TestCase):
                 with open(os.path.join(folder, key + ".yaml"), encoding="utf-8") as f:
                     self.assertEqual(f.read(), module.art.table(o, os.path.basename(path)), key)
                 with Image.open(os.path.join(folder, key + ".png")) as got:
-                    if o.get("png_by"):  # Blender で描く物（#831）。PNG は別のスクリプトが書く。シートの大きさだけ見る
-                        self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
-                        self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
-                        anim = o.get("anim")  # 灯りのある物は back の下に front の行。動く物は front の行がコマの数だけある
-                        layers = 1 + (anim["phases"] if anim else 1) if o.get("lit") else 1
-                        rows = o["h"] * o.get("seasons", 1) * layers
-                        if anim:  # 表が引かない末尾の行は切ってある（render_coal_mine.py）
-                            rows -= o["h"] - 1 - max(y for _, y in anim["tiles"])
-                        self.assertEqual(got.size, (256 * o["w"], 256 * rows), key)
-                        if o.get("seasons", 1) == 2:  # 雪の行が夏と同じ絵でないこと
-                            block = 256 * o["h"]
-                            self.assertNotEqual(got.crop((0, 0, got.width, block)).tobytes(),
-                                                got.crop((0, block, got.width, 2 * block)).tobytes(), f"{key}: 雪の行が夏と同じ")
-                        continue
-                    want = module.art.sheet(o["w"], o["h"], o["scene"], o.get("seasons", 1))
-                    self.assertEqual(got.size, want.size, key)
-                    self.assertEqual(got.convert("RGB").tobytes(), want.tobytes(), key)
+                    self.assertIn("png_by", o, f"{key}: 絵を描くスクリプト（png_by）が要る")  # Blender で描く（#831）
+                    self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
+                    self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
+                    anim = o.get("anim")  # 灯りのある物は back の下に front の行。動く物は front の行がコマの数だけある
+                    layers = 1 + (anim["phases"] if anim else 1) if o.get("lit") else 1
+                    rows = o["h"] * o.get("seasons", 1) * layers
+                    if anim:  # 表が引かない末尾の行は切ってある（render_coal_mine.py）
+                        rows -= o["h"] - 1 - max(y for _, y in anim["tiles"])
+                    self.assertEqual(got.size, (256 * o["w"], 256 * rows), key)
+                    if o.get("seasons", 1) == 2:  # 雪の行が夏と同じ絵でないこと
+                        block = 256 * o["h"]
+                        self.assertNotEqual(got.crop((0, 0, got.width, block)).tobytes(),
+                                            got.crop((0, block, got.width, 2 * block)).tobytes(), f"{key}: 雪の行が夏と同じ")
         self.assertEqual({p for p, _ in factories()}, keys, "スクリプトが書き出さない産業の表がある")
 
 

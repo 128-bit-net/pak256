@@ -2462,5 +2462,40 @@ class WithThreadsTest(unittest.TestCase):
         self.assertEqual(cmd[0], "blender")  # 渡した物は変えない
 
 
+class OwnOfLayersTest(unittest.TestCase):
+    """AMI #1314 の差し替え。写した持ち分マスクは make_sheet の前に消す（残ると、壁の上の部分が透明になる）。"""
+
+    def scope(self, work, output="_full.png"):
+        def render_layers(name, *args):
+            with open(os.path.join(work, name + "_own.png"), "w", encoding="utf-8") as f:
+                f.write("own")
+            return os.path.join(work, name + output), None
+
+        return {"render_layers": render_layers, "make_sheet": lambda: os.listdir(work)}
+
+    def test_copy_is_readable_and_removed_before_make_sheet(self):
+        with tempfile.TemporaryDirectory() as work:
+            scope = self.scope(work)
+            check = ami_way_hooks.own_of_layers(scope)
+            path = scope["render_layers"]("a")[0]
+            self.assertTrue(os.path.exists(path[:-4] + "_own.png"))
+            self.assertNotIn("a_full_own.png", scope["make_sheet"]())
+            check()
+
+    def test_stops_when_never_hit(self):
+        with tempfile.TemporaryDirectory() as work:
+            scope = self.scope(work, ".png")
+            check = ami_way_hooks.own_of_layers(scope)
+            scope["render_layers"]("a")
+            self.assertRaises(SystemExit, check)
+
+    def test_stops_when_the_mask_already_exists(self):
+        with tempfile.TemporaryDirectory() as work:
+            scope = self.scope(work)
+            ami_way_hooks.own_of_layers(scope)
+            open(os.path.join(work, "a_full_own.png"), "w").close()
+            self.assertRaises(SystemExit, scope["render_layers"], "a")
+
+
 if __name__ == "__main__":
     unittest.main()

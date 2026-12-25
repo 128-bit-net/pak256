@@ -1,6 +1,6 @@
 """炭鉱と石炭火力の発電所の表を書き出す（docs/industry.md）。MIT License。絵は Blender が描く（blender/render_*.py。#831・#866）。
 
-- 産業は複数のタイルにまたがる（炭鉱 2x2、発電所 3x3）。座標とシートの並び、描く部品、表を書く部品は
+- 産業は複数のタイルにまたがる（炭鉱 2x2、発電所 3x3）。座標とシートの並び、表を書く部品は
   ../industry_art.py。
 
 使い方（Pillow が要る。書き出した表は git に入れる）:
@@ -22,26 +22,13 @@ smoke_place = art.smoke_place  # tools/test_smoke.py も引く
 
 # ---- 炭鉱（2x2 タイル = 52.8m 四方）。立坑の櫓・巻上げ小屋・積込み小屋・石炭の山 ----
 
-STEEL = (96, 104, 112)
-CONCRETE = (166, 164, 158)
-COAL = (74, 70, 72)
-
-
-def scene_mine(t):
-    t.box(0, 52.8, 0, 52.8, 0, 0.2, CONCRETE, (150, 148, 142))  # 舗装
-    t.box(12.5, 18.5, 11, 17, 0.2, 14.0, STEEL, (80, 86, 92))  # 櫓の脚
-    t.box(11.5, 19.5, 10, 18, 14.0, 17.0, (84, 90, 98), (70, 74, 80))  # 櫓の上の覆い（巻上げ車の小屋）
-    t.box(22, 36, 8, 20, 0.2, 7.0, (150, 96, 76), (96, 92, 90))  # 巻上げ小屋（煉瓦）
-    t.box(5, 31, 31, 47, 0.2, 6.0, (150, 160, 170), (112, 118, 124))  # 積込み小屋（トタン）
-    t.pile(34, 50, 30, 46, 6.5, COAL)  # 石炭の山
-
 
 MINE = dict(
-    key="coal_mine", name="pak256_coal_mine", w=2, h=2, seasons=2, scene=scene_mine,
+    key="coal_mine", name="pak256_coal_mine", w=2, h=2, seasons=2,
     lit=True,
     # 櫓の滑車の輻が回る。コマは 4 で、1 コマ animation_time ミリ秒。滑車があるのは (0, 0) のタイルだけ
     anim={"phases": 4, "time": 200, "tiles": [(0, 0)]},
-    png_by="blender/render_coal_mine.py",  # 絵は Blender（#866）。ここは表だけ書く（scene_mine は使わない）
+    png_by="blender/render_coal_mine.py",  # 絵は Blender（#866）。ここは表だけ書く
     dat={
         "location": "Land", "mapcolor": 176, "distributionweight": 1,
         "outputgood": ["Kohle"], "outputcapacity": [300],
@@ -62,22 +49,10 @@ MINE = dict(
 CHIMNEY = (40, 44, 12, 16, 28.0)  # 煙突の x0, x1, y0, y1（m）と上端の高さ（m）
 
 
-def scene_plant(t):
-    t.box(0, 79.2, 0, 79.2, 0, 0.2, CONCRETE, (150, 148, 142))  # 舗装
-    t.box(8, 32, 8, 28, 0.2, 20.0, (176, 120, 96), (110, 106, 102))  # ボイラー棟（煉瓦）
-    t.box(8, 52, 31, 51, 0.2, 14.0, (200, 196, 184), (120, 118, 112))  # タービン棟
-    t.box(39, 45, 11, 17, 0.2, 4.0, (186, 180, 170), (120, 118, 112))  # 煙突の基部
-    x0, x1, y0, y1, z = CHIMNEY
-    t.box(x0, x1, y0, y1, 4.0, z, (190, 74, 60), (110, 70, 64))  # 煙突
-    t.box(56, 72, 8, 26, 0.2, 8.0, (110, 112, 118), (86, 88, 92))  # 石炭の搬入棟
-    t.box(58, 72, 40, 50, 0.2, 3.0, (150, 154, 160), (130, 134, 140))  # 開閉所
-    t.pile(56, 72, 54, 70, 7.0, COAL)  # 石炭置き場
-
-
 PLANT = dict(
-    key="coal_power_plant", name="pak256_coal_kraftwerk", w=3, h=3, seasons=2, scene=scene_plant,
+    key="coal_power_plant", name="pak256_coal_kraftwerk", w=3, h=3, seasons=2,
     lit=True,
-    png_by="blender/render_coal_power_plant.py",  # 絵は Blender（#831）。ここは表だけ書く（scene_plant は使わない）
+    png_by="blender/render_coal_power_plant.py",  # 絵は Blender（#831）。ここは表だけ書く
     chimney=CHIMNEY,  # 煙突を持つ物は寸法を持つ。tools/test_smoke.py が、表の煙の位置と合うかを見る
     dat={
         "location": "Land", "mapcolor": 131, "distributionweight": 2,
