@@ -119,6 +119,13 @@ class LargeWayTest(unittest.TestCase):
             x, y = (r % 4) * 256, (r // 4) * 256
             return {c for _, c in im.convert("RGB").crop((x, y, x + 256, y + 256)).getcolors(1 << 16)}
 
+    def test_taxiway_dead_end_is_square(self):
+        """行き止まりは升の全面（四隅の近くも舗装。丸い端に戻さない。#1161）。"""
+        for ribi in (large.N, large.E, large.S, large.W):
+            for u in (0.02, 0.98):
+                for v in (0.02, 0.98):
+                    self.assertEqual(large.taxiway_colour(ribi, u, v), large.ASPHALT, (ribi, u, v))
+
     def test_apron_line_follows_the_large_taxiway(self):
         """誘導線付きのエプロンの線は、大型の誘導路と同じ画素。線の無い所はエプロンと同じ舗装（#562）。"""
         for r in range(16):
