@@ -11,6 +11,7 @@ noinfo: 1
 intro_year: 1900
 dims: 3,4,4
 icon: "> runway_overrun.4.0"
+cursor: runway_overrun_cursor.0.0,0,-16
 backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪。地面に敷く物なので、道の絵と同じく雪のある所だけ雪の絵]。向きは 0 滑走路が南・1 東・2 北・3 西
   0:
     0:

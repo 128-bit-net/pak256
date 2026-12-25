@@ -685,6 +685,7 @@ def building_table(key):
         "intro_year: 1900",
         f"dims: {o['width']},{o['length']},4",
         f"icon: \"> {key}.{rows}.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪。地面に敷く物なので、道の絵と同じく雪のある所だけ雪の絵]。向きは 0 滑走路が南・1 東・2 北・3 西",
     ]
     col = 0
@@ -759,6 +760,7 @@ def stop_table(key):
     ] + o["dat"] + [
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ] + da.building_images(key, False, o["lit"])
     return "\n".join(lines) + "\n"
 
@@ -786,6 +788,7 @@ def wide_table():
         "intro_year: 1900",
         "dims: 3,3,4",
         f"icon: \"> {key}.6.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ]
     for head, summer, winter in (("backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは口の側（0 南・1 東・2 北・3 西）", 0, 0),
                                  ("frontimage:       # 飛行機の上に描く", 3, 7)):
@@ -835,6 +838,7 @@ def bay_table():
         "noinfo: 1",
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
+        f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ] + da.building_images(key, True)
     return "\n".join(lines) + "\n"
 

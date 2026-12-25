@@ -301,6 +301,14 @@ class GuiTest(unittest.TestCase):
             rows = [ln for ln in text if ln.startswith("toolbar[13][") and ln.endswith("=dialog_tool[%d]" % n)]
             self.assertEqual(len(rows), 1, f"toolbar[13] に dialog_tool[{n}] が 1 つ無い")
 
+    def test_daynight_buttons_and_keys(self):
+        """暗く（`[`・引数 -）と明るく（`]`・引数 +）の 2 行が主ツールバーにある（#1162）。"""
+        path = os.path.join(draw_gui.ROOT, "config", "menuconf.tab")
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        for tail in ("=simple_tool[19],62,[,-", "=simple_tool[19],63,],+"):
+            self.assertEqual(len([ln for ln in lines if ln.startswith("toolbar[0][") and ln.endswith(tail)]), 1, tail)
+
     def test_every_used_icon_has_a_picture(self):
         """使っているアイコンがすべて、番号でなく専用の絵を持つ（#66）。"""
         used = {(kind, n) for kind, nums in draw_gui.used_icons().items() for n in nums}

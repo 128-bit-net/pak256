@@ -72,7 +72,7 @@ def sheet(spec, drawn, style):
         edge = [art.getpixel(p) for i in range(CELL) for p in ((i, 0), (i, w), (0, i), (w, i))]
         assert all(c == tool_art.CLEAR for c in edge), f"{spec['key']}: 絵がセルの端に届いている（切れている）"
         out.paste(glow(art), (col * CELL, row * CELL))
-    # 道具の絵（大きく描いた元）とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）。カーソルは、同じ升を続けて押しても置いた絵と重ならないよう、置く絵から下へずらす（#610）
+    # 道具の絵（大きく描いた元）とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）。カーソルは置く絵を下へずらしてセルに描き（#610）、表の位置指定で置いた絵の上へ逃がす（#1162）
     s = min(1, L.states(spec) - 1)
     x = s * len(L.DIRS) * CELL
     art = out.crop((x, 0, x + CELL, CELL))

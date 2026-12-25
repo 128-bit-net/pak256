@@ -11,7 +11,7 @@ intro_year: 1950
 cost: 500
 maintenance: 500
 icon: "> rail_signal.1.0"
-cursor: rail_signal.1.1
+cursor: rail_signal.1.1,0,-102
 image:
   0: rail_signal.0.0
   1: rail_signal.0.1

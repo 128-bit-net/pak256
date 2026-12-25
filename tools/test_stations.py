@@ -643,6 +643,8 @@ class SnowArtTest(unittest.TestCase):
             name = os.path.basename(p)[:-4]
             if os.path.basename(os.path.dirname(p)) == "station_houses":  # 駅舎は行の並びが違う（StationHouseTest が雪の絵を見る）
                 continue
+            if name.endswith("_cursor"):  # カーソルはシートから組んだ 1 枚（test_station_cursors.py が見る）
+                continue
             with Image.open(p) as src:
                 im = src.convert("RGB")
             rows, top = (range(5), 6) if name == "large_jetty" else (range(2), SNOW_ROW)

@@ -684,6 +684,34 @@ def g_newgame(c):
     ip.star(c, 33.6, 34.4, 10.4)
 
 
+def sun(c, x, y, core, r0, r1, w, lit, dark):
+    """太陽（明るさの道具）。core は円の半径、光の線は r0 から r1 まで（太さ w）。右下の線は丸の印に隠れるので描かない。
+
+    橙の地に黄が沈むので、色は淡くし、まわりに濃い縁（SUN_RIM）を付ける。
+    """
+    def shape(k, col, e=0.0):
+        k.ell(x, y, core + e, col)
+        for i in (0, 1, 2, 4, 5, 6, 7):
+            k.line([rot((x, y - r0), (x, y), i * 45), rot((x, y - r1), (x, y), i * 45)], w + 2 * e, col)
+    shape(c, SUN_RIM, 1.1)
+    c.solid(shape, lit, dark, 1.0)
+
+
+SUN_RIM = (104, 52, 8)
+
+
+def g_darker(c):
+    """暗くする: 弱い太陽に −。"""
+    sun(c, 20, 20, 7.4, 11.6, 12.4, 3.2, (232, 198, 144), (196, 152, 94))
+    badge(c, "minus")
+
+
+def g_brighter(c):
+    """明るくする: 強い太陽に +。"""
+    sun(c, 20, 20, 8.8, 12.8, 15.2, 3.6, (255, 246, 186), (250, 206, 84))
+    badge(c, "plus")
+
+
 ICONS = {
     # 一般の道具（本体の GENERAL_TOOL の番号）
     ("general", 0): ip.query,
@@ -806,10 +834,12 @@ ICONS = {
     ("bar", 59): striped_rail(NARROW, ORG, ORG2),
     ("bar", 60): striped_rail(WIDE, RED, RED2, x=True),
     ("bar", 61): striped_rail(WIDE, RED, RED2),
+    ("bar", 62): g_darker,
+    ("bar", 63): g_brighter,
 }
 
 
-BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は見分けやすい色）
+BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は見分けやすい色、明るさは 1 回押す道具の橙）
     ("general", 1): REMOVE_BG,
     ("general", 33): REMOVE_BG,   # 架線の撤去も、ほかの撤去と同じ赤
     **{("bar", n): REMOVE_BG for n in (20, 46, 47, 49, 53, 56, 58, 60)},
@@ -823,6 +853,8 @@ BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は
     ("bar", 37): ((108, 140, 152), (66, 94, 108)),
     ("bar", 38): ((104, 106, 122), (62, 64, 78)),
     ("bar", 39): ((96, 152, 206), (54, 104, 160)),
+    ("bar", 62): KIND_BG["simple"],
+    ("bar", 63): KIND_BG["simple"],
 }
 
 

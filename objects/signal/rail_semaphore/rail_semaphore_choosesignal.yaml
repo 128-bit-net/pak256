@@ -13,7 +13,7 @@ retire_year: 1960
 cost: 4000
 maintenance: 4000
 icon: "> rail_semaphore_choosesignal.1.0"
-cursor: rail_semaphore_choosesignal.1.1
+cursor: rail_semaphore_choosesignal.1.1,0,-105
 image:
   0: rail_semaphore_choosesignal.0.0
   1: rail_semaphore_choosesignal.0.1
