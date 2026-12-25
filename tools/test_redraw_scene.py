@@ -165,6 +165,32 @@ class SceneTest(TempRepo):
             self.assertIn("場面が違う", scene.why_draw(render + ":a"))
             self.assertIsNone(scene.why_draw(render + ":b"))
 
+    def test_a_shared_model_is_compared_without_longer_sibling_kinds(self):
+        """apartment の足元は、apartment_gable などの変種を除いて組む（#1183）。"""
+        render = "objects/k/blender/render_k.py"
+        self.put(render, "import os\nSITE = os.path.join(os.path.dirname(__file__), 'ground.py')\n")
+        for name in ("apartment", "apartment_gable", "ground"):
+            self.put(f"objects/k/blender/{name}.py", "import bpy\nVARIANTS = ('v',)\n\n\ndef build(v):\n    return 1\n")
+        self.commit()
+        self.put("objects/k/blender/ground.py", "import bpy\nVARIANTS = ('v',)\n\n\ndef build(v):\n    return 2\n")
+        seen = []
+
+        def digest(tree, model, kind=None):
+            seen.append((os.path.basename(model), kind))
+            return [["v_raw.png", "x"]]
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            scene = S.Scene(self.root, (render,), lambda s: ("apartment", "apartment_gable"), "HEAD", digest=digest)
+            scene.why_draw(render + ":apartment")
+        self.assertIn(("ground.py", "apartment|apartment_gable"), seen)
+
+    def test_only_the_digest_readers_changing_draws_nothing_by_rule(self):
+        """値を読むだけの道具は、全部を描く一覧に入れない。描画に使う道具は入る。"""
+        for path in ("tools/blender/digest_run.py", "tools/blender/scene_digest.py"):
+            self.assertNotIn(path, S.ALWAYS_DRAW)
+        self.assertEqual(set(S.ALWAYS_DRAW), {f"tools/blender/{n}.py" for n in
+                                              ("device", "iconsize", "post", "priority", "render", "run", "slots")})
+
     def test_the_base_value_is_not_reused_after_the_reader_changes(self):
         with contextlib.redirect_stdout(io.StringIO()):
             scene = S.Scene(self.root, (RENDER,), lambda s: None, "HEAD", digest=self.digest)
@@ -248,6 +274,39 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(len({scene_digest._rounded(n, 10) for n in noisy}), 1)
         far = array.array("f", [value + 2e-4]).tobytes()
         self.assertNotEqual(scene_digest._rounded(far, 10), scene_digest._rounded(noisy[0], 10))
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy が要る（Blender に入っている）")
+    def test_mesh_attributes_are_rounded_by_type(self):
+        """UV は 1e-4、位置は 1e-5 の刻み。INT16_2D も読める。"""
+        scene_digest = load_scene_digest()
+
+        class Attr:
+            domain, name = "CORNER", "a"
+
+            def __init__(self, kind, values):
+                self.data_type, self.values = kind, values
+                size = scene_digest.ATTRIBUTES[kind][2]
+                self.data = self
+                self.n = len(values) // size
+
+            def __len__(self):
+                return self.n
+
+            def foreach_get(self, field, out):
+                out[:] = array.array(out.typecode, self.values)
+
+        def digest(kind, values):
+            empty = mock.MagicMock(__len__=lambda s: 0)
+            me = mock.MagicMock(attributes=[Attr(kind, values)], vertices=empty, edges=empty, loops=empty, polygons=empty)
+            out = []
+            scene_digest._mesh(me, out)
+            return b"".join(out)
+
+        near = (12651.6, 12652.4)   # 1e-5 の刻みでは分かれ、1e-4 では同じ
+        a, b = (v * 1e-5 for v in near)
+        self.assertEqual(digest("FLOAT2", [a, a]), digest("FLOAT2", [b, b]))
+        self.assertNotEqual(digest("FLOAT_VECTOR", [a, a, a]), digest("FLOAT_VECTOR", [b, b, b]))
+        self.assertNotEqual(digest("INT16_2D", [1, 2]), digest("INT16_2D", [1, 3]))
 
     def test_variant_of(self):
         self.assertEqual(S.variant_of("shop_b_summer_raw.png"), "shop_b_summer")

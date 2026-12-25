@@ -33,7 +33,7 @@
     python -X utf8 tools/redraw_check.py --blender --changed
 - 版の前の検査（#1215）: `--base v0.19.1` のように前の版のタグを基点にする。`--scene-only` は描かずに（GPU は要らない）、場面の値を
   基点と比べて、描く単位の名前と、手元で描くコマンドを出す。`--shard K/N` で分けて流した
-  `--out <ファイル>` の結果は、`--summary <フォルダ> --base <タグ>` で 1 つにする。
+  `--out <ファイル>`（名前は `scene-*.json`）の結果は、`--summary <フォルダ> --base <タグ>` で 1 つにする。
     python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base v0.19.1
 - 場面が同じ物は描かない（#1143。--changed のときだけ。--exact では使わない）: 変わったのが Blender の中だけで読むモデル・部品なら、
   基点の写し（build/redraw/scene/）と今の木の両方で描かずに組み、場面の中身が同じ物は描かない（tools/redraw_scene.py）。描き方の関数・
@@ -912,7 +912,7 @@ def scene_list(root, units_, scene, shard=None, out=None):
     if out:
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         with open(out, "w", encoding="utf-8") as f:
-            json.dump({"compared": len(mine), "draw": draw}, f, ensure_ascii=False, indent=1)
+            json.dump({"units": list(mine), "draw": draw}, f, ensure_ascii=False, indent=1)
     return draw
 
 
@@ -926,19 +926,20 @@ def draw_report(draw, compared, total):
 
 
 def summarize(folder, expected):
-    """folder の下の shard の結果（scene-*.json）を 1 つにして出す。比べた数が expected と合わなければ終了コード 1。"""
-    draw, compared, files = {}, 0, 0
+    """folder の下の shard の結果（scene-*.json）を 1 つにして出す。比べた単位が expected 本（重なり無し）でなければ終了コード 1。"""
+    draw, units_, files = {}, [], 0
     for dirpath, _, names in os.walk(folder):
         for name in sorted(names):
             if name.startswith("scene-") and name.endswith(".json"):
                 with open(os.path.join(dirpath, name), encoding="utf-8") as f:
                     data = json.load(f)
                 draw.update(data["draw"])
-                compared += data["compared"]
+                units_ += data["units"]
                 files += 1
+    compared = len(set(units_))
     print(draw_report(draw, compared, expected))
-    if compared != expected:
-        print(f"[redraw] 比べた数が合わない（{compared} / {expected}。結果 {files} 組）。落ちた組がある")
+    if compared != expected or len(units_) != compared:
+        print(f"[redraw] 比べた数が合わない（重なりを除いて {compared} / {expected}、延べ {len(units_)}。結果 {files} 組）。落ちた組か、同じ組の重なりがある")
         return 1
     return 0
 
@@ -1141,7 +1142,8 @@ def parse_blender_args(args):
     if (options["base"] and not options["changed"]) or (options["changed"] and options["names"]):
         return None
     # --scene-only は --changed のときだけ。描かないので、描き方の指定とは一緒に使えない。--shard・--out は --scene-only のときだけ
-    if options["scene_only"] and (not options["changed"] or not options["scene"] or options["exact"] or options["resume"] or options["list_only"]):
+    if options["scene_only"] and (not options["changed"] or not options["scene"] or options["exact"] or options["resume"] or options["list_only"]
+                                 or options["content_only"] or options["jobs"] != BLENDER_JOBS):
         return None
     if (options["shard"] or options["out"]) and not options["scene_only"]:
         return None

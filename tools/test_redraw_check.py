@@ -6,6 +6,7 @@ import io
 import time
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -702,13 +703,17 @@ class SceneOnlyTest(TempRepo):
             self.assertEqual(R.summarize(folder, 3), 1)
         self.assertIn("描く 1 本", out.getvalue())
         self.assertIn("比べた数が合わない", out.getvalue())
+        shutil.copy(os.path.join(folder, "scene-1.json"), os.path.join(folder, "scene-3.json"))   # 同じ組の重なり
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.summarize(folder, 2), 1)
 
     def test_arguments(self):
         got = R.parse_blender_args(["--changed", "--scene-only", "--base", "v1", "--shard", "2/8", "--out", "x.json"])
         self.assertEqual((got["scene_only"], got["shard"], got["out"], got["base"]), (True, (2, 8), "x.json", "v1"))
         for bad in (["--scene-only"], ["--changed", "--scene-only", "--no-scene"], ["--changed", "--scene-only", "--exact"],
                     ["--changed", "--shard", "1/2"], ["--changed", "--scene-only", "--shard", "3/2"],
-                    ["--changed", "--scene-only", "--shard", "0/2"], ["--changed", "--out", "x"]):
+                    ["--changed", "--scene-only", "--shard", "0/2"], ["--changed", "--out", "x"],
+                    ["--changed", "--scene-only", "--content"], ["--changed", "--scene-only", "--jobs", "2"]):
             self.assertIsNone(R.parse_blender_args(bad), bad)
 
     def test_unit_name_of_a_split_script_selects_only_that_unit(self):
