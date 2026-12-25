@@ -342,6 +342,21 @@ GOODS_WITHOUT_VEHICLE = set()
 class ChainTest(unittest.TestCase):
     """産業の貨物が運べて、街の受け手（給油所・家具店など）が年代の入れ替えで途切れないこと。"""
 
+    def test_vehicles_draw_every_good_of_their_category(self):
+        """本体は名前の合う絵が無い貨物に 0 番の絵を使うので、ばら積み（分類 2）の積んだ絵のある車両は、分類の貨物全部の絵を持つ（#1185）"""
+        with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
+            catg = {d["name"]: d["catg"] for d in yaml.safe_load(f)}
+        for p in glob.glob(os.path.join(ROOT, "objects", "vehicle", "**", "*.yaml"), recursive=True):
+            with open(p, encoding="utf-8") as f:
+                docs = yaml.safe_load(f)
+            for d in docs if isinstance(docs, list) else [docs]:
+                good = d.get("freight")
+                if d.get("obj") != "vehicle" or catg.get(good) != 2 or "freightimage" not in d:
+                    continue   # タンク車（分類 4）は中身が見えないので見ない
+                same = {g for g, c in catg.items() if c == 2}
+                self.assertLessEqual(same, set(d.get("freightimagetype", {}).values()), p)
+
+
     def test_goods_have_vehicles(self):
         with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
             catg = {d["name"]: d["catg"] for d in yaml.safe_load(f)}
