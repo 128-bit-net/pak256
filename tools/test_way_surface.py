@@ -90,24 +90,39 @@ class WaySurfaceTest(unittest.TestCase):
             ring = lambda paths, corners=(): surface.road_image(look, paths, corners, HALF_ROAD, paths, 1.0, False)[at, at + int(0.22 * surface.DENSITY)].mean()
             self.assertGreater(ring([NS, EW], CORNERS), 1.2 * ring([NS]), name)
 
-    def test_trench_fades_before_the_crossing(self):
-        """掘り返しの跡は、丁字・十字の真ん中では地の舗装と同じ明るさ"""
-        look = surface.ROADS["patched"]
-        plain = dict(look, trench=None)
-        draw = lambda v, paths, corners=(): surface.road_image(v, paths, corners, HALF_ROAD, paths, 1.0, False)
-        mid = slice(int((surface.REACH - 2.4) * surface.DENSITY), int((surface.REACH + 2.4) * surface.DENSITY))
-        self.assertTrue(np.array_equal(draw(look, [NS, EW], CORNERS)[mid, mid], draw(plain, [NS, EW], CORNERS)[mid, mid]))
-        self.assertFalse(np.array_equal(draw(look, [NS])[mid, mid], draw(plain, [NS])[mid, mid]))
+    def test_ruts_are_the_same_on_both_lanes(self):
+        """直線の升のわだちは、中心線の左右で同じ（上りと下りで道が違って見えない）"""
+        for name in surface.ROADS:
+            look = dict(surface.ROADS[name], gutter=None, crack=(0.0, 0.0), mark=(surface.ROADS[name]["mark"][0], 0.0))  # 左右で違うひびとむらは描かない
+            draw = lambda v: surface.road_image(v, [NS], (), HALF_ROAD, [NS], 1.0, False)
+            dark = draw(dict(look, rut=0.0)) - draw(look)
+            self.assertLess(np.abs(dark - dark[:, ::-1]).max(), STEP, name)
 
-    def test_ruts_fade_inside_the_crossing(self):
-        """わだちが、丁字・十字の真ん中では消え、升の辺では隣と同じ濃さになる"""
-        look, bare = surface.ROADS["smooth"], dict(surface.ROADS["smooth"], rut=0.0)
+    def test_tee_branch_ruts_stop_at_the_through_road(self):
+        """丁字の枝のわだちは、口の側にあり、通す道の真ん中には入らない"""
+        at = lambda v: int((v + surface.REACH) * surface.DENSITY)
+        for name in surface.ROADS:
+            look = dict(surface.ROADS[name], gutter=None, crosswalk=False)
+            def dark(paths):
+                draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)
+                return draw(dict(look, rut=0.0)) - draw(look)
+            branch = np.abs(dark([EW, [(0, -P), (0, 0)]]) - dark([EW]))[:, at(-2.4):at(2.4)]
+            self.assertGreater(branch[at(-4.0):at(-2.8)].max(), 4 * STEP, name)
+            self.assertLess(branch[at(-1.2):].max(), STEP, name)
+
+    def test_ruts_run_through_the_crossing(self):
+        """まっすぐ抜ける道のわだちは、丁字・十字の中でも区間と同じ位置と濃さ。両方の道が重なる所も濃くならない"""
         lo, hi = (int((v + surface.REACH) * surface.DENSITY) for v in (-2.4, 2.4))
-        for paths in ([NS, EW], [EW, [(0, -P), (0, 0)]]):
-            draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)
-            made, plain = draw(look), draw(bare)
-            self.assertLess(np.abs(made - plain)[lo:hi, lo:hi].max(), STEP)
-            self.assertGreater(np.abs(band(made, "e") - band(plain, "e")).max(), 4 * STEP)
+        for name in surface.ROADS:
+            look = dict(surface.ROADS[name], gutter=None)  # マンホールを描かない
+            def dark(paths):
+                draw = lambda v: surface.road_image(v, paths, (), HALF_ROAD, paths, 1.0, False)[lo:hi, lo:hi]
+                return draw(dict(look, rut=0.0)) - draw(look)
+            north, east, cross, tee = dark([NS]), dark([EW]), dark([NS, EW]), dark([EW, [(0, -P), (0, 0)]])
+            self.assertGreater(north.max(), 4 * STEP, name)
+            self.assertLess(np.abs(cross - np.maximum(north, east)).max(), STEP, name)
+            north_half = slice((hi - lo) // 2 + 2, None)  # 丁字の枝と反対の側
+            self.assertLess(np.abs(tee - east)[north_half].max(), STEP, name)
 
     def test_snow_goes_around_square_corners(self):
         """角を丸めない十字でも、路肩の雪が升の辺で直線の道とつながる"""
@@ -116,6 +131,14 @@ class WaySurfaceTest(unittest.TestCase):
         straight, cross = band(draw([NS]), "n"), band(draw([NS, EW]), "n")
         self.assertGreater(straight[side].mean(), 0.15)
         self.assertLess(np.abs(straight - cross)[side].mean(), 0.02)
+
+    def test_snow_is_narrower_on_a_narrowed_road(self):
+        """斜めのセル（横が lane 倍の道）は、路肩の雪の幅も同じ倍率にする"""
+        def amount(lane):
+            draw = lambda snow: surface.road_image(surface.ROADS["smooth"], [NS], (), HALF_ROAD * lane, [NS], lane, snow)
+            road = slice(int((surface.REACH - HALF_ROAD * lane) * surface.DENSITY), int((surface.REACH + HALF_ROAD * lane) * surface.DENSITY))
+            return (draw(True) - draw(False))[:, road].sum()
+        self.assertAlmostEqual(amount(0.7) / amount(1.0), 0.7, delta=0.1)
 
     def test_junction_has_no_center_or_stop_line(self):
         """丁字・十字の升は中央線と停止線を描かず、路側線はそのまま"""
@@ -155,7 +178,7 @@ class WaySurfaceTest(unittest.TestCase):
 
     def test_every_way_has_the_same_pavement(self):
         """街の道路・街どうしの道路の真ん中（わだちの無い所）と、軌道のレールの間の色が同じ"""
-        quiet = dict(rut=0.0, trench=None, crack=(0.0, 0.0))
+        quiet = dict(rut=0.0, crack=(0.0, 0.0))
         at = slice(int((surface.REACH - 0.15) * surface.DENSITY), int((surface.REACH + 0.15) * surface.DENSITY))
         tram = surface.tram_image(surface.TRAMS["setts"], [NS], 1.0)[:, at]
         for name, look in surface.ROADS.items():
