@@ -319,7 +319,7 @@ def drop_junction_lines(lines):
 
 def drop_wear_parts(obs):
     """AMI の走行跡の板を外す。AMI はこの板を舗装の端で削らないので、舗装の絵を貼ると、十字の角の歩道の上に側溝の灰色が出た
-    （#1158）。わだちは舗装の絵（road_image）が描く"""
+    （#1158。街どうしの道路の角の黒い四角も同じ）。わだちは舗装の絵（road_image）が描く"""
     import bpy
 
     keep = []
@@ -426,7 +426,7 @@ def install_road(R, name, least=30):
         if look["crosswalk"] and len(exits(paths)) > 2:
             v["lines"] = drop_junction_lines(v["lines"])
         obs = build(*bound.args, **bound.kwargs)
-        return drop_wear_parts(obs) if look["curb"] else obs
+        return drop_wear_parts(obs) if (v.get("prof") or {}).get("paved_edge") else obs
 
     scope["build_road"] = dressed
 
