@@ -362,7 +362,15 @@ class Sheet:
             cut(ob, Vector((0, 0, (ground(0.0) - low) * M - ob.location.z)), Vector((lean * dx, lean * dy, -1)).normalized())
         bpy.context.view_layer.update()
         obs += fill
-        return self.pair(cname, near)
+        if not start:
+            return self.pair(cname, near)
+        # 坂から始まる端は、本体が坂の段の数だけ絵を上へずらして描く（bruecke_t::calc_image の get_weg_yoff）ので、絵をその分下げて写す。
+        # 形を下げないのは、躯体の打ち継ぎと柱型の帯の模様が高さで決まるため
+        anchor = self.canal["ROAD_CY"]
+        self.core.set_anchor(anchor + steps * self.core.CELL // 16)      # 1 段は 1 升の幅（セルの半分）の 1/8
+        images = self.pair(cname, near)
+        self.core.set_anchor(anchor)
+        return images
 
     def draw(self):
         from sheet_rows import WAY_FRONT_ROW, WAY_FRONT_SNOW_ROWS
