@@ -137,7 +137,7 @@ def big(c, paved):
             c.stop(x, y, "pak256_train_station_bridge" if x == 4 else "pak256_train_station")
         for x in (24, 25):
             c.stop(x, y, "pak256_train_station")
-    # 正面の駅舎（大 2 つと小 2 つ）と裏口の駅舎
+    # 正面の大きい駅舎 1 つと、裏口の小さい駅舎
     c.stop(4, 4, "pak256_station_house_large")
     c.stop(4, -1, "pak256_station_house_small")
     if paved:
@@ -210,7 +210,7 @@ def main():
     ap.add_argument("--night", action="store_true")
     ap.add_argument("--paved", action="store_true")
     ap.add_argument("--out", default="work/1291/shots")
-    ap.add_argument("--views", default="all:3,near:3:4:5")
+    ap.add_argument("--views", default="all:3")
     a = ap.parse_args()
     build, ox, oy, whole, near = SCENES[a.scene]
     dx, z = (SNOW_X, SNOW_Z) if a.snow else (0, 0)

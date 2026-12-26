@@ -4,6 +4,7 @@
 
     python -X utf8 docs/records/2026-12-26_station-front-survey-screens/annotate.py <出力のフォルダ>
 """
+import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
@@ -12,6 +13,7 @@ sys.path.insert(0, "tools")
 from game import jump_center  # noqa: E402
 
 SHOTS, OUT = "work/1291/shots", sys.argv[1]
+os.makedirs(OUT, exist_ok=True)
 F = "C:/Windows/Fonts/meiryob.ttc"
 font = lambda n: ImageFont.truetype(F, n)
 LEGEND = {
