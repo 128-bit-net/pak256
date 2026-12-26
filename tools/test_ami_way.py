@@ -408,6 +408,53 @@ class CommittedTest(unittest.TestCase):
         self.assertEqual(checked, 6)  # 線路・路面軌道・モノレール・狭軌・広軌・運河
 
     @unittest.skipUnless(Image, "Pillow が無い")
+    def test_monorail_bridge_ends_have_the_way(self):
+        """モノレールの橋の、地上の道が手前へ続く端の絵の境に、地上の軌道の直線の絵がある（縮小・拡大の表示で地面が点で透けない。
+        #1253）。軌道を描き直して橋を描き忘れたときも止まる。境の線のすぐ外側の画素は、直線の桁がある所の全部で見る。"""
+        clear, size = (231, 255, 255), ami_way.CELL_SIZE
+        found = ami_way.specs()
+        name, way = "pak256_monorail_track_bridge", "pak256_monorail_track"
+        path = os.path.join(os.path.dirname(found[name]), name + ".png")
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = os.path.join(tmp, name + ".png")
+            with Image.open(path) as im:
+                sheet = im.convert("RGB")
+            sheet.save(copy)
+            ami_way.extend_bridge_ends(copy, name, found)
+            with Image.open(copy) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), sheet.tobytes())
+        # extend_bridge_ends を通さず、縮小の穴を塞ぐ画素を道のシートと直に比べる
+        base = os.path.join(os.path.dirname(found[way]), way)
+        with Image.open(base + ".png") as im:
+            source = im.convert("RGB")
+        for face, direction, odd in (("w", "ew", 1), ("n", "ns", 0)):
+            for season in (0, 1):
+                way_row, way_col = ami_way.dat_cell(base + ".dat", f"image[{direction}][{season}]")
+                line = [(x, y, source.getpixel((way_col * size + wx, way_row * size + wy))) for x, y, wx, wy in ami_way_hooks.mouth_seam(face)
+                        if x % 2 == odd and ami_way_hooks.beyond_seam(face, x, y)]
+                line = [p for p in line if p[2] != clear]
+                self.assertGreater(len(line), 8, (face, season))
+                for key in ("backramp", "backramp2", "backstart", "backstart2"):
+                    row, col = ami_way.dat_cell(os.path.splitext(path)[0] + ".dat", f"{key}[{face}][{season}]")
+                    wrong = [(x, y) for x, y, color in line if sheet.getpixel((col * size + x, row * size + y)) != color]
+                    self.assertEqual(wrong, [], (key, face, season))
+
+    def test_bridge_seam_stays_under_every_shape(self):
+        """橋の端に写す画素: 境の線の外は半行まで、内側は隣がどの形でも桁がある所だけ（#1253）。"""
+        clear, grey = (231, 255, 255), (100, 100, 100)
+        full = {(x, y): grey for x in range(512) for y in range(512)}
+        for face in ("w", "n"):
+            rows = {(x, y): (x + 0.5 + 2 * (y + 0.5) - 896 if face == "w" else 2 * (y + 0.5) - x - 0.5 - 384) / 2
+                    for x, y, _, _ in ami_way_hooks.mouth_seam(face)}
+            both = {(x, y) for x, y, _ in ami_way_hooks.bridge_seam(face, full, [full])}
+            self.assertEqual(both, {p for p, past in rows.items() if past <= 0.5}, face)
+            outer = {(x, y) for x, y, _ in ami_way_hooks.bridge_seam(face, full, [full, dict.fromkeys(full, clear)])}
+            self.assertEqual(outer, {p for p, past in rows.items() if 0 < past <= 0.5}, face)
+            self.assertEqual(ami_way_hooks.bridge_seam(face, dict.fromkeys(full, clear), [full]), [], face)
+        text = "image[ew][0]=a.0.3,-1\nimage[sw1][0]=a.2.4\ndiagonal[nw][0]=a.2.1\nimage[ns][0]=a.0.2\nimage[w][1]=a.4.6\nimageup[9][0]=a.1.1\n"
+        self.assertEqual(ami_way_hooks.cells_toward(text, "w", 0), [(0, 3), (2, 1), (2, 4)])
+
+    @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
         """高架のモノレールの曲がり sw（5 列）と斜め sw（0 列）の門の梁の上面が、雪の絵（6 行）では白く、夏の絵（2 行）では灰色。"""
         path = ami_way.specs()["pak256_monorail_track_elev"]
@@ -856,6 +903,17 @@ class OrderTest(unittest.TestCase):
                 self.assertEqual(ami_way.render_order([name, way], found), [way, name])
                 self.assertEqual(ami_way.waits_for(name, found, list(found)), {way}, name)
                 self.assertEqual(ami_way.waits_for(name, found, [name]), set())
+
+    def test_monorail_bridge_is_drawn_after_the_ground_track(self):
+        """モノレールの橋は、端の境の帯に地上の軌道のシートを写すので、後に描く（extend_bridge_ends。#1253）。"""
+        found = ami_way.specs()
+        name, way = "pak256_monorail_track_bridge", "pak256_monorail_track"
+        self.assertEqual(ami_way.ground_sheet(name, found), way)
+        self.assertIsNone(ami_way.ground_sheet(way, found))
+        self.assertEqual(ami_way.ground_sheet("pak256_rail_bridge", found), "pak256_rail")
+        self.assertEqual(ami_way.render_order([name, way], found), [way, name])
+        self.assertEqual(ami_way.waits_for(name, found, [name, way]), {way})
+        self.assertIsNotNone(ami_way.done_state(name, found, "0" * 40)["ground"])
 
     def test_crossings_are_last(self):
         kinds = {"a_depot": "depot", "b": "track", "c": "road", "a_crossing": "crossing", "a_bridge": "canal_crossing"}
@@ -2189,6 +2247,13 @@ class RenderTest(IconFixture):
         self.assertEqual(self.calls[1][1:], ("pak256_rail_tunnel_x_deck.png", b"new"))  # 灰色は、部品のマスクの中だけを、アイコンの前にそろえる（#953）
         self.assertEqual(self.calls[3][2], b"iconed")  # カーソルは写す前の口から描く
         self.assertEqual(self.read(folder, "pak256_rail_tunnel_x.png"), b"iconed")
+
+    def test_monorail_bridge_ends_are_extended_after_the_icons(self):
+        self.thing("pak256_mono_bridge_x", {"kind": "monorail_bridge"})
+        with mock.patch.object(ami_way, "extend_bridge_ends", lambda stage, *_: self.calls.append(("extend", self.read(stage)))), \
+                mock.patch.object(ami_way, "level_sheet", lambda stage, **_: self.calls.append(("level",))):
+            self.render("pak256_mono_bridge_x")
+        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "level", "extend", "way_icons"])  # 写す軌道の絵は、段をそろえた後の色
 
     def finishing(self, name):
         """name を描いて、灰色そろえと角の切り取りの呼び出しを記録する。返すのは rail_leveler の偽物と、その返り値。"""

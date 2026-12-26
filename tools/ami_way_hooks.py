@@ -331,6 +331,9 @@ def shift_from_end(shape, dist):
 # 坑口の手前を向く口（dat の backimage の向き）→ (その口の外の直線の way の向き, 隣のタイルの画面のずれ x, y)。
 # 開口が奥を向く e・s の口は、道が躯体の屋根に隠れるので描き足さない
 MOUTH_FACES = {"w": ("ew", 128, 64), "n": ("ns", -128, 64)}
+# 橋の端の絵の dat のキー。向きの w・n は、坑口と同じく地上の道が画面の手前（MOUTH_FACES のずれの升）に続く端（pak256 #1253）。
+# e・s の端は、地上の道が奥にあって先に描かれ、その絵が境の外まであるので足さない
+BRIDGE_END_KEYS = ("backramp", "backramp2", "backstart", "backstart2")
 
 
 def mouth_seam(face, cell=512):
@@ -354,6 +357,28 @@ def beyond_seam(face, x, y):
     """mouth_seam の画素が、境の線の外（隣のタイルの側）の行か。"""
     u, v = x + 0.5, y + 0.5
     return (u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0
+
+
+def cells_toward(way_text, face, season):
+    """道の dat（way_text）の、face の向き（w か n）へつながる平らな絵（直線・行き止まり・曲がり・斜め・分岐）のセル (行, 列) の並び。"""
+    found = re.findall(rf"^(?:image|diagonal)\[([nsew]+)\d?\]\[{season}\]=\S+?\.(\d+)\.(\d+)", way_text, re.M)
+    return sorted({(int(row), int(col)) for dirs, row, col in found if face in dirs})
+
+
+def bridge_seam(face, straight, others, clear=(231, 255, 255)):
+    """橋の端の絵の境に写す画素を (x, y, 色) で返す（pak256 #1253）。straight は隣の直線の道のセル、others は隣に来うる道のセルの並び
+    （どちらも [x, y] で色を返す物）。色はどれも直線の絵の色。
+    - 境の線の外側は、線から半行までの画素（mouth_seam の外側の行の 1 列おき）だけ。その先は、等倍でも隣の道の上に見える
+      （2026-12-26 に帯を色分けして撮った。本体は縮小のとき、元の画素のどれかに色があれば塗るので、縮小の穴はこれで塞がる）。
+    - 内側の行は拡大表示の点線を消すためで、隣がどの形でも桁がある画素だけ。直線の桁の全部を写すと、曲がりの桁の外へ線が出る。"""
+    out = []
+    for x, y, wx, wy in mouth_seam(face):
+        if straight[wx, wy] == clear:
+            continue
+        past = (x + 0.5 + 2 * (y + 0.5) - 896) / 2 if face == "w" else (2 * (y + 0.5) - x - 0.5 - 384) / 2
+        if 0 < past <= 0.5 or past <= 0 and all(c[wx, wy] != clear for c in others):
+            out.append((x, y, straight[wx, wy]))
+    return out
 
 
 def to_ami_units(shift, unit_m):
