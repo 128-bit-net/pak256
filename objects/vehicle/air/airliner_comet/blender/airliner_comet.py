@@ -51,6 +51,11 @@ PODS = (3.6, 5.4)
 POD_LEN, POD_R, POD_FWD = 5.2, 0.62, 0.6
 FIN_T, FIN_T_HEAD = 0.22, 0.42
 LINE_W, BOOT_W = 0.34, 0.8
+# 細部の位置（#1240。a は機首からの距離）。扉は窓の真ん中に合わせて、その窓を抜く。継ぎ目は窓と窓の間（主翼の付け根の前と後ろ）
+WIN_A = 6.0 * K                              # 客室の窓の列の始まり
+DOOR_A = (WIN_A + 0.225, WIN_A + 14.225)
+DOOR_Z = (ZC - 0.45, ZC + 1.1)
+SEAM_A = (WIN_A + 3.725, WIN_A + 11.725)
 
 
 def X(a):
@@ -135,21 +140,36 @@ def detail_marks(front):
     return wing, fin
 
 
-def materials(front=False):
+def refine(m, head_on):
+    """細部の印（#1240。A.refine_airliner）。内と外のエンジンは前後にずれているので、ナセルの材質を分ける"""
+    A.refine_airliner(m, head_on, [X(a) for a in DOOR_A], DOOR_Z, [X(a) for a in SEAM_A],
+                      pods=((X(le_a(PODS[0]) - POD_FWD), POD_LEN, ()),),
+                      windshield=(fus, X(3.0 * K), X(2.1 * K)), edges=wing_edges,
+                      wing=dict(fairing=R + 0.5, span=(R, TIP_ROUND), ribs=(6.6, 10.0, 13.8),
+                                spoilers=((6.9, 8.2), (8.6, 9.9)), rails=(7.5, 9.6)),
+                      band="stripe")
+    A.refine(m["skin1"], A.nacelle_marks(X(le_a(PODS[1]) - POD_FWD), POD_LEN, seams=()))
+
+
+def materials(front=False, head_on=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("comet_fus", FINISH, upper_white=ZC + 0.08)
-    m["skin"] = A.skin("comet_skin", FINISH)
+    m["skin"] = A.skin("comet_skin", FINISH)                       # ナセル
+    m["skin1"] = A.skin("comet_skin1", FINISH)                     # 外のエンジンのナセル
+    m["plain"] = A.skin("comet_plain", FINISH)                     # 翼の付け根の覆い（印を入れない）
     m["wing"] = A.skin("comet_wing", FINISH, marks=wing_marks)
     m["tail"] = A.paint("comet_tail_front" if front else "comet_tail", TAIL, marks=fin_marks)
     A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["stripe"] = A.paint("comet_stripe", STRIPE)
     A.company_band(m["stripe"])   # 窓の下の帯は会社の色1（#822）
     m["glass"] = A.glass("comet_glass", (0.022, 0.032, 0.048))
+    m["cockpit"] = A.glass("comet_cockpit", (0.022, 0.032, 0.048))   # 正面の窓（桟を入れる）
     m["engine"] = mat("comet_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["hub"] = mat("comet_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)
     m["tire"] = mat("comet_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("comet_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
+    refine(m, head_on)
     return m
 
 
@@ -160,13 +180,14 @@ def fuselage(P, m):
     _, hw, zb, zt = fus(X(L - 0.05))
     A.body("fus", xs, fus, m["fus"], P, tip0=(X(0.0), 0.0, ZN), tip1=(X(L), 0.0, (zb + zt) / 2))
     n = int(MID - 6.0 * K)
-    starts = [6.0 * K + i * 1.0 for i in range(n)]   # 客室の窓（a = 6.0k〜0.72L）
-    A.cabin_windows(fus, [(X(a0 + 0.45), X(a0)) for a0 in starts], ZC + 0.36, ZC + 0.83, m, P)   # 夜に灯る（#963）
+    starts = [WIN_A + i * 1.0 for i in range(n)]   # 客室の窓（a = 6.0k〜0.72L）
+    spans = A.windows_beside_doors([(X(a0 + 0.45), X(a0)) for a0 in starts], [X(a) for a in DOOR_A])   # 扉の所の窓は抜く（#1240）
+    A.cabin_windows(fus, spans, ZC + 0.36, ZC + 0.83, m, P)   # 夜に灯る（#963）
     for side in (-1, 1):
         A.side_window(f"cwin{side}", fus, X(3.2 * K + 0.7), X(3.2 * K), ZC + 0.82, ZC + 1.15, side, m["glass"], P)
         A.side_window(f"band{side}", fus, X(MID), X(NOSE), ZC - 0.25, ZC + 0.08, side, m["stripe"], P, nx=20)
     for k, (t0, t1) in enumerate(((math.pi / 2 - 0.95, math.pi / 2 - 0.1), (math.pi / 2 + 0.1, math.pi / 2 + 0.95))):
-        A.body_patch(f"wsh{k}", fus, X(3.0 * K), X(2.1 * K), lambda x, t0=t0, t1=t1: (t0, t1), m["glass"], P)
+        A.body_patch(f"wsh{k}", fus, X(3.0 * K), X(2.1 * K), lambda x, t0=t0, t1=t1: (t0, t1), m["cockpit"], P)
 
 
 def wings(P, m):
@@ -178,13 +199,15 @@ def wings(P, m):
             t = 0.13 + (0.09 - 0.13) * min(1.0, (s - 0.7) / (HALF - 0.7))
             st.append((sign * s, le, le - te, wing_z(s), t))
         A.surface(f"wing{sign}", st, m["wing"], P, camber=0.02)
+    A.wing_fillet("fair", fus, wing_edges, wing_z, 0.13, m["plain"], P, up=0.2)   # 上の端は窓の下の帯（会社の色）に掛けない
 
 
 def engines(P, m):
     for sign in (-1, 1):
         for k, s in enumerate(PODS):
             # 翼の下面に抱かせる（上の 1/3 は翼の中。柱は無い）
-            A.jet_nacelle(f"e{sign}{k}", X(le_a(s) - POD_FWD), sign * s, wing_z(s) - 0.42, POD_LEN, POD_R, m, P, back=0.66)
+            A.jet_nacelle(f"e{sign}{k}", X(le_a(s) - POD_FWD), sign * s, wing_z(s) - 0.42, POD_LEN, POD_R,
+                          dict(m, skin=m["skin1"]) if k else m, P, back=0.66)
 
 
 def tail(P, m, head_on):
@@ -204,7 +227,7 @@ def tail(P, m, head_on):
 
 def build(variant):
     P = pivot("comet", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = A.night(materials(front=variant == "se"))
+    m = A.night(materials(front=variant == "se", head_on=variant in ("se", "nw")))
     fuselage(P, m)
     wings(P, m)
     engines(P, m)

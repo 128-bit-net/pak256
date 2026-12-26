@@ -904,7 +904,7 @@ def wing_fillet(name, prof, edges, wing_z, thick, m, parent, camber=0.02, out=0.
     return objs
 
 
-def refine_airliner(m, head_on, doors, door_z, seams, pods, windshield, edges, wing, band="fus", fus_marks=()):
+def refine_airliner(m, head_on, doors, door_z, seams, pods, windshield, edges, wing, band="fus", fus_marks=(), wing_marks=()):
     """できた材質の辞書 m に、旅客機の細部の印をまとめて重ねる（#1240）。形は足さないので輪郭は変わらない。head_on は正面・真後ろ（se・nw）か。
     使う材質: "fus"（胴）・"skin"（ナセルだけ。柱や覆いには別の材質を使う）・"cockpit"（正面の窓だけ）・"wing"・band（会社の色の帯がある材質）。
     doors・seams: 扉の真ん中と胴の継ぎ目の x の並び。door_z: 扉の (下, 上)
@@ -912,7 +912,7 @@ def refine_airliner(m, head_on, doors, door_z, seams, pods, windshield, edges, w
     windshield: (胴の断面, 後ろの x, 前の x)
     edges・wing: 主翼の平面形と、dict(fairing = 付け根の覆いの外の縁の s, span = 板の境の s の範囲, ribs = 弦の向きの線の s,
     spoilers = 板ごとの s の範囲, rails = フラップのレールの覆いの s)
-    fus_marks: 胴に足すほかの印（尾端の排気口 tail_exhaust_marks など）"""
+    fus_marks・wing_marks: 胴・翼に足すほかの印（尾端の排気口 tail_exhaust_marks など）。ほかの印の後に重ねる"""
     # 正面・真後ろでは扉の面が縁の線になり、枠が胴の縁の点に見えるので描かない
     lines = seam_marks([line_x(x) for x in seams]) + ([] if head_on else door_marks(doors, *door_z))
     refine(m["fus"], lines + list(fus_marks))
@@ -921,4 +921,4 @@ def refine_airliner(m, head_on, doors, door_z, seams, pods, windshield, edges, w
     prof, x0, x1 = windshield
     refine(m["cockpit"], windshield_post(prof, x0, x1, 0.52, head_on))
     refine(m["wing"], fairing_marks(edges, wing["fairing"]) + wing_panel_marks(edges, wing["span"], wing["ribs"], front=0.78, rear=0.4)
-           + spoiler_marks(edges, wing["spoilers"], 0.25, 0.37) + flap_rail_marks(edges, wing["rails"]))
+           + spoiler_marks(edges, wing["spoilers"], 0.25, 0.37) + flap_rail_marks(edges, wing["rails"]) + list(wing_marks))
