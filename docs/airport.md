@@ -28,6 +28,7 @@
 | `pak256_apron` | `way` | `waytype: air`・`system_type: 0`（エプロン） | エプロン / Apron | 8000 | 100 | 15 | 20 | 1900 |
 | `pak256_apron_line` | `way` | `waytype: air`・`system_type: 0`（誘導線付きのエプロン） | 誘導線付きのエプロン / Apron with Guide Lines | 8000 | 100 | 17 | 20 | 1900 |
 | `pak256_airport_large` | `building` | `type: stop`・旅客と郵便・`level` 4 | 大型の駐機場 / Large Airport Stand | — | — | — | — | 1900 |
+| `pak256_airport_large_busy` | `building` | 同上（階段車とけん引車を足した絵） | 大型の駐機場（作業中） / Large Airport Stand (Servicing) | — | — | — | — | 1950 |
 | `pak256_hangar_3x3` | `building` | `type: extension`・3×3 升（口の升は空き）・`level` 1 | 3×3 の格納庫（建物） / 3x3 Hangar (building) | — | — | — | — | 1900 |
 | `pak256_hangar_3x3_bay` | `building` | `type: depot` | 3×3 の格納庫（車庫） / 3x3 Hangar (depot) | — | — | — | — | 1900 |
 | `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1900 |
@@ -231,6 +232,7 @@
 | `pak256_heliport_stop`・`_through` | 待合の小屋と吹き流し、照明の柱 | 屋根の縁の帯 | 出入口のひさし | — |
 | `pak256_hangar` | かまぼこ屋根。口の上に折り上げた扉 | 扉（口が北・西の向きは、奥の妻の帯） | 妻の丸い看板 | 10.4m |
 | `pak256_airport_large` | 低い箱のゲートと搭乗橋、奥の角の照明の塔 | ゲートの屋根の縁・搭乗橋の帯 | 飛行機の印の板 | 13.2m |
+| `pak256_airport_large_busy` | 同上に、階段車とけん引車（[#1258](https://github.com/128-bit-net/pak256/issues/1258)。大型の旅客機が停まる間は機体の下に隠れる） | 同上 | 同上 | 13.2m |
 | `pak256_hangar_3x3`・`_bay` | 大きなかまぼこ屋根（頂 22m）。左右へ引いた扉 | 扉（口が北・西の向きは、奥の妻の帯） | 妻の丸い看板 | 23.3m（棟の換気） |
 
 - **向き**: モデルは向き 0 の形だけを書き、部品（`Site.finish`）が残りの向きへ回す。会社の色の段は、回した後の面の向きで決める。駅とゲートは「脇の奥の辺」（誘導路が南北なら西、東西なら北）に建つので、建物の絵は向き 0 と 2、1 と 3 で同じ（地面の黄色い線の向きだけが違う）。
