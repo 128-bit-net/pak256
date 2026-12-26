@@ -686,17 +686,28 @@ def combo_rects():
 
 
 def snapshot(g, numbered):
-    """({升: 物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。"""
+    """({升: 物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。
+
+    数える間は一時停止する。1 回の呼び出しの間も世界は進み（約 430 ticks）、升の中を動く車を 0 台にも 2 台にも数えるため。
+    呼ぶ前から止まっていたときは、止まったまま残す。debug.pause() は切り替えでなく「止める」だけなので、
+    戻すのは debug.set_game_speed(1)（docs/game-check.md）。"""
     things, cars = {}, {}
     todo = [(k, r) for k, r in numbered]
     queries = [cell_query(todo[at:at + BATCH * 2]) for at in range(0, len(todo), BATCH * 2)]
     queries.append(cell_query([], combo_rects()))
-    for query in queries:
-        for line in g.sq(query, timeout=300).split("\n"):
-            if line:
-                k, b, n = line.split("|")
-                things[k], cars[k] = sorted(e for e in b.split(";") if e), int(n)
-    return things, cars, convoy_state(g)
+    was_paused = g.sq("return debug.is_paused() ? 1 : 0") == "1"
+    try:
+        if not was_paused:
+            g.sq("debug.pause(); return 1")
+        for query in queries:
+            for line in g.sq(query, timeout=300).split("\n"):
+                if line:
+                    k, b, n = line.split("|")
+                    things[k], cars[k] = sorted(e for e in b.split(";") if e), int(n)
+        return things, cars, convoy_state(g)
+    finally:
+        if not was_paused:
+            g.sq("debug.set_game_speed(1); return 1")
 
 
 def cell_name(rows, k):
@@ -705,7 +716,13 @@ def cell_name(rows, k):
 
 
 def compare(rows, before, after):
-    """開き直して進める前後の食い違いの文の並び。木は自然に生えるので、前にあった物が残ることだけを見る。"""
+    """開き直して進める前後の食い違いの文の並び。木は自然に生えるので、前にあった物が残ることだけを見る。
+
+    街の車は、置いた升（citycar の区画）で減っていないかだけを見る。ほかの升と組み合わせの区画では、街が出した車が
+    出入りし得る（推測。組み合わせ 7 で 0 台から 1 台になった車は見ていない）ので比べない。車の種類の名前は script から読めない（どの車も同じ名前を返す）ので、種類が消えた・化けたことは
+    読み込みのログ（check_citycar_log）で見る。街の車の寿命は保存データが持つ値が使われる（土台の flat_1024_left_3 の
+    default_citycar_life は 120。2026-12-26 に demo_citycar.read_values で読んだ）。置いてから確かめの終わり
+    （開き直して AGE_MONTHS = 12 か月）までには消えない。"""
     out = []
     for k, b in before[0].items():
         a = after[0].get(k, [])
@@ -714,7 +731,9 @@ def compare(rows, before, after):
         if lost or added:
             out.append(f"{cell_name(rows, k)} の物が変わった: 消えた {lost[:4]}・増えた {added[:4]}")
     for k, n in before[1].items():
-        if after[1].get(k, 0) != n:
+        if k.startswith("c") or rows[int(k.split("@")[0][1:])]["item"]["obj"] != "citycar":
+            continue
+        if after[1].get(k, 0) < n:
             out.append(f"{cell_name(rows, k)} の街の車が {n} 台から {after[1].get(k, 0)} 台になった")
     for i, pos in before[2].items():
         if after[2].get(i) != pos:
@@ -754,6 +773,12 @@ def check_crossing_log(text, expected):
     return out
 
 
+def check_citycar_log(text):
+    """読み込みのログに、街の車の種類が見つからない警告があれば文の並びを返す（本体は黙って別の種類に化けさせる）。"""
+    return [f"読み込みで街の車の種類が見つからない: {line.strip()}" for line in text.splitlines()
+            if "private_car_t::rdwr" in line]
+
+
 def load_env(env, dest, sve, exe=game.EXE):
     """保存データを開き直すための検証環境の写し（検証環境には書かない）。"""
     shutil.rmtree(dest, ignore_errors=True)
@@ -776,7 +801,8 @@ def reopen(a, sve, name, rows, numbered, crossings, saved_state):
         with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
                        rewrite_roads=False, extra_args=["-log", "1", "-debug", "3"]) as g:
             with open(os.path.join(g.work, "simu.log"), encoding="utf-8", errors="replace") as f:
-                problems = check_crossing_log(f.read(), crossings)
+                log = f.read()
+                problems = check_crossing_log(log, crossings) + check_citycar_log(log)
             before = snapshot(g, numbered)
             start, t0 = months(g), time.monotonic()
             while months(g) - start < AGE_MONTHS:

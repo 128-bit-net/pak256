@@ -152,6 +152,82 @@ class ComboWiringTest(unittest.TestCase):
             for dx in (0, checkmap.SNOW_DX):
                 self.assertIn(f'snap("c{n}@{x + dx}", {x + dx}, {y + 1}', query)
 
+    def test_compare_flags_a_lost_car_only_on_citycar_cells(self):
+        rows = [{"item": {"obj": "citycar"}, "no": "14-01"}, {"item": {"obj": "way"}, "no": "09-01"}]
+
+        def state(cars):
+            return ({}, cars, {})
+
+        out = checkmap.compare(rows, state({"i0@5": 1, "i1@9": 1, "c7@322": 1}), state({"i0@5": 0, "i1@9": 0, "c7@322": 0}))
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("14-01", out[0])
+        self.assertEqual(checkmap.compare(rows, state({"i0@5": 1, "i1@9": 0, "c7@322": 0}),
+                                          state({"i0@5": 2, "i1@9": 1, "c7@322": 1})), [])
+
+    def test_snapshot_pauses_and_restores(self):
+        for was, fail in ((False, False), (False, True), (True, False)):
+            class Game(FakeGame):
+                paused = was
+                during = []
+
+                def sq(self, code, player_nr=0, timeout=60):
+                    super().sq(code, player_nr, timeout)
+                    if "is_paused" in code:
+                        return "1" if self.paused else "0"
+                    if "debug.pause()" in code:  # 本体の pause は止めるだけ
+                        self.paused = True
+                    elif "set_game_speed(1)" in code:
+                        self.paused = False
+                    else:
+                        self.during.append(self.paused)
+                        if fail and "snap(" in code:
+                            raise RuntimeError("boom")
+                    return ""
+
+            g = Game()
+            g.during = []
+            if fail:
+                with self.assertRaises(RuntimeError):
+                    checkmap.snapshot(g, [])
+            else:
+                checkmap.snapshot(g, [])
+            self.assertEqual(g.paused, was, (was, fail))
+            self.assertTrue(g.during and all(g.during), (was, fail, g.during))
+
+    def test_reopen_reports_unknown_citycar_in_log(self):
+        line = "Warning: private_car_t::rdwr(): Object 'x' not found in table, trying random stadtauto object type"
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "simu.log"), "w", encoding="utf-8") as f:
+                f.write(line + "\n")
+
+            class Opened:
+                def __init__(self, *args, **kwargs):
+                    self.work = d
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+                def settle(self, seconds):
+                    pass
+
+            a = SimpleNamespace(env="env", port=1, mcp_client=None, port_range=None, pak=None)
+            state = ({}, {}, {})
+            with mock.patch.object(checkmap, "load_env", return_value=os.path.join(d, "env")), \
+                    mock.patch.object(checkmap.game, "Game", Opened), \
+                    mock.patch.object(checkmap, "snapshot", return_value=state), \
+                    mock.patch.object(checkmap, "months", side_effect=[0, checkmap.AGE_MONTHS]):
+                out = checkmap.reopen(a, "x.sve", "x", [], [], [], state)
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("街の車の種類", out[0])
+
+    def test_citycar_log_reports_unknown_car(self):
+        line = "Warning: private_car_t::rdwr(): Object 'x' not found in table, trying random stadtauto object type"
+        self.assertEqual(len(checkmap.check_citycar_log("ok\n" + line + "\n")), 1)
+        self.assertEqual(checkmap.check_citycar_log("ok\n"), [])
+
     def test_compare_names_a_changed_combo(self):
         out = checkmap.compare([], ({"c3@322": ["a"]}, {}, {}), ({"c3@322": []}, {}, {}))
         self.assertTrue(out[0].startswith("組み合わせ 3 "), out)
@@ -304,7 +380,7 @@ class OutputTest(unittest.TestCase):
             self.assertTrue(checkmap.check_crossing_log(text, [(1, 2), (3, 4)]), text)
 
     def test_compare_finds_lost_things_but_not_new_trees(self):
-        rows = [dict(no="01-01")]
+        rows = [dict(no="01-01", item={"obj": "citycar"})]
         before = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
         grown = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak", "9,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
         self.assertEqual(checkmap.compare(rows, before, grown), [])
