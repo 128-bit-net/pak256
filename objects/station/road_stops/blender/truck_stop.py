@@ -10,7 +10,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
-from common import light_mat, mat  # noqa: E402
+from common import cyl, light_mat, mat  # noqa: E402
 import parts_station  # noqa: E402
 from parts_station import Scene, near_walk, player_roof, walk_snow  # noqa: E402,F401
 
@@ -22,6 +22,27 @@ DZ = 1.0                        # 積み降ろし場の高さ
 DC0, DC1 = -12.8, -9.0          # 積み降ろし場の c の範囲（車道の縁石の線まで）
 SA0, SA1, SC0, SC1, SH = -5.3, 3.2, -12.6, -10.1, 4.2   # 小屋（a・c の範囲と屋根の上端）
 WALL_TOP = 4.0                  # 壁の上端（屋根の板は 4.0〜4.2）
+
+
+def icon_truck(s, crate, crate2):
+    """道具の絵だけに足す、積み降ろし場に横付けしたトラック（荷台に木箱）。バス停の道具の絵と 48px で見分ける（#1218）。地図に置く絵には出ない。"""
+    cab = mat("truck_cab", (0.50, 0.05, 0.02), rough=0.4, metal=0.2)
+    bed = mat("truck_bed", (0.14, 0.15, 0.16), rough=0.6, metal=0.3)
+    glass = mat("truck_glass", (0.10, 0.20, 0.30), rough=0.1, spec=0.6)
+    tyre = mat("truck_tyre", (0.015, 0.015, 0.017), rough=0.9)
+    c0, c1, zb = -8.7, -6.0, DZ + 0.1   # 車道の奥の側。荷台の上面は積み降ろし場の高さのほぼ同じ
+    a0, a1 = -7.0, 2.6                  # 荷台は a0 の側、運転台は a1 の側
+    s.B(a0, a1 - 2.6, c0, c1, zb - 0.35, zb, bed, name="truckbed")
+    for c in (c0, c1 - 0.12):
+        s.B(a0, a1 - 2.8, c, c + 0.12, zb, zb + 0.55, bed, name="truckside")
+    s.B(a0, a0 + 0.12, c0, c1, zb, zb + 0.55, bed, name="trucktail")
+    for k, m in enumerate((crate, crate2, crate, crate2)):
+        a = a0 + 1.0 + 1.75 * k
+        s.B(a - 0.75, a + 0.75, c0 + 0.25, c1 - 0.25, zb, zb + 1.5, m, bevel=0.04, name="truckload")
+    s.B(a1 - 2.4, a1, c0, c1, zb - 0.35, zb + 2.1, cab, bevel=0.15, name="truckcab")
+    s.B(a1 - 1.5, a1 + 0.02, c0 - 0.02, c1 + 0.02, zb + 0.9, zb + 1.8, glass, name="truckwin")
+    for a in (a0 + 1.2, a0 + 2.6, a1 - 1.0):   # 道具の絵は向き 0（NS）だけ
+        cyl("truckwheel", c1 - 0.15, a, 0.55, 0.55, 0.35, "x", tyre, verts=20, parent=s.P)
 
 
 def build(variant):
@@ -73,4 +94,6 @@ def build(variant):
     s.B(sa - 0.06, sa + 0.06, sc - 0.7, sc + 0.7, DZ + 2.4, DZ + 3.3, M["yellow"], name="signplate")
     s.cap(sa - 0.1, sa + 0.1, sc - 0.7, sc + 0.7, DZ + 3.3, 0.02, 0.6)
     s.B(sa - 0.075, sa + 0.075, sc - 0.5, sc + 0.5, DZ + 2.6, DZ + 3.1, M["dark"], name="signmark")
+    if variant == "icon":
+        icon_truck(s, crate, crate2)
     return s.P
