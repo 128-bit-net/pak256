@@ -12,6 +12,8 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 
 起動 → Squirrel（`--script` は何本でも。順に流す）→ 撮影 → PID で閉じる → 作業フォルダを消す、まで行う。
 
+**ブランチを切り替えた後・基点を取り込んだ後は、撮る前に `tools/build.py` で組み直す。** `build/pak/` は前に組んだときのままで、直す前の絵が写る（[#922](https://github.com/128-bit-net/pak256/issues/922) で古い煙が写った）。
+
 出力を `> work/…log` に残すときは、先に `mkdir -p work` する。作業フォルダの `work/` は `game.py` が自分で作るが、リダイレクトの先はシェルが `game.py` より前に開くので、作ったばかりの worktree（`work/` が無い）ではゲームが起動しない。後ろに別のコマンドを続けていると、全体の終了コードは 0 に見える（#109・#119）。
 
 | 引数 | 意味 |
@@ -206,6 +208,9 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **地形を上げた直後に長い線路を敷かない**（#811）: `grid_raise` の直後に長い区間へ `build_way` すると、端の升だけ敷かれて途中が抜け、エラーも返らない。地形は別の呼び出しで上げ、線路は 10 升ずつ区切って、端の点の高さ z を地面の高さ（`square_x(x, y).get_ground_tile().z`）に合わせて敷く。高さが合わないと空文字のエラーになる。`tools/vehicle_check/slope.nut` がその組み方。
 - 雪の側は、温帯の並びを x+512 に置いて z=8 を渡す（x は 510 まで。地図の端の列は斜面）。
 - 検証の地図の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
+- **建てた値段は `player_x(0).get_construction()[0]` の前後の差で測る**（支出は負の値）。`get_current_cash()` の差は、残高が大きいと丸まる（検証の地図は残高が約 -58 億で、880 の道路が -1024 と出た。2026-12-27、OTRP v64、#1309）。
+- **`tool_build_roadsign` に pak に無い名前を渡すと、例外（`Error during initializing tool`）になる。** `try` で包まないと、`Call function failed` で台本がそこで止まる（2026-12-27、#1309）。
+- **送電線は `get_way(wt_power)` が `null`、`has_way(wt_power)` が偽になる**（way の扱いではないため）。`tile.find_object(mo_powerline)` で見る（2026-12-27、#1309）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。
 - **歩道つきの街の道路**は `Game.city_road(x1, y1, x2, y2)`（公共のプレーヤーで `tool_build_cityroad`）。公共でないと歩道は付かず、`road(..., player_nr=1)`（`tool_build_way`）でも付かない（2026-11-26、`flat_512_left_v64` に AMI の道路を足した組で `has_sidewalk()` を比べた。#142）。
 - 道路は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>")`、停留所は `command_x(tool_build_station).work(pl, coord3d, "<停留所の name>")`。停留所の引数に番号を付けた `"1,<name>"` は失敗する（2026-11-25、#44。`Game.road`・`Game.station`）。
@@ -233,6 +238,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **1 タイルより大きい建物の透け**は、夏の月に、草の土地と砂漠に塗り替えた土地で同じ建物を撮り、敷地の菱形の中で食い違う画素を数えると拾える（どちらも夏の絵なので、食い違いは地面の透け。建物の雪の絵は雪の気候と雪線の上でしか出ないので、草と雪の土地では比べられない。#1286 で書き直した手順で、ゲームではまだ流していない。前の手順の道具の例は [holes_check.py](records/2026-12-22_furniture-redraw/holes_check.py)）。2 倍の拡大だけに出る 1 画素の透けは問題にしない（2026-12-22、ユーザー「マージ、今後も同じ」。#883）。等倍で出る物は別。
 - 地面の物を植える `tool_build_groundobj` に pak に無い名前を渡すと、エラーを返さず exe が落ちる。先に `makeobj list` で名前を確かめる（AMI の [script-api.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/script-api.md) の 13 章。OTRP v64.1 で確かめた物で、pak256 では試していない）。
 - 街は `command_x(tool_add_city).work(pl, coord3d)`。最後の引数の文字列は省いてよい（2026-11-25、#11）。
+- **街の建物は、人口が増えると建て替わる。** 大きさを比べる撮影では、撮る直前に `find_object(mo_building).get_desc().get_name()` を読み直す（`change_size` と早送りの後、同じ升が集合住宅から事務所に替わった。2026-12-27、#1309）。
 - 街は旅客などの輸送が無いと育たない。輸送の無い確かめでは `city_list_x()` の `change_size` で人口を足し、PR にそう書く（2026-11-25、#7〜#9）。
 - 街の建物を置く道具（`tool_build_house`）の引数は、建物の名前の前に 2 文字を付ける。1 文字目は気候の制限を外すか（`0` は外さない）、2 文字目は向き（`00<name>` は向き 0）。街の建物を置ける升の決まりは次のとおり（本体の `simtool.cc` の `tool_build_house_t::work_on_ground` と `simworld.cc` の `karte_t::square_is_free` を読んだ物。ゲームでは条件ごとに試していない）。
   - 街の建物（`is_city_building`）は、街が世界に 1 つも無いと置けない。`find_nearest_city` は距離の上限なしに一番近い街を返すので、「近くに」は要らない。街の外・街の境の外でも、街が 1 つあれば置ける（その街の建物として数える）。街の建物でない物（名所など）は、街が無くても置ける。
@@ -244,7 +250,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
   - 置けないときは `work` が文字列を返す。建物の名前が見つからないときなどは空文字 `""` で、`null` 以外が返ったら失敗と読む。
 - **建物の上に高架を敷くときは、道の道具 `tool_build_way` を使う。** `command_x.build_way` の直線の指定（`straight=true`）は、上を通せない高い建物がある並びでは、空文字を返して何も敷かない（2026-12-24、#1044）。`tool_build_way` は敷けるが、上を通せない高い建物（事務所の 3 種など。絵が地面の線から 3 段以上）の升は、成功を返したまま回り道をするので、床の升を `tile_x(x, y, 2)` で 1 升ずつ確かめる。
 - **植えた木の樹齢は乱数（`"11,<名前>"`）で、若い木は低い。** 高い木が要る比べでは、`tree_x` の `get_age()` を読み、育った木（400 か月前後）になるまで撤去して植え直す（#1044）。
-- 木を植える道具は、公共のプレーヤーで呼ぶ（2026-11-26、#104）。地図の木の設定が「無し」だと、ほかのプレーヤーは植えられない（本体の `tool_plant_tree_t::work`）。森は `tool_forest`（`tools/tree_check.py`）。
+- 木を植える道具は、公共のプレーヤーで呼ぶ（2026-11-26、#104）。地図の木の設定が「無し」だと、ほかのプレーヤーは植えられない（本体の `tool_plant_tree_t::work`）。検証の地図 `flat_1024_left_3` はこの設定で、プレーヤー 0 には `Trees disabled!` が返る（2026-12-27、#1309）。森は `tool_forest`（`tools/tree_check.py`）。
 - **`tool_forest` の木の並びと種類は起動のたびに変わる。**（#287）前後を比べる撮影（絵の差し替えなど）に使うと、絵の違いか並びの違いか分からなくなる。比べるときは `tool_plant_tree` で升ごとに種類を決めて植える（`command_x(tool_plant_tree).work(player_x(1), coord3d(x, y, 0), "11,pak256_cedar")`。名前の前の `11,` は、1 文字目が気候の制限を外す指定、2 文字目が樹齢を乱数にする指定。公共のプレーヤー）。1 升だけの範囲で `tool_forest` を呼んでも木は植わらなかった。
 - 地形は `command_x.grid_raise`・`command_x.grid_lower` で作る。`grid_lower` は地下水位 −3 まで（2026-11-25、#5）。水は `command_x(tool_change_water_height).work(pl, pos, "1")`（#5）。
 - **コードの中の日本語は、`Game.sq`（`--script`・`--send` も）を通せばそのまま届く**（#362）。本体の `mcp_client.py` を直に流すと、非 ASCII の字を「バックスラッシュ u と 4 桁」にして送り、本体の MCP サーバーがバックスラッシュだけを落とすので、`日` が `u65e5` という 5 文字になる（返りの日本語が `uXXXX` に見えるのは、このコードの側のリテラルが化けた物。本体が返す日本語は化けない）。`game.py` は `tools/mcp_utf8.py` でクライアントの送り方だけを UTF-8 のままに差し替える。AMI の道具など、`game.py` を通さない呼び出しには効かない。#158 の「化けて届く」はこれ。
@@ -374,6 +380,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 
 - **止める: 駅に着いたら満載まで待たせる。** 時刻表の項目 `schedule_entry_x(座標, 100, 0)` の 2 つめ（積み込みの割合）が 100 だと、積む物が無い（旅客・貨物の無い場面）ので、列車はずっと止まる（状態 7。本体は待ち時間の設定が 0 なら待ちの上限を設けない）。0 だと積まずに出て行き、駅と駅の間を往復する。
 - **位置を決めるのは駅の位置。** 先頭は駅の進行方向の端で止まり、後ろの車体はその手前に並ぶ。口にかけたいときは、**口のすぐ外の升に 1 タイルの駅**を置く（東の口なら口の東隣）。1 タイルの駅に、気動車 + 付随車（1.5 升）を止めた 1 例では、先頭は駅の端で止まった（ほかの編成・駅の長さは確かめていない）。編成の長さ（付随車の数）で、口にかかる量を決める。
+- **踏切の手前で道路の車両を待たせる**ときも同じ手で、踏切の手前の升に停留所を置き、そこの積み込みの割合を 100 にする（バスは踏切の手前の升に止まったままになった。2026-12-27、#1309）。跳ね橋の手前は pak256 では試していない（AMI の [script-api.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/script-api.md) では同じ手で撮っている）。
 - **時刻表は 2 項目以上。** `change_schedule` は項目が 1 つだと `Call function failed` になる（本体の `script/api/api_convoy.cc` の `convoy_change_schedule` は 2 項目未満を断る）。行き先でない 2 つめに、もう 1 つの駅（線路の反対側）を入れる。
 - **向きを入れ替えたいとき**（西の口にかける）は、車庫を東に置き、駅を口の西隣に置く。この向きは試していない。
 - **位置は升の単位でしか読めない。** `convoy.get_pos()` は先頭の升で、升の中の位置は分からない。動いている列車を「口にかかった所」で撮るのは、升の中の位置が決まらないので、駅で止める。
@@ -575,6 +582,7 @@ with Game(env, "flat_1024_left_3", 47880) as g:
 - Squirrel の文字列の中に改行を入れると、本体でコンパイルが通らない。Python の通常の文字列に書いたバックスラッシュ n は本物の改行になるので、`sq`・`sq_file` は流す前に `ValueError` で止める（文字列の外の改行・注釈の中・`@"…"` は構わない）。区切りに改行を使わないか、raw 文字列で渡す。
 - 親が強制終了されても閉じる: ゲームは起動のとき Windows の Job Object（`KILL_ON_JOB_CLOSE`）に入れる。`tools/game.py` を動かす Python を `TaskStop` などで強制終了しても、OS がゲームを終わらせ、ポートを握ったまま残らない（#30 で 47810 が残った）。それでも、長い確かめは強制終了せず待つ。入れられなかったときは `[game] Job Object に入れられなかった` と出る（Python が別の Job の中で、入れ子にできない環境）。
 - `tools/vehicle_check/run.py`（[vehicles.md](vehicles.md) の「試験」）はこの上で動く。
+- **`docs/records/` の撮影の台本を写して使うときは、保存先を引数にする。** 台本は出力先が固定のことがある（[smoke_screens.py](records/2026-12-24_site-screens/smoke_screens.py) は `work/1048/smoke/`）。
 - 配布の zip の中身だけで起動するときは、zip を展開して `Game(..., pak_dir=<展開した pak256/>)` を渡す（上の「pak の場所を指定する」）。手元で組んだ物（`build/pak/`）やリポジトリの `config/` を混ぜずに確かめられる。
 - 停留所の名前は物の `name` だけ（`"1,<name>"` の形は失敗する）。
 - 本体の 1 か月は約 13 分。街の育ちは `debug.set_game_speed(128)`（1 年が約 50 秒）で早送りして見る。
@@ -711,6 +719,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - 命令の失敗（Squirrel の誤り・知らない指示）では見張りは止まらず、次の命令を受ける。
 - **必ず閉じる**: 終わったら `@quit` を送る。見張りの Ctrl+C、命令が `--idle-limit` 秒（既定 3600）来ないとき、ゲームが落ちたときも、起動した PID で閉じて作業フォルダを消す（`--keep` なら残す）。本体が FATAL ERROR で止まったときは、命令の途中ならその `--send` にエラーの文を返し（終了コード 1）、見張りの側もエラーの文を出して終了コード 1 で終わる。見張りの Python が強制終了されても、Job Object で閉じる。起動は `-load` と写した作業フォルダなので、自動保存は失わない。
 - 同じポートで 2 台は起動できない。ポートは割り当てられた範囲の中。
+- **撮り直す前に、前の `--interactive` を `@quit` で閉じる。** 残っていると、次の起動は「ポートは他で使われている」で失敗し（背景で起動すると見落とす）、`--send` は残った方のゲームに届いて、古い pak の画面が撮れる（`tools/game.py` の読み）。
 - 複数の `--send` を同時に流さない（順に流す）。流してしまったときは、後の命令は順番を待つ。待ちが `--timeout` を超えると取り下げて、実行中の命令の 1 行目を理由にして失敗する。本体が FATAL ERROR・通知の窓で止まったときは、順番を待っていた命令にも、流さなかったことと理由を返す（#142）。
 - **`--send-file` では、変数を先頭に足せない**（`Game.sq_file` の `head=` に当たる物が無い）。流す `.nut` に、変数の定義を直に書く（例: 先頭に `OX <- 40; OY <- 60; CARS <- 4;`）。値を変えて流すときは、`sed` で写しを作って流す（`sed 's/OY <- 60/OY <- 110/' a.nut > work/b.nut`）。同じ `.nut` を `Game.sq_file(path, head=…)` から流すなら、先頭に同じ名前の変数を足し、`.nut` の定義の行を消す（二重に定義すると後の値が勝つ）。`tools/vehicle_check/signal.nut`・`road_stop_coal.nut` がこの形（`road_stop_bus.nut` は変数が `WAY`・`DEPOT` だけで、座標は中に書いてある）。
 - **信号を置き直したときの向き**（本体の `simtool.cc` の `place_sign_intern` を読んで決めた。OTRP v64 で 2 回目までは画面で確かめた）: `command_x.build_sign_at` を同じ所に重ねて呼ぶと、1 回目は両方向、2 回目は片方向、3 回目は反対の片方向、4 回目は両方向に戻る。2 回目の列車が進む向きは、東西の線路なら西、南北の線路なら南（本体の中の向きは通れない向きの ribi で、東・北）。両方向の信号だけの 1 本の線路（周回）に、逆向きの編成が入ると、止まったまま動かなくなった（向き合ったのが原因と見ている）。周回させるときは、上の辺（東西）と左の辺（南北）だけに 2 回ずつ置くと、反時計回りにそろう。詳しくは [signals.md](signals.md) の「置いたときの動き」と `tools/vehicle_check/signal.nut`。
@@ -891,7 +900,7 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 ## 版を出すときの確かめ
 
-版を出す前には、仕様の図も描き直す（`python -X utf8 site/figures/draw_spec_figures.py`。出力 `site/public/spec/` はコミットする）。図の文字の画素は環境の書体で変わるので（[layout.md](layout.md)）、クラウドでなく手元で流し、変わった図は開いて確かめる。
+版を出す前には、仕様の図も描き直す（`python -X utf8 site/figures/draw_spec_figures.py`。出力 `site/public/spec/` はコミットする）。図の文字の画素は環境の書体で変わるので（[layout.md](layout.md)）、クラウドでなく手元で流し、変わった図は開いて確かめる。撮り直すサイトの画像の一覧は、これを流した後に作る。
 
 版を出す前の起動・運送・前の版の保存データの確かめは、`tools/release_check.py` に確かめる版の zip（`--new`）と前の版の zip（`--prev`）を渡して流す。版ごとに道具を写して直さない。zip は CI の artifact `pak256-zip`（文書だけの push の実行には無いので、`build` が走った直近の実行の物）か Release の物（手元で組むなら `tools/build.py` と `tools/package.py <版の名前>`）。zip の中身だけで起動し、右側通行で置く。保存データと `demo.sve` を読む段では、遊ぶ人と同じく道路名を書き換えない。
 
