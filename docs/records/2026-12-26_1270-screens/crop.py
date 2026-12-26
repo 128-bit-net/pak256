@@ -7,6 +7,9 @@
 コマの集まり（撮り直しで分かれている。フォルダは <撮った画面の親フォルダ> = s/ から見た場所）:
     scaleroad/・scalerail/ … 3 回目の撮影（木の場所と建物の種類を確かめて撮った）
     held/                   … stop_shoot.py。road-vehicles だけが読む
+    smoke_truck/           … truck_smoke_shoot.py。smoke-screen-truck の「右下へ」だけが読む（「左上へ」の 30 コマには煙が写っていない）
+    smoke_truck2/          … 停車中から撮り直した物。smoke-screen-truck の「左上へ」だけが読む
+    ped2/                   … ped_shoot.py。pedestrians だけが読む
     screens_marker/        … 2 回目の撮影（煙の親フォルダの下）
     ほか                   … 1 回目の撮影
 """
@@ -44,14 +47,15 @@ def side(a, b):
 
 
 def smoke_grid(box, panels):
-    """発車の煙。同じ箱で切って 2 列に並べ、左上に向きを書く。"""
+    """発車の煙。同じ箱で切って（切った画像を渡せばそのまま）2 列に並べ、左上に向きを書く。"""
     w, h = box[2] - box[0], box[3] - box[1]
     rows = (len(panels) + 1) // 2
     out = Image.new("RGB", (w * 2 + 6, (h + 30) * rows + 6 * (rows - 1)), BG)
     for i, (label, shot) in enumerate(panels):
         x, y = (i % 2) * (w + 6), (i // 2) * (h + 36)
         ImageDraw.Draw(out).text((x + 8, y + 5), label, fill=INK, font=font(17))
-        out.paste(crop("screens/" + shot, box, root=SMOKE), (x, y + 30))
+        im = shot if isinstance(shot, Image.Image) else crop("screens/" + shot, box, root=SMOKE)
+        out.paste(im, (x, y + 30))
     return out
 
 
@@ -72,7 +76,7 @@ IMAGES = {
     "road-vehicles": lambda: crop("held/held_00_0", (556, 330, 1356, 810)),  # stop_shoot.py の出力。停留所に停まったバスと郵便のトラック
     "road-trucks": lambda: crop("road/ped_06", (800, 350, 1600, 830)),  # 郵便のトラック・バス・街の車。3 台とも建物に隠れない
     "road-citycars": lambda: crop("road/ped_02", (240, 230, 1040, 710)),  # 街の車 3 台と白い集合住宅
-    "pedestrians": lambda: crop("road/cars_09", (900, 580, 1220, 830), 3),  # 男性・女性・子どもがそろう箱
+    "pedestrians": lambda: crop("ped2/ped_00", (840, 430, 1160, 680), 3),  # 男性・女性・子どもがそろい、誰も建物に隠れない箱
     "gui-screen-construction": lambda: side(
         labelled(crop("gui/construction", (214, 58, 1564, 867)), "停留所を建てた直後（0 番）"),
         labelled(crop("gui/hide_city", (0, 58, 1350, 867)), "街の建物を隠した所（7〜9 番）")),
@@ -89,7 +93,8 @@ IMAGES = {
     "road-tram": lambda: crop("tram/road_tram_z0c", (257, 69, 1377, 669)),
     "station-tram": lambda: crop("tram_run/own_stop_0", (560, 340, 1160, 700)),
     # 煙
-    "smoke-screen-truck": lambda: smoke_grid((656, 420, 1216, 700), [("右下へ", "truck_e_02"), ("左上へ", "truck_w_00")]),
+    "smoke-screen-truck": lambda: smoke_grid((656, 420, 1216, 700), [
+        ("右下へ", crop("smoke_truck/truck_e_08", (580, 385, 1140, 665))), ("左上へ", crop("smoke_truck2/truck_w_03", (700, 420, 1260, 700)))]),
     "smoke-screen-rail": lambda: smoke_grid((656, 370, 1216, 710), [
         ("右下へ", "rail_e_05"), ("左上へ", "rail_w_04"), ("右上へ", "rail_n_05"), ("左下へ", "rail_s_02")]),
     "smoke-screen-marker": lambda: marker_grid([
