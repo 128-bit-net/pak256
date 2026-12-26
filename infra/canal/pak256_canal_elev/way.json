@@ -24,7 +24,7 @@
     "canal.water_z": 0.0,
     "canal.wall_bottom": -1.85,
     "elevated.base_h": 0.4,
-    "elevated.body_d": 1.2,
+    "elevated.body_d": 2.0,
     "elevated.body_inset": 0.6,
     "pier.along": 2.0,
     "pier.cap_across": 22.2,

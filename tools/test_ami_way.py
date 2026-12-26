@@ -2736,13 +2736,15 @@ class BridgeFrontTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ami_way_hooks.canal_deck_dat("obj=way\n", "canal_elevated")
 
-    def test_canal_deck_underside_matches_the_road_deck(self):
-        """高架の運河・運河の橋の床の下面と側面は、道路の高架の桁と同じ（柱の頭の梁がそこに付く。#1276）"""
-        dims = ami_way.load_spec(ami_way.specs()["pak256_road_elev"])["dims"]
+    def test_canal_deck_matches_the_elevated_canal(self):
+        """運河の橋の水槽の下面と側面は、高架の運河の桁（橋脚の寸法の元）と同じ。境の升で段差を作らない（#1276 #1313）"""
+        spec = ami_way.load_spec(ami_way.specs()["pak256_canal_elev"])
+        dims = spec["dims"]
         with open(os.path.join(ami_way.HERE, "ami_way_canal_deck.py"), encoding="utf-8") as f:
             text = f.read()
         for line in (f"SOFFIT = -{dims['elevated.base_h'] + dims['elevated.body_d']}", f"BODY = {dims['pier.cap_across'] / 2}",
-                     f"CAP_D, CAP_END_D = {dims['pier.cap_d']}, {dims['pier.cap_end_d']}"):
+                     f"LEG_U = ({round(spec['pier']['offset'] - spec['pier_box'][0] / 2, 2)}, {round(spec['pier']['offset'] + spec['pier_box'][0] / 2, 2)})",
+                     f"LEG_ALONG = {dims['pier.along']}"):
             self.assertRegex(text, "(?m)^" + re.escape(line) + r"\s+#")
 
 
