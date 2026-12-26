@@ -32,6 +32,9 @@ def main(argv=None):
         print(f"[road_stops] {KEY}: 試しの絵を {work} に書いた", flush=True)
         return
     sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), work, a.blender, sign=True)
+    places = {f"b{i}{suffix}": (i, top) for suffix, top in (("", 0), (rc.SNOW, rc.SNOW_ROW)) for i in range(rc.LAYOUTS)}   # 床の灯りは後ろの絵（#1288）
+    sheet, glow = rc.glow_sheet(sheet, work, places)
+    glow.save(os.path.join(os.path.dirname(HERE), f"{KEY}_glow.png"))
     sheet.save(os.path.join(os.path.dirname(HERE), f"{KEY}.png"))
     print(f"[road_stops] {KEY}.png を書いた", flush=True)
 

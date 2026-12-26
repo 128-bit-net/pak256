@@ -9,7 +9,7 @@ c の大きい側（NS は +x、EW は +y）。
 import bpy
 
 import parts_snow as SN
-from common import box, cyl, light_mat, mat, player_mat
+from common import box, cyl, glow_point, light_mat, mat, player_mat
 
 STEP_TOP, STEP_SW, STEP_SE = 6, 5, 4   # 上・左下（+y）・右下（+x）の面の段（FACE_STEPS の上・前・側。SW : SE の明るさ = 1 : 0.78）
 UNDER = (0.20, 0.20, 0.20)             # 会社の色の面の下に描く灰
@@ -75,6 +75,11 @@ class Scene:
             back = (True, False, not self.far, self.far)
             a0, a1, c0, c1 = (v + ((-0.1 if b else 0.1) * g if on else 0.0) for v, g, on, b in zip((a0, a1, c0, c1), (-1, 1, -1, 1), ends, back))
             self.pile(a0, a1, c0, c1, z, SN.AMOUNT["roof"], ends, edge=0.22, sway=0.04, ribs=(*rib, 0.17, SN.AMOUNT["rib"]), step=0.15, name="snowroof")
+
+    def glow(self, a, c, z):
+        """床の灯り（lights.ground_glow）の中心の目印を (a, c, z) に置く。#1288"""
+        x, y = self.spot(a, c)
+        glow_point(x, y, z, parent=self.P)
 
     def B(self, a0, a1, c0, c1, z0, z1, m, bevel=0.0, name="b"):
         return sbox(self.axis, a0, a1, c0, c1, z0, z1, m, bevel, self.P, name)

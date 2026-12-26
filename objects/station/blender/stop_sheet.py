@@ -79,6 +79,24 @@ def lit_sheet(sheet, work, places, sign=False):
     return out
 
 
+def glow_sheet(sheet, work, places, peak=None):
+    """床の灯り（#1288）。places は下の絵の {変種: (列, 行)}（道具の絵は含めない。前の絵の変種は光のマスクがあっても使わないので入れない）。
+    (打ち消したシート, 重ねる絵のシート RGBA) を返す。重ねる絵は、シートと同じ列で、0 行 = 夏、1 行 = 雪。光のマスクの無い変種は空の升。"""
+    out = sheet.copy()
+    cols = sheet.width // CELL
+    glow = Image.new("RGBA", (CELL * cols, CELL * 2), (0, 0, 0, 0))
+    for name, (col, row) in places.items():
+        path = os.path.join(work, f"{name}_glow.png")
+        if not os.path.isfile(path):
+            continue
+        box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+        mask = Image.open(path).convert("RGBA").getchannel("R")
+        cell, over = lights.glow_layer(out.crop(box), mask, mask.width // CELL, peak)
+        out.paste(cell, box[:2])
+        glow.paste(over, (col * CELL, (1 if name.endswith(SNOW) else 0) * CELL))
+    return out, glow
+
+
 def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False):
     """モデルを描かせて、シート（RGB・透明色）を返す。variants を絞ると、描いた分だけの cells を返す（試し）。"""
     rows = [(f"{k}{i}{suffix}", i, r + top) for suffix, top in (("", 0), (SNOW, SNOW_ROW)) for r, k in enumerate("bf") for i in range(LAYOUTS)]

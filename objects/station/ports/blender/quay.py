@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
-from common import box, cyl, light_mat, mat  # noqa: E402
+from common import box, cyl, glow_point, light_mat, mat  # noqa: E402
 from parts_port import SN, TILE, Snow, bollard, materials, pcbox, wbox, xy  # noqa: E402
 from parts_quay import crate, quay_materials, roof_details, shed_details  # noqa: E402
 
@@ -70,6 +70,8 @@ def build(variant):
     shed_details(water, walls, Z, M, P)
     for t in (0.22, 0.46, 0.70):
         wbox(water, s1 - k, s1 + 0.008, t + 0.03, t + 0.07, Z + 2.9, Z + 3.2, light_mat(M["lamp"], "lamp"), P, "door_lamp")   # 荷役口の上の灯（夜に点く。#964）
+        x, y = xy(water, s1 + 1.0 / TILE, t + 0.05)
+        glow_point(x, y, Z, parent=P)   # 戸の前の床の光（#1288）
     pcbox(water, s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012, Z + 3.7, Z + 4.0, M["wall_shed"], parent=P, name="shed_roof")
     roof_details(water, (s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012), Z + 4.0, P)
     snow_roof(snow, (s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012), Z + 4.0)
@@ -83,6 +85,7 @@ def build(variant):
     box("signpole", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z, Z + 3.3, M["steel"], parent=P)
     box("signhead", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 3.3, Z + 4.0, M["yellow"], parent=P)   # 大きさは前の絵と同じ
     box("signlamp", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 4.0, Z + 4.3, light_mat(M["lamp"], "lamp"), parent=P)   # 柱の頭の灯（#964）
+    glow_point(x, y, Z, parent=P)   # 柱の足元の光（#1288）
     add_detail(water, snow, M, P)
     return P
 

@@ -12,7 +12,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import parts_station  # noqa: E402
-from parts_station import (FAR0, RC1, WZ, Scene, far_walk, near_walk, shelter, sign_post)  # noqa: E402,F401
+from common import light_mat, mat  # noqa: E402
+from parts_station import (FAR0, RC1, RZ0, WZ, Scene, far_walk, near_walk, shelter, sign_post)  # noqa: E402,F401
 
 VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
 CELL = 256
@@ -29,6 +30,10 @@ def build(variant):
         return s.P
     far_walk(s)
     shelter(s, -RA, RA, post_inset=1.1)
+    # 上屋の灯り（#1288）。屋根の道路の側の軒の下に下げ、下の歩道に光を落とす（屋根の下の中ほどは屋根に隠れて見えない）
+    for a in (-2.2, 2.2):
+        s.B(a - 0.45, a + 0.45, RC1 - 0.12, RC1 + 0.02, RZ0 - 0.32, RZ0 - 0.14, light_mat(mat("lamp", (0.72, 0.69, 0.58), rough=0.5), "lamp"), name="lamphead")
+    s.glow(0.0, -9.5, WZ)
     s.B(6.4, 6.9, RC1 - 0.4, RC1 - 0.05, WZ, WZ + 0.9, M["steel_lt"], bevel=0.03, name="bin")   # ごみ箱（屋根の外。縁石の外 c < −9.0 に収める）
     s.cap(6.4, 6.9, RC1 - 0.4, RC1 - 0.05, WZ + 0.9)
     # 時刻表の板は、屋根の外の柱に立てる（影に入らない）。停留所の標識（赤）はその手前

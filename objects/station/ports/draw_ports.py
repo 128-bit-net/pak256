@@ -23,6 +23,7 @@ PORTS = {
         name="pak256_quay", level=6,  # ゲームでは 5。makeobj 60.12 は type=dock の level を 1 引いて書く（docs/stations.md）
         type="dock", layouts=4, front=False,
         note="岸壁。水に面した平らな土地に建てる。高さ 1m の敷き面と上屋・係船柱",
+        glow=True,
     ),
     "canal_wharf": dict(
         name="pak256_canal_wharf", level=2, type="stop", layouts=8, front=True,
@@ -41,7 +42,7 @@ PORTS = {
 
 # 部品の入った別の種類（#1258）。並べて置く列の所々に混ぜる物で、性能は元の物と同じ。名前・説明・建てられる年だけが違う
 PORTS.update({
-    "quay_busy": dict(PORTS["quay"], name="pak256_quay_busy", intro_year=1950,
+    "quay_busy": dict(PORTS["quay"], glow=False, name="pak256_quay_busy", intro_year=1950,
                       note="岸壁（荷役中）。岸壁にフォークリフトと荷を足した物"),
     "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
                              note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
@@ -58,6 +59,11 @@ def image(key, row, i):
     return f"{{0: {key}.{row}.{i}, 1: {key}.{icon_row(PORTS[key]) + 1 + row}.{i}}}"
 
 
+def glow_image(key, i):
+    """床の灯り（#1288）の絵。夏と雪。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
+    return f'{{0: "{key}_glow.0.{i},0,256", 1: "{key}_glow.1.{i},0,256"}}'
+
+
 def table(key, o):
     lines = [
         "# 港（docs/stations.md の「港」）。この表は draw_ports.py が書き出し、PNG は render_ports.py が Blender で描く。",
@@ -70,6 +76,8 @@ def table(key, o):
     ]
     if o["type"] == "stop":
         lines.append("waytype: water")
+    if o.get("glow"):
+        lines.append("height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）")
     lines += [
         "enables_pax: 1",
         "enables_post: 1",
@@ -85,7 +93,8 @@ def table(key, o):
     tiles = o.get("tiles", 1)
     for i in range(o["layouts"]):
         if tiles == 1:
-            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
+            upper = f", 1: {{0: {glow_image(key, i)}}}" if o.get("glow") else ""
+            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}{upper}}}}}}}")
             continue
         # 長い港は、奇数の向きで本体が縦横を入れ替える。北・西の向きは、坂の升が並びの終わりになる
         cells = {}

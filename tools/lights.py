@@ -153,7 +153,7 @@ def _fit_under(rgb, src, lv):
     return None
 
 
-def ground_glow(back, front, mask, ss, pavement_only=False):
+def ground_glow(back, front, mask, ss, pavement_only=False, peak=None):
     """back と front（apply の返り値の RGBA。書き換える）に、ss 倍のマスク mask（値 = 明るさ 0〜255。中心が 255）の地面の光を重ねる。
     絵の無い画素、front に灯りがある画素、特別な色（会社の色・灯り）の画素には置かない。段の境は 4×4 のディザで混ぜる。
     pavement_only=True（マスクを舗装の面に絞った物。common.glow_point の paved）は、舗装がマスクの標本の全部に掛かる画素にだけ置き、
@@ -174,13 +174,32 @@ def ground_glow(back, front, mask, ss, pavement_only=False):
             samples = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
             if pavement_only and (not all(samples) or g > max(r, b) + GREEN):
                 continue
-            t = GLOW_PEAK * sum(samples) / (255 * ss * ss)
+            t = (GLOW_PEAK if peak is None else peak) * sum(samples) / (255 * ss * ss)
             fit = _fit_under((r, g, b), light, int(t + (_BAYER[y % 4][x % 4] + 0.5) / 16) - 1)
             if fit is None:
                 continue
             lv, under = fit
             op[x, y] = _rgb(GLOW_COLOR) + (alpha_of(lv),)
             bp[x, y] = safe(under) + (255,)
+
+
+def glow_layer(img, mask, ss, peak=None):
+    """駅・停留所・港の床の灯り（#1288）。RGB の下の絵 img（透明色 CLEAR）と ss 倍の光のマスクから、(打ち消した下の絵, 重ねる絵 RGBA) を返す。
+    重ねる絵は backimage の高さ 1 に置くので、車両より先に描かれる（player-color.md）。"""
+    from PIL import Image
+
+    back = img.convert("RGBA")
+    px = back.load()
+    src = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if src[x, y][:3] == CLEAR:
+                px[x, y] = (0, 0, 0, 0)
+    over = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ground_glow(back, over, mask, ss, peak=peak)
+    flat = Image.new("RGB", img.size, CLEAR)
+    flat.paste(back.convert("RGB"), mask=back.getchannel("A").point(lambda a: 255 if a else 0))
+    return flat, over
 
 
 def ground_glow_file(back, front, path):
