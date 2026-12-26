@@ -170,18 +170,19 @@ def table(key, o):
     ]
     for k, v in o["dat"].items():
         lines.append(f"{k}: {fmt(v)}")
+    layouts = o.get("layouts", LAYOUTS)  # 路面電車の停留所（tram_stops/draw_stops.py）は鍵を持たない
     lines += [
         "noinfo: 1",
         "allow_underground: 2",
-        f"dims: 1,1,{o['layouts']}",
+        f"dims: 1,1,{layouts}",
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
-    for i in range(o["layouts"]):
+    for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
     lines.append("frontimage:")
-    for i in range(o["layouts"]):
+    for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
