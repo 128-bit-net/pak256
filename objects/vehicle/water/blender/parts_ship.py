@@ -243,6 +243,20 @@ class Hull:
         return p, n
 
 
+class Draft:
+    """喫水の変わる船体（Hull を継ぐ船体の前に混ぜる: `class X(Draft, Hull)`）。積んだ絵では、親（pivot）を sink だけ下げ、
+    船体は水面（モデルの座標で z = sink）から上だけを張る。船体の線（反り・傾き）と喫水線の帯の高さは空の絵と同じで、帯が sink の分だけ水に隠れる（#1277）"""
+
+    sink = 0.0
+
+    def ring(self, t):
+        def at(b, y):
+            top = self.zd(b)
+            return self.point(b, y, (self.sink + (top - self.sink) * t) / top)
+        pl = self.plan()
+        return [at(0.0, 0.0)] + [at(b, y) for b, y in pl] + [at(b, -y) for b, y in reversed(pl)]
+
+
 def disc(name, center, normal, r, m, parent, off=0.02, k=12, thick=0.0):
     """面に沿わせた円（舷窓・錨の穴）。面の点 center から法線 normal の向きへ off だけ出す。thick > 0 なら厚みを付ける"""
     n = _norm(normal)

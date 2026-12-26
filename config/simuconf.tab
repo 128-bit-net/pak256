@@ -117,9 +117,9 @@ no_tree_climates = 65
 
 beginner_price_factor = 1500
 
-# 停留所が拾う範囲（タイル）。タイルの絵が 2 倍でも、1 タイルが指す広さは変えない
-# （街の 1 区画と停留所の関係が pak128 と同じになる）。
-station_coverage = 2
+# 停留所が拾う範囲（タイル）。pak128 の 2 より広い 3。範囲 2 では駅も列車もほとんど空だったため
+# （docs/config.md の「1 タイルの広さに依存する値」）。
+station_coverage = 3
 
 max_transfers = 7
 

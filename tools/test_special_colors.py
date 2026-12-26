@@ -249,6 +249,15 @@ ALLOWED = {
     "objects/vehicle/water/large_ferry/large_ferry.png": (0x244B67, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体の側面が会社の色1、煙突が色2（#822）、夜の窓・灯（#963）、錨・車の扉の枠は色1 の一番暗い段（#1241）
     "objects/vehicle/water/liner/liner.png": (0x244B67, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体の側面が会社の色1、煙突が色2（#822）、夜の窓・灯（#963）、錨・車の扉の枠は色1 の一番暗い段（#1241）
     "objects/vehicle/water/cargo_ship/cargo_ship.png": (0x244B67, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 同上（#822）、夜の窓・灯（#963）、錨・車の扉の枠は色1 の一番暗い段（#1241）
+    "objects/vehicle/water/barge_bulk/barge_bulk.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 船体の側面と甲板の縁の会社の色1（#1277）
+    "objects/vehicle/water/barge_oil/barge_oil.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 船体の側面と甲板の縁の会社の色1（#1277）
+    "objects/vehicle/water/barge_log/barge_log.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 船体の側面と甲板の縁の会社の色1（#1277）
+    "objects/vehicle/water/barge_furniture/barge_furniture.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 船体の側面と甲板の縁の会社の色1（#1277）
+    "objects/vehicle/water/barge_steel/barge_steel.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 船体の側面と甲板の縁の会社の色1（#1277）
+    "objects/vehicle/water/push_tug/push_tug.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、煙突が色2、夜の窓・灯（#1277）
+    "objects/vehicle/water/tanker/tanker.png": (0x244B67, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、煙突が色2、夜の窓・灯、錨は色1 の一番暗い段（#1277）
+    "objects/vehicle/water/mail_ship/mail_ship.png": (0x244B67, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、郵便室の壁と煙突が色2、夜の窓・灯、錨の穴は色1 の一番暗い段（#1277）
+    "objects/vehicle/water/freighter/freighter.png": (0x244B67, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、煙突が色2、夜の窓・灯、錨は色1 の一番暗い段（#1277）
     "objects/vehicle/tram/tramcar/tramcar.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/city_tram/city_tram.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）と、夜の窓・前照灯・尾灯（#963）
