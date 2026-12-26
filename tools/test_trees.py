@@ -2,7 +2,7 @@
 - 影: 根元の影は半透明の黒で、濃さの上限（tools/blender/shadow.py の CAP）を超えず、根元のまわりにあり、育ちと一緒に大きくなる（#1010）。
 - 絵: 見た目（季節）の行ごとに（木 = 不透明の画素だけを見て）、高さ・幅が表の値の ±5% に収まり、特別な色が混じらない。描くのは Blender（blender/render_trees.py）で、ここでは流さない。
 - 描く側の値（draw_trees.py の SPECIES）と docs/trees.md の表、シートの行の数、モデル（blender/trees.py）の種類がそろう。
-- 表（.yaml）: 気候・季節の数・画像の参照が docs/trees.md の表と合う。温帯の 3 種は 5 季節（冬・雪の絵がある）。
+- 表（.yaml）: 気候・季節の数・画像の参照が docs/trees.md の表と合う。温帯の 3 種は 5 季節。雪は雪の絵（season 4）だけに載る。
 - 設定: 水・岩を除く各気候に木が 1 種以上ある。config/simuconf.tab の tree_climates・no_tree_climates が木と食い違わない。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 
@@ -313,6 +313,11 @@ def differing_pixels(img, row_a, row_b, age):
     return sum(1 for p, q in zip(cell_pixels(img, row_a, age), cell_pixels(img, row_b, age)) if p != q)
 
 
+def snow_pixels(img, row, age):
+    """雪の色（青みがかった明るい色）の画素の数。幹や枝の色は赤みがあるので数えない。"""
+    return sum(1 for r, g, b in cell_pixels(img, row, age) if (r, g, b) != CLEAR and b >= r and r + g + b > 360)
+
+
 def climate_problems(covered, tree_bits, no_tree_bits):
     """各気候に木があること（水・岩を除く）と、simuconf.tab の 2 つの値が木と食い違わないことを、文字列の一覧で返す。"""
     problems = []
@@ -358,7 +363,8 @@ class TreeTableTest(unittest.TestCase):
 
     def test_seasons_and_images(self):
         """seasons は 5（夏・秋・冬・春・雪）か 2（夏・雪）。画像の参照が、年齢によらず season ごとに 1 つの行を指し、
-        その行がシートに収まる。温帯の 3 種は 5 で、冬（season 2）と雪（season 4）が夏と別の行。"""
+        その行がシートに収まる。温帯の 3 種は 5 で、雪（season 4）が夏と別の行。冬（season 2）は、落葉樹が葉を落とした行、
+        針葉樹が夏の行（温帯の冬に雪を載せない。#1296）。"""
         for name in doc_species():
             with self.subTest(name=name):
                 t = read_yaml(name)
@@ -371,7 +377,10 @@ class TreeTableTest(unittest.TestCase):
                 self.assertNotEqual(rows[n - 1], rows[0], "雪は夏と別の行")
                 if name in TEMPERATE_TRIO:
                     self.assertEqual(n, 5)
-                    self.assertNotEqual(rows[2], rows[0], "冬は夏と別の行")
+                    if name == "cedar":
+                        self.assertEqual(rows[2], rows[0], "スギの冬は夏の行")
+                    else:
+                        self.assertNotEqual(rows[2], rows[0], "落葉樹の冬は夏と別の行")
 
     def test_distinct_rows_look_different(self):
         """別の行を指す season の絵が、実際に違う（夏のコピーを置いただけでない）。全年齢で見る。
@@ -395,12 +404,12 @@ class TreeTableTest(unittest.TestCase):
                         self.assertLess(a, b * 0.5, f"{name} season {season} が葉を落としていない")
                     for season in (1, 3):  # 秋・春は葉があって、夏と色が違う
                         self.assertGreater(differing_pixels(img, rows[0], rows[season], AGES - 1), 500)
-                if name in ("cedar", "spruce"):  # 冬の行は、雪の行より緑を多く残す
+                if name in ("cedar", "spruce"):
+                    self.assertEqual(rows[2], rows[0], f"{name} の冬は夏の行")
+                if name in ("zelkova", "birch"):  # 冬は雪が無く、雪の行には雪がある
                     for age in range(AGES):
-                        winter, snow = (sum(1 for r, g, b in cell_pixels(img, rows[season], age)
-                                            if (r, g, b) != CLEAR and g > r + 12 and g > b and r + g + b < 390)
-                                        for season in (2, 4))
-                        self.assertGreater(winter, snow * 1.3, f"{name} age {age} の冬と雪が、緑の量で見分けられない")
+                        self.assertEqual(snow_pixels(img, rows[2], age), 0, f"{name} age {age} の冬に雪の色がある")
+                        self.assertGreater(snow_pixels(img, rows[4], age), 10, f"{name} age {age} の雪の絵に雪が無い")
 
 
 class ClimateCoverageTest(unittest.TestCase):

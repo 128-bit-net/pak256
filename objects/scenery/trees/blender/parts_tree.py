@@ -223,8 +223,8 @@ class Tree:
             self.limb(path, r2, tip, col, 5, cap)
 
     # ---------- 針葉樹の枝の房（植林地の木と同じ作り） ----------
-    def bough(self, phi, zb, r0, ln, w, rise, droop, c_in, c_tip, teeth, soft, edge=0.12, full=1.0):
-        """幹から外へ伸びて垂れる、山形の断面の葉の面。縁は teeth 個の小枝の歯。edge: 縁の小枝の雪の載りやすさ（小さいと縁に緑が残る）、full: 枝ごとの雪の量"""
+    def bough(self, phi, zb, r0, ln, w, rise, droop, c_in, c_tip, teeth, soft, edge=0.12):
+        """幹から外へ伸びて垂れる、山形の断面の葉の面。縁は teeth 個の小枝の歯。edge: 縁の小枝の雪の載りやすさ（小さいと縁に緑が残る）"""
         cx, cy = math.cos(phi), math.sin(phi)
         n = teeth * 2
         pts, cols, nrm, faces, load = [], [], [], [], []
@@ -239,7 +239,7 @@ class Tree:
                 pts.append((cx * d - cy * ww * s / 2, cy * d + cx * ww * s / 2, z + (0.16 * w if s == 0 else -0.2 * ww)))
                 cols.append(c * (1.0 if s == 0 else 1.08))
                 nrm.append(unit((cx * soft - cy * s * 0.35, cy * soft + cx * s * 0.35, 0.75)))
-                load.append(full * (q if s == 0 else lerp(q, 1.0, edge) * edge))
+                load.append(q if s == 0 else lerp(q, 1.0, edge) * edge)
             if k:
                 a = (k - 1) * 3
                 faces += [(a, a + 1, a + 4, a + 3), (a + 1, a + 2, a + 5, a + 4)]
