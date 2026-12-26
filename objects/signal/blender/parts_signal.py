@@ -42,6 +42,9 @@ def materials():
         white=paint("white", (232, 232, 227), rough=0.5, spec=0.2, noise=(2, 0.03)),
         # 標識の板。灯りが無いので、日陰の向き（w）でも白く読めるように少しだけ起こす
         board=paint("board", (232, 232, 227), rough=0.5, spec=0.2, emit=((1.0, 1.0, 0.97), 0.10)),
+        # 一方通行の標識の面。board と同じ理由で少しだけ起こす
+        sign_red=paint("sign_red", (208, 40, 32), rough=0.6, spec=0.05, emit=(linear((208, 40, 32)), 0.10)),
+        sign_blue=paint("sign_blue", (24, 88, 200), rough=0.6, spec=0.05, emit=(linear((24, 88, 200)), 0.10)),
         red=paint("red", (212, 40, 32), rough=0.45, spec=0.05, noise=(2, 0.05)),
         yellow=paint("yellow", (238, 178, 16), rough=0.45, spec=0.05, noise=(2, 0.04)),
     )
@@ -291,3 +294,21 @@ class Head:
         if self.style == "b":
             for z in (4.2, 5.4):   # 板を柱に留める横の材（裏）
                 self.box(-1.1, 1.1, d - 0.07, d, z, z + 0.2, M["steel_lt"], name="batten")
+
+    def one_way_board(self, side=2.2, top=4.2, point=None):
+        """一方通行の標識（灯りなし）。両面の角板で、+d の面（逆走する列車の側）は赤地に白い横棒、-d の面（通れる向きの列車の側）は青地に白い上向き矢印。
+        point（-1: 画面の左、+1: 右）があるのは、面の色では向きが読めない斜めの絵で、見える +d の面を青地の横向きの矢印にする。"""
+        M, h, t = self.M, side / 2, 0.085   # t は板の厚みの半分。縦の縁が画素の半分に掛かると縁に 1 画素の出っ張りが出るので、一辺 2.2m で 12 枚とも避ける値
+        cz, rim = top - h, side * 0.08
+        self.round_post(top - side)   # 柱は板の下の端まで（上げると板の面の前に出る）
+        self.box(-h, h, -t, t, top - side, top, M["board"], name="board")   # 白い縁
+        i = h - rim
+        arrow = [(-0.11, -0.38), (0.11, -0.38), (0.11, -0.02), (0.31, -0.02), (0, 0.38), (-0.31, -0.02), (-0.11, -0.02)]   # 板の一辺を 1 とした形
+        self.box(-i, i, -t - 0.01, -t, cz - i, cz + i, M["sign_blue"], name="face_arrow")
+        self.prism([(x * side, cz + z * side) for x, z in arrow], -t - 0.02, -t - 0.01, M["board"], name="arrow")
+        if point is None:
+            self.box(-i, i, t, t + 0.01, cz - i, cz + i, M["sign_red"], name="face_no_entry")
+            self.box(-0.34 * side, 0.34 * side, t + 0.01, t + 0.02, cz - 0.11 * side, cz + 0.11 * side, M["board"], name="bar")
+        else:   # x は画面の右が +（軸が NS でも EW でも同じ）
+            self.box(-i, i, t, t + 0.01, cz - i, cz + i, M["sign_blue"], name="face_arrow_side")
+            self.prism([(z * side * point, cz - x * side * point) for x, z in arrow], t + 0.01, t + 0.02, M["board"], name="arrow_side")

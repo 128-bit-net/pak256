@@ -397,6 +397,44 @@ pak256_narrow_signal
 Narrow Gauge Signal
 pak256_wide_signal
 Broad Gauge Signal
+pak256_monorail_presignal
+Monorail Pre-signal
+pak256_monorail_prioritysignal
+Monorail Priority Signal
+pak256_monorail_longblocksignal
+Monorail Long Block Signal
+pak256_monorail_choosesignal
+Monorail Choose Signal
+pak256_monorail_end_of_choose
+Monorail End of Choose Signal Area
+pak256_narrow_presignal
+Narrow Gauge Pre-signal
+pak256_narrow_prioritysignal
+Narrow Gauge Priority Signal
+pak256_narrow_longblocksignal
+Narrow Gauge Long Block Signal
+pak256_narrow_choosesignal
+Narrow Gauge Choose Signal
+pak256_narrow_end_of_choose
+Narrow Gauge End of Choose Signal Area
+pak256_wide_presignal
+Broad Gauge Pre-signal
+pak256_wide_prioritysignal
+Broad Gauge Priority Signal
+pak256_wide_longblocksignal
+Broad Gauge Long Block Signal
+pak256_wide_choosesignal
+Broad Gauge Choose Signal
+pak256_wide_end_of_choose
+Broad Gauge End of Choose Signal Area
+pak256_rail_oneway
+Rail One-way Sign
+pak256_monorail_oneway
+Monorail One-way Sign
+pak256_narrow_oneway
+Narrow Gauge One-way Sign
+pak256_wide_oneway
+Broad Gauge One-way Sign
 pak256_road_traffic_light
 Traffic Light
 pak256_road_oneway
