@@ -51,6 +51,13 @@ def build(variant):
         s.B(SA0 + 0.8, SA0 + 5.2, SC1 + 0.08, SC1 + 0.1, z, z + 0.05, M["steel"], name="slat")
     s.B(SA0 + 6.0, SA0 + 7.1, SC1, SC1 + 0.07, DZ + 0.3, DZ + 2.3, M["steel_lt"], name="door")
     s.B(SA0 + 6.2, SA0 + 6.9, SC1 + 0.07, SC1 + 0.09, DZ + 1.0, DZ + 1.9, light_mat(M["glass"], "window"), name="door_glass")   # 事務所の戸のガラスは夜に点く（#964）
+    # シャッターの枠（両脇の柱。上は屋根の縁の帯に隠れる）と、妻の小窓（#1244）。小窓は夜も灯さない（灯りの数を変えない）
+    frame = mat("shed_frame", (0.52, 0.53, 0.52), rough=0.6, spec=0.3)
+    for a in (SA0 + 0.8, SA0 + 5.2):
+        s.B(a - 0.16, a + 0.16, SC1 - 0.02, SC1 + 0.16, DZ + 0.29, WALL_TOP - 0.21, frame, name="shutrail")
+    wc, w = (SC0 + SC1) / 2, 0.6
+    s.B(SA1 - 0.02, SA1 + 0.08, wc - w - 0.2, wc + w + 0.2, DZ + 1.15, DZ + 2.55, frame, name="winframe")
+    s.B(SA1 + 0.02, SA1 + 0.10, wc - w, wc + w, DZ + 1.35, DZ + 2.35, mat("shed_glass", (0.07, 0.11, 0.15), rough=0.15, spec=0.5), name="winglass")
     # 屋根（灰の折板。縁の帯が会社の色）。小屋より少し大きく、c は −12.7〜−10.0
     player_roof(s, SA0 - 0.2, SA1 + 0.2, -12.7, SC1 + 0.1, WALL_TOP, SH, gutter=False)
     # 木箱（積み重ね。a 4.6〜7.6・c −11.8〜−10.1）
