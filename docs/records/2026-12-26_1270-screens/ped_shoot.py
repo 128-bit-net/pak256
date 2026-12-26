@@ -35,4 +35,5 @@ def scene(g):
 
 
 ns["GROUPS_EXTRA"] = scene
+assert "GROUPS[group](g)" in tail
 exec("with Game(" + tail.replace("GROUPS[group](g)", "GROUPS_EXTRA(g)"), ns)

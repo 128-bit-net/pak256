@@ -3,7 +3,8 @@
 リポジトリの直下で（Pillow が要る。見出しの文字は Windows のメイリオ）:
     python -X utf8 docs/records/2026-12-26_1270-screens/crop.py <撮った画面の親フォルダ> <煙の撮影の親フォルダ> <出力フォルダ> [名前...]
 箱・並び・札は ../2026-12-24_site-screens/（crop.py・port_crop.py）と ../2026-12-26_v0200-prep/junction_crop.py と同じ。
-流すたびに変わる連番のコマと箱（road-*・pedestrians・煙）だけ選び直した。256 色への減色はしない。
+連番のコマと箱（road-*・pedestrians・煙・rail-curve）は選び直し、scale-road の箱は 10px 上げた。
+煙の撮影の親フォルダは、smoke_screens.py の固定の出力先（work/1239/s/smoke）。256 色への減色はしない。
 コマの集まり（撮り直しで分かれている。フォルダは <撮った画面の親フォルダ> = s/ から見た場所）:
     scaleroad/・scalerail/ … 3 回目の撮影（木の場所と建物の種類を確かめて撮った）
     held/                   … stop_shoot.py。road-vehicles だけが読む

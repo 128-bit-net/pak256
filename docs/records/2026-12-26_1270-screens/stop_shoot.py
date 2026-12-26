@@ -10,8 +10,6 @@ src = open("docs/records/2026-12-22_spec-screens/shoot.py", encoding="utf-8").re
 head, tail = src.split("with Game(")
 ns = {"__name__": "shoot"}
 exec(head, ns)
-plain_stop = ns["stop_scene"]
-
 
 def stopped(g, shot):
     """場面を作るのは shoot.py のまま。撮り方だけを替える。"""
@@ -39,4 +37,5 @@ def scene(g):
 
 
 ns["GROUPS_EXTRA"] = scene
+assert "GROUPS[group](g)" in tail
 exec("with Game(" + tail.replace("GROUPS[group](g)", "GROUPS_EXTRA(g)"), ns)
