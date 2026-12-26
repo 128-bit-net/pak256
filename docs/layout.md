@@ -46,7 +46,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/station/narrow_stops/` | 狭軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #635 |
 | `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
 | `objects/station/depots/blender/` | 車庫 7 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
-| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`）。[signals.md](signals.md) | #73・#482・#500 |
+| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
 - 物のフォルダ 1 つが、[CREDITS.md](../CREDITS.md) の「物（フォルダ）」の 1 行に当たる。作者が違う物は、別のフォルダにする。
@@ -167,6 +167,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_pavement.py` | 滑走路・誘導路・エプロン・端の飾りの舗装の絵（夏と雪）の検査（塗る画素と線の位置・8 段きざみの色のまだら・升の辺の段・雪の残る所・進入灯の列。[airport.md](airport.md) の「舗装の絵」。#940） |
 | `test_smoke.py` | 煙の検査: 表が引く煙の名前が `smoke.dat` にあること、煙を出す物の一覧、`smoke.dat` がスクリプトの出力と同じこと、絵（コマ数・灰色が 1 段だけ・不透明な画素が無い・中心からずれない・隣のコマで大きさが飛ばない）、煙の縮め方、`smoke.md` の表、発電所の煙の位置（[smoke.md](smoke.md)。Pillow が要る） |
 | `test_pedestrians.py` | 歩行者の絵と表の検査: スクリプトの出力と同じ・8 方向の絵と背丈・足元の位置と `offset` の組・特別な色・`pedestrians.md` の表（Pillow が要る） |
+| `test_road_signs.py` | 道路の信号機と標識の表の検査: 働きのキー・建設費と維持費・登場年・`offset_left`、絵の数と並び（信号機は 32 枚）とシートの大きさ、信号の灯の組ごとの色（夜に光る色）、向きの絵が互いに違うこと |
 | `test_signals.py` | 信号の表の検査（線路・路面電車・モノレール）: `obj: roadsign`・`waytype`・種類のキー・建設費と維持費・登場年と引退年、状態 × 向き 4 の絵と斜めの絵が PNG にあること、点く灯りの色（背中は黒）・腕の角度が状態で違うこと、絵が進む向きの右に立っていること、pak の設定が右側通行で信号も右（`drive_left`・`signals_on_left` が 0）であること、道具の絵とカーソル、`menuconf.tab` の信号の撤去（`general_tool[46]`）、`signals.md` の表（Pillow が要る） |
 | `test_industry.py` | 産業の表の検査: 名前で決める発電所の表が残っていて、ほかの産業が `kraftwerk` / `Power Plant` で終わる名前でないこと（本体がそれで発電所と見なす）。絵が向き・タイル・季節の分そろい、シートの大きさが引く行・列と `cell_size` に合い、引かれないセルが透明なこと。コミットした表が `draw_*.py` の出す物と同じことと、PNG のシートの大きさと雪の行（[industry.md](industry.md)。絵の画素は `redraw_check.py --blender` が見る。Pillow が要る） |
 | `ami_env.py`・`test_ami_env.py` | `ami_way.py`・`redraw_check.py` が使う、AMI の道具で描くときの共通の部品（AMI の clone を扱うコマンドの実行・描画の子に渡す環境・アイコンの段の欠けの読み取り）と、その検査 |
