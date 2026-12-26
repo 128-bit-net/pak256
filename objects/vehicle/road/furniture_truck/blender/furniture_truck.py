@@ -11,7 +11,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import vehicles as V
 from common import box, mat, player_paint
-from road_vehicle_parts import base_materials, flat_deck, headboard, lin, lit_lamps, paint, place, split_variant, tail_lamps, truck_1930
+from road_vehicle_parts import base_materials, detail_materials, flat_deck, headboard, lin, lit_lamps, paint, place, split_variant, tail_lamps, truck_1930
 
 CELL = 256
 ORIGIN_Y = 192
@@ -39,10 +39,12 @@ CRATES = ((_MB - 7.2) / SCALE[0], (-DRAW_L + 0.15) / SCALE[0], (2.5 * 1.4 - 0.3)
 # 塗りの彩度（sat）は、描くと前の PIL の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
 def materials():
     m = base_materials("mix")
+    m.update(detail_materials("mix", BLUE, sat=0.32))
     m["body"] = paint("mix_body", BLUE, sat=0.32)
     m["door"] = paint("mix_door", BLUE, sat=0.32)   # 運転台の戸（会社の色の段を車体より 2 段下にするため、材質を分ける）
     m["deck"] = mat("mix_deck", lin(DECK, 1.2), rough=0.8, noise=(5.0, 0.12), bump=(30, 0.15))
     m["edge"] = mat("mix_edge", lin((70, 64, 58), 1.1), rough=0.75, noise=(5.0, 0.1))
+    m["seam"] = mat("mix_seam", lin(DECK, 1.0), rough=0.85, noise=(5.0, 0.12))   # 床の板の継ぎ目（床の 0.85 倍ほど）
     m["wood"] = mat("mix_wood", lin((176, 130, 80), 1.15), rough=0.45, spec=0.5, noise=(8.0, 0.08), bump=(60, 0.05))
     m["wood_dk"] = mat("mix_wood_dk", lin((130, 92, 54), 1.15), rough=0.45, spec=0.5, noise=(8.0, 0.08))
     m["cloth"] = mat("mix_cloth", lin((96, 132, 100), 1.2), rough=0.95, noise=(10.0, 0.08), bump=(90, 0.2))
@@ -84,7 +86,18 @@ def crates(P, m):
         for zz in (z0 + 0.02, z1 - 0.14):
             box(f"crband{k}{zz:.2f}", x1, x0, -hw, hw, zz, zz + 0.1, m["crate_dk"], parent=P)
         for x in (x1, x0 - 0.1):
-            box(f"crpost{k}{x:.2f}", x, x + 0.1, -hw + 0.01, hw - 0.01, z0 + 0.12, z1 - 0.14, m["crate_dk"], parent=P)
+            for s in (-1, 1):   # 柱は左右 2 本に分け、間の板と面をそろえる（重ねない）
+                box(f"crpost{k}{x:.2f}{s}", x, x + 0.1, *sorted((s * (hw - 0.14), s * (hw - 0.01))), z0 + 0.12, z1 - 0.14, m["crate_dk"], parent=P)
+        for tag, xa, xb in (("r", x1, x1 + 0.1), ("f", x0 - 0.1, x0)):   # 前後の面も、側面と同じ枠の中の板に見せる（無地の広い面だった）
+            box(f"crend{k}{tag}", xa, xb, -hw + 0.14, hw - 0.14, z0 + 0.12, z1 - 0.14, m["crate"], parent=P)
+
+
+def deck_seams(P, m, n=7):
+    """荷台の床の、横に張った板の継ぎ目（薄い 1px の線。空の荷台の床が無地の広い面だった）。床の面より 6mm 出す。"""
+    x0, x1 = CAB_X - 0.2, -L + 0.08
+    for k in range(1, n + 1):
+        x = x1 + (x0 - x1) * k / (n + 1)
+        box(f"dseam{k}", x - 0.05, x + 0.05, -HW + 0.09, HW - 0.09, Z_DECK - 0.02, Z_DECK + 0.006, m["seam"], parent=P)
 
 
 def build(variant):
@@ -95,10 +108,11 @@ def build(variant):
     truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.015)   # 下回りの側面は荷台の枠の外面（hw）より 1.5cm 内（枠と同じ平面で重ねない。#799）
     tail_lamps(P, m, -L, FRAME_HW - 0.2)
     flat_deck(P, m, m["deck"], m["edge"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_DECK, rail=0.1)
+    deck_seams(P, m)
     headboard(P, m, m["edge"], CAB_X - 0.05, HW, Z_DECK, 2.45)
     if row == "Moebel":
         wardrobe(P, m)
         sofa(P, m)
         crates(P, m)
-    player_paint(P, {m["body"]: 0, m["door"]: -2})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
+    player_paint(P, {m["body"]: 0, m["door"]: -2, m["doorline"]: -1})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
     return P
