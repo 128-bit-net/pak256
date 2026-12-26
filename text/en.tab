@@ -43,6 +43,8 @@ pak256_apron_line
 Apron with Guide Lines
 pak256_airport_large
 Large Airport Stand
+pak256_airport_large_busy
+Large Airport Stand (Servicing)
 pak256_hangar_3x3
 3x3 Hangar (building)
 pak256_hangar_3x3_bay
@@ -409,10 +411,14 @@ pak256_pier
 Pier
 pak256_quay
 Quay
+pak256_quay_busy
+Quay (Loading)
 pak256_canal_wharf
 Canal Wharf
 pak256_large_berth
 Large Ship Berth
+pak256_large_berth_busy
+Large Ship Berth (Loading)
 pak256_large_jetty
 Large Ship Jetty
 pak256_monorail_station

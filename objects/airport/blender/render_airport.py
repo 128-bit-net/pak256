@@ -53,13 +53,14 @@ THINGS = {
     "air_stop": (STOP, CELL),
     "air_depot": (DEPOT, CELL),
     "air_stop_large": (STOP, CELL),
+    "air_stop_large_busy": (STOP, CELL),
     "heliport_stop": (STOP, CELL),
     "heliport_through": (THROUGH, CELL),
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
 }
 
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
-LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail"),
+LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail"),
        "heliport_through": ("warm", "lamp", "tail")}
 
 
@@ -176,7 +177,7 @@ def assemble(key, work):
             pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained) for i in range(2 if key == "heliport_through" else 4)]
             paste_row(out, r, [back for back, _ in pairs])
             paste_row(out, r + 3, [light for _, light in pairs])
-        out.paste(level_greys(icon(work, "icon", key == "air_stop_large", key)), (0, CELL * 2))
+        out.paste(level_greys(icon(work, "icon", key.startswith("air_stop_large"), key)), (0, CELL * 2))
         return {f"{key}/{key}.png": out}
     if key == "air_depot":
         out = Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)

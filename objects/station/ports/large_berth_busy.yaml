@@ -1,0 +1,33 @@
+# 港（docs/stations.md の「港」）。この表は draw_ports.py が書き出し、PNG は render_ports.py が Blender で描く。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: building
+name: pak256_large_berth_busy
+copyright: pak256.LongScale チーム
+# 大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物
+type: habour
+enables_pax: 1
+enables_post: 1
+enables_ware: 1
+level: 5
+intro_year: 1950
+noinfo: 1
+dims: 1,1,16
+icon: "> large_berth_busy.2.0"
+cursor: large_berth_busy_cursor.0.0,0,-16
+backimage:        # backimage[向き][y][x][高さ][コマ][季節]
+  0: {0: {0: {0: {0: {0: large_berth_busy.0.0, 1: large_berth_busy.3.0}}}}}
+  1: {0: {0: {0: {0: {0: large_berth_busy.0.1, 1: large_berth_busy.3.1}}}}}
+  2: {0: {0: {0: {0: {0: large_berth_busy.0.2, 1: large_berth_busy.3.2}}}}}
+  3: {0: {0: {0: {0: {0: large_berth_busy.0.3, 1: large_berth_busy.3.3}}}}}
+  4: {0: {0: {0: {0: {0: large_berth_busy.0.4, 1: large_berth_busy.3.4}}}}}
+  5: {0: {0: {0: {0: {0: large_berth_busy.0.5, 1: large_berth_busy.3.5}}}}}
+  6: {0: {0: {0: {0: {0: large_berth_busy.0.6, 1: large_berth_busy.3.6}}}}}
+  7: {0: {0: {0: {0: {0: large_berth_busy.0.7, 1: large_berth_busy.3.7}}}}}
+  8: {0: {0: {0: {0: {0: large_berth_busy.0.8, 1: large_berth_busy.3.8}}}}}
+  9: {0: {0: {0: {0: {0: large_berth_busy.0.9, 1: large_berth_busy.3.9}}}}}
+  10: {0: {0: {0: {0: {0: large_berth_busy.0.10, 1: large_berth_busy.3.10}}}}}
+  11: {0: {0: {0: {0: {0: large_berth_busy.0.11, 1: large_berth_busy.3.11}}}}}
+  12: {0: {0: {0: {0: {0: large_berth_busy.0.12, 1: large_berth_busy.3.12}}}}}
+  13: {0: {0: {0: {0: {0: large_berth_busy.0.13, 1: large_berth_busy.3.13}}}}}
+  14: {0: {0: {0: {0: {0: large_berth_busy.0.14, 1: large_berth_busy.3.14}}}}}
+  15: {0: {0: {0: {0: {0: large_berth_busy.0.15, 1: large_berth_busy.3.15}}}}}
