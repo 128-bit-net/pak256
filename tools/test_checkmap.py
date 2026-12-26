@@ -266,7 +266,7 @@ class ReshootTest(unittest.TestCase):
             old = os.path.join(d, "shots", "combo_3_09.png")
             os.makedirs(os.path.dirname(old))
             open(old, "w").close()
-            a = SimpleNamespace(env="env", port=1, mcp_client=None, port_range=None, pak=None)
+            a = SimpleNamespace(env="env", port=1, mcp_client=None, port_range=None, pak=None, night=False)
             with mock.patch.object(checkmap, "load_env", return_value=os.path.join(d, "env")), \
                     mock.patch.object(checkmap.game, "Game", Shooting):
                 checkmap.shoot_combos(a, "x.sve", "x", d, ["c3"])
@@ -278,6 +278,45 @@ class ReshootTest(unittest.TestCase):
         self.assertIn(("combo_3_01.png", x + i, y + j, 3), shots)
         self.assertIn(("combo_3_01_snow.png", x + checkmap.SNOW_DX + i, y + j, 3), shots)
         self.assertEqual({n.split("_")[1].split(".")[0] for n, _, _, _ in shots}, {"3"})
+
+    def test_night_shots_go_to_their_own_folder_and_keep_day_shots(self):
+        events = []
+
+        class Shooting:
+            def __init__(self, *args, **kwargs):
+                events.append(("open", kwargs["night"]))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def pause_at_night(self):
+                events.append(("night",))
+
+            def capture_at(self, path, x, y, zoom=3):
+                events.append(("shot", os.path.basename(os.path.dirname(path))))
+
+        with tempfile.TemporaryDirectory() as d:
+            day = os.path.join(d, "shots", "combo_3.png")
+            os.makedirs(os.path.dirname(day))
+            open(day, "w").close()
+            a = SimpleNamespace(env="env", port=1, mcp_client=None, port_range=None, pak=None, night=True)
+            with mock.patch.object(checkmap, "load_env", return_value=os.path.join(d, "env")), \
+                    mock.patch.object(checkmap.game, "Game", Shooting):
+                checkmap.shoot_combos(a, "x.sve", "x", d, ["c3"])
+            self.assertTrue(os.path.exists(day))
+        self.assertEqual(events[:2], [("open", True), ("night",)])
+        self.assertEqual({e[1] for e in events[2:]}, {"shots_night"})
+
+    def test_night_is_only_for_combos(self):
+        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_night", "--night", "--shots", "00"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(sys, "stderr"), \
+                mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("起動している")):
+            with self.assertRaises(SystemExit) as caught:
+                checkmap.main()
+        self.assertEqual(caught.exception.code, 2)
 
     def test_reshoot_keeps_the_saved_map(self):
         out = os.path.join(checkmap.ROOT, "work", "checkmap", "test_reshoot")
