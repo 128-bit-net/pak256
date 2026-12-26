@@ -20,17 +20,17 @@
 
 - 速さだけで言えば、時速 12km は実物では速歩の速さ（一般の知識）。それでも歩く姿勢を勧めるのは、停留所や渋滞で止まったときに、足を上げたまま止まる速歩がおかしく見えるため。
 
-![姿勢だけを替えた乗合馬車を 1/8 升ずつ進めた物（2 倍）](2026-12-27_horse-carriage-ideas/frames_poses.png)
+![姿勢だけを替えた乗合馬車を 1/8 升ずつ進めた物（2 倍）](2026-12-27_horse-carriage-ideas/run_p.png)
 
-![動く絵。姿勢の 3 案（等倍。1.5 升を 48 コマ）](2026-12-27_horse-carriage-ideas/move_poses.gif)
+![動く絵。姿勢の 3 案（等倍。1.5 升を 48 コマ）](2026-12-27_horse-carriage-ideas/move_p.gif)
 
 ## 馬の姿勢
 
 1 頭を、道路の車両と同じ置き方（鼻先が基準点）で描いた。向きは左から s・w・sw・se・n・e・ne・nw。
 
-![馬の姿勢の 3 案（等倍）](2026-12-27_horse-carriage-ideas/poses_1x.png)
+![馬の姿勢の 3 案（等倍）](2026-12-27_horse-carriage-ideas/pose1.png)
 
-![馬の姿勢の 3 案（3 倍）](2026-12-27_horse-carriage-ideas/poses_3x.png)
+![馬の姿勢の 3 案（3 倍）](2026-12-27_horse-carriage-ideas/pose3.png)
 
 - 足の位置は歩様の式から置いた（`horse_parts.py` の `POSES`・`MOMENT`）。常歩は左後ろ・左前・右後ろ・右前の順に着き、速歩は対角の 2 本がそろう。2 頭は違う瞬間の姿にして、足の並びをそろえない。
 - 太さは、縮めて消えないように、足を約 1.3 倍、革帯と手綱を 2〜3 倍にした。蹄の上の毛は明るい色にした。暗い路面では、足先が消えて馬が浮いて見えるため。
@@ -38,13 +38,13 @@
 
 ## 馬車
 
-![乗合馬車と荷馬車、比べる 1930 年のバス（等倍）](2026-12-27_horse-carriage-ideas/carriages_1x.png)
+![乗合馬車と荷馬車、比べる 1930 年のバス（等倍）](2026-12-27_horse-carriage-ideas/cars1.png)
 
-![乗合馬車（3 倍）](2026-12-27_horse-carriage-ideas/omnibus_3x.png)
+![乗合馬車（3 倍）](2026-12-27_horse-carriage-ideas/omni3.png)
 
-![荷馬車・空（3 倍）](2026-12-27_horse-carriage-ideas/wagon_3x.png)
+![荷馬車・空（3 倍）](2026-12-27_horse-carriage-ideas/wagon3.png)
 
-![荷馬車・石炭（3 倍）](2026-12-27_horse-carriage-ideas/wagon_coal_3x.png)
+![荷馬車・石炭（3 倍）](2026-12-27_horse-carriage-ideas/coal3.png)
 
 ### 大きさ
 
@@ -68,21 +68,21 @@
 
 ![夜（近似。等倍）](2026-12-27_horse-carriage-ideas/night.png)
 
-![夜（近似。3 倍）](2026-12-27_horse-carriage-ideas/night_3x.png)
+![夜（近似。3 倍）](2026-12-27_horse-carriage-ideas/night3.png)
 
 ## 並べた絵
 
-![街の道路・EW（等倍）](2026-12-27_horse-carriage-ideas/street_ew.png)
+![街の道路・EW（等倍）](2026-12-27_horse-carriage-ideas/st_ew.png)
 
-![街の道路・NS（等倍）](2026-12-27_horse-carriage-ideas/street_ns.png)
+![街の道路・NS（等倍）](2026-12-27_horse-carriage-ideas/st_ns.png)
 
-![街の道路（1/2・1/4 と、1/4 の拡大）](2026-12-27_horse-carriage-ideas/street_zoom.png)
+![街の道路（1/2・1/4 と、1/4 の拡大）](2026-12-27_horse-carriage-ideas/zoom.png)
 
 1/8 升ずつ進めた 8 コマ:
 
-![乗合馬車の 8 コマ](2026-12-27_horse-carriage-ideas/frames_omnibus.png)
+![乗合馬車の 8 コマ](2026-12-27_horse-carriage-ideas/run_o.png)
 
-![荷馬車の 8 コマ](2026-12-27_horse-carriage-ideas/frames_wagon_coal.png)
+![荷馬車の 8 コマ](2026-12-27_horse-carriage-ideas/run_w.png)
 
 ![動く絵。1 コマ 1/8 升（等倍）](2026-12-27_horse-carriage-ideas/move_8.gif)
 

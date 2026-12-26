@@ -5,6 +5,7 @@
 - 描く順は、地面・歩道・道を先に敷き、あとは升ごと（奥の升から）に建物と車両。車両は基準点のある升で描く。
 - 色はどの絵も、ゲームと同じ 8 段きざみ（各色を 8 の倍数へ切り捨て）。会社の色は最初の会社の青。
 - 縮小（1/2・1/4）は、絵ごとに本体と同じ縮め方（tools/zoom_preview.py の rezoom）で縮めてから置く。
+- 絵のファイル名は 10 文字まで（長い URL の画像は、クラウドから PR の本文に書くとリンクに書き換わる）。
 - 夜は近似（普通の色に 0.75^n、青は 0.83^n を掛け、光る色だけを夜の色にする。n = 3）。
 - 地面・道・建物・今の車両は、リポジトリの今の絵。地面と道の読み方は 2026-12-24_vehicle-variety-ideas/compose.py の部品を使う。
 """
@@ -200,13 +201,13 @@ def label(t, h, w=150):
 
 def job_plates():
     pose = [f"{POSE[p]}" for p in POSE]
-    plate(list(POSE), pose, 1, "poses_1x")
-    plate(list(POSE), pose, 3, "poses_3x")
-    plate(["omnibus", "wagon", "wagon_coal", "bus"], ["乗合馬車", "荷馬車・空", "荷馬車・石炭", "1930 年のバス"], 1, "carriages_1x")
-    for n, t in (("omnibus", "乗合馬車　3 倍"), ("wagon", "荷馬車・空　3 倍"), ("wagon_coal", "荷馬車・石炭　3 倍")):
+    plate(list(POSE), pose, 1, "pose1")
+    plate(list(POSE), pose, 3, "pose3")
+    plate(["omnibus", "wagon", "wagon_coal", "bus"], ["乗合馬車", "荷馬車・空", "荷馬車・石炭", "1930 年のバス"], 1, "cars1")
+    for name, n, t in (("omni3", "omnibus", "乗合馬車　3 倍"), ("wagon3", "wagon", "荷馬車・空　3 倍"), ("coal3", "wagon_coal", "荷馬車・石炭　3 倍")):
         r = [up(i, 3) for i in framed(n)]
         title(r[0], t, 16, (6, 5))
-        save(grid([r[:4], r[4:]], 4), n + "_3x")
+        save(grid([r[:4], r[4:]], 4), name)
 
 
 # ---------------------------------------------------------------- 街
@@ -230,13 +231,13 @@ def street(axis, w=900, h=470, dark=False, cars=STREET):
 def job_street():
     for axis, t in (("EW", "右下へ進む向き（手前）と左上へ進む向き（奥）"), ("NS", "右上へ進む向き（手前）と左下へ進む向き（奥）")):
         sc = street(axis)
-        save(title(sc.image(), f"等倍　{t}", 16), "street_" + axis.lower())
+        save(title(sc.image(), f"等倍　{t}", 16), "st_" + axis.lower())
     rows = []
     for axis in ("EW", "NS"):
         sc = street(axis)
         half, quarter = sc.image(2), sc.image(4)
         rows.append([title(half, "1/2", 13), title(quarter, "1/4", 11, (4, 3)), title(up(quarter.crop((40, 30, 190, 105)), 4), "1/4 を 4 倍に拡大", 14)])
-    save(grid(rows), "street_zoom")
+    save(grid(rows), "zoom")
 
 
 def job_night():
@@ -249,7 +250,7 @@ def job_night():
     rows = [[up(i, 3) for i in framed(n, dark=True, dirs=dirs, like=("omnibus",))] for n in ("omnibus", "wagon_coal")]
     title(rows[0][0], "乗合馬車　夜　3 倍", 15, (6, 5))
     title(rows[1][0], "荷馬車　夜　3 倍", 15, (6, 5))
-    save(grid(rows, 4), "night_3x")
+    save(grid(rows, 4), "night3")
 
 
 # ---------------------------------------------------------------- 進んでいるように見えるか
@@ -265,16 +266,16 @@ def lane(name, w=560, h=250, lanes="near", axis="EW", a=0.0, shift=0):
 
 def job_frames():
     """1/8 升ずつ進めた 8 コマ"""
-    for name, t in (("omnibus", "乗合馬車（歩く姿勢）"), ("wagon_coal", "荷馬車・石炭")):
+    for out, name, t in (("run_o", "omnibus", "乗合馬車（歩く姿勢）"), ("run_w", "wagon_coal", "荷馬車・石炭")):
         rows = [[], []]
         for k in range(8):
             im = lane(name, 300, 196, a=-0.10 + k / 8 - 0.18, shift=0).image()
             rows[k // 4].append(title(im, f"{k + 1}" + (f"　{t}" if k == 0 else ""), 14))
-        save(grid(rows, 4), f"frames_{name}")
+        save(grid(rows, 4), out)
     rows = []
     for name, t in (("omnibus_stand", "立ち姿"), ("omnibus", "歩く姿勢"), ("omnibus_trot", "速歩")):
         rows.append([title(up(lane(name, 196, 116, a=0.02 + k / 8, shift=0).image(), 2), t if k == 0 else f"+{k}/8 升", 15) for k in range(4)])
-    save(grid(rows, 4), "frames_poses")
+    save(grid(rows, 4), "run_p")
 
 
 def animate(rows, name, steps=64, tiles=2.0, w=520, h=190, ms=30, axis="EW", lanes="near"):
@@ -294,7 +295,7 @@ def animate(rows, name, steps=64, tiles=2.0, w=520, h=190, ms=30, axis="EW", lan
 
 
 def job_anime():
-    animate([("omnibus_stand", "立ち姿"), ("omnibus", "歩く姿勢"), ("omnibus_trot", "速歩の姿勢")], "move_poses", 48, 1.5)
+    animate([("omnibus_stand", "立ち姿"), ("omnibus", "歩く姿勢"), ("omnibus_trot", "速歩の姿勢")], "move_p", 48, 1.5)
 
 
 def job_anime8():
