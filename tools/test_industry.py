@@ -300,7 +300,7 @@ class IndustryTest(unittest.TestCase):
         self.assertEqual(image_problems(list(factories())), [])
 
     def test_season_indices(self):
-        """季節の絵（夏・雪）を持つ産業は、街の建物と同じに 0・1・3 = 夏、2 = 雪（冬に雪の絵が出る）。"""
+        """季節の絵（夏・雪）を持つ産業は、街の建物と同じに 0 = 夏、1 = 雪。"""
         seen = 0
         for p, d in factories():
             with self.subTest(name=os.path.basename(p)):

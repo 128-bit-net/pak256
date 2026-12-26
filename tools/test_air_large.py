@@ -415,7 +415,7 @@ class HangarWideTest(unittest.TestCase):
             self.assertEqual(picture(key).size, (size[0] * 256, size[1] * 256), key)
 
     def test_references_point_at_drawn_cells(self):
-        """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 4 枚。"""
+        """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 2 枚。"""
         for key, t in self.tables().items():
             small.check_references(self, key, t, picture(key))
             for part in ("backimage", "frontimage"):

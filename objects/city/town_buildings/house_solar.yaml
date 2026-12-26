@@ -13,7 +13,7 @@ intro_year: 2010
 # 絵は地面を持たないので、下の地面（気候・雪）は本体に描かせる。無いと本体が地面を描かず、前の画面が残る（docs/buildings.md）
 needs_ground: 1
 # 季節は backimage の末尾の添字。0 = 夏、1 = 雪。本体は絵が 2 枚のとき、雪の気候と雪線の上でだけ 1 を使い、暦の冬には使わない
-# （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。
+# （gebaeude_t::calc_image の effective_season）。
 backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く
   0: {0: {0: {0: {0: {0: house_solar.0.0, 1: house_solar.0.1}}}}}
   1: {0: {0: {0: {0: {0: house_solar.1.0, 1: house_solar.1.1}}}}}

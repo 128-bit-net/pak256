@@ -19,11 +19,11 @@
 
 街を地図に置くには**役場**が、街が育つには**住宅**が要ります。商業と工業は無くても街は建ちますが、住宅だけの街になります。
 
-<!-- 確かめた場所: 本体のコードの読みは docs/records/2026-12-01_spec-buildings.md。画面は 2026-12-22 に撮った（#914。docs/records/2026-12-22_spec-screens/）。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。一部は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した。一部の画面は #1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で撮り直した -->
+<!-- 確かめた場所: 本体のコードの読みは docs/records/2026-12-01_spec-buildings.md。画面は 2026-12-22 に撮った（#914。docs/records/2026-12-22_spec-screens/）。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。一部は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した。一部の画面は #1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で撮り直した。building-winter は #1286 で雪の気候を撮り直した（2026-12-26。docs/records/2026-12-26_winter-season-screens/） -->
 
 ![住宅・商業・工業の建物と役場を並べた街の画面（夏）](/spec/building-town.png)
 
-![同じ街の冬の画面](/spec/building-winter.png)
+![雪の気候に建てた街の画面。温帯の低い所は、冬でも夏の絵のままです](/spec/building-winter.png)
 
 ## 大きさと基準点
 
@@ -144,9 +144,7 @@ intro_year=1900
 needs_ground=1
 dims=1,1,1
 backimage[0][0][0][0][0][0]=townhall.0.0
-backimage[0][0][0][0][0][1]=townhall.0.0
-backimage[0][0][0][0][0][2]=townhall.0.1
-backimage[0][0][0][0][0][3]=townhall.0.0
+backimage[0][0][0][0][0][1]=townhall.0.1
 ```
 
 2 タイル以上の建物の画像の並べ方は、[産業](./industry.md) の「大きい物の絵」と同じです。
