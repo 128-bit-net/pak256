@@ -913,7 +913,7 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 - 出力は `work/release_check/`（`--work` で変える）: `summary.txt`、`screens/` の絵、`logs/` の段ごとのログと本体のログ、`results/` の値。流し直す段の前の出力は消える。**絵は開いて見る**（起動と `demo.sve` に「足りない物」の窓が出ていないか、橋や線路の抜けがないか）。
 - 置いた場面の絵は、`<側>_<場面>_<番号>.png` が場面の中の場所ごと、番号の無い `<側>_<場面>.png` が最後の場所（保存して読み込んだ絵もここ）。
 - 置いた後の編成の数が決まり（land 11・ship 3・freight 5・narrow 4・wide 4・extra 7）と違うと、置き損ねとして段が失敗する。
-- **旅客の駅の周りには、街の建物を並べる**（[station_houses.nut](../tools/vehicle_check/station_houses.nut)。land の線路・路面電車・信号・モノレール、narrow・wide・extra）。駅が拾うのは周り 2 升（`station_coverage`）で、街が建てる建物はそこにほとんど入らない。建物が無い駅には客も行き先も無く、運んだ数と収入が 0 になる（2026-12-20、#771: 狭軌の上の駅と信号の周回・モノレールの高架・トンネル・曲がりの駅は建物 0 軒だった。`tools/vehicle_check/air_run.py` の空港と同じ）。車両の不具合を見る前に、駅の範囲の建物と街の有無を数える。建物が 1 軒も置けない停留所があると段が失敗する。`narrow_run.py`・`wide_run.py` の周回も同じ物を置く（`--snow` は街が無いので置かない）。
+- **旅客の駅の周りには、街の建物を並べる**（[station_houses.nut](../tools/vehicle_check/station_houses.nut)。land の線路・路面電車・信号・モノレール、narrow・wide・extra）。駅が拾うのは周り `station_coverage` 升（検証の地図 `flat_1024_left_3.sve` は 2。pak256 の `simuconf.tab` は 3 だが、読み込んだ地図は保存した値で動く）で、街が建てる建物はそこにほとんど入らない。建物が無い駅には客も行き先も無く、運んだ数と収入が 0 になる（2026-12-20、#771: 狭軌の上の駅と信号の周回・モノレールの高架・トンネル・曲がりの駅は建物 0 軒だった。`tools/vehicle_check/air_run.py` の空港と同じ）。車両の不具合を見る前に、駅の範囲の建物と街の有無を数える。建物が 1 軒も置けない停留所があると段が失敗する。`narrow_run.py`・`wide_run.py` の周回も同じ物を置く（`--snow` は街が無いので置かない）。
 - **全部で約 25 分かかる**（3 並列。段ごとの秒からの見積もり。[記録](records/2026-12-20_release-check-scenes.md)）。1 本のコマンドが 15 分を超えないように、背景で次の 3 回に分けて順に流す（呼び出す側の `timeout` は各回 20 分）。
 
   | 回 | `--only` | 所要の目安 |

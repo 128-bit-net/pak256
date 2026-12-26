@@ -131,7 +131,7 @@ OTRP の fork（`128na/simutrans` の `OTRP-KUTAv6`、手元の本体のチェ�
 | 車両の時代（登場年・引退年）と顔ぶれ | この文書では決めない。[vehicle-eras.md](vehicle-eras.md) |
 | 貨物・産業の顔ぶれ（足す貨物・連鎖） | [concept.md](concept.md) の E のとおり、産業の組み方の段で決める |
 | `speedbonus.tab`・`simuconf.tab` の費用と成長 | pak128 のまま。ただし飛行機は `air=` に加えて同じ値の `air_wt=` の行も書く（OTRP は `air_wt` を読む。#709）。広軌 `maglev_track` の行だけ、標準軌（`track`）と同じ並び `1903,48,1950,85,2040,210` を足した（#658）。理由: pak128 に広軌の行が無く、行が無いと基準の速さが本体の既定（年代設定ありなら使える同じ waytype の動力車の平均、無効なら固定値）になり、**他のアドオンの広軌の車両が入るたびに運賃の基準が動く**ため。年代設定を有効にして測った結果は [2026-12-18_widegauge-stage5.md](records/2026-12-18_widegauge-stage5.md) |
-| 1 タイルの広さに依存する値（`station_coverage` など） | 変えない（[config.md](config.md) の「1 タイルの広さに依存する値」） |
+| 1 タイルの広さに依存する値（`minimum_city_distance` など） | 変えない。`station_coverage` だけは 3 に変えた（[#1292](https://github.com/128-bit-net/pak256/issues/1292)。[config.md](config.md) の「1 タイルの広さに依存する値」） |
 | 本家 125.0.1 での収支 | 運賃の式・走る費用の場所・ホームの数え方は同じことをコードで見た（2 章）。ゲームでは確かめていない |
 
 ## 5. 収支のレンジ（目標の採算の幅）
