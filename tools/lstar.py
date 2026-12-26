@@ -41,7 +41,9 @@ FREIGHT_CARS = {
     "maglev_track": ("pak256_wide_mixed_wagon",),
     "narrowgauge_track": ("pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"),
     "monorail_track": ("pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"),
+    "water": ("pak256_barge_bulk", "pak256_barge_oil", "pak256_barge_log", "pak256_barge_furniture", "pak256_barge_steel"),   # 押し船が押すはしけ（#1277）
 }
+BARGES = 3   # 押し船 1 隻のはしけの数（この数を満載で押せる出力にしてある）
 # 気動車・電車の組。気動車は単車でも走る（docs/records/2026-12-19_railcar-single-range.md）ので、単車と付随車 1 両の両方を数える。
 # 電車は電動車 1 両 + 付随車 1 両の組で数える（docs/records/2026-12-20_emu-gen2.md）
 RAILCAR_TRAILERS = {
@@ -215,7 +217,8 @@ def consists(vehicles):
                 groups = [[c] for c in cars] if split else ([cars] if cars else [])
                 for group in groups:
                     what = short(group[0]) if split else kind
-                    out.append(Consist(f"{short(name)} + {what}×{N_CARS}", name, group, N_CARS))
+                    n = BARGES if way == "water" else N_CARS
+                    out.append(Consist(f"{short(name)} + {what}×{n}", name, group, n))
         elif v.get("power", 0) > 0:
             if name not in PAIR_ONLY:
                 out.append(Consist(short(name), name))

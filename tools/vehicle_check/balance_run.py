@@ -34,7 +34,7 @@ import wood_run as wr  # noqa: E402
 SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
 PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
 COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach", "catenary": 0, "wide": 0}  # --consist・--catenary で替える
-# 停留所の届く範囲（2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
+# 停留所の届く範囲（検証の地図に入っている値は 2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
 FILL = ('local pu = player_x(1); local n = 0; foreach (h in halt_list_x()) foreach (t in h.get_tile_list()) '
         'for (local dy = -2; dy <= 2; dy++) for (local dx = -2; dx <= 2; dx++) { local sq = square_x(t.x + dx, t.y + dy); if (!sq.is_valid()) continue; '
         'local gr = sq.get_ground_tile(); if (command_x(tool_build_house).work(pu, coord3d(t.x + dx, t.y + dy, gr.z), "00pak256_apartment") == null) n++; } return n')

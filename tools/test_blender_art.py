@@ -864,7 +864,7 @@ class VehicleDrawTest(unittest.TestCase):
             if gauge == "water":   # 大きいセルと積んだ絵の行は、表（draw_ships.py）と同じ値を渡す
                 kwargs.setdefault("cell", 512)
                 kwargs.setdefault("rows", None)
-                want.update(cell=ship_module().cell_of(ships[stem]), rows=SHIP_ROWS if ships[stem].get("freight_image") else None)
+                want.update(cell=ship_module().cell_of(ships[stem]), rows=SHIP_ROWS.get(stem))
             self.assertEqual((script, key, kwargs), (path, stem, want), path)
             works.append(work[0] if work else named or key)
             self.assertEqual(works[-1], stem if gauge == "rail" else f"{gauge}_{stem}", path)
@@ -873,7 +873,10 @@ class VehicleDrawTest(unittest.TestCase):
 
 SHIPS = blender_stems("water")   # Blender で描く船（#765。部品は objects/vehicle/water/blender/parts_ship.py）
 SHIP_DIR = os.path.join(ROOT, "objects", "vehicle", "water")
-SHIP_ROWS = ("empty", "Kohle", "Eisenerz")   # 貨物船の行（0 行 = 空、1 行から積んだ絵。dat の emptyimage・freightimagetype の順）
+# 積んだ絵のある船の行（0 行 = 空、1 行から積んだ絵。dat の emptyimage・freightimagetype の順）。ここに無い船は 1 行だけ
+SHIP_ROWS = {"cargo_ship": ("empty", "Kohle", "Eisenerz"), "barge_bulk": ("empty", "Kohle", "Eisenerz"),
+             "barge_oil": ("empty", "Oel"), "barge_log": ("empty", "Holz", "Bretter"), "barge_furniture": ("empty", "Moebel"),
+             "barge_steel": ("empty", "Stahl"), "mail_ship": ("empty", "Post"), "freighter": ("empty", "Moebel")}
 
 
 def ship_module():
@@ -889,7 +892,9 @@ class ShipModelTest(unittest.TestCase):
     # 表の house の順の、模型の定数の名前
     HOUSES = {"ferry": ("HOUSE", "BRIDGE"), "cargo_ship": ("HOUSE",),
               "large_ferry": ("TIER1", "TIER2", "BRIDGE", "TOP", "MAST", "HEAD"),
-              "liner": ("TIER1", "TIER2", "TIER3", "BRIDGE", "MAST")}
+              "liner": ("TIER1", "TIER2", "TIER3", "BRIDGE", "MAST"),
+              "barge_bulk": (), "barge_oil": (), "barge_log": (), "barge_furniture": (), "barge_steel": (),   # はしけは甲板の上の箱が無い
+              "push_tug": ("HOUSE", "BRIDGE"), "tanker": ("HOUSE", "BRIDGE"), "mail_ship": ("HOUSE", "BRIDGE"), "freighter": ("HOUSE", "BRIDGE")}
 
     def test_models_match_the_table(self):
         mod = ship_module()
@@ -904,10 +909,25 @@ class ShipModelTest(unittest.TestCase):
                 self.assertEqual([assigned(tree, n) for n in self.HOUSES[stem]], list(s["house"]))
                 self.assertEqual(assigned(tree, "FUNNEL"), s["funnel"])
                 self.assertEqual(assigned(tree, "HOLD"), s.get("hold"))
-        self.assertEqual(assigned(read_tree("cargo_ship.py", os.path.join(SHIP_DIR, "cargo_ship", "blender")), "ROWS"), SHIP_ROWS)
+                self.assertEqual(assigned(tree, "ROWS"), SHIP_ROWS.get(stem))
+                if s.get("freight_image"):
+                    self.assertEqual(mod.vehicle_art.freight_rows(s), SHIP_ROWS[stem])
+                else:
+                    self.assertNotIn(stem, SHIP_ROWS)
+
+    def test_barges_share_one_hull(self):
+        """はしけ（役 "barge"）の船体は parts_barge.py の 1 つ。表の寸法・角の落としが部品と同じ。"""
+        mod = ship_module()
+        parts = read_tree("parts_barge.py", os.path.join(SHIP_DIR, "blender"))
+        barges = [s for s in mod.VEHICLES if s.get("role") == "barge"]
+        self.assertEqual({s["stem"] for s in barges}, {"barge_bulk", "barge_oil", "barge_log", "barge_furniture", "barge_steel"})
+        for s in barges:
+            with self.subTest(s["stem"]):
+                self.assertEqual((s["real_length_m"], s["width_m"] / 2, s["hull_z"], s["blunt"]),
+                                 tuple(assigned(parts, k) for k in ("REAL_LENGTH_M", "HALF", "HULL_Z", "PLAN")))
 
     def test_scripts_write_the_sheet_with_rows_and_directions_in_order(self):
-        """4 隻の描くスクリプトを Blender 抜きで流し、シートの大きさと、行（空・石炭）と向きの並びを見る。"""
+        """船の描くスクリプトを Blender 抜きで流し、シートの大きさと、行（空・積んだ絵）と向きの並びを見る。"""
         import contextlib
         import io
         import tempfile
@@ -915,13 +935,13 @@ class ShipModelTest(unittest.TestCase):
 
         import vehicles as V
 
-        def color(v):
+        def color(v, names):
             row, d = v.rsplit("_", 1) if "_" in v else ("empty", v)
-            return (10 + SHIP_ROWS.index(row), 20 + V.DIRECTIONS.index(d), 30, 255)
+            return (10 + names.index(row), 20 + V.DIRECTIONS.index(d), 30, 255)
 
         def fake_cells(model_path, workdir, variants=(), blender=None, cell=256, rgba=False, timeout=None):
             os.makedirs(workdir, exist_ok=True)
-            return {v: Image.new("RGBA", (cell, cell), color(v)) for v in variants}
+            return {v: Image.new("RGBA", (cell, cell), color(v, SHIP_ROWS.get(stem, ("empty",)))) for v in variants}
 
         mod = ship_module()
         for s in mod.VEHICLES:

@@ -56,6 +56,8 @@
 | 船（`water`） | `ferry`・`large_ferry` | 1930 | 1958 | `liner` |
 | 船（`water`） | `liner` | 1950 | なし | — |
 | 船（`water`） | `cargo_ship` | 1930 | なし | — |
+| 船（`water`） | `push_tug`・`barge_bulk`・`barge_oil`・`barge_log`・`barge_furniture`・`barge_steel`（#1277。押し船がはしけを押す） | 1930 | なし | — |
+| 船（`water`） | `tanker`・`freighter`・`mail_ship`（#1277） | 1930 | なし | — |
 | 飛行機（`air`） | `airliner` | 1930 | 1936 | `airliner_dc3` |
 | 飛行機（`air`） | `airliner_dc3` | 1935 | 1942 | `airliner_constellation` |
 | 飛行機（`air`） | `airliner_constellation` | 1942 | 1948 | `airliner_prop` |
@@ -206,7 +208,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 順 | 案 | 登場年の目安 | 理由 |
 |---|---|---|---|
 | 1 | **済（[#667](https://github.com/128-bit-net/pak256/issues/667)）** 旅客船の世代 2（ディーゼルの大型客船）`liner`、登場 1950、`ferry`・`large_ferry` は 1958 年に引退 | 1950〜1965 | 旅客船の手本が 1933〜1935 年に引退（1.1）。pak128 は 1949 年の `MV_Balmoral`・1965 年の `Queen_Elisabeth_2` |
-| 2 | 貨物船の世代 2（石炭のほか、貨物ごとの船） | 貨物の段に従う（石油は 1933 年から） | pak128 の貨物船は 1950 年代に 13 台が登場。船の基準の速さは 1972 年に 33km/h で止まる |
+| 2 | **済（[#1277](https://github.com/128-bit-net/pak256/issues/1277)）** 貨物ごとの船（押し船とはしけ 5 種・油槽船・雑貨船・郵便船）。登場 1930、引退なし。`cargo_ship` は引退させず並べる | 1930 | pak128 の貨物船は 1950 年代に 13 台が登場。船の基準の速さは 1972 年に 33km/h で止まる |
 | 3 | 高速の旅客船・郵便船 | 1970〜2000 | pak128 の `MHz-C3P_Post_Barge`（1972）・`Ferry_yeu_128set`（2000） |
 
 ### 3.5 飛行機（`air`）
@@ -267,7 +269,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960。済。#1088） | 順 3 の登場 + 8 年 = 1968 年（#1088） |
 | `tram` | 路面電車の順 1（`city_tram`、1955。済。#679） | 1963 年（#679） |
 | `ferry`・`large_ferry` | 船の順 1（`liner`、1950。済。#667） | 1958 年（#667） |
-| `cargo_ship` | 船の順 2（まだ無い） | なし |
+| `cargo_ship` | 無し（船の順 2 の #1277 の船は並べる物で、後継に数えない） | なし |
 | `airliner` | `airliner_dc3`（1935。#732） | `L*`（90 升）が 100% を超え始める 1936 年（#732。#697 では順 2 の登場 + 10 年の 1957 年、#678 では 1965 年だった。後継の登場 + 1 年） |
 | `airliner_prop` | `airliner_comet`（1952）・`airliner_jet`（1958）（#732） | `L*` が 100% を超え始める 1953 年（#732。#697 では 1965 年） |
 | `airliner_dc3` | `airliner_constellation`（1942）（#732） | `L*` が 100% を超え始める 1942 年（後継の登場と同じ年） |
