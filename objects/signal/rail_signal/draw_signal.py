@@ -1,4 +1,4 @@
-"""信号と、選択の終わりの標識の表（.yaml）を書き出す（docs/signals.md）。MIT License。
+"""信号と標識の表（.yaml）を書き出す（docs/signals.md）。MIT License。
 
 絵（PNG）は ../blender/render_signals.py が Blender で描く（このスクリプトは書かない）。
 種類・値・位置・シートの並びは ../signal_layout.py。
@@ -60,7 +60,7 @@ def table(spec):
         names = "0 = 赤・1 = 青" + ("・2 = 黄" if states == 3 else "")
         lines.append(f"# image[状態 × 4 + 向き]。状態は {names}。向きの順は n・s・w・e")
     else:
-        lines.append("# image[向き]。向きの順は n・s・w・e")
+        lines.append("# image[向き]。向きの順は n・s・w・e" + ("（標識の向き。通れるのは反対の向き）" if spec["kind"] == "oneway" else ""))
     lines.append(f"waytype: {spec['waytype']}")
     lines += [f"{k}: 1" for k in kind["keys"]]
     lines.append(f"offset_left: {spec['offset_left']}")  # 信号を左に立てる設定の地図で、反対の脇へ移す量（本体の既定は 14）

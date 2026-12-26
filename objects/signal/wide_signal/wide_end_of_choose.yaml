@@ -1,0 +1,28 @@
+# 広軌の選択の終わりの標識（docs/signals.md）。この表は ../rail_signal/draw_signal.py、PNG は ../blender/render_signals.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_wide_end_of_choose
+copyright: pak256.LongScale チーム
+# image[向き]。向きの順は n・s・w・e
+waytype: maglev_track
+end_of_choose: 1
+offset_left: 6
+intro_year: 1900
+cost: 4000
+maintenance: 4000
+icon: "> wide_end_of_choose.1.0"
+cursor: wide_end_of_choose.1.1,0,-103
+image:
+  0: wide_end_of_choose.0.0
+  1: wide_end_of_choose.0.1
+  2: wide_end_of_choose.0.2
+  3: wide_end_of_choose.0.3
+diagonal:
+  0: wide_end_of_choose.2.0
+  1: wide_end_of_choose.2.1
+  2: wide_end_of_choose.2.2
+  3: wide_end_of_choose.2.3
+  4: wide_end_of_choose.2.4
+  5: wide_end_of_choose.2.5
+  6: wide_end_of_choose.2.6
+  7: wide_end_of_choose.2.7

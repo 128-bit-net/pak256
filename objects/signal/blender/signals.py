@@ -1,4 +1,4 @@
-"""信号と標識 15 種の Blender モデル（#856）。MIT License。部品は parts_signal.py、位置と並びは ../signal_layout.py。
+"""信号と標識の Blender モデル（#856）。MIT License。部品は parts_signal.py、位置と並びは ../signal_layout.py。
 
 変種の名前は `<形>-<物>-<行>-<列>`（形は parts_signal.STYLES、行・列はシートのセル）。
 線路と形も位置も同じ物（モノレール・狭軌・広軌）と、状態で変わらない色灯の背中は、render_signals.py が描いた絵を使い回す。
@@ -26,7 +26,8 @@ def build(variant):
     if at == ["icon"]:
         big = 1.3   # 三角の板は、道具の絵（48px）で 3 灯の信号と見分けられる大きさにする
         state = min(1, L.states(spec) - 1)
-        at = next(c[:2] for c in L.cells(spec) if c[3] == "n" and c[4] == state)
+        face = "s" if spec["shape"] == "oneway" else "n"
+        at = next(c[:2] for c in L.cells(spec) if c[3] == face and c[4] == state)
     row, col = at
     _, _, (u, v), direction, state = next(c for c in L.cells(spec) if c[:2] == (int(row), int(col)))
     _, axis, _, near = next(d for d in L.DIRS if d[0] == direction)
@@ -35,6 +36,9 @@ def build(variant):
     h.foot()
     if spec["shape"] == "board":
         h.end_board()
+        return
+    if spec["shape"] == "oneway":
+        h.one_way_board(point=L.diagonal_arrow(int(col)) if int(row) >= 2 else None)
         return
     if spec["shape"] == "arm":
         z = h.semaphore(kind, lamp)
