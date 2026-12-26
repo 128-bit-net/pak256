@@ -61,6 +61,15 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 路面電車 | `MHz_TRAM_1930`（1925） | 1 | `T_103`・`T_102`・`T_101`・`EM400_1` |
 | 旅客船 | `RVg-Steam_Passanger_Ship_0`（1867） | 3 | `Freya`・`brick_goelette`・`Gripsholm`・`RMS_Baltic` |
 | 貨物船 | `Eaglescliffe_Hall`（1928） | 3 | なし |
+| 押し船（#1277） | `MHz-R2A_Push-Tug`（1955） | — | 手本の登場年が 1930 年の ±10 年より後で、[balance.md](balance.md) 1.1 の段の外。`cost`・`weight`・`runningcost`・`gear` は手本のまま。`power` は満載のはしけ 3 隻が動くよう 780 → 1200kW、`speed` ははしけに合わせて 32 → 25km/h |
+| ばら積みはしけ（#1277） | `MHz-P11C_Bulk_Boat`（1942）と `MHz-C11C_Bulk_Barge`（1942） | — | 押し船と同じく段の外。`cost`・`payload`・`weight` は `P11C`、`runningcost` は `C11C` の値 |
+| 油槽はしけ（#1277） | `MHz-OT5_Oil_Barge`（1933。自走） | — | `payload` だけ手本。`cost`（860000）と `runningcost`（750）は手本の値でなく置いた値。`weight`・`speed` はばら積みはしけと同じ |
+| 長物はしけ（#1277） | `MHz-C11C_Wood_Barge`（1955）と `MHz-P11C_Wood_Boat`（1955） | — | `payload` は `C11C`、`cost` は `P11C`。`runningcost`（750）は置いた値。`weight`・`speed` はばら積みはしけと同じ |
+| 家具はしけ（#1277） | `MHz-C35_Goods_Barge`（1938。自走） | — | `payload` だけ手本。`cost`（825000）と `runningcost`（750）は置いた値。`weight`・`speed` はばら積みはしけと同じ |
+| 鋼材はしけ（#1277） | なし（pak128 に鋼材の船は無い） | — | `payload`・`weight`・`speed` はばら積みはしけと同じ。`cost`（782000）と `runningcost`（470）は置いた値 |
+| 油槽船（#1277） | `British_Premier`（1922〜1959） | 1 | `speed` を 19 → 20km/h にしたほかは手本のまま |
+| 雑貨船（#1277） | `Black_Osprey_(goods)`（1918〜1958） | 1 | なし。値は手本のまま |
+| 郵便船（#1277） | `Post_Barge`（1928〜1972） | 1 | `MHz-C3P_Post_Barge`（1972）。値は手本のまま |
 | 大型客船（世代 2。[#667](https://github.com/128-bit-net/pak256/issues/667)） | `Gripsholm`（1925〜1966） | 3 | `MV_Balmoral`。登場 1950 年に走る旅客船はこの 2 台で、定員の v0.7.0 の値（大型フェリーの 1200）からの差は同じ（700）。[balance.md](balance.md) の 1.1 の同点の決まり（登場年が近い物）では `MV_Balmoral`（1949）になるが、大型の客船の役なので定員の多い `Gripsholm` を選んだ。この決まりの例外（ユーザー承認 2026-12-19）。比べた定員の 1200 は新しい車種に元の値が無く、`large_ferry` の値を借りた。`engine_type` は diesel |
 | 大型フェリー（[#538](https://github.com/128-bit-net/pak256/issues/538)） | `RMS_Baltic`（1904） | 3 | `Gripsholm`・`RVg-Steam_Passanger_Ship_0`・`Freya`・`brick_goelette`。定員の基にする v0.7.0 の値が無いので、実物の長さが近い物を選んだ（手本の実船の長さは一般に知られる値で、ここでは確かめていない） |
 | モノレール | `yoshi_wup1900`（1901） | 3 | なし |
@@ -229,7 +238,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 船
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[blender-art.md](blender-art.md)・#765。観点は [art-style.md](art-style.md) の 9 章）。pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`・`liner`）。絵は各フォルダの `blender/render_<名前>.py`、表は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`）が書き出す。値は `draw_ships.py` の表（`VEHICLES`）を直して流し直す。大きさを変えるときは、表と模型の定数の両方を直す。検査は `tools/test_vehicle_ship.py` の `TestShips` と `tools/test_blender_art.py` の `ShipModelTest`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[blender-art.md](blender-art.md)・#765。観点は [art-style.md](art-style.md) の 9 章）。pak128 の絵は使っていない。置き場は `objects/vehicle/water/<名前>/`（`ferry`・`cargo_ship`・`large_ferry`・`liner`・`push_tug`・`barge_bulk`・`barge_oil`・`barge_log`・`barge_furniture`・`barge_steel`・`tanker`・`freighter`・`mail_ship`）。絵は各フォルダの `blender/render_<名前>.py`、表は `objects/vehicle/water/draw_ships.py`（MIT。`python -X utf8 objects/vehicle/water/draw_ships.py`）が書き出す。値は `draw_ships.py` の表（`VEHICLES`）を直して流し直す。大きさを変えるときは、表と模型の定数の両方を直す。検査は `tools/test_vehicle_ship.py` の `TestShips` と `tools/test_blender_art.py` の `ShipModelTest`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅 | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -237,14 +246,34 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_cargo_ship` | 貨物船 / Cargo Ship | `Kohle` | 36m・8m | 22 | 200 | 20 | 3800 | 100 | 680 | 3438700 | 764 | 1930 |
 | `pak256_large_ferry` | 大型フェリー / Large Ferry | `Passagiere` | 224.5m・27m（0.47 倍で描く） | 64 | 1200 | 29 | 2400 | 100 | 990 | 12070600 | 3170 | 1930 |
 | `pak256_liner` | 大型客船 / Ocean Liner | `Passagiere` | 175m・22.6m（0.47 倍で描く） | 50 | 1900 | 32 | 6800 | 100 | 1075 | 33826100 | 4910 | 1950 |
+| `pak256_barge_bulk` | ばら積みはしけ / Bulk Barge | `Kohle` | 23.1m・7.5m | 14 | 165 | 25 | 0 | 100 | 90 | 782042 | 573 | 1930 |
+| `pak256_barge_oil` | 油槽はしけ / Oil Barge | `Oel` | 23.1m・7.5m | 14 | 205 | 25 | 0 | 100 | 90 | 860000 | 750 | 1930 |
+| `pak256_barge_log` | 長物はしけ / Log Barge | `Holz` | 23.1m・7.5m | 14 | 140 | 25 | 0 | 100 | 90 | 825111 | 750 | 1930 |
+| `pak256_barge_furniture` | 家具はしけ / Furniture Barge | `Moebel` | 23.1m・7.5m | 14 | 150 | 25 | 0 | 100 | 90 | 825000 | 750 | 1930 |
+| `pak256_barge_steel` | 鋼材はしけ / Steel Barge | `Stahl` | 23.1m・7.5m | 14 | 165 | 25 | 0 | 100 | 90 | 782000 | 470 | 1930 |
+| `pak256_push_tug` | 押し船 / Push Tug | `None` | 14.85m・6m | 9 | 0 | 25 | 1200 | 100 | 68 | 280231 | 30 | 1930 |
+| `pak256_tanker` | 油槽船 / Tanker | `Oel` | 42m・9m | 25 | 280 | 20 | 3600 | 100 | 1020 | 6083200 | 1071 | 1930 |
+| `pak256_freighter` | 雑貨船 / General Cargo Ship | `Moebel` | 42m・9m | 25 | 300 | 20 | 2500 | 100 | 820 | 6789800 | 1323 | 1930 |
+| `pak256_mail_ship` | 郵便船 / Mail Ship | `Post` | 24m・5.6m | 15 | 220 | 30 | 440 | 140 | 87 | 375280 | 534 | 1930 |
 
 - **`runningcost` は手本の値から下げた**（[#720](https://github.com/128-bit-net/pak256/issues/720)、2026-12-19。収支のレンジ。[balance.md](balance.md) の 5 章）。手本のままだと損益分岐の乗車率 `L*` が 63〜66% で、帯 31〜53% の上に出ていた。旅客船 892 → 676・大型フェリー 3993 → 3170・大型客船 6288 → 4910 で、登場年の `L*` が 50%（現役の間 67% 以下。[記録](records/2026-12-19_ship-range.md)）。`payload`・`speed`・`power`・`cost` などは手本のまま。
 - 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200`、大型フェリーは `fixed_cost: 3000`、大型客船は `fixed_cost: 4000` も持つ。
 - 大型客船（[#667](https://github.com/128-bit-net/pak256/issues/667)）は旅客船の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.4 の順 1）。登場 1950 年、引退年なし。速さ 32km/h は運河の制限（60km/h）以下で、1950 年の基準の速さ（`config/speedbonus.tab` の `water=1900,24,1972,33` から約 30km/h）以上。`ferry`・`large_ferry` は、後継の登場年 + 8 年の **1958 年に引退**（`retire_year`）する。これで 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（検査: `tools/test_vehicle_eras.py`）。実物の長さ 175m・幅 22.6m は一般に知られる値で、ここでは確かめていない。年代設定を有効にしたときの買える船は、本体のコード（`descriptor/obj_base_desc.h` の `is_available` が引退年の月から外す）で読み、ゲームでの実測と収支の比（運行費を下げて `L*` を 50% にした。[記録](records/2026-12-19_ship-range.md)。κ は仮定）は、船では測っていない。運河の通り抜け（幅 10.6m の大型船）も未確認。
-- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船と貨物船は中型船、大型フェリーは大型船で、描く大きさ・セルが違う（同じページ）。基準点はどれも胴の真ん中で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
-- 貨物船だけが `freightimage`（倉の石炭の山・鉄鉱石の山の 2 行。`freightimagetype` で分ける）を持つ。
-- 夜の灯り（[#963](https://github.com/128-bit-net/pak256/issues/963)）: 客室の窓が暖色、前の灯が白、後ろの灯が赤。貨物船は横と後ろの船室の窓と前後の灯り。操舵室・船橋の窓と舷窓は光らせない。決まりは [player-color.md](player-color.md) の「夜と灯りの色」。
-- 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。
+- 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船・貨物船・#1277 の 9 隻は中型船（実物比例）、大型フェリー・大型客船は大型船で、描く大きさ・セルが違う（同じページ）。基準点は胴の真ん中（押し船だけは船首から 7 単位）で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。
+- `freightimage`（積んだ絵）を持つ船:
+  - 貨物船・ばら積みはしけ: 倉の石炭の山・鉄鉱石の山の 2 行（`freightimagetype` で分ける）。
+  - 長物はしけ: 丸太（`Holz`）・板の束（`Bretter`）の 2 行。
+  - 油槽はしけ: 1 行。積荷はタンクの中なので、船体が沈むだけ（石油もガソリンも同じ絵）。
+  - 家具はしけ: 1 行。覆いを全部閉める（空は前の 3 枚が開く）。鋼材はしけ: 1 行（コイル）。
+  - 雑貨船: 1 行（倉口をシートで覆い、甲板に木箱）。郵便船: 1 行（倉に郵便の袋）。
+  - 旅客の 3 隻・油槽船・押し船は持たない。
+- **押し船とはしけ**（#1277）:
+  - 押し船は動力だけで何も積まない（`freight: None`）。はしけは動力が無い。
+  - 連結の指定（`constraint`）: はしけは前に「無し・はしけ」、後ろに「はしけ・押し船」。押し船は前にはしけだけ、後ろは無し。
+  - はしけの船体は 5 種とも同じ（`objects/vehicle/water/blender/parts_barge.py`）。
+  - 押し船の基準点は胴の真ん中でなく、船首から 7 単位後ろ。前のはしけ（`length` 14）の船尾に船首が着く。
+- 夜の灯り（[#963](https://github.com/128-bit-net/pak256/issues/963)）: 客室の窓が暖色、前の灯が白、後ろの灯が赤。貨物船・油槽船・雑貨船・押し船・郵便船も前後の灯りと船室の窓を灯す。はしけに灯りは無い。操舵室・船橋の窓と舷窓は光らせない。決まりは [player-color.md](player-color.md) の「夜と灯りの色」。
+- 煙は `pak256_smoke_ship`（[smoke.md](smoke.md)）。はしけは煙も音も持たない。
 - 車庫は `pak256_canal_depot`。港は [stations.md](stations.md) の「港」。試験は `tools/vehicle_check/ship.nut`（`pak256_canal_depot` を使う。#334）。
 
 ## モノレールの車両

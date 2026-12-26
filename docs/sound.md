@@ -20,7 +20,7 @@
 | `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_express_emu_lead`・`pak256_express_emu_tail`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_railcar`・`pak256_narrow_diesel_loco`・`pak256_narrow_railcar`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
 | `pak256_tram.wav` | `pak256_tram`・`pak256_city_tram`・`pak256_lowfloor_tram_front`・`pak256_lowfloor_tram_middle`・`pak256_lowfloor_tram_rear` | 鐘を 2 回 |
 | `pak256_monorail.wav` | `pak256_monorail`・`pak256_monorail_cargo_motor` | 上がっていくモーターの唸り |
-| `pak256_ship.wav` | `pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner` | 低い汽笛 |
+| `pak256_ship.wav` | `pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`・`pak256_push_tug`・`pak256_tanker`・`pak256_freighter`・`pak256_mail_ship` | 低い汽笛 |
 | `pak256_airplane.wav` | `pak256_airliner`・`pak256_airliner_prop`・`pak256_airliner_large`・`pak256_airliner_jet`・`pak256_airliner_a300`・`pak256_airliner_a350`・`pak256_airliner_md90`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_dc10`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_helicopter`・`pak256_cargo_drone`・`pak256_cargo_drone_heavy` | プロペラの回転が上がる音（大型旅客機・中型ジェット旅客機はジェット機だが、ジェットの音が無いので仮に同じ音） |
 | `pak256_coal_mine.wav` | `pak256_coal_mine` | 巻上げ機の唸りと炭車の金物の音 |
 | `pak256_power_plant.wav` | `pak256_coal_kraftwerk` | タービンの唸りと蒸気 |
@@ -42,7 +42,7 @@
 - `pak256_builders_yard`（建材店。1960 年から）
 <!-- /no-sound-factories -->
 
-音を付けない車両は、動力の無い物（表の `power: 0`。先頭にならない付随車・郵便車・貨車）で、停留所から発車しないため。
+音を付けない車両は、動力の無い物（表の `power: 0`。先頭にならない付随車・郵便車・貨車・はしけ）で、停留所から発車しないため。
 
 ## 音を直す・足す
 
