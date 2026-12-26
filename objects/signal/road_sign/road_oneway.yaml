@@ -1,0 +1,27 @@
+# 一方通行の標識（docs/signals.md）。この表は draw_road_sign.py、PNG は ../blender/render_road_signs.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。並びの意味は ../road_sign_layout.py。
+obj: roadsign
+name: pak256_road_oneway
+copyright: pak256.LongScale チーム
+waytype: road
+single_way: 1
+offset_left: 13
+intro_year: 1900
+cost: 500
+maintenance: 500
+icon: "> road_oneway.1.0"
+cursor: road_oneway.1.1,0,-94
+image:
+  0: road_oneway.0.0
+  1: road_oneway.0.1
+  2: road_oneway.0.2
+  3: road_oneway.0.3
+diagonal:
+  0: road_oneway.2.0
+  1: road_oneway.2.1
+  2: road_oneway.2.2
+  3: road_oneway.2.3
+  4: road_oneway.2.4
+  5: road_oneway.2.5
+  6: road_oneway.2.6
+  7: road_oneway.2.7
