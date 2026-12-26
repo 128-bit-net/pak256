@@ -58,6 +58,9 @@ GEAR_LEG_W = 0.40               # 主脚の太い支柱の幅・厚さ（絵で 
 TAIL_WHEEL_A = 0.92 * L
 FIN_T, FIN_T_HEAD = 0.2, 0.42    # 垂直尾翼の厚さ（正面・真後ろ（se・nw）は端から見て 2〜3px に読める厚さ）
 LINE_W, BOOT_W = 0.34, 0.8
+# 細部の位置（#1240）。扉は窓の列と帯の後ろに置くので、窓は減らない。胴の枠は機首の後ろと、扉の後ろ
+DOOR_A, DOOR_Z = 12.5, (1.15, 2.5)
+SEAM_A = (3.5, 13.9)
 
 
 def X(a):
@@ -113,7 +116,14 @@ def detail_marks(front):
     return wing, fin
 
 
-def materials(front=False):
+def refine(m, head_on):
+    """細部の印（#1240。A.refine_prop）: 機首覆いの輪 1・排気管 3（機首は胴の側面、両翼はナセル）・胴の枠 2・扉"""
+    A.refine_prop(m, head_on, [X(DOOR_A)], DOOR_Z, [X(a) for a in SEAM_A],
+                  pods={"skin": A.cowl_marks(X(NOSE_COWL + 0.6)) + A.exhaust_marks(X(ENG_COWL + 0.5), 1.1, ENG_Z + 0.3, h=0.24)},
+                  fus_marks=A.exhaust_marks(X(0.95), 0.9, 1.68, h=0.24))   # 正面の窓は小さく、桟を入れると黒い点に割れるので入れない
+
+
+def materials(front=False, head_on=False):
     m = {}
     wing_marks, fin_marks = detail_marks(front) if DETAIL else ((), ())
     m["fus"] = A.skin("ju_fus", FINISH, upper_white=1.75, corrugation=CORR)
@@ -129,6 +139,7 @@ def materials(front=False):
     m["tire"] = mat("ju_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("ju_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
     m["leg"] = mat("ju_leg", (0.035, 0.035, 0.04), rough=0.5, metal=0.3)            # 主脚の太い支柱（羽根に近い暗い灰）
+    refine(m, head_on)
     return m
 
 
@@ -203,7 +214,7 @@ def tail(P, m, head_on):
 
 def build(variant):
     P = pivot("ju52", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = A.night(materials(front=variant == "se"))
+    m = A.night(materials(front=variant == "se", head_on=variant in ("se", "nw")))
     fuselage(P, m)
     wings(P, m)
     engines(P, m)
