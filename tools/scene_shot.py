@@ -27,7 +27,7 @@ ROOT = os.path.dirname(HERE)
 DEFAULT_TABLE = os.path.join(HERE, "scene_gallery.py")
 SNOW_X, SNOW_Z = 512, 8    # 検証の地図の降雪の台地（docs/game-check.md の「検証の地図」）
 PUBLIC = 1
-SUMMER = 6      # 撮る月の既定（0 = 1 月）。冬だと屋根に雪が乗り、木の葉が落ちる
+SUMMER = 6      # 撮る月の既定（0 = 1 月）。冬だと木の葉が落ちる
 COLUMNS = 3
 DEFAULT_CROP = (640, 360)
 BAR_TOP, BAR_BOTTOM = 80, 50     # 切り抜きに入れない画面の帯（道具の並びと下の情報の帯）
