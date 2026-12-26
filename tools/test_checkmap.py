@@ -237,7 +237,9 @@ class CallTest(unittest.TestCase):
     def test_extension_places_its_bay_depot(self):
         ext = item("house", "building", type="extension", dims="3,3,4")
         bay = item("house_bay", "building", type="depot")
-        for call in self.calls(ext, base_items() + [ext, bay]):
+        calls = self.calls(ext, base_items() + [ext, bay])
+        self.assertEqual(len(calls), 4)
+        for call in calls:
             self.assertTrue(call.endswith(', "house_bay")'), call)
 
     def test_city_building_shows_all_eight_layouts(self):
