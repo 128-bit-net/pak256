@@ -25,7 +25,7 @@ def blue(im):
 def yellow(im):
     """黄色い線（点字ブロック）の画素。"""
     px = im.load()
-    return {(x, y) for y in range(im.height) for x in range(im.width) if px[x, y][3] and px[x, y][0] - px[x, y][2] > 60}
+    return {(x, y) for y in range(im.height) for x in range(im.width) if px[x, y][3] and px[x, y][0] - px[x, y][2] > 0.35 * px[x, y][0]}
 
 
 def main():
@@ -37,8 +37,6 @@ def main():
             line = f"{q} 向き {i}: 床の外形 {len(opaque(b0) ^ opaque(b1))}/{len(opaque(b0))}、黄色い線 {len(yellow(b0) ^ yellow(b1))}/{len(yellow(b0))}"
             if q in "12":
                 line += f"、屋根の縁の帯 {len(blue(f0) ^ blue(f1))}/{len(blue(f0))}"
-            if q == "B":
-                line += f"、庇の帯が今の帯から外れる画素（先の端の帯を除けば 0 に近い） {len(blue(f1) - blue(f0))}/{len(blue(f1))}"
             print(line)
     print("## 隣の升と違う画素の割合（片側の手前、東西。中ほどの升どうし）")
     for q in "AB12":

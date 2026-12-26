@@ -12,7 +12,7 @@ import argparse
 import os
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageStat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -42,10 +42,15 @@ def sheet(path, col, row, size=256):
     return _memo[key]
 
 
-def grass(snow):
-    key = ("grass", snow)
+def grass(snow, soft=False):
+    """平らな地面の 1 升。soft は、10 升を並べた図のために模様を 3 割に弱めた物（駅が見やすく、画像も小さい）。"""
+    key = ("grass", snow, soft)
     if key not in _memo:
         im = sheet(GROUND, 7 if snow else 4, 0).copy()
+        if soft:
+            rgb = im.convert("RGB")
+            mean = tuple(round(v) for v in ImageStat.Stat(rgb, im.getchannel("A")).mean)
+            im = Image.blend(Image.new("RGB", im.size, mean), rgb, 0.3).convert("RGBA")
         mask = Image.new("L", im.size, 0)
         for k in range(1, 128):
             w = 4 * min(k, 128 - k)
@@ -92,12 +97,12 @@ def station(kind, side, i, snow):
 class View:
     """升の座標（x = 東・y = 南）で絵を置く画面。o は升 (0, 0) の中心の画素（等倍）。"""
 
-    def __init__(self, w, h, o, snow=False, den=1, ground=True):
+    def __init__(self, w, h, o, snow=False, den=1, ground=True, soft=False):
         self.im, self.o, self.snow, self.den = Image.new("RGBA", (w // den, h // den), PAPER + (255,)), o, snow, den
         if ground:
             tiles = [(x, y) for x in range(-12, 26) for y in range(-12, 26)]
             for x, y in sorted(tiles, key=sum):
-                self.put(grass(snow), (128, 192), x, y)
+                self.put(grass(snow, soft), (128, 192), x, y)
 
     def put(self, im, anchor, x, y):
         d = self.den
@@ -164,9 +169,11 @@ def big(im, k=3):
 
 
 # ---- 1 升の見本 ----
-def one(kind, side, axis, snow=False, night=False, w=264, h=186):
-    """連なりの中ほどの 1 升。まわりは草と線路。"""
-    v = View(w, h, (w // 2, h // 2 + 14), snow)
+def one(kind, side, axis, snow=False, night=False, w=258, h=186, near=False):
+    """連なりの中ほどの 1 升。まわりは草と線路。near なら、ホームを画面の中央に寄せる。"""
+    c = {"near": 0.25, "far": -0.25}.get(side, 0) if near else 0
+    x, y = (0, c) if axis == "EW" else (c, 0)
+    v = View(w, h, (w // 2 - round((x - y) * 128), h // 2 + 14 - round((x + y) * 64)), snow, soft=True)
     n = 3
     spot = (0, 0)
     v.put(sheet(RAIL, 3 if axis == "EW" else 2, 4 if snow else 0, 512), (256, 256), *spot)
@@ -181,7 +188,7 @@ SIDES = (("near", "手前のホーム"), ("far", "奥のホーム"), ("both", "�
 
 def idea(kind, title):
     small = [[label(one(kind, s, a, snow), f"{t}・{d}・{'雪' if snow else '夏'}", 14) for a, d in WAYS for s, t in SIDES] for snow in (False, True)]
-    large = [[label(big(one(kind, s, a)), f"3 倍: {t}・{d}") for s, t in SIDES[:2]] for a, d in WAYS]
+    large = [[label(big(one(kind, s, a, h=150, near=True)), f"3 倍: {t}・{d}") for s, t in SIDES[:2]] for a, d in WAYS]
     return grid([[label(grid(small), f"{title}（等倍。連なりの中ほどの 1 升）", 24)], *large])
 
 
@@ -189,10 +196,10 @@ def idea(kind, title):
 def strip(axis, side, kinds, den=1, snow=False, night=False, train=None, n=10, raw=False):
     """n 升の駅を画面に収めた 1 枚。片側（pair）は、奥のホームの線路と手前のホームの線路を向かい合わせに置く。"""
     pair = side == "pair"
-    w = (n + 1 + pair) * 128 + 64
+    w = (n + 1 + pair) * 128 + 48
     h = (n + 1 + pair) * 64 + 96
     ox = 128 + 32 + (128 if pair else 0) if axis == "EW" else w - 160 - (128 if pair else 0)
-    v = View(w, h, (ox, 64 + 62), snow, den)
+    v = View(w, h, (ox, 64 + 62), snow, den, soft=True)
     lines = (("far", 0), ("near", 1)) if pair else ((side, 0),)
     for s, off in lines:
         v.line(axis, s, kinds, (0, off) if axis == "EW" else (off, 0), None if train is None else train + (0.6 if off else 0))
@@ -205,25 +212,25 @@ def stacked(axis, side, rows, den=1, **kw):
     n, step = len(rows[0][0]), 3 if pair else 2
     snow, night, train = kw.get("snow", False), kw.get("night", False), kw.get("train")
     m = len(rows)
-    w = (n + 1 + pair) * 128 + 32
+    w = (n + 1 + pair) * 128 + 16
     h = (n + pair) * 64 + 128 * step * (m - 1) + 190
     ox = 144 + (128 if pair else 0) if axis == "EW" else w - 144 - (128 if pair else 0)
-    v = View(w, h, (ox, 112), snow, den)
+    v = View(w, h, (ox, 112), snow, den, soft=True)
     for r, (kinds, _) in enumerate(rows):
         for s, off in ((("far", 0), ("near", 1)) if pair else ((side, 0),)):
             at = (r * step, r * step + off) if axis == "EW" else (r * step + off, r * step)
             v.line(axis, s, kinds, at, None if train is None else train + (0.6 if off else 0))
     out = v.done(night)
-    d = ImageDraw.Draw(out)
-    size = max(13, 24 // den)
-    font = ImageFont.truetype(FONT, size)
-    for r, (_, text) in enumerate(rows):                 # 題は、列の奥の端の外（空いている隅）に置く
-        y = (112 + r * step * 128 + 150) // den if den > 1 else 112 + r * step * 128 + 170
-        tw = font.getlength(text) + 12
-        x = 6 if axis == "EW" else out.width - tw - 6
-        d.rectangle((x, y, x + tw, y + size + 8), fill=PAPER)
-        d.text((x + 6, y + 3), text, fill=INK, font=font)
-    return out
+    size = max(14, 26 // den)                            # 番号は、列の奥の端の外の余白に置く
+    page = Image.new("RGB", (out.width + size + 6, out.height), PAPER)
+    page.paste(out, (size + 6 if axis == "EW" else 0, 0))
+    d, font = ImageDraw.Draw(page), ImageFont.truetype(FONT, size)
+    for r, (_, text) in enumerate(rows):
+        d.text((3 if axis == "EW" else out.width + 3, (112 + r * step * 128) // den - size // 2), text[0], fill=INK, font=font)
+    return page
+
+
+LEGEND = "① 今の升だけ　② 両端 2 升を屋根なし・中に待合室 1 升　③ 今・待合室・屋根なしを 3 升ごと"
 
 
 def rows(ideas="B2"):
@@ -270,7 +277,7 @@ def trains():
 def combos():
     """案の組み合わせを同じ混ぜ方（③）で比べる（1/2）。"""
     out = []
-    for axis, d in WAYS:
+    for axis, d in WAYS[:1]:
         out.append([label(strip(axis, "pair", MIX2.replace("B", o).replace("2", w), 2), f"③ の混ぜ方で 屋根なし {o} + 待合室 {w}（{d}、1/2）", 17) for o, w in ("A1", "B1")])
         out.append([label(strip(axis, "pair", MIX2.replace("B", o).replace("2", w), 2), f"③ の混ぜ方で 屋根なし {o} + 待合室 {w}（{d}、1/2）", 17) for o, w in ("A2", "B2")])
     return grid(out)
@@ -278,26 +285,31 @@ def combos():
 
 def small(side, title):
     half = [label(stacked(a, side, rows(), 2), f"{title}・{d}（1/2）", 18) for a, d in WAYS]
-    quarter = [label(stacked(a, side, tuple((k, t[0]) for k, t in rows()), 4), f"{title}・{d}（1/4）", 16) for a, d in WAYS]
-    return grid([half, quarter])
+    quarter = [label(stacked(a, side, rows(), 4), f"{title}・{d}（1/4）", 16) for a, d in WAYS]
+    return label(grid([half, quarter]), LEGEND)
 
 
 def island():
     """島式（手前のホームと、1 本手前の線路の奥のホームを背中合わせに置く）。5 升、等倍。"""
     out = []
     for axis, d in WAYS:
-        v = View(792, 520, (224, 126) if axis == "EW" else (568, 126))
+        v = View(792, 520, (224, 126) if axis == "EW" else (568, 126), soft=True)
         for s, off in (("near", 0), ("far", 1)):
             v.line(axis, s, ".2B2.", (0, off) if axis == "EW" else (off, 0))
         out.append(label(v.done(), f"島式・{d}・5 升（今・2・B・2・今、等倍）"))
     return grid([out])
 
 
+def nights():
+    """夜の 1 升（3 倍）。"""
+    return grid([[label(big(one(q, s, a, night=True, h=150, near=True)), f"夜: 案 {q}（{t}・{dict(WAYS)[a]}、3 倍）") for q in p] for p, s, t, a in (("B2", "near", "手前のホーム", "EW"), ("12", "far", "奥のホーム", "NS"))])
+
+
 def steps():
     """元の色と、8 段きざみの色（3 倍）。"""
     out = []
     for q in "B2":
-        v = View(262, 190, (131, 108))
+        v = View(262, 130, (131, 40))
         v.line("EW", "near", f".{q}.", (-1, 0))
         out.append([label(big(v.done(raw=raw)), f"案 {q}: {'元の PNG の色' if raw else 'ゲームの 8 段きざみの色'}（3 倍）") for raw in (True, False)])
     return grid(out)
@@ -308,17 +320,18 @@ def jobs():
         ("A", "屋根の無いホーム A: 今の屋根の端のまま"), ("B", "屋根の無いホーム B: 短いガラスの庇"),
         ("1", "待合室のあるホーム 1: 柱の間の小さな囲い"), ("2", "待合室のあるホーム 2: 張り出した長い囲いとガラスの屋根"))}
     for side, name, t in (("pair", "pair", "片側（向かい合わせ）"), ("both", "both", "両側のホーム")):
-        for a, d in WAYS:
-            out[f"row-{name}-{a.lower()}"] = lambda a=a, d=d, side=side, t=t: label(stacked(a, side, rows()), f"{t}・{d}・10 升（等倍。屋根なし B・待合室 2）", 24)
+        for a, d in (WAYS[:1] if side == "pair" else WAYS[1:]):      # もう一方の向きは small-* の図で見る
+            out[f"row-{name}-{a.lower()}"] = lambda a=a, d=d, side=side, t=t: label(label(stacked(a, side, rows()), LEGEND), f"{t}・{d}・10 升（等倍。屋根なし B・待合室 2）", 24)
         out[f"small-{name}"] = lambda side=side, t=t: small(side, t)
     out.update({
         "combos": combos,
         "joint-open": lambda: joints("AB"),
         "joint-wait": lambda: joints("12"),
         "train-close": trains,
-        "train-row": lambda: grid([[label(strip("EW", "pair", MIX2, train=6.4), "③ に電車 4 両が停まった所（片側・東西、等倍）", 22)], [label(strip("NS", "both", MIX1, train=6.4), "② に電車 4 両が停まった所（両側・南北、等倍）", 22)]]),
-        "night": lambda: label(stacked("EW", "pair", rows(), night=True), "夜（片側・東西・10 升、等倍。灯の下の床の光は入れていない）", 24),
-        "snow": lambda: label(stacked("NS", "pair", rows(), snow=True), "雪（片側・南北・10 升、等倍）", 24),
+        "train-row": lambda: grid([[label(strip("EW", "pair", MIX2, train=6.4), "③ に電車 4 両が停まった所（片側・東西、等倍）", 22)]]),
+        "night": lambda: label(label(stacked("EW", "pair", rows()[1:], night=True), LEGEND), "夜（片側・東西・10 升、等倍。灯の下の床の光は入れていない）", 24),
+        "night-close": nights,
+        "snow": lambda: label(label(stacked("NS", "pair", rows()[1:], snow=True), LEGEND), "雪（片側・南北・10 升、等倍）", 24),
         "island": island,
         "steps": steps,
     })
