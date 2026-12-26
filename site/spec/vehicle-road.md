@@ -171,7 +171,7 @@ freightimage[nw]=truck.1.7
 
 ## 変更履歴
 
-- 次の版
+- v0.20.0
   - 鋼材のトラックを足しました。石炭のトラック（2 形とも）に鉄鉱石を積んだ絵を足しました（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
 - v0.19.0
   - タンクローリーを足しました（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。

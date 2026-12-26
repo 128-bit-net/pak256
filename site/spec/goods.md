@@ -84,7 +84,7 @@ example_ore
 
 ## 変更履歴
 
-- 次の版
+- v0.20.0
   - 鉄鉱石（`Eisenerz`）と鋼材（`Stahl`）を足しました（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
 - v0.19.0
   - 原油（`Oel`）とガソリン（`Gasoline`）を足しました（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
