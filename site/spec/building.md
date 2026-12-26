@@ -216,7 +216,7 @@ backimage[0][0][0][0][0][1]=townhall.0.1
 
 ## 変更履歴
 
-- 2026-12-26
+- v0.22.0
   - 温帯の冬の月に、街の建物・観光地・本社だけが雪の絵になるのをやめました。雪の気候と雪線の上では、今までどおり雪の絵です（[#1286](https://github.com/128-bit-net/pak256/issues/1286)）。
 - v0.19.0
   - 戸建て 6 種・商店 2 種・町工場 1 種を足しました（[#1045](https://github.com/128-bit-net/pak256/issues/1045)・[#1046](https://github.com/128-bit-net/pak256/issues/1046)）。戸建て・長屋・集合住宅などを 8 向きにしました（[#1051](https://github.com/128-bit-net/pak256/issues/1051)・[#1068](https://github.com/128-bit-net/pak256/issues/1068)・[#1120](https://github.com/128-bit-net/pak256/issues/1120)）。

@@ -4,7 +4,7 @@
 
 ## 今の段
 
-段階 3 の途中で、α0.21（前に作った絵の磨き直し）を正式版として公開した（2026-12-26）。α0.20 も正式版として公開した（2026-12-26）。公開した版は [Releases](https://github.com/128-bit-net/pak256/releases)。
+段階 3 の途中で、α0.21（前に作った絵の磨き直し）を正式版として公開した（2026-12-26）。α0.20 も正式版として公開した（2026-12-26）。次の α0.22（ゲームの機能のうち、まだ無かった物を足す版）は、確認中の版（プレリリース）として出す準備をしている（[#1306](https://github.com/128-bit-net/pak256/issues/1306)）。公開した版は [Releases](https://github.com/128-bit-net/pak256/releases)。
 
 v0.18.0（α0.18）は、テストプレイ（2026-12-21）の気づきの直し（仮の絵の描き直し、夜の灯り、駅・停留所・港の雪の絵、建物の動き、年代で入れ替わる街の建物）と、会社の本社を出す版（[#1058](https://github.com/128-bit-net/pak256/issues/1058)）。
 
@@ -15,6 +15,8 @@ v0.19.1（α0.19.1）は、v0.19.0 を遊んだ指摘（2026-12-25、対応表�
 v0.20.0（α0.20）は鉄鋼の産業の版で、鉄鉱山・製鉄所・建材店と、鋼材・鉄鉱石を運ぶ車両を入れる（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。ほかに、ヘリポートを短い形で作れる通り抜けの乗り場（[#1168](https://github.com/128-bit-net/pak256/issues/1168)）、家具を運ぶ大型の貨物ドローン（[#1169](https://github.com/128-bit-net/pak256/issues/1169)）、モノレールの貨車（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）、街の車 9 台（[#1203](https://github.com/128-bit-net/pak256/issues/1203)）、メニューとキーの道具（[#1219](https://github.com/128-bit-net/pak256/issues/1219)）、道路の交差点のわだち（[#1220](https://github.com/128-bit-net/pak256/issues/1220)）、モノレールの橋と運河のトンネル（[#1222](https://github.com/128-bit-net/pak256/issues/1222)）と、空港の床・停止線、目印、橋と坑口のつなぎ目、オフィスと岸壁の夜の灯りの直しを入れる（[#1239](https://github.com/128-bit-net/pak256/issues/1239)）。2026-12-26 に[正式版](https://github.com/128-bit-net/pak256/releases/tag/v0.20.0)として公開した。
 
 v0.21.0（α0.21）は、早い時期に作った絵を今の細かさに磨き直す版（[#1227](https://github.com/128-bit-net/pak256/issues/1227)）で、旅客機 12 機、船 4 隻、製材所と石炭火力発電所、初代のトラック 5 台、世代 1 の気動車・客車とディーゼル機関車 3 両、市電・路面電車・路線バス・郵便バン、集合住宅・量販店・役場、港、トラックの荷役所、大型の駐機場を描き直し、モノレールの橋の坂の足元で縮小の表示の透けを減らし、起動のロゴと読み込み中の画面も撮り直した絵にする。新しい物は足さない。確認中の版（プレリリース）として公開した後、正式版にした（2026-12-26、[#1271](https://github.com/128-bit-net/pak256/issues/1271)）。
+
+v0.22.0（α0.22）は、本体にある仕組みのうち pak256 に物が無くて使えなかった物を足す版（[#1274](https://github.com/128-bit-net/pak256/issues/1274)）で、岸壁・大型船の船着き場・大型の駐機場の部品入りの種類（[#1258](https://github.com/128-bit-net/pak256/issues/1258)）、モノレール・狭軌・広軌の信号の残りと一方通行の標識（[#1279](https://github.com/128-bit-net/pak256/issues/1279)）、貨物の船と押し船・はしけ（[#1277](https://github.com/128-bit-net/pak256/issues/1277)）、道路の信号機と標識（[#1278](https://github.com/128-bit-net/pak256/issues/1278)）、運河の橋と高架の運河（[#1276](https://github.com/128-bit-net/pak256/issues/1276)）、送電線と変電所（[#1275](https://github.com/128-bit-net/pak256/issues/1275)）を足す。駅と停留所の範囲を 3 にし（[#1292](https://github.com/128-bit-net/pak256/issues/1292)）、温帯の冬の雪の絵を雪の気候と雪線の上だけにし（[#1286](https://github.com/128-bit-net/pak256/issues/1286)・[#1296](https://github.com/128-bit-net/pak256/issues/1296)）、船の車庫の名前を直して、はじめての遊び方の頁を足す（[#1287](https://github.com/128-bit-net/pak256/issues/1287)）。確認中の版（プレリリース）として出す準備をしている（[#1306](https://github.com/128-bit-net/pak256/issues/1306)）。
 
 ## 進め方（2026-11-24、ユーザー）
 
