@@ -186,8 +186,9 @@ function check_stop(n, carrier, x, y, ns) {
 }
 
 // 駅の付属の建物: 運び手の道の行き止まりに停留所を建て、その東隣に建てる
-// ribi は向きの方角（南 4・東 2・北 1・西 8）。w, h はその向きで占める升の数
-function check_extension(n, carrier, stop, x, y, ribi, w, h) {
+// ribi は向きの方角（南 4・東 2・北 1・西 8）。w, h はその向きで占める升の数。
+// bay があれば、建物の空いた口の升へ外から道を引き、行き止まりに車庫 bay を置く（3×3 の格納庫）
+function check_extension(n, carrier, stop, x, y, ribi, w, h, bay) {
   local d = building_of(n);
   if (d == null) return "desc が無い";
   local s = building_of(stop);
@@ -207,7 +208,20 @@ function check_extension(n, carrier, stop, x, y, ribi, w, h) {
     if (j > y2) y2 = j;
   }
   if (x2 < 0) return "置いた物が無い";
-  return (x2 - x1 + 1 == w && y2 - y1 + 1 == h) ? null : "占める升が " + (x2 - x1 + 1) + "x" + (y2 - y1 + 1) + "（要るのは " + w + "x" + h + "）";
+  if (x2 - x1 + 1 != w || y2 - y1 + 1 != h) return "占める升が " + (x2 - x1 + 1) + "x" + (y2 - y1 + 1) + "（要るのは " + w + "x" + h + "）";
+  if (bay == null) return null;
+  local b = building_of(bay);
+  if (b == null) return "車庫 " + bay + " の desc が無い";
+  local open = [];
+  for (local j = y1; j <= y2; j++) for (local i = x1; i <= x2; i++)
+    if (name_of(at(i, j).find_object(mo_building)) != n) open.append([i, j]);
+  if (open.len() != 1) return "空いた升が " + open.len() + " つ";
+  local mx = open[0][0], my = open[0][1];
+  e = line(way_of(carrier), mx + mx - (x1 + x2) / 2, my + my - (y1 + y2) / 2, mx, my);
+  if (e != null) return "build_way(口の升): " + e;
+  e = err(command_x.build_depot(pl, c(mx, my), b));
+  if (e != null) return "build_depot: " + e;
+  return expect(at(mx, my).find_object(mo_depot_air), bay);
 }
 
 // 街の建物・名所・役場・本社: 1 文字目は気候の制限を外す、2 文字目は向き
