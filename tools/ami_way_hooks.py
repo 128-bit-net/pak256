@@ -460,12 +460,23 @@ def fixed_drawbridge(spec):
 
 def canal_deck_dat(text, kind):
     """AMI の並びから作った dat を、高架の運河・運河の橋の物にする（#1276）。橋は、柱を手前の絵として描かせる（pillar_asymmetric）。
-    柱は升の両端に立つので、下を直角にくぐる車両より手前になる。"""
+    柱は升の両端に立つので、下を直角にくぐる車両より手前になる。
+    船着き場を置ける升（直線と行き止まり）には、手前の絵（手前の欄干）を持たせない（#1308）。本体は way・橋の手前の絵を建物より後に描くので、
+    欄干が船着き場の板の上に重なる。欄干は奥の絵にも描いてあるので、船着き場の無い升の見え方は変わらない。曲がり・斜め・坂は手前の絵のまま。
+    絵の抜けではないので戻さない。橋は手前の絵の行を消すと makeobj が警告するので、空のセル（行 0・列 9）を指す。"""
+    if kind == "canal_elevated":
+        out, count = re.subn(r"(?m)^frontimage\[(?:ns|ew|n|s|e|w)\]\[\d\]=.*\n", "", text)
+        if count != 12:  # 6 つの向き × 夏・雪
+            raise ValueError(f"高架の運河の dat の直線と行き止まりの手前の絵の行が 12 行でない: {count}")
+        return out
     if kind != "canal_bridge":
         return text
     out, count = re.subn(r"(?m)^(pillar_distance=\d+)$", r"\1\npillar_asymmetric=1", text)
     if count != 1:
         raise ValueError(f"橋の dat の pillar_distance の行が 1 行でない: {count}")
+    out, count = re.subn(r"(?m)^(frontimage\[(?:ns|ew)\]\[\d\]=[^.\s]+\.)\d+\.\d+", r"\g<1>0.9", out)
+    if count != 4:  # 2 つの向き × 夏・雪
+        raise ValueError(f"運河の橋の dat の直線の手前の絵の行が 4 行でない: {count}")
     return out
 
 

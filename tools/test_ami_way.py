@@ -2702,14 +2702,31 @@ class BridgeFrontTest(unittest.TestCase):
             ami_way_hooks.bridge_front("frontimage[ns][0]=a.0.9,-128,-64")
 
     def test_canal_bridge_columns_are_in_front(self):
-        """運河の橋の柱は升の両端に毎升立つので、下をくぐる車両より手前に描かせる（#1276）"""
-        text = "obj=bridge\npillar_distance=1\ncost=5\n"
-        self.assertEqual(ami_way_hooks.canal_deck_dat(text, "canal_bridge"), "obj=bridge\npillar_distance=1\npillar_asymmetric=1\ncost=5\n")
+        """運河の橋の柱は升の両端に毎升立つので、下をくぐる車両より手前に描かせる（#1276）。直線の手前の絵は空のセル（#1308）"""
+        fronts = "".join(f"frontimage[{d}][{n}]=a.{n * 8 + 4}.2,-128,-64\n" for d in ("ns", "ew") for n in (0, 1))
+        text = "obj=bridge\npillar_distance=1\n" + fronts + "frontramp[n][0]=a.5.0,-128,-64\n"
+        out = ami_way_hooks.canal_deck_dat(text, "canal_bridge")
+        self.assertIn("\npillar_distance=1\npillar_asymmetric=1\n", out)
+        self.assertEqual(out.count("=a.0.9,-128,-64"), 4)
+        self.assertIn("frontramp[n][0]=a.5.0,", out)
         self.assertEqual(ami_way_hooks.canal_deck_dat(text, "road_bridge"), text)
         with self.assertRaises(ValueError):
             ami_way_hooks.canal_deck_dat("obj=bridge\n", "canal_bridge")
         with open(os.path.join(ami_way.INFRA, "canal", "pak256_canal_bridge", "pak256_canal_bridge.dat"), encoding="utf-8") as f:
-            self.assertIn("\npillar_distance=1\npillar_asymmetric=1\n", f.read())
+            dat = f.read()
+        self.assertIn("\npillar_distance=1\npillar_asymmetric=1\n", dat)
+        self.assertEqual(len(re.findall(r"(?m)^frontimage\[(?:ns|ew)\]\[\d\]=pak256_canal_bridge\.0\.9,", dat)), 4)
+
+    def test_canal_elevated_has_no_front_on_wharf_tiles(self):
+        """船着き場を置ける直線と行き止まりは、手前の欄干が板の上に重ならないように、手前の絵を持たない（#1308）"""
+        with open(os.path.join(ami_way.INFRA, "canal", "pak256_canal_elev", "pak256_canal_elev.dat"), encoding="utf-8") as f:
+            dat = f.read()
+        self.assertNotRegex(dat, r"(?m)^frontimage\[(?:ns|ew|n|s|e|w)\]\[")
+        self.assertRegex(dat, r"(?m)^frontdiagonal\[sw\]\[0\]=")
+        self.assertRegex(dat, r"(?m)^frontimageup\[12\]\[0\]=")
+        self.assertRegex(dat, r"(?m)^frontimage\[sw\]\[0\]=")
+        with self.assertRaises(ValueError):
+            ami_way_hooks.canal_deck_dat("obj=way\n", "canal_elevated")
 
     def test_canal_deck_underside_matches_the_road_deck(self):
         """高架の運河・運河の橋の床の下面と側面は、道路の高架の桁と同じ（柱の頭の梁がそこに付く。#1276）"""
