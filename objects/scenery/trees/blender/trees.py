@@ -250,7 +250,6 @@ def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width
     """core: 奥の暗い芯の半径（m）、zb: 枝の始まる高さ（H の倍率）、prof(s): 枝の長さ（s は 0 下〜1 上）、most: 一番下の段の枝の数、width: 房の幅の足し分"""
     H = H0 * k
     zb = H * zb
-    edge = 0.62 if look == "snow" else 0.12
     T.limb([(0, 0, 0), (0, 0, H * 0.4), (0, 0, H * 0.85)], r, r * 0.3, bark)
     n = 10
     ring = [(math.cos(2 * math.pi * i / n) * core * k, math.sin(2 * math.pi * i / n) * core * k, zb + 0.3) for i in range(n)] + [(0, 0, H * 0.94)]
@@ -266,7 +265,7 @@ def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width
             phi = off + 2 * math.pi * (j + T.rnd.uniform(-0.18, 0.18)) / per
             T.white = lerp(*CONIFER_SNOW, ramp(math.cos(phi - math.pi / 4), -0.15, 0.65))      # 画面の右を向く枝ほど陰の色
             T.bough(phi, z + T.rnd.uniform(-0.2, 0.2) * H / layers, 0.05, ln * q,
-                    2 * math.pi * ln * 0.62 / per + width * k, rise + 0.5 * s, droop, ci * g, ct * g, 4, 0.8, edge)
+                    2 * math.pi * ln * 0.62 / per + width * k, rise + 0.5 * s, droop, ci * g, ct * g, 4, 0.8)
     T.white = CONIFER_SNOW[0]
     n = 7
     tip_w = max(tip_w, 0.20 / k) if k < 0.7 else tip_w            # 若木の梢が、縮めて途切れない太さ

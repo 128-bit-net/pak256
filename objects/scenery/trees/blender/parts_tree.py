@@ -223,7 +223,7 @@ class Tree:
             self.limb(path, r2, tip, col, 5, cap)
 
     # ---------- 針葉樹の枝の房（植林地の木と同じ作り） ----------
-    def bough(self, phi, zb, r0, ln, w, rise, droop, c_in, c_tip, teeth, soft, edge=0.12):
+    def bough(self, phi, zb, r0, ln, w, rise, droop, c_in, c_tip, teeth, soft, edge=0.62):
         """幹から外へ伸びて垂れる、山形の断面の葉の面。縁は teeth 個の小枝の歯。edge: 縁の小枝の雪の載りやすさ（小さいと縁に緑が残る）"""
         cx, cy = math.cos(phi), math.sin(phi)
         n = teeth * 2

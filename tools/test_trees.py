@@ -375,11 +375,11 @@ class TreeTableTest(unittest.TestCase):
                 self.assertLess(max(rows.values()), img.height // CELL)
                 self.assertEqual(sorted(rows), list(range(n)))
                 self.assertNotEqual(rows[n - 1], rows[0], "雪は夏と別の行")
+                if name in ("cedar", "spruce"):
+                    self.assertEqual(rows[2], rows[0], f"{name} の冬は夏の行")
                 if name in TEMPERATE_TRIO:
                     self.assertEqual(n, 5)
-                    if name == "cedar":
-                        self.assertEqual(rows[2], rows[0], "スギの冬は夏の行")
-                    else:
+                    if name != "cedar":
                         self.assertNotEqual(rows[2], rows[0], "落葉樹の冬は夏と別の行")
 
     def test_distinct_rows_look_different(self):
@@ -404,12 +404,13 @@ class TreeTableTest(unittest.TestCase):
                         self.assertLess(a, b * 0.5, f"{name} season {season} が葉を落としていない")
                     for season in (1, 3):  # 秋・春は葉があって、夏と色が違う
                         self.assertGreater(differing_pixels(img, rows[0], rows[season], AGES - 1), 500)
-                if name in ("cedar", "spruce"):
-                    self.assertEqual(rows[2], rows[0], f"{name} の冬は夏の行")
-                if name in ("zelkova", "birch"):  # 冬は雪が無く、雪の行には雪がある
+                # 雪は雪の絵（season が最後の行）だけに載る。ほかの行に雪の色があれば、温帯の冬に雪が出る
+                for season, row in rows.items():
                     for age in range(AGES):
-                        self.assertEqual(snow_pixels(img, rows[2], age), 0, f"{name} age {age} の冬に雪の色がある")
-                        self.assertGreater(snow_pixels(img, rows[4], age), 10, f"{name} age {age} の雪の絵に雪が無い")
+                        if row == rows[max(rows)]:
+                            self.assertGreater(snow_pixels(img, row, age), 10, f"{name} age {age} の雪の絵に雪が無い")
+                        else:
+                            self.assertEqual(snow_pixels(img, row, age), 0, f"{name} season {season} age {age} に雪の色がある")
 
 
 class ClimateCoverageTest(unittest.TestCase):
