@@ -4,7 +4,7 @@
 
 今の場所（cwd）が出力先になる（sheetlib が src256/・work256/ を cwd の下に作る）。
 環境変数 AMI_ADDON は AMI の addons/ami、PAK256_WAY_SPEC は way.json、SHEET_PAK_SIZE は 256。
-描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・canal・monorail・monorail_elevated・monorail_bridge・monorail_tunnel・
+描き分けの種類は way.json の kind（road・track・elevated・bridge・tunnel・canal・canal_elevated・canal_bridge・monorail・monorail_elevated・monorail_bridge・monorail_tunnel・
 road_elevated・road_bridge・road_tunnel・tram・tram_catenary・catenary・crossing・canal_crossing・rail_crossing）。車庫（depot）は描かない（objects/station/depots/blender/render_depots.py。#956）。
 way.json の dims と橋の pier_box は、cwd の dims.json に書いて SHEET_DIMS で渡す（寸法は import render で決まるので、その前）。
 AMI の render.py は読み込むだけなら描かないので、手本の描き分けを写し、名前と way.json の指定だけを差し替えて描く。
@@ -23,6 +23,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_canal_deck  # noqa: E402  高架の運河と運河の橋（#1276）
 import ami_way_canal_tunnel  # noqa: E402  運河のトンネルの水面（#1222）
 import ami_way_crossing  # noqa: E402  踏切と架線の部品（#955）
 import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
@@ -688,8 +689,8 @@ def pier_sheets(name):
     道路は AMI の道路の橋脚（render.py の ami_pier_road）と同じ位置と持ち分、線路は基準面を動かさず上端だけを下げる。
     差し替え: 柱の下端を返す関数（AMI の _pier_top_bottom。地面の高さにする）と、_legs を描く間の梁（_pier_cap）。"""
     across = SPEC["pier_box"][0] / UNIT_M
-    road = SPEC["kind"] == "road_elevated"
-    kwargs = (dict(anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE, style="road",
+    road = SPEC["kind"] in ("road_elevated", "canal_elevated")  # 運河も、絵の基準の高さと斜めの幅の縮み方が道路と同じ
+    kwargs = (dict(anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP if SPEC["kind"] == "road_elevated" else 0.0, diag_k=R.DIAG_EDGE, style="road",
                    mat_skin=render.ROAD_MAT_SKIN) if road else dict(mat_skin=render.TRACK_PIER_SKIN))
     # 柱は床の基準面（線路はレールを drop px 下げる）で動かさず、上端だけを同じ分下げる（pak256 #499）。基準面で動かすと
     # 形が画面の手前へずれて下端が地面より下になり、手前の端の柱が持ち分の菱形で欠けた
@@ -1185,6 +1186,11 @@ def deck_target(name, kind, mask):
         return lambda: (mask(lambda: R.track_sheet(name)), check(), deck(), piers())
     if kind == "canal_tunnel":
         return canal_tunnel(name, mask)
+    if kind in ("canal_elevated", "canal_bridge"):
+        ami_way_surface.install_canal(R, SPEC["look"], sloped=True)  # 水面と笠石の材質。地上の運河と同じ
+        draw = ami_way_canal_deck.install(R, name, kind == "canal_bridge")
+        piers = pier_sheets(name) if kind == "canal_elevated" else lambda: None
+        return lambda: (mask(draw), piers())
     if kind == "road_tunnel":
         profile = road_profile(name)
         surface = ami_way_surface.install_road(R, SPEC["look"], least=1) if "look" in SPEC else lambda: None  # 路面の材質（#988）。床の縁石や雪の差し替えより先に包む

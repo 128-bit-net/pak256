@@ -79,7 +79,7 @@ class LayoutTest(unittest.TestCase):
 
     def test_combos_do_not_overlap_the_rows_and_fit_the_map(self):
         combos = checkmap.combos()
-        self.assertEqual([c[0] for c in combos], list(range(1, 9)))
+        self.assertEqual([c[0] for c in combos], list(range(1, 10)))
         self.assertGreater(min(x for _, _, x, _ in combos), checkmap.X_END)
         for n, _, x, y in combos:
             self.assertGreaterEqual(min(x, y), 15)
@@ -147,7 +147,7 @@ class ComboWiringTest(unittest.TestCase):
 
     def test_snapshot_covers_every_combo(self):
         rects = checkmap.combo_rects()
-        self.assertEqual(len(rects), 16)
+        self.assertEqual(len(rects), 18)
         query = checkmap.cell_query([], rects)
         for n, _, x, y in checkmap.combos():
             for dx in (0, checkmap.SNOW_DX):

@@ -23,7 +23,7 @@ import datgen  # noqa: E402
 
 # 絵を指すキー。値はセルの参照か `-`（絵なし）。絵でないキー（貨物の名前・数）は NOT_PICTURES に名指しする
 PICTURE_KEY = re.compile(r"(?i)^[a-z_]*(image|icon|cursor|pillar|ramp|start|diagonal)")
-NOT_PICTURES = ("freightimagetype", "pillar_distance")  # 値は貨物の名前・橋脚の間隔
+NOT_PICTURES = ("freightimagetype", "pillar_distance", "pillar_asymmetric")  # 値は貨物の名前・橋脚の間隔・橋脚を手前に描くか
 REF_RE = re.compile(r"^(?:>\s*)?((?:[\w\-]+/|\./)*[\w\-]+)\.(\d+)\.(\d+)(?:,\s*-?\d+\s*,\s*-?\d+)?$")
 TRANSPARENT = (231, 255, 255)  # makeobj が透明にする色
 
@@ -46,7 +46,7 @@ INTENTIONAL = [
     ("pak256_office_tower_curved", "frontimage", 20, "一番奥の升（西向きを除く）は屋上だけ、東向きと西向きの前の広場の側の升は広場と低層部の庭だけで、夜の灯りが無い（#1052）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
-      for w in ("narrow_rail", "rail", "road", "wide_rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),
+      for w in ("narrow_rail", "rail", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 4, _MONO_BRIDGE)
       for key in ("frontimage", "frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 8, _MONO_BRIDGE)
@@ -54,6 +54,8 @@ INTENTIONAL = [
     *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev")),
     *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
+    *(("pak256_canal_elev", key, n, "画面で縦に延びる斜めは、船と重ならないので欄干を全部奥の絵に描く（#1276）")
+      for key, n in (("frontimage", 4), ("frontdiagonal", 6))),
     ("pak256_refinery", "frontimage", 24, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
