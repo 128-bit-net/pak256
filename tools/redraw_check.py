@@ -132,6 +132,7 @@ SCRIPTS = (
     "objects/station/rail_stops/draw_stops.py",
     "objects/station/road_stops/draw_stops.py",
     "objects/station/station_houses/draw_houses.py",
+    "objects/station/station_plaza/draw_plaza.py",
     "objects/station/tram_stops/draw_stops.py",
     "objects/station/wide_stops/draw_stops.py",
     "objects/vehicle/air/draw_aircraft.py",
@@ -165,6 +166,7 @@ LIBRARIES = (
     "objects/smoke/smoke_spec.py",  # 煙の値の表（draw_smoke.py・blender/ のモデルと縮め方・検査が読む）
     "objects/station/rail_stops/layout.py",  # 線路の駅の寸法（blender/ のモデルと検査が読む）
     "objects/station/station_houses/house_layout.py",  # 駅舎の寸法と向き（draw_houses.py・blender/ のモデル・検査が読む）
+    "objects/station/station_plaza/plaza_layout.py",  # 駅前広場の部品の寸法・目地（draw_plaza.py・blender/ のモデル・検査が読む）
 )
 
 

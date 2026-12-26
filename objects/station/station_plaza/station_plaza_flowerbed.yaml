@@ -1,0 +1,25 @@
+# 駅前広場の部品（#1302）。この表は draw_plaza.py、PNG は blender/render_plaza.py が書き出す。
+obj: building
+name: pak256_station_plaza_flowerbed
+copyright: pak256.LongScale チーム
+# 駅前広場の舗装の上の花壇とベンチ
+type: extension
+waytype: track
+enables_pax: 1
+enables_post: 1
+level: 1
+intro_year: 1900
+needs_ground: 1
+noinfo: 1
+dims: 1,1,4
+icon: "> station_plaza_flowerbed.2.0"
+cursor: station_plaza_flowerbed_cursor.0.0,0,-16
+backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは線路の駅のある側（0 北・1 西・2 南・3 東）
+  0:
+    0: {0: {0: {0: {0: station_plaza_flowerbed.0.0, 1: station_plaza_flowerbed.1.0}}}}
+  1:
+    0: {0: {0: {0: {0: station_plaza_flowerbed.0.1, 1: station_plaza_flowerbed.1.1}}}}
+  2:
+    0: {0: {0: {0: {0: station_plaza_flowerbed.0.2, 1: station_plaza_flowerbed.1.2}}}}
+  3:
+    0: {0: {0: {0: {0: station_plaza_flowerbed.0.3, 1: station_plaza_flowerbed.1.3}}}}

@@ -28,9 +28,9 @@ FOLDER_WAYTYPE = {"road_stops": "road", "rail_stops": "track", "tram_stops": "tr
 
 
 def stops():
-    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest が見る。"""
+    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest、駅前広場（objects/station/station_plaza/）は PlazaTest が見る。"""
     for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.yaml"), recursive=True)):
-        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses"):
+        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses", "station_plaza"):
             continue
         with open(p, encoding="utf-8") as f:
             yield p, yaml.safe_load(f)
@@ -665,7 +665,7 @@ class SnowArtTest(unittest.TestCase):
         from PIL import Image
         for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.png"), recursive=True)):
             name = os.path.basename(p)[:-4]
-            if os.path.basename(os.path.dirname(p)) == "station_houses":  # 駅舎は行の並びが違う（StationHouseTest が雪の絵を見る）
+            if os.path.basename(os.path.dirname(p)) in ("station_houses", "station_plaza"):  # 駅舎と広場は行の並びが違う（StationHouseTest・PlazaTest が雪の絵を見る）
                 continue
             if name.endswith("_cursor"):  # カーソルはシートから組んだ 1 枚（test_station_cursors.py が見る）
                 continue
@@ -702,7 +702,8 @@ class LevelTest(unittest.TestCase):
               "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
-              "station_house_small": 2, "station_house_large": 8}
+              "station_house_small": 2, "station_house_large": 8,
+              **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")}}
 
     def test_levels(self):
         found = {}
@@ -767,6 +768,86 @@ class StationHouseTest(unittest.TestCase):
                     self.assertNotEqual(cells[0], cells[1], f"{key} {col} 列の雪の絵が夏と同じ")
                     self.assertTrue(len(cells[2]) > 1 and len(cells[3]) > 1, f"{key} {col} 列の夜の灯りが無い")
         self.assertEqual(seen, ["station_house_small", "station_house_large"])
+
+    def test_listed_in_docs(self):
+        with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
+            doc = f.read()
+        for _D, _base, key, d in self.load():
+            row = [ln for ln in doc.splitlines() if re.match(r"\|\s*`%s`\s*\|" % d["name"], ln)]
+            self.assertEqual(len(row), 1, f"{key}: stations.md の表に無い")
+
+
+class PlazaTest(unittest.TestCase):
+    """駅前広場の部品（#1302）の表とシート。物の一覧とシートの行は station_plaza/plaza_layout.py。"""
+
+    NAMES = ["station_plaza" + k for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")]
+
+    def load(self):
+        base = os.path.join(ROOT, "objects", "station", "station_plaza")
+        spec = importlib.util.spec_from_file_location("plaza_layout", os.path.join(base, "plaza_layout.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for key in mod.PLAZAS:
+            with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
+                yield mod, base, key, yaml.safe_load(f)
+
+    def test_ground_and_colors(self):
+        """升の地面の画素は全部不透明（並べた境に芝が出ない）で、舗装の灰色は赤紫に寄らない。"""
+        import numpy as np
+        from PIL import Image
+        import tile_art
+        from test_greys import LIMIT, pink_ratio
+        inside = tile_art.shape()
+        for D, base, key, _ in self.load():
+            back = D.rows(key)[0]
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            self.assertLess(pink_ratio(im), LIMIT, key)
+            for row in (back, back + 1):
+                for i in range(4):
+                    alpha = np.asarray(im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256)))[..., 3]
+                    self.assertTrue((alpha[inside] == 255).all(), f"{key} {i} 列 {row} 行の升の地面に透けた画素がある")
+
+    def test_street_lamp_glow(self):
+        """街灯は、4 つの向き × 夏・雪の front に、足元の淡い光がある（#1126 と同じ作り）。"""
+        from PIL import Image
+        import lights
+        lit = []
+        for D, base, key, _ in self.load():
+            front = D.rows(key)[1]
+            if front is None:
+                continue
+            lit.append(key)
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            for row in (front, front + 1):
+                for i in range(4):
+                    part = im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256))
+                    faint = sum(1 for p in part.get_flattened_data()
+                                if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
+                    self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
+        self.assertEqual(lit, ["station_plaza_lamp"])
+
+    def test_tables_and_sheets(self):
+        from PIL import Image
+        seen = []
+        for D, base, key, d in self.load():
+            seen.append(key)
+            back, front, icon = D.rows(key)
+            self.assertEqual((d["name"], d["obj"], d["type"], d["waytype"], str(d["dims"])), ("pak256_" + key, "building", "extension", "track", "1,1,4"))
+            self.assertTrue(d["enables_pax"] and d["enables_post"] and d["needs_ground"])
+            layers = [("backimage", back)] + ([("frontimage", front)] if front is not None else [])
+            for layer, top in layers:
+                for i in range(4):
+                    self.assertEqual(d[layer][i][0][0][0][0], {s: f"{key}.{top + s}.{i}" for s in (0, 1)}, f"{key}: {layer}[{i}]")
+            self.assertEqual("frontimage" in d, front is not None, key)
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGB")
+                self.assertEqual(im.size, (256 * 4, 256 * (icon + 1)), key)
+                for col in range(4):
+                    cells = [im.crop((col * 256, r * 256, col * 256 + 256, r * 256 + 256)).tobytes() for r in (back, back + 1)]
+                    self.assertNotEqual(cells[0], cells[1], f"{key} {col} 列の雪の絵が夏と同じ")
+        self.assertEqual(sorted(seen), sorted(self.NAMES))
 
     def test_listed_in_docs(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
