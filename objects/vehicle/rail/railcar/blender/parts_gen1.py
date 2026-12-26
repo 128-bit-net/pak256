@@ -8,7 +8,7 @@
   下に描く色は灰）。腰（車体の下端から窓の下 0.45m）は淡い灰の決まった色（#761 の見本は、気動車はクリームに緑、客車は暗い緑に黄土）。
   世代の見分けは帯の色でなく、屋根・窓・前面・黒い台車で付ける（docs/player-color.md）。
 - 気動車の前面は 3 枚窓で、前照灯は屋根の前の端の上に 1 つ（夜に光るのは前の端の腰の小さい 2 灯。屋根の灯具は光らせない。#963。世代 2 は 2 枚窓・腰に 2 灯）。付随車・客車の端は貫通戸だけ（幌は無い）。
-- 台車は黒い（世代 2 は灰）。狭軌の気動車は台車を持たない 2 軸。屋根の真ん中に小さな通風器の列。
+- 台車は黒い（世代 2 は灰）。狭軌の気動車は台車を持たない 2 軸。屋根は丸い通風器の列と、間の継ぎ目。気動車だけ、機関の上に排気筒と煤（付随車はそこも通風器。#1243）。
 夜の灯り（#963。Car(lights=True)。5 両とも）: 客室の側窓（上の端の WIN_EDGE は元のガラス）と、気動車の前の端の前照灯・
   後ろの端の尾灯を光らせる。前面・運転室の側窓・戸の窓は光らせない。
 連結のすき間（#815）: 車体を前後で gap.GAP_TRIM_M ずつ短く描く（gap.trim_ends。連結器の頭は端に残す）。L（length × 1.65m）は変えない。
@@ -46,12 +46,14 @@ CLERE_TOP_RISE = 0.04    # 段の上の屋根の、段の肩から頂までの�
 CLERE_END_M = 1.25       # 段の端の、車体の端からの距離（両端のデッキの上は下の屋根だけ）
 PLAYER_END_CAP_M = 0.15  # 妻・前面の、肩（eave）から下のこの幅を会社の色にせず屋根の色にする（連結の継ぎ目で、すき間から会社の色の点線がのぞかないように。#814）
 
-# 描き込み（#1243。Car(detail=(...)) に名前を渡した車だけに付く。省くと今までの絵のまま）
-DETAILS = ("seams", "vents", "exhaust", "boxes", "sill", "gangway")
-ROOF_PITCH = 3.0         # 通風器の間隔（標準軌の 20m の車体での m）。継ぎ目はその間
+# 屋根の描き込み（#1243）。長さは標準軌の 20m の車体での m（床〜屋根の比 ka で拡げ縮める）
+ROOF_PITCH = 3.0         # 通風器の間隔。継ぎ目はその間
+ROOF_END = 2.0           # 一番端の通風器の、車両の端からの距離の下限（近いと屋根の上の前照灯とくっついて見える）
 SEAM_K = 0.82            # 継ぎ目の濃さ（屋根の色の倍率）
-VENT2 = (0.392, 0.391, 0.377)   # 大きい通風器の灰（roof_parts.VENT は、この暗い屋根の上で桃色に 1 段転ぶ画素があった）
+VENT = (0.392, 0.391, 0.377)   # 大きい通風器の灰（roof_parts.VENT は、この暗い屋根の上で桃色に 1 段転ぶ画素があった）
 VENT_R = 0.40            # 通風器の半径（約 5.5px）
+EXH_R = 0.30             # 排気筒の半径
+ROOF_OUT = 0.14          # 通風器・排気筒の、屋根の頂からの高さ（屋根の上の前照灯より低く、外接の上端を変えない）
 SOOT = (1.7, 1.15, 0.5)  # 排気筒のまわりの煤（前後の半径・左右の半径・真ん中の濃さ。見える所は約 10px）
 
 
@@ -59,7 +61,7 @@ class Car:
     """1 両の大きさと形の値。dims は各モデルの定数（実物の m）"""
 
     def __init__(self, length_m, width_m, height_m, floor_m, bogie_width_m, max_half_m=None, two_axle=False, waist_m=None, end_out=0.03,
-                 clerestory=False, lights=False, lit_grow=0.0, detail=()):
+                 clerestory=False, lights=False, lit_grow=0.0):
         self.L = V.length_units(length_m) * V.M_PER_UNIT
         self.HW = width_m / 2
         hw = self.HW if max_half_m is None else min(self.HW, max_half_m)
@@ -78,10 +80,6 @@ class Car:
         self.lights = lights           # 夜の灯り（#963）
         # 光る窓の上下の端を外へ広げる量（m）。端が画素の 2/3 だけを覆う高さの車両は、四隅が画素の 4/9 になって光らず、夜に角の欠けた窓になるので、標本 1 つ分（0.047m）広げて画素の境にそろえる
         self.lit_grow = lit_grow
-        unknown = set(detail) - set(DETAILS)
-        if unknown:
-            raise ValueError(f"知らない描き込み: {sorted(unknown)}")
-        self.detail = frozenset(detail)   # 描き込み（#1243。DETAILS の名前）
 
     def z(self, z):
         """標準軌の車体の高さ z を、この車両の高さに直す"""
@@ -97,7 +95,8 @@ def materials(colors):
     m["waist"] = mat("g1_waist", WAIST_GRAY, rough=0.45, spec=0.5)   # 腰の淡い灰（#761 では今の絵の帯の色）
     m["roof"] = mat("g1_roof", colors["roof"], rough=0.75, noise=(3.0, 0.05), bump=(60, 0.05))
     m["clere"] = mat("g1_clere", (0.035, 0.035, 0.035), rough=0.7)   # 二重屋根の段の側面（暗い。段の陰に見せる。#815）
-    m["vent"] = mat("g1_vent", tuple(c * 1.2 for c in colors["roof"]), rough=0.6)   # 屋根より少し明るい（暗いと屋根のしみに見える）
+    m["vent"] = mat("g1_vent", VENT, rough=0.6, spec=0.3)   # 屋根より明るい（暗いと屋根のしみに見える）
+    m["slot"] = mat("g1_slot", SLOT, rough=0.7)              # 排気筒
     m["glass"] = mat("g1_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
     m["dark"] = mat("g1_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["beam"] = mat("g1_beam", (0.03, 0.03, 0.033), rough=0.6, noise=(4.0, 0.06))
@@ -110,28 +109,21 @@ def materials(colors):
     return m
 
 
-def detail_materials(c, m, colors):
-    """描き込みの材質（#1243）。継ぎ目と煤は屋根の丸い面だけに塗る（軒の縁と妻の上端は無地の m["roof"] のまま）"""
-    d = {}
-    exhaust, _, seams = roof_layout(c)
-    soot = ((exhaust, SOOT[0] * c.ka, SOOT[1] * c.HW / 1.4, SOOT[2]),) if "exhaust" in c.detail else ()
-    marks = roof_marks(colors["roof"], seams=seams if "seams" in c.detail else (), soot=soot, seam_k=SEAM_K)
-    d["roof_top"] = mat("g1_roof_top", colors["roof"], rough=0.75, noise=(3.0, 0.05), bump=(60, 0.05), base_node=marks)
-    d["vent2"] = mat("g1_vent2", VENT2, rough=0.6, spec=0.3)
-    d["slot"] = mat("g1_slot", SLOT, rough=0.7)
-    d["case"] = mat("g1_case", (0.13, 0.13, 0.13), rough=0.6)               # 床下の機器の箱（黒い台車・機関より明るい）
-    d["line"] = mat("g1_line", PLAYER_UNDER, rough=0.45, spec=0.5)          # 窓の下の線・貫通扉（会社の色。車体の 1 段下）
-    return dict(m, **d)
-
-
-def roof_layout(c):
-    """屋根の並び（描いた絵での x）: 排気筒の x、通風器の x の列、継ぎ目の x の列。通風器は真ん中から前後対称で、
-    排気筒は機関の上（真ん中のすぐ前）の 1 つと置き換える。継ぎ目は通風器の間"""
+def roof_layout(c, engine):
+    """屋根の並び（描いた絵での x）: (通風器の列, 継ぎ目の列, 排気筒か None)。通風器は真ん中から前後対称で、継ぎ目はその間。
+    数は車体の端から ROOF_END より内側に収まるだけ（標準軌・広軌は 6、狭軌は 3）。機関のある車は、機関の上（真ん中か、そのすぐ前）の 1 つを排気筒に替える"""
     mid, pitch = -c.L / 2, ROOF_PITCH * c.ka
-    n = max(1, int((c.L / 2 - 1.2 * c.ka) / pitch + 0.5))   # 片側の通風器の数
-    vents = [mid + sgn * (k + 0.5) * pitch for sgn in (1, -1) for k in range(n)]
-    exhaust = vents[0]
-    return exhaust, [x for x in vents if "exhaust" not in c.detail or x != exhaust], [mid + k * pitch for k in range(-n + 1, n)]
+    n = int((c.L - 2 * ROOF_END * c.ka) / pitch) + 1
+    vents = [mid + (k - (n - 1) / 2) * pitch for k in range(n)]
+    seams = [mid + (k - n / 2) * pitch for k in range(1, n)]
+    return vents, seams, vents.pop(n // 2) if engine else None
+
+
+def roof_top_mat(c, colors, seams, exhaust):
+    """屋根の丸い面の材質: 屋根の灰に継ぎ目と煤を塗る（軒の縁と妻の上端は無地の m["roof"]）"""
+    soot = () if exhaust is None else ((exhaust, SOOT[0] * c.ka, SOOT[1] * c.HW / 1.4, SOOT[2]),)
+    return mat("g1_roof_top", colors["roof"], rough=0.75, noise=(3.0, 0.05), bump=(60, 0.05),
+               base_node=roof_marks(colors["roof"], seams=seams, soot=soot, seam_k=SEAM_K))
 
 
 def lit(m):
@@ -206,9 +198,6 @@ def _end(c, P, m, sgn, cab):
             box(f"ws{tag}{i}", xa, xb, yc - hw, yc + hw, z(2.05), z(2.85), m["dark"], bevel=0.02, parent=P)
             xa, xb = xr(-0.01, wg)
             box(f"wsg{tag}{i}", xa, xb, yc - hw + 0.05, yc + hw - 0.05, z(2.1), z(2.8), m["glass"], parent=P)
-        if "gangway" in c.detail:   # 真ん中の窓を貫通扉に見せる（窓の上下の、窓と同じ幅の 1 段暗い面。窓に桟は足さない。面は車体・腰の帯・窓の枠のどれとも同じ平面にしない）
-            xa, xb = xr(-0.02, wf * 0.4)
-            box(f"gw{tag}", xa, xb, -0.215 * bw, 0.215 * bw, c.waist - 0.02, z(3.0), m["line"], parent=P)
         # 前照灯 1 つ。屋根の前の端の上に載せた筒（暗い）と、前を向く淡い面（発光なし）。1930 年ごろの屋根の上の前照灯で、
         # 世代 2（腰に 2 灯）と前面で分かれる。幕板に貼った案は、3 倍でも灯りと読めなかった
         r = 0.17 * min(1.0, c.ka)
@@ -286,9 +275,8 @@ def build_car(variant, c, kind, colors):
     P = pivot("gen1", (heading[0] * front, heading[1] * front, -drop), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
     m = lit(materials(colors)) if c.lights else materials(colors)
-    if c.detail:
-        m = detail_materials(c, m, colors)
-    roof_top = m["roof_top"] if c.detail & {"seams", "exhaust"} else m["roof"]
+    vents, seams, exhaust = roof_layout(c, kind == "railcar")
+    roof_top = roof_top_mat(c, colors, seams, exhaust)
     z = c.z
     L, bw = c.L, c.BW
     rise = min(0.3, 0.3 * c.ka)   # 屋根の肩から頂。指数 4（世代 2 の 10 より丸い）。指数 3 は真横の向きで外接の上端が 2px 下がった
@@ -302,27 +290,20 @@ def build_car(variant, c, kind, colors):
     if c.clerestory:
         # 二重屋根（#815）: 下の屋根は今の屋根を肩から CLERE_LOW_M で平らに切った形。真ん中に暗い側面の段と、その上の丸い屋根（頂は c.H）
         low = [(y, min(z, eave + CLERE_LOW_M)) for y, z in roof_profile(bw + 0.03, eave, rise, 4.0)]
-        extrude_roof("roof", low, -L + XE - c.end_out, -XE + c.end_out, m["roof"], P)
+        extrude_roof("roof", low, -L + XE - c.end_out, -XE + c.end_out, roof_top, P)
         cx0, cx1 = -L + XE + CLERE_END_M, -XE - CLERE_END_M
         ctop = c.H - CLERE_TOP_RISE
         box("clere", cx0, cx1, -CLERE_HW, CLERE_HW, eave + CLERE_WALL, ctop + 0.005, m["clere"], parent=P)
-        extrude_roof("clereroof", roof_profile(CLERE_HW + 0.03, ctop, CLERE_TOP_RISE, 4.0), cx0 - 0.03, cx1 + 0.03, m["roof"], P)
+        extrude_roof("clereroof", roof_profile(CLERE_HW + 0.03, ctop, CLERE_TOP_RISE, 4.0), cx0 - 0.03, cx1 + 0.03, roof_top, P)
     else:
         extrude_roof("roof", roof_profile(bw + 0.03, eave, rise, 4.0), -L + XE - c.end_out, -XE + c.end_out, roof_top, P)
     box("roofedge", -L + XE - c.end_out, -XE + c.end_out, -bw - 0.03, bw + 0.03, eave - 0.08, eave + 0.005, m["roof"], parent=P)
 
-    # 屋根の通風器（中心線の上の小さな円柱。屋根より少し暗い灰）
-    exhaust, vents, _ = roof_layout(c)
-    if "vents" in c.detail:
-        for i, vx in enumerate(vents):
-            disc(P, L, f"vent{i}", vx, VENT_R * min(1.0, c.ka), c.H - 0.04, c.H + 0.14, m["vent2"])
-    else:
-        n_vent = max(2, int(L // 3.3))
-        for i in range(n_vent):
-            vx = -2.5 * c.ka - i * (L - 5.0 * c.ka) / (n_vent - 1)
-            cyl(f"vent{i}", vx, 0, c.H + 0.02, 0.2 * min(1.0, c.ka), 0.16, "z", m["vent"], verts=16, parent=P)
-    if "exhaust" in c.detail:
-        disc(P, L, "exh", exhaust, 0.3 * min(1.0, c.ka), c.H - 0.04, c.H + 0.14, m["slot"])
+    # 屋根の中心線の上の、丸い通風器の列と排気筒（下の面は屋根の中。二重屋根の上の段の下の面 H − 0.04 と同じ高さにしない）
+    for i, vx in enumerate(vents):
+        disc(P, L, f"vent{i}", vx, VENT_R * c.ka, c.H - 0.03, c.H + ROOF_OUT, m["vent"])
+    if exhaust is not None:
+        disc(P, L, "exh", exhaust, EXH_R * c.ka, c.H - 0.03, c.H + ROOF_OUT, m["slot"])
 
     # 床下: 気動車は機関・燃料タンク、付随車・客車は水タンクと蓄電池の箱（台車の間）
     mid = -L / 2
@@ -334,16 +315,6 @@ def build_car(variant, c, kind, colors):
         cyl("water", mid + span * 0.4, 0.55 * c.kf, z(0.55), 0.28 * c.kf, span * 0.9, "x", m["engine"], verts=16, parent=P)
         box("battery", mid - span, mid - span * 0.2, -0.9 * c.kf, -0.2 * c.kf, z(0.4), z(0.84), m["engine"], bevel=0.04, parent=P)
 
-    if "boxes" in c.detail:   # 機器の箱 片側 2 つ（長さ約 10px。車体の裾から見えるのは約 2px）。機関の前に重ね、輪郭からはみ出さない
-        for s in (-1, 1):
-            for i, bx in enumerate((mid + span * 0.72, mid + span * 0.08)):
-                ya, yb = side_y(s, 1.04 * c.kf, -0.4 * c.kf, 0.0)
-                box(f"case{s}{i}", bx - 0.72 * c.ka, bx + 0.72 * c.ka, ya, yb, z(0.42), z(0.86), m["case"], bevel=0.03, parent=P)
-    if "sill" in c.detail:    # 窓の下の線（約 1px）。戸の面より内側なので、戸の所で切れる
-        for s in (-1, 1):
-            ya, yb = side_y(s, bw, -0.02, 0.012)
-            box(f"sill{s}", -L + XE + 0.05, -XE - 0.05, ya, yb, z(1.85), z(1.99), m["line"], parent=P)
-
     for s in (-1, 1):
         _side(c, P, m, s, kind)
     _end(c, P, m, 1, kind == "railcar")
@@ -352,8 +323,5 @@ def build_car(variant, c, kind, colors):
     gap.trim_ends(P, L)
     if c.lights:
         litwin.align(P, edge=False)   # 光る面を向きごとに画素の境にそろえる（斜めの向きで窓の列ごとの高さがそろわず、角が欠けていた。#1012）
-    shifts = {m["body"]: 0, m["door"]: PLAYER_DOOR_SHIFT}
-    if c.detail:
-        shifts[m["line"]] = -1
-    player_paint(P, shifts, end_cap=(eave - PLAYER_END_CAP_M, m["roof"]))
+    player_paint(P, {m["body"]: 0, m["door"]: PLAYER_DOOR_SHIFT}, end_cap=(eave - PLAYER_END_CAP_M, m["roof"]))
     return P

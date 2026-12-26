@@ -17,9 +17,7 @@ WIDTH_M = 2.8
 HEIGHT_M = 3.6
 FLOOR_M = 0.9
 BOGIE_WIDTH_M = 2.2
-DETAIL = ("seams", "vents", "exhaust", "boxes", "sill", "gangway")   # 描き込み（#1243。parts_gen1.DETAILS）
-CAR = Car(REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M, lights=True,
-          detail=DETAIL)   # 夜の灯り（#963）
+CAR = Car(REAL_LENGTH_M, WIDTH_M, HEIGHT_M, FLOOR_M, BOGIE_WIDTH_M, lights=True)   # 夜の灯り（#963）
 COLORS = {"roof": ROOF}   # 車体・戸は会社の色1、腰は淡い灰（#815。parts_gen1.py）
 
 
