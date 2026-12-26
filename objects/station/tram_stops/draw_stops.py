@@ -1,8 +1,8 @@
 """路面電車の停留所の表を書き出す（docs/stations.md の「路面電車の停留所」・#153）。pak256 の物。MIT License。
 
-絵（PNG）は Blender で描く（blender/render_tram_stop.py。#846）。このスクリプトは表（.yaml）だけを書く（下の tram_back・ROOFS は位置の決まりの元で、Blender のモデルが同じ値を使う）。
+絵（PNG）は Blender で描く（blender/render_tram_stop.py。#846）。このスクリプトは表（.yaml）と、両側の待合室の停留所の絵（tram_stop_both.png。停留所のシートの升を組む）を書く（下の tram_back・ROOFS は位置の決まりの元で、Blender のモデルが同じ値を使う）。
 
-- 道路の停留所（objects/station/road_stops/draw_stops.py）の作りに合わせる（#94・#115・#139）。タイルの座標・向きの 8 通り・
+- 道路の停留所（objects/station/road_stops/draw_stops.py）の作りに合わせる（#94・#115・#139）。タイルの座標・向き 0〜7 の並び・
   後ろと前の 2 層・道具の絵・白線の外の帯は、そのスクリプトの関数と定数を読んで使う（写して増やさない）。
 - 路面軌道は道路の上にも土の上にも敷けるので、設備はタイルの両脇（道路の縁石の外）に置き、中央（軌道）は空ける。
 - 道路の停留所と見分けられるように、待合を 2 つに分け、間に緑の標識を立てる（屋根は会社の色）。
@@ -43,22 +43,37 @@ def tram_back(cv, axis, s, n):
 
 STOPS = {
     "tram_stop": dict(
-        name="pak256_tram_stop", back=tram_back, front=rs.near_walk,
+        name="pak256_tram_stop", back=tram_back, front=rs.near_walk, layouts=16,
         dat={"waytype": "tram_track", "enables_pax": 1, "level": 2, "intro_year": 1900},
-        note="路面電車の停留所。旅客。奥の側に会社の色の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、手前の側に低い歩道",
+        note="路面電車の停留所。旅客。道の片側に会社の色の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、反対の側に低い歩道。向き 0〜7 は待合が奥、8〜15 は手前",
     ),
 }
+
+# 両側に待合室のある停留所（#1320）。絵は描かず、路面電車の停留所のシートの升を組む（rs.both_sheet。向き 0〜7 の後ろと向き 8〜15 の前）。
+BOTH = dict(
+    name="pak256_tram_stop_both", layouts=rs.LAYOUTS, png="tram_stops/draw_stops.py（路面電車の停留所の絵を組む）が",
+    dat={"waytype": "tram_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
+    note="両側に待合室のある路面電車の停留所。旅客。1 本の軌道の奥と手前の両方に会社の色の屋根の待合室がある",
+)
+
+
+ICON_CROP = (8, 64, 200, 256)  # 道具の絵: 4 つの待合室が入る所を切り出す（寄せ方は rs.ICON_NEAR_SHIFT）
+
+
+def both_sheet():
+    return rs.both_sheet(os.path.join(HERE, "tram_stop.png"), icon_crop=ICON_CROP)
 
 
 def table(key, o):
     lines = rs.table(key, o).split("\n")
     assert lines[0].startswith("# 道路の停留所")
-    lines[0] = "# 路面電車の停留所（docs/stations.md）。この表は tram_stops/draw_stops.py が、PNG は blender/render_tram_stop.py（Blender）が書き出す。"
+    lines[0] = "# 路面電車の停留所（docs/stations.md）。この表は tram_stops/draw_stops.py が、PNG は " + o.get("png", "blender/render_tram_stop.py（Blender）が") + "書き出す。"
     return "\n".join(lines)
 
 
 def main():
-    for key, o in STOPS.items():
+    both_sheet().save(os.path.join(HERE, "tram_stop_both.png"))
+    for key, o in (*STOPS.items(), ("tram_stop_both", BOTH)):
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))
 

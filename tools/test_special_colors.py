@@ -177,6 +177,7 @@ ALLOWED = {
     "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # バス停の升を組んだ物（#1319）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
+    "objects/station/tram_stops/tram_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 路面電車の停留所の升を組んだ物（#1320）
     "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 標識の板の白と緑の印の夜の灯り（#964）
     "objects/citycar/citycars/small.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
     "objects/citycar/citycars/sedan.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
