@@ -52,10 +52,10 @@ BOOT_Z = 1.4                 # 喫水線の帯の上の端（前の仮の絵は�
 WIN = dict(pitch=2.6, width=1.5, margin=1.0, frame=0.16)   # 客室の窓（縮めても点線にならない大きさ）
 
 
-# 描くと空の映り込みで淡く・灰に寄るので、船体と船橋の屋根の色は先に濃く・彩度を上げる（今の絵の画素と比べて決めた）
 CAMBER = 0.15                # 船体の甲板の真ん中のふくらみ
 RAKE = 0.6                   # 煙突の傾き
 BOATS = (43.5, 49.0, 54.5, 60.0)   # 救命艇の真ん中（船首からの距離）
+# 描くと空の映り込みで淡く・灰に寄るので、船体と船橋の屋根の色は先に濃く・彩度を上げる（今の絵の画素と比べて決めた）
 HULL_SAT, HULL_K = 0.25, 1.0
 
 
@@ -84,7 +84,7 @@ def materials():
     m["hatch"] = S.paint("lf_hatch", S.srgb((70, 84, 74)), rough=0.7)
     m["sky"] = S.paint("lf_sky", S.target((92, 128, 146), S.TOP), rough=0.3, noise=None, spec=0.3)   # 天窓のガラス
     m["leaf"] = S.paint("lf_leaf", S.srgb((206, 206, 202)), rough=0.6, spec=0.2)                      # 船尾の車の扉
-    S.keep(m["dark"])   # 錨の穴は会社の色にしない
+    S.keep(m["dark"])   # 灯の囲いなどの暗い物は会社の色にしない（錨・錨の穴は m["mark"] で会社の色の暗い段）
     return m
 
 
@@ -125,7 +125,7 @@ def detail(P, m, hull, t1, t2, top):
     S.funnel_ring("fband", *f, z1 - 1.3, z1 - 0.9, m["band"], P, rake=RAKE, n=3.2)
     S.funnel_ring("fbase", *f, roof2 - 0.05, roof2 + 0.32, m["fit"], P, rake=RAKE, n=3.2, out=0.2)
     a, b, w, z0, z1 = HEAD
-    S.funnel_pipes("fpipe", X(b * L) - RAKE, X(a * L) - RAKE, z0, z1, m["fit"], m["soot"], P, rake=0.15, r=0.6, gap=2.2, depth=0.4)
+    S.funnel_pipes("fpipe", X(b * L) - RAKE, X(a * L) - RAKE, z1, m["fit"], m["soot"], P, rake=0.15, r=0.6, gap=2.2, depth=0.4)
 
     # 扉（片側 3。2 段目の両端と 1 段目の後ろの端で、窓の列の外）
     for k, x, hw, z0, w in (("d1a", t1[0] + 0.5, t1[2], TIER1[3], 0.6), ("d2a", t2[0] + 0.7, t2[2], TIER2[3], 0.72), ("d2f", t2[1] - 0.7, t2[2], TIER2[3], 0.72)):

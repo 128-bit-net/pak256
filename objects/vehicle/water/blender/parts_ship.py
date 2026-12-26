@@ -466,7 +466,7 @@ def life_ring(name, x, y, z, normal_axis, m, parent, r=0.36, tube=0.1, flat=0.3)
 
 
 # ---------------- 描き込み（#1241）----------------
-# どれも置く面の高さ z を受け、根元を SINK だけ面の下へ沈める（同じ平面にしない）。画面の 1m は、真横の向きで横 6.9px・奥行き 3.4px・高さ 5.9px。
+# どれも置く面の高さ z を受け、根元を面の下へ沈める（同じ平面にしない。深さは多くが SINK、台のある道具は台の厚みに合わせる）。画面の 1m は、真横の向きで横 6.9px・奥行き 3.4px・高さ 5.9px。
 SINK = 0.04
 
 
@@ -643,7 +643,7 @@ def funnel_ring(name, x0, x1, hw, z0, z1, za, zb, m, parent, rake=0.35, n=2.4, o
     return loft(name, [ra, rb], m, parent, lambda c: (cx, 0.0, (za + zb) / 2 - 0.01), tip1=(cx, 0.0, zb))
 
 
-def funnel_pipes(name, x0, x1, z0, z1, m, m_hole, parent, rake=0.35, r=0.42, gap=1.5, drop=0.12, depth=0.5):
+def funnel_pipes(name, x0, x1, z1, m, m_hole, parent, rake=0.35, r=0.42, gap=1.5, drop=0.12, depth=0.5):
     """煙突の口の中の排気管 2 本（前後に gap）。上の端は口の縁より drop だけ下（輪郭と煙の出る高さを変えない）"""
     cx = (x0 + x1) / 2 - rake
     for s in (-1, 1):
@@ -678,7 +678,7 @@ def bollards(name, x, y, z, m, parent, r=0.2, h=0.55, gap=0.8, base=(1.5, 0.6)):
 
 
 def winch(name, x, y, z, m, m_base, m_rope, parent, r=0.36, width=2.0):
-    """巻き上げ機（台・綱を巻いた胴・両脇の円板）。胴は横向き"""
+    """巻き上げ機（台・綱を巻いた胴・円板 3 枚（両脇と真ん中））。胴は横向き"""
     box(f"{name}_b", x - r - 0.25, x + r + 0.25, y - width / 2 - 0.2, y + width / 2 + 0.2, z - 0.1, z + 0.14, m_base, parent=parent)
     zc = z + 0.2 + r
     drum(f"{name}_d", x, y - width / 2, y + width / 2, zc, r * 0.8, m_rope, parent)

@@ -8,8 +8,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 旅客船（案 A）の作りと質感: 窓は 1 枚ずつ・木の色の枠、甲板は板目、甲板の縁は低い白い壁（ブルワーク）。
 縮めた船なので、窓・壁は太く大きくして、窓の間隔を広げる（縮めても縞や点線にならない。窓は 0.9m × 1.4m、2.4m ごと）。
 色は前の仮の絵のまま: 黒い船体・赤い喫水線の帯・白い客室・青灰の屋根の船橋・黄土の煙突と黒い頭・茶の甲板。
-甲板・屋上・船体の描き込み（#1241）は DETAIL で選ぶ: 1 = 控えめ（継ぎ目・換気・扉・煙突）、2 = 全部（階段・係船の道具・錨・吊り柱・
-レーダー・プール・寝椅子・日よけ・屋上の箱も）。輪郭・煙の出る所・灯る窓は、描き込みの前と同じ。
+甲板・屋上・船体の描き込み（#1241）は detail()（継ぎ目・換気・扉・煙突・階段・係船の道具・錨・吊り柱・レーダー・プール・寝椅子・日よけ・
+屋上の箱）。煙の出る所・灯る窓は、描き込みの前と同じ。輪郭も同じ（真横の 2 向きに 3px ずつ足されるだけ）。
 形の部品は船どうしで共有の objects/vehicle/water/blender/parts_ship.py。
 """
 import os
@@ -24,7 +24,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import litwin  # noqa: E402
 import parts_ship as S  # noqa: E402
 
-DETAIL = 2   # 描き込みの細かさ（1 = 控えめ、2 = 全部。#1241）
 CELL = 768
 ORIGIN_Y = 448
 VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")
@@ -82,7 +81,7 @@ def materials():
     S.hull_seams(m["hull"], BOOT_Z, [L / 2 - 17.5 - 8.0 * i for i in range(8)])   # 船首のとがる所には入れない（正面で点に割れる）
     m.update(S.fittings("li"))
     m["water"] = S.paint("li_water", S.target((74, 154, 178), S.TOP), rough=0.3, noise=None, spec=0.3)
-    S.keep(m["dark"])   # 錨の穴は会社の色にしない
+    S.keep(m["dark"])   # 灯の囲いなどの暗い物は会社の色にしない（錨・錨の穴は m["mark"] で会社の色の暗い段）
     return m
 
 
@@ -119,10 +118,7 @@ def detail(P, m, hull, tiers):
     f = (X(b * L), X(a * L), w * HALF, roof3 - 0.1, z1)
     S.funnel_ring("fband", *f, z1 - FUNNEL_CAP - 0.75, z1 - FUNNEL_CAP - 0.35, m["band"], P, rake=RAKE)
     S.funnel_ring("fbase", *f, roof3 - 0.05, roof3 + 0.32, m["white"], P, rake=RAKE, out=0.2)
-    S.funnel_pipes("fpipe", f[0], f[1], f[3], z1, m["fit"], m["soot"], P, rake=RAKE, r=0.6, gap=2.6)
-    if DETAIL < 2:
-        return
-
+    S.funnel_pipes("fpipe", f[0], f[1], z1, m["fit"], m["soot"], P, rake=RAKE, r=0.6, gap=2.6)
     # 階段（3 段目の屋根から 2 段目の屋根へ。後ろの壁の窓の外側）
     for s in (-1, 1):
         y0, y1 = sorted((s * 2.8, s * 3.65))
@@ -198,10 +194,6 @@ def build(variant):
         for i, bc in enumerate(BOATS):
             S.lifeboat(f"boat{s}_{i}", X(bc), s * 2.75, boat_z, 3.8, 1.25, 0.8, m_boat, m["white"], P, deck_z=roof3)
 
-    # 前の甲板: 揚錨機と倉口（DETAIL 2 は detail が巻き上げ機と枠つきの倉口に置き換える）
-    if DETAIL < 2:
-        box("windlass", X(6.4), X(5.0), -1.0, 1.0, HULL_Z + 0.25, HULL_Z + 0.9, m["dark"], bevel=0.06, parent=P)
-        box("hatch", X(10.4), X(8.2), -1.3, 1.3, HULL_Z + 0.2, HULL_Z + 0.75, m["hatch"], bevel=0.05, parent=P)
     detail(P, m, hull, (t1, t2, t3))
 
     # 甲板の縁の低い白い壁（船体の縁・各段の屋根の縁）
