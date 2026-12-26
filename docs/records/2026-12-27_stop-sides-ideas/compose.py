@@ -218,7 +218,7 @@ def job_ideas():
 def job_zoom():
     """案ごとの 3 倍（単独。左 EW、右 NS）"""
     for k in ALL:
-        save(grid([[title(one(k, ax, 1, scale=3, box=(262, 176)), f"{NAMES[k]}　{t}　3 倍", 18) for ax, t in (("EW", "EW"), ("NS", "NS"))]]), f"{k}_3x")
+        save(grid([[title(one(k, ax, 1, scale=3, box=(262, 176)), f"{NAMES[k]}　{t}　3 倍", 18) for ax, t in (("EW", "EW"), ("NS", "NS"))]]), {"bus_both": "both_bus", "tram_both": "both_tram"}.get(k, f"{k}_3x"))
 
 
 # ---------------------------------------------------------------- 並べた道
@@ -252,9 +252,9 @@ def pair(far, near, text, name):
 
 
 def job_two():
-    pair("bus_now", "bus_now", "今のバス停だけを 2 本に置いた形", "two_roads_now")
+    pair("bus_now", "bus_now", "今のバス停だけを 2 本に置いた形", "roads_now")
     for k in "abc":
-        pair("bus_now", f"bus_{k}", f"外側に待合室（手前の道 = 案 {k.upper()}）", f"two_roads_{k}")
+        pair("bus_now", f"bus_{k}", f"外側に待合室（手前の道 = 案 {k.upper()}）", f"roads_{k}")
     rows = [("tram_now", True, "今の停留所だけを 2 本に置いた形"), ("tram_c", False, "外側に待合室"), ("tram_c", True, "外側に待合室")]
     save(grid([[title(two("tram_now", k, ax, cars), f"路面軌道 2 本・{t}　{ax}{'　車両あり' if cars else ''}") for ax in ("EW", "NS")] for k, cars, t in rows]), "two_trams")
 
@@ -266,7 +266,7 @@ def job_one():
         for cars in (False, True):
             q = lanes(k == "tram_both", False) if cars else ()
             rows.append([title(one(k, ax, 3, q, box=(660, 330), plain=True), f"{text}　{ax}{'　車両あり' if cars else ''}") for ax in ("EW", "NS")])
-        save(grid(rows), "one_" + k)
+        save(grid(rows), "one_" + k.split("_")[0])
 
 
 def job_season():

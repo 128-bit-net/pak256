@@ -38,11 +38,11 @@
 
 ![案 C（3 倍）](2026-12-27_stop-sides-ideas/bus_c_3x.png)
 
-![バス停・両側（3 倍）](2026-12-27_stop-sides-ideas/bus_both_3x.png)
+![バス停・両側（3 倍）](2026-12-27_stop-sides-ideas/both_bus.png)
 
 ![路面電車・手前（3 倍）](2026-12-27_stop-sides-ideas/tram_c_3x.png)
 
-![路面電車・両側（3 倍）](2026-12-27_stop-sides-ideas/tram_both_3x.png)
+![路面電車・両側（3 倍）](2026-12-27_stop-sides-ideas/both_tram.png)
 
 - 標識は、奥の待合室の標識と点対称の側に立てた。柱は縁石から 2.9m 離し、丸板が車両に掛からないようにした。
 - 会社の色は今の停留所と同じで、屋根の縁だけが色1。色2 は無い。
@@ -52,21 +52,21 @@
 
 2 本の道路。今のバス停だけだと、手前の道の待合室が 2 本の道の間に来る。
 
-![今のバス停だけ](2026-12-27_stop-sides-ideas/two_roads_now.png)
+![今のバス停だけ](2026-12-27_stop-sides-ideas/roads_now.png)
 
-![外側に待合室（案 A）](2026-12-27_stop-sides-ideas/two_roads_a.png)
+![外側に待合室（案 A）](2026-12-27_stop-sides-ideas/roads_a.png)
 
-![外側に待合室（案 B）](2026-12-27_stop-sides-ideas/two_roads_b.png)
+![外側に待合室（案 B）](2026-12-27_stop-sides-ideas/roads_b.png)
 
-![外側に待合室（案 C）](2026-12-27_stop-sides-ideas/two_roads_c.png)
+![外側に待合室（案 C）](2026-12-27_stop-sides-ideas/roads_c.png)
 
 1 本の道路で両側、2 本の路面軌道、1 本の路面軌道で両側。
 
-![1 本の道路で両側](2026-12-27_stop-sides-ideas/one_bus_both.png)
+![1 本の道路で両側](2026-12-27_stop-sides-ideas/one_bus.png)
 
 ![2 本の路面軌道](2026-12-27_stop-sides-ideas/two_trams.png)
 
-![1 本の路面軌道で両側](2026-12-27_stop-sides-ideas/one_tram_both.png)
+![1 本の路面軌道で両側](2026-12-27_stop-sides-ideas/one_tram.png)
 
 雪と夜（勧める案だけ）。
 
