@@ -274,7 +274,7 @@ backimage[3][0][0][0][0]=pier.0.3
 
 ## 変更履歴
 
-- 次の版
+- v0.20.0
   - 貨物船に鉄鉱石を積んだ絵を足しました（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
 - v0.18.0
   - 港に雪の絵を足しました（[#1026](https://github.com/128-bit-net/pak256/issues/1026)）。

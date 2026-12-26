@@ -217,7 +217,7 @@ emptyimage[nw]=tramcar.0.7
 
 ## 変更履歴
 
-- 次の版
+- v0.20.0
   - モノレールの石炭のホッパー車とタンク車を足しました（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）。
   - 鋼材の貨車を足しました。石炭の貨車（標準軌・狭軌）に鉄鉱石を積んだ絵を足しました（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
 - v0.19.0

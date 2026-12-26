@@ -634,6 +634,9 @@ class RealInfraAffectedTest(unittest.TestCase):
         for name in ("pak256_rail_elev", "pak256_rail_bridge", "pak256_rail_tunnel", "pak256_rail_catenary"):
             self.assertIn(name, got)
 
+    def test_monorail_track_selects_the_bridge_that_copies_it(self):
+        self.assertIn("pak256_monorail_track_bridge", self.affected("infra/monorail/pak256_monorail_track/way.json"))
+
     def test_environment_and_other_infra_files_select_all(self):
         for path in ("tools/ami_env.py", "infra/ami.env", "infra/road/new.json", "tools/way_icon_shape.py"):
             self.assertEqual(self.affected(path), sorted(ami_way.specs()), path)

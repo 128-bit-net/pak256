@@ -8,6 +8,8 @@
 ・奥の屋根の換気筒を、傘と排気口が読める形にする。
 ・出荷待ちの板の束に鋼製の結束帯を付ける。
 
+磨き直し（#1242）: 屋根の色違いの板・わだち・おがくずの山・止め杭・煙突の金物・重機と車を足した。
+
 配置の座標は敷地の奥の角が原点。単位は m。
 共通部品に渡すときに敷地中心を原点に変換する。
 夜の灯り（tools/lights.py。#975）は、製材建屋の窓と越屋根の明かり取り、ボイラー室の窓（暖色）、
@@ -19,6 +21,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,8 +33,9 @@ sys.path.insert(
 )
 
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
-from common import box, cyl, mat
-from parts import bmat, light_inside, snow_mat
+from common import G, box, cyl, mat
+from parts import bmat, light_inside, mesh_obj, snow_mat
+from parts_coal import coal_heap, snowy
 from parts_industry import lit_window, work_lamp
 from parts_industrial import (
     downpipe,
@@ -118,6 +122,37 @@ SHOW_BUNDLE_STRAPS = True
 STRAP_WIDTH = 0.22
 STRAP_THICKNESS = 0.032
 STRAP_POSITIONS = (0.23, 0.77)
+
+# ここから FORKLIFT までは磨き直し（#1242）の部品の置き場所と色。
+# 屋根の色違いの板（材質, 色, 濃さ, x0, x1, y0, y1）。幅は波（RIB）の 3 つ分、長さは斜面の半分か全部。
+ROOF_PATCHES = (
+    ("roof", "pale", 0.80, 7.09, 9.34, 18.95, 21.4),
+    ("roof", "rust", 0.62, 14.59, 16.84, 16.0, 18.95),
+    ("roof", "deep", 0.75, 22.09, 24.34, 18.95, 21.4),
+    ("roof", "pale", 0.70, 29.59, 31.84, 16.0, 21.4),
+    ("roof", "rust", 0.55, 12.34, 14.59, 6.0, 9.2),
+    ("upper_roof", "pale", 0.60, 9.34, 11.59, 14.21, 17.0),
+    ("upper_roof", "rust", 0.55, 23.59, 25.84, 14.21, 17.0),
+    ("upper_roof", "pale", 0.60, 38.62, 40.87, 14.5, 19.4),
+    ("shed_roof", "pale", 0.80, 29.09, 31.34, 26.0, 31.7),
+    ("shed_roof", "rust", 0.72, 36.59, 38.84, 31.7, 37.0),
+    ("shed_roof", "deep", 0.70, 43.34, 45.59, 26.0, 31.7),
+)
+PATCH_COLORS = {
+    "pale": (0.300, 0.315, 0.315),
+    "deep": (0.082, 0.092, 0.100),
+    "rust": (0.240, 0.125, 0.038),
+}
+
+# わだち（中心の x, 曲がりの中心の y, 曲がりの半径, 手前の端の y）。手前の辺から入り、奥で右へ曲がる。
+RUTS = ((23.2, 28.7, 4.0),)
+RUT_GAUGE = 0.95      # 2 本の筋の、中心からの距離
+RUT_HALF = 0.36       # 筋の幅の半分（画面で 3〜4px）
+BARK_SPOTS = ((20.6, 38.4, 1.7, 1.1), (20.4, 27.6, 1.5, 0.8), (10.5, 38.4, 3.4, 0.9), (20.7, 47.6, 1.4, 1.6))
+SAWDUST = (47.0, 21.7, 1.80, 1.40, 1.30)      # おがくずの山（中心の x・y、半径、高さ）
+TRUCK = (51.4, 48.6)        # 板の束・フォークリフトとの間に地面が見える所（重なると 1 つの塊に見える）
+LOADER = (22.7, 35.0)
+FORKLIFT = (48.4, 39.9)
 
 # 設備ごとの比較用。
 SHOW_DUST_SYSTEM = True
@@ -251,7 +286,7 @@ def materials(P):
         "chimney", (0.235, 0.205, 0.18),
         rough=0.90, spec=0.14,
         noise=(2.8, 0.06), bump=(65, 0.18),
-        zgrad=(13.6, 15.8, 1.0, 0.78),
+        zgrad=(12.4, 15.7, 1.0, 0.36),
     )
 
     add(
@@ -708,13 +743,21 @@ def chimney(P, m):
     taper(
         P, "chimney_cap", cx, cy,
         top - 0.36, top - 0.02,
-        1.12, 1.12, m["coping"],
+        1.12, 1.12, m["sooty"],
     )
     taper(
         P, "chimney_mouth", cx, cy,
         top - 0.055, top,
         0.76, 0.76, m["dark"],
     )
+
+    for z in (5.60, 13.30):
+        taper(
+            P, "chimney_hoop", cx, cy,
+            z, z + 0.24, radius(z) + 0.06, radius(z + 0.24) + 0.06,
+            m["iron"],
+        )
+    chimney_ladder(P, m, cx, cy, radius)
 
 
 def log(P, m, x0, x1, y, z, radius, bark):
@@ -1397,6 +1440,339 @@ def snow_caps(P):
         )
 
 
+# ---------- 磨き直しの部品（#1242） ----------
+
+class Tint:
+    """材質の基本色に、敷地の座標（m。奥の角が原点）で決めた模様を重ねる。面を足さないので、同じ平面の重なりが起きない。"""
+
+    def __init__(self, material, P):
+        self.N, self.L = material.node_tree.nodes, material.node_tree.links
+        self.out = next(n for n in self.N if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+        link = next(k for k in self.L if k.to_socket == self.out)
+        self.cur = link.from_socket
+        self.L.remove(link)
+        tc = self.N.new("ShaderNodeTexCoord")
+        tc.object = P
+        sep = self.N.new("ShaderNodeSeparateXYZ")
+        self.L.new(tc.outputs["Object"], sep.inputs[0])
+        self.x = self.op("ADD", sep.outputs["X"], HALF)
+        self.y = self.op("SUBTRACT", HALF, sep.outputs["Y"])
+
+    def _set(self, socket, v):
+        if isinstance(v, (int, float)):
+            socket.default_value = v
+        else:
+            self.L.new(v, socket)
+
+    def op(self, kind, *values):
+        n = self.N.new("ShaderNodeMath")
+        n.operation = kind
+        for i, v in enumerate(values):
+            self._set(n.inputs[i], v)
+        return n.outputs[0]
+
+    def ramp(self, v, f0, f1, t0=0.0, t1=1.0):
+        """v の f0〜f1 を t0〜t1 にする（外は端の値）"""
+        n = self.N.new("ShaderNodeMapRange")
+        n.clamp = True
+        for key, q in (("From Min", f0), ("From Max", f1), ("To Min", t0), ("To Max", t1)):
+            n.inputs[key].default_value = q
+        self.L.new(v, n.inputs["Value"])
+        return n.outputs[0]
+
+    def noise(self, sx, sy, seed=0.0, detail=3):
+        """x・y の向きの細かさ（1/m）を分けたむら"""
+        c = self.N.new("ShaderNodeCombineXYZ")
+        self.L.new(self.op("MULTIPLY", self.x, sx), c.inputs[0])
+        self.L.new(self.op("MULTIPLY", self.y, sy), c.inputs[1])
+        c.inputs[2].default_value = seed
+        n = self.N.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 1.0
+        n.inputs["Detail"].default_value = detail
+        self.L.new(c.outputs[0], n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    def blend(self, color, factor):
+        n = self.N.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        self._set(n.inputs["Factor"], factor)
+        self.L.new(self.cur, n.inputs["A"])
+        n.inputs["B"].default_value = (*color, 1)
+        self.cur = n.outputs["Result"]
+
+    def inside(self, v, a, b, soft):
+        """v が a〜b の中なら 1"""
+        return self.op("MULTIPLY", self.ramp(v, a - soft, a + soft), self.ramp(v, b - soft, b + soft, 1.0, 0.0))
+
+    def spot(self, x, y, rx, ry):
+        """楕円の中心で 0、縁で 1 になる距離"""
+        a = self.op("DIVIDE", self.op("SUBTRACT", self.x, x), rx)
+        b = self.op("DIVIDE", self.op("SUBTRACT", self.y, y), ry)
+        return self.op("SQRT", self.op("ADD", self.op("MULTIPLY", a, a), self.op("MULTIPLY", b, b)))
+
+    def done(self):
+        self.L.new(self.cur, self.out)
+
+
+def wear(P, m, winter):
+    """屋根の色違いの板と、庭のわだち・樹皮くず。どれも材質の色だけで描く（冬の屋根は雪の板が上に載って隠れる）。"""
+    for key in ("roof", "upper_roof", "shed_roof"):
+        t = Tint(m[key], P)
+        for name, color, amount, x0, x1, y0, y1 in ROOF_PATCHES:
+            if name != key:
+                continue
+            f = t.op("MULTIPLY", t.inside(t.x, x0, x1, 0.02), t.inside(t.y, y0, y1, 0.02))
+            if color == "rust":     # 錆は流れの向きに伸びるむら
+                f = t.op("MULTIPLY", f, t.ramp(t.noise(1.5, 0.25, 3.0), 0.36, 0.58, 0.45, 1.0))
+            t.blend(PATCH_COLORS[color], t.op("MULTIPLY", f, amount))
+        t.done()
+
+    t = Tint(m["gravel"], P)
+    for cx, cy, r in RUTS:
+        # 角を丸めた道の中心からの距離。手前は y の向き、奥は右（x の向き）へ曲がる
+        qx = t.op("MAXIMUM", t.op("SUBTRACT", cx + r, t.x), 0.0)
+        qy = t.op("MAXIMUM", t.op("SUBTRACT", cy, t.y), 0.0)
+        d = t.op("SUBTRACT", t.op("SQRT", t.op("ADD", t.op("MULTIPLY", qx, qx), t.op("MULTIPLY", qy, qy))), r)
+        d = t.op("ADD", d, t.ramp(t.noise(0.10, 0.10, 41.0, 1), 0.3, 0.7, -0.35, 0.35))
+        side = t.op("ABSOLUTE", t.op("SUBTRACT", t.op("ABSOLUTE", d), RUT_GAUGE))
+        f = t.op("MULTIPLY", t.ramp(side, RUT_HALF - 0.12, RUT_HALF + 0.12, 1.0, 0.0), t.ramp(t.noise(0.45, 0.45, 43.0), 0.38, 0.55, 0.55, 1.0))
+        t.blend((0.40, 0.375, 0.335) if winter else (0.185, 0.150, 0.102), t.op("MULTIPLY", f, 0.80))
+    if not winter:
+        for i, (x, y, rx, ry) in enumerate(BARK_SPOTS):
+            f = t.op("SUBTRACT", t.noise(1.7, 1.7, 51.0 + i, 2), t.op("MULTIPLY", t.spot(x, y, rx, ry), 0.22))
+            t.blend((0.150, 0.082, 0.040), t.op("MULTIPLY", t.ramp(f, 0.34, 0.40), 0.80))
+        x, y, rx, ry, _ = SAWDUST
+        t.blend((0.56, 0.42, 0.235), t.ramp(t.op("ADD", t.spot(x, y, rx, ry), t.noise(1.1, 1.1, 61.0)), 1.45, 1.95, 0.75, 0.0))
+    t.done()
+
+    def add(key, color, **kwargs):
+        m[key] = bmat("saw_b_" + key, color, P, **kwargs)
+
+    add("iron", (0.060, 0.058, 0.058), rough=0.7, spec=0.25)
+    add("sooty", (0.235, 0.218, 0.195), rough=0.85, spec=0.2, noise=(2.0, 0.12))
+    add("sawdust", (0.70, 0.500, 0.250), rough=0.95, spec=0.08, noise=(2.2, 0.10), bump=(14, 0.35))
+    add("bark_hi", (0.40, 0.225, 0.100), rough=0.9, spec=0.12, noise=(2.8, 0.10))
+    add("stake", (0.275, 0.265, 0.240), rough=0.65, spec=0.25, noise=(1.8, 0.06))
+    add("tyre", (0.030, 0.030, 0.031), rough=0.85, spec=0.15)
+    add("hub", (0.26, 0.26, 0.25), rough=0.6, spec=0.3)
+    add("cab_glass", (0.055, 0.085, 0.105), rough=0.15, spec=0.5)
+    add("truck", (0.060, 0.175, 0.085), rough=0.5, spec=0.35, noise=(1.6, 0.04))
+    add("loader", (0.62, 0.360, 0.045), rough=0.55, spec=0.3, noise=(1.6, 0.05))
+    add("loader_dk", (0.36, 0.205, 0.040), rough=0.6, spec=0.28)
+    add("fork", (0.56, 0.175, 0.045), rough=0.5, spec=0.35, noise=(1.6, 0.04))
+    add("lamp_glass", (0.72, 0.70, 0.60), rough=0.4, spec=0.4)
+    if winter:
+        snowy(m["sawdust"], P, 0.85, 0.35, 0.75, scale=0.6, bare=0.95, band=(0.44, 0.56))
+
+
+def rig(P, name, x, y, turn):
+    """車と重機の親。中では u = 前、v = 右手（ゲームの向き）、z = 地面からの高さ。turn は前の向き（度。0 = x、90 = y）。"""
+    R = group(P, name, GROUND)
+    R.location = G(u(x), u(y), GROUND)
+    R.rotation_euler = (0.0, 0.0, -math.radians(turn))
+    return R
+
+
+def profile(R, name, points, v0, v1, material):
+    """横から見た形 (u, z) を v0〜v1 の厚さで押し出す。"""
+    n = len(points)
+    verts = [G(a, v, b) for v in (v0, v1) for a, b in points]
+    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    obj = mesh_obj(name, verts, faces, material, R)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
+
+
+def arm(R, name, a, b, width, v0, v1, material):
+    """a から b へ渡す腕。a・b は (u, z)、width は横から見た太さ。"""
+    du, dz = b[0] - a[0], b[1] - a[1]
+    k = width / 2 / math.hypot(du, dz)
+    n = (-dz * k, du * k)
+    return profile(R, name, [(a[0] + n[0], a[1] + n[1]), (b[0] + n[0], b[1] + n[1]), (b[0] - n[0], b[1] - n[1]), (a[0] - n[0], a[1] - n[1])], v0, v1, material)
+
+
+def wheel(R, m, a, v, r, width):
+    s = 1 if v > 0 else -1
+    cyl("wheel", a, v, r, r, width, "y", m["tyre"], verts=20, parent=R)
+    cyl("wheel_hub", a, v + s * width / 2, r, r * 0.52, 0.05, "y", m["hub"], verts=14, parent=R)
+
+
+def snow_top(R, a0, a1, v0, v1, z, h=0.11):
+    """冬: 車と重機の上の面に雪を載せる。"""
+    if SNOW:
+        box("snow_top", a0 + 0.05, a1 - 0.05, v0 + 0.05, v1 - 0.05, z - 0.02, z + h, SNOW["roof"], bevel=0.03, parent=R)
+
+
+def lumber_truck(P, m):
+    """板の束を積んだトラック（長さ 6.8m・幅 2.3m・高さ 2.6m）。鼻のある運転台で、鉄鋼の産業の平らな荷台のトラックと同じ縮尺。"""
+    R = rig(P, "lumber_truck", *TRUCK, 90)
+    b = lambda name, *a, **kw: box(name, *a[:6], m[a[6]], parent=R, **kw)
+    b("truck_frame", -3.25, 3.05, -0.50, 0.50, 0.52, 0.86, "iron")
+    for v in (-0.88, 0.88):
+        wheel(R, m, 2.35, v, 0.46, 0.30)
+        wheel(R, m, -2.05, v, 0.48, 0.46)
+        box("truck_fender", 1.72, 2.98, v - 0.24, v + 0.24, 0.90, 1.02, m["truck"], bevel=0.04, parent=R)
+    b("truck_sill", -3.36, 1.02, -1.10, 1.10, 0.88, 0.99, "iron")
+    b("truck_deck", -3.40, 1.06, -1.15, 1.15, 0.97, 1.13, "post")
+    b("truck_head", 1.00, 1.12, -1.08, 1.08, 1.10, 2.10, "post")
+    profile(R, "truck_cab", [(1.18, 0.62), (2.22, 0.62), (2.22, 1.62), (2.06, 2.50), (1.18, 2.50)], -1.02, 1.02, m["truck"])
+    b("truck_roof", 1.12, 2.16, -1.06, 1.06, 2.48, 2.61, "truck", bevel=0.04)
+    profile(R, "truck_screen", [(2.215, 1.72), (2.265, 1.72), (2.145, 2.38), (2.095, 2.38)], -0.84, 0.84, m["cab_glass"])
+    for v in (-1.035, 1.035):
+        b("truck_window", 1.36, 1.98, v - 0.03, v + 0.03, 1.68, 2.32, "cab_glass")
+    b("truck_hood", 2.18, 3.28, -0.58, 0.58, 0.78, 1.60, "truck", bevel=0.09)
+    b("truck_grille", 3.24, 3.33, -0.42, 0.42, 0.84, 1.48, "hub")
+    b("truck_bumper", 3.28, 3.42, -0.98, 0.98, 0.50, 0.68, "iron")
+    for v in (-0.78, 0.78):
+        cyl("truck_lamp", 3.04, v, 1.16, 0.16, 0.22, "x", m["lamp_glass"], verts=14, parent=R)
+    # 積み荷: 前後 2 束 × 2 段
+    for level, z in enumerate((1.12, 1.76)):
+        for j, (a0, a1) in enumerate(((-3.34, -1.26), (-1.16, 0.92))):
+            for a in (a0 + 0.40, a1 - 0.40):
+                box("truck_sticker", a - 0.09, a + 0.09, -0.96, 0.96, z - 0.01, z + 0.13, m["sticker"], parent=R)
+                box("truck_strap", a - 0.075, a + 0.075, -1.03, 1.03, z + 0.14, z + 0.655, m["strap"], parent=R)
+            for i in range(4):
+                v = -1.0 + 0.505 * i
+                box("truck_board", a0, a1, v, v + 0.485, z + 0.12, z + 0.635, m["lumber"][(i + j + 2 * level) % 3], bevel=0.015, parent=R)
+    snow_top(R, 1.14, 2.14, -1.04, 1.04, 2.61)
+    snow_top(R, 2.26, 3.22, -0.54, 0.54, 1.60, 0.08)
+    snow_top(R, -3.32, 0.90, -0.98, 0.98, 2.41)
+
+
+def forklift(P, m):
+    """板の束を運ぶフォークリフト（車体 1.9m、爪の先まで 3.2m、高さ 2.4m）。"""
+    R = rig(P, "forklift", *FORKLIFT, 0)
+    b = lambda name, *a, **kw: box(name, *a[:6], m[a[6]], parent=R, **kw)
+    m.update({"load%d" % i: m["lumber"][(2 * i) % 3] for i in range(3)})
+    b("fork_body", -1.25, 0.62, -0.68, 0.68, 0.36, 1.10, "fork", bevel=0.05)
+    b("fork_weight", -1.38, -0.62, -0.64, 0.64, 0.42, 1.38, "fork", bevel=0.07)
+    b("fork_seat", -0.52, -0.02, -0.34, 0.34, 1.06, 1.50, "iron")
+    for a in (-0.86, 0.48):
+        for v in (-0.58, 0.58):
+            b("fork_post", a - 0.07, a + 0.07, v - 0.07, v + 0.07, 1.05, 2.28, "iron")
+    b("fork_guard", -1.00, 0.62, -0.70, 0.70, 2.26, 2.42, "fork", bevel=0.03)
+    for v in (-0.40, 0.40):
+        b("fork_mast", 0.74, 0.92, v - 0.10, v + 0.10, 0.12, 2.62, "steel")
+        b("fork_tine", 0.86, 1.98, v - 0.08, v + 0.08, 0.50, 0.60, "steel")
+    b("fork_carriage", 0.90, 1.00, -0.60, 0.60, 0.44, 1.16, "iron")
+    for a, r in ((0.42, 0.36), (-0.92, 0.31)):
+        for v in (-0.62, 0.62):
+            wheel(R, m, a, v, r, 0.24)
+    for i in range(3):
+        z = 0.595 + 0.30 * i
+        b("fork_load", 1.02, 2.00, -1.25 + 0.02 * i, 1.25 - 0.02 * i, z, z + 0.29, "load%d" % i)
+    snow_top(R, -0.98, 0.60, -0.68, 0.68, 2.42)
+
+
+def log_loader(P, m):
+    """丸太をつかむ重機（履帯 3.0m・幅 2.3m・運転台の上まで 2.9m）。腕を丸太の山の上へ伸ばし、短い丸太を 1 本つかむ。"""
+    R = rig(P, "log_loader", *LOADER, 180)
+    b = lambda name, *a, **kw: box(name, *a[:6], m[a[6]], parent=R, **kw)
+    for v in (-0.88, 0.88):
+        profile(R, "loader_track", [(-1.50, 0.34), (-1.22, 0.0), (1.22, 0.0), (1.50, 0.34), (1.30, 0.74), (-1.30, 0.74)], v - 0.27, v + 0.27, m["tyre"])
+        b("loader_track_frame", -0.95, 0.95, v - 0.30, v + 0.30, 0.24, 0.48, "steel")
+    b("loader_base", -0.75, 0.75, -0.62, 0.62, 0.40, 0.92, "iron")
+    b("loader_deck", -1.35, 1.10, -1.08, 1.08, 0.90, 1.62, "loader", bevel=0.05)
+    b("loader_engine", -1.50, -0.30, -1.02, 1.02, 1.00, 2.02, "loader", bevel=0.08)
+    b("loader_grille", -1.54, -1.46, -0.70, 0.70, 1.20, 1.78, "iron")
+    b("loader_cab", -0.18, 1.02, -1.04, -0.06, 1.58, 2.74, "loader")
+    b("loader_glass_side", -0.04, 0.88, -1.075, -1.00, 1.86, 2.58, "cab_glass")
+    b("loader_glass_back", -0.215, -0.14, -0.94, -0.16, 2.08, 2.58, "cab_glass")
+    b("loader_roof", -0.26, 1.10, -1.10, 0.0, 2.72, 2.86, "loader_dk", bevel=0.03)
+    arm(R, "loader_boom", (0.45, 1.50), (2.15, 4.80), 0.42, 0.22, 0.58, m["loader"])
+    arm(R, "loader_ram", (0.95, 1.55), (1.80, 3.50), 0.18, 0.30, 0.50, m["hub"])
+    arm(R, "loader_stick", (1.92, 4.86), (4.75, 4.74), 0.36, 0.25, 0.55, m["loader_dk"])
+    b("loader_hanger", 4.52, 4.74, 0.30, 0.50, 4.28, 4.72, "iron")
+    for a, side in ((4.63, -1), (4.63, 1)):
+        c = 0.40 + side * 0.36
+        b("loader_claw", a - 0.19, a + 0.19, c - 0.09, c + 0.09, 3.52, 4.24, "iron")
+    b("loader_claw_top", 4.40, 4.86, -0.06, 0.86, 4.20, 4.34, "iron")
+    cyl("loader_log", 4.45, 0.40, 3.86, 0.30, 3.60, "x", m["bark_hi"], verts=18, parent=R)
+    cyl("loader_log_cut", 2.65, 0.40, 3.86, 0.24, 0.05, "x", m["cut"], verts=18, parent=R)
+    snow_top(R, -1.44, -0.36, -0.96, 0.96, 2.02)
+    snow_top(R, -0.24, 1.08, -1.08, -0.02, 2.86)
+
+
+def log_infeed(P, m):
+    """丸太の投入口: 受け台の先の空きから、壁の下の口へ渡す斜めの台。上の窓（夜の灯り）には掛けない。"""
+    x0, x1, wall = 15.75, 18.25, MILL[3]
+    block(P, "infeed_dark", x0, x1, wall - 0.03, wall + 0.05, 0.58, 1.86, m["dark"])
+    for a in (x0 - 0.20, x1):
+        block(P, "infeed_jamb", a, a + 0.20, wall - 0.02, wall + 0.20, 0.56, 1.84, m["duct"])
+    block(P, "infeed_lintel", x0 - 0.28, x1 + 0.28, wall - 0.02, wall + 0.42, 1.82, 1.98, m["duct"])
+    for x in (16.15, 17.00, 17.85):
+        obj = profile(P, "infeed_skid", [(-0.0, 0.74), (2.06, 1.08), (2.06, 1.28), (0.0, 0.94)], -0.10, 0.10, m["machine"])
+        obj.location = G(u(x), u(wall + 0.02), 0.0)
+        obj.rotation_euler = (0.0, 0.0, -math.radians(90))
+        block(P, "infeed_leg", x - 0.08, x + 0.08, wall + 1.10, wall + 1.26, GROUND, 1.00, m["frame"])
+    log(P, m, 15.95, 18.00, 22.55, 1.58, 0.34, m["bark_hi"])
+
+
+def sawdust_heap(P, m):
+    """ボイラー室の前に置く、燃料のおがくずの山（径 3.4m・高さ 1.3m）。"""
+    cx, cy, rx, ry, h = SAWDUST
+
+    def height(x, y):
+        a, b = (x - u(cx)) / rx, (y - u(cy)) / ry
+        angle = math.atan2(b, a)
+        r = math.hypot(a, b) * (1 + 0.07 * math.sin(3 * angle + 0.6) + 0.04 * math.sin(5 * angle))
+        return h * (1.06 - math.sqrt(r * r + 0.018)) + 0.05 * math.sin(3.1 * x) * math.sin(3.7 * y)
+
+    obj = coal_heap(P, "sawdust_heap", height, u(cx - rx - 0.4), u(cx + rx + 0.4), u(cy - ry - 0.4), u(cy + ry + 0.4), GROUND, 0.12, m["sawdust"])
+    obj.data.shade_smooth()
+
+
+def log_stakes(P, m):
+    """丸太の山の手前の止め杭。山ごとに 3 本。奥の杭は山に隠れ、先だけ出すと離れた点に見えるので置かない。"""
+    for x0, x1, y0, count, _ in LOG_PILES:
+        y1 = y0 + 1.10 * (count - 1) + 1.08
+        y, top = y1 + 0.20, GROUND + 2.10
+        for x in (x0 + 2.4, (x0 + x1) / 2, x1 - 2.4):
+            block(P, "log_stake", x - 0.16, x + 0.16, y - 0.16, y + 0.16, GROUND, top, m["stake"])
+            if SNOW:
+                block(P, "snow_stake", x - 0.13, x + 0.13, y - 0.13, y + 0.13, top - 0.02, top + 0.09, SNOW["roof"])
+
+
+def boiler_roof_vents(P, m):
+    """ボイラー室の屋根の、逃がし管 1 本と換気の箱 1 つ。"""
+    def roof_z(y):
+        return 4.79 + (19.14 - y) * 0.21 / 9.28
+
+    x, y = 40.6, 12.4
+    z = roof_z(y)
+    pipe_z(P, "boiler_pipe_foot", x, y, z - 0.20, z + 0.12, 0.46, m["duct_band"])
+    pipe_z(P, "boiler_pipe", x, y, z, z + 1.45, 0.25, m["duct"])
+    taper(P, "boiler_pipe_cap", x, y, z + 1.42, z + 1.66, 0.50, 0.12, m["vent_cap"])
+
+    x, y = 44.6, 15.4
+    z = roof_z(y)
+    block(P, "boiler_vent_curb", x - 0.85, x + 0.85, y - 0.72, y + 0.72, z - 0.22, z + 0.16, m["duct_band"])
+    block(P, "boiler_vent", x - 0.70, x + 0.70, y - 0.58, y + 0.58, z + 0.10, z + 0.86, m["duct"])
+    block(P, "boiler_vent_slot", x - 0.52, x + 0.52, y + 0.55, y + 0.61, z + 0.36, z + 0.64, m["duct_band"])
+    block(P, "boiler_vent_lid", x - 0.82, x + 0.82, y - 0.70, y + 0.70, z + 0.84, z + 0.98, m["vent_cap"], bevel=0.03)
+    if SNOW:
+        block(P, "snow_vent", x - 0.76, x + 0.76, y - 0.64, y + 0.64, z + 0.96, z + 1.09, SNOW["roof"], bevel=0.03)
+
+
+def chimney_ladder(P, m, cx, cy, radius):
+    """煙突の手前の面に付けた鉄のはしご。煙道の上から笠の下まで。輪郭に掛からないよう、画面の正面の少し左へ向ける。"""
+    R = rig(P, "chimney_ladder", cx, cy, 62)
+    z0, z1 = 2.30 - GROUND, 15.30 - GROUND
+
+    def out(z):
+        return radius(z + GROUND) + 0.17
+
+    for v in (-0.30, 0.30):
+        profile(R, "chimney_rail", [(out(z0) - 0.06, z0), (out(z0) + 0.06, z0), (out(z1) + 0.06, z1), (out(z1) - 0.06, z1)], v - 0.065, v + 0.065, m["ladder"])
+    for i in range(14):
+        z = z0 + 0.45 + (z1 - z0 - 0.75) * i / 13
+        cyl("chimney_rung", out(z), 0.0, z, 0.065, 0.62, "y", m["ladder"], verts=10, parent=R)
+
+
 def build(variant):
     if variant not in VARIANTS:
         raise ValueError(f"変種が無い: {variant}")
@@ -1412,6 +1788,8 @@ def build(variant):
             "saw_b_snow_ground", linear_rgb(SNOW_GROUND), P,
             rough=0.9, spec=0.2, noise=(3.8, 0.03), bump=(14.0, 0.12),
         )
+
+    wear(P, m, variant == "winter")
 
     # 共通の戸の部品は足元が0m。砂利の上面まで持ち上げる。
     doors = group(P, "entrances", GROUND)
@@ -1449,5 +1827,13 @@ def build(variant):
 
     if SHOW_LADDER:
         boiler_ladder(P, m)
+
+    sawdust_heap(P, m)
+    log_stakes(P, m)
+    boiler_roof_vents(P, m)
+    log_infeed(P, m)
+    log_loader(P, m)
+    forklift(P, m)
+    lumber_truck(P, m)
 
     return P

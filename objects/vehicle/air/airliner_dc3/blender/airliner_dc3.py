@@ -57,6 +57,10 @@ FIN_T_HEAD = 0.42                # 正面・真後ろ（se・nw）で描く垂�
 AILERON = (8.3, 13.3)            # 補助翼の横の範囲
 AILERON_C, FLAP_C, ELEV_C = 0.28, 0.2, 0.35   # 後ろの縁から舵・フラップの区切りまでの弦の割合
 LINE_W, BOOT_W = 0.34, 0.8       # 区切り線の幅（約 2px）と、防氷の帯の幅（前の縁を中心に。翼の上で 0.4m・約 3px）
+# 細部の位置（#1240）。扉は窓の列と帯の後ろに置くので、窓は減らない。継ぎ目は機首の後ろと、扉の後ろ
+DOOR_A, DOOR_Z = 12.4, (1.7, 3.0)
+SEAM_A = (4.2, 13.8)
+GILL_A = COWL_A + 1.15           # カウリングの後ろの輪
 
 
 def X(a):
@@ -132,7 +136,15 @@ def detail_marks():
     return wing, fin
 
 
-def materials(front=False):
+def refine(m, head_on):
+    """細部の印（#1240。A.refine_prop）"""
+    A.refine_prop(m, head_on, [X(DOOR_A)], DOOR_Z, [X(a) for a in SEAM_A],
+                  pods={"skin": A.cowl_marks(X(GILL_A)) + A.exhaust_marks(X(GILL_A + 0.1), 1.2, ENG_Z + 0.25)},
+                  windshield=(fus, X(1.8), X(1.0)),
+                  wing_marks=A.wing_panel_marks(wing_edges, (R, TIP_ROUND), (CENTER,), front=0.78, rear=0.2, kinks=(CENTER,)))
+
+
+def materials(front=False, head_on=False):
     """front: 正面（se）。垂直尾翼の前の縁が正面を向くので、防氷の帯を付けると尾翼が黒い線に見える（尾翼の色の画素が 52 → 11。#766）。
     正面では垂直尾翼の帯を付けない"""
     m = {}
@@ -146,11 +158,13 @@ def materials(front=False):
     m["tail"] = A.paint("dc3_tail_front" if front else "dc3_tail", TAIL, marks=fin_marks)       # 映り込みの少ない塗装（つやのある塗りは茶紫にくすみ、下が白く抜けた）
     A.company_tail(m["tail"], fin_marks)   # 尾翼は会社の色1（#822）
     m["glass"] = A.glass("dc3_glass", (0.022, 0.032, 0.048))
+    m["cockpit"] = A.glass("dc3_cockpit", (0.022, 0.032, 0.048))   # 正面の窓（桟を入れる）
     m["engine"] = mat("dc3_engine", (0.03, 0.03, 0.033), rough=0.6, bump=(40, 0.3))
     m["blade"] = mat("dc3_blade", (0.035, 0.035, 0.04), rough=0.45, metal=0.3)
     m["hub"] = mat("dc3_hub", (0.25, 0.25, 0.26), rough=0.35, metal=0.8)
     m["tire"] = mat("dc3_tire", (0.02, 0.02, 0.022), rough=0.8)
     m["strut"] = mat("dc3_strut", (0.35, 0.36, 0.37), rough=0.4, metal=0.7)
+    refine(m, head_on)
     return m
 
 
@@ -171,7 +185,7 @@ def fuselage(P, m):
         A.side_window(f"cwin{side}", fus, X(2.55), X(1.95), 2.78, 3.12, side, m["glass"], P)
     # 操縦席の前の窓（左右 2 枚。真ん中に柱）
     for k, (t0, t1) in enumerate(((math.pi / 2 - 0.95, math.pi / 2 - 0.1), (math.pi / 2 + 0.1, math.pi / 2 + 0.95))):
-        A.body_patch(f"wsh{k}", fus, X(1.8), X(1.0), lambda x, t0=t0, t1=t1: (t0, t1), m["glass"], P)
+        A.body_patch(f"wsh{k}", fus, X(1.8), X(1.0), lambda x, t0=t0, t1=t1: (t0, t1), m["cockpit"], P)
 
 
 def wings(P, m):
@@ -246,7 +260,7 @@ def tail(P, m, head_on):
 
 def build(variant):
     P = pivot("dc3", (0.0, 0.0, 0.0), V.HEADING[variant])
-    m = A.night(materials(front=variant == "se"))
+    m = A.night(materials(front=variant == "se", head_on=variant in ("se", "nw")))
     fuselage(P, m)
     wings(P, m)
     engines(P, m)

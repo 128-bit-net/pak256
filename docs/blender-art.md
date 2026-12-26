@@ -17,7 +17,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
 | `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、車両の描くスクリプトの中身（引数・8 方向の絵・シートの書き出し。線路は `vehicle()`＝#748、道路は `road_vehicle()`＝#763） |
 | `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
-| `tools/blender/roof_parts.py` | Blender の中で動く、線路の車両の屋根の描き込みの共通部品（屋根の灰・継ぎ目と煤の塗り `roof_marks`・丸い通風器 `disc`・放熱器の箱とファン `fan_box`・並びの間隔を保つ `hold`。気動車 2 形・付随車 2 形・ディーゼル機関車 2 形・郵便車。#1029） |
+| `tools/blender/roof_parts.py` | Blender の中で動く、線路の車両の屋根の描き込みの共通部品（屋根の灰・継ぎ目と煤の塗り `roof_marks`・丸い通風器 `disc`・放熱器の箱とファン `fan_box`・並びの間隔を保つ `hold`。気動車 2 形・付随車 2 形・ディーゼル機関車 2 形・郵便車。#1029。世代 1 の気動車 3 形・付随車・客車は継ぎ目と丸い通風器だけ使う。ディーゼル機関車の世代 1 の 3 形も継ぎ目とファンの円を使う。#1243） |
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/litwin.py` | Blender の中で動く、夜に灯る窓を画素の境にそろえる部品（`align`。飛行機の曲面の窓は `parts_air.cabin_windows` がここの計算を使う。#963）と、灯の光る面（`lamp_face`・`spot`） |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
@@ -146,6 +146,10 @@ def build(variant): ...   # その変種の物を作る
 - 道路の車両は、`draw_vehicles.py` の辞書に `night_lights: True` を足し、`tools/blender/road_vehicle_parts.py` の `lit_lamps`（前照灯・尾灯を光る材質にする）・`tail_lamps`（トラックの後ろの尾灯を足す）を使う。`render.cells` を直に呼ぶ描くスクリプト（`render_bus.py`）は `render.light_vehicle` も呼ぶ。
 - 線路の車両は、`night_lights: True` を表を書くスクリプト（`draw_trains.py`・`draw_narrow.py`・`draw_wide.py`・`draw_monorail.py`）の辞書に足し、`tools/test_special_colors.py` の `ALLOWED` に絵に出る灯りの色を足す。前の端と後ろの端で光らせる物を分けるときは、部品を作る向き（`sgn`）で材質を替える（`parts_emu.py` の `cab_face`）。窓を「光る面」と「上の端の元のガラス」に分けるときは、足す方の内側の面の深さを窓の枠とずらす（同じ深さだと、同じ平面で重なる組が増える）。光る面の上下の端は画素の境にそろえる（上下も左右も画素の 2/3 だと、四隅が画素の 4/9 になって光らず、夜に角の欠けた窓になる。真横の向きで見て、標本 1 つ分 = 線路の車両は 0.047m、道路の車両は 0.043m ずつ動かす）。
 
+## 産業の敷地に置く車と重機
+
+産業の敷地に置くトラック・フォークリフト・重機は、建物と同じ実寸（m）で作り、拡大を掛けない（鉄鉱山の重機と同じ。建物の戸や窓の大きさに合わせる）。道路を走る車両は `tools/vehicles.py` の決まりで拡大して描く（丸太のトラックは、実物 7.0×2.5m を長さ 1.89 倍・幅 1.40 倍・高さ 1.87 倍）ので、敷地の前の道を走るトラックは、敷地の中のトラックの約 2 倍の長さに見える。この差はそろえない（[#1242](https://github.com/128-bit-net/pak256/issues/1242) で決めた）。例外は植林地で、丸太のトラックと積み込み機は実寸の 1.2 倍のまま（`objects/industry/wood_chain/blender/parts_forest.py` の `MACHINE`）。
+
 ## 車庫
 
 - モデルは `objects/station/depots/blender/`（`render_depots.py` が描く。[layout.md](layout.md) の「自前のインフラ」）。入口が南の形だけを書き、ほかの向きは裏返しも含めて回す。字や左右で形の違う印は描かない（裏返ると読めない）。
@@ -199,7 +203,7 @@ def build(variant): ...   # その変種の物を作る
 
 ## 船
 
-- 8 方向の RGBA。車両の拡大は掛けない（大型船は実物の 0.47 倍）。胴の真ん中が基準点、喫水線が z = 0。影は無い。会社の色の面は、船体の側面（喫水線の帯の上。色1）と煙突の本体（上の暗い帯を除く。色2）。下の色は灰（`parts_ship.UNDER`）。舷窓・錨の穴は `parts_ship.keep` で会社の色から守る。曲面なので `common.player_zone` を使う（下の「会社の色」）。[#822](https://github.com/128-bit-net/pak256/issues/822)
+- 8 方向の RGBA。車両の拡大は掛けない（大型船は実物の 0.47 倍）。胴の真ん中が基準点、喫水線が z = 0。影は無い。会社の色の面は、船体の側面（喫水線の帯の上。色1）と煙突の本体（上の暗い帯を除く。色2）。下の色は灰（`parts_ship.UNDER`）。舷窓・小型の 2 隻の錨の穴は `parts_ship.keep` で会社の色から守り、大型の 2 隻の錨の穴・錨・車の扉の枠と貨物船の錨は色1 の一番暗い段にする（`parts_ship.fittings` の `mark`）。曲面なので `common.player_zone` を使う（下の「会社の色」）。[#822](https://github.com/128-bit-net/pak256/issues/822)
 - `render.vehicle()` に `cell`（大型船は 768）と `rows`（貨物船は `("empty", "Kohle", "Eisenerz")`。モデルの変種は `"<行>_<向き>"`）を渡す。
 - 表（`.yaml`）は `objects/vehicle/water/draw_ships.py` が書く。大きさを変えるときは、表とモデルの定数の両方を直す。選んだ案と値は [art-style.md](art-style.md) の 9 章。
 

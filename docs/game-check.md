@@ -935,8 +935,12 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 
 タグの CI が下書きの Release を作った後、公開する前に、**出す版の zip の pak** で検証マップを作り、下書きの Release に添付する。一覧はリポジトリの dat から作るので、出す版のタグをチェックアウトしたリポジトリの直下で流す（下は v0.20.0 の例。`--prev` は前の版のタグ、展開先は版ごとに分ける）。
 
+v0.20.0 では下書きの `tag_name` が変わり、`gh release` が `release not found` になったので、下は REST（`gh api`）で読み書きする形にしている。下は Git Bash で打つ。
+
 ```
-gh release download v0.20.0 -p pak256-v0.20.0.zip -D work/checkmap-release/v0.20.0
+gh api repos/128-bit-net/pak256/releases --jq '.[] | select(.name=="v0.20.0") | {id, tag_name, target_commitish, draft, prerelease, assets: [.assets[] | {id, name}]}'
+mkdir -p work/checkmap-release/v0.20.0
+gh api -H "Accept: application/octet-stream" repos/128-bit-net/pak256/releases/assets/<zip の asset id> > work/checkmap-release/v0.20.0/pak256-v0.20.0.zip
 python -X utf8 -m zipfile -e work/checkmap-release/v0.20.0/pak256-v0.20.0.zip work/checkmap-release/v0.20.0
 python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --prev v0.19.1 --pak work/checkmap-release/v0.20.0/pak256 --shots crossing
 python -X utf8 tools/checkmap.py --zip --version v0.20.0
@@ -946,10 +950,10 @@ python -X utf8 tools/checkmap.py --check-zip --env <検証環境> --port <割り
 `--check-zip` が終了コード 0 で、`work/checkmap/v0.20.0/shots/` の踏切の区画の画面に欠けや壊れた絵が無ければ添付する（踏切が zip の pak に欠けていても別の踏切が敷かれて「置けた」になるので、画面を開いて見る）。
 
 ```
-gh release upload v0.20.0 dist/pak256-v0.20.0-checkmap.zip
+gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id>/assets?name=pak256-v0.20.0-checkmap.zip" -H "Content-Type: application/zip" --input dist/pak256-v0.20.0-checkmap.zip
 ```
 
-同じ版で流し直すときは、先に `work/checkmap-release/v0.20.0/` を消す（古い pak が残らないように）。
+同じ版で流し直すときは、先に `work/checkmap-release/v0.20.0/` を消す（古い pak が残らないように）。下書きに同じ名前の添付があるときは、先に `gh api -X DELETE repos/128-bit-net/pak256/releases/assets/<asset id>` で消してから上げる。
 
 - `--zip` は、作り済みの出力（`work/checkmap/<版>/`）から `dist/pak256-<タグ>-checkmap.zip` を作る。中身は直下に保存データ・`index.md`・`index.tsv` の 3 つだけ（画面とログは入れない）。3 つか `missing.tsv` が無い、保存データが 2 つ以上ある、置けなかった物か食い違いが残っているときは、作らずに止まる。
 - `--check-zip` は、zip を空のフォルダへ展開して、中身が 3 つだけであること、手元のパスや名前（実行する環境のユーザー名・ホーム・リポジトリ・検証環境と、`C:/Users/…` などの形）が無いことを見る（保存データは圧縮を解いて探す）。さらに `--pak` の pak で開き、地図の大きさ・編成の数・ログの警告の数（踏切の既知の行は除く）を出す。当たりがある、開けない、地図が 1024 四方でない、編成が 0 のどれかなら終了コード 1。
@@ -957,6 +961,12 @@ gh release upload v0.20.0 dist/pak256-v0.20.0-checkmap.zip
 - 下書きの説明に、次の文を足す。
 
   > 検証マップ（`pak256-v0.20.0-checkmap.zip`）: pak の全部の物を並べた保存データと一覧です。`.sve` を本体の `save/` フォルダに置いて、この版の pak256 で読み込んでください。年代の設定は無効で、全部の物が出ます。
+
+**下書きを直すときと、公開の前に見ること**
+
+- 下書きを REST で直す（`gh api -X PATCH .../releases/<release id>`）ときは、説明だけを直すときも `-f tag_name=v0.20.0 -f target_commitish=<タグのコミットの SHA>` を毎回付ける。v0.20.0 では、付けずに `draft`・`prerelease`・`body` を送った後で、`tag_name` が `untagged-…` になっていた（送る前は `v0.20.0`。`target_commitish` は `main` だったが、送る前の値は見ていない）。そのまま公開すると別の名前のタグができる。この後の `gh release download`・`upload` は `release not found` になった。
+- 公開の前に、`tag_name` が `v…` のタグ名であることを見る。
+- CI はタグ名に `-` が無いと正式版の扱いで下書きを作る（[layout.md](layout.md) の「配布の zip と CI」）。プレリリースで出す版は、`prerelease` が `true` であることを確かめる（直すときは `-F prerelease=true`）。
 
 ## 保存データの互換の確かめ
 
