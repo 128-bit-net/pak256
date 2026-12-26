@@ -77,10 +77,11 @@ def stamp(cv, im, i, j, z, dx, dy):
 class Scene:
     """升 (i, j) に置く。i は画面の右下（東）、j は左下（南）。roads は {(i, j): 路面の種類}"""
 
-    def __init__(self, w, h, ox, oy, roads, snow=False, dark=False, tram=(), height=None):
+    def __init__(self, w, h, ox, oy, roads, snow=False, dark=False, tram=(), height=None, plain=False):
         self.w, self.h, self.ox, self.oy = w, h, ox, oy
         self.roads, self.snow, self.dark, self.tram = roads, snow, dark, set(tram)
         self.height = height or (lambda x, y: 0)
+        self.plain = plain  # 草を無地にする（道の形を見せる絵。記録の画像を軽くする）
         self.things = []
 
     def corners(self, i, j):
@@ -125,7 +126,10 @@ class Scene:
                 continue
             z, corners = self.corners(i, j)
             if (i, j) not in self.roads:
-                cv.put(W.ground("new", kind, corners), i, j, z)
+                g = W.ground("new", kind, corners)
+                if self.plain:
+                    g = np.dstack([np.broadcast_to(g[g[..., 3] > 0][:, :3].mean(0).astype(np.uint8), (256, 256, 3)), g[..., 3]])
+                cv.put(g, i, j, z)
                 continue
             steps = max(corners)
             slope = SLOPE.get(tuple(c // steps for c in corners), 0) if steps else 0
@@ -189,10 +193,10 @@ def save(im, name, photo=False):
 
 # ---------------------------------------------------------------- 絵の種類
 
-SHAPES = ("ns", "ew", "sw", "se", "nw", "nse", "sew", "nsew", "s")
+SHAPES = ("ns", "ew", "sw", "nw", "nse", "nsew", "s")
 
 
-def one_cell(kind, key, snow=False, box=(256, 148)):
+def one_cell(kind, key, snow=False, box=(220, 148)):
     """1 升だけ（歩道の地面の上）"""
     cv = W.Canvas(*box, box[0] // 2, 10)
     cv.im[:] = np.asarray((224, 232, 240) if snow else (80, 112, 48), np.uint8)
@@ -206,13 +210,19 @@ def one_cell(kind, key, snow=False, box=(256, 148)):
     return Image.fromarray(cv.im & 0xF8)
 
 
+def row(kind, snow=False):
+    """全部の形を横に並べる: まっすぐ 2 方向・曲がり 2 種・T 字・十字・行き止まり"""
+    return [one_cell(kind, ("image", q), snow) for q in SHAPES]
+
+
 def job_ideas():
-    """案ごとの、全部の形（等倍）と、十字路の 3 倍"""
+    """3 案の全部の形（等倍）と、案ごとの 3 倍"""
+    rows = [row(k) for k in "abc"]
+    for k, r in zip("abc", rows):
+        title(r[0], f"{TITLE[k]}　等倍", 12)
+    save(grid(rows), "ideas_1x")
     for k in "abc":
-        ims = [one_cell(k, ("image", s)) for s in SHAPES]
-        save(grid([[title(i, f"{TITLE[k]}　等倍" if n == 0 else "", 13) if n == 0 else i for n, i in enumerate(ims[:6])], ims[6:]]), f"idea_{k}_1x")
-        zoom = cross(k, 520, 300).resize((1560, 900), 0)
-        save(title(zoom, f"{TITLE[k]}　3 倍", 20), f"idea_{k}_3x")
+        save(title(loop(k).crop((150, 4, 670, 304)).resize((1560, 900), 0), f"{TITLE[k]}　3 倍", 20), f"idea_{k}_3x")
 
 
 def cross(kind, w, h, **kw):
@@ -224,13 +234,13 @@ def cross(kind, w, h, **kw):
 def loop(kind, **kw):
     """全部の形が入る道の輪（等倍）"""
     cells = {(i, j) for i in range(3) for j in range(3)} - {(1, 1)} | {(-1, 0), (0, -1), (1, 3), (3, 1)}
-    return Scene(794, 560, 397, 90, {p: kind for p in cells}, **kw).render()
+    return Scene(794, 500, 397, 70, {p: kind for p in cells}, plain=True, **kw).render()
 
 
 def job_overview():
     """今の街の道路と 3 案を、同じ道の形で並べる（等倍）"""
     ims = [title(loop(k), f"{TITLE[k]}　等倍") for k in ("city", "a", "b", "c")]
-    save(grid([ims[:2], ims[2:]]), "overview", True)
+    save(grid([ims[:2], ims[2:]]), "overview")
 
 
 HOUSES = {(-1, -1): "office_brick", (1, -1): "office_stone", (-1, 1): "row_house", (1, 1): "store", (-2, -1): "row_house", (2, -1): "shop",
@@ -257,20 +267,31 @@ def town(kind, w=794, h=640, cars=True, roads=None, **kw):
 def job_town():
     save(grid([[title(town(k), f"{TITLE[k]}　等倍") for k in ("city", BEST)]]), "town_1x", True)
     save(grid([[title(town(k), f"{TITLE[k]}　等倍") for k in "bc"]]), "town_1x_bc", True)
-    big = {k: town(k, 1560, 1000) for k in ("city", "a", "b", "c")}
+    big = {k: town(k, 1560, 760) for k in ("city", "a", "b", "c")}
     for den, name in ((2, "town_half"), (4, "town_quarter")):
         ims = [title(small(big[k], 1, den), f"{TITLE[k]}　1/{den}", 13) for k in big]
         save(grid([ims[:2], ims[2:]] if den == 2 else [ims]), name)
-    save(grid([[title(small(big[k], 1, den).resize((780, 500), 0), f"{TITLE[k]}　1/{den} を {den} 倍に拡大", 14) for den in (2, 4)] for k in ("a", "b", "c")][:1]), "town_small_zoom")
+
+
+def job_zoom():
+    """全部の形を、縮小の段ごとに（同じ大きさに拡大して並べる。しまが出ないかを見る）"""
+    rows = []
+    for k in ("city", "a", "b", "c"):
+        im, r = loop(k), []
+        for num, den in ((3, 4), (1, 2), (3, 8), (1, 4)):
+            q = small(im, num, den)
+            r.append(title(q.resize((390, q.height * 390 // q.width), 0), f"{TITLE[k]}　{num}/{den}", 12))
+        rows.append(r)
+    save(grid(rows), "zoom_levels")
 
 
 def job_joint():
     """石畳と今の街の道路がつながる所（まっすぐ 2 方向・T 字・坂）"""
     roads = {**{(i, 0): BEST if i < 0 else "city" for i in range(-9, 10)}}
-    a = Scene(520, 300, 240, 96, roads).render()
-    b = Scene(520, 300, 280, 96, {(0, j): BEST if j < 0 else "city" for j in range(-9, 10)}).render()
+    a = Scene(520, 300, 240, 96, roads, plain=True).render()
+    b = Scene(520, 300, 280, 96, {(0, j): BEST if j < 0 else "city" for j in range(-9, 10)}, plain=True).render()
     mixed = {**{(i, 0): "city" for i in range(-9, 10)}, **{(0, j): BEST for j in range(1, 9)}}
-    c = Scene(520, 300, 300, 60, mixed).render()
+    c = Scene(520, 300, 300, 60, mixed, plain=True).render()
     save(grid([[title(a, "東西のまっすぐ　等倍", 13), title(b, "南北のまっすぐ", 13), title(c, "T 字（枝だけ石畳）", 13)]]), "joint_1x")
     zoom = [q.crop(box).resize((780, 480), 0) for q, box in ((a, (110, 40, 370, 200)), (b, (150, 40, 410, 200)))]
     save(grid([[title(zoom[0], "東西　3 倍", 17), title(zoom[1], "南北　3 倍", 17)]]), "joint_3x")
@@ -303,32 +324,29 @@ def job_season():
     """夏・雪・夜"""
     rows = []
     for t, kw in (("夏", {}), ("雪", dict(snow=True)), ("夜（近似）", dict(dark=True))):
-        rows.append([title(town(k, 794, 470, **kw), f"{TITLE[k]}　{t}") for k in ("city", BEST)])
+        rows.append([title(town(k, 794, 400, **kw), f"{TITLE[k]}　{t}") for k in ("city", BEST)])
     save(grid(rows), "season", True)
 
 
 def job_snow():
     """雪の、全部の形（等倍）と 3 倍"""
-    ims = [one_cell(BEST, ("image", s), True) for s in SHAPES]
-    save(grid([ims[:6], ims[6:]]), "snow_cells")
+    save(grid([row(BEST, True)]), "snow_1x")
     save(grid([[title(cross(k, 262, 240, snow=True).resize((786, 720), 0), f"{TITLE[k]}　雪　3 倍", 17) for k in ("city", BEST)]]), "snow_3x")
 
 
 def job_slope():
     """坂（1 段 4 向き・2 段 4 向き）と、丘を越える道"""
-    ims = [[one_cell(BEST, (k, s), sn, (256, 200)) for s in ("12", "9", "3", "6")] for k in ("imageup", "imageup2") for sn in (False,)]
-    save(grid(ims), "slope_cells")
+    save(grid([[one_cell(BEST, (k, q), snow, (256, 200)) for snow in (False, True) for q in (("12", "9", "3", "6") if not snow else ("12", "9"))] for k in ("imageup", "imageup2")]), "slope_cells")
     rows = []
     for ew in (True, False):
         r = []
         for k in ("city", BEST):
-            for snow in (False,):
-                at = (lambda x, y: {-1: 1, 0: 2, 1: 2, 2: 1}.get(x, 0)) if ew else (lambda x, y: {-1: 1, 0: 2, 1: 2, 2: 1}.get(y, 0))
-                roads = {(i, 0) if ew else (0, i): k for i in range(-9, 10)}
-                im = Scene(794, 420, 360 if ew else 430, 170, roads, snow, height=at).render()
-                r.append(title(im, f"{TITLE[k]}　坂（{'東西' if ew else '南北'}）　等倍"))
+            at = (lambda x, y: {0: 1, 1: 1}.get(x, 0)) if ew else (lambda x, y: {0: 1, 1: 1}.get(y, 0))  # 手前と奥の両側に 1 段の坂
+            roads = {(i, 0) if ew else (0, i): k for i in range(-9, 10)}
+            im = Scene(794, 290, 397, 92, roads, height=at, plain=True).render()
+            r.append(title(im, f"{TITLE[k]}　坂（{'東西' if ew else '南北'}）　等倍"))
         rows.append(r)
-    save(grid(rows), "slope_1x", True)
+    save(grid(rows), "slope_1x")
 
 
 def job_steps():
@@ -340,7 +358,7 @@ def job_steps():
     save(grid([out[:3], out[3:]]), "steps_night")
 
 
-JOBS = {"ideas": job_ideas, "overview": job_overview, "town": job_town, "joint": job_joint, "tram": job_tram, "season": job_season, "snow": job_snow,
+JOBS = {"ideas": job_ideas, "overview": job_overview, "town": job_town, "zoom": job_zoom, "joint": job_joint, "tram": job_tram, "season": job_season, "snow": job_snow,
         "slope": job_slope, "steps": job_steps}
 
 if __name__ == "__main__":

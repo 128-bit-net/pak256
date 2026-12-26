@@ -24,7 +24,7 @@ def floor(kind, ew):
     im = np.asarray(K.Scene(1024, 640, 512, 256, roads).render())[..., 1].astype(float)
     y, x = np.mgrid[:640, :1024]
     u = (x + 0.5 - 512) / 128 * (-1 if ew else 1) + (y + 0.5 - 320) / 64  # 道の中心の線からのずれ（升の半分が 1）
-    return im, np.abs(u) < 0.58
+    return im, (np.abs(u) < 0.60) & (np.abs(u) > 0.05)  # 今の街の道路の白線は除く
 
 
 def stripes(im, mask, den):
@@ -44,7 +44,7 @@ def main():
         sheet = K.road_sheet(kind)
         drawn = [(c, r) for c, r in sorted(CELLS) if cell(kind, c, r)[..., 3].any()]
         wrong = sum(int((cell(kind, c, r)[..., 3] != cell("city", c, r)[..., 3]).sum()) for c, r in drawn)
-        a, b = sheet[2 * 0:512, 2 * 512:3 * 512], base[:512, 2 * 512:3 * 512]
+        a, b = sheet[:512, 1024:1536], base[:512, 1024:1536]
         ys, xs = np.mgrid[:512, :512]
         u = np.abs((xs + 0.5 - 256) / 128 + (ys + 0.5 - 256) / 64) * 13.2  # 南北のまっすぐの、中心からの距離（m）
         edge = (u > 8.3) & (u < 9.0) & (b[..., 3] > 0)

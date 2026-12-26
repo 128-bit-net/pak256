@@ -165,9 +165,10 @@ def paving(look, paths, ends, ruts, snow=False):
         at += share
     rgb = rgb * k[..., None] * np.asarray(S.WARM)  # 空の光の青みを打ち消す（ami_way_surface.WARM）
     deep = look["joint"] * (1 - 0.45 * ruts)
-    if snow:  # 目地に残る雪
-        return blend(rgb, S.SNOW_LO, 0.30 * seam * (1 - 0.7 * ruts))
-    return rgb * (1 - deep * seam)[..., None] 
+    if snow:  # 濡れて暗い石（黄みは抜く。雪のそばだと土色に濁って見える）と、目地に残る雪
+        rgb = (0.80 * k)[..., None] * np.asarray(S.WARM)
+        return blend(rgb, S.SNOW_LO, 0.34 * seam * (1 - 0.7 * ruts))
+    return rgb * (1 - deep * seam)[..., None]
 
 
 def shown(value):
@@ -252,5 +253,7 @@ def level_stones(rgb, clear=(231, 255, 255)):
     dr = np.where((dr > 0) & (db > -2), 0, dr)
     out = np.dstack([g + dr, g, g + db]).clip(0, 31) * 8
     bright = (g >= 17) & (np.arange(len(v)) >= len(v) // 2)[:, None]
-    out = np.where(bright[..., None], ami_way_hooks.level_track(rgb, clear), out)
+    snow = ami_way_hooks.level_track(rgb, clear).astype(np.int32)
+    snow[..., 0] = np.minimum(snow[..., 0], snow[..., 1])  # 雪の縁が桃色に寄らないように
+    out = np.where(bright[..., None], snow, out)
     return np.where(keep[..., None], v, out).astype(np.uint8)
