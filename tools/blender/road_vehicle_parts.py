@@ -275,9 +275,10 @@ def truck_1930(P, m, body, length, hw, cab_x, frame_hw, axles, z_floor=0.6, z_ca
     cab_1930(P, m, body, cab_x, hw, z_floor, z_cab, axles[0])
     ladder_frame(P, m, cab_x + 0.3, -length + 0.05, frame_hw - 0.25, 0.42, z_floor + 0.02, axles,
                  under_hw=hw - under_inset, under_z=(0.2, z_floor + under_top))
-    bumper(P, m, "fbump", -0.08, 0.02, frame_hw, 0.1, 0.34)
-    # バンパーの明るい面は前だけの薄い板で、高さは 2px（全体を明るくすると、横と後ろから前輪の脇に明るい点が浮いた）
-    box("fbumpf", 0.0, 0.03, -frame_hw, frame_hw, 0.105, max(0.345, 0.1 + 2 * px_size(P)[2]), m["bright"], parent=P)
+    # 前のバンパー: 暗い台を運転台の下の端まで上げ、その上の端に明るい面（高さ 2〜3px）を付ける（下に付けると、間の黒い帯が
+    # 暗い路面では隙間に見え、バンパーが浮いた）。明るい面は前だけの薄い板（横と後ろから前輪の脇に明るい点が浮かない）
+    bumper(P, m, "fbump", -0.08, 0.02, frame_hw, 0.1, z_floor - 0.01)
+    box("fbumpf", 0.0, 0.03, -frame_hw, frame_hw, z_floor + 0.01 - 2.4 * px_size(P)[2], z_floor + 0.01, m["bright"], parent=P)
     if tanks:
         fuel_tanks(P, m, cab_x - 0.35, hw - under_inset, 0.25, z_floor + min(0.03, under_top - 0.04))
     sh = sill_hw if sill_hw is not None else frame_hw
