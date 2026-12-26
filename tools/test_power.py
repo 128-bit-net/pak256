@@ -1,6 +1,6 @@
 """送電線（objects/power/）の検査（#1275）。Pillow・PyYAML だけ。MIT License。
 
-見ること: 表の値と、季節・向き・坂の絵がそろうこと。電線が隣の升と辺で 1px もずれずにつながること。架線より高く、2 段の高架より低いこと。
+見ること: 表の値と、季節・向き・坂の絵がそろうこと。電線が隣の升と辺で（1px の誤差で）つながること。架線より高く、2 段の高架より低いこと。
 変電所の止まっている・動いているが、緑の表示灯で見分けられること。
 """
 import os
@@ -116,7 +116,7 @@ class PowerTest(unittest.TestCase):
                 for x in range(0, sheet.width, L.CELL):
                     img = sheet.crop((x, y, x + L.CELL, y + L.CELL))
                     w = L.CELL - 1
-                    if img.getpixel((40, 0)) != CLEAR:      # 道具の絵は角まで塗る
+                    if img.getpixel((40, 0)) != CLEAR:      # 道具の絵（アイコン・カーソル）は角まで塗る
                         continue
                     self.assertTrue(all(img.getpixel(p) == CLEAR for i in range(L.CELL) for p in ((i, 0), (i, w), (0, i), (w, i))), (name, x, y))
 
@@ -128,9 +128,16 @@ class PowerTest(unittest.TestCase):
             self.assertIn(f"Name={obj}\n", text)
             refs = re.findall(r"^Image\[(\d)\]=(\S+)$", text, re.M)
             self.assertEqual([int(n) for n, _ in refs], [0, 1, 2, 3])
+            images = [cell(ref).tobytes() for _, ref in refs]
+            self.assertEqual(len(set(images)), 4, f"{role}: 止・動・雪の絵が同じ")
             green = [sum(p == GREEN for p in cell(ref).get_flattened_data()) for _, ref in refs]
             self.assertEqual([g > 10 for g in green], [False, True, False, True], green)
             self.assertEqual((green[0], green[2]), (0, 0))
+
+    def test_substation_roles_differ(self):
+        """発電側と受電側は、どの番号でも違う絵（屋根と札の色）。"""
+        for col in range(4):
+            self.assertNotEqual(cell(f"power_source.0.{col}").tobytes(), cell(f"power_dest.0.{col}").tobytes(), col)
 
 
 if __name__ == "__main__":

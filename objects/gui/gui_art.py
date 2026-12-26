@@ -1,4 +1,4 @@
-"""カーソルの中身の絵（#552）。画面の記号は gui_symbols.py（#943）、地面の絵と送電の印は tile_art.py。MIT License。draw_gui.py から使う。
+"""カーソルの中身の絵（#552）。画面の記号は gui_symbols.py（#943）、地面の絵は tile_art.py。MIT License。draw_gui.py から使う。
 
 システムのフォントは使わない（どの環境でも同じ絵になるように、図形と点の絵だけで描く）。
 makeobj の特別な色は、書き出す draw_gui が draw_ground.rgba で避ける。

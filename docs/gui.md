@@ -1,6 +1,6 @@
 # GUI の絵
 
-ツールバーのアイコン・記号・カーソル・その他の GUI の絵（`objects/gui/`）の作り方と、pak256 の中身。[#6](https://github.com/128-bit-net/pak256/issues/6) で描いた。ツールバーのアイコンとカーソルの印は、整えた図形の絵（[#921](https://github.com/128-bit-net/pak256/issues/921)。部品は `icon_parts.py`、絵は `gui_icons.py` と `gui_art.py`。下の「アイコンの絵」）。記号・選択の枠・矢印は、アイコンと同じ作風の絵（[#943](https://github.com/128-bit-net/pak256/issues/943)。`gui_symbols.py`。下の「記号と枠の絵」）。歩道・トンネルの中・工事中・送電の印は、升に敷く絵（[#941](https://github.com/128-bit-net/pak256/issues/941)。`tile_art.py`）。カーソルの中身は `gui_art.py`（[#552](https://github.com/128-bit-net/pak256/issues/552)、[記録](records/2026-12-15_gui-art.md)）。pak128 の絵は写していない。
+ツールバーのアイコン・記号・カーソル・その他の GUI の絵（`objects/gui/`）の作り方と、pak256 の中身。[#6](https://github.com/128-bit-net/pak256/issues/6) で描いた。ツールバーのアイコンとカーソルの印は、整えた図形の絵（[#921](https://github.com/128-bit-net/pak256/issues/921)。部品は `icon_parts.py`、絵は `gui_icons.py` と `gui_art.py`。下の「アイコンの絵」）。記号・選択の枠・矢印は、アイコンと同じ作風の絵（[#943](https://github.com/128-bit-net/pak256/issues/943)。`gui_symbols.py`。下の「記号と枠の絵」）。歩道・トンネルの中・工事中は、升に敷く絵（[#941](https://github.com/128-bit-net/pak256/issues/941)。`tile_art.py`）。カーソルの中身は `gui_art.py`（[#552](https://github.com/128-bit-net/pak256/issues/552)、[記録](records/2026-12-15_gui-art.md)）。pak128 の絵は写していない。
 
 GUI の絵の決まり（アイコンの縮め方とカーソルの位置、`name` ごとの番号と出る場面、dat のキー、本体の動き）は、[サイトの GUI の絵](https://128-bit-net.github.io/pak256/spec/gui)（元は [site/spec/gui.md](../site/spec/gui.md)）が本体。ここには pak256 の作り方と描いた中身を残す。経緯と確かめたことは [記録](records/2026-12-01_spec-gui.md)。
 
