@@ -244,6 +244,7 @@ toolbar[4][5]=buildings(33,1)
 toolbar[4][6]=buildings(34,1)
 toolbar[4][7]=buildings(35,1)
 toolbar[4][8]=general_tool[14],,s,1
+toolbar[4][9]=signs(1)
 
 # ---- 路面電車（pak256 の軌道・架線・信号・車庫・停留所。架線と信号は線路の waytype で並ぶので wayobjs(2)・signs(2)。site/spec/gui.md）----
 toolbar[5][0]=ways(2,7)
@@ -256,14 +257,16 @@ toolbar[5][6]=buildings(33,7)
 toolbar[5][7]=buildings(34,7)
 toolbar[5][8]=buildings(35,7)
 
-# ---- 船（pak256 の運河・車庫・桟橋・岸壁・運河の船着き場）----
+# ---- 船（pak256 の運河・高架の運河・運河の橋・車庫・桟橋・岸壁・運河の船着き場）----
 toolbar[6][0]=ways(3,0)
-toolbar[6][1]=tunnels(3)
-toolbar[6][2]=general_tool[17],49,,3
-toolbar[6][3]=buildings(33,3)
-toolbar[6][4]=buildings(11,3)
-toolbar[6][5]=buildings(36,3)
-toolbar[6][6]=buildings(34,3)
+toolbar[6][1]=ways(3,1)
+toolbar[6][2]=bridges(3)
+toolbar[6][3]=tunnels(3)
+toolbar[6][4]=general_tool[17],49,,3
+toolbar[6][5]=buildings(33,3)
+toolbar[6][6]=buildings(11,3)
+toolbar[6][7]=buildings(36,3)
+toolbar[6][8]=buildings(34,3)
 
 # ---- 飛行機（pak256 の誘導路・滑走路・格納庫・空港の駅・滑走路の端の飾り・一方通行の標識。docs/airport.md）----
 toolbar[7][0]=ways(16,0)

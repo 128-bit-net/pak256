@@ -157,7 +157,7 @@ def corner_cells(text):
 MONO_KINDS = ("monorail", "monorail_elevated", "monorail_bridge", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
 LEVEL_KINDS = MONO_KINDS  # 描いた後に、シート全体の灰色の段を緑にそろえる kind（greys.level_steps）
 # 床まわりと坑口の部品を ami_way_deck.py で描く kind（#953）。灰色の段は、部品のマスク（<名前>_deck.png）の中だけをそろえる（床の線路・路面は変えない）
-DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel", "canal_tunnel")
+DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel", "canal_tunnel", "canal_elevated", "canal_bridge")
 
 
 def level_track(rgb, clear=(231, 255, 255)):
@@ -455,6 +455,17 @@ def fixed_drawbridge(spec):
     """床が上がらない運河の橋か（狭軌・広軌 × 運河。#974）。本体は waytype[1] の乗り物で「閉じた」絵に切り替える。狭軌・広軌は水路を
     waytype[0] にするしかない（water_first）ので、床の立つ絵にすると、船でなく列車が来たときに床が立つ。"""
     return spec.get("kind") == "canal_crossing" and spec["dat"].get("waytype[0]") in ("narrowgauge_track", "maglev_track")
+
+
+def canal_deck_dat(text, kind):
+    """AMI の並びから作った dat を、高架の運河・運河の橋の物にする（#1276）。橋は、柱を手前の絵として描かせる（pillar_asymmetric）。
+    柱は升の両端に立つので、下を直角にくぐる車両より手前になる。"""
+    if kind != "canal_bridge":
+        return text
+    out, count = re.subn(r"(?m)^(pillar_distance=\d+)$", r"\1\npillar_asymmetric=1", text)
+    if count != 1:
+        raise ValueError(f"橋の dat の pillar_distance の行が 1 行でない: {count}")
+    return out
 
 
 def always_down(text):

@@ -401,6 +401,27 @@ def station_layouts():
     img.save(os.path.join(OUT, "station-layouts.png"), optimize=True)
 
 
+def road_signs():
+    """道路の標識の道具の絵（objects/signal/road_sign/*.png の 1 行 0 列）と、働き。"""
+    items = (("oneway", "一方通行", "矢印の向きにだけ通れる"),
+             ("choose", "停留所の選択", "空いた停留所を選んで入る（「曲がれ」ではない）"),
+             ("end_of_choose", "選択の終わり", "空きを探す範囲はここまで"),
+             ("min_speed_60", "最低速度 60", "60 km/h に満たない車は通れない"),
+             ("private", "私道の門", "持ち主の会社（と許した会社）の車だけ通れる"))
+    img = Image.new("RGB", (760, 96 * len(items)), BG)
+    d = ImageDraw.Draw(img)
+    for i, (key, name, what) in enumerate(items):
+        y = i * 96
+        d.rectangle([0, y, 759, y + 95], outline=CELL)
+        art = cell_art(os.path.join(ROOT, "objects", "signal", "road_sign", "road_%s.png" % key), 1, 0)
+        art = art.crop(art.getbbox())
+        art.thumbnail((80, 80))
+        img.paste(art, (16 + (80 - art.width) // 2, y + 8 + (80 - art.height) // 2), art)
+        text(d, (120, y + 26), name, 20)
+        text(d, (120, y + 58), what, 16)
+    img.save(os.path.join(OUT, "road-signs.png"), optimize=True)
+
+
 def signal_sheet():
     """信号のシート（objects/signal/rail_signal/rail_signal.png）の向き 4 つと状態 2 つ。矢印は列車の進む向き。"""
     path = os.path.join(ROOT, "objects", "signal", "rail_signal", "rail_signal.png")
@@ -877,6 +898,7 @@ def main():
     station_position()
     station_layouts()
     signal_sheet()
+    road_signs()
     road_lane()
     pedestrian_foot()
     road_directions()

@@ -123,6 +123,7 @@ SCRIPTS = (
     "objects/river/draw_river.py",
     "objects/scenery/trees/draw_trees.py",
     "objects/signal/rail_signal/draw_signal.py",
+    "objects/signal/road_sign/draw_road_sign.py",
     "objects/smoke/draw_smoke.py",
     "objects/station/monorail_stops/draw_stops.py",
     "objects/station/narrow_stops/draw_stops.py",
@@ -155,6 +156,7 @@ LIBRARIES = (
     "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
     "objects/industry/industry_art.py",
+    "objects/signal/road_sign_layout.py",  # 道路の信号機と標識の位置・並びの決まり（draw_road_sign.py・blender/ のモデル・検査が読む）
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）
     "objects/station/ports/layout.py",  # 港の辺と向きの決まり（draw_ports.py・blender/ のモデルが読む）
     "objects/station/monorail_stops/layout.py",  # モノレールの駅の寸法（blender/ のモデル・draw_stops.py・検査が読む）
