@@ -32,16 +32,26 @@ def variant(spec, row, col):
     return f"{spec['key']}-{row}-{col}"
 
 
+RIM_SHARE = 0.45   # 灯の縁のぼけた画素のうち、灯の色がこれ以上残る物も光らせる
+
+
+def tint(c, rgb):
+    """灯の色 c（R・Y・G）の濃さ。灰色は 0。"""
+    r, g, b = rgb
+    return {"R": r - max(g, b), "Y": min(r, g) - b, "G": g - max(r, b)}[c]
+
+
 def glow(art):
-    """点いた灯の芯を、夜も光る色にした絵（signal_layout の NIGHT_RGB）。"""
+    """点いた灯を、夜も光る色にした絵（signal_layout の NIGHT_RGB）。芯だけだと夜は細い線に見えるので、芯に接する縁の画素も光らせて、昼の灯と同じ大きさにする。"""
     out = art.copy()
-    px = out.load()
-    for y in range(out.height):
-        for x in range(out.width):
-            for c, rgb in signal_layout.LIT_RGB.items():
-                if all(abs(px[x, y][i] - rgb[i]) <= signal_layout.LIT_TOLERANCE for i in range(3)):
-                    px[x, y] = signal_layout.NIGHT_RGB[c]
-                    break
+    src, px = art.load(), out.load()
+    for c, rgb in signal_layout.LIT_RGB.items():
+        core = [(x, y) for y in range(art.height) for x in range(art.width)
+                if all(abs(src[x, y][i] - rgb[i]) <= signal_layout.LIT_TOLERANCE for i in range(3))]
+        for x, y in core:
+            for at in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                if tint(c, src[at]) >= RIM_SHARE * tint(c, rgb):
+                    px[at] = signal_layout.NIGHT_RGB[c]
     return out
 
 

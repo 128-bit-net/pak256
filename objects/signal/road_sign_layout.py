@@ -23,6 +23,7 @@ POST_M = 10.7           # 道の中心線から信号機と標識の柱まで（
 GATE_POST_M = 9.8       # 道の中心線から私道の門の柱まで（直線の升にしか置けないので、縁石の角は無い）
 D = POST_M / TILE_M     # 同じ（タイル）
 HI, LO = 0.5 + D, 0.5 - D
+EXIT = 0.975            # 直線の絵の標識の柱の、道に沿う向きの位置（出口の辺が 1。土台の半径 0.019 タイルが升の中に収まる）
 OFFSET_LEFT = 13
 _SHIFT = OFFSET_LEFT * 8 / 128   # 本体が絵をずらす量（タイル）。2 × POST_M / TILE_M とほぼ同じ
 
@@ -54,14 +55,14 @@ def lamp(group, arm):
 
 
 def straight_pos(direction):
-    """直線の絵の柱の位置 (u, v)。進む向き direction の右、出口の側の角。
+    """直線の絵の柱の位置 (u, v)。進む向き direction の右、出口の辺のすぐ内側。
 
-    曲がりの升にもこの絵が出る（斜めの道でない曲がり）ので、進む向きの位置も中心から POST_M にする
-    （0.36 タイルより重なりが小さい。内側の角は車道の中なので、重なりは残る）。
+    曲がりの升にもこの絵が出る（斜めの道でない曲がり）。曲がりの内側の角は斜めに切れて車道になっているので、
+    歩道のある出口の辺へ寄せる（道に沿う位置も中心から POST_M にすると、内側の角の土台が車道の端に出た）。
     """
     _, axis, plus, near = DIRS[direction]
     c = HI if near else LO
-    a = HI if plus else LO
+    a = EXIT if plus else 1 - EXIT
     return (c, a) if axis == "NS" else (a, c)
 
 
