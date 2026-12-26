@@ -4,7 +4,8 @@
     python -X utf8 docs/records/2026-12-26_screens-1269/crop.py <出力の親フォルダ>
 親フォルダの下に、air（site_shoot.py の small・apron・mixed と airlarge/）・air2（飛んでいる機を撮り直した small）・
 buildings（shoot.py の buildings）・ship（#207 の ship）・sea（sea_shoot.py）・tunnel（canal_tunnel_shoot.py）を置く（流し方は ../2026-12-26_screens-1269.md）。
-切り出しの箱は前の回と同じで、飛んでいる機の箱だけ選び直した。色は減らさない。
+切り出しの箱は前の回と同じ（飛んでいる機と ship-canal は選び直し、canal-tunnel-ferry は新しく決めた）。色は減らさない。
+飛んでいる機・船・トンネルのコマの名前は流すたびに変わるので、流し直すときは選び直す。
 """
 import os
 import sys
