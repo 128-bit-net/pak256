@@ -12,7 +12,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import vehicles as V
 from common import FACE_STEPS, box, player_paint
-from road_vehicle_parts import base_materials, lit_lamps, mail_mark, paint, place, truck_1930
+from road_vehicle_parts import base_materials, detail_materials, lit_lamps, mail_mark, paint, place, truck_1930
 from vehicle_parts import side_y
 
 CELL = 256
@@ -40,6 +40,7 @@ ROOF = (208, 210, 212)
 # 塗りの彩度（sat）は、描くと前の PIL の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
 def materials():
     m = base_materials("mail")
+    m.update(detail_materials("mail", CAB_RED, sat=0.6))
     m["body"] = paint("mail_cab", CAB_RED, sat=0.6)
     m["door"] = paint("mail_door", CAB_RED, sat=0.6)   # 運転台の戸（車体より 2 段下にするため、材質を分ける）
     # 箱の側面は屋根より暗い塗り（光の決まりのままだと e・w 向きで側面が屋根より明るく、箱の角が読めなかった。
@@ -50,6 +51,7 @@ def materials():
     for k in ("line", "vdoor", "low"):
         m[k] = paint(f"mail_{k}", VAN_RED)
     m["roof"] = paint("mail_roof", ROOF, gain=0.975, grime=0.0)   # 荷台の箱の屋根は淡い灰（会社の色にしない）（明るさは post_truck とほぼ同じ。0.98 だと本体の 15 ビットの丸めの境で薄い点が散った。既定の 1.25 だと白く飛ぶ）
+    m["rseam"] = paint("mail_rseam", (206, 206, 214), gain=0.84, grime=0.0)   # 屋根の板の継ぎ目（屋根の 0.88 倍ほど）
     return m
 
 
@@ -59,6 +61,9 @@ def van(P, m):
     HW = VAN_HW
     box("van", x1, x0, -HW, HW, Z_FLOOR, Z_VAN - 0.1, m["van"], bevel=0.08, parent=P)
     box("vanroof", x1 + 0.04, x0 - 0.04, -HW + 0.04, HW - 0.04, Z_VAN - 0.16, Z_VAN, m["roof"], bevel=0.08, seg=3, parent=P)
+    for k in (1, 2, 3):   # 屋根の板の継ぎ目（薄い 1px の線。側面の線・印に比べて屋根だけが無地の広い面だった）
+        x = x1 + (x0 - x1) * k / 4
+        box(f"rseam{k}", x - 0.06, x + 0.06, -HW + 0.12, HW - 0.12, Z_VAN - 0.03, Z_VAN + 0.006, m["rseam"], parent=P)
     # 下の帯（4 面を巻く。前の面は運転台に隠れる）。1.6〜1.9m にあった細い線は、縮めた画面で側面に会社の色1 の点が散ったので無くした（#1012）
     box("band", x1 - 0.015, x0 + 0.008, -HW - 0.015, HW + 0.015, Z_FLOOR + 0.02, BAND_TOP, m["yellow"], parent=P)
     # 後ろの扉: 合わせ目（暗い）と取っ手、扉の上の小さな窓 2 枚
@@ -101,11 +106,11 @@ def details(P, m):
 def build(variant):
     P = place("mail_truck", variant, SCALE)
     m = lit_lamps(materials())
-    truck_1930(P, m, m["body"], L, CAB_HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, sill_hw=VAN_HW, rear_arch=True)
+    truck_1930(P, m, m["body"], L, CAB_HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, sill_hw=VAN_HW, rear_arch=True, tanks=False)
     van(P, m)
     details(P, m)
     # 荷台の箱の車体は色2（明るい黄が浮くので 1 段下。#1012）。上の丸めた縁は側面と同じ段（上の段だと、屋根の下に明るい点が並ぶ）
     # 戸の板は周りと同じ段、継ぎ目は 1 段だけ下（戸を暗く・線を濃くすると、縮めた側面がまだらになった）
     player_paint(P, {m["van"]: -1, m["vdoor"]: -1, m["line"]: -2}, sub=True, steps=dict(FACE_STEPS, top=FACE_STEPS["side"]))
-    player_paint(P, {m["body"]: 0, m["door"]: -2, m["yellow"]: 0, m["low"]: -2})   # 運転台・下の帯は色1
+    player_paint(P, {m["body"]: 0, m["door"]: -2, m["doorline"]: -1, m["yellow"]: 0, m["low"]: -2})   # 運転台・下の帯は色1
     return P
