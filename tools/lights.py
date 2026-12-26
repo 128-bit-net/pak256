@@ -121,7 +121,7 @@ def corner(cells, x, y):
 
 
 # 街灯の足元の淡い光（#1126）。front に重ねる半透明の 4D4D4D（夜は暖色）で、back の色を打ち消して昼の見た目を変えない。
-# 置いてよいのは自分の敷地の舗装だけ（docs/player-color.md）。形（地面の上の円）は Blender のマスクで作る（common.render_glow_mask）。
+# 置いてよいのは自分の敷地の舗装と、駅・港の床だけ（床は backimage の高さ 1 に置く。glow_layer。docs/player-color.md）。形（地面の上の円）は Blender のマスクで作る（common.render_glow_mask）。
 GLOW_COLOR = 0x4D4D4D
 GLOW_RADIUS = 3.0    # m。地面の上の円の半径
 GLOW_PEAK = 10.0     # 中心の濃さの指定（段。重みは (段 + 1) / 32）。縁は 0。ディザと切り捨てで、実際の段の最大は 9
@@ -181,6 +181,25 @@ def ground_glow(back, front, mask, ss, pavement_only=False):
             lv, under = fit
             op[x, y] = _rgb(GLOW_COLOR) + (alpha_of(lv),)
             bp[x, y] = safe(under) + (255,)
+
+
+def glow_layer(img, mask, ss):
+    """駅・停留所・港の床の灯り（#1288）。RGB の下の絵 img（透明色 CLEAR）と ss 倍の光のマスクから、(打ち消した下の絵, 重ねる絵 RGBA) を返す。
+    重ねる絵は backimage の高さ 1 に置くので、車両より先に描かれる（player-color.md）。"""
+    from PIL import Image
+
+    back = img.convert("RGBA")
+    px = back.load()
+    src = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if src[x, y][:3] == CLEAR:
+                px[x, y] = (0, 0, 0, 0)
+    over = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ground_glow(back, over, mask, ss)
+    flat = Image.new("RGB", img.size, CLEAR)
+    flat.paste(back.convert("RGB"), mask=back.getchannel("A").point(lambda a: 255 if a else 0))
+    return flat, over
 
 
 def ground_glow_file(back, front, path):

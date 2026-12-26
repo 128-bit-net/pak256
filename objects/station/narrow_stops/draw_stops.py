@@ -21,11 +21,13 @@ STOPS = {
         name="pak256_narrow_train_station",
         dat={"waytype": "narrowgauge_track", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
         note="狭軌の駅（旅客・郵便）。線路の脇の高さ 0.9m のホームに、屋根つきの待合",
+        glow=True,
     ),
     "narrow_freight_station": dict(
         name="pak256_narrow_freight_station",
         dat={"waytype": "narrowgauge_track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="狭軌の貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷",
+        glow=True,
     ),
     **rs.variants("narrowgauge_track", "narrow_", "狭軌の"),   # 行き止まり・両側ホーム・跨線橋（#1086）
 }

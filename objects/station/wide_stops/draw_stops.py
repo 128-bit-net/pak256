@@ -21,11 +21,13 @@ STOPS = {
         name="pak256_wide_train_station",
         dat={"waytype": "maglev_track", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
         note="広軌の駅（旅客・郵便）。線路の脇の高さ 0.9m のホームに、屋根つきの待合",
+        glow=True,
     ),
     "wide_freight_station": dict(
         name="pak256_wide_freight_station",
         dat={"waytype": "maglev_track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="広軌の貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷",
+        glow=True,
     ),
     **rs.variants("maglev_track", "wide_", "広軌の"),   # 行き止まり・両側ホーム・跨線橋（#1086）
 }

@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(PORTS_DIR), "blender"))
 import render  # noqa: E402
 import tool_art  # noqa: E402
 from greys import level_art  # noqa: E402
-from stop_sheet import SNOW, lit_sheet  # noqa: E402
+from stop_sheet import SNOW, glow_sheet, lit_sheet  # noqa: E402
 from draw_ports import PORTS, icon_row  # noqa: E402
 
 CELL = 256
@@ -101,7 +101,11 @@ def main(argv=None):
             print(f"[ports] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
         out = level_art(sheet(key, cells), f"station/ports/{key}")
-        lit_sheet(out, work, places(key), key in SIGN_KEYS).save(os.path.join(PORTS_DIR, f"{key}.png"))
+        out = lit_sheet(out, work, places(key), key in SIGN_KEYS)
+        if PORTS[key].get("glow"):
+            out, glow = glow_sheet(out, work, places(key))
+            glow.save(os.path.join(PORTS_DIR, f"{key}_glow.png"))
+        out.save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
 
 

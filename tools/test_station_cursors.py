@@ -10,6 +10,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import specialcolors  # noqa: E402
 import station_cursors  # noqa: E402
 
 
@@ -26,6 +27,28 @@ class StationCursorTest(unittest.TestCase):
                                      f"{name}: python -X utf8 tools/station_cursors.py を流していない")
             count += 1
         self.assertGreaterEqual(count, 38)
+
+    def test_floor_glow_keeps_special_colors(self):
+        """床の光（#1288）を重ねても、下の絵の会社の色・光る色の画素はカーソルに残る。"""
+        hit = {(v >> 16, v >> 8 & 255, v & 255) for v in specialcolors.SPECIAL_COLORS}
+
+        def special(im):
+            return {i for i, p in enumerate(im.get_flattened_data()) if p[3] and p[:3] in hit}
+
+        def without_glow(node):
+            if isinstance(node, dict):
+                return {k: without_glow(v) for k, v in node.items()}
+            return "-" if "_glow." in str(node) else node
+
+        checked = 0
+        for path, obj in station_cursors.tables():
+            if "_glow." not in str(obj.get("backimage")):
+                continue
+            plain = dict(obj, backimage=without_glow(obj["backimage"]))
+            with self.subTest(name=station_cursors.name_of(path)):
+                self.assertEqual(special(station_cursors.compose(path, obj)[0]), special(station_cursors.compose(path, plain)[0]))
+            checked += 1
+        self.assertGreater(checked, 20)
 
     def test_no_building_is_left_out(self):
         """道具の読む置き場の外に、道具で建てる建物の表が増えていないこと（増えたら station_cursors.DIRS を直す）。"""

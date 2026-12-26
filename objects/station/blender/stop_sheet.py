@@ -79,6 +79,36 @@ def lit_sheet(sheet, work, places, sign=False):
     return out
 
 
+def glow_sheet(sheet, work, places, under=None):
+    """床の灯り（#1288）。places は下の絵の {変種: (列, 行)}（道具の絵は含めない。前の絵の変種は光のマスクがあっても使わないので入れない）。
+    (打ち消したシート, 重ねる絵のシート RGBA) を返す。重ねる絵は、シートと同じ列で、夏の行（下の絵の行の順）の下に雪の行。
+    下の絵が 1 行の物は 0 行 = 夏、1 行 = 雪。光のマスクの無い変種は空の升。
+    under は {前の絵の変種: (列, 行)}。車両より手前に描く絵の床は、そのままでは光の重ねを隠すので、光の掛かる画素を同じ見た目のまま後ろの絵のその升へ移す
+    （手前の待合室のあるバス停。移す先の行が、重ねる絵のシートの行を決める）。"""
+    under = under or {}
+    out = sheet.copy()
+    cols = sheet.width // CELL
+    rows = {s: sorted({under.get(n, p)[1] for n, p in places.items() if n.endswith(SNOW) == s}) for s in (False, True)}
+    height = len(rows[False])
+    glow = Image.new("RGBA", (CELL * cols, CELL * height * 2), (0, 0, 0, 0))
+    for name, (col, row) in places.items():
+        path = os.path.join(work, f"{name}_glow.png")
+        if not os.path.isfile(path):
+            continue
+        box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+        mask = Image.open(path).convert("RGBA").getchannel("R")
+        cell, over = lights.glow_layer(out.crop(box), mask, mask.width // CELL)
+        if name in under:
+            col, row = under[name]
+            lit = over.getchannel("A").point(lambda a: 255 if a else 0)
+            out.paste(cell, (col * CELL, row * CELL), lit)
+            cell.paste(tool_art.CLEAR, (0, 0), lit)
+        out.paste(cell, box[:2])
+        snow = name.endswith(SNOW)
+        glow.paste(over, (col * CELL, ((height if snow else 0) + rows[snow].index(row)) * CELL))
+    return out, glow
+
+
 def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False, layouts=LAYOUTS):
     """モデルを描かせて、シート（RGB・透明色）を返す。variants を絞ると、描いた分だけの cells を返す（試し）。"""
     rows = [(f"{k}{i}{suffix}", i, r + top) for suffix, top in (("", 0), (SNOW, SNOW_ROW)) for r, k in enumerate("bf") for i in range(layouts)]
