@@ -45,6 +45,26 @@ def snow_roof(snow, rect, z):
     snow.sheet(s0 + m, s1 - m, t0 + m, t1 - m, z, SN.AMOUNT["roof"], edge=0.40, sway=0.25, ribs=(gap, t0 * TILE, 0.22, SN.AMOUNT["rib"]), name="snowroof")
 
 
+def deck(water, snow, M, P):
+    """敷き面・目地・水の側の縁の帯・係船柱。上屋の無い岸壁（quay_plain.py）も使うので、升の境でそろう。"""
+    wbox(water, 0, 1, 0, 1, 0.0, Z - 0.03, M["concrete_wall"], P, "quay_wall")
+    wbox(water, 0, 1, 0, 1 + snow.lap, Z - 0.03, Z, M["concrete"], P, "quay_top")
+    for x in (0.25, 0.5, 0.75):   # 目地（交わる所と水の側の帯は、上の面を 7mm ずつずらす）
+        wbox(water, x - 0.003, x + 0.003, 0, 1, Z, Z + 0.015, M["joint"], P, "joint")
+        wbox(water, 0, 0.95, x - 0.003, x + 0.003, Z, Z + 0.008, M["joint"], P, "joint")
+    wbox(water, 0.90, 1.0, 0, 1 + snow.lap, Z, Z + 0.022, M["concrete_wall"], P, "coping")   # 水の側の端の暗い帯（前の絵と同じ幅）
+    for t in (0.12, 0.38, 0.62, 0.88):
+        bollard(water, 0.94, t, Z, M, False, parent=P)
+
+
+def lamp_post(water, M, P):
+    """柱の灯。"""
+    x, y = xy(water, 0.8075, 0.9075)
+    box("signpole", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z, Z + 3.3, M["steel"], parent=P)
+    box("signhead", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 3.3, Z + 4.0, M["yellow"], parent=P)   # 大きさは前の絵と同じ
+    box("signlamp", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 4.0, Z + 4.3, light_mat(M["lamp"], "lamp"), parent=P)   # 柱の頭の灯（#964）
+
+
 def build(variant):
     variant, on = SN.split(variant)
     water = WATER[int(variant) if variant != "icon" else 0]
@@ -54,14 +74,7 @@ def build(variant):
     M.update(quay_materials(P))
     snow = Snow(water, on, P)
     snow_floor(snow, M)
-    wbox(water, 0, 1, 0, 1, 0.0, Z - 0.03, M["concrete_wall"], P, "quay_wall")
-    wbox(water, 0, 1, 0, 1 + snow.lap, Z - 0.03, Z, M["concrete"], P, "quay_top")
-    for x in (0.25, 0.5, 0.75):   # 目地（交わる所と水の側の帯は、上の面を 7mm ずつずらす）
-        wbox(water, x - 0.003, x + 0.003, 0, 1, Z, Z + 0.015, M["joint"], P, "joint")
-        wbox(water, 0, 0.95, x - 0.003, x + 0.003, Z, Z + 0.008, M["joint"], P, "joint")
-    wbox(water, 0.90, 1.0, 0, 1 + snow.lap, Z, Z + 0.022, M["concrete_wall"], P, "coping")   # 水の側の端の暗い帯（前の絵と同じ幅）
-    for t in (0.12, 0.38, 0.62, 0.88):
-        bollard(water, 0.94, t, Z, M, False, parent=P)
+    deck(water, snow, M, P)
     # 上屋（陸の側）
     s0, s1, t0, t1 = 0.08, 0.38, 0.12, 0.88
     k = 0.04 / 26.4   # 壁の面は 4cm 内側。角の柱の外が前の絵の壁の面に収まり、輪郭が変わらない
@@ -79,10 +92,7 @@ def build(variant):
     crate(water, 0.56, 0.70, 0.62, 0.74, Z, 1.0, M, P)
     snow.cap(0.52, 0.64, 0.20, 0.34, Z + 1.2)
     snow.cap(0.56, 0.70, 0.62, 0.74, Z + 1.0)
-    x, y = xy(water, 0.8075, 0.9075)
-    box("signpole", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z, Z + 3.3, M["steel"], parent=P)
-    box("signhead", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 3.3, Z + 4.0, M["yellow"], parent=P)   # 大きさは前の絵と同じ
-    box("signlamp", x - 0.2, x + 0.2, y - 0.2, y + 0.2, Z + 4.0, Z + 4.3, light_mat(M["lamp"], "lamp"), parent=P)   # 柱の頭の灯（#964）
+    lamp_post(water, M, P)
     add_detail(water, snow, M, P)
     return P
 
@@ -96,6 +106,11 @@ def add_detail(water, snow, M, P):
     for (s0, s1, t0, t1), z, h in (((0.530, 0.602, 0.212, 0.290), Z + 1.2, 0.85), ((0.612, 0.676, 0.660, 0.722), Z + 1.0, 0.75)):
         crate(water, s0, s1, t0, t1, z - 0.02, h + 0.02, pale, P)
         snow.cap(s0, s1, t0, t1, z + h)
+    water_side(water, snow, M, P)
+
+
+def water_side(water, snow, M, P):
+    """防舷材と、縁の手前の黄色の線。"""
     # 防舷材: 水の側の壁の面から 6mm だけ出す（輪郭を変えない）。上は縁に 0.2m かぶせる。升をまたいでも同じ間隔。
     # 水が奥の向き（北・西）では壁の面が見えず、上の端だけが黒い点に見えるので置かない
     rubber = mat("q_fender", (0.045, 0.045, 0.048), rough=0.9, spec=0.15)

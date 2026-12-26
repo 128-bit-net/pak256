@@ -566,6 +566,7 @@ NIGHT_CELLS = {
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
     "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_busy": [["Cw"] * 4, ["."] * 4, ["."] * 4],
+    "ports/quay_moor": [["C"] * 4, ["."] * 4, ["."] * 4],
     "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
     # 両側にホームのある駅（#1086）。行き止まりは 4 向き、両側と跨線橋は 8 向き
@@ -700,7 +701,7 @@ class LevelTest(unittest.TestCase):
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
               "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
-              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "large_berth_busy": 5,
+              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               "station_house_small": 2, "station_house_large": 8,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")}}
@@ -909,7 +910,7 @@ class PortTest(unittest.TestCase):
     # キー: (type, 向きの数, 長さ)
     PORTS = {"pier": ("habour", 4, 1), "quay": ("dock", 4, 1), "canal_wharf": ("stop", 8, 1),
              "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5),
-             "quay_busy": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1)}
+             "quay_busy": ("dock", 4, 1), "quay_plain": ("dock", 4, 1), "quay_moor": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1)}
     DIR = os.path.join(ROOT, "objects", "station", "ports")
 
     def script(self):
@@ -991,6 +992,8 @@ class PortTest(unittest.TestCase):
         from PIL import Image
         import specialcolors
         for key, (kind, layouts, tiles) in self.PORTS.items():
+            if key in ("quay_plain", "quay_moor"):   # 建物が無く、縁と係船柱は岸壁とそろえて会社の色にしない（#1289。player-color.md）
+                continue
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 im = im.convert("RGB")
                 rows = tiles if tiles > 1 else 2

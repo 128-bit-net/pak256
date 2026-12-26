@@ -241,7 +241,7 @@ def build(variant): ...   # その変種の物を作る
 
 ## 港
 
-港 5 種（`objects/station/ports/`。[#849](https://github.com/128-bit-net/pak256/issues/849)）は、`blender/<物>.py` がモデル、`blender/render_ports.py` が描いてシートに組む。表（`.yaml`）は `draw_ports.py` が書く。夏と雪の 2 枚を持つ（下の「駅・停留所・港の雪」）。
+港の絵（`objects/station/ports/`。[#849](https://github.com/128-bit-net/pak256/issues/849)）は、`blender/<物>.py` がモデル、`blender/render_ports.py` が描いてシートに組む。表（`.yaml`）は `draw_ports.py` が書く。夏と雪の 2 枚を持つ（下の「駅・停留所・港の雪」）。
 
 - 共通の部品は `blender/parts_port.py`（板・係船柱・会社の色の面・道路の軸の座標）、大型の港の床と壁は `blender/deck.py`。向きと升の辺の決まりは `layout.py`（Blender の外の検査と共有）。
 - 大きさ・位置・向きは、#849 の前の数式の絵に合わせる（サイトの「船・港」の寸法の表）。桟橋の杭と係船柱、大型の港の係船柱と防舷材の形は、見本で見てもらった形に変えた（寸法は表のとおり）。

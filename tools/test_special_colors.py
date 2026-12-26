@@ -145,6 +145,7 @@ ALLOWED = {
     "objects/station/ports/pier.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x4D4D4D, 0x57656F, 0xC9C9C9, 0xB3B3B3, 0xFFFF53),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の灯り（#1028）
     "objects/station/ports/quay.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 上屋の屋根の会社の色1 と下の帯の色2（#849）、荷役口の上と柱の頭の灯の夜の灯り（#964）、倉庫の窓（#1210）
     "objects/station/ports/quay_busy.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 岸壁に部品を足した絵（#1258）
+    "objects/station/ports/quay_moor.png": (0xC9C9C9,),  # 柱の頭の灯の夜の灯り（#1289。quay.py の灯と同じ）
     "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x57656F, 0xC9C9C9, 0xB3B3B3, 0xFFFF53),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の灯り（#1028）
     "objects/station/ports/large_berth.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
     "objects/station/ports/large_berth_busy.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 大型船の船着き場に部品を足した絵（#1258）
