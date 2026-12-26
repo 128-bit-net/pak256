@@ -1,4 +1,4 @@
-"""ボンネット型（鼻のある戦前の形）の道路の車両の共通部品（#1290。今は bus_1930 が使う。運転台の部品は貨物のトラックでも使う）。MIT License。
+"""ボンネット型（鼻のある戦前の形）の道路の車両の共通部品（#1290。bus_1930 と、貨物のトラック coal_truck_1930・log_truck_1930・furniture_truck_1930・steel_truck_1930 が使う）。MIT License。
 
 `blender -b -P tools/blender/run.py -- ...` の中だけで読み込む（bpy が要る）。
 座標はモデルの座標（親のローカル。m。拡大の前）: x = 前（前の端が 0、後ろへ負）、y = 右、z = 上。
@@ -7,14 +7,16 @@
   （objects/vehicle/road/oil_truck/blender/oil_truck.py）の運転台を下敷きにした。車ごとの見分けは引数で付ける:
   grille（"shell" = 明るい枠の縦長の放熱器に縦の桟、"bars" = 暗い口に横の桟）・fender_style（"sweep" = 踏み板まで流れる泥よけ、
   "round" = 車輪だけを覆う丸い泥よけ）・fender_mat（泥よけの材質の鍵）。荷台の縁は荷台を作るモデルの側で変える。
+- `bonnet_chassis`: 貨物のトラックの荷台より下（車台・車輪・燃料のタンク・後ろの端の横梁・尾灯）。材質は `truck_materials`。
 - 会社の色は運転台と鼻（戸は 2 段下。docs/player-color.md の「貨物のトラック」）。泥よけは会社の色にしない。
 形を変えると、読み込む車両の絵が全部変わる（直したら `tools/redraw_check.py --blender`）。
 """
 import math
 
 import vehicles as V
-from body_parts import company, dome, face_panel, plan, side_box, stack
-from common import G, box, cyl, mat
+from body_parts import basics, company, dome, face_panel, plan, side_box, stack
+from common import G, box, cyl, keep_color, mat
+from road_vehicle_parts import fuel_tanks, ladder_frame, lin, tail_lamps, wheel
 from vehicle_parts import mesh, side_y
 
 CAB_BACK = -2.84                      # 運転台の後ろの端（下の X_SCALE で描くときの m）
@@ -95,6 +97,26 @@ def bonnet_materials(prefix):
         "chrome": mat(prefix + "_chrome", (0.50, 0.51, 0.52), rough=0.35, metal=0.45),
         "core": mat(prefix + "_core", (0.05, 0.052, 0.056), rough=0.6, metal=0.3),
     }
+
+
+def truck_materials(prefix):
+    """ボンネット型の貨物のトラックの、荷台のほかの材質ひとそろい（前照灯は会社の色に食われないように keep_color）"""
+    m = basics(prefix)
+    m.update(bonnet_materials(prefix))
+    m["lamp"] = keep_color(m["lamp"])
+    m["tank"] = mat(prefix + "_tank", lin((100, 104, 108)), rough=0.5, metal=0.3)
+    return m
+
+
+def bonnet_chassis(P, m, length, hw, bed_x, axles, wheel_r, z_floor):
+    """貨物のトラックの荷台より下。bed_x = 荷台の前の端、z_floor = 荷台の下の高さ、axles = (前, 後ろ) の車軸の x。後ろは複輪"""
+    ladder_frame(P, m, -0.4, -length + 0.06, 0.62, 0.45, z_floor + 0.02, axles, arch=0.56, under_hw=0.95, under_z=(0.26, z_floor - 0.08))
+    for k, x in enumerate(axles):
+        for s in (-1, 1):
+            wheel(P, m, f"{k}{s}", x, s, hw - 0.02, r=wheel_r, dual=k == 1)
+    fuel_tanks(P, m, bed_x - 0.12, hw - 0.09, 0.36, z_floor - 0.04)
+    box("rsill", -length + 0.012, -length + 0.36, -hw + 0.12, hw - 0.12, 0.22, z_floor + 0.03, m["under"], bevel=0.03, parent=P)
+    tail_lamps(P, m, -length, hw - 0.34, z0=0.46, z1=0.74, half=0.18)
 
 
 def bonnet_cab(P, m, hw, axle, wheel_r, top=2.5, grille="shell", fender_style="sweep", fender_mat="fender"):

@@ -28,7 +28,7 @@ import convoy_stats  # noqa: E402
 import run as vc  # noqa: E402  tools/vehicle_check/run.py（切り抜き）
 
 SAVE = "flat_1024_left_3"
-LOG, FURN = "pak256_log_truck", "pak256_furniture_truck"
+LOG, FURN = "pak256_log_truck_1930", "pak256_furniture_truck_1930"  # 1930 年に買える物（年代設定を有効にした地図でも動く。#1290）
 OY = 120
 LAYOUTS = ("spur", "through")
 TABLE_PRODUCTIVITY = {"pak256_forest_plantation": 40, "pak256_sawmill": 100, "pak256_furniture_factory": 180, "pak256_furniture_store": 420}

@@ -103,6 +103,39 @@ MIX_ROWS = (
     (MIX_CHASSIS, MIX_CAB, MIX_DECK),
     (MIX_CHASSIS, MIX_CAB, MIX_DECK) + MIX_LOAD,
 )
+# --- ボンネット型の貨物のトラック（#1290。1930 年。形は tools/blender/bonnet_parts.py）の箱。長さ・倍率は、同じ荷の今のトラックと同じ ---
+# 低い鼻（"cab"。前の端から運転台の後ろまで）・運転台の屋根（"roof"）・荷台
+NOSE_CAB_M = 2.84 * _L / 7.6  # 運転台の後ろの端（鼻の先から。タンクローリーと同じ）
+
+
+def nose_frame(width, bed_kind, bed_top, bed_color):
+    """ボンネット型の荷台までの箱。width = 描く幅。鼻と荷台の下の端は、前のバンパー・後ろの端の横梁の下の高さ"""
+    return (
+        (-1.0, -11.3, width * 0.95, 0.0, 0.6, (40, 40, 44), "chassis"),  # 前の車輪の前の端から後ろの車輪の後ろの端まで（地面に着くのは車輪だけ）
+        (0.0, -NOSE_CAB_M, width - 0.9, 0.25, 1.45, (176, 52, 44), "cab"),
+        (-1.9 * _L / 7.6, -NOSE_CAB_M, width - 0.3, 0.6, 2.5, (176, 52, 44), "roof"),
+        (-NOSE_CAB_M, -_L, width, 0.25, bed_top, bed_color, bed_kind),
+    )
+
+
+NOSE_COAL = nose_frame(COAL_DRAW_WIDTH_M, "bed", 2.1, BED[5])
+NOSE_HEAP = (-NOSE_CAB_M - 0.25, -_L + 0.2, COAL_DRAW_WIDTH_M - 0.4, 2.1, 2.5)
+NOSE_COAL_ROWS = (NOSE_COAL, NOSE_COAL + (NOSE_HEAP + (COAL[5], "coal"),), NOSE_COAL + (NOSE_HEAP + (ORE[5], "coal"),))  # 空・石炭・鉄鉱石
+NOSE_LOG = nose_frame(LOG_DRAW_WIDTH_M, "deck", 1.05, LOG_DECK[5])
+NOSE_LOG_ROWS = (
+    NOSE_LOG + ((-NOSE_CAB_M - 0.6, -_L + 0.9, LOG_DRAW_WIDTH_M - 0.05, 1.05, 1.95, (155, 160, 165), "load"),),  # 空（両側の支柱）
+    NOSE_LOG + ((-NOSE_CAB_M - 0.5, -_L + 0.3, 2.9, 1.05, 1.5, (92, 62, 38), "load"), (-NOSE_CAB_M - 0.5, -_L + 0.3, 1.7, 1.5, 2.2, (116, 80, 48), "load")),  # Holz
+    NOSE_LOG + ((-NOSE_CAB_M - 0.5, -_L + 0.3, 2.8, 1.05, 2.15, (216, 182, 116), "load"),),  # Bretter
+)
+NOSE_STEEL = nose_frame(LOG_DRAW_WIDTH_M, "deck", 1.05, (108, 106, 102))
+NOSE_STEEL_ROWS = (NOSE_STEEL + ((-NOSE_CAB_M - 0.3, -_L + 0.2, 2.5, 1.05, 1.31, (92, 72, 50), "load"),), NOSE_STEEL + ((-NOSE_CAB_M - 1.5, -_L + 1.4, 2.4, 1.05, 2.3, (150, 154, 160), "load"),))  # 空（床の木のくさび）・コイルの列の、前後の中心の間・頂まで
+NOSE_MIX = nose_frame(MIX_DRAW_WIDTH_M, "deck", 1.05, MIX_DECK[5])
+NOSE_MIX_ROWS = (NOSE_MIX, NOSE_MIX + (  # 衣装だんす・長椅子・木箱（furniture_truck_1930.py の LOADS と同じ割合）
+    (-0.393 * _L, -0.565 * _L, 3.19, 1.05, 2.25, (176, 130, 80), "load"),
+    (-0.585 * _L, -0.775 * _L, 3.0, 1.05, 1.95, (96, 132, 100), "load"),
+    (-0.795 * _L, -0.985 * _L, 3.19, 1.05, 2.25, (178, 100, 84), "load"),
+))
+
 # --- 2 代目の 3 台（#1088。1960 年。絵は Blender。運転台は 3 台で共通の tools/blender/truck_1960_parts.py） ---
 # 運転台は前の端から 1.62m（描く長さ 3.06m）。箱の高さは模型の値（高さの倍率 1.87 の前）
 CAB2_M = 1.62 * _L / 7.0
@@ -226,13 +259,27 @@ VEHICLES = [
         # 手本は pak128 の Bulk_Truck_2（43,11,14）の 2 倍
         "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
         "engine_type": "diesel", "freight": "Kohle", "payload": 6, "power": 30, "speed": 42, "gear": 80,
-        "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1930, "retire_year": 1968,
+        "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1947, "retire_year": 1968,
         "note": "値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": (PARTS_EMPTY, PARTS_LOADED, PARTS_ORE),  # 0 行 = 空、続いて積んだ（freight_types の順）
         "freight_types": vehicle_art.BULK_TYPES,
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（coal_truck/blender/render_coal_truck.py。#763）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
+    },
+    {
+        # 戦前のボンネット型の石炭のトラック（#1290）。1930 年の初代。pak256_coal_truck（1947 年〜）の前の形
+        "name": "pak256_coal_truck_1930", "dir": "coal_truck_1930", "stem": "coal_truck_1930", "title": "ボンネット型の石炭のトラック", "style": "boxes",
+        "real_length_m": COAL_REAL_LENGTH_M, "width_m": COAL_WIDTH_M, "standards": "石炭のトラック",  # 大きさは pak256_coal_truck と同じ行
+        "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
+        "engine_type": "diesel", "freight": "Kohle", "payload": 4, "power": 28, "speed": 30, "gear": 40,
+        "weight": 2, "sound": "pak256_truck.wav", "cost": 72000, "runningcost": 8, "intro_year": 1930, "retire_year": 1955,
+        "note": "値は pak128 の Kord_TT_bulk に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": NOSE_COAL_ROWS,
+        "freight_types": vehicle_art.BULK_TYPES,
+        "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "blender": True,  # 絵は Blender で描く（coal_truck_1930/blender/render_coal_truck_1930.py。#1290）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
     },
     {
         "name": "pak256_oil_truck", "dir": "oil_truck", "stem": "oil_truck", "title": "タンクローリー", "style": "boxes",
@@ -253,7 +300,7 @@ VEHICLES = [
         # 手本は pak128 の Planck_Truck_0（43,12,…）の 2 倍
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
         "engine_type": "diesel", "freight": "Holz", "payload": 9, "power": 45, "speed": 50, "gear": 100,
-        "weight": 4, "sound": "pak256_truck.wav", "cost": 364000, "runningcost": 23, "intro_year": 1930, "retire_year": 1968,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 364000, "runningcost": 23, "intro_year": 1947, "retire_year": 1968,
         "note": "値は pak128 の Wood_Truck_1 に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
         "boxes_rows": LOG_ROWS,
         "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
@@ -262,15 +309,42 @@ VEHICLES = [
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
+        # 戦前のボンネット型の長物用のトラック（#1290）。1930 年の初代。pak256_log_truck（1947 年〜）の前の形
+        "name": "pak256_log_truck_1930", "dir": "log_truck_1930", "stem": "log_truck_1930", "title": "ボンネット型の長物用のトラック", "style": "boxes",
+        "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "長物用のトラック",  # 大きさは pak256_log_truck と同じ行
+        "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
+        "engine_type": "diesel", "freight": "Holz", "payload": 7, "power": 37, "speed": 40, "gear": 90,
+        "weight": 2, "sound": "pak256_truck.wav", "cost": 237000, "runningcost": 18, "intro_year": 1930, "retire_year": 1955,
+        "note": "値は pak128 の RVg-LK_Plank_Truck に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
+        "boxes_rows": NOSE_LOG_ROWS,
+        "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
+        "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "blender": True,  # 絵は Blender で描く（log_truck_1930/blender/render_log_truck_1930.py。#1290）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
         "name": "pak256_steel_truck", "dir": "steel_truck", "stem": "steel_truck", "title": "鋼材のトラック", "style": "boxes",
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "鋼材のトラック",
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,  # 大きさは長物用のトラックと同じ
         "engine_type": "diesel", "freight": "Stahl", "payload": 6, "power": 38, "speed": 42, "gear": 90,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1930,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1947,
         "note": "値は pak128 の RVg-LK_Steel_Truck に合わせた（docs/vehicles.md の表）。鋼材（Stahl）は分類 0 で、この車両のような専用の車両だけが運べる。",
         "boxes_rows": STEEL_ROWS,
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（steel_truck/blender/render_steel_truck.py。#1185）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
+        # 戦前のボンネット型の鋼材のトラック（#1290）。1930 年の初代。pak256_steel_truck（1947 年〜）の前の形
+        "name": "pak256_steel_truck_1930", "dir": "steel_truck_1930", "stem": "steel_truck_1930", "title": "ボンネット型の鋼材のトラック", "style": "boxes",
+        "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "鋼材のトラック",  # 大きさは pak256_steel_truck と同じ行
+        "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
+        "engine_type": "diesel", "freight": "Stahl", "payload": 6, "power": 38, "speed": 42, "gear": 90,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1930, "retire_year": 1955,
+        "note": "値は pak128 の RVg-LK_Steel_Truck に合わせた（docs/vehicles.md の表）。鋼材（Stahl）は分類 0 で、この車両のような専用の車両だけが運べる。",
+        "boxes_rows": NOSE_STEEL_ROWS,
+        "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "blender": True,  # 絵は Blender で描く（steel_truck_1930/blender/render_steel_truck_1930.py。#1290）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
     },
     {
@@ -279,12 +353,25 @@ VEHICLES = [
         # 手本は pak128 の Goods_Truck_0（47,15,16）の 2 倍（幅は郵便のトラックと同じ 24px に絞った）
         "target_px": (94, 24, 30), "length": MIX_LENGTH, "scale": MIX_SCALE,
         "engine_type": "diesel", "freight": "Moebel", "payload": 8, "power": 35, "speed": 45, "gear": 70,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1930, "retire_year": 1968,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1947, "retire_year": 1968,
         "note": "値は pak128 の Goods_Truck_5 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": MIX_ROWS,
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（furniture_truck/blender/render_furniture_truck.py。#763）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
+    },
+    {
+        # 戦前のボンネット型の混載用のトラック（#1290）。1930 年の初代。pak256_furniture_truck（1947 年〜）の前の形
+        "name": "pak256_furniture_truck_1930", "dir": "furniture_truck_1930", "stem": "furniture_truck_1930", "title": "ボンネット型の混載用のトラック", "style": "boxes",
+        "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5, "standards": "混載用のトラック（ボンネット型）",
+        "target_px": (94, 24, 26), "length": MIX_LENGTH, "scale": (1.40, 1.87),  # 高さの倍率は、ほかのボンネット型と運転台をそろえる
+        "engine_type": "diesel", "freight": "Moebel", "payload": 5, "power": 34, "speed": 34, "gear": 60,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 133000, "runningcost": 13, "intro_year": 1930, "retire_year": 1955,
+        "note": "値は pak128 の RVg-LK_Goods_Truck に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": NOSE_MIX_ROWS,
+        "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
+        "blender": True,  # 絵は Blender で描く（furniture_truck_1930/blender/render_furniture_truck_1930.py。#1290）
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
     },
     {
         "name": "pak256_coal_truck_2", "dir": "coal_truck_2", "stem": "coal_truck_2", "title": "石炭のトラック 2 形", "style": "boxes",

@@ -48,9 +48,11 @@
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
 | 道路（`road`） | `mail_truck` | 1930 | 1965 | `post_truck` |
 | 道路（`road`） | `post_truck` | 1957 | なし | — |
-| 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1930 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
+| 道路（`road`） | `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930`（#1290。ボンネット型） | 1930 | 1955 | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` |
+| 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1947 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
 | 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
-| 道路（`road`） | `oil_truck`・`steel_truck`（#1185） | 1930 | なし | — |
+| 道路（`road`） | `steel_truck`（#1185） | 1947 | なし | — |
+| 道路（`road`） | `oil_truck` | 1930 | なし | — |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |
@@ -86,7 +88,7 @@
 
 ### 1.1 世代 1 の登場年が手本とずれていた物
 
-[balance.md](balance.md) 1.1 で値を写した pak128 の手本は、登場年が 1930 年でない物が多い（[vehicles.md](vehicles.md) の「値の手本」）。pak256 は登場年を開始年の 1930 に置いた（`bus` は #1290 で、前の形の `bus_1930` を足して 1947 年にした）ので、手本の引退年をそのまま写すと、買えなくなる年が 1930 年のすぐ後になる物がある。
+[balance.md](balance.md) 1.1 で値を写した pak128 の手本は、登場年が 1930 年でない物が多い（[vehicles.md](vehicles.md) の「値の手本」）。pak256 は登場年を開始年の 1930 に置いた（`bus`・`coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` は #1290 で、前の形の `〜_1930` を足して 1947 年にした）ので、手本の引退年をそのまま写すと、買えなくなる年が 1930 年のすぐ後になる物がある。
 
 | 手本（pak128）の引退年 | 該当する pak256 の車両（手本） |
 |---|---|
@@ -109,7 +111,7 @@
 
 ### 2.2 世代の区切り
 
-- 同じ役の車両を**世代**で数える。1930 年に入れた車両が、どれも「世代 1」（`bus_1930` と、その後の `bus` はどちらも世代 1。#1290）。
+- 同じ役の車両を**世代**で数える。1930 年に入れた車両が、どれも「世代 1」（`bus_1930` と、その後の `bus` はどちらも世代 1。トラック 4 台も同じ。#1290）。
 - 世代の長さは、pak128 の引退年のある車両の「登場年から引退年まで」の中央値で見る（`refs/pak128` の dat を機械で数えた。引退年が 2999 の物は除く）。
 
 | 種類（pak128 のフォルダ） | 登場年から引退年までの中央値 | 登場年の山 |
@@ -267,6 +269,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`steel_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
 | `bus_1930` | `bus`（1947。#1290） | 後継の登場 + 8 年 = 1955 年（#1290） |
+| `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930` | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck`（1947。#1290） | 後継の登場 + 8 年 = 1955 年（#1290） |
 | `bus`・`mail_truck` | 道路の順 1・2（`city_bus`・`post_truck`。済） | `bus` は 1963 年（#721）、`mail_truck` は 1965 年（#677） |
 | `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960。済。#1088） | 順 3 の登場 + 8 年 = 1968 年（#1088） |
 | `tram` | 路面電車の順 1（`city_tram`、1955。済。#679） | 1963 年（#679） |
