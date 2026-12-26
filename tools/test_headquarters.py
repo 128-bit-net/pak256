@@ -86,7 +86,7 @@ def site_image(st, layout, winter):
     size = {1: 256, 2: 512, 3: 768}[n]
     got = {}
     for (d, y, x, s), (r, c) in refs(st, load(st)).items():
-        if d == layout and s == (2 if winter else 0):
+        if d == layout and s == (1 if winter else 0):
             got[(x, y)] = with_front(st, st["key"]).crop((c * cell, r * cell, (c + 1) * cell, (r + 1) * cell))
     return cells.reassemble(got, size, n, n, (size // 2, HEIGHT[n]), cell, {256: (128, 192), 512: (256, 320)}[cell])
 
@@ -200,9 +200,9 @@ class HeadquartersTableTest(unittest.TestCase):
         for st in D.STAGES:
             n = st["n"]
             got = refs(st, load(st))
-            self.assertEqual(set(got), {(d, y, x, s) for d in range(4) for y in range(n) for x in range(n) for s in range(4)})
+            self.assertEqual(set(got), {(d, y, x, s) for d in range(4) for y in range(n) for x in range(n) for s in range(2)})
             for (d, y, x, s), at in got.items():
-                self.assertEqual(at, ((n if s == 2 else 0) + y, d * n + x), (st["key"], d, y, x, s))
+                self.assertEqual(at, ((n if s == 1 else 0) + y, d * n + x), (st["key"], d, y, x, s))
             lit = st["key"] in LIT
             self.assertEqual(png(st["key"]).size, (st["cell"] * n * 4, st["cell"] * n * 2 * (1 + phases_of(st) if lit else 1)))
             self.assertEqual("frontimage" in load(st), lit, st["key"])

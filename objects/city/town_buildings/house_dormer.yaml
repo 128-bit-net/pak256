@@ -12,23 +12,23 @@ dims: 1,1,8
 intro_year: 1950
 # 絵は地面を持たないので、下の地面（気候・雪）は本体に描かせる。無いと本体が地面を描かず、前の画面が残る（docs/buildings.md）
 needs_ground: 1
-# 季節は backimage の末尾の添字。本体は絵が 4 枚のとき、0 = 夏・1 = 秋・2 = 冬・3 = 春で選び、雪線の上・雪の気候では 2（冬）を使う
+# 季節は backimage の末尾の添字。0 = 夏、1 = 雪。本体は絵が 2 枚のとき、雪の気候と雪線の上でだけ 1 を使い、暦の冬には使わない
 # （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。
 backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く
-  0: {0: {0: {0: {0: {0: house_dormer.0.0, 1: house_dormer.0.0, 2: house_dormer.0.1, 3: house_dormer.0.0}}}}}
-  1: {0: {0: {0: {0: {0: house_dormer.1.0, 1: house_dormer.1.0, 2: house_dormer.1.1, 3: house_dormer.1.0}}}}}
-  2: {0: {0: {0: {0: {0: house_dormer.2.0, 1: house_dormer.2.0, 2: house_dormer.2.1, 3: house_dormer.2.0}}}}}
-  3: {0: {0: {0: {0: {0: house_dormer.3.0, 1: house_dormer.3.0, 2: house_dormer.3.1, 3: house_dormer.3.0}}}}}
-  4: {0: {0: {0: {0: {0: house_dormer.4.0, 1: house_dormer.4.0, 2: house_dormer.4.1, 3: house_dormer.4.0}}}}}
-  5: {0: {0: {0: {0: {0: house_dormer.5.0, 1: house_dormer.5.0, 2: house_dormer.5.1, 3: house_dormer.5.0}}}}}
-  6: {0: {0: {0: {0: {0: house_dormer.6.0, 1: house_dormer.6.0, 2: house_dormer.6.1, 3: house_dormer.6.0}}}}}
-  7: {0: {0: {0: {0: {0: house_dormer.7.0, 1: house_dormer.7.0, 2: house_dormer.7.1, 3: house_dormer.7.0}}}}}
+  0: {0: {0: {0: {0: {0: house_dormer.0.0, 1: house_dormer.0.1}}}}}
+  1: {0: {0: {0: {0: {0: house_dormer.1.0, 1: house_dormer.1.1}}}}}
+  2: {0: {0: {0: {0: {0: house_dormer.2.0, 1: house_dormer.2.1}}}}}
+  3: {0: {0: {0: {0: {0: house_dormer.3.0, 1: house_dormer.3.1}}}}}
+  4: {0: {0: {0: {0: {0: house_dormer.4.0, 1: house_dormer.4.1}}}}}
+  5: {0: {0: {0: {0: {0: house_dormer.5.0, 1: house_dormer.5.1}}}}}
+  6: {0: {0: {0: {0: {0: house_dormer.6.0, 1: house_dormer.6.1}}}}}
+  7: {0: {0: {0: {0: {0: house_dormer.7.0, 1: house_dormer.7.1}}}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ
-  0: {0: {0: {0: {0: {0: house_dormer.8.0, 1: house_dormer.8.0, 2: house_dormer.8.1, 3: house_dormer.8.0}}}}}
-  1: {0: {0: {0: {0: {0: house_dormer.9.0, 1: house_dormer.9.0, 2: house_dormer.9.1, 3: house_dormer.9.0}}}}}
-  2: {0: {0: {0: {0: {0: house_dormer.10.0, 1: house_dormer.10.0, 2: house_dormer.10.1, 3: house_dormer.10.0}}}}}
-  3: {0: {0: {0: {0: {0: house_dormer.11.0, 1: house_dormer.11.0, 2: house_dormer.11.1, 3: house_dormer.11.0}}}}}
-  4: {0: {0: {0: {0: {0: house_dormer.12.0, 1: house_dormer.12.0, 2: house_dormer.12.1, 3: house_dormer.12.0}}}}}
-  5: {0: {0: {0: {0: {0: house_dormer.13.0, 1: house_dormer.13.0, 2: house_dormer.13.1, 3: house_dormer.13.0}}}}}
-  6: {0: {0: {0: {0: {0: house_dormer.14.0, 1: house_dormer.14.0, 2: house_dormer.14.1, 3: house_dormer.14.0}}}}}
-  7: {0: {0: {0: {0: {0: house_dormer.15.0, 1: house_dormer.15.0, 2: house_dormer.15.1, 3: house_dormer.15.0}}}}}
+  0: {0: {0: {0: {0: {0: house_dormer.8.0, 1: house_dormer.8.1}}}}}
+  1: {0: {0: {0: {0: {0: house_dormer.9.0, 1: house_dormer.9.1}}}}}
+  2: {0: {0: {0: {0: {0: house_dormer.10.0, 1: house_dormer.10.1}}}}}
+  3: {0: {0: {0: {0: {0: house_dormer.11.0, 1: house_dormer.11.1}}}}}
+  4: {0: {0: {0: {0: {0: house_dormer.12.0, 1: house_dormer.12.1}}}}}
+  5: {0: {0: {0: {0: {0: house_dormer.13.0, 1: house_dormer.13.1}}}}}
+  6: {0: {0: {0: {0: {0: house_dormer.14.0, 1: house_dormer.14.1}}}}}
+  7: {0: {0: {0: {0: {0: house_dormer.15.0, 1: house_dormer.15.1}}}}}

@@ -11,61 +11,61 @@ intro_year: 1988
 needs_ground: 1
 cell_size: 512
 dims: 2,2,4
-backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]
+backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]
   0:
     0:
-      0: {0: {0: {0: "office_tower_twin.0.0,-128,-128", 1: "office_tower_twin.0.0,-128,-128", 2: "office_tower_twin.2.0,-128,-128", 3: "office_tower_twin.0.0,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.0.1,-128,-128", 1: "office_tower_twin.0.1,-128,-128", 2: "office_tower_twin.2.1,-128,-128", 3: "office_tower_twin.0.1,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.0.0,-128,-128", 1: "office_tower_twin.2.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.0.1,-128,-128", 1: "office_tower_twin.2.1,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.1.0,-128,-128", 1: "office_tower_twin.1.0,-128,-128", 2: "office_tower_twin.3.0,-128,-128", 3: "office_tower_twin.1.0,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.1.1,-128,-128", 1: "office_tower_twin.1.1,-128,-128", 2: "office_tower_twin.3.1,-128,-128", 3: "office_tower_twin.1.1,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.1.0,-128,-128", 1: "office_tower_twin.3.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.1.1,-128,-128", 1: "office_tower_twin.3.1,-128,-128"}}}
   1:
     0:
-      0: {0: {0: {0: "office_tower_twin.0.2,-128,-128", 1: "office_tower_twin.0.2,-128,-128", 2: "office_tower_twin.2.2,-128,-128", 3: "office_tower_twin.0.2,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.0.3,-128,-128", 1: "office_tower_twin.0.3,-128,-128", 2: "office_tower_twin.2.3,-128,-128", 3: "office_tower_twin.0.3,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.0.2,-128,-128", 1: "office_tower_twin.2.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.0.3,-128,-128", 1: "office_tower_twin.2.3,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.1.2,-128,-128", 1: "office_tower_twin.1.2,-128,-128", 2: "office_tower_twin.3.2,-128,-128", 3: "office_tower_twin.1.2,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.1.3,-128,-128", 1: "office_tower_twin.1.3,-128,-128", 2: "office_tower_twin.3.3,-128,-128", 3: "office_tower_twin.1.3,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.1.2,-128,-128", 1: "office_tower_twin.3.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.1.3,-128,-128", 1: "office_tower_twin.3.3,-128,-128"}}}
   2:
     0:
-      0: {0: {0: {0: "office_tower_twin.0.4,-128,-128", 1: "office_tower_twin.0.4,-128,-128", 2: "office_tower_twin.2.4,-128,-128", 3: "office_tower_twin.0.4,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.0.5,-128,-128", 1: "office_tower_twin.0.5,-128,-128", 2: "office_tower_twin.2.5,-128,-128", 3: "office_tower_twin.0.5,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.0.4,-128,-128", 1: "office_tower_twin.2.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.0.5,-128,-128", 1: "office_tower_twin.2.5,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.1.4,-128,-128", 1: "office_tower_twin.1.4,-128,-128", 2: "office_tower_twin.3.4,-128,-128", 3: "office_tower_twin.1.4,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.1.5,-128,-128", 1: "office_tower_twin.1.5,-128,-128", 2: "office_tower_twin.3.5,-128,-128", 3: "office_tower_twin.1.5,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.1.4,-128,-128", 1: "office_tower_twin.3.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.1.5,-128,-128", 1: "office_tower_twin.3.5,-128,-128"}}}
   3:
     0:
-      0: {0: {0: {0: "office_tower_twin.0.6,-128,-128", 1: "office_tower_twin.0.6,-128,-128", 2: "office_tower_twin.2.6,-128,-128", 3: "office_tower_twin.0.6,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.0.7,-128,-128", 1: "office_tower_twin.0.7,-128,-128", 2: "office_tower_twin.2.7,-128,-128", 3: "office_tower_twin.0.7,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.0.6,-128,-128", 1: "office_tower_twin.2.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.0.7,-128,-128", 1: "office_tower_twin.2.7,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.1.6,-128,-128", 1: "office_tower_twin.1.6,-128,-128", 2: "office_tower_twin.3.6,-128,-128", 3: "office_tower_twin.1.6,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.1.7,-128,-128", 1: "office_tower_twin.1.7,-128,-128", 2: "office_tower_twin.3.7,-128,-128", 3: "office_tower_twin.1.7,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.1.6,-128,-128", 1: "office_tower_twin.3.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.1.7,-128,-128", 1: "office_tower_twin.3.7,-128,-128"}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
   0:
     0:
-      0: {0: {0: {0: "office_tower_twin.4.0,-128,-128", 1: "office_tower_twin.4.0,-128,-128", 2: "office_tower_twin.6.0,-128,-128", 3: "office_tower_twin.4.0,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.4.1,-128,-128", 1: "office_tower_twin.4.1,-128,-128", 2: "office_tower_twin.6.1,-128,-128", 3: "office_tower_twin.4.1,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.4.0,-128,-128", 1: "office_tower_twin.6.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.4.1,-128,-128", 1: "office_tower_twin.6.1,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.5.0,-128,-128", 1: "office_tower_twin.5.0,-128,-128", 2: "office_tower_twin.7.0,-128,-128", 3: "office_tower_twin.5.0,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.5.1,-128,-128", 1: "office_tower_twin.5.1,-128,-128", 2: "office_tower_twin.7.1,-128,-128", 3: "office_tower_twin.5.1,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.5.0,-128,-128", 1: "office_tower_twin.7.0,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.5.1,-128,-128", 1: "office_tower_twin.7.1,-128,-128"}}}
   1:
     0:
-      0: {0: {0: {0: "office_tower_twin.4.2,-128,-128", 1: "office_tower_twin.4.2,-128,-128", 2: "office_tower_twin.6.2,-128,-128", 3: "office_tower_twin.4.2,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.4.3,-128,-128", 1: "office_tower_twin.4.3,-128,-128", 2: "office_tower_twin.6.3,-128,-128", 3: "office_tower_twin.4.3,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.4.2,-128,-128", 1: "office_tower_twin.6.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.4.3,-128,-128", 1: "office_tower_twin.6.3,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.5.2,-128,-128", 1: "office_tower_twin.5.2,-128,-128", 2: "office_tower_twin.7.2,-128,-128", 3: "office_tower_twin.5.2,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.5.3,-128,-128", 1: "office_tower_twin.5.3,-128,-128", 2: "office_tower_twin.7.3,-128,-128", 3: "office_tower_twin.5.3,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.5.2,-128,-128", 1: "office_tower_twin.7.2,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.5.3,-128,-128", 1: "office_tower_twin.7.3,-128,-128"}}}
   2:
     0:
-      0: {0: {0: {0: "office_tower_twin.4.4,-128,-128", 1: "office_tower_twin.4.4,-128,-128", 2: "office_tower_twin.6.4,-128,-128", 3: "office_tower_twin.4.4,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.4.5,-128,-128", 1: "office_tower_twin.4.5,-128,-128", 2: "office_tower_twin.6.5,-128,-128", 3: "office_tower_twin.4.5,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.4.4,-128,-128", 1: "office_tower_twin.6.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.4.5,-128,-128", 1: "office_tower_twin.6.5,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.5.4,-128,-128", 1: "office_tower_twin.5.4,-128,-128", 2: "office_tower_twin.7.4,-128,-128", 3: "office_tower_twin.5.4,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.5.5,-128,-128", 1: "office_tower_twin.5.5,-128,-128", 2: "office_tower_twin.7.5,-128,-128", 3: "office_tower_twin.5.5,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.5.4,-128,-128", 1: "office_tower_twin.7.4,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.5.5,-128,-128", 1: "office_tower_twin.7.5,-128,-128"}}}
   3:
     0:
-      0: {0: {0: {0: "office_tower_twin.4.6,-128,-128", 1: "office_tower_twin.4.6,-128,-128", 2: "office_tower_twin.6.6,-128,-128", 3: "office_tower_twin.4.6,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.4.7,-128,-128", 1: "office_tower_twin.4.7,-128,-128", 2: "office_tower_twin.6.7,-128,-128", 3: "office_tower_twin.4.7,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.4.6,-128,-128", 1: "office_tower_twin.6.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.4.7,-128,-128", 1: "office_tower_twin.6.7,-128,-128"}}}
     1:
-      0: {0: {0: {0: "office_tower_twin.5.6,-128,-128", 1: "office_tower_twin.5.6,-128,-128", 2: "office_tower_twin.7.6,-128,-128", 3: "office_tower_twin.5.6,-128,-128"}}}
-      1: {0: {0: {0: "office_tower_twin.5.7,-128,-128", 1: "office_tower_twin.5.7,-128,-128", 2: "office_tower_twin.7.7,-128,-128", 3: "office_tower_twin.5.7,-128,-128"}}}
+      0: {0: {0: {0: "office_tower_twin.5.6,-128,-128", 1: "office_tower_twin.7.6,-128,-128"}}}
+      1: {0: {0: {0: "office_tower_twin.5.7,-128,-128", 1: "office_tower_twin.7.7,-128,-128"}}}

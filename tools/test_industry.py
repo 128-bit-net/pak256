@@ -155,8 +155,8 @@ def _leaves(d):
 def season_problems(d):
     """季節の絵を持つ産業の表の添字の検査（街の建物と同じ並び。tools/test_town_buildings.py）。
 
-    本体は絵が 4 枚のとき backimage の末尾の添字 0〜3 を夏・秋・冬・春として選び、2 枚だと冬にも 0 番（夏）を出す。
-    絵が夏と雪の 2 枚のときは、0・1・3 = 夏、2 = 雪にして、雪の気候でない土地の冬にも雪の絵を出す。
+    本体は絵が 2 枚のとき、雪の気候と雪線の上でだけ 1 番（雪）を使い、暦の冬には 0 番（夏）を出す。
+    4 枚にすると暦の冬にも雪の絵が出て、地面・道路・駅と割れる（#1286）。
     夏と雪の絵は 1 枚のシートの行（夏の h 行の下に雪の h 行）で、参照は `<名前>.<行>.<列>`。
     """
     problems = []
@@ -175,21 +175,19 @@ def _season_layer_problems(d, layer):
                         if not isinstance(leaf, dict):
                             continue
                         at = f"{layer}[{l}][{y}][{x}][{z}][{phase}]"
-                        if sorted(int(k) for k in leaf) != [0, 1, 2, 3]:
-                            problems.append(f"{at}: 季節の添字が 0〜3 の 4 枚でない: {sorted(leaf)}")
+                        if sorted(int(k) for k in leaf) != [0, 1]:
+                            problems.append(f"{at}: 季節の添字が 0・1 の 2 枚でない（暦の冬にも雪の絵が出る）: {sorted(leaf)}")
                             continue
                         refs = {int(k): str(v).strip() for k, v in leaf.items()}
-                        if not (refs[0] == refs[1] == refs[3]):
-                            problems.append(f"{at}: 夏・秋・春（0・1・3）が同じ絵でない: {refs}")
-                        if refs[2] == refs[0]:
-                            problems.append(f"{at}: 冬（2）が夏と同じ絵: {refs[2]}")
+                        if refs[1] == refs[0]:
+                            problems.append(f"{at}: 雪（1）が夏と同じ絵: {refs[1]}")
                         else:
                             # 雪は同じ名前・同じ列で、行が夏の行 + h（夏の h 行の下に雪の h 行を続けるシートの並び）
                             h = int(str(d["dims"]).split(",")[1])
                             stem, row, *rest = refs[0].split(".")
                             want = ".".join([stem, str(int(row) + h), *rest])
-                            if refs[2] != want:
-                                problems.append(f"{at}: 雪（2）が {refs[2]}（{want} のはず）")
+                            if refs[1] != want:
+                                problems.append(f"{at}: 雪（1）が {refs[1]}（{want} のはず）")
     return problems
 
 
@@ -583,15 +581,14 @@ class CheckerSelfTest(unittest.TestCase):
         def table(refs):
             return {"dims": "1,1", "backimage": {0: {0: {0: {0: {0: refs}}}}}}
 
-        good = {0: "a.0.0", 1: "a.0.0", 2: "a.1.0", 3: "a.0.0"}
+        good = {0: "a.0.0", 1: "a.1.0"}
         self.assertEqual(season_problems(table(good)), [])
-        for bad in ({0: "a.0.0", 1: "a.1.0"},  # 2 枚だと冬にも夏が出る
-                    {0: "a.0.0", 1: "a.1.0", 2: "a.1.0", 3: "a.0.0"},  # 秋が雪
-                    {0: "a.0.0", 1: "a.0.0", 2: "a.1.0", 3: "a.1.0"},  # 春が雪
-                    {0: "a.0.0", 1: "a.0.0", 2: "a.1.1", 3: "a.0.0"},  # 雪が別の列
-                    {0: "a.0.0", 1: "a.0.0", 2: "a.3.0", 3: "a.0.0"},  # 雪が別の行
-                    {0: "a.0.0", 1: "a.0.0", 2: "b.1.0", 3: "a.0.0"},  # 雪が別の絵
-                    {0: "a.0.0", 1: "a.0.0", 2: "a.0.0", 3: "a.0.0"}):  # 冬が夏と同じ
+        for bad in ({0: "a.0.0", 1: "a.0.0", 2: "a.1.0", 3: "a.0.0"},  # 4 枚だと暦の冬にも雪が出る
+                    {0: "a.0.0"},  # 雪の絵が無い
+                    {0: "a.0.0", 1: "a.1.1"},  # 雪が別の列
+                    {0: "a.0.0", 1: "a.3.0"},  # 雪が別の行
+                    {0: "a.0.0", 1: "b.1.0"},  # 雪が別の絵
+                    {0: "a.0.0", 1: "a.0.0"}):  # 雪が夏と同じ
             self.assertTrue(season_problems(table(bad)), bad)
 
     def test_seasons_layouts_and_big_cell_pass(self):
