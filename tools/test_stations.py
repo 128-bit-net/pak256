@@ -19,7 +19,7 @@ FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_
 VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8}
 # バス停は 16 通り。8〜15 は待合室が道の手前の側にある向き（#1319）
 NEAR_STOP_LAYOUTS = {"bus_stop": 16}
-# 手前の待合室の屋根は、道路側の縁が画面で手前の車線の足元に少し掛かる（測った最小の c は #1319 の PR に書いた）
+# 手前の待合室の屋根は、道路側の縁が画面で手前の車線の足元に少し掛かる（測った最小の c は docs/records/2026-12-27_stop-near-side.md）
 NEAR_ROOF_C = 0.73
 
 

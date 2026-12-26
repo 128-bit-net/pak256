@@ -1,4 +1,4 @@
-"""停留所のシート（8 列 × 5 行）を Blender で描いて組む共通の部分（#846）。MIT License。Blender の外（Pillow）で動く。
+"""停留所のシート（8 列か 16 列 × 5 行）を Blender で描いて組む共通の部分（#846）。MIT License。Blender の外（Pillow）で動く。
 
 models は 1 つの物のモデル（blender/<物>.py）。変種は b0〜b7（後ろ）・f0〜f7（前）と、その雪の絵（名前の後ろに _snow）・icon（道具の絵の元）。
 シートは向きの数だけの列（既定は 8。バス停は 16）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵が 2 行 0 列、3 行 = 雪の後ろ、4 行 = 雪の前）。draw_stops.py が書く PIL の絵と同じ並び（docs/stations.md の「向きの絵」）。
