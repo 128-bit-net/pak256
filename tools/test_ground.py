@@ -173,34 +173,53 @@ class WallTest(unittest.TestCase):
 
 
 class CornerLightTest(unittest.TestCase):
-    """丘と凹みの奥と手前の角（LightTexture の 3・27・6・54 と 13・37・26・74）は、左半分が左の隣の斜面、
-    右半分が右の隣の斜面と同じ明るさ（#232・#233）。
+    """丘と凹みの奥と手前の角（LightTexture の 3・27・6・54 と 13・37・26・74）は、左側が左の斜面、
+    右側が右の斜面の明るさ（#232・#233）。中央の縦の線の近くは、左右をなだらかに混ぜる（#1354）。
 
-    平らと同じ明るさ（134）が混ざると、左右の斜面の間に三角が段ごとに並んで見える。
+    平らと同じ明るさ（134）が面になって混ざると、左右の斜面の間に三角が段ごとに並んで見える。
     """
+    EDGE = 100          # 中央の線からぼかしの幅（28px）より外の列
 
-    # (角の番号, 左の隣の番号, 右の隣の番号)。左右の隣は升の全部が 1 つの明るさ
-    CORNERS = ((3, 9, 1), (27, 9, 1), (6, 18, 2), (54, 18, 2),          # 丘
-               (13, 4, 12), (37, 28, 36), (26, 8, 24), (74, 56, 72))    # 凹み
+    # (角の番号, 左側の明るさ, 右側の明るさ)
+    CORNERS = ((3, 152, 116), (27, 152, 116), (6, 160, 102), (54, 160, 102),        # 丘
+               (13, 116, 152), (37, 116, 152), (26, 102, 160), (74, 102, 160))      # 凹み
 
     @staticmethod
     def greys(sheet, number, x0, x1):
         x, y = number % 9 * CELL, number // 9 * CELL
         return {p[0] for p in (sheet.getpixel((x + i, y + j)) for i in range(x0, x1) for j in range(CELL)) if p[3]}
 
+    @staticmethod
+    def column_mean(sheet, number, x0, x1):
+        x, y = number % 9 * CELL, number // 9 * CELL
+        v = [p[0] for p in (sheet.getpixel((x + i, y + j)) for i in range(x0, x1) for j in range(CELL)) if p[3]]
+        return sum(v) / len(v)
+
     def test_hill_and_pit_corners_continue_the_side_faces(self):
         with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
             sheet = f.convert("RGBA")
         for corner, left, right in self.CORNERS:
             with self.subTest(number=corner):
-                self.assertEqual(self.greys(sheet, corner, 0, 128), self.greys(sheet, left, 0, CELL))
-                self.assertEqual(self.greys(sheet, corner, 128, CELL), self.greys(sheet, right, 0, CELL))
+                self.assertEqual(self.greys(sheet, corner, 0, self.EDGE), {left})
+                self.assertEqual(self.greys(sheet, corner, CELL - self.EDGE, CELL), {right})
+                # 中央の列は左右の間の明るさで、縦の線にならない
+                low, high = sorted((left, right))
+                middle = self.column_mean(sheet, corner, 126, 130)
+                self.assertGreater(middle, low + (high - low) * 0.25)
+                self.assertLess(middle, high - (high - low) * 0.25)
 
+    def test_faces_keep_their_values(self):
+        """一方の面に続く坂は、決めた 1 つの明るさ（#1354。陰は 108・90 から 116・102）。"""
+        with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
+            sheet = f.convert("RGBA")
+        for number, value in ((36, 152), (72, 160), (28, 116), (56, 102)):
+            with self.subTest(number=number):
+                self.assertEqual(self.greys(sheet, number, 0, CELL), {value})
 
     def test_committed_sheet_matches_the_drawing_code(self):
         with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
             sheet = f.convert("RGBA")
-        for number, _, _ in self.CORNERS:
+        for number in range(81):
             with self.subTest(number=number):
                 x, y = number % 9 * CELL, number // 9 * CELL
                 drawn = draw_ground.lightmap(number % 3, number // 3 % 3, number // 9 % 3, number // 27)
@@ -227,13 +246,13 @@ class SnowLightTest(unittest.TestCase):
             snow = f.convert("RGB").crop((7 * CELL, 0, 8 * CELL, CELL))
         with Image.open(os.path.join(ground, "texture-lightmap.png")) as f:
             sheet = f.convert("RGBA")
-        # 番号 9（1 段）と 18（2 段）は、全部の画素が光の当たる面の 1 つの明るさ
+        # 升の中で明るさが変わる形もある（#1354）ので、シートに出る明るい値の全部で数える
         # 今の模様は 1 段・2 段とも 0%（#911）。わずかな余裕だけを持たせる
-        for number, limit in ((9, 0.001), (18, 0.001)):
-            with self.subTest(number=number):
-                light = max(CornerLightTest.greys(sheet, number, 0, CELL))
-                self.assertGreater(light, 134)
-                self.assertLessEqual(white_share(snow, light), limit)
+        lit = {p[0] for p in sheet.get_flattened_data() if p[3] and p[0] > draw_ground.FLAT_LIGHT}
+        self.assertEqual(max(lit), draw_ground.LIT[2])
+        for light in lit:
+            with self.subTest(light=light):
+                self.assertLessEqual(white_share(snow, light), 0.001)
 
     def test_other_climates_never_turn_white(self):
         with Image.open(PNG) as f:

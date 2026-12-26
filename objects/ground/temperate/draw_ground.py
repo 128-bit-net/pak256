@@ -110,66 +110,65 @@ def from_pixels(pix):
 # ---------------------------------------------------------------- 光の絵（LightTexture）
 
 FLAT_LIGHT = 134    # 平らな地面の明るさ（本体の掛け算で、模様の色がそのまま出る）
-SHADE_STEP = 26     # 陰の面が、傾き 1 ごとに暗くなる量（108・90）
+SHADE = {1: 116, 2: 102}  # 陰の面の明るさ（傾き 1・2）。108・90 では升ごとの貼り合わせに見えた（#1354）
 LIT = {1: 152, 2: 160}  # 光の当たる面の明るさ（傾き 1・2）。陰と同じ幅（160・186）だと雪が真っ白になる（#233）
+RIDGE = 0.22        # 丘と凹みの角の中央の縦の線で、左右の面を混ぜる幅の半分（升の幅の半分が 1。28px）
+FADE = 0.5          # 1 隅だけ違う形などを、平らな側の隅へ向けて平らの明るさに近づける割合
 
 
-def solve_uv(x, y, hfunc):
-    """画素 (x, y) の地面の点 (u, v)（u は北西→北東、v は北西→南西、0..1）を求める。"""
-    d = (x + 0.5 - 128) / 128.0
-    s = (y - 128) / 64.0
-    u = v = 0.5
-    for _ in range(14):                 # min・max は呼ばない（1 画素で 56 回になり、この関数の時間の多くを占める）
-        u = (s + d) / 2
-        u = 0.0 if u < 0.0 else 1.0 if u > 1.0 else u
-        v = (s - d) / 2
-        v = 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
-        s = ((y - 128) + STEP * hfunc(u, v)) / 64.0
-    return u, v
+@functools.lru_cache(maxsize=None)
+def _dots():
+    """0〜1 に均した細かい点の並び（周期つき）。途中の明るさを、隣り合う 2 刻みの点の割合にする。"""
+    import numpy as np
+    import ground_field as F
+    f = F.band(1358, 1.0, 7.0, ss=1)
+    order = np.empty(f.size)
+    order[np.argsort(f, axis=None, kind="stable")] = np.arange(f.size)
+    f = (order.reshape(f.shape) + 0.5) / f.size
+    return np.concatenate([f, f])
 
 
 def lightmap(sw, se, ne, nw):
+    """坂の形ごとの光の絵。本体は各色を 5 ビット（8 の倍数へ切り捨て）で読むので、刻みで組み立てる。"""
+    import numpy as np
+    import ground_field as F
     if min(sw, se, ne, nw) >= 1:        # 全部が上がった形は使われない（平らと同じにする）
         sw = se = ne = nw = 0
-    spans = column_span(sw, se, ne, nw)
+    top, bottom = np.array(column_span(sw, se, ne, nw)).T
+    y, x = np.mgrid[0:CELL, 0:CELL]
+    mask = (y >= top) & (y < bottom)
+    # 平らと、傾き 1・2 の面の刻みは、決めた値のまま書く。間の刻みは、刻みの真ん中の値
+    greys = np.arange(32) * 8 + 4
+    for v in (FLAT_LIGHT, *LIT.values(), *SHADE.values()):
+        greys[v >> 3] = v
 
-    def h(u, v):
-        return nw * (1 - u) * (1 - v) + ne * u * (1 - v) + sw * (1 - u) * v + se * u * v
+    face = np.full(mask.shape, float(ne - sw))      # 傾き。正は光の当たる面、負は陰の面
+    if sw == ne and (se == sw) != (nw == sw):
+        # 丘と凹みの、奥と手前の角。南西と北東が同じ高さで、南東か北西の片方だけが違う形: 丘は 3・6・27・54（1 隅だけ
+        # 上げた形。#232）、凹みは 13・26・37・74（1 隅だけ下げた形。#233）。南西-北東で分けると 2 面とも平らと同じ
+        # 明るさになるので、中央の縦の線で左右の斜面の明るさに分け、線の近くはなだらかに混ぜる（#1354）
+        k = F.smooth(-1, 1, (x + 0.5 - 128) / 128 / RIDGE)
+        face = (se + nw - 2 * sw) * (1 - k) + (2 * ne - nw - se) * k
+    elif any((sw, se, ne, nw)):
+        # 画素ごとの地面の点 (u, v)（u は北西→北東、v は北西→南西、0..1）
+        d, s0 = (x + 0.5 - 128) / 128, (y - 128) / 64
+        t = s0.astype(float)
+        for _ in range(60):             # 2 段の急な形でも振れないように、半分ずつ寄せる
+            u, v = np.clip((t + d) / 2, 0, 1), np.clip((t - d) / 2, 0, 1)
+            h = nw * (1 - u) * (1 - v) + ne * u * (1 - v) + sw * (1 - u) * v + se * u * v
+            t = 0.5 * t + 0.5 * (s0 + h / 2)
+        # 一方の面に続く形は傾きのまま。1 隅だけ違う形などは、平らな側の隅へ向けて平らの明るさに近づける（#1354）
+        bend = (ne - nw) * (1 - v) + (se - sw) * v - (sw - nw) * (1 - u) - (se - ne) * u
+        face = face * (1 - FADE) + np.clip(bend, min(0, ne - sw), max(0, ne - sw)) * FADE
+    steps = [value >> 3 for value in (SHADE[2], SHADE[1], FLAT_LIGHT, LIT[1], LIT[2])]
+    level = np.floor(np.interp(face, (-2, -1, 0, 1, 2), steps) + _dots()).astype(int)
+    level = np.minimum(level, LIT[2] >> 3)          # これを超えると雪が白く飛ぶ
 
-    # 丘と凹みの、奥と手前の角。南西と北東が同じ高さで、南東か北西の片方だけが違う形: 丘は 3・6・27・54（1 隅だけ
-    # 上げた形。#232）、凹みは 13・26・37・74（1 隅だけ下げた形。#233）。南西-北東で分けると 2 面とも平らと同じ
-    # 明るさになり、左右の斜面の間に三角が段ごとに並ぶので、北西-南東（画面の中央の縦の線）で分ける
-    corner = sw == ne and (se == sw) != (nw == sw)
-
-    pix = [(0, 0, 0, 0)] * (CELL * CELL)
-    colors = {}                         # 明るさ → 色（1 枚の中の明るさは数通り）
-    for y in range(40, CELL):
-        for x in range(CELL):
-            if not covered(spans, x, y):
-                continue
-            if sw == se == ne == nw:
-                b = FLAT_LIGHT
-            else:
-                # 面は 2 枚の三角形。三角形ごとに平らな陰にする（5bit の縞が出ないように）
-                if corner:
-                    if x < 128:   # 北西・南西・南東の側（左の斜面と同じ明るさ）
-                        gu, gv = se - sw, sw - nw
-                    else:         # 北西・北東・南東の側（右の斜面と同じ明るさ）
-                        gu, gv = ne - nw, se - ne
-                else:             # 南西-北東の線で分ける
-                    u, v = solve_uv(x, y, h)
-                    if u + v < 1:
-                        gu, gv = ne - nw, sw - nw
-                    else:
-                        gu, gv = se - sw, se - ne
-                tilt = gu - gv      # 正は光の当たる面、負は陰の面
-                b = LIT[tilt] if tilt > 0 else FLAT_LIGHT + SHADE_STEP * tilt
-            b = max(90, min(205, b))
-            c = colors.get(b)
-            if c is None:
-                c = colors[b] = rgba(b, b, b)
-            pix[y * CELL + x] = c
-    return from_pixels(pix)
+    out = np.zeros((CELL, CELL, 4), np.uint8)
+    for step in np.unique(level[mask]):
+        b = int(greys[step])
+        out[mask & (level == step)] = rgba(b, b, b)
+    return Image.fromarray(out)
 
 
 def flat_diamond(color_fn):
