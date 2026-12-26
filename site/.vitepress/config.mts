@@ -14,12 +14,14 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: '導入方法', link: '/install' },
+      { text: 'はじめての遊び方', link: '/play' },
       { text: 'アドオン作者向けの仕様', link: '/spec/' },
       { text: 'ダウンロード', link: `${repo}/releases/latest` },
     ],
     sidebar: [
       { text: 'pak256.LongScale とは', link: '/' },
       { text: '導入方法', link: '/install' },
+      { text: 'はじめての遊び方', link: '/play' },
       {
         text: 'アドオン作者向けの仕様',
         items: [
