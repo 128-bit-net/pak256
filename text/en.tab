@@ -595,6 +595,12 @@ pak256_liner
 Ocean Liner
 pak256_cargo_ship
 Cargo Ship
+pak256_barge_bulk
+Bulk Barge
+pak256_push_tug
+Push Tug
+pak256_tanker
+Tanker
 pak256_wide_diesel_loco
 Broad Gauge Diesel Locomotive
 pak256_wide_railcar

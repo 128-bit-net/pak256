@@ -101,6 +101,45 @@ VEHICLES = [
         ],
         "funnel": (0.50, 0.62, 0.36, 10.2, 14.6),
     },
+    {
+        # 値の手本は pak128 の MHz-P11C_Bulk_Boat（cost・payload）と MHz-C11C_Bulk_Barge（runningcost。docs/vehicles.md の「値の手本」）。
+        # 動力なし。押し船が後ろから押す（役 "barge"。連結の指定は下の constraint_lines）
+        "name": "pak256_barge_bulk", "dir": "barge_bulk", "stem": "barge_bulk", "title": "ばら積みはしけ", "role": "barge",
+        "player_body": True,
+        "real_length_m": 23.1, "width_m": 7.5,
+        "engine_type": "none", "freight": "Kohle", "payload": 165, "power": 0, "speed": 25, "gear": 100,
+        "weight": 90, "cost": 782042, "runningcost": 573, "intro_year": 1930,
+        "hull_z": 1.4, "hold": (0.13, 0.89, 0.78),
+        "house": [], "funnel": None,
+        "freight_image": True, "freight_types": vehicle_art.BULK_TYPES,
+    },
+    {
+        # 値の手本は pak128 の MHz-R2A_Push-Tug（cost・weight・runningcost）。出力は満載のはしけ 3 隻が動くよう 1200kW（役 "tug"）。
+        # front_units: 船首が基準点より前に出る量（単位）。前のはしけ（length 14）の船尾に船首が来るように 7（胴の真ん中は基準点ではない）
+        "name": "pak256_push_tug", "dir": "push_tug", "stem": "push_tug", "title": "押し船", "role": "tug",
+        "player_body": True, "player_sub": True,
+        "night_lights": True,
+        "real_length_m": 14.85, "width_m": 6.0, "front_units": 7,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
+        "freight": "None", "payload": 0, "power": 1200, "speed": 25, "gear": 100,
+        "weight": 68, "cost": 280231, "runningcost": 30, "intro_year": 1930,
+        "hull_z": 1.7,
+        "house": [(0.27, 0.80, 0.74, 1.7, 3.8), (0.30, 0.53, 0.60, 3.8, 7.1)],
+        "funnel": (0.61, 0.73, 0.22, 3.8, 6.2),
+    },
+    {
+        # 値の手本は pak128 の British_Premier（docs/vehicles.md の「値の手本」）。海の中型船
+        "name": "pak256_tanker", "dir": "tanker", "stem": "tanker", "title": "油槽船",
+        "player_body": True, "player_sub": True,
+        "night_lights": True,
+        "real_length_m": 42.0, "width_m": 9.0,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
+        "freight": "Oel", "payload": 280, "power": 3600, "speed": 20, "gear": 100,
+        "weight": 1020, "cost": 6083200, "runningcost": 1071, "intro_year": 1930,
+        "hull_z": 2.0,
+        "house": [(0.74, 0.95, 0.80, 2.0, 4.6), (0.75, 0.86, 0.68, 4.6, 7.0)],
+        "funnel": (0.88, 0.94, 0.28, 4.6, 7.6),
+    },
 ]
 
 
@@ -118,8 +157,8 @@ def pad_of(spec):
 
 
 def shift_of(spec):
-    """基準点（胴の真ん中）が船首の先から後ろへ何 m か。"""
-    return length_of(spec) * V.M_PER_UNIT / 2
+    """基準点が船首の先から後ろへ何 m か。ふつうは胴の真ん中。押し船は front_units（前のはしけの船尾に船首を合わせる）。"""
+    return spec.get("front_units", length_of(spec) / 2) * V.M_PER_UNIT
 
 
 def hull_of(spec):
@@ -164,6 +203,22 @@ def sheet_rows(spec):
     return len(vehicle_art.freight_rows(spec))
 
 
+def constraint_lines(spec):
+    """押し船とはしけの連結の指定。はしけは前に（無し・はしけ）、後ろに（はしけ・押し船）。押し船は前にはしけだけ、後ろは無し。"""
+    role = spec.get("role")
+    if not role:
+        return []
+    barges = [s["name"] for s in VEHICLES if s.get("role") == "barge"]
+    tugs = [s["name"] for s in VEHICLES if s.get("role") == "tug"]
+    prev = ["none", *barges] if role == "barge" else barges
+    nxt = barges + tugs if role == "barge" else ["none"]
+    lines = ["constraint:       # 押し船とはしけのつなぎ方（docs/vehicles.md の「船」）"]
+    for key, names in (("prev", prev), ("next", nxt)):
+        lines.append(f"  {key}:")
+        lines += [f"    {i}: {name}" for i, name in enumerate(names)]
+    return lines
+
+
 def yaml_lines(spec):
     stem = spec["stem"]
     length = length_of(spec)
@@ -174,6 +229,7 @@ def yaml_lines(spec):
         f"# 実物 {spec['real_length_m']:g}m。{scale}で、length {length}（docs/standards.md の 4 章「船・飛行機」）。",
         "# 値は pak128 の同じ種類の船の機能上の数値に合わせた（docs/vehicles.md の「船」）。",
         *vehicle_art.dat_lines(spec, "water", length),
+        *constraint_lines(spec),
         f"cell_size: {cell_of(spec)}",
         "emptyimage:       # 向きごとの絵" + ("（0 行 = 空）" if spec.get("freight_image") else ""),
     ]

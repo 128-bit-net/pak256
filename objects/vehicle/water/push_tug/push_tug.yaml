@@ -1,0 +1,35 @@
+# 押し船。この表は draw_ships.py が書き出す。絵は Blender で描く（blender/。docs/blender-art.md）。
+# 実物 14.85m。船は実物比例で、length 9（docs/standards.md の 4 章「船・飛行機」）。
+# 値は pak128 の同じ種類の船の機能上の数値に合わせた（docs/vehicles.md の「船」）。
+obj: vehicle
+name: pak256_push_tug
+copyright: pak256.LongScale チーム
+waytype: water
+freight: None
+payload: 0
+engine_type: diesel
+sound: pak256_ship.wav  # 停留所から発車するときの音（docs/sound.md）
+smoke: pak256_smoke_ship  # 加速中に出る（objects/smoke/。docs/smoke.md）
+power: 1200
+speed: 25
+gear: 100
+intro_year: 1930
+cost: 280231
+runningcost: 30
+weight: 68
+length: 9
+constraint:       # 押し船とはしけのつなぎ方（docs/vehicles.md の「船」）
+  prev:
+    0: pak256_barge_bulk
+  next:
+    0: none
+cell_size: 512
+emptyimage:       # 向きごとの絵
+  s: push_tug.0.0,-128,-128
+  w: push_tug.0.1,-128,-128
+  sw: push_tug.0.2,-128,-128
+  se: push_tug.0.3,-128,-128
+  n: push_tug.0.4,-128,-128
+  e: push_tug.0.5,-128,-128
+  ne: push_tug.0.6,-128,-128
+  nw: push_tug.0.7,-128,-128

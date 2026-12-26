@@ -755,6 +755,12 @@ pak256_liner
 大型客船
 pak256_cargo_ship
 貨物船
+pak256_barge_bulk
+ばら積みはしけ
+pak256_push_tug
+押し船
+pak256_tanker
+油槽船
 pak256_wide_diesel_loco
 広軌のディーゼル機関車
 pak256_wide_railcar
