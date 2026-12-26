@@ -246,7 +246,7 @@ def acacia(T, k, look):
 
 
 # ---------- スギ・トウヒ: まっすぐな幹と、枝の房の段 ----------
-def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width, rise, droop, tip_w):
+def conifer(T, k, H0, r, zb, bark, ci, ct, prof, core, layers, most, width, rise, droop, tip_w):
     """core: 奥の暗い芯の半径（m）、zb: 枝の始まる高さ（H の倍率）、prof(s): 枝の長さ（s は 0 下〜1 上）、most: 一番下の段の枝の数、width: 房の幅の足し分"""
     H = H0 * k
     zb = H * zb
@@ -277,14 +277,14 @@ def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width
 def cedar(T, k, look):
     def prof(s):         # 下がわずかにすぼむ細い円錐
         return 3.3 * k * ((1 - s) ** 0.72) * (0.86 + 0.14 * min(1.0, s / 0.12))
-    return conifer(T, k, look, 24.0, 0.36 * k + 0.10, 0.13, rgb(134, 98, 72), rgb(28, 56, 38), rgb(76, 116, 68), prof, 1.5,
+    return conifer(T, k, 24.0, 0.36 * k + 0.10, 0.13, rgb(134, 98, 72), rgb(28, 56, 38), rgb(76, 116, 68), prof, 1.5,
                    max(6, round(17 * k ** 0.6)), 10, 0.35, 0.12, 0.50, 0.34)
 
 
 def spruce(T, k, look):
     def prof(s):         # 裾の広い、まっすぐな円錐
         return 2.4 * k * (1 - s) ** 0.90
-    return conifer(T, k, look, 12.0, 0.20 * k + 0.12, 0.18, rgb(112, 86, 68), rgb(22, 50, 42), rgb(62, 104, 80), prof, 1.1,
+    return conifer(T, k, 12.0, 0.20 * k + 0.12, 0.18, rgb(112, 86, 68), rgb(22, 50, 42), rgb(62, 104, 80), prof, 1.1,
                    max(6, round(15 * k ** 0.6)), 11, 0.18, 0.10, 0.34, 0.20)
 
 

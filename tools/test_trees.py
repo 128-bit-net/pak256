@@ -407,7 +407,7 @@ class TreeTableTest(unittest.TestCase):
                 # 雪は雪の絵（season が最後の行）だけに載る。ほかの行に雪の色があれば、温帯の冬に雪が出る
                 for season, row in rows.items():
                     for age in range(AGES):
-                        if row == rows[max(rows)]:
+                        if season == max(rows):
                             self.assertGreater(snow_pixels(img, row, age), 10, f"{name} age {age} の雪の絵に雪が無い")
                         else:
                             self.assertEqual(snow_pixels(img, row, age), 0, f"{name} season {season} age {age} に雪の色がある")
