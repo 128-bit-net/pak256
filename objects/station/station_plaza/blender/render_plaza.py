@@ -61,12 +61,12 @@ def picture(key, work, v):
     """変種 v の (建物, 夜の灯りか None)。"""
     raw = Image.open(os.path.join(work, f"{v}_raw.png"))
     art, _ = post.downsample(raw, CELL, rgba=True)
-    share, inside = ground_share(os.path.join(work, f"{v}_ground.png")), footprint()
+    share, foot = ground_share(os.path.join(work, f"{v}_ground.png")), footprint()
     px = np.array(art)
     floor = share > 0.5
     px[floor, :3] = same_tint(px[floor, :3])
-    px[~inside & (share > 0)] = 0                 # 升の外の舗装と、それに少しでも混ざる物の縁を消す
-    if not (px[inside][:, 3] == 255).all():
+    px[~foot & (share > 0)] = 0                 # 升の外の舗装と、それに少しでも混ざる物の縁を消す
+    if not (px[foot][:, 3] == 255).all():
         raise SystemExit(f"{key} {v}: 升の地面に透けた画素がある")
     art = Image.fromarray(px)
     safe = post.avoid_special(art.convert("RGB")).convert("RGBA")

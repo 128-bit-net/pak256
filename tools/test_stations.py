@@ -791,6 +791,43 @@ class PlazaTest(unittest.TestCase):
             with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
                 yield mod, base, key, yaml.safe_load(f)
 
+    def test_ground_and_colors(self):
+        """升の地面の画素は全部不透明（並べた境に芝が出ない）で、舗装の灰色は赤紫に寄らない。"""
+        import numpy as np
+        from PIL import Image
+        import tile_art
+        from test_greys import LIMIT, pink_ratio
+        inside = tile_art.shape()
+        for D, base, key, _ in self.load():
+            back = D.rows(key)[0]
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            self.assertLess(pink_ratio(im), LIMIT, key)
+            for row in (back, back + 1):
+                for i in range(4):
+                    alpha = np.asarray(im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256)))[..., 3]
+                    self.assertTrue((alpha[inside] == 255).all(), f"{key} {i} 列 {row} 行の升の地面に透けた画素がある")
+
+    def test_street_lamp_glow(self):
+        """街灯は、4 つの向き × 夏・雪の front に、足元の淡い光がある（#1126 と同じ作り）。"""
+        from PIL import Image
+        import lights
+        lit = []
+        for D, base, key, _ in self.load():
+            front = D.rows(key)[1]
+            if front is None:
+                continue
+            lit.append(key)
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            for row in (front, front + 1):
+                for i in range(4):
+                    part = im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256))
+                    faint = sum(1 for p in part.get_flattened_data()
+                                if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
+                    self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
+        self.assertEqual(lit, ["station_plaza_lamp"])
+
     def test_tables_and_sheets(self):
         from PIL import Image
         seen = []

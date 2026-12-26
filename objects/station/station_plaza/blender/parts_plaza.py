@@ -259,6 +259,16 @@ def lamps(s):
         s.lamp(x, 0.0, D.PAVE_Z)
 
 
+def icon_lamp(s):
+    """道具の絵だけの街灯。実寸の 2 本は 48px の絵では無地の舗装と見分けられないので、太く濃い柱の大きい 1 本にする。"""
+    z, h = D.PAVE_Z, 10.0
+    s.b(-1.2, 1.2, -1.2, 1.2, z, z + 0.9, "iron", name="lampbase")
+    s.b(-0.6, 0.6, -0.6, 0.6, z, z + h, "iron", name="lamppost")
+    s.b(-4.2, 4.2, -0.45, 0.45, z + h, z + h + 0.8, "iron", name="lamparm")
+    for x in (-3.4, 3.4):
+        s.b(x - 1.2, x + 1.2, -1.2, 1.2, z + h - 1.4, z + h, "lampglass", name="lamphead")
+
+
 def build(key, variant):
     s = H.House(variant)
     paving(key, variant)
@@ -266,6 +276,8 @@ def build(key, variant):
         s.m["bloom_white"] = H.bmat("p_white", (0.66, 0.64, 0.56), s.P, rough=0.9, noise=(5, 0.12))
         s.m["bloom_pink"] = H.bmat("p_pink", (0.58, 0.25, 0.33), s.P, rough=0.9, noise=(5, 0.2))
     make = {"flowerbed": flowerbed, "lamp": lamps, "planter": planter, "benches": benches}.get(D.PLAZAS[key]["item"])
+    if make is lamps and variant == "icon":
+        make = icon_lamp
     if make:
         make(s)
     return s.finish()

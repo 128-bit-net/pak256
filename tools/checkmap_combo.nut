@@ -88,7 +88,7 @@ function combo_3(x, y) {
   return null;
 }
 
-// 4. 駅の並び: 片側・両側・跨線橋・行き止まり・貨物を、隣どうしの 2 線に。駅舎つき、架線あり
+// 4. 駅の並び: 片側・両側・跨線橋・行き止まり・貨物を、隣どうしの 2 線に。駅舎つき、架線あり。先頭の駅舎の脇に広場の舗装（#1302）
 function station_pair(n, house, x, y, terminus) {
   foreach (yy in [y, y + 1]) {
     local e = road_line("rail", x, yy, x + 8, yy);
@@ -113,9 +113,20 @@ function station_pair(n, house, x, y, terminus) {
   }
   return null;
 }
+// 舗装どうし・駅舎の敷地・ホームの縁との境。停留所か付属の建物の隣から順に置く
+function plaza_tiles(x, y) {
+  foreach (p in [[4, 1, "station_plaza"], [3, 1, "station_plaza"], [4, 0, "station_plaza_pattern"], [6, 1, "station_plaza_pattern"]]) {
+    local e = err(command_x.build_station(pl, c(x + p[0], y + p[1]), building_of("pak256_" + p[2]), 4));
+    if (e != null) return "舗装: " + e;
+    e = obj_is(x + p[0], y + p[1], mo_building, p[2]);
+    if (e != null) return "舗装: " + e;
+  }
+  return null;
+}
 function combo_4(x, y) {
   return seq([
     station_pair("train_station", "station_house_small", x + 1, y + 2, false),
+    plaza_tiles(x, y),
     station_pair("train_station_both", "station_house_large", x + 13, y + 2, false),
     station_pair("train_station_bridge", null, x + 1, y + 8, false),
     station_pair("train_station_terminus", "station_house_small", x + 13, y + 8, true),
