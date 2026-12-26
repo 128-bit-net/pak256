@@ -542,7 +542,7 @@ def infra_affected(root, changed):
     """changed（変わったファイル）で絵か dat が変わりうる infra/ の物の名前（名前の順）。迷うときは多めに選ぶ。
     ami_way.py の TOOL_FILES（描き直しの判定に読む道具）・ami.env・ami_env.py は全部。infra/<種類>/<名前>/ はその物、
     infra/<種類>/dims.json はその寸法を読む物、ほかの infra/ のファイルは全部。読む先の物（踏切の道・アイコンの道・
-    灰色をそろえる地上の線路）が選ばれれば、読む側も選ぶ。"""
+    灰色をそろえる地上の線路・モノレールの橋の端に写す軌道）が選ばれれば、読む側も選ぶ。"""
     import ami_way
 
     infra = os.path.join(root, "infra")
@@ -572,7 +572,7 @@ def infra_affected(root, changed):
         if spec.get("kind") in ami_way.CROSSING_KINDS:
             deps += [os.path.basename(os.path.normpath(os.path.join(folders[name], w))) for w in spec["ways"]]
         deps += ami_way.icon_deps(name, found) if picked else []
-        ground = ami_way.level_ground(name, found)
+        ground = ami_way.ground_sheet(name, found)
         reads[name] = set(deps) | ({ground} if ground else set())
     while True:
         more = {n for n, deps in reads.items() if n not in picked and deps & picked}
