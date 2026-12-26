@@ -197,8 +197,8 @@ function combo_6(x, y) {
   local ox = x + 4, oy = y + 8;
   e = make_sea(ox, oy);
   if (e != null) return "海: " + e;
-  foreach (p in [["pier", 5, [3, 4, 2]], ["large_berth", 6, [3, 4, 2]], ["large_jetty", 8, [3, 4, 2]],
-                 ["quay", 7, [11, 12, 10]], ["quay", 8, [11, 12, 10]]]) {
+  foreach (p in [["pier", 5, [3, 4, 2]], ["large_berth", 6, [3, 4, 2]], ["large_berth_busy", 7, [3, 4, 2]], ["large_jetty", 8, [3, 4, 2]],
+                 ["quay", 7, [11, 12, 10]], ["quay", 8, [11, 12, 10]], ["quay_busy", 9, [11, 12, 10]]]) {
     local done = false, tried = "";
     foreach (dy in p[2]) {
       local px = ox + p[1], py = oy + dy;
