@@ -92,6 +92,7 @@ def grid(rows, gap=6, bg=C.DARK):
 
 
 def save(im, name):
+    name = name.replace("_", "-")   # 画像の名前はハイフン区切り（PR の本文で、下線の入った画像の行が崩れた）
     if im.getcolors(256):
         im = W.indexed(im)
     path = os.path.join(HERE, name + ".png")
