@@ -81,10 +81,13 @@ def lit_sheet(sheet, work, places, sign=False):
 
 def glow_sheet(sheet, work, places, peak=None):
     """床の灯り（#1288）。places は下の絵の {変種: (列, 行)}（道具の絵は含めない。前の絵の変種は光のマスクがあっても使わないので入れない）。
-    (打ち消したシート, 重ねる絵のシート RGBA) を返す。重ねる絵は、シートと同じ列で、0 行 = 夏、1 行 = 雪。光のマスクの無い変種は空の升。"""
+    (打ち消したシート, 重ねる絵のシート RGBA) を返す。重ねる絵は、シートと同じ列で、夏の行（下の絵の行の順）の下に雪の行。
+    下の絵が 1 行の物は 0 行 = 夏、1 行 = 雪。光のマスクの無い変種は空の升。"""
     out = sheet.copy()
     cols = sheet.width // CELL
-    glow = Image.new("RGBA", (CELL * cols, CELL * 2), (0, 0, 0, 0))
+    rows = {s: sorted({row for n, (_, row) in places.items() if n.endswith(SNOW) == s}) for s in (False, True)}
+    height = len(rows[False])
+    glow = Image.new("RGBA", (CELL * cols, CELL * height * 2), (0, 0, 0, 0))
     for name, (col, row) in places.items():
         path = os.path.join(work, f"{name}_glow.png")
         if not os.path.isfile(path):
@@ -93,7 +96,8 @@ def glow_sheet(sheet, work, places, peak=None):
         mask = Image.open(path).convert("RGBA").getchannel("R")
         cell, over = lights.glow_layer(out.crop(box), mask, mask.width // CELL, peak)
         out.paste(cell, box[:2])
-        glow.paste(over, (col * CELL, (1 if name.endswith(SNOW) else 0) * CELL))
+        snow = name.endswith(SNOW)
+        glow.paste(over, (col * CELL, ((height if snow else 0) + rows[snow].index(row)) * CELL))
     return out, glow
 
 

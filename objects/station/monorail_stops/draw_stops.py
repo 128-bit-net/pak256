@@ -42,18 +42,21 @@ STOPS = {
         dat={"waytype": "monorail_track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="モノレールの貨物の駅。桁の脇のコンテナの置き場と門形のクレーン（地上だけ）",
         columns=[freight_column(i) for i in range(16)],
+        glow=True,
     ),
     "monorail_station": dict(
         name="pak256_monorail_station",
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
         note="モノレールの駅（旅客）。跨座式の桁の脇の、高さ 2.4m の柱の上のホームと屋根",
         summer_back=range(8),  # 手前のホームの向きの後ろの絵は柱の脚だけで雪が載らないので、夏の絵を指す
+        glow=True,
     ),
     "monorail_station_elev": dict(
         name="pak256_monorail_station_elev",
         dat={"waytype": "monorail_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
         note="高架のモノレールの駅（旅客）。ホームの四隅の脚が、タイルの両端の門の梁の上に立つ",
         summer_back=range(8),  # 同じ並びで、後ろの絵は空
+        glow=True,
     ),
 }
 
@@ -66,6 +69,7 @@ def table(key, stop):
         text = text.replace(f"cursor: {key}_cursor.0.0,0,-16", f"cursor: {key}_cursor.0.0,0,{ELEV_SHIFT - 16}")
         # 夏と雪の絵の指定（道具の絵の「"> 名前"」は当たらない）
         text = re.sub(rf": ({key}\.\d\.\d+)(?=[,}}])", rf': "\1,0,{ELEV_SHIFT}"', text)
+        text = text.replace(',0,256"', f',0,{256 + ELEV_SHIFT}"')   # 床の光の絵（#1288）も同じだけ下げる
     if stop is STOPS["monorail_freight_station"]:  # 貨物の駅だけは自分の描画スクリプトを持つ
         text = text.replace("rail_stops/blender/render_rail.py", "monorail_stops/blender/render_monorail_freight.py")
     return text.replace("# 駅（docs/stations.md）", "# モノレールの駅（docs/stations.md）", 1)

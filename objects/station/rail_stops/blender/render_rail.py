@@ -39,7 +39,7 @@ STOPS = {
        for k in ("monorail_station", "monorail_station_elev")},
 }
 LAYOUTS = 16
-GLOWS = ("train_station",)   # 床の灯りの絵（<物>_glow.png）を書く駅（#1288）
+GLOWS = tuple(k for k in STOPS if k not in ("train_station_elev", "freight_station_elev"))   # 床の灯りの絵（<物>_glow.png）を書く駅（#1288）。高架の駅には灯具が無い
 
 
 def layouts(key):

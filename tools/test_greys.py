@@ -19,7 +19,7 @@ CLEAR = (231, 255, 255)
 ART = (
     "city/town_buildings/townhall", "city/town_buildings/factory",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
-    "station/ports/quay_busy", "station/ports/large_berth_busy",
+    "station/ports/large_berth_busy",
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
     "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
@@ -34,7 +34,8 @@ ART = (
 LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
                 "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b",
                 "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b")
-LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
+LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消しで下の色が変わる
+           "city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",

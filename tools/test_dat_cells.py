@@ -36,6 +36,8 @@ _CATENARY = "曲がりと分岐の一部は、奥の層に描く物が無い（�
 _FRONT = "手前の層に描く物が無いタイル（同じ所の奥の層に絵がある）"
 _LAYERS = "向きごとに、絵を奥か手前の片方の層だけに描く"
 
+_GLOW = "床の光の絵（高さ 1）は、灯の下の床が見えない向き・升では空（#1288）"
+
 # (物の name, キー（[ の前）, 空のセルを指すキーの数, 理由)
 INTENTIONAL = [
     ("pak256_department_store_arcade", "frontimage", 4, "一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
@@ -66,7 +68,10 @@ INTENTIONAL = [
     *((f"pak256_{n}", "frontimage", 16, _LAYERS) for n in (
         "freight_station", "freight_station_elev", "monorail_station", "narrow_freight_station", "narrow_train_station",
         "train_station", "train_station_elev", "wide_freight_station", "wide_train_station", "monorail_station_elev")),
-    ("pak256_monorail_station_elev", "backimage", 16, _LAYERS),
+    ("pak256_monorail_station_elev", "backimage", 32, _LAYERS + "。手前のホームの向きは後ろの絵も床の光も空（#1288）"),
+    ("pak256_monorail_station", "backimage", 16, _GLOW),
+    ("pak256_monorail_freight_station", "backimage", 16, _GLOW),
+    ("pak256_large_jetty", "backimage", 24, _GLOW),
     ("pak256_monorail_freight_station", "frontimage", 8, _LAYERS),  # 奥のクレーンの無い升（4 向き × 夏と雪）。奥のクレーンの脚は前の絵
     ("pak256_runway_overrun", "frontimage", 40, _LAYERS),
     ("pak256_hq_3", "frontimage", 8, _FRONT),

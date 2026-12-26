@@ -551,11 +551,11 @@ def has_glows():
 
 def render_glow_mask(path):
     """目印（glow_point）を中心にした地面の円を、明るさ（中心 255・縁 0）で描いたマスクを path に書く。
-    全部の面を同じ単色の式に替えて描くので、手前の建物に隠れた所は出ない。目印より lights.GLOW_HEIGHT を超えて高い面は 0。
+    全部の面を同じ単色の式に替えて描くので、手前の建物に隠れた所は出ない。目印より lights.GLOW_HEIGHT を超えて高い面は 0（目印に depth があれば、それより低い面も 0）。
     1 サンプル・縁のぼかし無し・色の変換無し（Raw）。"""
     bpy.context.view_layer.update()
     marks = [o for o in bpy.data.objects if "glow" in o]
-    points = [o.matrix_world.translation.copy() for o in marks]
+    points = [(o.matrix_world.translation.copy(), o.get("depth")) for o in marks]
     paved = {k for o in marks if "paved" in o for k in o["paved"].split(",")}
     tagged = []
     if paved:
@@ -584,12 +584,14 @@ def render_glow_mask(path):
     sep = N.new("ShaderNodeSeparateXYZ")
     L.new(N.new("ShaderNodeNewGeometry").outputs["Position"], sep.inputs[0])
     val = 0.0
-    for p in points:
+    for p, depth in points:
         dx = math("SUBTRACT", sep.outputs["X"], p.x)
         dy = math("SUBTRACT", sep.outputs["Y"], p.y)
         d = math("SQRT", math("ADD", math("MULTIPLY", dx, dx), math("MULTIPLY", dy, dy)))
         near = math("MAXIMUM", math("SUBTRACT", 1.0, math("DIVIDE", d, lights.GLOW_RADIUS)), 0.0)
         low = math("LESS_THAN", sep.outputs["Z"], p.z + lights.GLOW_HEIGHT)
+        if depth is not None:     # 目印より depth を超えて低い面は 0（高い台の下へ漏らさない。#1288）
+            low = math("MULTIPLY", low, math("GREATER_THAN", sep.outputs["Z"], p.z - depth))
         val = math("MAXIMUM", val, math("MULTIPLY", near, low))
     if paved:     # 舗装の物（上で印を付けた物）だけを残す
         attr = N.new("ShaderNodeAttribute")

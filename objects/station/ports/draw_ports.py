@@ -36,13 +36,14 @@ PORTS = {
     "large_jetty": dict(
         name="pak256_large_jetty", level=5, type="habour", layouts=4, front=False, tiles=5,
         note="大型船の突堤。水に面した 1 段の坂から水の上へ 4 升のびる（1×5）",
+        glow=True,
     ),
 }
 
 
 # 部品の入った別の種類（#1258）。並べて置く列の所々に混ぜる物で、性能は元の物と同じ。名前・説明・建てられる年だけが違う
 PORTS.update({
-    "quay_busy": dict(PORTS["quay"], glow=False, name="pak256_quay_busy", intro_year=1950,
+    "quay_busy": dict(PORTS["quay"], name="pak256_quay_busy", intro_year=1950,
                       note="岸壁（荷役中）。岸壁にフォークリフトと荷を足した物"),
     "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
                              note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
@@ -59,9 +60,10 @@ def image(key, row, i):
     return f"{{0: {key}.{row}.{i}, 1: {key}.{icon_row(PORTS[key]) + 1 + row}.{i}}}"
 
 
-def glow_image(key, i):
-    """床の灯り（#1288）の絵。夏と雪。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
-    return f'{{0: "{key}_glow.0.{i},0,256", 1: "{key}_glow.1.{i},0,256"}}'
+def glow_image(key, i, k=0):
+    """床の灯り（#1288）の絵。夏と雪（光の絵は、夏の升の行の下に雪の行）。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
+    snow = k + PORTS[key].get("tiles", 1)
+    return f'{{0: "{key}_glow.{k}.{i},0,256", 1: "{key}_glow.{snow}.{i},0,256"}}'
 
 
 def table(key, o):
@@ -101,9 +103,10 @@ def table(key, o):
         for k in range(tiles):
             pos = k if i < 2 else tiles - 1 - k
             y, x = (pos, 0) if i % 2 == 0 else (0, pos)
-            cells.setdefault(y, {})[x] = image(key, k, i)
+            upper = f", 1: {{0: {glow_image(key, i, k)}}}" if o.get("glow") else ""
+            cells.setdefault(y, {})[x] = f"0: {{0: {image(key, k, i)}}}{upper}"
         rows = ", ".join(
-            f"{y}: {{" + ", ".join(f"{x}: {{0: {{0: {name}}}}}" for x, name in sorted(row.items())) + "}"
+            f"{y}: {{" + ", ".join(f"{x}: {{{cell}}}" for x, cell in sorted(row.items())) + "}"
             for y, row in sorted(cells.items()))
         lines.append(f"  {i}: {{{rows}}}")
     if o["front"]:

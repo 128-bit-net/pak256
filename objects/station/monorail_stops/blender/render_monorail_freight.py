@@ -4,7 +4,7 @@
 列は layout.py の FREIGHT_COLUMNS（置き場が手前・奥 × クレーンのある升・無い升 × 桁が南北・東西）。
 行は、停留所のシート（stop_sheet.py）と同じ並び: 0 行 = 後ろ、1 行 = 前、2 行 0 列 = 道具の絵、3・4 行 = 雪の後ろ・前。
 線路の駅（render_rail.py）と違い、奥の向きの列にも前の絵がある（クレーンの桁の側の脚と主げた）。奥の向きの置き場だけの升の前の絵は、レールの土台も後ろの絵なので空。
-夜の灯りは、シートの画素を不透明の光る色に置き換える（tools/lights.py の opaque）。別の絵は無い。表（.yaml）は書かない（#1080）。
+夜の灯りは、シートの画素を不透明の光る色に置き換える（tools/lights.py の opaque）。街灯の下の床の光だけは別の絵（_glow.png。#1288）。表（.yaml）は書かない（#1080）。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/monorail_stops/blender/render_monorail_freight.py
@@ -60,7 +60,10 @@ def main(argv=None):
             im.save(os.path.join(work, f"{name}.png"))
         print(f"[{KEY}] 試しの絵を {work} に書いた", flush=True)
         return
-    rc.lit_sheet(level_art(sheet(cells), "station/monorail_stops/monorail_freight_station"), work, places()).save(OUT)
+    out = rc.lit_sheet(level_art(sheet(cells), "station/monorail_stops/monorail_freight_station"), work, places())
+    out, glow = rc.glow_sheet(out, work, {n: p for n, p in places().items() if n.startswith("b")})   # 床の灯り（#1288）
+    glow.save(OUT.replace(".png", "_glow.png"))
+    out.save(OUT)
     print(f"[{KEY}] {KEY}.png を書いた", flush=True)
 
 

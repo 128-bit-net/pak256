@@ -34,6 +34,7 @@ def variants(waytype, prefix="", gauge=""):
         dat={"waytype": waytype, "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
         note=gauge + note,
         layouts=n,
+        glow=True,
     ) for key, (n, note) in VARIANTS.items()}
 
 
@@ -48,6 +49,7 @@ STOPS = {
         name="pak256_freight_station",
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷",
+        glow=True,
     ),
     "train_station_elev": dict(
         name="pak256_train_station_elev",

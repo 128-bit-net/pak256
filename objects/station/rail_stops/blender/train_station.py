@@ -38,7 +38,6 @@ def build(variant):
             R.bench(s, a, inner - 0.1, z, -1)
         R.name_board_side(s, D.TRAIN_SIGN_A, D.TRAIN_EDGE_C, z, D.TRAIN_SIGN_TOP, foot=s.foot)
         R.lamp_post(s, D.TRAIN_LAMP_A, D.TRAIN_EDGE_C, z, 3.1, -1.5, base=0.1, foot=s.foot)
-        s.glow(D.TRAIN_LAMP_A, D.TRAIN_EDGE_C - 1.05, z)   # 灯具の下の床の光（#1288）
         if s.south:             # 屋根の下に入ると見えないので、屋根の外に出る端だけ
             R.clock(s, D.TRAIN_CLOCK_A, 7.4, z, z + 2.15, 0.65)
 

@@ -268,6 +268,19 @@ ALLOWED = {
 }
 
 
+# 夜の床の淡い光の絵（#1288）。色は半透明の 4D4D4D だけで、この一覧の絵の外では使えない
+ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
+    "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
+    "rail_stops/train_station_both", "rail_stops/train_station_bridge",
+    "narrow_stops/narrow_train_station", "narrow_stops/narrow_freight_station", "narrow_stops/narrow_train_station_terminus",
+    "narrow_stops/narrow_train_station_both", "narrow_stops/narrow_train_station_bridge",
+    "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
+    "wide_stops/wide_train_station_both", "wide_stops/wide_train_station_bridge",
+    "monorail_stops/monorail_station", "monorail_stops/monorail_station_elev", "monorail_stops/monorail_freight_station",
+    "ports/quay", "ports/quay_busy", "ports/large_jetty", "road_stops/bus_stop",
+)})
+
+
 def used_colors(img):
     """絵の中の、見える画素の特別な色（透明色は除く）。"""
     img = img.convert("RGBA")

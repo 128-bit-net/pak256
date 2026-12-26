@@ -21,6 +21,8 @@ from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import specialcolors  # noqa: E402
 CELL = 256
 CLEAR = (231, 255, 255)  # makeobj の透明の色
 DOWN = 16  # 道具のカーソルは地面の位置より 16px 下に描かれる
@@ -94,7 +96,21 @@ def compose(path, obj):
                 raise ValueError(f"{path}: {ref} がカーソルのセル {CELL}px からはみ出す（{box}、ずらし {dx},{dy}）")
             out.alpha_composite(cell, (dx, dy)) if dx >= 0 and dy >= 0 else out.alpha_composite(
                 cell.crop((max(-dx, 0), max(-dy, 0), CELL, CELL)), (max(dx, 0), max(dy, 0)))
+            if stem.endswith("_glow"):
+                _keep_plain(out)
     return out, base or (0, 0)
+
+
+def _keep_plain(im):
+    """床の光（半透明。#1288）を重ねた色が、たまたま特別な色になった画素を 1 だけずらす（カーソルは光らせない）。"""
+    special = set(specialcolors.SPECIAL_COLORS)
+    hit = {(v >> 16, v >> 8 & 255, v & 255) for v in special}
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and (r, g, b) in hit:
+                px[x, y] = (r, g, b - 1 if b else 1, a)
 
 
 @functools.lru_cache(maxsize=None)

@@ -95,6 +95,15 @@ PLAYER1_RGB = {(0x24, 0x4B, 0x67), (0x39, 0x5E, 0x7C), (0x4C, 0x71, 0x91), (0x60
 SNOW_ROW = 3  # シートの雪の絵の最初の行（draw_stops.py）
 # 雪が載らず、雪の季節も夏の絵を指す後ろの絵の向き（モノレールは柱の脚だけ、高架の旅客の駅はホームの床だけ）
 SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), "train_station_elev": (0, 1)}
+# 街灯の下の床の光（#1288）の絵を持つ停留所。ここに無い物の表に光の絵があれば落ちる
+_GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge")
+GLOW_STOPS = {"bus_stop", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW,
+              *(f"{g}_{k}" for g in ("narrow", "wide") for k in _GAUGE_GLOW)}
+
+
+def glow_names(stem, col, shift=0):
+    """光の絵の指定（夏・雪）。下の絵と同じ列で、256px（と下の絵のずらし shift）だけ下げて重ねる。"""
+    return {0: f"{stem}_glow.0.{col},0,{256 + shift}", 1: f"{stem}_glow.1.{col},0,{256 + shift}"}
 
 
 class StationTest(unittest.TestCase):
@@ -135,7 +144,13 @@ class StationTest(unittest.TestCase):
                 for key, row in (("backimage", 0), ("frontimage", 1)):
                     self.assertEqual(sorted(d[key]), list(range(layouts)), f"{p}: {key} の向きが {layouts} 通りにならない")
                     for i in range(layouts):
-                        n = names(d[key][i])
+                        entry = d[key][i]
+                        if key == "backimage" and stem in GLOW_STOPS:   # 高さ 1 は光の絵だけ
+                            heights = entry[0][0]
+                            self.assertEqual(sorted(heights), [0, 1], f"{p}: {key}[{i}] の高さ")
+                            self.assertEqual(heights[1], {0: glow_names(stem, columns[i], ELEV_SHIFT if elev else 0)}, f"{p}: {key}[{i}] の光の絵")
+                            entry = heights[0]
+                        n = names(entry)
                         shift = f",0,{ELEV_SHIFT}" if elev else ""  # 絵を上へずらした分の戻し（yoff）
                         # 雪の季節の行。雪の載らない後ろの絵（SUMMER_BACK）は、夏の絵を指す
                         snow = row if row == 0 and i in SUMMER_BACK.get(stem, ()) else row + SNOW_ROW
@@ -151,6 +166,35 @@ class StationTest(unittest.TestCase):
                             self.assertTrue(has_art(row, col) or (row == 0 and elev), f"{sheet}: {row} 行 {col} 列が空")  # モノレールの高架の駅の後ろの絵は無い
                 self.assertEqual(str(d["icon"]).lstrip("> "), f"{stem}.2.0", f"{p}: icon")
                 self.assertTrue(has_art(2, 0), f"{sheet}: 道具の絵が空")
+
+    def test_glow_sheets(self):
+        """床の光（#1288）の絵の大きさと、上に空けておく段数（光の絵を足す前に本体が下の絵から決めていた値）。"""
+        from PIL import ImageChops
+        from PIL import Image
+        found = set()
+        for p, d in stops():
+            stem = os.path.basename(p)[:-5]
+            glow = os.path.join(os.path.dirname(p), stem + "_glow.png")
+            self.assertEqual(os.path.isfile(glow), stem in GLOW_STOPS, glow)
+            if stem not in GLOW_STOPS:
+                continue
+            found.add(stem)
+            columns = COLUMNS.get(stem, range(layouts_of(p)))
+            with Image.open(glow) as im:
+                self.assertEqual(im.size, (256 * len(set(columns)), 512), glow)
+            with Image.open(os.path.join(os.path.dirname(p), stem + ".png")) as im:
+                sheet = im.convert("RGB")
+            # 本体の決め方（building_tile_desc_t::get_drawn_height）: 後ろの絵の一番上の行の高さ 64px ごとに 1 段
+            levels = 0
+            for col in set(columns):
+                for row in (0, SNOW_ROW):
+                    cell = sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
+                    box = ImageChops.difference(cell, Image.new("RGB", cell.size, (231, 255, 255))).getbbox()
+                    if box:
+                        yoff = ELEV_SHIFT if stem == "monorail_station_elev" else 0  # 本体は画像の指定のずれを足した位置で数える
+                        levels = max(levels, max(0, 128 - box[1] - yoff) // 64)
+            self.assertEqual(d["height_clearance"], levels, p)
+        self.assertEqual(found, GLOW_STOPS)
 
     def test_monorail_freight_crane_cells(self):
         """貨物の駅でクレーンのある升は、単独と南・東の端だけ。北・西の端と長い駅の中間は無い升。置き場の側と桁の向きは向きの通り（#1080）。"""
@@ -363,6 +407,20 @@ class StationTest(unittest.TestCase):
                 for col in range(8):
                     self.assertEqual({px[col * 256 + x, y] for x in range(256) for y in range(256)}, {(231, 255, 255)}, f"{key}: 後ろの絵 {col} 列")
 
+    def assert_same_art(self, diff, folder, stem, top):
+        """標準軌との差は 8 まで。床の光（#1288）の下だけは 16 まで（昼の打ち消しが、下の絵の僅かな差を 1 段広げる）。"""
+        from PIL import Image, ImageChops
+        r, g, b = diff.split()
+        worst = ImageChops.lighter(ImageChops.lighter(r, g), b)
+        under = Image.new("L", worst.size, 0)
+        with Image.open(os.path.join(ROOT, "objects", "station", folder, f"{stem}_glow.png")) as glow:
+            row = 1 if top else 0  # 光の絵は 0 行 = 夏、1 行 = 雪。下の絵は box の 1 行目が後ろの絵
+            under.paste(glow.getchannel("A").crop((0, row * 256, glow.width, (row + 1) * 256)).point(lambda v: 255 if v else 0))
+        lit = Image.composite(worst, Image.new("L", worst.size, 0), under)
+        worst.paste(0, mask=under)
+        self.assertLessEqual(worst.getextrema()[1], 8, f"{stem}: 標準軌の絵と違う（{top} 行から）")
+        self.assertLessEqual(lit.getextrema()[1], 16, f"{stem}: 床の光の下が標準軌の絵と違う（{top} 行から）")
+
     def test_gauge_stations_match_rail(self):
         """狭軌・広軌の駅は、標準軌の同じ役の駅と同じ絵（描画の誤差は 8 まで）。違うのは道具の絵の地の色だけ（緑・赤茶）。"""
         from PIL import Image, ImageChops
@@ -379,7 +437,7 @@ class StationTest(unittest.TestCase):
                 for top in (0, SNOW_ROW):  # 夏の 2 行と雪の 2 行
                     box = (0, top * 256, 4096, (top + 2) * 256)
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
-                    self.assertLessEqual(max(hi for _, hi in diff.getextrema()), 8, f"{g}_{role}: 標準軌の {role} の絵と違う（{top} 行から）")
+                    self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top)
                 plates[g] = sheet.getpixel((96, 512 + 10))
         for role in VARIANT_LAYOUTS:   # 両側にホームのある駅（#1086）は、シートの幅が向きの数だけ
             base = load("rail_stops", role)
@@ -388,7 +446,7 @@ class StationTest(unittest.TestCase):
                 for top in (0, SNOW_ROW):
                     box = (0, top * 256, base.width, (top + 2) * 256)
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
-                    self.assertLessEqual(max(hi for _, hi in diff.getextrema()), 8, f"{g}_{role}: 標準軌の {role} の絵と違う（{top} 行から）")
+                    self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top)
         (nr, ng, nb), (wr, wg, wb) = plates["narrow"], plates["wide"]
         self.assertTrue(ng > nr and ng > nb, f"狭軌の道具の絵の地が緑でない {plates['narrow']}")
         self.assertTrue(wr > wg and wr > wb, f"広軌の道具の絵の地が赤茶でない {plates['wide']}")
@@ -668,6 +726,8 @@ class SnowArtTest(unittest.TestCase):
             if os.path.basename(os.path.dirname(p)) == "station_houses":  # 駅舎は行の並びが違う（StationHouseTest が雪の絵を見る）
                 continue
             if name.endswith("_cursor"):  # カーソルはシートから組んだ 1 枚（test_station_cursors.py が見る）
+                continue
+            if name.endswith("_glow"):  # 床の光の絵（test_glow_sheets が見る。#1288）
                 continue
             with Image.open(p) as src:
                 im = src.convert("RGB")
