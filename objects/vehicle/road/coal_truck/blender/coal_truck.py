@@ -11,7 +11,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 import vehicles as V
 from bulk_loads import bulk_mat
 from common import mat, player_paint
-from road_vehicle_parts import DETAILS, base_materials, detail_materials, lin, lit_lamps, mound, open_bed, paint, place, split_variant, tail_lamps, truck_1930
+from road_vehicle_parts import base_materials, detail_materials, lin, lit_lamps, mound, open_bed, paint, place, split_variant, tail_lamps, truck_1930
 
 CELL = 256
 ORIGIN_Y = 192
@@ -29,7 +29,6 @@ FRAME_HW = 2.1 / 2                   # 車台の半幅（前の PIL の絵の暗
 AXLES = (-0.78, -5.75)
 RED = (176, 52, 44)
 STEEL = (118, 124, 132)
-DETAIL = DETAILS                     # 運転台と下回りの描き込み（road_vehicle_parts.truck_1930 の detail）
 
 
 # 塗りの彩度（sat）は、描くと前の PIL の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
@@ -50,12 +49,12 @@ def build(variant):
     P = place("coal_truck", d, SCALE)
     m = lit_lamps(materials())
     # 下回りは車体の幅いっぱい（タンクの出の 1.2cm だけ内）にし、上の端を荷台の下端に 0.12m 重ねる（荷台と下回りの境目が真っ黒な筋に見えた）
-    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.012, under_top=0.12, detail=DETAIL)
+    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.012, under_top=0.12)
     tail_lamps(P, m, -L, FRAME_HW - 0.2)
     open_bed(P, m, m["steel"], m["inside"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_BED, rib_mat=m["rib"], rim_mat=m["rim"], rib_half=0.08)
     if row != "empty":
         # 3 つの山（ショベルで積んだ山）。後ろの端の高さは外接枠（前の PIL の絵の石炭の箱 2.55m）にそろえる
         mound("coalheap", CAB_X - 0.1, -L + 0.03, HW - 0.09, Z_BED - 0.25, Z_BED, Z_COAL + 0.25,
               ((-0.55, 0.35, 1.0), (0.1, 0.33, 0.95), (0.7, 0.3, 0.85), (-0.95, 0.3, 0.85)), bulk_mat("coal", row), P, lumps=0.05)
-    player_paint(P, {m["body"]: 0, m["door"]: -2, m["doorline"]: -1, m["visor"]: -2})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
+    player_paint(P, {m["body"]: 0, m["door"]: -2, m["doorline"]: -1})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
     return P
