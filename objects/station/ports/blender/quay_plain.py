@@ -3,7 +3,7 @@
 上屋・木箱・灯の無い、舗装だけの升。上屋のある岸壁（quay.py・quay_busy.py）の列に混ぜて、長い岸の繰り返しを減らす。
 床・縁・目地・係船柱・防舷材・黄色の線は quay.py の関数をそのまま呼ぶので、升の境で切れない。
 コンクリートの板のうち、升の境に触れない真ん中の 2 列の 4 枚だけ、色をわずかに変える（境の板は隣の升と 1 枚に見えるので変えない）。
-雪は、水の側と陸の端は quay.py と同じ。上屋の跡の山は、升の境で隣の岸壁の「上屋の間の山」に合わせ、真ん中を細くする。
+雪は、水の側と陸の端は quay.py と同じ。上屋の跡の山は、升の境で隣の岸壁の「上屋の間の山」に合わせ、真ん中を細くする（quay_moor.py は真ん中を広めにして、並べたときに波がそろわないようにする）。
 座標は quay.py と同じ: s = 陸の端 0 → 水の端 1、t = 岸に沿う（どちらもタイルの幅を 1）。変種も同じ。
 """
 import math
@@ -24,14 +24,15 @@ Z = quay.Z
 TONES = ((0.93, 1.00), (1.00, 1.03), (1.03, 0.93), (1.00, 1.00))      # [s の列 0〜3][t の板。0.25〜0.5 と 0.5〜0.75]
 
 
-def build(variant):
+def build(variant, narrow=0.27):
+    """narrow は、上屋の跡の雪の、升の真ん中での水の側の端（s）。升の境の端は変えない（どの岸壁の隣でもつながる）。"""
     variant, on = SN.split(variant)
     water = quay.WATER[0 if variant == "icon" else int(variant)]
     P = bpy.data.objects.new("quay_plain", None)
     bpy.context.scene.collection.objects.link(P)
     M = materials()
     snow = Snow(water, on, P)
-    snow_floor(water, snow, M)
+    snow_floor(water, snow, M, narrow)
     quay.deck(water, snow, M, P)
     slabs(water, P)
     quay.water_side(water, snow, M, P)
@@ -49,14 +50,14 @@ def slabs(water, P):
             wbox(water, s0 + g, s1 - (g if i < 3 else 0), t0 + g, t0 + 0.25 - g, Z - 0.02, Z + 0.006, m, P, "slab")
 
 
-def snow_floor(water, snow, M):
+def snow_floor(water, snow, M, narrow):
     if not snow:
         return
     th, end = SN.AMOUNT["bank"], 1.0 + snow.lap
     snow.swept((M["concrete"], M["joint"]), ((0.0, 1.0), (0.05, 1.0), (0.08, 0.0), (0.822, 0.0), (0.858, 1.0), (0.885, 1.0), (0.90, 0.0), (1.0, 0.0)))
     snow.sheet(0.0004, 0.074, 0.0, end, Z, th, (False, True, False, False), edge=0.5, sway=0.3, name="snowbank")
     snow.sheet(0.826, 0.899, 0.0, end, Z, th, (True, True, False, False), edge=0.5, sway=0.75, name="snowbank")
-    snow.sheet(0.03, 0.43, 0.0, end, Z, th * 1.4, (True, True, False, False), field=land_heap(water, th), name="snowside")
+    snow.sheet(0.03, 0.43, 0.0, end, Z, th * 1.4, (True, True, False, False), field=land_heap(water, th, narrow=narrow), name="snowside")
 
 
 def land_heap(water, th, wide=0.43, narrow=0.27, edge=1.0, sway=0.25, dip=0.05):
