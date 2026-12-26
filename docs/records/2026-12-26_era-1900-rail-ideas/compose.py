@@ -5,6 +5,7 @@
 - 色はどの絵も、ゲームと同じ 8 段きざみ（各色を 8 の倍数へ切り捨て）。会社の色は最初の会社の青。
 - 線路・道・架線・地面・建物・今の車両は、リポジトリの今の絵。置き方は 2026-12-24_vehicle-variety-ideas/compose.py の部品を使う。
 - 1/2・1/4 は、絵 1 枚ずつを本体の縮め方（tools/zoom_preview.py の rezoom）で縮めてから置く。見やすいように、縮めた絵を拡大した図も付ける。
+- 画像の名前は短くする（PR の本文で、画像の URL が長いと行が崩れた）。
 - 夜は近似（普通の色に 0.75^3、青は 0.83^3 を掛け、灯りの色だけをそのまま残す）。
 """
 import importlib.util
@@ -92,7 +93,6 @@ def grid(rows, gap=6, bg=C.DARK):
 
 
 def save(im, name):
-    name = name.replace("_", "-")   # 画像の名前はハイフン区切り（PR の本文で、下線の入った画像の行が崩れた）
     if im.getcolors(256):
         im = W.indexed(im)
     path = os.path.join(HERE, name + ".png")
@@ -116,7 +116,7 @@ def job_ideas():
                 out.paste(i, (x, y + 18))
                 x += i.width + 8
             y += max(i.height for i in r) + 28
-        save(title(out, f"{NAMES[n]}　上 = 等倍、下 = 3 倍"), n)
+        save(title(out, f"{NAMES[n]}　上 = 等倍、下 = 3 倍"), n.replace("_", "-"))
 
 
 def job_compare():
@@ -150,7 +150,7 @@ def job_compare():
                 out.paste(i, (x, y))
                 x += w + 8
             y += max(i.height for i in r) + 8
-        save(out, f"compare_{key}")
+        save(out, f"cmp-{key[0]}")
 
 
 # ---------------------------------------------------------------- 線路の上
@@ -182,11 +182,11 @@ def railway(axis, den=1, night=False):
 
 def job_rail():
     for axis, t in (("EW", "e"), ("NS", "s")):
-        save(railway(axis), f"rail_{t}")
+        save(railway(axis), f"rail-{t}")
     for den in (2, 4):
         im = grid([[railway(ax, den) for ax in ("EW", "NS")]])
-        save(im if den == 2 else scale(im, 2), "rail_half" if den == 2 else "rail_quarter_x2")
-    save(joints(), "joints_3x")
+        save(im if den == 2 else scale(im, 2), f"rail-{den}")
+    save(joints(), "joint")
 
 
 def joints():
@@ -235,7 +235,7 @@ def job_street():
     rows = [[title(street("EW"), "e 向き。右から 案 A・案 B・今の路面電車（等倍）", 13)], [title(street("NS"), "s 向き。左から 案 A・案 B・今の路面電車（等倍）", 13)]]
     save(grid(rows), "street")
     small = grid([[street(ax, 2) for ax in ("EW", "NS")], [scale(street(ax, 4), 2) for ax in ("EW", "NS")]])
-    save(title(small, "上 = 1/2、下 = 1/4 を 2 倍に拡大", 13), "street_small")
+    save(title(small, "上 = 1/2、下 = 1/4 を 2 倍に拡大", 13), "town-s")
     rows = []
     for ax, d in (("EW", "e"), ("NS", "s")):   # 架線と集電装置（3 倍）
         r = []
@@ -244,7 +244,7 @@ def job_street():
             cx = 210 + (48 if ax == "EW" else -48)
             r.append(title(scale(im.crop((cx - 72, 112, cx + 72, 212)), 3), f"{NAMES[n].split('（')[0]}　{d}　3 倍", 13))
         rows.append(r)
-    save(grid(rows), "wire_3x")
+    save(grid(rows), "wire-3x")
 
 
 def job_wire():
@@ -266,14 +266,14 @@ def job_wire():
             cx = 210 + (48 if ax == "ew" else -48)
             r.append(title(scale(sc.image().crop((cx - 72, 112, cx + 72, 212)), 3), f"{NAMES[n].split('（')[0]}　{d}　橙 = 架線", 13))
         rows.append(r)
-    save(grid(rows), "wire_check_3x")
+    save(grid(rows), "wire-c")
 
 
 def job_night():
     rows = [[title(railway("EW", night=True).crop((0, 20, 800, 480)), "夜（近似）　線路", 13)], [title(street("EW", night=True).crop((30, 0, 830, 400)), "夜（近似）　街の軌道", 13)]]
     save(grid(rows), "night")
     cells = [[scale(C.joined((n,), d, 4, (48, 52, 60), night=True)[0], 3) for d in ("e", "w")] for n in ("loco_a", "loco_b", "tram_a", "tram_b")]
-    save(grid([cells[0] + cells[1], cells[2] + cells[3]]), "night_3x")
+    save(grid([cells[0] + cells[1], cells[2] + cells[3]]), "night-3")
 
 
 def job_steps():
