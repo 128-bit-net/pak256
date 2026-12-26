@@ -334,6 +334,7 @@ MOUTH_FACES = {"w": ("ew", 128, 64), "n": ("ns", -128, 64)}
 # 橋の端の絵の dat のキー。向きの w・n は、坑口と同じく地上の道が画面の手前（MOUTH_FACES のずれの升）に続く端（pak256 #1253）。
 # e・s の端は、地上の道が奥にあって先に描かれ、その絵が境の外まであるので足さない
 BRIDGE_END_KEYS = ("backramp", "backramp2", "backstart", "backstart2")
+BRIDGE_GIRDER_FROM = 317  # 端の境の線の上で、桁が始まる x（w の端。n の端は左右を裏返す）。これより手前は足元の台
 
 
 def mouth_seam(face, cell=512):
@@ -367,16 +368,17 @@ def cells_toward(way_text, face, season):
 
 def bridge_seam(face, straight, others, clear=(231, 255, 255)):
     """橋の端の絵の境に写す画素を (x, y, 色) で返す（pak256 #1253）。straight は隣の直線の道のセル、others は隣に来うる道のセルの並び
-    （どちらも [x, y] で色を返す物）。色はどれも直線の絵の色。
-    - 境の線の外側は、線から半行までの画素（mouth_seam の外側の行の 1 列おき）だけ。その先は、等倍でも隣の道の上に見える
-      （2026-12-26 に帯を色分けして撮った。本体は縮小のとき、元の画素のどれかに色があれば塗るので、縮小の穴はこれで塞がる）。
-    - 内側の行は拡大表示の点線を消すためで、隣がどの形でも桁がある画素だけ。直線の桁の全部を写すと、曲がりの桁の外へ線が出る。"""
+    （どちらも [x, y] で色を返す物）。色は直線の絵の色。写すのは、次のどれにも当たる画素だけ。
+    - 境の線の外側の、線から半行まで（1 列おき）。その先は、等倍でも隣の道の上に見える（2026-12-26 に帯を色分けして撮った）。
+      本体は縮小のとき、元の画素のどれかに色があれば塗るので、1 列おきでも縮小の穴が塞がる。
+    - 隣がどの形でも桁がある所。直線の桁の全部を写すと、曲がりの隣で等倍でも桁の外の草に点が出る。
+    - 桁の幅の中（BRIDGE_GIRDER_FROM から奥）。手前の足元の台の所は写さず、縮小の点が残る。
+    隣に軌道が無い端（橋を架けた後に撤去した所）では、写した画素が等倍でも草の上に見える。"""
     out = []
     for x, y, wx, wy in mouth_seam(face):
-        if straight[wx, wy] == clear:
-            continue
         past = (x + 0.5 + 2 * (y + 0.5) - 896) / 2 if face == "w" else (2 * (y + 0.5) - x - 0.5 - 384) / 2
-        if 0 < past <= 0.5 or past <= 0 and all(c[wx, wy] != clear for c in others):
+        along = x if face == "w" else 511 - x
+        if 0 < past <= 0.5 and along >= BRIDGE_GIRDER_FROM and all(c[wx, wy] != clear for c in (straight, *others)):
             out.append((x, y, straight[wx, wy]))
     return out
 

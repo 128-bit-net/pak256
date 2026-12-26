@@ -609,7 +609,7 @@ def extend_mouths(sheet, name, found):
 def extend_bridge_ends(sheet, name, found):
     """モノレールの橋の、地上の道が画面の手前へ続く端の絵（BRIDGE_END_KEYS）の、隣との境に、地上の軌道の直線の絵を写す（sheet を
     書き換える。pak256 #1253）。坑口（extend_mouths）と同じく、本体が境で道の絵を切り抜くときに抜ける画素に、地面が点で透けるのを覆う。
-    写す画素は ami_way_hooks.bridge_seam。坑口の帯より狭いのは、隣が曲がりのときに桁の外へ出る画素を減らすため（等倍で 2 画素は残る）。"""
+    写す画素は ami_way_hooks.bridge_seam。坑口の帯より狭いのは、隣が曲がり・分岐のときに、等倍で桁の外や桁の上に見える画素を出さないため。"""
     from PIL import Image
     way = ground_sheet(name, found)
     dats = [os.path.join(os.path.dirname(found[n]), n + ".dat") for n in (name, way)]
