@@ -200,7 +200,7 @@ def plan_now(key):
 
 
 def plan_a(key):
-    """案 A: 信号機を小さく左へ寄せ、札の印を右に大きく並べる。札の無い信号は真ん中に大きく置く。標識は札そのものを大きくする。"""
+    """案 A: 信号機を小さく左へ寄せ、札の印を右に大きく並べる。札の無い信号は真ん中に頭を大きく置く。標識は札そのものを大きくする。"""
     spec, kind = SPECS[key], SPECS[key]["kind"]
     arm = spec["shape"] == "arm"
 
@@ -212,8 +212,8 @@ def plan_a(key):
             im = sprite(key)
             if kind == "pre" and not arm:
                 im = lit_yellow(im)
-            box = im.getbbox()
-            put(c, im, 24 - (box[2] - box[0]) / 8, 2, 1.0)
+            box, k = im.getbbox(), 1.25 if arm else 1.45      # 灯の数と色が読めるように頭を大きくし、柱の下は地の縁で切る
+            put(c, im, 24 - (box[2] - box[0]) * k / 8, 3, k)
         else:
             w = {"priority": 25, "long": 23, "choose": 26}[kind] - (2 if arm and kind == "priority" else 0)
             h = mark_height(kind, w)
