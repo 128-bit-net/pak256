@@ -8,6 +8,8 @@ import importlib.util
 import os
 import sys
 
+import bpy
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "rail_stops", "blender"))
 import parts_rail as R  # noqa: E402
@@ -72,6 +74,10 @@ def furniture(s):
 
     fixtures()
     s.neighbors(fixtures)
+    # 床の灯り（#1288）はホームの上だけ。ホームは高いので、下の柱や桁の側へ漏らさない
+    for o in bpy.data.objects:
+        if "glow" in o:
+            o["depth"] = 0.2
 
 
 def column(s, a, c0, c1):

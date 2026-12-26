@@ -10,7 +10,7 @@ import bmesh
 import bpy
 
 import parts_station as PS
-from common import G, mat
+from common import G, light_mat, mat
 from parts import bmat, mesh_obj
 
 SN = PS.SN
@@ -155,6 +155,11 @@ def bus_near(variant):
     s = Near(variant)
     s.low_walk(bank=0.95)
     s.shelter(-BUS_HALF, BUS_HALF)
+    # 上屋の灯り（#1288）。屋根のカメラの側の軒の下に下げ（奥の待合室と同じ 2 灯）、下の歩道に光を落とす。
+    # この歩道は車両より手前の絵にあるので、光は床の高さの面だけに掛けて、その画素を後ろの絵へ移す（render_bus_stop.py）
+    for a in (-2.2, 2.2):
+        s.B(a - 0.45, a + 0.45, 12.66, 12.84, PS.RZ0 - 0.52, PS.RZ0 - 0.34, light_mat(mat("lamp", (0.72, 0.69, 0.58), rough=0.5), "lamp"), name="lamphead")
+    s.glow(0.0, 12.9, WZ, height=0.2)
     PS.sign_post(s, 8.7, SIGN_C, WZ, s.M["red"], s.M["white"])
     s.bin(6.5, 12.3)
     s.planter(-10.2, -6.6)

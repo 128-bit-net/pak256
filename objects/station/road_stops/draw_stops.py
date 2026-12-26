@@ -116,6 +116,7 @@ STOPS = {
         name="pak256_bus_stop", back=bus_back, front=near_walk, layouts=16,
         dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
         note="バス停。旅客と郵便。道路の片側に会社の色の屋根の待合（高さ 2.9m）のある歩道、反対の側に低い歩道。向き 0〜7 は待合が奥、8〜15 は手前",
+        glow=True,
     ),
     "truck_stop": dict(
         name="pak256_truck_stop", back=truck_back, front=near_walk, layouts=8,
@@ -131,6 +132,7 @@ BOTH = dict(
     name="pak256_bus_stop_both", layouts=LAYOUTS, png="draw_stops.py（バス停の絵を組む） ",
     dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
     note="両側に待合室のあるバス停。旅客と郵便。1 車線の道の奥と手前の両方に会社の色の屋根の待合室がある",
+    glow=True,
 )
 
 
@@ -142,16 +144,45 @@ def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
     """停留所のシート（16 列。既定はバス停）から、両側に待合室のある停留所のシート（8 列 × 5 行）を組む（路面電車の停留所も使う）。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。"""
     src = Image.open(path or os.path.join(HERE, "bus_stop.png")).convert("RGB")
     box = lambda row, col: (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+    glow = stop_glow(path)
     out = Image.new("RGB", (CELL * LAYOUTS, CELL * (SNOW_ROW + 2)), CLEAR)
     for row, shift in ((0, 0), (1, LAYOUTS), (SNOW_ROW, 0), (SNOW_ROW + 1, LAYOUTS)):
         for i in range(LAYOUTS):
             out.paste(src.crop(box(row, i + shift)), box(row, i)[:2])
+
+    def floor(season, i):
+        """手前の待合室の向き（8 + i）の後ろの絵へ移した床（光の掛かる画素。render_bus_stop.py。#1288）と、その印。"""
+        cell = src.crop(box(season * SNOW_ROW, LAYOUTS + i))
+        mask = glow.crop(box(season, LAYOUTS + i)).getchannel("A").point(lambda a: 255 if a else 0)
+        return cell, mask
+
+    for season in (0, 1) if glow else ():
+        for i in range(LAYOUTS):
+            cell, mask = floor(season, i)
+            out.paste(cell, box(season * SNOW_ROW, i)[:2], mask)
     art = src.crop(box(0, 0))
+    front = src.crop(box(1, LAYOUTS))
+    if glow:
+        cell, mask = floor(0, 0)
+        front.paste(cell, (0, 0), mask)
     near = Image.new("RGB", (CELL, CELL), CLEAR)
-    near.paste(src.crop(box(1, LAYOUTS)), icon_shift)  # 車道の幅を詰めて、2 つの待合室を寄せる
+    near.paste(front, icon_shift)  # 車道の幅を詰めて、2 つの待合室を寄せる
     art.paste(near, (0, 0), Image.frombytes("L", near.size, bytes(0 if px == CLEAR else 255 for px in near.get_flattened_data())))
     out.paste(tool_art.tool_icon(art.crop(icon_crop), ICON_BG), (0, CELL * 2))
     return out
+
+
+def stop_glow(path=None):
+    """停留所のシート path（既定はバス停）の床の灯りのシート（16 列 × 夏・雪の 2 行）。灯りの無い停留所（路面電車）は None。"""
+    path = os.path.splitext(path or os.path.join(HERE, "bus_stop.png"))[0] + "_glow.png"
+    return Image.open(path).convert("RGBA") if os.path.isfile(path) else None
+
+
+def both_glow(path=None):
+    """両側に待合室のあるバス停の床の灯りのシート: 向き 0〜7（奥の待合室の下）と 8〜15（手前の待合室の下）を重ねる。"""
+    src = stop_glow(path)
+    far, near = (src.crop((x, 0, x + CELL * LAYOUTS, src.height)) for x in (0, CELL * LAYOUTS))
+    return Image.alpha_composite(far, near)
 
 
 def cell(draw_fn, layout):
@@ -187,6 +218,11 @@ def image(key, row, i):
     return f"{{0: {key}.{row}.{i}, 1: {key}.{row + SNOW_ROW}.{i}}}"
 
 
+def glow_image(key, i):
+    """床の灯り（#1288）の絵。夏と雪。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
+    return f'{{0: "{key}_glow.0.{i},0,256", 1: "{key}_glow.1.{i},0,256"}}'
+
+
 def table(key, o):
     lines = [
         "# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は " + o.get("png", "blender/render_<物>.py（Blender）") + "が書き出す。",
@@ -199,6 +235,9 @@ def table(key, o):
     ]
     for k, v in o["dat"].items():
         lines.append(f"{k}: {fmt(v)}")
+    glow = o.get("glow")
+    if glow:
+        lines.append("height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）")
     layouts = o.get("layouts", LAYOUTS)
     lines += [
         "noinfo: 1",
@@ -209,7 +248,8 @@ def table(key, o):
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
     for i in range(layouts):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
+        upper = f", 1: {{0: {glow_image(key, i)}}}" if glow else ""
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}{upper}}}}}}}")
     lines.append("frontimage:")
     for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
@@ -218,6 +258,7 @@ def table(key, o):
 
 def main():
     both_sheet().save(os.path.join(HERE, "bus_stop_both.png"))
+    both_glow().save(os.path.join(HERE, "bus_stop_both_glow.png"))
     for key, o in (*STOPS.items(), ("bus_stop_both", BOTH)):
         out = HERE
         with open(os.path.join(out, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:

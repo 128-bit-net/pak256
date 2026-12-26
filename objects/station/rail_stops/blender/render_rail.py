@@ -39,6 +39,7 @@ STOPS = {
        for k in ("monorail_station", "monorail_station_elev")},
 }
 LAYOUTS = 16
+GLOWS = tuple(k for k in STOPS if k not in ("train_station_elev", "freight_station_elev"))   # 床の灯りの絵（<物>_glow.png）を書く駅（#1288）。高架の駅には灯具が無い
 
 
 def layouts(key):
@@ -89,7 +90,11 @@ def main(argv=None):
             print(f"[rail_stops] {key}: 試しの絵を {work} に書いた", flush=True)
             continue
         out = level_art(sheet(cells, icon_bg, key), f"station/{folder}/{key}")
-        rc.lit_sheet(out, work, places(key)).save(os.path.join(STATION, folder, f"{key}.png"))
+        out = rc.lit_sheet(out, work, places(key))
+        if key in GLOWS:
+            out, glow = rc.glow_sheet(out, work, {n: p for n, p in places(key).items() if n.startswith("b")})
+            glow.save(os.path.join(STATION, folder, f"{key}_glow.png"))
+        out.save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
 
 
