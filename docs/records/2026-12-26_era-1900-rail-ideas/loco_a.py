@@ -51,7 +51,7 @@ def build(variant):
         ya, yb = side_y(s, 0.98, 0.0, 0.18)
         for k, x in enumerate((-6.75, -7.95)):
             box(f"step{s}{k}", x - 0.2, x + 0.2, ya, yb, 0.5, 0.62, m["plate"], parent=P)
-            box(f"stepb{s}{k}", x - 0.2, x + 0.2, ya, yb - 0.1 if s > 0 else yb, 0.6, 1.3, m["black"], parent=P)
+            box(f"stepb{s}{k}", x - 0.18, x + 0.18, ya, yb - 0.1 if s > 0 else yb, 0.6, 1.3, m["black"], parent=P)
 
     c0, c1, hw, cz0, cz1 = CAB
     box("cab", c1, c0, -hw, hw, cz0, cz1, m["cab"], parent=P)

@@ -136,15 +136,15 @@ def job_compare():
                     r.append(scale(im, 3 * den // 2 if den == 2 else 6))
             rows.append((NAMES[n].replace("（", "\n（"), r))
         ws = [max(r[i].width for _, r in rows) for i in range(6)]
-        out, y = Image.new("RGB", (190 + sum(ws) + 48, 28 + sum(max(i.height for i in r) + 8 for _, r in rows)), GREY), 28
-        x = 190
+        out, y = Image.new("RGB", (168 + sum(ws) + 48, 28 + sum(max(i.height for i in r) + 8 for _, r in rows)), GREY), 28
+        x = 168
         for w, t in zip(ws, ("3 倍", "", "1/2 の絵を 3 倍", "", "1/4 の絵を 6 倍", "")):
             C.text(out, (x + 2, 6), t, 14)
             x += w + 8
         for t, r in rows:
             for q, line in enumerate(t.split("\n")):
                 C.text(out, (8, y + 10 + 20 * q), line, 14)
-            x = 190
+            x = 168
             for w, i in zip(ws, r):
                 out.paste(i, (x, y))
                 x += w + 8
@@ -159,25 +159,23 @@ TRAINS = (("今の蒸気機関車 + 客車 2 両", ("steam", "coach", "coach")),
 
 
 def railway(axis, den=1, night=False):
-    """5 本の線路に 1 編成ずつ（奥から TRAINS の順）。axis EW = 左上へ延びる編成（e 向き）、NS = 右上へ延びる編成（s 向き）"""
+    """5 本の線路に 1 編成ずつ（奥から TRAINS の順）。axis EW = 右下へ進む編成（e 向き）、NS = 左下へ進む編成（s 向き）"""
     ew = axis == "EW"
-    w, h = 860, 520
-    sc = Scene(w, h, *((370, 60) if ew else (490, 60)), night=night, den=den)
+    w, h = 800, 660
+    sc = Scene(w, h, *((400, 60) if ew else (400, 60)), night=night, den=den)
     sc.fill()
-    for k, (_, names) in enumerate(TRAINS):
-        for a in range(-7, 9):
-            x, y = (a, k) if ew else (k, a)
-            sc.way(C.RAIL, axis.lower(), x, y)
-        # 先頭をそろえる
-        path = [(-9.5, k), (9.5, k)] if ew else [(k, -9.5), (k, 9.5)]
-        sc.convoy(names, path, 9.5 + 1.75)
+    for k, (t, names) in enumerate(TRAINS):
+        c, head = k - 0.0, 0.75 + 0.6 * k      # 線路の位置と、先頭の基準点の位置（升）
+        for a in range(-9, 11):
+            sc.way(C.RAIL, axis.lower(), *((a, c) if ew else (c, a)))
+        sc.convoy(names, [(-9.5, c), (12.5, c)] if ew else [(c, -9.5), (c, 12.5)], 9.5 + head)
     im = sc.image()
     if den == 1:
-        for k, (t, _) in enumerate(TRAINS):   # 線路ごとの名前（編成の先の、空いた線路の上）
-            x, y = (2.05, k) if ew else (k, 2.05)
-            px, py = sc.ox + int((x - y) * 128), sc.oy + int((x + y) * 64)
-            px = min(max(px - 40, 8), w - 172) if ew else min(max(px - 130, 8), w - 172)
-            W.label(im, (px, py - 6), t, 12)
+        for k, (t, _) in enumerate(TRAINS):   # 編成の先の、空いた線路の上に名前
+            a = 0.75 + 0.6 * k + 0.2
+            x, y = (a, k) if ew else (k, a)
+            px, py = sc.ox + int((x - y) * 128), sc.oy + 64 + int((x + y) * 64)
+            W.label(im, (px + 10 if ew else max(8, px - 172), py - 4), t, 12)
     return im
 
 
@@ -185,31 +183,25 @@ def job_rail():
     for axis, t in (("EW", "e"), ("NS", "s")):
         save(railway(axis), f"rail_{t}")
     for den in (2, 4):
-        rows = [[railway(ax, den) for ax in ("EW", "NS")]]
-        im = grid(rows)
-        save(im, f"rail_1-{den}")
-        if den == 4:
-            save(scale(im, 3), "rail_1-4_x3")
-    # つなぎ目を 3 倍で（連結器の高さ・車体の高さ）
+        im = grid([[railway(ax, den) for ax in ("EW", "NS")]])
+        save(im if den == 2 else scale(im, 2), "rail_half" if den == 2 else "rail_quarter_x2")
+    save(joints(), "joints_3x")
+
+
+def joints():
+    """連結したときの、連結器の高さと車体の高さのつり合い（3 倍）。真横（sw）と斜め（s）"""
     rows = []
-    for n in ("loco_a", "loco_b", "steam"):
-        rows.append([scale(joint((n, c), d), 3) for c in ("coach", "coal_wagon") for d in ("sw", "s")])
-    save(grid(rows), "joints_3x")
-
-
-def joint(names, d):
-    """線路の上の 2 両の、つなぎ目のまわり"""
-    sc = Scene(520, 420, 260, 210)
-    sc.fill()
-    hx, hy = V.HEADING[d]
-    if d == "s":
-        for a in range(-5, 6):
-            sc.way(C.RAIL, "ns", 0, a)
-    k = C.length(names[0]) / 16
-    sc.vehicle(names[0], d, hx * k, hy * k, 0.1)
-    sc.vehicle(names[1], d, 0, 0)
-    im = sc.image()
-    return im.crop((200, 165, 340, 225)) if d == "sw" else im.crop((210, 135, 330, 235))
+    for d in ("sw", "s"):
+        cells = []
+        for q, u in (("coach", "客車"), ("coal_wagon", "石炭の貨車")):
+            for n, t in (("loco_a", "案 A"), ("loco_b", "案 B"), ("steam", "今の蒸気機関車")):
+                im = scale(C.joined((n, q), d, 3, GREY)[0], 3)
+                out = Image.new("RGB", (im.width, im.height + 20), GREY)
+                out.paste(im, (0, 20))
+                C.text(out, (6, 2), f"{t} + {u}", 14)
+                cells.append(out)
+        rows += [cells[:2], cells[2:4], cells[4:]]
+    return grid(rows, bg=GREY)
 
 
 # ---------------------------------------------------------------- 街の軌道
@@ -217,10 +209,10 @@ def joint(names, d):
 HOUSES = ("row_house", "office_brick", "shop", "house_small", "office_stone", "row_house", "house_wide", "shop", "house_small", "office_brick")
 
 
-def street(axis, den=1, night=False, trams=(("tram_a", 1.45), ("tram_b", 0.35), ("tram_now", -0.75)), size=(860, 420)):
+def street(axis, den=1, night=False, trams=(("tram_a", 1.4), ("tram_b", 0.4), ("tram_now", -0.6)), size=(860, 400)):
     """街の道路の軌道と架線に、案 A・案 B・今の路面電車を手前から並べる"""
     ew = axis == "EW"
-    sc = Scene(*size, size[0] // 2, size[1] // 2 - 30, night=night, den=den)
+    sc = Scene(*size, size[0] // 2, size[1] // 2 - 70, night=night, den=den)
     sc.fill()
     for a in range(-8, 9):
         x, y = (a, 0) if ew else (0, a)
@@ -247,15 +239,37 @@ def job_street():
     for ax, d in (("EW", "e"), ("NS", "s")):   # 架線と集電装置（3 倍）
         r = []
         for n in ("tram_a", "tram_b", "tram_now"):
-            im = street(ax, trams=((n, 0.35),), size=(420, 300))
-            cx = 210 + (20 if ax == "EW" else -20)
-            r.append(title(scale(im.crop((cx - 72, 50, cx + 72, 150)), 3), f"{NAMES[n]}　{d}　3 倍", 13))
+            im = street(ax, trams=((n, 0.62),), size=(420, 300))
+            cx = 210 + (48 if ax == "EW" else -48)
+            r.append(title(scale(im.crop((cx - 72, 112, cx + 72, 212)), 3), f"{NAMES[n].split('（')[0]}　{d}　3 倍", 13))
         rows.append(r)
     save(grid(rows), "wire_3x")
 
 
+def job_wire():
+    """架線と集電装置の高さの確かめ（3 倍）: 道路と軌道を外し、架線の絵だけを橙にした"""
+    rows = []
+    for ax, d in (("ew", "e"), ("ns", "s")):
+        r = []
+        for n in ("tram_a", "tram_b", "tram_now"):
+            sc = Scene(420, 300, 210, 80)
+            sc.c.im[:] = GREY
+            for a in range(-3, 4):
+                for key, group in (("backimage", sc.back), ("frontimage", sc.front)):
+                    x, y = (a, 0) if ax == "ew" else (0, a)
+                    col, row = C.way(C.CAT_TRAM)[(key, ax, 0)]
+                    im = W.sprite(f"infra/{C.CAT_TRAM}/{os.path.basename(C.CAT_TRAM)}.png", col, row, 512).copy()
+                    im[..., :3] = (248, 160, 40)
+                    group.append((x + y, im, x, y, -128, -64))
+            sc.vehicle(n, d, *((0.62, 0) if ax == "ew" else (0, 0.62)))
+            cx = 210 + (48 if ax == "ew" else -48)
+            r.append(title(scale(sc.image().crop((cx - 72, 112, cx + 72, 212)), 3), f"{NAMES[n].split('（')[0]}　{d}　橙 = 架線", 13))
+        rows.append(r)
+    save(grid(rows), "wire_check_3x")
+
+
 def job_night():
-    rows = [[title(railway("EW", night=True).crop((60, 0, 860, 470)), "夜（近似）　線路", 13)], [title(street("EW", night=True).crop((30, 0, 830, 420)), "夜（近似）　街の軌道", 13)]]
+    rows = [[title(railway("EW", night=True).crop((0, 20, 800, 480)), "夜（近似）　線路", 13)], [title(street("EW", night=True).crop((30, 0, 830, 400)), "夜（近似）　街の軌道", 13)]]
     save(grid(rows), "night")
     cells = [[scale(C.joined((n,), d, 4, (48, 52, 60), night=True)[0], 3) for d in ("e", "w")] for n in ("loco_a", "loco_b", "tram_a", "tram_b")]
     save(grid([cells[0] + cells[1], cells[2] + cells[3]]), "night_3x")
@@ -277,7 +291,7 @@ def job_steps():
     save(grid(rows, bg=GREY), "steps8")
 
 
-JOBS = {"ideas": job_ideas, "compare": job_compare, "rail": job_rail, "street": job_street, "night": job_night, "steps": job_steps}
+JOBS = {"ideas": job_ideas, "compare": job_compare, "rail": job_rail, "street": job_street, "wire": job_wire, "night": job_night, "steps": job_steps}
 
 if __name__ == "__main__":
     for _n in sys.argv[1:] or JOBS:

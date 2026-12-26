@@ -37,7 +37,7 @@ def splasher(P, m, k, x, s):
     pts = []
     for i in range(17):
         a = math.pi * i / 16
-        for y in (s * 1.05, s * 1.1):
+        for y in (s * 1.05, s * 1.12):
             pts.append((x + (R + 0.07) * math.cos(a), y, max(R + (R + 0.07) * math.sin(a), 1.5)))
     hull(f"splf{k}{s}", pts, m["body"], P)
 
@@ -72,8 +72,8 @@ def build(variant):
         cyl(f"eye{s}", c0 + 0.02, s * 0.68, 2.98, 0.24, 0.06, "x", m["band"], verts=20, parent=P)
         cyl(f"eyeg{s}", c0 + 0.04, s * 0.68, 2.98, 0.17, 0.06, "x", m["glass"], verts=20, parent=P)
         ya, yb = side_y(s, 0.96, 0.0, 0.18)
-        box(f"step{s}", c1 - 0.05, c1 + 0.35, ya, yb, 0.55, 0.67, m["plate"], parent=P)
-        box(f"stepb{s}", c1 - 0.0, c1 + 0.3, ya, yb - 0.1 if s > 0 else yb, 0.65, 1.45, m["black"], parent=P)
+        box(f"step{s}", c1 - 0.05, c1 + 0.36, ya, yb, 0.55, 0.67, m["plate"], parent=P)
+        box(f"stepb{s}", c1 - 0.02, c1 + 0.3, ya, yb - 0.1 if s > 0 else yb, 0.65, 1.45, m["black"], parent=P)
     box("cabback", c1 + 0.3, c1 + 0.37, -hw + 0.05, hw - 0.05, 1.5, 3.2, m["dark"], parent=P)
     T.roof(P, m, c0 + 0.25, c1 - 0.18, hw + 0.1, cz1 + 0.02, 0.32)
     box("fall", TEND[0] - 0.05, c1 + 0.4, -0.85, 0.85, 0.85, 1.55, m["black"], parent=P)

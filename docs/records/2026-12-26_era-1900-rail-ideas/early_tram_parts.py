@@ -18,7 +18,7 @@ import bpy  # noqa: E402
 import litwin  # noqa: E402
 import parts_tram as T  # noqa: E402
 import vehicles as V  # noqa: E402
-from common import G, PLAYER_UNDER, box, cyl, keep_color, mat, pivot, player_paint  # noqa: E402
+from common import FACE_STEPS, G, PLAYER_UNDER, box, cyl, keep_color, mat, pivot, player_paint  # noqa: E402
 from gap import GAP_TRIM_M  # noqa: E402
 from vehicle_parts import bar, extrude_roof, mesh, roof_profile, side_y  # noqa: E402
 
@@ -43,6 +43,7 @@ def materials():
     m["brass"] = mat("et_brass", (0.52, 0.35, 0.08), rough=0.35, metal=0.75)
     m["post"] = mat("et_post", (0.055, 0.055, 0.06), rough=0.5, metal=0.3)
     m["vent"] = mat("et_vent", (0.40, 0.395, 0.385), rough=0.6, spec=0.3)            # 通風器（屋根より少し明るい灰）
+    m["pole"] = mat("et_pole", (0.115, 0.12, 0.13), rough=0.45, metal=0.3)           # 集電装置の棒。今の路面電車より明るい灰（黒い道路の上で棒が消えないように）
     m["iron"] = mat("et_iron", (0.075, 0.075, 0.08), rough=0.6, noise=(5.0, 0.08))
     m["tail_lit"] = keep_color(m["tail_lit"])
     return m
@@ -53,12 +54,14 @@ def start(variant):
     front = V.FRONT_UNITS * V.M_PER_UNIT
     P = pivot("tram", (heading[0] * front, heading[1] * front, -V.RAIL_WHEEL_DROP_PX / V.PX_PER_M_Z), heading)
     P.scale = (1.0, V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE)
+    P["side_on"] = variant in ("sw", "ne")   # 真横の向きは、前後の灯を光らせない（端に 1px の点で出る。今の車両の検査と同じ決まり）
     return P
 
 
 def finish(P, m):
     litwin.align(P, edge=False)
-    player_paint(P, {m["pc"]: 0, m["door"]: -1})
+    # 腰の板の上の縁は、横の面と同じ段にする（上の段だと、斜めの向きで明るい画素が 1 つおきに並ぶ）
+    player_paint(P, {m["pc"]: 0}, steps=dict(FACE_STEPS, top=FACE_STEPS["side"]))
     return P
 
 
@@ -67,13 +70,14 @@ def both(x):
     return ((("f", 1, x)), ("r", -1, -L - x))
 
 
-def end_plan(x_in, rx, ry, hw, sgn, n=10):
-    """運転台の外の縁（平面）: 右の x_in から前を回って左の x_in まで。角は rx × ry の四分円。後ろの端は裏返す"""
+def end_plan(x_in, rx, ry, hw, sgn, n=10, inset=0.0):
+    """運転台の外の縁（平面）: 右の x_in から前を回って左の x_in まで。角は rx × ry の四分円。後ろの端は裏返す。inset は内へ寄せる幅"""
+    rx, ry, hw, xf = rx - inset, ry - inset, hw - inset, XF - inset
     pts = [(x_in, hw)]
     for cy, a0, a1 in ((hw - ry, 90.0, 0.0), (-hw + ry, 0.0, -90.0)):
         for k in range(n + 1):
             a = math.radians(a0 + (a1 - a0) * k / n)
-            pts.append((XF - rx + rx * math.cos(a), cy + ry * math.sin(a)))
+            pts.append((xf - rx + rx * math.cos(a), cy + ry * math.sin(a)))
     pts.append((x_in, -hw))
     pts = [p for i, p in enumerate(pts) if i == 0 or math.dist(p, pts[i - 1]) > 1e-4]
     return pts if sgn > 0 else [(-L - x, y) for x, y in pts]
@@ -151,35 +155,37 @@ def truck(P, m):
 def platform(P, m, rx, ry):
     """両端の運転台: 床・腰の板（会社の色）・乗り口の踏み段・運転の機器・客室の端の板壁"""
     for tag, sgn, x in both(SALOON[0]):
-        plan = end_plan(SALOON[0] - 0.05, rx, ry, HW - 0.02, sgn)
+        plan = end_plan(SALOON[0] - 0.05, rx, ry, HW, sgn, inset=0.03)
         slab(f"floor{tag}", plan, FLOOR - 0.06, FLOOR + 0.1, m["frame"], P)
-        slab(f"deck{tag}", end_plan(SALOON[0] - 0.05, rx, ry, HW - 0.08, sgn), FLOOR + 0.09, FLOOR + 0.12, m["deck"], P)
+        slab(f"deck{tag}", end_plan(SALOON[0] - 0.05, rx, ry, HW, sgn, inset=0.07), FLOOR + 0.08, FLOOR + 0.12, m["deck"], P)
         shell(f"dash{tag}", end_plan(XF - rx - (0.12 if rx < 0.7 else 0.0), rx, ry, HW, sgn), 0.08, FLOOR - 0.04, BELT, m["pc"], P)
+        # 腰の板の内側は木（会社の色のままだと、横から見たとき、開いた口の奥に色の四角が出る）
+        shell(f"liner{tag}", end_plan(XF - rx - (0.12 if rx < 0.7 else 0.0), rx, ry, HW, sgn, inset=0.085), 0.03, FLOOR + 0.05, BELT + 0.012, m["wood"], P)
         for s in (-1, 1):   # 踏み段
             a, b = sorted((x + sgn * 0.12, x + sgn * 0.72))
             box(f"step{tag}{s}", a, b, *side_y(s, HW - 0.22, 0.0, 0.2), 0.36, 0.44, m["iron"], parent=P)
-            box(f"stepb{tag}{s}", a, b, *side_y(s, HW - 0.26, 0.0, 0.05), 0.36, FLOOR, m["frame"], parent=P)
+            box(f"stepb{tag}{s}", a + 0.02, b - 0.02, *side_y(s, HW - 0.26, 0.0, 0.05), 0.36, FLOOR, m["frame"], parent=P)
         # 運転の機器（黒い筒と真鍮の頭）と、手ブレーキの輪
         xe = XF - 0.42
         xe = xe if sgn > 0 else -L - xe
         cyl(f"ctrl{tag}", xe, 0.36, 1.3, 0.17, 1.0, "z", m["post"], verts=16, parent=P)
-        cyl(f"ctrlt{tag}", xe, 0.36, 1.84, 0.17, 0.1, "z", m["brass"], verts=16, parent=P)
+        cyl(f"ctrlt{tag}", xe, 0.36, 1.84, 0.18, 0.1, "z", m["brass"], verts=16, parent=P)
         # 客室の端の板壁（木）・引き戸と窓
         a, b = sorted((x, x + sgn * 0.05))
         box(f"bulk{tag}", a, b, -HW + 0.03, HW - 0.03, FLOOR + 0.05, 2.95, m["wood"], parent=P)
-        a, b = sorted((x, x + sgn * 0.08))
+        a, b = sorted((x + sgn * 0.01, x + sgn * 0.08))
         for k, (y0, y1, z0, z1) in enumerate(((-0.27, 0.27, 1.5, 2.5), (-0.84, -0.42, BELT, 2.5), (0.42, 0.84, BELT, 2.5))):
             box(f"bw{tag}{k}", a, b, y0, y1, z0, z1, m["glass"], parent=P)
         # 前照灯（真鍮の輪の中の淡い面。前の端だけ夜に光る）
         xa, xb = sorted((x + sgn * (-x + XF - 0.04) if sgn > 0 else -L - XF + 0.04, (XF + 0.07) if sgn > 0 else -L - XF - 0.07))
         cyl(f"hlr{tag}", (xa + xb) / 2, 0.0, 1.3, 0.21, xb - xa, "x", m["brass"], verts=20, parent=P)
         xa, xb = (XF + 0.05, XF + 0.09) if sgn > 0 else (-L - XF - 0.09, -L - XF - 0.05)
-        box(f"hl{tag}", xa, xb, -0.14, 0.14, 1.2, 1.41, m["lamp_lit"] if sgn > 0 else m["lamp"], parent=P)
+        box(f"hl{tag}", xa, xb, -0.14, 0.14, 1.2, 1.41, m["lamp_lit"] if sgn > 0 and not P["side_on"] else m["lamp"], parent=P)
         if sgn < 0:
             for s in (-1, 1):
                 yc = s * (HW - ry - 0.02 if rx < 0.7 else 0.5)
                 xo = 0.0 if rx < 0.7 else rx * (1 - math.sqrt(1 - ((abs(yc) - HW + ry) / ry) ** 2)) if abs(yc) > HW - ry else 0.0
-                box(f"tl{s}", xa + xo + 0.02, xb + xo + 0.08, yc - 0.12, yc + 0.12, 1.08, 1.32, m["tail_lit"], parent=P)
+                box(f"tl{s}", xa + xo + 0.02, xb + xo + 0.08, yc - 0.12, yc + 0.12, 1.08, 1.32, m["tail"] if P["side_on"] else m["tail_lit"], parent=P)
 
 
 def saloon(P, m, n, pillar, win_top, eave):
@@ -193,7 +199,7 @@ def saloon(P, m, n, pillar, win_top, eave):
         box(f"rail{s}", x0, x1, ya, yb, BELT - 0.06, BELT + 0.05, m["wood"], parent=P)      # 窓の下の木の桟（色の面との境）
         box(f"skirt{s}", x0, x1, ya, yb, FLOOR - 0.03, FLOOR + 0.08, m["frame"], parent=P)
         for k, (u0, u1) in enumerate(T.window_row(a, b, n, pillar)):
-            box(f"wf{s}{k}", u0 - 0.03, u1 + 0.03, *side_y(s, HW, -0.03, 0.02), BELT + 0.02, win_top + 0.06, m["wood_d"], bevel=0.03, parent=P)
+            box(f"wf{s}{k}", u0 - 0.03, u1 + 0.03, *side_y(s, HW, -0.05, 0.02), BELT + 0.02, win_top + 0.06, m["wood_d"], bevel=0.03, parent=P)
             ya, yb = side_y(s, HW, -0.03, 0.03)
             box(f"wg{s}{k}", u0 + 0.03, u1 - 0.03, ya, yb, BELT + 0.1, win_top - T.WIN_EDGE, m["window"], parent=P)
             box(f"we{s}{k}", u0 + 0.03, u1 - 0.03, ya, yb, win_top - T.WIN_EDGE, win_top, m["glass"], parent=P)

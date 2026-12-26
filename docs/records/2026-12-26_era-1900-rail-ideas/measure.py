@@ -4,6 +4,7 @@
 """
 import os
 import sys
+import unittest
 
 import numpy as np
 from PIL import Image
@@ -17,6 +18,7 @@ sys.path.insert(0, os.path.join(K.ROOT, "tools"))
 import playercolor  # noqa: E402
 import specialcolors  # noqa: E402
 import test_vehicle_gap as gap  # noqa: E402
+import vehicle_testlib as lib  # noqa: E402
 
 ALL = ("loco_a", "loco_b", "steam", "coach", "coal_wagon", "tram_a", "tram_b", "tram_now")
 
@@ -41,7 +43,7 @@ def main():
         print(f"  {n:11s}", [round(float(gap.joint_gap(Image.fromarray(C.cell(n, d)), C.length(n))), 1) for d in ("sw", "ne")])
     print("== 集電装置の先と架線の高さ（真横の向き sw・ne の、絵の上の端。架線は基準点の 36px 上）")
     for n in ("tram_a", "tram_b", "tram_now"):
-        print(f"  {n:11s}", {d: -size(n, d)[2] for d in ("sw", "ne")})
+        print(f"  {n:11s}", {d: int(-size(n, d)[2]) for d in ("sw", "ne")})
     print("== 会社の色1 の画素（s w sw se n e ne nw）と、絵に出る特別な色")
     pc = {c for c in playercolor.PC1}
     pc = {(c[0] << 16 | c[1] << 8 | c[2]) if isinstance(c, tuple) else c for c in pc}
@@ -56,6 +58,22 @@ def main():
                 if int(c) in specialcolors.SPECIAL and int(c) not in pc:
                     other[f"{int(c):06X}"] = other.get(f"{int(c):06X}", 0) + int((code == c).sum())
         print(f"  {n:11s}", cnt, other)
+    print("== 夜の灯り（今の車両の検査と同じ見方）")
+    case = unittest.TestCase()
+    for n in ("loco_a", "loco_b", "tram_a", "tram_b"):
+        for d in V.DIRECTIONS:
+            im = Image.fromarray(C.cell(n, d))
+            wins = len(lib.lit_windows(im))
+            try:
+                if d in ("sw", "ne"):
+                    lib.assert_no_lamps(case, im, f"{n} {d}")
+                else:
+                    lib.assert_lamps_by_direction(case, im, d, n, windows=wins > 0, rear_windows=False)
+                lib.assert_even_windows(case, im, f"{n} {d}")
+            except AssertionError as e:
+                print("  NG", n, d, str(e).splitlines()[0][:150])
+            if n.startswith("tram"):
+                print(f"  {n} {d}: 灯る窓 {wins}")
     print("== 8 段きざみの色ずれ: 彩度の低い画素（元の R・G・B の差が 12 以下）のうち、落とした後の差が 8 を超える割合")
     for n in ALL:
         bad = tot = 0

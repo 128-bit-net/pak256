@@ -15,7 +15,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.append(os.path.join(ROOT, "objects", "vehicle", "rail", "steam_loco", "blender"))
 import steam_loco as S  # noqa: E402
 import vehicles as V  # noqa: E402
-from common import G, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint  # noqa: E402
+from common import FACE_STEPS, G, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint  # noqa: E402
 from gap import GAP_TRIM_M  # noqa: E402
 from vehicle_parts import bar, extrude_roof, hull, mesh, roof_profile, side_y  # noqa: E402
 
@@ -49,7 +49,8 @@ def start(variant, name="loco"):
 
 def finish(P, m, cap):
     """会社の色の面。cap は、後ろの面を塗らない高さ（連結の継ぎ目に色の点線を出さない。今の決まりの end_cap）"""
-    player_paint(P, {m["body"]: 0})
+    # 水槽と動輪の覆いの上の縁は、横の面と同じ段にする（上の段だと、斜めの向きで明るい画素が 1 つおきに並ぶ）
+    player_paint(P, {m["body"]: 0}, steps=dict(FACE_STEPS, top=FACE_STEPS["side"]))
     player_paint(P, {m["cab"]: 0, m["panel"]: -1}, end_cap=(cap, m["black"]))
 
 
@@ -136,5 +137,5 @@ def coal(P, m, x0, x1, hw, z, rise):
 
 def roof(P, m, x0, x1, hw, eave, rise, n=2.6):
     """運転室の丸い屋根。下に暗い縁の板"""
-    box("eave", x1, x0, -hw, hw, eave - 0.07, eave + 0.02, m["black"], parent=P)
+    box("eave", x1 + 0.01, x0 - 0.01, -hw + 0.01, hw - 0.01, eave - 0.07, eave + 0.02, m["black"], parent=P)
     extrude_roof("cabroof", roof_profile(hw, eave, rise, n), x1, x0, m["roof"], P)
