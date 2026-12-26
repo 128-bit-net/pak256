@@ -147,7 +147,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py` |
 | `test_cityrules.py` | `cityrules.tab` の街の規則が、狙った盤面で当てはまる・当てはまらないことの検査（[buildings.md](buildings.md)） |
 | `test_citycars.py` | 街の車の表と絵の検査（表がスクリプトの出力と同じか・決めた大きさ（1930 年の 3 台は手本の 2 倍）・年代ごとの組・8 方向の位置（外へ 2px・内へ 3px まで）・8 方向の絵が互いに違うこと・特別な色・訳。[vehicles.md](vehicles.md) の「街の車」。Pillow・PyYAML が要る） |
-| `test_trees.py` | 木の絵の高さ・幅が [trees.md](trees.md) の表の ±5% に収まり、特別な色が混じらないこと、全セルで透明でない画素が根元を含む 1 つの塊になる（幹と樹冠が離れない）こと、冬の針葉樹が雪の絵より緑を多く残すこと、描く側の値が文書・表・シート・モデルとそろうこと、表（.yaml）の気候・季節、各気候の木と `simuconf.tab` の食い違いの検査（Pillow・PyYAML が要る） |
+| `test_trees.py` | 木の絵の高さ・幅が [trees.md](trees.md) の表の ±5% に収まり、特別な色が混じらないこと、全セルで透明でない画素が根元を含む 1 つの塊になる（幹と樹冠が離れない）こと、冬の落葉樹に雪が無く、針葉樹の冬が夏の行を引くこと、描く側の値が文書・表・シート・モデルとそろうこと、表（.yaml）の気候・季節、各気候の木と `simuconf.tab` の食い違いの検査（Pillow・PyYAML が要る） |
 | `town_mix.py`・`town_mix_sets.yaml`・`test_town_mix.py` | 街の建物の組ごとに街を育て、種類ごとの棟数の割合・段の合計・隣が同じ絵の割合を数えて表にする道具（[buildings.md](buildings.md)。`game.py` の上。#1025・#1038）と、組の例、組を読む所と表にする所の検査（ゲームは起動しない） |
 | `tree_check.py` | 木を各気候・各季節でゲームに撮る道具（[trees.md](trees.md)。`game.py` の上）。気候の区画を作って林を置き、月を進めて夏・秋・冬・春を撮り、`--montage` で PR に付ける画像を並べる |
 | `test_stations.py` | 停留所・駅・港の表の検査（港は `PortTest`: 型・向きの数・シート・`draw_ports.py` が書く表と同じこと・`stations.md` に載ること。#154。大型の港は 1×5 の並び、升ごとの辺の種類、隣につながる脇の壁。#537。港の絵の会社の色と、道具の絵の元が `icon` の変種であること。#849）: `type: stop`・`waytype`（`road_stops/` は `road`、`rail_stops/` は `track`）・向き（道路・路面電車は 8、線路・モノレールの駅は 16 通り）の絵が PNG にあること、`stations.md` の表に全部載っていること、道路の停留所の絵が画面で道路の縁石より内側に掛からないこと（#115・#334）（Pillow が要る） |
