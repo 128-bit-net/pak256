@@ -117,10 +117,9 @@ def detail_marks(front):
 
 
 def refine(m, head_on):
-    """細部の印（#1240。A.refine_prop）: 機首覆いの輪 1・排気管 3（機首は胴の側面、両翼はナセル）・胴の枠 2・扉"""
+    """細部の印（#1240。A.refine_prop）: 機首覆いの輪 1・排気管 2（両翼のナセル。機首には入れない。操縦席の窓の下の口に見える）・胴の枠 2・扉"""
     A.refine_prop(m, head_on, [X(DOOR_A)], DOOR_Z, [X(a) for a in SEAM_A],
-                  pods={"skin": A.cowl_marks(X(NOSE_COWL + 0.6)) + A.exhaust_marks(X(ENG_COWL + 0.5), 1.1, ENG_Z + 0.3, h=0.24)},
-                  fus_marks=A.exhaust_marks(X(0.95), 0.9, 1.68, h=0.24))   # 正面の窓は小さく、桟を入れると黒い点に割れるので入れない
+                  pods={"skin": A.cowl_marks(X(NOSE_COWL + 0.6)) + A.exhaust_marks(X(ENG_COWL + 0.5), 1.1, ENG_Z + 0.3, h=0.24)})   # 正面の窓は小さく、桟を入れると黒い点に割れるので入れない
 
 
 def materials(front=False, head_on=False):
