@@ -471,8 +471,9 @@ def tunnel(name, profile, mask=lambda draw: draw()):
     portal = tunnel_portal(f"pak256_portal_{SPEC['kind']}")
     wide = broad_mouth()
     lower = lower_mouth()
+    slivers = drop_mouth_slivers()
     draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN, broad=wide,
-                                                **tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())
+                                                **tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower(), slivers())
     return lambda: (draw(), portal())
 
 
@@ -629,6 +630,48 @@ def lower_mouth():
         if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {"m"}):
             raise SystemExit("[ami_way] 坑口を下げる差し替えが当たらない（AMI の tunnel_sheet の呼び方が変わった）: "
                              f"躯体 {sorted(hits)}・暗い壁 {sorted(walls)}")
+
+    return check
+
+
+# 線路の雪の広い坑口の奥の口で、自分の躯体の被り（持ち分の絵の透明度。255 中）がこれ未満で、明るさがこれ未満の画素は描かない（#1218）。
+# 坂で切った縁の隣の升寄り約 16px に、被り 18（s）・28（e）の画素が 1 段余分に出て、色は切る前の下の面の暗い色（明るさ 91〜141）になり、
+# 雪の上で短い暗い線に見えた。同じ縁の普通の画素は明るさ 165 以上。被りだけで外すと、縁の全体で 1 枚あたり約 50〜140 画素が変わる
+MOUTH_SLIVER_ALPHA = 32
+MOUTH_SLIVER_DARK = 150
+
+
+def drop_mouth_slivers():
+    """差し替え: 線路の雪の広い坑口の奥の口（手前を向かない s・e）の、奥と手前の絵から、縁に余分に出る暗い画素を外す。夏の絵は縁の線と
+    同じ濃さで目立たないので変えない。lower_mouth の後（_split_portal を包んだ後）に呼ぶ。返す関数は、描いた後に当たりを確かめる。"""
+    scope = R.tunnel_sheet.__globals__
+    split, load, save = scope["_split_portal"], scope["load_rgba8"], scope["save_rgba"]
+    mines, hits = {}, set()
+
+    def keep_mine(path, *args, **kw):
+        rgba = load(path, *args, **kw)
+        if path.endswith("_mine.png"):
+            mines[os.path.basename(path)[:-len("_mine.png")]] = rgba
+        return rgba
+
+    def thinned_split(cell, back_path, own, d, face, *rest):
+        front_path = split(cell, back_path, own, d, face, *rest)
+        mine = mines.pop(cell, None)
+        if mine is None or "_snow_" not in cell or face in scope["_TUNNEL_MOUTH_SEEN"]:
+            return front_path
+        for path in (back_path, front_path):
+            rgba, count = ami_way_hooks.drop_slivers(load(path), mine, MOUTH_SLIVER_ALPHA, MOUTH_SLIVER_DARK)
+            if count:
+                save(path, rgba)
+                hits.add(cell)
+        return front_path
+
+    scope.update(load_rgba8=keep_mine, _split_portal=thinned_split)
+
+    def check():
+        # 奥の口は 2 つの向き。暗い画素が出るのは、隣の升がある側の端の坑口（l・r の片方と m）
+        if len(hits) != (4 if len(broad_ends()) > 1 else 0):
+            raise SystemExit(f"[ami_way] 広い坑口の奥の口の暗い画素を外す差し替えが当たらない（AMI の _split_portal が変わった）: {sorted(hits)}")
 
     return check
 
