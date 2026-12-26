@@ -75,6 +75,22 @@ class CanalDeckTest(unittest.TestCase):
                     with self.subTest((name, season, line)):
                         self.assertEqual(notches(lay(parts, tiles), slope, drop), 0)
 
+    def test_slope_start_floor_matches_flat(self):
+        """坂から始まる端の絵の床は、平らな升の絵と同じ高さ（本体が坂の段の数だけ上へずらして描くので、絵は持ち上げない。#1342）"""
+        def top(parts, *keys):
+            seen = np.logical_or.reduce([parts[k][1] for k in keys if k in parts])
+            return {x: int(np.argmax(seen[:, x])) for x in np.flatnonzero(seen.any(axis=0))}
+
+        for season in (0, 1):
+            parts = cells(BRIDGE, season)
+            for toward in "nsew":
+                axis = "ns" if toward in "ns" else "ew"
+                flat = top(parts, f"image[{axis}]", f"frontimage[{axis}]")
+                for steps in ("", "2"):
+                    start = top(parts, f"backstart{steps}[{toward}]", f"frontstart{steps}[{toward}]")
+                    with self.subTest((season, toward, steps or "1")):
+                        self.assertLessEqual(abs(np.median([start[x] - flat[x] for x in flat.keys() & start.keys()])), 2)
+
     def test_no_pier_beside_the_curve(self):
         """曲がりの外側の縦の壁の外へ、隣の升の柱が細い線になって出ない（柱の頭の小さな角は、道路の高架にもあるので許す）"""
         for season in (0, 1):
