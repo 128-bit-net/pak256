@@ -51,12 +51,13 @@ def site_cells(key, snow):
     return [(x, y, cut(SITES[key], x, 2 * snow + y), cut(SITES[key], x, 4 + 2 * snow + y)) for y in range(2) for x in range(2)]
 
 
-def recolor(im, night):
+def recolor(im, night, lights=True):
+    """lights=False は地面と道（W.sprite が色を丸めるので、光る色にたまたま当たる）"""
     out = im.copy()
     rgb = im[..., :3].astype(int)
     code = rgb[..., 0] << 16 | rgb[..., 1] << 8 | rgb[..., 2]
     out[..., :3] = (rgb & 0xF8) * (Z.DARK if night else (1, 1, 1))
-    if night:
+    if night and lights:
         for k, c in Z.NIGHT.items():
             out[code == (k[0] << 16 | k[1] << 8 | k[2]), :3] = c
     return out
@@ -98,6 +99,7 @@ class Scene:
         out[:] = BG
         order = sorted(self.floor, key=lambda q: q[0]) + sorted(self.things, key=lambda q: q[0])
         cache = {}
+        flat = {id(q[1]) for q in self.floor}
         for _, im, x, y, d in order:
             sx, sy = ((x - y) * 128 - 128 + d - box[0]) * num // den, ((x + y) * 64 - 192 + d // 2 - box[1]) * num // den
             if id(im) not in cache:
@@ -107,7 +109,7 @@ class Scene:
                     for (u, v), c in Z.rezoom(Image.fromarray(im), num, den, (d, d // 2)).items():
                         if 0 <= u < q.shape[1] and 0 <= v < q.shape[0]:
                             q[v, u] = c
-                cache[id(im)] = recolor(q, night)
+                cache[id(im)] = recolor(q, night, id(im) not in flat)
             q = cache[id(im)]
             a, b = max(0, -sx), max(0, -sy)
             q = q[b:max(b, min(q.shape[0], h - sy)), a:max(a, min(q.shape[1], w - sx))]
@@ -161,7 +163,7 @@ def one(key, snow=0):
     """等倍（昼と夜）と、3 倍の昼・夜"""
     tail = "_snow" if snow else ""
     save(grid([[label(alone(key, snow, n), t) for n, t in ((False, "昼"), (True, "夜（近似）"))]]), f"{key}{tail}_1x", False)
-    for n in (False, True):
+    for n in (False,) if snow else (False, True):          # 雪の夜は等倍だけ（記録の画像の量を抑える）
         i = alone(key, snow, n, pad=4)
         save(i.resize((i.width * 3, i.height * 3), Image.NEAREST), f"{key}{tail}{'_night' if n else ''}_3x")
 
@@ -170,7 +172,7 @@ def lineup():
     order = ("a", "b", "now", "factory")
     pics = [label(alone(k), LABEL[k]) for k in order]
     save(grid([pics[:2], pics[2:]]), "lineup_1x")
-    save(grid([[alone(k, 0, n, 1, d) for k in order] for d, n in ((2, False), (4, False), (2, True), (4, True))]), "lineup_small", False)
+    save(grid([[alone(k, 0, n, 1, d) for k in order] for d, n in ((2, False), (4, False), (2, True), (4, True))]), "lineup_small")
 
 
 def town(key, snow=0, night=False, num=1, den=1):

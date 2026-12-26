@@ -16,10 +16,29 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "steel_chain", "ble
 import sheet  # noqa: E402,F401  （道具の置き場を sys.path に足す）
 import cells  # noqa: E402
 import lit  # noqa: E402
+import post  # noqa: E402
 from PIL import Image  # noqa: E402
 
 SEASONS = ("summer", "winter")
 SITE = (256, 288)      # モデルの CELL / 2 と ORIGIN_Y
+
+
+def fill_edge(full, parts):
+    """敷地の下の 2 辺で 1 画素おきに空く画素を、すぐ上の画素の色で塗る（手前の歩道との間に、芝が点線で見えないように）。
+    2x2 の街の建物の fill_edge（objects/city/large_buildings/blender/render_large_buildings.py）と同じ。今の産業の絵には掛かっていない"""
+    px = full.load()
+    for x in range(512):
+        at = (SITE[0] - 256 + x, SITE[1] + min(x, 511 - x) // 2)
+        up, side = (at[0], at[1] - 1), (SITE[0] - 256 + (x ^ 1), at[1])
+        if px[at] != post.CLEAR or post.CLEAR in (px[up], px[side]):
+            continue
+        for (tx, ty), part in parts.items():
+            wx, wy = cells.window(tx, ty, 2, 2, SITE)
+            q = (up[0] - wx, up[1] - wy)
+            if 0 <= q[0] < 256 and 0 <= q[1] < 255 and part.getpixel(q) != post.CLEAR:
+                part.putpixel((q[0], q[1] + 1), px[up])
+                px[at] = px[up]
+                break
 
 
 def main(key, *seasons):
@@ -31,6 +50,7 @@ def main(key, *seasons):
         t = time.time()
         w = os.path.join(ROOT, "build", "old_furniture_store", name, season)
         full, parts, _ = cells.render_site(os.path.join(HERE, f"{name}.py"), w, season, 2, 2, SITE)
+        fill_edge(full, parts)
         sheet.finish(full, name)
         glow = os.path.join(w, f"{season}_glow.png")
         back, front = lit.layers(full, parts, os.path.join(w, f"{season}_light.png"), 2, 2, SITE, glow if os.path.isfile(glow) else None)

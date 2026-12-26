@@ -175,7 +175,8 @@ def barn(k, P, m):
     for x in (x0 + 3.0, 37.6 - 2.4, 37.6 + 2.4, WX - 0.6):
         k.bar("wood", (x, WY1 + 2.35, 4.30), (x, WY1 + 0.05, 3.2), 0.18)
     for x in (32.6, 42.6):
-        O.lamp(k, x, WY1 + 2.2, 4.40, 0.10)
+        k.bar("iron", (x, WY1 + 2.3, 4.36), (x, WY1 + 2.74, 4.22), 0.09)
+        O.lamp(k, x, WY1 + 2.74, 4.12, 0.12)
     y = WY1 + 2.3
     F.wardrobe(k, 35.4, y, dz, 0, 1.2)
     F.sofa(k, 38.0, y, dz, 0, 1.25, "fabric2", "fabric2_hi")
