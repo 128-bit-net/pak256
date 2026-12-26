@@ -152,6 +152,39 @@ class ComboWiringTest(unittest.TestCase):
             for dx in (0, checkmap.SNOW_DX):
                 self.assertIn(f'snap("c{n}@{x + dx}", {x + dx}, {y + 1}', query)
 
+    def test_compare_flags_a_lost_car_only_on_citycar_cells(self):
+        rows = [{"item": {"obj": "citycar"}, "no": "14-01"}, {"item": {"obj": "way"}, "no": "09-01"}]
+
+        def state(cars):
+            return ({}, cars, {})
+
+        out = checkmap.compare(rows, state({"i0@5": 1, "i1@9": 1, "c7@322": 1}), state({"i0@5": 0, "i1@9": 0, "c7@322": 0}))
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("14-01", out[0])
+        self.assertEqual(checkmap.compare(rows, state({"i0@5": 1, "i1@9": 0, "c7@322": 0}),
+                                          state({"i0@5": 2, "i1@9": 1, "c7@322": 1})), [])
+
+    def test_snapshot_pauses_and_restores(self):
+        for was, toggles in (("0", 2), ("1", 0)):
+            class Game(FakeGame):
+                def sq(self, code, player_nr=0, timeout=60):
+                    super().sq(code, player_nr, timeout)
+                    if "is_paused" in code:
+                        return was
+                    if "snap(" in code:
+                        raise RuntimeError("boom")
+                    return ""
+
+            g = Game()
+            with self.assertRaises(RuntimeError):
+                checkmap.snapshot(g, [])
+            self.assertEqual(sum("debug.pause()" in code for code, _ in g.calls), toggles, was)
+
+    def test_citycar_log_reports_unknown_car(self):
+        line = "Warning: private_car_t::rdwr(): Object 'x' not found in table, trying random stadtauto object type"
+        self.assertEqual(len(checkmap.check_citycar_log("ok\n" + line + "\n")), 1)
+        self.assertEqual(checkmap.check_citycar_log("ok\n"), [])
+
     def test_compare_names_a_changed_combo(self):
         out = checkmap.compare([], ({"c3@322": ["a"]}, {}, {}), ({"c3@322": []}, {}, {}))
         self.assertTrue(out[0].startswith("組み合わせ 3 "), out)
@@ -304,7 +337,7 @@ class OutputTest(unittest.TestCase):
             self.assertTrue(checkmap.check_crossing_log(text, [(1, 2), (3, 4)]), text)
 
     def test_compare_finds_lost_things_but_not_new_trees(self):
-        rows = [dict(no="01-01")]
+        rows = [dict(no="01-01", item={"obj": "citycar"})]
         before = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
         grown = ({"i0@8": ["8,10,0,way,rail", "8,10,0,tree,oak", "9,10,0,tree,oak"]}, {"i0@8": 1}, {"3": (1, 2, False)})
         self.assertEqual(checkmap.compare(rows, before, grown), [])
