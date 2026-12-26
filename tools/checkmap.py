@@ -689,15 +689,16 @@ def snapshot(g, numbered):
     """({升: 物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。
 
     数える間は一時停止する。1 回の呼び出しの間も世界は進み（約 430 ticks）、升の中を動く車を 0 台にも 2 台にも数えるため。
-    呼ぶ前から止まっていたときは、止まったまま残す。"""
+    呼ぶ前から止まっていたときは、止まったまま残す。debug.pause() は切り替えでなく「止める」だけなので、
+    戻すのは debug.set_game_speed(1)（docs/game-check.md）。"""
     things, cars = {}, {}
     todo = [(k, r) for k, r in numbered]
     queries = [cell_query(todo[at:at + BATCH * 2]) for at in range(0, len(todo), BATCH * 2)]
     queries.append(cell_query([], combo_rects()))
     was_paused = g.sq("return debug.is_paused() ? 1 : 0") == "1"
-    if not was_paused:
-        g.sq("debug.pause(); return 1")
     try:
+        if not was_paused:
+            g.sq("debug.pause(); return 1")
         for query in queries:
             for line in g.sq(query, timeout=300).split("\n"):
                 if line:
@@ -706,7 +707,7 @@ def snapshot(g, numbered):
         return things, cars, convoy_state(g)
     finally:
         if not was_paused:
-            g.sq("debug.pause(); return 1")
+            g.sq("debug.set_game_speed(1); return 1")
 
 
 def cell_name(rows, k):
@@ -717,10 +718,11 @@ def cell_name(rows, k):
 def compare(rows, before, after):
     """開き直して進める前後の食い違いの文の並び。木は自然に生えるので、前にあった物が残ることだけを見る。
 
-    街の車は、置いた升（citycar の区画）で減っていないかだけを見る。ほかの升と組み合わせの区画では、街の建物が出した車が
-    出入りするので比べない。車の種類の名前は script から読めない（どの車も同じ名前を返す）ので、種類が消えた・化けたことは
-    読み込みのログ（check_citycar_log）で見る。街の車の寿命は default_citycar_life = 36（36 << 20 ms。bits_per_month = 19 で
-    約 72 か月）で、置いてから確かめの終わり（開き直して AGE_MONTHS = 12 か月）までには消えない。"""
+    街の車は、置いた升（citycar の区画）で減っていないかだけを見る。ほかの升と組み合わせの区画では、街が出した車が
+    出入りし得る（推測。組み合わせ 7 で 0 台から 1 台になった車は見ていない）ので比べない。車の種類の名前は script から読めない（どの車も同じ名前を返す）ので、種類が消えた・化けたことは
+    読み込みのログ（check_citycar_log）で見る。街の車の寿命は保存データが持つ値が使われる（土台の flat_1024_left_3 の
+    default_citycar_life は 120。2026-12-26 に demo_citycar.read_values で読んだ）。置いてから確かめの終わり
+    （開き直して AGE_MONTHS = 12 か月）までには消えない。"""
     out = []
     for k, b in before[0].items():
         a = after[0].get(k, [])

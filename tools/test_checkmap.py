@@ -165,20 +165,63 @@ class ComboWiringTest(unittest.TestCase):
                                           state({"i0@5": 2, "i1@9": 1, "c7@322": 1})), [])
 
     def test_snapshot_pauses_and_restores(self):
-        for was, toggles in (("0", 2), ("1", 0)):
+        for was, fail in ((False, False), (False, True), (True, False)):
             class Game(FakeGame):
+                paused = was
+                during = []
+
                 def sq(self, code, player_nr=0, timeout=60):
                     super().sq(code, player_nr, timeout)
                     if "is_paused" in code:
-                        return was
-                    if "snap(" in code:
-                        raise RuntimeError("boom")
+                        return "1" if self.paused else "0"
+                    if "debug.pause()" in code:  # 本体の pause は止めるだけ
+                        self.paused = True
+                    elif "set_game_speed" in code:
+                        self.paused = False
+                    else:
+                        self.during.append(self.paused)
+                        if fail and "snap(" in code:
+                            raise RuntimeError("boom")
                     return ""
 
             g = Game()
-            with self.assertRaises(RuntimeError):
+            g.during = []
+            if fail:
+                with self.assertRaises(RuntimeError):
+                    checkmap.snapshot(g, [])
+            else:
                 checkmap.snapshot(g, [])
-            self.assertEqual(sum("debug.pause()" in code for code, _ in g.calls), toggles, was)
+            self.assertEqual(g.paused, was, (was, fail))
+            self.assertTrue(g.during and all(g.during), (was, fail, g.during))
+
+    def test_reopen_reports_unknown_citycar_in_log(self):
+        line = "Warning: private_car_t::rdwr(): Object 'x' not found in table, trying random stadtauto object type"
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "simu.log"), "w", encoding="utf-8") as f:
+                f.write(line + "\n")
+
+            class Opened:
+                def __init__(self, *args, **kwargs):
+                    self.work = d
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+                def settle(self, seconds):
+                    pass
+
+            a = SimpleNamespace(env="env", port=1, mcp_client=None, port_range=None, pak=None)
+            state = ({}, {}, {})
+            with mock.patch.object(checkmap, "load_env", return_value=os.path.join(d, "env")), \
+                    mock.patch.object(checkmap.game, "Game", Opened), \
+                    mock.patch.object(checkmap, "snapshot", return_value=state), \
+                    mock.patch.object(checkmap, "months", side_effect=[0, checkmap.AGE_MONTHS]):
+                out = checkmap.reopen(a, "x.sve", "x", [], [], [], state)
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("街の車の種類", out[0])
 
     def test_citycar_log_reports_unknown_car(self):
         line = "Warning: private_car_t::rdwr(): Object 'x' not found in table, trying random stadtauto object type"
