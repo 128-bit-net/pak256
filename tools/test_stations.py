@@ -699,7 +699,7 @@ class LevelTest(unittest.TestCase):
     LEVELS = {"bus_stop": 2, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
               "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
-              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5,
+              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               "station_house_small": 2, "station_house_large": 8}
 
@@ -826,7 +826,8 @@ class PortTest(unittest.TestCase):
 
     # キー: (type, 向きの数, 長さ)
     PORTS = {"pier": ("habour", 4, 1), "quay": ("dock", 4, 1), "canal_wharf": ("stop", 8, 1),
-             "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5)}
+             "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5),
+             "quay_busy": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1)}
     DIR = os.path.join(ROOT, "objects", "station", "ports")
 
     def script(self):

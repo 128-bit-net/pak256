@@ -164,7 +164,7 @@ def tarp_pile(k, hu, hv, h):
 
 
 # ---------- 荷を運ぶ車 ----------
-def forklift(k, load=sacks):
+def forklift(k, cargo=sacks):
     """フォークリフト（4 トン級。車体の長さ 2.6m・爪の先まで 4.2m・幅 1.7m・マストの上 2.9m）。前が +u。"""
     b = k.b
     b("fork_body", -1.45, 0.72, -0.78, 0.78, 0.40, 1.12, "paint")
@@ -188,4 +188,4 @@ def forklift(k, load=sacks):
             k.c("fork_wheel", u, v, r, r, 0.32, "v", "iron")
             k.c("fork_hub", u, v, r, r * 0.45, 0.36, "v", "hub")
     k.cap(-1.25, 0.72, -0.82, 0.82, 2.52)
-    load(k.at(1.78, 0.0), z=0.37)
+    cargo(k.at(1.78, 0.0), z=0.37)
