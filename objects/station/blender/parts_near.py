@@ -1,4 +1,4 @@
-"""道の手前の側に待合室がある停留所（#1319）の、Blender のモデルが共有する部品。MIT License。bpy の中だけで読み込む。
+"""道の手前の側に待合室があるバス停・路面電車の停留所（#1319・#1320）の、Blender のモデルが共有する部品。MIT License。bpy の中だけで読み込む。
 
 部品は parts_station.py のまま使い、待合室を道の手前の側（c > 0）に置く。座標は parts_station と同じ（a = 道に沿う向き、c = 直交する向き。升の中心からの m。+c が画面の手前）。
 手前の待合室はカメラに背を向けるので、壁を置かない（ベンチと案内の板が見える）。道の側（-c）が開く。形は #1315 の見本の案 C（docs/records/2026-12-27_stop-sides-ideas.md）。
@@ -17,6 +17,7 @@ SN = PS.SN
 T, WZ = PS.T, PS.WZ
 KERB, EDGE = 9.0, 13.2                     # 縁石の線と、升の手前の端
 BUS_HALF = 5.3                             # バス停の屋根の沿う向きの半長（奥の待合室と同じ）
+TRAM_ROOFS = ((-9.504, -2.904), (2.904, 9.504))   # 路面電車の停留所の屋根 2 つ（奥の待合室と同じ）
 SIGN_C = 11.9                              # 標識の柱の c。丸板の上の端（高さ 3.85m）が、画面で手前の車線の車両に掛からない所
 
 
@@ -114,9 +115,12 @@ class Near(PS.Scene):
             self.B(a - 0.08, a + 0.08, front, back, PS.RZ0 - 0.24, PS.RZ0 - 0.07, self.M["post"], name="beam")
         PS.player_roof(self, a0, a1, c0, c1, PS.RZ0, PS.RZ1)
         mid = (p0 + p1) / 2
-        self.map_board(mid, back, WZ + 0.65, WZ + 1.95, 0.95)
-        for a in (mid - 2.55, mid + 2.55):
-            self.seat(a, back - 0.75, 1.15)
+        if a1 - a0 > 8:                        # 長い屋根は案内の板とベンチ 2 脚
+            self.map_board(mid, back, WZ + 0.65, WZ + 1.95, 0.95)
+            for a in (mid - 2.55, mid + 2.55):
+                self.seat(a, back - 0.75, 1.15)
+        else:
+            self.seat(mid, back - 0.75, 1.5)
 
     def map_board(self, a, c, z0, z1, half):
         """案内の板。カメラの側の面に、淡い地と、地図の色の面（字は無い）。"""
@@ -154,6 +158,17 @@ def bus_near(variant):
     PS.sign_post(s, 8.7, SIGN_C, WZ, s.M["red"], s.M["white"])
     s.bin(6.5, 12.3)
     s.planter(-10.2, -6.6)
+    return s.finish()
+
+
+def tram_near(variant):
+    """路面電車の停留所の手前の絵: 待合室 2 つと、間の緑の標識。沿う向きの範囲は奥の待合室と同じで、架線の柱の列（a = -11.5）を空ける。"""
+    s = Near(variant)
+    s.low_walk(bank=0.95)
+    for a0, a1 in TRAM_ROOFS:
+        s.shelter(a0, a1)
+    PS.sign_post(s, 1.0, SIGN_C, WZ, s.M["green"], s.M["white"])
+    s.planter(-2.4, -0.2)
     return s.finish()
 
 

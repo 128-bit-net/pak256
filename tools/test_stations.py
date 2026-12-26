@@ -12,13 +12,15 @@ import unittest
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LAYOUTS = 8  # 道路・路面電車の停留所の向きの数
+LAYOUTS = 8  # 停留所の向きの数（バス停と路面電車の停留所は NEAR_STOP_LAYOUTS）
 # 線路・モノレール・狭軌の駅は 16 通り（8〜15 は線路の奥のホーム。#481）
 FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_stops": 16, "narrow_stops": 16, "wide_stops": 16}
 # 1 枚の升に両側のホームがある駅（#1086）は、名前の終わりで向きの数が決まる（行き止まりは 4、ほかは 8。奥のホームの向きは無い）
 VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8}
-# バス停は 16 通り。8〜15 は待合室が道の手前の側にある向き（#1319）
-NEAR_STOP_LAYOUTS = {"bus_stop": 16}
+# バス停と路面電車の停留所は 16 通り。8〜15 は待合室が道の手前の側にある向き（#1319・#1320）
+NEAR_STOP_LAYOUTS = {"bus_stop": 16, "tram_stop": 16}
+# 両側に待合室のある停留所（8 通り）。絵は元の停留所の升を組んだ物で、前の絵は全部の向きに手前の待合室がある: 名前 → (置き場, 元の名前)
+BOTH_SIDES = {"bus_stop_both": ("road_stops", "bus_stop"), "tram_stop_both": ("tram_stops", "tram_stop")}
 # 手前の待合室の屋根は、道路側の縁が画面で手前の車線の足元に少し掛かる（測った最小の c は docs/records/2026-12-27_stop-near-side.md）
 NEAR_ROOF_C = 0.73
 
@@ -181,8 +183,8 @@ class StationTest(unittest.TestCase):
                 px = im.convert("RGB").load()
             for row in (0, 1, SNOW_ROW, SNOW_ROW + 1):
                 for col in range(layouts_of(p)):
-                    # 手前の待合室の絵（前の絵の 1・4 行）。両側に待合室のあるバス停は全部の向き
-                    near = (col >= 8 or os.path.basename(p) == "bus_stop_both.yaml") and row in (1, SNOW_ROW + 1)
+                    # 手前の待合室の絵（前の絵の 1・4 行）。両側に待合室のある停留所は全部の向き
+                    near = (col >= 8 or os.path.basename(p)[:-5] in BOTH_SIDES) and row in (1, SNOW_ROW + 1)
                     limit = NEAR_ROOF_C if near else ds.LINE_NEAR - LIFT
                     bad = []
                     for y in range(256):
@@ -459,7 +461,7 @@ class StationTest(unittest.TestCase):
         with Image.open(sheet) as im:
             px = im.convert("RGB").load()
         for row in (0, 1, SNOW_ROW, SNOW_ROW + 1):
-            for col in range(LAYOUTS):
+            for col in range(NEAR_STOP_LAYOUTS["tram_stop"]):
                 side = -1 if col % 2 == 0 else 1
                 bad = []
                 for x in range(256):
@@ -493,7 +495,7 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
 
     def test_stop_roof_player_color(self):
-        """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵には無い。バス停の向き 8〜15 は手前の待合室なので、前の絵にあり後ろの絵には無い。道具の絵の屋根にもある（#1162）。"""
+        """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵には無い。バス停・路面電車の停留所の向き 8〜15 は手前の待合室なので、前の絵にあり後ろの絵には無い。道具の絵の屋根にもある（#1162）。"""
         from PIL import Image
         for name, folder, low, high in (("bus_stop", "road_stops", 400, 470), ("truck_stop", "road_stops", 300, 350),
                                         ("tram_stop", "tram_stops", 570, 650)):
@@ -515,18 +517,23 @@ class StationTest(unittest.TestCase):
                     body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
                     self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{name} {row} 行 {col} 列")
 
-    def test_bus_stop_both_is_made_of_bus_stop(self):
-        """両側に待合室のあるバス停の絵は、バス停の向き 0〜7 の後ろと向き 8〜15 の前の升と同じ（#1319）。"""
+    def test_both_sides_stops_are_made_of_their_stop(self):
+        """両側に待合室のある停留所の絵は、元の停留所の向き 0〜7 の後ろと向き 8〜15 の前の升と同じ（#1319・#1320）。"""
         from PIL import Image
-        base = os.path.join(ROOT, "objects", "station", "road_stops")
-        with Image.open(os.path.join(base, "bus_stop.png")) as one, Image.open(os.path.join(base, "bus_stop_both.png")) as both:
-            one, both = one.convert("RGB"), both.convert("RGB")
-            self.assertEqual(road_stop_script().both_sheet().tobytes(), both.tobytes(), "draw_stops.py を流し直していない")  # 道具の絵も比べる
-            for row, shift in ((0, 0), (1, 8), (SNOW_ROW, 0), (SNOW_ROW + 1, 8)):
-                for col in range(8):
-                    a = one.crop(((col + shift) * 256, row * 256, (col + shift + 1) * 256, (row + 1) * 256))
-                    b = both.crop((col * 256, row * 256, (col + 1) * 256, (row + 1) * 256))
-                    self.assertEqual(a.tobytes(), b.tobytes(), f"{row} 行 {col} 列")
+        for name, (folder, base_name) in BOTH_SIDES.items():
+            base = os.path.join(ROOT, "objects", "station", folder)
+            with Image.open(os.path.join(base, base_name + ".png")) as one, Image.open(os.path.join(base, name + ".png")) as both:
+                one, both = one.convert("RGB"), both.convert("RGB")
+                script = os.path.join(base, "draw_stops.py")
+                spec = importlib.util.spec_from_file_location(folder + "_draw_stops", script)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                self.assertEqual(mod.both_sheet().tobytes(), both.tobytes(), f"{script} を流し直していない")  # 道具の絵も比べる
+                for row, shift in ((0, 0), (1, 8), (SNOW_ROW, 0), (SNOW_ROW + 1, 8)):
+                    for col in range(8):
+                        a = one.crop(((col + shift) * 256, row * 256, (col + shift + 1) * 256, (row + 1) * 256))
+                        b = both.crop((col * 256, row * 256, (col + 1) * 256, (row + 1) * 256))
+                        self.assertEqual(a.tobytes(), b.tobytes(), f"{name} {row} 行 {col} 列")
 
     def test_stop_roof_no_player_color2(self):
         """停留所の屋根に会社の色2 は使わない（#1011。鉄道の駅と同じ作り）。"""
@@ -583,7 +590,7 @@ NIGHT_CELLS = {
     # 貨物の駅は 8 列（layout.py の FREIGHT_COLUMNS）。クレーンのある奥の 2 列（4・5）は、後ろの絵に灯りが無く前の絵にある
     "monorail_stops/monorail_freight_station": [["."] * 6 + ["Cw"] * 2, ["w", "w", "Cw", "Cw", "w", "w", ".", "."], ["."] * 8],
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
-    "road_stops/bus_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "road_stops/bus_stop_both": [["C"] * 8, ["C"] * 8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
+    "road_stops/bus_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "road_stops/bus_stop_both": [["C"] * 8, ["C"] * 8, _NONE8], "tram_stops/tram_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "tram_stops/tram_stop_both": [["C"] * 8, ["C"] * 8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
     "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_busy": [["Cw"] * 4, ["."] * 4, ["."] * 4],
@@ -718,7 +725,7 @@ class LevelTest(unittest.TestCase):
     """pak128 の同じ役の物に合わせた level（#349。docs/stations.md の「level の決め方」）。"""
 
     # quay の表の 6 はゲームでは 5（makeobj が type=dock の level を 1 引く）。桟橋の 5 にそろえて書き直さない
-    LEVELS = {"bus_stop": 2, "bus_stop_both": 4, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
+    LEVELS = {"bus_stop": 2, "bus_stop_both": 4, "tram_stop_both": 4, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
               "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "large_berth_busy": 5,
