@@ -282,3 +282,44 @@ function combo_9(x, y) {
   if (a.shape != null) return "高架の運河の形が欠けた: " + a.shape;
   return null;
 }
+
+// 10. 送電線: 変電所（発電側と受電側）・丁字・十字・曲がり・道と線路の交差・橋・トンネル
+// 交差の升は、道の上に送電線を重ねる。橋は道をまたぎ、トンネルは 2 段の丘を抜ける
+function power_line(x1, y1, x2, y2) { return line(way("powerline"), x1, y1, x2, y2); }
+function trafo(x, y) { local e = err(command_x(tool_build_transformer).work(pl, g(x, y))); return e == null ? null : "変電所 " + x + "," + y + ": " + e; }
+function power_at(x, y) { return at(x, y).find_object(mo_powerline) != null ? null : "升 " + x + "," + y + " に送電線が無い"; }
+function combo_10(x, y) {
+  local e = seq([
+    check_factory("pak256_coal_kraftwerk", x + 2, y + 2),
+    check_factory("pak256_coal_mine", x + 20, y + 10),
+    road_line("road_city", x + 9, y + 1, x + 9, y + 6),
+    road_line("rail", x + 15, y + 1, x + 15, y + 6),
+    trafo(x + 5, y + 3),
+    trafo(x + 20, y + 9),
+    power_line(x + 5, y + 3, x + 20, y + 3),
+    power_line(x + 20, y + 3, x + 20, y + 9),
+    power_line(x + 12, y + 3, x + 12, y + 9),
+    power_line(x + 10, y + 7, x + 14, y + 7),
+    road_line("road_city", x + 7, y + 12, x + 7, y + 16)
+  ]);
+  if (e != null) return e;
+  local d = bridge_desc_x("pak256_power_bridge");
+  if (!d.is_valid()) return "desc が無い";
+  local b = err(command_x.build_bridge(pl, c(x + 5, y + 14), c(x + 9, y + 14), d));
+  if (b != null) return "build_bridge: " + b;
+  return seq([
+    power_line(x + 2, y + 14, x + 5, y + 14),
+    power_line(x + 9, y + 14, x + 12, y + 14),
+    check_tunnel("pak256_power_tunnel", x + 2, y + 20),
+    power_line(x, y + 20, x + 4, y + 20),  // 口は check_tunnel の x の 2 升先と 6 升先
+    power_line(x + 8, y + 20, x + 10, y + 20),
+    // 道と線路と交わる升、丁字・十字・曲がりの升
+    power_at(x + 9, y + 3),
+    power_at(x + 15, y + 3),
+    power_at(x + 12, y + 3),
+    power_at(x + 12, y + 7),
+    power_at(x + 20, y + 3),
+    obj_is(x + 5, y + 14, mo_bridge, "power_bridge"),
+    obj_is(x + 4, y + 20, mo_tunnel, "power_tunnel")
+  ]);
+}

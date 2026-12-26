@@ -38,6 +38,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/airport/` | 滑走路・誘導路・空港の駅・格納庫と、誘導路の一方通行の標識。[airport.md](airport.md) | #155・#563 |
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
 | `objects/smoke/` | 煙（`obj=smoke`。煙突・車両・船）。[smoke.md](smoke.md) | #174 |
+| `objects/power/` | 送電線・橋・トンネル・地下の線と、変電所（`PowerSource`・`PowerDest`）。電線の高さと並びは `draw_power.py` と `power_layout.py` の先頭 | #1275 |
 | `objects/river/` | 川（`system_type=255` の水の道。3 段）。[config.md](config.md) の「川」 | #158 |
 | `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）・駅舎（`station_houses/`。#1086。絵は Blender）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
@@ -147,7 +148,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py` |
 | `test_cityrules.py` | `cityrules.tab` の街の規則が、狙った盤面で当てはまる・当てはまらないことの検査（[buildings.md](buildings.md)） |
 | `test_citycars.py` | 街の車の表と絵の検査（表がスクリプトの出力と同じか・決めた大きさ（1930 年の 3 台は手本の 2 倍）・年代ごとの組・8 方向の位置（外へ 2px・内へ 3px まで）・8 方向の絵が互いに違うこと・特別な色・訳。[vehicles.md](vehicles.md) の「街の車」。Pillow・PyYAML が要る） |
-| `test_trees.py` | 木の絵の高さ・幅が [trees.md](trees.md) の表の ±5% に収まり、特別な色が混じらないこと、全セルで透明でない画素が根元を含む 1 つの塊になる（幹と樹冠が離れない）こと、冬の針葉樹が雪の絵より緑を多く残すこと、描く側の値が文書・表・シート・モデルとそろうこと、表（.yaml）の気候・季節、各気候の木と `simuconf.tab` の食い違いの検査（Pillow・PyYAML が要る） |
+| `test_trees.py` | 木の絵の高さ・幅が [trees.md](trees.md) の表の ±5% に収まり、特別な色が混じらないこと、全セルで透明でない画素が根元を含む 1 つの塊になる（幹と樹冠が離れない）こと、冬の落葉樹に雪が無く、針葉樹の冬が夏の行を引くこと、描く側の値が文書・表・シート・モデルとそろうこと、表（.yaml）の気候・季節、各気候の木と `simuconf.tab` の食い違いの検査（Pillow・PyYAML が要る） |
 | `town_mix.py`・`town_mix_sets.yaml`・`test_town_mix.py` | 街の建物の組ごとに街を育て、種類ごとの棟数の割合・段の合計・隣が同じ絵の割合を数えて表にする道具（[buildings.md](buildings.md)。`game.py` の上。#1025・#1038）と、組の例、組を読む所と表にする所の検査（ゲームは起動しない） |
 | `tree_check.py` | 木を各気候・各季節でゲームに撮る道具（[trees.md](trees.md)。`game.py` の上）。気候の区画を作って林を置き、月を進めて夏・秋・冬・春を撮り、`--montage` で PR に付ける画像を並べる |
 | `test_stations.py` | 停留所・駅・港の表の検査（港は `PortTest`: 型・向きの数・シート・`draw_ports.py` が書く表と同じこと・`stations.md` に載ること。#154。大型の港は 1×5 の並び、升ごとの辺の種類、隣につながる脇の壁。#537。港の絵の会社の色と、道具の絵の元が `icon` の変種であること。#849）: `type: stop`・`waytype`（`road_stops/` は `road`、`rail_stops/` は `track`）・向き（道路・路面電車は 8、線路・モノレールの駅は 16 通り）の絵が PNG にあること、`stations.md` の表に全部載っていること、道路の停留所の絵が画面で道路の縁石より内側に掛からないこと（#115・#334）（Pillow が要る） |
@@ -234,6 +235,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_goods.py` | 本体が必ず求める貨物が表にあることの検査（[goods.md](goods.md)） |
 | `test_text.py` | `text/` の訳の表と街の名前の検査（下の「物の名前の訳と街の名前」） |
 | `test_gui.py` | GUI の絵の検査: 本体が求める物と、`menuconf.tab` が使う番号（[gui.md](gui.md)） |
+| `test_power.py` | 送電線の表・絵の検査（電線が升の辺でつながるか・架線と高架との高さ・変電所の止まっている絵と動いている絵。Pillow・PyYAML が要る） |
 | `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |

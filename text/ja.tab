@@ -434,7 +434,7 @@ pak256_canal_bridge
 pak256_canal_tunnel
 運河のトンネル
 pak256_canal_depot
-運河の車庫
+船の車庫
 pak256_monorail_track
 モノレール
 pak256_monorail_track_elev
@@ -509,6 +509,14 @@ pak256_pedestrian_woman
 女性の歩行者
 pak256_pedestrian_child
 子どもの歩行者
+pak256_powerline
+送電線
+pak256_power_bridge
+送電線の橋
+pak256_power_tunnel
+送電線のトンネル
+pak256_power_conduits
+地下の送電線
 pak256_river_30
 大きな川
 pak256_river_20

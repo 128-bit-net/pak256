@@ -11,7 +11,7 @@
             Message / Electricity / InTown / Passagiere / Post / Waren
     symbol  Happy / Unhappy / NoRoute / timelinesym / networksym / pausesym / fastforwardsym / station_type /
             CompassMap / CompassIso                                (無くても起動する小さい印。#568)
-    misc    RibiArrow / PowerSource / PowerDest / Construction / Sidewalk / TunnelTexture
+    misc    RibiArrow / Construction / Sidewalk / TunnelTexture
 
 アイコンの番号は config/menuconf.tab が使う番号。menuconf.tab を読んで、使われる番号だけ描く。
 OTRP の一覧の窓（dialog 37〜40。#611・#626）も menuconf.tab の一覧の段が使うので、ほかの番号と同じに読んで描く。
@@ -36,7 +36,7 @@ import gui_art  # noqa: E402  カーソルの中身
 import gui_icons  # noqa: E402  ツールバーのアイコンの絵
 import gui_symbols  # noqa: E402  画面の記号・枠・矢印
 import logo as logo_art  # noqa: E402  起動のロゴ（BigLogo・Logo）
-import tile_art  # noqa: E402  升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印
+import tile_art  # noqa: E402  升に敷く絵（歩道・岩肌・隠した建物の区画）
 
 COPYRIGHT = dg.COPYRIGHT
 ICON = 128          # アイコンの元の絵
@@ -323,17 +323,6 @@ def build_ribi_arrow(outdir):
               "一方通行などの向き。番号 = ribi（北 1・東 2・南 4・西 8 の和）。中心から通れる向きへ寄せた矢印。0 は空")
 
 
-def build_power(outdir):
-    # 本体は動作中の絵を番号 1 で引く（leitung2.cc）。0 = 止まっている（くすんだ色）、1 = 動いている
-    for fname, name, source in (("power_source", "PowerSource", True), ("power_dest", "PowerDest", False)):
-        s = Sheet(fname, 2, TILE, cols=2)
-        for frame in (0, 1):
-            s.put(frame, tile_art.power_mark(frame, source))
-        s.save(outdir)
-        write_dat(outdir, fname + ".dat", "misc", name, image_lines(s, {0: True, 1: True}, False), TILE,
-                  "発電所と使う側の印（送電網の表示）。0 止まっている・1 動いている")
-
-
 # ---------------------------------------------------------------- 記号（小さな絵。絵は gui_symbols.py）
 
 def build_symbols(outdir):
@@ -418,7 +407,6 @@ def main():
     build_sidewalk(outdir)
     build_tunnel(outdir)
     build_ribi_arrow(outdir)
-    build_power(outdir)
     build_symbols(outdir)
     print("書き出した:", outdir)
 

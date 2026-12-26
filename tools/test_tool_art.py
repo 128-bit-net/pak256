@@ -72,7 +72,7 @@ def icon_objects():
     for path in sorted(glob.glob(os.path.join(ROOT, "objects", "**", "*.yaml"), recursive=True)):
         with open(path, encoding="utf-8") as f:
             for t in yaml.safe_load_all(f):
-                if isinstance(t, dict) and t.get("obj") and t.get("icon"):
+                if isinstance(t, dict) and t.get("obj") and t.get("icon") not in (None, "", "-"):
                     size, folder = int(t.get("cell_size", CELL)), os.path.dirname(path)
                     refs = [v for k, n in t.items() if "image" in str(k).lower() for v in leaves(n)]
                     yield t["name"], kinds(cell(folder, v, size) for v in refs), cell(folder, t["icon"], size)

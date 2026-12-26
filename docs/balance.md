@@ -51,6 +51,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 - **`topspeed` は写さない**（車両の値を出したときの道の速さを変えないため。1.2）。
 - 車庫は、pak128 の `simuconf.tab` の車庫の値（`cost_depot_rail` 8500・`cost_depot_road` 7000・`cost_depot_ship` 9000。路面電車とモノレールは線路の値）と、維持費 `maintenance_building` 1800。`simuconf.tab` の建設費はクレジットで、dat には 100 倍の 850000・700000・900000 を書く。
 - 踏切に建設費と維持費は無い。速さは交わる 2 つの道の値を使う。
+- 送電線の 4 つ（下の表の `power*`。物は `objects/power/`）も同じ決まりで、pak128 の `infrastructure/powerlines/way-power_lines-128.dat` の値を写す。変電所の建設費 2500・維持費 100 は `config/simuconf.tab` の `cost_transformer`・`cost_maintain_transformer`（pak128 の値）。
 
 手本は pak128 のコミット `3e0530b2` の物。値の単位は dat のまま。収支への影響は [記録](records/2026-12-12_way-values.md)。
 
@@ -76,6 +77,10 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `monorail_track_elev` | `Suspended_Monorail_Track`（±10 年の物。懸垂式） | 210000 | 1500 |
 | `monorail_track_bridge` | 無い（pak128 にモノレールの橋が無い。値は高架と同じ） | 210000 | 1500 |
 | `monorail_track_tunnel` | 無い（pak128 にモノレールのトンネルが無い） | 120000 | 2400 |
+| `powerline` | `Powerline` | 35000 | 25 |
+| `power_bridge` | `PowerBridge` | 70000 | 700 |
+| `power_tunnel` | `PowerTunnel` | 100000 | 700 |
+| `power_conduits`（地下の線） | `PowerConduits` | 100000 | 700 |
 
 モノレールのトンネルは、手本が無いので前の値のままにした。このため、建設費は地上の桁より安い。
 

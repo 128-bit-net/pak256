@@ -90,7 +90,8 @@ COMBOS = ("道路の丁字・十字・行き止まりと、街の道路と街ど
           "踏切を 2 つ並べた物（複線）", "駅の並び（片側・両側・跨線橋・行き止まり・貨物を 2 線に。駅舎と架線）",
           "大きい空港の一式（滑走路の端・路肩・誘導路の十字と端・駐機場・ヘリの停車場 4 向き）", "川と運河をまたぐ橋、岸壁と港の隣どうし",
           "街の建物を道路沿いに並べた 1 角", "高架の道路・線路の曲がりと坂、トンネルの口",
-          "運河の橋から高架の運河へ上り下りする一続き（下の道路、船着き場）と、高架の運河の曲がり")
+          "運河の橋から高架の運河へ上り下りする一続き（下の道路、船着き場）と、高架の運河の曲がり",
+          "送電線の丁字・十字・曲がりと交差、橋、トンネル、変電所")
 COMBO_CROSSINGS = {3: ((6, 5), (6, 6), (15, 5), (15, 6))}  # 区画の中の踏切の升（読み込みのログと照らす）
 COMBO_HOUSE_COUNT = 12  # 街の 1 角に順に使う 1x1 の建物の数
 # 区画ごとのつなぎ目の升（区画の始まりからの x, y）。等倍の画面は、この升が全部入るように撮る
@@ -104,6 +105,7 @@ COMBO_JOINTS = {
     7: ((10, 9), (4, 9), (16, 9), (10, 4), (10, 15)),
     8: ((5, 2), (7, 4), (11, 5), (5, 8), (7, 10), (11, 11), (4, 15), (8, 15), (14, 15), (18, 15)),
     9: ((3, 4), (9, 4), (12, 4), (14, 4), (16, 4), (22, 4), (5, 10), (7, 12), (11, 13)),
+    10: ((5, 3), (9, 3), (12, 3), (15, 3), (12, 7), (20, 3), (20, 9), (5, 14), (9, 14), (4, 20), (8, 20)),
 }
 # 等倍（gui.set_zoom の 3。1 升 256px）の 1 画面に収める範囲。撮る中心からの x-y と x+y の差
 FULL_ZOOM, FULL_A, FULL_B = 3, 4, 4
@@ -1173,7 +1175,7 @@ def main():
     ap.add_argument("--prev", help="比べる前の版のタグ（例 v0.19.0）。無ければ 00 の区画は作らない")
     ap.add_argument("--pak", help="build/pak/ の代わりに入れる pak のフォルダ（配布の zip を展開した pak256/ など）")
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
-    ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c9。踏切の区画は crossing）を渡すと、その区画だけ。c だけを渡し、保存データがあれば、作り直さずに撮る")
+    ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c10。踏切の区画は crossing）を渡すと、その区画だけ。c だけを渡し、保存データがあれば、作り直さずに撮る")
     ap.add_argument("--night", action="store_true", help="組み合わせの区画を夜にして shots_night/ に撮る（--shots に c の番号だけを渡す）")
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
@@ -1210,7 +1212,7 @@ def main():
         a.shots = shot_sections(a.shots, rows)
     unknown = sorted(set(a.shots or ()) - {r["section"] for r in rows} - {f"c{n}" for n, _, _, _ in combos()})
     if unknown:
-        ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。全部の物の区画は 2 桁、組み合わせは c1〜c9）")
+        ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。全部の物の区画は 2 桁、組み合わせは c1〜c10）")
     ja = ja_names()
     name = save_name(a.version)
     sve = os.path.join(out, name + ".sve")
