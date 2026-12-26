@@ -5,6 +5,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 1958 年ごろの路線バス: 平らな前面・大きな窓・丸い屋根の縁。窓の下は会社の色1、窓から上は淡い灰、屋根は淡い灰色（元は下が赤、上がクリーム）。
 - 窓の下（下の赤の面と、窓の下の帯 1.2〜1.5m）は会社の色1 の面（#821。路面電車・モノレールと同じ「窓の下だけ」）。前 = 段 5、左右 = 段 4、後ろ = 段 3。
   窓から上の車体（元のクリーム）は淡い灰。帯は common.player_mat、下の赤は build の末尾の common.player_paint で会社の色にする。下に塗る色は灰色。
+- 屋根は低い四角の換気のふた 2 つと薄い継ぎ目 2 本（#1243。`roof_parts.roof_marks`）。後面に格子は描き足さない。
 - 扉は右側（進む向きの右）の前の端（前輪の前。帯を切って下まで）。左の側面の前は運転席の窓。窓は両側とも 6 枚。
 - 夜の灯り: 左右と後ろの窓・前照灯・尾灯を不透明の光る色にする（車体の外の光は昼にも見えるので置かない。docs/player-color.md「夜と灯りの色」）。
   光る窓は上の端の WIN_EDGE を元のガラスで残す。前の窓・運転席の横の窓・扉・行先表示は光らせない（昼の顔つきを変えず、扉が夜に一番明るくならないように）。
@@ -14,6 +15,7 @@ import litwin
 import vehicles as V
 from common import box, light_mat, mat, player_mat, player_paint
 from road_vehicle_parts import arch_wheel, base_materials, lin, paint, place, skirt
+from roof_parts import roof_marks
 from vehicle_parts import extrude_roof, roof_profile, side_y
 
 CELL = 256
@@ -37,6 +39,9 @@ RED = (176, 50, 44)
 UPPER = (208, 210, 212)             # 窓から上の車体（淡い灰。会社の色にしない）
 ROOF = (204, 206, 208)
 BAND = (128, 128, 132)
+SEAMS, SEAM_K = (-4.67, -8.23), 0.8  # 屋根の板の継ぎ目の x（窓の柱の位置）と濃さ（地の色の倍率。約 2px）（#1243）
+HATCHES = (-2.9, -9.95)             # 屋根の換気のふた（低い四角）の x
+HATCH = (0.42, 0.4, 0.1)            # ふたの前後の半分・左右の半分・屋根からの高さ
 
 
 # 塗りの彩度（sat）は、描くと前の PIL の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
@@ -46,7 +51,9 @@ def materials():
     # 昼の前照灯は淡い黄色の塗りを下地にする（灰色の小さい面では見えなかった）。夜に光る色は build の lit で足す
     m["lamp"] = mat("city_lampface", (0.92, 0.80, 0.42), rough=0.7, spec=0.2)
     m["cream"] = paint("city_cream", UPPER, gain=1.05, grime=0.0)
-    m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03))
+    m["roof"] = mat("city_roof", lin(ROOF, 1.08), rough=0.8, spec=0.25, noise=(2.0, 0.04), bump=(60, 0.03),
+                    base_node=roof_marks(lin(ROOF, 1.08), seams=SEAMS, seam_k=SEAM_K, half=0.12))
+    m["hatch"] = mat("city_hatch", (0.42, 0.415, 0.405), rough=0.7, spec=0.25)
     m["amber"] = mat("city_dest", (0.62, 0.42, 0.10), rough=0.4)
     m["chrome"] = mat("city_chrome", (0.55, 0.56, 0.58), rough=0.25, metal=0.9)
     for face, step in BAND_STEP.items():
@@ -65,6 +72,8 @@ def body(P, m):
     box("lower", -L, 0, -HW, HW, 0.45, BAND_Z[0] + 0.02, m["red"], bevel=0.04, parent=P)
     box("upper", -L, 0, -HW, HW, BAND_Z[1] - 0.02, EAVE, m["cream"], bevel=0.04, parent=P)
     extrude_roof("roof", roof_profile(HW - 0.02, EAVE - 0.06, H - EAVE + 0.06, 3.2), -L + 0.06, -0.06, m["roof"], P)
+    for k, x in enumerate(HATCHES):
+        box(f"hatch{k}", x - HATCH[0], x + HATCH[0], -HATCH[1], HATCH[1], H - 0.04, H + HATCH[2], m["hatch"], bevel=0.03, parent=P)
     skirt(P, m, 0.0, -L, HW, 0.02, 0.5, WHEELS, arch=0.72)
 
 
