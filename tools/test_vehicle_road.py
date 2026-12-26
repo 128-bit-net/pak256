@@ -317,6 +317,7 @@ class TestRoadVehicles(unittest.TestCase):
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         city, bus = by_name["pak256_city_bus"], by_name["pak256_bus"]
         self.assertEqual((bus["retire_year"], city["runningcost"]), (1963, 77))  # 収支の上限（L* 80% 以内）のため。#721
+        self.assertEqual((by_name["pak256_bus_1930"]["retire_year"], bus["intro_year"]), (1955, 1947))  # 後継の登場 + 8 年。#1290
 
     def test_player_color_band(self):
         # 会社の色の面（バスは窓の下。docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄り（車体全体は塗らない。窓から上は淡い灰。#821）

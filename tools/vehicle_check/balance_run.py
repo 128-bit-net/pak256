@@ -188,12 +188,12 @@ def ship(g, prod):
 
 
 def bus(g, prod):
-    """道路の旅客（#721）。road_stop_bus.nut の街 2 つ（東西 40 升）・バス停・車庫・--head の 1 台（省くと pak256_bus。トラックは除く）。"""
+    """道路の旅客（#721）。road_stop_bus.nut の街 2 つ（東西 40 升）・バス停・車庫・--head の 1 台（省くと pak256_bus_1930。トラックは除く）。"""
     nut = read("road_stop_bus.nut")
     assert "local ax = 60, ay = 60, bx = 100, by = 60;" in nut
     old = 'foreach (name in ["pak256_bus", "pak256_mail_truck"])'
     assert old in nut
-    nut = nut.replace(old, f'foreach (name in ["{RAIL_NAMES.get("head") or "pak256_bus"}"])')
+    nut = nut.replace(old, f'foreach (name in ["{RAIL_NAMES.get("head") or "pak256_bus_1930"}"])')
     result = g.sq(nut, timeout=120)
     print("[bus]", result, flush=True)
     if not result.rstrip().endswith("ok"):
@@ -325,7 +325,7 @@ def main(argv=None):
     ap.add_argument("--speed", type=int, default=64)
     ap.add_argument("--plane", default="pak256_airliner", help="air の場面で飛ばす機の名前")
     ap.add_argument("--ship", help="ship の場面の旅客船の名前（省くと pak256_ferry。pak256_large_ferry・pak256_liner など。貨物船は替えない。--year は、その船が買える年にする（pak256_liner は 1950 年から）")
-    ap.add_argument("--head", help="rail・rail1 の場面の先頭の車両の名前（省くと pak256_railcar）。bus の場面は走らせる 1 台（省くと pak256_bus）。wide の場面は広軌の 1 台（省くと pak256_wide_railcar_2）")
+    ap.add_argument("--head", help="rail・rail1 の場面の先頭の車両の名前（省くと pak256_railcar）。bus の場面は走らせる 1 台（省くと pak256_bus_1930。pak256_bus は --year 1947 以後）。wide の場面は広軌の 1 台（省くと pak256_wide_railcar_2）")
     ap.add_argument("--coach", help="rail の場面でつなぐ客車の名前（省くと pak256_railcar_trailer）")
     ap.add_argument("--consist", default=COACH_CONSIST["names"], help="coach の場面の編成（, で区切る。先頭が機関車か電動車）")
     ap.add_argument("--wide", type=int, default=0, help="coach の場面で 1 なら広軌の線路・駅・車庫で組む（広軌の機関車 + 客車。#733）")

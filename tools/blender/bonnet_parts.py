@@ -115,7 +115,7 @@ def bonnet_cab(P, m, hw, axle, wheel_r, top=2.5, grille="shell", fender_style="s
     r, rr = (0.10, 0.16), (0.10, 0.14)
     rings = [(z, plan(face(0, z), xr, chw, r, rr)) for z in (0.60, 0.90, 1.25, belt, 1.80, 2.0, eave)]
     rings += [(z, plan(face(0, eave) - d * 0.55, xr + d * 0.4, chw - d, r, rr)) for z, d in dome(eave, top, 0.34)[1:]]
-    stack("cab", rings, lambda x, y, z, k: "pc", dict(m, frame=m["frame"]), P)
+    stack("cab", rings, lambda x, y, z, k: "pc", m, P)
     for s in (-1, 1):
         y0, y1 = side_y(s, 0.09, 0.0, chw - 0.23)   # 間の柱は斜めの向きでも 1px
         face_panel(P, f"ws{s}", face, y0, y1, belt + 0.06, eave - 0.05, m["fglass"], 0.015)

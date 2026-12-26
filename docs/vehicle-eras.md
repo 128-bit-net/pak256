@@ -266,6 +266,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `railcar_2`・`railcar_trailer_2` | 同じ気動車の後継は無い（電車 2 形と機関車 + 客車が受ける） | 1985 年（収支の上限。#751） |
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`steel_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
+| `bus_1930` | `bus`（1947。#1290） | 後継の登場 + 8 年 = 1955 年（#1290） |
 | `bus`・`mail_truck` | 道路の順 1・2（`city_bus`・`post_truck`。済） | `bus` は 1963 年（#721）、`mail_truck` は 1965 年（#677） |
 | `coal_truck`・`log_truck`・`furniture_truck` | 道路の順 3（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960。済。#1088） | 順 3 の登場 + 8 年 = 1968 年（#1088） |
 | `tram` | 路面電車の順 1（`city_tram`、1955。済。#679） | 1963 年（#679） |
