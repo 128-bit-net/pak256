@@ -437,6 +437,8 @@ Image[3]=sidewalk.0.2
 
 ## 変更履歴
 
+- v0.22.0
+  - 送電の印（`PowerSource`・`PowerDest`）を、変電所の絵にしました（[#1275](https://github.com/128-bit-net/pak256/issues/1275)）。
 - v0.20.0
   - 目印の絵を、升いっぱいの赤い枠から、升の中央に立つ赤い看板に替えました（[#1226](https://github.com/128-bit-net/pak256/issues/1226)）。
   - 主ツールバーに、経路を調べるボタンを足し、停留所の道具などをメニューに足しました（[#1219](https://github.com/128-bit-net/pak256/issues/1219)）。
