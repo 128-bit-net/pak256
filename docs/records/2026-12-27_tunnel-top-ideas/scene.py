@@ -23,6 +23,7 @@ TUNNEL = "infra/rail/pak256_rail_tunnel/pak256_rail_tunnel"
 # 口の向き（dat のキー。高い側の方角）→ 坂の升の角の高さ (sw, se, ne, nw)
 SLOPE = {"n": (0, 0, 2, 2), "s": (2, 2, 0, 0), "e": (0, 2, 2, 0), "w": (2, 0, 0, 2)}
 OUTWARD = {"n": (0, 1), "s": (0, -1), "e": (-1, 0), "w": (1, 0)}  # 口の外の隣の升
+DIRECTIONS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")  # 車両のシートの向きの並び（tools/vehicles.py と同じ）
 COLUMN = {"n": 2, "s": 3, "e": 4, "w": 5}
 # 2 本並べたとき、座標の小さい方・大きい方の升が使う端の絵（l は、口から入る向きで見て右の隣に坑口がある絵）
 PAIR_ENDS = {"n": "lr", "s": "rl", "e": "lr", "w": "rl"}
@@ -99,7 +100,7 @@ class Land:
                 self.c.put(pair[1], i, j, z, dx=-128, dy=-64)
             for ti, tj, name, age, dx, dy in self.trees:
                 if (ti, tj) == (i, j):
-                    self.c.put(tree(self.kind, name, age), i, j, z + self.lift(i, j, dx, dy), dx=dx, dy=dy)
+                    self.c.put(tree(self.kind, name, age), i, j, z, dx=dx, dy=dy - round(32 * self.lift(i, j, dx, dy)))
         return self.c.im
 
     def lift(self, i, j, dx, dy):

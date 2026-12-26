@@ -104,11 +104,15 @@ def prism(name, d, outline, s0, s1, mat):
 def low_wall(d, opened, snow):
     """案 C の正面の壁: 部品を、両端で下がる縁の下・奥行き DEEP で切り、縁に沿う薄い笠石を載せる"""
     drop("portal_coping", "portal_fade", "portal_earth", "portal_stone", "portal_tuft", "deck_shade")
-    knots = [-TILE / 2, *([] if -1 in opened else [-F.WING]), *([] if 1 in opened else [F.WING]), TILE / 2]
+    # 隣に坑口のある側は、境の向こうの続きまで置く（自分の絵に、屋根の厚みの分だけ続きの画素が入る）
+    knots = [-F.BEYOND if -1 in opened else -TILE / 2, *([] if -1 in opened else [-F.WING]), *([] if 1 in opened else [F.WING]), F.BEYOND if 1 in opened else TILE / 2]
     line = [(t, float(F.wall_top(t, opened))) for t in knots]
     plain = G["material"](*G["_M_WALL"])
+    (t0, z0), (t1, z1), (t2, z2), (t3, z3) = line[0], line[1], line[-2], line[-1]  # 切る形は、縁の線を升の外まで延ばす
+    first, last = (t0 - 1, z0 - (z1 - z0) / (t1 - t0)), (t3 + 1, z3 + (z3 - z2) / (t3 - t2))
+    under = [(first[0], -1), *[(t, z - 0.10) for t, z in (first, *line[1:-1], last)], (last[0], -1)]
     for ob in bodies():
-        keep = prism("keep", d, [(-6, -1), *[(t * (1.2 if abs(t) == TILE / 2 else 1), z - 0.05) for t, z in line], (6, -1)], -0.5, F.DEEP, plain)
+        keep = prism("keep", d, under, -0.5, F.DEEP, plain)
         mod = ob.modifiers.new("keep", "BOOLEAN")
         mod.operation, mod.solver, mod.object = "INTERSECT", "EXACT", keep
         _apply_modifier(ob, mod)
@@ -118,11 +122,11 @@ def low_wall(d, opened, snow):
         from ami_way_concrete import snowed
         stone = snowed(stone, "top_ideas_stone_snow", rgb=look.SNOW_RIM)
     for i, ((t0, z0), (t1, z1)) in enumerate(zip(line, line[1:])):
-        prism(f"low_coping_{i}", d, [(t0, z0 - 0.26), (t0, z0 + 0.0), (t1, z1 + 0.0), (t1, z1 - 0.26)], -0.03, F.DEEP, stone())
+        prism(f"low_coping_{i}", d, [(t0, z0 - 0.24), (t0, z0 + 0.0), (t1, z1 + 0.0), (t1, z1 - 0.24)], -0.03, F.DEEP, stone())
 
 
 def mound(d, opened):
-    s, t = np.meshgrid(np.linspace(F.DEEP * 0.55, TILE, 240), np.linspace(-TILE / 2, TILE / 2, 241), indexing="ij")
+    s, t = np.meshgrid(np.linspace(F.DEEP * 0.55, TILE, 240), np.linspace(-F.BEYOND if -1 in opened else -TILE / 2, F.BEYOND if 1 in opened else TILE / 2, 241), indexing="ij")
     x, y = world(d, s, t)
     z, _ = F.mound(s, t, x, y, opened)
     n, m = x.shape

@@ -19,10 +19,14 @@ from PIL import Image
 import scene as S
 import shape as F
 
+sys.path.insert(0, os.path.join(S.ROOT, "tools"))
+import greys  # noqa: E402
+from specialcolors import SPECIAL  # noqa: E402
+
 CLEAR = (231, 255, 255)
 DIRS = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
 CAR_W, CAR_H, CAR_S = 4.0 / 2.64, 7.6 / 2.64, 8.8  # 車両の空間（tools/ami_way_blender.py の TUNNEL_CLEARANCE）と、口の升で車両が届く奥行き
-LOOKS = {"a": ("a", "soil"), "b": ("b", "soil"), "c": ("c", "soil"), "c_green": ("c", "green"), "a_green": ("a", "green"), "b_green": ("b", "green")}
+LOOKS = {"a": ("a", "soil"), "b": ("b", "soil"), "c": ("c", "soil"), "c_green": ("c", "green")}
 COL, ROW = np.meshgrid(np.arange(512) + 0.5, np.arange(512) + 0.5)
 
 
@@ -83,11 +87,11 @@ def texture(kind):
             cells.append(raw_cell(13, face)[64:320, 128:384, :3])
             masks.append(((s > F.DEEP + 0.55) & (s < 9.9) & (abs(t) < 5.02) & (raw_cell(13, face)[..., 3] > 0))[64:320, 128:384])
         return lattice(cells, masks)
-    if kind == "dry":  # 縁の草: 温帯の草の模様を、どの気候でも浮きにくい枯れた黄緑へ寄せる
+    if kind == "dry":  # 縁の草: 温帯の草の模様を、どの気候でも浮きにくい枯れた黄土色へ寄せる
         g = texture("temperate")
         light = g @ (0.30, 0.59, 0.11)
-        tone = np.array((137, 127, 88)) * (light / light.mean())[..., None] ** 0.9
-        return 0.16 * g + 0.84 * tone
+        tone = np.array((142, 128, 92)) * (light / light.mean())[..., None] ** 0.9
+        return 0.12 * g + 0.88 * tone
     return S.W.texture("new", kind) * 8.0 + 4
 
 
@@ -115,6 +119,25 @@ def grow(m, n=1):
     return m
 
 
+def painted(layer):
+    """Blender で描いた壁の色（0〜255）。灰色は、8 段きざみでまだらにならない値へそろえる（本番の道具と同じ）"""
+    return greys.level_steps(np.clip(layer[..., :3] * 255 + 0.5, 0, 255).astype(np.uint8)).astype(float)
+
+
+def tidy(m, keep):
+    """1〜2 画素の飛び地と穴、細い舌を消す（5×5 の多数決を 2 回）。keep は残す画素"""
+    for _ in range(2):
+        n = sum(np.roll(m, (i, j), (0, 1)).astype(int) for i in range(-2, 3) for j in range(-2, 3))
+        m = np.where(m, n >= 11, n >= 15) | keep
+    # 小さい穴をふさぐ: 絵から 3 画素より離れた所と、そこから 14 画素のうちにつながる所だけを外とみなす
+    free = ~m
+    out = ~grow(m, 3)
+    for _ in range(14):
+        out = grow(out) & free
+    m = ~out
+    return m
+
+
 # ---------------------------------------------------------------- 1 升
 class Cell:
     def __init__(self, face, end):
@@ -127,30 +150,40 @@ class Cell:
         self.x, self.y, self.z = (self.p["old_pos"][..., i] for i in range(3))
         self.s, self.t = along(face, self.x, self.y)
         solid = self.p["old_pos"][..., 3] > 0.5
-        side = np.zeros_like(solid)
+        front = raw_cell(self.row + 1, face)[..., 3] > 0
+        side, joint = np.zeros_like(solid), np.zeros_like(solid)
         for u in (1, -1):
             if u not in self.opened:
                 side |= self.t * u > 4.97
+            else:  # 隣との境の切り口（屋根の厚み）。今の絵では、隣の上の面の続きが写る
+                joint |= (self.t * u > 4.97) & (self.z > 3.0)
         self.face_px = solid & (self.s < 0.06) & (self.z < F.TOP + 0.10)
-        self.outer = solid & ((self.z > F.TOP - 0.02) | side | self.face_px)
+        self.side = solid & side & (self.z < F.TOP - 0.02) & ~self.face_px
+        self.top = ((solid & ((self.z > F.TOP - 0.02) | (self.s > 9.97) | joint)) | (front & ~solid)) & ~self.face_px & ~self.side
+        self.outer = self.top | self.side | self.face_px
         # 今の手前の絵が隠している、車両の届く画素
-        front = raw_cell(self.row + 1, face)[..., 3] > 0
         self.need = (car(face, 0.0, CAR_S) > 0) & front
         self.lane = car(face, -5.0, 10.0)  # 手前と奥に分けるときの車両の空間（AMI の _split_portal と同じ）
 
-    def write(self, out, snow, color, shown, z):
-        """color・shown（新しく塗る画素）・z（その面の高さ）を、置き場の絵の外の面と入れ替えて out に書く"""
+    def write(self, out, snow, color, shown, z, keep):
+        """color・shown（新しく塗る画素）・z（その面の高さ）を、置き場の絵の外の面と入れ替えて out に書く。
+        keep は、置き場の絵の色のままにした画素"""
         c = S.COLUMN[self.face]
         for k in (0, 1):
             cell = raw_cell(self.row + 2 * snow + k, self.face).copy()
             old = cell[..., 3] > 0
-            swap = old & (self.outer | (raw_cell(self.row + 2 * snow + 1, self.face)[..., 3] > 0))
+            swap = old & self.outer & ~keep  # keep は、奥の絵も手前の絵も元の画素のまま
             cell[swap, 3] = 0
             put = swap & shown
             if k:
                 put &= ~(self.lane > z + 0.02)
+            # 新しく塗る画素の灰色は、8 段きざみでまだらにならない値へそろえる
+            level = greys.level_steps(np.clip(color, 0, 255).astype(np.uint8))
+            color = np.where(put[..., None], level, color)
             cell[put, :3], cell[put, 3] = np.clip(color[put], 0, 255), 255
             rgb = cell[..., :3].copy()
+            code = rgb[..., 0].astype(int) << 16 | rgb[..., 1].astype(int) << 8 | rgb[..., 2]
+            rgb[..., 2][put & np.isin(code, list(SPECIAL))] ^= 1  # 本体が読み替える色を 1 だけ外す
             rgb[cell[..., 3] == 0] = CLEAR
             r = self.row + 2 * snow + k
             out[r * 512:r * 512 + 512, c * 512:c * 512 + 512] = rgb
@@ -159,7 +192,7 @@ class Cell:
 def mixed(tone, snow, x, y, bare, fringe):
     """土と草の模様を混ぜる。bare は土の見える度合い、fringe は縁の草の度合い（0〜1）。混ぜ目は半透明にせず、画素ごとにどちらかにする"""
     if snow:
-        return pattern("arctic")
+        return pattern("arctic")  # 明るさを掛けた後に、write が灰色の段をそろえる
     grain = 0.5 * F.field(x, y, 47, 91) + 0.5 * F.field(x, y, 97, 92)
     main, other, share = ("temperate", "soil", bare) if tone == "green" else ("soil", "dry", fringe)
     return np.where((grain < 0.5 + (share - 0.5) * 0.9)[..., None], pattern(other), pattern(main))
@@ -169,7 +202,7 @@ def box_wall(cell, snow):
     """今の壁と側面（置き場の絵）。笠石のあった所は、笠石を外して描いた壁にする"""
     old = np.where((raw_cell(cell.row + 2 * snow + 1, cell.face)[..., 3] > 0)[..., None], raw_cell(cell.row + 2 * snow + 1, cell.face)[..., :3],
                    raw_cell(cell.row + 2 * snow, cell.face)[..., :3]).astype(float)
-    new = cell.p["a_wall"][..., :3] * 255
+    new = painted(cell.p["a_wall"])
     return np.where((cell.z > F.TOP - 0.36)[..., None], new, old)
 
 
@@ -177,7 +210,7 @@ def idea_a(cell, tone, snow):
     """枠を消す: 笠石をやめ、縁を不ぞろいに崩して壁へ垂らす"""
     x, y = point(F.TOP)
     s, t = along(cell.face, x, y)
-    top = cell.outer & (cell.z > F.TOP - 0.02) & (s > -0.02) & (s < 10.02) & (abs(t) < 5.02)
+    top = cell.top
     wall = cell.outer & ~top
     # 壁の画素の、上の縁からの深さと、縁に沿った場所の垂れる長さ
     fx, fy = cell.x, cell.y
@@ -201,8 +234,8 @@ def idea_a(cell, tone, snow):
     soil = mixed(tone, snow, np.where(drape, fx, x), np.where(drape, fy, y), np.where(drape, 0.55, 0.9 * (1 - F.ease(edge + rag, 0.1, 1.0))), fringe)
     color = np.where((top | drape)[..., None], soil * shade[..., None], box_wall(cell, snow) * np.where(under, 0.72, 1.0)[..., None])
     back = 10 - s + 0.55 * rag < 0.30  # 奥の縁は、坂の地面の側へ不ぞろいに抜く
-    shown = (top & ~(back & ~cell.need)) | wall
-    return color, shown, np.where(top, F.TOP, cell.z)
+    shown = top & tidy(~back, cell.need | wall) | wall
+    return color, shown, np.where(top, F.TOP, cell.z), wall & (depth > 1.5)
 
 
 def patch(cell, need, size):
@@ -230,7 +263,7 @@ def idea_b(cell, tone, snow):
         keep &= inner & (cell.z > F.TOP - 0.35)
     # 奥を向く口では、笠石が宙に浮かないように、壁の高さまでを土でふさぐ
     need = (cell.need | ((car(cell.face, 0.0, CAR_S, F.TOP) > 0) & cell.outer & (cell.face in "se"))) & ~keep
-    earth = patch(cell, need, 9) & ~keep & cell.outer & ~cell.face_px
+    earth = patch(cell, need, 9) & ~keep & cell.outer & (~cell.face_px | need)
     core = need & ~grow(~need & ~keep, 5)
     fringe = np.where(core, 0.15, 0.9)
     soil = mixed(tone, snow, x, y, np.where(core, 0.1, 0.5), fringe)
@@ -239,7 +272,7 @@ def idea_b(cell, tone, snow):
     old = raw_cell(cell.row + 2 * snow, cell.face)[..., :3].astype(float)
     front = raw_cell(cell.row + 2 * snow + 1, cell.face)
     old = np.where((front[..., 3] > 0)[..., None], front[..., :3], old)
-    return np.where(keep[..., None], old, soil * shade), keep | earth, np.where(keep, cell.z, F.TOP)
+    return np.where(keep[..., None], old, soil * shade), keep | earth, np.where(keep, cell.z, F.TOP), keep
 
 
 def idea_c(cell, tone, snow):
@@ -261,29 +294,38 @@ def idea_c(cell, tone, snow):
     _, above = F.mound(s, t, x, y, cell.opened)
     rag = F.ragged(x, y)
     soft = above + 0.55 * rag
-    earth = hill & (soft > 0.16)
+    for u in (1, -1):  # 両脇の端は、奥ほど細くなるように削る
+        if u not in cell.opened:
+            soft = soft - 0.45 * F.ease(t * u, 3.4, 4.9) * F.ease(s, 3.0, 7.0)
+    if cell.face in "se":  # 上の平地が手前に来る向きでは、平地の縁まで土を続ける（坂の地面が細い線で残らないように）
+        mid = np.all([t * u < 3.0 for u in (1, -1) if u not in cell.opened], axis=0)
+        soft = np.where((s > 8.7) & mid, np.maximum(soft, 0.3), soft)
+    earth = tidy(hill & (soft > 0.16), is_wall)
     lost = cell.need & cell.outer & ~is_wall & ~earth
     earth |= patch(cell, lost, 3) & cell.outer & ~is_wall
     shade = relief(height, x, y)
     # 壁の後ろのきわと、土の裾はわずかに暗い
     top = F.wall_top(t, cell.opened)
     shade = shade * (1 - 0.16 * (1 - F.ease(s, F.DEEP, 1.3)) * (z < top + 0.1))
-    if not snow:
+    if snow:
+        shade = 1 + (shade - 1) * 0.80  # 白い地面では陰が強く見えるので、日陰の坂の雪の明るさまでにとどめる
+    else:
         shade = shade * (0.93 + 0.14 * F.field(x, y, 15, 93))
     near = 1 - F.ease(s + 0.5 * rag, 0.5, 1.5)
     fringe = np.maximum(1 - F.ease(soft, 0.2, 1.5), 0.75 * near)
+    fringe = np.maximum(fringe, 0.60 * F.ease(F.field(x, y, 9, 95), 0.48, 0.75))  # 上にも枯れ草をまばらに
     bare = np.maximum(0.85 * near, 0.55 * F.ease(F.field(x, y, 19, 94), 0.62, 0.8))
     soil = mixed(tone, snow, x, y, bare, fringe) * shade[..., None]
-    color = np.where(is_wall[..., None], wall[..., :3] * 255, soil)
+    color = np.where(is_wall[..., None], painted(wall), soil)
     # 正面の壁の、上の縁より下は、置き場の絵の画素のまま
     same = is_wall & cell.face_px & (wp[..., 2] < F.wall_top(wt, cell.opened) - 0.34)
     now = raw_cell(cell.row + 2 * snow, cell.face)
     color = np.where((same & (now[..., 3] > 0))[..., None], now[..., :3], color)
     # 笠石に、後ろから草がまばらにかぶる
-    spill = is_wall & (ws > 0.02) & (wp[..., 2] > F.wall_top(wt, cell.opened) - 0.05) & (F.ragged(wp[..., 0], wp[..., 1]) + 1.6 * (ws - F.DEEP) > -0.02)
+    spill = is_wall & (abs(wt) < 4.93) & (ws > 0.02) & (wp[..., 2] > F.wall_top(wt, cell.opened) - 0.05) & (F.ragged(wp[..., 0], wp[..., 1]) + 1.6 * (ws - F.DEEP) > -0.02)
     grass = mixed(tone, snow, wp[..., 0], wp[..., 1], np.full_like(s, 0.4), np.full_like(s, 1.0))
     color = np.where(spill[..., None], grass, color)
-    return color, is_wall | earth, np.where(is_wall, wp[..., 2], z)
+    return color, is_wall | earth, np.where(is_wall, wp[..., 2], z), same
 
 
 def main(names):
@@ -303,4 +345,4 @@ def build(cells, name):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:] or list(LOOKS)))
+    sys.exit(main(sys.argv[1:] or ["a", "b", "c", "c_green"]))

@@ -13,7 +13,7 @@ from PIL import Image
 
 import scene as S
 
-NAMES = {"now": "今の絵", "a": "案 A 枠を消す", "b": "案 B 下の地面を見せる", "c": "案 C 坂に沿わせる", "c_green": "案 C（草の色）", "a_green": "案 A（草の色）"}
+NAMES = {"now": "今の絵", "a": "案 A 枠を消す", "b": "案 B 下の地面を見せる", "c": "案 C 坂に沿わせる", "c_green": "案 C（草の色）"}
 BEST = "c"
 # 丘の 4 辺に口を 1 つずつ。手前を向く口は南（n）と東（w）、奥を向く口は北（s）と西（e）
 ONE = {(1, 4): ("n", ""), (4, 1): ("w", ""), (2, -1): ("s", ""), (-1, 2): ("e", "")}
@@ -81,7 +81,7 @@ def grove(kind):
 def job_trees():
     trees = grove("temperate")
     ims = [(NAMES[k], one(k, trees=trees)[60:760, 0:1100]) for k in ("now", BEST)]
-    both = [(t, np.concatenate([im[330:640, :330], im[330:640, 770:]], 1)) for t, im in ims] + [("", np.concatenate([im[60:330, :330], im[60:330, 770:]], 1)) for _, im in ims]
+    both = [(t, np.concatenate([im[330:640, :330], im[330:640, 770:]], 1)) for t, im in ims] + [("", np.concatenate([im[30:340, :330], im[30:340, 770:]], 1)) for _, im in ims]
     save(S.grid(both, 2), "trees_1x", True)
 
 
@@ -111,7 +111,7 @@ def pair(look, kind="temperate"):
     return S.Land(1360, 900, 680, 220, S.plateau(0, 0, 5, 5), mouths, look, kind).render()
 
 
-PAIR_CROPS = {"n": (20, 560), "w": (950, 560), "s": (950, 170), "e": (20, 170)}
+PAIR_CROPS = {"n": (20, 536), "w": (950, 536), "s": (950, 170), "e": (20, 170)}
 
 
 def job_pair():
@@ -138,6 +138,29 @@ def job_close():
         im = one(BEST, kind)
         rows += [("", S.zoom(cut(im, x + 10, y + 5, 262, 190), 3)) for x, y in (CROPS["n"], CROPS["s"])]
     save(S.grid(rows, 2), "idea_c_3x")
+
+
+def train(look, s):
+    """長さ 20m の電車の真ん中を、口の面から奥へ s（升 1 つが 10）の所に置いた丘"""
+    v = []
+    for (i, j), (face, _) in ONE.items():
+        di, dj = S.OUTWARD[face]
+        k = (5 - s) / 10
+        x, y = i + di * k, j + dj * k
+        im = S.W.sprite("objects/vehicle/rail/emu_2/emu_2.png", S.DIRECTIONS.index(face), 0, 512)
+        ti, tj = int(np.floor(x + 0.5)), int(np.floor(y + 0.5))
+        v.append((im, ti, tj, round((x - ti - y + tj) * 128) - 128, round((x - ti + y - tj) * 64) - 128))
+    return S.Land(1100, 760, 550, 190, S.plateau(0, 0, 4, 4), ONE, look).render(v)
+
+
+def job_train():
+    """電車が口を通る所。本体は真ん中が升の半分（s = 5）を過ぎると車両を消すので、そこまで"""
+    rows = []
+    for look in ("now", BEST):
+        for s in (-3, 2, 5):
+            im = train(look, s)
+            rows.append((f"{NAMES[look]}　口の面から {s * 2.64:.0f}m", np.concatenate([cut(im, x, y, 260, 230) for x, y in ((0, 430), (30, 170))], 1)))
+    save(S.grid(rows, 3, size=14), "train_1x", True)
 
 
 JOBS = {k[4:]: v for k, v in globals().items() if k.startswith("job_")}
