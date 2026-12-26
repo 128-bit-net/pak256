@@ -203,7 +203,7 @@ def build(variant): ...   # その変種の物を作る
 
 ## 船
 
-- 8 方向の RGBA。車両の拡大は掛けない（大型船は実物の 0.47 倍）。胴の真ん中が基準点、喫水線が z = 0。影は無い。会社の色の面は、船体の側面（喫水線の帯の上。色1）と煙突の本体（上の暗い帯を除く。色2）。下の色は灰（`parts_ship.UNDER`）。舷窓・錨の穴は `parts_ship.keep` で会社の色から守る。曲面なので `common.player_zone` を使う（下の「会社の色」）。[#822](https://github.com/128-bit-net/pak256/issues/822)
+- 8 方向の RGBA。車両の拡大は掛けない（大型船は実物の 0.47 倍）。胴の真ん中が基準点、喫水線が z = 0。影は無い。会社の色の面は、船体の側面（喫水線の帯の上。色1）と煙突の本体（上の暗い帯を除く。色2）。下の色は灰（`parts_ship.UNDER`）。舷窓・小型の 2 隻の錨の穴は `parts_ship.keep` で会社の色から守り、大型の 2 隻の錨の穴・錨・車の扉の枠と貨物船の錨は色1 の一番暗い段にする（`parts_ship.fittings` の `mark`）。曲面なので `common.player_zone` を使う（下の「会社の色」）。[#822](https://github.com/128-bit-net/pak256/issues/822)
 - `render.vehicle()` に `cell`（大型船は 768）と `rows`（貨物船は `("empty", "Kohle", "Eisenerz")`。モデルの変種は `"<行>_<向き>"`）を渡す。
 - 表（`.yaml`）は `objects/vehicle/water/draw_ships.py` が書く。大きさを変えるときは、表とモデルの定数の両方を直す。選んだ案と値は [art-style.md](art-style.md) の 9 章。
 

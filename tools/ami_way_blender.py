@@ -23,6 +23,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ami_way_canal_tunnel  # noqa: E402  運河のトンネルの水面（#1222）
 import ami_way_crossing  # noqa: E402  踏切と架線の部品（#955）
 import ami_way_deck  # noqa: E402  高架・橋・坑口の部品（#953）
 import ami_way_hooks  # noqa: E402
@@ -120,7 +121,8 @@ def monorail_parts(profile, setting):
 
 # 坑口を通る車両の空間の半幅と高さ（m）。車庫の入口の寸法（site/spec/canal-monorail-depot.md の「入口」）と同じ。
 # 道路の半幅だけは街どうしの道路の舗装の端 8.8 にする（追い越される車の外の端 8.73 が手前の絵に隠れないように。#438）
-TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8)}
+# 運河は水面と同じ半幅 9.5・高さ 8.0 にする（車庫の入口 6.0×7.4 の例外。#1222）
+TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (8.8, 5.8), "canal_tunnel": (9.5, 8.0)}
 
 
 # 広い坑口（#1007）の口の中を、口の面から奥へ行くほど暗くする度合い（AMI の tunnel_sheet の dark_floor）: (床の色, 夏, 雪)。夏と雪は
@@ -551,7 +553,7 @@ def tunnel_portal(name):
     import ami_way_portal
     # 線路（標準軌・狭軌・広軌）は石積み、道路とモノレールはコンクリート（#1027）
     dress = (ami_way_portal.monorail if SPEC["kind"] in ami_way_hooks.MONO_KINDS
-             else functools.partial(ami_way_deck.portal, stone=SPEC["kind"] == "tunnel"))
+             else functools.partial(ami_way_deck.portal, stone=SPEC["kind"] in ("tunnel", "canal_tunnel")))
     scope = R.tunnel_sheet.__globals__
     split, wall = scope["_split_portal"], scope["_M_WALL"]
     rgb = tuple(wall[1][1] * t for t in (1.0, 1.0, 0.90))  # 赤と緑をそろえた灰（8 段きざみで割れない。桁と同じ）
@@ -1149,6 +1151,16 @@ def canal_crossing(name):
     return draw_road
 
 
+def canal_tunnel(name, mask):
+    """運河の坑口（#1222）: 地面にそろう道路の坑口の描き方で、路面の代わりに水面を置く（ami_way_canal_tunnel.py）。名板は付けない。"""
+    R.tunnel_sheet.__globals__["_TUNNEL_PLATES"] = ()
+    checks = [ami_way_canal_tunnel.install(R, SPEC["look"], cell_face), tunnel_snow(), tunnel_mouth_walls(), tunnel_inside(road=True),
+              tunnel_portal(f"pak256_portal_{SPEC['kind']}")]
+    profile = catalog.profile("ami_road_trunk")  # 描き方の決まりだけを借りる（アイコンの札と、部品のまとまりの名前）
+    return lambda: (mask(lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(SPEC["kind"]))),
+                    [check() for check in checks])
+
+
 def deck_target(name, kind, mask):
     """橋・高架・坑口のシートを描く関数（部品は ami_way_deck.py。#953）。mask は、絵と部品のマスクを続けて描く関数。"""
     if kind in ("road_elevated", "road_bridge"):
@@ -1171,6 +1183,8 @@ def deck_target(name, kind, mask):
             switch_bed_on_rails()
         deck = ami_way_deck.install(R, profile, False, kind == "bridge")
         return lambda: (mask(lambda: R.track_sheet(name)), check(), deck(), piers())
+    if kind == "canal_tunnel":
+        return canal_tunnel(name, mask)
     if kind == "road_tunnel":
         profile = road_profile(name)
         surface = ami_way_surface.install_road(R, SPEC["look"], least=1) if "look" in SPEC else lambda: None  # 路面の材質（#988）。床の縁石や雪の差し替えより先に包む

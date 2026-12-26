@@ -4,6 +4,8 @@
   "canal.coping_t": 0.3,
   "canal.water_z": 0.0,
   "canal.wall_bottom": -1.85,
+  "tunnel.expressway_bore_half": 9.5,
+  "tunnel.bore_h": 8.0,
   "depot.canal.door_w": 12.0,
   "depot.canal.door_h": 7.4
 }

@@ -134,7 +134,7 @@ class KindTest(unittest.TestCase):
         self.assertEqual(ami_way.KINDS, {
             "road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
             "tunnel": ("drop",), "depot": (),
-            "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
+            "canal": (), "canal_tunnel": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
             "monorail_bridge": ("pillar",),
             "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
             "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
@@ -396,13 +396,16 @@ class CommittedTest(unittest.TestCase):
                         color = source.getpixel((way_col * ami_way.CELL_SIZE + wx, way_row * ami_way.CELL_SIZE + wy))
                         if color == (231, 255, 255):
                             continue
+                        if (name == "pak256_canal_tunnel" and color[2] - color[0] < 24
+                                and not ami_way_hooks.beyond_seam(face, x, y)):
+                            continue  # 運河の岸と笠石は、境の外の行だけ写す（海につないだとき、足元に岸の帯を出さない）
                         self.assertEqual(before.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y)), color,
                                          (name, face, season, x, y))
                         u, v = x + 0.5, y + 0.5
                         sides.add((u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0)
                     self.assertEqual(sides, {False, True}, (name, face, end, season))
             checked += 1
-        self.assertEqual(checked, 5)  # 線路・路面軌道・モノレール・狭軌・広軌
+        self.assertEqual(checked, 6)  # 線路・路面軌道・モノレール・狭軌・広軌・運河
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_gate_top_is_snowy(self):
@@ -1708,7 +1711,7 @@ class HooksTest(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "tools", "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (8.8, 5.8)}'):
+        for line in ('road_profile=profile, **tunnel_split(kind))', '"road_tunnel": (8.8, 5.8), "canal_tunnel": (9.5, 8.0)}'):
             self.assertIn(line, text)
         clear = (231, 255, 255)
         with Image.open(os.path.join(root, "infra", "road", "pak256_road_tunnel", "pak256_road_tunnel.png")) as im:
@@ -2244,6 +2247,14 @@ class RenderTest(IconFixture):
             outside = next(c[3] for c in self.calls if c[0] == "level" and c[1])
             self.assertIs(outside.func, ami_way_hooks.pave, name)
             self.assertEqual(outside.keywords, {"only": True, "lift": lift}, name)
+
+    def test_canal_tunnel_water_is_levelled(self):
+        """運河のトンネルの口の中の水面は、地上の運河と同じ段そろえを掛ける（#1222）"""
+        self.thing("pak256_canal_tunnel_x", {"kind": "canal_tunnel", "look": "stone"})
+        self.calls.clear()
+        with mock.patch.object(ami_way, "extend_mouths"):
+            self.finishing("pak256_canal_tunnel_x")
+        self.assertIs(next(c[3] for c in self.calls if c[0] == "level" and c[1]), ami_way_hooks.level_canal)
 
     def test_depot_sheet_is_not_drawn_here(self):
         """車庫の絵は objects/station/depots/blender/render_depots.py が描く（#956）。この道具はシートに触らず、描くスクリプトの名前を出す。"""
