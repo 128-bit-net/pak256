@@ -5,6 +5,7 @@
 - 案 A（[見本の記録](2026-12-26_old-furniture-store-ideas.md)）を `pak256_furniture_store_1900` として足した。登場 1836 年・引退 1940 年で、値は今の家具店と同じ。今の家具店の絵・名前・登場年は変えていない。
 - 描くのは `objects/industry/wood_chain/blender/render_furniture_store_b.py`、モデルは `furniture_store_b.py` と `parts_old_store.py`。
 - 音は付けていない。
+- 街灯の足元の淡い光は見本の作りのまま。街灯の光の濃さと半径をそろえる [#1288](https://github.com/128-bit-net/pak256/issues/1288) が main に入った後に、そろえる。
 
 ## 手前の縁の透け
 
