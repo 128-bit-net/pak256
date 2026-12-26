@@ -933,6 +933,27 @@ class PortTest(unittest.TestCase):
             self.assertEqual((a.get("intro_year"), b["intro_year"], b["name"]), (1900, 1950, a["name"] + "_busy"), base)
             self.assertEqual({k: v for k, v in b.items() if k not in skip}, {k: v for k, v in a.items() if k not in skip}, base)
 
+    def test_plain_quays_have_the_same_values(self):
+        """上屋の無い岸壁は、名前・コメント・絵の参照のほか、岸壁と同じ（#1289）。"""
+        skip = {"name", "icon", "cursor", "backimage"}
+        base = yaml.safe_load(open(os.path.join(self.DIR, "quay.yaml"), encoding="utf-8"))
+        for key in ("quay_plain", "quay_moor"):
+            d = yaml.safe_load(open(os.path.join(self.DIR, key + ".yaml"), encoding="utf-8"))
+            self.assertEqual(d["name"], "pak256_" + key)
+            self.assertEqual({k: v for k, v in d.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip}, key)
+
+    def test_moor_quay_snow_is_wider_in_the_middle(self):
+        """係船具の岸壁の雪は、升の中ほどの波が舗装の岸壁より浅い（雪の面が広い）。同じ波が升ごとに続かないように（#1289）。"""
+        from PIL import Image
+        white = {}
+        for key in ("quay_plain", "quay_moor"):
+            with Image.open(os.path.join(self.DIR, key + ".png")) as src:
+                im = src.convert("RGB")
+            white[key] = [sum(1 for px in im.crop((c * 256, SNOW_ROW * 256, c * 256 + 256, SNOW_ROW * 256 + 256)).get_flattened_data()
+                              if min(px) > 200) for c in range(4)]
+        for c in range(4):
+            self.assertGreater(white["quay_moor"][c] - white["quay_plain"][c], 500, (c, white))
+
     def test_tables_and_sheets(self):
         from PIL import Image
         mod = self.script()

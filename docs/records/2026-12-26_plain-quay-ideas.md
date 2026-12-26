@@ -2,6 +2,8 @@
 
 2026-12-26。[#1316](https://github.com/128-bit-net/pak256/issues/1316)（本番は [#1289](https://github.com/128-bit-net/pak256/issues/1289)）。クラウドで Blender（bpy、CPU）で描いた見本と、リポジトリの絵を重ねた図。ゲームは起動していない。今の絵・表・道具は変えていない。
 
+2026-12-27 追記: 本番は [quay_plain.py](../../objects/station/ports/blender/quay_plain.py)・[quay_moor.py](../../objects/station/ports/blender/quay_moor.py)。見本から変えた点は、パレットを置かないことと、係船具の升の雪の波を浅くしたこと。下の記録と図は見本の時点のもの。
+
 ## 見本
 
 | 見本 | 中身 | 灯 |
