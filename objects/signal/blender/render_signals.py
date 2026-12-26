@@ -1,10 +1,10 @@
-"""信号と標識 15 種の絵（PNG）を Blender で描いて、シートに組む（docs/signals.md・#856）。MIT License。
+"""信号と標識の絵（PNG）を Blender で描いて、シートに組む（docs/signals.md・#856）。MIT License。
 
 signals.py を描かせ、`objects/signal/<フォルダ>/<物>.png` に書く。表（.yaml）は rail_signal/draw_signal.py が書く（このスクリプトは書かない）。
 シートの並びは ../signal_layout.py。道具の絵とカーソルは、面が見える n の向きの青の絵から作る。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
-    python -X utf8 objects/signal/blender/render_signals.py                    # 15 種
+    python -X utf8 objects/signal/blender/render_signals.py                    # 全部
     python -X utf8 objects/signal/blender/render_signals.py rail_signal        # 名前を絞る
     python -X utf8 objects/signal/blender/render_signals.py rail_signal --style a --out build/try   # 別の案を、別の所へ
 CI では流さない。描き直して差が無いかは `tools/redraw_check.py --blender`。
@@ -26,7 +26,7 @@ import signal_layout as L  # noqa: E402
 import tool_art  # noqa: E402
 
 CELL = 256
-STYLE = "b"   # 本番の形（parts_signal.STYLES）。替えて流し直すと、15 種がもう一方の案になる
+STYLE = "b"   # 本番の形（parts_signal.STYLES）。替えて流し直すと、全部がもう一方の案になる
 SPECS = {s["key"]: s for s in L.SIGNALS}
 
 

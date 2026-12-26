@@ -1,4 +1,4 @@
-"""信号と標識 15 種の Blender モデル（#856）。MIT License。部品は parts_signal.py、位置と並びは ../signal_layout.py。
+"""信号と標識の Blender モデル（#856）。MIT License。部品は parts_signal.py、位置と並びは ../signal_layout.py。
 
 変種の名前は `<形>-<物>-<行>-<列>`（形は parts_signal.STYLES、行・列はシートのセル）。
 線路と形も位置も同じ物（モノレール・狭軌・広軌）と、状態で変わらない色灯の背中は、render_signals.py が描いた絵を使い回す。
