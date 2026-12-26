@@ -2,7 +2,7 @@
 
 リポジトリの直下で、先に tools/build.py を流してから:
     python -X utf8 docs/records/2026-12-26_screens-1269/loadshot.py <検証環境> <出力フォルダ>
-出力の f000.png から順に見て、大きいロゴが出ているコマを選ぶ。
+出力の f000.png から順に見て、大きいロゴが出ているコマを選ぶ。<出力フォルダ>/_w（実行ファイル・pak の写し）は残るので、済んだら消す。
 """
 import os
 import subprocess
