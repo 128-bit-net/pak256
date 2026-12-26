@@ -1,0 +1,76 @@
+# 送電線の橋。橋の上の升は本体が送電線の絵を描かないので、電線も橋の絵に入れる。この表と PNG は draw_power.py が書き出す。
+obj: bridge
+name: pak256_power_bridge
+copyright: pak256.LongScale チーム
+waytype: power
+cost: 70000
+maintenance: 700
+max_length: 6
+intro_year: 1900
+menupos: -10
+icon: "> power_bridge.0.2"
+cursor: power_bridge.0.3
+frontimage:
+  "ns": {0: power_bridge.0.0, 1: power_bridge.3.0}
+  "ew": {0: power_bridge.0.1, 1: power_bridge.3.1}
+backimage:
+  "ns": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "ew": {0: power_bridge.0.4, 1: power_bridge.0.4}
+frontstart:
+  "n": {0: power_bridge.1.0, 1: power_bridge.4.0}
+  "s": {0: power_bridge.1.1, 1: power_bridge.4.1}
+  "e": {0: power_bridge.1.2, 1: power_bridge.4.2}
+  "w": {0: power_bridge.1.3, 1: power_bridge.4.3}
+backstart:
+  "n": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "s": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "e": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "w": {0: power_bridge.0.4, 1: power_bridge.0.4}
+frontramp:
+  "n": {0: power_bridge.2.0, 1: power_bridge.5.0}
+  "s": {0: power_bridge.2.1, 1: power_bridge.5.1}
+  "e": {0: power_bridge.2.2, 1: power_bridge.5.2}
+  "w": {0: power_bridge.2.3, 1: power_bridge.5.3}
+backramp:
+  "n": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "s": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "e": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "w": {0: power_bridge.0.4, 1: power_bridge.0.4}
+frontimage2:
+  "ns": {0: power_bridge.0.0, 1: power_bridge.3.0}
+  "ew": {0: power_bridge.0.1, 1: power_bridge.3.1}
+backimage2:
+  "ns": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "ew": {0: power_bridge.0.4, 1: power_bridge.0.4}
+frontstart2:
+  "n": {0: power_bridge.1.0, 1: power_bridge.4.0}
+  "s": {0: power_bridge.1.1, 1: power_bridge.4.1}
+  "e": {0: power_bridge.1.2, 1: power_bridge.4.2}
+  "w": {0: power_bridge.1.3, 1: power_bridge.4.3}
+backstart2:
+  "n": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "s": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "e": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "w": {0: power_bridge.0.4, 1: power_bridge.0.4}
+frontramp2:
+  "n": {0: power_bridge.2.4, 1: power_bridge.5.4}
+  "s": {0: power_bridge.2.5, 1: power_bridge.5.5}
+  "e": {0: power_bridge.2.6, 1: power_bridge.5.6}
+  "w": {0: power_bridge.2.7, 1: power_bridge.5.7}
+backramp2:
+  "n": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "s": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "e": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "w": {0: power_bridge.0.4, 1: power_bridge.0.4}
+frontpillar:
+  "s": {0: power_bridge.0.5, 1: power_bridge.0.5}
+  "w": {0: power_bridge.0.5, 1: power_bridge.0.5}
+backpillar:
+  "s": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "w": {0: power_bridge.0.4, 1: power_bridge.0.4}
+frontpillar2:
+  "s": {0: power_bridge.0.5, 1: power_bridge.0.5}
+  "w": {0: power_bridge.0.5, 1: power_bridge.0.5}
+backpillar2:
+  "s": {0: power_bridge.0.4, 1: power_bridge.0.4}
+  "w": {0: power_bridge.0.4, 1: power_bridge.0.4}

@@ -1,4 +1,4 @@
-"""升に敷く絵（歩道・トンネルの岩肌・建物を隠したときの区画）と送電の印の部品（numpy と Pillow）。MIT License。
+"""升に敷く絵（歩道・トンネルの岩肌・建物を隠したときの区画）の部品（numpy と Pillow）。MIT License。
 
 draw_gui.py が読む。決まりと選んだ案は docs/gui.md の「升に敷く絵」。
 - 模様は、升の面の座標 (u, v)（0〜1。u は画面の右下、v は左下）の N×N の面で作る。どの面も u・v の両方で一周するので、
@@ -12,7 +12,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ground", "temperate"))
 import draw_ground as dg  # noqa: E402
@@ -240,33 +240,3 @@ def plot_ground():
 def plot(number):
     base, tint = PLOTS[number]
     return paint(sample(plot_ground()) * base, tint)
-
-
-# ---------------------------------------------------------------- 送電の印（案 A）
-
-BOLT = [(138, 158), (108, 198), (126, 198), (116, 232), (152, 186), (132, 186), (150, 158)]
-TRIANGLE = {True: [(168, 196), (180, 214), (156, 214)], False: [(168, 214), (180, 196), (156, 196)]}
-POWER = {(True, 1): (255, 206, 24), (True, 0): (136, 116, 40), (False, 1): (84, 190, 250), (False, 0): (52, 96, 128)}
-INK = np.array((30.0, 30, 34))
-
-
-def power_mark(frame, source):
-    """稲妻の印。source は発電所（右下の三角が上向き）、違えば使う側（下向き）。frame 0 は止まっている（くすんだ色）。
-    角の丸い濃い縁取りと、左上からの光のふくらみを付ける。"""
-    k = 8
-    im = Image.new("L", (TILE * k, TILE * k), 0)
-    d = ImageDraw.Draw(im)
-    for poly in (BOLT, TRIANGLE[source]):
-        d.polygon([(x * k + k / 2, y * k + k / 2) for x, y in poly], fill=255)
-    on = np.asarray(im.filter(ImageFilter.GaussianBlur(2.6 * k))) > 18
-    face = np.asarray(im, float) / 255
-    round_ = np.asarray(im.filter(ImageFilter.GaussianBlur(1.6 * k)), float) / 255
-    gy, gx = np.gradient(round_)
-    bevel = np.clip((gx * 0.75 + gy * 0.65) * k * 3.4, -1, 1)
-    y = (np.arange(TILE * k) / k)[:, None]
-    v = 1 + 0.30 * np.where(bevel > 0, bevel, bevel * 0.95) - 0.10 * (y - 195) / 37
-    body = np.clip(np.array(POWER[source, frame], float) * v[..., None] + 38 * np.clip(bevel, 0, 1)[..., None], 0, 255)
-    rgb = (INK + (body - INK) * face[..., None]) * on[..., None]
-    cover = on.reshape(TILE, k, TILE, k).mean((1, 3))
-    c = rgb.reshape(TILE, k, TILE, k, 3).mean((1, 3)) / np.maximum(cover, 1e-6)[..., None]
-    return cell(np.round(c), cover >= 0.5)

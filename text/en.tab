@@ -349,6 +349,14 @@ pak256_pedestrian_woman
 Pedestrian (woman)
 pak256_pedestrian_child
 Pedestrian (child)
+pak256_powerline
+Power line
+pak256_power_bridge
+Power line bridge
+pak256_power_tunnel
+Power line tunnel
+pak256_power_conduits
+Underground power line
 pak256_river_30
 Large River
 pak256_river_20

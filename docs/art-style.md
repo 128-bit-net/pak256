@@ -829,7 +829,7 @@ DC-10 級（`pak256_airliner_dc10`）・A300B4 級・777-300ER 級（`pak256_air
 |---|---|---|
 | 滑走路・誘導路・エプロン・路肩 | 案 A（整ったコンクリート）に、案 B の使い込みを弱めて足す（[#930](https://github.com/128-bit-net/pak256/issues/930) → [#940](https://github.com/128-bit-net/pak256/issues/940)） | [airport.md](airport.md) の「舗装の絵」 |
 | 一方通行の矢印 | 案 B の形と大きさ、白に細く暗い縁取り（[#931](https://github.com/128-bit-net/pak256/issues/931) → #940） | [airport.md](airport.md) の「物」 |
-| 歩道・岩肌・工事中・送電の印 | [案の記録](records/2026-12-22_small-parts-ideas.md)から選んだ物 | [gui.md](gui.md) の「升に敷く絵」 |
+| 歩道・岩肌・工事中 | [案の記録](records/2026-12-22_small-parts-ideas.md)から選んだ物 | [gui.md](gui.md) の「升に敷く絵」 |
 | 隠した建物の区画 | 案なし（描くときに決めた） | [gui.md](gui.md) の「升に敷く絵」 |
 | 崖の縁の柵 | 自然の升は案 A、建物の升は案 B | [ground.md](ground.md) |
 | 記号・選択の枠・矢印 | ツールバーのアイコンと同じ作風（#943） | [gui.md](gui.md) の「記号と枠の絵」と「置いた物」 |

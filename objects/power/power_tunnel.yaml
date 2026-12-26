@@ -1,0 +1,22 @@
+# 送電線のトンネル。口は 2 段の坂だけに出来る（本体の決まり）。この表と PNG は draw_power.py が書き出す。
+obj: tunnel
+name: pak256_power_tunnel
+copyright: pak256.LongScale チーム
+waytype: power
+way: pak256_power_conduits
+cost: 100000
+maintenance: 700
+intro_year: 1920
+menupos: -10
+icon: "> power_tunnel.0.4"
+cursor: power_tunnel.0.5
+frontimage:
+  "s": {0: power_tunnel.0.0, 1: power_tunnel.1.0}
+  "w": {0: power_tunnel.0.1, 1: power_tunnel.1.1}
+  "n": {0: power_tunnel.0.2, 1: power_tunnel.1.2}
+  "e": {0: power_tunnel.0.3, 1: power_tunnel.1.3}
+backimage:
+  "n": {0: "-", 1: "-"}
+  "e": {0: "-", 1: "-"}
+  "s": {0: "-", 1: "-"}
+  "w": {0: "-", 1: "-"}
