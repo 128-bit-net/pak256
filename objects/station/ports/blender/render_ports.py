@@ -1,10 +1,10 @@
-"""港 5 種の絵（PNG）を Blender で描いて、シートに組む（docs/stations.md の「港」・#849）。MIT License。
+"""港 7 種の絵（PNG）を Blender で描いて、シートに組む（docs/stations.md の「港」・#849）。MIT License。
 
 `<物>.py`（このフォルダ）を描かせ、`objects/station/ports/<物>.png` に書く。表（.yaml）は draw_ports.py が書く（このスクリプトは書かない）。
 シートの並びは draw_ports.py の先頭に書いた。道具の絵は `icon` の変種から作る。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
-    python -X utf8 objects/station/ports/blender/render_ports.py                 # 5 種
+    python -X utf8 objects/station/ports/blender/render_ports.py                 # 7 種
     python -X utf8 objects/station/ports/blender/render_ports.py pier quay       # 名前を絞る
     python -X utf8 objects/station/ports/blender/render_ports.py quay --variants 0 0_snow   # 試し（シートは書かず、--work に <変種>.png を書く）
 CI では流さない。
@@ -86,7 +86,7 @@ def places(key):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("keys", nargs="*", choices=list(PORTS), help="描く物（既定は 5 種）")
+    ap.add_argument("keys", nargs="*", choices=list(PORTS), help="描く物（既定は 7 種）")
     ap.add_argument("--blender", help="Blender の実行ファイル")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "ports"), help="途中の絵とログの置き場")
     ap.add_argument("--variants", nargs="+", help="試し: この変種だけを描き、シートは書かない")

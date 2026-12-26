@@ -99,7 +99,7 @@ COMBO_JOINTS = {
     3: ((6, 5), (6, 6), (15, 5), (15, 6)),
     4: ((4, 2), (6, 3), (16, 2), (18, 3), (4, 8), (6, 9), (13, 8), (21, 9), (4, 14), (6, 15)),
     5: ((2, 3), (21, 3), (11, 3), (11, 10), (3, 10), (19, 10), (5, 7), (11, 18), (5, 10), (17, 10), (11, 13), (13, 13), (19, 15), (17, 13), (16, 3), (15, 4), (17, 4), (16, 7)),
-    6: ((3, 4), (6, 4), (8, 4), (14, 4), (17, 4), (19, 4), (9, 11), (12, 11), (11, 19)),
+    6: ((3, 4), (6, 4), (8, 4), (14, 4), (17, 4), (19, 4), (9, 11), (12, 11), (13, 11), (11, 19)),
     7: ((10, 9), (4, 9), (16, 9), (10, 4), (10, 15)),
     8: ((5, 2), (7, 4), (11, 5), (5, 8), (7, 10), (11, 11), (4, 15), (8, 15), (14, 15), (18, 15)),
 }
@@ -686,17 +686,28 @@ def combo_rects():
 
 
 def snapshot(g, numbered):
-    """({升: 物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。"""
+    """({升: 物の並び}, {升: 街の車の数}, {編成の番号: (x, y, 車庫の中か)})。
+
+    数える間は一時停止する。1 回の呼び出しの間も世界は進み（約 430 ticks）、升の中を動く車を 0 台にも 2 台にも数えるため。
+    呼ぶ前から止まっていたときは、止まったまま残す。debug.pause() は切り替えでなく「止める」だけなので、
+    戻すのは debug.set_game_speed(1)（docs/game-check.md）。"""
     things, cars = {}, {}
     todo = [(k, r) for k, r in numbered]
     queries = [cell_query(todo[at:at + BATCH * 2]) for at in range(0, len(todo), BATCH * 2)]
     queries.append(cell_query([], combo_rects()))
-    for query in queries:
-        for line in g.sq(query, timeout=300).split("\n"):
-            if line:
-                k, b, n = line.split("|")
-                things[k], cars[k] = sorted(e for e in b.split(";") if e), int(n)
-    return things, cars, convoy_state(g)
+    was_paused = g.sq("return debug.is_paused() ? 1 : 0") == "1"
+    try:
+        if not was_paused:
+            g.sq("debug.pause(); return 1")
+        for query in queries:
+            for line in g.sq(query, timeout=300).split("\n"):
+                if line:
+                    k, b, n = line.split("|")
+                    things[k], cars[k] = sorted(e for e in b.split(";") if e), int(n)
+        return things, cars, convoy_state(g)
+    finally:
+        if not was_paused:
+            g.sq("debug.set_game_speed(1); return 1")
 
 
 def cell_name(rows, k):
@@ -705,7 +716,13 @@ def cell_name(rows, k):
 
 
 def compare(rows, before, after):
-    """開き直して進める前後の食い違いの文の並び。木は自然に生えるので、前にあった物が残ることだけを見る。"""
+    """開き直して進める前後の食い違いの文の並び。木は自然に生えるので、前にあった物が残ることだけを見る。
+
+    街の車は、置いた升（citycar の区画）で減っていないかだけを見る。ほかの升と組み合わせの区画では、街が出した車が
+    出入りし得る（推測。組み合わせ 7 で 0 台から 1 台になった車は見ていない）ので比べない。車の種類の名前は script から読めない（どの車も同じ名前を返す）ので、種類が消えた・化けたことは
+    読み込みのログ（check_citycar_log）で見る。街の車の寿命は保存データが持つ値が使われる（土台の flat_1024_left_3 の
+    default_citycar_life は 120。2026-12-26 に demo_citycar.read_values で読んだ）。置いてから確かめの終わり
+    （開き直して AGE_MONTHS = 12 か月）までには消えない。"""
     out = []
     for k, b in before[0].items():
         a = after[0].get(k, [])
@@ -714,7 +731,9 @@ def compare(rows, before, after):
         if lost or added:
             out.append(f"{cell_name(rows, k)} の物が変わった: 消えた {lost[:4]}・増えた {added[:4]}")
     for k, n in before[1].items():
-        if after[1].get(k, 0) != n:
+        if k.startswith("c") or rows[int(k.split("@")[0][1:])]["item"]["obj"] != "citycar":
+            continue
+        if after[1].get(k, 0) < n:
             out.append(f"{cell_name(rows, k)} の街の車が {n} 台から {after[1].get(k, 0)} 台になった")
     for i, pos in before[2].items():
         if after[2].get(i) != pos:
@@ -754,6 +773,12 @@ def check_crossing_log(text, expected):
     return out
 
 
+def check_citycar_log(text):
+    """読み込みのログに、街の車の種類が見つからない警告があれば文の並びを返す（本体は黙って別の種類に化けさせる）。"""
+    return [f"読み込みで街の車の種類が見つからない: {line.strip()}" for line in text.splitlines()
+            if "private_car_t::rdwr" in line]
+
+
 def load_env(env, dest, sve, exe=game.EXE):
     """保存データを開き直すための検証環境の写し（検証環境には書かない）。"""
     shutil.rmtree(dest, ignore_errors=True)
@@ -776,7 +801,8 @@ def reopen(a, sve, name, rows, numbered, crossings, saved_state):
         with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
                        rewrite_roads=False, extra_args=["-log", "1", "-debug", "3"]) as g:
             with open(os.path.join(g.work, "simu.log"), encoding="utf-8", errors="replace") as f:
-                problems = check_crossing_log(f.read(), crossings)
+                log = f.read()
+                problems = check_crossing_log(log, crossings) + check_citycar_log(log)
             before = snapshot(g, numbered)
             start, t0 = months(g), time.monotonic()
             while months(g) - start < AGE_MONTHS:
@@ -843,13 +869,16 @@ def combo_shots(g, shots, only=()):
 
 
 def shoot_combos(a, sve, name, out, only=()):
-    """保存データを開き直して、組み合わせの区画を撮る。駅・港・空港の名札は駅の屋根と停車場に重なるので消す。"""
-    shots = os.path.join(out, "shots")
+    """保存データを開き直して、組み合わせの区画を撮る。駅・港・空港の名札は駅の屋根と停車場に重なるので消す。
+    a.night なら夜にして shots_night/ に撮る（昼の画面は残す）。"""
+    shots = os.path.join(out, "shots_night" if a.night else "shots")
     os.makedirs(shots, exist_ok=True)
     dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "shoot"), sve)
     try:
         with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
-                       rewrite_roads=False, simuconf_extra=["show_names = 0"]) as g:
+                       rewrite_roads=False, simuconf_extra=["show_names = 0"], night=a.night) as g:
+            if a.night:
+                g.pause_at_night()  # 暗くなっていなければ、撮る前に止まる
             combo_shots(g, shots, only)
     finally:
         shutil.rmtree(dest, ignore_errors=True)
@@ -1138,6 +1167,7 @@ def main():
     ap.add_argument("--pak", help="build/pak/ の代わりに入れる pak のフォルダ（配布の zip を展開した pak256/ など）")
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
     ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c8。踏切の区画は crossing）を渡すと、その区画だけ。c だけを渡し、保存データがあれば、作り直さずに撮る")
+    ap.add_argument("--night", action="store_true", help="組み合わせの区画を夜にして shots_night/ に撮る（--shots に c の番号だけを渡す）")
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
@@ -1145,6 +1175,9 @@ def main():
         ap.error("--env と --port か、--plan が要る")
     if not re.fullmatch(r"\w[\w.\-]*", a.version):
         ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
+    if a.night and (a.plan or a.zip or a.check_zip or not a.shots
+                    or not all(re.fullmatch(r"c\d+", n) for n in a.shots)):
+        ap.error("--night は撮るときの組み合わせの区画だけ（--shots c1 c5 のように c の番号を渡す。--plan・--zip・--check-zip とは使わない）")
     if a.check_zip:
         return check_attachment(a)
     start = time.monotonic()

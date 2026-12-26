@@ -148,6 +148,7 @@ FOLDER = {
     "taxiway_shoulder_outer_nw": "taxiway_shoulder_outer", "taxiway_shoulder_outer_se": "taxiway_shoulder_outer",
     "runway_overrun": "runway_end", "approach_lights": "runway_end",
     "apron": "apron", "apron_line": "apron", "air_stop_large": "air_stop_large",
+    "air_stop_large_busy": "air_stop_large_busy",
     "hangar_3x3": "hangar_3x3", "hangar_3x3_bay": "hangar_3x3",
 }
 
@@ -755,6 +756,15 @@ STOPS = {
         note="大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り",
     ),
 }
+
+
+# 部品の入った別の種類（#1258）。性能は大型の駐機場と同じ
+assert "intro_year: 1900" in STOPS["air_stop_large"]["dat"]
+STOPS["air_stop_large_busy"] = dict(
+    STOPS["air_stop_large"], name="pak256_airport_large_busy",
+    dat=[x.replace("intro_year: 1900", "intro_year: 1950") for x in STOPS["air_stop_large"]["dat"]],
+    note="大型の駐機場（作業中）。大型の駐機場にけん引車と階段車を足した物",
+)
 
 
 def stop_table(key):

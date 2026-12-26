@@ -28,6 +28,7 @@
 | `pak256_apron` | `way` | `waytype: air`・`system_type: 0`（エプロン） | エプロン / Apron | 8000 | 100 | 15 | 20 | 1900 |
 | `pak256_apron_line` | `way` | `waytype: air`・`system_type: 0`（誘導線付きのエプロン） | 誘導線付きのエプロン / Apron with Guide Lines | 8000 | 100 | 17 | 20 | 1900 |
 | `pak256_airport_large` | `building` | `type: stop`・旅客と郵便・`level` 4 | 大型の駐機場 / Large Airport Stand | — | — | — | — | 1900 |
+| `pak256_airport_large_busy` | `building` | 同上（階段車とけん引車を足した絵） | 大型の駐機場（作業中） / Large Airport Stand (Servicing) | — | — | — | — | 1950 |
 | `pak256_hangar_3x3` | `building` | `type: extension`・3×3 升（口の升は空き）・`level` 1 | 3×3 の格納庫（建物） / 3x3 Hangar (building) | — | — | — | — | 1900 |
 | `pak256_hangar_3x3_bay` | `building` | `type: depot` | 3×3 の格納庫（車庫） / 3x3 Hangar (depot) | — | — | — | — | 1900 |
 | `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1900 |
@@ -122,7 +123,7 @@
 - 誘導線付きのエプロン（[#562](https://github.com/128-bit-net/pak256/issues/562)）は、舗装はエプロンと同じで、つながる向きに大型の誘導路と同じ黄色の線を描く。費用はエプロンと同じ。`topspeed` は 17 なので、エプロンに重ねて引くと線付きになる（逆は ctrl を押して引く）。ゲームの確かめは [記録](records/2026-12-16_apron-line.md)。
 - 小型の旅客機も胴の真ん中を基準点に描く（[#560](https://github.com/128-bit-net/pak256/issues/560)、判断 407。前は機首。[記録](records/2026-12-15_small-plane-pivot.md)）。止まる所は、北・西へ向かうと升の真ん中（機首 0.84・尾 0.16 で升に収まる）、南・東へ向かうと出口の辺（機首が行き止まりの先へ約 0.33 升出る）。停止線は、どの向きの駅でも升の中央（0.50。`draw_airport.py` の `STOP_AT`）に描き、黄色い線はそこで終える。大型の駐機場の「胴の真ん中が止まる所の印」も同じ（`draw_airport_large.py` の `REF_ALONG`）。[#1221](https://github.com/128-bit-net/pak256/issues/1221) までは止まる所に合わせて向きごとに描き分けていたので、南・東へ向かう機体の駅（誘導路が北・西の駅）では、機体は線より半升ほど先に止まる。機体の絵はずらさない（2026-12-26、#1221 の判断）: 飛行機の `emptyimage` をずらすと、停まる時だけにはできず、誘導路の角で半升跳び、滑走路と飛んでいる間の絵と影もずれる（下の「ヘリと貨物ドローンの絵の位置合わせ」と同じ仕組み）。格納庫の床の線は 0.90 のまま（モデルの `air_depot.py`。全部の向きで同じで、奥は建物の下に隠れる）。
 - 大型旅客機（胴の真ん中が基準点。判断 342）は、南・東から入ると 3×3 に収まり、北・西から入ると機首が 3×3 の外へ約 0.4 升出る（ゲームで確かめた。#525 の判断 342 のコメントの「北・西が収まる」は逆）（本体は、北・西へ向かう機体は基準点を升の真ん中で、南・東へ向かう機体は出ていく辺で止める。サイトの [飛行機・空港](https://128-bit-net.github.io/pak256/spec/air) の「大型の駐機場と格納庫」）。
-- 置き場は `objects/airport/` の `apron`・`air_stop_large`（3×3 の格納庫は `hangar_3x3`）。エプロンの絵と全部の表は `draw_airport_large.py` が、駐機場と格納庫の PNG は `blender/render_airport.py` が書き出す。
+- 置き場は `objects/airport/` の `apron`・`air_stop_large`・部品入りの `air_stop_large_busy`（3×3 の格納庫は `hangar_3x3`）。エプロンの絵と全部の表は `draw_airport_large.py` が、駐機場と格納庫の PNG は `blender/render_airport.py` が書き出す。
 
 駐機場の組み方（ゲームで確かめた順）:
 
@@ -231,6 +232,7 @@
 | `pak256_heliport_stop`・`_through` | 待合の小屋と吹き流し、照明の柱 | 屋根の縁の帯 | 出入口のひさし | — |
 | `pak256_hangar` | かまぼこ屋根。口の上に折り上げた扉 | 扉（口が北・西の向きは、奥の妻の帯） | 妻の丸い看板 | 10.4m |
 | `pak256_airport_large` | 低い箱のゲートと搭乗橋、奥の角の照明の塔 | ゲートの屋根の縁・搭乗橋の帯 | 飛行機の印の板 | 13.2m |
+| `pak256_airport_large_busy` | 同上に、階段車とけん引車（[#1258](https://github.com/128-bit-net/pak256/issues/1258)。大型の旅客機が停まる間は機体の下に隠れる） | 同上 | 同上 | 13.2m |
 | `pak256_hangar_3x3`・`_bay` | 大きなかまぼこ屋根（頂 22m）。左右へ引いた扉 | 扉（口が北・西の向きは、奥の妻の帯） | 妻の丸い看板 | 23.3m（棟の換気） |
 
 - **向き**: モデルは向き 0 の形だけを書き、部品（`Site.finish`）が残りの向きへ回す。会社の色の段は、回した後の面の向きで決める。駅とゲートは「脇の奥の辺」（誘導路が南北なら西、東西なら北）に建つので、建物の絵は向き 0 と 2、1 と 3 で同じ（地面の黄色い線の向きだけが違う）。

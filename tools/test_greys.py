@@ -19,6 +19,7 @@ CLEAR = (231, 255, 255)
 ART = (
     "city/town_buildings/townhall", "city/town_buildings/factory",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
+    "station/ports/quay_busy", "station/ports/large_berth_busy",
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
     "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",

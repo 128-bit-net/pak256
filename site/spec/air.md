@@ -14,7 +14,7 @@
 | 格納庫（飛行機の車庫） | `building`、`type=depot`、`waytype=air` | 格納庫 |
 | 大型の滑走路・誘導路と路肩（3 升の幅） | `way`、`waytype=air`（中央の升は `system_type=1`・`0`、路肩は `0`） | 大型の滑走路・大型の誘導路・滑走路の路肩 4 物・誘導路の路肩 2 物 |
 | 滑走路の端の飾り | `building`、`type=extension`、`waytype=air` | 滑走路の端の飾り（過走帯）・進入灯 |
-| 大型の駐機場（3×3） | 停留所は `building`、`type=stop`。周りの 8 升は `way`、`system_type=0` | 大型の駐機場・エプロン・誘導線付きのエプロン |
+| 大型の駐機場（3×3） | 停留所は `building`、`type=stop`。周りの 8 升は `way`、`system_type=0` | 大型の駐機場・大型の駐機場（作業中）・エプロン・誘導線付きのエプロン |
 | 3×3 の格納庫の建物 | `building`、`type=extension`、`waytype=air` | 3×3 の格納庫（建物） |
 | 3×3 の格納庫の車庫 | `building`、`type=depot`、`waytype=air` | 3×3 の格納庫（車庫） |
 
