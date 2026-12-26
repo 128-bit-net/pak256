@@ -1,9 +1,9 @@
 """荷馬車の見本（#1327）の Blender モデル。MIT License。変種は "<積み荷>_<向き>"（empty・coal）。馬は歩く姿勢。
 
 2 頭立ての深い荷台の車。石炭などのばら荷を 2t くらい。
-- 実物 6.67m（馬を含む。荷台 3.4m）× 2.0m × 2.65m（御者の帽子まで。荷台の縁は 1.72m）。拡大はバスと同じで、描く長さ 8.25m = `length` 5。
+- 実物 6.67m（馬を含む。荷台 3.4m）× 2.0m（車輪のこしきを入れて 2.15m）× 2.75m（御者の帽子まで。荷台の縁は 1.75m）。拡大はバスと同じで、描く長さ 8.25m = `length` 5。
 - 会社の色1: 荷台の左右と後ろの板（側面 = 段 4・後ろ = 3。石炭の貨車と同じ「側板だけ」）。前の板（御者の後ろ）・縁・柱・御者台は木、金具は鉄。
-- 夜: 御者台の両脇のランタンと、後ろの赤い灯。
+- 夜: 腰掛けの両端のランタンと、後ろの赤い灯。
 """
 import vehicles as V
 from bulk_loads import bulk_mat
@@ -52,14 +52,14 @@ def build(variant):
     zm = (Z0 + Z1) / 2
     for s in (-1, 1):
         plank(P, f"low{s}", s, XR, XF, Z0, zm - 0.03, m["board"])
-        plank(P, f"seam{s}", s, XR, XF, zm - 0.05, zm + 0.05, m["seam"], out=-0.012)
+        plank(P, f"seam{s}", s, XR + 0.01, XF - 0.01, zm - 0.05, zm + 0.05, m["seam"], out=-0.012)
         plank(P, f"up{s}", s, XR, XF, zm + 0.03, Z1, m["board"])
         plank(P, f"in{s}", s, XR + 0.05, XF - 0.05, Z0 + 0.06, Z1 - 0.01, m["inside"], out=-0.065, thick=0.02)
         plank(P, f"rim{s}", s, XR - 0.02, XF + 0.02, Z1 - 0.01, Z1 + 0.09, m["rim"], out=0.03, thick=0.13)
         for k in range(4):
             x = XR + 0.10 + (XF - XR - 0.20) * k / 3
             plank(P, f"post{s}{k}", s, x - 0.065, x + 0.065, Z0 - 0.06, Z1, m["rim"], out=0.035, thick=0.05)
-    for tag, xa, xb, sgn in (("f", XF - 0.06, XF, 1), ("r", XR, XR + 0.06, -1)):
+    for tag, xa, xb, sgn in (("f", XF - 0.07, XF - 0.012, 1), ("r", XR - 0.012, XR + 0.05, -1)):
         hull(f"end{tag}", [(x, s * (side(z) - 0.03), z) for x in (xa, xb) for z in (Z0, Z1) for s in (-1, 1)], m["wood" if sgn > 0 else "board"], P)
         hull(f"endin{tag}", [(x, s * (side(z) - 0.08), z) for x in ((xa - 0.015, xa) if sgn > 0 else (xb, xb + 0.015)) for z in (Z0 + 0.06, Z1 - 0.01) for s in (-1, 1)], m["inside"], P)
         box(f"endrim{tag}", xa - 0.02, xb + 0.02, -HW1 + 0.10, HW1 - 0.10, Z1 - 0.01, Z1 + 0.09, m["rim"], parent=P)
@@ -72,10 +72,10 @@ def build(variant):
     # 御者台: 荷台の前の縁に渡した板と、足を置く板
     box("seat", -3.56, -3.12, -0.80, 0.80, SEAT, SEAT + 0.08, m["rim"], bevel=0.02, parent=P)
     box("foot", -3.22, -2.80, -0.66, 0.66, 1.14, 1.24, m["wood"], parent=P)
-    box("toe", -2.84, -2.78, -0.66, 0.66, 1.18, 1.48, m["rim"], bevel=0.02, parent=P)
+    box("toe", -2.84, -2.785, -0.645, 0.645, 1.18, 1.48, m["rim"], bevel=0.02, parent=P)
     for s in (-1, 1):
-        lantern(P, m, f"{s}", -3.06, s * 0.84, 1.30, size=0.115)
-    box("tl", XR - 0.045, XR + 0.0, -0.92, -0.64, Z0 - 0.02, Z0 + 0.24, m["tail"], parent=P)
+        lantern(P, m, f"{s}", -3.30, s * 0.88, SEAT + 0.12, size=0.12)      # 腰掛けの両端の上（下に付けると、馬に隠れて夜の灯が欠けた）
+    box("tl", XR - 0.045, XR + 0.0, -0.956, -0.717, 0.682, 0.941, m["tail"], parent=P)
 
     # 台車
     box("under", XR + 0.25, -3.02, -0.46, 0.46, 0.46, Z0 - 0.10, m["dark"], parent=P)

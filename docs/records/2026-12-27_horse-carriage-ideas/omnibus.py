@@ -1,7 +1,7 @@
 """乗合馬車の見本（#1327）の Blender モデル。MIT License。変種は "<姿勢>_<向き>"。
 
 2 頭立ての箱形。客室の中に向かい合わせの長い腰掛け（8 人ずつ）と、後ろの乗り口に立つ人で、20 人くらい。
-- 実物 8.0m（馬を含む。客室 3.6m）× 2.0m × 2.75m。拡大はバスと同じ（1.2375・1.22・1.30）で、描く長さ 9.9m = `length` 6。
+- 実物 8.0m（馬を含む。客室 3.6m）× 2.0m（車輪のこしきを入れて 2.15m）× 2.86m（明かり取りの上まで）。拡大はバスと同じ（1.2375・1.22・1.30）で、描く長さ 9.9m = `length` 6。
 - 会社の色1: 窓の下の胴（前 = 段 5・側面 = 4・後ろ = 3。今のバスと同じ「窓の下だけ」）。窓から上は淡い灰、屋根は淡い布の色。
 - 夜: 側窓と後ろの窓（油の灯の暖色）、御者の脇のランタン 2 つ、後ろの赤い灯。
 """
@@ -35,12 +35,13 @@ def build(variant):
     m["frame"] = m["dark"]
     m["body"] = mat("omni_body", (0.62, 0.61, 0.57), rough=0.42, spec=0.5, noise=(3.0, 0.03), coat=0.3)
     m["roof"] = mat("omni_roof", (0.50, 0.47, 0.40), rough=0.75, noise=(2.0, 0.05))
+    m["panel"] = mat("omni_panel", (0.42, 0.25, 0.115), rough=0.6, noise=(6.0, 0.12))
     m["lining"] = mat("omni_lining", (0.72, 0.58, 0.27), rough=0.5)
     m["band"] = mat("omni_band", PLAYER_UNDER, rough=0.4, spec=0.5)
 
     hands = (-3.02, 0.0, 1.98)
     team(P, m, pose, hands, -3.4)
-    person(P, m, "driver", -3.48, 0.0, SEAT, (0.260, 0.150, 0.070), hands=hands)
+    person(P, m, "driver", -3.48, 0.0, SEAT, (0.050, 0.075, 0.055), hands=hands)
 
     # 客室: 裾のすぼまった胴（車輪は膨らみの下に入る）と、丸い屋根
     r = (0.10, 0.12)
@@ -52,7 +53,7 @@ def build(variant):
     box("clere", -7.05, XF - 0.35, -0.36, 0.36, TOP - 0.06, TOP + 0.10, m["dark"], parent=P)
     box("clereroof", -7.13, XF - 0.27, -0.42, 0.42, TOP + 0.10, TOP + 0.18, m["roof"], bevel=0.03, parent=P)
     for s in (-1, 1):
-        side_box(P, f"lining{s}", s, HW, XR + 0.05, XF - 0.05, BELT - 0.02, BELT + 0.07, m["lining"], 0.02)      # 帯の上の飾り線
+        side_box(P, f"lining{s}", s, HW, XR + 0.05, XF - 0.05, BELT - 0.02, BELT + 0.07, m["lining"], 0.03)      # 帯の上の飾り線
         side_box(P, f"gutter{s}", s, HW + 0.05, -7.80, XF - 0.05, EAVE - 0.05, EAVE + 0.05, m["wood"], 0.012)
 
     # 窓: 片側 5 枚
@@ -73,19 +74,20 @@ def build(variant):
     box("rdoor", XR - 0.02, XR + 0.02, -0.36, 0.36, 0.76, 2.22, m["wood"], parent=P)
     box("rdoorg", XR - 0.035, XR + 0.02, -0.27, 0.27, 1.56, 2.12, m["glass"], parent=P)
     for s in (-1, 1):
-        box(f"dashs{s}", -7.90, XR, *side_y(s, 0.84, 0.0, 0.06), 0.70, 1.42, m["band"], parent=P)
-        box(f"dashl{s}", -7.94, XR, *side_y(s, 0.84, 0.0, 0.08), 1.42, 1.50, m["lining"], parent=P)
+        box(f"dashs{s}", -7.90, XR, *side_y(s, 0.84, 0.0, 0.055), 0.735, 1.42, m["band"], parent=P)
+        box(f"dashl{s}", -7.93, XR, *side_y(s, 0.84, 0.0, 0.08), 1.42, 1.50, m["lining"], parent=P)
         cyl(f"post{s}", -7.86, s * 0.90, 1.50, 0.055, 1.76, "z", m["brass"], verts=10, parent=P)
     # 後ろの板は左の 2/3。右の 1/3 が乗り口（右側通行の歩道の側）
     box("dash", -7.93, -7.86, -0.90, 0.28, 0.70, 1.42, m["band"], bevel=0.02, parent=P)
-    box("dashr", -7.95, -7.85, -0.92, 0.30, 1.42, 1.50, m["lining"], parent=P)
+    box("dashr", -7.95, -7.85, -0.92, 0.30, 1.42, 1.508, m["lining"], parent=P)
     person(P, m, "guard", -7.62, -0.22, 0.72, (0.045, 0.060, 0.115), sit=False)
-    box("tl", -7.975, -7.93, -0.80, -0.52, 1.06, 1.32, m["tail"], parent=P)
+    # 後ろの灯: 真後ろの向きで 3×2 画素ちょうど（端が画素の途中だと角が欠けて、赤い十字に見えた）
+    box("tl", -7.975, -7.93, -0.837, -0.478, 0.886, 1.145, m["tail"], parent=P)
 
     # 御者台: 足を置く板と、反った前の板、腰掛けの箱
     box("foot", -3.42, -2.98, -0.62, 0.62, 1.04, 1.14, m["wood"], parent=P)
-    box("dashf", -3.03, -2.96, -0.62, 0.62, 1.08, 1.52, m["leather"], bevel=0.02, parent=P)
-    box("boot", XF - 0.02, -3.42, -0.62, 0.62, 0.86, SEAT - 0.10, m["wood"], bevel=0.03, parent=P)
+    box("dashf", -3.03, -2.965, -0.605, 0.605, 1.08, 1.52, m["leather"], bevel=0.02, parent=P)
+    box("boot", XF - 0.02, -3.42, -0.62, 0.62, 0.86, SEAT - 0.10, m["panel"], bevel=0.03, parent=P)
     box("seat", XF - 0.02, -3.34, -0.68, 0.68, SEAT - 0.10, SEAT + 0.02, m["leather"], bevel=0.04, parent=P)
     for s in (-1, 1):
         lantern(P, m, f"{s}", XF + 0.13, s * 0.90, 1.52)

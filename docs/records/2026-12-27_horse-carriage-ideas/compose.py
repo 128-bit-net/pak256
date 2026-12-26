@@ -162,11 +162,12 @@ def save(im, name, photo=False):
 
 # ---------------------------------------------------------------- 案の絵
 
-def framed(name, bg=ROADGREY, dark=False):
-    """8 つの向きを、同じ枠で切り出した絵の並び（路面の灰の上）"""
-    cells = [car(name, d) for d in DIRS]
+def framed(name, bg=ROADGREY, dark=False, dirs=DIRS, like=()):
+    """向きごとに、同じ枠で切り出した絵の並び（路面の灰の上）。like は枠の大きさをそろえる物"""
+    cells = [car(name, d) for d in dirs]
     boxes = [C.trim(c) for c in cells]
-    w, h = max(b[2] - b[0] for b in boxes) + 8, max(b[3] - b[1] for b in boxes) + 8
+    every = boxes + [C.trim(car(n, d)) for n in like for d in dirs]
+    w, h = max(b[2] - b[0] for b in every) + 8, max(b[3] - b[1] for b in every) + 8
     out = []
     for c, b in zip(cells, boxes):
         c = C.night_cell(c) if dark else c
@@ -184,7 +185,7 @@ def plate(names, texts, k, name):
     """物ごとに 1 段（向きは s w sw se n e ne nw の順）、k 倍"""
     rows = []
     for n, t in zip(names, texts):
-        r = [up(i, k) for i in framed(n)]
+        r = [up(i, k) for i in framed(n, like=names)]
         if k > 1:
             title(r[0], t, 14, (5, 3))
         rows.append(r if k > 1 else [label(t, r[0].height)] + r)
@@ -201,7 +202,7 @@ def job_plates():
     pose = [f"{POSE[p]}" for p in POSE]
     plate(list(POSE), pose, 1, "poses_1x")
     plate(list(POSE), pose, 3, "poses_3x")
-    plate(["omnibus", "wagon", "wagon_coal"], ["乗合馬車", "荷馬車・空", "荷馬車・石炭"], 1, "carriages_1x")
+    plate(["omnibus", "wagon", "wagon_coal", "bus"], ["乗合馬車", "荷馬車・空", "荷馬車・石炭", "1930 年のバス"], 1, "carriages_1x")
     for n, t in (("omnibus", "乗合馬車　3 倍"), ("wagon", "荷馬車・空　3 倍"), ("wagon_coal", "荷馬車・石炭　3 倍")):
         r = [up(i, 3) for i in framed(n)]
         title(r[0], t, 16, (6, 5))
@@ -244,6 +245,11 @@ def job_night():
         sc = street(axis, dark=True)
         rows.append([title(sc.image().crop((130, 70, 850, 430)), f"夜（近似）　{axis}　等倍", 15)])
     save(grid(rows), "night")
+    dirs = ("s", "e", "n", "w")
+    rows = [[up(i, 3) for i in framed(n, dark=True, dirs=dirs, like=("omnibus",))] for n in ("omnibus", "wagon_coal")]
+    title(rows[0][0], "乗合馬車　夜　3 倍", 15, (6, 5))
+    title(rows[1][0], "荷馬車　夜　3 倍", 15, (6, 5))
+    save(grid(rows, 4), "night_3x")
 
 
 # ---------------------------------------------------------------- 進んでいるように見えるか
@@ -267,7 +273,7 @@ def job_frames():
         save(grid(rows, 4), f"frames_{name}")
     rows = []
     for name, t in (("omnibus_stand", "立ち姿"), ("omnibus", "歩く姿勢"), ("omnibus_trot", "速歩")):
-        rows.append([title(lane(name, 300, 172, a=-0.26 + k / 4, shift=0).image(), t if k == 0 else f"+{k}/4 升", 14) for k in range(4)])
+        rows.append([title(up(lane(name, 196, 116, a=0.02 + k / 8, shift=0).image(), 2), t if k == 0 else f"+{k}/8 升", 15) for k in range(4)])
     save(grid(rows, 4), "frames_poses")
 
 
