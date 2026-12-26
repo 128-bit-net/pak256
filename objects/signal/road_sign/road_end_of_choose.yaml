@@ -10,7 +10,7 @@ intro_year: 1900
 cost: 1500
 maintenance: 1500
 icon: "> road_end_of_choose.1.0"
-cursor: road_end_of_choose.1.1,0,-94
+cursor: road_end_of_choose.1.1,0,-118
 image:
   0: road_end_of_choose.0.0
   1: road_end_of_choose.0.1

@@ -1,4 +1,4 @@
-# 信号（pak256 の物。線路・路面電車・モノレール・狭軌・広軌）
+# 信号（pak256 の物。線路・路面電車・モノレール・狭軌・広軌・道路）
 
 pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作る。[roadmap.md](roadmap.md) の「進め方」）。絵は Blender で形を作って描いた物で（[#856](https://github.com/128-bit-net/pak256/issues/856)。[blender-art.md](blender-art.md)）、pak128 の絵は使っていない。
 
@@ -75,6 +75,27 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 ## 置いたときの動き（OTRP v64 で確かめた）
 
 サイトの [信号](https://128-bit-net.github.io/pak256/spec/signal)の「本体の動きの注意」。確かめの範囲は [記録](records/2026-11-27_spec-stations.md)。
+
+## 道路の信号機と標識（#1278）
+
+置き場は `objects/signal/road_sign/`。位置・向き・シートの並びは `road_sign_layout.py`、表（`.yaml`）は `road_sign/draw_road_sign.py`、絵（PNG）は `blender/road_signs.py` と `blender/render_road_signs.py`。道路のツールバー（`toolbar[4]`）の `signs(1)` に並ぶ。
+
+| `name` | 画面の名前（ja / en） | 働きのキー | 建設費・維持費 | 登場年 |
+|---|---|---|---|---|
+| `pak256_road_traffic_light` | 信号機 / Traffic Light | （絵が 5 枚以上の道路の `roadsign` を本体が信号機にする） | 500 | 1900 |
+| `pak256_road_oneway` | 一方通行の標識 / One-way Sign | `single_way=1` | 500 | 1900 |
+| `pak256_road_choose` | 停留所の選択の標識 / Choose Stop Sign | `free_route=1` | 1500 | 1900 |
+| `pak256_road_end_of_choose` | 選択の終わりの標識 / End of Choose Area | `end_of_choose=1` | 1500 | 1900 |
+| `pak256_road_private` | 私道の門 / Private Road Gate | `is_private=1` | 8000 | 1900 |
+| `pak256_road_min_speed_60` | 最低速度 60 の標識 / Minimum Speed 60 | `min_speed=60` | 500 | 1957 |
+
+- 値は pak128 の同じ役の物の写し。引退年は無い。最低速度の登場年は、60 km/h 以上の道路の車が最初に出る年（郵便トラック 65 km/h）。
+- 柱は道の中心線から 10.7m（私道の門は 9.8m）。`offset_left=13`。市街の道の丸い縁石の角と、曲がりの升の内側の角でも土台が車道に出ない位置にした。直線の道の標識は、進む向きの位置も出口の側の角（中心から 10.7m）に立つ。
+- 信号機は縦型（上から赤・黄・緑）で、灯の面は受け持つ腕の外を向く。背中は灯が無い。道の無い腕には柱を立てない。
+- 板の標識は、直線の道では道と平行（両面に絵）。斜めの道で画面の縦になる向きは、板が真横にならないように画面の正面へ向ける。
+- 一方通行の矢印は通れる向きを指す（本体は置いた向きを塞ぐ）。停留所の選択は進む向きに効き、選択の終わりと最低速度は道の両側に 2 枚出る。
+- 私道の門は 1 枚の絵で車両より奥に描かれる。**自社の門は開いた形、他社の門は閉じた形に見える**（本体が画面の会社で切り替える）。直線の道にだけ置ける。
+- 絵を直すときは `render_road_signs.py`、そのあと `draw_road_sign.py`（カーソルの高さを PNG から計算する）。
 
 ## 確かめ
 

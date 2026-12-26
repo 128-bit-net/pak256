@@ -10,7 +10,7 @@ intro_year: 1957
 cost: 500
 maintenance: 500
 icon: "> road_min_speed_60.1.0"
-cursor: road_min_speed_60.1.1,0,-117
+cursor: road_min_speed_60.1.1,0,-120
 image:
   0: road_min_speed_60.0.0
   1: road_min_speed_60.0.1
