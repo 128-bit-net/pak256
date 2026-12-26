@@ -10,7 +10,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 import steel_loads
 import vehicles as V
 from common import box, mat, player_paint
-from road_vehicle_parts import base_materials, lin, lit_lamps, paint, place, split_variant, tail_lamps, truck_1930
+from road_vehicle_parts import base_materials, detail_materials, lin, lit_lamps, paint, place, split_variant, tail_lamps, truck_1930
 from vehicle_parts import side_y
 
 CELL = 256
@@ -32,6 +32,7 @@ COIL_R, COIL_HW = 0.62, 0.86         # コイルの半径・半幅
 
 def materials():
     m = base_materials("steelt")
+    m.update(detail_materials("steelt", (110, 112, 116)))
     m["body"] = paint("steelt_body", (110, 112, 116))
     m["door"] = paint("steelt_door", (110, 112, 116))   # 運転台の戸（会社の色の段を車体より 2 段下にするため、材質を分ける）
     m["plate"] = mat("steelt_plate", lin((108, 106, 102), 1.1), rough=0.7, noise=(5.0, 0.12), bump=(30, 0.1))
@@ -70,5 +71,5 @@ def build(variant):
     if row == "Stahl":
         for i, x in enumerate(xs):
             steel_loads.coil(P, m, i, x, Z_DECK + 0.03, COIL_R, COIL_HW, SCALE[0] / SCALE[2])
-    player_paint(P, {m["body"]: 0, m["door"]: -2})   # 運転台を会社の色1 に（荷台・積み荷は元の色）
+    player_paint(P, {m["body"]: 0, m["door"]: -2, m["doorline"]: -1})   # 運転台を会社の色1 に（荷台・積み荷は元の色）
     return P
