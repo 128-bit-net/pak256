@@ -9,13 +9,15 @@ pak256 の物（[#94](https://github.com/128-bit-net/pak256/issues/94)。AMI の
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
 | `pak256_bus_stop` | `building` | `stop` | `road` | 旅客（`enables_pax`）・郵便（`enables_post`） | バス停 / Bus Stop |
+| `pak256_bus_stop_both` | `building` | `stop` | `road` | 旅客（`enables_pax`）・郵便（`enables_post`） | バス停（両側の待合室） / Bus Stop (Shelters on Both Sides) |
 | `pak256_truck_stop` | `building` | `stop` | `road` | 貨物（`enables_ware`。旅客・郵便は扱わない） | トラックの荷役所 / Truck Loading Bay |
 
-- 値: `level` はバス停 2、トラックの荷役所 3（下の「`level` の決め方」）。登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は下の「置くときのカーソル」。
+- 値: `level` はバス停 2、両側の待合室のバス停 4、トラックの荷役所 3（下の「`level` の決め方」）。登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。`cursor` は下の「置くときのカーソル」。
 - 置き方と高さの決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。越えない線は pak256 の街の道路の縁石の外端の 0.159・0.841（[#334](https://github.com/128-bit-net/pak256/issues/334)）。描く帯は `draw_stops.py` の `FAR`・`BUS_FAR`・`NEAR`、線は `LINE_FAR`・`LINE_NEAR`。
 - **手前と奥の出し分け**（[#1319](https://github.com/128-bit-net/pak256/issues/1319)）: バス停は `dims=1,1,16`。0〜7 は待合室が奥（前の版と同じ画素）、8〜15 は手前（壁の無い待合室。`objects/station/blender/parts_near.py`）。本体は向きの 8 を「道と直交する隣の向きのある停留所の向きの 8 の反対」にする（隣がどちら側にあるかは関係ない。荷役所・路面電車の停留所は常に 0〜7 なので、隣のバス停は手前になる）ので、1 つだけ置くと奥、2 本並べた道は、奥の道から建てると外側どうし、手前の道から建てると内側どうしになる。内側どうしでも屋根は隠れない。前の版の保存データのバス停は、向きが 0〜7 のままで同じ見た目で残る。確かめは [記録](records/2026-12-27_stop-near-side.md)。
+- **両側の待合室のバス停**（`pak256_bus_stop_both`、[#1319](https://github.com/128-bit-net/pak256/issues/1319)）: 1 車線の道の奥と手前の両方に待合室がある 8 向きの物。`level` 4（pak128 の旅客と郵便の両方を扱う大きいバス停 `big_*_bus_stop`。値段・維持費・容量は今のバス停の 2 倍）。絵は描かず、`draw_stops.py` がバス停のシートの升（向き 0〜7 の後ろと、向き 8〜15 の前）を組んで `bus_stop_both.png` を書く。バス停の絵を描き直したら流し直す。向きが 8 以上なので、隣の停留所には奥の向きとして扱われる（道と直交する隣のバス停は手前に、同じ道に並べたバス停は奥になる）。
 - 会社の色（#846）: バス停・トラックの荷役所・路面電車の停留所は、屋根は灰の折板で、縁だけを色1 にする（縁の上面は段 6、左下を向く面は段 5、右下を向く面は段 4。[#1011](https://github.com/128-bit-net/pak256/issues/1011)。色2 は無い。前は屋根の広い面が色1・縁の下の帯が色2 で、ユーザーの決定はバス停の「屋根の全面」、2026-12-22）。標識（バス停は赤・路面電車は緑・荷役所は黄）・ガラス・ベンチ・歩道は会社の色にしない。荷役所はバス停と、高さ 1m の積み降ろし場・壁とシャッターのある小屋・木箱・四角い標識で見分ける。
-- 検査 `tools/test_stations.py`: どの向きの絵も画面で線の内側に画素を置かないこと（バス停の手前の待合室の絵だけは、屋根の縁が掛かるので c の下限を 0.73 にする。測った最小は 0.736）。`test_stop_roof_player_color` が 3 種の屋根の会社の色（8 向きの後ろの絵と道具の絵。前の絵には無い。バス停の向き 8〜15 は逆で、前の絵にある）、`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。
+- 検査 `tools/test_stations.py`: どの向きの絵も画面で線の内側に画素を置かないこと（バス停の手前の待合室の絵と、両側の待合室のバス停の前の絵だけは、屋根の縁が掛かるので c の下限を 0.73 にする。測った最小は 0.736）。`test_stop_roof_player_color` が 3 種の屋根の会社の色（8 向きの後ろの絵と道具の絵。前の絵には無い。バス停の向き 8〜15 は逆で、前の絵にある）、`test_bus_stop_back_edge` がバス停の歩道の奥の端（c = 0 まで。[#139](https://github.com/128-bit-net/pak256/issues/139)）を検査する。
 - ゲームでの確かめは [道路の停留所](records/2026-11-26_road-stops.md)・[白線に重ならない並び](records/2026-11-26_stop-overlap.md)の記録。
 
 ### pak256 の道路との関係
@@ -168,7 +170,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 向き（バス停は 16 通り、荷役所・路面電車は 8 通り、線路・モノレールの駅は 16 通り。モノレールの貨物の駅は 16 通りで絵は 8 列）と、後ろと前の 2 層の決まりは、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「絵」。この pak の道具の並び:
 
 - シートは 4・8・16 列（向き。バス停は 16）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3 行 = 雪の後ろ、4 行 = 雪の前。#1026）。港も雪の行は道具の絵の行の下に、夏と同じ並びで置く。セルの名前は `<名前>.<行>.<列>`。
-- 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。
+- 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ（両側の待合室のバス停は、奥の後ろに手前の前を寄せて重ねた絵）、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。
 - **置くときのカーソル**（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）: 駅・停留所・港・駅舎・空港の建物の全部に、`cursor` を書く。`tools/station_cursors.py` が、夏の絵（`backimage`・`frontimage`）の向き 1 つ・升 1 つを重ねて `<物>_cursor.png` を作る。向きは、まわりに何も無い所に建てた形（向きが 8 通り以上の停留所・駅は 6、向きが 16 通りの港は 15、ほかは 0）。2 升以上の付属の建物は、向きが自動のとき最初に押した升になる (0, 奥行き-1) の升（ほかの物は (0,0)）で、建物の全体は出ない。表には `cursor: <物>_cursor.0.0,0,-16` と書き、高架の絵は元の位置指定に -16 を足す（モノレールの高架は `,0,-4`）。シートを描き直したら `python -X utf8 tools/station_cursors.py` を流す（流し忘れと付け忘れは `tools/test_station_cursors.py` が落ちる）。
 - **配置が 17 以上の停留所**（`dims` の 3 つ目が 48・80・112。斜め・坂に建つ OTRP の形）は、雪の行が無いと本家 125.0.1 が起動の途中で落ちる。雪の絵の無い物は配置 16 に空の雪の行を足し、夏に絵のある配置にも同じセルの雪の行を書く（16 だけだと降雪地で絵が消える）（AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「斜め・坂に建つ停留所」と [rotary-stop.md](https://github.com/128na/simutrans-addon-dev/blob/main/addons/ami/docs/objects/rotary-stop.md)）。pak256 の停留所と付属の建物は多くて 16 配置（2026-12-26 に表で数えた）。
 
