@@ -304,5 +304,11 @@ class ConvoyQueryTest(unittest.TestCase):
         self.assertEqual(convoy_stats.Convoy._fields[-4:], ("goods", "revenue", "cost", "profit"))
 
 
+class WoodTrucksTest(unittest.TestCase):
+    def test_trucks_on_sale_in_the_year(self):
+        for year, form in ((1930, "_1930"), (1946, "_1930"), (1947, ""), (1959, ""), (1960, "_2")):
+            self.assertEqual(balance_run.wood_trucks(year), (f"pak256_log_truck{form}", f"pak256_furniture_truck{form}"), year)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,11 +29,11 @@
 
 **炭鉱 → 発電所**。炭鉱が `Kohle` を出し、発電所が `Kohle` を受けて電気を出す（電気は貨物ではないので、貨物の dat は `Kohle` 1 つで足りる）。α0.2 の「産業 1 本の連鎖」（[記録](records/2026-12-16_roadmap-ami-history.md)）のとおり。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/coal_chain/` にある（[industry.md](industry.md)）。
 
-**植林地 → 製材所 → 家具工場 → 家具店**。植林地が `Holz` を出し、製材所が `Bretter`、家具工場が `Moebel` にして、家具店が受ける。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/wood_chain/` にある。`Holz`・`Bretter` は長物用のトラック（`pak256_log_truck`。分類 6）、`Moebel` は混載用のトラック（`pak256_furniture_truck`。分類 1）で運ぶ（[vehicles.md](vehicles.md) の「道路の車両」。[#249](https://github.com/128-bit-net/pak256/issues/249)）。
+**植林地 → 製材所 → 家具工場 → 家具店**。植林地が `Holz` を出し、製材所が `Bretter`、家具工場が `Moebel` にして、家具店が受ける。pak128 にも同じ連鎖がある。産業の dat は `objects/industry/wood_chain/` にある。`Holz`・`Bretter` は長物用のトラック（`pak256_log_truck_1930`・`pak256_log_truck`。分類 6）、`Moebel` は混載用のトラック（`pak256_furniture_truck_1930`・`pak256_furniture_truck`。分類 1）で運ぶ（[vehicles.md](vehicles.md) の「道路の車両」。[#249](https://github.com/128-bit-net/pak256/issues/249)）。
 
 **油田 → 製油所 → 給油所**。油田が `Oel` を出し、製油所が `Gasoline` にして、給油所が受ける。どちらの貨物も分類 3 なので、タンクローリー（`pak256_oil_truck`）とタンク車（`pak256_oil_wagon`）が両方を運ぶ（[vehicles.md](vehicles.md)）。産業の dat は `objects/industry/oil_chain/` にある（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
 
-**鉄鉱山・炭鉱 → 製鉄所 → 建材店**。鉄鉱山が `Eisenerz`、炭鉱が `Kohle` を出し、製鉄所が `Stahl` にして、建材店が受ける。建材店は製材所の `Bretter` も受ける。`Eisenerz` は石炭と同じ分類 2 なので、石炭の車両（標準軌と狭軌の貨車、モノレールのホッパー車、トラック 2 形、貨物船）がそのまま運び、積むと赤茶の鉱石の山の絵になる。`Stahl` は分類 0（専用）なので、鋼材の貨車（`pak256_steel_wagon`）と鋼材のトラック（`pak256_steel_truck`）だけが運べる（狭軌と船には無い。[vehicles.md](vehicles.md)）。産業の dat は `objects/industry/steel_chain/` にある（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
+**鉄鉱山・炭鉱 → 製鉄所 → 建材店**。鉄鉱山が `Eisenerz`、炭鉱が `Kohle` を出し、製鉄所が `Stahl` にして、建材店が受ける。建材店は製材所の `Bretter` も受ける。`Eisenerz` は石炭と同じ分類 2 なので、石炭の車両（標準軌と狭軌の貨車、モノレールのホッパー車、トラック 2 形、貨物船）がそのまま運び、積むと赤茶の鉱石の山の絵になる。`Stahl` は分類 0（専用）なので、鋼材の貨車（`pak256_steel_wagon`）と鋼材のトラック（`pak256_steel_truck_1930`・`pak256_steel_truck`）だけが運べる（狭軌と船には無い。[vehicles.md](vehicles.md)）。産業の dat は `objects/industry/steel_chain/` にある（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
 
 - 値の釣り合い: 表の `value`・`speed_bonus`・`weight_per_unit` は、pak128 の同じ貨物の値のままにする（[balance.md](balance.md) の 1.3）。2026-12-03 に、7 つの `catg`・`metric` を含めて pak128 の `factories/goods-128.dat` と照らし直し、違いは無かった（[#348](https://github.com/128-bit-net/pak256/issues/348)）。運賃の基準の速さ `config/speedbonus.tab` も pak128 と同じ。運賃の式は [balance.md](balance.md) の 2 章。
 - 足す貨物・変える名前は、産業の組み方を決めるときに決める（concept の E）。それまでは pak128 のまま。

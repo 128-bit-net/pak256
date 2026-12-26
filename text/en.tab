@@ -637,6 +637,14 @@ pak256_bus
 Bus
 pak256_bus_1930
 Bonnet Bus
+pak256_coal_truck_1930
+Bonnet Coal Truck
+pak256_log_truck_1930
+Bonnet Log Truck
+pak256_steel_truck_1930
+Bonnet Steel Truck
+pak256_furniture_truck_1930
+Bonnet Furniture Truck
 pak256_city_bus
 City Bus
 pak256_mail_truck
