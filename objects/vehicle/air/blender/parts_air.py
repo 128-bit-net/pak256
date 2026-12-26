@@ -14,8 +14,8 @@
 - ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`。
 - 会社の色（#822）: `company_tail`（尾翼を色1。区切り線・前の縁の帯は 1 段下で残す）・`company_band`（窓の下の帯の材質を色1）・`company_fus_band`（帯の無い機は、胴の窓の下に高さと前後の範囲で帯を入れる）。
   会社の色の面の下は灰 `UNDER`。脚は描かない（#805）。
-- 細部（#1240）: `refine` が、できた材質に扉・継ぎ目・エンジンの輪・翼の板などの印を重ねる（`door_marks`・`seam_marks`・`nacelle_marks`・`wing_panel_marks` など）。旅客機はまとめて `refine_airliner`。
-  形を足すのは翼の付け根の覆い `wing_fillet` だけ。会社の色の帯の上の線は `lines_on_company`。
+- 細部（#1240）: `refine` が、できた材質に扉・継ぎ目・エンジンの輪・翼の板などの印を重ねる（`door_marks`・`seam_marks`・`nacelle_marks`・`wing_panel_marks` など）。ジェットの旅客機はまとめて `refine_airliner`、プロペラの旅客機は `refine_prop`（覆いは `spindle`）。
+  形を足すのは翼の付け根の覆い `wing_fillet` と `spindle` だけ。会社の色の帯の上の線は `lines_on_company`。
 - 材質: 地肌の仕上げ `skin`（磨いたアルミ・つや消しの銀・上半分が白の塗装）。
 """
 import math
@@ -922,3 +922,45 @@ def refine_airliner(m, head_on, doors, door_z, seams, pods, windshield, edges, w
     refine(m["cockpit"], windshield_post(prof, x0, x1, 0.52, head_on))
     refine(m["wing"], fairing_marks(edges, wing["fairing"]) + wing_panel_marks(edges, wing["span"], wing["ribs"], front=0.78, rear=0.4)
            + spoiler_marks(edges, wing["spoilers"], 0.25, 0.37) + flap_rail_marks(edges, wing["rails"]) + list(wing_marks))
+
+
+# ---------------- プロペラ機の細部（#1240 の ③。上の関数の動きは変えない）----------------
+EXHAUST = (0.13, 0.11, 0.095)   # 排気管の色（線形）。焼けた鉄の暗い茶。黒に近いと、管でなく胴の穴に見える
+COWL_K = 0.5                    # カウリングの後ろの輪（冷却の空気の出口）の線の、地の色の倍率
+
+
+def cowl_marks(x, w=0.2, k=COWL_K):
+    """カウリングの後ろの輪。x は輪の前後の位置（画素の列にそろえる）"""
+    x = line_x(x)
+    return [x_band(x - w / 2, x + w / 2, k)]
+
+
+def exhaust_marks(x, length, z, h=0.3, color=EXHAUST):
+    """排気管: 前の端 x から後ろへ length、高さ z を真ん中に太さ h の暗い管（ナセルか胴の両側）。後ろの端は細らせる"""
+    return [([(x, z - h / 2), (x, z + h / 2), (x - length * 0.75, z + h / 2), (x - length, z), (x - length * 0.75, z - h / 2)], color, None, "xz")]
+
+
+def spindle(name, x0, x1, y, hw, hh, z, m, parent, n=18):
+    """前後にとがった紡錘形の覆い（尾翼の付け根・翼の後ろのナセルの尾）。x0 は前の端、x1 は後ろの端、hw・hh は真ん中の幅と高さの半分、
+    z(x) は軸の高さ。輪郭に出さないときは、置く面の縁の内側に収める"""
+    def prof(x):
+        f = math.sin(math.pi * min(1.0, max(0.0, (x0 - x) / (x0 - x1)))) ** 0.6
+        return y, 0.02 + hw * f, z(x) - 0.02 - hh * f, z(x) + 0.02 + hh * f
+    return body(name, [x0 + (x1 - x0) * i / n for i in range(1, n)], prof, m, parent, tip0=(x0, y, z(x0)), tip1=(x1, y, z(x1)))
+
+
+def refine_prop(m, head_on, doors, door_z, seams, pods, band="fus", fus_marks=(), windshield=None, edges=None, wing_marks=()):
+    """できた材質の辞書 m に、プロペラの旅客機の細部の印をまとめて重ねる（#1240）。形は足さないので輪郭は変わらない。
+    doors・door_z・seams・band・head_on は refine_airliner と同じ。
+    pods: ナセルの材質の名前ごとの印 {名前: 印の並び}（cowl_marks・exhaust_marks。内と外で前後にずれるエンジンは材質を分ける）
+    fus_marks・wing_marks: 胴・翼に足すほかの印。windshield: (胴の断面, 後ろの x, 前の x)（正面の窓の材質 "cockpit" に桟を入れる）"""
+    lines = seam_marks([line_x(x) for x in seams]) + ([] if head_on else door_marks(doors, *door_z))
+    refine(m["fus"], lines + list(fus_marks))
+    lines_on_company(m[band], lines)
+    for name, marks in pods.items():
+        refine(m[name], marks)
+    if windshield:
+        prof, x0, x1 = windshield
+        refine(m["cockpit"], windshield_post(prof, x0, x1, 0.52, head_on))
+    if wing_marks:
+        refine(m["wing"], wing_marks)
