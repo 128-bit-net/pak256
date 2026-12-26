@@ -301,6 +301,17 @@ def level_ground(name, found):
     return way
 
 
+def ground_sheet(name, found):
+    """name を描くときにシートを読む地上の道の名前。灰色をそろえる線路（level_ground）と、モノレールの橋（端の境の帯に写す軌道。
+    extend_bridge_ends）。読まない物は None。描く順・描き直しの判定・redraw_check.py が見る。"""
+    if load_spec(found[name]).get("kind") != "monorail_bridge":
+        return level_ground(name, found)
+    way = re.sub(r"_bridge$", "", name)
+    if way == name or way not in found:
+        die(f"{name} の端の境に写す地上の軌道が infra/ に無い: {way}")
+    return way
+
+
 def draw_icons(ami, env, blender, name, found, sheet):
     """name のシート sheet のアイコンとカーソルを、AMI の icons.py と icons_config.json（規格は site/spec/gui.md）で書く。
     icons.py はシートをその場で書き換えるので、描画の作業フォルダの写し（シートと dat）に書いてから sheet に戻す。"""
@@ -387,7 +398,7 @@ def done_state(name, found, commit):
     spec = load_spec(path)
     folder = os.path.dirname(path)
     sources = [os.path.join(os.path.dirname(found[d]), d) for d in icon_deps(name, found)]
-    ground = level_ground(name, found)
+    ground = ground_sheet(name, found)
     if isinstance(spec.get("dims"), str):  # way.json からの相対のファイルは、中身を比べる
         with open(os.path.join(folder, spec["dims"]), encoding="utf-8") as f:
             spec["dims"] = json.load(f)
@@ -401,7 +412,7 @@ def done_state(name, found, commit):
         "tools": {n: file_hash(os.path.join(HERE, n)) for n in TOOL_FILES},
         "child_env": child_env_hash(),
         "icons_from": [[file_hash(s + ext) for ext in (".png", ".dat")] for s in sources],  # アイコンの絵を読む物
-        # 床の上の線路の灰色をそろえる範囲に読む、地上の線路のシート（rail_leveler。#954）
+        # 床の上の線路の灰色をそろえる範囲（rail_leveler。#954）と、橋の端の境の帯（extend_bridge_ends。#1253）に読む、地上の道のシート
         "ground": file_hash(os.path.join(os.path.dirname(found[ground]), ground + ".png")) if ground else None,
         "sheet": file_hash(os.path.join(folder, name + ".png")),
     }
@@ -595,6 +606,37 @@ def extend_mouths(sheet, name, found):
     out.save(sheet)
 
 
+def extend_bridge_ends(sheet, name, found):
+    """モノレールの橋の、地上の道が画面の手前へ続く端の絵（BRIDGE_END_KEYS）の、隣との境に、地上の軌道の直線の絵を写す（sheet を
+    書き換える。pak256 #1253）。坑口（extend_mouths）と同じく、本体が境で道の絵を切り抜くときに抜ける画素に、地面が点で透けるのを覆う。
+    写す画素は ami_way_hooks.bridge_seam。坑口の帯より狭いのは、隣が曲がり・分岐のときに、等倍で桁の外や桁の上に見える画素を出さないため。"""
+    from PIL import Image
+    way = ground_sheet(name, found)
+    bridge_dat = os.path.join(os.path.dirname(found[name]), name + ".dat")
+    way_folder = os.path.dirname(found[way])
+    dat = os.path.join(way_folder, way + ".dat")
+    with Image.open(sheet) as im:
+        out = im.convert("RGB")
+    with Image.open(os.path.join(way_folder, way + ".png")) as im:
+        source = im.convert("RGB")
+    with open(dat, encoding="utf-8") as f:
+        way_text = f.read()
+
+    def cell(row, col):
+        return source.crop((col * CELL_SIZE, row * CELL_SIZE, (col + 1) * CELL_SIZE, (row + 1) * CELL_SIZE)).load()
+
+    for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items():
+        for season in (0, 1):
+            straight = cell(*dat_cell(dat, f"image[{direction}][{season}]"))
+            others = [cell(*at) for at in ami_way_hooks.cells_toward(way_text, face, season)]
+            seam = ami_way_hooks.bridge_seam(face, straight, others)
+            for key in ami_way_hooks.BRIDGE_END_KEYS:
+                row, col = dat_cell(bridge_dat, f"{key}[{face}][{season}]")
+                for x, y, color in seam:
+                    out.putpixel((col * CELL_SIZE + x, row * CELL_SIZE + y), color)
+    out.save(sheet)
+
+
 def render_env(env, kind):
     """kind の物を描く環境。AMI の Boolean の結果の使い回し（AMI #557）は、線路のトンネル（tunnel）だけ切る。描く前に材質を
     差し替える坑口の雪の絵が変わる（内壁の上の辺に明るい筋が出た。pak256 #558）。ほかの kind は使い回しても画素が同じ（#596）。"""
@@ -663,6 +705,8 @@ def render(ami, env, blender, name, found):
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
             extend_mouths(stage, name, found)
+        if spec["kind"] == "monorail_bridge":
+            extend_bridge_ends(stage, name, found)
         # AMI のアイコンの後に重ねる（カーソルは道の絵だけで作る。pak256 の 48px のアイコンは下で脚ごと描く）
         if "pier" in spec:
             compose_piers(stage, name, spec, found, os.path.join(out, "src256"),
@@ -681,9 +725,9 @@ def render(ami, env, blender, name, found):
 
 
 def render_order(names, found):
-    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）か地上の線路（level_ground）がある物、踏切（下地に使う道のシート）の順。"""
+    """ほかの物の絵を読む物は後にする。アイコンが読む物（icon_deps）か地上の道（ground_sheet）がある物、踏切（下地に使う道のシート）の順。"""
     return sorted(names, key=lambda n: 2 if load_spec(found[n]).get("kind") in CROSSING_KINDS
-                  else 1 if icon_deps(n, found) or level_ground(n, found) else 0)
+                  else 1 if icon_deps(n, found) or ground_sheet(n, found) else 0)
 
 
 def select(names, found, kinds):
@@ -699,9 +743,9 @@ def select(names, found, kinds):
 
 
 def waits_for(name, found, picked):
-    """name より先に描き終わっていなければならない、今回描く物（アイコンが読む物、床の上の線路が読む地上の線路、踏切の下地の道）。"""
+    """name より先に描き終わっていなければならない、今回描く物（アイコンが読む物、床の上の線路と橋の端が読む地上の道、踏切の下地の道）。"""
     spec = load_spec(found[name])
-    deps = set(icon_deps(name, found)) | {level_ground(name, found)}
+    deps = set(icon_deps(name, found)) | {ground_sheet(name, found)}
     if spec.get("kind") in CROSSING_KINDS:
         deps |= {n for n, _, _ in way_files(found[name], spec)}
     return (deps & set(picked)) - {name}
