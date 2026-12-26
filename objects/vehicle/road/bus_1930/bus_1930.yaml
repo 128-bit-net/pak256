@@ -1,0 +1,28 @@
+# bus_1930。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（bus_1930/blender/render_bus_1930.py。docs/blender-art.md）。
+# 実物 12m。画面の大きさは pak128 の手本の 2 倍で、length 9（docs/standards.md の 4 章）。
+obj: vehicle
+name: pak256_bus_1930
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Passagiere
+payload: 49
+engine_type: diesel
+sound: pak256_bus.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 58
+speed: 43
+gear: 70
+intro_year: 1930
+retire_year: 1955
+cost: 914000
+runningcost: 74
+weight: 8
+length: 9
+emptyimage:       # 向きごとの絵
+  s: bus_1930.0.0
+  w: bus_1930.0.1
+  sw: bus_1930.0.2
+  se: bus_1930.0.3
+  n: bus_1930.0.4
+  e: bus_1930.0.5
+  ne: bus_1930.0.6
+  nw: bus_1930.0.7

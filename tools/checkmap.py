@@ -600,16 +600,11 @@ def combo_houses(items):
             and i["keys"].get("dims", "1,1").startswith("1,1,")][:COMBO_HOUSE_COUNT]
 
 
-def compact_nut(code):
-    """注釈の行と字下げと空の行を落とす。コードはコマンドの引数で送るので、Windows の長さの上限（32767 字）を超えないようにする。"""
-    return "\n".join(s for s in (line.strip() for line in code.split("\n")) if s and not s.startswith("//"))
-
-
 def combo_code(lib, houses, n, title, x, y):
     with open(COMBO_NUT, encoding="utf-8") as f:
         combo = f.read()
     k = f"combo{n}"
-    return "\n".join(["::COMBO_HOUSES <- [" + ", ".join(q(h) for h in houses) + "];", compact_nut(lib), compact_nut(combo),
+    return "\n".join(["::COMBO_HOUSES <- [" + ", ".join(q(h) for h in houses) + "];", lib, combo,
                       f"label({x}, {y}, {q(f'== 組み合わせ {n} {title} ==')});",
                       f"try {{ r({q(k)}, combo_{n}({x}, {y})); }} catch (ex) {{ r({q(k)}, \"例外: \" + ex); }}",
                       'return out + "done";'])
