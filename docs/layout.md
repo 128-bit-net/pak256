@@ -652,6 +652,7 @@ python -X utf8 tools/demo_citycar.py           # 今の値を表示する。simu
 python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけを書き換える
 ```
 
+- 保存データは駅の範囲（`station_coverage`。道の種類ごとの値と水の値も）も持つ。この道具は見ないので、値を変えたとき・地図を作り直したときは、ゲームで読んで `settings.get_station_coverage()` が `simuconf.tab` と同じかを確かめる。[#1292](https://github.com/128-bit-net/pak256/issues/1292) では地図を作り直さず、`rdwr` の `station_coverage_size`（32bit の整数）と、種類ごとの 16bit の整数 18 個（`station_coverage_size_wt` と `_water`）だけを書き換えた。
 - 地図は読み直し・保存し直しをしないので、2 つの値のほか（地図・画面の位置・車両の位置）は変わらない。
 - 場所は本体の `dataobj/settings.cc` の `settings_t::rdwr` の並びから出す。確かめたのは保存の版 0.122.0.64 で、版の行が `Simutrans 0.122.` で始まらない保存データは書き換えずに止まる。本体の版を上げて地図を作り直したら、並びを確かめ直す。
 - 地図の上を走っている街の車は、残りの寿命を車ごとに持つので、この道具では変わらない。
