@@ -115,13 +115,11 @@ function station_pair(n, house, x, y, terminus) {
 }
 // 舗装どうし・駅舎の敷地・ホームの縁との境。停留所か付属の建物の隣から順に置く
 function plaza_tiles(x, y) {
-  foreach (p in [[4, 1, "station_plaza"], [3, 1, "station_plaza"], [4, 0, "station_plaza_pattern"], [6, 1, "station_plaza_pattern"]]) {
-    local e = err(command_x.build_station(pl, c(x + p[0], y + p[1]), building_of("pak256_" + p[2]), 4));
-    if (e != null) return "舗装: " + e;
-    e = obj_is(x + p[0], y + p[1], mo_building, p[2]);
-    if (e != null) return "舗装: " + e;
+  foreach (p in [[4,1,""], [3,1,""], [4,0,"_pattern"], [6,1,"_pattern"]]) {
+    local i = x+p[0], j = y+p[1], n = "station_plaza"+p[2];
+    local e = err(command_x.build_station(pl, c(i,j), building_of("pak256_"+n), 4)) || obj_is(i,j,mo_building,n);
+    if (e) return e;
   }
-  return null;
 }
 function combo_4(x, y) {
   return seq([
