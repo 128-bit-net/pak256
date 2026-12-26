@@ -218,6 +218,30 @@ class GroundGlowTest(unittest.TestCase):
         self.assertTrue(lit_at)
         self.assertLessEqual(lit_at, {(x, y) for y in range(1, 4) for x in range(7, 11)})
 
+    def test_glow_layer_keeps_day_color_and_clear_pixels(self):
+        """駅と港の床の光（#1288。lights.glow_layer）: 透明色は残り、重ねる絵は半透明で、重ねた後は元の色から 1 段（緑は 2）以内。"""
+        clear, floor = (231, 255, 255), (150, 148, 140)
+        img = Image.new("RGB", (8, 8), floor)
+        img.paste(clear, (0, 0, 2, 8))
+        flat, over = lights.glow_layer(img, Image.new("L", (16, 16), 255), 2)
+        src = lights._screen_light(lights.GLOW_COLOR)
+        target = lights._screen(floor)
+        lit_count = 0
+        for x, y in ((x, y) for y in range(8) for x in range(8)):
+            a = over.getpixel((x, y))[3]
+            if x < 2:
+                self.assertEqual((flat.getpixel((x, y)), a), (clear, 0))
+                continue
+            if not a:
+                self.assertEqual(flat.getpixel((x, y)), floor)
+                continue
+            lit_count += 1
+            self.assertLess(a, 255)
+            under, lv = lights._screen(flat.getpixel((x, y))), lights.level(a)
+            for c, allowed in enumerate((1, 2, 1)):
+                self.assertLessEqual(abs(lights._blend(under[c], src[c], lv) - target[c]), allowed, (x, y))
+        self.assertTrue(lit_count)
+
     def test_layers_adds_the_glow_from_its_mask_file(self):
         sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
         import lit  # tools/blender を道に足すので、cells より先に読む

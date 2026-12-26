@@ -79,7 +79,7 @@ def lit_sheet(sheet, work, places, sign=False):
     return out
 
 
-def glow_sheet(sheet, work, places, peak=None):
+def glow_sheet(sheet, work, places):
     """床の灯り（#1288）。places は下の絵の {変種: (列, 行)}（道具の絵は含めない。前の絵の変種は光のマスクがあっても使わないので入れない）。
     (打ち消したシート, 重ねる絵のシート RGBA) を返す。重ねる絵は、シートと同じ列で、夏の行（下の絵の行の順）の下に雪の行。
     下の絵が 1 行の物は 0 行 = 夏、1 行 = 雪。光のマスクの無い変種は空の升。"""
@@ -94,7 +94,7 @@ def glow_sheet(sheet, work, places, peak=None):
             continue
         box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
         mask = Image.open(path).convert("RGBA").getchannel("R")
-        cell, over = lights.glow_layer(out.crop(box), mask, mask.width // CELL, peak)
+        cell, over = lights.glow_layer(out.crop(box), mask, mask.width // CELL)
         out.paste(cell, box[:2])
         snow = name.endswith(SNOW)
         glow.paste(over, (col * CELL, ((height if snow else 0) + rows[snow].index(row)) * CELL))

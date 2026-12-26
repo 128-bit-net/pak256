@@ -94,22 +94,24 @@ def compose(path, obj):
                 continue
             if box[0] + dx < 0 or box[1] + dy < 0 or box[2] + dx > CELL or box[3] + dy > CELL:
                 raise ValueError(f"{path}: {ref} がカーソルのセル {CELL}px からはみ出す（{box}、ずらし {dx},{dy}）")
+            before = out.copy() if stem.endswith("_glow") else None
             out.alpha_composite(cell, (dx, dy)) if dx >= 0 and dy >= 0 else out.alpha_composite(
                 cell.crop((max(-dx, 0), max(-dy, 0), CELL, CELL)), (max(dx, 0), max(dy, 0)))
-            if stem.endswith("_glow"):
-                _keep_plain(out)
+            if before:
+                _keep_plain(out, before)
     return out, base or (0, 0)
 
 
-def _keep_plain(im):
-    """床の光（半透明。#1288）を重ねた色が、たまたま特別な色になった画素を 1 だけずらす（カーソルは光らせない）。"""
+def _keep_plain(im, before):
+    """床の光（半透明。#1288）を重ねた色が、たまたま特別な色になった画素を 1 だけずらす（カーソルは光らせない）。
+    光を重ねる前の絵 before から変わった画素だけを見る（下の絵の会社の色・光る色は残す）。"""
     special = set(specialcolors.SPECIAL_COLORS)
     hit = {(v >> 16, v >> 8 & 255, v & 255) for v in special}
-    px = im.load()
+    px, old = im.load(), before.load()
     for y in range(im.height):
         for x in range(im.width):
             r, g, b, a = px[x, y]
-            if a and (r, g, b) in hit:
+            if a and (r, g, b) in hit and px[x, y] != old[x, y]:
                 px[x, y] = (r, g, b - 1 if b else 1, a)
 
 
