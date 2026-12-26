@@ -30,6 +30,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | pak256 | 値の手本（pak128、登場年） | 段 | ほかの候補 |
 |---|---|---|---|
 | バス | `RVg-KS_4510-69`（1930） | 1 | `Twin_Coach_40`・`RVg-KS_4510-45`・`RVg-KS_4510-33`・`S_Kroytor_Gaz-3`・`S_Kroytor_Gaz-2`・`RVg-B_101`・`Praga_Bus` |
+| ボンネットバス（#1290） | `RVg-KS_4510-45`（1929） | 1 | 上の行と同じ。定員が今のバスの 69 に近い物（49）を選んだ |
 | 郵便のトラック | `RVg_Post_Truck_0`（1925） | 1 | `SK_Mail_Truck_1` |
 | 石炭のトラック | `Praga_N_bulk`（1930） | 1 | `Kord_TT_bulk` |
 | タンクローリー | `Praga_N_Cistern`（1930） | 1 | `RVg_Type_S_Cistern`（1936） |
@@ -83,11 +84,12 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 道路の車両
 
-[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck` と、2 代目の `coal_truck_2`・`log_truck_2`・`furniture_truck_2`、鋼材の `steel_truck`）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
+[#41](https://github.com/128-bit-net/pak256/issues/41)（バスと郵便のトラック）・[#42](https://github.com/128-bit-net/pak256/issues/42)（石炭のトラック）・[#59](https://github.com/128-bit-net/pak256/issues/59)（表と描く道具を 1 つにそろえた）。絵は Blender で描いた物で、pak128 の絵は使っていない（[blender-art.md](blender-art.md)・[#682](https://github.com/128-bit-net/pak256/issues/682)・[#763](https://github.com/128-bit-net/pak256/issues/763)。`draw_vehicles.py` は表だけを書き、PNG は `objects/vehicle/road/<種類>/blender/render_<名前>.py` が書く）。置き場は `objects/vehicle/road/<種類>/`（`bus`・`mail_truck`・`coal_truck`・`city_bus`・`post_truck`・`log_truck`・`furniture_truck` と、2 代目の `coal_truck_2`・`log_truck_2`・`furniture_truck_2`、鋼材の `steel_truck`、ボンネット型の `bus_1930`）。表を書く道具は `objects/vehicle/road/draw_vehicles.py`（MIT）の 1 本で、表（`.yaml`）を車両ごとに書き出す。値を直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/road/draw_vehicles.py`。Pillow だけで動く。1 台だけなら `--only pak256_coal_truck`）。車両を足すときは `VEHICLES` に 1 件足し（`"standards"` に、[standards.md](standards.md) の 4 章「大きさ」の表の行の名前を書く。検査はそれで引く）、Blender の描くスクリプト（`<種類>/blender/`）と `"blender": True` も要る（`tools/test_blender_art.py` が見る）。この表に 1 行足す。検査は `tools/test_vehicle_road.py`（表の値と、この表の値が同じこと・絵が決まりの位置にあること）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `pak256_bus` | バス / Bus | `Passagiere` | 12m・2.5m・3.2m | 9 | 69 | 40 | 64 | 95 | 15 | 984000 | 90 | 1930 |
+| `pak256_bus` | バス / Bus | `Passagiere` | 12m・2.5m・3.2m | 9 | 69 | 40 | 64 | 95 | 15 | 984000 | 90 | 1947 |
+| `pak256_bus_1930` | ボンネットバス / Bonnet Bus | `Passagiere` | 12m・2.5m・3.2m（鼻 1.5m） | 9 | 49 | 43 | 58 | 70 | 8 | 914000 | 74 | 1930 |
 | `pak256_city_bus` | 路線バス / City Bus | `Passagiere` | 12m・2.5m・3.3m | 9 | 65 | 60 | 105 | 100 | 23 | 1792000 | 77 | 1958 |
 | `pak256_mail_truck` | 郵便のトラック / Mail Truck | `Post` | 7m・2.2m・3.0m（運転席 2.3m） | 6 | 30 | 45 | 55 | 50 | 3 | 573000 | 41 | 1930 |
 | `pak256_post_truck` | 郵便バン / Post Van | `Post` | 7m・2.2m・3.1m（運転席 2.5m） | 6 | 50 | 65 | 91 | 75 | 8 | 1008000 | 54 | 1957 |
@@ -104,8 +106,9 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - 大きさと `length` の決まりはサイトの [車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)（手本は pak128。バス 9・郵便 6・石炭 8・長物用と混載用 8）。表の実物の寸法は元の値で、描く大きさではない。絵の車体は `length` × 1.65m に描く（バス 14.85m・郵便 9.9m・石炭・長物用・混載用 13.2m 相当）。絵は同じ「描画位置」の決まりのとおり（車体の前の端が基準点、右側の車線）。どれも 1 タイルに収まるので 256 のセル。
 - 値の手本は上の「値の手本」。
 - **低床の路面電車**（`pak256_lowfloor_tram_front`・`middle`・`rear`。[#1089](https://github.com/128-bit-net/pak256/issues/1089)）: 3 つの車両が 1 台の電車になる。前 → 中 → 後ろの順にだけつながる（先頭の車両だけを車庫で選ぶと、残りが並ぶ）。登場 1995、引退なし。値は pak128 の `T_221_Combino`（1992）の A・C・D を写した（速さ 80km/h。軌道の制限 80 と同じ）。運行費だけは手本の 2 倍（48・40・48）にした: 手本のままだと損益分岐の乗車率 `L*` が 10% で、同じ年の市電（32%）の 3 分の 1 になり得すぎるため。2 倍で登場年の `L*` は約 20%（路面電車の帯 9〜22% の中）。大きさは幅 2.2m・長さ 8.25m・4.95m・8.25m（`length` 5・3・5）で、合わせて 13 は 1 タイルの停留所に収まる。パンタグラフは中の車体だけ。絵は Blender（`tools/blender/lowfloor_tram_parts.py`）。
-- **登場年と引退年**: 世代 1 の登場年は、pak256 の開始年（`config/simuconf.tab` の `starting_year`）の 1930。世代 2 は `city_bus` 1958・`post_truck` 1957。引退年は `bus`（1963）・`mail_truck`（1965）と、1 代目のトラック 3 台（1968。2 代目の登場 1960 年の 8 年後）にあり、世代 2 には無い。トラックの 2 代目（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960）は [#1088](https://github.com/128-bit-net/pak256/issues/1088)。方針と一覧は [vehicle-eras.md](vehicle-eras.md)。
+- **登場年と引退年**: 世代 1 の登場年は、pak256 の開始年（`config/simuconf.tab` の `starting_year`）の 1930。ただし `bus` は、戦前の形の `bus_1930` の後の 1947（#1290）。世代 2 は `city_bus` 1958・`post_truck` 1957。引退年は `bus_1930`（1955）・`bus`（1963）・`mail_truck`（1965）と、1 代目のトラック 3 台（1968。2 代目の登場 1960 年の 8 年後）にあり、世代 2 には無い。トラックの 2 代目（`coal_truck_2`・`log_truck_2`・`furniture_truck_2`、1960）は [#1088](https://github.com/128-bit-net/pak256/issues/1088)。方針と一覧は [vehicle-eras.md](vehicle-eras.md)。
 - バス: 旅客を運ぶ。郵便のトラック: 運転席は前の 3 割（低い）、荷台の箱は後ろの 7 割。石炭のトラック: 赤い運転席と、上が開いた灰色の荷台。`freight` は `Kohle` で、炭鉱の出力と発電所の入力と同じ貨物（本体は貨物の名前で結ぶ）。同じ分類 2 の鉄鉱石（`Eisenerz`）も積める。
+- **ボンネット型のバス**（[#1290](https://github.com/128-bit-net/pak256/issues/1290)）: 1930 年に合う戦前の形の `pak256_bus_1930`。大きさは `pak256_bus` と同じで、値は `RVg-KS_4510-45`（下の「値の手本」）。登場 1930・引退 1955。`pak256_bus` は登場を 1947 年にした。形は [art-style.md](art-style.md) の「ボンネット型のバス」。
 - 積み荷の絵: 石炭のトラック（シートの 2 行目が石炭の山、3 行目が鉄鉱石の山）・長物用のトラック・混載用のトラック・鋼材のトラックが持つ。バスと郵便のトラックは空の絵（`emptyimage`）だけ。連結（`constraint`）・煙（[smoke.md](smoke.md)）は書いていない。発車の音は [sound.md](sound.md)。
 - **長物用と混載用のトラック**（[#249](https://github.com/128-bit-net/pak256/issues/249)。貨物は [goods.md](goods.md)、産業は [industry.md](industry.md)）。どちらも運転席と平らな荷台のトラックで、`style: boxes`・`length` 8（石炭のトラックと同じ長さ）。
   - 連結の指定・煙は書かない。発車の音は石炭のトラックと同じ。

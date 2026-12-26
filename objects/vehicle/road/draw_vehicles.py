@@ -152,11 +152,26 @@ VEHICLES = [
         # 手本は pak128 の S_Kroytor_Ikarus-260（49,11,12）と Man_Lions_City（51,11,12）の平均の 2 倍
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
         "engine_type": "diesel", "freight": "Passagiere", "payload": 69, "power": 64, "speed": 40, "gear": 95,
-        "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1930, "retire_year": 1963,
+        "weight": 15, "sound": "pak256_bus.wav", "cost": 984000, "runningcost": 90, "intro_year": 1947, "retire_year": 1963,
         "parts": [(0.0, 1.0, 3.2, (214, 196, 150), (52, 112, 84), "bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（bus/blender/render_bus.py。#682）。ここでは表だけ書く（--marker の試験の絵は Pillow で描く）
         "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
+    },
+    {
+        # 戦前のボンネット型のバス（#1290）。1930 年の初代。pak256_bus（1947 年〜）の前の形で、値は pak128 の RVg-KS_4510-45
+        "name": "pak256_bus_1930", "dir": "bus_1930", "stem": "bus_1930", "title": "bus_1930", "style": "panel",
+        "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",  # 大きさは pak256_bus と同じ行
+        "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
+        "engine_type": "diesel", "freight": "Passagiere", "payload": 49, "power": 58, "speed": 43, "gear": 70,
+        "weight": 8, "sound": "pak256_bus.wav", "cost": 914000, "runningcost": 74, "intro_year": 1930, "retire_year": 1955,
+        "parts": [
+            (0.0, 0.204, 1.5, (214, 196, 150), (52, 112, 84), "nose"),  # 低い鼻
+            (0.204, 1.0, 3.0, (214, 196, 150), (52, 112, 84), "bus"),  # 客室
+        ],
+        "player_band": True,  # 窓の下（鼻と客室の腰）を会社の色にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（bus_1930/blender/render_bus_1930.py。#1290）
+        "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py）
     },
     {
         # 路線バスの世代 2（#676）。1958 年ごろの形: 平らな前面・大きな窓・丸い屋根の縁・赤とクリームの 2 色
