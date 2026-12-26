@@ -645,28 +645,25 @@ def drop_mouth_slivers():
     """差し替え: 線路の雪の広い坑口の奥の口（手前を向かない s・e）の、奥と手前の絵から、縁に余分に出る暗い画素を外す。夏の絵は縁の線と
     同じ濃さで目立たないので変えない。lower_mouth の後（_split_portal を包んだ後）に呼ぶ。返す関数は、描いた後に当たりを確かめる。"""
     scope = R.tunnel_sheet.__globals__
-    split, load, save = scope["_split_portal"], scope["load_rgba8"], scope["save_rgba"]
-    mines, hits = {}, set()
-
-    def keep_mine(path, *args, **kw):
-        rgba = load(path, *args, **kw)
-        if path.endswith("_mine.png"):
-            mines[os.path.basename(path)[:-len("_mine.png")]] = rgba
-        return rgba
+    split, load, save, work = scope["_split_portal"], scope["load_rgba8"], scope["save_rgba"], scope["WORK"]
+    hits = set()
 
     def thinned_split(cell, back_path, own, d, face, *rest):
         front_path = split(cell, back_path, own, d, face, *rest)
-        mine = mines.pop(cell, None)
-        if mine is None or "_snow_" not in cell or face in scope["_TUNNEL_MOUTH_SEEN"]:
+        sides = rest[3] if len(rest) > 3 else ()  # 隣に坑口のある側（rest は bore_w・車両の空間・坂で切るか・sides・copies）
+        if not sides or "_snow_" not in cell or face in scope["_TUNNEL_MOUTH_SEEN"]:
             return front_path
-        for path in (back_path, front_path):
-            rgba, count = ami_way_hooks.drop_slivers(load(path), mine, MOUTH_SLIVER_ALPHA, MOUTH_SLIVER_DARK)
+        part = "mine"
+        mine = load(os.path.join(work, f"{cell}_{part}.png"))
+        part = "front_full"  # front_path と同じファイル
+        for path, rgba in ((back_path, load(back_path)), (front_path, load(os.path.join(work, f"{cell}_{part}.png")))):
+            thinned, count = ami_way_hooks.drop_slivers(rgba, mine, MOUTH_SLIVER_ALPHA, MOUTH_SLIVER_DARK)
             if count:
-                save(path, rgba)
+                save(path, thinned)
                 hits.add(cell)
         return front_path
 
-    scope.update(load_rgba8=keep_mine, _split_portal=thinned_split)
+    scope["_split_portal"] = thinned_split
 
     def check():
         # 奥の口は 2 つの向き。暗い画素が出るのは、隣の升がある側の端の坑口（l・r の片方と m）

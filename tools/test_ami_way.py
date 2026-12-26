@@ -1392,7 +1392,7 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("slivers = drop_mouth_slivers()\n"), 1)
-        self.assertIn('if mine is None or "_snow_" not in cell or face in scope["_TUNNEL_MOUTH_SEEN"]:', text)
+        self.assertIn('if not sides or "_snow_" not in cell or face in scope["_TUNNEL_MOUTH_SEEN"]:', text)
 
     def test_tunnel_inside_hook_is_wired(self):
         """口 x の穴の中を暗くする差し替えが、線路・モノレールと道路の口の描画に当たる（pak256 #465）。"""
