@@ -110,7 +110,7 @@ SETTINGS_MIN_H = 600  # 設定の窓として読む高さの下限（開く途�
 SETTLE_SPEED = 64  # 建設中の絵が終わるまで進めるときの速さ（本体の set_game_speed）
 # 塗れる気候の番号（本体の climate）。0 は水で、塗ると地面が水になる・水の上を陸の気候で塗ると水位が下がるので、塗る手では扱わない
 CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra": 5, "rocky": 6, "arctic": 7}
-# 本体の季節（0 夏・1 秋・2 冬・3 春。街の建物の絵 4 枚の添字と同じ）。添字は world.get_time().month（0 始まり）。
+# 本体の季節（0 夏・1 秋・2 冬・3 春）。添字は world.get_time().month（0 始まり）。
 # OTRP の simworld.cc の recalc_season_snowline の month_to_season の写し
 MONTH_TO_SEASON = (2, 2, 2, 3, 3, 0, 0, 0, 0, 1, 1, 2)
 SEASON_MONTHS = {"summer": 6, "autumn": 9, "winter": 0, "spring": 3}  # 季節ごとの絵を撮るのに使う月（0 始まり）

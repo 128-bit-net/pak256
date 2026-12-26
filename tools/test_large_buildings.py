@@ -2,7 +2,7 @@
 
 - 表（.yaml）が draw_large_buildings.py の出力と同じ。種別・段・登場年・大きさと、訳がある。
 - 段 4 の商業の建物が 1 種も建てられない年が無い（最初の登場の年より後）。
-- 4 つの配置 × 4 升 × 季節 4 枚の参照がそろい、引くセルが空でない。4 つの配置・夏と雪の絵が互いに違う。
+- 4 つの配置 × 4 升 × 季節 2 枚の参照がそろい、引くセルが空でない。4 つの配置・夏と雪の絵が互いに違う。
 - 特別な色が無い（夜の灯りは front の半透明だけ）。絵が敷地の菱形より下・左右へ出ず、下の 2 辺は全部塗ってある。
 - 夜の灯りが、どの配置・季節の front にもあり、back の絵の上だけにある。升に切って戻すと、元の絵と同じになる（灯りが升の境で切れない）。
     python -X utf8 -m unittest tools/test_large_buildings.py
@@ -70,7 +70,7 @@ def site(key, layout, winter, front=False):
     b = next(q for q in D.BUILDINGS if q["key"] == key)
     out, count = Image.new("RGBA", (768, 768)), np.zeros((768, 768), int)
     for (d, y, x, s), (r, c) in refs(b, "frontimage" if front else "backimage").items():
-        if (d, s) != (layout, 2 if winter else 0):
+        if (d, s) != (layout, 1 if winter else 0):
             continue
         cell = sheet(key).crop((c * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL))
         at = cells.window(x, y, N, N, R.SITE_ORIGIN, CELL, R.ORIGIN)
@@ -115,7 +115,7 @@ class LargeBuildingsTableTest(unittest.TestCase):
         for b in D.BUILDINGS:
             self.assertEqual(sheet(b["key"]).size, (CELL * N * 4, CELL * N * 4))
             for image, base in (("backimage", 0), ("frontimage", 2 * N)):
-                want = {(d, y, x, s): (base + (N if s == 2 else 0) + y, d * N + x) for d in range(4) for y in range(N) for x in range(N) for s in range(4)}
+                want = {(d, y, x, s): (base + (N if s == 1 else 0) + y, d * N + x) for d in range(4) for y in range(N) for x in range(N) for s in range(2)}
                 self.assertEqual(refs(b, image), want, (b["key"], image))
 
     def test_names_are_translated(self):

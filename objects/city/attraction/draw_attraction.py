@@ -33,7 +33,7 @@ def images(b, front=False):
         for y in range(N):
             out.append(f"    {y}:")
             for x in range(N):
-                out.append(f"      {x}: {{0: {{0: {{" + ", ".join(f"{s}: {ref(b, d, y, x, s == 2, front)}" for s in range(4)) + "}}}")
+                out.append(f"      {x}: {{0: {{0: {{" + ", ".join(f"{s}: {ref(b, d, y, x, s == 1, front)}" for s in range(2)) + "}}}")
     return out
 
 
@@ -53,7 +53,7 @@ def table(b):
         "needs_ground: 1",
         f"cell_size: {CELL}",
         f"dims: {N},{N},{LAYOUTS}",
-        "backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]",
+        "backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]",
         *images(b),
         "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ",
         *images(b, front=True),
