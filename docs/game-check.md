@@ -990,8 +990,13 @@ python -X utf8 docs/records/2026-11-26_passengers/summary2.py <出力.jsonl>
 python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 ```
 
-7. **zip を取り違えない。** タグを打った後、下書きの Release の zip と、確かめた zip の中身の SHA-256 を比べる。
-   - 同じコミットの zip で SHA-256 が違うのは、物の並び順の違いのことがある（#242 より前の版。物ごとのバイト列が全部同じで、並びだけが違った）。`tools/build.py` が `.dat` を名前の順に渡すようになったので、#242 の後に組んだ zip どうしは並びも同じになる。#242 より前の zip と比べるときは、ファイルの SHA-256 が違っても、物ごとのバイト列が同じなら、並びだけの違いとして通してよい。見分けは `python -X utf8 docs/records/2026-12-01_v060-check-screens/cmpobjs.py <zip A> <zip B>`（pak ごとに、物のバイト列を並べ替えて比べ、並びは見ない）。
+7. **zip を取り違えない。** タグを打った後、下書きの Release の zip と、確かめた zip を、**中身（ファイルごとのハッシュ）**で比べる。zip ファイルそのものの SHA-256 は違ってよい（v0.21.0 では、CI の zip と手元で組んだ zip が、196 ファイルすべて同じ中身でファイルの SHA-256 は違った。2026-12-26）。名前の一覧が同じで、どのファイルも同じことを見る。
+
+   ```bash
+   python -X utf8 -c "import hashlib,sys,zipfile; a,b=[{n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist()} for z in map(zipfile.ZipFile,sys.argv[1:])]; d=sorted(n for n in set(a)|set(b) if a.get(n)!=b.get(n)); print(len(a),len(b),'differ',d); sys.exit(bool(d))" <確かめた zip> <下書きの zip>
+   ```
+
+   - 上の比べで pak が `differ` に出て、同じコミットの zip なら、物の並び順の違いのことがある（#242 より前の版。物ごとのバイト列が全部同じで、並びだけが違った）。`tools/build.py` が `.dat` を名前の順に渡すようになったので、#242 の後に組んだ zip どうしは並びも同じになる。#242 より前の zip と比べるときは、pak の SHA-256 が違っても、物ごとのバイト列が同じなら、並びだけの違いとして通してよい。見分けは `python -X utf8 docs/records/2026-12-01_v060-check-screens/cmpobjs.py <zip A> <zip B>`（pak ごとに、物のバイト列を並べ替えて比べ、並びは見ない）。
 8. **道具の版を見る。** `ci.env` の版は Dependabot が見ないので、この確かめをするときに見る（[layout.md](layout.md) の「配布の zip と CI」）。
 
 ## 検査
