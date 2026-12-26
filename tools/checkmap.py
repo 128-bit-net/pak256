@@ -869,13 +869,16 @@ def combo_shots(g, shots, only=()):
 
 
 def shoot_combos(a, sve, name, out, only=()):
-    """保存データを開き直して、組み合わせの区画を撮る。駅・港・空港の名札は駅の屋根と停車場に重なるので消す。"""
-    shots = os.path.join(out, "shots")
+    """保存データを開き直して、組み合わせの区画を撮る。駅・港・空港の名札は駅の屋根と停車場に重なるので消す。
+    a.night なら夜にして shots_night/ に撮る（昼の画面は残す）。"""
+    shots = os.path.join(out, "shots_night" if a.night else "shots")
     os.makedirs(shots, exist_ok=True)
     dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "shoot"), sve)
     try:
         with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
-                       rewrite_roads=False, simuconf_extra=["show_names = 0"]) as g:
+                       rewrite_roads=False, simuconf_extra=["show_names = 0"], night=a.night) as g:
+            if a.night:
+                g.pause_at_night()  # 暗くなっていなければ、撮る前に止まる
             combo_shots(g, shots, only)
     finally:
         shutil.rmtree(dest, ignore_errors=True)
@@ -1164,6 +1167,7 @@ def main():
     ap.add_argument("--pak", help="build/pak/ の代わりに入れる pak のフォルダ（配布の zip を展開した pak256/ など）")
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
     ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c8。踏切の区画は crossing）を渡すと、その区画だけ。c だけを渡し、保存データがあれば、作り直さずに撮る")
+    ap.add_argument("--night", action="store_true", help="組み合わせの区画を夜にして shots_night/ に撮る（--shots に c の番号だけを渡す）")
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
@@ -1171,6 +1175,9 @@ def main():
         ap.error("--env と --port か、--plan が要る")
     if not re.fullmatch(r"\w[\w.\-]*", a.version):
         ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
+    if a.night and (a.plan or a.zip or a.check_zip or not a.shots
+                    or not all(re.fullmatch(r"c\d+", n) for n in a.shots)):
+        ap.error("--night は撮るときの組み合わせの区画だけ（--shots c1 c5 のように c の番号を渡す。--plan・--zip・--check-zip とは使わない）")
     if a.check_zip:
         return check_attachment(a)
     start = time.monotonic()
