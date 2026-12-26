@@ -306,13 +306,13 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 14, "季節の絵を持つ産業は 14 のはず")
+        self.assertEqual(seen, 15, "季節の絵を持つ産業は 15 のはず")
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
 # LIT_MAX (作業灯, 赤い灯) は今の実測の少し上。#1004 の前の数（昼に白い塊・赤い帯になった）に戻すと超える
 LIT_MAX = {"coal_mine": (32, 0), "coal_power_plant": (40, 17), "forest_plantation": (0, 0),
-           "furniture_factory": (10, 0), "furniture_store": (0, 0), "sawmill": (8, 0),
+           "furniture_factory": (10, 0), "furniture_store": (0, 0), "furniture_store_b": (20, 0), "sawmill": (8, 0),
            "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0),
            "iron_mine": (60, 0), "steel_mill": (130, 1400), "builders_yard": (60, 0), "builders_yard_b": (40, 0)}
 LIT_MIN = {
@@ -321,6 +321,7 @@ LIT_MIN = {
     "forest_plantation": (25, 0, 0),
     "furniture_factory": (2500, 6, 0),
     "furniture_store": (2500, 0, 0),
+    "furniture_store_b": (2000, 12, 0),
     "sawmill": (1500, 4, 0),
     "gas_station_a": (200, 0, 0),
     "gas_station_b": (900, 20, 0),

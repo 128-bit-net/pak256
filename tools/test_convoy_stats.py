@@ -216,7 +216,7 @@ class SceneReturnTest(unittest.TestCase):
         import types
         from unittest import mock
 
-        args = types.SimpleNamespace(minutes=8, gauge="wide")
+        args = types.SimpleNamespace(minutes=8, gauge="wide", store=freight_run.STORES[0])
         with mock.patch.object(freight_run, "run_scene", return_value=rows), mock.patch("builtins.print"):
             return getattr(freight_run, scene)(None, "out", args)
 

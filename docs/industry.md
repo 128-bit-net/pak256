@@ -20,7 +20,8 @@
 | `pak256_forest_plantation` | 植林地 / Forest Plantation | 3x3 タイル | 育った木・若木・苗の区画、伐った跡（切り株・倒した木・枝の山）、丸太の積み場・積み込み機・トラック・作業小屋、作業の道（Blender の絵。夏と雪） | 木 11m |
 | `pak256_sawmill` | 製材所 / Sawmill | 2x2 タイル | 丸太置き場・製材の建屋・乾燥の上屋・板の束・ボイラーと煙突（Blender の絵。夏と雪） | 煙突 16m |
 | `pak256_furniture_factory` | 家具工場 / Furniture Factory | 2x2 タイル | のこぎり屋根 5 連の棟・煉瓦の事務所・家具の並ぶ荷台とひさし・家具の印の看板・板の束（Blender の絵。夏と雪） | 屋根の上端まで 9.6m |
-| `pak256_furniture_store` | 家具店 / Furniture Store | 2x2 タイル | 2 階建ての陳列窓の店・奥の倉庫・荷さばき場・大きな椅子の飾り・駐車場（Blender の絵。夏と雪） | 屋上の設備まで 10.4m |
+| `pak256_furniture_store_1900` | 家具店 / Furniture Store（1836〜1940 年） | 2x2 タイル | れんがの 2 階建ての通りの店・奥の瓦屋根の倉・荷さばき場と箱馬車・大きな椅子の看板・敷石の歩道（Blender の絵。夏と雪） | 煙突の上まで約 17m |
+| `pak256_furniture_store` | 家具店 / Furniture Store（1940 年〜） | 2x2 タイル | 2 階建ての陳列窓の店・奥の倉庫・荷さばき場・大きな椅子の飾り・駐車場（Blender の絵。夏と雪） | 屋上の設備まで 10.4m |
 | `pak256_oil_field` | 油田 / Oil Field | 2x2 タイル | 首を振るポンプ 3 基・分離器・原油のタンク 3 基・詰所・積み込み場（Blender の絵。夏と雪。ポンプは 8 コマ） | 高さ 10.4m |
 | `pak256_refinery` | 製油所 / Refinery | 3x3 タイル | 蒸留塔・加熱炉・丸いタンク・球形のタンク・配管・煙突（Blender の絵。夏と雪） | 煙突 29m |
 | `pak256_gas_station_1930` | 給油所 / Filling Station（1921〜1970 年） | 1x1 タイル | 小さな事務所・手回しの給油機・ひさし（Blender の絵。夏と雪） | 約 4m |
@@ -35,6 +36,7 @@
 - 植林地の絵も Blender で描いた（[#883](https://github.com/128-bit-net/pak256/issues/883)。モデルは `objects/industry/wood_chain/blender/forest_plantation.py` と部品の `parts_forest.py`、描くのは `render_forest_plantation.py`。経緯は [記録](records/2026-12-22_forest-plantation-redraw.md)）。2 案から選ばれた案 B（伐り出しの場面）。足跡・木の高さ・表の値は仮の絵のまま。`draw_wood_chain.py` は表だけを書く。トラックと積み込み機は今の時代の形で、登場年（1600 年）に合わないことは承知の上で選んだ。雪は、枝の背・屋根・丸太の山・切り株・機械に載せ、枝の縁の緑と、道の車輪の跡の土を残した。
 - 炭鉱の絵も Blender で描いた（[#866](https://github.com/128-bit-net/pak256/issues/866)。モデルは `objects/industry/coal_chain/blender/coal_mine.py`、描くのは `render_coal_mine.py`。経緯は [記録](records/2026-12-22_coal-mine-redraw.md)）。10 案から選ばれた案 T7 の並びと色に、案 W6 の石炭（山・積荷の粒）を合わせた物。足跡・高さ・表の値は仮の絵のまま。雪は、屋根・地面に載せ、石炭の山と積荷は斑に載せる（道と巻上げ小屋の前の土間は除雪されている）。
 - 家具工場と家具店の絵も Blender で描いた（[#887](https://github.com/128-bit-net/pak256/issues/887)。モデルは `objects/industry/wood_chain/blender/furniture_factory.py`・`furniture_store.py`、共有の部品は `parts_furniture.py`、描くのは `render_furniture_factory.py`・`render_furniture_store.py`。経緯は [記録](records/2026-12-22_furniture-redraw.md)、案は [案の記録](records/2026-12-22_furniture-ideas.md)）。選ばれた案（工場 A・店 B）の並びと色のまま、雪の絵を足した。看板は文字でなく家具の形の印。足跡・表の値は仮の絵のまま。雪は、荷台の家具とひさしの下には載せず、店の車の通り道は除雪されている。
+- 1939 年までの家具店の絵（[#1332](https://github.com/128-bit-net/pak256/issues/1332)。モデルは `objects/industry/wood_chain/blender/furniture_store_b.py` と部品の `parts_old_store.py`、描くのは `render_furniture_store_b.py`。案は [見本の記録](records/2026-12-26_old-furniture-store-ideas.md)）は、2 案のうち案 A（れんがの通り店）。敷地の手前の 2 辺の画素は塗ってあり、灰色の段は鉄鋼の産業と同じ後処理でそろえる。街灯の足元には淡い光がある。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`tools/blender/cells.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした（[standards.md](standards.md) の 5 章）。
 - 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店は煙突が無いので煙も無い。畑（`fields`）は付けていない。夜の灯りは下の「夜の灯り」。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
@@ -51,7 +53,8 @@
 | 植林地 | 作業小屋の窓だけ（林は暗いまま） |
 | 製材所 | 製材の建屋の窓と越屋根、ボイラー室、上屋の板の束、ボイラー室の戸の作業灯 |
 | 家具工場 | のこぎり屋根と壁の窓の一部、事務所の窓、荷台のひさしの作業灯 2 つ、看板 |
-| 家具店 | 1 階の陳列窓は全部、2 階は一部、看板の家具の印 |
+| 家具店（1940 年から） | 1 階の陳列窓は全部、2 階は一部、看板の家具の印 |
+| 家具店（1939 年まで） | 陳列窓・入口、2 階の窓の一部、倉の窓、街灯とその足元、荷台の作業灯（看板は光らない） |
 | 油田 | 詰所の窓、タンクとポンプのまわりの作業灯 |
 | 製油所 | 事務所の窓、塔と配管の作業灯、煙突の赤い灯 |
 | 給油所 | 店の窓、ひさしの下の灯り、看板 |
@@ -106,7 +109,7 @@ pak128 の `ForestPlantation`・`Saegewerk`・`Moebelfabrik`・`Moebelhaus` の 
 | `passenger_demand` / `passenger_boost` | 2 / 500 | 20 / 500 | 20 / 500 | 70 / 1200 |
 | `mail_demand` / `mail_boost` | 0 / 0 | 5 / 200 | 10 / 200 | 20 / 500 |
 | `mapcolor` | 87 | 190 | 186 | 137 |
-| `intro_year` | 1600 | 1780 | 1836 | 1940 |
+| `intro_year` | 1600 | 1780 | 1836 | 1940（1939 年までの形は 1836、`retire_year` 1940） |
 
 - pak128 と違う所:
   - 植林地に畑（`fields`）を付けていない。pak128 は畑 1 枚ごとに生産量が 2 増え、最低 10 枚を持つ。畑には畑の物（`obj=field`）の絵が夏と雪の分要り、仮の絵の段階では見合わないので、生産量を 20 から 40 にして最低の 10 枚の分を足した。pak128 は畑が増えて生産がさらに伸びるが、pak256 の植林地は伸びない。

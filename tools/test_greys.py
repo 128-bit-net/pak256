@@ -34,7 +34,8 @@ ART = (
 # 書いた絵にもう一度後処理をかける比べ方（ART の test_no_step_mismatch_left）は合わない。赤紫の割合だけを見る。
 LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
                 "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b",
-                "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b")
+                "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b",
+                "industry/wood_chain/furniture_store_b")
 LIT_ART = ("city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
