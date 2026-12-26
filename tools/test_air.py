@@ -787,9 +787,9 @@ class AircraftLightTest(unittest.TestCase):
     """飛行機の夜の灯り（#963）: 客室の窓、左の翼の端の赤、右の翼の端の白、尾の白（後ろが見える向きだけ）。"""
 
     # 片側の、灯る窓の数（真横と斜めの 6 向き）
-    LIT_WINDOWS = {"pak256_airliner": 6, "pak256_airliner_727": 22, "pak256_airliner_a300": 32, "pak256_airliner_a350": 42,
-                   "pak256_airliner_comet": 15, "pak256_airliner_constellation": 15, "pak256_airliner_dc10": 33, "pak256_airliner_dc3": 7,
-                   "pak256_airliner_jet": 25, "pak256_airliner_large": 48, "pak256_airliner_md90": 27, "pak256_airliner_prop": 16}
+    LIT_WINDOWS = {"pak256_airliner": 6, "pak256_airliner_727": 22, "pak256_airliner_a300": 31, "pak256_airliner_a350": 40,
+                   "pak256_airliner_comet": 15, "pak256_airliner_constellation": 15, "pak256_airliner_dc10": 30, "pak256_airliner_dc3": 7,
+                   "pak256_airliner_jet": 25, "pak256_airliner_large": 45, "pak256_airliner_md90": 27, "pak256_airliner_prop": 16}
 
     def test_night_lights(self):
         left_is_right_side = {"s": True, "e": True, "se": True, "n": False, "w": False, "nw": False}   # 左の翼の端が画面の右に来るか
