@@ -17,7 +17,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/post.py` | Blender の外の後処理（Pillow だけ）: 縮める・α を切る・特別な色を避ける・会社の色にする |
 | `tools/blender/render.py` | Blender を流す部品（Blender を探す・マシン全体の枠を取る・失敗を見る・`post` でセルにする）と、車両の描くスクリプトの中身（引数・8 方向の絵・シートの書き出し。線路は `vehicle()`＝#748、道路は `road_vehicle()`＝#763） |
 | `tools/blender/vehicle_parts.py` | Blender の中で動く、線路の車両のモデルの共通部品（側面の範囲・前後対称・丸い屋根・傾いた板・凸包・パンタグラフ。#748） |
-| `tools/blender/roof_parts.py` | Blender の中で動く、線路の車両の屋根の描き込みの共通部品（屋根の灰・継ぎ目と煤の塗り `roof_marks`・丸い通風器 `disc`・放熱器の箱とファン `fan_box`・並びの間隔を保つ `hold`。気動車 2 形・付随車 2 形・ディーゼル機関車 2 形・郵便車。#1029。世代 1 の気動車 3 形・付随車・客車は継ぎ目と丸い通風器だけ使う。ディーゼル機関車の世代 1 の 3 形も継ぎ目とファンの円を使う。#1243） |
+| `tools/blender/roof_parts.py` | Blender の中で動く、線路の車両の屋根の描き込みの共通部品（路面電車・市電・路線バスの屋根も使う。#1243。屋根の灰・継ぎ目と煤の塗り `roof_marks`・丸い通風器 `disc`・放熱器の箱とファン `fan_box`・並びの間隔を保つ `hold`。気動車 2 形・付随車 2 形・ディーゼル機関車 2 形・郵便車。#1029。世代 1 の気動車 3 形・付随車・客車は継ぎ目と丸い通風器だけ使う。ディーゼル機関車の世代 1 の 3 形も継ぎ目とファンの円を使う。#1243） |
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/litwin.py` | Blender の中で動く、夜に灯る窓を画素の境にそろえる部品（`align`。飛行機の曲面の窓は `parts_air.cabin_windows` がここの計算を使う。#963）と、灯の光る面（`lamp_face`・`spot`） |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
@@ -175,7 +175,7 @@ def build(variant): ...   # その変種の物を作る
 
 `pak256_city_bus`・`pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck`（#763）。トラックの 2 代目 `pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2`（#1088）。鋼材のトラック `pak256_steel_truck`（#1185）。
 
-- モデルは `objects/vehicle/road/<種類>/blender/<名前>.py`、描くスクリプトは `render_<名前>.py`（`tools/blender/render.py` の `road_vehicle`）。共通の部品は `tools/blender/road_vehicle_parts.py`（道路の車両と、積み荷をそろえる貨車の `wagon_parts.py` が読む。#762）。部品と `city_bus.py` は線路の車両の `vehicle_parts.py`（`hull`・`side_y`・`mesh`・`roof_profile`・`extrude_roof`）も読むので、そちらを直すと道路の絵も変わりうる。
+- モデルは `objects/vehicle/road/<種類>/blender/<名前>.py`、描くスクリプトは `render_<名前>.py`（`tools/blender/render.py` の `road_vehicle`）。共通の部品は `tools/blender/road_vehicle_parts.py`（道路の車両と、積み荷をそろえる貨車の `wagon_parts.py` が読む。#762）。部品と `city_bus.py` は線路の車両の `vehicle_parts.py`（`hull`・`side_y`・`mesh`・`roof_profile`・`extrude_roof`）も読むので、そちらを直すと道路の絵も変わりうる。`city_bus.py` は `roof_parts.py` も読む（#1243）。
 - 8 方向を 2048×256 のシートに並べる。積み荷の絵がある車両は、0 行 = 空、1 行目から積んだ絵（石炭・長物用は 3 行、混載・鋼材は 2 行）。表（`.yaml`）は `draw_vehicles.py` が書く。
 - 1 台の描き方: `python -X utf8 objects/vehicle/road/<種類>/blender/render_<名前>.py`（`--out` で出力先、変種を指定すると途中の絵だけを描く）。
 - 検査は `tools/test_vehicle_road.py`（外接枠 ±2px は `draw_vehicles.py` の `parts`・`boxes` の形と比べる）と `tools/test_blender_art.py`。
