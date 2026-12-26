@@ -328,7 +328,7 @@ def _seasons(key, row):
     cell = BUILDINGS[key].get("cell", CELL)
     # 256 より大きいセルは、足元を 256 の菱形に合わせる位置合わせを付ける（値にカンマが入るので引用符で囲む）
     ref = (lambda col: f"{key}.{row}.{col}") if cell == CELL else (lambda col: f'"{key}.{row}.{col},{-(cell - CELL) // 2},{-(cell - CELL) // 2}"')
-    return f"{{0: {ref(0)}, 1: {ref(0)}, 2: {ref(1)}, 3: {ref(0)}}}"
+    return f"{{0: {ref(0)}, 1: {ref(1)}}}"
 
 
 def table(key):
@@ -359,8 +359,8 @@ def table(key):
     lines += [
         "# 絵は地面を持たないので、下の地面（気候・雪）は本体に描かせる。無いと本体が地面を描かず、前の画面が残る（docs/buildings.md）",
         "needs_ground: 1",
-        "# 季節は backimage の末尾の添字。本体は絵が 4 枚のとき、0 = 夏・1 = 秋・2 = 冬・3 = 春で選び、雪線の上・雪の気候では 2（冬）を使う",
-        "# （gebaeude_t::calc_image の effective_season。2 枚だと月の冬には使われず、雪線の上だけになる）。春と秋は夏の絵と同じ。",
+        "# 季節は backimage の末尾の添字。0 = 夏、1 = 雪。本体は絵が 2 枚のとき、雪の気候と雪線の上でだけ 1 を使い、暦の冬には使わない",
+        "# （gebaeude_t::calc_image の effective_season）。",
         "backimage:        # backimage[配置][y][x][高さ][コマ][季節]。絵は blender/render_buildings.py（Blender） が描く",
         *_layouts(_seasons(key, n) for n in range(layouts)),
     ]

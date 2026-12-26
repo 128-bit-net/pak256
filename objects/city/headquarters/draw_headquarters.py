@@ -49,7 +49,7 @@ def images(st, front=False):
             for x in range(st["n"]):
                 anim = st.get("anim")
                 n = anim["phases"] if front and anim and (x, y) in anim["tiles"].get(d, ()) else 1
-                leaf = ", ".join(f"{p}: {{" + ", ".join(f"{s}: {ref(st, d, y, x, s == 2, front, p)}" for s in range(4)) + "}" for p in range(n))
+                leaf = ", ".join(f"{p}: {{" + ", ".join(f"{s}: {ref(st, d, y, x, s == 1, front, p)}" for s in range(2)) + "}" for p in range(n))
                 out.append(f"      {x}: {{0: {{{leaf}}}}}")
     return out
 
@@ -73,7 +73,7 @@ def table(i, st):
     if st["cell"] != 256:
         out.append(f"cell_size: {st['cell']}")
     out += [f"dims: {n},{n},{LAYOUTS}",
-            "backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]"]
+            "backimage:        # backimage[配置 0 南・1 東・2 北・3 西][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]"]
     out += images(st)
     if st.get("lit"):
         out.append("frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ")

@@ -19,11 +19,11 @@
 
 街を地図に置くには**役場**が、街が育つには**住宅**が要ります。商業と工業は無くても街は建ちますが、住宅だけの街になります。
 
-<!-- 確かめた場所: 本体のコードの読みは docs/records/2026-12-01_spec-buildings.md。画面は 2026-12-22 に撮った（#914。docs/records/2026-12-22_spec-screens/）。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。一部は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した。一部の画面は #1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で撮り直した -->
+<!-- 確かめた場所: 本体のコードの読みは docs/records/2026-12-01_spec-buildings.md。画面は 2026-12-22 に撮った（#914。docs/records/2026-12-22_spec-screens/）。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。一部は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した。一部の画面は #1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で撮り直した。building-winter は #1286 で雪の気候を撮り直した（2026-12-26。docs/records/2026-12-26_winter-season-screens/） -->
 
 ![住宅・商業・工業の建物と役場を並べた街の画面（夏）](/spec/building-town.png)
 
-![同じ街の冬の画面](/spec/building-winter.png)
+![雪の気候に建てた街の画面。温帯の低い所は、冬でも夏の絵のままです](/spec/building-winter.png)
 
 ## 大きさと基準点
 
@@ -85,7 +85,7 @@ pak256 の 1×1 の街の建物は、戸建て 8 種・長屋・集合住宅 3 �
 
 ### 季節
 
-冬の月にも雪の絵にするには、**4 枚**を指定します。順は夏・秋・冬・春です。秋と春は夏と同じ絵でかまいません。pak256 は夏と冬の 2 枚を PNG に横に並べ、夏・秋・春が左、冬が右です。2 枚だけ指定すると、雪の気候と雪線の上でしか雪の絵になりません。詳しくは [絵の共通の決まり](./drawing.md) の「冬と雪の絵」を見てください。
+pak256 は **2 枚**（0 = 夏、1 = 雪）を指定します。PNG には夏と雪の 2 枚を横に並べます。2 枚では、雪の気候と雪線の上でだけ雪の絵になり、温帯の低い所は暦が冬でも夏の絵のままです。冬の月にも雪の絵にするには、4 枚（夏・秋・冬・春の順）を指定します。詳しくは [絵の共通の決まり](./drawing.md) の「冬と雪の絵」を見てください。
 
 ![PNG の 2 枚と、季節の番号の対応](/spec/building-season.png)
 
@@ -112,9 +112,9 @@ pak256 の 1×1 の街の建物は、戸建て 8 種・長屋・集合住宅 3 �
 | `backimage[向き][y][x][高さ][コマ][季節]` | 奥の絵。季節を 1 枚にするときは、最後の `[季節]` を省けます |
 | `frontimage[…]` | 手前の絵 |
 
-### 例: 住宅（1×1、季節 4 枚）
+### 例: 住宅（1×1、季節 2 枚）
 
-画像 `house.png` が横に 2 列（夏・冬）の形です。
+画像 `house.png` が横に 2 列（夏・雪）の形です。
 
 ```
 obj=building
@@ -127,9 +127,7 @@ intro_year=1900
 needs_ground=1
 dims=1,1,1
 backimage[0][0][0][0][0][0]=house.0.0
-backimage[0][0][0][0][0][1]=house.0.0
-backimage[0][0][0][0][0][2]=house.0.1
-backimage[0][0][0][0][0][3]=house.0.0
+backimage[0][0][0][0][0][1]=house.0.1
 ```
 
 ### 例: 役場（1×1）
@@ -146,9 +144,7 @@ intro_year=1900
 needs_ground=1
 dims=1,1,1
 backimage[0][0][0][0][0][0]=townhall.0.0
-backimage[0][0][0][0][0][1]=townhall.0.0
-backimage[0][0][0][0][0][2]=townhall.0.1
-backimage[0][0][0][0][0][3]=townhall.0.0
+backimage[0][0][0][0][0][1]=townhall.0.1
 ```
 
 2 タイル以上の建物の画像の並べ方は、[産業](./industry.md) の「大きい物の絵」と同じです。
@@ -220,6 +216,8 @@ backimage[0][0][0][0][0][3]=townhall.0.0
 
 ## 変更履歴
 
+- 2026-12-26
+  - 温帯の冬の月に、街の建物・観光地・本社だけが雪の絵になるのをやめました。雪の気候と雪線の上では、今までどおり雪の絵です（[#1286](https://github.com/128-bit-net/pak256/issues/1286)）。
 - v0.19.0
   - 戸建て 6 種・商店 2 種・町工場 1 種を足しました（[#1045](https://github.com/128-bit-net/pak256/issues/1045)・[#1046](https://github.com/128-bit-net/pak256/issues/1046)）。戸建て・長屋・集合住宅などを 8 向きにしました（[#1051](https://github.com/128-bit-net/pak256/issues/1051)・[#1068](https://github.com/128-bit-net/pak256/issues/1068)・[#1120](https://github.com/128-bit-net/pak256/issues/1120)）。
   - 2×2 の百貨店と高層の事務所、1×1 の高い事務所を足しました（[#1052](https://github.com/128-bit-net/pak256/issues/1052)）。

@@ -70,7 +70,7 @@ class StadiumTest(unittest.TestCase):
                                 stem, row, col = name.split(".")
                                 self.assertEqual((stem, offset), (b["key"], ["-128", "-128"]))
                                 # 列 = 配置 × N + x、行 = 灯り × 2N + 季節（雪は N 行下）+ y
-                                want = (((image == "frontimage") * 2 + (season == 2)) * N + y, layout * N + x)
+                                want = (((image == "frontimage") * 2 + (season == 1)) * N + y, layout * N + x)
                                 self.assertEqual((int(row), int(col)), want, ref)
                                 box = (int(col) * CELL, int(row) * CELL, (int(col) + 1) * CELL, (int(row) + 1) * CELL)
                                 empty = sheet.crop(box).getchannel("A").getbbox() is None
@@ -78,7 +78,7 @@ class StadiumTest(unittest.TestCase):
                                     self.assertFalse(empty, ref)
                                 elif not empty:
                                     lit.add((layout, season))
-            self.assertEqual(lit, {(layout, s) for layout in range(D.LAYOUTS) for s in range(4)})
+            self.assertEqual(lit, {(layout, s) for layout in range(D.LAYOUTS) for s in range(2)})
 
 
 if __name__ == "__main__":

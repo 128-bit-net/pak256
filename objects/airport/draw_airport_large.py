@@ -808,7 +808,7 @@ def wide_table():
         f"icon: \"> {key}.6.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ]
-    for head, summer, winter in (("backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは口の側（0 南・1 東・2 北・3 西）", 0, 0),
+    for head, summer, winter in (("backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。向きは口の側（0 南・1 東・2 北・3 西）", 0, 0),
                                  ("frontimage:       # 飛行機の上に描く", 3, 7)):
         lines.append(head)
         for layout in range(4):

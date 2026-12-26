@@ -45,7 +45,7 @@ def table(b, suffix, order):
         "needs_ground: 1",
         f"cell_size: {b['cell']}",
         f"dims: {w},{h},{T.LAYOUTS}",
-        "backimage:        # backimage[配置 0・1][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]",
+        "backimage:        # backimage[配置 0・1][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]",
         *T.images(b, order),
         "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ",
         *T.images(b, order, front=True)]) + "\n"

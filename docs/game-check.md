@@ -230,7 +230,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **根のテーブルに置いた変数は、次の `run_squirrel` に残らない**（`Call function failed`）。編成は番号を返して控え、次の呼び出しで `world.get_convoy_list()` から番号で探す（2026-12-24、#1076）。
 - `run_squirrel` に渡す文字列の中に改行を入れない。呼ぶ側で書いた `\n` が本物の改行になって、コンパイルが通らない（`Game.sq` は流す前に止める。2026-11-25、#59）。
 - **文字列と数値の連結はエラーにならない**（#586）。`""+5` は `5` になり、小数・`true`・`null`・`coord`・`coord3d`・配列・テーブル・`player_x(0)` も文字列になる。`-` は文字列に使えない（`arith op - on between …` のエラー）。
-- **1 タイルより大きい建物の透け**は、草の土地の冬と雪の土地の冬を同じ画面で撮り、敷地の菱形の中で食い違う画素を数えると拾える（敷地の絵は同じ雪の絵なので、食い違いは地面の透け。道具の例は [holes_check.py](records/2026-12-22_furniture-redraw/holes_check.py)）。2 倍の拡大だけに出る 1 画素の透けは問題にしない（2026-12-22、ユーザー「マージ、今後も同じ」。#883）。等倍で出る物は別。
+- **1 タイルより大きい建物の透け**は、夏の月に、草の土地と砂漠に塗り替えた土地で同じ建物を撮り、敷地の菱形の中で食い違う画素を数えると拾える（どちらも夏の絵なので、食い違いは地面の透け。建物の雪の絵は雪の気候と雪線の上でしか出ないので、草と雪の土地では比べられない。#1286 で書き直した手順で、ゲームではまだ流していない。前の手順の道具の例は [holes_check.py](records/2026-12-22_furniture-redraw/holes_check.py)）。2 倍の拡大だけに出る 1 画素の透けは問題にしない（2026-12-22、ユーザー「マージ、今後も同じ」。#883）。等倍で出る物は別。
 - 地面の物を植える `tool_build_groundobj` に pak に無い名前を渡すと、エラーを返さず exe が落ちる。先に `makeobj list` で名前を確かめる（AMI の [script-api.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/script-api.md) の 13 章。OTRP v64.1 で確かめた物で、pak256 では試していない）。
 - 街は `command_x(tool_add_city).work(pl, coord3d)`。最後の引数の文字列は省いてよい（2026-11-25、#11）。
 - 街は旅客などの輸送が無いと育たない。輸送の無い確かめでは `city_list_x()` の `change_size` で人口を足し、PR にそう書く（2026-11-25、#7〜#9）。
@@ -1008,7 +1008,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_release_check.py`（ゲームは起動しない）: `release_check.py` の段の選び方と順、並べて流すときの待ちの順とポート、済んだ印が zip・実行ファイル・保存データの変化で外れること、zip の展開と環境の写し（`settings.xml` を写さない）、まとめの比べ、`signal.nut` の変数の行の置き換えが当たること。狭軌・広軌の段が確かめる版だけであること、`--gone` の段の足し方・置き場・編成の読み方・まとめの節。
 
-`tools/test_frames.py`: 地面の印・格子の線・タイルのカーソルの枠が地面の縁の画素と一致する（[ground.md](ground.md) の「枠の線」）。`tools/test_ground.py`: コミットしてある `ClimateTexture` の模様 8 枚が、斜め格子の周期（(128,64)・(128,-64)）でずらしても同じで、透明な画素が無い。地面の模様の色にする前の周期、水の整数にする前の色の周期と境・8 コマのつながり、壁は形・左右の明るさ・上の縁に陰が無いこと、坂の雪が白く飛ばないことも見る。丘の奥と手前の角の `LightTexture` 4 枚が左右の角の升と同じ明るさで、`draw_ground.py` が描く絵と一致する（[ground.md](ground.md) の「物ごとの決め事」）。`tools/test_town_buildings.py`: 街の建物の `backimage` の季節の添字が 4 枚（夏・秋・冬・春）で、冬だけが右の絵を指し、右の絵が左と違う。
+`tools/test_frames.py`: 地面の印・格子の線・タイルのカーソルの枠が地面の縁の画素と一致する（[ground.md](ground.md) の「枠の線」）。`tools/test_ground.py`: コミットしてある `ClimateTexture` の模様 8 枚が、斜め格子の周期（(128,64)・(128,-64)）でずらしても同じで、透明な画素が無い。地面の模様の色にする前の周期、水の整数にする前の色の周期と境・8 コマのつながり、壁は形・左右の明るさ・上の縁に陰が無いこと、坂の雪が白く飛ばないことも見る。丘の奥と手前の角の `LightTexture` 4 枚が左右の角の升と同じ明るさで、`draw_ground.py` が描く絵と一致する（[ground.md](ground.md) の「物ごとの決め事」）。`tools/test_town_buildings.py`: 街の建物の `backimage` の季節の添字が 2 枚（夏・雪）で、雪だけが右の絵を指し、右の絵が左と違う。
 
 `tools/test_title_shot.py`（ゲームは起動しない）: `title_shot.py` の作業フォルダ（保存データと `settings.xml` を写さない・他の物を消さない）、起動の引数（`-load`・`-mcp-port` を付けない）、最小化して非アクティブで起動する指定と `front` で外れること、窓を戻すときに最前面にしない呼び方、黒い画面の撮り直し、本体の終了と `FATAL ERROR` で失敗すること、失敗しても閉じて片付けること。
 
