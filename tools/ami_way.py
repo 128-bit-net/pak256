@@ -55,7 +55,8 @@ DAT_KEYS = ("intro_year", "topspeed", "cost", "maintenance")
 # way.json の kind と、その kind に要るキー（kind・base・dat のほか）
 KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", "pier_box"), "bridge": ("drop", "pier_box"),
          "tunnel": ("drop",), "depot": (),
-         "canal": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
+         "canal": (), "canal_tunnel": (), "monorail": (), "monorail_elevated": ("profile",), "monorail_tunnel": (),
+         "monorail_bridge": ("pillar",),
          "road_elevated": ("profile", "pier", "pier_box"), "road_bridge": ("profile", "pier_box"), "road_tunnel": ("profile",),
          "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)}
@@ -66,15 +67,17 @@ CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
 RAIL_KINDS = ("track", "elevated", "bridge", "tunnel")  # 砂利の線路を描く kind（ami_way_rail.py。#954）
 DEPOT_RENDER = "objects/station/depots/blender/render_depots.py"  # 車庫の絵を描くスクリプト（#956）。この道具は、車庫は dat だけを書く
-TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel")
+TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel", "canal_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
-FIXED_BASES = {"canal": "ami_canal", "monorail": "ami_monorail_straddle", "monorail_elevated": "ami_monorail_straddle_elev_center",
+FIXED_BASES = {"canal": "ami_canal", "canal_tunnel": "ami_monorail_straddle_tunnel", "monorail": "ami_monorail_straddle", "monorail_elevated": "ami_monorail_straddle_elev_center",
+               "monorail_bridge": "ami_monorail_straddle_bridge",  # AMI に無い名前。dat の並びだけに使い、絵は高架の描き分けから描く
                "monorail_tunnel": "ami_monorail_straddle_tunnel", "tram": "ami_tram", "tram_catenary": "ami_tram_catenary",
                "catenary": "ami_wall_rail_center_catenary"}  # 架線の base は dat の並びの手本（絵は地上の線路の描き分けから描く）
+MONO_PILLARS = {"column": 2, "gate": 1}  # モノレールの橋の柱の形（way.json の pillar）と、dat の pillar_distance（#1222）
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_rail.py", "ami_way_crossing.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_portal_look.py", "ami_way_deck.py", "ami_way_surface.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "way_icon_shape.py", "icon_color.py", "playercolor.py", "specialcolors.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_mono_bridge.py", "ami_way_rail.py", "ami_way_crossing.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_portal_look.py", "ami_way_deck.py", "ami_way_surface.py", "ami_way_canal_tunnel.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "way_icon_shape.py", "icon_color.py", "playercolor.py", "specialcolors.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -100,13 +103,13 @@ def load_spec(path):
     required, optional = {"kind", "base", "dat"} | set(KINDS[kind]), {"profile", "dims"}
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
-    if kind in ("canal", "monorail", "monorail_elevated", "monorail_tunnel",
+    if kind in ("canal", "monorail", "monorail_elevated", "monorail_bridge", "monorail_tunnel",
                 "crossing", "canal_crossing"):
         # 色と汚れ（ami_way_blender の *_weathering。kind でキーが違う。#340）
         optional.add("weathering")
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
-    if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary", "road", "road_elevated", "road_bridge", "road_tunnel", "canal", "tram"):
+    if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary", "road", "road_elevated", "road_bridge", "road_tunnel", "canal", "canal_tunnel", "tram"):
         # 道路・軌道・運河の質感（ami_way_surface.ROADS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
     missing, unknown = required - set(spec), set(spec) - required - optional
@@ -122,6 +125,8 @@ def load_spec(path):
     ways = spec.get("ways", ["a", "b"])
     if not isinstance(ways, list) or len(ways) != 2 or not all(isinstance(v, str) for v in ways):
         die(f"{path}: ways は交わる 2 つの道のフォルダ")
+    if kind == "monorail_bridge" and (spec["pillar"] not in MONO_PILLARS or "pillar_distance" in spec["dat"]):
+        die(f"{path}: pillar は {'・'.join(MONO_PILLARS)}（dat の pillar_distance は pillar で決まるので書かない）")
     shift = spec.get("pole_shift", 0)
     if kind == "catenary" and isinstance(shift, dict):  # 軸ごとに決める形（{"x": m, "y": m}。#405）
         if set(shift) != {"x", "y"} or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in shift.values()):
@@ -220,8 +225,8 @@ def ami_dat_text(ami, env, base, kind="road"):
             "elif kind == 'canal_crossing':\n"
             "    w = catalog.CANAL_CROSSINGS[b]\n"
             "    text = ami_dat.canal_crossing_dat_text(b, w).replace(catalog.canal_crossing_sheet(w) + '.', b + '.')\n"
-            "elif kind == 'bridge': text = ami_dat.bridge_dat_text(b, way, b)\n"
-            "elif kind in ('tunnel', 'monorail_tunnel'): text = ami_dat.tunnel_dat_text(b, way, b)\n"
+            "elif kind in ('bridge', 'monorail_bridge'): text = ami_dat.bridge_dat_text(b, way, b)\n"
+            "elif kind in ('tunnel', 'monorail_tunnel', 'canal_tunnel'): text = ami_dat.tunnel_dat_text(b, way, b)\n"
             "elif kind == 'pier': text = ami_dat.pier_dat_text(b, b)\n"
             "elif kind in ('catenary', 'tram_catenary'): text = ami_dat.wall_dat_text(b, b, catenary=True, tram=kind == 'tram_catenary')\n"
             "elif kind == 'depot': text = ami_dat.depot_dat_text(next(d for d in catalog.DEPOTS if d.name == b))\n"
@@ -240,6 +245,8 @@ def write_dat(ami, env, name, path):
     if spec.get("kind") in CROSSING_KINDS:
         for i, (_, _, way) in enumerate(way_files(path, spec)):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
+    if spec["kind"] == "monorail_bridge":
+        values["pillar_distance"] = MONO_PILLARS[spec["pillar"]]
     text = convert_dat(text, spec["base"], name, values)
     if ami_way_hooks.fixed_drawbridge(spec):  # 狭軌・広軌 × 運河
         # 水路を waytype[0] にし（番号の小さい方が [0]。#636）、閉じた絵も下りた床にする（#974）
@@ -565,6 +572,7 @@ def extend_mouths(sheet, name, found):
     夏と雪の絵の両方に、同じ季節の way の絵を写す。"""
     from PIL import Image
     way = load_spec(found[name])["dat"]["way"]
+    canal = load_spec(found[name])["kind"] == "canal_tunnel"
     tunnel_dat = os.path.join(os.path.dirname(found[name]), name + ".dat")
     way_folder = os.path.dirname(found[way])
     way_dat = os.path.join(way_folder, way + ".dat")
@@ -580,6 +588,8 @@ def extend_mouths(sheet, name, found):
             way_row, way_col = dat_cell(way_dat, f"image[{direction}][{season}]")
             for x, y, wx, wy in ami_way_hooks.mouth_seam(face):
                 color = wp[way_col * CELL_SIZE + wx, way_row * CELL_SIZE + wy]
+                if canal and color[2] - color[0] < 24 and not ami_way_hooks.beyond_seam(face, x, y):
+                    continue  # 運河の笠石と岸は境の外の 1 行だけ（両方の行に写すと、口の外が海のとき太い線が残る。#1222）
                 if color != clear:
                     px[col * CELL_SIZE + x, row * CELL_SIZE + y] = color
     out.save(sheet)
@@ -628,6 +638,8 @@ def render(ami, env, blender, name, found):
             outside = rail_leveler(name, spec, found) if spec["kind"] in RAIL_KINDS else None  # 床の上の線路（#954）
             if "look" in spec and spec["kind"].startswith("road"):  # 床の舗装（#988）。縁石・歩道・白線は変えない
                 outside = functools.partial(ami_way_hooks.pave, only=True, lift=spec["kind"] != "road_tunnel")
+            if spec["kind"] == "canal_tunnel":  # 口の中の水面（#1222）
+                outside = ami_way_hooks.level_canal
             level_sheet(stage, os.path.join(out, "src256", name + "_deck.png"), level=level, outside=outside)
             if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
                 for kind in ("pier", "legs"):

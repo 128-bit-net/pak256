@@ -4,7 +4,7 @@
 
 ## 今の段
 
-段階 3 の途中で、α0.19.1 を出す準備をしている。公開した版は [Releases](https://github.com/128-bit-net/pak256/releases)。
+段階 3 の途中で、α0.20 を出す準備をしている。公開した版は [Releases](https://github.com/128-bit-net/pak256/releases)。
 
 v0.18.0（α0.18）は、テストプレイ（2026-12-21）の気づきの直し（仮の絵の描き直し、夜の灯り、駅・停留所・港の雪の絵、建物の動き、年代で入れ替わる街の建物）と、会社の本社を出す版（[#1058](https://github.com/128-bit-net/pak256/issues/1058)）。
 
@@ -12,7 +12,7 @@ v0.19.0（α0.19）は、種類を増やし始めた版で、石油の産業と�
 
 v0.19.1（α0.19.1）は、v0.19.0 を遊んだ指摘（2026-12-25、対応表は [#1170](https://github.com/128-bit-net/pak256/issues/1170)）を直す版で、駅の屋根と階段・道路の舗装・空港の絵・カーソルとメニューを直し、確かめ用の検証マップを足す。店のある長い集合住宅（[#1094](https://github.com/128-bit-net/pak256/issues/1094)）、街の道路の横断歩道（[#1125](https://github.com/128-bit-net/pak256/issues/1125)）、本社と競技場の街灯の淡い光（[#1126](https://github.com/128-bit-net/pak256/issues/1126)）、AMI の版上げ（[#1103](https://github.com/128-bit-net/pak256/issues/1103)）も入る（[#1207](https://github.com/128-bit-net/pak256/issues/1207)）。
 
-次の α0.20 は鉄鋼の産業の版で、鉄鉱山・製鉄所・建材店と運ぶ車両（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）のほか、指摘のうち新しい物（[#1168](https://github.com/128-bit-net/pak256/issues/1168) ヘリポートを駐機場だけで飛べるようにできるかの調べ、[#1169](https://github.com/128-bit-net/pak256/issues/1169) 大型の貨物ドローン、[#1174](https://github.com/128-bit-net/pak256/issues/1174) モノレールの貨車）と空港の床の直し（[#1202](https://github.com/128-bit-net/pak256/issues/1202)）を入れる。
+v0.20.0（α0.20）は鉄鋼の産業の版で、鉄鉱山・製鉄所・建材店と、鋼材・鉄鉱石を運ぶ車両を入れる（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。ほかに、ヘリポートを短い形で作れる通り抜けの乗り場（[#1168](https://github.com/128-bit-net/pak256/issues/1168)）、家具を運ぶ大型の貨物ドローン（[#1169](https://github.com/128-bit-net/pak256/issues/1169)）、モノレールの貨車（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）、街の車 9 台（[#1203](https://github.com/128-bit-net/pak256/issues/1203)）、メニューとキーの道具（[#1219](https://github.com/128-bit-net/pak256/issues/1219)）、道路の交差点のわだち（[#1220](https://github.com/128-bit-net/pak256/issues/1220)）、モノレールの橋と運河のトンネル（[#1222](https://github.com/128-bit-net/pak256/issues/1222)）と、空港の床・停止線、目印、橋と坑口のつなぎ目、オフィスと岸壁の夜の灯りの直しを入れる（[#1239](https://github.com/128-bit-net/pak256/issues/1239)）。
 
 ## 進め方（2026-11-24、ユーザー）
 

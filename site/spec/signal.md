@@ -183,7 +183,7 @@ image[7]=signal.0.7
 
 ## 変更履歴
 
-- 次の版
+- v0.19.1
   - 信号と一方通行の標識のカーソルを、置いた絵の上に出すようにしました（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）。
 - v0.17.0
   - 信号と標識の絵を描き直しました（[#856](https://github.com/128-bit-net/pak256/issues/856)）。

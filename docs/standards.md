@@ -118,7 +118,7 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 - **道路と路面軌道**（[サイト](https://128-bit-net.github.io/pak256/spec/road)、元は [site/spec/road.md](../site/spec/road.md)）: 道路は 2 種（街の道路・街どうしの道路）で、どちらも片側 1 車線。車両は本体が置く位置（中心から 4.95m）を走る。
 - **線路・架線・踏切**（[サイト](https://128-bit-net.github.io/pak256/spec/rail)、元は [site/spec/rail.md](../site/spec/rail.md)）: 標準軌の線路は 1 種で、車両と同じ倍率（幅 ×1.40・高さ ×1.20）で狭軌の実物から描く。軌間 1.5m、レールの頭は地面の高さ。架線の柱は奥の側だけ。踏切は、道路 2 種の速さが違うので道路ごとに別々に作る。
 - **狭軌は `narrowgauge`、広軌は `maglev` に割り当てる**（同じページ）: 描く軌間は狭軌 0.60m・標準軌 1.5m・広軌 2.40m。見た目を優先し、実物の値の比は追わない。軌間の違う線路は、レールだけを描く標準軌の道（`pak256_rail_overlay`。`tram_track` の扱い）を狭軌・広軌の道に重ね、中心をそろえる 4 線軌条にする。普通の線路（`track`）は重ねない。
-- **高架・橋・トンネル・坂**（[サイト](https://128-bit-net.github.io/pak256/spec/elevated)、元は [site/spec/elevated.md](../site/spec/elevated.md)）: `way_height_clearance = 2`（`config/simuconf.tab`）で、道をまたぐ高架・橋の道の面は下の道から 2 段（10.78m）。床は上に置く物が乗る幅にし、欄干を付ける。高架の柱は高架の道の絵に描く。トンネルの口は 2 段の坂だけ。運河とモノレールの橋は作らない。
+- **高架・橋・トンネル・坂**（[サイト](https://128-bit-net.github.io/pak256/spec/elevated)、元は [site/spec/elevated.md](../site/spec/elevated.md)）: `way_height_clearance = 2`（`config/simuconf.tab`）で、道をまたぐ高架・橋の道の面は下の道から 2 段（10.78m）。床は上に置く物が乗る幅にし、欄干を付ける。高架の柱は高架の道の絵に描く。トンネルの口は 2 段の坂だけ。運河の橋は作らない。運河のトンネルの口は半幅 9.5・高さ 8.0（車庫の入口の表の例外）。モノレールの橋は中央の角柱を 2 タイルごとに立てる。
 - **運河・モノレール・車庫**（[サイト](https://128-bit-net.github.io/pak256/spec/canal-monorail-depot)、元は [site/spec/canal-monorail-depot.md](../site/spec/canal-monorail-depot.md)）: 運河は 1 種で、水面の幅 19.0m、水面は地面の高さ。モノレールは跨座式の 1 種（懸垂式と電化は無し）で、地上と高架は台地でつなぎ、地上のモノレールと道路・線路の踏切は作らない。車庫はどれも 1×1・4 向きで、高架の床の下面（9.18m）より低く、入口は中を通る物に合わせる。
 
 停留所と駅の位置はこの道に合わせてある（[stations.md](stations.md)。ゲームで確かめた道路の停留所は街の道路だけ。[#334 の記録](records/2026-12-11_align-own-ways.md)。線路の駅と信号は、線路がタイルの中央を通ると見て置く）。

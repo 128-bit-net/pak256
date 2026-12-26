@@ -425,12 +425,16 @@ pak256_tram_depot
 路面電車の車庫
 pak256_canal
 運河
+pak256_canal_tunnel
+運河のトンネル
 pak256_canal_depot
 運河の車庫
 pak256_monorail_track
 モノレール
 pak256_monorail_track_elev
 高架モノレール
+pak256_monorail_track_bridge
+モノレールの橋
 pak256_monorail_track_tunnel
 モノレールのトンネル
 pak256_monorail_depot

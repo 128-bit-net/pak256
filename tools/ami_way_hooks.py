@@ -154,10 +154,10 @@ def corner_cells(text):
     return new
 
 
-MONO_KINDS = ("monorail", "monorail_elevated", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
+MONO_KINDS = ("monorail", "monorail_elevated", "monorail_bridge", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
 LEVEL_KINDS = MONO_KINDS  # 描いた後に、シート全体の灰色の段を緑にそろえる kind（greys.level_steps）
 # 床まわりと坑口の部品を ami_way_deck.py で描く kind（#953）。灰色の段は、部品のマスク（<名前>_deck.png）の中だけをそろえる（床の線路・路面は変えない）
-DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel")
+DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel", "canal_tunnel")
 
 
 def level_track(rgb, clear=(231, 255, 255)):
@@ -348,6 +348,12 @@ def mouth_seam(face, cell=512):
             if -1 < past <= 1 and 0 <= wx < cell and 0 <= wy < cell:
                 out.append((x, y, wx, wy))
     return out
+
+
+def beyond_seam(face, x, y):
+    """mouth_seam の画素が、境の線の外（隣のタイルの側）の行か。"""
+    u, v = x + 0.5, y + 0.5
+    return (u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0
 
 
 def to_ami_units(shift, unit_m):
