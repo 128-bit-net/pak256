@@ -45,6 +45,7 @@ INTENTIONAL = [
     ("pak256_office_tower_twin", "frontimage", 2, "右向きと裏向きの一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
     ("pak256_department_store_corner", "frontimage", 8, "一番奥の升に見えるのは上の階と屋上だけで、夜の灯りが無い（#1052）"),
     ("pak256_office_tower_curved", "frontimage", 10, "一番奥の升（西向きを除く）は屋上だけ、東向きと西向きの前の広場の側の升は広場と低層部の庭だけで、夜の灯りが無い（#1052）"),
+    ("pak256_canal_bridge", "frontimage", 4, "直線の手前の欄干は、船着き場の板に重なるので持たない（夏・雪の南北と東西。#1308）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
