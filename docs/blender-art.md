@@ -216,10 +216,10 @@ def build(variant): ...   # その変種の物を作る
 
 ## 停留所（バス停・トラックの荷役所・路面電車の停留所）
 
-[#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）のシート。
+[#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き。バス停は 16 列）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）のシート。
 
-- モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、シートを組むのは `objects/station/blender/stop_sheet.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。
-- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元も会社の色で描き、`tools/tool_art.py` の `tool_icon` で 192px の四角にする（[#1162](https://github.com/128-bit-net/pak256/issues/1162)。会社の色の縮め方は [player-color.md](player-color.md)）。
+- モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、バス停の手前の待合室（向き 8〜15）の部品は `objects/station/blender/parts_near.py`、シートを組むのは `objects/station/blender/stop_sheet.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。バス停の絵を描き直したら `draw_stops.py` も流す（両側の待合室のバス停の絵を組み直す）。
+- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。バス停の 8〜15 は同じ並びで、待合室が道の手前の側にある（[#1319](https://github.com/128-bit-net/pak256/issues/1319)）。道具の絵の元も会社の色で描き、`tools/tool_art.py` の `tool_icon` で 192px の四角にする（[#1162](https://github.com/128-bit-net/pak256/issues/1162)。会社の色の縮め方は [player-color.md](player-color.md)）。
 - 位置と大きさは前の絵（PIL）と同じ値（歩道の c の範囲・屋根の範囲・高さ）。縁石より内側（道路の中央の側）には何も置かない（`tools/test_stations.py`）。
 - 屋根と会社の色（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）: 灰の折板（筋の間隔 1.2375m）で、縁だけを色1 にする（手前の 2 辺の縁は幅 0.45m、奥の 2 辺は 0.3m）。色2 は無い。`parts_station.player_roof`。道具の絵の屋根も同じ。
 - 歩道の色は、街の道路の歩道（前の絵の `CONCRETE` (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように材質を決めた（つなぎ目が出ない）。

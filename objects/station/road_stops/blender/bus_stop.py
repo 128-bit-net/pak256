@@ -4,18 +4,21 @@
 ±5.3m）。手前の側（c > 0）には低い歩道だけ（前の絵）。大きさと位置は前の絵（draw_stops.py の bus_back・near_walk）と同じ。
 屋根は線路の駅と同じ灰の折板で、縁の帯が会社の色1（parts_station.player_roof）。
 停留所の標識の赤は色に意味があるので会社の色にしない（例外）。
-変種は parts_station.VARIANTS（b0〜b7 後ろ・f0〜f7 前・icon 道具の絵の元）と、その雪の変種（`_snow`。#1026）。
+向き 8〜15 は、同じ並びの 0〜7 で待合室が手前の側にある（奥の絵は低い歩道だけ、前の絵が待合室。parts_near。#1319）。本体は向きの 8 を「反対の側」に使う。
+変種は b0〜b15（後ろ）・f0〜f15（前）・icon（道具の絵の元）と、その雪の変種（`_snow`。#1026）。
 """
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
+import parts_near  # noqa: E402
 import parts_station  # noqa: E402
 from common import light_mat, mat  # noqa: E402
 from parts_station import (FAR0, RC1, RZ0, WZ, Scene, far_walk, near_walk, shelter, sign_post)  # noqa: E402,F401
 
-VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
+LAYOUTS = 16
+VARIANTS = parts_station.SN.with_snow(tuple(f"{k}{i}" for k in "bf" for i in range(LAYOUTS)) + ("icon",))
 CELL = 256
 ORIGIN_Y = 192
 
@@ -23,6 +26,10 @@ RA = 5.3                       # 屋根の沿う向きの半長
 
 
 def build(variant):
+    base, snow = parts_station.SN.split(variant)
+    if base != "icon" and int(base[1:]) >= 8:  # 待合室が手前の向き
+        v = f"{base[0]}{int(base[1:]) - 8}" + (parts_station.SN.SUFFIX if snow else "")
+        return parts_near.far_walk_only(v) if base[0] == "b" else parts_near.bus_near(v)
     s = Scene(variant)
     M = s.M
     if s.layer == "f":

@@ -76,10 +76,10 @@ class Scene:
             a0, a1, c0, c1 = (v + ((-0.1 if b else 0.1) * g if on else 0.0) for v, g, on, b in zip((a0, a1, c0, c1), (-1, 1, -1, 1), ends, back))
             self.pile(a0, a1, c0, c1, z, SN.AMOUNT["roof"], ends, edge=0.22, sway=0.04, ribs=(*rib, 0.17, SN.AMOUNT["rib"]), step=0.15, name="snowroof")
 
-    def glow(self, a, c, z):
-        """床の灯り（lights.ground_glow）の中心の目印を (a, c, z) に置く。#1288"""
+    def glow(self, a, c, z, height=None):
+        """床の灯り（lights.ground_glow）の中心の目印を (a, c, z) に置く。height は照らす高さの上限（common.glow_point）。#1288"""
         x, y = self.spot(a, c)
-        glow_point(x, y, z, parent=self.P)
+        glow_point(x, y, z, parent=self.P, height=height)
 
     def B(self, a0, a1, c0, c1, z0, z1, m, bevel=0.0, name="b"):
         return sbox(self.axis, a0, a1, c0, c1, z0, z1, m, bevel, self.P, name)
