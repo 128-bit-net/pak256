@@ -113,11 +113,13 @@ def capped(make, name, top=1.18, post=None):
     return marked(make, name, marks)
 
 
-def slit(make, name, width=0.10):
+def slit(make, name, width=0.10, legs=()):
     """柱の横の面の中ほどに、縦の溝を描く（高架の橋脚は升の辺に立つので、辺の真ん中と升の中心の両方）"""
     def marks(N, p):
         c = N.math("ABSOLUTE", p["along"])
         d = N.math("MINIMUM", c, N.math("ABSOLUTE", N.sub(c, TILE / 2)))
+        for at in legs:  # 升の中心から外して直に作る柱（運河の橋）の、面の中ほど
+            d = N.math("MINIMUM", d, N.math("ABSOLUTE", N.sub(c, at)))
         return N.dark(0.34, N.mul(p["side"], N.step(d, width + 0.02, width - 0.02)))
     return marked(make, name, marks)
 
@@ -228,12 +230,12 @@ class Look:
         return capped(concrete(self.tag + "_post_c", grey(0.62), cloud=0.0,
                                bands=[(0.0, 0.80), (0.12, 0.96), (h - 0.17, 0.96), (h - 0.12, 0.70), (h - 0.115, 1.08), (h, 1.12)]), self.tag + "_post")
 
-    def pier(self, top):
-        """高架の橋脚。下端は地面（0）、top は桁の下の面の高さ"""
+    def pier(self, top, legs=()):
+        """高架の橋脚。下端は地面（0）、top は桁の下の面の高さ。legs は slit の引数"""
         n = self.tag + "_pier"
         return slit(concrete(n + "_c", grey(0.44), cloud=0.012, lifts=(top / 3, 2 * top / 3), lift_dark=0.20,
                              bands=[(0.0, 0.62), (0.30, 0.78), (1.1, 0.97), (top - 1.0, 1.02), (top - 0.35, 0.90), (top, 0.70)],
-                             streak=dict(top=top - 0.2, length=2.0, dark=0.11, scale=1.5, cover=0.28)), n)
+                             streak=dict(top=top - 0.2, length=2.0, dark=0.11, scale=1.5, cover=0.28)), n, legs=legs)
 
     def cap_top(self):
         """道路の斜めの梁の上の面。床の側面が薄いので手前の縁が 1px のぞく。桁の影の中なので、梁の端の面と同じ明るさに見える暗さにする（#1000）"""

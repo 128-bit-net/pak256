@@ -106,7 +106,16 @@ FURNITURE_STORE = dict(
     note="家具店。2 階建ての陳列窓の店・奥の倉庫と荷さばき場・大きな椅子の飾り・駐車場。2x2 タイル。値は pak128 の Moebelhaus を目安にした（受けるのは家具だけ）",
 )
 
-OBJECTS = [FOREST, SAWMILL, FURNITURE_FACTORY, FURNITURE_STORE]
+# 古い形（1939 年まで）。値は今の家具店と同じで、年だけが違う（#1332）
+FURNITURE_STORE_B = dict(
+    key="furniture_store_b", name="pak256_furniture_store_1900", w=2, h=2, seasons=2,
+    lit=True,
+    png_by="blender/render_furniture_store_b.py",  # 絵は Blender（#1332）。ここは表だけ書く
+    dat=dict(FURNITURE_STORE["dat"], intro_year=1836, retire_year=1940),
+    note="家具店（1939 年までの形）。れんがの 2 階建ての通りの店・奥の倉・荷さばき場と箱馬車・大きな椅子の看板。2x2 タイル。値は今の家具店と同じ",
+)
+
+OBJECTS = [FOREST, SAWMILL, FURNITURE_FACTORY, FURNITURE_STORE, FURNITURE_STORE_B]
 
 
 def main():

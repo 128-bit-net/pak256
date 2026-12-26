@@ -1,0 +1,33 @@
+# 産業。この表は draw_wood_chain.py が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_furniture_store_1900
+copyright: pak256.LongScale チーム
+# 家具店（1939 年までの形）。れんがの 2 階建ての通りの店・奥の倉・荷さばき場と箱馬車・大きな椅子の看板。2x2 タイル。値は今の家具店と同じ
+location: City
+mapcolor: 137
+distributionweight: 1
+productivity: 420
+range: 120
+electricity_amount: 0
+electricity_boost: 0
+mail_demand: 20
+mail_boost: 500
+passenger_demand: 70
+passenger_boost: 1200
+inputgood: [Moebel]
+inputcapacity: [800]
+inputsupplier: [0]
+inputfactor: [100]
+needs_ground: 1
+intro_year: 1836
+retire_year: 1940
+dims: 2,2
+backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
+  0:
+    0: {0: {0: {0: {0: furniture_store_b.0.0, 1: furniture_store_b.2.0}}}, 1: {0: {0: {0: furniture_store_b.0.1, 1: furniture_store_b.2.1}}}}
+    1: {0: {0: {0: {0: furniture_store_b.1.0, 1: furniture_store_b.3.0}}}, 1: {0: {0: {0: furniture_store_b.1.1, 1: furniture_store_b.3.1}}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0: {0: {0: {0: {0: furniture_store_b.4.0, 1: furniture_store_b.6.0}}}, 1: {0: {0: {0: furniture_store_b.4.1, 1: furniture_store_b.6.1}}}}
+    1: {0: {0: {0: {0: furniture_store_b.5.0, 1: furniture_store_b.7.0}}}, 1: {0: {0: {0: furniture_store_b.5.1, 1: furniture_store_b.7.1}}}}
