@@ -12,14 +12,15 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   +x の妻は各階に窓 3 つ（今の位置）。窓は引き違いで、窓ごとにカーテンの掛け方と色（2 色）を種で選ぶ（parts.window_cur）。
 - 屋上はパラペット（笠木付き。角で箱を重ねない）・防水の面（水の染みの大きな斑）・塔屋・高架水槽（設備は少なめ）。
 - 汚れは縦の面だけ（材質の雨だれと、+x の窓の下の染み）。1 階の前に植え込み、妻の前に室外機。
-- 冬は、屋上の面・パラペットの上・塔屋と水槽の上・玄関の庇に雪。壁・窓・バルコニーは夏と同じ。
+- 2 階から上のバルコニーは、戸境の手前に小口（幅 0.30m）を立てて住戸の区切りを見せ、室外機と、夏だけ白と灰の洗濯物を 2 か所に置く。
+  手すりや窓に布は掛けない。屋上の室外機は台に載せる。水槽から管を引く（番号 2 は無し）。（#1244）
+- 冬は、屋上の面・パラペットの上・塔屋と水槽の上・玄関の庇に雪。壁・窓・バルコニーは、洗濯物を除いて夏と同じ。
 - 裏（-y）と裏側の妻（-x）は、番号 1〜3 だけに作る（番号 0 では見えない）: 裏は平らな壁に台所と浴室の窓、屋上より高く張り出す階段室と勝手口。
 - 番号 4〜7 は角の形（corner_block）: 角を 45° に落とした L 字。+y の道の側は 5 階で引っ込んだバルコニー、+x の道の側は 4 階で屋上テラス。
   角の 45° の面に玄関と階段の窓の帯。中庭の 2 面は、階段室の張り出しと、張り出すバルコニーの列で変える。
 足元の敷地は、番号 0 が ground.py、裏と角の形が site_apartment_2.py。
 """
 import math
-import os
 import random
 
 import bpy
@@ -83,31 +84,18 @@ LIT = {("+y", 1, 0): "warm", ("+y", 1, 2): "warm", ("+y", 1, 3): "warm_dim",
        ("+y", 3, 0): "warm", ("+y", 3, 5): "warm", ("+y", 4, 1): "warm",
        ("+x", 1, 1): "warm", ("+x", 3, 0): "warm_dim", ("+x", 4, 2): "warm"}
 
-# 細部の見本（#1244）。環境変数 APT_DETAIL = modest（控えめ）/ full（全部）。未設定なら足さない。見本の間だけで、案が決まったら外す
-DETAIL = os.environ.get("APT_DETAIL", "")
-# 布の色（線形）。白い腰壁の上でも沈まない、くすんだ中間の明るさ
-CLOTH = {"white": (0.70, 0.70, 0.67), "blue": (0.29, 0.38, 0.47), "rose": (0.52, 0.33, 0.27), "sage": (0.36, 0.44, 0.33), "cream": (0.60, 0.48, 0.30)}
-# ベランダの小物 {番号: ((階, 柱間, 種類, 色), ...)}。futon = 腰壁に掛けた布団、wash = 竿の洗濯物（2 枚）、ac = 窓の脇の 2 段置きの室外機。
-# 灯る窓（LIT・LIT_CORNER）の柱間には置かない。種類の前の + は full だけ
+# ベランダの小物 {番号: ((階, 柱間, 種類), ...)}（#1244）。wash = 竿の洗濯物（白と灰の 2 枚。冬は出さない）、ac = 窓の脇の台に載せた室外機。
+# 灯る窓（LIT・LIT_CORNER）の柱間には置かない。番号ごとに位置を変え、向かい合う棟が同じ模様に見えないようにする
 LOGGIA_ITEMS = {
-    0: ((4, 4, "futon", "blue"), (3, 2, "wash", "white blue"), (2, 0, "futon", "rose"), (4, 2, "ac", ""), (1, 1, "ac", ""),
-        (2, 3, "+wash", "sage white"), (1, 5, "+futon", "sage"), (3, 4, "+ac", "")),
-    1: ((4, 0, "futon", "sage"), (3, 3, "wash", "white rose"), (2, 5, "futon", "blue"), (4, 3, "ac", ""), (2, 2, "ac", ""),
-        (3, 1, "+futon", "cream"), (1, 4, "+wash", "blue white"), (1, 1, "+ac", "")),
-    4: ((4, 2, "futon", "rose"), (3, 0, "wash", "blue white"), (3, 3, "ac", ""), (2, 1, "+futon", "blue"), (1, 2, "+wash", "white sage"), (1, 0, "+ac", "")),
-    5: ((4, 3, "wash", "white sage"), (3, 0, "futon", "cream"), (4, 1, "ac", ""), (2, 2, "+wash", "rose white"), (1, 0, "+futon", "sage"), (3, 3, "+ac", "")),
+    0: ((3, 2, "wash"), (1, 4, "wash"), (4, 2, "ac"), (1, 1, "ac")),
+    1: ((3, 3, "wash"), (1, 5, "wash"), (4, 3, "ac"), (2, 2, "ac")),
+    4: ((3, 0, "wash"), (1, 2, "wash"), (3, 3, "ac")),
+    5: ((4, 3, "wash"), (2, 2, "wash"), (4, 1, "ac")),
 }
-# ベランダの無い面の小物 {番号: ((面, 壁の位置, 面に沿った位置, 階, 種類, 色), ...)}。futon・ac は窓の下、rail は張り出すベランダの腰壁
-WALL_ITEMS = {
-    2: (("-y", -D / 2, -2.6, 3, "futon", "blue"), ("-y", -D / 2, -9.6, 2, "ac", ""), ("-y", -D / 2, 5.4, 3, "ac", ""), ("-x", -W / 2, -3.6, 2, "ac", ""),
-        ("-y", -D / 2, 9.4, 1, "+futon", "cream"), ("-x", -W / 2, 3.0, 3, "+futon", "rose"), ("-y", -D / 2, -5.2, 1, "+ac", "")),
-    3: (("+x", W / 2, 0.0, 3, "futon", "sage"), ("-y", -D / 2, 9.4, 3, "ac", ""), ("-y", -D / 2, -2.6, 1, "ac", ""), ("+x", W / 2, 4.0, 2, "ac", ""),
-        ("-y", -D / 2, -5.2, 2, "+futon", "cream"), ("-y", -D / 2, 5.4, 1, "+futon", "blue"), ("-y", -D / 2, -9.6, 3, "+ac", "")),
-    6: (("-x", CN, CYDOOR, 3, "rail", "blue"), ("-x", CN, -2.5, 2, "rail", "rose"), ("-y", CO, 2.7, 2, "ac", ""), ("-x", CO, 2.6, 3, "ac", ""),
-        ("-x", CN, CYDOOR, 1, "+rail", "cream"), ("-y", CN, -9.5, 2, "+ac", ""), ("-x", CO, 6.4, 1, "+futon", "sage")),
-    7: (("+x", CE, -9.2, 2, "futon", "rose"), ("+x", CE, -0.6, 2, "ac", ""), ("-y", CO, 2.7, 3, "ac", ""), ("+x", CE, 3.2, 3, "+futon", "blue"),
-        ("+x", CE, -6.4, 3, "+ac", ""), ("-y", CO, 7.3, 1, "+futon", "cream")),
-}
+# ベランダの無い面の室外機 {番号: (面, 壁の位置, 面に沿った位置, 階)}。1 台だけ、窓と窓の間の壁に置く（窓の下だと、縮小で窓とつながって汚れに見える）
+WALL_UNIT = {2: ("-x", -W / 2, 4.86, 2), 3: ("+x", W / 2, 2.0, 2), 6: ("-x", CO, 8.15, 2), 7: ("+x", CE, -4.8, 3)}
+ROOF_UNITS = ((-1.6, 3.0), (1.0, 3.0))       # 屋上の室外機（番号 0〜3）
+STAND = 0.25                                # 屋上の室外機の台の高さ（冬の屋上の雪の厚さ。低いと雪に埋まって三角の点に見える）
 
 
 def build(variant):
@@ -119,8 +107,7 @@ def build(variant):
         corner_block(P, m, winter)
     else:
         straight_block(P, m, winter, n)
-    if DETAIL:
-        add_detail(P, m, winter, n)
+    add_fittings(P, m, winter, n)
     return turns.turn(P, n)
 
 
@@ -451,7 +438,7 @@ def corner_roof(P, m, winter, tall, low, h5, h4):
     flat, units = [], ((3.0, -4.2), (4.6, -4.2))
     fan = bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
     for x, y in units:
-        roof_unit(P, x, y, z4, m["trim"], fan, flat)
+        raised_unit(P, m, x, y, z4, fan, flat, winter)
     flat_shade_caps(flat)
     if winter:
         snow = snow_mat(P)
@@ -459,103 +446,72 @@ def corner_roof(P, m, winter, tall, low, h5, h4):
         snow_cap("snowTank", P, 3.8, 6.2, -9.0, -7.0, z4 + 2.0, 0.15, snow, inset=0.04)
         for x in stacks:
             snow_cap("snowStack", P, x - 0.8, x + 0.8, 4.3, 5.5, z5 + 1.45, 0.13, snow, inset=0.04)
-        for x, y in units:
-            snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, z4 + 0.79, 0.12, snow)
 
 
-# ---------- 細部の見本（APT_DETAIL） ----------
-def add_detail(P, m, winter, n):
-    """ベランダの仕切りの小口・洗濯物・室外機・屋上の物。今の部品には触らず、足すだけ"""
-    full = DETAIL == "full"
-    m.update({f"cloth_{k}": bmat(f"a_cloth_{k}", c, P, rough=0.95, spec=0.1) for k, c in CLOTH.items()})
-    m["unit"] = bmat("a_unit", (0.60, 0.60, 0.57), P, rough=0.5)
-    m["fan"] = bmat("a_unitfan", (0.16, 0.16, 0.16), P, rough=0.8)
+# ---------- ベランダと屋上の細部（#1244） ----------
+def add_fittings(P, m, winter, n):
+    """ベランダの仕切りの小口・洗濯物・室外機と、屋上の室外機・水槽の台と管"""
     corner = turns.is_corner(n)
+    m["unit"] = bmat("a_unit", (0.60, 0.60, 0.57), P, rough=0.5)
+    m["unitfan"] = bmat("a_unitfan", (0.27, 0.27, 0.26), P, rough=0.8)   # 壁の室外機の吹き出し。暗いと、縮小で黒い点に見える
     if n in LOGGIA_ITEMS:
         x0, x1, y1, bays = (CO, CLX, CE, CLB) if corner else (-W / 2, W / 2, D / 2, BAYS)
-        loggia_detail(P, m, x0, (x1 - x0) / bays, y1, bays, 1 if n % 4 == 0 else -1, chosen(LOGGIA_ITEMS[n], 2, full), full)
-    for side, p, a, f, kind, color in chosen(WALL_ITEMS.get(n, ()), 4, full):
-        wall_item(P, m, side, p, a, FL * f, kind, color)
-    roof_detail(P, m, winter, n, corner, full)
+        loggia_fittings(P, m, winter, x0, (x1 - x0) / bays, y1, bays, 1 if n % 4 == 0 else -1, LOGGIA_ITEMS[n])
+    if n in WALL_UNIT:
+        side, p, a, f = WALL_UNIT[n]
+        wall_unit(P, m, side, p, a, FL * f + 0.02)
+    if not corner:
+        flat, fan = [], bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
+        for x, y in ROOF_UNITS:
+            raised_unit(P, m, x, y, H + 0.08, fan, flat, winter)
+        flat_shade_caps(flat)
+    tank_fittings(P, m, winter, n, corner)
 
 
-def chosen(items, k, full):
-    """full だけの物（種類 [k] の頭が +）を選り分ける"""
-    return [t[:k] + (t[k].lstrip("+"),) + t[k + 1:] for t in items if full or t[k][0] != "+"]
-
-
-def loggia_detail(P, m, x0, bay, y1, bays, near, items, full):
+def loggia_fittings(P, m, winter, x0, bay, y1, bays, near, items):
     """near: カメラに近い側（+1 = +x）。手前の物は奥の壁の near と逆の側を隠すので、仕切りの小口は near の側へ太らせ、窓に掛けない"""
-    wide = 0.30 if full else 0.20
     for f in range(1, NF):
-        for k in range(1, bays):
-            a, b = sorted((x0 + bay * k - 0.07 * near, x0 + bay * k + (wide - 0.07) * near))
+        for k in range(1, bays):   # 小口 0.30m（約 1.5px）。隔て板（0.12m）だけだと、手前から仕切りが見えない
+            a, b = sorted((x0 + bay * k - 0.07 * near, x0 + bay * k + 0.23 * near))
             box("finface", a, b, y1 - 0.22, y1 - 0.03, FL * f + 1.09, FL * (f + 1) - 0.19, m["wall"], parent=P)
-    for f, i, kind, color in items:
+    cloth = (bmat("a_cloth", (0.70, 0.70, 0.67), P, rough=0.95, spec=0.1), bmat("a_cloth2", (0.46, 0.47, 0.47), P, rough=0.95, spec=0.1))
+    for f, i, kind in items:
         a, z = x0 + bay * (i + 0.5), FL * f
-        if kind == "futon":
-            futon(P, m, "+y", y1, a + 0.3 * near, z + 1.1, color, 0.15)
-        elif kind == "wash":
-            for k, c in enumerate(color.split()):   # 2 枚とも幅 3px より広く、すき間を空けない
+        if kind == "ac":   # 奥の壁の中ほど（奥の壁は、上の階の床に隠れて下から 2.0m までしか見えない）
+            wall_unit(P, m, "+y", y1 - BD, a - 1.3 * near, z + 1.3)
+        elif not winter:
+            for k in (0, 1):   # 2 枚とも幅 3px より広く、すき間を空けない
                 c0 = a - 0.3 * near - 0.72 + 0.72 * k
-                box("wash", c0, c0 + 0.72, y1 - 0.5, y1 - 0.44 + 0.02 * k, z + (1.1 if k else 1.4), z + 2.2, m[f"cloth_{c}"], parent=P)
-        else:   # 窓の脇の、奥の壁の中ほど（奥の壁は、上の階の床に隠れて下から 2.0m までしか見えない）
-            hung_unit(P, m, "+y", y1 - BD, a - 1.3 * near, z + 1.3)
+                box("wash", c0, c0 + 0.72, y1 - 0.5, y1 - 0.44 + 0.02 * k, z + (1.1 if k else 1.4), z + 2.2, cloth[(k + i) % 2], parent=P)
 
 
-def futon(P, m, side, p, a, top, color, t):
-    """腰壁（厚さ t、上端 top）に掛けた布団 1.2×0.75m。外へは 0.06m だけ"""
-    wbox(P, side, p, a - 0.6, a + 0.6, -t - 0.06, 0.06, top - 0.02, top + 0.07, m[f"cloth_{color}"], name="futontop")
-    wbox(P, side, p, a - 0.6, a + 0.6, 0.0, 0.06, top - 0.75, top - 0.01, m[f"cloth_{color}"], name="futon")
-
-
-def hung_unit(P, m, side, p, a, z):
-    """壁の金具に載せた室外機 0.84×0.36×0.62m。吹き出しは真っ黒にしない（縮小で黒い点に見える）"""
+def wall_unit(P, m, side, p, a, z):
+    """壁の金具に載せた室外機（0.84×0.36×0.62m）"""
     wbox(P, side, p, a - 0.42, a + 0.42, 0.06, 0.42, z, z + 0.62, m["unit"], name="hac")
-    wbox(P, side, p, a - 0.26, a + 0.18, 0.42, 0.44, z + 0.09, z + 0.53, m["fan"], name="hacfan")
+    wbox(P, side, p, a - 0.26, a + 0.18, 0.42, 0.44, z + 0.09, z + 0.53, m["unitfan"], name="hacfan")
 
 
-def wall_item(P, m, side, p, a, z, kind, color):
-    if kind == "ac":
-        hung_unit(P, m, side, p, a, z + 0.02)
-    elif kind == "futon":   # 窓の水切り（出 0.12m）の上から垂らす
-        wbox(P, side, p, a - 0.55, a + 0.55, 0.0, 0.16, z + 0.1, z + 0.86, m[f"cloth_{color}"], name="futon")
-    else:   # 張り出すベランダ（出 1.2m、笠木は 0.03m 外）の上端 1.19m
-        q = p + (1.23 if side[0] == "+" else -1.23)
-        futon(P, m, side, q, a, z + 1.19, color, 0.2)
+def raised_unit(P, m, x, y, z, fan, flat, winter):
+    """台に載せた屋上の室外機。胴は屋上の雪より暗い灰にして、冬も箱に見えるようにする"""
+    body = bmat("a_roofunit", (0.50, 0.50, 0.48), P, rough=0.5)
+    box("rustand", x - 0.42, x + 0.42, y - 0.32, y + 0.32, z - 0.01, z + STAND, m["conc"], parent=P)
+    roof_unit(P, x, y, z + STAND, body, fan, flat)
+    if winter:
+        snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, z + STAND + 0.79, 0.12, snow_mat(P))
 
 
-def roof_detail(P, m, winter, n, corner, full):
-    """屋上: 室外機・水槽の台の縁と管・防水の継ぎ目"""
-    flat, snow = [], snow_mat(P) if winter else None
-    if corner:
-        z, tank = FL * CF4 + 0.08, (3.8, 6.2, -9.0, -7.0)
-        units, zu = [(-1.2, 5.0)] if full else [], FL * CF5 + 0.08       # 4 階のテラスに今ある 2 台と合わせて 3
-        seams = ((-6.4, -6.2, CN + 0.26, CE - 0.26, zu), (-1.4, -1.2, CN + 0.26, CE - 0.26, zu), (CN + 0.26, CE - 0.26, -2.6, -2.4, z))
-    else:
-        z = zu = H + 0.08
-        tank = (2.8, 5.0, -3.6, -1.6)
-        units = [(-1.6, 3.0), (1.0, 3.0)] + ([(8.2, -2.4)] if full else [])
-        seams = tuple((x - 0.1, x + 0.1, -D / 2 + 0.26, D / 2 - 0.26, z) for x in (-5.4, 0.0, 5.7))
-    for x, y in units:
-        roof_unit(P, x, y, zu, m["trim"], m["fan"], flat)
-        if winter:
-            snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, zu + 0.79, 0.12, snow)
-    flat_shade_caps(flat)
-    # 水槽: 台の下の広い縁と、日の当たる左に見える面（番号 2 は階段室に隠れるので右）を下りて短く走り、立ち上がりの箱に入る管（冬は横の管が雪の下）
-    tx0, tx1, ty0, ty1 = tank
+def tank_fittings(P, m, winter, n, corner):
+    """水槽の台の下の広い縁と、画面の左に見える面を下りて短く走り、立ち上がりの箱に入る管（冬は横の管が雪の下）。
+    番号 2 は管が階段室の陰から端だけ出るので、縁だけにする"""
+    z, (tx0, tx1, ty0, ty1) = (FL * CF4 + 0.08, (3.8, 6.2, -9.0, -7.0)) if corner else (H + 0.08, (2.8, 5.0, -3.6, -1.6))
     box("tankcurb", tx0 - 0.5, tx1 + 0.5, ty0 - 0.5, ty1 + 0.5, z - 0.02, z + 0.2, m["gut"], parent=P)
-    side = turns.seen(n)[1 if n == 2 else 0]
+    if n == 2:
+        return
+    side = turns.seen(n)[0]
     p = {"+x": tx1, "-x": tx0, "+y": ty1, "-y": ty0}[side]
-    lo, hi = (ty0, ty1) if side[1] == "x" else (tx0, tx1)
-    a = (lo + hi) / 2
+    a = (ty0 + ty1) / 2 if side[1] == "x" else (tx0 + tx1) / 2
     wbox(P, side, p, a - 0.12, a + 0.12, 0.02, 0.26, z + 0.2, z + 1.7, m["gut"], name="tankpipe")
     wbox(P, side, p, a - 0.12, a + 0.12, 0.26, 1.0, z + 0.21, z + 0.42, m["gut"], name="tankrun")
     wbox(P, side, p, a - 0.3, a + 0.3, 0.9, 1.5, z - 0.01, z + 0.6, m["cap"], name="pipebox")
     if winter:
-        wbox(P, side, p, a - 0.27, a + 0.27, 0.93, 1.47, z + 0.6, z + 0.7, snow, name="snowPipebox")
-    # 継ぎ目: 屋上の面と同じむらで、色だけ薄く暗い帯（0.2m ≒ 1px）
-    k = 0.80 if full else 0.88
-    seam = bmat("a_seam", tuple(k * c for c in (0.19, 0.185, 0.17)), P, rough=0.85, noise=(0.8, 0.10), noise2=(0.35, 0.12, 0.44, 0.56))
-    for x0, x1, y0, y1, zs in seams if full else seams[1:2]:
-        box("seam", x0, x1, y0, y1, zs - 0.01, zs + 0.012, seam, parent=P)
+        wbox(P, side, p, a - 0.27, a + 0.27, 0.93, 1.47, z + 0.6, z + 0.7, snow_mat(P), name="snowPipebox")
