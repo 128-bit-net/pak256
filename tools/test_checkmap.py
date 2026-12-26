@@ -4,6 +4,7 @@
 import bz2
 import gzip
 import json
+import io
 import os
 import shutil
 import sys
@@ -272,6 +273,7 @@ class ReshootTest(unittest.TestCase):
                 checkmap.shoot_combos(a, "x.sve", "x", d, ["c3"])
             self.assertFalse(os.path.exists(old))
         self.assertEqual(opened[0]["simuconf_extra"], ["show_names = 0"])
+        self.assertFalse(opened[0]["night"])
         x, y = next((x, y) for n, _, x, y in checkmap.combos() if n == 3)
         i, j = checkmap.combo_centers(3)[0]
         self.assertIn(("combo_3.png", x + 12, y + 10, 8), shots)
@@ -311,12 +313,18 @@ class ReshootTest(unittest.TestCase):
         self.assertEqual({e[1] for e in events[2:]}, {"shots_night"})
 
     def test_night_is_only_for_combos(self):
-        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_night", "--night", "--shots", "00"]
-        with mock.patch.object(sys, "argv", argv), mock.patch.object(sys, "stderr"), \
-                mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("起動している")):
-            with self.assertRaises(SystemExit) as caught:
-                checkmap.main()
-        self.assertEqual(caught.exception.code, 2)
+        base = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_night", "--night"]
+        cases = (["--shots", "crossing"], ["--shots", "c3", "00"], ["--shots"], [],
+                 ["--shots", "c3", "--plan"], ["--shots", "c3", "--zip"], ["--shots", "c3", "--check-zip"])
+        for rest in cases:
+            with self.subTest(rest=rest), mock.patch.object(sys, "argv", base + rest), \
+                    mock.patch.object(checkmap.shutil, "rmtree", side_effect=AssertionError("出力を消している")), \
+                    mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("起動している")), \
+                    mock.patch.object(sys, "stderr", new_callable=io.StringIO) as err:
+                with self.assertRaises(SystemExit) as caught:
+                    checkmap.main()
+                self.assertEqual(caught.exception.code, 2)
+                self.assertIn("--night は", err.getvalue())
 
     def test_reshoot_keeps_the_saved_map(self):
         out = os.path.join(checkmap.ROOT, "work", "checkmap", "test_reshoot")

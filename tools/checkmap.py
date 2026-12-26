@@ -1175,6 +1175,9 @@ def main():
         ap.error("--env と --port か、--plan が要る")
     if not re.fullmatch(r"\w[\w.\-]*", a.version):
         ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
+    if a.night and (a.plan or a.zip or a.check_zip or not a.shots
+                    or not all(re.fullmatch(r"c\d+", n) for n in a.shots)):
+        ap.error("--night は撮るときの組み合わせの区画だけ（--shots c1 c5 のように c の番号を渡す。--plan・--zip・--check-zip とは使わない）")
     if a.check_zip:
         return check_attachment(a)
     start = time.monotonic()
@@ -1201,8 +1204,6 @@ def main():
     unknown = sorted(set(a.shots or ()) - {r["section"] for r in rows} - {f"c{n}" for n, _, _, _ in combos()})
     if unknown:
         ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。全部の物の区画は 2 桁、組み合わせは c1〜c8）")
-    if a.night and not only_combos(a.shots):
-        ap.error("--night は組み合わせの区画だけ（--shots c1 c5 のように c の番号を渡す）")
     ja = ja_names()
     name = save_name(a.version)
     sve = os.path.join(out, name + ".sve")
