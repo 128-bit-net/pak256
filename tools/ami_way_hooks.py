@@ -558,6 +558,7 @@ def corner_tips(pictures):
     """高架の直線の床の角の先で、曲がり（sw・ne）の縦の縁の外に出る画素（pak256 #1300）。{直線の絵のキー: {(x, y)}} を返す。
     pictures は {(image か diagonal, 向き, 季節): 絵の不透明な画素（手前の絵も足した物）}。
     切るのは、その端の先に来る曲がり以外の絵（直線・行き止まり・T・十字・斜め）の全部が同じ所を塗る画素だけなので、穴は空かない。
+    曲がりと同じ向きの斜め（diagonal[sw]・[ne]）は見ない（切る画素を塗っておらず、出っ張りが消えるだけ）。
     坂の絵も同じ画素を塗ることは、2026-12-26 に pak256 の道路と線路の絵で確かめた。"""
     out = {}
     for season in sorted({k[2] for k in pictures}):
@@ -567,8 +568,8 @@ def corner_tips(pictures):
             if edge_of is None or body is None:
                 raise ValueError(f"image[{straight}] か image[{curve}]（季節 {season}）の絵が無い")
             side = 1 if curve == "sw" else -1
-            rows = collections.Counter(x for x, _ in edge_of)
-            long_columns = [x * side for x, n in rows.items() if n >= 40]
+            columns = collections.Counter(x for x, _ in edge_of)
+            long_columns = [x * side for x, n in columns.items() if n >= 40]
             if not long_columns:
                 raise ValueError(f"曲がり {curve} の絵に縦の縁が無い")
             edge = max(long_columns) * side
