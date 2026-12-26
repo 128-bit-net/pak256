@@ -67,7 +67,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 長物はしけ（#1277） | `MHz-C11C_Wood_Barge`（1955）と `MHz-P11C_Wood_Boat`（1955） | — | `payload` は `C11C`、`cost` は `P11C`。`runningcost`（750）は置いた値。`weight`・`speed` はばら積みはしけと同じ |
 | 家具はしけ（#1277） | `MHz-C35_Goods_Barge`（1938。自走） | — | `payload` だけ手本。`cost`（825000）と `runningcost`（750）は置いた値。`weight`・`speed` はばら積みはしけと同じ |
 | 鋼材はしけ（#1277） | なし（pak128 に鋼材の船は無い） | — | `payload`・`weight`・`speed` はばら積みはしけと同じ。`cost`（782000）と `runningcost`（470）は置いた値 |
-| 油槽船（#1277） | `British_Premier`（1922〜1959） | 1 | `speed` を 19 → 20km/h にしたほかは手本のまま |
+| 油槽船（#1277） | `British_Premier`（1922〜1959） | 1 | 手本のまま |
 | 雑貨船（#1277） | `Black_Osprey_(goods)`（1918〜1958） | 1 | なし。値は手本のまま |
 | 郵便船（#1277） | `Post_Barge`（1928〜1972） | 1 | `MHz-C3P_Post_Barge`（1972）。値は手本のまま |
 | 大型客船（世代 2。[#667](https://github.com/128-bit-net/pak256/issues/667)） | `Gripsholm`（1925〜1966） | 3 | `MV_Balmoral`。登場 1950 年に走る旅客船はこの 2 台で、定員の v0.7.0 の値（大型フェリーの 1200）からの差は同じ（700）。[balance.md](balance.md) の 1.1 の同点の決まり（登場年が近い物）では `MV_Balmoral`（1949）になるが、大型の客船の役なので定員の多い `Gripsholm` を選んだ。この決まりの例外（ユーザー承認 2026-12-19）。比べた定員の 1200 は新しい車種に元の値が無く、`large_ferry` の値を借りた。`engine_type` は diesel |
@@ -252,7 +252,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_barge_furniture` | 家具はしけ / Furniture Barge | `Moebel` | 23.1m・7.5m | 14 | 150 | 25 | 0 | 100 | 90 | 825000 | 750 | 1930 |
 | `pak256_barge_steel` | 鋼材はしけ / Steel Barge | `Stahl` | 23.1m・7.5m | 14 | 165 | 25 | 0 | 100 | 90 | 782000 | 470 | 1930 |
 | `pak256_push_tug` | 押し船 / Push Tug | `None` | 14.85m・6m | 9 | 0 | 25 | 1200 | 100 | 68 | 280231 | 30 | 1930 |
-| `pak256_tanker` | 油槽船 / Tanker | `Oel` | 42m・9m | 25 | 280 | 20 | 3600 | 100 | 1020 | 6083200 | 1071 | 1930 |
+| `pak256_tanker` | 油槽船 / Tanker | `Oel` | 42m・9m | 25 | 280 | 19 | 3600 | 100 | 1020 | 6083200 | 1071 | 1930 |
 | `pak256_freighter` | 雑貨船 / General Cargo Ship | `Moebel` | 42m・9m | 25 | 300 | 20 | 2500 | 100 | 820 | 6789800 | 1323 | 1930 |
 | `pak256_mail_ship` | 郵便船 / Mail Ship | `Post` | 24m・5.6m | 15 | 220 | 30 | 440 | 140 | 87 | 375280 | 534 | 1930 |
 

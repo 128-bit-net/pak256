@@ -8,6 +8,7 @@ waytype: water
 freight: Kohle
 payload: 165
 engine_type: none
+sound: pak256_ship.wav  # 停留所から発車するときの音（docs/sound.md）
 power: 0
 speed: 25
 gear: 100
