@@ -61,7 +61,7 @@ class WaySurfaceTest(unittest.TestCase):
                 if os.path.exists(path):
                     with open(path, encoding="utf-8") as f:
                         spec = json.load(f)
-                    if spec["kind"] in (group, "road_bridge", "road_elevated", "road_tunnel") and "look" in spec:
+                    if spec["kind"] in (group, "road_bridge", "road_elevated", "road_tunnel", "canal_tunnel", "canal_elevated", "canal_bridge") and "look" in spec:
                         self.assertIn(spec["look"], names, folder)
 
     def test_road_tiles_join(self):
@@ -301,6 +301,44 @@ class CommittedPavementTest(unittest.TestCase):
                 cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
                 top = max((n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR)[1]
                 self.assertEqual([v >> 3 for v in top], [5, 5, 5], (name, row, col))
+
+    def test_canal_water_is_as_bright_on_slopes(self):
+        """運河の水面は、坂（橋の端も）の途中でも平らな升と同じ明るさ（違うと、坂の上と下の境が線に見える。#1276）"""
+        slopes = [(1, c) for c in (0, 1, 2, 3, 5, 6, 7, 8)]
+        ends = [(3, c) for c in (0, 1, 2, 3, 5, 6, 7, 8)]
+        for name, cells, down in (("pak256_canal", slopes, 4), ("pak256_canal_elev", slopes, 8), ("pak256_canal_bridge", slopes + ends, 8)):
+            with Image.open(os.path.join(ROOT, "infra", "canal", name, name + ".png")) as image:
+                sheet = np.array(image.convert("RGB")).astype(int)
+
+            def water(row, col):
+                a = sheet[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL].reshape(-1, 3)
+                a = a[(a[:, 2] - a[:, 0] >= 35) & (a.max(axis=1) < 200)]
+                self.assertGreater(len(a), 3000, (name, row, col))
+                return np.median(a, axis=0)
+
+            for snow in (0, down):
+                flat = water(snow, 3)
+                for row, col in cells:
+                    with self.subTest((name, row + snow, col)):
+                        self.assertLessEqual(np.abs(water(row + snow, col) - flat).max(), 4)
+
+    def test_canal_deck_has_no_dark_end_over_the_next_tile(self):
+        """橋の端・橋・高架の水面の、升の南・東の辺の外へ出た画素に、日陰の端の面が無い（隣の地上の運河は先に描かれるので、暗い線で残る。#1276）"""
+        # (行, 列, 辺, 床の高さの px)。端の坂は低い側（陸の側）、start は高い側
+        flat = [(0, 2, "s", 0), (0, 3, "e", 0)]
+        ends = [(1, 0, "s", 0), (1, 1, "e", 0), (1, 5, "s", 0), (1, 6, "e", 0), (3, 0, "s", 32), (3, 3, "e", 32), (3, 5, "s", 64), (3, 8, "e", 64)]
+        for name, cells in (("pak256_canal_elev", flat), ("pak256_canal_bridge", flat + ends)):
+            with Image.open(os.path.join(ROOT, "infra", "canal", name, name + ".png")) as image:
+                sheet = np.array(image.convert("RGB")).astype(int)
+            for row, col, side, up in [(r + down, *rest) for down in (0, 8) for r, *rest in cells]:
+                cell = sheet[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
+                dark = 0
+                for x in range(285, 355) if side == "e" else range(157, 227):
+                    edge = (320 - (x - 256) // 2 if side == "e" else 320 - (255 - x) // 2) - up
+                    out = cell[edge:edge + 5, x]
+                    dark += int(((out != CLEAR).any(axis=1) & (out[:, 2] < 90)).sum())
+                with self.subTest((name, row, col)):
+                    self.assertEqual(dark, 0)
 
     def test_no_mottling_on_steep_slopes(self):
         """太陽に向く急な坂（2 段の北・東）の舗装に、地より明るい段（8）の粒がまだらに出ない（#1159）"""

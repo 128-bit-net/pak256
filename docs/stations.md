@@ -128,6 +128,27 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 線路の駅・狭軌と広軌の駅・バス停・岸壁（部品入りも）・大型船の突堤は、灯の下の床が夜に淡く光る（[#1288](https://github.com/128-bit-net/pak256/issues/1288)）。濃さと置き方の決まりは [player-color.md](player-color.md) の「夜と灯りの色」。高架の駅は灯具が無く、大型船の船着き場・桟橋・運河の船着き場・荷役所は床を照らす灯が無いので光らない。
 
+## 駅前広場の部品
+
+線路の駅の前に敷く 1 升の付属の建物（[#1302](https://github.com/128-bit-net/pak256/issues/1302)）。置き場は `objects/station/station_plaza/`。寸法と目地の値は `plaza_layout.py`、表は `draw_plaza.py`、絵は `blender/render_plaza.py`。作りは駅舎と同じで、軌間に依らない。
+
+| `name` | 大きさ | `level` | 扱う貨物 | 画面の名前（ja / en） |
+|---|---|---|---|---|
+| `pak256_station_plaza` | 1×1 | 1 | 旅客・郵便 | 駅前広場（舗装） / Station Plaza Paving |
+| `pak256_station_plaza_pattern` | 1×1 | 1 | 旅客・郵便 | 駅前広場（模様） / Patterned Station Plaza Paving |
+| `pak256_station_plaza_flowerbed` | 1×1 | 1 | 旅客・郵便 | 駅前広場の花壇 / Station Plaza Flower Bed |
+| `pak256_station_plaza_planter` | 1×1 | 1 | 旅客・郵便 | 駅前広場の植え込み / Station Plaza Planter |
+| `pak256_station_plaza_benches` | 1×1 | 1 | 旅客・郵便 | 駅前広場のベンチ / Station Plaza Benches |
+| `pak256_station_plaza_lamp` | 1×1 | 1 | 旅客・郵便 | 駅前広場の街灯 / Station Plaza Lamp |
+
+- pak128 に level 1 の旅客の付属の建物は無いので、舗装だけの升として、貨物の台の `plain_tile_high`（level 1）に合わせた。建設費・維持費・容量は `level` から本体が出す（容量は 1 升につき +32）。
+- 置けるのは、停留所か、すでに付いた付属の建物の隣だけ。触れた停留所（線路の駅かバス停）に付き、駅の範囲と容量が増え、維持費がかかる。
+- 向きは 4 通り（0 = 駅が北・1 = 西・2 = 南・3 = 東）。向きを選ばずに置くと、本体が隣の停留所・付属の建物のある側で決める。Ctrl を押して道具を選ぶと、向きを選ぶ窓が出る（本体の `simtool.cc` の `tool_build_station_t::init`。コードの読み）。
+- 舗装は道路の歩道の色に合わせ、模様は升の 4 辺で閉じる（1 升でも何升並べても外周が同じ形）。雪の絵は通る所を除雪した形。
+- 街灯の足元の光は駅舎の街灯と同じ作り（#1126）。
+- 中身と高さ（地面からの最高点。どれも高架の床の下面 9.18m より低い）: 舗装は 1.65m 角の平板、模様は幅 1.65m の濃い帯を 6.6m おきに格子で通す。花壇は 16×6.2m の花壇とベンチ 3 脚（1.88m）、植え込みは石縁の植え込み 2 つに低い木 1 本ずつとベンチ 2 脚（木は小さい駅舎の木と同じ大きさまで。5.33m）、ベンチの列は背もたれつき 3m のベンチ 3 脚 × 2 列とくず入れ 2 つ（1.08m。雪は 1.17m）、街灯は 13.2m おきに 2 本（3.79m）。
+- 花壇・植え込み・ベンチの列・街灯は、向き 0・2 と 1・3 で見分けられる（置いた向きで長い辺の向きが変わる）。
+
 ## モノレールの貨物
 
 モノレールは、動力車 + コンテナの貨車で家具（`Moebel`）を運べる（[#1080](https://github.com/128-bit-net/pak256/issues/1080)。車両の値は [vehicles.md](vehicles.md) の「モノレールの車両」、絵は [記録](records/2026-12-24_monorail-freight-art.md)）。石炭・鉄鉱石はホッパー車、原油・ガソリンはタンク車で運べる（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）。

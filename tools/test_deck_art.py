@@ -19,6 +19,7 @@ from test_monorail_art import CLEAR, GREY_RANGE, LIMIT, ROOT  # noqa: E402
 
 SHEETS = [f"infra/{folder}/pak256_{way}_{part}/pak256_{way}_{part}.png"
           for folder, way in (("rail", "rail"), ("narrow", "narrow_rail"), ("wide", "wide_rail"), ("road", "road")) for part in ("elev", "bridge", "tunnel")]
+SHEETS += [f"infra/canal/{name}/{name}.png" for name in ("pak256_canal_elev", "pak256_canal_bridge")]
 
 
 def reddish(colors):

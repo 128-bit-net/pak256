@@ -1,0 +1,42 @@
+# 地下の送電線（送電線のトンネルの中の道）。道具の絵は無い（トンネルの道具が置く）。この表と PNG は draw_power.py が書き出す。
+obj: way
+name: pak256_power_conduits
+copyright: pak256.LongScale チーム
+waytype: power
+cost: 100000
+maintenance: 700
+intro_year: 1920
+icon: "-"
+cursor: power_conduits.3.2
+image:
+  "-": power_conduits.0.0
+  "n": power_conduits.0.1
+  "e": power_conduits.0.2
+  "ne": power_conduits.0.3
+  "s": power_conduits.0.4
+  "ns": power_conduits.0.5
+  "se": power_conduits.0.6
+  "nse": power_conduits.0.7
+  "w": power_conduits.1.0
+  "nw": power_conduits.1.1
+  "ew": power_conduits.1.2
+  "new": power_conduits.1.3
+  "sw": power_conduits.1.4
+  "nsw": power_conduits.1.5
+  "sew": power_conduits.1.6
+  "nsew": power_conduits.1.7
+diagonal:
+  "ne": power_conduits.2.0
+  "se": power_conduits.2.1
+  "nw": power_conduits.2.0
+  "sw": power_conduits.2.1
+imageup:
+  "3": power_conduits.2.2
+  "6": power_conduits.2.3
+  "9": power_conduits.2.4
+  "12": power_conduits.2.5
+imageup2:
+  "3": power_conduits.2.6
+  "6": power_conduits.2.7
+  "9": power_conduits.3.0
+  "12": power_conduits.3.1

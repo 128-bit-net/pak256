@@ -28,6 +28,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/industry/steel_chain`（鉄鉱山・製鉄所・建材店 2 つ。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_steel_chain.py` は MIT） |
 | `objects/industry/industry_art.py`（産業の表を書く部品） | pak256.LongScale チーム | | | MIT |
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は 1 画素ずつ描いた点の絵） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
+| `objects/power`（送電線・橋・トンネル・地下の線・変電所。絵は Blender で描いた物に、電線をスクリプトで引いた。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_power.py`・`power_layout.py`・`blender/` の `.py` は MIT） |
 | `objects/river`（川 3 段。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
 | `objects/scenery/trees`（木 8 種。絵は Blender） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trees.py`・`blender/` の `.py` は MIT） |
 | `objects/signal/rail_signal`・`rail_semaphore`・`tram_signal`・`monorail_signal`・`narrow_signal`・`wide_signal`（線路・路面電車・モノレール・狭軌・広軌の信号と、選択の終わり・一方通行の標識。絵は Blender で、`signal_layout.py`・`blender/`・`rail_signal/draw_signal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
@@ -36,6 +37,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/station/road_stops`（バス停と荷役所。絵は Blender で、`blender/` と `draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/rail_stops`（線路の駅。絵は Blender で、`blender/`・`layout.py`・`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/station_houses`（駅舎。絵は Blender で、`blender/`・`house_layout.py`・`draw_houses.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/station/station_plaza`（駅前広場の部品。絵は Blender で、`blender/`・`plaza_layout.py`・`draw_plaza.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/tram_stops`（路面電車の停留所。絵は Blender で、`blender/` と `draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/station/ports`（桟橋・岸壁・運河の船着き場・大型船の港。絵は Blender で描いた物） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ports.py`・`layout.py`・`blender/` は MIT） |
 | `objects/station/monorail_stops`（モノレールの駅。絵は Blender で、`blender/`・`layout.py`・`draw_stops.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

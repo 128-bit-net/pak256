@@ -88,7 +88,7 @@ function combo_3(x, y) {
   return null;
 }
 
-// 4. 駅の並び: 片側・両側・跨線橋・行き止まり・貨物を、隣どうしの 2 線に。駅舎つき、架線あり
+// 4. 駅の並び: 片側・両側・跨線橋・行き止まり・貨物を、隣どうしの 2 線に。駅舎つき、架線あり。先頭の駅舎の脇に広場の舗装（#1302）
 function station_pair(n, house, x, y, terminus) {
   foreach (yy in [y, y + 1]) {
     local e = road_line("rail", x, yy, x + 8, yy);
@@ -113,9 +113,18 @@ function station_pair(n, house, x, y, terminus) {
   }
   return null;
 }
+// 舗装どうし・駅舎の敷地・ホームの縁との境。停留所か付属の建物の隣から順に置く
+function plaza_tiles(x, y) {
+  foreach (p in [[4,1,""], [3,1,""], [4,0,"_pattern"], [6,1,"_pattern"]]) {
+    local i = x+p[0], j = y+p[1], n = "station_plaza"+p[2];
+    local e = err(command_x.build_station(pl, c(i,j), building_of("pak256_"+n), 4)) || obj_is(i,j,mo_building,n);
+    if (e) return e;
+  }
+}
 function combo_4(x, y) {
   return seq([
     station_pair("train_station", "station_house_small", x + 1, y + 2, false),
+    plaza_tiles(x, y),
     station_pair("train_station_both", "station_house_large", x + 13, y + 2, false),
     station_pair("train_station_bridge", null, x + 1, y + 8, false),
     station_pair("train_station_terminus", "station_house_small", x + 13, y + 8, true),
@@ -249,4 +258,77 @@ function combo_8(x, y) {
   if (b.shape != null) return "高架の線路の形が欠けた: " + b.shape;
   return seq([check_tunnel("pak256_road_tunnel", x + 2, y + 15), obj_is(x + 8, y + 15, mo_tunnel, "road_tunnel"),
               check_tunnel("pak256_rail_tunnel", x + 12, y + 15), obj_is(x + 18, y + 15, mo_tunnel, "rail_tunnel")]);
+}
+
+// 9. 運河の橋から高架の運河へ上り下りする一続き。下を道路がくぐり、高架の上に船着き場を置く。下の段は曲がりと坂
+function combo_9(x, y) {
+  local up = function(px, py) { return coord3d(px, py, at(px, py).z + 2); };
+  local b = bridge_desc_x("pak256_canal_bridge");
+  if (!b.is_valid()) return "desc が無い";
+  local d = way("canal_elev");
+  if (d == null) return "desc が無い";
+  local e = road_line("road_city", x + 12, y + 1, x + 12, y + 8);
+  if (e != null) return "下の道路: " + e;
+  e = err(command_x.build_way(pl, c(x + 9, y + 4), c(x + 16, y + 4), d, true));
+  if (e != null) return "高架の運河: " + e;
+  e = err(command_x.build_bridge(pl, c(x + 3, y + 4), up(x + 9, y + 4), b));
+  if (e != null) return "上りの橋: " + e;
+  e = err(command_x.build_bridge(pl, c(x + 22, y + 4), up(x + 16, y + 4), b));
+  if (e != null) return "下りの橋: " + e;
+  e = seq([road_line("canal", x + 1, y + 4, x + 3, y + 4), road_line("canal", x + 22, y + 4, x + 24, y + 4)]);
+  if (e != null) return "地上の運河: " + e;
+  e = err(command_x(tool_build_station).work(pl, up(x + 14, y + 4), "pak256_canal_wharf"));
+  if (e != null) return "船着き場: " + e;
+  local deck = square_x(x + 12, y + 4).get_tile_at_height(at(x + 12, y + 4).z + 2);
+  if (deck == null || deck.get_way(wt_water) == null) return "下の道路の上に水の道が無い";
+  e = seq([obj_is(x + 3, y + 4, mo_bridge, "canal_bridge"), obj_is(x + 22, y + 4, mo_bridge, "canal_bridge")]);
+  if (e != null) return e;
+  local got = name_of(deck.get_way(wt_water));
+  if (got != "pak256_canal_elev") return "下の道路の上の水の道が " + got;
+  if (square_x(x + 14, y + 4).get_tile_at_height(at(x + 14, y + 4).z + 2).find_object(mo_building) == null) return "高架の上に船着き場が無い";
+  local a = lay_path(d, wt_water, true, x + 2, y + 10);
+  if (a.why != null) return "高架の運河の曲がり: " + a.why;
+  if (a.shape != null) return "高架の運河の形が欠けた: " + a.shape;
+  return null;
+}
+
+// 10. 送電線: 変電所（発電側と受電側）・丁字・十字・曲がり・道と線路の交差・橋・トンネル
+// 交差の升は、道の上に送電線を重ねる。橋は道をまたぎ、トンネルは 2 段の丘を抜ける
+function power_line(x1, y1, x2, y2) { return line(way("powerline"), x1, y1, x2, y2); }
+function trafo(x, y) { local e = err(command_x(tool_build_transformer).work(pl, g(x, y))); return e == null ? null : "変電所 " + x + "," + y + ": " + e; }
+function power_at(x, y) { return at(x, y).find_object(mo_powerline) != null ? null : "升 " + x + "," + y + " に送電線が無い"; }
+function combo_10(x, y) {
+  local e = seq([
+    check_factory("pak256_coal_kraftwerk", x + 2, y + 2),
+    check_factory("pak256_coal_mine", x + 20, y + 10),
+    road_line("road_city", x + 9, y + 1, x + 9, y + 6),
+    road_line("rail", x + 15, y + 1, x + 15, y + 6),
+    trafo(x + 5, y + 3),
+    trafo(x + 20, y + 9),
+    power_line(x + 5, y + 3, x + 20, y + 3),
+    power_line(x + 20, y + 3, x + 20, y + 9),
+    power_line(x + 12, y + 3, x + 12, y + 9),
+    power_line(x + 10, y + 7, x + 14, y + 7),
+    road_line("road_city", x + 7, y + 12, x + 7, y + 16)
+  ]);
+  if (e != null) return e;
+  local d = bridge_desc_x("pak256_power_bridge");
+  if (!d.is_valid()) return "desc が無い";
+  local b = err(command_x.build_bridge(pl, c(x + 5, y + 14), c(x + 9, y + 14), d));
+  if (b != null) return "build_bridge: " + b;
+  return seq([
+    power_line(x + 2, y + 14, x + 5, y + 14),
+    power_line(x + 9, y + 14, x + 12, y + 14),
+    check_tunnel("pak256_power_tunnel", x + 2, y + 20),
+    power_line(x, y + 20, x + 4, y + 20),  // 口は check_tunnel の x の 2 升先と 6 升先
+    power_line(x + 8, y + 20, x + 10, y + 20),
+    // 道と線路と交わる升、丁字・十字・曲がりの升
+    power_at(x + 9, y + 3),
+    power_at(x + 15, y + 3),
+    power_at(x + 12, y + 3),
+    power_at(x + 12, y + 7),
+    power_at(x + 20, y + 3),
+    obj_is(x + 5, y + 14, mo_bridge, "power_bridge"),
+    obj_is(x + 4, y + 20, mo_tunnel, "power_tunnel")
+  ]);
 }

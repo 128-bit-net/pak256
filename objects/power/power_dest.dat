@@ -1,0 +1,10 @@
+# 使う側の変電所（青・下向きの三角）。この dat と PNG は draw_power.py が書き出す。
+# 0 止まっている・1 動いている・2 雪で止まっている・3 雪で動いている
+Obj=misc
+Name=PowerDest
+copyright=pak256.LongScale チーム
+cell_size=256
+Image[0]=power_dest.0.0
+Image[1]=power_dest.0.1
+Image[2]=power_dest.0.2
+Image[3]=power_dest.0.3

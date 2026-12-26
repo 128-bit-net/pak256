@@ -1,4 +1,5 @@
 """tools/ami_way_blender.py の、Blender なしで試せる部分（Blender の中の Python からも読むので、標準ライブラリだけ）。MIT License。"""
+import collections
 import functools
 import json
 import os
@@ -157,7 +158,7 @@ def corner_cells(text):
 MONO_KINDS = ("monorail", "monorail_elevated", "monorail_bridge", "monorail_tunnel")  # 桁を pak256 の部品で描く kind（ami_way_mono.py。#942）
 LEVEL_KINDS = MONO_KINDS  # 描いた後に、シート全体の灰色の段を緑にそろえる kind（greys.level_steps）
 # 床まわりと坑口の部品を ami_way_deck.py で描く kind（#953）。灰色の段は、部品のマスク（<名前>_deck.png）の中だけをそろえる（床の線路・路面は変えない）
-DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel", "canal_tunnel")
+DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel", "canal_tunnel", "canal_elevated", "canal_bridge")
 
 
 def level_track(rgb, clear=(231, 255, 255)):
@@ -457,6 +458,17 @@ def fixed_drawbridge(spec):
     return spec.get("kind") == "canal_crossing" and spec["dat"].get("waytype[0]") in ("narrowgauge_track", "maglev_track")
 
 
+def canal_deck_dat(text, kind):
+    """AMI の並びから作った dat を、高架の運河・運河の橋の物にする（#1276）。橋は、柱を手前の絵として描かせる（pillar_asymmetric）。
+    柱は升の両端に立つので、下を直角にくぐる車両より手前になる。"""
+    if kind != "canal_bridge":
+        return text
+    out, count = re.subn(r"(?m)^(pillar_distance=\d+)$", r"\1\npillar_asymmetric=1", text)
+    if count != 1:
+        raise ValueError(f"橋の dat の pillar_distance の行が 1 行でない: {count}")
+    return out
+
+
 def always_down(text):
     """跳ね橋の dat で、閉じた絵（列 1・3）の行に、同じ向きの開いた絵（列 0・2。下りた床）を指させる（#974）。"""
     out, count = re.subn(r"(?m)^((?:front_)?closedimage\[.*?=.*\.\d+\.)([13]),", lambda m: f"{m.group(1)}{int(m.group(2)) - 1},", text)
@@ -516,6 +528,57 @@ def missing_tram_parts(source):
     """switch_bed_on_rails が名前で見分ける路面軌道の部品のうち、AMI の tram_parts.py のソースに無い名前。
     改名されると差し替えは当たったまま道床や塗りが残るので、描く前に止める。"""
     return [n for n in ("tram_bed", "tram_edge", "tram_gore") if f'Part("{n}"' not in source]
+
+
+def floating_pier(pixels, gap=12):
+    """中央の柱の升で見えている橋脚の画素 pixels {(x, y)} のうち、柱の足元につながらず、足元より上で途切れた塊（pak256 #1300）。
+    行き止まりの頭の梁の端などが、床の下の桁の横に浮いて見えた。足元は一番下の行から gap px までで、そこに届く塊は残す。"""
+    left, out = set(pixels), set()
+    if not left:
+        return out
+    foot = max(y for _, y in left)
+    while left:
+        comp = [left.pop()]
+        for x, y in comp:  # 8 近傍でつなぐ（comp は伸びながら回る）
+            for q in ((x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)):
+                if q in left:
+                    left.remove(q)
+                    comp.append(q)
+        if max(y for _, y in comp) < foot - gap:
+            out.update(comp)
+    return out
+
+
+# 直線の角の先を切る組: (直線, 出っ張りが見える曲がり, 曲がりから見た直線の位置 px, 曲がりの代わりに来る絵が持つ向き)
+TIP_ENDS = (("ew", "sw", (-128, -64), "w"), ("ns", "sw", (-128, 64), "s"),
+            ("ns", "ne", (128, -64), "n"), ("ew", "ne", (128, 64), "e"))
+
+
+def corner_tips(pictures):
+    """高架の直線の床の角の先で、曲がり（sw・ne）の縦の縁の外に出る画素（pak256 #1300）。{直線の絵のキー: {(x, y)}} を返す。
+    pictures は {(image か diagonal, 向き, 季節): 絵の不透明な画素（手前の絵も足した物）}。
+    切るのは、その端の先に来る曲がり以外の絵（直線・行き止まり・T・十字・斜め）の全部が同じ所を塗る画素だけなので、穴は空かない。
+    曲がりと同じ向きの斜め（diagonal[sw]・[ne]）は見ない（切る画素を塗っておらず、出っ張りが消えるだけ）。
+    坂の絵も同じ画素を塗ることは、2026-12-26 に pak256 の道路と線路の絵で確かめた。"""
+    out = {}
+    for season in sorted({k[2] for k in pictures}):
+        for straight, curve, (dx, dy), need in TIP_ENDS:
+            edge_of = pictures.get(("image", curve, season))
+            body = pictures.get(("image", straight, season))
+            if edge_of is None or body is None:
+                raise ValueError(f"image[{straight}] か image[{curve}]（季節 {season}）の絵が無い")
+            side = 1 if curve == "sw" else -1
+            columns = collections.Counter(x for x, _ in edge_of)
+            long_columns = [x * side for x, n in columns.items() if n >= 40]
+            if not long_columns:
+                raise ValueError(f"曲がり {curve} の絵に縦の縁が無い")
+            edge = max(long_columns) * side
+            nexts = [p for (kind, ribi, s), p in pictures.items()
+                     if s == season and need in ribi and ribi != curve]
+            tips = {(x, y) for x, y in body if (x + dx - edge) * side > 0 and (x + dx, y + dy) not in edge_of
+                    and all((x + dx, y + dy) in p for p in nexts)}
+            out.setdefault((straight, season), set()).update(tips)
+    return out
 
 
 def pier_plan(deck_text, pier_text):

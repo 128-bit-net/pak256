@@ -1,6 +1,6 @@
 """橋脚の頭の梁の値の検査: infra の線路・道路の dims.json と、way.json に写した値が、規格の表と同じこと（#453）。
 規格は site/spec/elevated.md の「断面」の「柱の頭の梁」の 3 行。表の幅は道の中心から片側（±5.4）で、dims の pier.cap_across は全幅。
-値が無いと AMI の既定の寸法で黙って描かれる（#422）ので、橋脚を描き込む高架（kind が elevated・road_elevated）に無いときも失敗にする。
+値が無いと AMI の既定の寸法で黙って描かれる（#422）ので、橋脚を描き込む高架（kind が elevated・road_elevated・canal_elevated）に無いときも失敗にする。
 見るのは梁の幅・厚み・端の厚みだけ。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
@@ -18,12 +18,13 @@ SPEC_PAGE = os.path.join(ami_way.ROOT, "site", "spec", "elevated.md")
 HEADER = ["値", "線路", "道路", "出どころ"]
 GROUPS = ("rail", "road")  # infra のフォルダ。表の「線路」「道路」の順
 ALIAS = {"narrow": "rail", "wide": "rail"}  # 狭軌・広軌は桁の幅が標準軌と同じなので、梁も線路の列と同じ値（#634・#654）
+ALIAS["canal"] = "road"  # 高架の運河・運河の橋は水槽の幅が道路の桁と同じなので、道路の列と同じ値（#1276）
 NUMBER = r"(\d+(?:\.\d+)?)"
 # dims のキー: (表の行の名前, 表の書き方, dims の値にする倍率)
 ROWS = {"pier.cap_across": ("柱の頭の梁の幅", "±" + NUMBER, 2),
         "pier.cap_d": ("柱の頭の梁の厚み（柱の所）", NUMBER, 1),
         "pier.cap_end_d": ("柱の頭の梁の厚み（端）", NUMBER, 1)}
-PIER_KINDS = ("elevated", "road_elevated")  # 橋脚を絵に描き込む高架（#480）
+PIER_KINDS = ("elevated", "road_elevated", "canal_elevated")  # 橋脚を絵に描き込む高架（#480）
 
 
 def cap_table(text):
@@ -97,10 +98,10 @@ class TestPierCapDims(unittest.TestCase):
         entries = cap_entries()
         required = {name for name, _, _, needed in entries if needed}
         self.assertLessEqual({"infra/rail/dims.json", "infra/road/dims.json", "pak256_rail_elev", "pak256_road_elev",
-                              "pak256_narrow_rail_elev", "pak256_wide_rail_elev"},
+                              "pak256_narrow_rail_elev", "pak256_wide_rail_elev", "pak256_canal_elev"},
                              required)
         copies = {name for name, _, dims, _ in entries if "pier.cap_across" in dims}
-        self.assertLessEqual({"pak256_road_elev", "pak256_road_bridge"}, copies)  # 値を way.json に写した物
+        self.assertLessEqual({"pak256_road_elev", "pak256_road_bridge", "pak256_canal_elev", "pak256_canal_bridge"}, copies)  # 値を way.json に写した物
 
 
 PAGE = """## 断面

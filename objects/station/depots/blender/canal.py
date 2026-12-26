@@ -1,4 +1,4 @@
-"""運河の車庫（pak256_canal_depot）のモデル: 船の修理場（#944 の案。#956）。MIT License。
+"""船の車庫（pak256_canal_depot）のモデル: 船の修理場（#944 の案。#956）。MIT License。
 水路をまたぐ板張りの艇庫と、その手前で水路をまたぐ黄色の門形クレーン。岸に台に載せた小舟。会社の色は艇庫の軒・妻の帯・クレーンのけたの面。
 水路の絵（道の絵）の上には何も描かない。クレーンのけたも高架の床の下面より低いので、つり具は水路の上でなく手前の岸の上に下げる。"""
 from parts_depot import CELL, E, FOOT, G, ORIGIN_Y, VARIANTS, Depot, bmat, door, extrude_xz, mesh_obj, slope_roof, stripe  # noqa: F401
