@@ -623,10 +623,14 @@ pak256_road_min_speed_60
 最低速度 60 の標識
 pak256_bus_stop
 バス停
+pak256_bus_stop_both
+バス停（両側の待合室）
 pak256_truck_stop
 トラックの荷役所
 pak256_tram_stop
 路面電車の停留所
+pak256_tram_stop_both
+路面電車の停留所（両側の待合室）
 pak256_train_station
 駅
 pak256_train_station_elev

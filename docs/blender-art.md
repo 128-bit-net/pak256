@@ -131,6 +131,7 @@ def build(variant): ...   # その変種の物を作る
 - 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`molten` は溶けた鉄（奥の赤と手前の黄を重ねる。`lights.pour_molten`）、`ember` は溶けた鉄の照り返しの front、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社と役場の時計の文字盤の front、`glow`・`glow_dim` は大きなガラスの薄い front で、`glow` は双子の塔の窓と吹き抜け、`glow_dim` はアーケードの百貨店のガラス屋根）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
 - 街灯の足元の淡い光（#1126）: モデルが街灯の足元に `common.glow_point` を置くと、`run.py` が地面の円の明るさを描いた `<変種>_glow.png` も書く（`common.render_glow_mask`。手前の物に隠れた所は出ない）。合成は `lights.ground_glow`（`lights.apply` の後。駅舎は `objects/industry/blender/lit.py` の `layers`、本社は `render_headquarters.py`、旗の動く段は `tools/blender/motion.py` の `split`、競技場は `render_stadium.py`）。`glow_point` に `paved`（舗装の材質の名前）を渡すと、名前が `_<材質>` で終わる物（`Kit.flush` が材質ごとに作る物）の面だけに出る。冬の芝と舗装は同じ雪の材質になるので、材質でなく物の名前で分ける。値と置いてよい所は [player-color.md](player-color.md) の「夜と灯りの色」。
+- 駅と港の床の光（#1288）: 灯具の下に `glow_point` を置く（線路の駅は `parts_rail.lamp_post` が置く）。合成は `stop_sheet.glow_sheet` が下の絵を打ち消し、重ねる絵のシート `<物>_glow.png`（夏の行の下に雪の行）を書く。表は `glow=True` の駅（`draw_stops.py`・`draw_ports.py`）が高さ 1 に置く。
 - 地面より下（露天掘りの穴）を描くモデルは、場面の値 `tile_ground_z` に地面の高さを置く。タイル番号の絵は、それより 0.5m より深い面を、視線が地面と交わる点で決める（`common.render_tile_ids`。置かないと、穴の底が手前のタイルに入ってセルの下へはみ出す）。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を、多タイルは `--tiles 2x2`（`--back`・`--front` は左上のタイル）を足す。決めるのはゲームの画面）。
 - 窓の手前のブラインドのように、灯る窓の一部を隠す物にも同じ灯りを付ける（付けないと窓が欠けて見える）。これは事務所のような大きい窓の決まりで、街の建物の小さい窓はカーテン・ブラインドを光らせない（[player-color.md](player-color.md) の「小さい窓」）。
@@ -215,10 +216,10 @@ def build(variant): ...   # その変種の物を作る
 
 ## 停留所（バス停・トラックの荷役所・路面電車の停留所）
 
-[#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）のシート。
+[#846](https://github.com/128-bit-net/pak256/issues/846)。8 列（向き。バス停と路面電車の停留所は 16 列）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）のシート。
 
-- モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、シートを組むのは `objects/station/blender/stop_sheet.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。
-- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。道具の絵の元も会社の色で描き、`tools/tool_art.py` の `tool_icon` で 192px の四角にする（[#1162](https://github.com/128-bit-net/pak256/issues/1162)。会社の色の縮め方は [player-color.md](player-color.md)）。
+- モデルは `objects/station/road_stops/blender/{bus_stop,truck_stop}.py`・`objects/station/tram_stops/blender/tram_stop.py`、共通の部品は `objects/station/blender/parts_station.py`、バス停と路面電車の停留所の手前の待合室（向き 8〜15）の部品は `objects/station/blender/parts_near.py`、シートを組むのは `objects/station/blender/stop_sheet.py`（Blender の外）。描くスクリプトは各 `blender/render_<物>.py`。表（`.yaml`）は `draw_stops.py` が書く（このスクリプトは書かない）。バス停・路面電車の停留所の絵を描き直したら、その置き場の `draw_stops.py` も流す（両側の待合室の停留所の絵を組み直す）。
+- 変種は `b<向き>`（後ろの絵）・`f<向き>`（前の絵）・その雪の絵（名前の後ろに `_snow`）・`icon`（道具の絵の元）。向き 0〜7 は `draw_stops.py` の `LAYOUT`（軸 NS・EW と連なりの端）。バス停と路面電車の停留所の 8〜15 は同じ並びで、待合室が道の手前の側にある（[#1319](https://github.com/128-bit-net/pak256/issues/1319)・[#1320](https://github.com/128-bit-net/pak256/issues/1320)）。道具の絵の元も会社の色で描き、`tools/tool_art.py` の `tool_icon` で 192px の四角にする（[#1162](https://github.com/128-bit-net/pak256/issues/1162)。会社の色の縮め方は [player-color.md](player-color.md)）。
 - 位置と大きさは前の絵（PIL）と同じ値（歩道の c の範囲・屋根の範囲・高さ）。縁石より内側（道路の中央の側）には何も置かない（`tools/test_stations.py`）。
 - 屋根と会社の色（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）: 灰の折板（筋の間隔 1.2375m）で、縁だけを色1 にする（手前の 2 辺の縁は幅 0.45m、奥の 2 辺は 0.3m）。色2 は無い。`parts_station.player_roof`。道具の絵の屋根も同じ。
 - 歩道の色は、街の道路の歩道（前の絵の `CONCRETE` (172, 170, 164)・縁 (190, 188, 182)）に、描いた後の画素が合うように材質を決めた（つなぎ目が出ない）。

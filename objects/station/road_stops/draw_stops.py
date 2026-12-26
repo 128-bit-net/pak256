@@ -1,17 +1,20 @@
 """道路の停留所（バス停・トラックの荷役所）の表を書き出す（docs/stations.md）。pak256 の物（#94。AMI の停留所には頼らない）。MIT License。
 
-絵（PNG）は Blender で描く（blender/render_bus_stop.py・render_truck_stop.py。#846）。このスクリプトは表（.yaml）だけを書く。下の cell・sheet（箱を PIL で描く部品）は
+絵（PNG）は Blender で描く（blender/render_bus_stop.py・render_truck_stop.py。#846）。このスクリプトは表（.yaml）と、両側に待合室のあるバス停の絵（bus_stop_both.png。バス停の絵を組む）を書く。下の cell・sheet（箱を PIL で描く部品）は
 路面電車の停留所と、道具の絵の検査（tools/test_tool_art.py）が読むので残してある。置き場の決まり（LINE_FAR・FAR・NEAR など）は Blender のモデルもこれに合わせる。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
 - 停留所は 1x1 タイル。道路の向きごとに 8 通り（本体の決まり。0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、4 NS 北端、5 EW 西端、
   6 NS 両端、7 EW 両端）。NS は v の向き（左下）、EW は u の向き（右下）。南は +v、東は +u。
-- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。
+  バス停は 16 通り（#1319）。8〜15 は 0〜7 と同じ並びで、待合室が道の手前の側にある（本体は、道路に直交する向きの隣に向きのある
+  停留所があれば、その反対の側を選ぶ。無ければ 0〜7）。荷役所は 8 通りのまま。
+- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 8 列（向き。バス停は 16 列）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
 - 道路そのものは描かない（道路は infra/ の pak256 の物）。街の道路（pak256_road_city）の縁石の外端は中心から 9.0m、軸に直交する
   c で 0.159 と 0.841。街どうしの道路（pak256_road_inter）の白線は 0.172 で、より内側にある（#334）。設備はこの外（歩道・路肩）に置く。
   奥の側（c が小さい側）に待合・小屋を置く（高い物は画面の上へ伸びるので、道路に重ならない。車より奥なので後ろの絵）。
   手前の側（c が大きい側）には低い歩道の帯だけを置く（前の絵）。手前に背の高い物を置くと、画面で道路に重なる。
+  バス停の 8〜15 だけは、手前の側に壁の無い待合室を置く（屋根の道路側の縁が、手前の車線の足元に少し重なる。#1319）。
   バス停の奥の歩道はタイルの端（c = 0）まで伸ばす（BUS_FAR。#139）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
@@ -33,7 +36,7 @@ import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL = db.CELL
 CLEAR = db.CLEAR
-LAYOUTS = 8  # 向きの数
+LAYOUTS = 8  # 道路の向きと連なりの端の組の数。停留所の向きの数は STOPS の layouts
 # 向きごとの (道路の軸, 南（+v）または東（+u）が連なりの端か, 北（-v）または西（-u）が連なりの端か)
 LAYOUT = [
     ("NS", False, False), ("EW", False, False),
@@ -110,27 +113,87 @@ def truck_back(cv, axis, s, n):
 
 STOPS = {
     "bus_stop": dict(
-        name="pak256_bus_stop", back=bus_back, front=near_walk,
+        name="pak256_bus_stop", back=bus_back, front=near_walk, layouts=16,
         dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
-        note="バス停。旅客と郵便。道路の奥の側に会社の色の屋根の待合（高さ 2.9m）のある歩道、手前の側に低い歩道",
+        note="バス停。旅客と郵便。道路の片側に会社の色の屋根の待合（高さ 2.9m）のある歩道、反対の側に低い歩道。向き 0〜7 は待合が奥、8〜15 は手前",
+        glow=True,
     ),
     "truck_stop": dict(
-        name="pak256_truck_stop", back=truck_back, front=near_walk,
+        name="pak256_truck_stop", back=truck_back, front=near_walk, layouts=8,
         dat={"waytype": "road", "enables_ware": 1, "level": 3, "intro_year": 1900},
         note="トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と会社の色の屋根の小屋と木箱、手前の側に低い歩道",
     ),
 }
 
 
+# 両側に待合室のあるバス停（#1319）。絵は描かず、バス停のシートの升を組む: 後ろ = 向き 0〜7 の後ろ（奥の待合室）、前 = 向き 8〜15 の前（手前の待合室）。
+# バス停の絵を描き直したら、このスクリプトを流し直す。値段と容量は level 4（pak128 の旅客と郵便の両方を扱う大きいバス停）。
+BOTH = dict(
+    name="pak256_bus_stop_both", layouts=LAYOUTS, png="draw_stops.py（バス停の絵を組む） ",
+    dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
+    note="両側に待合室のあるバス停。旅客と郵便。1 車線の道の奥と手前の両方に会社の色の屋根の待合室がある",
+    glow=True,
+)
+
+
+ICON_NEAR_SHIFT = (-64, -32)   # 道具の絵: 手前の待合室を、道と直交する向きに画面で左上へ寄せる
+ICON_CROP = (38, 90, 166, 218)  # 道具の絵: 2 つの待合室の所を切り出す
+
+
+def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
+    """停留所のシート（16 列。既定はバス停）から、両側に待合室のある停留所のシート（8 列 × 5 行）を組む（路面電車の停留所も使う）。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。"""
+    src = Image.open(path or os.path.join(HERE, "bus_stop.png")).convert("RGB")
+    box = lambda row, col: (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+    glow = stop_glow(path)
+    out = Image.new("RGB", (CELL * LAYOUTS, CELL * (SNOW_ROW + 2)), CLEAR)
+    for row, shift in ((0, 0), (1, LAYOUTS), (SNOW_ROW, 0), (SNOW_ROW + 1, LAYOUTS)):
+        for i in range(LAYOUTS):
+            out.paste(src.crop(box(row, i + shift)), box(row, i)[:2])
+
+    def floor(season, i):
+        """手前の待合室の向き（8 + i）の後ろの絵へ移した床（光の掛かる画素。render_bus_stop.py。#1288）と、その印。"""
+        cell = src.crop(box(season * SNOW_ROW, LAYOUTS + i))
+        mask = glow.crop(box(season, LAYOUTS + i)).getchannel("A").point(lambda a: 255 if a else 0)
+        return cell, mask
+
+    for season in (0, 1) if glow else ():
+        for i in range(LAYOUTS):
+            cell, mask = floor(season, i)
+            out.paste(cell, box(season * SNOW_ROW, i)[:2], mask)
+    art = src.crop(box(0, 0))
+    front = src.crop(box(1, LAYOUTS))
+    if glow:
+        cell, mask = floor(0, 0)
+        front.paste(cell, (0, 0), mask)
+    near = Image.new("RGB", (CELL, CELL), CLEAR)
+    near.paste(front, icon_shift)  # 車道の幅を詰めて、2 つの待合室を寄せる
+    art.paste(near, (0, 0), Image.frombytes("L", near.size, bytes(0 if px == CLEAR else 255 for px in near.get_flattened_data())))
+    out.paste(tool_art.tool_icon(art.crop(icon_crop), ICON_BG), (0, CELL * 2))
+    return out
+
+
+def stop_glow(path=None):
+    """停留所のシート path（既定はバス停）の床の灯りのシート（16 列 × 夏・雪の 2 行）。灯りの無い停留所（路面電車）は None。"""
+    path = os.path.splitext(path or os.path.join(HERE, "bus_stop.png"))[0] + "_glow.png"
+    return Image.open(path).convert("RGBA") if os.path.isfile(path) else None
+
+
+def both_glow(path=None):
+    """両側に待合室のあるバス停の床の灯りのシート: 向き 0〜7（奥の待合室の下）と 8〜15（手前の待合室の下）を重ねる。"""
+    src = stop_glow(path)
+    far, near = (src.crop((x, 0, x + CELL * LAYOUTS, src.height)) for x in (0, CELL * LAYOUTS))
+    return Image.alpha_composite(far, near)
+
+
 def cell(draw_fn, layout):
-    axis, s, n = LAYOUT[layout]
+    axis, s, n = LAYOUT[layout % LAYOUTS]
     cv = db.Canvas()
     draw_fn(cv, axis, s, n)
     return cv.finish()
 
 
 def sheet(stop):
-    """8 列 × 5 行のシート。0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵（2 行 0 列）、3・4 行 = 雪の後ろ・前。"""
+    """向き 0〜7 の 8 列 × 5 行のシート（箱を PIL で描く古い作り。検査が読む）。0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵（2 行 0 列）、3・4 行 = 雪の後ろ・前。"""
     out = Image.new("RGB", (CELL * LAYOUTS, CELL * 3), CLEAR)
     for i in range(LAYOUTS):
         out.paste(cell(stop["back"], i), (i * CELL, 0))
@@ -155,9 +218,14 @@ def image(key, row, i):
     return f"{{0: {key}.{row}.{i}, 1: {key}.{row + SNOW_ROW}.{i}}}"
 
 
+def glow_image(key, i):
+    """床の灯り（#1288）の絵。夏と雪。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
+    return f'{{0: "{key}_glow.0.{i},0,256", 1: "{key}_glow.1.{i},0,256"}}'
+
+
 def table(key, o):
     lines = [
-        "# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は blender/render_<物>.py（Blender）が書き出す。",
+        "# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は " + o.get("png", "blender/render_<物>.py（Blender）") + "が書き出す。",
         "# 1 タイル = 26.4m の縮尺（docs/buildings.md）。",
         "obj: building",
         f"name: {o['name']}",
@@ -167,24 +235,31 @@ def table(key, o):
     ]
     for k, v in o["dat"].items():
         lines.append(f"{k}: {fmt(v)}")
+    glow = o.get("glow")
+    if glow:
+        lines.append("height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）")
+    layouts = o.get("layouts", LAYOUTS)
     lines += [
         "noinfo: 1",
         "allow_underground: 2",
-        f"dims: 1,1,{LAYOUTS}",
+        f"dims: 1,1,{layouts}",
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
-    for i in range(LAYOUTS):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
+    for i in range(layouts):
+        upper = f", 1: {{0: {glow_image(key, i)}}}" if glow else ""
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}{upper}}}}}}}")
     lines.append("frontimage:")
-    for i in range(LAYOUTS):
+    for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
 
 def main():
-    for key, o in STOPS.items():
+    both_sheet().save(os.path.join(HERE, "bus_stop_both.png"))
+    both_glow().save(os.path.join(HERE, "bus_stop_both_glow.png"))
+    for key, o in (*STOPS.items(), ("bus_stop_both", BOTH)):
         out = HERE
         with open(os.path.join(out, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))

@@ -23,6 +23,7 @@ PORTS = {
         name="pak256_quay", level=6,  # ゲームでは 5。makeobj 60.12 は type=dock の level を 1 引いて書く（docs/stations.md）
         type="dock", layouts=4, front=False,
         note="岸壁。水に面した平らな土地に建てる。高さ 1m の敷き面と上屋・係船柱",
+        glow=True,
     ),
     "canal_wharf": dict(
         name="pak256_canal_wharf", level=2, type="stop", layouts=8, front=True,
@@ -35,6 +36,7 @@ PORTS = {
     "large_jetty": dict(
         name="pak256_large_jetty", level=5, type="habour", layouts=4, front=False, tiles=5,
         note="大型船の突堤。水に面した 1 段の坂から水の上へ 4 升のびる（1×5）",
+        glow=True,
     ),
 }
 
@@ -44,7 +46,7 @@ PORTS.update({
     "quay_busy": dict(PORTS["quay"], name="pak256_quay_busy", intro_year=1950,
                       note="岸壁（荷役中）。岸壁にフォークリフトと荷を足した物"),
     # 上屋の無い岸壁（#1289）。列の繰り返しを減らすために混ぜる物で、性能も建てられる年も岸壁と同じ
-    "quay_plain": dict(PORTS["quay"], name="pak256_quay_plain", note="岸壁（舗装）。上屋の無い、舗装と係船柱だけの岸壁"),
+    "quay_plain": dict(PORTS["quay"], name="pak256_quay_plain", glow=False, note="岸壁（舗装）。上屋の無い、舗装と係船柱だけの岸壁"),
     "quay_moor": dict(PORTS["quay"], name="pak256_quay_moor", note="岸壁（係船具）。舗装の岸壁に、係船の綱・車止め・柱の灯を足した物"),
     "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
                              note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
@@ -61,6 +63,12 @@ def image(key, row, i):
     return f"{{0: {key}.{row}.{i}, 1: {key}.{icon_row(PORTS[key]) + 1 + row}.{i}}}"
 
 
+def glow_image(key, i, k=0):
+    """床の灯り（#1288）の絵。夏と雪（光の絵は、夏の升の行の下に雪の行）。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
+    snow = k + PORTS[key].get("tiles", 1)
+    return f'{{0: "{key}_glow.{k}.{i},0,256", 1: "{key}_glow.{snow}.{i},0,256"}}'
+
+
 def table(key, o):
     lines = [
         "# 港（docs/stations.md の「港」）。この表は draw_ports.py が書き出し、PNG は render_ports.py が Blender で描く。",
@@ -73,6 +81,8 @@ def table(key, o):
     ]
     if o["type"] == "stop":
         lines.append("waytype: water")
+    if o.get("glow"):
+        lines.append("height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）")
     lines += [
         "enables_pax: 1",
         "enables_post: 1",
@@ -88,16 +98,18 @@ def table(key, o):
     tiles = o.get("tiles", 1)
     for i in range(o["layouts"]):
         if tiles == 1:
-            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
+            upper = f", 1: {{0: {glow_image(key, i)}}}" if o.get("glow") else ""
+            lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}{upper}}}}}}}")
             continue
         # 長い港は、奇数の向きで本体が縦横を入れ替える。北・西の向きは、坂の升が並びの終わりになる
         cells = {}
         for k in range(tiles):
             pos = k if i < 2 else tiles - 1 - k
             y, x = (pos, 0) if i % 2 == 0 else (0, pos)
-            cells.setdefault(y, {})[x] = image(key, k, i)
+            upper = f", 1: {{0: {glow_image(key, i, k)}}}" if o.get("glow") else ""
+            cells.setdefault(y, {})[x] = f"0: {{0: {image(key, k, i)}}}{upper}"
         rows = ", ".join(
-            f"{y}: {{" + ", ".join(f"{x}: {{0: {{0: {name}}}}}" for x, name in sorted(row.items())) + "}"
+            f"{y}: {{" + ", ".join(f"{x}: {{{cell}}}" for x, cell in sorted(row.items())) + "}"
             for y, row in sorted(cells.items()))
         lines.append(f"  {i}: {{{rows}}}")
     if o["front"]:

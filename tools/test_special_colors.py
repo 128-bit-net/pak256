@@ -175,8 +175,10 @@ ALLOWED = {
     "objects/station/station_houses/station_house_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/station_plaza/station_plaza_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 街灯の灯り
     "objects/station/station_plaza/station_plaza_lamp_cursor.png": (0xC9C9C9,),  # 街灯の灯り
+    "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # バス停の升を組んだ物（#1319）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
+    "objects/station/tram_stops/tram_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 路面電車の停留所の升を組んだ物（#1320）
     "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 標識の板の白と緑の印の夜の灯り（#964）
     "objects/citycar/citycars/small.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
     "objects/citycar/citycars/sedan.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
@@ -278,6 +280,19 @@ ALLOWED = {
     "objects/vehicle/monorail/hopper_wagon/hopper_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 壁と台枠と台車の会社の色（#1174）
     "objects/vehicle/monorail/tank_wagon/tank_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 胴の帯と台枠と台車の会社の色（#1174）
 }
+
+
+# 夜の床の淡い光の絵（#1288）。色は半透明の 4D4D4D だけで、この一覧の絵の外では使えない
+ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
+    "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
+    "rail_stops/train_station_both", "rail_stops/train_station_bridge",
+    "narrow_stops/narrow_train_station", "narrow_stops/narrow_freight_station", "narrow_stops/narrow_train_station_terminus",
+    "narrow_stops/narrow_train_station_both", "narrow_stops/narrow_train_station_bridge",
+    "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
+    "wide_stops/wide_train_station_both", "wide_stops/wide_train_station_bridge",
+    "monorail_stops/monorail_station", "monorail_stops/monorail_station_elev", "monorail_stops/monorail_freight_station",
+    "ports/quay", "ports/quay_busy", "ports/quay_moor", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both",
+)})
 
 
 def used_colors(img):

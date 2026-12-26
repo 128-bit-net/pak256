@@ -1362,7 +1362,7 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("walls = tunnel_mouth_walls()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower(), slivers())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'dark.visible_camera = False', 'if len(hits) != 4 * len(set(broad_ends()) - {"m"}):'):
             self.assertIn(line, text)
@@ -1375,13 +1375,33 @@ class HooksTest(unittest.TestCase):
         for line in ("set_anchor(ground)", "camera.data.shift_y - (ground - px - cell_px / 2) / cell_px", "np.roll(own, px, axis=0)", "set_anchor(ground - px)", "if len(hits) != 8 * len(broad_ends()) or len(walls) != 8 * len(set(broad_ends()) - {\"m\"}):"):
             self.assertIn(line, text)
 
+    def test_drop_slivers_removes_only_thin_dark_pixels(self):
+        """広い坑口の奥の口から、被りが薄くて暗い画素だけを外す（pak256 #1218）。境目: 被り 31 は外して 32 は残し、明るさ 149 は外して 150 は残す。"""
+        import numpy as np
+        cases = [  # (絵の灰色, 絵の透明度, 持ち分の被り, 外すか)
+            (94, 255, 28, True), (94, 255, 248, False), (176, 255, 28, False), (94, 255, 0, False), (94, 0, 28, False),
+            (94, 255, 31, True), (94, 255, 32, False), (149, 255, 28, True), (150, 255, 28, False)]
+        rgba = np.array([[(v, v, v, a) for v, a, _, _ in cases]], np.uint8)
+        mine = np.array([[(0, 0, 0, m) for _, _, m, _ in cases]], np.uint8)
+        out, count = ami_way_hooks.drop_slivers(rgba, mine, 32, 150)
+        self.assertEqual(count, sum(hit for *_, hit in cases))
+        self.assertEqual(out[0, :, 3].tolist(), [0 if hit else a for _, a, _, hit in cases])
+        self.assertEqual(rgba[0, 0, 3], 255)  # 元の配列は書き換えない
+
+    def test_tunnel_mouth_slivers_are_dropped_only_on_far_snow_mouths(self):
+        """差し替えが線路の口の描画に当たり、雪の奥の口（手前を向かない向き）だけを扱う（pak256 #1218）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(text.count("slivers = drop_mouth_slivers()\n"), 1)
+        self.assertIn('if not sides or "_snow_" not in cell or face in scope["_TUNNEL_MOUTH_SEEN"]:', text)
+
     def test_tunnel_inside_hook_is_wired(self):
         """口 x の穴の中を暗くする差し替えが、線路・モノレールと道路の口の描画に当たる（pak256 #465）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("inside = tunnel_inside()\n"), 1)
         self.assertEqual(text.count("inside = tunnel_inside(road=True)\n"), 1)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())', 'if face == "w":',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower(), slivers())', 'if face == "w":',
                      'if not (len(walls) == 2 * len(set(broad_ends()) - {"m"}) and len(floors) == (0 if road else 2)):',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),\n                        inside(), portal(), surface())'):
             self.assertIn(line, text)
@@ -1749,6 +1769,21 @@ class HooksTest(unittest.TestCase):
                      'check = shift_rail_poles() if SPEC.get("pole_shift") else None'):
             self.assertIn(line, text)
 
+    def test_tunnel_sheet_has_no_slivers_on_far_snow_mouths(self):
+        """コミットした線路のトンネルのシート: 雪の広い坑口の奥の口（3・4 列）の縁に、余分な暗い画素が無い（pak256 #1218）。"""
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        clear = (231, 255, 255)
+        # (行, 列, 外した画素, その隣の残る画素)。行は l の 6・7、r の 10・11、m の 14・15（奥・手前の順）
+        spots = [(row, 3, (129, 193), (130, 193)) for row in (6, 7, 14, 15)]
+        spots += [(row, 4, (382, 193), (381, 193)) for row in (10, 11, 14, 15)]
+        for folder, name in (("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"), ("wide", "pak256_wide_rail_tunnel")):
+            with Image.open(os.path.join(root, "infra", folder, name, name + ".png")) as im:
+                im = im.convert("RGB")
+                at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
+                for row, col, gone, kept in spots:
+                    self.assertEqual(at(row, col, gone), clear, f"{name} {row} 行 {col} 列")
+                    self.assertNotEqual(at(row, col, kept), clear, f"{name} {row} 行 {col} 列")
+
     def test_tunnel_sheet_is_split_around_the_vehicle(self):
         """コミットした線路のトンネルのシート: 口が手前の向き（2・5 列）の口の奥の側の柱は奥の絵だけにあり、
         躯体は坂の面より下にはどちらの絵にも無い（長い箱になって坂から突き出ない）。"""
@@ -2075,7 +2110,7 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("check = tunnel_snow()\n"), 2)
-        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower())',
+        for line in ('**tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower(), slivers())',
                      'road_profile=profile, **tunnel_split(kind))), check(), walls(),',
                      'scope.update(build_road=summer_road, track_profile_skin=summer_track, render_cell=snow_roof)',
                      'if not roads or set(roofs) != set(broad_ends()):'):

@@ -34,6 +34,7 @@ def variants(waytype, prefix="", gauge=""):
         dat={"waytype": waytype, "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
         note=gauge + note,
         layouts=n,
+        glow=True,
     ) for key, (n, note) in VARIANTS.items()}
 
 
@@ -42,11 +43,13 @@ STOPS = {
         name="pak256_train_station",
         dat={"waytype": "track", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
         note="駅（旅客・郵便）。線路の脇の高さ 0.9m のホームに、屋根つきの待合",
+        glow=True,
     ),
     "freight_station": dict(
         name="pak256_freight_station",
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="貨物の駅。線路の脇の高さ 0.9m のホームに、れんがの壁の倉庫と荷",
+        glow=True,
     ),
     "train_station_elev": dict(
         name="pak256_train_station_elev",
@@ -76,6 +79,11 @@ def image(key, row, i, share=False):
     return f"{{0: {key}.{row}.{i}, 1: {key}.{snow}.{i}}}"
 
 
+def glow_image(key, i):
+    """床の灯り（#1288）の絵。夏と雪。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
+    return f'{{0: "{key}_glow.0.{i},0,256", 1: "{key}_glow.1.{i},0,256"}}'
+
+
 def table(key, o):
     layouts = o.get("layouts", LAYOUTS)
     lines = [
@@ -97,9 +105,14 @@ def table(key, o):
         f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
+    glow = o.get("glow")
+    if glow:
+        lines.insert(lines.index("noinfo: 1"), "height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）")
     columns = o.get("columns", range(layouts))  # 向きごとのシートの列（同じ絵を 2 つ以上の向きで使う駅は、列が向きより少ない）
     for i in range(layouts):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, columns[i], i in o.get('summer_back', ()))}}}}}}}}}")
+        back = image(key, 0, columns[i], i in o.get("summer_back", ()))
+        upper = f", 1: {{0: {glow_image(key, columns[i])}}}" if glow else ""
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {back}}}{upper}}}}}}}")
     lines.append("frontimage:")
     for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, columns[i])}}}}}}}}}")

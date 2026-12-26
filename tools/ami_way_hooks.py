@@ -669,3 +669,13 @@ def own_of_layers(scope):
             raise SystemExit("[ami_way] 持ち分マスクを写す差し替えが当たらない（AMI の render_layers の呼び方が変わった）")
 
     return check
+
+
+def drop_slivers(rgba, mine, limit, dark):
+    """rgba のうち、持ち分の絵 mine の被り（透明度）が 1 以上 limit 未満で、明るさ（赤・緑・青の平均）が dark 未満の画素を透明にした写しと、
+    その画素の数を返す（広い坑口の奥の口。#1218）。"""
+    alpha = mine[..., 3]
+    hit = (alpha > 0) & (alpha < limit) & (rgba[..., 3] > 0) & (rgba[..., :3].mean(axis=-1) < dark)
+    out = rgba.copy()
+    out[hit] = 0
+    return out, int(hit.sum())

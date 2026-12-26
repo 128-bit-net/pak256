@@ -303,6 +303,7 @@ def lamp_post(sc, a, c, z, h, arm, base=0.2, foot=0.0):
     sc.B(a - 0.1, a + 0.1, lo, hi, z + h, z + h + 0.14, M["post"], name="lamparm")
     e0, e1 = sorted((c + arm, c + arm * 0.35))
     sc.B(a - 0.22, a + 0.22, e0 - 0.02, e1, z + h - 0.14, z + h - 0.001, light_mat(M["lamp"], "lamp"), name="lamphead")   # 街灯の頭は夜に点く
+    sc.glow(a, c + arm * 0.7, z)   # 灯具の下の床の光（#1288）。光の絵を書く駅だけが使う（render_rail.py の GLOWS）
 
 
 # ---- 貨物の駅の物 ----
