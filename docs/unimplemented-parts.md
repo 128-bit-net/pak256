@@ -39,8 +39,6 @@ pak256 に欠けている物は無い。
 | **送電線・変電所と電力**（`way` の `power` 2・`tunnel` 1・`bridge` 1） | 有（`Powerline`・`PowerConduits`・`PowerTunnel`・`PowerBridge`） | 0 | 送電線の道具は way の dat から作られるので、dat が無いと道具も無い（`bauer/wegbauer.cc` の `register_desc`。変電所の道具の絵も `simtool.cc` 2146 行の `tool_transformer_t::get_icon` が `waytype_available(powerline_wt)` を見て出さない。変電所の絵は pak の物ではなく skin の `PowerSource`・`PowerDest` で、pak256 に既にある）。作る最小は `waytype=power` の way 1 つ（橋・トンネルは任意）。pak256 の産業には電気で生産が上がる物が既にある（炭鉱 `electricity_boost: 800`・家具工場 `1000`。`objects/industry/`）。送電線も変電所も無いので、`fabrik_t::get_power_satisfaction`（`simfab.cc` 1744 行）は変電所が無く 0 を返し、電力の割り増しは必ず 0（`just_in_time = 1` では 1926〜1933 行の `BL_CLASSIC`。2 以上でも `get_jit2_power_boost` が 0 を返す）。製材所も `electricity_boost: 1000`。発電所の電気も使われない。産業は止まらない（割り増しが効かないだけ） |
 | **道路の信号機**（`traffic_light` 1） | 有 | 0 | 画像が 5 枚以上の標識が信号機（`descriptor/roadsign_desc.h` 157 行の `get_count() > 4`）。街が自動で置く経路は `simcity.cc`・`wegbauer.cc`・`simworld.cc`・`fabrikbauer.cc`・`simplay.cc` に無い（`roadsign` の語が出ない）。プレイヤーが交差点に置く手段が無くなる（置くのは `tool_build_roadsign_t`。`tool_change_traffic_light_t` は信号の時間を変える道具） |
 | **道路の一方通行・私道・選択（choose）・最低速度などの標識**（`roadsign` の `road` 11。12 のうち信号機を除く） | 有 | 0 | プレイヤーが道に置く運行制御の手段（一方通行・進入禁止・選択の分岐）が無い。標識は `tool_build_roadsign_t`（`simtool.cc` の `do_work` → `place_sign_intern`）で置く物で、街が自動で置く経路は無い |
-| **線路の一方通行の信号**（`track` の `single_way` 2） | 有 | 0 | 単線の交換の制御が足りない（閉塞・先行・優先・長閉塞・選択は有る。`docs/signals.md`） |
-| **モノレールの先行・優先・長閉塞・選択・選択の終わり・一方通行の信号**（`monorail_track` 6） | 有 | 0（閉塞 1 だけ） | 分岐のあるモノレールの運行制御が閉塞だけになる |
 | 水の橋（`bridge` の `water` 1）**済**（[#1276](https://github.com/128-bit-net/pak256/issues/1276)） | 有 | 1 | 高架の運河も足した |
 
 B と C の境（1 章の基準の当てはめ）: 速さや車種の幅が減るだけの物（道路の速さの段・線路の速さの段・道路の架線）は、同じ重さで C に置いた。観光客は、無いと観光客の流れだけが止まり、街の旅客と経営は進むので C にした。電力の割り増しは、産業の生産が上がる手段が塞がれるので B にした。
@@ -59,7 +57,7 @@ B と C の境（1 章の基準の当てはめ）: 速さや車種の幅が減�
 | 住宅・商業・工業の建物（`res` 875・`com` 177・`ind` 158 → 4・3・3）と役場（11 → 1） | | | 街の育ちは `cityrules.tab` の段ごとの建物があれば進む。数が少ないと同じ建物が並ぶ |
 | 駅の拡張（`extension` 53 のうち、`waytype=air` が 25・モノレールが 1・`waytype` 無し（駅用）が 27。pak256 の `extension` は空港用 3）・駅（`stop` 54 → 12）・車庫（11 → 8）・港（5 → 4） | | | 駅の格が決まった形しかない。駅の窓口（旅客・郵便・貨物）は有る |
 | 電気機関車・蒸気機関車・電車（`track` の `electric` 140・`steam` 48・`electrified_track` 6、`tram_track` 77 → 2、`road` の `electric` 32・`steam` 3、`water` の `steam` 20・`sail` 5） | | `track` は蒸気 1・電気 2（機関車）と電車 2 世代（電動車と付随車。#714・#735）。路面電車 2。道路の電気と蒸気・船の蒸気と帆は 0 | 車種と時代の幅。pak256 の線路（`waytype: track`）の車両は 19 両（2026-12-20 に yaml を数えた。蒸気機関車 1・電気機関車 2・ディーゼル機関車 2・気動車 2・電車の電動車 2・無動力 10）。足りないのは、道路の電気（トロリーバス）と蒸気、船の蒸気と帆 |
-| 車両の数（`road` 238 → 8、`air` 116 → 12、`water` 52 → 4（大型客船 `pak256_liner`、#667）、`monorail` 22 → 1。pak256 の数は 2026-12-20 の yaml） | | | 時代の幅。ほか、トラック・飛行機・船の積み荷ごとの種類 |
+| 車両の数（`road` 238 → 8、`air` 116 → 12、`water` 52 → 13（大型客船 `pak256_liner`、#667。押し船・はしけ 5 種・油槽船・雑貨船・郵便船、#1277）、`monorail` 22 → 1。pak256 の数は 2026-12-20 の yaml（`water` は 2026-12-26）） | | | 時代の幅。ほか、トラック・飛行機の積み荷ごとの種類（船は今ある貨物を全部運べる。船の世代 2 以降は無い） |
 | 産業の連鎖（65 → 6）と貨物（38 → 7） | | | 連鎖の数。1 本ずつ足せる |
 | 線路の速さの段（`way` の `track` 40 → 3。pak128 は平地 14・高架 14・路面軌道 12、60〜400 km/h。pak256 は平地・高架・路面軌道が各 1） | | | 速さの幅 |
 | リニア（maglev）の線路・橋 | 有（`maglevtrack_*`。pak128 の dat は `waytype=monorail_track` で書く） | 0 | 作らないと決めた物（判断 67。[roadmap.md](roadmap.md)）。狭軌（narrowgauge）の物は pak128 の dat に見つからなかったが、pak256 では作る（[#365](https://github.com/128-bit-net/pak256/issues/365)。地上の道・橋・高架・トンネル・車庫は `infra/narrow/`、信号は `objects/signal/narrow_signal/`、駅は `objects/station/narrow_stops/`）。広軌（maglev の枠）も作る（[#366](https://github.com/128-bit-net/pak256/issues/366)。地上の道・橋・高架・トンネル・車庫は `infra/wide/`、信号は `objects/signal/wide_signal/`、駅は `objects/station/wide_stops/`） |
@@ -76,7 +74,7 @@ B と C の境（1 章の基準の当てはめ）: 速さや車種の幅が減�
 |---|---|---|
 | 1 | 送電線（B） | 産業の割り増し（炭鉱 800・製材所・家具工場 1000）と発電所が今は意味を持たない（産業は止まらない）。変電所の絵（skin）は既にあり、足りないのは `waytype=power` の way 1 つが最小で、作る量が小さい。ほかの物への依存が無い。線路の電化とは別の仕組みで、電気機関車の用途にはつながらない |
 | 2 | 道路の信号機と、一方通行・進入禁止の標識（B） | 街の道の運行制御の道具。数が少なく（信号機 1 + 標識のうち一方通行・進入禁止の数個）、描く物が小さい。本体の変更は要らない |
-| 3 | モノレールの先行・優先・選択・一方通行の信号と、線路の一方通行の信号（B） | 信号の絵と dat の形は `docs/signals.md` に既にある。同じ描き方の枝を足すだけで、作る量が小さい |
+| 3 | モノレール・狭軌・広軌の信号と、一方通行の標識（B）**済**（[#1279](https://github.com/128-bit-net/pak256/issues/1279)） | `docs/signals.md` |
 | 4 | 水の橋（B）**済**（[#1276](https://github.com/128-bit-net/pak256/issues/1276)） | 運河が谷や道・線路をまたげる。高架の運河も足した |
 | 5 | 電車（C）**済**（[#714](https://github.com/128-bit-net/pak256/issues/714)・[#735](https://github.com/128-bit-net/pak256/issues/735)。電気機関車も #669・#734 で済） | 線路の架線（`pak256_rail_catenary`）は電気機関車と電車が使う |
 | 6 | 道路の速さの段（橋・高架・トンネル・踏切を含む）と線路の速さの段（C） | 速さの幅。dat は `infra/` の枝を足せるが、橋・高架・トンネル・踏切の組なので量が多い |

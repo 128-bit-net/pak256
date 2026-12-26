@@ -1,0 +1,40 @@
+# 広軌の長閉塞信号（docs/signals.md）。この表は ../rail_signal/draw_signal.py、PNG は ../blender/render_signals.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_wide_longblocksignal
+copyright: pak256.LongScale チーム
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青。向きの順は n・s・w・e
+waytype: maglev_track
+is_longblocksignal: 1
+offset_left: 6
+intro_year: 1900
+cost: 2000
+maintenance: 2000
+icon: "> wide_longblocksignal.1.0"
+cursor: wide_longblocksignal.1.1,0,-102
+image:
+  0: wide_longblocksignal.0.0
+  1: wide_longblocksignal.0.1
+  2: wide_longblocksignal.0.2
+  3: wide_longblocksignal.0.3
+  4: wide_longblocksignal.0.4
+  5: wide_longblocksignal.0.5
+  6: wide_longblocksignal.0.6
+  7: wide_longblocksignal.0.7
+diagonal:
+  0: wide_longblocksignal.2.0
+  1: wide_longblocksignal.2.1
+  2: wide_longblocksignal.2.2
+  3: wide_longblocksignal.2.3
+  4: wide_longblocksignal.2.4
+  5: wide_longblocksignal.2.5
+  6: wide_longblocksignal.2.6
+  7: wide_longblocksignal.2.7
+  8: wide_longblocksignal.3.0
+  9: wide_longblocksignal.3.1
+  10: wide_longblocksignal.3.2
+  11: wide_longblocksignal.3.3
+  12: wide_longblocksignal.3.4
+  13: wide_longblocksignal.3.5
+  14: wide_longblocksignal.3.6
+  15: wide_longblocksignal.3.7

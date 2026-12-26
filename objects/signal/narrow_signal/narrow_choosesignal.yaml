@@ -1,0 +1,41 @@
+# 狭軌の選択信号（docs/signals.md）。この表は ../rail_signal/draw_signal.py、PNG は ../blender/render_signals.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_narrow_choosesignal
+copyright: pak256.LongScale チーム
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青。向きの順は n・s・w・e
+waytype: narrowgauge_track
+is_signal: 1
+free_route: 1
+offset_left: 6
+intro_year: 1900
+cost: 4000
+maintenance: 4000
+icon: "> narrow_choosesignal.1.0"
+cursor: narrow_choosesignal.1.1,0,-102
+image:
+  0: narrow_choosesignal.0.0
+  1: narrow_choosesignal.0.1
+  2: narrow_choosesignal.0.2
+  3: narrow_choosesignal.0.3
+  4: narrow_choosesignal.0.4
+  5: narrow_choosesignal.0.5
+  6: narrow_choosesignal.0.6
+  7: narrow_choosesignal.0.7
+diagonal:
+  0: narrow_choosesignal.2.0
+  1: narrow_choosesignal.2.1
+  2: narrow_choosesignal.2.2
+  3: narrow_choosesignal.2.3
+  4: narrow_choosesignal.2.4
+  5: narrow_choosesignal.2.5
+  6: narrow_choosesignal.2.6
+  7: narrow_choosesignal.2.7
+  8: narrow_choosesignal.3.0
+  9: narrow_choosesignal.3.1
+  10: narrow_choosesignal.3.2
+  11: narrow_choosesignal.3.3
+  12: narrow_choosesignal.3.4
+  13: narrow_choosesignal.3.5
+  14: narrow_choosesignal.3.6
+  15: narrow_choosesignal.3.7

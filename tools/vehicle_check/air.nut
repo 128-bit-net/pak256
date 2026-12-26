@@ -23,7 +23,7 @@ foreach (a in airports) {
   // 駅と格納庫は、誘導路から南へ出した行き止まり
   s += way(coord3d(x + 6, y + 3, 0), coord3d(x + 6, y + 5, 0), "pak256_taxiway");
   s += way(coord3d(x + 11, y + 3, 0), coord3d(x + 11, y + 5, 0), "pak256_taxiway");
-  // 街の人が使えるように、駅を 3 つ並べて 1 つの駅にする（拾う範囲は 2 タイル）
+  // 街の人が使えるように、駅を 3 つ並べて 1 つの駅にする（拾う範囲は、検証の地図に入っている値が 2 タイル）
   s += way(coord3d(x + 5, y + 3, 0), coord3d(x + 5, y + 5, 0), "pak256_taxiway");
   s += way(coord3d(x + 7, y + 3, 0), coord3d(x + 7, y + 5, 0), "pak256_taxiway");
   local e = null;
