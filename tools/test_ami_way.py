@@ -2467,6 +2467,35 @@ class PierTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ami_way_hooks.pier_plan(deck, pier)
 
+    def test_floating_pier_drops_only_what_ends_above_the_foot(self):
+        column = {(10, y) for y in range(20, 60)}  # 足元は y=59
+        cap = {(10, 19), (11, 18)}  # 柱につながる梁
+        strip = {(40, y) for y in (30, 31)} | {(41, 32)}  # 桁の横に浮く梁の端
+        side = {(60, 58), (61, 58)}  # 足元の高さに届く基礎の端
+        self.assertEqual(ami_way_hooks.floating_pier(column | cap | strip | side), strip)
+        self.assertEqual(ami_way_hooks.floating_pier(set()), set())
+
+    def test_corner_tips_keep_what_a_neighbor_would_leave_open(self):
+        edge = {(x, y) for x in range(200, 252) for y in range(100, 160)}  # 曲がり sw。縦の縁は x=251
+        mirror = {(511 - x, y) for x, y in edge}
+        # 直線 ew の東の端（曲がりから (-128,-64)）: x=380..383 が縁の先。(383, 210) は次の直線が塗らないので残す
+        body = {(x, 200) for x in range(370, 384)} | {(383, 210)} | {(x - 128, 136) for x in range(370, 384)}  # 後ろは次の直線が塗る所
+        nexts = {(x - 128, 136) for x in range(370, 384)}  # 行き止まり w
+        pictures = {("image", "sw", 0): edge, ("image", "ne", 0): mirror,
+                    ("image", "ew", 0): body, ("image", "ns", 0): set(), ("image", "w", 0): nexts}
+        tips = ami_way_hooks.corner_tips(pictures)
+        self.assertEqual(tips[("ew", 0)], {(x, 200) for x in range(380, 384)})
+        self.assertEqual(tips[("ns", 0)], set())
+        # 直線 ns は曲がりの南（-128,+64）。次の升は曲がりと同じ向き s を持つ絵
+        body = {(x, 200) for x in range(370, 384)} | {(x - 128, 264) for x in range(370, 384)}
+        pictures[("image", "ew", 0)] = set()
+        pictures[("image", "ns", 0)] = body
+        pictures[("image", "s", 0)] = {(x - 128, 264) for x in range(370, 384)}
+        pictures[("image", "w", 0)] = set()
+        self.assertEqual(ami_way_hooks.corner_tips(pictures)[("ns", 0)], {(x, 200) for x in range(380, 384)})
+        with self.assertRaises(ValueError):
+            ami_way_hooks.corner_tips({("image", "ew", 0): body})
+
     def test_leg_shifts_go_far_then_near(self):
         for axis in ("ns", "ew"):
             (x0, y0), (x1, y1) = ami_way_hooks.leg_shifts(axis, 5.28)
