@@ -1818,7 +1818,7 @@ def main():
     print(json.dumps({"result": "%d %s" % (len(code), code[-12:])}))
     return 0
 """
-        code = "// 長い台本\n" * 8000 + 'return "末尾"'
+        code = "// 長い台本\n" * 9000 + 'return "末尾"'
         made = []
         real = game.code_to_file
 
