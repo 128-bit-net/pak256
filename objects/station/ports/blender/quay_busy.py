@@ -1,0 +1,29 @@
+"""岸壁の「荷役中」（pak256_quay_busy。#1258）の Blender モデル。MIT License。
+
+岸壁（quay.py）をそのまま作り、部品だけを足す。床・縁・上屋・木箱・係船柱・灯りは岸壁と同じなので、岸壁の列に 3〜4 マスおきに混ぜて置ける。
+足す物（s = 陸の端 0 → 水の端 1、t = 岸に沿う。タイルの幅を 1）: フォークリフト 1 台（岸に沿って走る）・荷を積んだパレット 2 つ・空のパレットの積み重ね。
+どれも木箱（s 0.52〜0.70）より水の側か岸の端に寄せ、縁の手前の黄色の線（s 0.872〜）と、雪を寄せる帯（s 0.826〜）にかけない。変種は岸壁と同じ。
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import quay  # noqa: E402
+from parts_port import SN, TILE, xy  # noqa: E402
+from parts_busy import Kit, empty_pallets, forklift, sacks  # noqa: E402
+
+CELL, ORIGIN_Y, VARIANTS = quay.CELL, quay.ORIGIN_Y, quay.VARIANTS
+
+
+def build(variant):
+    P = quay.build(variant)
+    name, on = SN.split(variant)
+    water = quay.WATER[0 if name == "icon" else int(name)]
+    k = Kit(P, on, lambda u, v: xy(water, v / TILE, u / TILE), quay.Z)      # u = t、v = s（m）
+    at = lambda s, t: k.at(t * TILE, s * TILE)
+    forklift(at(0.765, 0.475))
+    sacks(at(0.735, 0.140))
+    sacks(at(0.750, 0.078), 2)
+    empty_pallets(at(0.640, 0.835))
+    return P

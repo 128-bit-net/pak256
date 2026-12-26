@@ -39,6 +39,15 @@ PORTS = {
 }
 
 
+# 部品の入った別の種類（#1258）。並べて置く列の所々に混ぜる物で、性能は元の物と同じ。名前・説明・建てられる年だけが違う
+PORTS.update({
+    "quay_busy": dict(PORTS["quay"], name="pak256_quay_busy", intro_year=1950,
+                      note="岸壁（荷役中）。岸壁にフォークリフトと荷を足した物"),
+    "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
+                             note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
+})
+
+
 def icon_row(port):
     """シートの道具の絵の行。1 升の港は後ろ・前・道具の 3 行、長い港は升ごとの行と道具の行。"""
     return port.get("tiles", 1) if port.get("tiles", 1) > 1 else 2
@@ -66,7 +75,7 @@ def table(key, o):
         "enables_post: 1",
         "enables_ware: 1",
         f"level: {o['level']}",  # pak128 の同じ役の港の値（docs/stations.md）
-        "intro_year: 1900",
+        f"intro_year: {o.get('intro_year', 1900)}",
         "noinfo: 1",
         f"dims: 1,{o.get('tiles', 1)},{o['layouts']}",
         f"icon: \"> {key}.{icon_row(o)}.0\"",
