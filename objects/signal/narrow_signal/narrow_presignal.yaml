@@ -1,0 +1,52 @@
+# 狭軌の先行信号（docs/signals.md）。この表は ../rail_signal/draw_signal.py、PNG は ../blender/render_signals.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_narrow_presignal
+copyright: pak256.LongScale チーム
+# image[状態 × 4 + 向き]。状態は 0 = 赤・1 = 青・2 = 黄。向きの順は n・s・w・e
+waytype: narrowgauge_track
+is_presignal: 1
+offset_left: 6
+intro_year: 1900
+cost: 1000
+maintenance: 1000
+icon: "> narrow_presignal.1.0"
+cursor: narrow_presignal.1.1,0,-110
+image:
+  0: narrow_presignal.0.0
+  1: narrow_presignal.0.1
+  2: narrow_presignal.0.2
+  3: narrow_presignal.0.3
+  4: narrow_presignal.0.4
+  5: narrow_presignal.0.5
+  6: narrow_presignal.0.6
+  7: narrow_presignal.0.7
+  8: narrow_presignal.0.8
+  9: narrow_presignal.0.9
+  10: narrow_presignal.0.10
+  11: narrow_presignal.0.11
+diagonal:
+  0: narrow_presignal.2.0
+  1: narrow_presignal.2.1
+  2: narrow_presignal.2.2
+  3: narrow_presignal.2.3
+  4: narrow_presignal.2.4
+  5: narrow_presignal.2.5
+  6: narrow_presignal.2.6
+  7: narrow_presignal.2.7
+  8: narrow_presignal.3.0
+  9: narrow_presignal.3.1
+  10: narrow_presignal.3.2
+  11: narrow_presignal.3.3
+  12: narrow_presignal.3.4
+  13: narrow_presignal.3.5
+  14: narrow_presignal.3.6
+  15: narrow_presignal.3.7
+  16: narrow_presignal.4.0
+  17: narrow_presignal.4.1
+  18: narrow_presignal.4.2
+  19: narrow_presignal.4.3
+  20: narrow_presignal.4.4
+  21: narrow_presignal.4.5
+  22: narrow_presignal.4.6
+  23: narrow_presignal.4.7

@@ -18,7 +18,7 @@ FRONT_DIRS = (0, 2)  # 灯りの面がこちらから見える向き（n・w）
 FRONT_DIAGONALS = (0, 2, 3, 4, 5, 7)  # 面が見える斜めの絵。南東へ進む 1・6 だけが背中（objects/signal/signal_layout.py）
 FOOT_HALF = 0.8 / 26.4  # 土台（1.6m 角）の半分（タイル）
 
-FLAGS = ("is_signal", "is_presignal", "is_prioritysignal", "is_longblocksignal", "free_route", "end_of_choose")
+FLAGS = ("is_signal", "is_presignal", "is_prioritysignal", "is_longblocksignal", "free_route", "end_of_choose", "single_way")
 # 種類: (立てる表のキー, 状態の数, 建設費と維持費)。pak128 の同じ種類の信号と同じ値（#349）
 KINDS = {
     "block": (("is_signal",), 2, 500),
@@ -27,6 +27,7 @@ KINDS = {
     "long": (("is_longblocksignal",), 2, 2000),
     "choose": (("is_signal", "free_route"), 2, 4000),
     "end": (("end_of_choose",), 1, 4000),
+    "oneway": (("single_way",), 1, 250),
 }
 # 線路: (waytype, offset_left, 直線の中心から柱までの距離, 奥の側の c)。路面電車は架線柱の列（9.4m。#482）
 RAIL = ("track", 6, 0.18, 0.30)
@@ -52,6 +53,14 @@ SPECS = {
     "pak256_narrow_signal": (NARROW, "block", "light", 1900, None),
     "pak256_wide_signal": (WIDE, "block", "light", 1900, None),
 }
+# モノレール・狭軌・広軌の残りの信号と、4 つの軌道の一方通行の標識（#1279）
+for _prefix, _line in (("monorail", MONORAIL), ("narrow", NARROW), ("wide", WIDE)):
+    for _suffix, _kind, _shape in (("presignal", "pre", "light"), ("prioritysignal", "priority", "light"),
+                                   ("longblocksignal", "long", "light"), ("choosesignal", "choose", "light"),
+                                   ("end_of_choose", "end", "board")):
+        SPECS[f"pak256_{_prefix}_{_suffix}"] = (_line, _kind, _shape, 1900, None)
+for _prefix, _line in (("rail", RAIL), ("monorail", MONORAIL), ("narrow", NARROW), ("wide", WIDE)):
+    SPECS[f"pak256_{_prefix}_oneway"] = (_line, "oneway", "oneway", 1900, None)
 
 
 def signals():
@@ -133,7 +142,7 @@ class SignalTest(unittest.TestCase):
             self.assertTrue(has_art(cell(im, 1, 1)), f"{p}: カーソルの絵が空")
             # カーソルは、置く絵（面が見える n の向きの青）を 28px 下へ動かした物（本体の 16px 下げと合わせて 44px。#610）
             from PIL import Image
-            art = straight_cell(im, min(1, states - 1), 0)
+            art = straight_cell(im, min(1, states - 1), 1 if kind == "oneway" else 0)   # 一方通行は青地の矢印が見える s
             expected = Image.new("RGB", (256, 256), CLEAR)
             expected.paste(art.crop((0, 0, 256, 256 - 28)), (0, 28))
             self.assertEqual(cell(im, 1, 1).tobytes(), expected.tobytes(), f"{p}: カーソルが置く絵の 28px 下になっていない")
@@ -157,6 +166,9 @@ class SignalTest(unittest.TestCase):
             im = load_sheet(p)
             cells = {(s, "straight", i): straight_cell(im, s, i) for s in range(states) for i in range(DIRS)}
             cells.update({(s, "diagonal", i): diagonal_cell(im, s, i) for s in range(states) for i in range(DIAGONALS)})
+            if shape == "oneway":
+                self._check_oneway_faces(d["name"], cells)
+                continue
             if shape == "board":
                 # 表（n・w）は白い板、裏（s・e）は白くない。4 向きは違う絵
                 for i in range(DIRS):
@@ -181,12 +193,68 @@ class SignalTest(unittest.TestCase):
                 self.assertEqual(len({straight_cell(im, s, i).tobytes() for i in range(DIRS)}), DIRS,
                                  f"{d['name']}: 状態 {s} の向き 4 つの絵が重なる")
 
+    def _check_oneway_faces(self, name, cells):
+        """一方通行の面: 直線と ne・sw の斜めは、通れない向き（n・w の面）が赤、通れる向き（s・e の面）が青。
+        画面で横に走る se・nw の斜めは面の色で向きが読めないので、青地の矢印を左右へ向ける（添字 2・4 が左、3・5 が右）。"""
+        def count(c, pred):
+            return [(x, y) for y in range(256) for x in range(256) if pred(*c.getpixel((x, y)))]
+
+        def blue(r, g, b):
+            return b > 150 and r < 90
+
+        for (_, line, i), c in cells.items():
+            red_face = i in FRONT_DIRS if line == "straight" else i in (0, 7)
+            red, blu = count(c, is_red), count(c, blue)
+            msg = f"{name}: {line}[{i}]"
+            self.assertGreater(len(red if red_face else blu), 20, msg + " の面の色")
+            self.assertEqual(len(blu if red_face else red), 0, msg + " に反対の色がある")
+            if line == "diagonal" and 2 <= i <= 5:   # 矢じりの側は、青地の中の白が高い（上下に広い）
+                xs = [x for x, _ in blu]
+                x0, x1 = min(xs), max(xs)
+                ys = {}
+                for x, y in blu:
+                    ys.setdefault(x, []).append(y)
+                white = {x: sum(min(c.getpixel((x, y))) > 160 for y in range(min(v), max(v) + 1)) for x, v in ys.items()}
+                mid = (x0 + x1) / 2
+                left, right = max(v for x, v in white.items() if x < mid), max(v for x, v in white.items() if x > mid)
+                (self.assertGreater if i in (2, 4) else self.assertLess)(left, right, msg + " の矢印の向き")
+                continue
+            # 面の中の白（赤は横棒、青は矢印）: 上下か左右の、両側の 3px 以内に面の色がある明るい画素（白い縁は片側だけ）
+            face = set(red if red_face else blu)
+
+            def inside(x, y):
+                return any(all(any((x + s * k * dx, y + s * k * dy) in face for k in (1, 2, 3)) for s in (1, -1))
+                           for dx, dy in ((1, 0), (0, 1)))
+
+            symbol = [(x, y) for x, y in count(c, lambda r, g, b: min(r, g, b) > 140) if inside(x, y)]
+            self.assertGreater(len(symbol), 8, msg + " の白い記号が無い")
+
+    def test_oneway_arrow_directions_and_icon(self):
+        """斜めの矢印の向きの表と、道具の絵（大きく描いた青地の面）の矢印が上向きであること。"""
+        sys.path.insert(0, os.path.join(ROOT, "objects", "signal"))
+        import signal_layout as L
+        self.assertEqual([L.diagonal_arrow(i) for i in range(DIAGONALS)], [None, None, -1, 1, -1, 1, None, None])
+        for p, d in signals():
+            if SPECS[d["name"]][2] != "oneway":
+                continue
+            icon = cell(load_sheet(p), 1, 0)
+            px = icon.load()
+            blue = [(x, y) for y in range(192) for x in range(192) if px[x, y][2] > 150 and px[x, y][0] < 90]
+            self.assertGreater(len(blue), 200, f"{p}: 道具の絵に青地の面が無い")
+            rows = {}
+            for x, y in blue:
+                rows.setdefault(y, []).append(x)
+            white = {y: sum(min(px[x, y]) > 160 for x in range(min(xs), max(xs) + 1)) for y, xs in rows.items()}
+            self.assertGreater(sum(white.values()), 100, f"{p}: 道具の絵に矢印が無い")
+            widest = max(white, key=white.get)   # 矢じりの付け根が一番広い。軸より上にある
+            self.assertLess(widest, (min(rows) + max(rows)) / 2 + 4, f"{p}: 道具の絵の矢印が上向きでない")
+
     def test_lit_lamps_glow_at_night(self):
         """点いた灯は、夜も同じ色で光る特別な色（赤・緑・黄）。面の見える向きの絵にだけあり、状態の色に合う（#964）。"""
         night = ((255, 33, 29), (1, 221, 1), (255, 255, 83))   # 状態 0 = 赤・1 = 緑・2 = 黄
         for p, d in signals():
             _, kind, shape, _, _ = SPECS[d["name"]]
-            if shape == "board":
+            if shape in ("board", "oneway"):
                 continue
             im = load_sheet(p)
             for state in range(KINDS[kind][1]):
@@ -204,13 +272,11 @@ class SignalTest(unittest.TestCase):
                         self.assertIn(state, found, msg)
 
     def test_kinds_differ(self):
-        """同じ形の種類は、赤の面の絵（n）が互いに違う（目印の描き落としを防ぐ）。"""
+        """同じ軌道の種類は、赤の面の絵（n）が互いに違う（目印の描き落としを防ぐ）。"""
         seen = {}
         for p, d in signals():
             rail, _, shape, _, _ = SPECS[d["name"]]
-            if rail != RAIL:
-                continue
-            key = straight_cell(load_sheet(p), 0, 0).tobytes()
+            key = (rail, shape, straight_cell(load_sheet(p), 0, 0).tobytes())
             self.assertNotIn(key, seen, f"{d['name']} と {seen.get(key)} の絵が同じ")
             seen[key] = d["name"]
 
@@ -221,7 +287,7 @@ class SignalTest(unittest.TestCase):
         """
         for p, d in signals():
             rail, kind, shape, _, _ = SPECS[d["name"]]
-            if rail != RAIL or shape == "board":
+            if shape in ("board", "oneway"):
                 continue
             im, white = load_sheet(p), 0
             for i in FRONT_DIRS:
@@ -290,7 +356,7 @@ class SignalTest(unittest.TestCase):
         """上端の高さが、決めた大きさ（docs/signals.md の「大きさ」）と合う。腕木は、腕を上げた青の絵が一番高い（#856）。"""
         sys.path.insert(0, os.path.join(ROOT, "objects", "signal"))
         import signal_layout as L
-        tops = {"light": {2: 6.41, 3: 7.79}, "board": {1: 6.2}}
+        tops = {"light": {2: 6.41, 3: 7.79}, "board": {1: 6.2}, "oneway": {1: 4.2}}
         for spec in L.SIGNALS:
             im = load_sheet(os.path.join(L.HERE, spec["folder"], spec["key"] + ".yaml"))
             states = L.states(spec)
@@ -300,8 +366,8 @@ class SignalTest(unittest.TestCase):
                 msg = f"{spec['key']}: {row} 行 {col} 列の上端"
                 if spec["shape"] != "arm":   # 面は柱の中心から前後に少しずれる（1〜2px）
                     want = 128 + (u + v) * 64 - tops[spec["shape"]][states] * 5.94
-                    if spec["shape"] == "board":   # 角板は、画面で上がる側の角が高い（半幅 1.3m）
-                        want -= 1.3 / 26.4 * 64
+                    if spec["shape"] in ("board", "oneway"):   # 角板は、画面で上がる側の角が高い（半幅は 1.3m・一方通行は 1.1m）
+                        want -= (1.3 if spec["shape"] == "board" else 1.1) / 26.4 * 64
                     self.assertAlmostEqual(got, want, delta=3, msg=msg)
                 elif state == 1:             # 上げた腕の先は、軸 4.9m + 長さ 3.4m × sin 45 度 + 幅。画面の上下は、腕の出る向きの分だけ動く
                     axis, near = next((d[1], d[3]) for d in L.DIRS if d[0] == direction)

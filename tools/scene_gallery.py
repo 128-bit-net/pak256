@@ -51,14 +51,15 @@ for i, (key, way, label) in enumerate((
           crop=(420, 300))
 
 # ---- 信号 ----
+OTHER_SIGNS = ("signal", "presignal", "prioritysignal", "longblocksignal", "choosesignal", "end_of_choose", "oneway")
 for i, (key, way, label, names) in enumerate((
         ("sig_color", "pak256_rail", "色灯式の信号", ("rail_signal", "rail_presignal", "rail_choosesignal", "rail_longblocksignal",
-                                              "rail_prioritysignal", "rail_end_of_choose")),
+                                              "rail_prioritysignal", "rail_end_of_choose", "rail_oneway")),
         ("sig_semaphore", "pak256_rail", "腕木式の信号", ("rail_semaphore", "rail_semaphore_presignal", "rail_semaphore_choosesignal",
                                                     "rail_semaphore_longblocksignal", "rail_semaphore_prioritysignal")),
-        ("sig_narrow", "pak256_narrow_rail", "狭軌の信号", ("narrow_signal",)),
-        ("sig_wide", "pak256_wide_rail", "広軌の信号", ("wide_signal",)),
-        ("sig_monorail", "pak256_monorail_track", "モノレールの信号", ("monorail_signal",)),
+        ("sig_narrow", "pak256_narrow_rail", "狭軌の信号", tuple(f"narrow_{k}" for k in OTHER_SIGNS)),
+        ("sig_wide", "pak256_wide_rail", "広軌の信号", tuple(f"wide_{k}" for k in OTHER_SIGNS)),
+        ("sig_monorail", "pak256_monorail_track", "モノレールの信号", tuple(f"monorail_{k}" for k in OTHER_SIGNS)),
         ("sig_tram", "pak256_tram_track", "路面電車の信号", ("tram_signal",)))):
     y = 76 + 4 * i
     scene(key, "signals", label, (204 + len(names) - 1, y), [("way", 200, y, 232, y, way)]

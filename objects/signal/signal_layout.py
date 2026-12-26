@@ -30,6 +30,9 @@
   本体は読み込むとき路面電車の信号を線路の信号に変える（roadsign_reader.cc）ので、線路と路面電車の両方のツールバーに
   線路と路面電車の信号が並ぶ。
 - モノレールの信号（#482）は、位置も形も線路の色灯式の閉塞信号と同じ。
+- 一方通行の標識（#1279）の image[i] の i は標識の向き（通れるのは反対の向き。本体の roadsign_t::calc_mask）。柱は信号と同じく向き i の進む向きの右
+  （通れる向きから見ると左）。本体は向き n・e の絵を車両の手前、s・w の絵を奥に描くので、ここでないと手前・奥が合わない。
+  板の面は、向き i へ進む（逆走する）列車に赤、通れる向きの列車に青を向ける。
 - 狭軌の信号（#635）も、位置も形も線路の色灯式の閉塞信号と同じ（道床・まくらぎは標準軌と同じ幅で、柱は中心から 0.18 タイル。軌間 0.60m でも柱は道床の外）。waytype だけが違う。
 - 広軌の信号（#656）も同じ（軌間 2.40m でも道床・まくらぎは標準軌と同じ幅で、柱は道床の外）。waytype（本体の maglev の枠）だけが違う。
 - シートは max(状態 × 4, 8) 列 × (2 + 状態) 行。0 行 = 直線の絵（列 = 状態 × 4 + 向き）、1 行 = 道具の絵（0 列）と
@@ -74,6 +77,7 @@ KINDS = {
     "long": {"states": 2, "keys": ("is_longblocksignal",), "cost": 2000, "label": "長閉塞信号"},
     "choose": {"states": 2, "keys": ("is_signal", "free_route"), "cost": 4000, "label": "選択信号"},
     "end": {"states": 1, "keys": ("end_of_choose",), "cost": 4000, "label": "選択の終わりの標識"},
+    "oneway": {"states": 1, "keys": ("single_way",), "cost": 250, "label": "一方通行の標識"},
 }
 
 # 形ごとの登場年と引退年（ゲームの中の区切り。引退なしは None）
@@ -112,6 +116,26 @@ SIGNALS = (
 )
 
 
+def _other_tracks():
+    """モノレール・狭軌・広軌の閉塞以外の信号と標識、4 つの軌道の一方通行の標識（#1279）。どれも 1900 年からで引退しない。"""
+    out = []
+    for prefix, place, label in (("monorail", MONORAIL, "モノレール"), ("narrow", NARROW, "狭軌"), ("wide", WIDE, "広軌")):
+        light = {**LIGHT, "intro": 1900}
+        for suffix, kind, ja in (("presignal", "pre", "先行信号"), ("prioritysignal", "priority", "優先信号"),
+                                 ("longblocksignal", "long", "長閉塞信号"), ("choosesignal", "choose", "選択信号")):
+            out.append(_spec(f"{prefix}_signal", f"{prefix}_{suffix}", kind, place, light, f"{label}の{ja}"))
+        out.append(_spec(f"{prefix}_signal", f"{prefix}_end_of_choose", "end", place,
+                         {"shape": "board", "intro": 1900, "retire": None}, f"{label}の選択の終わりの標識"))
+    for prefix, folder, place, label in (("rail", "rail_signal", RAIL, "線路"), ("monorail", "monorail_signal", MONORAIL, "モノレール"),
+                                         ("narrow", "narrow_signal", NARROW, "狭軌"), ("wide", "wide_signal", WIDE, "広軌")):
+        out.append(_spec(folder, f"{prefix}_oneway", "oneway", place,
+                         {"shape": "oneway", "intro": 1900, "retire": None}, f"{label}の一方通行の標識"))
+    return tuple(out)
+
+
+SIGNALS += _other_tracks()
+
+
 # ---- 位置 ----
 
 def straight_pos(direction, side):
@@ -143,6 +167,14 @@ def diagonal_face(index):
     if du < 0 < dv:  # 南西（画面の左）
         return "w"
     return out
+
+
+def diagonal_arrow(index):
+    """斜めの一方通行の標識の矢印の向き。線路が画面で横向きに走る曲がり（se・nw）は、面の色では通れる向きが読めないので、
+    青地の矢印を画面の左（-1）か右（+1）へ向ける。ほかの曲がりは None（赤と青の面で読める）。添字は「通れない向き」の絵の並び。"""
+    _, out, other = DIAGONALS[index]   # out の辺の向きへは通れない。通れるのは out の辺から other の辺へ
+    dx = (EDGES[other][0] - EDGES[out][0]) - (EDGES[other][1] - EDGES[out][1])   # 画面の右は u - v が増える向き
+    return None if dx == 0 else (1 if dx > 0 else -1)
 
 
 # ---- シートの並び ----
