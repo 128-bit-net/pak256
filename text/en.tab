@@ -267,6 +267,10 @@ pak256_tram_depot
 Tram Depot
 pak256_canal
 Canal
+pak256_canal_elev
+Elevated Canal
+pak256_canal_bridge
+Canal Bridge
 pak256_canal_tunnel
 Canal Tunnel
 pak256_canal_depot

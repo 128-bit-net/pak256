@@ -1,0 +1,25 @@
+{
+  "kind": "canal_bridge",
+  "base": "ami_canal_bridge",
+  "look": "stone",
+  "dat": {
+    "intro_year": 1900,
+    "waytype": "water",
+    "topspeed": 60,
+    "cost": 900000,
+    "maintenance": 1000,
+    "pillar_distance": 1
+  },
+  "dims": {
+    "canal.water_half": 9.5,
+    "canal.coping_w": 0.5,
+    "canal.coping_t": 0.3,
+    "canal.water_z": 0.0,
+    "canal.wall_bottom": -1.85,
+    "pier.along": 2.0,
+    "pier.cap_across": 22.2,
+    "pier.cap_d": 1.2,
+    "pier.cap_end_d": 0.5,
+    "pier.end_inset": 0
+  }
+}

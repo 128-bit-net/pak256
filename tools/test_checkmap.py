@@ -7,6 +7,7 @@ import json
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -79,7 +80,7 @@ class LayoutTest(unittest.TestCase):
 
     def test_combos_do_not_overlap_the_rows_and_fit_the_map(self):
         combos = checkmap.combos()
-        self.assertEqual([c[0] for c in combos], list(range(1, 9)))
+        self.assertEqual([c[0] for c in combos], list(range(1, 10)))
         self.assertGreater(min(x for _, _, x, _ in combos), checkmap.X_END)
         for n, _, x, y in combos:
             self.assertGreaterEqual(min(x, y), 15)
@@ -95,6 +96,16 @@ class LayoutTest(unittest.TestCase):
         for n, title, x, y in checkmap.combos():
             self.assertIn(f"function combo_{n}(x, y)", nut)
             self.assertIn(f"combo_{n}({x}, {y})", checkmap.combo_code("", ["a"], n, title, x, y))
+
+
+class ComboCodeLengthTest(unittest.TestCase):
+    def test_combo_code_fits_in_the_windows_command_line(self):
+        with open(checkmap.NUT, encoding="utf-8") as f:
+            lib = f.read()
+        for n, title, x, y in checkmap.combos():
+            code = checkmap.combo_code(lib, ["x" * 32] * checkmap.COMBO_HOUSE_COUNT, n, title, x + checkmap.SNOW_DX, y)
+            # 上限は 32767 字。クライアントのパスと他の引数の分の余りを残す
+            self.assertLess(len(subprocess.list2cmdline([code])), 31500, n)
 
 
 class ComboShotTest(unittest.TestCase):
@@ -147,7 +158,7 @@ class ComboWiringTest(unittest.TestCase):
 
     def test_snapshot_covers_every_combo(self):
         rects = checkmap.combo_rects()
-        self.assertEqual(len(rects), 16)
+        self.assertEqual(len(rects), 18)
         query = checkmap.cell_query([], rects)
         for n, _, x, y in checkmap.combos():
             for dx in (0, checkmap.SNOW_DX):
