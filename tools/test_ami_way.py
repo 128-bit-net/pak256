@@ -415,14 +415,9 @@ class CommittedTest(unittest.TestCase):
         found = ami_way.specs()
         name, way = "pak256_monorail_track_bridge", "pak256_monorail_track"
         path = os.path.join(os.path.dirname(found[name]), name + ".png")
-        with tempfile.TemporaryDirectory() as tmp:
-            copy = os.path.join(tmp, name + ".png")
-            with Image.open(path) as im:
-                sheet = im.convert("RGB")
-            sheet.save(copy)
-            ami_way.extend_bridge_ends(copy, name, found)
-            with Image.open(copy) as im:
-                self.assertEqual(im.convert("RGB").tobytes(), sheet.tobytes())
+        with Image.open(path) as im:
+            sheet = im.convert("RGB")
+        erased = sheet.copy()  # 写した画素を透明に戻した写し。extend_bridge_ends を掛けて、コミット済みの絵に戻ることを見る
         # extend_bridge_ends を通さず、縮小の穴を塞ぐ画素を道のシートと直に比べる
         base = os.path.join(os.path.dirname(found[way]), way)
         with Image.open(base + ".png") as im:
@@ -438,6 +433,15 @@ class CommittedTest(unittest.TestCase):
                     row, col = ami_way.dat_cell(os.path.splitext(path)[0] + ".dat", f"{key}[{face}][{season}]")
                     wrong = [(x, y) for x, y, color in line if sheet.getpixel((col * size + x, row * size + y)) != color]
                     self.assertEqual(wrong, [], (key, face, season))
+                    for x, y, _ in line:
+                        erased.putpixel((col * size + x, row * size + y), clear)
+        self.assertNotEqual(erased.tobytes(), sheet.tobytes())
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = os.path.join(tmp, name + ".png")
+            erased.save(copy)
+            ami_way.extend_bridge_ends(copy, name, found)
+            with Image.open(copy) as im:
+                self.assertEqual(im.convert("RGB").tobytes(), sheet.tobytes())
 
     def test_bridge_seam_stays_under_every_shape(self):
         """橋の端に写す画素: 境の線の外の半行までで、桁の幅の中の、隣がどの形でも桁がある所だけ（#1253）。"""
@@ -449,7 +453,9 @@ class CommittedTest(unittest.TestCase):
                         if 0 < (x + 0.5 + 2 * (y + 0.5) - 896 if face == "w" else 2 * (y + 0.5) - x - 0.5 - 384) <= 1
                         and (x if face == "w" else 511 - x) >= 317}
             self.assertGreater(len(expected), 8, face)
-            self.assertEqual({(x, y) for x, y, _ in ami_way_hooks.bridge_seam(face, full, [full])}, expected, face)
+            other = dict.fromkeys(full, (10, 20, 30))  # 隣の道の色。写す色は直線の絵の色
+            self.assertEqual({(x, y) for x, y, _ in ami_way_hooks.bridge_seam(face, full, [other])}, expected, face)
+            self.assertEqual({c for _, _, c in ami_way_hooks.bridge_seam(face, full, [other])}, {grey}, face)
             self.assertEqual(ami_way_hooks.bridge_seam(face, full, [full, empty]), [], face)
             self.assertEqual(ami_way_hooks.bridge_seam(face, empty, [full]), [], face)
         text = "image[ew][0]=a.0.3,-1\nimage[sw1][0]=a.2.4\ndiagonal[nw][0]=a.2.1\nimage[ns][0]=a.0.2\nimage[w][1]=a.4.6\nimageup[9][0]=a.1.1\n"
