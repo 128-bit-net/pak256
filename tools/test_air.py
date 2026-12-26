@@ -177,7 +177,7 @@ class AirportTest(unittest.TestCase):
         for name in ("heliport_stop", "heliport_through"):
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertRegex(f.read(), r"(?m)^enables_ware: 1$", name)
-        for name in ("air_stop", "air_stop_large"):   # 空港の停留所は貨物を受けない
+        for name in ("air_stop", "air_stop_large", "air_stop_large_busy"):   # 空港の停留所は貨物を受けない
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertNotIn("enables_ware", f.read(), name)
 
@@ -457,7 +457,7 @@ class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_depot/air_depot",
+        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_stop_large_busy/air_stop_large_busy", "air_depot/air_depot",
                      "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)

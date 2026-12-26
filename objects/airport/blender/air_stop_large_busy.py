@@ -41,7 +41,7 @@ def baggage_tractor(sc, x, y):
     B(x - 0.40, x + 0.40, y - 1.05, y - 0.45, 1.10, 1.17, "steel", name="tractorgrille")
     B(x - 0.50, x + 0.50, y - 0.18, y + 0.30, 0.78, 0.86, "steel", name="tractorfloor")
     B(x - 0.52, x + 0.52, y + 0.30, y + 0.80, 0.78, 1.08, "dark", name="tractorseat")
-    B(x - 0.52, x + 0.52, y + 0.70, y + 0.92, 1.06, 1.50, "dark", name="tractorback")
+    B(x - 0.50, x + 0.50, y + 0.70, y + 0.92, 1.06, 1.50, "dark", name="tractorback")
     B(x - 0.09, x + 0.09, y + 1.10, y + 1.62, 0.44, 0.56, "steel", name="tractorhitch")
     for sx in (-1, 1):
         for a, r in ((-0.82, 0.34), (0.68, 0.38)):

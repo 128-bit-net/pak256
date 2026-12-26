@@ -565,6 +565,7 @@ NIGHT_CELLS = {
     "road_stops/bus_stop": [["C"] * 8, _NONE8, _NONE8], "tram_stops/tram_stop": [["C"] * 8, _NONE8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
     "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
+    "ports/quay_busy": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
     # 両側にホームのある駅（#1086）。行き止まりは 4 向き、両側と跨線橋は 8 向き
@@ -841,6 +842,14 @@ class PortTest(unittest.TestCase):
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return mod
+
+    def test_busy_ports_have_the_same_values(self):
+        """部品入りは、名前・登場年 1950・コメント・絵の参照のほか、元の港と同じ（#1258）。"""
+        skip = {"name", "intro_year", "icon", "cursor", "backimage"}
+        for base in ("quay", "large_berth"):
+            a, b = (yaml.safe_load(open(os.path.join(self.DIR, k + ".yaml"), encoding="utf-8")) for k in (base, base + "_busy"))
+            self.assertEqual((a.get("intro_year"), b["intro_year"], b["name"]), (1900, 1950, a["name"] + "_busy"), base)
+            self.assertEqual({k: v for k, v in b.items() if k not in skip}, {k: v for k, v in a.items() if k not in skip}, base)
 
     def test_tables_and_sheets(self):
         from PIL import Image
