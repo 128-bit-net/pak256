@@ -76,20 +76,24 @@ class CanalDeckTest(unittest.TestCase):
                         self.assertEqual(notches(lay(parts, tiles), slope, drop), 0)
 
     def test_slope_start_floor_matches_flat(self):
-        """坂から始まる端の絵の床は、平らな升の絵と同じ高さ（本体が坂の段の数だけ上へずらして描くので、絵は持ち上げない。#1342）"""
-        def top(parts, *keys):
+        """坂から始まる端の絵は、床（奥の欄干の上端で見る）が平らな升の絵と同じ高さで、橋台が下の地面まで届く（#1342）。
+        本体が坂の段の数だけ上へずらして描くので、絵は持ち上げない"""
+        def edges(parts, *keys):
             seen = np.logical_or.reduce([parts[k][1] for k in keys if k in parts])
-            return {x: int(np.argmax(seen[:, x])) for x in np.flatnonzero(seen.any(axis=0))}
+            return {x: (int(np.argmax(seen[:, x])), CELL - 1 - int(np.argmax(seen[::-1, x]))) for x in np.flatnonzero(seen.any(axis=0))}
 
         for season in (0, 1):
             parts = cells(BRIDGE, season)
             for toward in "nsew":
                 axis = "ns" if toward in "ns" else "ew"
-                flat = top(parts, f"image[{axis}]", f"frontimage[{axis}]")
-                for steps in ("", "2"):
-                    start = top(parts, f"backstart{steps}[{toward}]", f"frontstart{steps}[{toward}]")
-                    with self.subTest((season, toward, steps or "1")):
-                        self.assertLessEqual(abs(np.median([start[x] - flat[x] for x in flat.keys() & start.keys()])), 2)
+                flat = edges(parts, f"image[{axis}]", f"frontimage[{axis}]")
+                for steps, key in ((1, ""), (2, "2")):
+                    start = edges(parts, f"backstart{key}[{toward}]", f"frontstart{key}[{toward}]")
+                    both = flat.keys() & start.keys()
+                    with self.subTest((season, toward, steps)):
+                        self.assertLessEqual(abs(np.median([start[x][0] - flat[x][0] for x in both])), 2)
+                        # 橋台が見えない向き（n・w）でも、1 段につき 12px は平らな升より下へ出る
+                        self.assertGreaterEqual(max(start[x][1] - flat[x][1] for x in both), 12 * steps)
 
     def test_no_pier_beside_the_curve(self):
         """曲がりの外側の縦の壁の外へ、隣の升の柱が細い線になって出ない（柱の頭の小さな角は、道路の高架にもあるので許す）"""

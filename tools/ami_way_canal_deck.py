@@ -333,8 +333,8 @@ class Sheet:
         (dx, dy), step = SIDES[toward], self.core.H / M
         axis = "ew" if dx else "ns"
         rise = lambda s: steps * step * (s + T) / (2 * T)      # 橋に沿う位置 s（m）での坂の高さ
-        # 坂から始まる端は、本体が坂の段の数だけ絵を上へずらして描く（bruecke_t::calc_image の get_weg_yoff）ので、床を高さ 0 にして地面を橋の側へ下げる
-        top, ground = (lambda s: 0.0, lambda s: -rise(s)) if start else (rise, lambda s: 0.0)
+        full = steps * step
+        top, ground = (lambda s: full, lambda s: full - rise(s)) if start else (rise, lambda s: 0.0)
         wet = self.water(axis, snow)
         obs, near = self.part.deck(axis, snow, body=False)
         lids = self.part.lids(axis)
@@ -348,8 +348,10 @@ class Sheet:
             for _ in range(TURN[toward]):
                 ox, oy = -oy, ox
             (near if is_near(ox, oy) else obs).append(post)
-        if not start:
-            for ob in wet + obs + near + shades + lids:
+        for ob in wet + obs + near + shades + lids:
+            if start:
+                ob.location.z += full * M      # 模様の高さが変わらないように、形でなく置く高さを上げる
+            else:
                 self.core.apply_slope(ob, lambda x, y: rise((x * dx + y * dy) / M) * M)
         fill = self.part.abutments(top, ground)
         turned(fill, TURN[toward])
@@ -360,7 +362,15 @@ class Sheet:
             cut(ob, Vector((0, 0, (ground(0.0) - low) * M - ob.location.z)), Vector((lean * dx, lean * dy, -1)).normalized())
         bpy.context.view_layer.update()
         obs += fill
-        return self.pair(cname, near)
+        if not start:
+            return self.pair(cname, near)
+        # 坂から始まる端は、本体が坂の段の数だけ絵を上へずらして描く（bruecke_t::calc_image の get_weg_yoff）ので、絵をその分下げて写す。
+        # 形を下げないのは、躯体の打ち継ぎと柱型の帯の模様が高さで決まるため
+        anchor = self.canal["ROAD_CY"]
+        self.core.set_anchor(anchor + steps * self.core.CELL // 16)      # 1 段は 1 升の幅（セルの半分）の 1/8
+        images = self.pair(cname, near)
+        self.core.set_anchor(anchor)
+        return images
 
     def draw(self):
         from sheet_rows import WAY_FRONT_ROW, WAY_FRONT_SNOW_ROWS
