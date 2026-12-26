@@ -4,6 +4,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 決まりの計算は `tools/vehicles.py`（MIT）に置いてある。描くスクリプトはそれを読み、`tools/test_vehicle_*.py`（種類ごと。共通の部品は `tools/vehicle_testlib.py`）が絵と表を検査する。決まりを変えるときは、サイトの仕様（`site/spec/`）か [standards.md](standards.md) と、この文書の表・`vehicles.py` を一緒に直す。
 
+車両を足す・値を変えるときは、`python -X utf8 tools/vehicle_list.py` でサイトの [乗り物の一覧](../site/vehicles.md) も書き直す（[layout.md](layout.md) の「乗り物の一覧の頁」）。
+
 ## 長さ・描画位置
 
 道路と線路の車両の大きさ・`length`・描く位置・セルの決まりは、サイトの [車両の大きさ](https://128-bit-net.github.io/pak256/spec/vehicle-size)（元は [site/spec/vehicle-size.md](../site/spec/vehicle-size.md)）。道路の車両の車線のずれの表と dat は、サイトの [道路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-road)（元は [site/spec/vehicle-road.md](../site/spec/vehicle-road.md)）。この文書には、値の表と、サイトに書ききれない細目（OTRP 固有の注意・車線との比べ）を残す。
