@@ -138,8 +138,8 @@ ICON_NEAR_SHIFT = (-64, -32)   # 道具の絵: 手前の待合室を、道と直
 ICON_CROP = (38, 90, 166, 218)  # 道具の絵: 2 つの待合室の所を切り出す
 
 
-def both_sheet(path=None):
-    """バス停のシート（16 列）から、両側に待合室のあるバス停のシート（8 列 × 5 行）を組む。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。"""
+def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
+    """停留所のシート（16 列。既定はバス停）から、両側に待合室のある停留所のシート（8 列 × 5 行）を組む（路面電車の停留所も使う）。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。"""
     src = Image.open(path or os.path.join(HERE, "bus_stop.png")).convert("RGB")
     box = lambda row, col: (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
     out = Image.new("RGB", (CELL * LAYOUTS, CELL * (SNOW_ROW + 2)), CLEAR)
@@ -148,9 +148,9 @@ def both_sheet(path=None):
             out.paste(src.crop(box(row, i + shift)), box(row, i)[:2])
     art = src.crop(box(0, 0))
     near = Image.new("RGB", (CELL, CELL), CLEAR)
-    near.paste(src.crop(box(1, LAYOUTS)), ICON_NEAR_SHIFT)  # 車道の幅を詰めて、2 つの待合室を寄せる
+    near.paste(src.crop(box(1, LAYOUTS)), icon_shift)  # 車道の幅を詰めて、2 つの待合室を寄せる
     art.paste(near, (0, 0), Image.frombytes("L", near.size, bytes(0 if px == CLEAR else 255 for px in near.get_flattened_data())))
-    out.paste(tool_art.tool_icon(art.crop(ICON_CROP), ICON_BG), (0, CELL * 2))
+    out.paste(tool_art.tool_icon(art.crop(icon_crop), ICON_BG), (0, CELL * 2))
     return out
 
 
@@ -199,7 +199,7 @@ def table(key, o):
     ]
     for k, v in o["dat"].items():
         lines.append(f"{k}: {fmt(v)}")
-    layouts = o.get("layouts", LAYOUTS)  # 路面電車の停留所（tram_stops/draw_stops.py）は鍵を持たない
+    layouts = o.get("layouts", LAYOUTS)
     lines += [
         "noinfo: 1",
         "allow_underground: 2",

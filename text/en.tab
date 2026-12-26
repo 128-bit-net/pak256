@@ -469,6 +469,8 @@ pak256_truck_stop
 Truck Loading Bay
 pak256_tram_stop
 Tram Stop
+pak256_tram_stop_both
+Tram Stop (Shelters on Both Sides)
 pak256_train_station
 Train Station
 pak256_train_station_elev
