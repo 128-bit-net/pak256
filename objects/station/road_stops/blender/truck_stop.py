@@ -30,7 +30,7 @@ def icon_truck(s, crate, crate2):
     bed = mat("truck_bed", (0.14, 0.15, 0.16), rough=0.6, metal=0.3)
     glass = mat("truck_glass", (0.10, 0.20, 0.30), rough=0.1, spec=0.6)
     tyre = mat("truck_tyre", (0.015, 0.015, 0.017), rough=0.9)
-    c0, c1, zb = -8.7, -6.0, 1.1        # 車道の奥の側。荷台の上面は積み降ろし場の高さ
+    c0, c1, zb = -8.7, -6.0, DZ + 0.1   # 車道の奥の側。荷台の上面は積み降ろし場の高さのほぼ同じ
     a0, a1 = -7.0, 2.6                  # 荷台は a0 の側、運転台は a1 の側
     s.B(a0, a1 - 2.6, c0, c1, zb - 0.35, zb, bed, name="truckbed")
     for c in (c0, c1 - 0.12):
