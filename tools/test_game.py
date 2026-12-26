@@ -1805,6 +1805,37 @@ def main():
         self.assertIn('return \\"日本語\\"', sent)
         self.assertNotIn("\\u65e5", sent)
 
+    def test_sq_passes_code_longer_than_the_command_line(self):
+        # 偽のクライアントは、受け取ったコードの長さと末尾を返す（#1312）
+        fake = r"""
+import json, sys
+
+def send(sock, message):
+    pass
+
+def main():
+    code = sys.argv[sys.argv.index("--run-squirrel") + 1]
+    print(json.dumps({"result": "%d %s" % (len(code), code[-12:])}))
+    return 0
+"""
+        code = "// 長い台本\n" * 8000 + 'return "末尾"'
+        made = []
+        real = game.code_to_file
+
+        def keep(args):
+            out = real(args)
+            made.append(out[1])
+            return out
+
+        with tempfile.TemporaryDirectory() as t:
+            client = os.path.join(t, "mcp_client.py")
+            put(client, fake)
+            g = game.Game("e", "m", 47880, work="w", client=client)
+            with mock.patch.object(game, "code_to_file", keep):
+                got = g.sq(code)
+        self.assertEqual(got, f"{len(code)} {code[-12:]}")
+        self.assertFalse(os.path.exists(made[0]))
+
     def test_send_ends_with_a_newline(self):
         # 本体は改行が来るまで処理しない
         sock = mock.Mock()
