@@ -115,7 +115,7 @@
 - 車庫（`infra/*/pak256_*_depot`。種類は `ls -d infra/*/pak256_*_depot` で出す）は Blender の絵（#956）。色1 は、線路 = 給水塔・軒・戸・裏の妻の帯、道路 = 屋根の縁・戸・帯、路面電車 = 腰のタイル・帯・軒、運河 = 軒・帯・クレーンのけた、モノレール = 入口の縁・窓の下の帯、狭軌 = 戸・破風板・軒、広軌 = 大扉・巻き上げ戸・帯。色2 は線路と道路の印。
 - 会社の色の面は、`tools/playercolor.py` の `Mask` に描いて `apply` で置き換える。段の番号は面の明るさから `step` で決める。
 - Blender で描く絵（`tools/blender/`）では、会社の色の材質に `player_mat` で段を付け、会社の色の面だけを段の値で描いたマスクを別に描いて、同じ `Mask.apply` に渡す（[blender-art.md](blender-art.md) の「会社の色」。仕組みは #681 で作った。絵に使うのはバス（#682）から）。
-- 曲がった船体のように面で分けられない物は、`player_zone` で画素ごとに段を決める（法線・高さ・前後の位置から。`tools/blender/common.py`。引数は [blender-art.md](blender-art.md) の「会社の色」）。会社の色の穴（舷窓・ホース穴）は `player_keep` で保つと、縮めても丸い点になる（`playercolor.KEEP_COLOR`。マスクの値 254）。
+- 曲がった船体のように面で分けられない物は、`player_zone` で画素ごとに段を決める（法線・高さ・前後の位置から。`tools/blender/common.py`。引数は [blender-art.md](blender-art.md) の「会社の色」）。会社の色の穴（舷窓・ホース穴）は `player_keep` で保つと、縮めても丸い点になる（`playercolor.KEEP_COLOR`。マスクの値 254）。ただし、暗い色を混ぜた画素は会社の色に置き換わらないので、赤にすると初めの青の混ざった色が残る。数画素より大きい暗い物（錨・車の扉の枠）や目立つ穴は、`player_mat` の一番暗い段にする（#1241）。残る色は、赤に置き換えた絵で会社の色の画素の隣を数えて、直す前と比べる。
 
 ## 方針（パックに入れる物は、基本は会社の色に対応する）
 
@@ -187,7 +187,7 @@
 | 大型の港 2 種（`pak256_large_berth`・`pak256_large_jetty`。建物が無い） | 船が着く辺の縁の帯を色1、係船柱の頭を色2（同上）。床・壁・黄色い線・防舷材・照明は会社の色にしない | — |
 | ヘリポートの乗り場（`pak256_heliport_stop`・`pak256_heliport_through`）と旅客ヘリ（`pak256_helicopter`。[#1081](https://github.com/128-bit-net/pak256/issues/1081)） | 乗り場は屋根の縁の帯が色1、出入口のひさしが色2。ヘリは尾と胴の窓の下の帯が色1。貨物ドローン（`pak256_cargo_drone`）は胴の覆いと箱の帯が色1。大型貨物ドローン（`pak256_cargo_drone_heavy`）は胴の覆いが色1（コンテナは塗らない） | — |
 | 空港の建物（`pak256_airport`・`pak256_hangar`・`pak256_airport_large`・`pak256_hangar_3x3`） | 空港の駅は塔の帯と妻の看板が色1、出入口はひさしの手前の縁が色2（[#1011](https://github.com/128-bit-net/pak256/issues/1011)）。格納庫と 3×3 の格納庫は扉が色1（口が奥を向く向きは、奥の妻の帯）、丸い看板が色2。大型の駐機場はゲートの屋根の縁と搭乗橋の帯が色1、飛行機の印の板が色2（[#901](https://github.com/128-bit-net/pak256/issues/901)） | — |
-| 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`） | 船体の側面（喫水線の上）を色1、煙突を色2。曲面なので面ごとでなく画素ごとの段（`common.player_zone`。船首側が明るく船尾側が暗い）。下地は灰。舷窓・ホース穴・窓は決まった色（`player_keep`。丸い点を保つ）。煙突の段は縦の帯 2〜3 本。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 船体（色1）は路線の色になる見込み。煙突（色2）は会社の色のまま |
+| 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`） | 船体の側面（喫水線の上）を色1、煙突を色2。曲面なので面ごとでなく画素ごとの段（`common.player_zone`。船首側が明るく船尾側が暗い）。下地は灰。舷窓・ホース穴・窓は決まった色（`player_keep`。丸い点を保つ）。大型の 2 隻のホース穴と、錨・車の扉の枠は色1 の一番暗い段（#1241）。煙突の段は縦の帯 2〜3 本。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 船体（色1）は路線の色になる見込み。煙突（色2）は会社の色のまま |
 | 飛行機 12 機（`pak256_airliner`〜`pak256_airliner_a350`） | 垂直尾翼と、胴の窓の下の細い帯を色1（尾翼の線・前縁は 1 段下）。帯を持たない機は胴に帯を足した（`company_fus_band`）。脚は描かない。同じ会社の色でも、形（胴の太さ・翼・エンジン・尾翼）で見分ける。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 色1 は路線の色になる見込み |
 
 停留所は屋根に入れる（[#554](https://github.com/128-bit-net/pak256/issues/554) で決めた。今は屋根の縁だけ、[#1011](https://github.com/128-bit-net/pak256/issues/1011)）。上の方針（#809）で、車両は車体の主な塗りに広げた（塗る面が車体の一部の車種は上の表）。本社は [#920](https://github.com/128-bit-net/pak256/issues/920) で入れた（上の表）。

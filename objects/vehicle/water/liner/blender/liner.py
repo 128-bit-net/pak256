@@ -170,7 +170,7 @@ def build(variant):
                   n_bow=16, n_side=16, n_arc=6)
     X = hull.X
     hull.build("hull", m["hull"], m["deck"], P, camber=CAMBER)
-    S.hawse("hawse", hull, 3.2, 3.6, 0.42, m["dark"], P)
+    S.hawse("hawse", hull, 3.2, 3.6, 0.42, m["mark"], P)
     mw = {"glass": m["glass"], "frame": m["frame"], "wall": m["white"]}
     lit = dict(mw, glass=m["window"])   # 客室の窓は夜に灯る（#963）
 
