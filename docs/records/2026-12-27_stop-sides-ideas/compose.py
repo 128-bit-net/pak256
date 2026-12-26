@@ -48,7 +48,8 @@ LENGTH = {"bus": 9, "city_bus": 9, "city_tram": 7, "tramcar": 7, "low_f": 5, "lo
 
 
 def car(name, d):
-    return W.sprite(CARS[name], V.DIRECTIONS.index(d), 0)
+    k = V.DIRECTIONS.index(d)
+    return raw(CARS[name])[:256, k * 256:k * 256 + 256]
 
 
 def stop(name, i, front, snow=False):
@@ -81,6 +82,7 @@ class Scene:
         self.axis, self.snow, self.dark = axis, snow, dark
         self.w, self.h, self.ox, self.oy = w, h, ox, oy
         self.floor, self.things = [], []
+        self.plain = False     # True なら、草を無地にする（案を並べた絵。記録の画像を軽くする）
         self.late = False      # True なら、手前の絵を、手前の隣の升の奥の絵より後に描く（job_inner）
 
     def xy(self, a, c):
@@ -137,6 +139,9 @@ class Scene:
     def image(self):
         cv = W.Canvas(self.w, self.h, self.ox, self.oy)
         g = W.ground("new", "arctic" if self.snow else "temperate")
+        if self.plain:
+            g = g.copy()
+            g[..., :3] = (88, 120, 56)
         for i in range(-16, 20):
             for j in range(-16, 20):
                 cv.put(g, i, j)
@@ -181,7 +186,7 @@ def save(im, name):
 
 # ---------------------------------------------------------------- 1 本の道
 
-def one(name, axis, n, cars=(), snow=False, dark=False, scale=1, box=None):
+def one(name, axis, n, cars=(), snow=False, dark=False, scale=1, box=None, plain=False):
     """1 本の道に n 升の停留所。道は両側へ続ける。"""
     tram = name.startswith("tram")
     w, h = (n + 1) * 128 + (40 if n == 1 else 0), (n + 1) * 64 + 44
@@ -190,6 +195,7 @@ def one(name, axis, n, cars=(), snow=False, dark=False, scale=1, box=None):
     mid = (n - 1) / 2
     ox = w // 2 - int(mid * 128) * (1 if axis == "EW" else -1)
     sc = Scene(axis, w, h, ox, h // 2 - 56 - int(mid * 64), snow, dark)
+    sc.plain = plain
     for a in range(-4, n + 4):
         sc.road(a, 0, *((C.ROAD, C.TRACK) if tram else (C.ROAD,)))
         if tram:
@@ -206,7 +212,7 @@ ALL = ("bus_a", "bus_b", "bus_c", "bus_both", "tram_c", "tram_both")
 
 def job_ideas():
     """案の全部を等倍で。左から、EW の単独・3 升、NS の単独・3 升"""
-    save(grid([[title(one(k, ax, n), (NAMES[k] if (ax, n) == ("EW", 1) else "3 升") if n == 3 or ax == "EW" else "単独", 13) for ax in ("EW", "NS") for n in (1, 3)] for k in ALL]), "ideas_1x")
+    save(grid([[title(one(k, ax, n, box=(276, 220) if n == 1 else (512, 270), plain=True), (NAMES[k] if (ax, n) == ("EW", 1) else "3 升") if n == 3 or ax == "EW" else "単独", 13) for ax in ("EW", "NS") for n in (1, 3)] for k in ALL]), "ideas_1x")
 
 
 def job_zoom():
@@ -228,7 +234,7 @@ def two(far, near, axis, cars, snow=False, dark=False, late=False):
     """2 本並べた道（奥 c = 0、手前 c = 1）に 3 升ずつ。"""
     tram = far.startswith("tram")
     sc = Scene(axis, 660, 372, 330 - 128 // 2 * (1 if axis == "EW" else -1), 26, snow, dark)
-    sc.late = late
+    sc.late, sc.plain = late, not snow and not dark
     for a in range(-4, 7):
         for c in (0, 1):
             sc.road(a, c, *((C.ROAD, C.TRACK) if tram else (C.ROAD,)))
@@ -249,8 +255,8 @@ def job_two():
     pair("bus_now", "bus_now", "今のバス停だけを 2 本に置いた形", "two_roads_now")
     for k in "abc":
         pair("bus_now", f"bus_{k}", f"外側に待合室（手前の道 = 案 {k.upper()}）", f"two_roads_{k}")
-    pair("tram_now", "tram_now", "今の路面電車の停留所だけ", "two_trams_now")
-    pair("tram_now", "tram_c", "路面軌道 2 本・外側に待合室", "two_trams_c")
+    rows = [("tram_now", True, "今の停留所だけを 2 本に置いた形"), ("tram_c", False, "外側に待合室"), ("tram_c", True, "外側に待合室")]
+    save(grid([[title(two("tram_now", k, ax, cars), f"路面軌道 2 本・{t}　{ax}{'　車両あり' if cars else ''}") for ax in ("EW", "NS")] for k, cars, t in rows]), "two_trams")
 
 
 def job_one():
@@ -259,7 +265,7 @@ def job_one():
         rows = []
         for cars in (False, True):
             q = lanes(k == "tram_both", False) if cars else ()
-            rows.append([title(one(k, ax, 3, q, box=(660, 330)), f"{text}　{ax}{'　車両あり' if cars else ''}") for ax in ("EW", "NS")])
+            rows.append([title(one(k, ax, 3, q, box=(660, 330), plain=True), f"{text}　{ax}{'　車両あり' if cars else ''}") for ax in ("EW", "NS")])
         save(grid(rows), "one_" + k)
 
 

@@ -5,7 +5,7 @@
 - 隠れ方: 手前の絵（1 升だけの停留所）が車両の画素を隠す割合。「真ん中」は車体の真ん中が升の真ん中、「最大」「平均」は、車両を前後 1 升の範囲で 1/16 升ずつ動かした値。
   線路の片側の駅も同じ数え方で出す（記録の 9.2% と合うか）。
 - 画面の深さ: 手前の絵の画素を地面の座標に戻した c の一番小さい値（検査 test_road_stops_off_the_lane_lines の数え方。今の決まりは 0.831 以上）。
-- 架線の柱: 升の柱の列（test_tram_stop_clear_of_catenary_pole の列）と、手前の隣の升の柱の列に掛かる、歩道より高い画素の数。
+- 架線の柱: 同じ升の柱に掛かる画素（test_tram_stop_clear_of_catenary_pole と同じ数え方）と、軌道を並べたときの手前の隣の升の柱の列にある、歩道より高い画素の数。
 - 色: 会社の色1・色2、灯りの色、ほかの特別な色の画素の数と、灰色の面が 8 段きざみで赤紫に寄る数。
 """
 import os
@@ -85,9 +85,9 @@ def depth_and_poles():
                 far.append(cc[back].max())
                 k = a * (-1 if i % 2 == 0 else 1)                  # 沿う向き a − 横 c（升）
                 col = (k >= 0.064 - 0.144 - 0.0159) & (k <= 0.064 - 0.144 + 0.0159)
-                pole.append(int((m & col & (b < 2 * 0.841 + k - 0.05)).sum()))       # 歩道の線より上の画素
-                near_pole.append(int((m & (np.abs(k - (1.064 - 1.144)) <= 0.0159) & (b < 2 * 0.841 + k - 0.05)).sum()))
-            print(f"{name} {'雪' if snow else '夏'}: 手前の絵の c の最小 {min(deep):.3f}・奥の絵の c の最大 {max(far):.3f}・柱の列に掛かる高い画素 {max(pole)}")
+                pole.append(int((m & col & (ys < np.floor(128 + np.abs(k) * 64 - 3))).sum()))        # 今の検査と同じ数え方（同じ升の柱）
+                near_pole.append(int((m & col & (b < 2 * 0.841 + k - 0.05)).sum()))      # 手前の隣の升の柱（a = 1.064・c = 1.144。画面の列は同じ）に重なりうる、歩道より高い画素
+            print(f"{name} {'雪' if snow else '夏'}: 手前の絵の c の最小 {min(deep):.3f}・奥の絵の c の最大 {max(far):.3f}・柱に掛かる画素: 同じ升 {max(pole)}・手前の隣の升 {max(near_pole)}")
 
 
 def colors():
