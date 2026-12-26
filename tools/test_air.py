@@ -121,10 +121,9 @@ def check_references(case, key, t, im):
 
 
 def check_seasons(case, node):
-    """絵の参照は、どれも季節 4 枚（夏・秋・冬・春）で、冬だけが違ってよい（街の建物と同じ並び）。"""
+    """絵の参照は、どれも季節 2 枚（0 = 夏、1 = 雪。雪の気候と雪線の上だけ。街の建物と同じ並び）。"""
     if all(isinstance(v, str) for v in node.values()):
-        case.assertEqual(list(node), [0, 1, 2, 3])
-        case.assertEqual({node[0], node[1], node[3]}, {node[0]})
+        case.assertEqual(list(node), [0, 1])
         return
     for v in node.values():
         check_seasons(case, v)
@@ -343,7 +342,7 @@ class AirportTest(unittest.TestCase):
         tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
         self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
         for i, layout in t["backimage"].items():
-            self.assertEqual(layout[0][0][1][0], {s: f"air_stop.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
+            self.assertEqual(layout[0][0][1][0], {s: f"air_stop.{4 if s == 1 else 3}.{i},0,256" for s in range(2)})
             for row in (0, 1):
                 under, light = (list(cell_of(alpha, r, i).tobytes()) for r in (row, row + 3))
                 self.assertGreater(sum(1 for a in light if a), 500, (i, row))

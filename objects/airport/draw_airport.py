@@ -390,12 +390,9 @@ BUILDINGS = {
 }
 
 
-SEASONS = 4   # 季節の絵の数。0〜3 = 夏・秋・冬・春で、雪の絵は 2 だけ（街の建物と同じ。docs/buildings.md の「季節の絵（冬）」）
-
-
 def seasons(summer, winter):
-    """季節ごとの絵の参照。雪の気候・雪線の上・冬の月は 2（雪）、ほかは夏の絵。"""
-    return "{" + ", ".join(f"{i}: {winter if i == 2 else summer}" for i in range(SEASONS)) + "}"
+    """季節ごとの絵の参照。0 = 夏、1 = 雪（雪の気候・雪線の上だけ。街の建物と同じ。docs/buildings.md の「季節の絵（冬）」）。"""
+    return f"{{0: {summer}, 1: {winter}}}"
 
 
 def building_images(key, front, lit=False, layouts=4):
@@ -403,7 +400,7 @@ def building_images(key, front, lit=False, layouts=4):
     前の絵が無い物は行 0 = 夏・1 = 雪。ある物は、後ろの絵（行 0。舗装と口の中なので雪が無い）が季節で同じ、前の絵が行 1 = 夏・3 = 雪。
     lit の物は、後ろの絵の高さ 1 に、灯りだけの絵（行 3 = 夏・4 = 雪）が足る。本体は高さ 1 の絵を 256px 上に、飛行機より先に描くので、
     256px 下げて高さ 0 の絵に重ねる。前の絵に置くと、駐機中の飛行機の翼と尾翼に灯りが透けて出る（#964）。"""
-    lines = ["backimage:        # backimage[向き][y][x][高さ][コマ][季節 0〜3。2 = 雪]。向きは 0 南につながる・1 東・2 北・3 西"]
+    lines = ["backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。向きは 0 南につながる・1 東・2 北・3 西"]
     if layouts == 2:
         lines = [lines[0].split("向きは")[0] + "向きは 0 南北・1 東西"]
     for i in range(layouts):

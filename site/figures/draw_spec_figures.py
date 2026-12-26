@@ -628,15 +628,15 @@ def industry_sheet():
 
 
 def building_season():
-    """pak256 の商店の PNG の 2 枚（夏・冬）と、backimage の末尾の季節の番号。"""
+    """pak256 の商店の PNG の 2 枚（夏・雪）と、backimage の末尾の季節の番号。"""
     path = os.path.join(ROOT, "objects", "city", "town_buildings", "shop.png")
-    img = Image.new("RGB", (256 * 4, 220 + 40), BG)
+    img = Image.new("RGB", (256 * 2, 220 + 40), BG)
     d = ImageDraw.Draw(img)
-    for i, (label, col) in enumerate((("0 = 夏（左の絵）", 0), ("1 = 秋（左の絵）", 0), ("2 = 冬（右の絵）", 1), ("3 = 春（左の絵）", 0))):
-        ox, top = ground_frame(img, d, i, 4, label)
-        art = cell_art(path, 0, col)
+    for i, label in enumerate(("0 = 夏（左の絵）", "1 = 雪（右の絵）")):
+        ox, top = ground_frame(img, d, i, 2, label)
+        art = cell_art(path, 0, i)
         img.paste(art, (ox, top), art)
-    text(d, (10, 234), "番号は backimage の最後の添字。雪の気候と雪線の上は 2（冬）", 16, CELL)
+    text(d, (10, 234), "番号は backimage の最後の添字。1 は雪の気候と雪線の上", 16, CELL)
     img.save(os.path.join(OUT, "building-season.png"), optimize=True)
 
 

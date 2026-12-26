@@ -296,7 +296,7 @@
 
 ## 季節の絵（冬）
 
-決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「季節」。PNG は夏と冬の 2 枚並び（夜の灯りのある物は、その下に `frontimage` のコマの行が足る）で、dat の添字 0・1・3 が左、2 が右。冬の絵は屋根に雪が載った絵で、Blender のモデルが描く（[blender-art.md](blender-art.md)）。添字の並びは `tools/test_town_buildings.py` が検査する。
+決まりはサイトの [建物](https://128-bit-net.github.io/pak256/spec/building) の「季節」。PNG は夏と冬の 2 枚並び（夜の灯りのある物は、その下に `frontimage` のコマの行が足る）で、dat の添字 0 が左（夏）、1 が右（雪）。本体は絵が 2 枚のとき、雪の気候と雪線の上でだけ 1 を使う。暦が冬でも、温帯の低い所は夏の絵のまま。4 枚にすると暦の冬の月にも雪の絵になり、雪の無い道路・駅・地面と合わないので、街・産業・空港の建物はどれも 2 枚にする（[#1286](https://github.com/128-bit-net/pak256/issues/1286)）。冬の絵は屋根に雪が載った絵で、Blender のモデルが描く（[blender-art.md](blender-art.md)）。添字の並びは `tools/test_town_buildings.py` が検査する。
 
 ## 縮尺
 

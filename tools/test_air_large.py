@@ -315,7 +315,7 @@ class LargeStopTest(unittest.TestCase):
             tops = [small.cell_of(sheet.getchannel("A"), row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
             self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
             for i, layout in t["backimage"].items():
-                self.assertEqual(layout[0][0][1][0], {s: f"{stop}.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
+                self.assertEqual(layout[0][0][1][0], {s: f"{stop}.{4 if s == 1 else 3}.{i},0,256" for s in range(2)})
                 for row in (0, 1):
                     under, light = (list(small.cell_of(sheet.getchannel("A"), r, i).tobytes()) for r in (row, row + 3))
                     self.assertGreater(sum(1 for a in light if a), 60, (i, row))
@@ -415,7 +415,7 @@ class HangarWideTest(unittest.TestCase):
             self.assertEqual(picture(key).size, (size[0] * 256, size[1] * 256), key)
 
     def test_references_point_at_drawn_cells(self):
-        """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 4 枚。"""
+        """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 2 枚。"""
         for key, t in self.tables().items():
             small.check_references(self, key, t, picture(key))
             for part in ("backimage", "frontimage"):
@@ -464,7 +464,7 @@ class HangarWideTest(unittest.TestCase):
         口の両脇の壁・屋根・奥を向く口の側は、前の絵が隠す。口の中は後ろの絵（飛行機の下）が埋める。"""
         yf, mw, hm = (small.model_value("hangar_3x3", k) for k in ("W", "MW", "HM"))
         self.assertEqual((mw, hm), (13.2, 17.0))
-        for season in (0, 2):
+        for season in (0, 1):
             for layout, side in enumerate(large.SIDES):
                 front, back = self.whole("frontimage", layout, season), self.whole("backimage", layout, season)
                 near = side in ("s", "e")
@@ -488,7 +488,7 @@ class HangarWideTest(unittest.TestCase):
     def test_far_jamb_is_behind_the_aircraft(self):
         """口が手前の向きでは、口の奥側の縦枠は後ろの絵で、前の絵はそこを抜く（前の絵だと翼の手前に描かれる。#901）。手前側は前の絵。"""
         yf, mw = (small.model_value("hangar_3x3", k) for k in ("W", "MW"))
-        for season in (0, 2):
+        for season in (0, 1):
             for layout, side in enumerate(large.SIDES[:2]):
                 front, back = self.whole("frontimage", layout, season), self.whole("backimage", layout, season)
                 for z in (2.0, 6.0, 10.0, 14.0):
@@ -500,7 +500,7 @@ class HangarWideTest(unittest.TestCase):
     def test_back_shows_only_the_ground_and_the_mouth(self):
         """後ろの絵が前の絵の外に見えるのは、地面と、手前を向いた口の中だけ（ほかに見えると、飛行機が壁や屋根の上に描かれる）。"""
         yf, mw, hm = (small.model_value("hangar_3x3", k) for k in ("W", "MW", "HM"))
-        for season in (0, 2):
+        for season in (0, 1):
             for layout, side in enumerate(large.SIDES):
                 front, back = self.whole("frontimage", layout, season).load(), self.whole("backimage", layout, season).load()
                 for y in range(576):
@@ -517,7 +517,7 @@ class HangarWideTest(unittest.TestCase):
 
     def test_company_colours(self):
         """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く向きは、奥の妻の帯と看板。#901）。道具の絵にもある（#1162）。"""
-        for season in (0, 2):
+        for season in (0, 1):
             for layout in range(4):
                 one, two = company_pixels(self.whole("frontimage", layout, season))
                 self.assertGreater(one, 3000, (season, layout))
@@ -528,7 +528,7 @@ class HangarWideTest(unittest.TestCase):
     def test_winter_roof(self):
         """雪の絵は、屋根が夏より白い。"""
         for layout in range(4):
-            a, b = self.whole("frontimage", layout, 0).load(), self.whole("frontimage", layout, 2).load()
+            a, b = self.whole("frontimage", layout, 0).load(), self.whole("frontimage", layout, 1).load()
             n = sum(1 for y in range(576) for x in range(768) if large.CLEAR not in (a[x, y], b[x, y]) and min(b[x, y]) > 195 and min(b[x, y]) - min(a[x, y]) > 20)
             self.assertGreater(n, 30000, layout)
 

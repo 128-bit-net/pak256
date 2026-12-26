@@ -1,7 +1,7 @@
 """街の建物の絵の検査: 季節の絵の添字（docs/buildings.md の「季節の絵」）、影と敷地・夜の灯り（同じ文書の「影と敷地」。#1010）。
 
-本体は、絵が 4 枚のとき backimage の末尾の添字 0〜3 を夏・秋・冬・春として選ぶ（2 枚だと月の冬には使われない）。
-pak256 の街の建物の絵は 2 枚並び（左 = 夏、右 = 冬）で、夏・秋・春は左、冬だけ右を指す。
+本体は、絵が 2 枚のとき backimage の末尾の添字 1 を雪の気候と雪線の上でだけ使い、ほかは 0 を使う。
+pak256 の街の建物の絵は 2 枚並び（左 = 夏、右 = 雪）で、0 が左、1 が右を指す。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
 """
 import glob
@@ -20,7 +20,7 @@ import shadow  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDINGS = os.path.join(ROOT, "objects", "city", "town_buildings")   # 本社（headquarters/）は test_headquarters.py が見る
 CELL = 256
-SUMMER, AUTUMN, WINTER, SPRING = 0, 1, 2, 3
+SUMMER, WINTER = 0, 1   # 本体は絵が 2 枚のとき、雪の気候と雪線の上でだけ 1（雪）を使う
 
 
 def buildings():
@@ -85,8 +85,8 @@ def season_problems(stem, backimage, cell=CELL):
     problems = []
     for layout in sorted(backimage):
         for seasons in season_dicts(backimage[layout]):
-            if sorted(seasons) != [SUMMER, AUTUMN, WINTER, SPRING]:
-                problems.append(f"季節の添字が 0〜3 の 4 枚でない: {sorted(seasons)}")
+            if sorted(seasons) != [SUMMER, WINTER]:
+                problems.append(f"季節の添字が 0・1 の 2 枚でない（暦の冬にも雪の絵が出る）: {sorted(seasons)}")
                 continue
             for nr, name in seasons.items():
                 want = refname(stem, layout, 1 if nr == WINTER else 0, cell)
@@ -445,11 +445,11 @@ class CheckerSelfTest(unittest.TestCase):
         self.assertEqual((light_pixels(img), lights_off_building(img)), (((1, 0),), 1))
 
     def test_front_missing_layout_fails(self):
-        one = {0: {0: {0: {0: {0: "a.2.0", 1: "a.2.0", 2: "a.2.1", 3: "a.2.0"}}}}}
+        one = {0: {0: {0: {0: {0: "a.2.0", 1: "a.2.1"}}}}}
         self.assertEqual(len(front_problems("a", {0: one}, layouts=2)), 1)
 
     def test_front_winter_on_summer_cell_fails(self):
-        bad = {0: {0: {0: {0: {0: {0: "a.1.0", 1: "a.1.0", 2: "a.1.0", 3: "a.1.0"}}}}}}
+        bad = {0: {0: {0: {0: {0: {0: "a.1.0", 1: "a.1.0"}}}}}}
         self.assertEqual(len(front_problems("a", bad)), 1)
 
     @staticmethod
@@ -457,16 +457,18 @@ class CheckerSelfTest(unittest.TestCase):
         return {0: {0: {0: {0: {0: seasons}}}}}
 
     def test_good_passes(self):
-        good = {0: "a.0.0", 1: "a.0.0", 2: "a.0.1", 3: "a.0.0"}
+        good = {0: "a.0.0", 1: "a.0.1"}
         self.assertEqual(season_problems("a", self.table(good)), [])
 
-    def test_two_images_fail(self):
-        self.assertTrue(season_problems("a", self.table({0: "a.0.0", 1: "a.0.1"})))
+    def test_four_images_fail(self):
+        """4 枚だと暦の冬にも雪の絵が出て、地面と割れる（#1286）。"""
+        self.assertTrue(season_problems("a", self.table({0: "a.0.0", 1: "a.0.0", 2: "a.0.1", 3: "a.0.0"})))
 
     def test_wrong_winter_index_fails(self):
-        for bad in ({0: "a.0.0", 1: "a.0.1", 2: "a.0.0", 3: "a.0.0"},
-                    {0: "a.0.0", 1: "a.0.0", 2: "a.0.1", 3: "a.0.1"},
-                    {0: "a.0.0", 1: "a.0.0", 2: "b.0.1", 3: "a.0.0"}):
+        for bad in ({0: "a.0.1", 1: "a.0.0"},
+                    {0: "a.0.1", 1: "a.0.1"},
+                    {0: "a.0.0", 1: "a.0.0"},
+                    {0: "a.0.0", 1: "b.0.1"}):
             self.assertTrue(season_problems("a", self.table(bad)), bad)
 
     def test_same_winter_picture_fails(self):
@@ -480,9 +482,9 @@ class CheckerSelfTest(unittest.TestCase):
 
     def test_large_cell_is_checked(self):
         """512 のセルは、参照に位置合わせが要り、足元の升より下・左右に絵があれば落ちる。"""
-        good = {0: 'a.0.0,-128,-128', 1: 'a.0.0,-128,-128', 2: 'a.0.1,-128,-128', 3: 'a.0.0,-128,-128'}
+        good = {0: 'a.0.0,-128,-128', 1: 'a.0.1,-128,-128'}
         self.assertEqual(season_problems("a", self.table(good), 512), [])
-        self.assertEqual(len(season_problems("a", self.table({k: v.split(",")[0] for k, v in good.items()}), 512)), 4)
+        self.assertEqual(len(season_problems("a", self.table({k: v.split(",")[0] for k, v in good.items()}), 512)), 2)
         img = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
         img.putpixel((128, 100), (9, 9, 9, 255))     # 升の上（高い屋根）は良い
         self.assertEqual(beside_tile(img, 512, 1), 0)

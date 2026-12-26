@@ -62,7 +62,7 @@ def table(o, script):
     lit = o.get("lit")  # 夜の灯り（docs/blender-art.md）。back の行の下に、同じ並びの front の行がある
     lines += [
         f"dims: {o['w']},{o['h']}",
-        f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0〜3。0・1・3 = 夏、2 = 雪]' if seasons > 1 else ''}。表は {script} が書く",
+        f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0 = 夏、1 = 雪]' if seasons > 1 else ''}。表は {script} が書く",
         "  0:",
     ]
     lines += images(o)
@@ -81,12 +81,12 @@ def images(o, front=False):
         cells = []
         for x in range(o["w"]):
             if seasons > 1:
-                # 本体は季節の絵が 4 枚のとき、冬（季節 2）に 2 番を出し、2 枚だと冬にも 0 番（夏）を出す
-                # （街の建物と同じ並び。docs/buildings.md の「季節の絵（冬）」）。0・1・3 = 夏、2 = 雪
+                # 0 = 夏、1 = 雪。本体は絵が 2 枚のとき、雪の気候と雪線の上でだけ 1 を使う
+                # （街の建物と同じ並び。docs/buildings.md の「季節の絵（冬）」）
                 leaves = []
                 anim = o.get("anim")
                 for p in range(anim["phases"] if front and anim and (x, y) in anim["tiles"] else 1):
-                    refs = [f"{o['key']}.{(seasons * (front + p) + (s == 2)) * o['h'] + y}.{x}" for s in range(4)]
+                    refs = [f"{o['key']}.{(seasons * (front + p) + s) * o['h'] + y}.{x}" for s in range(seasons)]
                     leaves.append("{" + ", ".join(f"{s}: {ref}" for s, ref in enumerate(refs)) + "}")
             else:
                 leaves = [f"{o['key']}.{front * o['h'] + y}.{x}"]
