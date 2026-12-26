@@ -439,6 +439,18 @@ pak256_narrow_oneway
 Narrow Gauge One-way Sign
 pak256_wide_oneway
 Broad Gauge One-way Sign
+pak256_road_traffic_light
+Traffic Light
+pak256_road_oneway
+One-way Sign
+pak256_road_choose
+Choose Stop Sign
+pak256_road_end_of_choose
+End of Choose Area
+pak256_road_private
+Private Road Gate
+pak256_road_min_speed_60
+Minimum Speed 60
 pak256_bus_stop
 Bus Stop
 pak256_truck_stop

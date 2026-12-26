@@ -244,6 +244,7 @@ toolbar[4][5]=buildings(33,1)
 toolbar[4][6]=buildings(34,1)
 toolbar[4][7]=buildings(35,1)
 toolbar[4][8]=general_tool[14],,s,1
+toolbar[4][9]=signs(1)
 
 # ---- 路面電車（pak256 の軌道・架線・信号・車庫・停留所。架線と信号は線路の waytype で並ぶので wayobjs(2)・signs(2)。site/spec/gui.md）----
 toolbar[5][0]=ways(2,7)

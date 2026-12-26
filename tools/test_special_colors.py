@@ -131,6 +131,7 @@ ALLOWED = {
     "objects/signal/rail_signal/rail_presignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/rail_signal/rail_prioritysignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/rail_signal/rail_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/road_sign/road_traffic_light.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 道路の信号機の点いた灯（#1278）
     "objects/signal/tram_signal/tram_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/wide_signal/wide_choosesignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/wide_signal/wide_longblocksignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）

@@ -599,6 +599,18 @@ pak256_narrow_oneway
 狭軌の一方通行の標識
 pak256_wide_oneway
 広軌の一方通行の標識
+pak256_road_traffic_light
+信号機
+pak256_road_oneway
+一方通行の標識
+pak256_road_choose
+停留所の選択の標識
+pak256_road_end_of_choose
+選択の終わりの標識
+pak256_road_private
+私道の門
+pak256_road_min_speed_60
+最低速度 60 の標識
 pak256_bus_stop
 バス停
 pak256_truck_stop

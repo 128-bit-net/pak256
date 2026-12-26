@@ -1,0 +1,17 @@
+# 私道の門（docs/signals.md）。この表は draw_road_sign.py、PNG は ../blender/render_road_signs.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。並びの意味は ../road_sign_layout.py。
+obj: roadsign
+name: pak256_road_private
+copyright: pak256.LongScale チーム
+waytype: road
+is_private: 1
+intro_year: 1900
+cost: 8000
+maintenance: 8000
+icon: "> road_private.1.0"
+cursor: road_private.1.1,0,-140
+image:
+  0: road_private.0.0
+  1: road_private.0.1
+  2: road_private.0.2
+  3: road_private.0.3
