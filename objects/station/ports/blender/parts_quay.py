@@ -1,6 +1,6 @@
 """岸壁の上屋と木箱の細かい部品（#1011）。MIT License。bpy の中だけで読み込む。
 
-描き込みの細かさは運河の車庫（objects/station/depots/blender/canal.py）に合わせる。1px より細い線は作らない（窓の桟だけは車庫と同じく細い）。
+描き込みの細かさは船の車庫（objects/station/depots/blender/canal.py）に合わせる。1px より細い線は作らない（窓の桟だけは車庫と同じく細い）。
 面の名前: front = 水の側、back = 陸の側（向き 2・3 で手前に来る）、end = t の大きい側の妻。t の小さい側の妻は、どの向きでもカメラから見えないので描かない。
 面の上の位置 a は、front・back は t0 から、end は s0 からの距離（m）。d は壁の面から外への距離（m）。
 """
