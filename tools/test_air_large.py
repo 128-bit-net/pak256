@@ -277,7 +277,17 @@ def glow_pixels(img, colors=frozenset({0x57656F, 0x4D4D4D})):
     return sum(n for n, c in img.convert("RGBA").getcolors(1 << 24) if c[3] == 255 and c[0] << 16 | c[1] << 8 | c[2] in colors)
 
 
+STANDS = ("air_stop_large", "air_stop_large_busy")   # 大型の駐機場と、部品入りの別の種類（#1258）
+
+
 class LargeStopTest(unittest.TestCase):
+    def test_busy_stand_has_the_same_values(self):
+        """部品入りは、名前・登場年 1950・コメント・絵の参照のほか、大型の駐機場と同じ（#1258）。"""
+        base, busy = (yaml.safe_load(read(path_of(k, ".yaml"))) for k in STANDS)
+        self.assertEqual((base["intro_year"], busy["intro_year"], busy["name"]), (1900, 1950, "pak256_airport_large_busy"))
+        skip = {"name", "intro_year", "icon", "cursor", "backimage"}
+        self.assertEqual({k: v for k, v in busy.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip})
+
     def test_yaml_is_what_the_script_writes(self):
         for key in large.STOPS:
             self.assertEqual(read(path_of(key, ".yaml")), large.stop_table(key), key)
@@ -297,78 +307,84 @@ class LargeStopTest(unittest.TestCase):
 
     def test_night_lights(self):
         """夜の灯りは、駅（tools/test_air.py）と同じ形で、4 つの向きと雪の全部にある。照明塔の灯具は、後ろの絵の置き換え（#964）。"""
-        t = yaml.safe_load(read(path_of("air_stop_large", ".yaml")))
-        self.assertEqual(t["height_clearance"], 1)   # 本体の決め方（一番上の行の高さ 64px ごとに 1 段）で、昼の絵から出る値
-        with Image.open(path_of("air_stop_large", ".png")) as im:
-            sheet = im.convert("RGBA")
-        tops = [small.cell_of(sheet.getchannel("A"), row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
-        self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
-        for i, layout in t["backimage"].items():
-            self.assertEqual(layout[0][0][1][0], {s: f"air_stop_large.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
-            for row in (0, 1):
-                under, light = (list(small.cell_of(sheet.getchannel("A"), r, i).tobytes()) for r in (row, row + 3))
-                self.assertGreater(sum(1 for a in light if a), 60, (i, row))
-                self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
-                self.assertGreater(glow_pixels(small.cell_of(sheet, row, i), {0xC9C9C9}), 20, (i, row))
+        for stop in STANDS:
+            t = yaml.safe_load(read(path_of(stop, ".yaml")))
+            self.assertEqual(t["height_clearance"], 1)   # 本体の決め方（一番上の行の高さ 64px ごとに 1 段）で、昼の絵から出る値
+            with Image.open(path_of(stop, ".png")) as im:
+                sheet = im.convert("RGBA")
+            tops = [small.cell_of(sheet.getchannel("A"), row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
+            self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
+            for i, layout in t["backimage"].items():
+                self.assertEqual(layout[0][0][1][0], {s: f"{stop}.{4 if s == 2 else 3}.{i},0,256" for s in range(4)})
+                for row in (0, 1):
+                    under, light = (list(small.cell_of(sheet.getchannel("A"), r, i).tobytes()) for r in (row, row + 3))
+                    self.assertGreater(sum(1 for a in light if a), 60, (i, row))
+                    self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
+                    self.assertGreater(glow_pixels(small.cell_of(sheet, row, i), {0xC9C9C9}), 20, (i, row))
 
     def test_winter_stand(self):
         """雪の行は、夏の行より白い所がある。"""
-        for layout in range(4):
-            sheet = picture("air_stop_large")
-            n = whiter_pixels(small.cell_of(sheet, 0, layout), small.cell_of(sheet, 1, layout))
-            self.assertGreater(n, 300, layout)
+        for stop in STANDS:
+            for layout in range(4):
+                sheet = picture(stop)
+                n = whiter_pixels(small.cell_of(sheet, 0, layout), small.cell_of(sheet, 1, layout))
+                self.assertGreater(n, 300, layout)
 
     def test_stand_stays_in_the_tile(self):
         """停留所の絵は自分の升の中（周りの升へはみ出すと、帯の境目で切れる。#501）。
         升の手前の 2 辺より下に画素が無く、舗装は升の菱形をちょうど埋める（空の画素も、外の画素も無い）。"""
-        for row in (0, 1):
-            for layout in range(4):
-                px = small.cell_of(picture("air_stop_large"), row, layout).load()
-                for y in range(256):
-                    for x in range(256):
-                        u, v = small.tile_uv(x, y)
-                        if 0.01 <= u <= 0.99 and 0.01 <= v <= 0.99:
-                            self.assertNotEqual(px[x, y], large.CLEAR, (row, layout, x, y))
-                        elif u > 1.01 or v > 1.01:
-                            self.assertEqual(px[x, y], large.CLEAR, (row, layout, x, y))
+        for stop in STANDS:
+            for row in (0, 1):
+                for layout in range(4):
+                    px = small.cell_of(picture(stop), row, layout).load()
+                    for y in range(256):
+                        for x in range(256):
+                            u, v = small.tile_uv(x, y)
+                            if 0.01 <= u <= 0.99 and 0.01 <= v <= 0.99:
+                                self.assertNotEqual(px[x, y], large.CLEAR, (row, layout, x, y))
+                            elif u > 1.01 or v > 1.01:
+                                self.assertEqual(px[x, y], large.CLEAR, (row, layout, x, y))
 
     def test_paving_joins_the_apron_without_a_seam(self):
         """升の手前の 2 辺に沿う舗装の色が、周りのエプロン（CONCRETE）と同じ（夏と雪。雪の絵でも舗装は除雪した色。#901）。"""
-        for row in (0, 1):
-            for layout in range(4):
-                px = small.cell_of(picture("air_stop_large"), row, layout).load()
-                for edge_u in (True, False):
-                    got = []
-                    for i in range(8, 93):
-                        t = i / 100
-                        u, v = (0.985, t) if edge_u else (t, 0.985)
-                        c = px[small.point(u, v)]
-                        if large.apron_colour(u, v) == large.CONCRETE and min(abs(t * 3 % 1), abs(1 - t * 3 % 1)) > 0.06 and not small.is_line(c):
-                            got.append(c)
-                    self.assertGreater(len(got), 40)
-                    for m, w in zip(mean(got), large.CONCRETE):
-                        self.assertAlmostEqual(m, w, delta=4, msg=(row, layout, edge_u))
+        for stop in STANDS:
+            for row in (0, 1):
+                for layout in range(4):
+                    px = small.cell_of(picture(stop), row, layout).load()
+                    for edge_u in (True, False):
+                        got = []
+                        for i in range(8, 93):
+                            t = i / 100
+                            u, v = (0.985, t) if edge_u else (t, 0.985)
+                            c = px[small.point(u, v)]
+                            if large.apron_colour(u, v) == large.CONCRETE and min(abs(t * 3 % 1), abs(1 - t * 3 % 1)) > 0.06 and not small.is_line(c):
+                                got.append(c)
+                        self.assertGreater(len(got), 40)
+                        for m, w in zip(mean(got), large.CONCRETE):
+                            self.assertAlmostEqual(m, w, delta=4, msg=(row, layout, edge_u))
 
     def test_stop_mark_is_at_the_centre(self):
         """胴の真ん中が止まる所の印は、どの向きでも升の中央にあり、誘導の線はそこで終わる（#1221）。"""
-        self.assertEqual(small.model_value("air_stop_large", "REF"), large.REF_ALONG)
-        self.assertEqual(large.REF_ALONG, 0.5)
-        for row in (0, 1):
-            for layout, side in enumerate(large.SIDES):
-                px = small.cell_of(picture("air_stop_large"), row, layout).load()
-                at = lambda along, across: px[small.point(*large.da.from_open(side, along, across))]
-                self.assertTrue(small.is_line(at(0.5, 0.60)), (row, side))
-                self.assertFalse(small.is_line(at(0.97, 0.60)), (row, side))
-                self.assertTrue(small.is_line(at(0.2, 0.5)) and small.is_line(at(0.4, 0.5)), (row, side))
-                self.assertFalse(small.is_line(at(0.75, 0.5)), (row, side))
+        for stop in STANDS:
+            self.assertEqual(small.model_value("air_stop_large", "REF"), large.REF_ALONG)
+            self.assertEqual(large.REF_ALONG, 0.5)
+            for row in (0, 1):
+                for layout, side in enumerate(large.SIDES):
+                    px = small.cell_of(picture(stop), row, layout).load()
+                    at = lambda along, across: px[small.point(*large.da.from_open(side, along, across))]
+                    self.assertTrue(small.is_line(at(0.5, 0.60)), (row, side))
+                    self.assertFalse(small.is_line(at(0.97, 0.60)), (row, side))
+                    self.assertTrue(small.is_line(at(0.2, 0.5)) and small.is_line(at(0.4, 0.5)), (row, side))
+                    self.assertFalse(small.is_line(at(0.75, 0.5)), (row, side))
 
     def test_company_colours(self):
-        for row in (0, 1):
-            for layout in range(4):
-                one, two = company_pixels(small.cell_of(picture("air_stop_large"), row, layout))
-                self.assertGreater(one, 200, (row, layout))
-                self.assertGreater(two, 60, (row, layout))
-        self.assertTrue(all(company_pixels(small.cell_of(picture("air_stop_large"), 2, 0))))   # 道具の絵にも両方ある（#1162）
+        for stop in STANDS:
+            for row in (0, 1):
+                for layout in range(4):
+                    one, two = company_pixels(small.cell_of(picture(stop), row, layout))
+                    self.assertGreater(one, 200, (row, layout))
+                    self.assertGreater(two, 60, (row, layout))
+            self.assertTrue(all(company_pixels(small.cell_of(picture(stop), 2, 0))))   # 道具の絵にも両方ある（#1162）
 
 
 class HangarLightTest(unittest.TestCase):
@@ -556,7 +572,7 @@ class HangarWideTest(unittest.TestCase):
         for key in large.BUILDINGS:
             sheet = picture(key)
             self.assertTrue(badged(small.cell_of(sheet, max(large.BUILDINGS[key]["length"], large.BUILDINGS[key]["width"]), 0)), key)
-        for key, row in (("air_stop_large", 2), ("hangar_3x3", 6), ("hangar_3x3_bay", 2)):
+        for key, row in (("air_stop_large", 2), ("air_stop_large_busy", 2), ("hangar_3x3", 6), ("hangar_3x3_bay", 2)):
             self.assertTrue(badged(small.cell_of(picture(key), row, 0)), key)
 
     def test_mouth_is_empty_and_in_the_middle_of_its_side(self):
