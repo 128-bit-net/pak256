@@ -57,7 +57,7 @@ def straight_pos(direction):
     """直線の絵の柱の位置 (u, v)。進む向き direction の右、出口の側の角。
 
     曲がりの升にもこの絵が出る（斜めの道でない曲がり）ので、進む向きの位置も中心から POST_M にする
-    （0.36 タイルでは、市街の道の曲がりの内側の角で、柱が車道にかかった）。
+    （0.36 タイルより重なりが小さい。内側の角は車道の中なので、重なりは残る）。
     """
     _, axis, plus, near = DIRS[direction]
     c = HI if near else LO
