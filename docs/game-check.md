@@ -851,7 +851,7 @@ python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポ
 python -X utf8 tools/checkmap.py --plan --version plan
 ```
 
-- 置く物は `build.py` が組む `objects/`・`infra/` の dat から拾う。物を足しても道具は直さなくてよい。置き方も、置かない理由も無い種類（`obj=`）が増えると失敗する（`PLACED`・`EXCLUDED`）。
+- 置く物は `build.py` が組む `objects/`・`infra/` の dat から拾う。物を足しても道具は直さなくてよい。置き方も、置かない理由も無い種類（`obj=`）が増えると失敗する（`PLACED`・`EXCLUDED`）。口の升が空く建物（3×3 の格納庫）は、同じ名前に `_bay` が付く車庫をその升に置く。対応する車庫が無いと「置けなかった物」になる（[#1254](https://github.com/128-bit-net/pak256/issues/1254)）。
 - `--plan` はゲームを起動せず、一覧だけを作る（置けない理由のうち、dat から分かる物はここで出る）。
 - `--prev <前の版のタグ>` を渡すと、前の版に無い物・dat や絵が変わった物を「00」の区画にも並べる。タグが手元に無ければ `git fetch origin tag <タグ>`。
 - `--shots` は全体の見渡し（`overview.png`・雪の側は `overview_snow.png`。引いた画面をつなぎ合わせた 1 枚）と区画ごとの画面も撮る。区画の番号を渡すと（`--shots 00 48 c5`。`c1`〜`c8` は下の組み合わせの区画、`crossing` は踏切の区画の全部）、その区画の画面だけを撮る（見渡しは撮らない）。`--pak <フォルダ>` は組んだ pak の代わりに入れる（配布の zip を展開した `pak256/` など）。`--no-build` は組み直さない（組んだ直後だけ）。一覧はいつもこのリポジトリの dat から作るので、`--pak` で配布の zip を確かめるときは同じ版をチェックアウトして流す。

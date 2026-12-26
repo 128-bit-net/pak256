@@ -15,6 +15,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 時計塔: 角に付け柱、中ほどに帯、上に蛇腹、+y と +x の面に時計（暗い縁・淡い文字盤 径 0.9m・針 2 本。字は描かない）。
   屋根は四角錐で、瓦の段を形で作る（段 0.5m・浮き 0.12m）。
   避雷針・旗は描かない（細い）。
+- 細部（#1244。add_fittings）: 天窓 2・煙突 2・屋上の継ぎ目 3・2〜3 階の間の帯・角の石積み・旗ざお（旗は掛けない）。
 - 夜の灯り（tools/lights.py）は、一部の部屋の窓（LIT）と、時計の文字盤（本社の時計と同じ dial。昼の色は打ち消して変えない。針と縁は光らせない。#1028）。
 - 冬は、屋上の面・笠木・室外機・塔の屋根・ポーチの屋根に雪を載せる。壁・窓・柱は夏と同じ。
 """
@@ -22,7 +23,7 @@ import random
 
 import bpy
 
-from common import box, light_mat, mat
+from common import box, cyl, light_mat, mat
 from parts import bmat, decal_mat, flat_shade_caps, light_window, shrub, snow_mat, wbox, window_cur
 from parts_industrial import downpipe
 from parts_town_b import parapet_ring, roof_snow, roof_unit
@@ -52,6 +53,13 @@ ROOF_DROP = 0.1                         # 塔の屋根の軒を壁の上端よ�
 ROOF_RISE = 2.0 + ROOF_DROP             # 塔の屋根の高さ（頂点は今の絵の 20.2m）
 CLOCK_Z, CLOCK_R = 16.5, 0.9            # 時計の中心の高さ・文字盤の半径（径 1.8m、256 で約 10×12px。時計として一番はっきり読めた。半径 0.45m は丸い通気口にも見えた）
 UNITS = ((5.0, -5.2), (6.6, -5.2))      # 屋上の室外機
+# 屋上と壁の細部（#1244）。煙突は、上の奥の角が屋上の縁の奥の線を越えない位置に置く（輪郭を変えない）
+SKYLIGHTS = ((3.4, 2.4), (7.2, 2.4))    # 天窓の中心
+SKY_W, SKY_D, SKY_H = 2.0, 1.4, 0.5     # 天窓の幅（x）・奥行き（y）・立ち上がり
+CHIMNEYS = ((-8.6, -0.5), (9.6, 0.6))   # 煙突の中心
+CHIM_W, CHIM_H = 0.9, 1.6               # 煙突の幅・屋上からの高さ
+POLE = (1.83, 7.0, 4.0, 0.15)           # 旗ざお（x・y・高さ・半径）。玄関の真上、屋上の縁のすぐ内側。先が塔に掛からない高さ
+SEAMS = (-6.7, -0.7, 5.3)               # 屋上の防水の継ぎ目（x）
 # 階ごとのカーテン: (材質の番号, 掛け方の並び)。1 階 = 事務室（ブラインドを上から）、2 階 = 議場（厚いカーテンを両側）、3 階 = まちまち
 FLOORS = {0: (0, ("top", "top", "open", "top", "left")),
           1: (1, ("left", "right", "left", "right", "open")),
@@ -200,6 +208,8 @@ def build(variant):
         roof_unit(P, ux, uy, ZR, mech, dark, flat)
     flat_shade_caps(flat)
 
+    add_fittings(P, dict(wall=wall, trim=trim))
+
     if variant == "winter":
         snow = snow_mat(P)
         roof_snow(P, x0, x1, y0, y1, 0.0, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow,
@@ -211,3 +221,52 @@ def build(variant):
         slab_y("porchSnowR", P, px1 + ov - 0.02, zp - ov * k + 0.02 + th, ea, zp + 1.0 + 0.02 + th, y1 + 0.02, py1 + ov - 0.02,
                0.16, snow)
     return P
+
+
+# ---------- 屋上と壁の細部（#1244） ----------
+def add_fittings(P, m):
+    """天窓 2・煙突 2・屋上の継ぎ目 3・2〜3 階の間の帯 1・角の石積み 4・旗ざお 1（旗は掛けない）"""
+    x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+
+    # 2〜3 階の間の帯（1〜2 階の間の帯より細く浅い）
+    zb = BASE + 2 * FL - 0.1
+    box("string2", x0 - 0.11, x1 + 0.11, y0 - 0.11, y1 + 0.11, zb, zb + 0.2, m["trim"], parent=P)
+
+    # 角の石積み: 付け柱の面に、少し暗い石を 1 つおきに（高さ 0.7m、間 0.55m）。付け柱より 0.015m だけ出す（輪郭を変えない）
+    block = bmat("th_block", tuple(0.8 * c for c in (0.62, 0.58, 0.49)), P, rough=0.85, spec=0.2, noise=(2, 0.05))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            xs, ys = sorted((sx * (W / 2 - 0.69), sx * (W / 2 + 0.095))), sorted((sy * (D / 2 - 0.69), sy * (D / 2 + 0.095)))
+            for f in range(3):
+                for k in range(3):
+                    z = BASE + f * FL + 0.25 + 1.25 * k
+                    if z + 0.7 < CORNICE[0]:
+                        box("block", *xs, *ys, z, z + 0.7, block, parent=P)
+
+    # 屋上の継ぎ目: 防水の面と同じむらで、色だけ薄く暗い帯
+    seam = bmat("th_seam", tuple(0.8 * c for c in (0.17, 0.165, 0.15)), P, rough=0.85, noise=(0.8, 0.10), noise2=(0.35, 0.14, 0.44, 0.56))
+    for x in SEAMS:
+        box("seam", x - 0.12, x + 0.12, y0 + PAR_T, y1 - PAR_T, ZR - 0.01, ZR + 0.012, seam, parent=P)
+
+    # 天窓: 立ち上がりと枠の上に、ガラスを 1 枚。冬もガラスは出したまま（下の部屋の熱で雪が残らない。雪を載せると暗い帯だけが残り、天窓に見えない）
+    glass = bmat("th_skyglass", (0.13, 0.17, 0.20), P, rough=0.25)
+    for x, y in SKYLIGHTS:
+        a0, a1, b0, b1, z = x - SKY_W / 2, x + SKY_W / 2, y - SKY_D / 2, y + SKY_D / 2, ZR + SKY_H
+        box("skycurb", a0, a1, b0, b1, ZR - 0.01, z, m["trim"], parent=P)
+        box("skyglass", a0 + 0.2, a1 - 0.2, b0 + 0.2, b1 - 0.2, z - 0.1, z + 0.03, glass, parent=P)
+
+    # 煙突: 壁と同じ漆喰の角柱・笠石・口
+    pot = bmat("th_pot", (0.06, 0.06, 0.06), P, rough=0.8)
+    r = CHIM_W / 2
+    for x, y in CHIMNEYS:
+        box("chimney", x - r, x + r, y - r, y + r, ZR - 0.01, ZR + CHIM_H - 0.2, m["wall"], parent=P)
+        box("chimcap", x - r - 0.1, x + r + 0.1, y - r - 0.1, y + r + 0.1, ZR + CHIM_H - 0.21, ZR + CHIM_H, m["trim"], parent=P)
+        box("chimpot", x - 0.28, x + 0.28, y - 0.28, y + 0.28, ZR + CHIM_H - 0.01, ZR + CHIM_H + 0.03, pot, parent=P)
+
+    # 旗ざお: 台と丸い棒
+    px, py, ph, pr = POLE
+    pole = bmat("th_pole", (0.50, 0.50, 0.48), P, rough=0.5)
+    box("polebase", px - 0.35, px + 0.35, py - 0.35, py + 0.35, ZR - 0.01, ZR + 0.4, m["trim"], parent=P)
+    rod = cyl("pole", px, py, ZR + 0.4 + (ph - 0.4) / 2, pr, ph - 0.4, "z", pole, verts=16, parent=P)
+    rod.visible_shadow = False      # 影は屋上を横切る 1px の線になるので落とさない
+    flat_shade_caps([rod])

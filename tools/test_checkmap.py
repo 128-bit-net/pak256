@@ -231,7 +231,16 @@ class CallTest(unittest.TestCase):
     def test_extension_passes_direction_and_footprint(self):
         ext = item("house", "building", type="extension", dims="2,1,4")
         calls = self.calls(ext, base_items() + [ext])
-        self.assertEqual([c.split(", {y2}, ")[1] for c in calls], ["4, 2, 1)", "2, 1, 2)", "1, 2, 1)", "8, 1, 2)"])
+        self.assertEqual([c.split(", {y2}, ")[1] for c in calls],
+                         ["4, 2, 1, null)", "2, 1, 2, null)", "1, 2, 1, null)", "8, 1, 2, null)"])
+
+    def test_extension_places_its_bay_depot(self):
+        ext = item("house", "building", type="extension", dims="3,3,4")
+        bay = item("house_bay", "building", type="depot")
+        calls = self.calls(ext, base_items() + [ext, bay])
+        self.assertEqual(len(calls), 4)
+        for call in calls:
+            self.assertTrue(call.endswith(', "house_bay")'), call)
 
     def test_city_building_shows_all_eight_layouts(self):
         house = item("house", "building", "", type="res", dims="1,1,8")

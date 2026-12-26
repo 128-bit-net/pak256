@@ -12,7 +12,9 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   +x の妻は各階に窓 3 つ（今の位置）。窓は引き違いで、窓ごとにカーテンの掛け方と色（2 色）を種で選ぶ（parts.window_cur）。
 - 屋上はパラペット（笠木付き。角で箱を重ねない）・防水の面（水の染みの大きな斑）・塔屋・高架水槽（設備は少なめ）。
 - 汚れは縦の面だけ（材質の雨だれと、+x の窓の下の染み）。1 階の前に植え込み、妻の前に室外機。
-- 冬は、屋上の面・パラペットの上・塔屋と水槽の上・玄関の庇に雪。壁・窓・バルコニーは夏と同じ。
+- 2 階から上のバルコニーは、戸境の手前に小口（幅 0.30m）を立てて住戸の区切りを見せ、室外機と、夏だけ白と灰の洗濯物を 2 か所に置く。
+  手すりや窓に布は掛けない。屋上の室外機は台に載せる。水槽から管を引く（番号 2 は無し）。（#1244）
+- 冬は、屋上の面・パラペットの上・塔屋と水槽の上・玄関の庇に雪。壁・窓・バルコニーは、洗濯物を除いて夏と同じ。
 - 裏（-y）と裏側の妻（-x）は、番号 1〜3 だけに作る（番号 0 では見えない）: 裏は平らな壁に台所と浴室の窓、屋上より高く張り出す階段室と勝手口。
 - 番号 4〜7 は角の形（corner_block）: 角を 45° に落とした L 字。+y の道の側は 5 階で引っ込んだバルコニー、+x の道の側は 4 階で屋上テラス。
   角の 45° の面に玄関と階段の窓の帯。中庭の 2 面は、階段室の張り出しと、張り出すバルコニーの列で変える。
@@ -82,6 +84,19 @@ LIT = {("+y", 1, 0): "warm", ("+y", 1, 2): "warm", ("+y", 1, 3): "warm_dim",
        ("+y", 3, 0): "warm", ("+y", 3, 5): "warm", ("+y", 4, 1): "warm",
        ("+x", 1, 1): "warm", ("+x", 3, 0): "warm_dim", ("+x", 4, 2): "warm"}
 
+# ベランダの小物 {番号: ((階, 柱間, 種類), ...)}（#1244）。wash = 竿の洗濯物（白と灰の 2 枚。冬は出さない）、ac = 窓の脇の壁の金具に載せた室外機。
+# 灯る窓（LIT・LIT_CORNER）の柱間には置かない。番号ごとに位置を変え、向かい合う棟が同じ模様に見えないようにする
+LOGGIA_ITEMS = {
+    0: ((3, 2, "wash"), (1, 4, "wash"), (4, 2, "ac"), (1, 1, "ac")),
+    1: ((3, 3, "wash"), (1, 5, "wash"), (4, 3, "ac"), (2, 2, "ac")),
+    4: ((3, 0, "wash"), (1, 2, "wash"), (3, 3, "ac")),
+    5: ((4, 3, "wash"), (2, 2, "wash"), (4, 1, "ac")),
+}
+# ベランダの無い面の室外機 {番号: (面, 壁の位置, 面に沿った位置, 階)}。1 台だけ、窓と窓の間の壁に置く（窓の下だと、縮小で窓とつながって汚れに見える）
+WALL_UNIT = {2: ("-x", -W / 2, 4.86, 2), 3: ("+x", W / 2, 2.0, 2), 6: ("-x", CO, 8.15, 2), 7: ("+x", CE, -4.8, 3)}
+ROOF_UNITS = ((-1.6, 3.0), (1.0, 3.0))       # 屋上の室外機（番号 0〜3）
+STAND = 0.25                                # 屋上の室外機の台の高さ（冬の屋上の雪の厚さ。低いと雪に埋まって三角の点に見える）
+
 
 def build(variant):
     season, n = turns.split(variant)
@@ -92,6 +107,7 @@ def build(variant):
         corner_block(P, m, winter)
     else:
         straight_block(P, m, winter, n)
+    add_fittings(P, m, winter, n)
     return turns.turn(P, n)
 
 
@@ -422,7 +438,7 @@ def corner_roof(P, m, winter, tall, low, h5, h4):
     flat, units = [], ((3.0, -4.2), (4.6, -4.2))
     fan = bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
     for x, y in units:
-        roof_unit(P, x, y, z4, m["trim"], fan, flat)
+        raised_unit(P, m, x, y, z4, fan, flat, winter)
     flat_shade_caps(flat)
     if winter:
         snow = snow_mat(P)
@@ -430,5 +446,72 @@ def corner_roof(P, m, winter, tall, low, h5, h4):
         snow_cap("snowTank", P, 3.8, 6.2, -9.0, -7.0, z4 + 2.0, 0.15, snow, inset=0.04)
         for x in stacks:
             snow_cap("snowStack", P, x - 0.8, x + 0.8, 4.3, 5.5, z5 + 1.45, 0.13, snow, inset=0.04)
-        for x, y in units:
-            snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, z4 + 0.79, 0.12, snow)
+
+
+# ---------- ベランダと屋上の細部（#1244） ----------
+def add_fittings(P, m, winter, n):
+    """ベランダの仕切りの小口・洗濯物・室外機と、屋上の室外機・水槽の台と管"""
+    corner = turns.is_corner(n)
+    m["unit"] = bmat("a_unit", (0.60, 0.60, 0.57), P, rough=0.5)
+    m["unitfan"] = bmat("a_unitfan", (0.27, 0.27, 0.26), P, rough=0.8)   # 壁の室外機の吹き出し。暗いと、縮小で黒い点に見える
+    if n in LOGGIA_ITEMS:
+        x0, x1, y1, bays = (CO, CLX, CE, CLB) if corner else (-W / 2, W / 2, D / 2, BAYS)
+        loggia_fittings(P, m, winter, x0, (x1 - x0) / bays, y1, bays, 1 if n % 4 == 0 else -1, LOGGIA_ITEMS[n])
+    if n in WALL_UNIT:
+        side, p, a, f = WALL_UNIT[n]
+        wall_unit(P, m, side, p, a, FL * f + 0.02)
+    if not corner:
+        flat, fan = [], bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
+        for x, y in ROOF_UNITS:
+            raised_unit(P, m, x, y, H + 0.08, fan, flat, winter)
+        flat_shade_caps(flat)
+    tank_fittings(P, m, winter, n, corner)
+
+
+def loggia_fittings(P, m, winter, x0, bay, y1, bays, near, items):
+    """near: カメラに近い側（+1 = +x）。手前の物は奥の壁の near と逆の側を隠すので、仕切りの小口は near の側へ太らせ、窓に掛けない"""
+    for f in range(1, NF):
+        for k in range(1, bays):   # 小口 0.30m（約 1.5px）。隔て板（0.12m）だけだと、手前から仕切りが見えない
+            a, b = sorted((x0 + bay * k - 0.07 * near, x0 + bay * k + 0.23 * near))
+            box("finface", a, b, y1 - 0.22, y1 - 0.03, FL * f + 1.09, FL * (f + 1) - 0.19, m["wall"], parent=P)
+    cloth = (bmat("a_cloth", (0.70, 0.70, 0.67), P, rough=0.95, spec=0.1), bmat("a_cloth2", (0.46, 0.47, 0.47), P, rough=0.95, spec=0.1))
+    for f, i, kind in items:
+        a, z = x0 + bay * (i + 0.5), FL * f
+        if kind == "ac":   # 奥の壁の中ほど（奥の壁は、上の階の床に隠れて下から 2.0m までしか見えない）
+            wall_unit(P, m, "+y", y1 - BD, a - 1.3 * near, z + 1.3)
+        elif not winter:
+            for k in (0, 1):   # 2 枚とも幅 3px より広く、すき間を空けない
+                c0 = a - 0.3 * near - 0.72 + 0.72 * k
+                box("wash", c0, c0 + 0.72, y1 - 0.5, y1 - 0.44 + 0.02 * k, z + (1.1 if k else 1.4), z + 2.2, cloth[(k + i) % 2], parent=P)
+
+
+def wall_unit(P, m, side, p, a, z):
+    """壁の金具に載せた室外機（0.84×0.36×0.62m）"""
+    wbox(P, side, p, a - 0.42, a + 0.42, 0.06, 0.42, z, z + 0.62, m["unit"], name="hac")
+    wbox(P, side, p, a - 0.26, a + 0.18, 0.42, 0.44, z + 0.09, z + 0.53, m["unitfan"], name="hacfan")
+
+
+def raised_unit(P, m, x, y, z, fan, flat, winter):
+    """台に載せた屋上の室外機。胴は屋上の雪より暗い灰にして、冬も箱に見えるようにする"""
+    body = bmat("a_roofunit", (0.50, 0.50, 0.48), P, rough=0.5)
+    box("rustand", x - 0.42, x + 0.42, y - 0.32, y + 0.32, z - 0.01, z + STAND, m["conc"], parent=P)
+    roof_unit(P, x, y, z + STAND, body, fan, flat)
+    if winter:
+        snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, z + STAND + 0.79, 0.12, snow_mat(P))
+
+
+def tank_fittings(P, m, winter, n, corner):
+    """水槽の台の下の広い縁と、画面の左に見える面を下りて短く走り、立ち上がりの箱に入る管（冬は横の管が雪の下）。
+    番号 2 は管が階段室の陰から端だけ出るので、縁だけにする"""
+    z, (tx0, tx1, ty0, ty1) = (FL * CF4 + 0.08, (3.8, 6.2, -9.0, -7.0)) if corner else (H + 0.08, (2.8, 5.0, -3.6, -1.6))
+    box("tankcurb", tx0 - 0.5, tx1 + 0.5, ty0 - 0.5, ty1 + 0.5, z - 0.02, z + 0.2, m["gut"], parent=P)
+    if n == 2:
+        return
+    side = turns.seen(n)[0]
+    p = {"+x": tx1, "-x": tx0, "+y": ty1, "-y": ty0}[side]
+    a = (ty0 + ty1) / 2 if side[1] == "x" else (tx0 + tx1) / 2
+    wbox(P, side, p, a - 0.12, a + 0.12, 0.02, 0.26, z + 0.2, z + 1.7, m["gut"], name="tankpipe")
+    wbox(P, side, p, a - 0.12, a + 0.12, 0.26, 1.0, z + 0.21, z + 0.42, m["gut"], name="tankrun")
+    wbox(P, side, p, a - 0.3, a + 0.3, 0.9, 1.5, z - 0.01, z + 0.6, m["cap"], name="pipebox")
+    if winter:
+        wbox(P, side, p, a - 0.27, a + 0.27, 0.93, 1.47, z + 0.6, z + 0.7, snow_mat(P), name="snowPipebox")

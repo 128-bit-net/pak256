@@ -399,10 +399,12 @@ def plan_item(item, items):
             stop = building(items, "stop", wt)
             why = need(car, "道") or need(stop, "付属先の停留所")
             w, h = (int(v) for v in item["keys"].get("dims", "1,1").split(",")[:2])
+            # 口の升が空く建物（3×3 の格納庫）は、同じ名前に _bay が付く車庫を空いた升に置く（#1254）
+            bay = next((i["name"] for i in items if i["obj"] == "building" and i["type"] == "depot" and i["name"] == name + "_bay"), None)
             calls = []
             for r in range(min(4, layouts(item))):
                 size = f"{h}, {w}" if r % 2 else f"{w}, {h}"
-                call = f"check_extension({q(name)}, {q(car)}, {q(stop)}, {{x}}, {{y2}}, {EXTENSION_RIBI[r]}, {size})"
+                call = f"check_extension({q(name)}, {q(car)}, {q(stop)}, {{x}}, {{y2}}, {EXTENSION_RIBI[r]}, {size}, {q(bay)})"
                 calls.append((facing(item, r), None if why else call, why))
             return calls
         if typ in WATER_BUILDINGS:
