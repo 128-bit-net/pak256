@@ -176,7 +176,7 @@ class ComboWiringTest(unittest.TestCase):
                         return "1" if self.paused else "0"
                     if "debug.pause()" in code:  # 本体の pause は止めるだけ
                         self.paused = True
-                    elif "set_game_speed" in code:
+                    elif "set_game_speed(1)" in code:
                         self.paused = False
                     else:
                         self.during.append(self.paused)
