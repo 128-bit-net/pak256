@@ -144,16 +144,16 @@ class Deck:
     def lids(self, arms):
         """つながる南・東の辺で、水面より下の端の面（日陰で暗い）を抜く板。橋の端と高架の道は、地面の道より後に描かれるので、
         辺の外へ OVER 出した分の端の面が、隣の地上の運河の水の上に暗い線で残る"""
-        obs, at = [], T + OVER + 0.01
+        obs, at = [], T + OVER + 0.005  # 端の面に付ける。離すと、手前の側の壁の端まで斜めに隠れて、継ぎ目に切れ目ができる
         for d in arms:
             if d not in "se":
                 continue
             x, y = SIDES[d]
-            across = (-OUT - 0.02, OUT + 0.02)
-            box = (at, at + 0.01, *across) if x else (*across, -at - 0.01, -at)
-            ob = self.box("lid_end", *box, SOFFIT, 0.0, self.pier)
-            ob.is_holdout, ob.visible_shadow = True, False
-            obs.append(ob)
+            for half, z0, z1 in ((OUT, -EDGE_D, 0.0), (BODY, SOFFIT, -EDGE_D)):  # 床の縁と、その下の水槽
+                box = (at, at + 0.002, -half, half) if x else (-half, half, -at - 0.002, -at)
+                ob = self.box("lid_end", *box, z0, z1, self.pier)
+                ob.is_holdout, ob.visible_shadow = True, False
+                obs.append(ob)
         return obs
 
     # ------------------------------------------------------------ 橋（東西の橋として作り、turned が回す）

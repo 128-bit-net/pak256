@@ -7,6 +7,7 @@ import json
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -95,6 +96,16 @@ class LayoutTest(unittest.TestCase):
         for n, title, x, y in checkmap.combos():
             self.assertIn(f"function combo_{n}(x, y)", nut)
             self.assertIn(f"combo_{n}({x}, {y})", checkmap.combo_code("", ["a"], n, title, x, y))
+
+
+class ComboCodeLengthTest(unittest.TestCase):
+    def test_combo_code_fits_in_the_windows_command_line(self):
+        with open(checkmap.NUT, encoding="utf-8") as f:
+            lib = f.read()
+        for n, title, x, y in checkmap.combos():
+            code = checkmap.combo_code(lib, ["x" * 32] * checkmap.COMBO_HOUSE_COUNT, n, title, x + checkmap.SNOW_DX, y)
+            # 上限は 32767 字。クライアントのパスと他の引数の分の余りを残す
+            self.assertLess(len(subprocess.list2cmdline([code])), 31500, n)
 
 
 class ComboShotTest(unittest.TestCase):

@@ -3,10 +3,10 @@
   "base": "ami_canal",
   "pier": {
     "base": "ami_pier_road",
-    "offset": 10.5
+    "offset": 10.2
   },
   "pier_box": [
-    3.2,
+    2.6,
     2.0
   ],
   "look": "stone",
