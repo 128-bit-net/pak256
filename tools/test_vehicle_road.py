@@ -42,6 +42,10 @@ class TestBoxTrucks(unittest.TestCase):
         "pak256_steel_truck": ("steel_truck", None, "Stahl"),  # 分類 0（専用）の貨物なので、積んだ絵は 1 つ（#1185）
         "pak256_log_truck_2": ("log_truck_2", ("Holz", "Bretter"), "Holz"),
         "pak256_furniture_truck_2": ("furniture_truck_2", None, "Moebel"),
+        "pak256_coal_truck_1930": ("coal_truck_1930", ("Kohle", "Eisenerz"), "Kohle"),  # ボンネット型の 4 台（#1290）
+        "pak256_log_truck_1930": ("log_truck_1930", ("Holz", "Bretter"), "Holz"),
+        "pak256_steel_truck_1930": ("steel_truck_1930", None, "Stahl"),
+        "pak256_furniture_truck_1930": ("furniture_truck_1930", None, "Moebel"),
         "pak256_oil_truck": ("oil_truck", None, "Oel"),  # タンクの中は見えないので積んだ絵は空と同じ形（#1087）
     }
 
@@ -115,6 +119,7 @@ class TestBoxTrucks(unittest.TestCase):
                 kinds = {p[6]: p for p in parts if p[6] not in self.mod.LOAD_KINDS}
                 cab = kinds["cab"]
                 deck = next(p for k, p in kinds.items() if k in self.mod.BED_KINDS)  # 石炭は "bed"、平らな荷台は "deck"
+                cab_top = kinds.get("roof", cab)[4]  # 鼻のある車は、"cab" が低い鼻で、運転台の高さは "roof"（#1290）
                 self.assertAlmostEqual(cab[0], 0.0, msg=n)
                 self.assertAlmostEqual(deck[1], -length_m, places=6, msg=n)
                 self.assertAlmostEqual(cab[1], deck[0], msg=n)
@@ -124,7 +129,7 @@ class TestBoxTrucks(unittest.TestCase):
                         self.assertGreaterEqual(p[1], deck[1] - 1e-9, n)
                         self.assertLessEqual(p[2], deck[2], n)
                         self.assertGreaterEqual(p[3], deck[4] - 1e-9, n)  # 荷台の上に載る
-                        self.assertLessEqual(p[4], cab[4], n)  # 運転席より高くしない（見通しと外接枠）
+                        self.assertLessEqual(p[4], cab_top, n)  # 運転席より高くしない（見通しと外接枠）
 
     def test_sheet_size_and_rows(self):
         for spec, _, img, _, types, _ in self.each():
@@ -153,6 +158,7 @@ class TestBoxTrucks(unittest.TestCase):
             top[spec["name"]] = {d: img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)).getchannel("A").getbbox()[1] for i, d in enumerate(V.DIRECTIONS)}
         for d in ("s", "e"):
             self.assertGreaterEqual(top["pak256_furniture_truck"][d] - top["pak256_log_truck"][d], 4, d)
+            self.assertGreaterEqual(top["pak256_furniture_truck_1930"][d] - top["pak256_log_truck_1930"][d], 4, d)
 
     def test_rows_differ(self):
         # どの積んだ絵も空の絵と違い、積み荷ごとの絵どうしも違う（8 方向のうち 6 方向以上）
@@ -318,6 +324,13 @@ class TestRoadVehicles(unittest.TestCase):
         city, bus = by_name["pak256_city_bus"], by_name["pak256_bus"]
         self.assertEqual((bus["retire_year"], city["runningcost"]), (1963, 77))  # 収支の上限（L* 80% 以内）のため。#721
         self.assertEqual((by_name["pak256_bus_1930"]["retire_year"], bus["intro_year"]), (1955, 1947))  # 後継の登場 + 8 年。#1290
+
+    def test_truck_1930_years(self):
+        # ボンネット型の 4 台は 1930〜1955 年、その後の今の 4 台は 1947 年から（引退 = 後継の登場 + 8 年。#1290）
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        for kind in ("coal", "log", "furniture", "steel"):
+            old, now = by_name[f"pak256_{kind}_truck_1930"], by_name[f"pak256_{kind}_truck"]
+            self.assertEqual((old["intro_year"], old["retire_year"], now["intro_year"]), (1930, 1955, 1947), kind)
 
     def test_player_color_band(self):
         # 会社の色の面（バスは窓の下。docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄り（車体全体は塗らない。窓から上は淡い灰。#821）

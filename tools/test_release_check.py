@@ -42,6 +42,26 @@ class Base(unittest.TestCase):
         self.work = rc.Work(os.path.join(t, "work"), self.zips, self.exe)
 
 
+class FreightTest(unittest.TestCase):
+    def test_freight_uses_names_in_the_previous_release(self):
+        # 前の版の pak にも同じ場面を置くので、後から足した車の名前を使わない（#1290）
+        import freight_run
+        import wood_run
+        seen = []
+        before = wood_run.LOG, wood_run.FURN
+        lines = [(n, 0, 0, (src, 2), (dst, 2), [], 0) for n, src, dst in
+                 (("coal", "pak256_coal_mine", "pak256_coal_kraftwerk"), ("wood", "pak256_forest_plantation", "pak256_sawmill"))]
+        with mock.patch.object(freight_run, "LINES", lines), mock.patch.object(wood_run, "place"), \
+                mock.patch.object(freight_run, "place_line", return_value=(0, 0, 0)), \
+                mock.patch.object(freight_run, "build_consist", return_value=""), \
+                mock.patch.object(wood_run, "layout", return_value=({}, [], [])), \
+                mock.patch.object(wood_run, "trucks", lambda *a: seen.append((wood_run.LOG, wood_run.FURN))), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rc.freight(mock.Mock())
+        self.assertEqual(seen, [("pak256_log_truck", "pak256_furniture_truck")])
+        self.assertEqual((wood_run.LOG, wood_run.FURN), before)
+
+
 class StepTest(unittest.TestCase):
     def test_select_takes_names_and_prefixes(self):
         self.assertEqual(rc.select(None), rc.steps())
