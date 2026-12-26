@@ -1,6 +1,6 @@
 """路面電車の停留所（pak256_tram_stop）の絵を Blender で書き出す（docs/stations.md）。MIT License。
 
-blender/tram_stop.py を描かせ、8 列 × 5 行（下の 2 行は雪の絵）のシートを `objects/station/tram_stops/tram_stop.png` に書く。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
+blender/tram_stop.py を描かせ、16 列 × 5 行（下の 2 行は雪の絵）のシートを `objects/station/tram_stops/tram_stop.png` に書く。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/tram_stops/blender/render_tram_stop.py
@@ -23,7 +23,7 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル")
     ap.add_argument("--work", default=os.path.join(rc.ROOT, "build", "blender", "tram_stops"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), os.path.join(os.path.abspath(a.work), KEY), a.blender, sign=True)
+    sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), os.path.join(os.path.abspath(a.work), KEY), a.blender, sign=True, layouts=16)
     sheet.save(os.path.join(os.path.dirname(HERE), f"{KEY}.png"))
     print(f"[tram_stops] {KEY}.png を書いた", flush=True)
 
