@@ -6,12 +6,15 @@
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
 - 停留所は 1x1 タイル。道路の向きごとに 8 通り（本体の決まり。0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、4 NS 北端、5 EW 西端、
   6 NS 両端、7 EW 両端）。NS は v の向き（左下）、EW は u の向き（右下）。南は +v、東は +u。
-- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。
+  バス停は 16 通り（#1319）。8〜15 は 0〜7 と同じ並びで、待合室が道の手前の側にある（本体は、道路に直交する向きの隣に向きのある
+  停留所があれば、その反対の側を選ぶ。無ければ 0〜7）。荷役所は 8 通りのまま。
+- 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 8 列（向き。バス停は 16 列）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
 - 道路そのものは描かない（道路は infra/ の pak256 の物）。街の道路（pak256_road_city）の縁石の外端は中心から 9.0m、軸に直交する
   c で 0.159 と 0.841。街どうしの道路（pak256_road_inter）の白線は 0.172 で、より内側にある（#334）。設備はこの外（歩道・路肩）に置く。
   奥の側（c が小さい側）に待合・小屋を置く（高い物は画面の上へ伸びるので、道路に重ならない。車より奥なので後ろの絵）。
   手前の側（c が大きい側）には低い歩道の帯だけを置く（前の絵）。手前に背の高い物を置くと、画面で道路に重なる。
+  バス停の 8〜15 だけは、手前の側に壁の無い待合室を置く（屋根の道路側の縁が、手前の車線の足元に少し重なる。#1319）。
   バス停の奥の歩道はタイルの端（c = 0）まで伸ばす（BUS_FAR。#139）。
 
 使い方（Pillow が要る。書き出した PNG と表は git に入れる）:
@@ -33,7 +36,7 @@ import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL = db.CELL
 CLEAR = db.CLEAR
-LAYOUTS = 8  # 向きの数
+LAYOUTS = 8  # 道路の向きと連なりの端の組の数。停留所の向きの数は STOPS の layouts
 # 向きごとの (道路の軸, 南（+v）または東（+u）が連なりの端か, 北（-v）または西（-u）が連なりの端か)
 LAYOUT = [
     ("NS", False, False), ("EW", False, False),
@@ -110,12 +113,12 @@ def truck_back(cv, axis, s, n):
 
 STOPS = {
     "bus_stop": dict(
-        name="pak256_bus_stop", back=bus_back, front=near_walk,
+        name="pak256_bus_stop", back=bus_back, front=near_walk, layouts=16,
         dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
-        note="バス停。旅客と郵便。道路の奥の側に会社の色の屋根の待合（高さ 2.9m）のある歩道、手前の側に低い歩道",
+        note="バス停。旅客と郵便。道路の片側に会社の色の屋根の待合（高さ 2.9m）のある歩道、反対の側に低い歩道。向き 0〜7 は待合が奥、8〜15 は手前",
     ),
     "truck_stop": dict(
-        name="pak256_truck_stop", back=truck_back, front=near_walk,
+        name="pak256_truck_stop", back=truck_back, front=near_walk, layouts=8,
         dat={"waytype": "road", "enables_ware": 1, "level": 3, "intro_year": 1900},
         note="トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と会社の色の屋根の小屋と木箱、手前の側に低い歩道",
     ),
@@ -123,14 +126,14 @@ STOPS = {
 
 
 def cell(draw_fn, layout):
-    axis, s, n = LAYOUT[layout]
+    axis, s, n = LAYOUT[layout % LAYOUTS]
     cv = db.Canvas()
     draw_fn(cv, axis, s, n)
     return cv.finish()
 
 
 def sheet(stop):
-    """8 列 × 5 行のシート。0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵（2 行 0 列）、3・4 行 = 雪の後ろ・前。"""
+    """向き 0〜7 の 8 列 × 5 行のシート（箱を PIL で描く古い作り。検査が読む）。0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵（2 行 0 列）、3・4 行 = 雪の後ろ・前。"""
     out = Image.new("RGB", (CELL * LAYOUTS, CELL * 3), CLEAR)
     for i in range(LAYOUTS):
         out.paste(cell(stop["back"], i), (i * CELL, 0))
@@ -167,18 +170,19 @@ def table(key, o):
     ]
     for k, v in o["dat"].items():
         lines.append(f"{k}: {fmt(v)}")
+    layouts = o.get("layouts", LAYOUTS)  # 路面電車の停留所（tram_stops/draw_stops.py）は鍵を持たない
     lines += [
         "noinfo: 1",
         "allow_underground: 2",
-        f"dims: 1,1,{LAYOUTS}",
+        f"dims: 1,1,{layouts}",
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた",
     ]
-    for i in range(LAYOUTS):
+    for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}}}}}}}")
     lines.append("frontimage:")
-    for i in range(LAYOUTS):
+    for i in range(layouts):
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, i)}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
