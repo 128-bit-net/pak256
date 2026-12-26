@@ -69,6 +69,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `tram_track` | `Tram_Track_070_B` | 40000 | 400 |
 | `tram_catenary` | `tramway_classic` | 4000 | 50 |
 | `canal` | `canal_030` | 400000 | 800 |
+| `canal_tunnel` | 無い（pak128 に無い。地上の運河に、線路と道路のトンネルの比を掛けた） | 1900000 | 2400 |
 | `monorail_track` | `Schwebebahn_p_ground`（±10 年の物） | 150000 | 1750 |
 | `monorail_track_elev` | `Suspended_Monorail_Track`（±10 年の物。懸垂式） | 210000 | 1500 |
 | `monorail_track_bridge` | 無い（pak128 にモノレールの橋が無い。値は高架と同じ） | 210000 | 1500 |
