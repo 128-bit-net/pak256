@@ -23,11 +23,11 @@ needs_ground: 1
 intro_year: 1940
 animation_time: 200
 dims: 2,2
-backimage:        # backimage[配置][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]。表は draw_wood_chain.py が書く
+backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
   0:
-    0: {0: {0: {0: {0: furniture_store.0.0, 1: furniture_store.0.0, 2: furniture_store.2.0, 3: furniture_store.0.0}}}, 1: {0: {0: {0: furniture_store.0.1, 1: furniture_store.0.1, 2: furniture_store.2.1, 3: furniture_store.0.1}}}}
-    1: {0: {0: {0: {0: furniture_store.1.0, 1: furniture_store.1.0, 2: furniture_store.3.0, 3: furniture_store.1.0}}}, 1: {0: {0: {0: furniture_store.1.1, 1: furniture_store.1.1, 2: furniture_store.3.1, 3: furniture_store.1.1}}}}
+    0: {0: {0: {0: {0: furniture_store.0.0, 1: furniture_store.2.0}}}, 1: {0: {0: {0: furniture_store.0.1, 1: furniture_store.2.1}}}}
+    1: {0: {0: {0: {0: furniture_store.1.0, 1: furniture_store.3.0}}}, 1: {0: {0: {0: furniture_store.1.1, 1: furniture_store.3.1}}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
   0:
-    0: {0: {0: {0: {0: furniture_store.4.0, 1: furniture_store.4.0, 2: furniture_store.6.0, 3: furniture_store.4.0}, 1: {0: furniture_store.8.0, 1: furniture_store.8.0, 2: furniture_store.10.0, 3: furniture_store.8.0}, 2: {0: furniture_store.12.0, 1: furniture_store.12.0, 2: furniture_store.14.0, 3: furniture_store.12.0}, 3: {0: furniture_store.16.0, 1: furniture_store.16.0, 2: furniture_store.18.0, 3: furniture_store.16.0}}}, 1: {0: {0: {0: furniture_store.4.1, 1: furniture_store.4.1, 2: furniture_store.6.1, 3: furniture_store.4.1}, 1: {0: furniture_store.8.1, 1: furniture_store.8.1, 2: furniture_store.10.1, 3: furniture_store.8.1}, 2: {0: furniture_store.12.1, 1: furniture_store.12.1, 2: furniture_store.14.1, 3: furniture_store.12.1}, 3: {0: furniture_store.16.1, 1: furniture_store.16.1, 2: furniture_store.18.1, 3: furniture_store.16.1}}}}
-    1: {0: {0: {0: {0: furniture_store.5.0, 1: furniture_store.5.0, 2: furniture_store.7.0, 3: furniture_store.5.0}}}, 1: {0: {0: {0: furniture_store.5.1, 1: furniture_store.5.1, 2: furniture_store.7.1, 3: furniture_store.5.1}}}}
+    0: {0: {0: {0: {0: furniture_store.4.0, 1: furniture_store.6.0}, 1: {0: furniture_store.8.0, 1: furniture_store.10.0}, 2: {0: furniture_store.12.0, 1: furniture_store.14.0}, 3: {0: furniture_store.16.0, 1: furniture_store.18.0}}}, 1: {0: {0: {0: furniture_store.4.1, 1: furniture_store.6.1}, 1: {0: furniture_store.8.1, 1: furniture_store.10.1}, 2: {0: furniture_store.12.1, 1: furniture_store.14.1}, 3: {0: furniture_store.16.1, 1: furniture_store.18.1}}}}
+    1: {0: {0: {0: {0: furniture_store.5.0, 1: furniture_store.7.0}}}, 1: {0: {0: {0: furniture_store.5.1, 1: furniture_store.7.1}}}}

@@ -4,7 +4,7 @@
 ケヤキ・スギ・ヤシは #884 の案 A（docs/records/2026-12-22_tree-ideas/tree_ideas.py）の形、ほかの 5 種は同じ作り（ヤシの葉と針葉樹の雪の色は、ゲームで見て案から変えた）。
 - 広葉樹とカサマツ: 樹冠の楕円体の表面に葉の塊を並べ、葉の房で覆う。針葉樹: 枝 1 本ずつの房を段に並べる。ヤシ: 羽の形の葉。
 - 秋・春は葉の色だけを替える。落葉樹の冬・雪は、葉の代わりに、夏の樹冠と同じ楕円体の中へ枝を広げる。
-- 雪は、上を向く所の色を雪の色へ寄せる（冬は少なめ、雪は多め）。形は夏と同じ。
+- 雪は、上を向く所の色を雪の色へ寄せる（雪の絵だけ。冬の絵に雪は載せない。#1296）。形は夏と同じ。
 """
 import math
 import os
@@ -37,8 +37,8 @@ LEAF = {
 OTHER = {"zelkova": ((132, 92, 38), (206, 156, 70)), "birch": ((140, 116, 40), (208, 192, 88))}      # 秋: 塊ごとに混ぜる、もう 1 組の色（黄みの葉）
 # 雪（量, 雪が載り始める上向きの度合い, 全部載る度合い）
 SNOW = {
-    "bare": {"winter": (0.62, 0.05, 0.75), "snow": (0.95, 0.05, 0.55)},
-    "conifer": {"winter": (0.96, 0.0, 0.5), "snow": (0.96, 0.0, 0.5)},
+    "bare": {"snow": (0.95, 0.05, 0.55)},                      # 冬の落葉樹は葉を落とすだけで、雪は載せない（#1296）
+    "conifer": {"snow": (0.96, 0.0, 0.5)},
     "leafy": {"snow": (0.90, 0.10, 0.75)},
 }
 # 針葉樹の雪の色（線形）: 光の側の枝・陰の側の枝。1 色だと、雪の地面より暗い灰色の木に見える。陰の側は緑と青みを残す
@@ -246,11 +246,10 @@ def acacia(T, k, look):
 
 
 # ---------- スギ・トウヒ: まっすぐな幹と、枝の房の段 ----------
-def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width, rise, droop, tip_w):
+def conifer(T, k, H0, r, zb, bark, ci, ct, prof, core, layers, most, width, rise, droop, tip_w):
     """core: 奥の暗い芯の半径（m）、zb: 枝の始まる高さ（H の倍率）、prof(s): 枝の長さ（s は 0 下〜1 上）、most: 一番下の段の枝の数、width: 房の幅の足し分"""
     H = H0 * k
     zb = H * zb
-    edge = {"winter": 0.20, "snow": 0.62}.get(look, 0.12)
     T.limb([(0, 0, 0), (0, 0, H * 0.4), (0, 0, H * 0.85)], r, r * 0.3, bark)
     n = 10
     ring = [(math.cos(2 * math.pi * i / n) * core * k, math.sin(2 * math.pi * i / n) * core * k, zb + 0.3) for i in range(n)] + [(0, 0, H * 0.94)]
@@ -263,11 +262,10 @@ def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width
         off = T.rnd.uniform(0, 6.3)
         for j in range(per):
             g, q = T.rnd.uniform(0.9, 1.1), T.rnd.uniform(0.86, 1.10)
-            full = 0.1 if look == "winter" and T.srnd.random() < 0.45 else 1.0      # 冬は、雪の少ない枝を混ぜて緑を残す
             phi = off + 2 * math.pi * (j + T.rnd.uniform(-0.18, 0.18)) / per
             T.white = lerp(*CONIFER_SNOW, ramp(math.cos(phi - math.pi / 4), -0.15, 0.65))      # 画面の右を向く枝ほど陰の色
             T.bough(phi, z + T.rnd.uniform(-0.2, 0.2) * H / layers, 0.05, ln * q,
-                    2 * math.pi * ln * 0.62 / per + width * k, rise + 0.5 * s, droop, ci * g, ct * g, 4, 0.8, edge, full)
+                    2 * math.pi * ln * 0.62 / per + width * k, rise + 0.5 * s, droop, ci * g, ct * g, 4, 0.8)
     T.white = CONIFER_SNOW[0]
     n = 7
     tip_w = max(tip_w, 0.20 / k) if k < 0.7 else tip_w            # 若木の梢が、縮めて途切れない太さ
@@ -279,14 +277,14 @@ def conifer(T, k, look, H0, r, zb, bark, ci, ct, prof, core, layers, most, width
 def cedar(T, k, look):
     def prof(s):         # 下がわずかにすぼむ細い円錐
         return 3.3 * k * ((1 - s) ** 0.72) * (0.86 + 0.14 * min(1.0, s / 0.12))
-    return conifer(T, k, look, 24.0, 0.36 * k + 0.10, 0.13, rgb(134, 98, 72), rgb(28, 56, 38), rgb(76, 116, 68), prof, 1.5,
+    return conifer(T, k, 24.0, 0.36 * k + 0.10, 0.13, rgb(134, 98, 72), rgb(28, 56, 38), rgb(76, 116, 68), prof, 1.5,
                    max(6, round(17 * k ** 0.6)), 10, 0.35, 0.12, 0.50, 0.34)
 
 
 def spruce(T, k, look):
     def prof(s):         # 裾の広い、まっすぐな円錐
         return 2.4 * k * (1 - s) ** 0.90
-    return conifer(T, k, look, 12.0, 0.20 * k + 0.12, 0.18, rgb(112, 86, 68), rgb(22, 50, 42), rgb(62, 104, 80), prof, 1.1,
+    return conifer(T, k, 12.0, 0.20 * k + 0.12, 0.18, rgb(112, 86, 68), rgb(22, 50, 42), rgb(62, 104, 80), prof, 1.1,
                    max(6, round(15 * k ** 0.6)), 11, 0.18, 0.10, 0.34, 0.20)
 
 

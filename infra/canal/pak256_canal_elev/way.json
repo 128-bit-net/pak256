@@ -1,0 +1,35 @@
+{
+  "kind": "canal_elevated",
+  "base": "ami_canal",
+  "pier": {
+    "base": "ami_pier_road",
+    "offset": 10.2
+  },
+  "pier_box": [
+    2.6,
+    2.0
+  ],
+  "look": "stone",
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 60,
+    "cost": 900000,
+    "maintenance": 1000,
+    "system_type": 1
+  },
+  "dims": {
+    "canal.water_half": 9.5,
+    "canal.coping_w": 0.5,
+    "canal.coping_t": 0.3,
+    "canal.water_z": 0.0,
+    "canal.wall_bottom": -1.85,
+    "elevated.base_h": 0.4,
+    "elevated.body_d": 1.2,
+    "elevated.body_inset": 0.6,
+    "pier.along": 2.0,
+    "pier.cap_across": 22.2,
+    "pier.cap_d": 1.2,
+    "pier.cap_end_d": 0.5,
+    "pier.end_inset": 0
+  }
+}

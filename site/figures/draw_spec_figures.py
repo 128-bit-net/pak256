@@ -401,6 +401,27 @@ def station_layouts():
     img.save(os.path.join(OUT, "station-layouts.png"), optimize=True)
 
 
+def road_signs():
+    """道路の標識の道具の絵（objects/signal/road_sign/*.png の 1 行 0 列）と、働き。"""
+    items = (("oneway", "一方通行", "矢印の向きにだけ通れる"),
+             ("choose", "停留所の選択", "空いた停留所を選んで入る（「曲がれ」ではない）"),
+             ("end_of_choose", "選択の終わり", "空きを探す範囲はここまで"),
+             ("min_speed_60", "最低速度 60", "60 km/h に満たない車は通れない"),
+             ("private", "私道の門", "持ち主の会社（と許した会社）の車だけ通れる"))
+    img = Image.new("RGB", (760, 96 * len(items)), BG)
+    d = ImageDraw.Draw(img)
+    for i, (key, name, what) in enumerate(items):
+        y = i * 96
+        d.rectangle([0, y, 759, y + 95], outline=CELL)
+        art = cell_art(os.path.join(ROOT, "objects", "signal", "road_sign", "road_%s.png" % key), 1, 0)
+        art = art.crop(art.getbbox())
+        art.thumbnail((80, 80))
+        img.paste(art, (16 + (80 - art.width) // 2, y + 8 + (80 - art.height) // 2), art)
+        text(d, (120, y + 26), name, 20)
+        text(d, (120, y + 58), what, 16)
+    img.save(os.path.join(OUT, "road-signs.png"), optimize=True)
+
+
 def signal_sheet():
     """信号のシート（objects/signal/rail_signal/rail_signal.png）の向き 4 つと状態 2 つ。矢印は列車の進む向き。"""
     path = os.path.join(ROOT, "objects", "signal", "rail_signal", "rail_signal.png")
@@ -607,15 +628,15 @@ def industry_sheet():
 
 
 def building_season():
-    """pak256 の商店の PNG の 2 枚（夏・冬）と、backimage の末尾の季節の番号。"""
+    """pak256 の商店の PNG の 2 枚（夏・雪）と、backimage の末尾の季節の番号。"""
     path = os.path.join(ROOT, "objects", "city", "town_buildings", "shop.png")
-    img = Image.new("RGB", (256 * 4, 220 + 40), BG)
+    img = Image.new("RGB", (256 * 2, 220 + 40), BG)
     d = ImageDraw.Draw(img)
-    for i, (label, col) in enumerate((("0 = 夏（左の絵）", 0), ("1 = 秋（左の絵）", 0), ("2 = 冬（右の絵）", 1), ("3 = 春（左の絵）", 0))):
-        ox, top = ground_frame(img, d, i, 4, label)
-        art = cell_art(path, 0, col)
+    for i, label in enumerate(("0 = 夏（左の絵）", "1 = 雪（右の絵）")):
+        ox, top = ground_frame(img, d, i, 2, label)
+        art = cell_art(path, 0, i)
         img.paste(art, (ox, top), art)
-    text(d, (10, 234), "番号は backimage の最後の添字。雪の気候と雪線の上は 2（冬）", 16, CELL)
+    text(d, (10, 234), "番号は backimage の最後の添字。1 は雪の気候と雪線の上", 16, CELL)
     img.save(os.path.join(OUT, "building-season.png"), optimize=True)
 
 
@@ -877,6 +898,7 @@ def main():
     station_position()
     station_layouts()
     signal_sheet()
+    road_signs()
     road_lane()
     pedestrian_foot()
     road_directions()

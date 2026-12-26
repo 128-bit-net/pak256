@@ -146,8 +146,8 @@ class TownBlocksTableTest(unittest.TestCase):
                     w, h = b["dims"] if art == 0 else b["dims"][::-1]
                     for y in range(h):
                         for x in range(w):
-                            for s in range(4):
-                                want[(d, y, x, s)] = (base + art * 2 + (s == 2), y * w + x)
+                            for s in range(2):
+                                want[(d, y, x, s)] = (base + art * 2 + (s == 1), y * w + x)
                 self.assertEqual(refs(name, image), want, (name, image))
 
     def test_no_tall_footprint(self):
@@ -177,7 +177,7 @@ class TownBlocksPictureTest(unittest.TestCase):
             name = D.name_of(b, suffix)
             got = refs(name, "backimage")
             sizes = [D.size(b, art) for art in order]
-            self.assertEqual(set(got), {(d, y, x, s) for d, (w, h) in enumerate(sizes) for y in range(h) for x in range(w) for s in range(4)}, name)
+            self.assertEqual(set(got), {(d, y, x, s) for d, (w, h) in enumerate(sizes) for y in range(h) for x in range(w) for s in range(2)}, name)
             for r, c in set(got.values()):
                 self.assertGreater(int((np.asarray(cell_of(b, r, c))[..., 3] > 0).sum()), 1000, (name, r, c))
 

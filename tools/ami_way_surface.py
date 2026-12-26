@@ -200,7 +200,8 @@ SUN = (-math.sin(math.radians(50)) * math.sin(math.radians(45)), -math.sin(math.
        math.cos(math.radians(50)))
 def material(name, paint, rough=0.9, wet=None, level=False):
     """paint() が返す平面の絵（SIZE × SIZE × 3）を、部品の x・y で貼った材質。wet は縦の面に掛ける色の倍率。
-    level は、平らな面より明るくなる向きの坂を平らと同じ光にする（舗装の地が明るさの段を上がると、粒がまだらになる。#1159）"""
+    level は、平らな面より明るくなる向きの坂を平らと同じ光にする（舗装の地が明るさの段を上がると、粒がまだらになる。#1159）。"all" なら
+    暗くなる向きの坂も平らと同じ光にする（運河の水面。坂の途中だけ暗いと、上と下の水との境が線に見える。#1276）"""
     import bpy
     found = bpy.data.materials.get(name)
     if found:
@@ -245,7 +246,7 @@ def material(name, paint, rough=0.9, wet=None, level=False):
         brighter = tree.nodes.new("ShaderNodeMath")
         brighter.operation = "GREATER_THAN"
         tree.links.new(dot.outputs["Value"], brighter.inputs[0])
-        brighter.inputs[1].default_value = SUN[2] + 0.001
+        brighter.inputs[1].default_value = -2.0 if level == "all" else SUN[2] + 0.001
         normal = tree.nodes.new("ShaderNodeMix")
         normal.data_type = "VECTOR"
         tree.links.new(brighter.outputs[0], normal.inputs["Factor"])
@@ -630,9 +631,10 @@ def bank_image(look, edge):
     return blend(rgb, np.dstack([(0.150 + 0.05 * noise(30, 96)) * v for v in (0.66, 1.0, 0.28)]), tuft)
 
 
-def install_canal(R, name):
+def install_canal(R, name, sloped=False):
     """差し替え: 運河の部品（AMI の canal_build と、ami_way_blender.canal_bank の足す岸の道）の材質。canal_bank の後に呼ぶ。
-    雪の日の笠石と岸は雪のまま。返す関数は、描いた後に呼んで、当たったことを確かめる"""
+    雪の日の笠石と岸は雪のまま。返す関数は、描いた後に呼んで、当たったことを確かめる。
+    坂の水面は平らな所と同じ光にする。sloped は、呼ぶ側が後から坂にする部品のために、全部をそうする（高架の運河・運河の橋。#1276）"""
     if name not in CANALS:
         raise SystemExit(f"[ami_way] 運河の look は {'・'.join(CANALS)}: {name}")
     look, scope = CANALS[name], R.canal_sheet.__globals__
@@ -647,7 +649,8 @@ def install_canal(R, name):
             edges[shape] = canal_edge(cell, arms, st["bank"], look["stone"][1])
         edge = edges[shape]
         tag = f"pak256_surface_{name}_{shape}"
-        make = {"canal_water": lambda: material(tag + "_water", lambda: water_image(look, edge), 0.5)}
+        level = "all" if slope or sloped else False
+        make = {"canal_water": lambda: material(f"{tag}_water{'_level' if level else ''}", lambda: water_image(look, edge), 0.5, level=level)}
         if not snow:
             stone = lambda: material(tag + "_coping", lambda: coping_image(look, edge), 0.9, look["wet"])
             make.update(canal_coping=stone, canal_wall=stone, canal_bank=lambda: material(tag + "_bank", lambda: bank_image(look, edge), 0.95))

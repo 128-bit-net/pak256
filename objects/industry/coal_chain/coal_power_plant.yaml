@@ -29,13 +29,13 @@ smokeoffset: {0: "2,-26"}
 smokeuplift: 14
 smokelifetime: 6000
 dims: 3,3
-backimage:        # backimage[配置][y][x][高さ][コマ][季節 0〜3。0・1・3 = 夏、2 = 雪]。表は draw_industry.py が書く
+backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_industry.py が書く
   0:
-    0: {0: {0: {0: {0: coal_power_plant.0.0, 1: coal_power_plant.0.0, 2: coal_power_plant.3.0, 3: coal_power_plant.0.0}}}, 1: {0: {0: {0: coal_power_plant.0.1, 1: coal_power_plant.0.1, 2: coal_power_plant.3.1, 3: coal_power_plant.0.1}}}, 2: {0: {0: {0: coal_power_plant.0.2, 1: coal_power_plant.0.2, 2: coal_power_plant.3.2, 3: coal_power_plant.0.2}}}}
-    1: {0: {0: {0: {0: coal_power_plant.1.0, 1: coal_power_plant.1.0, 2: coal_power_plant.4.0, 3: coal_power_plant.1.0}}}, 1: {0: {0: {0: coal_power_plant.1.1, 1: coal_power_plant.1.1, 2: coal_power_plant.4.1, 3: coal_power_plant.1.1}}}, 2: {0: {0: {0: coal_power_plant.1.2, 1: coal_power_plant.1.2, 2: coal_power_plant.4.2, 3: coal_power_plant.1.2}}}}
-    2: {0: {0: {0: {0: coal_power_plant.2.0, 1: coal_power_plant.2.0, 2: coal_power_plant.5.0, 3: coal_power_plant.2.0}}}, 1: {0: {0: {0: coal_power_plant.2.1, 1: coal_power_plant.2.1, 2: coal_power_plant.5.1, 3: coal_power_plant.2.1}}}, 2: {0: {0: {0: coal_power_plant.2.2, 1: coal_power_plant.2.2, 2: coal_power_plant.5.2, 3: coal_power_plant.2.2}}}}
+    0: {0: {0: {0: {0: coal_power_plant.0.0, 1: coal_power_plant.3.0}}}, 1: {0: {0: {0: coal_power_plant.0.1, 1: coal_power_plant.3.1}}}, 2: {0: {0: {0: coal_power_plant.0.2, 1: coal_power_plant.3.2}}}}
+    1: {0: {0: {0: {0: coal_power_plant.1.0, 1: coal_power_plant.4.0}}}, 1: {0: {0: {0: coal_power_plant.1.1, 1: coal_power_plant.4.1}}}, 2: {0: {0: {0: coal_power_plant.1.2, 1: coal_power_plant.4.2}}}}
+    2: {0: {0: {0: {0: coal_power_plant.2.0, 1: coal_power_plant.5.0}}}, 1: {0: {0: {0: coal_power_plant.2.1, 1: coal_power_plant.5.1}}}, 2: {0: {0: {0: coal_power_plant.2.2, 1: coal_power_plant.5.2}}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
   0:
-    0: {0: {0: {0: {0: coal_power_plant.6.0, 1: coal_power_plant.6.0, 2: coal_power_plant.9.0, 3: coal_power_plant.6.0}}}, 1: {0: {0: {0: coal_power_plant.6.1, 1: coal_power_plant.6.1, 2: coal_power_plant.9.1, 3: coal_power_plant.6.1}}}, 2: {0: {0: {0: coal_power_plant.6.2, 1: coal_power_plant.6.2, 2: coal_power_plant.9.2, 3: coal_power_plant.6.2}}}}
-    1: {0: {0: {0: {0: coal_power_plant.7.0, 1: coal_power_plant.7.0, 2: coal_power_plant.10.0, 3: coal_power_plant.7.0}}}, 1: {0: {0: {0: coal_power_plant.7.1, 1: coal_power_plant.7.1, 2: coal_power_plant.10.1, 3: coal_power_plant.7.1}}}, 2: {0: {0: {0: coal_power_plant.7.2, 1: coal_power_plant.7.2, 2: coal_power_plant.10.2, 3: coal_power_plant.7.2}}}}
-    2: {0: {0: {0: {0: coal_power_plant.8.0, 1: coal_power_plant.8.0, 2: coal_power_plant.11.0, 3: coal_power_plant.8.0}}}, 1: {0: {0: {0: coal_power_plant.8.1, 1: coal_power_plant.8.1, 2: coal_power_plant.11.1, 3: coal_power_plant.8.1}}}, 2: {0: {0: {0: coal_power_plant.8.2, 1: coal_power_plant.8.2, 2: coal_power_plant.11.2, 3: coal_power_plant.8.2}}}}
+    0: {0: {0: {0: {0: coal_power_plant.6.0, 1: coal_power_plant.9.0}}}, 1: {0: {0: {0: coal_power_plant.6.1, 1: coal_power_plant.9.1}}}, 2: {0: {0: {0: coal_power_plant.6.2, 1: coal_power_plant.9.2}}}}
+    1: {0: {0: {0: {0: coal_power_plant.7.0, 1: coal_power_plant.10.0}}}, 1: {0: {0: {0: coal_power_plant.7.1, 1: coal_power_plant.10.1}}}, 2: {0: {0: {0: coal_power_plant.7.2, 1: coal_power_plant.10.2}}}}
+    2: {0: {0: {0: {0: coal_power_plant.8.0, 1: coal_power_plant.11.0}}}, 1: {0: {0: {0: coal_power_plant.8.1, 1: coal_power_plant.11.1}}}, 2: {0: {0: {0: coal_power_plant.8.2, 1: coal_power_plant.11.2}}}}

@@ -29,7 +29,7 @@ BASE = (128, 192)  # 根元（タイルの中心）
 #   looks: シートの行の見た目の並び。season_map: season 0〜4（seasons=2 は 0・1）が引く行
 #   deciduous: 冬・雪で葉を落とす
 FIVE = dict(looks=["summer", "autumn", "winter", "spring", "snow"], season_map=[0, 1, 2, 3, 4], deciduous=True)
-CONIFER = dict(looks=["summer", "winter", "snow"], season_map=[0, 0, 1, 0, 2], deciduous=False)
+CONIFER = dict(looks=["summer", "snow"], season_map=[0, 0, 0, 0, 1], deciduous=False)
 TWO = dict(looks=["summer", "snow"], season_map=[0, 1], deciduous=False)
 SPECIES = {
     "zelkova": dict(name="pak256_zelkova", height=18.0, width=13.0, weight=2, climates="temperate", **FIVE),

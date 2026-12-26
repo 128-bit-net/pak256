@@ -23,7 +23,7 @@ import datgen  # noqa: E402
 
 # 絵を指すキー。値はセルの参照か `-`（絵なし）。絵でないキー（貨物の名前・数）は NOT_PICTURES に名指しする
 PICTURE_KEY = re.compile(r"(?i)^[a-z_]*(image|icon|cursor|pillar|ramp|start|diagonal)")
-NOT_PICTURES = ("freightimagetype", "pillar_distance")  # 値は貨物の名前・橋脚の間隔
+NOT_PICTURES = ("freightimagetype", "pillar_distance", "pillar_asymmetric")  # 値は貨物の名前・橋脚の間隔・橋脚を手前に描くか
 REF_RE = re.compile(r"^(?:>\s*)?((?:[\w\-]+/|\./)*[\w\-]+)\.(\d+)\.(\d+)(?:,\s*-?\d+\s*,\s*-?\d+)?$")
 TRANSPARENT = (231, 255, 255)  # makeobj が透明にする色
 
@@ -40,14 +40,14 @@ _LAYERS = "向きごとに、絵を奥か手前の片方の層だけに描く"
 # (物の name, キー（[ の前）, 空のセルを指すキーの数, 理由)
 INTENTIONAL = [
     ("pak256_department_store_arcade", "frontimage", 4, "一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
-    ("pak256_office_tower_white", "frontimage", 16, "一番奥の升に見えるのは塔の屋上だけで、夜の灯りが無い（#1052）"),
-    ("pak256_department_store_rooftop", "frontimage", 8, "北向きと西向きの一番奥の升に見えるのは屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_office_tower_white", "frontimage", 8, "一番奥の升に見えるのは塔の屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_department_store_rooftop", "frontimage", 4, "北向きと西向きの一番奥の升に見えるのは屋上だけで、夜の灯りが無い（#1052）"),
     ("pak256_office_tower_twin", "frontimage", 2, "右向きと裏向きの一番奥の升は、冬はガラスの屋根に雪が載り、夜の灯りが無い（#1052）"),
-    ("pak256_department_store_corner", "frontimage", 16, "一番奥の升に見えるのは上の階と屋上だけで、夜の灯りが無い（#1052）"),
-    ("pak256_office_tower_curved", "frontimage", 20, "一番奥の升（西向きを除く）は屋上だけ、東向きと西向きの前の広場の側の升は広場と低層部の庭だけで、夜の灯りが無い（#1052）"),
+    ("pak256_department_store_corner", "frontimage", 8, "一番奥の升に見えるのは上の階と屋上だけで、夜の灯りが無い（#1052）"),
+    ("pak256_office_tower_curved", "frontimage", 10, "一番奥の升（西向きを除く）は屋上だけ、東向きと西向きの前の広場の側の升は広場と低層部の庭だけで、夜の灯りが無い（#1052）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
-      for w in ("narrow_rail", "rail", "road", "wide_rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),
+      for w in ("narrow_rail", "rail", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 4, _MONO_BRIDGE)
       for key in ("frontimage", "frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 8, _MONO_BRIDGE)
@@ -56,7 +56,9 @@ INTENTIONAL = [
     *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
     *(("pak256_power_bridge", key, 4, _POWER_BRIDGE) for key in ("frontpillar", "frontpillar2")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
-    ("pak256_refinery", "frontimage", 24, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空"),
+    *(("pak256_canal_elev", key, n, "画面で縦に延びる斜めは、船と重ならないので欄干を全部奥の絵に描く（#1276）")
+      for key, n in (("frontimage", 4), ("frontdiagonal", 6))),
+    ("pak256_refinery", "frontimage", 12, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
     *((f"pak256_crossing_{n}_canal", "front_openimage", 4, _CANAL)
@@ -71,18 +73,18 @@ INTENTIONAL = [
     ("pak256_monorail_station_elev", "backimage", 16, _LAYERS),
     ("pak256_monorail_freight_station", "frontimage", 8, _LAYERS),  # 奥のクレーンの無い升（4 向き × 夏と雪）。奥のクレーンの脚は前の絵
     ("pak256_runway_overrun", "frontimage", 40, _LAYERS),
-    ("pak256_hq_3", "frontimage", 16, _FRONT),
-    ("pak256_stadium", "frontimage", 16, "街灯の足元の光も窓の灯りも無い角の升（球技の場・駐車場・木立）は、手前の絵が空（街灯の頭と塔の灯具は奥の絵にある。#1093・#1126）"),
-    ("pak256_twin_towers", "frontimage", 12, "奥の側の升のうち、屋上の天窓や庭だけが見える升は、夜の灯りが無い（#1094）"),
-    ("pak256_coal_kraftwerk", "frontimage", 20, _FRONT),
-    ("pak256_coal_mine", "frontimage", 4, _FRONT),
-    ("pak256_forest_plantation", "frontimage", 32, _FRONT),
-    ("pak256_furniture_factory", "frontimage", 4, _FRONT),
-    ("pak256_sawmill", "frontimage", 4, _FRONT),
-    ("pak256_iron_mine", "frontimage", 16, _FRONT),
-    ("pak256_steel_mill", "frontimage", 24, _FRONT),
-    ("pak256_builders_yard_1880", "frontimage", 8, _FRONT),
-    ("pak256_builders_yard", "frontimage", 12, _FRONT),
+    ("pak256_hq_3", "frontimage", 8, _FRONT),
+    ("pak256_stadium", "frontimage", 8, "街灯の足元の光も窓の灯りも無い角の升（球技の場・駐車場・木立）は、手前の絵が空（街灯の頭と塔の灯具は奥の絵にある。#1093・#1126）"),
+    ("pak256_twin_towers", "frontimage", 6, "奥の側の升のうち、屋上の天窓や庭だけが見える升は、夜の灯りが無い（#1094）"),
+    ("pak256_coal_kraftwerk", "frontimage", 10, _FRONT),
+    ("pak256_coal_mine", "frontimage", 2, _FRONT),
+    ("pak256_forest_plantation", "frontimage", 16, _FRONT),
+    ("pak256_furniture_factory", "frontimage", 2, _FRONT),
+    ("pak256_sawmill", "frontimage", 2, _FRONT),
+    ("pak256_iron_mine", "frontimage", 8, _FRONT),
+    ("pak256_steel_mill", "frontimage", 12, _FRONT),
+    ("pak256_builders_yard_1880", "frontimage", 4, _FRONT),
+    ("pak256_builders_yard", "frontimage", 6, _FRONT),
 ]
 
 

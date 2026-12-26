@@ -251,12 +251,44 @@ function combo_8(x, y) {
               check_tunnel("pak256_rail_tunnel", x + 12, y + 15), obj_is(x + 18, y + 15, mo_tunnel, "rail_tunnel")]);
 }
 
-// 9. 送電線: 変電所（発電側と受電側）・丁字・十字・曲がり・道と線路の交差・橋・トンネル
+// 9. 運河の橋から高架の運河へ上り下りする一続き。下を道路がくぐり、高架の上に船着き場を置く。下の段は曲がりと坂
+function combo_9(x, y) {
+  local up = function(px, py) { return coord3d(px, py, at(px, py).z + 2); };
+  local b = bridge_desc_x("pak256_canal_bridge");
+  if (!b.is_valid()) return "desc が無い";
+  local d = way("canal_elev");
+  if (d == null) return "desc が無い";
+  local e = road_line("road_city", x + 12, y + 1, x + 12, y + 8);
+  if (e != null) return "下の道路: " + e;
+  e = err(command_x.build_way(pl, c(x + 9, y + 4), c(x + 16, y + 4), d, true));
+  if (e != null) return "高架の運河: " + e;
+  e = err(command_x.build_bridge(pl, c(x + 3, y + 4), up(x + 9, y + 4), b));
+  if (e != null) return "上りの橋: " + e;
+  e = err(command_x.build_bridge(pl, c(x + 22, y + 4), up(x + 16, y + 4), b));
+  if (e != null) return "下りの橋: " + e;
+  e = seq([road_line("canal", x + 1, y + 4, x + 3, y + 4), road_line("canal", x + 22, y + 4, x + 24, y + 4)]);
+  if (e != null) return "地上の運河: " + e;
+  e = err(command_x(tool_build_station).work(pl, up(x + 14, y + 4), "pak256_canal_wharf"));
+  if (e != null) return "船着き場: " + e;
+  local deck = square_x(x + 12, y + 4).get_tile_at_height(at(x + 12, y + 4).z + 2);
+  if (deck == null || deck.get_way(wt_water) == null) return "下の道路の上に水の道が無い";
+  e = seq([obj_is(x + 3, y + 4, mo_bridge, "canal_bridge"), obj_is(x + 22, y + 4, mo_bridge, "canal_bridge")]);
+  if (e != null) return e;
+  local got = name_of(deck.get_way(wt_water));
+  if (got != "pak256_canal_elev") return "下の道路の上の水の道が " + got;
+  if (square_x(x + 14, y + 4).get_tile_at_height(at(x + 14, y + 4).z + 2).find_object(mo_building) == null) return "高架の上に船着き場が無い";
+  local a = lay_path(d, wt_water, true, x + 2, y + 10);
+  if (a.why != null) return "高架の運河の曲がり: " + a.why;
+  if (a.shape != null) return "高架の運河の形が欠けた: " + a.shape;
+  return null;
+}
+
+// 10. 送電線: 変電所（発電側と受電側）・丁字・十字・曲がり・道と線路の交差・橋・トンネル
 // 交差の升は、道の上に送電線を重ねる。橋は道をまたぎ、トンネルは 2 段の丘を抜ける
 function power_line(x1, y1, x2, y2) { return line(way("powerline"), x1, y1, x2, y2); }
 function trafo(x, y) { local e = err(command_x(tool_build_transformer).work(pl, g(x, y))); return e == null ? null : "変電所 " + x + "," + y + ": " + e; }
 function power_at(x, y) { return at(x, y).find_object(mo_powerline) != null ? null : "升 " + x + "," + y + " に送電線が無い"; }
-function combo_9(x, y) {
+function combo_10(x, y) {
   local e = seq([
     check_factory("pak256_coal_kraftwerk", x + 2, y + 2),
     check_factory("pak256_coal_mine", x + 20, y + 10),
