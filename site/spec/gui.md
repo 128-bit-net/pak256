@@ -17,7 +17,7 @@ pak に 1 組の絵を、アドオンで差し替えられるかは確かめて�
 
 画面は OTRP の最新版、右側通行の地図です（2026-12-26）。
 
-<!-- 確かめた場所: docs/records/2026-12-01_spec-gui.md、画面は docs/records/2026-12-22_icon-check.md。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。ツールバー・矢印・建てた直後の画面は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した物 -->
+<!-- 確かめた場所: docs/records/2026-12-01_spec-gui.md、画面は docs/records/2026-12-22_icon-check.md。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。ツールバー・矢印・建てた直後の画面は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した物。画面は#1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で一部を撮り直した -->
 
 ## 大きさと基準点
 
