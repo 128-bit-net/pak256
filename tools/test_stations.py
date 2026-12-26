@@ -521,6 +521,7 @@ class StationTest(unittest.TestCase):
         base = os.path.join(ROOT, "objects", "station", "road_stops")
         with Image.open(os.path.join(base, "bus_stop.png")) as one, Image.open(os.path.join(base, "bus_stop_both.png")) as both:
             one, both = one.convert("RGB"), both.convert("RGB")
+            self.assertEqual(road_stop_script().both_sheet().tobytes(), both.tobytes(), "draw_stops.py を流し直していない")  # 道具の絵も比べる
             for row, shift in ((0, 0), (1, 8), (SNOW_ROW, 0), (SNOW_ROW + 1, 8)):
                 for col in range(8):
                     a = one.crop(((col + shift) * 256, row * 256, (col + shift + 1) * 256, (row + 1) * 256))

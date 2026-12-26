@@ -1,4 +1,4 @@
-# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は blender/render_<物>.py（Blender）が書き出す。
+# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は draw_stops.py（バス停の絵を組む） が書き出す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。
 obj: building
 name: pak256_bus_stop_both

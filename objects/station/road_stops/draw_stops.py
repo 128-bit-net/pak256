@@ -1,6 +1,6 @@
 """道路の停留所（バス停・トラックの荷役所）の表を書き出す（docs/stations.md）。pak256 の物（#94。AMI の停留所には頼らない）。MIT License。
 
-絵（PNG）は Blender で描く（blender/render_bus_stop.py・render_truck_stop.py。#846）。このスクリプトは表（.yaml）だけを書く。下の cell・sheet（箱を PIL で描く部品）は
+絵（PNG）は Blender で描く（blender/render_bus_stop.py・render_truck_stop.py。#846）。このスクリプトは表（.yaml）と、両側に待合室のあるバス停の絵（bus_stop_both.png。バス停の絵を組む）を書く。下の cell・sheet（箱を PIL で描く部品）は
 路面電車の停留所と、道具の絵の検査（tools/test_tool_art.py）が読むので残してある。置き場の決まり（LINE_FAR・FAR・NEAR など）は Blender のモデルもこれに合わせる。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
@@ -128,7 +128,7 @@ STOPS = {
 # 両側に待合室のあるバス停（#1319）。絵は描かず、バス停のシートの升を組む: 後ろ = 向き 0〜7 の後ろ（奥の待合室）、前 = 向き 8〜15 の前（手前の待合室）。
 # バス停の絵を描き直したら、このスクリプトを流し直す。値段と容量は level 4（pak128 の旅客と郵便の両方を扱う大きいバス停）。
 BOTH = dict(
-    name="pak256_bus_stop_both", layouts=LAYOUTS,
+    name="pak256_bus_stop_both", layouts=LAYOUTS, png="draw_stops.py（バス停の絵を組む） ",
     dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
     note="両側に待合室のあるバス停。旅客と郵便。1 車線の道の奥と手前の両方に会社の色の屋根の待合室がある",
 )
@@ -189,7 +189,7 @@ def image(key, row, i):
 
 def table(key, o):
     lines = [
-        "# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は blender/render_<物>.py（Blender）が書き出す。",
+        "# 道路の停留所（docs/stations.md）。この表は draw_stops.py が、PNG は " + o.get("png", "blender/render_<物>.py（Blender）") + "が書き出す。",
         "# 1 タイル = 26.4m の縮尺（docs/buildings.md）。",
         "obj: building",
         f"name: {o['name']}",
