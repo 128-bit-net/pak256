@@ -268,7 +268,10 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
   - **置けたときの戻りは `null`（`Game.sq` では `"None"`）で、置けなかったときは空文字 `""`**（本体の `simtool.cc` の `tool_add_citycar_t::work`。#389）。`""` を成功に数えると、1 台も置けていないのに気づけない。斜めに敷いた道は階段状に升を通るので、置く升は `has_way(wt_road)` で選ぶ。
   - 置けた数を数えるのは `tile_x(x, y, 0).find_object(mo_city_car)`（`mo_car` はプレーヤーの車両）。街の車は、直線や斜めの行き止まりの道に置いても残るので、輪の道でなくてよい（#389）。
   - **置いた直後の 1 マス目は、斜めの道でも東西南北の向きの絵と車線の位置で描かれ、道の外に見える。** 次の升へ移ると斜めの絵になる（本体の `vehicle/simroadtraffic.cc`: `road_user_t` のコンストラクタが 4 方向の 1 つで向きとずれを決め、`private_car_t::hop` で次の次の升から向きを出し直す。#389）。斜めの道の車は、数秒待ってから撮る。
-- **トンネルの口は、pak256 では 2 段の坂にしか置けない。** `config/simuconf.tab` の `height_conversion_factor = 2` のとき、本体は 1 段の坂を断る（`bauer/tunnelbauer.cc` の `tunnel_builder_t::build`。戻りは `Tunnel muss an einfachem Hang beginnen!`）。丘は `command_x.grid_raise` を `z = 0`、`z = 1` の 2 回に分けて同じ範囲に呼んで作ると、端の升が 2 段の坂になる（#389）。
+- **トンネルの口は、pak256 では 2 段の坂にしか置けない。** `config/simuconf.tab` の `height_conversion_factor = 2` のとき、本体は 1 段の坂を断る（`bauer/tunnelbauer.cc` の `tunnel_builder_t::build`。戻りは `Tunnel muss an einfachem Hang beginnen!`。スクリプトの戻り値は訳を通らない）。丘は `command_x.grid_raise` を `z = 0`、`z = 1` の 2 回に分けて同じ範囲に呼んで作ると、端の升が 2 段の坂になる（#389）。
+- **画面の操作では、1 段の坂のトンネルはエラーの窓が出ず、カーソルの吹き出し（`The gradient does not fit a tunnel`）だけが出る**（`simtool.cc` の `tool_build_tunnel_t::check_pos` が `""` を返す）。pak256 は `text/` でこの 2 つの文を替えている（#1355、2026-12-27 にゲームで見た）。
+- **吹き出しは、本物のマウスの位置に描かれる**（`gui.click` では写らない）。最小化のままで撮るには、ゲームの窓のハンドルへ `WM_MOUSEMOVE`（0x0200、lParam は `(y << 16) | x`）を `PostMessageW` で送ってから `keep_mark=True` で撮る（焦点もカーソルも動かない）。
+- **`gui.click` で地図の道具を使うときは、同じ座標を 2 回押す**。道具は、直前のクリックまでのマウスの升を使う（`siminteraction.cc`。1 回目はカーソルを移すだけ）。
 - **道路の高架の道の升は、地面の高さ 0 の上では z = 2。** `tile_x(x, y, 2)` で引く。本体は地面の高さに `way_height_clearance`（段数の設定）を足した高さに高架の地面を作る（`bauer/wegbauer.cc` の `way_builder_t::build_elevated`。この値は保存データも持つ。`flat_1024_left_3` では、温帯で z = 2、降雪の台地（地面の高さ 8）で z = 10。#389・#569）。
 - 追い越し禁止の道は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>," + prohibited_mode + ",0,0,0")` で敷く。停留所で満載待ちの車両の後ろに、街の車が詰まって止まる（2026-11-27、#173）。
 - pak の絵の色は各色 5 ビット（緑も）。画面の画素と元の PNG を照らし合わせるときは、RGB の下 3 ビットを落とす（2026-11-27、#173）。
