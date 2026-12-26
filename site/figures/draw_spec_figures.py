@@ -407,7 +407,7 @@ def road_signs():
              ("choose", "停留所の選択", "空いた停留所を選んで入る（「曲がれ」ではない）"),
              ("end_of_choose", "選択の終わり", "空きを探す範囲はここまで"),
              ("min_speed_60", "最低速度 60", "60 km/h に満たない車は通れない"),
-             ("private", "私道の門", "持ち主の会社の車だけ通れる"))
+             ("private", "私道の門", "持ち主の会社（と許した会社）の車だけ通れる"))
     img = Image.new("RGB", (760, 96 * len(items)), BG)
     d = ImageDraw.Draw(img)
     for i, (key, name, what) in enumerate(items):

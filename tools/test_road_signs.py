@@ -25,6 +25,9 @@ SPECS = {
     "pak256_road_private": ({"is_private": 1}, 8000, 1900),
 }
 FLAGS = ("single_way", "free_route", "end_of_choose", "min_speed", "is_private", "is_signal")
+# 信号機の番号ごとに面が見える腕と、組 0〜3 のときの色（実装の表を使わず、ここに書く）
+SEEN_ARMS = {0: "s", 1: "", 2: "e", 3: "", 4: "se", 5: "", 6: "e", 7: "s"}
+ARM_COLOURS = {"s": "RGRY", "e": "GRYR"}
 
 
 def tables():
@@ -55,7 +58,7 @@ class RoadSignTest(unittest.TestCase):
             self.assertEqual((d["intro_year"], d.get("retire_year")), (intro, None), d["name"])
             self.assertEqual((d["obj"], d["waytype"]), ("roadsign", "road"), d["name"])
             # 私道の門は本体がずらさない
-            self.assertEqual(d.get("offset_left"), None if spec["kind"] == "private" else L.OFFSET_LEFT, d["name"])
+            self.assertEqual(d.get("offset_left"), None if spec["kind"] == "private" else 13, d["name"])
 
     def test_images(self):
         """絵の数と並び（本体は絵が 5 枚以上の道路の標識を信号機にするので、信号機は 組 4 × 番号 8）。"""
@@ -64,6 +67,16 @@ class RoadSignTest(unittest.TestCase):
             straight, diagonal = counts.get(spec["kind"], (4, 8))
             self.assertEqual(sorted(d["image"]), list(range(straight)), d["name"])
             self.assertEqual(sorted(d.get("diagonal", {})), list(range(diagonal)), d["name"])
+            key = spec["key"]
+            # 添字ごとのセル。信号機は 組 × 8 + 番号、私道の門は 1 行、標識は直線が 0 行・斜めが 2 行
+            row_col = (lambda i: (i // 8, i % 8)) if spec["kind"] == "light" else (lambda i: (0, i))
+            for i, v in d["image"].items():
+                self.assertEqual(v, "%s.%d.%d" % ((key,) + row_col(i)), d["name"])
+            for i, v in d.get("diagonal", {}).items():
+                self.assertEqual(v, "%s.2.%d" % (key, i), d["name"])
+            icon_row = 4 if spec["kind"] == "light" else 1
+            self.assertEqual(d["icon"], "> %s.%d.0" % (key, icon_row), d["name"])
+            self.assertTrue(d["cursor"].startswith("%s.%d.1" % (key, icon_row)), d["name"])
             im = sheet(spec)
             cols, rows = L.size(spec)
             self.assertEqual(im.size, (256 * cols, 256 * rows), d["name"])
@@ -81,7 +94,7 @@ class RoadSignTest(unittest.TestCase):
             row, col = group, number
             colors = set(cell(im, row, col).get_flattened_data())
             found = {c for c, rgb in signal_layout.NIGHT_RGB.items() if tuple(rgb) in colors}
-            want = {L.lamp(group, arm) for _, arm in L.LIGHT_POSTS[number] if arm in L.VISIBLE_ARMS}
+            want = {ARM_COLOURS[arm][group] for arm in SEEN_ARMS[number]}
             self.assertEqual(found, want, f"組 {group} の番号 {number}")
 
     def test_directions_differ(self):
@@ -92,6 +105,15 @@ class RoadSignTest(unittest.TestCase):
             im = sheet(spec)
             cells = [(r, c) for r, c, w in L.cells(spec) if spec["kind"] == "private" or w[0] == "straight"]
             self.assertEqual(len({cell(im, r, c).tobytes() for r, c in cells}), len(cells), d["name"])
+
+    def test_toolbar_and_document(self):
+        """道路のツールバーに信号と標識が並び、docs/signals.md の表の値が yaml と合う。"""
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
+            self.assertIn("toolbar[4][9]=signs(1)", f.read().split())
+        with open(os.path.join(ROOT, "docs", "signals.md"), encoding="utf-8") as f:
+            rows = [line for line in f.read().splitlines() if line.startswith("| `pak256_road_")]
+        found = {r.split("`")[1]: [c.strip() for c in r.strip("|").split("|")][-2:] for r in rows}
+        self.assertEqual(found, {n: [str(cost), str(year)] for n, (_, cost, year) in SPECS.items()})
 
 
 if __name__ == "__main__":
