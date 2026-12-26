@@ -49,7 +49,7 @@ def build(variant):
     P = place("coal_truck", d, SCALE)
     m = lit_lamps(materials())
     # 下回りは車体の幅いっぱい（タンクの出の 1.2cm だけ内）にし、上の端を荷台の下端に 0.12m 重ねる（荷台と下回りの境目が真っ黒な筋に見えた）
-    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.012, under_top=0.12)
+    truck_1930(P, m, m["body"], L, HW, CAB_X, FRAME_HW, AXLES, Z_FLOOR, Z_CAB, under_inset=0.012, under_top=0.12, plain_inset=0.004)
     tail_lamps(P, m, -L, FRAME_HW - 0.2)
     open_bed(P, m, m["steel"], m["inside"], CAB_X - 0.04, -L, HW, Z_FLOOR, Z_BED, rib_mat=m["rib"], rim_mat=m["rim"], rib_half=0.08)
     if row != "empty":

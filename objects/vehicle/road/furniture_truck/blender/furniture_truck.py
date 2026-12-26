@@ -85,9 +85,10 @@ def crates(P, m):
         box(f"crate{k}", x1 + 0.03, x0 - 0.03, -hw + 0.03, hw - 0.03, z0, z1, m["crate"], parent=P)
         for zz in (z0 + 0.02, z1 - 0.14):
             box(f"crband{k}{zz:.2f}", x1, x0, -hw, hw, zz, zz + 0.1, m["crate_dk"], parent=P)
-        for x in (x1 + 0.012, x0 - 0.112):
-            box(f"crpost{k}{x:.2f}", x, x + 0.1, -hw + 0.01, hw - 0.01, z0 + 0.12, z1 - 0.14, m["crate_dk"], parent=P)
-        for tag, xa, xb in (("r", x1, x1 + 0.05), ("f", x0 - 0.05, x0)):   # 前後の面も、側面と同じ枠の中の板に見せる（無地の広い面だった）。前後の柱を 1.2cm 引っ込めて付け、箱の外形は変えない
+        for x in (x1, x0 - 0.1):
+            for s in (-1, 1):   # 柱は左右 2 本に分け、間の板と面をそろえる（重ねない）
+                box(f"crpost{k}{x:.2f}{s}", x, x + 0.1, *sorted((s * (hw - 0.14), s * (hw - 0.01))), z0 + 0.12, z1 - 0.14, m["crate_dk"], parent=P)
+        for tag, xa, xb in (("r", x1, x1 + 0.1), ("f", x0 - 0.1, x0)):   # 前後の面も、側面と同じ枠の中の板に見せる（無地の広い面だった）
             box(f"crend{k}{tag}", xa, xb, -hw + 0.14, hw - 0.14, z0 + 0.12, z1 - 0.14, m["crate"], parent=P)
 
 

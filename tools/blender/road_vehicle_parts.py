@@ -151,17 +151,20 @@ def px_size(P):
     return 0.189 / P.scale[0], 0.171 / P.scale[1], 0.187 / P.scale[2]
 
 
-def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=None):
+def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=None, plain_inset=0.0):
     """1930 年代の前の平らな運転台（キャブオーバー。前の端 x = 0〜x_back）。
     - 外接枠を今の絵の箱（前の端から決まりの高さ）に収めるため、ボンネットは付けず、屋根を前の端まで伸ばす。
-      代わりに、低い前の泥よけ（黒）・前照灯を泥よけの上に載せた形・縦の格子・2 枚の前の窓で 1930 年代に見せる。
+      代わりに、低い前の泥よけ（黒）・前照灯を泥よけの上に載せた形・縦長の格子（明るい縁と横の桟）・2 枚の前の窓で 1930 年代に見せる。
     - 扉は door_side（+1 = 右。進む向きの右）の側面: 扉の板を少し浮かせ、下に踏み段。反対の側面は窓だけ。
     - 屋根は縁を丸めた板。後ろの壁に小さな窓。
-    - 描き込み（#1243。材質は detail_materials）: 前の格子は明るい縁（1px）と横の桟、側面は両側に戸の輪郭（1px の薄い線）。"""
+    - 描き込み（#1243。材質は detail_materials）: 側面の両側に戸の輪郭（1px の薄い線）。
+    - plain_inset は、戸の板の無い側の車体の側面と戸の輪郭を内へ寄せる量（窓はそのまま）。戸の輪郭の出で、正面・真後ろの輪郭の外に
+      1px の筋が出る車に渡す（画素の境が車体の側面に当たる幅の倍率のとき。線と車体の間の 6mm は保つ）。"""
     roof = roof or body
     tx, ty, tz = px_size(P)
     z_body = z_floor + 0.38   # 車体の箱の下（その下は前の泥よけと格子の台）
-    box("cab", x_back, 0.0, -hw, hw, z_body, z_top - 0.12, body, bevel=0.12, seg=3, parent=P)
+    half = {door_side: hw, -door_side: hw - plain_inset}   # 側面ごとの半幅
+    box("cab", x_back, 0.0, -half[-1], half[1], z_body, z_top - 0.12, body, bevel=0.12, seg=3, parent=P)
     box("cabroof", x_back + 0.05, -0.05, -hw + 0.05, hw - 0.05, z_top - 0.16, z_top, roof, bevel=0.1, seg=3, parent=P)
     # 下の段: 泥よけの間の車体（エンジンの覆い）。前の面は格子の台で、前のバンパーまで下ろす（バンパーを浮かせない）
     box("cablow", x_back + 0.02, -0.01, -hw + 0.34, hw - 0.34, z_floor, z_body + 0.04, body, bevel=0.05, parent=P)
@@ -177,9 +180,8 @@ def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=
     for s in (-1, 1):
         y0, y1 = side_y(s, 0.05, 0.0, hw - 0.25)
         box(f"wsg{s}", -0.02, 0.03, y0, y1, zw0, zw1, m["glass"], parent=P)
-    # 縦の格子
+    # 前の格子: 明るい縁（1px）の中の暗い面に、横の桟（1px。すき間 2px。低い運転台では入らないので無し）
     g_top = min(z_body + 0.62, zw0 - 0.1)   # 低い運転台（郵便のトラック）では前の窓の下で止める
-    # 明るい縁（1px）の中の暗い面に、横の桟（1px。すき間 2px。低い運転台では入らないので無し）
     gz0, gz1, gy = z_floor + 0.06 + tz * 1.1, g_top - tz, 0.48 - ty
     box("grillf", -0.03, 0.018, -0.48, 0.48, z_floor + 0.06, g_top, m["bright"], bevel=0.03, parent=P)
     box("grill", -0.02, 0.027, -gy, gy, gz0, gz1, m["dark"], parent=P)
@@ -197,7 +199,7 @@ def cab_1930(P, m, body, x_back, hw, z_floor, z_top, wheel_x, door_side=1, roof=
     box("door", x_back + 0.16, -0.16, y0, y1, z_body + 0.02, zw0 - 0.07, m.get("door", body), bevel=0.03, parent=P)   # 会社の色の車では戸の材質（m["door"]）を渡す（車体より 2 段下。#821）
     # 戸の輪郭（窓の両脇の縦の線と、戸の板の無い側の下の線）。窓の枠・戸の板と同じ面に、重ねずに並べる
     for s in (-1, 1):
-        y0, y1 = side_y(s, hw, -0.03, 0.006)
+        y0, y1 = side_y(s, half[s], -0.03, 0.006)
         low = zw0 - 0.07 if s == door_side else z_body + 0.02
         for tag, xa, xb in (("r", x_back + 0.25 - tx, x_back + 0.25), ("f", -0.23, -0.23 + tx)):
             box(f"dline{tag}{s}", xa, xb, y0, y1, low, zw1, m["doorline"], parent=P)
@@ -261,7 +263,7 @@ def fuel_tanks(P, m, x0, y, z0, z1):
 
 
 def truck_1930(P, m, body, length, hw, cab_x, frame_hw, axles, z_floor=0.6, z_cab=2.7, sill_hw=None, rear_arch=False, under_inset=0.06, under_top=0.02,
-               tanks=True):
+               tanks=True, plain_inset=0.0):
     """1930 年代のトラックの荷台より下と運転台: 運転台（cab_1930）・車台と暗い下回り・前のバンパー・後ろの端の横梁・車輪（後ろは複輪）。
     下回りは車体の幅いっぱい（車輪のアーチは空ける。今の絵の暗い帯）。前後の端に地面近くまで下ろした暗い物を置き、
     外接枠の下の端（決まりの枠の地面の角）を今の絵とそろえる。sill_hw は後ろの端の横梁の半幅（省くと frame_hw）。
@@ -271,8 +273,8 @@ def truck_1930(P, m, body, length, hw, cab_x, frame_hw, axles, z_floor=0.6, z_ca
     荷台の枠がある物は 0.015 を渡す。
     under_top は下回りの上の端を床（z_floor）より上げる量。荷台の壁が下回りより内にある（石炭の鉄の荷台）ときは、
     下回りを荷台の下端に重ねて、境目の陰の黒い筋を隠す。
-    材質は base_materials に detail_materials を足して渡す。tanks = False で燃料のタンクを付けない（下回りの見える高さが 2px しかない車）。"""
-    cab_1930(P, m, body, cab_x, hw, z_floor, z_cab, axles[0])
+    材質は base_materials に detail_materials を足して渡す。plain_inset は cab_1930 のもの。tanks = False で燃料のタンクを付けない（下回りの見える高さが 2px しかない車）。"""
+    cab_1930(P, m, body, cab_x, hw, z_floor, z_cab, axles[0], plain_inset=plain_inset)
     ladder_frame(P, m, cab_x + 0.3, -length + 0.05, frame_hw - 0.25, 0.42, z_floor + 0.02, axles,
                  under_hw=hw - under_inset, under_z=(0.2, z_floor + under_top))
     # 前のバンパー: 暗い台を運転台の下の端まで上げ、その上の端に明るい面（高さ 2〜3px）を付ける（下に付けると、間の黒い帯が
