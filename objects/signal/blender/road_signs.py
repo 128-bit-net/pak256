@@ -1,7 +1,6 @@
-"""道路の信号機・一方通行の標識・私道の門の Blender モデル（#1278）。MIT License。部品は parts_signal.py の Head、位置と並びは ../road_sign_layout.py。
+"""道路の信号機・標識 4 種・私道の門の Blender モデル（#1278）。MIT License。部品は parts_signal.py の Head、位置と並びは ../road_sign_layout.py。
 
-変種の名前は `<形>-<物>-<行>-<列>`（行・列はシートのセル）と `<形>-<物>-icon`（道具の絵の元）。形は信号機の灯器の案で、v = 縦型、h = 横型。
-一方通行の標識と私道の門は、形の案で変わらない。
+変種の名前は `<物>-<行>-<列>`（行・列はシートのセル）と `<物>-icon`（道具の絵の元）。
 """
 import math
 import os
@@ -15,10 +14,8 @@ from parts_signal import SUNLIT, Head, arc, linear, materials  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192
-STYLES = ("v", "h")
 SPECS = {s["key"]: s for s in L.SIGNS}
-VARIANTS = tuple(f"{style}-{key}-{row}-{col}" for style in STYLES for key, s in SPECS.items() for row, col, _ in L.cells(s)) + tuple(
-    f"{style}-{key}-icon" for style in STYLES for key in SPECS)
+VARIANTS = tuple(f"{key}-{row}-{col}" for key, s in SPECS.items() for row, col, _ in L.cells(s)) + tuple(f"{key}-icon" for key in SPECS)
 
 NORMAL = {"n": (0, -1), "s": (0, 1), "w": (-1, 0), "e": (1, 0)}   # 辺の外を向く向き（ゲームの座標）
 FOOT_R = 0.5          # 丸い土台の半径。斜めの道でも舗装（中心から 6.36m）に入らない
@@ -28,16 +25,21 @@ POLE_R = 0.2
 # 信号機の灯器
 LAMP_R = 0.54
 LAMP_STEP = 1.2
-CASE_W = 1.44         # 灯の並びと直交する幅
-CASE_L = 3 * LAMP_STEP + 0.2
+CASE_W = 1.44
+CASE_H = 3 * LAMP_STEP + 0.2
 RIM = 0.17            # 背板の明るい縁
-HEAD_Z = {"v": 3.0, "h": 4.7}   # 灯器の下の端
+HEAD_Z = 3.0          # 灯器の下の端
 
-# 一方通行の板（正方形）。青と矢印の形は線路の一方通行の標識とそろえる。矢印の値は板の一辺を 1 とした大きさ
+# 標識の板（正方形。最低速度だけ丸）。一方通行の青と矢印の形は線路の一方通行の標識とそろえる。矢印の値は板の一辺を 1 とした大きさ
 PLATE = 2.6
 PLATE_TOP = 5.0
 BLUE = (24, 88, 200)
 ARROW_L, ARROW_T, ARROW_HEAD_W, ARROW_HEAD_L = 0.76, 0.22, 0.62, 0.40
+
+GREEN = (18, 142, 74)     # 停留所の選択の、空いた方へ入る矢印
+DISC_R = 1.6              # 最低速度の丸い板の半径
+DIGIT_W, DIGIT_H, DIGIT_GAP = 1.0, 1.4, 0.24
+STROKE_X, STROKE_Z = 0.26, 0.28   # 数字の縦の線・横の線の太さ（直線の絵で 1.3px・1.7px）
 
 # 私道の門
 PILLAR = 0.45         # 門柱の半幅
@@ -56,6 +58,7 @@ class Post(Head):
         self.right = (self.n[1], -self.n[0])
         self.M = materials()
         self.M["blue"] = mat("blue", linear(BLUE, 1 / SUNLIT), rough=0.5, spec=0.1, emit=(linear(BLUE), 0.10))
+        self.M["green"] = mat("green", linear(GREEN, 1 / SUNLIT), rough=0.5, spec=0.1, emit=(linear(GREEN), 0.10))
         self.M["rear_rim"] = mat("rear_rim", linear((146, 150, 156), 1 / SUNLIT), rough=0.6, spec=0.1, emit=(linear((146, 150, 156)), 0.12))
         self.M["stone"] = mat("stone", linear((170, 160, 144), 1 / SUNLIT), rough=0.9, spec=0.1, noise=(3, 0.12), bump=(9, 0.2))
         self.M["cap"] = mat("cap", linear((206, 202, 192), 1 / SUNLIT), rough=0.85, spec=0.1, noise=(3, 0.06))
@@ -76,77 +79,144 @@ def rounded(x0, x1, z0, z1, r):
 
 # ---- 信号機 ----
 
-def traffic_light(p, style, lit, z0=None):
-    """3 灯の信号機。縦型は上から赤・黄・緑、横型は運転する人から見て左から赤・黄・緑。lit は点ける灯の色の集まり。"""
-    M, z0 = p.M, HEAD_Z[style] if z0 is None else z0
-    w, h = (CASE_W, CASE_L) if style == "v" else (CASE_L, CASE_W)
-    x0, x1, z1 = -w / 2, w / 2, z0 + h
-    cz = (z0 + z1) / 2
+def traffic_light(p, lit, z0=HEAD_Z):
+    """縦型の 3 灯の信号機（上から赤・黄・緑）。lit は点ける灯の色の集まり。"""
+    M, x0, x1, z1 = p.M, -CASE_W / 2, CASE_W / 2, z0 + CASE_H
     p.stand(z1 - 0.2)
     p.pipe(0, 0, 0.26, z1 - 0.2, z1 - 0.06, M["steel_dk"], name="post_cap")
-    for z in ((z0 + 0.45, z1 - 0.75) if style == "v" else (cz,)):   # 柱に留める腕金
+    for z in (z0 + 0.45, z1 - 0.75):   # 柱に留める腕金
         p.box(-0.3, 0.3, -0.28, 0.3, z - 0.11, z + 0.11, M["steel_dk"], name="clamp")
-    if style == "h":
-        p.box(x0 + 0.3, x1 - 0.3, 0.2, 0.3, cz - 0.12, cz + 0.12, M["steel_dk"], name="bar")
     # 背板: 前は白い縁。裏は黒い面に灰の縁（暗い舗装に溶けないように輪郭を出す。灯に見える明るさにはしない）
     p.prism(rounded(x0 - RIM, x1 + RIM, z0 - RIM, z1 + RIM, 0.34), 0.30, 0.38, M["rear_rim"], name="plate_rear")
     p.prism(rounded(x0, x1, z0, z1, 0.24), 0.27, 0.30, M["black"], name="plate_rear_in")
     p.prism(rounded(x0 - RIM, x1 + RIM, z0 - RIM, z1 + RIM, 0.34), 0.38, 0.42, M["white"], name="plate_rim")
     p.prism(rounded(x0, x1, z0, z1, 0.24), 0.42, 0.56, M["black"], name="case")
     for i, c in enumerate("RYG"):
-        s = LAMP_STEP * (1 - i)
-        x, z = (0, cz + s) if style == "v" else (-s, cz)
-        p.disc(x, z, LAMP_R, 0.56, 0.59, M[("lit" if c in lit else "off") + c], name="lens")
-        p.prism(arc(x, z, LAMP_R + 0.12, 15, 165) + arc(x, z, LAMP_R + 0.01, 165, 15), 0.56, 0.78, M["edge"], name="hood")
-        p.box(x - 0.36, x + 0.36, 0.24, 0.27, z - 0.4, z + 0.4, M["edge"], name="door")   # 裏の点検の扉
+        z = (z0 + z1) / 2 + LAMP_STEP * (1 - i)
+        p.disc(0, z, LAMP_R, 0.56, 0.59, M[("lit" if c in lit else "off") + c], name="lens")
+        p.prism(arc(0, z, LAMP_R + 0.12, 15, 165) + arc(0, z, LAMP_R + 0.01, 165, 15), 0.56, 0.78, M["edge"], name="hood")
+        p.box(-0.36, 0.36, 0.24, 0.27, z - 0.4, z + 0.4, M["edge"], name="door")   # 裏の点検の扉
     p.box(-0.24, 0.24, 0.12, 0.36, 1.1, 1.75, M["cabinet"], bevel=0.03, name="button_box")   # 歩行者の押しボタンの箱
 
 
-# ---- 一方通行 ----
+# ---- 標識 ----
 
-def oneway(p, arrow, upright=False, low=0.0):
-    """白い矢印の青い正方形の板（両面）。arrow は矢印の x の符号。upright なら z の符号（+ が奥へ、− が手前へ）。"""
-    M, half = p.M, PLATE / 2
-    cz = PLATE_TOP - low - half
-    p.stand(cz - half + 0.1)
+class Board:
+    """柱の上の板。絵は、道に沿う向き s（go の側が +）とその横 t で書く（板の一辺を 1、中心を 0 とした値）。板は両面で、絵は裏まで突き抜ける。
 
-    def q(s, t):   # s = 矢印の向き、t = その横（板の一辺を 1 とした値）
+    arrow は s の + の、板の x での符号。upright なら z での符号（+ が奥へ、− が手前へ）。"""
+
+    def __init__(self, p, arrow, upright, low):
+        self.p, self.arrow, self.upright = p, arrow, upright
+        self.cz = PLATE_TOP - low - PLATE / 2
+        self.layer = 0
+
+    def q(self, s, t):
         s, t = s * PLATE, t * PLATE
-        return (t, cz + arrow * s) if upright else (arrow * s, cz + t)
+        return (t, self.cz + self.arrow * s) if self.upright else (self.arrow * s, self.cz + t)
 
-    def board(inset):
-        a = half - inset
-        return rounded(-a, a, cz - a, cz + a, 0.24 - inset / 2)
+    def plate(self, rim, face, inset=0.13):
+        """正方形の板: 縁の色と地の色。"""
+        self.p.stand(self.cz - PLATE / 2 + 0.1)
+        for m, i, d, name in ((rim, 0.0, 0.09, "plate_rim"), (face, inset, 0.11, "plate")):
+            a = PLATE / 2 - i
+            self.p.prism(rounded(-a, a, self.cz - a, self.cz + a, 0.24 - i / 2), -d, d, self.p.M[m], name=name)
 
-    p.prism(board(0.0), -0.09, 0.09, M["board"], name="plate_rim")
-    p.prism(board(0.13), -0.11, 0.11, M["blue"], name="plate")
+    def shape(self, pts, m, name):
+        """絵の多角形。重なる物どうしが同じ平面にならないように、1 枚ごとに少しずつ厚くする。"""
+        d = 0.13 + 0.006 * self.layer
+        self.layer += 1
+        self.p.prism([self.q(*c) for c in pts], -d, d, self.p.M[m], name=name)
+
+    def line(self, a, b, w, m, name="line"):
+        k = math.dist(a, b)
+        ns, nt = -(b[1] - a[1]) / k * w / 2, (b[0] - a[0]) / k * w / 2
+        self.shape([(a[0] + ns, a[1] + nt), (b[0] + ns, b[1] + nt), (b[0] - ns, b[1] - nt), (a[0] - ns, a[1] - nt)], m, name)
+
+
+def oneway(b):
+    """青地に白い矢印 1 本。"""
+    b.plate("board", "blue")
     tip, shaft, wing = ARROW_L / 2, ARROW_T / 2, ARROW_HEAD_W / 2
     neck = tip - ARROW_HEAD_L
-    p.prism([q(-tip, -shaft), q(neck, -shaft), q(neck, -wing), q(tip, 0), q(neck, wing), q(neck, shaft), q(-tip, shaft)],
-            -0.13, 0.13, M["board"], name="arrow")
+    b.shape([(-tip, -shaft), (neck, -shaft), (neck, -wing), (tip, 0), (neck, wing), (neck, shaft), (-tip, shaft)], "board", "arrow")
 
 
-def oneway_cell(what):
+def choose(b):
+    """停留所の選択: 白地に黒い縁（選択の終わりと対）。緑の矢印が、前のふさがったのりば（黒い四角）をよけて、隣の空いたのりばへ入る。
+    板の中は等倍で 11px ほどしか無いので、線は 1 本にして、四角との間を 1px 以上空ける。"""
+    b.plate("black", "board")
+    w, near, free = 0.15, -0.21, 0.17
+    b.shape([(0.13, near - 0.14), (0.39, near - 0.14), (0.39, near + 0.12), (0.13, near + 0.12)], "black", "taken")
+    b.line((-0.39, near), (-0.17, near), w, "green", "lane")
+    b.line((-0.22, near - 0.03), (0.07, free), w, "green", "turn")
+    b.shape([(0.02, free - 0.18), (0.40, free), (0.02, free + 0.20)], "green", "arrow")
+
+
+def end_of_choose(b):
+    """選択の終わり: 白地に黒い ×（線路の選択の終わりの標識と同じ絵）。"""
+    b.plate("black", "board")
+    for s in (1, -1):
+        b.line((-0.33, -0.33 * s), (0.33, 0.33 * s), 0.13, "black", "cross")
+
+
+def min_speed(b, digits):
+    """最低速度: 白い縁の青い丸に、白い数字と下線。数字は 0 と 6 だけ。表と裏の両方から正しく読めるように、面ごとに書く。"""
+    p, M, cz = b.p, b.p.M, b.cz
+    p.stand(cz - DISC_R + 0.2)
+    p.disc(0, cz, DISC_R, -0.09, 0.09, M["board"], name="plate_rim")
+    p.disc(0, cz, DISC_R - 0.14, -0.11, 0.11, M["blue"], name="plate")
+    z0, z1 = cz + 0.15 - DIGIT_H / 2, cz + 0.15 + DIGIT_H / 2
+    hole = (DIGIT_H - 3 * STROKE_Z) / 2
+    for f in (1, -1):
+        def put(pts, a, c, m, name):
+            p.prism([(f * x, z) for x, z in pts], *sorted((f * a, f * c)), M[m], name=name)
+
+        for i, digit in enumerate(digits):
+            x0 = (i - len(digits) / 2) * (DIGIT_W + DIGIT_GAP) + DIGIT_GAP / 2
+            x1 = x0 + DIGIT_W
+            put(rounded(x0, x1, z0, z1, 0.3), 0.11, 0.13, "board", "digit")
+            i0, i1 = x0 + STROKE_X, x1 - STROKE_X
+            if digit == "0":
+                put(rounded(i0, i1, z0 + STROKE_Z, z1 - STROKE_Z, 0.14), 0.13, 0.14, "blue", "hole")
+            else:
+                put(rounded(i0, i1, z0 + STROKE_Z, z0 + STROKE_Z + hole, 0.08), 0.13, 0.14, "blue", "hole")
+                top = z1 - STROKE_Z
+                put([(i0, top - hole), (x1 + 0.02, top - hole), (x1 + 0.02, top), (i0, top)], 0.13, 0.14, "blue", "gap")
+        put([(-0.8, cz - 1.02), (0.8, cz - 1.02), (0.8, cz - 0.80), (-0.8, cz - 0.80)], 0.11, 0.13, "board", "underline")
+
+
+def sign(spec, p, arrow, upright=False, low=0.0):
+    b = Board(p, arrow, upright, low)
+    if spec["kind"] == "min_speed":
+        min_speed(b, str(spec["min_speed"]))
+    else:
+        {"oneway": oneway, "choose": choose, "end_of_choose": end_of_choose}[spec["kind"]](b)
+
+
+def sign_cell(spec, what):
+    """直線は道と平行の板。斜めは画面の正面を向く板（横に走る曲がり nw・se では道と平行、縦に走る ne・sw では、平行だと真横になって見えないので直角）。
+    絵の向きは、一方通行は通れる向き（向き i の逆）、停留所の選択は進む向き i。"""
     kind, i = what
     if kind == "straight":
-        name = L.DIRS[i][0]
+        name, axis = L.DIRS[i][:2]
         u, v = L.straight_pos(i)
-        go = NORMAL[L.OPPOSITE[name]]
-        normal = (1, 0) if L.DIRS[i][1] == "NS" else (0, 1)
+        go, normal = NORMAL[name], (1, 0) if axis == "NS" else (0, 1)
     else:
         _, out, other = L.DIAGONALS[i]
         u, v = L.diagonal_pos(i)
-        a, b = L.S.EDGES[out], L.S.EDGES[other]
-        go = (b[0] - a[0], b[1] - a[1])
-        normal = (1, 1)   # 画面の正面。横に走る曲がり（nw・se）では道と平行、縦に走る曲がり（ne・sw）では道と直角
+        a, b = L.S.EDGES[other], L.S.EDGES[out]
+        go, normal = (b[0] - a[0], b[1] - a[1]), (1, 1)
+    if spec["kind"] == "oneway":
+        go = (-go[0], -go[1])
     p = Post((u - 0.5) * L.TILE_M, (v - 0.5) * L.TILE_M, normal)
     if kind == "diagonal":   # 日の当たり方が弱い向きなので、白を少し多めに起こして直線の板とそろえる
         p.M["board"] = mat("board_diagonal", linear((232, 232, 227), 1 / SUNLIT), rough=0.5, spec=0.2, emit=((1.0, 1.0, 0.97), 0.28))
     along = go[0] * p.right[0] + go[1] * p.right[1]
     if abs(along) > 1e-6:
-        oneway(p, 1 if along > 0 else -1)
-    else:   # 道と平行の板は真横になって見えないので、板を画面の正面へ向けて「奥へ・手前へ」の矢印
-        oneway(p, -1 if go[0] + go[1] > 0 else 1, upright=True)
+        sign(spec, p, 1 if along > 0 else -1)
+    else:   # 画面の奥へ（上）か、手前へ（下）
+        sign(spec, p, -1 if go[0] + go[1] > 0 else 1, upright=True)
 
 
 # ---- 私道の門 ----
@@ -199,34 +269,33 @@ def gate(axis, is_open, post=L.GATE_POST_M):
 
 # ---- 変種 ----
 
-def icon(style, kind):
+def icon(spec):
     """道具の絵の元。柱を短く、門は道の幅を詰めて、48px で読める大きさにする。"""
+    p, kind = Post(0, 0, (0, 1)), spec["kind"]
     if kind == "light":
-        traffic_light(Post(0, 0, (0, 1)), style, "RYG", z0=1.9)
-    elif kind == "oneway":
-        oneway(Post(0, 0, (0, 1)), -1, low=1.7)
-    else:
-        p = Post(0, 0, (0, 1))
+        traffic_light(p, "RYG", z0=1.9)
+    elif kind == "private":
         for s in (-1, 1):
             pillar(p, s * 2.6)
         leaf(p, -2.15, 4.3, 1, True)
+    else:
+        sign(spec, p, -1 if kind == "oneway" else 1, low=1.7)
 
 
 def build(variant):
-    style, key, *at = variant.split("-")
+    key, *at = variant.split("-")
     spec = SPECS[key]
-    kind = spec["kind"]
     if at == ["icon"]:
-        icon(style, kind)
+        icon(spec)
         return
     what = next(w for row, col, w in L.cells(spec) if (row, col) == (int(at[0]), int(at[1])))
-    if kind == "light":
+    if spec["kind"] == "light":
         group, number = what
         for corner, arm in L.LIGHT_POSTS[number]:
             u, v = L.CORNERS[corner]
             p = Post((u - 0.5) * L.TILE_M, (v - 0.5) * L.TILE_M, NORMAL[arm])
-            traffic_light(p, style, L.lamp(group, arm))
-    elif kind == "oneway":
-        oneway_cell(what)
-    else:
+            traffic_light(p, L.lamp(group, arm))
+    elif spec["kind"] == "private":
         gate(*what)
+    else:
+        sign_cell(spec, what)

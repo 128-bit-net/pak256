@@ -80,6 +80,10 @@ def diagonal_pos(index):
 SIGNS = (
     {"key": "road_traffic_light", "kind": "light", "title": "道路の信号機", "cost": 500, "keys": (), "intro": 1900, "bg": (92, 92, 104)},
     {"key": "road_oneway", "kind": "oneway", "title": "一方通行の標識", "cost": 500, "keys": ("single_way",), "intro": 1900, "bg": (70, 92, 150)},
+    {"key": "road_choose", "kind": "choose", "title": "停留所の選択の標識", "cost": 1500, "keys": ("free_route",), "intro": 1900, "bg": (86, 128, 96)},
+    {"key": "road_end_of_choose", "kind": "end_of_choose", "title": "選択の終わりの標識", "cost": 1500, "keys": ("end_of_choose",), "intro": 1900, "bg": (112, 112, 112)},
+    # 最低速度の登場年は、60 km/h 以上の道路の車が最初に出る年（郵便トラック 65 km/h・1957。それより前は通れる車が無い）
+    {"key": "road_min_speed_60", "kind": "min_speed", "title": "最低速度 60 の標識", "cost": 500, "keys": (), "min_speed": 60, "intro": 1957, "bg": (70, 110, 150)},
     {"key": "road_private", "kind": "private", "title": "私道の門", "cost": 8000, "keys": ("is_private",), "intro": 1900, "bg": (128, 84, 84)},
 )
 
@@ -90,7 +94,7 @@ def name(spec):
 
 def cells(spec):
     """置く絵のセル: (行, 列, 中身)。中身は物の種類ごと。
-    light: (組, 番号)  oneway: ("straight", 向き) か ("diagonal", 番号)  private: (軸, 開いているか)。
+    light: (組, 番号)  private: (軸, 開いているか)  そのほかの標識: ("straight", 向き) か ("diagonal", 番号)。
     """
     kind = spec["kind"]
     if kind == "light":
@@ -110,9 +114,9 @@ def icon_cells(spec):
 def cursor_source(spec):
     """道具の絵とカーソルの元にする置く絵のセル (行, 列)。信号機は東の腕が青、一方通行は矢印が画面の右上を指す向き
     （手前の角の柱はカーソルを組むと絵が切れるので使わない）。"""
-    return {"light": (0, 2), "oneway": (0, 1), "private": (0, 0)}[spec["kind"]]
+    return {"light": (0, 2), "private": (0, 0)}.get(spec["kind"], (0, 1))
 
 
 def size(spec):
     """シートの (列, 行)。"""
-    return {"light": (8, GROUPS + 1), "oneway": (8, 3), "private": (4, 2)}[spec["kind"]]
+    return {"light": (8, GROUPS + 1), "private": (4, 2)}.get(spec["kind"], (8, 3))

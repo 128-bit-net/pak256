@@ -24,7 +24,7 @@ def placed_cells(spec):
     out = []
     for row, col, what in L.cells(spec):
         shift = [(0, 0)]
-        if spec["kind"] == "oneway":
+        if spec["kind"] not in ("light", "private"):
             d = L.DIRS[what[1]][0] if what[0] == "straight" else L.DIAGONALS[what[1]][1]
             du, dv = L.LEFT_UV[d]
             shift.append((round((du - dv) * 128), round((du + dv) * 64)))
@@ -54,6 +54,8 @@ def table(spec):
         "waytype: road",
     ]
     lines += [f"{k}: 1" for k in spec["keys"]]
+    if "min_speed" in spec:
+        lines.append(f"min_speed: {spec['min_speed']}")
     if spec["kind"] != "private":
         lines.append(f"offset_left: {L.OFFSET_LEFT}")
     lines += [
@@ -65,9 +67,9 @@ def table(spec):
         "image:",
     ]
     cells = L.cells(spec)
-    straight = [(r, c) for r, c, w in cells if spec["kind"] != "oneway" or w[0] == "straight"]
+    straight = [(r, c) for r, c, w in cells if spec["kind"] in ("light", "private") or w[0] == "straight"]
     lines += [f"  {i}: {key}.{r}.{c}" for i, (r, c) in enumerate(straight)]
-    diagonal = [(r, c) for r, c, w in cells if spec["kind"] == "oneway" and w[0] == "diagonal"]
+    diagonal = [(r, c) for r, c, w in cells if spec["kind"] not in ("light", "private") and w[0] == "diagonal"]
     if diagonal:
         lines.append("diagonal:")
         lines += [f"  {i}: {key}.{r}.{c}" for i, (r, c) in enumerate(diagonal)]

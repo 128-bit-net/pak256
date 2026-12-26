@@ -56,6 +56,8 @@ SPECS = {
 
 def signals():
     for p in sorted(glob.glob(os.path.join(ROOT, "objects", "signal", "**", "*.yaml"), recursive=True)):
+        if os.path.basename(os.path.dirname(p)) == "road_sign":   # 道路の信号機と標識は test_road_signs.py
+            continue
         with open(p, encoding="utf-8") as f:
             yield p, yaml.safe_load(f)
 

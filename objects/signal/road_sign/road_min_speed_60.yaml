@@ -1,0 +1,27 @@
+# 最低速度 60 の標識（docs/signals.md）。この表は draw_road_sign.py、PNG は ../blender/render_road_signs.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。並びの意味は ../road_sign_layout.py。
+obj: roadsign
+name: pak256_road_min_speed_60
+copyright: pak256.LongScale チーム
+waytype: road
+min_speed: 60
+offset_left: 13
+intro_year: 1957
+cost: 500
+maintenance: 500
+icon: "> road_min_speed_60.1.0"
+cursor: road_min_speed_60.1.1,0,-117
+image:
+  0: road_min_speed_60.0.0
+  1: road_min_speed_60.0.1
+  2: road_min_speed_60.0.2
+  3: road_min_speed_60.0.3
+diagonal:
+  0: road_min_speed_60.2.0
+  1: road_min_speed_60.2.1
+  2: road_min_speed_60.2.2
+  3: road_min_speed_60.2.3
+  4: road_min_speed_60.2.4
+  5: road_min_speed_60.2.5
+  6: road_min_speed_60.2.6
+  7: road_min_speed_60.2.7
