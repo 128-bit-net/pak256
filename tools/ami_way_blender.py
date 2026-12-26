@@ -643,7 +643,8 @@ MOUTH_SLIVER_DARK = 150
 
 def drop_mouth_slivers():
     """差し替え: 線路の雪の広い坑口の奥の口（手前を向かない s・e）の、奥と手前の絵から、縁に余分に出る暗い画素を外す。夏の絵は縁の線と
-    同じ濃さで目立たないので変えない。lower_mouth の後（_split_portal を包んだ後）に呼ぶ。返す関数は、描いた後に当たりを確かめる。"""
+    同じ濃さで目立たないので変えない。
+    向きを s・e に限るのは、暗い線が出たのが奥の口だけで、手前を向く n・w の口は口の中の暗い所が縁に掛かるため。lower_mouth の後（_split_portal を包んだ後）に呼ぶ。返す関数は、描いた後に当たりを確かめる。"""
     scope = R.tunnel_sheet.__globals__
     split, load, save, work = scope["_split_portal"], scope["load_rgba8"], scope["save_rgba"], scope["WORK"]
     hits = set()
