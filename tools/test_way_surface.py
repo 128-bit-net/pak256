@@ -324,9 +324,9 @@ class CommittedPavementTest(unittest.TestCase):
 
     def test_canal_deck_has_no_dark_end_over_the_next_tile(self):
         """橋の端・橋・高架の水面の、升の南・東の辺の外へ出た画素に、日陰の端の面が無い（隣の地上の運河は先に描かれるので、暗い線で残る。#1276）"""
-        # (行, 列, 辺, 床の高さの px)。端の坂は低い側（陸の側）、start は高い側
+        # (行, 列, 辺, 床の高さの px)。端の坂は低い側（陸の側）。start は本体が坂の段の数だけ上へずらすので、絵の床は高さ 0（#1342）
         flat = [(0, 2, "s", 0), (0, 3, "e", 0)]
-        ends = [(1, 0, "s", 0), (1, 1, "e", 0), (1, 5, "s", 0), (1, 6, "e", 0), (3, 0, "s", 32), (3, 3, "e", 32), (3, 5, "s", 64), (3, 8, "e", 64)]
+        ends = [(1, 0, "s", 0), (1, 1, "e", 0), (1, 5, "s", 0), (1, 6, "e", 0), (3, 0, "s", 0), (3, 3, "e", 0), (3, 5, "s", 0), (3, 8, "e", 0)]
         for name, cells in (("pak256_canal_elev", flat), ("pak256_canal_bridge", flat + ends)):
             with Image.open(os.path.join(ROOT, "infra", "canal", name, name + ".png")) as image:
                 sheet = np.array(image.convert("RGB")).astype(int)
