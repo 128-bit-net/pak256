@@ -8,6 +8,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 船首のとがり 0.2 の長さ・船尾の幅 0.92。高さは船体 1.8m・倉の縁 2.4m・石炭の山 3.3m・船尾の船楼 4.2m・煙突 6.0m。
 働く船なので、旅客船（案 A）の質感（板目の甲板・枠つきの窓・低い壁のブルワーク）を使いつつ、
 前の仮の絵の暗い赤茶の船体・暗い喫水線の帯・灰の屋根・暗い煙突を保つ。ブルワークは船体の色（白くしない）。
+倉の縁・屋上・甲板・船体の描き込み（#1241）は detail()。高さ（運河のトンネルを通る）・煙の出る所・灯る窓は描き込みの前と同じ。
 形の部品は船どうしで共有の objects/vehicle/water/blender/parts_ship.py。
 """
 import math
@@ -71,6 +72,14 @@ def materials():
     m["frame"] = S.paint("c_frame", S.srgb((92, 94, 98)), rough=0.5)   # 鉄の窓枠（働く船は木の枠にしない）
     m["soot"] = S.paint("c_soot", S.srgb((26, 26, 28)), rough=0.9, spec=0.1)
     m["dark"] = S.paint("c_dark", S.srgb((46, 46, 50)), rough=0.6)
+    S.deck_seams(m["deck"], pitch=1.75, width=0.24, dark=0.8, length=5.0)
+    S.deck_seams(m["roof"], pitch=2.1, width=0.24, dark=0.78, length=4.6)
+    hold0, hold1 = L / 2 - HOLD[1] * L, L / 2 - HOLD[0] * L
+    S.cross_seams(m["hold"], [hold0 + (hold1 - hold0) * k / 4 for k in (1, 2, 3)], width=0.3, dark=0.55)   # 底の板の境 3
+    S.hull_seams(m["hull"], BOOT_Z, [L / 2 - b for b in (9.0, 17.5, 26.0)], width=0.26)
+    m.update(S.fittings("c"))
+    m["sky"] = S.paint("c_sky", S.target((92, 128, 146), S.TOP), rough=0.3, noise=None, spec=0.3)   # 天窓のガラス
+    m["mast"] = S.paint("c_mast", S.srgb((200, 200, 196), 1.1), rough=0.5)
     S.keep(m["dark"])   # 錨の穴は会社の色にしない
     m["coal"] = mat("c_coal", (0.004, 0.004, 0.005), rough=0.7, spec=0.12, noise=(14.0, 0.5), bump=(18, 0.8))
     return m
@@ -105,10 +114,50 @@ def coal_heap(x0, x1, hw, floor, z_top, m, P, piles=5, seed=765):
     return grid("coal", x0, x1, hw, z, m, P, nx=72, ny=22)
 
 
+def detail(P, m, hull, hold, house, roof_z):
+    """描き込み（#1241）。場所は船首からの距離 b（m）で書く。倉の中と上には何も置かない（積み荷を隠さない）"""
+    X = hull.X
+    both = (-1, 1)
+
+    def deck(b, y=0.0):
+        return S.deck_at(hull, b, y)
+    # 倉の縁の外の補強（片側 7）
+    x0, x1, hw = hold
+    for i in range(7):
+        x = x0 + (x1 - x0) * (i + 0.5) / 7
+        for s in both:
+            y0, y1 = sorted((s * (hw - 0.05), s * (hw + 0.34)))
+            box(f"rib{i}{s}", x - 0.17, x + 0.17, y0, y1, HULL_Z - 0.05, HOLD_TOP - 0.04, m["coaming"], parent=P)
+    # 船楼の屋上: 天窓 1・救命艇 1・換気筒 2
+    S.skylight("sky", X(29.6), 1.35, roof_z, 2.0, 1.4, 0.5, m["fit"], m["sky"], P)
+    m_boat = S.two_tone("c_boat", S.srgb((236, 236, 230)), S.srgb((200, 188, 160)), roof_z + 0.25 + 0.4)
+    S.lifeboat("boat", X(29.7), -1.6, roof_z + 0.25, 3.4, 1.3, 0.7, m_boat, m["fit"], P, deck_z=roof_z)
+    for s in both:
+        S.mushroom(f"mush{s}", X(32.8), s * 2.1, roof_z, m["vent"], m["fit"], P, r=0.44, h=0.7)
+    # 船楼の扉（前の端。窓の列の外）
+    hx1, hhw = house
+    for s in both:
+        S.door(f"door{s}", hx1 - 0.6, hhw, HULL_Z + 0.2, HULL_Z + 1.85, s, m["door"], m["glass"], P, width=0.64, pane=0.3)
+    # 煙突の帯と台
+    a, b, w, _, ftop = FUNNEL
+    f = (X(b * L), X(a * L), w * HALF, roof_z - 0.1, ftop)
+    S.funnel_ring("fband", *f, ftop - 0.95, ftop - 0.68, m["band"], P, rake=0.25, n=2.2)
+    S.funnel_ring("fbase", *f, roof_z - 0.05, roof_z + 0.2, m["fit"], P, rake=0.25, n=2.2, out=0.13)
+    # 前の甲板の巻き上げ機・前マスト、係船柱（船首・船尾の両舷）、錨
+    S.winch("winch", X(4.5), 0.0, deck(4.5), m["iron"], m["fit"], m["rope"], P, r=0.27, width=1.3)
+    # マストは船首寄り・低めに置く（正面の絵で倉の積み荷に掛からず、輪郭からも出ない）
+    S.post("mast", X(2.7), 0.0, deck(2.7) - S.SINK, deck(2.7) + 1.55, 0.17, m["mast"], P)
+    S.post("mast_foot", X(2.7), 0.0, deck(2.7) - S.SINK, deck(2.7) + 0.3, 0.36, m["fit"], P)
+    for s in both:
+        for k, b, y in (("f", 4.7, 2.1), ("a", 35.2, 2.6)):
+            S.bollards(f"boll_{k}{s}", X(b), s * y, deck(b, y), m["iron"], P, r=0.16, h=0.45, gap=0.6, base=(1.1, 0.45))
+    S.anchor("anchor", hull, 1.7, 1.7, m["mark"], P, h=0.75, w=1.1, t=0.22)
+
+
 def build(variant):
     row, d = split_variant(variant)
     P = pivot("cargo_ship", (0.0, 0.0, 0.0), V.HEADING[d])
-    m = S.night(materials())
+    m = S.even_panes(S.night(materials()), "c_pane")
     hull = S.Hull(L, HALF, BOW, deck_z=HULL_Z, sheer=(0.55, 0.25), rake=1.0, counter=0.5, stern_r=0.3)
     X = hull.X
     hull.build("hull", m["hull"], m["deck"], P)
@@ -141,8 +190,9 @@ def build(variant):
     a, b, w, _, ftop = FUNNEL
     S.funnel("funnel", X(b * L), X(a * L), w * HALF, roof_z - 0.1, ftop, m["funnel"], P, rake=0.25, n=2.2, m_hole=m["soot"])
 
-    # 前の甲板の揚錨機、甲板の縁の低い壁（船体の色）
-    box("windlass", X(3.6), X(2.7), -0.6, 0.6, HULL_Z + 0.15, HULL_Z + 0.75, m["dark"], bevel=0.05, parent=P)
+    detail(P, m, hull, (x0, x1, hw), (hx1, hhw), roof_z)
+
+    # 甲板の縁の低い壁（船体の色）
     S.bulwark("bulwark", hull.edge(), 0.75, 0.18, m["bulwark"], P)
 
     # 夜の灯り（#963）: 前の灯は船楼の屋根の前の壁、尾灯は船尾の壁の外の面。操舵室・船橋の窓は光らせず、横と後ろの船室の窓だけを灯す（車両の運転台と同じ）

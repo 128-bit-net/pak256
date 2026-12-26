@@ -12,7 +12,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import vehicles as V
 from common import box, mat, player_paint
-from road_vehicle_parts import base_materials, flat_deck, headboard, lin, lit_lamps, log_pile, paint, place, split_variant, tail_lamps, truck_1930
+from road_vehicle_parts import base_materials, detail_materials, flat_deck, headboard, lin, lit_lamps, log_pile, paint, place, split_variant, tail_lamps, truck_1930
 from vehicle_parts import side_y
 
 CELL = 256
@@ -39,6 +39,7 @@ LOAD_X0, LOAD_X1 = CAB_X - 0.13, -L + 0.08    # 積み荷の前・後ろの端�
 # 塗りの彩度（sat）は、描くと前の PIL の絵より 0.1 ほど淡くなる分を先に上げる（road_vehicle_parts.vivid）
 def materials():
     m = base_materials("log")
+    m.update(detail_materials("log", GREEN, sat=0.2))
     m["body"] = paint("log_body", GREEN, sat=0.2)
     m["door"] = paint("log_door", GREEN, sat=0.2)   # 運転台の戸（会社の色の段を車体より 2 段下にするため、材質を分ける）
     m["deck"] = mat("log_deck", lin(DECK, 1.2), rough=0.8, noise=(5.0, 0.12), bump=(30, 0.15))
@@ -85,5 +86,5 @@ def build(variant):
         log_pile(P, m, m["bark"], m["cut"], LOAD_X0, LOAD_X1, Z_DECK, (6, 5, 4, 3), d=0.4)
     elif row == "Bretter":
         planks(P, m)
-    player_paint(P, {m["body"]: 0, m["door"]: -2})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
+    player_paint(P, {m["body"]: 0, m["door"]: -2, m["doorline"]: -1})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
     return P
