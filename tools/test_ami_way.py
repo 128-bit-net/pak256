@@ -2717,6 +2717,14 @@ class BridgeFrontTest(unittest.TestCase):
         self.assertIn("\npillar_distance=1\npillar_asymmetric=1\n", dat)
         self.assertEqual(len(re.findall(r"(?m)^frontimage\[(?:ns|ew)\]\[\d\]=pak256_canal_bridge\.0\.9,", dat)), 4)
 
+    def test_canal_deck_dat_drops_only_straight_and_end_fronts(self):
+        """高架の運河の dat の加工は、直線と行き止まりの手前の行だけを消し、ほかの行はそのまま残す（#1308）"""
+        gone = "".join(f"frontimage[{d}][{n}]=a.{n * 8 + 4}.{i},-128,-64\n"
+                       for n in (0, 1) for i, d in enumerate(("ns", "ew", "n", "s", "e", "w")))
+        kept = ("obj=way\nimage[ns][0]=a.0.0,-128,-64\nfrontimage[-][0]=a.4.9,-128,-64\nfrontimage[sw][0]=a.5.0,-128,-64\n"
+                "frontimageup[12][0]=a.6.0,-128,-64\nfrontdiagonal[sw][0]=a.7.0,-128,-64\n")
+        self.assertEqual(ami_way_hooks.canal_deck_dat(kept + gone, "canal_elevated"), kept)
+
     def test_canal_elevated_has_no_front_on_wharf_tiles(self):
         """船着き場を置ける直線と行き止まりは、手前の欄干が板の上に重ならないように、手前の絵を持たない（#1308）"""
         with open(os.path.join(ami_way.INFRA, "canal", "pak256_canal_elev", "pak256_canal_elev.dat"), encoding="utf-8") as f:
