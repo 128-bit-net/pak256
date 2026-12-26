@@ -120,6 +120,7 @@ SCRIPTS = (
     "objects/industry/steel_chain/draw_steel_chain.py",
     "objects/industry/wood_chain/draw_wood_chain.py",
     "objects/pedestrian/walkers/draw_pedestrians.py",
+    "objects/power/draw_power.py",
     "objects/river/draw_river.py",
     "objects/scenery/trees/draw_trees.py",
     "objects/signal/rail_signal/draw_signal.py",
@@ -131,6 +132,7 @@ SCRIPTS = (
     "objects/station/rail_stops/draw_stops.py",
     "objects/station/road_stops/draw_stops.py",
     "objects/station/station_houses/draw_houses.py",
+    "objects/station/station_plaza/draw_plaza.py",
     "objects/station/tram_stops/draw_stops.py",
     "objects/station/wide_stops/draw_stops.py",
     "objects/vehicle/air/draw_aircraft.py",
@@ -153,9 +155,10 @@ LIBRARIES = (
     "objects/gui/gui_symbols.py",  # 画面の記号・枠・矢印
     "objects/gui/icon_parts.py",  # ツールバーのアイコンとカーソルの印の部品
     "objects/gui/logo.py",
-    "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）と送電の印（draw_gui.py・blender/render_construction.py が読む）
+    "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
     "objects/industry/industry_art.py",
+    "objects/power/power_layout.py",  # 送電線の寸法・電線の高さ（draw_power.py・blender/ のモデルが読む）
     "objects/signal/road_sign_layout.py",  # 道路の信号機と標識の位置・並びの決まり（draw_road_sign.py・blender/ のモデル・検査が読む）
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）
     "objects/station/ports/layout.py",  # 港の辺と向きの決まり（draw_ports.py・blender/ のモデルが読む）
@@ -163,6 +166,7 @@ LIBRARIES = (
     "objects/smoke/smoke_spec.py",  # 煙の値の表（draw_smoke.py・blender/ のモデルと縮め方・検査が読む）
     "objects/station/rail_stops/layout.py",  # 線路の駅の寸法（blender/ のモデルと検査が読む）
     "objects/station/station_houses/house_layout.py",  # 駅舎の寸法と向き（draw_houses.py・blender/ のモデル・検査が読む）
+    "objects/station/station_plaza/plaza_layout.py",  # 駅前広場の部品の寸法・目地（draw_plaza.py・blender/ のモデル・検査が読む）
 )
 
 

@@ -2467,6 +2467,43 @@ class PierTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ami_way_hooks.pier_plan(deck, pier)
 
+    def test_floating_pier_drops_only_what_ends_above_the_foot(self):
+        column = {(10, y) for y in range(20, 60)}  # 足元は y=59
+        cap = {(10, 19), (11, 18)}  # 柱につながる梁
+        strip = {(40, y) for y in (30, 31)} | {(41, 32)}  # 桁の横に浮く梁の端
+        side = {(60, 58), (61, 58)}  # 足元の高さに届く基礎の端
+        self.assertEqual(ami_way_hooks.floating_pier(column | cap | strip | side), strip)
+        self.assertEqual(ami_way_hooks.floating_pier(set()), set())
+
+    def test_corner_tips_keep_what_a_neighbor_would_leave_open(self):
+        edge = {(x, y) for x in range(200, 252) for y in range(100, 160)}  # 曲がり sw。縦の縁は x=251
+        mirror = {(511 - x, y) for x, y in edge}  # 曲がり ne。縦の縁は x=260
+        edge |= {(253, 136)}  # 縁の先でも曲がりが塗る所は残す。短い列は縁にしない
+        tip = {(x, 200) for x in range(370, 384)}  # 直線の東の端
+        west = {(x, 200) for x in range(128, 136)}  # 直線の西の端
+        under = lambda pixels, dx, dy: {(x + dx, y + dy) for x, y in pixels}  # 曲がりの升から見た位置
+        # (383, 210) は次の直線が塗らない。(382, 200) は行き止まり w が塗らない。どちらも残す
+        ew = tip | west | {(383, 210)} | under(tip, -128, -64) | under(west, 128, 64)
+        pictures = {("image", "sw", 0): edge, ("image", "ne", 0): mirror, ("image", "ew", 0): ew,
+                    ("image", "ns", 0): set(), ("image", "w", 0): under(tip, -128, -64) - {(254, 136)},
+                    ("image", "e", 0): under(west, 128, 64)}
+        pictures.update({(kind, ribi, 1): v for (kind, ribi, _), v in list(pictures.items())})
+        pictures[("image", "w", 1)] = set()  # 雪の行き止まりが何も塗らなければ、雪の東の端は切らない
+        tips = ami_way_hooks.corner_tips(pictures)
+        ew_east, ew_west = {(380, 200), (383, 200)}, {(x, 200) for x in range(128, 132)}
+        self.assertEqual(tips[("ew", 0)], ew_east | ew_west)
+        self.assertEqual(tips[("ew", 1)], ew_west)
+        self.assertEqual(tips[("ns", 0)], set())
+        # 直線 ns は曲がりの南（-128,+64）と北（+128,-64）。次の升は曲がりと同じ向き s・n を持つ絵
+        ns = tip | west | under(tip, -128, 64) | under(west, 128, -64)
+        pictures.update({("image", "ew", 0): set(), ("image", "w", 0): set(), ("image", "e", 0): set(),
+                         ("image", "ns", 0): ns, ("image", "s", 0): under(tip, -128, 64),
+                         ("image", "n", 0): under(west, 128, -64)})
+        self.assertEqual(ami_way_hooks.corner_tips(pictures)[("ns", 0)],
+                         {(x, 200) for x in range(380, 384)} | ew_west)
+        with self.assertRaises(ValueError):
+            ami_way_hooks.corner_tips({("image", "ew", 0): ew})
+
     def test_leg_shifts_go_far_then_near(self):
         for axis in ("ns", "ew"):
             (x0, y0), (x1, y1) = ami_way_hooks.leg_shifts(axis, 5.28)
@@ -2532,6 +2569,39 @@ class ComposePierTest(unittest.TestCase):
                 # 東西の線の柱は左上へ 2px・1px ずらした 1 枚を下に重ねる（#499）。印は下の 1 枚と、上に貼る元の位置の両方
                 for x, y in ((250 + 26 - 2, 100 - 13 + 64 - 1), (250 + 26, 100 - 13 + 64)):
                     self.assertEqual(out.getpixel((x, y)), (0, 0, 200))
+
+    def test_elevated_trims_the_back_image_only_and_drops_floating_pier(self):
+        size, clear, grey = ami_way.CELL_SIZE, (231, 255, 255), (10, 10, 10)
+        with tempfile.TemporaryDirectory() as folder:
+            def sheet(path, cols, rows, boxes, color):
+                im = Image.new("RGB", (size * cols, size * rows), clear)
+                for col, row, (x0, y0, x1, y1) in boxes:
+                    im.paste(color, (col * size + x0, row * size + y0, col * size + x1, row * size + y1))
+                im.save(path)
+                return path
+
+            with open(os.path.join(folder, "pak256_x.dat"), "w", encoding="utf-8") as f:
+                f.write("image[ew][0]=pak256_x.0.0,-128,-64\nfrontimage[ew][0]=pak256_x.1.0,-128,-64\n"
+                        "image[sw][0]=pak256_x.0.1,-128,-64\nimage[ne][0]=pak256_x.0.2,-128,-64\n"
+                        "image[ns][0]=pak256_x.0.3,-128,-64\n")
+            tip = (370, 200, 384, 201)
+            deck = sheet(os.path.join(folder, "deck.png"), 4, 2,
+                         [(0, 0, tip), (0, 0, (242, 136, 256, 137)), (0, 1, tip),
+                          (1, 0, (200, 100, 252, 160)), (2, 0, (260, 100, 312, 160))], grey)
+            # 曲がり sw の柱: 足元まで届く柱と、床の下に浮く塊
+            sheet(os.path.join(folder, "pak256_x_pier.png"), 4, 1,
+                  [(0, 0, (100, 200, 101, 300)), (0, 0, (400, 100, 404, 104))], (200, 0, 0))
+            sheet(os.path.join(folder, "pak256_x_legs.png"), 4, 1, [], (0, 200, 0))
+            ami_way.compose_piers(deck, "pak256_x", {"kind": "elevated", "pier": {"base": "ami_x", "offset": 5}},
+                                  {"pak256_x": os.path.join(folder, "way.json")}, folder,
+                                  "image[ew][0]=p.0.1\nimage[sw][0]=p.0.0\nimage[ne][0]=p.0.2\nimage[ns][0]=p.0.3\n")
+            with Image.open(deck) as out:
+                drop = ami_way_hooks.PIER_DROP
+                self.assertEqual(out.getpixel((381, 200)), clear)  # 後ろの絵の角の先を切る
+                self.assertEqual(out.getpixel((375, 200)), grey)
+                self.assertEqual(out.getpixel((381, size + 200)), grey)  # 手前の絵は切らない
+                self.assertEqual(out.getpixel((size + 401, 101 + drop)), clear)  # 浮いた塊
+                self.assertEqual(out.getpixel((size + 100, 250 + drop)), (200, 0, 0))  # 柱は残す
 
     def test_pier_goes_under_the_deck(self):
         size, clear = ami_way.CELL_SIZE, (231, 255, 255)
@@ -2632,22 +2702,49 @@ class BridgeFrontTest(unittest.TestCase):
             ami_way_hooks.bridge_front("frontimage[ns][0]=a.0.9,-128,-64")
 
     def test_canal_bridge_columns_are_in_front(self):
-        """運河の橋の柱は升の両端に毎升立つので、下をくぐる車両より手前に描かせる（#1276）"""
-        text = "obj=bridge\npillar_distance=1\ncost=5\n"
-        self.assertEqual(ami_way_hooks.canal_deck_dat(text, "canal_bridge"), "obj=bridge\npillar_distance=1\npillar_asymmetric=1\ncost=5\n")
+        """運河の橋の柱は升の両端に毎升立つので、下をくぐる車両より手前に描かせる（#1276）。直線の手前の絵は空のセル（#1308）"""
+        fronts = "".join(f"frontimage[{d}][{n}]=a.{n * 8 + 4}.2,-128,-64\n" for d in ("ns", "ew") for n in (0, 1))
+        text = "obj=bridge\npillar_distance=1\n" + fronts + "frontramp[n][0]=a.5.0,-128,-64\n"
+        out = ami_way_hooks.canal_deck_dat(text, "canal_bridge")
+        self.assertIn("\npillar_distance=1\npillar_asymmetric=1\n", out)
+        self.assertEqual(out.count("=a.0.9,-128,-64"), 4)
+        self.assertIn("frontramp[n][0]=a.5.0,", out)
         self.assertEqual(ami_way_hooks.canal_deck_dat(text, "road_bridge"), text)
         with self.assertRaises(ValueError):
             ami_way_hooks.canal_deck_dat("obj=bridge\n", "canal_bridge")
         with open(os.path.join(ami_way.INFRA, "canal", "pak256_canal_bridge", "pak256_canal_bridge.dat"), encoding="utf-8") as f:
-            self.assertIn("\npillar_distance=1\npillar_asymmetric=1\n", f.read())
+            dat = f.read()
+        self.assertIn("\npillar_distance=1\npillar_asymmetric=1\n", dat)
+        self.assertEqual(len(re.findall(r"(?m)^frontimage\[(?:ns|ew)\]\[\d\]=pak256_canal_bridge\.0\.9,", dat)), 4)
 
-    def test_canal_deck_underside_matches_the_road_deck(self):
-        """高架の運河・運河の橋の床の下面と側面は、道路の高架の桁と同じ（柱の頭の梁がそこに付く。#1276）"""
-        dims = ami_way.load_spec(ami_way.specs()["pak256_road_elev"])["dims"]
+    def test_canal_deck_dat_drops_only_straight_and_end_fronts(self):
+        """高架の運河の dat の加工は、直線と行き止まりの手前の行だけを消し、ほかの行はそのまま残す（#1308）"""
+        gone = "".join(f"frontimage[{d}][{n}]=a.{n * 8 + 4}.{i},-128,-64\n"
+                       for n in (0, 1) for i, d in enumerate(("ns", "ew", "n", "s", "e", "w")))
+        kept = ("obj=way\nimage[ns][0]=a.0.0,-128,-64\nfrontimage[-][0]=a.4.9,-128,-64\nfrontimage[sw][0]=a.5.0,-128,-64\n"
+                "frontimageup[12][0]=a.6.0,-128,-64\nfrontdiagonal[sw][0]=a.7.0,-128,-64\n")
+        self.assertEqual(ami_way_hooks.canal_deck_dat(kept + gone, "canal_elevated"), kept)
+
+    def test_canal_elevated_has_no_front_on_wharf_tiles(self):
+        """船着き場を置ける直線と行き止まりは、手前の欄干が板の上に重ならないように、手前の絵を持たない（#1308）"""
+        with open(os.path.join(ami_way.INFRA, "canal", "pak256_canal_elev", "pak256_canal_elev.dat"), encoding="utf-8") as f:
+            dat = f.read()
+        self.assertNotRegex(dat, r"(?m)^frontimage\[(?:ns|ew|n|s|e|w)\]\[")
+        self.assertRegex(dat, r"(?m)^frontdiagonal\[sw\]\[0\]=")
+        self.assertRegex(dat, r"(?m)^frontimageup\[12\]\[0\]=")
+        self.assertRegex(dat, r"(?m)^frontimage\[sw\]\[0\]=")
+        with self.assertRaises(ValueError):
+            ami_way_hooks.canal_deck_dat("obj=way\n", "canal_elevated")
+
+    def test_canal_deck_matches_the_elevated_canal(self):
+        """運河の橋の水槽の下面と側面は、高架の運河の桁（橋脚の寸法の元）と同じ。境の升で段差を作らない（#1276 #1313）"""
+        spec = ami_way.load_spec(ami_way.specs()["pak256_canal_elev"])
+        dims = spec["dims"]
         with open(os.path.join(ami_way.HERE, "ami_way_canal_deck.py"), encoding="utf-8") as f:
             text = f.read()
         for line in (f"SOFFIT = -{dims['elevated.base_h'] + dims['elevated.body_d']}", f"BODY = {dims['pier.cap_across'] / 2}",
-                     f"CAP_D, CAP_END_D = {dims['pier.cap_d']}, {dims['pier.cap_end_d']}"):
+                     f"LEG_U = ({round(spec['pier']['offset'] - spec['pier_box'][0] / 2, 2)}, {round(spec['pier']['offset'] + spec['pier_box'][0] / 2, 2)})",
+                     f"LEG_ALONG = {dims['pier.along']}"):
             self.assertRegex(text, "(?m)^" + re.escape(line) + r"\s+#")
 
 

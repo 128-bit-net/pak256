@@ -4,9 +4,10 @@
 ここでは、その外側のコンクリートの部品だけを作る。形は「つながらない辺」と「つながる 2 辺のあいだの角」で決めるので、直線・曲がり・分岐・斜め・行き止まりが
 同じ断面になる（斜めは AMI の運河と同じく 1/√2 に縮む）。
 
-- 高さは水面が 0。床の下面 SOFFIT は、道路・線路の高架と同じく下の道から 9.18m
-- 手前の欄干だけを手前の絵（船の後に描かれる）に分ける。奥の絵には、手前の欄干も描いておく（切り抜きの端で床がのぞかないように）
-- 橋の柱は本体が 1 段ずつ積む。升の両端（橋に沿って中心から LEG の外）に立てるので、直角にくぐる道路・線路の上には立たない
+- 高さは水面が 0（橋の柱の部品だけは地面を 0 にして作り、置く高さで合わせる）。床の下面 SOFFIT は、下の道から 8.38m（道路・線路の高架の 9.18m より水の深さの分低い）
+- 手前の欄干だけを手前の絵（船の後に描かれる）に分ける。奥の絵には、手前の欄干も描いておく（切り抜きの端で床がのぞかないように）。
+  直線と行き止まりの dat は手前の絵を指さない（ami_way_hooks.canal_deck_dat。#1308）
+- 橋の柱は本体が 1 段ずつ積む。高架の運河の橋脚と同じ形・位置（升の両端、道の中心の左右。台座は除く）にする（#1313）
 - 隣の升の絵が上から重なる南と東の辺だけ、OVER はみ出させる（境の画素が半透明になって地面が透けるのを防ぐ）
 長さは m で書き、描くときに AMI の単位（1 = 2.64m）にする。
 """
@@ -17,7 +18,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from ami_way_concrete import concrete, snowed
-from ami_way_deck import JOINT, LAND_EDGE, WARM
+from ami_way_deck import JOINT, LAND_EDGE, WARM, Look
 
 M = 1 / 2.64
 TILE_M = 26.4
@@ -26,11 +27,14 @@ OVER = 0.12              # 南・東の辺の外へ出す量（1px 弱）
 OUT, WALL_IN, RAIL_H = 11.7, 11.4, 1.1  # 欄干の外の面・内の面・高さ
 WALK_IN = 9.9            # 歩廊の内の端（笠石 9.5〜10.0 の下にもぐらせる）
 EDGE_D = 0.4             # 床の縁の厚み
-SOFFIT = -1.6            # 水槽の下面。水の深さは絵では見えないので、道路の高架の床の板と桁（0.4 + 1.2）にそろえる
+SOFFIT = -2.4            # 水槽の下面。水の深さの分、道路の高架（床の板と桁で 1.6）より厚くする（#1313）
 BODY = 11.1              # 水槽の横の面（道路の高架の桁と同じ半幅）
-LEG = 12.3               # 橋の柱の、升の中心の側の面（道路の歩道の外の端 12.0 より外）
-LEG_U = (7.9, 11.1)      # 橋の柱の、橋を横切る向きの範囲（太さ 3.2。外の面は水槽とそろう）
-CAP_D, CAP_END_D = 1.2, 0.5  # 柱の頭の梁の厚み（柱の所・端。規格の表と同じ）
+LEG_ALONG = 2.0          # 橋の柱の、橋に沿う長さ。高架の運河の橋脚（way.json の pier.along）と同じで、升の両端に立てる
+LEG = T - LEG_ALONG      # 橋の柱の、升の中心の側の面
+LEG_U = (8.9, 11.5)      # 橋の柱の、橋を横切る向きの範囲（高架の橋脚と同じく、中心 10.2・幅 2.6）
+# 柱頭の段（広げる幅・下・上。AMI の単位。上下は水槽の下面から）。ami_way_deck.install_piers が高架の橋脚に足すのと同じ。
+# 台座は付けない。本体は橋の柱の同じ絵を段ごとに積むので、2 段の橋で柱の中ほどに台座の段が出る
+HEAD = ((0.07, -0.42, -0.22), (0.16, -0.22, 0.01))
 LAP = 0.15               # 柱の 1 段の絵を、上の段へ重ねる量
 FILL = 11.4              # 橋の端の躯体の横の面
 CUTOFF = 110             # これより薄い画素は透明にする（輪郭が外へ太らないように）
@@ -56,7 +60,7 @@ def rows(*pairs):
 class Deck:
     """部品の材質と形。canal は AMI の sheetlib の canal の名前空間、core は sheetlib の core"""
 
-    def __init__(self, canal, core):
+    def __init__(self, canal, core, wall_parts):
         self.canal, self.core = canal, core
         h, n = RAIL_H, "pak256_deck_canal_"
         self.floor = concrete(n + "floor", grey(0.50), cloud=0.04, top_grid=(2.5, 0.08, 0.14))
@@ -68,9 +72,10 @@ class Deck:
                              bands=rows((-EDGE_D, 0.62), (-EDGE_D + 0.1, 0.96), (-0.15, 1.0), (-0.1, 0.6), (0, 0.58)))
         self.tank = concrete(n + "tank", grey(0.52), cloud=0.03, joint=dict(JOINT, inset=0.0, dark=0.55), panel=dict(length=2.5, tone=0.03, line=0.24, width=0.09),
                              bands=rows((SOFFIT, 0.74), (SOFFIT + 0.15, 0.98), (-0.95, 0.94), (-0.6, 0.64), (-EDGE_D, 0.52)))
-        self.pier = concrete(n + "column", grey(0.46), cloud=0.02, lifts=tuple(i * core.H / 2 for i in range(3)), lift_dark=0.22)
-        self.cap = concrete(n + "cap", grey(0.54), cloud=0.0,
-                            bands=rows((SOFFIT - CAP_D, 0.80), (SOFFIT - CAP_D + 0.2, 1.0), (SOFFIT - 0.2, 0.74), (SOFFIT, 0.62)))
+        # 橋の柱は、高架の運河の橋脚と同じ材質。高さは地面が 0（柱の部品は地面を 0 にして作り、置く高さで合わせる）
+        look = Look((0, 0, 1.0, wall_parts.BASE_H, wall_parts.ELEV_BODY_D), True, False)
+        self.under = wall_parts.ELEV_STEPS * core.H + SOFFIT * M
+        self.pier, self.seat = look.pier(self.under, legs=(sum(LEG_U) / 2 * M,)), look.seat()
         self.abutment = concrete(n + "abutment", grey(0.50), cloud=0.03, panel=dict(length=2.5, tone=0.03, line=0.20, width=0.09),
                                  lifts=tuple(1.35 * M * i for i in range(1, 7)), lift_dark=0.14)
         self.post = concrete(n + "post", grey(0.60), cloud=0.0,
@@ -160,14 +165,21 @@ class Deck:
     def legs(self, a, b, z0, z1):
         return [self.box("leg", a, b, s * LEG_U[0], s * LEG_U[1], z0, z1, self.pier) for s in (-1, 1)]
 
+    def seats(self, a, b, blocks):
+        """柱の柱頭。blocks は (広げる幅, 下, 上)（AMI の単位。上下は地面から）。升の辺の側へは広げない（隣の升の柱と合わせて 1 本になる）"""
+        obs = []
+        for grow, z0, z1 in blocks:
+            g = grow / M
+            x0, x1 = max(a - g, -T), min(b + g, T)
+            obs += [self.box("seat", x0, x1, s * (LEG_U[0] - g), s * (LEG_U[1] + g), z0 / M, z1 / M, self.seat) for s in (-1, 1)]
+        return obs
+
     def heads(self):
-        """平らな升の床の下の、柱の頭の梁と、床から 1 段下までの柱（その下は本体が柱の絵を積む）"""
-        obs, step = [], self.core.H / M
+        """平らな升の床の下の、柱の頭と、床から 1 段下までの柱（その下は本体が柱の絵を積む）。高さは地面が 0"""
+        obs, step, under = [], self.core.H, self.under
         for a, b in ((-T, -LEG), (LEG, T + OVER)):
-            low, end = SOFFIT - CAP_D, SOFFIT - CAP_END_D
-            obs.append(self.solid("cap", [(-BODY, SOFFIT + 0.02), (BODY, SOFFIT + 0.02), (BODY, end), (BODY - 0.7, low), (0.7 - BODY, low), (-BODY, end)],
-                                  a, b, self.cap, "x"))
-            obs += self.legs(a, b, -step, low + 0.1)
+            obs += self.legs(a, b, step / M, (under - 0.01) / M)
+            obs += self.seats(a, b, [(grow, under + z0, under + z1) for grow, z0, z1 in HEAD])
         return obs
 
     def column(self, turn):
@@ -244,11 +256,12 @@ class Sheet:
     """シートを描く。R は AMI の描く道具、bridge は橋か"""
 
     def __init__(self, R, name, bridge):
-        from sheetlib import cells, core
+        from sheetlib import cells, core, wall_parts
         self.R, self.name, self.bridge = R, name, bridge
         self.core, self.cells = core, cells
         self.canal = R.canal_sheet.__globals__
-        self.part = Deck(self.canal, core)
+        self.part = Deck(self.canal, core, wall_parts)
+        self.levels = wall_parts.ELEV_STEPS
         self.scene = bpy.context.scene
 
     def water(self, cell, snow):
@@ -302,6 +315,8 @@ class Sheet:
             heads = self.part.heads()
             turned(heads, 0 if cell == "ew" else -1)  # −1 は、東へ延ばした分（OVER）が南へ来る向き
         shades = [beyond(ob, d) for ob in obs + near if ob.name.startswith("rail") for d in self.canal["exits_of"](cell)]
+        for ob in heads:  # 柱は地面を 0 にして作る（水面は地面から 2 段上）
+            ob.location.z = -self.levels * self.core.H
         for ob in wet + obs + near + heads + shades + lids:
             if slope:
                 self.core.apply_slope(ob, slope)
@@ -347,7 +362,15 @@ class Sheet:
             cut(ob, Vector((0, 0, (ground(0.0) - low) * M - ob.location.z)), Vector((lean * dx, lean * dy, -1)).normalized())
         bpy.context.view_layer.update()
         obs += fill
-        return self.pair(cname, near)
+        if not start:
+            return self.pair(cname, near)
+        # 坂から始まる端は、本体が坂の段の数だけ絵を上へずらして描く（bruecke_t::calc_image の get_weg_yoff）ので、絵をその分下げて写す。
+        # 形を下げないのは、躯体の打ち継ぎと柱型の帯の模様が高さで決まるため
+        anchor = self.canal["ROAD_CY"]
+        self.core.set_anchor(anchor + steps * self.core.CELL // 16)      # 1 段は 1 升の幅（セルの半分）の 1/8
+        images = self.pair(cname, near)
+        self.core.set_anchor(anchor)
+        return images
 
     def draw(self):
         from sheet_rows import WAY_FRONT_ROW, WAY_FRONT_SNOW_ROWS

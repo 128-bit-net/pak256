@@ -68,6 +68,7 @@ import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 import zlib
@@ -828,6 +829,22 @@ def parse_view(text):
     return x, y, zoom
 
 
+def code_to_file(args):
+    """--run-squirrel のコードを一時ファイルに移し、(渡す引数, ファイル) を返す。
+
+    コマンドの引数は Windows では全部で 32767 字までで、長い台本は起動できない。読むのは tools/mcp_utf8.py（#1312）。
+    """
+    args = list(args)
+    if "--run-squirrel" not in args:
+        return args, None
+    at = args.index("--run-squirrel")
+    fd, path = tempfile.mkstemp(prefix="pak256-sq-", suffix=".nut")
+    with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+        f.write(args[at + 1])
+    args[at:at + 2] = ["--run-squirrel-file", path]
+    return args, path
+
+
 def check_player_nr(player_nr):
     """本体の player_nr（0〜15 の整数）であることを確かめる。"""
     if not isinstance(player_nr, int) or isinstance(player_nr, bool) or not 0 <= player_nr <= 15:
@@ -1100,8 +1117,16 @@ class Game:
     def _client(self, *args, timeout):
         """MCP のクライアントを流す。止まった本体は答えないので、待つ間も game.log を見て、FATAL ERROR ならすぐ失敗する。"""
         self.check_fatal()
+        args, code_file = code_to_file(args)
         cmd = [sys.executable, "-X", "utf8", "-I", MCP_UTF8, self.client, "--port", str(self.port), *args,
                "--timeout", str(timeout)]
+        try:
+            return self._run_client(cmd, timeout)
+        finally:
+            if code_file:
+                os.remove(code_file)
+
+    def _run_client(self, cmd, timeout):
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
         end = time.monotonic() + timeout + 10
         try:

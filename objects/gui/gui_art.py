@@ -1,4 +1,4 @@
-"""カーソルの中身の絵（#552）。画面の記号は gui_symbols.py（#943）、地面の絵と送電の印は tile_art.py。MIT License。draw_gui.py から使う。
+"""カーソルの中身の絵（#552）。画面の記号は gui_symbols.py（#943）、地面の絵は tile_art.py。MIT License。draw_gui.py から使う。
 
 システムのフォントは使わない（どの環境でも同じ絵になるように、図形と点の絵だけで描く）。
 makeobj の特別な色は、書き出す draw_gui が draw_ground.rgba で避ける。
@@ -46,7 +46,7 @@ def _schedule_insert(c):
 
 
 # カーソルの番号（menuconf.tab の general_tool の 2 つめ）→ 菱形の真ん中の中身。ここにも CORNER_CURSORS にも無い番号は枠だけ
-CURSORS = {0: ip.query, 1: _remove, 4: ip.landform, 5: ip.flag, 7: ip.padlock, 8: ip.big_house, 9: ip.big_tree,
+CURSORS = {0: ip.query, 1: _remove, 4: ip.landform, 5: ip.flag, 6: ip.transformer, 7: ip.padlock, 8: ip.big_house, 9: ip.big_tree,
            11: _climate, 12: _schedule_add, 13: ip.buy_house, 14: _schedule_insert}
 CURSOR_SIZE = 84    # 中身の一辺（px）
 # 土地を上げる（2）・下げる（3）。升ではなく 1 つの角を動かすので、中身を置かず、動く角に印を付ける（#1162）。値は矢印の向き（度。0 = 上）

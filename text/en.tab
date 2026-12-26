@@ -229,6 +229,8 @@ pak256_furniture_factory
 Furniture Factory
 pak256_furniture_store
 Furniture Store
+pak256_furniture_store_1900
+Furniture Store
 pak256_oil_field
 Oil Field
 pak256_refinery
@@ -349,6 +351,14 @@ pak256_pedestrian_woman
 Pedestrian (woman)
 pak256_pedestrian_child
 Pedestrian (child)
+pak256_powerline
+Power line
+pak256_power_bridge
+Power line bridge
+pak256_power_tunnel
+Power line tunnel
+pak256_power_conduits
+Underground power line
 pak256_river_30
 Large River
 pak256_river_20
@@ -453,6 +463,8 @@ pak256_road_min_speed_60
 Minimum Speed 60
 pak256_bus_stop
 Bus Stop
+pak256_bus_stop_both
+Bus Stop (Shelters on Both Sides)
 pak256_truck_stop
 Truck Loading Bay
 pak256_tram_stop
@@ -515,6 +527,18 @@ pak256_station_house_small
 Small Station Building
 pak256_station_house_large
 Large Station Building
+pak256_station_plaza
+Station Plaza Paving
+pak256_station_plaza_pattern
+Patterned Station Plaza Paving
+pak256_station_plaza_flowerbed
+Station Plaza Flower Bed
+pak256_station_plaza_planter
+Station Plaza Planter
+pak256_station_plaza_benches
+Station Plaza Benches
+pak256_station_plaza_lamp
+Station Plaza Lamp
 pak256_airliner
 Airliner
 pak256_airliner_large
@@ -615,6 +639,16 @@ pak256_express_emu_tail
 High-speed EMU Tail Car
 pak256_bus
 Bus
+pak256_bus_1930
+Bonnet Bus
+pak256_coal_truck_1930
+Bonnet Coal Truck
+pak256_log_truck_1930
+Bonnet Log Truck
+pak256_steel_truck_1930
+Bonnet Steel Truck
+pak256_furniture_truck_1930
+Bonnet Furniture Truck
 pak256_city_bus
 City Bus
 pak256_mail_truck

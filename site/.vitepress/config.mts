@@ -53,6 +53,7 @@ export default defineConfig({
           { text: '川', link: '/spec/river' },
           { text: '建物', link: '/spec/building' },
           { text: '産業', link: '/spec/industry' },
+          { text: '送電線と変電所', link: '/spec/power' },
           { text: '貨物', link: '/spec/goods' },
           { text: '木', link: '/spec/tree' },
           { text: '地面', link: '/spec/ground' },

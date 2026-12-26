@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from greys import level_art  # noqa: E402
 import lit  # noqa: E402
+sys.path.insert(0, HERE)
+import sheet_edge  # noqa: E402
 
 OUT = os.path.dirname(HERE)  # objects/industry/wood_chain/
 SITE_ORIGIN = (256, 256)     # 全体の絵の中の、敷地の中心の地面（モデルの CELL = 512・ORIGIN_Y = 256）
@@ -29,6 +31,7 @@ def main(argv=None):
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "furniture_factory"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
     sheet = lit.render_seasons(os.path.join(HERE, "furniture_factory.py"), a.work, 2, SITE_ORIGIN, a.blender, level=lambda img: level_art(img, "industry/wood_chain/furniture_factory"))
+    sheet_edge.fill_sheet_edge(sheet, SITE_ORIGIN)  # 手前の 2 辺の透ける画素を塞ぐ（#1332）
     sheet.save(os.path.join(OUT, "furniture_factory.png"), optimize=True)  # 夏・雪の back の下に、夏・雪の front
     print("[furniture_factory] furniture_factory.png を書いた", flush=True)
 

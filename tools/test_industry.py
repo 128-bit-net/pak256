@@ -16,6 +16,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import yaml
 from PIL import Image
@@ -306,13 +307,13 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 14, "季節の絵を持つ産業は 14 のはず")
+        self.assertEqual(seen, 15, "季節の絵を持つ産業は 15 のはず")
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
 # LIT_MAX (作業灯, 赤い灯) は今の実測の少し上。#1004 の前の数（昼に白い塊・赤い帯になった）に戻すと超える
 LIT_MAX = {"coal_mine": (32, 0), "coal_power_plant": (40, 17), "forest_plantation": (0, 0),
-           "furniture_factory": (10, 0), "furniture_store": (0, 0), "sawmill": (8, 0),
+           "furniture_factory": (10, 0), "furniture_store": (0, 0), "furniture_store_b": (20, 0), "sawmill": (8, 0),
            "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0),
            "iron_mine": (60, 0), "steel_mill": (130, 1400), "builders_yard": (60, 0), "builders_yard_b": (40, 0)}
 LIT_MIN = {
@@ -321,6 +322,7 @@ LIT_MIN = {
     "forest_plantation": (25, 0, 0),
     "furniture_factory": (2500, 6, 0),
     "furniture_store": (2500, 0, 0),
+    "furniture_store_b": (2000, 12, 0),
     "sawmill": (1500, 4, 0),
     "gas_station_a": (200, 0, 0),
     "gas_station_b": (900, 20, 0),
@@ -379,6 +381,19 @@ class ChainTest(unittest.TestCase):
     def test_steel_has_a_consumer_from_the_start(self):
         intro = lambda key: min(d.get("intro_year", 0) for _, d in factories() if "Stahl" in d.get(key, []))
         self.assertLessEqual(intro("inputgood"), intro("outputgood"), "鋼材の行き先の無い年がある")
+
+    def test_furniture_has_a_consumer_from_the_start(self):
+        intro = lambda key: min(d.get("intro_year", 0) for _, d in factories() if "Moebel" in d.get(key, []))
+        self.assertLessEqual(intro("inputgood"), intro("outputgood"), "家具の行き先の無い年がある")
+
+    def test_furniture_sheets_have_no_holes_on_the_front_edges(self):
+        """敷地の手前の 2 辺に、1 画素おきの穴が残っていない（歩道の隣で緑の点線になる。#1332）。"""
+        path = [os.path.join(ROOT, *p) for p in (("tools", "blender"), ("objects", "industry", "wood_chain", "blender"))]
+        with mock.patch.object(sys, "path", path + sys.path):
+            import sheet_edge
+        for name, origin in (("furniture_store", (256, 256)), ("furniture_factory", (256, 256)), ("furniture_store_b", (256, 288))):
+            with self.subTest(name), Image.open(os.path.join(ROOT, "objects", "industry", "wood_chain", name + ".png")) as image:
+                self.assertEqual(sheet_edge.fill_sheet_edge(image.convert("RGBA"), origin), [])
 
     def test_consumers_do_not_leave_gaps(self):
         spans = {}

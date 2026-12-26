@@ -36,7 +36,7 @@ REQUIRED = {
                # 本体は無くても起動するが、窓を開くと落ちる（halt_info.cc・depotlist_frame.cc）
                "TrainStop", "CarStop", "ShipStop", "BusStop", "AirStop", "MonorailStop", "MaglevStop",
                "NarrowgaugeStop", "TramStop"],
-    "misc": ["Construction", "Sidewalk", "TunnelTexture", "RibiArrow", "PowerSource", "PowerDest"],
+    "misc": ["Construction", "Sidewalk", "TunnelTexture", "RibiArrow"],   # PowerSource・PowerDest は objects/power/（test_power.py）
     "menu": ["GeneralTools", "SimpleTools", "DialogeTools", "BarTools"],
 }
 
@@ -307,7 +307,6 @@ class GuiTest(unittest.TestCase):
         for label, images in (("駅の種類", stops), ("季節", cells("sym_seasons", 16, 4, 4)),
                               ("積み荷", [cells("sym_" + n, 16, 1, 1)[0] for n in ("passengers", "mail", "goods")]),
                               ("通知の印", cells("sym_messageoptions", 32, 3, 3)),
-                              ("発電所", cells("power_source", 256, 2, 2)), ("使う側", cells("power_dest", 256, 2, 2)),
                               ("Construction", cells("construction", 256, 10, 5))):
             self.assertEqual(len({im.tobytes() for im in images}), len(images), label)
 
@@ -449,7 +448,7 @@ class TileArtTest(unittest.TestCase):
         self.site, *self.plots = tile_cells("construction", 5, 2)
 
     def test_opaque_or_clear(self):
-        for name in ("sidewalk", "tunnel_texture", "construction", "power_source", "power_dest"):
+        for name in ("sidewalk", "tunnel_texture", "construction"):
             with Image.open(os.path.join(GUI, name + ".png")) as f:
                 self.assertEqual(set(np.unique(np.asarray(f.convert("RGBA"))[..., 3])), {0, 255}, name)
 
