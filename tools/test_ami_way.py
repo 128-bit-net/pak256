@@ -1376,15 +1376,16 @@ class HooksTest(unittest.TestCase):
             self.assertIn(line, text)
 
     def test_drop_slivers_removes_only_thin_dark_pixels(self):
-        """広い坑口の奥の口から、被りが薄くて暗い画素だけを外す（pak256 #1218）。"""
+        """広い坑口の奥の口から、被りが薄くて暗い画素だけを外す（pak256 #1218）。境目: 被り 31 は外して 32 は残し、明るさ 149 は外して 150 は残す。"""
         import numpy as np
-        rgba = np.zeros((1, 5, 4), np.uint8)
-        rgba[0] = [(94, 94, 94, 255), (94, 94, 94, 255), (176, 184, 192, 255), (94, 94, 94, 255), (94, 94, 94, 0)]
-        mine = np.zeros((1, 5, 4), np.uint8)
-        mine[0, :, 3] = [28, 248, 28, 0, 28]  # 薄く暗い・被りが厚い・薄いが明るい・持ち分でない・もともと透明
+        cases = [  # (絵の灰色, 絵の透明度, 持ち分の被り, 外すか)
+            (94, 255, 28, True), (94, 255, 248, False), (176, 255, 28, False), (94, 255, 0, False), (94, 0, 28, False),
+            (94, 255, 31, True), (94, 255, 32, False), (149, 255, 28, True), (150, 255, 28, False)]
+        rgba = np.array([[(v, v, v, a) for v, a, _, _ in cases]], np.uint8)
+        mine = np.array([[(0, 0, 0, m) for _, _, m, _ in cases]], np.uint8)
         out, count = ami_way_hooks.drop_slivers(rgba, mine, 32, 150)
-        self.assertEqual(count, 1)
-        self.assertEqual(out[0, :, 3].tolist(), [0, 255, 255, 255, 0])
+        self.assertEqual(count, sum(hit for *_, hit in cases))
+        self.assertEqual(out[0, :, 3].tolist(), [0 if hit else a for _, a, _, hit in cases])
         self.assertEqual(rgba[0, 0, 3], 255)  # 元の配列は書き換えない
 
     def test_tunnel_mouth_slivers_are_dropped_only_on_far_snow_mouths(self):
@@ -1767,6 +1768,21 @@ class HooksTest(unittest.TestCase):
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
                      'check = shift_rail_poles() if SPEC.get("pole_shift") else None'):
             self.assertIn(line, text)
+
+    def test_tunnel_sheet_has_no_slivers_on_far_snow_mouths(self):
+        """コミットした線路のトンネルのシート: 雪の広い坑口の奥の口（3・4 列）の縁に、余分な暗い画素が無い（pak256 #1218）。"""
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        clear = (231, 255, 255)
+        # (行, 列, 外した画素, その隣の残る画素)。行は l の 6・7、r の 10・11、m の 14・15（奥・手前の順）
+        spots = [(row, 3, (129, 193), (130, 193)) for row in (6, 7, 14, 15)]
+        spots += [(row, 4, (382, 193), (381, 193)) for row in (10, 11, 14, 15)]
+        for folder, name in (("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"), ("wide", "pak256_wide_rail_tunnel")):
+            with Image.open(os.path.join(root, "infra", folder, name, name + ".png")) as im:
+                im = im.convert("RGB")
+                at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
+                for row, col, gone, kept in spots:
+                    self.assertEqual(at(row, col, gone), clear, f"{name} {row} 行 {col} 列")
+                    self.assertNotEqual(at(row, col, kept), clear, f"{name} {row} 行 {col} 列")
 
     def test_tunnel_sheet_is_split_around_the_vehicle(self):
         """コミットした線路のトンネルのシート: 口が手前の向き（2・5 列）の口の奥の側の柱は奥の絵だけにあり、
