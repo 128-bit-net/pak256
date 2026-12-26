@@ -60,7 +60,7 @@ def door_errors(table, depots):
 
 
 # 坑口の種類（way.json の kind）と、表の車庫の種類
-TUNNELS = {"tunnel": "rail", "monorail_tunnel": "monorail", "road_tunnel": "road"}
+TUNNELS = {"tunnel": "rail", "monorail_tunnel": "monorail", "road_tunnel": "road", "canal_tunnel": "canal"}
 BLENDER_SCRIPT = os.path.join(ami_way.ROOT, "tools", "ami_way_blender.py")
 
 
@@ -103,6 +103,11 @@ class TestDepotDims(unittest.TestCase):
         inter = ami_way.specs()["pak256_road_inter"]
         paved_half = ami_way_hooks.dims_of(ami_way.load_spec(inter), inter)["road.paved_half"]
         table["road"] = (paved_half * 2, table["road"][1])
+        # 運河の坑口だけは車庫の入口（6.0×7.4）でなく、穴と同じ（水面の半幅 9.5・高さ 8.0。#1222）
+        canal = ami_way.specs()["pak256_canal_tunnel"]
+        dims = ami_way_hooks.dims_of(ami_way.load_spec(canal), canal)
+        self.assertEqual(dims["tunnel.expressway_bore_half"], dims["canal.water_half"])
+        table["canal"] = (dims["tunnel.expressway_bore_half"] * 2, dims["tunnel.bore_h"])
         with open(BLENDER_SCRIPT, encoding="utf-8") as f:
             self.assertEqual(tunnel_errors(table, tunnel_clearance(f.read())), [])
 
@@ -156,11 +161,11 @@ class TestChecker(unittest.TestCase):
 
     def test_tunnel_clearance(self):
         table = entrance_table(PAGE)
-        good = tunnel_clearance('TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (7.5, 5.8)}')
+        good = tunnel_clearance('TUNNEL_CLEARANCE = {"tunnel": (4.0, 7.6), "monorail_tunnel": (3.0, 7.0), "road_tunnel": (7.5, 5.8), "canal_tunnel": (6.0, 7.4)}')
         self.assertEqual(tunnel_errors(table, good), [])
         self.assertEqual(len(tunnel_errors(table, dict(good, tunnel=(4.0, 7.0)))), 1)
         self.assertEqual(len(tunnel_errors(table, dict(good, road_tunnel=(7.0, 5.8)))), 1)
-        self.assertEqual(len(tunnel_errors(table, {"tunnel": (4.0, 7.6), "x": (1, 1)})), 3)
+        self.assertEqual(len(tunnel_errors(table, {"tunnel": (4.0, 7.6), "x": (1, 1)})), 4)
         with self.assertRaises(ValueError):
             tunnel_clearance("X = 1")
 
