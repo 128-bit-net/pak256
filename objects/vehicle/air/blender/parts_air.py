@@ -14,14 +14,17 @@
 - ジェット（#767）: ナセル `jet_nacelle`、翼の下の柱 `pylon`、胴の後ろのエンジンの横の柱 `stub`。
 - 会社の色（#822）: `company_tail`（尾翼を色1。区切り線・前の縁の帯は 1 段下で残す）・`company_band`（窓の下の帯の材質を色1）・`company_fus_band`（帯の無い機は、胴の窓の下に高さと前後の範囲で帯を入れる）。
   会社の色の面の下は灰 `UNDER`。脚は描かない（#805）。
+- 細部（#1240）: `refine` が、できた材質に扉・継ぎ目・エンジンの輪・翼の板などの印を重ねる（`door_marks`・`seam_marks`・`nacelle_marks`・`wing_panel_marks` など）。旅客機はまとめて `refine_airliner`。
+  形を足すのは翼の付け根の覆い `wing_fillet` だけ。会社の色の帯の上の線は `lines_on_company`。
 - 材質: 地肌の仕上げ `skin`（磨いたアルミ・つや消しの銀・上半分が白の塗装）。
 """
 import math
 
 import bpy
 import litwin
+import vehicles as V
 
-from common import G, box, light_mat, mat, player_zone, principled
+from common import G, ZONE_EXTRA, box, light_mat, mat, player_zone, principled
 from vehicle_parts import mesh
 
 
@@ -681,3 +684,241 @@ def company_fus_band(m, z, x):
     """帯の無い機の胴の材質 m（skin）に、高さ z = (下, 上)・前後 x = (後ろ, 前) の範囲の帯を会社の色1 で入れる。
     x を窓の列に限ると、機首・尾の細る所で帯が横に広がって見えない。"""
     return player_zone(m, 4, False, z=z, x=x, shade=True, k=0.7)
+
+
+# ---------------- 機体の細部（#1240。扉・外板の継ぎ目・エンジンの輪・翼の板。上の関数の動きは変えない）----------------
+# 印は、できた材質の色の上に重ねる（形を足さないので、機体の輪郭は変わらない）。1 つの印は (点の並び, 倍率か色, 縁の幅, 面):
+#   点の並び: 物の座標の凸の多角形。面 "xz" は (x, z)（胴の側面・ナセル）、"xy" は (x, |y|)（翼・背中）
+#   倍率か色: 数なら地の色（線形）の倍率、(r, g, b) ならその色で塗る
+#   縁の幅（m）: None は中を塗る。数なら、多角形の内側の縁だけを線にする
+DOOR_K = 0.45    # 扉の輪郭とエンジンの輪の線。線形の値で、画面の色では地の色の約 0.7 倍
+SEAM_K = 0.62    # 外板の継ぎ目。扉より弱く、画面の色で地の色の 0.82〜0.88 倍（濃いと、胴の輪が先に目に入る）
+SEAM_W = 0.17    # 線の幅（m）。真横の向きで約 1.2px（1px を切ると、向きによって途切れる）
+DOOR_W = 1.05    # 扉の幅（m）
+_FAR = 60.0      # 帯の多角形の、効かせない向きの端（機体より遠く）
+
+
+def line_x(x):
+    """前後の位置 x を、真横の向きで線が 1 列の画素に収まるように、画素の真ん中へ寄せる"""
+    px = V.CELL / 2 / V.M_PER_TILE * math.sqrt(2)   # 真横の向きの、前後 1m の画素の数
+    return (math.floor(x * px) + 0.5) / px
+
+
+def _mark_masks(N, L, obj, marks):
+    """印ごとの、印の中を 1 にする節点。obj は物の座標の出力"""
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(obj, sep.inputs["Vector"])
+
+    def math_node(op, a, v=None):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        L.new(a, n.inputs[0])
+        if isinstance(v, (int, float)):
+            n.inputs[1].default_value = v
+        elif v is not None:
+            L.new(v, n.inputs[1])
+        return n.outputs[0]
+    planes = {}
+    for plane in dict.fromkeys(mark[3] for mark in marks):
+        comb = N.new("ShaderNodeCombineXYZ")
+        L.new(sep.outputs["X"], comb.inputs["X"])
+        L.new(math_node("ABSOLUTE", sep.outputs["Y"]) if plane == "xy" else sep.outputs["Z"], comb.inputs["Y"])
+        planes[plane] = comb.outputs[0]
+    out = []
+    for pts, _k, edge, plane in marks:
+        sides = list(zip(pts, pts[1:] + pts[:1]))
+        turn = 1 if sum(p[0] * q[1] - q[0] * p[1] for p, q in sides) > 0 else -1
+        dist = None      # 多角形の縁までの距離（内が負）: 辺ごとの距離の最大
+        for p, q in sides:
+            u, v = q[0] - p[0], q[1] - p[1]
+            ln = math.hypot(u, v)
+            nx, ny = turn * v / ln, -turn * u / ln
+            dot = N.new("ShaderNodeVectorMath")
+            dot.operation = "DOT_PRODUCT"
+            L.new(planes[plane], dot.inputs[0])
+            dot.inputs[1].default_value = (nx, ny, 0.0)
+            d = math_node("SUBTRACT", dot.outputs["Value"], nx * p[0] + ny * p[1])
+            dist = d if dist is None else math_node("MAXIMUM", dist, d)
+        mask = math_node("LESS_THAN", dist, 0.0)
+        out.append(mask if edge is None else math_node("MULTIPLY", mask, math_node("GREATER_THAN", dist, -edge)))
+    return out
+
+
+def refine(m, marks):
+    """材質 m の色に印を重ねる（上の「印は」の形）。同じ材質に 2 度掛けない"""
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    base = next(n for n in N if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+    col = base.links[0].from_socket if base.links else _rgb(N, tuple(base.default_value)[:3])
+    masks = _mark_masks(N, L, N.new("ShaderNodeTexCoord").outputs["Object"], marks)
+    for (_pts, k, _edge, _plane), mask in zip(marks, masks):
+        mark = _rgb(N, k) if isinstance(k, tuple) else _mix(N, L, 1.0, col, _rgb(N, (k,) * 3), "MULTIPLY")
+        col = _mix(N, L, mask, col, mark)
+    L.new(col, base)
+    return m
+
+
+def lines_on_company(m, marks):
+    """会社の色の帯の材質 m（company_band・company_fus_band の後に呼ぶ）で、印の所の段を 1 つ下げる（扉と継ぎ目の線が、帯の所で途切れないように）"""
+    if not marks:
+        return m
+
+    def extra(N, L, obj, v):
+        acc = None
+        for mask in _mark_masks(N, L, obj, marks):
+            if acc is not None:
+                n = N.new("ShaderNodeMath")
+                n.operation = "MAXIMUM"
+                L.new(acc, n.inputs[0])
+                L.new(mask, n.inputs[1])
+                mask = n.outputs[0]
+            acc = mask
+        n = N.new("ShaderNodeMath")
+        n.operation = "SUBTRACT"
+        L.new(v, n.inputs[0])
+        L.new(acc, n.inputs[1])
+        return n.outputs[0]
+    ZONE_EXTRA[m.name] = extra
+    return m
+
+
+def x_band(x0, x1, k=SEAM_K):
+    """前後の x0..x1 をぐるりと回る帯の印（胴・ナセルの輪）"""
+    lo, hi = min(x0, x1), max(x0, x1)
+    return ([(lo, -_FAR), (hi, -_FAR), (hi, _FAR), (lo, _FAR)], k, None, "xz")
+
+
+def seam_marks(xs, w=SEAM_W, k=SEAM_K):
+    """外板の継ぎ目: 胴（かナセル）をぐるりと回る線を、前後の位置 xs ごとに 1 本"""
+    return [x_band(x - w / 2, x + w / 2, k) for x in xs]
+
+
+def door_marks(xs, z0, z1, width=DOOR_W, w=SEAM_W, k=DOOR_K):
+    """乗降扉の輪郭（両側）: 真ん中の前後の位置 xs ごとに、高さ z0..z1・幅 width の枠の線。窓の列の上に置くときは、
+    窓の真ん中に合わせて、その窓を抜く（windows_beside_doors。残すと、枠と窓がずれて重なって見える）"""
+    return [([(x - width / 2, z0), (x + width / 2, z0), (x + width / 2, z1), (x - width / 2, z1)], k, w, "xz") for x in xs]
+
+
+def windows_beside_doors(spans, doors, width=DOOR_W):
+    """客室の窓の列 spans（cabin_windows の形）から、扉（真ん中の x が doors、幅 width）に掛かる窓を抜く。残りの窓の位置は変えない"""
+    return [s for s in spans if all(s[1] < x - width / 2 or s[0] > x + width / 2 for x in doors)]
+
+
+def tail_exhaust_marks(x_end, length=0.55, k=0.3):
+    """尾の端（x_end）の、補助動力の排気口: 胴の先を length だけ暗くする"""
+    return [x_band(x_end - 0.1, x_end + length, k)]
+
+
+def nacelle_marks(xf, length, seams=(0.45,), lip=0.26, ring=0.2, nozzle=0.62, lip_k=1.25, ring_k=DOOR_K, nozzle_k=0.4):
+    """ナセル（jet_nacelle の xf・length と同じ値）の印: 吸込口の明るい縁 lip と、その後ろの線 ring、後ろの端の暗い排気口 nozzle（m）、
+    継ぎ目 seams（長さに対する前からの割合）"""
+    out = [x_band(xf - lip, xf + 0.1, lip_k), x_band(xf - lip - ring, xf - lip, ring_k), x_band(xf - length - 0.1, xf - length + nozzle, nozzle_k)]
+    return out + seam_marks([xf - length * s for s in seams])
+
+
+def windshield_post(prof, x0, x1, th, head_on, color=(0.36, 0.37, 0.39), w=0.2, n=2.2):
+    """操縦席の窓の桟（左右 1 本ずつ。窓だけに使う材質に掛ける）。x0..x1 は窓の前後、th は上（0）から真ん中までの角。暗いガラスの上なので明るい灰。
+    画面で縦に立つ線になるように、正面・真後ろ（head_on。se・nw）は前後に、ほかの向きは胴を回る向きに引く（se・nw で回る向きに引くと、窓が上下 2 段に割れて見える）"""
+    if not head_on:
+        return [x_band((x0 + x1) / 2 - w / 2, (x0 + x1) / 2 + w / 2, color)]
+    y0, y1 = (abs(body_point(prof, x, math.pi / 2 - th, n)[1]) for x in (x0, x1))
+    return [([(x0, y0 - w / 2), (x1, y1 - w / 2), (x1, y1 + w / 2), (x0, y0 + w / 2)], color, None, "xy")]
+
+
+def _wing_quad(edges, s0, s1, k0, k1):
+    """翼の平面形の、横 s0..s1・弦の割合 k0..k1（0 = 後ろの縁）の四角"""
+    return [(edge_at(edges, s0, k0), s0), (edge_at(edges, s1, k0), s1), (edge_at(edges, s1, k1), s1), (edge_at(edges, s0, k1), s0)]
+
+
+def wing_panel_marks(edges, s_range, ribs, front=0.8, rear=0.0, kinks=(), w=SEAM_W, k=0.6):
+    """主翼の板の境: 前の桁の線（弦の front の所を s_range の間）と、弦の向きの線（ribs の横の位置ごとに、弦の rear から front まで）。
+    kinks は平面形の折れ目の s"""
+    ss = [s_range[0]] + [q for q in kinks if s_range[0] < q < s_range[1]] + [s_range[1]]
+    out = []
+    for s0, s1 in zip(ss[:-1], ss[1:]):
+        x0, x1 = edge_at(edges, s0, front), edge_at(edges, s1, front)
+        out.append(([(x0 - w / 2, s0), (x1 - w / 2, s1), (x1 + w / 2, s1), (x0 + w / 2, s0)], k, None, "xy"))
+    for s in ribs:
+        x0, x1 = edge_at(edges, s, rear), edge_at(edges, s, front)
+        out.append(([(x0, s - w / 2), (x1, s - w / 2), (x1, s + w / 2), (x0, s + w / 2)], k, None, "xy"))
+    return out
+
+
+def fairing_marks(edges, s, k0=0.06, k1=0.95, w=0.3, k=0.5):
+    """翼の付け根の覆い（wing_fillet）の外の縁の線。s は横の位置、k0..k1 は弦の割合"""
+    return [(_wing_quad(edges, s - w / 2, s + w / 2, k0, k1), k, None, "xy")]
+
+
+def spoiler_marks(edges, spans, k0, k1, k=0.85):
+    """スポイラー: フラップの前の、少し暗い板。spans は板ごとの横の範囲 (s0, s1)、k0..k1 は弦の割合"""
+    return [(_wing_quad(edges, s0, s1, k0, k1), k, None, "xy") for s0, s1 in spans]
+
+
+def flap_rail_marks(edges, ss, length=1.3, width=0.46, k=0.72):
+    """フラップのレールの覆い: 後ろの縁から前へ length の、先の細い舌の形。実物は翼の下にあって後ろの縁から突き出すが、
+    輪郭を変えないため、翼の上の後ろの縁の内側に描く。ss は横の位置"""
+    out = []
+    for s in ss:
+        te = edges(s)[1]
+        out.append(([(te - 1.0, s - width / 2), (te + length * 0.6, s - width / 2), (te + length, s - width / 5),
+                     (te + length, s + width / 5), (te + length * 0.6, s + width / 2), (te - 1.0, s + width / 2)], k, None, "xy"))
+    return out
+
+
+def wing_fillet(name, prof, edges, wing_z, thick, m, parent, camber=0.02, out=0.7, up=0.55, n=2.2, nu=16, nt=5):
+    """翼の付け根の覆い（左右）: 胴の側面と翼の上の面の間の隅を、丸くへこんだ面で埋める。隅の内側なので輪郭に出ない。
+    edges・wing_z は主翼の平面形と高さ、thick は付け根の厚さの比。out は翼の上への幅、up は胴の側面を上る高さ（m）。前と後ろの端は細らせる"""
+    def upper(s, x):
+        le, te = edges(s)
+        c = le - te
+        u = min(1.0, max(0.0, (le - x) / c))
+        yt = 5 * thick * (0.2969 * math.sqrt(u) - 0.1260 * u - 0.3516 * u ** 2 + 0.2843 * u ** 3 - 0.1036 * u ** 4)
+        return wing_z(s) + (camber * 4 * u * (1 - u) + yt) * c
+
+    def side_y(x, z):
+        return body_point(prof, x, theta_for_z(prof, x, z, 1, n), n)[1]
+    cy, hw, _, _ = prof(edges(0.0)[0])
+    le, te = edges(hw)
+    objs = []
+    for sign in (-1, 1):
+        verts, faces = [], []
+        for i in range(nu + 1):
+            u = 0.05 + 0.9 * i / nu
+            x = le - u * (le - te)
+            f = min(1.0, math.sin(math.pi * i / nu) * 1.6) ** 0.7 if 0 < i < nu else 0.04
+            y = hw
+            for _ in range(4):      # 胴の側面と翼の上の面が交わる横の位置
+                y = side_y(x, upper(y, x))
+            z = upper(y, x)
+            a, b = (side_y(x, z + up * f), z + up * f), (y + out * f, upper(y + out * f, x))
+            for j in range(nt + 1):
+                t = j / nt
+                py = (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * y + t * t * b[0]
+                pz = (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * z + t * t * b[1]
+                verts.append(G(x, sign * (py + 0.012), pz + 0.012))
+        for i in range(nu):
+            for j in range(nt):
+                p = i * (nt + 1) + j
+                faces.append((p, p + 1, p + nt + 2, p + nt + 1))
+        objs.append(mesh(f"{name}{sign}", verts, faces, m, parent, smooth=range(len(faces))))
+    return objs
+
+
+def refine_airliner(m, head_on, doors, door_z, seams, pods, windshield, edges, wing, band="fus", fus_marks=(), wing_marks=()):
+    """できた材質の辞書 m に、旅客機の細部の印をまとめて重ねる（#1240）。形は足さないので輪郭は変わらない。head_on は正面・真後ろ（se・nw）か。
+    使う材質: "fus"（胴）・"skin"（ナセルだけ。柱や覆いには別の材質を使う）・"cockpit"（正面の窓だけ）・"wing"・band（会社の色の帯がある材質）。
+    doors・seams: 扉の真ん中と胴の継ぎ目の x の並び。door_z: 扉の (下, 上)
+    pods: ナセルごとの (前の口の x, 長さ, 継ぎ目の割合の並び)。左右の対は 1 つでよい
+    windshield: (胴の断面, 後ろの x, 前の x)
+    edges・wing: 主翼の平面形と、dict(fairing = 付け根の覆いの外の縁の s, span = 板の境の s の範囲, ribs = 弦の向きの線の s,
+    spoilers = 板ごとの s の範囲, rails = フラップのレールの覆いの s)
+    fus_marks・wing_marks: 胴・翼に足すほかの印（尾端の排気口 tail_exhaust_marks など）。ほかの印の後に重ねる"""
+    # 正面・真後ろでは扉の面が縁の線になり、枠が胴の縁の点に見えるので描かない
+    lines = seam_marks([line_x(x) for x in seams]) + ([] if head_on else door_marks(doors, *door_z))
+    refine(m["fus"], lines + list(fus_marks))
+    lines_on_company(m[band], lines)
+    refine(m["skin"], [mark for xf, length, at in pods for mark in nacelle_marks(xf, length, seams=at)])
+    prof, x0, x1 = windshield
+    refine(m["cockpit"], windshield_post(prof, x0, x1, 0.52, head_on))
+    refine(m["wing"], fairing_marks(edges, wing["fairing"]) + wing_panel_marks(edges, wing["span"], wing["ribs"], front=0.78, rear=0.4)
+           + spoiler_marks(edges, wing["spoilers"], 0.25, 0.37) + flap_rail_marks(edges, wing["rails"]) + list(wing_marks))
