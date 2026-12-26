@@ -1,4 +1,4 @@
-"""信号と、選択の終わりの標識の表（.yaml）を書き出す（docs/signals.md）。MIT License。
+"""信号と標識の表（.yaml）を書き出す（docs/signals.md）。MIT License。
 
 絵（PNG）は ../blender/render_signals.py が Blender で描く（このスクリプトは書かない）。
 種類・値・位置・シートの並びは ../signal_layout.py。

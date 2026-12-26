@@ -218,6 +218,36 @@ class SignalTest(unittest.TestCase):
                 mid = (x0 + x1) / 2
                 left, right = max(v for x, v in white.items() if x < mid), max(v for x, v in white.items() if x > mid)
                 (self.assertGreater if i in (2, 4) else self.assertLess)(left, right, msg + " の矢印の向き")
+                continue
+            # 面の中の白（赤は横棒、青は矢印）: 上下か左右の、両側の 3px 以内に面の色がある明るい画素（白い縁は片側だけ）
+            face = set(red if red_face else blu)
+
+            def inside(x, y):
+                return any(all(any((x + s * k * dx, y + s * k * dy) in face for k in (1, 2, 3)) for s in (1, -1))
+                           for dx, dy in ((1, 0), (0, 1)))
+
+            symbol = [(x, y) for x, y in count(c, lambda r, g, b: min(r, g, b) > 140) if inside(x, y)]
+            self.assertGreater(len(symbol), 8, msg + " の白い記号が無い")
+
+    def test_oneway_arrow_directions_and_icon(self):
+        """斜めの矢印の向きの表と、道具の絵（大きく描いた青地の面）の矢印が上向きであること。"""
+        sys.path.insert(0, os.path.join(ROOT, "objects", "signal"))
+        import signal_layout as L
+        self.assertEqual([L.diagonal_arrow(i) for i in range(DIAGONALS)], [None, None, -1, 1, -1, 1, None, None])
+        for p, d in signals():
+            if SPECS[d["name"]][2] != "oneway":
+                continue
+            icon = cell(load_sheet(p), 1, 0)
+            px = icon.load()
+            blue = [(x, y) for y in range(192) for x in range(192) if px[x, y][2] > 150 and px[x, y][0] < 90]
+            self.assertGreater(len(blue), 200, f"{p}: 道具の絵に青地の面が無い")
+            rows = {}
+            for x, y in blue:
+                rows.setdefault(y, []).append(x)
+            white = {y: sum(min(px[x, y]) > 160 for x in range(min(xs), max(xs) + 1)) for y, xs in rows.items()}
+            self.assertGreater(sum(white.values()), 100, f"{p}: 道具の絵に矢印が無い")
+            widest = max(white, key=white.get)   # 矢じりの付け根が一番広い。軸より上にある
+            self.assertLess(widest, (min(rows) + max(rows)) / 2 + 4, f"{p}: 道具の絵の矢印が上向きでない")
 
     def test_lit_lamps_glow_at_night(self):
         """点いた灯は、夜も同じ色で光る特別な色（赤・緑・黄）。面の見える向きの絵にだけあり、状態の色に合う（#964）。"""
@@ -242,13 +272,11 @@ class SignalTest(unittest.TestCase):
                         self.assertIn(state, found, msg)
 
     def test_kinds_differ(self):
-        """同じ形の種類は、赤の面の絵（n）が互いに違う（目印の描き落としを防ぐ）。"""
+        """同じ軌道の種類は、赤の面の絵（n）が互いに違う（目印の描き落としを防ぐ）。"""
         seen = {}
         for p, d in signals():
             rail, _, shape, _, _ = SPECS[d["name"]]
-            if rail != RAIL:
-                continue
-            key = straight_cell(load_sheet(p), 0, 0).tobytes()
+            key = (rail, shape, straight_cell(load_sheet(p), 0, 0).tobytes())
             self.assertNotIn(key, seen, f"{d['name']} と {seen.get(key)} の絵が同じ")
             seen[key] = d["name"]
 
@@ -259,7 +287,7 @@ class SignalTest(unittest.TestCase):
         """
         for p, d in signals():
             rail, kind, shape, _, _ = SPECS[d["name"]]
-            if rail != RAIL or shape in ("board", "oneway"):
+            if shape in ("board", "oneway"):
                 continue
             im, white = load_sheet(p), 0
             for i in FRONT_DIRS:
