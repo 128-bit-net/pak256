@@ -1,0 +1,28 @@
+# モノレールの一方通行の標識（docs/signals.md）。この表は ../rail_signal/draw_signal.py、PNG は ../blender/render_signals.py が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: roadsign
+name: pak256_monorail_oneway
+copyright: pak256.LongScale チーム
+# image[向き]。向きの順は n・s・w・e（標識の向き。通れるのは反対の向き）
+waytype: monorail_track
+single_way: 1
+offset_left: 6
+intro_year: 1900
+cost: 250
+maintenance: 250
+icon: "> monorail_oneway.1.0"
+cursor: monorail_oneway.1.1,0,-121
+image:
+  0: monorail_oneway.0.0
+  1: monorail_oneway.0.1
+  2: monorail_oneway.0.2
+  3: monorail_oneway.0.3
+diagonal:
+  0: monorail_oneway.2.0
+  1: monorail_oneway.2.1
+  2: monorail_oneway.2.2
+  3: monorail_oneway.2.3
+  4: monorail_oneway.2.4
+  5: monorail_oneway.2.5
+  6: monorail_oneway.2.6
+  7: monorail_oneway.2.7

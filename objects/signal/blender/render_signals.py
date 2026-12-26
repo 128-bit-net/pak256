@@ -1,10 +1,10 @@
-"""信号と標識 15 種の絵（PNG）を Blender で描いて、シートに組む（docs/signals.md・#856）。MIT License。
+"""信号と標識の絵（PNG）を Blender で描いて、シートに組む（docs/signals.md・#856）。MIT License。
 
 signals.py を描かせ、`objects/signal/<フォルダ>/<物>.png` に書く。表（.yaml）は rail_signal/draw_signal.py が書く（このスクリプトは書かない）。
 シートの並びは ../signal_layout.py。道具の絵とカーソルは、面が見える n の向きの青の絵から作る。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
-    python -X utf8 objects/signal/blender/render_signals.py                    # 15 種
+    python -X utf8 objects/signal/blender/render_signals.py                    # 全部
     python -X utf8 objects/signal/blender/render_signals.py rail_signal        # 名前を絞る
     python -X utf8 objects/signal/blender/render_signals.py rail_signal --style a --out build/try   # 別の案を、別の所へ
 CI では流さない。描き直して差が無いかは `tools/redraw_check.py --blender`。
@@ -26,16 +26,16 @@ import signal_layout as L  # noqa: E402
 import tool_art  # noqa: E402
 
 CELL = 256
-STYLE = "b"   # 本番の形（parts_signal.STYLES）。替えて流し直すと、15 種がもう一方の案になる
+STYLE = "b"   # 本番の形（parts_signal.STYLES）。替えて流し直すと、全部がもう一方の案になる
 SPECS = {s["key"]: s for s in L.SIGNALS}
 
 
 def source(spec, row, col):
     """セルの絵の元: (物, 行, 列)。同じ絵になるセルは 1 度だけ描く。"""
     key, side, kind = spec["key"], spec["side"], spec["kind"]
-    if spec["shape"] == "light":
-        for s in L.SIGNALS:   # 位置も形も同じ物（モノレール・狭軌・広軌は線路の閉塞信号）
-            if (s["shape"], s["side"], s["kind"]) == ("light", side, kind):
+    if spec["shape"] != "arm":
+        for s in L.SIGNALS:   # 位置も形も同じ物（モノレール・狭軌・広軌は線路の物）
+            if (s["shape"], s["side"], s["kind"]) == (spec["shape"], side, kind):
                 key = s["key"]
                 break
         _, _, _, direction, state = next(c for c in L.cells(spec) if c[:2] == (row, col))
@@ -47,7 +47,8 @@ def source(spec, row, col):
 def icon_name(spec, style):
     """道具の絵の元の変種（面が見える n の向きの青。形が同じ物は使い回す）。"""
     state = min(1, L.states(spec) - 1)
-    row, col = next(c[:2] for c in L.cells(spec) if c[3] == "n" and c[4] == state)
+    face = "s" if spec["shape"] == "oneway" else "n"   # 一方通行は、青地の矢印の面を道具の絵にする
+    row, col = next(c[:2] for c in L.cells(spec) if c[3] == face and c[4] == state)
     return f"{style}-{source(spec, row, col)[0]}-icon"
 
 
@@ -74,7 +75,7 @@ def sheet(spec, drawn, style):
         out.paste(glow(art), (col * CELL, row * CELL))
     # 道具の絵（大きく描いた元）とカーソル: 面が見える n の向きの青（標識は 1 つしか無い状態）。カーソルは置く絵を下へずらしてセルに描き（#610）、表の位置指定で置いた絵の上へ逃がす（#1162）
     s = min(1, L.states(spec) - 1)
-    x = s * len(L.DIRS) * CELL
+    x = (s * len(L.DIRS) + (1 if spec["shape"] == "oneway" else 0)) * CELL   # 一方通行は青地の矢印が見える向き（s）
     art = out.crop((x, 0, x + CELL, CELL))
     out.paste(tool_art.tool_icon(drawn[icon_name(spec, style)], spec["bg"], spec["key"]), (0, CELL))
     out.paste(tool_art.raised_apart(art), (CELL, CELL))
