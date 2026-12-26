@@ -1035,13 +1035,23 @@ class PortTest(unittest.TestCase):
             self.assertEqual({k: v for k, v in b.items() if k not in skip}, {k: v for k, v in a.items() if k not in skip}, base)
 
     def test_plain_quays_have_the_same_values(self):
-        """上屋の無い岸壁は、名前・コメント・絵の参照のほか、岸壁と同じ（#1289）。"""
-        skip = {"name", "icon", "cursor", "backimage"}
+        """上屋の無い岸壁は、名前・コメント・絵の参照のほか、岸壁と同じ（#1289）。高さの指定は灯の光のある種類だけ（#1288）。"""
+        skip = {"name", "icon", "cursor", "backimage", "height_clearance"}
         base = yaml.safe_load(open(os.path.join(self.DIR, "quay.yaml"), encoding="utf-8"))
         for key in ("quay_plain", "quay_moor"):
             d = yaml.safe_load(open(os.path.join(self.DIR, key + ".yaml"), encoding="utf-8"))
             self.assertEqual(d["name"], "pak256_" + key)
             self.assertEqual({k: v for k, v in d.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip}, key)
+
+    def test_moor_quay_has_floor_glow(self):
+        """灯のある係船具の岸壁は 4 向き・夏と雪に床の光があり、灯の無い舗装の岸壁には無い（#1289・#1288）。"""
+        from PIL import Image
+        self.assertFalse(os.path.exists(os.path.join(self.DIR, "quay_plain_glow.png")))
+        with Image.open(os.path.join(self.DIR, "quay_moor_glow.png")) as src:
+            glow = src.convert("RGBA")
+        for row in range(2):
+            for c in range(4):
+                self.assertIsNotNone(glow.crop((c * 256, row * 256, c * 256 + 256, row * 256 + 256)).getchannel("A").getbbox(), (row, c))
 
     def test_moor_quay_snow_is_wider_in_the_middle(self):
         """係船具の岸壁の雪は、升の中ほどの波が舗装の岸壁より浅い（雪の面が広い）。同じ波が升ごとに続かないように（#1289）。"""
