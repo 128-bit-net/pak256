@@ -612,12 +612,14 @@ def extend_bridge_ends(sheet, name, found):
     写す画素は ami_way_hooks.bridge_seam。坑口の帯より狭いのは、隣が曲がり・分岐のときに、等倍で桁の外や桁の上に見える画素を出さないため。"""
     from PIL import Image
     way = ground_sheet(name, found)
-    dats = [os.path.join(os.path.dirname(found[n]), n + ".dat") for n in (name, way)]
+    bridge_dat = os.path.join(os.path.dirname(found[name]), name + ".dat")
+    way_folder = os.path.dirname(found[way])
+    dat = os.path.join(way_folder, way + ".dat")
     with Image.open(sheet) as im:
         out = im.convert("RGB")
-    with Image.open(os.path.splitext(dats[1])[0] + ".png") as im:
+    with Image.open(os.path.join(way_folder, way + ".png")) as im:
         source = im.convert("RGB")
-    with open(dats[1], encoding="utf-8") as f:
+    with open(dat, encoding="utf-8") as f:
         way_text = f.read()
 
     def cell(row, col):
@@ -625,11 +627,11 @@ def extend_bridge_ends(sheet, name, found):
 
     for face, (direction, _, _) in ami_way_hooks.MOUTH_FACES.items():
         for season in (0, 1):
-            straight = cell(*dat_cell(dats[1], f"image[{direction}][{season}]"))
+            straight = cell(*dat_cell(dat, f"image[{direction}][{season}]"))
             others = [cell(*at) for at in ami_way_hooks.cells_toward(way_text, face, season)]
             seam = ami_way_hooks.bridge_seam(face, straight, others)
             for key in ami_way_hooks.BRIDGE_END_KEYS:
-                row, col = dat_cell(dats[0], f"{key}[{face}][{season}]")
+                row, col = dat_cell(bridge_dat, f"{key}[{face}][{season}]")
                 for x, y, color in seam:
                     out.putpixel((col * CELL_SIZE + x, row * CELL_SIZE + y), color)
     out.save(sheet)
