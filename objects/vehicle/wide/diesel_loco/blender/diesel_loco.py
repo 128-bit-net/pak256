@@ -6,6 +6,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 （objects/vehicle/wide/draw_wide.py の pak256_wide_diesel_loco と同じ値）に拡げる（docs/art-style.md 4.6 の広軌の 2 形と同じ拡げ方）。
 標準軌のモデルは読まない（どの車両も読む共通の部品は tools/blender/vehicle_parts.py）。
 車体は #818 で会社の色1 になった（旧の紫は置き換わった。common.player_paint）。屋根は灰、連結のすき間は gap.trim_ends。
+#1243 で、標準軌と同じく、屋根に継ぎ目を入れ、ファンを明るい箱に暗い円の形に、通風口を太い横線 2 本のよろい戸にした。
 
 拡げ方（広軌の 2 形と同じ）:
 - 高さは zf で写す（床より下は 1.1 / 0.9、床から屋根までは (4.2 − 1.1) / (3.5 − 0.9)。床と屋根が辞書の値に来る）。
@@ -18,6 +19,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import gap
 from common import FACE_STEPS, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
+from roof_parts import SLOT, disc, hold, roof_marks
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -59,8 +61,17 @@ WHEEL_R = 0.48 * KLOW
 AXLE_PITCH = 1.38 * KLOW
 # 前の台車の前の車輪が台車の箱の前の端から 0.1m 内側に来るよう置く（標準軌と同じ）。後ろは前後対称
 BOGIE_X = (BOGIE_FRONT - 0.1 - AXLE_PITCH, -L - (BOGIE_FRONT - 0.1 - AXLE_PITCH))
-FANS = (-4.0 * KX, -L / 2, -L + 4.0 * KX)   # 屋根の冷却ファン（通風口もこの下）
-GRILLE = 1.1 * KX                           # 通風口の長さの半分
+FANS = (-5.15, -L / 2, -L + 5.15)   # 屋根の冷却ファン（よろい戸もこの下）。描いた絵での x
+FAN_R = 0.55 * KLOW                 # ファンの半径（直径 約 9px）
+FAN_BOX = (0.8 * KLOW, 0.62 * KY)   # ファンの箱の、前後の半分・左右の半分
+LOUVRE = 1.1 * KX                   # よろい戸の長さの半分
+LOUVRE_Z = (zf(1.75), zf(3.1))      # よろい戸の下端・上端
+SLAT = 7 / (V.PX_PER_M_Z * V.RAIL_HEIGHT_SCALE)   # 横線の間隔（7px。広軌の 2 形と同じ）
+SLIT = 3.8 / 7 * SLAT               # 横線の太さ（約 3.8px）
+SEAMS = (-2.12 * KUP, (FANS[0] + FANS[1]) / 2, (FANS[1] + FANS[2]) / 2, -L + 2.12 * KUP)   # 屋根の継ぎ目（運転室と機関室の境と、ファンの箱の間）
+ROOF = (0.17, 0.17, 0.16)      # 屋根の灰（決まった色。#818）
+FANBOX = (0.30, 0.299, 0.289)  # ファンの箱の灰（標準軌と同じ）
+SEAM_K = 0.82         # 継ぎ目の濃さ（屋根の色の倍率）
 TANK = (-L / 2 + 0.9 * KX, -L / 2 - 0.9 * KX)
 
 
@@ -69,9 +80,13 @@ def materials():
     m = {}
     m["body"] = mat("wloco1_body", PLAYER_UNDER, rough=0.42, spec=0.6)   # 車体は会社の色1 の面（末尾の player_paint で面の向きごとの段に替える。ここの色は下に描く灰。#818）
     m["body_d"] = mat("wloco1_body_d", PLAYER_UNDER, rough=0.5)   # 運転室の戸（会社の色1 の、車体より 2 段下の面。#818）
-    m["grille"] = mat("wloco1_grille", PLAYER_UNDER, rough=0.5)   # 通風口。羽根も同じ 1 つの段の面（#818）
-    m["slat"] = mat("wloco1_slat", PLAYER_UNDER, rough=0.5)  # 格子の羽根。どの向きの面も格子と同じ段にする（面の向きで段が違うと縦の点々に見えた。#818）
-    m["roof"] = mat("wloco1_roof", (0.17, 0.17, 0.16), rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))
+    m["grille"] = mat("wloco1_grille", PLAYER_UNDER, rough=0.5)   # よろい戸の面（会社の色1 の、車体の側面より 1 段下）
+    m["slat"] = mat("wloco1_slat", PLAYER_UNDER, rough=0.5)  # よろい戸の横線（もう 1 段下）。どちらも面の向きによらず同じ段（向きで段が違うと縦の点々に見えた。#818）
+    m["roof"] = mat("wloco1_roof", ROOF, rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05))   # 前後の面の上の縁
+    m["rooftop"] = mat("wloco1_rooftop", ROOF, rough=0.6, noise=(3.0, 0.06), bump=(60, 0.05),
+                       base_node=roof_marks(ROOF, seams=SEAMS, origin=-L / 2, seam_k=SEAM_K))   # 屋根の板（継ぎ目つき）
+    m["fanbox"] = mat("wloco1_fanbox", FANBOX, rough=0.6, spec=0.3)   # ファンの箱（屋根より明るい灰）
+    m["slot"] = mat("wloco1_slot", SLOT, rough=0.7)              # ファン（暗い円）
     m["band"] = mat("wloco1_band", (0.03, 0.03, 0.035), rough=0.5, noise=(4.0, 0.05))
     m["yellow"] = mat("wloco1_yellow", (0.75, 0.55, 0.02), rough=0.45)
     m["beam"] = mat("wloco1_beam", (0.06, 0.06, 0.065), rough=0.6, noise=(4.0, 0.06))     # 緩衝梁（暗い灰）
@@ -84,7 +99,6 @@ def materials():
     m["frame"] = mat("wloco1_frame", (0.045, 0.045, 0.05), rough=0.6, noise=(4.0, 0.08))
     m["bogie"] = mat("wloco1_bogie", (0.14, 0.14, 0.145), rough=0.6, noise=(5.0, 0.1))
     m["tank"] = mat("wloco1_tank", (0.05, 0.05, 0.055), rough=0.6)
-    m["fanmesh"] = mat("wloco1_fanmesh", (0.15, 0.16, 0.17), rough=0.6, metal=0.3, bump=(120, 0.3))
     return m
 
 
@@ -109,22 +123,24 @@ def build(variant):
     box("skirt", -L + 0.15, -0.15, -HW, HW, zf(1.05), zf(1.2), m["band"], bevel=0.03, parent=P)
     box("body", -L + XE, -XE, -BF, BF, zf(1.05), H - 0.1 * KUP, m["body"], bevel=0.12, seg=3, parent=P)
     # 屋根の板は車体の幅と長さいっぱい。上面が車体の高さ（H）で、四隅が決まりの箱の角に来る（外接枠を合わせる）
-    box("roofcap", -L + XE, -XE, -BF, BF, H - 0.18 * KUP, H, m["roof"], bevel=0.04, parent=P)
-    # 屋根の冷却ファン（鋼の輪 + 灰の網）と排気筒
+    box("roofcap", -L + XE, -XE, -BF, BF, H - 0.18 * KUP, H, m["rooftop"], bevel=0.04, parent=P)
+    # 屋根の冷却ファン（明るい灰の低い箱 + 暗い円。#1243）と排気筒
     for i, fx in enumerate(FANS):
-        cyl(f"fan{i}", fx, 0, H + 0.02, 0.62 * KLOW, 0.12, "z", m["steel"], verts=20, parent=P)
-        cyl(f"fanh{i}", fx, 0, H + 0.08, 0.55 * KLOW, 0.04, "z", m["fanmesh"], verts=20, parent=P)
+        xa, xb = hold(L, fx - FAN_BOX[0], fx + FAN_BOX[0])
+        box(f"fanbox{i}", xa, xb, -FAN_BOX[1], FAN_BOX[1], H - 0.03, H + 0.1, m["fanbox"], bevel=0.05, parent=P)
+        disc(P, L, f"fan{i}", fx, FAN_R, H + 0.04, H + 0.12, m["slot"])
     box("exh", -3.0 * KX, -2.6 * KX, -0.2 * KY, 0.2 * KY, H - 0.02, H + 0.43 * KUP, m["dark"], parent=P)
 
     for s in (-1, 1):
-        # 機関室の横の通風口: 1 段下の面に、同じ段の羽根 4 枚（0.3m × KUP おき）
+        # 機関室のよろい戸 3 枚: 車体の 1 段下の面に、もう 1 段暗い太い横線 2 本
         for gc in FANS:
+            x0, x1 = hold(L, gc - LOUVRE, gc + LOUVRE)
             y0, y1 = side_y(s, BF, 0.0, 0.02)
-            box(f"gr{s}{gc}", gc - GRILLE, gc + GRILLE, y0, y1, zf(1.8), zf(3.05), m["grille"], parent=P)
-            for k in range(4):
-                z = zf(1.95 + k * 0.3)
-                ya, yb = side_y(s, BF, 0.015, 0.04)
-                box(f"sl{s}{gc}{k}", gc - GRILLE + 0.05, gc + GRILLE - 0.05, ya, yb, z, z + 0.1 * KUP, m["slat"], parent=P)
+            box(f"gr{s}{gc}", x0, x1, y0, y1, *LOUVRE_Z, m["grille"], parent=P)
+            ya, yb = side_y(s, BF, 0.01, 0.035)
+            for k in (-1, 1):
+                z = sum(LOUVRE_Z) / 2 + k * SLAT / 2
+                box(f"sl{s}{gc}{k}", x0 + 0.18, x1 - 0.18, ya, yb, z - SLIT / 2, z + SLIT / 2, m["slat"], parent=P)
         # 運転室の側窓（両端）と戸（側窓と機関室の間。凹んだ面 + 小窓）。前後の位置は高さの比で写す
         for cx in (-1.0 * KUP, -L + 1.0 * KUP):
             y0, y1 = side_y(s, BF, -0.02, 0.03)
@@ -180,6 +196,6 @@ def build(variant):
         xa, xb = xr(XE - 0.09, XE - 0.01)
         box(f"cph{end}", xa, xb, -0.28 * KY, 0.28 * KY, zf(0.84), zf(1.0), m["dark"], bevel=0.01, parent=P)
     gap.trim_ends(P, L)   # 連結のすき間（#818）。車体を前後で GAP_TRIM_M ずつ短くする
-    player_paint(P, {m["body"]: 0, m["body_d"]: -2, m["grille"]: -1}, end_cap=(H - 0.18 * KUP - 0.15, m["roof"]))
-    player_paint(P, {m["slat"]: -1}, steps={c: 4 for c in FACE_STEPS})   # 羽根は向きによらず格子の側面と同じ段（4 − 1）
+    player_paint(P, {m["body"]: 0, m["body_d"]: -2}, end_cap=(H - 0.18 * KUP - 0.15, m["roof"]))
+    player_paint(P, {m["grille"]: -1, m["slat"]: -2}, steps={c: 4 for c in FACE_STEPS})   # よろい戸は面の向きによらず、側面の段（4）から 1 段下・横線は 2 段下
     return P
