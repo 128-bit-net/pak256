@@ -10,13 +10,14 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 窓はアルミの引き違い（枠・中央の方立・2 段のガラス・水切り）。雑居ビルなので、階ごとに借り手が違う: 階ごとにガラスの色と
   ブラインドの掛け方（全部・一部・無し）を選び、窓ごとに少しばらつかせる（種は固定）。
 - 屋上: 縁（パラペット・笠木）・防水の面・看板塔（黄、濃い帯）・室外機 3 台（少なめ）。
-- 冬は、屋上の面・笠木・室外機・看板塔の上に雪を載せる。壁・窓・看板の帯は夏と同じ。
+- 細部（#1244。add_fittings）: 看板 2 枚の丸い印・屋上の塔屋・台に載せた空調 2・天窓 2・入口の庇・3〜4 階の窓下の帯。
+- 冬は、屋上の面・笠木・室外機・看板塔・塔屋の上に雪を載せる（天窓のガラスは出したまま）。壁・窓・看板の帯は夏と同じ。
 """
 import random
 
 import bpy
 
-from common import box, mat
+from common import box, cyl, mat
 from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, snow_cap, snow_mat, wbox
 from parts_town_b import parapet_ring, roof_snow, roof_unit, sign_board, storefront, wall_pipe, window_alu
 
@@ -31,6 +32,12 @@ ZR = H + 0.08                          # 屋上の防水の面
 TOWER = (-6.96, -0.96, 2.57, 3.77)     # 屋上の看板塔（今の絵と同じ足跡）
 UNITS = ((3.0, -3.0), (4.4, -3.0), (5.8, -3.0))
 WIN_W, WIN_H = 1.6, 1.6
+# 屋上と壁の細部（#1244）。塔屋は、上の奥の角が屋上の縁の奥の線を越えない位置に置く（輪郭を変えない）
+HOUSE = (-2.3, 0.1, -3.5, -1.1, 2.2)   # 塔屋（x0, x1, y0, y1, 高さ）
+STAND = 0.25                           # 足した空調の台の高さ（冬の屋上の雪 0.22m より高く。低いと雪に埋まって灰色の三角に見える）
+COOLERS = ((-6.9, -3.2), (8.6, 1.2))   # 足した空調の中心
+SKYLIGHTS = ((2.1, 2.6), (6.1, 2.6))   # 天窓の中心
+SKY_W, SKY_D, SKY_H = 2.0, 1.4, 0.5    # 天窓の幅（x）・奥行き（y）・立ち上がり
 # 階ごとの借り手: (ガラスの色の組の番号, ブラインドの掛け方)。blind = 全部（窓ごとに高さが違い、4 つに 1 つは開け）、
 # part = 一部（3 割の窓）、none = 無し。1 階は店の横の窓
 TENANTS = {0: (0, "none"), 1: (1, "blind"), 2: (2, "none"), 3: (3, "part")}
@@ -148,9 +155,61 @@ def build(variant):
         roof_unit(P, ux, uy, ZR, mech, dark, flat)
     flat_shade_caps(flat)
 
+    add_fittings(P, variant == "winter", dict(tile=tile, cap=cap, yellow=yellow, dark=dark, stone=stone))
+
     if variant == "winter":
         snow = snow_mat(P)
         roof_snow(P, x0, x1, y0, y1, PAR_OUT, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow,
                   UNITS, ZR + 0.75, dark)
         snow_cap("snowTower", P, tx0 - 0.04, tx1 + 0.04, ty0 - 0.04, ty1 + 0.04, 16.8, 0.14, snow, inset=0.04)
     return P
+
+
+# ---------- 看板の印・屋上・入口・壁の細部（#1244） ----------
+def add_fittings(P, winter, m):
+    """看板の印 2・塔屋 1・台に載せた空調 2・天窓 2・入口の庇 1・窓下の帯 2"""
+    x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+    snow = snow_mat(P) if winter else None
+    flat = []
+
+    # 看板の印: 地の黄と同じ色の、文字でない丸。塔は濃い帯の中ほど、壁の看板は入口の上
+    tx0, tx1, _, ty1 = TOWER
+    flat.append(cyl("mark", (tx0 + tx1) / 2, ty1 + 0.04, 15.4, 0.5, 0.06, "y", m["yellow"], parent=P))
+    oval = cyl("mark", 0.0, y1 + 0.39, 3.8, 0.36, 0.06, "y", m["yellow"], parent=P)     # 帯が 4px しかないので、横長にして点に見えないようにする
+    oval.scale.x = 2.0
+    flat.append(oval)
+
+    # 入口の庇: 看板の下、戸の灯りに掛からない出（0.5m）
+    wbox(P, "+y", y1, -1.6, 1.6, 0.0, 0.5, 2.80, 3.02, m["cap"], name="canopy")
+
+    # 窓下の帯: 3・4 階の水切りのすぐ下。壁の色の 0.8 倍。縦樋（壁から 0.03m）より低く
+    belt = bmat("t_belt", tuple(0.8 * c for c in (0.557, 0.193, 0.117)), P, rough=0.7, spec=0.3, noise=(3.0, 0.06))
+    for fl in (2, 3):
+        z = 0.4 + fl * FLOOR + 1.1 - 0.22
+        box("belt", x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, z - 0.3, z, belt, parent=P)
+
+    # 塔屋: 壁と同じタイルの箱・笠木・+x の面に戸
+    hx0, hx1, hy0, hy1, hh = HOUSE
+    box("house", hx0, hx1, hy0, hy1, ZR - 0.02, ZR + hh - 0.12, m["tile"], parent=P)
+    box("housecap", hx0 - 0.1, hx1 + 0.1, hy0 - 0.1, hy1 + 0.1, ZR + hh - 0.13, ZR + hh, m["cap"], parent=P)
+    door = bmat("t_housedoor", (0.20, 0.21, 0.21), P, rough=0.6)
+    wbox(P, "+x", hx1, (hy0 + hy1) / 2 - 0.5, (hy0 + hy1) / 2 + 0.5, 0.0, 0.05, ZR, ZR + 1.75, door, name="housedoor")
+
+    # 空調: 台に載せる。胴は雪より暗い灰
+    body = bmat("t_cooler", (0.50, 0.50, 0.48), P, rough=0.5)
+    for x, y in COOLERS:
+        box("coolerstand", x - 0.42, x + 0.42, y - 0.32, y + 0.32, ZR - 0.01, ZR + STAND, m["stone"], parent=P)
+        roof_unit(P, x, y, ZR + STAND, body, m["dark"], flat)
+
+    # 天窓: 立ち上がりと枠の上に、ガラスを 1 枚。冬もガラスは出したまま（下の部屋の熱で雪が残らない。雪を載せると暗い帯だけが残り、天窓に見えない）
+    glass = bmat("t_skyglass", (0.13, 0.17, 0.20), P, rough=0.25)
+    for x, y in SKYLIGHTS:
+        a0, a1, b0, b1, z = x - SKY_W / 2, x + SKY_W / 2, y - SKY_D / 2, y + SKY_D / 2, ZR + SKY_H
+        box("skycurb", a0, a1, b0, b1, ZR - 0.01, z, m["cap"], parent=P)
+        box("skyglass", a0 + 0.2, a1 - 0.2, b0 + 0.2, b1 - 0.2, z - 0.1, z + 0.03, glass, parent=P)
+    if winter:
+        snow_cap("snowHouse", P, hx0 - 0.1, hx1 + 0.1, hy0 - 0.1, hy1 + 0.1, ZR + hh, 0.14, snow)
+        for x, y in COOLERS:
+            snow_cap("snowCooler", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, ZR + STAND + 0.79, 0.12, snow)
+            flat.append(cyl("snowCoolerFan", x, y, ZR + STAND + 0.92, 0.27, 0.03, "z", m["dark"], verts=16, parent=P))   # 口が無いと灰色の三角に見える
+    flat_shade_caps(flat)
