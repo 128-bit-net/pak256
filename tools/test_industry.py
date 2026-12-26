@@ -16,6 +16,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import yaml
 from PIL import Image
@@ -380,6 +381,19 @@ class ChainTest(unittest.TestCase):
     def test_steel_has_a_consumer_from_the_start(self):
         intro = lambda key: min(d.get("intro_year", 0) for _, d in factories() if "Stahl" in d.get(key, []))
         self.assertLessEqual(intro("inputgood"), intro("outputgood"), "鋼材の行き先の無い年がある")
+
+    def test_furniture_has_a_consumer_from_the_start(self):
+        intro = lambda key: min(d.get("intro_year", 0) for _, d in factories() if "Moebel" in d.get(key, []))
+        self.assertLessEqual(intro("inputgood"), intro("outputgood"), "家具の行き先の無い年がある")
+
+    def test_furniture_sheets_have_no_holes_on_the_front_edges(self):
+        """敷地の手前の 2 辺に、1 画素おきの穴が残っていない（歩道の隣で緑の点線になる。#1332）。"""
+        path = [os.path.join(ROOT, *p) for p in (("tools", "blender"), ("objects", "industry", "wood_chain", "blender"))]
+        with mock.patch.object(sys, "path", path + sys.path):
+            import sheet_edge
+        for name, origin in (("furniture_store", (256, 256)), ("furniture_factory", (256, 256)), ("furniture_store_b", (256, 288))):
+            with self.subTest(name), Image.open(os.path.join(ROOT, "objects", "industry", "wood_chain", name + ".png")) as image:
+                self.assertEqual(sheet_edge.fill_sheet_edge(image.convert("RGBA"), origin), [])
 
     def test_consumers_do_not_leave_gaps(self):
         spans = {}

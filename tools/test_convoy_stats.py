@@ -301,6 +301,12 @@ class WoodTest(unittest.TestCase):
                     self.assertIn(fact[leg + 1][4], stops)
                 self.assertEqual(len(stops), len(set(stops)))
 
+    def test_store_replaces_only_the_last_factory(self):
+        old = wood_run.STORES[1]
+        fact = wood_run.layout("spur", old)[0]
+        self.assertEqual(fact[3][0], old)
+        self.assertEqual([f[1:] for f in fact], [f[1:] for f in wood_run.layout("spur")[0]])
+
     def test_spur_has_four_branches_and_through_none(self):
         self.assertEqual(len(wood_run.layout("spur")[1]) - len(wood_run.layout("through")[1]), 4)
 
