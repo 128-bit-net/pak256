@@ -88,7 +88,7 @@
   - `test_rail_art.py` の `test_floor_tracks_have_no_pink`（側面が減り、数える灰色が 9,496 画素。下限 10,000）
 - **直す文書**: `site/spec/elevated.md` の「口の面の高さは 2 段」（両端は下がる）と、`docs/layout.md` の「坑口の見た目」。
 - **描き直す枚数**: 線路・狭軌・広軌・道路が 1 種 64 コマ（1 本・`l`・`r`・`m` × 4 つの向き × 夏と雪 × 奥と手前）、モノレールと運河が 1 種 16 コマで、6 枚のシートに合わせて 288 コマ。道路とモノレールはコンクリートの壁のまま、同じ土の形を使える。穴が広い道路と運河は、袖の下がり始めを外へ寄せる要がある。
-- **描く時間**: 手元の PC の今の道具は、1 つで約 30 秒（[layout.md](../layout.md)）。同じくらいなら 6 枚で数分の見込み。このクラウドでは、12 升の素材に約 4 分、案 1 つのシートに 1 分弱かかった。
+- **描く時間**: 手元の PC の今の道具は、1 つで約 30 秒（[layout.md](../layout.md)）。同じくらいなら 6 枚で数分の見込み。このクラウドでは、12 升の素材に 2 分半、4 枚のシートに 40 秒ほどかかった。
 
 ## 確かめていないこと
 
@@ -109,5 +109,7 @@ python -X utf8 docs/records/2026-12-27_tunnel-top-ideas/make_sheets.py
 python -X utf8 docs/records/2026-12-27_tunnel-top-ideas/compose.py
 python -X utf8 docs/records/2026-12-27_tunnel-top-ideas/check.py
 ```
+
+最初から流し直すと、案 A・B のシートは画素まで同じ、案 C は笠石の約 3,000 画素で色が 1〜15（255 段中）違った。上の並べた絵は、流し直す前のシートで作った。数えた値は同じ。
 
 クラウドの Eevee には画面の部品が要る（`apt-get install libegl1 libgl1-mesa-dri libegl-mesa0 libgl1`）。Blender 1 本で約 3.6GB のメモリを使い、4 本並べると足りずに落ちたので、2 本ずつ流す。
