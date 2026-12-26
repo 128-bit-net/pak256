@@ -87,6 +87,12 @@ KNOWN_CALLS = {
     "objects/smoke/blender/render_smoke.py": {
         'Image.open(path)',
     },
+    "objects/station/station_plaza/blender/render_plaza.py": {   # 作業フォルダの途中の絵
+        "Image.open(os.path.join(work, f'{v}_glow.png'))",
+        "Image.open(os.path.join(work, f'{v}_light.png'))",
+        "Image.open(os.path.join(work, f'{v}_raw.png'))",
+        'Image.open(path)',
+    },
     "objects/station/blender/stop_sheet.py": {
         'Image.open(path)',
     },
