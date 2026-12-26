@@ -1,7 +1,7 @@
 """停留所のシート（8 列 × 5 行）を Blender で描いて組む共通の部分（#846）。MIT License。Blender の外（Pillow）で動く。
 
 models は 1 つの物のモデル（blender/<物>.py）。変種は b0〜b7（後ろ）・f0〜f7（前）と、その雪の絵（名前の後ろに _snow）・icon（道具の絵の元）。
-シートは 8 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵が 2 行 0 列、3 行 = 雪の後ろ、4 行 = 雪の前）。draw_stops.py が書く PIL の絵と同じ並び（docs/stations.md の「向きの絵」）。
+シートは向きの数だけの列（既定は 8。バス停は 16）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵が 2 行 0 列、3 行 = 雪の後ろ、4 行 = 雪の前）。draw_stops.py が書く PIL の絵と同じ並び（docs/stations.md の「向きの絵」）。
 """
 import os
 import sys
@@ -79,14 +79,14 @@ def lit_sheet(sheet, work, places, sign=False):
     return out
 
 
-def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False):
+def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False, layouts=LAYOUTS):
     """モデルを描かせて、シート（RGB・透明色）を返す。variants を絞ると、描いた分だけの cells を返す（試し）。"""
-    rows = [(f"{k}{i}{suffix}", i, r + top) for suffix, top in (("", 0), (SNOW, SNOW_ROW)) for r, k in enumerate("bf") for i in range(LAYOUTS)]
+    rows = [(f"{k}{i}{suffix}", i, r + top) for suffix, top in (("", 0), (SNOW, SNOW_ROW)) for r, k in enumerate("bf") for i in range(layouts)]
     names = variants or [n for n, _, _ in rows] + ["icon"]
     cells = render.cells(model_path, work, names, blender)
     if variants:
         return cells
-    out = Image.new("RGB", (CELL * LAYOUTS, CELL * (SNOW_ROW + 2)), tool_art.CLEAR)
+    out = Image.new("RGB", (CELL * layouts, CELL * (SNOW_ROW + 2)), tool_art.CLEAR)
     for n, col, row in rows:
         out.paste(cells[n], (col * CELL, row * CELL))
     out.paste(tool_art.tool_icon(cells["icon"], icon_bg, os.path.splitext(os.path.basename(model_path))[0]), (0, CELL * 2))

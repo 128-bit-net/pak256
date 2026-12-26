@@ -1,6 +1,6 @@
 """バス停（pak256_bus_stop）の絵を Blender で書き出す（docs/stations.md）。MIT License。
 
-blender/bus_stop.py を描かせ、8 列 × 5 行（下の 2 行は雪の絵）のシートを `objects/station/road_stops/bus_stop.png` に書く。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
+blender/bus_stop.py を描かせ、16 列 × 5 行（下の 2 行は雪の絵）のシートを `objects/station/road_stops/bus_stop.png` に書く。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/road_stops/blender/render_bus_stop.py
@@ -31,7 +31,7 @@ def main(argv=None):
             im.save(os.path.join(work, f"{name}.png"))
         print(f"[road_stops] {KEY}: 試しの絵を {work} に書いた", flush=True)
         return
-    sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), work, a.blender, sign=True)
+    sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), work, a.blender, sign=True, layouts=16)
     sheet.save(os.path.join(os.path.dirname(HERE), f"{KEY}.png"))
     print(f"[road_stops] {KEY}.png を書いた", flush=True)
 
