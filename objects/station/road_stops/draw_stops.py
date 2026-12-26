@@ -125,6 +125,35 @@ STOPS = {
 }
 
 
+# 両側に待合室のあるバス停（#1319）。絵は描かず、バス停のシートの升を組む: 後ろ = 向き 0〜7 の後ろ（奥の待合室）、前 = 向き 8〜15 の前（手前の待合室）。
+# バス停の絵を描き直したら、このスクリプトを流し直す。値段と容量は level 4（pak128 の旅客と郵便の両方を扱う大きいバス停）。
+BOTH = dict(
+    name="pak256_bus_stop_both", layouts=LAYOUTS,
+    dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
+    note="両側に待合室のあるバス停。旅客と郵便。1 車線の道の奥と手前の両方に会社の色の屋根の待合室がある",
+)
+
+
+ICON_NEAR_SHIFT = (-64, -32)   # 道具の絵: 手前の待合室を、道と直交する向きに画面で左上へ寄せる
+ICON_CROP = (38, 90, 166, 218)  # 道具の絵: 2 つの待合室の所を切り出す
+
+
+def both_sheet(path=None):
+    """バス停のシート（16 列）から、両側に待合室のあるバス停のシート（8 列 × 5 行）を組む。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。"""
+    src = Image.open(path or os.path.join(HERE, "bus_stop.png")).convert("RGB")
+    box = lambda row, col: (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+    out = Image.new("RGB", (CELL * LAYOUTS, CELL * (SNOW_ROW + 2)), CLEAR)
+    for row, shift in ((0, 0), (1, LAYOUTS), (SNOW_ROW, 0), (SNOW_ROW + 1, LAYOUTS)):
+        for i in range(LAYOUTS):
+            out.paste(src.crop(box(row, i + shift)), box(row, i)[:2])
+    art = src.crop(box(0, 0))
+    near = Image.new("RGB", (CELL, CELL), CLEAR)
+    near.paste(src.crop(box(1, LAYOUTS)), ICON_NEAR_SHIFT)  # 車道の幅を詰めて、2 つの待合室を寄せる
+    art.paste(near, (0, 0), Image.frombytes("L", near.size, bytes(0 if px == CLEAR else 255 for px in near.get_flattened_data())))
+    out.paste(tool_art.tool_icon(art.crop(ICON_CROP), ICON_BG), (0, CELL * 2))
+    return out
+
+
 def cell(draw_fn, layout):
     axis, s, n = LAYOUT[layout % LAYOUTS]
     cv = db.Canvas()
@@ -188,7 +217,8 @@ def table(key, o):
 
 
 def main():
-    for key, o in STOPS.items():
+    both_sheet().save(os.path.join(HERE, "bus_stop_both.png"))
+    for key, o in (*STOPS.items(), ("bus_stop_both", BOTH)):
         out = HERE
         with open(os.path.join(out, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))
