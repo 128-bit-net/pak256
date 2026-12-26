@@ -558,6 +558,13 @@ def compose_piers(sheet, name, spec, found, drawn, pier_text):
         r, g, b = ImageChops.difference(image, Image.new("RGB", image.size, clear)).split()
         return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v else 0)
 
+    def set_of(mask):
+        box = mask.getbbox()
+        if not box:
+            return set()
+        px = mask.load()
+        return {(x, y) for y in range(box[1], box[3]) for x in range(box[0], box[2]) if px[x, y]}
+
     def read(path):
         if not os.path.isfile(path):
             die(f"橋脚のシートが描かれていない: {path}")
@@ -578,8 +585,36 @@ def compose_piers(sheet, name, spec, found, drawn, pier_text):
             for ux, uy in unders:
                 cell.paste(part, (dx + ux, dy + uy + ami_way_hooks.PIER_DROP), opaque(part))
         cell.paste(deck, (0, 0), opaque(deck))
+        if axis is None:  # 中央の柱の升は、足元につながらない梁の端を捨てる（#1300）
+            shown = set_of(ImageChops.subtract(opaque(cell), opaque(deck)))
+            for q in ami_way_hooks.floating_pier(shown):
+                cell.putpixel(q, clear)
         out.paste(cell, box)
+    if spec.get("kind") in ("elevated", "road_elevated"):
+        trim_corner_tips(out, deck_text, opaque, set_of, clear)
     out.save(sheet)
+
+
+def trim_corner_tips(out, deck_text, opaque, set_of, clear):
+    """高架の直線の角の先で、曲がりの外に出る床の画素を消す（pak256 #1300）。out は橋脚を重ねた後のシートで、書き換える。
+    消すのは後ろの絵だけ。手前の絵（欄干）まで消すと、直線の並びの継ぎ目に隣の絵の目地がのぞき、線が 1 本増える。"""
+    cells, backs = {}, {}
+    for front, kind, ribi, season, row, col in re.findall(
+            r"^(front)?(image|diagonal)\[([^\]]+)\]\[(\d)\]=\S+?\.(\d+)\.(\d+)", deck_text.replace("\r", ""), re.M):
+        key, place = (kind, ribi, int(season)), (int(col) * CELL_SIZE, int(row) * CELL_SIZE)
+        cells.setdefault(key, []).append(place)
+        if not front:
+            backs[key] = place
+    pictures = {key: set().union(*(set_of(opaque(out.crop((x, y, x + CELL_SIZE, y + CELL_SIZE)))) for x, y in places))
+                for key, places in cells.items()}
+    try:
+        tips = ami_way_hooks.corner_tips(pictures)
+    except ValueError as e:
+        die(str(e))
+    for (ribi, season), pixels in tips.items():
+        x0, y0 = backs[("image", ribi, season)]
+        for x, y in pixels:
+            out.putpixel((x0 + x, y0 + y), clear)
 
 
 def extend_mouths(sheet, name, found):
