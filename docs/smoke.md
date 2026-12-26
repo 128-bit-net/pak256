@@ -34,7 +34,7 @@
 
 モノレールは `engine_type: diesel` だが、電化しなくても走らせるための代わりなので付けていない。路面電車は `electric`。道路の車両（バス・トラック）にも付けていない。
 
-車両の発車の煙を撮るときは、駅に止まる（`get_speed()` が 0）のを待ってから速さ 1 に落とし、動き出した直後に続けて数枚撮る（[smoke_screens.py](records/2026-12-24_site-screens/smoke_screens.py) の `departures`）。
+車両の発車の煙を撮るときは、駅に止まる（`get_speed()` が 0）のを待ってからゲームの速さを 1 に落とし、動き出した直後に続けて数枚撮る（[smoke_screens.py](records/2026-12-24_site-screens/smoke_screens.py) の `departures`。2026-12-27 に台本を読んだ）。
 
 ## 工場の煙の値
 

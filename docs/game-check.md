@@ -12,7 +12,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 
 起動 → Squirrel（`--script` は何本でも。順に流す）→ 撮影 → PID で閉じる → 作業フォルダを消す、まで行う。
 
-**ブランチを切り替えた後・基点を取り込んだ後は、撮る前に `tools/build.py` で組み直す。** `build/pak/` は前に組んだときのままで、直す前の絵が写る（[#922](https://github.com/128-bit-net/pak256/issues/922) で古い煙が写った）。
+**ブランチを切り替えた後・基点を取り込んだ後は、撮る前に `tools/build.py` で組み直す。** `build/pak/` は前に組んだときのままで、直す前の絵が写る（2026-12-22、[#922](https://github.com/128-bit-net/pak256/issues/922) の作業で古い煙が写った）。
 
 出力を `> work/…log` に残すときは、先に `mkdir -p work` する。作業フォルダの `work/` は `game.py` が自分で作るが、リダイレクトの先はシェルが `game.py` より前に開くので、作ったばかりの worktree（`work/` が無い）ではゲームが起動しない。後ろに別のコマンドを続けていると、全体の終了コードは 0 に見える（#109・#119）。
 
@@ -208,8 +208,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **地形を上げた直後に長い線路を敷かない**（#811）: `grid_raise` の直後に長い区間へ `build_way` すると、端の升だけ敷かれて途中が抜け、エラーも返らない。地形は別の呼び出しで上げ、線路は 10 升ずつ区切って、端の点の高さ z を地面の高さ（`square_x(x, y).get_ground_tile().z`）に合わせて敷く。高さが合わないと空文字のエラーになる。`tools/vehicle_check/slope.nut` がその組み方。
 - 雪の側は、温帯の並びを x+512 に置いて z=8 を渡す（x は 510 まで。地図の端の列は斜面）。
 - 検証の地図の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
-- **建てた値段は `player_x(0).get_construction()[0]` の前後の差で測る**（支出は負の値）。`get_current_cash()` の差は、残高が大きいと丸まる（検証の地図は残高が約 -58 億で、880 の道路が -1024 と出た。2026-12-27、OTRP v64、#1309）。
-- **`tool_build_roadsign` に pak に無い名前を渡すと、例外（`Error during initializing tool`）になる。** `try` で包まないと、`Call function failed` で台本がそこで止まる（2026-12-27、#1309）。
+- **建てた値段は `player_x(0).get_construction()[0]` の前後の差で測る**（支出は負の値。`[0]` は今月の値なので、間で月をまたがない。公共で建てた物は `player_x(1)` を読む）。`get_current_cash()` の差は、残高が大きいと丸まる（検証の地図は残高が約 -58 億で、880 の道路が -1024 と出た。2026-12-27、OTRP v64、#1309）。
 - **送電線は `get_way(wt_power)` が `null`、`has_way(wt_power)` が偽になる**（way の扱いではないため）。`tile.find_object(mo_powerline)` で見る（2026-12-27、#1309）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。
 - **歩道つきの街の道路**は `Game.city_road(x1, y1, x2, y2)`（公共のプレーヤーで `tool_build_cityroad`）。公共でないと歩道は付かず、`road(..., player_nr=1)`（`tool_build_way`）でも付かない（2026-11-26、`flat_512_left_v64` に AMI の道路を足した組で `has_sidewalk()` を比べた。#142）。
@@ -230,7 +229,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **車庫の建物の一覧（`building_desc_x.get_building_list(building_desc_x.depot)`）には、停留所・駅の建物・港も入る。** 車庫は名前で選ぶ（本体の `hausbauer_t::get_list` が駅の建物も返すため。AMI の [script-api.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/script-api.md)。pak256 では確かめていない）。
 - **駅を何升も連ねるときは、端から順に建てる。** 真ん中の升を最後に置くと、片側が別の駅になる（AMI で確認、pak256 では未確認。#1055）。
 - **`way_desc_x` などは、無い名前でも `null` にならない。** `is_valid()` で確かめる（AMI で確認、pak256 では未確認。#1055）。
-- **失敗の理由が `Call function failed` としか出ないときは、`try` で包んで返す**: `try { return <式> } catch(e) { return "catch: "+e }`（中で `return` しないと、`work` の戻りの失敗の文字列を捨てる）。道具が置くのを断ったときは、例外でなく `work` の戻りの文字列になることがある（下の街の建物・街の車の節）。
+- **失敗の理由が `Call function failed` としか出ないときは、`try` で包んで返す**: `try { return <式> } catch(e) { return "catch: "+e }`（中で `return` しないと、`work` の戻りの失敗の文字列を捨てる）。道具が置くのを断ったときは、例外でなく `work` の戻りの文字列になることがある（下の街の建物・街の車の節）。`tool_build_roadsign` に pak に無い名前を渡すと例外（`Error during initializing tool`）で、`try` が無いと台本がそこで止まる（2026-12-27、#1309）。
 - **1 升だけの道は、始点と終点が同じ `tool_build_way` では敷けない**（空文字が返る）。2 升敷いて、1 升を `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` で撤去する（滑走路。2026-12-24、#1076）。
 - **根のテーブルに置いた変数は、次の `run_squirrel` に残らない**（`Call function failed`）。編成は番号を返して控え、次の呼び出しで `world.get_convoy_list()` から番号で探す（2026-12-24、#1076）。
 - `run_squirrel` に渡す文字列の中に改行を入れない。呼ぶ側で書いた `\n` が本物の改行になって、コンパイルが通らない（`Game.sq` は流す前に止める。2026-11-25、#59）。
@@ -582,7 +581,7 @@ with Game(env, "flat_1024_left_3", 47880) as g:
 - Squirrel の文字列の中に改行を入れると、本体でコンパイルが通らない。Python の通常の文字列に書いたバックスラッシュ n は本物の改行になるので、`sq`・`sq_file` は流す前に `ValueError` で止める（文字列の外の改行・注釈の中・`@"…"` は構わない）。区切りに改行を使わないか、raw 文字列で渡す。
 - 親が強制終了されても閉じる: ゲームは起動のとき Windows の Job Object（`KILL_ON_JOB_CLOSE`）に入れる。`tools/game.py` を動かす Python を `TaskStop` などで強制終了しても、OS がゲームを終わらせ、ポートを握ったまま残らない（#30 で 47810 が残った）。それでも、長い確かめは強制終了せず待つ。入れられなかったときは `[game] Job Object に入れられなかった` と出る（Python が別の Job の中で、入れ子にできない環境）。
 - `tools/vehicle_check/run.py`（[vehicles.md](vehicles.md) の「試験」）はこの上で動く。
-- **`docs/records/` の撮影の台本を写して使うときは、保存先を引数にする。** 台本は出力先が固定のことがある（[smoke_screens.py](records/2026-12-24_site-screens/smoke_screens.py) は `work/1048/smoke/`）。
+- **`docs/records/` の撮影の台本を写して使うときは、保存先を引数にする。** 台本は出力先が固定のことがある（[smoke_screens.py](records/2026-12-24_site-screens/smoke_screens.py) は `work/1048/smoke/`。2026-12-27 に読んだ）。
 - 配布の zip の中身だけで起動するときは、zip を展開して `Game(..., pak_dir=<展開した pak256/>)` を渡す（上の「pak の場所を指定する」）。手元で組んだ物（`build/pak/`）やリポジトリの `config/` を混ぜずに確かめられる。
 - 停留所の名前は物の `name` だけ（`"1,<name>"` の形は失敗する）。
 - 本体の 1 か月は約 13 分。街の育ちは `debug.set_game_speed(128)`（1 年が約 50 秒）で早送りして見る。
@@ -718,8 +717,7 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - 仕組み: 見張る側は作業フォルダ（既定 `work/game/<ポート>/`）の `inbox/` に置かれた命令のファイルを番号順に 1 つずつ流し、結果を `.out` に書く。`--send` は同じポート（`--work` を使ったなら同じ値）を渡す。
 - 命令の失敗（Squirrel の誤り・知らない指示）では見張りは止まらず、次の命令を受ける。
 - **必ず閉じる**: 終わったら `@quit` を送る。見張りの Ctrl+C、命令が `--idle-limit` 秒（既定 3600）来ないとき、ゲームが落ちたときも、起動した PID で閉じて作業フォルダを消す（`--keep` なら残す）。本体が FATAL ERROR で止まったときは、命令の途中ならその `--send` にエラーの文を返し（終了コード 1）、見張りの側もエラーの文を出して終了コード 1 で終わる。見張りの Python が強制終了されても、Job Object で閉じる。起動は `-load` と写した作業フォルダなので、自動保存は失わない。
-- 同じポートで 2 台は起動できない。ポートは割り当てられた範囲の中。
-- **撮り直す前に、前の `--interactive` を `@quit` で閉じる。** 残っていると、次の起動は「ポートは他で使われている」で失敗し（背景で起動すると見落とす）、`--send` は残った方のゲームに届いて、古い pak の画面が撮れる（`tools/game.py` の読み）。
+- 同じポートで 2 台は起動できない。ポートは割り当てられた範囲の中。**撮り直す前に、前の `--interactive` を `@quit` で閉じる。** 残っていると、次の起動は「ポートは他で使われている」で失敗し（背景で起動すると見落とす）、`--send` は残った方のゲームに届いて、古い pak の画面が撮れる（2026-12-27、`tools/game.py` の読み）。
 - 複数の `--send` を同時に流さない（順に流す）。流してしまったときは、後の命令は順番を待つ。待ちが `--timeout` を超えると取り下げて、実行中の命令の 1 行目を理由にして失敗する。本体が FATAL ERROR・通知の窓で止まったときは、順番を待っていた命令にも、流さなかったことと理由を返す（#142）。
 - **`--send-file` では、変数を先頭に足せない**（`Game.sq_file` の `head=` に当たる物が無い）。流す `.nut` に、変数の定義を直に書く（例: 先頭に `OX <- 40; OY <- 60; CARS <- 4;`）。値を変えて流すときは、`sed` で写しを作って流す（`sed 's/OY <- 60/OY <- 110/' a.nut > work/b.nut`）。同じ `.nut` を `Game.sq_file(path, head=…)` から流すなら、先頭に同じ名前の変数を足し、`.nut` の定義の行を消す（二重に定義すると後の値が勝つ）。`tools/vehicle_check/signal.nut`・`road_stop_coal.nut` がこの形（`road_stop_bus.nut` は変数が `WAY`・`DEPOT` だけで、座標は中に書いてある）。
 - **信号を置き直したときの向き**（本体の `simtool.cc` の `place_sign_intern` を読んで決めた。OTRP v64 で 2 回目までは画面で確かめた）: `command_x.build_sign_at` を同じ所に重ねて呼ぶと、1 回目は両方向、2 回目は片方向、3 回目は反対の片方向、4 回目は両方向に戻る。2 回目の列車が進む向きは、東西の線路なら西、南北の線路なら南（本体の中の向きは通れない向きの ribi で、東・北）。両方向の信号だけの 1 本の線路（周回）に、逆向きの編成が入ると、止まったまま動かなくなった（向き合ったのが原因と見ている）。周回させるときは、上の辺（東西）と左の辺（南北）だけに 2 回ずつ置くと、反時計回りにそろう。詳しくは [signals.md](signals.md) の「置いたときの動き」と `tools/vehicle_check/signal.nut`。
@@ -900,7 +898,7 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 ## 版を出すときの確かめ
 
-版を出す前には、仕様の図も描き直す（`python -X utf8 site/figures/draw_spec_figures.py`。出力 `site/public/spec/` はコミットする）。図の文字の画素は環境の書体で変わるので（[layout.md](layout.md)）、クラウドでなく手元で流し、変わった図は開いて確かめる。撮り直すサイトの画像の一覧は、これを流した後に作る。
+版を出す前には、仕様の図も描き直す（`python -X utf8 site/figures/draw_spec_figures.py`。出力 `site/public/spec/` はコミットする）。図の文字の画素は環境の書体で変わるので（[layout.md](layout.md)）、クラウドでなく手元で流し、変わった図は開いて確かめる。撮り直すサイトの画像を数えるときは、先にこれを流す。`site/public/spec/` の図が書き換わるので、流した後の `git status` で、撮り直さなくてよい図と区別できる（2026-12-27）。
 
 版を出す前の起動・運送・前の版の保存データの確かめは、`tools/release_check.py` に確かめる版の zip（`--new`）と前の版の zip（`--prev`）を渡して流す。版ごとに道具を写して直さない。zip は CI の artifact `pak256-zip`（文書だけの push の実行には無いので、`build` が走った直近の実行の物）か Release の物（手元で組むなら `tools/build.py` と `tools/package.py <版の名前>`）。zip の中身だけで起動し、右側通行で置く。保存データと `demo.sve` を読む段では、遊ぶ人と同じく道路名を書き換えない。
 
