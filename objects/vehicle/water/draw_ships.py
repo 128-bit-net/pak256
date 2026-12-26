@@ -29,7 +29,11 @@ SS = vehicle_art.SS
 # hull_z: 船体の高さ（m）。house: 甲板の上の箱。funnel: 煙突。どちらも (船首からの始め, 終わり（長さに対する割合）, 幅の割合, 下, 上（m）)。
 # hold: 倉の (始め, 終わり, 幅の割合)。色と細部は Blender の模型が持つ。
 # 大型船の width_m・高さは描く値（実物の 0.47 倍）。real_length_m は実物の長さで、scale を掛けて描く。
-# ほかの項目: cell（セルの大きさ。既定 512）、bow（とがる部分の長さの割合。既定 0.2）。
+# ほかの項目: cell（セルの大きさ。既定 512）、bow（とがる部分の長さの割合。既定 0.2）、
+# stern_r（船尾の角の丸みの半径（m）。模型の船体の stern_r と同じ値。小さい丸みは書かない）、
+# blunt（端の平らな船の、上から見た角の落とし。前の端の幅の半分, 前の角の長さ, 後ろの端の幅の半分, 後ろの角の長さ（m））。
+BARGE_PLAN = (2.15, 2.5, 3.0, 0.8)   # はしけの blunt（全部同じ船体。objects/vehicle/water/blender/parts_barge.py の PLAN と同じ値）
+BARGE_WEIGHT = 90   # はしけの weight。どれも同じ船体なので、ばら積みはしけと同じにする
 VEHICLES = [
     {
         "name": "pak256_ferry", "dir": "ferry", "stem": "ferry", "title": "旅客船",
@@ -106,12 +110,56 @@ VEHICLES = [
         # 動力なし。押し船が後ろから押す（役 "barge"。連結の指定は下の constraint_lines）
         "name": "pak256_barge_bulk", "dir": "barge_bulk", "stem": "barge_bulk", "title": "ばら積みはしけ", "role": "barge",
         "player_body": True,
-        "real_length_m": 23.1, "width_m": 7.5,
+        "real_length_m": 23.1, "width_m": 7.5, "blunt": BARGE_PLAN,
         "engine_type": "none", "freight": "Kohle", "payload": 165, "power": 0, "speed": 25, "gear": 100,
-        "weight": 90, "cost": 782042, "runningcost": 573, "intro_year": 1930,
+        "weight": BARGE_WEIGHT, "cost": 782042, "runningcost": 573, "intro_year": 1930,
         "hull_z": 1.4, "hold": (0.13, 0.89, 0.78),
         "house": [], "funnel": None,
         "freight_image": True, "freight_types": vehicle_art.BULK_TYPES,
+    },
+    {
+        # payload の手本は pak128 の MHz-OT5_Oil_Barge（自走）。積荷はタンクの中なので、積んだ絵は船体が沈むだけ（ガソリンも同じ絵）
+        "name": "pak256_barge_oil", "dir": "barge_oil", "stem": "barge_oil", "title": "油槽はしけ", "role": "barge",
+        "player_body": True,
+        "real_length_m": 23.1, "width_m": 7.5, "blunt": BARGE_PLAN,
+        "engine_type": "none", "freight": "Oel", "payload": 205, "power": 0, "speed": 25, "gear": 100,
+        "weight": BARGE_WEIGHT, "cost": 860000, "runningcost": 750, "intro_year": 1930,
+        "hull_z": 1.4,
+        "house": [], "funnel": None,
+        "freight_image": True,
+    },
+    {
+        # payload の手本は pak128 の MHz-C11C_Wood_Barge、cost は MHz-P11C_Wood_Boat
+        "name": "pak256_barge_log", "dir": "barge_log", "stem": "barge_log", "title": "長物はしけ", "role": "barge",
+        "player_body": True,
+        "real_length_m": 23.1, "width_m": 7.5, "blunt": BARGE_PLAN,
+        "engine_type": "none", "freight": "Holz", "payload": 140, "power": 0, "speed": 25, "gear": 100,
+        "weight": BARGE_WEIGHT, "cost": 825111, "runningcost": 750, "intro_year": 1930,
+        "hull_z": 1.4,
+        "house": [], "funnel": None,
+        "freight_image": True, "freight_types": ("Holz", "Bretter"),
+    },
+    {
+        # payload の手本は pak128 の MHz-C35_Goods_Barge（自走）。屋根つきで、空の絵は前の半分の覆いが開く
+        "name": "pak256_barge_furniture", "dir": "barge_furniture", "stem": "barge_furniture", "title": "家具はしけ", "role": "barge",
+        "player_body": True,
+        "real_length_m": 23.1, "width_m": 7.5, "blunt": BARGE_PLAN,
+        "engine_type": "none", "freight": "Moebel", "payload": 150, "power": 0, "speed": 25, "gear": 100,
+        "weight": BARGE_WEIGHT, "cost": 825000, "runningcost": 750, "intro_year": 1930,
+        "hull_z": 1.4, "hold": (0.15, 0.88, 0.76),
+        "house": [], "funnel": None,
+        "freight_image": True,
+    },
+    {
+        # payload はばら積みはしけと同じ（pak128 に鋼材の船の手本は無い）
+        "name": "pak256_barge_steel", "dir": "barge_steel", "stem": "barge_steel", "title": "鋼材はしけ", "role": "barge",
+        "player_body": True,
+        "real_length_m": 23.1, "width_m": 7.5, "blunt": BARGE_PLAN,
+        "engine_type": "none", "freight": "Stahl", "payload": 165, "power": 0, "speed": 25, "gear": 100,
+        "weight": BARGE_WEIGHT, "cost": 782000, "runningcost": 470, "intro_year": 1930,
+        "hull_z": 1.4, "hold": (0.14, 0.88, 0.78),
+        "house": [], "funnel": None,
+        "freight_image": True,
     },
     {
         # 値の手本は pak128 の MHz-R2A_Push-Tug（cost・weight・runningcost）。出力は満載のはしけ 3 隻が動くよう 1200kW（役 "tug"）。
@@ -119,7 +167,7 @@ VEHICLES = [
         "name": "pak256_push_tug", "dir": "push_tug", "stem": "push_tug", "title": "押し船", "role": "tug",
         "player_body": True, "player_sub": True,
         "night_lights": True,
-        "real_length_m": 14.85, "width_m": 6.0, "front_units": 7,
+        "real_length_m": 14.85, "width_m": 6.0, "front_units": 7, "blunt": (2.4, 1.8, 2.0, 1.0),
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "None", "payload": 0, "power": 1200, "speed": 25, "gear": 100,
         "weight": 68, "cost": 280231, "runningcost": 30, "intro_year": 1930,
@@ -132,13 +180,41 @@ VEHICLES = [
         "name": "pak256_tanker", "dir": "tanker", "stem": "tanker", "title": "油槽船",
         "player_body": True, "player_sub": True,
         "night_lights": True,
-        "real_length_m": 42.0, "width_m": 9.0,
+        "real_length_m": 42.0, "width_m": 9.0, "stern_r": 1.2,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Oel", "payload": 280, "power": 3600, "speed": 20, "gear": 100,
         "weight": 1020, "cost": 6083200, "runningcost": 1071, "intro_year": 1930,
         "hull_z": 2.0,
         "house": [(0.74, 0.95, 0.80, 2.0, 4.6), (0.75, 0.86, 0.68, 4.6, 7.0)],
         "funnel": (0.88, 0.94, 0.28, 4.6, 7.6),
+    },
+    {
+        # 値の手本は pak128 の Post_Barge（docs/vehicles.md の「値の手本」）。自走の小さな船
+        "name": "pak256_mail_ship", "dir": "mail_ship", "stem": "mail_ship", "title": "郵便船",
+        "player_body": True, "player_sub": True,  # 船体が色1、郵便室の壁と煙突が色2
+        "night_lights": True,
+        "real_length_m": 24.0, "width_m": 5.6, "bow": 0.28, "stern_r": 1.5,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
+        "freight": "Post", "payload": 220, "power": 440, "speed": 30, "gear": 140,
+        "weight": 87, "cost": 375280, "runningcost": 534, "intro_year": 1930,
+        "hull_z": 1.5, "hold": (0.20, 0.41, 0.60),
+        "house": [(0.60, 0.90, 0.76, 1.5, 3.7), (0.44, 0.60, 0.68, 1.5, 5.0)],
+        "funnel": (0.63, 0.71, 0.30, 3.7, 6.1),
+        "freight_image": True,
+    },
+    {
+        # 値の手本は pak128 の Black_Osprey_(goods)（docs/vehicles.md の「値の手本」）。海の中型船
+        "name": "pak256_freighter", "dir": "freighter", "stem": "freighter", "title": "雑貨船",
+        "player_body": True, "player_sub": True,
+        "night_lights": True,
+        "real_length_m": 42.0, "width_m": 9.0, "stern_r": 2.2,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
+        "freight": "Moebel", "payload": 300, "power": 2500, "speed": 20, "gear": 100,
+        "weight": 820, "cost": 6789800, "runningcost": 1323, "intro_year": 1930,
+        "hull_z": 2.0,
+        "house": [(0.41, 0.63, 0.82, 2.0, 4.5), (0.42, 0.51, 0.72, 4.5, 6.9)],
+        "funnel": (0.55, 0.61, 0.28, 4.5, 7.8),
+        "freight_image": True,
     },
 ]
 
@@ -163,7 +239,11 @@ def shift_of(spec):
 
 def hull_of(spec):
     length = length_of(spec) * V.M_PER_UNIT
-    return outline(0.0, length, spec["width_m"] / 2, bow=length * spec.get("bow", 0.2))
+    if "blunt" in spec:
+        bow_w, bow_c, stern_w, stern_c = spec["blunt"]
+        right = [(0.0, bow_w), (bow_c, spec["width_m"] / 2), (length - stern_c, spec["width_m"] / 2), (length, stern_w)]
+        return right + [(b, -y) for b, y in reversed(right)]
+    return outline(0.0, length, spec["width_m"] / 2, bow=length * spec.get("bow", 0.2), stern_r=spec.get("stern_r", 0.0))
 
 
 class Frame:
@@ -191,8 +271,13 @@ class Frame:
         return x + y
 
 
-def outline(back0, back1, half, bow=0.0):
-    """上から見た輪郭（前からの長さ, 右への距離）。bow（m）> 0 なら、前の端をとがらせる。右回り。"""
+def outline(back0, back1, half, bow=0.0, stern_r=0.0):
+    """上から見た輪郭（前からの長さ, 右への距離）。bow（m）> 0 なら、前の端をとがらせる。右回り。
+    stern_r（m）> 0 なら、船尾の角を、半径 stern_r の丸みに 45° で接する線で落とす。"""
+    if bow and stern_r:
+        cut = (2 - 2 ** 0.5) * stern_r
+        right = [(back0 + bow * 0.5, half * 0.7), (back0 + bow, half), (back1 - cut, half * 0.92), (back1, half * 0.92 - cut)]
+        return [(back0, 0.0)] + right + [(b, -y) for b, y in reversed(right)]
     if bow:
         return [(back0, 0.0), (back0 + bow * 0.5, half * 0.7), (back0 + bow, half), (back1, half * 0.92),
                 (back1, -half * 0.92), (back0 + bow, -half), (back0 + bow * 0.5, -half * 0.7)]

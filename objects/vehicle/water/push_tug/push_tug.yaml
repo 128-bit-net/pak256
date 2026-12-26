@@ -21,6 +21,10 @@ length: 9
 constraint:       # 押し船とはしけのつなぎ方（docs/vehicles.md の「船」）
   prev:
     0: pak256_barge_bulk
+    1: pak256_barge_oil
+    2: pak256_barge_log
+    3: pak256_barge_furniture
+    4: pak256_barge_steel
   next:
     0: none
 cell_size: 512

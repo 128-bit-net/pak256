@@ -20,9 +20,17 @@ constraint:       # 押し船とはしけのつなぎ方（docs/vehicles.md の�
   prev:
     0: none
     1: pak256_barge_bulk
+    2: pak256_barge_oil
+    3: pak256_barge_log
+    4: pak256_barge_furniture
+    5: pak256_barge_steel
   next:
     0: pak256_barge_bulk
-    1: pak256_push_tug
+    1: pak256_barge_oil
+    2: pak256_barge_log
+    3: pak256_barge_furniture
+    4: pak256_barge_steel
+    5: pak256_push_tug
 cell_size: 512
 emptyimage:       # 向きごとの絵（0 行 = 空）
   s: barge_bulk.0.0,-128,-128
