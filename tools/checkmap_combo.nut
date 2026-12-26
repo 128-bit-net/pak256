@@ -260,7 +260,7 @@ function combo_8(x, y) {
               check_tunnel("pak256_rail_tunnel", x + 12, y + 15), obj_is(x + 18, y + 15, mo_tunnel, "rail_tunnel")]);
 }
 
-// 9. 運河の橋から高架の運河へ上り下りする一続き。下を道路がくぐり、高架の上に船着き場を置く。下の段は曲がりと坂
+// 9. 運河の橋から高架の運河へ上り下りする一続き。下を道路がくぐり、高架と橋の上に船着き場を置く。下の段は曲がりと坂
 function combo_9(x, y) {
   local up = function(px, py) { return coord3d(px, py, at(px, py).z + 2); };
   local b = bridge_desc_x("pak256_canal_bridge");
@@ -279,6 +279,8 @@ function combo_9(x, y) {
   if (e != null) return "地上の運河: " + e;
   e = err(command_x(tool_build_station).work(pl, up(x + 14, y + 4), "pak256_canal_wharf"));
   if (e != null) return "船着き場: " + e;
+  e = err(command_x(tool_build_station).work(pl, up(x + 6, y + 4), "pak256_canal_wharf"));
+  if (e != null) return "橋の上の船着き場: " + e;
   local deck = square_x(x + 12, y + 4).get_tile_at_height(at(x + 12, y + 4).z + 2);
   if (deck == null || deck.get_way(wt_water) == null) return "下の道路の上に水の道が無い";
   e = seq([obj_is(x + 3, y + 4, mo_bridge, "canal_bridge"), obj_is(x + 22, y + 4, mo_bridge, "canal_bridge")]);
@@ -286,6 +288,7 @@ function combo_9(x, y) {
   local got = name_of(deck.get_way(wt_water));
   if (got != "pak256_canal_elev") return "下の道路の上の水の道が " + got;
   if (square_x(x + 14, y + 4).get_tile_at_height(at(x + 14, y + 4).z + 2).find_object(mo_building) == null) return "高架の上に船着き場が無い";
+  if (square_x(x + 6, y + 4).get_tile_at_height(at(x + 6, y + 4).z + 2).find_object(mo_building) == null) return "橋の上に船着き場が無い";
   local a = lay_path(d, wt_water, true, x + 2, y + 10);
   if (a.why != null) return "高架の運河の曲がり: " + a.why;
   if (a.shape != null) return "高架の運河の形が欠けた: " + a.shape;

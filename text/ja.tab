@@ -389,6 +389,8 @@ pak256_furniture_factory
 家具工場
 pak256_furniture_store
 家具店
+pak256_furniture_store_1900
+家具店
 pak256_oil_field
 油田
 pak256_refinery
@@ -795,6 +797,16 @@ pak256_express_emu_tail
 高速の電車の後ろの先頭車
 pak256_bus
 バス
+pak256_bus_1930
+ボンネットバス
+pak256_coal_truck_1930
+ボンネット型石炭トラック
+pak256_log_truck_1930
+ボンネット型長物用トラック
+pak256_steel_truck_1930
+ボンネット型鋼材トラック
+pak256_furniture_truck_1930
+ボンネット型混載用トラック
 pak256_city_bus
 路線バス
 pak256_mail_truck

@@ -7,7 +7,6 @@ import json
 import io
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -99,13 +98,14 @@ class LayoutTest(unittest.TestCase):
 
 
 class ComboCodeLengthTest(unittest.TestCase):
-    def test_combo_code_fits_in_the_windows_command_line(self):
+    def test_combo_code_fits_in_the_receive_buffer_of_the_game(self):
         with open(checkmap.NUT, encoding="utf-8") as f:
             lib = f.read()
         for n, title, x, y in checkmap.combos():
             code = checkmap.combo_code(lib, ["x" * 32] * checkmap.COMBO_HOUSE_COUNT, n, title, x + checkmap.SNOW_DX, y)
-            # 上限は 32767 字。クライアントのパスと他の引数の分の余りを残す
-            self.assertLess(len(subprocess.list2cmdline([code])), 31500, n)
+            # 台本はファイルで渡すので、コマンドの長さの上限は効かない（game.code_to_file）。残る上限は、本体の MCP
+            # サーバーが 1 件を受け取る 1 MiB（network/mcp_server.cc の recv_buf）。区画が増えても足りる半分で見る
+            self.assertLess(len(json.dumps(code, ensure_ascii=False).encode("utf-8")), 512 * 1024, n)
 
 
 class ComboShotTest(unittest.TestCase):

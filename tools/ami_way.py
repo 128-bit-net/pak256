@@ -261,6 +261,11 @@ def write_dat(ami, env, name, path):
             text = ami_way_hooks.canal_deck_dat(ami_way_hooks.bridge_front(text.rstrip("\n")) + "\n", spec["kind"])
         except ValueError as e:
             die(f"{name}: {e}")
+    if spec.get("kind") == "canal_elevated":
+        try:
+            text = ami_way_hooks.canal_deck_dat(text, spec["kind"])
+        except ValueError as e:
+            die(f"{name}: {e}")
     # 高架の線路の曲がりの絵は、AMI の dat が初めから斜めと別のコマ（5〜8 列）を指す
     if spec.get("kind") == "monorail_elevated" or (spec.get("trim_ends") and spec.get("kind") == "track"):
         try:

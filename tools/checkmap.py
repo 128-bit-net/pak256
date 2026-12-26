@@ -90,7 +90,7 @@ COMBOS = ("道路の丁字・十字・行き止まりと、街の道路と街ど
           "踏切を 2 つ並べた物（複線）", "駅の並び（片側・両側・跨線橋・行き止まり・貨物を 2 線に。駅舎と架線）",
           "大きい空港の一式（滑走路の端・路肩・誘導路の十字と端・駐機場・ヘリの停車場 4 向き）", "川と運河をまたぐ橋、岸壁と港の隣どうし",
           "街の建物を道路沿いに並べた 1 角", "高架の道路・線路の曲がりと坂、トンネルの口",
-          "運河の橋から高架の運河へ上り下りする一続き（下の道路、船着き場）と、高架の運河の曲がり",
+          "運河の橋から高架の運河へ上り下りする一続き（下の道路、高架と橋の上の船着き場）と、高架の運河の曲がり",
           "送電線の丁字・十字・曲がりと交差、橋、トンネル、変電所")
 COMBO_CROSSINGS = {3: ((6, 5), (6, 6), (15, 5), (15, 6))}  # 区画の中の踏切の升（読み込みのログと照らす）
 COMBO_HOUSE_COUNT = 12  # 街の 1 角に順に使う 1x1 の建物の数
@@ -600,16 +600,11 @@ def combo_houses(items):
             and i["keys"].get("dims", "1,1").startswith("1,1,")][:COMBO_HOUSE_COUNT]
 
 
-def compact_nut(code):
-    """注釈の行と字下げと空の行を落とす。コードはコマンドの引数で送るので、Windows の長さの上限（32767 字）を超えないようにする。"""
-    return "\n".join(s for s in (line.strip() for line in code.split("\n")) if s and not s.startswith("//"))
-
-
 def combo_code(lib, houses, n, title, x, y):
     with open(COMBO_NUT, encoding="utf-8") as f:
         combo = f.read()
     k = f"combo{n}"
-    return "\n".join(["::COMBO_HOUSES <- [" + ", ".join(q(h) for h in houses) + "];", compact_nut(lib), compact_nut(combo),
+    return "\n".join(["::COMBO_HOUSES <- [" + ", ".join(q(h) for h in houses) + "];", lib, combo,
                       f"label({x}, {y}, {q(f'== 組み合わせ {n} {title} ==')});",
                       f"try {{ r({q(k)}, combo_{n}({x}, {y})); }} catch (ex) {{ r({q(k)}, \"例外: \" + ex); }}",
                       'return out + "done";'])

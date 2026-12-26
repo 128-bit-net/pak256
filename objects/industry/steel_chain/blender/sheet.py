@@ -32,13 +32,18 @@ def warm_greys(rgb):
     return v.astype(np.uint8)
 
 
-def finish(img, name):
+def even_greys(img):
+    """灰色のまだらをならす（level.py → 薄い灰だけ level_steps → warm_greys）。最後の level_art は呼ぶ側が絵の名前で掛ける"""
     level(img)
     a = np.array(img)
     spread = a[..., :3].max(axis=2) - a[..., :3].min(axis=2)
     a[..., :3] = np.where((spread <= 8)[..., None], greys.level_steps(a[..., :3]), a[..., :3])
     a[..., :3] = warm_greys(a[..., :3])
     img.paste(Image.fromarray(a, img.mode))
+
+
+def finish(img, name):
+    even_greys(img)
     return greys.level_art(img, f"industry/steel_chain/{name}")
 
 

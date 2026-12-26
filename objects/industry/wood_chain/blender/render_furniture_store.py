@@ -16,6 +16,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
 import lit  # noqa: E402
+sys.path.insert(0, HERE)
+import sheet_edge  # noqa: E402
 sys.path.insert(0, os.path.dirname(HERE))
 from draw_wood_chain import FURNITURE_STORE  # noqa: E402
 
@@ -29,6 +31,7 @@ def main(argv=None):
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "furniture_store"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
     sheet = lit.render_seasons(os.path.join(HERE, "furniture_store.py"), a.work, 2, SITE_ORIGIN, a.blender, anim=FURNITURE_STORE["anim"])
+    sheet_edge.fill_sheet_edge(sheet, SITE_ORIGIN)  # 手前の 2 辺の透ける画素を塞ぐ（#1332）
     sheet.save(os.path.join(OUT, "furniture_store.png"), optimize=True)  # 夏・雪の back の下に、夏・雪の front
     print("[furniture_store] furniture_store.png を書いた", flush=True)
 
