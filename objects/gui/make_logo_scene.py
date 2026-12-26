@@ -31,6 +31,7 @@ def avoid_special_colors(path):
 def main():
     blender = sys.argv[sys.argv.index("--blender") + 1] if "--blender" in sys.argv else None
     work = os.path.join(ROOT, "build", "blender", "logo")
+    os.makedirs(os.path.dirname(work), exist_ok=True)  # render.run_blender がログを書く先
     cmd = render.command(render.find_blender(blender), os.path.join(HERE, "blender", "logo_scene.py"), work, ["scene"])
     render.run_blender(cmd, os.path.join(work + ".log"))
     out = os.path.join(ROOT, "objects", "gui", "logo_scene.png")

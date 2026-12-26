@@ -58,4 +58,4 @@ pak256 の `simuconf.tab` は `diagonal_multiplier = 724` で、斜めでも 1 �
 
 OTRP の等倍の画面です。縮尺と大きさの釣り合いを見るための画面です。
 
-<!-- 確かめた場所: 撮ったのは 2026-12-22（#914）。撮り方と切り出しは docs/records/2026-12-22_spec-screens/。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。画面は#1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で一部を撮り直した -->
+<!-- 確かめた場所: 撮ったのは 2026-12-22（#914）。撮り方と切り出しは docs/records/2026-12-22_spec-screens/。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。一部の画面は #1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で撮り直した -->
