@@ -38,6 +38,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/airport/` | 滑走路・誘導路・空港の駅・格納庫と、誘導路の一方通行の標識。[airport.md](airport.md) | #155・#563 |
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
 | `objects/smoke/` | 煙（`obj=smoke`。煙突・車両・船）。[smoke.md](smoke.md) | #174 |
+| `objects/power/` | 送電線・橋・トンネル・地下の線と、変電所（`PowerSource`・`PowerDest`）。電線の高さと並びは `draw_power.py` と `power_layout.py` の先頭 | #1275 |
 | `objects/river/` | 川（`system_type=255` の水の道。3 段）。[config.md](config.md) の「川」 | #158 |
 | `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）・駅舎（`station_houses/`。#1086。絵は Blender）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
@@ -233,6 +234,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_goods.py` | 本体が必ず求める貨物が表にあることの検査（[goods.md](goods.md)） |
 | `test_text.py` | `text/` の訳の表と街の名前の検査（下の「物の名前の訳と街の名前」） |
 | `test_gui.py` | GUI の絵の検査: 本体が求める物と、`menuconf.tab` が使う番号（[gui.md](gui.md)） |
+| `test_power.py` | 送電線の表・絵の検査（電線が升の辺でつながるか・架線と高架との高さ・変電所の止まっている絵と動いている絵。Pillow・PyYAML が要る） |
 | `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |

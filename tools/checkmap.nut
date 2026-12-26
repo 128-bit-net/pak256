@@ -97,6 +97,11 @@ function lay_path(d, wt, elev, x, y) {
 function check_way(key, n, wt, elev, under, x, y) {
   local d = way_of(n);
   if (d == null) return "desc が無い";
+  if (wt == "power") {  // 送電線は way でなく、名前も script から読めない。敷いた升にあるかだけを見る
+    local e = line(d, x, y, x + 10, y);
+    if (e != null) return "build_way: " + e;
+    return at(x + 4, y).find_object(mo_powerline) != null ? null : "送電線が無い";
+  }
   if (under != null) {  // 上に重ねる併用軌道は、下の道の上に敷く
     local u = way_of(under);
     local e = line(u, x, y, x + 8, y);

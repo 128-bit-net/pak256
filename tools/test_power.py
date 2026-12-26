@@ -1,0 +1,137 @@
+"""送電線（objects/power/）の検査（#1275）。Pillow・PyYAML だけ。MIT License。
+
+見ること: 表の値と、季節・向き・坂の絵がそろうこと。電線が隣の升と辺で 1px もずれずにつながること。架線より高く、2 段の高架より低いこと。
+変電所の止まっている・動いているが、緑の表示灯で見分けられること。
+"""
+import os
+import re
+import sys
+import unittest
+
+import yaml
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+OBJ = os.path.join(ROOT, "objects", "power")
+sys.path.insert(0, HERE)
+sys.path.insert(0, OBJ)
+import draw_power as dp  # noqa: E402
+import power_layout as L  # noqa: E402
+
+CLEAR = (231, 255, 255)
+GREEN = (0x01, 0xDD, 0x01)
+SHEETS = {n: Image.open(os.path.join(OBJ, n + ".png")).convert("RGB")
+          for n in ("powerline", "power_bridge", "power_tunnel", "power_conduits", "power_source", "power_dest")}
+
+
+def table(name):
+    with open(os.path.join(OBJ, name + ".yaml"), encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def cell(ref):
+    name, row, col = ref.split(".")
+    x, y = int(col) * L.CELL, int(row) * L.CELL
+    return SHEETS[name].crop((x, y, x + L.CELL, y + L.CELL))
+
+
+def edge_heights(img, side, season):
+    """辺 side での電線の高さ（px。升の低い地面から）の並び {横のずれ: [高さ, …]}。"""
+    base = {"n": (191, 160.5, 1), "s": (64, 224, 1), "e": (191, 223.5, -1), "w": (64, 160, -1)}[side]
+    colors = (dp.WIRE[season][:3], dp.EARTH[season][:3])
+    out = {}
+    for off, *_ in dp.WIRES:
+        x = base[0] + off * base[2]
+        out[off] = [round(base[1] + off / 2 - y) for y in range(L.CELL) if img.getpixel((x, y)) in colors]
+    return out
+
+
+class PowerTest(unittest.TestCase):
+    def joined(self, img, side, season, rise, label):
+        got = edge_heights(img, side, season)
+        for off, edge, *_ in dp.WIRES:
+            self.assertTrue(any(abs(h - edge - rise) <= 1 for h in got[off]), f"{label} 辺 {side} ずれ {off}: {got[off]}（{edge + rise} のはず）")
+
+    def test_tables(self):
+        want = {"powerline": ("way", "pak256_powerline", 35000, 25, None), "power_bridge": ("bridge", "pak256_power_bridge", 70000, 700, 1900),
+                "power_tunnel": ("tunnel", "pak256_power_tunnel", 100000, 700, 1920), "power_conduits": ("way", "pak256_power_conduits", 100000, 700, 1920)}
+        for name, values in want.items():
+            t = table(name)
+            self.assertEqual((t["obj"], t["name"], t["cost"], t["maintenance"], t.get("intro_year")), values)
+            self.assertEqual(t["waytype"], "power")
+        self.assertEqual(table("power_tunnel")["way"], "pak256_power_conduits")
+        self.assertEqual(table("power_bridge")["max_length"], 6)
+
+    def test_line_joins_at_every_edge(self):
+        t = table("powerline")
+        self.assertEqual(sorted(t["image"]), sorted(L.RIBI))
+        for season in (0, 1):
+            for sides, refs in t["image"].items():
+                for side in sides.strip("-"):
+                    self.joined(cell(refs[season]), side, season, 0, f"image {sides}")
+            for key, sides in (("ne", "ns"), ("se", "ew"), ("nw", "ns"), ("sw", "ew")):
+                for side in sides:
+                    self.joined(cell(t["diagonal"][key][season]), side, season, 0, f"diagonal {key}")
+            for level, key in ((1, "imageup"), (2, "imageup2")):
+                self.assertEqual(sorted(int(k) for k in t[key]), [3, 6, 9, 12])
+                for code, high in L.HIGH.items():
+                    img = cell(t[key][str(code)][season])
+                    self.joined(img, high, season, L.LEVEL * level, f"{key} {code}")
+                    self.joined(img, L.OPPOSITE[high], season, 0, f"{key} {code}")
+
+    def test_bridge_joins(self):
+        t = table("power_bridge")
+        for season in (0, 1):
+            for sides in ("ns", "ew"):
+                for side in sides:
+                    for key in ("frontimage", "frontimage2"):
+                        self.joined(cell(t[key][sides][season]), side, season, 0, key)
+            for d in "nsew":
+                for level, tail in ((1, ""), (2, "2")):
+                    h = L.LEVEL * level
+                    for side in (d, L.OPPOSITE[d]):      # 本体は床の高さに描く
+                        self.joined(cell(t["frontstart" + tail][d][season]), side, season, 0, f"start{tail}")
+                    self.joined(cell(t["frontramp" + tail][d][season]), d, season, h, f"ramp{tail}")
+                    self.joined(cell(t["frontramp" + tail][d][season]), L.OPPOSITE[d], season, 0, f"ramp{tail}")
+
+    def test_tunnel_joins(self):
+        """口の電線が、坂の低い側の辺で外の電線とつながる。dat の向きは高い側（本体の tunnel_desc.cc の slope_indices）。"""
+        t = table("power_tunnel")
+        for season in (0, 1):
+            for low in "nesw":
+                self.joined(cell(t["frontimage"][L.OPPOSITE[low]][season]), low, season, 0, "口")
+
+    def test_heights(self):
+        """辺の電線が線路の架線の上端（7.1m）より高く、鉄塔の頂部が 2 段の高架の床（10.78m）より低い。"""
+        self.assertGreater(L.EDGE / L.HZ, 7.1)
+        art = dp.parts()["masts"]
+        for v in ("m_x_summer", "m_x_winter", "m_y_summer", "m_y_winter"):      # 斜めの腕は奥の先が画面で上に出るので、直線の塔で測る
+            self.assertLess((192 - art[v].getbbox()[1]) / L.HZ, 10.78, v)
+
+    def test_nothing_is_cut(self):
+        """絵がセルの端に届いていない（隣のセルとの間で切れていない）。"""
+        for name, sheet in SHEETS.items():
+            for y in range(0, sheet.height, L.CELL):
+                for x in range(0, sheet.width, L.CELL):
+                    img = sheet.crop((x, y, x + L.CELL, y + L.CELL))
+                    w = L.CELL - 1
+                    if img.getpixel((40, 0)) != CLEAR:      # 道具の絵は角まで塗る
+                        continue
+                    self.assertTrue(all(img.getpixel(p) == CLEAR for i in range(L.CELL) for p in ((i, 0), (i, w), (0, i), (w, i))), (name, x, y))
+
+    def test_substation_states(self):
+        """番号 0〜3 = 止・動・雪の止・雪の動。動いている絵だけに緑の表示灯がある。"""
+        for role, obj in (("source", "PowerSource"), ("dest", "PowerDest")):
+            with open(os.path.join(OBJ, f"power_{role}.dat"), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn(f"Name={obj}\n", text)
+            refs = re.findall(r"^Image\[(\d)\]=(\S+)$", text, re.M)
+            self.assertEqual([int(n) for n, _ in refs], [0, 1, 2, 3])
+            green = [sum(p == GREEN for p in cell(ref).get_flattened_data()) for _, ref in refs]
+            self.assertEqual([g > 10 for g in green], [False, True, False, True], green)
+            self.assertEqual((green[0], green[2]), (0, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -25,6 +25,7 @@ general_tool[4] = ,4,11,
 general_tool[5] = 5,4,11,
 general_tool[6] = 6,5,9,M
 general_tool[7] = 7,1,11,b
+general_tool[8] = 8,6,11,g
 general_tool[9] = 9,8,11,C
 general_tool[11] = 11,9,9,§
 general_tool[12] = ,12,11,
@@ -310,7 +311,7 @@ toolbar[10][7]=buildings(33,6)
 toolbar[10][8]=buildings(34,6)
 toolbar[10][9]=buildings(35,6)
 
-# ---- 特殊（プレイヤーの切り替え・木・目印・街の建物の購入・スクリプト）----
+# ---- 特殊（プレイヤーの切り替え・木・目印・街の建物の購入・スクリプト・送電）----
 toolbar[11][0]=buildings(35,0)
 toolbar[11][1]=simple_tool[5]
 toolbar[11][2]=general_tool[11]
@@ -325,6 +326,12 @@ toolbar[11][10]=general_tool[48]
 toolbar[11][11]=general_tool[40]
 toolbar[11][12]=general_tool[7]
 toolbar[11][13]=general_tool[51]
+# 送電線（線・橋・トンネル・変電所・撤去。pak128 と同じ「特殊」の段）
+toolbar[11][14]=ways(128,0)
+toolbar[11][15]=bridges(128)
+toolbar[11][16]=tunnels(128)
+toolbar[11][17]=general_tool[8]
+toolbar[11][18]=general_tool[17],64,,128
 
 # ---- 編集（街を足す・広げる・街の道路・木・家）----
 toolbar[12][0]=general_tool[10],25,,+100

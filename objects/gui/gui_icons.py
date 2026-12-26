@@ -876,6 +876,7 @@ ICONS = {
     ("general", 5): g_restore,
     ("general", 6): g_marker,
     ("general", 7): g_clear_reservation,
+    ("general", 8): ip.transformer,
     ("general", 9): g_add_city,
     ("general", 11): g_plant,
     ("general", 26): g_link_factory,
@@ -1005,6 +1006,7 @@ ICONS = {
     ("bar", 61): striped_rail(WIDE, RED, RED2),
     ("bar", 62): g_darker,
     ("bar", 63): g_brighter,
+    ("bar", 64): shifted(ip.pylon, "x", -3.5, -1, 0.94),
 }
 
 
@@ -1013,7 +1015,7 @@ BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は
     ("general", 7): REMOVE_BG,
     ("general", 48): REMOVE_BG,
     ("general", 33): REMOVE_BG,   # 架線の撤去も、ほかの撤去と同じ赤
-    **{("bar", n): REMOVE_BG for n in (20, 46, 47, 49, 53, 56, 58, 60)},
+    **{("bar", n): REMOVE_BG for n in (20, 46, 47, 49, 53, 56, 58, 60, 64)},
     ("bar", 30): WATER_BG,
     ("bar", 31): WATER_BG,
     ("bar", 32): WATER_BG,

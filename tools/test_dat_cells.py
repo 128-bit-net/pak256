@@ -31,6 +31,7 @@ _ONE_WAY = "向きの無い升（-）は描かない"
 _CANAL = "跳ね橋の開いた絵の手前は床を下ろすので空。上がらない狭軌・広軌の橋（#974）は閉じた絵の手前も空"
 _BRIDGE = "橋脚は手前の絵を持たない。image2 は本体が使わないので足さない（tools/ami_way_hooks.py の橋の絵の書き直し）"
 _MONO_BRIDGE = "桁と柱は高欄を持たず、全部を奥の絵に描くので、手前の絵は空（#1222）"
+_POWER_BRIDGE = "電線だけの橋で、橋脚は無い。キーが無いと makeobj が警告する（#1275）"
 _ELEVATED = "手前の高欄が無い向き（AMI の高架の並び）"
 _CATENARY = "曲がりと分岐の一部は、奥の層に描く物が無い（直線の奥は test_ami_way.py が見る）"
 _FRONT = "手前の層に描く物が無いタイル（同じ所の奥の層に絵がある）"
@@ -53,6 +54,7 @@ INTENTIONAL = [
       for key in ("frontstart", "frontramp", "frontstart2", "frontramp2")),
     *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev")),
     *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
+    *(("pak256_power_bridge", key, 4, _POWER_BRIDGE) for key in ("frontpillar", "frontpillar2")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
     ("pak256_refinery", "frontimage", 24, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),

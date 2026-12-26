@@ -111,6 +111,9 @@ ALLOWED = {
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
+    "objects/power/power_source.png": (0x57656F, 0x4D4D4D, 0x01DD01),  # 動いている変電所の、夜の窓・作業灯・緑の表示灯（#1275）
+    "objects/power/power_dest.png": (0x4D4D4D, 0x01DD01),  # 動いている変電所の、夜の作業灯・緑の表示灯（#1275）
+    "objects/power/blender/substations.png": (0x57656F, 0x4D4D4D, 0x01DD01),  # 上の 2 つの元の部品（#1275）
     "objects/signal/monorail_signal/monorail_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/narrow_signal/narrow_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/rail_semaphore/rail_semaphore.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
