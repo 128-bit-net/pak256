@@ -36,6 +36,7 @@ WIN_Z = (1.4, 2.1)
 PILLAR = (-0.07, 0.07)
 BAND_Z = (0.62, 0.95)                 # 箱の下の帯（色1）の高さ
 JOINTS = (-2.15, -3.35, -6.1)         # 横の戸の前後の縁と、後ろの板の継ぎ目の x
+ROOF_SEAM = -4.4                      # 荷台の箱の屋根の継ぎ目の x（箱の真ん中。#1243）
 MARK = (-4.75, 0.74, 1.25, 2.6)       # 郵便の印: 真ん中の x・長さの半分・下・上（mail_truck と同じ大きさ）
 
 
@@ -46,6 +47,7 @@ def materials():
     m["cab"] = paint("post_cab", YELLOW, gain=1.0, height=3.1, sat=0.95)     # 運転台の車体（色1。箱と段を分けるため材質を分ける）
     m["line"] = paint("post_line", YELLOW)   # 戸の縁と継ぎ目
     m["roof"] = paint("post_roof", ROOF, gain=0.975, grime=0.0)   # 0.98 だと本体の 15 ビットの丸めの境で薄い点が散る（mail_truck と同じ値）
+    m["rseam"] = paint("post_rseam", (210, 207, 207), gain=0.84, grime=0.0)   # 屋根の板の継ぎ目（空の青みを打ち消す、わずかに暖かい灰）
     # 前照灯は昼に光らせず、淡い黄色の塗りで前の PIL の絵の灯りに見えるようにする（灰色の小さい面では見えなかった）
     m["lamp"] = mat("post_lampface", (0.92, 0.82, 0.50), rough=0.7, spec=0.2)
     m["red"] = paint("post_red", RED, gain=1.2, sat=0.5)
@@ -81,6 +83,7 @@ def van(P, m):
     x0, x1 = CAB_X - 0.02, -L
     box("van", x1, x0, -HW, HW, Z_FLOOR, Z_VAN - 0.06, m["body"], bevel=ROUND, seg=4, parent=P)
     box("vanroof", x1 + 0.12, x0 - 0.12, -HW + 0.14, HW - 0.14, Z_VAN - 0.12, Z_VAN, m["roof"], bevel=0.1, seg=3, parent=P)
+    box("rseam", ROOF_SEAM - 0.07, ROOF_SEAM + 0.07, -HW + 0.24, HW - 0.24, Z_VAN - 0.03, Z_VAN + 0.006, m["rseam"], parent=P)   # 屋根の板の継ぎ目
     for s in (-1, 1):
         # 色1 の帯は箱の下の端に置く（1.12〜1.3m の細い線だと、縮めた側面に点が散った。#1012）
         box(f"stripe{s}", x1 + 0.2, x0 - 0.02, *side_y(s, HW, -0.01, 0.016), *BAND_Z, m["red"], parent=P)
@@ -88,7 +91,12 @@ def van(P, m):
             box(f"line{s}{k}", x - 0.055, x + 0.055, *side_y(s, HW, -0.02, 0.009), BAND_Z[1] + 0.006, Z_VAN - 0.45, m["line"], parent=P)
         mail_mark(P, "post", s, s, HW + 0.002, MARK[0], MARK[1], MARK[2], MARK[3])
     # 後ろ: 観音開きの扉の合わせ目・取っ手・尾灯・バンパー
-    box("rdseam", x1 - 0.015, x1 + 0.01, -0.035, 0.035, 0.62, Z_VAN - 0.4, m["dark"], parent=P)
+    # 合わせ目と縁は車体の 1 段下の線（#1243。前の暗い線は 1px に満たず、縮めると消えた）。縁は尾灯の上から
+    top = Z_VAN - 0.45
+    box("rdseam", x1 - 0.015, x1 + 0.01, -0.09, 0.09, 0.62, top - 0.03, m["line"], parent=P)
+    for s in (-1, 1):
+        box(f"rdl{s}", x1 - 0.013, x1 + 0.01, *side_y(s, HW - 0.2, -0.05, 0.05), 1.05, top - 0.03, m["line"], parent=P)
+    box("rdt", x1 - 0.011, x1 + 0.01, -HW + 0.15, HW - 0.15, top - 0.02, top + 0.12, m["line"], parent=P)
     for s in (-1, 1):
         box(f"rhandle{s}", x1 - 0.035, x1 + 0.0, s * 0.13 - 0.05, s * 0.13 + 0.05, 1.3, 1.5, m["chrome"], parent=P)
         box(f"rtail{s}", x1 - 0.03, x1 + 0.01, s * (HW - 0.2) - 0.09, s * (HW - 0.2) + 0.09, 0.7, 0.95, m["tail_off"], parent=P)
