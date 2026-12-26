@@ -18,7 +18,7 @@
 
 ![鉄鉱山・炭鉱・製鉄所・建材店を並べた画面](/spec/industry-steel-chain.png)
 
-<!-- 確かめた場所: 撮ったのは 2026-12-22（#914）。撮り方と切り出しは docs/records/2026-12-22_spec-screens/。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物 -->
+<!-- 確かめた場所: 撮ったのは 2026-12-22（#914）。撮り方と切り出しは docs/records/2026-12-22_spec-screens/。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。炭鉱と火力発電所・木材の連鎖の画面を磨き直した絵で撮り直したのは 2026-12-26（#1269。docs/records/2026-12-26_screens-1269.md） -->
 <!-- 確かめた場所: 油田・製油所・給油所の値は objects/industry/oil_chain の yaml と docs/industry.md（2026-12-25）。画面は撮っていない -->
 <!-- 確かめた場所: 鉄鉱山・製鉄所・建材店の値は objects/industry/steel_chain の yaml と docs/industry.md（2026-12-25）。画面は OTRP、flat_1024_left_3 の写し（2026-12-26、#1239。docs/records/2026-12-26_v0200-prep.md） -->
 
