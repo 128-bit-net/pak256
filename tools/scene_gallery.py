@@ -38,7 +38,8 @@ for i in range(3):
 
 # ---- 産業 ----
 for i, (key, label) in enumerate((("coal_mine", "炭鉱"), ("coal_kraftwerk", "発電所"), ("forest_plantation", "植林地"),
-                                  ("sawmill", "製材所"), ("furniture_factory", "家具工場"), ("furniture_store", "家具店"))):
+                                  ("sawmill", "製材所"), ("furniture_factory", "家具工場"), ("furniture_store", "家具店"),
+                                  ("furniture_store_1900", "家具店（1939 年まで）"))):
     x, y = 204 + 14 * (i % 3), 20 + 14 * (i // 3)
     scene(f"factory_{key}", "industry", label, (x, y), [("factory", x, y, f"pak256_{key}")], crop=(860, 640))
 

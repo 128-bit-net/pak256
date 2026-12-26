@@ -329,13 +329,16 @@ MIXED = "pak256_mixed_wagon"
 FX = 30
 
 
-def furniture_specs(gauge="std"):
+STORES = ("pak256_furniture_store", "pak256_furniture_store_1900")  # 終わりの家具店（今の形と 1939 年までの形。--store）
+
+
+def furniture_specs(gauge="std", store=STORES[0]):
     """3 本の線路。木材と板は標準軌の長物用の貨車、家具（最後の線路）は gauge の混載貨車。"""
     g = GAUGES[gauge]
     return (
         ("holz", OX, OY, ("pak256_forest_plantation", 3), ("pak256_sawmill", 2), [LOCO, LOG, LOG], 0),
         ("bretter", OX + FX, OY + 3, ("pak256_sawmill", 2), ("pak256_furniture_factory", 2), [LOCO, LOG, LOG], 0),
-        ("moebel", OX + 2 * FX, OY + 6, ("pak256_furniture_factory", 2), ("pak256_furniture_store", 2),
+        ("moebel", OX + 2 * FX, OY + 6, ("pak256_furniture_factory", 2), (store, 2),
          [g["loco"], g["mixed"], g["mixed"]], 0, gauge),
     )
 
@@ -352,7 +355,7 @@ def furniture_items(specs):
     return [("pak256_forest_plantation", ax + 5, ay - 4),
             ("pak256_sawmill", ax + 35, ay + 1),
             ("pak256_furniture_factory", bx + 35, by + 1),
-            ("pak256_furniture_store", cx + 35, cy - 3)]
+            (specs[2][4][0], cx + 35, cy - 3)]
 
 
 def moebel_done(rows):
@@ -362,9 +365,10 @@ def moebel_done(rows):
 
 
 def furniture(g, out, args):
-    specs = furniture_specs(args.gauge)
+    specs = furniture_specs(args.gauge, args.store)
+    links = FURNITURE_LINKS[:2] + (("pak256_furniture_factory", args.store),)
     prefix = "furniture" if args.gauge == "std" else f"furniture_{args.gauge}"  # 標準軌の名前は #762 のまま
-    rows = run_scene(g, out, args, specs, furniture_items(specs), FURNITURE_LINKS, prefix, (OX + FX + 6, OY + 1),
+    rows = run_scene(g, out, args, specs, furniture_items(specs), links, prefix, (OX + FX + 6, OY + 1),
                      stop=moebel_done, want={2, 3}, labels=FURNITURE_LABELS)
     return report(rows, {3: f"家具（3 番、{args.gauge}）"}, args.minutes)
 
@@ -423,6 +427,7 @@ def main(argv=None):
     ap.add_argument("--mail", choices=tuple(MAIL_CONSISTS), default="mixed",
                     help="mail の編成。mixed は機関車 + 郵便車 + 付随車（数は旅客と郵便の合計）、mail-only は機関車 + 郵便車だけ（郵便だけの数）")
     ap.add_argument("--gauge", choices=tuple(GAUGES), default="std", help="furniture の最後の線路（家具工場 → 家具店）の軌間")
+    ap.add_argument("--store", choices=STORES, default=STORES[0], help="furniture の終わりの家具店")
     ap.add_argument("--timeline", action="store_true", help="作業用の写しの年代設定を有効にする（収支・運賃は有効にして測る。docs/game-check.md。#811）")
     ap.set_defaults(drive="right")  # 記録（freight_shoot.py）と同じ。左のままにするなら --drive left
     args = ap.parse_args(argv)

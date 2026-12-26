@@ -30,8 +30,9 @@ import run as vc  # noqa: E402  tools/vehicle_check/run.py（切り抜き）
 SAVE = "flat_1024_left_3"
 LOG, FURN = "pak256_log_truck_1930", "pak256_furniture_truck_1930"  # 1930 年に買える物（年代設定を有効にした地図でも動く。#1290）
 OY = 120
+STORES = ("pak256_furniture_store", "pak256_furniture_store_1900")  # 終わりの家具店（今の形と 1939 年までの形。--store）
 LAYOUTS = ("spur", "through")
-TABLE_PRODUCTIVITY = {"pak256_forest_plantation": 40, "pak256_sawmill": 100, "pak256_furniture_factory": 180, "pak256_furniture_store": 420}
+TABLE_PRODUCTIVITY = {"pak256_forest_plantation": 40, "pak256_sawmill": 100, "pak256_furniture_factory": 180, "pak256_furniture_store": 420, "pak256_furniture_store_1900": 420}
 CARGO = {1: "Holz", 2: "Bretter", 3: "Moebel"}  # 編成の番号 → 運ぶ貨物（trucks の出す順）
 # 道: 東へ 7、南へ 8（丘をまたぐ）、東へ 22、北へ 6、東へ 4（曲がり 4 つ、丘 1 つ）
 HILL = ((8, 6), (9, 6))  # 道が南へ走る x=8 をまたぐ、東西の尾根（2 つの角を上げる）
@@ -41,7 +42,7 @@ def at(x, y):
     return f"coord3d({x},{y},0)"
 
 
-def layout(name):
+def layout(name, store=STORES[0]):
     """(産業の表, 道の表, 荷役所の位置の並び)。産業は (名前, 西北の角 x, y, 一辺, 降ろす荷役所 (x, y), 積む荷役所 (x, y))。
 
     spur（既定）: 産業の下に、本線（y=11）から北へ 1 タイルの枝を 2 本出し、降ろす荷役所と積む荷役所を別の枝の先に置く。
@@ -53,7 +54,7 @@ def layout(name):
             ("pak256_forest_plantation", 0, 0, 3, None, (1, 3)),
             ("pak256_sawmill", 12, 8, 2, (12, 10), (13, 10)),
             ("pak256_furniture_factory", 22, 8, 2, (22, 10), (23, 10)),
-            ("pak256_furniture_store", 33, 3, 2, (33, 5), None),
+            (store, 33, 3, 2, (33, 5), None),
         )
         spurs = (((12, 11), (12, 10)), ((13, 11), (13, 10)), ((22, 11), (22, 10)), ((23, 11), (23, 10)))
     elif name == "through":
@@ -61,7 +62,7 @@ def layout(name):
             ("pak256_forest_plantation", 0, 0, 3, None, (1, 3)),
             ("pak256_sawmill", 12, 9, 2, (12, 11), (12, 11)),
             ("pak256_furniture_factory", 22, 9, 2, (22, 11), (22, 11)),
-            ("pak256_furniture_store", 33, 3, 2, (33, 5), None),
+            (store, 33, 3, 2, (33, 5), None),
         )
         spurs = ()
     else:
@@ -198,7 +199,7 @@ def depot_window(g, args, ox, out):
 
 def chain(g, args, out):
     ox = args.ox
-    fact, roads, stops = layout(args.layout)
+    fact, roads, stops = layout(args.layout, args.store)
     place(g, args, ox, fact, roads, stops)
     g.settle(40)
     g.sq(f"gui.close_all_windows(); gui.set_zoom(5); gui.jump({at(ox + 17, OY + 7)}); return 1")  # 縮小して全体
@@ -242,6 +243,7 @@ def main(argv=None):
     ap.add_argument("--wait-full", action="store_true")
     ap.add_argument("--layout", choices=LAYOUTS, default="spur", help="荷役所の作り（layout の説明）")
     ap.add_argument("--table-production", action="store_true")
+    ap.add_argument("--store", choices=STORES, default=STORES[0], help="終わりの家具店")
     ap.add_argument("--minutes", type=int, default=12, help="走らせる実時間の分の上限（速さ 16。家具店に着いた後 90 秒で切り上げる）")
     ap.add_argument("--watch", type=int, default=150, help="最後に、速さ 1 で撮る実時間の秒")
     ap.add_argument("--ox", type=int, default=100, help="区画の西の端（z=0 の温帯に置くので 507 まで。512 以上は高さ 8 の降雪の台地で、この道具は置けない）")

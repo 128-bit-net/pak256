@@ -81,6 +81,7 @@ INTENTIONAL = [
     ("pak256_coal_mine", "frontimage", 2, _FRONT),
     ("pak256_forest_plantation", "frontimage", 16, _FRONT),
     ("pak256_furniture_factory", "frontimage", 2, _FRONT),
+    ("pak256_furniture_store_1900", "frontimage", 2, _FRONT),
     ("pak256_sawmill", "frontimage", 2, _FRONT),
     ("pak256_iron_mine", "frontimage", 8, _FRONT),
     ("pak256_steel_mill", "frontimage", 12, _FRONT),
