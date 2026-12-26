@@ -153,14 +153,19 @@ def lines(g, prod):
         print(f"[{name}] train:", g.sq(fr.build_consist(f"depot_x({dx}, {y + 1}, 0)", consist, sched), timeout=60))
 
 
+def wood_trucks(year):
+    """その年に買える長物用と混載用のトラックの名前（#1290）。"""
+    form = "_1930" if year < 1947 else "" if year < 1960 else "_2"
+    return f"pak256_log_truck{form}", f"pak256_furniture_truck{form}"
+
+
 def wood(g, prod):
     args = types.SimpleNamespace(table_production=True, wait_full=False)
     wr.TABLE_PRODUCTIVITY.update({k: v for k, v in prod.items() if k in wr.TABLE_PRODUCTIVITY})
     fact, roads, stops = wr.layout("spur")
     wr.place(g, args, 100, fact, roads, stops)
     year = int(g.sq("return world.get_time().year"))   # その年に買えるトラック（#1290）
-    form = "_1930" if year < 1947 else "" if year < 1960 else "_2"
-    wr.LOG, wr.FURN = f"pak256_log_truck{form}", f"pak256_furniture_truck{form}"
+    wr.LOG, wr.FURN = wood_trucks(year)
     g.settle(20)
     wr.trucks(g, args, 100, fact)
 

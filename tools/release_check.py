@@ -191,7 +191,13 @@ def freight(g):
     fact, roads, stops = wr.layout("spur")
     wr.place(g, args, ox, fact, roads, stops)
     g.settle(40)
-    wr.trucks(g, args, ox, fact)
+    # 前の版の pak でも同じ名前で置けるように、今の名前を使う（地図は年代設定が無効なので 1947 年の車も置ける。#1290）
+    names = wr.LOG, wr.FURN
+    wr.LOG, wr.FURN = "pak256_log_truck", "pak256_furniture_truck"
+    try:
+        wr.trucks(g, args, ox, fact)
+    finally:
+        wr.LOG, wr.FURN = names
 
 
 def extra(g):
