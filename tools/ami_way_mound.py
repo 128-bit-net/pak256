@@ -1,9 +1,12 @@
-"""坑口の上を、坂から盛り上がる土にする（#1353。案 C）。numpy だけ（Blender の中からは形だけを読む）。MIT License。
+"""坑口の上を、枯れ草の生えた土の斜面にする（#1353・#1420）。numpy だけ（Blender の中からは形だけを読む）。MIT License。
 
 描いた坑口のシート（箱の形）の、上の面・側面・壁の上の端を、正面の低い壁と、坂へ続く土に塗り替える。
-- 口の中・線路・正面の壁の下の方は、描いた画素のまま。新しく塗るのは今の外形の内側だけで、本体が車両を隠すのに要る画素は必ず塗る
-- 土と雪の色は、画面の位置で決まる模様（雪は地面の絵、土は描いた坑口の上の面）に、形の向きから出した明るさを掛ける
-- 土の裾は不ぞろいに抜いて、本体が描く坂の地面を見せる。ただし本体が地面を切り抜くことのある所（unground）は抜かない
+- 口の中・線路・正面の壁の下の方は、描いた画素のまま。新しく塗るのは今の外形の内側だけ
+- 手前を向く口（n・w）は、壁のすぐ後ろから坂の面へなじむ低い盛り。奥を向く口（s・e）は、口の升の車両が坂の面より上に出るので、
+  壁の上の高さのまま奥へ続く盛り
+- 土は坂の上の端まで続け、手前の絵に必ず入れる。坂の下を通る車両（hidden）を、端まで隠すため。坂の上の端の直線もこのため
+- 土と雪の色は、画面の位置で決まる模様（雪は地面の絵、土は描いた坑口の上の面と枯れ草）に、形の向きから出した明るさを掛ける
+- 両脇の裾は不ぞろいに抜いて、本体が描く坂の地面を見せる。ただし本体が地面を切り抜くことのある所（unground）は抜かない
 way.json に "mound": true のある坑口だけに使う。素材（壁の色と座標）は ami_way_mound_parts.py が描く。
 長さは描く単位（1 = 2.64m、升の 1 辺 = 10）。s は口の面から奥へ（0〜10）、t は横（−5〜5）。坂の面は s = 0 で高さ 0、s = 10 で TOP。
 むら（field）は升の 1 辺を周期にするので、並べた口の境で切れない。
@@ -23,7 +26,11 @@ SHIFT = 20.0   # 座標の絵に足して描く数（負の色は 0 に切られ
 BEYOND = 9.0   # 隣に坑口のある側で、境の向こうの続きを置く所（中心から）
 DEEP = 0.42    # 正面の壁の奥行き（ami_way_deck.portal の笠石と同じ）
 COPING = 0.24  # 低い壁の笠石の厚み
-RUN = 8.8      # 口の升で、車両が届く奥行き
+RUN = 8.8      # 奥を向く口の升で、車両が届く奥行き
+FAR = 16.0     # 手前を向く口で車両を隠す奥行き（口の面から。坂の上の端より先は、奥の升の地面が隠す）
+SPREAD = 2.05  # 手前を向く口の土の半幅: 壁のきわで、壁の上の縁が下がり始める所（wing）から外へ
+COVER = 2.1    # 同じく坂の上の端で、車両の空間の半幅（car_half）から外へ
+WIDEST = (4.75, 4.5)  # 上の 2 つの半幅の上限（広い口でも、不ぞろいな裾が升の内側に見えるように）
 CELL = 512
 CLEAR = (231, 255, 255)
 DIRS = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}  # 口の向き（dat のキー）→ 高い側
@@ -84,8 +91,9 @@ class Shape:
                 k = np.minimum(k, 1 - (1 - self.wing_end) * np.clip((t * u - self.wing) / (TILE / 2 - self.wing), 0, 1))
         return TOP * k
 
-    def height(self, s, t, x, y, opened=()):
-        """土の面の高さ。中ほどは壁の上と同じ高さで、両脇は坂の面へ落ち、奥は坂の面（と上の平地）につながる"""
+    def height(self, s, t, x, y, opened=(), seen=False):
+        """土の面の高さ。中ほどは壁の上と同じ高さで、両脇は坂の面へ落ち、奥は坂の面（と上の平地）につながる。
+        seen（手前を向く口）では、壁の後ろからすぐ坂の面へなじませる（台に見せない）"""
         s, t = np.asarray(s, float), np.asarray(t, float)
         bend = 0.75 * (field(x, y, 5, 81) - 0.5) + 0.45 * (field(x, y, 11, 82) - 0.5)
         k, back = np.ones_like(t), np.ones_like(t)
@@ -102,7 +110,13 @@ class Shape:
         sleeve = (wall - 0.30) * back
         near = 0.5 * (low + sleeve + np.hypot(low - sleeve, 0.20)) - 0.02  # 大きい方も角を丸める（折れ目が光の筋に見えないように）
         mix = ease(s, 0.4, 3.2)
-        return base + near * (1 - mix) + above * mix
+        rise = near * (1 - mix) + above * mix
+        return base + rise * (1 - 0.80 * ease(s, 0.3, 5.5)) if seen else base + rise
+
+    def half(self, s):
+        """手前を向く口の、土の半幅（不ぞろいにする前）。穴と車両の空間の幅に合わせて広がる"""
+        near, far = min(self.wing + SPREAD, WIDEST[0]), min(self.car_half + COVER, WIDEST[1])
+        return near + (far - near) * ease(s, 3.0, TILE)
 
 
 # ---------------------------------------------------------------- 画面と形の対応
@@ -143,11 +157,16 @@ def vehicle(face, shape, s0, s1):
     return np.where(hi > lo, hi, -1.0)
 
 
+def hidden(face, shape):
+    """手前の絵で隠さなければならない、車両の空間の画素（坂の上の端より手前）"""
+    return (vehicle(face, shape, 0.0, FAR) > 0) & (along(face, *point(TOP))[0] < TILE)
+
+
 def hit(face, shape, opened, step=0.05, dz=0.05):
     """画素ごとの、視線が土の面に当たる高さ（当たらなければ nan）。上から降りながら、面の下へ入る所を探す"""
     s0, t0, t1 = DEEP * 0.55, -BEYOND if -1 in opened else -TILE / 2, BEYOND if 1 in opened else TILE / 2
     ss, tt = np.meshgrid(np.arange(s0, TILE + step / 2, step), np.arange(t0, t1 + step / 2, step), indexing="ij")
-    grid = shape.height(ss, tt, *world(face, ss, tt), opened)
+    grid = shape.height(ss, tt, *world(face, ss, tt), opened, face in SEEN)
     n, m = grid.shape
 
     def gap(z):
@@ -229,6 +248,18 @@ def tidy(m, keep):
     return ~out
 
 
+def enclosed(m):
+    """m に囲まれて、絵の端につながらない所"""
+    free = ~m
+    out = free.copy()
+    out[1:-1, 1:-1] = False
+    while True:
+        more = grow(out) & free
+        if (more == out).all():
+            return free & ~out
+        out = more
+
+
 def joined(m, start):
     """m のうち、start につながる所（離れた小さい島を消す）"""
     reach = m & start
@@ -253,11 +284,14 @@ class Paint:
             whole[WINDOW], inside[WINDOW] = cell, area
             cells.append(whole[64:320, 128:384])
             masks.append(inside[64:320, 128:384])
-        self.tiles["soil"] = lattice(cells, masks)
-        # 枯れ草: 温帯の草の模様を、どの気候でも浮きにくい黄土色へ寄せる（緑を残すと、砂漠で裾が緑に浮く）
-        grass = self.tiles["temperate"]
-        light = grass @ (0.30, 0.59, 0.11)
-        self.tiles["dry"] = 0.04 * grass + 0.96 * np.array((153, 132, 93)) * (light / light.mean())[..., None] ** 0.9
+        soil = lattice(cells, masks)
+        mean = soil.mean((0, 1))
+        self.tiles["soil"] = mean * (0.98, 0.93, 0.86) + 0.8 * (soil - mean)  # 灰色の斑をおさえて、草の黄土色に寄せる
+        # 枯れ草: 温帯の草の模様の明暗だけを使い、色は黄土色の濃淡にする（緑を残すと、砂漠で浮く）
+        light = self.tiles["temperate"] @ (0.30, 0.59, 0.11)
+        light = (light / light.mean())[..., None]
+        self.tiles["dry"] = np.array((153, 132, 93)) * light ** 0.9
+        self.tiles["deep"] = np.array((141, 121, 84)) * light
 
     def __call__(self, kind):
         """升に置いた模様（256 の地面の升は (128, 64) から）"""
@@ -269,9 +303,15 @@ class Paint:
         return np.clip(np.floor(steps * np.asarray(shade)[..., None] + 1e-6), 0, 31) * 8 + 4
 
     def earth(self, x, y, bare, fringe):
-        """土に枯れ草を混ぜる。bare は土を残す度合い、fringe は草の度合い（0〜1）。混ぜ目は半透明にせず、画素ごとにどちらかにする"""
+        """土に、濃淡 2 色の枯れ草を株のまとまりで混ぜる。bare は土を残す度合い、fringe は草の度合い（0〜1）。
+        混ぜ目は半透明にせず、画素ごとにどれかにする"""
         grain = 0.5 * field(x, y, 47, 91) + 0.5 * field(x, y, 97, 92)
-        return np.where((grain < 0.5 + (np.maximum(fringe - 0.6 * bare, 0) - 0.5) * 0.9)[..., None], self("dry"), self("soil"))
+        clump = 0.6 * field(x, y, 8, 51) + 0.4 * field(x, y, 21, 52)
+        cover = np.clip(0.30 + 1.5 * (clump - 0.42) + 0.6 * fringe - 0.35 * bare, 0, 1)
+        deep = np.clip(0.5 + 2.2 * (0.6 * field(x, y, 10, 53) + 0.4 * field(x, y, 27, 54) - 0.5), 0, 1)
+        blade = 0.5 * field(x, y, 61, 55) + 0.5 * field(x, y, 113, 56)
+        herb = np.where((blade < 0.2 + 0.6 * deep)[..., None], self("deep"), self("dry"))
+        return np.where((grain < 0.2 + 0.6 * cover)[..., None], herb, self("soil"))
 
 
 # ---------------------------------------------------------------- 1 升
@@ -306,13 +346,16 @@ class Mouth:
         side = body & side & (z < TOP - 0.02) & ~self.front
         top = ((body & ((z > TOP - 0.02) | (s > 9.97) | joint)) | (drawn & ~body)) & ~self.front & ~side
         self.outer = top | side | self.front  # 塗り替えてよい画素（穴の中と線路は入らない）
-        self.need = (vehicle(face, shape, 0.0, RUN) > 0) & drawn  # 描いた手前の絵が隠している、車両の届く画素
+        if face in SEEN:  # 手前の絵で必ず隠す画素
+            self.need = hidden(face, shape) & drawn & self.outer
+        else:  # 描いた手前の絵が隠している、車両の届く画素
+            self.need = (vehicle(face, shape, 0.0, RUN) > 0) & drawn
         self.bare = unground(face) & self.outer  # 地面が無いことがあるので、必ず塗る
         self.lane = vehicle(face, shape, -TILE / 2, TILE)  # 奥と手前に分けるときの車両の空間（AMI の _split_portal と同じ）
         self._lay()
 
     def _lay(self):
-        """画素ごとに、壁か土か（どちらでもない所は坂の地面が見える）と、その点の座標"""
+        """画素ごとに、壁か土か（どちらでもない所は坂の地面が見える）と、その点の座標・光"""
         face, shape, opened = self.face, self.shape, self.opened
         pos = self.parts["wall_pos"].astype(float)
         self.wx, self.wy, self.wz = pos[..., 0], pos[..., 1], pos[..., 2]
@@ -328,16 +371,55 @@ class Mouth:
         self.x, self.y = point(self.z)
         s, t = self.s, self.t = along(face, self.x, self.y)
         self.rag = ragged(self.x, self.y)
-        soft = shape.height(s, t, self.x, self.y, opened) - slope(s) + 0.55 * self.rag  # 土の厚み。薄い裾から抜ける
+        if face in SEEN:
+            self._bank()
+        else:
+            self._mound(hill)
+        # 手前を向く口は、広い範囲の傾きで光を決める（壁のすぐ後ろの盛りが、急な明暗の帯に見えないように）
+        self.shade = relief(lambda a, b: shape.height(*along(face, a, b), a, b, opened, face in SEEN), self.x, self.y, 0.9 if face in SEEN else 0.06)
+        self.shade = calm(self.shade, hill | self.earth)
+        dx, dy = DIRS[face]
+        n = np.hypot(TILE, TOP)
+        self.ground = float(daylight(-dx * TOP / n, -dy * TOP / n, TILE / n))  # 下の坂の光
+        if face in SEEN:  # 低い盛りの明暗は、下の坂の光へ半分ほど寄せる（日陰の坂で、壁のきわだけが明るい帯にならないように）
+            self.shade = self.ground + 0.55 * (self.shade - self.ground)
+
+    def _blades(self, tries, least, step):
+        """土の裾から、草の葉先を縦に出して、輪郭をほぐした形（夏だけに使う）"""
+        blades, tall = self.earth, field(self.x, self.y, 83, 96)
+        for i in range(tries):
+            blades = blades | ((np.roll(blades, -1, 0) | np.roll(blades, 1, 0)) & (tall > least + step * i))
+        return blades
+
+    def _bank(self):
+        """手前を向く口の土の範囲: 車両を隠す帯を含む、坂の上の端まで続く斜面。両脇だけを不ぞろいにする"""
+        s, t = self.s, self.t
+        half = self.shape.half(s) + 0.9 * self.rag + 0.9 * (field(self.x, self.y, 5, 61) - 0.5)
+        inside, edge = (s > 0) & (s < TILE + 0.08), np.full_like(s, BEYOND)  # edge: 裾から内側への距離
+        for u in (1, -1):
+            inside &= t * u < (BEYOND if u in self.opened else TILE / 2)
+            if u not in self.opened:
+                edge = np.minimum(edge, half - t * u)
+        area = tidy(inside & (edge > 0) & self.outer, self.wall | self.need)
+        self.earth = joined((area | self.need) & self.outer & ~self.wall, self.need | grow(self.wall))
+        tufts = (edge > -0.9) & (field(self.x, self.y, 53, 57) > 0.66 - 0.22 * edge)  # 裾の外に、草の株をまばらに散らす
+        grass = (self._blades(3, 0.48, 0.10) | tufts) & inside & self.outer & ~self.wall & ~grow(self.wall, 2) | self.earth
+        # 葉先と草の株に囲まれた小さい穴をふさぐ: 切れ込みを狭めてから、外につながらない所を埋める（並べた口でも隙間を残さない）
+        grass |= ~grow(~grow(grass)) & self.outer & ~self.wall
+        self.grass = grass | enclosed(grass | self.wall) & self.outer
+        self.soft = np.clip(edge, 0, 3) * 0.9
+        self.thick = self.blend = ease(edge, 0, 1.6)
+
+    def _mound(self, hill):
+        """奥を向く口の土の範囲: 盛りの厚みのある所。薄い裾から不ぞろいに抜ける"""
+        s, t, opened = self.s, self.t, self.opened
+        soft = self.shape.height(s, t, self.x, self.y, opened) - slope(s) + 0.55 * self.rag
         for u in (1, -1):  # 両脇の端は、奥ほど細くなるように削る
             if u not in opened:
                 soft = soft - 0.45 * ease(t * u, 3.4, 4.9) * ease(s, 3.0, 7.0)
-        if face not in SEEN:  # 上の平地が手前に来る向きでは、平地の縁まで土を続ける（坂の地面が細い線で残らないように）
-            mid = np.all([t * u < 3.0 for u in (1, -1) if u not in opened], axis=0)
-            soft = np.where((s > 8.7) & mid, np.maximum(soft, 0.3), soft)
-        else:  # 上の平地が奥にある向きでは、平地の縁より手前で止める（縁との間に、坂の地面が細い線で残らないように）
-            soft = soft - (0.35 + 0.35 * field(self.x, self.y, 6, 97)) * ease(s, 7.6, 9.0)
-        self.soft = soft
+        # 上の平地が手前に来るので、平地の縁まで土を続ける（坂の地面が細い線で残らないように）
+        mid = np.all([t * u < 3.0 for u in (1, -1) if u not in opened], axis=0)
+        self.soft = soft = np.where((s > 8.7) & mid, np.maximum(soft, 0.3), soft)
         earth = tidy(hill & (soft > 0.16), self.wall)
         lost = (self.need | self.bare) & self.outer & ~self.wall & ~earth
         spread = lost
@@ -345,18 +427,11 @@ class Mouth:
             spread = grow(spread)
             lost = lost | (spread & (self.rag > -0.55 + 0.5 * i))
         self.earth = joined(tidy(earth | lost, self.wall | self.need | self.bare) & self.outer & ~self.wall, self.need | self.bare | grow(self.wall))
-        blades, tall = self.earth, field(self.x, self.y, 83, 96)
-        for i in range(2):  # 裾から 1〜2 画素、草の葉先を縦に出して、輪郭をほぐす（夏だけ）
-            blades = blades | ((np.roll(blades, -1, 0) | np.roll(blades, 1, 0)) & (tall > 0.52 + 0.12 * i))
+        blades = self._blades(2, 0.52, 0.12)
         for _ in range(2):  # 葉先に囲まれた 1 画素の穴をふさぐ
             blades = blades | (sum(np.roll(blades, d, a).astype(int) for a in (0, 1) for d in (1, -1)) >= 3)
         self.grass = blades & self.outer & ~self.wall & ~grow(self.wall, 2) | self.earth
-        self.shade = relief(lambda a, b: shape.height(*along(face, a, b), a, b, opened), self.x, self.y)
-        dx, dy = DIRS[face]
-        n = np.hypot(TILE, TOP)
-        self.ground = float(daylight(-dx * TOP / n, -dy * TOP / n, TILE / n))  # 下の坂の光
-        self.thick = ease(soft, 0.16, 1.5)
-        self.shade, self.thick = (calm(v, hill | self.earth) for v in (self.shade, self.thick))
+        self.thick = calm(ease(soft, 0.16, 1.5), hill | self.earth)
         # 雪は、下の縁から 8 画素のうちも下の坂の光に寄せる（急な脇で、裾が線や櫛の歯に見えないように）
         body, depth = self.earth | self.wall, np.zeros_like(COL)
         for _ in range(8):
@@ -400,10 +475,13 @@ class Mouth:
         return out, same
 
     def put(self, cell, color, same, snow, front):
-        """描いた升 cell（書き換える）の、外の面を塗り替える。front は手前の絵（車両より奥になる画素は塗らない）"""
+        """描いた升 cell（書き換える）の、外の面を塗り替える。front は手前の絵（車両より奥になる画素は塗らない。
+        ただし手前を向く口の土は、坂の面の上に出る車両を隠すので必ず入れる）"""
         swap = solid(cell) & self.outer & ~same
         shown = swap & (self.wall | (self.earth if snow else self.grass))
-        if front:
+        if front and self.face in SEEN:
+            shown &= ~self.wall | self.need | self.bare | (self.lane <= self.wz + 0.02)
+        elif front:
             shown &= (self.lane <= np.where(self.wall, self.wz, self.z) + 0.02) | self.bare
         cell[swap] = CLEAR
         rgb = greys.level_steps(np.clip(color, 0, 255).astype(np.uint8))[shown].astype(int)
