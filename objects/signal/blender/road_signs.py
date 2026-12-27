@@ -102,18 +102,15 @@ def traffic_light(p, lit, z0=HEAD_Z):
 # ---- 標識 ----
 
 class Board:
-    """柱の上の板。絵は、道に沿う向き s（go の側が +）とその横 t で書く（板の一辺を 1、中心を 0 とした値）。板は両面で、絵は裏まで突き抜ける。
+    """柱の上の板。絵は、面の右 x（正面から見て）と上 z（板の一辺を 1、中心を 0 とした値）で書く。板は両面で、裏は左右が反転する。"""
 
-    arrow は s の + の、板の x での符号。upright なら z での符号（+ が奥へ、− が手前へ）。"""
-
-    def __init__(self, p, arrow, upright, low):
-        self.p, self.arrow, self.upright = p, arrow, upright
+    def __init__(self, p, low):
+        self.p = p
         self.cz = PLATE_TOP - low - PLATE / 2
         self.layer = 0
 
-    def q(self, s, t):
-        s, t = s * PLATE, t * PLATE
-        return (t, self.cz + self.arrow * s) if self.upright else (self.arrow * s, self.cz + t)
+    def q(self, x, z):
+        return x * PLATE, self.cz + z * PLATE
 
     def plate(self, rim, face, inset=0.13):
         """正方形の板: 縁の色と地の色。"""
@@ -134,12 +131,23 @@ class Board:
         self.shape([(a[0] + ns, a[1] + nt), (b[0] + ns, b[1] + nt), (b[0] - ns, b[1] - nt), (a[0] - ns, a[1] - nt)], m, name)
 
 
-def oneway(b):
-    """青地に白い矢印 1 本。"""
-    b.plate("board", "blue")
+def oneway(b, way):
+    """表（走ってくる車が見る面）は青地に白い矢印、裏は赤地に白い横棒（進入禁止。線路の一方通行の標識と同じ読み方）。
+    way は矢印の向き: "up" はまっすぐ進め、"right"・"left" は画面を横に走る斜めの道で、進む側を指す。"""
+    p, cz = b.p, b.cz
+    a = PLATE / 2 - 0.13
+    p.stand(cz - PLATE / 2 + 0.1)
+    p.prism(rounded(-PLATE / 2, PLATE / 2, cz - PLATE / 2, cz + PLATE / 2, 0.24), -0.09, 0.09, p.M["board"], name="plate_rim")
+    for m, d0, d1 in (("blue", 0.0, 0.11), ("red", -0.11, 0.0)):
+        p.prism(rounded(-a, a, cz - a, cz + a, 0.175), d0, d1, p.M[m], name="plate")
     tip, shaft, wing = ARROW_L / 2, ARROW_T / 2, ARROW_HEAD_W / 2
     neck = tip - ARROW_HEAD_L
-    b.shape([(-tip, -shaft), (neck, -shaft), (neck, -wing), (tip, 0), (neck, wing), (neck, shaft), (-tip, shaft)], "board", "arrow")
+    at = {"up": lambda s, t: (t * PLATE, cz + s * PLATE), "right": lambda s, t: (s * PLATE, cz + t * PLATE),
+          "left": lambda s, t: (-s * PLATE, cz + t * PLATE)}[way]
+    arrow = [(-tip, -shaft), (neck, -shaft), (neck, -wing), (tip, 0), (neck, wing), (neck, shaft), (-tip, shaft)]
+    p.prism([at(*c) for c in arrow], 0.11, 0.13, p.M["board"], name="arrow")
+    w, h = 0.33 * PLATE, 0.11 * PLATE
+    p.prism([(-w, cz - h), (w, cz - h), (w, cz + h), (-w, cz + h)], -0.13, -0.11, p.M["board"], name="bar")
 
 
 def choose(b):
@@ -186,37 +194,48 @@ def min_speed(b, digits):
         put([(-0.8, cz - 1.02), (0.8, cz - 1.02), (0.8, cz - 0.80), (-0.8, cz - 0.80)], 0.11, 0.13, "board", "underline")
 
 
-def sign(spec, p, arrow, upright=False, low=0.0):
-    b = Board(p, arrow, upright, low)
+def sign(spec, p, way="up", low=0.0):
+    b = Board(p, low)
     if spec["kind"] == "min_speed":
         min_speed(b, str(spec["min_speed"]))
+    elif spec["kind"] == "oneway":
+        oneway(b, way)
     else:
-        {"oneway": oneway, "choose": choose, "end_of_choose": end_of_choose}[spec["kind"]](b)
+        {"choose": choose, "end_of_choose": end_of_choose}[spec["kind"]](b)
+
+
+def facing(go):
+    """進む向き go の車の方へ向ける板の面の向き。画面を横に走る斜めの道は、道と直角にすると板が真横になって見えないので、
+    画面の手前へ 45 度振る。戻りは (面の向き, 矢印の向き)。"""
+    k = math.hypot(*go)
+    g = (go[0] / k, go[1] / k)
+    front = (1 / 2 ** 0.5, 1 / 2 ** 0.5)
+    if abs(g[0] * front[0] + g[1] * front[1]) > 0.5:
+        return (-g[0], -g[1]), "up"
+    n = (front[0] - g[0], front[1] - g[1])
+    right = (n[1], -n[0])   # その面を正面から見た右（Post と同じ）
+    return n, "right" if g[0] * right[0] + g[1] * right[1] > 0 else "left"
 
 
 def sign_cell(spec, what):
-    """直線は道と平行の板。斜めは画面の正面を向く板（横に走る曲がり nw・se では道と平行、縦に走る ne・sw では、平行だと真横になって見えないので直角）。
-    絵の向きは、一方通行は通れる向き（向き i の逆）、停留所の選択は進む向き i。"""
+    """板の正面を、走ってくる車の方へ向ける（道と直角。facing）。
+    進む向きは、一方通行は通れる向き（向き i の逆）、停留所の選択などは向き i。"""
     kind, i = what
     if kind == "straight":
-        name, axis = L.DIRS[i][:2]
         u, v = L.straight_pos(i)
-        go, normal = NORMAL[name], (1, 0) if axis == "NS" else (0, 1)
+        go = NORMAL[L.DIRS[i][0]]
     else:
         _, out, other = L.DIAGONALS[i]
         u, v = L.diagonal_pos(i)
         a, b = L.S.EDGES[other], L.S.EDGES[out]
-        go, normal = (b[0] - a[0], b[1] - a[1]), (1, 1)
+        go = (b[0] - a[0], b[1] - a[1])
     if spec["kind"] == "oneway":
         go = (-go[0], -go[1])
+    normal, way = facing(go)
     p = Post((u - 0.5) * L.TILE_M, (v - 0.5) * L.TILE_M, normal)
-    if kind == "diagonal":   # 日の当たり方が弱い向きなので、白を少し多めに起こして直線の板とそろえる
+    if kind == "diagonal":   # 日の当たり方が弱い向きがあるので、白を少し多めに起こして直線の板とそろえる
         p.M["board"] = mat("board_diagonal", linear((232, 232, 227), 1 / SUNLIT), rough=0.5, spec=0.2, emit=((1.0, 1.0, 0.97), 0.28))
-    along = go[0] * p.right[0] + go[1] * p.right[1]
-    if abs(along) > 1e-6:
-        sign(spec, p, 1 if along > 0 else -1)
-    else:   # 画面の奥へ（上）か、手前へ（下）
-        sign(spec, p, -1 if go[0] + go[1] > 0 else 1, upright=True)
+    sign(spec, p, way)
 
 
 # ---- 私道の門 ----
@@ -279,7 +298,7 @@ def icon(spec):
             pillar(p, s * 2.6)
         leaf(p, -2.15, 4.3, 1, True)
     else:
-        sign(spec, p, -1 if kind == "oneway" else 1, low=1.7)
+        sign(spec, p, "left" if kind == "oneway" else "up", low=1.7)
 
 
 def build(variant):
