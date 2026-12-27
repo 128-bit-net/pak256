@@ -432,6 +432,15 @@ def ribis(fig, op="W", name=None):
     return {p: frozenset(v) for p, v in out.items()}
 
 
+def cross_last(fig, op, name):
+    """十字を作る 2 本が最後か（曲がりに枝を足すと、つながらず 2 本目の way になる）。坂は道より先か。"""
+    center = next(p for p, r in ribis(fig, op, name).items() if r == frozenset(DIRS))
+    through = [center in F.tiles((c[1], c[2]), (c[3], c[4])) for c in cmds(fig, op) if c[5] == name]
+    ops = [c[0] for c in fig.cmds]
+    slopes_first = "S" not in ops[ops.index("W" if op == "O" else op):]
+    return slopes_first and through[-2:] == [True, True] and len(through) > 2
+
+
 def bends(net, at=None):
     """曲がりを、斜め（隣が逆向きの曲がり）と直角に分けた、向きの 2 組。"""
     diagonal, square = set(), set()
@@ -482,6 +491,7 @@ class FigureTest(unittest.TestCase):
                 op = "RV" if way["name"] == "river" else "W"
                 net = ribis(fig, op, way["name"])
                 self.assert_full_net(net)
+                self.assertTrue(cross_last(fig, op, way["name"]))
                 self.assertEqual(checked(fig, "way"), set(net))
                 on = {v for p, v in slopes(fig).items() if p in net}
                 self.assertEqual(on, set() if way["name"] == "flat" else SLOPES1 | SLOPES2)
@@ -490,6 +500,8 @@ class FigureTest(unittest.TestCase):
         wire = item("wire", "way-object", own_waytype="electrified_track")
         fig = figure(wire, [item("rail"), wire])
         self.assert_full_net(ribis(fig, "O"))
+        self.assertTrue(cross_last(fig, "W", "rail") and cross_last(fig, "O", "wire"))
+        self.assertEqual({v for p, v in slopes(fig).items() if p in ribis(fig, "O")}, SLOPES1 | SLOPES2)
         self.assertEqual(ribis(fig, "O"), ribis(fig))
         self.assertEqual(checked(fig, "obj"), set(ribis(fig)))
         self.assertTrue(checked(fig, "electric"))
@@ -504,7 +516,7 @@ class FigureTest(unittest.TestCase):
 
     def test_bridge_figure_shows_both_directions_from_flat_and_slope(self):
         for keys, heights in (({}, [SLOPES1]), ({"backstart2[n][0]": "x"}, [SLOPES1, SLOPES1 | {F.EAST2, F.WEST2}])):
-            bridge = item("b", "bridge", pillar_distance="3", **keys)
+            bridge = item("b", "bridge", pillar_distance="5", **keys)
             fig = figure(bridge, [bridge])
             up = slopes(fig)
             spans = [((c[1], c[2]), (c[3], c[4])) for c in cmds(fig, "B")]
@@ -514,9 +526,9 @@ class FigureTest(unittest.TestCase):
                 self.assertEqual({up[p] for span in mine for p in span if p in up}, want, (keys, axis))
                 self.assertTrue(any(p not in up for span in mine for p in span), (keys, axis))  # 平らな端もある
                 for a, b in mine:
-                    self.assertGreater(abs(b[axis] - a[axis]), 3)  # 橋脚が出る長さ
+                    self.assertGreater(abs(b[axis] - a[axis]), 5)  # 橋脚が出る長さ
             self.assertEqual(checked(fig, "bridge"), {p for span in spans for p in span})
-        short = item("s", "bridge", pillar_distance="3", max_length="3")
+        short = item("s", "bridge", pillar_distance="5", max_length="3")
         for c in cmds(figure(short, [short]), "B"):
             self.assertLessEqual(abs(c[3] - c[1]) + abs(c[4] - c[2]), 3)
 
@@ -526,7 +538,10 @@ class FigureTest(unittest.TestCase):
             fig = figure(tunnel, [tunnel])
             mouths = {p: v for p, v in slopes(fig).items() if v in SLOPES2}
             self.assertEqual(checked(fig, "tunnel"), set(mouths))
-            self.assertIn(0, [c[4] for c in cmds(fig, "T")])
+            built = cmds(fig, "T")
+            through = sum(c[4] == 0 for c in built)  # 0 は向かいの口まで掘る（2 口）
+            self.assertEqual(len(built) + through, len(mouths))
+            self.assertGreater(through, 0)
             for face in SLOPES2:
                 axis = 1 if face in (F.EAST2, F.WEST2) else 0  # 坑口が並ぶ向き
                 lines = {}
@@ -587,8 +602,8 @@ class FigureTest(unittest.TestCase):
                     self.assertEqual({NS if r & NS else EW for r in got}, straights)
                     continue
                 # 48 通りは坂の位置を外すと南北の直線が残らない（今の pak256 に 48 通りの停留所は無い）
-                skip = {NS} if layout == 48 else set()
-                self.assertEqual(got - skip, want - skip)
+                self.assertEqual(want - got, {NS} if layout == 48 else set())
+                self.assertLessEqual(got, want)
                 if layout == 16:  # 隣り合うホーム
                     for r, step in ((EW, (0, 1)), (NS, (1, 0))):
                         self.assertTrue(any(net[p] == r and (p[0] + step[0], p[1] + step[1]) in spots for p in spots), r)
@@ -623,6 +638,7 @@ class FigureTest(unittest.TestCase):
         fig = figure(light, [road, light])
         net = ribis(fig)
         self.assertEqual(sorted(sorted(net[p]) for p in placed(fig, "SG")), sorted(sorted(r) for r in JOINTS))
+        self.assertTrue(cross_last(fig, "W", "road"))  # 外周が先、中の 2 本が後
         self.assertEqual(checked(fig, "sign"), set(placed(fig, "SG")))
         for single in ("0", "1"):
             sign = item("sign", "roadsign", "road", single_way=single)
@@ -662,7 +678,12 @@ class FigureTest(unittest.TestCase):
         for i in items + checkmap.mix_items(items):
             if i["obj"] in checkmap.EXCLUDED:
                 continue
-            for _, fig, why in checkmap.figure_items(i, items) or []:
+            figures = checkmap.figure_items(i, items)
+            if figures is None:  # 図にしないのは、この種類と、車庫を足す格納庫（_bay）だけ
+                bay = any(o["type"] == "depot" and o["name"] == i["name"] + "_bay" for o in items)
+                self.assertTrue(i["obj"] in ("vehicle", "factory", "tree", "citycar") or bay, i["name"])
+                continue
+            for _, fig, why in figures:
                 with self.subTest(i["name"]):
                     self.assertIsNone(why)
                     self.assertTrue(fig.cmds and fig.checks)
@@ -671,6 +692,9 @@ class FigureTest(unittest.TestCase):
                     for c in cmds(fig, "ST", "DP", "HS", "SG", "HT", *(() if inside else ("T",))):
                         if not (c[0] == "ST" and c[3] != i["name"]):  # 付属の建物の付属先は読まない
                             self.assertIn((c[1], c[2]), read, c)
+                    mine = [c[3] for c in cmds(fig, "DP", "HS", "SG", "ST", "HT")] + [c[5] for c in cmds(fig, "B")]
+                    if i["obj"] in ("building", "roadsign", "bridge"):
+                        self.assertIn(i["name"], mine)
                     for c in cmds(fig, "B"):
                         self.assertLessEqual({(c[1], c[2]), (c[3], c[4])}, read)
                     for x, y in read:
