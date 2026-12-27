@@ -97,6 +97,8 @@ def main(argv=None):
         if key in GLOWS:
             out, glow = rc.glow_sheet(out, work, {n: p for n, p in places(key).items() if n.startswith("b")})
             glow.save(os.path.join(STATION, folder, f"{key}_glow.png"))
+            if key in PLATFORMS:   # 光の打ち消しで灰色の段がずれた画素をそろえ直す（ほかの駅の絵は変えない）
+                out = level_art(out, f"station/{folder}/{key}")
         out.save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
 

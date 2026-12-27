@@ -164,6 +164,10 @@ ALLOWED = {
     # 屋根の縁の帯の会社の色1（上面は段 6、見える 2 辺の側面は段 5・4。屋根の面は灰。#1011）
     "objects/station/rail_stops/train_station_terminus.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 改札の小屋の窓・名板・時計・街灯・車止めの灯の夜の灯り（#1086）
     "objects/station/rail_stops/train_station_both.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#1086）
+    "objects/station/rail_stops/train_station_open.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#1303）
+    "objects/station/rail_stops/train_station_open_both.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#1303）
+    "objects/station/rail_stops/train_station_wait.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 待合室の窓・名板・街灯の夜の灯り（#1303）
+    "objects/station/rail_stops/train_station_wait_both.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 待合室の窓・名板・街灯の夜の灯り（#1303）
     "objects/station/rail_stops/train_station_bridge.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # 橋の窓・名板・街灯の夜の灯り（#1086）
     "objects/station/narrow_stops/narrow_train_station_terminus.png": _RAIL_STOP + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 改札の小屋の窓・名板・時計・街灯・車止めの灯の夜の灯り（#1086）
     "objects/station/narrow_stops/narrow_train_station_both.png": _RAIL_STOP + (0xC9C9C9,),  # 名板の文字・街灯の頭の夜の灯り（#1086）
@@ -286,6 +290,7 @@ ALLOWED = {
 ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
     "rail_stops/train_station_both", "rail_stops/train_station_bridge",
+    "rail_stops/train_station_open", "rail_stops/train_station_open_both", "rail_stops/train_station_wait", "rail_stops/train_station_wait_both",
     "narrow_stops/narrow_train_station", "narrow_stops/narrow_freight_station", "narrow_stops/narrow_train_station_terminus",
     "narrow_stops/narrow_train_station_both", "narrow_stops/narrow_train_station_bridge",
     "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
