@@ -99,6 +99,18 @@ class CityRulesTest(unittest.TestCase):
     def test_rules_exist(self):
         self.assertEqual(sorted(k for k in self.rules if k.startswith("road")), ["road_1", "road_2", "road_3", "road_4"])
 
+    def test_road_rules_are_always_tried(self):
+        # 道の規則は chance = -7（選んだ升では必ず試す）。
+        with open(os.path.join(ROOT, "config", "cityrules.tab"), encoding="utf-8") as f:
+            chances = dict(re.findall(r"^(road_\d+)\.chance\s*=\s*(-?\d+)", f.read(), re.M))
+        self.assertEqual(chances, {f"road_{i}": "-7" for i in range(1, 5)})
+
+    def test_single_road_tile_is_not_extended_near_another_road(self):
+        # 役場の脇の 1 升の道は、3 升以内にほかの道があると延ばさない。
+        for near, far in [((6, 2), (6, 1)), ((3, 5), (2, 5))]:
+            self.assertNotIn("road_1", self.matching("road", field(roads=ONE + [near]), (6, 5)), near)
+            self.assertIn("road_1", self.matching("road", field(roads=ONE + [far]), (6, 5)), far)
+
     def test_single_road_tile_can_be_extended(self):
         # 役場の脇の道は 1 タイル。その 4 方向のどこでも、道が延ばせて、家は建たない。
         b = field(roads=ONE)
@@ -115,11 +127,17 @@ class CityRulesTest(unittest.TestCase):
         far = field(roads=UP + [(2, y) for y in range(3, 6)])
         self.assertNotIn("road_2", self.matching("road", near, (6, 5)))
         self.assertIn("road_2", self.matching("road", far, (6, 5)))
+        right_near = field(roads=UP + [(9, y) for y in range(3, 6)])
+        right_far = field(roads=UP + [(10, y) for y in range(3, 6)])
+        self.assertNotIn("road_2", self.matching("road", right_near, (6, 5)))
+        self.assertIn("road_2", self.matching("road", right_far, (6, 5)))
 
     def test_branch_from_straight_road(self):
         self.assertIn("road_3", self.matching("road", field(roads=ACROSS), (6, 7)))
         with_branch = field(roads=ACROSS + [(3, 7), (3, 6)])
         self.assertNotIn("road_3", self.matching("road", with_branch, (6, 7)))
+        # 枝の先の 1 行手前（元の道と反対側）に道があると出さない
+        self.assertNotIn("road_3", self.matching("road", field(roads=ACROSS + [(3, 6)]), (6, 7)))
 
     def test_house_faces_road(self):
         self.assertIn("house_1", self.matching("house", field(roads=ACROSS), (6, 7)))
@@ -138,6 +156,9 @@ class CityRulesTest(unittest.TestCase):
         # 道の前の家の裏（道に接しない升）にも建つ。
         b = field(roads=ACROSS, houses=[(x, 7) for x in (5, 6, 7)])
         self.assertIn("house_4", self.matching("house", b, (6, 6)))
+        for side in [(5, 6), (7, 6)]:
+            road_side = field(roads=ACROSS + [side], houses=[(x, 7) for x in (5, 6, 7)])
+            self.assertNotIn("house_4", self.matching("house", road_side, (6, 6)), side)
 
 
 if __name__ == "__main__":
