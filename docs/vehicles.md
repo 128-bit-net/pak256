@@ -53,6 +53,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | ディーゼル機関車 | `EMD-FT_(A)`（1939） | 2 | `Renfe_Series_10200_(Player_Colors)`（速さ 30km/h で v0.7.0 の 120km/h から遠い。`EMD-FT_(B)`・`(C)` は先頭になれない） |
 | ディーゼル機関車 2 形（#698） | `Renfe_Series_316_(Player_Colors)`（1955） | 1 | `2Diesellokomotive`（1954〜1995。速さ 120 で同じだが、`power` 2060・`cost` 52,555,000 で購入費・維持費が約 2 倍。登場年は 316 の方が pak256 の 1960 に近い）・`1Benst134`（1952〜1969。125km/h）・`Haru_F7A`（110）・`Renfe_Series_318`（105）・`Haru-TEM2`（100）（1960 年に走るディーゼル機関車のうち。速さが今の機関車の v0.7.0 の 120km/h にいちばん近い 2 台（316 と `2Diesellokomotive`）から、登場年が 1960 に近い方を選んだ。`gear` は手本の dat に無く、makeobj の既定が 100 なので 100） |
 | 蒸気機関車（#668） | `RVg-2-4-0`（1929） | 1 | `RVg-2-3-0`・`RVg-2-5-1`・`1Dampflokomotive`・`vsys_garatt_0`・`JNR_C11`・`1-3-1T_Sceccu`・`1-3-0_Cavallina`・`1-3-0_Cavallone`（1930 年に走る蒸気 9 台のうち。蒸気は v0.7.0 に比べる値が無いので、速さでは決められず、旅客の列車を引く速さ（112km/h）と登場年が 1930 に近い物で選んだ。炭水車は別の車両の pak128 の物だが、1 両にまとめるため値は機関車だけ。炭水車の分（重さ 53・費用 3117000・走る費用 31）は足していない。balance.md 1.1 の「写した値を変えない」に従った） |
+| タンク式蒸気機関車（#1407） | `3Dampflokomotive`（1874） | 1 | `1Dampflokomotive`（1870・45km/h）。速さが目安（約 60km/h）に近い 55km/h の物を選んだ。運行費は手本の 70 から 110 に上げた（手本の値では、1900 年の客車・貨車の編成の `L*` が帯より低い。上げた後は、客車 27%（現役の間の最大 69%）、石炭 18%・原油 20%・丸太 17%・鋼材 16% で帯に入る。混載車の 11% だけは帯の下。これも入るまで上げると、客車の最大が 80% を超え、客車の編成の後年が苦しくなるので、帯の外のまま許す） |
+| 初期の路面電車（#1407） | `T_101`（1909） | 2 | `EM400_1`（1903・60km/h・41 人）。1900 年に走る路面電車は pak128 に無い。定員 44 は 8.25m の車体に合う（今の路面電車の定員を長さで比べると約 51）。速さは手本の T_101 と違う 30km/h にした。50km/h だと 1930 年の今の路面電車と同じ速さで替える意味が薄く、1900 年の基準の速さでは運賃の係数が大きく膨らむため |
 | 客車（#668） | `Passanger_waggon_MAITE39`（1929） | 1 | `Passanger_waggon_0`（今の付随車の手本のため外した） |
 | 電車（旅客車の世代 2 ③。[#714](https://github.com/128-bit-net/pak256/issues/714)）の電動車と付随車 | `SMC_XT-300_Toasted_Duck`（電動車。1946〜1973。64 人・100km/h・power 550）・`SMC_XT-301_(car)`（付随車。82 人・100km/h） | 1 | 電気で旅客の動力車は、登場 1950 年に pak128 で走る物が `SMC_XT-300`・`TMB_Class_200A`（1944〜1953・50km/h）・`RVg-Pioneer_Alladin`（1926〜1956・76km/h・power 211・70 人。1950 年の基準の速さ ≒ 85km/h に届かない）。`TMB_Class_200B` は 1953 年からで、1950 年には走らない。動力車と付随車の組で速さが 100km/h 前後なのは `SMC_XT-300` + `SMC_XT-301` だけ（1958 年に出る `Renfe_438` は後ろの車両が 424 人・動力車が郵便、`TMB_Class_400` は 55km/h）。値は手本のまま（登場年だけ 1950。手本は 1946 年。ユーザー、2026-12-19）。手本は前の動力車・付随車・後ろの動力車の 3 形（動力車は前用と後ろ用が別の dat）で、pak256 は前後同形なので電動車 1 形にまとめた |
 | 電車の世代 2（[#735](https://github.com/128-bit-net/pak256/issues/735)）の電動車と付随車 | `SMC_XT-500_Hot_Duck`（電動車。1971〜。87 人・130km/h・power 620・gear 110・weight 41・cost 17,865,000・runningcost 247）・`SMC_XT-501_(car)`（付随車。112 人・130km/h・weight 25・cost 4,382,000・runningcost 45。後ろ用の `SMC_XT-509` も同じ値） | 1 | 1950 年の基準の速さ（≒ 85km/h）を超え、現役の間の `L*` の上限（100%）を守る（電動車 1 両 + 付随車 1 両の組で 1971 年 25%・1990 年 37%・2000 年 44%・2020 年 66%・2029 年 81%・2039 年 99.5%、2040 年 106%。[balance.md](balance.md) の 5 章）。値は手本のまま（登場年は手本と同じ 1971）。手本は前の動力車・付随車・後ろの動力車の 3 形だが、pak256 は前後同形なので電動車 1 形にまとめた。ユーザーが選んだ（2026-12-19）。今の電車は 1979 年（= 2 形の登場 + 8）に引退する |
@@ -61,7 +63,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 電気機関車の世代 2（#734） | `Renfe_276_(French)`（1956〜1997） | 1 | `skoda180`（1958〜1995。90km/h・`runningcost` 249。客車 2 形 4 両で 1996 年に `L*` が 100% を超える）・`SBB_Re4_4_II`（1964〜2014。130km/h・cost 1 億・`runningcost` 361。高い）。1950 年の基準の速さ 85km/h を超え、現役の間の `L*` の上限（100%）を 2030 年まで守る（2031 年に約 100%）（客車 2 形 4 両。[balance.md](balance.md) の 5 章）。ユーザーが選んだ（2026-12-19） |
 | 郵便車 | `Post_waggon_0`（1918） | 1 | なし |
 | 石炭の貨車 | `RVg_Bulk_Waggon_00`（1850） | 1 | なし |
-| 石油のタンク車 | `fluid_03_CSD-556_Tank_Wagon`（1920。値だけを使う。登場年は、開始年の 1930 年にそろえた（ほかの貨車は #1406 で 1900 年にした。石油の産業は 1921 年から）） | 1 | `fluid_04_Esso_Tank_Wagon`（1940） |
+| 石油のタンク車 | `fluid_03_CSD-556_Tank_Wagon`（1920。値だけを使う。登場年は、石油の産業と同じ 1921 年にした（#1407。ほかの貨車は #1406 で 1900 年）） | 1 | `fluid_04_Esso_Tank_Wagon`（1940） |
 | 長物用の貨車 | `Holzwagen_0`（1880） | 1 | `Plank_waggon_1` |
 | 鋼材の貨車（#1185） | `Stahlwagen_3`（1912〜1980） | 1 | `Stahlwagen_2`（1880〜1940。25t・50km/h）。定員の基にする v0.7.0 の値が無いので、登場年が 1930 に近い方を選んだ。`L*` はどの機関車と組んでも帯（15〜44%）の中 |
 | 混載用の貨車 | `Goods_waggon_1`（1925） | 1 | `RVg-Goods_waggon` |
@@ -159,7 +161,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 線路の車両
 
-[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）・[#250](https://github.com/128-bit-net/pak256/issues/250)（機関車・郵便車・貨車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は `pak256_rail`（`infra/rail/`）。絵はすべて Blender で描いた物（[blender-art.md](blender-art.md)。世代 1 の気動車・付随車・客車は [#761](https://github.com/128-bit-net/pak256/issues/761)、選んだ案は [art-style.md](art-style.md) の 4.11）。pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon`・`steam_loco`・`passenger_coach`・`electric_loco`と、世代 2 の `railcar_2`・`railcar_trailer_2`・`diesel_loco_2`・`passenger_coach_2`・`electric_loco_2`・`emu`・`emu_trailer`・`emu_2`・`emu_trailer_2`）。表を書く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、表（`.yaml`）だけを書く（PNG は `<名前>/blender/render_<名前>.py`。車体の箱は外接の検査と試し描きに使い、道路の車両の道具 `draw_vehicles.py` の箱を組む関数・色の決まりを読んで使う）。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し（役 `role`・積む物 `freight`・動力と音と煙・積んだ絵の有無 `freight_image`・`standards` の行を辞書に書く。項目の意味は `draw_trains.py` の表の上の注釈）、この表に 1 行足す（音を持つ車両は [sound.md](sound.md) の表、訳は `text/`、クレジットは `CREDITS.md` も）。連結の指定（`constraint_prev`）は `couple` が `role` から埋める。検査は辞書と表から期待値を出すので、検査は直さない（登場と引退は `tools/test_vehicle_eras.py`）。例外は連結のすき間の表（`tools/test_vehicle_gap.py` の `JOINT_GAP_PX`）で、線路・狭軌・広軌・路面電車・モノレールの車両を足すときは 1 行足す（値は検査の失敗の文に出る）。客車・付随車・郵便車・貨車を足すときは、収支を出す `tools/lstar.py` の表にも足す。検査は `tools/test_vehicle_rail.py` の `TestRailVehicles`（作り物の辞書で、郵便・貨物が書けることと、壊すと落ちることを `TestRailChecksOnSyntheticSpecs` が確かめる）。
+[#46](https://github.com/128-bit-net/pak256/issues/46)（気動車と付随車）・[#250](https://github.com/128-bit-net/pak256/issues/250)（機関車・郵便車・貨車）。決まりはサイトの [線路の車両](https://128-bit-net.github.io/pak256/spec/vehicle-rail)（元は [site/spec/vehicle-rail.md](../site/spec/vehicle-rail.md)）。線路は `pak256_rail`（`infra/rail/`）。絵はすべて Blender で描いた物（[blender-art.md](blender-art.md)。世代 1 の気動車・付随車・客車は [#761](https://github.com/128-bit-net/pak256/issues/761)、選んだ案は [art-style.md](art-style.md) の 4.11）。pak128 の絵は使っていない。置き場は `objects/vehicle/rail/<名前>/`（`railcar`・`railcar_trailer`・`diesel_loco`・`mail_van`・`coal_wagon`・`log_wagon`・`mixed_wagon`・`steam_loco`・`steam_loco_1900`・`passenger_coach`・`electric_loco`と、世代 2 の `railcar_2`・`railcar_trailer_2`・`diesel_loco_2`・`passenger_coach_2`・`electric_loco_2`・`emu`・`emu_trailer`・`emu_2`・`emu_trailer_2`）。表を書く道具は `objects/vehicle/rail/draw_trains.py`（MIT）で、表（`.yaml`）だけを書く（PNG は `<名前>/blender/render_<名前>.py`。車体の箱は外接の検査と試し描きに使い、道路の車両の道具 `draw_vehicles.py` の箱を組む関数・色の決まりを読んで使う）。直すときはスクリプトの表（`VEHICLES`）を直して流し直す（`python -X utf8 objects/vehicle/rail/draw_trains.py`。Pillow だけで動く）。車両を足すときは `VEHICLES` に 1 件足し（役 `role`・積む物 `freight`・動力と音と煙・積んだ絵の有無 `freight_image`・`standards` の行を辞書に書く。項目の意味は `draw_trains.py` の表の上の注釈）、この表に 1 行足す（音を持つ車両は [sound.md](sound.md) の表、訳は `text/`、クレジットは `CREDITS.md` も）。連結の指定（`constraint_prev`）は `couple` が `role` から埋める。検査は辞書と表から期待値を出すので、検査は直さない（登場と引退は `tools/test_vehicle_eras.py`）。例外は連結のすき間の表（`tools/test_vehicle_gap.py` の `JOINT_GAP_PX`）で、線路・狭軌・広軌・路面電車・モノレールの車両を足すときは 1 行足す（値は検査の失敗の文に出る）。客車・付随車・郵便車・貨車を足すときは、収支を出す `tools/lstar.py` の表にも足す。検査は `tools/test_vehicle_rail.py` の `TestRailVehicles`（作り物の辞書で、郵便・貨物が書けることと、壊すと落ちることを `TestRailChecksOnSyntheticSpecs` が確かめる）。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -168,11 +170,12 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_diesel_loco` | ディーゼル機関車 / Diesel Locomotive | `None` | 13.2m（仮）・2.2m・3.5m | 8 | 0 | 90 | 1000 | 100 | 89 | 26248000 | 176 | 1930 |
 | `pak256_mail_van` | 郵便車 / Mail Van | `Post` | 13.2m（仮）・2.4m・3.4m | 8 | 65 | 112 | 0 | 100 | 26 | 5294000 | 64 | 1900 |
 | `pak256_coal_wagon` | 石炭の貨車 / Coal Wagon | `Kohle` | 8.25m（仮）・2.6m・2.1m | 5 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1900 |
-| `pak256_oil_wagon` | 石油のタンク車 / Tank Wagon | `Oel` | 13.2m（仮）・2.4m・3.3m（胴の上） | 8 | 15 | 70 | 0 | 100 | 7 | 359000 | 7 | 1930 |
+| `pak256_oil_wagon` | 石油のタンク車 / Tank Wagon | `Oel` | 13.2m（仮）・2.4m・3.3m（胴の上） | 8 | 15 | 70 | 0 | 100 | 7 | 359000 | 7 | 1921 |
 | `pak256_log_wagon` | 長物用の貨車 / Log Wagon | `Holz` | 13.2m（仮）・2.2m・2.4m | 8 | 12 | 50 | 0 | 100 | 4 | 258000 | 7 | 1900 |
 | `pak256_steel_wagon` | 鋼材の貨車 / Steel Wagon | `Stahl` | 13.2m（仮）・2.4m・1.44m（両端の板の上。積むと 2.5m） | 8 | 30 | 70 | 0 | 100 | 8 | 490000 | 10 | 1900 |
 | `pak256_mixed_wagon` | 混載用の貨車 / Mixed Goods Wagon | `Moebel` | 13.2m（仮）・2.2m・2.4m | 8 | 20 | 90 | 0 | 100 | 16 | 999000 | 15 | 1900 |
 | `pak256_steam_loco` | 蒸気機関車 / Steam Locomotive | `None` | 16.5m・2.6m・4.5m | 10 | 0 | 112 | 1348 | 95 | 92 | 33722000 | 242 | 1930 |
+| `pak256_steam_loco_1900` | タンク式蒸気機関車 / Tank Locomotive | `None` | 9.9m・2.4m・4.0m | 6 | 0 | 55 | 390 | 85 | 48 | 5147000 | 110 | 1900 |
 | `pak256_electric_loco` | 電気機関車 / Electric Locomotive | `None` | 13.2m・2.4m・5.1m（パンタグラフ込み。画面の高さは ×1.20 で 6.1m 相当） | 8 | 0 | 70 | 1323 | 100 | 102 | 42400000 | 284 | 1930 |
 | `pak256_diesel_loco_2` | ディーゼル機関車 2 形 / Diesel Locomotive Mk II | `None` | 13.2m（仮）・2.2m・3.5m | 8 | 0 | 120 | 1195 | 100 | 101 | 23802000 | 129 | 1960 |
 | `pak256_railcar_2` | 気動車 2 形 / Railcar Mk II | `Passagiere` | 20m・2.8m・3.6m | 12 | 56 | 100 | 400 | 116 | 40 | 11498000 | 132 | 1953 |
@@ -210,6 +213,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
   - **音と煙**: 機関車は気動車と同じ発車の音（`pak256_railcar.wav`。[sound.md](sound.md)）と煙（`pak256_smoke_diesel`。[smoke.md](smoke.md)）。郵便車・貨車は先頭にならないので付けない。
   - **検査**: 辞書の項目から期待値を出す `tools/test_vehicle_rail.py` の `TestRailVehicles`（`test_coupling_follows_the_rules` が連結の決まりを、`test_loco_mail_van_and_wagons` が動力の割り振りを確かめる。積んだ絵は `test_loaded_rows_differ_from_empty_and_from_each_other`）。
   - **ゲームで確かめた結果**は[記録](records/2026-12-02_loco-wagons.md)。
+  - **タンク式蒸気機関車**（[#1407](https://github.com/128-bit-net/pak256/issues/1407)）。1900〜1938 年の炭水車の無い小型の機関車。後ろは石炭庫で、客車・郵便車・貨車を付けられる。
   - **蒸気機関車と客車**（[#668](https://github.com/128-bit-net/pak256/issues/668)。ゲームでの確かめは[記録](records/2026-12-19_steam-loco.md)。方針は [vehicle-eras.md](vehicle-eras.md) の 3.1 の順 1）。登場年は 1930、引退年は 1968（後継はディーゼル機関車 2 形〔1960〕と電気機関車 2 形〔1956〕。現役の間の収支の上限のため。[#751](https://github.com/128-bit-net/pak256/issues/751)）。
     - 蒸気機関車（`style: steam`）は、炭水車を含む 1 両。実物 16.5m（`length` 10）、512 のセル。炭水車を別の車両にすると本体の連結の制約が増えるので 1 両にまとめた。絵は Blender（ボイラー・煙突・蒸気ドーム・運転室・炭水車の石炭・赤い動輪。[art-style.md](art-style.md) の 4.9）で、向きの前後が非対称（煙突側が進む向き。逆向きに走ると炭水車が前になる）。`engine_type: steam`・煙 `pak256_smoke_steam`（[smoke.md](smoke.md)）・音は仮に気動車と同じ（[sound.md](sound.md)）。先頭になれる（連結の指定なし）。値の手本は `RVg-2-4-0`（上の「値の手本」）。
     - 客車（`pak256_passenger_coach`）は、気動車の付随車と同じ大きさ（20m・`length` 12）の濃い緑の客車（絵は Blender。[art-style.md](art-style.md) の 4.11）。前に付けてよい車両は蒸気機関車・客車・ディーゼル機関車・郵便車。付随車の前に蒸気機関車は付けない（付随車は気動車の物）。
@@ -228,11 +232,12 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 路面電車
 
-[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は `infra/tram/` の `pak256_tram_track`・`pak256_tram_depot`（`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は Blender で描いた（[blender-art.md](blender-art.md)・[art-style.md](art-style.md) の 8 章。[#764](https://github.com/128-bit-net/pak256/issues/764)）。pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、表は `objects/vehicle/tram/draw_tram.py`（MIT）が書く。値を直すときは `SPEC`（路面電車）か `SPEC2`（市電）を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。絵は各物の `blender/render_*.py` が書く。検査は `tools/test_vehicle_tram.py` の `TestTram`。
+[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は `infra/tram/` の `pak256_tram_track`・`pak256_tram_depot`（`waytype=tram_track`）。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は Blender で描いた（[blender-art.md](blender-art.md)・[art-style.md](art-style.md) の 8 章。[#764](https://github.com/128-bit-net/pak256/issues/764)）。pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、表は `objects/vehicle/tram/draw_tram.py`（MIT）が書く。値を直すときは `SPEC1900`（初期の路面電車）・`SPEC`（路面電車）・`SPEC2`（市電）を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。絵は各物の `blender/render_*.py` が書く。検査は `tools/test_vehicle_tram.py` の `TestTram`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_tram` | 路面電車 / Tram | `Passagiere` | 12m・2.2m・3.5m | 7 | 72 | 50 | 113 | 110 | 18 | 1308000 | 55 | 1930 |
+| `pak256_tram_1900` | 初期の路面電車 / Early Tram | `Passagiere` | 8.25m・2.0m・3.22m（屋根の肩） | 5 | 44 | 30 | 82 | 90 | 13 | 1110000 | 45 | 1900 |
 | `pak256_city_tram` | 市電 / City Tram | `Passagiere` | 12m・2.2m・3.65m | 7 | 72 | 65 | 141 | 100 | 18 | 1890000 | 65 | 1955 |
 | `pak256_lowfloor_tram_front` | 低床の路面電車（前の車体） / Low-floor Tram (Front Section) | `Passagiere` | 8.25m・2.2m・3.54m | 5 | 60 | 80 | 220 | 100 | 8 | 757000 | 48 | 1995 |
 | `pak256_lowfloor_tram_middle` | 低床の路面電車（中の車体） / Low-floor Tram (Middle Section) | `Passagiere` | 4.95m・2.2m・3.54m | 3 | 32 | 80 | 220 | 100 | 6 | 757000 | 40 | 1995 |
@@ -242,8 +247,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 - **架線**: `engine_type` は `electric`。電化した路面軌道の架線（`pak256_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。同梱していた AMI の架線は約 48px で、[#335](https://github.com/128-bit-net/pak256/issues/335) で自前の架線に替えるまでは舟が線に届かなかった）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
 - **#189 より前の保存データ**（v0.5.0 で確かめた）: 読めるが、架線の無い軌道の上の路面電車はその場で止まり「運行できる経路がありません」と出る。軌道と車庫の前に架線を張ると、車庫に戻さなくても走り出す。
 - **大きさ**: 画面で長さ 79px・幅 22px・高さ 23px（目標 82・22・25）。軌道の中心に描く（`footprint(centered=True)`）。
-- **連結**: `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
-- 煙は書かない。`pak256_tram` に引退年 1963（後継 `pak256_city_tram` の登場 1955 + 8。#679）。発車の音は [sound.md](sound.md)。郵便・貨物の路面電車は無い。曲がりと坂の見え方はサイトの「線路の車両」。
+- **連結**: `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`。`pak256_tram_1900` は自分どうしだけ）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
+- 煙は書かない。`pak256_tram_1900` は 1900〜1935 年（後継 `pak256_tram` の登場 1930 + 5。#1407）。`pak256_tram` に引退年 1963（後継 `pak256_city_tram` の登場 1955 + 8。#679）。発車の音は [sound.md](sound.md)。郵便・貨物の路面電車は無い。曲がりと坂の見え方はサイトの「線路の車両」。
 
 ## 飛行機
 

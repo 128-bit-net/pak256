@@ -30,6 +30,7 @@
 
 | 種類（`waytype`） | 車両（`pak256_` を省く） | 登場年 | 引退年 | 後継 |
 |---|---|---|---|---|
+| 線路（`track`） | `steam_loco_1900` | 1900 | 1938 | `steam_loco` |
 | 線路（`track`） | `steam_loco` | 1930 | 1968 | `diesel_loco_2`・`electric_loco_2` |
 | 線路（`track`） | `diesel_loco` | 1930 | 1968 | `diesel_loco_2` |
 | 線路（`track`） | `diesel_loco_2` | 1960 | なし | — |
@@ -43,7 +44,7 @@
 | 線路（`track`） | `passenger_coach` | 1900 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
 | 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon`（#1406 で 1900 年） | 1900 | なし | — |
-| 線路（`track`） | `oil_wagon` | 1930 | なし | — |
+| 線路（`track`） | `oil_wagon`（#1407 で 1921 年。石油の産業の登場年） | 1921 | なし | — |
 | 道路（`road`） | `bus_1930`（#1290。ボンネット型） | 1930 | 1955 | `bus` |
 | 道路（`road`） | `bus` | 1947 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
@@ -54,6 +55,7 @@
 | 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
 | 道路（`road`） | `steel_truck`（#1185） | 1947 | なし | — |
 | 道路（`road`） | `oil_truck` | 1930 | なし | — |
+| 路面電車（`tram_track`） | `tram_1900` | 1900 | 1935 | `tram` |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |
@@ -267,6 +269,8 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `emu`・`emu_trailer` | 線路の順 4 ③ の世代 2（`emu_2`・`emu_trailer_2`、1971。済。#735） | 世代 2 の登場 + 8 年 = 1979 年（#735） |
 | `diesel_loco` | 線路の順 3（`diesel_loco_2`、1960。済。#698） | 順 3 の登場 + 8 年 = 1968 年（#698） |
 | `steam_loco` | 線路の順 2・3（`electric_loco_2` 1956・`diesel_loco_2` 1960） | 1968 年（#751） |
+| `steam_loco_1900` | `steam_loco`（1930） | 後継の登場 + 8 年 = 1938 年（#1407） |
+| `tram_1900` | `tram`（1930） | 後継の登場 + 5 年 = 1935 年（#1407） |
 | `railcar_2`・`railcar_trailer_2` | 同じ気動車の後継は無い（電車 2 形と機関車 + 客車が受ける） | 1985 年（収支の上限。#751） |
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`steel_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
