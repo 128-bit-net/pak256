@@ -153,6 +153,8 @@ def load_spec(path):
     need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind in TUNNEL_KINDS else set()) | ({"max_length"} if kind in BRIDGE_KINDS else set())
     if kind in CROSSING_KINDS:
         need = {"intro_year"}  # 速さは交わる道の way.json から取る
+    if kind in BRIDGE_KINDS and "max_length" in spec["dat"] and not (type(spec["dat"]["max_length"]) is int and 1 <= spec["dat"]["max_length"] <= 255):
+        die(f"{path}: max_length は 1〜255 の整数（本体は 1 バイトで持ち、0 は無制限）")
     if not need <= set(spec["dat"]):
         die(f"{path}: dat には {'・'.join(sorted(need))} が要る")
     return spec
@@ -253,7 +255,7 @@ def write_dat(ami, env, name, path):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
     if spec["kind"] == "monorail_bridge":
         values["pillar_distance"] = MONO_PILLARS[spec["pillar"]]
-    max_length = values.pop("max_length", None)  # 橋の 1 本の長さの上限（#1364）。AMI の dat に無い行なので、差し替えでなく足す
+    max_length = values.pop("max_length", None) if spec["kind"] in BRIDGE_KINDS else None  # 橋の 1 本の長さの上限（#1364）。AMI の dat に無い行なので、差し替えでなく足す
     text = convert_dat(text, spec["base"], name, values)
     if max_length is not None:
         text = text.replace(f"cell_size={CELL_SIZE}\n", f"cell_size={CELL_SIZE}\nmax_length={max_length}\n", 1)

@@ -158,14 +158,16 @@ class KindTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.load(dict(spec, dat={k: v for k, v in self.DAT.items() if k != "max_length"}))
         self.assertTrue(self.load(spec))
+        for bad in (0, 256, "64"):
+            with self.assertRaises(SystemExit):
+                self.load(dict(spec, dat=dict(self.DAT, max_length=bad)))
 
     def test_monorail_bridge_pillar(self):
         """柱の形は column か gate。pillar_distance は形で決まるので、dat に書くと止まる（#1222）。"""
-        dat = self.DAT
-        base = {"kind": "monorail_bridge", "base": "ami_monorail_straddle_bridge", "dat": dat}
+        base = {"kind": "monorail_bridge", "base": "ami_monorail_straddle_bridge", "dat": self.DAT}
         for pillar in ami_way.MONO_PILLARS:
             self.assertTrue(self.load(dict(base, pillar=pillar)))
-        for bad in (base, dict(base, pillar="box"), dict(base, pillar="gate", dat=dict(dat, pillar_distance=2))):
+        for bad in (base, dict(base, pillar="box"), dict(base, pillar="gate", dat=dict(self.DAT, pillar_distance=2))):
             with self.assertRaises(SystemExit):
                 self.load(bad)
 
@@ -1144,6 +1146,22 @@ class ResumeTest(unittest.TestCase):
             ami_way.write_dat("ami", {}, "pak256_b", self.found["pak256_b"])
         with open(dat, encoding="utf-8") as f:
             self.assertEqual(f.read(), "前の dat")
+
+    def test_write_dat_adds_bridge_max_length(self):
+        """橋の max_length は AMI の dat に無いので、write_dat が行を足す（#1364）。"""
+        folder = os.path.join(self.root, "pak256_bridge")
+        os.mkdir(folder)
+        spec = {"kind": "bridge", "base": "ami_x", "drop": 4, "pier_box": [1, 1],
+                "dat": {"intro_year": 1900, "topspeed": 1, "cost": 1, "maintenance": 1, "max_length": 64}}
+        path = os.path.join(folder, "way.json")
+        self.write(path, json.dumps(spec))
+        text = "obj=bridge\nintro_year=1\ntopspeed=1\ncost=1\nmaintenance=1\npillar_distance=2\n"
+        with mock.patch.object(ami_way, "ami_dat_text", return_value=text), mock.patch("sys.stdout", new_callable=io.StringIO), mock.patch.object(ami_way, "ROOT", self.root), \
+                mock.patch.object(ami_way.ami_way_hooks, "bridge_front", side_effect=lambda t: t), \
+                mock.patch.object(ami_way.ami_way_hooks, "canal_deck_dat", side_effect=lambda t, kind: t):
+            ami_way.write_dat("ami", {}, "pak256_bridge", path)
+        with open(os.path.join(folder, "pak256_bridge.dat"), encoding="utf-8") as f:
+            self.assertIn("\nmax_length=64\n", f.read())
 
     def test_select_by_kind(self):
         self.assertEqual(ami_way.select([], self.found, "road,depot"), ["pak256_b", "pak256_d"])
