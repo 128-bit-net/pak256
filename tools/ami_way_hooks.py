@@ -161,6 +161,43 @@ LEVEL_KINDS = MONO_KINDS  # 描いた後に、シート全体の灰色の段を�
 DECK_KINDS = ("elevated", "bridge", "tunnel", "road_elevated", "road_bridge", "road_tunnel", "canal_tunnel", "canal_elevated", "canal_bridge")
 
 
+CLOSE_ROW = 8  # 架線の近い斜めのコマを置く行（AMI の並びの下に足す。#1417）。列は奥の close1・close2、手前の close1・close2
+# 近い斜めは、向かい合う 2 本の斜めを 1 升に描く: close1 = 北西と南東、close2 = 北東と南西（本体の obj/wayobj.cc の calc_image）
+CLOSE_PAIRS = {"close1": ("nw", "se"), "close2": ("ne", "sw")}
+
+
+def close_diagonal_dat(text, name):
+    """架線の dat に、近い斜めの絵の行（backdiagonal[close1] など）を足す（#1417）。本体は、近い斜めの 2 本が通る 4 方向の升で
+    この絵が無いと、十字の架線を描く。AMI の dat は持たないので、斜めの絵を組み合わせた行 CLOSE_ROW を指す。"""
+    offsets = set(re.findall(r"^(?:back|front)diagonal\[(?:sw|nw|ne|se)\]=\S+?\.\d+\.\d+(,\S+)$", text, re.M))
+    if len(offsets) != 1:
+        raise ValueError(f"架線の dat の斜めの絵の位置が 1 つに決まらない: {sorted(offsets)}")
+    offset = offsets.pop()
+    columns = iter(range(4))
+    lines = [f"{side}diagonal[{key}]={name}.{CLOSE_ROW}.{next(columns)}{offset}" for side in ("back", "front") for key in CLOSE_PAIRS]
+    return text.rstrip("\n") + "\n" + "\n".join(lines) + "\n"
+
+
+def close_diagonal_sheet(rgb, cells, size=512, clear=(231, 255, 255)):
+    """rgb（シートの画素）の行 CLOSE_ROW に、向かい合う斜めのコマを重ねた近い斜めのコマを置いた配列を返す（#1417）。
+    cells は {("back" か "front", 向き): (行, 列)}。何度掛けても同じ絵になる。"""
+    import numpy as np
+
+    out = np.full((max(rgb.shape[0], (CLOSE_ROW + 1) * size), rgb.shape[1], 3), clear, np.uint8)
+    out[:rgb.shape[0]] = rgb
+    column = 0
+    for side in ("back", "front"):
+        for first, second in CLOSE_PAIRS.values():
+            (r1, c1), (r2, c2) = cells[side, first], cells[side, second]
+            cell = rgb[r1 * size:(r1 + 1) * size, c1 * size:(c1 + 1) * size].copy()
+            over = rgb[r2 * size:(r2 + 1) * size, c2 * size:(c2 + 1) * size]
+            drawn = (over != clear).any(axis=2)
+            cell[drawn] = over[drawn]
+            out[CLOSE_ROW * size:(CLOSE_ROW + 1) * size, column * size:(column + 1) * size] = cell
+            column += 1
+    return out
+
+
 def level_track(rgb, clear=(231, 255, 255)):
     """砂利の線路の絵の灰色をそろえる（#954）。greys.level_steps の後に残る赤紫（赤だけが緑より 1 段上で、青が緑以上）の画素の緑を、赤の段まで上げる。
     砂利は石 1 個ごとに明るさと色味が違うので、差を 8 段に丸めるだけでは、差が境の近くの石が赤紫に寄る。さびや木の茶色（青が緑より下）は変えない。"""
