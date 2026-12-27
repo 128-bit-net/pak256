@@ -42,7 +42,7 @@ VEHICLES = [
         "real_length_m": 30.0, "width_m": 7.0,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Passagiere", "payload": 310, "power": 510, "speed": 26, "gear": 200,
-        "weight": 345, "cost": 1507848, "runningcost": 676, "fixed_cost": 200, "intro_year": 1930, "retire_year": 1958,
+        "weight": 345, "cost": 1507848, "runningcost": 676, "fixed_cost": 200, "intro_year": 1900, "retire_year": 1958,
         "hull_z": 1.6,
         "house": [
             (0.30, 0.86, 0.80, 1.6, 4.0),
@@ -57,7 +57,7 @@ VEHICLES = [
         "real_length_m": 36.0, "width_m": 8.0,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
         "freight": "Kohle", "payload": 200, "power": 3800, "speed": 20, "gear": 100,
-        "weight": 680, "cost": 3438700, "runningcost": 764, "intro_year": 1930,
+        "weight": 680, "cost": 3438700, "runningcost": 764, "intro_year": 1900,
         "hull_z": 1.8,
         "hold": (0.16, 0.72, 0.74),  # 積んだ絵（freightimage）は倉の石炭・鉄鉱石の山
         "house": [
