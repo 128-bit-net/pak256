@@ -15,10 +15,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_steel as T  # noqa: E402
 from parts_steel import F, O, Z0, mix, nz, rad, site, smooth  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 768
 ORIGIN_Y = 320
 S = 79.2
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (S / 2, S / 2, 3, 3)
 PIT = (25.0, 47.6, 21.0, 22.6)        # 穴の中心と半径
 LANES = (("y", 51.8, 20.0, S + 2), ("x", 60.9, 50.0, S + 2), ("x", 20.0, 6.0, 56.0), ("y", 60.8, 33.0, 40.0))      # ダンプの通り道
@@ -61,6 +63,7 @@ def height(x, y):
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("iron_mine", S / 2, S / 2)
     m = T.steel_mats(P)
     snow = variant == "winter"
@@ -103,6 +106,7 @@ def build(variant):
     camp(k, P, m)
     k.flush()
     bpy.context.scene["tile_ground_z"] = Z0      # 穴は地面より下なので、タイル番号は地面で決める（common.render_tile_ids）
+    turn_site(P, layout)
     return P
 
 

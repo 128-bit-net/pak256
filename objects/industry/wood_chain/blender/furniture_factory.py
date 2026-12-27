@@ -19,9 +19,11 @@ from parts_industry import work_lamp  # noqa: E402
 from parts_industrial import plate, roof_sheet  # noqa: E402
 from parts_town_a import tri_wall, ventilator  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 512
 ORIGIN_Y = 256
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (S / 2, S / 2, 2, 2)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
 
 LIT_SAW = {2: "warm_dim", 3: "warm_dim"}                       # のこぎり屋根のガラス（奥からの番号）。操業している区画
@@ -31,12 +33,14 @@ LIT_OFFICE = {("+y", 1, 1): "warm", ("+y", 1, 2): "warm", ("+y", 1, 3): "warm_di
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("furniture_factory", S / 2, S / 2)
     m = F.common_mats(P)
     materials(P, m)
     if variant == "winter":
         F.winter(P, m, ("yard",))
     draw(P, m)
+    turn_site(P, layout)
     return P
 
 

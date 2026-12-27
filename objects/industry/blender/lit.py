@@ -24,7 +24,7 @@ KEEP_DIFF = 8       # 配置 0 を描き直した絵と今の絵の、画素の�
 KEEP_PIXELS = 200   # 許す差を超えてよい画素の数
 
 
-def render_layouts(model, work, n, site_origin, blender=None, level=None, anim=None, layouts=1, keep=None):
+def render_layouts(model, work, n, site_origin, blender=None, level=None, anim=None, layouts=1, keep=None, after=None):
     """向きが layouts 通りの物の 1 枚のシート。配置 0〜layouts-1 の render_seasons を縦に並べる（塊の順と行は industry_art.block_rows）。
     keep（今コミットしてある PNG のパス）があれば、配置 0 の塊はその画素のままにする（GPU の描画は描くたびに 1 段ほど揺れるので）。
     描き直した配置 0 との差が KEEP_DIFF を超える画素があれば止まる（モデルの配置 0 の形が変わっている）。"""
@@ -32,6 +32,8 @@ def render_layouts(model, work, n, site_origin, blender=None, level=None, anim=N
     for layout in range(layouts):
         tiles = anim and {**anim, "tiles": industry_art.anim_tiles({"w": n, "anim": anim}, layout)}
         blocks.append(render_seasons(model, work, n, site_origin, blender, level, tiles, layout))
+        if after:
+            after(blocks[-1])
     if keep:
         blocks[0] = keep_block(blocks[0], keep)
     out = Image.new("RGBA", (blocks[0].width, sum(b.height for b in blocks)), (0, 0, 0, 0))

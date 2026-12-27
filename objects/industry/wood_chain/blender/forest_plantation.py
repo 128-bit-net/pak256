@@ -18,9 +18,11 @@ import parts_forest as F  # noqa: E402
 from parts_forest import SITE, Z0, Mesh, rgb, tint  # noqa: E402
 from parts_industry import site, snow_mat  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 768
 ORIGIN_Y = 320
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (SITE / 2, SITE / 2, 3, 3)
 
 SOIL = rgb(134, 112, 80)
@@ -133,6 +135,7 @@ def layout(P, mats, snow):
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("forest", SITE / 2, SITE / 2)
     winter = variant == "winter"
 
@@ -152,4 +155,5 @@ def build(variant):
     else:
         m["ground"] = F.vc_mat("ground", rough=0.96, spec=0.08, noise=(3.0, 0.08), bump=(9.0, 0.35), P=P)
     layout(P, m, snow_mat(P, "fp_snow", drift=True) if winter else None)
+    turn_site(P, layout)
     return P

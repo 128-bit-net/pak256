@@ -12,10 +12,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_steel as T  # noqa: E402
 from parts_steel import F, O, Z0, site  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 1024
 ORIGIN_Y = 640
 S = 105.6
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (S / 2, S / 2, 4, 4)
 LANES = (("x", 81.0, 36.0, 104.0), ("x", 61.0, 84.0, S + 2), ("y", 90.5, 44.0, 64.0), ("x", 45.2, 34.0, 100.0))      # 構内の車の通り道
 BF = ((19.5, 19.6), (72.3, 19.6))                  # 高炉の中心
@@ -23,6 +25,7 @@ STACKS = tuple((24.0, 55.6 + 9.6 * i, 30.5) for i in range(5))     # 平炉の�
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("steel_mill", S / 2, S / 2)
     m = T.steel_mats(P)
     m["yard"] = F.ground("sm_yard", (0.265, 0.245, 0.220), P, panel=(8.8, 8.8), var=0.03, joint=0.90, dirt=(0.150, 0.092, 0.070), noise_=(1.6, 0.09), big=0.09, blobs=[
@@ -43,6 +46,7 @@ def build(variant):
     stock(k, P, m)
     products(k, P, m)
     k.flush()
+    turn_site(P, layout)
     return P
 
 

@@ -11,9 +11,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_old_store as Q  # noqa: E402
 from parts_old_store import F, N, O, T, S, Z0, Kit, site  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 512
 ORIGIN_Y = 288
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (S / 2, S / 2, 2, 2)
 LANES = (("y", 45.6, 20.5, S + 2),)                 # 箱馬車の通り道（歩道から荷台の前へ）
 X0, X1, Y0, Y1, U, H = 2.6, 35.4, 24.0, 42.4, 6.56, 8.9
@@ -21,6 +23,7 @@ KERB = 44.0
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("furniture_store_b", S / 2, S / 2)
     m = Q.mats(P, "oa_")
     m["setts"] = F.ground("oa_setts", (0.255, 0.232, 0.200), P, panel=(1.1, 1.1), var=0.08, joint=0.78, dirt=(0.150, 0.130, 0.105), noise_=(2.4, 0.07), blobs=[(45, 24, 7, 5, 0.45)])
@@ -45,6 +48,7 @@ def build(variant):
     street(k, P, m)
     yard(k, P, m)
     k.flush()
+    turn_site(P, layout)
     return P
 
 

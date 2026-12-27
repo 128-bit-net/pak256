@@ -53,9 +53,10 @@ def main(name, tiles, argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", name), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheet = lit.render_seasons(os.path.join(HERE, f"{name}.py"), a.work, tiles, ORIGINS[name], a.blender,
-                               level=lambda img: finish(img, name))
-    sheet.save(os.path.join(OUT, f"{name}.png"), optimize=True)
+    png = os.path.join(OUT, f"{name}.png")
+    sheet = lit.render_layouts(os.path.join(HERE, f"{name}.py"), a.work, tiles, ORIGINS[name], a.blender,
+                               level=lambda img: finish(img, name), layouts=4, keep=png)
+    sheet.save(png, optimize=True)  # 配置ごとの塊
     print(f"[{name}] {name}.png を書いた", flush=True)
 
 

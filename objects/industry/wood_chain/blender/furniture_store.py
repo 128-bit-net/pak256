@@ -20,11 +20,13 @@ from parts import light_inside  # noqa: E402
 from parts_industrial import gable, plate, roof_sheet, wall_sheet  # noqa: E402
 from parts_town_a import ventilator  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 512
 ORIGIN_Y = 256
 # 動き（#1018）: 季節だけの名前がコマ 0、_p1〜_p3 がコマ 1〜3、_base は動く部品（屋上の空調の羽根）の無い絵
-VARIANTS = ("summer", "summer_base", "summer_p1", "summer_p2", "summer_p3",
-            "winter", "winter_base", "winter_p1", "winter_p2", "winter_p3")
+VARIANTS = turned_variants(("summer", "summer_base", "summer_p1", "summer_p2", "summer_p3",
+            "winter", "winter_base", "winter_p1", "winter_p2", "winter_p3"))   # 配置 1〜3 は末尾に _1〜_3
 PHASES = 4
 FAN_W = 0.18            # 空調の羽根（中心を通る 1 本の板）の幅
 TILES = (S / 2, S / 2, 2, 2)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
@@ -35,6 +37,7 @@ X_DOOR = (19.0, 27.0)   # 入口のひさしの下（冬に雪の無い所）
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     season, _, part = variant.partition("_")
     phase = None if part == "base" else int(part[1:] or 0)
     P = site("furniture_store", S / 2, S / 2)
@@ -43,6 +46,7 @@ def build(variant):
     if season == "winter":
         F.winter(P, m, ("yard", "asphalt", "paving"), (("unit", 0.95), ("van", 0.95), *((f"car{i}", 0.96) for i in range(6)), ("carglass", 0.55)))
     draw(P, m, phase)
+    turn_site(P, layout)
     return P
 
 
