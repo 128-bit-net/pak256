@@ -5,8 +5,6 @@
 local pl = player_x(0), pub = player_x(1);
 local out = "";
 local flat = {};  // 鍵 → "形|理由"（坂・斜めに置けず形が欠けた物）
-local DEPOT_MO = {road = mo_depot_road, track = mo_depot_rail, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail,
-                  maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, water = mo_depot_water, air = mo_depot_air};
 // 路面軌道の way は、タイルの上では track の way として読む（本体の tram_track は track_wt の system_type 7）
 local WT = {road = wt_road, track = wt_rail, tram_track = wt_rail, monorail_track = wt_monorail, maglev_track = wt_maglev,
             narrowgauge_track = wt_narrowgauge, water = wt_water, air = wt_air};
@@ -89,62 +87,6 @@ function lay_path(d, wt, elev, x, y) {
   return {why = null, shape = "直線と斜め|" + e, tiles = flat_part};
 }
 
-function check_way(key, n, wt, elev, under, x, y) {
-  local d = way_of(n);
-  if (d == null) return "desc が無い";
-  if (wt == "power") {  // 送電線は way でなく、名前も script から読めない。敷いた升にあるかだけを見る
-    local e = line(d, x, y, x + 10, y);
-    if (e != null) return "build_way: " + e;
-    return at(x + 4, y).find_object(mo_powerline) != null ? null : "送電線が無い";
-  }
-  if (under != null) {  // 上に重ねる併用軌道は、下の道の上に敷く
-    local u = way_of(under);
-    local e = line(u, x, y, x + 8, y);
-    if (e != null) return "下の道: " + e;
-    e = line(d, x, y, x + 8, y);
-    if (e != null) return "build_way: " + e;
-    return expect(at(x + 4, y).get_way(WT[wt]), n);
-  }
-  local p = lay_path(d, WT[wt], elev, x, y);
-  if (p.why == null && p.shape != null) flat[key] <- p.shape;
-  return p.why;
-}
-
-// 川は道具 tool_build_way で公共が敷く（直線だけ）
-function check_river(n, x, y) {
-  local e = err(command_x(tool_build_way).work(pub, c(x, y), c(x + 9, y), n));
-  if (e != null) return "build_way: " + e;
-  return expect(at(x + 4, y).get_way(wt_water), n);
-}
-
-function check_wayobj(key, n, wt, electric, carrier, x, y) {
-  local d = wayobj_desc_x(n);
-  if (!d.is_valid()) return "desc が無い";
-  local cd = way_of(carrier);
-  if (cd == null) return "載せる道 " + carrier + " が無い";
-  local p = lay_path(cd, WT[wt], false, x, y);
-  if (p.why != null) return "carrier: " + p.why;
-  local a = p.tiles[0], b = p.tiles[p.tiles.len() - 1];
-  local we = err(command_x.build_wayobj(pl, g(x + a[0], y + a[1]), g(x + b[0], y + b[1]), d));
-  if (we != null) return "build_wayobj: " + we;
-  foreach (q in p.tiles) {
-    local got = name_of(at(x + q[0], y + q[1]).find_object(mo_wayobj));
-    if (got != n) return "升 " + q[0] + "," + q[1] + " は " + got;
-  }
-  local el = at(x + 1, y).get_way(WT[wt]).is_electrified();
-  if (el != electric) return electric ? "電化されていない" : "電化されている";
-  if (p.shape != null) flat[key] <- p.shape;
-  return null;
-}
-
-function check_bridge(n, x, y) {
-  local d = bridge_desc_x(n);
-  if (!d.is_valid()) return "desc が無い";
-  local e = err(command_x.build_bridge(pl, c(x + 1, y), c(x + 7, y), d));
-  if (e != null) return "build_bridge: " + e;
-  return expect(at(x + 1, y).find_object(mo_bridge), n);
-}
-
 function check_tunnel(n, x, y) {
   if (!tunnel_desc_x(n).is_valid()) return "desc が無い";
   for (local k = 3; k <= 5; k++) for (local h = 0; h < 2; h++) {
@@ -157,32 +99,6 @@ function check_tunnel(n, x, y) {
   e = err(command_x(tool_build_tunnel).work(pl, c(x + 2, y), n));
   if (e != null) return "build_tunnel: " + e;
   return expect(at(x + 2, y).find_object(mo_tunnel), n);
-}
-
-function check_depot(n, wt, carrier, x, y) {
-  local d = building_of(n);
-  if (d == null) return "desc が無い";
-  local e = line(way_of(carrier), x, y, x + 6, y);
-  if (e != null) return "build_way: " + e;
-  e = err(command_x.build_depot(pl, c(x, y), d));
-  if (e != null) return "build_depot: " + e;
-  return expect(at(x, y).find_object(DEPOT_MO[wt]), n);
-}
-
-// 停留所: ns なら南北の道に建てる。途中の升に建たなければ（空港の停留所など）道の端の升
-function check_stop(n, carrier, x, y, ns) {
-  local d = building_of(n);
-  if (d == null) return "desc が無い";
-  local len = 6;
-  local e = line(way_of(carrier), x, y, ns ? x : x + len, ns ? y + len : y);
-  if (e != null) return "build_way: " + e;
-  local mid = ns ? c(x, y + 3) : c(x + 3, y);
-  local end = ns ? c(x, y + len) : c(x + len, y);
-  e = err(command_x.build_station(pl, mid, d));
-  local p = mid;
-  if (e != null) { e = err(command_x.build_station(pl, end, d)); p = end; }
-  if (e != null) return "build_station: " + e;
-  return expect(at(p.x, p.y).find_object(mo_building), n);
 }
 
 // 駅の付属の建物: 運び手の道の行き止まりに停留所を建て、その東隣に建てる
@@ -225,13 +141,6 @@ function check_extension(n, carrier, stop, x, y, ribi, w, h, bay) {
   return expect(at(mx, my).find_object(mo_depot_air), bay);
 }
 
-// 街の建物・名所・役場・本社: 1 文字目は気候の制限を外す、2 文字目は向き
-function check_house(n, x, y, rot) {
-  local e = err(command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n));
-  if (e != null) return "build_house: " + e;
-  return expect(at(x, y).find_object(mo_building), n);
-}
-
 function check_factory(n, x, y) {
   local e = err(command_x(tool_build_factory).work(pl, c(x, y), "1050," + n));
   if (e != null) return "build_factory: " + e;
@@ -272,32 +181,6 @@ function check_terrain(nr, x, y) {
   if (e != null) return e;
   local got = square_x(x + 4, y + 4).get_climate();
   return got == nr ? null : "気候が " + got + "（要るのは " + nr + "）";
-}
-
-function check_sign(n, wt, carrier, x, y) {
-  local sd = null;
-  foreach (s in sign_desc_x.get_available_signs(WT[wt])) if (s.get_name() == n) sd = s;
-  if (sd == null) return "desc が無い";
-  local e = line(way_of(carrier), x, y, x + 5, y);
-  if (e != null) return "build_way: " + e;
-  e = err(command_x.build_sign_at(pl, c(x + 2, y), sd));
-  if (e != null) return "build_sign_at: " + e;
-  local t = at(x + 2, y);
-  local o = t.find_object(mo_roadsign);
-  if (o == null) o = t.find_object(mo_signal);
-  return expect(o, n);
-}
-
-// 踏切: 1 本目の道を東西、2 本目の道を南北に横切らせて、交わる升の両方が踏切か
-function check_crossing(a_way, a_wt, b_way, b_wt, x, y) {
-  local a = way_of(a_way), b = way_of(b_way);
-  if (a == null || b == null) return "道の desc が無い";
-  local e = line(a, x, y + 1, x + 5, y + 1);
-  if (e == null) e = line(b, x + 2, y, x + 2, y + 2);
-  if (e != null) return "build_way: " + e;
-  local t = at(x + 2, y + 1), p = t.get_way(WT[a_wt]), q = t.get_way(WT[b_wt]);
-  if (p == null || q == null) return "道が無い";
-  return p.is_crossing() && q.is_crossing() ? null : "踏切になっていない";
 }
 
 // ---- 港と岸壁: 升の南に海を掘る。北の岸（坂）に桟橋など、南の平らな岸に岸壁
