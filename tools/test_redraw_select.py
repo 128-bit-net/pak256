@@ -494,7 +494,38 @@ class ContentTest(TempRepo):
             with self.subTest(source=source):
                 self.assertEqual(self.picked(RENDER_A, source), [RENDER_A])
 
-    def test_new_or_deleted_requirements_selects_everything(self):
+    def test_continuation_in_requirements_is_not_compared(self):
+        source = "PyYAML==6.0.4 \\\n    --hash=x\n"
+        self.put("tools/requirements.txt", source)
+        self.commit()
+        self.assertEqual(self.picked("tools/requirements.txt", "# x\n" + source), [RENDER_A, RENDER_B])
+
+    def test_broken_py_is_not_the_same(self):
+        self.put(RENDER_A, "(\n")
+        self.commit()
+        self.assertFalse(S.content_same(self.root, "HEAD", RENDER_A, S.code_shape))
+
+    def test_comment_in_one_kind_does_not_select_the_kind(self):
+        split = "objects/city/town_buildings/blender/render_buildings.py"
+        folder = os.path.dirname(split)
+        self.put(split, 'KEYS = ("house", "shop")\n')
+        for key in ("house", "shop"):
+            self.put(f"{folder}/{key}.py", "x = 1\n")
+            self.put(f"{os.path.dirname(folder)}/{key}.png", "old")
+        self.commit()
+        self.put(f"{folder}/shop.py", "# x\nx = 1\n")
+        self.put(f"{os.path.dirname(folder)}/house.png", "new")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            got = R.pick_changed(self.root, (split,), "HEAD")
+        self.assertEqual(got, [f"{split}:house"], out.getvalue())
+
+    def test_new_requirements_selects_everything(self):
+        os.remove(os.path.join(self.root, "tools/requirements.txt"))
+        self.commit()
+        self.assertEqual(self.picked("tools/requirements.txt", self.REQUIREMENTS), [RENDER_A, RENDER_B])
+
+    def test_deleted_requirements_selects_everything(self):
         os.remove(os.path.join(self.root, "tools/requirements.txt"))
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(R.pick_changed(self.root, (RENDER_A, RENDER_B), "HEAD"), [RENDER_A, RENDER_B])

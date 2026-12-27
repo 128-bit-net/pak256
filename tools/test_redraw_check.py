@@ -669,6 +669,15 @@ class InfraTest(TempRepo):
         self.assertIn("インフラは確かめていない", note)
         self.assertIn("2 個: pak256_a pak256_b", note)
 
+    def test_a_comment_in_a_tool_draws_no_infra(self):
+        # コメントだけの変更では、インフラも選ばない（#1396）
+        self.put("tools/ami_way_surface.py", "x = 1\n")
+        self.commit()
+        self.put("tools/ami_way_surface.py", "# コメント\nx = 1\n")
+        self.assertIsNone(R.infra_note(self.root, "HEAD"))
+        code, out = self.run_infra(changed=True, base="HEAD")
+        self.assertEqual((code, self.drawn), (0, []), out)
+
     def test_note_drops_objects_already_drawn(self):
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
         self.put("infra/ami.env", "AMI_COMMIT=" + "1" * 40 + "\n")

@@ -98,6 +98,16 @@ class SceneTest(TempRepo):
         self.put(LAYOUT, "W = 2\n")
         self.assertIn("Blender の外で読む", self.why())
 
+    def test_a_comment_in_a_drawing_file_is_not_drawn(self):
+        # コメントだけの変更は、描き方の変更にも数えない（#1396）
+        self.put(".gitignore", "build/\n")
+        self.put("tools/blender/device.py", "X = 1\n")
+        self.commit()
+        self.put("tools/blender/device.py", "# x\nX = 1\n")
+        self.assertIsNone(self.why())
+        self.put("tools/blender/device.py", "X = 2\n")
+        self.assertIn("描き方のファイル", self.why())
+
     def test_the_render_script_itself_is_drawn(self):
         self.put(RENDER, "import os\n# x\nMODEL = 'm.py'\n")
         self.assertIsNotNone(self.why())

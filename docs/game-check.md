@@ -906,17 +906,17 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 `tools/blender/common.py`・`tools/lights.py` のような共通のファイルを直すと、`redraw_check.py --blender --changed` は使っている物を全部選ぶ。足した処理を呼ばない物も選ぶので、本数が多いときは、次の手順で人が変更を読んで省く。選び方そのものは [layout.md](layout.md) の「使う絵だけを自動で選ぶ」。コメント・説明文だけの変更は、道具が数えないので、この手順は要らない。
 
-1. 基点との差（`git diff <基点> -- tools`）を読み、変わった関数と、それを呼ぶ条件を書き出す。
+1. 基点との差（`git diff <基点> -- tools objects infra config`）を読み、変わった関数と、それを呼ぶ条件を書き出す。描くスクリプト（`render_*.py`）とモデルの中の後の加工も差に入る。
 2. 場面の比べで理由を見る: `python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base <基点>`。「場面が基点と同じなので描かない」の物は、そのまま省ける。
-3. 「描く」の理由が、描き方の関数（`common.py の描く設定・描き出しの関数が変わった`）や「Blender の外で読むファイル」の物は、道具が場面の値を比べる前に打ち切っている。値だけは、下のスクリプトを `work/scene_values.py`（git 管理外）に置いて比べる。CPU だけで動き、GPU は使わない。
+3. 出る理由は、最初に当たった 1 つだけ。描き方の関数（`common.py の描く設定・描き出しの関数が変わった`）や「Blender の外で読むファイル」の理由の物は、道具が場面の値を比べる前に打ち切っていて、ほかの理由があっても出ない。値と、その物に関わる変わったファイルの全部は、下のスクリプトを `work/scene_values.py`（git 管理外）に置いて比べる。CPU だけで動き、GPU は使わない。
 4. 次の両方がそろった物だけを省く。
-   - 「描く」になった理由が、**その物から呼ばれない処理の変更だけ**。呼ぶかは、描くスクリプトとモデルを読んで確かめる（`git grep` で関数名を引き、呼ぶ条件も見る。例: `render_glow_mask` は、場面に灯りの目印がある物だけが通る）。
+   - スクリプトの出す「関わる変更」の**全部**が、**その物から呼ばれない処理の変更**。呼ぶかは、描くスクリプトとモデルを読んで確かめる（`git grep` で関数名を引き、呼ぶ条件も見る。例: `render_glow_mask` は、場面に淡い光の目印（`glow_point`）がある物だけが通る）。
    - **場面の値の違いが 0**。
 5. 確かめられない物は描く。省いた単位と、その根拠を記録に残す。
 
-**この手順で省けない変更**: 場面を作った後で画素を加工する処理（`greys.py`・`post.py` などの後の処理）。場面の値に出ないので、値の違いが 0 でも絵は変わりうる。`common.py` の描き出しの関数の中の変更も値に出ないので、4 の「呼ばれない」を読んで確かめる。
+**この手順で省けない変更**: 場面を作った後で画素を加工する処理（`greys.py`・`post.py` などの後の処理と、描くスクリプトの中の加工）の、その物が通る変更。場面の値に出ないので、値の違いが 0 でも絵は変わりうる。`.py` 以外（絵・表・dat・json）の変更と、消えたモデルがある物も省かない（スクリプトは「描く」と出す）。`common.py` の描き出しの関数の中の変更も値に出ないので、4 の「呼ばれない」を読んで確かめる。
 
-`work/scene_values.py`（`python -X utf8 work/scene_values.py <基点> <描くスクリプト>…`。2026-12-27 に `v0.22.0` を基点に `render_emu.py` で流した。1 本で約 1 分、うち Blender の枠の待ちを含む。街の建物の種と、モデルが見つからない物は「描く」にする）:
+`work/scene_values.py`（`python -X utf8 work/scene_values.py <基点> <描くスクリプト>…`。2026-12-27 に `v0.22.0` を基点に `render_emu.py` で流した。1 本で約 1 分、うち Blender の枠の待ちを含む。街の建物の種、モデルが見つからない物、消えたファイルや `.py` 以外の変更がある物は「描く」にする）:
 
 ```python
 import sys
@@ -928,7 +928,13 @@ base, units = sys.argv[1], sys.argv[2:]
 scene = S.Scene(".", R.BLENDER_SCRIPTS, lambda s: R.split_keys(".", s), base)
 for unit in units:
     script, _, kind = unit.partition(":")
-    models = sorted(p for p in scene.graph.closure(script) if S.is_model(".", p))
+    closure = scene.graph.closure(script)
+    changed = scene.relevant(script, closure)
+    print(f"{unit}: 関わる変更: {' '.join(changed) or '無し'}")
+    if any(scene.lost(p) or not p.endswith(".py") for p in changed):
+        print(f"{unit}: 消えたファイルか .py 以外が変わった（描く）")
+        continue
+    models = sorted(p for p in closure if S.is_model(".", p))
     if kind or not models:
         print(f"{unit}: 比べられない（描く）")
         continue
