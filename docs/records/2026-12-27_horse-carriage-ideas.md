@@ -1,7 +1,7 @@
 # 馬と、乗合馬車・荷馬車の見本（2026-12-27）
 
 [#1327](https://github.com/128-bit-net/pak256/issues/1327)（親 [#1325](https://github.com/128-bit-net/pak256/issues/1325)）。1900 年から遊べるようにするための、道路の馬車 2 つの見本を Blender で描いた。作るかどうかと、どの姿勢にするかは、まだ選んでいない。今の絵・表・道具・ほかの文書は変えていない。
-> この見本の後、歩く姿勢の 2 台を本番にした（[#1410](https://github.com/128-bit-net/pak256/issues/1410)）。本番の形は `tools/blender/horse_parts.py`・`carriage_parts.py` と `objects/vehicle/road/horse_*/`。下は見本の時点の記録。
+> この見本の後、歩く姿勢の 2 台を本番にした（[#1410](https://github.com/128-bit-net/pak256/issues/1410)）。本番の形は `tools/blender/horse_parts.py`・`carriage_parts.py` と `objects/vehicle/road/horse_*/`。下は見本の時点の記録。 本番の馬車をゲームで走らせると、走行中の速さの読み値が最高速の 12km/h を超えて 16 まで揺れることがあった（理由は調べていない）。
 
 
 - 描いた所: クラウドの Claude Code（Blender 4.5 の bpy、CPU 4 コア）。カメラ・光・縮め方・会社の色・灯りは、今の道路の車両の道具のまま。元にした main は `7457079`。

@@ -397,7 +397,7 @@ VEHICLES = [
         "real_length_m": 8.0, "width_m": 2.0, "standards": "乗合馬車",
         "target_px": (68, 18, 19), "length": 6, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Passagiere", "payload": 20, "power": 6, "speed": 12, "gear": 100,
-        "weight": 1, "cost": 80000, "runningcost": 21, "intro_year": 1900, "retire_year": 1916,
+        "weight": 1, "cost": 80000, "runningcost": 21, "intro_year": 1900, "retire_year": 1920,
         "boxes_rows": OMNIBUS_PARTS,
         "player_body": True,  # 窓の下の胴を会社の色1 にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（horse_omnibus/blender/render_horse_omnibus.py）
