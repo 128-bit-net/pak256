@@ -21,7 +21,7 @@ from parts import M_dark, bmat, flat_shade_caps, slab, snow_cap, snow_mat, wbox
 CELL = 256
 ORIGIN_Y = 192
 PHASES = 4              # 冷却塔の羽根の回るコマ数（3 枚羽根なので 30° ずつ 4 コマで 1 周と同じに見える）
-VARIANTS = turns.variants(tuple(f"{s}_p{p}" for s in ("summer", "winter") for p in range(PHASES)))   # 季節 x 羽根のコマ。<名前>_<配置の番号>（使うのは 0〜3）
+VARIANTS = turns.variants(("summer_p0", "summer_p1", "summer_p2", "summer_p3", "winter_p0", "winter_p1", "winter_p2", "winter_p3"))   # 季節 x 羽根のコマ。<名前>_<配置の番号>（使うのは 0〜3）
 
 W, D, H = 16.0, 14.0, 22.4
 BASE_TOP = 1.0          # 基礎の石の上端
