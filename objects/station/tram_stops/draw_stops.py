@@ -1,6 +1,6 @@
 """路面電車の停留所の表を書き出す（docs/stations.md の「路面電車の停留所」・#153）。pak256 の物。MIT License。
 
-絵（PNG）は Blender で描く（blender/render_tram_stop.py。#846）。このスクリプトは表（.yaml）と、両側の待合室の停留所の絵（tram_stop_both.png。停留所のシートの升を組む）を書く（下の tram_back・ROOFS は位置の決まりの元で、Blender のモデルが同じ値を使う）。
+絵（PNG）は Blender で描く（blender/render_tram_stop.py。#846）。このスクリプトは表（.yaml）と、両側の待合室の停留所の絵（tram_stop_both.png と床の灯りの tram_stop_both_glow.png。停留所のシートの升を組む）を書く（下の tram_back・ROOFS は位置の決まりの元で、Blender のモデルが同じ値を使う）。
 
 - 道路の停留所（objects/station/road_stops/draw_stops.py）の作りに合わせる（#94・#115・#139）。タイルの座標・向き 0〜7 の並び・
   後ろと前の 2 層・道具の絵・白線の外の帯は、そのスクリプトの関数と定数を読んで使う（写して増やさない）。
@@ -61,7 +61,7 @@ ICON_CROP = (8, 64, 200, 256)  # 道具の絵: 4 つの待合室が入る所を�
 
 
 def both_sheet():
-    return rs.both_sheet(os.path.join(HERE, "tram_stop.png"), icon_crop=ICON_CROP)
+    return rs.both_sheet(os.path.join(HERE, "tram_stop.png"), icon_crop=ICON_CROP, icon_day=True)
 
 
 def table(key, o):

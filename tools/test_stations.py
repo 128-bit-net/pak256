@@ -601,6 +601,8 @@ class StationTest(unittest.TestCase):
                     with Image.open(os.path.join(base, base_name + "_glow.png")) as im:
                         glow = im.convert("RGBA")
                 for season, top in ((0, 0), (1, SNOW_ROW)):
+                    for col in range(16) if glow else ():  # 奥（0〜7）も手前（8〜15）も床の灯りがある（#1359）
+                        self.assertIsNotNone(cell(glow, season, col).getchannel("A").getbbox(), f"{base_name}: 床の灯りが無い（{season} 行 {col} 列）")
                     for col in range(8):
                         self.assertEqual(cell(one, top + 1, col + 8).tobytes(), cell(both, top + 1, col).tobytes(), f"{name} {top + 1} 行 {col} 列")
                         want = cell(one, top, col)
