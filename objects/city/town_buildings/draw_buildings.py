@@ -394,7 +394,7 @@ def main():
             b = BUILDINGS[key]
             lit = "# 夜の灯りのある物は、下に front のコマの行が足る（上の 2 枚は back）。\n" if "anim" in b or b.get("lit") else ""
             if b.get("layouts", 1) > 1:
-                lit = f"# 向きが {b['layouts']} つ。行は配置の順に back の {b['layouts']} 行、続けて front（夜の灯り）の {b['layouts']} 行。\n"
+                lit = f"# 向きが {b['layouts']} つ。行は配置の順に back の {b['layouts']} 行、続けて front（夜の灯り）の {b['layouts']} 行{"（コマごと）" if "anim" in b else ""}。\n"
             f.write(header + lit + table(key))
 
 

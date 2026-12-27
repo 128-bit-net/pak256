@@ -1,6 +1,6 @@
 # 街の建物。この表は draw_buildings.py が書き出す（絵は blender/render_buildings.py）。直すときはスクリプトを直して流し直す。
 # 1 タイル = 26.4m の縮尺（docs/buildings.md）。PNG は 2 枚並び（左 = 夏、右 = 冬）。
-# 向きが 4 つ。行は配置の順に back の 4 行、続けて front（夜の灯り）の 4 行。
+# 向きが 4 つ。行は配置の順に back の 4 行、続けて front（夜の灯り）の 4 行（コマごと）。
 obj: building
 name: pak256_office
 copyright: pak256.LongScale チーム
