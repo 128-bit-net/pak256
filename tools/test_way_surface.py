@@ -352,6 +352,32 @@ class DirtRoadTest(unittest.TestCase):
         a[:CELL, :2 * CELL] = CLEAR  # アイコンとカーソル
         return a
 
+    def test_drawn_surface(self):
+        """路面の平面の絵: 縁は透け、中は塗り、隣の升とつながり、わだちは暗く、緑が出ない"""
+        out = surface.road_image(surface.DIRTS["dirt"], [NS], (), HALF_ROAD, [NS], 1.0, False)
+        self.assertEqual(out.shape[2], 4)
+        at = lambda x: int((x + surface.REACH) * surface.DENSITY)
+        rows = slice(at(-5.0), at(5.0))
+        self.assertTrue((out[rows, at(HALF_ROAD - 0.05), 3] == 0).all())
+        self.assertTrue((out[rows, at(-HALF_ROAD + 0.05), 3] == 0).all())
+        self.assertTrue((out[rows, at(-1.0):at(1.0), 3] == 1).all())
+        np.testing.assert_allclose(out[at(-5.0), :], out[at(5.0), :], atol=0.03)
+        luma = out[rows, :, 1].mean(axis=0)
+        self.assertLess(luma[at(4.0 * surface.M)], luma[at(0.0)] * 0.9)
+        solid = out[..., 3] > 0.5
+        self.assertFalse((out[..., 1] > out[..., 0])[solid].any())
+
+    def test_install_road_keeps_only_the_bed(self):
+        """歩道・縁石・線などの部品を外して、路面の床だけを残す"""
+        def build_road(paths, lines, scale=1.0, corners=(), hw=1.0, groups=(), wear_paths=None, skin=None, prof=None):
+            return [{"pname": p} for p in ("asphalt", "shoulder", "line", "slush0", "edge_curb")]
+
+        scope = {"build_road": build_road, "PAVED_HALF": HALF_ROAD, "ROAD_HW": 1.0, "DIAG_EDGE": 1.0}
+        ami = type("R", (), {"road_sheet": types.FunctionType((lambda: None).__code__, scope)})
+        surface.install_road(ami, "dirt", least=1)
+        with mock.patch.dict(sys.modules, {"bpy": mock.MagicMock()}):
+            self.assertEqual(scope["build_road"]([NS], [], prof={}), [{"pname": "asphalt"}])
+
     def test_edges_are_cut(self):
         """縁は抜いて地面を見せる（街の道路より塗る所が少ないが、半分以上は残る）"""
         dirt, city = ((self.load(n) != CLEAR).any(axis=2) for n in ("pak256_road_dirt", "pak256_road_city"))
