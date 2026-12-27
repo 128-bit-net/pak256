@@ -451,6 +451,86 @@ class CiEnvTest(TempRepo):
             self.assertEqual(R.pick_changed(self.root, (RENDER_A, RENDER_B), "HEAD"), [RENDER_A, RENDER_B])
 
 
+class ContentTest(TempRepo):
+    """中身が同じ .py と requirements.txt は、変わっていないと数える（#1396）。"""
+
+    REQUIREMENTS = "# 部品\nPyYAML==6.0.4\n\n# 絵\nPillow==13.0.0\n"
+    MODEL = '"""説明。"""\n\n\ndef build(v):\n    """形。"""\n    return v + 1  # 足す\n'
+
+    def setUp(self):
+        super().setUp()
+        self.put(RENDER_A, self.MODEL)
+        self.put(RENDER_B, "")
+        self.put("tools/redraw_check.py", "NEAR_MAX = 160\n")
+        self.put("tools/requirements.txt", self.REQUIREMENTS)
+        self.commit()
+
+    def picked(self, path, source):
+        self.put(path, source)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            return R.pick_changed(self.root, (RENDER_A, RENDER_B), "HEAD")
+
+    def test_comments_in_requirements_select_nothing(self):
+        self.assertEqual(self.picked("tools/requirements.txt", "# 書き直した\nPyYAML==6.0.4\nPillow==13.0.0\n\n\n"), [])
+
+    def test_comments_and_docstrings_in_py_select_nothing(self):
+        source = '# 頭\n"""別の説明。"""\ndef build(v):\n    """別の形。\n\n    2 行目。"""\n\n    return v + 1\n'
+        self.assertEqual(self.picked(RENDER_A, source), [])
+
+    def test_version_change_in_requirements_selects_everything(self):
+        source = self.REQUIREMENTS.replace("13.0.0", "13.0.1")
+        self.assertEqual(self.picked("tools/requirements.txt", source), [RENDER_A, RENDER_B])
+
+    def test_doubt_in_requirements_selects_everything(self):
+        for source in (self.REQUIREMENTS + "numpy==2.5.3\n", self.REQUIREMENTS.replace("Pillow==13.0.0\n", ""),
+                       self.REQUIREMENTS.replace("13.0.0", "13.0.0 # x"), self.REQUIREMENTS.replace("6.0.4", "6.0.4 \\")):
+            with self.subTest(source=source):
+                self.assertEqual(self.picked("tools/requirements.txt", source), [RENDER_A, RENDER_B])
+
+    def test_code_changes_in_py_select_the_script(self):
+        for source in (self.MODEL.replace("v + 1", "v + 2"), self.MODEL.replace('    """形。"""\n', ""),
+                       self.MODEL.replace("# 足す", "+ 0"), self.MODEL + "(\n"):
+            with self.subTest(source=source):
+                self.assertEqual(self.picked(RENDER_A, source), [RENDER_A])
+
+    def test_continuation_in_requirements_is_not_compared(self):
+        source = "PyYAML==6.0.4 \\\n    --hash=x\n"
+        self.put("tools/requirements.txt", source)
+        self.commit()
+        self.assertEqual(self.picked("tools/requirements.txt", "# x\n" + source), [RENDER_A, RENDER_B])
+
+    def test_broken_py_is_not_the_same(self):
+        self.put(RENDER_A, "(\n")
+        self.commit()
+        self.assertFalse(S.content_same(self.root, "HEAD", RENDER_A, S.code_shape))
+
+    def test_comment_in_one_kind_does_not_select_the_kind(self):
+        split = "objects/city/town_buildings/blender/render_buildings.py"
+        folder = os.path.dirname(split)
+        self.put(split, 'KEYS = ("house", "shop")\n')
+        for key in ("house", "shop"):
+            self.put(f"{folder}/{key}.py", "x = 1\n")
+            self.put(f"{os.path.dirname(folder)}/{key}.png", "old")
+        self.commit()
+        self.put(f"{folder}/shop.py", "# x\nx = 1\n")
+        self.put(f"{os.path.dirname(folder)}/house.png", "new")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            got = R.pick_changed(self.root, (split,), "HEAD")
+        self.assertEqual(got, [f"{split}:house"], out.getvalue())
+
+    def test_new_requirements_selects_everything(self):
+        os.remove(os.path.join(self.root, "tools/requirements.txt"))
+        self.commit()
+        self.assertEqual(self.picked("tools/requirements.txt", self.REQUIREMENTS), [RENDER_A, RENDER_B])
+
+    def test_deleted_requirements_selects_everything(self):
+        os.remove(os.path.join(self.root, "tools/requirements.txt"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(R.pick_changed(self.root, (RENDER_A, RENDER_B), "HEAD"), [RENDER_A, RENDER_B])
+
+
 class CommandTest(TempRepo):
     """redraw_check.py --blender --changed の流し方。"""
 
@@ -470,13 +550,13 @@ class CommandTest(TempRepo):
         return code, out.getvalue()
 
     def test_draws_only_the_changed_one(self):
-        self.put(RENDER_A, "# x\n")
+        self.put(RENDER_A, "x = 1\n")
         code, out = self.run_changed()
         self.assertEqual((code, self.drawn), (0, [RENDER_A]))
         self.assertIn("1 本を選んだ・1 本は選ばない", out)
 
     def test_list_draws_nothing(self):
-        self.put(RENDER_A, "# x\n")
+        self.put(RENDER_A, "x = 1\n")
         code, out = self.run_changed(list_only=True)
         self.assertEqual((code, self.drawn), (0, []))
         self.assertIn(f"選んだ: {RENDER_A}", out)

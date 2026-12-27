@@ -36,3 +36,5 @@ makeobj の指定と組み方の詳しくは [docs/layout.md](docs/layout.md) �
 python -X utf8 tools/lint_config.py
 python -X utf8 tools/run_tests.py
 ```
+
+全部のテストは時間がかかります。PR を出すだけなら、触った物のテストを流し、全部は PR の CI に任せられます（[docs/layout.md](docs/layout.md) の「手元で流すテスト」）。

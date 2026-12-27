@@ -906,6 +906,61 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 **踏切のログ**: 保存データを開き直すと、本体は踏切 1 か所につき 1 回 `crossing_t::finish_rd: way/ground missing at x,y => ignore` を出す。遊びに害は無いので、件数と座標が置いた踏切と合えば合格にする。同じ座標が 2 回出る・踏切の無い升で出る・`disjoint diagonal legs`・`requested for waytypes` は失敗にする。
 
+## 描き直しの検査を手で絞る（共通のファイルを直したとき、#1396）
+
+`tools/blender/common.py`・`tools/lights.py` のような共通のファイルを直すと、`redraw_check.py --blender --changed` は使っている物を全部選ぶ。足した処理を呼ばない物も選ぶので、本数が多いときは、次の手順で人が変更を読んで省く。選び方そのものは [layout.md](layout.md) の「使う絵だけを自動で選ぶ」。コメント・説明文だけの変更は、道具が数えないので、この手順は要らない。
+
+1. 基点との差（`git diff <基点> -- tools objects infra config`）を読み、変わった関数と、それを呼ぶ条件を書き出す。描くスクリプト（`render_*.py`）とモデルの中の後の加工も差に入る。
+2. 場面の比べで理由を見る: `python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base <基点>`。「場面が基点と同じなので描かない」の物は、そのまま省ける。
+3. 出る理由は、最初に当たった 1 つだけ。描き方の関数（`common.py の描く設定・描き出しの関数が変わった`）や「Blender の外で読むファイル」の理由の物は、道具が場面の値を比べる前に打ち切っていて、ほかの理由があっても出ない。値と、その物に関わる変わったファイルの全部は、下のスクリプトを `work/scene_values.py`（git 管理外）に置いて比べる。CPU だけで動き、GPU は使わない。
+4. 次の両方がそろった物だけを省く。
+   - スクリプトの出す「関わる変更」の**全部**が、**その物から呼ばれない処理の変更**。呼ぶかは、描くスクリプトとモデルを読んで確かめる（`git grep` で関数名を引き、呼ぶ条件も見る。例: `render_glow_mask` は、場面に淡い光の目印（`glow_point`）がある物だけが通る）。
+   - **場面の値の違いが 0**。
+
+   スクリプトが「全部を描く理由がある」と出したとき（`tools/requirements.txt`・`ci.env` の版や、どのスクリプトも読まないファイルの変更。「関わる変更」には出ない）は、どれも省かない。`common.py` の描き出しの関数の中の変更は値に出ないので、「呼ばれない」を読んで確かめる。
+5. 確かめられない物は描く。省いた単位と、その根拠を記録に残す。
+6. 比べた後に main へ入った変更で、読み込む部品が変わった物は描く（下の実例の `render_power.py`。[#1397](https://github.com/128-bit-net/pak256/issues/1397) で部品が変わった）。
+
+共通のファイルだけが理由の物がどれかは、基点に今の共通のファイルを重ねた一時のコミット（`git commit-tree`。ブランチは作らない）を基点にした `--list` と、元の基点の `--list` の差で分けられる。一時のコミットは、作業中の index を汚さないように、環境変数 `GIT_INDEX_FILE` を別のファイルにして `git read-tree <基点>`・`git update-index --add --cacheinfo <モード>,<今の blob>,<パス>`・`git write-tree` の後に、`git commit-tree <ツリー> -p <基点>` で作る。
+
+**場面の値で確かめられない変更**: 場面を作った後で画素を加工する処理（`greys.py`・`post.py` などの後の処理と、描くスクリプトの中の加工）の、その物が通る変更。場面の値に出ないので、値の違いが 0 でも絵は変わりうる。`.py` 以外（絵・表・dat・json）の変更と、消えたモデルがある物も省かない（スクリプトは「描く」と出す）。ただし画素ごとの処理は、起こりうる入力の全部（全色と、使う幅の全部）で前と後の出力が一致すると確かめたときは省いてよい。確かめていなければ描く。
+
+実例（[#1367](https://github.com/128-bit-net/pak256/issues/1367)、2026-12-27、基点 `v0.22.0`）: 選ばれた 131 本のうち 91 本を省いた。`greys.py` の変更は、画素ごとの処理だったので、全 16,777,216 色を入力にして、表にある全部の幅で前と後の出力が同じことを確かめた。`common.py`・`lights.py` の変更は、目印の `height`・`depth` と新しい `glow_layer` を使うスクリプトが、省く物の読み込みに入らないことで確かめた（`render_glow_mask` という語は共通の読み込みに出るので、語の有無では分けられない）。
+
+`work/scene_values.py`（`python -X utf8 work/scene_values.py <基点> <描くスクリプト>…`。2026-12-27 に `v0.22.0` を基点に `render_emu.py` で流した。1 本で約 1 分、うち Blender の枠の待ちを含む。街の建物の種、モデルが見つからない物、消えたファイルや `.py` 以外の変更がある物は「描く」にする）:
+
+```python
+import sys
+sys.path.insert(0, "tools")
+import redraw_check as R
+import redraw_scene as S
+
+base, units = sys.argv[1], sys.argv[2:]
+scene = S.Scene(".", R.BLENDER_SCRIPTS, lambda s: R.split_keys(".", s), base)
+everything = scene.select_all(R.BLENDER_SCRIPTS)
+if everything:
+    print(f"全部を描く理由がある（描く）: {everything}")
+    sys.exit(1)
+for unit in units:
+    script, _, kind = unit.partition(":")
+    closure = scene.graph.closure(script)
+    changed = scene.relevant(script, closure)
+    print(f"{unit}: 関わる変更: {' '.join(changed) or '無し'}")
+    if any(scene.lost(p) or not p.endswith(".py") for p in changed):
+        print(f"{unit}: 消えたファイルか .py 以外が変わった（描く）")
+        continue
+    models = sorted(p for p in closure if S.is_model(".", p))
+    if kind or not models:
+        print(f"{unit}: 比べられない（描く）")
+        continue
+    try:
+        differ = [m for m in models if (v := scene.both(m))[0] != v[1] or not v[1]]
+    except Exception as e:
+        print(f"{unit}: 値を作れない（描く）: {e}")
+        continue
+    print(f"{unit}: " + (f"値が違う（描く）: {' '.join(differ)}" if differ else f"値の違いは 0（{len(models)} モデル）"))
+```
+
 ## 版を出すときの確かめ
 
 版を出す前には、仕様の図も描き直す（`python -X utf8 site/figures/draw_spec_figures.py`。出力 `site/public/spec/` はコミットする）。図の文字の画素は環境の書体で変わるので（[layout.md](layout.md)）、クラウドでなく手元で流し、変わった図は開いて確かめる。撮り直すサイトの画像を数えるときは、先にこれを流す。`site/public/spec/` の図が書き換わるので、流した後の `git status` で、撮り直さなくてよい図と区別できる（2026-12-27）。
