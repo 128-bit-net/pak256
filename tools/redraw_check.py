@@ -4,9 +4,15 @@
     python -X utf8 tools/redraw_check.py
     python -X utf8 tools/redraw_check.py --content
     python -X utf8 tools/redraw_check.py --content --jobs 1
+    python -X utf8 tools/redraw_check.py --content --changed
 
-- --content: PNG のバイトだけの違い（画素・モード・大きさは同じ。圧縮の違い）を差に数えない。
+- --content: PNG のバイトだけの違い（画素・モード・大きさは同じ。圧縮の違い）を差に数えず、コミットの中身に戻す。
   画素・大きさ・表・dat・音の違いは通さない。CI（Linux）はこの形で流す。
+- --changed（#1376。既定は全部）: 基点（既定は origin/main との分岐点。--base <コミット> で替える）から変わったファイルを、
+  直に・間接に読むか書くスクリプトだけを流す。流した数・飛ばした数・理由を出す。--list は流さずに同じ物を出す。
+  この手元で全部を流して差が無かった記録（git の共通のフォルダの redraw_versions.json）と、Python・Pillow・numpy・PyYAML の版が違うか、
+  記録が無ければ、全部を流す。追いきれないときと、読むスクリプトを追えないファイルが変わったときも、全部を流す。
+  CI と版の前は、--changed を使わず全部を流す。
 - 全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
 - スクリプトは並べて流す（--jobs N。既定は CPU の数。--jobs 1 は 1 本ずつ順に流す）。
   並べて流せるのは、どのスクリプトも、ほかのスクリプトが書くファイルに書かず、読みもしないため
@@ -87,9 +93,11 @@ site/figures/draw_spec_figures.py は流さない（出力はサイトの図で 
 import ast
 import contextlib
 import hashlib
+import importlib.metadata
 import io
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -443,11 +451,83 @@ def timed(root, script):
     return error, time.monotonic() - t
 
 
-def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, jobs=None):
+# 全部を流して差が無かったときの、手元の版。git の共通のフォルダに置くので、worktree をまたいで使う（#1376）
+VERSIONS_FILE = "redraw_versions.json"
+PACKAGES = ("Pillow", "numpy", "PyYAML")
+
+
+def installed_versions():
+    """この手元の {名前: 版}。Python と、絵・表を作る道具の部品。"""
+    out = {"Python": platform.python_version()}
+    for name in PACKAGES:
+        try:
+            out[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            out[name] = ""
+    return out
+
+
+def versions_path(root):
+    common = git(root, "rev-parse", "--git-common-dir").decode("utf-8", "surrogateescape").strip()
+    return os.path.join(root, common, VERSIONS_FILE)
+
+
+def versions_changed(root):
+    """前に全部を流して差が無かったときと版が違えば、その理由。同じなら None。"""
+    now = installed_versions()
+    try:
+        with open(versions_path(root), encoding="utf-8") as f:
+            old = dict(json.load(f))
+    except (OSError, ValueError, TypeError):
+        return "この手元で全部を流して差が無かった記録が無い"
+    diff = [f"{k} {old.get(k, '無し')} → {now.get(k, '無し')}" for k in sorted(set(old) | set(now)) if old.get(k) != now.get(k)]
+    return f"版が変わった（{'・'.join(diff)}）" if diff else None
+
+
+def save_versions(root):
+    with open(versions_path(root), "w", encoding="utf-8") as f:
+        json.dump(installed_versions(), f, indent=1)
+
+
+def pick_pillow(root, scripts, base=None):
+    """--changed: 基点から変わったファイルを使う SCRIPTS を選んで、理由を出す。選んだもの（scripts の順）を返す。"""
+    import redraw_select as rs
+
+    base, changed = rs.changed_files(root, base)
+    print(f"[redraw] --changed: 基点 {base[:12]} から変わったファイル {len(changed)} 個")
+    why_all = versions_changed(root)
+    if why_all:
+        print(f"[redraw] 全部を選ぶ: {why_all}")
+        picked = {s: [] for s in scripts}
+    else:
+        files = rs.repo_files(root)
+        everyone = sorted(set(files) | set(changed))
+        graph = rs.Graph(root, everyone, siblings=False)
+        harmless = rs.harmless_changes(root, base, changed)
+        for path in harmless:
+            print(f"[redraw] {path}: 絵に関わる値は基点と同じ（変わったのはコメントか、絵に関わらない値だけ）")
+        picked, everything = rs.select(graph, scripts, changed, rs.pillow_outputs(everyone, scripts), harmless, rs.PILLOW_IGNORED)
+        for why in everything:
+            print(f"[redraw] 全部を選ぶ: {why}")
+        for script in scripts:
+            if script in picked:
+                reasons = picked[script]
+                print(f"[redraw] 選んだ: {script}")
+                for reason in reasons[:3]:
+                    print(f"    {reason}")
+                if len(reasons) > 3:
+                    print(f"    ほか {len(reasons) - 3} 件")
+    out = [s for s in scripts if s in picked]
+    print(f"[redraw] --changed: {len(out)} 本を流す・{len(scripts) - len(out)} 本は飛ばす")
+    return out
+
+
+def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, jobs=None, changed=False, base=None, list_only=False):
     """終了コードを返す: 0 = 差が無い、1 = 差かスクリプトの失敗がある、2 = 流せない。
 
-    content_only: PNG のバイトだけの違い（画素・モード・大きさは同じ）を差に数えない。
-    jobs: 同時に流すスクリプトの数（None は CPU の数）。"""
+    content_only: PNG のバイトだけの違い（画素・モード・大きさは同じ）を差に数えず、コミットの中身に戻す。
+    jobs: 同時に流すスクリプトの数（None は CPU の数）。
+    changed: 基点（base）から変わったファイルを使うスクリプトだけを流す（pick_pillow）。list_only: 流さずに、流す物を出す。"""
     extra, missing = unlisted(root, scripts, libraries)
     if extra or missing:
         for p in extra:
@@ -455,12 +535,23 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
         for p in missing:
             print(f"[redraw] 一覧にあるのに無い: {p}（tools/redraw_check.py の一覧から消すか直す）")
         return 2
+    total = len(scripts)
+    if changed:
+        scripts = pick_pillow(root, scripts, base)
+        if list_only:
+            for script in scripts:
+                print(script)
+            print(f"[redraw] --list: 何も流していない")
+            return 0
     before = changes(root)
     if before:
         print("[redraw] 流す前から変更のあるファイルがあるので止めた。コミットするか戻してから流す:")
         for status, path in before:
             print(f"    {status} {path}")
         return 2
+    if not scripts:
+        print("[redraw] 流す物は無い（何も流していない）")
+        return 0
 
     cpus = os.cpu_count() or 1
     jobs = jobs or cpus
@@ -476,7 +567,19 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
                 print("\n".join("    " + ln for ln in error.splitlines()))
     after = changes(root)
     print(f"[redraw] {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
-    return report(root, after, content_only, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
+    if content_only:
+        restored = [(s, p) for s, p in after if not added(s) and png_bytes_only(root, s, p)]
+        for status, path in restored:
+            restore(root, status, path, False)
+        if restored:
+            print(f"[redraw] --content: PNG のバイトだけの違い {len(restored)} 枚は差に数えず、コミットの中身に戻した")
+        after = [d for d in after if d not in restored]
+    code = report(root, after, False, f"失敗したスクリプトがある: {'・'.join(failed)}" if failed else None)
+    if changed and len(scripts) < total:
+        print(f"[redraw] {total - len(scripts)} 本は飛ばした（その絵に差が無いかは確かめていない。全部は CI が流す）")
+    if code == 0 and len(scripts) == total:
+        save_versions(root)
+    return code
 
 
 def near_line(path, found):
@@ -1186,16 +1289,22 @@ def parse_infra_args(args):
 
 def parse_args(args):
     """check に渡す引数。読めない引数があれば None。"""
-    options = {"content_only": False, "jobs": None}
+    options = {"content_only": False, "jobs": None, "changed": False, "base": None, "list_only": False}
+    flags = {"--content": "content_only", "--changed": "changed", "--list": "list_only"}
     rest = list(args)
     while rest:
         arg = rest.pop(0)
-        if arg == "--content":
-            options["content_only"] = True
+        if arg in flags:
+            options[flags[arg]] = True
         elif arg == "--jobs" and rest and rest[0].isdecimal() and int(rest[0]) > 0:
             options["jobs"] = int(rest.pop(0))
+        elif arg == "--base" and rest and not rest[0].startswith("-"):
+            options["base"] = rest.pop(0)
         else:
             return None
+    # --base と --list は --changed のときだけ
+    if (options["base"] or options["list_only"]) and not options["changed"]:
+        return None
     return options
 
 
@@ -1252,7 +1361,7 @@ def main(args):
     if options is None:
         print(__doc__)
         return 0 if args in (["-h"], ["--help"]) else 2
-    return check_infra(**options) if infra else with_note(check(**options))
+    return check_infra(**options) if infra else with_note(check(**options), options["base"])
 
 
 if __name__ == "__main__":
