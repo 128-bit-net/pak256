@@ -33,6 +33,7 @@ db = importlib.util.module_from_spec(_spec)
 sys.modules["draw_buildings"] = db
 _spec.loader.exec_module(db)
 import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
+import lights  # noqa: E402（tools/）
 
 CELL = db.CELL
 CLEAR = db.CLEAR
@@ -140,8 +141,9 @@ ICON_NEAR_SHIFT = (-64, -32)   # 道具の絵: 手前の待合室を、道と直
 ICON_CROP = (38, 90, 166, 218)  # 道具の絵: 2 つの待合室の所を切り出す
 
 
-def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
-    """停留所のシート（16 列。既定はバス停）から、両側に待合室のある停留所のシート（8 列 × 5 行）を組む（路面電車の停留所も使う）。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。"""
+def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP, icon_day=False):
+    """停留所のシート（16 列。既定はバス停）から、両側に待合室のある停留所のシート（8 列 × 5 行）を組む（路面電車の停留所も使う）。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。
+    icon_day は、道具の絵の床に灯りの重ねる絵を昼の見え方で重ねる（下の絵の打ち消しで床が明るく出るのを戻す。#1359）。"""
     src = Image.open(path or os.path.join(HERE, "bus_stop.png")).convert("RGB")
     box = lambda row, col: (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
     glow = stop_glow(path)
@@ -165,6 +167,9 @@ def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
     if glow:
         cell, mask = floor(0, 0)
         front.paste(cell, (0, 0), mask)
+    if glow and icon_day:
+        day_glow(art, glow.crop(box(0, 0)))
+        day_glow(front, glow.crop(box(0, LAYOUTS)))
     near = Image.new("RGB", (CELL, CELL), CLEAR)
     near.paste(front, icon_shift)  # 車道の幅を詰めて、2 つの待合室を寄せる
     art.paste(near, (0, 0), Image.frombytes("L", near.size, bytes(0 if px == CLEAR else 255 for px in near.get_flattened_data())))
@@ -172,14 +177,25 @@ def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
     return out
 
 
+def day_glow(img, over):
+    """RGB の升 img に、床の灯りの重ねる絵 over を本体の式で重ねる（昼の見え方）。"""
+    px, src = img.load(), over.load()
+    color = lights._rgb(lights.GLOW_COLOR)
+    for y in range(img.height):
+        for x in range(img.width):
+            a = src[x, y][3]
+            if a and px[x, y] != CLEAR:
+                px[x, y] = tuple(lights._blend(px[x, y][c], color[c], lights.level(a)) for c in range(3))
+
+
 def stop_glow(path=None):
-    """停留所のシート path（既定はバス停）の床の灯りのシート（16 列 × 夏・雪の 2 行）。灯りの無い停留所（路面電車）は None。"""
+    """停留所のシート path（既定はバス停）の床の灯りのシート（16 列 × 夏・雪の 2 行）。灯りの絵の無い停留所は None。"""
     path = os.path.splitext(path or os.path.join(HERE, "bus_stop.png"))[0] + "_glow.png"
     return Image.open(path).convert("RGBA") if os.path.isfile(path) else None
 
 
 def both_glow(path=None):
-    """両側に待合室のあるバス停の床の灯りのシート: 向き 0〜7（奥の待合室の下）と 8〜15（手前の待合室の下）を重ねる。"""
+    """両側に待合室のある停留所の床の灯りのシート: 向き 0〜7（奥の待合室の下）と 8〜15（手前の待合室の下）を重ねる。"""
     src = stop_glow(path)
     far, near = (src.crop((x, 0, x + CELL * LAYOUTS, src.height)) for x in (0, CELL * LAYOUTS))
     return Image.alpha_composite(far, near)
