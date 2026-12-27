@@ -136,6 +136,20 @@ def _other_tracks():
 SIGNALS += _other_tracks()
 
 
+# ---- 道具の絵の元 ----
+
+def art_name(spec):
+    """信号機の元の変種の名前（形の案を除く）。標識は札だけなので None。"""
+    kind, arm = spec["kind"], spec["shape"] == "arm"
+    if spec["shape"] in ("board", "oneway"):
+        return None
+    if arm:
+        return {"pre": "rail_semaphore_presignal", "priority": "rail_semaphore_prioritysignal"}.get(kind, "rail_semaphore") + "-icon"
+    if kind == "pre":
+        return "rail_presignal-amber-icon"
+    return ("rail_presignal" if kind == "priority" else "rail_signal") + "-icon"
+
+
 # ---- 位置 ----
 
 def straight_pos(direction, side):

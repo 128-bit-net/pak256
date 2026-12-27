@@ -141,9 +141,9 @@ ICON_NEAR_SHIFT = (-64, -32)   # 道具の絵: 手前の待合室を、道と直
 ICON_CROP = (38, 90, 166, 218)  # 道具の絵: 2 つの待合室の所を切り出す
 
 
-def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP, icon_day=False):
+def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
     """停留所のシート（16 列。既定はバス停）から、両側に待合室のある停留所のシート（8 列 × 5 行）を組む（路面電車の停留所も使う）。道具の絵は向き 0 の奥の後ろと手前の前を重ねた物。
-    icon_day は、道具の絵の床に灯りの重ねる絵を昼の見え方で重ねる（下の絵の打ち消しで床が明るく出るのを戻す。#1359）。"""
+    道具の絵の床には、灯りの重ねる絵を昼の見え方で重ねる（下の絵の打ち消しで床が明るく出るのを戻す。#1359・#1363）。"""
     src = Image.open(path or os.path.join(HERE, "bus_stop.png")).convert("RGB")
     box = lambda row, col: (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
     glow = stop_glow(path)
@@ -167,7 +167,7 @@ def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP, icon_
     if glow:
         cell, mask = floor(0, 0)
         front.paste(cell, (0, 0), mask)
-    if glow and icon_day:
+    if glow:
         day_glow(art, glow.crop(box(0, 0)))
         day_glow(front, glow.crop(box(0, LAYOUTS)))
     near = Image.new("RGB", (CELL, CELL), CLEAR)
