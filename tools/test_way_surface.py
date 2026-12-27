@@ -55,7 +55,7 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertIn("ami_way_surface.py", ami_way.TOOL_FILES)
 
     def test_way_json_uses_a_known_look(self):
-        for group, names in (("road", {**surface.ROADS, **surface.SETTS}), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
+        for group, names in (("road", {**surface.ROADS, **surface.SETTS, **surface.DIRTS}), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
             for folder in os.listdir(os.path.join(ROOT, "infra", group)):
                 path = os.path.join(ROOT, "infra", group, folder, "way.json")
                 if os.path.exists(path):
@@ -334,12 +334,61 @@ class SettRoadTest(unittest.TestCase):
                         chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
         self.assertIn("pak256_tram_track", chosen)
         self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble"})
+        self.assertEqual({n for n, f in chosen.items() if f is None}, {"pak256_road_dirt"})
 
     def test_city_road_order(self):
         """年代設定を切った地図は一覧の最初を使うので、舗装が city_road[0]。年は 1920 で切れ目なくつながる"""
         with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
             rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
         self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
+
+
+class DirtRoadTest(unittest.TestCase):
+    """土の道（DIRTS。#1408）"""
+
+    def load(self, name):
+        with Image.open(os.path.join(ROOT, "infra", "road", name, name + ".png")) as image:
+            a = np.array(image.convert("RGB"))
+        a[:CELL, :2 * CELL] = CLEAR  # アイコンとカーソル
+        return a
+
+    def test_drawn_surface(self):
+        """路面の平面の絵: 縁は透け、中は塗り、隣の升とつながり、わだちは暗く、緑が出ない"""
+        out = surface.road_image(surface.DIRTS["dirt"], [NS], (), HALF_ROAD, [NS], 1.0, False)
+        self.assertEqual(out.shape[2], 4)
+        at = lambda x: int((x + surface.REACH) * surface.DENSITY)
+        rows = slice(at(-5.0), at(5.0))
+        self.assertTrue((out[rows, at(HALF_ROAD - 0.05), 3] == 0).all())
+        self.assertTrue((out[rows, at(-HALF_ROAD + 0.05), 3] == 0).all())
+        self.assertTrue((out[rows, at(-1.0):at(1.0), 3] == 1).all())
+        np.testing.assert_allclose(out[at(-5.0), :], out[at(5.0), :], atol=0.03)
+        luma = out[rows, :, 1].mean(axis=0)
+        self.assertLess(luma[at(4.0 * surface.M)], luma[at(0.0)] * 0.9)
+        solid = out[..., 3] > 0.5
+        self.assertFalse((out[..., 1] > out[..., 0])[solid].any())
+
+    def test_install_road_keeps_only_the_bed(self):
+        """歩道・縁石・線などの部品を外して、路面の床だけを残す"""
+        def build_road(paths, lines, scale=1.0, corners=(), hw=1.0, groups=(), wear_paths=None, skin=None, prof=None):
+            return [{"pname": p} for p in ("asphalt", "shoulder", "line", "slush0", "edge_curb")]
+
+        scope = {"build_road": build_road, "PAVED_HALF": HALF_ROAD, "ROAD_HW": 1.0, "DIAG_EDGE": 1.0}
+        ami = type("R", (), {"road_sheet": types.FunctionType((lambda: None).__code__, scope)})
+        surface.install_road(ami, "dirt", least=1)
+        with mock.patch.dict(sys.modules, {"bpy": mock.MagicMock()}):
+            self.assertEqual(scope["build_road"]([NS], [], prof={}), [{"pname": "asphalt"}])
+
+    def test_edges_are_cut(self):
+        """縁は抜いて地面を見せる（街の道路より塗る所が少ないが、半分以上は残る）"""
+        dirt, city = ((self.load(n) != CLEAR).any(axis=2) for n in ("pak256_road_dirt", "pak256_road_city"))
+        self.assertLess(dirt.sum(), city.sum() * 0.95)
+        self.assertGreater(dirt.sum(), city.sum() * 0.5)
+
+    def test_no_grass(self):
+        """緑を塗らない（砂漠や雪の土地の地面と合わなくなる）"""
+        a = self.load("pak256_road_dirt").astype(int)
+        opaque = (a != CLEAR).any(axis=2)
+        self.assertFalse(((a[..., 1] > a[..., 0]) & (a[..., 1] > a[..., 2]) & opaque).any())
 
 
 class CommittedPavementTest(unittest.TestCase):
