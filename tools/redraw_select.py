@@ -336,21 +336,22 @@ class Module:
         self.path = path
         self.imports, self.strings, self.calls, self.path_dirs = set(), set(), set(), set()
         tree = ast.parse(source, path)
+        nodes = list(ast.walk(tree))  # 木をたどるのは 1 回にする（3 回たどると時間の多くがここになる）
         env = {}
         local = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         docstrings = set()
-        for node in ast.walk(tree):
+        for node in nodes:
             if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)) and node.body:
                 first = node.body[0]
                 if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
                     docstrings.add(id(first.value))
         # 代入は先に全部見る（関数の中の定数も、同じ名前で上書きされたら両方使うほど細かくは見ない）
-        for node in ast.walk(tree):
+        for node in nodes:
             if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
                 value = self._eval(node.value, env)
                 if value is not None:
                     env[node.targets[0].id] = value
-        for node in ast.walk(tree):
+        for node in nodes:
             if isinstance(node, ast.Import):
                 self.imports.update(a.name.split(".")[0] for a in node.names)
             elif isinstance(node, ast.ImportFrom):
@@ -419,18 +420,23 @@ class Module:
         return None
 
 
-def load_modules(root, files):
-    """files の中の .py を {パス: Module} に読む。読めない（構文の誤り）物は None。無いファイル（消えた物）も None。"""
-    out = {}
-    for path in files:
-        if not path.endswith(".py"):
-            continue
-        try:
-            with open(os.path.join(root, path), encoding="utf-8") as f:
-                out[path] = Module(path, f.read())
-        except (OSError, SyntaxError, ValueError):
-            out[path] = None
-    return out
+class Modules:
+    """files の中の .py を {パス: Module} に、使われた時に読む（全部を解析すると 1000 本余りで数十秒かかる。#1376）。
+    読めない（構文の誤り）物は None。無いファイル（消えた物）と files に無い物も None。"""
+
+    def __init__(self, root, files):
+        self.root, self.files, self._read = root, {p for p in files if p.endswith(".py")}, {}
+
+    def get(self, path):
+        if path not in self._read:
+            if path not in self.files:
+                return None
+            try:
+                with open(os.path.join(self.root, path), encoding="utf-8") as f:
+                    self._read[path] = Module(path, f.read())
+            except (OSError, SyntaxError, ValueError):
+                self._read[path] = None
+        return self._read[path]
 
 
 class Graph:
@@ -440,7 +446,7 @@ class Graph:
         self.root, self.files, self.siblings = root, sorted(set(files)), siblings
         self.known_calls = KNOWN_CALLS if known_calls is None else known_calls
         self.inputs = INPUTS if inputs is None else inputs
-        self.modules = load_modules(root, self.files)
+        self.modules = Modules(root, self.files)
         self.by_stem, self.by_name = {}, {}
         for path in self.files:
             self.by_name.setdefault(os.path.basename(path), []).append(path)
