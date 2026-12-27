@@ -1171,6 +1171,22 @@ class ResumeTest(unittest.TestCase):
         with open(os.path.join(folder, "pak256_bridge.dat"), encoding="utf-8") as f:
             self.assertIn("\nmax_length=64\n", f.read())
 
+    def test_write_dat_adds_catenary_close_diagonals(self):
+        """架線の dat は、write_dat が近い斜めの行を足す（#1417）。"""
+        folder = os.path.join(self.root, "pak256_cat")
+        os.mkdir(folder)
+        spec = {"kind": "tram_catenary", "base": "ami_tram_catenary", "pole_shift": 1, "dat": {"intro_year": 1900, "topspeed": 1, "cost": 1, "maintenance": 1}}
+        path = os.path.join(folder, "way.json")
+        self.write(path, json.dumps(spec))
+        text = "obj=way-object\nintro_year=1\ntopspeed=1\ncost=1\nmaintenance=1\nbackdiagonal[sw]=x.2.0,-128,-64\n"
+        with mock.patch.object(ami_way, "ami_dat_text", return_value=text), mock.patch("sys.stdout", new_callable=io.StringIO), \
+                mock.patch.object(ami_way, "ROOT", self.root):
+            ami_way.write_dat("ami", {}, "pak256_cat", path)
+        with open(os.path.join(folder, "pak256_cat.dat"), encoding="utf-8") as f:
+            self.assertIn("\nfrontdiagonal[close2]=pak256_cat.8.3,-128,-64\n", f.read())
+        # 描き直しの仕上げにも、コマを重ねる段がある（Blender 無しでは render を流せないので、呼んでいることだけ見る）
+        self.assertIn("compose_close_diagonals(stage", inspect.getsource(ami_way.render))
+
     def test_select_by_kind(self):
         self.assertEqual(ami_way.select([], self.found, "road,depot"), ["pak256_b", "pak256_d"])
         self.assertEqual(ami_way.select(["pak256_b"], self.found, "canal"), [])
@@ -3127,9 +3143,8 @@ class CloseDiagonalTest(unittest.TestCase):
         import numpy as np
         for folder, name in (("tram", "pak256_tram_catenary"), ("rail", "pak256_rail_catenary")):
             base = os.path.join(ami_way.INFRA, folder, name, name)
-            with open(base + ".dat", encoding="utf-8") as f:
-                text = f.read()
-            self.assertEqual(text.count("diagonal[close"), 4)
+            for column, ref in enumerate(f"{side}diagonal[{key}]" for side in ("back", "front") for key in ("close1", "close2")):
+                self.assertEqual(ami_way.dat_cell(base + ".dat", ref), (ami_way_hooks.CLOSE_ROW, column), (name, ref))
             cells = {(side, key): ami_way.dat_cell(base + ".dat", f"{side}diagonal[{key}]")
                      for side in ("back", "front") for key in ("sw", "nw", "ne", "se")}
             with Image.open(base + ".png") as im:
