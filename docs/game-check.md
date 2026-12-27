@@ -214,6 +214,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **送電線は `get_way(wt_power)` が `null`、`has_way(wt_power)` が偽になる**（way の扱いではないため）。`tile.find_object(mo_powerline)` で見る（2026-12-27、#1309）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。
 - **歩道つきの街の道路**は `Game.city_road(x1, y1, x2, y2)`（公共のプレーヤーで `tool_build_cityroad`）。公共でないと歩道は付かず、`road(..., player_nr=1)`（`tool_build_way`）でも付かない（2026-11-26、`flat_512_left_v64` に AMI の道路を足した組で `has_sidewalk()` を比べた。#142）。
+- **道の種類を決めて撮るときは、`city` → 建物 → 通り の順に置く。** 街の通りの後に建物を建てると、隣の道が街の道路に張り替わる（[#1408](https://github.com/128-bit-net/pak256/issues/1408)）。
 - 道路は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>")`、停留所は `command_x(tool_build_station).work(pl, coord3d, "<停留所の name>")`。停留所の引数に番号を付けた `"1,<name>"` は失敗する（2026-11-25、#44。`Game.road`・`Game.station`）。
 - **道の道具は、別の道と重なるタイルを避けて回り道をすることがある。戻りは成功のまま**（本体は重ねると高く付くタイルを避ける経路を選ぶ）。**重ねて敷くときは 1 タイルずつ**（`(x, y)`→`(x+1, y)` を順に敷く）。
   - `Game.road` は、直線の指定で成功が返ったとき、地面の指定の升に、指定の名前の道がある升と無い升が混ざれば `[game] … の無い升がある` と標準エラーに出す（戻り値は変えない。1 升も無いときは出さない。高架・送電線は地面の道にならないため。高架の回り道はこの方法では分からない）。
