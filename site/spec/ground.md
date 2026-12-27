@@ -144,7 +144,7 @@
 
 ![水の入った湖の海岸](/spec/ground-screen-coast.png)
 
-<!-- 確かめた場所: 坂・海岸・壁・雪線の画面は OTRP の最新版（2026-12-22）。docs/records/2026-12-22_ground-river-redraw.md。今の画面は、上の日付より後の 2026-12-24 に撮り直した物（#1048。docs/records/2026-12-24_site-screens.md） -->
+<!-- 確かめた場所: 坂・海岸・壁・雪線の画面は OTRP の最新版（2026-12-22）。docs/records/2026-12-22_ground-river-redraw.md。今の画面は、上の日付より後の 2026-12-24 に撮り直した物（#1048。docs/records/2026-12-24_site-screens.md）。坂・海岸・雪線の画面は、陰の面の値を変えた後の 2026-12-27 に撮り直した（#1354。docs/records/2026-12-26_slope-light-ideas.md） -->
 
 ## dat のキー
 
