@@ -33,7 +33,7 @@ def main(argv=None):
     png = os.path.join(OUT, "coal_mine.png")
     sheet = lit.render_layouts(os.path.join(HERE, "coal_mine.py"), a.work, 2, SITE_ORIGIN, a.blender, level=lambda img: level_art(img, "industry/coal_chain/coal_mine"),
                                anim=MINE["anim"], layouts=MINE["layouts"], keep=png)
-    sheet.save(png, optimize=True)  # 配置ごとの塊。  # 夏・雪の back の下に、夏・雪の front（コマの順）
+    sheet.save(png, optimize=True)  # 配置ごとの塊。塊の中は、夏・雪の back の下に夏・雪の front（コマの順）
     print("[coal_mine] coal_mine.png を書いた", flush=True)
 
 

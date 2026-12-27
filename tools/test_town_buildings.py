@@ -356,6 +356,28 @@ class TownBuildingEraTest(unittest.TestCase):
         self.assertEqual(era_gaps([{"type": "com", "level": 1}, old]), [("res", 3, 1980)])
 
 
+class TownBuildingFourTest(unittest.TestCase):
+    def test_height_levels_of_four_direction_buildings(self):
+        """1 向きから 4 向きにした 1×1 の物は、回して段が増えるなら height_clearance を書く（高架の下に建つ条件を変えない。#1418）。"""
+        for p, d in buildings():
+            if layout_count(d["backimage"]) != 4 or d["dims"].split(",")[:2] != ["1", "1"]:
+                continue
+            with Image.open(os.path.splitext(p)[0] + ".png") as img:
+                alpha = img.convert("RGBA").getchannel("A")
+            size = cell_of(d)
+            levels = []
+            for n in range(4):
+                tops = []
+                for season in season_dicts(d["backimage"][n]):
+                    for name in season.values():
+                        _, row, col = name.split(".")[:3]
+                        box = alpha.crop((int(col.split(",")[0]) * size, int(row) * size, (int(col.split(",")[0]) + 1) * size, (int(row) + 1) * size)).getbbox()
+                        tops.append(box[1])
+                levels.append(max(0, size // 2 - min(tops)) // (size // 8))      # 1 段 = 32px（256px のセル）
+            if max(levels) != levels[0]:
+                self.assertEqual(d.get("height_clearance"), levels[0], f"{d['name']}: 段数 {levels}")
+
+
 class TownBuildingSeasonTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(buildings()), "街の建物の表が見つからない")

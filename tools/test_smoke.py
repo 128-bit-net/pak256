@@ -106,6 +106,8 @@ class SmokeTest(unittest.TestCase):
                 # 向きのある物は、本体が使う添字 (4 - 配置) % 4 に、回した煙突の口を書く。配置 0 は回さない位置
                 tiles, offsets = art.smoke_places(obj["chimney"], obj["w"], obj["layouts"])
                 self.assertEqual((tiles[0], offsets[0]), (tile, offset), obj["key"])
+                if obj["key"] == "sawmill":   # 回す向きと添字の対応を、ゲームで合うと確かめた値で固定する（#1418）
+                    self.assertEqual(tiles, {0: "1,0", 1: "1,1", 2: "0,1", 3: "0,0"})
                 for key, values in (("smoketile", tiles), ("smokeoffset", offsets)):
                     want = ", ".join(f'{i}: "{v}"' for i, v in values.items())
                     self.assertIn(f"{key}: {{{want}}}", table, obj["key"])

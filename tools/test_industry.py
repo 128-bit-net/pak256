@@ -296,6 +296,21 @@ def drawn_levels(path, rows):
     return max(0, 128 - min(b[1] for b in boxes if b)) // 32
 
 
+class KeepBlockTest(unittest.TestCase):
+    def test_keeps_committed_layout0_unless_it_differs(self):
+        # 描くたびの揺れは今の PNG の画素に戻し、形が変わったら止める（#1418）
+        sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
+        import lit
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "old.png")
+            old = Image.new("RGBA", (64, 64), (100, 100, 100, 255))
+            old.save(path)
+            jitter = Image.new("RGBA", (64, 64), (101, 100, 100, 255))
+            self.assertEqual(lit.keep_block(jitter, path).tobytes(), old.tobytes())
+            with self.assertRaises(SystemExit):
+                lit.keep_block(Image.new("RGBA", (64, 64), (200, 100, 100, 255)), path)
+
+
 class ClearanceTest(unittest.TestCase):
     def test_turned_factories_keep_height_clearance(self):
         # 向きのある産業は、回して段が増えるなら、配置 0 の段数を height_clearance に書く

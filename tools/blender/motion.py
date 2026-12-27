@@ -18,6 +18,7 @@ import post
 # コマの間で、これより色が違う画素だけを動いた部品とする（それ以下は描画のノイズ）。
 # objects/city/town_buildings/blender/render_buildings.py の MOVED と同じ値。
 MOVED = 16
+LIGHT_HIDDEN_PIXELS = 8   # 動く所の灯りを黙って外してよい画素の数（部品の隙間から覗く分。超えれば灯りか部品を離す）
 
 
 def moved(base, frame):
@@ -68,8 +69,15 @@ def split(base, frames, light_mask, glow_path=None):
     # 灯りの光は無くても、昼の色を置き換える灯りの画素（本体の特別色）が、動く部品の縁の画素にかかることがある
     # （灯りのマスクは 3 倍の標本で、部品の隙間から灯りが覗く。#1418 の炭鉱の配置 1 の 1px）。動く所では灯りを置かない。
     ss = light_mask.width // still.width
+    size = mask.resize(light_mask.size, Image.NEAREST)
+    hidden = ImageChops.multiply(light_mask.convert("L").point(lambda a: 255 if a else 0), size)
+    count = sum(hidden.resize(still.size, Image.BOX).histogram()[1:])      # 標本が 1 つでも掛かる画素の数
+    if count > LIGHT_HIDDEN_PIXELS:
+        raise SystemExit(f"灯りが動く部品に掛かっている（{count} 画素）")
+    if count:
+        print(f"[motion] 動く所の灯りを {count} 画素ぶん置かない", flush=True)
     light_mask = light_mask.copy()
-    light_mask.paste(0, (0, 0), mask.resize(light_mask.size, Image.NEAREST))
+    light_mask.paste(0, (0, 0), size)
     back, _ = lights.apply(still, light_mask, ss)
     if glow_path:
         lights.ground_glow_file(back, over, glow_path)
