@@ -18,6 +18,7 @@ import getpass
 import glob
 import gzip
 import io
+import json
 import os
 import re
 import shutil
@@ -32,13 +33,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import build  # noqa: E402
+import checkmap_figures as F  # noqa: E402
 import game  # noqa: E402
 import package  # noqa: E402
 
 SAVE = "flat_1024_left_3"  # 土台の保存データ（年代設定は無効なので、全部の物が出る）
 NUT = os.path.join(HERE, "checkmap.nut")
+LAY_NUT = os.path.join(HERE, "checkmap_lay.nut")  # 図の命令を流す（#1383）
 COMBO_NUT = os.path.join(HERE, "checkmap_combo.nut")
 BATCH = 20  # 1 回の呼び出しで置く数
+FIG_BATCH = 4  # 1 回の呼び出しで敷く図の数
 VEHICLE_SETTLE = 40  # 車両を出した後に進める秒（速さ 64）
 CITY_AT = (490, 490)  # 街の建物を置くのに要る街 1 つ（置き場の外の隅）
 
@@ -66,17 +70,20 @@ CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 
 # ---- 地図の上の割り付け（温暖の側。降雪の側は x + SNOW_DX に同じ並び）
 X0, Y0 = 16, 16  # 本体は滑走路を地図の端から 15 タイル以内に敷けない（bauer/wegbauer.cc の intern_calc_route_runways）
-CELL_W, CELL_H = 16, 9  # 物は y+2 から（y と y+1 は空ける）。幅は下の WIDTHS（無い種類は CELL_W）
-# 升の幅（タイル）。道・架線は PATH（11 タイル）、橋は 8、停留所は 7 タイルの線
-WIDTHS = {"terrain": 10, "way": 13, "way-object": 13, "bridge": 10, "tunnel": 10, "roadsign": 8, "crossing": 8, "tree": 6, "citycar": 9}
-BUILDING_WIDTHS = {"depot": 9, "stop": 9, "extension": 8, "habour": CELL_W, "dock": CELL_W, "factory": 8}
+CELL_W, CELL_H = 16, 9  # 図でない升の物は y+2 から（y と y+1 は空ける）。幅は下の WIDTHS（無い種類は CELL_W）
+# 図（checkmap_figures.py）の升は、図の大きさ + FIG_GAP。図でない升（車両・街の車・産業・木・地面・3×3 の格納庫）の幅
+WIDTHS = {"terrain": 10, "tree": 6, "citycar": 9}
+BUILDING_WIDTHS = {"extension": 8, "factory": 8}
 HOUSE_WIDTH = 7
-BIG_H = 18  # 港と岸壁（海を掘る）
+FIG_GAP = 2  # 図の坂は隣の升の角も動かすので、間を空ける
 X_END = 250  # 区画を折り返す x
 Y_END = CITY_AT[1] - 20
 SNOW_DX = 512
 MAP_SIZE = 1024  # 土台の地図の 1 辺（--check-zip で、保存データが開いたかを見る）
-SHOT_SPAN = 16
+TUNNEL_ONLY = 64  # system_type: トンネルの中だけの道（本体が地上の道を選ぶときの候補に入らない。bauer/wegbauer.cc の weg_search）
+UNDERGROUND = "地下表示で見る"
+SHOT_ZOOM = 4  # 区画の画面の拡大率
+SHOT_AREA = (0, 58, 1600, 878)  # 画面のうち、道具の帯と下の帯の間
 OVERVIEW_STEP = 96  # 見渡しの画面を撮る間隔（タイル）
 AGE_MONTHS = 12  # 開き直した後に進める月数
 ROTATION_NAMES = tuple(f"向き {n}" for n in range(8))
@@ -340,6 +347,156 @@ def layouts(item):
     return int(d[2]) if len(d) > 2 else 1
 
 
+# ---------------- 図（1 升に全部の向きとつなぎ方をまとめる。#1383） ----------------
+# 図の読む所に使う waytype。路面軌道の way は、タイルの上では track の way（checkmap.nut の WT と同じ）
+FIG_WT = {"road": "wt_road", "track": "wt_rail", "tram_track": "wt_rail", "monorail_track": "wt_monorail", "maglev_track": "wt_maglev",
+          "narrowgauge_track": "wt_narrowgauge", "water": "wt_water", "air": "wt_air"}
+EMPTY_ERROR = "道ができない"  # 本体が空の文で断ったときの理由
+MIX = "mix"  # 坑口を隣り合わせに並べる升（#1353）の obj。dat の物でない
+MIX_TITLE = "坑口の並び（種の違うトンネルを隣り合わせ）"
+
+
+def has_key(item, head):
+    return any(k.startswith(head) for k in item["keys"])
+
+
+def way_figure(item, ways, car):
+    """way・高架・路面の併用軌道・川・送電線の図。"""
+    name, wt, fig = item["name"], item["waytype"], F.Figure()
+    if wt == "power":
+        return F.power(name)
+    if item["system_type"] == 255:  # 川
+        slopes = has_key(item, "imageup")
+        for s in F.W7_SLOPES if slopes else ():
+            fig.slope(*s)
+        for a, b in F.W7_SEGS:
+            fig.line("RV", a, b, name)
+            for x, y in F.tiles(a, b):
+                fig.check("way", x, y, name, "wt_water", False)
+        return fig
+    elev = item["kind"] == "elevated"
+    under = carrier(ways, "road") if item["system_type"] == 7 else None
+    slopes = has_key(item, "imageup")
+    if under:  # 併用軌道は、下の道の上に重ねる
+        for s in F.W7_SLOPES if slopes else ():
+            fig.slope(*s)
+        for a, b in F.W7_SEGS:
+            fig.line("W", a, b, under)
+        F.w7(fig, name, ("way", FIG_WT[wt], False), slopes=False)
+    else:
+        F.w7(fig, name, ("way", FIG_WT[wt], elev), slopes=slopes)
+    return fig
+
+
+def figure_items(item, items):
+    """図で置く物の [("", 図, 理由)]。図で置かない種類は None。"""
+    ways = [i for i in items if i["obj"] == "way"]
+    obj, wt, name, typ = item["obj"], item["waytype"], item["name"], item["type"]
+    car = carrier(ways, wt)
+
+    def done(fig):
+        return [("", fig, None)]
+
+    def lack(what):
+        return [("", None, f"{what}が無い（waytype {wt}）")]
+
+    if obj == "way" and item["system_type"] == TUNNEL_ONLY:
+        tunnel = next((i["name"] for i in items if i["obj"] == "tunnel" and i["keys"].get("way") == name), None)
+        if tunnel is None:
+            return [("", None, "この道を way: で使うトンネルが無い（system_type 64）")]
+        return [(UNDERGROUND, F.tunnel_inside(tunnel, name, FIG_WT.get(wt), wt == "power"), None)]
+    if obj == "way":
+        return done(way_figure(item, ways, car))
+    if obj == "way-object":
+        if car is None:
+            return lack("載せる道")
+        fig = F.Figure()
+        F.w7(fig, car, ("obj",), slopes=True, obj=name)
+        fig.check("electric", 3, 0, name, FIG_WT[wt], item["keys"].get("own_waytype") == "electrified_track")
+        return done(fig)
+    if obj == "bridge":
+        return done(F.bridge(name, num(item, "pillar_distance"), has_key(item, "backstart2"), num(item, "max_length") or num(item, "max_lenght")))
+    if obj == "tunnel":
+        return done(F.tunnel(name, has_key(item, "backimage[nl]")))
+    if obj == MIX:
+        return done(mixed_tunnels(item["tunnels"], item["ew"]))
+    if obj == "roadsign":
+        if car is None:
+            return lack("載せる道")
+        # 信号機（向きの絵が 16 枚を超える道の標識）は分岐に立てる。ほかは十字の腕に立て、向きを持つ物は 2 回置いて変える
+        lights = any(int(m[1]) >= 16 for m in (re.match(r"image\[(\d+)\]", k) for k in item["keys"]) if m)
+        if wt == "road" and lights:
+            return done(F.sign_grid(name, car, FIG_WT[wt]))
+        return done(F.sign_cross(name, car, FIG_WT[wt], item["keys"].get("single_way") == "1"))
+    if obj == "crossing":
+        a, b = item["keys"].get("waytype[0]", ""), item["keys"].get("waytype[1]", "")
+        aw, bw = carrier(ways, a, item["keys"].get("speed[0]")), carrier(ways, b, item["keys"].get("speed[1]"))
+        if not (aw and bw):
+            return [("", None, f"交わる道が無い（{a}・{b}）")]
+        return done(F.crossing(name, aw, bw))
+    if obj == "building":
+        w, h = (int(v) for v in item["keys"].get("dims", "1,1").split(",")[:2])
+        if typ == "depot":
+            return done(F.depot(name, car)) if car else lack("道")
+        if typ == "stop":
+            return done(F.stop(name, car, layouts(item), wt == "air")) if car else lack("道")
+        if typ == "extension":
+            if any(i["obj"] == "building" and i["type"] == "depot" and i["name"] == name + "_bay" for i in items):
+                return None  # 口の升に車庫を置く 3×3 の格納庫は、checkmap.nut の check_extension
+            stop = building(items, "stop", wt)
+            if not car or not stop:
+                return lack("道" if not car else "付属先の停留所")
+            return done(F.extension(name, car, stop, w, h))
+        if typ in WATER_BUILDINGS:
+            return done(harbour(name, typ == "dock"))
+        if typ in HOUSE_TYPES + CIVIC_TYPES:
+            return done(F.landmark(name, w, h, min(len(ROTATION_NAMES), layouts(item))))
+    return None
+
+
+HARBOUR_M, HARBOUR_K, HARBOUR_N = 5, 3, 13  # 掘る範囲 HARBOUR_N 四方、その中の島は HARBOUR_M から HARBOUR_K タイル
+
+
+def harbour(name, quay):
+    """海の中の島の 4 辺に 1 つずつ建てる。桟橋などは島の周りの坂に、岸壁は島を水の高さに下げた平らな岸に。"""
+    fig = F.Figure()
+    fig.cmd("SEA", 0, 0, HARBOUR_N, HARBOUR_M, HARBOUR_K, quay)
+    for a, b in ((1, 0), (1, 2), (0, 1), (2, 1)) if quay else ((1, -1), (1, 3), (-1, 1), (3, 1)):
+        fig.cmd("HT", HARBOUR_M + a, HARBOUR_M + b, name)
+        fig.check("building", HARBOUR_M + a, HARBOUR_M + b, name)
+    fig.size(HARBOUR_N + 1, HARBOUR_N + 1)
+    return fig
+
+
+def mixed_tunnels(names, ew):
+    """2 段の細長い台に、names の順の坑口を隣り合わせに並べる。ew なら坑口が東西を向く（台は南北に長い）。"""
+    fig, n = F.Figure(), len(names)
+    at = (lambda i, j: (j, i)) if ew else (lambda i, j: (i, j))
+    near, far = (F.EAST2, F.WEST2) if ew else (F.SOUTH2, F.NORTH2)
+    for _ in range(2):
+        for i in range(n):
+            fig.slope(*at(i, 1), F.ALL_UP)
+    for i in range(n):
+        fig.slope(*at(i, 0), near)
+        fig.slope(*at(i, 2), far)
+    for i, t in enumerate(names):
+        fig.cmd("T", *at(i, 0), t, 0)
+        fig.check("tunnel", *at(i, 0), t)
+        fig.check("tunnel", *at(i, 2), t)
+    fig.size(*at(n, 3))
+    return fig
+
+
+def mix_items(items):
+    """坑口の並びの升（南北と東西）。並びは名前順で、先頭をもう 1 度（同じ種の隣り合わせ）。"""
+    names = sorted(i["name"] for i in items if i["obj"] == "tunnel")
+    if len(names) < 2:
+        return []
+    names = [names[0]] + names
+    return [dict(name=f"坑口の並び（{label}）", obj=MIX, type="", waytype="", system_type=0, kind=MIX, keys={}, tunnels=names, ew=ew)
+            for label, ew in (("南北を向く口", False), ("東西を向く口", True))]
+
+
 # ---------------- 置き方（1 升 = 1 つの置き方） ----------------
 def q(s):
     return "null" if s is None else '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -355,7 +512,10 @@ def facing(item, r):
 
 
 def plan_item(item, items):
-    """item の置き方の並び。[(向きなどの名前, 呼び出しの雛形 または None, 理由)]。雛形の {x}{y}{k} を後で埋める。"""
+    """item の置き方の並び。[(向きなどの名前, 図 または呼び出しの雛形 または None, 理由)]。雛形の {x}{y}{k} を後で埋める。"""
+    figures = figure_items(item, items)
+    if figures is not None:
+        return figures
     ways = [i for i in items if i["obj"] == "way"]
     obj, wt, name, typ = item["obj"], item["waytype"], item["name"], item["type"]
     car = carrier(ways, wt)
@@ -366,25 +526,6 @@ def plan_item(item, items):
     def one(call, why=None):
         return [("", None if why else call, why)]
 
-    if obj == "way":
-        if item["system_type"] == 255:
-            return one(f"check_river({q(name)}, {{x}}, {{y2}})")
-        under = carrier(ways, "road") if item["system_type"] == 7 else None
-        return one(f"check_way({{k}}, {q(name)}, {q(wt)}, {'true' if item['kind'] == 'elevated' else 'false'}, {q(under)}, {{x}}, {{y2}})")
-    if obj == "way-object":
-        electric = "true" if item["keys"].get("own_waytype") == "electrified_track" else "false"
-        return one(f"check_wayobj({{k}}, {q(name)}, {q(wt)}, {electric}, {q(car)}, {{x}}, {{y2}})", need(car, "載せる道"))
-    if obj == "bridge":
-        return one(f"check_bridge({q(name)}, {{x}}, {{y2}})")
-    if obj == "tunnel":
-        return one(f"check_tunnel({q(name)}, {{x}}, {{y2}})")
-    if obj == "roadsign":
-        return one(f"check_sign({q(name)}, {q(wt)}, {q(car)}, {{x}}, {{y2}})", need(car, "載せる道"))
-    if obj == "crossing":
-        a, b = item["keys"].get("waytype[0]", ""), item["keys"].get("waytype[1]", "")
-        aw, bw = carrier(ways, a, item["keys"].get("speed[0]")), carrier(ways, b, item["keys"].get("speed[1]"))
-        why = None if aw and bw else f"交わる道が無い（{a}・{b}）"
-        return one(f"check_crossing({q(aw)}, {q(a)}, {q(bw)}, {q(b)}, {{x}}, {{y2}})", why)
     if obj == "factory":
         return one(f"check_factory({q(name)}, {{x}}, {{y2}})")
     if obj == "tree":
@@ -393,12 +534,6 @@ def plan_item(item, items):
         road = carrier(ways, "road")
         return one(f"check_citycar({q(name)}, {q(road)}, {{x}}, {{y2}})", None if road else "道路が無い")
     if obj == "building":
-        if typ == "depot":
-            return one(f"check_depot({q(name)}, {q(wt)}, {q(car)}, {{x}}, {{y2}})", need(car, "道"))
-        if typ == "stop":
-            why = need(car, "道")
-            return [(n, None if why else f"check_stop({q(name)}, {q(car)}, {{x}}, {{y2}}, {ns})", why)
-                    for n, ns in (("東西", "false"), ("南北", "true"))]
         if typ == "extension":
             stop = building(items, "stop", wt)
             why = need(car, "道") or need(stop, "付属先の停留所")
@@ -411,11 +546,6 @@ def plan_item(item, items):
                 call = f"check_extension({q(name)}, {q(car)}, {q(stop)}, {{x}}, {{y2}}, {EXTENSION_RIBI[r]}, {size}, {q(bay)})"
                 calls.append((facing(item, r), None if why else call, why))
             return calls
-        if typ in WATER_BUILDINGS:
-            return one(f"check_harbour({q(name)}, {{x}}, {{y}}, {'true' if typ == 'dock' else 'false'})")
-        if typ in HOUSE_TYPES + CIVIC_TYPES:
-            return [(facing(item, r), f"check_house({q(name)}, {{x}}, {{y2}}, {r})", None)
-                    for r in range(min(len(ROTATION_NAMES), layouts(item)))]
         return one(None, f"建物の type の置き方が無い: {typ}")
     if obj == "terrain":
         return one(f"check_terrain({item['climate']}, {{x}}, {{y2}})")
@@ -441,8 +571,22 @@ def plan_item(item, items):
     return one(None, f"置き方が無い: {obj}")
 
 
+def box(r):
+    """升の (幅, 高さ)。物は y+1 より下の行に建つ。"""
+    return r.get("w") or width(r["item"]), r.get("h") or CELL_H
+
+
+def top(r):
+    """升の中の、置き始める行。図は y+1、ほかは y+2。"""
+    return r["y"] + (1 if isinstance(r.get("call"), F.Figure) else 2)
+
+
+def left(r):
+    return r["x"] + (1 if isinstance(r.get("call"), F.Figure) else 0)
+
+
 def width(item):
-    """item の升の幅。"""
+    """図でない item の升の幅。"""
     if item["obj"] == "building":
         return BUILDING_WIDTHS.get(item["type"], HOUSE_WIDTH)
     return WIDTHS.get(item["obj"], BUILDING_WIDTHS.get(item["obj"], CELL_W))
@@ -459,7 +603,8 @@ def sections(items, changed):
                    key=lambda i: ((CHANGE_NEW, CHANGE_DAT, CHANGE_PIC).index(changed[(i["obj"], i["name"])]), i["name"]))
     if first:
         out.append(("今の版で足した物・変えた物", "changed", True, first))
-    last_kinds = {k for k, _ in LAST}
+    mixes = mix_items(items)
+    last_kinds = {k for k, _ in LAST} | {MIX}
     rest = [i for i in placed if i["kind"] not in last_kinds]
     known = [w for w, _ in GROUPS]
     for wt, title in GROUPS + [(None, "その他")]:
@@ -470,8 +615,8 @@ def sections(items, changed):
             if part:
                 out.append((f"{title} {label}", f"{wt or 'other'}:{kind}", new_row, part))
                 new_row = False
-    for kind, title in LAST:
-        part = [i for i in placed if i["kind"] == kind]
+    for kind, title in LAST + [(MIX, MIX_TITLE)]:
+        part = [i for i in (mixes if kind == MIX else placed) if i["kind"] == kind]
         if part:
             out.append((title, kind, True, part))
     return [(f"{n if first else n + 1:02d}", *s) for n, s in enumerate(out)]
@@ -486,12 +631,16 @@ def layout(secs, items):
         n = 0
         for item in part:
             for variant, call, why in plan_item(item, items):
-                if x + width(item) > X_END:
+                if isinstance(call, F.Figure):
+                    w, h = call.w + FIG_GAP, call.h + FIG_GAP
+                else:
+                    w, h = width(item), CELL_H
+                if x + w > X_END:
                     x, y, height = X0, y + height, 0
-                height = max(height, BIG_H if item["type"] in WATER_BUILDINGS else CELL_H)
-                rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=x, y=y,
+                height = max(height, h)
+                rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=x, y=y, w=w, h=h,
                                  variant=variant, call=call, why=why, item=item, header=n == 0, main_no=""))
-                x, n = x + width(item), n + 1
+                x, n = x + w, n + 1
     main = {}
     for r in rows:
         if r["key"] != "changed":
@@ -609,17 +758,81 @@ def combo_player(n):
     return 1 if n == 7 else 0
 
 
+def nut(v):
+    """Python の値を Squirrel の書き方に。wt_・slope. で始まる文字はそのまま出す。"""
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, str):
+        return v if v.startswith(("wt_", "slope.")) else json.dumps(v, ensure_ascii=False)
+    if isinstance(v, (list, tuple)):
+        return "[" + ",".join(map(nut, v)) + "]"
+    return str(v)
+
+
+def figure_code(lib, rows, dx):
+    empty = [r["item"]["name"] for _, r in rows if not r["call"].checks]
+    assert not empty, f"読む所の無い図（何も敷かなくても通ってしまう）: {empty}"
+    body = "[" + ",\n".join(nut([k, left(r) + dx, top(r), r["call"].cmds, r["call"].checks]) for k, r in rows) + "]"
+    code, n = re.subn(r"^local CELLS = .*$", lambda _: "local CELLS = " + body + ";", lib, count=1, flags=re.M)
+    assert n == 1, "checkmap_lay.nut に local CELLS の行が無い"
+    return code
+
+
+FIG_LINE = re.compile(r"^C (\S+) (\S+) (\d+)/(\d+)\|(.*)$")
+
+
+def is_runway(item):
+    """滑走路（飛行機の system_type 1。ヘリポートも同じ扱い）。"""
+    return item.get("waytype") == "air" and item.get("system_type") == 1
+
+
+def parse_figures(text, cells, partial_ok=()):
+    """図の返り値から ({k: 理由}, {k: 欠けた形})。欠けは置けなかった物にする。
+    partial_ok の升（本体が曲がりと交差を敷かせない滑走路）だけは、1 つでも読めれば「一部」にする（架線の電化・橋脚の欠けは除く）。"""
+    lines = text.split("\n")
+    if lines[0] != f"ok {cells} cells":
+        raise ValueError(f"ゲームの返事を読めない: {text[:600]}")
+    ng, shape = {}, {}
+    for line in lines[1:]:
+        if not line:
+            continue
+        m = FIG_LINE.match(line)
+        if not m:
+            raise ValueError(f"ゲームの返事を読めない: {line[:300]}")
+        k, name, ok, total, why = m.groups()
+        why = re.sub(r"（(build_\w+[^）]*?): ）$", f"（\\1: {EMPTY_ERROR}）", why)
+        if k not in partial_ok or ok == "0" or name.endswith(("#electric", "#pier")):
+            ng.setdefault(k, why)
+        else:
+            shape[k] = f"一部（{ok}/{total}）|{why}"
+    return ng, shape
+
+
 def lay(g, rows, houses=()):
     """全部の升を敷いて、({(k, 側): 理由}, {k: 欠けた形}, {k: 編成の番号}) を返す。"""
     with open(NUT, encoding="utf-8") as f:
         lib = f.read()
+    with open(LAY_NUT, encoding="utf-8") as f:
+        lay_lib = f.read()
     city = g.sq(f"return command_x(tool_add_city).work(player_x(1), coord3d({CITY_AT[0]}, {CITY_AT[1]}, 0))", player_nr=1, timeout=60)
     if city != "None":
         raise RuntimeError(f"街が置けなかった: {city}")
     ng, shapes, ids = {}, {}, {}
     numbered = [(f"i{n}", r) for n, r in enumerate(rows)]
     for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
-        todo = sorted((x for x in numbered if side in dict(sides(x[1]))), key=lambda x: player_of(x[1]))
+        here = [x for x in numbered if side in dict(sides(x[1]))]
+        figs = [x for x in here if isinstance(x[1]["call"], F.Figure)]
+        for at in range(0, len(figs), FIG_BATCH):
+            part = figs[at:at + FIG_BATCH]
+            found, short = parse_figures(g.sq(figure_code(lay_lib, part, dx), timeout=600), len(part),
+                                         {k for k, r in part if is_runway(r["item"])})
+            for k, why in found.items():
+                ng[(k, side)] = why
+            shapes.update(short)
+            print(f"[checkmap] {side}側の図 {at + len(part)}/{len(figs)}", flush=True)
+        todo = sorted((x for x in here if isinstance(x[1]["call"], str)), key=lambda x: player_of(x[1]))
         for at, batch in batches(todo):
             found, short, got = parse_output(g.sq(batch_code(lib, batch, dx), player_nr=player_of(batch[0][1]), timeout=300))
             for k, why in found.items():
@@ -658,8 +871,8 @@ def cell_query(rows, rects=()):
     parts = []
     for k, r in rows:
         for _side, dx in sides(r):
-            x, y, w = r["x"] + dx, r["y"], width(r["item"])
-            h = BIG_H if r["item"]["type"] in WATER_BUILDINGS else CELL_H
+            x, y = r["x"] + dx, r["y"]
+            w, h = box(r)
             parts.append(f'snap("{k}@{x}", {x}, {y + 1}, {x + w - 1}, {y + h - 1});')
     parts += [f'snap("{k}", {x1}, {y1}, {x2}, {y2});' for k, x1, y1, x2, y2 in rects]
     return ('local out = ""; local types = [mo_building, mo_way, mo_wayobj, mo_roadsign, mo_signal, mo_bridge, mo_tunnel, '
@@ -816,11 +1029,33 @@ def reopen(a, sve, name, rows, numbered, crossings, saved_state):
     return problems
 
 
-def focus(chunk):
-    """画面の中心のタイル。港と岸壁は升の南の海に建つので、下へずらす。"""
-    first, last = chunk[0], chunk[-1]
-    down = {"habour": 4, "dock": 11}.get(first["item"]["type"], 3)
-    return (first["x"] + last["x"]) // 2 + 5, first["y"] + down
+def frame(chunk, zoom=SHOT_ZOOM):
+    """升の組を撮る (中心の x, y, 画面に全体が収まるか)。升の菱形が画面の道具の帯と下の帯の間に入るかで見る。"""
+    num, den = game.ZOOM_RATIOS[zoom]
+    r = game.TILE_RASTER * num // den  # タイル 1 枚の幅（画面の画素）
+    sx, sy = game.jump_center(zoom)  # 飛んだタイルの中心が来る画面の座標
+    x0, y0 = min(c["x"] for c in chunk), min(c["y"] for c in chunk)
+    shift = [int(isinstance(c.get("call"), F.Figure)) for c in chunk]  # 図は升の左上から 1 タイルずれて建つ（left・top）
+    x1, y1 = max(c["x"] + s + box(c)[0] for c, s in zip(chunk, shift)) - 1, max(c["y"] + s + box(c)[1] for c, s in zip(chunk, shift)) - 1
+    # 画面の横は x-y、縦は x+y に比例する。上は物の高さの分を広く取る
+    left_, right = (x0 - y1) * r / 2 - r / 2, (x1 - y0) * r / 2 + r / 2
+    upper, lower = (x0 + y0) * r / 4 - r * 3 / 4, (x1 + y1) * r / 4 + r / 4
+    width, height = SHOT_AREA[2] - SHOT_AREA[0], SHOT_AREA[3] - SHOT_AREA[1]
+    a = ((left_ + right) / 2 - (SHOT_AREA[0] + SHOT_AREA[2]) / 2 + sx) * 2 / r
+    b = ((upper + lower) / 2 - (SHOT_AREA[1] + SHOT_AREA[3]) / 2 + sy) * 4 / r
+    return round((a + b) / 2), round((b - a) / 2), right - left_ <= width and lower - upper <= height
+
+
+def shot_view(chunk):
+    """升の組を撮る (x, y, 拡大)。1 升でも収まらなければ、収まるまで縮める。
+    車両の升は、縮めると車両の絵が見えないので、端が切れても拡大率を変えない。"""
+    if all(c.get("item", {}).get("obj") == "vehicle" for c in chunk):
+        return (*frame(chunk)[:2], SHOT_ZOOM)
+    for zoom in range(SHOT_ZOOM, len(game.ZOOM_RATIOS)):
+        x, y, fits = frame(chunk, zoom)
+        if fits:
+            break
+    return x, y, zoom
 
 
 def tiles(x2, y2):
@@ -890,22 +1125,24 @@ def shoot(g, rows, out, only=()):
     if only:
         for chunk, name in views(rows):
             if chunk[0]["section"] in only:
-                g.capture_at(os.path.join(shots, name), *focus(chunk), zoom=4)
+                x, y, zoom = shot_view(chunk)
+                g.capture_at(os.path.join(shots, name), x, y, zoom=zoom)
         return
-    x2 = max(r["x"] + width(r["item"]) for r in rows)
-    y2 = max(r["y"] + (BIG_H if r["item"]["type"] in WATER_BUILDINGS else CELL_H) for r in rows)
+    x2 = max(r["x"] + box(r)[0] for r in rows)
+    y2 = max(r["y"] + box(r)[1] for r in rows)
     x2 = max([x2] + [x + COMBO_W for _, _, x, _ in combos()])
     overview(g, os.path.join(shots, "overview.png"), x2, y2, 0)
     overview(g, os.path.join(shots, "overview_snow.png"), x2, y2, SNOW_DX)
     for chunk, name in views(rows):
-        g.capture_at(os.path.join(shots, name), *focus(chunk), zoom=4)
+        x, y, zoom = shot_view(chunk)
+        g.capture_at(os.path.join(shots, name), x, y, zoom=zoom)
 
 
 def views(rows):
-    """画面 1 枚に写す升の組と画像の名前。同じ区画の同じ段の、左端の差が SHOT_SPAN タイル未満の升を 1 枚にする。"""
+    """画面 1 枚に写す升の組と画像の名前。同じ区画の同じ段の升を、画面に全体が収まる分だけ 1 枚にする。"""
     out, chunk, count = [], [], {}
     for r in rows:
-        if chunk and (r["section"] != chunk[0]["section"] or r["y"] != chunk[0]["y"] or r["x"] - chunk[0]["x"] >= SHOT_SPAN):
+        if chunk and (r["section"] != chunk[0]["section"] or r["y"] != chunk[0]["y"] or not frame(chunk + [r])[2]):
             out.append(chunk)
             chunk = []
         chunk.append(r)
@@ -927,6 +1164,18 @@ def ja_names(path=None):
     return dict(zip(lines[::2], lines[1::2]))
 
 
+# index.md に書く、升の形と出していない形（#1383）。升ごとに欠けた所は index.tsv の shape に出る
+SHAPES_TEXT = (
+    "道・高架・架線・運河・川: 外の輪（直角の曲がり・末端・坂 1 段と 2 段）の中に、斜め 4 向き・T 字 4 向き・十字",
+    "橋: 東西 2 本と南北 2 本（両端の坂 4 向き）",
+    "トンネル: 2 段の台の 4 辺に坑口。左・中・右の絵があるトンネルは 3 本並べた口と、東西に貫通した口。別の区画に、種の違う坑口の隣り合わせ（南北と東西）",
+    "車庫・停留所: 十字の腕や道の上に 4 向き（向きの絵の数に合わせる）。付属の建物・街の建物・名所: 向きごと",
+    "標識: 十字の 4 本の腕。信号機は T 字 4 向きと十字の分岐。踏切: 2 つの交わり方",
+    "港・岸壁: 海の中の島の 4 辺")
+NOT_SHOWN = (
+    "車両: 向きは 1 つ（置き場の道の向き）。車両の絵の向きは game-check.md の車両の検査で見る",
+    "滑走路・ヘリポートの曲がりと交わる升: 本体が敷かせない（道ができない）。誘導路の曲がり・分岐・十字は出ている",
+    "トンネルの中だけの道（system_type 64）: 地上に敷かず、それを way: で使うトンネルの中の直線（東西・南北）で見せる。地下表示で見る。曲がり・分岐・坂は出ていない")
 PROBLEMS_HEAD = "## 開き直して 1 年進めた後の食い違い: "  # index.md の見出し（pack_zip が 0 件かを読む）
 
 
@@ -959,8 +1208,8 @@ def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=
         short, why = shape.split("|", 1) if "|" in shape else (shape, "")
         failed = bool(r["why"]) or any((f"i{n}", s) in ng for s, _ in sides(r))
         table.append("\t".join(str(v) for v in (
-            r["title"], r["no"], r["main_no"], i["name"], ja.get(i["name"], ""), r["variant"], r["x"], r["y"] + 2,
-            "" if warm_only(r) else r["x"] + SNOW_DX, short, why, changed.get((i["obj"], i["name"]), ""), "ng" if failed else "ok")))
+            r["title"], r["no"], r["main_no"], i["name"], ja.get(i["name"], ""), r["variant"], left(r), top(r),
+            "" if warm_only(r) else left(r) + SNOW_DX, short, why, changed.get((i["obj"], i["name"]), ""), "ng" if failed else "ok")))
     put("index.tsv", table)
     put("missing.tsv", ["name\tname_ja\tkind\treason"] + [
         f"{n}\t{ja.get(item['name'], '')}\t{item['kind']}\t{' / '.join(why)}" for n, (item, why) in sorted(bad.items())]
@@ -978,6 +1227,8 @@ def write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems=
     md += ["", "## わざと置かない種類", "", "| 種類 | 数 | 理由 | どこで見られるか |", "|---|---|---|---|"]
     for obj, (why, where) in EXCLUDED.items():
         md.append(f"| {obj} | {sum(1 for i in items if i['obj'] == obj)} | {why} | {where} |")
+    md += ["", "## 升の形", ""] + [f"- {t}" for t in SHAPES_TEXT]
+    md += ["", "## 出ていない形", ""] + [f"- {t}" for t in NOT_SHOWN]
     put("index.md", md)
     return len(bad) + len(combo_bad)
 
@@ -1225,8 +1476,8 @@ def main():
             if a.shots is not None:
                 shoot(g, rows, out, a.shots)
         numbered = [(f"i{n}", r) for n, r in enumerate(rows)]
-        crossings = [(r["x"] + dx + 2, r["y"] + 3) for k, r in numbered if r["item"]["obj"] == "crossing" and r["call"]
-                     for side, dx in sides(r) if (k, side) not in ng]
+        crossings = [(left(r) + dx + i, top(r) + j) for k, r in numbered if r["item"]["obj"] == "crossing" and r["call"]
+                     for side, dx in sides(r) if (k, side) not in ng for i, j in ((1, 1), (5, 1))]
         crossings += [(x + dx + i, y + j) for n, _, x, y in combos() for i, j in COMBO_CROSSINGS.get(n, ())
                       for side, dx in (("温暖", 0), ("降雪", SNOW_DX)) if (f"combo{n}", side) not in ng]
         if a.shots is not None and (not a.shots or any(n.startswith("c") for n in a.shots)):

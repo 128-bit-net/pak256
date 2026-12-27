@@ -61,6 +61,7 @@ class PowerTest(unittest.TestCase):
             self.assertEqual((t["obj"], t["name"], t["cost"], t["maintenance"], t.get("intro_year")), values)
             self.assertEqual(t["waytype"], "power")
         self.assertEqual(table("power_tunnel")["way"], "pak256_power_conduits")
+        self.assertEqual(table("power_conduits")["system_type"], 64)  # トンネル専用（地上の道の候補に入らない。#1383）
         self.assertEqual(table("power_bridge")["max_length"], 6)
 
     def test_line_joins_at_every_edge(self):

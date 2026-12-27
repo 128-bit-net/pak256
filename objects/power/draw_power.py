@@ -352,7 +352,7 @@ def tunnel(art):
 def conduits(art):
     s = Sheet("power_conduits", 4)
     cells = {v: s.put(i // 8, i % 8, c) for i, (v, c) in enumerate(art["conduits"].items())}
-    head = ["obj: way", "name: pak256_power_conduits", "cost: 100000", "maintenance: 700", "intro_year: 1920",
+    head = ["obj: way", "name: pak256_power_conduits", "system_type: 64", "cost: 100000", "maintenance: 700", "intro_year: 1920",
             'icon: "-"', f"cursor: {s.put(3, 2, cursor(art))}"]
     s.save()
     text(s.name, "地下の送電線（送電線のトンネルの中の道）。道具の絵は無い（トンネルの道具が置く）", head,

@@ -16,12 +16,19 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import checkmap  # noqa: E402
+import game  # noqa: E402
 
 
 def item(name, obj="way", waytype="track", **keys):
     d = {"obj": obj, "name": name, "waytype": waytype}
     d.update({k.replace("__", "["): v for k, v in keys.items()})
     return checkmap.make_item(d)
+
+
+def figure(i, items):
+    [(_, fig, why)] = checkmap.plan_item(i, items)
+    assert why is None, why
+    return fig
 
 
 def base_items():
@@ -56,7 +63,7 @@ class LayoutTest(unittest.TestCase):
         for y in {r["y"] for r in rows}:
             line = sorted((r for r in rows if r["y"] == y), key=lambda r: r["x"])
             for a, b in zip(line, line[1:]):
-                self.assertLessEqual(a["x"] + checkmap.width(a["item"]), b["x"])
+                self.assertLessEqual(a["x"] + a["w"], b["x"])
 
     def test_layout_keeps_runways_away_from_the_map_edge(self):
         rows = checkmap.layout(checkmap.sections(base_items(), {}), base_items())
@@ -64,13 +71,13 @@ class LayoutTest(unittest.TestCase):
 
     def test_non_square_building_shows_each_facing(self):
         items = base_items()
-        rows = checkmap.layout(checkmap.sections(items, {}), items)
-        self.assertEqual([r["variant"] for r in rows if r["item"]["name"] == "shops"], ["3×1・向き 0", "3×1・向き 1"])
+        shops = next(i for i in items if i["name"] == "shops")
+        self.assertEqual([c[4] for c in figure(shops, items).cmds], [0, 1])
 
     def test_stop_is_placed_in_two_directions(self):
         items = base_items()
-        rows = checkmap.layout(checkmap.sections(items, {}), items)
-        self.assertEqual([r["variant"] for r in rows if r["item"]["name"] == "halt"], ["東西", "南北"])
+        fig = figure(next(i for i in items if i["name"] == "halt"), items)
+        self.assertEqual([(c[1], c[2]) for c in fig.cmds if c[0] == "ST"], [(1, 0), (0, 1)])
 
     def test_unknown_building_type_is_reported(self):
         items = base_items() + [item("odd", "building", "", type="zzz")]
@@ -372,13 +379,14 @@ class CallTest(unittest.TestCase):
                  item("road_inter", waytype="road", topspeed="120")]
         for speed, road in (("40", "road_city"), ("120", "road_inter")):
             x = item("x", "crossing", "", **{"waytype__0]": "road", "waytype__1]": "track", "speed__0]": speed, "speed__1]": "160"})
-            self.assertIn(f'"{road}"', self.calls(x, items + [x])[0])
+            self.assertIn(road, {c[5] for c in figure(x, items + [x]).cmds})
 
     def test_extension_passes_direction_and_footprint(self):
         ext = item("house", "building", type="extension", dims="2,1,4")
-        calls = self.calls(ext, base_items() + [ext])
-        self.assertEqual([c.split(", {y2}, ")[1] for c in calls],
-                         ["4, 2, 1, null)", "2, 1, 2, null)", "1, 2, 1, null)", "8, 1, 2, null)"])
+        fig = figure(ext, base_items() + [ext])
+        # build_station の向きは南 4・東 2・北 1・西 8。停留所の 2 つは -1
+        self.assertEqual([c[4] for c in fig.cmds if c[0] == "ST"], [-1, -1, 4, 2, 1, 8])
+        self.assertEqual((fig.w, fig.h), (3, 5))
 
     def test_extension_places_its_bay_depot(self):
         ext = item("house", "building", type="extension", dims="3,3,4")
@@ -390,7 +398,7 @@ class CallTest(unittest.TestCase):
 
     def test_city_building_shows_all_eight_layouts(self):
         house = item("house", "building", "", type="res", dims="1,1,8")
-        self.assertEqual(len(self.calls(house, base_items() + [house])), 8)
+        self.assertEqual(len(figure(house, base_items() + [house]).checks), 8)
 
 
 def vehicle(name, payload=0, power=0, prev=(), nxt=()):
@@ -431,9 +439,74 @@ class OutputTest(unittest.TestCase):
                 self.assertTrue(any(abs((x - y) - (cx - cy)) <= half + 8 and abs((x + y) - (cx + cy)) <= half + 8
                                     for cx, cy in centers), (x, y))
 
-    def test_quay_view_looks_south(self):
-        chunk = [dict(x=100, y=10, item=dict(type="dock"))]
-        self.assertEqual(checkmap.focus(chunk), (105, 21))
+    def test_views_show_whole_cells(self):
+        """画面 1 枚の升は、撮る位置と拡大率で、どの角も道具の帯と下の帯の間に来る。"""
+        cell = lambda x, w, h: dict(x=x, y=10, w=w, h=h, section="01")
+        rows = [cell(20 + 12 * i, 10, 8) for i in range(4)] + [cell(80, 40, 40), dict(cell(130, 3, 8), call=checkmap.F.Figure())]
+        shown = []
+        for chunk, _ in checkmap.views(rows):
+            x, y, zoom = checkmap.shot_view(chunk)
+            num, den = game.ZOOM_RATIOS[zoom]
+            r = game.TILE_RASTER * num // den
+            sx, sy = game.jump_center(zoom)
+            for c in chunk:
+                shown.append(c)
+                w, h = checkmap.box(c)
+                x0, y0, s = c["x"], c["y"], int("call" in c)
+                x1, y1 = x0 + s + w - 1, y0 + s + h - 1
+                for i, j in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                    px, py = sx + ((i - x) - (j - y)) * r // 2, sy + ((i - x) + (j - y)) * r // 4
+                    self.assertTrue(0 <= px <= 1600 and 58 <= py <= 878, (chunk, zoom, px, py))
+        self.assertEqual(shown, rows)
+
+    def test_parse_figures(self):
+        text = ("ok 3 cells\nC i1 rail 3/4|way 2,2: way -（build_way rail: ）\nC i2 road 0/4|way 0,0: way -\n"
+                "C i3 wire#electric 1/2|electric 3,0: not electrified\n")
+        ng, shape = checkmap.parse_figures(text, 3, {"i1", "i2", "i3"})
+        self.assertEqual(ng, {"i2": "way 0,0: way -", "i3": "electric 3,0: not electrified"})
+        strict, none = checkmap.parse_figures(text, 3)
+        self.assertEqual((sorted(strict), none), (["i1", "i2", "i3"], {}))
+        self.assertEqual(shape, {"i1": "一部（3/4）|way 2,2: way -（build_way rail: 道ができない）"})
+        with self.assertRaises(ValueError):
+            checkmap.parse_figures("ok 2 cells\n", 3)
+
+    def test_mixed_tunnel_mouths(self):
+        items = base_items() + [item("b_tunnel", "tunnel"), item("a_tunnel", "tunnel", "road")]
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        ns, ew = [r for r in rows if r["item"]["obj"] == checkmap.MIX]
+        self.assertEqual(ns["item"]["tunnels"], ["a_tunnel", "a_tunnel", "b_tunnel"])
+        self.assertEqual((ns["call"].w, ns["call"].h), (3, 3))
+        self.assertEqual([(c[1], c[2]) for c in ew["call"].cmds if c[0] == "T"], [(0, 0), (0, 1), (0, 2)])
+
+    def test_tunnel_only_way_is_shown_inside_its_tunnel(self):
+        """system_type 64 の道は検証マップで地上に敷かず、way: で使うトンネルを掘って中を見る（#1383）。名前では分けない。"""
+        only = item("hidden", waytype="power", system_type="64")
+        tunnel = item("any_tunnel", "tunnel", "power", way="hidden")
+        [(variant, fig, why)] = checkmap.plan_item(only, base_items() + [only, tunnel])
+        self.assertEqual((variant, why), (checkmap.UNDERGROUND, None))
+        self.assertEqual([c[0] for c in fig.cmds if c[0] in ("W", "T")], ["T", "T"])
+        self.assertEqual([c[0] for c in fig.checks], ["upower", "upower"])
+        [(_, fig, why)] = checkmap.plan_item(only, base_items() + [only])
+        self.assertIsNone(fig)
+        self.assertIn("トンネルが無い", why)
+
+    def test_tunnel_and_bridge_figures_follow_the_art(self):
+        """3 本並べた坑口と 2 段の橋は、その絵（dat のキー）を持つ物にだけ敷く。"""
+        plain, three = item("t1", "tunnel"), item("t3", "tunnel", **{"backimage[nl][0]": "x"})
+        low = item("b1", "bridge", pillar_distance="2")
+        high = item("b2", "bridge", pillar_distance="2", **{"backstart2[n][0]": "x"})
+        items = base_items() + [plain, three, low, high]
+        count = lambda it, op: sum(c[0] == op for c in figure(it, items).cmds)
+        self.assertGreater(count(three, "T"), count(plain, "T"))
+        self.assertEqual(count(high, "B"), count(low, "B") + 1)
+
+    def test_figure_code_places_cells(self):
+        items = base_items()
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        r = next(r for r in rows if r["item"]["name"] == "rail")
+        with open(checkmap.LAY_NUT, encoding="utf-8") as f:
+            code = checkmap.figure_code(f.read(), [("i0", r)], checkmap.SNOW_DX)
+        self.assertIn(f'local CELLS = [["i0",{r["x"] + 1 + checkmap.SNOW_DX},{r["y"] + 1},', code)
 
     def test_parse_output(self):
         ng, shape, ids = checkmap.parse_output("NG i1|desc が無い\nSHAPE i2|直線だけ|x\nID i3|7\ndone")
@@ -459,7 +532,7 @@ class OutputTest(unittest.TestCase):
 
     def test_harbour_is_read_down_to_the_sea(self):
         quay = item("quay", "building", "", type="dock")
-        self.assertIn(f"{10 + checkmap.BIG_H - 1}", checkmap.cell_query([("i0", dict(x=8, y=10, item=quay))]))
+        self.assertIn('snap("i0@8", 8, 11, 23, 25);', checkmap.cell_query([("i0", dict(x=8, y=10, w=16, h=16, item=quay))]))
 
     def test_lists_report_missing_and_excluded(self):
         items = base_items()

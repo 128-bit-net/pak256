@@ -202,7 +202,7 @@ function combo_6(x, y) {
   }
   e = seq([way_is(x + 6, y + 2, wt_water, "river_30"), way_is(x + 17, y + 2, wt_water, "canal")]);
   if (e != null) return e;
-  // 港と岸壁を隣どうしに。北の岸（坂）に桟橋など、南の平らな岸に岸壁（checkmap.nut の check_harbour と同じ）
+  // 港と岸壁を隣どうしに。北の岸（坂）に桟橋など、南の平らな岸に岸壁
   local ox = x + 4, oy = y + 8;
   e = make_sea(ox, oy);
   if (e != null) return "海: " + e;
