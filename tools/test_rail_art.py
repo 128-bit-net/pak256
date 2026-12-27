@@ -112,8 +112,6 @@ class CommittedRailTest(unittest.TestCase):
 
     def test_floor_tracks_have_no_pink(self):
         """高架・橋・坑口の絵のうち、地上の線路の画素がある所（level_track_in をかける所）"""
-        if np is None:
-            self.skipTest("numpy が無い")
         found = ami_way.specs()
         checked = []
         for name, path in found.items():

@@ -3,6 +3,8 @@
 本体は色を R・G・B とも 8 段きざみに落とすので、暖色寄りの灰色（R ≥ G > B）の広い面は、境目をまたぐ画素で 1 色だけ段がずれる。
 描いた後の絵にかける（docs/blender-art.md）。検査は tools/test_greys.py と tools/test_air.py。
 
+numpy が要る。
+
 呼び方: 描くスクリプトは `level_art(絵, "city/town_buildings/townhall")`（objects/ からの道。拡張子なし）を呼ぶ。
 その絵が既定の幅で直らないときは、下の EXCEPTIONS に値と理由を足す。表に無い絵は既定（差 16・R−G 5）。
 緑寄りのまだらも出る面（道のコンクリートなど）は、level_steps（RGB の配列を受け取る。numpy が要る）を使う。道は ami_way_hooks の LEVEL_KINDS（シートの全部）か DECK_KINDS（部品のマスクの中）の kind に掛かる。
