@@ -80,6 +80,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/rail/steel_wagon`（鋼材の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/mixed_wagon`（混載用の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/steam_loco`（蒸気機関車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
+| `objects/vehicle/rail/steam_loco_1900`（タンク式蒸気機関車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/passenger_coach`（客車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/electric_loco`（電気機関車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/electric_loco_2`（電気機関車 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
@@ -113,6 +114,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/tram/lowfloor_tram_middle`（低床の路面電車（中の車体）。絵は Blender で描いた（#1089）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` と `blender/` は MIT） |
 | `objects/vehicle/tram/lowfloor_tram_rear`（低床の路面電車（後ろの車体）。絵は Blender で描いた（#1089）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` と `blender/` は MIT） |
 | `objects/vehicle/tram/tramcar`（路面電車。絵は Blender で描いた（#764）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` と `blender/` は MIT） |
+| `objects/vehicle/tram/tramcar_1900`（初期の路面電車。絵は Blender で描いた（#1407）。値は pak128 の機能上の数値を元にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` と `blender/` は MIT） |
 | `objects/vehicle/water/ferry`（旅客船。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |
 | `objects/vehicle/water/cargo_ship`（貨物船。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |
 | `objects/vehicle/water/large_ferry`（大型フェリー。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |

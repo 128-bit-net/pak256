@@ -30,6 +30,7 @@
 
 | 種類（`waytype`） | 車両（`pak256_` を省く） | 登場年 | 引退年 | 後継 |
 |---|---|---|---|---|
+| 線路（`track`） | `steam_loco_1900` | 1900 | 1938 | `steam_loco` |
 | 線路（`track`） | `steam_loco` | 1930 | 1968 | `diesel_loco_2`・`electric_loco_2` |
 | 線路（`track`） | `diesel_loco` | 1930 | 1968 | `diesel_loco_2` |
 | 線路（`track`） | `diesel_loco_2` | 1960 | なし | — |
@@ -53,6 +54,7 @@
 | 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
 | 道路（`road`） | `steel_truck`（#1185） | 1947 | なし | — |
 | 道路（`road`） | `oil_truck` | 1930 | なし | — |
+| 路面電車（`tram_track`） | `tram_1900` | 1900 | 1935 | `tram` |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |

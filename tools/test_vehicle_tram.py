@@ -54,8 +54,15 @@ class TestTram(unittest.TestCase):
 
     def wire_y(self, direction, spec):
         whole, _ = self.mod.boxes(direction, spec)
-        cx, cy = (whole[0][0] + whole[2][0]) / 2, (whole[0][1] + whole[2][1]) / 2
+        cx, cy = self.collector_at(whole, spec)
         return V.to_screen(cx, cy)[1] - self.mod.WIRE_PX
+
+    def collector_at(self, whole, spec):
+        """集電装置が架線に触れる位置（地面の座標）。collector_m の無い車両は車体の真ん中、棒の形の集電装置は前の端から後ろへ collector_m"""
+        t = spec["collector_m"] / (self.mod.length_of(spec) * V.M_PER_UNIT) if "collector_m" in spec else 0.5
+        front = [(whole[0][k] + whole[1][k]) / 2 for k in (0, 1)]
+        back = [(whole[2][k] + whole[3][k]) / 2 for k in (0, 1)]
+        return tuple(f + (b - f) * t for f, b in zip(front, back))
 
     def test_cells_at_rule_position(self):
         # 左右と下は車体と台車の箱、上は屋根か、屋根より高い集電装置の舟（架線の高さ）
@@ -116,9 +123,10 @@ class TestTram(unittest.TestCase):
             img = self.sheet(spec)
             for d in V.DIRECTIONS:
                 whole, _ = self.mod.boxes(d, spec)
-                x = round(V.to_screen((whole[0][0] + whole[2][0]) / 2, (whole[0][1] + whole[2][1]) / 2)[0])
+                x = round(V.to_screen(*self.collector_at(whole, spec))[0])
+                dark = 115 if "collector_m" in spec else 90  # 棒の形の集電装置（collector_m）は、黒い道路の上で消えないよう明るい灰
                 px = self.cell(img, d).load()
-                top = next(j for j in range(V.CELL) for i in range(x - 16, x + 17) if px[i, j][3] and max(px[i, j][:3]) < 90)
+                top = next(j for j in range(V.CELL) for i in range(x - 16, x + 17) if px[i, j][3] and max(px[i, j][:3]) < dark)
                 wire_y = self.wire_y(d, spec)
                 self.assertTrue(wire_y - 8 <= top <= wire_y + TOL, f"{spec['name']} {d}: 上端 {top} 架線 {wire_y:.1f}")
 

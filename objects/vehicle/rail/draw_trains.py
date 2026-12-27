@@ -141,6 +141,18 @@ STEAM_BODY = (
 ) + _wheels(((0.10, 0.18), (0.26, 0.38), (0.40, 0.50), (0.78, 0.86), (0.90, 0.98)), 0.1, 1.0)
 STEAM_ROWS = (STEAM_BODY,)
 
+# 1900 年の小型のタンク式の蒸気機関車（#1407）の外接の検査の箱。長さ 9.9m
+STEAM_1900_BODY = (
+    (0.0, 1.0, 0.0, 1.0, 0.72, 1.28, STEAM_BLACK, "floor"),                        # 前後の梁と歩み板
+    (0.04, 0.66, 0.22, 0.78, 1.28, 2.75, STEAM_BOILER, "wall"),                    # ボイラーと煙室
+    (0.08, 0.16, 0.34, 0.66, 2.6, 4.0, STEAM_BLACK, "wall"),                       # 煙突
+    (0.28, 0.64, 0.03, 0.97, 1.42, 2.42, STEAM_CAB, "wall"),                       # 水槽
+    (0.64, 0.82, 0.04, 0.96, 1.3, 3.2, STEAM_CAB, "wall"),                         # 運転室
+    (0.62, 0.86, 0.0, 1.0, 3.2, 3.52, (60, 60, 68), "floor"),                      # 運転室の屋根
+    (0.82, 0.97, 0.05, 0.95, 1.3, 2.4, STEAM_CAB, "wall"),                         # 石炭庫
+) + _wheels(((0.26, 0.34), (0.42, 0.50), (0.58, 0.66)), 0.0, 1.2)
+STEAM_1900_ROWS = (STEAM_1900_BODY,)
+
 # 電気機関車（#669）: 前後対称の箱形。両端に運転台（前面ガラス）、屋根の両端に菱形のパンタグラフ（上げた形）、真ん中に屋根の機器。
 # 絵は Blender。ここの箱（boxes_rows）は外接の検査の箱で、試し描き（--out）もこの箱を描く。
 ELEC_BODY_COLOR = (98, 40, 46)  # 外接の検査用の色。旧い絵の濃い赤茶（絵は #817 で会社の色に。ディーゼル機関車の青灰・蒸気機関車の黒・気動車のクリームと見分ける）
@@ -396,6 +408,21 @@ VEHICLES = [
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
         "payload": 0, "power": 1348, "speed": 112, "gear": 95, "weight": 92,
         "cost": 33722000, "runningcost": 242, "intro_year": 1930, "retire_year": 1968,  # 後継はディーゼル機関車 2 形（1960）・電気機関車 2 形（1956）（#751）
+    },
+    # 1900 年の小型の蒸気機関車（#1407。案 A のタンク式）。値は pak128 の 3Dampflokomotive（1874 年）。引退年 = 後継（steam_loco）の登場年 1930 + 8
+    {
+        "name": "pak256_steam_loco_1900", "role": "loco", "dir": "steam_loco_1900", "stem": "steam_loco_1900", "title": "タンク式蒸気機関車", "style": "steam",
+        "blender": True,  # 絵は Blender（steam_loco_1900/blender/render_steam_loco_1900.py。#1407）。このスクリプトは表だけ書く
+        "player_body": True,  # 水槽・運転室・石炭庫が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
+        "night_lights": True,  # 夜の前照灯・尾灯
+        "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）
+        "body_inset_m": 0.05,  # 前後の梁の、車両の端からの引っ込み（steam_loco_1900.py の XE）
+        "coupler_width_m": 0.44, "coupler_z": (0.84, 1.0),  # 連結器の頭（steam_loco_1900.py の cpl。今の客車と同じ高さ）
+        "real_length_m": 9.9, "standards": "タンク式蒸気機関車",
+        "width_m": 2.4, "height_m": 4.0, "floor_m": 0.72, "bogie_width_m": 1.9, "boxes_rows": STEAM_1900_ROWS,
+        "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
+        "payload": 0, "power": 390, "speed": 55, "gear": 85, "weight": 48,
+        "cost": 5147000, "runningcost": 70, "intro_year": 1900, "retire_year": 1938,
     },
     {
         "name": "pak256_passenger_coach", "role": "coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
