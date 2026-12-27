@@ -538,7 +538,7 @@ class SeamTest(unittest.TestCase):
     def test_rail_tunnel_portals_sit_on_the_ground_like_road(self):
         """線路・モノレールの坑口の上端は、道路の坑口（地面にそろう）と同じ高さ。下げる前は 2px 上だった。
         土の盛り上がる坑口（way.json の mound。#1353）の上端は、奥を向く口（s・e）では正面の壁の上の縁が下がり始める角で、壁の形から決まる。
-        手前を向く口（n・w）では土の奥の端で、不ぞろいなので幅で見る。どれも箱の上端（125〜128 行目）には届かない。"""
+        手前を向く口（n・w）では坂の上の端まで続く斜面の端（車両を隠すため。#1420）で、裾が不ぞろいなので幅で見る。"""
         def edges(folder, name, rows, side):
             im, out = self.sheet(folder, name), []
             for row in rows:
@@ -562,7 +562,7 @@ class SeamTest(unittest.TestCase):
                 for y in (s, e):
                     self.assertAlmostEqual(y, 256 - 64 - 6.4 * (5 + wing), delta=1.5, msg=name)
                 for y in (n, w):
-                    self.assertTrue(138 <= y <= 158, (name, y))
+                    self.assertTrue(125 <= y <= 141, (name, y))
             self.assertEqual(bottoms(folder, name), bottoms("road", "pak256_road_tunnel"), name)
 
     def test_bridge_ramp_foot_is_painted_like_the_abutment(self):
@@ -1379,7 +1379,9 @@ class HooksTest(unittest.TestCase):
                                 self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
                         else:
                             self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
-                        self.assertGreater(sum(snow.getpixel((256, 192))), 580, f"{name} {row} 行 {col} 列の屋根が白くない")
+                        # 坂の上の端まで続く斜面の口は、日陰の向き（w）の雪は周りの日陰の坂の雪の色になる（#1420）
+                        shaded = col == 5 and ami_way.load_spec(found[name.split("/")[1]]).get("mound")
+                        self.assertGreater(sum(snow.getpixel((256, 192))), 400 if shaded else 580, f"{name} {row} 行 {col} 列の屋根が白くない")
 
     def test_tunnel_mouth_has_no_dotted_line(self):
         """コミットした線路・モノレールの坑口の奥の絵（北向き。0・2 行の 2 列）で、穴の中の壁の下の辺に点の線が無い（pak256 #457）。
@@ -2106,11 +2108,35 @@ class MoundTest(unittest.TestCase):
                         self.assertTrue(cell[self.pixel(face, 0.0, 0.0, M.TOP - 0.15)], where)
         self.assertEqual(checked, 6)
 
+    def test_committed_seen_mouths_hide_the_bank(self):
+        """コミットした 6 種の手前を向く口（n・w）の手前の絵は、口の升の車両が坂の面の上に出る所を塞ぐ（#1420）。
+        車両の屋根の高さの点を、奥行きを変えて見る。"""
+        import numpy as np
+        from PIL import Image
+        M = ami_way.ami_way_mound
+        checked = 0
+        for name, path in ami_way.specs().items():
+            if ami_way.load_spec(path)["kind"] not in ami_way.TUNNEL_KINDS:
+                continue
+            checked += 1
+            base = os.path.join(os.path.dirname(path), name)
+            with Image.open(base + ".png") as im:
+                solid = (np.asarray(im.convert("RGB")) != M.CLEAR).any(-1)
+            for face in M.SEEN:
+                for end in ami_way.mouth_ends(base + ".dat"):
+                    for season in (0, 1):
+                        row, col = ami_way.dat_cell(base + ".dat", f"frontimage[{face}{end}][{season}]")
+                        cell = solid[row * 512:(row + 1) * 512, col * 512:(col + 1) * 512]
+                        # 口の面から奥へ (s)、横 (t)、高さ (z)。盛りだけだった前の絵では、10 より奥が抜ける
+                        for point in ((5.0, 0.0, 2.8), (10.0, 0.0, 2.8), (11.0, -1.2, 2.0), (11.0, 1.2, 2.8), (12.0, 0.0, 2.0), (13.0, 0.0, 1.0)):
+                            self.assertTrue(cell[self.pixel(face, *point)], (name, face, end, season, point))
+        self.assertEqual(checked, 6)
+
     def test_apply_repaints_only_the_outside(self):
         """計算で作った箱の坑口を塗り替える。壁の低い所・穴の中は同じ画素のまま、外形の外へ出ず、車両の届く所は隠したまま、
         本体が地面を描かないことのある所も塗る。上の角は消え、壁は渡した素材の色、土は夏と雪で違う色になる。隣に口のある側は、
-        壁の角も、その奥の土も、升の端まで壁の上の高さで続く。奥の絵も同じに塗り替わり、手前の絵との違いは、車両より後ろの土だけ
-        （手前の絵に塗ると車両に重なる。車両の空間は、実装の vehicle を使わずに数える）。寸法は、その画素がいちばん多い道路の口。"""
+        壁の角も、その奥の土も、升の端まで続く。奥の絵も同じに塗り替わり、手前の絵との違いは、奥を向く口の車両より後ろの土だけ
+        （車両の空間は、実装の vehicle を使わずに数える）。寸法は、その画素がいちばん多い道路の口。"""
         import numpy as np
         from PIL import Image
         M = ami_way.ami_way_mound
@@ -2166,7 +2192,10 @@ class MoundTest(unittest.TestCase):
             had, z = box[..., 3] > 0, box[..., 2]
             keep = had & ((s > 0.06) & (s < 9.9) & (abs(t) < bore + 0.05) & (z < 3.2) | (s < 0.05) & (abs(t) < 4.9) & (z < 1.4))
             car = cast(face, lambda s, t, z: (s > -5) & (s < 10) & (abs(t) < shape.car_half) & (z < shape.car_tall))
-            need = cast(face, lambda s, t, z: (s > 0) & (s < M.RUN) & (abs(t) < shape.car_half) & (z < shape.car_tall))[..., 3] > 0
+            need = cast(face, lambda s, t, z: (s > 0) & (s < 16) & (abs(t) < shape.car_half) & (z < shape.car_tall))[..., 3] > 0
+            near = np.zeros_like(need)
+            near[M.WINDOW] = M.along(face, *M.point(M.TOP))[0] < M.TILE
+            need &= near  # 坂の上の端より手前（先は、奥の升の地面が隠す）
             self.assertGreater(int((need & had).sum()), 5000, face)
             bare = np.zeros_like(had)
             bare[64:320, 128:384] = self.unground(self.CORNERS[face], "nw")
@@ -2191,7 +2220,7 @@ class MoundTest(unittest.TestCase):
                     (back, on), (new, seen) = cells[season, 0], cells[season, 1]
                     self.assertTrue((back == new)[seen].all(), (face, end, season))  # 奥の絵も同じに塗り替わる
                     behind = on & ~seen & (car[..., 3] > 0)
-                    # 奥を向く 1 本の口（s・e）の裾は、車両の後ろになる所がある（27〜59 画素）。ほかの口には無い
+                    # 手前を向く口の土は、必ず手前の絵に入る（#1420）。奥を向く 1 本の口（s・e）の裾は車両の後ろになる所がある（27〜59 画素）
                     if face in "se" and not end:
                         self.assertGreater(int(behind.sum()), 20, (face, end, season))
                     else:
