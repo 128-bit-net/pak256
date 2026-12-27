@@ -80,18 +80,24 @@ class PowerTest(unittest.TestCase):
                     self.joined(img, high, season, L.LEVEL * level, f"{key} {code}")
                     self.joined(img, L.OPPOSITE[high], season, 0, f"{key} {code}")
 
-    def test_conduit_slopes_span_the_tile(self):
-        """坂の溝が、平らな直線の溝と同じく升の端から端まである（#1397）。画面の x は傾けても変わらない。"""
+    def test_conduit_slopes_follow_the_ground(self):
+        """坂の溝が、升の両端まであり、上がった側だけが段の高さだけ上がる（#1397）。"""
         t = table("power_conduits")
-        def span(ref):
+        def column(ref, x):
             img = cell(ref)
-            xs = [x for x in range(L.CELL) if any(img.getpixel((x, y)) != CLEAR for y in range(L.CELL))]
-            return min(xs), max(xs)
-        flat = span(t["image"]["ns"])
-        for key in ("imageup", "imageup2"):
-            for code, ref in t[key].items():
-                for got, want in zip(span(ref), flat):
-                    self.assertLessEqual(abs(got - want), 2, f"{key} {code}: {span(ref)}（{flat} のはず）")
+            ys = [y for y in range(L.CELL) if img.getpixel((x, y)) != CLEAR]
+            self.assertTrue(ys, f"{ref} の x={x} が空")
+            return min(ys), max(ys)
+        ends = (60, 195)  # 両端の少し内側の列
+        high_end = {"n": 195, "e": 195, "s": 60, "w": 60}  # 画面で、その辺がある列
+        for level, key in ((1, "imageup"), (2, "imageup2")):
+            for code, high in L.HIGH.items():
+                flat = t["image"]["ns" if high in "ns" else "ew"]
+                for x in ends:
+                    rise = L.LEVEL * level if x == high_end[high] else 0
+                    got, want = column(t[key][str(code)], x), [v - rise for v in column(flat, x)]
+                    for a, b in zip(got, want):
+                        self.assertLessEqual(abs(a - b), 3, f"{key} {high} x={x}: {got}（{want} のはず）")
 
     def test_bridge_joins(self):
         t = table("power_bridge")
