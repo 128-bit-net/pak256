@@ -22,7 +22,7 @@ ART = (
     "station/ports/quay_plain", "station/ports/quay_moor", "station/ports/large_berth_busy",
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
     "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
-    *(f"station/rail_stops/train_station_{k}" for k in ("open", "open_both", "wait", "wait_both")),
+    *(f"station/{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both")),
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
     "station/wide_stops/wide_train_station", "station/wide_stops/wide_freight_station",
     "station/monorail_stops/monorail_station", "station/monorail_stops/monorail_station_elev",
