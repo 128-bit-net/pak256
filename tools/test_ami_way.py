@@ -3090,6 +3090,53 @@ class BridgeFrontTest(unittest.TestCase):
             self.assertRegex(text, "(?m)^" + re.escape(line) + r"\s+#")
 
 
+class CloseDiagonalTest(unittest.TestCase):
+    """架線の近い斜めの絵（#1417）。無いと本体が、近い斜めの 2 本が通る 4 方向の升に十字の架線を描く。"""
+
+    def test_dat_lines(self):
+        text = "".join(f"{side}diagonal[{r}]=w.{row}.{i},-128,-64\n" for side, row in (("back", 2), ("front", 6))
+                       for i, r in enumerate(("sw", "nw", "ne", "se")))
+        out = ami_way_hooks.close_diagonal_dat(text, "w")
+        self.assertTrue(out.startswith(text))
+        self.assertEqual(out[len(text):].split(), [f"backdiagonal[close1]=w.8.0,-128,-64", "backdiagonal[close2]=w.8.1,-128,-64",
+                                                   "frontdiagonal[close1]=w.8.2,-128,-64", "frontdiagonal[close2]=w.8.3,-128,-64"])
+        with self.assertRaises(ValueError):
+            ami_way_hooks.close_diagonal_dat("obj=way-object\n", "w")
+
+    @unittest.skipIf(Image is None, "Pillow が無い")
+    def test_sheet_overlays_the_facing_pair(self):
+        import numpy as np
+        clear, size = (231, 255, 255), 4
+        cells = {(side, key): (row, col) for side, row in (("back", 0), ("front", 1))
+                 for col, key in enumerate(("sw", "nw", "ne", "se"))}
+        rgb = np.full((2 * size, 4 * size, 3), clear, np.uint8)
+        for (row, col) in cells.values():  # セルごとに違う画素を 1 つ
+            rgb[row * size + col, col * size + row] = (10 + row, 20 + col, 30)
+        out = ami_way_hooks.close_diagonal_sheet(rgb, cells, size, clear)
+        self.assertEqual(out.shape, ((ami_way_hooks.CLOSE_ROW + 1) * size, 4 * size, 3))
+        self.assertTrue((out[:2 * size] == rgb).all())
+        for column, (row, first, second) in enumerate(((0, 1, 3), (0, 2, 0), (1, 1, 3), (1, 2, 0))):
+            cell = out[ami_way_hooks.CLOSE_ROW * size:, column * size:(column + 1) * size]
+            drawn = {tuple(map(int, v)) for v in cell[(cell != clear).any(axis=2)]}
+            self.assertEqual(drawn, {(10 + row, 20 + first, 30), (10 + row, 20 + second, 30)})
+        self.assertTrue((ami_way_hooks.close_diagonal_sheet(out, cells, size, clear) == out).all())
+
+    @unittest.skipIf(Image is None, "Pillow が無い")
+    def test_committed_catenaries_match_their_diagonals(self):
+        """コミットした架線の dat とシートが、組み合わせの結果と一致する。"""
+        import numpy as np
+        for folder, name in (("tram", "pak256_tram_catenary"), ("rail", "pak256_rail_catenary")):
+            base = os.path.join(ami_way.INFRA, folder, name, name)
+            with open(base + ".dat", encoding="utf-8") as f:
+                text = f.read()
+            self.assertEqual(text.count("diagonal[close"), 4)
+            cells = {(side, key): ami_way.dat_cell(base + ".dat", f"{side}diagonal[{key}]")
+                     for side in ("back", "front") for key in ("sw", "nw", "ne", "se")}
+            with Image.open(base + ".png") as im:
+                rgb = np.asarray(im.convert("RGB"))
+            self.assertTrue((ami_way_hooks.close_diagonal_sheet(rgb, cells, ami_way.CELL_SIZE) == rgb).all(), name)
+
+
 class WithThreadsTest(unittest.TestCase):
     """Blender の直後に --threads を足す（#798）。引数の残りは順番もそのまま。"""
 
