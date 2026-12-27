@@ -92,17 +92,27 @@ class LayoutTest(unittest.TestCase):
     def test_every_combo_has_a_function(self):
         with open(checkmap.COMBO_NUT, encoding="utf-8") as f:
             nut = f.read()
-        for n, title, x, y in checkmap.combos():
+        for n, _, x, y in checkmap.combos():
             self.assertIn(f"function combo_{n}(x, y)", nut)
-            self.assertIn(f"combo_{n}({x}, {y})", checkmap.combo_code("", ["a"], n, title, x, y))
+            self.assertIn(f"combo_{n}({x}, {y})", checkmap.combo_code("", ["a"], n, x, y))
+
+
+class NoSignTest(unittest.TestCase):
+    def test_no_signs_are_placed_on_the_map(self):
+        rows = [("i0", {"x": 16, "y": 16, "call": "f({x}, {y})"})]
+        with open(checkmap.NUT, encoding="utf-8") as f:
+            lib = f.read()
+        codes = [checkmap.batch_code(lib, rows, 0), *(checkmap.combo_code(lib, [], n, x, y) for n, _, x, y in checkmap.combos())]
+        for code in codes:
+            self.assertNotIn("tool_set_marker", code)
 
 
 class ComboCodeLengthTest(unittest.TestCase):
     def test_combo_code_fits_in_the_receive_buffer_of_the_game(self):
         with open(checkmap.NUT, encoding="utf-8") as f:
             lib = f.read()
-        for n, title, x, y in checkmap.combos():
-            code = checkmap.combo_code(lib, ["x" * 32] * checkmap.COMBO_HOUSE_COUNT, n, title, x + checkmap.SNOW_DX, y)
+        for n, _, x, y in checkmap.combos():
+            code = checkmap.combo_code(lib, ["x" * 32] * checkmap.COMBO_HOUSE_COUNT, n, x + checkmap.SNOW_DX, y)
             # 台本はファイルで渡すので、コマンドの長さの上限は効かない（game.code_to_file）。残る上限は、本体の MCP
             # サーバーが 1 件を受け取る 1 MiB（network/mcp_server.cc の recv_buf）。区画が増えても足りる半分で見る
             self.assertLess(len(json.dumps(code, ensure_ascii=False).encode("utf-8")), 512 * 1024, n)
@@ -140,7 +150,7 @@ class FakeGame:
 class ComboWiringTest(unittest.TestCase):
     def test_lay_places_every_combo_on_both_sides(self):
         g = FakeGame()
-        checkmap.lay(g, [], {}, ["house"])
+        checkmap.lay(g, [], ["house"])
         for n, _, x, y in checkmap.combos():
             for dx in (0, checkmap.SNOW_DX):
                 call = [p for code, p in g.calls if f"combo_{n}({x + dx}, {y})" in code and "r(\"combo" in code]
@@ -153,7 +163,7 @@ class ComboWiringTest(unittest.TestCase):
                 super().sq(code, player_nr, timeout)
                 return "NG combo3|だめ\ndone" if "r(\"combo3\"" in code else ("None" if "command_x(tool_add_city)" in code else "done")
 
-        ng, _, _ = checkmap.lay(Failing(), [], {}, ["house"])
+        ng, _, _ = checkmap.lay(Failing(), [], ["house"])
         self.assertEqual(ng, {("combo3", "温暖"): "だめ", ("combo3", "降雪"): "だめ"})
 
     def test_snapshot_covers_every_combo(self):
