@@ -81,6 +81,25 @@ class PowerTest(unittest.TestCase):
                     self.joined(img, high, season, L.LEVEL * level, f"{key} {code}")
                     self.joined(img, L.OPPOSITE[high], season, 0, f"{key} {code}")
 
+    def test_conduit_slopes_follow_the_ground(self):
+        """坂の溝が、升の両端まであり、上がった側だけが段の高さだけ上がる（#1397）。"""
+        t = table("power_conduits")
+        def column(ref, x):
+            img = cell(ref)
+            ys = [y for y in range(L.CELL) if img.getpixel((x, y)) != CLEAR]
+            self.assertTrue(ys, f"{ref} の x={x} が空")
+            return min(ys), max(ys)
+        ends = (60, 195)  # 両端の少し内側の列
+        high_end = {"n": 195, "e": 195, "s": 60, "w": 60}  # 画面で、その辺がある列
+        for level, key in ((1, "imageup"), (2, "imageup2")):
+            for code, high in L.HIGH.items():
+                flat = t["image"]["ns" if high in "ns" else "ew"]
+                for x in ends:
+                    rise = L.LEVEL * level if x == high_end[high] else 0
+                    got, want = column(t[key][str(code)], x), [v - rise for v in column(flat, x)]
+                    for a, b in zip(got, want):
+                        self.assertLessEqual(abs(a - b), 3, f"{key} {high} x={x}: {got}（{want} のはず）")
+
     def test_bridge_joins(self):
         t = table("power_bridge")
         for season in (0, 1):
