@@ -111,15 +111,13 @@ LIT = {1: 152, 2: 160}  # 光の当たる面の明るさ（傾き 1・2）。平
 
 
 def solve_uv(x, y, hfunc):
-    """画素 (x, y) の地面の点 (u, v)（u は北西→北東、v は北西→南西、0..1）を求める。"""
+    """画素 (x, y) の地面の点 (u, v)（u は北西→北東、v は北西→南西、0..1）を求める。x, y は配列（numpy）でまとめて渡す。"""
+    import numpy as np
     d = (x + 0.5 - 128) / 128.0
     s = (y - 128) / 64.0
-    u = v = 0.5
-    for _ in range(14):                 # min・max は呼ばない（1 画素で 56 回になり、この関数の時間の多くを占める）
-        u = (s + d) / 2
-        u = 0.0 if u < 0.0 else 1.0 if u > 1.0 else u
-        v = (s - d) / 2
-        v = 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+    for _ in range(14):
+        u = np.clip((s + d) / 2, 0.0, 1.0)
+        v = np.clip((s - d) / 2, 0.0, 1.0)
         s = ((y - 128) + STEP * hfunc(u, v)) / 64.0
     return u, v
 
@@ -139,6 +137,11 @@ def lightmap(sw, se, ne, nw):
 
     pix = [(0, 0, 0, 0)] * (CELL * CELL)
     colors = {}                         # 明るさ → 色（1 枚の中の明るさは数通り）
+    if not (corner or sw == se == ne == nw):   # 南西-北東の線のどちら側か（画素ごと）
+        import numpy as np
+        y, x = np.mgrid[0:CELL, 0:CELL]
+        u, v = solve_uv(x, y, h)
+        upper = (u + v < 1).tolist()
     for y in range(40, CELL):
         for x in range(CELL):
             if not covered(spans, x, y):
@@ -153,8 +156,7 @@ def lightmap(sw, se, ne, nw):
                     else:         # 北西・北東・南東の側（右の斜面と同じ明るさ）
                         gu, gv = ne - nw, se - ne
                 else:             # 南西-北東の線で分ける
-                    u, v = solve_uv(x, y, h)
-                    if u + v < 1:
+                    if upper[y][x]:
                         gu, gv = ne - nw, sw - nw
                     else:
                         gu, gv = se - sw, se - ne

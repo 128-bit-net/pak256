@@ -140,23 +140,28 @@ def cells(count, seed):
     """count 個の点を散らし、画素ごとに近い点を探す（細胞雑音）。
     (最も近い点までの距離, 2 番目までの距離, 最も近い点の番号, その点からの p, q)。長さは横の px。"""
     shape = (H * SS, W * SS)
-    d1, d2 = np.full(shape, 1e9), np.full(shape, 1e9)
-    index, dp, dq = np.zeros(shape, int), np.zeros(shape), np.zeros(shape)
+    size = shape[0] * shape[1]                    # 面は 1 次元で持ち、書き換わる画素だけを触る（箱の全部を読み書きすると約 3 倍かかる）
+    d1, d2 = np.full(size, 1e9), np.full(size, 1e9)
+    index, dp, dq = np.zeros(size, int), np.zeros(size), np.zeros(size)
     reach = 3.2 * W / np.sqrt(2 * count)          # 点の間の平均の 3 倍あまり。この外の点は、近い 2 つに入らない
     for i, (a, b) in enumerate(scatter(count, seed)):
         for turn in (0, 1):                       # 輪の中には、同じ点が (128, 64) ずれて 2 回出る
             p, q = 128 * (a + turn + b), 128 * (a + turn - b)
             cx, cy = np.arange(int((p - reach) * SS), int((p + reach) * SS)), np.arange(int((q - reach) / 2 * SS), int((q + reach) / 2 * SS))
-            box = np.ix_(cy % shape[0], cx % shape[1])
-            x, y = (cx + 0.5)[None, :] / SS - p, 2 * (cy + 0.5)[:, None] / SS - q
-            d = np.hypot(x, y)
-            old = d1[box]
+            box = ((cy % shape[0])[:, None] * shape[1] + cx % shape[1]).ravel()
+            x, y = (cx + 0.5) / SS - p, 2 * (cy + 0.5) / SS - q
+            d = np.hypot(x[None, :], y[:, None]).ravel()
+            near = np.flatnonzero(d < d2.take(box))           # 2 番目までに入る画素
+            at, d = box.take(near), d.take(near)
+            old = d1.take(at)
             new = d < old
-            d2[box] = np.where(new, old, np.minimum(d2[box], d))
-            d1[box] = np.where(new, d, old)
-            index[box] = np.where(new, i, index[box])
-            dp[box], dq[box] = np.where(new, x, dp[box]), np.where(new, y, dq[box])
-    return d1, d2, index, dp, dq
+            d2[at] = np.where(new, old, d)
+            at, near = at[new], near[new]                     # 最も近くなる画素
+            d1[at] = d[new]
+            index[at] = i
+            row, col = np.divmod(near, len(cx))
+            dp[at], dq[at] = x.take(col), y.take(row)
+    return tuple(f.reshape(shape) for f in (d1, d2, index, dp, dq))
 
 
 def mix(c0, c1, t):
