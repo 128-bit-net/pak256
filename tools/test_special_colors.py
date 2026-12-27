@@ -193,6 +193,8 @@ ALLOWED = {
     "objects/station/station_plaza/station_plaza_flowerbed.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
     "objects/station/station_plaza/station_plaza_planter.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
     "objects/station/station_plaza/station_plaza_benches.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
+    "objects/station/cargo_yard/cargo_yard_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 荷さばき場の灯り（#1391）
+    "objects/station/cargo_yard/cargo_yard_lamp_cursor.png": (0x9B9B9B, 0xC9C9C9),  # 灯の頭と、足元の光を重ねて出る色（#1391）
     "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # バス停の升を組んだ物（#1319）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）

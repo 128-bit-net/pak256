@@ -66,7 +66,8 @@ def lamp_post(water, M, P):
     glow_point(x, y, Z, parent=P)   # 柱の足元の光（#1288）
 
 
-def build(variant):
+def build(variant, cargo=True):
+    """cargo=False は、上屋と床だけ（荷・柱の灯・屋根の細部を置かない）。quay_busy.py の道具の絵が、大きいフォークリフトの後ろに使う。"""
     variant, on = SN.split(variant)
     water = WATER[int(variant) if variant != "icon" else 0]
     P = bpy.data.objects.new("quay", None)
@@ -90,6 +91,9 @@ def build(variant):
     roof_details(water, (s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012), Z + 4.0, P)
     snow_roof(snow, (s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012), Z + 4.0)
     pcbox(water, s0 - 0.012, s1 + 0.012, t0 - 0.012, t1 + 0.012, Z + 3.45, Z + 3.7, M["wall_shed"], sub=True, top=False, parent=P, name="shed_band")
+    if not cargo:
+        water_side(water, snow, M, P)
+        return P
     # 荷（木箱）と標識
     crate(water, 0.52, 0.64, 0.20, 0.34, Z, 1.2, M, P)
     crate(water, 0.56, 0.70, 0.62, 0.74, Z, 1.0, M, P)
