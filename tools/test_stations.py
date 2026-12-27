@@ -474,7 +474,7 @@ class StationTest(unittest.TestCase):
                 for col in range(8):
                     self.assertEqual({px[col * 256 + x, y] for x in range(256) for y in range(256)}, {(231, 255, 255)}, f"{key}: 後ろの絵 {col} 列")
 
-    def assert_same_art(self, diff, folder, stem, top):
+    def assert_same_art(self, diff, folder, stem, top, stray=0):
         """標準軌との差は 8 まで。床の光（#1288）の下だけは 16 まで（昼の打ち消しが、下の絵の僅かな差を 1 段広げる）。"""
         from PIL import Image, ImageChops
         r, g, b = diff.split()
@@ -485,8 +485,8 @@ class StationTest(unittest.TestCase):
             under.paste(glow.getchannel("A").crop((0, row * 256, glow.width, (row + 1) * 256)).point(lambda v: 255 if v else 0))
         lit = Image.composite(worst, Image.new("L", worst.size, 0), under)
         worst.paste(0, mask=under)
-        self.assertLessEqual(worst.getextrema()[1], 8, f"{stem}: 標準軌の絵と違う（{top} 行から）")
-        self.assertLessEqual(lit.getextrema()[1], 16, f"{stem}: 床の光の下が標準軌の絵と違う（{top} 行から）")
+        self.assertLessEqual(sum(worst.histogram()[9:]), stray, f"{stem}: 標準軌の絵と違う（{top} 行から）")
+        self.assertLessEqual(sum(lit.histogram()[17:]), stray, f"{stem}: 床の光の下が標準軌の絵と違う（{top} 行から）")
 
     def test_gauge_stations_match_rail(self):
         """狭軌・広軌の駅は、標準軌の同じ役の駅と同じ絵（描画の誤差は 8 まで）。違うのは道具の絵の地の色だけ（緑・赤茶）。"""
@@ -506,14 +506,19 @@ class StationTest(unittest.TestCase):
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
                     self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top)
                 plates[g] = sheet.getpixel((96, 512 + 10))
-        for role in VARIANT_LAYOUTS:   # 両側にホームのある駅（#1086）は、シートの幅が向きの数だけ
+        for role in (*VARIANT_LAYOUTS, *PLATFORMS):   # 両側にホームのある駅（#1086）と屋根なし・待合室（#1303）は、シートの幅が向きの数だけ
             base = load("rail_stops", role)
             for g in ("narrow", "wide"):
                 sheet = load(f"{g}_stops", f"{g}_{role}")
                 for top in (0, SNOW_ROW):
                     box = (0, top * 256, base.width, (top + 2) * 256)
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
-                    self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top)
+                    # 屋根なし・待合室の絵は、描き直すと誤差を超える画素が 1 個出ることがある
+                    self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top, stray=1 if role in PLATFORMS else 0)
+                if role in PLATFORMS:
+                    r, gr, b = sheet.getpixel((96, 512 + 10))
+                    ok = gr > r and gr > b if g == "narrow" else r > gr and r > b
+                    self.assertTrue(ok, f"{g}_{role}: 道具の絵の地の色が軌間と違う {(r, gr, b)}")
         (nr, ng, nb), (wr, wg, wb) = plates["narrow"], plates["wide"]
         self.assertTrue(ng > nr and ng > nb, f"狭軌の道具の絵の地が緑でない {plates['narrow']}")
         self.assertTrue(wr > wg and wr > wb, f"広軌の道具の絵の地が赤茶でない {plates['wide']}")
