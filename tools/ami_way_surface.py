@@ -10,7 +10,7 @@
 - 舗装の色は、描いた後に level_pavement でも整え（夜に赤く浮く明るさの段を使わない）、grain_pavement が 1 画素の粒を入れる（#1193）。
 - マンホールは丁字・十字だけに置く（直線は同じ絵が並ぶので、置くと列に見える）。
 
-見た目は way.json の look（道路は ROADS と石畳の SETTS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
+見た目は way.json の look（道路は ROADS・石畳の SETTS・土の道の DIRTS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
 長さは描く単位（1 = 2.64m、升の 1 辺 = 10。画面では横 12.8px・縦 6.4px）。色は線形の値。
 """
 import functools
@@ -51,6 +51,11 @@ SETTS = {
                   gutter=(0.5, 0.215, 0.50), curb=0.60, crosswalk=True),
 }
 SETT_SEED = 1329
+# 土の道（#1408）。ragged は縁の出入りの幅、cut は路面の端からこれより内側だけを塗る幅（どちらも 1 = 2.64m）、rut はわだちの暗さ、rut_wide は
+# わだちの半分の幅。only は残す部品（歩道・縁石・線は持たない）
+DIRTS = {
+    "dirt": dict(ragged=0.50, cut=0.40, rut=0.26, rut_wide=0.42, curb=None, crosswalk=False, only=("asphalt",)),
+}
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
     "setts": dict(sett=(0.115, 0.625, 0.14, 0.34), edge=1.25),
@@ -209,7 +214,7 @@ class Edge:
 SUN = (-math.sin(math.radians(50)) * math.sin(math.radians(45)), -math.sin(math.radians(50)) * math.cos(math.radians(45)),
        math.cos(math.radians(50)))
 def material(name, paint, rough=0.9, wet=None, level=False):
-    """paint() が返す平面の絵（SIZE × SIZE × 3）を、部品の x・y で貼った材質。wet は縦の面に掛ける色の倍率。
+    """paint() が返す平面の絵（SIZE × SIZE × 3。4 枚目があれば透けない度合い）を、部品の x・y で貼った材質。wet は縦の面に掛ける色の倍率。
     level は、平らな面より明るくなる向きの坂を平らと同じ光にする（舗装の地が明るさの段を上がると、粒がまだらになる。#1159）。"all" なら
     暗くなる向きの坂も平らと同じ光にする（運河の水面。坂の途中だけ暗いと、上と下の水との境が線に見える。#1276）"""
     import bpy
@@ -217,7 +222,12 @@ def material(name, paint, rough=0.9, wet=None, level=False):
     if found:
         return found
     image = bpy.data.images.new(name, SIZE, SIZE, float_buffer=True, is_data=True)
-    image.pixels.foreach_set(np.dstack([clamp(paint()), np.ones_like(X)]).astype(np.float32).ravel())
+    painted = clamp(paint())
+    if painted.shape[2] == 3:
+        painted = np.dstack([painted, np.ones_like(X)])
+    else:
+        image.alpha_mode = "CHANNEL_PACKED"  # 色に透けない度合いを掛けない
+    image.pixels.foreach_set(painted.astype(np.float32).ravel())
     image.pack()
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -247,6 +257,8 @@ def material(name, paint, rough=0.9, wet=None, level=False):
         mix.inputs[7].default_value = (*wet, 1)
         color = mix.outputs[2]
     tree.links.new(color, bsdf.inputs["Base Color"])
+    if image.alpha_mode == "CHANNEL_PACKED":
+        tree.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
     if level:
         geometry = tree.nodes.new("ShaderNodeNewGeometry")
         dot = tree.nodes.new("ShaderNodeVectorMath")
@@ -373,6 +385,19 @@ def drop_wear_parts(obs):
         else:
             keep.append(ob)
     return keep
+
+
+def drop_parts(obs, keep):
+    """pname が keep に無い部品を外す"""
+    import bpy
+
+    kept = []
+    for ob in obs:
+        if ob.get("pname") in keep:
+            kept.append(ob)
+        else:
+            bpy.data.objects.remove(ob, do_unlink=True)
+    return kept
 
 
 def wheel_marks(d, wide):
@@ -575,10 +600,45 @@ def sett_road_image(look, paths, corners, half, wear, lane, snow):
     return rgb
 
 
+# ---------------------------------------------------------------- 土の道（#1408）
+EARTH, DRY = np.array((0.170, 0.122, 0.072)), np.array((0.215, 0.165, 0.102))  # 踏み固めた土と、路肩の乾いた土
+
+
+def dirt_road_image(look, paths, corners, half, wear, lane, snow):
+    """road_image の土の道の版（引数は同じ）。色の 4 枚目は透けない度合いで、縁を不ぞろいに抜いて地面を見せる
+    （緑は塗らない。砂漠や雪の少ない土地の地面と合わなくなるため）。丁字・十字の内側の角は corners で丸まる"""
+    into = road_edge(paths, corners, half).into / lane
+    ends = exits(paths)
+    rut = np.zeros_like(X)
+    for path in wear:
+        fade = 1.0
+        if len(paths) == 1 and max(abs(path[0][0]), abs(path[0][1])) < HALF - 0.01:
+            (ax, ay), (bx, by) = path[0][:2], path[-1][:2]
+            fade = ramp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / math.hypot(bx - ax, by - ay), 0.0, 1.6)
+        rut = np.maximum(rut, fade * wheel_marks(distance(path) / lane, look["rut_wide"]))
+    if len(ends) > 2:
+        rut = junction_ruts(tuple(ends), look["rut_wide"])
+    ragged = into + look["ragged"] * ((noise(9, 85) - 0.5) + 0.55 * (noise(27, 86) - 0.5))  # 縁の出入り
+    tone = 1 + 0.18 * (noise(5, 81) - 0.5) + 0.18 * (noise(17, 82) - 0.5) + 0.16 * (noise(41, 83) - 0.5)
+    rgb = EARTH * tone[..., None]
+    rgb = blend(rgb, DRY * tone[..., None], ramp(ragged, 1.15, 0.45))
+    rgb = rgb * (1 - look["rut"] * rut)[..., None]
+    pebble = ramp(noise(60, 84), 0.74, 0.84) * (1 - rut)  # 小石
+    rgb = blend(rgb, np.asarray((0.26, 0.22, 0.17)), 0.7 * pebble)
+    if snow:  # 縁ほど多く残る雪
+        w = into + 0.20 * (noise(7, 61) - 0.5) + 0.12 * (noise(19, 62) - 0.5)
+        cover = (0.45 * ramp(w, 1.5, 1.1) + 0.3 * ramp(w, 0.95, 0.7) + 0.15) * (1 - 0.55 * rut)
+        rgb = blend(rgb, SNOW_LO + (SNOW_HI - SNOW_LO) * noise(26, 63)[..., None], cover)
+    alpha = ramp(ragged, look["cut"] - 0.03, look["cut"] + 0.03)
+    return np.dstack([rgb, alpha])
+
+
 def road_image(look, paths, corners, half, wear, lane, snow):
     """路面の平面の絵。half は舗装の半幅、wear は車輪の通る経路、lane は車線の横の倍率"""
     if "rows" in look:  # 石畳（SETTS）
         return sett_road_image(look, paths, corners, half, wear, lane, snow)
+    if "ragged" in look:  # 土の道（DIRTS）
+        return dirt_road_image(look, paths, corners, half, wear, lane, snow)
     edge = road_edge(paths, corners, half)
     into = edge.into
     k = asphalt()
@@ -636,7 +696,7 @@ def curb_image(look, paths, corners, half):
 def install_road(R, name, least=30):
     """差し替え: 道路の組み立て（AMI の build_road）に渡す材質。形は変えない。返す関数は、描いた後に呼んで、当たったことを
     確かめる。least は、違う形の路面の数の下限（夏と雪 × 直線・行き止まり・斜め・丁字・十字）"""
-    looks = {**ROADS, **SETTS}
+    looks = {**ROADS, **SETTS, **DIRTS}
     if name not in looks:
         raise SystemExit(f"[ami_way] 道路の look は {'・'.join(looks)}: {name}")
     look, scope = looks[name], R.road_sheet.__globals__
@@ -661,7 +721,10 @@ def install_road(R, name, least=30):
         if look["crosswalk"] and len(exits(paths)) > 2:
             v["lines"] = drop_junction_lines(v["lines"])
         obs = build(*bound.args, **bound.kwargs)
-        return drop_wear_parts(obs) if (v.get("prof") or {}).get("paved_edge") else obs
+        obs = drop_wear_parts(obs) if (v.get("prof") or {}).get("paved_edge") else obs
+        if "only" in look:  # 土の道は路面の床だけ（歩道・縁石・線・路肩の板を外す）
+            obs = drop_parts(obs, look["only"])
+        return obs
 
     scope["build_road"] = dressed
 

@@ -55,7 +55,7 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertIn("ami_way_surface.py", ami_way.TOOL_FILES)
 
     def test_way_json_uses_a_known_look(self):
-        for group, names in (("road", {**surface.ROADS, **surface.SETTS}), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
+        for group, names in (("road", {**surface.ROADS, **surface.SETTS, **surface.DIRTS}), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
             for folder in os.listdir(os.path.join(ROOT, "infra", group)):
                 path = os.path.join(ROOT, "infra", group, folder, "way.json")
                 if os.path.exists(path):
@@ -334,12 +334,35 @@ class SettRoadTest(unittest.TestCase):
                         chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
         self.assertIn("pak256_tram_track", chosen)
         self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble"})
+        self.assertEqual({n for n, f in chosen.items() if f is None}, {"pak256_road_dirt"})
 
     def test_city_road_order(self):
         """年代設定を切った地図は一覧の最初を使うので、舗装が city_road[0]。年は 1920 で切れ目なくつながる"""
         with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
             rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
         self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
+
+
+class DirtRoadTest(unittest.TestCase):
+    """土の道（DIRTS。#1408）"""
+
+    def load(self, name):
+        with Image.open(os.path.join(ROOT, "infra", "road", name, name + ".png")) as image:
+            a = np.array(image.convert("RGB"))
+        a[:CELL, :2 * CELL] = CLEAR  # アイコンとカーソル
+        return a
+
+    def test_edges_are_cut(self):
+        """縁は抜いて地面を見せる（街の道路より塗る所が少ないが、半分以上は残る）"""
+        dirt, city = ((self.load(n) != CLEAR).any(axis=2) for n in ("pak256_road_dirt", "pak256_road_city"))
+        self.assertLess(dirt.sum(), city.sum() * 0.95)
+        self.assertGreater(dirt.sum(), city.sum() * 0.5)
+
+    def test_no_grass(self):
+        """緑を塗らない（砂漠や雪の土地の地面と合わなくなる）"""
+        a = self.load("pak256_road_dirt").astype(int)
+        opaque = (a != CLEAR).any(axis=2)
+        self.assertFalse(((a[..., 1] > a[..., 0]) & (a[..., 1] > a[..., 2]) & opaque).any())
 
 
 class CommittedPavementTest(unittest.TestCase):
