@@ -475,7 +475,7 @@ class OutputTest(unittest.TestCase):
         self.assertEqual([(c[1], c[2]) for c in ew["call"].cmds if c[0] == "T"], [(0, 0), (0, 1), (0, 2)])
 
     def test_tunnel_only_way_is_shown_inside_its_tunnel(self):
-        """system_type 64 の道は地上に敷かず、way: で使うトンネルを掘って中を見る（#1383）。名前では分けない。"""
+        """system_type 64 の道は検証マップで地上に敷かず、way: で使うトンネルを掘って中を見る（#1383）。名前では分けない。"""
         only = item("hidden", waytype="power", system_type="64")
         tunnel = item("any_tunnel", "tunnel", "power", way="hidden")
         [(variant, fig, why)] = checkmap.plan_item(only, base_items() + [only, tunnel])
